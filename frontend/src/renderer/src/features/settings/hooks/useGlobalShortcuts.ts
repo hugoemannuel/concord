@@ -13,23 +13,13 @@ import { conversationRoute } from '../../chat/lib/conversations'
 import { bindingFromKeyEvent, bindingFromMouseButton } from '../lib/keybinds'
 import { effectiveBindings, globalBindingList } from '../lib/keybindPrefs'
 import { nextTarget } from '../../servers/lib/navOrder'
+import { canRunShortcut } from '../lib/shortcutGate'
 import {
   SHORTCUT_BY_ID,
   actionForBinding,
   type ShortcutDef,
   type ShortcutId
 } from '../lib/shortcuts'
-
-const NAVIGATION_IDS = new Set<ShortcutId>([
-  'prevChannel',
-  'nextChannel',
-  'prevUnreadChannel',
-  'nextUnreadChannel',
-  'prevServer',
-  'nextServer',
-  'prevUnreadServer',
-  'nextUnreadServer'
-])
 
 // Rota e navegação direto do router: uma segunda tecla logo após a primeira já
 // parte da rota nova (o estado do React ainda não renderizou).
@@ -44,15 +34,18 @@ function ownedByMain(id: ShortcutId): boolean {
 
 /** Vale agora? Gravando, nas configurações ou com a busca/lista por cima, não. */
 function canRun(def: ShortcutDef, repeat: boolean): boolean {
-  if (useKeybindStore.getState().recording) return false
-  if (ownedByMain(def.id)) return false
   const ui = useUIStore.getState()
-  const isOwnToggle = def.id === 'quickSwitcher' || def.id === 'shortcutsList'
-  // Configurações são tela cheia; busca e lista de atalhos ficam por cima do app.
-  if (useSettingsStore.getState().open || useServerSettingsStore.getState().open) return false
-  if (NAVIGATION_IDS.has(def.id) && (ui.quickSwitcherOpen || ui.shortcutsModalOpen)) return false
-  if (repeat && (isOwnToggle || !NAVIGATION_IDS.has(def.id))) return false
-  return true
+  return canRunShortcut(def.id, repeat, {
+    recording: useKeybindStore.getState().recording,
+    ownedByMain: ownedByMain(def.id),
+    settingsOpen: useSettingsStore.getState().open || useServerSettingsStore.getState().open,
+    overlayOpen: ui.quickSwitcherOpen || ui.shortcutsModalOpen
+  })
+}
+
+/** Ação de voz só com a chamada ativa. */
+function inActiveCall(): boolean {
+  return useCallStore.getState().status === 'active'
 }
 
 /**
@@ -110,53 +103,33 @@ export function useGlobalShortcuts(): void {
       if (target) go(`/servers/${target}`)
     }
 
-    const run = (id: ShortcutId): void => {
-      const ui = useUIStore.getState()
-      switch (id) {
-        case 'quickSwitcher':
-          ui.setQuickSwitcherOpen(!ui.quickSwitcherOpen)
-          break
-        case 'shortcutsList':
-          ui.setShortcutsModalOpen(!ui.shortcutsModalOpen)
-          break
-        case 'openSettings':
-          useSettingsStore.getState().openSettings()
-          break
-        case 'prevChannel':
-          goChannel(-1, false)
-          break
-        case 'nextChannel':
-          goChannel(1, false)
-          break
-        case 'prevUnreadChannel':
-          goChannel(-1, true)
-          break
-        case 'nextUnreadChannel':
-          goChannel(1, true)
-          break
-        case 'prevServer':
-          goServer(-1, false)
-          break
-        case 'nextServer':
-          goServer(1, false)
-          break
-        case 'prevUnreadServer':
-          goServer(-1, true)
-          break
-        case 'nextUnreadServer':
-          goServer(1, true)
-          break
-        case 'toggleMute':
-          if (useCallStore.getState().status === 'active') useCallStore.getState().toggleMute()
-          break
-        case 'toggleDeafen':
-          if (useCallStore.getState().status === 'active') useCallStore.getState().toggleDeafen()
-          break
-        case 'uploadFile':
-          ui.requestFilePicker()
-          break
-      }
+    const actions: Record<ShortcutId, () => void> = {
+      quickSwitcher: () => {
+        const ui = useUIStore.getState()
+        ui.setQuickSwitcherOpen(!ui.quickSwitcherOpen)
+      },
+      shortcutsList: () => {
+        const ui = useUIStore.getState()
+        ui.setShortcutsModalOpen(!ui.shortcutsModalOpen)
+      },
+      openSettings: () => useSettingsStore.getState().openSettings(),
+      prevChannel: () => goChannel(-1, false),
+      nextChannel: () => goChannel(1, false),
+      prevUnreadChannel: () => goChannel(-1, true),
+      nextUnreadChannel: () => goChannel(1, true),
+      prevServer: () => goServer(-1, false),
+      nextServer: () => goServer(1, false),
+      prevUnreadServer: () => goServer(-1, true),
+      nextUnreadServer: () => goServer(1, true),
+      toggleMute: () => {
+        if (inActiveCall()) useCallStore.getState().toggleMute()
+      },
+      toggleDeafen: () => {
+        if (inActiveCall()) useCallStore.getState().toggleDeafen()
+      },
+      uploadFile: () => useUIStore.getState().requestFilePicker()
     }
+    const run = (id: ShortcutId): void => actions[id]()
 
     const findAction = (binding: string | null): ShortcutDef | null =>
       binding
