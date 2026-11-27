@@ -135,6 +135,12 @@ describe('ArchivedProposalCard', () => {
     expect(html).not.toContain('comentários')
     expect(html).toContain('Recusada')
   })
+  // O cartão é item de um <li> flex: sem largura ele encolhia até o texto e a
+  // grade ficava com cartões de larguras diferentes na mesma coluna.
+  it('ocupa a coluna inteira mesmo com pouco texto', () => {
+    const html = render({ title: 'Curta', description: '' }, false)
+    expect(html).toMatch(/<article class="[^"]*\bw-full\b/)
+  })
 })
 
 describe('ArchivedStatus', () => {
