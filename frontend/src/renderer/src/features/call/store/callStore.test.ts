@@ -142,8 +142,8 @@ const me = vi.hoisted(() => ({ user: { id: 'eu', entrance_sound_url: null as str
 vi.mock('../../auth/store/authStore', () => ({
   useAuthStore: { getState: () => ({ user: me.user }) }
 }))
-const entrance = vi.hoisted(() => ({ playEntranceClip: vi.fn(async () => true) }))
-vi.mock('../lib/entranceSoundPlayer', () => entrance)
+const entrance = vi.hoisted(() => ({ playProfileClip: vi.fn(async () => true) }))
+vi.mock('../lib/profileSoundPlayer', () => entrance)
 vi.mock('../../../shared/store/toastStore', () => ({
   showToast: { error: vi.fn(), info: vi.fn(), success: vi.fn() }
 }))
@@ -1175,14 +1175,14 @@ describe('callStore — mídia via LiveKit', () => {
     }
     try {
       await joinChannel()
-      expect(entrance.playEntranceClip).toHaveBeenCalledTimes(1)
+      expect(entrance.playProfileClip).toHaveBeenCalledTimes(1)
       expect(sounds.playSound).not.toHaveBeenCalledWith('join')
     } finally {
       me.user = { id: 'eu', entrance_sound_url: null }
     }
   })
 
-  it('toca som quando alguém sai da minha chamada; o de entrada é do entranceSound', async () => {
+  it('toca som quando alguém sai da minha chamada; o de entrada é do profileSound', async () => {
     await joinChannel()
     const ana = { id: 'ana', username: 'ana', display_name: 'Ana' }
 
@@ -1190,7 +1190,7 @@ describe('callStore — mídia via LiveKit', () => {
       .getState()
       .handleWsEvent({ type: 'call:joined', payload: { call_id: 'call-1', user: ana } })
     // O som de quem entra (o personalizado ou o padrão) toca em
-    // lib/entranceSoundListener: aqui não, senão tocariam os dois.
+    // lib/profileSoundListener: aqui não, senão tocariam os dois.
     expect(sounds.playSound).not.toHaveBeenCalledWith('userJoin')
     expect(useCallStore.getState().participants.some((p) => p.id === 'ana')).toBe(true)
 

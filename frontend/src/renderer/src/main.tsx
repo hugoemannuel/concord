@@ -10,7 +10,7 @@ import { AppErrorBoundary } from './shared/ui/AppErrorScreen'
 import { useLevelStore } from './features/levels/store/levelStore'
 import { startThemeSync } from './features/settings/store/themeStore'
 import { startCustomThemes } from './features/appearance/lib/customThemesStart'
-import { startEntranceSounds } from './features/call/lib/entranceSoundStart'
+import { startProfileSounds } from './features/call/lib/profileSoundStart'
 import { startScreenSounds } from './features/call/lib/screenSoundsStart'
 import { startAppSounds } from './features/appsounds/lib/appSoundsStart'
 import { startArrivalBadges } from './features/call/lib/arrivalEventsStart'
@@ -40,7 +40,7 @@ startThemeSync()
 startAppSounds()
 
 // Som de quem entra na call (o som de entrada da pessoa ou o padrão).
-startEntranceSounds()
+startProfileSounds()
 
 // Sons da transmissão: live aberta, encerrada e alguém entrando nela.
 startScreenSounds()

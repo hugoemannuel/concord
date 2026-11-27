@@ -1,16 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const api = vi.hoisted(() => ({
-  uploadEntranceSound: vi.fn(),
-  deleteEntranceSound: vi.fn()
+  uploadProfileSound: vi.fn(),
+  deleteProfileSound: vi.fn()
 }))
 const meta = vi.hoisted(() => ({ readMediaMeta: vi.fn() }))
-vi.mock('../api/entranceSound', () => api)
+vi.mock('../api/profileSound', () => api)
 vi.mock('../../chat/lib/readMediaMeta', () => meta)
 
 import { ApiError } from '../../../shared/api/client'
 import { useAuthStore, type User } from '../../auth/store/authStore'
-import { useEntranceSoundStore } from './entranceSoundStore'
+import { profileSoundStores } from './profileSoundStore'
+
+const useEntranceSoundStore = profileSoundStores.entrance
 
 const SOUND = '/api/entrance-sounds/0b6e7a52-3c1f-4c47-9d0e-2f6a8b1c4d5e'
 const me: User = {
@@ -35,9 +37,9 @@ beforeEach(() => {
   meta.readMediaMeta.mockResolvedValue({ duration_ms: 2500 })
 })
 
-describe('entranceSoundStore.pick', () => {
+describe('profileSoundStore.pick', () => {
   it('mede a duração, sobe e guarda a conta nova (mantendo o status da sessão)', async () => {
-    api.uploadEntranceSound.mockResolvedValue({
+    api.uploadProfileSound.mockResolvedValue({
       ...me,
       status: 'online',
       entrance_sound_url: SOUND
@@ -45,7 +47,7 @@ describe('entranceSoundStore.pick', () => {
     const file = mp3()
     await useEntranceSoundStore.getState().pick(file)
 
-    expect(api.uploadEntranceSound).toHaveBeenCalledWith(file, 2500)
+    expect(api.uploadProfileSound).toHaveBeenCalledWith('entrance', file, 2500)
     expect(useAuthStore.getState().user?.entrance_sound_url).toBe(SOUND)
     expect(useAuthStore.getState().user?.status).toBe('idle')
     expect(useEntranceSoundStore.getState()).toMatchObject({ busy: null, error: null })
@@ -63,11 +65,11 @@ describe('entranceSoundStore.pick', () => {
 
     meta.readMediaMeta.mockResolvedValue({})
     await useEntranceSoundStore.getState().pick(mp3())
-    expect(api.uploadEntranceSound).not.toHaveBeenCalled()
+    expect(api.uploadProfileSound).not.toHaveBeenCalled()
   })
 
   it('erro do servidor vira mensagem em português', async () => {
-    api.uploadEntranceSound.mockRejectedValue(new ApiError(415, 'only audio files'))
+    api.uploadProfileSound.mockRejectedValue(new ApiError(415, 'only audio files'))
     await useEntranceSoundStore.getState().pick(mp3())
     expect(useEntranceSoundStore.getState()).toMatchObject({
       busy: null,
@@ -82,17 +84,17 @@ describe('entranceSoundStore.pick', () => {
   })
 })
 
-describe('entranceSoundStore.remove', () => {
+describe('profileSoundStore.remove', () => {
   it('volta ao som padrão', async () => {
     useAuthStore.setState({ user: { ...me, entrance_sound_url: SOUND } })
-    api.deleteEntranceSound.mockResolvedValue({ ...me, entrance_sound_url: null })
+    api.deleteProfileSound.mockResolvedValue({ ...me, entrance_sound_url: null })
     await useEntranceSoundStore.getState().remove()
     expect(useAuthStore.getState().user?.entrance_sound_url).toBeNull()
   })
 
   it('falha de rede: avisa e mantém o som', async () => {
     useAuthStore.setState({ user: { ...me, entrance_sound_url: SOUND } })
-    api.deleteEntranceSound.mockRejectedValue(new Error('Sem conexão com o servidor'))
+    api.deleteProfileSound.mockRejectedValue(new Error('Sem conexão com o servidor'))
     await useEntranceSoundStore.getState().remove()
     expect(useEntranceSoundStore.getState().error).toBe('Sem conexão com o servidor')
     expect(useAuthStore.getState().user?.entrance_sound_url).toBe(SOUND)

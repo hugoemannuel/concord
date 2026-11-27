@@ -4,14 +4,14 @@ import { routeElementToOutput } from './voiceOutput'
  * Teto do clipe: o backend aceita até 5 s pela duração que o app declara; um
  * arquivo maior do que o declarado é cortado aqui.
  */
-export const MAX_ENTRANCE_CLIP_MS = 5_500
+export const MAX_PROFILE_CLIP_MS = 5_500
 
 /**
- * Toca o som de entrada pela mesma saída das vozes e da mesa de áudio.
+ * Toca o som do perfil pela mesma saída das vozes e da mesa de áudio.
  * Resolve true quando começou a tocar e false quando não deu (quem chama toca
  * o som padrão no lugar).
  */
-export function playEntranceClip(src: string, volume: number): Promise<boolean> {
+export function playProfileClip(src: string, volume: number): Promise<boolean> {
   if (typeof Audio === 'undefined') return Promise.resolve(false)
   // CORS: o Web Audio só lê a mídia de outra origem com a requisição anônima.
   const el = new Audio()
@@ -27,7 +27,7 @@ export function playEntranceClip(src: string, volume: number): Promise<boolean> 
     el.pause()
     route.stop()
   }
-  const timer = setTimeout(stop, MAX_ENTRANCE_CLIP_MS)
+  const timer = setTimeout(stop, MAX_PROFILE_CLIP_MS)
   el.addEventListener('ended', stop, { once: true })
 
   return new Promise((resolve) => {

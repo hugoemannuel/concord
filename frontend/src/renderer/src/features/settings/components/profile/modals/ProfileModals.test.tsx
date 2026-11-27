@@ -14,7 +14,7 @@ vi.mock('../../../../profile/components/ProfileCardBody', () => ({
   )
 }))
 vi.mock('../../../../../shared/ui/Avatar', () => ({ default: () => <span data-avatar /> }))
-vi.mock('../../../../profile/components/EntranceSoundSettings', () => ({
+vi.mock('../../../../profile/components/ProfileSoundSettings', () => ({
   default: () => <i>som</i>
 }))
 vi.mock('../cosmetics/CosmeticsEditor', () => ({ default: () => <i data-cosmetics /> }))

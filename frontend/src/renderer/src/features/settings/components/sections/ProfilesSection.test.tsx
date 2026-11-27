@@ -15,7 +15,7 @@ vi.mock('../../../auth/store/authStore', () => ({
 }))
 
 vi.mock('../../../profile/store/meActions', () => ({ changeMyStatus: vi.fn() }))
-vi.mock('../../../profile/components/EntranceSoundSettings', () => ({ default: () => null }))
+vi.mock('../../../profile/components/ProfileSoundSettings', () => ({ default: () => null }))
 vi.mock('../../../../shared/ui/Avatar', () => ({ default: () => <span data-avatar /> }))
 // O corpo do cartão puxa a atividade (e a call); aqui basta o que a prévia recebe.
 vi.mock('../../../profile/components/ProfileCardBody', () => ({

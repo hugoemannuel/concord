@@ -66,7 +66,7 @@ import { playSound, setSoundOutput } from '../lib/sounds'
 import { createKnockEventHandlers } from './knockWsEvents'
 import { createVoiceListEventHandlers } from './voiceListWsEvents'
 import { replaceServerCalls } from '../lib/voiceList'
-import { playOwnJoinSound } from '../lib/entranceSoundOwn'
+import { playOwnJoinSound } from '../lib/profileSoundOwn'
 import { channelJoinState } from '../lib/channelJoinState'
 import { staleOwnLive, syncCallState } from '../lib/callStateSync'
 import {

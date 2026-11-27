@@ -14,16 +14,18 @@ const state = vi.hoisted(() => ({
 vi.mock('../../auth/store/authStore', () => ({
   useAuthStore: (sel: (s: typeof state.auth) => unknown) => sel(state.auth)
 }))
-vi.mock('../store/entranceSoundStore', () => ({
-  useEntranceSoundStore: (sel: (s: typeof state.sound) => unknown) => sel(state.sound)
+vi.mock('../store/profileSoundStore', () => ({
+  profileSoundStores: {
+    entrance: (sel: (s: typeof state.sound) => unknown) => sel(state.sound)
+  }
 }))
 // A prévia toca pelo áudio da call (não existe no node).
-vi.mock('../../call/lib/entranceSoundStart', () => ({ previewJoinSound: vi.fn() }))
+vi.mock('../../call/lib/profileSoundStart', () => ({ previewProfileSound: vi.fn() }))
 
 import { renderToStaticMarkup } from 'react-dom/server'
-import EntranceSoundSettings from './EntranceSoundSettings'
+import ProfileSoundSettings from './ProfileSoundSettings'
 
-const render = (): string => renderToStaticMarkup(<EntranceSoundSettings />)
+const render = (): string => renderToStaticMarkup(<ProfileSoundSettings kind="entrance" />)
 
 beforeEach(() => {
   state.auth.user.entrance_sound_url = null
@@ -31,7 +33,7 @@ beforeEach(() => {
   state.sound.error = null
 })
 
-describe('EntranceSoundSettings', () => {
+describe('ProfileSoundSettings', () => {
   it('sem som: escolher e ouvir o padrão, sem "usar o padrão"', () => {
     const html = render()
     expect(html).toContain('Toca para quem já está na call')

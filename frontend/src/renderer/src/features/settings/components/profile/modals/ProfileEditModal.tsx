@@ -6,9 +6,9 @@ import type { DraftPatch } from '../../../lib/draftPatch'
 import type { PreviewBase } from '../ProfilePreview'
 import CosmeticsEditor from '../cosmetics/CosmeticsEditor'
 import DecorationEditor, { type DecorationTarget } from '../decorations/DecorationEditor'
-import EntranceSoundModal from './EntranceSoundModal'
 import FieldModal from './FieldModal'
 import NameStyleModal from './NameStyleModal'
+import ProfileSoundModal from './ProfileSoundModal'
 import { SPOT_FIELDS, type FieldModalId } from './spotFields'
 import StatusModal from './StatusModal'
 
@@ -40,7 +40,7 @@ export default function ProfileEditModal({
   onApply: (patch: DraftPatch) => Promise<boolean>
 }): React.JSX.Element | null {
   if (!modal) return null
-  if (modal === 'sound') return <EntranceSoundModal onClose={onClose} />
+  if (modal === 'sound') return <ProfileSoundModal kind="entrance" onClose={onClose} />
   if (modal === 'cosmetics') return <CosmeticsEditor target={cosmetics} onClose={onClose} />
   if (modal === 'decoration') return <DecorationEditor target={decoration} onClose={onClose} />
   if (modal === 'status') {

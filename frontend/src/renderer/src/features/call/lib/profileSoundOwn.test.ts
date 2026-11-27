@@ -14,10 +14,10 @@ vi.mock('../../../shared/lib/config', () => ({ API_BASE_URL: '/api' }))
 vi.mock('../store/soundboardStore', () => ({
   useSoundboardStore: { getState: () => ({ volume: 0.5 }) }
 }))
-vi.mock('./entranceSoundPlayer', () => ({ playEntranceClip: mocks.playClip }))
+vi.mock('./profileSoundPlayer', () => ({ playProfileClip: mocks.playClip }))
 vi.mock('./sounds', () => ({ playSound: mocks.playSound }))
 
-import { playOwnJoinSound } from './entranceSoundOwn'
+import { playOwnJoinSound } from './profileSoundOwn'
 
 beforeEach(() => {
   vi.clearAllMocks()
