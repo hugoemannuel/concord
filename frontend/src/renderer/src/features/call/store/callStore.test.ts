@@ -2231,6 +2231,45 @@ describe('callStore — detecção local da própria fala', () => {
     expect(useCallStore.getState().speakingIds).toEqual([])
   })
 
+  // Regressão: ensurdecido (fone mutado) continuava vendo o anel verde de quem falava.
+  it('ensurdecido não vê ninguém falando; com só o microfone mutado, vê', async () => {
+    await joinChannel()
+    speakers()(['ana'])
+    expect(useCallStore.getState().speakingIds).toEqual(['ana'])
+
+    useCallStore.getState().toggleMute()
+    expect(useCallStore.getState().speakingIds).toEqual(['ana'])
+    useCallStore.getState().toggleMute()
+
+    useCallStore.getState().toggleDeafen()
+    expect(useCallStore.getState().speakingIds).toEqual([])
+    speakers()(['ana', 'bia'])
+    expect(useCallStore.getState().speakingIds).toEqual([])
+
+    useCallStore.getState().toggleDeafen()
+    expect(useCallStore.getState().speakingIds).toEqual(['ana', 'bia'])
+  })
+
+  it('ensurdecido pelo servidor não vê os outros falando, mas segue com o próprio anel', async () => {
+    await joinChannel()
+    const serverDeafen = (on: boolean): void =>
+      useCallStore.getState().handleWsEvent({
+        type: 'call:voice',
+        payload: { call_id: 'call-1', user_id: 'eu', muted: false, deafened: false, server_deafened: on }
+      })
+    vad.watches[0].handlers.onChange(true)
+    speakers()(['ana'])
+    expect(useCallStore.getState().speakingIds).toEqual(['ana', 'eu'])
+
+    serverDeafen(true)
+    expect(useCallStore.getState().speakingIds).toEqual(['eu'])
+    speakers()(['ana', 'bia'])
+    expect(useCallStore.getState().speakingIds).toEqual(['eu'])
+
+    serverDeafen(false)
+    expect(useCallStore.getState().speakingIds).toEqual(['ana', 'bia', 'eu'])
+  })
+
   it('sem detecção local, mutar esconde o próprio anel que o servidor ainda mostra', async () => {
     await joinChannel()
     vad.watches[0].handlers.onUnavailable()

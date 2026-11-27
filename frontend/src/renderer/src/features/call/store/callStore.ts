@@ -47,7 +47,7 @@ import {
   stopNativeLive,
   tryNativeLive
 } from '../lib/nativeLiveShare'
-import { createCallSpeaking } from '../lib/callSpeaking'
+import { createCallSpeaking, isDeafened } from '../lib/callSpeaking'
 import { voiceServerId } from '../lib/voiceServer'
 import { LIVEKIT_URL } from '../../../shared/lib/config'
 import { micBlockReason, streamBlockReason } from '../lib/voicePermissions'
@@ -422,6 +422,7 @@ export const useCallStore = create<CallState>()((set, get) => {
   const speaking = createCallSpeaking({
     meId: () => useAuthStore.getState().user?.id ?? null,
     muted: () => get().muted,
+    deafened: () => isDeafened(get(), useAuthStore.getState().user?.id),
     mic: () => localMic,
     current: () => get().speakingIds,
     set: (speakingIds) => set({ speakingIds })
@@ -1016,6 +1017,8 @@ export const useCallStore = create<CallState>()((set, get) => {
             s.callId === p.call_id ? { ...s.voiceStates, [p.user_id]: state } : s.voiceStates
         }
       })
+      // Ensurdecido (ou liberado) pelo servidor: quem fala some (ou volta).
+      publishSpeaking()
       return
     },
 

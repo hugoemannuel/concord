@@ -4,11 +4,28 @@ import { mergeLocalSpeaking, sameIds } from './voiceActivity'
 
 // Quem está falando na chamada (o anel verde, `speakingIds` do callStore): os
 // outros segundo o servidor (ActiveSpeakersChanged do LiveKit), eu pela
-// detecção local do microfone da chamada.
+// detecção local do microfone da chamada. Ensurdecido não ouve ninguém, então
+// não vê ninguém falando (só o próprio anel, de quem ainda fala com o microfone
+// aberto). Só com o microfone mutado, continua vendo.
+
+/** Quem aparece falando para mim: ensurdecido, só eu mesmo (se estiver falando). */
+export function heardSpeakers(ids: string[], meId: string | null, deafened: boolean): string[] {
+  return deafened ? ids.filter((id) => id === meId) : ids
+}
+
+/** Ensurdecido por mim ou pelo servidor (que não me manda o áudio de ninguém). */
+export function isDeafened(
+  call: { deafened: boolean; voiceStates: Record<string, { serverDeafened?: boolean }> },
+  meId: string | null | undefined
+): boolean {
+  return call.deafened || Boolean(meId && call.voiceStates[meId]?.serverDeafened)
+}
 
 export interface CallSpeakingDeps {
   meId: () => string | null
   muted: () => boolean
+  /** Ensurdecido por mim ou pelo servidor. */
+  deafened: () => boolean
   /** Microfone da chamada; a detecção local segue a track dele. */
   mic: () => MicHandle | null
   current: () => string[]
@@ -43,7 +60,8 @@ export function createCallSpeaking(deps: CallSpeakingDeps): CallSpeaking {
    */
   const publish = (): void => {
     const local = deps.muted() ? false : localSpeaking
-    const next = mergeLocalSpeaking(serverSpeakers, deps.meId(), local)
+    const meId = deps.meId()
+    const next = heardSpeakers(mergeLocalSpeaking(serverSpeakers, meId, local), meId, deps.deafened())
     if (!sameIds(deps.current(), next)) deps.set(next)
   }
 

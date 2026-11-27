@@ -14,3 +14,8 @@ export function effectiveAudio(local: LocalControls, server: VoiceState, micPerm
   const micOn = micPermitted && listening && !local.muted && !server.serverMuted
   return { micOn, listening }
 }
+
+/** Quem aparece falando para mim: ensurdecido (por mim ou pelo servidor) não ouve ninguém, então não vê ninguém falando. */
+export function heardSpeakers(ids: string[], listening: boolean): string[] {
+  return listening ? ids : []
+}
