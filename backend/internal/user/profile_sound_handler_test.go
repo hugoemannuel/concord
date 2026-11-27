@@ -37,7 +37,7 @@ func newEntranceEnv(t *testing.T, space spaceChecker) *entranceEnv {
 		c.Set("userID", meID)
 		c.Next()
 	}
-	EntranceSoundRoutes(router.Group("/api"), h, fakeAuth)
+	SoundRoutes(router.Group("/api"), h, fakeAuth)
 	return &entranceEnv{router: router, repo: repo, events: events, store: store}
 }
 
@@ -207,13 +207,13 @@ func TestEntranceSoundServeRecusaArquivoQueNaoEAudio(t *testing.T) {
 }
 
 func TestEntranceSoundIDFromURL(t *testing.T) {
-	url := entranceSoundURL(otherID)
-	if id, ok := entranceSoundIDFromURL(&url); !ok || id != otherID {
+	url := EntranceSound.url(otherID)
+	if id, ok := EntranceSound.idFromURL(&url); !ok || id != otherID {
 		t.Fatalf("id = %q, ok = %v", id, ok)
 	}
 	avatar := profileMediaURL(otherID, false)
 	for _, u := range []*string{nil, &avatar} {
-		if _, ok := entranceSoundIDFromURL(u); ok {
+		if _, ok := EntranceSound.idFromURL(u); ok {
 			t.Fatalf("%v não é URL de som de entrada", u)
 		}
 	}

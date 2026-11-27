@@ -8,37 +8,47 @@ import (
 	"github.com/google/uuid"
 )
 
-// Som de entrada: um clipe curto que toca para quem já está na call quando a
-// pessoa entra (como o "entrance sound" do Discord). Fica na pasta do perfil,
-// fora da limpeza dos anexos.
-const EntranceSoundDir = "entrance-sounds"
+// Sons do perfil: clipes curtos que tocam na call para os outros (como o
+// "entrance sound" do Discord). Cada tipo tem a sua pasta na mídia do perfil
+// (fora da limpeza dos anexos) e a sua rota; os limites são os mesmos.
+type SoundKind struct {
+	// Dir: a pasta dentro da mídia do perfil e o caminho público do arquivo
+	// (GET /api/<Dir>/:id).
+	Dir string
+	// route: POST/DELETE /users/me/<route>.
+	route string
+}
+
+// EntranceSound toca para quem já está na call quando a pessoa entra.
+var EntranceSound = SoundKind{Dir: "entrance-sounds", route: "entrance-sound"}
 
 const (
-	// MaxEntranceSoundBytes: 2 MB cabem 5 s até de WAV sem compressão.
-	MaxEntranceSoundBytes int64 = 2 << 20
+	// MaxProfileSoundBytes: 2 MB cabem 5 s até de WAV sem compressão.
+	MaxProfileSoundBytes int64 = 2 << 20
 
-	// Mesmo piso da mesa de áudio (0,1 s), teto bem menor: é um aviso de
-	// entrada, não um áudio para ouvir.
-	MinEntranceSoundMs = 100
-	MaxEntranceSoundMs = 5_000
+	// Mesmo piso da mesa de áudio (0,1 s), teto bem menor: é um aviso, não um
+	// áudio para ouvir.
+	MinProfileSoundMs = 100
+	MaxProfileSoundMs = 5_000
 )
 
-var ErrInvalidEntranceDuration = errors.New("o som de entrada precisa ter entre 0,1 s e 5 s")
+var ErrInvalidSoundDuration = errors.New("o som precisa ter entre 0,1 s e 5 s")
 
-const entranceSoundPath = "/api/entrance-sounds/"
-
-// parseEntranceDuration confere a duração que o app mediu (como na mesa de
+// parseSoundDuration confere a duração que o app mediu (como na mesa de
 // áudio, o servidor não decodifica o áudio).
-func parseEntranceDuration(raw string) (int, error) {
+func parseSoundDuration(raw string) (int, error) {
 	ms, err := strconv.Atoi(strings.TrimSpace(raw))
-	if err != nil || ms < MinEntranceSoundMs || ms > MaxEntranceSoundMs {
-		return 0, ErrInvalidEntranceDuration
+	if err != nil || ms < MinProfileSoundMs || ms > MaxProfileSoundMs {
+		return 0, ErrInvalidSoundDuration
 	}
 	return ms, nil
 }
 
-// entranceSoundURL é a URL guardada em entrance_sound_url.
-func entranceSoundURL(id string) string { return entranceSoundPath + id }
+// path é o prefixo da URL guardada no usuário.
+func (k SoundKind) path() string { return "/api/" + k.Dir + "/" }
+
+// url é a URL guardada na coluna do som.
+func (k SoundKind) url(id string) string { return k.path() + id }
 
 // parseSoundID aceita só UUID canônico (o nome do arquivo no disco).
 func parseSoundID(raw string) (string, bool) {
@@ -49,12 +59,12 @@ func parseSoundID(raw string) (string, bool) {
 	return raw, true
 }
 
-// entranceSoundIDFromURL acha o arquivo de uma URL salva (para apagar na troca).
-func entranceSoundIDFromURL(url *string) (string, bool) {
+// idFromURL acha o arquivo de uma URL salva (para apagar na troca).
+func (k SoundKind) idFromURL(url *string) (string, bool) {
 	if url == nil {
 		return "", false
 	}
-	raw, found := strings.CutPrefix(*url, entranceSoundPath)
+	raw, found := strings.CutPrefix(*url, k.path())
 	if !found {
 		return "", false
 	}

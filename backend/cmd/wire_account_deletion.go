@@ -36,7 +36,7 @@ func (a *app) setDeletionFiles(deletion *accountdeletion.Service) {
 	dir := func(parts ...string) string { return filepath.Join(append([]string{a.uploadsDir}, parts...)...) }
 	profile := dir(user.ProfileMediaDir)
 	deletion.SetFiles(accountdeletion.KindProfile, mustStore(profile, "profile media dir"), mustStore(filepath.Join(profile, "static"), "profile media dir"))
-	deletion.SetFiles(accountdeletion.KindEntrance, mustStore(filepath.Join(profile, user.EntranceSoundDir), "entrance sounds dir"))
+	deletion.SetFiles(accountdeletion.KindEntrance, mustStore(filepath.Join(profile, user.EntranceSound.Dir), "entrance sounds dir"))
 	deletion.SetFiles(accountdeletion.KindAppSound, mustStore(filepath.Join(profile, appsound.FilesDir), "app sounds dir"))
 	deletion.SetFiles(accountdeletion.KindSoundboard, mustStore(dir("soundboard"), "soundboard uploads dir"))
 	deletion.SetFiles(accountdeletion.KindSticker, mustStore(dir("stickers"), "stickers uploads dir"))

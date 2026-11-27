@@ -92,7 +92,7 @@ func (a *app) wireChat() {
 	a.wireSavedProfiles(profileService)
 	a.wireAppSounds()
 	a.wireAppThemes()
-	entranceSounds := mustStore(filepath.Join(profileMediaDir, user.EntranceSoundDir), "entrance sounds dir")
+	entranceSounds := mustStore(filepath.Join(profileMediaDir, user.EntranceSound.Dir), "entrance sounds dir")
 	entranceSoundHandler := user.NewEntranceSoundHandler(profileService, entranceSounds, a.uploadSpace)
 	conversationHandler := conversation.ConversationHandler(a.conversationService, a.userService, a.profileHandler)
 	conversationHandler.SetDisappearingService(conversation.NewDisappearingService(a.conversationRepository, a.conversationService, conversation.ActorNameFrom(a.userService), a.messageService))
@@ -103,7 +103,7 @@ func (a *app) wireChat() {
 
 	a.route(func(_ *gin.Engine, api *gin.RouterGroup) {
 		user.ProfileRoutes(api, a.profileHandler, a.authMiddleware)
-		user.EntranceSoundRoutes(api, entranceSoundHandler, a.authMiddleware)
+		user.SoundRoutes(api, entranceSoundHandler, a.authMiddleware)
 		server.ServerRoutes(api, serverHandler, a.authMiddleware, a.requireVerified, auth.OptionalAuthMiddleware(a.authService))
 		server.RailLayoutRoutes(api, railLayoutHandler, a.authMiddleware)
 		conversation.ConversationRoutes(api, conversationHandler, a.authMiddleware)
