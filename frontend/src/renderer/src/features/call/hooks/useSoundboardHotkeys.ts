@@ -3,6 +3,7 @@ import { useCallStore } from '../store/callStore'
 import { useSoundboardStore } from '../store/soundboardStore'
 import { useSoundFavoritesStore } from '../store/soundFavoritesStore'
 import { allServerSounds, findSoundForShortcut } from '../lib/soundboardSections'
+import { isEditableElement } from '../../../shared/lib/hotkeys/editableTarget'
 
 const MODIFIER_ONLY_KEYS = new Set(['Control', 'Shift', 'Alt', 'Meta'])
 
@@ -25,13 +26,6 @@ export function formatKeyboardShortcut(e: KeyboardEvent): string | null {
   }
   parts.push(main)
   return parts.join('+')
-}
-
-export function isEditableElement(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false
-  const tag = target.tagName
-  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true
-  return target.isContentEditable
 }
 
 /** Chamada ativa num canal de servidor (a única com mesa de áudio). */
