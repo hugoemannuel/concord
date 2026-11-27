@@ -2136,6 +2136,27 @@ describe('callStore — detecção local da própria fala', () => {
     expect(useCallStore.getState().speakingIds).toEqual(['eu'])
   })
 
+  it('tentar de novo derruba a mídia, apaga quem falava e reconecta na mesma chamada', async () => {
+    await joinChannel()
+    vad.watches[0].handlers.onUnavailable()
+    speakers()(['ana'])
+    expect(useCallStore.getState().speakingIds).toEqual(['ana'])
+    const previous = media.instances[0]
+
+    useCallStore.getState().retryConnection()
+    await flush()
+    await flush()
+
+    expect(previous.disconnect).toHaveBeenCalledTimes(1)
+    expect(useCallStore.getState().speakingIds).toEqual([])
+    expect(media.instances).toHaveLength(2)
+    // O servidor velho não acende mais nada; o novo, sim.
+    speakers(0)(['ana'])
+    expect(useCallStore.getState().speakingIds).toEqual([])
+    speakers(1)(['ana'])
+    expect(useCallStore.getState().speakingIds).toEqual(['ana'])
+  })
+
   it('para ao sair da chamada e não reacende com callback atrasado', async () => {
     await joinChannel()
     const watch = vad.watches[0]
