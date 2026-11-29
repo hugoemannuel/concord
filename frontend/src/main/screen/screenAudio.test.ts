@@ -27,12 +27,14 @@ describe('PcmChunker', () => {
     expect(chunker.push(Buffer.alloc(4)).length).toBe(8)
   })
 
-  it('mantém a ordem dos bytes entre pedaços', () => {
+  it('mantém a ordem dos bytes entre pedaços e entrega blocos alinhados inteiros', () => {
     const chunker = new PcmChunker(8)
     const first = chunker.push(Buffer.from([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]))
     const second = chunker.push(Buffer.from([11, 12, 13, 14, 15, 16]))
+    const aligned = chunker.push(Buffer.from([17, 18, 19, 20, 21, 22, 23, 24]))
     expect([...first]).toEqual([1, 2, 3, 4, 5, 6, 7, 8])
     expect([...second]).toEqual([9, 10, 11, 12, 13, 14, 15, 16])
+    expect([...aligned]).toEqual([17, 18, 19, 20, 21, 22, 23, 24])
   })
 })
 

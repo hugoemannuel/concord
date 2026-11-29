@@ -45,17 +45,17 @@ export default function ScreenTileOverlays({
               }}
               aria-label="Anotações na transmissão"
               title={isDrawing ? 'Fechar anotações' : 'Anotar / Desenhar na transmissão (Epic Pen)'}
-              className={`flex h-6 items-center gap-1 rounded-md px-1.5 text-xs font-semibold backdrop-blur-sm transition-colors cursor-pointer ${
+              className={`flex h-6 items-center gap-1 rounded-md px-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                 isDrawing
                   ? 'bg-success-strong text-white shadow-md ring-1 ring-fg/30'
-                  : 'bg-black/60 text-gray-200 hover:bg-black/80 hover:text-white on-media'
+                  : 'bg-black/75 text-gray-200 hover:bg-black/90 hover:text-white on-media'
               }`}
             >
               <PencilIcon className="h-3.5 w-3.5" />
               <span className="text-[11px] font-medium hidden sm:inline">Desenhar</span>
             </button>
             <div className="flex items-center gap-1.5 rounded-md bg-danger-strong px-1.5 py-0.5">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
+              <span className="h-1.5 w-1.5 rounded-full bg-white" />
               <span className="text-[10px] font-bold uppercase tracking-wide text-white">
                 Ao vivo
               </span>
@@ -70,7 +70,7 @@ export default function ScreenTileOverlays({
             }}
             aria-label="Fechar transmissão"
             title="Fechar transmissão"
-            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-black/60 text-gray-200 backdrop-blur-sm transition-colors hover:bg-black/80 hover:text-white on-media"
+            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-black/75 text-gray-200 transition-colors hover:bg-black/90 hover:text-white on-media"
           >
             <XIcon className="h-3.5 w-3.5" />
           </button>

@@ -23,16 +23,18 @@ export function isReadyLine(text: string): boolean {
   return /^ready\r?$/m.test(text)
 }
 
+const EMPTY_BUFFER = Buffer.alloc(0)
+
 /** Junta pedaços do stdout em quadros inteiros (o pipe corta onde quiser). */
 export class PcmChunker {
-  private rest = Buffer.alloc(0)
+  private rest = EMPTY_BUFFER
 
   constructor(private readonly frameBytes = FRAME_BYTES) {}
 
   push(chunk: Buffer): Buffer {
     const data = this.rest.length ? Buffer.concat([this.rest, chunk]) : chunk
     const usable = data.length - (data.length % this.frameBytes)
-    this.rest = Buffer.from(data.subarray(usable))
+    this.rest = usable < data.length ? Buffer.from(data.subarray(usable)) : EMPTY_BUFFER
     return data.subarray(0, usable)
   }
 }

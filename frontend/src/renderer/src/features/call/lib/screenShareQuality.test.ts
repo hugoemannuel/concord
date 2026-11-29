@@ -30,10 +30,28 @@ describe('qualidade de tela', () => {
   it('preserva a proporção ultrawide e vertical sem cortar', () => {
     expect(
       screenVideoConstraints(DEFAULT_SCREEN_QUALITY, { width: 3440, height: 1440 })
-    ).toMatchObject({ width: { max: 1920 }, height: { max: 803 } })
+    ).toMatchObject({ width: { max: 1920 }, height: { max: 802 } })
     expect(
       screenVideoConstraints(DEFAULT_SCREEN_QUALITY, { width: 1080, height: 1920 })
-    ).toMatchObject({ width: { max: 607 }, height: { max: 1080 } })
+    ).toMatchObject({ width: { max: 606 }, height: { max: 1080 } })
+  })
+
+  it('regressão: janelas de tamanho ímpar sempre saem com largura e altura pares (Media Foundation)', () => {
+    for (const resolution of ['720p', '1080p', 'source'] as const) {
+      for (const source of [
+        { width: 1919, height: 1079 },
+        { width: 1365, height: 767 },
+        { width: 2560, height: 1438 }
+      ]) {
+        const constraints = screenVideoConstraints({ resolution, frameRate: 60 }, source)
+        const w = (constraints.width as { max: number }).max
+        const h = (constraints.height as { max: number }).max
+        expect(w).toBeGreaterThanOrEqual(2)
+        expect(h).toBeGreaterThanOrEqual(2)
+        expect(w % 2).toBe(0)
+        expect(h % 2).toBe(0)
+      }
+    }
   })
 
   it('não amplia uma janela pequena', () => {

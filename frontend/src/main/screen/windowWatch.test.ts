@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { WindowWatch } from './windowWatch'
+import { bindWindowWatchExit, WindowWatch } from './windowWatch'
 
 describe('WindowWatch', () => {
   afterEach(() => vi.useRealTimers())
@@ -33,5 +33,21 @@ describe('WindowWatch', () => {
     watch.stop()
     await vi.advanceTimersByTimeAsync(200)
     expect(onHidden).not.toHaveBeenCalled()
+  })
+
+  it('bindWindowWatchExit encerra o vigia em before-quit e render-process-gone', () => {
+    const handlers = new Map<string, () => void>()
+    const stop = vi.fn()
+    bindWindowWatchExit(
+      { stop },
+      {
+        on: (event, listener) => {
+          handlers.set(event, listener)
+        }
+      }
+    )
+    handlers.get('before-quit')?.()
+    handlers.get('render-process-gone')?.()
+    expect(stop).toHaveBeenCalledTimes(2)
   })
 })
