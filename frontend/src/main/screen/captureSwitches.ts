@@ -4,6 +4,7 @@ import { app, ipcMain } from 'electron'
 import { appendLog } from '../app/appLog'
 import { keepCaptureTimer } from './captureTimer'
 import { chromiumFeatures } from './chromiumFeatures'
+import { logGpuStatus } from './gpuLog'
 import { readHevcReceiveOff, saveHevcDecodeMark } from './hevcDecodeMark'
 import { detectLinuxGpu, linuxGpuLog, nvidiaVideoEnv, videoDriverHint } from './linuxGpu'
 import { helperPath } from './screenAudio'
@@ -26,12 +27,12 @@ app.commandLine.appendSwitch('disable-features', features.disable)
 // Diagnóstico: se a placa de vídeo está liberada para codificar/decodificar
 // (a lista de bloqueio do Chromium pode desligar por driver).
 void app.whenReady().then(() => {
-  const status = app.getGPUFeatureStatus()
-  appendLog(
-    'gpu.log',
-    `video_decode=${status.video_decode} video_encode=${status.video_encode}${linuxGpuLog(gpu)}` +
-      (hevcOff ? ' hevc_receive=off' : '')
-  )
+  void logGpuStatus({
+    waitGpu: () => app.getGPUInfo('complete'),
+    status: () => app.getGPUFeatureStatus(),
+    extra: `${linuxGpuLog(gpu)}${hevcOff ? ' hevc_receive=off' : ''}`,
+    log: (message) => appendLog('gpu.log', message)
+  })
   keepCaptureTimer({
     platform: process.platform,
     helper: helperPath(),

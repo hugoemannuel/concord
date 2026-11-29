@@ -1,8 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mine = {} as MediaStream
 const bia = {} as MediaStream
 const camera = {} as MediaStream
+
+const state = vi.hoisted(() => ({ focused: true, visible: true }))
 
 vi.mock('../store/callStore', () => ({
   useCallStore: (select: (s: unknown) => unknown) =>
@@ -11,6 +13,11 @@ vi.mock('../store/callStore', () => ({
 vi.mock('../../auth/store/authStore', () => ({
   useAuthStore: (select: (s: unknown) => unknown) => select({ user: { id: 'eu' } })
 }))
+vi.mock('../../../shared/store/windowActivityStore', () => ({
+  useWindowActivityStore: (
+    select: (s: { activity: { focused: boolean; visible: boolean } }) => unknown
+  ) => select({ activity: { focused: state.focused, visible: state.visible } })
+}))
 
 import { renderToStaticMarkup } from 'react-dom/server'
 import VideoFill from './VideoFill'
@@ -18,6 +25,10 @@ import { useScreenStatsStore } from '../store/screenStatsStore'
 
 describe('VideoFill', () => {
   beforeEach(() => useScreenStatsStore.getState().close())
+  afterEach(() => {
+    state.focused = true
+    state.visible = true
+  })
 
   it('live: inteira (contain) sobre fundo preto, cantos arredondados', () => {
     const html = renderToStaticMarkup(<VideoFill stream={bia} fit="contain" />)
@@ -38,5 +49,12 @@ describe('VideoFill', () => {
     expect(renderToStaticMarkup(<VideoFill stream={bia} fit="contain" />)).toContain(label)
     expect(renderToStaticMarkup(<VideoFill stream={mine} fit="contain" />)).toContain(label)
     expect(renderToStaticMarkup(<VideoFill stream={camera} fit="cover" />)).not.toContain(label)
+  })
+
+  it('regressão: minha prévia em segundo plano desliga autoPlay para não compor atrás do jogo', () => {
+    state.focused = false
+    expect(renderToStaticMarkup(<VideoFill stream={mine} fit="contain" />)).not.toContain('autoPlay')
+    expect(renderToStaticMarkup(<VideoFill stream={bia} fit="contain" />)).toContain('autoPlay')
+    expect(renderToStaticMarkup(<VideoFill stream={camera} fit="cover" />)).toContain('autoPlay')
   })
 })

@@ -76,6 +76,7 @@ import {
   takeWindowAudio,
   type WindowAudio
 } from '../lib/windowAudio'
+import { notifyScreenShareEnded, releaseMediaStream, stopStreamTracks } from '../lib/screenCleanup'
 import { loadAudioPrefs, resolveDeviceId, saveAudioPrefs } from '../lib/audioDevices'
 import { useChatStore } from '../../chat/store/chatStore'
 import { useAuthStore } from '../../auth/store/authStore'
@@ -322,35 +323,11 @@ let cameraPublish: Promise<void> = Promise.resolve()
 /** call:live recentes, reaplicados sobre a lista do servidor lida há pouco. */
 let recentLive: LiveRecord[] = []
 
-/** Tira o stream da sala (se houver) e só então para as tracks. */
-function releaseStream(stream: MediaStream): void {
-  const stop = (): void => stream.getTracks().forEach((t) => t.stop())
-  if (!media) {
-    stop()
-    return
-  }
-  void media
-    .unpublish(stream)
-    .catch(() => {})
-    .finally(stop)
-}
-
-/** Como releaseStream, mas também encerra o efeito de fundo (e a câmera por trás dele). */
+/** Como releaseMediaStream, mas também encerra o efeito de fundo (e a câmera por trás dele). */
 function releaseCamera(stream: MediaStream): void {
   const pipeline = cameraPipeline
   cameraPipeline = null
-  if (!pipeline) {
-    releaseStream(stream)
-    return
-  }
-  if (!media) {
-    pipeline.destroy()
-    return
-  }
-  void media
-    .unpublish(stream)
-    .catch(() => {})
-    .finally(() => pipeline.destroy())
+  releaseMediaStream(media, stream, pipeline ? () => pipeline.destroy() : undefined)
 }
 
 /** O fundo escolhido, já com a imagem resolvida (lido a cada quadro pelo pipeline). */
@@ -380,10 +357,6 @@ function enqueueCamera(task: () => Promise<void>): Promise<void> {
   const run = cameraQueue.then(task, task)
   cameraQueue = run.catch(() => {})
   return run
-}
-
-function stopStream(stream: MediaStream | null | undefined): void {
-  stream?.getTracks().forEach((t) => t.stop())
 }
 
 /** Câmera desligada pelo SO/app (ex.: desplugou) desliga a transmissão dela. */
@@ -782,6 +755,7 @@ export const useCallStore = create<CallState>()((set, get) => {
       return await getDisplayStream(asked)
     } catch (err) {
       abortWindowAudio()
+      notifyScreenShareEnded()
       // NotAllowedError: usuário cancelou o picker — sem toast.
       if (err instanceof ScreenShareSetupError) {
         // Ex.: Linux sem o xdg-desktop-portal: diz o que instalar.
@@ -799,7 +773,8 @@ export const useCallStore = create<CallState>()((set, get) => {
     // A chamada pode ter acabado (ou mudado) com o seletor aberto.
     if (get().callId !== callId || get().status !== 'active') {
       captured?.stop()
-      stream.getTracks().forEach((t) => t.stop())
+      stopStreamTracks(stream)
+      notifyScreenShareEnded()
       return false
     }
     if (captured) {
@@ -939,15 +914,16 @@ export const useCallStore = create<CallState>()((set, get) => {
     serverSpeakers = []
     micPermission.reset()
     stopLocalStream()
-    localScreenStream?.getTracks().forEach((t) => t.stop())
+    if (localScreenStream) notifyScreenShareEnded()
+    stopStreamTracks(localScreenStream)
     localScreenStream = null
     stopNativeLive(null)
     screenQualities.clear()
     windowAudio?.stop()
     windowAudio = null
-    localCameraStream?.getTracks().forEach((t) => t.stop())
+    stopStreamTracks(localCameraStream)
     localCameraStream = null
-    cameraRaw?.getTracks().forEach((t) => t.stop())
+    stopStreamTracks(cameraRaw)
     cameraRaw = null
     cameraPipeline?.destroy()
     cameraPipeline = null
@@ -1622,7 +1598,10 @@ export const useCallStore = create<CallState>()((set, get) => {
       windowAudio = null
       stopNativeLive(media)
 
-      if (stream) releaseStream(stream)
+      if (stream) {
+        releaseMediaStream(media, stream)
+        notifyScreenShareEnded()
+      }
 
       set((prev) => ({
         isScreenSharing: false,
@@ -1792,7 +1771,7 @@ export const useCallStore = create<CallState>()((set, get) => {
           next = await getCameraStream(deviceId)
           // A chamada ou a câmera podem ter acabado enquanto o dispositivo abria.
           if (get().callId !== callId || get().status !== 'active' || localCameraStream !== live) {
-            stopStream(next)
+            stopStreamTracks(next)
             return
           }
           const old = cameraRaw
@@ -1800,14 +1779,14 @@ export const useCallStore = create<CallState>()((set, get) => {
             cameraPipeline.setSource(next) // para a câmera antiga
           } else {
             await media?.replaceCamera(next)
-            stopStream(old)
+            stopStreamTracks(old)
             localCameraStream = next
             set({ localCameraStream: next })
           }
           cameraRaw = next
           watchCameraEnded(next)
         } catch (err) {
-          stopStream(next)
+          stopStreamTracks(next)
           useVideoSettingsStore.getState().setCameraId(previous)
           if ((err as DOMException)?.name !== 'NotAllowedError') {
             showToast.error('Não foi possível usar essa câmera.')

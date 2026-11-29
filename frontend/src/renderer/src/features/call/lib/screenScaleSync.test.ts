@@ -85,4 +85,26 @@ describe('syncScreenScales', () => {
   it('sem sender publicado (republicando): não quebra', async () => {
     await expect(syncScreenScales({ simulcastCodecs: new Map() } as never)).resolves.toBeUndefined()
   })
+
+  it('reaproveita o relatório principal já lido sem chamar getStats de novo no principal nem na reserva', async () => {
+    const main = sender(
+      [{ scaleResolutionDownBy: 2, maxBitrate: 3_000_000 }, { maxBitrate: 10_000_000 }],
+      { width: 2560, height: 1438 }
+    )
+    const backup = sender([{ scaleResolutionDownBy: 2, maxBitrate: 2_500_000, active: true }], {
+      width: 2560,
+      height: 1438
+    })
+    const primaryReport = new Map([
+      ['m1', { type: 'media-source', kind: 'video', width: 2560, height: 1438 }]
+    ]) as unknown as RTCStatsReport
+    await syncScreenScales(
+      { sender: main, simulcastCodecs: new Map([['h264', { sender: backup }]]) } as never,
+      primaryReport
+    )
+    expect(main.getStats).not.toHaveBeenCalled()
+    expect(backup.getStats).not.toHaveBeenCalled()
+    expect(sides(2560, 1438, main.encodings()[0].scaleResolutionDownBy)).toEqual([0, 0])
+    expect(sides(2560, 1438, backup.encodings()[0].scaleResolutionDownBy)).toEqual([0, 0])
+  })
 })

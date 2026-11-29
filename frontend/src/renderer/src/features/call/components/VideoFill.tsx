@@ -1,4 +1,8 @@
 import { useEffect, useRef } from 'react'
+import { inBackground } from '../../../../../shared/windowActivity'
+import { useWindowActivityStore } from '../../../shared/store/windowActivityStore'
+import { attachVideoStream, shouldRenderVideo, syncVideoPlayback } from '../lib/liveVideo'
+import { useCallStore } from '../store/callStore'
 import LiveVideoExtras from './LiveVideoExtras'
 
 /** O <video> de uma câmera ou live, preenchendo o tile (o pai é `relative`). */
@@ -18,13 +22,20 @@ export default function VideoFill({
   onAspect?: (aspect: number) => void
 }): React.JSX.Element {
   const ref = useRef<HTMLVideoElement | null>(null)
+  const isLocalScreen = useCallStore((s) => s.localScreenStream === stream)
+  const active = useWindowActivityStore((s) =>
+    shouldRenderVideo(isLocalScreen, inBackground(s.activity))
+  )
 
   useEffect(() => {
     const el = ref.current
-    if (!el) return
-    el.srcObject = stream
-    void el.play().catch(() => {})
+    return el ? attachVideoStream(el, stream) : undefined
   }, [stream])
+
+  useEffect(() => {
+    const el = ref.current
+    if (el) syncVideoPlayback(el, active)
+  }, [stream, active])
 
   useEffect(() => {
     const el = ref.current
@@ -45,7 +56,7 @@ export default function VideoFill({
     <>
       <video
         ref={ref}
-        autoPlay
+        autoPlay={active}
         playsInline
         muted
         className={`absolute inset-0 h-full w-full ${square ? '' : 'rounded-xl'} ${

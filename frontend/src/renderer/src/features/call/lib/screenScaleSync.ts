@@ -15,18 +15,30 @@ export interface ScaleTrack {
   simulcastCodecs: Map<string, { sender?: RTCRtpSender }>
 }
 
-async function capturedSize(sender: RTCRtpSender): Promise<{ width: number; height: number } | null> {
+function sizeFromReport(report: RTCStatsReport): { width: number; height: number } | null {
   let size: { width: number; height: number } | null = null
-  ;(await sender.getStats()).forEach((stat) => {
+  report.forEach((stat) => {
     if (stat.type === 'media-source' && stat.kind === 'video' && stat.width && stat.height)
       size = { width: stat.width, height: stat.height }
   })
   return size
 }
 
+async function capturedSize(
+  sender: RTCRtpSender,
+  knownSize?: { width: number; height: number } | null
+): Promise<{ width: number; height: number } | null> {
+  return knownSize ?? sizeFromReport(await sender.getStats())
+}
+
 /** Só para a forma esperada (`layers`); a camada reduzida é sempre a primeira. */
-async function syncLayer(sender: RTCRtpSender, layers: number, target: number): Promise<void> {
-  const size = await capturedSize(sender)
+async function syncLayer(
+  sender: RTCRtpSender,
+  layers: number,
+  target: number,
+  knownSize?: { width: number; height: number } | null
+): Promise<void> {
+  const size = await capturedSize(sender, knownSize)
   if (!size) return
   const parameters = sender.getParameters()
   if (parameters.encodings.length !== layers) return
@@ -37,9 +49,13 @@ async function syncLayer(sender: RTCRtpSender, layers: number, target: number): 
   await sender.setParameters(parameters)
 }
 
-export async function syncScreenScales(track: ScaleTrack): Promise<void> {
-  if (track.sender) await syncLayer(track.sender, 2, LOW_LAYER_HEIGHT)
+export async function syncScreenScales(
+  track: ScaleTrack,
+  primaryReport?: RTCStatsReport | null
+): Promise<void> {
+  const size = primaryReport ? sizeFromReport(primaryReport) : null
+  if (track.sender) await syncLayer(track.sender, 2, LOW_LAYER_HEIGHT, size)
   for (const { sender } of track.simulcastCodecs.values()) {
-    if (sender) await syncLayer(sender, 1, BACKUP_HEIGHT)
+    if (sender) await syncLayer(sender, 1, BACKUP_HEIGHT, size)
   }
 }

@@ -60,6 +60,8 @@ const BITRATE: Record<ScreenShareQuality['resolution'], Record<30 | 60, number>>
   source: { 30: 8_000_000, 60: 10_000_000 }
 }
 
+const evenDimension = (value: number): number => Math.max(2, Math.floor(value) & ~1)
+
 /** Tamanho da fonte dentro da caixa do preset, sem ampliar nem alterar proporção. */
 export function captureSize(
   resolution: ScreenShareQuality['resolution'],
@@ -70,8 +72,8 @@ export function captureSize(
   const height = source.height || box.height
   const scale = Math.min(1, box.width / width, box.height / height)
   return {
-    width: Math.max(1, Math.floor(width * scale)),
-    height: Math.max(1, Math.floor(height * scale))
+    width: evenDimension(width * scale),
+    height: evenDimension(height * scale)
   }
 }
 

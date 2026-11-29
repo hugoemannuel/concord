@@ -46,33 +46,33 @@ export async function takeWindowAudio(): Promise<WindowAudio | null> {
   if (!port) return null
 
   const ctx = new AudioContext({ sampleRate: 48_000 })
+  let transferred = false
   try {
     await ctx.audioWorklet.addModule(workletUrl)
+    const node = new AudioWorkletNode(ctx, 'concord-pcm', { outputChannelCount: [2] })
+    const destination = ctx.createMediaStreamDestination()
+    node.connect(destination)
+    // Transfere a porta direto para a thread do AudioWorklet (sem passar pela UI a 100 Hz).
+    node.port.postMessage('port', [port])
+    transferred = true
+
+    const [track] = destination.stream.getAudioTracks()
+    track.contentHint = 'music'
+    markWindowAudioTrack(track)
+    return {
+      track,
+      stop: () => {
+        node.port.postMessage('stop')
+        node.disconnect()
+        track.stop()
+        void ctx.close()
+        window.api?.screenAudio?.stop()
+      }
+    }
   } catch {
-    port.close()
+    if (!transferred) port.close()
     void ctx.close()
     window.api?.screenAudio?.stop()
     return null
-  }
-  const node = new AudioWorkletNode(ctx, 'concord-pcm', { outputChannelCount: [2] })
-  const destination = ctx.createMediaStreamDestination()
-  node.connect(destination)
-  port.onmessage = (event: MessageEvent<ArrayBuffer>) => {
-    node.port.postMessage(event.data, [event.data])
-  }
-  port.start()
-
-  const [track] = destination.stream.getAudioTracks()
-  track.contentHint = 'music'
-  markWindowAudioTrack(track)
-  return {
-    track,
-    stop: () => {
-      port.close()
-      node.disconnect()
-      track.stop()
-      void ctx.close()
-      window.api?.screenAudio?.stop()
-    }
   }
 }
