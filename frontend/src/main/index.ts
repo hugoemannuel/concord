@@ -19,7 +19,7 @@ import { PendingDisplayRequest } from './screen/displayPicker'
 import { shareStreams, type ShareDeps } from './screen/shareSource'
 import { restoreWindow } from './screen/minimizedWindows'
 import { listPickerSources } from './screen/pickerList'
-import { WindowWatch } from './screen/windowWatch'
+import { bindWindowWatchExit, WindowWatch } from './screen/windowWatch'
 import { PreferredSource, findGameWindow, listProcessWindows } from './screen/gameWindow'
 import { checkScreenCastPortal } from './screen/screenPortal'
 import { portalMissingMessage, screenFlowArgs, screenShareFlow } from '../shared/screenShareFlow'
@@ -112,7 +112,7 @@ const windowWatch = new WindowWatch(
   async () => (await captureDeps.windows()).map((s) => s.id),
   () => mainWindow?.webContents.send('screen-share:window-hidden')
 )
-
+bindWindowWatchExit(windowWatch, app)
 function registerScreenShareHandlers(): void {
   ipcMain.on('screen-share:ended', () => windowWatch.stop())
 

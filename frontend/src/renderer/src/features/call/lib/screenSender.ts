@@ -255,7 +255,7 @@ export class ScreenSender {
     if (!track || track.mediaStreamTrack !== stream.getVideoTracks()[0]) return null
     const report = (await track.getRTCStatsReport()) ?? null
     if (report) this.inspect(stream, report)
-    if (!this.republishing) void this.enqueue(() => syncScreenScales(track)).catch(() => {})
+    if (!this.republishing) void this.enqueue(() => syncScreenScales(track, report)).catch(() => {})
     return report
   }
 }

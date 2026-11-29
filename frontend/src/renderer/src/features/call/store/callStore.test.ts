@@ -349,6 +349,30 @@ describe('callStore — mídia via LiveKit', () => {
     expect(showToast.error).not.toHaveBeenCalled()
   })
 
+  it('regressão: parar a transmissão avisa o main para encerrar o WindowWatch (track.stop não dispara ended)', async () => {
+    const ended = vi.fn()
+    vi.stubGlobal('window', { api: { screenShare: { ended } } })
+    try {
+      await joinChannel()
+      rtc.getDisplayStream.mockResolvedValueOnce(fakeStream('video'))
+      await useCallStore.getState().startScreenShare()
+      useCallStore.getState().stopScreenShare()
+      expect(ended).toHaveBeenCalledTimes(1)
+
+      rtc.getDisplayStream.mockResolvedValueOnce(fakeStream('video'))
+      await useCallStore.getState().startScreenShare()
+      useCallStore.getState().endCall()
+      expect(ended).toHaveBeenCalledTimes(2)
+
+      await joinChannel()
+      rtc.getDisplayStream.mockRejectedValueOnce(new DOMException('falha', 'NotReadableError'))
+      await useCallStore.getState().startScreenShare()
+      expect(ended).toHaveBeenCalledTimes(3)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('mantém a qualidade ativa e a transmissão quando a atualização falha', async () => {
     await joinChannel()
     rtc.getDisplayStream.mockResolvedValueOnce(fakeStream('video'))

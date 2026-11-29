@@ -76,7 +76,7 @@ import {
   takeWindowAudio,
   type WindowAudio
 } from '../lib/windowAudio'
-import { releaseMediaStream, stopStreamTracks } from '../lib/screenCleanup'
+import { notifyScreenShareEnded, releaseMediaStream, stopStreamTracks } from '../lib/screenCleanup'
 import { loadAudioPrefs, resolveDeviceId, saveAudioPrefs } from '../lib/audioDevices'
 import { useChatStore } from '../../chat/store/chatStore'
 import { useAuthStore } from '../../auth/store/authStore'
@@ -755,6 +755,7 @@ export const useCallStore = create<CallState>()((set, get) => {
       return await getDisplayStream(asked)
     } catch (err) {
       abortWindowAudio()
+      notifyScreenShareEnded()
       // NotAllowedError: usuário cancelou o picker — sem toast.
       if (err instanceof ScreenShareSetupError) {
         // Ex.: Linux sem o xdg-desktop-portal: diz o que instalar.
@@ -773,6 +774,7 @@ export const useCallStore = create<CallState>()((set, get) => {
     if (get().callId !== callId || get().status !== 'active') {
       captured?.stop()
       stopStreamTracks(stream)
+      notifyScreenShareEnded()
       return false
     }
     if (captured) {
@@ -912,6 +914,7 @@ export const useCallStore = create<CallState>()((set, get) => {
     serverSpeakers = []
     micPermission.reset()
     stopLocalStream()
+    if (localScreenStream) notifyScreenShareEnded()
     stopStreamTracks(localScreenStream)
     localScreenStream = null
     stopNativeLive(null)
@@ -1595,7 +1598,10 @@ export const useCallStore = create<CallState>()((set, get) => {
       windowAudio = null
       stopNativeLive(media)
 
-      if (stream) releaseMediaStream(media, stream)
+      if (stream) {
+        releaseMediaStream(media, stream)
+        notifyScreenShareEnded()
+      }
 
       set((prev) => ({
         isScreenSharing: false,
