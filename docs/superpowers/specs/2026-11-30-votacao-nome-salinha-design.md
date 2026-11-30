@@ -43,7 +43,7 @@ Segue o padrão do repo, então não precisa de ADR.
 
 Backend (`backend/internal/namevote/`):
 - `model.go`: `Poll` (ends_at, closed), `Option` (id, name, author, votes, created_at), `View` (opções + meu voto + minhas sugestões + total).
-- `repository.go`: tabelas `name_vote_suggestions` (id, name, name_key único, author_id, created_at) e `name_vote_votes` (user_id PK, suggestion_id) e `name_vote_results` (ends_at PK, notified_at). Migration `000224_name_vote`.
+- `repository.go`: tabelas `name_vote_suggestions` (id, name, name_key único, author_id, created_at) e `name_vote_votes` (user_id PK, suggestion_id) e `name_vote_results` (ends_at PK, notified_at). Migration `000225_name_vote`.
 - `service.go`: `View`, `Suggest`, `Vote`, `Unvote`, `Remove` (tech), `CloseDue` (fecha e avisa uma vez). Regras de nome em `name.go` (normalização e validação, puras).
 - `handler.go` / `routes.go`: `GET /name-vote`, `POST /name-vote/suggestions`, `PUT /name-vote/vote`, `DELETE /name-vote/vote`, `DELETE /name-vote/suggestions/:id` (tech). Todas com login; 404 sem votação ligada; 409 depois de fechar.
 - `backend/cmd/wire_namevote.go`: liga serviço, `salinhaBotNotifier`, `TECH_TEAM_USER_IDS`, `VOTACAO_NOME_ATE` e o job (`Run` com ticker de 1 min).

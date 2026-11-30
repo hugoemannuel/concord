@@ -17,7 +17,7 @@
 - CRAP ≤ 15 em toda função tocada; nenhum arquivo novo > 400 linhas; nada em `callStore`/`chatStore`/`serverStore`.
 - UI só com `shared/ui` (`Modal`, `Button`, `Input`, ícones SVG), tokens, `focus-ring`; sem `#5865f2`/variant `primary` nos botões da votação: ações principais `variant="secondary"`, "Seu voto" `variant="success"`.
 - Responsivo 360/768/1280; Enter sugere; todos os controles alcançáveis por Tab.
-- Migration `000224_name_vote` (a 000223 é a correção do changelog).
+- Migration `000225_name_vote` (a 000224 é a correção do changelog).
 - Commits em português, sem atribuição de IA.
 
 ## Review Focus
@@ -42,7 +42,7 @@
 
 ### Task 2: Migration + repositório
 
-**Files:** Create `backend/migrations/000224_name_vote.{up,down}.sql`, `backend/internal/namevote/model.go`, `repository.go`, Test `repository_db_test.go` (pula sem `TEST_DATABASE_URL`)
+**Files:** Create `backend/migrations/000225_name_vote.{up,down}.sql`, `backend/internal/namevote/model.go`, `repository.go`, Test `repository_db_test.go` (pula sem `TEST_DATABASE_URL`)
 
 Tabelas: `name_vote_suggestions (id UUID PK default gen_random_uuid(), name TEXT NOT NULL, name_key TEXT NOT NULL UNIQUE, author_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`, `name_vote_votes (user_id UUID PK REFERENCES users ON DELETE CASCADE, suggestion_id UUID NOT NULL REFERENCES name_vote_suggestions ON DELETE CASCADE, voted_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`, `name_vote_results (ends_at TIMESTAMPTZ PK, notified_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`.
 

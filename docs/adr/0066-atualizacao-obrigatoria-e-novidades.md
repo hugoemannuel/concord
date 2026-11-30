@@ -35,7 +35,7 @@ Opção 3, com:
 
 - Cabeçalho `---`/`chave: true`/`---` no topo da nota; chave desconhecida é erro no `--check`.
   Nota obrigatória sem nenhum bullet é erro (alguém precisa explicar por quê).
-- Migration `000223` (era a `000209`, pulada em produção por chegar depois da `000221`; renumerada): `changelog_releases.required` e `changelog_entries.highlight`. A release é
+- Migration `000224` (era a `000209`, pulada em produção por chegar depois da `000221`; renumerada): `changelog_releases.required` e `changelog_entries.highlight`. A release é
   obrigatória se alguma nota **nova** dela (depois da deduplicação por arquivo) era obrigatória:
   reenviar o mesmo arquivo nos deploys seguintes não torna as próximas versões obrigatórias.
 - `GET /api/changelog/required` público com a maior versão obrigatória, para a janelinha (main,
