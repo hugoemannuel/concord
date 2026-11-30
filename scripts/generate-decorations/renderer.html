@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Decoration Renderer</title>
+  </head>
+  <body style="margin: 0; background: transparent">
+    <canvas id="c" width="240" height="240"></canvas>
+    <script type="module">
+      import { drawDecoration } from './draw/index.js'
+      const canvas = document.getElementById('c')
+      const ctx = canvas.getContext('2d', { willReadFrequently: true })
+      window.renderPresetFrame = (preset, t, quality = 0.84) => {
+        drawDecoration(ctx, preset, t)
+        const alpha = ctx.getImageData(120, 120, 1, 1).data[3]
+        return {
+          dataUrl: canvas.toDataURL('image/webp', quality),
+          centerAlpha: alpha
+        }
+      }
+    </script>
+  </body>
+</html>
