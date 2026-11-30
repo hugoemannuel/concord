@@ -5,10 +5,10 @@ if (process.platform === 'win32') process.exit(0);
 // journalctl são de mentira. Não precisa de rede, Docker nem VPS.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { test } from 'node:test'
+import { afterEach, test } from 'node:test'
 
 const SCRIPT = new URL('./deploy-vps.sh', import.meta.url).pathname
 const CAPABILITY = 'concord-capability:socket-activation-v1'
@@ -31,8 +31,15 @@ function fakeBinary(kind, { socket = true } = {}) {
   ].join('\n')
 }
 
+/** Pastas que o setup() criou no teste em andamento; apagadas quando ele termina. */
+const pastasDoTeste = []
+afterEach(() => {
+  for (const dir of pastasDoTeste.splice(0)) rmSync(dir, { recursive: true, force: true })
+})
+
 function setup({ newKind = 'good', newSocket = true, socketActive = false, current = null, good = null } = {}) {
   const base = mkdtempSync(join(tmpdir(), 'deploy-test-'))
+  pastasDoTeste.push(base)
   const bin = join(base, 'bin')
   const server = join(base, 'opt-concord')
   mkdirSync(bin)
@@ -354,4 +361,17 @@ test('deploy sincroniza os WebPs das molduras para $DIR/decorations', () => {
   const r = deploy(ctx)
   assert.equal(r.status, 0, r.stderr)
   assert.ok(existsSync(join(ctx.server, 'decorations', 'fumaca_neon.webp')))
+})
+
+// Cada setup() cria uma pasta de dezenas de MB no /tmp. Sem apagar, elas se
+// acumulavam a cada rodada (407 pastas, 5 GB) até estourar a cota do /tmp.
+let pastaDoTesteAnterior
+test('setup cria a pasta temporária do teste', () => {
+  pastaDoTesteAnterior = setup().base
+  assert.ok(existsSync(pastaDoTesteAnterior))
+})
+
+test('a pasta temporária de um teste é apagada quando ele termina', () => {
+  assert.ok(pastaDoTesteAnterior, 'o teste anterior não rodou')
+  assert.ok(!existsSync(pastaDoTesteAnterior), `a pasta ${pastaDoTesteAnterior} ficou no /tmp`)
 })
