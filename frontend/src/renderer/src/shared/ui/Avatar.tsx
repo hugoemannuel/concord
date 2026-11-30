@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { API_BASE_URL } from '../lib/config'
+import { useHoverActive } from '../hooks/useHoverActive'
+import { useInBackground } from '../store/windowActivityStore'
 import { isAnimatedMedia, profileMediaSrc } from '../../features/profile/lib/profileMedia'
 import { decorationBox, mediaLayers } from '../../features/profile/lib/cosmetics'
 import { STATUS_META, type PresenceStatus } from '../../features/friends/lib/presenceStatus'
@@ -90,7 +92,7 @@ export function AvatarSpeakingRing({
   )
 }
 
-/** Moldura: 1,2× o avatar, centralizada, sem pegar clique nem mexer no layout. */
+/** Moldura: 1,25× o avatar, centralizada, sem pegar clique nem mexer no layout. */
 function AvatarDecoration({
   url,
   size,
@@ -102,11 +104,13 @@ function AvatarDecoration({
   animate: AvatarAnimate
   active: boolean
 }): React.JSX.Element | null {
+  const [loadedMoving, setLoadedMoving] = useState<string | null>(null)
   const { still, moving } = mediaLayers(url, API_BASE_URL, { animate, active })
   if (!still) return null
   const { side, offset } = decorationBox(size)
   const style = { width: side, height: side, left: offset, top: offset }
   const className = 'pointer-events-none absolute max-w-none select-none'
+  const hideStill = Boolean(moving && loadedMoving === moving)
   return (
     <>
       <img
@@ -118,7 +122,7 @@ function AvatarDecoration({
         draggable={false}
         decoding="async"
         style={style}
-        className={className}
+        className={`${className}${hideStill ? ' invisible' : ''}`}
       />
       {moving && (
         <img
@@ -127,6 +131,7 @@ function AvatarDecoration({
           alt=""
           aria-hidden="true"
           draggable={false}
+          onLoad={() => setLoadedMoving(moving)}
           style={style}
           className={className}
         />
@@ -221,19 +226,32 @@ function Avatar({
   speaking
 }: AvatarProps): React.JSX.Element {
   const look = useUserLook(userId, { name, avatarUrl, decorationUrl })
+  const background = useInBackground()
+  const effectiveAnimate: AvatarAnimate = background ? 'never' : animate
+  const selfHover = useHoverActive()
+  const isActive = effectiveAnimate === 'hover' && (active || selfHover.active)
   const { isSpeaking, cleanClassName } = sanitizeAvatarRing(className, speaking)
 
   return (
-    <div className={`group relative shrink-0 ${cleanClassName}`} style={{ width: size, height: size }}>
+    <div
+      {...(effectiveAnimate === 'hover' ? selfHover.bind : {})}
+      className={`group relative shrink-0 ${cleanClassName}`}
+      style={{ width: size, height: size }}
+    >
       <AvatarBody
         name={look.name}
         avatarUrl={look.avatarUrl}
-        animate={animate}
+        animate={effectiveAnimate}
         fallbackClassName={fallbackClassName}
         size={size}
       />
       {look.decorationUrl && (
-        <AvatarDecoration url={look.decorationUrl} size={size} animate={animate} active={active} />
+        <AvatarDecoration
+          url={look.decorationUrl}
+          size={size}
+          animate={effectiveAnimate}
+          active={isActive}
+        />
       )}
       {isSpeaking && <AvatarSpeakingRing size={size} hasDecoration={Boolean(look.decorationUrl)} />}
       {status && <AvatarStatus status={status} size={size} cutoutColor={cutoutColor} />}

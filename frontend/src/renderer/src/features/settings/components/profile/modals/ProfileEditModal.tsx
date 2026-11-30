@@ -5,6 +5,7 @@ import type { CosmeticsTarget } from '../../../hooks/useCosmeticsEditor'
 import type { DraftPatch } from '../../../lib/draftPatch'
 import type { PreviewBase } from '../ProfilePreview'
 import CosmeticsEditor from '../cosmetics/CosmeticsEditor'
+import DecorationEditor, { type DecorationTarget } from '../decorations/DecorationEditor'
 import EntranceSoundModal from './EntranceSoundModal'
 import FieldModal from './FieldModal'
 import NameStyleModal from './NameStyleModal'
@@ -12,7 +13,7 @@ import { SPOT_FIELDS, type FieldModalId } from './spotFields'
 import StatusModal from './StatusModal'
 
 /** Cada editor de Configurações → Perfis que abre num modal. */
-export type ProfileModalId = 'name' | 'sound' | 'status' | 'cosmetics' | FieldModalId
+export type ProfileModalId = 'name' | 'sound' | 'status' | 'cosmetics' | 'decoration' | FieldModalId
 
 /**
  * O modal aberto (pela parte do cartão ou pelo bloco da coluna). "Aplicar"
@@ -24,20 +25,24 @@ export default function ProfileEditModal({
   base,
   busy,
   cosmetics,
+  decoration,
   onClose,
   onApply
 }: {
   modal: ProfileModalId | null
   base: PreviewBase
   busy: boolean
-  /** Perfil de servidor: faixa e moldura salvam nele. */
+  /** Perfil de servidor: faixa salva nele. */
   cosmetics?: CosmeticsTarget
+  /** Perfil de servidor: moldura salva nele. */
+  decoration?: DecorationTarget
   onClose: () => void
   onApply: (patch: DraftPatch) => Promise<boolean>
 }): React.JSX.Element | null {
   if (!modal) return null
   if (modal === 'sound') return <EntranceSoundModal onClose={onClose} />
   if (modal === 'cosmetics') return <CosmeticsEditor target={cosmetics} onClose={onClose} />
+  if (modal === 'decoration') return <DecorationEditor target={decoration} onClose={onClose} />
   if (modal === 'status') {
     return (
       <StatusModal

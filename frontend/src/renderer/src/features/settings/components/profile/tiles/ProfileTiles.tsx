@@ -19,6 +19,7 @@ import StatusIcon from '../../../../../shared/ui/StatusIcon'
 import { STATUS_META, type PresenceStatus } from '../../../../friends/lib/presenceStatus'
 import MediaTiles from './MediaTiles'
 import CosmeticsTile from '../cosmetics/CosmeticsTile'
+import DecorationTile from '../decorations/DecorationTile'
 import { Tile, TileAsideContext, TileRow, TileSection } from './Tile'
 
 type Open = (modal: ProfileModalId) => void
@@ -157,7 +158,9 @@ export default function ProfileTiles({
   onPick,
   onRemove,
   onOpen,
-  mediaControls
+  mediaControls,
+  decorationServerMode = false,
+  decorationSelectedId
 }: {
   user: User
   avatarUrl: string | null
@@ -168,6 +171,8 @@ export default function ProfileTiles({
   onRemove: (kind: ImageKind) => void
   onOpen: Open
   mediaControls?: MediaControls
+  decorationServerMode?: boolean
+  decorationSelectedId?: string | null
 }): React.JSX.Element {
   // Status e som de entrada são da pessoa, não do perfil de um servidor.
   const globalProfile = useContext(TileAsideContext) === null
@@ -188,6 +193,12 @@ export default function ProfileTiles({
         resettable={mediaControls}
       />
       <CosmeticsTile user={user} onOpen={() => onOpen('cosmetics')} />
+      <DecorationTile
+        user={user}
+        serverMode={decorationServerMode}
+        selectedId={decorationSelectedId}
+        onOpen={() => onOpen('decoration')}
+      />
       <BannerColorTile color={user.banner_color ?? null} onOpen={onOpen} />
       <ThemeTile user={user} onOpen={onOpen} />
       <NameTile user={user} onOpen={onOpen} />

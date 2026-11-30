@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { DEFAULT_PROFILE_THEME } from '../../profile/lib/profileTheme'
 import { PROFILE_PRESETS } from '../../profile/lib/profilePresets'
 import {
+  decorationSummary,
   linksSummary,
   nameStyleSummary,
   savingLabel,
@@ -60,5 +61,15 @@ describe('savingLabel', () => {
   it('salvando: o progresso do envio, ou "Salvando…"', () => {
     expect(savingLabel(true, null)).toBe('Salvando…')
     expect(savingLabel(true, 0.42)).toBe('Enviando a imagem: 42%')
+  })
+})
+
+describe('decorationSummary', () => {
+  it('resolve preset, nenhum e padrão do perfil', () => {
+    expect(decorationSummary(null)).toBe('Nenhum')
+    expect(decorationSummary('none')).toBe('Nenhum')
+    expect(decorationSummary('fumaca_neon')).toBe('Fumaça Neon')
+    expect(decorationSummary(null, true)).toBe('Usar padrão do perfil')
+    expect(decorationSummary('none', true)).toBe('Nenhum')
   })
 })

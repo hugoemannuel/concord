@@ -18,6 +18,7 @@ vi.mock('../../../../profile/components/EntranceSoundSettings', () => ({
   default: () => <i>som</i>
 }))
 vi.mock('../cosmetics/CosmeticsEditor', () => ({ default: () => <i data-cosmetics /> }))
+vi.mock('../decorations/DecorationEditor', () => ({ default: () => <i data-decoration-editor /> }))
 vi.mock('../../../../profile/store/meActions', () => ({
   changeMyStatus: vi.fn()
 }))
@@ -153,8 +154,9 @@ describe('ProfileEditModal', () => {
     expect(render('sound')).toContain('data-title="Som de entrada"')
     expect(render('status')).toContain('data-title="Status"')
   })
-  it('faixa e moldura abre o editor deles', () => {
+  it('faixa e moldura abrem os editores dedicados', () => {
     expect(render('cosmetics')).toContain('data-cosmetics')
+    expect(render('decoration')).toContain('data-decoration-editor')
   })
   it('o tema abre largo, com as predefinições', () => {
     const html = render('theme')

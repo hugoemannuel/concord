@@ -19,14 +19,13 @@ async function clearNickname(deps: ServerResetDeps): Promise<boolean> {
   return true
 }
 
-/** O nome é o apelido mais o estilo; a faixa e a moldura têm rotas próprias. */
+/** O nome é o apelido mais o estilo; a faixa tem rota de mídia própria. */
 export async function resetServerField(
   field: MemberProfileField,
   deps: ServerResetDeps
 ): Promise<MemberProfileView> {
-  if (field === 'cosmetics') {
+  if (field === 'nameplate') {
     await deps.resetImage('nameplate')
-    await deps.resetImage('decoration')
     return deps.patch({ nameplate_mode: null })
   }
   if (field === 'name') await clearNickname(deps)

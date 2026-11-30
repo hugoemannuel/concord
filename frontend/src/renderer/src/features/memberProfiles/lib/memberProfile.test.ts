@@ -69,11 +69,15 @@ describe('overlayLook', () => {
   it('sem perfil do servidor nada muda (o mesmo objeto)', () => {
     expect(overlayLook(look, undefined)).toBe(look)
   })
-  it('herda e sobrescreve campo a campo', () => {
+  it('herda e sobrescreve campo a campo (incluindo none para desligar moldura)', () => {
     expect(overlayLook(look, { avatar_url: '/s' })).toEqual({ ...look, avatarUrl: '/s' })
     expect(overlayLook(look, { avatar_decoration_url: '/sm' })).toEqual({
       ...look,
       decorationUrl: '/sm'
+    })
+    expect(overlayLook(look, { avatar_decoration_id: 'none' })).toEqual({
+      ...look,
+      decorationUrl: null
     })
   })
 })
@@ -168,9 +172,11 @@ describe('isOverridden', () => {
     expect(isOverridden('name', view({ profile: { name_style: style }, can_change_nickname: false }))).toBe(true)
   })
   it('faixa e moldura', () => {
-    expect(isOverridden('cosmetics', view({ profile: { nameplate_mode: 'off' } }))).toBe(true)
-    expect(isOverridden('cosmetics', view({ profile: { avatar_decoration_url: '/m' } }))).toBe(true)
-    expect(isOverridden('cosmetics', view({ profile: { bio: 'x' } }))).toBe(false)
+    expect(isOverridden('nameplate', view({ profile: { nameplate_mode: 'off' } }))).toBe(true)
+    expect(isOverridden('decoration', view({ profile: { avatar_decoration_id: 'fumaca_neon' } }))).toBe(true)
+    expect(isOverridden('decoration', view({ profile: { avatar_decoration_id: 'none' } }))).toBe(true)
+    expect(isOverridden('nameplate', view({ profile: { bio: 'x' } }))).toBe(false)
+    expect(isOverridden('decoration', view({ profile: { bio: 'x' } }))).toBe(false)
   })
 })
 
@@ -178,6 +184,7 @@ describe('resetPatch', () => {
   it('cada bloco zera o campo dele', () => {
     expect(resetPatch('bio')).toEqual({ bio: null })
     expect(resetPatch('name')).toEqual({ name_style: null })
+    expect(resetPatch('decoration')).toEqual({ avatar_decoration_id: null })
   })
 })
 

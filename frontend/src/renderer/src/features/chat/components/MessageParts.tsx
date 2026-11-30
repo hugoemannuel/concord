@@ -129,12 +129,14 @@ export function MessageGutter({
   message,
   name,
   avatarUrl,
+  active = false,
   onOpenProfile
 }: {
   compact: boolean
   message: Message
   name: string
   avatarUrl?: string | null
+  active?: boolean
   onOpenProfile: (e: React.MouseEvent<HTMLElement>) => void
 }): React.JSX.Element {
   if (compact) {
@@ -158,6 +160,7 @@ export function MessageGutter({
         name={name}
         avatarUrl={avatarUrl}
         decorationUrl={message.author?.avatar_decoration_url}
+        active={active}
         size={40}
       />
     </button>

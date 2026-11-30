@@ -8,7 +8,7 @@ vi.mock('../../../shared/api/client', () => ({
 }))
 vi.mock('../../../shared/lib/config', () => ({ API_BASE_URL: 'http://host/api' }))
 
-const { deleteCosmetic, setNameplateMode } = await import('./users')
+const { deleteCosmetic, setDecoration, setNameplateMode } = await import('./users')
 
 describe('API da faixa e da moldura', () => {
   it('setNameplateMode manda o modo', async () => {
@@ -18,8 +18,18 @@ describe('API da faixa e da moldura', () => {
       body: JSON.stringify({ mode: 'banner' })
     })
   })
-  it('deleteCosmetic apaga a faixa ou a moldura', async () => {
-    await deleteCosmetic('decoration')
+  it('deleteCosmetic apaga a faixa', async () => {
+    await deleteCosmetic('nameplate')
+    expect(request).toHaveBeenLastCalledWith('/users/me/nameplate', { method: 'DELETE' })
+  })
+  it('setDecoration define ou limpa a moldura preset', async () => {
+    await setDecoration('fumaca_neon')
+    expect(request).toHaveBeenLastCalledWith('/users/me/decoration', {
+      method: 'PUT',
+      body: JSON.stringify({ preset_id: 'fumaca_neon' })
+    })
+
+    await setDecoration(null)
     expect(request).toHaveBeenLastCalledWith('/users/me/decoration', { method: 'DELETE' })
   })
 })

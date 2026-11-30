@@ -42,6 +42,18 @@ describe('profileMediaSrc', () => {
     )
   })
 
+  it('preserva query string (?v=1) ao inserir /static nas molduras animadas', () => {
+    expect(profileMediaSrc('/api/decorations/a_fumaca_neon?v=1', BASE, { animate: false })).toBe(
+      'http://localhost:8080/api/decorations/a_fumaca_neon/static?v=1'
+    )
+    expect(profileMediaSrc('/api/decorations/a_fumaca_neon?v=1', BASE, { animate: true })).toBe(
+      'http://localhost:8080/api/decorations/a_fumaca_neon?v=1'
+    )
+    expect(profileMediaSrc('/api/decorations/anel_dourado?v=1', BASE, { animate: false })).toBe(
+      'http://localhost:8080/api/decorations/anel_dourado?v=1'
+    )
+  })
+
   it('prévia local e URL completa voltam como estão', () => {
     expect(profileMediaSrc('blob:http://localhost/abc', BASE, { animate: false })).toBe(
       'blob:http://localhost/abc'

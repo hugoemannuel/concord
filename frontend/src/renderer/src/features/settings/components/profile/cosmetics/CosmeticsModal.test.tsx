@@ -33,7 +33,6 @@ function render(user: Partial<User>): string {
       user={{ ...base, ...user }}
       busy={false}
       onChoose={noop}
-      onPickDecoration={noop}
       onRemove={noop}
       onClose={noop}
     />
@@ -43,7 +42,7 @@ function render(user: Partial<User>): string {
 describe('CosmeticsModal', () => {
   it('título e as três opções da faixa, marcando a atual', () => {
     const html = render({ nameplate_mode: 'banner' })
-    expect(html).toContain('data-title="Faixa e moldura"')
+    expect(html).toContain('data-title="Faixa"')
     expect(html).toContain('role="radiogroup"')
     for (const label of ['Desligada', 'Usar o banner', 'Imagem própria'])
       expect(html).toContain(label)
@@ -56,22 +55,17 @@ describe('CosmeticsModal', () => {
     expect((html.match(/tabindex="0"/g) ?? []).length).toBe(1)
   })
 
-  it('"Remover faixa" e "Remover moldura" só quando existem', () => {
+  it('"Remover faixa" só quando existe imagem própria', () => {
     expect(render({})).not.toContain('Remover faixa')
-    expect(render({})).not.toContain('Remover moldura')
-    const html = render({
-      nameplate_custom_url: '/api/profile-media/n',
-      avatar_decoration_url: '/api/profile-media/d'
-    })
+    const html = render({ nameplate_custom_url: '/api/profile-media/n' })
     expect(html).toContain('Remover faixa')
-    expect(html).toContain('Remover moldura')
-    expect(html).toContain('Alterar moldura')
+    expect(html).not.toContain('Alterar moldura')
   })
 
   it('prévia com GIF: Parada e Animando, a segunda forçando a animação', () => {
     const html = render({
       nameplate_url: '/api/profile-media/a_n',
-      avatar_decoration_url: '/api/profile-media/d'
+      avatar_decoration_url: '/api/decorations/anel_dourado?v=1'
     })
     expect(html).toContain('Parada')
     expect(html).toContain('Animando')
@@ -87,21 +81,19 @@ describe('CosmeticsModal', () => {
 })
 
 describe('CosmeticsModal ocupado', () => {
-  it('as opções ficam com aria-disabled, o botão de moldura indica carregamento e o status é exibido', () => {
+  it('as opções ficam com aria-disabled e o status é exibido', () => {
     const html = renderToStaticMarkup(
       <CosmeticsModal
         user={{ ...base, nameplate_mode: 'off' }}
         busy
         status="Enviando a imagem: 42%"
         onChoose={noop}
-        onPickDecoration={noop}
         onRemove={noop}
         onClose={noop}
       />
     )
     expect(html).toMatch(/role="radio"[^>]*aria-disabled="true"/)
     expect(html).not.toMatch(/role="radio"[^>]*disabled=""/)
-    expect(html).toContain('aria-busy="true"')
     expect(html).toContain('Enviando a imagem: 42%')
   })
 })

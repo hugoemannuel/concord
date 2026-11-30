@@ -18,7 +18,8 @@ const FIELD_LABEL: Record<MemberProfileField, string> = {
   status_text: 'nota',
   bio: 'Sobre mim',
   links: 'links',
-  cosmetics: 'faixa e moldura'
+  nameplate: 'faixa',
+  decoration: 'moldura de avatar'
 }
 
 /** O que há para apagar: campos sobrescritos ou um apelido que é da pessoa. */
@@ -90,6 +91,7 @@ export default function MemberProfileEditor({
         <ProfileEditorBody
           profile={profile}
           cosmetics={editor.cosmetics}
+          decoration={editor.decoration}
           nameLocked={!view.can_change_nickname}
           mediaControls={{
             avatar: Boolean(view.profile.avatar_url),

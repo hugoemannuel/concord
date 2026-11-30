@@ -3,7 +3,7 @@ import Avatar from '../../../../../shared/ui/Avatar'
 import Nameplate from '../../../../profile/components/Nameplate'
 import { Tile, TileSection } from '../tiles/Tile'
 
-/** O bloco "Faixa e moldura": a linha em miniatura, parada, como na lista. */
+/** O bloco "Faixa": a linha em miniatura, parada, como na lista. */
 export default function CosmeticsTile({
   user,
   onOpen
@@ -13,8 +13,8 @@ export default function CosmeticsTile({
 }): React.JSX.Element {
   const name = user.display_name || user.username
   return (
-    <TileSection title="Faixa e moldura" field="cosmetics">
-      <Tile label="Faixa e moldura" onClick={onOpen} className="h-12 w-full gap-3 px-3 pr-9">
+    <TileSection title="Faixa" field="nameplate">
+      <Tile label="Mudar faixa" onClick={onOpen} className="h-12 w-full gap-3 px-3 pr-9">
         <Nameplate url={user.nameplate_url} active={false} fade="var(--bg-members)" />
         <Avatar
           name={name}

@@ -1,4 +1,5 @@
 import { NAME_EFFECTS, NAME_FONTS, type NameStyle } from '../../profile/lib/nameStyle'
+import { DECORATION_NONE_ID, decorationById } from '../../profile/lib/decorationCatalog'
 import { PROFILE_PRESETS } from '../../profile/lib/profilePresets'
 import { sameTheme, type ProfileTheme } from '../../profile/lib/profileTheme'
 
@@ -29,6 +30,16 @@ export function linksSummary(links: string[]): string | null {
 
 export function soundSummary(url: string | null): string {
   return url ? 'Som personalizado' : 'Som padrão'
+}
+
+/** Nome do preset da moldura, "Nenhum" ou "Usar padrão do perfil" (no servidor). */
+export function decorationSummary(
+  id: string | null | undefined,
+  serverMode = false
+): string {
+  if (!id) return serverMode ? 'Usar padrão do perfil' : 'Nenhum'
+  if (id === DECORATION_NONE_ID) return 'Nenhum'
+  return decorationById(id)?.name ?? 'Nenhum'
 }
 
 /** A linha de situação embaixo do cartão enquanto uma mudança vai para o servidor. */
