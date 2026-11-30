@@ -30,7 +30,7 @@ func TestMembersDB(t *testing.T) {
 	if err := database.Migrate(db, "../../migrations"); err != nil {
 		t.Fatal(err)
 	}
-	styled := newTestUser(t, db, `nameplate_mode = 'custom', nameplate_url = '/api/profile-media/n', avatar_decoration_url = '/api/profile-media/d'`)
+	styled := newTestUser(t, db, `nameplate_mode = 'custom', nameplate_url = '/api/profile-media/n', avatar_decoration_id = 'fumaca_neon'`)
 	plain := newTestUser(t, db, `nameplate_mode = 'off'`)
 	a, b := styled, plain
 	if b < a {
@@ -95,7 +95,7 @@ func checkLook(t *testing.T, m OtherUser, styled bool) {
 	t.Helper()
 	raw, _ := json.Marshal(m)
 	has := strings.Contains(string(raw), `"nameplate_url":"/api/profile-media/n"`) &&
-		strings.Contains(string(raw), `"avatar_decoration_url":"/api/profile-media/d"`)
+		strings.Contains(string(raw), `"avatar_decoration_url":"/api/decorations/a_fumaca_neon?v=1"`)
 	none := !strings.Contains(string(raw), "nameplate_url") && !strings.Contains(string(raw), "avatar_decoration_url")
 	if (styled && !has) || (!styled && !none) {
 		t.Errorf("membro %s (com faixa: %v): %s", m.ID, styled, raw)

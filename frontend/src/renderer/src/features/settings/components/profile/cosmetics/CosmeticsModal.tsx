@@ -8,9 +8,9 @@ import NameplateOptions from './NameplateOptions'
 import NameplatePreview from './NameplatePreview'
 
 /**
- * "Faixa e moldura" (#482): a faixa atrás do nome nas listas (desligada, o
- * banner ou uma imagem própria) e a moldura por cima do avatar. Cada escolha
- * salva na hora; a prévia mostra como fica parada e animando.
+ * "Faixa" (#482): a faixa atrás do nome nas listas (desligada, o banner ou
+ * uma imagem própria). Cada escolha salva na hora; a prévia mostra como fica
+ * parada e animando.
  */
 export default function CosmeticsModal({
   user,
@@ -18,7 +18,6 @@ export default function CosmeticsModal({
   status,
   animatedPreview = false,
   onChoose,
-  onPickDecoration,
   onRemove,
   onClose
 }: {
@@ -27,12 +26,11 @@ export default function CosmeticsModal({
   status?: string | null
   animatedPreview?: boolean
   onChoose: (mode: NameplateMode) => void
-  onPickDecoration: () => void
   onRemove: (kind: CosmeticImageKind) => void
   onClose: () => void
 }): React.JSX.Element {
   return (
-    <Modal open title="Faixa e moldura" onClose={busy ? undefined : onClose} wide>
+    <Modal open title="Faixa" onClose={busy ? undefined : onClose} wide>
       <div className="flex flex-col gap-6">
         <NameplatePreview user={user} forceAnimated={animatedPreview} />
         {status && (
@@ -55,30 +53,6 @@ export default function CosmeticsModal({
               </Button>
             </div>
           )}
-        </section>
-        <section className="flex flex-col gap-2">
-          <SectionHeader>Moldura</SectionHeader>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              loading={busy}
-              disabled={busy}
-              onClick={onPickDecoration}
-            >
-              Alterar moldura
-            </Button>
-            {user.avatar_decoration_url && (
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={busy}
-                onClick={() => onRemove('decoration')}
-              >
-                Remover moldura
-              </Button>
-            )}
-          </div>
         </section>
       </div>
     </Modal>

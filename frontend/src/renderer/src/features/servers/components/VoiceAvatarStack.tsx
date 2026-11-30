@@ -24,7 +24,7 @@ export function VoiceAvatarStack({
           name={person.name}
           avatarUrl={person.avatarUrl}
           size={24}
-          animate="always"
+          animate="hover"
           className={`rounded-full ring-2 ${ringClass}`}
         />
       ))}

@@ -184,22 +184,36 @@ pub fn cover_square(src: &[u8], width: u32, height: u32, side: u32) -> Vec<u8> {
     out
 }
 
+/// Intervalo mínimo entre duas trocas de quadro (10 por segundo). Cada troca
+/// redesenha a lista inteira em software por cima do jogo: um GIF de 50 fps
+/// custava ~0,9 ms de CPU por pílula a cada quadro (medido num Ryzen 9 5900X).
+pub const MIN_FRAME_MS: u64 = 100;
+
 /// Relógio da animação de um avatar. Tempo em ms (de um relógio monotônico
-/// qualquer). Parado = primeiro quadro (o "/static" do app).
+/// qualquer). Parado = primeiro quadro (o "/static" do app). O GIF anda no
+/// tempo dele, mas a troca na tela acontece no máximo a cada MIN_FRAME_MS,
+/// mostrando o quadro daquele instante (quadros intermediários são pulados).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Clock {
     delays: Vec<u32>,
+    /// Quadro do GIF no tempo dele.
     frame: usize,
+    /// Quando o quadro do GIF troca.
+    next: Option<u64>,
+    /// Quadro na tela.
+    shown: usize,
+    /// Quando acordar para trocar o da tela.
     due: Option<u64>,
 }
 
 impl Clock {
     pub fn new(delays: Vec<u32>) -> Clock {
-        Clock { delays, frame: 0, due: None }
+        Clock { delays, frame: 0, next: None, shown: 0, due: None }
     }
 
+    /// Quadro a desenhar.
     pub fn frame(&self) -> usize {
-        self.frame
+        self.shown
     }
 
     pub fn animates(&self) -> bool {
@@ -214,35 +228,43 @@ impl Clock {
     /// Começa a animar (se já anima, segue de onde está).
     pub fn play(&mut self, now: u64) {
         if self.animates() && self.due.is_none() {
-            self.due = Some(now + self.delays[self.frame] as u64);
+            let next = now + self.delays[self.frame] as u64;
+            self.next = Some(next);
+            self.due = Some(next.max(now + MIN_FRAME_MS));
         }
     }
 
     /// Para e volta ao primeiro quadro. true = o quadro mudou.
     pub fn stop(&mut self) -> bool {
         self.due = None;
-        let changed = self.frame != 0;
+        self.next = None;
+        let changed = self.shown != 0;
         self.frame = 0;
+        self.shown = 0;
         changed
     }
 
     /// Avança o que já venceu. true = trocou de quadro (redesenhar). Atrasado
     /// demais (máquina dormiu), pula para o quadro certo sem laço longo.
     pub fn tick(&mut self, now: u64) -> bool {
-        let Some(mut due) = self.due else { return false };
+        let Some(due) = self.due else { return false };
         if now < due {
             return false;
         }
+        let mut next = self.next.unwrap_or(due);
         let total: u64 = self.delays.iter().map(|&d| d as u64).sum();
-        if total > 0 && now - due > total {
-            due += (now - due) / total * total;
+        if total > 0 && now.saturating_sub(next) > total {
+            next += (now - next) / total * total;
         }
-        while due <= now {
+        while next <= now {
             self.frame = (self.frame + 1) % self.delays.len();
-            due += self.delays[self.frame].max(1) as u64;
+            next += self.delays[self.frame].max(1) as u64;
         }
-        self.due = Some(due);
-        true
+        self.next = Some(next);
+        self.due = Some(next.max(now + MIN_FRAME_MS));
+        let changed = self.shown != self.frame;
+        self.shown = self.frame;
+        changed
     }
 }
 
@@ -373,8 +395,10 @@ mod tests {
         assert_eq!(c.due(), Some(1100));
         assert!(!c.tick(1099));
         assert!(c.tick(1100));
-        assert_eq!((c.frame(), c.due()), (1, Some(1150)));
-        assert!(c.tick(1150));
+        // O quadro 1 dura 50 ms, mas a tela só troca de novo 100 ms depois.
+        assert_eq!((c.frame(), c.due()), (1, Some(1200)));
+        assert!(!c.tick(1150));
+        assert!(c.tick(1200));
         assert_eq!((c.frame(), c.due()), (2, Some(1350)));
         // Play de novo não reinicia.
         c.play(1200);
@@ -388,9 +412,38 @@ mod tests {
     fn relogio_atrasado_pula_sem_laco_longo() {
         let mut c = Clock::new(vec![100, 100]);
         c.play(0);
-        assert!(c.tick(1_000_000_050));
-        assert!(c.due().unwrap() > 1_000_000_050);
-        assert!(c.due().unwrap() <= 1_000_000_150);
+        // 150 ms dentro do ciclo de 200: é a vez do quadro 1.
+        assert!(c.tick(1_000_000_150));
+        assert_eq!(c.frame(), 1);
+        assert!(c.due().unwrap() > 1_000_000_150);
+        assert!(c.due().unwrap() <= 1_000_000_150 + MIN_FRAME_MS);
+        // Caiu no mesmo quadro que já está na tela: nada a redesenhar.
+        let mut d = Clock::new(vec![100, 100]);
+        d.play(0);
+        assert!(!d.tick(1_000_000_050));
+        assert_eq!(d.frame(), 0);
+    }
+
+    #[test]
+    fn gif_rapido_troca_no_maximo_10_vezes_por_segundo_sem_mudar_a_velocidade() {
+        // 50 fps: cada troca redesenharia a lista inteira por cima do jogo.
+        let mut c = Clock::new(vec![20; 100]);
+        c.play(0);
+        let mut trocas = 0;
+        let mut ultimo = 0;
+        while let Some(due) = c.due() {
+            if due > 10_000 {
+                break;
+            }
+            assert!(due - ultimo >= MIN_FRAME_MS, "troca {due} ms veio {} ms depois da anterior", due - ultimo);
+            if c.tick(due) {
+                trocas += 1;
+                // Mostra o quadro certo daquele instante (o GIF não fica lento).
+                assert_eq!(c.frame(), (due / 20 % 100) as usize);
+            }
+            ultimo = due;
+        }
+        assert!((95..=100).contains(&trocas), "{trocas} trocas em 10 s");
     }
 
     #[test]
@@ -403,12 +456,13 @@ mod tests {
 
     #[test]
     fn proximo_vencimento_entre_varios() {
-        let mut a = Clock::new(vec![100, 100]);
+        let mut a = Clock::new(vec![200, 200]);
         let mut b = Clock::new(vec![30, 30]);
         let still = Clock::new(vec![100, 100]);
         a.play(0);
         b.play(0);
-        assert_eq!(next_due([&a, &b, &still].into_iter()), Some(30));
+        // O de 30 ms vence, mas não antes do intervalo mínimo.
+        assert_eq!(next_due([&a, &b, &still].into_iter()), Some(MIN_FRAME_MS));
         assert_eq!(next_due([&still].into_iter()), None);
     }
 }

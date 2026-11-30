@@ -8,8 +8,7 @@ import (
 	"github.com/joho/godotenv"
 )
 
-func loadEnv() {
-	candidates := []string{".env", "../.env", "../../.env", "backend/.env"}
+func loadEnvFrom(candidates ...string) {
 	for _, path := range candidates {
 		if _, err := os.Stat(path); err == nil {
 			if err := godotenv.Load(path); err != nil {
@@ -19,6 +18,10 @@ func loadEnv() {
 		}
 	}
 	log.Println("No .env file found")
+}
+
+func loadEnv() {
+	loadEnvFrom(".env", "../.env", "../../.env", "backend/.env")
 }
 
 // envOr devolve a variável de ambiente ou o padrão, se vazia.
@@ -53,4 +56,17 @@ func findMigrationsDir() string {
 		}
 	}
 	return "migrations"
+}
+
+func findDecorationsDir() string {
+	if dir := os.Getenv("DECORATIONS_DIR"); dir != "" {
+		return dir
+	}
+	candidates := []string{"decorations", "assets/decorations", "../assets/decorations", "../../assets/decorations", "backend/assets/decorations"}
+	for _, path := range candidates {
+		if info, err := os.Stat(path); err == nil && info.IsDir() {
+			return path
+		}
+	}
+	return "assets/decorations"
 }

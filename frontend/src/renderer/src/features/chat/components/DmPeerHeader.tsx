@@ -69,7 +69,7 @@ function PeerAvatarButton({
         avatarUrl={other?.avatar_url}
         decorationUrl={other?.avatar_decoration_url}
         size={32}
-        animate="always"
+        animate="hover"
         status={status}
         cutoutColor="var(--bg-primary)"
       />

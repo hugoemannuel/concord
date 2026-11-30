@@ -3,6 +3,7 @@ package memberprofile
 import (
 	"fmt"
 
+	"gin-quickstart/backend/internal/cosmetics"
 	"gin-quickstart/backend/internal/namestyle"
 )
 
@@ -21,9 +22,17 @@ func NameStyleExpr(smp, u string) string {
 	return fmt.Sprintf(`COALESCE(%s.name_style, %s)`, smp, namestyle.Expr(u))
 }
 
-// DecorationExpr é a moldura efetiva.
+// DecorationIDExpr é o preset efetivo da moldura ("none" no servidor desliga).
+func DecorationIDExpr(smp, u string) string {
+	return fmt.Sprintf(
+		`CASE WHEN %[1]s.avatar_decoration_id = '%[3]s' THEN NULL ELSE COALESCE(%[1]s.avatar_decoration_id, %[2]s.avatar_decoration_id) END`,
+		smp, u, cosmetics.DecorationNone,
+	)
+}
+
+// DecorationExpr é a URL efetiva da moldura.
 func DecorationExpr(smp, u string) string {
-	return fmt.Sprintf(`COALESCE(%s.avatar_decoration_url, %s.avatar_decoration_url)`, smp, u)
+	return cosmetics.DecorationURLExpr(DecorationIDExpr(smp, u))
 }
 
 // nameplateExpr é a faixa efetiva: o modo sobrescrito ou o global, com o banner
@@ -37,7 +46,10 @@ func nameplateExpr(smp, u string) string {
 
 // LookExpr monta o cosmetics.Look efetivo em JSON.
 func LookExpr(smp, u string) string {
-	return fmt.Sprintf(`jsonb_build_object('nameplate_url', %s, 'avatar_decoration_url', %s)`, nameplateExpr(smp, u), DecorationExpr(smp, u))
+	return fmt.Sprintf(
+		`jsonb_build_object('nameplate_url', %s, 'avatar_decoration_id', %s, 'avatar_decoration_url', %s)`,
+		nameplateExpr(smp, u), DecorationIDExpr(smp, u), DecorationExpr(smp, u),
+	)
 }
 
 // overrideNameplateExpr é a faixa efetiva só quando ela depende do perfil do
@@ -64,6 +76,7 @@ func OverridesExpr(smp, u string) string {
 				'profile_theme', %[1]s.profile_theme,
 				'nameplate_mode', %[1]s.nameplate_mode,
 				'nameplate_url', %[2]s,
-				'avatar_decoration_url', %[1]s.avatar_decoration_url
-			) END`, smp, overrideNameplateExpr(smp, u))
+				'avatar_decoration_id', %[1]s.avatar_decoration_id,
+				'avatar_decoration_url', %[3]s
+			) END`, smp, overrideNameplateExpr(smp, u), cosmetics.DecorationURLExpr(smp+".avatar_decoration_id"))
 }

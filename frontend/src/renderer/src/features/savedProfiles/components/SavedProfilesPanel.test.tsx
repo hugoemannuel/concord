@@ -4,7 +4,11 @@ import type { SavedProfile } from '../lib/savedProfiles'
 
 const state = vi.hoisted(() => ({ view: null as unknown as SavedProfilesView }))
 vi.mock('../hooks/useSavedProfiles', () => ({ useSavedProfiles: () => state.view }))
-vi.mock('../../../shared/ui/Avatar', () => ({ default: () => <span data-avatar /> }))
+vi.mock('../../../shared/ui/Avatar', () => ({
+  default: (p: { decorationUrl?: string | null; animate?: string }) => (
+    <span data-avatar data-decoration={p.decorationUrl ?? ''} data-animate={p.animate ?? ''} />
+  )
+}))
 
 import { renderToStaticMarkup } from 'react-dom/server'
 import SavedProfilesPanel from './SavedProfilesPanel'
@@ -88,6 +92,15 @@ describe('SavedProfilesPanel', () => {
     expect(html).toMatch(
       /<button[^>]*disabled=""[^>]*title="Exclua um perfil salvo para salvar outro."/
     )
+  })
+
+  it('exibe a moldura do perfil salvo parada no card', () => {
+    state.view = view({
+      items: [{ ...item('a', 'Anime'), avatar_decoration_id: 'luffy_chapeu_palha' }]
+    })
+    const html = render()
+    expect(html).toContain('data-decoration="/api/decorations/a_luffy_chapeu_palha?v=1"')
+    expect(html).toContain('data-animate="never"')
   })
 
   it('salvando mostra o andamento', () => {

@@ -20,7 +20,7 @@ func TestValidMode(t *testing.T) {
 
 func TestExprUsesAlias(t *testing.T) {
 	e := Expr("u")
-	for _, want := range []string{"u.nameplate_mode", "u.banner_url", "u.nameplate_url", "u.avatar_decoration_url"} {
+	for _, want := range []string{"u.nameplate_mode", "u.banner_url", "u.nameplate_url", "u.avatar_decoration_id"} {
 		if !strings.Contains(e, want) {
 			t.Errorf("Expr(\"u\") sem %q: %s", want, e)
 		}
@@ -28,11 +28,15 @@ func TestExprUsesAlias(t *testing.T) {
 }
 
 func TestResolve(t *testing.T) {
-	b, n, d := "b", "n", "d"
-	if got := Resolve("off", &b, &n, &d); got.NameplateURL != nil || got.AvatarDecorationURL != &d {
+	b, n, d := "b", "n", "fumaca_neon"
+	got := Resolve("off", &b, &n, &d)
+	if got.NameplateURL != nil || got.AvatarDecorationID == nil || *got.AvatarDecorationID != d {
 		t.Errorf("off: %+v", got)
 	}
-	if got := Resolve("banner", &b, &n, nil); got.NameplateURL != &b {
+	if got.AvatarDecorationURL == nil || *got.AvatarDecorationURL != "/api/decorations/a_fumaca_neon?v=1" {
+		t.Errorf("off url: %+v", got)
+	}
+	if got := Resolve("banner", &b, &n, nil); got.NameplateURL != &b || got.AvatarDecorationURL != nil {
 		t.Errorf("banner: %+v", got)
 	}
 	if got := Resolve("banner", nil, &n, nil); got.NameplateURL != nil {

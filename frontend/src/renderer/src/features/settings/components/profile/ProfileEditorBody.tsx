@@ -3,6 +3,7 @@ import { PROFILE_IMAGE_TYPES } from '../../../profile/lib/profileValidation'
 import ImageCropModal from '../ImageCropModal'
 import type { ProfileImageKind as ImageKind } from '../../../profile/api/users'
 import type { CosmeticsTarget } from '../../hooks/useCosmeticsEditor'
+import type { DecorationTarget } from './decorations/DecorationEditor'
 import type { ProfileApply } from '../../hooks/useProfileEditing'
 import { spotOpensFile, type CardSpot } from '../../../profile/lib/cardSpots'
 import { savingLabel } from '../../lib/profileTiles'
@@ -95,12 +96,15 @@ function CropModal({ profile }: { profile: ProfileApply }): React.JSX.Element | 
 export default function ProfileEditorBody({
   profile,
   cosmetics,
+  decoration,
   nameLocked,
   mediaControls
 }: {
   profile: ProfileApply
-  /** Perfil de servidor: faixa e moldura salvam nele. */
+  /** Perfil de servidor: faixa salva nele. */
   cosmetics?: CosmeticsTarget
+  /** Perfil de servidor: moldura salva nele. */
+  decoration?: DecorationTarget
   /** Sem permissão para mudar o nome aqui. */
   nameLocked?: boolean
   /** Perfil de servidor: "Voltar ao padrão" no lugar de "Remover". */
@@ -133,6 +137,8 @@ export default function ProfileEditorBody({
           onRemove={mediaControls ? mediaControls.onReset : setRemoving}
           onOpen={setModal}
           mediaControls={mediaControls}
+          decorationServerMode={Boolean(decoration?.serverMode)}
+          decorationSelectedId={decoration?.currentId}
         />
       </div>
 
@@ -143,6 +149,7 @@ export default function ProfileEditorBody({
         base={base}
         busy={profile.saving}
         cosmetics={cosmetics}
+        decoration={decoration}
         onClose={() => setModal(null)}
         onApply={(fields) => profile.apply({ fields })}
       />

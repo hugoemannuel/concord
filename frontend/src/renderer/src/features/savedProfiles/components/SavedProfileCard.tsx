@@ -2,6 +2,7 @@ import Avatar from '../../../shared/ui/Avatar'
 import { PencilIcon, RefreshIcon, TrashIcon } from '../../../shared/ui/icons'
 import { API_BASE_URL } from '../../../shared/lib/config'
 import StyledName from '../../profile/components/StyledName'
+import { decorationUrl } from '../../profile/lib/decorationCatalog'
 import { DEFAULT_BANNER, profileMediaSrc } from '../../profile/lib/profileMedia'
 import type { SavedProfile } from '../lib/savedProfiles'
 
@@ -61,7 +62,13 @@ export default function SavedProfileCard({
       >
         <BannerStrip item={item} />
         <span className="relative rounded-full border-4 border-[var(--bg-floating)]">
-          <Avatar name={shown} avatarUrl={item.avatar_url} size={40} animate="never" />
+          <Avatar
+            name={shown}
+            avatarUrl={item.avatar_url}
+            decorationUrl={item.avatar_decoration_url ?? decorationUrl(item.avatar_decoration_id)}
+            size={40}
+            animate="never"
+          />
         </span>
         <span className="flex w-full min-w-0 items-center gap-2 pr-32">
           <span className="min-w-0 truncate text-ds-sm font-semibold text-strong">{item.name}</span>

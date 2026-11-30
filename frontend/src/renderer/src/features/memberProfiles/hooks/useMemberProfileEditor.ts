@@ -4,6 +4,7 @@ import { showToast } from '../../../shared/store/toastStore'
 import type { ProfileImageKind } from '../../profile/api/users'
 import { setMemberNickname } from '../../servers/api/servers'
 import type { CosmeticsTarget } from '../../settings/hooks/useCosmeticsEditor'
+import type { DecorationTarget } from '../../settings/components/profile/decorations/DecorationEditor'
 import { useProfileEditing, type ProfileApply } from '../../settings/hooks/useProfileEditing'
 import { saveErrorMessage } from '../../settings/lib/saveProfile'
 import {
@@ -27,6 +28,7 @@ export interface MemberProfileEditor {
   view: MemberProfileView | null
   failed: boolean
   cosmetics: CosmeticsTarget
+  decoration: DecorationTarget
   /** "Voltar ao padrão" de um bloco. */
   resetField: (field: MemberProfileField) => void
   resetMedia: (kind: ProfileImageKind) => void
@@ -121,6 +123,13 @@ export function useMemberProfileEditor(serverId: string): MemberProfileEditor {
       upload: (kind, file, staticFrame, onProgress) =>
         run(() => uploadMemberProfileImage(serverId, kind, file, staticFrame, onProgress)),
       remove: (kind) => run(() => resetMemberProfileImage(serverId, kind))
+    },
+    decoration: {
+      user,
+      currentId: view?.profile.avatar_decoration_id ?? null,
+      globalId: sessionUser?.avatar_decoration_id ?? null,
+      serverMode: true,
+      save: (presetId) => run(() => patchMemberProfile(serverId, { avatar_decoration_id: presetId }))
     },
     resetField: (field) => void run(() => resetServerField(field, resets)),
     resetMedia: (kind) => void run(() => resetMemberProfileImage(serverId, kind)),

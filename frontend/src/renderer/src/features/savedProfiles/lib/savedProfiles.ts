@@ -30,6 +30,8 @@ export interface SavedProfile {
   fields: SavedProfileFields
   avatar_url: string | null
   banner_url: string | null
+  avatar_decoration_id?: string | null
+  avatar_decoration_url?: string | null
   created_at: string
   updated_at: string
 }
@@ -57,18 +59,30 @@ export function savedProfileNameError(
 function lookKey(
   fields: Parameters<typeof draftFromProfile>[0],
   avatar: string | null | undefined,
-  banner: string | null | undefined
+  banner: string | null | undefined,
+  decorationId: string | null | undefined
 ): string {
   const d = draftFromProfile(fields)
   const look = [d.display_name, d.pronouns, d.bio, d.status_text, d.banner_color, d.links]
-  return JSON.stringify([...look, d.name_style, d.profile_theme, avatar ?? null, banner ?? null])
+  return JSON.stringify([
+    ...look,
+    d.name_style,
+    d.profile_theme,
+    avatar ?? null,
+    banner ?? null,
+    decorationId ?? null
+  ])
 }
 
 /** O perfil salvo igual ao perfil de agora (o "Em uso"), ou null. */
 export function currentSavedProfileId(list: SavedProfile[], user: User | null): string | null {
   if (!user) return null
-  const current = lookKey(user, user.avatar_url, user.banner_url)
-  return list.find((s) => lookKey(s.fields, s.avatar_url, s.banner_url) === current)?.id ?? null
+  const current = lookKey(user, user.avatar_url, user.banner_url, user.avatar_decoration_id)
+  return (
+    list.find(
+      (s) => lookKey(s.fields, s.avatar_url, s.banner_url, s.avatar_decoration_id) === current
+    )?.id ?? null
+  )
 }
 
 export const canSaveMore = (list: SavedProfile[]): boolean => list.length < MAX_SAVED_PROFILES

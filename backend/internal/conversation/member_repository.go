@@ -18,7 +18,8 @@ var membersJSONColumn = `SELECT COALESCE(json_agg(json_build_object(
 					'avatar_url', u.avatar_url,
 					'name_style', ` + namestyle.Expr("u") + `,
 					'nameplate_url', ` + cosmetics.NameplateExpr("u") + `,
-					'avatar_decoration_url', u.avatar_decoration_url
+					'avatar_decoration_id', u.avatar_decoration_id,
+					'avatar_decoration_url', ` + cosmetics.DecorationURLExpr("u.avatar_decoration_id") + `
 				) ORDER BY cm2.joined_at, u.username), '[]')
 				FROM conversation_members cm2
 				JOIN users u ON u.id = cm2.user_id

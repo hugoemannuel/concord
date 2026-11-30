@@ -18,12 +18,12 @@ func NewRepository(db *pgxpool.Pool) *Repository {
 	return &Repository{db: db}
 }
 
-const storedColumns = `avatar_url, banner_url, banner_color, pronouns, bio, status_text, links, name_style, profile_theme, nameplate_mode, nameplate_url, avatar_decoration_url`
+const storedColumns = `avatar_url, banner_url, banner_color, pronouns, bio, status_text, links, name_style, profile_theme, nameplate_mode, nameplate_url, avatar_decoration_id`
 
 func scanStored(row pgx.Row, o *Overrides) error {
 	return row.Scan(
 		&o.AvatarURL, &o.BannerURL, &o.BannerColor, &o.Pronouns, &o.Bio, &o.StatusText,
-		&o.Links, &o.NameStyle, &o.ProfileTheme, &o.NameplateMode, &o.NameplateCustomURL, &o.AvatarDecorationURL,
+		&o.Links, &o.NameStyle, &o.ProfileTheme, &o.NameplateMode, &o.NameplateCustomURL, &o.AvatarDecorationID,
 	)
 }
 
@@ -63,20 +63,32 @@ func (r *Repository) GlobalNameplate(ctx context.Context, userID string) (*strin
 // linha.
 func (r *Repository) Mutate(ctx context.Context, serverID, userID string, change func(*Overrides) error) error {
 	return pgx.BeginFunc(ctx, r.db, func(tx pgx.Tx) error {
-		var o Overrides
-		err := scanStored(tx.QueryRow(ctx, `SELECT `+storedColumns+` FROM server_member_profiles WHERE server_id = $1 AND user_id = $2 FOR UPDATE`, serverID, userID), &o)
-		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		o, err := readOverridesTx(ctx, tx, serverID, userID)
+		if err != nil {
 			return err
 		}
 		if err := change(&o); err != nil {
 			return err
 		}
-		if o.Empty() {
-			_, err := tx.Exec(ctx, `DELETE FROM server_member_profiles WHERE server_id = $1 AND user_id = $2`, serverID, userID)
-			return err
-		}
-		return upsert(ctx, tx, serverID, userID, o)
+		return writeOverridesTx(ctx, tx, serverID, userID, o)
 	})
+}
+
+func readOverridesTx(ctx context.Context, tx pgx.Tx, serverID, userID string) (Overrides, error) {
+	var o Overrides
+	err := scanStored(tx.QueryRow(ctx, `SELECT `+storedColumns+` FROM server_member_profiles WHERE server_id = $1 AND user_id = $2 FOR UPDATE`, serverID, userID), &o)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return o, err
+	}
+	return o, nil
+}
+
+func writeOverridesTx(ctx context.Context, tx pgx.Tx, serverID, userID string, o Overrides) error {
+	if o.Empty() {
+		_, err := tx.Exec(ctx, `DELETE FROM server_member_profiles WHERE server_id = $1 AND user_id = $2`, serverID, userID)
+		return err
+	}
+	return upsert(ctx, tx, serverID, userID, o)
 }
 
 func upsert(ctx context.Context, tx pgx.Tx, serverID, userID string, o Overrides) error {
@@ -95,10 +107,10 @@ func upsert(ctx context.Context, tx pgx.Tx, serverID, userID string, o Overrides
 			profile_theme = EXCLUDED.profile_theme,
 			nameplate_mode = EXCLUDED.nameplate_mode,
 			nameplate_url = EXCLUDED.nameplate_url,
-			avatar_decoration_url = EXCLUDED.avatar_decoration_url,
+			avatar_decoration_id = EXCLUDED.avatar_decoration_id,
 			updated_at = NOW()`,
 		serverID, userID, o.AvatarURL, o.BannerURL, o.BannerColor, o.Pronouns, o.Bio, o.StatusText,
-		o.Links, o.NameStyle, o.ProfileTheme, o.NameplateMode, o.NameplateCustomURL, o.AvatarDecorationURL,
+		o.Links, o.NameStyle, o.ProfileTheme, o.NameplateMode, o.NameplateCustomURL, o.AvatarDecorationID,
 	)
 	return memberOnly(err)
 }
@@ -124,8 +136,7 @@ func (r *Repository) MediaInUse(ctx context.Context, url string) (bool, error) {
 	err := r.db.QueryRow(ctx, `
 		SELECT EXISTS (SELECT 1 FROM server_member_profiles WHERE avatar_url = $1)
 			OR EXISTS (SELECT 1 FROM server_member_profiles WHERE banner_url = $1)
-			OR EXISTS (SELECT 1 FROM server_member_profiles WHERE nameplate_url = $1)
-			OR EXISTS (SELECT 1 FROM server_member_profiles WHERE avatar_decoration_url = $1)`, url).Scan(&used)
+			OR EXISTS (SELECT 1 FROM server_member_profiles WHERE nameplate_url = $1)`, url).Scan(&used)
 	return used, err
 }
 

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { API_BASE_URL } from '../../../shared/lib/config'
+import { useInBackground } from '../../../shared/store/windowActivityStore'
 import { MAESTRO_USER_ID } from '../../music/lib/music'
 import { profileMediaSrc } from '../lib/profileMedia'
 import type { PresenceStatus } from '../../friends/lib/presenceStatus'
@@ -83,8 +84,8 @@ function addNote(isMe: boolean, onEditProfile?: () => void, onEdit?: EditSpot): 
 }
 
 /** Banner sem imagem do perfil: o do Maestro é animado; o Salinha Bot fica com o gradiente. */
-function bannerFor(profile: CardProfile): string | null {
-  const own = profileMediaSrc(profile.banner_url, API_BASE_URL)
+function bannerFor(profile: CardProfile, animate: boolean): string | null {
+  const own = profileMediaSrc(profile.banner_url, API_BASE_URL, { animate })
   if (own) return own
   return profile.is_bot && profile.id === MAESTRO_USER_ID ? maestroBanner : null
 }
@@ -108,7 +109,8 @@ function ProfileCardBody({
   onEdit,
   children
 }: ProfileCardBodyProps): React.JSX.Element {
-  const bannerSrc = bannerFor(profile)
+  const background = useInBackground()
+  const bannerSrc = bannerFor(profile, !background)
   const bio = profile.bio?.trim()
   const placeholders = onEdit ? SPOT_PLACEHOLDER : undefined
 

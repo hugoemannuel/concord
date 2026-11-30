@@ -19,7 +19,7 @@ type profileRepo interface {
 	SetEntranceSound(ctx context.Context, id string, url *string) (*User, *string, error)
 	SetStatus(ctx context.Context, id string, status string) (*User, error)
 	SetNameplate(ctx context.Context, id string, url *string) (*User, *string, error)
-	SetDecoration(ctx context.Context, id string, url *string) (*User, *string, error)
+	SetDecorationID(ctx context.Context, id string, presetID *string) (*User, error)
 	SetNameplateMode(ctx context.Context, id string, mode string) (*User, error)
 	ApplySnapshot(ctx context.Context, id string, s ProfileSnapshot) (*User, []*string, error)
 }

@@ -44,12 +44,9 @@ export function nameplateEffect(
   return action.kind === 'pick' ? 'pick' : action.mode
 }
 
-/** Aplica a prévia local (blob:) enquanto a faixa ou moldura está sendo enviada. */
+/** Aplica a prévia local (blob:) enquanto a faixa está sendo enviada. */
 export function previewCosmeticsUser(user: User, uploading: UploadingCosmetic | null): User {
   if (!uploading) return user
-  if (uploading.kind === 'decoration') {
-    return { ...user, avatar_decoration_url: uploading.previewUrl }
-  }
   return {
     ...user,
     nameplate_url: uploading.previewUrl,

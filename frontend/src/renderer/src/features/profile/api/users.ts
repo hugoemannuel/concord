@@ -36,6 +36,7 @@ export interface PublicProfile {
   /** Faixa efetiva (o banner ou a imagem própria); ausente = sem faixa. */
   nameplate_url?: string | null
   /** Moldura do avatar; ausente = sem moldura. */
+  avatar_decoration_id?: string | null
   avatar_decoration_url?: string | null
   /** Vínculo comigo; sem vínculo (none), username vem vazio. Não vem no user:update. */
   relationship?: ProfileRelationship
@@ -77,10 +78,10 @@ export function uploadProfileImage(
   return uploadImage<User>(`/users/me/${kind}`, kind, file, staticFrame, onProgress)
 }
 
-/** Faixa (imagem própria) e moldura do avatar (#482). */
-export type CosmeticImageKind = 'nameplate' | 'decoration'
+/** Faixa (imagem própria) (#482). */
+export type CosmeticImageKind = 'nameplate'
 
-/** Sobe a imagem da faixa ou da moldura (GIF com o quadro parado em "static"). */
+/** Sobe a imagem da faixa (GIF com o quadro parado em "static"). */
 export function uploadCosmetic(
   kind: CosmeticImageKind,
   file: Blob,
@@ -92,6 +93,17 @@ export function uploadCosmetic(
 
 export function deleteCosmetic(kind: CosmeticImageKind): Promise<User> {
   return request<User>(`/users/me/${kind}`, { method: 'DELETE' })
+}
+
+/** Grava o preset da moldura do avatar (null remove). */
+export function setDecoration(presetId: string | null): Promise<User> {
+  if (!presetId) {
+    return request<User>('/users/me/decoration', { method: 'DELETE' })
+  }
+  return request<User>('/users/me/decoration', {
+    method: 'PUT',
+    body: JSON.stringify({ preset_id: presetId })
+  })
 }
 
 /** Liga ou desliga a faixa, ou troca entre o banner e a imagem própria. */

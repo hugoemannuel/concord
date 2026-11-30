@@ -44,12 +44,17 @@ describe('resetServerField', () => {
     expect(d.patch).toHaveBeenCalledWith({ name_style: null })
   })
 
-  it('faixa e moldura: as duas imagens e o modo', async () => {
+  it('faixa: limpa imagem própria e modo', async () => {
     const d = deps()
-    await resetServerField('cosmetics', d)
+    await resetServerField('nameplate', d)
     expect(d.resetImage).toHaveBeenCalledWith('nameplate')
-    expect(d.resetImage).toHaveBeenCalledWith('decoration')
     expect(d.patch).toHaveBeenCalledWith({ nameplate_mode: null })
+  })
+
+  it('moldura: PATCH com null volta a herdar', async () => {
+    const d = deps()
+    await resetServerField('decoration', d)
+    expect(d.patch).toHaveBeenCalledWith({ avatar_decoration_id: null })
   })
 })
 
