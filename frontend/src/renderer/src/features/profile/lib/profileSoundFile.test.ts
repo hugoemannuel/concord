@@ -60,6 +60,21 @@ describe('profileSoundSaveError', () => {
   })
 })
 
+describe('som de saída', () => {
+  it('as mensagens falam do som de saída', () => {
+    expect(profileSoundFileError('exit', file(MAX_PROFILE_SOUND_BYTES + 1))).toBe(
+      'O som de saída pode ter até 2 MB.'
+    )
+    expect(profileSoundDurationError('exit', 9000)).toBe(
+      'O som de saída precisa ter entre 0,1 s e 5 s.'
+    )
+    expect(profileSoundSaveError('exit', new Error('x'), 400)).toBe(
+      'O som de saída precisa ter entre 0,1 s e 5 s.'
+    )
+    expect(profileSoundSaveError('exit', '?')).toBe('Não foi possível salvar o som de saída.')
+  })
+})
+
 describe('profileSoundStatus', () => {
   it('enviando/removendo primeiro; depois se o som é seu ou o padrão', () => {
     expect(profileSoundStatus('upload', null)).toBe('Enviando…')

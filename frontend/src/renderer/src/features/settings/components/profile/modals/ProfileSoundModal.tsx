@@ -3,7 +3,10 @@ import Modal from '../../../../../shared/ui/Modal'
 import type { ProfileSoundKind } from '../../../../call/lib/profileSound'
 import ProfileSoundSettings from '../../../../profile/components/ProfileSoundSettings'
 
-const TITLE: Record<ProfileSoundKind, string> = { entrance: 'Som de entrada' }
+const TITLE: Record<ProfileSoundKind, string> = {
+  entrance: 'Som de entrada',
+  exit: 'Som de saída'
+}
 
 /** Um som do perfil: escolher, ouvir ou voltar ao padrão (cada ação já salva). */
 export default function ProfileSoundModal({

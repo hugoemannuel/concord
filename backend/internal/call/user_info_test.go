@@ -20,6 +20,25 @@ func TestUserInfoOfLevaOSomDeEntrada(t *testing.T) {
 	}
 }
 
+func TestUserInfoOfLevaOSomDeSaida(t *testing.T) {
+	sound := "/api/exit-sounds/abc"
+	info := userInfoOf(&user.User{ID: "u1", ExitSoundURL: &sound})
+	if info.ExitSoundURL == nil || *info.ExitSoundURL != sound {
+		t.Fatalf("info = %+v", info)
+	}
+	data, _ := json.Marshal(StateEvent{CallID: "c1", User: info})
+	if !strings.Contains(string(data), `"exit_sound_url":"/api/exit-sounds/abc"`) {
+		t.Fatalf("call:left sem o som de saída: %s", data)
+	}
+}
+
+func TestUserInfoOfSemSomDeSaidaOmiteOCampo(t *testing.T) {
+	data, _ := json.Marshal(userInfoOf(&user.User{ID: "u1"}))
+	if strings.Contains(string(data), "exit_sound_url") {
+		t.Fatalf("sem som de saída o campo não vai: %s", data)
+	}
+}
+
 func TestUserInfoOfSemSomDeEntradaOmiteOCampo(t *testing.T) {
 	data, _ := json.Marshal(userInfoOf(&user.User{ID: "u1"}))
 	if strings.Contains(string(data), "entrance_sound_url") {

@@ -86,7 +86,8 @@ describe('ProfilesSection', () => {
       'Sobre mim',
       'Links',
       'Status',
-      'Som de entrada'
+      'Som de entrada',
+      'Som de saída'
     ]) {
       expect(html).toContain(`>${title}</h3>`)
     }
@@ -96,6 +97,8 @@ describe('ProfilesSection', () => {
     expect(html).toContain('aria-label="Mudar o tema do perfil"')
     expect(html).toContain('aria-label="Editar nome de exibição e estilo"')
     expect(html).toContain('aria-label="Mudar status de presença"')
+    expect(html).toContain('aria-label="Mudar o som de entrada: Som padrão"')
+    expect(html).toContain('aria-label="Mudar o som de saída: Som padrão"')
   })
 
   it('os blocos resumem o que está salvo e convidam no vazio', () => {

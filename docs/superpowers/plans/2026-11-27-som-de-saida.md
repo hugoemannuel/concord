@@ -1,7 +1,7 @@
 # Plano: som de saída (issue #632)
 
 Espelho do som de entrada (ADR 0002). Decisão em
-[ADR 0075](../../adr/0075-som-de-saida.md).
+[ADR 0077](../../adr/0077-som-de-saida.md).
 
 ## Estrutural (commits próprios, nenhum comportamento muda)
 
@@ -15,7 +15,7 @@ Espelho do som de entrada (ADR 0002). Decisão em
 
 ## Comportamento (TDD: teste falhando primeiro)
 
-3. Migration `000222_user_exit_sound` (`users.exit_sound_url`), `User.ExitSoundURL`,
+3. Migration `000223_user_exit_sound` (`users.exit_sound_url`), `User.ExitSoundURL`,
    `scanUser`, `SetExitSound` (repo e service).
 4. `ExitSound` (`exit-sounds`, `POST/DELETE /users/me/exit-sound`,
    `GET /exit-sounds/:id`), wire, body limit, exclusão de conta (`KindExit`).
@@ -27,4 +27,4 @@ Espelho do som de entrada (ADR 0002). Decisão em
    (`playOwnLeaveSound`; DM segue no "leave").
 7. UI: bloco "Som de saída" em Configurações → Perfis (perfil global), modal com
    o mesmo `ProfileSoundSettings`.
-8. ADR 0075 + README, `affected-tests pr`, CRAP depois, revisão.
+8. ADR 0077 + README, `affected-tests pr`, CRAP depois, revisão.

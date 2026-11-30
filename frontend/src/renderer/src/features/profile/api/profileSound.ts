@@ -3,7 +3,10 @@ import type { User } from '../../auth/store/authStore'
 import type { ProfileSoundKind } from '../../call/lib/profileSound'
 
 /** A rota de cada som do perfil (POST/DELETE /users/me/<rota>). */
-const ROUTE: Record<ProfileSoundKind, string> = { entrance: 'entrance-sound' }
+const ROUTE: Record<ProfileSoundKind, string> = {
+  entrance: 'entrance-sound',
+  exit: 'exit-sound'
+}
 
 /**
  * Sobe o som: o corpo é o próprio arquivo (até 2 MB) e a duração medida pelo

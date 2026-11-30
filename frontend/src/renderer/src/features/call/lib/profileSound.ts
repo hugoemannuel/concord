@@ -1,14 +1,15 @@
-// Sons do perfil: quando alguém entra na call de canal em que estou, toca o
-// som que a pessoa escolheu no perfil; sem som (ou se não der para tocar), o
-// som padrão do app.
+// Sons do perfil: quando alguém entra ou sai da call de canal em que estou,
+// toca o som que a pessoa escolheu no perfil; sem som (ou se não der para
+// tocar), o som padrão do app.
 
 /** O tipo de som do perfil (o backend chama de SoundKind). */
-export type ProfileSoundKind = 'entrance'
+export type ProfileSoundKind = 'entrance' | 'exit'
 
-/** Quem entrou, como vem no evento da call (o UserInfo do backend). */
+/** Quem entrou ou saiu, como vem no evento da call (o UserInfo do backend). */
 export interface CallSoundUser {
   id: string
   entrance_sound_url?: string | null
+  exit_sound_url?: string | null
 }
 
 /** O pedaço do estado da call que decide se o som é comigo. */
@@ -41,6 +42,11 @@ const KINDS: Record<
     field: 'entrance_sound_url',
     path: new RegExp(`^/api/entrance-sounds/${UUID}$`),
     event: 'call:joined'
+  },
+  exit: {
+    field: 'exit_sound_url',
+    path: new RegExp(`^/api/exit-sounds/${UUID}$`),
+    event: 'call:left'
   }
 }
 

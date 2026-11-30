@@ -39,7 +39,7 @@ startThemeSync()
 // Sons escolhidos em Configurações → Notificações (trocam os do playSound).
 startAppSounds()
 
-// Som de quem entra na call (o som de entrada da pessoa ou o padrão).
+// Som de quem entra e sai da call (o som de entrada/saída da pessoa ou o padrão).
 startProfileSounds()
 
 // Sons da transmissão: live aberta, encerrada e alguém entrando nela.

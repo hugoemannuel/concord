@@ -86,6 +86,7 @@ describe('MemberProfileEditor', () => {
   it('status e som de entrada ficam só no perfil global', () => {
     const html = open(viewOf())
     expect(html).not.toContain('Som de entrada')
+    expect(html).not.toContain('Som de saída')
     expect(html).not.toContain('Mudar status')
   })
 

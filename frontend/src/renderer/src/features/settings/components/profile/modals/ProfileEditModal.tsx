@@ -13,7 +13,14 @@ import { SPOT_FIELDS, type FieldModalId } from './spotFields'
 import StatusModal from './StatusModal'
 
 /** Cada editor de Configurações → Perfis que abre num modal. */
-export type ProfileModalId = 'name' | 'sound' | 'status' | 'cosmetics' | 'decoration' | FieldModalId
+export type ProfileModalId =
+  | 'name'
+  | 'sound'
+  | 'exit_sound'
+  | 'status'
+  | 'cosmetics'
+  | 'decoration'
+  | FieldModalId
 
 /**
  * O modal aberto (pela parte do cartão ou pelo bloco da coluna). "Aplicar"
@@ -41,6 +48,7 @@ export default function ProfileEditModal({
 }): React.JSX.Element | null {
   if (!modal) return null
   if (modal === 'sound') return <ProfileSoundModal kind="entrance" onClose={onClose} />
+  if (modal === 'exit_sound') return <ProfileSoundModal kind="exit" onClose={onClose} />
   if (modal === 'cosmetics') return <CosmeticsEditor target={cosmetics} onClose={onClose} />
   if (modal === 'decoration') return <DecorationEditor target={decoration} onClose={onClose} />
   if (modal === 'status') {

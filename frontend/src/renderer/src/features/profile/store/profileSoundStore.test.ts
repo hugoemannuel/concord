@@ -100,3 +100,25 @@ describe('profileSoundStore.remove', () => {
     expect(useAuthStore.getState().user?.entrance_sound_url).toBe(SOUND)
   })
 })
+
+describe('profileSoundStores.exit', () => {
+  const EXIT = '/api/exit-sounds/0b6e7a52-3c1f-4c47-9d0e-2f6a8b1c4d5e'
+
+  it('sobe o som de saída sem mexer no store do de entrada', async () => {
+    api.uploadProfileSound.mockResolvedValue({ ...me, exit_sound_url: EXIT })
+    const file = mp3()
+    await profileSoundStores.exit.getState().pick(file)
+    expect(api.uploadProfileSound).toHaveBeenCalledWith('exit', file, 2500)
+    expect(useAuthStore.getState().user?.exit_sound_url).toBe(EXIT)
+    expect(useEntranceSoundStore.getState().busy).toBeNull()
+  })
+
+  it('remove o som de saída e avisa os erros com o nome dele', async () => {
+    api.deleteProfileSound.mockResolvedValue({ ...me, exit_sound_url: null })
+    await profileSoundStores.exit.getState().remove()
+    expect(api.deleteProfileSound).toHaveBeenCalledWith('exit')
+
+    await profileSoundStores.exit.getState().pick(mp3(3 * 1024 * 1024))
+    expect(profileSoundStores.exit.getState().error).toBe('O som de saída pode ter até 2 MB.')
+  })
+})

@@ -20,8 +20,13 @@ func (r *Repository) SetEntranceSound(ctx context.Context, id string, url *strin
 	return r.swapMedia(ctx, id, "entrance_sound_url", url)
 }
 
+// SetExitSound troca a URL do som de saída e devolve a anterior.
+func (r *Repository) SetExitSound(ctx context.Context, id string, url *string) (*User, *string, error) {
+	return r.swapMedia(ctx, id, "exit_sound_url", url)
+}
+
 // swapMedia lê a URL antiga e grava a nova na mesma transação. column vem
-// sempre de SetAvatar/SetBanner/SetEntranceSound/SetDecoration, nunca do
+// sempre de SetAvatar/SetBanner/SetEntranceSound/SetExitSound/SetDecoration, nunca do
 // cliente.
 func (r *Repository) swapMedia(ctx context.Context, id, column string, url *string) (*User, *string, error) {
 	tx, err := r.db.Begin(ctx)

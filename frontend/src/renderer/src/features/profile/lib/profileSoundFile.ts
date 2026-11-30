@@ -10,7 +10,10 @@ export const PROFILE_SOUND_ACCEPT =
   'audio/mpeg,audio/mp3,audio/wav,audio/ogg,audio/mp4,audio/x-m4a,audio/webm,.mp3,.wav,.ogg,.m4a,.webm'
 
 /** O nome do som nas mensagens ("O som de entrada pode ter…"). */
-const SOUND_NAME: Record<ProfileSoundKind, string> = { entrance: 'som de entrada' }
+const SOUND_NAME: Record<ProfileSoundKind, string> = {
+  entrance: 'som de entrada',
+  exit: 'som de saída'
+}
 
 const AUDIO_EXTENSION = /\.(mp3|wav|ogg|m4a|webm)$/i
 

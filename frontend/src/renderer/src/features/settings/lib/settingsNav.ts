@@ -53,6 +53,8 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
       'aniversário',
       'som de entrada',
       'entrada na call',
+      'som de saída',
+      'saída da call',
       'personalizar',
       'efeito',
       'borda',

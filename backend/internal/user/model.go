@@ -22,13 +22,16 @@ type User struct {
 	BannerColor  *string `json:"banner_color,omitempty"`
 	// EntranceSoundURL: som que toca para quem está na call quando a pessoa
 	// entra (nil = o som padrão do app).
-	EntranceSoundURL *string         `json:"entrance_sound_url,omitempty"`
-	Pronouns         string          `json:"pronouns"`
-	Bio              string          `json:"bio"`
-	StatusText       string          `json:"status_text"`
-	Links            []ProfileLink   `json:"links"`
-	Status           string          `json:"status"`
-	NameStyle        namestyle.Style `json:"name_style"`
+	EntranceSoundURL *string `json:"entrance_sound_url,omitempty"`
+	// ExitSoundURL: som que toca para quem continua na call quando a pessoa
+	// sai (nil = o som padrão do app).
+	ExitSoundURL *string         `json:"exit_sound_url,omitempty"`
+	Pronouns     string          `json:"pronouns"`
+	Bio          string          `json:"bio"`
+	StatusText   string          `json:"status_text"`
+	Links        []ProfileLink   `json:"links"`
+	Status       string          `json:"status"`
+	NameStyle    namestyle.Style `json:"name_style"`
 	// ProfileTheme: borda, fundo e efeito do cartão de perfil.
 	ProfileTheme profiletheme.Theme `json:"profile_theme"`
 	// Look: a faixa efetiva e a moldura (o que os outros veem).

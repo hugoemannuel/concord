@@ -3,7 +3,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 // No render de servidor o zustand devolve sempre o estado inicial; os mocks
 // deixam cada teste escolher o estado.
 const state = vi.hoisted(() => ({
-  auth: { user: { entrance_sound_url: null as string | null } },
+  auth: {
+    user: {
+      id: 'eu',
+      entrance_sound_url: null as string | null,
+      exit_sound_url: null as string | null
+    }
+  },
   sound: {
     busy: null as 'upload' | 'remove' | null,
     error: null as string | null,
@@ -16,7 +22,8 @@ vi.mock('../../auth/store/authStore', () => ({
 }))
 vi.mock('../store/profileSoundStore', () => ({
   profileSoundStores: {
-    entrance: (sel: (s: typeof state.sound) => unknown) => sel(state.sound)
+    entrance: (sel: (s: typeof state.sound) => unknown) => sel(state.sound),
+    exit: (sel: (s: typeof state.sound) => unknown) => sel(state.sound)
   }
 }))
 // A prévia toca pelo áudio da call (não existe no node).
@@ -25,10 +32,12 @@ vi.mock('../../call/lib/profileSoundStart', () => ({ previewProfileSound: vi.fn(
 import { renderToStaticMarkup } from 'react-dom/server'
 import ProfileSoundSettings from './ProfileSoundSettings'
 
-const render = (): string => renderToStaticMarkup(<ProfileSoundSettings kind="entrance" />)
+const render = (kind: 'entrance' | 'exit' = 'entrance'): string =>
+  renderToStaticMarkup(<ProfileSoundSettings kind={kind} />)
 
 beforeEach(() => {
   state.auth.user.entrance_sound_url = null
+  state.auth.user.exit_sound_url = null
   state.sound.busy = null
   state.sound.error = null
 })
@@ -58,5 +67,17 @@ describe('ProfileSoundSettings', () => {
     expect(html).toContain('Enviando…')
     expect(html).toContain('disabled=""')
     expect(html).toContain('O som de entrada pode ter até 2 MB.')
+  })
+
+  it('som de saída: o texto e o arquivo dele, lendo o exit_sound_url', () => {
+    state.auth.user.entrance_sound_url = '/api/entrance-sounds/x'
+    const html = render('exit')
+    expect(html).toContain('Toca para quem continua na call quando você sai.')
+    expect(html).toContain('aria-label="Arquivo do som de saída"')
+    expect(html).toContain('Escolher som')
+    expect(html).toContain('Usando o som padrão.')
+
+    state.auth.user.exit_sound_url = '/api/exit-sounds/x'
+    expect(render('exit')).toContain('Usando o seu som.')
   })
 })

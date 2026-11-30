@@ -18,7 +18,7 @@ export interface ProfileSoundEventDeps {
   apiBase: string
   /** Toca o clipe; false se não deu (não carregou, formato, autoplay). */
   playClip: (src: string, volume: number) => Promise<boolean>
-  /** O som sintetizado padrão do tipo ("alguém entrou"). */
+  /** O som sintetizado padrão do tipo ("alguém entrou", "alguém saiu"). */
   playDefault: (kind: ProfileSoundKind) => void
 }
 
@@ -45,7 +45,11 @@ export async function playProfileSound(
   deps.playDefault(kind)
 }
 
-/** call:joined de outra pessoa na minha call: toca o som dela. */
+/**
+ * call:joined / call:left de outra pessoa na minha call: toca o som dela. Chega
+ * depois do callStore (ver onWsEvent), que já tirou quem saiu da lista: o som
+ * vem do próprio evento.
+ */
 export async function handleProfileSoundEvent(
   event: { type: string; payload: unknown },
   deps: ProfileSoundEventDeps

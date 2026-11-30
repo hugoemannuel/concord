@@ -138,7 +138,13 @@ const chat = vi.hoisted(() => ({
   isWsConnected: () => true
 }))
 vi.mock('../../chat/store/chatStore', () => ({ useChatStore: { getState: () => chat } }))
-const me = vi.hoisted(() => ({ user: { id: 'eu', entrance_sound_url: null as string | null } }))
+const me = vi.hoisted(() => ({
+  user: {
+    id: 'eu',
+    entrance_sound_url: null as string | null,
+    exit_sound_url: null as string | null
+  }
+}))
 vi.mock('../../auth/store/authStore', () => ({
   useAuthStore: { getState: () => ({ user: me.user }) }
 }))
@@ -1171,18 +1177,35 @@ describe('callStore — mídia via LiveKit', () => {
   it('ao entrar, toca o meu som de entrada no lugar do "join" padrão', async () => {
     me.user = {
       id: 'eu',
-      entrance_sound_url: '/api/entrance-sounds/0b6e7a52-3c1f-4c47-9d0e-2f6a8b1c4d5e'
+      entrance_sound_url: '/api/entrance-sounds/0b6e7a52-3c1f-4c47-9d0e-2f6a8b1c4d5e',
+      exit_sound_url: null
     }
     try {
       await joinChannel()
       expect(entrance.playProfileClip).toHaveBeenCalledTimes(1)
       expect(sounds.playSound).not.toHaveBeenCalledWith('join')
     } finally {
-      me.user = { id: 'eu', entrance_sound_url: null }
+      me.user = { id: 'eu', entrance_sound_url: null, exit_sound_url: null }
     }
   })
 
-  it('toca som quando alguém sai da minha chamada; o de entrada é do profileSound', async () => {
+  it('ao sair de um canal, toca o meu som de saída no lugar do "leave" padrão', async () => {
+    await joinChannel()
+    me.user = {
+      id: 'eu',
+      entrance_sound_url: null,
+      exit_sound_url: '/api/exit-sounds/0b6e7a52-3c1f-4c47-9d0e-2f6a8b1c4d5e'
+    }
+    try {
+      useCallStore.getState().endCall()
+      expect(entrance.playProfileClip).toHaveBeenCalledTimes(1)
+      expect(sounds.playSound).not.toHaveBeenCalledWith('leave')
+    } finally {
+      me.user = { id: 'eu', entrance_sound_url: null, exit_sound_url: null }
+    }
+  })
+
+  it('os sons de quem entra e de quem sai da minha chamada são do profileSound', async () => {
     await joinChannel()
     const ana = { id: 'ana', username: 'ana', display_name: 'Ana' }
 
@@ -1197,7 +1220,9 @@ describe('callStore — mídia via LiveKit', () => {
     useCallStore
       .getState()
       .handleWsEvent({ type: 'call:left', payload: { call_id: 'call-1', user: ana } })
-    expect(sounds.playSound).toHaveBeenLastCalledWith('userLeave')
+    // O de quem sai também (lib/profileSoundListener): o personalizado ou o padrão.
+    expect(sounds.playSound).not.toHaveBeenCalledWith('userLeave')
+    expect(useCallStore.getState().participants.some((p) => p.id === 'ana')).toBe(false)
   })
 
   it('toca som ao mutar/desmutar e ensurdecer/desensurdecer', async () => {

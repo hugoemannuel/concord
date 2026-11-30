@@ -152,6 +152,7 @@ describe('ProfileEditModal', () => {
     expect(render('bio')).toContain('data-title="Sobre mim"')
     expect(render('banner_color')).toContain('data-title="Cor do banner"')
     expect(render('sound')).toContain('data-title="Som de entrada"')
+    expect(render('exit_sound')).toContain('data-title="Som de saída"')
     expect(render('status')).toContain('data-title="Status"')
   })
   it('faixa e moldura abrem os editores dedicados', () => {

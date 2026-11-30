@@ -10,6 +10,7 @@ import {
 } from './profileSound'
 
 const SOUND = '/api/entrance-sounds/0b6e7a52-3c1f-4c47-9d0e-2f6a8b1c4d5e'
+const EXIT = '/api/exit-sounds/0b6e7a52-3c1f-4c47-9d0e-2f6a8b1c4d5e'
 const inCall: CallView = { callId: 'call-1', type: 'channel', status: 'active' }
 const joined = (
   user: Record<string, unknown>,
@@ -43,16 +44,24 @@ describe('profileSoundSrc', () => {
       expect(profileSoundSrc('entrance', url, '/api')).toBeNull()
     }
   })
+
+  it('som de saída: só o caminho dele (o do som de entrada não serve)', () => {
+    expect(profileSoundSrc('exit', EXIT, '/api')).toBe(EXIT)
+    expect(profileSoundSrc('exit', SOUND, '/api')).toBeNull()
+    expect(profileSoundSrc('entrance', EXIT, '/api')).toBeNull()
+  })
 })
 
 describe('soundKindOfEvent e withSound', () => {
-  it('call:joined pede o som de entrada; o resto, nenhum', () => {
+  it('call:joined pede o som de entrada, call:left o de saída; o resto, nenhum', () => {
     expect(soundKindOfEvent('call:joined')).toBe('entrance')
+    expect(soundKindOfEvent('call:left')).toBe('exit')
     expect(soundKindOfEvent('call:voice')).toBeNull()
   })
 
   it('a prévia monta alguém com o som do tipo', () => {
     expect(withSound('entrance', SOUND)).toEqual({ id: '', entrance_sound_url: SOUND })
+    expect(withSound('exit', EXIT)).toEqual({ id: '', exit_sound_url: EXIT })
   })
 })
 
@@ -90,6 +99,14 @@ describe('chooseCallSound', () => {
       kind: 'custom',
       src: SOUND,
       volume: 0.8
+    })
+  })
+
+  it('som de saída: toca o de saída da pessoa, nunca o de entrada', () => {
+    const user = { id: 'ana', entrance_sound_url: SOUND, exit_sound_url: EXIT }
+    expect(chooseCallSound('exit', user, opts)).toEqual({ kind: 'custom', src: EXIT, volume: 0.8 })
+    expect(chooseCallSound('exit', { id: 'ana', entrance_sound_url: SOUND }, opts)).toEqual({
+      kind: 'default'
     })
   })
 

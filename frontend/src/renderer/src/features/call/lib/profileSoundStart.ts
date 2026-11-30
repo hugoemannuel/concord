@@ -13,8 +13,11 @@ import {
 import { playProfileClip } from './profileSoundPlayer'
 import { playSound, type SoundName } from './sounds'
 
-/** O som padrão que os outros ouvem ("alguém entrou"). */
-const DEFAULT_SOUND: Record<ProfileSoundKind, SoundName> = { entrance: 'userJoin' }
+/** O som padrão que os outros ouvem ("alguém entrou", "alguém saiu"). */
+const DEFAULT_SOUND: Record<ProfileSoundKind, SoundName> = {
+  entrance: 'userJoin',
+  exit: 'userLeave'
+}
 
 const liveDeps: ProfileSoundEventDeps = {
   call: () => useCallStore.getState(),
