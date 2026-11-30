@@ -59,6 +59,8 @@ type UserInfo struct {
 	cosmetics.Look
 	// EntranceSoundURL: o som que toca quando a pessoa entra (nil = padrão).
 	EntranceSoundURL *string `json:"entrance_sound_url,omitempty"`
+	// ExitSoundURL: o som que toca quando a pessoa sai (nil = padrão).
+	ExitSoundURL *string `json:"exit_sound_url,omitempty"`
 	// GuestOf: servidor de que a pessoa é visitante (selo "Visitante"; ver guest.go).
 	GuestOf string `json:"guest_of,omitempty"`
 }

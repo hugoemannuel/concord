@@ -21,6 +21,12 @@ type entranceEnv struct {
 
 func newEntranceEnv(t *testing.T, space spaceChecker) *entranceEnv {
 	t.Helper()
+	return newSoundEnv(t, space, NewEntranceSoundHandler)
+}
+
+// newSoundEnv monta as rotas de um som do perfil (o de entrada ou o de saída).
+func newSoundEnv(t *testing.T, space spaceChecker, newHandler func(*ProfileService, *media.Store, spaceChecker) *SoundHandler) *entranceEnv {
+	t.Helper()
 	gin.SetMode(gin.TestMode)
 	store, err := media.NewStore(t.TempDir())
 	if err != nil {
@@ -30,14 +36,14 @@ func newEntranceEnv(t *testing.T, space spaceChecker) *entranceEnv {
 		meID: {ID: meID, Username: "mugis", DisplayName: "Mugis", Status: StatusOnline, Links: []ProfileLink{}},
 	}}
 	events := &fakeEvents{statuses: map[string]string{}}
-	h := NewEntranceSoundHandler(NewProfileService(repo, events, &fakeLinks{}), store, space)
+	h := newHandler(NewProfileService(repo, events, &fakeLinks{}), store, space)
 	h.maxBytes = 1024
 	router := gin.New()
 	fakeAuth := func(c *gin.Context) {
 		c.Set("userID", meID)
 		c.Next()
 	}
-	EntranceSoundRoutes(router.Group("/api"), h, fakeAuth)
+	SoundRoutes(router.Group("/api"), h, fakeAuth)
 	return &entranceEnv{router: router, repo: repo, events: events, store: store}
 }
 
@@ -207,14 +213,62 @@ func TestEntranceSoundServeRecusaArquivoQueNaoEAudio(t *testing.T) {
 }
 
 func TestEntranceSoundIDFromURL(t *testing.T) {
-	url := entranceSoundURL(otherID)
-	if id, ok := entranceSoundIDFromURL(&url); !ok || id != otherID {
+	url := EntranceSound.url(otherID)
+	if id, ok := EntranceSound.idFromURL(&url); !ok || id != otherID {
 		t.Fatalf("id = %q, ok = %v", id, ok)
 	}
 	avatar := profileMediaURL(otherID, false)
 	for _, u := range []*string{nil, &avatar} {
-		if _, ok := entranceSoundIDFromURL(u); ok {
+		if _, ok := EntranceSound.idFromURL(u); ok {
 			t.Fatalf("%v não é URL de som de entrada", u)
 		}
+	}
+}
+
+func TestExitSoundSobeServeERemove(t *testing.T) {
+	e := newSoundEnv(t, fakeSpace{ok: true}, NewExitSoundHandler)
+	rec := e.do(http.MethodPost, "/api/users/me/exit-sound?duration_ms=1500", mp3Data(), "audio/mpeg")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d: %s", rec.Code, rec.Body.String())
+	}
+	u := decodeUser(t, rec)
+	if u.ExitSoundURL == nil || !strings.HasPrefix(*u.ExitSoundURL, "/api/exit-sounds/") {
+		t.Fatalf("exit_sound_url = %v", u.ExitSoundURL)
+	}
+	if u.EntranceSoundURL != nil {
+		t.Fatal("o som de saída não pode mexer no de entrada")
+	}
+	if rec := e.do(http.MethodGet, *u.ExitSoundURL, nil, ""); rec.Code != http.StatusOK {
+		t.Fatalf("GET %s: status = %d", *u.ExitSoundURL, rec.Code)
+	}
+
+	rec = e.do(http.MethodDelete, "/api/users/me/exit-sound", nil, "")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d: %s", rec.Code, rec.Body.String())
+	}
+	if u := decodeUser(t, rec); u.ExitSoundURL != nil {
+		t.Fatalf("exit_sound_url = %v, quer vazio", *u.ExitSoundURL)
+	}
+	if e.files(t) != 0 {
+		t.Fatal("o arquivo antigo deveria ser apagado")
+	}
+}
+
+func TestExitSoundRecusaDuracaoForaDoLimite(t *testing.T) {
+	e := newSoundEnv(t, fakeSpace{ok: true}, NewExitSoundHandler)
+	rec := e.do(http.MethodPost, "/api/users/me/exit-sound?duration_ms=5001", mp3Data(), "audio/mpeg")
+	if rec.Code != http.StatusBadRequest || e.files(t) != 0 {
+		t.Fatalf("status = %d, arquivos = %d", rec.Code, e.files(t))
+	}
+}
+
+func TestExitSoundIDFromURL(t *testing.T) {
+	url := ExitSound.url(otherID)
+	if id, ok := ExitSound.idFromURL(&url); !ok || id != otherID {
+		t.Fatalf("id = %q, ok = %v", id, ok)
+	}
+	entrance := EntranceSound.url(otherID)
+	if _, ok := ExitSound.idFromURL(&entrance); ok {
+		t.Fatal("URL do som de entrada não é do som de saída")
 	}
 }

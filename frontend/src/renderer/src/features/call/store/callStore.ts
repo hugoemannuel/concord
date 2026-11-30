@@ -66,7 +66,7 @@ import { playSound, setSoundOutput } from '../lib/sounds'
 import { createKnockEventHandlers } from './knockWsEvents'
 import { createVoiceListEventHandlers } from './voiceListWsEvents'
 import { replaceServerCalls } from '../lib/voiceList'
-import { playOwnJoinSound } from '../lib/entranceSoundOwn'
+import { playOwnJoinSound, playOwnLeaveSound } from '../lib/profileSoundOwn'
 import { channelJoinState } from '../lib/channelJoinState'
 import { staleOwnLive, syncCallState } from '../lib/callStateSync'
 import {
@@ -1111,8 +1111,7 @@ export const useCallStore = create<CallState>()((set, get) => {
         return
       }
       if (get().type === 'channel') {
-        // Sem pop-up: o som e a lista de participantes já avisam.
-        playSound('userLeave')
+        // Sem pop-up: o som (lib/profileSoundListener) e a lista já avisam.
         // A mídia do participante some sozinha quando ele sai da sala do LiveKit.
         set((s) => {
           const nextWatchers = { ...s.screenWatchers }
@@ -1417,7 +1416,7 @@ export const useCallStore = create<CallState>()((set, get) => {
         cleanup()
         return
       }
-      if (status === 'active') playSound('leave')
+      if (status === 'active') void playOwnLeaveSound(type, get().deafened)
       useChatStore.getState().sendEvent('call:leave', { call_id: callId })
       // Em canal, a queda de WS já dispara HandleDisconnect no servidor.
       if (type === 'dm' && !useChatStore.getState().isWsConnected()) {

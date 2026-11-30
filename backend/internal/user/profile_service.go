@@ -17,6 +17,7 @@ type profileRepo interface {
 	SetAvatar(ctx context.Context, id string, url *string) (*User, *string, error)
 	SetBanner(ctx context.Context, id string, url *string) (*User, *string, error)
 	SetEntranceSound(ctx context.Context, id string, url *string) (*User, *string, error)
+	SetExitSound(ctx context.Context, id string, url *string) (*User, *string, error)
 	SetStatus(ctx context.Context, id string, status string) (*User, error)
 	SetNameplate(ctx context.Context, id string, url *string) (*User, *string, error)
 	SetDecorationID(ctx context.Context, id string, presetID *string) (*User, error)
@@ -103,6 +104,12 @@ func (s *ProfileService) SetBanner(ctx context.Context, userID string, url *stri
 // devolve a antiga para quem chama apagar o arquivo.
 func (s *ProfileService) SetEntranceSound(ctx context.Context, userID string, url *string) (*User, *string, error) {
 	return s.swap(ctx, userID, url, s.repo.SetEntranceSound)
+}
+
+// SetExitSound grava a URL do som de saída (nil volta ao padrão) e devolve a
+// antiga para quem chama apagar o arquivo.
+func (s *ProfileService) SetExitSound(ctx context.Context, userID string, url *string) (*User, *string, error) {
+	return s.swap(ctx, userID, url, s.repo.SetExitSound)
 }
 
 func (s *ProfileService) swap(

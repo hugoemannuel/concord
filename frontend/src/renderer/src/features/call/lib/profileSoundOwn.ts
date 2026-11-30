@@ -1,0 +1,48 @@
+import { API_BASE_URL } from '../../../shared/lib/config'
+import { useAuthStore } from '../../auth/store/authStore'
+import { useSoundboardStore } from '../store/soundboardStore'
+import type { ProfileSoundKind } from './profileSound'
+import { playProfileSound } from './profileSoundListener'
+import { playProfileClip } from './profileSoundPlayer'
+import { playSound, type SoundName } from './sounds'
+
+/** O som padrão de quem entra ou sai ("eu entrei", "eu saí"). */
+const OWN_DEFAULT: Record<ProfileSoundKind, SoundName> = { entrance: 'join', exit: 'leave' }
+
+/**
+ * Eu entrei ou saí de uma call de canal: toco o meu som (o salvo no perfil)
+ * no lugar do som padrão. Mesmas regras de quem ouve os outros: ensurdecido ou sem som
+ * (ou se falhar), toca o padrão. Não passa pelo WS: o evento da minha entrada
+ * é ignorado pelo ouvinte, e o perfil já tem a URL.
+ */
+function playOwnSound(kind: ProfileSoundKind, deafened: boolean): Promise<void> {
+  return playProfileSound(
+    kind,
+    useAuthStore.getState().user ?? { id: '' },
+    {
+      isMuted: () => false,
+      volume: () => useSoundboardStore.getState().volume,
+      apiBase: API_BASE_URL,
+      playClip: playProfileClip,
+      playDefault: (k) => playSound(OWN_DEFAULT[k])
+    },
+    deafened
+  )
+}
+
+/** Eu entrei numa call de canal: o meu som de entrada ou o "join". */
+export function playOwnJoinSound(deafened: boolean): Promise<void> {
+  return playOwnSound('entrance', deafened)
+}
+
+/**
+ * Eu saí da call: em canal, o meu som de saída ou o "leave"; na DM, o "leave"
+ * de sempre (lá também não há som de entrada).
+ */
+export function playOwnLeaveSound(callType: string | null, deafened: boolean): Promise<void> {
+  if (callType !== 'channel') {
+    playSound('leave')
+    return Promise.resolve()
+  }
+  return playOwnSound('exit', deafened)
+}

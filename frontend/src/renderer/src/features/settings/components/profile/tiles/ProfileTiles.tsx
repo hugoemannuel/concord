@@ -145,6 +145,30 @@ function TextTiles({ user, onOpen }: { user: User; onOpen: Open }): React.JSX.El
   )
 }
 
+/** Sons de entrada e de saída: "Som personalizado" ou "Som padrão". */
+function SoundTiles({ user, onOpen }: { user: User; onOpen: Open }): React.JSX.Element {
+  return (
+    <>
+      <TileSection title="Som de entrada">
+        <TileRow
+          label="Mudar o som de entrada"
+          value={soundSummary(user.entrance_sound_url ?? null)}
+          empty=""
+          onClick={() => onOpen('sound')}
+        />
+      </TileSection>
+      <TileSection title="Som de saída">
+        <TileRow
+          label="Mudar o som de saída"
+          value={soundSummary(user.exit_sound_url ?? null)}
+          empty=""
+          onClick={() => onOpen('exit_sound')}
+        />
+      </TileSection>
+    </>
+  )
+}
+
 /**
  * A coluna de personalização de Configurações → Perfis, como no Discord:
  * blocos compactos, cada um abre o editor dele (modal com prévia e
@@ -174,7 +198,7 @@ export default function ProfileTiles({
   decorationServerMode?: boolean
   decorationSelectedId?: string | null
 }): React.JSX.Element {
-  // Status e som de entrada são da pessoa, não do perfil de um servidor.
+  // Status e sons de entrada e saída são da pessoa, não do perfil de um servidor.
   const globalProfile = useContext(TileAsideContext) === null
   return (
     <div
@@ -204,16 +228,7 @@ export default function ProfileTiles({
       <NameTile user={user} onOpen={onOpen} />
       {globalProfile && <StatusTile user={user} onOpen={onOpen} />}
       <TextTiles user={user} onOpen={onOpen} />
-      {globalProfile && (
-        <TileSection title="Som de entrada">
-          <TileRow
-            label="Mudar o som de entrada"
-            value={soundSummary(user.entrance_sound_url ?? null)}
-            empty=""
-            onClick={() => onOpen('sound')}
-          />
-        </TileSection>
-      )}
+      {globalProfile && <SoundTiles user={user} onOpen={onOpen} />}
     </div>
   )
 }
