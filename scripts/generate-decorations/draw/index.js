@@ -49,6 +49,6 @@ export function drawDecoration(ctx, preset, t) {
     fn(ctx, preset, phase, rng)
   }
 
-  const clearR = preset.category === 'elos_brasoes' ? 67 : HEADWEAR_MOTIFS.has(preset.motif) ? 58 : 74
+  const clearR = preset.category === 'elos_brasoes' ? 90 : HEADWEAR_MOTIFS.has(preset.motif) ? 58 : 74
   clearInnerCenter(ctx, clearR)
 }
