@@ -2136,6 +2136,27 @@ describe('callStore — detecção local da própria fala', () => {
     expect(useCallStore.getState().speakingIds).toEqual(['eu'])
   })
 
+  it('tentar de novo derruba a mídia, apaga quem falava e reconecta na mesma chamada', async () => {
+    await joinChannel()
+    vad.watches[0].handlers.onUnavailable()
+    speakers()(['ana'])
+    expect(useCallStore.getState().speakingIds).toEqual(['ana'])
+    const previous = media.instances[0]
+
+    useCallStore.getState().retryConnection()
+    await flush()
+    await flush()
+
+    expect(previous.disconnect).toHaveBeenCalledTimes(1)
+    expect(useCallStore.getState().speakingIds).toEqual([])
+    expect(media.instances).toHaveLength(2)
+    // O servidor velho não acende mais nada; o novo, sim.
+    speakers(0)(['ana'])
+    expect(useCallStore.getState().speakingIds).toEqual([])
+    speakers(1)(['ana'])
+    expect(useCallStore.getState().speakingIds).toEqual(['ana'])
+  })
+
   it('para ao sair da chamada e não reacende com callback atrasado', async () => {
     await joinChannel()
     const watch = vad.watches[0]
@@ -2208,6 +2229,45 @@ describe('callStore — detecção local da própria fala', () => {
     expect(useCallStore.getState().speakingIds).toEqual([])
     vad.watches[0].handlers.onChange(true)
     expect(useCallStore.getState().speakingIds).toEqual([])
+  })
+
+  // Regressão: ensurdecido (fone mutado) continuava vendo o anel verde de quem falava.
+  it('ensurdecido não vê ninguém falando; com só o microfone mutado, vê', async () => {
+    await joinChannel()
+    speakers()(['ana'])
+    expect(useCallStore.getState().speakingIds).toEqual(['ana'])
+
+    useCallStore.getState().toggleMute()
+    expect(useCallStore.getState().speakingIds).toEqual(['ana'])
+    useCallStore.getState().toggleMute()
+
+    useCallStore.getState().toggleDeafen()
+    expect(useCallStore.getState().speakingIds).toEqual([])
+    speakers()(['ana', 'bia'])
+    expect(useCallStore.getState().speakingIds).toEqual([])
+
+    useCallStore.getState().toggleDeafen()
+    expect(useCallStore.getState().speakingIds).toEqual(['ana', 'bia'])
+  })
+
+  it('ensurdecido pelo servidor não vê os outros falando, mas segue com o próprio anel', async () => {
+    await joinChannel()
+    const serverDeafen = (on: boolean): void =>
+      useCallStore.getState().handleWsEvent({
+        type: 'call:voice',
+        payload: { call_id: 'call-1', user_id: 'eu', muted: false, deafened: false, server_deafened: on }
+      })
+    vad.watches[0].handlers.onChange(true)
+    speakers()(['ana'])
+    expect(useCallStore.getState().speakingIds).toEqual(['ana', 'eu'])
+
+    serverDeafen(true)
+    expect(useCallStore.getState().speakingIds).toEqual(['eu'])
+    speakers()(['ana', 'bia'])
+    expect(useCallStore.getState().speakingIds).toEqual(['eu'])
+
+    serverDeafen(false)
+    expect(useCallStore.getState().speakingIds).toEqual(['ana', 'bia', 'eu'])
   })
 
   it('sem detecção local, mutar esconde o próprio anel que o servidor ainda mostra', async () => {

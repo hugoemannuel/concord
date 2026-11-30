@@ -47,8 +47,7 @@ import {
   stopNativeLive,
   tryNativeLive
 } from '../lib/nativeLiveShare'
-import { watchLocalSpeaking } from '../lib/localSpeaking'
-import { mergeLocalSpeaking, sameIds } from '../lib/voiceActivity'
+import { createCallSpeaking, isDeafened } from '../lib/callSpeaking'
 import { voiceServerId } from '../lib/voiceServer'
 import { LIVEKIT_URL } from '../../../shared/lib/config'
 import { micBlockReason, streamBlockReason } from '../lib/voicePermissions'
@@ -274,13 +273,6 @@ export async function readCallLatency(): Promise<number | null> {
   return connection === media ? (ms ?? null) : null
 }
 
-/** Quem está falando segundo o servidor (ActiveSpeakersChanged). */
-let serverSpeakers: string[] = []
-/** Fala do próprio usuário detectada aqui; null = sem detecção local. */
-let localSpeaking: boolean | null = null
-/** Detecção local em andamento (identifica callbacks de uma já parada). */
-let speakingWatch: { track: MediaStreamTrack; stop: () => void } | null = null
-
 // Compartilhamento de tela (não-reativo; o estado reativo é localScreenStream)
 let localScreenStream: MediaStream | null = null
 /** Trocas de qualidade da minha live (Chromium), uma de cada vez. */
@@ -427,47 +419,15 @@ export function getCallMicrophone(): MicHandle | null {
 }
 
 export const useCallStore = create<CallState>()((set, get) => {
-  /**
-   * Junta servidor (os outros) e detecção local (eu). Mudo nunca está
-   * falando — nem quando a detecção local caiu e o servidor ainda me lista
-   * (ele demora a perceber o mute).
-   */
-  const publishSpeaking = (): void => {
-    const meId = useAuthStore.getState().user?.id ?? null
-    const local = get().muted ? false : localSpeaking
-    const next = mergeLocalSpeaking(serverSpeakers, meId, local)
-    if (!sameIds(get().speakingIds, next)) set({ speakingIds: next })
-  }
-
-  const stopLocalSpeaking = (): void => {
-    speakingWatch?.stop()
-    speakingWatch = null
-    localSpeaking = null
-  }
-
-  /** (Re)inicia a detecção local na track do microfone da chamada. */
-  const startLocalSpeaking = (): void => {
-    stopLocalSpeaking()
-    const mic = localMic
-    const track = mic?.stream.getAudioTracks()[0]
-    if (!mic || !track) return
-    const watch = { track, stop: () => {} }
-    speakingWatch = watch
-    localSpeaking = false
-    watch.stop = watchLocalSpeaking(mic, {
-      onChange: (speaking) => {
-        if (speakingWatch !== watch) return
-        localSpeaking = speaking
-        publishSpeaking()
-      },
-      onUnavailable: () => {
-        if (speakingWatch !== watch) return
-        localSpeaking = null
-        publishSpeaking()
-      }
-    })
-    publishSpeaking()
-  }
+  const speaking = createCallSpeaking({
+    meId: () => useAuthStore.getState().user?.id ?? null,
+    muted: () => get().muted,
+    deafened: () => isDeafened(get(), useAuthStore.getState().user?.id),
+    mic: () => localMic,
+    current: () => get().speakingIds,
+    set: (speakingIds) => set({ speakingIds })
+  })
+  const publishSpeaking = speaking.publish
 
   const applyRemoteMedia = ({ reconnecting, ...remote }: RemoteMedia): void => {
     set((s) => {
@@ -526,8 +486,7 @@ export const useCallStore = create<CallState>()((set, get) => {
     connection.disconnect()
     media = null
     stopQualityStats()
-    serverSpeakers = []
-    publishSpeaking()
+    speaking.setServerSpeakers([])
     applyRemoteMedia({ ...EMPTY_MEDIA, reconnecting: true })
     set({ connectionQuality: {}, qualityDetails: {} })
     setConnection({ type: 'failed', error: message })
@@ -574,9 +533,7 @@ export const useCallStore = create<CallState>()((set, get) => {
         set((s) => ({ connectionQuality: { ...s.connectionQuality, [userId]: quality } }))
       },
       onActiveSpeakers: (userIds) => {
-        if (!live()) return
-        serverSpeakers = userIds
-        publishSpeaking()
+        if (live()) speaking.setServerSpeakers(userIds)
       },
       onRemovedByModerator: () => {
         if (!live()) return
@@ -659,7 +616,7 @@ export const useCallStore = create<CallState>()((set, get) => {
     media = connection
     // Mesma track que vai ser publicada; sobrevive à troca de sala (resync).
     // Só reinicia se a detecção ficou presa a uma track antiga.
-    if (speakingWatch?.track !== mic) startLocalSpeaking()
+    if (speaking.watchedTrack() !== mic) speaking.start()
 
     setConnection({ type: 'start' })
     const token = await fetchMediaToken(connection, callId)
@@ -859,9 +816,8 @@ export const useCallStore = create<CallState>()((set, get) => {
         useChatStore.getState().subscribeRoom(`call:${call.id}`)
         media?.disconnect()
         media = null
-        serverSpeakers = []
         set({ callId: call.id, participants: [], ...EMPTY_MEDIA, watchedScreenIds: [] })
-        publishSpeaking()
+        speaking.setServerSpeakers([])
         void connectMedia(call.id)
       }
       await loadCallState(call.id, true)
@@ -910,8 +866,7 @@ export const useCallStore = create<CallState>()((set, get) => {
     media = null
     clearFailedLeave()
     stopQualityStats()
-    stopLocalSpeaking()
-    serverSpeakers = []
+    speaking.reset()
     micPermission.reset()
     stopLocalStream()
     if (localScreenStream) notifyScreenShareEnded()
@@ -1062,6 +1017,8 @@ export const useCallStore = create<CallState>()((set, get) => {
             s.callId === p.call_id ? { ...s.voiceStates, [p.user_id]: state } : s.voiceStates
         }
       })
+      // Ensurdecido (ou liberado) pelo servidor: quem fala some (ou volta).
+      publishSpeaking()
       return
     },
 
@@ -1250,8 +1207,7 @@ export const useCallStore = create<CallState>()((set, get) => {
       const previous = media
       media = null
       previous?.disconnect()
-      serverSpeakers = []
-      publishSpeaking()
+      speaking.setServerSpeakers([])
       applyRemoteMedia({ ...EMPTY_MEDIA, reconnecting: true })
       set({ connectionQuality: {}, qualityDetails: {} })
       void connectMedia(callId)
@@ -1528,7 +1484,7 @@ export const useCallStore = create<CallState>()((set, get) => {
       track.enabled = !get().muted
       localMic = next
       // A detecção segue o microfone publicado.
-      if (speakingWatch) startLocalSpeaking()
+      if (speaking.watchedTrack()) speaking.start()
       try {
         await media?.replaceMic(track)
         // O SDK muta sozinho quando a track antiga morre (ex.: headset tirado).

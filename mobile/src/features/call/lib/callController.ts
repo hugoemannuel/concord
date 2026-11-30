@@ -105,6 +105,7 @@ export function createCallController(deps: ControllerDeps) {
     const server = voiceOf(useParticipantsStore.getState().voice, deps.meId?.() ?? '')
     const { micOn, listening } = effectiveAudio(local, server, !s.micDenied)
     deps.media.setListening(listening)
+    useSpeakingStore.getState().setListening(listening)
     await deps.media.setMicEnabled(micOn).catch(() => {})
     deps.ws.send('call:voice', { call_id: s.callId, muted: local.muted, deafened: local.deafened })
   }

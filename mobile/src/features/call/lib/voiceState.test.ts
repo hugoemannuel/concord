@@ -1,5 +1,5 @@
 import { NO_VOICE } from './callTypes'
-import { effectiveAudio } from './voiceState'
+import { effectiveAudio, heardSpeakers } from './voiceState'
 
 describe('effectiveAudio', () => {
   it('livre: fala e ouve', () => {
@@ -24,5 +24,15 @@ describe('effectiveAudio', () => {
 
   it('sem permissão do microfone nunca liga o microfone', () => {
     expect(effectiveAudio({ muted: false, deafened: false }, NO_VOICE, false)).toEqual({ micOn: false, listening: true })
+  })
+})
+
+describe('heardSpeakers', () => {
+  it('ouvindo, mostra quem fala', () => {
+    expect(heardSpeakers(['u1', 'u2'], true)).toEqual(['u1', 'u2'])
+  })
+
+  it('ensurdecido, não mostra ninguém', () => {
+    expect(heardSpeakers(['u1', 'u2'], false)).toEqual([])
   })
 })
