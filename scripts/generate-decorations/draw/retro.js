@@ -188,7 +188,8 @@ export function drawRetro(ctx, preset, phase) {
       drawArcadeCoins(ctx, preset, phase)
       break
     case 'pixel_hearts': {
-      drawPixelRing(ctx, 97, '#18181b', '#7f1d1d', c2, 4, 68)
+      const ringDark = preset.colors[3] || '#7f1d1d'
+      drawPixelRing(ctx, 97, '#18181b', ringDark, c2, 4, 68)
       const pulse = 3 + Math.round((Math.sin(phase * 2) + 1) * 0.35)
       for (let i = 0; i < 6; i++) {
         const [hx, hy] = pt((i * TAU) / 6 + phase * 0.3, 102)

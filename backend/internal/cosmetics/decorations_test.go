@@ -6,8 +6,8 @@ import (
 )
 
 func TestDecorationsCatalogCountAndUnique(t *testing.T) {
-	if len(Presets) != 206 {
-		t.Fatalf("Presets tem %d itens, quer 206", len(Presets))
+	if len(Presets) != 207 {
+		t.Fatalf("Presets tem %d itens, quer 207", len(Presets))
 	}
 	seen := make(map[string]bool, len(Presets))
 	var anim, stat int
@@ -25,8 +25,8 @@ func TestDecorationsCatalogCountAndUnique(t *testing.T) {
 			stat++
 		}
 	}
-	if anim != 166 || stat != 40 {
-		t.Errorf("contagem anim=%d stat=%d, quer 166 e 40", anim, stat)
+	if anim != 167 || stat != 40 {
+		t.Errorf("contagem anim=%d stat=%d, quer 167 e 40", anim, stat)
 	}
 }
 

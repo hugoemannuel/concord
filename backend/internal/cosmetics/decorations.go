@@ -138,9 +138,10 @@ var Presets = []Preset{
 	{ID: "shuriken_kunai", Animated: false},
 	{ID: "bandana_ninja", Animated: false},
 
-	// 10. Retrô & Pixel Art (10)
+	// 10. Retrô & Pixel Art (11)
 	{ID: "moldura_8bit_dourada", Animated: true},
 	{ID: "coracoes_pixel", Animated: true},
+	{ID: "coracoes_pixel_rosa", Animated: true},
 	{ID: "moedas_arcade", Animated: true},
 	{ID: "fogo_pixel", Animated: true},
 	{ID: "tv_glitch", Animated: true},

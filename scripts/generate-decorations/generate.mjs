@@ -233,7 +233,8 @@ async function main() {
       'denji_serra', 'killua_relampago', 'jotaro_corrente', 'shinobu_borboleta', 'guts_marca', 'edward_alquimista',
       'saitama_heroi', 'luffy_chapeu_palha', 'naruto_cabelo', 'zoro_tres_espadas', 'bandana_ninja', 'ichigo_lua_negra'
     ])
-    await writeShowcase(process.env.CRESTS_SHOWCASE_OUT, [
+    const defaultCrestsOut = resolve('C:/Users/aguer/.gemini/antigravity-cli/brain/cce66a4f-6a4b-49c5-b567-8d791a85d30e/crests-showcase.png')
+    await writeShowcase(process.env.CRESTS_SHOWCASE_OUT || defaultCrestsOut, [
       'elo_ferro', 'elo_bronze', 'elo_prata', 'elo_ouro', 'elo_platina', 'elo_esmeralda',
       'elo_diamante', 'elo_mestre', 'elo_grao_mestre', 'elo_desafiante', 'brasao_imperio_rubro', 'brasao_vazio_crescente',
       'brasao_lamina_cosmica', 'brasao_kraken_abissal', 'brasao_nevoa_arruinada', 'brasao_forja_solar', 'brasao_eclipse_lunar', 'brasao_draconico_fogo',
