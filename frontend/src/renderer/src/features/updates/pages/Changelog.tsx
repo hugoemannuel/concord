@@ -4,6 +4,7 @@ import { ChangelogIcon } from '../../../shared/ui/icons'
 import { ChangelogSkeleton } from '../../../shared/ui/skeleton/layouts'
 import { formatReleaseDate, groupEntries } from '../lib/changelog'
 import { buildTimeline } from '../lib/timeline'
+import NameVoteCard from '../../namevote/components/NameVoteCard'
 
 interface ViewProps {
   releases: ChangelogRelease[]
@@ -89,6 +90,7 @@ export function ChangelogView({ releases, current, loading, error }: ViewProps):
         </header>
         <main className="flex-1 overflow-y-auto p-4">
           <div className="mx-auto flex max-w-2xl flex-col gap-4">
+            <NameVoteCard />
             {loading && <ChangelogSkeleton />}
             {error && <p className="text-ds-sm text-danger">{error}</p>}
             {!loading && !error && releases.length === 0 && (

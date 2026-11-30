@@ -14,6 +14,7 @@ import SandboxNotice from '../features/updates/components/SandboxNotice'
 import AutoUpdateUnavailableNotice from '../features/updates/components/AutoUpdateUnavailableNotice'
 import UpdateCallBridge from '../features/updates/components/UpdateCallBridge'
 import ReleaseGate from '../features/updates/components/ReleaseGate'
+import NameVoteGate from '../features/namevote/components/NameVoteGate'
 import UserContextMenu from '../features/profile/components/UserContextMenu'
 import ImageContextMenu from '../features/chat/components/ImageContextMenu'
 import ReactionLimitModal from '../features/chat/components/ReactionLimitModal'
@@ -79,7 +80,7 @@ function App(): React.JSX.Element {
       <ModerationHost />
       <StreamJoinHost />
       {/* Atualização obrigatória (desktop) e novidades (desktop e web). */}
-      <ReleaseGate />
+      <ReleaseGate idle={<NameVoteGate />} />
       {customTitleBar ? (
         <div className="flex h-full flex-col">
           <TitleBar center={<TitleBarServerSlot />} />

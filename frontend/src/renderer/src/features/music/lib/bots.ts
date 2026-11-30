@@ -19,4 +19,4 @@ export const BOT_DM_PERMISSIONS: ChatPermissions = {
 }
 
 export const BOT_DM_NOTICE =
-  'O Salinha Bot só manda avisos sobre as suas sugestões; não dá para responder.'
+  'O Salinha Bot só manda avisos; não dá para responder.'
