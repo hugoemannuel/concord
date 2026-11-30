@@ -14,7 +14,8 @@ import (
 )
 
 // Banco de verdade (TEST_DATABASE_URL, descartável). As tabelas são globais:
-// o teste começa limpando-as.
+// o teste começa limpando-as com DELETE (TRUNCATE trava a tabela inteira e dá
+// deadlock com o DELETE FROM users em cascata dos testes de outros pacotes).
 func testRepo(t *testing.T) (*Repository, *pgxpool.Pool) {
 	t.Helper()
 	url := os.Getenv("TEST_DATABASE_URL")
@@ -29,7 +30,7 @@ func testRepo(t *testing.T) (*Repository, *pgxpool.Pool) {
 	if err := database.Migrate(db, "../../migrations"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := db.Exec(context.Background(), `TRUNCATE name_vote_votes, name_vote_suggestions, name_vote_results`); err != nil {
+	if _, err := db.Exec(context.Background(), `DELETE FROM name_vote_votes; DELETE FROM name_vote_suggestions; DELETE FROM name_vote_results`); err != nil {
 		t.Fatal(err)
 	}
 	return NewRepository(db), db
