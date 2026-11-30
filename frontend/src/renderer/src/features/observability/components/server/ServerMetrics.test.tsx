@@ -104,6 +104,30 @@ describe('ServerMetrics', () => {
     expect(render({ status: 'ready', report })).toMatch(/text-warning[^>]*>91%/)
   })
 
+  // O cartão juntava o uso de agora com as esperas do período inteiro e ficava em
+  // aviso: dava a entender que havia pedidos esperando conexão naquele momento.
+  it('pool do banco: o uso é de agora e as esperas, do período, em cartões separados', () => {
+    const point = report.api.series[0]
+    const waited: ServerReport = {
+      ...report,
+      api: { ...report.api, series: [{ ...point, db_waits: 7 }, { ...point, db_waits: 5 }] }
+    }
+    const html = render({ status: 'ready', report: waited })
+    expect(html).toMatch(
+      /Pool do banco<\/span><span[^>]*text-strong[^>]*>2 de 16<\/span><span[^>]*text-muted[^>]*>em uso agora</
+    )
+    expect(html).toMatch(
+      /Esperas por conexão<\/span><span[^>]*text-warning[^>]*>12<\/span><span[^>]*>no período</
+    )
+  })
+
+  it('sem espera por conexão no período, o cartão das esperas não fica em aviso', () => {
+    const html = render({ status: 'ready', report })
+    expect(html).toMatch(
+      /Esperas por conexão<\/span><span[^>]*text-strong[^>]*>0<\/span><span[^>]*text-muted[^>]*>no período</
+    )
+  })
+
   it('sem linhas no período diz que não há métricas', () => {
     const empty: ServerReport = {
       ...report,
