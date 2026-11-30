@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ChangelogRelease } from '../api/changelog'
-import { currentVersionOf, gateView, seenToWrite } from './releaseGate'
+import { currentVersionOf, gateView, idleWhenLoaded, seenToWrite } from './releaseGate'
 
 const releases: ChangelogRelease[] = [
   {
@@ -69,5 +69,12 @@ describe('seenToWrite', () => {
     expect(
       seenToWrite({ kind: 'required', installed: '1.0.0', minVersion: '1.2.0' }, null)
     ).toBeNull()
+  })
+})
+
+describe('idleWhenLoaded', () => {
+  it('só libera o idle depois de saber se há modal de versão', () => {
+    expect(idleWhenLoaded(false, 'votação')).toBeNull()
+    expect(idleWhenLoaded(true, 'votação')).toBe('votação')
   })
 })
