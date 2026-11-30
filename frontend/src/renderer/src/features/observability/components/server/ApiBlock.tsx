@@ -26,10 +26,16 @@ function ApiTiles({ api }: { api: ServerReport['api'] }): React.JSX.Element {
       <StatTile label="p95 (pior)" value={ms(s.worstP95)} hint="latência" />
       <StatTile label="Panics" value={String(s.panics)} hint="no período" warn={s.panics > 0} />
       <StatTile label="WebSockets abertos" value={numberLabel(latest?.ws_open, 0)} hint="agora" />
+      {/* Dois cartões: o uso é de agora; as esperas são a soma do período. */}
       <StatTile
         label="Pool do banco"
         value={latest ? `${latest.db_in_use} de ${latest.db_max}` : '—'}
-        hint={`${s.dbWaits} esperas por conexão`}
+        hint="em uso agora"
+      />
+      <StatTile
+        label="Esperas por conexão"
+        value={String(s.dbWaits)}
+        hint="no período"
         warn={s.dbWaits > 0}
       />
       <StatTile label="Goroutines" value={numberLabel(latest?.goroutines, 0)} hint="agora" />
