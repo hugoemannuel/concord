@@ -1,5 +1,6 @@
 import type { ProfileLink, User } from '../../auth/store/authStore'
 import type { NameplateMode } from '../../profile/lib/cosmetics'
+import { DECORATION_NONE_ID } from '../../profile/lib/decorationCatalog'
 import type { NameStyle } from '../../profile/lib/nameStyle'
 import { resolveNameStyle } from '../../profile/lib/nameStyle'
 import type { ProfileTheme } from '../../profile/lib/profileTheme'
@@ -25,6 +26,8 @@ export interface MemberProfile {
   nameplate_mode?: NameplateMode | null
   /** Faixa efetiva, quando depende do perfil do servidor. */
   nameplate_url?: string | null
+  /** null/ausente = herda; "none" = desliga neste servidor; "<id>" = preset. */
+  avatar_decoration_id?: string | null
   avatar_decoration_url?: string | null
   /** Imagem própria guardada: só a própria pessoa recebe. */
   nameplate_custom_url?: string | null
@@ -49,6 +52,15 @@ export function overlayNameplate(
   return o.nameplate_mode === 'off' ? null : (o.nameplate_url ?? null)
 }
 
+/** A moldura num servidor: "none" desliga aqui; sem sobrescrita, herda a global. */
+export function overlayDecoration(
+  globalUrl: string | null | undefined,
+  o: MemberProfile | null | undefined
+): string | null {
+  if (o?.avatar_decoration_id === DECORATION_NONE_ID) return null
+  return o?.avatar_decoration_url ?? globalUrl ?? null
+}
+
 /** Nome, avatar, faixa e moldura com o perfil do servidor por cima. */
 export function overlayLook(look: UserLook, o: MemberProfile | null | undefined): UserLook {
   if (!o) return look
@@ -56,7 +68,7 @@ export function overlayLook(look: UserLook, o: MemberProfile | null | undefined)
     name: look.name,
     avatarUrl: o.avatar_url ?? look.avatarUrl,
     nameplateUrl: overlayNameplate(look.nameplateUrl, o),
-    decorationUrl: o.avatar_decoration_url ?? look.decorationUrl
+    decorationUrl: overlayDecoration(look.decorationUrl, o)
   }
 }
 
@@ -71,6 +83,7 @@ interface ProfileFields {
   name_style?: NameStyle
   profile_theme?: ProfileTheme
   nameplate_url?: string | null
+  avatar_decoration_id?: string | null
   avatar_decoration_url?: string | null
 }
 
@@ -92,7 +105,11 @@ export function overlayProfile<T extends ProfileFields>(
     name_style: o.name_style ?? source.name_style,
     profile_theme: o.profile_theme ?? source.profile_theme,
     nameplate_url: overlayNameplate(source.nameplate_url, o),
-    avatar_decoration_url: o.avatar_decoration_url ?? source.avatar_decoration_url
+    avatar_decoration_id:
+      o.avatar_decoration_id === DECORATION_NONE_ID
+        ? null
+        : (o.avatar_decoration_id ?? source.avatar_decoration_id),
+    avatar_decoration_url: overlayDecoration(source.avatar_decoration_url, o)
   }
 }
 
@@ -158,15 +175,17 @@ export type MemberProfileField =
   | 'status_text'
   | 'bio'
   | 'links'
-  | 'cosmetics'
+  | 'nameplate'
+  | 'decoration'
 
 /** O bloco está sobrescrito neste servidor? */
 export function isOverridden(field: MemberProfileField, view: MemberProfileView | null): boolean {
   if (!view) return false
   const o = view.profile
   if (field === 'name') return nameOverridden(view)
-  if (field === 'cosmetics') {
-    return Boolean(o.nameplate_mode || o.nameplate_custom_url || o.avatar_decoration_url)
+  if (field === 'nameplate') return Boolean(o.nameplate_mode || o.nameplate_custom_url)
+  if (field === 'decoration') {
+    return o.avatar_decoration_id !== undefined && o.avatar_decoration_id !== null
   }
   return o[field] !== undefined && o[field] !== null
 }
@@ -176,9 +195,11 @@ function nameOverridden(view: MemberProfileView): boolean {
   return Boolean(view.profile.name_style) || Boolean(view.nickname && view.can_change_nickname)
 }
 
-/** O PATCH que volta o bloco ao padrão (a faixa e a moldura têm rotas próprias). */
-export function resetPatch(field: Exclude<MemberProfileField, 'cosmetics'>): Record<string, null> {
-  return field === 'name' ? { name_style: null } : { [field]: null }
+/** O PATCH que volta o bloco ao padrão (a faixa tem rota de mídia própria). */
+export function resetPatch(field: Exclude<MemberProfileField, 'nameplate'>): Record<string, null> {
+  if (field === 'name') return { name_style: null }
+  if (field === 'decoration') return { avatar_decoration_id: null }
+  return { [field]: null }
 }
 
 /** O que o modal mudou: compara como JSON (listas e objetos). */

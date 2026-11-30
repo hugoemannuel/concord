@@ -340,3 +340,10 @@ test('falha ao gravar uma unidade avisa em vez de dizer que está em dia', () =>
   assert.match(r.stderr, /não consegui instalar os alertas/)
   assert.doesNotMatch(r.stdout, /OnFailure das unidades do systemd em dia/)
 })
+
+test('deploy sincroniza os WebPs das molduras para $DIR/decorations', () => {
+  const ctx = setup({ current: fakeBinary('good') })
+  const r = deploy(ctx)
+  assert.equal(r.status, 0, r.stderr)
+  assert.ok(existsSync(join(ctx.server, 'decorations', 'fumaca_neon.webp')))
+})

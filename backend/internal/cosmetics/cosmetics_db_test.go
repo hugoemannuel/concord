@@ -42,16 +42,17 @@ func TestLookDB(t *testing.T) {
 		banner     *string
 		custom     *string
 		decoration *string
+		wantDecURL *string
 		want       *string
 	}{
-		{"desligada com banner", "off", str("/api/profile-media/b"), nil, nil, nil},
-		{"banner", "banner", str("/api/profile-media/b"), nil, nil, str("/api/profile-media/b")},
-		{"banner sem banner", "banner", nil, str("/api/profile-media/n"), nil, nil},
-		{"própria", "custom", str("/api/profile-media/b"), str("/api/profile-media/n"), str("/api/profile-media/d"), str("/api/profile-media/n")},
+		{"desligada com banner", "off", str("/api/profile-media/b"), nil, nil, nil, nil},
+		{"banner", "banner", str("/api/profile-media/b"), nil, nil, nil, str("/api/profile-media/b")},
+		{"banner sem banner", "banner", nil, str("/api/profile-media/n"), nil, nil, nil},
+		{"própria", "custom", str("/api/profile-media/b"), str("/api/profile-media/n"), str("fumaca_neon"), str("/api/decorations/a_fumaca_neon?v=1"), str("/api/profile-media/n")},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			if _, err := db.Exec(ctx, `UPDATE users SET nameplate_mode = $2, banner_url = $3, nameplate_url = $4, avatar_decoration_url = $5 WHERE id = $1`,
+			if _, err := db.Exec(ctx, `UPDATE users SET nameplate_mode = $2, banner_url = $3, nameplate_url = $4, avatar_decoration_id = $5 WHERE id = $1`,
 				id, c.mode, c.banner, c.custom, c.decoration); err != nil {
 				t.Fatal(err)
 			}
@@ -62,8 +63,8 @@ func TestLookDB(t *testing.T) {
 			if !same(got.NameplateURL, c.want) {
 				t.Errorf("NameplateURL = %v, quer %v", deref(got.NameplateURL), deref(c.want))
 			}
-			if !same(got.AvatarDecorationURL, c.decoration) {
-				t.Errorf("AvatarDecorationURL = %v, quer %v", deref(got.AvatarDecorationURL), deref(c.decoration))
+			if !same(got.AvatarDecorationURL, c.wantDecURL) {
+				t.Errorf("AvatarDecorationURL = %v, quer %v", deref(got.AvatarDecorationURL), deref(c.wantDecURL))
 			}
 		})
 	}

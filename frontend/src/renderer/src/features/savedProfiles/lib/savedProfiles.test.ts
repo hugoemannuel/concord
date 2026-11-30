@@ -24,6 +24,7 @@ const me: User = {
   links: [{ url: 'https://github.com/ana' }],
   banner_color: '#112233',
   avatar_url: '/api/profile-media/a',
+  avatar_decoration_id: 'fumaca_neon',
   created_at: '',
   updated_at: ''
 }
@@ -33,6 +34,7 @@ const saved = (over: Partial<SavedProfile> = {}): SavedProfile => ({
   name: 'Casual',
   avatar_url: '/api/profile-media/a',
   banner_url: null,
+  avatar_decoration_id: 'fumaca_neon',
   fields: {
     display_name: 'Ana',
     pronouns: '',
@@ -69,9 +71,11 @@ describe('currentSavedProfileId', () => {
     expect(currentSavedProfileId([saved()], me)).toBe('s1')
   })
 
-  it('qualquer diferença (campo, avatar, banner) não conta como o atual', () => {
+  it('qualquer diferença (campo, avatar, banner, moldura) não conta como o atual', () => {
     expect(currentSavedProfileId([saved({ avatar_url: null })], me)).toBeNull()
     expect(currentSavedProfileId([saved({ banner_url: '/api/profile-media/b' })], me)).toBeNull()
+    expect(currentSavedProfileId([saved({ avatar_decoration_id: 'anel_dourado' })], me)).toBeNull()
+    expect(currentSavedProfileId([saved({ avatar_decoration_id: null })], me)).toBeNull()
     expect(
       currentSavedProfileId([saved({ fields: { ...saved().fields, bio: 'tchau' } })], me)
     ).toBeNull()

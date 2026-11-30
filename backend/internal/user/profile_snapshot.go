@@ -3,16 +3,20 @@ package user
 import (
 	"context"
 	"slices"
+
+	"gin-quickstart/backend/internal/cosmetics"
 )
 
 // ProfileSnapshot é o perfil inteiro como aparece em Configurações → Perfis:
-// os campos editáveis mais avatar e banner, por URL (o arquivo não é
-// copiado). É o que um perfil salvo guarda e reaplica. O som de entrada fica
-// de fora: é da pessoa, não do visual do perfil.
+// os campos editáveis mais avatar, banner e moldura de avatar, por referência.
+// É o que um perfil salvo guarda e reaplica. O som de entrada fica de fora: é
+// da pessoa, não do visual do perfil.
 type ProfileSnapshot struct {
-	Fields    ProfileInput `json:"fields"`
-	AvatarURL *string      `json:"avatar_url"`
-	BannerURL *string      `json:"banner_url"`
+	Fields              ProfileInput `json:"fields"`
+	AvatarURL           *string      `json:"avatar_url"`
+	BannerURL           *string      `json:"banner_url"`
+	AvatarDecorationID  *string      `json:"avatar_decoration_id"`
+	AvatarDecorationURL *string      `json:"avatar_decoration_url"`
 }
 
 // Snapshot tira a foto do perfil atual, sem ponteiro nem slice em comum com u.
@@ -33,8 +37,10 @@ func (u *User) Snapshot() ProfileSnapshot {
 			NameStyle:    &style,
 			ProfileTheme: &theme,
 		},
-		AvatarURL: clonePtr(u.AvatarURL),
-		BannerURL: clonePtr(u.BannerURL),
+		AvatarURL:           clonePtr(u.AvatarURL),
+		BannerURL:           clonePtr(u.BannerURL),
+		AvatarDecorationID:  clonePtr(u.AvatarDecorationID),
+		AvatarDecorationURL: cosmetics.DecorationURL(u.AvatarDecorationID),
 	}
 }
 
@@ -47,8 +53,7 @@ func clonePtr(s *string) *string {
 }
 
 // ValidateSnapshot confere os campos (as regras podem ter mudado desde que a
-// foto foi tirada) e que avatar e banner são mídia do perfil: nunca uma URL
-// de fora.
+// foto foi tirada) e que avatar, banner e moldura são válidos.
 func ValidateSnapshot(s ProfileSnapshot) (ProfileSnapshot, error) {
 	fields, err := ValidateProfile(s.Fields)
 	if err != nil {
@@ -57,7 +62,21 @@ func ValidateSnapshot(s ProfileSnapshot) (ProfileSnapshot, error) {
 	if !profileMediaOrNil(s.AvatarURL) || !profileMediaOrNil(s.BannerURL) {
 		return ProfileSnapshot{}, invalid("imagem do perfil inválida")
 	}
-	return ProfileSnapshot{Fields: fields, AvatarURL: s.AvatarURL, BannerURL: s.BannerURL}, nil
+	if !decorationOrNil(s.AvatarDecorationID) {
+		return ProfileSnapshot{}, invalid("moldura de avatar inválida")
+	}
+	decID := clonePtr(s.AvatarDecorationID)
+	return ProfileSnapshot{
+		Fields:              fields,
+		AvatarURL:           s.AvatarURL,
+		BannerURL:           s.BannerURL,
+		AvatarDecorationID:  decID,
+		AvatarDecorationURL: cosmetics.DecorationURL(decID),
+	}, nil
+}
+
+func decorationOrNil(id *string) bool {
+	return id == nil || cosmetics.ValidDecoration(*id)
 }
 
 func profileMediaOrNil(url *string) bool {

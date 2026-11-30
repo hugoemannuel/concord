@@ -5,13 +5,9 @@ import { useCosmeticsEditor, type CosmeticsTarget } from '../../../hooks/useCosm
 import ImageCropModal from '../../ImageCropModal'
 import CosmeticsModal from './CosmeticsModal'
 
-const KINDS: CosmeticImageKind[] = ['nameplate', 'decoration']
-const FILE_LABEL: Record<CosmeticImageKind, string> = {
-  nameplate: 'Arquivo da faixa',
-  decoration: 'Arquivo da moldura'
-}
+const KINDS: CosmeticImageKind[] = ['nameplate']
 
-/** O modal "Faixa e moldura" ligado à sessão, com os arquivos e o recorte. */
+/** O modal "Faixa" ligado à sessão, com o arquivo e o recorte. */
 export default function CosmeticsEditor({
   target,
   onClose
@@ -20,11 +16,8 @@ export default function CosmeticsEditor({
   target?: CosmeticsTarget
   onClose: () => void
 }): React.JSX.Element | null {
-  const inputs = {
-    nameplate: useRef<HTMLInputElement | null>(null),
-    decoration: useRef<HTMLInputElement | null>(null)
-  }
-  const editor = useCosmeticsEditor((kind) => inputs[kind].current?.click(), target)
+  const nameplateInput = useRef<HTMLInputElement | null>(null)
+  const editor = useCosmeticsEditor(() => nameplateInput.current?.click(), target)
   if (!editor.user) return null
   return (
     <>
@@ -34,18 +27,17 @@ export default function CosmeticsEditor({
         status={editor.status}
         animatedPreview={editor.animatedPreview}
         onChoose={editor.choose}
-        onPickDecoration={() => inputs.decoration.current?.click()}
         onRemove={editor.remove}
         onClose={onClose}
       />
       {KINDS.map((kind) => (
         <input
           key={kind}
-          ref={inputs[kind]}
+          ref={nameplateInput}
           type="file"
           accept={PROFILE_IMAGE_TYPES.join(',')}
           className="hidden"
-          aria-label={FILE_LABEL[kind]}
+          aria-label="Arquivo da faixa"
           onChange={(e) => {
             editor.pickFile(kind, e.target.files?.[0])
             e.target.value = ''

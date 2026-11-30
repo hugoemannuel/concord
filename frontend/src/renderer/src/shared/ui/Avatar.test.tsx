@@ -1,8 +1,12 @@
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 // Na renderização de servidor o zustand devolveria o estado inicial: o store
 // fica vazio e vale o que o Avatar recebe.
+const activityState = vi.hoisted(() => ({ background: false }))
+vi.mock('../store/windowActivityStore', () => ({
+  useInBackground: () => activityState.background
+}))
 vi.mock('../../features/profile/store/profileStore', async (orig) => {
   const real = await orig<typeof import('../../features/profile/store/profileStore')>()
   return {
@@ -15,6 +19,10 @@ vi.mock('../lib/config', () => ({ API_BASE_URL: 'http://host/api' }))
 import Avatar from './Avatar'
 
 const gif = '/api/profile-media/a_d'
+
+afterEach(() => {
+  activityState.background = false
+})
 
 describe('Avatar dos bots', () => {
   // O avatar do bot vem do servidor (avatar_url): o Avatar não conhece UUID de bot.
@@ -41,13 +49,13 @@ describe('Avatar com moldura', () => {
     expect(html).not.toContain('data-decoration')
   })
 
-  it('a moldura fica por cima, 1,2× maior e centralizada', () => {
+  it('a moldura fica por cima, 1,25× maior e centralizada', () => {
     const html = renderToStaticMarkup(
       <Avatar name="Mugis" size={32} decorationUrl="/api/profile-media/d" />
     )
     expect(html).toContain('data-decoration')
-    expect(html).toContain('width:38px')
-    expect(html).toContain('left:-3px')
+    expect(html).toContain('width:40px')
+    expect(html).toContain('left:-4px')
     expect(html).toContain('pointer-events-none')
   })
 
@@ -71,6 +79,16 @@ describe('Avatar com moldura', () => {
     expect(html).not.toContain('/a_d/static')
   })
 
+  it('app em segundo plano congela avatar GIF e moldura animada em /static mesmo com animate="always"', () => {
+    activityState.background = true
+    const html = renderToStaticMarkup(
+      <Avatar name="Mugis" size={32} avatarUrl={gif} decorationUrl={gif} animate="always" />
+    )
+    expect(html).toContain('/a_d/static"')
+    expect(html).not.toContain('/a_d"')
+    expect(html).not.toContain('group-hover:visible')
+  })
+
   it('indicador de fala (speaking) sem moldura fica em volta do avatar', () => {
     const html = renderToStaticMarkup(<Avatar name="Mugis" size={32} speaking />)
     expect(html).toContain('data-speaking-ring')
@@ -83,8 +101,8 @@ describe('Avatar com moldura', () => {
       <Avatar name="Mugis" size={32} decorationUrl="/api/profile-media/d" speaking />
     )
     expect(html).toContain('data-speaking-ring')
-    expect(html).toContain('width:38px')
-    expect(html).toContain('left:-3px')
+    expect(html).toContain('width:40px')
+    expect(html).toContain('left:-4px')
     expect(html).toContain('ring-2 ring-success')
   })
 
@@ -98,8 +116,8 @@ describe('Avatar com moldura', () => {
       />
     )
     expect(html).toContain('data-speaking-ring')
-    expect(html).toContain('width:115px')
-    expect(html).toContain('left:-10px')
+    expect(html).toContain('width:120px')
+    expect(html).toContain('left:-12px')
     expect(html).toContain('ring-4 ring-success')
     expect(html).not.toMatch(/class="[^"]*ring-success[^"]*"[^>]*data-speaking-ring/)
   })

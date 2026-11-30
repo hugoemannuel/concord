@@ -45,7 +45,8 @@ beforeEach(() => {
     links: [{ url: 'https://github.com/ana' }],
     banner_color: '#112233',
     avatar_url: '/a.png',
-    avatar_decoration_url: '/api/profile-media/d',
+    avatar_decoration_id: 'fumaca_neon',
+    avatar_decoration_url: '/api/decorations/a_fumaca_neon?v=1',
     banner_url: '/b.png',
     status: 'online'
   }
@@ -61,7 +62,7 @@ describe('ProfilesSection', () => {
     const html = render()
     expect(html).toContain('Como os outros veem')
     expect(html).toContain('data-preview="Ana"')
-    expect(html).toContain('data-decoration="/api/profile-media/d"')
+    expect(html).toContain('data-decoration="/api/decorations/a_fumaca_neon?v=1"')
     expect(html).toContain('aria-label="Personalizar perfil"')
     expect(html).toContain('qualquer parte do cartão')
     // Nada do editor antigo: abas, campos soltos e a barra de alterações.
@@ -75,6 +76,8 @@ describe('ProfilesSection', () => {
     const html = render()
     for (const title of [
       'Avatar e banner',
+      'Faixa',
+      'Moldura de avatar',
       'Cor do banner',
       'Tema do perfil',
       'Nome de exibição',

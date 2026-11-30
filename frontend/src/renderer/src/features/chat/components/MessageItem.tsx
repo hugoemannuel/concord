@@ -235,6 +235,7 @@ function MessageRow({
           message={message}
           name={author.name}
           avatarUrl={author.avatarUrl}
+          active={actions.showBar}
           onOpenProfile={author.openProfile}
         />
         <div className="min-w-0 flex-1">

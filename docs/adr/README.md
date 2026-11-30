@@ -106,3 +106,4 @@ O que fica mais fácil, o que fica mais difícil, o que precisa ser feito depois
 - [0070. Telemetria das calls e lives no app Android: a mesma rota, cópia adaptada e três sinais do celular](0070-telemetria-de-calls-e-lives-no-android.md)
 - [0071. Avisar falhas e limites em canais de sistema do servidor dos devs, com um motor de regras no backend](0071-alertas-em-canais-do-servidor-dos-devs.md)
 - [0073. Codec e decodificação da live: marca que não se renova, tempo do motor nativo, H.265 que não decodifica e camada baixa por decodificador](0073-codec-e-decodificacao-da-live.md)
+- [0075. Molduras de avatar como catálogo de presets servidos pelo backend em WebP](0075-molduras-preset-no-backend.md)

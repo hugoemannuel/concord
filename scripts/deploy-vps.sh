@@ -84,9 +84,12 @@ remote() {
 q() { printf '%q' "$1"; }
 
 (cd "$ROOT/backend" && GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -o "$BIN" ./cmd)
-ssh "$HOST" "mkdir -p $(q "$DIR/updates") $(q "$DIR/uploads") $(q "$DIR/web") $(q "$DIR/sourcemaps")"
+ssh "$HOST" "mkdir -p $(q "$DIR/updates") $(q "$DIR/uploads") $(q "$DIR/web") $(q "$DIR/sourcemaps") $(q "$DIR/decorations")"
 rsync -az "$BIN" "$HOST:$DIR/concord-server.new"
 rsync -az --delete "$ROOT/backend/migrations/" "$HOST:$DIR/migrations.new/"
+if [[ -d "$ROOT/backend/assets/decorations" ]]; then
+  rsync -az --delete --chmod=D755,F644 "$ROOT/backend/assets/decorations/" "$HOST:$DIR/decorations/"
+fi
 # O compose novo só substitui o atual se não recriar nada (ver abaixo).
 rsync -az "$ROOT/backend/docker-compose.yml" "$HOST:$DIR/docker-compose.yml.new"
 rsync -az --delete --chmod=D755,F644 "$SITE/" "$HOST:$DIR/site.new/"

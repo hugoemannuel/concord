@@ -53,12 +53,13 @@ func TestRepositoryDB(t *testing.T) {
 	repo := NewRepository(db)
 	me, other := newDBUser(t, db), newDBUser(t, db)
 
-	a, color := avatarA, "#112233"
-	style := namestyle.Default()
+	a, color, dec := avatarA, "#112233", "fumaca_neon"
+	style := namestyle.Style{Font: "default", Effect: "solid", Colors: []string{}}
 	theme := profiletheme.Default()
 	snap := user.ProfileSnapshot{
-		Fields:    user.ProfileInput{DisplayName: "Mugis", BannerColor: &color, Links: []user.ProfileLink{{URL: "https://x.com"}}, NameStyle: &style, ProfileTheme: &theme},
-		AvatarURL: &a,
+		Fields:             user.ProfileInput{DisplayName: "Mugis", BannerColor: &color, Links: []user.ProfileLink{{URL: "https://x.com"}}, NameStyle: &style, ProfileTheme: &theme},
+		AvatarURL:          &a,
+		AvatarDecorationID: &dec,
 	}
 	sp, err := repo.Create(ctx, me, "Gamer", snap)
 	if err != nil {
@@ -68,7 +69,7 @@ func TestRepositoryDB(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.Fields.DisplayName != "Mugis" || *got.Fields.BannerColor != color || got.Fields.ProfileTheme == nil || *got.AvatarURL != a || got.BannerURL != nil {
+	if got.Fields.DisplayName != "Mugis" || *got.Fields.BannerColor != color || got.Fields.ProfileTheme == nil || *got.AvatarURL != a || got.BannerURL != nil || got.AvatarDecorationID == nil || *got.AvatarDecorationID != dec {
 		t.Fatalf("lido = %+v", got)
 	}
 
@@ -135,19 +136,20 @@ func TestApplySnapshotDB(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	a := avatarA
+	a, dec := avatarA, "anel_dourado"
 	style := namestyle.Style{Font: "default", Effect: "solid", Colors: []string{}}
 	theme := profiletheme.Default()
 	theme.Border = "neon"
 	theme.BorderColors = []string{"#00ffaa"}
 	u, old, err := users.ApplySnapshot(ctx, me, user.ProfileSnapshot{
-		Fields:    user.ProfileInput{DisplayName: "Outro", Bio: "oi", Links: []user.ProfileLink{}, NameStyle: &style, ProfileTheme: &theme},
-		AvatarURL: &a,
+		Fields:             user.ProfileInput{DisplayName: "Outro", Bio: "oi", Links: []user.ProfileLink{}, NameStyle: &style, ProfileTheme: &theme},
+		AvatarURL:          &a,
+		AvatarDecorationID: &dec,
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if u.DisplayName != "Outro" || u.Bio != "oi" || *u.AvatarURL != a || u.BannerURL != nil || u.ProfileTheme.Border != "neon" {
+	if u.DisplayName != "Outro" || u.Bio != "oi" || *u.AvatarURL != a || u.BannerURL != nil || u.ProfileTheme.Border != "neon" || u.AvatarDecorationID == nil || *u.AvatarDecorationID != dec {
 		t.Fatalf("usuário = %+v", u)
 	}
 	if len(old) != 2 || *old[0] != b || old[1] != nil {
@@ -162,16 +164,16 @@ func TestApplySnapshotDB(t *testing.T) {
 func checkOverwriteDB(t *testing.T, repo *Repository, me, other, id string) {
 	t.Helper()
 	ctx := context.Background()
-	b := avatarB
-	snap := user.ProfileSnapshot{Fields: user.ProfileInput{DisplayName: "Novo", Links: []user.ProfileLink{}}, AvatarURL: &b}
+	b, decB := avatarB, "anel_dourado"
+	snap := user.ProfileSnapshot{Fields: user.ProfileInput{DisplayName: "Novo", Links: []user.ProfileLink{}}, AvatarURL: &b, AvatarDecorationID: &decB}
 	got, old, err := repo.Overwrite(ctx, me, id, snap)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.Name != "Novo" || got.Fields.DisplayName != "Novo" || *got.AvatarURL != avatarB || got.BannerURL != nil {
+	if got.Name != "Novo" || got.Fields.DisplayName != "Novo" || *got.AvatarURL != avatarB || got.BannerURL != nil || got.AvatarDecorationID == nil || *got.AvatarDecorationID != decB {
 		t.Fatalf("novo = %+v", got)
 	}
-	if old.Fields.DisplayName != "Mugis" || *old.AvatarURL != avatarA {
+	if old.Fields.DisplayName != "Mugis" || *old.AvatarURL != avatarA || old.AvatarDecorationID == nil || *old.AvatarDecorationID != "fumaca_neon" {
 		t.Fatalf("anterior = %+v", old)
 	}
 	if list, _ := repo.List(ctx, me); list[0].ID != id {

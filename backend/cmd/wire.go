@@ -130,6 +130,7 @@ func wire(ctx context.Context, db *pgxpool.Pool) *app {
 	a.auditRepository = audit.NewRepository(db)
 	a.audit = audit.NewRecorder(a.auditRepository)
 	a.wireCore()
+	a.wireCosmetics()
 	a.wireAudit()
 	a.wirePlugins()
 	a.wireChat()

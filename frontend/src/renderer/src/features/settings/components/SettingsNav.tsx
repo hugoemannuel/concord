@@ -1,4 +1,5 @@
 import type { User } from '../../auth/store/authStore'
+import { useHoverActive } from '../../../shared/hooks/useHoverActive'
 import Avatar from '../../../shared/ui/Avatar'
 import { PencilIcon, SearchIcon } from '../../../shared/ui/icons'
 import { LegalFooter } from '../../legal/components/LegalLinks'
@@ -33,11 +34,13 @@ function SettingsNav({
   loggingOut,
   onLogout
 }: SettingsNavProps): React.JSX.Element {
+  const hover = useHoverActive()
   return (
     <>
       <button
         type="button"
         onClick={() => onGo('profiles')}
+        {...hover.bind}
         className="m-3 flex cursor-pointer items-center gap-3 rounded-lg p-2 text-left transition-colors hover:bg-fg/5"
       >
         <Avatar
@@ -46,7 +49,8 @@ function SettingsNav({
           avatarUrl={user?.avatar_url}
           decorationUrl={user?.avatar_decoration_url}
           size={40}
-          animate="always"
+          animate="hover"
+          active={hover.active}
         />
         <span className="min-w-0">
           <span className="block truncate text-ds-md font-medium text-strong">{name}</span>

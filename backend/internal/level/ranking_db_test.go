@@ -48,7 +48,7 @@ func TestRankingRepositoryDB(t *testing.T) {
 	empateAntigo := mk("antigo", 500, 2*time.Hour, false, true)
 	empateNovo := mk("novo", 500, time.Hour, false, true)
 	ultimo := mk("ult", 10, time.Hour, false, true)
-	if _, err := db.Exec(ctx, `UPDATE users SET nameplate_mode = 'custom', nameplate_url = 'https://ex.com/faixa.png', avatar_decoration_url = 'https://ex.com/moldura.png' WHERE id = $1`, top); err != nil {
+	if _, err := db.Exec(ctx, `UPDATE users SET nameplate_mode = 'custom', nameplate_url = 'https://ex.com/faixa.png', avatar_decoration_id = 'fumaca_neon' WHERE id = $1`, top); err != nil {
 		t.Fatal(err)
 	}
 	mk("bot", 99999, time.Hour, true, true)
@@ -77,7 +77,7 @@ func TestRankingRepositoryDB(t *testing.T) {
 	if got[0].NameplateURL == nil || *got[0].NameplateURL != "https://ex.com/faixa.png" {
 		t.Errorf("faixa = %v", got[0].NameplateURL)
 	}
-	if got[0].AvatarDecorationURL == nil || *got[0].AvatarDecorationURL != "https://ex.com/moldura.png" {
+	if got[0].AvatarDecorationURL == nil || *got[0].AvatarDecorationURL != "/api/decorations/a_fumaca_neon?v=1" {
 		t.Errorf("moldura = %v", got[0].AvatarDecorationURL)
 	}
 	if got[1].NameplateURL != nil || got[1].AvatarDecorationURL != nil {

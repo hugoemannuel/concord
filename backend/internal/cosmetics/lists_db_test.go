@@ -33,7 +33,7 @@ func TestListsCarryLookDB(t *testing.T) {
 	if err := database.Migrate(db, "../../migrations"); err != nil {
 		t.Fatal(err)
 	}
-	styled := newUser(t, db, `nameplate_mode = 'banner', banner_url = '/api/profile-media/b', avatar_decoration_url = '/api/profile-media/a_d'`)
+	styled := newUser(t, db, `nameplate_mode = 'banner', banner_url = '/api/profile-media/b', avatar_decoration_id = 'fumaca_neon'`)
 	plain := newUser(t, db, `nameplate_mode = 'off', banner_url = '/api/profile-media/x'`)
 
 	t.Run("membros do servidor", func(t *testing.T) {
@@ -51,7 +51,7 @@ func TestListsCarryLookDB(t *testing.T) {
 		for _, m := range members {
 			if m.UserID == styled {
 				found = true
-				assertLook(t, m, "/api/profile-media/b", "/api/profile-media/a_d")
+				assertLook(t, m, "/api/profile-media/b", "/api/decorations/a_fumaca_neon?v=1")
 			}
 		}
 		if !found {
@@ -61,7 +61,7 @@ func TestListsCarryLookDB(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		assertLook(t, one, "/api/profile-media/b", "/api/profile-media/a_d")
+		assertLook(t, one, "/api/profile-media/b", "/api/decorations/a_fumaca_neon?v=1")
 	})
 
 	convID := uuid.NewString()
@@ -90,7 +90,7 @@ func TestListsCarryLookDB(t *testing.T) {
 			t.Fatalf("mensagens: %+v", list)
 		}
 		raw, _ := json.Marshal(list[0].Author)
-		if !strings.Contains(string(raw), `"avatar_decoration_url":"/api/profile-media/a_d"`) {
+		if !strings.Contains(string(raw), `"avatar_decoration_url":"/api/decorations/a_fumaca_neon?v=1"`) {
 			t.Errorf("autor sem a moldura: %s", raw)
 		}
 	})

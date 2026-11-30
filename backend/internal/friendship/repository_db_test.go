@@ -14,7 +14,8 @@ import (
 
 const (
 	faixaURL   = "https://ex.com/faixa.png"
-	molduraURL = "https://ex.com/moldura.png"
+	molduraID  = "fumaca_neon"
+	molduraURL = "/api/decorations/a_fumaca_neon?v=1"
 )
 
 func lookOK(look cosmetics.Look) bool {
@@ -44,7 +45,7 @@ func TestFriendshipListsDB(t *testing.T) {
 	mk := func(label string) string {
 		id := uuid.NewString()
 		name := label + strings.ReplaceAll(id, "-", "")[:10]
-		if _, err := db.Exec(ctx, `INSERT INTO users (id, username, display_name, email, password_hash, nameplate_mode, nameplate_url, avatar_decoration_url) VALUES ($1, $2::text, $2::text, $2::text || '@ex.com', 'x', 'custom', $3, $4)`, id, name, faixaURL, molduraURL); err != nil {
+		if _, err := db.Exec(ctx, `INSERT INTO users (id, username, display_name, email, password_hash, nameplate_mode, nameplate_url, avatar_decoration_id) VALUES ($1, $2::text, $2::text, $2::text || '@ex.com', 'x', 'custom', $3, $4)`, id, name, faixaURL, molduraID); err != nil {
 			t.Fatal(err)
 		}
 		t.Cleanup(func() { db.Exec(ctx, `DELETE FROM users WHERE id = $1`, id) })

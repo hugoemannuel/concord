@@ -38,6 +38,7 @@ export interface PublicUser {
   /** Faixa efetiva (o banner ou a imagem própria; ausente = sem faixa). */
   nameplate_url?: string | null
   /** Moldura do avatar (ausente = sem moldura). */
+  avatar_decoration_id?: string | null
   avatar_decoration_url?: string | null
   created_at: string
   updated_at: string

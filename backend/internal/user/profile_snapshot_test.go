@@ -6,12 +6,13 @@ import (
 	"net/http"
 	"testing"
 
+	"gin-quickstart/backend/internal/cosmetics"
 	"gin-quickstart/backend/internal/namestyle"
 	"gin-quickstart/backend/internal/profiletheme"
 )
 
-// ApplySnapshot do repositório falso: troca campos, avatar e banner e devolve
-// as URLs que saíram.
+// ApplySnapshot do repositório falso: troca campos, avatar, banner e moldura e
+// devolve as URLs de mídia que saíram.
 func (r *fakeProfileRepo) ApplySnapshot(_ context.Context, id string, s ProfileSnapshot) (*User, []*string, error) {
 	u, err := r.find(id)
 	if err != nil {
@@ -19,6 +20,8 @@ func (r *fakeProfileRepo) ApplySnapshot(_ context.Context, id string, s ProfileS
 	}
 	old := []*string{u.AvatarURL, u.BannerURL}
 	u.AvatarURL, u.BannerURL = s.AvatarURL, s.BannerURL
+	u.AvatarDecorationID = clonePtr(s.AvatarDecorationID)
+	u.AvatarDecorationURL = cosmetics.DecorationURL(s.AvatarDecorationID)
 	updated, err := r.UpdateProfile(context.Background(), id, s.Fields)
 	return updated, old, err
 }
@@ -26,14 +29,15 @@ func (r *fakeProfileRepo) ApplySnapshot(_ context.Context, id string, s ProfileS
 const (
 	snapAvatar = "/api/profile-media/a_33333333-3333-4333-8333-333333333333"
 	snapBanner = "/api/profile-media/44444444-4444-4444-8444-444444444444"
+	snapDecoID = "fumaca_neon"
 )
 
 func TestSnapshotCopiesWholeProfile(t *testing.T) {
-	avatar, banner, color := snapAvatar, snapBanner, "#112233"
+	avatar, banner, color, deco := snapAvatar, snapBanner, "#112233", snapDecoID
 	u := &User{
 		DisplayName: "Mugis", Pronouns: "ele", Bio: "oi", StatusText: "nota",
 		BannerColor: &color, Links: []ProfileLink{{URL: "https://x.com/a"}},
-		AvatarURL: &avatar, BannerURL: &banner,
+		AvatarURL: &avatar, BannerURL: &banner, Look: cosmetics.Look{AvatarDecorationID: &deco},
 		NameStyle:    namestyle.Style{Font: "default", Effect: "solid", Colors: []string{}},
 		ProfileTheme: profiletheme.Default(),
 	}
@@ -45,8 +49,8 @@ func TestSnapshotCopiesWholeProfile(t *testing.T) {
 	if f.NameStyle == nil || f.ProfileTheme == nil {
 		t.Fatal("o estilo do nome e o tema vão sempre na foto")
 	}
-	if *s.AvatarURL != avatar || *s.BannerURL != banner {
-		t.Fatalf("mídia = %v %v", s.AvatarURL, s.BannerURL)
+	if *s.AvatarURL != avatar || *s.BannerURL != banner || s.AvatarDecorationID == nil || *s.AvatarDecorationID != deco || s.AvatarDecorationURL == nil || *s.AvatarDecorationURL != "/api/decorations/a_fumaca_neon?v=1" {
+		t.Fatalf("mídia = %+v", s)
 	}
 	// A foto não muda se o perfil mudar depois.
 	u.Links[0].URL = "https://outro.com"
@@ -58,8 +62,8 @@ func TestSnapshotCopiesWholeProfile(t *testing.T) {
 
 func TestValidateSnapshot(t *testing.T) {
 	good := func() ProfileSnapshot {
-		a, b := snapAvatar, snapBanner
-		return ProfileSnapshot{Fields: ProfileInput{DisplayName: "Mugis"}, AvatarURL: &a, BannerURL: &b}
+		a, b, d := snapAvatar, snapBanner, snapDecoID
+		return ProfileSnapshot{Fields: ProfileInput{DisplayName: "Mugis"}, AvatarURL: &a, BannerURL: &b, AvatarDecorationID: &d}
 	}
 	cases := []struct {
 		name string
@@ -67,9 +71,10 @@ func TestValidateSnapshot(t *testing.T) {
 		ok   bool
 	}{
 		{"completo", func(*ProfileSnapshot) {}, true},
-		{"sem imagens", func(s *ProfileSnapshot) { s.AvatarURL, s.BannerURL = nil, nil }, true},
+		{"sem imagens nem moldura", func(s *ProfileSnapshot) { s.AvatarURL, s.BannerURL, s.AvatarDecorationID = nil, nil, nil }, true},
 		{"avatar de fora", func(s *ProfileSnapshot) { s.AvatarURL = strPtr("https://evil.com/x.png") }, false},
 		{"banner com id torto", func(s *ProfileSnapshot) { s.BannerURL = strPtr("/api/profile-media/../x") }, false},
+		{"moldura inexistente", func(s *ProfileSnapshot) { s.AvatarDecorationID = strPtr("nao_existe") }, false},
 		{"nome vazio", func(s *ProfileSnapshot) { s.Fields.DisplayName = " " }, false},
 	}
 	for _, tc := range cases {
@@ -90,19 +95,21 @@ func TestValidateSnapshot(t *testing.T) {
 func TestApplySnapshotSwapsAndPublishesOnce(t *testing.T) {
 	e := newProfileEnv(t)
 	oldAvatar := "/api/profile-media/55555555-5555-4555-8555-555555555555"
+	oldDeco := "anel_dourado"
 	e.repo.users[meID].AvatarURL = &oldAvatar
-	a, b := snapAvatar, snapBanner
-	snap := ProfileSnapshot{Fields: ProfileInput{DisplayName: " Outro "}, AvatarURL: &a, BannerURL: &b}
+	e.repo.users[meID].AvatarDecorationID = &oldDeco
+	a, b, d := snapAvatar, snapBanner, snapDecoID
+	snap := ProfileSnapshot{Fields: ProfileInput{DisplayName: " Outro "}, AvatarURL: &a, BannerURL: &b, AvatarDecorationID: &d}
 
 	u, old, err := e.h.service.ApplySnapshot(context.Background(), meID, snap)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if u.DisplayName != "Outro" || *u.AvatarURL != a || *u.BannerURL != b {
+	if u.DisplayName != "Outro" || *u.AvatarURL != a || *u.BannerURL != b || u.AvatarDecorationID == nil || *u.AvatarDecorationID != d || u.AvatarDecorationURL == nil || *u.AvatarDecorationURL != "/api/decorations/a_fumaca_neon?v=1" {
 		t.Fatalf("usuário = %+v", u)
 	}
 	if len(old) != 1 || *old[0] != oldAvatar {
-		t.Fatalf("só o avatar antigo saiu (o banner era nulo): %v", old)
+		t.Fatalf("só o avatar antigo saiu (o banner era nulo e a moldura é preset): %v", old)
 	}
 	if len(e.events.published) != 1 || e.events.published[0].DisplayName != "Outro" {
 		t.Fatalf("eventos = %+v", e.events.published)

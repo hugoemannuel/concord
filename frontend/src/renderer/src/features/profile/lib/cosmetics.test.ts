@@ -25,21 +25,22 @@ describe('faixa e moldura', () => {
     expect(resolveNameplateMode('banner')).toBe('banner')
   })
 
-  it('a moldura tem 1,2× o avatar, centralizada, com raio 8/16px e recorte circular no centro', () => {
-    expect(decorationBox(32)).toEqual({ side: 38, offset: -3, borderRadius: 8, holeRadius: 16 })
-    expect(decorationBox(80)).toEqual({ side: 96, offset: -8, borderRadius: 16, holeRadius: 40 })
+  it('a moldura tem 1,25× o avatar, centralizada e sem máscara circular rígida', () => {
+    expect(decorationBox(32)).toEqual({ side: 40, offset: -4 })
+    expect(decorationBox(80)).toEqual({ side: 100, offset: -10 })
 
     const mainCss = readFileSync(
       fileURLToPath(new URL('../../../assets/main.css', import.meta.url)),
       'utf8'
     )
-    expect(mainCss).toMatch(/\[data-decoration\]\s*\{[\s\S]*?border-radius:\s*clamp\(8px,\s*18%,\s*16px\)/)
-    expect(mainCss).toMatch(/\[data-decoration\]\s*\{[\s\S]*?radial-gradient\(\s*circle closest-side,\s*transparent calc\(83\.33% - 0\.5px\),\s*#000 83\.33%\s*\)/)
+    expect(mainCss).toMatch(/\[data-decoration\]\s*\{[\s\S]*?object-fit:\s*contain/)
+    expect(mainCss).not.toMatch(/\[data-decoration\]\s*\{[\s\S]*?mask-image:/)
+    expect(mainCss).not.toMatch(/\[data-decoration\]\s*\{[\s\S]*?border-radius:/)
   })
 
   describe('mediaLayers', () => {
-    const gif = '/api/profile-media/a_x'
-    const png = '/api/profile-media/y'
+    const anim = '/api/decorations/a_fumaca_neon?v=1'
+    const stat = '/api/decorations/anel_dourado?v=1'
 
     it('sem URL não desenha nada', () => {
       expect(mediaLayers(null, API, { animate: 'hover', active: true })).toEqual({
@@ -47,30 +48,30 @@ describe('faixa e moldura', () => {
         moving: null
       })
     })
-    it('GIF parado: só o /static, mesmo com hover desligado', () => {
-      expect(mediaLayers(gif, API, { animate: 'hover', active: false })).toEqual({
-        still: 'http://host/api/profile-media/a_x/static',
+    it('animada parada: só o /static, mesmo com hover desligado', () => {
+      expect(mediaLayers(anim, API, { animate: 'hover', active: false })).toEqual({
+        still: 'http://host/api/decorations/a_fumaca_neon/static?v=1',
         moving: null
       })
     })
-    it('GIF com hover: o parado e o animado por cima', () => {
-      expect(mediaLayers(gif, API, { animate: 'hover', active: true })).toEqual({
-        still: 'http://host/api/profile-media/a_x/static',
-        moving: 'http://host/api/profile-media/a_x'
+    it('animada com hover: o parado e o animado por cima', () => {
+      expect(mediaLayers(anim, API, { animate: 'hover', active: true })).toEqual({
+        still: 'http://host/api/decorations/a_fumaca_neon/static?v=1',
+        moving: 'http://host/api/decorations/a_fumaca_neon?v=1'
       })
     })
-    it('always: o GIF direto, sem camada extra', () => {
-      expect(mediaLayers(gif, API, { animate: 'always', active: false })).toEqual({
-        still: 'http://host/api/profile-media/a_x',
+    it('always: o animado direto, sem camada extra', () => {
+      expect(mediaLayers(anim, API, { animate: 'always', active: false })).toEqual({
+        still: 'http://host/api/decorations/a_fumaca_neon?v=1',
         moving: null
       })
     })
     it('never: parado mesmo com hover', () => {
-      expect(mediaLayers(gif, API, { animate: 'never', active: true }).moving).toBeNull()
+      expect(mediaLayers(anim, API, { animate: 'never', active: true }).moving).toBeNull()
     })
     it('imagem parada nunca ganha a camada animada', () => {
-      expect(mediaLayers(png, API, { animate: 'hover', active: true })).toEqual({
-        still: 'http://host/api/profile-media/y',
+      expect(mediaLayers(stat, API, { animate: 'hover', active: true })).toEqual({
+        still: 'http://host/api/decorations/anel_dourado?v=1',
         moving: null
       })
     })

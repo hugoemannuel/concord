@@ -66,7 +66,7 @@ func (r *fakeProfileRepo) swap(id string, field **string, url *string) (*User, *
 	old := *field
 	*field = url
 	u := r.users[id]
-	u.Look = cosmetics.Resolve(u.NameplateMode, u.BannerURL, u.NameplateCustomURL, u.AvatarDecorationURL)
+	u.Look = cosmetics.Resolve(u.NameplateMode, u.BannerURL, u.NameplateCustomURL, u.AvatarDecorationID)
 	copied := *u
 	return &copied, old, nil
 }
@@ -80,12 +80,13 @@ func (r *fakeProfileRepo) SetNameplate(_ context.Context, id string, url *string
 	return r.swap(id, &u.NameplateCustomURL, url)
 }
 
-func (r *fakeProfileRepo) SetDecoration(_ context.Context, id string, url *string) (*User, *string, error) {
+func (r *fakeProfileRepo) SetDecorationID(_ context.Context, id string, presetID *string) (*User, error) {
 	u, err := r.find(id)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
-	return r.swap(id, &u.AvatarDecorationURL, url)
+	got, _, err := r.swap(id, &u.AvatarDecorationID, presetID)
+	return got, err
 }
 
 func (r *fakeProfileRepo) SetNameplateMode(_ context.Context, id, mode string) (*User, error) {

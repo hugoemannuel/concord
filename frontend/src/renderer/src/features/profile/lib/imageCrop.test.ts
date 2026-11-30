@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  DECORATION_OUTPUT,
   NAMEPLATE_OUTPUT,
   clampOffset,
   clampZoom,
@@ -125,9 +124,8 @@ describe('coversWhole', () => {
   })
 })
 
-describe('saídas da faixa e da moldura', () => {
-  it('faixa 6:1 em 600×100 e moldura quadrada em 240×240', () => {
+describe('saída da faixa', () => {
+  it('faixa 6:1 em 600×100', () => {
     expect(NAMEPLATE_OUTPUT).toEqual({ width: 600, height: 100 })
-    expect(DECORATION_OUTPUT).toEqual({ width: 240, height: 240 })
   })
 })

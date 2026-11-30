@@ -1,5 +1,6 @@
 import type { User } from '../../../auth/store/authStore'
 import { API_BASE_URL } from '../../../../shared/lib/config'
+import { useInBackground } from '../../../../shared/store/windowActivityStore'
 import { profileMediaSrc } from '../../../profile/lib/profileMedia'
 import Avatar from '../../../../shared/ui/Avatar'
 import StyledName from '../../../profile/components/StyledName'
@@ -16,7 +17,8 @@ export default function AccountHeader({
   onEditProfile: () => void
 }): React.JSX.Element {
   const name = user.display_name || user.username
-  const bannerSrc = profileMediaSrc(user.banner_url, API_BASE_URL)
+  const background = useInBackground()
+  const bannerSrc = profileMediaSrc(user.banner_url, API_BASE_URL, { animate: !background })
   return (
     <>
       <div
