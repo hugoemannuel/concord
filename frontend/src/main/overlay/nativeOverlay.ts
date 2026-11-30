@@ -20,10 +20,16 @@ export interface NativeOverlayDeps {
   start: () => ChildProcess
   avatars: AvatarStore
   log: (message: string) => void
+  /**
+   * Abaixo do normal: com alguém falando, o helper redesenha a lista várias
+   * vezes por segundo e não pode tirar CPU das threads do jogo.
+   */
+  lowerPriority: (pid: number | undefined) => void
 }
 
 export function createNativeOverlay(host: OverlayHost, deps: NativeOverlayDeps): OverlaySurface {
   const child = deps.start()
+  deps.lowerPriority(child.pid)
   let ready = false
   let done = false
   let visible = false

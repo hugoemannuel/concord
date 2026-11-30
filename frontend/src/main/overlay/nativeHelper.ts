@@ -1,6 +1,7 @@
 import { app, net } from 'electron'
 import { spawn, type ChildProcess } from 'child_process'
 import { existsSync } from 'fs'
+import { constants, setPriority } from 'os'
 import { mkdir, writeFile } from 'fs/promises'
 import { dirname, join } from 'path'
 import { helperPath, logAudio } from '../screen/screenAudio'
@@ -16,6 +17,16 @@ export function nativeHelperExists(): boolean {
 /** stdin em pipe: é por ele que o estado vai (e, fechado, o helper sai). */
 export function startNativeHelper(): ChildProcess {
   return spawn(helperPath(), ['overlay'], { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true })
+}
+
+/** Prioridade abaixo do normal (o jogo vence a disputa por CPU); falhou, segue normal. */
+export function lowerHelperPriority(pid: number | undefined): void {
+  if (!pid) return
+  try {
+    setPriority(pid, constants.priority.PRIORITY_BELOW_NORMAL)
+  } catch {
+    // Processo já saiu ou sem permissão: o overlay funciona igual.
+  }
 }
 
 let store: AvatarStore | null = null

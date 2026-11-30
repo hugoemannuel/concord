@@ -12,7 +12,7 @@ import {
 } from './overlayPolicy'
 import { setupElectronOverlay } from './electronOverlay'
 import { createNativeOverlay } from './nativeOverlay'
-import { nativeHelperExists, overlayAvatarStore, startNativeHelper } from './nativeHelper'
+import { lowerHelperPriority, nativeHelperExists, overlayAvatarStore, startNativeHelper } from './nativeHelper'
 import { chooseOverlayRenderer, overlayRendererFlag } from './overlayRenderer'
 import type { OverlayHost, OverlaySurface } from './overlaySurface'
 
@@ -121,7 +121,8 @@ function createSurface(): OverlaySurface {
       const native = createNativeOverlay(host, {
         start: startNativeHelper,
         avatars: overlayAvatarStore(),
-        log
+        log,
+        lowerPriority: lowerHelperPriority
       })
       log('usando a janela nativa')
       return native
