@@ -941,6 +941,12 @@ Para ligar, em **Settings → Secrets and variables → Actions**:
     essa linha em `/opt/concord/.env` antes de reiniciar o backend. Vazio ou
     ausente, o `.env` da VPS fica como está. O `.env` da VPS continua sendo
     intocado para o resto;
+  - `VOTACAO_NOME_ATE` (opcional, em **Variables**, não em Secrets): fim da
+    votação do novo nome da Salinha, com fuso (ex.: `2026-12-15T23:59:00-03:00`).
+    Com ela, o app mostra o modal da votação a todos; na hora, a votação fecha e
+    o Salinha Bot manda o resultado na DM de cada id de `TECH_TEAM_USER_IDS`
+    (uma vez só). O deploy grava a linha no `.env` da VPS; apagar a variável não
+    apaga a linha (para desligar, tire a linha do `.env` da VPS);
   - `CHANGELOG_TOKEN` (opcional): segredo com que o deploy publica as notas da
     versão em `PUT /api/changelog/<versão>` (gere com `openssl rand -hex 24`;
     só letras e números). O deploy grava a mesma linha no `.env` da VPS e o
