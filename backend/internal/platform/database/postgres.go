@@ -4,15 +4,35 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-func Connect(databaseURL string) (*pgxpool.Pool, error) {
+// DefaultMaxConns é o tamanho do pool quando o DATABASE_URL não traz
+// pool_max_conns. O padrão do pgx é 4 (ou o número de CPUs): pouco para o chat,
+// os pedidos formavam fila esperando conexão (ver "Pool do banco" na
+// observabilidade). O Postgres aceita 100 conexões por padrão.
+const DefaultMaxConns = 20
+
+// poolConfig lê o DATABASE_URL e aplica o tamanho padrão do pool. Quem define
+// pool_max_conns na URL (maior ou menor) continua mandando.
+func poolConfig(databaseURL string) (*pgxpool.Config, error) {
 	config, err := pgxpool.ParseConfig(databaseURL)
 	if err != nil {
 		return nil, fmt.Errorf("failed to parse database URL: %w", err)
+	}
+	if !strings.Contains(databaseURL, "pool_max_conns=") {
+		config.MaxConns = DefaultMaxConns
+	}
+	return config, nil
+}
+
+func Connect(databaseURL string) (*pgxpool.Pool, error) {
+	config, err := poolConfig(databaseURL)
+	if err != nil {
+		return nil, err
 	}
 
 	ctx, cancel := context.WithTimeout(
@@ -40,8 +60,8 @@ const connectRetryInterval = 500 * time.Millisecond
 // boot da VPS o Postgres do Docker pode levar alguns segundos para aceitar
 // conexões. URL inválida falha na hora.
 func ConnectWithRetry(databaseURL string, wait time.Duration) (*pgxpool.Pool, error) {
-	if _, err := pgxpool.ParseConfig(databaseURL); err != nil {
-		return nil, fmt.Errorf("failed to parse database URL: %w", err)
+	if _, err := poolConfig(databaseURL); err != nil {
+		return nil, err
 	}
 	deadline := time.Now().Add(wait)
 	for {
