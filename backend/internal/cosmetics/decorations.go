@@ -9,7 +9,7 @@ import (
 const DecorationNone = "none"
 
 // DecorationVersion entra na query (?v=...) das URLs imutáveis dos presets.
-const DecorationVersion = "1"
+const DecorationVersion = "2"
 
 // Preset descreve uma moldura pré-definida do catálogo fechado.
 type Preset struct {

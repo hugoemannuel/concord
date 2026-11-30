@@ -99,7 +99,7 @@ describe('SavedProfilesPanel', () => {
       items: [{ ...item('a', 'Anime'), avatar_decoration_id: 'luffy_chapeu_palha' }]
     })
     const html = render()
-    expect(html).toContain('data-decoration="/api/decorations/a_luffy_chapeu_palha?v=1"')
+    expect(html).toContain('data-decoration="/api/decorations/a_luffy_chapeu_palha?v=2"')
     expect(html).toContain('data-animate="never"')
   })
 

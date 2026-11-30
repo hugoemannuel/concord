@@ -36,7 +36,7 @@ describe('DecorationModal', () => {
     )
     expect(html).toContain('data-title="Mudar moldura de avatar"')
     expect(html).toContain('data-xl="true"')
-    expect(html).toContain('data-decoration="/api/decorations/a_fumaca_neon?v=1"')
+    expect(html).toContain('data-decoration="/api/decorations/a_fumaca_neon?v=2"')
     expect(html).toContain('data-animate="always" data-size="96"')
     expect(html).toContain('data-animate="hover" data-size="40"')
     expect(html).toContain('data-animate="hover" data-size="28"')
@@ -59,7 +59,7 @@ describe('DecorationModal', () => {
       />
     )
     expect(html).toContain('Usar padrão do perfil')
-    expect(html).toContain('data-decoration="/api/decorations/a_luffy_chapeu_palha?v=1"')
+    expect(html).toContain('data-decoration="/api/decorations/a_luffy_chapeu_palha?v=2"')
   })
 
   it('em estado busy exibe "Salvando…" e trava os botões', () => {
