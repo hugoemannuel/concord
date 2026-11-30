@@ -118,6 +118,7 @@ vi.mock('./nativeHelper', async () => {
   return {
     nativeHelperExists: () => h.state.helperExists,
     overlayAvatarStore: () => ({ path: () => undefined, onChange: () => {} }),
+    lowerHelperPriority: () => {},
     startNativeHelper: () => {
       const helper = {
         written: [] as string[],

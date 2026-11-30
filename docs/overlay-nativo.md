@@ -26,8 +26,8 @@ com a janela do Electron, que também é o plano B no Windows.
    o app. Fica no log (`%APPDATA%\Concord\logs\audio.log`):
    `overlay: janela nativa falhou (...); usando a do Electron`.
 
-O helper sobe quando a call começa (com o overlay ligado) e fecha quando ela
-acaba; com o jogo fora da frente a janela fica escondida e a thread parada.
+O helper sobe quando a call começa (com o overlay ligado), com prioridade abaixo
+do normal (o jogo vence a disputa por CPU), e fecha quando ela acaba; com o jogo fora da frente a janela fica escondida e a thread parada.
 
 ## Protocolo
 
@@ -75,7 +75,7 @@ Só quando muda (o main corta linhas repetidas). Escondido:
 | `hint` | texto da dica do modo de edição (só editando) |
 | `theme` | cores do tema em vigor; faltou alguma, vale a do tema escuro padrão |
 | `members[].avatar` | arquivo local baixado pelo main; `null` = mostra a inicial |
-| `members[].animated` | o arquivo é GIF animado: anima só enquanto `speaking`, senão fica no 1º quadro |
+| `members[].animated` | o arquivo é GIF animado: anima só enquanto `speaking` (no máximo 10 trocas por segundo, sem mudar a velocidade do GIF), senão fica no 1º quadro |
 | `members[].tag` | etiqueta depois do nome (`VOCÊ` no próprio usuário) |
 | `members[].watching` | assiste à live de quem usa o overlay: olho verde depois dos ícones de mudo |
 | `viewers` | espectadores da live de quem usa o overlay (selo "olho + número" no fim da lista); `null` = sem live ou opção desligada, `0` = live sem ninguém |

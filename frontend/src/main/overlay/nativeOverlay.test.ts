@@ -12,6 +12,7 @@ class FakeChild extends EventEmitter {
   stdin = new PassThrough()
   stdout = new PassThrough()
   stderr = new PassThrough()
+  pid = 777
   killed = false
   written: string[] = []
   constructor() {
@@ -58,6 +59,7 @@ let host: OverlayHost & { failed: ReturnType<typeof vi.fn>; saveLayout: ReturnTy
 let avatarListener: (() => void) | null
 let avatarFile: string | undefined
 const log = vi.fn()
+const lowerPriority = vi.fn()
 
 function make(): ReturnType<typeof createNativeOverlay> {
   return createNativeOverlay(host, {
@@ -68,7 +70,8 @@ function make(): ReturnType<typeof createNativeOverlay> {
         avatarListener = fn
       }
     },
-    log
+    log,
+    lowerPriority
   })
 }
 
@@ -81,6 +84,7 @@ beforeEach(() => {
   avatarListener = null
   avatarFile = undefined
   log.mockReset()
+  lowerPriority.mockReset()
   host = {
     snapshot: () => snapshot,
     editing: () => false,
@@ -96,6 +100,11 @@ afterEach(() => {
 })
 
 describe('overlay nativo', () => {
+  it('sobe o helper com prioridade abaixo do normal: o redesenho nunca disputa CPU com o jogo', () => {
+    make()
+    expect(lowerPriority).toHaveBeenCalledWith(777)
+  })
+
   it('mostra mandando o estado; repetido não reenvia; esconder manda a linha curta', async () => {
     const surface = make()
     surface.show(game)
