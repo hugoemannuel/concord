@@ -3,7 +3,8 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import {
   StreamContextMenu,
   MaestroContextMenu,
-  FriendMenuItems
+  FriendMenuItems,
+  UserVolumeSection
 } from './UserContextMenuSections'
 
 describe('UserContextMenuSections', () => {
@@ -86,5 +87,32 @@ describe('UserContextMenuSections', () => {
       />
     )
     expect(blockedHtml).toContain('Desbloquear')
+  })
+})
+
+const renderVolume = (volume: number): string =>
+  renderToStaticMarkup(
+    <UserVolumeSection
+      label="Volume do usuário"
+      muteLabel="Silenciar"
+      volume={volume}
+      muted={false}
+      onVolumeChange={() => {}}
+      onToggleMute={() => {}}
+    />
+  )
+
+// Issue #652: o volume de cada pessoa vai até 200%.
+describe('UserVolumeSection', () => {
+  it('o controle vai de 0 a 200% e mostra o valor', () => {
+    const html = renderVolume(1.5)
+    expect(html).toContain('max="200"')
+    expect(html).toContain('value="150"')
+    expect(html).toContain('150%')
+  })
+
+  it('acima de 100% o número fica em aviso (reforço); até 100% não', () => {
+    expect(renderVolume(1.5)).toMatch(/text-warning[^>]*>150%/)
+    expect(renderVolume(1)).not.toContain('text-warning')
   })
 })

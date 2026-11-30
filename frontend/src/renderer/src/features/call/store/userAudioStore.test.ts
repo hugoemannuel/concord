@@ -26,12 +26,18 @@ describe('userAudioStore', () => {
     expect(outputVolume(useUserAudioStore.getState().get('ana'))).toBe(1)
   })
 
-  it('ajusta o volume de uma pessoa (0–100%)', async () => {
-    const { useUserAudioStore } = await import('./userAudioStore')
+  // Issue #652: o volume de cada pessoa vai até 200% (acima de 100% é reforço).
+  it('ajusta o volume de uma pessoa (0–200%)', async () => {
+    const { useUserAudioStore, USER_VOLUME_MAX } = await import('./userAudioStore')
     useUserAudioStore.getState().setVolume('ana', 0.4)
     useUserAudioStore.getState().setVolume('bia', 7)
+    useUserAudioStore.getState().setVolume('cau', 1.7)
+    useUserAudioStore.getState().setVolume('dan', -1)
+    expect(USER_VOLUME_MAX).toBe(2)
     expect(useUserAudioStore.getState().get('ana').volume).toBe(0.4)
-    expect(useUserAudioStore.getState().get('bia').volume).toBe(1)
+    expect(useUserAudioStore.getState().get('bia').volume).toBe(2)
+    expect(useUserAudioStore.getState().get('cau').volume).toBe(1.7)
+    expect(useUserAudioStore.getState().get('dan').volume).toBe(0)
   })
 
   it('silenciar só para mim zera o som dela, sem perder o volume escolhido', async () => {

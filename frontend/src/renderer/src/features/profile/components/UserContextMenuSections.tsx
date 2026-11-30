@@ -3,6 +3,7 @@ import { isMaestroIdentity, T18 } from '../../music/lib/music'
 import { useProfileCardStore } from '../store/profileCardStore'
 import { disableMaestro } from '../../music/api/music'
 import { showToast } from '../../../shared/store/toastStore'
+import { USER_VOLUME_MAX } from '../../call/store/userAudioStore'
 
 export const MENU_WIDTH = 232
 
@@ -243,17 +244,18 @@ export function UserVolumeSection({
   onVolumeChange: (vol: number) => void
   onToggleMute: () => void
 }): React.JSX.Element {
+  const percent = Math.round(volume * 100)
   return (
     <>
       <label className="flex flex-col gap-1.5 rounded px-2 py-1.5">
         <span className="text-ds-xs font-semibold text-secondary">
-          {label} · {Math.round(volume * 100)}%
+          {label} · <span className={percent > 100 ? 'text-warning' : undefined}>{percent}%</span>
         </span>
         <input
           type="range"
           min={0}
-          max={100}
-          value={Math.round(volume * 100)}
+          max={USER_VOLUME_MAX * 100}
+          value={percent}
           onChange={(e) => onVolumeChange(Number(e.target.value) / 100)}
           aria-label={label}
           className="accent-brand"

@@ -1,10 +1,14 @@
 import { create } from 'zustand'
 
 // Volume e "silenciar" de cada pessoa, só para mim (como no Discord) —
-// guardado neste PC.
+// guardado neste PC. Vai de 0 a 200%: acima de 100% é reforço, para quem fala
+// baixo (o som sai pelo Web Audio, ver lib/voiceOutput).
+
+/** Teto do volume de uma pessoa (e da transmissão dela): 200%. */
+export const USER_VOLUME_MAX = 2
 
 export interface UserAudio {
-  /** 0–1 */
+  /** 0–2 (1 = 100%). */
   volume: number
   muted: boolean
 }
@@ -54,7 +58,8 @@ export const useUserAudioStore = create<UserAudioState>()((set, get) => {
   return {
     settings: load(),
     get: (userId) => get().settings[userId] ?? DEFAULT,
-    setVolume: (userId, volume) => update(userId, { volume: Math.min(1, Math.max(0, volume)) }),
+    setVolume: (userId, volume) =>
+      update(userId, { volume: Math.min(USER_VOLUME_MAX, Math.max(0, volume)) }),
     toggleMuted: (userId) => update(userId, { muted: !get().get(userId).muted })
   }
 })

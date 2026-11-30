@@ -1,4 +1,4 @@
-import { streamAudioKey, useUserAudioStore } from '../store/userAudioStore'
+import { streamAudioKey, USER_VOLUME_MAX, useUserAudioStore } from '../store/userAudioStore'
 import { AnnotationVisibilityButton } from './AnnotationVisibilityButton'
 import { FullscreenIcon, VolumeIcon, VolumeOffIcon } from '../../../shared/ui/icons'
 import { HOVER_REVEAL } from '../lib/hoverReveal'
@@ -28,7 +28,7 @@ export function StreamVolume({ userId }: { userId: string }): React.JSX.Element 
       <input
         type="range"
         min={0}
-        max={100}
+        max={USER_VOLUME_MAX * 100}
         value={audio.muted ? 0 : volume}
         onChange={(e) => {
           const next = Number(e.target.value)

@@ -1,7 +1,7 @@
 import Modal from '../../../shared/ui/Modal'
 import VolumeSlider from '../../call/components/VolumeSlider'
 import { useCallStore } from '../../call/store/callStore'
-import { useUserAudioStore } from '../../call/store/userAudioStore'
+import { USER_VOLUME_MAX, useUserAudioStore } from '../../call/store/userAudioStore'
 import { useIsGuest } from '../store/guestRosterStore'
 import { GUEST_COPY } from '../lib/guestCopy'
 import GuestBadge from './GuestBadge'
@@ -15,6 +15,7 @@ function PersonVolume({ id, name }: { id: string; name: string }): React.JSX.Ele
       <VolumeSlider
         label={GUEST_COPY.volumeOf(name)}
         value={volume}
+        max={USER_VOLUME_MAX}
         onChange={(v) => useUserAudioStore.getState().setVolume(id, v)}
       />
     </li>
