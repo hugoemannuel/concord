@@ -68,7 +68,8 @@ vi.mock('../../call/store/userAudioStore', () => ({
       setVolume: vi.fn(),
       toggleMuted: vi.fn()
     }),
-  streamAudioKey: (id: string) => `stream:${id}`
+  streamAudioKey: (id: string) => `stream:${id}`,
+  USER_VOLUME_MAX: 2
 }))
 
 vi.mock('../store/userMenuStore', () => ({

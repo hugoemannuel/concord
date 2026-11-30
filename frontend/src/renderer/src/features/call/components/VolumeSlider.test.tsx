@@ -16,4 +16,13 @@ describe('VolumeSlider', () => {
     expect(render(1.2)).toContain('text-warning')
     expect(render(1)).not.toContain('text-warning')
   })
+
+  it('vai até 150% por padrão; o volume de uma pessoa pede 200%', () => {
+    expect(render(1)).toContain('max="150"')
+    const html = renderToStaticMarkup(
+      <VolumeSlider label="Volume de Ana" value={1.8} max={2} onChange={() => {}} />
+    )
+    expect(html).toContain('max="200"')
+    expect(html).toContain('value="180"')
+  })
 })
