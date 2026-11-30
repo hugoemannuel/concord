@@ -188,7 +188,7 @@ func (p Patch) validated() (Patch, error) {
 	if err := user.ValidateTextFields(deref(p.Pronouns.Value), deref(p.Bio.Value), deref(p.StatusText.Value)); err != nil {
 		return Patch{}, err
 	}
-	steps := []func(*Patch) error{(*Patch).cleanColor, (*Patch).cleanLinks, (*Patch).cleanStyle, (*Patch).cleanTheme, (*Patch).cleanMode}
+	steps := []func(*Patch) error{(*Patch).cleanColor, (*Patch).cleanLinks, (*Patch).cleanStyle, (*Patch).cleanTheme, (*Patch).cleanMode, (*Patch).cleanDecoration}
 	for _, step := range steps {
 		if err := step(&p); err != nil {
 			return Patch{}, err
@@ -259,6 +259,22 @@ func (p *Patch) cleanMode() error {
 	return nil
 }
 
+func (p *Patch) cleanDecoration() error {
+	if p.AvatarDecorationID.Value == nil {
+		return nil
+	}
+	v := strings.TrimSpace(*p.AvatarDecorationID.Value)
+	if v == "" {
+		p.AvatarDecorationID.Value = nil
+		return nil
+	}
+	if !cosmetics.ValidMemberDecoration(v) {
+		return user.InvalidProfile("moldura desconhecida")
+	}
+	p.AvatarDecorationID.Value = &v
+	return nil
+}
+
 func set[T any](dst **T, f Field[T]) {
 	if f.Set {
 		*dst = f.Value
@@ -274,16 +290,16 @@ func (p Patch) applyTo(o *Overrides) {
 	set(&o.NameStyle, p.NameStyle)
 	set(&o.ProfileTheme, p.ProfileTheme)
 	set(&o.NameplateMode, p.NameplateMode)
+	set(&o.AvatarDecorationID, p.AvatarDecorationID)
 }
 
 // setMedia troca a imagem e devolve a que estava. Na faixa, enviar liga a
 // imagem própria; apagar a que estava em uso volta a herdar o modo global.
 func (o *Overrides) setMedia(kind MediaKind, url *string) *string {
 	slots := map[MediaKind]**string{
-		MediaAvatar:     &o.AvatarURL,
-		MediaBanner:     &o.BannerURL,
-		MediaNameplate:  &o.NameplateCustomURL,
-		MediaDecoration: &o.AvatarDecorationURL,
+		MediaAvatar:    &o.AvatarURL,
+		MediaBanner:    &o.BannerURL,
+		MediaNameplate: &o.NameplateCustomURL,
 	}
 	slot := slots[kind]
 	old := *slot

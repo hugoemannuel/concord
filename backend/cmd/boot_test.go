@@ -74,17 +74,18 @@ func TestEnvHelpers(t *testing.T) {
 }
 
 func TestLoadEnv(t *testing.T) {
+	loadEnvFrom("arquivo-inexistente.env") // sem .env: só loga
+
 	dir := t.TempDir()
-	t.Chdir(dir)
-	loadEnv() // sem .env: só loga
-	if err := os.WriteFile(filepath.Join(dir, ".env"), []byte("CONCORD_TEST_LOADED=sim\n"), 0o600); err != nil {
+	envPath := filepath.Join(dir, ".env")
+	if err := os.WriteFile(envPath, []byte("CONCORD_TEST_LOADED=sim\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("CONCORD_TEST_LOADED", "")
 	os.Unsetenv("CONCORD_TEST_LOADED")
-	loadEnv()
+	loadEnvFrom(envPath)
 	if os.Getenv("CONCORD_TEST_LOADED") != "sim" {
-		t.Error(".env do diretório atual deveria ser carregado")
+		t.Error(".env deveria ser carregado pelo path")
 	}
 }
 

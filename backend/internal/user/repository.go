@@ -50,7 +50,7 @@ const userColumns = `
 	profile_theme_extras,
 	nameplate_mode,
 	nameplate_url,
-	avatar_decoration_url,
+	avatar_decoration_id,
 	friend_request_policy,
 	allow_server_dms,
 	active,
@@ -62,6 +62,7 @@ const userColumns = `
 
 func scanUser(row pgx.Row) (*User, error) {
 	user := &User{}
+	var decorationID *string
 	err := row.Scan(
 		&user.ID,
 		&user.Username,
@@ -88,7 +89,7 @@ func scanUser(row pgx.Row) (*User, error) {
 		&user.ProfileTheme.Extras,
 		&user.NameplateMode,
 		&user.NameplateCustomURL,
-		&user.AvatarDecorationURL,
+		&decorationID,
 		&user.FriendRequestPolicy,
 		&user.AllowServerDMs,
 		&user.Active,
@@ -104,7 +105,7 @@ func scanUser(row pgx.Row) (*User, error) {
 		user.Links = []ProfileLink{}
 	}
 	user.ProfileTheme.Extras = user.ProfileTheme.Extras.Filled()
-	user.Look = cosmetics.Resolve(user.NameplateMode, user.BannerURL, user.NameplateCustomURL, user.AvatarDecorationURL)
+	user.Look = cosmetics.Resolve(user.NameplateMode, user.BannerURL, user.NameplateCustomURL, decorationID)
 	return user, nil
 }
 

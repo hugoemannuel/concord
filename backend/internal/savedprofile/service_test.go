@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"gin-quickstart/backend/internal/cosmetics"
 	"gin-quickstart/backend/internal/namestyle"
 	"gin-quickstart/backend/internal/profiletheme"
 	"gin-quickstart/backend/internal/user"
@@ -141,6 +142,8 @@ func (p *fakeProfiles) ApplySnapshot(_ context.Context, _ string, s user.Profile
 	p.applied = append(p.applied, s)
 	old := p.me.AvatarURL
 	p.me.DisplayName, p.me.AvatarURL = s.Fields.DisplayName, s.AvatarURL
+	p.me.AvatarDecorationID = s.AvatarDecorationID
+	p.me.AvatarDecorationURL = cosmetics.DecorationURL(s.AvatarDecorationID)
 	copied := *p.me
 	return &copied, []*string{old}, nil
 }
@@ -291,5 +294,38 @@ func TestOverwriteErrors(t *testing.T) {
 	}
 	if _, _, err := s.Overwrite(context.Background(), "22222222-2222-4222-8222-222222222222", "x"); !errors.Is(err, user.ErrUserNotFound) {
 		t.Fatalf("conta que não existe: %v", err)
+	}
+}
+
+func TestSaveOverwriteAndApplyPreserveDecoration(t *testing.T) {
+	s, _, profiles := newTestService()
+	ctx := context.Background()
+	decoA, decoB := "fumaca_neon", "anel_dourado"
+	profiles.me.AvatarDecorationID = &decoA
+
+	sp, err := s.Save(ctx, meID, "ComMoldura")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if sp.AvatarDecorationID == nil || *sp.AvatarDecorationID != decoA {
+		t.Fatalf("Save não guardou moldura: %+v", sp)
+	}
+
+	profiles.me.AvatarDecorationID = &decoB
+	u, _, err := s.Apply(ctx, meID, sp.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if u.AvatarDecorationID == nil || *u.AvatarDecorationID != decoA {
+		t.Fatalf("Apply não restaurou moldura A: %+v", u)
+	}
+
+	profiles.me.AvatarDecorationID = nil
+	updated, _, err := s.Overwrite(ctx, meID, sp.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if updated.AvatarDecorationID != nil {
+		t.Fatalf("Overwrite deveria limpar moldura: %+v", updated)
 	}
 }

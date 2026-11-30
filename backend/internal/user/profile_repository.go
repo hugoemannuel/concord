@@ -78,12 +78,12 @@ func (r *Repository) ApplySnapshot(ctx context.Context, id string, s ProfileSnap
 	return u, old, nil
 }
 
-// swapProfileMedia grava avatar e banner novos e devolve os que estavam.
+// swapProfileMedia grava avatar, banner e moldura novos e devolve avatar/banner que estavam.
 func swapProfileMedia(ctx context.Context, tx pgx.Tx, id string, s ProfileSnapshot) ([]*string, error) {
 	var avatar, banner *string
 	if err := tx.QueryRow(ctx, `SELECT avatar_url, banner_url FROM users WHERE id = $1 FOR UPDATE`, id).Scan(&avatar, &banner); err != nil {
 		return nil, err
 	}
-	_, err := tx.Exec(ctx, `UPDATE users SET avatar_url = $2, banner_url = $3 WHERE id = $1`, id, s.AvatarURL, s.BannerURL)
+	_, err := tx.Exec(ctx, `UPDATE users SET avatar_url = $2, banner_url = $3, avatar_decoration_id = $4 WHERE id = $1`, id, s.AvatarURL, s.BannerURL, s.AvatarDecorationID)
 	return []*string{avatar, banner}, err
 }

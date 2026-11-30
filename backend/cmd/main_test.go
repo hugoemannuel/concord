@@ -62,3 +62,20 @@ func TestMigrationsDirFromEnv(t *testing.T) {
 		t.Fatalf("findMigrationsDir = %q, want migrations.new", got)
 	}
 }
+
+func TestFindDecorationsDir(t *testing.T) {
+	t.Run("usa DECORATIONS_DIR quando definido", func(t *testing.T) {
+		t.Setenv("DECORATIONS_DIR", "decorations.new")
+		if got := findDecorationsDir(); got != "decorations.new" {
+			t.Fatalf("findDecorationsDir = %q, want decorations.new", got)
+		}
+	})
+
+	t.Run("encontra pasta existente quando variavel vazia", func(t *testing.T) {
+		t.Setenv("DECORATIONS_DIR", "")
+		got := findDecorationsDir()
+		if got == "" {
+			t.Fatal("findDecorationsDir retornou vazio")
+		}
+	})
+}

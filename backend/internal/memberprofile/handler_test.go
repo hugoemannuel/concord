@@ -118,13 +118,17 @@ func TestUploadTrocaEApagaAAntiga(t *testing.T) {
 
 func TestResetApagaArquivoDaImagem(t *testing.T) {
 	r, images, st := newRouter(t, "ana")
-	old := "/api/profile-media/deco"
-	st.rows[key(serverUUID, "ana")] = Overrides{AvatarDecorationURL: &old}
-	if w := do(r, http.MethodDelete, "/api/servers/"+serverUUID+"/my-profile/decoration", ""); w.Code != http.StatusOK {
+	old := "/api/profile-media/faixa"
+	mode := "custom"
+	st.rows[key(serverUUID, "ana")] = Overrides{NameplateMode: &mode, NameplateCustomURL: &old}
+	if w := do(r, http.MethodDelete, "/api/servers/"+serverUUID+"/my-profile/nameplate", ""); w.Code != http.StatusOK {
 		t.Fatalf("%d", w.Code)
 	}
 	if len(images.removed) != 1 || images.removed[0] != old {
 		t.Fatalf("%v", images.removed)
+	}
+	if w := do(r, http.MethodPost, "/api/servers/"+serverUUID+"/my-profile/decoration", ""); w.Code != http.StatusNotFound {
+		t.Fatalf("upload de moldura deveria dar 404, veio %d", w.Code)
 	}
 }
 

@@ -31,7 +31,7 @@ func ProfileRoutes(router *gin.RouterGroup, handler *ProfileHandler, authMiddlew
 		users.POST("/me/nameplate", handler.UploadNameplate)
 		users.DELETE("/me/nameplate", handler.DeleteNameplate)
 		users.PUT("/me/nameplate-mode", handler.SetNameplateMode)
-		users.POST("/me/decoration", handler.UploadDecoration)
+		users.PUT("/me/decoration", handler.SetDecoration)
 		users.DELETE("/me/decoration", handler.DeleteDecoration)
 	}
 

@@ -82,14 +82,14 @@ func TestCosmeticsDB(t *testing.T) {
 		t.Errorf("banner removido, faixa %s", val(u.NameplateURL))
 	}
 
-	u, _, err = repo.SetDecoration(ctx, id, str("/api/profile-media/a_d"))
+	u, err = repo.SetDecorationID(ctx, id, str("fumaca_neon"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if val(u.AvatarDecorationURL) != "/api/profile-media/a_d" {
-		t.Errorf("moldura %s", val(u.AvatarDecorationURL))
+	if val(u.AvatarDecorationID) != "fumaca_neon" || val(u.AvatarDecorationURL) != "/api/decorations/a_fumaca_neon?v=1" {
+		t.Errorf("moldura %s (%s)", val(u.AvatarDecorationID), val(u.AvatarDecorationURL))
 	}
-	if p := u.Public("online"); val(p.AvatarDecorationURL) != "/api/profile-media/a_d" {
+	if p := u.Public("online"); val(p.AvatarDecorationURL) != "/api/decorations/a_fumaca_neon?v=1" {
 		t.Errorf("perfil público sem a moldura")
 	}
 }

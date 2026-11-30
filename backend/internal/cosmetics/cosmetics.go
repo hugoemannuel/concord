@@ -1,6 +1,6 @@
 // Package cosmetics é a faixa (imagem atrás do nome nas listas) e a moldura do
-// avatar (#482). Os modos daqui têm de ser os mesmos do app (frontend
-// lib/cosmetics.ts; um teste de lá confere a lista).
+// avatar (#482, #molduras-preset). Os modos daqui têm de ser os mesmos do app
+// (frontend lib/cosmetics.ts; um teste de lá confere a lista).
 package cosmetics
 
 import (
@@ -23,10 +23,11 @@ const (
 
 func ValidMode(m string) bool { return slices.Contains(Modes, m) }
 
-// Look é o que os outros veem: a URL efetiva da faixa e a moldura. Embutido
-// nos structs de usuário, sai achatado no JSON (ausente = não tem).
+// Look é o que os outros veem: a URL efetiva da faixa, o preset e a URL da
+// moldura. Embutido nos structs de usuário, sai achatado no JSON.
 type Look struct {
 	NameplateURL        *string `json:"nameplate_url,omitempty"`
+	AvatarDecorationID  *string `json:"avatar_decoration_id,omitempty"`
 	AvatarDecorationURL *string `json:"avatar_decoration_url,omitempty"`
 }
 
@@ -41,15 +42,19 @@ func NameplateExpr(alias string) string {
 
 // Expr monta o Look de `alias` em JSON; escaneia direto num Look.
 func Expr(alias string) string {
+	idCol := alias + ".avatar_decoration_id"
 	return fmt.Sprintf(
-		`jsonb_build_object('nameplate_url', %s, 'avatar_decoration_url', %s.avatar_decoration_url)`,
-		NameplateExpr(alias), alias,
+		`jsonb_build_object('nameplate_url', %s, 'avatar_decoration_id', %s, 'avatar_decoration_url', %s)`,
+		NameplateExpr(alias), idCol, DecorationURLExpr(idCol),
 	)
 }
 
-// Resolve é a mesma regra do NameplateExpr, para quem já tem as colunas em Go.
-func Resolve(mode string, bannerURL, customURL, decorationURL *string) Look {
-	look := Look{AvatarDecorationURL: decorationURL}
+// Resolve é a mesma regra do NameplateExpr + DecorationURL, para quem já tem as colunas em Go.
+func Resolve(mode string, bannerURL, customURL, decorationID *string) Look {
+	look := Look{
+		AvatarDecorationID:  DecorationID(decorationID),
+		AvatarDecorationURL: DecorationURL(decorationID),
+	}
 	switch mode {
 	case ModeBanner:
 		look.NameplateURL = bannerURL

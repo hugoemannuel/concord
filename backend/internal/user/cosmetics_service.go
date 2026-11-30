@@ -2,21 +2,38 @@ package user
 
 import (
 	"context"
+	"strings"
 
 	"gin-quickstart/backend/internal/cosmetics"
 )
 
-// Faixa e moldura (#482): as imagens e o modo da faixa. Cada mudança avisa os
-// outros clientes (user:update), como avatar e banner.
+// Faixa e moldura (#482, #molduras-preset): a faixa (upload + modo) e o
+// preset da moldura. Cada mudança avisa os outros clientes (user:update).
 
 // SetNameplate grava a imagem própria da faixa (nil apaga) e devolve a antiga.
 func (s *ProfileService) SetNameplate(ctx context.Context, userID string, url *string) (*User, *string, error) {
 	return s.swap(ctx, userID, url, s.repo.SetNameplate)
 }
 
-// SetDecoration grava a moldura do avatar (nil tira) e devolve a antiga.
-func (s *ProfileService) SetDecoration(ctx context.Context, userID string, url *string) (*User, *string, error) {
-	return s.swap(ctx, userID, url, s.repo.SetDecoration)
+// SetDecoration grava o preset da moldura do avatar (nil tira).
+func (s *ProfileService) SetDecoration(ctx context.Context, userID string, presetID *string) (*User, error) {
+	if presetID != nil {
+		trimmed := strings.TrimSpace(*presetID)
+		if trimmed == "" {
+			presetID = nil
+		} else {
+			presetID = &trimmed
+			if !cosmetics.ValidDecoration(trimmed) {
+				return nil, invalid("moldura desconhecida")
+			}
+		}
+	}
+	u, err := s.repo.SetDecorationID(ctx, userID, presetID)
+	if err != nil {
+		return nil, notFound(err)
+	}
+	s.publish(u)
+	return u, nil
 }
 
 // SetNameplateMode troca o modo da faixa. "custom" exige uma imagem própria

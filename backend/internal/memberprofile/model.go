@@ -31,7 +31,9 @@ type Overrides struct {
 	NameplateMode *string `json:"nameplate_mode,omitempty"`
 	// NameplateURL: a faixa efetiva quando ela depende do perfil do servidor
 	// (calculada na leitura, não é coluna).
-	NameplateURL        *string `json:"nameplate_url,omitempty"`
+	NameplateURL *string `json:"nameplate_url,omitempty"`
+	// AvatarDecorationID: null = herda, "none" = desliga no servidor, "<id>" = preset.
+	AvatarDecorationID  *string `json:"avatar_decoration_id,omitempty"`
 	AvatarDecorationURL *string `json:"avatar_decoration_url,omitempty"`
 	// NameplateCustomURL: a imagem própria guardada. Como no perfil global, só a
 	// própria pessoa vê (SelfOverrides).
@@ -50,7 +52,7 @@ func (o Overrides) Empty() bool {
 	return o.AvatarURL == nil && o.BannerURL == nil && o.BannerColor == nil &&
 		o.Pronouns == nil && o.Bio == nil && o.StatusText == nil && o.Links == nil &&
 		o.NameStyle == nil && o.ProfileTheme == nil && o.NameplateMode == nil &&
-		o.NameplateCustomURL == nil && o.AvatarDecorationURL == nil
+		o.NameplateCustomURL == nil && o.AvatarDecorationID == nil
 }
 
 // View é o que o editor de Configurações → Perfis precisa de um servidor.
@@ -97,17 +99,17 @@ type Patch struct {
 	Bio           Field[string]             `json:"bio"`
 	StatusText    Field[string]             `json:"status_text"`
 	Links         Field[[]user.ProfileLink] `json:"links"`
-	NameStyle     Field[namestyle.Style]    `json:"name_style"`
-	ProfileTheme  Field[profiletheme.Theme] `json:"profile_theme"`
-	NameplateMode Field[string]             `json:"nameplate_mode"`
+	NameStyle          Field[namestyle.Style]    `json:"name_style"`
+	ProfileTheme       Field[profiletheme.Theme] `json:"profile_theme"`
+	NameplateMode      Field[string]             `json:"nameplate_mode"`
+	AvatarDecorationID Field[string]             `json:"avatar_decoration_id"`
 }
 
 // MediaKind é cada imagem do perfil do servidor.
 type MediaKind string
 
 const (
-	MediaAvatar     MediaKind = "avatar"
-	MediaBanner     MediaKind = "banner"
-	MediaNameplate  MediaKind = "nameplate"
-	MediaDecoration MediaKind = "decoration"
+	MediaAvatar    MediaKind = "avatar"
+	MediaBanner    MediaKind = "banner"
+	MediaNameplate MediaKind = "nameplate"
 )

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 
+	"gin-quickstart/backend/internal/cosmetics"
 	"gin-quickstart/backend/internal/user"
 
 	"github.com/jackc/pgx/v5"
@@ -20,17 +21,18 @@ func NewRepository(db *pgxpool.Pool) *Repository {
 }
 
 // columns e scan andam juntos: a ordem das colunas é a do Scan.
-const columns = `id, name, avatar_url, banner_url, fields, created_at, updated_at`
+const columns = `id, name, avatar_url, banner_url, avatar_decoration_id, fields, created_at, updated_at`
 
 func scan(row pgx.Row) (*SavedProfile, error) {
 	sp := &SavedProfile{}
-	err := row.Scan(&sp.ID, &sp.Name, &sp.AvatarURL, &sp.BannerURL, &sp.Fields, &sp.CreatedAt, &sp.UpdatedAt)
+	err := row.Scan(&sp.ID, &sp.Name, &sp.AvatarURL, &sp.BannerURL, &sp.AvatarDecorationID, &sp.Fields, &sp.CreatedAt, &sp.UpdatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
 	}
 	if err != nil {
 		return nil, err
 	}
+	sp.AvatarDecorationURL = cosmetics.DecorationURL(sp.AvatarDecorationID)
 	return sp, nil
 }
 
@@ -63,9 +65,9 @@ func (r *Repository) Create(ctx context.Context, userID, name string, snap user.
 		}
 		var err error
 		sp, err = scan(tx.QueryRow(ctx, `
-			INSERT INTO saved_profiles (user_id, name, avatar_url, banner_url, fields)
-			VALUES ($1, $2, $3, $4, $5)
-			RETURNING `+columns, userID, name, snap.AvatarURL, snap.BannerURL, snap.Fields))
+			INSERT INTO saved_profiles (user_id, name, avatar_url, banner_url, avatar_decoration_id, fields)
+			VALUES ($1, $2, $3, $4, $5, $6)
+			RETURNING `+columns, userID, name, snap.AvatarURL, snap.BannerURL, snap.AvatarDecorationID, snap.Fields))
 		return nameTaken(err)
 	})
 	return sp, err
@@ -114,9 +116,9 @@ func (r *Repository) Overwrite(ctx context.Context, userID, id string, snap user
 			return err
 		}
 		sp, err = scan(tx.QueryRow(ctx, `
-			UPDATE saved_profiles SET avatar_url = $3, banner_url = $4, fields = $5, updated_at = NOW()
+			UPDATE saved_profiles SET avatar_url = $3, banner_url = $4, avatar_decoration_id = $5, fields = $6, updated_at = NOW()
 			WHERE id = $1 AND user_id = $2
-			RETURNING `+columns, id, userID, snap.AvatarURL, snap.BannerURL, snap.Fields))
+			RETURNING `+columns, id, userID, snap.AvatarURL, snap.BannerURL, snap.AvatarDecorationID, snap.Fields))
 		return err
 	})
 	if err != nil {

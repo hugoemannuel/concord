@@ -240,6 +240,7 @@ func TestValidacoesIguaisAsDoGlobal(t *testing.T) {
 		"estilo":      `{"name_style":{"font":"nao-existe","effect":"none","colors":[]}}`,
 		"tema":        `{"profile_theme":{"border":"nao-existe","border_colors":[],"background":"default","background_colors":[],"effect":"none"}}`,
 		"modo":        `{"nameplate_mode":"nao-existe"}`,
+		"moldura":     `{"avatar_decoration_id":"nao-existe"}`,
 	}
 	for name, raw := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -366,5 +367,37 @@ func TestImagemPropriaSoNaVisaoDaPessoa(t *testing.T) {
 	self, _ := json.Marshal(SelfOverrides{Overrides: o, NameplateCustomURL: &url})
 	if !strings.Contains(string(self), url) {
 		t.Fatalf("a pessoa precisa ver: %s", self)
+	}
+}
+
+func TestMolduraNoServidorTresEstados(t *testing.T) {
+	e := newEnv(permission.DefaultEveryone)
+	ctx := context.Background()
+
+	// Preset válido grava e cria perfil no servidor.
+	view, err := e.svc.Update(ctx, "s1", "ana", patchOf(t, `{"avatar_decoration_id":"fumaca_neon"}`))
+	if err != nil || !view.HasProfile || view.Profile.AvatarDecorationID == nil || *view.Profile.AvatarDecorationID != "fumaca_neon" {
+		t.Fatalf("preset: %+v %v", view, err)
+	}
+
+	// "none" desliga a moldura só neste servidor.
+	view, err = e.svc.Update(ctx, "s1", "ana", patchOf(t, `{"avatar_decoration_id":"none"}`))
+	if err != nil || !view.HasProfile || view.Profile.AvatarDecorationID == nil || *view.Profile.AvatarDecorationID != cosmetics.DecorationNone {
+		t.Fatalf("none: %+v %v", view, err)
+	}
+
+	// "" ou null volta a herdar (apaga linha vazia).
+	view, err = e.svc.Update(ctx, "s1", "ana", patchOf(t, `{"avatar_decoration_id":""}`))
+	if err != nil || view.HasProfile {
+		t.Fatalf("vazio deveria herdar: %+v %v", view, err)
+	}
+
+	view, err = e.svc.Update(ctx, "s1", "ana", patchOf(t, `{"avatar_decoration_id":"anel_dourado"}`))
+	if err != nil || !view.HasProfile {
+		t.Fatalf("estático: %+v %v", view, err)
+	}
+	view, err = e.svc.Update(ctx, "s1", "ana", patchOf(t, `{"avatar_decoration_id":null}`))
+	if err != nil || view.HasProfile {
+		t.Fatalf("null deveria herdar: %+v %v", view, err)
 	}
 }

@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
-	"strings"
 	"testing"
 )
 
@@ -13,6 +12,7 @@ type selfView struct {
 	NameplateMode       string  `json:"nameplate_mode"`
 	NameplateURL        *string `json:"nameplate_url"`
 	NameplateCustomURL  *string `json:"nameplate_custom_url"`
+	AvatarDecorationID  *string `json:"avatar_decoration_id"`
 	AvatarDecorationURL *string `json:"avatar_decoration_url"`
 	BannerURL           *string `json:"banner_url"`
 }
@@ -98,19 +98,36 @@ func TestNameplateModeRejectsInvalid(t *testing.T) {
 	}
 }
 
-func TestUploadDecorationGIF(t *testing.T) {
+func TestSetDecorationPresetAndDelete(t *testing.T) {
 	env := newProfileEnv(t)
-	v := decodeSelf(t, env.upload(t, "/api/users/me/decoration", map[string][]byte{"file": gifData(), "static": pngData()}))
-	if !strings.HasPrefix(val(v.AvatarDecorationURL), "/api/profile-media/a_") {
-		t.Errorf("moldura = %s", val(v.AvatarDecorationURL))
+	if rec := env.do(t, http.MethodPost, "/api/users/me/decoration", nil, ""); rec.Code != http.StatusNotFound {
+		t.Errorf("POST upload antigo deveria sumir: status %d", rec.Code)
+	}
+	if rec := env.do(t, http.MethodPut, "/api/users/me/decoration", []byte(`{"preset_id":"invalido"}`), "application/json"); rec.Code != http.StatusBadRequest {
+		t.Errorf("preset inválido: status %d", rec.Code)
+	}
+	if rec := env.do(t, http.MethodPut, "/api/users/me/decoration", []byte(`{`), "application/json"); rec.Code != http.StatusBadRequest {
+		t.Errorf("json inválido: status %d", rec.Code)
+	}
+	v := decodeSelf(t, env.do(t, http.MethodPut, "/api/users/me/decoration", []byte(`{"preset_id":"fumaca_neon"}`), "application/json"))
+	if val(v.AvatarDecorationID) != "fumaca_neon" || val(v.AvatarDecorationURL) != "/api/decorations/a_fumaca_neon?v=1" {
+		t.Errorf("moldura = id=%s url=%s", val(v.AvatarDecorationID), val(v.AvatarDecorationURL))
 	}
 	last := env.events.published[len(env.events.published)-1]
 	if val(last.AvatarDecorationURL) != val(v.AvatarDecorationURL) {
 		t.Errorf("user:update sem a moldura")
 	}
 	off := decodeSelf(t, env.do(t, http.MethodDelete, "/api/users/me/decoration", nil, ""))
-	if off.AvatarDecorationURL != nil {
+	if off.AvatarDecorationID != nil || off.AvatarDecorationURL != nil {
 		t.Errorf("moldura não saiu: %s", val(off.AvatarDecorationURL))
+	}
+	vStatic := decodeSelf(t, env.do(t, http.MethodPut, "/api/users/me/decoration", []byte(`{"preset_id":"anel_dourado"}`), "application/json"))
+	if val(vStatic.AvatarDecorationURL) != "/api/decorations/anel_dourado?v=1" {
+		t.Errorf("estática = %s", val(vStatic.AvatarDecorationURL))
+	}
+	cleared := decodeSelf(t, env.do(t, http.MethodPut, "/api/users/me/decoration", []byte(`{"preset_id":""}`), "application/json"))
+	if cleared.AvatarDecorationID != nil || cleared.AvatarDecorationURL != nil {
+		t.Errorf("string vazia deveria limpar: %+v", cleared)
 	}
 }
 

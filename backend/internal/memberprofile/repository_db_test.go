@@ -378,10 +378,9 @@ func TestMediaInUse(t *testing.T) {
 	ana := newUser(t, db)
 	srv := newServer(t, db, ana)
 	urls := map[string]func(o *memberprofile.Overrides, u *string){
-		"avatar":  func(o *memberprofile.Overrides, u *string) { o.AvatarURL = u },
-		"banner":  func(o *memberprofile.Overrides, u *string) { o.BannerURL = u },
-		"faixa":   func(o *memberprofile.Overrides, u *string) { o.NameplateCustomURL = u },
-		"moldura": func(o *memberprofile.Overrides, u *string) { o.AvatarDecorationURL = u },
+		"avatar": func(o *memberprofile.Overrides, u *string) { o.AvatarURL = u },
+		"banner": func(o *memberprofile.Overrides, u *string) { o.BannerURL = u },
+		"faixa":  func(o *memberprofile.Overrides, u *string) { o.NameplateCustomURL = u },
 	}
 	for name, set := range urls {
 		url := "/api/profile-media/" + uuid.NewString()
