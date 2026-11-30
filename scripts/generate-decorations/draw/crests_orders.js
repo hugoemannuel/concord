@@ -1,7 +1,7 @@
 import { CX, CY, TAU, hexToRgba } from './core.js'
 import {
   drawSymmetric, drawAuraHalo, drawPaintedMist, drawBeveledRing,
-  drawFacetedGem, drawCrestPlaque, drawSculptedWing, metalGrad
+  drawFacetedGem, drawCrestPlaque, drawSculptedWing, metalGrad, RING_R
 } from './crest_core.js'
 import {
   drawBoneJaw, drawCurlingTentacle, drawRibbedFeatherWing,
@@ -58,7 +58,7 @@ const ORDER_SPECS = {
   }
 }
 
-/** Ornamentos esculpidos em Bézier e nervuras metálicas por ordem/região. */
+/** Ornamentos esculpidos em Bézier e nervuras metálicas por ordem/região (R=96.5). */
 function drawOrderOrnaments(ctx, ph, spec) {
   const pulse = 0.5 + 0.5 * Math.sin(ph)
   switch (spec.style) {
@@ -68,7 +68,7 @@ function drawOrderOrnaments(ctx, ph, spec) {
         ctx.save()
         ctx.translate(CX, CY)
         ctx.rotate(a)
-        drawSculptedWing(ctx, [[-8, -82], [0, -108], [8, -82]], {
+        drawSculptedWing(ctx, [[-8, -100], [0, -126], [8, -100]], {
           light: spec.l, mid: spec.m, dark: spec.d, energy: spec.glow
         })
         ctx.restore()
@@ -77,100 +77,100 @@ function drawOrderOrnaments(ctx, ph, spec) {
     case 'crescent':
       drawSymmetric(ctx, (c) => {
         c.beginPath()
-        c.moveTo(156, 22)
-        c.bezierCurveTo(226, 48, 232, 114, 212, 158)
-        c.lineTo(186, 158)
-        c.bezierCurveTo(202, 128, 200, 74, 156, 22)
+        c.moveTo(154, 8)
+        c.bezierCurveTo(232, 28, 238, 114, 222, 172)
+        c.lineTo(198, 172)
+        c.bezierCurveTo(216, 138, 216, 68, 154, 8)
         c.closePath()
-        c.fillStyle = metalGrad(c, 154, 22, 226, 158, spec.l, spec.m, spec.d)
+        c.fillStyle = metalGrad(c, 150, 8, 230, 172, spec.l, spec.m, spec.d)
         c.fill()
         c.lineWidth = 2
         c.strokeStyle = '#09090b'
         c.stroke()
-        drawSculptedWing(c, [[168, 166], [208, 156, 198, 188], [166, 198]], {
+        drawSculptedWing(c, [[186, 178], [222, 170, 214, 202], [182, 212]], {
           light: spec.l, mid: spec.m, dark: spec.d, energy: spec.glow
         })
       })
       break
     case 'dragon':
       drawSymmetric(ctx, (c) => {
-        drawSculptedWing(c, [[160, 42], [228, 22], [218, 78], [186, 90]], {
+        drawSculptedWing(c, [[180, 36], [236, 16], [228, 72], [198, 86]], {
           light: spec.l, mid: spec.m, dark: spec.d, energy: spec.glow
         })
-        drawRibbedFeatherWing(c, -Math.PI * 0.14, Math.PI * 0.22, 76, 112, 4, {
+        drawRibbedFeatherWing(c, -Math.PI * 0.16, Math.PI * 0.20, 96, 126, 4, {
           light: spec.l, mid: spec.m, dark: spec.d, energy: spec.glow, sweepDir: 1
         })
       })
-      drawBoneJaw(ctx, 40, 1, { width: 24, toothCount: 4, light: '#fef3c7', mid: '#d6d3d1', dark: '#57534e' })
+      drawBoneJaw(ctx, 24, 1, { width: 28, toothCount: 5, light: '#fef3c7', mid: '#d6d3d1', dark: '#57534e' })
       break
     case 'tentacle':
       drawSymmetric(ctx, (c) => {
         drawCurlingTentacle(c, [
-          [176, 164], [216, 124], [224, 54], [202, 28], [190, 42]
+          [196, 184], [232, 142], [238, 68], [216, 38], [204, 52]
         ], { w0: 14, cLight: spec.l, cMid: spec.m, cDark: spec.d })
       })
-      drawBoneJaw(ctx, 42, 1, { width: 22, toothCount: 4, light: spec.l, mid: spec.m, dark: spec.d })
+      drawBoneJaw(ctx, 24, 1, { width: 26, toothCount: 4, light: spec.l, mid: spec.m, dark: spec.d })
       break
     case 'ice':
       drawSymmetric(ctx, (c) => {
-        drawRibbedFeatherWing(c, -Math.PI * 0.34, Math.PI * 0.14, 76, 114, 6, {
+        drawRibbedFeatherWing(c, -Math.PI * 0.36, Math.PI * 0.14, 96, 128, 6, {
           light: '#ffffff', mid: spec.m, dark: spec.d, energy: spec.glow, sweepDir: -1
         })
-        drawSculptedWing(c, [[182, 148], [218, 168], [190, 196], [168, 174]], {
+        drawSculptedWing(c, [[202, 160], [236, 182], [210, 212], [186, 190]], {
           light: '#ffffff', mid: spec.m, dark: spec.d
         })
       })
       break
     case 'hextech':
       drawSymmetric(ctx, (c) => {
-        drawSculptedWing(c, [[178, 62], [216, 52, 224, 96], [194, 106]], {
+        drawSculptedWing(c, [[198, 54], [234, 46, 238, 92], [212, 102]], {
           light: spec.l, mid: spec.m, dark: spec.d, energy: spec.glow
         })
-        drawSculptedWing(c, [[192, 124], [222, 134, 212, 174], [176, 168]], {
+        drawSculptedWing(c, [[210, 136], [238, 146, 228, 192], [194, 184]], {
           light: spec.l, mid: spec.m, dark: spec.d, energy: spec.glow
         })
-        drawVoluteScroll(c, 194, 114, 7, -1, { light: spec.l, mid: spec.m, dark: spec.d })
-        drawFacetedGem(c, 206, 114, 7.5, 10.5, {
+        drawVoluteScroll(c, 216, 118, 7.5, -1, { light: spec.l, mid: spec.m, dark: spec.d })
+        drawFacetedGem(c, 226, 118, 7, 10, {
           light: '#ffffff', mid: spec.gem, dark: spec.d, glow: spec.glow, shape: 'hex', ph
         })
       })
       break
     case 'chemtech':
       drawSymmetric(ctx, (c) => {
-        drawSculptedWing(c, [[178, 66], [220, 48, 222, 108], [192, 118]], {
+        drawSculptedWing(c, [[198, 58], [236, 44, 238, 102], [210, 114]], {
           light: spec.l, mid: spec.m, dark: spec.d, energy: spec.glow
         })
-        drawFacetedGem(c, 202, 142, 7.5, 10.5, {
+        drawFacetedGem(c, 222, 144, 7.5, 10.5, {
           light: '#ecfccb', mid: spec.gem, dark: spec.d, glow: spec.glow, shape: 'hex', ph
         })
       })
       break
     case 'celestial':
       drawSymmetric(ctx, (c) => {
-        drawRibbedFeatherWing(c, -Math.PI * 0.34, Math.PI * 0.24, 76, 113, 6, {
+        drawRibbedFeatherWing(c, -Math.PI * 0.36, Math.PI * 0.22, 96, 128, 6, {
           light: spec.l, mid: spec.m, dark: spec.d, energy: spec.glow, sweepDir: -1
         })
       })
-      drawFacetedGem(ctx, CX, 200, 10.5, 12.5, {
+      drawFacetedGem(ctx, CX, 218, 10.5, 12.5, {
         light: '#ffffff', mid: spec.gem, dark: spec.d, glow: spec.glow, shape: 'diamond', ph
       })
       break
     case 'crystal':
       drawSymmetric(ctx, (c) => {
-        drawFacetedGem(c, 198, 78, 9.5, 17, {
+        drawFacetedGem(c, 218, 72, 9, 16, {
           light: '#ffffff', mid: spec.gem, dark: spec.d, glow: spec.glow, shape: 'kite', ph
         })
-        drawFacetedGem(c, 204, 132, 8.5, 14.5, {
+        drawFacetedGem(c, 224, 134, 8, 14, {
           light: '#ffffff', mid: spec.m, dark: spec.d, glow: spec.glow, shape: 'diamond', ph
         })
       })
       break
     case 'samurai':
       drawSymmetric(ctx, (c) => {
-        drawSculptedWing(c, [[130, 38], [186, 16], [172, 42], [138, 46]], {
+        drawSculptedWing(c, [[130, 24], [188, 6], [174, 28], [138, 32]], {
           light: '#fef08a', mid: '#d97706', dark: '#451a03', energy: spec.glow
         })
-        drawSculptedWing(c, [[190, 84], [220, 96], [216, 142], [188, 142]], {
+        drawSculptedWing(c, [[208, 80], [238, 92], [234, 142], [206, 142]], {
           light: spec.l, mid: spec.m, dark: spec.d
         })
       })
@@ -178,31 +178,31 @@ function drawOrderOrnaments(ctx, ph, spec) {
     case 'valkyrie':
     case 'raven':
       drawSymmetric(ctx, (c) => {
-        drawRibbedFeatherWing(c, -Math.PI * 0.36, Math.PI * 0.16, 76, 115, 6, {
+        drawRibbedFeatherWing(c, -Math.PI * 0.38, Math.PI * 0.16, 96, 128, 6, {
           light: spec.l, mid: spec.m, dark: spec.d, energy: spec.glow, sweepDir: -1
         })
-        drawVoluteScroll(c, 184, 122, 7.5, -1, { light: spec.l, mid: spec.m, dark: spec.d })
+        drawVoluteScroll(c, 212, 126, 7.5, -1, { light: spec.l, mid: spec.m, dark: spec.d })
       })
       break
     case 'storm':
       drawSymmetric(ctx, (c) => {
-        drawRibbedFeatherWing(c, -Math.PI * 0.34, 0.0, 76, 114, 5, {
+        drawRibbedFeatherWing(c, -Math.PI * 0.36, 0.0, 96, 126, 5, {
           light: spec.l, mid: spec.m, dark: spec.d, energy: spec.glow, sweepDir: -1
         })
         c.strokeStyle = hexToRgba(spec.glow, 0.78 + pulse * 0.22)
         c.lineWidth = 2.6
         c.beginPath()
-        c.moveTo(196, 114); c.lineTo(216, 130); c.lineTo(202, 144); c.lineTo(214, 168)
+        c.moveTo(214, 116); c.lineTo(234, 132); c.lineTo(220, 148); c.lineTo(232, 172)
         c.stroke()
       })
       break
     case 'runic':
     default:
       drawSymmetric(ctx, (c) => {
-        drawSculptedWing(c, [[188, 82], [216, 72, 218, 116], [190, 120]], {
+        drawSculptedWing(c, [[206, 80], [235, 70, 236, 118], [208, 122]], {
           light: spec.l, mid: spec.m, dark: spec.d
         })
-        drawSculptedWing(c, [[188, 128], [214, 144, 200, 174], [178, 158]], {
+        drawSculptedWing(c, [[206, 134], [234, 150, 218, 186], [194, 168]], {
           light: spec.l, mid: spec.m, dark: spec.d
         })
       })
@@ -221,10 +221,10 @@ export function drawElosBrasoes(ctx, item, phase) {
 
   const pulse = 0.5 + 0.5 * Math.sin(ph)
   if (spec.glow) {
-    drawAuraHalo(ctx, { color: spec.glow, innerR: 64, outerR: 114, alpha: 0.44 + pulse * 0.14 })
+    drawAuraHalo(ctx, { color: spec.glow, innerR: 84, outerR: 124, alpha: 0.44 + pulse * 0.14 })
     if (item.animated) {
       drawPaintedMist(ctx, ph, {
-        primary: spec.glow, secondary: spec.gem, count: 6, baseR: 90, spread: 16, alpha: 0.48
+        primary: spec.glow, secondary: spec.gem, count: 6, baseR: 97, spread: 16, alpha: 0.48
       })
     }
   }
@@ -232,18 +232,18 @@ export function drawElosBrasoes(ctx, item, phase) {
   drawOrderOrnaments(ctx, ph, spec)
 
   drawBeveledRing(ctx, {
-    r: 76, width: 10, light: spec.l, mid: spec.m, dark: spec.d,
+    r: RING_R, width: 10, light: spec.l, mid: spec.m, dark: spec.d,
     notches: 8, rivets: spec.style === 'hextech' || spec.style === 'runic' ? 8 : 4,
     glowColor: spec.glow, glowAlpha: 0.4
   })
 
-  drawFacetedGem(ctx, CX, 31, 8.5, 12.5, {
+  drawFacetedGem(ctx, CX, 18, 8, 12, {
     light: '#ffffff', mid: spec.gem, dark: spec.d, glow: spec.glow, shape: 'kite', ph
   })
 
   if (spec.plaque) {
     drawCrestPlaque(ctx, {
-      y: 198, halfW: 29, halfH: 11.5, light: spec.l, mid: spec.m, dark: spec.d,
+      y: 217, halfW: 32, halfH: 11.5, light: spec.l, mid: spec.m, dark: spec.d,
       gemMid: spec.gem, gemLight: '#ffffff', ph
     })
   }
@@ -251,7 +251,7 @@ export function drawElosBrasoes(ctx, item, phase) {
   if (spec.glow && item.animated) {
     for (let i = 0; i < 4; i++) {
       const a = ph + (i * Math.PI) / 2
-      drawEnergySpark(ctx, CX + Math.cos(a) * 96, CY + Math.sin(a) * 96, 5 + pulse * 2.5, spec.glow, 0.8)
+      drawEnergySpark(ctx, CX + Math.cos(a) * 102, CY + Math.sin(a) * 102, 5 + pulse * 2.5, spec.glow, 0.8)
     }
   }
 }

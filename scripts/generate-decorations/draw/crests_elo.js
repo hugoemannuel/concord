@@ -1,7 +1,7 @@
-import { CX, CY, hexToRgba } from './core.js'
+import { CX, CY, TAU, hexToRgba } from './core.js'
 import {
   drawSymmetric, drawAuraHalo, drawPaintedMist, drawBeveledRing,
-  drawFacetedGem, drawCrestPlaque, drawSculptedWing
+  drawFacetedGem, drawCrestPlaque, drawSculptedWing, metalGrad, RING_R
 } from './crest_core.js'
 import { drawRibbedFeatherWing, drawVoluteScroll, drawEnergySpark } from './crest_ornaments.js'
 
@@ -18,71 +18,122 @@ const ELO_CONFIGS = {
   elo_desafiante: { l: '#fef9c3', m: '#d97706', d: '#451a03', glow: '#38bdf8', gem: '#22d3ee', tier: 10 }
 }
 
-/** Desenha os 10 brasões ranqueados estilo LoL (Ferro a Desafiante) com curvatura esculpida. */
+/** Desenha os 10 brasões ranqueados estilo LoL (Ferro a Desafiante) contornando perfeitamente o avatar (R=96.5). */
 export function drawRankedElo(ctx, item, ph) {
   const cfg = ELO_CONFIGS[item.motif]
   if (!cfg) return false
 
   const pulse = 0.5 + 0.5 * Math.sin(ph)
   if (cfg.glow) {
-    drawAuraHalo(ctx, { color: cfg.glow, innerR: 64, outerR: 114, alpha: 0.36 + pulse * 0.18 })
+    drawAuraHalo(ctx, { color: cfg.glow, innerR: 84, outerR: 124, alpha: 0.36 + pulse * 0.18 })
   }
   if (cfg.tier >= 7) {
     drawPaintedMist(ctx, ph, {
       primary: cfg.glow,
       secondary: cfg.tier === 10 ? '#fde047' : cfg.gem,
-      count: 7,
-      baseR: 90,
+      count: 8,
+      baseR: 97,
       spread: 17,
-      alpha: 0.48
+      alpha: 0.52
     })
   }
 
   // Ombreiras e asas laterais esculpidas conforme o tier ranqueado
   drawSymmetric(ctx, (c) => {
-    if (cfg.tier <= 3) {
-      drawSculptedWing(c, [[192, 92], [216, 82], [214, 122], [204, 146], [188, 148]], {
+    if (cfg.tier === 1) {
+      // Ferro: placas brutas de ferro fundido com chanfros angulares e parafusos forjados
+      drawSculptedWing(c, [[212, 100], [236, 92], [234, 136], [222, 148], [210, 142]], {
         light: cfg.l, mid: cfg.m, dark: cfg.d
       })
+      // Rebites de ferro fundido
+      c.fillStyle = '#09090b'
+      c.beginPath(); c.arc(224, 114, 2.8, 0, TAU); c.fill()
+      c.fillStyle = cfg.l
+      c.beginPath(); c.arc(223, 113, 1.4, 0, TAU); c.fill()
+    } else if (cfg.tier === 2) {
+      // Bronze: lâminas duplas angulares de bronze e cobre batido
+      drawSculptedWing(c, [[210, 88], [238, 76], [234, 118], [212, 122]], {
+        light: cfg.l, mid: cfg.m, dark: cfg.d
+      })
+      drawSculptedWing(c, [[212, 124], [236, 134], [224, 162], [206, 154]], {
+        light: cfg.l, mid: cfg.m, dark: cfg.d
+      })
+    } else if (cfg.tier === 3) {
+      // Prata: asas heráldicas em tripla pena de prata polida com chanfro brilhante
+      drawRibbedFeatherWing(c, -Math.PI * 0.18, Math.PI * 0.16, 96, 126, 3, {
+        light: cfg.l, mid: cfg.m, dark: cfg.d, sweepDir: 1
+      })
+      drawSculptedWing(c, [[210, 136], [236, 154], [218, 178], [200, 164]], {
+        light: cfg.l, mid: cfg.m, dark: cfg.d
+      })
+    } else if (cfg.tier === 4) {
+      // Ouro: asas majestosas de ouro demaciano com volutas, filigrana e penas superiores
+      drawRibbedFeatherWing(c, -Math.PI * 0.22, Math.PI * 0.16, 96, 128, 4, {
+        light: cfg.l, mid: cfg.m, dark: cfg.d, energy: cfg.glow, sweepDir: 1
+      })
+      // Asa superior curvada de ouro
+      drawSculptedWing(c, [[212, 74], [238, 54], [232, 88], [214, 94]], {
+        light: cfg.l, mid: cfg.m, dark: cfg.d
+      })
+      drawSculptedWing(c, [[208, 140], [235, 158], [218, 184], [196, 172]], {
+        light: cfg.l, mid: cfg.m, dark: cfg.d
+      })
+      drawVoluteScroll(c, 218, 88, 7.5, -1, { light: cfg.l, mid: cfg.m, dark: cfg.d })
     } else if (cfg.tier <= 6) {
-      drawSculptedWing(c, [[186, 78], [228, 48], [220, 96], [194, 114]], {
+      // Platina e Esmeralda: asas aerodinâmicas com canais de energia luminosa e pontas de cristal
+      drawRibbedFeatherWing(c, -Math.PI * 0.28, Math.PI * 0.18, 96, 130, 5, {
+        light: cfg.l, mid: cfg.m, dark: cfg.d, energy: cfg.glow, sweepDir: 1
+      })
+      drawSculptedWing(c, [[208, 64], [238, 44], [232, 82], [212, 90]], {
         light: cfg.l, mid: cfg.m, dark: cfg.d, energy: cfg.glow
       })
-      drawSculptedWing(c, [[194, 116], [222, 126], [204, 168], [182, 156]], {
+      drawSculptedWing(c, [[206, 144], [236, 164], [218, 192], [194, 178]], {
         light: cfg.l, mid: cfg.m, dark: cfg.d
       })
-      drawVoluteScroll(c, 166, 54, 7.5, -1, { light: cfg.l, mid: cfg.m, dark: cfg.d })
+      drawVoluteScroll(c, 218, 82, 7.5, -1, { light: cfg.l, mid: cfg.m, dark: cfg.d })
     } else {
-      // Diamante+: asas curvadas com nervuras metálicas radiais + volutas reais
-      drawRibbedFeatherWing(c, -Math.PI * 0.34, Math.PI * 0.14, 76, 115, 6, {
-        light: cfg.l, mid: cfg.m, dark: cfg.d, energy: cfg.glow, sweepDir: -1
+      // Diamante, Mestre, Grão-Mestre e Desafiante: asas grandiosas completas multi-camada
+      drawRibbedFeatherWing(c, -Math.PI * 0.38, Math.PI * 0.22, 96, 134, 7, {
+        light: cfg.l, mid: cfg.m, dark: cfg.d, energy: cfg.glow, sweepDir: 1
       })
-      drawSculptedWing(c, [[190, 134], [216, 154], [200, 178], [176, 156]], {
+      // Esporas/garras celestes superiores
+      drawSculptedWing(c, [[206, 52], [238, 28], [232, 72], [212, 80]], {
+        light: cfg.l, mid: cfg.m, dark: cfg.d, energy: cfg.glow
+      })
+      drawSculptedWing(c, [[202, 150], [236, 176], [214, 206], [188, 186]], {
         light: cfg.l, mid: cfg.m, dark: cfg.d
       })
-      drawVoluteScroll(c, 184, 108, 7.5, -1, { light: cfg.l, mid: cfg.m, dark: cfg.d })
+      drawVoluteScroll(c, 220, 84, 8, -1, { light: cfg.l, mid: cfg.m, dark: cfg.d })
     }
   })
 
-  // Coroa superior
-  if (cfg.tier >= 4) {
+  // Coroa / crista superior
+  if (cfg.tier >= 2) {
     drawSymmetric(ctx, (c) => {
-      drawSculptedWing(c, [[124, 38], [142, 14], [150, 34], [132, 46]], {
+      // Spikes da coroa
+      drawSculptedWing(c, [[124, 24], [144, 4], [152, 22], [132, 28]], {
         light: cfg.l, mid: cfg.m, dark: cfg.d, energy: cfg.glow
       })
+      if (cfg.tier >= 7) {
+        // Ponta secundária da coroa
+        drawSculptedWing(c, [[146, 20], [168, 8], [164, 26], [148, 28]], {
+          light: cfg.l, mid: cfg.m, dark: cfg.d, energy: cfg.glow
+        })
+      }
     })
   }
   if (cfg.tier === 10) {
-    // Laurel celeste e asas supremas no topo de Desafiante
+    // Desafiante: asas celestes adicionais de ouro e cristal turquesa varrendo o topo
     drawSymmetric(ctx, (c) => {
-      drawSculptedWing(c, [[144, 36], [184, 16], [174, 42], [154, 48]], {
+      drawSculptedWing(c, [[138, 20], [186, 4], [174, 24], [146, 28]], {
         light: '#fef9c3', mid: '#06b6d4', dark: '#083344', energy: '#22d3ee'
       })
     })
   }
 
+  // Anel central beveled em R=96.5 (circunda o avatar perfeitamente)
   drawBeveledRing(ctx, {
-    r: 76,
+    r: RING_R,
     width: cfg.tier >= 8 ? 10.5 : 9.5,
     light: cfg.l,
     mid: cfg.m,
@@ -93,28 +144,32 @@ export function drawRankedElo(ctx, item, ph) {
     glowAlpha: 0.38
   })
 
-  drawFacetedGem(ctx, CX, 31, cfg.tier >= 6 ? 8.5 : 6.5, cfg.tier >= 6 ? 13 : 9.5, {
+  // Gema no topo central
+  drawFacetedGem(ctx, CX, 17, cfg.tier >= 6 ? 8.5 : 6.5, cfg.tier >= 6 ? 13 : 9, {
     light: '#ffffff', mid: cfg.gem, dark: cfg.d, glow: cfg.glow,
     shape: cfg.tier >= 6 ? 'kite' : 'diamond', ph
   })
 
+  // Gemas laterais nos tiers altos (Diamante, Mestre, GM, Desafiante)
   if (cfg.tier >= 7) {
     drawSymmetric(ctx, (c) => {
-      drawFacetedGem(c, 200, 108, 5.5, 8.5, {
+      drawFacetedGem(c, 224, 116, 6, 9.5, {
         light: '#ffffff', mid: cfg.gem, dark: cfg.d, glow: cfg.glow, shape: 'hex', ph
       })
     })
   }
 
+  // Placa heráldica na base do anel (y=217)
   drawCrestPlaque(ctx, {
-    y: 198, halfW: 29, halfH: 11.5, light: cfg.l, mid: cfg.m, dark: cfg.d,
+    y: 217, halfW: 32, halfH: 11.5, light: cfg.l, mid: cfg.m, dark: cfg.d,
     gemMid: cfg.gem, gemLight: '#ffffff', wings: cfg.tier >= 4, ph
   })
 
+  // Faíscas de energia orbital
   if (cfg.glow) {
     for (let i = 0; i < 4; i++) {
       const a = ph + (i * Math.PI) / 2
-      drawEnergySpark(ctx, CX + Math.cos(a) * 96, CY + Math.sin(a) * 96, 5 + pulse * 2.5, cfg.glow, 0.8)
+      drawEnergySpark(ctx, CX + Math.cos(a) * 102, CY + Math.sin(a) * 102, 5 + pulse * 2.5, cfg.glow, 0.8)
     }
   }
   return true

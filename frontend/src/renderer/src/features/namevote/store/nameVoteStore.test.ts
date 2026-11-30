@@ -1,0 +1,89 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+vi.mock('../api/nameVote', async (orig) => ({
+  ...(await orig<typeof import('../api/nameVote')>()),
+  fetchNameVote: vi.fn(),
+  suggestName: vi.fn(),
+  voteName: vi.fn(),
+  unvoteName: vi.fn(),
+  removeName: vi.fn()
+}))
+
+import { ApiError } from '../../../shared/api/client'
+import { fetchNameVote, suggestName, voteName, type NameVoteView } from '../api/nameVote'
+import { useNameVoteStore } from './nameVoteStore'
+
+const view: NameVoteView = {
+  ends_at: '2026-12-16T02:59:00Z',
+  closed: false,
+  options: [{ id: 's1', name: 'Toca', author_username: 'bia', votes: 1, created_at: '2026-12-01T10:00:00Z' }],
+  total: 1,
+  my_vote: 's1',
+  my_suggestions: 0,
+  can_moderate: false
+}
+
+beforeEach(() => {
+  useNameVoteStore.getState().reset()
+  vi.mocked(fetchNameVote).mockReset()
+})
+
+describe('nameVoteStore', () => {
+  it('carrega a votação e marca quando não há nenhuma', async () => {
+    vi.mocked(fetchNameVote).mockResolvedValueOnce(view)
+    await useNameVoteStore.getState().load()
+    expect(useNameVoteStore.getState().view).toEqual(view)
+    vi.mocked(fetchNameVote).mockResolvedValueOnce(null)
+    await useNameVoteStore.getState().load()
+    expect(useNameVoteStore.getState().view).toBeNull()
+    expect(useNameVoteStore.getState().loaded).toBe(true)
+  })
+
+  it('sugerir guarda a visão nova, mostra o retorno e vai para "Mais novos"', async () => {
+    useNameVoteStore.setState({ view })
+    vi.mocked(suggestName).mockResolvedValueOnce({ outcome: 'added', option_id: 's2', view: { ...view, my_suggestions: 1 } })
+    const ok = await useNameVoteStore.getState().suggest('Roda')
+    const s = useNameVoteStore.getState()
+    expect(ok).toBe(true)
+    expect(s.view?.my_suggestions).toBe(1)
+    expect(s.message).toBe('“Roda” entrou na lista. Agora é com a galera!')
+    expect(s.sort).toBe('new')
+  })
+
+  it('erro de limite vira texto e não perde o rascunho', async () => {
+    useNameVoteStore.setState({ view })
+    vi.mocked(suggestName).mockRejectedValueOnce(new ApiError(409, 'x', 'limit'))
+    expect(await useNameVoteStore.getState().suggest('Roda')).toBe(false)
+    expect(useNameVoteStore.getState().message).toBe('Você já sugeriu 2 nomes.')
+  })
+
+  it('409 closed marca a votação como encerrada', async () => {
+    useNameVoteStore.setState({ view })
+    vi.mocked(voteName).mockRejectedValueOnce(new ApiError(409, 'x', 'closed'))
+    await useNameVoteStore.getState().vote('s1')
+    expect(useNameVoteStore.getState().view?.closed).toBe(true)
+  })
+
+  it('evento do WS troca a contagem e mantém o meu voto', () => {
+    useNameVoteStore.setState({ view })
+    useNameVoteStore.getState().applyTally({
+      ends_at: view.ends_at,
+      closed: false,
+      options: [{ ...view.options[0], votes: 5 }],
+      total: 5
+    })
+    expect(useNameVoteStore.getState().view?.total).toBe(5)
+    expect(useNameVoteStore.getState().view?.my_vote).toBe('s1')
+  })
+
+  it('evento sem a sugestão do meu voto (removida) zera o voto', () => {
+    useNameVoteStore.setState({ view })
+    useNameVoteStore.getState().applyTally({ ends_at: view.ends_at, closed: false, options: [], total: 0 })
+    expect(useNameVoteStore.getState().view?.my_vote).toBeNull()
+  })
+
+  it('evento antes de carregar é ignorado', () => {
+    useNameVoteStore.getState().applyTally({ ends_at: view.ends_at, closed: false, options: [], total: 0 })
+    expect(useNameVoteStore.getState().view).toBeNull()
+  })
+})

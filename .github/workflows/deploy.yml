@@ -14,6 +14,8 @@
 #                      cards das propostas; o deploy grava no .env da VPS
 #   Variables:
 #     DEPLOY_ENABLED   "true" para ligar o deploy (sem isso, nada roda)
+#     VOTACAO_NOME_ATE (opcional) fim da votação do novo nome, ex.:
+#                      2026-12-15T23:59:00-03:00; o deploy grava no .env da VPS
 #     VPS_HOST         ex.: root@1.2.3.4
 #     PUBLIC_URL       ex.: https://1-2-3-4.sslip.io
 #     SITE_URL         (opcional) página de download a conferir (padrão: https://salinha.bhrx.com.br)
@@ -57,11 +59,14 @@ jobs:
       SERVER_FALLBACK_URLS: ${{ vars.SERVER_FALLBACK_URLS || vars.WEB_URL || 'https://app-salinha.bhrx.com.br' }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
 
-      # Número de migration repetido seria pulado em silêncio no banco
-      # (docs/HOSPEDAGEM.md).
+      # Número repetido, ou migration nova abaixo da maior da main que estava no
+      # ar (HEAD^1, o banco já está nela), seria pulada em silêncio no banco
+      # (docs/HOSPEDAGEM.md). Falha antes de tocar a VPS.
       - name: Migrations (números)
-        run: node scripts/check-migrations.mjs
+        run: node scripts/check-migrations.mjs HEAD^1
 
       # Nota acima do limite do servidor faria o PUT do changelog falhar só no
       # fim, com a versão já no ar. Aqui falha antes de publicar qualquer coisa.
@@ -140,6 +145,7 @@ jobs:
         env:
           TECH_TEAM_USER_IDS: ${{ secrets.TECH_TEAM_USER_IDS }}
           CHANGELOG_TOKEN: ${{ secrets.CHANGELOG_TOKEN }}
+          VOTACAO_NOME_ATE: ${{ vars.VOTACAO_NOME_ATE }}
         run: scripts/deploy-vps.sh "$VPS_HOST"
 
       - name: Conferir

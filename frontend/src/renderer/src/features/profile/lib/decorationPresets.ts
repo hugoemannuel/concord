@@ -171,9 +171,10 @@ export const DECORATION_PRESETS: readonly DecorationPreset[] = [
   p('shuriken_kunai', 'Shuriken e Kunai', 'anime', false, 'Contorno ninja em aço e vermelho.', ['ninja', 'shuriken', 'aco']),
   p('bandana_ninja', 'Bandana de Konoha', 'anime', false, 'Bandana ninja azul com placa metálica e símbolo da Folha de Konoha.', ['ninja', 'bandana', 'konoha', 'naruto']),
 
-  // 10. Retrô & Pixel Art (10)
+  // 10. Retrô & Pixel Art (11)
   p('moldura_8bit_dourada', 'Moldura 8-Bit Dourada', 'retro', true, 'Borda pixelada dourada com brilho arcade.', ['8bit', 'pixel', 'ouro']),
   p('coracoes_pixel', 'Corações Pixel', 'retro', true, 'Corações de vida em pixel art pulsando.', ['pixel', 'coracao', 'jogo']),
+  p('coracoes_pixel_rosa', 'Corações Pixel Rosa', 'retro', true, 'Corações de vida em pixel art em tons de rosa claro.', ['pixel', 'coracao', 'rosa', 'fofo', 'pastel']),
   p('moedas_arcade', 'Moedas Arcade', 'retro', true, 'Moedinhas douradas estilo fliperama.', ['moeda', 'arcade', 'ouro']),
   p('fogo_pixel', 'Fogo Pixel', 'retro', true, 'Chamas quadriculadas em estilo 8-bit.', ['fogo', 'pixel', '8bit']),
   p('tv_glitch', 'TV Glitch', 'retro', true, 'Estática pixelada estilo TV antiga.', ['tv', 'glitch', 'pixel']),

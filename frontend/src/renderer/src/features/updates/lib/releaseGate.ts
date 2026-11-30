@@ -41,3 +41,8 @@ export function seenToWrite(view: GateView, seen: string | null): string | null 
   if (view.kind !== 'none' || !view.current || view.current === seen) return null
   return view.current
 }
+
+/** O idle (ex.: votação do nome) só entra depois de o gate saber se tem modal de versão: sem piscar antes dele. */
+export function idleWhenLoaded<T>(loaded: boolean, idle: T): T | null {
+  return loaded ? idle : null
+}

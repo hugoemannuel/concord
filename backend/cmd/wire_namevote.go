@@ -1,0 +1,39 @@
+package main
+
+import (
+	"log"
+	"os"
+	"strings"
+	"time"
+
+	"gin-quickstart/backend/internal/namevote"
+
+	"github.com/gin-gonic/gin"
+)
+
+// wireNameVote: votação do novo nome da Salinha. Fica ligada enquanto
+// VOTACAO_NOME_ATE (data e hora com fuso, ex.: 2026-12-15T23:59:00-03:00)
+// estiver definida; na hora, o Salinha Bot manda o resultado ao time tech.
+func (a *app) wireNameVote() {
+	service := namevote.NewService(namevote.NewRepository(a.db), a.hub, nameVoteEndsAt(os.Getenv("VOTACAO_NOME_ATE")), envList("TECH_TEAM_USER_IDS")).
+		WithNotifier(salinhaBotNotifier{conversations: a.conversationService, messages: a.messageService})
+	go service.Run(a.ctx)
+	handler := namevote.NewHandler(service)
+	a.route(func(_ *gin.Engine, api *gin.RouterGroup) {
+		namevote.Routes(api, handler, a.authMiddleware)
+	})
+}
+
+// nameVoteEndsAt: nil sem a variável ou com data inválida (votação desligada).
+func nameVoteEndsAt(raw string) *time.Time {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return nil
+	}
+	t, err := time.Parse(time.RFC3339, raw)
+	if err != nil {
+		log.Printf("VOTACAO_NOME_ATE inválida (%q): votação do nome desligada", raw)
+		return nil
+	}
+	return &t
+}

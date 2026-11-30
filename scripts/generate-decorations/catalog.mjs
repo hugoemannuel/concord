@@ -122,9 +122,10 @@ export const PRESETS = [
   { id: 'shuriken_kunai', name: 'Shuriken e Kunai', category: 'anime', animated: false, motif: 'ninja_tools', colors: ['#cbd5e1', '#475569', '#ef4444'] },
   { id: 'bandana_ninja', name: 'Bandana de Konoha', category: 'anime', animated: false, motif: 'headband', colors: ['#1e293b', '#cbd5e1', '#f8fafc'] },
 
-  // 10. Retrô & Pixel Art (10: 6 animadas, 4 estáticas)
+  // 10. Retrô & Pixel Art (11: 7 animadas, 4 estáticas)
   { id: 'moldura_8bit_dourada', name: 'Moldura 8-Bit Dourada', category: 'retro', animated: true, motif: 'pixel_gold', colors: ['#facc15', '#eab308', '#fef08a'] },
-  { id: 'coracoes_pixel', name: 'Corações Pixel', category: 'retro', animated: true, motif: 'pixel_hearts', colors: ['#ef4444', '#fca5a5', '#ffffff'] },
+  { id: 'coracoes_pixel', name: 'Corações Pixel', category: 'retro', animated: true, motif: 'pixel_hearts', colors: ['#ef4444', '#fca5a5', '#ffffff', '#7f1d1d'] },
+  { id: 'coracoes_pixel_rosa', name: 'Corações Pixel Rosa', category: 'retro', animated: true, motif: 'pixel_hearts', colors: ['#f472b6', '#fce7f3', '#ffffff', '#831843'] },
   { id: 'moedas_arcade', name: 'Moedas Arcade', category: 'retro', animated: true, motif: 'pixel_coins', colors: ['#fbbf24', '#f59e0b', '#fef08a'] },
   { id: 'fogo_pixel', name: 'Fogo Pixel', category: 'retro', animated: true, motif: 'pixel_fire', colors: ['#ef4444', '#f97316', '#fde047'] },
   { id: 'tv_glitch', name: 'TV Glitch', category: 'retro', animated: true, motif: 'pixel_tv', colors: ['#38bdf8', '#f472b6', '#e2e8f0'] },

@@ -1,6 +1,6 @@
 import { SIZE, CX, CY, TAU, hexToRgba } from './core.js'
 
-export const RING_R = 76
+export const RING_R = 96.5
 
 /** Gradiente metálico 3D com especular e sombra chanfrada. */
 export function metalGrad(ctx, x0, y0, x1, y1, light, mid, dark) {
@@ -25,7 +25,7 @@ export function drawSymmetric(ctx, drawHalf) {
 }
 
 /** Aura radial volumétrica atrás do brasão. */
-export function drawAuraHalo(ctx, { color, innerR = 66, outerR = 116, alpha = 0.48 }) {
+export function drawAuraHalo(ctx, { color, innerR = 84, outerR = 124, alpha = 0.48 }) {
   ctx.save()
   const g = ctx.createRadialGradient(CX, CY, innerR, CX, CY, outerR)
   g.addColorStop(0, hexToRgba(color, 0))
@@ -44,17 +44,17 @@ export function drawPaintedMist(ctx, ph, {
   primary,
   secondary,
   count = 7,
-  baseR = 88,
-  spread = 18,
+  baseR = 97,
+  spread = 16,
   alpha = 0.5
 }) {
   ctx.save()
   // Nuvens radiais difusas por trás do metal
   for (let i = 0; i < count; i++) {
     const a = (i / count) * TAU + Math.sin(ph + i) * 0.14
-    const r = baseR + 6 + Math.cos(ph + i * 1.4) * (spread * 0.32)
-    const mx = CX + Math.cos(a) * Math.min(r, 102)
-    const my = CY + Math.sin(a) * Math.min(r, 102)
+    const r = baseR + 4 + Math.cos(ph + i * 1.4) * (spread * 0.32)
+    const mx = CX + Math.cos(a) * Math.min(r, 118)
+    const my = CY + Math.sin(a) * Math.min(r, 118)
     const col = i % 2 === 0 ? primary : secondary
     const rad = 22 + (i % 3) * 5
     const g = ctx.createRadialGradient(mx, my, 2, mx, my, rad)
@@ -74,7 +74,7 @@ export function drawPaintedMist(ctx, ph, {
     const span = 0.9 + (i % 2) * 0.35
     const midA = startA + span * 0.5
     const endA = startA + span
-    const rMid = Math.min(baseR + spread * (0.68 + 0.28 * Math.sin(ph + i)), 112)
+    const rMid = Math.min(baseR + spread * (0.68 + 0.28 * Math.sin(ph + i)), 122)
     const x0 = CX + Math.cos(startA) * (baseR - 3)
     const y0 = CY + Math.sin(startA) * (baseR - 3)
     const cx1 = CX + Math.cos(midA) * rMid
@@ -228,8 +228,8 @@ export function drawFacetedGem(ctx, x, y, rx, ry, {
 
 /** Placa hexagonal chanfrada de brasão na base do anel. */
 export function drawCrestPlaque(ctx, {
-  y = 198,
-  halfW = 30,
+  y = 217,
+  halfW = 32,
   halfH = 11.5,
   light = '#fde68a',
   mid = '#b45309',
