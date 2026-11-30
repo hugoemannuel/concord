@@ -1,6 +1,9 @@
 import type { SoundboardItem } from '../api/soundboard'
-import { FavoriteStarIcon, SoundboardIcon, TrashIcon } from '../../../shared/ui/icons'
+import { FavoriteStarIcon, SoundboardIcon, TrashIcon, XIcon } from '../../../shared/ui/icons'
+import IconButton from '../../../shared/ui/IconButton'
 import { previewKeyProps } from '../../emojis/lib/gridNav'
+import { isMacPlatform } from '../../settings/lib/shortcuts'
+import { soundShortcutLabel } from '../lib/soundboardSections'
 
 /** Depois da duração: o servidor de origem (favorito de fora) ou quem enviou. */
 function subtitleSuffix(sound: SoundboardItem, origin?: string): string {
@@ -8,7 +11,13 @@ function subtitleSuffix(sound: SoundboardItem, origin?: string): string {
   return who ? ` · ${who}` : ''
 }
 
-/** Um som da mesa de áudio: tocar, atalho, estrela e excluir. */
+/** Botão do atalho do som: mostra o atalho (ou "Atalho") e, gravando, "Tecla…". */
+function shortcutText(keybind: string | undefined, recording: boolean): string {
+  if (recording) return 'Tecla…'
+  return keybind ? soundShortcutLabel(keybind, isMacPlatform()) : 'Atalho'
+}
+
+/** Um som da mesa de áudio: tocar, atalho (definir e tirar), estrela e excluir. */
 export default function SoundPad({
   sound,
   origin,
@@ -20,6 +29,7 @@ export default function SoundPad({
   onTrigger,
   onToggleFavorite,
   onStartRecordKey,
+  onClearKey,
   onDelete
 }: {
   sound: SoundboardItem
@@ -33,6 +43,8 @@ export default function SoundPad({
   onTrigger: () => void
   onToggleFavorite: () => void
   onStartRecordKey: () => void
+  /** Tira o atalho (Backspace e Delete agora podem ser o próprio atalho). */
+  onClearKey: () => void
   onDelete: () => void
 }): React.JSX.Element {
   return (
@@ -62,20 +74,31 @@ export default function SoundPad({
       </button>
 
       <div className="mt-2 flex items-center justify-between gap-1 border-t border-subtle pt-1.5">
-        <button
-          type="button"
-          onClick={onStartRecordKey}
-          title="Definir atalho de teclado (ex.: F1, Alt+1). Clique e pressione a combinação ou Backspace para limpar."
-          className={`cursor-pointer truncate rounded px-1.5 py-0.5 text-ds-xxs font-semibold transition-colors ${
-            recordingKey
-              ? 'animate-pulse bg-brand text-white'
-              : keybind
-                ? 'bg-fg/15 text-normal hover:bg-fg/25'
-                : 'bg-fg/5 text-muted hover:bg-fg/10 hover:text-normal'
-          }`}
-        >
-          {recordingKey ? 'Tecla…' : keybind || 'Atalho'}
-        </button>
+        <div className="flex min-w-0 items-center gap-0.5">
+          <button
+            type="button"
+            onClick={onStartRecordKey}
+            title="Definir atalho de teclado: clique e aperte a tecla ou a combinação. Esc cancela."
+            className={`min-w-0 cursor-pointer truncate rounded px-1.5 py-0.5 text-ds-xxs font-semibold transition-colors ${
+              recordingKey
+                ? 'animate-pulse bg-brand text-white'
+                : keybind
+                  ? 'bg-fg/15 text-normal hover:bg-fg/25'
+                  : 'bg-fg/5 text-muted hover:bg-fg/10 hover:text-normal'
+            }`}
+          >
+            {shortcutText(keybind, recordingKey)}
+          </button>
+          {keybind && !recordingKey && (
+            <IconButton
+              icon={XIcon}
+              size="xs"
+              label={`Tirar o atalho de "${sound.name}"`}
+              title="Tirar o atalho"
+              onClick={onClearKey}
+            />
+          )}
+        </div>
 
         <div className="flex items-center gap-1">
           <button

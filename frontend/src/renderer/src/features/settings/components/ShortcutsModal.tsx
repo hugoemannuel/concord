@@ -11,6 +11,7 @@ import {
   type ShortcutGroup
 } from '../lib/shortcuts'
 import SectionHeader from '../../../shared/ui/SectionHeader'
+import HotkeyKeys from '../../../shared/ui/HotkeyKeys'
 
 const GROUP_ORDER: ShortcutGroup[] = ['navigation', 'voice', 'chat']
 
@@ -48,16 +49,10 @@ function ShortcutsModal(): React.JSX.Element | null {
                 {defs.map((def) => (
                   <li key={def.id} className="flex items-center justify-between gap-4">
                     <span className="text-ds-sm text-normal">{def.label}</span>
-                    <span className="flex shrink-0 gap-1">
-                      {bindingLabels(bindings[def.id] ?? 'Sem atalho', isMac).map((k) => (
-                        <kbd
-                          key={k}
-                          className="rounded bg-fg/10 px-1.5 py-0.5 text-ds-xs font-semibold text-strong"
-                        >
-                          {k}
-                        </kbd>
-                      ))}
-                    </span>
+                    <HotkeyKeys
+                      labels={bindingLabels(bindings[def.id] ?? 'Sem atalho', isMac)}
+                      className="shrink-0 justify-end"
+                    />
                   </li>
                 ))}
               </ul>

@@ -91,14 +91,14 @@ export interface InviteLinksApi {
 }
 
 export interface KeybindsApi {
-  /** Atalhos de voz com o app em segundo plano; devolve, por ação, se ficou valendo. */
-  setGlobal(list: { id: string; binding: string }[]): Promise<Record<string, boolean>>
+  /** Atalhos de voz com o app em segundo plano; devolve, por ação, 'ok' | 'taken' | 'unsupported'. */
+  setGlobal(list: { id: string; binding: string }[]): Promise<Record<string, string>>
   /** Gravando um atalho nas configurações: solta os globais enquanto isso. */
   suspend(on: boolean): void
   /** Um atalho global foi acionado (id da ação). Retorna unsubscribe. */
   onFire(cb: (id: string) => void): () => void
   /** Os globais voltaram depois de uma suspensão: o que ficou valendo. Retorna unsubscribe. */
-  onStatus(cb: (status: Record<string, boolean>) => void): () => void
+  onStatus(cb: (status: Record<string, string>) => void): () => void
 }
 
 export interface DetectedGameInfo {

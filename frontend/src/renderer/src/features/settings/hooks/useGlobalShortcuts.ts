@@ -10,13 +10,22 @@ import { useServerSettingsStore } from '../../servers/store/serverSettingsStore'
 import { useSettingsStore } from '../store/settingsStore'
 import { useUIStore } from '../../../shared/store/uiStore'
 import { conversationRoute } from '../../chat/lib/conversations'
-import { bindingFromKeyEvent, bindingFromMouseButton } from '../lib/keybinds'
-import { effectiveBindings, globalBindingList } from '../lib/keybindPrefs'
+import { bindingFromMouseButton } from '../lib/keybinds'
+import { hotkeyCandidates } from '../../../shared/lib/hotkeys/captureHotkey'
+import { isEditableElement } from '../../../shared/lib/hotkeys/editableTarget'
+import { effectiveBindings, globalBindingList, sanitizeGlobalStatus } from '../lib/keybindPrefs'
 import { nextTarget } from '../../servers/lib/navOrder'
-import { canRunShortcut } from '../lib/shortcutGate'
 import {
-  SHORTCUT_BY_ID,
+  acceptsMainFire,
+  canRunShortcut,
+  windowKeyOutcome,
+  type WindowKeyOutcome
+} from '../lib/shortcutGate'
+import {
   actionForBinding,
+  actionForCandidates,
+  globalShortcutDef,
+  isMacPlatform,
   type ShortcutDef,
   type ShortcutId
 } from '../lib/shortcuts'
@@ -28,8 +37,8 @@ const go = (to: string): void => void router.navigate(to)
 
 /** Esta ação está com o main (atalho global registrado): a janela não a trata. */
 function ownedByMain(id: ShortcutId): boolean {
-  const { global, globalActive } = useKeybindStore.getState()
-  return Boolean(global[id] && globalActive[id])
+  const { global, globalStatus } = useKeybindStore.getState()
+  return Boolean(global[id]) && globalStatus[id] === 'ok'
 }
 
 /** Vale agora? Gravando, nas configurações ou com a busca/lista por cima, não. */
@@ -41,6 +50,29 @@ function canRun(def: ShortcutDef, repeat: boolean): boolean {
     settingsOpen: useSettingsStore.getState().open || useServerSettingsStore.getState().open,
     overlayOpen: ui.quickSwitcherOpen || ui.shortcutsModalOpen
   })
+}
+
+/** O atalho em vigor de uma ação. */
+function bindingOf(id: ShortcutId): string | null {
+  return effectiveBindings(useKeybindStore.getState().overrides)[id]
+}
+
+/** A janela está na frente com o foco num campo de texto. */
+function focusedTextField(): boolean {
+  return document.hasFocus() && isEditableElement(document.activeElement)
+}
+
+/** O que fazer com a tecla deste atalho na janela (ver windowKeyOutcome). */
+function outcomeFor(binding: string | null, def: ShortcutDef, e: KeyboardEvent): WindowKeyOutcome {
+  return windowKeyOutcome(binding, isEditableElement(e.target), ownedByMain(def.id), canRun(def, e.repeat))
+}
+
+/** A ação do atalho global que o main disparou, se ela vale agora (ver acceptsMainFire). */
+function mainFireTarget(id: string): ShortcutId | null {
+  const def = globalShortcutDef(id)
+  if (!def) return null
+  const { recording } = useKeybindStore.getState()
+  return acceptsMainFire(bindingOf(def.id), focusedTextField(), recording) ? def.id : null
 }
 
 /** Ação de voz só com a chamada ativa. */
@@ -136,12 +168,25 @@ export function useGlobalShortcuts(): void {
         ? actionForBinding(binding, effectiveBindings(useKeybindStore.getState().overrides))
         : null
 
+    const isMac = isMacPlatform()
+    // Com o main (hook global, que não engole a tecla) quem dispara é ele: aqui só segura a tecla.
+    const onOutcome: Record<WindowKeyOutcome, (e: KeyboardEvent, id: ShortcutId) => void> = {
+      ignore: () => {},
+      hold: (e) => e.preventDefault(),
+      run: (e, id) => {
+        e.preventDefault()
+        run(id)
+      }
+    }
+    // Numérico: primeiro o atalho dele, depois o do caractere (o que valia antes).
+    const findKeyAction = (e: KeyboardEvent): ReturnType<typeof actionForCandidates> =>
+      actionForCandidates(
+        hotkeyCandidates(e, isMac),
+        effectiveBindings(useKeybindStore.getState().overrides)
+      )
     const onKeyDown = (e: KeyboardEvent): void => {
-      if (e.defaultPrevented) return
-      const def = findAction(bindingFromKeyEvent(e))
-      if (!def || !canRun(def, e.repeat)) return
-      e.preventDefault()
-      run(def.id)
+      const found = e.defaultPrevented ? null : findKeyAction(e)
+      if (found) onOutcome[outcomeFor(found.binding, found.def, e)](e, found.def.id)
     }
 
     // Botões laterais também navegam (voltar/avançar) por padrão: o atalho tem
@@ -167,12 +212,11 @@ export function useGlobalShortcuts(): void {
     // Atalhos globais (desktop): o main avisa quando um é acionado.
     const keybinds = window.api?.keybinds
     const offFire = keybinds?.onFire((id) => {
-      if (id in SHORTCUT_BY_ID && SHORTCUT_BY_ID[id as ShortcutId].canBeGlobal) {
-        run(id as ShortcutId)
-      }
+      const target = mainFireTarget(id)
+      if (target) run(target)
     })
     const offStatus = keybinds?.onStatus((status) =>
-      useKeybindStore.getState().setGlobalActive(status as Partial<Record<ShortcutId, boolean>>)
+      useKeybindStore.getState().setGlobalStatus(sanitizeGlobalStatus(status))
     )
 
     window.addEventListener('keydown', onKeyDown)
@@ -199,8 +243,7 @@ export function useGlobalShortcuts(): void {
     void keybinds
       .setGlobal(globalBindingList(effectiveBindings(overrides), global))
       .then((result) => {
-        if (alive)
-          useKeybindStore.getState().setGlobalActive(result as Partial<Record<ShortcutId, boolean>>)
+        if (alive) useKeybindStore.getState().setGlobalStatus(sanitizeGlobalStatus(result))
       })
     return () => {
       alive = false

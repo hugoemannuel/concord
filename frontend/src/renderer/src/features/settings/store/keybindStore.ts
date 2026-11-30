@@ -5,6 +5,7 @@ import {
   sanitizeKeybindPrefs,
   type BindingOverrides,
   type GlobalFlags,
+  type GlobalStatusMap,
   type KeybindPrefs
 } from '../lib/keybindPrefs'
 import type { ShortcutId } from '../lib/shortcuts'
@@ -29,8 +30,8 @@ function save(prefs: KeybindPrefs): void {
 }
 
 interface KeybindState extends KeybindPrefs {
-  /** Resultado do registro global no main (só desta sessão): true = registrou. */
-  globalActive: Partial<Record<ShortcutId, boolean>>
+  /** Resultado do atalho global no main (só desta sessão), por ação. */
+  globalStatus: GlobalStatusMap
   /** Gravando um atalho nas configurações: os atalhos do app e os globais ficam parados. */
   recording: boolean
   /** Define o atalho (null tira o atalho). */
@@ -39,7 +40,7 @@ interface KeybindState extends KeybindPrefs {
   resetBinding: (id: ShortcutId) => void
   resetAll: () => void
   setGlobal: (id: ShortcutId, on: boolean) => void
-  setGlobalActive: (active: Partial<Record<ShortcutId, boolean>>) => void
+  setGlobalStatus: (status: GlobalStatusMap) => void
   setRecording: (recording: boolean) => void
 }
 
@@ -56,7 +57,7 @@ export const useKeybindStore = create<KeybindState>()((set, get) => {
   }
   return {
     ...initial,
-    globalActive: {},
+    globalStatus: {},
     recording: false,
     setBinding: (id, binding) => persist({ overrides: { ...get().overrides, [id]: binding } }),
     resetBinding: (id) => {
@@ -71,7 +72,7 @@ export const useKeybindStore = create<KeybindState>()((set, get) => {
       else delete global[id]
       persist({ global })
     },
-    setGlobalActive: (globalActive) => set({ globalActive }),
+    setGlobalStatus: (globalStatus) => set({ globalStatus }),
     setRecording: (recording) => set({ recording })
   }
 })

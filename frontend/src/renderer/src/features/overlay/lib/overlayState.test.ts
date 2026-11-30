@@ -289,7 +289,7 @@ describe('migrateOverlayPrefs', () => {
 
   it('da v2 em diante, o atalho salvo é mantido; inválido volta ao padrão', () => {
     expect(migrateOverlayPrefs({ shortcut: 'ctrl+shift+o' }, 2).shortcut).toBe('Ctrl+Shift+O')
-    expect(migrateOverlayPrefs({ shortcut: 'Tab' }, 2).shortcut).toBe('Shift+Tab')
+    expect(migrateOverlayPrefs({ shortcut: 'Escape' }, 2).shortcut).toBe('Shift+Tab')
   })
 
   it('nada salvo não quebra', () => {
@@ -308,7 +308,7 @@ describe('normalizeOverlayPrefs (a cada carga, mesmo sem mudar de versão)', () 
         enabled: false,
         opacity: 99,
         layout: { position: { x: 2, y: 0.5 }, scale: 9 },
-        shortcut: 'O'
+        shortcut: 'Escape'
       })
     ).toEqual({
       enabled: false,
@@ -333,7 +333,7 @@ describe('normalizeOverlayPrefs (a cada carga, mesmo sem mudar de versão)', () 
 describe('atalho no estado do overlay', () => {
   it('vai junto, normalizado, também fora da call', () => {
     expect(buildOverlaySnapshot(input({ shortcut: 'alt+f9' })).shortcut).toBe('Alt+F9')
-    expect(buildOverlaySnapshot(input({ status: 'idle', shortcut: 'Tab' })).shortcut).toBe(
+    expect(buildOverlaySnapshot(input({ status: 'idle', shortcut: 'Escape' })).shortcut).toBe(
       'Shift+Tab'
     )
   })
