@@ -4,7 +4,9 @@ import {
   SHORTCUTS,
   actionForBinding,
   defaultBindings,
+  actionForCandidates,
   findConflict,
+  globalShortcutDef,
   type BindingMap
 } from './shortcuts'
 
@@ -58,5 +60,27 @@ describe('findConflict', () => {
 
   it('atalho livre não tem conflito', () => {
     expect(findConflict('toggleMute', 'Mouse4', defaultBindings())).toBeNull()
+  })
+})
+
+describe('globalShortcutDef', () => {
+  it('só ação que pode ser global; o resto (ou lixo) é null', () => {
+    expect(globalShortcutDef('toggleMute')?.id).toBe('toggleMute')
+    expect(globalShortcutDef('quickSwitcher')).toBeNull()
+    expect(globalShortcutDef('inexistente')).toBeNull()
+    expect(globalShortcutDef('toString')).toBeNull()
+  })
+})
+
+describe('actionForCandidates', () => {
+  it('o primeiro candidato com ação vence (numérico: o dele, depois o caractere)', () => {
+    const bindings = { ...defaultBindings() }
+    expect(actionForCandidates(['Ctrl+numdiv', 'Ctrl+/'], bindings)).toMatchObject({
+      binding: 'Ctrl+/',
+      def: { id: 'shortcutsList' }
+    })
+    bindings.uploadFile = 'Ctrl+numdiv'
+    expect(actionForCandidates(['Ctrl+numdiv', 'Ctrl+/'], bindings)?.def.id).toBe('uploadFile')
+    expect(actionForCandidates([], bindings)).toBeNull()
   })
 })

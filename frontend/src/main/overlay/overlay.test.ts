@@ -562,7 +562,7 @@ describe('overlay', () => {
 
   it('atalho inválido vindo do estado vira o padrão', async () => {
     await setup()
-    sendState({ ...inCall, shortcut: 'O' })
+    sendState({ ...inCall, shortcut: 'Escape' })
     showGame()
     expect(shortcuts()).toEqual(['Shift+Tab'])
   })
@@ -597,7 +597,7 @@ describe('overlay', () => {
     expect(shortcuts()).toEqual([])
     expect(check('ctrl+alt+p')).toEqual({ accelerator: 'Ctrl+Alt+P', taken: true })
     // Inválido: nem tenta registrar.
-    expect(check('Tab')).toBeNull()
+    expect(check('Escape')).toBeNull()
     // O que o overlay já segura conta como livre.
     sendState(inCall)
     showGame()

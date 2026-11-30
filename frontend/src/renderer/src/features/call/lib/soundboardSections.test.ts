@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { allServerSounds, findSoundForShortcut, soundboardLayout } from './soundboardSections'
+import {
+  allServerSounds,
+  findSoundForCandidates,
+  findSoundForShortcut,
+  sameSoundShortcut,
+  soundboardLayout,
+  soundShortcutLabel
+} from './soundboardSections'
 
 type Snd = { id: string; server_id: string; name: string }
 const snd = (id: string, server = 'srv-a', name = id): Snd => ({ id, server_id: server, name })
@@ -69,12 +76,55 @@ describe('allServerSounds', () => {
   })
 })
 
+describe('sameSoundShortcut', () => {
+  it('compara pelo significado, lendo o formato antigo', () => {
+    expect(sameSoundShortcut('Alt+ArrowUp', 'Alt+Up')).toBe(true)
+    expect(sameSoundShortcut('alt+1', 'Alt+1')).toBe(true)
+    expect(sameSoundShortcut('Alt+1', 'Alt+2')).toBe(false)
+    expect(sameSoundShortcut('Alt+Dead', 'alt+dead')).toBe(true)
+  })
+})
+
+describe('soundShortcutLabel', () => {
+  it('nome legível do atalho salvo (novo ou antigo); o estranho fica como veio', () => {
+    expect(soundShortcutLabel('PageDown', false)).toBe('Page Down')
+    expect(soundShortcutLabel('Ctrl+Shift+!', false)).toBe('Ctrl+Shift+1')
+    expect(soundShortcutLabel('Alt+Dead', false)).toBe('Alt+Dead')
+  })
+})
+
 describe('findSoundForShortcut', () => {
   it('acha o som do atalho entre os do servidor e os favoritos', () => {
     const keybinds = { b1: 'Alt+1', a1: 'F2' }
     const sounds = [snd('a1'), snd('b1', 'srv-b')]
-    expect(findSoundForShortcut('alt+1', keybinds, sounds)?.id).toBe('b1')
+    expect(findSoundForShortcut('Alt+1', keybinds, sounds)?.id).toBe('b1')
     expect(findSoundForShortcut('F2', keybinds, sounds)?.id).toBe('a1')
     expect(findSoundForShortcut('F3', keybinds, sounds)).toBeUndefined()
+  })
+
+  it('atalho salvo pela mesa antiga continua valendo com o mesmo significado', () => {
+    const keybinds = { a1: 'Alt+ArrowUp', b1: 'Ctrl+Shift+!', c1: 'alt+k' }
+    const sounds = [snd('a1'), snd('b1'), snd('c1')]
+    expect(findSoundForShortcut('Alt+Up', keybinds, sounds)?.id).toBe('a1')
+    expect(findSoundForShortcut('Ctrl+Shift+1', keybinds, sounds)?.id).toBe('b1')
+    expect(findSoundForShortcut('Alt+K', keybinds, sounds)?.id).toBe('c1')
+  })
+
+  it('tecla sozinha também (Delete, Page Down)', () => {
+    const keybinds = { a1: 'Delete', b1: 'PageDown' }
+    const sounds = [snd('a1'), snd('b1')]
+    expect(findSoundForShortcut('Delete', keybinds, sounds)?.id).toBe('a1')
+    expect(findSoundForShortcut('PageDown', keybinds, sounds)?.id).toBe('b1')
+  })
+})
+
+describe('findSoundForCandidates', () => {
+  it('numérico acha o som gravado antes pelo caractere (Ctrl++ antigo, Ctrl+1)', () => {
+    const keybinds = { a1: 'Ctrl++', b1: 'Ctrl+1', c1: 'Ctrl+num2', d1: 'Ctrl+2' }
+    const sounds = [snd('a1'), snd('b1'), snd('c1'), snd('d1')]
+    expect(findSoundForCandidates(['Ctrl+numadd', 'Ctrl+Plus'], keybinds, sounds)?.id).toBe('a1')
+    expect(findSoundForCandidates(['Ctrl+num1', 'Ctrl+1'], keybinds, sounds)?.id).toBe('b1')
+    expect(findSoundForCandidates(['Ctrl+num2', 'Ctrl+2'], keybinds, sounds)?.id).toBe('c1')
+    expect(findSoundForCandidates([], keybinds, sounds)).toBeUndefined()
   })
 })

@@ -34,6 +34,7 @@ const userColumns = `
 	banner_url,
 	banner_color,
 	entrance_sound_url,
+	exit_sound_url,
 	pronouns,
 	bio,
 	status_text,
@@ -73,6 +74,7 @@ func scanUser(row pgx.Row) (*User, error) {
 		&user.BannerURL,
 		&user.BannerColor,
 		&user.EntranceSoundURL,
+		&user.ExitSoundURL,
 		&user.Pronouns,
 		&user.Bio,
 		&user.StatusText,
@@ -336,50 +338,6 @@ func (r *Repository) Create(
 		&user.CreatedAt,
 		&user.UpdatedAt,
 	)
-}
-
-// SetAvatar troca a URL do avatar e devolve a anterior (para apagar o arquivo).
-func (r *Repository) SetAvatar(ctx context.Context, id string, url *string) (*User, *string, error) {
-	return r.swapMedia(ctx, id, "avatar_url", url)
-}
-
-// SetBanner troca a URL do banner e devolve a anterior.
-func (r *Repository) SetBanner(ctx context.Context, id string, url *string) (*User, *string, error) {
-	return r.swapMedia(ctx, id, "banner_url", url)
-}
-
-// SetEntranceSound troca a URL do som de entrada e devolve a anterior.
-func (r *Repository) SetEntranceSound(ctx context.Context, id string, url *string) (*User, *string, error) {
-	return r.swapMedia(ctx, id, "entrance_sound_url", url)
-}
-
-// swapMedia lê a URL antiga e grava a nova na mesma transação. column vem
-// sempre de SetAvatar/SetBanner/SetEntranceSound/SetDecoration, nunca do
-// cliente.
-func (r *Repository) swapMedia(ctx context.Context, id, column string, url *string) (*User, *string, error) {
-	tx, err := r.db.Begin(ctx)
-	if err != nil {
-		return nil, nil, err
-	}
-	defer tx.Rollback(ctx)
-
-	var old *string
-	if err := tx.QueryRow(ctx, `SELECT `+column+` FROM users WHERE id = $1 FOR UPDATE`, id).Scan(&old); err != nil {
-		return nil, nil, err
-	}
-	user, err := scanUser(tx.QueryRow(
-		ctx,
-		`UPDATE users SET `+column+` = $2, updated_at = NOW() WHERE id = $1 RETURNING `+userColumns,
-		id,
-		url,
-	))
-	if err != nil {
-		return nil, nil, err
-	}
-	if err := tx.Commit(ctx); err != nil {
-		return nil, nil, err
-	}
-	return user, old, nil
 }
 
 func (r *Repository) SetStatus(ctx context.Context, id string, status string) (*User, error) {

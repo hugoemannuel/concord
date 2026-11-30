@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { effectiveBindings, globalBindingList, sanitizeKeybindPrefs } from './keybindPrefs'
+import {
+  effectiveBindings,
+  globalBindingList,
+  globalStatusWarning,
+  sanitizeGlobalStatus,
+  sanitizeKeybindPrefs
+} from './keybindPrefs'
 import { defaultBindings } from './shortcuts'
 
 describe('effectiveBindings', () => {
@@ -27,13 +33,14 @@ describe('sanitizeKeybindPrefs', () => {
       overrides: {
         toggleMute: 'Mouse3',
         toggleDeafen: null,
-        quickSwitcher: 'Shift+K',
+        quickSwitcher: 'Escape',
+        openSettings: 'Delete',
         inexistente: 'Ctrl+J',
         prevChannel: 42
       },
       global: { toggleMute: true, toggleDeafen: false, quickSwitcher: true, inexistente: true }
     })
-    expect(prefs.overrides).toEqual({ toggleMute: 'Mouse3', toggleDeafen: null })
+    expect(prefs.overrides).toEqual({ toggleMute: 'Mouse3', toggleDeafen: null, openSettings: 'Delete' })
     expect(prefs.global).toEqual({ toggleMute: true })
   })
 })
@@ -52,5 +59,29 @@ describe('globalBindingList', () => {
     expect(globalBindingList(bindings, { toggleMute: true })).toEqual([
       { id: 'toggleMute', binding: 'Mouse3' }
     ])
+  })
+})
+
+describe('sanitizeGlobalStatus', () => {
+  it('fica só ação conhecida com status conhecido', () => {
+    expect(
+      sanitizeGlobalStatus({
+        toggleMute: 'ok',
+        toggleDeafen: 'unsupported',
+        quickSwitcher: 'taken',
+        inexistente: 'ok',
+        uploadFile: true
+      })
+    ).toEqual({ toggleMute: 'ok', toggleDeafen: 'unsupported', quickSwitcher: 'taken' })
+    expect(sanitizeGlobalStatus(null)).toEqual({})
+  })
+})
+
+describe('globalStatusWarning', () => {
+  it('cada motivo tem o seu aviso; valendo (ou ainda sem resposta) não avisa', () => {
+    expect(globalStatusWarning('taken')).toMatch(/em uso por outro programa/)
+    expect(globalStatusWarning('unsupported')).toMatch(/neste computador/)
+    expect(globalStatusWarning('ok')).toBeNull()
+    expect(globalStatusWarning(undefined)).toBeNull()
   })
 })

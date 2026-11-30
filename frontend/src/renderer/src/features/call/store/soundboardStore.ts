@@ -19,6 +19,7 @@ import { showToast } from '../../../shared/store/toastStore'
 import { useUserAudioStore } from './userAudioStore'
 import { useSoundFavoritesStore } from './soundFavoritesStore'
 import { legacyFavoriteIds, SOUNDBOARD_PREFS_KEY } from '../lib/legacySoundFavorites'
+import { sameSoundShortcut } from '../lib/soundboardSections'
 import {
   editServerSounds,
   prependSound,
@@ -245,7 +246,7 @@ export const useSoundboardStore = create<SoundboardState>()((set, get) => {
         } else {
           // Remove o mesmo atalho de outro som para evitar conflito
           for (const [otherId, kb] of Object.entries(nextKeybinds)) {
-            if (kb.toLowerCase() === normalized.toLowerCase()) {
+            if (sameSoundShortcut(kb, normalized)) {
               delete nextKeybinds[otherId]
             }
           }

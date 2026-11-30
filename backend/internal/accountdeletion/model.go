@@ -34,6 +34,7 @@ type FileKind string
 const (
 	KindProfile    FileKind = "profile"    // avatar, banner, faixa, ícone de servidor (+ quadro parado)
 	KindEntrance   FileKind = "entrance"   // som de entrada na call
+	KindExit       FileKind = "exit"       // som de saída da call
 	KindAppSound   FileKind = "appsound"   // sons personalizados do app
 	KindSoundboard FileKind = "soundboard" // sons da mesa de áudio
 	KindSticker    FileKind = "sticker"    // figurinhas

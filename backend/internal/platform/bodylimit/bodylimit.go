@@ -40,6 +40,7 @@ func APIConfig() Config {
 		Upload:  UploadLimit,
 		LargeRoutes: []string{
 			"POST /api/users/me/entrance-sound",
+			"POST /api/users/me/exit-sound",
 			"POST /api/users/me/app-sounds/:event",
 			"PUT /api/changelog/:version",
 		},

@@ -21,7 +21,7 @@ function ArchivedProposalCard({
   onUnarchive: () => void
 }): React.JSX.Element {
   return (
-    <article className="flex min-w-0 flex-col rounded-lg border border-subtle bg-fg/3 transition-colors hover:bg-fg/5">
+    <article className="flex w-full min-w-0 flex-col rounded-lg border border-subtle bg-fg/3 transition-colors hover:bg-fg/5">
       <button
         type="button"
         onClick={onOpen}

@@ -109,6 +109,7 @@ function SoundboardSoundsPanel({
   const activePlays = useSoundboardStore((s) => s.activePlays)
   const deleteSound = useSoundboardStore((s) => s.deleteSound)
   const triggerSound = useSoundboardStore((s) => s.triggerSound)
+  const setKeybind = useSoundboardStore((s) => s.setKeybind)
   const toggleFavorite = useSoundFavoritesStore((s) => s.toggle)
 
   useEffect(() => {
@@ -153,6 +154,7 @@ function SoundboardSoundsPanel({
       onTrigger={() => triggerSound(snd.id)}
       onToggleFavorite={() => handleToggleFavorite(snd)}
       onStartRecordKey={() => toggleRecording(snd.id)}
+      onClearKey={() => setKeybind(snd.id, null)}
       onDelete={() => void handleDelete(snd)}
     />
   )

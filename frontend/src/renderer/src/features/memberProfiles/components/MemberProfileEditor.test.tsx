@@ -8,7 +8,7 @@ const state = vi.hoisted(() => ({
 }))
 vi.mock('../hooks/useMemberProfileEditor', () => ({ useMemberProfileEditor: () => state.editor }))
 vi.mock('../../profile/store/meActions', () => ({ changeMyStatus: vi.fn() }))
-vi.mock('../../profile/components/EntranceSoundSettings', () => ({ default: () => null }))
+vi.mock('../../profile/components/ProfileSoundSettings', () => ({ default: () => null }))
 vi.mock('../../../shared/ui/Avatar', () => ({ default: () => <span data-avatar /> }))
 // A prévia puxa o cartão inteiro (atividade, call): aqui basta o que ela recebe.
 vi.mock('../../profile/components/ProfileCardBody', () => ({
@@ -86,6 +86,7 @@ describe('MemberProfileEditor', () => {
   it('status e som de entrada ficam só no perfil global', () => {
     const html = open(viewOf())
     expect(html).not.toContain('Som de entrada')
+    expect(html).not.toContain('Som de saída')
     expect(html).not.toContain('Mudar status')
   })
 

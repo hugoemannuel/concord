@@ -354,6 +354,37 @@ describe('applyAudio', () => {
     expect(deps.ws.send).toHaveBeenLastCalledWith('call:voice', { call_id: 'c1', muted: true, deafened: true })
   })
 
+  // Regressão: ensurdecido continuava vendo o anel de quem falava.
+  it('ensurdecido não vê ninguém falando; com só o microfone mutado, vê', async () => {
+    let controls = { muted: false, deafened: false }
+    const { controller, emitSpeakers } = rig({ controls: () => controls })
+    await controller.joinChannel({ id: 'ch1', name: 'Geral', serverId: 's1' })
+    emitSpeakers(['u1'])
+
+    controls = { muted: true, deafened: false }
+    await controller.applyAudio()
+    expect(useSpeakingStore.getState().speaking).toEqual(['u1'])
+
+    controls = { muted: true, deafened: true }
+    await controller.applyAudio()
+    expect(useSpeakingStore.getState().speaking).toEqual([])
+    emitSpeakers(['u1', 'u2'])
+    expect(useSpeakingStore.getState().speaking).toEqual([])
+
+    controls = { muted: false, deafened: false }
+    await controller.applyAudio()
+    expect(useSpeakingStore.getState().speaking).toEqual(['u1', 'u2'])
+  })
+
+  it('ensurdecido pelo servidor também não vê ninguém falando', async () => {
+    const { controller, emitSpeakers } = rig({ meId: () => 'me' })
+    await controller.joinChannel({ id: 'ch1', name: 'Geral', serverId: 's1' })
+    emitSpeakers(['u1'])
+    useParticipantsStore.getState().setVoice('me', { muted: false, deafened: false, serverMuted: false, serverDeafened: true })
+    await controller.applyAudio()
+    expect(useSpeakingStore.getState().speaking).toEqual([])
+  })
+
   it('sem chamada não faz nada', async () => {
     const { controller, media } = rig()
     await controller.applyAudio()

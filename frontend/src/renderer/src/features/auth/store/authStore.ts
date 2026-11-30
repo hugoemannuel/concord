@@ -26,6 +26,8 @@ export interface PublicUser {
   banner_color?: string | null
   /** Som que toca na call quando a pessoa entra (ausente = o padrão). */
   entrance_sound_url?: string | null
+  /** Som que toca na call quando a pessoa sai (ausente = o padrão). */
+  exit_sound_url?: string | null
   pronouns?: string
   bio?: string
   status_text?: string

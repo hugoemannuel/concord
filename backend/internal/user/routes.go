@@ -39,15 +39,15 @@ func ProfileRoutes(router *gin.RouterGroup, handler *ProfileHandler, authMiddlew
 	router.GET("/profile-media/:id/static", handler.ServeStaticMedia)
 }
 
-// EntranceSoundRoutes: o som de entrada da própria pessoa (com login) e o
-// arquivo (público, para o <audio> carregar sem token).
-func EntranceSoundRoutes(router *gin.RouterGroup, handler *EntranceSoundHandler, authMiddleware gin.HandlerFunc) {
+// SoundRoutes: um som do perfil da própria pessoa (com login) e o arquivo
+// (público, para o <audio> carregar sem token).
+func SoundRoutes(router *gin.RouterGroup, handler *SoundHandler, authMiddleware gin.HandlerFunc) {
 	me := router.Group("/users/me")
 	me.Use(authMiddleware)
 	{
-		me.POST("/entrance-sound", handler.Upload)
-		me.DELETE("/entrance-sound", handler.Delete)
+		me.POST("/"+handler.kind.route, handler.Upload)
+		me.DELETE("/"+handler.kind.route, handler.Delete)
 	}
 
-	router.GET("/entrance-sounds/:id", handler.Serve)
+	router.GET("/"+handler.kind.Dir+"/:id", handler.Serve)
 }

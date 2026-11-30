@@ -15,7 +15,7 @@ vi.mock('../store/soundFavoritesStore', () => ({
   useSoundFavoritesStore: { getState: () => ({ favorites: stores.favorites }) }
 }))
 
-import { channelCallServer, formatKeyboardShortcut, soundForKeyEvent } from './useSoundboardHotkeys'
+import { channelCallServer, soundForKeyEvent } from './useSoundboardHotkeys'
 
 class FakeElement {
   constructor(
@@ -28,6 +28,8 @@ vi.stubGlobal('HTMLElement', FakeElement)
 const key = (k: string, extra: Partial<KeyboardEvent> = {}): KeyboardEvent =>
   ({
     key: k,
+    code: /^[a-z]$/.test(k) ? `Key${k.toUpperCase()}` : /^\d$/.test(k) ? `Digit${k}` : k,
+    metaKey: false,
     ctrlKey: false,
     altKey: false,
     shiftKey: false,
@@ -43,13 +45,6 @@ describe('atalhos da mesa de áudio', () => {
     expect(channelCallServer('ringing', 'channel', 'srv-a')).toBeNull()
   })
 
-  it('formata o atalho; letra solta não vale', () => {
-    expect(formatKeyboardShortcut(key('1', { altKey: true }))).toBe('Alt+1')
-    expect(formatKeyboardShortcut(key('F2'))).toBe('F2')
-    expect(formatKeyboardShortcut(key('a'))).toBeNull()
-    expect(formatKeyboardShortcut(key('Control', { ctrlKey: true }))).toBeNull()
-  })
-
   it('acha som do servidor e favorito de outro servidor', () => {
     expect(soundForKeyEvent(key('F2'), 'srv-a')?.id).toBe('a1')
     expect(soundForKeyEvent(key('1', { altKey: true }), 'srv-a')?.id).toBe('b1')
@@ -57,6 +52,12 @@ describe('atalhos da mesa de áudio', () => {
 
   it('acha também o som de outro servidor da pessoa (não só favorito)', () => {
     expect(soundForKeyEvent(key('F4'), 'srv-a')?.id).toBe('c1')
+  })
+
+  it('tecla sozinha vale (Delete)', () => {
+    stores.keybinds.d1 = 'Delete'
+    stores.server.push({ id: 'd1' })
+    expect(soundForKeyEvent(key('Delete'), 'srv-a')?.id).toBe('d1')
   })
 
   it('ignora repetição, campo de texto e tecla sem atalho', () => {

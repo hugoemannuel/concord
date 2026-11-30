@@ -15,8 +15,9 @@ func (s *Service) userInfo(ctx context.Context, userID string) (UserInfo, error)
 	return userInfoOf(u), nil
 }
 
-// userInfoOf: o som de entrada vai junto para quem já está na call tocar o
-// som da pessoa no call:joined, sem outra ida ao servidor.
+// userInfoOf: os sons de entrada e de saída vão juntos para quem está na call
+// tocar o som da pessoa no call:joined e no call:left, sem outra ida ao
+// servidor.
 func userInfoOf(u *user.User) UserInfo {
 	return UserInfo{
 		ID:               u.ID,
@@ -26,5 +27,6 @@ func userInfoOf(u *user.User) UserInfo {
 		NameStyle:        u.NameStyle,
 		Look:             u.Look,
 		EntranceSoundURL: u.EntranceSoundURL,
+		ExitSoundURL:     u.ExitSoundURL,
 	}
 }

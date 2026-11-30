@@ -14,7 +14,7 @@ vi.mock('../../../../profile/components/ProfileCardBody', () => ({
   )
 }))
 vi.mock('../../../../../shared/ui/Avatar', () => ({ default: () => <span data-avatar /> }))
-vi.mock('../../../../profile/components/EntranceSoundSettings', () => ({
+vi.mock('../../../../profile/components/ProfileSoundSettings', () => ({
   default: () => <i>som</i>
 }))
 vi.mock('../cosmetics/CosmeticsEditor', () => ({ default: () => <i data-cosmetics /> }))
@@ -152,6 +152,7 @@ describe('ProfileEditModal', () => {
     expect(render('bio')).toContain('data-title="Sobre mim"')
     expect(render('banner_color')).toContain('data-title="Cor do banner"')
     expect(render('sound')).toContain('data-title="Som de entrada"')
+    expect(render('exit_sound')).toContain('data-title="Som de saída"')
     expect(render('status')).toContain('data-title="Status"')
   })
   it('faixa e moldura abrem os editores dedicados', () => {

@@ -1,4 +1,4 @@
-import { joinedOtherUser, type CallView } from './entranceSound'
+import { otherUserOf, type CallView } from './profileSound'
 
 /** O que o selo "Chegou" lê e escreve (injetado: os testes não sobem os stores). */
 export interface ArrivalEventDeps {
@@ -20,7 +20,7 @@ export function handleArrivalEvent(event: ArrivalEvent, deps: ArrivalEventDeps):
   const call = deps.call()
   if (!call.channelId) return
   if (event.type === 'call:joined') {
-    const user = joinedOtherUser(event, call, deps.meId())
+    const user = otherUserOf(event, 'call:joined', call, deps.meId())
     if (user) deps.join(call.channelId, user.id, deps.meId())
     return
   }
