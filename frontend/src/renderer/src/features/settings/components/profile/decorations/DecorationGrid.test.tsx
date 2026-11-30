@@ -29,10 +29,10 @@ describe('DecorationGrid', () => {
     expect(html).not.toContain('Usar padrão do perfil')
     expect(html).toContain('aria-label="Fumaça Neon" aria-pressed="true"')
     // Até o item selecionado e os não selecionados ficam parados (/static) em repouso na grade
-    expect(html).toContain('/api/decorations/a_fumaca_neon/static?v=1')
-    expect(html).not.toContain('/api/decorations/a_fumaca_neon?v=1"')
-    expect(html).toContain('/api/decorations/a_portal_galactico/static?v=1')
-    expect(html).not.toContain('/api/decorations/a_portal_galactico?v=1"')
+    expect(html).toContain('/api/decorations/a_fumaca_neon/static?v=2')
+    expect(html).not.toContain('/api/decorations/a_fumaca_neon?v=2"')
+    expect(html).toContain('/api/decorations/a_portal_galactico/static?v=2')
+    expect(html).not.toContain('/api/decorations/a_portal_galactico?v=2"')
   })
 
   it('filtra por busca, por categoria e exibe "Usar padrão do perfil" no modo servidor', () => {

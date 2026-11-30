@@ -26,13 +26,13 @@ describe('DecorationTile', () => {
         user={{
           ...base,
           avatar_decoration_id: 'fumaca_neon',
-          avatar_decoration_url: '/api/decorations/a_fumaca_neon?v=1'
+          avatar_decoration_url: '/api/decorations/a_fumaca_neon?v=2'
         }}
         onOpen={vi.fn()}
       />
     )
     expect(html).toContain('Fumaça Neon')
-    expect(html).toContain('data-decoration="/api/decorations/a_fumaca_neon?v=1"')
+    expect(html).toContain('data-decoration="/api/decorations/a_fumaca_neon?v=2"')
   })
 
   it('no modo servidor diferencia herdado, "none" e sobrescrito', () => {

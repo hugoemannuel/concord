@@ -23,7 +23,7 @@ describe('DecorationPreview', () => {
       <DecorationPreview
         name="Ana"
         avatarUrl="/a.png"
-        decorationUrl="/api/decorations/a_fumaca_neon?v=1"
+        decorationUrl="/api/decorations/a_fumaca_neon?v=2"
         preset={preset}
         mode="preset"
       />
@@ -42,7 +42,7 @@ describe('DecorationPreview', () => {
     const stat = renderToStaticMarkup(
       <DecorationPreview
         name="Ana"
-        decorationUrl="/api/decorations/anel_dourado?v=1"
+        decorationUrl="/api/decorations/anel_dourado?v=2"
         preset={decorationById('anel_dourado')}
         mode="preset"
       />
