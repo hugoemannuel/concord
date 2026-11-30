@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -140,5 +141,29 @@ func TestDBRepositoryMarcaAvisoUmaVez(t *testing.T) {
 	}
 	if again, _ := repo.MarkNotified(ctx, end); again {
 		t.Fatal("marcou duas vezes")
+	}
+}
+
+// Com o banco de verdade: o fechamento conta os votos sem precisar de um
+// usuário (CloseDue não tem "quem pediu") e avisa o time tech.
+func TestDBCloseDueAvisaComOBancoReal(t *testing.T) {
+	repo, db := testRepo(t)
+	a := testUser(t, db)
+	end := time.Now().Add(-time.Minute)
+	s := NewService(repo, &fakePublisher{}, &end, []string{"tech"})
+	n := &fakeNotifier{sent: map[string]string{}}
+	s.WithNotifier(n)
+	id, err := repo.Insert(context.Background(), "Resenha", NameKey("Resenha"), a)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := repo.SetVote(context.Background(), a, id); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.CloseDue(context.Background()); err != nil {
+		t.Fatalf("CloseDue: %v", err)
+	}
+	if !strings.Contains(n.sent["tech"], "**Resenha**, com 1 de 1 votos (100%)") {
+		t.Fatalf("aviso = %q", n.sent["tech"])
 	}
 }

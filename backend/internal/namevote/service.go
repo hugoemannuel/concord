@@ -208,12 +208,13 @@ func (s *Service) CloseDue(ctx context.Context) error {
 	if err != nil || !first {
 		return err
 	}
-	v, err := s.View(ctx, "")
+	// Só a contagem: não há "quem pediu" (o voto de "" nem é um uuid válido).
+	t, err := s.store.Tally(ctx)
 	if err != nil {
 		return err
 	}
-	s.publish(v)
-	s.notifyTech(ctx, resultMessage(v.Tally))
+	s.publish(View{EndsAt: *s.endsAt, Closed: true, Tally: t})
+	s.notifyTech(ctx, resultMessage(t))
 	return nil
 }
 
