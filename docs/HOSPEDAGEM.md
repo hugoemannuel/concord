@@ -814,9 +814,11 @@ que não desfaz migration nenhuma). Por isso:
    menor que a última aplicada (ex.: `000029` mesclada depois de um deploy da
    `000030`) também nunca roda. Renumere ao juntar. Proteções: o backend não
    sobe com dois arquivos de mesmo número e avisa alto no log quando uma
-   migration de número menor que a versão do banco nunca rodou; no CI,
-   `scripts/check-migrations.mjs` reprova o PR com número repetido ou com
-   migration nova que não fique acima da maior da branch de destino.
+   migration de número menor que a versão do banco nunca rodou; e
+   `scripts/check-migrations.mjs` reprova número repetido ou migration nova
+   que não fique acima da maior do destino em três lugares: no
+   `affected-tests pr` (contra a `develop`), no PR de release (`pr-main.yml`,
+   contra a `main`) e no deploy (contra a main anterior, antes de tocar a VPS).
 
 ### Postgres e LiveKit não são recriados no deploy
 

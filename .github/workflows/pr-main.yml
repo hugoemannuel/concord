@@ -1,5 +1,5 @@
 # Todo PR para a main é release (de develop) ou hotfix (de hotfix/<slug>):
-# docs/ai/release-e-hotfix.md. Só confere título e branch de origem; não roda a
+# docs/ai/release-e-hotfix.md. Confere título, branch de origem e números das migrations; não roda a
 # suíte. Para bloquear o merge, marque o check "tipo-do-pr" como obrigatório na
 # proteção da main (configuração do GitHub).
 name: PR para a main
@@ -17,6 +17,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # Migration nova abaixo da maior da main nunca rodaria no banco de
+      # produção (docs/HOSPEDAGEM.md, regra 8): o release fica vermelho antes.
+      - name: Migrations (números contra a main)
+        run: node scripts/check-migrations.mjs origin/main
 
       # Título é texto livre: entra por env, nunca interpolado no comando.
       - name: Conferir título e branch de origem

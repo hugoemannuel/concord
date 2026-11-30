@@ -57,11 +57,14 @@ jobs:
       SERVER_FALLBACK_URLS: ${{ vars.SERVER_FALLBACK_URLS || vars.WEB_URL || 'https://app-salinha.bhrx.com.br' }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
 
-      # Número de migration repetido seria pulado em silêncio no banco
-      # (docs/HOSPEDAGEM.md).
+      # Número repetido, ou migration nova abaixo da maior da main que estava no
+      # ar (HEAD^1, o banco já está nela), seria pulada em silêncio no banco
+      # (docs/HOSPEDAGEM.md). Falha antes de tocar a VPS.
       - name: Migrations (números)
-        run: node scripts/check-migrations.mjs
+        run: node scripts/check-migrations.mjs HEAD^1
 
       # Nota acima do limite do servidor faria o PUT do changelog falhar só no
       # fim, com a versão já no ar. Aqui falha antes de publicar qualquer coisa.
