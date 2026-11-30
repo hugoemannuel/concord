@@ -1,4 +1,6 @@
 import { normalizeSearch } from '../../emojis/lib/baseEmojis'
+import { normalizeLegacyHotkey } from '../../../shared/lib/hotkeys/legacyHotkey'
+import { hotkeyLabel } from '../../../shared/lib/hotkeys/hotkey'
 import {
   orderServers,
   serverSections,
@@ -58,12 +60,46 @@ export function allServerSounds<S>(soundsByServer: Record<string, S[]>, currentI
   return ids.flatMap(({ id }) => soundsByServer[id] ?? [])
 }
 
-/** O som cujo atalho de teclado é este (sem diferenciar maiúsculas). */
+/** O som do primeiro atalho candidato que tem um (ver hotkeyCandidates). */
+export function findSoundForCandidates<S extends { id: string }>(
+  candidates: string[],
+  keybinds: Record<string, string>,
+  sounds: S[]
+): S | undefined {
+  for (const shortcut of candidates) {
+    const sound = findSoundForShortcut(shortcut, keybinds, sounds)
+    if (sound) return sound
+  }
+  return undefined
+}
+
+/** Nome do atalho salvo para mostrar no som ("Page Down"); o que não vira atalho fica como veio. */
+export function soundShortcutLabel(saved: string, isMac: boolean): string {
+  const canonical = normalizeLegacyHotkey(saved)
+  return canonical ? hotkeyLabel(canonical, isMac) : saved
+}
+
+/** Forma de comparar um atalho salvo (o antigo é lido; o que não vira atalho, sem maiúsculas). */
+function comparable(saved: string): string {
+  return normalizeLegacyHotkey(saved) ?? saved.toLowerCase()
+}
+
+/** Os dois atalhos salvos são o mesmo (pelo significado, não pela grafia)? */
+export function sameSoundShortcut(a: string, b: string): boolean {
+  return comparable(a) === comparable(b)
+}
+
+/**
+ * O som cujo atalho é este (canônico, de shared/lib/hotkeys). O salvo passa pela
+ * leitura do formato antigo da mesa ("Alt+ArrowUp", "Ctrl+Shift+!"), que continua valendo.
+ */
 export function findSoundForShortcut<S extends { id: string }>(
   shortcut: string,
   keybinds: Record<string, string>,
   sounds: S[]
 ): S | undefined {
-  const wanted = shortcut.toLowerCase()
-  return sounds.find((s) => keybinds[s.id]?.toLowerCase() === wanted)
+  return sounds.find((s) => {
+    const saved = keybinds[s.id]
+    return saved !== undefined && sameSoundShortcut(saved, shortcut)
+  })
 }

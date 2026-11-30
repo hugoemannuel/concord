@@ -135,6 +135,18 @@ export function actionForBinding(binding: Binding, bindings: BindingMap): Shortc
   return SHORTCUTS.find((s) => bindings[s.id] === binding) ?? null
 }
 
+/** A ação do primeiro atalho candidato que tem uma (ver hotkeyCandidates), com o atalho. */
+export function actionForCandidates(
+  candidates: Binding[],
+  bindings: BindingMap
+): { binding: Binding; def: ShortcutDef } | null {
+  for (const binding of candidates) {
+    const def = actionForBinding(binding, bindings)
+    if (def) return { binding, def }
+  }
+  return null
+}
+
 /** Outra ação que já usa este atalho (para avisar antes de trocar). */
 export function findConflict(
   id: ShortcutId,
@@ -142,6 +154,12 @@ export function findConflict(
   bindings: BindingMap
 ): ShortcutDef | null {
   return SHORTCUTS.find((s) => s.id !== id && bindings[s.id] === binding) ?? null
+}
+
+/** A ação de um atalho global vindo do main (só as que podem ser globais), ou null. */
+export function globalShortcutDef(id: string): ShortcutDef | null {
+  const def = Object.hasOwn(SHORTCUT_BY_ID, id) ? SHORTCUT_BY_ID[id as ShortcutId] : null
+  return def?.canBeGlobal ? def : null
 }
 
 export function isMacPlatform(): boolean {

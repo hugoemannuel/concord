@@ -10,6 +10,7 @@ import {
 
 const key = (code: string, mods: Partial<ShortcutKey> = {}): ShortcutKey => ({
   code,
+  key: code.replace(/^Key/, '').replace(/^Digit/, ''),
   ctrlKey: false,
   altKey: false,
   shiftKey: false,
@@ -37,9 +38,9 @@ describe('parseAccelerator', () => {
     })
   })
 
-  it('tecla sozinha (sem modificador) não vale', () => {
-    for (const raw of ['Tab', 'O', 'F12', 'Space'])
-      expect(parseAccelerator(raw)).toMatchObject({ ok: false })
+  it('qualquer tecla vale sozinha', () => {
+    for (const raw of ['Tab', 'O', 'F12', 'Space', 'Delete', 'PageUp', 'num5'])
+      expect(parseAccelerator(raw)).toEqual({ ok: true, accelerator: raw })
   })
 
   it('Esc não vale (é a saída do modo de edição)', () => {
@@ -48,12 +49,14 @@ describe('parseAccelerator', () => {
     expect(parseAccelerator('Shift+Escape')).toMatchObject({ ok: false })
   })
 
-  it('Shift + tecla de digitar não vale (atrapalha escrever); com Ctrl/Alt vale', () => {
-    for (const raw of ['Shift+A', 'Shift+1', 'Shift+Space', 'Shift+/', 'Shift+Enter'])
+  it('Shift com qualquer tecla vale', () => {
+    for (const raw of ['Shift+A', 'Shift+1', 'Shift+Space', 'Shift+/', 'Shift+Enter', 'Shift+F5'])
+      expect(parseAccelerator(raw)).toEqual({ ok: true, accelerator: raw })
+  })
+
+  it('só tecla que o globalShortcut representa (o overlay usa ele)', () => {
+    for (const raw of ['Pause', 'ContextMenu', 'Ç', 'Ctrl+Ç'])
       expect(parseAccelerator(raw)).toMatchObject({ ok: false })
-    expect(parseAccelerator('Shift+F5')).toMatchObject({ ok: true })
-    expect(parseAccelerator('Shift+Home')).toMatchObject({ ok: true })
-    expect(parseAccelerator('Ctrl+Shift+A')).toMatchObject({ ok: true })
   })
 
   it('só modificadores, tecla desconhecida, vazio ou lixo não vale', () => {
@@ -63,16 +66,22 @@ describe('parseAccelerator', () => {
   })
 
   it('erro vem com uma mensagem para mostrar', () => {
-    const result = parseAccelerator('O')
-    expect(result.ok).toBe(false)
-    if (!result.ok) expect(result.message).toMatch(/modificador/)
+    expect(parseAccelerator('Pause')).toEqual({
+      ok: false,
+      message: 'Essa tecla não pode ser usada em atalho.'
+    })
+    expect(parseAccelerator('Shift+Esc')).toEqual({
+      ok: false,
+      message: 'Esc é reservado para sair do modo de edição.'
+    })
   })
 })
 
 describe('normalizeOverlayShortcut', () => {
   it('válido fica (canônico); inválido ou ausente volta ao padrão', () => {
     expect(normalizeOverlayShortcut('ctrl+shift+o')).toBe('Ctrl+Shift+O')
-    expect(normalizeOverlayShortcut('Tab')).toBe(OVERLAY_SHORTCUT_DEFAULT)
+    expect(normalizeOverlayShortcut('Tab')).toBe('Tab')
+    expect(normalizeOverlayShortcut('Escape')).toBe(OVERLAY_SHORTCUT_DEFAULT)
     expect(normalizeOverlayShortcut(undefined)).toBe(OVERLAY_SHORTCUT_DEFAULT)
     expect(normalizeOverlayShortcut(null)).toBe(OVERLAY_SHORTCUT_DEFAULT)
   })
@@ -119,15 +128,27 @@ describe('acceleratorFromKey', () => {
     expect(acceleratorFromKey(key('MetaLeft', { metaKey: true }))).toEqual({ kind: 'pending' })
   })
 
-  it('tecla sem modificador, Esc com modificador ou tecla estranha: inválido, com mensagem', () => {
-    expect(acceleratorFromKey(key('KeyO'))).toMatchObject({ kind: 'invalid' })
-    expect(acceleratorFromKey(key('Escape', { shiftKey: true }))).toMatchObject({
-      kind: 'invalid'
+  it('tecla sozinha e Shift+letra viram atalho', () => {
+    expect(acceleratorFromKey(key('KeyO'))).toEqual({ kind: 'ok', accelerator: 'O' })
+    expect(acceleratorFromKey(key('Delete'))).toEqual({ kind: 'ok', accelerator: 'Delete' })
+    expect(acceleratorFromKey(key('KeyA', { shiftKey: true }))).toEqual({
+      kind: 'ok',
+      accelerator: 'Shift+A'
     })
-    expect(acceleratorFromKey(key('IntlBackslash', { ctrlKey: true }))).toMatchObject({
-      kind: 'invalid'
+  })
+
+  it('Esc com modificador, tecla estranha ou sem accelerator: inválido, com mensagem', () => {
+    expect(acceleratorFromKey(key('Escape', { shiftKey: true }))).toEqual({
+      kind: 'invalid',
+      message: 'Esc é reservado para sair do modo de edição.'
     })
-    expect(acceleratorFromKey(key('KeyA', { shiftKey: true }))).toMatchObject({ kind: 'invalid' })
+    expect(
+      acceleratorFromKey({ ...key('IntlBackslash', { ctrlKey: true }), key: 'Unidentified' })
+    ).toMatchObject({ kind: 'invalid' })
+    expect(acceleratorFromKey(key('Pause'))).toEqual({
+      kind: 'invalid',
+      message: 'Essa tecla não pode ser usada em atalho.'
+    })
   })
 })
 
@@ -135,6 +156,12 @@ describe('overlayEditHint', () => {
   it('diz como mover, redimensionar e sair com o atalho configurado', () => {
     expect(overlayEditHint('Ctrl+Shift+O')).toBe(
       'Arraste para mover · canto para redimensionar · Ctrl+Shift+O ou Esc para sair'
+    )
+  })
+
+  it('o atalho aparece com o nome legível da tecla', () => {
+    expect(overlayEditHint('PageDown')).toBe(
+      'Arraste para mover · canto para redimensionar · Page Down ou Esc para sair'
     )
   })
 })

@@ -61,6 +61,16 @@ describe('soundboardStore', () => {
     expect(state.keybinds['snd-2']).toBe('Alt+1')
   })
 
+  it('atalho novo tira o mesmo atalho salvo no formato antigo de outro som', async () => {
+    localStorage.setItem(
+      'concord:soundboard-prefs',
+      JSON.stringify({ keybinds: { 'snd-1': 'Alt+ArrowUp' } })
+    )
+    const { useSoundboardStore } = await import('./soundboardStore')
+    useSoundboardStore.getState().setKeybind('snd-2', 'Alt+Up')
+    expect(useSoundboardStore.getState().keybinds).toEqual({ 'snd-2': 'Alt+Up' })
+  })
+
   it('salvar as preferências não apaga os favoritos antigos ainda não levados ao servidor', async () => {
     localStorage.setItem('concord:soundboard-prefs', JSON.stringify({ favorites: ['snd-1'] }))
     const { useSoundboardStore } = await import('./soundboardStore')

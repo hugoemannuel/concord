@@ -156,9 +156,14 @@ uma com avatar GIF:
 3. Mudo e ensurdecido: ícones vermelhos de microfone e fone cortados.
 4. Mais de 8 pessoas: pílula "+N".
 5. Configurações → opacidade e tema: a lista acompanha.
-6. Shift+Tab (ou o atalho configurado): moldura tracejada e dica; arrastar move,
-   o canto redimensiona; Esc sai; a posição fica salva (reabra o jogo/app);
-   "Restaurar posição" volta ao padrão.
+6. Shift+Tab (ou o atalho configurado: qualquer tecla ou combinação, ex.: F10,
+   Page Down ou T; Esc é reservado): moldura tracejada e dica com o nome legível
+   do atalho ("Page Down ou Esc para sair"); arrastar move, o canto redimensiona;
+   Esc sai; a posição fica salva (reabra o jogo/app); "Restaurar posição" volta ao
+   padrão. O atalho é um `globalShortcut` registrado só com o overlay à vista, então
+   enquanto o jogo está na frente a tecla é do overlay e não chega ao jogo (por isso
+   o aviso nas configurações para tecla de digitar sem Ctrl/Alt). Regras do atalho:
+   [ADR 0076](adr/0076-atalhos-qualquer-tecla.md).
 7. Clicar no jogo com o overlay por cima: o clique vai para o jogo; o jogo não
    perde o foco nem na edição.
 8. Alt+Tab para a Salinha: a lista some; voltar ao jogo: aparece.

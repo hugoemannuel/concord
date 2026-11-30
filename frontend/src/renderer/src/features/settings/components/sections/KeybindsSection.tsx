@@ -3,8 +3,11 @@ import { Toggle } from '../Toggle'
 import Button from '../../../../shared/ui/Button'
 import IconButton from '../../../../shared/ui/IconButton'
 import { UndoIcon, XIcon } from '../../../../shared/ui/icons'
-import { bindingFromKeyEvent, bindingFromMouseButton, bindingLabels } from '../../lib/keybinds'
-import { effectiveBindings } from '../../lib/keybindPrefs'
+import HotkeyKeys from '../../../../shared/ui/HotkeyKeys'
+import { captureHotkey } from '../../../../shared/lib/hotkeys/captureHotkey'
+import { bindingFromMouseButton, bindingLabels } from '../../lib/keybinds'
+import { effectiveBindings, globalStatusWarning } from '../../lib/keybindPrefs'
+import { recordingStep } from '../../lib/keybindRecording'
 import {
   SHORTCUTS,
   SHORTCUT_GROUP_LABELS,
@@ -17,19 +20,9 @@ import { useKeybindStore } from '../../store/keybindStore'
 import SectionHeader from '../../../../shared/ui/SectionHeader'
 
 const GROUP_ORDER: ShortcutGroup[] = ['navigation', 'voice', 'chat']
-const MODIFIER_KEYS = new Set(['Control', 'Shift', 'Alt', 'Meta', 'AltGraph'])
-
 function Keys({ binding }: { binding: string | null }): React.JSX.Element {
   if (!binding) return <span className="text-ds-xs text-faint">Sem atalho</span>
-  return (
-    <span className="flex gap-1">
-      {bindingLabels(binding, isMacPlatform()).map((k) => (
-        <kbd key={k} className="rounded bg-fg/10 px-1.5 py-0.5 text-ds-xs font-semibold text-strong">
-          {k}
-        </kbd>
-      ))}
-    </span>
-  )
+  return <HotkeyKeys labels={bindingLabels(binding, isMacPlatform())} className="justify-center" />
 }
 
 /**
@@ -61,22 +54,15 @@ function BindingField({
       else setBinding(def.id, binding)
     }
 
+    const isMac = isMacPlatform()
     const onKeyDown = (e: KeyboardEvent): void => {
       // Gravando, a tecla é o atalho: nada chega ao resto do app (nem o Esc das configurações).
       e.preventDefault()
       e.stopPropagation()
-      if (MODIFIER_KEYS.has(e.key)) return
-      if (e.key === 'Escape' && !e.ctrlKey && !e.altKey && !e.shiftKey && !e.metaKey) {
-        finish(undefined)
-        return
-      }
-      const binding = bindingFromKeyEvent(e)
-      if (!binding) {
-        setLocalRecording(false)
-        onError('Essa tecla não pode ser atalho sozinha. Use Ctrl, Alt ou uma tecla F1–F24.')
-        return
-      }
-      finish(binding)
+      const step = recordingStep(captureHotkey(e, isMac), e.repeat)
+      if (step.wait) return
+      if (step.error) onError(step.error)
+      finish(step.binding)
     }
 
     const onMouseDown = (e: MouseEvent): void => {
@@ -118,7 +104,7 @@ function BindingField({
         onError(null)
         setLocalRecording((r) => !r)
       }}
-      className={`flex min-w-[10rem] shrink-0 cursor-pointer items-center justify-center rounded-lg border px-3 py-2 transition-colors focus-ring ${
+      className={`flex min-h-10 min-w-0 flex-1 cursor-pointer items-center justify-center rounded-lg border px-3 py-2 transition-colors focus-ring sm:min-w-[10rem] sm:flex-none ${
         recording
           ? 'border-brand bg-brand/15 text-ds-xs font-semibold text-strong'
           : 'border-subtle bg-fg/10 hover:bg-fg/15'
@@ -127,6 +113,11 @@ function BindingField({
       {recording ? 'Aperte a tecla ou o botão…' : <Keys binding={bindings[def.id]} />}
     </button>
   )
+}
+
+function GlobalWarning({ message }: { message: string | null }): React.JSX.Element | null {
+  if (!message) return null
+  return <p className="mt-2 text-ds-xs text-warning">{message}</p>
 }
 
 function Row({
@@ -138,7 +129,7 @@ function Row({
 }): React.JSX.Element {
   const overrides = useKeybindStore((s) => s.overrides)
   const global = useKeybindStore((s) => s.global)
-  const globalActive = useKeybindStore((s) => s.globalActive)
+  const globalStatus = useKeybindStore((s) => s.globalStatus)
   const setBinding = useKeybindStore((s) => s.setBinding)
   const resetBinding = useKeybindStore((s) => s.resetBinding)
   const setGlobal = useKeybindStore((s) => s.setGlobal)
@@ -148,9 +139,10 @@ function Row({
 
   return (
     <li className="flex flex-col gap-2">
-      <div className="flex items-center justify-between gap-3">
+      {/* Estreito: o nome em cima e o campo embaixo, na largura toda (atalho comprido quebra a linha). */}
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
         <span className="min-w-0 text-ds-md text-normal">{def.label}</span>
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="flex min-w-0 items-center gap-1.5 sm:shrink-0">
           <BindingField def={def} onError={onError} />
           <IconButton
             icon={XIcon}
@@ -184,11 +176,9 @@ function Row({
             checked={Boolean(global[def.id])}
             onChange={() => setGlobal(def.id, !global[def.id])}
           />
-          {global[def.id] && bindings[def.id] && globalActive[def.id] === false && (
-            <p className="mt-2 text-ds-xs text-warning">
-              Não foi possível ativar fora do app: o atalho está em uso por outro programa.
-            </p>
-          )}
+          <GlobalWarning
+            message={global[def.id] && bindings[def.id] ? globalStatusWarning(globalStatus[def.id]) : null}
+          />
         </div>
       )}
     </li>
@@ -208,8 +198,12 @@ export function KeybindsSection(): React.JSX.Element {
       <div className="rounded-xl border border-subtle bg-fg/5 p-4">
         <p className="text-ds-md font-medium text-strong">Atalhos</p>
         <p className="mt-1 text-ds-sm text-muted">
-          Clique em um atalho e aperte a nova tecla ou um botão do mouse (meio ou laterais). Esc
-          cancela.
+          Clique em um atalho e aperte a nova tecla (sozinha ou com Ctrl, Alt e Shift) ou um botão
+          do mouse (meio ou laterais). Esc cancela.
+        </p>
+        <p className="mt-1 text-ds-sm text-muted">
+          Num campo de texto, atalhos de tecla que escreve (letras, números, Espaço, Delete…) sem
+          Ctrl ou Alt não disparam.
         </p>
         {error && <p className="mt-2 text-ds-xs text-warning">{error}</p>}
       </div>

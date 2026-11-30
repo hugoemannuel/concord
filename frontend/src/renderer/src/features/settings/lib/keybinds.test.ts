@@ -11,8 +11,13 @@ import {
   type KeyEventLike
 } from './keybinds'
 
-const ev = (key: string, mods: Partial<Omit<KeyEventLike, 'key'>> = {}): KeyEventLike => ({
+const ev = (
+  key: string,
+  code: string,
+  mods: Partial<Omit<KeyEventLike, 'key' | 'code'>> = {}
+): KeyEventLike => ({
   key,
+  code,
   ctrlKey: false,
   metaKey: false,
   altKey: false,
@@ -22,39 +27,48 @@ const ev = (key: string, mods: Partial<Omit<KeyEventLike, 'key'>> = {}): KeyEven
 
 describe('bindingFromKeyEvent', () => {
   it('monta o atalho com os modificadores sempre na mesma ordem', () => {
-    expect(bindingFromKeyEvent(ev('K', { ctrlKey: true }))).toBe('Ctrl+K')
-    expect(bindingFromKeyEvent(ev('M', { shiftKey: true, ctrlKey: true }))).toBe('Ctrl+Shift+M')
+    expect(bindingFromKeyEvent(ev('K', 'KeyK', { ctrlKey: true }), false)).toBe('Ctrl+K')
+    expect(bindingFromKeyEvent(ev('M', 'KeyM', { shiftKey: true, ctrlKey: true }), false)).toBe(
+      'Ctrl+Shift+M'
+    )
     expect(
-      bindingFromKeyEvent(ev('ArrowDown', { shiftKey: true, altKey: true, ctrlKey: true }))
+      bindingFromKeyEvent(
+        ev('ArrowDown', 'ArrowDown', { shiftKey: true, altKey: true, ctrlKey: true }),
+        false
+      )
     ).toBe('Ctrl+Alt+Shift+Down')
   })
 
-  it('Cmd conta como Ctrl', () => {
-    expect(bindingFromKeyEvent(ev('k', { metaKey: true }))).toBe('Ctrl+K')
+  it('no Mac, Cmd conta como Ctrl', () => {
+    expect(bindingFromKeyEvent(ev('k', 'KeyK', { metaKey: true }), true)).toBe('Ctrl+K')
   })
 
-  it('pontuação vale pelo caractere (funciona em qualquer layout)', () => {
-    expect(bindingFromKeyEvent(ev('/', { ctrlKey: true }))).toBe('Ctrl+/')
-    expect(bindingFromKeyEvent(ev(',', { ctrlKey: true }))).toBe('Ctrl+,')
+  it('pontuação vale pelo caractere (funciona no ABNT2 e no US)', () => {
+    expect(bindingFromKeyEvent(ev('/', 'Slash', { ctrlKey: true }), false)).toBe('Ctrl+/')
+    expect(bindingFromKeyEvent(ev('/', 'IntlRo', { ctrlKey: true }), false)).toBe('Ctrl+/')
+    expect(bindingFromKeyEvent(ev(',', 'Comma', { ctrlKey: true }), false)).toBe('Ctrl+,')
   })
 
-  it('teclas F valem sozinhas; letra sozinha não', () => {
-    expect(bindingFromKeyEvent(ev('F9'))).toBe('F9')
-    expect(bindingFromKeyEvent(ev('m'))).toBeNull()
-    expect(bindingFromKeyEvent(ev('ArrowUp'))).toBeNull()
+  it('qualquer tecla vale sozinha: Delete, Page Up/Down, letra, seta', () => {
+    expect(bindingFromKeyEvent(ev('F9', 'F9'), false)).toBe('F9')
+    expect(bindingFromKeyEvent(ev('Delete', 'Delete'), false)).toBe('Delete')
+    expect(bindingFromKeyEvent(ev('PageUp', 'PageUp'), false)).toBe('PageUp')
+    expect(bindingFromKeyEvent(ev('PageDown', 'PageDown'), false)).toBe('PageDown')
+    expect(bindingFromKeyEvent(ev('m', 'KeyM'), false)).toBe('M')
+    expect(bindingFromKeyEvent(ev('ArrowUp', 'ArrowUp'), false)).toBe('Up')
   })
 
-  it('Shift sozinho só com teclas que não digitam', () => {
-    expect(bindingFromKeyEvent(ev('M', { shiftKey: true }))).toBeNull()
-    expect(bindingFromKeyEvent(ev('ArrowUp', { shiftKey: true }))).toBe('Shift+Up')
-    expect(bindingFromKeyEvent(ev('Tab', { shiftKey: true }))).toBe('Shift+Tab')
+  it('Shift com qualquer tecla, inclusive número', () => {
+    expect(bindingFromKeyEvent(ev('M', 'KeyM', { shiftKey: true }), false)).toBe('Shift+M')
+    expect(bindingFromKeyEvent(ev('!', 'Digit1', { shiftKey: true }), false)).toBe('Shift+1')
+    expect(bindingFromKeyEvent(ev('Tab', 'Tab', { shiftKey: true }), false)).toBe('Shift+Tab')
   })
 
-  it('Esc, modificadores soltos e teclas estranhas não viram atalho', () => {
-    expect(bindingFromKeyEvent(ev('Escape', { ctrlKey: true }))).toBeNull()
-    expect(bindingFromKeyEvent(ev('Control', { ctrlKey: true }))).toBeNull()
-    expect(bindingFromKeyEvent(ev('Dead', { ctrlKey: true }))).toBeNull()
-    expect(bindingFromKeyEvent(ev('F25'))).toBeNull()
+  it('Esc, modificadores soltos e teclas mortas não viram atalho', () => {
+    expect(bindingFromKeyEvent(ev('Escape', 'Escape', { ctrlKey: true }), false)).toBeNull()
+    expect(bindingFromKeyEvent(ev('Escape', 'Escape'), false)).toBeNull()
+    expect(bindingFromKeyEvent(ev('Control', 'ControlLeft', { ctrlKey: true }), false)).toBeNull()
+    expect(bindingFromKeyEvent(ev('Dead', 'BracketLeft', { ctrlKey: true }), false)).toBeNull()
   })
 })
 
@@ -98,7 +112,13 @@ describe('isValidBinding', () => {
       'Shift+Tab',
       'Mouse1',
       'Mouse4',
-      'Ctrl+/'
+      'Ctrl+/',
+      'K',
+      'Shift+K',
+      'Delete',
+      'PageDown',
+      'num1',
+      'Pause'
     ]) {
       expect(isValidBinding(ok)).toBe(true)
     }
@@ -107,8 +127,6 @@ describe('isValidBinding', () => {
   it('recusa lixo, modificadores fora de ordem e regras quebradas', () => {
     for (const bad of [
       '',
-      'K',
-      'Shift+K',
       'Shift+Ctrl+K',
       'Ctrl+Ctrl+K',
       'Ctrl+',
@@ -116,7 +134,8 @@ describe('isValidBinding', () => {
       'Mouse0',
       'Mouse2',
       'F25',
-      'ctrl+k'
+      'ctrl+k',
+      'Escape'
     ]) {
       expect(isValidBinding(bad)).toBe(false)
     }
@@ -130,6 +149,7 @@ describe('bindingLabels', () => {
     expect(bindingLabels('Ctrl+Alt+Shift+Down', false)).toEqual(['Ctrl', 'Alt', 'Shift', '↓'])
     expect(bindingLabels('Ctrl+Alt+Shift+Down', true)).toEqual(['⌘', '⌥', '⇧', '↓'])
     expect(bindingLabels('Alt+Up', false)).toEqual(['Alt', '↑'])
+    expect(bindingLabels('PageDown', false)).toEqual(['Page Down'])
   })
 
   it('botões do mouse têm nome em português', () => {
@@ -147,7 +167,8 @@ describe('toElectronAccelerator', () => {
     expect(toElectronAccelerator('Alt+Up')).toBe('Alt+Up')
   })
 
-  it('mouse não tem accelerator', () => {
+  it('mouse e tecla que o accelerator não representa: null', () => {
     expect(toElectronAccelerator('Mouse3')).toBeNull()
+    expect(toElectronAccelerator('Pause')).toBeNull()
   })
 })

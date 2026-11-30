@@ -11,6 +11,35 @@ export interface KeybindPrefs {
   global: GlobalFlags
 }
 
+/** O atalho global no main: valendo, em uso por outro programa, ou a tecla/o sistema não deixa. */
+export type GlobalStatus = 'ok' | 'taken' | 'unsupported'
+export type GlobalStatusMap = Partial<Record<ShortcutId, GlobalStatus>>
+
+const GLOBAL_STATUSES = new Set<unknown>(['ok', 'taken', 'unsupported'])
+
+/** Resposta do main → status por ação (ação desconhecida ou valor estranho some). */
+export function sanitizeGlobalStatus(raw: unknown): GlobalStatusMap {
+  const out: GlobalStatusMap = {}
+  if (typeof raw !== 'object' || raw === null) return out
+  for (const [id, status] of Object.entries(raw)) {
+    if (Object.hasOwn(SHORTCUT_BY_ID, id) && GLOBAL_STATUSES.has(status)) {
+      out[id as ShortcutId] = status as GlobalStatus
+    }
+  }
+  return out
+}
+
+const GLOBAL_WARNINGS: Record<GlobalStatus, string | null> = {
+  ok: null,
+  taken: 'Não foi possível ativar fora do app: o atalho está em uso por outro programa.',
+  unsupported: 'Não foi possível ativar fora do app com esse atalho neste computador.'
+}
+
+/** Aviso embaixo do "Funcionar com o app em segundo plano", ou null. */
+export function globalStatusWarning(status: GlobalStatus | undefined): string | null {
+  return status ? GLOBAL_WARNINGS[status] : null
+}
+
 export const EMPTY_PREFS: KeybindPrefs = { overrides: {}, global: {} }
 
 /** Atalhos em vigor: os de fábrica com as mudanças do usuário por cima. */
