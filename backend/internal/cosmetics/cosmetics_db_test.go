@@ -48,7 +48,7 @@ func TestLookDB(t *testing.T) {
 		{"desligada com banner", "off", str("/api/profile-media/b"), nil, nil, nil, nil},
 		{"banner", "banner", str("/api/profile-media/b"), nil, nil, nil, str("/api/profile-media/b")},
 		{"banner sem banner", "banner", nil, str("/api/profile-media/n"), nil, nil, nil},
-		{"própria", "custom", str("/api/profile-media/b"), str("/api/profile-media/n"), str("fumaca_neon"), str("/api/decorations/a_fumaca_neon?v=1"), str("/api/profile-media/n")},
+		{"própria", "custom", str("/api/profile-media/b"), str("/api/profile-media/n"), str("fumaca_neon"), str("/api/decorations/a_fumaca_neon?v=2"), str("/api/profile-media/n")},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

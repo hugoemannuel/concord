@@ -1,11 +1,17 @@
-/** Volume de 0 a 150%: 100% é o normal; acima disso é boost (em amarelo). */
+/**
+ * Volume de 0 a `max` (150% por padrão; o de cada pessoa vai a 200%): 100% é o
+ * normal; acima disso é boost (em amarelo).
+ */
 function VolumeSlider({
   label,
   value,
+  max = 1.5,
   onChange
 }: {
   label: string
   value: number
+  /** Teto do volume (1 = 100%). */
+  max?: number
   onChange: (volume: number) => void
 }): React.JSX.Element {
   const percent = Math.round(value * 100)
@@ -18,7 +24,7 @@ function VolumeSlider({
       <input
         type="range"
         min={0}
-        max={150}
+        max={Math.round(max * 100)}
         step={1}
         value={percent}
         onChange={(e) => onChange(Number(e.target.value) / 100)}
