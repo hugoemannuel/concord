@@ -13,7 +13,7 @@ const PITCH = 0.4
 const DIST = 10
 const Z_NEAR = -6
 const Z_FAR = 15
-const SAMPLES = 36
+const SAMPLES = 64
 const COS_P = Math.cos(PITCH)
 const SIN_P = Math.sin(PITCH)
 

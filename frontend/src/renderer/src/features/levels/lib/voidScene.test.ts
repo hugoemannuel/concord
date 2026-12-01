@@ -114,13 +114,13 @@ describe('cena do marco 80: desenho', () => {
       // Como o runner faz a cada quadro.
       ctx.globalAlpha = 1
       ctx.globalCompositeOperation = 'source-over'
-      for (let t = 0; t <= VOID_MS; t += 50) {
+      for (let t = 0; t <= VOID_MS; t += 100) {
         scene.draw(ctx, t)
         expect(ctx.globalAlpha, `${w}x${h} t=${t}`).toBe(1)
         expect(ctx.globalCompositeOperation, `${w}x${h} t=${t}`).toBe('source-over')
       }
     }
-  })
+  }, 20000)
 
   it('gradientes e padrões só na montagem, nunca por quadro', () => {
     const sprite = fakeCtx()

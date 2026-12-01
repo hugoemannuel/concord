@@ -1,5 +1,5 @@
 import type { SceneInput } from './milestoneScenes'
-import { easeIn, easeInOut, prog, type Scene } from './sceneKit'
+import { easeIn, easeInOut, prog, window4, type Scene } from './sceneKit'
 import { bloom, makeVoidArt, type VoidArt } from './voidArt'
 import { drawDebris, drawSparks, makeEjecta } from './voidEjecta'
 import { drawGrid, makeGrid, type Warp } from './voidGrid'
@@ -12,10 +12,10 @@ import { drawCrtBand, drawGlints, drawSilence, makeGlints } from './voidSilence'
 import { drawSky, makeSky, type Bend } from './voidSky'
 import { voidStage, type VoidStage } from './voidStage'
 import {
+  COLLAPSE_FROM,
   crtAt,
   bulgeAt,
   diskAt,
-  ejectAt,
   fadeAt,
   fallAt,
   FALL_FROM,
@@ -37,6 +37,9 @@ import {
   zoomAt
 } from './voidTimeline'
 import { drawTunnel, drawWallStreaks, makeTunnel } from './voidTunnel'
+import { drawAfterglow, makeAfterglow } from './voidAfterglow'
+import { drawStreams, makeStreams } from './voidStreams'
+import { drawBirthSparks, drawWhiteHole } from './voidWhiteHole'
 
 /**
  * 80 · Obsidiana, "Horizonte de eventos": espaço fundo com a malha do
@@ -73,12 +76,14 @@ function redshift(ctx: CanvasRenderingContext2D, st: VoidStage, t: number): void
   ctx.globalAlpha = 1
 }
 
-function whiteFill(ctx: CanvasRenderingContext2D, st: VoidStage, a: number): void {
+/** Clarão que soma luz do centro para fora (nunca um branco opaco na tela toda). */
+function flash(ctx: CanvasRenderingContext2D, st: VoidStage, art: VoidArt, a: number): void {
   if (a <= 0.002) return
-  ctx.globalAlpha = a
-  ctx.fillStyle = '#ffffff'
-  ctx.fillRect(0, 0, st.w, st.h)
-  ctx.globalAlpha = 1
+  ctx.globalCompositeOperation = 'lighter'
+  bloom(ctx, art.hot, st.cx, st.ny, st.reach * 1.3, 0.8 * a)
+  bloom(ctx, art.white, st.cx, st.ny, st.reach * 0.8, a)
+  bloom(ctx, art.white, st.cx, st.ny, st.reach * 0.35, a)
+  ctx.globalCompositeOperation = 'source-over'
 }
 
 export function voidScene(s: SceneInput, r: () => number, c0: CanvasRenderingContext2D): Scene {
@@ -94,6 +99,8 @@ export function voidScene(s: SceneInput, r: () => number, c0: CanvasRenderingCon
   const quasar = makeQuasar(r)
   const ejecta = makeEjecta(st, bodies, counts.debris, counts.sparks, r)
   const glints = makeGlints(st, counts.glints, r)
+  const streams = makeStreams(r)
+  const after = makeAfterglow(st, r)
   const bend: Bend = { pull: 0, lens: 0, drift: 0 }
   const warp: Warp = { depth: 0, twist: 0, waves: 0, t: 0 }
   const look: HoleLook = { size: 0, spin: 0, disk: 0, ring: 0, jets: 0, jetLen: 0 }
@@ -137,11 +144,36 @@ export function voidScene(s: SceneInput, r: () => number, c0: CanvasRenderingCon
     drawInflow(ctx, st, motes, t, 1)
     const fallK = easeIn(fall)
     drawWallStreaks(ctx, st, tunnel, st.cx, st.ny, fallK * 9, fallK * 2, Math.min(1, fallK * 2))
+    // Fios do disco girando: textura no disco e, na queda, passando pela câmera.
+    drawStreams(ctx, st, streams, form, t * 0.004 + fallK * 6, 0, 0.45 * look.disk + 0.9 * fall)
     drawHoleFront(ctx, st, art, look, t)
     drawBodies(ctx, bodies, t, look.disk)
     ctx.restore()
     redshift(ctx, st, t)
     drawCrtBand(ctx, st, t, crtAt(t))
+  }
+
+  /** O buraco de trás do número: volta, gira cada vez mais rápido e colapsa em espiral. */
+  const drawReborn = (ctx: CanvasRenderingContext2D, t: number): void => {
+    const hole = rebornHoleAt(t)
+    const collapse = prog(t, COLLAPSE_FROM, QUASAR_MS)
+    look.size = 0.9 * hole
+    look.spin = t * 0.006 + 9 * collapse * collapse
+    look.disk = Math.min(1, hole * 1.5)
+    look.ring = hole
+    look.jets = 0
+    drawHoleBack(ctx, st, art, look)
+    const sa = window4(t, WHITE_HOLE_MS + 250, COLLAPSE_FROM, QUASAR_MS - 60, QUASAR_MS)
+    drawStreams(
+      ctx,
+      st,
+      streams,
+      0.9 * (1 - 0.6 * collapse),
+      (t - WHITE_HOLE_MS) * 0.01 + 10 * collapse ** 2,
+      collapse,
+      sa
+    )
+    drawHoleFront(ctx, st, art, look, t)
   }
 
   const drawAfter = (ctx: CanvasRenderingContext2D, t: number, fade: number): void => {
@@ -150,41 +182,22 @@ export function voidScene(s: SceneInput, r: () => number, c0: CanvasRenderingCon
     // O buraco branco levanta a malha num morro (o contrário do funil) que desce de volta.
     warp.depth = 2.2 * hole - 3.2 * bulgeAt(t)
     warp.twist = 1.6 * hole
-    warp.waves = 2.4
+    warp.waves = 2.6
     warp.t = t
-    drawGrid(ctx, st, grid, warp, (0.2 + 0.2 * hole + 0.35 * snapAt(t)) * fade)
-    look.size = 0.6 * hole
-    look.spin = t * 0.006
-    look.disk = Math.min(1, hole * 1.5)
-    look.ring = hole
-    look.jets = 0
-    drawHoleBack(ctx, st, art, look)
-    drawHoleFront(ctx, st, art, look, t)
+    drawGrid(ctx, st, grid, warp, (0.22 + 0.2 * hole + 0.5 * snapAt(t) + 0.3 * bulgeAt(t)) * fade)
+    drawWhiteHole(ctx, st, art, tunnel, streams, t)
+    drawReborn(ctx, t)
     drawDebris(ctx, st, ejecta, t, fade)
+    drawAfterglow(ctx, st, after, t, fade)
     drawBeam(ctx, st, art, t, fade)
     drawSnap(ctx, st, quasar, t, fade)
     drawSparks(ctx, st, ejecta, t, fade)
-    // O clarão do quasar fica atrás do número: a obsidiana vira silhueta contra a luz;
-    // depois dele sobra um brilho que encolhe.
-    whiteFill(ctx, st, quasarFlashAt(t))
-    ctx.globalCompositeOperation = 'lighter'
-    const after = 1 - prog(t, QUASAR_MS, QUASAR_MS + 600)
-    if (t >= QUASAR_MS)
-      bloom(ctx, art.white, st.cx, st.ny, st.reach * (0.4 + 0.8 * after), 0.6 * after ** 2)
-    ctx.globalCompositeOperation = 'source-over'
+    // O clarão do quasar fica atrás do número: a obsidiana vira silhueta contra a luz.
+    flash(ctx, st, art, quasarFlashAt(t))
     drawVoidNumber(ctx, st, art, num, t, fade)
+    drawBirthSparks(ctx, st, num.outline, t)
     drawRebirth(ctx, st, motes, t, fade)
     drawGlints(ctx, glints, t, fade)
-    ctx.globalCompositeOperation = 'lighter'
-    bloom(
-      ctx,
-      art.white,
-      st.cx,
-      st.ny,
-      st.reach * (0.3 + 0.9 * ejectAt(t)),
-      0.7 * (1 - prog(t, WHITE_HOLE_MS, WHITE_HOLE_MS + 180))
-    )
-    ctx.globalCompositeOperation = 'source-over'
   }
 
   return {
@@ -202,7 +215,7 @@ export function voidScene(s: SceneInput, r: () => number, c0: CanvasRenderingCon
       else if (t < WHITE_HOLE_MS) drawTunnel(ctx, st, art, tunnel, motes, t)
       else drawAfter(ctx, t, 1)
       ctx.restore()
-      whiteFill(ctx, st, whiteAt(t))
+      flash(ctx, st, art, whiteAt(t))
       if (fade < 1) {
         ctx.globalCompositeOperation = 'destination-out'
         ctx.globalAlpha = 1 - fade

@@ -1,4 +1,4 @@
-import { clamp01, easeIn, easeInOut, easeOut, prog, window4 } from './sceneKit'
+import { easeIn, easeInOut, easeOut, prog, window4 } from './sceneKit'
 
 /**
  * Ritmo da cena do marco 80, "Horizonte de eventos" (ms). Sem canvas, para as
@@ -112,17 +112,25 @@ export const tunnelAt = (t: number): number => prog(t, TUNNEL_FROM, WHITE_HOLE_M
 /** Pulsos de cor invertida (0–1). */
 export function invertAt(t: number): number {
   let v = 0
-  for (const b of INVERT_BEATS) v = Math.max(v, window4(t, b, b + 8, b + 55, b + 75))
+  for (const b of INVERT_BEATS) v = Math.max(v, window4(t, b, b + 10, b + 150, b + 230))
+  return v
+}
+
+/** Raio da onda de inversão (0 → 1): sai do miolo e cobre a tela. */
+export function invertRadiusAt(t: number): number {
+  let v = 0
+  for (const b of INVERT_BEATS)
+    if (t >= b && t < b + 230) v = 0.05 + 0.95 * prog(t, b, b + 230) ** 0.8
   return v
 }
 
 /** Clarão branco por cima de tudo: a saída do túnel no buraco branco. */
 export const whiteAt = (t: number): number =>
-  window4(t, WHITE_HOLE_MS - 60, WHITE_HOLE_MS, WHITE_HOLE_MS + 25, WHITE_HOLE_MS + 70) ** 2
+  window4(t, WHITE_HOLE_MS - 60, WHITE_HOLE_MS, WHITE_HOLE_MS + 40, WHITE_HOLE_MS + 160)
 
 /** Clarão do quasar (o maior), atrás do número. */
 export const quasarFlashAt = (t: number): number =>
-  window4(t, QUASAR_MS - 10, QUASAR_MS, QUASAR_MS + 35, QUASAR_MS + 120) ** 2
+  window4(t, QUASAR_MS - 10, QUASAR_MS, QUASAR_MS + 60, QUASAR_MS + 280)
 
 /** Força do tremor dentro do canvas (os dois impactos que o overlay não treme). */
 export function shakeAt(t: number): number {
@@ -164,12 +172,19 @@ export function beamAt(t: number): number {
  * `d` unidades do centro (some longe da frente da onda e com o tempo).
  */
 export function waveAt(t: number, d: number): number {
-  const lt = t - QUASAR_MS
-  if (lt < 0 || lt > 1500) return 0
-  const front = lt * 0.016
-  const x = d - front
+  const linger = 0.08 * Math.sin(d * 1.3 - t * 0.007) * prog(t, QUASAR_MS + 300, QUASAR_MS + 800)
+  return (
+    0.7 * ripple(t - WHITE_HOLE_MS, d, 0.02, 900) + ripple(t - QUASAR_MS, d, 0.018, 1600) + linger
+  )
+}
+
+/** Uma onda que sai do centro a `speed` unidades/ms e acalma em `dur` ms. */
+function ripple(lt: number, d: number, speed: number, dur: number): number {
+  if (lt < 0 || lt > dur) return 0
+  const x = d - lt * speed
   if (x > 0.6) return 0
-  return Math.sin(x * 2.4) * Math.exp(x * 0.35) * (1 - clamp01(lt / 1500)) ** 2
+  // Mais calma perto do centro (lá a folha fica perto da câmera e a onda viraria espinho).
+  return Math.sin(x * 2.4) * Math.exp(x * 0.35) * (1 - lt / dur) ** 2 * (d / (d + 2))
 }
 
 /** Energia do estalo da malha depois do quasar (a malha acende e acalma). */

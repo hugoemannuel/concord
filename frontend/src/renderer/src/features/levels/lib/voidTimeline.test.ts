@@ -14,6 +14,7 @@ import {
   formAt,
   gatherAt,
   invertAt,
+  invertRadiusAt,
   INVERT_BEATS,
   LINE_TO,
   lineAt,
@@ -107,7 +108,9 @@ describe('linha do tempo do horizonte de eventos (marco 80)', () => {
   it('as cores invertem em pulsos curtos dentro do túnel', () => {
     for (const b of INVERT_BEATS) {
       expect(invertAt(b + 20)).toBe(1)
-      expect(invertAt(b + 100)).toBe(0)
+      expect(invertRadiusAt(b + 20)).toBeLessThan(invertRadiusAt(b + 120))
+      expect(invertRadiusAt(b + 229)).toBeGreaterThan(0.99)
+      expect(invertAt(b + 240)).toBe(0)
     }
     expect(invertAt(TUNNEL_FROM + 100)).toBe(0)
   })
@@ -119,7 +122,7 @@ describe('linha do tempo do horizonte de eventos (marco 80)', () => {
     expect(shakeAt(QUASAR_MS + 300)).toBeLessThan(shakeAt(QUASAR_MS + 50))
     expect(shakeAt(QUASAR_MS + 1000)).toBe(0)
     expect(whiteAt(WHITE_HOLE_MS)).toBe(1)
-    expect(whiteAt(WHITE_HOLE_MS + 100)).toBe(0)
+    expect(whiteAt(WHITE_HOLE_MS + 170)).toBe(0)
     expect(quasarFlashAt(QUASAR_MS)).toBe(1)
     expect(quasarFlashAt(QUASAR_MS + 400)).toBe(0)
   })
@@ -139,12 +142,17 @@ describe('linha do tempo do horizonte de eventos (marco 80)', () => {
     expect(gatherAt(VOID_TITLE_MS + 400)).toBe(1)
   })
 
-  it('a malha estala em ondas que andam para fora e acalmam', () => {
-    expect(waveAt(QUASAR_MS - 1, 0)).toBe(0)
-    // A frente da onda: longe dela, nada.
-    expect(waveAt(QUASAR_MS + 100, 10)).toBe(0)
-    expect(Math.abs(waveAt(QUASAR_MS + 600, 9))).toBeGreaterThan(0)
-    expect(Math.abs(waveAt(QUASAR_MS + 1500, 5))).toBe(0)
+  it('a malha estala em ondas que andam para fora (buraco branco e quasar) e segue ondulando', () => {
+    expect(waveAt(WHITE_HOLE_MS - 1, 0)).toBe(0)
+    // A frente da onda do buraco branco: longe dela, nada.
+    expect(waveAt(WHITE_HOLE_MS + 50, 12)).toBe(0)
+    expect(Math.abs(waveAt(WHITE_HOLE_MS + 400, 7.35))).toBeGreaterThan(0.05)
+    // A do quasar é maior e chega mais longe.
+    expect(Math.abs(waveAt(QUASAR_MS + 600, 10.15))).toBeGreaterThan(0.15)
+    // No fim a malha ainda ondula, de leve.
+    const late = Math.max(...[0, 1, 2, 3, 4].map((d) => Math.abs(waveAt(5600, d))))
+    expect(late).toBeGreaterThan(0.02)
+    expect(late).toBeLessThan(0.1)
     expect(snapAt(QUASAR_MS + 200)).toBe(1)
     expect(snapAt(QUASAR_MS + 1400)).toBe(0)
   })

@@ -1,6 +1,7 @@
 import { drawGlow } from './sceneKit'
 import { stamp } from './sceneSprite'
 import { bloom, HOT, PALE, type VoidArt } from './voidArt'
+import { drawHelix, type Helix } from './voidPlasma'
 import type { VoidStage } from './voidStage'
 
 /**
@@ -52,6 +53,10 @@ function diskHalf(
   ctx.restore()
 }
 
+const JET_STRANDS = [PALE, '#ffffff', '#818cf8'] as const
+const jetHelix: Helix = { len: 0, width: 0, turns: 6, phase: 0, lineWidth: 1 }
+
+/** Jatos: colunas de plasma com fios em hélice e nós de luz correndo para fora. */
 function drawJets(
   ctx: CanvasRenderingContext2D,
   st: VoidStage,
@@ -62,18 +67,31 @@ function drawJets(
   if (h.jets <= 0.002) return
   ctx.globalCompositeOperation = 'lighter'
   const flicker = 0.85 + 0.15 * Math.sin(t * 0.043)
+  const len = Math.max(0.05, h.jetLen) * h.size ** 0.5
+  jetHelix.len = art.jet.h * len * 0.85
+  jetHelix.width = st.rs * 0.2 * h.size
+  jetHelix.phase = t * 0.03
+  jetHelix.lineWidth = Math.max(0.8, st.unit * 1.2)
   for (const dir of [0, Math.PI]) {
-    stamp(
-      ctx,
-      art.jet,
-      st.cx,
-      st.ny,
-      LEAN + dir,
-      Math.max(0.05, h.jetLen) * h.size ** 0.5,
-      h.jets * flicker * 0.8,
-      1
-    )
+    stamp(ctx, art.jet, st.cx, st.ny, LEAN + dir, len, h.jets * flicker * 0.55, 1)
+    ctx.save()
+    ctx.translate(st.cx, st.ny)
+    ctx.rotate(LEAN + dir)
+    drawHelix(ctx, jetHelix, JET_STRANDS, h.jets * 0.45)
+    for (let k = 0; k < 4; k++) {
+      const u = ((t * 0.0011 + k / 4 + dir) % 1) ** 1.2
+      bloom(
+        ctx,
+        k % 2 ? art.pale : art.white,
+        0,
+        -u * jetHelix.len,
+        st.rs * (0.25 + 0.5 * u),
+        h.jets * (1 - u)
+      )
+    }
+    ctx.restore()
   }
+  ctx.globalAlpha = 1
   ctx.globalCompositeOperation = 'source-over'
 }
 
