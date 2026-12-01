@@ -183,13 +183,13 @@ describe('marcos (a cada 10 níveis)', () => {
     expect(MILESTONE_KINDS).toHaveLength(10)
   })
 
-  it('marco tem o nível redondo, a faixa e dura de 2 a 4,5 s', () => {
+  it('marco tem o nível redondo, a faixa e dura de 2 a 5,5 s', () => {
     for (let level = 10; level <= 300; level += 10) {
       const m = milestoneFor(level)!
       expect(m.level).toBe(level)
       expect(m.tier).toBe(levelTier(level))
       expect(m.durationMs).toBeGreaterThanOrEqual(2000)
-      expect(m.durationMs).toBeLessThanOrEqual(4500)
+      expect(m.durationMs).toBeLessThanOrEqual(5500)
       expect(m.title.length).toBeGreaterThan(0)
     }
   })

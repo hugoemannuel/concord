@@ -1,4 +1,5 @@
 import { RAINBOW, type MilestoneKind } from './levels'
+import { LUMEN_IMPACT_MS, lumenScene } from './lumenScene'
 import { TIDE_IMPACT_MS, tideScene } from './tideScene'
 import { VINES_IMPACT_MS, vinesScene } from './vinesScene'
 import {
@@ -472,143 +473,6 @@ const fire: Builder = (s, r, c0) => {
   }
 }
 
-/** 70 · Diamante: um feixe branco bate no diamante e se abre num leque de arco-íris. */
-const prism: Builder = (s, r, c0) => {
-  const n = s.budget
-  const spectrum = ['#f87171', '#fb923c', '#facc15', '#4ade80', '#60a5fa', '#818cf8', '#c084fc']
-  const len = Math.hypot(s.w, s.h)
-  const glints = Array.from({ length: n }, () => {
-    const a = r() * Math.PI * 2
-    const d = 80 + r() * len * 0.5
-    return {
-      a,
-      d,
-      x: s.cx + Math.cos(a) * d,
-      y: s.cy + Math.sin(a) * d,
-      size: 4 + r() * 9,
-      color: r() < 0.5 ? WHITE : s.color
-    }
-  })
-  const gem = 34 + 16 * s.power
-  const spread = 0.05 + 0.03 * s.power
-  const beamAngle = (i: number, t: number): number =>
-    -0.55 + (i / (spectrum.length - 1)) * 1.1 + Math.PI * 0.12 + prog(t, 1200, 3000) * Math.PI * 1.1
-  // Um gradiente radial por cor do leque, criados uma vez.
-  const beams = spectrum.map((color) => {
-    const g = c0.createRadialGradient(s.cx, s.cy, 0, s.cx, s.cy, len)
-    g.addColorStop(0, hexA(color, 0.75))
-    g.addColorStop(1, hexA(color, 0))
-    return g
-  })
-  const gemGrad = c0.createLinearGradient(-gem, -gem, gem, gem)
-  gemGrad.addColorStop(0, WHITE)
-  gemGrad.addColorStop(0.5, s.color)
-  gemGrad.addColorStop(1, s.accent)
-  const inLayers = [
-    { lw: 18, a: 0.12 },
-    { lw: 7, a: 0.4 },
-    { lw: 2.5, a: 1 }
-  ]
-  const sx = s.cx - len * 0.5
-  const sy = s.cy - len * 0.32
-  return {
-    particles: n,
-    draw(ctx, t) {
-      const fade = tailFade(t, s.durationMs)
-      // Feixe de entrada (do canto de cima à esquerda).
-      const inP = easeOut(prog(t, 150, 650))
-      if (inP > 0) {
-        ctx.globalCompositeOperation = 'lighter'
-        ctx.beginPath()
-        ctx.moveTo(sx, sy)
-        ctx.lineTo(sx + (s.cx - sx) * inP, sy + (s.cy - sy) * inP)
-        ctx.lineCap = 'round'
-        ctx.strokeStyle = WHITE
-        for (const layer of inLayers) {
-          ctx.lineWidth = layer.lw
-          ctx.globalAlpha = layer.a * fade
-          ctx.stroke()
-        }
-      }
-      // Leque de cores saindo do diamante e girando pela tela.
-      const out = easeOut(prog(t, 600, 1200))
-      if (out > 0) {
-        const l = len * out
-        ctx.globalAlpha = fade
-        for (let i = 0; i < beams.length; i++) {
-          const a = beamAngle(i, t)
-          ctx.beginPath()
-          ctx.moveTo(s.cx, s.cy)
-          ctx.lineTo(s.cx + Math.cos(a - spread) * l, s.cy + Math.sin(a - spread) * l)
-          ctx.lineTo(s.cx + Math.cos(a + spread) * l, s.cy + Math.sin(a + spread) * l)
-          ctx.closePath()
-          ctx.fillStyle = beams[i]
-          ctx.fill()
-        }
-      }
-      ctx.globalAlpha = 1
-      ctx.globalCompositeOperation = 'source-over'
-      // O diamante.
-      const pop = easeOutBack(prog(t, 0, 450))
-      if (pop > 0) {
-        ctx.save()
-        ctx.translate(s.cx, s.cy)
-        ctx.scale(pop, pop)
-        ctx.rotate(Math.sin(t * 0.002) * 0.08)
-        ctx.globalAlpha = fade
-        const g = gem
-        ctx.beginPath()
-        ctx.moveTo(-g, -g * 0.35)
-        ctx.lineTo(-g * 0.5, -g * 0.8)
-        ctx.lineTo(g * 0.5, -g * 0.8)
-        ctx.lineTo(g, -g * 0.35)
-        ctx.lineTo(0, g)
-        ctx.closePath()
-        ctx.fillStyle = gemGrad
-        ctx.fill()
-        ctx.lineWidth = 2
-        ctx.strokeStyle = WHITE
-        ctx.stroke()
-        ctx.beginPath()
-        ctx.moveTo(-g, -g * 0.35)
-        ctx.lineTo(g, -g * 0.35)
-        ctx.moveTo(-g * 0.5, -g * 0.8)
-        ctx.lineTo(-g * 0.25, -g * 0.35)
-        ctx.lineTo(0, g)
-        ctx.lineTo(g * 0.25, -g * 0.35)
-        ctx.lineTo(g * 0.5, -g * 0.8)
-        ctx.lineWidth = 1
-        ctx.strokeStyle = WHITE_LINE
-        ctx.stroke()
-        ctx.restore()
-        drawGlow(ctx, WHITE, s.cx, s.cy, gem * 3, 0.5 * fade * (0.7 + 0.3 * Math.sin(t * 0.01)))
-      }
-      // Brilhos que acendem quando um feixe passa por eles.
-      if (out > 0) {
-        for (const gl of glints) {
-          if (gl.d > len * out) continue
-          let near = 0
-          for (let i = 0; i < spectrum.length; i += 3) {
-            const diff = Math.abs(
-              ((gl.a - beamAngle(i, t) + Math.PI * 3) % (Math.PI * 2)) - Math.PI
-            )
-            near = Math.max(near, 1 - Math.min(1, diff / 0.12))
-          }
-          sparkle(
-            ctx,
-            gl.x,
-            gl.y,
-            gl.size * (0.5 + near),
-            gl.color,
-            (0.15 + near) * fade,
-            t * 0.002
-          )
-        }
-      }
-    }
-  }
-}
-
 /** 80 · Obsidiana: buraco negro suga tudo em espiral, colapsa e explode. */
 const blackhole: Builder = (s, r, c0) => {
   const n = s.budget
@@ -964,7 +828,7 @@ const BUILDERS: Record<MilestoneKind, Builder> = {
   ripple: tideScene,
   crystals,
   fire,
-  prism,
+  prism: lumenScene,
   blackhole,
   constellation,
   legendary
@@ -978,7 +842,7 @@ export const IMPACT_MS: Record<MilestoneKind, number> = {
   ripple: TIDE_IMPACT_MS,
   crystals: 1400,
   fire: 60,
-  prism: 600,
+  prism: LUMEN_IMPACT_MS,
   blackhole: 1900,
   constellation: 2000,
   legendary: 1450
@@ -988,6 +852,7 @@ export const IMPACT_MS: Record<MilestoneKind, number> = {
 export const DRAWS_NUMBER: ReadonlySet<MilestoneKind> = new Set([
   'ripple',
   'crystals',
+  'prism',
   'constellation'
 ])
 

@@ -9,6 +9,7 @@ import { PRIDE_COLORS } from './levelBadgeStyle'
 import { buildScene, DRAWS_NUMBER, IMPACT_MS, type SceneInput } from './milestoneScenes'
 import { BRAZIL_COLORS, brazilScene } from './brazilScene'
 import { JAGUAR_COLORS, JAGUAR_LEVEL, JAGUAR_MS, JAGUAR_TITLE_AT, jaguarScene, ROAR_AT } from './jaguarScene'
+import { LUMEN_TITLE_MS } from './lumenTimeline'
 import { prideScene } from './prideScene'
 import { RED_STAR_COLORS, redStarScene } from './redStarScene'
 import { TIDE_TITLE_MS } from './tideTimeline'
@@ -69,7 +70,7 @@ const TITLE_AT: Record<MilestoneKind, number> = {
   ripple: TIDE_TITLE_MS,
   crystals: 1500,
   fire: 150,
-  prism: 700,
+  prism: LUMEN_TITLE_MS,
   blackhole: 1950,
   constellation: 2100,
   legendary: 650
