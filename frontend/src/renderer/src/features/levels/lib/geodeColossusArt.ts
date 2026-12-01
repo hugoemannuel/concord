@@ -76,9 +76,9 @@ function paintBody(g: CanvasRenderingContext2D, S: number, r: () => number): voi
     g.globalAlpha = 1
     poly(g, p.pts, S)
     g.lineJoin = 'round'
-    g.lineWidth = S * (p.tone > 0.6 ? 0.005 : 0.003)
-    g.strokeStyle = p.tone > 0.6 ? '#e9d5ff' : '#6d28d9'
-    g.globalAlpha = 0.35 + p.tone * 0.5
+    g.lineWidth = S * (p.tone > 0.6 ? 0.004 : 0.003)
+    g.strokeStyle = p.tone > 0.6 ? '#c4b5fd' : '#5b21b6'
+    g.globalAlpha = 0.25 + p.tone * 0.4
     g.stroke()
     g.globalAlpha = 1
   }
@@ -111,6 +111,13 @@ function paintBody(g: CanvasRenderingContext2D, S: number, r: () => number): voi
   paintCluster(g, 0.37 * S, 0.15 * S, 0.45, 1.1, 8, S * 0.3, r, [TONES[0], TONES[1], TONES[2]])
   paintCluster(g, -0.5 * S, 0.24 * S, -1.1, 0.8, 4, S * 0.16, r, [TONES[1], TONES[2]])
   paintCluster(g, 0.5 * S, 0.24 * S, 1.1, 0.8, 4, S * 0.16, r, [TONES[1], TONES[2]])
+  // Drusa cobrindo as ombreiras (tufos pequenos espalhados, a pedra vira cristal).
+  for (let i = 0; i < 14; i++) {
+    const side = i % 2 ? 1 : -1
+    const x = side * (0.18 + r() * 0.34)
+    const y = 0.2 + r() * 0.17
+    paintCluster(g, x * S, y * S, side * (0.3 + r() * 0.9), 1.2, 3, S * (0.05 + r() * 0.05), r, [TONES[0], TONES[1]])
+  }
 }
 
 /** O guardião, numa caixa de `S` px (só a parte de cima: até 0,9 de altura). */

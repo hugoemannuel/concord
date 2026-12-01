@@ -155,9 +155,16 @@ export const reformAt = (t: number): number => easeIn(prog(t, FREEZE_TO, REFORM_
  */
 export function canvasShake(t: number): number {
   const ground = tremorAt(t) * 5
-  const land = 9 * (1 - prog(t, LAND_AT, LAND_AT + 260)) * (t >= LAND_AT ? 1 : 0)
-  const reform = 16 * (1 - prog(t, REFORM_AT, REFORM_AT + 420)) * (t >= REFORM_AT ? 1 : 0)
-  return Math.max(ground, land, reform)
+  const land = kick(t, LAND_AT, 9, 260)
+  // Cada leva da erupção dá um tranco maior que a anterior.
+  const erupt = Math.max(kick(t, ERUPT_WAVES[0], 3, 160), kick(t, ERUPT_WAVES[1], 5, 180), kick(t, ERUPT_WAVES[2], 7, 200))
+  const reform = kick(t, REFORM_AT, 16, 420)
+  return Math.max(ground, land, erupt, reform)
+}
+
+/** Tranco que começa em `at` com força `amp` e some em `len` ms. */
+function kick(t: number, at: number, amp: number, len: number): number {
+  return t >= at ? amp * (1 - prog(t, at, at + len)) : 0
 }
 
 /** Deslocamento do tremor num eixo (determinístico, sem alocar). */

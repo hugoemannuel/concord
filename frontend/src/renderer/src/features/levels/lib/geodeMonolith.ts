@@ -105,10 +105,10 @@ function drawCarving(ctx: CanvasRenderingContext2D, st: GeodeStage, m: Monolith,
     blitSprite(ctx, num.carved)
     const hot = 1 - prog(t, at, at + 260)
     if (hot > 0) {
+      // A faceta recém-talhada brilha (só o algarismo, não o retalho inteiro).
       ctx.globalCompositeOperation = 'lighter'
-      ctx.globalAlpha = hot * 0.8
-      ctx.fillStyle = '#f5d0fe'
-      ctx.fill()
+      ctx.globalAlpha = hot
+      blitSprite(ctx, num.crystal)
     }
     ctx.restore()
     if (t < at + 110) {

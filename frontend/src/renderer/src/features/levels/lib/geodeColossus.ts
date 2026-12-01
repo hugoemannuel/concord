@@ -1,7 +1,7 @@
 import { colossusSprite, fistSprite } from './geodeColossusArt'
 import type { GeodeStage } from './geodeStage'
 import { COLOSSUS_FROM, EYES_AT, GEODE_IMPACT_MS, PUNCH_FROM } from './geodeTimeline'
-import { drawGlow, easeIn, easeInOut, easeOut, glow, prog } from './sceneKit'
+import { drawGlow, easeInOut, easeOut, glow, prog } from './sceneKit'
 import { blit, type Sprite } from './sceneSprite'
 
 /**
@@ -119,12 +119,12 @@ function fistAt(col: Colossus, t: number, out: { x: number; y: number; s: number
   const sx = col.x + col.S * 0.5
   const sy = col.top + col.S * 0.42
   const wind = easeInOut(prog(t, PUNCH_FROM, PUNCH_FROM + 70))
-  const go = easeIn(prog(t, PUNCH_FROM + 50, GEODE_IMPACT_MS))
+  const go = prog(t, PUNCH_FROM + 50, GEODE_IMPACT_MS) ** 2
   const bx = sx + col.S * 0.06 * wind
   const by = sy - col.S * 0.08 * wind
   out.x = bx + (col.hitX - bx) * go
   out.y = by + (col.hitY - by) * go
-  out.s = (0.22 - 0.05 * wind) + 1.78 * go ** 1.5
+  out.s = 0.22 - 0.05 * wind + 1.78 * go
 }
 
 const P = { x: 0, y: 0, s: 0 }
