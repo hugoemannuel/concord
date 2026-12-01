@@ -13,6 +13,7 @@ import { LUMEN_TITLE_MS } from './lumenTimeline'
 import { prideScene } from './prideScene'
 import { RED_STAR_COLORS, redStarScene } from './redStarScene'
 import { GENESIS_TITLE_MS } from './genesisTimeline'
+import { GEODE_TITLE_MS } from './geodeTimeline'
 import { TIDE_TITLE_MS } from './tideTimeline'
 import { VINES_NUMBER_GRADIENT, VINES_TITLE_MS } from './vinesScene'
 import { VOID_TITLE_MS } from './voidTimeline'
@@ -70,7 +71,7 @@ const TITLE_AT: Record<MilestoneKind, number> = {
   shockwave: 120,
   vines: VINES_TITLE_MS,
   ripple: TIDE_TITLE_MS,
-  crystals: 1500,
+  crystals: GEODE_TITLE_MS,
   fire: 150,
   prism: LUMEN_TITLE_MS,
   blackhole: VOID_TITLE_MS,
