@@ -1223,6 +1223,58 @@ DELETE FROM user_badges WHERE category = 'bugs' AND user_id IN (SELECT id FROM u
 
 Na VPS: `psql "$DATABASE_URL" -c "..."` com o SQL acima.
 
+## Badge Padrinho do Nome (votação do nome)
+
+O badge lendário **Padrinho do Nome** é de quem sugeriu o nome que venceu a
+votação do novo nome (`VOTACAO_NOME_ATE`, `internal/namevote`). Quem ganha fica
+na tabela `badge_batismo` (migration 000227). Quando a votação fecha, o
+backend concede sozinho, uma vez só, se **um único** nome ficou no topo (com
+pelo menos 1 voto), e a DM do Salinha Bot ao time diz quem ganhou. Se a
+pessoa estiver online, recebe na hora o aviso de badge novo; se não, o badge
+já está no perfil quando ela voltar.
+
+Se a DM do resultado não chegou (o backend caiu ou o banco falhou bem na hora
+de fechar), a concessão pode não ter rodado: confira `badge_batismo` (SQL
+abaixo) e conceda à mão. Mudar `VOTACAO_NOME_ATE` depois de a votação fechar
+faz ela fechar de novo e dar o badge ao vencedor da nova contagem também:
+tire de quem não deve ter.
+
+No empate (ou sem votos) ninguém ganha sozinho: a votação é consultiva, e o
+time concede à mão depois de decidir o nome. O mesmo vale se o time escolher
+um nome diferente do mais votado: tire de quem ganhou e conceda a quem
+sugeriu o escolhido. O badge aparece no próximo carregamento dos badges da
+pessoa (abrir o perfil ou até 5 minutos online), com o aviso de badge novo.
+
+Ver quem sugeriu cada nome, do mais votado para o menos:
+```sql
+SELECT s.name, u.username, COUNT(v.user_id) AS votos
+FROM name_vote_suggestions s JOIN users u ON u.id = s.author_id
+LEFT JOIN name_vote_votes v ON v.suggestion_id = s.id
+GROUP BY s.id, u.username ORDER BY votos DESC, s.name;
+```
+
+Conceder (troque o nome; a comparação ignora maiúsculas e rodar de novo não
+duplica):
+```sql
+INSERT INTO badge_batismo (user_id)
+SELECT id FROM users WHERE lower(username) = lower('fulano')
+ON CONFLICT DO NOTHING;
+```
+
+Conferir quem tem:
+```sql
+SELECT u.username, b.granted_at FROM badge_batismo b JOIN users u ON u.id = b.user_id;
+```
+
+Tirar (o badge some na hora, mesmo já gravado; a segunda linha apaga também a
+data de quando foi ganho):
+```sql
+DELETE FROM badge_batismo WHERE user_id IN (SELECT id FROM users WHERE lower(username) IN ('fulano'));
+DELETE FROM user_badges WHERE category = 'batismo' AND user_id IN (SELECT id FROM users WHERE lower(username) IN ('fulano'));
+```
+
+Na VPS: `psql "$DATABASE_URL" -c "..."` com o SQL acima.
+
 ## Bot de música (Maestro)
 
 O Maestro toca música do YouTube nas chamadas de voz (`/play`, `/skip`...). Ele

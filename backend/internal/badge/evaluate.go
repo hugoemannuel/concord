@@ -63,6 +63,8 @@ type Stats struct {
 	FirstMessages int64
 	// Bugs reportados, concedidos à mão em bug_hunters (Caçador de bugs).
 	BugsReported int64
+	// Sugeriu o nome vencedor da votação, em badge_batismo (Padrinho do Nome).
+	Batismo bool
 	// Posição (1 a 10) no Top 10 do nível 100; 0 se não está.
 	Top10Rank int64
 	// As 10 vagas do Top 10 já foram dadas (Badges ocultos não conta o que
@@ -185,6 +187,7 @@ var valueFns = map[string]valueFn{
 	"amigos":       func(s Stats, _ time.Time) int64 { return s.Friends },
 	"bugs":         func(s Stats, _ time.Time) int64 { return s.BugsReported },
 	"top10":        func(s Stats, _ time.Time) int64 { return s.Top10Rank },
+	"batismo":      func(s Stats, _ time.Time) int64 { return flag(s.Batismo) },
 	"contribuinte": func(s Stats, _ time.Time) int64 { return s.Proposals },
 	"criador":      func(s Stats, _ time.Time) int64 { return flag(s.IsDev) },
 	"l":            func(s Stats, _ time.Time) int64 { return flag(s.Escolhas["segundo-turno:l"]) },

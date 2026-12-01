@@ -398,3 +398,22 @@ describe('Fez o L (resposta única do segundo turno)', () => {
   })
 })
 
+
+describe('Padrinho do Nome', () => {
+  const batismo = badge({
+    category: 'batismo',
+    name: 'Padrinho do Nome',
+    unit: 'name_vote',
+    value: 1,
+    tier: 1,
+    rarity: 'lendario',
+    tiers: [{ tier: 1, name: 'Padrinho do Nome', threshold: 1, rarity: 'lendario' }]
+  })
+
+  it('uma frase no próprio perfil, no dos outros e na escada', () => {
+    expect(statText(batismo)).toBe('Sugeriu o nome vencedor')
+    expect(publicStatText({ ...batismo, value: undefined })).toBe('Sugeriu o nome vencedor')
+    expect(formatThreshold('name_vote', 1)).toBe('Nome vencedor')
+    expect(remainingText(batismo)).toBe('Tier máximo!')
+  })
+})

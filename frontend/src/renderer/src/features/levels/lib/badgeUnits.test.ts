@@ -108,3 +108,24 @@ describe('Top 10 do Nível 100', () => {
     expect(remainingText(top10({ value: 3 }), now)).toBe('Tier máximo!')
   })
 })
+
+describe('Padrinho do Nome', () => {
+  const batismo = (over: Partial<Badge> = {}): Badge =>
+    badge({
+      category: 'batismo',
+      name: 'Padrinho do Nome',
+      unit: 'name_vote',
+      value: 1,
+      tier: 1,
+      rarity: 'lendario',
+      tiers: [{ tier: 1, name: 'Padrinho do Nome', threshold: 1, rarity: 'lendario' }],
+      ...over
+    })
+
+  it('uma frase no próprio perfil, no dos outros e na escada', () => {
+    expect(statText(batismo())).toBe('Sugeriu o nome vencedor')
+    expect(publicStatText(batismo({ value: undefined }))).toBe('Sugeriu o nome vencedor')
+    expect(formatThreshold('name_vote', 1)).toBe('Nome vencedor')
+    expect(remainingText(batismo(), now)).toBe('Tier máximo!')
+  })
+})
