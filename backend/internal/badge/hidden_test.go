@@ -21,11 +21,12 @@ func hiddenOf(s Stats) int {
 }
 
 // Conta recente, vagas do Top 10 acabadas: saem Criador (só dos devs),
+// Padrinho do Nome (só de quem sugeriu o nome vencedor),
 // Pioneiro (depois do corte), Top 10 (vagas acabaram) e os três da enquete
 // (fora do corte). Caçador de bugs, Primeira mensagem e Aniversariante,
 // que a pessoa ainda pode ganhar, ficam na conta.
 func TestHiddenRemainingExcludesWhatNoLongerCanBeWon(t *testing.T) {
-	if got, want := hiddenOf(recente()), len(Catalog)-6; got != want {
+	if got, want := hiddenOf(recente()), len(Catalog)-7; got != want {
 		t.Fatalf("hidden = %d, want %d", got, want)
 	}
 }
@@ -33,7 +34,7 @@ func TestHiddenRemainingExcludesWhatNoLongerCanBeWon(t *testing.T) {
 func TestHiddenRemainingTop10CountsWhileThereAreSlots(t *testing.T) {
 	s := recente()
 	s.Top10Full = false
-	if got, want := hiddenOf(s), len(Catalog)-5; got != want {
+	if got, want := hiddenOf(s), len(Catalog)-6; got != want {
 		t.Fatalf("hidden = %d, want %d", got, want)
 	}
 }
@@ -43,8 +44,8 @@ func TestHiddenRemainingTop10CountsWhileThereAreSlots(t *testing.T) {
 func TestHiddenRemainingPollCountsOnceWhileEligible(t *testing.T) {
 	s := recente()
 	s.CreatedAt = SegundoTurnoCorte.AddDate(0, 0, -3)
-	// Fora: Criador, Top 10 e Pioneiro (já tem) e 2 dos 3 da enquete.
-	if got, want := hiddenOf(s), len(Catalog)-5; got != want {
+	// Fora: Criador, Padrinho do Nome, Top 10 e Pioneiro (já tem) e 2 dos 3 da enquete.
+	if got, want := hiddenOf(s), len(Catalog)-6; got != want {
 		t.Fatalf("hidden = %d, want %d", got, want)
 	}
 }
@@ -53,8 +54,8 @@ func TestHiddenRemainingPollAnsweredClosesTheOtherTwo(t *testing.T) {
 	s := recente()
 	s.CreatedAt = SegundoTurnoCorte.AddDate(0, 0, -3)
 	s.Escolhas = map[string]bool{"segundo-turno:l": true}
-	// Fora: Criador, Top 10, Pioneiro, L (já tem), 22 e Nulo.
-	if got, want := hiddenOf(s), len(Catalog)-6; got != want {
+	// Fora: Criador, Padrinho do Nome, Top 10, Pioneiro, L (já tem), 22 e Nulo.
+	if got, want := hiddenOf(s), len(Catalog)-7; got != want {
 		t.Fatalf("hidden = %d, want %d", got, want)
 	}
 }
@@ -99,7 +100,7 @@ func hiddenBody(t *testing.T, st Stats, viewer string) (map[string]any, string) 
 
 // O próprio perfil e o de outra pessoa mostram o mesmo número.
 func TestHandlerReturnsHiddenRemainingToSelfAndOthers(t *testing.T) {
-	want := float64(len(Catalog) - 6)
+	want := float64(len(Catalog) - 7)
 	for _, viewer := range []string{ownerID, otherID} {
 		res, body := hiddenBody(t, recente(), viewer)
 		if res["hidden_remaining"] != want {
@@ -138,8 +139,8 @@ func TestServiceBadgesDropsTop10AfterClaimingASlot(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Fora: Criador, Pioneiro, 3 da enquete, Top 10 e Nível (já tem).
-	if want := len(Catalog) - 7; res.HiddenRemaining != want {
+	// Fora: Criador, Padrinho do Nome, Pioneiro, 3 da enquete, Top 10 e Nível (já tem).
+	if want := len(Catalog) - 8; res.HiddenRemaining != want {
 		t.Fatalf("hidden = %d, want %d", res.HiddenRemaining, want)
 	}
 }
@@ -153,7 +154,7 @@ func TestServiceBadgesIgnoresTop10WhenSlotsRanOut(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := len(Catalog) - 6; res.HiddenRemaining != want {
+	if want := len(Catalog) - 7; res.HiddenRemaining != want {
 		t.Fatalf("hidden = %d, want %d", res.HiddenRemaining, want)
 	}
 }

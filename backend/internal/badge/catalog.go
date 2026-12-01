@@ -45,6 +45,8 @@ const (
 	UnitBirthday = "birthday"
 	// UnitFirsts: servidores em que a pessoa mandou a primeira mensagem.
 	UnitFirsts = "firsts"
+	// UnitNameVote: sugeriu o nome vencedor da votação do novo nome.
+	UnitNameVote = "name_vote"
 )
 
 // FounderCutoff: quem criou a conta antes desta data (horário de Brasília)

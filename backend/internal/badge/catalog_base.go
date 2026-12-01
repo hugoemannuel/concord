@@ -17,6 +17,20 @@ var baseCategories = []Category{
 		Exclusive: true,
 	},
 	{
+		// Quem sugeriu o nome que venceu a votação do novo nome, gravado em
+		// badge_batismo (batismo.go). Dado sozinho ao fechar a votação; no
+		// empate, o time concede à mão (SQL em docs/HOSPEDAGEM.md). Logo
+		// depois do Top 10: o primeiro dos lendários.
+		Key:         "batismo",
+		Name:        "Padrinho do Nome",
+		Description: "Sugeriu o nome que venceu a votação do novo nome. Só uma pessoa vai ter este badge.",
+		Unit:        UnitNameVote,
+		Tiers: []Tier{
+			{"Padrinho do Nome", 1, RarityLegendary},
+		},
+		Exclusive: true,
+	},
+	{
 		Key:         "voz",
 		Name:        "Tempo em call",
 		Description: "Fique em call falando e ouvindo (sem mute e com mais alguém) para subir este badge.",

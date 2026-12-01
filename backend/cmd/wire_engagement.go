@@ -20,7 +20,8 @@ import (
 
 // wireEngagement: aniversários, níveis, badges, propostas e preferências de
 // notificação, com os jobs de fundo de cada um (changelog: wire_changelog.go).
-func (a *app) wireEngagement() {
+// Devolve o serviço de badges para as áreas montadas depois (votação do nome).
+func (a *app) wireEngagement() *badge.Service {
 	// Aniversários (mensagem do servidor às 9h + modal para o aniversariante)
 	birthdayService := birthday.BirthdayService(birthday.BirthdayRepository(a.db), a.messageService)
 	birthdayHandler := birthday.BirthdayHandler(birthdayService)
@@ -78,6 +79,7 @@ func (a *app) wireEngagement() {
 		proposal.ProposalRoutes(api, proposalHandler, a.authMiddleware, a.requireVerified)
 		birthday.BirthdayRoutes(api, birthdayHandler, a.authMiddleware)
 	})
+	return badgeService
 }
 
 // salinhaBotNotifier: o Salinha Bot escreve na DM de quem sugeriu o card

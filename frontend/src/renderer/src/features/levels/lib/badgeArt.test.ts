@@ -20,7 +20,8 @@ const TIERS: Record<string, number> = {
   contribuinte: 5,
   amigos: 5,
   bugs: 4,
-  top10: 1
+  top10: 1,
+  batismo: 1
 }
 
 describe('badgeArt', () => {

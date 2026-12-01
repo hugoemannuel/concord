@@ -45,7 +45,9 @@ type SuggestResult struct {
 type Service struct {
 	store    store
 	pub      Publisher
-	notifier Notifier // nil: ninguém é avisado
+	notifier Notifier     // nil: ninguém é avisado
+	invites  Invites      // nil: sem convite na DM
+	badge    BadgeGranter // nil: ninguém ganha o badge do nome (badge.go)
 	endsAt   *time.Time
 	tech     []string
 	now      func() time.Time
@@ -199,7 +201,8 @@ func (s *Service) publish(v View) {
 }
 
 // CloseDue: passada a data, avisa o time tech uma vez (gravado no banco, vale
-// também depois de reiniciar) e manda a contagem final aos apps.
+// também depois de reiniciar), manda a contagem final aos apps e dá o badge
+// a quem sugeriu o nome vencedor (badge.go).
 func (s *Service) CloseDue(ctx context.Context) error {
 	if s.endsAt == nil || !s.closed() {
 		return nil
@@ -214,7 +217,7 @@ func (s *Service) CloseDue(ctx context.Context) error {
 		return err
 	}
 	s.publish(View{EndsAt: *s.endsAt, Closed: true, Tally: t})
-	s.notifyTech(ctx, resultMessage(t))
+	s.notifyTech(ctx, resultMessage(t)+s.grantBadge(ctx, t))
 	return nil
 }
 

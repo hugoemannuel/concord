@@ -6,6 +6,9 @@ describe('badgeArt', () => {
     expect(badgeArt('amigos', 1)).toBeDefined()
     expect(badgeArt('amigos', 0)).toBe(badgeArt('amigos', 1))
   })
+  it('o Padrinho do Nome tem arte', () => {
+    expect(badgeArt('batismo', 1)).toBeDefined()
+  })
   it('categoria desconhecida não tem arte', () => {
     expect(badgeArt('nao-existe', 1)).toBeUndefined()
   })

@@ -30,7 +30,7 @@ const donoMinMembers = 3
 // pelo índice de author_id (Contribuinte), as mensagens distintas em que
 // reagiu pelo índice (user_id, message_id) (Reações: várias reações na mesma
 // mensagem contam 1), as amizades aceitas com conta real (Amigos) e se ela está em
-// dev_badge_users (Fundador).
+// dev_badge_users (Fundador) e em badge_batismo (Padrinho do Nome).
 func (r *Repository) Stats(ctx context.Context, userID string) (Stats, error) {
 	var s Stats
 	var escolhas []string
@@ -74,7 +74,8 @@ func (r *Repository) Stats(ctx context.Context, userID string) (Stats, error) {
 			(SELECT COUNT(*) FROM server_first_messages f WHERE f.user_id = u.id),
 			COALESCE((SELECT h.bugs FROM bug_hunters h WHERE h.user_id = u.id), 0),
 			COALESCE((SELECT t.posicao FROM badge_top10 t WHERE t.user_id = u.id), 0),
-			(SELECT COUNT(*) FROM badge_top10) >= $3
+			(SELECT COUNT(*) FROM badge_top10) >= $3,
+			EXISTS (SELECT 1 FROM badge_batismo n WHERE n.user_id = u.id)
 		FROM users u
 		LEFT JOIN user_levels l ON l.user_id = u.id
 		LEFT JOIN user_badge_stats b ON b.user_id = u.id
@@ -113,6 +114,7 @@ func (r *Repository) Stats(ctx context.Context, userID string) (Stats, error) {
 		&s.BugsReported,
 		&s.Top10Rank,
 		&s.Top10Full,
+		&s.Batismo,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Stats{}, ErrUserNotFound

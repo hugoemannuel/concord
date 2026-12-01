@@ -1,5 +1,6 @@
 import { linkify } from '../../chat/lib/linkify'
 import { stripCode } from '../../chat/lib/markdown/stripCode'
+import { isNameVoteLink } from '../../namevote/lib/inviteLink'
 import { parseOwnInviteUrl } from '../../servers/lib/inviteLink'
 
 /** Prévias por mensagem (os primeiros links), como no Discord. */
@@ -16,7 +17,7 @@ function withoutSuppressed(content: string): string {
 /**
  * Os links da mensagem que ganham cartão: até MAX_PREVIEWS, na ordem, sem
  * repetir, fora de código e de <url>, e sem os convites nossos (esses já têm
- * o cartão do servidor).
+ * o cartão do servidor) nem o convite da votação do nome (cartão dele).
  */
 export function previewLinks(
   content: string,
@@ -25,7 +26,7 @@ export function previewLinks(
   const links: string[] = []
   for (const part of linkify(withoutSuppressed(content))) {
     const href = part.href
-    if (!href || links.includes(href) || parseOwnInviteUrl(href, serverOrigins)) continue
+    if (!href || links.includes(href) || parseOwnInviteUrl(href, serverOrigins) || isNameVoteLink(href)) continue
     links.push(href)
     if (links.length === MAX_PREVIEWS) break
   }

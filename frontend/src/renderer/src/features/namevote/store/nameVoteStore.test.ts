@@ -6,11 +6,12 @@ vi.mock('../api/nameVote', async (orig) => ({
   suggestName: vi.fn(),
   voteName: vi.fn(),
   unvoteName: vi.fn(),
-  removeName: vi.fn()
+  removeName: vi.fn(),
+  requestNameVoteInvite: vi.fn()
 }))
 
 import { ApiError } from '../../../shared/api/client'
-import { fetchNameVote, suggestName, voteName, type NameVoteView } from '../api/nameVote'
+import { fetchNameVote, requestNameVoteInvite, suggestName, voteName, type NameVoteView } from '../api/nameVote'
 import { useNameVoteStore } from './nameVoteStore'
 
 const view: NameVoteView = {
@@ -26,9 +27,32 @@ const view: NameVoteView = {
 beforeEach(() => {
   useNameVoteStore.getState().reset()
   vi.mocked(fetchNameVote).mockReset()
+  vi.mocked(requestNameVoteInvite).mockReset().mockResolvedValue(undefined)
 })
 
 describe('nameVoteStore', () => {
+  it('pede o convite na DM só para quem ainda não votou nem sugeriu, com a votação aberta', async () => {
+    const cases: [Partial<NameVoteView>, boolean][] = [
+      [{ my_vote: null, my_suggestions: 0 }, true],
+      [{ my_vote: 's1', my_suggestions: 0 }, false],
+      [{ my_vote: null, my_suggestions: 1 }, false],
+      [{ my_vote: null, my_suggestions: 0, closed: true }, false]
+    ]
+    for (const [over, asks] of cases) {
+      vi.mocked(requestNameVoteInvite).mockClear()
+      vi.mocked(fetchNameVote).mockResolvedValueOnce({ ...view, ...over })
+      await useNameVoteStore.getState().load()
+      expect(vi.mocked(requestNameVoteInvite).mock.calls.length, JSON.stringify(over)).toBe(asks ? 1 : 0)
+    }
+  })
+
+  it('convite que falha não atrapalha a votação', async () => {
+    vi.mocked(requestNameVoteInvite).mockRejectedValueOnce(new Error('rede'))
+    vi.mocked(fetchNameVote).mockResolvedValueOnce({ ...view, my_vote: null })
+    await useNameVoteStore.getState().load()
+    expect(useNameVoteStore.getState().view?.my_vote).toBeNull()
+  })
+
   it('carrega a votação e marca quando não há nenhuma', async () => {
     vi.mocked(fetchNameVote).mockResolvedValueOnce(view)
     await useNameVoteStore.getState().load()

@@ -3,6 +3,7 @@ import { ApiError } from '../../../shared/api/client'
 import {
   fetchNameVote,
   removeName,
+  requestNameVoteInvite,
   suggestName,
   unvoteName,
   voteName,
@@ -37,6 +38,12 @@ const INITIAL = { view: null, loaded: false, sort: 'top' as SortMode, open: fals
 
 type Set = (partial: Partial<NameVoteState> | ((s: NameVoteState) => Partial<NameVoteState>)) => void
 
+/** Quem ainda não votou nem sugeriu ganha o convite na DM (o servidor manda uma vez só). */
+function inviteIfNew(view: NameVoteView | null): void {
+  if (!view || view.closed || view.my_vote || view.my_suggestions > 0) return
+  requestNameVoteInvite().catch(() => {})
+}
+
 /** Erro do envio: texto para a pessoa; votação encerrada fecha a tela. */
 function failed(set: Set, err: unknown): void {
   const code = err instanceof ApiError ? err.code : undefined
@@ -63,7 +70,9 @@ export const useNameVoteStore = create<NameVoteState>()((set) => ({
 
   load: async () => {
     try {
-      set({ view: await fetchNameVote(), loaded: true })
+      const view = await fetchNameVote()
+      set({ view, loaded: true })
+      inviteIfNew(view)
     } catch (err) {
       console.error('[nameVoteStore] load failed:', err)
     }

@@ -35,6 +35,7 @@ type store interface {
 	AddCount(ctx context.Context, userID, category string, n int64) (int64, error)
 	RecordActiveDay(ctx context.Context, userIDs []string, day string) error
 	ClaimTop10(ctx context.Context, userID string) (int64, error)
+	GrantBatismo(ctx context.Context, userID string) error
 }
 
 // EventPublisher avisa a própria pessoa (o hub do websocket implementa).
