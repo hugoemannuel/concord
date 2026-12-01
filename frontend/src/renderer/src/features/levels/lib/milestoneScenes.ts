@@ -1,12 +1,12 @@
 import { RAINBOW, type MilestoneKind } from './levels'
 import { TIDE_IMPACT_MS, tideScene } from './tideScene'
 import { VINES_IMPACT_MS, vinesScene } from './vinesScene'
+import { VOID_IMPACT_MS, voidScene } from './voidScene'
 import {
   rng,
   clamp01,
   prog,
   easeOut,
-  easeIn,
   easeInOut,
   easeOutBack,
   window4,
@@ -127,11 +127,6 @@ type Builder = (s: SceneInput, r: () => number, ctx: CanvasRenderingContext2D) =
 const WHITE = '#ffffff'
 const WHITE_SOFT = 'rgba(255,255,255,.85)'
 const WHITE_LINE = 'rgba(255,255,255,.7)'
-
-interface Pt {
-  x: number
-  y: number
-}
 
 /** 10 · Prata: chuva de moedas girando, algumas estouram do centro. */
 const coins: Builder = (s, r) => {
@@ -609,127 +604,6 @@ const prism: Builder = (s, r, c0) => {
   }
 }
 
-/** 80 · Obsidiana: buraco negro suga tudo em espiral, colapsa e explode. */
-const blackhole: Builder = (s, r, c0) => {
-  const n = s.budget
-  const collapse = 1900
-  const far = Math.hypot(s.w, s.h) * 0.55
-  const motes = Array.from({ length: n }, (_, i) => {
-    const aOut = r() * Math.PI * 2
-    return {
-      r0: 120 + r() * far,
-      a0: r() * Math.PI * 2,
-      delay: r() * 500,
-      vOut: 0.4 + r() * 0.9,
-      cosOut: Math.cos(aOut),
-      sinOut: Math.sin(aOut),
-      size: 1.5 + r() * 2.5,
-      color: i % 4 === 0 ? WHITE : s.colors[i % s.colors.length]
-    }
-  })
-  const cur: Pt = { x: 0, y: 0 }
-  const prev: Pt = { x: 0, y: 0 }
-  const posIn = (m: (typeof motes)[number], t: number, out: Pt): void => {
-    const u = prog(t, m.delay, collapse)
-    const rad = m.r0 * (1 - u) ** 1.2
-    const a = m.a0 + 7 * u * u
-    out.x = s.cx + Math.cos(a) * rad
-    out.y = s.cy + Math.sin(a) * rad * 0.8
-  }
-  // Escuridão em volta do centro (força no globalAlpha).
-  const darkGrad = c0.createRadialGradient(s.cx, s.cy, 0, s.cx, s.cy, far)
-  darkGrad.addColorStop(0, 'rgba(0,0,0,1)')
-  darkGrad.addColorStop(0.35, 'rgba(5,3,15,.7)')
-  darkGrad.addColorStop(1, 'rgba(5,3,15,.25)')
-  return {
-    particles: n,
-    draw(ctx, t) {
-      const fade = tailFade(t, s.durationMs)
-      const dark = window4(t, 0, 900, collapse + 50, collapse + 500) * 0.7
-      if (dark > 0) {
-        ctx.globalAlpha = dark
-        ctx.fillStyle = darkGrad
-        ctx.fillRect(0, 0, s.w, s.h)
-        ctx.globalAlpha = 1
-      }
-      // Poeira em espiral (antes do disco: some atrás do horizonte).
-      if (t < collapse) {
-        for (const m of motes) {
-          if (t < m.delay) continue
-          posIn(m, t, cur)
-          posIn(m, t - 50, prev)
-          ctx.beginPath()
-          ctx.moveTo(prev.x, prev.y)
-          ctx.lineTo(cur.x, cur.y)
-          ctx.lineWidth = m.size
-          ctx.globalAlpha = 0.9 * prog(t, m.delay, m.delay + 300)
-          ctx.strokeStyle = m.color
-          ctx.stroke()
-        }
-        ctx.globalAlpha = 1
-      }
-      const hole = t < collapse ? 14 + 44 * easeIn(prog(t, 0, collapse * 0.8)) : 0
-      const shrink = 1 - prog(t, collapse - 250, collapse)
-      // Disco de acreção girando.
-      if (t < collapse) {
-        ctx.save()
-        ctx.translate(s.cx, s.cy)
-        ctx.scale(1, 0.35)
-        ctx.rotate(t * 0.004)
-        ctx.globalCompositeOperation = 'lighter'
-        ctx.globalAlpha = 0.7 * prog(t, 0, 500)
-        for (let k = 0; k < 3; k++) {
-          ctx.beginPath()
-          ctx.arc(0, 0, (hole * 1.6 + k * 16) * shrink, k, k + Math.PI * 1.4)
-          ctx.lineWidth = 6 - k * 1.5
-          ctx.strokeStyle = k === 1 ? WHITE : s.color
-          ctx.stroke()
-        }
-        ctx.restore()
-        ctx.beginPath()
-        ctx.arc(s.cx, s.cy, hole * shrink, 0, Math.PI * 2)
-        ctx.fillStyle = '#000'
-        ctx.fill()
-        ctx.lineWidth = 2
-        ctx.globalAlpha = 0.8
-        ctx.strokeStyle = s.color
-        ctx.stroke()
-        ctx.globalAlpha = 1
-      }
-      ctx.globalCompositeOperation = 'lighter'
-      // Clarão do colapso e onda da explosão.
-      drawGlow(
-        ctx,
-        WHITE,
-        s.cx,
-        s.cy,
-        300 + 200 * s.power,
-        window4(t, collapse - 40, collapse + 40, collapse + 60, collapse + 700)
-      )
-      const boom = prog(t, collapse, collapse + 1300)
-      if (boom > 0 && boom < 1) {
-        ctx.beginPath()
-        ctx.arc(s.cx, s.cy, easeOut(boom) * far * 1.4, 0, Math.PI * 2)
-        ctx.lineWidth = 16 * (1 - boom) + 1
-        ctx.globalAlpha = (1 - boom) * 0.9
-        ctx.strokeStyle = s.color
-        ctx.stroke()
-        ctx.globalAlpha = 1
-      }
-      if (t >= collapse) {
-        const lt = t - collapse
-        const spread = 600 * (1 - Math.exp(-lt / 500))
-        const a = fade * (1 - prog(lt, 900, 2000))
-        for (const m of motes) {
-          const d = m.vOut * spread
-          drawGlow(ctx, m.color, s.cx + m.cosOut * d, s.cy + m.sinOut * d, m.size * 5, a)
-        }
-      }
-      ctx.globalCompositeOperation = 'source-over'
-    }
-  }
-}
-
 /** 90 · Celestial: o céu escurece e estrelas desenham o número, ligadas por linhas. */
 const constellation: Builder = (s, r, c0) => {
   const shootingN = 2
@@ -965,7 +839,7 @@ const BUILDERS: Record<MilestoneKind, Builder> = {
   crystals,
   fire,
   prism,
-  blackhole,
+  blackhole: voidScene,
   constellation,
   legendary
 }
@@ -979,7 +853,7 @@ export const IMPACT_MS: Record<MilestoneKind, number> = {
   crystals: 1400,
   fire: 60,
   prism: 600,
-  blackhole: 1900,
+  blackhole: VOID_IMPACT_MS,
   constellation: 2000,
   legendary: 1450
 }
@@ -988,6 +862,7 @@ export const IMPACT_MS: Record<MilestoneKind, number> = {
 export const DRAWS_NUMBER: ReadonlySet<MilestoneKind> = new Set([
   'ripple',
   'crystals',
+  'blackhole',
   'constellation'
 ])
 

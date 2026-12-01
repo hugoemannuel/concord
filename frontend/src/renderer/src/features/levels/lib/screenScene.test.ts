@@ -41,7 +41,8 @@ describe('screenSceneFor (cena em tela cheia da sua subida)', () => {
     expect(legendary.numberText).toBe('LENDÁRIO')
     expect(legendary.label).toBe('Nível 100')
     expect(legendary.crown).toBe(true)
-    expect(screenSceneFor(80, 79)?.drawsNumber).toBe(false)
+    expect(screenSceneFor(100, 99)?.drawsNumber).toBe(false)
+    expect(screenSceneFor(80, 79)?.drawsNumber).toBe(true)
     expect(screenSceneFor(50, 49)?.drawsNumber).toBe(true)
   })
 
