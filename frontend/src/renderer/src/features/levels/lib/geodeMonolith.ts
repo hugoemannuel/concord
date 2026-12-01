@@ -1,7 +1,7 @@
 import { strokeBolt, traceBolt } from './geodeBolt'
 import { makeCells, type Cells } from './geodeCells'
 import { makeCrackNet } from './geodeCracks'
-import { ringCells, type Cell } from './geodeShatter'
+import { wedgeCells, type Cell } from './geodeShatter'
 import { monoSprite } from './geodeMonoArt'
 import type { GeodeNumber } from './geodeNumber'
 import type { GeodeStage } from './geodeStage'
@@ -63,7 +63,7 @@ export function makeMonolith(
     { ox: st.cx, oy: st.ny, mains: Math.max(3, mains), branches: 0, reach, step: 22 * st.unit, wobble: 0.6 },
     r
   )
-  const pieces = mains >= 3 ? ringCells(net, st.fontPx * 0.5, reach * 4, r).cells : []
+  const pieces = mains >= 3 ? wedgeCells(net, st.fontPx * 0.35, st.fontPx * 0.7, r).cells : []
   const vel = new Float32Array(pieces.length * 3)
   for (let i = 0; i < pieces.length; i++) {
     const a = Math.atan2(pieces[i].cy - st.ny, pieces[i].cx - st.cx) + (r() - 0.5) * 0.5

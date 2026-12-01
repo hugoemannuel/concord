@@ -2,9 +2,11 @@ import type { CrackNet } from './geodeCracks'
 
 /**
  * Pedaços de uma superfície estilhaçada (marco 50), montados uma vez a partir
- * de uma rede de fendas: as principais saem do ponto do golpe e dois anéis
- * tortos cortam entre elas, dando o miolo (cunhas) e o anel de fora. Serve
- * para o vidro da tela e para os estilhaços do monólito.
+ * de uma rede de fendas: as principais saem do ponto do golpe e, em cada
+ * fatia entre duas vizinhas, uma fenda torta corta a fatia numa distância
+ * diferente das outras (nada de anel em volta do ponto). Dá uma lasca perto
+ * do golpe e um caco grande até a borda por fatia. Serve para o vidro da tela
+ * e para os estilhaços do monólito.
  */
 
 export interface Cell {
@@ -12,7 +14,7 @@ export interface Cell {
   pts: Float32Array
   cx: number
   cy: number
-  /** 0 = miolo (voa na câmera), 1 = anel do meio (cai). */
+  /** 0 = lasca perto do golpe, 1 = caco grande de fora. */
   ring: number
   delay: number
   spin: number
@@ -57,72 +59,86 @@ function cellOf(pts: number[], ring: number, r: () => number, delay: number): Ce
   return { pts: Float32Array.from(pts), cx: cx / n, cy: cy / n, ring, delay, spin: (r() - 0.5) * 2.4 }
 }
 
-/** Meio tremido do trecho de anel entre as principais m e n (vidro não racha em arco liso). */
-function ringMid(net: CrackNet, m: number, n: number, d: number, r: () => number, out: number[]): void {
-  const a: number[] = []
-  pointAt(net, m, d, a)
-  pointAt(net, n, d, a)
-  const ox = net.pts[0]
-  const oy = net.pts[1]
-  const mx = (a[0] + a[2]) / 2
-  const my = (a[1] + a[3]) / 2
-  const k = 1 + (r() - 0.5) * 0.3
-  out.push(ox + (mx - ox) * k, oy + (my - oy) * k)
+/** A fenda que corta a fatia: de A (na principal m) a B (na seguinte), com um dente no meio. */
+export interface Chord {
+  ax: number
+  ay: number
+  mx: number
+  my: number
+  bx: number
+  by: number
 }
 
-export function ringCells(
+function chordOf(a: number[], b: number[], r: () => number): Chord {
+  const k = (r() - 0.5) * 0.5
+  return {
+    ax: a[0],
+    ay: a[1],
+    mx: (a[0] + b[0]) / 2 + (b[1] - a[1]) * k,
+    my: (a[1] + b[1]) / 2 - (b[0] - a[0]) * k,
+    bx: b[0],
+    by: b[1]
+  }
+}
+
+/** Fecha bem longe, na direção do meio das duas pontas (cobre os cantos da tela). */
+function farPoint(net: CrackNet, m: number, n: number, out: number[]): void {
+  const p = net.pts
+  const ox = p[0]
+  const oy = p[1]
+  const ea = (net.cracks[m * 2] + net.cracks[m * 2 + 1] - 1) * 3
+  const eb = (net.cracks[n * 2] + net.cracks[n * 2 + 1] - 1) * 3
+  const mx = p[ea] + p[eb] - 2 * ox
+  const my = p[ea + 1] + p[eb + 1] - 2 * oy
+  const k = (3 * net.far) / Math.max(1, Math.hypot(mx, my))
+  out.push(ox + mx * k, oy + my * k)
+}
+
+/**
+ * Lasca e caco de cada fatia. O corte da fatia fica entre `near` e `far`
+ * (distância do golpe), sorteado de cada lado: as fendas não formam anel.
+ */
+export function wedgeCells(
   net: CrackNet,
-  r1: number,
-  r2: number,
+  near: number,
+  far: number,
   r: () => number
-): { cells: Cell[]; hole: number[]; core: number[] } {
+): { cells: Cell[]; chords: Chord[] } {
   const cells: Cell[] = []
-  const hole: number[] = []
-  const core: number[] = []
+  const chords: Chord[] = []
   const M = net.mains
   const ox = net.pts[0]
   const oy = net.pts[1]
   for (let m = 0; m < M; m++) {
     const n = (m + 1) % M
-    const m1: number[] = []
-    const m2: number[] = []
-    ringMid(net, m, n, r1, r, m1)
-    ringMid(net, m, n, r2, r, m2)
+    const da = near + r() * (far - near)
+    const db = near + r() * (far - near)
+    const a: number[] = []
+    const b: number[] = []
+    pointAt(net, m, da, a)
+    pointAt(net, n, db, b)
+    const c = chordOf(a, b, r)
+    chords.push(c)
     const inner: number[] = [ox, oy]
-    between(net, m, 0, r1, inner, false)
-    pointAt(net, m, r1, inner)
-    inner.push(...m1)
-    pointAt(net, n, r1, inner)
-    between(net, n, 0, r1, inner, true)
-    cells.push(cellOf(inner, 0, r, m * 12))
-    const mid: number[] = []
-    pointAt(net, m, r1, mid)
-    between(net, m, r1, r2, mid, false)
-    pointAt(net, m, r2, mid)
-    mid.push(...m2)
-    pointAt(net, n, r2, mid)
-    between(net, n, r1, r2, mid, true)
-    pointAt(net, n, r1, mid)
-    mid.push(...m1)
-    cells.push(cellOf(mid, 1, r, 70 + ((m * 37) % 90)))
-    pointAt(net, m, r2, hole)
-    hole.push(...m2)
-    pointAt(net, m, r1, core)
-    core.push(...m1)
+    between(net, m, 0, da, inner, false)
+    inner.push(c.ax, c.ay, c.mx, c.my, c.bx, c.by)
+    between(net, n, 0, db, inner, true)
+    cells.push(cellOf(inner, 0, r, m * 10))
+    const outer: number[] = [c.ax, c.ay]
+    between(net, m, da, Infinity, outer, false)
+    farPoint(net, m, n, outer)
+    between(net, n, db, Infinity, outer, true)
+    outer.push(c.bx, c.by, c.mx, c.my)
+    cells.push(cellOf(outer, 1, r, 60 + ((m * 37) % 110)))
   }
-  return { cells, hole, core }
+  return { cells, chords }
 }
 
-/** Traça só os trechos de anel ligados em `on` (o resto racha só quando os cacos soltam). */
-export function traceRing(ctx: CanvasRenderingContext2D, ring: Float32Array, on: Uint8Array, base: number): void {
-  const n = ring.length / 4
-  for (let m = 0; m < n; m++) {
-    if (!on[base + m]) continue
-    const k = m * 4
-    const e = ((m + 1) % n) * 4
-    ctx.moveTo(ring[k], ring[k + 1])
-    ctx.lineTo(ring[k + 2], ring[k + 3])
-    ctx.lineTo(ring[e], ring[e + 1])
+/** Traça as fendas que cortam as fatias (sem pintar). */
+export function traceChords(ctx: CanvasRenderingContext2D, chords: readonly Chord[]): void {
+  for (const c of chords) {
+    ctx.moveTo(c.ax, c.ay)
+    ctx.lineTo(c.mx, c.my)
+    ctx.lineTo(c.bx, c.by)
   }
 }
-

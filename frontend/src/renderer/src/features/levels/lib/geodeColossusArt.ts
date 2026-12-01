@@ -1,10 +1,10 @@
-import { paintCluster, paintCrystal, TONES } from './geodeCrystal'
+import { paintCluster, TONES } from './geodeCrystal'
 import { makeSprite, type Sprite } from './sceneSprite'
 
 /**
  * Peças do colosso do marco 50 (pintadas uma vez): o guardião facetado de
- * rocha escura com veios acesos e cristais brotando dos ombros, e o punho de
- * cristal que vem na direção da câmera. Desenhado numa caixa de 1×1 (x de
+ * rocha escura com veios acesos e cristais brotando dos ombros (o punho fica
+ * em geodeFistArt). Desenhado numa caixa de 1×1 (x de
  * -0,5 a 0,5; y de 0 = topo da cabeça para baixo), escalada na montagem.
  */
 
@@ -50,7 +50,8 @@ function poly(g: CanvasRenderingContext2D, pts: readonly number[], S: number): v
   g.closePath()
 }
 
-const SHADES = ['#05020a', '#0b0416', '#120725', '#1b0b34', '#251044', '#321758']
+// Sombras frias (azul-violeta) subindo para o roxo nas faces acesas.
+const SHADES = ['#04030d', '#0a0a1f', '#120f33', '#1e1446', '#2c1a5c', '#3d2275']
 
 function paintBody(g: CanvasRenderingContext2D, S: number, r: () => number): void {
   // Juba de cristal atrás da cabeça (leque largo, nada de orelhas).
@@ -77,11 +78,19 @@ function paintBody(g: CanvasRenderingContext2D, S: number, r: () => number): voi
     poly(g, p.pts, S)
     g.lineJoin = 'round'
     g.lineWidth = S * (p.tone > 0.6 ? 0.004 : 0.003)
-    g.strokeStyle = p.tone > 0.6 ? '#c4b5fd' : '#5b21b6'
-    g.globalAlpha = 0.25 + p.tone * 0.4
+    g.strokeStyle = p.tone > 0.6 ? '#e0f2fe' : '#4338ca'
+    g.globalAlpha = 0.12 + p.tone * 0.3
     g.stroke()
     g.globalAlpha = 1
   }
+  // Luz magenta vinda de baixo (a erupção) batendo nas faces.
+  g.globalCompositeOperation = 'source-atop'
+  const under = g.createLinearGradient(0, 0.2 * S, 0, 0.5 * S)
+  under.addColorStop(0, 'rgba(219,39,119,0)')
+  under.addColorStop(1, 'rgba(219,39,119,.28)')
+  g.fillStyle = under
+  g.fillRect(-0.7 * S, 0.2 * S, 1.4 * S, 0.3 * S)
+  g.globalCompositeOperation = 'source-over'
   g.globalCompositeOperation = 'lighter'
   g.lineCap = 'round'
   for (const v of VEINS) {
@@ -112,10 +121,10 @@ function paintBody(g: CanvasRenderingContext2D, S: number, r: () => number): voi
   paintCluster(g, -0.5 * S, 0.24 * S, -1.1, 0.8, 4, S * 0.16, r, [TONES[1], TONES[2]])
   paintCluster(g, 0.5 * S, 0.24 * S, 1.1, 0.8, 4, S * 0.16, r, [TONES[1], TONES[2]])
   // Drusa cobrindo as ombreiras (tufos pequenos espalhados, a pedra vira cristal).
-  for (let i = 0; i < 14; i++) {
+  for (let i = 0; i < 44; i++) {
     const side = i % 2 ? 1 : -1
-    const x = side * (0.18 + r() * 0.34)
-    const y = 0.2 + r() * 0.17
+    const x = side * (0.15 + r() * 0.4)
+    const y = 0.16 + r() * 0.24
     paintCluster(g, x * S, y * S, side * (0.3 + r() * 0.9), 1.2, 3, S * (0.05 + r() * 0.05), r, [TONES[0], TONES[1]])
   }
 }
@@ -123,84 +132,4 @@ function paintBody(g: CanvasRenderingContext2D, S: number, r: () => number): voi
 /** O guardião, numa caixa de `S` px (só a parte de cima: até 0,9 de altura). */
 export function colossusSprite(S: number, r: () => number): Sprite {
   return makeSprite(-0.7 * S, -0.12 * S, 1.4 * S, 1.04 * S, 0.45, (g) => paintBody(g, S, r))
-}
-
-/** Dedos do punho visto de frente: centro x, topo do nó, largura. */
-const FINGERS = [
-  { x: -0.36, top: -0.36, w: 0.23 },
-  { x: -0.12, top: -0.44, w: 0.24 },
-  { x: 0.12, top: -0.42, w: 0.24 },
-  { x: 0.35, top: -0.33, w: 0.22 }
-] as const
-
-/** Bloco chanfrado (oito lados) de (x0, y0) a (x1, y1). */
-function bevel(g: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number, c: number): void {
-  g.beginPath()
-  g.moveTo(x0 + c, y0)
-  g.lineTo(x1 - c, y0)
-  g.lineTo(x1, y0 + c)
-  g.lineTo(x1, y1 - c)
-  g.lineTo(x1 - c, y1)
-  g.lineTo(x0 + c, y1)
-  g.lineTo(x0, y1 - c)
-  g.lineTo(x0, y0 + c)
-  g.closePath()
-}
-
-function edge(g: CanvasRenderingContext2D, color: string, width: number, alpha: number): void {
-  g.strokeStyle = color
-  g.lineWidth = width
-  g.globalAlpha = alpha
-  g.stroke()
-  g.globalAlpha = 1
-}
-
-function paintFist(g: CanvasRenderingContext2D, s: number, r: () => number): void {
-  g.lineJoin = 'round'
-  // Costas da mão e o pulso atrás dos dedos.
-  poly(g, [-0.5, -0.3, -0.3, -0.5, 0.3, -0.5, 0.5, -0.28, 0.5, 0.3, 0.25, 0.5, -0.3, 0.5, -0.52, 0.3], s)
-  g.fillStyle = '#0b0416'
-  g.fill()
-  edge(g, '#7e22ce', s * 0.012, 0.8)
-  for (const f of FINGERS) {
-    const x0 = (f.x - f.w / 2) * s
-    const x1 = (f.x + f.w / 2) * s
-    // Falange do meio (dobrada para baixo, na sombra) e o nó (de frente, aceso).
-    bevel(g, x0, (f.top + 0.26) * s, x1, (f.top + 0.6) * s, s * 0.04)
-    g.fillStyle = '#1d0b36'
-    g.fill()
-    edge(g, '#6d28d9', s * 0.008, 0.9)
-    bevel(g, x0, f.top * s, x1, (f.top + 0.3) * s, s * 0.05)
-    g.fillStyle = '#3b1764'
-    g.fill()
-    edge(g, '#d8b4fe', s * 0.01, 0.8)
-    // Faceta de cima do nó (luz).
-    poly(g, [f.x - f.w * 0.42, f.top + 0.03, f.x + f.w * 0.42, f.top + 0.03, f.x + f.w * 0.3, f.top + 0.12, f.x - f.w * 0.3, f.top + 0.12], s)
-    g.fillStyle = '#6b2fa8'
-    g.fill()
-    paintCrystal(g, f.x * s, (f.top + 0.06) * s, (r() - 0.5) * 0.5, s * (0.14 + r() * 0.08), s * 0.1, TONES[2], r() < 0.5)
-  }
-  // Polegar atravessando por baixo.
-  poly(g, [-0.55, 0.12, -0.05, 0.1, 0.16, 0.18, 0.18, 0.32, -0.05, 0.4, -0.5, 0.36], s)
-  g.fillStyle = '#2a1048'
-  g.fill()
-  edge(g, '#c084fc', s * 0.011, 0.9)
-  poly(g, [-0.05, 0.12, 0.15, 0.19, 0.16, 0.3, -0.04, 0.36], s)
-  g.fillStyle = '#4c1d7a'
-  g.fill()
-  // Veios acesos entre os dedos.
-  g.globalCompositeOperation = 'lighter'
-  g.beginPath()
-  for (let i = 0; i < FINGERS.length - 1; i++) {
-    const x = (FINGERS[i].x + FINGERS[i + 1].x) / 2
-    g.moveTo(x * s, -0.3 * s)
-    g.lineTo(x * s, 0.1 * s)
-  }
-  edge(g, '#e879f9', s * 0.012, 0.8)
-  g.globalCompositeOperation = 'source-over'
-}
-
-/** O punho (centro em 0,0), `s` px de largura. */
-export function fistSprite(s: number, r: () => number): Sprite {
-  return makeSprite(-0.62 * s, -0.75 * s, 1.24 * s, 1.3 * s, 1, (g) => paintFist(g, s, r))
 }

@@ -5,7 +5,6 @@ import {
   COLLAPSE_FROM,
   COLLAPSE_TO,
   crackRun,
-  CRACK_FROM,
   CRACK_TO,
   tremorAt
 } from './geodeTimeline'
@@ -19,13 +18,23 @@ import { makeSprite, type Sprite } from './sceneSprite'
  * mergulha no buraco aceso.
  */
 
-const MAINS = 6
+/**
+ * Onde as fendas nascem (fração da tela), quantas principais e quando correm.
+ * A primeira é a do meio, que define as lajes do desabamento: nasce por último
+ * e encontra as outras duas.
+ */
+const ORIGINS = [
+  { x: 0.5, y: 0.52, mains: 6, branches: 1, from: 300, to: 620 },
+  { x: 0.22, y: 0.3, mains: 3, branches: 2, from: 40, to: 470 },
+  { x: 0.8, y: 0.72, mains: 3, branches: 2, from: 150, to: 560 }
+] as const
 const PEBBLE_LIFE = 520
 
 export interface Rift {
   ground: Sprite
-  net: CrackNet
-  /** Pontos de luz vazando (x, y, distância na fenda). */
+  /** Redes de fendas (a primeira é a das lajes). */
+  nets: CrackNet[]
+  /** Pontos de luz vazando (x, y, quando acendem). */
   leaks: Float32Array
   /** Pedrinhas: x, y, quando saltam, tamanho, giro. */
   pebbles: Float32Array
@@ -86,6 +95,16 @@ function paintPebble(g: CanvasRenderingContext2D, s: number): void {
   g.stroke()
 }
 
+/** Um ponto da rede `i % 3` e quando a fenda chega nele: escreve x, y, instante em `out`. */
+function pickPoint(nets: CrackNet[], i: number, r: () => number, out: Float32Array, at: number): void {
+  const k = i % nets.length
+  const net = nets[k]
+  const p = Math.floor(r() * (net.pts.length / 3))
+  out[at] = net.pts[p * 3]
+  out[at + 1] = net.pts[p * 3 + 1]
+  out[at + 2] = ORIGINS[k].from + (net.pts[p * 3 + 2] / net.far) * (ORIGINS[k].to - ORIGINS[k].from)
+}
+
 export function makeRift(
   st: GeodeStage,
   n: number,
@@ -94,21 +113,20 @@ export function makeRift(
 ): Rift {
   const ox = st.cx + (r() - 0.5) * st.w * 0.06
   const oy = st.h * 0.52
-  const net = makeCrackNet(
-    { ox, oy, mains: MAINS, branches: 2, reach: st.reach, step: 22 * st.unit, wobble: 1.2 },
-    r
-  )
-  const leaks = new Float32Array(14 * 3)
-  for (let i = 0; i < 14; i++) {
-    const k = Math.floor(r() * (net.pts.length / 3))
-    leaks.set(net.pts.subarray(k * 3, k * 3 + 3), i * 3)
-  }
+  const nets = ORIGINS.map((o, i) => {
+    const x = i ? st.w * o.x : ox
+    const y = i ? st.h * o.y : oy
+    const reach = i ? st.reach * 0.8 : st.reach
+    return makeCrackNet({ ox: x, oy: y, mains: o.mains, branches: o.branches, reach, step: 22 * st.unit, wobble: 1.2 }, r)
+  })
+  const leaks = new Float32Array(16 * 3)
+  for (let i = 0; i < 16; i++) pickPoint(nets, i, r, leaks, i * 3)
   const pebbles = new Float32Array(n * 5)
   for (let i = 0; i < n; i++) {
-    const k = Math.floor(r() * (net.pts.length / 3))
-    pebbles[i * 5] = net.pts[k * 3] + (r() - 0.5) * 30 * st.unit
-    pebbles[i * 5 + 1] = net.pts[k * 3 + 1] + (r() - 0.5) * 30 * st.unit
-    pebbles[i * 5 + 2] = CRACK_FROM + (net.pts[k * 3 + 2] / net.far) * (CRACK_TO - CRACK_FROM) + r() * 80
+    pickPoint(nets, i, r, pebbles, i * 5)
+    pebbles[i * 5] += (r() - 0.5) * 30 * st.unit
+    pebbles[i * 5 + 1] += (r() - 0.5) * 30 * st.unit
+    pebbles[i * 5 + 2] += r() * 80
     pebbles[i * 5 + 3] = 0.6 + r() * 0.8
     pebbles[i * 5 + 4] = (r() - 0.5) * 0.03
   }
@@ -125,7 +143,7 @@ export function makeRift(
   const ps = 9 * st.unit
   return {
     ground: makeSprite(0, 0, st.w, st.h, 0.5, (g) => paintGround(g, st, r)),
-    net,
+    nets,
     leaks,
     pebbles,
     pebble: makeSprite(-ps * 1.3, -ps * 1.3, ps * 2.6, ps * 2.6, 1, (g) => paintPebble(g, ps)),
@@ -160,11 +178,11 @@ function strokeBand(
   ctx.globalAlpha = 0.3 * alpha
   ctx.lineWidth = (16 + 18 * open) * u
   ctx.stroke()
-  ctx.strokeStyle = '#c026d3'
+  ctx.strokeStyle = '#ec4899'
   ctx.globalAlpha = 0.8 * alpha
   ctx.lineWidth = (2.6 + 4 * open) * u
   ctx.stroke()
-  ctx.strokeStyle = '#fdf4ff'
+  ctx.strokeStyle = '#fff1f9'
   ctx.globalAlpha = alpha
   ctx.lineWidth = (0.9 + 1.6 * open) * u
   ctx.stroke()
@@ -175,29 +193,32 @@ function drawCracks(
   ctx: CanvasRenderingContext2D,
   st: GeodeStage,
   rift: Rift,
-  front: number,
+  t: number,
   open: number,
   alpha: number
 ): void {
   ctx.lineJoin = 'round'
   ctx.lineCap = 'round'
-  const far = rift.net.far
-  for (const b of BANDS) {
-    if (front <= b.from * far) break
-    traceNet(ctx, rift.net, Math.min(front, b.to * far), b.from * far)
-    strokeBand(ctx, st.unit * b.w, open, alpha)
+  for (let i = 0; i < rift.nets.length; i++) {
+    const net = rift.nets[i]
+    const front = crackRun(t, ORIGINS[i].from, ORIGINS[i].to) * net.far
+    for (const b of BANDS) {
+      if (front <= b.from * net.far) break
+      traceNet(ctx, net, Math.min(front, b.to * net.far), b.from * net.far)
+      strokeBand(ctx, st.unit * b.w, open, alpha)
+    }
   }
 }
 
-function drawLeaks(ctx: CanvasRenderingContext2D, st: GeodeStage, rift: Rift, front: number, t: number): void {
+function drawLeaks(ctx: CanvasRenderingContext2D, st: GeodeStage, rift: Rift, t: number): void {
   ctx.globalCompositeOperation = 'lighter'
   for (let i = 0; i < rift.leaks.length; i += 3) {
-    if (rift.leaks[i + 2] > front) continue
+    if (rift.leaks[i + 2] > t) continue
     const flick = 0.6 + 0.4 * Math.sin(t * 0.03 + i)
     const color = i % 2 ? '#a855f7' : '#e879f9'
     drawGlow(ctx, color, rift.leaks[i], rift.leaks[i + 1], (40 + (i % 5) * 12) * st.unit, 0.5 * flick)
   }
-  ctx.globalAlpha = Math.min(1, front / rift.net.far + 0.15)
+  ctx.globalAlpha = crackRun(t, ORIGINS[0].from - 80, ORIGINS[0].to)
   ctx.fillStyle = rift.bloom
   ctx.fillRect(0, 0, st.w, st.h)
   ctx.globalAlpha = 1
@@ -230,11 +251,14 @@ function drawPebbles(ctx: CanvasRenderingContext2D, st: GeodeStage, rift: Rift, 
   ctx.globalAlpha = 1
 }
 
-/** O chão cedendo: cada laje se afasta do buraco, gira, cresce (a câmera desce) e escurece. */
-function drawSlabs(ctx: CanvasRenderingContext2D, st: GeodeStage, rift: Rift, c: number): void {
+/**
+ * As lajes do chão: antes de ceder sobem e descem (a luz vaza pelas frestas);
+ * depois cada uma se afasta do buraco, gira, cresce (a câmera desce) e escurece.
+ */
+function drawSlabs(ctx: CanvasRenderingContext2D, st: GeodeStage, rift: Rift, c: number, bob: number, t: number): void {
   ctx.fillStyle = rift.pit
   ctx.fillRect(0, 0, st.w, st.h)
-  const net = rift.net
+  const net = rift.nets[0]
   for (let m = 0; m < net.mains; m++) {
     // Direção da laje: entre a ponta desta principal e a da seguinte.
     const a = net.cracks[m * 2] + 6
@@ -243,8 +267,9 @@ function drawSlabs(ctx: CanvasRenderingContext2D, st: GeodeStage, rift: Rift, c:
     const dy = net.pts[a * 3 + 1] + net.pts[b * 3 + 1] - 2 * rift.oy
     const len = Math.max(1, Math.hypot(dx, dy))
     const push = c * st.reach * 0.55
+    const wave = Math.sin(t * 0.035 + m * 1.9)
     ctx.save()
-    ctx.translate(rift.ox + (dx / len) * push, rift.oy + (dy / len) * push)
+    ctx.translate(rift.ox + (dx / len) * push, rift.oy + (dy / len) * push + wave * bob * 5 * st.unit)
     ctx.rotate((m % 2 ? 1 : -1) * c * 0.35)
     ctx.scale(1 + c * 0.9, 1 + c * 0.9)
     ctx.translate(-rift.ox, -rift.oy)
@@ -252,13 +277,14 @@ function drawSlabs(ctx: CanvasRenderingContext2D, st: GeodeStage, rift: Rift, c:
     ctx.save()
     ctx.clip()
     if (rift.ground.canvas) ctx.drawImage(rift.ground.canvas, 0, 0, st.w, st.h)
-    ctx.globalAlpha = c * 0.6
+    // Escurece ao cair; antes, a laje que afunda escurece e a que sobe clareia.
+    ctx.globalAlpha = c * 0.6 + Math.max(0, wave) * bob * 0.25
     ctx.fillStyle = '#000000'
     ctx.fillRect(0, 0, st.w, st.h)
     ctx.restore()
     ctx.globalCompositeOperation = 'lighter'
-    ctx.strokeStyle = '#e879f9'
-    ctx.globalAlpha = 0.9 * (1 - c)
+    ctx.strokeStyle = '#ec4899'
+    ctx.globalAlpha = 0.9 * (1 - c) * (c > 0 ? 1 : bob)
     ctx.lineWidth = 5 * st.unit
     ctx.stroke()
     ctx.globalCompositeOperation = 'source-over'
@@ -269,15 +295,16 @@ function drawSlabs(ctx: CanvasRenderingContext2D, st: GeodeStage, rift: Rift, c:
 
 export function drawRift(ctx: CanvasRenderingContext2D, st: GeodeStage, rift: Rift, t: number): void {
   if (t > COLLAPSE_TO + 140) return
-  const front = crackRun(t) * rift.net.far
   const open = tremorAt(t) + prog(t, CRACK_TO, COLLAPSE_FROM)
   const c = collapseAt(t)
-  if (t < COLLAPSE_FROM) {
+  // As lajes começam a balançar quando as fendas do meio as soltam.
+  const bob = prog(t, ORIGINS[0].from + 60, ORIGINS[0].to) * tremorAt(t)
+  if (bob <= 0 && c <= 0) {
     if (rift.ground.canvas) ctx.drawImage(rift.ground.canvas, 0, 0, st.w, st.h)
   } else {
-    drawSlabs(ctx, st, rift, c)
+    drawSlabs(ctx, st, rift, c, bob, t)
   }
-  if (c < 1) drawCracks(ctx, st, rift, front, Math.min(1.5, open), 1 - c)
-  drawLeaks(ctx, st, rift, front, t)
+  if (c < 1) drawCracks(ctx, st, rift, t, Math.min(1.5, open), 1 - c)
+  drawLeaks(ctx, st, rift, t)
   if (t < COLLAPSE_TO) drawPebbles(ctx, st, rift, t)
 }

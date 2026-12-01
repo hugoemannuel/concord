@@ -47,8 +47,8 @@ const SHAFTS = [
 
 export function makeCavern(st: GeodeStage, c0: CanvasRenderingContext2D): Cavern {
   const back = c0.createLinearGradient(0, 0, 0, st.h)
-  back.addColorStop(0, '#07020f')
-  back.addColorStop(0.55, '#1a0733')
+  back.addColorStop(0, '#03041a')
+  back.addColorStop(0.55, '#170a3a')
   back.addColorStop(1, '#2b0b4f')
   const glow = c0.createRadialGradient(st.cx, st.h * 0.62, 0, st.cx, st.h * 0.62, st.reach)
   glow.addColorStop(0, 'rgba(192,132,252,.55)')

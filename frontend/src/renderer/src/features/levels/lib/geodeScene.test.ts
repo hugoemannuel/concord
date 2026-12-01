@@ -3,7 +3,7 @@ import { fakeCtx } from './fakeCanvas'
 import { makeCells } from './geodeCells'
 import { makeCrackNet } from './geodeCracks'
 import { geodeScene } from './geodeScene'
-import { ringCells } from './geodeShatter'
+import { wedgeCells } from './geodeShatter'
 import { geodeLabelHalf, geodeStage } from './geodeStage'
 import { GEODE_IMPACT_MS, GEODE_MS, GEODE_TITLE_MS } from './geodeTimeline'
 import { levelUpEffects, MAX_PARTICLES } from './levels'
@@ -41,8 +41,8 @@ function stubSprites(sprite: CanvasRenderingContext2D | null): void {
 }
 
 const FRAMES = [
-  0, 200, 450, 650, 800, 950, 1100, 1300, 1450, 1600, 1800, 1950, 2080, 2140, 2150, 2160, 2300,
-  2500, 2700, 2900, 2950, 3050, 3200, 3300, 3460, 3480, 3700, 4000, 4400, 4699
+  0, 200, 450, 650, 800, 950, 1100, 1300, 1450, 1500, 1600, 1800, 1950, 2080, 2200, 2300, 2350,
+  2360, 2500, 2700, 2900, 3100, 3150, 3250, 3400, 3500, 3660, 3680, 3900, 4200, 4600, 4899
 ]
 
 describe('cena do marco 50: ritmo e título', () => {
@@ -111,15 +111,18 @@ describe('peças do estilhaço', () => {
     expect(area).toBeCloseTo(1, 5)
   })
 
-  it('a rede de vidro dá um miolo e um anel por fenda principal', () => {
+  it('o vidro dá uma lasca perto do golpe e um caco grande por fatia, cortes sem anel', () => {
     const net = makeCrackNet(
       { ox: 100, oy: 100, mains: 6, branches: 0, reach: 300, step: 20, wobble: 0.4 },
       rng(3)
     )
-    const { cells, hole, core } = ringCells(net, 60, 160, rng(4))
+    const { cells, chords } = wedgeCells(net, 20, 60, rng(4))
     expect(cells).toHaveLength(12)
     expect(cells.filter((c) => c.ring === 0)).toHaveLength(6)
-    expect(hole.length).toBe(core.length)
+    expect(chords).toHaveLength(6)
+    // Cada corte fica a uma distância diferente do golpe (não fecham um anel).
+    const dists = chords.map((c) => Math.round(Math.hypot(c.ax - 100, c.ay - 100)))
+    expect(new Set(dists).size).toBeGreaterThan(3)
   })
 })
 
@@ -164,7 +167,7 @@ describe('cena do marco 50: desenho', () => {
     expect(made(sprite.calls)).toBe(before.sprite)
   })
 
-  it('o quadro do soco é congelado uma vez só para o vidro', () => {
+  it('o quadro do soco é congelado uma vez só (e as rachaduras pintadas nele uma vez)', () => {
     const sprite = fakeCtx()
     stubSprites(sprite.ctx)
     const { ctx } = fakeCtx()
@@ -179,7 +182,7 @@ describe('cena do marco 50: desenho', () => {
     expect(once).toBe(start + 1)
     scene.draw(ctx, GEODE_IMPACT_MS + 300)
     scene.draw(ctx, GEODE_IMPACT_MS + 600)
-    expect(frozen()).toBe(once)
+    expect(frozen()).toBe(once + 1)
   })
 
   it('nada é desenhado depois do fim', () => {

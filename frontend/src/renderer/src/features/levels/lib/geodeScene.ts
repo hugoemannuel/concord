@@ -1,5 +1,11 @@
 import { makeGeodeArt } from './geodeArt'
-import { drawColossusBody, drawFist, makeColossus } from './geodeColossus'
+import {
+  drawColossusBody,
+  drawColossusLight,
+  drawFist,
+  drawShoulderDust,
+  makeColossus
+} from './geodeColossus'
 import { drawEruption, makeEruption } from './geodeErupt'
 import { drawCavern, drawShafts, makeCavern } from './geodeFall'
 import { drawGlass, glassParticles, makeGlass } from './geodeGlass'
@@ -18,6 +24,7 @@ import {
   fallDepth,
   fallSpeed,
   freezeAt,
+  FREEZE_TO,
   geodeCounts,
   GEODE_IMPACT_MS,
   REFORM_AT,
@@ -25,7 +32,7 @@ import {
   whiteOut
 } from './geodeTimeline'
 import type { SceneInput } from './milestoneScenes'
-import type { Scene } from './sceneKit'
+import { prog, type Scene } from './sceneKit'
 
 /**
  * 50 · Ametista, "O coração do geodo": o chão escuro racha em fendas roxas e
@@ -55,11 +62,13 @@ function fill(
   ctx.globalCompositeOperation = 'source-over'
 }
 
-/** O tempo parado: tira a cor e esfria a imagem. */
+/** O tempo parado: tira a cor e esfria a imagem; quando solta, a cor volta num golpe magenta. */
 function drawFreeze(ctx: CanvasRenderingContext2D, st: GeodeStage, t: number): void {
   const f = freezeAt(t)
   fill(ctx, st, '#808080', 0.85 * f, 'saturation')
   fill(ctx, st, '#0c2a40', 0.55 * f, 'lighter')
+  const back = t >= FREEZE_TO ? 1 - prog(t, FREEZE_TO, FREEZE_TO + 280) : 0
+  fill(ctx, st, '#be185d', 0.4 * back, 'lighter')
 }
 
 export function geodeScene(s: SceneInput, r: () => number, c0: CanvasRenderingContext2D): Scene {
@@ -69,7 +78,7 @@ export function geodeScene(s: SceneInput, r: () => number, c0: CanvasRenderingCo
   const cav = makeCavern(st, c0)
   const rift = makeRift(st, counts.pebbles, r, c0)
   const erupt = makeEruption(st, counts.chips, r)
-  const col = makeColossus(st, r, c0)
+  const col = makeColossus(st, c0, r)
   const num = makeGeodeNumber(st, s.level, r)
   const mono = makeMonolith(st, counts.shards, r, c0)
   const song = makeSong(st, counts.dust, r, c0)
@@ -87,7 +96,9 @@ export function geodeScene(s: SceneInput, r: () => number, c0: CanvasRenderingCo
       drawCavern(ctx, st, art, cav, fallDepth(t), fallSpeed(t), t, behind)
       drawLantern(ctx, st, lantern, t, fallDepth(t))
       drawEruption(ctx, st, art, erupt, t)
-      drawFist(ctx, st, col, t)
+      drawColossusLight(ctx, st, col, t)
+      drawShoulderDust(ctx, st, col, song.dust, t)
+      drawFist(ctx, col, t)
     }
     ctx.restore()
     fill(ctx, st, '#e9b8ff', diveFlash(t))
@@ -120,8 +131,8 @@ export function geodeScene(s: SceneInput, r: () => number, c0: CanvasRenderingCo
       if (t < GEODE_IMPACT_MS) drawWorld(ctx, t)
       else drawAfter(ctx, t)
       fill(ctx, st, '#fdf4ff', whiteOut(t, GEODE_IMPACT_MS))
-      fill(ctx, st, '#fdf4ff', whiteOut(t, DETONATE_AT, 0.25))
-      fill(ctx, st, '#fdf4ff', whiteOut(t, REFORM_AT, 0.3))
+      fill(ctx, st, '#fdf4ff', whiteOut(t, DETONATE_AT, 0.18))
+      fill(ctx, st, '#fbcfe8', whiteOut(t, REFORM_AT, 0.2))
       // O fim apaga tudo o que já foi desenhado no quadro.
       fill(ctx, st, '#000000', 1 - fade, 'destination-out')
       ctx.globalAlpha = 1

@@ -2,7 +2,7 @@
  * Pintura dos cristais de ametista do marco 50 (só na montagem, dentro das
  * peças pré-desenhadas): prisma de seis faces visto de lado, com a ponta
  * facetada, faces em tons diferentes, a luz somada por dentro e as arestas
- * de gelo. Os aglomerados saem de uma base e se abrem em leque.
+ * de gelo; sombras frias (azul-violeta) e brilho rosa em alguns. Os aglomerados saem de uma base e se abrem em leque.
  */
 
 /** Tons de um cristal: escura (face da sombra), média, clara, brilho e ponta. */
@@ -18,28 +18,28 @@ export interface CrystalTone {
 /** Do fundo (apagado) à frente (aceso). */
 export const TONES: readonly CrystalTone[] = [
   {
-    dark: '#12052a',
-    mid: '#2a0c55',
-    light: '#3f1a7a',
-    glow: '#6d28d9',
-    tip: '#8b5cf6',
-    edge: '#7c3aed'
+    dark: '#080a24',
+    mid: '#1c1a52',
+    light: '#3b2a86',
+    glow: '#4f46e5',
+    tip: '#8b8cf6',
+    edge: '#818cf8'
   },
   {
-    dark: '#2a0b52',
+    dark: '#1a1050',
     mid: '#5b21b6',
     light: '#8b5cf6',
     glow: '#a855f7',
-    tip: '#e9d5ff',
-    edge: '#c4b5fd'
+    tip: '#e0f2fe',
+    edge: '#e0f2fe'
   },
   {
-    dark: '#3b0764',
+    dark: '#2b0d63',
     mid: '#7e22ce',
     light: '#c084fc',
-    glow: '#e879f9',
-    tip: '#fdf4ff',
-    edge: '#f5f3ff'
+    glow: '#ec4899',
+    tip: '#f0f9ff',
+    edge: '#f0f9ff'
   }
 ]
 

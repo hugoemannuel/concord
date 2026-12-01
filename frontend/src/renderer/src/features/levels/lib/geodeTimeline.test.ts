@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
   canvasShake,
+  COLOSSUS_FROM,
+  EYES_AT,
+  PUNCH_FROM,
+  THRUST_AT,
   collapseAt,
   crackRun,
   DETONATE_AT,
@@ -31,7 +35,11 @@ import {
 
 describe('ritmo do marco 50', () => {
   it('seis atos em ordem, cerca de 4,7 s, dois impactos fortes', () => {
-    expect(GEODE_MS).toBe(4700)
+    expect(GEODE_MS).toBe(4900)
+    // O colosso fica em cena pelo menos 800 ms e acende antes da última leva.
+    expect(GEODE_IMPACT_MS - COLOSSUS_FROM).toBeGreaterThanOrEqual(800)
+    expect(EYES_AT).toBeLessThan(ERUPT_WAVES[2])
+    expect(THRUST_AT - PUNCH_FROM).toBeGreaterThanOrEqual(120)
     expect(LAND_AT).toBeLessThan(ERUPT_WAVES[0] + 100)
     expect(ERUPT_WAVES[2]).toBeLessThan(GEODE_IMPACT_MS)
     expect(GEODE_TITLE_MS).toBeGreaterThan(GEODE_IMPACT_MS)

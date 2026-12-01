@@ -1,7 +1,8 @@
 /**
  * Relâmpago roxo do marco 50 (erupção e o talho do número): um traço
  * quebrado entre dois pontos, com o desvio tirado de um hash da semente (o
- * mesmo quadro sai igual, sem alocar). Pinta halo somado e o fio claro.
+ * mesmo quadro sai igual, sem alocar). Pinta halo magenta somado, corpo rosa
+ * quente e o fio branco.
  */
 
 /** Número pseudoaleatório 0–1 de (semente, i), sem estado. */
@@ -45,11 +46,11 @@ export function strokeBolt(ctx: CanvasRenderingContext2D, width: number, alpha: 
   ctx.lineJoin = 'round'
   ctx.lineCap = 'round'
   ctx.globalCompositeOperation = 'lighter'
-  ctx.strokeStyle = '#a855f7'
+  ctx.strokeStyle = '#db2777'
   ctx.globalAlpha = 0.35 * alpha
   ctx.lineWidth = width * 5
   ctx.stroke()
-  ctx.strokeStyle = '#f0abfc'
+  ctx.strokeStyle = '#f9a8d4'
   ctx.globalAlpha = 0.85 * alpha
   ctx.lineWidth = width * 1.8
   ctx.stroke()
