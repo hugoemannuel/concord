@@ -75,10 +75,16 @@ export const MILESTONE_JINGLES = {
     ...chord([A5, E6], 0.9, 0.7, 0.22, 'triangle'),
     soft(A2, 0.9, 0.5, 0.15)
   ],
-  // 70, Diamante: glissando de vidro subindo e acorde lídio claro.
+  // 70, Diamante: o feixe acende o cristal (um "ping"), glissando de vidro na
+  // refração, a tela se parte no impacto (1,5 s: estalo grave e acorde lídio) e
+  // o voo pela nave sobe até a pedra no fim do túnel.
   'milestone-prism': [
-    ...run([C6, D6, E6, Fs6, G6, A6, C7, D7, E7], 0, 0.045, 0.08, 0.3),
-    ...chord([D6, Fs6, A6, Cs7], 0.6, 1.0, 0.18)
+    soft(E7, 0.5, 0.35, 0.18),
+    ...run([C6, D6, E6, Fs6, G6, A6, C7, D7], 0.62, 0.1, 0.12, 0.22),
+    glide(400, 60, 1.5, 0.4, 0.22),
+    ...chord([D6, Fs6, A6, Cs7], 1.5, 0.7, 0.1),
+    glide(220, 880, 1.65, 1.2, 0.12, 'triangle'),
+    ...chord([D6, A6, E7], 2.4, 0.6, 0.12)
   ],
   // 80, Obsidiana: tudo é sugado (glissando descendo), silêncio e explosão.
   'milestone-blackhole': [
