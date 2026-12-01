@@ -16,7 +16,7 @@ export interface Crest {
   xs: Float32Array
   /** Quanto o lábio já quebrou em cada ponto (0 = ombro liso, 1 = tubo). */
   lip: Float32Array
-  /** Tamanho de cada tufo de espuma, por camada e ponto. */
+  /** Tufos por camada e meio ponto: [tamanho, deslocamento, achatamento, altura]… */
   tufts: Float32Array
   /** Tufo de espuma pré-desenhado (o mesmo dos blocos do impacto). */
   clump: Sprite
@@ -34,8 +34,14 @@ export function makeCrest(xs: Float32Array, peakU: number, clump: Sprite, r: () 
     const u = i / (n - 1)
     lip[i] = smooth(peakU, peakU + 0.16, u) * (1 - smooth(0.88, 1.06, u))
   }
-  const tufts = new Float32Array(n * FOAM_LAYERS)
-  for (let i = 0; i < tufts.length; i++) tufts[i] = 0.5 + r() * 0.9
+  // Muitos tufos pequenos e alguns enormes, fora do compasso e de formatos diferentes.
+  const tufts = new Float32Array(n * 2 * FOAM_LAYERS * 4)
+  for (let i = 0; i < tufts.length; i += 4) {
+    tufts[i] = 0.25 + 1.9 * r() ** 2.2
+    tufts[i + 1] = r() - 0.5
+    tufts[i + 2] = 0.55 + r() * 0.75
+    tufts[i + 3] = r() - 0.5
+  }
   return { xs, lip, tufts, clump }
 }
 
@@ -65,6 +71,34 @@ function traceBand(
   traceLine(ctx, crest.xs, ys, a, crest.lip)
   for (let i = crest.xs.length - 1; i >= 0; i--) ctx.lineTo(crest.xs[i], ys[i] + b * crest.lip[i])
   ctx.closePath()
+}
+
+/** Borrifo fino soprado para trás e para cima, com gotinhas na ponta. */
+function drawSpray(
+  ctx: CanvasRenderingContext2D,
+  st: TideStage,
+  crest: Crest,
+  ys: Float32Array,
+  shape: Float32Array,
+  tall: number,
+  t: number,
+  k: number
+): void {
+  ctx.beginPath()
+  for (let i = 0; i < crest.xs.length; i++) {
+    const kick = 0.5 + 0.5 * Math.sin(t * 0.009 + i * 2.3)
+    const len = (10 + tall * 90) * st.unit * shape[i] * (0.4 + crest.tufts[i * 4])
+    const x = crest.xs[i] - len * 0.7 * kick
+    const y = ys[i] - len * kick
+    ctx.moveTo(crest.xs[i], ys[i])
+    ctx.quadraticCurveTo(crest.xs[i] - len * 0.15, ys[i] - len * 0.6 * kick, x, y)
+    ctx.moveTo(x + 1.6 * st.unit, y)
+    ctx.arc(x, y, 1.6 * st.unit, 0, Math.PI * 2)
+  }
+  ctx.strokeStyle = '#eef6ff'
+  ctx.lineWidth = 1 * st.unit
+  ctx.globalAlpha = 0.4 * k
+  ctx.stroke()
 }
 
 /** Lábio e começo do tubo (só onde a onda já quebrou). */
@@ -110,7 +144,7 @@ export function drawLip(
   // Espuma pendurada na ponta do lábio.
   for (let i = 0; i < crest.xs.length; i += 2) {
     if (crest.lip[i] < 0.2) continue
-    const size = (5 + tall * 12) * st.unit * crest.tufts[i]
+    const size = (5 + tall * 12) * st.unit * (0.5 + crest.tufts[i * 4] * 0.5)
     stamp(ctx, crest.clump, crest.xs[i], ys[i] + lipH * crest.lip[i], i + t * 0.002, size, 0.85 * k)
   }
   ctx.globalAlpha = 1
@@ -148,21 +182,24 @@ export function drawFoamCrest(
   ctx.stroke()
   const blow = (8 + tall * 26) * st.unit
   const layers = full ? FOAM_LAYERS : 1
+  const slots = (n - 1) * 2
   for (let layer = layers - 1; layer >= 0; layer--) {
     const alpha = (layer === 0 ? 0.95 : layer === 1 ? 0.6 : 0.3) * k
     const drift = Math.sin(t * 0.004 + layer) * 4 * st.unit
-    // Dois tufos por ponto (no ponto e no meio do caminho até o próximo).
-    for (let j = 0; j < (n - 1) * 2; j++) {
+    for (let j = 0; j < slots; j++) {
+      const q = (layer * slots + j) * 4
       const i = j >> 1
-      const half = (j & 1) * 0.5
-      const tuft = crest.tufts[(layer * n + i + (j & 1) * 7) % crest.tufts.length]
-      const x = crest.xs[i] + (crest.xs[i + 1] - crest.xs[i]) * half - blow * layer * 0.7 + drift
-      const crestY = ys[i] + (ys[i + 1] - ys[i]) * half
-      const y = crestY - blow * layer * (0.6 + 0.4 * tuft) + (tuft - 0.9) * 8 * st.unit
-      const size = (8 + tall * 26) * st.unit * tuft * (1 - layer * 0.22) * shape[i]
-      stamp(ctx, crest.clump, x, y, j * 1.7 + t * 0.002 * (layer + 1), size, alpha)
+      const along = (j & 1) * 0.5 + crest.tufts[q + 1] * 0.5
+      const x = crest.xs[i] + (crest.xs[i + 1] - crest.xs[i]) * along - blow * layer * 0.7 + drift
+      const crestY = ys[i] + (ys[i + 1] - ys[i]) * along
+      const y =
+        crestY - blow * layer * (0.7 + crest.tufts[q + 3]) + crest.tufts[q + 3] * 10 * st.unit
+      const size = (7 + tall * 24) * st.unit * crest.tufts[q] * (1 - layer * 0.2) * shape[i]
+      const squash = crest.tufts[q + 2]
+      stamp(ctx, crest.clump, x, y, j * 1.7 + t * 0.002 * (layer + 1), size, alpha, squash)
     }
   }
+  drawSpray(ctx, st, crest, ys, shape, tall, t, k)
   ctx.globalCompositeOperation = 'lighter'
   for (let i = 1; i < n; i += 3) {
     const mist = (24 + tall * 80) * st.unit * shape[i]

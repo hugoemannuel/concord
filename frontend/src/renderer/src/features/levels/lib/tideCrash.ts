@@ -1,4 +1,4 @@
-import { easeOut, prog } from './sceneKit'
+import { drawGlow, easeOut, prog } from './sceneKit'
 import { stamp } from './sceneSprite'
 import type { TideArt } from './tideArt'
 import type { CrashArt } from './tideCrashArt'
@@ -7,11 +7,12 @@ import { CURTAIN_TO, TIDE_IMPACT_MS, whiteOut } from './tideTimeline'
 
 /**
  * A explosão do impacto do marco 40, depois que o tubo fecha: branco total
- * por 2 quadros, anéis de choque, riscos radiais saindo do centro, blocos de
- * espuma voando contra a câmera, a cortina de bolhas subindo e rodopiando
- * (a passagem para o fundo do mar), lâminas de água e gotas escorrendo na
- * "lente". Riscos, blocos e lâminas são geometria fixa da cena; gotas e
- * respingos são partículas do orçamento.
+ * por 2 quadros, riscos radiais saindo do centro, respingos brancos-azulados
+ * voando contra a câmera (somando luz), a cortina de bolhas subindo e
+ * rodopiando (a passagem para o fundo do mar), lâminas de água e gotas
+ * escorrendo na "lente". Riscos, respingos grandes e lâminas são geometria
+ * fixa da cena; gotas da lente e respingos pequenos são partículas do
+ * orçamento.
  */
 
 const SPLASH_MS = 760
@@ -19,7 +20,7 @@ const BURST_MS = 460
 const LENS_FROM = 1560
 const LENS_TO = 3300
 const RAYS = 30
-const CHUNKS = 7
+const CHUNKS = 9
 const SHEETS = 4
 
 export interface Splash {
@@ -86,7 +87,7 @@ export function makeBurst(st: TideStage, r: () => number): Burst {
   for (let i = 0; i < CHUNKS; i++) {
     chunks[i * 4] = (i / CHUNKS) * Math.PI * 2 + r() * 0.5
     chunks[i * 4 + 1] = 0.25 + r() * 0.45
-    chunks[i * 4 + 2] = (22 + r() * 28) * st.unit
+    chunks[i * 4 + 2] = (14 + r() * 22) * st.unit
     chunks[i * 4 + 3] = (r() - 0.5) * 0.008
   }
   const sheets = new Float32Array(SHEETS * 3)
@@ -96,22 +97,6 @@ export function makeBurst(st: TideStage, r: () => number): Burst {
     sheets[i * 3 + 2] = 0.55 + r() * 0.5
   }
   return { rays, chunks, sheets }
-}
-
-/** Anel de choque saindo do centro: halo largo e fraco com o traço vivo por cima. */
-function drawShock(ctx: CanvasRenderingContext2D, st: TideStage, lt: number): void {
-  const p = prog(lt, 0, 480)
-  if (p >= 1) return
-  const radius = st.reach * 1.3 * easeOut(p)
-  ctx.strokeStyle = '#e0f2fe'
-  ctx.beginPath()
-  ctx.ellipse(st.cx, st.ny, radius, radius * 0.7, 0, 0, Math.PI * 2)
-  ctx.globalAlpha = (1 - p) * 0.25
-  ctx.lineWidth = 90 * (1 - p) * st.unit + 2
-  ctx.stroke()
-  ctx.globalAlpha = (1 - p) * 0.9
-  ctx.lineWidth = 14 * (1 - p) * st.unit + 1
-  ctx.stroke()
 }
 
 /** Riscos de movimento saindo do centro (a água espirrando em todas as direções). */
@@ -134,49 +119,73 @@ function drawRays(ctx: CanvasRenderingContext2D, st: TideStage, burst: Burst, lt
   }
 }
 
-/** Blocos de espuma voando contra a câmera: crescem, giram e somem. */
-function drawChunks(
+/** Um respingo: corpo irregular esticado no sentido do voo, borda acesa e gotas se soltando atrás. */
+function drawSpray(
   ctx: CanvasRenderingContext2D,
-  st: TideStage,
-  art: CrashArt,
-  burst: Burst,
-  lt: number
+  s: number,
+  len: number,
+  seed: number,
+  a: number
 ): void {
-  const d = easeOut(prog(lt, 0, BURST_MS * 0.6))
-  const a = 1 - prog(lt, BURST_MS * 0.2, BURST_MS * 0.55)
-  for (let i = 0; i < burst.chunks.length; i += 4) {
-    const ang = burst.chunks[i]
-    const far = st.reach * burst.chunks[i + 1] * (0.35 + 1.2 * d)
-    const size = burst.chunks[i + 2] * (0.5 + 1.4 * d)
-    // Esticado no sentido do voo enquanto ainda está rápido.
-    const stretch = 1 + 0.8 * (1 - d)
-    stamp(
-      ctx,
-      art.chunk,
-      st.cx + Math.cos(ang) * far,
-      st.ny + Math.sin(ang) * far,
-      ang,
-      size * stretch,
-      a,
-      1 / stretch
-    )
+  const j1 = 0.8 + 0.4 * Math.sin(seed * 3.1)
+  const j2 = 0.8 + 0.4 * Math.sin(seed * 5.7)
+  ctx.beginPath()
+  ctx.moveTo(-len, 0)
+  ctx.quadraticCurveTo(-len * 0.4, -s * 0.6 * j1, 0, -s * 0.8)
+  ctx.quadraticCurveTo(s * 1.15, -s * 0.25 * j2, s * 0.85, s * 0.35)
+  ctx.quadraticCurveTo(0, s * 0.95 * j2, -len * 0.45, s * 0.35 * j1)
+  ctx.closePath()
+  ctx.globalAlpha = 0.5 * a
+  ctx.fillStyle = '#dbeafe'
+  ctx.fill()
+  ctx.globalAlpha = 0.9 * a
+  ctx.stroke()
+  ctx.globalAlpha = 0.8 * a
+  ctx.beginPath()
+  for (let k = 0; k < 3; k++) {
+    const x = -len * (0.75 + 0.35 * k)
+    const y = s * 0.45 * Math.sin(seed * 2 + k * 1.9)
+    const r = s * 0.2 * (1 - k * 0.25)
+    ctx.moveTo(x + r, y)
+    ctx.arc(x, y, r, 0, Math.PI * 2)
   }
+  ctx.fill()
 }
 
-/** A explosão branca: anéis, riscos e blocos (meio segundo depois do impacto). */
+/** Respingos voando contra a câmera: somam luz (nunca cobrem de cinza), freiam e somem. */
+function drawSprays(ctx: CanvasRenderingContext2D, st: TideStage, burst: Burst, lt: number): void {
+  const d = easeOut(prog(lt, 0, BURST_MS * 0.6))
+  const a = 1 - prog(lt, BURST_MS * 0.2, BURST_MS * 0.6)
+  if (a <= 0) return
+  ctx.globalCompositeOperation = 'lighter'
+  ctx.strokeStyle = '#ffffff'
+  ctx.lineWidth = 1.6 * st.unit
+  for (let i = 0; i < burst.chunks.length; i += 4) {
+    const ang = burst.chunks[i]
+    const far = st.reach * burst.chunks[i + 1] * (0.3 + 1.2 * d)
+    const x = st.cx + Math.cos(ang) * far
+    const y = st.ny + Math.sin(ang) * far
+    const s = burst.chunks[i + 2] * (0.5 + 0.9 * d)
+    drawGlow(ctx, '#93c5fd', x, y, s * 2.4, 0.45 * a)
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.rotate(ang)
+    drawSpray(ctx, s, s * (1.5 + 2.5 * (1 - d)), i, a)
+    ctx.restore()
+  }
+  ctx.globalCompositeOperation = 'source-over'
+}
+
+/** A explosão: respingos e riscos (meio segundo depois do impacto; o anel fica em tideRings). */
 export function drawImpact(
   ctx: CanvasRenderingContext2D,
   st: TideStage,
-  art: CrashArt,
   burst: Burst,
   t: number
 ): void {
   const lt = t - TIDE_IMPACT_MS
   if (lt < 0 || lt >= BURST_MS) return
-  ctx.globalCompositeOperation = 'lighter'
-  drawShock(ctx, st, lt)
-  ctx.globalCompositeOperation = 'source-over'
-  drawChunks(ctx, st, art, burst, lt)
+  drawSprays(ctx, st, burst, lt)
   drawRays(ctx, st, burst, lt)
   ctx.globalAlpha = 1
 }
@@ -283,8 +292,8 @@ export function drawLens(
     if (lt <= 0) continue
     const y = d.y0 + (lt * d.speed + 0.00005 * lt * lt) * (d.size / 10)
     const a = prog(lt, 0, 90) * out * fade
-    ctx.globalAlpha = 0.25 * a
-    ctx.lineWidth = d.size * 0.45
+    ctx.globalAlpha = 0.12 * a
+    ctx.lineWidth = d.size * 0.2
     ctx.beginPath()
     ctx.moveTo(d.x, Math.max(d.y0, y - d.size * 5))
     ctx.lineTo(d.x, y)

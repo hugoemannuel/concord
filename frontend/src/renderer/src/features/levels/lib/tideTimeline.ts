@@ -43,6 +43,11 @@ export const SWEEP_TO = 3000
 /** O número solta os estilhaços de safira (no meio da varrida). */
 export const SHATTER_AT = 2800
 export const CALM_FROM = 3000
+/** Arcos em volta do número: na entrada do título e no estilhaço, nunca juntos. */
+export const TITLE_RING = [1700, 2350] as const
+export const SHATTER_RING = [SHATTER_AT, SHATTER_AT + 600] as const
+/** Ondinhas na água embaixo do número, só depois do estilhaço. */
+export const CALM_RINGS_FROM = 3420
 const FADE_FROM = 0.84
 
 /**

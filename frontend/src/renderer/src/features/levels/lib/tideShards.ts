@@ -1,11 +1,11 @@
-import { drawGlow, easeOut, prog, sparkle, window4 } from './sceneKit'
+import { prog, sparkle } from './sceneKit'
 import type { TideStage } from './tideStage'
 import { SHATTER_AT } from './tideTimeline'
 
 /**
  * Segundo clímax do marco 40: no meio da varrida de brilho o número solta
- * estilhaços de safira que voam girando, com um clarão e um anel de choque.
- * Cada estilhaço é uma partícula do orçamento.
+ * estilhaços de safira que voam girando (o clarão e os arcos ficam em
+ * tideRings). Cada estilhaço é uma partícula do orçamento.
  */
 
 const LIFE = 1000
@@ -42,33 +42,6 @@ export function makeShards(st: TideStage, n: number, r: () => number): Shards {
     sh.size[i] = (12 + r() * 14) * st.unit
   }
   return sh
-}
-
-/** Clarão no número e o anel de choque que sai dele. */
-export function drawShatterRing(
-  ctx: CanvasRenderingContext2D,
-  st: TideStage,
-  t: number,
-  fade: number
-): void {
-  const p = prog(t, SHATTER_AT, SHATTER_AT + 700)
-  if (p <= 0 || p >= 1) return
-  ctx.globalCompositeOperation = 'lighter'
-  const flash = window4(t, SHATTER_AT - 20, SHATTER_AT + 30, SHATTER_AT + 60, SHATTER_AT + 420)
-  drawGlow(ctx, '#e0f2fe', st.cx, st.ny, st.fontPx * 1.5, 0.75 * flash * fade)
-  ctx.strokeStyle = '#a5f3fc'
-  for (let i = 0; i < 2; i++) {
-    const q = prog(p, i * 0.12, 1)
-    if (q <= 0) continue
-    const radius = st.ringX * (0.4 + 1.6 * easeOut(q))
-    ctx.globalAlpha = (1 - q) * 0.85 * fade
-    ctx.lineWidth = ((10 - i * 5) * (1 - q) + 1) * st.unit
-    ctx.beginPath()
-    ctx.ellipse(st.cx, st.ny, radius, radius * 0.62, 0, 0, Math.PI * 2)
-    ctx.stroke()
-  }
-  ctx.globalCompositeOperation = 'source-over'
-  ctx.globalAlpha = 1
 }
 
 export function drawShards(

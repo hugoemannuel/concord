@@ -13,12 +13,13 @@ import {
   makeSplash
 } from './tideCrash'
 import { makeCrashArt } from './tideCrashArt'
-import { drawCalmRings, drawDeep, makeDeep } from './tideDeep'
+import { drawDeep, makeDeep } from './tideDeep'
 import { makeDeepArt } from './tideDeepArt'
 import { makeLeviathan } from './tideLeviathan'
-import { drawTideNumber, drawTitleBurst, makeTideNumber } from './tideNumber'
+import { drawTideNumber, makeTideNumber } from './tideNumber'
+import { drawCalmRings, drawImpactRing, drawShatterRing, drawTitleRing } from './tideRings'
 import { drawBubbles, drawSchool, makeBubbles, makeSchool } from './tideSchool'
-import { drawShards, drawShatterRing, makeShards } from './tideShards'
+import { drawShards, makeShards } from './tideShards'
 import { drawLighthouse, drawSailboat, drawShore, makeShore } from './tideShore'
 import { tideStage, type TideStage } from './tideStage'
 import { boltFlash, drawRain, drawSeaFront, drawStormBack, makeStorm, waveBase } from './tideStorm'
@@ -89,13 +90,14 @@ export function tideScene(s: SceneInput, r: () => number, c0: CanvasRenderingCon
     drawBubbles(ctx, bubbles, art.bubble, t, fade)
     drawSchool(ctx, st, fish, deepArt.fish, t, fade, false)
     drawCurtain(ctx, st, crashArt, t)
-    drawTitleBurst(ctx, st, t, fade)
+    drawTitleRing(ctx, st, t, fade)
     drawTideNumber(ctx, st, num, t, fade)
     drawShatterRing(ctx, st, t, fade)
     drawShards(ctx, st, shards, t, fade)
     drawSchool(ctx, st, fish, deepArt.fish, t, fade, true)
     drawCalmRings(ctx, st, t, fade)
-    drawImpact(ctx, st, crashArt, burst, t)
+    drawImpactRing(ctx, st, t)
+    drawImpact(ctx, st, burst, t)
     drawSplash(ctx, st, art, splash, t, fade)
     drawSheets(ctx, st, crashArt, burst, t, fade)
   }

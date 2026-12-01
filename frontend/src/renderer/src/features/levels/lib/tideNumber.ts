@@ -1,4 +1,4 @@
-import { drawGlow, easeOut, prog, sparkle, window4 } from './sceneKit'
+import { drawGlow, prog, sparkle } from './sceneKit'
 import type { Sprite } from './sceneSprite'
 import { CAUSTIC_TILE } from './tideDeepArt'
 import type { TideStage } from './tideStage'
@@ -199,35 +199,6 @@ function drawDrips(
     ctx.arc(x, y + grow + fall, 2.6 * st.unit, 0, Math.PI * 2)
     ctx.fill()
   }
-  ctx.globalAlpha = 1
-}
-
-/** O número rompe a água: clarão e um anel de luz que corre para fora. */
-export function drawTitleBurst(
-  ctx: CanvasRenderingContext2D,
-  st: TideStage,
-  t: number,
-  fade: number
-): void {
-  const p = prog(t, TIDE_TITLE_MS, TIDE_TITLE_MS + 800)
-  if (p <= 0 || p >= 1) return
-  ctx.globalCompositeOperation = 'lighter'
-  const flash = window4(
-    t,
-    TIDE_TITLE_MS,
-    TIDE_TITLE_MS + 60,
-    TIDE_TITLE_MS + 90,
-    TIDE_TITLE_MS + 500
-  )
-  drawGlow(ctx, '#bfdbfe', st.cx, st.ny, st.fontPx * 1.8, 0.7 * flash * fade)
-  const radius = st.ringX * (0.35 + 1.5 * easeOut(p))
-  ctx.strokeStyle = '#dbeafe'
-  ctx.globalAlpha = (1 - p) * 0.8 * fade
-  ctx.lineWidth = (12 * (1 - p) + 1) * st.unit
-  ctx.beginPath()
-  ctx.ellipse(st.cx, st.ny, radius, radius * 0.62, 0, 0, Math.PI * 2)
-  ctx.stroke()
-  ctx.globalCompositeOperation = 'source-over'
   ctx.globalAlpha = 1
 }
 

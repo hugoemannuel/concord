@@ -1,4 +1,4 @@
-import { easeOut, prog, window4 } from './sceneKit'
+import { prog, window4 } from './sceneKit'
 import { stamp } from './sceneSprite'
 import { CAUSTIC_TILE, type DeepArt } from './tideDeepArt'
 import { drawLeviathan, EYE_U, EYE_V, type Leviathan } from './tideLeviathan'
@@ -8,13 +8,11 @@ import { CALM_FROM, EYE_AT, LEVIATHAN_FROM, TIDE_IMPACT_MS } from './tideTimelin
 /**
  * Fundo do mar do marco 40, de trás para a frente: a água funda, os raios de
  * luz da superfície, o leviatã passando atrás do número, as cáusticas, a
- * superfície ondulando (acalma na calmaria), o leito e os anéis que se abrem
- * em volta do número no fim.
+ * superfície ondulando (acalma na calmaria) e o leito.
  */
 
 const RAYS = 7
 const SURFACE_STEPS = 28
-const RINGS = 3
 
 export interface Deep {
   rays: { x: number; tilt: number; width: number; len: number; phase: number }[]
@@ -101,30 +99,6 @@ function drawSurface(ctx: CanvasRenderingContext2D, st: TideStage, t: number, k:
     ctx.lineWidth = (line === 0 ? 2.5 : 1.5) * st.unit
     ctx.stroke()
   }
-  ctx.globalAlpha = 1
-}
-
-/** Anéis que se abrem em volta do número na calmaria (a gota da maré antiga, em grande). */
-export function drawCalmRings(
-  ctx: CanvasRenderingContext2D,
-  st: TideStage,
-  t: number,
-  k: number
-): void {
-  const cy = st.ny + st.fontPx * 0.62
-  ctx.globalCompositeOperation = 'lighter'
-  ctx.strokeStyle = '#bfe0ff'
-  for (let i = 0; i < RINGS; i++) {
-    const p = prog(t, CALM_FROM + i * 260, CALM_FROM + i * 260 + 1300)
-    if (p <= 0 || p >= 1) continue
-    const rx = st.ringX * (0.5 + 1.3 * easeOut(p))
-    ctx.globalAlpha = (1 - p) * 0.7 * k
-    ctx.lineWidth = (3.5 * (1 - p) + 0.6) * st.unit
-    ctx.beginPath()
-    ctx.ellipse(st.cx, cy, rx, rx * 0.2, 0, 0, Math.PI * 2)
-    ctx.stroke()
-  }
-  ctx.globalCompositeOperation = 'source-over'
   ctx.globalAlpha = 1
 }
 

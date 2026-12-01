@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   BOLTS,
+  CALM_RINGS_FROM,
   burstAt,
   CALM_FROM,
   crownAt,
@@ -8,6 +9,7 @@ import {
   EYE_AT,
   fadeAt,
   SHATTER_AT,
+  SHATTER_RING,
   stormAt,
   SWEEP_FROM,
   SWEEP_TO,
@@ -15,6 +17,7 @@ import {
   TIDE_IMPACT_MS,
   TIDE_MS,
   TIDE_TITLE_MS,
+  TITLE_RING,
   titlePop,
   tubeOpen,
   TUBE_FROM,
@@ -78,6 +81,14 @@ describe('linha do tempo da maré de safira (marco 40)', () => {
     expect(whiteOut(TIDE_IMPACT_MS - 1)).toBe(0)
     expect(whiteOut(TIDE_IMPACT_MS)).toBe(1)
     expect(whiteOut(TIDE_IMPACT_MS + 400)).toBe(0)
+  })
+
+  it('nunca dois anéis em volta do número ao mesmo tempo', () => {
+    expect(TITLE_RING[0]).toBeGreaterThanOrEqual(TIDE_TITLE_MS)
+    expect(TITLE_RING[1]).toBeLessThanOrEqual(SHATTER_RING[0])
+    expect(SHATTER_RING[0]).toBe(SHATTER_AT)
+    expect(SHATTER_RING[1]).toBeLessThanOrEqual(CALM_RINGS_FROM)
+    expect(CALM_RINGS_FROM).toBeLessThan(TIDE_MS)
   })
 
   it('o cardume explode para fora e volta em coroa', () => {
