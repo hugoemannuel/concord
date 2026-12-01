@@ -86,12 +86,15 @@ export const MILESTONE_JINGLES = {
     glide(220, 880, 1.65, 1.2, 0.12, 'triangle'),
     ...chord([D6, A6, E7], 2.4, 0.6, 0.12)
   ],
-  // 80, Obsidiana: tudo é sugado (glissando descendo), silêncio e explosão.
+  // 80, Obsidiana: tudo é sugado (glissando descendo contra um tom que sobe
+  // até o horizonte), silêncio absoluto no traço branco (2,5 s) e o ponto
+  // estourando no túnel (2,8 s). O resto da viagem é só imagem (jingle ≤ 3 s).
   'milestone-blackhole': [
-    glide(700, 55, 0, 1.4, 0.35),
-    glide(1050, 80, 0.1, 1.3, 0.2, 'triangle'),
-    glide(90, 35, 1.55, 0.6, 0.45),
-    ...chord([C5, G5, C6], 1.75, 0.8, 0.1, 'triangle')
+    glide(640, 48, 0.25, 2.2, 0.3),
+    glide(220, 880, 1.0, 1.45, 0.1, 'triangle'),
+    glide(70, 35, 1.9, 0.55, 0.25),
+    glide(110, 900, 2.8, 0.2, 0.2, 'triangle'),
+    ...chord([C6, G6, C7], 2.8, 0.2, 0.1)
   ],
   // 90, Celestial: celesta piscando como estrelas e acorde suave.
   'milestone-constellation': [

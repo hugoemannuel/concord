@@ -14,6 +14,7 @@ import { prideScene } from './prideScene'
 import { RED_STAR_COLORS, redStarScene } from './redStarScene'
 import { TIDE_TITLE_MS } from './tideTimeline'
 import { VINES_NUMBER_GRADIENT, VINES_TITLE_MS } from './vinesScene'
+import { VOID_TITLE_MS } from './voidTimeline'
 import { rng, type Scene } from './sceneKit'
 
 /** Nível com a cena do arco-íris do orgulho (decisão do dono). */
@@ -71,7 +72,7 @@ const TITLE_AT: Record<MilestoneKind, number> = {
   crystals: 1500,
   fire: 150,
   prism: LUMEN_TITLE_MS,
-  blackhole: 1950,
+  blackhole: VOID_TITLE_MS,
   constellation: 2100,
   legendary: 650
 }
