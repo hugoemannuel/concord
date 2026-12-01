@@ -62,3 +62,8 @@ export function unvoteName(): Promise<NameVoteView> {
 export function removeName(suggestionId: string): Promise<NameVoteView> {
   return request<NameVoteView>(`/name-vote/suggestions/${encodeURIComponent(suggestionId)}`, { method: 'DELETE' })
 }
+
+/** Pede ao Salinha Bot o convite na DM (o servidor manda uma vez, a quem não participou). */
+export async function requestNameVoteInvite(): Promise<void> {
+  await request<void>('/name-vote/invite', { method: 'POST' })
+}

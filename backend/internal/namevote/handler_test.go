@@ -3,6 +3,7 @@ package namevote
 import (
 	"context"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -15,6 +16,7 @@ type fakeSource struct {
 	err     error
 	gotName string
 	gotID   string
+	gotLink string
 }
 
 func (f *fakeSource) View(context.Context, string) (View, error) { return View{}, f.err }
@@ -32,14 +34,28 @@ func (f *fakeSource) Remove(_ context.Context, _, id string) (View, error) {
 	return View{}, f.err
 }
 
+func (f *fakeSource) Invite(_ context.Context, _, link string) (bool, error) {
+	f.gotLink = link
+	return true, f.err
+}
+
 func serve(src *fakeSource, method, path, body string) *httptest.ResponseRecorder {
+	return serveWith(src, method, path, func(r *http.Request) {
+		if body != "" {
+			r.Body = io.NopCloser(strings.NewReader(body))
+		}
+	})
+}
+
+func serveWith(src *fakeSource, method, path string, edit func(*http.Request)) *httptest.ResponseRecorder {
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
 	auth := func(c *gin.Context) { c.Set("userID", "u1") }
 	Routes(r.Group("/api"), NewHandler(src), auth)
 	w := httptest.NewRecorder()
-	req := httptest.NewRequest(method, path, strings.NewReader(body))
+	req := httptest.NewRequest(method, path, strings.NewReader(""))
 	req.Header.Set("Content-Type", "application/json")
+	edit(req)
 	r.ServeHTTP(w, req)
 	return w
 }
@@ -104,5 +120,24 @@ func TestHandlerTraduzErros(t *testing.T) {
 	w := serve(&fakeSource{err: context.DeadlineExceeded}, http.MethodGet, "/api/name-vote", "")
 	if w.Code != http.StatusInternalServerError || strings.Contains(w.Body.String(), "deadline") {
 		t.Fatalf("erro interno vazou: %d %s", w.Code, w.Body)
+	}
+}
+
+func TestHandlerInviteUsaOEnderecoDoPedido(t *testing.T) {
+	src := &fakeSource{}
+	w := serveWith(src, http.MethodPost, "/api/name-vote/invite", func(r *http.Request) {
+		r.Host = "salinha.exemplo"
+		r.Header.Set("X-Forwarded-Proto", "https")
+	})
+	if w.Code != http.StatusNoContent || src.gotLink != "https://salinha.exemplo/votacao-nome" {
+		t.Fatalf("%d %q", w.Code, src.gotLink)
+	}
+	w = serveWith(src, http.MethodPost, "/api/name-vote/invite", func(r *http.Request) { r.Host = "localhost:8080" })
+	if src.gotLink != "http://localhost:8080/votacao-nome" {
+		t.Fatalf("sem proxy: %q", src.gotLink)
+	}
+	src.err = ErrClosed
+	if w = serve(src, http.MethodPost, "/api/name-vote/invite", ""); w.Code != http.StatusConflict {
+		t.Fatalf("fechada: %d", w.Code)
 	}
 }

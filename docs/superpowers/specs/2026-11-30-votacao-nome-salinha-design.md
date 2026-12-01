@@ -87,3 +87,19 @@ Frontend (`frontend/src/renderer/src/features/namevote/`):
 2. Local com `VOTACAO_NOME_ATE` daqui a 2 min: duas contas votam e sugerem, a outra vê ao vivo; ao fechar, o bot manda a DM para o id de tech e não repete após reiniciar o backend.
 3. Responsivo: 360, 768 e 1280 px, toque e teclado (Tab passa por campo, ordenação, votos e fechar; Enter sugere).
 4. `node scripts/affected-tests.mjs pr` verde.
+
+## Convite na DM (adendo, 2026-11-30)
+
+O Salinha Bot chama para a votação, na DM, quem já está na versão com o botão e
+ainda não votou nem sugeriu. Uma vez por pessoa (`name_vote_invites`).
+
+- **Quem pede é o app**: ao carregar a votação, sem voto e sem sugestão, o app
+  faz `POST /name-vote/invite`. Assim só recebe quem já atualizou (versão antiga
+  não pede), sem comparar versão no servidor. O servidor confere de novo
+  (aberta, sem voto, sem sugestão) e marca antes de mandar (no máximo uma DM).
+- **Botão**: a DM termina com `<endereço que o app usou>/votacao-nome`. Numa
+  mensagem do Salinha Bot, o app troca esse link pelo cartão da votação com o
+  botão "Votar ou sugerir" (abre o modal). Clicar no link também abre o modal e
+  ele não ganha prévia.
+- O servidor não sabe quem só fechou o modal (fica no aparelho): "não viu"
+  vira "não votou nem sugeriu".

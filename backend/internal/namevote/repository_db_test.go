@@ -31,7 +31,7 @@ func testRepo(t *testing.T) (*Repository, *pgxpool.Pool) {
 	if err := database.Migrate(db, "../../migrations"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := db.Exec(context.Background(), `DELETE FROM name_vote_votes; DELETE FROM name_vote_suggestions; DELETE FROM name_vote_results`); err != nil {
+	if _, err := db.Exec(context.Background(), `DELETE FROM name_vote_votes; DELETE FROM name_vote_suggestions; DELETE FROM name_vote_results; DELETE FROM name_vote_invites`); err != nil {
 		t.Fatal(err)
 	}
 	return NewRepository(db), db
@@ -165,5 +165,20 @@ func TestDBCloseDueAvisaComOBancoReal(t *testing.T) {
 	}
 	if !strings.Contains(n.sent["tech"], "**Resenha**, com 1 de 1 votos (100%)") {
 		t.Fatalf("aviso = %q", n.sent["tech"])
+	}
+}
+
+func TestDBRepositoryConviteUmaVezPorPessoa(t *testing.T) {
+	repo, db := testRepo(t)
+	ctx := context.Background()
+	a, b := testUser(t, db), testUser(t, db)
+	for _, c := range []struct {
+		user string
+		want bool
+	}{{a, true}, {a, false}, {b, true}} {
+		got, err := repo.MarkInvited(ctx, c.user)
+		if err != nil || got != c.want {
+			t.Fatalf("%s: %v %v, queria %v", c.user, got, err, c.want)
+		}
 	}
 }

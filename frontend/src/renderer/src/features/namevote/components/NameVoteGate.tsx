@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useNameVoteEvents } from '../hooks/useNameVoteEvents'
+import { useNameVoteLinkClicks } from '../hooks/useNameVoteLinkClicks'
 import { gateOpen } from '../lib/gate'
 import { dismissKey } from '../lib/nameVote'
 import { useNameVoteStore } from '../store/nameVoteStore'
@@ -18,6 +19,7 @@ function NameVoteGate(): React.JSX.Element | null {
   const forced = useNameVoteStore((s) => s.open)
   const [dismissed, setDismissed] = useState(false)
   useNameVoteEvents(logged)
+  useNameVoteLinkClicks(logged)
 
   useEffect(() => {
     if (logged) void useNameVoteStore.getState().load()

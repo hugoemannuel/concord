@@ -19,6 +19,7 @@ vi.mock('../store/nameVoteStore', () => {
   return { useNameVoteStore: store }
 })
 vi.mock('../hooks/useNameVoteEvents', () => ({ useNameVoteEvents: vi.fn() }))
+vi.mock('../hooks/useNameVoteLinkClicks', () => ({ useNameVoteLinkClicks: vi.fn() }))
 // Sem DOM: o Modal vira só o conteúdo.
 vi.mock('../../../shared/ui/Modal', () => ({ default: ({ children }: { children: React.ReactNode }) => children }))
 

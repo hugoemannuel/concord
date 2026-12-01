@@ -125,6 +125,15 @@ func (r *Repository) MarkNotified(ctx context.Context, endsAt time.Time) (bool, 
 	return tag.RowsAffected() == 1, nil
 }
 
+// MarkInvited marca o convite da pessoa como mandado; false se já estava.
+func (r *Repository) MarkInvited(ctx context.Context, userID string) (bool, error) {
+	tag, err := r.db.Exec(ctx, `INSERT INTO name_vote_invites (user_id) VALUES ($1) ON CONFLICT DO NOTHING`, userID)
+	if err != nil {
+		return false, err
+	}
+	return tag.RowsAffected() == 1, nil
+}
+
 func pgCode(err error) string {
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) {
