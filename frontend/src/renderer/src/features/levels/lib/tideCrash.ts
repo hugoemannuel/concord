@@ -1,18 +1,26 @@
-import { easeIn, easeOut, prog, window4 } from './sceneKit'
+import { easeOut, prog } from './sceneKit'
 import { stamp } from './sceneSprite'
 import type { TideArt } from './tideArt'
+import type { CrashArt } from './tideCrashArt'
 import type { TideStage } from './tideStage'
-import { CLEAR_TO, CRASH_FROM, CRASH_FULL, TIDE_IMPACT_MS } from './tideTimeline'
+import { CURTAIN_TO, TIDE_IMPACT_MS, whiteOut } from './tideTimeline'
 
 /**
- * A quebra do marco 40: a parede de espuma cai sobre a tela, o clarão do
- * impacto, os respingos que explodem do centro e as gotas que ficam
- * escorrendo na "lente" enquanto a câmera está debaixo d'água.
+ * A explosão do impacto do marco 40, depois que o tubo fecha: branco total
+ * por 2 quadros, anéis de choque, riscos radiais saindo do centro, blocos de
+ * espuma voando contra a câmera, a cortina de bolhas subindo e rodopiando
+ * (a passagem para o fundo do mar), lâminas de água e gotas escorrendo na
+ * "lente". Riscos, blocos e lâminas são geometria fixa da cena; gotas e
+ * respingos são partículas do orçamento.
  */
 
 const SPLASH_MS = 760
+const BURST_MS = 460
 const LENS_FROM = 1560
 const LENS_TO = 3300
+const RAYS = 30
+const CHUNKS = 7
+const SHEETS = 4
 
 export interface Splash {
   cos: Float32Array
@@ -27,6 +35,13 @@ export interface LensDrop {
   size: number
   at: number
   speed: number
+}
+
+/** Geometria fixa da explosão: [ângulo, velocidade, largura|tamanho, giro]… */
+export interface Burst {
+  rays: Float32Array
+  chunks: Float32Array
+  sheets: Float32Array
 }
 
 export function makeSplash(n: number, r: () => number): Splash {
@@ -60,93 +75,166 @@ export function makeLens(st: TideStage, n: number, r: () => number): LensDrop[] 
   })
 }
 
-/** A espuma desce e cobre tudo; depois se desfaz passando pela câmera. */
-export function drawFoam(
+export function makeBurst(st: TideStage, r: () => number): Burst {
+  const rays = new Float32Array(RAYS * 3)
+  for (let i = 0; i < RAYS; i++) {
+    rays[i * 3] = (i / RAYS) * Math.PI * 2 + r() * 0.15
+    rays[i * 3 + 1] = 0.5 + r() * 0.8
+    rays[i * 3 + 2] = (1.5 + r() * 4) * st.unit
+  }
+  const chunks = new Float32Array(CHUNKS * 4)
+  for (let i = 0; i < CHUNKS; i++) {
+    chunks[i * 4] = (i / CHUNKS) * Math.PI * 2 + r() * 0.5
+    chunks[i * 4 + 1] = 0.25 + r() * 0.45
+    chunks[i * 4 + 2] = (22 + r() * 28) * st.unit
+    chunks[i * 4 + 3] = (r() - 0.5) * 0.008
+  }
+  const sheets = new Float32Array(SHEETS * 3)
+  for (let i = 0; i < SHEETS; i++) {
+    sheets[i * 3] = st.w * ((i + 0.2 + r() * 0.6) / SHEETS)
+    sheets[i * 3 + 1] = (34 + r() * 40) * st.unit
+    sheets[i * 3 + 2] = 0.55 + r() * 0.5
+  }
+  return { rays, chunks, sheets }
+}
+
+/** Anel de choque saindo do centro: halo largo e fraco com o traço vivo por cima. */
+function drawShock(ctx: CanvasRenderingContext2D, st: TideStage, lt: number): void {
+  const p = prog(lt, 0, 480)
+  if (p >= 1) return
+  const radius = st.reach * 1.3 * easeOut(p)
+  ctx.strokeStyle = '#e0f2fe'
+  ctx.beginPath()
+  ctx.ellipse(st.cx, st.ny, radius, radius * 0.7, 0, 0, Math.PI * 2)
+  ctx.globalAlpha = (1 - p) * 0.25
+  ctx.lineWidth = 90 * (1 - p) * st.unit + 2
+  ctx.stroke()
+  ctx.globalAlpha = (1 - p) * 0.9
+  ctx.lineWidth = 14 * (1 - p) * st.unit + 1
+  ctx.stroke()
+}
+
+/** Riscos de movimento saindo do centro (a água espirrando em todas as direções). */
+function drawRays(ctx: CanvasRenderingContext2D, st: TideStage, burst: Burst, lt: number): void {
+  const d = 1 - Math.exp(-lt / 160)
+  // Risco curto (borrão de movimento), mais longo quando a gota está mais rápida.
+  const streak = (30 + 220 * Math.exp(-lt / 160)) * st.unit
+  ctx.strokeStyle = '#f8fbff'
+  ctx.lineCap = 'round'
+  ctx.globalAlpha = 1 - prog(lt, BURST_MS * 0.4, BURST_MS)
+  for (let i = 0; i < burst.rays.length; i += 3) {
+    const a = burst.rays[i]
+    const outer = st.reach * burst.rays[i + 1] * (0.2 + d)
+    const inner = Math.max(st.reach * 0.12, outer - streak)
+    ctx.lineWidth = burst.rays[i + 2]
+    ctx.beginPath()
+    ctx.moveTo(st.cx + Math.cos(a) * inner, st.ny + Math.sin(a) * inner)
+    ctx.lineTo(st.cx + Math.cos(a) * outer, st.ny + Math.sin(a) * outer)
+    ctx.stroke()
+  }
+}
+
+/** Blocos de espuma voando contra a câmera: crescem, giram e somem. */
+function drawChunks(
   ctx: CanvasRenderingContext2D,
   st: TideStage,
-  art: TideArt,
+  art: CrashArt,
+  burst: Burst,
+  lt: number
+): void {
+  const d = easeOut(prog(lt, 0, BURST_MS * 0.6))
+  const a = 1 - prog(lt, BURST_MS * 0.2, BURST_MS * 0.55)
+  for (let i = 0; i < burst.chunks.length; i += 4) {
+    const ang = burst.chunks[i]
+    const far = st.reach * burst.chunks[i + 1] * (0.35 + 1.2 * d)
+    const size = burst.chunks[i + 2] * (0.5 + 1.4 * d)
+    // Esticado no sentido do voo enquanto ainda está rápido.
+    const stretch = 1 + 0.8 * (1 - d)
+    stamp(
+      ctx,
+      art.chunk,
+      st.cx + Math.cos(ang) * far,
+      st.ny + Math.sin(ang) * far,
+      ang,
+      size * stretch,
+      a,
+      1 / stretch
+    )
+  }
+}
+
+/** A explosão branca: anéis, riscos e blocos (meio segundo depois do impacto). */
+export function drawImpact(
+  ctx: CanvasRenderingContext2D,
+  st: TideStage,
+  art: CrashArt,
+  burst: Burst,
   t: number
 ): void {
-  if (t < CRASH_FROM || t >= CLEAR_TO) return
-  if (t < CRASH_FULL) {
-    // A sombra da água caindo escurece tudo antes da espuma chegar.
-    ctx.globalAlpha = 0.55 * prog(t, CRASH_FROM, CRASH_FULL)
-    ctx.fillStyle = '#01061a'
-    ctx.fillRect(0, 0, st.w, st.h)
-    ctx.globalAlpha = 1
-    const y = -art.foamH * (1 - easeIn(prog(t, CRASH_FROM, CRASH_FULL)))
-    stamp(ctx, art.foam, 0, y, 0, 1, 1)
-    return
-  }
-  // A espuma rasga do centro para fora: o número sai pelo buraco.
-  const p = prog(t, CRASH_FULL, CLEAR_TO)
-  const hole = st.reach * 1.15 * easeOut(p)
-  const zoom = 1 + 0.3 * easeOut(p)
-  ctx.save()
-  ctx.beginPath()
-  ctx.rect(0, 0, st.w, st.h)
-  traceHole(ctx, st, hole, t)
-  ctx.clip('evenodd')
-  ctx.translate(st.cx, st.ny)
-  ctx.scale(zoom, zoom)
-  ctx.translate(-st.cx, -st.ny)
-  stamp(ctx, art.foam, 0, 0, 0, 1, 1 - p * 0.5)
-  ctx.restore()
-  // Borda branca do rasgo.
-  ctx.beginPath()
-  traceHole(ctx, st, hole, t)
-  ctx.strokeStyle = '#f2f8ff'
-  ctx.lineJoin = 'round'
-  ctx.globalAlpha = 0.35 * (1 - p)
-  ctx.lineWidth = 34 * st.unit
-  ctx.stroke()
-  ctx.globalAlpha = 0.9 * (1 - p)
-  ctx.lineWidth = 6 * st.unit
-  ctx.stroke()
+  const lt = t - TIDE_IMPACT_MS
+  if (lt < 0 || lt >= BURST_MS) return
+  ctx.globalCompositeOperation = 'lighter'
+  drawShock(ctx, st, lt)
+  ctx.globalCompositeOperation = 'source-over'
+  drawChunks(ctx, st, art, burst, lt)
+  drawRays(ctx, st, burst, lt)
   ctx.globalAlpha = 1
 }
 
-const HOLE_POINTS = 40
-
-/** Contorno ondulado do rasgo na espuma, em volta do número. */
-function traceHole(ctx: CanvasRenderingContext2D, st: TideStage, radius: number, t: number): void {
-  let px = 0
-  let py = 0
-  for (let i = 0; i <= HOLE_POINTS; i++) {
-    const a = (i / HOLE_POINTS) * Math.PI * 2
-    const wob = 1 + 0.09 * Math.sin(a * 5 + t * 0.01) + 0.05 * Math.sin(a * 11 - t * 0.017)
-    const x = st.cx + Math.cos(a) * radius * wob
-    const y = st.ny + Math.sin(a) * radius * wob * 0.82
-    if (i === 0) ctx.moveTo(x, y)
-    else ctx.quadraticCurveTo(px, py, (px + x) / 2, (py + y) / 2)
-    px = x
-    py = y
-  }
-  ctx.closePath()
+/** Cortina de bolhas: sobe rodopiando e se desfaz, mostrando o fundo do mar. */
+export function drawCurtain(
+  ctx: CanvasRenderingContext2D,
+  st: TideStage,
+  art: CrashArt,
+  t: number
+): void {
+  const p = prog(t, TIDE_IMPACT_MS, CURTAIN_TO)
+  if (p <= 0 || p >= 1) return
+  const rise = easeOut(p)
+  stamp(ctx, art.curtain, 0, st.h * (0.15 - 1.3 * rise), 0, 1, (1 - p) ** 1.5)
+  ctx.save()
+  ctx.translate(st.cx, st.ny)
+  ctx.rotate(0.6 * rise)
+  ctx.scale(1.25 + 0.4 * rise, 1.25 + 0.4 * rise)
+  ctx.translate(-st.cx, -st.ny - st.h * 0.9 * rise)
+  stamp(ctx, art.curtain, 0, 0, 0, 1, 0.75 * (1 - p) ** 2)
+  ctx.restore()
 }
 
-/** Clarão branco do impacto (por cima de tudo). */
-export function drawImpactFlash(ctx: CanvasRenderingContext2D, st: TideStage, t: number): void {
-  const a = window4(
-    t,
-    TIDE_IMPACT_MS - 30,
-    TIDE_IMPACT_MS + 10,
-    TIDE_IMPACT_MS + 60,
-    TIDE_IMPACT_MS + 420
-  )
+/** Lâminas de água escorrendo na lente logo depois do impacto. */
+export function drawSheets(
+  ctx: CanvasRenderingContext2D,
+  st: TideStage,
+  art: CrashArt,
+  burst: Burst,
+  t: number,
+  fade: number
+): void {
+  const lt = t - TIDE_IMPACT_MS - 30
+  if (lt <= 0 || lt > 1100) return
+  const a = (1 - prog(lt, 600, 1100)) * fade
+  for (let i = 0; i < burst.sheets.length; i += 3) {
+    const width = burst.sheets[i + 1]
+    const y = -width * 4 + lt * burst.sheets[i + 2] * st.unit * 1.4
+    stamp(ctx, art.sheet, burst.sheets[i], y, 0, width, a)
+  }
+}
+
+/** Branco por cima de tudo no impacto (total por menos de 2 quadros). */
+export function drawWhite(ctx: CanvasRenderingContext2D, st: TideStage, t: number): void {
+  const a = whiteOut(t)
   if (a <= 0) return
-  ctx.globalCompositeOperation = 'lighter'
-  ctx.globalAlpha = 0.32 * a
-  ctx.fillStyle = '#93c5fd'
+  // Branco cheio só no instante do impacto; depois o clarão soma luz (não acinzenta a cena).
+  const full = a >= 1
+  ctx.globalCompositeOperation = full ? 'source-over' : 'lighter'
+  ctx.globalAlpha = full ? 1 : a * 0.7
+  ctx.fillStyle = full ? '#ffffff' : '#bfdbfe'
   ctx.fillRect(0, 0, st.w, st.h)
   ctx.globalCompositeOperation = 'source-over'
   ctx.globalAlpha = 1
 }
 
-/**
- * Respingos: gotas que voam do centro contra a câmera (crescem enquanto
- * chegam), esticadas no sentido do voo.
- */
+/** Respingos: gotas que voam do centro contra a câmera, esticadas no sentido do voo. */
 export function drawSplash(
   ctx: CanvasRenderingContext2D,
   st: TideStage,
@@ -162,7 +250,6 @@ export function drawSplash(
   for (let i = 0; i < sp.v.length; i++) {
     const r = st.reach * sp.v[i] * (0.06 + d)
     const size = sp.size[i] * st.unit * (1 + 3 * d)
-    // Esticada no sentido do voo (borrão de movimento), mais redonda ao frear.
     const stretch = 1 + 1.2 * (1 - d)
     const angle = Math.atan2(sp.sin[i], sp.cos[i])
     stamp(

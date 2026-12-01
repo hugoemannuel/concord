@@ -3,8 +3,8 @@ import type { TideStage } from './tideStage'
 
 /**
  * Peças pré-desenhadas do presságio e da quebra (marco 40): céu e mar
- * noturnos, nuvens (escuras e acesas pelo relâmpago), chuva, a parede de
- * espuma, gotas na lente e bolhas. Tudo em canvas escondidos, uma vez só;
+ * noturnos, duas camadas de nuvens (escuras e acesas pelo relâmpago), chuva,
+ * vento, a areia molhada que o mar deixa à mostra, gotas na lente e bolhas. Tudo em canvas escondidos, uma vez só;
  * as telas cheias em meia resolução (são degradês suaves).
  */
 
@@ -16,9 +16,11 @@ export interface TideArt {
   clouds: Sprite
   cloudsLit: Sprite
   rain: Sprite
-  foam: Sprite
-  /** Altura da espuma (passa da tela: a borda de baixo é recortada). */
-  foamH: number
+  cloudsFar: Sprite
+  wind: Sprite
+  sand: Sprite
+  /** Topo da faixa de areia (y). */
+  sandTop: number
   drop: Sprite
   bubble: Sprite
 }
@@ -84,102 +86,58 @@ function paintRain(g: CanvasRenderingContext2D, st: TideStage, r: () => number):
   g.stroke()
 }
 
-/** Textura da espuma: manchas fundas suaves, bolhinhas em anel e água caindo em riscos. */
-function paintFoamTexture(
-  g: CanvasRenderingContext2D,
-  st: TideStage,
-  foamH: number,
-  r: () => number
-): void {
-  for (let i = 0; i < 16; i++) {
-    const x = r() * st.w
-    const y = r() * foamH
-    const rad = (90 + r() * 170) * st.unit
-    const deep = g.createRadialGradient(x, y, 0, x, y, rad)
-    deep.addColorStop(0, 'rgba(37,99,235,.38)')
-    deep.addColorStop(1, 'rgba(37,99,235,0)')
-    g.fillStyle = deep
-    g.fillRect(x - rad, y - rad, rad * 2, rad * 2)
-  }
-  const bubbles = Math.round((st.w * foamH) / 2600)
-  g.strokeStyle = 'rgba(60,120,215,.5)'
-  g.lineWidth = 1.3 * st.unit
+/** Riscos de vento no céu: longos, finos, quase horizontais. */
+function paintWind(g: CanvasRenderingContext2D, st: TideStage, r: () => number): void {
+  g.strokeStyle = 'rgba(200,225,255,.28)'
+  g.lineCap = 'round'
+  g.lineWidth = 1.1
   g.beginPath()
-  for (let i = 0; i < bubbles; i++) {
+  for (let i = 0; i < Math.round(st.w / 22); i++) {
     const x = r() * st.w
-    const y = r() * foamH
-    const rad = (2 + r() * 8) * st.unit
-    g.moveTo(x + rad, y)
-    g.arc(x, y, rad, 0, TAU)
+    const y = r() * st.horizon
+    const len = (60 + r() * 160) * st.unit
+    g.moveTo(x, y)
+    g.quadraticCurveTo(x + len * 0.5, y + 4 * st.unit, x + len, y + 10 * st.unit)
   }
   g.stroke()
-  g.lineCap = 'round'
-  for (const [color, width] of [
-    ['rgba(70,130,225,.32)', 3],
-    ['rgba(255,255,255,.85)', 2]
-  ] as const) {
-    g.strokeStyle = color
-    g.lineWidth = width * st.unit
-    g.beginPath()
-    for (let i = 0; i < bubbles / 5; i++) {
-      const x = r() * st.w
-      const y = r() * foamH
-      const len = (30 + r() * 90) * st.unit
-      g.moveTo(x, y)
-      g.quadraticCurveTo(x + len * 0.25, y + len * 0.5, x + len * 0.1, y + len)
-    }
-    g.stroke()
-  }
 }
 
-/** Parede de água branca com bolhas e a borda de baixo recortada (cai sobre a tela). */
-function paintFoam(
-  g: CanvasRenderingContext2D,
-  st: TideStage,
-  foamH: number,
-  r: () => number
-): void {
-  const edge = foamH - st.h
+/** Areia molhada e pedras que o mar deixa à mostra quando recua. */
+function paintSand(g: CanvasRenderingContext2D, st: TideStage, top: number, r: () => number): void {
+  const sand = g.createLinearGradient(0, top, 0, st.h)
+  sand.addColorStop(0, '#16304f')
+  sand.addColorStop(0.3, '#0c1d36')
+  sand.addColorStop(1, '#040a16')
+  g.fillStyle = sand
+  g.fillRect(0, top, st.w, st.h - top)
+  // Brilho molhado: faixas claras finas, como o céu refletido.
+  g.strokeStyle = 'rgba(147,197,253,.22)'
+  g.lineWidth = 1.5 * st.unit
   g.beginPath()
-  g.moveTo(0, 0)
-  g.lineTo(st.w, 0)
-  g.lineTo(st.w, st.h)
-  // Dedos de água de larguras diferentes (uns fundos, outros curtos) na borda que cai.
-  let x0 = st.w
-  let lobes = 0
-  while (x0 > 0) {
-    const x1 = Math.max(0, x0 - (30 + r() * 120) * st.unit)
-    const dip = st.h + edge * (r() < 0.3 ? 0.7 + r() * 0.3 : 0.15 + r() * 0.45)
-    const lean = (r() - 0.5) * (x0 - x1) * 0.6
-    g.bezierCurveTo(x0 + lean, dip, x1 + lean, dip, x1, st.h + edge * r() * 0.12)
-    x0 = x1
-    lobes++
-  }
-  g.closePath()
-  const fill = g.createLinearGradient(0, 0, 0, foamH)
-  fill.addColorStop(0, '#3f86f0')
-  fill.addColorStop(0.28, '#bcd9ff')
-  fill.addColorStop(0.6, '#eef6ff')
-  fill.addColorStop(0.9, '#dcecff')
-  fill.addColorStop(1, '#9fc6fb')
-  g.fillStyle = fill
-  g.fill()
-  g.save()
-  g.clip()
-  paintFoamTexture(g, st, foamH, r)
-  g.restore()
-  // Gotas soltas pingando da borda.
-  g.fillStyle = 'rgba(225,238,255,.85)'
-  g.beginPath()
-  for (let i = 0; i < lobes * 3; i++) {
+  for (let i = 0; i < 14; i++) {
+    const y = top + (st.h - top) * r()
     const x = r() * st.w
-    const y = st.h + edge * (0.3 + r() * 0.7)
-    const rad = (2 + r() * 5) * st.unit
-    g.moveTo(x + rad, y)
-    g.arc(x, y, rad, 0, TAU)
+    g.moveTo(x, y)
+    g.lineTo(x + (40 + r() * 140) * st.unit, y)
   }
-  g.fill()
-  g.globalAlpha = 1
+  g.stroke()
+  // Pedras escuras com a borda acesa.
+  for (let i = 0; i < Math.max(4, Math.round(st.w / 140)); i++) {
+    const x = r() * st.w
+    const y = top + (st.h - top) * (0.35 + r() * 0.6)
+    const rx = (14 + r() * 40) * st.unit
+    g.fillStyle = '#02060f'
+    g.beginPath()
+    g.ellipse(x, y, rx, rx * 0.45, 0, Math.PI, 0)
+    g.lineTo(x + rx, y + rx * 0.15)
+    g.lineTo(x - rx, y + rx * 0.15)
+    g.fill()
+    g.strokeStyle = 'rgba(125,180,255,.45)'
+    g.lineWidth = 1.4 * st.unit
+    g.beginPath()
+    g.ellipse(x, y, rx, rx * 0.45, 0, Math.PI * 1.15, Math.PI * 1.7)
+    g.stroke()
+  }
 }
 
 /** Gota parada na "lente": borda escura, brilho em cima, fundo quase transparente. */
@@ -233,19 +191,24 @@ function cloudBlobs(st: TideStage, r: () => number): Blob[] {
 
 export function makeTideArt(st: TideStage, r: () => number): TideArt {
   const blobs = cloudBlobs(st, r)
+  const far = cloudBlobs(st, r)
   const top = st.horizon * 0.85
-  const foamH = st.h * 1.3
+  const sandTop = st.h * 0.8
   return {
     night: makeSprite(0, 0, st.w, st.h, LOW, (g) => paintNight(g, st)),
     clouds: makeSprite(-st.w * 0.1, 0, st.w * 1.2, top, LOW, (g) =>
       paintClouds(g, blobs, 'rgba(34,54,98,.75)', 'rgba(14,26,56,0)')
     ),
     cloudsLit: makeSprite(-st.w * 0.1, 0, st.w * 1.2, top, LOW, (g) =>
-      paintClouds(g, blobs, 'rgba(178,208,255,.9)', 'rgba(90,140,240,0)')
+      paintClouds(g, blobs, 'rgba(255,241,214,.9)', 'rgba(140,175,255,0)')
     ),
     rain: makeSprite(0, 0, st.w + st.h * 0.3, st.h, LOW, (g) => paintRain(g, st, r)),
-    foam: makeSprite(0, 0, st.w, foamH, LOW, (g) => paintFoam(g, st, foamH, r)),
-    foamH,
+    cloudsFar: makeSprite(-st.w * 0.1, 0, st.w * 1.2, top, LOW * 0.6, (g) =>
+      paintClouds(g, far, 'rgba(22,38,76,.8)', 'rgba(10,20,46,0)')
+    ),
+    wind: makeSprite(0, 0, st.w, st.horizon, LOW, (g) => paintWind(g, st, r)),
+    sand: makeSprite(0, sandTop, st.w, st.h - sandTop, LOW, (g) => paintSand(g, st, sandTop, r)),
+    sandTop,
     drop: makeSprite(-1.05, -1.05, 2.1, 2.1, 28, paintDrop),
     bubble: makeSprite(-1.1, -1.1, 2.2, 2.2, 22, paintBubble)
   }

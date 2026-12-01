@@ -5,18 +5,26 @@ import type { TideStage } from './tideStage'
 import { BOLTS, FAR_FLASHES, flashAt } from './tideTimeline'
 
 /**
- * Presságio do marco 40: céu e mar noturnos, nuvens que acendem com os
- * relâmpagos, linhas do mar correndo para o horizonte (o mar recua), raios
- * bifurcados e a chuva. Tudo com força `k` (stormAt) e sem alocar por quadro.
+ * Presságio do marco 40: céu e mar noturnos, duas camadas de nuvens que
+ * acendem por dentro com os relâmpagos, vento, linhas do mar correndo para o
+ * horizonte (o mar recua), raios bifurcados branco-dourados, névoa no pé da
+ * onda e a chuva. Tudo com força `k` (stormAt) e sem alocar por quadro.
  */
 
 const SEA_LINES = 10
 const SEA_STEPS = 24
-const BOLT_GLOW = '#93c5fd'
+const BOLT_GLOW = '#fde68a'
+const BOLT_CORE = '#fffbeb'
+const SKY_FLASH = '#fff1d6'
+/** Clarões dentro das nuvens (um por relâmpago). */
+const CLOUD_GLOWS = 4
+const CLOUD_FLASH_AT = [...FAR_FLASHES, ...BOLTS]
 
 export interface Storm {
   /** Cada raio: polilinhas [x0, y0, x1, y1…], o tronco primeiro. */
   bolts: Float32Array[][]
+  /** Onde cada relâmpago acende a nuvem por dentro: [x, y]… */
+  glows: Float32Array
 }
 
 function boltLine(
@@ -64,7 +72,27 @@ function makeBolt(st: TideStage, x: number, r: () => number): Float32Array[] {
 }
 
 export function makeStorm(st: TideStage, r: () => number): Storm {
-  return { bolts: [makeBolt(st, st.w * 0.26, r), makeBolt(st, st.w * 0.76, r)] }
+  const glows = new Float32Array(CLOUD_GLOWS * 2)
+  for (let i = 0; i < CLOUD_GLOWS; i++) {
+    glows[i * 2] = st.w * (0.15 + r() * 0.7)
+    glows[i * 2 + 1] = st.horizon * (0.12 + r() * 0.3)
+  }
+  return { bolts: [makeBolt(st, st.w * 0.26, r), makeBolt(st, st.w * 0.76, r)], glows }
+}
+
+/** Cada relâmpago acende um pedaço das nuvens por dentro. */
+function drawCloudGlows(
+  ctx: CanvasRenderingContext2D,
+  st: TideStage,
+  storm: Storm,
+  t: number,
+  k: number
+): void {
+  for (let i = 0; i < CLOUD_GLOWS; i++) {
+    const a = flashAt(t, CLOUD_FLASH_AT[i])
+    if (a <= 0) continue
+    drawGlow(ctx, SKY_FLASH, storm.glows[i * 2], storm.glows[i * 2 + 1], 220 * st.unit, a * k * 0.9)
+  }
 }
 
 /** Quanto os relâmpagos (longe e perto) acendem o céu agora. */
@@ -99,7 +127,7 @@ function drawBolt(
   ctx.globalAlpha = 0.28 * a
   ctx.lineWidth = 14 * unit
   ctx.stroke()
-  ctx.strokeStyle = '#ffffff'
+  ctx.strokeStyle = BOLT_CORE
   ctx.globalAlpha = a
   ctx.lineWidth = 2.6 * unit
   ctx.stroke()
@@ -150,12 +178,21 @@ export function drawStormBack(
   const flash = stormFlash(t)
   stamp(ctx, art.night, 0, 0, 0, 1, k)
   const drift = (t * 0.012) % (st.w * 0.1)
-  stamp(ctx, art.clouds, drift, 0, 0, 1, k)
+  stamp(ctx, art.cloudsFar, drift * 0.4, st.horizon * 0.06, 0, 1, k)
   if (flash > 0) {
     ctx.globalCompositeOperation = 'lighter'
-    stamp(ctx, art.cloudsLit, drift, 0, 0, 1, k * flash)
-    ctx.globalAlpha = 0.16 * flash * k
-    ctx.fillStyle = BOLT_GLOW
+    drawCloudGlows(ctx, st, storm, t, k)
+    ctx.globalCompositeOperation = 'source-over'
+  }
+  stamp(ctx, art.clouds, drift, 0, 0, 1, k)
+  const wind = (t * 0.9 * st.unit) % st.w
+  stamp(ctx, art.wind, -wind, 0, 0, 1, 0.6 * k)
+  stamp(ctx, art.wind, st.w - wind, 0, 0, 1, 0.6 * k)
+  if (flash > 0) {
+    ctx.globalCompositeOperation = 'lighter'
+    stamp(ctx, art.cloudsLit, drift, 0, 0, 1, k * flash * 0.8)
+    ctx.globalAlpha = 0.12 * flash * k
+    ctx.fillStyle = SKY_FLASH
     ctx.fillRect(0, 0, st.w, st.horizon)
     for (let i = 0; i < BOLTS.length; i++) {
       const a = flashAt(t, BOLTS[i])
@@ -184,6 +221,21 @@ export function drawSeaFront(
   const base = waveBase(st, t)
   if (base >= st.h) return
   drawSea(ctx, st, t, k, stormFlash(t), base + 6 * st.unit)
+  // Névoa onde a onda bate no mar.
+  ctx.globalCompositeOperation = 'lighter'
+  const mist = (70 + (110 * (base - st.horizon)) / st.h) * st.unit
+  for (let i = 0; i <= 6; i++) {
+    const wob = Math.sin(i * 2.7 + t * 0.002)
+    drawGlow(
+      ctx,
+      '#dbeafe',
+      ((i + 0.3 * wob) / 6) * st.w,
+      base - mist * (0.3 + 0.3 * wob),
+      mist * (1.3 + 0.4 * wob),
+      0.07 * k
+    )
+  }
+  ctx.globalCompositeOperation = 'source-over'
   ctx.strokeStyle = '#e8f3ff'
   ctx.lineCap = 'round'
   for (const [width, alpha] of [

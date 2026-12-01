@@ -1,7 +1,7 @@
 import { drawGlow, easeOut, prog } from './sceneKit'
 import { stamp, type Sprite } from './sceneSprite'
 import type { TideStage } from './tideStage'
-import { CALM_FROM, DEEP_FROM } from './tideTimeline'
+import { burstAt, CALM_FROM, crownAt, EYE_AT, TIDE_IMPACT_MS } from './tideTimeline'
 
 /**
  * Vida no fundo do mar do marco 40: o cardume luminoso que entra em espiral
@@ -11,9 +11,12 @@ import { CALM_FROM, DEEP_FROM } from './tideTimeline'
  */
 
 const SCHOOL_FROM = 1540
-const FISH_GLOW = '#7dd3fc'
+const FISH_GLOW = '#5eead4'
+const TAU = Math.PI * 2
 
 export interface Fish {
+  /** Lugar do peixe na coroa (ângulo igualmente espaçado). */
+  slot: number
   a0: number
   ring: number
   speed: number
@@ -33,7 +36,8 @@ export interface Bubble {
 
 export function makeSchool(n: number, r: () => number, unit: number): Fish[] {
   return Array.from({ length: n }, (_, i) => ({
-    a0: (i / Math.max(1, n)) * Math.PI * 2 + r() * 0.5,
+    slot: (i / Math.max(1, n)) * TAU,
+    a0: (i / Math.max(1, n)) * TAU + r() * 0.5,
     ring: 0.78 + r() * 0.4,
     speed: 0.0021 + r() * 0.0008,
     size: (20 + r() * 14) * unit,
@@ -50,7 +54,7 @@ export function makeBubbles(st: TideStage, n: number, r: () => number): Bubble[]
       y0: fromNumber ? st.ny + st.fontPx * 0.45 : st.h + 10 + r() * st.h * 0.15,
       v: (0.1 + r() * 0.22) * st.unit,
       size: (3 + r() * 7) * st.unit,
-      at: DEEP_FROM + r() * 1600,
+      at: TIDE_IMPACT_MS + r() * 1600,
       wob: r() * 6
     }
   })
@@ -60,6 +64,18 @@ export function makeBubbles(st: TideStage, n: number, r: () => number): Bubble[]
 function orbitAngle(f: Fish, t: number): number {
   const lt = Math.max(0, t - SCHOOL_FROM)
   return f.a0 + f.speed * (lt - 0.45 * Math.max(0, lt - (CALM_FROM - SCHOOL_FROM)))
+}
+
+/** Diferença de ângulo no intervalo (−π, π]. */
+const wrap = (a: number): number => a - TAU * Math.round(a / TAU)
+
+/** Na coroa, cada peixe vai para o seu lugar, e a roda gira devagar junto. */
+export function fishAngle(f: Fish, t: number): number {
+  const orbit = orbitAngle(f, t)
+  const crown = crownAt(t)
+  if (crown <= 0) return orbit
+  const even = f.slot + (t - EYE_AT) * 0.0011
+  return orbit + crown * wrap(even - orbit)
 }
 
 /**
@@ -78,12 +94,14 @@ export function drawSchool(
   const open = 0.14 * prog(t, CALM_FROM, CALM_FROM + 900)
   for (const f of fish) {
     if (t < f.at) continue
-    const a = orbitAngle(f, t)
+    const a = fishAngle(f, t)
     const sin = Math.sin(a)
     if (sin > 0 !== front) continue
     const cos = Math.cos(a)
     const enter = easeOut(prog(t, f.at, f.at + 750))
-    const spread = f.ring * (1 + (1 - enter) * 1.6 + open)
+    const crown = crownAt(t)
+    const ring = f.ring + (1 - f.ring) * crown
+    const spread = ring * (1 + (1 - enter) * 1.6 + open + 1.5 * burstAt(t))
     const rx = st.ringX * spread
     const ry = st.ringY * spread
     const x = st.cx + cos * rx

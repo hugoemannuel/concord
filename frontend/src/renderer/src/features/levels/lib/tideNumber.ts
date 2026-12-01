@@ -127,7 +127,7 @@ export function makeTideNumber(
     st.ny,
     st.fontPx * 1.15
   )
-  plate.addColorStop(0, 'rgba(1,10,36,.62)')
+  plate.addColorStop(0, 'rgba(1,10,36,.45)')
   plate.addColorStop(1, 'rgba(1,10,36,0)')
   return { text, font, W, H, work, flat, plate, drips: findDrips(work, text, W, H, drips) }
 }

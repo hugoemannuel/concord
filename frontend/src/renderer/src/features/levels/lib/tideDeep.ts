@@ -1,9 +1,9 @@
-import { easeOut, prog } from './sceneKit'
+import { easeOut, prog, window4 } from './sceneKit'
 import { stamp } from './sceneSprite'
 import { CAUSTIC_TILE, type DeepArt } from './tideDeepArt'
-import { drawLeviathan, type Leviathan } from './tideLeviathan'
+import { drawLeviathan, EYE_U, EYE_V, type Leviathan } from './tideLeviathan'
 import type { TideStage } from './tideStage'
-import { CALM_FROM, DEEP_FROM, LEVIATHAN_FROM, TIDE_MS } from './tideTimeline'
+import { CALM_FROM, EYE_AT, LEVIATHAN_FROM, TIDE_IMPACT_MS } from './tideTimeline'
 
 /**
  * Fundo do mar do marco 40, de trás para a frente: a água funda, os raios de
@@ -128,7 +128,13 @@ export function drawCalmRings(
   ctx.globalAlpha = 1
 }
 
-/** O leviatã cruza o fundo da direita para a esquerda, atrás do número. */
+/** Onde está o olho do leviatã: passa exatamente atrás do número em EYE_AT. */
+export const beastEyeX = (st: TideStage, t: number): number => st.cx + ((EYE_AT - t) * st.w) / 1300
+
+/**
+ * O leviatã cruza o fundo da direita para a esquerda, enorme, e o olho dele
+ * passa logo atrás do alto do número (o segundo clímax), aceso.
+ */
 function drawPassingBeast(
   ctx: CanvasRenderingContext2D,
   st: TideStage,
@@ -136,12 +142,13 @@ function drawPassingBeast(
   t: number,
   k: number
 ): void {
-  const p = prog(t, LEVIATHAN_FROM, TIDE_MS)
-  if (p <= 0) return
-  const len = Math.max(st.w * 0.8, st.h * 0.75)
-  const x = st.w + len * 0.55 - p * (st.w + len * 0.5)
-  const y = st.ny + st.h * 0.27
-  drawLeviathan(ctx, lev, x, y, len, 0.85 * prog(t, LEVIATHAN_FROM, LEVIATHAN_FROM + 300) * k, k, t)
+  if (t < LEVIATHAN_FROM) return
+  const len = Math.max(st.w * 1.25, st.h)
+  const x = beastEyeX(st, t) - EYE_U * len
+  const y = st.ny - st.fontPx * 0.62 - EYE_V * len
+  const stare = window4(t, EYE_AT - 500, EYE_AT - 120, EYE_AT + 250, EYE_AT + 700)
+  const alpha = 0.92 * prog(t, LEVIATHAN_FROM, LEVIATHAN_FROM + 300) * k
+  drawLeviathan(ctx, lev, x, y, len, alpha, k * (0.55 + 0.45 * stare), t)
 }
 
 export function drawDeep(
@@ -154,7 +161,7 @@ export function drawDeep(
   fade: number
 ): void {
   // Opaco desde o primeiro quadro: aparece pelo rasgo da espuma.
-  const k = t >= DEEP_FROM ? fade : 0
+  const k = t >= TIDE_IMPACT_MS ? fade : 0
   if (k <= 0) return
   stamp(ctx, art.deep, 0, 0, 0, 1, k)
   drawRays(ctx, art, deep, t, k)

@@ -41,9 +41,9 @@ function paintDeep(g: CanvasRenderingContext2D, st: TideStage): void {
 /** Raio de luz descendo da superfície (largura 1, altura 1, alarga para baixo). */
 function paintRay(g: CanvasRenderingContext2D): void {
   const fall = g.createLinearGradient(0, 0, 0, 1)
-  fall.addColorStop(0, 'rgba(200,228,255,.75)')
-  fall.addColorStop(0.5, 'rgba(150,200,255,.22)')
-  fall.addColorStop(1, 'rgba(120,180,255,0)')
+  fall.addColorStop(0, 'rgba(255,246,222,.75)')
+  fall.addColorStop(0.45, 'rgba(253,230,170,.2)')
+  fall.addColorStop(1, 'rgba(160,200,255,0)')
   g.fillStyle = fall
   g.beginPath()
   g.moveTo(-0.22, 0)
@@ -172,9 +172,9 @@ function paintSeabed(
 /** Peixinho luminoso, de -0,75 (cauda) a 0,5 (focinho), virado para +x. */
 function paintFish(g: CanvasRenderingContext2D): void {
   const body = g.createLinearGradient(0, -0.2, 0, 0.2)
-  body.addColorStop(0, '#f2f9ff')
-  body.addColorStop(0.5, '#9fd0ff')
-  body.addColorStop(1, '#3b82f6')
+  body.addColorStop(0, '#f0fffd')
+  body.addColorStop(0.5, '#7ef0e0')
+  body.addColorStop(1, '#14b8a6')
   g.fillStyle = body
   g.beginPath()
   g.moveTo(0.5, 0)

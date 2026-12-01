@@ -6,7 +6,8 @@ import { rng } from './sceneKit'
 import { sceneLayout, screenSceneFor } from './screenScene'
 import { tideScene } from './tideScene'
 import { labelHalf, tideStage } from './tideStage'
-import { TIDE_IMPACT_MS, TIDE_MS, TIDE_TITLE_MS } from './tideTimeline'
+import { beastEyeX } from './tideDeep'
+import { EYE_AT, TIDE_IMPACT_MS, TIDE_MS, TIDE_TITLE_MS } from './tideTimeline'
 
 const SCREENS = [
   [360, 740],
@@ -37,7 +38,10 @@ function stubSprites(sprite: CanvasRenderingContext2D | null): void {
   })
 }
 
-const FRAMES = [0, 250, 640, 900, 1040, 1300, 1450, 1500, 1560, 1700, 2100, 2700, 3000, 3500, 3999]
+const FRAMES = [
+  0, 250, 640, 900, 1000, 1260, 1400, 1450, 1500, 1510, 1560, 1700, 2100, 2250, 2700, 2800, 3000,
+  3600, 4299
+]
 
 describe('cena do marco 40: ritmo e título', () => {
   it('impacto, título e duração vêm da linha do tempo da maré', () => {
@@ -87,6 +91,9 @@ describe('palco da maré, de 360 a 2560 px', () => {
       expect(st.ny + st.ringY, size).toBeLessThan(h)
       expect(st.horizon, size).toBeGreaterThan(h * 0.4)
       expect(st.horizon, size).toBeLessThan(h * 0.8)
+      // O olho do leviatã passa exatamente atrás do número e vem da direita.
+      expect(beastEyeX(st, EYE_AT), size).toBeCloseTo(st.cx, 5)
+      expect(beastEyeX(st, EYE_AT - 500), size).toBeGreaterThan(st.cx)
     }
   })
 })

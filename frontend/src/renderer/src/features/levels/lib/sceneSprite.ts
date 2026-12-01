@@ -55,3 +55,9 @@ export function stamp(
   else sp.paint(ctx)
   ctx.restore()
 }
+
+/** Desenha a peça no lugar dela, no transform atual (para montar peças articuladas). */
+export function blit(ctx: CanvasRenderingContext2D, sp: Sprite): void {
+  if (sp.canvas) ctx.drawImage(sp.canvas, sp.x, sp.y, sp.w, sp.h)
+  else sp.paint(ctx)
+}
