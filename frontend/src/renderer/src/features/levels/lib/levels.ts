@@ -166,7 +166,7 @@ const MILESTONE_INFO: Record<MilestoneKind, { title: string; durationMs: number 
   prism: { title: 'Prisma de diamante', durationMs: 5500 },
   blackhole: { title: 'Buraco negro', durationMs: 5900 },
   constellation: { title: 'Constelação', durationMs: 6400 },
-  legendary: { title: 'Lendário', durationMs: 4500 }
+  legendary: { title: 'Lendário', durationMs: 8000 }
 }
 
 export interface Milestone {

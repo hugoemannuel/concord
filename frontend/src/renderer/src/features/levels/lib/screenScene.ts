@@ -13,6 +13,7 @@ import { LUMEN_TITLE_MS } from './lumenTimeline'
 import { prideScene } from './prideScene'
 import { RED_STAR_COLORS, redStarScene } from './redStarScene'
 import { GENESIS_TITLE_MS } from './genesisTimeline'
+import { APEX_TITLE_MS } from './apexTimeline'
 import { GEODE_TITLE_MS } from './geodeTimeline'
 import { EMBER_TITLE_MS } from './emberTimeline'
 import { TIDE_TITLE_MS } from './tideTimeline'
@@ -77,7 +78,7 @@ const TITLE_AT: Record<MilestoneKind, number> = {
   prism: LUMEN_TITLE_MS,
   blackhole: VOID_TITLE_MS,
   constellation: GENESIS_TITLE_MS,
-  legendary: 650
+  legendary: APEX_TITLE_MS
 }
 
 /** Degradê do número de um marco (as vinhas têm o próprio, para ler sobre o verde). */

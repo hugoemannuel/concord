@@ -183,14 +183,21 @@ describe('marcos (a cada 10 níveis)', () => {
     expect(MILESTONE_KINDS).toHaveLength(10)
   })
 
-  it('marco tem o nível redondo, a faixa e dura de 2 a 7 s', () => {
+  it('marco tem o nível redondo, a faixa e dura de 2 a 7 s (o lendário, o fim da série, até 8 s)', () => {
     for (let level = 10; level <= 300; level += 10) {
       const m = milestoneFor(level)!
       expect(m.level).toBe(level)
       expect(m.tier).toBe(levelTier(level))
       expect(m.durationMs).toBeGreaterThanOrEqual(2000)
-      expect(m.durationMs).toBeLessThanOrEqual(7000)
+      expect(m.durationMs).toBeLessThanOrEqual(m.kind === 'legendary' ? 8000 : 7000)
       expect(m.title.length).toBeGreaterThan(0)
+    }
+  })
+
+  it('o lendário é o marco mais longo de todos', () => {
+    const legendary = milestoneFor(100)!.durationMs
+    for (let level = 10; level < 100; level += 10) {
+      expect(milestoneFor(level)!.durationMs).toBeLessThan(legendary)
     }
   })
 

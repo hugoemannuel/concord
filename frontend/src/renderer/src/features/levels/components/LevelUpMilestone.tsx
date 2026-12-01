@@ -6,6 +6,12 @@ import Crown from './Crown'
 import { useScreenCelebration } from '../hooks/useScreenCelebration'
 import './levelSpecial.css'
 
+/** A coroa do lendário; quando a cena a desenha, só o lugar dela (mesmo tamanho). */
+function CrownSlot({ size, drawn }: { size: number; drawn: boolean }): React.JSX.Element {
+  if (!drawn) return <Crown size={size} />
+  return <div style={{ width: size, height: (size * 72) / 96 }} />
+}
+
 /** Número grande (ou "LENDÁRIO") e a faixa embaixo, entrando depois do "momento" da cena. */
 function SceneTitle({
   scene,
@@ -25,7 +31,7 @@ function SceneTitle({
         animation: `level-ms-title ${scene.durationMs - titleAt}ms cubic-bezier(.3,1.3,.5,1) ${titleAt}ms both`
       }}
     >
-      {scene.crown && <Crown size={Math.round(fontPx * 0.45)} />}
+      {scene.crown && <CrownSlot size={Math.round(fontPx * 0.45)} drawn={!showNumber} />}
       <p
         className={`bg-clip-text font-bold leading-none tracking-tight text-transparent ${scene.shine ? 'level-number-shine' : ''}`}
         style={{
