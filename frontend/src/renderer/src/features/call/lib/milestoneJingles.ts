@@ -62,18 +62,19 @@ export const MILESTONE_JINGLES = {
     ...chord([A5, E6, A6], 2.45, 0.5, 0.2)
   ],
   // 50, Ametista: o chão racha (ronco), a queda (assobio descendo), três
-  // sinos de cristal na erupção, o soco (1,5 s → 2,15 s) com o vidro tilintando,
-  // o acorde do talho e o baque da detonação; o tempo congela em silêncio.
+  // sinos de cristal na erupção com o rosnado do colosso acordando, o soco
+  // (2,35 s) com o vidro tilintando e o acorde do talho; o tempo congela em
+  // silêncio.
   'milestone-crystals': [
     glide(70, 42, 0, 0.6, 0.22),
     glide(900, 160, 0.62, 0.8, 0.1, 'triangle'),
     soft(E6, 1.42, 0.3, 0.14),
+    glide(98, 70, 1.5, 0.6, 0.15, 'triangle'),
     soft(A6, 1.59, 0.3, 0.14),
     soft(Cs7, 1.77, 0.35, 0.14),
-    glide(320, 48, 2.15, 0.45, 0.25),
-    ...run([G7, E7, Cs7, A6, E6], 2.17, 0.04, 0.1, 0.12),
-    ...chord([A5, E6, A6], 2.45, 0.5, 0.15),
-    glide(200, 60, 2.88, 0.12, 0.15)
+    glide(320, 48, 2.35, 0.45, 0.25),
+    ...run([G7, E7, Cs7, A6, E6], 2.37, 0.04, 0.1, 0.12),
+    ...chord([A5, E6, A6], 2.65, 0.33, 0.15)
   ],
   // 60, Rubi: estrondo grave, power chord e subida de brasas.
   'milestone-fire': [
