@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   beamAt,
+  bulgeAt,
   COLLAPSE_FROM,
   crtAt,
   CRT_FROM,
@@ -52,7 +53,8 @@ describe('linha do tempo do horizonte de eventos (marco 80)', () => {
       FADE_FROM,
       VOID_MS
     ]
-    for (let i = 1; i < order.length; i++) expect(order[i], String(order[i])).toBeGreaterThan(order[i - 1])
+    for (let i = 1; i < order.length; i++)
+      expect(order[i], String(order[i])).toBeGreaterThan(order[i - 1])
     // Mais longo que o 40 (4,3 s): é o marco que tem que superar todos até aqui.
     expect(VOID_MS).toBeGreaterThanOrEqual(5800)
     expect(VOID_MS).toBeLessThanOrEqual(6000)
@@ -131,6 +133,9 @@ describe('linha do tempo do horizonte de eventos (marco 80)', () => {
     expect(beamAt(5000)).toBeLessThan(beamAt(QUASAR_MS + 200))
     expect(beamAt(5300)).toBe(0)
     expect(gatherAt(WHITE_HOLE_MS)).toBe(0)
+    // A malha estufa no buraco branco e assenta antes do quasar.
+    expect(bulgeAt(WHITE_HOLE_MS + 100)).toBe(1)
+    expect(bulgeAt(QUASAR_MS)).toBe(0)
     expect(gatherAt(VOID_TITLE_MS + 400)).toBe(1)
   })
 

@@ -37,8 +37,14 @@ export interface Tunnel {
 export function makeTunnel(st: VoidStage, r: () => number, c0: CanvasRenderingContext2D): Tunnel {
   const f = (n: number): Float32Array => new Float32Array(n)
   const tn: Tunnel = {
-    wa: f(WALLS), wz: f(WALLS), wl: f(WALLS), wr: f(WALLS), ww: f(WALLS), wc: new Uint8Array(WALLS),
-    arcA: f(RINGS), arcL: f(RINGS),
+    wa: f(WALLS),
+    wz: f(WALLS),
+    wl: f(WALLS),
+    wr: f(WALLS),
+    ww: f(WALLS),
+    wc: new Uint8Array(WALLS),
+    arcA: f(RINGS),
+    arcL: f(RINGS),
     back: c0.createRadialGradient(0, 0, 0, 0, 0, st.reach)
   }
   for (let i = 0; i < WALLS; i++) {
@@ -128,7 +134,12 @@ export function drawWallStreaks(
     const r2 = wallR(st, z2) * k
     ctx.beginPath()
     ctx.moveTo(x + Math.cos(a1) * r1, y + Math.sin(a1) * r1)
-    ctx.quadraticCurveTo(x + Math.cos(am) * rm * 1.02, y + Math.sin(am) * rm * 1.02, x + Math.cos(a2) * r2, y + Math.sin(a2) * r2)
+    ctx.quadraticCurveTo(
+      x + Math.cos(am) * rm * 1.02,
+      y + Math.sin(am) * rm * 1.02,
+      x + Math.cos(a2) * r2,
+      y + Math.sin(a2) * r2
+    )
     ctx.stroke()
   }
   ctx.globalAlpha = 1
@@ -136,7 +147,14 @@ export function drawWallStreaks(
 }
 
 /** Nuvens de luz grudadas na parede (a luz dobrada), passando pela câmera. */
-function drawClouds(ctx: CanvasRenderingContext2D, st: VoidStage, art: VoidArt, tn: Tunnel, move: number, spin: number): void {
+function drawClouds(
+  ctx: CanvasRenderingContext2D,
+  st: VoidStage,
+  art: VoidArt,
+  tn: Tunnel,
+  move: number,
+  spin: number
+): void {
   ctx.globalCompositeOperation = 'lighter'
   for (let i = 0; i < CLOUDS; i++) {
     depth(i / CLOUDS + tn.arcA[i] * 0.01, move * 0.7, dz)
@@ -148,7 +166,13 @@ function drawClouds(ctx: CanvasRenderingContext2D, st: VoidStage, art: VoidArt, 
 }
 
 /** A malha virada tubo: arcos partidos vindo na direção da câmera e linhas em espiral. */
-function drawMesh(ctx: CanvasRenderingContext2D, st: VoidStage, tn: Tunnel, move: number, spin: number): void {
+function drawMesh(
+  ctx: CanvasRenderingContext2D,
+  st: VoidStage,
+  tn: Tunnel,
+  move: number,
+  spin: number
+): void {
   ctx.globalCompositeOperation = 'lighter'
   ctx.lineCap = 'round'
   for (let i = 0; i < RINGS; i++) {
@@ -180,7 +204,13 @@ function drawMesh(ctx: CanvasRenderingContext2D, st: VoidStage, tn: Tunnel, move
 }
 
 /** As estrelas viram riscos compridos e quentes voando pela parede. */
-function drawStars(ctx: CanvasRenderingContext2D, st: VoidStage, m: Motes, move: number, spin: number): void {
+function drawStars(
+  ctx: CanvasRenderingContext2D,
+  st: VoidStage,
+  m: Motes,
+  move: number,
+  spin: number
+): void {
   for (let i = 0; i < m.n; i++) {
     depth(m.tz[i], move * (1.3 + m.tz[i] * 0.6), dz)
     const z = dz[0]
@@ -198,7 +228,14 @@ function drawStars(ctx: CanvasRenderingContext2D, st: VoidStage, m: Motes, move:
   }
 }
 
-export function drawTunnel(ctx: CanvasRenderingContext2D, st: VoidStage, art: VoidArt, tn: Tunnel, m: Motes, t: number): void {
+export function drawTunnel(
+  ctx: CanvasRenderingContext2D,
+  st: VoidStage,
+  art: VoidArt,
+  tn: Tunnel,
+  m: Motes,
+  t: number
+): void {
   if (t < TUNNEL_FROM || t >= WHITE_HOLE_MS) return
   const travel = tunnelAt(t)
   const lt = t - TUNNEL_FROM

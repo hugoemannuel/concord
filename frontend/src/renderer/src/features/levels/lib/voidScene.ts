@@ -1,5 +1,5 @@
 import type { SceneInput } from './milestoneScenes'
-import { easeIn, prog, type Scene } from './sceneKit'
+import { easeIn, easeInOut, prog, type Scene } from './sceneKit'
 import { bloom, makeVoidArt, type VoidArt } from './voidArt'
 import { drawDebris, drawSparks, makeEjecta } from './voidEjecta'
 import { drawGrid, makeGrid, type Warp } from './voidGrid'
@@ -13,13 +13,16 @@ import { drawSky, makeSky, type Bend } from './voidSky'
 import { voidStage, type VoidStage } from './voidStage'
 import {
   crtAt,
+  bulgeAt,
   diskAt,
   ejectAt,
   fadeAt,
   fallAt,
+  FALL_FROM,
   formAt,
   jetsAt,
   pullAt,
+  QUASAR_MS,
   quasarFlashAt,
   rebornHoleAt,
   snapAt,
@@ -51,7 +54,8 @@ export { VOID_IMPACT_MS, VOID_MS, VOID_TITLE_MS } from './voidTimeline'
 
 /** A queda: a câmera é puxada para o centro, gira e a imagem achata no fim. */
 function fallCamera(ctx: CanvasRenderingContext2D, st: VoidStage, t: number): void {
-  const zoom = zoomAt(t)
+  // Um avanço lento já na deriva e, na queda, a câmera puxada para dentro.
+  const zoom = zoomAt(t) * (1 + 0.07 * easeInOut(prog(t, 0, FALL_FROM)))
   ctx.translate(st.cx, st.ny)
   ctx.rotate(0.6 * easeIn(fallAt(t)))
   ctx.scale(zoom, zoom * crtAt(t))
@@ -143,7 +147,8 @@ export function voidScene(s: SceneInput, r: () => number, c0: CanvasRenderingCon
   const drawAfter = (ctx: CanvasRenderingContext2D, t: number, fade: number): void => {
     drawSky(ctx, st, sky, t, fade, bendAfter, bend)
     const hole = rebornHoleAt(t)
-    warp.depth = 2.2 * hole
+    // O buraco branco levanta a malha num morro (o contrário do funil) que desce de volta.
+    warp.depth = 2.2 * hole - 3.2 * bulgeAt(t)
     warp.twist = 1.6 * hole
     warp.waves = 2.4
     warp.t = t
@@ -159,13 +164,26 @@ export function voidScene(s: SceneInput, r: () => number, c0: CanvasRenderingCon
     drawBeam(ctx, st, art, t, fade)
     drawSnap(ctx, st, quasar, t, fade)
     drawSparks(ctx, st, ejecta, t, fade)
-    // O clarão do quasar fica atrás do número: a obsidiana vira silhueta contra a luz.
+    // O clarão do quasar fica atrás do número: a obsidiana vira silhueta contra a luz;
+    // depois dele sobra um brilho que encolhe.
     whiteFill(ctx, st, quasarFlashAt(t))
+    ctx.globalCompositeOperation = 'lighter'
+    const after = 1 - prog(t, QUASAR_MS, QUASAR_MS + 600)
+    if (t >= QUASAR_MS)
+      bloom(ctx, art.white, st.cx, st.ny, st.reach * (0.4 + 0.8 * after), 0.6 * after ** 2)
+    ctx.globalCompositeOperation = 'source-over'
     drawVoidNumber(ctx, st, art, num, t, fade)
     drawRebirth(ctx, st, motes, t, fade)
     drawGlints(ctx, glints, t, fade)
     ctx.globalCompositeOperation = 'lighter'
-    bloom(ctx, art.white, st.cx, st.ny, st.reach * (0.3 + 0.9 * ejectAt(t)), 0.7 * (1 - prog(t, WHITE_HOLE_MS, WHITE_HOLE_MS + 180)))
+    bloom(
+      ctx,
+      art.white,
+      st.cx,
+      st.ny,
+      st.reach * (0.3 + 0.9 * ejectAt(t)),
+      0.7 * (1 - prog(t, WHITE_HOLE_MS, WHITE_HOLE_MS + 180))
+    )
     ctx.globalCompositeOperation = 'source-over'
   }
 

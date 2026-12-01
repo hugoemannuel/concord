@@ -16,7 +16,13 @@ export interface BodyArt {
 }
 
 /** Mancha de contorno irregular (continente, cratera). */
-function blob(g: CanvasRenderingContext2D, x: number, y: number, rad: number, r: () => number): void {
+function blob(
+  g: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  rad: number,
+  r: () => number
+): void {
   g.beginPath()
   const n = 14
   for (let i = 0; i <= n; i++) {

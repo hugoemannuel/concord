@@ -3,7 +3,14 @@ import { edgePoints, heatAt, spreadPoints } from './voidNumber'
 import { QUASAR_MS, VOID_TITLE_MS } from './voidTimeline'
 
 /** Máscara RGBA `w`×`h` com um quadrado opaco de (x0, y0) a (x1, y1), inclusive. */
-function square(w: number, h: number, x0: number, y0: number, x1: number, y1: number): Uint8ClampedArray {
+function square(
+  w: number,
+  h: number,
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number
+): Uint8ClampedArray {
   const data = new Uint8ClampedArray(w * h * 4)
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) data[(y * w + x) * 4 + 3] = 255
   return data

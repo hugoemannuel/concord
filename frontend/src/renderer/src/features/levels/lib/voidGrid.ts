@@ -55,7 +55,14 @@ export function makeGrid(st: VoidStage, c0: CanvasRenderingContext2D): VoidGrid 
 }
 
 /** Projeta o ponto (x, z) da folha deformada; devolve false se passou da câmera. */
-function project(st: VoidStage, g: VoidGrid, w: Warp, x: number, z: number, out: Float32Array): boolean {
+function project(
+  st: VoidStage,
+  g: VoidGrid,
+  w: Warp,
+  x: number,
+  z: number,
+  out: Float32Array
+): boolean {
   const r = Math.hypot(x, z)
   const pull = 1.3 / (r + 1.3)
   const a = w.twist * pull * pull

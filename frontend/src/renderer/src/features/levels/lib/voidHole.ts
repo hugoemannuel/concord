@@ -46,12 +46,19 @@ function diskHalf(
   ctx.scale(h.size, h.size)
   ctx.globalCompositeOperation = 'lighter'
   ctx.globalAlpha = h.disk
-  if (art.disk.canvas) ctx.drawImage(art.disk.canvas, art.disk.x, art.disk.y, art.disk.w, art.disk.h)
+  if (art.disk.canvas)
+    ctx.drawImage(art.disk.canvas, art.disk.x, art.disk.y, art.disk.w, art.disk.h)
   else art.disk.paint(ctx)
   ctx.restore()
 }
 
-function drawJets(ctx: CanvasRenderingContext2D, st: VoidStage, art: VoidArt, h: HoleLook, t: number): void {
+function drawJets(
+  ctx: CanvasRenderingContext2D,
+  st: VoidStage,
+  art: VoidArt,
+  h: HoleLook,
+  t: number
+): void {
   if (h.jets <= 0.002) return
   ctx.globalCompositeOperation = 'lighter'
   const flicker = 0.85 + 0.15 * Math.sin(t * 0.043)
@@ -85,7 +92,16 @@ function drawShadow(ctx: CanvasRenderingContext2D, st: VoidStage, art: VoidArt, 
   ctx.fill()
   if (h.ring > 0.002) {
     ctx.globalCompositeOperation = 'lighter'
-    stamp(ctx, art.ring, st.cx, st.ny, h.spin * 0.08, h.size * (0.9 + 0.1 * h.ring), h.ring * 0.85, 1)
+    stamp(
+      ctx,
+      art.ring,
+      st.cx,
+      st.ny,
+      h.spin * 0.08,
+      h.size * (0.9 + 0.1 * h.ring),
+      h.ring * 0.85,
+      1
+    )
     ctx.strokeStyle = HOT
     ctx.lineWidth = Math.max(1, rs * 0.045)
     ctx.globalAlpha = h.ring
@@ -104,7 +120,12 @@ function drawShadow(ctx: CanvasRenderingContext2D, st: VoidStage, art: VoidArt, 
 }
 
 /** Atrás do buraco: a metade de trás do disco (o resto vem em `drawHoleFront`). */
-export function drawHoleBack(ctx: CanvasRenderingContext2D, st: VoidStage, art: VoidArt, h: HoleLook): void {
+export function drawHoleBack(
+  ctx: CanvasRenderingContext2D,
+  st: VoidStage,
+  art: VoidArt,
+  h: HoleLook
+): void {
   if (h.size <= 0.002) return
   if (h.disk > 0.002) diskHalf(ctx, st, art, h, false)
   ctx.globalAlpha = 1

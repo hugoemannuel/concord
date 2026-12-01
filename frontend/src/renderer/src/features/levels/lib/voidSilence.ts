@@ -13,7 +13,12 @@ import { CRT_FROM, DUST_FROM, lineAt, VOID_IMPACT_MS } from './voidTimeline'
 const POINTS = 40
 
 /** A imagem achatada: preto em volta da faixa que sobra e a linha acendendo no meio. */
-export function drawCrtBand(ctx: CanvasRenderingContext2D, st: VoidStage, t: number, crt: number): void {
+export function drawCrtBand(
+  ctx: CanvasRenderingContext2D,
+  st: VoidStage,
+  t: number,
+  crt: number
+): void {
   if (t < CRT_FROM || t >= VOID_IMPACT_MS) return
   const k = prog(t, CRT_FROM, VOID_IMPACT_MS)
   const half = (st.h * crt) / 2
@@ -47,7 +52,9 @@ export function drawSilence(ctx: CanvasRenderingContext2D, st: VoidStage, t: num
       for (let i = 0; i <= POINTS; i++) {
         const x = st.cx - half + (2 * half * i) / POINTS
         const wob =
-          Math.sin(i * 1.7 + t * 0.9) * 1.2 + Math.sin(i * 0.43 - t * 0.31) * 1.6 + Math.sin(t * 0.21) * 1.4
+          Math.sin(i * 1.7 + t * 0.9) * 1.2 +
+          Math.sin(i * 0.43 - t * 0.31) * 1.6 +
+          Math.sin(t * 0.21) * 1.4
         const y = st.ny + wob * line.jitter * st.unit
         if (i === 0) ctx.moveTo(x, y)
         else ctx.lineTo(x, y)
@@ -74,7 +81,12 @@ export function makeGlints(st: VoidStage, n: number, r: () => number): Float32Ar
   return g
 }
 
-export function drawGlints(ctx: CanvasRenderingContext2D, g: Float32Array, t: number, alpha: number): void {
+export function drawGlints(
+  ctx: CanvasRenderingContext2D,
+  g: Float32Array,
+  t: number,
+  alpha: number
+): void {
   if (t < DUST_FROM || alpha <= 0.002) return
   ctx.globalCompositeOperation = 'lighter'
   for (let i = 0; i < g.length; i += 4) {

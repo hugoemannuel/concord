@@ -64,7 +64,9 @@ describe('cena do marco 80: ritmo e título', () => {
   it('cabe no orçamento do nível 80', () => {
     const scene = screenSceneFor(80, 79)!
     const fx = levelUpEffects(80, 79)
-    expect(scene.budget + fx.sparks + fx.orbit + fx.confetti + fx.stars).toBeLessThanOrEqual(MAX_PARTICLES)
+    expect(scene.budget + fx.sparks + fx.orbit + fx.confetti + fx.stars).toBeLessThanOrEqual(
+      MAX_PARTICLES
+    )
   })
 })
 

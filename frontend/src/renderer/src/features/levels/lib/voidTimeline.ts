@@ -118,11 +118,11 @@ export function invertAt(t: number): number {
 
 /** Clarão branco por cima de tudo: a saída do túnel no buraco branco. */
 export const whiteAt = (t: number): number =>
-  window4(t, WHITE_HOLE_MS - 60, WHITE_HOLE_MS, WHITE_HOLE_MS + 25, WHITE_HOLE_MS + 75)
+  window4(t, WHITE_HOLE_MS - 60, WHITE_HOLE_MS, WHITE_HOLE_MS + 25, WHITE_HOLE_MS + 70) ** 2
 
 /** Clarão do quasar (o maior), atrás do número. */
 export const quasarFlashAt = (t: number): number =>
-  window4(t, QUASAR_MS - 10, QUASAR_MS, QUASAR_MS + 40, QUASAR_MS + 200) ** 2
+  window4(t, QUASAR_MS - 10, QUASAR_MS, QUASAR_MS + 35, QUASAR_MS + 120) ** 2
 
 /** Força do tremor dentro do canvas (os dois impactos que o overlay não treme). */
 export function shakeAt(t: number): number {
@@ -131,16 +131,24 @@ export function shakeAt(t: number): number {
   return Math.max(hit(WHITE_HOLE_MS, 0.6, 110), hit(QUASAR_MS, 1, 150))
 }
 
+/** A malha estufa para cima no buraco branco (0–1) e assenta. */
+export const bulgeAt = (t: number): number =>
+  window4(t, WHITE_HOLE_MS - 20, WHITE_HOLE_MS + 60, WHITE_HOLE_MS + 160, WHITE_HOLE_MS + 520)
+
 /** Matéria cuspida pelo buraco branco: sai (0 → 1) e depois entra em órbita. */
 export const ejectAt = (t: number): number => easeOut(prog(t, WHITE_HOLE_MS, WHITE_HOLE_MS + 450))
 
 /** A matéria se junta no contorno do número. */
-export const gatherAt = (t: number): number => easeInOut(prog(t, WHITE_HOLE_MS + 120, VOID_TITLE_MS + 380))
+export const gatherAt = (t: number): number =>
+  easeInOut(prog(t, WHITE_HOLE_MS + 120, VOID_TITLE_MS + 380))
 
 /** O buraco de trás do número: volta pequeno, encolhe e some no colapso. */
 export function rebornHoleAt(t: number): number {
   if (t < WHITE_HOLE_MS + 150 || t >= QUASAR_MS) return 0
-  return easeOut(prog(t, WHITE_HOLE_MS + 150, COLLAPSE_FROM)) * (1 - easeIn(prog(t, COLLAPSE_FROM, QUASAR_MS)))
+  return (
+    easeOut(prog(t, WHITE_HOLE_MS + 150, COLLAPSE_FROM)) *
+    (1 - easeIn(prog(t, COLLAPSE_FROM, QUASAR_MS)))
+  )
 }
 
 /** Largura do feixe do quasar (0–1): abre de uma vez, pulsa e afina. */
@@ -165,7 +173,8 @@ export function waveAt(t: number, d: number): number {
 }
 
 /** Energia do estalo da malha depois do quasar (a malha acende e acalma). */
-export const snapAt = (t: number): number => window4(t, QUASAR_MS - 40, QUASAR_MS + 60, QUASAR_MS + 300, QUASAR_MS + 1300)
+export const snapAt = (t: number): number =>
+  window4(t, QUASAR_MS - 40, QUASAR_MS + 60, QUASAR_MS + 300, QUASAR_MS + 1300)
 
 /** Quantas partículas cada grupo usa (soma = orçamento). */
 export function voidCounts(budget: number): {

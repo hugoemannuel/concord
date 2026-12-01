@@ -34,7 +34,13 @@ export function makeQuasar(r: () => number): Quasar {
   return { arcA, arcL, arcLag }
 }
 
-export function drawBeam(ctx: CanvasRenderingContext2D, st: VoidStage, art: VoidArt, t: number, alpha: number): void {
+export function drawBeam(
+  ctx: CanvasRenderingContext2D,
+  st: VoidStage,
+  art: VoidArt,
+  t: number,
+  alpha: number
+): void {
   const beam = beamAt(t) * alpha
   if (beam <= 0.002) return
   const lt = t - QUASAR_MS
@@ -63,8 +69,15 @@ export function drawBeam(ctx: CanvasRenderingContext2D, st: VoidStage, art: Void
     ctx.stroke()
   }
   for (let k = 0; k < KNOTS * 2; k++) {
-    const d = (((lt * 0.0016 + k / KNOTS / 2) % 1) ** 1.3) * len * (k % 2 ? 1 : -1)
-    drawGlow(ctx, k % 3 ? HOT : PALE, st.cx - s * d, st.ny + c * d, st.rs * (0.6 + 0.8 * beam), beam * 0.8)
+    const d = ((lt * 0.0016 + k / KNOTS / 2) % 1) ** 1.3 * len * (k % 2 ? 1 : -1)
+    drawGlow(
+      ctx,
+      k % 3 ? HOT : PALE,
+      st.cx - s * d,
+      st.ny + c * d,
+      st.rs * (0.6 + 0.8 * beam),
+      beam * 0.8
+    )
   }
   bloom(ctx, art.hot, st.cx, st.ny, st.rs * (1.5 + 3.5 * beam), 0.8 * beam)
   bloom(ctx, art.white, st.cx, st.ny, st.rs * (0.6 + 1.2 * beam), beam)
@@ -73,7 +86,13 @@ export function drawBeam(ctx: CanvasRenderingContext2D, st: VoidStage, art: Void
 }
 
 /** Arcos partidos no plano da malha, acompanhando a frente da onda. */
-export function drawSnap(ctx: CanvasRenderingContext2D, st: VoidStage, q: Quasar, t: number, alpha: number): void {
+export function drawSnap(
+  ctx: CanvasRenderingContext2D,
+  st: VoidStage,
+  q: Quasar,
+  t: number,
+  alpha: number
+): void {
   const lt0 = t - QUASAR_MS
   if (lt0 < 0 || lt0 > 1400 || alpha <= 0.002) return
   ctx.globalCompositeOperation = 'lighter'

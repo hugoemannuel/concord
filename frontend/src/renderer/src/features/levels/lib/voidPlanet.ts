@@ -107,7 +107,14 @@ function threadPoint(st: VoidStage, b: Body, i: number, u: number, out: Float32A
   onDisk(st, rE + (st.rs * 1.04 - rE) * v ** 1.1, f[o + 6] + v * Math.PI * 2 * TURNS, out)
 }
 
-function strokeThread(ctx: CanvasRenderingContext2D, st: VoidStage, b: Body, i: number, u0: number, u1: number): void {
+function strokeThread(
+  ctx: CanvasRenderingContext2D,
+  st: VoidStage,
+  b: Body,
+  i: number,
+  u0: number,
+  u1: number
+): void {
   if (u1 - u0 < 0.004) return
   ctx.beginPath()
   for (let k = 0; k <= POINTS; k++) {
@@ -119,7 +126,14 @@ function strokeThread(ctx: CanvasRenderingContext2D, st: VoidStage, b: Body, i: 
 }
 
 /** Um fio: brilho largo e núcleo fino; a parte em órbita em brasa. */
-function drawThread(ctx: CanvasRenderingContext2D, st: VoidStage, b: Body, i: number, t: number, alpha: number): void {
+function drawThread(
+  ctx: CanvasRenderingContext2D,
+  st: VoidStage,
+  b: Body,
+  i: number,
+  t: number,
+  alpha: number
+): void {
   const lag = b.fil[i * FIL + 7]
   const span = b.to - b.from
   const head = easeInOut(prog(t, b.from + span * 0.08 * lag, b.from + span * (0.62 + 0.15 * lag)))
@@ -142,7 +156,13 @@ function drawThread(ctx: CanvasRenderingContext2D, st: VoidStage, b: Body, i: nu
   strokeThread(ctx, st, b, i, hot, head)
 }
 
-export function drawThreads(ctx: CanvasRenderingContext2D, st: VoidStage, bodies: Bodies, t: number, alpha: number): void {
+export function drawThreads(
+  ctx: CanvasRenderingContext2D,
+  st: VoidStage,
+  bodies: Bodies,
+  t: number,
+  alpha: number
+): void {
   if (alpha <= 0.002) return
   ctx.globalCompositeOperation = 'lighter'
   ctx.lineCap = 'round'
@@ -165,14 +185,17 @@ function drawBody(ctx: CanvasRenderingContext2D, b: Body, t: number, glow: numbe
   const stretch = 1 + 0.6 * pull
   const size = 1 - 0.65 * prog(s, 0.2, 0.92)
   ctx.save()
-  ctx.translate(b.x + Math.cos(b.toHole) * R * 0.5 * pull, b.y + Math.sin(b.toHole) * R * 0.5 * pull)
+  // Já na deriva o corpo escorrega devagar para o ponto (a gravidade chegando).
+  const go = R * 0.5 * pull + t * 0.012
+  ctx.translate(b.x + Math.cos(b.toHole) * go, b.y + Math.sin(b.toHole) * go)
   ctx.rotate(b.toHole)
   ctx.scale(stretch * size, size / Math.sqrt(stretch))
   for (let k = s > 0.1 ? 2 : 0; k >= 0; k--) {
     ctx.globalAlpha = alpha * (k === 0 ? 1 : 0.22 / k)
     ctx.globalCompositeOperation = k === 0 ? 'source-over' : 'lighter'
     const dx = k * R * 0.35 * pull
-    if (b.art.body.canvas) ctx.drawImage(b.art.body.canvas, b.art.body.x + dx, b.art.body.y, b.art.body.w, b.art.body.h)
+    if (b.art.body.canvas)
+      ctx.drawImage(b.art.body.canvas, b.art.body.x + dx, b.art.body.y, b.art.body.w, b.art.body.h)
     else b.art.body.paint(ctx)
   }
   if (glow > 0.002 && b.art.rim.canvas) {
@@ -183,7 +206,12 @@ function drawBody(ctx: CanvasRenderingContext2D, b: Body, t: number, glow: numbe
   ctx.restore()
 }
 
-export function drawBodies(ctx: CanvasRenderingContext2D, bodies: Bodies, t: number, glow: number): void {
+export function drawBodies(
+  ctx: CanvasRenderingContext2D,
+  bodies: Bodies,
+  t: number,
+  glow: number
+): void {
   drawBody(ctx, bodies.moon, t, glow)
   drawBody(ctx, bodies.planet, t, glow)
   ctx.globalAlpha = 1

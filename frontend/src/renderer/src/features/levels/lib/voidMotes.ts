@@ -51,8 +51,20 @@ export function makeMotes(st: VoidStage, n: number, outline: Float32Array, r: ()
   const f = (): Float32Array => new Float32Array(n)
   const m: Motes = {
     n,
-    a0: f(), r0: f(), start: f(), dur: f(), size: f(), color: new Uint8Array(n),
-    ta: f(), tz: f(), ea: f(), ed: f(), tx: f(), ty: f(), kick: f(), spin: f()
+    a0: f(),
+    r0: f(),
+    start: f(),
+    dur: f(),
+    size: f(),
+    color: new Uint8Array(n),
+    ta: f(),
+    tz: f(),
+    ea: f(),
+    ed: f(),
+    tx: f(),
+    ty: f(),
+    kick: f(),
+    spin: f()
   }
   const pts = outline.length / 2
   for (let i = 0; i < n; i++) {
@@ -112,7 +124,14 @@ function rebirth(st: VoidStage, m: Motes, i: number, t: number, out: Float32Arra
 
 const pt = new Float32Array(2)
 
-function trail(ctx: CanvasRenderingContext2D, st: VoidStage, m: Motes, i: number, t: number, before: boolean): boolean {
+function trail(
+  ctx: CanvasRenderingContext2D,
+  st: VoidStage,
+  m: Motes,
+  i: number,
+  t: number,
+  before: boolean
+): boolean {
   ctx.beginPath()
   for (let k = 0; k < TRAIL; k++) {
     const tk = t - k * TRAIL_MS
@@ -127,7 +146,13 @@ function trail(ctx: CanvasRenderingContext2D, st: VoidStage, m: Motes, i: number
 }
 
 /** Antes do horizonte: estrelas sendo arrastadas (a partir do começo do puxão). */
-export function drawInflow(ctx: CanvasRenderingContext2D, st: VoidStage, m: Motes, t: number, alpha: number): void {
+export function drawInflow(
+  ctx: CanvasRenderingContext2D,
+  st: VoidStage,
+  m: Motes,
+  t: number,
+  alpha: number
+): void {
   if (t >= VOID_IMPACT_MS || alpha <= 0.002) return
   ctx.globalCompositeOperation = 'lighter'
   ctx.lineCap = 'round'
@@ -143,7 +168,13 @@ export function drawInflow(ctx: CanvasRenderingContext2D, st: VoidStage, m: Mote
 }
 
 /** Depois do buraco branco: riscos saindo, órbita, contorno e poeira. */
-export function drawRebirth(ctx: CanvasRenderingContext2D, st: VoidStage, m: Motes, t: number, alpha: number): void {
+export function drawRebirth(
+  ctx: CanvasRenderingContext2D,
+  st: VoidStage,
+  m: Motes,
+  t: number,
+  alpha: number
+): void {
   if (t < WHITE_HOLE_MS || alpha <= 0.002) return
   ctx.globalCompositeOperation = 'lighter'
   ctx.lineCap = 'round'
@@ -157,7 +188,15 @@ export function drawRebirth(ctx: CanvasRenderingContext2D, st: VoidStage, m: Mot
     if (dust > 0) {
       rebirth(st, m, i, t, pt)
       const tw = 0.5 + 0.5 * Math.sin(t * 0.012 + i * 2.1)
-      sparkle(ctx, pt[0], pt[1], m.size[i] * (2.5 + 3 * tw), COLORS[m.color[i]], alpha * dust * tw, t * 0.001 + i)
+      sparkle(
+        ctx,
+        pt[0],
+        pt[1],
+        m.size[i] * (2.5 + 3 * tw),
+        COLORS[m.color[i]],
+        alpha * dust * tw,
+        t * 0.001 + i
+      )
     }
   }
   ctx.globalAlpha = 1

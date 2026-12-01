@@ -31,7 +31,13 @@ function textStyle(g: CanvasRenderingContext2D, font: string, fontPx: number): v
   if ('letterSpacing' in g) g.letterSpacing = `${-0.025 * fontPx}px`
 }
 
-function paintBody(g: CanvasRenderingContext2D, text: string, font: string, fontPx: number, r: () => number): void {
+function paintBody(
+  g: CanvasRenderingContext2D,
+  text: string,
+  font: string,
+  fontPx: number,
+  r: () => number
+): void {
   textStyle(g, font, fontPx)
   const fill = g.createLinearGradient(0, -fontPx * 0.45, 0, fontPx * 0.45)
   fill.addColorStop(0, '#2c2858')
@@ -40,7 +46,14 @@ function paintBody(g: CanvasRenderingContext2D, text: string, font: string, font
   g.fillStyle = fill
   g.fillText(text, 0, 0)
   g.globalCompositeOperation = 'source-atop'
-  const sheen = g.createRadialGradient(-fontPx * 0.35, -fontPx * 0.35, 0, -fontPx * 0.35, -fontPx * 0.35, fontPx * 0.8)
+  const sheen = g.createRadialGradient(
+    -fontPx * 0.35,
+    -fontPx * 0.35,
+    0,
+    -fontPx * 0.35,
+    -fontPx * 0.35,
+    fontPx * 0.8
+  )
   sheen.addColorStop(0, hexA(PALE, 0.45))
   sheen.addColorStop(1, hexA(PALE, 0))
   g.fillStyle = sheen
@@ -53,7 +66,15 @@ function paintBody(g: CanvasRenderingContext2D, text: string, font: string, font
     const y = (r() - 0.5) * fontPx * 0.8
     const a = r() * Math.PI * 2
     g.beginPath()
-    g.ellipse(x, y, fontPx * (0.06 + r() * 0.16), fontPx * (0.03 + r() * 0.08), a, 0, Math.PI * (0.5 + r() * 0.7))
+    g.ellipse(
+      x,
+      y,
+      fontPx * (0.06 + r() * 0.16),
+      fontPx * (0.03 + r() * 0.08),
+      a,
+      0,
+      Math.PI * (0.5 + r() * 0.7)
+    )
     g.stroke()
   }
   // Reflexo diagonal no alto e a luz quente vinda de baixo.
@@ -88,7 +109,12 @@ function paintRim(g: CanvasRenderingContext2D, text: string, font: string, fontP
 }
 
 /** Pontos da borda de uma máscara RGBA (alfa > 140), varrendo de `step` em `step`: [x0, y0, x1, y1…]. */
-export function edgePoints(data: ArrayLike<number>, cw: number, ch: number, step: number): number[] {
+export function edgePoints(
+  data: ArrayLike<number>,
+  cw: number,
+  ch: number,
+  step: number
+): number[] {
   const on = (x: number, y: number): boolean =>
     x >= 0 && y >= 0 && x < cw && y < ch && data[(y * cw + x) * 4 + 3] > 140
   const found: number[] = []
@@ -103,7 +129,13 @@ export function edgePoints(data: ArrayLike<number>, cw: number, ch: number, step
 }
 
 /** `count` pontos espalhados (salto primo) entre os achados, na escala e no lugar da peça. */
-export function spreadPoints(found: number[], count: number, scale: number, ox: number, oy: number): Float32Array {
+export function spreadPoints(
+  found: number[],
+  count: number,
+  scale: number,
+  ox: number,
+  oy: number
+): Float32Array {
   const pts = found.length / 2
   const out = new Float32Array(pts ? count * 2 : 0)
   for (let i = 0; pts && i < count; i++) {
@@ -117,13 +149,19 @@ export function spreadPoints(found: number[], count: number, scale: number, ox: 
 /** Contorno do número lido do pré-desenho, relativo ao centro (vazio sem pixels). */
 function findOutline(sp: Sprite, count: number): Float32Array {
   const c = sp.canvas
-  const data = c?.getContext('2d')?.getImageData(0, 0, c.width, c.height).data as Uint8ClampedArray | undefined
+  const data = c?.getContext('2d')?.getImageData(0, 0, c.width, c.height).data as
+    Uint8ClampedArray | undefined
   if (!c || !data) return new Float32Array(0)
   const found = edgePoints(data, c.width, c.height, Math.max(2, Math.round(c.width / 90)))
   return spreadPoints(found, count, RES, sp.x, sp.y)
 }
 
-export function makeVoidNumber(st: VoidStage, level: number, count: number, r: () => number): VoidNumber {
+export function makeVoidNumber(
+  st: VoidStage,
+  level: number,
+  count: number,
+  r: () => number
+): VoidNumber {
   const text = String(level)
   const font = `700 ${st.fontPx}px ${FONT}`
   const W = Math.ceil(st.fontPx * (0.62 * text.length + 0.6))
@@ -135,14 +173,26 @@ export function makeVoidNumber(st: VoidStage, level: number, count: number, r: (
 
 /** Calor da borda: branca ao nascer, esfria, reacende no quasar. */
 export const heatAt = (t: number): number =>
-  Math.min(1.6, 1.6 - 0.9 * prog(t, VOID_TITLE_MS, VOID_TITLE_MS + 700) + 0.9 * window4(t, QUASAR_MS, QUASAR_MS + 40, QUASAR_MS + 150, QUASAR_MS + 900))
+  Math.min(
+    1.6,
+    1.6 -
+      0.9 * prog(t, VOID_TITLE_MS, VOID_TITLE_MS + 700) +
+      0.9 * window4(t, QUASAR_MS, QUASAR_MS + 40, QUASAR_MS + 150, QUASAR_MS + 900)
+  )
 
 function blit(ctx: CanvasRenderingContext2D, sp: Sprite): void {
   if (sp.canvas) ctx.drawImage(sp.canvas, sp.x, sp.y, sp.w, sp.h)
   else sp.paint(ctx)
 }
 
-export function drawVoidNumber(ctx: CanvasRenderingContext2D, st: VoidStage, art: VoidArt, num: VoidNumber, t: number, fade: number): void {
+export function drawVoidNumber(
+  ctx: CanvasRenderingContext2D,
+  st: VoidStage,
+  art: VoidArt,
+  num: VoidNumber,
+  t: number,
+  fade: number
+): void {
   const pop = titlePop(t, VOID_TITLE_MS, VOID_MS)
   const alpha = pop.alpha * fade
   if (alpha <= 0.002) return

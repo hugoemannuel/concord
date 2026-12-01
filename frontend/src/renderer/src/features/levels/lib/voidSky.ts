@@ -6,15 +6,11 @@ import type { VoidStage } from './voidStage'
  * luz curvar, o céu é desenhado em anéis em volta do buraco: cada anel gira
  * e encolhe mais quanto mais perto do centro (as estrelas escorrem em
  * espiral) e, colado na sombra, aumenta (a lente empurra a imagem para fora).
- * Com o puxão forte cada anel sai três vezes, no instante e um pouco antes:
- * vira o risco curvo das estrelas arrastadas.
+ * Sem rastro de cópias (viraria fileira de pontos): os riscos são das estrelas
+ * soltas (voidMotes).
  */
 
 const RINGS = 10
-const TRAILS = [0, 14, 28, 42, 56, 70] as const
-const TRAIL_ALPHA = [1, 0.5, 0.36, 0.26, 0.18, 0.1] as const
-/** Só os anéis de dentro (onde o céu corre rápido) ganham rastro. */
-const TRAIL_RINGS = 6
 
 export interface VoidSky {
   far: CanvasPattern | null
@@ -79,7 +75,7 @@ function calmSky(ctx: CanvasRenderingContext2D, st: VoidStage, sky: VoidSky, dri
   }
 }
 
-/** Desenha o céu dobrado; `bendAt` dá a dobra de um instante (para os rastros). */
+/** Desenha o céu dobrado; `bendAt` dá a dobra do instante. */
 export function drawSky(
   ctx: CanvasRenderingContext2D,
   st: VoidStage,
@@ -91,25 +87,18 @@ export function drawSky(
 ): void {
   if (alpha <= 0.002) return
   ctx.globalCompositeOperation = 'lighter'
+  ctx.globalAlpha = alpha
   bendAt(t, bend)
   if (bend.pull < 0.01 && bend.lens < 0.01) {
-    ctx.globalAlpha = alpha
     calmSky(ctx, st, sky, bend.drift)
   } else {
-    const trails = bend.pull > 0.08 ? TRAILS.length : 1
-    for (let k = trails - 1; k >= 0; k--) {
-      bendAt(t - TRAILS[k], bend)
-      ctx.globalAlpha = alpha * TRAIL_ALPHA[k]
-      for (let i = 0; i < RINGS; i++) {
-        const r0 = i === 0 ? 0 : sky.radii[i]
-        const r1 = sky.radii[i + 1]
-        ringTransform(st, (sky.radii[i] + r1) / 2, bend, tf)
-        // Os rastros só levam as estrelas fortes (as fracas viram névoa).
-        if (k > 0 && i >= TRAIL_RINGS) continue
-        // As fracas só giram: escalar mudaria a densidade e o anel apareceria.
-        if (sky.far && k === 0) fillRing(ctx, st, sky.far, r0, r1, tf[0], 1)
-        if (sky.near) fillRing(ctx, st, sky.near, r0, r1, tf[0], tf[1])
-      }
+    for (let i = 0; i < RINGS; i++) {
+      const r0 = i === 0 ? 0 : sky.radii[i]
+      const r1 = sky.radii[i + 1]
+      ringTransform(st, (sky.radii[i] + r1) / 2, bend, tf)
+      // As fracas só giram: escalar mudaria a densidade e o anel apareceria.
+      if (sky.far) fillRing(ctx, st, sky.far, r0, r1, tf[0], 1)
+      if (sky.near) fillRing(ctx, st, sky.near, r0, r1, tf[0], tf[1])
     }
   }
   ctx.globalAlpha = 1

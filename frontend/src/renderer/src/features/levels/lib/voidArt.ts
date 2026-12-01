@@ -231,7 +231,14 @@ function makeJet(rs: number, len: number, r: () => number): Sprite {
 }
 
 /** Carimba um brilho de raio `r` (somando luz, se a cena já estiver em 'lighter'). */
-export function bloom(ctx: CanvasRenderingContext2D, sp: Sprite, x: number, y: number, r: number, alpha: number): void {
+export function bloom(
+  ctx: CanvasRenderingContext2D,
+  sp: Sprite,
+  x: number,
+  y: number,
+  r: number,
+  alpha: number
+): void {
   if (alpha <= 0.002 || r <= 0.5 || !sp.canvas) return
   ctx.globalAlpha = Math.min(1, alpha)
   ctx.drawImage(sp.canvas, x - r, y - r, r * 2, r * 2)

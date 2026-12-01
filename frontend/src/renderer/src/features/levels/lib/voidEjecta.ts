@@ -72,7 +72,13 @@ export interface Ejecta {
   sv: Float32Array
 }
 
-export function makeEjecta(st: VoidStage, bodies: Bodies, debris: number, sparks: number, r: () => number): Ejecta {
+export function makeEjecta(
+  st: VoidStage,
+  bodies: Bodies,
+  debris: number,
+  sparks: number,
+  r: () => number
+): Ejecta {
   const shards = makeShards(bodies, r)
   const ang = new Float32Array(debris)
   const dist = new Float32Array(debris)
@@ -87,7 +93,9 @@ export function makeEjecta(st: VoidStage, bodies: Bodies, debris: number, sparks
   const sv = new Float32Array(sparks)
   for (let i = 0; i < sparks; i++) {
     const along = i % 2 === 0
-    const a = along ? BEAM_ROT - Math.PI / 2 + (r() - 0.5) * 0.22 + (r() < 0.5 ? Math.PI : 0) : r() * Math.PI * 2
+    const a = along
+      ? BEAM_ROT - Math.PI / 2 + (r() - 0.5) * 0.22 + (r() < 0.5 ? Math.PI : 0)
+      : r() * Math.PI * 2
     sdx[i] = Math.cos(a)
     sdy[i] = Math.sin(a) * (along ? 1 : 0.55)
     sv[i] = st.reach * (along ? 0.6 + r() * 0.6 : 0.2 + r() * 0.45)
@@ -95,7 +103,13 @@ export function makeEjecta(st: VoidStage, bodies: Bodies, debris: number, sparks
   return { shards, ang, dist, spin, sdx, sdy, sv }
 }
 
-export function drawDebris(ctx: CanvasRenderingContext2D, st: VoidStage, e: Ejecta, t: number, alpha: number): void {
+export function drawDebris(
+  ctx: CanvasRenderingContext2D,
+  st: VoidStage,
+  e: Ejecta,
+  t: number,
+  alpha: number
+): void {
   const lt = t - WHITE_HOLE_MS
   const a = alpha * (1 - prog(lt, 380, 800))
   if (lt < 0 || a <= 0.002) return
@@ -126,7 +140,13 @@ export function drawDebris(ctx: CanvasRenderingContext2D, st: VoidStage, e: Ejec
   ctx.globalCompositeOperation = 'source-over'
 }
 
-export function drawSparks(ctx: CanvasRenderingContext2D, st: VoidStage, e: Ejecta, t: number, alpha: number): void {
+export function drawSparks(
+  ctx: CanvasRenderingContext2D,
+  st: VoidStage,
+  e: Ejecta,
+  t: number,
+  alpha: number
+): void {
   const lt = t - QUASAR_MS
   const a = alpha * (1 - prog(lt, 300, 950))
   if (lt < 0 || a <= 0.002) return
