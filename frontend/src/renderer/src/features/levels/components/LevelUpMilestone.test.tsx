@@ -89,6 +89,25 @@ describe('LevelUpMilestone', () => {
     expect(html).toContain('Nível 100')
   })
 
+  it('no 100 a cena desenha a coroa e a palavra: o DOM só guarda o lugar das duas', () => {
+    celebrate(100)
+    const html = renderToStaticMarkup(<LevelUpMilestone />)
+    expect(html).not.toContain('<svg')
+    expect(html).toContain('visibility:hidden')
+    // A faixa continua em DOM.
+    expect(html).toContain('Nível 100')
+  })
+
+  it('no 200 com movimento reduzido: coroa e "LENDÁRIO" aparecem em DOM', () => {
+    screen(true)
+    celebrate(200)
+    const html = renderToStaticMarkup(<LevelUpMilestone />)
+    expect(html).toContain('<svg')
+    expect(html).toContain('LENDÁRIO')
+    expect(html).not.toContain('visibility:hidden')
+    expect(html).toContain('Nível 200')
+  })
+
   it('cena que desenha o próprio número deixa o título só guardando o lugar', () => {
     celebrate(50)
     expect(renderToStaticMarkup(<LevelUpMilestone />)).toContain('visibility:hidden')

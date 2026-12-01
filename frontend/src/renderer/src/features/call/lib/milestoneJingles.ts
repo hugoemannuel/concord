@@ -22,6 +22,8 @@ const C7 = 2093
 const D7 = 2349.32
 const E7 = 2637.02
 const G7 = 3135.96
+const D5 = 587.33
+const A1 = 55
 
 /**
  * Jingles dos marcos (10, 20 … 100): um por animação, no clima dela. Todos
@@ -123,13 +125,25 @@ export const MILESTONE_JINGLES = {
     ...run([E6, G6, C7, A6, D7], 2.0, 0.17, 0.3, 0.2),
     soft(G7, 2.4, 0.55, 0.08)
   ],
-  // 100, Lendário: fanfarra "tã-tã-tã-tãããã" que sobe e acorde grande.
+  // 100, Lendário ("A coroação"): os nove selos acendendo em escala, o portal
+  // abrindo, um sopro subindo a cada mundo da travessia (cada um mais agudo),
+  // o redemoinho da convergência apertando, o batimento no silêncio (4,87 s),
+  // o estrondo da coroação (5 s), a coroa cravando, uma nota por letra de
+  // LENDÁRIO e o acorde final (até ~6,5 s: o jingle vai até o clímax).
   'milestone-legendary': [
-    ...run([G5, G5, G5], 0, 0.13, 0.1, 0.45, 'triangle'),
-    soft(C6, 0.39, 0.4, 0.45, 'triangle'),
-    soft(D6, 0.85, 0.12, 0.45, 'triangle'),
-    soft(E6, 1.0, 0.5, 0.45, 'triangle'),
-    ...chord([C5, E5, G5, C6], 1.55, 1.2, 0.17, 'triangle'),
-    soft(E7, 1.7, 0.9, 0.1)
+    ...run([C5, D5, E5, G5, A5, C6, D6, E6, G6], 0.1, 0.08, 0.35, 0.12, 'triangle'),
+    glide(200, 900, 0.78, 0.3, 0.12, 'triangle'),
+    glide(A1, 110, 0.9, 2.7, 0.1),
+    ...[0.9, 1.37, 1.79, 2.16, 2.48, 2.77, 3.02, 3.24, 3.43].map((at, i) =>
+      glide(130 * 1.14 ** i, 260 * 1.14 ** i, at, 0.22, 0.06, 'triangle')
+    ),
+    glide(220, 1320, 3.6, 1.1, 0.1, 'triangle'),
+    glide(110, 55, 3.8, 0.9, 0.12),
+    soft(A1, 4.87, 0.14, 0.25),
+    glide(160, 40, 5.0, 0.7, 0.3),
+    ...chord([C5, E5, G5], 5.0, 0.5, 0.08, 'triangle'),
+    soft(E6, 5.45, 0.5, 0.1),
+    ...run([C5, E5, G5, C6, E6, G6, C7, E7], 5.6, 0.085, 0.2, 0.1, 'triangle'),
+    ...chord([C5, E5, G5, C6], 6.2, 0.3, 0.08, 'triangle')
   ]
 } satisfies Record<string, Note[]>

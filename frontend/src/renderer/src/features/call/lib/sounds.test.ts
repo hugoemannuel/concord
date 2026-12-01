@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MILESTONE_KINDS, milestoneFor } from '../../levels/lib/levels'
+import { CORONATION_MS } from '../../levels/lib/apexTimeline'
 import {
   BASE_VOLUME,
   LEVEL_SOUNDS,
@@ -173,8 +174,15 @@ describe('jingles dos marcos', () => {
     for (const name of MILESTONE_SOUNDS) {
       expect(SOUNDS[name].length).toBeGreaterThan(SOUNDS.levelChime.length)
       expect(end(name)).toBeGreaterThanOrEqual(1)
-      expect(end(name)).toBeLessThanOrEqual(3)
+      // O lendário (o fim da série, 8 s de cena) é a exceção: vai até o clímax.
+      expect(end(name)).toBeLessThanOrEqual(name === 'milestone-legendary' ? 6.5 : 3)
     }
+  })
+
+  it('o do lendário vai até a coroação e as letras, sem passar da cena', () => {
+    const notes = SOUNDS['milestone-legendary']
+    expect(end('milestone-legendary') * 1000).toBeGreaterThan(CORONATION_MS + 1000)
+    expect(notes.some((n) => Math.abs(n.at * 1000 - CORONATION_MS) < 1)).toBe(true)
   })
 
   it('acabam antes da animação do marco', () => {
