@@ -43,4 +43,8 @@ describe('previewLinks', () => {
     expect(previewLinks('``veja `isso` https://a.com``')).toEqual([])
     expect(previewLinks('\\` https://a.com \\`')).toEqual(['https://a.com'])
   })
+
+  it('o link da votação do nome já tem o cartão dele', () => {
+    expect(previewLinks('https://s.exemplo/votacao-nome https://site.com')).toEqual(['https://site.com'])
+  })
 })

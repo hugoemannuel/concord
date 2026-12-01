@@ -6,7 +6,16 @@ import { useNameVoteStore } from '../store/nameVoteStore'
 const TOP = 3
 
 /** Card no topo das Novidades: a votação continua achável depois do modal. */
-export function NameVoteCardView({ view, onOpen }: { view: NameVoteView; onOpen(): void }): React.JSX.Element {
+export function NameVoteCardView({
+  view,
+  onOpen,
+  action = 'Ver votação e sugerir'
+}: {
+  view: NameVoteView
+  onOpen(): void
+  /** Texto do botão (no convite da DM, "Votar ou sugerir"). */
+  action?: string
+}): React.JSX.Element {
   const top = sortOptions(view.options, view.total, 'top').slice(0, TOP)
   return (
     <section aria-labelledby="card-votacao-nome" className="flex flex-col gap-3 rounded-xl border border-strong bg-fg/[0.03] p-4">
@@ -33,7 +42,7 @@ export function NameVoteCardView({ view, onOpen }: { view: NameVoteView; onOpen(
         </ol>
       )}
       <Button variant="secondary" className="w-full sm:ml-auto sm:w-auto" onClick={onOpen}>
-        Ver votação e sugerir
+        {action}
       </Button>
     </section>
   )

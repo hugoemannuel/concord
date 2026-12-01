@@ -46,6 +46,7 @@ type Service struct {
 	store    store
 	pub      Publisher
 	notifier Notifier // nil: ninguém é avisado
+	invites  Invites  // nil: sem convite na DM
 	endsAt   *time.Time
 	tech     []string
 	now      func() time.Time

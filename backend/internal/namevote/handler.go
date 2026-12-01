@@ -15,6 +15,7 @@ type source interface {
 	Vote(ctx context.Context, userID, suggestionID string) (View, error)
 	Unvote(ctx context.Context, userID string) (View, error)
 	Remove(ctx context.Context, userID, suggestionID string) (View, error)
+	Invite(ctx context.Context, userID, link string) (bool, error)
 }
 
 type Handler struct {
@@ -92,4 +93,24 @@ func (h *Handler) Unvote(c *gin.Context) {
 func (h *Handler) Remove(c *gin.Context) {
 	v, err := h.service.Remove(c.Request.Context(), userID(c), c.Param("id"))
 	respond(c, http.StatusOK, v, err)
+}
+
+// requestOrigin: o endereço que o app usou (o Caddy repassa o Host e o
+// X-Forwarded-Proto), para o link do convite abrir no mesmo servidor.
+func requestOrigin(r *http.Request) string {
+	scheme := "http"
+	if r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https" {
+		scheme = "https"
+	}
+	return scheme + "://" + r.Host
+}
+
+// Invite: 204 sempre que a votação está aberta (mandando a DM ou não).
+func (h *Handler) Invite(c *gin.Context) {
+	_, err := h.service.Invite(c.Request.Context(), userID(c), requestOrigin(c.Request)+InvitePath)
+	if err != nil {
+		respond(c, 0, nil, err)
+		return
+	}
+	c.Status(http.StatusNoContent)
 }

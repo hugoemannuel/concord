@@ -10,4 +10,5 @@ func Routes(router *gin.RouterGroup, h *Handler, authMiddleware gin.HandlerFunc)
 	g.DELETE("/suggestions/:id", h.Remove)
 	g.PUT("/vote", h.Vote)
 	g.DELETE("/vote", h.Unvote)
+	g.POST("/invite", h.Invite)
 }
