@@ -1,4 +1,5 @@
 import { RAINBOW, type MilestoneKind } from './levels'
+import { EMBER_IMPACT_MS, emberScene } from './emberScene'
 import { TIDE_IMPACT_MS, tideScene } from './tideScene'
 import { VINES_IMPACT_MS, vinesScene } from './vinesScene'
 import {
@@ -375,99 +376,6 @@ const crystals: Builder = (s, r, c0) => {
         const a = window4(t, g.t0, g.t0 + 150, g.t0 + 200, g.t0 + 600)
         sparkle(ctx, g.x, g.y, g.size, WHITE, a * fade, t * 0.003)
       }
-    }
-  }
-}
-
-/** 60 · Rubi: explosão de fogo no centro, labaredas subindo e brasas flutuando. */
-const fire: Builder = (s, r, c0) => {
-  const flameN = Math.floor(s.budget * 0.55)
-  const emberN = s.budget - flameN
-  const fireColors = ['#fff3b0', '#fbbf24', '#f97316', s.color, s.accent]
-  const flames = Array.from({ length: flameN }, () => {
-    const a = -Math.PI / 2 + (r() - 0.5) * 1.6
-    return {
-      cos: Math.cos(a),
-      sin: Math.sin(a),
-      v: 0.3 + r() * 0.45,
-      life: 700 + r() * 600,
-      offset: r() * 1100,
-      size: 30 + r() * 40 + s.power * 20,
-      wob: r() * Math.PI * 2
-    }
-  })
-  const embers = Array.from({ length: emberN }, () => {
-    const a = r() * Math.PI * 2
-    const v = 0.5 + r() * 0.8
-    return {
-      vx: Math.cos(a) * v,
-      vy: Math.sin(a) * v,
-      rise: 0.08 + r() * 0.12,
-      wob: r() * Math.PI * 2,
-      size: 1.5 + r() * 2.5,
-      life: 1800 + r() * 1200,
-      color: fireColors[Math.floor(r() * 3)]
-    }
-  })
-  // As labaredas sobem de baixo do número, atravessando ele.
-  const baseY = s.cy + s.fontPx * 0.5
-  const colorAt = (k: number): string =>
-    fireColors[Math.min(fireColors.length - 1, Math.floor(k * fireColors.length))]
-  // Calor no fundo (força no globalAlpha).
-  const heatGrad = c0.createRadialGradient(s.cx, s.cy, 0, s.cx, s.cy, Math.max(s.w, s.h) * 0.7)
-  heatGrad.addColorStop(0, hexA(s.color, 1))
-  heatGrad.addColorStop(0.5, hexA(s.accent, 0.5))
-  heatGrad.addColorStop(1, hexA(s.accent, 0))
-  const ringMax = Math.max(s.w, s.h) * 0.5
-  return {
-    particles: s.budget,
-    draw(ctx, t) {
-      const fade = tailFade(t, s.durationMs)
-      const heat = window4(t, 0, 200, 1400, 2600) * 0.35
-      if (heat > 0) {
-        ctx.globalAlpha = heat
-        ctx.fillStyle = heatGrad
-        ctx.fillRect(0, 0, s.w, s.h)
-        ctx.globalAlpha = 1
-      }
-      ctx.globalCompositeOperation = 'lighter'
-      drawGlow(ctx, '#fbbf24', s.cx, s.cy, 260 + 140 * s.power, window4(t, 0, 80, 100, 600))
-      // Anel de choque rubi.
-      const ring = prog(t, 60, 900)
-      if (ring > 0 && ring < 1) {
-        ctx.beginPath()
-        ctx.arc(s.cx, s.cy, easeOut(ring) * ringMax, 0, Math.PI * 2)
-        ctx.lineWidth = 10 * (1 - ring) + 1
-        ctx.globalAlpha = 1 - ring
-        ctx.strokeStyle = s.color
-        ctx.stroke()
-        ctx.globalAlpha = 1
-      }
-      // Labaredas: cada uma nasce de novo embaixo enquanto o fogo dura.
-      const burning = 1 - prog(t, 1400, 2200)
-      if (burning > 0) {
-        for (const f of flames) {
-          if (t < f.offset * 0.15) continue
-          const lt = (t + f.offset) % f.life
-          const k = lt / f.life
-          const d = f.v * lt
-          const x = s.cx + f.cos * d * 1.3 + Math.sin(f.wob + t * 0.01) * 6
-          const y = baseY + f.sin * d - 0.00025 * lt * lt
-          drawGlow(ctx, colorAt(k), x, y, f.size * (1 - k * 0.7), (1 - k) * 0.85 * burning)
-        }
-      }
-      const lt = t - 80
-      if (lt >= 0) {
-        const drag = 1 - Math.exp(-lt / 350)
-        for (const e of embers) {
-          if (lt > e.life) continue
-          const x = s.cx + e.vx * 350 * drag + Math.sin(e.wob + lt * 0.004) * 14
-          const y = s.cy + e.vy * 350 * drag - e.rise * lt
-          const a = (1 - lt / e.life) * fade * (0.6 + 0.4 * Math.sin(lt * 0.03 + e.wob))
-          drawGlow(ctx, e.color, x, y, e.size * 4, a)
-        }
-      }
-      ctx.globalCompositeOperation = 'source-over'
     }
   }
 }
@@ -963,7 +871,7 @@ const BUILDERS: Record<MilestoneKind, Builder> = {
   vines: vinesScene,
   ripple: tideScene,
   crystals,
-  fire,
+  fire: emberScene,
   prism,
   blackhole,
   constellation,
@@ -977,7 +885,7 @@ export const IMPACT_MS: Record<MilestoneKind, number> = {
   vines: VINES_IMPACT_MS,
   ripple: TIDE_IMPACT_MS,
   crystals: 1400,
-  fire: 60,
+  fire: EMBER_IMPACT_MS,
   prism: 600,
   blackhole: 1900,
   constellation: 2000,
@@ -988,6 +896,7 @@ export const IMPACT_MS: Record<MilestoneKind, number> = {
 export const DRAWS_NUMBER: ReadonlySet<MilestoneKind> = new Set([
   'ripple',
   'crystals',
+  'fire',
   'constellation'
 ])
 
