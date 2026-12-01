@@ -9,10 +9,15 @@ import { PRIDE_COLORS } from './levelBadgeStyle'
 import { buildScene, DRAWS_NUMBER, IMPACT_MS, type SceneInput } from './milestoneScenes'
 import { BRAZIL_COLORS, brazilScene } from './brazilScene'
 import { JAGUAR_COLORS, JAGUAR_LEVEL, JAGUAR_MS, JAGUAR_TITLE_AT, jaguarScene, ROAR_AT } from './jaguarScene'
+import { LUMEN_TITLE_MS } from './lumenTimeline'
 import { prideScene } from './prideScene'
 import { RED_STAR_COLORS, redStarScene } from './redStarScene'
+import { GENESIS_TITLE_MS } from './genesisTimeline'
+import { GEODE_TITLE_MS } from './geodeTimeline'
+import { EMBER_TITLE_MS } from './emberTimeline'
 import { TIDE_TITLE_MS } from './tideTimeline'
 import { VINES_NUMBER_GRADIENT, VINES_TITLE_MS } from './vinesScene'
+import { VOID_TITLE_MS } from './voidTimeline'
 import { rng, type Scene } from './sceneKit'
 
 /** Nível com a cena do arco-íris do orgulho (decisão do dono). */
@@ -67,11 +72,11 @@ const TITLE_AT: Record<MilestoneKind, number> = {
   shockwave: 120,
   vines: VINES_TITLE_MS,
   ripple: TIDE_TITLE_MS,
-  crystals: 1500,
-  fire: 150,
-  prism: 700,
-  blackhole: 1950,
-  constellation: 2100,
+  crystals: GEODE_TITLE_MS,
+  fire: EMBER_TITLE_MS,
+  prism: LUMEN_TITLE_MS,
+  blackhole: VOID_TITLE_MS,
+  constellation: GENESIS_TITLE_MS,
   legendary: 650
 }
 

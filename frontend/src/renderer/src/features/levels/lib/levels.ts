@@ -161,11 +161,11 @@ const MILESTONE_INFO: Record<MilestoneKind, { title: string; durationMs: number 
   shockwave: { title: 'Onda dourada', durationMs: 2600 },
   vines: { title: 'Vinhas de esmeralda', durationMs: 3400 },
   ripple: { title: 'Maré de safira', durationMs: 4300 },
-  crystals: { title: 'Cristais de ametista', durationMs: 3800 },
-  fire: { title: 'Fogo de rubi', durationMs: 3200 },
-  prism: { title: 'Prisma de diamante', durationMs: 3400 },
-  blackhole: { title: 'Buraco negro', durationMs: 4000 },
-  constellation: { title: 'Constelação', durationMs: 4000 },
+  crystals: { title: 'Cristais de ametista', durationMs: 4900 },
+  fire: { title: 'Fogo de rubi', durationMs: 5100 },
+  prism: { title: 'Prisma de diamante', durationMs: 5500 },
+  blackhole: { title: 'Buraco negro', durationMs: 5900 },
+  constellation: { title: 'Constelação', durationMs: 6400 },
   legendary: { title: 'Lendário', durationMs: 4500 }
 }
 
