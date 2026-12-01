@@ -8,7 +8,7 @@ import DecorationGrid from './DecorationGrid'
 const noop = (): void => {}
 
 describe('DecorationGrid', () => {
-  it('renderiza busca, chips de categoria, card "Nenhum" e todas as 206 molduras paradas em repouso', () => {
+  it('renderiza busca, dropdown de categoria sempre visível (sem cards de categoria), card "Nenhum" e molduras paradas em repouso', () => {
     const html = renderToStaticMarkup(
       <DecorationGrid
         selectedId="fumaca_neon"
@@ -21,10 +21,12 @@ describe('DecorationGrid', () => {
       />
     )
     expect(html).toContain('placeholder="Buscar moldura..."')
-    expect(html).toContain('Todas')
+    expect(html).toContain('<select')
+    expect(html).toContain('Todas as categorias')
     expect(html).toContain('Animadas')
     expect(html).toContain('Lendas dos Animes')
     expect(html).toContain('Cultura Japonesa')
+    expect(html).not.toContain('role="tablist"')
     expect(html).toContain('Nenhum')
     expect(html).not.toContain('Usar padrão do perfil')
     expect(html).toContain('aria-label="Fumaça Neon" aria-pressed="true"')
@@ -35,7 +37,7 @@ describe('DecorationGrid', () => {
     expect(html).not.toContain('/api/decorations/a_portal_galactico?v=2"')
   })
 
-  it('filtra por busca, por categoria e exibe "Usar padrão do perfil" no modo servidor', () => {
+  it('filtra por busca, mantém o dropdown sem botão de voltar e exibe "Usar padrão do perfil" no modo servidor', () => {
     const html = renderToStaticMarkup(
       <DecorationGrid
         selectedId={null}
@@ -47,9 +49,30 @@ describe('DecorationGrid', () => {
         onSelect={noop}
       />
     )
+    expect(html).toContain('<select')
+    expect(html).toContain('selected=""')
     expect(html).toContain('Usar padrão do perfil')
     expect(html).toContain('aria-label="Chapéu de Palha"')
     expect(html).not.toContain('aria-label="Fumaça Neon"')
+    expect(html).not.toContain('role="tablist"')
+  })
+
+  it('mantém o dropdown visível ao selecionar uma categoria sem o card de voltar', () => {
+    const html = renderToStaticMarkup(
+      <DecorationGrid
+        selectedId={null}
+        allowInherit={false}
+        query=""
+        filter="animated"
+        onQueryChange={noop}
+        onFilterChange={noop}
+        onSelect={noop}
+      />
+    )
+    expect(html).toContain('<select')
+    expect(html).toContain('167 molduras')
+    expect(html).not.toContain('<button type="button" class="inline-flex')
+    expect(html).not.toContain('role="tablist"')
   })
 
   it('exibe mensagem vazia quando nenhuma moldura combina com a busca', () => {
