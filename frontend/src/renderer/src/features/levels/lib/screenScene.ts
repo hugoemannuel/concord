@@ -11,6 +11,7 @@ import { BRAZIL_COLORS, brazilScene } from './brazilScene'
 import { JAGUAR_COLORS, JAGUAR_LEVEL, JAGUAR_MS, JAGUAR_TITLE_AT, jaguarScene, ROAR_AT } from './jaguarScene'
 import { prideScene } from './prideScene'
 import { RED_STAR_COLORS, redStarScene } from './redStarScene'
+import { GEODE_TITLE_MS } from './geodeTimeline'
 import { TIDE_TITLE_MS } from './tideTimeline'
 import { VINES_NUMBER_GRADIENT, VINES_TITLE_MS } from './vinesScene'
 import { rng, type Scene } from './sceneKit'
@@ -67,7 +68,7 @@ const TITLE_AT: Record<MilestoneKind, number> = {
   shockwave: 120,
   vines: VINES_TITLE_MS,
   ripple: TIDE_TITLE_MS,
-  crystals: 1500,
+  crystals: GEODE_TITLE_MS,
   fire: 150,
   prism: 700,
   blackhole: 1950,

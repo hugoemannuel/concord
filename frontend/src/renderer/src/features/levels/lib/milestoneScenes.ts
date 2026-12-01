@@ -1,4 +1,5 @@
 import { RAINBOW, type MilestoneKind } from './levels'
+import { GEODE_IMPACT_MS, geodeScene } from './geodeScene'
 import { TIDE_IMPACT_MS, tideScene } from './tideScene'
 import { VINES_IMPACT_MS, vinesScene } from './vinesScene'
 import {
@@ -270,111 +271,6 @@ const shockwave: Builder = (s, r) => {
       }
       ctx.globalAlpha = 1
       ctx.globalCompositeOperation = 'source-over'
-    }
-  }
-}
-
-/** 50 · Ametista: cristais voam das bordas e montam o número, brilham e estilhaçam. */
-const crystals: Builder = (s, r, c0) => {
-  const glintN = Math.min(10, Math.floor(s.budget * 0.15))
-  const targets = textPoints(String(s.level), s.fontPx, s.budget - glintN, s.cx, s.cy, 'outline')
-  const far = Math.hypot(s.w, s.h) * 0.6
-  const shards = targets.map((p, i) => {
-    const a = r() * Math.PI * 2
-    return {
-      tx: p.x,
-      ty: p.y,
-      sx: s.cx + Math.cos(a) * far,
-      sy: s.cy + Math.sin(a) * far,
-      rot0: (r() - 0.5) * 8,
-      rot: (r() - 0.5) * 0.6,
-      size: s.fontPx * (0.045 + r() * 0.035),
-      delay: (i / Math.max(1, targets.length)) * 700 + r() * 150,
-      vx: (p.x - s.cx) * 0.004 + (r() - 0.5) * 0.4,
-      vy: (p.y - s.cy) * 0.004 - r() * 0.3,
-      spin: (r() - 0.5) * 0.02,
-      color: s.colors[i % s.colors.length]
-    }
-  })
-  const glints = Array.from({ length: glintN }, () => ({
-    x: s.cx + (r() - 0.5) * s.fontPx * 2.2,
-    y: s.cy + (r() - 0.5) * s.fontPx * 1.1,
-    t0: 1200 + r() * 1400,
-    size: 8 + r() * 10
-  }))
-  const shatter = s.durationMs * 0.7
-  const text = String(s.level)
-  const font = `900 ${s.fontPx}px system-ui, sans-serif`
-  // Vidro de ametista do número (força no globalAlpha).
-  const glassGrad = c0.createLinearGradient(0, s.cy - s.fontPx / 2, 0, s.cy + s.fontPx / 2)
-  glassGrad.addColorStop(0, hexA(WHITE, 0.55))
-  glassGrad.addColorStop(0.5, hexA(s.color, 0.5))
-  glassGrad.addColorStop(1, hexA(s.accent, 0.6))
-  return {
-    particles: shards.length + glints.length,
-    draw(ctx, t) {
-      const fade = tailFade(t, s.durationMs)
-      drawGlow(
-        ctx,
-        s.color,
-        s.cx,
-        s.cy,
-        s.fontPx * 1.6,
-        window4(t, 600, 1400, shatter, shatter + 300) * 0.55
-      )
-      const glass = window4(t, 1000, 1700, shatter - 100, shatter + 150) * fade
-      if (glass > 0) {
-        ctx.font = font
-        ctx.textAlign = 'center'
-        ctx.textBaseline = 'middle'
-        ctx.globalAlpha = glass
-        ctx.fillStyle = glassGrad
-        ctx.fillText(text, s.cx, s.cy)
-        ctx.globalAlpha = 1
-      }
-      const band = prog(t, 1500, 2300) // brilho que atravessa o número
-      const bandX = s.cx - s.fontPx * 1.5 + band * s.fontPx * 3
-      for (const sh of shards) {
-        const p = easeOutBack(prog(t, sh.delay, sh.delay + 900))
-        if (p <= 0) continue
-        let x = sh.sx + (sh.tx - sh.sx) * p
-        let y = sh.sy + (sh.ty - sh.sy) * p
-        let rot = sh.rot0 + (sh.rot - sh.rot0) * Math.min(1, p)
-        const lt = t - shatter
-        if (lt > 0) {
-          x += sh.vx * lt
-          y += sh.vy * lt + 0.0006 * lt * lt
-          rot += sh.spin * lt
-        }
-        const lit = band > 0 && band < 1 && Math.abs(x + (y - s.cy) * 0.5 - bandX) < s.fontPx * 0.25
-        const alpha = fade * Math.min(1, p * 2)
-        ctx.save()
-        ctx.translate(x, y)
-        ctx.rotate(rot)
-        ctx.globalAlpha = alpha
-        ctx.beginPath()
-        ctx.moveTo(0, -sh.size)
-        ctx.lineTo(sh.size * 0.6, sh.size * 0.2)
-        ctx.lineTo(0, sh.size * 0.9)
-        ctx.lineTo(-sh.size * 0.6, sh.size * 0.1)
-        ctx.closePath()
-        ctx.fillStyle = lit ? WHITE : sh.color
-        ctx.fill()
-        ctx.lineWidth = 1
-        ctx.strokeStyle = WHITE_LINE
-        ctx.stroke()
-        ctx.beginPath()
-        ctx.moveTo(0, -sh.size)
-        ctx.lineTo(0, sh.size * 0.9)
-        ctx.globalAlpha = alpha * 0.8
-        ctx.strokeStyle = s.accent
-        ctx.stroke()
-        ctx.restore()
-      }
-      for (const g of glints) {
-        const a = window4(t, g.t0, g.t0 + 150, g.t0 + 200, g.t0 + 600)
-        sparkle(ctx, g.x, g.y, g.size, WHITE, a * fade, t * 0.003)
-      }
     }
   }
 }
@@ -962,7 +858,7 @@ const BUILDERS: Record<MilestoneKind, Builder> = {
   shockwave,
   vines: vinesScene,
   ripple: tideScene,
-  crystals,
+  crystals: geodeScene,
   fire,
   prism,
   blackhole,
@@ -976,7 +872,7 @@ export const IMPACT_MS: Record<MilestoneKind, number> = {
   shockwave: 100,
   vines: VINES_IMPACT_MS,
   ripple: TIDE_IMPACT_MS,
-  crystals: 1400,
+  crystals: GEODE_IMPACT_MS,
   fire: 60,
   prism: 600,
   blackhole: 1900,
