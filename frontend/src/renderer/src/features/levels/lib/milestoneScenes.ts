@@ -1,4 +1,5 @@
-import { RAINBOW, type MilestoneKind } from './levels'
+import type { MilestoneKind } from './levels'
+import { APEX_IMPACT_MS, apexScene } from './apexScene'
 import { LUMEN_IMPACT_MS, lumenScene } from './lumenScene'
 import { GEODE_IMPACT_MS, geodeScene } from './geodeScene'
 import { EMBER_IMPACT_MS, emberScene } from './emberScene'
@@ -10,9 +11,7 @@ import {
   rng,
   prog,
   easeOut,
-  easeInOut,
   window4,
-  hexA,
   drawGlow,
   sparkle,
   type Scene
@@ -202,123 +201,6 @@ const shockwave: Builder = (s, r) => {
   }
 }
 
-/** 100 · Lendário: varrida de arco-íris, aurora, fogos de artifício e varrida final. */
-const legendary: Builder = (s, r, c0) => {
-  const rockets = Math.max(1, Math.min(5, Math.floor(s.budget / 8)))
-  const per = Math.max(0, Math.floor((s.budget - rockets) / rockets))
-  const shows = Array.from({ length: rockets }, (_, i) => ({
-    t0: 1000 + i * 480,
-    x0: s.w * (0.2 + r() * 0.6),
-    tx: s.w * (0.12 + ((i * 0.37 + r() * 0.2) % 1) * 0.76),
-    ty: s.h * (0.12 + r() * 0.25),
-    color: RAINBOW[i % RAINBOW.length],
-    sparks: Array.from({ length: per }, (_, k) => {
-      const a = (k / per) * Math.PI * 2 + r() * 0.2
-      return {
-        a,
-        cos: Math.cos(a),
-        sin: Math.sin(a),
-        v: 0.18 + r() * 0.12 + s.power * 0.05,
-        color: k % 3 === 0 ? WHITE : RAINBOW[(i + k) % RAINBOW.length]
-      }
-    })
-  }))
-  // Aurora: um gradiente de arco-íris na largura da tela (força no globalAlpha).
-  const auroraGrad = c0.createLinearGradient(0, 0, s.w, 0)
-  RAINBOW.forEach((c, i) => auroraGrad.addColorStop(i / (RAINBOW.length - 1), c))
-  const ribbonY = (x: number, t: number, k: number): number => {
-    const base = s.h * (0.18 + k * 0.1)
-    const amp = s.h * 0.06
-    return (
-      base +
-      Math.sin(x * 0.006 + t * 0.0012 * (k + 1) + k) * amp +
-      Math.sin(x * 0.013 - t * 0.002) * amp * 0.4
-    )
-  }
-  const ribbon = (ctx: CanvasRenderingContext2D, t: number, k: number): void => {
-    const height = s.h * (0.22 + k * 0.05)
-    ctx.beginPath()
-    ctx.moveTo(0, ribbonY(0, t, k))
-    for (let x = 0; x <= s.w; x += 24) ctx.lineTo(x, ribbonY(x, t, k))
-    for (let x = s.w; x >= 0; x -= 24) ctx.lineTo(x, ribbonY(x, t, k) + height)
-    ctx.closePath()
-    ctx.fill()
-  }
-  // Varrida: gradiente local (−bw…bw), movido com translate.
-  const bw = s.w * 0.45
-  const sweepGrad = c0.createLinearGradient(-bw, 0, bw, 0)
-  sweepGrad.addColorStop(0, hexA(RAINBOW[0], 0))
-  RAINBOW.forEach((c, i) => sweepGrad.addColorStop(0.2 + (i / RAINBOW.length) * 0.6, c))
-  sweepGrad.addColorStop(1, hexA(RAINBOW[4], 0))
-  const sweep = (ctx: CanvasRenderingContext2D, p: number, rtl: boolean, alpha: number): void => {
-    if (p <= 0 || p >= 1) return
-    const x = rtl ? s.w + bw - p * (s.w + bw * 2) : -bw + p * (s.w + bw * 2)
-    ctx.save()
-    ctx.transform(1, 0, -0.35, 1, s.h * 0.17, 0)
-    ctx.translate(x, 0)
-    ctx.globalAlpha = alpha
-    ctx.fillStyle = sweepGrad
-    ctx.fillRect(-bw, 0, bw * 2, s.h)
-    ctx.restore()
-  }
-  return {
-    particles: rockets + rockets * per,
-    draw(ctx, t) {
-      const fade = tailFade(t, s.durationMs)
-      ctx.globalCompositeOperation = 'lighter'
-      sweep(ctx, easeInOut(prog(t, 0, 900)), false, 0.35)
-      const aurora = window4(t, 300, 1200, 3400, 4300) * 0.13
-      if (aurora > 0) {
-        ctx.globalAlpha = aurora
-        ctx.fillStyle = auroraGrad
-        for (let k = 0; k < 3; k++) ribbon(ctx, t, k)
-        ctx.globalAlpha = 1
-      }
-      drawGlow(ctx, WHITE, s.cx, s.cy, 280 + 120 * s.power, window4(t, 350, 650, 700, 1500) * 0.6)
-      for (const f of shows) {
-        const climb = prog(t, f.t0, f.t0 + 450)
-        if (climb <= 0) continue
-        if (climb < 1) {
-          const e = easeOut(climb)
-          const x = f.x0 + (f.tx - f.x0) * e
-          const y = s.h + 10 + (f.ty - s.h - 10) * e
-          drawGlow(ctx, f.color, x, y, 10, 1)
-          ctx.beginPath()
-          ctx.moveTo(x, y)
-          ctx.lineTo(x - (f.tx - f.x0) * 0.05, y + 40)
-          ctx.lineWidth = 2
-          ctx.globalAlpha = 0.6
-          ctx.strokeStyle = f.color
-          ctx.stroke()
-          ctx.globalAlpha = 1
-          continue
-        }
-        const lt = t - f.t0 - 450
-        if (lt > 1600) continue
-        drawGlow(ctx, f.color, f.tx, f.ty, 90, window4(lt, 0, 40, 60, 400))
-        const a = (1 - lt / 1600) * fade
-        const d = 1000 * (1 - Math.exp(-lt / 450))
-        const fall = 0.00004 * lt * lt
-        for (const sp of f.sparks) {
-          const flicker = lt > 900 ? 0.5 + 0.5 * Math.sin(lt * 0.05 + sp.a * 10) : 1
-          drawGlow(
-            ctx,
-            sp.color,
-            f.tx + sp.cos * sp.v * d,
-            f.ty + sp.sin * sp.v * d + fall,
-            6,
-            a * flicker
-          )
-        }
-      }
-      // Varrida final de luz, da direita para a esquerda.
-      sweep(ctx, easeInOut(prog(t, 3300, 4300)), true, 0.28)
-      ctx.globalAlpha = 1
-      ctx.globalCompositeOperation = 'source-over'
-    }
-  }
-}
-
 const BUILDERS: Record<MilestoneKind, Builder> = {
   coins,
   shockwave,
@@ -329,7 +211,7 @@ const BUILDERS: Record<MilestoneKind, Builder> = {
   prism: lumenScene,
   blackhole: voidScene,
   constellation: genesisScene,
-  legendary
+  legendary: apexScene
 }
 
 /** Instante (ms) do "impacto" de cada cena, quando a faixa/overlay treme. */
@@ -343,7 +225,7 @@ export const IMPACT_MS: Record<MilestoneKind, number> = {
   prism: LUMEN_IMPACT_MS,
   blackhole: VOID_IMPACT_MS,
   constellation: GENESIS_IMPACT_MS,
-  legendary: 1450
+  legendary: APEX_IMPACT_MS
 }
 
 /** Cenas que desenham o próprio número (o título em DOM só deixa o espaço). */
@@ -353,7 +235,8 @@ export const DRAWS_NUMBER: ReadonlySet<MilestoneKind> = new Set([
   'prism',
   'blackhole',
   'fire',
-  'constellation'
+  'constellation',
+  'legendary'
 ])
 
 /**
