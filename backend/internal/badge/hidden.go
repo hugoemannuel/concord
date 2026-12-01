@@ -51,6 +51,8 @@ func closedFor(key string, s Stats) bool {
 	switch key {
 	case "criador": // só dos devs
 		return true
+	case "batismo": // só uma pessoa (quem sugeriu o nome vencedor): não vale contar para todos
+		return true
 	case "fundador": // Pioneiro: quem entrou depois do corte nunca terá
 		return !isFounder(s.CreatedAt)
 	case "top10": // as 10 vagas acabaram

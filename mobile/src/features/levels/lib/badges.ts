@@ -56,6 +56,8 @@ function voteText(category: string | undefined): string {
   return `${voteName(category)} no segundo turno`
 }
 const BIRTHDAY_TEXT = 'Comemorou o aniversário na Salinha'
+/** Padrinho do Nome: sugeriu o nome que venceu a votação do novo nome. */
+const NAME_VOTE_TEXT = 'Sugeriu o nome vencedor'
 
 function birthdayText(value: number): string {
   return value > 0 ? 'Hoje é o seu aniversário!' : BIRTHDAY_TEXT
@@ -122,7 +124,8 @@ const STAT_TEXT: Partial<Record<BadgeUnit, (b: Badge, value: number) => string>>
   firsts: (_, value) => `Primeira mensagem de ${plural(value, 'servidor', 'servidores')}`,
   founder: () => FOUNDER_TEXT,
   dev: () => DEV_TEXT,
-  vote: (b) => voteText(b.category)
+  vote: (b) => voteText(b.category),
+  name_vote: () => NAME_VOTE_TEXT
 }
 
 /** A estatística da linha "798 horas em call • Desbloqueado em … • RARO". */
@@ -137,7 +140,8 @@ const PUBLIC_FIXED_TEXT: Partial<Record<BadgeUnit, (b: Badge) => string>> = {
   dev: () => DEV_TEXT,
   vote: (b) => voteText(b.category),
   rank: (b) => rankText(b.value),
-  birthday: () => BIRTHDAY_TEXT
+  birthday: () => BIRTHDAY_TEXT,
+  name_vote: () => NAME_VOTE_TEXT
 }
 
 /** O que vem antes do número no perfil dos outros ("Primeira mensagem de 3+ servidores"). */
@@ -185,7 +189,8 @@ const THRESHOLD_TEXT: Partial<Record<BadgeUnit, (threshold: number, category?: s
   // Corte do backend: contas criadas antes de 01/11/2026.
   founder: () => 'Até 31/10/26',
   dev: () => DEV_ONLY,
-  vote: (_, category) => voteName(category)
+  vote: (_, category) => voteName(category),
+  name_vote: () => 'Nome vencedor'
 }
 
 /** Rótulo de um degrau da escada: "1 hora", "3 meses", "2.000 mensagens". */
