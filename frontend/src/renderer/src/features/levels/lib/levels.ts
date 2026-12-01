@@ -163,7 +163,7 @@ const MILESTONE_INFO: Record<MilestoneKind, { title: string; durationMs: number 
   ripple: { title: 'Maré de safira', durationMs: 4300 },
   crystals: { title: 'Cristais de ametista', durationMs: 3800 },
   fire: { title: 'Fogo de rubi', durationMs: 3200 },
-  prism: { title: 'Prisma de diamante', durationMs: 3400 },
+  prism: { title: 'Prisma de diamante', durationMs: 5500 },
   blackhole: { title: 'Buraco negro', durationMs: 4000 },
   constellation: { title: 'Constelação', durationMs: 4000 },
   legendary: { title: 'Lendário', durationMs: 4500 }
