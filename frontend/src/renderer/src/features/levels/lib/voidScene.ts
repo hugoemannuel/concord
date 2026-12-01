@@ -62,7 +62,7 @@ function redshift(ctx: CanvasRenderingContext2D, st: VoidStage, t: number): void
   const k = redshiftAt(t)
   if (k <= 0.002) return
   ctx.globalCompositeOperation = 'multiply'
-  ctx.globalAlpha = 0.72 * k
+  ctx.globalAlpha = 0.95 * k
   ctx.fillStyle = '#ff4a22'
   ctx.fillRect(0, 0, st.w, st.h)
   ctx.globalCompositeOperation = 'source-over'
@@ -122,8 +122,10 @@ export function voidScene(s: SceneInput, r: () => number, c0: CanvasRenderingCon
     ctx.globalCompositeOperation = 'source-over'
     look.size = form
     look.spin = t * 0.0028
-    look.disk = diskAt(t)
-    look.ring = prog(t, RING_FROM, RING_FROM + 400)
+    // Na queda a luz do disco e do anel baixa um pouco (senão estoura num borrão).
+    const dim = 1 - 0.55 * fall
+    look.disk = diskAt(t) * dim
+    look.ring = prog(t, RING_FROM, RING_FROM + 400) * dim
     look.jets = jetsAt(t)
     look.jetLen = jetsAt(t)
     drawHoleBack(ctx, st, art, look)

@@ -38,8 +38,22 @@ function makeShards(bodies: Bodies, r: () => number): Sprite[] {
         g.closePath()
         g.save()
         g.clip()
+        // Rocha escura com um pouco do mar e das nuvens, queimando do lado de baixo.
+        g.fillStyle = '#15122a'
+        g.fillRect(-size, -size, size * 2, size * 2)
+        g.globalAlpha = 0.45
         if (src.canvas) g.drawImage(src.canvas, src.x - ox, src.y - oy, src.w, src.h)
+        g.globalAlpha = 1
+        const burn = g.createLinearGradient(0, -size / 2, 0, size / 2)
+        burn.addColorStop(0, 'rgba(255,154,60,0)')
+        burn.addColorStop(0.7, 'rgba(255,154,60,.25)')
+        burn.addColorStop(1, 'rgba(255,244,220,.9)')
+        g.fillStyle = burn
+        g.fillRect(-size, -size, size * 2, size * 2)
         g.restore()
+        g.strokeStyle = 'rgba(255,196,120,.8)'
+        g.lineWidth = Math.max(1, size * 0.025)
+        g.stroke()
       })
     )
   }

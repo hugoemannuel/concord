@@ -34,6 +34,7 @@ export interface VoidArt {
   white: Sprite
   pale: Sprite
   hot: Sprite
+  indigo: Sprite
   /** Fundo do espaço, centrado no buraco. */
   space: CanvasGradient
 }
@@ -252,6 +253,7 @@ export function makeVoidArt(st: VoidStage, r: () => number, c0: CanvasRenderingC
     white: makeBloom('#ffffff'),
     pale: makeBloom(PALE),
     hot: makeBloom(ORANGE),
+    indigo: makeBloom(INDIGO),
     space
   }
 }

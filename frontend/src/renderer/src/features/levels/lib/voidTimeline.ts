@@ -112,7 +112,7 @@ export const tunnelAt = (t: number): number => prog(t, TUNNEL_FROM, WHITE_HOLE_M
 /** Pulsos de cor invertida (0–1). */
 export function invertAt(t: number): number {
   let v = 0
-  for (const b of INVERT_BEATS) v = Math.max(v, window4(t, b, b + 12, b + 40, b + 100))
+  for (const b of INVERT_BEATS) v = Math.max(v, window4(t, b, b + 8, b + 55, b + 75))
   return v
 }
 
@@ -122,7 +122,7 @@ export const whiteAt = (t: number): number =>
 
 /** Clarão do quasar (o maior), atrás do número. */
 export const quasarFlashAt = (t: number): number =>
-  window4(t, QUASAR_MS - 10, QUASAR_MS, QUASAR_MS + 45, QUASAR_MS + 320)
+  window4(t, QUASAR_MS - 10, QUASAR_MS, QUASAR_MS + 40, QUASAR_MS + 200) ** 2
 
 /** Força do tremor dentro do canvas (os dois impactos que o overlay não treme). */
 export function shakeAt(t: number): number {

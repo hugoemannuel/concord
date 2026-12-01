@@ -1,5 +1,5 @@
 import { hexA } from './sceneKit'
-import { bloom, DEEP, EMBER, HOT, INDIGO, ORANGE, PALE, type VoidArt } from './voidArt'
+import { bloom, EMBER, HOT, INDIGO, ORANGE, PALE, type VoidArt } from './voidArt'
 import type { Motes } from './voidMotes'
 import type { VoidStage } from './voidStage'
 import { invertAt, pointBurstAt, TUNNEL_FROM, tunnelAt, WHITE_HOLE_MS } from './voidTimeline'
@@ -15,11 +15,10 @@ import { invertAt, pointBurstAt, TUNNEL_FROM, tunnelAt, WHITE_HOLE_MS } from './
 
 const RINGS = 12
 const LONGS = 10
-const BANDS = 6
+const CLOUDS = 12
 const WALLS = 150
 const DEPTH = 9
 const WALL_COLORS = ['#ffffff', PALE, INDIGO, ORANGE, '#fde7c4', PALE, '#c7d2fe', EMBER] as const
-const BAND_COLORS = [DEEP, INDIGO, EMBER, DEEP, '#4c1d95', INDIGO] as const
 
 export interface Tunnel {
   /** Riscos da parede: ângulo, fase, comprimento, raio relativo, largura, cor. */
@@ -39,7 +38,7 @@ export function makeTunnel(st: VoidStage, r: () => number, c0: CanvasRenderingCo
   const f = (n: number): Float32Array => new Float32Array(n)
   const tn: Tunnel = {
     wa: f(WALLS), wz: f(WALLS), wl: f(WALLS), wr: f(WALLS), ww: f(WALLS), wc: new Uint8Array(WALLS),
-    arcA: f(RINGS + BANDS), arcL: f(RINGS + BANDS),
+    arcA: f(RINGS), arcL: f(RINGS),
     back: c0.createRadialGradient(0, 0, 0, 0, 0, st.reach)
   }
   for (let i = 0; i < WALLS; i++) {
@@ -50,16 +49,16 @@ export function makeTunnel(st: VoidStage, r: () => number, c0: CanvasRenderingCo
     tn.ww[i] = (0.5 + r() * 1.8) * st.unit
     tn.wc[i] = Math.floor(r() * WALL_COLORS.length)
   }
-  for (let i = 0; i < RINGS + BANDS; i++) {
+  for (let i = 0; i < RINGS; i++) {
     tn.arcA[i] = r() * Math.PI * 2
     tn.arcL[i] = Math.PI * (0.45 + r() * 0.95)
   }
   tn.back.addColorStop(0, hexA('#ffffff', 1))
   tn.back.addColorStop(0.025, hexA(PALE, 0.9))
   tn.back.addColorStop(0.09, hexA('#0c0826', 1))
-  tn.back.addColorStop(0.45, hexA('#1a1150', 1))
-  tn.back.addColorStop(0.8, hexA('#0d0a2a', 1))
-  tn.back.addColorStop(1, hexA('#030208', 1))
+  tn.back.addColorStop(0.4, hexA('#1a1150', 1))
+  tn.back.addColorStop(0.75, hexA('#130d3d', 1))
+  tn.back.addColorStop(1, hexA('#0b0826', 1))
   return tn
 }
 
@@ -78,7 +77,22 @@ const wallR = (st: VoidStage, z: number): number => (st.reach * 0.3) / z
 /** Torção do tubo: espiral logarítmica que gira com o tempo. */
 const twist = (z: number, spin: number): number => 1.15 * Math.log(z) + spin
 
-const wrap = (v: number): number => ((v % DEPTH) + DEPTH) % DEPTH
+const Z0 = 0.22
+const LOG_SPAN = Math.log(DEPTH / Z0)
+const frac = (v: number): number => v - Math.floor(v)
+
+/**
+ * Profundidade de quem está na fase `phase` (0–1) depois de andar `move`: o
+ * caminho é em escala log (acelera chegando perto, como numa viagem de
+ * verdade) e as peças ficam espalhadas pela tela toda. `fade` some nas pontas.
+ */
+function depth(phase: number, move: number, out: Float32Array): void {
+  const f = frac(phase + move)
+  out[0] = Z0 * Math.exp(LOG_SPAN * (1 - f))
+  out[1] = Math.min(1, f / 0.15) * Math.min(1, (1 - f) / 0.08)
+}
+
+const dz = new Float32Array(2)
 
 /**
  * Riscos de luz correndo pela parede de um tubo centrado em (x, y): perto da
@@ -98,11 +112,12 @@ export function drawWallStreaks(
   ctx.globalCompositeOperation = 'lighter'
   ctx.lineCap = 'round'
   for (let i = 0; i < WALLS; i++) {
-    const z = 0.22 + wrap(tn.wz[i] * DEPTH - move * (0.8 + tn.wz[i] * 0.5))
-    const z2 = z + tn.wl[i] * (0.4 + z * 0.25)
+    depth(tn.wz[i], move * (0.8 + tn.wz[i] * 0.4), dz)
+    const z = dz[0]
+    const z2 = z * (1.25 + tn.wl[i] * 0.5)
     const zm = (z + z2) / 2
     const k = tn.wr[i]
-    ctx.globalAlpha = alpha * Math.min(1, z / 0.5) * Math.min(1, (DEPTH - z) / 3)
+    ctx.globalAlpha = alpha * dz[1]
     ctx.strokeStyle = WALL_COLORS[tn.wc[i]]
     ctx.lineWidth = tn.ww[i] * Math.min(4, 1.3 / Math.sqrt(z))
     const a1 = tn.wa[i] + twist(z, spin)
@@ -120,25 +135,26 @@ export function drawWallStreaks(
   ctx.globalCompositeOperation = 'source-over'
 }
 
-/** Faixas largas de brilho (as paredes de luz) e a malha: arcos partidos e espirais. */
+/** Nuvens de luz grudadas na parede (a luz dobrada), passando pela câmera. */
+function drawClouds(ctx: CanvasRenderingContext2D, st: VoidStage, art: VoidArt, tn: Tunnel, move: number, spin: number): void {
+  ctx.globalCompositeOperation = 'lighter'
+  for (let i = 0; i < CLOUDS; i++) {
+    depth(i / CLOUDS + tn.arcA[i] * 0.01, move * 0.7, dz)
+    const rad = wallR(st, dz[0])
+    const a = tn.arcA[i] + twist(dz[0], spin) * 0.8
+    const sp = i % 3 === 0 ? art.hot : i % 3 === 1 ? art.pale : art.indigo
+    bloom(ctx, sp, vp[0] + Math.cos(a) * rad, vp[1] + Math.sin(a) * rad, rad * 0.75, 0.22 * dz[1])
+  }
+}
+
+/** A malha virada tubo: arcos partidos vindo na direção da câmera e linhas em espiral. */
 function drawMesh(ctx: CanvasRenderingContext2D, st: VoidStage, tn: Tunnel, move: number, spin: number): void {
   ctx.globalCompositeOperation = 'lighter'
-  ctx.lineCap = 'butt'
-  for (let i = 0; i < BANDS; i++) {
-    const z = 0.5 + wrap((i / BANDS) * DEPTH - move * 0.7)
-    const rad = wallR(st, z)
-    ctx.globalAlpha = 0.08 * Math.min(1, z / 1.2) * Math.min(1, (DEPTH - z) / 3)
-    ctx.strokeStyle = BAND_COLORS[i]
-    ctx.lineWidth = rad * 0.55
-    const a = tn.arcA[RINGS + i] + twist(z, spin) * 0.6
-    ctx.beginPath()
-    ctx.arc(vp[0], vp[1], rad, a, a + tn.arcL[RINGS + i] * 1.3)
-    ctx.stroke()
-  }
   ctx.lineCap = 'round'
   for (let i = 0; i < RINGS; i++) {
-    const z = 0.35 + wrap((i / RINGS) * DEPTH - move)
-    ctx.globalAlpha = Math.min(1, z / 0.9) * Math.min(1, (DEPTH - z) / 3) * 0.75
+    depth(i / RINGS, move, dz)
+    const z = dz[0]
+    ctx.globalAlpha = dz[1] * 0.75
     ctx.strokeStyle = i % 4 === 0 ? ORANGE : i % 4 === 2 ? '#ffffff' : PALE
     ctx.lineWidth = Math.max(0.8, (2.4 * st.unit) / Math.sqrt(z))
     const a = tn.arcA[i] + twist(z, spin)
@@ -148,11 +164,11 @@ function drawMesh(ctx: CanvasRenderingContext2D, st: VoidStage, tn: Tunnel, move
   }
   ctx.strokeStyle = PALE
   ctx.lineWidth = Math.max(0.7, st.unit * 1.1)
+  ctx.globalAlpha = 0.3
   for (let j = 0; j < LONGS; j++) {
-    ctx.globalAlpha = 0.3
     ctx.beginPath()
-    for (let k = 0; k <= 18; k++) {
-      const z = 0.3 * (DEPTH / 0.3) ** (k / 18)
+    for (let k = 0; k <= 36; k++) {
+      const z = 0.3 * (DEPTH / 0.3) ** (k / 36)
       const a = (j / LONGS) * Math.PI * 2 + twist(z, spin)
       const rad = wallR(st, z)
       if (k === 0) ctx.moveTo(vp[0] + Math.cos(a) * rad, vp[1] + Math.sin(a) * rad)
@@ -166,12 +182,13 @@ function drawMesh(ctx: CanvasRenderingContext2D, st: VoidStage, tn: Tunnel, move
 /** As estrelas viram riscos compridos e quentes voando pela parede. */
 function drawStars(ctx: CanvasRenderingContext2D, st: VoidStage, m: Motes, move: number, spin: number): void {
   for (let i = 0; i < m.n; i++) {
-    const z = 0.25 + wrap(m.tz[i] * DEPTH - move * (1.4 + m.tz[i]))
-    const z2 = z + 0.6 + z * 0.4
+    depth(m.tz[i], move * (1.3 + m.tz[i] * 0.6), dz)
+    const z = dz[0]
+    const z2 = z * 1.9
     const a = m.ta[i] + twist(z, spin)
     const a2 = m.ta[i] + twist(z2, spin)
     const k = 0.5 + m.tz[i] * 0.45
-    ctx.globalAlpha = Math.min(1, z / 0.6) * Math.min(1, (DEPTH - z) / 4)
+    ctx.globalAlpha = dz[1]
     ctx.strokeStyle = i % 3 === 0 ? HOT : i % 3 === 1 ? '#ffffff' : ORANGE
     ctx.lineWidth = m.size[i] * Math.min(3, 1.5 / Math.sqrt(z))
     ctx.beginPath()
@@ -185,7 +202,7 @@ export function drawTunnel(ctx: CanvasRenderingContext2D, st: VoidStage, art: Vo
   if (t < TUNNEL_FROM || t >= WHITE_HOLE_MS) return
   const travel = tunnelAt(t)
   const lt = t - TUNNEL_FROM
-  const move = lt * 0.0032 + travel ** 2.5 * 6
+  const move = lt * 0.0007 + travel ** 2.5 * 1.2
   const spin = lt * 0.0012
   vanish(st, t, vp)
   ctx.save()
@@ -193,6 +210,7 @@ export function drawTunnel(ctx: CanvasRenderingContext2D, st: VoidStage, art: Vo
   ctx.fillStyle = tn.back
   ctx.fillRect(-st.w * 2, -st.h * 2, st.w * 4, st.h * 4)
   ctx.restore()
+  drawClouds(ctx, st, art, tn, move, spin)
   drawMesh(ctx, st, tn, move, spin)
   drawWallStreaks(ctx, st, tn, vp[0], vp[1], move, spin, 1)
   ctx.globalCompositeOperation = 'lighter'
