@@ -12,6 +12,7 @@ import { JAGUAR_COLORS, JAGUAR_LEVEL, JAGUAR_MS, JAGUAR_TITLE_AT, jaguarScene, R
 import { LUMEN_TITLE_MS } from './lumenTimeline'
 import { prideScene } from './prideScene'
 import { RED_STAR_COLORS, redStarScene } from './redStarScene'
+import { GENESIS_TITLE_MS } from './genesisTimeline'
 import { TIDE_TITLE_MS } from './tideTimeline'
 import { VINES_NUMBER_GRADIENT, VINES_TITLE_MS } from './vinesScene'
 import { VOID_TITLE_MS } from './voidTimeline'
@@ -73,7 +74,7 @@ const TITLE_AT: Record<MilestoneKind, number> = {
   fire: 150,
   prism: LUMEN_TITLE_MS,
   blackhole: VOID_TITLE_MS,
-  constellation: 2100,
+  constellation: GENESIS_TITLE_MS,
   legendary: 650
 }
 

@@ -96,11 +96,16 @@ export const MILESTONE_JINGLES = {
     glide(110, 900, 2.8, 0.2, 0.2, 'triangle'),
     ...chord([C6, G6, C7], 2.8, 0.2, 0.1)
   ],
-  // 90, Celestial: celesta piscando como estrelas e acorde suave.
+  // 90, Celestial ("Gênese"): três batidas no escuro, cada uma mais forte, o
+  // Big Bang (0,6 s, com o tremor), o vento das galáxias subindo e a celesta
+  // das constelações acendendo (até 3 s, como os outros jingles).
   'milestone-constellation': [
-    ...run([E6, G6, C7, A6, D7, G6, E7, C7], 0, 0.15, 0.35, 0.25),
-    ...chord([C6, E6, G6], 1.45, 1.0, 0.2),
-    soft(G7, 1.6, 0.7, 0.1)
+    ...[0.11, 0.28, 0.43].map((at, i) => soft(A2, at, 0.14, 0.12 + 0.06 * i)),
+    glide(160, 40, 0.6, 0.7, 0.3),
+    soft(C7, 0.6, 0.5, 0.1),
+    glide(220, 880, 0.85, 1.1, 0.08, 'triangle'),
+    ...run([E6, G6, C7, A6, D7], 2.0, 0.17, 0.3, 0.2),
+    soft(G7, 2.4, 0.55, 0.08)
   ],
   // 100, Lendário: fanfarra "tã-tã-tã-tãããã" que sobe e acorde grande.
   'milestone-legendary': [
