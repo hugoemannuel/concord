@@ -1,9 +1,9 @@
 import { RAINBOW, type MilestoneKind } from './levels'
 import { TIDE_IMPACT_MS, tideScene } from './tideScene'
 import { VINES_IMPACT_MS, vinesScene } from './vinesScene'
+import { GENESIS_IMPACT_MS, genesisScene } from './genesisScene'
 import {
   rng,
-  clamp01,
   prog,
   easeOut,
   easeIn,
@@ -87,28 +87,6 @@ function textPoints(
   const out: { x: number; y: number }[] = []
   const stride = found.length / count
   for (let i = 0; i < count; i++) out.push(found[Math.floor(i * stride)])
-  return out
-}
-
-/** Ordena os pontos como um caminho (vizinho mais próximo), para ligar as estrelas. */
-function pathOrder(points: { x: number; y: number }[]): { x: number; y: number }[] {
-  if (points.length < 3) return points
-  const left = points.slice()
-  left.sort((a, b) => a.x - b.x)
-  const out = [left.shift()!]
-  while (left.length) {
-    const last = out[out.length - 1]
-    let best = 0
-    let bestD = Infinity
-    for (let i = 0; i < left.length; i++) {
-      const d = (left[i].x - last.x) ** 2 + (left[i].y - last.y) ** 2
-      if (d < bestD) {
-        bestD = d
-        best = i
-      }
-    }
-    out.push(left.splice(best, 1)[0])
-  }
   return out
 }
 
@@ -730,116 +708,6 @@ const blackhole: Builder = (s, r, c0) => {
   }
 }
 
-/** 90 · Celestial: o céu escurece e estrelas desenham o número, ligadas por linhas. */
-const constellation: Builder = (s, r, c0) => {
-  const shootingN = 2
-  const bgN = Math.floor(s.budget * 0.3)
-  const starN = s.budget - bgN - shootingN
-  // Contorno denso em ordem (segue o traço) e depois uma estrela a cada tanto.
-  const contour = pathOrder(textPoints(String(s.level), s.fontPx, Infinity, s.cx, s.cy, 'outline'))
-  const stride = Math.max(1, contour.length / Math.max(1, starN))
-  const stars = Array.from(
-    { length: Math.min(starN, contour.length) },
-    (_, i) => contour[Math.floor(i * stride)]
-  )
-  const gap = Math.max(s.fontPx * 0.12, (s.fontPx / 40) * stride * 2.2)
-  // Quais vizinhas se ligam (decidido uma vez, não a cada quadro).
-  const linked = stars.map(
-    (st, i) => i > 0 && Math.hypot(st.x - stars[i - 1].x, st.y - stars[i - 1].y) <= gap
-  )
-  const bg = Array.from({ length: bgN }, () => ({
-    x: r() * s.w,
-    y: r() * s.h,
-    size: 1 + r() * 2,
-    tw: r() * Math.PI * 2
-  }))
-  const shooting = Array.from({ length: shootingN }, (_, i) => ({
-    x0: s.w * (0.1 + r() * 0.3),
-    y0: s.h * (0.08 + r() * 0.15),
-    t0: 2000 + i * 500
-  }))
-  const drawStart = 350
-  const drawSpan = 1700
-  const at = (i: number): number => drawStart + (i / Math.max(1, stars.length)) * drawSpan
-  // Céu (força no globalAlpha) e rastro da estrela cadente (local, com translate).
-  const nightGrad = c0.createRadialGradient(s.cx, s.cy, 0, s.cx, s.cy, Math.max(s.w, s.h) * 0.8)
-  nightGrad.addColorStop(0, 'rgb(20,14,48)')
-  nightGrad.addColorStop(1, 'rgb(6,4,20)')
-  const trail = c0.createLinearGradient(-120, -60, 0, 0)
-  trail.addColorStop(0, hexA(WHITE, 0))
-  trail.addColorStop(1, hexA(WHITE, 0.95))
-  return {
-    particles: stars.length + bg.length + shooting.length,
-    draw(ctx, t) {
-      const fade = tailFade(t, s.durationMs)
-      const night = window4(t, 0, 500, s.durationMs * 0.75, s.durationMs) * 0.55
-      if (night > 0) {
-        ctx.globalAlpha = night
-        ctx.fillStyle = nightGrad
-        ctx.fillRect(0, 0, s.w, s.h)
-        ctx.fillStyle = WHITE
-        for (const b of bg) {
-          ctx.globalAlpha = clamp01(
-            (0.4 + 0.6 * Math.abs(Math.sin(b.tw + t * 0.004))) * night * 1.6
-          )
-          ctx.fillRect(b.x, b.y, b.size, b.size)
-        }
-      }
-      // Linhas ligando estrela com estrela (só as vizinhas, nada de pular dígito).
-      ctx.lineWidth = 1.5
-      ctx.globalAlpha = 0.55 * fade
-      ctx.strokeStyle = s.color
-      for (let i = 1; i < stars.length; i++) {
-        if (!linked[i]) continue
-        const p = prog(t, at(i - 1), at(i))
-        if (p <= 0) continue
-        const a = stars[i - 1]
-        const b = stars[i]
-        ctx.beginPath()
-        ctx.moveTo(a.x, a.y)
-        ctx.lineTo(a.x + (b.x - a.x) * p, a.y + (b.y - a.y) * p)
-        ctx.stroke()
-      }
-      ctx.globalAlpha = 1
-      ctx.globalCompositeOperation = 'lighter'
-      const lift = prog(t, s.durationMs * 0.78, s.durationMs) * 30
-      for (let i = 0; i < stars.length; i++) {
-        const p = prog(t, at(i), at(i) + 250)
-        if (p <= 0) continue
-        const st = stars[i]
-        const pulse = 0.75 + 0.25 * Math.sin(t * 0.006 + i)
-        drawGlow(
-          ctx,
-          i % 3 ? s.color : s.accent,
-          st.x,
-          st.y - lift,
-          9 * easeOutBack(p) * pulse,
-          fade
-        )
-        sparkle(ctx, st.x, st.y - lift, 5 * p * pulse, WHITE, fade)
-      }
-      for (const sh of shooting) {
-        const p = prog(t, sh.t0, sh.t0 + 700)
-        if (p <= 0 || p >= 1) continue
-        const x = sh.x0 + p * s.w * 0.5
-        const y = sh.y0 + p * s.h * 0.25
-        ctx.save()
-        ctx.translate(x, y)
-        ctx.beginPath()
-        ctx.moveTo(-120, -60)
-        ctx.lineTo(0, 0)
-        ctx.lineWidth = 2
-        ctx.globalAlpha = 1 - p
-        ctx.strokeStyle = trail
-        ctx.stroke()
-        ctx.restore()
-        drawGlow(ctx, s.color, x, y, 14, 1 - p)
-      }
-      ctx.globalCompositeOperation = 'source-over'
-    }
-  }
-}
-
 /** 100 · Lendário: varrida de arco-íris, aurora, fogos de artifício e varrida final. */
 const legendary: Builder = (s, r, c0) => {
   const rockets = Math.max(1, Math.min(5, Math.floor(s.budget / 8)))
@@ -966,7 +834,7 @@ const BUILDERS: Record<MilestoneKind, Builder> = {
   fire,
   prism,
   blackhole,
-  constellation,
+  constellation: genesisScene,
   legendary
 }
 
@@ -980,7 +848,7 @@ export const IMPACT_MS: Record<MilestoneKind, number> = {
   fire: 60,
   prism: 600,
   blackhole: 1900,
-  constellation: 2000,
+  constellation: GENESIS_IMPACT_MS,
   legendary: 1450
 }
 
