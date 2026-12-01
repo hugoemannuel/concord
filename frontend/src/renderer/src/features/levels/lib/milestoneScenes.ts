@@ -1,5 +1,5 @@
 import { RAINBOW, type MilestoneKind } from './levels'
-import { RIPPLE_IMPACT_MS, rippleScene } from './rippleScene'
+import { TIDE_IMPACT_MS, tideScene } from './tideScene'
 import { VINES_IMPACT_MS, vinesScene } from './vinesScene'
 import {
   rng,
@@ -961,7 +961,7 @@ const BUILDERS: Record<MilestoneKind, Builder> = {
   coins,
   shockwave,
   vines: vinesScene,
-  ripple: rippleScene,
+  ripple: tideScene,
   crystals,
   fire,
   prism,
@@ -975,7 +975,7 @@ export const IMPACT_MS: Record<MilestoneKind, number> = {
   coins: 0,
   shockwave: 100,
   vines: VINES_IMPACT_MS,
-  ripple: RIPPLE_IMPACT_MS,
+  ripple: TIDE_IMPACT_MS,
   crystals: 1400,
   fire: 60,
   prism: 600,
@@ -985,7 +985,11 @@ export const IMPACT_MS: Record<MilestoneKind, number> = {
 }
 
 /** Cenas que desenham o próprio número (o título em DOM só deixa o espaço). */
-export const DRAWS_NUMBER: ReadonlySet<MilestoneKind> = new Set(['crystals', 'constellation'])
+export const DRAWS_NUMBER: ReadonlySet<MilestoneKind> = new Set([
+  'ripple',
+  'crystals',
+  'constellation'
+])
 
 /**
  * Monta a cena (partículas, gradientes e cores, uma vez só) no contexto onde

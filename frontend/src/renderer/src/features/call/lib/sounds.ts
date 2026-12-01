@@ -124,15 +124,17 @@ const MILESTONE_JINGLES = {
     ...run([D6, G6, D6, G6], 0.6, 0.07, 0.08, 0.25, 'triangle'),
     ...chord([G5, D6, G6], 1.0, 0.8, 0.2)
   ],
-  // 40, Safira: duas gotas ("plink") e um arpejo de água descendo e voltando.
+  // 40, Safira: trovão longe, a onda crescendo, a quebra (no impacto, 1,5 s)
+  // e um arpejo de bolhas descendo até o acorde do fundo do mar.
   'milestone-ripple': [
-    glide(900, 1800, 0, 0.12, 0.4),
-    glide(1200, 2400, 0.28, 0.12, 0.4),
+    glide(90, 45, 0.24, 0.6, 0.25),
+    glide(110, 330, 0.6, 0.9, 0.15, 'triangle'),
+    glide(300, 55, 1.5, 0.45, 0.2),
     ...[E6, Cs6, A5, E5].flatMap((f, i) => [
-      soft(f, 0.55 + i * 0.15, 0.28, 0.18),
-      soft(f * 1.004, 0.55 + i * 0.15, 0.28, 0.18)
+      soft(f, 1.7 + i * 0.15, 0.28, 0.14),
+      soft(f * 1.004, 1.7 + i * 0.15, 0.28, 0.14)
     ]),
-    ...chord([A5, E6, A6], 1.3, 0.6, 0.2)
+    ...chord([A5, E6, A6], 2.45, 0.5, 0.2)
   ],
   // 50, Ametista: sinos de cristal e um acorde que brilha.
   'milestone-crystals': [
