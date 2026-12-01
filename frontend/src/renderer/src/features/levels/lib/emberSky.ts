@@ -1,6 +1,6 @@
-import { hexA } from './sceneKit'
 import { makeSprite, stamp, type Sprite } from './sceneSprite'
 import { drawSoft } from './emberGlow'
+import { clampByte, paintPixels, step, type Fbm } from './emberNoise'
 import type { EmberStage } from './emberStage'
 import { BOLTS, boltAt, eruptAt } from './emberTimeline'
 
@@ -11,7 +11,6 @@ import { BOLTS, boltAt, eruptAt } from './emberTimeline'
  */
 
 const BOLT_SEGS = 11
-const CLOUD_DARK = ['#1d1317', '#271a1e', '#140c10', '#22161b']
 
 export interface EmberSky {
   grad: CanvasGradient
@@ -22,38 +21,25 @@ export interface EmberSky {
   bolts: Float32Array[]
 }
 
-function puff(g: CanvasRenderingContext2D, x: number, y: number, rad: number, color: string, a: number): void {
-  const grad = g.createRadialGradient(x, y, 0, x, y, rad)
-  grad.addColorStop(0, hexA(color, a))
-  grad.addColorStop(0.55, hexA(color, a * 0.6))
-  grad.addColorStop(1, hexA(color, 0))
-  g.fillStyle = grad
-  g.fillRect(x - rad, y - rad, rad * 2, rad * 2)
-}
-
-/** Nuvens em três faixas de rolos sobrepostos; as de baixo acesas por baixo, véu violeta em cima. */
-function paintClouds(g: CanvasRenderingContext2D, st: EmberStage, r: () => number): void {
-  const W = st.w * 1.3
-  const x0 = -st.w * 0.15
-  const top = st.horizon * 0.85
-  const big = Math.max(st.w, st.h)
-  for (let i = 0; i < 240; i++) {
-    const band = i % 3
-    const y = top * (0.1 + band * 0.3 + (r() - 0.5) * 0.3)
-    const x = x0 + r() * W
-    const rad = big * (0.05 + r() * 0.07) * (0.7 + band * 0.2)
-    puff(g, x, y, rad, CLOUD_DARK[i & 3], 0.3 + r() * 0.3)
-    if (band > 0 && r() < 0.3) {
-      g.globalCompositeOperation = 'lighter'
-      puff(g, x + (r() - 0.5) * rad * 0.6, y + rad * 0.5, rad * 1.1, band === 2 ? '#9a3412' : '#7f1d1d', 0.07 + r() * 0.07)
-      g.globalCompositeOperation = 'source-over'
-    }
-    if (band === 0 && r() < 0.12) {
-      g.globalCompositeOperation = 'lighter'
-      puff(g, x, y - rad * 0.2, rad * 1.2, '#3b1d6e', 0.09)
-      g.globalCompositeOperation = 'source-over'
-    }
-  }
+/**
+ * O banco de cinzas pixel a pixel (ruído): rolos piroclásticos (ruído em
+ * crista) mais densos no meio do céu, com a barriga acesa pela lava (mais
+ * forte perto do vulcão) e um véu violeta nas sombras de cima.
+ */
+function paintClouds(g: CanvasRenderingContext2D, f: Fbm): void {
+  const c = g.canvas as HTMLCanvasElement | undefined
+  if (!c?.width) return
+  paintPixels(g, c.width, c.height, (u, v, out) => {
+    const n = f(u * 2, v * 1.1, 6, 4)
+    const ridge = 1 - Math.abs(2 * f(u * 3 + 0.3, v * 2 + 0.1, 4, 4) - 1)
+    const d = step(0.4, 0.66, n * 0.78 + ridge * 0.34 - Math.abs(v - 0.45) * 0.35)
+    const lit = v ** 1.6 * (1 - Math.min(1, Math.abs(u - 0.5) * 1.7)) * (1 - 0.55 * d) + 0.18 * v * v
+    const violet = v < 0.45 ? (1 - v / 0.45) * d : 0
+    out[0] = clampByte(20 + 22 * n + 210 * lit + 18 * violet)
+    out[1] = clampByte(13 + 14 * n + 70 * lit + 6 * violet)
+    out[2] = clampByte(17 + 16 * n + 22 * lit + 40 * violet)
+    out[3] = clampByte(240 * d)
+  })
 }
 
 function paintRidge(g: CanvasRenderingContext2D, st: EmberStage, r: () => number): void {
@@ -94,7 +80,7 @@ function makeBolt(st: EmberStage, r: () => number, i: number): Float32Array {
   return pts
 }
 
-export function makeEmberSky(st: EmberStage, r: () => number, c0: CanvasRenderingContext2D): EmberSky {
+export function makeEmberSky(st: EmberStage, r: () => number, c0: CanvasRenderingContext2D, f: Fbm): EmberSky {
   const grad = c0.createLinearGradient(0, 0, 0, st.horizon)
   grad.addColorStop(0, '#030106')
   grad.addColorStop(0.4, '#0d0510')
@@ -108,7 +94,7 @@ export function makeEmberSky(st: EmberStage, r: () => number, c0: CanvasRenderin
   return {
     grad,
     haze,
-    clouds: makeSprite(-st.w * 0.15, 0, st.w * 1.3, st.horizon, 0.5, (g) => paintClouds(g, st, r)),
+    clouds: makeSprite(-st.w * 0.15, 0, st.w * 1.3, st.horizon * 0.95, 0.3, (g) => paintClouds(g, f)),
     ridge: makeSprite(0, st.horizon - st.h * 0.13, st.w, st.h * 0.13 + 6, 0.75, (g) =>
       paintRidge(g, st, r)
     ),
@@ -127,6 +113,8 @@ export function drawEmberSky(ctx: CanvasRenderingContext2D, st: EmberStage, sky:
   ctx.globalCompositeOperation = 'source-over'
   stamp(ctx, sky.clouds, -t * 0.014 * st.unit, -e * st.h * 0.025, 0, 1, k)
   ctx.globalCompositeOperation = 'lighter'
+  // A erupção acende a barriga das nuvens.
+  drawSoft(ctx, '#ea580c', st.cx, st.craterY * 0.6, st.w * 0.45, 0.4 * e * k, 0.6)
   for (let i = 0; i < sky.bolts.length; i++) drawBolt(ctx, st, sky.bolts[i], boltAt(t, BOLTS[i]) * k)
   ctx.globalCompositeOperation = 'source-over'
   stamp(ctx, sky.ridge, 0, 0, 0, 1, k)

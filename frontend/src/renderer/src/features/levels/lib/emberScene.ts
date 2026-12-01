@@ -1,10 +1,11 @@
 import type { SceneInput } from './milestoneScenes'
-import type { Scene } from './sceneKit'
-import { drawMotes, drawSparks, makeMotes } from './emberAsh'
+import { prog, type Scene } from './sceneKit'
+import { drawAshRain, drawMotes, drawSparks, makeMotes } from './emberAsh'
 import { drawBreath, drawBurn, makeBurn } from './emberBurn'
 import { drawDragon, makeDragon } from './emberDragon'
 import { makeDragonArt } from './emberDragonArt'
-import { drawBombs, drawColumn, drawPlume, makeBombs, makeFlameArt } from './emberEruption'
+import { drawBombs, drawColumn, drawPlume, makeBombs, type FlameArt } from './emberEruption'
+import { makeEmberTex } from './emberTextures'
 import { drawForgeBack, makeForge } from './emberForge'
 import { drawPour, makePour } from './emberPour'
 import { drawEmberGround, drawShock, makeEmberGround } from './emberGround'
@@ -17,6 +18,7 @@ import { emberStage, type EmberStage } from './emberStage'
 import {
   BURN_TO,
   EMBER_IMPACT_MS,
+  NOVA_AT,
   emberCounts,
   fadeAt,
   flashAt,
@@ -38,7 +40,7 @@ import {
 export { EMBER_IMPACT_MS, EMBER_MS, EMBER_TITLE_MS } from './emberTimeline'
 
 /** Cores dos brilhos grandes (degradês criados na montagem). */
-const GLOWS = ['#7c3aed', '#818cf8', '#c2410c', '#dc2626', '#fb923c', '#fbbf24', '#fef3c7', '#fff7d6', '#ffffff']
+const GLOWS = ['#1a0302', '#7c3aed', '#818cf8', '#c2410c', '#dc2626', '#fb923c', '#fbbf24', '#fef3c7', '#fff7d6', '#ffffff']
 
 /** Tremor da câmera: duas senoides por eixo, força em px. */
 function shake(ctx: CanvasRenderingContext2D, t: number, px: number): void {
@@ -64,18 +66,19 @@ export function emberScene(s: SceneInput, r: () => number, c0: CanvasRenderingCo
   const st = emberStage(s)
   primeGlows(c0, GLOWS)
   const counts = emberCounts(s.budget)
-  const sky = makeEmberSky(st, r, c0)
-  const volcano = makeVolcano(st, r)
-  const ground = makeEmberGround(st, r)
-  const flame = makeFlameArt(r)
+  const tex = makeEmberTex(r, c0)
+  const flame: FlameArt = { hot: tex.flameHot, warm: tex.flameWarm, red: tex.flameRed, smoke: tex.smoke }
+  const sky = makeEmberSky(st, r, c0, tex.fbm)
+  const volcano = makeVolcano(st, r, tex)
+  const ground = makeEmberGround(st, r, tex)
   const bombs = makeBombs(counts.bombs, r)
-  const dragonArt = makeDragonArt(st.w, r)
-  const dragon = makeDragon()
+  const dragonArt = makeDragonArt(st.w, r, tex)
+  const dragon = makeDragon(r, tex)
   const burn = makeBurn(st, r)
-  const forge = makeForge(st, counts.meteors, r)
-  const pour = makePour(st, r)
-  const num = makeEmberNumber(st, s.level, r)
-  const phoenix = makePhoenix(st.w, r)
+  const forge = makeForge(st, counts.meteors, r, tex, c0)
+  const pour = makePour(st, r, tex)
+  const num = makeEmberNumber(st, s.level, r, tex)
+  const phoenix = makePhoenix(st.w, r, tex)
   const motes = makeMotes(counts.embers, r)
   const sparks = makeMotes(counts.sparks, r)
   const frame = { t: 0, fade: 1, ctx: c0 }
@@ -92,10 +95,11 @@ export function emberScene(s: SceneInput, r: () => number, c0: CanvasRenderingCo
     drawColumn(ctx, st, flame, tw, k)
     drawHaze(ctx, st, sky, k)
     drawEmberGround(ctx, st, ground, tw, k)
-    drawShock(ctx, st, tw, k)
-    drawBombs(ctx, st, bombs, tw, k)
+    drawShock(ctx, st, tex, tw, k)
+    drawBombs(ctx, st, bombs, flame, tw, k)
     drawMotes(ctx, st, motes, tw, k, 1)
     drawDragon(ctx, st, dragon, dragonArt, tw, k)
+    drawAshRain(ctx, st, tex.ash, tw, 0.5 * k)
     ctx.restore()
     drawBreath(ctx, st, flame, dragon, burn, t)
   }
@@ -112,6 +116,7 @@ export function emberScene(s: SceneInput, r: () => number, c0: CanvasRenderingCo
     drawSparks(ctx, st, sparks, t, fade)
     drawNova(ctx, st, phoenix, t, fade)
     drawMotes(ctx, st, motes, t, 0, fade)
+    drawAshRain(ctx, st, tex.ash, t, 0.6 * fade * prog(t, NOVA_AT + 100, NOVA_AT + 700))
     ctx.restore()
   }
 

@@ -1,7 +1,9 @@
 import { clamp01, sparkle } from './sceneKit'
 import { drawSoft } from './emberGlow'
 import { blit, makeSprite, type Sprite } from './sceneSprite'
+import { drawFlakes, drawInnerFire, drawSteam, makeNumberFx, type NumberFx } from './emberNumberFx'
 import type { EmberStage } from './emberStage'
+import type { EmberTex } from './emberTextures'
 import { surfaceY } from './emberPour'
 import { coolAt, EMBER_MS, EMBER_TITLE_MS, POUR, pulseAt } from './emberTimeline'
 import { titlePop } from './tideTimeline'
@@ -25,6 +27,7 @@ export interface EmberNumber {
   hot: Sprite
   warm: Sprite
   ruby: Sprite
+  fx: NumberFx
 }
 
 function glyph(g: CanvasRenderingContext2D, fontPx: number): void {
@@ -59,33 +62,22 @@ function paintHot(g: CanvasRenderingContext2D, text: string, f: number): void {
   g.fillText(text, 0, 0)
 }
 
-function paintWarm(g: CanvasRenderingContext2D, text: string, f: number, r: () => number): void {
+/** Laranja com a crosta escura rachando (a textura de lava recortada pelo número). */
+function paintWarm(g: CanvasRenderingContext2D, text: string, f: number, lavaTile: HTMLCanvasElement): void {
   glyph(g, f)
-  const grad = g.createLinearGradient(0, -f * 0.4, 0, f * 0.4)
-  grad.addColorStop(0, '#fed7aa')
-  grad.addColorStop(0.45, '#fb923c')
-  grad.addColorStop(1, '#c2410c')
   g.shadowColor = '#ea580c'
-  g.shadowBlur = f * 0.08
-  g.fillStyle = grad
+  g.shadowBlur = f * 0.1
+  g.fillStyle = '#c2410c'
   g.fillText(text, 0, 0)
   g.shadowBlur = 0
-  // Crosta escurecendo em placas.
   g.globalCompositeOperation = 'source-atop'
-  g.strokeStyle = 'rgba(124,45,18,.75)'
-  g.lineWidth = f * 0.012
-  for (let i = 0; i < 26; i++) {
-    let x = (r() - 0.5) * f * 1.3
-    let y = (r() - 0.5) * f * 0.8
-    g.beginPath()
-    g.moveTo(x, y)
-    for (let k = 0; k < 3; k++) {
-      x += (r() - 0.5) * f * 0.2
-      y += (r() - 0.5) * f * 0.2
-      g.lineTo(x, y)
-    }
-    g.stroke()
-  }
+  g.save()
+  g.scale(0.7, 0.7)
+  g.fillStyle = g.createPattern(lavaTile, 'repeat') ?? '#f97316'
+  g.fillRect(-f * 2, -f * 2, f * 4, f * 4)
+  g.restore()
+  g.fillStyle = 'rgba(60,14,6,.25)'
+  g.fillRect(-f * 2, -f * 2, f * 4, f * 4)
   g.globalCompositeOperation = 'source-over'
 }
 
@@ -133,12 +125,12 @@ function paintRuby(g: CanvasRenderingContext2D, text: string, f: number, W: numb
   g.fillRect(-W / 2, -H / 2, W, H)
   g.globalCompositeOperation = 'source-over'
   g.lineJoin = 'round'
-  g.strokeStyle = '#fecaca'
-  g.lineWidth = f * 0.018
+  g.strokeStyle = 'rgba(254,202,202,.55)'
+  g.lineWidth = f * 0.012
   g.strokeText(text, 0, 0)
 }
 
-export function makeEmberNumber(st: EmberStage, level: number, r: () => number): EmberNumber {
+export function makeEmberNumber(st: EmberStage, level: number, r: () => number, tex: EmberTex): EmberNumber {
   const text = String(level)
   const f = st.fontPx
   const W = Math.ceil(f * (0.62 * text.length + 0.5))
@@ -150,8 +142,9 @@ export function makeEmberNumber(st: EmberStage, level: number, r: () => number):
     H,
     mold: sprite((g) => paintMold(g, text, f)),
     hot: sprite((g) => paintHot(g, text, f)),
-    warm: sprite((g) => paintWarm(g, text, f, r)),
-    ruby: sprite((g) => paintRuby(g, text, f, W, H, r))
+    warm: sprite((g) => paintWarm(g, text, f, tex.lavaTile)),
+    ruby: sprite((g) => paintRuby(g, text, f, W, H, r)),
+    fx: makeNumberFx(W, H, tex, r, RES)
   }
 }
 
@@ -208,6 +201,10 @@ export function drawEmberNumber(ctx: CanvasRenderingContext2D, st: EmberStage, n
   }
   ctx.restore()
   ctx.restore()
+  const y = st.ny - pop.lift
+  drawInnerFire(ctx, num.fx, num.ruby, st.cx, y, t, a * c2 * (0.35 + 0.25 * Math.sin(t * 0.006)))
+  drawFlakes(ctx, st, num.fx, st.cx, y, t, a)
+  drawSteam(ctx, st, num.fx, st.cx, y, t, a)
   if (c2 > 0.5) {
     const g = (t * 0.0011) % 1
     sparkle(ctx, st.cx + num.W * (0.38 - 0.7 * g), st.ny - st.fontPx * 0.3, st.fontPx * 0.12 * Math.sin(g * Math.PI), '#ffffff', a * c2, t * 0.002)

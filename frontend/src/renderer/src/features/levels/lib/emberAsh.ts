@@ -35,11 +35,24 @@ export function makeMotes(n: number, r: () => number): Motes {
 }
 
 function mote(ctx: CanvasRenderingContext2D, st: EmberStage, x: number, y: number, s: number, color: string, a: number): void {
-  drawGlow(ctx, color, x, y, 7 * s * st.unit, a)
+  drawGlow(ctx, color, x, y, 4.5 * s * st.unit, a)
   ctx.globalAlpha = a
   ctx.fillStyle = '#fff7d6'
   const d = 1.6 * s * st.unit
   ctx.fillRect(x - d / 2, y - d / 2, d, d)
+}
+
+/** Chuva de cinza: o ladrilho de riscos desliza na diagonal pela tela toda. */
+export function drawAshRain(ctx: CanvasRenderingContext2D, st: EmberStage, ash: CanvasPattern | null, t: number, a: number): void {
+  if (!ash || a <= 0.01) return
+  const ox = (t * 0.03) % 256
+  const oy = (t * 0.12) % 256
+  ctx.save()
+  ctx.translate(-ox, oy - 256)
+  ctx.globalAlpha = a
+  ctx.fillStyle = ash
+  ctx.fillRect(ox, 256 - oy, st.w, st.h)
+  ctx.restore()
 }
 
 /** Brasas subindo da planície (0 → impacto) e caindo com as cinzas no fim. */
@@ -58,9 +71,11 @@ export function drawMotes(ctx: CanvasRenderingContext2D, st: EmberStage, m: Mote
     const lt = t - ASH_FROM
     const a = Math.min(1, lt / 400) * fade
     for (let i = 0; i < n; i++) {
-      const y = st.h * (m.phase[i] * 0.9 - 0.1) + lt * 0.05 * m.speed[i] * st.unit
+      // Três profundidades: as perto (i % 6 == 0) caem mais rápido, grandes e borradas.
+      const near = i % 6 === 0 ? 2.6 : 1
+      const y = st.h * (m.phase[i] * 0.9 - 0.1) + lt * 0.05 * m.speed[i] * st.unit * near
       const x = m.x[i] * st.w + Math.sin(lt * 0.002 * m.speed[i] + i) * 30 * st.unit
-      if (i % 3 === 0) mote(ctx, st, x, y, m.size[i] * 0.8, COLORS[i & 3], a * 0.9)
+      if (i % 3 === 0) mote(ctx, st, x, y, m.size[i] * 0.8 * near, COLORS[i & 3], a * (near > 1 ? 0.6 : 0.9))
       else ashFlake(ctx, st, x, y, m.size[i], lt * 0.003 + i, a)
     }
   }

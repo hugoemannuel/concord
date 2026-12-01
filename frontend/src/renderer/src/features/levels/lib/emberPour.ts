@@ -1,7 +1,9 @@
 import { easeInOut, prog } from './sceneKit'
 import { makeSprite, stamp, type Sprite } from './sceneSprite'
 import { drawSoft } from './emberGlow'
+import { forgeLakeY } from './emberForgeArt'
 import type { EmberStage } from './emberStage'
+import type { EmberTex } from './emberTextures'
 import { POUR, pourAt } from './emberTimeline'
 
 /**
@@ -17,63 +19,55 @@ export interface Pour {
   crucible: Sprite
 }
 
-function paintSlab(g: CanvasRenderingContext2D, st: EmberStage, r: () => number): void {
-  const sw = st.fontPx * 1.05 + 20
+/** A pedra do molde: rocha com veios acesos, a face de cima quente, afundando no lago. */
+function paintSlab(g: CanvasRenderingContext2D, st: EmberStage, r: () => number, tex: EmberTex): void {
+  const sw = st.fontPx * 1.0 + 16
   const top = st.ny + st.fontPx * 0.42
-  const depth = st.fontPx * 0.12
+  const bottom = forgeLakeY(st) + 14
+  const depth = st.fontPx * 0.1
   g.beginPath()
-  g.moveTo(st.cx - sw * 0.9, top - depth)
-  g.lineTo(st.cx + sw * 0.9, top - depth)
+  g.moveTo(st.cx - sw * 0.92, top - depth)
+  g.lineTo(st.cx + sw * 0.92, top - depth)
   g.lineTo(st.cx + sw, top)
+  g.lineTo(st.cx + sw * 1.12, bottom)
+  g.lineTo(st.cx - sw * 1.12, bottom)
   g.lineTo(st.cx - sw, top)
   g.closePath()
-  const face = g.createLinearGradient(0, top - depth, 0, top)
-  face.addColorStop(0, '#7c2d12')
-  face.addColorStop(1, '#2a0e0a')
-  g.fillStyle = face
-  g.fill()
-  const front = g.createLinearGradient(0, top, 0, st.h)
-  front.addColorStop(0, '#3a140e')
-  front.addColorStop(0.25, '#160908')
-  front.addColorStop(1, '#050203')
-  g.fillStyle = front
-  g.beginPath()
-  g.moveTo(st.cx - sw, top)
-  g.lineTo(st.cx + sw, top)
-  g.lineTo(st.cx + sw * 1.3, st.h + 4)
-  g.lineTo(st.cx - sw * 1.3, st.h + 4)
-  g.closePath()
+  g.fillStyle = g.createPattern(tex.rockTile, 'repeat') ?? '#1a0a08'
   g.fill()
   g.save()
   g.clip()
+  const light = g.createLinearGradient(0, top - depth, 0, bottom)
+  light.addColorStop(0, 'rgba(251,146,60,.55)')
+  light.addColorStop(0.12, 'rgba(120,35,12,.35)')
+  light.addColorStop(0.5, 'rgba(0,0,0,.35)')
+  light.addColorStop(1, 'rgba(234,88,12,.45)')
+  g.fillStyle = light
+  g.fillRect(st.cx - sw * 1.2, top - depth, sw * 2.4, bottom - top + depth)
   g.lineCap = 'round'
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < 8; i++) {
     let x = st.cx + (r() - 0.5) * sw * 1.8
     let y = top + 2
     g.beginPath()
     g.moveTo(x, y)
     for (let k = 0; k < 6; k++) {
-      x += (r() - 0.5) * sw * 0.18
-      y += (st.h - top) * (0.05 + r() * 0.1)
+      x += (r() - 0.5) * sw * 0.16
+      y += (bottom - top) * (0.1 + r() * 0.12)
       g.lineTo(x, y)
     }
-    g.shadowColor = '#f97316'
-    g.shadowBlur = 8
-    g.strokeStyle = i % 3 === 0 ? '#fb923c' : '#9a3412'
-    g.lineWidth = i % 3 === 0 ? 2 : 1.2
-    g.stroke()
+    for (let pass = 0; pass < 2; pass++) {
+      g.shadowColor = '#ea580c'
+      g.shadowBlur = pass === 0 ? 16 : 4
+      g.strokeStyle = pass === 0 ? 'rgba(194,65,12,.4)' : 'rgba(253,186,116,.45)'
+      g.lineWidth = pass === 0 ? 7 : 1
+      g.stroke()
+    }
   }
   g.restore()
-  g.strokeStyle = '#fdba74'
-  g.lineWidth = 1.5
-  g.beginPath()
-  g.moveTo(st.cx - sw, top)
-  g.lineTo(st.cx + sw, top)
-  g.stroke()
 }
 
 /** Cadinho de ferro com o metal branco na boca e a corrente subindo. */
-function paintCrucible(g: CanvasRenderingContext2D, u: number): void {
+function paintCrucible(g: CanvasRenderingContext2D, u: number, rock: CanvasPattern | null): void {
   g.strokeStyle = '#2a1510'
   g.lineWidth = 4 * u
   g.beginPath()
@@ -90,15 +84,14 @@ function paintCrucible(g: CanvasRenderingContext2D, u: number): void {
   g.lineTo(-40 * u, 56 * u)
   g.quadraticCurveTo(-60 * u, 30 * u, -66 * u, -40 * u)
   g.closePath()
+  g.fillStyle = rock ?? '#120a09'
+  g.fill()
   const body = g.createLinearGradient(-66 * u, 0, 66 * u, 0)
-  body.addColorStop(0, '#2a1510')
-  body.addColorStop(0.4, '#120a09')
-  body.addColorStop(1, '#3a1a10')
+  body.addColorStop(0, 'rgba(234,88,12,.35)')
+  body.addColorStop(0.45, 'rgba(0,0,0,.45)')
+  body.addColorStop(1, 'rgba(251,146,60,.4)')
   g.fillStyle = body
   g.fill()
-  g.strokeStyle = '#c2410c'
-  g.lineWidth = 2.5 * u
-  g.stroke()
   g.shadowColor = '#fbbf24'
   g.shadowBlur = 16 * u
   g.fillStyle = '#fef3c7'
@@ -108,13 +101,13 @@ function paintCrucible(g: CanvasRenderingContext2D, u: number): void {
   g.shadowBlur = 0
 }
 
-export function makePour(st: EmberStage, r: () => number): Pour {
+export function makePour(st: EmberStage, r: () => number, tex: EmberTex): Pour {
   const u = st.unit
   const top = st.ny + st.fontPx * 0.3
   const half = (st.fontPx * 1.05 + 20) * 1.32
   return {
-    slab: makeSprite(st.cx - half, top, half * 2, st.h - top, 0.75, (g) => paintSlab(g, st, r)),
-    crucible: makeSprite(-80 * u, -430 * u, 160 * u, 500 * u, 1, (g) => paintCrucible(g, u))
+    slab: makeSprite(st.cx - half, top - st.fontPx * 0.15, half * 2, forgeLakeY(st) + 20 - top + st.fontPx * 0.15, 0.75, (g) => paintSlab(g, st, r, tex)),
+    crucible: makeSprite(-80 * u, -430 * u, 160 * u, 500 * u, 1, (g) => paintCrucible(g, u, g.createPattern(tex.rockTile, 'repeat')))
   }
 }
 

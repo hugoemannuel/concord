@@ -1,6 +1,5 @@
-import { drawGlow, hexA } from './sceneKit'
 import { drawSoft } from './emberGlow'
-import { makeSprite, stamp, type Sprite } from './sceneSprite'
+import { stamp, type Sprite } from './sceneSprite'
 import type { EmberStage } from './emberStage'
 import { columnAt, ERUPT_AT, eruptAt, flashAt } from './emberTimeline'
 
@@ -13,8 +12,8 @@ import { columnAt, ERUPT_AT, eruptAt, flashAt } from './emberTimeline'
 
 const COLUMN = 22
 const PLUME = 16
-const TRAIL = 8
-const TRAIL_STEP = 26
+const TRAIL = 20
+const TRAIL_STEP = 7
 
 export interface FlameArt {
   /** Bolas de fogo: do miolo branco ao vermelho escuro. */
@@ -30,60 +29,6 @@ export interface Bombs {
   vy: Float32Array
   life: Float32Array
   size: Float32Array
-}
-
-function paintPuff(g: CanvasRenderingContext2D, r: () => number, stops: [number, string, number][]): void {
-  for (let i = 0; i < 5; i++) {
-    const x = (r() - 0.5) * 30
-    const y = (r() - 0.5) * 30
-    const rad = 34 + r() * 30
-    const grad = g.createRadialGradient(x, y, 0, x, y, rad)
-    for (const [at, color, a] of stops) grad.addColorStop(at, hexA(color, a))
-    g.fillStyle = grad
-    g.fillRect(x - rad, y - rad, rad * 2, rad * 2)
-  }
-}
-
-export function makeFlameArt(r: () => number): FlameArt {
-  const puff = (stops: [number, string, number][]): Sprite =>
-    makeSprite(-64, -64, 128, 128, 1, (g) => paintPuff(g, r, stops))
-  return {
-    hot: puff([
-      [0, '#ffffff', 0.9],
-      [0.25, '#fde68a', 0.7],
-      [0.6, '#f97316', 0.3],
-      [1, '#b91c1c', 0]
-    ]),
-    warm: puff([
-      [0, '#fde68a', 0.7],
-      [0.35, '#f97316', 0.5],
-      [0.75, '#dc2626', 0.18],
-      [1, '#7f1d1d', 0]
-    ]),
-    red: puff([
-      [0, '#f87171', 0.45],
-      [0.5, '#b91c1c', 0.3],
-      [1, '#450a0a', 0]
-    ]),
-    smoke: makeSprite(-64, -64, 128, 128, 1, (g) => paintBillow(g, r))
-  }
-}
-
-/** Rolo de cinza escuro com a barriga acesa pela lava (só onde há fumaça). */
-function paintBillow(g: CanvasRenderingContext2D, r: () => number): void {
-  paintPuff(g, r, [
-    [0, '#1f1418', 0.95],
-    [0.55, '#170e12', 0.75],
-    [1, '#0c0709', 0]
-  ])
-  g.globalCompositeOperation = 'source-atop'
-  const grad = g.createRadialGradient(0, 60, 0, 0, 60, 46)
-  grad.addColorStop(0, 'rgba(234,88,12,.5)')
-  grad.addColorStop(0.5, 'rgba(154,52,18,.22)')
-  grad.addColorStop(1, 'rgba(127,29,29,0)')
-  g.fillStyle = grad
-  g.fillRect(-64, -64, 128, 128)
-  g.globalCompositeOperation = 'source-over'
 }
 
 export function makeBombs(n: number, r: () => number): Bombs {
@@ -143,43 +88,37 @@ export function drawColumn(ctx: CanvasRenderingContext2D, st: EmberStage, art: F
   ctx.globalCompositeOperation = 'source-over'
 }
 
-/** Bombas de lava em arco, com rastro, e o clarão onde caem. */
-export function drawBombs(ctx: CanvasRenderingContext2D, st: EmberStage, b: Bombs, t: number, k: number): void {
-  const n = b.at.length
-  if (n === 0 || t < ERUPT_AT) return
-  const g = st.h * 0.0000034
-  ctx.globalCompositeOperation = 'lighter'
-  ctx.lineCap = 'butt'
-  for (let i = 0; i < n; i++) {
+/** Posição de uma bomba `u` ms depois do lançamento (num objeto reaproveitado). */
+const at = { x: 0, y: 0 }
+function bombAt(st: EmberStage, b: Bombs, i: number, u: number): void {
+  const vx = b.vx[i] * st.w * 0.00045
+  const vy = b.vy[i] * st.h * 0.0021
+  at.x = st.cx + vx * u * (1 + u * 0.0006)
+  at.y = st.craterY - vy * u + st.h * 0.0000034 * u * u
+}
+
+/** Uma passada das bombas: a fumaça do rastro (atrás) ou o fogo da cabeça. */
+function bombPass(ctx: CanvasRenderingContext2D, st: EmberStage, b: Bombs, sp: Sprite, from: number, to: number, smoke: boolean, t: number, k: number): void {
+  for (let i = 0; i < b.at.length; i++) {
     const lt = t - b.at[i]
     if (lt < 0 || lt > b.life[i]) continue
-    const vx = b.vx[i] * st.w * 0.00045
-    const vy = b.vy[i] * st.h * 0.0021
-    const fade = 1 - (lt / b.life[i]) ** 3
-    const s = b.size[i] * st.unit * (1 + lt * 0.0012)
-    let px = 0
-    let py = 0
-    for (let j = 0; j < TRAIL; j++) {
-      const u = Math.max(0, lt - j * TRAIL_STEP)
-      const x = st.cx + vx * u * (1 + u * 0.0006)
-      const y = st.craterY - vy * u + g * u * u
-      if (j > 0) {
-        const taper = 1 - j / TRAIL
-        ctx.beginPath()
-        ctx.moveTo(px, py)
-        ctx.lineTo(x, y)
-        ctx.strokeStyle = j < 3 ? '#fde68a' : j < 5 ? '#f97316' : '#7f1d1d'
-        ctx.globalAlpha = fade * k * taper
-        ctx.lineWidth = 6 * s * taper + 0.5
-        ctx.stroke()
-      }
-      px = x
-      py = y
+    const fade = (1 - (lt / b.life[i]) ** 3) * k
+    const s = b.size[i] * st.unit * (1 + lt * 0.0012) * 0.22
+    for (let j = from; j < to; j++) {
+      bombAt(st, b, i, Math.max(0, lt - j * TRAIL_STEP))
+      const taper = 1 - j / TRAIL
+      stamp(ctx, sp, at.x, at.y, i + j + t * 0.004, s * (smoke ? 1.6 - taper : 0.4 + taper), fade * taper)
     }
-    const hx = st.cx + vx * lt * (1 + lt * 0.0006)
-    const hy = st.craterY - vy * lt + g * lt * lt
-    drawGlow(ctx, '#fbbf24', hx, hy, 9 * s, fade * k)
   }
+}
+
+/** Bombas de lava em arco: cabeça de fogo, rastro grosso de chama e fumaça atrás. */
+export function drawBombs(ctx: CanvasRenderingContext2D, st: EmberStage, b: Bombs, art: FlameArt, t: number, k: number): void {
+  if (b.at.length === 0 || t < ERUPT_AT) return
+  bombPass(ctx, st, b, art.smoke, 6, TRAIL, true, t, k)
+  ctx.globalCompositeOperation = 'lighter'
+  bombPass(ctx, st, b, art.warm, 2, 11, false, t, k)
+  bombPass(ctx, st, b, art.hot, 0, 2, false, t, k)
   ctx.globalCompositeOperation = 'source-over'
   ctx.globalAlpha = 1
 }

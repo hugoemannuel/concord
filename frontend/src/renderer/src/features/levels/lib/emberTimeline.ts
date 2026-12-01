@@ -39,7 +39,7 @@ export const PASS_FAR = [1240, 1820] as const
 export const PASS_DIVE = [1760, 2260] as const
 export const PASS_FRONT = [2200, EMBER_IMPACT_MS] as const
 export const MOUTH = [2380, 2520] as const
-export const BREATH_FROM = 2470
+export const BREATH_FROM = 2540
 
 /** O papel queima até aqui (depois disso só a forja). */
 export const BURN_TO = 3080

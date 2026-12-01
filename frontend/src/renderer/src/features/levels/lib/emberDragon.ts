@@ -1,37 +1,47 @@
-import { blit } from './sceneSprite'
+import { drawGlow } from './sceneKit'
+import { blit, stamp } from './sceneSprite'
 import type { DragonArt } from './emberDragonArt'
+import { drawFront } from './emberDragonFront'
 import { drawSoft } from './emberGlow'
 import type { EmberStage } from './emberStage'
-import { mouthAt, PASS_DIVE, PASS_FAR, PASS_FRONT, passAt } from './emberTimeline'
+import type { EmberTex } from './emberTextures'
+import { PASS_DIVE, PASS_FAR, passAt } from './emberTimeline'
 
 /**
- * O dragão de fogo e os três passes: sai da cratera e cruza o céu longe e
- * pequeno; mergulha por cima da planície com as asas cobrindo metade da tela;
- * e vem de frente, a cabeça enchendo a tela, abrindo a boca acesa. Nos dois
- * primeiros é visto de baixo (asas abertas para os lados, corpo serpenteando
- * numa fita recalculada num buffer fixo a cada quadro).
+ * O dragão de fogo nos dois primeiros passes, visto de baixo: sai da cratera
+ * e cruza o céu longe e pequeno; depois mergulha por cima da planície com as
+ * asas cobrindo metade da tela. O corpo é uma fita de pele de rocha
+ * recalculada num buffer fixo a cada quadro, com rachaduras de lava
+ * pulsando por dentro, fumaça e brasas escorrendo da cauda. O terceiro passe
+ * (de frente) fica em emberDragonFront.
  */
 
 const SPINE = 26
 const SEG = 15
 const SHOULDER = 5
+const SMOKE = 6
 
 export interface Dragon {
   /** Espinha (x, y) no espaço local do dragão, reaproveitada a cada quadro. */
   spine: Float32Array
   /** Meia largura do corpo em cada vértebra. */
   half: Float32Array
+  /** Desvio da rachadura acesa em cada vértebra (fração da meia largura). */
+  crack: Float32Array
   /** Boca da cabeça de frente na tela (para o sopro). */
   mouth: { x: number; y: number; s: number }
+  tex: EmberTex
 }
 
-export function makeDragon(): Dragon {
+export function makeDragon(r: () => number, tex: EmberTex): Dragon {
   const half = new Float32Array(SPINE)
+  const crack = new Float32Array(SPINE)
   for (let j = 0; j < SPINE; j++) {
     const u = j / (SPINE - 1)
     half[j] = j < 3 ? 9 + j * 3 : j < 8 ? 22 + 2 * Math.sin(((j - 3) / 5) * Math.PI) : 22 * (1 - (j - 8) / (SPINE - 8)) ** 1.3 + 1.2 * (1 - u)
+    crack[j] = (r() - 0.5) * 1.1
   }
-  return { spine: new Float32Array(SPINE * 2), half, mouth: { x: 0, y: 0, s: 0 } }
+  return { spine: new Float32Array(SPINE * 2), half, crack, mouth: { x: 0, y: 0, s: 0 }, tex }
 }
 
 /** Ponto de uma curva cúbica (a trajetória de um passe), num objeto reaproveitado. */
@@ -45,7 +55,28 @@ function cubic(p: number, x0: number, y0: number, x1: number, y1: number, x2: nu
   tmp.a = Math.atan2(dy, dx)
 }
 
-function fillBody(ctx: CanvasRenderingContext2D, d: Dragon): void {
+/** Rachadura de lava ao longo do corpo, em zigue-zague, pulsando. */
+function bodyCracks(ctx: CanvasRenderingContext2D, d: Dragon, pulse: number): void {
+  const sp = d.spine
+  ctx.globalCompositeOperation = 'lighter'
+  ctx.lineJoin = 'round'
+  ctx.beginPath()
+  for (let j = 1; j < SPINE - 2; j++) ctx.lineTo(sp[j * 2], sp[j * 2 + 1] + d.crack[j] * d.half[j])
+  ctx.strokeStyle = '#9a3412'
+  ctx.globalAlpha = 0.45 * pulse
+  ctx.lineWidth = 9
+  ctx.stroke()
+  ctx.strokeStyle = '#f97316'
+  ctx.globalAlpha = pulse
+  ctx.lineWidth = 2.6
+  ctx.stroke()
+  ctx.strokeStyle = '#fde68a'
+  ctx.lineWidth = 0.9
+  ctx.stroke()
+  ctx.globalCompositeOperation = 'source-over'
+}
+
+function fillBody(ctx: CanvasRenderingContext2D, d: Dragon, alpha: number, pulse: number): void {
   const sp = d.spine
   ctx.beginPath()
   ctx.moveTo(sp[0], sp[1] - d.half[0])
@@ -53,12 +84,10 @@ function fillBody(ctx: CanvasRenderingContext2D, d: Dragon): void {
   ctx.lineTo(sp[SPINE * 2 - 2] - 14, sp[SPINE * 2 - 1])
   for (let j = SPINE - 1; j >= 0; j--) ctx.lineTo(sp[j * 2], sp[j * 2 + 1] + d.half[j])
   ctx.closePath()
-  ctx.fillStyle = '#120405'
+  ctx.globalAlpha = alpha
+  ctx.fillStyle = d.tex.rock ?? '#120405'
   ctx.fill()
-  ctx.strokeStyle = '#8a1f12'
-  ctx.lineWidth = 1.5
-  ctx.stroke()
-  // Espinhos nos dois lados e a veia de lava do meio.
+  // Espinhos escuros dos dois lados.
   ctx.beginPath()
   for (let j = 2; j < SPINE - 3; j += 2) {
     const x = sp[j * 2]
@@ -71,17 +100,25 @@ function fillBody(ctx: CanvasRenderingContext2D, d: Dragon): void {
     ctx.lineTo(x - 8, y + h + 4 + h * 0.35)
     ctx.lineTo(x - 5, y + h)
   }
+  ctx.fillStyle = '#0c0304'
   ctx.fill()
+  bodyCracks(ctx, d, alpha * pulse)
+  ctx.globalAlpha = alpha
+}
+
+/** Fumaça e brasas escorrendo do corpo e da cauda (no espaço do dragão). */
+function trail(ctx: CanvasRenderingContext2D, d: Dragon, t: number, alpha: number): void {
+  const sp = d.spine
+  for (let k = 0; k < SMOKE; k++) {
+    const j = 7 + k * 3
+    const drift = ((t * 0.05 + k * 17) % 40) - 20
+    stamp(ctx, d.tex.smoke, sp[j * 2] - 20 - k * 6, sp[j * 2 + 1] + drift, k + t * 0.001, 0.3 + 0.12 * k, alpha * 0.5 * (1 - k / SMOKE))
+  }
   ctx.globalCompositeOperation = 'lighter'
-  ctx.beginPath()
-  ctx.moveTo(sp[0], sp[1])
-  for (let j = 1; j < SPINE - 1; j++) ctx.lineTo(sp[j * 2], sp[j * 2 + 1])
-  ctx.strokeStyle = '#f97316'
-  ctx.lineWidth = 3
-  ctx.stroke()
-  ctx.strokeStyle = '#fde68a'
-  ctx.lineWidth = 1
-  ctx.stroke()
+  for (let j = 3; j < SPINE - 2; j += 3) {
+    const f = 0.5 + 0.5 * Math.sin(t * 0.03 + j * 1.7)
+    drawGlow(ctx, '#fb923c', sp[j * 2] - f * 30, sp[j * 2 + 1] + d.crack[j] * 40, 7, alpha * f)
+  }
   ctx.globalCompositeOperation = 'source-over'
 }
 
@@ -104,20 +141,25 @@ function drawFlying(ctx: CanvasRenderingContext2D, d: Dragon, art: DragonArt, x:
     sp[j * 2 + 1] = 16 * Math.sin(j * 0.42 - t * 0.011) * Math.min(1, j / 5)
   }
   const beat = 0.5 - 0.5 * Math.cos(t * flapRate)
+  const pulse = 0.65 + 0.35 * Math.sin(t * 0.012)
   ctx.save()
   ctx.translate(x, y)
   ctx.rotate(ang)
   ctx.scale(s, s)
   ctx.globalAlpha = alpha
+  trail(ctx, d, t, alpha)
+  ctx.globalAlpha = alpha
   const wx = sp[SHOULDER * 2]
   const wy = sp[SHOULDER * 2 + 1]
   wing(ctx, art, wx, wy - 14, 1, beat)
   wing(ctx, art, wx, wy + 14, -1, beat)
-  fillBody(ctx, d)
+  fillBody(ctx, d, alpha, pulse)
   blit(ctx, art.head)
   ctx.globalCompositeOperation = 'lighter'
-  drawSoft(ctx, '#ffffff', 72, 16, 22, alpha * 0.8, 0.5)
-  drawSoft(ctx, '#ffffff', 72, -16, 22, alpha * 0.8, 0.5)
+  for (let e = -1; e <= 1; e += 2) {
+    drawSoft(ctx, '#fbbf24', 72, 16 * e, 40, alpha * 0.55, 0.6)
+    drawSoft(ctx, '#ffffff', 72, 16 * e, 18, alpha * 0.9, 0.5)
+  }
   ctx.globalCompositeOperation = 'source-over'
   ctx.restore()
   ctx.globalAlpha = 1
@@ -142,87 +184,8 @@ function divePass(ctx: CanvasRenderingContext2D, st: EmberStage, d: Dragon, art:
   drawFlying(ctx, d, art, tmp.x, tmp.y, s, tmp.a, t, 0.012, k)
 }
 
-/** Passe 3: de frente, a cabeça cresce até encher a tela e a boca abre. */
-function frontPass(ctx: CanvasRenderingContext2D, st: EmberStage, d: Dragon, art: DragonArt, t: number, k: number): void {
-  if (t < PASS_FRONT[0]) return
-  const pp = passAt(t, PASS_FRONT)
-  const p = pp < 0 ? 1 : pp
-  const s0 = (st.w * 0.06) / 400
-  const s1 = Math.max(st.w * 1.2, st.h * 1.4) / 400
-  const s = s0 * (s1 / s0) ** (p ** 1.6)
-  const x = st.cx + Math.sin(p * 5) * st.w * 0.05 * (1 - p)
-  const y = st.craterY * 0.75 + (st.ny - st.h * 0.06 - st.craterY * 0.75) * (1 - (1 - p) ** 2)
-  const mouth = mouthAt(t)
-  const jaw = 80 + 150 * mouth
-  d.mouth.x = x
-  d.mouth.y = y + ((112 + jaw) / 2) * s
-  d.mouth.s = s
-  const alpha = k * Math.min(1, p * 6)
-  ctx.globalAlpha = alpha
-  frontNeck(ctx, st, x, y, s)
-  const beat = 0.5 - 0.5 * Math.cos(t * 0.013)
-  for (let side = -1; side <= 1; side += 2) {
-    ctx.save()
-    ctx.translate(x + side * 150 * s, y + 20 * s)
-    ctx.scale(side * s * 1.7, s * 1.7)
-    ctx.rotate(-0.25 - 0.55 * (1 - beat))
-    ctx.scale(1, -1 + 0.45 * beat)
-    blit(ctx, art.wing)
-    ctx.restore()
-  }
-  ctx.globalAlpha = alpha
-  if (mouth > 0) {
-    ctx.beginPath()
-    ctx.ellipse(d.mouth.x, d.mouth.y, 92 * s, ((jaw - 100) / 2 + 14) * s, 0, 0, Math.PI * 2)
-    ctx.fillStyle = '#3a0805'
-    ctx.fill()
-  }
-  ctx.globalCompositeOperation = 'lighter'
-  drawSoft(ctx, '#fb923c', d.mouth.x, d.mouth.y, 110 * s * mouth, alpha * mouth, 0.6)
-  drawSoft(ctx, '#fff7d6', d.mouth.x, d.mouth.y, 170 * s * mouth, alpha * mouth, 0.7)
-  drawSoft(ctx, '#818cf8', d.mouth.x, d.mouth.y, 70 * s * mouth, alpha * mouth, 0.6)
-  ctx.globalCompositeOperation = 'source-over'
-  ctx.save()
-  ctx.translate(x, y)
-  ctx.scale(s, s)
-  ctx.save()
-  ctx.translate(0, jaw)
-  blit(ctx, art.jaw)
-  ctx.restore()
-  blit(ctx, art.face)
-  ctx.globalCompositeOperation = 'lighter'
-  const flick = 0.8 + 0.2 * Math.sin(t * 0.07)
-  drawSoft(ctx, '#ffffff', 108, -50, 60, alpha * flick, 0.3)
-  drawSoft(ctx, '#ffffff', -108, -50, 60, alpha * flick, 0.3)
-  ctx.globalCompositeOperation = 'source-over'
-  ctx.restore()
-  ctx.globalAlpha = 1
-}
-
-/** O pescoço some atrás da cabeça, de volta para a cratera (dá profundidade). */
-function frontNeck(ctx: CanvasRenderingContext2D, st: EmberStage, x: number, y: number, s: number): void {
-  const bx = st.cx
-  const by = st.craterY
-  ctx.beginPath()
-  ctx.moveTo(x - 120 * s, y)
-  ctx.quadraticCurveTo(bx - st.w * 0.12, (y + by) / 2, bx - 6, by)
-  ctx.lineTo(bx + 6, by)
-  ctx.quadraticCurveTo(bx + st.w * 0.1, (y + by) / 2, x + 120 * s, y)
-  ctx.closePath()
-  ctx.fillStyle = '#100405'
-  ctx.fill()
-  ctx.globalCompositeOperation = 'lighter'
-  ctx.beginPath()
-  ctx.moveTo(x, y)
-  ctx.quadraticCurveTo(bx + st.w * 0.01, (y + by) / 2, bx, by)
-  ctx.strokeStyle = '#f97316'
-  ctx.lineWidth = Math.max(1.5, 8 * s)
-  ctx.stroke()
-  ctx.globalCompositeOperation = 'source-over'
-}
-
 export function drawDragon(ctx: CanvasRenderingContext2D, st: EmberStage, d: Dragon, art: DragonArt, t: number, k: number): void {
   farPass(ctx, st, d, art, t, k)
   divePass(ctx, st, d, art, t, k)
-  frontPass(ctx, st, d, art, t, k)
+  drawFront(ctx, st, d, art, t, k)
 }
