@@ -2,7 +2,7 @@ import { easeOut, prog, window4 } from './sceneKit'
 import { bloom, HOT, ORANGE, type VoidArt } from './voidArt'
 import type { VoidStage } from './voidStage'
 import { drawStreams, type Streams } from './voidStreams'
-import { VOID_TITLE_MS, WHITE_HOLE_MS } from './voidTimeline'
+import { COLLAPSE_FROM, QUASAR_MS, VOID_TITLE_MS, WHITE_HOLE_MS } from './voidTimeline'
 import { drawTube, type Tunnel } from './voidTunnel'
 
 /**
@@ -21,7 +21,7 @@ function burst(
   t: number
 ): void {
   const lt = t - WHITE_HOLE_MS
-  const a = 1 - prog(lt, 120, 600)
+  const a = 0.85 * (1 - prog(lt, 80, 450))
   if (lt < 0 || a <= 0.002) return
   drawTube(ctx, st, tn, st.cx, st.ny, 0.35 + lt * 0.0032, lt * 0.002, a)
   ctx.globalCompositeOperation = 'lighter'
@@ -48,7 +48,7 @@ function orbit(
   if (a <= 0.002) return
   const open = easeOut(prog(t, WHITE_HOLE_MS, WHITE_HOLE_MS + 380))
   const close = prog(t, VOID_TITLE_MS - 100, VOID_TITLE_MS + 450)
-  const size = (0.6 + 1.9 * open) * (1 - 0.35 * close)
+  const size = (0.6 + 1.4 * open) * (1 - 0.3 * close)
   const sp = art.disk
   if (sp.canvas) {
     ctx.save()
@@ -115,5 +115,41 @@ export function drawBirthSparks(
   t: number
 ): void {
   sparks(ctx, st, outline, t)
+  ctx.globalCompositeOperation = 'source-over'
+}
+
+/**
+ * Antes do quasar o disco de trás do número colapsa em espiral: a matéria
+ * gira cada vez mais rápido, aperta para o centro e o miolo esquenta.
+ */
+export function drawCollapse(
+  ctx: CanvasRenderingContext2D,
+  st: VoidStage,
+  art: VoidArt,
+  s: Streams,
+  t: number
+): void {
+  const a = window4(t, WHITE_HOLE_MS + 250, COLLAPSE_FROM - 80, QUASAR_MS - 30, QUASAR_MS)
+  if (a <= 0.002) return
+  const c = prog(t, COLLAPSE_FROM, QUASAR_MS)
+  const size = 0.12 + 1.6 * (1 - c ** 3)
+  const spin = (t - WHITE_HOLE_MS) * 0.008 + 14 * c * c
+  const sp = art.disk
+  if (sp.canvas) {
+    ctx.save()
+    ctx.translate(st.cx, st.ny)
+    ctx.scale(1, 0.34)
+    ctx.rotate(spin)
+    ctx.scale(size, size)
+    ctx.globalCompositeOperation = 'lighter'
+    ctx.globalAlpha = a * (0.5 + 0.4 * c)
+    ctx.drawImage(sp.canvas, sp.x, sp.y, sp.w, sp.h)
+    ctx.restore()
+  }
+  drawStreams(ctx, st, s, size * 1.1, spin * 1.4, c ** 3, a)
+  ctx.globalCompositeOperation = 'lighter'
+  bloom(ctx, art.hot, st.cx, st.ny, st.rs * (1 + 3 * c), a * c * c)
+  bloom(ctx, art.white, st.cx, st.ny, st.rs * (0.4 + 1.2 * c), a * c ** 3)
+  ctx.globalAlpha = 1
   ctx.globalCompositeOperation = 'source-over'
 }

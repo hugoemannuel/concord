@@ -50,6 +50,7 @@ export function drawFog(
   ctx.globalCompositeOperation = 'lighter'
   const p = move * 1.6
   fogStack(ctx, tn.fogA, x, y, p - Math.floor(p), spin, alpha)
+  if (alpha < 0.9) return
   const q = move * 1.2 + 0.5
   fogStack(ctx, tn.fogB, x, y, q - Math.floor(q), -spin * 1.3 + 2, alpha * 0.8)
   ctx.globalAlpha = 1

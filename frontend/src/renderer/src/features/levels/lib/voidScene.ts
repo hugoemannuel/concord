@@ -1,5 +1,5 @@
 import type { SceneInput } from './milestoneScenes'
-import { easeIn, easeInOut, prog, window4, type Scene } from './sceneKit'
+import { easeIn, easeInOut, prog, type Scene } from './sceneKit'
 import { bloom, makeVoidArt, type VoidArt } from './voidArt'
 import { drawDebris, drawSparks, makeEjecta } from './voidEjecta'
 import { drawGrid, makeGrid, type Warp } from './voidGrid'
@@ -39,7 +39,7 @@ import {
 import { drawTunnel, drawWallStreaks, makeTunnel } from './voidTunnel'
 import { drawAfterglow, makeAfterglow } from './voidAfterglow'
 import { drawStreams, makeStreams } from './voidStreams'
-import { drawBirthSparks, drawWhiteHole } from './voidWhiteHole'
+import { drawBirthSparks, drawCollapse, drawWhiteHole } from './voidWhiteHole'
 
 /**
  * 80 · Obsidiana, "Horizonte de eventos": espaço fundo com a malha do
@@ -112,7 +112,8 @@ export function voidScene(s: SceneInput, r: () => number, c0: CanvasRenderingCon
   }
   const bendAfter = (t: number, out: Bend): void => {
     out.pull = 0
-    out.lens = 0.5 * rebornHoleAt(t)
+    // Depois do túnel o céu fica parado (a lente do buraco pequeno não aparece e custa caro).
+    out.lens = 0
     out.drift = t * 0.00004
   }
 
@@ -163,16 +164,7 @@ export function voidScene(s: SceneInput, r: () => number, c0: CanvasRenderingCon
     look.ring = hole
     look.jets = 0
     drawHoleBack(ctx, st, art, look)
-    const sa = window4(t, WHITE_HOLE_MS + 250, COLLAPSE_FROM, QUASAR_MS - 60, QUASAR_MS)
-    drawStreams(
-      ctx,
-      st,
-      streams,
-      0.9 * (1 - 0.6 * collapse),
-      (t - WHITE_HOLE_MS) * 0.01 + 10 * collapse ** 2,
-      collapse,
-      sa
-    )
+    drawCollapse(ctx, st, art, streams, t)
     drawHoleFront(ctx, st, art, look, t)
   }
 
@@ -180,7 +172,7 @@ export function voidScene(s: SceneInput, r: () => number, c0: CanvasRenderingCon
     drawSky(ctx, st, sky, t, fade, bendAfter, bend)
     const hole = rebornHoleAt(t)
     // O buraco branco levanta a malha num morro (o contrário do funil) que desce de volta.
-    warp.depth = 2.2 * hole - 3.2 * bulgeAt(t)
+    warp.depth = 2.2 * hole - 3.2 * bulgeAt(t) + 4 * prog(t, COLLAPSE_FROM, QUASAR_MS) ** 2 * hole
     warp.twist = 1.6 * hole
     warp.waves = 2.6
     warp.t = t

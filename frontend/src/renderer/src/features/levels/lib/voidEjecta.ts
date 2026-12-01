@@ -111,12 +111,12 @@ export function drawDebris(
   alpha: number
 ): void {
   const lt = t - WHITE_HOLE_MS
-  const a = alpha * (1 - prog(lt, 380, 800))
+  const a = alpha * (1 - prog(lt, 250, 520))
   if (lt < 0 || a <= 0.002) return
   for (let i = 0; i < e.ang.length; i++) {
     const sp = e.shards[i % SHAPES]
-    // Três cópias pelo caminho (rastro de movimento), a da frente inteira.
-    for (let k = 2; k >= 0; k--) {
+    // Duas cópias pelo caminho (rastro de movimento), a da frente inteira.
+    for (let k = 1; k >= 0; k--) {
       const out = ejectAt(t - k * 22)
       const d = e.dist[i] * out
       const x = st.cx + Math.cos(e.ang[i]) * d
@@ -131,7 +131,7 @@ export function drawDebris(
       ctx.translate(x, y)
       ctx.rotate(e.spin[i] * (lt - k * 22))
       ctx.scale(size, size)
-      ctx.globalAlpha = a * (k === 0 ? 1 : 0.3 / k)
+      ctx.globalAlpha = a * (k === 0 ? 1 : 0.3)
       if (sp.canvas) ctx.drawImage(sp.canvas, sp.x, sp.y, sp.w, sp.h)
       ctx.restore()
     }
