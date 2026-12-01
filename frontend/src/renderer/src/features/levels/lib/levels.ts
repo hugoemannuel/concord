@@ -162,7 +162,7 @@ const MILESTONE_INFO: Record<MilestoneKind, { title: string; durationMs: number 
   vines: { title: 'Vinhas de esmeralda', durationMs: 3400 },
   ripple: { title: 'Maré de safira', durationMs: 4300 },
   crystals: { title: 'Cristais de ametista', durationMs: 4900 },
-  fire: { title: 'Fogo de rubi', durationMs: 3200 },
+  fire: { title: 'Fogo de rubi', durationMs: 5100 },
   prism: { title: 'Prisma de diamante', durationMs: 5500 },
   blackhole: { title: 'Buraco negro', durationMs: 5900 },
   constellation: { title: 'Constelação', durationMs: 6400 },

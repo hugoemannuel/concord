@@ -76,13 +76,20 @@ export const MILESTONE_JINGLES = {
     ...run([G7, E7, Cs7, A6, E6], 2.37, 0.04, 0.1, 0.12),
     ...chord([A5, E6, A6], 2.65, 0.33, 0.15)
   ],
-  // 60, Rubi: estrondo grave, power chord e subida de brasas.
+  // 60, Rubi: o chão roncando, a explosão do vulcão (0,64 s), o guincho do
+  // dragão saindo da cratera, o vento do mergulho, o rugido e o impacto do
+  // sopro (2,65 s) com o papel estalando e o metal da forja tinindo.
   'milestone-fire': [
-    glide(82, 55, 0, 0.6, 0.18, 'sawtooth'),
-    ...chord([A3, E4], 0.1, 0.5, 0.12, 'square'),
-    ...run([A4, Cs5, E5, A5], 0.55, 0.08, 0.1, 0.25, 'triangle'),
-    ...chord([A5, E6], 0.9, 0.7, 0.22, 'triangle'),
-    soft(A2, 0.9, 0.5, 0.15)
+    glide(55, 45, 0, 0.62, 0.18, 'sawtooth'),
+    glide(160, 40, 0.64, 0.6, 0.25),
+    ...chord([A3, E4], 0.66, 0.4, 0.1, 'square'),
+    glide(500, 1300, 1.25, 0.3, 0.08, 'sawtooth'),
+    glide(900, 200, 1.9, 0.4, 0.1, 'triangle'),
+    glide(70, 110, 2.35, 0.3, 0.2, 'sawtooth'),
+    glide(300, 50, 2.65, 0.35, 0.25),
+    soft(A2, 2.65, 0.35, 0.15),
+    ...run([E6, Cs6, A5, E5], 2.68, 0.04, 0.06, 0.08, 'triangle'),
+    ...chord([A4, Cs5, E5], 2.7, 0.3, 0.08, 'triangle')
   ],
   // 70, Diamante: o feixe acende o cristal (um "ping"), glissando de vidro na
   // refração, a tela se parte no impacto (1,5 s: estalo grave e acorde lídio) e

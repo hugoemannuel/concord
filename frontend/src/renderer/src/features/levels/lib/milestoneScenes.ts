@@ -1,6 +1,7 @@
 import { RAINBOW, type MilestoneKind } from './levels'
 import { LUMEN_IMPACT_MS, lumenScene } from './lumenScene'
 import { GEODE_IMPACT_MS, geodeScene } from './geodeScene'
+import { EMBER_IMPACT_MS, emberScene } from './emberScene'
 import { TIDE_IMPACT_MS, tideScene } from './tideScene'
 import { VINES_IMPACT_MS, vinesScene } from './vinesScene'
 import { VOID_IMPACT_MS, voidScene } from './voidScene'
@@ -10,7 +11,6 @@ import {
   prog,
   easeOut,
   easeInOut,
-  easeOutBack,
   window4,
   hexA,
   drawGlow,
@@ -46,52 +46,6 @@ export interface SceneInput {
   cy: number
 }
 
-/** Desenha o número numa tela escondida e devolve pontos dentro dele. */
-function textPoints(
-  text: string,
-  fontPx: number,
-  count: number,
-  cx: number,
-  cy: number,
-  mode: 'fill' | 'outline'
-): { x: number; y: number }[] {
-  if (count <= 0) return []
-  const pad = Math.ceil(fontPx * 0.1)
-  const c = document.createElement('canvas')
-  const g = c.getContext('2d', { willReadFrequently: true })
-  if (!g) return []
-  g.font = `900 ${fontPx}px system-ui, sans-serif`
-  const width = Math.ceil(g.measureText(text).width) + pad * 2
-  c.width = width
-  c.height = Math.ceil(fontPx * 1.1) + pad * 2
-  g.font = `900 ${fontPx}px system-ui, sans-serif`
-  g.textBaseline = 'middle'
-  g.textAlign = 'center'
-  g.fillStyle = '#fff'
-  g.fillText(text, c.width / 2, c.height / 2)
-  const data = g.getImageData(0, 0, c.width, c.height).data
-  const on = (x: number, y: number): boolean =>
-    x >= 0 && y >= 0 && x < c.width && y < c.height && data[(y * c.width + x) * 4 + 3] > 128
-  const step = Math.max(2, Math.round(fontPx / 40))
-  const found: { x: number; y: number }[] = []
-  for (let y = 0; y < c.height; y += step) {
-    for (let x = 0; x < c.width; x += step) {
-      if (!on(x, y)) continue
-      if (mode === 'outline') {
-        const edge = !on(x - step, y) || !on(x + step, y) || !on(x, y - step) || !on(x, y + step)
-        if (!edge) continue
-      }
-      found.push({ x: x - c.width / 2 + cx, y: y - c.height / 2 + cy })
-    }
-  }
-  if (found.length <= count) return found
-  // Pega pontos espalhados por igual (não os primeiros da varredura).
-  const out: { x: number; y: number }[] = []
-  const stride = found.length / count
-  for (let i = 0; i < count; i++) out.push(found[Math.floor(i * stride)])
-  return out
-}
-
 /** Escurece/apaga tudo no fim da cena. */
 const tailFade = (t: number, d: number): number => 1 - prog(t, d * 0.82, d)
 
@@ -106,7 +60,6 @@ type Builder = (s: SceneInput, r: () => number, ctx: CanvasRenderingContext2D) =
 
 const WHITE = '#ffffff'
 const WHITE_SOFT = 'rgba(255,255,255,.85)'
-const WHITE_LINE = 'rgba(255,255,255,.7)'
 
 /** 10 · Prata: chuva de moedas girando, algumas estouram do centro. */
 const coins: Builder = (s, r) => {
@@ -249,99 +202,6 @@ const shockwave: Builder = (s, r) => {
   }
 }
 
-/** 60 · Rubi: explosão de fogo no centro, labaredas subindo e brasas flutuando. */
-const fire: Builder = (s, r, c0) => {
-  const flameN = Math.floor(s.budget * 0.55)
-  const emberN = s.budget - flameN
-  const fireColors = ['#fff3b0', '#fbbf24', '#f97316', s.color, s.accent]
-  const flames = Array.from({ length: flameN }, () => {
-    const a = -Math.PI / 2 + (r() - 0.5) * 1.6
-    return {
-      cos: Math.cos(a),
-      sin: Math.sin(a),
-      v: 0.3 + r() * 0.45,
-      life: 700 + r() * 600,
-      offset: r() * 1100,
-      size: 30 + r() * 40 + s.power * 20,
-      wob: r() * Math.PI * 2
-    }
-  })
-  const embers = Array.from({ length: emberN }, () => {
-    const a = r() * Math.PI * 2
-    const v = 0.5 + r() * 0.8
-    return {
-      vx: Math.cos(a) * v,
-      vy: Math.sin(a) * v,
-      rise: 0.08 + r() * 0.12,
-      wob: r() * Math.PI * 2,
-      size: 1.5 + r() * 2.5,
-      life: 1800 + r() * 1200,
-      color: fireColors[Math.floor(r() * 3)]
-    }
-  })
-  // As labaredas sobem de baixo do número, atravessando ele.
-  const baseY = s.cy + s.fontPx * 0.5
-  const colorAt = (k: number): string =>
-    fireColors[Math.min(fireColors.length - 1, Math.floor(k * fireColors.length))]
-  // Calor no fundo (força no globalAlpha).
-  const heatGrad = c0.createRadialGradient(s.cx, s.cy, 0, s.cx, s.cy, Math.max(s.w, s.h) * 0.7)
-  heatGrad.addColorStop(0, hexA(s.color, 1))
-  heatGrad.addColorStop(0.5, hexA(s.accent, 0.5))
-  heatGrad.addColorStop(1, hexA(s.accent, 0))
-  const ringMax = Math.max(s.w, s.h) * 0.5
-  return {
-    particles: s.budget,
-    draw(ctx, t) {
-      const fade = tailFade(t, s.durationMs)
-      const heat = window4(t, 0, 200, 1400, 2600) * 0.35
-      if (heat > 0) {
-        ctx.globalAlpha = heat
-        ctx.fillStyle = heatGrad
-        ctx.fillRect(0, 0, s.w, s.h)
-        ctx.globalAlpha = 1
-      }
-      ctx.globalCompositeOperation = 'lighter'
-      drawGlow(ctx, '#fbbf24', s.cx, s.cy, 260 + 140 * s.power, window4(t, 0, 80, 100, 600))
-      // Anel de choque rubi.
-      const ring = prog(t, 60, 900)
-      if (ring > 0 && ring < 1) {
-        ctx.beginPath()
-        ctx.arc(s.cx, s.cy, easeOut(ring) * ringMax, 0, Math.PI * 2)
-        ctx.lineWidth = 10 * (1 - ring) + 1
-        ctx.globalAlpha = 1 - ring
-        ctx.strokeStyle = s.color
-        ctx.stroke()
-        ctx.globalAlpha = 1
-      }
-      // Labaredas: cada uma nasce de novo embaixo enquanto o fogo dura.
-      const burning = 1 - prog(t, 1400, 2200)
-      if (burning > 0) {
-        for (const f of flames) {
-          if (t < f.offset * 0.15) continue
-          const lt = (t + f.offset) % f.life
-          const k = lt / f.life
-          const d = f.v * lt
-          const x = s.cx + f.cos * d * 1.3 + Math.sin(f.wob + t * 0.01) * 6
-          const y = baseY + f.sin * d - 0.00025 * lt * lt
-          drawGlow(ctx, colorAt(k), x, y, f.size * (1 - k * 0.7), (1 - k) * 0.85 * burning)
-        }
-      }
-      const lt = t - 80
-      if (lt >= 0) {
-        const drag = 1 - Math.exp(-lt / 350)
-        for (const e of embers) {
-          if (lt > e.life) continue
-          const x = s.cx + e.vx * 350 * drag + Math.sin(e.wob + lt * 0.004) * 14
-          const y = s.cy + e.vy * 350 * drag - e.rise * lt
-          const a = (1 - lt / e.life) * fade * (0.6 + 0.4 * Math.sin(lt * 0.03 + e.wob))
-          drawGlow(ctx, e.color, x, y, e.size * 4, a)
-        }
-      }
-      ctx.globalCompositeOperation = 'source-over'
-    }
-  }
-}
-
 /** 100 · Lendário: varrida de arco-íris, aurora, fogos de artifício e varrida final. */
 const legendary: Builder = (s, r, c0) => {
   const rockets = Math.max(1, Math.min(5, Math.floor(s.budget / 8)))
@@ -465,7 +325,7 @@ const BUILDERS: Record<MilestoneKind, Builder> = {
   vines: vinesScene,
   ripple: tideScene,
   crystals: geodeScene,
-  fire,
+  fire: emberScene,
   prism: lumenScene,
   blackhole: voidScene,
   constellation: genesisScene,
@@ -479,7 +339,7 @@ export const IMPACT_MS: Record<MilestoneKind, number> = {
   vines: VINES_IMPACT_MS,
   ripple: TIDE_IMPACT_MS,
   crystals: GEODE_IMPACT_MS,
-  fire: 60,
+  fire: EMBER_IMPACT_MS,
   prism: LUMEN_IMPACT_MS,
   blackhole: VOID_IMPACT_MS,
   constellation: GENESIS_IMPACT_MS,
@@ -492,6 +352,7 @@ export const DRAWS_NUMBER: ReadonlySet<MilestoneKind> = new Set([
   'crystals',
   'prism',
   'blackhole',
+  'fire',
   'constellation'
 ])
 
