@@ -1,10 +1,7 @@
 package main
 
 import (
-	"log"
 	"os"
-	"strings"
-	"time"
 
 	"gin-quickstart/backend/internal/namevote"
 
@@ -18,7 +15,7 @@ import (
 // o badge Padrinho do Nome (badges).
 func (a *app) wireNameVote(badges namevote.BadgeGranter) {
 	repo := namevote.NewRepository(a.db)
-	service := namevote.NewService(repo, a.hub, nameVoteEndsAt(os.Getenv("VOTACAO_NOME_ATE")), envList("TECH_TEAM_USER_IDS")).
+	service := namevote.NewService(repo, a.hub, envTime("VOTACAO_NOME_ATE", os.Getenv("VOTACAO_NOME_ATE")), envList("TECH_TEAM_USER_IDS")).
 		WithNotifier(salinhaBotNotifier{conversations: a.conversationService, messages: a.messageService}).
 		WithInvites(repo).
 		WithBadge(badges)
@@ -27,18 +24,4 @@ func (a *app) wireNameVote(badges namevote.BadgeGranter) {
 	a.route(func(_ *gin.Engine, api *gin.RouterGroup) {
 		namevote.Routes(api, handler, a.authMiddleware)
 	})
-}
-
-// nameVoteEndsAt: nil sem a variável ou com data inválida (votação desligada).
-func nameVoteEndsAt(raw string) *time.Time {
-	raw = strings.TrimSpace(raw)
-	if raw == "" {
-		return nil
-	}
-	t, err := time.Parse(time.RFC3339, raw)
-	if err != nil {
-		log.Printf("VOTACAO_NOME_ATE inválida (%q): votação do nome desligada", raw)
-		return nil
-	}
-	return &t
 }
