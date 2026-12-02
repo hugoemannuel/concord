@@ -105,3 +105,11 @@ func TestCentsParaReais(t *testing.T) {
 		}
 	}
 }
+
+// Formato real visto no sandbox (2026-12-02): UTC com "Z".
+func TestParseDateDoSandbox(t *testing.T) {
+	got := parseDate("2026-12-02T22:27:44.906Z")
+	if got == nil || !got.Equal(time.Date(2026, 12, 2, 22, 27, 44, 906e6, time.UTC)) {
+		t.Fatalf("parseDate = %v", got)
+	}
+}
