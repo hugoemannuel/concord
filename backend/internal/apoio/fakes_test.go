@@ -65,7 +65,7 @@ func (f *fakeStore) UpdateStatus(_ context.Context, id, status string, paidAt *t
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	d := f.donations[id]
-	if d == nil || d.Status == status {
+	if d == nil || !CanMove(d.Status, status) {
 		return false, nil
 	}
 	d.Status = status
@@ -147,6 +147,7 @@ func (f *fakeStore) add(id, user string, cents int, status string, paidAt *time.
 }
 
 type fakeProvider struct {
+	gets     int
 	created  []ChargeRequest
 	payments map[string]ProviderPayment
 	err      error
@@ -161,6 +162,7 @@ func (p *fakeProvider) CreateCharge(_ context.Context, in ChargeRequest) (Charge
 }
 
 func (p *fakeProvider) GetPayment(_ context.Context, id string) (ProviderPayment, error) {
+	p.gets++
 	pay, ok := p.payments[id]
 	if !ok {
 		return ProviderPayment{}, fmt.Errorf("sem pagamento %s", id)

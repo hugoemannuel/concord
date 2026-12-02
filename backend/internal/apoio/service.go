@@ -2,6 +2,7 @@ package apoio
 
 import (
 	"context"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -74,12 +75,23 @@ type Service struct {
 	tech     []string
 	now      func() time.Time
 	newID    func() string
+
+	// mu: confirmar um Pix e fechar a campanha não rodam ao mesmo tempo (o
+	// ranking do fechamento não pode perder um Pix confirmado no meio).
+	mu sync.Mutex
+	// checked: quando cada doação foi conferida no provedor pela consulta da
+	// pessoa (a janela confere a cada 5 s; o MP, no máximo a cada recheckEvery).
+	checkedMu sync.Mutex
+	checked   map[string]time.Time
 }
+
+// recheckEvery: intervalo mínimo entre consultas ao provedor da mesma doação.
+const recheckEvery = 10 * time.Second
 
 // NewService: endsAt nil = nenhuma campanha ligada (APOIO_ATE vazia);
 // techIDs recebem o resumo no fechamento.
 func NewService(st store, pub Publisher, provider PixProvider, endsAt *time.Time, techIDs []string) *Service {
-	return &Service{store: st, pub: pub, provider: provider, endsAt: endsAt, tech: techIDs, now: time.Now, newID: uuid.NewString}
+	return &Service{store: st, pub: pub, provider: provider, endsAt: endsAt, tech: techIDs, now: time.Now, newID: uuid.NewString, checked: map[string]time.Time{}}
 }
 
 func (s *Service) WithNotifier(n Notifier) *Service {
@@ -157,7 +169,7 @@ func (s *Service) Charge(ctx context.Context, userID, id string) (ChargeView, er
 	if err != nil || d.UserID != userID {
 		return ChargeView{}, ErrNotFound
 	}
-	if d.Status == StatusPending && s.provider != nil && d.PaymentID != "" {
+	if d.Status == StatusPending && s.provider != nil && d.PaymentID != "" && s.dueCheck(id) {
 		_ = s.Sync(ctx, d.PaymentID)
 		if d, err = s.store.Donation(ctx, id); err != nil {
 			return ChargeView{}, err
@@ -168,6 +180,18 @@ func (s *Service) Charge(ctx context.Context, userID, id string) (ChargeView, er
 		pos = s.positionOf(ctx, userID)
 	}
 	return chargeView(d, pos), nil
+}
+
+// dueCheck: true (e marca agora) se a doação não foi conferida há pouco.
+func (s *Service) dueCheck(id string) bool {
+	s.checkedMu.Lock()
+	defer s.checkedMu.Unlock()
+	now := s.now()
+	if last, ok := s.checked[id]; ok && now.Sub(last) < recheckEvery {
+		return false
+	}
+	s.checked[id] = now
+	return true
 }
 
 func chargeView(d Donation, pos int) ChargeView {

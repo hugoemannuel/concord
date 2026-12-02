@@ -63,3 +63,18 @@ func TestTop10Ids(t *testing.T) {
 		t.Fatalf("ids = %v", ids)
 	}
 }
+
+func TestStatusSoAvanca(t *testing.T) {
+	ok := map[[2]string]bool{
+		{StatusPending, StatusApproved}: true, {StatusPending, StatusExpired}: true, {StatusPending, StatusRefunded}: true,
+		{StatusExpired, StatusApproved}: true, {StatusExpired, StatusRefunded}: true, {StatusApproved, StatusRefunded}: true,
+	}
+	all := []string{StatusPending, StatusApproved, StatusExpired, StatusRefunded}
+	for _, from := range all {
+		for _, to := range all {
+			if got := CanMove(from, to); got != ok[[2]string{from, to}] {
+				t.Errorf("CanMove(%s, %s) = %v", from, to, got)
+			}
+		}
+	}
+}

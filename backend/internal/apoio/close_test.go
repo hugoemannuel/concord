@@ -201,3 +201,16 @@ func TestRunFechaNaHoraEParaComOContexto(t *testing.T) {
 		t.Fatal("Run não fechou a campanha vencida")
 	}
 }
+
+func TestFechamentoEsperaSeAReconferenciaFalha(t *testing.T) {
+	e := newEnv()
+	e.store.add("x", "bia", 1000, StatusApproved, ptr(t0))
+	e.store.add("late", "ana", 5000, StatusPending, nil)
+	e.store.donations["late"].CreatedAt = fim.Add(-10 * time.Minute) // o MP não responde sobre ele
+	if err := e.svc.closeIfDue(ctx, fim); err == nil {
+		t.Fatal("fechou sem conseguir conferir um Pix pendente")
+	}
+	if at, _ := e.store.ClosedAt(ctx, CampaignKey); at != nil || len(e.badge.calls) != 0 {
+		t.Fatalf("closed = %v, badge = %v", at, e.badge.calls)
+	}
+}

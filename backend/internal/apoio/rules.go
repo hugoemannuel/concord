@@ -59,3 +59,25 @@ func TopIDs(ranked []Total) []string {
 	}
 	return ids
 }
+
+// allowedFrom: de onde cada status pode vir. O status só avança: um aviso
+// atrasado ou fora de ordem nunca devolve um Pix estornado a aprovado, nem
+// um aprovado a pendente.
+var allowedFrom = map[string][]string{
+	StatusApproved: {StatusPending, StatusExpired},
+	StatusExpired:  {StatusPending},
+	StatusRefunded: {StatusPending, StatusExpired, StatusApproved},
+}
+
+// AllowedFrom: os status de onde dá para chegar em to.
+func AllowedFrom(to string) []string { return allowedFrom[to] }
+
+// CanMove: a doação pode ir de from para to?
+func CanMove(from, to string) bool {
+	for _, s := range allowedFrom[to] {
+		if s == from {
+			return true
+		}
+	}
+	return false
+}

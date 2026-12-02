@@ -36,10 +36,14 @@ func (s *Service) closeIfDue(ctx context.Context, now time.Time) error {
 	if s.endsAt == nil || now.Before(*s.endsAt) {
 		return nil
 	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	if closed, err := s.store.ClosedAt(ctx, CampaignKey); err != nil || closed != nil {
 		return err
 	}
-	s.syncPending(ctx)
+	if err := s.syncPending(ctx); err != nil {
+		return err
+	}
 	ranked, err := s.ranked(ctx)
 	if err != nil {
 		return err
@@ -54,21 +58,23 @@ func (s *Service) closeIfDue(ctx context.Context, now time.Time) error {
 	return nil
 }
 
-// syncPending: Pix pago perto do fim cujo aviso ainda não chegou.
-func (s *Service) syncPending(ctx context.Context) {
+// syncPending: Pix pago perto do fim cujo aviso ainda não chegou. Se o
+// provedor não responder sobre algum, o fechamento espera o próximo minuto
+// (fechar sem ele tiraria a badge de quem pagou no prazo).
+func (s *Service) syncPending(ctx context.Context) error {
 	if s.provider == nil {
-		return
+		return nil
 	}
 	pending, err := s.store.PendingSince(ctx, CampaignKey, s.endsAt.Add(-ChargeTTL))
 	if err != nil {
-		log.Printf("[apoio] pendentes no fechamento: %v", err)
-		return
+		return err
 	}
 	for _, d := range pending {
-		if err := s.Sync(ctx, d.PaymentID); err != nil {
-			log.Printf("[apoio] conferir %s no fechamento: %v", d.ID, err)
+		if err := s.syncLocked(ctx, d.PaymentID); err != nil {
+			return fmt.Errorf("conferir %s no fechamento: %w", d.ID, err)
 		}
 	}
+	return nil
 }
 
 func (s *Service) setBadge(ctx context.Context, ids []string) error {

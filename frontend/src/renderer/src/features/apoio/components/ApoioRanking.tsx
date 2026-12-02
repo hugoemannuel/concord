@@ -31,10 +31,18 @@ function ApoioRanking({ view }: { view: ApoioView }): React.JSX.Element {
   )
 }
 
+/** Fechada, quem apoiou e ficou fora do top 10 não tem posição: é agradecido. */
+function myLabel(view: ApoioView): string {
+  if (view.closed && view.my_position === 0 && view.my_total_cents > 0) {
+    return 'Obrigado por ter apoiado a Salinha: sem gente assim, ela não existiria.'
+  }
+  return positionLabel(view.my_position)
+}
+
 function MyLine({ view }: { view: ApoioView }): React.JSX.Element {
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg border border-dashed border-warning/50 bg-warning/10 px-3 py-2 text-ds-sm">
-      <span className="font-semibold text-strong">{positionLabel(view.my_position)}</span>
+      <span className="font-semibold text-strong">{myLabel(view)}</span>
       {view.my_total_cents > 0 && (
         <span className="text-muted">Seu apoio até agora: {formatBRL(view.my_total_cents)}</span>
       )}

@@ -228,3 +228,47 @@ func TestFormatBRL(t *testing.T) {
 		}
 	}
 }
+
+func TestEstornadoNaoVoltaParaAprovado(t *testing.T) {
+	e := newEnv()
+	_, _ = e.svc.Donate(ctx, "ana", 2500)
+	e.prov.payments["ORD-d1"] = ProviderPayment{ID: "ORD-d1", Status: "refunded", ExternalRef: "d1", AmountCents: 2500}
+	_ = e.svc.Sync(ctx, "ORD-d1")
+	approve(e, "d1", 2500, t0) // um Sync atrasado que leu "processed" antes do estorno
+	_ = e.svc.Sync(ctx, "ORD-d1")
+	if d, _ := e.store.Donation(ctx, "d1"); d.Status != StatusRefunded {
+		t.Fatalf("status voltou para %s", d.Status)
+	}
+	if len(e.dm.dms["ana"]) != 0 {
+		t.Fatalf("agradeceu um Pix devolvido: %v", e.dm.dms["ana"])
+	}
+}
+
+func TestAprovadoNaoVoltaParaPendente(t *testing.T) {
+	e := newEnv()
+	_, _ = e.svc.Donate(ctx, "ana", 2500)
+	approve(e, "d1", 2500, t0)
+	_ = e.svc.Sync(ctx, "ORD-d1")
+	e.prov.payments["ORD-d1"] = ProviderPayment{ID: "ORD-d1", Status: "action_required", ExternalRef: "d1", AmountCents: 2500}
+	_ = e.svc.Sync(ctx, "ORD-d1")
+	if d, _ := e.store.Donation(ctx, "d1"); d.Status != StatusApproved {
+		t.Fatalf("status voltou para %s", d.Status)
+	}
+}
+
+func TestChargeNaoConsultaOProvedorSempre(t *testing.T) {
+	e := newEnv()
+	_, _ = e.svc.Donate(ctx, "ana", 2500)
+	e.prov.payments["ORD-d1"] = ProviderPayment{ID: "ORD-d1", Status: "action_required", ExternalRef: "d1", AmountCents: 2500}
+	for i := 0; i < 5; i++ {
+		_, _ = e.svc.Charge(ctx, "ana", "d1")
+	}
+	if e.prov.gets != 1 {
+		t.Fatalf("consultou o MP %d vezes em seguida", e.prov.gets)
+	}
+	*e.now = t0.Add(recheckEvery + time.Second)
+	_, _ = e.svc.Charge(ctx, "ana", "d1")
+	if e.prov.gets != 2 {
+		t.Fatalf("depois do intervalo: %d consultas", e.prov.gets)
+	}
+}

@@ -93,6 +93,9 @@ func TestRepositoryDB(t *testing.T) {
 	if ok, _ := repo.UpdateStatus(c, a1, StatusApproved, &base); ok {
 		t.Fatal("UpdateStatus repetido mudou de novo")
 	}
+	if ok, _ := repo.UpdateStatus(c, a1, StatusExpired, nil); ok {
+		t.Fatal("aprovado voltou para vencido")
+	}
 
 	totals, err := repo.Totals(c, camp, nil)
 	if err != nil {

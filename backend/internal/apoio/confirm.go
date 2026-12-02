@@ -19,6 +19,13 @@ const (
 // erro, para o provedor não ficar tentando de novo); erro do provedor ou do
 // banco volta, para tentar de novo.
 func (s *Service) Sync(ctx context.Context, paymentID string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.syncLocked(ctx, paymentID)
+}
+
+// syncLocked: o Sync com s.mu já travado (o fechamento usa).
+func (s *Service) syncLocked(ctx context.Context, paymentID string) error {
 	if s.provider == nil {
 		return ErrDisabled
 	}

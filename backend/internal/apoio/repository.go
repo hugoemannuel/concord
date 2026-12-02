@@ -81,12 +81,17 @@ func (r *Repository) Donation(ctx context.Context, id string) (Donation, error) 
 	return d, err
 }
 
-// UpdateStatus muda o status só se for outro (idempotente); o pago_em da
-// primeira aprovação fica.
+// UpdateStatus muda o status só se ele avança (CanMove), numa linha só:
+// dois avisos ao mesmo tempo não aplicam a mesma mudança duas vezes. O
+// pago_em da primeira aprovação fica.
 func (r *Repository) UpdateStatus(ctx context.Context, id, status string, paidAt *time.Time) (bool, error) {
+	from := AllowedFrom(status)
+	if len(from) == 0 {
+		return false, nil
+	}
 	tag, err := r.db.Exec(ctx, `
 		UPDATE apoio_doacoes SET status = $2, pago_em = COALESCE(pago_em, $3)
-		WHERE id = $1 AND status <> $2`, id, status, paidAt)
+		WHERE id = $1 AND status = ANY($4::text[])`, id, status, paidAt, from)
 	return tag.RowsAffected() > 0, err
 }
 

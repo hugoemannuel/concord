@@ -76,6 +76,12 @@ describe('ApoioRanking', () => {
     expect(ranking({ ...view, my_position: 0, my_total_cents: 0 })).toContain('Você ainda não apoiou nesta campanha')
   })
 
+  it('fechada, quem apoiou e ficou fora do top 10 é agradecido (não "ainda não apoiou")', () => {
+    const html = ranking({ ...view, open: false, closed: true, my_position: 0, my_total_cents: 5000 })
+    expect(html).toContain('Obrigado por ter apoiado a Salinha: sem gente assim, ela não existiria.')
+    expect(html).not.toContain('Você ainda não apoiou')
+  })
+
   it('fechada mostra o top 10 final', () => {
     const html = ranking({ ...view, open: false, closed: true })
     expect(html).toContain('A campanha fechou. Estes são os 10 que ganharam a badge Coração da Salinha.')
