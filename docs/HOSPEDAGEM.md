@@ -947,6 +947,10 @@ Para ligar, em **Settings → Secrets and variables → Actions**:
     o Salinha Bot manda o resultado na DM de cada id de `TECH_TEAM_USER_IDS`
     (uma vez só). O deploy grava a linha no `.env` da VPS; apagar a variável não
     apaga a linha (para desligar, tire a linha do `.env` da VPS);
+  - `APOIO_ATE` (opcional, em **Variables**) e `MP_ACCESS_TOKEN` /
+    `MP_WEBHOOK_SECRET` (opcionais, em **Secrets**): a campanha de apoio por Pix
+    (ver "Campanha de apoio (Pix + Coração da Salinha)"). O deploy grava as três
+    no `.env` da VPS, como a `VOTACAO_NOME_ATE`;
   - `CHANGELOG_TOKEN` (opcional): segredo com que o deploy publica as notas da
     versão em `PUT /api/changelog/<versão>` (gere com `openssl rand -hex 24`;
     só letras e números). O deploy grava a mesma linha no `.env` da VPS e o
@@ -1274,6 +1278,49 @@ DELETE FROM user_badges WHERE category = 'batismo' AND user_id IN (SELECT id FRO
 ```
 
 Na VPS: `psql "$DATABASE_URL" -c "..."` com o SQL acima.
+
+## Campanha de apoio (Pix + Coração da Salinha)
+
+Quem apoia a Salinha por Pix entra num ranking (só nomes e posições, nunca
+valores) e, quando a campanha fecha, os 10 primeiros ganham a badge mítica
+**Coração da Salinha** (`internal/apoio`, `internal/badge` categoria
+`coracao`, [ADR 0078](adr/0078-pagamento-pix-mercado-pago.md)). O Pix é gerado
+pelo Mercado Pago e confirmado sozinho (webhook + consulta na API).
+
+**Ligar:**
+
+1. No painel de desenvolvedores do Mercado Pago, crie uma aplicação do tipo
+   **Checkout Transparente** com **API de Orders**. A conta precisa ter uma
+   chave Pix cadastrada (painel de vendas → Pix).
+2. Em **Credenciais** (aba Produção), copie o **Access Token** para o Secret
+   `MP_ACCESS_TOKEN`.
+3. Em **Configuração de webhooks** (aba Produção), use a URL
+   `https://<servidor>/api/apoio/webhook/mercadopago`, marque só o evento
+   **Order (Mercado Pago)**, salve e copie a **Assinatura secreta** para o
+   Secret `MP_WEBHOOK_SECRET`.
+4. Defina a Variable `APOIO_ATE` (ex.: `2026-12-31T23:59:00-03:00`) e faça o
+   deploy. O ícone dourado aparece na barra lateral do app até essa hora.
+
+Sem `MP_ACCESS_TOKEN` a campanha aparece mas não aceita doação; sem
+`MP_WEBHOOK_SECRET` o webhook responde 503 (a confirmação ainda acontece
+quando a pessoa reabre o Pix, mas não sozinha). Adiar `APOIO_ATE` não zera as
+somas (a campanha tem chave fixa, `coracao-2026`). O fechamento roda uma vez
+(tabela `apoio_campanhas`): grava o top 10 em `badge_coracao`, o Salinha Bot
+avisa cada apoiador e manda o resumo com valores para `TECH_TEAM_USER_IDS`.
+Um estorno (MED) depois do fechamento recalcula o top 10: quem saiu perde a
+badge, quem entrou ganha, e os dois recebem DM.
+
+**Conferir o ranking** (no Postgres da VPS):
+
+```sql
+SELECT u.username, SUM(d.valor_centavos) / 100.0 AS reais, COUNT(*) AS pix
+FROM apoio_doacoes d JOIN users u ON u.id = d.user_id
+WHERE d.campanha = 'coracao-2026' AND d.status = 'approved'
+GROUP BY u.username ORDER BY reais DESC;
+
+SELECT c.posicao, u.username FROM badge_coracao c JOIN users u ON u.id = c.user_id
+WHERE c.campanha = 'coracao-2026' ORDER BY c.posicao;
+```
 
 ## Bot de música (Maestro)
 
