@@ -75,7 +75,8 @@ func (r *Repository) Stats(ctx context.Context, userID string) (Stats, error) {
 			COALESCE((SELECT h.bugs FROM bug_hunters h WHERE h.user_id = u.id), 0),
 			COALESCE((SELECT t.posicao FROM badge_top10 t WHERE t.user_id = u.id), 0),
 			(SELECT COUNT(*) FROM badge_top10) >= $3,
-			EXISTS (SELECT 1 FROM badge_batismo n WHERE n.user_id = u.id)
+			EXISTS (SELECT 1 FROM badge_batismo n WHERE n.user_id = u.id),
+			COALESCE((SELECT MIN(c.posicao) FROM badge_coracao c WHERE c.user_id = u.id), 0)
 		FROM users u
 		LEFT JOIN user_levels l ON l.user_id = u.id
 		LEFT JOIN user_badge_stats b ON b.user_id = u.id
@@ -115,6 +116,7 @@ func (r *Repository) Stats(ctx context.Context, userID string) (Stats, error) {
 		&s.Top10Rank,
 		&s.Top10Full,
 		&s.Batismo,
+		&s.CoracaoRank,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Stats{}, ErrUserNotFound
