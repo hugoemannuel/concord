@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { AMOUNTS_CENTS, blockedLabel, daysLeft, formatBRL, parseAmount, positionLabel } from './apoio'
+import { AMOUNTS_CENTS, blockedLabel, daysLeft, deadlineLabel, formatBRL, parseAmount, positionLabel } from './apoio'
 
 describe('apoio lib', () => {
   it('oferece os valores R$ 5, 10, 25 e 50', () => {
@@ -46,5 +46,12 @@ describe('apoio lib', () => {
   it('diz a posição de quem vê', () => {
     expect(positionLabel(3)).toBe('Você está em 3º')
     expect(positionLabel(0)).toBe('Você ainda não apoiou nesta campanha')
+  })
+})
+
+describe('deadlineLabel', () => {
+  it('mostra dia e hora de Brasília', () => {
+    expect(deadlineLabel('2026-12-31T23:59:00-03:00')).toBe('31/12 às 23h59')
+    expect(deadlineLabel('2026-12-05T12:00:00Z')).toBe('05/12 às 09h00')
   })
 })

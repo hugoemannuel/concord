@@ -34,6 +34,21 @@ export function daysLeft(endsAt: string, now: Date): number {
   return ms <= 0 ? 0 : Math.ceil(ms / DAY_MS)
 }
 
+const DEADLINE = new Intl.DateTimeFormat('pt-BR', {
+  day: '2-digit',
+  month: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+  timeZone: 'America/Sao_Paulo'
+})
+
+/** "31/12 às 23h59", no horário de Brasília. */
+export function deadlineLabel(iso: string): string {
+  const parts = Object.fromEntries(DEADLINE.formatToParts(new Date(iso)).map((p) => [p.type, p.value]))
+  return `${parts.day}/${parts.month} às ${parts.hour}h${parts.minute}`
+}
+
 const BLOCKED: Record<string, string> = {
   email: 'Confirme seu e-mail para apoiar',
   guest: 'Crie sua conta para apoiar',
