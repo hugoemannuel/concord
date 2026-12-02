@@ -122,9 +122,15 @@ func (f *fakeStore) PendingSince(_ context.Context, campaign string, since time.
 	return out, nil
 }
 
-func (f *fakeStore) ClosedAt(context.Context, string) (*time.Time, error) { return f.closedAt, nil }
+func (f *fakeStore) ClosedAt(context.Context, string) (*time.Time, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.closedAt, nil
+}
 
 func (f *fakeStore) MarkClosed(_ context.Context, _ string, at time.Time) (bool, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	if f.closedAt != nil {
 		return false, nil
 	}

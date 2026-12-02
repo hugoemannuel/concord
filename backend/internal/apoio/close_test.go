@@ -1,6 +1,7 @@
 package apoio
 
 import (
+	"context"
 	"fmt"
 	"reflect"
 	"strings"
@@ -163,5 +164,40 @@ func TestDMsDoFechamento(t *testing.T) {
 	}
 	if e.pub.count("apoio:update") == 0 {
 		t.Fatal("não avisou o ranking final")
+	}
+}
+
+func TestRunSemCampanhaVoltaNaHora(t *testing.T) {
+	e := newEnv()
+	e.svc.endsAt = nil
+	done := make(chan struct{})
+	go func() { e.svc.Run(ctx); close(done) }()
+	select {
+	case <-done:
+	case <-time.After(time.Second):
+		t.Fatal("Run sem campanha não voltou")
+	}
+}
+
+func TestRunFechaNaHoraEParaComOContexto(t *testing.T) {
+	e := newEnv()
+	e.store.add("x", "ana", 5000, StatusApproved, ptr(t0))
+	*e.now = fim
+	c, cancel := context.WithCancel(ctx)
+	done := make(chan struct{})
+	go func() { e.svc.Run(c); close(done) }()
+	deadline := time.Now().Add(time.Second)
+	closed := func() bool { at, _ := e.store.ClosedAt(ctx, CampaignKey); return at != nil }
+	for !closed() && time.Now().Before(deadline) {
+		time.Sleep(5 * time.Millisecond)
+	}
+	cancel()
+	select {
+	case <-done:
+	case <-time.After(time.Second):
+		t.Fatal("Run não parou com o contexto")
+	}
+	if !closed() {
+		t.Fatal("Run não fechou a campanha vencida")
 	}
 }

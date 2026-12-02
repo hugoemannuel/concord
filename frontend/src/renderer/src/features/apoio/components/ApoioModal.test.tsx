@@ -5,6 +5,7 @@ import ApoioAmountStep from './ApoioAmountStep'
 import ApoioPixStep from './ApoioPixStep'
 import ApoioPaidStep from './ApoioPaidStep'
 import ApoioRanking from './ApoioRanking'
+import ApoioStep from './ApoioStep'
 import { ApoioRailButtonView } from './ApoioRailButton'
 
 const view: ApoioView = {
@@ -114,5 +115,15 @@ describe('ApoioRailButtonView', () => {
 
   it('no último dia fala "hoje"', () => {
     expect(renderToStaticMarkup(<ApoioRailButtonView days={1} onClick={noop} />)).toContain('Apoie a Salinha · fecha hoje')
+  })
+})
+
+describe('ApoioStep', () => {
+  const base = { view, charge, busy: false, error: null, paidPosition: 2, copied: false, onDonate: noop, onCopy: noop, onClose: noop }
+  it('mostra o passo certo', () => {
+    expect(renderToStaticMarkup(<ApoioStep {...base} step="amount" />)).toContain('Apoiar com Pix')
+    expect(renderToStaticMarkup(<ApoioStep {...base} step="pix" />)).toContain('via Pix')
+    expect(renderToStaticMarkup(<ApoioStep {...base} step="pix" charge={null} />)).toContain('Apoiar com Pix')
+    expect(renderToStaticMarkup(<ApoioStep {...base} step="paid" />)).toContain('Você está em 2º')
   })
 })
