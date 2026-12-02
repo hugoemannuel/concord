@@ -209,6 +209,16 @@ Aprovados com a spec:
   sua: você terminou em {N}º e ganhou a badge Coração da Salinha."
 - Botão desativado para quem não pode doar: "Confirme seu e-mail para apoiar"
   (convidado: "Crie sua conta para apoiar").
+- Aprovados depois da implementação (2026-12-02): "Apoie a Salinha · fecha hoje";
+  "Código copiado"; "Seu apoio até agora: R$ X"; "A campanha fechou. Estes são
+  os 10 que ganharam a badge Coração da Salinha."; "Valor (de R$ 2 a R$ 1.000)";
+  "Recebido, obrigado!" (sem posição); "3º de 10 que mais apoiaram a Salinha" /
+  "Um dos 10 que mais apoiaram a Salinha"; "Top 10 do apoio"; "Bots não apoiam";
+  erros "Você já tem 3 Pix esperando pagamento. Pague um ou espere eles
+  vencerem.", "Escolha um valor entre R$ 2 e R$ 1.000.", "Sua conta ainda não
+  pode apoiar.", "A campanha já fechou.", "A campanha não está aberta.", "Não
+  deu para gerar o Pix agora. Tente de novo em instantes.", "O Pix venceu. Gere
+  outro para apoiar."
 - DM ao time tech no fechamento: total arrecadado, número de doações e o top 10
   com valores (só para o time).
 
