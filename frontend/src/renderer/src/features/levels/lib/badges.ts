@@ -102,6 +102,11 @@ function rankText(value: number | undefined): string {
   return value ? `#${num(value)} de 10 a chegar no nível 100` : 'Um dos 10 primeiros no nível 100'
 }
 
+/** "3º de 10 que mais apoiaram a Salinha" (Coração da Salinha; a posição é pública). */
+function supportRankText(value: number | undefined): string {
+  return value ? `${num(value)}º de 10 que mais apoiaram a Salinha` : 'Um dos 10 que mais apoiaram a Salinha'
+}
+
 function num(n: number): string {
   return Math.floor(n).toLocaleString('pt-BR')
 }
@@ -159,7 +164,8 @@ const STAT_TEXT: Partial<Record<BadgeUnit, (b: Badge, value: number) => string>>
   founder: () => FOUNDER_TEXT,
   dev: () => DEV_TEXT,
   vote: (b) => voteText(b.category),
-  name_vote: () => NAME_VOTE_TEXT
+  name_vote: () => NAME_VOTE_TEXT,
+  support_rank: (_, value) => supportRankText(value)
 }
 
 /** A estatística da linha "798 horas em call • Desbloqueado em … • RARO". */
@@ -175,7 +181,8 @@ const PUBLIC_FIXED_TEXT: Partial<Record<BadgeUnit, (b: Badge) => string>> = {
   vote: (b) => voteText(b.category),
   rank: (b) => rankText(b.value),
   birthday: () => BIRTHDAY_TEXT,
-  name_vote: () => NAME_VOTE_TEXT
+  name_vote: () => NAME_VOTE_TEXT,
+  support_rank: (b) => supportRankText(b.value)
 }
 
 /** O que vem antes do número no perfil dos outros ("Primeira mensagem de 3+ servidores"). */
@@ -224,7 +231,8 @@ const THRESHOLD_TEXT: Partial<Record<BadgeUnit, (threshold: number, category?: s
   founder: () => 'Até 31/10/26',
   dev: () => DEV_ONLY,
   vote: (_, category) => voteName(category),
-  name_vote: () => 'Nome vencedor'
+  name_vote: () => 'Nome vencedor',
+  support_rank: () => 'Top 10 do apoio'
 }
 
 /** Rótulo de um degrau da escada: "1 hora", "3 meses", "2.000 mensagens". */
