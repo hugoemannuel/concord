@@ -8,6 +8,8 @@ interface Props {
   palpite: Palpite
   /** Quem abriu ou quem transmite: trava e marca o resultado. Quem só modera, só cancela. */
   controls: boolean
+  /** Pode cancelar (ver canCancel: no LoL com a partida achada, só quem modera). */
+  cancel: boolean
   busy: boolean
   onLock: () => void
   onResolve: (winner: PalpiteOption) => void
@@ -17,17 +19,20 @@ interface Props {
 /**
  * Para quem abriu ou quem transmite: travar, marcar resultado (só no manual;
  * o LoL resolve sozinho) e cancelar. Quem modera a call só cancela. Marcar
- * resultado pergunta qual deu.
+ * resultado pergunta qual deu. Sem nada para fazer, não aparece.
  */
 function PalpiteManageBar({
   palpite,
   controls,
+  cancel,
   busy,
   onLock,
   onResolve,
   onCancel
-}: Props): React.JSX.Element {
+}: Props): React.JSX.Element | null {
   const [choosing, setChoosing] = useState(false)
+  const lock = controls && palpite.status === 'open'
+  const resolve = controls && palpite.mode === 'manual'
 
   if (choosing) {
     return (
@@ -54,14 +59,15 @@ function PalpiteManageBar({
     )
   }
 
+  if (!lock && !resolve && !cancel) return null
   return (
     <div className="flex flex-wrap gap-2">
-      {controls && palpite.status === 'open' && (
+      {lock && (
         <Button size="sm" variant="secondary" icon={LockIcon} disabled={busy} onClick={onLock}>
           Travar
         </Button>
       )}
-      {controls && palpite.mode === 'manual' && (
+      {resolve && (
         <Button
           size="sm"
           variant="secondary"
@@ -72,9 +78,11 @@ function PalpiteManageBar({
           Marcar resultado
         </Button>
       )}
-      <Button size="sm" variant="ghost" icon={XIcon} disabled={busy} onClick={onCancel}>
-        Cancelar
-      </Button>
+      {cancel && (
+        <Button size="sm" variant="ghost" icon={XIcon} disabled={busy} onClick={onCancel}>
+          Cancelar
+        </Button>
+      )}
     </div>
   )
 }

@@ -163,13 +163,24 @@ func (s *Service) Cancel(ctx context.Context, id, userID string) (Palpite, error
 	if err != nil {
 		return Palpite{}, err
 	}
-	if !controls(p, userID) && !s.calls.CanModerate(ctx, p.CallID, userID) {
+	if !s.mayCancel(ctx, p, userID) {
 		return Palpite{}, ErrForbidden
 	}
 	if err := s.cancel(ctx, p); err != nil {
 		return Palpite{}, closedIfStale(err)
 	}
 	return s.view(ctx, id, userID)
+}
+
+// mayCancel: quem modera a call sempre; quem abriu ou transmite no manual
+// e, no LoL, só enquanto a partida não foi achada (depois, quem joga veria
+// a derrota e cancelaria).
+func (s *Service) mayCancel(ctx context.Context, p Palpite, userID string) bool {
+	matchFound := p.Mode == ModeLoL && p.RiotMatch != ""
+	if !matchFound && controls(p, userID) {
+		return true
+	}
+	return s.calls.CanModerate(ctx, p.CallID, userID)
 }
 
 // cancel tenta até duas vezes (aberto que travou no meio do caminho).

@@ -217,6 +217,17 @@ describe('lista', () => {
     expect(canCancel(p(), 'bia', true)).toBe(true)
     expect(canCancel(p(), undefined, true)).toBe(false)
   })
+
+  it('canCancel no LoL: com a partida achada, só quem modera', () => {
+    const lol = (state: 'waiting' | 'in_game'): Palpite =>
+      p({ mode: 'lol', auto: { riot_id: 'Mugis#BR1', state } })
+    expect(canCancel(lol('waiting'), 'ana', false)).toBe(true)
+    expect(canCancel(lol('waiting'), 'mugis', false)).toBe(true)
+    expect(canCancel(lol('in_game'), 'ana', false)).toBe(false)
+    expect(canCancel(lol('in_game'), 'mugis', false)).toBe(false)
+    expect(canCancel(lol('in_game'), 'ana', true)).toBe(true)
+    expect(canCancel(lol('in_game'), 'bia', true)).toBe(true)
+  })
 })
 
 describe('shouldHidePanel', () => {

@@ -93,10 +93,11 @@ function PalpiteView({
           onStake={(n) => option && actions.onStake(option, n)}
         />
       )}
-      {isActive(palpite) && canCancel(palpite, myId, canModerate) && (
+      {isActive(palpite) && (
         <PalpiteManageBar
           palpite={palpite}
           controls={canManage(palpite, myId)}
+          cancel={canCancel(palpite, myId, canModerate)}
           busy={busy}
           onLock={actions.onLock}
           onResolve={actions.onResolve}

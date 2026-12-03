@@ -159,9 +159,14 @@ export function canManage(p: Palpite, myId: string | undefined): boolean {
   return Boolean(myId) && (myId === p.opener_id || myId === p.sharer_id)
 }
 
-/** Cancelar: quem abriu, quem transmite ou quem modera a call. */
+/**
+ * Cancelar: quem modera a call sempre; quem abriu ou quem transmite também,
+ * menos no LoL depois que a partida foi achada (o servidor recusa).
+ */
 export function canCancel(p: Palpite, myId: string | undefined, canModerate: boolean): boolean {
-  return canManage(p, myId) || (Boolean(myId) && canModerate)
+  if (!myId) return false
+  const matchFound = p.mode === 'lol' && p.auto?.state !== 'waiting'
+  return canModerate || (!matchFound && canManage(p, myId))
 }
 
 /**

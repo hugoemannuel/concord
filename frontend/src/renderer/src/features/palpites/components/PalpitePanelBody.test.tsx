@@ -187,6 +187,20 @@ describe('PalpitePanelBody', () => {
     )
   })
 
+  it('no LoL com a partida achada, quem abriu trava mas não cancela; quem modera cancela', () => {
+    const inGame = {
+      mode: 'lol' as const,
+      auto: { riot_id: 'Mugis#BR1', state: 'in_game' as const }
+    }
+    const opener = render({ myId: 'ana' }, inGame)
+    expect(opener).toContain('Travar')
+    expect(opener).not.toContain('Cancelar')
+    expect(render({ myId: 'mugis' }, { ...inGame, status: 'locked' })).not.toContain('Cancelar')
+    expect(render({ myId: 'bia', canModerate: true }, inGame)).toContain('Cancelar')
+    const waiting = { ...inGame, auto: { riot_id: 'Mugis#BR1', state: 'waiting' as const } }
+    expect(render({ myId: 'ana' }, waiting)).toContain('Cancelar')
+  })
+
   it('no LoL não tem marcar resultado; travado não tem travar', () => {
     expect(render({ myId: 'ana' }, { mode: 'lol' })).not.toContain('Marcar resultado')
     const locked = render({ myId: 'ana' }, { status: 'locked' })
