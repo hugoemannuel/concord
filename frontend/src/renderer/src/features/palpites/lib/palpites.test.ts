@@ -113,7 +113,11 @@ describe('statusText', () => {
   })
 
   it('acertou mas só o seu lado teve pontos: os pontos voltam (não "ganhou")', () => {
-    const alone = p({ status: 'resolved', winner: 'a', my: { option: 'a', points: 50, payout: 50 } })
+    const alone = p({
+      status: 'resolved',
+      winner: 'a',
+      my: { option: 'a', points: 50, payout: 50 }
+    })
     expect(statusText(alone)).toBe('Deu Ganha! Você acertou e seus pontos voltaram.')
   })
 
