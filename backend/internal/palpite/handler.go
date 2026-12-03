@@ -18,6 +18,7 @@ type source interface {
 	Lock(ctx context.Context, id, userID string) (Palpite, error)
 	Resolve(ctx context.Context, id, userID string, in ResolveInput) (Palpite, error)
 	Cancel(ctx context.Context, id, userID string) (Palpite, error)
+	Visible(userID string) bool
 }
 
 type Handler struct {
@@ -77,6 +78,15 @@ func bind(c *gin.Context, out any) bool {
 		return false
 	}
 	return true
+}
+
+// requireVisible: fora da prévia do time, a ação não existe (404 disabled).
+func (h *Handler) requireVisible(c *gin.Context) {
+	if !h.service.Visible(userID(c)) {
+		c.AbortWithStatusJSON(http.StatusNotFound, gin.H{"error": ErrNotFound.Error(), "code": "disabled"})
+		return
+	}
+	c.Next()
 }
 
 func (h *Handler) Points(c *gin.Context) {

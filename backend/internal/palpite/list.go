@@ -4,16 +4,22 @@ import "context"
 
 // ListView é o que GET /calls/:id/palpites devolve: os palpites, quem
 // transmite na call com conta da Riot vinculada (o modo LoL só aparece para
-// essas lives) e se quem pediu modera a call (pode cancelar).
+// essas lives) e se quem pediu modera a call (pode cancelar). Enabled: a
+// pessoa vê os palpites (false fora da prévia do time).
 type ListView struct {
+	Enabled     bool      `json:"enabled"`
 	Palpites    []Palpite `json:"palpites"`
 	LoLSharers  []string  `json:"lol_sharers"`
 	CanModerate bool      `json:"can_moderate"`
 }
 
 // List: os palpites ativos da call e os encerrados nos últimos 5 min, com a
-// aposta de quem pediu. Só para quem está na call.
+// aposta de quem pediu. Só para quem está na call. Fora da prévia do time,
+// vazia e enabled:false.
 func (s *Service) List(ctx context.Context, callID, userID string) (ListView, error) {
+	if !s.Visible(userID) {
+		return hiddenList(), nil
+	}
 	if !s.calls.IsParticipant(callID, userID) {
 		return ListView{}, ErrNotParticipant
 	}
@@ -25,7 +31,7 @@ func (s *Service) List(ctx context.Context, callID, userID string) (ListView, er
 	if err != nil {
 		return ListView{}, err
 	}
-	return ListView{Palpites: list, LoLSharers: lol, CanModerate: s.calls.CanModerate(ctx, callID, userID)}, nil
+	return ListView{Enabled: true, Palpites: list, LoLSharers: lol, CanModerate: s.calls.CanModerate(ctx, callID, userID)}, nil
 }
 
 // withMyBets: os palpites da call com a aposta de quem pediu.

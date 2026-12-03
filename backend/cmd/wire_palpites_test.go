@@ -52,6 +52,7 @@ func TestWirePalpitesSemChaveDaRiot(t *testing.T) {
 	t.Cleanup(cancel)
 	team, other := newVerifiedUser(t, ctx, db), newVerifiedUser(t, ctx, db)
 	t.Setenv("RIOT_API_KEY", "")
+	t.Setenv("PREVIA_DO_TIME", "")
 	t.Setenv("TECH_TEAM_USER_IDS", "outro-id, "+team)
 
 	gin.SetMode(gin.TestMode)
@@ -73,11 +74,11 @@ func TestWirePalpitesSemChaveDaRiot(t *testing.T) {
 	}
 
 	for i := 0; i < 2; i++ {
-		if code, v := get(team, http.MethodGet, "/api/palpites/pontos", ""); code != 200 || v["points"] != float64(1000) || v["can_play"] != true {
+		if code, v := get(team, http.MethodGet, "/api/palpites/pontos", ""); code != 200 || v["points"] != float64(1000) || v["can_play"] != true || v["enabled"] != true {
 			t.Fatalf("time (%d) = %d %v", i, code, v)
 		}
 	}
-	if code, v := get(other, http.MethodGet, "/api/palpites/pontos", ""); code != 200 || v["points"] != float64(0) || v["can_play"] != true {
+	if code, v := get(other, http.MethodGet, "/api/palpites/pontos", ""); code != 200 || v["points"] != float64(0) || v["can_play"] != true || v["enabled"] != true {
 		t.Fatalf("fora do time = %d %v", code, v)
 	}
 	var entries int

@@ -48,11 +48,13 @@ type Publisher interface {
 // Options: Now é opcional (relógio); Resolver nil desliga o modo lol.
 // InitialGrantIDs: quem recebe os 1.000 pontos iniciais (o time da
 // Salinha, TECH_TEAM_USER_IDS); o resto começa com 0 até o jeito de ganhar
-// pontos ser definido.
+// pontos ser definido. Visible: a prévia do time (nil = todo mundo vê;
+// previa.go).
 type Options struct {
 	Now             func() time.Time
 	Resolver        Resolver
 	InitialGrantIDs []string
+	Visible         func(userID string) bool
 }
 
 type Service struct {
@@ -62,6 +64,7 @@ type Service struct {
 	now      func() time.Time
 	resolver Resolver
 	grantTo  map[string]bool
+	visible  func(userID string) bool
 }
 
 func NewService(st store, calls Calls, pub Publisher, opt Options) *Service {
@@ -73,11 +76,13 @@ func NewService(st store, calls Calls, pub Publisher, opt Options) *Service {
 	for _, id := range opt.InitialGrantIDs {
 		grantTo[id] = true
 	}
-	return &Service{store: st, calls: calls, pub: pub, now: now, resolver: opt.Resolver, grantTo: grantTo}
+	return &Service{store: st, calls: calls, pub: pub, now: now, resolver: opt.Resolver, grantTo: grantTo, visible: opt.Visible}
 }
 
-// PointsView é o que GET /palpites/pontos devolve.
+// PointsView é o que GET /palpites/pontos devolve. Enabled: a pessoa vê os
+// palpites (false fora da prévia do time).
 type PointsView struct {
+	Enabled  bool   `json:"enabled"`
 	Points   int64  `json:"points"`
 	MinStake int    `json:"min_stake"`
 	MaxStake int    `json:"max_stake"`
@@ -88,9 +93,13 @@ type PointsView struct {
 
 // Points: o saldo e os limites. A primeira consulta de uma conta real do
 // time (InitialGrantIDs) dá os 1.000 pontos iniciais; quem não é conta real
-// vê o motivo. can_play fala da conta, não do saldo.
+// vê o motivo. can_play fala da conta, não do saldo. Fora da prévia do
+// time, enabled:false e nada de pontos.
 func (s *Service) Points(ctx context.Context, userID string) (PointsView, error) {
-	v := PointsView{MinStake: MinStake, MaxStake: MaxStake, Windows: Windows}
+	if !s.Visible(userID) {
+		return hiddenPoints(), nil
+	}
+	v := PointsView{Enabled: true, MinStake: MinStake, MaxStake: MaxStake, Windows: Windows}
 	acc, err := s.store.Account(ctx, userID)
 	if err != nil {
 		return PointsView{}, err

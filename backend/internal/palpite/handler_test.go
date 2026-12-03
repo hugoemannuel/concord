@@ -99,6 +99,7 @@ func (s errSource) Resolve(context.Context, string, string, ResolveInput) (Palpi
 	return Palpite{}, s.err
 }
 func (s errSource) Cancel(context.Context, string, string) (Palpite, error) { return Palpite{}, s.err }
+func (s errSource) Visible(string) bool                                     { return true }
 
 func TestHandlerTabelaDeErros(t *testing.T) {
 	cases := []struct {

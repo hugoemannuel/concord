@@ -2,6 +2,7 @@ package main
 
 import (
 	"gin-quickstart/backend/internal/palpite"
+	"gin-quickstart/backend/internal/platform/previa"
 
 	"github.com/gin-gonic/gin"
 )
@@ -12,11 +13,13 @@ import (
 // Salinha (TECH_TEAM_USER_IDS); o resto começa com 0 até o jeito de ganhar
 // pontos ser definido. resolver nil (sem RIOT_API_KEY) desliga o modo LoL.
 // As rotas usam o memberOrGuest da call: o visitante vê os palpites e ouve
-// o motivo ao tentar palpitar.
+// o motivo ao tentar palpitar. Com "palpites" em PREVIA_DO_TIME, só o
+// time vê e usa (previa.go).
 func (a *app) wirePalpites(resolver palpite.Resolver) {
 	service := palpite.NewService(palpite.NewRepository(a.db), a.callService, a.hub, palpite.Options{
 		Resolver:        resolver,
 		InitialGrantIDs: envList("TECH_TEAM_USER_IDS"),
+		Visible:         a.preview().Visible(previa.Palpites),
 	})
 	go service.Run(a.ctx)
 	handler := palpite.NewHandler(service)

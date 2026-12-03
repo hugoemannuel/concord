@@ -94,7 +94,7 @@ func TestPointsDaOsIniciaisSoParaContaRealDoTime(t *testing.T) {
 		got = append(got, k)
 	}
 	sort.Strings(got)
-	if !reflect.DeepEqual(got, []string{"blocked", "can_play", "max_stake", "min_stake", "points", "windows"}) {
+	if !reflect.DeepEqual(got, []string{"blocked", "can_play", "enabled", "max_stake", "min_stake", "points", "windows"}) {
 		t.Fatalf("chaves = %v", got)
 	}
 
