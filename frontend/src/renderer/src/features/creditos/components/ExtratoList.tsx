@@ -21,6 +21,9 @@ function ExtratoList({ entries, done, onMore }: Props): React.JSX.Element {
               <span className="block truncate text-ds-sm font-medium text-strong">
                 {entryLabel(e)}
               </span>
+              {e.message && (
+                <span className="block break-words text-ds-xs text-normal">{e.message}</span>
+              )}
               <span className="block text-ds-xs text-muted">{entryDate(e.created_at)}</span>
             </span>
             <span

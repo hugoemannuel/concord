@@ -1,5 +1,12 @@
 /** Regras de valor e textos dos créditos (os limites vêm do servidor: internal/creditos). */
-import type { Coin, CreditsBlocked, CreditsEntry, CreditsView, PayInfo } from '../api/creditos'
+import type {
+  Coin,
+  CreditsBlocked,
+  CreditsEntry,
+  CreditsPeer,
+  CreditsView,
+  PayInfo
+} from '../api/creditos'
 
 /**
  * Valor digitado em "Outro", em centavos: aceita "10", "10,5", "10.50",
@@ -81,8 +88,22 @@ const KIND_LABEL: Record<string, string> = {
   ajuste: 'Ajuste'
 }
 
+/** Transferência e presente: o texto com o nome da outra pessoa. */
+const PEER_LABEL: Record<string, string> = {
+  transferencia_enviada: 'Transferência para',
+  transferencia_recebida: 'Transferência de',
+  presente: 'Presente de'
+}
+
+/** A outra pessoa do lançamento; conta excluída vira "alguém que saiu da Salinha". */
+function peerName(peer: CreditsPeer | null | undefined): string {
+  if (!peer) return 'alguém que saiu da Salinha'
+  return peer.display_name || peer.username
+}
+
 /** Descrição de uma linha do extrato. */
 export function entryLabel(e: CreditsEntry): string {
+  if (PEER_LABEL[e.kind]) return `${PEER_LABEL[e.kind]} ${peerName(e.peer)}`
   if (e.kind === 'recarga') return METHOD_LABEL[e.method] ?? 'Recarga'
   if (e.kind === 'gasto' || e.kind === 'ajuste') return e.description || KIND_LABEL[e.kind]
   return KIND_LABEL[e.kind] ?? e.description
@@ -106,7 +127,10 @@ const ERRORS: Record<string, string> = {
   invalid_coin: 'Escolha uma das moedas da lista.',
   not_eligible: 'Sua conta ainda não pode adicionar créditos.',
   disabled: 'A recarga está desligada no momento.',
-  not_found: 'Não achamos essa recarga.'
+  not_found: 'Não achamos essa recarga.',
+  not_friend: 'Vocês precisam ser amigos para enviar créditos.',
+  recipient_not_eligible: 'Essa conta ainda não pode receber créditos.',
+  insufficient: 'Saldo insuficiente.'
 }
 
 /** Texto do erro do servidor (pelo `code`); sem código conhecido, o genérico. */

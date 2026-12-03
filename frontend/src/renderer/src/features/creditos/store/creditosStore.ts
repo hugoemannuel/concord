@@ -21,6 +21,7 @@ import {
 } from '../api/creditos'
 import { blockedMessage, errorMessage, EXPIRED_MESSAGE, PARTIAL_MESSAGE } from '../lib/creditos'
 import { prepareCheckout } from '../lib/openCheckout'
+import type { PickedFriend } from '../lib/transferir'
 
 export type RecargaStep = 'method' | 'amount' | 'coin' | 'waiting' | 'paid'
 
@@ -38,9 +39,19 @@ interface CreditosState {
   topUp: TopUp | null
   busy: boolean
   error: string | null
+  /** "Para um amigo": a recarga é presente para giftTo. */
+  gift: boolean
+  giftTo: PickedFriend | null
   load: () => Promise<void>
   show: () => void
+  /** "Dar de presente": abre já em "Para um amigo". */
+  showGift: () => void
   hide: () => void
+  /** "Para mim" (false) ou "Para um amigo" (true); trocar esquece o amigo. */
+  chooseGift: (gift: boolean) => void
+  pickGift: (friend: PickedFriend | null) => void
+  /** "Voltar": de novo o primeiro passo, mantendo para quem é. */
+  back: () => void
   chooseMethod: (method: CreditsProvider) => void
   /** Stripe: já abre o pagamento (no mesmo clique). Cripto: vai escolher a moeda. */
   chooseAmount: (cents: number) => void
@@ -63,7 +74,8 @@ const FLOW = {
   busy: false,
   error: null
 }
-const INITIAL = { view: null, entriesDone: true, open: false, ...FLOW }
+const FOR_ME = { gift: false, giftTo: null }
+const INITIAL = { view: null, entriesDone: true, open: false, ...FLOW, ...FOR_ME }
 
 const PAID: TopUpStatus[] = ['paid', 'refunded', 'disputed']
 
@@ -139,12 +151,20 @@ export const useCreditosStore = create<CreditosState>()((set, get) => {
       }
     },
 
-    show: () => set({ open: true, ...FLOW, ...firstStep(get().view) }),
-    hide: () => set({ open: false, ...FLOW }),
+    show: () => set({ open: true, ...FLOW, ...FOR_ME, ...firstStep(get().view) }),
+    showGift: () =>
+      set({ open: true, ...FLOW, ...firstStep(get().view), gift: true, giftTo: null }),
+    hide: () => set({ open: false, ...FLOW, ...FOR_ME }),
+
+    chooseGift: (gift) => set({ gift, giftTo: null, error: null }),
+    pickGift: (giftTo) => set({ giftTo, error: null }),
+    back: () => set({ ...FLOW, ...firstStep(get().view) }),
 
     chooseMethod: (method) => set({ method, step: 'amount', error: null }),
 
     chooseAmount: (cents) => {
+      // Antes de abrir o pagamento: presente sem amigo não segue.
+      if (get().gift && !get().giftTo) return set({ error: 'Escolha um amigo.' })
       set({ amountCents: cents, error: null })
       if (get().method === 'nowpayments') {
         set({ step: 'coin', coins: null })
@@ -153,7 +173,7 @@ export const useCreditosStore = create<CreditosState>()((set, get) => {
     },
 
     start: async (coin) => {
-      const { method, amountCents } = get()
+      const { method, amountCents, giftTo } = get()
       if (method === 'nowpayments' && !coin) return
       // Antes de qualquer await: a aba nasce dentro do clique (pop-up na web).
       const checkout = method === 'stripe' ? prepareCheckout(IS_WEB) : null
@@ -162,7 +182,8 @@ export const useCreditosStore = create<CreditosState>()((set, get) => {
         const topUp = await createTopUp({
           amount_cents: amountCents,
           provider: method,
-          ...(coin ? { coin } : {})
+          ...(coin ? { coin } : {}),
+          ...(giftTo ? { gift_to: giftTo.id } : {})
         })
         set({ topUp, step: 'waiting', busy: false })
         checkout?.(topUp.url)

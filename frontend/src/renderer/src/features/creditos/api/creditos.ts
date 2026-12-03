@@ -31,10 +31,28 @@ export interface TopUp {
   pay?: PayInfo
   expires_at: string
   created_at: string
+  /** Presente: o amigo que ganha (ausente = recarga para mim). */
+  gift_to?: string
 }
 
 export type EntryKind =
-  'recarga' | 'estorno' | 'estorno_desfeito' | 'disputa' | 'disputa_ganha' | 'gasto' | 'ajuste'
+  | 'recarga'
+  | 'estorno'
+  | 'estorno_desfeito'
+  | 'disputa'
+  | 'disputa_ganha'
+  | 'gasto'
+  | 'ajuste'
+  | 'transferencia_enviada'
+  | 'transferencia_recebida'
+  | 'presente'
+
+/** A outra pessoa de uma transferência ou de um presente. */
+export interface CreditsPeer {
+  id: string
+  username: string
+  display_name: string
+}
 
 export interface CreditsEntry {
   id: number
@@ -44,6 +62,10 @@ export interface CreditsEntry {
   method: string
   description: string
   created_at: string
+  /** Quem enviou, recebeu ou deu o presente; null = a conta saiu da Salinha. */
+  peer?: CreditsPeer | null
+  /** Mensagem da transferência ("" = sem mensagem). */
+  message?: string
 }
 
 export interface CreditsView {
@@ -55,6 +77,8 @@ export interface CreditsView {
   min_cents: number
   max_cents: number
   presets: number[]
+  /** Mínimo de uma transferência (R$ 1). */
+  transfer_min_cents?: number
   entries: CreditsEntry[]
   pending: TopUp[]
 }
@@ -92,10 +116,32 @@ export function createTopUp(input: {
   amount_cents: number
   provider: CreditsProvider
   coin?: string
+  gift_to?: string
 }): Promise<TopUp> {
   return request<TopUp>('/creditos/recargas', { method: 'POST', body: JSON.stringify(input) })
 }
 
 export function fetchTopUp(id: string): Promise<TopUp> {
   return request<TopUp>(`/creditos/recargas/${encodeURIComponent(id)}`)
+}
+
+export interface TransferInput {
+  to_user_id: string
+  amount_cents: number
+  message: string
+  /** Gerada pelo app: repetir o envio com a mesma chave não move duas vezes. */
+  key: string
+}
+
+/** O lançamento de quem enviou e o saldo dele depois. */
+export interface TransferResult {
+  entry: CreditsEntry
+  balance_cents: number
+}
+
+export function createTransfer(input: TransferInput): Promise<TransferResult> {
+  return request<TransferResult>('/creditos/transferencias', {
+    method: 'POST',
+    body: JSON.stringify(input)
+  })
 }

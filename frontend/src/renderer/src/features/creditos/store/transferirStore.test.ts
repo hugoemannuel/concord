@@ -1,0 +1,118 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+vi.mock('../api/creditos', async (orig) => ({
+  ...(await orig<typeof import('../api/creditos')>()),
+  fetchCredits: vi.fn(),
+  createTransfer: vi.fn()
+}))
+
+import { ApiError } from '../../../shared/api/client'
+import { createTransfer, fetchCredits, type CreditsEntry } from '../api/creditos'
+import { useTransferirStore } from './transferirStore'
+
+const st = (): ReturnType<typeof useTransferirStore.getState> => useTransferirStore.getState()
+const bia = { id: 'u2', name: 'Bia' }
+
+const entry: CreditsEntry = {
+  id: 9,
+  kind: 'transferencia_enviada',
+  amount_cents: -1000,
+  method: '',
+  description: '',
+  created_at: '2026-12-03T15:00:00Z',
+  peer: { id: 'u2', username: 'bia', display_name: 'Bia' },
+  message: 'valeu'
+}
+
+beforeEach(() => {
+  st().hide()
+  vi.mocked(createTransfer).mockReset().mockResolvedValue({ entry, balance_cents: 1500 })
+  vi.mocked(fetchCredits).mockReset().mockRejectedValue(new Error('sem rede'))
+})
+
+const toConfirm = (): void => {
+  st().show()
+  st().pickFriend(bia)
+  st().review(1000, 'valeu')
+}
+
+describe('transferirStore', () => {
+  it('abre no formulário, limpo', () => {
+    st().show()
+    expect(st()).toMatchObject({ open: true, step: 'form', friend: null, error: null })
+  })
+
+  it('revisar exige um amigo', () => {
+    st().show()
+    st().review(1000, '')
+    expect(st().step).toBe('form')
+    expect(st().error).toBe('Escolha um amigo.')
+  })
+
+  it('revisar guarda valor e mensagem, gera a chave e pede confirmação', () => {
+    toConfirm()
+    expect(st()).toMatchObject({
+      step: 'confirm',
+      amountCents: 1000,
+      message: 'valeu',
+      error: null
+    })
+    expect(st().key).toMatch(/^[A-Za-z0-9_-]{8,64}$/)
+  })
+
+  it('enviar manda a chave e termina no sucesso', async () => {
+    toConfirm()
+    await st().send()
+    expect(createTransfer).toHaveBeenCalledWith({
+      to_user_id: 'u2',
+      amount_cents: 1000,
+      message: 'valeu',
+      key: st().key
+    })
+    expect(st()).toMatchObject({ step: 'done', busy: false, error: null })
+    expect(fetchCredits).toHaveBeenCalled()
+  })
+
+  it('erro do servidor fica na confirmação e a nova tentativa usa a mesma chave', async () => {
+    toConfirm()
+    const key = st().key
+    vi.mocked(createTransfer).mockRejectedValueOnce(
+      new ApiError(409, 'saldo insuficiente', 'insufficient', {})
+    )
+    await st().send()
+    expect(st()).toMatchObject({ step: 'confirm', busy: false, error: 'Saldo insuficiente.' })
+    await st().send()
+    expect(vi.mocked(createTransfer).mock.calls.map((c) => c[0].key)).toEqual([key, key])
+    expect(st().step).toBe('done')
+  })
+
+  it('sem rede: o texto genérico', async () => {
+    toConfirm()
+    vi.mocked(createTransfer).mockRejectedValueOnce(new Error('offline'))
+    await st().send()
+    expect(st().error).toBe('Não deu para enviar agora. Tente de novo em instantes.')
+  })
+
+  it('voltar mantém os valores; revisar de novo gera outra chave', () => {
+    toConfirm()
+    const key = st().key
+    st().back()
+    expect(st()).toMatchObject({ step: 'form', amountCents: 1000, message: 'valeu', friend: bia })
+    st().review(2000, '')
+    expect(st().key).not.toBe(key)
+  })
+
+  it('não envia duas vezes ao mesmo tempo', async () => {
+    toConfirm()
+    const first = st().send()
+    void st().send()
+    await first
+    expect(createTransfer).toHaveBeenCalledTimes(1)
+  })
+
+  it('fechar limpa tudo', () => {
+    toConfirm()
+    st().hide()
+    expect(st()).toMatchObject({ open: false, step: 'form', friend: null, amountCents: 0, key: '' })
+  })
+})
