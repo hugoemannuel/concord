@@ -31,6 +31,8 @@ type Service struct {
 	store store
 	api   API
 	now   func() time.Time
+	// visible: a prévia do time (previa.go); nil = todo mundo.
+	visible func(userID string) bool
 }
 
 // NewService: api nil (sem RIOT_API_KEY) desliga a integração; a conta
@@ -45,8 +47,13 @@ func NewService(st store, api API, now func() time.Time) *Service {
 // Enabled: há chave da Riot.
 func (s *Service) Enabled() bool { return s.api != nil }
 
+// View: a conta informada. Fora da prévia do time, desligada e sem conta.
 func (s *Service) View(ctx context.Context, userID string) (View, error) {
 	v := View{Enabled: s.Enabled(), Platform: DefaultPlatform, Platforms: Platforms()}
+	if !s.visibleTo(userID) {
+		v.Enabled = false
+		return v, nil
+	}
 	a, ok, err := s.store.Get(ctx, userID)
 	if err != nil || !ok {
 		return v, err
@@ -58,7 +65,7 @@ func (s *Service) View(ctx context.Context, userID string) (View, error) {
 // Link confere nome#tag na rota regional da plataforma e grava a conta com
 // o Riot ID como a Riot devolveu.
 func (s *Service) Link(ctx context.Context, userID string, in LinkInput) (View, error) {
-	if !s.Enabled() {
+	if !s.Enabled() || !s.visibleTo(userID) {
 		return View{}, ErrDisabled
 	}
 	name, tag, err := ParseRiotID(in.RiotID)
@@ -84,8 +91,11 @@ func (s *Service) Link(ctx context.Context, userID string, in LinkInput) (View, 
 	return s.View(ctx, userID)
 }
 
-// Unlink apaga a conta informada.
+// Unlink apaga a conta informada (fora da prévia do time, desligada).
 func (s *Service) Unlink(ctx context.Context, userID string) (View, error) {
+	if !s.visibleTo(userID) {
+		return View{}, ErrDisabled
+	}
 	if err := s.store.Delete(ctx, userID); err != nil {
 		return View{}, err
 	}

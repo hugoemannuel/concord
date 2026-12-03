@@ -8,10 +8,12 @@ import (
 	"strings"
 	"testing"
 
+	"gin-quickstart/backend/internal/call"
 	"gin-quickstart/backend/internal/friendship"
 	"gin-quickstart/backend/internal/platform/websocket"
 
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 )
 
 // previaRouter: as rotas com o userID do cabeçalho X-User; hit devolve o
@@ -73,5 +75,56 @@ func TestWireCreditosEmPreviaDoTime(t *testing.T) {
 	body := `{"to_user_id":"` + other + `","amount_cents":300,"key":"chave-previa-1"}`
 	if code, out := hit(team, http.MethodPost, "/api/creditos/transferencias", body); code != 409 || out["code"] != "recipient_not_eligible" {
 		t.Fatalf("transferir para fora do time = %d %v", code, out)
+	}
+}
+
+// PREVIA_DO_TIME=palpites: o time vê os palpites e a conta da Riot como
+// antes; quem está fora recebe enabled:false nas leituras (sem os pontos
+// iniciais), 404 disabled nas ações e a Riot desligada. Banco de verdade.
+func TestWirePalpitesERiotEmPreviaDoTime(t *testing.T) {
+	db := creditosTestDB(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
+	team, other := newVerifiedUser(t, ctx, db), newVerifiedUser(t, ctx, db)
+	t.Setenv("RIOT_API_KEY", "RGAPI-teste")
+	t.Setenv("PREVIA_DO_TIME", "palpites")
+	t.Setenv("TECH_TEAM_USER_IDS", team)
+
+	gin.SetMode(gin.TestMode)
+	hub := websocket.NewHub()
+	a := &app{ctx: ctx, db: db, hub: hub, authMiddleware: headerAuth, memberOrGuest: headerAuth,
+		callService: call.CallService(nil, hub, nil, nil, nil, nil, nil)}
+	a.wirePalpites(a.wireRiot())
+	hit := previaRouter(a)
+
+	if code, v := hit(team, http.MethodGet, "/api/palpites/pontos", ""); code != 200 || v["enabled"] != true || v["points"] != float64(1000) {
+		t.Fatalf("pontos do time = %d %v", code, v)
+	}
+	if code, v := hit(other, http.MethodGet, "/api/palpites/pontos", ""); code != 200 || v["enabled"] != false || v["points"] != float64(0) {
+		t.Fatalf("pontos fora do time = %d %v", code, v)
+	}
+	callID := uuid.NewString()
+	if code, out := hit(team, http.MethodGet, "/api/calls/"+callID+"/palpites", ""); code != 403 || out["code"] != "not_participant" {
+		t.Fatalf("lista do time fora da call = %d %v", code, out)
+	}
+	if code, v := hit(other, http.MethodGet, "/api/calls/"+callID+"/palpites", ""); code != 200 || v["enabled"] != false {
+		t.Fatalf("lista fora do time = %d %v", code, v)
+	}
+	if code, out := hit(other, http.MethodPost, "/api/palpites/"+uuid.NewString()+"/apostas", `{"option":"a","points":10}`); code != 404 || out["code"] != "disabled" {
+		t.Fatalf("apostar fora do time = %d %v", code, out)
+	}
+	if code, v := hit(team, http.MethodGet, "/api/riot/conta", ""); code != 200 || v["enabled"] != true {
+		t.Fatalf("riot do time = %d %v", code, v)
+	}
+	if code, v := hit(other, http.MethodGet, "/api/riot/conta", ""); code != 200 || v["enabled"] != false {
+		t.Fatalf("riot fora do time = %d %v", code, v)
+	}
+	if code, out := hit(other, http.MethodPut, "/api/riot/conta", `{"riot_id":"Mugis#BR1","platform":"br1"}`); code != 503 || out["code"] != "disabled" {
+		t.Fatalf("vincular fora do time = %d %v", code, out)
+	}
+	var entries int
+	db.QueryRow(ctx, `SELECT COUNT(*) FROM palpite_pontos_lancamentos WHERE user_id = $1`, other).Scan(&entries)
+	if entries != 0 {
+		t.Fatalf("fora do time ganhou lançamento: %d", entries)
 	}
 }

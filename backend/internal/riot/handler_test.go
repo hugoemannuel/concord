@@ -28,10 +28,13 @@ func (s *stubSource) Link(_ context.Context, _ string, in LinkInput) (View, erro
 
 func (s *stubSource) Unlink(context.Context, string) (View, error) { return View{Enabled: true}, s.err }
 
-func newRouter(src source) *gin.Engine {
+func newRouter(src source) *gin.Engine { return newRouterAs(src, "u1") }
+
+// newRouterAs: as rotas com user logado.
+func newRouterAs(src source, user string) *gin.Engine {
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
-	Routes(r.Group("/api"), NewHandler(src), func(c *gin.Context) { c.Set("userID", "u1"); c.Next() })
+	Routes(r.Group("/api"), NewHandler(src), func(c *gin.Context) { c.Set("userID", user); c.Next() })
 	return r
 }
 
