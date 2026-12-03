@@ -64,6 +64,11 @@ func (s *Service) prepareAuto(ctx context.Context, p Palpite, now time.Time) (Pa
 	return withMatch(p, m)
 }
 
+// followAuto acompanha a partida de um palpite lol (Task B6).
+func (s *Service) followAuto(_ context.Context, _ Palpite, _ time.Time) error {
+	return nil
+}
+
 // withMatch grava a partida achada no palpite (ainda aberto) e fecha os
 // palpites no 5º minuto do jogo, se vier antes da janela.
 func withMatch(p Palpite, m LiveMatch) (Palpite, error) {
