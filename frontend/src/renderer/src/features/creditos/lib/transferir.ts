@@ -57,6 +57,26 @@ export function newTransferKey(): string {
   return crypto.randomUUID()
 }
 
+/** Para qual amigo e valor uma chave de transferência foi gerada. */
+export interface TransferKeyFor {
+  friendId: string
+  amountCents: number
+}
+
+/**
+ * A chave do envio revisado: a mesma enquanto o amigo e o valor não mudam
+ * (repetir não transfere de novo); com outro amigo ou valor, uma nova.
+ */
+export function keyForReview(
+  prev: { key: string; keyFor: TransferKeyFor | null },
+  friendId: string,
+  amountCents: number
+): { key: string; keyFor: TransferKeyFor } {
+  const same =
+    prev.key !== '' && prev.keyFor?.friendId === friendId && prev.keyFor.amountCents === amountCents
+  return { key: same ? prev.key : newTransferKey(), keyFor: { friendId, amountCents } }
+}
+
 const GENERIC = 'Não deu para enviar agora. Tente de novo em instantes.'
 const KNOWN = new Set(['not_friend', 'insufficient', 'recipient_not_eligible', 'not_eligible'])
 

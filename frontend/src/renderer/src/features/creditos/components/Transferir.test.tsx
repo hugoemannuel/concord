@@ -146,6 +146,11 @@ describe('TransferirStepContent', () => {
     expect(html).toContain('Voltar')
   })
 
+  it('enviando: o voltar fica desabilitado', () => {
+    expect(disabled(render({ step: 'confirm', friend: bia, busy: true }), 'Voltar')).toBe(true)
+    expect(disabled(render({ step: 'confirm', friend: bia }), 'Voltar')).toBe(false)
+  })
+
   it('confirmação com erro do servidor', () => {
     const html = render({ step: 'confirm', friend: bia, error: 'Saldo insuficiente.' })
     expect(html).toContain('role="alert"')

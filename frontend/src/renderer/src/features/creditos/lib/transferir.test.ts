@@ -7,6 +7,7 @@ import {
   confirmText,
   friendName,
   giftSentText,
+  keyForReview,
   newTransferKey,
   sentText,
   transferAmountError,
@@ -114,6 +115,15 @@ describe('newTransferKey', () => {
     const a = newTransferKey()
     expect(a).toMatch(/^[A-Za-z0-9_-]{8,64}$/)
     expect(newTransferKey()).not.toBe(a)
+  })
+
+  it('keyForReview: a mesma chave para o mesmo amigo e valor; outra se mudar', () => {
+    const first = keyForReview({ key: '', keyFor: null }, 'u2', 1000)
+    expect(first.key).toMatch(/^[A-Za-z0-9_-]{8,64}$/)
+    expect(first.keyFor).toEqual({ friendId: 'u2', amountCents: 1000 })
+    expect(keyForReview(first, 'u2', 1000).key).toBe(first.key)
+    expect(keyForReview(first, 'u2', 2000).key).not.toBe(first.key)
+    expect(keyForReview(first, 'u3', 1000).key).not.toBe(first.key)
   })
 })
 

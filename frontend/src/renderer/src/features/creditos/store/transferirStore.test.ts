@@ -25,6 +25,7 @@ const entry: CreditsEntry = {
 }
 
 beforeEach(() => {
+  useTransferirStore.setState({ key: '', keyFor: null, busy: false })
   st().hide()
   vi.mocked(createTransfer).mockReset().mockResolvedValue({ entry, balance_cents: 1500 })
   vi.mocked(fetchCredits).mockReset().mockRejectedValue(new Error('sem rede'))
@@ -62,12 +63,13 @@ describe('transferirStore', () => {
 
   it('enviar manda a chave e termina no sucesso', async () => {
     toConfirm()
+    const key = st().key
     await st().send()
     expect(createTransfer).toHaveBeenCalledWith({
       to_user_id: 'u2',
       amount_cents: 1000,
       message: 'valeu',
-      key: st().key
+      key
     })
     expect(st()).toMatchObject({ step: 'done', busy: false, error: null })
     expect(fetchCredits).toHaveBeenCalled()
@@ -110,9 +112,82 @@ describe('transferirStore', () => {
     expect(createTransfer).toHaveBeenCalledTimes(1)
   })
 
-  it('fechar limpa tudo', () => {
+  it('fechar limpa a tela (a chave fica até o sucesso)', () => {
     toConfirm()
     st().hide()
-    expect(st()).toMatchObject({ open: false, step: 'form', friend: null, amountCents: 0, key: '' })
+    expect(st()).toMatchObject({ open: false, step: 'form', friend: null, amountCents: 0 })
+  })
+
+  it('a chave só muda com outro amigo, outro valor ou depois do sucesso', async () => {
+    toConfirm()
+    const key = st().key
+    st().back()
+    st().review(1000, 'outra mensagem')
+    expect(st().key).toBe(key)
+    // Falhou (talvez tenha chegado ao servidor), fechou e tentou de novo: mesma chave.
+    vi.mocked(createTransfer).mockRejectedValueOnce(new Error('offline'))
+    await st().send()
+    st().hide()
+    toConfirm()
+    expect(st().key).toBe(key)
+    st().back()
+    st().pickFriend({ id: 'u3', name: 'Caio' })
+    st().review(1000, '')
+    const caio = st().key
+    expect(caio).not.toBe(key)
+    await st().send()
+    expect(st().step).toBe('done')
+    st().hide()
+    st().show()
+    st().pickFriend({ id: 'u3', name: 'Caio' })
+    st().review(1000, '')
+    expect(st().key).not.toBe(caio)
+  })
+
+  it('voltar não faz nada enquanto envia', async () => {
+    toConfirm()
+    let finish: () => void = () => {}
+    vi.mocked(createTransfer).mockReturnValueOnce(
+      new Promise((ok) => (finish = () => ok({ entry, balance_cents: 1500 })))
+    )
+    const sending = st().send()
+    st().back()
+    expect(st()).toMatchObject({ step: 'confirm', busy: true })
+    finish()
+    await sending
+    expect(st().step).toBe('done')
+  })
+
+  it('resposta atrasada de outra chave não vale para a janela reaberta', async () => {
+    toConfirm()
+    let finish: () => void = () => {}
+    vi.mocked(createTransfer).mockReturnValueOnce(
+      new Promise((ok) => (finish = () => ok({ entry, balance_cents: 1500 })))
+    )
+    const sending = st().send()
+    st().hide()
+    st().show()
+    st().pickFriend({ id: 'u3', name: 'Caio' })
+    st().review(500, '')
+    finish()
+    await sending
+    expect(st()).toMatchObject({ step: 'confirm', busy: false, error: null })
+    expect(st().friend?.id).toBe('u3')
+  })
+
+  it('erro atrasado de outra chave também é ignorado', async () => {
+    toConfirm()
+    let fail: () => void = () => {}
+    vi.mocked(createTransfer).mockReturnValueOnce(
+      new Promise((_, no) => (fail = () => no(new Error('offline'))))
+    )
+    const sending = st().send()
+    st().hide()
+    st().show()
+    st().pickFriend({ id: 'u3', name: 'Caio' })
+    st().review(500, '')
+    fail()
+    await sending
+    expect(st().error).toBeNull()
   })
 })

@@ -61,7 +61,13 @@ function ConfirmStep(p: TransferirStepProps & { friend: PickedFriend }): React.J
         </p>
       )}
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <Button variant="ghost" size="lg" className="w-full sm:w-auto" onClick={p.onBack}>
+        <Button
+          variant="ghost"
+          size="lg"
+          className="w-full sm:w-auto"
+          disabled={p.busy}
+          onClick={p.onBack}
+        >
           Voltar
         </Button>
         <Button size="lg" className="w-full sm:w-auto" loading={p.busy} onClick={p.onSend}>
@@ -77,28 +83,38 @@ function ConfirmStep(p: TransferirStepProps & { friend: PickedFriend }): React.J
   )
 }
 
+/**
+ * A janela com o passo atual. Esc, o X e o fundo fecham, menos enquanto
+ * envia (fechar no meio deixaria a resposta sem dono).
+ */
+export function TransferirDialog(p: TransferirStepProps): React.JSX.Element {
+  return (
+    <Modal open title="Transferir" onClose={p.busy ? undefined : p.onClose}>
+      <TransferirStepContent {...p} />
+    </Modal>
+  )
+}
+
 /** A janela "Transferir", ligada ao store. Esc fecha e o foco volta ao botão. */
 function TransferirModal(): React.JSX.Element | null {
   const s = useTransferirStore()
   const view = useCreditosStore((c) => c.view)
   if (!view) return null
   return (
-    <Modal open title="Transferir" onClose={s.hide}>
-      <TransferirStepContent
-        view={view}
-        step={s.step}
-        friend={s.friend}
-        amountCents={s.amountCents}
-        message={s.message}
-        busy={s.busy}
-        error={s.error}
-        onPick={s.pickFriend}
-        onReview={s.review}
-        onBack={s.back}
-        onSend={() => void s.send()}
-        onClose={s.hide}
-      />
-    </Modal>
+    <TransferirDialog
+      view={view}
+      step={s.step}
+      friend={s.friend}
+      amountCents={s.amountCents}
+      message={s.message}
+      busy={s.busy}
+      error={s.error}
+      onPick={s.pickFriend}
+      onReview={s.review}
+      onBack={s.back}
+      onSend={() => void s.send()}
+      onClose={s.hide}
+    />
   )
 }
 
