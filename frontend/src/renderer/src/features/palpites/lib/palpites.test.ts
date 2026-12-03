@@ -1,0 +1,238 @@
+import { describe, expect, it } from 'vitest'
+import type { Palpite } from '../api/palpites'
+import {
+  blockedMessage,
+  canManage,
+  cleanText,
+  currentFor,
+  defaultQuestion,
+  errorMessage,
+  formatPoints,
+  isActive,
+  mergePalpite,
+  parseStake,
+  previewPayout,
+  stakeError,
+  statusText,
+  timeLeft,
+  totalsText,
+  validQuestion,
+  windowLabel
+} from './palpites'
+
+const base: Palpite = {
+  id: 'p1',
+  call_id: 'c1',
+  sharer_id: 'mugis',
+  opener_id: 'ana',
+  question: 'Mugis ganha essa?',
+  option_a: 'Ganha',
+  option_b: 'Perde',
+  mode: 'manual',
+  status: 'open',
+  winner: '',
+  closes_at: '2026-12-03T12:03:00Z',
+  created_at: '2026-12-03T12:00:00Z',
+  total_a: 0,
+  total_b: 0,
+  count_a: 0,
+  count_b: 0,
+  auto: null,
+  my: null
+}
+
+const p = (over: Partial<Palpite> = {}): Palpite => ({ ...base, ...over })
+
+describe('previewPayout', () => {
+  it('bolo dividido na proporção, arredondado para baixo', () => {
+    // total 1000 + 100 = 1100; lado a 300 + 100 = 400; meus 100 → 1100 * 100 / 400 = 275
+    expect(previewPayout(p({ total_a: 300, total_b: 700 }), 'a', 100)).toBe(275)
+    // 1000 + 50 = 1050; lado b 700 + 50 = 750; 1050 * 50 / 750 = 70
+    expect(previewPayout(p({ total_a: 300, total_b: 700 }), 'b', 50)).toBe(70)
+    // 3 + 10 = 13 de 13 * 10 / 11 = 11,8 → 11
+    expect(previewPayout(p({ total_a: 1, total_b: 2 }), 'a', 10)).toBe(11)
+  })
+
+  it('soma o que a pessoa já pôs no mesmo lado', () => {
+    const palpite = p({ total_a: 300, total_b: 700, my: { option: 'a', points: 100, payout: 0 } })
+    // 1000 + 100 = 1100; lado 400; meus 200 → 550
+    expect(previewPayout(palpite, 'a', 100)).toBe(550)
+    // 1000 * 100 / 300 = 333,3 → 333
+    expect(previewPayout(palpite, 'a', 0)).toBe(333)
+  })
+
+  it('só um lado com palpites: recebe de volta o que pôs', () => {
+    expect(previewPayout(p({ total_a: 200 }), 'a', 50)).toBe(50)
+  })
+
+  it('lado errado ou nada palpitado dá zero', () => {
+    const palpite = p({ total_a: 100, my: { option: 'a', points: 100, payout: 0 } })
+    expect(previewPayout(palpite, 'b', 50)).toBe(0)
+    expect(previewPayout(p(), 'a', 0)).toBe(0)
+    expect(previewPayout(p(), 'a', -5)).toBe(0)
+  })
+})
+
+describe('timeLeft', () => {
+  const now = Date.parse('2026-12-03T12:00:46Z')
+  it('mm:ss até o prazo', () => {
+    expect(timeLeft('2026-12-03T12:03:00Z', now)).toBe('02:14')
+    expect(timeLeft('2026-12-03T12:10:46Z', now)).toBe('10:00')
+  })
+  it('prazo vencido ou ilegível fica em 00:00', () => {
+    expect(timeLeft('2026-12-03T12:00:00Z', now)).toBe('00:00')
+    expect(timeLeft('lixo', now)).toBe('00:00')
+  })
+})
+
+describe('statusText', () => {
+  it('aberto não tem aviso (a contagem fica à parte)', () => {
+    expect(statusText(p())).toBeNull()
+  })
+
+  it('travado', () => {
+    expect(statusText(p({ status: 'locked' }))).toBe('Palpites fechados. Aguardando o resultado.')
+  })
+
+  it('resolvido: quem acertou, quem errou e quem só olhou', () => {
+    const won = p({ status: 'resolved', winner: 'a', my: { option: 'a', points: 50, payout: 120 } })
+    expect(statusText(won)).toBe('Deu Ganha! Você ganhou 120 pontos.')
+    const lost = p({ status: 'resolved', winner: 'b', my: { option: 'a', points: 50, payout: 0 } })
+    expect(statusText(lost)).toBe('Deu Perde. Não foi dessa vez.')
+    expect(statusText(p({ status: 'resolved', winner: 'b' }))).toBe('Deu Perde.')
+  })
+
+  it('ninguém acertou: os pontos voltam', () => {
+    const back = p({ status: 'resolved', winner: 'b', my: { option: 'a', points: 50, payout: 50 } })
+    expect(statusText(back)).toBe('Deu Perde. Ninguém acertou e seus pontos voltaram.')
+  })
+
+  it('cancelado', () => {
+    const mine = p({ status: 'cancelled', my: { option: 'a', points: 50, payout: 50 } })
+    expect(statusText(mine)).toBe('Palpite cancelado. Seus pontos voltaram.')
+    expect(statusText(p({ status: 'cancelled' }))).toBe('Palpite cancelado.')
+  })
+})
+
+describe('validQuestion', () => {
+  it('ok', () => {
+    expect(validQuestion('Mugis ganha essa?', 'Ganha', 'Perde')).toBeNull()
+  })
+  it('vazio', () => {
+    expect(validQuestion('  ', 'Ganha', 'Perde')).toBe('Escreva a pergunta.')
+    expect(validQuestion('Q?', '', 'Perde')).toBe('Escreva as duas opções.')
+  })
+  it('tamanho: 80 na pergunta e 30 nas opções', () => {
+    expect(validQuestion('a'.repeat(80), 'Ganha', 'Perde')).toBeNull()
+    expect(validQuestion('a'.repeat(81), 'Ganha', 'Perde')).toBe(
+      'A pergunta pode ter até 80 caracteres.'
+    )
+    expect(validQuestion('Q?', 'a'.repeat(31), 'Perde')).toBe(
+      'Cada opção pode ter até 30 caracteres.'
+    )
+  })
+  it('emoji conta como um caractere', () => {
+    expect(validQuestion('\u{1F3C6}'.repeat(80), 'Ganha', 'Perde')).toBeNull()
+  })
+  it('opções iguais (sem ligar para maiúscula)', () => {
+    expect(validQuestion('Q?', 'Ganha', ' ganha ')).toBe('As duas opções precisam ser diferentes.')
+  })
+  it('caracteres invisíveis não contam como texto', () => {
+    expect(validQuestion('​​', 'Ganha', 'Perde')).toBe('Escreva a pergunta.')
+    expect(cleanText(' Ga​nha\u0007 ')).toBe('Ganha')
+  })
+})
+
+describe('stake', () => {
+  it('parseStake aceita só inteiro positivo', () => {
+    expect(parseStake('100')).toBe(100)
+    expect(parseStake(' 1.000 ')).toBe(1000)
+    expect(parseStake('')).toBeNull()
+    expect(parseStake('10,5')).toBeNull()
+    expect(parseStake('-3')).toBeNull()
+    expect(parseStake('0')).toBeNull()
+  })
+
+  it('stakeError: limites somados ao que já pôs e saldo', () => {
+    const limits = { min: 10, max: 500, balance: 860, already: 0 }
+    expect(stakeError(100, limits)).toBeNull()
+    expect(stakeError(null, limits)).toBe('Escolha de 10 a 500 pontos.')
+    expect(stakeError(5, limits)).toBe('Escolha de 10 a 500 pontos.')
+    expect(stakeError(501, limits)).toBe('Escolha de 10 a 500 pontos.')
+    expect(stakeError(450, { ...limits, already: 100 })).toBe(
+      'Você pode pôr no máximo 500 pontos por palpite.'
+    )
+    expect(stakeError(250, { ...limits, balance: 200 })).toBe('Você não tem pontos suficientes.')
+  })
+})
+
+describe('lista', () => {
+  it('currentFor: o ativo da live; senão o mais recente dela', () => {
+    const old = p({ id: 'old', status: 'resolved', created_at: '2026-12-03T11:00:00Z' })
+    const newer = p({ id: 'new', status: 'cancelled', created_at: '2026-12-03T11:30:00Z' })
+    const active = p({ id: 'act', created_at: '2026-12-03T10:00:00Z' })
+    const other = p({ id: 'x', sharer_id: 'bia', created_at: '2026-12-03T12:30:00Z' })
+    expect(currentFor([old, newer, other], 'mugis')?.id).toBe('new')
+    expect(currentFor([old, active, newer], 'mugis')?.id).toBe('act')
+    expect(currentFor([other], 'mugis')).toBeNull()
+  })
+
+  it('mergePalpite: troca pelo id e guarda o "my" quando o evento vem sem ele', () => {
+    const mine = p({ my: { option: 'a', points: 50, payout: 0 } })
+    const update = p({ total_a: 300, my: null })
+    const merged = mergePalpite([mine], update)
+    expect(merged).toHaveLength(1)
+    expect(merged[0].total_a).toBe(300)
+    expect(merged[0].my).toEqual({ option: 'a', points: 50, payout: 0 })
+    expect(mergePalpite([], update)).toEqual([update])
+  })
+
+  it('mergePalpite: o "my" novo ganha do antigo', () => {
+    const mine = p({ my: { option: 'a', points: 50, payout: 0 } })
+    const fresh = p({ my: { option: 'a', points: 80, payout: 0 } })
+    expect(mergePalpite([mine], fresh)[0].my?.points).toBe(80)
+  })
+
+  it('isActive', () => {
+    expect(isActive(p())).toBe(true)
+    expect(isActive(p({ status: 'locked' }))).toBe(true)
+    expect(isActive(p({ status: 'resolved' }))).toBe(false)
+  })
+
+  it('canManage: quem abriu ou quem transmite', () => {
+    expect(canManage(p(), 'ana')).toBe(true)
+    expect(canManage(p(), 'mugis')).toBe(true)
+    expect(canManage(p(), 'bia')).toBe(false)
+    expect(canManage(p(), undefined)).toBe(false)
+  })
+})
+
+describe('textos', () => {
+  it('formatPoints e totais', () => {
+    expect(formatPoints(1240)).toBe('1.240')
+    expect(totalsText(1240, 4)).toBe('1.240 pts · 4 pessoas')
+    expect(totalsText(10, 1)).toBe('10 pts · 1 pessoa')
+    expect(totalsText(0, 0)).toBe('0 pts · 0 pessoas')
+  })
+
+  it('janela e pergunta padrão', () => {
+    expect(windowLabel(60)).toBe('1 min')
+    expect(windowLabel(180)).toBe('3 min')
+    expect(defaultQuestion('Mugis')).toBe('Mugis ganha essa?')
+    expect([...defaultQuestion('a'.repeat(100))].length).toBeLessThanOrEqual(80)
+  })
+
+  it('errorMessage pelo código, com o genérico de reserva', () => {
+    expect(errorMessage('game_too_old')).toBe(
+      'A partida já está adiantada. Abra o próximo palpite no começo do jogo.'
+    )
+    expect(errorMessage('insufficient_points')).toBe('Você não tem pontos suficientes.')
+    expect(errorMessage('???')).toBe('Não deu para fazer isso agora. Tente de novo em instantes.')
+    expect(errorMessage()).toBe('Não deu para fazer isso agora. Tente de novo em instantes.')
+  })
+
+  it('blockedMessage', () => {
+    expect(blockedMessage('email')).toBe('Confirme seu e-mail para palpitar.')
+    expect(blockedMessage('')).toBe('')
+  })
+})

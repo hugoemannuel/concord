@@ -1,0 +1,62 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+vi.mock('../../../shared/api/client', () => ({ request: vi.fn() }))
+
+import { request } from '../../../shared/api/client'
+import {
+  cancelPalpite,
+  fetchPalpites,
+  fetchPoints,
+  lockPalpite,
+  openPalpite,
+  resolvePalpite,
+  stakePalpite
+} from './palpites'
+
+beforeEach(() => vi.mocked(request).mockReset().mockResolvedValue({}))
+
+describe('api dos palpites', () => {
+  it('pontos', async () => {
+    await fetchPoints()
+    expect(request).toHaveBeenCalledWith('/palpites/pontos')
+  })
+
+  it('lista da call: vazia quando o servidor manda null', async () => {
+    vi.mocked(request).mockResolvedValue({ palpites: null })
+    expect(await fetchPalpites('c/1')).toEqual([])
+    expect(request).toHaveBeenCalledWith('/calls/c%2F1/palpites')
+  })
+
+  it('abrir manda o corpo do contrato', async () => {
+    const input = {
+      sharer_id: 'u1',
+      question: 'Q?',
+      option_a: 'Ganha',
+      option_b: 'Perde',
+      mode: 'manual' as const,
+      window_seconds: 180
+    }
+    await openPalpite('c1', input)
+    expect(request).toHaveBeenCalledWith('/calls/c1/palpites', {
+      method: 'POST',
+      body: JSON.stringify(input)
+    })
+  })
+
+  it('palpitar, travar, resolver e cancelar', async () => {
+    await stakePalpite('p1', 'a', 50)
+    expect(request).toHaveBeenLastCalledWith('/palpites/p1/apostas', {
+      method: 'POST',
+      body: JSON.stringify({ option: 'a', points: 50 })
+    })
+    await lockPalpite('p1')
+    expect(request).toHaveBeenLastCalledWith('/palpites/p1/travar', { method: 'POST' })
+    await resolvePalpite('p1', 'b')
+    expect(request).toHaveBeenLastCalledWith('/palpites/p1/resolver', {
+      method: 'POST',
+      body: JSON.stringify({ winner: 'b' })
+    })
+    await cancelPalpite('p1')
+    expect(request).toHaveBeenLastCalledWith('/palpites/p1/cancelar', { method: 'POST' })
+  })
+})
