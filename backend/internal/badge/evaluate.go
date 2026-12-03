@@ -65,6 +65,8 @@ type Stats struct {
 	BugsReported int64
 	// Sugeriu o nome vencedor da votação, em badge_batismo (Padrinho do Nome).
 	Batismo bool
+	// Posição no top 10 da campanha de apoio, em badge_coracao (0 = fora).
+	CoracaoRank int64
 	// Posição (1 a 10) no Top 10 do nível 100; 0 se não está.
 	Top10Rank int64
 	// As 10 vagas do Top 10 já foram dadas (Badges ocultos não conta o que
@@ -188,6 +190,7 @@ var valueFns = map[string]valueFn{
 	"bugs":         func(s Stats, _ time.Time) int64 { return s.BugsReported },
 	"top10":        func(s Stats, _ time.Time) int64 { return s.Top10Rank },
 	"batismo":      func(s Stats, _ time.Time) int64 { return flag(s.Batismo) },
+	"coracao":      func(s Stats, _ time.Time) int64 { return s.CoracaoRank },
 	"contribuinte": func(s Stats, _ time.Time) int64 { return s.Proposals },
 	"criador":      func(s Stats, _ time.Time) int64 { return flag(s.IsDev) },
 	"l":            func(s Stats, _ time.Time) int64 { return flag(s.Escolhas["segundo-turno:l"]) },

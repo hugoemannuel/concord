@@ -47,20 +47,37 @@ export function RailHomeButton({
   )
 }
 
-/** Botão de atalho da barra (convites, propostas) com selo opcional. */
+// Cores do botão: a marca (atalhos) ou o dourado da campanha de apoio.
+const TONES = {
+  brand: {
+    active: 'rounded-xl bg-brand shadow-md shadow-brand/30',
+    idle: 'rounded-[50%] border border-subtle bg-surface hover:rounded-xl hover:bg-brand hover:shadow-md hover:shadow-brand/30',
+    icon: (active: boolean) => (active ? 'text-white' : 'text-brand')
+  },
+  support: {
+    active: 'rounded-xl bg-warning/25 shadow-md shadow-warning/30',
+    idle: 'rounded-[50%] border border-warning/50 bg-surface shadow-md shadow-warning/20 hover:rounded-xl hover:bg-warning/20',
+    icon: () => 'text-warning'
+  }
+}
+
+/** Botão de atalho da barra (convites, propostas, apoio) com selo opcional. */
 export function RailNavButton({
   label,
   active,
   badge,
   icon,
-  onClick
+  onClick,
+  tone = 'brand'
 }: {
   label: string
   active: boolean
   badge: number
   icon: (className: string) => React.ReactNode
   onClick: () => void
+  tone?: keyof typeof TONES
 }): React.JSX.Element {
+  const t = TONES[tone]
   return (
     <div className="relative flex items-center justify-center">
       <button
@@ -68,12 +85,10 @@ export function RailNavButton({
         title={label}
         aria-label={label}
         className={`relative flex h-12 w-12 cursor-pointer items-center justify-center transition-all duration-200 ${
-          active
-            ? 'rounded-xl bg-brand shadow-md shadow-brand/30'
-            : 'rounded-[50%] border border-subtle bg-surface hover:rounded-xl hover:bg-brand hover:shadow-md hover:shadow-brand/30'
+          active ? t.active : t.idle
         }`}
       >
-        {icon(`h-6 w-6 ${active ? 'text-white' : 'text-brand'}`)}
+        {icon(`h-6 w-6 ${t.icon(active)}`)}
       </button>
       <RailCountBadge count={badge} />
     </div>

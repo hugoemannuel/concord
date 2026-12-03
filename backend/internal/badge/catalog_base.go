@@ -31,6 +31,20 @@ var baseCategories = []Category{
 		Exclusive: true,
 	},
 	{
+		// Os 10 que mais apoiaram a Salinha na campanha de apoio por Pix
+		// (internal/apoio), gravados em badge_coracao no fechamento. O valor
+		// é a posição (1 a 10) e aparece para todos, como no Top 10. Um
+		// estorno depois do fechamento pode trocar quem está lá (coracao.go).
+		Key:         "coracao",
+		Name:        "Coração da Salinha",
+		Description: "Esteve entre os 10 que mais apoiaram a Salinha. Sem gente assim, ela não existiria.",
+		Unit:        UnitSupportRank,
+		Tiers: []Tier{
+			{"Coração da Salinha", 1, RarityMythic},
+		},
+		Exclusive: true,
+	},
+	{
 		Key:         "voz",
 		Name:        "Tempo em call",
 		Description: "Fique em call falando e ouvindo (sem mute e com mais alguém) para subir este badge.",

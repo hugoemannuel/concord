@@ -947,6 +947,10 @@ Para ligar, em **Settings → Secrets and variables → Actions**:
     o Salinha Bot manda o resultado na DM de cada id de `TECH_TEAM_USER_IDS`
     (uma vez só). O deploy grava a linha no `.env` da VPS; apagar a variável não
     apaga a linha (para desligar, tire a linha do `.env` da VPS);
+  - `APOIO_ATE` (opcional, em **Variables**) e `ABACATEPAY_API_KEY` /
+    `ABACATEPAY_WEBHOOK_SECRET` (opcionais, em **Secrets**): a campanha de apoio por Pix
+    (ver "Campanha de apoio (Pix + Coração da Salinha)"). O deploy grava as três
+    no `.env` da VPS, como a `VOTACAO_NOME_ATE`;
   - `CHANGELOG_TOKEN` (opcional): segredo com que o deploy publica as notas da
     versão em `PUT /api/changelog/<versão>` (gere com `openssl rand -hex 24`;
     só letras e números). O deploy grava a mesma linha no `.env` da VPS e o
@@ -1274,6 +1278,54 @@ DELETE FROM user_badges WHERE category = 'batismo' AND user_id IN (SELECT id FRO
 ```
 
 Na VPS: `psql "$DATABASE_URL" -c "..."` com o SQL acima.
+
+## Campanha de apoio (Pix + Coração da Salinha)
+
+Quem apoia a Salinha por Pix entra num ranking (só nomes e posições, nunca
+valores) e, quando a campanha fecha, os 10 primeiros ganham a badge mítica
+**Coração da Salinha** (`internal/apoio`, `internal/badge` categoria
+`coracao`, [ADR 0078](adr/0078-pagamento-pix-abacatepay.md)). O Pix é gerado
+pela AbacatePay (API v2, checkout transparente) e confirmado sozinho
+(webhook + consulta na API).
+
+**Ligar:**
+
+1. Conta na AbacatePay. Para sair do modo teste ("Ir para produção") ela pede
+   CNPJ (MEI serve) e um site com termos, privacidade e o CNPJ no rodapé.
+2. Em **Integração → Chaves de API** (modo produção), crie uma chave com escopo
+   **Personalizado**: só `TRANSPARENT:CREATE` e `TRANSPARENT:READ`. Ela vai no
+   Secret `ABACATEPAY_API_KEY`.
+3. Em **Integração → Webhooks** (modo produção, versão v2): endpoint
+   `https://<servidor>/api/apoio/webhook/abacatepay`, eventos
+   `transparent.completed`, `transparent.refunded`, `transparent.disputed` e
+   `transparent.lost`, e um segredo de 32+ caracteres (`openssl rand -hex 24`),
+   que vai no Secret `ABACATEPAY_WEBHOOK_SECRET`. Webhook não se edita: para
+   trocar, apague e crie outro.
+4. Defina a Variable `APOIO_ATE` (ex.: `2026-12-31T23:59:00-03:00`) e faça o
+   deploy. O ícone dourado aparece na barra lateral do app até essa hora.
+
+Sem `ABACATEPAY_API_KEY` a campanha aparece mas não aceita doação; sem
+`ABACATEPAY_WEBHOOK_SECRET` o webhook responde 503 (a confirmação ainda
+acontece quando a pessoa reabre o Pix, mas não sozinha). Adiar `APOIO_ATE`
+não zera as somas (a campanha tem chave fixa, `coracao-2026`). O fechamento
+roda uma vez (tabela `apoio_campanhas`) e espera conferir os Pix pendentes:
+grava o top 10 em `badge_coracao`, o Salinha Bot avisa cada apoiador e manda
+o resumo com valores para `TECH_TEAM_USER_IDS`. Pix em disputa (MED) sai do
+ranking e volta se a disputa for derrubada; estorno ou disputa depois do
+fechamento recalcula o top 10 (quem saiu perde a badge, quem entrou ganha, e
+os dois recebem DM).
+
+**Conferir o ranking** (no Postgres da VPS):
+
+```sql
+SELECT u.username, SUM(d.valor_centavos) / 100.0 AS reais, COUNT(*) AS pix
+FROM apoio_doacoes d JOIN users u ON u.id = d.user_id
+WHERE d.campanha = 'coracao-2026' AND d.status = 'approved'
+GROUP BY u.username ORDER BY reais DESC;
+
+SELECT c.posicao, u.username FROM badge_coracao c JOIN users u ON u.id = c.user_id
+WHERE c.campanha = 'coracao-2026' ORDER BY c.posicao;
+```
 
 ## Bot de música (Maestro)
 

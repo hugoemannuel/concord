@@ -12,10 +12,14 @@
 #     RELEASE_KEY      chave Ed25519 que assina as atualizações (backend/.release-key)
 #     TECH_TEAM_USER_IDS  (opcional) ids, separados por vírgula, de quem move os
 #                      cards das propostas; o deploy grava no .env da VPS
+#     ABACATEPAY_API_KEY, ABACATEPAY_WEBHOOK_SECRET  (opcionais) chave de produção
+#                      e segredo do webhook da AbacatePay (campanha de apoio); o deploy grava no .env
 #   Variables:
 #     DEPLOY_ENABLED   "true" para ligar o deploy (sem isso, nada roda)
 #     VOTACAO_NOME_ATE (opcional) fim da votação do novo nome, ex.:
 #                      2026-12-15T23:59:00-03:00; o deploy grava no .env da VPS
+#     APOIO_ATE        (opcional) fim da campanha de apoio por Pix, mesmo formato;
+#                      o deploy grava no .env da VPS
 #     VPS_HOST         ex.: root@1.2.3.4
 #     PUBLIC_URL       ex.: https://1-2-3-4.sslip.io
 #     SITE_URL         (opcional) página de download a conferir (padrão: https://salinha.bhrx.com.br)
@@ -146,6 +150,9 @@ jobs:
           TECH_TEAM_USER_IDS: ${{ secrets.TECH_TEAM_USER_IDS }}
           CHANGELOG_TOKEN: ${{ secrets.CHANGELOG_TOKEN }}
           VOTACAO_NOME_ATE: ${{ vars.VOTACAO_NOME_ATE }}
+          APOIO_ATE: ${{ vars.APOIO_ATE }}
+          ABACATEPAY_API_KEY: ${{ secrets.ABACATEPAY_API_KEY }}
+          ABACATEPAY_WEBHOOK_SECRET: ${{ secrets.ABACATEPAY_WEBHOOK_SECRET }}
         run: scripts/deploy-vps.sh "$VPS_HOST"
 
       - name: Conferir

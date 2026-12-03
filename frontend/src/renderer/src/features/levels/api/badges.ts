@@ -26,6 +26,7 @@ export type BadgeUnit =
   | 'bugs'
   | 'rank'
   | 'name_vote'
+  | 'support_rank'
 
 export interface BadgeTier {
   tier: number
