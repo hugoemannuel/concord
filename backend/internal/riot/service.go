@@ -15,6 +15,7 @@ import (
 // store: o que o serviço usa do Repository.
 type store interface {
 	Get(ctx context.Context, userID string) (Account, bool, error)
+	Linked(ctx context.Context, userIDs []string) ([]string, error)
 	Save(ctx context.Context, a Account) error
 	Delete(ctx context.Context, userID string) error
 }

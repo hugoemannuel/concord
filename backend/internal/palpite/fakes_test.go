@@ -274,6 +274,19 @@ func (f *fakeCalls) IsSharing(callID, userID string) bool {
 	return f.sharing[callID][userID]
 }
 
+func (f *fakeCalls) Sharers(callID string) []string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	var out []string
+	for u, on := range f.sharing[callID] {
+		if on && f.participants[callID][u] {
+			out = append(out, u)
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
 func (f *fakeCalls) CanModerate(_ context.Context, callID, userID string) bool {
 	f.mu.Lock()
 	defer f.mu.Unlock()

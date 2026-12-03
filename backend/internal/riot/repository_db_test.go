@@ -45,6 +45,13 @@ func TestRepositoryDB(t *testing.T) {
 	if err := repo.Save(ctx, Account{UserID: id, RiotID: "Outro#EUW", PUUID: "p-2", Platform: "euw1"}); err != nil {
 		t.Fatal(err)
 	}
+	// Linked: só quem tem conta; id que não é uuid e quem não informou ficam de fora.
+	if got, err := repo.Linked(ctx, []string{"nao-e-uuid", uuid.NewString(), id}); err != nil || len(got) != 1 || got[0] != id {
+		t.Fatalf("vinculadas = %v, %v", got, err)
+	}
+	if got, err := repo.Linked(ctx, nil); err != nil || len(got) != 0 {
+		t.Fatalf("vinculadas de ninguém = %v, %v", got, err)
+	}
 	a, ok, err := repo.Get(ctx, id)
 	if err != nil || !ok || a.RiotID != "Outro#EUW" || a.PUUID != "p-2" || a.Platform != "euw1" || a.CreatedAt.IsZero() {
 		t.Fatalf("trocou = %+v, %v, %v", a, ok, err)

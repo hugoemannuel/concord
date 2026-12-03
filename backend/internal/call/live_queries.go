@@ -2,6 +2,7 @@ package call
 
 import (
 	"context"
+	"sort"
 
 	"gin-quickstart/backend/internal/permission"
 )
@@ -23,6 +24,24 @@ func (s *Service) IsSharing(callID, userID string) bool {
 	}
 	_, sharing := s.screenSharers[callID][userID]
 	return sharing
+}
+
+// Sharers: quem está na chamada ativa transmitindo a tela agora, em ordem.
+func (s *Service) Sharers(callID string) []string {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	ac, ok := s.calls[callID]
+	if !ok || ac.info.Status != StatusActive {
+		return nil
+	}
+	var out []string
+	for userID := range s.screenSharers[callID] {
+		if ac.participants[userID] != nil {
+			out = append(out, userID)
+		}
+	}
+	sort.Strings(out)
+	return out
 }
 
 // CanModerate: userID pode moderar a chamada de canal (silenciar,

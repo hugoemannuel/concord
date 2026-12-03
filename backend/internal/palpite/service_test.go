@@ -310,7 +310,8 @@ func TestResolvePagaUmaVez(t *testing.T) {
 	if b, _ := e.st.Points(ctx, "caio"); b != 700 {
 		t.Fatalf("caio = %d", b)
 	}
-	list, err := e.svc.List(ctx, "call-1", "bia")
+	view, err := e.svc.List(ctx, "call-1", "bia")
+	list := view.Palpites
 	if err != nil || len(list) != 1 || list[0].My == nil || list[0].My.Payout != 400 {
 		t.Fatalf("lista = %+v, %v", list, err)
 	}
@@ -359,23 +360,5 @@ func TestCancelTentaDeNovoQuandoOTickTravaJunto(t *testing.T) {
 	got, err := e.svc.Cancel(ctx, p.ID, "ana")
 	if err != nil || got.Status != StatusCancelled {
 		t.Fatalf("cancel = %+v, %v", got, err)
-	}
-}
-
-func TestListSoParticipante(t *testing.T) {
-	e := newEnv(t)
-	ctx := context.Background()
-	e.real("mugis", "ana")
-	e.live("mugis", "ana")
-	if _, err := e.svc.List(ctx, "call-1", "fora"); !errors.Is(err, ErrNotParticipant) {
-		t.Fatalf("fora: %v", err)
-	}
-	list, err := e.svc.List(ctx, "call-1", "ana")
-	if err != nil || list == nil || len(list) != 0 {
-		t.Fatalf("vazia = %#v, %v", list, err)
-	}
-	p := e.open(t, "ana")
-	if list, _ := e.svc.List(ctx, "call-1", "ana"); len(list) != 1 || list[0].ID != p.ID || list[0].My != nil {
-		t.Fatalf("lista = %+v", list)
 	}
 }

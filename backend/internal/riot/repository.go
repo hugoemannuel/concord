@@ -30,6 +30,28 @@ func (r *Repository) Get(ctx context.Context, userID string) (Account, bool, err
 	return a, err == nil, err
 }
 
+// Linked: quais destas pessoas informaram uma conta (só o banco, sem a
+// Riot). Id que não é uuid fica de fora.
+func (r *Repository) Linked(ctx context.Context, userIDs []string) ([]string, error) {
+	ids := validIDs(userIDs)
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	rows, _ := r.db.Query(ctx, `SELECT user_id::text FROM riot_contas WHERE user_id = ANY($1::uuid[]) ORDER BY user_id`, ids)
+	return pgx.CollectRows(rows, pgx.RowTo[string])
+}
+
+// validIDs: só os ids que são uuid (o resto quebraria o ::uuid[]).
+func validIDs(ids []string) []string {
+	out := make([]string, 0, len(ids))
+	for _, id := range ids {
+		if uuid.Validate(id) == nil {
+			out = append(out, id)
+		}
+	}
+	return out
+}
+
 // Save grava (ou troca) a conta da pessoa.
 func (r *Repository) Save(ctx context.Context, a Account) error {
 	_, err := r.db.Exec(ctx, `

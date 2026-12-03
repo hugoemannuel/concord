@@ -24,6 +24,22 @@ func TestIsSharing(t *testing.T) {
 	}
 }
 
+func TestSharers(t *testing.T) {
+	s := serviceWithCall("call-1", "ana", "bia", "caio")
+	s.screenSharers["call-1"] = map[string]struct{}{"caio": {}, "ana": {}, "eli": {}}
+	// Em ordem; eli ficou marcada mas saiu da call.
+	if got := s.Sharers("call-1"); len(got) != 2 || got[0] != "ana" || got[1] != "caio" {
+		t.Fatalf("transmitindo = %v", got)
+	}
+	if got := s.Sharers("call-2"); len(got) != 0 {
+		t.Fatalf("call que não existe = %v", got)
+	}
+	s.calls["call-1"].info.Status = StatusEnded
+	if got := s.Sharers("call-1"); len(got) != 0 {
+		t.Fatalf("call encerrada = %v", got)
+	}
+}
+
 func TestCanModerate(t *testing.T) {
 	svc, _, _ := newVoiceService(voiceSnapshot())
 	putInCall(svc, "c1", "geral", "ana", "mod")

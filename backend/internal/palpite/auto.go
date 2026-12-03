@@ -33,6 +33,8 @@ type LiveMatch struct {
 type Resolver interface {
 	// Label: a conta mostrada no painel ("Mugis#BR1") e se a pessoa tem conta vinculada.
 	Label(ctx context.Context, userID string) (string, bool, error)
+	// Linked: quem destas pessoas tem conta vinculada (só o banco, sem a Riot).
+	Linked(ctx context.Context, userIDs []string) ([]string, error)
 	Find(ctx context.Context, userID string) (LiveMatch, bool, error)
 	Result(ctx context.Context, userID, ref string) (Outcome, error)
 }

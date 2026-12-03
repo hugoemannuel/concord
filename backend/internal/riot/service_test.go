@@ -36,6 +36,18 @@ func (f *fakeStore) Save(_ context.Context, a Account) error {
 	return f.err
 }
 
+func (f *fakeStore) Linked(_ context.Context, userIDs []string) ([]string, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	var out []string
+	for _, id := range userIDs {
+		if _, ok := f.accounts[id]; ok {
+			out = append(out, id)
+		}
+	}
+	return out, f.err
+}
+
 func (f *fakeStore) Delete(_ context.Context, userID string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -243,5 +255,31 @@ func TestResultComRiotLimitadaFicaPendente(t *testing.T) {
 	off := NewService(st, nil, nil)
 	if _, _, err := off.Find(ctx, "u1"); !errors.Is(err, ErrDisabled) {
 		t.Fatalf("desligado: %v", err)
+	}
+}
+
+func TestLinkedSoComAIntegracaoLigada(t *testing.T) {
+	on, st, f := newTestService(t)
+	st.accounts["mugis"] = Account{UserID: "mugis", RiotID: "Mugis#BR1"}
+	ctx := context.Background()
+	if got, err := on.Linked(ctx, []string{"ana", "mugis"}); err != nil || len(got) != 1 || got[0] != "mugis" {
+		t.Fatalf("ligada = %v, %v", got, err)
+	}
+	off := NewService(st, nil, nil)
+	if got, err := off.Linked(ctx, []string{"mugis"}); err != nil || len(got) != 0 {
+		t.Fatalf("desligada = %v, %v", got, err)
+	}
+	if len(f.seen) != 0 {
+		t.Fatalf("consultou a Riot: %v", f.seen)
+	}
+}
+
+func TestValidIDsSoUUID(t *testing.T) {
+	id := "6f1c1a52-1b2f-4a8e-9a5e-2f0d3c4b5a69"
+	if got := validIDs([]string{"nao-e-uuid", id, ""}); len(got) != 1 || got[0] != id {
+		t.Fatalf("ids = %v", got)
+	}
+	if got := validIDs(nil); len(got) != 0 {
+		t.Fatalf("nenhum = %v", got)
 	}
 }

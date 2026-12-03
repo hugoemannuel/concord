@@ -17,6 +17,7 @@ type fakeResolver struct {
 	findErr   error
 	outcome   map[string]Outcome
 	resultErr error
+	linkedErr error
 	finds     int
 	results   int
 }
@@ -30,6 +31,18 @@ func (f *fakeResolver) Label(_ context.Context, userID string) (string, bool, er
 	defer f.mu.Unlock()
 	l, ok := f.labels[userID]
 	return l, ok, f.labelErr
+}
+
+func (f *fakeResolver) Linked(_ context.Context, userIDs []string) ([]string, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	var out []string
+	for _, id := range userIDs {
+		if _, ok := f.labels[id]; ok {
+			out = append(out, id)
+		}
+	}
+	return out, f.linkedErr
 }
 
 func (f *fakeResolver) Find(_ context.Context, userID string) (LiveMatch, bool, error) {

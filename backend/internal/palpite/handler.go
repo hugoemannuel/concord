@@ -12,7 +12,7 @@ import (
 // source: o que o handler usa do Service.
 type source interface {
 	Points(ctx context.Context, userID string) (PointsView, error)
-	List(ctx context.Context, callID, userID string) ([]Palpite, error)
+	List(ctx context.Context, callID, userID string) (ListView, error)
 	Open(ctx context.Context, callID, userID string, in OpenInput) (Palpite, error)
 	Stake(ctx context.Context, id, userID string, in StakeInput) (Palpite, error)
 	Lock(ctx context.Context, id, userID string) (Palpite, error)
@@ -85,8 +85,8 @@ func (h *Handler) Points(c *gin.Context) {
 }
 
 func (h *Handler) List(c *gin.Context) {
-	list, err := h.service.List(c.Request.Context(), c.Param("id"), userID(c))
-	respond(c, http.StatusOK, gin.H{"palpites": list}, err)
+	view, err := h.service.List(c.Request.Context(), c.Param("id"), userID(c))
+	respond(c, http.StatusOK, view, err)
 }
 
 func (h *Handler) Open(c *gin.Context) {

@@ -30,6 +30,7 @@ type store interface {
 type Calls interface {
 	IsParticipant(callID, userID string) bool
 	IsSharing(callID, userID string) bool
+	Sharers(callID string) []string
 	CanModerate(ctx context.Context, callID, userID string) bool
 	CallSnapshots() []call.CallSnapshot
 }
@@ -100,34 +101,6 @@ func (s *Service) Points(ctx context.Context, userID string) (PointsView, error)
 	}
 	v.Points, err = s.store.Points(ctx, userID)
 	return v, err
-}
-
-// List: os palpites ativos da call e os encerrados nos últimos 5 min, com a
-// aposta de quem pediu. Só para quem está na call.
-func (s *Service) List(ctx context.Context, callID, userID string) ([]Palpite, error) {
-	if !s.calls.IsParticipant(callID, userID) {
-		return nil, ErrNotParticipant
-	}
-	list, err := s.store.ListForCall(ctx, callID, s.now().Add(-RecentWindow))
-	if err != nil {
-		return nil, err
-	}
-	ids := make([]string, len(list))
-	for i := range list {
-		ids[i] = list[i].ID
-	}
-	mine, err := s.store.MyBets(ctx, userID, ids)
-	if err != nil {
-		return nil, err
-	}
-	out := make([]Palpite, len(list))
-	for i, p := range list {
-		out[i] = withAuto(p)
-		if b, ok := mine[p.ID]; ok {
-			out[i].My = &b
-		}
-	}
-	return out, nil
 }
 
 // requireReal: a conta precisa ser real (nem bot, nem convidado, e-mail

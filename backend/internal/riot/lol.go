@@ -26,6 +26,15 @@ func (s *Service) Label(ctx context.Context, userID string) (string, bool, error
 	return a.RiotID, ok, err
 }
 
+// Linked: quem destas pessoas tem conta informada, só pelo banco (a lista
+// dos palpites usa para oferecer o modo LoL). Integração desligada: ninguém.
+func (s *Service) Linked(ctx context.Context, userIDs []string) ([]string, error) {
+	if !s.Enabled() {
+		return nil, nil
+	}
+	return s.store.Linked(ctx, userIDs)
+}
+
 // Find: a partida em andamento de quem transmite. Ref é o id da partida no
 // match-v5 (<PLATAFORMA>_<gameId>); começo zero (carregando) vira agora
 // menos o tempo de jogo.

@@ -44,6 +44,14 @@ func TestHandlerFluxoManual(t *testing.T) {
 	if code, out := hit(r, "fora", http.MethodGet, "/api/calls/call-1/palpites", ""); code != 403 || out["code"] != "not_participant" {
 		t.Fatalf("lista de fora = %d %v", code, out)
 	}
+	// Lista vazia: arrays (nunca null) e o can_moderate de quem pede.
+	code, empty := hit(r, "ana", http.MethodGet, "/api/calls/call-1/palpites", "")
+	if lol, ok := empty["lol_sharers"].([]any); code != 200 || !ok || len(lol) != 0 || empty["can_moderate"] != false {
+		t.Fatalf("lista vazia = %d %v", code, empty)
+	}
+	if items, ok := empty["palpites"].([]any); !ok || len(items) != 0 {
+		t.Fatalf("palpites vazia = %v", empty)
+	}
 	code, p := hit(r, "ana", http.MethodPost, "/api/calls/call-1/palpites", `{"sharer_id":"mugis","question":"Mugis ganha?","option_a":"Ganha","option_b":"Perde","mode":"manual","window_seconds":60}`)
 	if code != 201 || p["status"] != "open" || p["auto"] != nil || p["my"] != nil {
 		t.Fatalf("abrir = %d %v", code, p)
@@ -77,8 +85,8 @@ func TestHandlerFluxoManual(t *testing.T) {
 type errSource struct{ err error }
 
 func (s errSource) Points(context.Context, string) (PointsView, error) { return PointsView{}, s.err }
-func (s errSource) List(context.Context, string, string) ([]Palpite, error) {
-	return nil, s.err
+func (s errSource) List(context.Context, string, string) (ListView, error) {
+	return ListView{}, s.err
 }
 func (s errSource) Open(context.Context, string, string, OpenInput) (Palpite, error) {
 	return Palpite{}, s.err
