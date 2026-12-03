@@ -144,12 +144,15 @@ type Palpite struct {
 	LockedAt    *time.Time `json:"-"`
 	SettledAt   *time.Time `json:"-"`
 	LiveEndedAt *time.Time `json:"-"`
-	// Modo lol: a conta mostrada no painel, a partida (Ref do Resolver) e
-	// quando ela começou.
-	RiotLabel   string     `json:"-"`
-	RiotMatch   string     `json:"-"`
-	RiotStarted *time.Time `json:"-"`
-	RiotChecked *time.Time `json:"-"`
+	// Modo lol: a conta fixada quando o palpite abriu (a mostrada no painel,
+	// o PUUID e a plataforma), a partida (Ref do Resolver) e quando ela
+	// começou.
+	RiotLabel    string     `json:"-"`
+	RiotPUUID    string     `json:"-"`
+	RiotPlatform string     `json:"-"`
+	RiotMatch    string     `json:"-"`
+	RiotStarted  *time.Time `json:"-"`
+	RiotChecked  *time.Time `json:"-"`
 }
 
 // Active: ainda aberto ou travado.

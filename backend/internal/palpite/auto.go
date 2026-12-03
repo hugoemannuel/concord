@@ -27,35 +27,50 @@ type LiveMatch struct {
 	LengthSeconds int
 }
 
+// GameAccount: a conta da Riot de quem transmite, fixada no palpite quando
+// ele abre (Label é o que o painel mostra, "Mugis#BR1"). Trocar ou apagar o
+// vínculo depois não muda o palpite.
+type GameAccount struct {
+	Label    string
+	PUUID    string
+	Platform string
+}
+
 // Resolver é quem sabe da partida de quem transmite (riot.Service no LoL).
 // Erro (Riot fora do ar, limite de taxa) só adia: o palpite espera e tenta
 // de novo.
 type Resolver interface {
-	// Label: a conta mostrada no painel ("Mugis#BR1") e se a pessoa tem conta vinculada.
-	Label(ctx context.Context, userID string) (string, bool, error)
+	// Account: a conta vinculada agora e se a pessoa tem conta vinculada
+	// (só o Open consulta; depois vale a conta gravada no palpite).
+	Account(ctx context.Context, userID string) (GameAccount, bool, error)
 	// Linked: quem destas pessoas tem conta vinculada (só o banco, sem a Riot).
 	Linked(ctx context.Context, userIDs []string) ([]string, error)
-	Find(ctx context.Context, userID string) (LiveMatch, bool, error)
-	Result(ctx context.Context, userID, ref string) (Outcome, error)
+	Find(ctx context.Context, acc GameAccount) (LiveMatch, bool, error)
+	Result(ctx context.Context, acc GameAccount, ref string) (Outcome, error)
+}
+
+// riotAccount: a conta fixada no palpite quando ele abriu.
+func (p Palpite) riotAccount() GameAccount {
+	return GameAccount{Label: p.RiotLabel, PUUID: p.RiotPUUID, Platform: p.RiotPlatform}
 }
 
 // prepareAuto: o modo lol precisa do Resolver e da conta vinculada de quem
-// transmite. Com a partida já em andamento: mais de 5 min de jogo recusa;
+// transmite, que fica gravada no palpite. Com a partida já em andamento: mais de 5 min de jogo recusa;
 // menos, os palpites fecham no 5º minuto ou no fim da janela. Sem partida
 // (ou com a Riot fora do ar), o tick espera por ela.
 func (s *Service) prepareAuto(ctx context.Context, p Palpite, now time.Time) (Palpite, error) {
 	if s.resolver == nil {
 		return p, ErrAutoUnavailable
 	}
-	label, linked, err := s.resolver.Label(ctx, p.SharerID)
+	acc, linked, err := s.resolver.Account(ctx, p.SharerID)
 	if err != nil || !linked {
 		if err != nil {
 			log.Printf("[palpite] conta da Riot de %s: %v", p.SharerID, err)
 		}
 		return p, ErrAutoUnavailable
 	}
-	p.RiotLabel = label
-	m, found, err := s.resolver.Find(ctx, p.SharerID)
+	p.RiotLabel, p.RiotPUUID, p.RiotPlatform = acc.Label, acc.PUUID, acc.Platform
+	m, found, err := s.resolver.Find(ctx, acc)
 	if err != nil {
 		log.Printf("[palpite] partida de %s: %v (o tick tenta de novo)", p.SharerID, err)
 		return p, nil
@@ -104,7 +119,7 @@ func autoExpired(p Palpite, now time.Time) bool {
 // os palpites ficaram abertos depois do 5º minuto do jogo (a partida
 // apareceu tarde), cancela: alguém pode ter palpitado sabendo do jogo.
 func (s *Service) findMatch(ctx, rctx context.Context, p Palpite, now time.Time) error {
-	m, found, err := s.resolver.Find(rctx, p.SharerID)
+	m, found, err := s.resolver.Find(rctx, p.riotAccount())
 	if err != nil || !found {
 		return err
 	}
@@ -134,7 +149,7 @@ func betsClosedAt(p Palpite, now time.Time) time.Time {
 
 // checkResult: vitória → opção a; derrota → b; anulada → cancela.
 func (s *Service) checkResult(ctx, rctx context.Context, p Palpite) error {
-	out, err := s.resolver.Result(rctx, p.SharerID, p.RiotMatch)
+	out, err := s.resolver.Result(rctx, p.riotAccount(), p.RiotMatch)
 	if err != nil || out == OutcomePending {
 		return err
 	}

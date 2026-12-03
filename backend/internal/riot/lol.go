@@ -2,28 +2,27 @@ package riot
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"strings"
 	"time"
 
 	"gin-quickstart/backend/internal/palpite"
+	"gin-quickstart/backend/internal/platform/riotapi"
 )
 
 // remakeLimit: partida encerrada antes disso por rendição antecipada é
 // refeita (remake) e anula o palpite.
 const remakeLimit = 300
 
-// errNoAccount: quem transmite apagou a conta informada no meio do palpite.
-var errNoAccount = errors.New("riot: sem conta informada")
-
 // O Service implementa palpite.Resolver (LoL).
 var _ palpite.Resolver = (*Service)(nil)
 
-// Label: o Riot ID mostrado no painel e se a pessoa tem conta informada.
-func (s *Service) Label(ctx context.Context, userID string) (string, bool, error) {
+// Account: a conta vinculada agora (Riot ID, PUUID e plataforma) e se a
+// pessoa tem conta informada. O palpite grava essa conta quando abre e
+// segue com ela: trocar ou apagar o vínculo depois não o afeta.
+func (s *Service) Account(ctx context.Context, userID string) (palpite.GameAccount, bool, error) {
 	a, ok, err := s.store.Get(ctx, userID)
-	return a.RiotID, ok, err
+	return palpite.GameAccount{Label: a.RiotID, PUUID: a.PUUID, Platform: a.Platform}, ok, err
 }
 
 // Linked: quem destas pessoas tem conta informada, só pelo banco (a lista
@@ -35,21 +34,23 @@ func (s *Service) Linked(ctx context.Context, userIDs []string) ([]string, error
 	return s.store.Linked(ctx, userIDs)
 }
 
-// Find: a partida em andamento de quem transmite. Ref é o id da partida no
-// match-v5 (<PLATAFORMA>_<gameId>); começo zero (carregando) vira agora
-// menos o tempo de jogo.
-func (s *Service) Find(ctx context.Context, userID string) (palpite.LiveMatch, bool, error) {
-	a, err := s.account(ctx, userID)
-	if err != nil {
-		return palpite.LiveMatch{}, false, ignoreNoAccount(err)
+// Find: a partida em andamento da conta fixada no palpite. Ref é o id da
+// partida no match-v5 (<PLATAFORMA>_<gameId>); começo zero (carregando)
+// vira agora menos o tempo de jogo.
+func (s *Service) Find(ctx context.Context, acc palpite.GameAccount) (palpite.LiveMatch, bool, error) {
+	if !s.Enabled() {
+		return palpite.LiveMatch{}, false, ErrDisabled
 	}
-	g, found, err := s.api.ActiveGame(ctx, a.Platform, a.PUUID)
+	if acc.PUUID == "" {
+		return palpite.LiveMatch{}, false, nil
+	}
+	g, found, err := s.api.ActiveGame(ctx, acc.Platform, acc.PUUID)
 	if err != nil || !found {
 		return palpite.LiveMatch{}, false, err
 	}
 	platform := g.PlatformID
 	if platform == "" {
-		platform = a.Platform
+		platform = acc.Platform
 	}
 	started := g.StartedAt
 	if started.IsZero() {
@@ -59,55 +60,35 @@ func (s *Service) Find(ctx context.Context, userID string) (palpite.LiveMatch, b
 	return palpite.LiveMatch{Ref: ref, StartedAt: started, LengthSeconds: g.LengthSeconds}, true, nil
 }
 
-// Result: vitória ou derrota de quem transmite; partida ainda não
-// publicada é pendente; remake, ou partida em que a conta não aparece
-// (trocou de conta no meio), anula.
-func (s *Service) Result(ctx context.Context, userID, ref string) (palpite.Outcome, error) {
-	a, err := s.account(ctx, userID)
-	if errors.Is(err, errNoAccount) {
+// Result: vitória ou derrota da conta fixada no palpite; partida ainda não
+// publicada é pendente; remake, ou partida em que a conta não aparece,
+// anula.
+func (s *Service) Result(ctx context.Context, acc palpite.GameAccount, ref string) (palpite.Outcome, error) {
+	if !s.Enabled() {
+		return palpite.OutcomePending, ErrDisabled
+	}
+	if acc.PUUID == "" {
 		return palpite.OutcomeVoid, nil
 	}
-	if err != nil {
-		return palpite.OutcomePending, err
-	}
-	m, found, err := s.api.Match(ctx, RegionOf(a.Platform), ref)
+	m, found, err := s.api.Match(ctx, RegionOf(acc.Platform), ref)
 	if err != nil || !found {
 		return palpite.OutcomePending, err
 	}
 	for _, p := range m.Participants {
-		if p.PUUID != a.PUUID {
-			continue
+		if p.PUUID == acc.PUUID {
+			return outcomeOf(p, m.DurationSeconds), nil
 		}
-		switch {
-		case p.EarlySurrender && m.DurationSeconds < remakeLimit:
-			return palpite.OutcomeVoid, nil
-		case p.Win:
-			return palpite.OutcomeWin, nil
-		}
-		return palpite.OutcomeLoss, nil
 	}
 	return palpite.OutcomeVoid, nil
 }
 
-// ignoreNoAccount: sem conta não há partida para achar (não é erro).
-func ignoreNoAccount(err error) error {
-	if errors.Is(err, errNoAccount) {
-		return nil
+// outcomeOf: remake anula; senão vitória ou derrota.
+func outcomeOf(p riotapi.Participant, duration int) palpite.Outcome {
+	switch {
+	case p.EarlySurrender && duration < remakeLimit:
+		return palpite.OutcomeVoid
+	case p.Win:
+		return palpite.OutcomeWin
 	}
-	return err
-}
-
-// account: a conta de quem transmite (com a integração ligada).
-func (s *Service) account(ctx context.Context, userID string) (Account, error) {
-	if !s.Enabled() {
-		return Account{}, ErrDisabled
-	}
-	a, ok, err := s.store.Get(ctx, userID)
-	if err != nil {
-		return Account{}, err
-	}
-	if !ok {
-		return Account{}, errNoAccount
-	}
-	return a, nil
+	return palpite.OutcomeLoss
 }

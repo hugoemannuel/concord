@@ -26,9 +26,11 @@ const uniqueViolation = "23505"
 // ErrAlreadyActive (o índice único decide, mesmo com dois pedidos juntos).
 func (r *Repository) Create(ctx context.Context, p Palpite) error {
 	_, err := r.db.Exec(ctx, `
-		INSERT INTO palpites (id, call_id, sharer_id, opener_id, pergunta, opcao_a, opcao_b, modo, status, fecha_em, criado_em, riot_conta)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'open', $9, $10, $11)`,
-		p.ID, p.CallID, p.SharerID, p.OpenerID, p.Question, p.OptionA, p.OptionB, string(p.Mode), p.ClosesAt, p.CreatedAt, p.RiotLabel)
+		INSERT INTO palpites (id, call_id, sharer_id, opener_id, pergunta, opcao_a, opcao_b, modo, status, fecha_em, criado_em,
+			riot_conta, riot_puuid, riot_plataforma)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'open', $9, $10, $11, $12, $13)`,
+		p.ID, p.CallID, p.SharerID, p.OpenerID, p.Question, p.OptionA, p.OptionB, string(p.Mode), p.ClosesAt, p.CreatedAt,
+		p.RiotLabel, p.RiotPUUID, p.RiotPlatform)
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) && pgErr.Code == uniqueViolation {
 		return ErrAlreadyActive
@@ -42,14 +44,15 @@ const palpiteSelect = `
 		p.pergunta, p.opcao_a, p.opcao_b, p.modo, p.status, p.vencedora, p.fecha_em, p.criado_em,
 		COALESCE(SUM(a.pontos) FILTER (WHERE a.opcao = 'a'), 0), COALESCE(SUM(a.pontos) FILTER (WHERE a.opcao = 'b'), 0),
 		COUNT(a.user_id) FILTER (WHERE a.opcao = 'a'), COUNT(a.user_id) FILTER (WHERE a.opcao = 'b'),
-		p.travado_em, p.resolvido_em, p.live_acabou_em, p.riot_conta, p.riot_partida, p.riot_inicio, p.riot_conferido_em
+		p.travado_em, p.resolvido_em, p.live_acabou_em, p.riot_conta, p.riot_puuid, p.riot_plataforma,
+		p.riot_partida, p.riot_inicio, p.riot_conferido_em
 	FROM palpites p LEFT JOIN palpite_apostas a ON a.palpite_id = p.id`
 
 func scanPalpite(row pgx.Row) (Palpite, error) {
 	var p Palpite
 	err := row.Scan(&p.ID, &p.CallID, &p.SharerID, &p.OpenerID, &p.Question, &p.OptionA, &p.OptionB, &p.Mode, &p.Status,
 		&p.Winner, &p.ClosesAt, &p.CreatedAt, &p.TotalA, &p.TotalB, &p.CountA, &p.CountB,
-		&p.LockedAt, &p.SettledAt, &p.LiveEndedAt, &p.RiotLabel, &p.RiotMatch, &p.RiotStarted, &p.RiotChecked)
+		&p.LockedAt, &p.SettledAt, &p.LiveEndedAt, &p.RiotLabel, &p.RiotPUUID, &p.RiotPlatform, &p.RiotMatch, &p.RiotStarted, &p.RiotChecked)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Palpite{}, ErrNotFound
 	}

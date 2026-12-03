@@ -4,8 +4,9 @@
 
 -- Cada palpite sobre a live de quem transmite (sharer_id) numa call. Conta
 -- excluída fica nula (o palpite segue e paga os outros). Modo lol: a conta
--- da Riot mostrada no painel, a partida (<PLATAFORMA>_<gameId>) e quando ela
--- começou.
+-- da Riot fixada quando o palpite abre (a mostrada no painel, o PUUID e a
+-- plataforma: trocar ou apagar o vínculo depois não muda o palpite), a
+-- partida (<PLATAFORMA>_<gameId>) e quando ela começou.
 CREATE TABLE IF NOT EXISTS palpites (
     id UUID PRIMARY KEY,
     call_id UUID NOT NULL,
@@ -25,6 +26,8 @@ CREATE TABLE IF NOT EXISTS palpites (
     -- Quando a live sumiu (limpa se ela voltar): o manual tem 30 min depois.
     live_acabou_em TIMESTAMPTZ,
     riot_conta TEXT NOT NULL DEFAULT '',
+    riot_puuid TEXT NOT NULL DEFAULT '',
+    riot_plataforma TEXT NOT NULL DEFAULT '',
     riot_partida TEXT NOT NULL DEFAULT '',
     riot_inicio TIMESTAMPTZ,
     -- Última conferência na Riot (o modo lol confere a cada 30 s).

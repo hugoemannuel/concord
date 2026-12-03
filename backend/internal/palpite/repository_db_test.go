@@ -133,6 +133,23 @@ func TestRepositoryPalpitesDB(t *testing.T) {
 			t.Fatalf("fecha_em = %v", got.ClosesAt)
 		}
 	})
+
+	t.Run("lol guarda a conta da Riot fixada", func(t *testing.T) {
+		sharer := newDBUser(t, db)
+		p := Palpite{
+			ID: uuid.NewString(), CallID: uuid.NewString(), SharerID: sharer, OpenerID: sharer,
+			Question: "Ganha?", OptionA: "Ganha", OptionB: "Perde", Mode: ModeLoL, Status: StatusOpen,
+			ClosesAt: now.Add(3 * time.Minute), CreatedAt: now, RiotLabel: "Mugis#BR1", RiotPUUID: "p-1", RiotPlatform: "br1",
+		}
+		if err := repo.Create(ctx, p); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { db.Exec(context.Background(), `DELETE FROM palpites WHERE id = $1`, p.ID) })
+		got, err := repo.Get(ctx, p.ID)
+		if err != nil || got.riotAccount() != (GameAccount{Label: "Mugis#BR1", PUUID: "p-1", Platform: "br1"}) {
+			t.Fatalf("conta = %+v, %v", got.riotAccount(), err)
+		}
+	})
 }
 
 func TestRepositoryAccountDB(t *testing.T) {

@@ -10,12 +10,17 @@ import (
 
 // fakeResolver: a conta e a partida de cada pessoa, com erros programáveis.
 type fakeResolver struct {
-	mu        sync.Mutex
-	labels    map[string]string
-	labelErr  error
+	mu       sync.Mutex
+	labels   map[string]string
+	labelErr error
+	// puuids: a conta vinculada agora de cada pessoa (sem entrada, o
+	// próprio id). match é por PUUID; outcomeOf ("<puuid>|<ref>") vale
+	// antes de outcome (por partida).
+	puuids    map[string]string
 	match     map[string]LiveMatch
 	findErr   error
 	outcome   map[string]Outcome
+	outcomeOf map[string]Outcome
 	resultErr error
 	linkedErr error
 	finds     int
@@ -23,14 +28,16 @@ type fakeResolver struct {
 }
 
 func newFakeResolver() *fakeResolver {
-	return &fakeResolver{labels: map[string]string{}, match: map[string]LiveMatch{}, outcome: map[string]Outcome{}}
+	return &fakeResolver{labels: map[string]string{}, puuids: map[string]string{}, match: map[string]LiveMatch{},
+		outcome: map[string]Outcome{}, outcomeOf: map[string]Outcome{}}
 }
 
-func (f *fakeResolver) Label(_ context.Context, userID string) (string, bool, error) {
+// Account: a conta vinculada agora (o PUUID é o próprio id sem entrada em puuids).
+func (f *fakeResolver) Account(_ context.Context, userID string) (GameAccount, bool, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	l, ok := f.labels[userID]
-	return l, ok, f.labelErr
+	return GameAccount{Label: l, PUUID: f.puuidLocked(userID), Platform: "br1"}, ok, f.labelErr
 }
 
 func (f *fakeResolver) Linked(_ context.Context, userIDs []string) ([]string, error) {
@@ -45,19 +52,31 @@ func (f *fakeResolver) Linked(_ context.Context, userIDs []string) ([]string, er
 	return out, f.linkedErr
 }
 
-func (f *fakeResolver) Find(_ context.Context, userID string) (LiveMatch, bool, error) {
+// Find e Result só olham a conta recebida (a fixada no palpite).
+func (f *fakeResolver) Find(_ context.Context, acc GameAccount) (LiveMatch, bool, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.finds++
-	m, ok := f.match[userID]
+	m, ok := f.match[acc.PUUID]
 	return m, ok, f.findErr
 }
 
-func (f *fakeResolver) Result(_ context.Context, _ string, ref string) (Outcome, error) {
+func (f *fakeResolver) Result(_ context.Context, acc GameAccount, ref string) (Outcome, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.results++
+	if out, ok := f.outcomeOf[acc.PUUID+"|"+ref]; ok {
+		return out, f.resultErr
+	}
 	return f.outcome[ref], f.resultErr
+}
+
+// puuidLocked: a conta vinculada agora (sem entrada, o próprio id).
+func (f *fakeResolver) puuidLocked(userID string) string {
+	if p, ok := f.puuids[userID]; ok {
+		return p
+	}
+	return userID
 }
 
 func (f *fakeResolver) set(fn func(*fakeResolver)) {
@@ -103,6 +122,7 @@ func TestOpenLoLComPartidaNoComeco(t *testing.T) {
 	}
 	// Fecha no 5º minuto do jogo (3 min daqui), antes da janela de 10.
 	if !p.ClosesAt.Equal(started.Add(MaxGameAge)) || p.RiotMatch != "BR1_1" || p.Auto == nil ||
+		p.riotAccount() != (GameAccount{Label: "Mugis#BR1", PUUID: "mugis", Platform: "br1"}) ||
 		p.Auto.RiotID != "Mugis#BR1" || p.Auto.State != AutoInGame {
 		t.Fatalf("aberto = %+v auto = %+v", p, p.Auto)
 	}

@@ -180,30 +180,33 @@ func TestFind(t *testing.T) {
 	f.on("/br1/lol/spectator/v5/active-games/by-summoner/p-1", 200, `{"gameId":42,"platformId":"BR1","gameStartTime":1764790000000,"gameLength":61}`)
 	f.on("/br1/lol/spectator/v5/active-games/by-summoner/p-2", 200, `{"gameId":43,"platformId":"","gameStartTime":0,"gameLength":30}`)
 
-	if label, ok, err := s.Label(ctx, "u1"); err != nil || !ok || label != "Mugis#BR1" {
-		t.Fatalf("label = %q %v %v", label, ok, err)
+	acc, ok, err := s.Account(ctx, "u1")
+	if err != nil || !ok || acc != (palpite.GameAccount{Label: "Mugis#BR1", PUUID: "p-1", Platform: "br1"}) {
+		t.Fatalf("conta = %+v %v %v", acc, ok, err)
 	}
-	m, found, err := s.Find(ctx, "u1")
+	if _, ok, err := s.Account(ctx, "ninguem"); err != nil || ok {
+		t.Fatalf("sem conta = %v %v", ok, err)
+	}
+	m, found, err := s.Find(ctx, acc)
 	if err != nil || !found || m.Ref != "BR1_42" || m.LengthSeconds != 61 || !m.StartedAt.Equal(time.UnixMilli(1764790000000)) {
 		t.Fatalf("partida = %+v %v %v", m, found, err)
 	}
-	m, found, err = s.Find(ctx, "u2")
+	m, found, err = s.Find(ctx, palpite.GameAccount{PUUID: "p-2", Platform: "br1"})
 	if err != nil || !found || m.Ref != "BR1_43" || !m.StartedAt.Equal(testNow.Add(-30*time.Second)) {
 		t.Fatalf("carregando = %+v %v %v", m, found, err)
 	}
-	st.accounts["u3"] = Account{UserID: "u3", PUUID: "p-3", Platform: "br1"}
-	if _, found, err := s.Find(ctx, "u3"); err != nil || found {
+	if _, found, err := s.Find(ctx, palpite.GameAccount{PUUID: "p-3", Platform: "br1"}); err != nil || found {
 		t.Fatalf("sem partida = %v %v", found, err)
 	}
-	if _, found, err := s.Find(ctx, "ninguem"); err != nil || found {
+	if _, found, err := s.Find(ctx, palpite.GameAccount{}); err != nil || found {
 		t.Fatalf("sem conta = %v %v", found, err)
 	}
 }
 
 func TestResult(t *testing.T) {
-	s, st, f := newTestService(t)
+	s, _, f := newTestService(t)
 	ctx := context.Background()
-	st.accounts["u1"] = Account{UserID: "u1", PUUID: "p-1", Platform: "br1"}
+	acc := palpite.GameAccount{PUUID: "p-1", Platform: "br1"}
 	match := func(win, surrender bool, duration string) string {
 		w, sur := "false", "false"
 		if win {
@@ -228,11 +231,11 @@ func TestResult(t *testing.T) {
 		"BR1_6": palpite.OutcomePending,
 	}
 	for ref, want := range cases {
-		if got, err := s.Result(ctx, "u1", ref); err != nil || got != want {
+		if got, err := s.Result(ctx, acc, ref); err != nil || got != want {
 			t.Errorf("%s = %v, %v", ref, got, err)
 		}
 	}
-	if got, err := s.Result(ctx, "ninguem", "BR1_1"); err != nil || got != palpite.OutcomeVoid {
+	if got, err := s.Result(ctx, palpite.GameAccount{}, "BR1_1"); err != nil || got != palpite.OutcomeVoid {
 		t.Fatalf("sem conta = %v, %v", got, err)
 	}
 }
@@ -242,19 +245,37 @@ func TestResult(t *testing.T) {
 func TestResultComRiotLimitadaFicaPendente(t *testing.T) {
 	s, st, f := newTestService(t)
 	ctx := context.Background()
-	st.accounts["u1"] = Account{UserID: "u1", PUUID: "p-1", Platform: "kr"}
+	acc := palpite.GameAccount{PUUID: "p-1", Platform: "kr"}
 	f.on("/asia/lol/match/v5/matches/KR_1", 429, `{}`)
-	got, err := s.Result(ctx, "u1", "KR_1")
+	got, err := s.Result(ctx, acc, "KR_1")
 	if got != palpite.OutcomePending || !errors.Is(err, riotapi.ErrRateLimited) {
 		t.Fatalf("429 = %v, %v", got, err)
 	}
-	st.err = errors.New("banco fora")
-	if got, err := s.Result(ctx, "u1", "KR_1"); got != palpite.OutcomePending || err == nil {
-		t.Fatalf("banco fora = %v, %v", got, err)
-	}
 	off := NewService(st, nil, nil)
-	if _, _, err := off.Find(ctx, "u1"); !errors.Is(err, ErrDisabled) {
+	if _, _, err := off.Find(ctx, acc); !errors.Is(err, ErrDisabled) {
 		t.Fatalf("desligado: %v", err)
+	}
+	if got, err := off.Result(ctx, acc, "KR_1"); got != palpite.OutcomePending || !errors.Is(err, ErrDisabled) {
+		t.Fatalf("desligado = %v, %v", got, err)
+	}
+}
+
+// A conta fica fixa no palpite: revincular com outra conta da mesma
+// partida (o adversário de rota) ou desvincular não muda o resultado.
+func TestResultSegueAContaFixada(t *testing.T) {
+	s, st, f := newTestService(t)
+	ctx := context.Background()
+	st.accounts["u1"] = Account{UserID: "u1", RiotID: "Mugis#BR1", PUUID: "p-1", Platform: "br1"}
+	pinned, _, _ := s.Account(ctx, "u1")
+	f.on("/americas/lol/match/v5/matches/BR1_1", 200,
+		`{"info":{"gameDuration":1800,"participants":[{"puuid":"p-1","win":false},{"puuid":"p-9","win":true}]}}`)
+	st.accounts["u1"] = Account{UserID: "u1", RiotID: "Rival#BR1", PUUID: "p-9", Platform: "br1"}
+	if got, err := s.Result(ctx, pinned, "BR1_1"); err != nil || got != palpite.OutcomeLoss {
+		t.Fatalf("revinculou = %v, %v", got, err)
+	}
+	delete(st.accounts, "u1")
+	if got, err := s.Result(ctx, pinned, "BR1_1"); err != nil || got != palpite.OutcomeLoss {
+		t.Fatalf("desvinculou = %v, %v", got, err)
 	}
 }
 
