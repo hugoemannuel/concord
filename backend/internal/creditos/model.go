@@ -108,6 +108,12 @@ const (
 	KindDisputeWon     EntryKind = "disputa_ganha"
 	KindSpend          EntryKind = "gasto"
 	KindAdjust         EntryKind = "ajuste"
+	// Transferência entre amigos: sai de um (enviada) e entra no outro
+	// (recebida). Presente: a recarga paga por um amigo, no razão de quem
+	// ganhou.
+	KindTransferOut EntryKind = "transferencia_enviada"
+	KindTransferIn  EntryKind = "transferencia_recebida"
+	KindGift        EntryKind = "presente"
 )
 
 // Entry é um lançamento do razão, com sinal do ponto de vista da pessoa.
