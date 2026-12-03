@@ -194,9 +194,13 @@ func (f *fakeStore) Commit(cx context.Context, topUpID string, from Status, c Ch
 		delete(f.staleOnce, topUpID)
 		return Committed{}, ErrStale
 	}
+	// Presente sem quem ganhou antes do crédito vira recarga de quem pagou
+	// (como payerIfGiftless).
 	credited := t.UserID
-	if t.Gift {
+	if t.Gift && (t.BeneficiaryID != "" || settled(from) || len(c.Entries) == 0) {
 		credited = t.BeneficiaryID
+	} else {
+		t.Gift = false
 	}
 	res := Committed{UserID: t.UserID, CreditedTo: credited, Status: t.Status}
 	if c.Status != "" && c.Status != from {

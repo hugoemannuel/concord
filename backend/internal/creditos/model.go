@@ -102,7 +102,8 @@ type TopUp struct {
 	PaidAt        *time.Time `json:"paid_at"`
 	CheckedAt     *time.Time `json:"-"`
 	// Presente: BeneficiaryID é quem ganha (vazio se a conta saiu); Gift
-	// fica mesmo depois disso.
+	// fica mesmo depois disso, menos quando a conta saiu antes do crédito
+	// (aí a recarga vira de quem pagou).
 	BeneficiaryID string `json:"gift_to,omitempty"`
 	Gift          bool   `json:"-"`
 }

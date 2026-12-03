@@ -29,6 +29,16 @@ func TestPlanPresente(t *testing.T) {
 	}
 }
 
+// Presente cuja conta de quem ganhou saiu antes do crédito: vira recarga
+// comum de quem pagou (crédito e estornos depois).
+func TestPlanPresenteSemQuemGanhou(t *testing.T) {
+	tu := TopUp{ID: "r1", UserID: "a", Gift: true, AmountCents: 1000, Status: StatusPending}
+	c, _ := Plan(tu, ChargeState{Status: StatusPaid}, map[string]bool{})
+	if e := c.Entries[0]; e.Kind != KindTopUp || e.UserID != "a" || e.CounterpartID != "" {
+		t.Fatalf("crédito = %+v", e)
+	}
+}
+
 // A recarga comum não muda: tipo recarga, na conta de quem paga, sem
 // contraparte.
 func TestPlanRecargaComumSemContraparte(t *testing.T) {

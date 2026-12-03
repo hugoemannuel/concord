@@ -12,8 +12,9 @@ import (
 // confere que o status ainda é from (senão ErrStale: alguém aplicou antes),
 // grava status e pagamento, insere os lançamentos (a chave única descarta o
 // que já entrou) e soma no saldo. Os lançamentos vão para o dono ou, no
-// presente, para quem ganhou. Sem essa conta (excluída), eles entram sem
-// saldo.
+// presente, para quem ganhou. Presente cuja conta de quem ganhou saiu antes
+// do crédito vira recarga de quem pagou (payerIfGiftless). Sem a conta de
+// quem recebe (excluída), os lançamentos entram sem saldo.
 func (r *Repository) Commit(ctx context.Context, topUpID string, from Status, c Change) (Committed, error) {
 	tx, err := r.db.Begin(ctx)
 	if err != nil {
@@ -31,6 +32,15 @@ func commitTx(ctx context.Context, tx pgx.Tx, topUpID string, from Status, c Cha
 	res, credited, err := lockTopUp(ctx, tx, topUpID, from)
 	if err != nil {
 		return res, err
+	}
+	if credited == nil && res.UserID != "" {
+		var own bool
+		if c, own, err = payerIfGiftless(ctx, tx, topUpID, from, c); err != nil {
+			return res, err
+		}
+		if own {
+			credited, res.CreditedTo = &res.UserID, res.UserID
+		}
 	}
 	if err := applyTopUp(ctx, tx, topUpID, c); err != nil {
 		return res, err
@@ -65,6 +75,40 @@ func lockTopUp(ctx context.Context, tx pgx.Tx, topUpID string, from Status) (Com
 	}
 	res.UserID, res.CreditedTo = deref(owner), deref(credited)
 	return res, credited, nil
+}
+
+// payerIfGiftless: presente cuja conta de quem ganhou saiu antes do
+// crédito (a recarga ainda não foi paga) vira recarga comum de quem pagou:
+// deixa de ser presente, e o crédito, os estornos e as disputas depois
+// ficam com ele (tipo recarga, sem contraparte). own diz se virou.
+func payerIfGiftless(ctx context.Context, tx pgx.Tx, topUpID string, from Status, c Change) (Change, bool, error) {
+	if settled(from) || len(c.Entries) == 0 {
+		return c, false, nil
+	}
+	tag, err := tx.Exec(ctx, `
+		UPDATE creditos_recargas SET presente = FALSE WHERE id = $1 AND presente AND beneficiario_id IS NULL`, topUpID)
+	if err != nil {
+		return c, false, fmt.Errorf("presente sem quem ganhou: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return c, false, nil
+	}
+	return asOwnTopUp(c), true, nil
+}
+
+// asOwnTopUp: os lançamentos como de uma recarga comum (o crédito é
+// recarga, sem contraparte).
+func asOwnTopUp(c Change) Change {
+	entries := make([]Entry, len(c.Entries))
+	for i, e := range c.Entries {
+		if e.Kind == KindGift {
+			e.Kind = KindTopUp
+		}
+		e.CounterpartID = ""
+		entries[i] = e
+	}
+	c.Entries = entries
+	return c
 }
 
 func deref(s *string) string {

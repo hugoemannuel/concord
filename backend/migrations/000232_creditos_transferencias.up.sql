@@ -20,7 +20,9 @@ CREATE INDEX IF NOT EXISTS creditos_lancamentos_contraparte
 -- Recarga de presente: quem paga é o user_id (limites e pendências contam
 -- para ele); os lançamentos entram em beneficiario_id. presente guarda que
 -- era presente mesmo depois que a conta de quem ganhou for excluída (aí os
--- lançamentos entram sem dono, como numa recarga de conta excluída).
+-- lançamentos seguintes entram sem dono, como numa recarga de conta
+-- excluída). Se a conta saiu antes do crédito, a recarga deixa de ser
+-- presente (presente = FALSE) e o crédito vai para quem pagou.
 ALTER TABLE creditos_recargas
     ADD COLUMN IF NOT EXISTS beneficiario_id UUID REFERENCES users (id) ON DELETE SET NULL,
     ADD COLUMN IF NOT EXISTS presente BOOLEAN NOT NULL DEFAULT FALSE;

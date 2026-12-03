@@ -81,7 +81,7 @@ func TestPresenteDB(t *testing.T) {
 		}
 	})
 
-	t.Run("quem ganhou saiu antes do pagamento: entra sem dono", func(t *testing.T) {
+	t.Run("quem ganhou saiu antes do pagamento: vira recarga de quem pagou", func(t *testing.T) {
 		payer, to := newDBUser(t, db), newDBUser(t, db)
 		tu := newGiftTopUp(t, db, repo, payer, to)
 		if _, err := db.Exec(ctx, `DELETE FROM users WHERE id = $1`, to); err != nil {
@@ -92,11 +92,53 @@ func TestPresenteDB(t *testing.T) {
 			t.Fatalf("recarga = %+v", got)
 		}
 		res, err := repo.Commit(ctx, tu.ID, StatusPending, paidChange(got))
-		if err != nil || res.UserID != payer || res.CreditedTo != "" || len(res.Inserted) != 1 || res.Balance != 0 {
+		if err != nil || res.UserID != payer || res.CreditedTo != payer || len(res.Inserted) != 1 || res.Balance != 1000 {
 			t.Fatalf("commit = %+v, %v", res, err)
 		}
-		if balanceOf(t, repo, payer) != 0 {
-			t.Fatal("o presente caiu em quem pagou")
+		list, _ := repo.Entries(ctx, payer, 0, 10)
+		if len(list) != 1 || list[0].Kind != KindTopUp || list[0].Peer != nil || balanceOf(t, repo, payer) != 1000 {
+			t.Fatalf("extrato de quem pagou = %+v", list)
+		}
+		if after, _ := repo.TopUp(ctx, tu.ID); after.Gift {
+			t.Fatalf("seguiu como presente: %+v", after)
+		}
+		// O estorno depois segue quem pagou.
+		if res := refundAll(t, repo, tu); res.CreditedTo != payer || res.Balance != 0 || res.Status != StatusRefunded {
+			t.Fatalf("estorno = %+v", res)
+		}
+	})
+
+	// O Plan feito antes de a conta sair (presente para quem ganhou) também
+	// vira recarga de quem pagou no Commit.
+	t.Run("quem ganhou saiu entre o plano e o commit", func(t *testing.T) {
+		payer, to := newDBUser(t, db), newDBUser(t, db)
+		tu := newGiftTopUp(t, db, repo, payer, to)
+		change := paidChange(tu)
+		if _, err := db.Exec(ctx, `DELETE FROM users WHERE id = $1`, to); err != nil {
+			t.Fatal(err)
+		}
+		res, err := repo.Commit(ctx, tu.ID, StatusPending, change)
+		if err != nil || res.CreditedTo != payer || res.Balance != 1000 {
+			t.Fatalf("commit = %+v, %v", res, err)
+		}
+		list, _ := repo.Entries(ctx, payer, 0, 10)
+		if len(list) != 1 || list[0].Kind != KindTopUp || list[0].Peer != nil {
+			t.Fatalf("extrato de quem pagou = %+v", list)
+		}
+	})
+
+	t.Run("quem ganhou saiu depois do crédito: o estorno não tira de quem pagou", func(t *testing.T) {
+		payer, to := newDBUser(t, db), newDBUser(t, db)
+		cleanupKeys(t, db, to)
+		tu := newGiftTopUp(t, db, repo, payer, to)
+		if _, err := repo.Commit(ctx, tu.ID, StatusPending, paidChange(tu)); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := db.Exec(ctx, `DELETE FROM users WHERE id = $1`, to); err != nil {
+			t.Fatal(err)
+		}
+		if res := refundAll(t, repo, tu); res.CreditedTo != "" || balanceOf(t, repo, payer) != 0 {
+			t.Fatalf("estorno = %+v", res)
 		}
 	})
 

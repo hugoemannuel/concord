@@ -43,7 +43,7 @@ func matches(t TopUp, st ChargeState) bool {
 // quem pagou de contraparte (o Commit lança no beneficiário gravado).
 func entry(t TopUp, kind EntryKind, key string, cents int, method string) Entry {
 	e := Entry{UserID: t.UserID, TopUpID: t.ID, Kind: kind, Key: key, AmountCents: cents, Method: method}
-	if t.Gift {
+	if isGift(t) {
 		e.UserID, e.CounterpartID = t.BeneficiaryID, t.UserID
 	}
 	return e
@@ -52,11 +52,16 @@ func entry(t TopUp, kind EntryKind, key string, cents int, method string) Entry 
 // creditKind: o tipo do crédito da recarga paga (presente ou recarga). A
 // chave é a mesma nos dois (recarga:<id>).
 func creditKind(t TopUp) EntryKind {
-	if t.Gift {
+	if isGift(t) {
 		return KindGift
 	}
 	return KindTopUp
 }
+
+// isGift: presente com quem ganhou ainda com conta. Sem ela, a recarga
+// segue como de quem pagou (o Commit decide de vez, na transação: ver
+// payerIfGiftless).
+func isGift(t TopUp) bool { return t.Gift && t.BeneficiaryID != "" }
 
 // planRefunds: estorno concluído tira saldo; estorno que falhou depois de
 // lançado devolve. refunded é a soma dos concluídos.
