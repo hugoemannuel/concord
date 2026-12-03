@@ -1,0 +1,91 @@
+import { describe, expect, it } from 'vitest'
+import { renderToStaticMarkup } from 'react-dom/server'
+import type { CreditsEntry, CreditsView } from '../api/creditos'
+import { CreditosPanel } from './CreditosSection'
+import ExtratoList from './ExtratoList'
+
+const view: CreditsView = {
+  enabled: true,
+  providers: { stripe: true, crypto: false },
+  can_top_up: true,
+  blocked: '',
+  balance_cents: 2500,
+  min_cents: 500,
+  max_cents: 100000,
+  presets: [1000, 2500, 5000, 10000],
+  entries: [],
+  pending: []
+}
+
+const entry: CreditsEntry = {
+  id: 1,
+  kind: 'recarga',
+  amount_cents: 2500,
+  method: 'pix',
+  description: '',
+  created_at: '2026-12-03T15:00:00Z'
+}
+
+const noop = (): void => {}
+
+const panel = (over: Partial<CreditsView> = {}, done = true): string =>
+  renderToStaticMarkup(
+    <CreditosPanel view={{ ...view, ...over }} entriesDone={done} onAdd={noop} onMore={noop} />
+  )
+
+describe('CreditosPanel', () => {
+  it('mostra o saldo formatado e o botão', () => {
+    const html = panel()
+    expect(html).toContain('Seu saldo')
+    expect(html).toContain('R$ 25,00')
+    expect(html).toContain('Adicionar créditos')
+    expect(html).not.toContain('disabled=""')
+  })
+
+  it('conta bloqueada mostra o motivo e o botão desabilitado', () => {
+    const html = panel({ can_top_up: false, blocked: 'email' })
+    expect(html).toContain('Confirme seu e-mail para adicionar créditos.')
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>.*Adicionar créditos/s)
+  })
+
+  it('saldo negativo mostra o aviso', () => {
+    const html = panel({ balance_cents: -400 })
+    expect(html).toContain('-R$ 4,00')
+    expect(html).toContain(
+      'Seu saldo ficou negativo por causa de um estorno. Ele volta ao normal na próxima recarga.'
+    )
+  })
+
+  it('recarga desligada (só saldo antigo) não oferece o botão', () => {
+    const html = panel({ enabled: false })
+    expect(html).toContain('R$ 25,00')
+    expect(html).not.toContain('Adicionar créditos')
+  })
+
+  it('extrato vazio', () => {
+    expect(panel()).toContain('Nada por aqui ainda.')
+  })
+})
+
+describe('ExtratoList', () => {
+  it('lista descrição, data e valor com sinal', () => {
+    const html = renderToStaticMarkup(
+      <ExtratoList
+        entries={[entry, { ...entry, id: 2, kind: 'estorno', amount_cents: -400 }]}
+        done
+        onMore={noop}
+      />
+    )
+    expect(html).toContain('Recarga por Pix')
+    expect(html).toContain('+R$ 25,00')
+    expect(html).toContain('Estorno')
+    expect(html).toContain('-R$ 4,00')
+    expect(html).toContain('03/12/2026')
+    expect(html).not.toContain('Carregar mais')
+  })
+
+  it('com mais páginas, oferece carregar mais', () => {
+    const html = renderToStaticMarkup(<ExtratoList entries={[entry]} done={false} onMore={noop} />)
+    expect(html).toContain('Carregar mais')
+  })
+})

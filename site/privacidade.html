@@ -32,6 +32,7 @@
     <ul>
       <li>Guardamos o que é preciso para o chat funcionar: conta, perfil, mensagens, arquivos que você envia e dados técnicos.</li>
       <li>Não vendemos dados, não mostramos anúncios e o app não tem rastreadores de terceiros.</li>
+      <li>Se você usar créditos, o pagamento é processado pelo Stripe (Pix e cartão) ou pela NOWPayments (criptomoeda). Não recebemos nem guardamos dados do cartão ou bancários.</li>
       <li>As conexões são criptografadas no trajeto (HTTPS/TLS e, nas chamadas, DTLS-SRTP), mas <strong>não há criptografia de ponta a ponta</strong>: o nosso servidor consegue, tecnicamente, acessar mensagens e a mídia das chamadas que passam por ele. Chamadas não são gravadas.</li>
       <li>Você pode apagar a sua conta a qualquer momento em <strong>Configurações → Minha conta → Excluir conta</strong>.</li>
     </ul>
@@ -70,6 +71,12 @@
         <td>Avisar de mensagens, menções, chamadas e pedidos de amizade.</td><td>Execução do contrato.</td></tr>
       <tr><td><strong>Sessões:</strong> tokens de acesso (valem 24 horas) e de renovação (valem 30 dias, guardados como hash).</td>
         <td>Manter você conectado e permitir sair de todos os dispositivos.</td><td>Execução do contrato.</td></tr>
+      <tr><td><strong>Créditos (opcional):</strong> valor, data, situação e forma de pagamento (Pix, cartão ou criptomoeda) de cada recarga; o extrato dos créditos, com quem enviou ou recebeu cada transferência ou presente e a mensagem opcional.</td>
+        <td>Adicionar créditos, mostrar o saldo e o extrato, fazer transferências e presentes e tratar reembolsos e contestações.</td><td>Execução do contrato. Depois da exclusão da conta, obrigação legal (art. 7º, II).</td></tr>
+      <tr><td><strong>Palpites:</strong> os palpites que você abriu ou de que participou (pergunta, opções, o lado escolhido e os pontos colocados) e o seu saldo e extrato de pontos.</td>
+        <td>Fazer os palpites funcionarem e dar os pontos a quem acertou. Quem está na call vê o palpite e o total de pontos de cada opção, mas não quanto cada pessoa colocou.</td><td>Execução do contrato.</td></tr>
+      <tr><td><strong>Conta da Riot (opcional):</strong> Riot ID, região e o identificador da sua conta na Riot.</td>
+        <td>Achar a sua partida de League of Legends e marcar sozinho o resultado do palpite. O Riot ID aparece no palpite para quem está na call, para mostrar de qual conta vem o resultado.</td><td>Execução do contrato.</td></tr>
     </tbody>
   </table>
   </div>
@@ -78,6 +85,7 @@
   <ul>
     <li><strong>Áudio, vídeo e tela das chamadas não são gravados.</strong> Eles passam em tempo real pelo nosso servidor de mídia (LiveKit, no mesmo servidor da Salinha) e não ficam salvos.</li>
     <li><strong>Atividade</strong> ("Jogando…" e "Ouvindo…"): se você ligar, o app desktop detecta no seu computador o jogo aberto e a música tocando e mostra para as outras pessoas. Isso passa pelo servidor só para ser repassado e não é gravado no banco. Dá para desligar em Configurações → Privacidade e segurança.</li>
+    <li><strong>Dados do cartão e bancários:</strong> no Pix e no cartão, quem os recebe é o Stripe, na página de pagamento dele. A Salinha não os recebe nem guarda.</li>
     <li>Não lemos a área de transferência, não controlamos o seu computador e não coletamos a lista de programas instalados.</li>
   </ul>
 
@@ -107,9 +115,12 @@
     <li><strong>GitHub:</strong> os instaladores e as atualizações do app são baixados da GitHub Releases (o GitHub vê o seu IP). As <strong>propostas</strong> enviadas pelo app viram issues <strong>públicas</strong> no repositório do projeto, com título, descrição, imagens e o nome de exibição de quem propôs.</li>
     <li><strong>Cloudflare:</strong> fica na frente desta página de download (vê o IP de quem visita). A página também carrega fontes do Google Fonts, que vê o seu IP.</li>
     <li><strong>AbacatePay</strong> (pagamentos por Pix, só para quem apoia uma campanha): gera e processa o Pix. Não enviamos a ela o seu nome nem o seu e-mail; ela recebe só o valor e um código interno do apoio, e os dados que o seu banco envia no pagamento. Guardamos o valor, a data e a situação de cada apoio, ligados à sua conta, para montar o ranking e conceder o reconhecimento.</li>
+    <li><strong>Stripe</strong> (pagamentos por Pix e cartão, só para quem adiciona créditos): processa o pagamento numa página própria. Não enviamos a ele o seu nome nem o seu e-mail ao criar o pagamento; ele recebe de nós só o valor, uma descrição fixa ("Créditos Salinha") e um código interno da recarga. O que você digitar na página do Stripe (como e-mail, CPF ou dados do cartão) vai direto para ele.</li>
+    <li><strong>NOWPayments</strong> (pagamentos em criptomoeda, só para quem adiciona créditos): processa o pagamento. Não enviamos a ela o seu nome nem o seu e-mail; ela recebe de nós só o valor, a mesma descrição fixa, um código interno da recarga e a moeda escolhida.</li>
+    <li><strong>Riot Games</strong> (só se você informar o seu Riot ID): o nosso servidor consulta a API pública da Riot com o seu Riot ID e o identificador da sua conta na Riot, para achar a partida de League of Legends e o resultado. A Riot vê o pedido e o IP do servidor, não o seu.</li>
     <li><strong>Autoridades:</strong> quando houver ordem judicial ou obrigação legal.</li>
   </ul>
-  <p>Vários desses serviços (Google, GitHub, Cloudflare, KLIPY e GIPHY) ficam fora do Brasil,
+  <p>Vários desses serviços (Google, GitHub, Cloudflare, KLIPY, GIPHY, Stripe, NOWPayments e Riot Games) ficam fora do Brasil,
   principalmente nos Estados Unidos. A transferência internacional acontece para executar o
   serviço que você pediu (LGPD, art. 33).</p>
 
@@ -127,6 +138,9 @@
       <tr><td>Arquivos enviados e nunca usados numa mensagem</td><td>24 horas.</td></tr>
       <tr><td>Arquivos que perderam a mensagem (canal, servidor ou conversa apagados)</td><td>Vão para uma lixeira interna e são apagados em até 8 dias.</td></tr>
       <tr><td>Sessões</td><td>O token de renovação vale 30 dias; os vencidos são apagados.</td></tr>
+      <tr><td>Recargas e extrato de créditos</td><td>Enquanto a conta existir. Depois que ela é excluída, continuam guardados, sem ligação com a conta, para a contabilidade e para cumprir obrigações legais.</td></tr>
+      <tr><td>Palpites e pontos</td><td>Enquanto a conta existir.</td></tr>
+      <tr><td>Riot ID e identificador da conta na Riot</td><td>Até você desvincular em Configurações → Contas de jogo ou excluir a conta. Um palpite automático já aberto guarda o Riot ID e o identificador usados nele.</td></tr>
       <tr><td>Foto e banner antigos</td><td>O arquivo sai do servidor quando você troca ou apaga, mas o endereço antigo pode continuar no cache do navegador de quem já viu por até 1 ano.</td></tr>
     </tbody>
   </table>
@@ -144,10 +158,13 @@
     <li>Conversas privadas a dois (somem para as duas pessoas, com os anexos).</li>
     <li>Figurinhas, emojis e sons que você enviou para servidores; propostas e comentários; reações, votos, níveis, insígnias e favoritos.</li>
     <li>Estatísticas técnicas, tokens de notificação e todas as sessões (todos os dispositivos saem na hora).</li>
+    <li>O saldo de créditos, o saldo de pontos, os seus palpites (o lado e os pontos que você colocou) e o Riot ID informado.</li>
   </ul>
   <h3>O que fica</h3>
   <ul>
     <li>As mensagens que você mandou em servidores e em grupos continuam lá, com os anexos delas, mas aparecem como de <strong>"Usuário removido"</strong>, sem nome, foto nem ligação com você. Se quiser que elas sumam, apague-as antes de excluir a conta.</li>
+    <li>As recargas e o extrato de créditos, para a contabilidade e para cumprir obrigações legais, sem ligação com você. Nas transferências e nos presentes, o registro continua no extrato da outra pessoa, com a mensagem, mas sem o seu nome.</li>
+    <li>Os palpites que você abriu ou que eram sobre a sua live, e o extrato de pontos, sem ligação com você. Num palpite automático, o Riot ID usado nele continua registrado no palpite.</li>
     <li>O registro de auditoria dos servidores por até 90 dias, os backups por até 14 dias e os logs até a rotação.</li>
     <li>Issues públicas no GitHub de propostas já publicadas: peça a remoção pelo contato acima.</li>
   </ul>
@@ -163,7 +180,8 @@
 
   <h2 id="idade">8. Idade mínima</h2>
   <p>A Salinha não é para menores de 13 anos. Entre 13 e 18 anos, use com o conhecimento e a
-  autorização do seu responsável.</p>
+  autorização do seu responsável. Para comprar créditos, menores de 18 anos precisam do
+  consentimento do responsável.</p>
 
   <h2 id="mudancas">9. Mudanças nesta política</h2>
   <p>Quando esta política mudar, a data no topo muda junto. Se a mudança for importante,

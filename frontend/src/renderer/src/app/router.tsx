@@ -16,6 +16,7 @@ import Register from '../features/auth/pages/Register'
 import ForgotPassword from '../features/auth/pages/ForgotPassword'
 import ResetPassword from '../features/auth/pages/ResetPassword'
 import VerifyEmail from '../features/auth/pages/VerifyEmail'
+import CreditosRetorno from '../features/creditos/pages/CreditosRetorno'
 import InviteLanding from '../features/servers/pages/InviteLanding'
 import GuestLanding from '../features/guests/pages/GuestLanding'
 import GuestSessionGate from '../features/guests/components/GuestSessionGate'
@@ -155,6 +156,8 @@ export const router = createRouter([
   // Links dos e-mails: valem com ou sem sessão neste navegador.
   { path: '/reset-password', element: <ResetPassword /> },
   { path: '/verify-email', element: <VerifyEmail /> },
+  // Volta da página de pagamento dos créditos: vale com ou sem sessão.
+  { path: '/creditos/retorno', element: <CreditosRetorno /> },
   {
     // Link de convite: abre sem login (o cartão mostra o servidor antes).
     path: '/convite/:code',

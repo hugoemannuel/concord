@@ -952,6 +952,13 @@ Para ligar, em **Settings → Secrets and variables → Actions**:
     só letras e números). O deploy grava a mesma linha no `.env` da VPS e o
     passo "Changelog" usa o secret. Sem ele a publicação fica desligada (o
     servidor responde 503) e a leitura do changelog segue funcionando.
+  - `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `NOWPAYMENTS_API_KEY` e
+    `NOWPAYMENTS_IPN_SECRET` (opcionais): chaves dos créditos (seção
+    [Créditos](#créditos-pix-cartão-e-cripto)). O deploy grava cada uma no
+    `.env` da VPS quando vem preenchida; apagar o secret não apaga a linha.
+  - `RIOT_API_KEY` (opcional): chave da API da Riot, que liga o resultado
+    automático dos palpites no LoL (seção [Palpites e Riot](#palpites-e-riot)).
+    O deploy grava a linha no `.env` da VPS quando vem preenchida.
 - **Variables:**
   - `DEPLOY_ENABLED=true`;
   - `VPS_HOST=root@<ip>`;
@@ -1274,6 +1281,151 @@ DELETE FROM user_badges WHERE category = 'batismo' AND user_id IN (SELECT id FRO
 ```
 
 Na VPS: `psql "$DATABASE_URL" -c "..."` com o SQL acima.
+
+## Créditos (Pix, cartão e cripto)
+
+Saldo pré-pago em reais por pessoa (`internal/creditos`, ADR 0079 e 0080),
+recarregado por Pix e cartão na página do Stripe e por cripto na NOWPayments.
+Cada provedor liga com a chave dele no `.env` (em produção, pelos secrets de
+mesmo nome, que o deploy grava no `.env` da VPS). Sem nenhuma chave a recarga
+fica desligada e a seção só aparece para quem já tem saldo ou extrato. As
+páginas de volta do pagamento usam `APP_URL` (em produção, pela variable do
+GitHub de mesmo nome, que o deploy grava no `.env` da VPS; ex.:
+`https://app-salinha.bhrx.com.br`).
+
+**Prévia do time (`PREVIA_DO_TIME`)**: para publicar os créditos só para o
+time, ponha `creditos` em `PREVIA_DO_TIME` (lista separada por vírgula, sem
+espaço, ex.: `creditos,palpites`). Em produção é uma **variable** do GitHub
+(Settings → Secrets and variables → Actions → Variables), que o deploy grava
+no `.env` da VPS. Com `creditos` na lista, só os ids de `TECH_TEAM_USER_IDS`
+veem e usam os créditos; para o resto é como se não existissem
+(`GET /api/creditos` responde `enabled:false`, sem saldo nem extrato; as
+outras rotas, 404 `disabled`; transferência e presente para quem está fora
+respondem `recipient_not_eligible`). Os webhooks seguem públicos e acertam os
+pagamentos do time. **Tirar `creditos` da lista abre os créditos para todo
+mundo** no próximo reinício. Variable vazia não apaga a linha do `.env` da
+VPS: para tirar o último nome, use `PREVIA_DO_TIME=nenhum`. Nome desconhecido
+é ignorado, com uma linha no log do boot (`[previa]`).
+
+**Stripe (Pix e cartão)**
+
+1. Ative a conta no painel do Stripe (dados do negócio e conta bancária). Até
+   lá, tudo roda em modo teste (`sk_test_...`).
+2. Em **Configurações → Pagamentos → Formas de pagamento**, ligue **Pix** e
+   **Cartão**. O app não escolhe o meio: a página do Stripe mostra o que estiver
+   ligado ali.
+3. Em **Desenvolvedores → Webhooks**, crie o endpoint
+   `https://<servidor>/api/creditos/webhook/stripe` com estes onze eventos:
+   `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
+   `checkout.session.async_payment_failed`, `checkout.session.expired`,
+   `charge.refunded`, `refund.updated`, `refund.failed`,
+   `charge.dispute.created`, `charge.dispute.funds_withdrawn`,
+   `charge.dispute.funds_reinstated` e `charge.dispute.closed`.
+4. Copie a chave secreta para `STRIPE_SECRET_KEY` e o segredo do endpoint
+   (`whsec_...`) para `STRIPE_WEBHOOK_SECRET`.
+
+Sem o webhook (em desenvolvimento, sem URL pública), o app confirma sozinho:
+a janela consulta a recarga a cada 5 s e o servidor reconfere no Stripe. O
+reembolso é feito por uma pessoa no painel do Stripe; o saldo se ajusta
+sozinho quando o estorno conclui.
+
+Em produção o webhook é **obrigatório** para estornos e disputas: é ele que
+faz o estorno ou a contestação chegar ao saldo na hora. Sem ele (ou se um
+aviso se perder), só a varredura das recargas pagas pega a mudança: cada
+recarga paga nos últimos 120 dias é reconferida no máximo uma vez por dia
+(até 20 por minuto). A varredura é só a rede de segurança, não substitui o
+webhook.
+
+**NOWPayments (cripto)**
+
+1. Em **Settings → Payments → API keys**, gere a chave e ponha em
+   `NOWPAYMENTS_API_KEY`.
+2. Em **Settings → Payments → Instant payment notifications**, gere o segredo
+   (`NOWPAYMENTS_IPN_SECRET`) e ponha a URL do aviso
+   `https://<servidor>/api/creditos/webhook/nowpayments`.
+3. Em **Settings → Payout wallets**, deixe a moeda de saldo em **USDT BSC**: os
+   mínimos por moeda caem bastante (com USDT Tron ficam entre R$ 55 e R$ 80).
+4. `NOWPAYMENTS_BASE_URL` só para o sandbox
+   (`https://api-sandbox.nowpayments.io/v1`).
+
+Pagamento parcial (`partially_paid`) não credita: a recarga vira `failed` e
+o log mostra `[creditos] pagamento parcial`. O acerto é manual (abaixo).
+
+**Conferir o saldo contra o razão** (nenhuma linha = tudo certo):
+```sql
+SELECT s.user_id, s.saldo_centavos, COALESCE(SUM(l.valor_centavos), 0) AS razao
+FROM creditos_saldos s
+LEFT JOIN creditos_lancamentos l ON l.user_id = s.user_id
+GROUP BY s.user_id, s.saldo_centavos
+HAVING s.saldo_centavos <> COALESCE(SUM(l.valor_centavos), 0);
+```
+
+**Ajuste manual** (troque o nome, o valor em centavos, com sinal, e o motivo;
+a chave única impede lançar duas vezes o mesmo ajuste):
+```sql
+BEGIN;
+WITH u AS (SELECT id FROM users WHERE lower(username) = lower('fulano')),
+l AS (
+  INSERT INTO creditos_lancamentos (user_id, tipo, valor_centavos, chave, descricao)
+  SELECT id, 'ajuste', 1000, 'ajuste:2026-12-03-fulano-1', 'Pagamento parcial em cripto' FROM u
+  RETURNING user_id, valor_centavos
+)
+INSERT INTO creditos_saldos (user_id, saldo_centavos)
+SELECT user_id, valor_centavos FROM l
+ON CONFLICT (user_id) DO UPDATE
+SET saldo_centavos = creditos_saldos.saldo_centavos + EXCLUDED.saldo_centavos, atualizado_em = NOW();
+COMMIT;
+```
+
+Na VPS: `psql "$DATABASE_URL" -c "..."` com o SQL acima.
+
+## Palpites e Riot
+
+Palpites por pontos nas lives (`internal/palpite`, ADR 0081): quem está na
+call palpita em uma de duas opções sobre a live de alguém; o resultado é
+marcado por quem abriu ou por quem transmite, ou vem da Riot no League of
+Legends (`internal/riot`). **Pontos não valem dinheiro**, não se compram, não
+se transferem e não têm nenhuma ligação com os créditos.
+
+- **Pontos iniciais:** só os ids de `TECH_TEAM_USER_IDS` recebem os 1.000
+  pontos iniciais (na primeira vez que o app lê os pontos, logo depois do
+  login). Todo o resto começa com
+  0: vê os palpites, mas não consegue palpitar até o jeito de ganhar pontos ser
+  definido. Mudar a lista vale no próximo reinício.
+- **Sem chave nenhuma** o palpite manual funciona; o modo LoL some e a seção
+  "Contas de jogo" fica escondida (`GET /api/riot/conta` responde
+  `enabled:false`).
+- **Prévia do time (`PREVIA_DO_TIME`):** com `palpites` na lista (variable do
+  GitHub de mesmo nome, que o deploy grava no `.env` da VPS; separada por
+  vírgula, sem espaço), só os ids de `TECH_TEAM_USER_IDS` veem os palpites e
+  a seção "Contas de jogo". Para o resto nada aparece: `GET
+  /api/palpites/pontos` e `GET /api/calls/:id/palpites` respondem
+  `enabled:false` (sem pontos e sem palpites), as ações respondem 404
+  `disabled` e `/api/riot/conta` fica desligada. **Tirar `palpites` da lista
+  abre os palpites (e a conta da Riot) para todo mundo** no próximo
+  reinício; para tirar o último nome, use `PREVIA_DO_TIME=nenhum` (variable
+  vazia não apaga a linha do `.env` da VPS).
+
+**Chave da Riot (`RIOT_API_KEY`)**
+
+1. Entre em <https://developer.riotgames.com> com a conta da Riot do dono.
+2. A **chave de desenvolvimento** aparece no painel e vale **24 horas** (é
+   preciso renovar todo dia). Limite: 20 pedidos por segundo e 100 a cada
+   2 minutos. Serve para testar; em produção ela expira e o modo LoL para.
+3. A **chave pessoal** (Register Product → Personal API Key) não expira e
+   tem o mesmo limite; a **chave de produção** (Production API Key) pede o
+   produto descrito e um protótipo, e tem limites maiores. O cliente usa os
+   limites da chave de desenvolvimento; com chave de produção, dá para subir
+   em `riotapi.Client.WithLimits`.
+4. Copie a chave para `RIOT_API_KEY` no `.env` (ou no secret do GitHub de
+   mesmo nome) e reinicie o backend.
+
+O servidor só faz leituras: conta pelo Riot ID (account-v1, rota regional da
+plataforma escolhida), partida em andamento (spectator-v5) e resultado
+(match-v5). Um 429 da Riot faz o cliente esperar o `Retry-After` sem pedir
+nada; o palpite só adia a conferência (a cada 30 s). Mostra só o resultado de
+quem transmite: nada sobre outros jogadores e nenhum ranking de acertos
+(política da Riot).
 
 ## Bot de música (Maestro)
 

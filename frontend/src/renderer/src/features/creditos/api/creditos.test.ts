@@ -1,0 +1,35 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+vi.mock('../../../shared/api/client', () => ({ request: vi.fn() }))
+
+import { request } from '../../../shared/api/client'
+import { createTopUp, fetchCoins, fetchEntries, fetchTopUp } from './creditos'
+
+beforeEach(() => vi.mocked(request).mockReset())
+
+describe('api de créditos', () => {
+  it('extrato: do começo sem "antes"; depois, com o último id', async () => {
+    vi.mocked(request).mockResolvedValue({ entries: null })
+    expect(await fetchEntries(0)).toEqual([])
+    expect(request).toHaveBeenLastCalledWith('/creditos/lancamentos')
+    await fetchEntries(41)
+    expect(request).toHaveBeenLastCalledWith('/creditos/lancamentos?antes=41')
+  })
+
+  it('moedas: lista vazia quando o servidor manda null', async () => {
+    vi.mocked(request).mockResolvedValue({ coins: null })
+    expect(await fetchCoins()).toEqual([])
+    expect(request).toHaveBeenCalledWith('/creditos/cripto/moedas')
+  })
+
+  it('cria a recarga com o corpo pinado no plano e consulta pelo id', async () => {
+    vi.mocked(request).mockResolvedValue({})
+    await createTopUp({ amount_cents: 1000, provider: 'stripe' })
+    expect(request).toHaveBeenLastCalledWith('/creditos/recargas', {
+      method: 'POST',
+      body: JSON.stringify({ amount_cents: 1000, provider: 'stripe' })
+    })
+    await fetchTopUp('a/b')
+    expect(request).toHaveBeenLastCalledWith('/creditos/recargas/a%2Fb')
+  })
+})
