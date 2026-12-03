@@ -20,6 +20,7 @@ type source interface {
 	SyncByProviderRef(ctx context.Context, provider, ref string) error
 	SyncByPaymentRef(ctx context.Context, ref string) error
 	Transfer(ctx context.Context, fromID string, in TransferInput) (TransferResult, error)
+	Visible(userID string) bool
 }
 
 type Handler struct {
@@ -78,6 +79,15 @@ func respond(c *gin.Context, status int, body any, err error) {
 }
 
 func userID(c *gin.Context) string { return c.GetString("userID") }
+
+// requireVisible: fora da prévia do time, a rota não existe (404 disabled).
+func (h *Handler) requireVisible(c *gin.Context) {
+	if !h.service.Visible(userID(c)) {
+		c.AbortWithStatusJSON(http.StatusNotFound, gin.H{"error": ErrDisabled.Error(), "code": "disabled"})
+		return
+	}
+	c.Next()
+}
 
 func (h *Handler) View(c *gin.Context) {
 	v, err := h.service.View(c.Request.Context(), userID(c))

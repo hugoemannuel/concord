@@ -57,7 +57,7 @@ func creditosUser(t *testing.T, db *pgxpool.Pool) string {
 // recebe not_friend.
 func TestWireCreditosTransferenciaEntreAmigos(t *testing.T) {
 	db := creditosTestDB(t)
-	for _, key := range []string{"STRIPE_SECRET_KEY", "NOWPAYMENTS_API_KEY"} {
+	for _, key := range []string{"STRIPE_SECRET_KEY", "NOWPAYMENTS_API_KEY", "PREVIA_DO_TIME"} {
 		t.Setenv(key, "")
 	}
 	ctx, cancel := context.WithCancel(context.Background())

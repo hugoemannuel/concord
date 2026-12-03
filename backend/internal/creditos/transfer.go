@@ -86,7 +86,8 @@ func (s *Service) checkSender(ctx context.Context, userID string) error {
 }
 
 // checkRecipient: amizade aceita primeiro (não conta nada da conta de
-// quem não é amigo); depois, conta real e existente.
+// quem não é amigo); depois, quem vê os créditos (prévia) e conta real e
+// existente.
 func (s *Service) checkRecipient(ctx context.Context, fromID, toID string) error {
 	if s.friends == nil {
 		return ErrNotFriend
@@ -97,6 +98,9 @@ func (s *Service) checkRecipient(ctx context.Context, fromID, toID string) error
 	}
 	if !ok {
 		return ErrNotFriend
+	}
+	if !s.Visible(toID) {
+		return ErrRecipientNotEligible
 	}
 	acc, err := s.store.Account(ctx, toID)
 	if errors.Is(err, ErrNotFound) {

@@ -41,6 +41,9 @@ func (f *fakeSource) Entries(_ context.Context, _ string, before int64) ([]Entry
 
 func (f *fakeSource) Coins(context.Context) ([]Coin, error) { return f.coins, f.err }
 
+// Visible: sem prévia do time (previa_test.go testa com ela).
+func (f *fakeSource) Visible(string) bool { return true }
+
 func (f *fakeSource) CreateTopUp(_ context.Context, _ string, in CreateInput) (TopUp, error) {
 	f.gotInput = in
 	return f.topUp, f.err

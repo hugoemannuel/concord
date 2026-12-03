@@ -37,12 +37,14 @@ type Publisher interface {
 
 // Options: AppURL é a base das páginas de volta do pagamento; Now e Mins
 // são opcionais (relógio e mínimos da cripto). Friends nil = ninguém é
-// amigo de ninguém (transferência e presente recusados).
+// amigo de ninguém (transferência e presente recusados). Visible: a prévia
+// do time (nil = todo mundo vê; previa.go).
 type Options struct {
 	AppURL  string
 	Now     func() time.Time
 	Mins    MinSource
 	Friends Friends
+	Visible func(userID string) bool
 }
 
 // pageSize: lançamentos por página do extrato.
@@ -57,6 +59,7 @@ type Service struct {
 	coins     *minCache
 	locks     keyedMutex
 	friends   Friends
+	visible   func(userID string) bool
 }
 
 // NewService: providers vazio = recarga desligada (o saldo e o extrato
@@ -70,10 +73,11 @@ func NewService(st store, pub Publisher, providers map[string]Provider, opt Opti
 		providers = map[string]Provider{}
 	}
 	return &Service{
-		store: st, pub: pub, providers: providers, now: now,
+		store: st, pub: withPrevia(pub, opt.Visible), providers: providers, now: now,
 		appURL:  strings.TrimRight(opt.AppURL, "/"),
 		coins:   newMinCache(opt.Mins, now),
 		friends: opt.Friends,
+		visible: opt.Visible,
 	}
 }
 
@@ -97,6 +101,9 @@ type View struct {
 }
 
 func (s *Service) View(ctx context.Context, userID string) (View, error) {
+	if !s.Visible(userID) {
+		return hiddenView(), nil
+	}
 	v := View{Enabled: len(s.providers) > 0, MinCents: MinCents, MaxCents: MaxCents, Presets: Presets, TransferMinCents: TransferMinCents}
 	v.Providers.Stripe = s.providers[ProviderStripe] != nil
 	v.Providers.Crypto = s.providers[ProviderNowPayments] != nil

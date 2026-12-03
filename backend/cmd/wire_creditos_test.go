@@ -32,7 +32,7 @@ func TestWireCreditosSemChavesFicaDesligado(t *testing.T) {
 	if err := database.Migrate(db, "../migrations"); err != nil {
 		t.Fatal(err)
 	}
-	for _, key := range []string{"STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "NOWPAYMENTS_API_KEY", "NOWPAYMENTS_IPN_SECRET", "NOWPAYMENTS_BASE_URL"} {
+	for _, key := range []string{"STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "NOWPAYMENTS_API_KEY", "NOWPAYMENTS_IPN_SECRET", "NOWPAYMENTS_BASE_URL", "PREVIA_DO_TIME"} {
 		t.Setenv(key, "")
 	}
 	ctx, cancel := context.WithCancel(context.Background())
