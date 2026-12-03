@@ -82,7 +82,7 @@ func TestDonateCampanhaFechadaOuSemProvider(t *testing.T) {
 }
 
 func approve(e *env, id string, cents int, at time.Time) {
-	e.prov.payments["ORD-"+id] = ProviderPayment{ID: "ORD-" + id, Status: "processed", ExternalRef: id, AmountCents: cents, ApprovedAt: &at}
+	e.prov.payments["ORD-"+id] = ProviderPayment{ID: "ORD-" + id, Status: StatusApproved, ExternalRef: id, AmountCents: cents, ApprovedAt: &at}
 }
 
 func TestSyncAprovaUmaVezSo(t *testing.T) {
@@ -121,7 +121,7 @@ func TestSyncIgnoraValorDiferente(t *testing.T) {
 
 func TestSyncIgnoraReferenciaDesconhecida(t *testing.T) {
 	e := newEnv()
-	e.prov.payments["ORD-x"] = ProviderPayment{ID: "ORD-x", Status: "processed", ExternalRef: "nao-existe", AmountCents: 500}
+	e.prov.payments["ORD-x"] = ProviderPayment{ID: "ORD-x", Status: StatusApproved, ExternalRef: "nao-existe", AmountCents: 500}
 	if err := e.svc.Sync(ctx, "ORD-x"); err != nil {
 		t.Fatalf("err = %v (referência desconhecida não deve virar erro de retentativa)", err)
 	}
@@ -134,7 +134,7 @@ func TestSyncIgnoraPaymentIDDeOutraDoacao(t *testing.T) {
 	e := newEnv()
 	_, _ = e.svc.Donate(ctx, "ana", 2500)
 	// Order de outra doação apontando para d1: o id da order não bate.
-	e.prov.payments["ORD-forjada"] = ProviderPayment{ID: "ORD-forjada", Status: "processed", ExternalRef: "d1", AmountCents: 2500, ApprovedAt: ptr(t0)}
+	e.prov.payments["ORD-forjada"] = ProviderPayment{ID: "ORD-forjada", Status: StatusApproved, ExternalRef: "d1", AmountCents: 2500, ApprovedAt: ptr(t0)}
 	_ = e.svc.Sync(ctx, "ORD-forjada")
 	if d, _ := e.store.Donation(ctx, "d1"); d.Status != StatusPending {
 		t.Fatalf("aprovou order que não é a da doação: %+v", d)
@@ -155,7 +155,7 @@ func TestSyncAprovaMesmoDepoisDeExpirarAqui(t *testing.T) {
 func TestSyncForaDeOrdemFicaNoStatusDoProvider(t *testing.T) {
 	e := newEnv()
 	_, _ = e.svc.Donate(ctx, "ana", 2500)
-	e.prov.payments["ORD-d1"] = ProviderPayment{ID: "ORD-d1", Status: "refunded", ExternalRef: "d1", AmountCents: 2500}
+	e.prov.payments["ORD-d1"] = ProviderPayment{ID: "ORD-d1", Status: StatusRefunded, ExternalRef: "d1", AmountCents: 2500}
 	_ = e.svc.Sync(ctx, "ORD-d1") // chega o "approved" atrasado, mas o MP já diz refunded
 	_ = e.svc.Sync(ctx, "ORD-d1")
 	if d, _ := e.store.Donation(ctx, "d1"); d.Status != StatusRefunded {
@@ -232,7 +232,7 @@ func TestFormatBRL(t *testing.T) {
 func TestEstornadoNaoVoltaParaAprovado(t *testing.T) {
 	e := newEnv()
 	_, _ = e.svc.Donate(ctx, "ana", 2500)
-	e.prov.payments["ORD-d1"] = ProviderPayment{ID: "ORD-d1", Status: "refunded", ExternalRef: "d1", AmountCents: 2500}
+	e.prov.payments["ORD-d1"] = ProviderPayment{ID: "ORD-d1", Status: StatusRefunded, ExternalRef: "d1", AmountCents: 2500}
 	_ = e.svc.Sync(ctx, "ORD-d1")
 	approve(e, "d1", 2500, t0) // um Sync atrasado que leu "processed" antes do estorno
 	_ = e.svc.Sync(ctx, "ORD-d1")
@@ -249,7 +249,7 @@ func TestAprovadoNaoVoltaParaPendente(t *testing.T) {
 	_, _ = e.svc.Donate(ctx, "ana", 2500)
 	approve(e, "d1", 2500, t0)
 	_ = e.svc.Sync(ctx, "ORD-d1")
-	e.prov.payments["ORD-d1"] = ProviderPayment{ID: "ORD-d1", Status: "action_required", ExternalRef: "d1", AmountCents: 2500}
+	e.prov.payments["ORD-d1"] = ProviderPayment{ID: "ORD-d1", Status: StatusPending, ExternalRef: "d1", AmountCents: 2500}
 	_ = e.svc.Sync(ctx, "ORD-d1")
 	if d, _ := e.store.Donation(ctx, "d1"); d.Status != StatusApproved {
 		t.Fatalf("status voltou para %s", d.Status)
@@ -259,7 +259,7 @@ func TestAprovadoNaoVoltaParaPendente(t *testing.T) {
 func TestChargeNaoConsultaOProvedorSempre(t *testing.T) {
 	e := newEnv()
 	_, _ = e.svc.Donate(ctx, "ana", 2500)
-	e.prov.payments["ORD-d1"] = ProviderPayment{ID: "ORD-d1", Status: "action_required", ExternalRef: "d1", AmountCents: 2500}
+	e.prov.payments["ORD-d1"] = ProviderPayment{ID: "ORD-d1", Status: StatusPending, ExternalRef: "d1", AmountCents: 2500}
 	for i := 0; i < 5; i++ {
 		_, _ = e.svc.Charge(ctx, "ana", "d1")
 	}

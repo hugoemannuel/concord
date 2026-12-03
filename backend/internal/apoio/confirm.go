@@ -50,7 +50,7 @@ func (s *Service) syncLocked(ctx context.Context, paymentID string) error {
 
 // apply grava o status novo; os efeitos rodam uma vez só, na transição.
 func (s *Service) apply(ctx context.Context, d Donation, p ProviderPayment) error {
-	status := MapStatus(p.Status)
+	status := p.Status
 	paidAt := p.ApprovedAt
 	if status == StatusApproved && paidAt == nil {
 		now := s.now()

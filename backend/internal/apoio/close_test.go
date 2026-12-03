@@ -102,7 +102,7 @@ func TestEstornoDepoisDeFecharSobeO11(t *testing.T) {
 		t.Fatalf("top no fechamento = %v", e.badge.held)
 	}
 	e.dm.dms = nil
-	e.prov.payments["ORD-du01"] = ProviderPayment{ID: "ORD-du01", Status: "refunded", ExternalRef: "du01", AmountCents: 9900}
+	e.prov.payments["ORD-du01"] = ProviderPayment{ID: "ORD-du01", Status: StatusRefunded, ExternalRef: "du01", AmountCents: 9900}
 	if err := e.svc.Sync(ctx, "ORD-du01"); err != nil {
 		t.Fatal(err)
 	}

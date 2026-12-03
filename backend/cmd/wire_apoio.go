@@ -57,5 +57,5 @@ func (p mpProvider) CreateCharge(ctx context.Context, in apoio.ChargeRequest) (a
 
 func (p mpProvider) GetPayment(ctx context.Context, id string) (apoio.ProviderPayment, error) {
 	pay, err := p.client.GetPayment(ctx, id)
-	return apoio.ProviderPayment{ID: pay.ID, Status: pay.Status, ExternalRef: pay.ExternalRef, AmountCents: pay.AmountCents, ApprovedAt: pay.ApprovedAt}, err
+	return apoio.ProviderPayment{ID: pay.ID, Status: apoio.MapStatus(pay.Status), ExternalRef: pay.ExternalRef, AmountCents: pay.AmountCents, ApprovedAt: pay.ApprovedAt}, err
 }

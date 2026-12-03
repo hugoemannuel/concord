@@ -35,7 +35,7 @@ func TestMPProviderConverteOsTipos(t *testing.T) {
 		t.Fatalf("res = %+v, %v", res, err)
 	}
 	pay, err := p.GetPayment(context.Background(), "ORD1")
-	if err != nil || pay.ID != "ORD1" || pay.Status != "processed" || pay.ExternalRef != "d1" || pay.AmountCents != 2500 || pay.ApprovedAt == nil {
+	if err != nil || pay.ID != "ORD1" || pay.Status != apoio.StatusApproved || pay.ExternalRef != "d1" || pay.AmountCents != 2500 || pay.ApprovedAt == nil {
 		t.Fatalf("pay = %+v, %v", pay, err)
 	}
 }

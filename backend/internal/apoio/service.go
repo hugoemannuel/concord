@@ -42,6 +42,8 @@ type ChargeResult struct {
 }
 
 // ProviderPayment é o pagamento como o provedor diz que está (a verdade).
+// Status já vem no idioma do domínio (StatusApproved...): cada adaptador traduz
+// o do seu provedor (MapStatus é o do Mercado Pago).
 type ProviderPayment struct {
 	ID          string
 	Status      string

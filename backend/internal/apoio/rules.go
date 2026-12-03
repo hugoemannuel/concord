@@ -27,7 +27,7 @@ func Rank(t []Total) []Total {
 	return out
 }
 
-// MapStatus traduz o status da order do Mercado Pago.
+// MapStatus traduz o status da order do Mercado Pago (usado pelo adaptador).
 func MapStatus(mp string) string {
 	switch mp {
 	case "processed":
