@@ -6,6 +6,9 @@ vi.mock('../store/annotationStore', () => ({
   useAnnotationStore: (select: (s: object) => unknown) =>
     select({ drawingActive: { u1: drawing.active }, toggleDrawing: () => {} })
 }))
+vi.mock('../../palpites/components/PalpiteChip', () => ({
+  default: () => <span data-testid="palpite-chip" />
+}))
 vi.mock('./ScreenWatchersOverlay', () => ({
   default: ({ className }: { className?: string }) => (
     <div data-testid="watchers" className={className} />
@@ -61,5 +64,10 @@ describe('ScreenTileOverlays', () => {
 
   it('quem está assistindo também só aparece no hover', () => {
     expect(classOf(render(), 'data-testid="watchers"')).toContain('group-hover/tile:opacity-100')
+  })
+
+  it('o chip do palpite fica em cima das lives, não das câmeras', () => {
+    expect(render()).toContain('data-testid="palpite-chip"')
+    expect(render({ isScreen: false })).not.toContain('data-testid="palpite-chip"')
   })
 })

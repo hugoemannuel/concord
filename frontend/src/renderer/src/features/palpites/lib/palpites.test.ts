@@ -8,7 +8,9 @@ import {
   defaultQuestion,
   errorMessage,
   formatPoints,
+  hasStakePoints,
   isActive,
+  lolAvailable,
   mergePalpite,
   parseStake,
   previewPayout,
@@ -204,6 +206,29 @@ describe('lista', () => {
     expect(canManage(p(), 'mugis')).toBe(true)
     expect(canManage(p(), 'bia')).toBe(false)
     expect(canManage(p(), undefined)).toBe(false)
+  })
+})
+
+describe('hasStakePoints', () => {
+  it('precisa de pelo menos o mínimo', () => {
+    expect(hasStakePoints({ points: 0, min_stake: 10 })).toBe(false)
+    expect(hasStakePoints({ points: 9, min_stake: 10 })).toBe(false)
+    expect(hasStakePoints({ points: 10, min_stake: 10 })).toBe(true)
+  })
+})
+
+describe('lolAvailable', () => {
+  const riot = { enabled: true, linked: false }
+  it('Riot desligada no servidor: nunca', () => {
+    expect(lolAvailable(null, 'mugis', 'ana')).toBe(false)
+    expect(lolAvailable({ enabled: false, linked: true }, 'mugis', 'mugis')).toBe(false)
+  })
+  it('na própria live, só com a conta vinculada', () => {
+    expect(lolAvailable(riot, 'mugis', 'mugis')).toBe(false)
+    expect(lolAvailable({ ...riot, linked: true }, 'mugis', 'mugis')).toBe(true)
+  })
+  it('na live de outra pessoa, oferece (o servidor confere)', () => {
+    expect(lolAvailable(riot, 'mugis', 'ana')).toBe(true)
   })
 })
 

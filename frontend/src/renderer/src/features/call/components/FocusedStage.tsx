@@ -10,6 +10,7 @@ import { useParticipantStripStore } from '../store/participantStripStore'
 import { ChevronDownIcon, XIcon } from '../../../shared/ui/icons'
 import ParticipantStrip from './ParticipantStrip'
 import ParticipantTile from './ParticipantTile'
+import PalpitePanel from '../../palpites/components/PalpitePanel'
 
 const overlayButton =
   'flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-black/75 text-normal transition-colors hover:bg-black/90 hover:text-white on-media'
@@ -38,37 +39,42 @@ function FocusedStage({
 
   return (
     <div className="flex h-full w-full flex-col gap-4">
-      <div className="group/tile relative flex min-h-0 flex-1 items-center justify-center [container-type:size]">
-        <div className={`absolute inset-x-0 top-0 z-10 flex items-start gap-2 px-1 ${HOVER_REVEAL}`}>
-          <button
-            onClick={() => setFocused(null)}
-            aria-label="Sair do modo foco"
-            title="Sair do modo foco"
-            className={overlayButton}
+      <div className="flex min-h-0 flex-1 gap-4">
+        <div className="group/tile relative flex min-h-0 min-w-0 flex-1 items-center justify-center [container-type:size]">
+          <div
+            className={`absolute inset-x-0 top-0 z-10 flex items-start gap-2 px-1 ${HOVER_REVEAL}`}
           >
-            <ChevronDownIcon className="h-4 w-4" />
-          </button>
-          {extras.onClose && (
             <button
-              onClick={extras.onClose}
-              aria-label="Fechar transmissão"
-              title="Fechar transmissão"
+              onClick={() => setFocused(null)}
+              aria-label="Sair do modo foco"
+              title="Sair do modo foco"
               className={overlayButton}
             >
-              <XIcon className="h-4 w-4" />
+              <ChevronDownIcon className="h-4 w-4" />
             </button>
-          )}
+            {extras.onClose && (
+              <button
+                onClick={extras.onClose}
+                aria-label="Fechar transmissão"
+                title="Fechar transmissão"
+                className={overlayButton}
+              >
+                <XIcon className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+          <ParticipantTile
+            user={user}
+            videoStream={entry.stream}
+            isScreen
+            size="fill"
+            hasHeaderOffset={true}
+            {...tile}
+            streamAudioUserId={extras.streamAudioUserId}
+            fullscreenable={extras.fullscreenable}
+          />
         </div>
-        <ParticipantTile
-          user={user}
-          videoStream={entry.stream}
-          isScreen
-          size="fill"
-          hasHeaderOffset={true}
-          {...tile}
-          streamAudioUserId={extras.streamAudioUserId}
-          fullscreenable={extras.fullscreenable}
-        />
+        <PalpitePanel sharer={user} />
       </div>
       <ParticipantStrip hidden={!visible} onToggle={toggleStrip}>
         {strip}

@@ -129,6 +129,12 @@ export function stakeError(points: number | null, l: StakeLimits): string | null
   return null
 }
 
+export const NO_POINTS = 'Você ainda não tem pontos para palpitar.'
+
+/** Tem pelo menos o mínimo de um palpite (abrir palpite não pede pontos). */
+export const hasStakePoints = (v: { points: number; min_stake: number }): boolean =>
+  v.points >= v.min_stake
+
 /** O palpite da live: o ativo; sem ativo, o mais recente dela (resultado). */
 export function currentFor(list: Palpite[], sharerId: string): Palpite | null {
   const mine = list.filter((p) => p.sharer_id === sharerId)
@@ -151,6 +157,20 @@ export function mergePalpite(list: Palpite[], next: Palpite): Palpite[] {
 /** Travar, marcar resultado e cancelar: quem abriu ou quem transmite. */
 export function canManage(p: Palpite, myId: string | undefined): boolean {
   return Boolean(myId) && (myId === p.opener_id || myId === p.sharer_id)
+}
+
+/**
+ * O modo LoL aparece com a Riot ligada no servidor. Na própria live, só com
+ * a conta vinculada; na live de outra pessoa o app não sabe se ela vinculou
+ * (o contrato não diz), então oferece e o servidor recusa com auto_unavailable.
+ */
+export function lolAvailable(
+  riot: { enabled: boolean; linked: boolean } | null,
+  sharerId: string,
+  myId: string | undefined
+): boolean {
+  if (!riot?.enabled) return false
+  return sharerId !== myId || riot.linked
 }
 
 const BLOCKED: Record<string, string> = {
@@ -178,6 +198,9 @@ const ERRORS: Record<string, string> = {
   auto_unavailable: 'O resultado automático não está disponível para essa live.',
   game_too_old: 'A partida já está adiantada. Abra o próximo palpite no começo do jogo.'
 }
+
+export const POINTS_NOTE =
+  'Pontos de palpite não valem dinheiro, não são comprados e não podem ser trocados.'
 
 /** Texto do erro do servidor (pelo `code`); sem código conhecido, o genérico. */
 export function errorMessage(code?: string): string {

@@ -1,0 +1,191 @@
+import { describe, expect, it } from 'vitest'
+import { renderToStaticMarkup } from 'react-dom/server'
+import type { Palpite, PointsView } from '../api/palpites'
+import PalpitePanelBody, { type PanelBodyProps } from './PalpitePanelBody'
+
+const palpite: Palpite = {
+  id: 'p1',
+  call_id: 'c1',
+  sharer_id: 'mugis',
+  opener_id: 'ana',
+  question: 'Mugis ganha essa?',
+  option_a: 'Ganha',
+  option_b: 'Perde',
+  mode: 'manual',
+  status: 'open',
+  winner: '',
+  closes_at: '2026-12-03T12:03:00Z',
+  created_at: '2026-12-03T12:00:00Z',
+  total_a: 1240,
+  total_b: 380,
+  count_a: 4,
+  count_b: 2,
+  auto: null,
+  my: null
+}
+
+const points: PointsView = {
+  points: 860,
+  min_stake: 10,
+  max_stake: 500,
+  windows: [60, 180, 300, 600],
+  can_play: true,
+  blocked: ''
+}
+
+const noop = (): void => {}
+const actions = { onCreate: noop, onStake: noop, onLock: noop, onResolve: noop, onCancel: noop }
+
+const render = (over: Partial<PanelBodyProps> = {}, p: Partial<Palpite> | null = {}): string =>
+  renderToStaticMarkup(
+    <PalpitePanelBody
+      palpite={p && { ...palpite, ...p }}
+      points={points}
+      myId="bia"
+      now={Date.parse('2026-12-03T12:00:46Z')}
+      busy={false}
+      error={null}
+      actions={actions}
+      {...over}
+    />
+  )
+
+describe('PalpitePanelBody', () => {
+  it('sem palpite: convida a abrir e mostra o saldo e o aviso dos pontos', () => {
+    const html = render({}, null)
+    expect(html).toContain('Nenhum palpite nessa live ainda.')
+    expect(html).toContain('Abrir palpite')
+    expect(html).toContain('Seus pontos: 860')
+    expect(html).toContain(
+      'Pontos de palpite não valem dinheiro, não são comprados e não podem ser trocados.'
+    )
+    expect(html).not.toContain('Você ganha assistindo')
+  })
+
+  it('conta que não pode palpitar vê o motivo e não abre palpite', () => {
+    const html = render({ points: { ...points, can_play: false, blocked: 'guest' } }, null)
+    expect(html).toContain('Contas de convidado só olham os palpites.')
+    expect(html).not.toContain('Abrir palpite')
+  })
+
+  it('aberto: pergunta, prazo, totais, valores rápidos e prévia', () => {
+    const html = render()
+    expect(html).toContain('Mugis ganha essa?')
+    expect(html).toContain('Palpites fecham em 02:14')
+    expect(html).toContain('1.240 pts · 4 pessoas')
+    expect(html).toContain('380 pts · 2 pessoas')
+    for (const v of ['50', '100', '250']) expect(html).toContain(`>${v}</button>`)
+    expect(html).toContain('Outro valor')
+    expect(html).toContain('Escolha uma opção.')
+    expect(html).toContain('Palpitar')
+    expect(html).toContain('aria-live="polite"')
+    // Já tem palpite ativo: não oferece abrir outro.
+    expect(html).not.toContain('Abrir palpite')
+  })
+
+  it('sem pontos: vê tudo, mas valores, campo e Palpitar ficam travados, com uma linha só', () => {
+    const html = render({ points: { ...points, points: 0 } })
+    expect(html).toContain('Você ainda não tem pontos para palpitar.')
+    expect(html).toContain('Mugis ganha essa?')
+    expect(html).toContain('1.240 pts · 4 pessoas')
+    expect(html).toContain('Palpites fecham em 02:14')
+    expect(html).toContain('Seus pontos: 0')
+    for (const v of ['50', '100', '250']) {
+      expect(html).toMatch(new RegExp(`<button[^>]*disabled=""[^>]*>${v}</button>`))
+    }
+    expect(html).toMatch(
+      /<input[^>]*disabled=""[^>]*placeholder="Outro valor"|<input[^>]*placeholder="Outro valor"[^>]*disabled=""/
+    )
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Palpitar<\/button>/)
+    expect(html).not.toContain('Escolha uma opção.')
+    // Nada sobre como conseguir pontos, nem créditos.
+    expect(html).not.toMatch(/crédito|comprar|ganhe/i)
+  })
+
+  it('sem pontos ainda pode abrir palpite', () => {
+    const html = render({ points: { ...points, points: 0 } }, null)
+    expect(html).toContain('Abrir palpite')
+    expect(html).not.toMatch(/<button[^>]*disabled=""[^>]*>.*Abrir palpite/)
+  })
+
+  it('abaixo do mínimo conta como sem pontos', () => {
+    expect(render({ points: { ...points, points: 9 } })).toContain(
+      'Você ainda não tem pontos para palpitar.'
+    )
+    expect(render({ points: { ...points, points: 10 } })).not.toContain(
+      'Você ainda não tem pontos para palpitar.'
+    )
+  })
+
+  it('pontos nunca aparecem como dinheiro', () => {
+    const html = render()
+    expect(html).not.toMatch(/R\$|US\$|€/)
+  })
+
+  it('quem já palpitou num lado vê quanto pôs e o outro lado travado', () => {
+    const html = render({}, { my: { option: 'a', points: 50, payout: 0 } })
+    expect(html).toContain('Você pôs 50')
+    const perde = html.slice(
+      html.lastIndexOf('<button', html.indexOf('Perde')),
+      html.indexOf('Perde')
+    )
+    expect(perde).toContain('disabled=""')
+    // Lado já escolhido: a prévia sai direto (sem pedir a opção).
+    expect(html).toContain('Escolha quanto palpitar.')
+  })
+
+  it('travado: aviso no aria-live, sem valores', () => {
+    const html = render({}, { status: 'locked' })
+    expect(html).toContain('Palpites fechados. Aguardando o resultado.')
+    expect(html).not.toContain('Palpitar')
+    expect(html).not.toContain('Palpites fecham em')
+  })
+
+  it('resolvido: resultado da pessoa e a opção vencedora marcada', () => {
+    const html = render(
+      {},
+      { status: 'resolved', winner: 'a', my: { option: 'a', points: 50, payout: 120 } }
+    )
+    expect(html).toContain('Deu Ganha! Você ganhou 120 pontos.')
+    expect(html).toContain('border-success')
+    expect(html).toContain('Abrir palpite')
+  })
+
+  it('cancelado devolve os pontos', () => {
+    const html = render({}, { status: 'cancelled', my: { option: 'a', points: 50, payout: 50 } })
+    expect(html).toContain('Palpite cancelado. Seus pontos voltaram.')
+  })
+
+  it('automático: de qual conta vem o resultado e a espera da partida (nada sobre outros jogadores)', () => {
+    const html = render({}, { mode: 'lol', auto: { riot_id: 'Mugis#BR1', state: 'waiting' } })
+    expect(html).toContain('Resultado automático pela conta Mugis#BR1 (LoL)')
+    expect(html).toContain('Aguardando a partida começar…')
+    const inGame = render({}, { mode: 'lol', auto: { riot_id: 'Mugis#BR1', state: 'in_game' } })
+    expect(inGame).not.toContain('Aguardando a partida')
+  })
+
+  it('quem abriu ou transmite vê travar, marcar resultado e cancelar', () => {
+    for (const myId of ['ana', 'mugis']) {
+      const html = render({ myId })
+      expect(html).toContain('Travar')
+      expect(html).toContain('Marcar resultado')
+      expect(html).toContain('Cancelar')
+    }
+    const other = render({ myId: 'bia' })
+    expect(other).not.toContain('Travar')
+    expect(other).not.toContain('Marcar resultado')
+  })
+
+  it('no LoL não tem marcar resultado; travado não tem travar', () => {
+    expect(render({ myId: 'ana' }, { mode: 'lol' })).not.toContain('Marcar resultado')
+    const locked = render({ myId: 'ana' }, { status: 'locked' })
+    expect(locked).not.toContain('Travar')
+    expect(locked).toContain('Marcar resultado')
+  })
+
+  it('erro do servidor em role=alert', () => {
+    expect(render({ error: 'Os palpites já fecharam.' })).toMatch(
+      /role="alert"[^>]*>Os palpites já fecharam\./
+    )
+  })
+})
