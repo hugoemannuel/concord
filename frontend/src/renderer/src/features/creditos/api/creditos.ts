@@ -17,11 +17,15 @@ export interface PayInfo {
   memo: string
 }
 
+/** Por que a recarga falhou: 'partial' = chegou menos do que o combinado (cripto). */
+export type TopUpReason = '' | 'partial'
+
 export interface TopUp {
   id: string
   provider: CreditsProvider
   amount_cents: number
   status: TopUpStatus
+  reason: TopUpReason
   method: string
   url: string
   pay?: PayInfo

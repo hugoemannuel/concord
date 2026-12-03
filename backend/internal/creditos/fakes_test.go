@@ -188,6 +188,7 @@ func (f *fakeStore) Commit(cx context.Context, topUpID string, from Status, c Ch
 	res := Committed{UserID: t.UserID, Status: t.Status}
 	if c.Status != "" && c.Status != from {
 		t.Status, res.Status, res.StatusChanged = c.Status, c.Status, true
+		t.Reason, res.Reason = c.Reason, c.Reason
 	}
 	if t.PaymentRef == "" {
 		t.PaymentRef = c.PaymentRef

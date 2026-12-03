@@ -153,6 +153,9 @@ func TestNowPaymentsStatus(t *testing.T) {
 		if (want == creditos.StatusPaid) != (st.PaidAt != nil) {
 			t.Errorf("%s: pago em = %v", status, st.PaidAt)
 		}
+		if partial := status == "partially_paid"; (st.Reason == creditos.ReasonPartial) != partial || (!partial && st.Reason != "") {
+			t.Errorf("%s: motivo = %q", status, st.Reason)
+		}
 	}
 }
 

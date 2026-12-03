@@ -1,7 +1,9 @@
 package creditos
 
 import (
+	"encoding/json"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 )
@@ -172,6 +174,33 @@ func TestTopUpStatusComProvedorForaDevolveOQueTem(t *testing.T) {
 	got, err := e.svc.TopUpStatus(ctx, me, tu.ID)
 	if err != nil || got.Status != StatusPending {
 		t.Fatalf("recarga = %+v, %v", got, err)
+	}
+}
+
+func TestFalhaPorPagamentoParcialLevaOMotivo(t *testing.T) {
+	e := newEnv(false, true)
+	me := e.verified("u1")
+	partial := e.cryptoPending(me, "c1")
+	plain := e.cryptoPending(me, "c2")
+	e.crypto.set(partial.ProviderRef, ChargeState{Status: StatusFailed, Reason: ReasonPartial})
+	e.crypto.set(plain.ProviderRef, ChargeState{Status: StatusFailed})
+	for _, ref := range []string{partial.ProviderRef, plain.ProviderRef} {
+		if err := e.svc.SyncByProviderRef(ctx, ProviderNowPayments, ref); err != nil {
+			t.Fatal(err)
+		}
+	}
+	sent := e.pub.sent()
+	if len(sent) != 2 || sent[0].payload["reason"] != "partial" || sent[1].payload["reason"] != "" {
+		t.Fatalf("eventos = %+v", sent)
+	}
+	got, err := e.svc.TopUpStatus(ctx, me, partial.ID)
+	raw, _ := json.Marshal(got)
+	if err != nil || got.Status != StatusFailed || !strings.Contains(string(raw), `"reason":"partial"`) {
+		t.Fatalf("parcial = %s, %v", raw, err)
+	}
+	got, _ = e.svc.TopUpStatus(ctx, me, plain.ID)
+	if raw, _ = json.Marshal(got); !strings.Contains(string(raw), `"reason":""`) {
+		t.Fatalf("falha comum = %s", raw)
 	}
 }
 

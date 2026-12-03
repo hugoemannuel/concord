@@ -16,6 +16,7 @@ import {
   type CreditsProvider,
   type CreditsView,
   type TopUp,
+  type TopUpReason,
   type TopUpStatus
 } from '../api/creditos'
 import { blockedMessage, errorMessage, EXPIRED_MESSAGE, PARTIAL_MESSAGE } from '../lib/creditos'
@@ -78,7 +79,7 @@ function firstStep(view: CreditsView | null): Pick<CreditosState, 'step' | 'meth
 
 /** Texto de quando a recarga acabou sem pagar; null se ainda não acabou. */
 function endedMessage(t: TopUp): string | null {
-  if (t.status === 'failed' && t.provider === 'nowpayments') return PARTIAL_MESSAGE
+  if (t.status === 'failed' && t.reason === 'partial') return PARTIAL_MESSAGE
   if (t.status === 'expired' || t.status === 'failed') return EXPIRED_MESSAGE
   return null
 }
@@ -204,9 +205,9 @@ export const useCreditosStore = create<CreditosState>()((set, get) => {
 
     handleWsEvent: (e) => {
       if (e.type === CREDITS_TOPUP) {
-        const p = e.payload as { id: string; status: TopUpStatus }
+        const p = e.payload as { id: string; status: TopUpStatus; reason?: TopUpReason }
         const topUp = waitingFor(p.id)
-        if (topUp) apply({ ...topUp, status: p.status })
+        if (topUp) apply({ ...topUp, status: p.status, reason: p.reason ?? '' })
       } else if (e.type === CREDITS_BALANCE) {
         const p = e.payload as { balance_cents: number }
         if (!get().view) return void get().load()

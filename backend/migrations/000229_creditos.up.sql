@@ -16,6 +16,8 @@ CREATE TABLE IF NOT EXISTS creditos_recargas (
     valor_centavos INT NOT NULL CHECK (valor_centavos >= 500 AND valor_centavos <= 100000),
     status TEXT NOT NULL DEFAULT 'pending'
         CHECK (status IN ('pending', 'paid', 'expired', 'failed', 'refunded', 'disputed')),
+    -- Por que falhou: 'partial' (cripto que chegou a menos) ou ''.
+    motivo TEXT NOT NULL DEFAULT '',
     metodo TEXT,
     estornado_centavos INT NOT NULL DEFAULT 0,
     url TEXT NOT NULL DEFAULT '',

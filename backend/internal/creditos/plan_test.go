@@ -150,6 +150,17 @@ func TestPlanPagoPreencheOPagamento(t *testing.T) {
 	}
 }
 
+func TestPlanLevaOMotivoDaFalha(t *testing.T) {
+	got, _ := Plan(topUp(StatusPending), ChargeState{Status: StatusFailed, Reason: ReasonPartial}, map[string]bool{})
+	if got.Status != StatusFailed || got.Reason != ReasonPartial {
+		t.Fatalf("change = %+v", got)
+	}
+	got, _ = Plan(topUp(StatusFailed), ChargeState{Status: StatusFailed, Reason: ReasonPartial}, map[string]bool{})
+	if got.Status != "" || got.Reason != "" {
+		t.Fatalf("sem mudança de status não muda o motivo: %+v", got)
+	}
+}
+
 func TestPlanNaoPagoNaoPreencheOPagamento(t *testing.T) {
 	got, _ := Plan(topUp(StatusPending), ChargeState{Status: StatusExpired}, map[string]bool{})
 	if got.PaymentRef != "" || got.Method != "" || got.PaidAt != nil || len(got.Entries) != 0 {

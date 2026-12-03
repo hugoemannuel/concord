@@ -25,12 +25,13 @@ type Account struct {
 }
 
 // Committed é o resultado de um Commit: o dono (vazio se a conta foi
-// excluída), se o status mudou, o status atual, os lançamentos que
-// entraram de fato e o saldo depois deles.
+// excluída), se o status mudou, o status atual (e o motivo, se mudou), os
+// lançamentos que entraram de fato e o saldo depois deles.
 type Committed struct {
 	UserID        string
 	StatusChanged bool
 	Status        Status
+	Reason        string
 	Inserted      []Entry
 	Balance       int64
 }
@@ -67,11 +68,11 @@ func (r *Repository) SetCharge(ctx context.Context, id, ref, url string, pay *Pa
 }
 
 const topUpCols = `id::text, COALESCE(user_id::text, ''), provedor, COALESCE(provedor_ref, ''), COALESCE(pagamento_ref, ''),
-	valor_centavos, status, COALESCE(metodo, ''), estornado_centavos, url, pay, expira_em, criado_em, pago_em, conferido_em`
+	valor_centavos, status, motivo, COALESCE(metodo, ''), estornado_centavos, url, pay, expira_em, criado_em, pago_em, conferido_em`
 
 func scanTopUp(row pgx.Row) (TopUp, error) {
 	var t TopUp
-	err := row.Scan(&t.ID, &t.UserID, &t.Provider, &t.ProviderRef, &t.PaymentRef, &t.AmountCents, &t.Status, &t.Method,
+	err := row.Scan(&t.ID, &t.UserID, &t.Provider, &t.ProviderRef, &t.PaymentRef, &t.AmountCents, &t.Status, &t.Reason, &t.Method,
 		&t.RefundedCents, &t.URL, &t.Pay, &t.ExpiresAt, &t.CreatedAt, &t.PaidAt, &t.CheckedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return TopUp{}, ErrNotFound

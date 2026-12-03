@@ -47,7 +47,7 @@ func commitTx(ctx context.Context, tx pgx.Tx, topUpID string, from Status, c Cha
 		return res, err
 	}
 	if c.Status != "" && c.Status != from {
-		res.Status, res.StatusChanged = c.Status, true
+		res.Status, res.StatusChanged, res.Reason = c.Status, true, c.Reason
 	}
 	if res.Inserted, err = insertEntries(ctx, tx, owner, topUpID, c.Entries); err != nil {
 		return res, err
@@ -56,17 +56,18 @@ func commitTx(ctx context.Context, tx pgx.Tx, topUpID string, from Status, c Cha
 	return res, err
 }
 
-// applyTopUp grava status, pagamento e estornado. O que já está gravado do
-// pagamento (referência, método, pago_em) fica.
+// applyTopUp grava status (com o motivo), pagamento e estornado. O que já
+// está gravado do pagamento (referência, método, pago_em) fica.
 func applyTopUp(ctx context.Context, tx pgx.Tx, id string, c Change) error {
 	_, err := tx.Exec(ctx, `
 		UPDATE creditos_recargas SET
 			status = COALESCE(NULLIF($2, ''), status),
+			motivo = CASE WHEN $2 = '' THEN motivo ELSE $7 END,
 			pagamento_ref = COALESCE(pagamento_ref, NULLIF($3, '')),
 			metodo = COALESCE(metodo, NULLIF($4, '')),
 			pago_em = COALESCE(pago_em, $5),
 			estornado_centavos = $6
-		WHERE id = $1`, id, string(c.Status), c.PaymentRef, c.Method, c.PaidAt, c.RefundedCents)
+		WHERE id = $1`, id, string(c.Status), c.PaymentRef, c.Method, c.PaidAt, c.RefundedCents, c.Reason)
 	if err != nil {
 		return fmt.Errorf("atualizar recarga: %w", err)
 	}

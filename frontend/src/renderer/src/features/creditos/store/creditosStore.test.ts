@@ -55,6 +55,7 @@ const topUp: TopUp = {
   provider: 'stripe',
   amount_cents: 2500,
   status: 'pending',
+  reason: '',
   method: '',
   url: 'https://checkout.stripe.com/c/pay/cs_1',
   expires_at: '2026-12-03T12:30:00Z',
@@ -213,7 +214,7 @@ describe('creditosStore', () => {
     expect(st().error).toBe('O prazo desse pagamento acabou. É só gerar outro.')
   })
 
-  it('cripto que falhou (pagamento parcial) mostra o texto do parcial', async () => {
+  const startCrypto = async (): Promise<void> => {
     vi.mocked(fetchCredits).mockResolvedValue({
       ...view,
       providers: { stripe: false, crypto: true }
@@ -223,8 +224,38 @@ describe('creditosStore', () => {
     st().show()
     st().chooseAmount(2500)
     await st().start('btc')
-    st().handleWsEvent({ type: 'creditos:recarga', payload: { id: 'r1', status: 'failed' } })
-    expect(st().error).toBe('Recebemos menos do que o combinado. Fale com a gente para resolver.')
+  }
+  const PARTIAL = 'Recebemos menos do que o combinado. Fale com a gente para resolver.'
+  const EXPIRED = 'O prazo desse pagamento acabou. É só gerar outro.'
+
+  it('cripto que falhou por pagamento parcial mostra o texto do parcial', async () => {
+    await startCrypto()
+    st().handleWsEvent({
+      type: 'creditos:recarga',
+      payload: { id: 'r1', status: 'failed', reason: 'partial' }
+    })
+    expect(st().error).toBe(PARTIAL)
+  })
+
+  it('cripto que falhou sem motivo mostra o texto de prazo/falha', async () => {
+    await startCrypto()
+    st().handleWsEvent({
+      type: 'creditos:recarga',
+      payload: { id: 'r1', status: 'failed', reason: '' }
+    })
+    expect(st().error).toBe(EXPIRED)
+  })
+
+  it('consulta que volta com falha parcial mostra o texto do parcial', async () => {
+    await startCrypto()
+    vi.mocked(fetchTopUp).mockResolvedValue({
+      ...topUp,
+      provider: 'nowpayments',
+      status: 'failed',
+      reason: 'partial'
+    })
+    await st().poll()
+    expect(st().error).toBe(PARTIAL)
   })
 
   it('poll pago vai para o passo recebido', async () => {

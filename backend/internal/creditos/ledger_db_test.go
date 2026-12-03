@@ -7,6 +7,28 @@ import (
 	"time"
 )
 
+// O motivo da falha fica gravado com o status (e sai se o status muda sem
+// motivo).
+func TestMotivoDaFalhaDB(t *testing.T) {
+	db := openDB(t)
+	ctx := context.Background()
+	repo := NewRepository(db)
+	tu := newDBTopUp(t, db, repo, newDBUser(t, db), time.Now().UTC())
+	res, err := repo.Commit(ctx, tu.ID, StatusPending, Change{Status: StatusFailed, Reason: ReasonPartial})
+	if err != nil || res.Reason != ReasonPartial {
+		t.Fatalf("commit = %+v, %v", res, err)
+	}
+	if got, _ := repo.TopUp(ctx, tu.ID); got.Status != StatusFailed || got.Reason != ReasonPartial {
+		t.Fatalf("recarga = %+v", got)
+	}
+	if _, err := repo.Commit(ctx, tu.ID, StatusFailed, paidChange(tu)); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := repo.TopUp(ctx, tu.ID); got.Status != StatusPaid || got.Reason != "" {
+		t.Fatalf("paga depois = %+v", got)
+	}
+}
+
 // A chave do gasto vale por pessoa: a de outra pessoa ou a de uma recarga
 // não colide, e a mesma chave com outro valor é erro, não sucesso.
 func TestDebitChavePorPessoaDB(t *testing.T) {

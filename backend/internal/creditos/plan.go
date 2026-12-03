@@ -15,7 +15,7 @@ func Plan(t TopUp, st ChargeState, have map[string]bool) (Change, bool) {
 	}
 	if st.Status != StatusPaid && !settled(t.Status) {
 		if CanMove(t.Status, st.Status) {
-			c.Status = st.Status
+			c.Status, c.Reason = st.Status, st.Reason
 		}
 		return c, true
 	}

@@ -25,6 +25,7 @@ const stripeTopUp: TopUp = {
   provider: 'stripe',
   amount_cents: 2500,
   status: 'pending',
+  reason: '',
   method: '',
   url: 'https://checkout.stripe.com/c/pay/cs_1',
   expires_at: '2026-12-03T12:30:00Z',

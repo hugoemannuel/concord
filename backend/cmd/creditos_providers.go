@@ -154,7 +154,8 @@ func (p nowProvider) CreateCharge(ctx context.Context, r creditos.ChargeRequest)
 }
 
 // GetCharge: só finished credita; parcial e falho viram failed (acerto
-// manual); refunded é o estorno do valor inteiro. A API não diz quando o
+// manual), o parcial com o motivo "partial"; refunded é o estorno do valor
+// inteiro. A API não diz quando o
 // pagamento entrou: vale a hora da consulta (o Commit guarda a primeira).
 func (p nowProvider) GetCharge(ctx context.Context, ref string) (creditos.ChargeState, error) {
 	pay, err := p.client.Payment(ctx, ref)
@@ -171,6 +172,9 @@ func (p nowProvider) GetCharge(ctx context.Context, ref string) (creditos.Charge
 	}
 	if pay.Status == "refunded" {
 		st.Refunds = []creditos.Refund{{Ref: "np:" + pay.ID, Cents: pay.PriceCents, State: creditos.RefundDone}}
+	}
+	if pay.Status == "partially_paid" {
+		st.Reason = creditos.ReasonPartial
 	}
 	return st, nil
 }

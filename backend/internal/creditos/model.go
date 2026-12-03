@@ -28,6 +28,10 @@ const (
 	ProviderNowPayments = "nowpayments"
 )
 
+// ReasonPartial: a recarga falhou porque chegou menos do que o combinado
+// (cripto). TopUp.Reason vazio = sem motivo conhecido (prazo ou falha comum).
+const ReasonPartial = "partial"
+
 // Limites de uma recarga, em centavos de real.
 const (
 	MinCents   = 500
@@ -80,6 +84,7 @@ type TopUp struct {
 	PaymentRef    string     `json:"-"`
 	AmountCents   int        `json:"amount_cents"`
 	Status        Status     `json:"status"`
+	Reason        string     `json:"reason"`
 	Method        string     `json:"method"`
 	RefundedCents int        `json:"-"`
 	URL           string     `json:"url"`
@@ -142,10 +147,12 @@ type Dispute struct {
 }
 
 // ChargeState é a cobrança como o provedor a vê, já no idioma do domínio.
-// Status só pode ser pending, paid, expired ou failed. TopUpID, AmountCents
-// e Currency vazios/zero = o provedor não informou.
+// Status só pode ser pending, paid, expired ou failed; Reason explica o
+// failed (ReasonPartial ou vazio). TopUpID, AmountCents e Currency
+// vazios/zero = o provedor não informou.
 type ChargeState struct {
 	Status      Status
+	Reason      string
 	TopUpID     string
 	AmountCents int
 	Currency    string
@@ -157,9 +164,10 @@ type ChargeState struct {
 }
 
 // Change é o que aplicar numa recarga (Plan → Repository.Commit). Status
-// vazio = não muda.
+// vazio = não muda; Reason vale junto com o status novo.
 type Change struct {
 	Status        Status
+	Reason        string
 	PaymentRef    string
 	Method        string
 	PaidAt        *time.Time

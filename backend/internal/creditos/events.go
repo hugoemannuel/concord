@@ -9,14 +9,15 @@ const (
 	EventTopUp   = "creditos:recarga"
 )
 
-// publish avisa o dono do que um Commit mudou: o status da recarga, se
-// mudou, e o saldo, se entrou lançamento. Recarga sem dono não avisa.
+// publish avisa o dono do que um Commit mudou: o status da recarga (com o
+// motivo), se mudou, e o saldo, se entrou lançamento. Recarga sem dono não
+// avisa.
 func (s *Service) publish(topUpID string, res Committed) {
 	if res.UserID == "" {
 		return
 	}
 	if res.StatusChanged {
-		s.pub.SendToUser(res.UserID, wsevent.Marshal(EventTopUp, map[string]any{"id": topUpID, "status": res.Status}))
+		s.pub.SendToUser(res.UserID, wsevent.Marshal(EventTopUp, map[string]any{"id": topUpID, "status": res.Status, "reason": res.Reason}))
 	}
 	if len(res.Inserted) > 0 {
 		s.pub.SendToUser(res.UserID, wsevent.Marshal(EventBalance, map[string]any{"balance_cents": res.Balance}))
