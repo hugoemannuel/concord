@@ -2,7 +2,13 @@
  * Regras de tela dos palpites: prévia do prêmio (a mesma conta do backend,
  * internal/palpite/payout.go), prazos, textos e validação. Puro.
  */
-import type { Palpite, PalpiteBlocked, PalpiteOption } from '../api/palpites'
+import type {
+  OpenInput,
+  Palpite,
+  PalpiteBlocked,
+  PalpiteMode,
+  PalpiteOption
+} from '../api/palpites'
 
 export const QUESTION_MAX = 80
 export const OPTION_MAX = 30
@@ -94,6 +100,37 @@ export function validQuestion(question: string, a: string, b: string): string | 
   return null
 }
 
+/** O que o formulário "Abrir palpite" tem preenchido. */
+export interface PalpiteForm {
+  question: string
+  a: string
+  b: string
+  mode: PalpiteMode
+  windowSeconds: number
+}
+
+/**
+ * O pedido de abrir palpite a partir do formulário: o erro (problem) ou os
+ * textos limpos. Sem o modo LoL disponível, vai manual.
+ */
+export function palpiteFromForm(
+  f: PalpiteForm,
+  lolAvailable: boolean
+): { problem: string; input: null } | { problem: null; input: Omit<OpenInput, 'sharer_id'> } {
+  const problem = validQuestion(f.question, f.a, f.b)
+  if (problem) return { problem, input: null }
+  return {
+    problem: null,
+    input: {
+      question: cleanText(f.question),
+      option_a: cleanText(f.a),
+      option_b: cleanText(f.b),
+      mode: lolAvailable ? f.mode : 'manual',
+      window_seconds: f.windowSeconds
+    }
+  }
+}
+
 /** "{nome} ganha essa?", cortando o nome para caber nos 80 caracteres. */
 export function defaultQuestion(name: string): string {
   const suffix = ' ganha essa?'
@@ -154,6 +191,12 @@ export function mergePalpite(list: Palpite[], next: Palpite): Palpite[] {
   return list.map((p, i) => (i === at ? merged : p))
 }
 
+/** O chip "Palpite" da live fica em destaque: há palpite aberto ou travado nela. */
+export function chipActive(list: Palpite[] | undefined, sharerId: string): boolean {
+  const p = currentFor(list ?? [], sharerId)
+  return Boolean(p && isActive(p))
+}
+
 /** Travar, marcar resultado e cancelar: quem abriu ou quem transmite. */
 export function canManage(p: Palpite, myId: string | undefined): boolean {
   return Boolean(myId) && (myId === p.opener_id || myId === p.sharer_id)
@@ -168,6 +211,32 @@ export function canCancel(p: Palpite, myId: string | undefined, canModerate: boo
   const matchFound = p.mode === 'lol' && p.auto?.state !== 'waiting'
   return canModerate || (!matchFound && canManage(p, myId))
 }
+
+/** O que quem pede pode fazer num palpite ativo. */
+export interface ManageActions {
+  lock: boolean
+  resolve: boolean
+  cancel: boolean
+}
+
+/**
+ * Travar (aberto) e marcar resultado (manual): quem abriu ou transmite.
+ * Cancelar: ver canCancel.
+ */
+export function manageActions(
+  p: Palpite,
+  myId: string | undefined,
+  canModerate: boolean
+): ManageActions {
+  const controls = canManage(p, myId)
+  return {
+    lock: controls && p.status === 'open',
+    resolve: controls && p.mode === 'manual',
+    cancel: canCancel(p, myId, canModerate)
+  }
+}
+
+export const hasManageAction = (a: ManageActions): boolean => a.lock || a.resolve || a.cancel
 
 /**
  * O modo LoL aparece só na live de quem tem conta da Riot vinculada: a lista

@@ -2,18 +2,52 @@ import { useState } from 'react'
 import Button from '../../../shared/ui/Button'
 import { LockIcon, TrophyIcon, XIcon } from '../../../shared/ui/icons'
 import type { Palpite, PalpiteOption } from '../api/palpites'
-import { optionLabel } from '../lib/palpites'
+import { hasManageAction, optionLabel, type ManageActions } from '../lib/palpites'
 
 interface Props {
   palpite: Palpite
-  /** Quem abriu ou quem transmite: trava e marca o resultado. Quem só modera, só cancela. */
-  controls: boolean
-  /** Pode cancelar (ver canCancel: no LoL com a partida achada, só quem modera). */
-  cancel: boolean
+  /** O que quem pede pode fazer (ver manageActions). */
+  actions: ManageActions
   busy: boolean
   onLock: () => void
   onResolve: (winner: PalpiteOption) => void
   onCancel: () => void
+}
+
+/** "Qual opção ganhou?": as duas opções e o voltar. */
+export function ChooseWinner({
+  palpite,
+  busy,
+  onResolve,
+  onBack
+}: {
+  palpite: Palpite
+  busy: boolean
+  onResolve: (winner: PalpiteOption) => void
+  onBack: () => void
+}): React.JSX.Element {
+  return (
+    <div className="flex flex-col gap-2" role="group" aria-label="Qual opção ganhou?">
+      <p className="text-ds-sm font-medium text-strong">Qual opção ganhou?</p>
+      <div className="flex flex-wrap gap-2">
+        {(['a', 'b'] as const).map((o) => (
+          <Button
+            key={o}
+            size="sm"
+            variant="success"
+            loading={busy}
+            className="min-w-0 flex-1"
+            onClick={() => onResolve(o)}
+          >
+            <span className="truncate">{optionLabel(palpite, o)}</span>
+          </Button>
+        ))}
+        <Button size="sm" variant="ghost" onClick={onBack}>
+          Voltar
+        </Button>
+      </div>
+    </div>
+  )
 }
 
 /**
@@ -23,51 +57,33 @@ interface Props {
  */
 function PalpiteManageBar({
   palpite,
-  controls,
-  cancel,
+  actions,
   busy,
   onLock,
   onResolve,
   onCancel
 }: Props): React.JSX.Element | null {
   const [choosing, setChoosing] = useState(false)
-  const lock = controls && palpite.status === 'open'
-  const resolve = controls && palpite.mode === 'manual'
 
   if (choosing) {
     return (
-      <div className="flex flex-col gap-2" role="group" aria-label="Qual opção ganhou?">
-        <p className="text-ds-sm font-medium text-strong">Qual opção ganhou?</p>
-        <div className="flex flex-wrap gap-2">
-          {(['a', 'b'] as const).map((o) => (
-            <Button
-              key={o}
-              size="sm"
-              variant="success"
-              loading={busy}
-              className="min-w-0 flex-1"
-              onClick={() => onResolve(o)}
-            >
-              <span className="truncate">{optionLabel(palpite, o)}</span>
-            </Button>
-          ))}
-          <Button size="sm" variant="ghost" onClick={() => setChoosing(false)}>
-            Voltar
-          </Button>
-        </div>
-      </div>
+      <ChooseWinner
+        palpite={palpite}
+        busy={busy}
+        onResolve={onResolve}
+        onBack={() => setChoosing(false)}
+      />
     )
   }
-
-  if (!lock && !resolve && !cancel) return null
+  if (!hasManageAction(actions)) return null
   return (
     <div className="flex flex-wrap gap-2">
-      {lock && (
+      {actions.lock && (
         <Button size="sm" variant="secondary" icon={LockIcon} disabled={busy} onClick={onLock}>
           Travar
         </Button>
       )}
-      {resolve && (
+      {actions.resolve && (
         <Button
           size="sm"
           variant="secondary"
@@ -78,7 +94,7 @@ function PalpiteManageBar({
           Marcar resultado
         </Button>
       )}
-      {cancel && (
+      {actions.cancel && (
         <Button size="sm" variant="ghost" icon={XIcon} disabled={busy} onClick={onCancel}>
           Cancelar
         </Button>

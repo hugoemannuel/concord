@@ -5,7 +5,7 @@ import Modal from '../../../shared/ui/Modal'
 import type { CallUserInfo } from '../../call/lib/callTypes'
 import type { PalpiteMode } from '../api/palpites'
 import type { NewPalpite } from '../hooks/usePalpitePanel'
-import { cleanText, defaultQuestion, validQuestion, windowLabel } from '../lib/palpites'
+import { defaultQuestion, palpiteFromForm, windowLabel } from '../lib/palpites'
 
 export const DEFAULT_WINDOWS = [60, 180, 300, 600]
 export const DEFAULT_WINDOW = 180
@@ -81,17 +81,10 @@ export function CriarPalpiteForm({
 
   const submit = async (e: FormEvent): Promise<void> => {
     e.preventDefault()
-    const problem = validQuestion(question, a, b)
+    const form = { question, a, b, mode, windowSeconds: win }
+    const { problem, input } = palpiteFromForm(form, lolAvailable)
     setInvalid(problem)
-    if (problem) return
-    const ok = await onSubmit({
-      question: cleanText(question),
-      option_a: cleanText(a),
-      option_b: cleanText(b),
-      mode: lolAvailable ? mode : 'manual',
-      window_seconds: win
-    })
-    if (ok) onClose()
+    if (input && (await onSubmit(input))) onClose()
   }
 
   const shown = invalid ?? error

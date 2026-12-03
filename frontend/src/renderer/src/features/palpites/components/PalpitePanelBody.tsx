@@ -4,11 +4,10 @@ import { PlusIcon } from '../../../shared/ui/icons'
 import type { Palpite, PalpiteOption, PointsView } from '../api/palpites'
 import {
   blockedMessage,
-  canCancel,
-  canManage,
   formatPoints,
   hasStakePoints,
   isActive,
+  manageActions,
   POINTS_NOTE,
   statusText,
   timeLeft
@@ -96,8 +95,7 @@ function PalpiteView({
       {isActive(palpite) && (
         <PalpiteManageBar
           palpite={palpite}
-          controls={canManage(palpite, myId)}
-          cancel={canCancel(palpite, myId, canModerate)}
+          actions={manageActions(palpite, myId, canModerate)}
           busy={busy}
           onLock={actions.onLock}
           onResolve={actions.onResolve}

@@ -1,6 +1,6 @@
 import { useAuthStore } from '../../auth/store/authStore'
 import { useCallStore } from '../../call/store/callStore'
-import { currentFor, isActive } from '../lib/palpites'
+import { chipActive } from '../lib/palpites'
 import { usePalpitesStore } from '../store/palpitesStore'
 
 export interface PalpiteChipState {
@@ -20,10 +20,7 @@ export interface PalpiteChipState {
 export function usePalpiteChip(sharerId: string): PalpiteChipState {
   const callId = useCallStore((s) => s.callId)
   const meId = useAuthStore((s) => s.user?.id)
-  const active = usePalpitesStore((s) => {
-    const p = callId ? currentFor(s.byCall[callId] ?? [], sharerId) : null
-    return Boolean(p && isActive(p))
-  })
+  const active = usePalpitesStore((s) => (callId ? chipActive(s.byCall[callId], sharerId) : false))
   const expanded = usePalpitesStore((s) => s.panelFor === sharerId)
 
   const toggle = (): void => {

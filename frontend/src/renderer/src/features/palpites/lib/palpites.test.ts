@@ -4,15 +4,19 @@ import {
   blockedMessage,
   canCancel,
   canManage,
+  chipActive,
   cleanText,
   currentFor,
   defaultQuestion,
   errorMessage,
   formatPoints,
+  hasManageAction,
   hasStakePoints,
   isActive,
   lolAvailable,
+  manageActions,
   mergePalpite,
+  palpiteFromForm,
   parseStake,
   previewPayout,
   reconcileList,
@@ -171,7 +175,49 @@ describe('stake', () => {
   })
 })
 
+describe('palpiteFromForm', () => {
+  const form = {
+    question: ' Ganha?​ ',
+    a: 'Sim ',
+    b: ' Não',
+    mode: 'lol' as const,
+    windowSeconds: 60
+  }
+
+  it('textos limpos, a janela e o modo LoL quando dá', () => {
+    expect(palpiteFromForm(form, true)).toEqual({
+      problem: null,
+      input: {
+        question: 'Ganha?',
+        option_a: 'Sim',
+        option_b: 'Não',
+        mode: 'lol',
+        window_seconds: 60
+      }
+    })
+  })
+
+  it('sem o modo LoL disponível, vai manual', () => {
+    expect(palpiteFromForm(form, false).input?.mode).toBe('manual')
+  })
+
+  it('com erro, o motivo e nada para enviar', () => {
+    expect(palpiteFromForm({ ...form, b: 'sim' }, true)).toEqual({
+      problem: 'As duas opções precisam ser diferentes.',
+      input: null
+    })
+  })
+})
+
 describe('lista', () => {
+  it('chipActive: há palpite aberto ou travado na live', () => {
+    expect(chipActive(undefined, 'mugis')).toBe(false)
+    expect(chipActive([p()], 'mugis')).toBe(true)
+    expect(chipActive([p({ status: 'locked' })], 'mugis')).toBe(true)
+    expect(chipActive([p({ status: 'resolved' })], 'mugis')).toBe(false)
+    expect(chipActive([p()], 'outra')).toBe(false)
+  })
+
   it('currentFor: o ativo da live; senão o mais recente dela', () => {
     const old = p({ id: 'old', status: 'resolved', created_at: '2026-12-03T11:00:00Z' })
     const newer = p({ id: 'new', status: 'cancelled', created_at: '2026-12-03T11:30:00Z' })
@@ -216,6 +262,25 @@ describe('lista', () => {
     expect(canCancel(p(), 'bia', false)).toBe(false)
     expect(canCancel(p(), 'bia', true)).toBe(true)
     expect(canCancel(p(), undefined, true)).toBe(false)
+  })
+
+  it('manageActions: travar aberto, marcar no manual, cancelar como canCancel', () => {
+    expect(manageActions(p(), 'ana', false)).toEqual({ lock: true, resolve: true, cancel: true })
+    expect(manageActions(p({ status: 'locked' }), 'mugis', false)).toEqual({
+      lock: false,
+      resolve: true,
+      cancel: true
+    })
+    expect(manageActions(p(), 'bia', true)).toEqual({ lock: false, resolve: false, cancel: true })
+    const inGame = p({
+      mode: 'lol',
+      status: 'locked',
+      auto: { riot_id: 'M#BR1', state: 'in_game' }
+    })
+    const none = manageActions(inGame, 'ana', false)
+    expect(none).toEqual({ lock: false, resolve: false, cancel: false })
+    expect(hasManageAction(none)).toBe(false)
+    expect(hasManageAction({ ...none, cancel: true })).toBe(true)
   })
 
   it('canCancel no LoL: com a partida achada, só quem modera', () => {
