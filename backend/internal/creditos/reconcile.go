@@ -9,12 +9,15 @@ import (
 // Reconferência: a cada minuto, as recargas pendentes vencidas criadas nas
 // últimas 2 horas são consultadas no provedor. Cobre servidor fora do ar e
 // aviso perdido; depois da janela, só o aviso ou a consulta do dono. A
-// recarga que ficou sem cobrança (órfã) é alcançada por 7 dias e vira
-// failed na primeira conferência depois do prazo.
+// cripto pode ficar esperando a rede por dias: depois das 2 h, ela segue
+// sendo conferida por 7 dias, no máximo a cada 30 min (conferido_em). A
+// recarga que ficou sem cobrança (órfã) entra na mesma regra e vira failed
+// na primeira conferência depois do prazo.
 const (
 	reconcileEvery  = time.Minute
 	reconcileWindow = 2 * time.Hour
 	slowWindow      = 7 * 24 * time.Hour
+	slowEvery       = 30 * time.Minute
 	reconcileBatch  = 50
 )
 
@@ -42,12 +45,26 @@ func (s *Service) reconcile(ctx context.Context) {
 		log.Printf("[creditos] reconferência: %v", err)
 		return
 	}
-	for _, t := range due {
+	s.syncEach(ctx, due)
+}
+
+// syncEach confere cada recarga. A que deu erro também fica marcada como
+// conferida, para o espaçamento valer e a API não ser consultada a cada
+// rodada.
+func (s *Service) syncEach(ctx context.Context, list []TopUp) {
+	for _, t := range list {
 		if s.providers[t.Provider] == nil {
 			continue
 		}
 		if err := s.sync(ctx, t); err != nil {
 			log.Printf("[creditos] reconferir recarga %s: %v", t.ID, err)
+			s.touch(ctx, t.ID)
 		}
+	}
+}
+
+func (s *Service) touch(ctx context.Context, id string) {
+	if err := s.store.Touch(ctx, id, s.now()); err != nil {
+		log.Printf("[creditos] marcar conferência da recarga %s: %v", id, err)
 	}
 }

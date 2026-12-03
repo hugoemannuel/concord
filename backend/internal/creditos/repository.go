@@ -109,14 +109,17 @@ func (r *Repository) PendingOf(ctx context.Context, userID string) ([]TopUp, err
 		WHERE user_id = $1 AND status = 'pending' ORDER BY criado_em DESC`, userID)
 }
 
-// DuePending: pendentes cujo prazo passou, das mais velhas para as mais
-// novas (a reconferência): as criadas nas últimas 2 h e as sem cobrança
-// (órfãs) dos últimos 7 dias.
+// DuePending: pendentes cujo prazo passou (a reconferência): as criadas nas
+// últimas 2 h a cada rodada; as em cripto e as sem cobrança (órfãs), até 7
+// dias, no máximo a cada 30 min. A conferida há mais tempo vem antes.
 func (r *Repository) DuePending(ctx context.Context, now time.Time, limit int) ([]TopUp, error) {
 	return r.topUps(ctx, `SELECT `+topUpCols+` FROM creditos_recargas
 		WHERE status = 'pending' AND expira_em < $1
-			AND (criado_em > $2 OR (provedor_ref IS NULL AND criado_em > $3))
-		ORDER BY criado_em LIMIT $4`, now, now.Add(-reconcileWindow), now.Add(-slowWindow), limit)
+			AND (criado_em > $2 OR (
+				(provedor = 'nowpayments' OR provedor_ref IS NULL) AND criado_em > $3
+				AND (conferido_em IS NULL OR conferido_em < $4)))
+		ORDER BY conferido_em NULLS FIRST, criado_em LIMIT $5`,
+		now, now.Add(-reconcileWindow), now.Add(-slowWindow), now.Add(-slowEvery), limit)
 }
 
 func (r *Repository) topUps(ctx context.Context, sql string, args ...any) ([]TopUp, error) {

@@ -99,13 +99,32 @@ func (f *fakeStore) PendingOf(_ context.Context, userID string) ([]TopUp, error)
 	return f.filter(func(t TopUp) bool { return t.UserID == userID && t.Status == StatusPending }), nil
 }
 
+// checkedBefore: nunca conferida ou conferida antes de limit.
+func checkedBefore(t TopUp, limit time.Time) bool {
+	return t.CheckedAt == nil || t.CheckedAt.Before(limit)
+}
+
+// sortByCheck: a nunca conferida primeiro, depois a conferida há mais tempo
+// (ORDER BY conferido_em NULLS FIRST); a ordem de criação desempata.
+func sortByCheck(list []TopUp) {
+	sort.SliceStable(list, func(i, j int) bool {
+		a, b := list[i].CheckedAt, list[j].CheckedAt
+		if a == nil || b == nil {
+			return a == nil && b != nil
+		}
+		return a.Before(*b)
+	})
+}
+
 // DuePending: as mesmas regras do SQL do Repository.
 func (f *fakeStore) DuePending(_ context.Context, now time.Time, limit int) ([]TopUp, error) {
 	out := f.filter(func(t TopUp) bool {
 		recent := t.CreatedAt.After(now.Add(-reconcileWindow))
-		orphan := t.ProviderRef == "" && t.CreatedAt.After(now.Add(-slowWindow))
-		return t.Status == StatusPending && t.ExpiresAt.Before(now) && (recent || orphan)
+		slow := (t.Provider == ProviderNowPayments || t.ProviderRef == "") && t.CreatedAt.After(now.Add(-slowWindow)) &&
+			checkedBefore(t, now.Add(-slowEvery))
+		return t.Status == StatusPending && t.ExpiresAt.Before(now) && (recent || slow)
 	})
+	sortByCheck(out)
 	if len(out) > limit {
 		out = out[:limit]
 	}

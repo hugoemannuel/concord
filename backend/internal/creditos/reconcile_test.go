@@ -2,6 +2,7 @@ package creditos
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -27,6 +28,37 @@ func TestReconcileSoConfereAsVencidas(t *testing.T) {
 	if e.stripe.calls(fresh.ProviderRef) != 0 {
 		t.Fatal("recarga fora da janela não é reconferida")
 	}
+}
+
+// cryptoPending grava uma recarga pendente em cripto, já com o pagamento.
+func (e *env) cryptoPending(userID, id string) TopUp {
+	now := e.clock.now()
+	tu := TopUp{ID: id, UserID: userID, Provider: ProviderNowPayments, AmountCents: 1000, ExpiresAt: now.Add(cryptoTTL), CreatedAt: now}
+	_ = e.store.CreateTopUp(ctx, tu)
+	_ = e.store.SetCharge(ctx, id, "np_"+id, "", nil, tu.ExpiresAt)
+	saved, _ := e.store.TopUp(ctx, id)
+	return saved
+}
+
+func TestReconcileCriptoSegue7DiasACada30Min(t *testing.T) {
+	e := newEnv(false, true)
+	tu := e.cryptoPending(e.verified("u1"), "c1")
+	step := func(d time.Duration, want int) {
+		t.Helper()
+		e.clock.advance(d)
+		e.svc.reconcile(ctx)
+		if got := e.crypto.calls(tu.ProviderRef); got != want {
+			t.Fatalf("depois de +%v: %d consultas, quer %d", d, got, want)
+		}
+	}
+	step(3*time.Hour, 1)    // fora das 2 h do Stripe, ainda dentro dos 7 dias
+	step(10*time.Minute, 1) // conferida há 10 min
+	step(21*time.Minute, 2) // há 31 min
+	e.crypto.getErr = errors.New("fora do ar")
+	step(31*time.Minute, 3)
+	step(time.Minute, 3) // erro também conta como conferência: não martela a API
+	e.crypto.getErr = nil
+	step(8*24*time.Hour, 3) // passou dos 7 dias
 }
 
 func TestReconcilePulaProvedorDesligado(t *testing.T) {

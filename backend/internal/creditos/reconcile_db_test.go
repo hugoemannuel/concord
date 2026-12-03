@@ -72,6 +72,26 @@ func TestReconferenciaDB(t *testing.T) {
 		}
 	})
 
+	t.Run("cripto até 7 dias, a cada 30 min, conferida há mais tempo antes", func(t *testing.T) {
+		me := newDBUser(t, db)
+		touch := func(tu TopUp, ago time.Duration) {
+			if err := repo.Touch(ctx, tu.ID, base.Add(-ago)); err != nil {
+				t.Fatal(err)
+			}
+		}
+		never := dbTopUp(t, db, repo, me, ProviderNowPayments, base.Add(-3*time.Hour), true)
+		old := dbTopUp(t, db, repo, me, ProviderNowPayments, base.Add(-2*24*time.Hour), true)
+		touch(old, 2*time.Hour)
+		older := dbTopUp(t, db, repo, me, ProviderNowPayments, base.Add(-6*24*time.Hour), true)
+		touch(older, 31*time.Minute)
+		touch(dbTopUp(t, db, repo, me, ProviderNowPayments, base.Add(-3*time.Hour), true), 10*time.Minute) // conferida há pouco
+		dbTopUp(t, db, repo, me, ProviderNowPayments, base.Add(-8*24*time.Hour), true)                     // passou dos 7 dias
+		dbTopUp(t, db, repo, me, ProviderStripe, base.Add(-3*time.Hour), true)                             // Stripe: só 2 h
+		if due, err := repo.DuePending(ctx, base, 10); err != nil || !sameIDs(due, never, old, older) {
+			t.Fatalf("vencidas = %v, %v; quer %v", ids(due), err, ids([]TopUp{never, old, older}))
+		}
+	})
+
 	t.Run("órfã vencida é alcançada fora da janela e não conta", func(t *testing.T) {
 		me := newDBUser(t, db)
 		orphan := dbTopUp(t, db, repo, me, ProviderStripe, base.Add(-3*time.Hour), false)
