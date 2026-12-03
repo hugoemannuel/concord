@@ -62,7 +62,7 @@ func (c *Client) ActiveGame(ctx context.Context, platform, puuid string) (Game, 
 	if found, err := foundOr(err); !found {
 		return Game{}, false, err
 	}
-	g := Game{ID: out.GameID, PlatformID: out.PlatformID, LengthSeconds: out.GameLength}
+	g := Game{ID: out.GameID, PlatformID: out.PlatformID, QueueID: out.QueueID, GameType: out.GameType, LengthSeconds: out.GameLength}
 	if out.GameStartTime > 0 {
 		g.StartedAt = time.UnixMilli(out.GameStartTime)
 	}

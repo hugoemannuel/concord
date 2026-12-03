@@ -14,10 +14,14 @@ type Account struct {
 }
 
 // Game: a partida em andamento de alguém (spectator-v5). StartedAt fica
-// zero enquanto a partida carrega (a Riot manda gameStartTime 0).
+// zero enquanto a partida carrega (a Riot manda gameStartTime 0). QueueID
+// é a fila (gameQueueConfigId; 0 na personalizada) e GameType o tipo
+// (MATCHED_GAME, CUSTOM_GAME...).
 type Game struct {
 	ID            int64
 	PlatformID    string
+	QueueID       int
+	GameType      string
 	StartedAt     time.Time
 	LengthSeconds int
 }
@@ -70,6 +74,8 @@ type accountJSON struct {
 type gameJSON struct {
 	GameID        int64  `json:"gameId"`
 	PlatformID    string `json:"platformId"`
+	GameType      string `json:"gameType"`
+	QueueID       int    `json:"gameQueueConfigId"`
 	GameStartTime int64  `json:"gameStartTime"`
 	GameLength    int    `json:"gameLength"`
 }

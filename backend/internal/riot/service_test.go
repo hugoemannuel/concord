@@ -3,6 +3,7 @@ package riot
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -179,8 +180,8 @@ func TestFind(t *testing.T) {
 	ctx := context.Background()
 	st.accounts["u1"] = Account{UserID: "u1", RiotID: "Mugis#BR1", PUUID: "p-1", Platform: "br1"}
 	st.accounts["u2"] = Account{UserID: "u2", RiotID: "Outro#BR1", PUUID: "p-2", Platform: "br1"}
-	f.on("/br1/lol/spectator/v5/active-games/by-summoner/p-1", 200, `{"gameId":42,"platformId":"BR1","gameStartTime":1764790000000,"gameLength":61}`)
-	f.on("/br1/lol/spectator/v5/active-games/by-summoner/p-2", 200, `{"gameId":43,"platformId":"","gameStartTime":0,"gameLength":30}`)
+	f.on("/br1/lol/spectator/v5/active-games/by-summoner/p-1", 200, `{"gameId":42,"platformId":"BR1","gameType":"MATCHED_GAME","gameQueueConfigId":420,"gameStartTime":1764790000000,"gameLength":61}`)
+	f.on("/br1/lol/spectator/v5/active-games/by-summoner/p-2", 200, `{"gameId":43,"platformId":"","gameType":"MATCHED_GAME","gameQueueConfigId":450,"gameStartTime":0,"gameLength":30}`)
 
 	acc, ok, err := s.Account(ctx, "u1")
 	if err != nil || !ok || acc != (palpite.GameAccount{Label: "Mugis#BR1", PUUID: "p-1", Platform: "br1"}) {
@@ -190,11 +191,12 @@ func TestFind(t *testing.T) {
 		t.Fatalf("sem conta = %v %v", ok, err)
 	}
 	m, found, err := s.Find(ctx, acc)
-	if err != nil || !found || m.Ref != "BR1_42" || m.LengthSeconds != 61 || !m.StartedAt.Equal(time.UnixMilli(1764790000000)) {
+	if err != nil || !found || m.Ref != "BR1_42" || m.LengthSeconds != 61 || !m.StartedAt.Equal(time.UnixMilli(1764790000000)) ||
+		m.Queue != 420 || m.GameType != "MATCHED_GAME" || m.Unsupported {
 		t.Fatalf("partida = %+v %v %v", m, found, err)
 	}
 	m, found, err = s.Find(ctx, palpite.GameAccount{PUUID: "p-2", Platform: "br1"})
-	if err != nil || !found || m.Ref != "BR1_43" || !m.StartedAt.Equal(testNow.Add(-30*time.Second)) {
+	if err != nil || !found || m.Ref != "BR1_43" || !m.StartedAt.Equal(testNow.Add(-30*time.Second)) || m.Unsupported {
 		t.Fatalf("carregando = %+v %v %v", m, found, err)
 	}
 	if _, found, err := s.Find(ctx, palpite.GameAccount{PUUID: "p-3", Platform: "br1"}); err != nil || found {
@@ -202,6 +204,42 @@ func TestFind(t *testing.T) {
 	}
 	if _, found, err := s.Find(ctx, palpite.GameAccount{}); err != nil || found {
 		t.Fatalf("sem conta = %v %v", found, err)
+	}
+}
+
+// Só as filas cujo resultado sai no match-v5 servem para o modo
+// automático: a fila 3100 (vista no teste de ponta a ponta) e a partida
+// personalizada não aparecem lá, e o palpite ficaria preso 3 h.
+func TestFindFilaSemResultadoNoMatchV5(t *testing.T) {
+	s, _, f := newTestService(t)
+	ctx := context.Background()
+	game := func(queue int, gameType string) string {
+		return fmt.Sprintf(`{"gameId":7,"platformId":"BR1","gameType":%q,"gameQueueConfigId":%d,"gameStartTime":1764790000000,"gameLength":10}`, gameType, queue)
+	}
+	cases := []struct {
+		queue       int
+		gameType    string
+		unsupported bool
+	}{
+		{420, "MATCHED_GAME", false}, // ranqueada solo/duo
+		{440, "MATCHED_GAME", false}, // ranqueada flex
+		{400, "MATCHED_GAME", false}, // escolha alternada
+		{430, "MATCHED_GAME", false}, // às cegas
+		{490, "MATCHED_GAME", false}, // partida rápida
+		{450, "MATCHED_GAME", false}, // ARAM
+		{700, "MATCHED_GAME", false}, // Clash
+		{3100, "MATCHED_GAME", true},
+		{0, "CUSTOM_GAME", true},
+		{420, "CUSTOM_GAME", true},
+		{1700, "MATCHED_GAME", true}, // Arena (outro mapa)
+	}
+	for i, c := range cases {
+		puuid := fmt.Sprintf("q-%d", i)
+		f.on("/br1/lol/spectator/v5/active-games/by-summoner/"+puuid, 200, game(c.queue, c.gameType))
+		m, found, err := s.Find(ctx, palpite.GameAccount{PUUID: puuid, Platform: "br1"})
+		if err != nil || !found || m.Queue != c.queue || m.GameType != c.gameType || m.Unsupported != c.unsupported {
+			t.Errorf("fila %d %s = %+v %v %v", c.queue, c.gameType, m, found, err)
+		}
 	}
 }
 

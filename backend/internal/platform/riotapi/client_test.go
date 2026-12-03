@@ -75,11 +75,12 @@ func TestAccountByRiotID(t *testing.T) {
 
 func TestActiveGame(t *testing.T) {
 	f := newFakeRiot(t)
-	f.routes["/lol/spectator/v5/active-games/by-summoner/p-1"] = body(200, `{"gameId":123,"platformId":"BR1","gameStartTime":1764775200000,"gameLength":95}`)
+	f.routes["/lol/spectator/v5/active-games/by-summoner/p-1"] = body(200, `{"gameId":123,"platformId":"BR1","gameType":"MATCHED_GAME","gameQueueConfigId":420,"gameStartTime":1764775200000,"gameLength":95}`)
 	f.routes["/lol/spectator/v5/active-games/by-summoner/p-2"] = body(200, `{"gameId":124,"platformId":"BR1","gameStartTime":0,"gameLength":0}`)
 	c := f.client()
 	g, ok, err := c.ActiveGame(context.Background(), "br1", "p-1")
-	if err != nil || !ok || g.ID != 123 || g.PlatformID != "BR1" || g.LengthSeconds != 95 || !g.StartedAt.Equal(time.UnixMilli(1764775200000)) {
+	if err != nil || !ok || g.ID != 123 || g.PlatformID != "BR1" || g.LengthSeconds != 95 || !g.StartedAt.Equal(time.UnixMilli(1764775200000)) ||
+		g.QueueID != 420 || g.GameType != "MATCHED_GAME" {
 		t.Fatalf("partida = %+v, %v, %v", g, ok, err)
 	}
 	if f.hosts[0] != "br1" {
