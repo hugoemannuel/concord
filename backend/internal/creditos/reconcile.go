@@ -60,12 +60,13 @@ func (s *Service) reconcile(ctx context.Context) {
 	s.syncEach(ctx, paid)
 }
 
-// syncEach confere cada recarga. A que deu erro também fica marcada como
-// conferida, para o espaçamento valer e a API não ser consultada a cada
-// rodada.
+// syncEach confere cada recarga. A que deu erro, e a de provedor desligado,
+// também fica marcada como conferida: o espaçamento vale, a API não é
+// consultada a cada rodada e a fila não empaca nas mesmas recargas.
 func (s *Service) syncEach(ctx context.Context, list []TopUp) {
 	for _, t := range list {
 		if s.providers[t.Provider] == nil {
+			s.touch(ctx, t.ID)
 			continue
 		}
 		if err := s.sync(ctx, t); err != nil {

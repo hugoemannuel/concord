@@ -87,6 +87,30 @@ func TestVarreduraDasPagasPegaEstornoSemAviso(t *testing.T) {
 	}
 }
 
+func TestVarreduraNaoEmpacaEmProvedorDesligado(t *testing.T) {
+	e := newEnv(true, false)
+	me := e.verified("u1")
+	for i := range settledBatch {
+		id := "np" + string(rune('a'+i))
+		_ = e.store.CreateTopUp(ctx, TopUp{ID: id, UserID: me, Provider: ProviderNowPayments, AmountCents: 1000, CreatedAt: t0})
+		tu := e.store.topUps[id]
+		tu.Status, tu.PaidAt = StatusPaid, &t0
+		e.store.topUps[id] = tu
+	}
+	e.clock.advance(time.Minute)
+	tu := e.pendingTopUp(t, me)
+	e.stripe.set(tu.ProviderRef, paidFor(tu))
+	if err := e.svc.SyncByProviderRef(ctx, ProviderStripe, tu.ProviderRef); err != nil {
+		t.Fatal(err)
+	}
+	e.clock.advance(25 * time.Hour)
+	e.svc.reconcile(ctx) // as 20 da cripto (desligada) vêm antes
+	e.svc.reconcile(ctx)
+	if got := e.stripe.calls(tu.ProviderRef); got != 2 {
+		t.Fatalf("a paga no Stripe ficou de fora da varredura: %d consultas", got)
+	}
+}
+
 func TestReconcilePulaProvedorDesligado(t *testing.T) {
 	e := newEnv(true, false)
 	tu := e.pendingTopUp(t, e.verified("u1"))
