@@ -4,6 +4,7 @@ import { useCallStore } from '../../call/store/callStore'
 import { useGuestSessionStore } from '../../guests/store/guestSessionStore'
 import { useRiotStore } from '../../riot/store/riotStore'
 import { usePalpiteEvents } from '../hooks/usePalpiteEvents'
+import { followCall } from '../store/palpitesCall'
 import { reloadOnReconnect } from '../store/palpitesReconnect'
 import { usePalpitesStore } from '../store/palpitesStore'
 
@@ -42,11 +43,7 @@ function PalpitesGate(): null {
     return reloadOnReconnect(() => useCallStore.getState().callId)
   }, [logged])
 
-  useEffect(() => {
-    if (!logged || !enabled || !callId) return
-    void usePalpitesStore.getState().load(callId)
-    return () => usePalpitesStore.getState().forgetCall(callId)
-  }, [logged, enabled, callId])
+  useEffect(() => followCall(callId, logged && enabled), [logged, enabled, callId])
 
   return null
 }
