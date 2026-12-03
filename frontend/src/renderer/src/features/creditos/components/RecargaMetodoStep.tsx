@@ -13,7 +13,7 @@ function RecargaMetodoStep({
   error,
   onChoose
 }: {
-  error: string | null
+  error?: string | null
   onChoose(method: CreditsProvider): void
 }): React.JSX.Element {
   return (
