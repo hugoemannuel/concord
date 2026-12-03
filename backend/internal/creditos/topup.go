@@ -1,0 +1,146 @@
+package creditos
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log"
+	"time"
+
+	"github.com/google/uuid"
+)
+
+// Prazos da recarga na tela. O Stripe recebe um minuto a mais (ele exige no
+// mínimo 30 pelo relógio dele); na cripto vale o prazo que a NOWPayments
+// devolver.
+const (
+	stripeTTL       = 30 * time.Minute
+	stripeSlack     = time.Minute
+	cryptoTTL       = 60 * time.Minute
+	defaultProvider = ProviderStripe
+)
+
+// CreateInput: o pedido de recarga. Provider vazio vale stripe; Coin só na
+// cripto.
+type CreateInput struct {
+	AmountCents int    `json:"amount_cents"`
+	Provider    string `json:"provider"`
+	Coin        string `json:"coin"`
+}
+
+// NotEligibleError: a conta não pode recarregar; Reason é o motivo da tela
+// (bot, guest, email). errors.Is(err, ErrNotEligible) vale.
+type NotEligibleError struct{ Reason string }
+
+func (e *NotEligibleError) Error() string        { return ErrNotEligible.Error() + ": " + e.Reason }
+func (e *NotEligibleError) Is(target error) bool { return target == ErrNotEligible }
+
+// BlockedReason: o motivo de um ErrNotEligible ("" para outros erros).
+func BlockedReason(err error) string {
+	var ne *NotEligibleError
+	if errors.As(err, &ne) {
+		return ne.Reason
+	}
+	return ""
+}
+
+// blockedReason: bot, convidado e e-mail não confirmado, nessa ordem.
+func blockedReason(a Account) string {
+	switch {
+	case a.IsBot:
+		return BlockedBot
+	case a.IsGuest:
+		return BlockedGuest
+	case !a.EmailVerified:
+		return BlockedEmail
+	}
+	return ""
+}
+
+// CreateTopUp valida o pedido, grava a recarga pendente e cria a cobrança
+// no provedor. Se o provedor falhar, a recarga vira failed (nunca fica
+// pendente sem cobrança) e o erro volta.
+func (s *Service) CreateTopUp(ctx context.Context, userID string, in CreateInput) (TopUp, error) {
+	name := in.Provider
+	if name == "" {
+		name = defaultProvider
+	}
+	p := s.providers[name]
+	if p == nil {
+		return TopUp{}, ErrProviderOff
+	}
+	if err := s.validate(ctx, userID, name, in); err != nil {
+		return TopUp{}, err
+	}
+	now := s.now()
+	t := TopUp{ID: uuid.NewString(), UserID: userID, Provider: name, AmountCents: in.AmountCents, Status: StatusPending, CreatedAt: now}
+	t.ExpiresAt = now.Add(ttlOf(name))
+	if err := s.store.CreateTopUp(ctx, t); err != nil {
+		return TopUp{}, err
+	}
+	ch, err := p.CreateCharge(ctx, s.chargeRequest(t, in.Coin))
+	if err != nil {
+		return TopUp{}, s.fail(ctx, t, err)
+	}
+	if !ch.ExpiresAt.IsZero() {
+		t.ExpiresAt = ch.ExpiresAt
+	}
+	if err := s.store.SetCharge(ctx, t.ID, ch.Ref, ch.URL, ch.Pay, t.ExpiresAt); err != nil {
+		return TopUp{}, s.fail(ctx, t, err)
+	}
+	t.ProviderRef, t.URL, t.Pay = ch.Ref, ch.URL, ch.Pay
+	return t, nil
+}
+
+// validate: valor, conta, pendentes e, na cripto, moeda e mínimo.
+func (s *Service) validate(ctx context.Context, userID, provider string, in CreateInput) error {
+	if !ValidAmount(in.AmountCents) {
+		return ErrInvalidAmount
+	}
+	acc, err := s.store.Account(ctx, userID)
+	if err != nil {
+		return err
+	}
+	if reason := blockedReason(acc); reason != "" {
+		return &NotEligibleError{Reason: reason}
+	}
+	n, err := s.store.CountPending(ctx, userID)
+	if err != nil {
+		return err
+	}
+	if n >= MaxPending {
+		return ErrTooManyPending
+	}
+	if provider == ProviderNowPayments {
+		return s.checkCoin(ctx, in.Coin, in.AmountCents)
+	}
+	return nil
+}
+
+func ttlOf(provider string) time.Duration {
+	if provider == ProviderNowPayments {
+		return cryptoTTL
+	}
+	return stripeTTL
+}
+
+func (s *Service) chargeRequest(t TopUp, coin string) ChargeRequest {
+	r := ChargeRequest{
+		TopUpID: t.ID, AmountCents: t.AmountCents, ExpiresAt: t.ExpiresAt, Coin: coin,
+		SuccessURL: s.appURL + "/creditos/retorno?recarga=" + t.ID,
+		CancelURL:  s.appURL + "/creditos/retorno?cancelada=1",
+	}
+	if t.Provider == ProviderStripe {
+		r.ExpiresAt = r.ExpiresAt.Add(stripeSlack)
+		r.Coin = ""
+	}
+	return r
+}
+
+// fail marca a recarga como failed e devolve o erro da criação.
+func (s *Service) fail(ctx context.Context, t TopUp, cause error) error {
+	if _, err := s.store.Commit(ctx, t.ID, StatusPending, Change{Status: StatusFailed}); err != nil {
+		log.Printf("[creditos] marcar recarga %s como falha: %v", t.ID, err)
+	}
+	return fmt.Errorf("criar cobrança (%s): %w", t.Provider, cause)
+}

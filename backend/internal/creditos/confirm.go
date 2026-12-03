@@ -1,0 +1,107 @@
+package creditos
+
+import (
+	"context"
+	"errors"
+	"log"
+	"time"
+)
+
+// checkEvery: a consulta do dono reconfere no provedor no máximo uma vez
+// nesse intervalo.
+const checkEvery = 10 * time.Second
+
+// SyncByProviderRef: o aviso de um provedor sobre uma cobrança. Referência
+// que não é de nenhuma recarga só vai para o log.
+func (s *Service) SyncByProviderRef(ctx context.Context, provider, ref string) error {
+	t, err := s.store.TopUpByProviderRef(ctx, provider, ref)
+	if errors.Is(err, ErrNotFound) {
+		log.Printf("[creditos] cobrança %s/%s que não é de nenhuma recarga", provider, ref)
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	return s.sync(ctx, t)
+}
+
+// SyncByPaymentRef: aviso de estorno ou disputa, que cita o pagamento.
+func (s *Service) SyncByPaymentRef(ctx context.Context, ref string) error {
+	t, err := s.store.TopUpByPaymentRef(ctx, ref)
+	if errors.Is(err, ErrNotFound) {
+		log.Printf("[creditos] pagamento %s que não é de nenhuma recarga", ref)
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	return s.sync(ctx, t)
+}
+
+// TopUpStatus: a recarga para o dono. Pendente e sem conferência nos
+// últimos 10 s, reconfere no provedor antes (rede de segurança se o aviso
+// se perder); provedor fora do ar só vai para o log.
+func (s *Service) TopUpStatus(ctx context.Context, userID, id string) (TopUp, error) {
+	t, err := s.store.TopUp(ctx, id)
+	if err != nil {
+		return TopUp{}, err
+	}
+	if t.UserID == "" || t.UserID != userID {
+		return TopUp{}, ErrNotFound
+	}
+	if t.Status != StatusPending || (t.CheckedAt != nil && s.now().Sub(*t.CheckedAt) < checkEvery) {
+		return t, nil
+	}
+	if err := s.sync(ctx, t); err != nil {
+		log.Printf("[creditos] conferir recarga %s: %v", t.ID, err)
+		return t, nil
+	}
+	return s.store.TopUp(ctx, id)
+}
+
+// sync consulta a cobrança no provedor e aplica o que mudou (Plan +
+// Commit), uma recarga por vez. Se outra confirmação aplicou antes
+// (ErrStale), relê a recarga e tenta mais uma vez. Erro do provedor ou do
+// banco volta (o webhook responde 500 para o provedor tentar de novo).
+func (s *Service) sync(ctx context.Context, t TopUp) error {
+	unlock := s.locks.lock(t.ID)
+	defer unlock()
+	p := s.providers[t.Provider]
+	if p == nil {
+		return ErrProviderOff
+	}
+	if t.ProviderRef == "" {
+		return nil
+	}
+	st, err := p.GetCharge(ctx, t.ProviderRef)
+	if err != nil {
+		return err
+	}
+	res, err := s.apply(ctx, t, st)
+	if errors.Is(err, ErrStale) {
+		if t, err = s.store.TopUp(ctx, t.ID); err != nil {
+			return err
+		}
+		res, err = s.apply(ctx, t, st)
+	}
+	if err != nil {
+		return err
+	}
+	s.publish(t.ID, res)
+	return s.store.Touch(ctx, t.ID, s.now())
+}
+
+// apply: o plano da mudança e o Commit. Cobrança que não bate com a
+// recarga só vai para o log.
+func (s *Service) apply(ctx context.Context, t TopUp, st ChargeState) (Committed, error) {
+	have, err := s.store.EntryKeys(ctx, t.ID)
+	if err != nil {
+		return Committed{}, err
+	}
+	c, ok := Plan(t, st, have)
+	if !ok {
+		log.Printf("[creditos] cobrança %s não bate com a recarga %s", t.ProviderRef, t.ID)
+		return Committed{}, nil
+	}
+	return s.store.Commit(ctx, t.ID, t.Status, c)
+}
