@@ -57,9 +57,20 @@ func blockedReason(a Account) string {
 	return ""
 }
 
+// saveTimeout: prazo para gravar o resultado da cobrança depois que o
+// pedido de quem recarrega já acabou.
+const saveTimeout = 5 * time.Second
+
+// detached: um contexto que não morre com o pedido (a pessoa fechou a
+// janela durante a chamada ao provedor), com prazo curto.
+func detached(ctx context.Context) (context.Context, context.CancelFunc) {
+	return context.WithTimeout(context.WithoutCancel(ctx), saveTimeout)
+}
+
 // CreateTopUp valida o pedido, grava a recarga pendente e cria a cobrança
 // no provedor. Se o provedor falhar, a recarga vira failed (nunca fica
-// pendente sem cobrança) e o erro volta.
+// pendente sem cobrança) e o erro volta. A cobrança e a falha são gravadas
+// mesmo se o pedido for cancelado no meio da chamada ao provedor.
 func (s *Service) CreateTopUp(ctx context.Context, userID string, in CreateInput) (TopUp, error) {
 	name := in.Provider
 	if name == "" {
@@ -79,14 +90,16 @@ func (s *Service) CreateTopUp(ctx context.Context, userID string, in CreateInput
 		return TopUp{}, err
 	}
 	ch, err := p.CreateCharge(ctx, s.chargeRequest(t, in.Coin))
+	save, cancel := detached(ctx)
+	defer cancel()
 	if err != nil {
-		return TopUp{}, s.fail(ctx, t, err)
+		return TopUp{}, s.fail(save, t, err)
 	}
 	if !ch.ExpiresAt.IsZero() {
 		t.ExpiresAt = ch.ExpiresAt
 	}
-	if err := s.store.SetCharge(ctx, t.ID, ch.Ref, ch.URL, ch.Pay, t.ExpiresAt); err != nil {
-		return TopUp{}, s.fail(ctx, t, err)
+	if err := s.store.SetCharge(save, t.ID, ch.Ref, ch.URL, ch.Pay, t.ExpiresAt); err != nil {
+		return TopUp{}, s.fail(save, t, err)
 	}
 	t.ProviderRef, t.URL, t.Pay = ch.Ref, ch.URL, ch.Pay
 	return t, nil
@@ -104,7 +117,7 @@ func (s *Service) validate(ctx context.Context, userID, provider string, in Crea
 	if reason := blockedReason(acc); reason != "" {
 		return &NotEligibleError{Reason: reason}
 	}
-	n, err := s.store.CountPending(ctx, userID)
+	n, err := s.store.CountPending(ctx, userID, s.now())
 	if err != nil {
 		return err
 	}

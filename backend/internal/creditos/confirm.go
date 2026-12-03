@@ -71,7 +71,7 @@ func (s *Service) sync(ctx context.Context, t TopUp) error {
 		return ErrProviderOff
 	}
 	if t.ProviderRef == "" {
-		return nil
+		return s.failOrphan(ctx, t)
 	}
 	st, err := p.GetCharge(ctx, t.ProviderRef)
 	if err != nil {
@@ -83,6 +83,24 @@ func (s *Service) sync(ctx context.Context, t TopUp) error {
 			return err
 		}
 		res, err = s.apply(ctx, t, st)
+	}
+	if err != nil {
+		return err
+	}
+	s.publish(t.ID, res)
+	return s.store.Touch(ctx, t.ID, s.now())
+}
+
+// failOrphan: recarga pendente sem cobrança no provedor (a gravação se
+// perdeu no meio da criação). Passado o prazo, ela vira failed; antes,
+// segue esperando (a criação pode estar em andamento).
+func (s *Service) failOrphan(ctx context.Context, t TopUp) error {
+	if t.Status != StatusPending || s.now().Before(t.ExpiresAt) {
+		return nil
+	}
+	res, err := s.store.Commit(ctx, t.ID, StatusPending, Change{Status: StatusFailed})
+	if errors.Is(err, ErrStale) {
+		return nil
 	}
 	if err != nil {
 		return err

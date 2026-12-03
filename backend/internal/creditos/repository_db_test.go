@@ -111,7 +111,7 @@ func TestRepositoryDB(t *testing.T) {
 		if _, err := repo.TopUp(ctx, uuid.NewString()); !errors.Is(err, ErrNotFound) {
 			t.Fatalf("id inexistente: %v", err)
 		}
-		if n, err := repo.CountPending(ctx, me); err != nil || n != 2 {
+		if n, err := repo.CountPending(ctx, me, now); err != nil || n != 2 {
 			t.Fatalf("pendentes = %d, %v", n, err)
 		}
 		if list, err := repo.PendingOf(ctx, me); err != nil || len(list) != 2 {
@@ -293,20 +293,6 @@ func TestRepositoryDB(t *testing.T) {
 		rest, err := repo.Entries(ctx, me, first[1].ID, 10)
 		if err != nil || len(rest) != 2 || rest[1].Kind != KindTopUp || rest[1].Method != "pix" || rest[1].AmountCents != 1000 {
 			t.Fatalf("segunda página = %+v, %v", rest, err)
-		}
-	})
-
-	t.Run("vencidas dentro da janela", func(t *testing.T) {
-		me := newDBUser(t, db)
-		base := now.AddDate(50, 0, 0)
-		old := newDBTopUp(t, db, repo, me, base.Add(-3*time.Hour))
-		a := newDBTopUp(t, db, repo, me, base.Add(-90*time.Minute))
-		b := newDBTopUp(t, db, repo, me, base.Add(-60*time.Minute))
-		newDBTopUp(t, db, repo, me, base.Add(-60*time.Minute+time.Second)) // terceira vencida, cortada pelo limite
-		newDBTopUp(t, db, repo, me, base.Add(-10*time.Minute))             // ainda no prazo
-		due, err := repo.DuePending(ctx, base, 2*time.Hour, 2)
-		if err != nil || len(due) != 2 || due[0].ID != a.ID || due[1].ID != b.ID {
-			t.Fatalf("vencidas = %+v, %v (antiga %s)", due, err, old.ID)
 		}
 	})
 

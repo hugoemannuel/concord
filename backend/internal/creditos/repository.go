@@ -94,9 +94,12 @@ func (r *Repository) TopUpByPaymentRef(ctx context.Context, ref string) (TopUp, 
 	return scanTopUp(r.db.QueryRow(ctx, `SELECT `+topUpCols+` FROM creditos_recargas WHERE pagamento_ref = $1`, ref))
 }
 
-func (r *Repository) CountPending(ctx context.Context, userID string) (int, error) {
+// CountPending: as pendentes da pessoa ainda no prazo (a vencida, mesmo sem
+// conferir, não trava uma recarga nova).
+func (r *Repository) CountPending(ctx context.Context, userID string, now time.Time) (int, error) {
 	var n int
-	err := r.db.QueryRow(ctx, `SELECT COUNT(*) FROM creditos_recargas WHERE user_id = $1 AND status = 'pending'`, userID).Scan(&n)
+	err := r.db.QueryRow(ctx, `SELECT COUNT(*) FROM creditos_recargas
+		WHERE user_id = $1 AND status = 'pending' AND expira_em > $2`, userID, now).Scan(&n)
 	return n, err
 }
 
@@ -106,12 +109,14 @@ func (r *Repository) PendingOf(ctx context.Context, userID string) ([]TopUp, err
 		WHERE user_id = $1 AND status = 'pending' ORDER BY criado_em DESC`, userID)
 }
 
-// DuePending: pendentes cujo prazo passou, criadas dentro da janela, das
-// mais velhas para as mais novas (a reconferência).
-func (r *Repository) DuePending(ctx context.Context, now time.Time, window time.Duration, limit int) ([]TopUp, error) {
+// DuePending: pendentes cujo prazo passou, das mais velhas para as mais
+// novas (a reconferência): as criadas nas últimas 2 h e as sem cobrança
+// (órfãs) dos últimos 7 dias.
+func (r *Repository) DuePending(ctx context.Context, now time.Time, limit int) ([]TopUp, error) {
 	return r.topUps(ctx, `SELECT `+topUpCols+` FROM creditos_recargas
-		WHERE status = 'pending' AND expira_em < $1 AND criado_em > $2
-		ORDER BY criado_em LIMIT $3`, now, now.Add(-window), limit)
+		WHERE status = 'pending' AND expira_em < $1
+			AND (criado_em > $2 OR (provedor_ref IS NULL AND criado_em > $3))
+		ORDER BY criado_em LIMIT $4`, now, now.Add(-reconcileWindow), now.Add(-slowWindow), limit)
 }
 
 func (r *Repository) topUps(ctx context.Context, sql string, args ...any) ([]TopUp, error) {

@@ -15,9 +15,9 @@ type store interface {
 	TopUp(ctx context.Context, id string) (TopUp, error)
 	TopUpByProviderRef(ctx context.Context, provider, ref string) (TopUp, error)
 	TopUpByPaymentRef(ctx context.Context, ref string) (TopUp, error)
-	CountPending(ctx context.Context, userID string) (int, error)
+	CountPending(ctx context.Context, userID string, now time.Time) (int, error)
 	PendingOf(ctx context.Context, userID string) ([]TopUp, error)
-	DuePending(ctx context.Context, now time.Time, window time.Duration, limit int) ([]TopUp, error)
+	DuePending(ctx context.Context, now time.Time, limit int) ([]TopUp, error)
 	Touch(ctx context.Context, id string, at time.Time) error
 	EntryKeys(ctx context.Context, topUpID string) (map[string]bool, error)
 	Commit(ctx context.Context, topUpID string, from Status, c Change) (Committed, error)

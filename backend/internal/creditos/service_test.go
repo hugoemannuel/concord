@@ -129,7 +129,7 @@ func TestProvedorForaAoCriar(t *testing.T) {
 	if err == nil || errors.Is(err, ErrNotFound) {
 		t.Fatalf("erro = %v", err)
 	}
-	if n, _ := e.store.CountPending(ctx, me); n != 0 {
+	if n, _ := e.store.CountPending(ctx, me, e.clock.now()); n != 0 {
 		t.Fatalf("sobrou %d pendente", n)
 	}
 	for _, tu := range e.store.topUps {
@@ -187,7 +187,7 @@ func TestMinimoRecusadoPeloProvedorFalhaARecarga(t *testing.T) {
 	if !errors.Is(err, ErrBelowMinimum) {
 		t.Fatalf("erro = %v", err)
 	}
-	if n, _ := e.store.CountPending(ctx, me); n != 0 {
+	if n, _ := e.store.CountPending(ctx, me, e.clock.now()); n != 0 {
 		t.Fatalf("sobrou %d pendente", n)
 	}
 }

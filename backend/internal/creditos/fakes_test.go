@@ -42,7 +42,11 @@ func (f *fakeStore) CreateTopUp(_ context.Context, t TopUp) error {
 	return nil
 }
 
-func (f *fakeStore) SetCharge(_ context.Context, id, ref, url string, pay *PayInfo, expiresAt time.Time) error {
+// SetCharge e Commit falham com o contexto cancelado, como o pgx.
+func (f *fakeStore) SetCharge(c context.Context, id, ref, url string, pay *PayInfo, expiresAt time.Time) error {
+	if err := c.Err(); err != nil {
+		return err
+	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	t := f.topUps[id]
@@ -87,17 +91,20 @@ func (f *fakeStore) filter(match func(TopUp) bool) []TopUp {
 	return out
 }
 
-func (f *fakeStore) CountPending(_ context.Context, userID string) (int, error) {
-	return len(f.filter(func(t TopUp) bool { return t.UserID == userID && t.Status == StatusPending })), nil
+func (f *fakeStore) CountPending(_ context.Context, userID string, now time.Time) (int, error) {
+	return len(f.filter(func(t TopUp) bool { return t.UserID == userID && t.Status == StatusPending && t.ExpiresAt.After(now) })), nil
 }
 
 func (f *fakeStore) PendingOf(_ context.Context, userID string) ([]TopUp, error) {
 	return f.filter(func(t TopUp) bool { return t.UserID == userID && t.Status == StatusPending }), nil
 }
 
-func (f *fakeStore) DuePending(_ context.Context, now time.Time, window time.Duration, limit int) ([]TopUp, error) {
+// DuePending: as mesmas regras do SQL do Repository.
+func (f *fakeStore) DuePending(_ context.Context, now time.Time, limit int) ([]TopUp, error) {
 	out := f.filter(func(t TopUp) bool {
-		return t.Status == StatusPending && t.ExpiresAt.Before(now) && t.CreatedAt.After(now.Add(-window))
+		recent := t.CreatedAt.After(now.Add(-reconcileWindow))
+		orphan := t.ProviderRef == "" && t.CreatedAt.After(now.Add(-slowWindow))
+		return t.Status == StatusPending && t.ExpiresAt.Before(now) && (recent || orphan)
 	})
 	if len(out) > limit {
 		out = out[:limit]
@@ -135,7 +142,10 @@ func (f *fakeStore) hasKey(key string) bool {
 	return false
 }
 
-func (f *fakeStore) Commit(_ context.Context, topUpID string, from Status, c Change) (Committed, error) {
+func (f *fakeStore) Commit(cx context.Context, topUpID string, from Status, c Change) (Committed, error) {
+	if err := cx.Err(); err != nil {
+		return Committed{}, err
+	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	t, ok := f.topUps[topUpID]

@@ -17,6 +17,8 @@ type fakeProvider struct {
 	pay       *PayInfo
 	created   []ChargeRequest
 	gets      map[string]int
+	// onCreate roda durante o CreateCharge (ex.: o pedido HTTP é cancelado).
+	onCreate func()
 }
 
 func newFakeProvider() *fakeProvider {
@@ -27,6 +29,9 @@ func (p *fakeProvider) CreateCharge(_ context.Context, r ChargeRequest) (Charge,
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.created = append(p.created, r)
+	if p.onCreate != nil {
+		p.onCreate()
+	}
 	if p.createErr != nil {
 		return Charge{}, p.createErr
 	}
