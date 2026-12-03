@@ -24,7 +24,7 @@ func dbTopUp(t *testing.T, db *pgxpool.Pool, repo *Repository, userID, provider 
 	})
 	if ref {
 		tu.ProviderRef = "ref_" + tu.ID
-		if err := repo.SetCharge(ctx, tu.ID, tu.ProviderRef, "", nil, tu.ExpiresAt); err != nil {
+		if err := repo.SetCharge(ctx, tu.ID, Charge{Ref: tu.ProviderRef, ExpiresAt: tu.ExpiresAt}); err != nil {
 			t.Fatal(err)
 		}
 	}

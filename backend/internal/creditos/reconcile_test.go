@@ -35,7 +35,7 @@ func (e *env) cryptoPending(userID, id string) TopUp {
 	now := e.clock.now()
 	tu := TopUp{ID: id, UserID: userID, Provider: ProviderNowPayments, AmountCents: 1000, ExpiresAt: now.Add(cryptoTTL), CreatedAt: now}
 	_ = e.store.CreateTopUp(ctx, tu)
-	_ = e.store.SetCharge(ctx, id, "np_"+id, "", nil, tu.ExpiresAt)
+	_ = e.store.SetCharge(ctx, id, Charge{Ref: "np_" + id, ExpiresAt: tu.ExpiresAt})
 	saved, _ := e.store.TopUp(ctx, id)
 	return saved
 }

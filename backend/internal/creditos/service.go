@@ -11,7 +11,7 @@ import (
 type store interface {
 	Account(ctx context.Context, userID string) (Account, error)
 	CreateTopUp(ctx context.Context, t TopUp) error
-	SetCharge(ctx context.Context, id, ref, url string, pay *PayInfo, expiresAt time.Time) error
+	SetCharge(ctx context.Context, id string, ch Charge) error
 	TopUp(ctx context.Context, id string) (TopUp, error)
 	TopUpByProviderRef(ctx context.Context, provider, ref string) (TopUp, error)
 	TopUpByPaymentRef(ctx context.Context, ref string) (TopUp, error)

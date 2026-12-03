@@ -98,7 +98,8 @@ func (s *Service) CreateTopUp(ctx context.Context, userID string, in CreateInput
 	if !ch.ExpiresAt.IsZero() {
 		t.ExpiresAt = ch.ExpiresAt
 	}
-	if err := s.store.SetCharge(save, t.ID, ch.Ref, ch.URL, ch.Pay, t.ExpiresAt); err != nil {
+	ch.ExpiresAt = t.ExpiresAt
+	if err := s.store.SetCharge(save, t.ID, ch); err != nil {
 		return TopUp{}, s.fail(save, t, err)
 	}
 	t.ProviderRef, t.URL, t.Pay = ch.Ref, ch.URL, ch.Pay

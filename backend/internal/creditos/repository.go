@@ -59,11 +59,12 @@ func (r *Repository) CreateTopUp(ctx context.Context, t TopUp) error {
 	return err
 }
 
-// SetCharge grava a cobrança criada no provedor.
-func (r *Repository) SetCharge(ctx context.Context, id, ref, url string, pay *PayInfo, expiresAt time.Time) error {
+// SetCharge grava a cobrança criada no provedor (ch.ExpiresAt é o prazo
+// final da recarga).
+func (r *Repository) SetCharge(ctx context.Context, id string, ch Charge) error {
 	_, err := r.db.Exec(ctx, `
 		UPDATE creditos_recargas SET provedor_ref = $2, url = $3, pay = $4, expira_em = $5 WHERE id = $1`,
-		id, ref, url, pay, expiresAt)
+		id, ch.Ref, ch.URL, ch.Pay, ch.ExpiresAt)
 	return err
 }
 

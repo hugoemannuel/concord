@@ -43,14 +43,14 @@ func (f *fakeStore) CreateTopUp(_ context.Context, t TopUp) error {
 }
 
 // SetCharge e Commit falham com o contexto cancelado, como o pgx.
-func (f *fakeStore) SetCharge(c context.Context, id, ref, url string, pay *PayInfo, expiresAt time.Time) error {
+func (f *fakeStore) SetCharge(c context.Context, id string, ch Charge) error {
 	if err := c.Err(); err != nil {
 		return err
 	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	t := f.topUps[id]
-	t.ProviderRef, t.URL, t.Pay, t.ExpiresAt = ref, url, pay, expiresAt
+	t.ProviderRef, t.URL, t.Pay, t.ExpiresAt = ch.Ref, ch.URL, ch.Pay, ch.ExpiresAt
 	f.topUps[id] = t
 	return nil
 }

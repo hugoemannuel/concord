@@ -85,7 +85,7 @@ func TestRepositoryDB(t *testing.T) {
 		tu := newDBTopUp(t, db, repo, me, now)
 		exp := now.Add(31 * time.Minute)
 		pay := &PayInfo{Amount: "11.12345678", Currency: "usdtbsc", Address: "0xabc", Network: "bsc"}
-		if err := repo.SetCharge(ctx, tu.ID, "cs_"+tu.ID, "https://pagar/x", pay, exp); err != nil {
+		if err := repo.SetCharge(ctx, tu.ID, Charge{Ref: "cs_" + tu.ID, URL: "https://pagar/x", Pay: pay, ExpiresAt: exp}); err != nil {
 			t.Fatal(err)
 		}
 		got, err := repo.TopUp(ctx, tu.ID)
@@ -102,7 +102,7 @@ func TestRepositoryDB(t *testing.T) {
 			t.Fatalf("outro provedor: %v", err)
 		}
 		other := newDBTopUp(t, db, repo, me, now)
-		if err := repo.SetCharge(ctx, other.ID, "cs_"+tu.ID, "", nil, exp); err == nil {
+		if err := repo.SetCharge(ctx, other.ID, Charge{Ref: "cs_" + tu.ID, ExpiresAt: exp}); err == nil {
 			t.Fatal("ref repetida devia falhar")
 		}
 		if _, err := repo.TopUp(ctx, "nao-e-uuid"); !errors.Is(err, ErrNotFound) {
