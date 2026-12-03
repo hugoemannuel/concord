@@ -70,6 +70,27 @@ func TestValidText(t *testing.T) {
 	}
 }
 
+func TestBlockedReason(t *testing.T) {
+	cases := []struct {
+		acc  Account
+		want string
+	}{
+		{Account{EmailVerified: true}, ""},
+		{Account{IsBot: true, IsGuest: true}, BlockedBot},
+		{Account{IsGuest: true, EmailVerified: true}, BlockedGuest},
+		{Account{}, BlockedEmail},
+	}
+	for _, c := range cases {
+		if got := blockedReason(c.acc); got != c.want {
+			t.Errorf("blockedReason(%+v) = %q", c.acc, got)
+		}
+	}
+	err := error(&NotEligibleError{Reason: BlockedGuest})
+	if !errors.Is(err, ErrNotEligible) || BlockedReason(err) != BlockedGuest || BlockedReason(ErrClosed) != "" || err.Error() == "" {
+		t.Fatal("NotEligibleError")
+	}
+}
+
 func TestValidOption(t *testing.T) {
 	if !ValidOption(OptionA) || !ValidOption(OptionB) || ValidOption("") || ValidOption("c") {
 		t.Fatal("ValidOption")

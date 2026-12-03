@@ -151,6 +151,7 @@ type Palpite struct {
 	RiotLabel   string     `json:"-"`
 	RiotMatch   string     `json:"-"`
 	RiotStarted *time.Time `json:"-"`
+	RiotChecked *time.Time `json:"-"`
 }
 
 // Active: ainda aberto ou travado.
