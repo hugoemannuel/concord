@@ -143,7 +143,7 @@ func TestNowPaymentsStatus(t *testing.T) {
 	}
 	for status, want := range casos {
 		st, err := nowFor(t, map[string]string{"/payment/": npPayment(status)}).GetCharge(context.Background(), "55")
-		if err != nil || st.Status != want || st.TopUpID != "r1" || st.AmountCents != 6000 || st.Currency != "brl" || st.Method != "crypto" || st.PaymentRef != "np:55" {
+		if err != nil || st.Status != want || st.TopUpID != "r1" || st.InvoiceRef != "66" || st.AmountCents != 6000 || st.Currency != "brl" || st.Method != "crypto" || st.PaymentRef != "np:55" {
 			t.Errorf("%s = %+v, %v", status, st, err)
 		}
 		refunded := status == "refunded"
@@ -170,7 +170,7 @@ func TestNowPaymentsCreateCharge(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := creditos.PayInfo{Amount: "10.74004665", Currency: "usdtbsc", Address: "0xabc", Network: "bsc"}
-	if ch.Ref != "55" || ch.URL != "https://nowpayments.io/payment/?iid=66&paymentId=55" || ch.Pay == nil || *ch.Pay != want ||
+	if ch.Ref != "55" || ch.InvoiceRef != "66" || ch.URL != "https://nowpayments.io/payment/?iid=66&paymentId=55" || ch.Pay == nil || *ch.Pay != want ||
 		!ch.ExpiresAt.Equal(time.Date(2026, 12, 3, 4, 20, 0, 460e6, time.UTC)) {
 		t.Fatalf("cobrança = %+v", ch)
 	}

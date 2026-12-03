@@ -21,6 +21,9 @@ CREATE TABLE IF NOT EXISTS creditos_recargas (
     metodo TEXT,
     estornado_centavos INT NOT NULL DEFAULT 0,
     url TEXT NOT NULL DEFAULT '',
+    -- Fatura da NOWPayments: quem troca de moeda na página dela gera outro
+    -- pagamento na mesma fatura, que vira a cobrança da recarga.
+    fatura_ref TEXT,
     pay JSONB,
     expira_em TIMESTAMPTZ NOT NULL,
     criado_em TIMESTAMPTZ NOT NULL DEFAULT NOW(),

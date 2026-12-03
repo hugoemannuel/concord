@@ -17,12 +17,13 @@ type ChargeRequest struct {
 }
 
 // Charge: a cobrança criada. ExpiresAt zero = mantém o prazo da recarga;
-// Pay só na cripto.
+// Pay e InvoiceRef (a fatura da NOWPayments) só na cripto.
 type Charge struct {
-	Ref       string
-	URL       string
-	ExpiresAt time.Time
-	Pay       *PayInfo
+	Ref        string
+	URL        string
+	InvoiceRef string
+	ExpiresAt  time.Time
+	Pay        *PayInfo
 }
 
 // Provider é um meio de recarga (Stripe, NOWPayments), já no idioma do

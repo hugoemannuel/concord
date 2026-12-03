@@ -12,12 +12,12 @@ import (
 const checkEvery = 10 * time.Second
 
 // SyncByProviderRef: o aviso de um provedor sobre uma cobrança. Referência
-// que não é de nenhuma recarga só vai para o log.
+// que não é de nenhuma recarga pode ser um pagamento novo na mesma fatura
+// (adopt); senão, só vai para o log.
 func (s *Service) SyncByProviderRef(ctx context.Context, provider, ref string) error {
 	t, err := s.store.TopUpByProviderRef(ctx, provider, ref)
 	if errors.Is(err, ErrNotFound) {
-		log.Printf("[creditos] cobrança %s/%s que não é de nenhuma recarga", provider, ref)
-		return nil
+		return s.adopt(ctx, provider, ref)
 	}
 	if err != nil {
 		return err
@@ -77,6 +77,12 @@ func (s *Service) sync(ctx context.Context, t TopUp) error {
 	if err != nil {
 		return err
 	}
+	return s.settle(ctx, t, st)
+}
+
+// settle aplica o estado da cobrança na recarga (com a trava dela já
+// tomada), avisa o dono e marca a conferência.
+func (s *Service) settle(ctx context.Context, t TopUp, st ChargeState) error {
 	res, err := s.apply(ctx, t, st)
 	if errors.Is(err, ErrStale) {
 		if t, err = s.store.TopUp(ctx, t.ID); err != nil {

@@ -50,7 +50,16 @@ func (f *fakeStore) SetCharge(c context.Context, id string, ch Charge) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	t := f.topUps[id]
-	t.ProviderRef, t.URL, t.Pay, t.ExpiresAt = ch.Ref, ch.URL, ch.Pay, ch.ExpiresAt
+	t.ProviderRef, t.URL, t.Pay, t.ExpiresAt, t.InvoiceRef = ch.Ref, ch.URL, ch.Pay, ch.ExpiresAt, ch.InvoiceRef
+	f.topUps[id] = t
+	return nil
+}
+
+func (f *fakeStore) SetProviderRef(_ context.Context, id, ref string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	t := f.topUps[id]
+	t.ProviderRef = ref
 	f.topUps[id] = t
 	return nil
 }

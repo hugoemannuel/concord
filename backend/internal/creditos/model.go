@@ -75,12 +75,14 @@ type PayInfo struct {
 
 // TopUp é uma recarga (creditos_recargas). ProviderRef é a cobrança no
 // provedor (sessão do Checkout ou pagamento da NOWPayments); PaymentRef é o
-// pagamento que estornos e disputas citam (PaymentIntent ou "np:<id>").
+// pagamento que estornos e disputas citam (PaymentIntent ou "np:<id>");
+// InvoiceRef é a fatura da NOWPayments (só cripto).
 type TopUp struct {
 	ID            string     `json:"id"`
 	UserID        string     `json:"-"`
 	Provider      string     `json:"provider"`
 	ProviderRef   string     `json:"-"`
+	InvoiceRef    string     `json:"-"`
 	PaymentRef    string     `json:"-"`
 	AmountCents   int        `json:"amount_cents"`
 	Status        Status     `json:"status"`
@@ -148,12 +150,13 @@ type Dispute struct {
 
 // ChargeState é a cobrança como o provedor a vê, já no idioma do domínio.
 // Status só pode ser pending, paid, expired ou failed; Reason explica o
-// failed (ReasonPartial ou vazio). TopUpID, AmountCents e Currency
-// vazios/zero = o provedor não informou.
+// failed (ReasonPartial ou vazio). TopUpID, InvoiceRef, AmountCents e
+// Currency vazios/zero = o provedor não informou.
 type ChargeState struct {
 	Status      Status
 	Reason      string
 	TopUpID     string
+	InvoiceRef  string
 	AmountCents int
 	Currency    string
 	PaymentRef  string

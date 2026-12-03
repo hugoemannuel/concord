@@ -63,17 +63,25 @@ func (r *Repository) CreateTopUp(ctx context.Context, t TopUp) error {
 // final da recarga).
 func (r *Repository) SetCharge(ctx context.Context, id string, ch Charge) error {
 	_, err := r.db.Exec(ctx, `
-		UPDATE creditos_recargas SET provedor_ref = $2, url = $3, pay = $4, expira_em = $5 WHERE id = $1`,
-		id, ch.Ref, ch.URL, ch.Pay, ch.ExpiresAt)
+		UPDATE creditos_recargas SET provedor_ref = $2, url = $3, pay = $4, expira_em = $5, fatura_ref = NULLIF($6, '')
+		WHERE id = $1`,
+		id, ch.Ref, ch.URL, ch.Pay, ch.ExpiresAt, ch.InvoiceRef)
 	return err
 }
 
-const topUpCols = `id::text, COALESCE(user_id::text, ''), provedor, COALESCE(provedor_ref, ''), COALESCE(pagamento_ref, ''),
+// SetProviderRef troca a cobrança da recarga (pagamento novo na mesma
+// fatura da NOWPayments).
+func (r *Repository) SetProviderRef(ctx context.Context, id, ref string) error {
+	_, err := r.db.Exec(ctx, `UPDATE creditos_recargas SET provedor_ref = $2 WHERE id = $1`, id, ref)
+	return err
+}
+
+const topUpCols = `id::text, COALESCE(user_id::text, ''), provedor, COALESCE(provedor_ref, ''), COALESCE(fatura_ref, ''), COALESCE(pagamento_ref, ''),
 	valor_centavos, status, motivo, COALESCE(metodo, ''), estornado_centavos, url, pay, expira_em, criado_em, pago_em, conferido_em`
 
 func scanTopUp(row pgx.Row) (TopUp, error) {
 	var t TopUp
-	err := row.Scan(&t.ID, &t.UserID, &t.Provider, &t.ProviderRef, &t.PaymentRef, &t.AmountCents, &t.Status, &t.Reason, &t.Method,
+	err := row.Scan(&t.ID, &t.UserID, &t.Provider, &t.ProviderRef, &t.InvoiceRef, &t.PaymentRef, &t.AmountCents, &t.Status, &t.Reason, &t.Method,
 		&t.RefundedCents, &t.URL, &t.Pay, &t.ExpiresAt, &t.CreatedAt, &t.PaidAt, &t.CheckedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return TopUp{}, ErrNotFound

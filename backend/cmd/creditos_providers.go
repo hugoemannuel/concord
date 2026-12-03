@@ -148,7 +148,7 @@ func (p nowProvider) CreateCharge(ctx context.Context, r creditos.ChargeRequest)
 	if err != nil {
 		return creditos.Charge{}, err
 	}
-	return creditos.Charge{Ref: pay.ID, URL: pay.InvoiceURL, ExpiresAt: pay.ExpiresAt, Pay: &creditos.PayInfo{
+	return creditos.Charge{Ref: pay.ID, URL: pay.InvoiceURL, InvoiceRef: pay.InvoiceID, ExpiresAt: pay.ExpiresAt, Pay: &creditos.PayInfo{
 		Amount: pay.PayAmount, Currency: pay.PayCurrency, Address: pay.PayAddress, Network: pay.Network, Memo: pay.Memo,
 	}}, nil
 }
@@ -163,7 +163,7 @@ func (p nowProvider) GetCharge(ctx context.Context, ref string) (creditos.Charge
 		return creditos.ChargeState{}, err
 	}
 	st := creditos.ChargeState{
-		Status: nowStatus(pay), TopUpID: pay.OrderID, AmountCents: pay.PriceCents, Currency: pay.PriceCurrency,
+		Status: nowStatus(pay), TopUpID: pay.OrderID, InvoiceRef: pay.InvoiceID, AmountCents: pay.PriceCents, Currency: pay.PriceCurrency,
 		PaymentRef: "np:" + pay.ID, Method: "crypto",
 	}
 	if st.Status == creditos.StatusPaid {
