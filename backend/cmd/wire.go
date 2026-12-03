@@ -17,6 +17,7 @@ import (
 	"gin-quickstart/backend/internal/platform/bodylimit"
 	"gin-quickstart/backend/internal/platform/livekit"
 	"gin-quickstart/backend/internal/platform/media"
+	"gin-quickstart/backend/internal/platform/previa"
 	"gin-quickstart/backend/internal/platform/websocket"
 	"gin-quickstart/backend/internal/push"
 	"gin-quickstart/backend/internal/role"
@@ -96,6 +97,9 @@ type app struct {
 	// terminam de gravar no desligamento.
 	badgeDone chan struct{}
 
+	// previaGate: a prévia do time (PREVIA_DO_TIME), lida uma vez por preview().
+	previaGate *previa.Gate
+
 	routes []func(router *gin.Engine, api *gin.RouterGroup)
 	// middlewares: globais, depois dos do newRouter (ex.: métricas da API).
 	middlewares []gin.HandlerFunc
@@ -156,5 +160,8 @@ func wire(ctx context.Context, db *pgxpool.Pool) *app {
 	a.wireAppErrors()
 	a.wireDeviceObs()
 	a.wireAlerts()
+	a.wireCreditos()
+	// Palpites por pontos; o modo LoL só com a Riot ligada.
+	a.wirePalpites(a.wireRiot())
 	return a
 }

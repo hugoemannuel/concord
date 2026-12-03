@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('./ParticipantTile', () => ({ default: () => <div data-tile="" /> }))
+vi.mock('../../palpites/components/PalpitePanel', () => ({
+  default: ({ sharer }: { sharer: { id: string } }) => <div data-palpite-panel={sharer.id} />
+}))
 vi.mock('../store/callStore', () => ({
   useCallStore: (select: (s: object) => unknown) =>
     select({ setFocusedScreenUser: () => {}, stopWatchingScreen: () => {} })
@@ -61,5 +64,14 @@ describe('FocusedStage: botões do cabeçalho', () => {
     const at = html.indexOf('Sair do modo foco')
     const header = html.slice(html.lastIndexOf('<div', at), at)
     expect(header).toContain('group-hover/tile:opacity-100')
+  })
+})
+
+describe('FocusedStage: palpite', () => {
+  it('o painel do palpite fica ao lado da live em foco, antes da faixa', () => {
+    const html = render(false)
+    const panel = html.indexOf('data-palpite-panel="u1"')
+    expect(panel).toBeGreaterThan(html.indexOf('data-tile'))
+    expect(panel).toBeLessThan(html.indexOf('faixa'))
   })
 })

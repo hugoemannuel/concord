@@ -1,0 +1,59 @@
+import { describe, expect, it } from 'vitest'
+import { renderToStaticMarkup } from 'react-dom/server'
+import type { CreditsView } from '../api/creditos'
+import { useCreditosStore } from '../store/creditosStore'
+import { recargaTitle } from '../lib/transferir'
+import { RecargaBody } from './RecargaModal'
+
+const view: CreditsView = {
+  enabled: true,
+  providers: { stripe: true, crypto: true },
+  can_top_up: true,
+  blocked: '',
+  balance_cents: 0,
+  min_cents: 500,
+  max_cents: 100000,
+  presets: [1000, 2500, 5000, 10000],
+  transfer_min_cents: 100,
+  entries: [],
+  pending: []
+}
+
+type State = ReturnType<typeof useCreditosStore.getState>
+const body = (over: Partial<State>): string =>
+  renderToStaticMarkup(<RecargaBody view={view} s={{ ...useCreditosStore.getState(), ...over }} />)
+
+describe('RecargaBody', () => {
+  it('título: recarga ou presente', () => {
+    expect(recargaTitle(false)).toBe('Adicionar créditos')
+    expect(recargaTitle(true)).toBe('Dar de presente')
+  })
+
+  it('no método e no valor, escolhe para quem', () => {
+    expect(body({ step: 'method' })).toContain('Para um amigo')
+    const html = body({ step: 'amount', gift: true, giftTo: { id: 'u2', name: 'Bia' } })
+    expect(html).toContain('Para um amigo')
+    expect(html).toContain('Bia')
+    expect(html).toContain('Trocar')
+    expect(html).toContain('Voltar')
+  })
+
+  it('depois de criada a cobrança, não troca mais', () => {
+    const html = body({
+      step: 'waiting',
+      topUp: {
+        id: 'r1',
+        provider: 'stripe',
+        amount_cents: 2500,
+        status: 'pending',
+        reason: '',
+        method: '',
+        url: 'https://checkout.stripe.com/c/pay/cs_1',
+        expires_at: '2026-12-03T12:30:00Z',
+        created_at: '2026-12-03T12:00:00Z'
+      }
+    })
+    expect(html).not.toContain('Para um amigo')
+    expect(html).not.toContain('Voltar')
+  })
+})

@@ -3,6 +3,7 @@ import { useAnnotationStore } from '../store/annotationStore'
 import { HOVER_REVEAL } from '../lib/hoverReveal'
 import { PencilIcon, XIcon } from '../../../shared/ui/icons'
 import ScreenWatchersOverlay from './ScreenWatchersOverlay'
+import PalpiteChip from '../../palpites/components/PalpiteChip'
 
 /**
  * Chips sobre o vídeo da transmissão (espectadores, Desenhar, Ao vivo, fechar).
@@ -34,6 +35,7 @@ export default function ScreenTileOverlays({
         />
       )}
       <div className="absolute right-2 top-2 z-10 flex items-center gap-1.5">
+        {isScreen && <PalpiteChip sharerId={user.id} />}
         {isScreen && (
           // Desenhando, o botão fica à vista (é o indicador do modo); o X de fechar também.
           <div className={`flex items-center gap-1.5 ${isDrawing ? '' : HOVER_REVEAL}`}>

@@ -1,0 +1,197 @@
+// Package palpite: quem assiste a live de um amigo numa call palpita com
+// pontos (sem valor em dinheiro) em uma de duas opções. O resultado é
+// marcado à mão por quem abriu ou por quem transmite, ou vem sozinho da Riot
+// no League of Legends (interface Resolver, auto.go). Os pontos têm razão
+// próprio e nunca se misturam com os créditos. ADR 0081; spec em
+// docs/superpowers/specs/2026-12-03-palpites-e-riot-design.md.
+package palpite
+
+import (
+	"errors"
+	"time"
+)
+
+// Status de um palpite (coluna palpites.status).
+type Status string
+
+const (
+	StatusOpen      Status = "open"
+	StatusLocked    Status = "locked"
+	StatusResolved  Status = "resolved"
+	StatusCancelled Status = "cancelled"
+)
+
+// Mode: manual (quem abriu ou transmite marca) ou lol (Riot).
+type Mode string
+
+const (
+	ModeManual Mode = "manual"
+	ModeLoL    Mode = "lol"
+)
+
+// As duas opções de um palpite.
+const (
+	OptionA = "a"
+	OptionB = "b"
+)
+
+// Valores da spec.
+const (
+	InitialPoints = 1000
+	MinStake      = 10
+	MaxStake      = 500
+	DefaultWindow = 180
+	MaxQuestion   = 80
+	MaxOption     = 30
+)
+
+// Windows: as janelas aceitas, em segundos.
+var Windows = []int{60, 180, 300, 600}
+
+// Prazos do ciclo de vida.
+const (
+	// ManualTimeout: manual travado sem resultado por esse tempo cancela.
+	ManualTimeout = 6 * time.Hour
+	// LiveGrace: depois do fim da live, o manual tem esse tempo para ser marcado.
+	LiveGrace = 30 * time.Minute
+	// RecentWindow: encerrados que ainda aparecem na lista da call.
+	RecentWindow = 5 * time.Minute
+	// Modo LoL: partida com mais que isso de jogo é recusada; os palpites
+	// fecham nesse segundo do jogo.
+	MaxGameAge = 300 * time.Second
+	// LoL: espera a partida começar por até isso.
+	MatchWait = 15 * time.Minute
+	// LoL: confere partida e resultado a cada AutoEvery.
+	AutoEvery = 30 * time.Second
+	// LoL: desiste do resultado depois disso desde o início da partida.
+	AutoGiveUp = 3 * time.Hour
+)
+
+// Por que uma conta não pode palpitar (blocked).
+const (
+	BlockedBot   = "bot"
+	BlockedGuest = "guest"
+	BlockedEmail = "email"
+)
+
+var (
+	ErrNotFound           = errors.New("palpite não encontrado")
+	ErrNotParticipant     = errors.New("você não está nesta call")
+	ErrNotEligible        = errors.New("esta conta não pode palpitar")
+	ErrForbidden          = errors.New("você não pode fazer isso neste palpite")
+	ErrInvalid            = errors.New("dados do palpite inválidos")
+	ErrNoLive             = errors.New("essa pessoa não está transmitindo")
+	ErrAlreadyActive      = errors.New("já existe um palpite ativo nesta live")
+	ErrClosed             = errors.New("os palpites já fecharam")
+	ErrWrongSide          = errors.New("você já palpitou na outra opção")
+	ErrStakeLimit         = errors.New("o palpite vai de 10 a 500 pontos")
+	ErrInsufficientPoints = errors.New("pontos insuficientes")
+	ErrAutoUnavailable    = errors.New("resultado automático indisponível")
+	ErrGameTooOld         = errors.New("a partida já está adiantada")
+	// ErrStale: o palpite mudou de status antes (outra ação chegou primeiro).
+	ErrStale = errors.New("o palpite mudou enquanto era alterado")
+)
+
+// NotEligibleError: a conta não pode palpitar; Reason é o motivo da tela
+// (bot, guest, email). errors.Is(err, ErrNotEligible) vale.
+type NotEligibleError struct{ Reason string }
+
+func (e *NotEligibleError) Error() string        { return ErrNotEligible.Error() + ": " + e.Reason }
+func (e *NotEligibleError) Is(target error) bool { return target == ErrNotEligible }
+
+// Auto: de onde vem o resultado automático (só no modo lol).
+type Auto struct {
+	RiotID string `json:"riot_id"`
+	State  string `json:"state"`
+}
+
+// Estados de Auto.State.
+const (
+	AutoWaiting  = "waiting"
+	AutoInGame   = "in_game"
+	AutoFinished = "finished"
+)
+
+// MyBet: o palpite de quem pediu. Payout só depois de resolvido ou cancelado.
+type MyBet struct {
+	Option string `json:"option"`
+	Points int    `json:"points"`
+	Payout int    `json:"payout"`
+}
+
+// Palpite é uma linha de palpites com os totais das apostas. Os campos sem
+// JSON são do ciclo de vida e do modo automático.
+type Palpite struct {
+	ID        string    `json:"id"`
+	CallID    string    `json:"call_id"`
+	SharerID  string    `json:"sharer_id"`
+	OpenerID  string    `json:"opener_id"`
+	Question  string    `json:"question"`
+	OptionA   string    `json:"option_a"`
+	OptionB   string    `json:"option_b"`
+	Mode      Mode      `json:"mode"`
+	Status    Status    `json:"status"`
+	Winner    string    `json:"winner"`
+	ClosesAt  time.Time `json:"closes_at"`
+	CreatedAt time.Time `json:"created_at"`
+	TotalA    int       `json:"total_a"`
+	TotalB    int       `json:"total_b"`
+	CountA    int       `json:"count_a"`
+	CountB    int       `json:"count_b"`
+	Auto      *Auto     `json:"auto"`
+	My        *MyBet    `json:"my"`
+
+	LockedAt    *time.Time `json:"-"`
+	SettledAt   *time.Time `json:"-"`
+	LiveEndedAt *time.Time `json:"-"`
+	// Modo lol: a conta fixada quando o palpite abriu (a mostrada no painel,
+	// o PUUID e a plataforma), a partida (Ref do Resolver) e quando ela
+	// começou.
+	RiotLabel    string     `json:"-"`
+	RiotPUUID    string     `json:"-"`
+	RiotPlatform string     `json:"-"`
+	RiotMatch    string     `json:"-"`
+	RiotStarted  *time.Time `json:"-"`
+	RiotChecked  *time.Time `json:"-"`
+	// Limite de taxa: sem consultar a Riot até RiotWaitUntil; RiotWaited é o
+	// total já esperado (não conta nos 15 min de espera da partida).
+	RiotWaitUntil *time.Time    `json:"-"`
+	RiotWaited    time.Duration `json:"-"`
+}
+
+// Active: ainda aberto ou travado.
+func (p Palpite) Active() bool { return p.Status == StatusOpen || p.Status == StatusLocked }
+
+// Bet é a aposta de uma pessoa num palpite.
+type Bet struct {
+	UserID string
+	Option string
+	Points int
+}
+
+// Account: o que decide se a conta pode palpitar e ganhar ponto.
+type Account struct {
+	IsBot, IsGuest, EmailVerified bool
+}
+
+// blockedReason: bot, convidado e e-mail não confirmado, nessa ordem.
+func blockedReason(a Account) string {
+	switch {
+	case a.IsBot:
+		return BlockedBot
+	case a.IsGuest:
+		return BlockedGuest
+	case !a.EmailVerified:
+		return BlockedEmail
+	}
+	return ""
+}
+
+// BlockedReason: o motivo de um ErrNotEligible ("" para outros erros).
+func BlockedReason(err error) string {
+	var ne *NotEligibleError
+	if errors.As(err, &ne) {
+		return ne.Reason
+	}
+	return ""
+}

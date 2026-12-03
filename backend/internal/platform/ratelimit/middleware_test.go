@@ -37,3 +37,20 @@ func TestByIPPassaAteOLimiteDepois429ComRetryAfter(t *testing.T) {
 		t.Fatalf("outro IP = %d; quer 204", w.Code)
 	}
 }
+
+func TestByUserContaPorPessoaLogada(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	router := gin.New()
+	router.GET("/x", func(c *gin.Context) { c.Set("userID", c.GetHeader("X-User")); c.Next() },
+		ByUser(New(1, time.Minute, 10), "devagar"), func(c *gin.Context) { c.Status(http.StatusNoContent) })
+	pedir := func(user string) int {
+		w := httptest.NewRecorder()
+		req := httptest.NewRequest(http.MethodGet, "/x", nil)
+		req.Header.Set("X-User", user)
+		router.ServeHTTP(w, req)
+		return w.Code
+	}
+	if pedir("ana") != http.StatusNoContent || pedir("ana") != http.StatusTooManyRequests || pedir("bia") != http.StatusNoContent {
+		t.Fatal("limite por pessoa")
+	}
+}
