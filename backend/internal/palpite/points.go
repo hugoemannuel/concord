@@ -15,15 +15,11 @@ import (
 // negativo) muda na mesma transação. Mesmo desenho do creditos, tabelas
 // próprias: pontos não se compram, não se transferem e não viram crédito.
 
-// Points: saldo da pessoa e quanto ela ganhou assistindo no dia (AAAA-MM-DD).
-func (r *Repository) Points(ctx context.Context, userID, day string) (int64, int, error) {
+// Points: o saldo de pontos da pessoa (0 se ela nunca teve lançamento).
+func (r *Repository) Points(ctx context.Context, userID string) (int64, error) {
 	var bal int64
-	var today int
-	err := r.db.QueryRow(ctx, `SELECT
-		COALESCE((SELECT pontos FROM palpite_pontos_saldos WHERE user_id = $1), 0),
-		COALESCE((SELECT ganhos FROM palpite_pontos_dia WHERE user_id = $1 AND dia = $2::date), 0)`, userID, day).
-		Scan(&bal, &today)
-	return bal, today, err
+	err := r.db.QueryRow(ctx, `SELECT COALESCE((SELECT pontos FROM palpite_pontos_saldos WHERE user_id = $1), 0)`, userID).Scan(&bal)
+	return bal, err
 }
 
 // GrantInitial dá os 1.000 pontos iniciais uma vez por conta; true se deu agora.
@@ -41,39 +37,6 @@ func (r *Repository) GrantInitial(ctx context.Context, userID string) (bool, err
 		return false, err
 	}
 	return true, tx.Commit(ctx)
-}
-
-// Earn soma até points no dia (respeitando o teto cap) e devolve quanto
-// entrou e o saldo novo. A chave do lançamento usa o quanto já tinha entrado
-// no dia, então cada soma é única.
-func (r *Repository) Earn(ctx context.Context, userID, day string, points, cap int) (int, int64, error) {
-	tx, err := r.db.Begin(ctx)
-	if err != nil {
-		return 0, 0, err
-	}
-	defer tx.Rollback(ctx)
-	if _, err := tx.Exec(ctx, `INSERT INTO palpite_pontos_dia (user_id, dia) VALUES ($1, $2::date) ON CONFLICT DO NOTHING`, userID, day); err != nil {
-		return 0, 0, fmt.Errorf("dia de pontos: %w", err)
-	}
-	var earned int
-	if err := tx.QueryRow(ctx, `SELECT ganhos FROM palpite_pontos_dia WHERE user_id = $1 AND dia = $2::date FOR UPDATE`, userID, day).Scan(&earned); err != nil {
-		return 0, 0, err
-	}
-	add := min(points, cap-earned)
-	if add <= 0 {
-		return 0, 0, nil
-	}
-	if _, err := tx.Exec(ctx, `UPDATE palpite_pontos_dia SET ganhos = ganhos + $3 WHERE user_id = $1 AND dia = $2::date`, userID, day, add); err != nil {
-		return 0, 0, err
-	}
-	if _, err := insertEntry(ctx, tx, userID, "assistir", add, "", fmt.Sprintf("assistir:%s:%s:%d", userID, day, earned)); err != nil {
-		return 0, 0, err
-	}
-	bal, err := addPoints(ctx, tx, userID, int64(add))
-	if err != nil {
-		return 0, 0, err
-	}
-	return add, bal, tx.Commit(ctx)
 }
 
 // Stake põe points na opção do palpite numa transação: trava o palpite,

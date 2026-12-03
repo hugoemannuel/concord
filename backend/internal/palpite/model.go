@@ -38,8 +38,6 @@ const (
 // Valores da spec.
 const (
 	InitialPoints = 1000
-	EarnPerMinute = 5
-	DailyCap      = 600
 	MinStake      = 10
 	MaxStake      = 500
 	DefaultWindow = 180

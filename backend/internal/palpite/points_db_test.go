@@ -295,38 +295,3 @@ func TestSettleDB(t *testing.T) {
 		}
 	})
 }
-
-func TestEarnTetoDiarioDB(t *testing.T) {
-	db := openDB(t)
-	ctx := context.Background()
-	repo := NewRepository(db)
-	me := newDBUser(t, db)
-	total := 0
-	for i := 0; i < 130; i++ {
-		got, _, err := repo.Earn(ctx, me, "2026-12-03", EarnPerMinute, DailyCap)
-		if err != nil {
-			t.Fatal(err)
-		}
-		total += got
-	}
-	if total != DailyCap {
-		t.Fatalf("ganhou %d", total)
-	}
-	bal, today, err := repo.Points(ctx, me, "2026-12-03")
-	if err != nil || bal != DailyCap || today != DailyCap {
-		t.Fatalf("pontos = %d, hoje = %d, %v", bal, today, err)
-	}
-	// Teto quase cheio: entra só o que falta.
-	other := newDBUser(t, db)
-	db.Exec(ctx, `INSERT INTO palpite_pontos_dia (user_id, dia, ganhos) VALUES ($1, '2026-12-03', 598)`, other)
-	if got, bal, err := repo.Earn(ctx, other, "2026-12-03", 5, DailyCap); err != nil || got != 2 || bal != 2 {
-		t.Fatalf("resto = %d, saldo = %d, %v", got, bal, err)
-	}
-	// Outro dia recomeça.
-	if got, _, err := repo.Earn(ctx, me, "2026-12-04", 5, DailyCap); err != nil || got != 5 {
-		t.Fatalf("dia novo = %d, %v", got, err)
-	}
-	if _, today, _ := repo.Points(ctx, me, "2026-12-04"); today != 5 {
-		t.Fatalf("hoje = %d", today)
-	}
-}

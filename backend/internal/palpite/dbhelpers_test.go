@@ -80,7 +80,7 @@ func newDBPalpite(t *testing.T, db *pgxpool.Pool, repo *Repository, sharer, open
 
 func balanceOf(t *testing.T, repo *Repository, userID string) int64 {
 	t.Helper()
-	b, _, err := repo.Points(context.Background(), userID, "2026-12-03")
+	b, err := repo.Points(context.Background(), userID)
 	if err != nil {
 		t.Fatal(err)
 	}

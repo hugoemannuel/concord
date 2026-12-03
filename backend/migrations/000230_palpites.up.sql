@@ -55,21 +55,14 @@ CREATE TABLE IF NOT EXISTS palpite_pontos_saldos (
     atualizado_em TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Pontos ganhos assistindo ou transmitindo, por dia de Brasília (teto 600).
-CREATE TABLE IF NOT EXISTS palpite_pontos_dia (
-    user_id UUID NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-    dia DATE NOT NULL,
-    ganhos INT NOT NULL DEFAULT 0 CHECK (ganhos >= 0),
-    PRIMARY KEY (user_id, dia)
-);
-
 -- O razão dos pontos: só inserção. pontos com sinal, do ponto de vista da
 -- pessoa; chave única torna cada lançamento idempotente (inicial:<pessoa>,
--- premio:<palpite>:<pessoa>, devolucao:<palpite>:<pessoa>...).
+-- premio:<palpite>:<pessoa>, devolucao:<palpite>:<pessoa>...). Como os pontos
+-- passam a ser ganhos fica para depois: um tipo novo entra no CHECK.
 CREATE TABLE IF NOT EXISTS palpite_pontos_lancamentos (
     id BIGSERIAL PRIMARY KEY,
     user_id UUID REFERENCES users (id) ON DELETE SET NULL,
-    tipo TEXT NOT NULL CHECK (tipo IN ('inicial', 'aposta', 'premio', 'devolucao', 'assistir')),
+    tipo TEXT NOT NULL CHECK (tipo IN ('inicial', 'aposta', 'premio', 'devolucao')),
     pontos INT NOT NULL CHECK (pontos <> 0),
     palpite_id UUID REFERENCES palpites (id) ON DELETE SET NULL,
     chave TEXT NOT NULL UNIQUE,
