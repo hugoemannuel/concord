@@ -30,6 +30,9 @@ CREATE INDEX IF NOT EXISTS creditos_recargas_pendentes
     ON creditos_recargas (status, expira_em) WHERE status = 'pending';
 CREATE INDEX IF NOT EXISTS creditos_recargas_user
     ON creditos_recargas (user_id, criado_em DESC);
+-- A varredura das pagas (estorno ou disputa cujo aviso se perdeu).
+CREATE INDEX IF NOT EXISTS creditos_recargas_pagas
+    ON creditos_recargas (conferido_em NULLS FIRST) WHERE status IN ('paid', 'disputed');
 
 -- O razão: só inserção, nada atualiza nem apaga. valor_centavos com sinal,
 -- do ponto de vista da pessoa; chave única torna cada lançamento idempotente

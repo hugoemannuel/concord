@@ -61,6 +61,32 @@ func TestReconcileCriptoSegue7DiasACada30Min(t *testing.T) {
 	step(8*24*time.Hour, 3) // passou dos 7 dias
 }
 
+func TestVarreduraDasPagasPegaEstornoSemAviso(t *testing.T) {
+	e := newEnv(true, false)
+	me := e.verified("u1")
+	tu := e.pendingTopUp(t, me)
+	e.stripe.set(tu.ProviderRef, paidFor(tu))
+	if err := e.svc.SyncByProviderRef(ctx, ProviderStripe, tu.ProviderRef); err != nil {
+		t.Fatal(err)
+	}
+	refunded := paidFor(tu)
+	refunded.Refunds = []Refund{{Ref: "re_1", Cents: 1000, State: RefundDone}}
+	e.stripe.set(tu.ProviderRef, refunded) // o aviso do estorno se perdeu
+	step := func(d time.Duration, want int) {
+		t.Helper()
+		e.clock.advance(d)
+		e.svc.reconcile(ctx)
+		if got := e.stripe.calls(tu.ProviderRef); got != want {
+			t.Fatalf("depois de +%v: %d consultas, quer %d", d, got, want)
+		}
+	}
+	step(23*time.Hour, 1) // conferida há menos de 24 h
+	step(2*time.Hour, 2)
+	if got, _ := e.store.TopUp(ctx, tu.ID); got.Status != StatusRefunded || e.store.balances[me] != 0 {
+		t.Fatalf("recarga = %+v, saldo %d", got, e.store.balances[me])
+	}
+}
+
 func TestReconcilePulaProvedorDesligado(t *testing.T) {
 	e := newEnv(true, false)
 	tu := e.pendingTopUp(t, e.verified("u1"))

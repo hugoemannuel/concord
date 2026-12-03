@@ -116,6 +116,16 @@ func sortByCheck(list []TopUp) {
 	})
 }
 
+// DueSettled: as mesmas regras do SQL do Repository.
+func (f *fakeStore) DueSettled(_ context.Context, now time.Time, limit int) ([]TopUp, error) {
+	out := f.filter(func(t TopUp) bool {
+		return (t.Status == StatusPaid || t.Status == StatusDisputed) && t.PaidAt != nil &&
+			t.PaidAt.After(now.Add(-settledWindow)) && checkedBefore(t, now.Add(-settledEvery))
+	})
+	sortByCheck(out)
+	return out[:min(len(out), limit)], nil
+}
+
 // DuePending: as mesmas regras do SQL do Repository.
 func (f *fakeStore) DuePending(_ context.Context, now time.Time, limit int) ([]TopUp, error) {
 	out := f.filter(func(t TopUp) bool {
@@ -184,6 +194,9 @@ func (f *fakeStore) Commit(cx context.Context, topUpID string, from Status, c Ch
 	}
 	if t.Method == "" {
 		t.Method = c.Method
+	}
+	if t.PaidAt == nil {
+		t.PaidAt = c.PaidAt
 	}
 	t.RefundedCents = c.RefundedCents
 	f.topUps[topUpID] = t

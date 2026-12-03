@@ -1310,6 +1310,13 @@ a janela consulta a recarga a cada 5 s e o servidor reconfere no Stripe. O
 reembolso é feito por uma pessoa no painel do Stripe; o saldo se ajusta
 sozinho quando o estorno conclui.
 
+Em produção o webhook é **obrigatório** para estornos e disputas: é ele que
+faz o estorno ou a contestação chegar ao saldo na hora. Sem ele (ou se um
+aviso se perder), só a varredura das recargas pagas pega a mudança: cada
+recarga paga nos últimos 120 dias é reconferida no máximo uma vez por dia
+(até 20 por minuto). A varredura é só a rede de segurança, não substitui o
+webhook.
+
 **NOWPayments (cripto)**
 
 1. Em **Settings → Payments → API keys**, gere a chave e ponha em

@@ -18,6 +18,7 @@ type store interface {
 	CountPending(ctx context.Context, userID string, now time.Time) (int, error)
 	PendingOf(ctx context.Context, userID string) ([]TopUp, error)
 	DuePending(ctx context.Context, now time.Time, limit int) ([]TopUp, error)
+	DueSettled(ctx context.Context, now time.Time, limit int) ([]TopUp, error)
 	Touch(ctx context.Context, id string, at time.Time) error
 	EntryKeys(ctx context.Context, topUpID string) (map[string]bool, error)
 	Commit(ctx context.Context, topUpID string, from Status, c Change) (Committed, error)

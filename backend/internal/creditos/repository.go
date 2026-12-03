@@ -122,6 +122,16 @@ func (r *Repository) DuePending(ctx context.Context, now time.Time, limit int) (
 		now, now.Add(-reconcileWindow), now.Add(-slowWindow), now.Add(-slowEvery), limit)
 }
 
+// DueSettled: pagas ou em disputa nos últimos 120 dias, não conferidas nas
+// últimas 24 h, a conferida há mais tempo primeiro (a varredura).
+func (r *Repository) DueSettled(ctx context.Context, now time.Time, limit int) ([]TopUp, error) {
+	return r.topUps(ctx, `SELECT `+topUpCols+` FROM creditos_recargas
+		WHERE status IN ('paid', 'disputed') AND pago_em > $1
+			AND (conferido_em IS NULL OR conferido_em < $2)
+		ORDER BY conferido_em NULLS FIRST, pago_em LIMIT $3`,
+		now.Add(-settledWindow), now.Add(-settledEvery), limit)
+}
+
 func (r *Repository) topUps(ctx context.Context, sql string, args ...any) ([]TopUp, error) {
 	rows, err := r.db.Query(ctx, sql, args...)
 	if err != nil {

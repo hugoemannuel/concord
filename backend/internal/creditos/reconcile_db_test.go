@@ -92,6 +92,36 @@ func TestReconferenciaDB(t *testing.T) {
 		}
 	})
 
+	t.Run("varredura das pagas: 120 dias, a cada 24 h, conferida há mais tempo antes", func(t *testing.T) {
+		me := newDBUser(t, db)
+		settledAt := func(status Status, paidAgo time.Duration, checkedAgo time.Duration) TopUp {
+			tu := dbTopUp(t, db, repo, me, ProviderStripe, base.Add(-paidAgo), true)
+			var checked *time.Time
+			if checkedAgo > 0 {
+				c := base.Add(-checkedAgo)
+				checked = &c
+			}
+			if _, err := db.Exec(ctx, `UPDATE creditos_recargas SET status = $2, pago_em = $3, conferido_em = $4 WHERE id = $1`,
+				tu.ID, status, base.Add(-paidAgo), checked); err != nil {
+				t.Fatal(err)
+			}
+			return tu
+		}
+		day := 24 * time.Hour
+		never := settledAt(StatusPaid, 10*day, 0)
+		disputed := settledAt(StatusDisputed, 100*day, 25*time.Hour)
+		settledAt(StatusPaid, 5*day, 2*time.Hour) // conferida há pouco
+		settledAt(StatusPaid, 121*day, 0)         // paga há mais de 120 dias
+		settledAt(StatusRefunded, day, 0)         // estornada: nada mais a tirar
+		stale := settledAt(StatusPaid, 3*day, 48*time.Hour)
+		if due, err := repo.DueSettled(ctx, base, 10); err != nil || !sameIDs(due, never, stale, disputed) {
+			t.Fatalf("pagas = %v, %v; quer %v", ids(due), err, ids([]TopUp{never, stale, disputed}))
+		}
+		if due, err := repo.DueSettled(ctx, base, 2); err != nil || !sameIDs(due, never, stale) {
+			t.Fatalf("com limite = %v, %v", ids(due), err)
+		}
+	})
+
 	t.Run("órfã vencida é alcançada fora da janela e não conta", func(t *testing.T) {
 		me := newDBUser(t, db)
 		orphan := dbTopUp(t, db, repo, me, ProviderStripe, base.Add(-3*time.Hour), false)

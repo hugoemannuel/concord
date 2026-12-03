@@ -13,12 +13,20 @@ import (
 // sendo conferida por 7 dias, no máximo a cada 30 min (conferido_em). A
 // recarga que ficou sem cobrança (órfã) entra na mesma regra e vira failed
 // na primeira conferência depois do prazo.
+//
+// Varredura das pagas: estorno e disputa chegam pelo aviso do Stripe; se ele
+// se perder, as recargas pagas (ou em disputa) dos últimos 120 dias são
+// reconferidas, cada uma no máximo uma vez a cada 24 h, até 20 por rodada,
+// a conferida há mais tempo primeiro. É só a rede de segurança.
 const (
 	reconcileEvery  = time.Minute
 	reconcileWindow = 2 * time.Hour
 	slowWindow      = 7 * 24 * time.Hour
 	slowEvery       = 30 * time.Minute
 	reconcileBatch  = 50
+	settledWindow   = 120 * 24 * time.Hour
+	settledEvery    = 24 * time.Hour
+	settledBatch    = 20
 )
 
 // Run reconfere até o contexto acabar. Sem provedor, volta na hora.
@@ -43,9 +51,13 @@ func (s *Service) reconcile(ctx context.Context) {
 	due, err := s.store.DuePending(ctx, s.now(), reconcileBatch)
 	if err != nil {
 		log.Printf("[creditos] reconferência: %v", err)
-		return
 	}
 	s.syncEach(ctx, due)
+	paid, err := s.store.DueSettled(ctx, s.now(), settledBatch)
+	if err != nil {
+		log.Printf("[creditos] varredura das pagas: %v", err)
+	}
+	s.syncEach(ctx, paid)
 }
 
 // syncEach confere cada recarga. A que deu erro também fica marcada como
