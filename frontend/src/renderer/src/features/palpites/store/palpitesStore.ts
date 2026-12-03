@@ -14,14 +14,26 @@ import {
   type OpenInput,
   type Palpite,
   type PalpiteBlocked,
+  type PalpiteList,
   type PalpiteOption,
   type PointsView
 } from '../api/palpites'
-import { blockedMessage, errorMessage, isActive, mergePalpite } from '../lib/palpites'
+import {
+  blockedMessage,
+  errorMessage,
+  isActive,
+  mergePalpite,
+  reconcileList
+} from '../lib/palpites'
+
+/** O que a lista diz da call além dos palpites. */
+export type CallMeta = Omit<PalpiteList, 'palpites'>
 
 interface PalpitesState {
   /** Palpites de cada call (ativos e encerrados há pouco), pelo id da call. */
   byCall: Record<string, Palpite[]>
+  /** Quem tem o modo LoL e se eu modero, pelo id da call (da última lista). */
+  metaByCall: Record<string, CallMeta>
   /** Saldo e limites; null até o painel abrir pela primeira vez. */
   points: PointsView | null
   /** Live (id de quem transmite) com o painel aberto; null = recolhido. */
@@ -47,6 +59,7 @@ interface PalpitesState {
 
 const INITIAL = {
   byCall: {} as Record<string, Palpite[]>,
+  metaByCall: {} as Record<string, CallMeta>,
   points: null,
   panelFor: null,
   busy: false,
@@ -98,8 +111,14 @@ export const usePalpitesStore = create<PalpitesState>()((set, get) => {
 
     load: async (callId) => {
       try {
-        const list = await fetchPalpites(callId)
-        set((s) => ({ byCall: { ...s.byCall, [callId]: list } }))
+        const { palpites, ...meta } = await fetchPalpites(callId)
+        set((s) => ({
+          byCall: {
+            ...s.byCall,
+            [callId]: reconcileList(s.byCall[callId] ?? [], palpites, Date.now())
+          },
+          metaByCall: { ...s.metaByCall, [callId]: meta }
+        }))
       } catch {
         // Sem rede: fica com o que tinha.
       }
@@ -148,8 +167,10 @@ export const usePalpitesStore = create<PalpitesState>()((set, get) => {
     forgetCall: (callId) =>
       set((s) => {
         const rest = { ...s.byCall }
+        const meta = { ...s.metaByCall }
         delete rest[callId]
-        return { byCall: rest, panelFor: null }
+        delete meta[callId]
+        return { byCall: rest, metaByCall: meta, panelFor: null }
       }),
 
     reset: () => set(INITIAL)

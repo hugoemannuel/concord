@@ -79,10 +79,23 @@ export function fetchPoints(): Promise<PointsView> {
   return request<PointsView>('/palpites/pontos')
 }
 
-/** Ativos e encerrados nos últimos minutos da call. */
-export async function fetchPalpites(callId: string): Promise<Palpite[]> {
-  const res = await request<{ palpites: Palpite[] | null }>(`/calls/${id(callId)}/palpites`)
-  return res.palpites ?? []
+/** GET /calls/:id/palpites. */
+export interface PalpiteList {
+  palpites: Palpite[]
+  /** Quem transmite na call com conta da Riot vinculada (só essas lives têm o modo LoL). */
+  lol_sharers: string[]
+  /** Quem pede modera a call (pode cancelar qualquer palpite dela). */
+  can_moderate: boolean
+}
+
+/** Ativos e encerrados nos últimos minutos da call, com o que vale para a call. */
+export async function fetchPalpites(callId: string): Promise<PalpiteList> {
+  const res = await request<Partial<PalpiteList> | null>(`/calls/${id(callId)}/palpites`)
+  return {
+    palpites: res?.palpites ?? [],
+    lol_sharers: res?.lol_sharers ?? [],
+    can_moderate: res?.can_moderate === true
+  }
 }
 
 export function openPalpite(callId: string, input: OpenInput): Promise<Palpite> {

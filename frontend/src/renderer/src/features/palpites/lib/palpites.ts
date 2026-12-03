@@ -159,18 +159,48 @@ export function canManage(p: Palpite, myId: string | undefined): boolean {
   return Boolean(myId) && (myId === p.opener_id || myId === p.sharer_id)
 }
 
+/** Cancelar: quem abriu, quem transmite ou quem modera a call. */
+export function canCancel(p: Palpite, myId: string | undefined, canModerate: boolean): boolean {
+  return canManage(p, myId) || (Boolean(myId) && canModerate)
+}
+
 /**
- * O modo LoL aparece com a Riot ligada no servidor. Na própria live, só com
- * a conta vinculada; na live de outra pessoa o app não sabe se ela vinculou
- * (o contrato não diz), então oferece e o servidor recusa com auto_unavailable.
+ * O modo LoL aparece só na live de quem tem conta da Riot vinculada: a lista
+ * da call traz essas pessoas (lol_sharers; vazia com a Riot desligada).
  */
-export function lolAvailable(
-  riot: { enabled: boolean; linked: boolean } | null,
-  sharerId: string,
-  myId: string | undefined
-): boolean {
-  if (!riot?.enabled) return false
-  return sharerId !== myId || riot.linked
+export function lolAvailable(lolSharers: readonly string[] | undefined, sharerId: string): boolean {
+  return Boolean(lolSharers?.includes(sharerId))
+}
+
+/**
+ * Recolher o painel (Esc ou tocar fora): nunca com uma janela por cima; na
+ * tela estreita (folha de baixo), sempre; do md em diante, só o Esc com o
+ * foco no painel (não rouba o Esc do chat).
+ */
+export function shouldHidePanel(o: {
+  modalOpen: boolean
+  narrow: boolean
+  escape: boolean
+  focused: boolean
+}): boolean {
+  if (o.modalOpen) return false
+  return o.narrow || (o.escape && o.focused)
+}
+
+/** Encerrados que o servidor ainda lista (o mesmo RecentWindow do backend). */
+export const RECENT_MS = 5 * 60_000
+
+/**
+ * A lista nova da call vale (o servidor só lista os ativos e os encerrados há
+ * menos de 5 min): o resto sai da memória. Fica só o ativo criado há pouco
+ * que chegou pelo WS enquanto a lista era lida.
+ */
+export function reconcileList(local: Palpite[], fresh: Palpite[], now: number): Palpite[] {
+  const listed = new Set(fresh.map((p) => p.id))
+  const arrived = local.filter(
+    (p) => !listed.has(p.id) && isActive(p) && now - Date.parse(p.created_at) < RECENT_MS
+  )
+  return [...fresh, ...arrived]
 }
 
 const BLOCKED: Record<string, string> = {

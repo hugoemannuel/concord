@@ -21,6 +21,7 @@ import {
   resolvePalpite,
   stakePalpite,
   type Palpite,
+  type PalpiteList,
   type PointsView
 } from '../api/palpites'
 import { usePalpitesStore } from './palpitesStore'
@@ -55,13 +56,20 @@ const points: PointsView = {
   blocked: ''
 }
 
+const listOf = (palpites: Palpite[], over: Partial<PalpiteList> = {}): PalpiteList => ({
+  palpites,
+  lol_sharers: [],
+  can_moderate: false,
+  ...over
+})
+
 const st = (): ReturnType<typeof usePalpitesStore.getState> => usePalpitesStore.getState()
 const flush = (): Promise<void> => new Promise((r) => setTimeout(r, 0))
 
 beforeEach(() => {
   st().reset()
   vi.mocked(fetchPoints).mockReset().mockResolvedValue(points)
-  vi.mocked(fetchPalpites).mockReset().mockResolvedValue([])
+  vi.mocked(fetchPalpites).mockReset().mockResolvedValue(listOf([]))
   for (const fn of [openPalpite, stakePalpite, lockPalpite, resolvePalpite, cancelPalpite]) {
     vi.mocked(fn).mockReset()
   }
@@ -69,10 +77,28 @@ beforeEach(() => {
 
 describe('carregar', () => {
   it('load guarda os palpites da call', async () => {
-    vi.mocked(fetchPalpites).mockResolvedValue([palpite])
+    vi.mocked(fetchPalpites).mockResolvedValue(listOf([palpite]))
     await st().load('c1')
     expect(fetchPalpites).toHaveBeenCalledWith('c1')
     expect(st().byCall.c1).toEqual([palpite])
+  })
+
+  it('load guarda quem tem LoL e se eu modero a call', async () => {
+    vi.mocked(fetchPalpites).mockResolvedValue(
+      listOf([palpite], { lol_sharers: ['mugis'], can_moderate: true })
+    )
+    await st().load('c1')
+    expect(st().metaByCall.c1).toEqual({ lol_sharers: ['mugis'], can_moderate: true })
+  })
+
+  it('load tira da memória o encerrado que a lista não traz mais e guarda o recém-chegado', async () => {
+    const ended = { ...palpite, id: 'old', status: 'resolved' as const }
+    const arrived = { ...palpite, id: 'new', created_at: new Date().toISOString() }
+    st().handleWsEvent({ type: 'palpite:update', payload: { palpite: ended } })
+    st().handleWsEvent({ type: 'palpite:update', payload: { palpite: arrived } })
+    vi.mocked(fetchPalpites).mockResolvedValue(listOf([palpite]))
+    await st().load('c1')
+    expect(st().byCall.c1.map((p) => p.id)).toEqual(['p1', 'new'])
   })
 
   it('load sem rede fica com o que tinha', async () => {
@@ -88,10 +114,11 @@ describe('carregar', () => {
   })
 
   it('forgetCall tira a call que acabou', async () => {
-    vi.mocked(fetchPalpites).mockResolvedValue([palpite])
+    vi.mocked(fetchPalpites).mockResolvedValue(listOf([palpite]))
     await st().load('c1')
     st().forgetCall('c1')
     expect(st().byCall.c1).toBeUndefined()
+    expect(st().metaByCall.c1).toBeUndefined()
   })
 })
 
@@ -201,9 +228,9 @@ describe('ações', () => {
 
 describe('eventos do WS', () => {
   it('palpite:update sem "my" guarda o "my" local', async () => {
-    vi.mocked(fetchPalpites).mockResolvedValue([
-      { ...palpite, my: { option: 'a', points: 50, payout: 0 } }
-    ])
+    vi.mocked(fetchPalpites).mockResolvedValue(
+      listOf([{ ...palpite, my: { option: 'a', points: 50, payout: 0 } }])
+    )
     await st().load('c1')
     st().handleWsEvent({
       type: 'palpite:update',
@@ -220,9 +247,9 @@ describe('eventos do WS', () => {
   })
 
   it('resolvido com palpite meu: busca de novo para saber o prêmio e o saldo', async () => {
-    vi.mocked(fetchPalpites).mockResolvedValue([
-      { ...palpite, my: { option: 'a', points: 50, payout: 0 } }
-    ])
+    vi.mocked(fetchPalpites).mockResolvedValue(
+      listOf([{ ...palpite, my: { option: 'a', points: 50, payout: 0 } }])
+    )
     await st().load('c1')
     await st().loadPoints()
     vi.mocked(fetchPalpites).mockClear()

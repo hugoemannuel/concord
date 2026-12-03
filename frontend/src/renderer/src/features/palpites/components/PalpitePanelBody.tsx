@@ -4,6 +4,7 @@ import { PlusIcon } from '../../../shared/ui/icons'
 import type { Palpite, PalpiteOption, PointsView } from '../api/palpites'
 import {
   blockedMessage,
+  canCancel,
   canManage,
   formatPoints,
   hasStakePoints,
@@ -28,6 +29,8 @@ export interface PanelBodyProps {
   palpite: Palpite | null
   points: PointsView | null
   myId: string | undefined
+  /** Modero a call: o cancelar aparece mesmo sem ter aberto nem transmitir. */
+  canModerate: boolean
   now: number
   busy: boolean
   error: string | null
@@ -51,6 +54,7 @@ function PalpiteView({
   palpite,
   points,
   myId,
+  canModerate,
   now,
   busy,
   actions
@@ -89,9 +93,10 @@ function PalpiteView({
           onStake={(n) => option && actions.onStake(option, n)}
         />
       )}
-      {isActive(palpite) && canManage(palpite, myId) && (
+      {isActive(palpite) && canCancel(palpite, myId, canModerate) && (
         <PalpiteManageBar
           palpite={palpite}
+          controls={canManage(palpite, myId)}
           busy={busy}
           onLock={actions.onLock}
           onResolve={actions.onResolve}

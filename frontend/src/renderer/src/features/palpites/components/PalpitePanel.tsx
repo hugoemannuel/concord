@@ -7,6 +7,7 @@ import CloseButton from '../../../shared/ui/CloseButton'
 import MobileSheet from '../../../shared/ui/MobileSheet'
 import type { CallUserInfo } from '../../call/lib/callTypes'
 import { usePalpitePanel } from '../hooks/usePalpitePanel'
+import { shouldHidePanel } from '../lib/palpites'
 import CriarPalpiteModal from './CriarPalpiteModal'
 import PalpitePanelBody from './PalpitePanelBody'
 
@@ -43,10 +44,9 @@ function OpenPanel({
   useDismiss(
     (target) => Boolean(ref.current?.contains(target)),
     (reason) => {
-      if (modalStack.hasOpen()) return
-      // Do md em diante, o Esc só recolhe com o foco no painel (não rouba o Esc do chat).
       const focused = Boolean(ref.current?.contains(document.activeElement))
-      if (narrow || (reason === 'escape' && focused)) panel.hide()
+      const escape = reason === 'escape'
+      if (shouldHidePanel({ modalOpen: modalStack.hasOpen(), narrow, escape, focused })) panel.hide()
     },
     { event: 'pointerdown' }
   )
@@ -72,6 +72,7 @@ function OpenPanel({
             palpite={panel.palpite}
             points={panel.points}
             myId={panel.myId}
+            canModerate={panel.canModerate}
             now={now}
             busy={panel.busy}
             error={panel.error}

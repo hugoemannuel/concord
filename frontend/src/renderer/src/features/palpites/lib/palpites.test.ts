@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Palpite } from '../api/palpites'
 import {
   blockedMessage,
+  canCancel,
   canManage,
   cleanText,
   currentFor,
@@ -14,6 +15,8 @@ import {
   mergePalpite,
   parseStake,
   previewPayout,
+  reconcileList,
+  shouldHidePanel,
   stakeError,
   statusText,
   timeLeft,
@@ -207,6 +210,53 @@ describe('lista', () => {
     expect(canManage(p(), 'bia')).toBe(false)
     expect(canManage(p(), undefined)).toBe(false)
   })
+
+  it('canCancel: quem abriu, quem transmite ou quem modera a call', () => {
+    expect(canCancel(p(), 'ana', false)).toBe(true)
+    expect(canCancel(p(), 'bia', false)).toBe(false)
+    expect(canCancel(p(), 'bia', true)).toBe(true)
+    expect(canCancel(p(), undefined, true)).toBe(false)
+  })
+})
+
+describe('shouldHidePanel', () => {
+  const base = { modalOpen: false, narrow: false, escape: true, focused: true }
+  it('do md em diante: só o Esc com o foco no painel', () => {
+    expect(shouldHidePanel(base)).toBe(true)
+    expect(shouldHidePanel({ ...base, focused: false })).toBe(false)
+    expect(shouldHidePanel({ ...base, escape: false })).toBe(false)
+  })
+  it('tela estreita: tocar fora também; janela por cima: nunca', () => {
+    expect(shouldHidePanel({ ...base, narrow: true, escape: false, focused: false })).toBe(true)
+    expect(shouldHidePanel({ ...base, narrow: true, modalOpen: true })).toBe(false)
+  })
+})
+
+describe('reconcileList', () => {
+  const now = Date.parse('2026-12-03T12:10:00Z')
+  const fresh = p({ id: 'fresh', created_at: '2026-12-03T12:09:00Z' })
+
+  it('a lista do servidor vale: troca o que havia', () => {
+    const old = p({ id: 'fresh', total_a: 10 })
+    expect(reconcileList([old], [{ ...fresh, total_a: 50 }], now)).toEqual([
+      { ...fresh, total_a: 50 }
+    ])
+  })
+
+  it('encerrado que a lista não traz mais (acabou há mais de 5 min) sai da memória', () => {
+    const ended = p({ id: 'ended', status: 'resolved', created_at: '2026-12-03T12:09:30Z' })
+    expect(reconcileList([ended], [fresh], now)).toEqual([fresh])
+  })
+
+  it('ativo recém-chegado pelo WS durante a leitura fica', () => {
+    const arrived = p({ id: 'arrived', created_at: '2026-12-03T12:09:59Z' })
+    expect(reconcileList([arrived], [fresh], now)).toEqual([fresh, arrived])
+  })
+
+  it('ativo antigo que a lista não traz (encerrou durante a queda) sai', () => {
+    const stale = p({ id: 'stale', created_at: '2026-12-03T11:00:00Z' })
+    expect(reconcileList([stale], [], now)).toEqual([])
+  })
 })
 
 describe('hasStakePoints', () => {
@@ -218,17 +268,11 @@ describe('hasStakePoints', () => {
 })
 
 describe('lolAvailable', () => {
-  const riot = { enabled: true, linked: false }
-  it('Riot desligada no servidor: nunca', () => {
-    expect(lolAvailable(null, 'mugis', 'ana')).toBe(false)
-    expect(lolAvailable({ enabled: false, linked: true }, 'mugis', 'mugis')).toBe(false)
-  })
-  it('na própria live, só com a conta vinculada', () => {
-    expect(lolAvailable(riot, 'mugis', 'mugis')).toBe(false)
-    expect(lolAvailable({ ...riot, linked: true }, 'mugis', 'mugis')).toBe(true)
-  })
-  it('na live de outra pessoa, oferece (o servidor confere)', () => {
-    expect(lolAvailable(riot, 'mugis', 'ana')).toBe(true)
+  it('só na live de quem tem conta da Riot vinculada (lol_sharers da lista)', () => {
+    expect(lolAvailable(['mugis'], 'mugis')).toBe(true)
+    expect(lolAvailable(['mugis'], 'bia')).toBe(false)
+    expect(lolAvailable([], 'mugis')).toBe(false)
+    expect(lolAvailable(undefined, 'mugis')).toBe(false)
   })
 })
 

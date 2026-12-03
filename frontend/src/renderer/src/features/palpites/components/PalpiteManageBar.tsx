@@ -6,6 +6,8 @@ import { optionLabel } from '../lib/palpites'
 
 interface Props {
   palpite: Palpite
+  /** Quem abriu ou quem transmite: trava e marca o resultado. Quem só modera, só cancela. */
+  controls: boolean
   busy: boolean
   onLock: () => void
   onResolve: (winner: PalpiteOption) => void
@@ -14,10 +16,12 @@ interface Props {
 
 /**
  * Para quem abriu ou quem transmite: travar, marcar resultado (só no manual;
- * o LoL resolve sozinho) e cancelar. Marcar resultado pergunta qual deu.
+ * o LoL resolve sozinho) e cancelar. Quem modera a call só cancela. Marcar
+ * resultado pergunta qual deu.
  */
 function PalpiteManageBar({
   palpite,
+  controls,
   busy,
   onLock,
   onResolve,
@@ -52,12 +56,12 @@ function PalpiteManageBar({
 
   return (
     <div className="flex flex-wrap gap-2">
-      {palpite.status === 'open' && (
+      {controls && palpite.status === 'open' && (
         <Button size="sm" variant="secondary" icon={LockIcon} disabled={busy} onClick={onLock}>
           Travar
         </Button>
       )}
-      {palpite.mode === 'manual' && (
+      {controls && palpite.mode === 'manual' && (
         <Button
           size="sm"
           variant="secondary"

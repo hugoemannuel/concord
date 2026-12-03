@@ -1,6 +1,5 @@
 import { useAuthStore } from '../../auth/store/authStore'
 import { useCallStore } from '../../call/store/callStore'
-import { useRiotStore } from '../../riot/store/riotStore'
 import type { OpenInput, Palpite, PalpiteOption, PointsView } from '../api/palpites'
 import { currentFor, lolAvailable } from '../lib/palpites'
 import { usePalpitesStore } from '../store/palpitesStore'
@@ -15,6 +14,8 @@ export interface PalpitePanelState {
   busy: boolean
   error: string | null
   lolAvailable: boolean
+  /** Modero a call: posso cancelar qualquer palpite dela. */
+  canModerate: boolean
   hide: () => void
   submit: (input: NewPalpite) => Promise<boolean>
   actions: {
@@ -27,7 +28,7 @@ export interface PalpitePanelState {
 
 const EMPTY: Palpite[] = []
 
-/** O painel do palpite de uma live, ligado aos stores (palpites, call, conta, Riot). */
+/** O painel do palpite de uma live, ligado aos stores (palpites, call, conta). */
 export function usePalpitePanel(sharerId: string): PalpitePanelState {
   const callId = useCallStore((s) => s.callId)
   const myId = useAuthStore((s) => s.user?.id)
@@ -36,7 +37,7 @@ export function usePalpitePanel(sharerId: string): PalpitePanelState {
   const points = usePalpitesStore((s) => s.points)
   const busy = usePalpitesStore((s) => s.busy)
   const error = usePalpitesStore((s) => s.error)
-  const riot = useRiotStore((s) => s.view)
+  const meta = usePalpitesStore((s) => (callId ? s.metaByCall[callId] : undefined))
 
   const palpite = currentFor(list, sharerId)
   const store = usePalpitesStore.getState
@@ -51,7 +52,8 @@ export function usePalpitePanel(sharerId: string): PalpitePanelState {
     myId,
     busy,
     error,
-    lolAvailable: lolAvailable(riot, sharerId, myId),
+    lolAvailable: lolAvailable(meta?.lol_sharers, sharerId),
+    canModerate: Boolean(meta?.can_moderate),
     hide: () => store().hidePanel(),
     submit: (input) =>
       callId ? store().open(callId, { ...input, sharer_id: sharerId }) : Promise.resolve(false),

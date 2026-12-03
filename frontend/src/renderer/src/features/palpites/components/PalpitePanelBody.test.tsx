@@ -42,6 +42,7 @@ const render = (over: Partial<PanelBodyProps> = {}, p: Partial<Palpite> | null =
       palpite={p && { ...palpite, ...p }}
       points={points}
       myId="bia"
+      canModerate={false}
       now={Date.parse('2026-12-03T12:00:46Z')}
       busy={false}
       error={null}
@@ -174,6 +175,16 @@ describe('PalpitePanelBody', () => {
     const other = render({ myId: 'bia' })
     expect(other).not.toContain('Travar')
     expect(other).not.toContain('Marcar resultado')
+  })
+
+  it('quem modera a call vê só o cancelar', () => {
+    const html = render({ myId: 'bia', canModerate: true })
+    expect(html).toContain('Cancelar')
+    expect(html).not.toContain('Travar')
+    expect(html).not.toContain('Marcar resultado')
+    expect(render({ myId: 'bia', canModerate: true }, { status: 'resolved' })).not.toContain(
+      'Cancelar'
+    )
   })
 
   it('no LoL não tem marcar resultado; travado não tem travar', () => {
