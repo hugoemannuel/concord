@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { Coin, CreditsView, TopUp } from '../api/creditos'
-import RecargaAguardandoStep from './RecargaAguardandoStep'
+import RecargaAguardandoStep, { CopyButtons } from './RecargaAguardandoStep'
 import RecargaMetodoStep from './RecargaMetodoStep'
 import { RecargaStepContent, type RecargaStepProps } from './RecargaModal'
 import RecargaMoedaStep from './RecargaMoedaStep'
@@ -152,6 +152,24 @@ describe('RecargaAguardandoStep', () => {
     expect(html).toContain('Copiar endereço')
     expect(html).toContain('Abrir página com QR')
     expect(html).toContain('O saldo entra quando a rede confirmar. Pode levar alguns minutos.')
+  })
+
+  it('copiar: o botão copiado vira "Copiado" (anunciado) e o outro fica como estava', () => {
+    const pay = cryptoTopUp.pay!
+    const idle = renderToStaticMarkup(<CopyButtons pay={pay} copied={null} onCopy={noop} />)
+    expect(idle).toContain('Copiar valor')
+    expect(idle).toContain('Copiar endereço')
+    expect(idle).not.toContain('Copiado')
+    expect(idle).toMatch(/<p[^>]*aria-live="polite"[^>]*><\/p>/)
+
+    const valor = renderToStaticMarkup(<CopyButtons pay={pay} copied="valor" onCopy={noop} />)
+    expect(valor).not.toContain('Copiar valor')
+    expect(valor).toContain('Copiar endereço')
+    expect(valor).toMatch(/<p[^>]*aria-live="polite"[^>]*>Copiado<\/p>/)
+
+    const endereco = renderToStaticMarkup(<CopyButtons pay={pay} copied="endereco" onCopy={noop} />)
+    expect(endereco).toContain('Copiar valor')
+    expect(endereco).not.toContain('Copiar endereço')
   })
 
   it('cripto sem página hospedada não mostra o botão do QR', () => {

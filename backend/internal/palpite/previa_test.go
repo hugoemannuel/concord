@@ -55,6 +55,22 @@ func TestPreviaTimeVeOsPalpitesComoAntes(t *testing.T) {
 	}
 }
 
+// Com a prévia, o palpite:update não vai para a sala da call (lá está quem é
+// de fora do time): vai para a sala de cada participante do time.
+func TestPreviaUpdateSoParaQuemEDoTimeNaCall(t *testing.T) {
+	e, p := previaEnv(t)
+	if _, err := e.svc.Stake(context.Background(), p.ID, "mugis", StakeInput{Option: OptionA, Points: 10}); err != nil {
+		t.Fatal(err)
+	}
+	rooms := map[string]bool{}
+	for _, ev := range eventsOf(e.pub.take(), EventUpdate) {
+		rooms[ev.room] = true
+	}
+	if !rooms["user:mugis"] || !rooms["user:ana"] || rooms["user:bia"] || rooms["call:call-1"] || len(rooms) != 2 {
+		t.Fatalf("palpite:update foi para %v; quer só user:mugis e user:ana", rooms)
+	}
+}
+
 func TestSemPreviaEnabledParaTodoMundo(t *testing.T) {
 	e := newEnv(t)
 	e.st.accounts["bia"] = Account{EmailVerified: true}

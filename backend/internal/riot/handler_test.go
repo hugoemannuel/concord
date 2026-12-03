@@ -1,13 +1,19 @@
 package riot
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
+	"log"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
+	"time"
+
+	"gin-quickstart/backend/internal/platform/riotapi"
 
 	"github.com/gin-gonic/gin"
 )
@@ -106,6 +112,7 @@ func TestHandlerErros(t *testing.T) {
 		{ErrRiotNotFound, 404, "riot_not_found"},
 		{ErrDisabled, 503, "disabled"},
 		{ErrRateLimited, 429, "rate_limited"},
+		{ErrRiotUnavailable, 503, "riot_unavailable"},
 		{errors.New("banco fora"), 500, ""},
 	}
 	for _, c := range cases {
@@ -116,5 +123,40 @@ func TestHandlerErros(t *testing.T) {
 		if c.status == 500 && strings.Contains(out["error"].(string), "banco") {
 			t.Errorf("500 vazou o detalhe: %v", out)
 		}
+	}
+}
+
+// PUT /riot/conta com a chave recusada pela Riot (401/403, chave vencida)
+// é a integração desligada (503 disabled, com uma linha clara no log e sem
+// a chave); Riot com 5xx ou fora da rede é 503 riot_unavailable. Nenhum
+// dos dois é 500.
+func TestHandlerChaveRecusadaOuRiotForaDoAr(t *testing.T) {
+	var logs bytes.Buffer
+	log.SetOutput(&logs)
+	t.Cleanup(func() { log.SetOutput(os.Stderr) })
+	cases := []struct {
+		status int
+		code   string
+	}{
+		{http.StatusUnauthorized, "disabled"},
+		{http.StatusForbidden, "disabled"},
+		{http.StatusInternalServerError, "riot_unavailable"},
+		{http.StatusServiceUnavailable, "riot_unavailable"},
+		{http.StatusGatewayTimeout, "riot_unavailable"},
+	}
+	for _, c := range cases {
+		s, _, f := newTestService(t)
+		f.on("/americas/riot/account/v1/accounts/by-riot-id/Mugis/BR1", c.status, `{}`)
+		code, out := do(newRouter(s), http.MethodPut, "/api/riot/conta", `{"riot_id":"Mugis#BR1"}`)
+		if code != http.StatusServiceUnavailable || out["code"] != c.code {
+			t.Errorf("Riot %d = %d %v", c.status, code, out)
+		}
+	}
+	if !strings.Contains(logs.String(), "recusou a chave") || strings.Contains(logs.String(), "RGAPI-teste") {
+		t.Fatalf("log = %q", logs.String())
+	}
+	dead := NewService(newFakeStore(), riotapi.NewWithBase("RGAPI-teste", func(string) string { return "http://127.0.0.1:1" }, &http.Client{Timeout: time.Second}), nil)
+	if code, out := do(newRouter(dead), http.MethodPut, "/api/riot/conta", `{"riot_id":"Mugis#BR1"}`); code != http.StatusServiceUnavailable || out["code"] != "riot_unavailable" {
+		t.Fatalf("rede fora = %d %v", code, out)
 	}
 }

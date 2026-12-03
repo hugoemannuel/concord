@@ -20,11 +20,17 @@ const (
 
 // LiveMatch: a partida em andamento de quem transmite. Ref identifica a
 // partida para o Result; StartedAt é o início do jogo; LengthSeconds o
-// tempo de jogo quando foi consultada.
+// tempo de jogo quando foi consultada. Queue e GameType são a fila e o
+// tipo da partida (vão para o log); Unsupported diz que o resultado dela
+// não sai para o Result (fila fora da lista ou partida personalizada):
+// o modo automático não serve.
 type LiveMatch struct {
 	Ref           string
 	StartedAt     time.Time
 	LengthSeconds int
+	Queue         int
+	GameType      string
+	Unsupported   bool
 }
 
 // GameAccount: a conta da Riot de quem transmite, fixada no palpite quando
@@ -121,12 +127,13 @@ func autoExpired(p Palpite, now time.Time) bool {
 // findMatch: achou a partida, grava e fecha os palpites no 5º minuto. Se
 // os palpites ficaram abertos depois do 5º minuto do jogo (a partida
 // apareceu tarde), cancela: alguém pode ter palpitado sabendo do jogo.
+// Partida sem resultado automático (unsupported) também cancela.
 func (s *Service) findMatch(ctx, rctx context.Context, p Palpite, now time.Time) error {
 	m, found, err := s.resolver.Find(rctx, p.riotAccount())
 	if err != nil || !found {
 		return err
 	}
-	if betsClosedAt(p, now).After(m.StartedAt.Add(MaxGameAge)) {
+	if unsupported(m) || betsClosedAt(p, now).After(m.StartedAt.Add(MaxGameAge)) {
 		return ignoreClosed(s.cancel(ctx, p))
 	}
 	closes := m.StartedAt.Add(MaxGameAge)
@@ -172,8 +179,12 @@ func (s *Service) checkResult(ctx, rctx context.Context, p Palpite) error {
 }
 
 // withMatch grava a partida achada no palpite (ainda aberto) e fecha os
-// palpites no 5º minuto do jogo, se vier antes da janela.
+// palpites no 5º minuto do jogo, se vier antes da janela. Partida sem
+// resultado automático recusa.
 func withMatch(p Palpite, m LiveMatch) (Palpite, error) {
+	if unsupported(m) {
+		return p, ErrAutoUnavailable
+	}
 	if time.Duration(m.LengthSeconds)*time.Second > MaxGameAge {
 		return p, ErrGameTooOld
 	}
@@ -183,4 +194,13 @@ func withMatch(p Palpite, m LiveMatch) (Palpite, error) {
 		p.ClosesAt = closes
 	}
 	return p, nil
+}
+
+// unsupported: a partida não terá resultado para o Result (fila fora da
+// lista ou personalizada); deixa uma linha no log com a fila e o tipo.
+func unsupported(m LiveMatch) bool {
+	if m.Unsupported {
+		log.Printf("[palpite] partida %s na fila %d (%s) sem resultado automático", m.Ref, m.Queue, m.GameType)
+	}
+	return m.Unsupported
 }

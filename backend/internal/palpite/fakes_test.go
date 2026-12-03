@@ -294,6 +294,17 @@ func (f *fakeCalls) IsParticipant(callID, userID string) bool {
 	return f.participants[callID][userID]
 }
 
+func (f *fakeCalls) ParticipantIDs(callID string) []string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	var out []string
+	for u := range f.participants[callID] {
+		out = append(out, u)
+	}
+	sort.Strings(out)
+	return out
+}
+
 func (f *fakeCalls) IsSharing(callID, userID string) bool {
 	f.mu.Lock()
 	defer f.mu.Unlock()

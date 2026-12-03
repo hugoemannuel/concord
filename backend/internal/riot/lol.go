@@ -36,7 +36,8 @@ func (s *Service) Linked(ctx context.Context, userIDs []string) ([]string, error
 
 // Find: a partida em andamento da conta fixada no palpite. Ref é o id da
 // partida no match-v5 (<PLATAFORMA>_<gameId>); começo zero (carregando)
-// vira agora menos o tempo de jogo.
+// vira agora menos o tempo de jogo. Partida cujo resultado não sai no
+// match-v5 (queues.go) volta marcada como Unsupported.
 func (s *Service) Find(ctx context.Context, acc palpite.GameAccount) (palpite.LiveMatch, bool, error) {
 	if !s.Enabled() {
 		return palpite.LiveMatch{}, false, ErrDisabled
@@ -57,7 +58,10 @@ func (s *Service) Find(ctx context.Context, acc palpite.GameAccount) (palpite.Li
 		started = s.now().Add(-time.Duration(g.LengthSeconds) * time.Second)
 	}
 	ref := fmt.Sprintf("%s_%d", strings.ToUpper(platform), g.ID)
-	return palpite.LiveMatch{Ref: ref, StartedAt: started, LengthSeconds: g.LengthSeconds}, true, nil
+	return palpite.LiveMatch{
+		Ref: ref, StartedAt: started, LengthSeconds: g.LengthSeconds,
+		Queue: g.QueueID, GameType: g.GameType, Unsupported: !settlesInMatchV5(g.QueueID, g.GameType),
+	}, true, nil
 }
 
 // Result: vitória ou derrota da conta fixada no palpite; partida ainda não

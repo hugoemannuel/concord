@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log"
 	"strings"
 	"time"
 	"unicode"
@@ -117,13 +118,22 @@ func ParseRiotID(raw string) (string, string, error) {
 
 func notAlnum(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) }
 
-// apiErr traduz os erros do cliente da Riot para o domínio.
+// apiErr traduz os erros do cliente da Riot para o domínio. Chave recusada
+// (401/403, como a chave vencida) é a integração desligada; 5xx, rede ou
+// tempo esgotado é a Riot fora do ar. Os erros do cliente nunca trazem a
+// chave nem a URL.
 func apiErr(err error) error {
 	switch {
 	case errors.Is(err, riotapi.ErrNotFound):
 		return ErrRiotNotFound
 	case errors.Is(err, riotapi.ErrRateLimited):
 		return fmt.Errorf("%w: %v", ErrRateLimited, err)
+	case errors.Is(err, riotapi.ErrUnauthorized):
+		log.Printf("[riot] a Riot recusou a chave (RIOT_API_KEY vencida ou inválida): a integração fica desligada até trocar a chave")
+		return fmt.Errorf("%w: %v", ErrDisabled, err)
+	case errors.Is(err, riotapi.ErrUnavailable), errors.Is(err, context.DeadlineExceeded):
+		log.Printf("[riot] Riot fora do ar: %v", err)
+		return fmt.Errorf("%w: %v", ErrRiotUnavailable, err)
 	}
 	return err
 }

@@ -180,6 +180,25 @@ func TestAutoPartidaQueApareceTardeCancela(t *testing.T) {
 	}
 }
 
+// O palpite esperava a partida e ela começou numa fila sem resultado no
+// match-v5: cancela já e devolve os pontos (não fica preso 3 h).
+func TestAutoPartidaEmFilaSemResultadoCancelaEDevolve(t *testing.T) {
+	e, r := newAutoEnv(t)
+	ctx := context.Background()
+	p := openWaiting(t, e, r)
+	e.advance(AutoEvery)
+	r.set(func(r *fakeResolver) {
+		r.match["mugis"] = LiveMatch{Ref: "BR1_7", StartedAt: e.now, Queue: 0, GameType: "CUSTOM_GAME", Unsupported: true}
+	})
+	e.svc.tick(ctx)
+	got := e.status(t, p.ID)
+	bia, _ := e.st.Points(ctx, "bia")
+	caio, _ := e.st.Points(ctx, "caio")
+	if got.Status != StatusCancelled || got.RiotMatch != "" || bia != 1000 || caio != 1000 {
+		t.Fatalf("fila sem resultado: %+v, bia = %d, caio = %d", got, bia, caio)
+	}
+}
+
 func TestAutoDesiste3hDepoisDoInicioESegueSemLive(t *testing.T) {
 	e, r := newAutoEnv(t)
 	ctx := context.Background()

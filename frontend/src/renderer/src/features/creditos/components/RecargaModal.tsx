@@ -43,7 +43,7 @@ export function RecargaStepContent(p: RecargaStepProps): React.JSX.Element {
       />
     )
   }
-  if (p.step === 'method') return <RecargaMetodoStep onChoose={p.onMethod} />
+  if (p.step === 'method') return <RecargaMetodoStep error={p.error} onChoose={p.onMethod} />
   if (p.step === 'coin') {
     return (
       <RecargaMoedaStep

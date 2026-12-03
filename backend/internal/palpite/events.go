@@ -24,10 +24,22 @@ func (s *Service) publishUpdate(ctx context.Context, id string) {
 	s.broadcast(p)
 }
 
+// broadcast: sem prévia, para a sala da call; com a prévia do time, só para
+// a sala de cada participante que vê os palpites (quem é de fora está na
+// mesma sala da call e não pode receber o palpite).
 func (s *Service) broadcast(p Palpite) {
 	p = withAuto(p)
 	p.My = nil
-	s.pub.BroadcastToCall(p.CallID, wsevent.Marshal(EventUpdate, map[string]any{"palpite": p}))
+	event := wsevent.Marshal(EventUpdate, map[string]any{"palpite": p})
+	if s.visible == nil {
+		s.pub.BroadcastToCall(p.CallID, event)
+		return
+	}
+	for _, userID := range s.calls.ParticipantIDs(p.CallID) {
+		if s.visible(userID) {
+			s.pub.SendToUser(userID, event)
+		}
+	}
 }
 
 func (s *Service) publishPoints(userID string, points int64) {

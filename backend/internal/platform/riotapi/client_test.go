@@ -75,11 +75,12 @@ func TestAccountByRiotID(t *testing.T) {
 
 func TestActiveGame(t *testing.T) {
 	f := newFakeRiot(t)
-	f.routes["/lol/spectator/v5/active-games/by-summoner/p-1"] = body(200, `{"gameId":123,"platformId":"BR1","gameStartTime":1764775200000,"gameLength":95}`)
+	f.routes["/lol/spectator/v5/active-games/by-summoner/p-1"] = body(200, `{"gameId":123,"platformId":"BR1","gameType":"MATCHED_GAME","gameQueueConfigId":420,"gameStartTime":1764775200000,"gameLength":95}`)
 	f.routes["/lol/spectator/v5/active-games/by-summoner/p-2"] = body(200, `{"gameId":124,"platformId":"BR1","gameStartTime":0,"gameLength":0}`)
 	c := f.client()
 	g, ok, err := c.ActiveGame(context.Background(), "br1", "p-1")
-	if err != nil || !ok || g.ID != 123 || g.PlatformID != "BR1" || g.LengthSeconds != 95 || !g.StartedAt.Equal(time.UnixMilli(1764775200000)) {
+	if err != nil || !ok || g.ID != 123 || g.PlatformID != "BR1" || g.LengthSeconds != 95 || !g.StartedAt.Equal(time.UnixMilli(1764775200000)) ||
+		g.QueueID != 420 || g.GameType != "MATCHED_GAME" {
 		t.Fatalf("partida = %+v, %v, %v", g, ok, err)
 	}
 	if f.hosts[0] != "br1" {
@@ -130,6 +131,32 @@ func TestErrosNuncaTrazemAChave(t *testing.T) {
 	_, err := dead.AccountByRiotID(context.Background(), "americas", "Fulano", "BR1")
 	if err == nil || strings.Contains(err.Error(), testKey) || strings.Contains(err.Error(), "Fulano") {
 		t.Fatalf("rede: %v", err)
+	}
+}
+
+// Riot com 5xx ou fora da rede (inclusive o tempo esgotado) é ErrUnavailable;
+// chave recusada, 404 e resposta inválida não são.
+func TestRiotForaDoArEErrUnavailable(t *testing.T) {
+	f := newFakeRiot(t)
+	f.routes["/lol/match/v5/matches/A"] = body(500, `{}`)
+	f.routes["/lol/match/v5/matches/B"] = body(503, `{}`)
+	f.routes["/lol/match/v5/matches/C"] = body(401, `{}`)
+	f.routes["/lol/match/v5/matches/D"] = body(200, `{nada`)
+	c := f.client()
+	for id, want := range map[string]bool{"A": true, "B": true, "C": false, "D": false, "E": false} {
+		if _, _, err := c.Match(context.Background(), "americas", id); errors.Is(err, ErrUnavailable) != want {
+			t.Errorf("%s: %v", id, err)
+		}
+	}
+	dead := NewWithBase(testKey, func(string) string { return "http://127.0.0.1:1" }, &http.Client{Timeout: time.Second})
+	if _, err := dead.AccountByRiotID(context.Background(), "americas", "Fulano", "BR1"); !errors.Is(err, ErrUnavailable) {
+		t.Fatalf("rede: %v", err)
+	}
+	slow := newFakeRiot(t)
+	slow.routes["/lol/match/v5/matches/X"] = func(w http.ResponseWriter) { time.Sleep(200 * time.Millisecond) }
+	sc := NewWithBase(testKey, func(route string) string { return slow.srv.URL + "/" + route }, &http.Client{Timeout: 50 * time.Millisecond})
+	if _, _, err := sc.Match(context.Background(), "americas", "X"); !errors.Is(err, ErrUnavailable) {
+		t.Fatalf("tempo esgotado: %v", err)
 	}
 }
 

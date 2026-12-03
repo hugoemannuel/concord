@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import type { CreditsView } from '../api/creditos'
 import { useCreditosStore } from '../store/creditosStore'
 import { recargaTitle } from '../lib/transferir'
+import { EXPIRED_MESSAGE } from '../lib/creditos'
 import { RecargaBody } from './RecargaModal'
 
 const view: CreditsView = {
@@ -36,6 +37,12 @@ describe('RecargaBody', () => {
     expect(html).toContain('Bia')
     expect(html).toContain('Trocar')
     expect(html).toContain('Voltar')
+  })
+
+  it('recarga que expirou volta ao método mostrando o aviso', () => {
+    const html = body({ step: 'method', error: EXPIRED_MESSAGE })
+    expect(html).toContain('Pix ou cartão')
+    expect(html).toContain(EXPIRED_MESSAGE)
   })
 
   it('depois de criada a cobrança, não troca mais', () => {
