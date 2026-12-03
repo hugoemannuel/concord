@@ -41,6 +41,9 @@ func TestBelongsToPlaceChamadaEncerradaDB(t *testing.T) {
 		t.Fatal(err)
 	}
 	a, b := newLiveQueriesUser(t, db), newLiveQueriesUser(t, db)
+	if b < a { // a DM guarda o par em ordem (conversations_shape_check)
+		a, b = b, a
+	}
 	convID, callID := uuid.NewString(), uuid.NewString()
 	if _, err := db.Exec(ctx, `INSERT INTO conversations (id, user_a_id, user_b_id) VALUES ($1, $2, $3)`, convID, a, b); err != nil {
 		t.Fatal(err)
