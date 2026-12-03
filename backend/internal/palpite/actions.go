@@ -106,19 +106,14 @@ func (s *Service) Stake(ctx context.Context, id, userID string, in StakeInput) (
 	return s.publishAndView(ctx, id, userID)
 }
 
-// controls: quem abriu ou quem transmite.
-func controls(p Palpite, userID string) bool {
-	return userID != "" && (userID == p.OpenerID || userID == p.SharerID)
-}
-
 // Lock: quem abriu ou quem transmite fecha os palpites antes da janela.
 func (s *Service) Lock(ctx context.Context, id, userID string) (Palpite, error) {
 	p, err := s.store.Get(ctx, id)
 	if err != nil {
 		return Palpite{}, err
 	}
-	if !controls(p, userID) {
-		return Palpite{}, ErrForbidden
+	if err := s.controls(ctx, p, userID); err != nil {
+		return Palpite{}, err
 	}
 	ok, err := s.store.Lock(ctx, id, s.now())
 	if err != nil {
@@ -137,8 +132,11 @@ func (s *Service) Resolve(ctx context.Context, id, userID string, in ResolveInpu
 	if err != nil {
 		return Palpite{}, err
 	}
+	if err := s.controls(ctx, p, userID); err != nil {
+		return Palpite{}, err
+	}
 	switch {
-	case !controls(p, userID) || p.Mode != ModeManual:
+	case p.Mode != ModeManual:
 		return Palpite{}, ErrForbidden
 	case !ValidOption(in.Winner):
 		return Palpite{}, ErrInvalid
@@ -163,24 +161,13 @@ func (s *Service) Cancel(ctx context.Context, id, userID string) (Palpite, error
 	if err != nil {
 		return Palpite{}, err
 	}
-	if !s.mayCancel(ctx, p, userID) {
-		return Palpite{}, ErrForbidden
+	if err := s.mayCancel(ctx, p, userID); err != nil {
+		return Palpite{}, err
 	}
 	if err := s.cancel(ctx, p); err != nil {
 		return Palpite{}, closedIfStale(err)
 	}
 	return s.view(ctx, id, userID)
-}
-
-// mayCancel: quem modera a call sempre; quem abriu ou transmite no manual
-// e, no LoL, só enquanto a partida não foi achada (depois, quem joga veria
-// a derrota e cancelaria).
-func (s *Service) mayCancel(ctx context.Context, p Palpite, userID string) bool {
-	matchFound := p.Mode == ModeLoL && p.RiotMatch != ""
-	if !matchFound && controls(p, userID) {
-		return true
-	}
-	return s.calls.CanModerate(ctx, p.CallID, userID)
 }
 
 // cancel tenta até duas vezes (aberto que travou no meio do caminho).

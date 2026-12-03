@@ -58,3 +58,61 @@ func (s *Service) CanModerate(ctx context.Context, callID, userID string) bool {
 	}
 	return snap.Channel(channelID, userID)&voiceModeration != 0
 }
+
+// BelongsToPlace: userID ainda pertence ao lugar da chamada, mesmo fora
+// dela: no canal de voz, é membro do servidor e vê o canal; na DM, é um dos
+// dois da conversa. Vale para chamada encerrada (lida do banco quando já
+// saiu da memória).
+func (s *Service) BelongsToPlace(ctx context.Context, callID, userID string) bool {
+	c, ok := s.callInfo(ctx, callID)
+	switch {
+	case !ok:
+		return false
+	case c.Type == TypeChannel:
+		return s.seesChannel(ctx, c, userID)
+	}
+	return s.inDM(ctx, c, userID)
+}
+
+// callInfo: a chamada da memória ou, se já saiu dela, do banco.
+func (s *Service) callInfo(ctx context.Context, callID string) (Call, bool) {
+	s.mu.RLock()
+	ac, ok := s.calls[callID]
+	var info Call
+	if ok {
+		info = *ac.info
+	}
+	s.mu.RUnlock()
+	if ok || s.repository == nil {
+		return info, ok
+	}
+	c, err := s.repository.FindByID(ctx, callID)
+	if err != nil {
+		return Call{}, false
+	}
+	return *c, true
+}
+
+// seesChannel: membro do servidor da chamada com ViewChannel no canal.
+func (s *Service) seesChannel(ctx context.Context, c Call, userID string) bool {
+	if c.ChannelID == nil || c.ServerID == nil || s.perms == nil {
+		return false
+	}
+	snap, err := s.perms.Snapshot(ctx, *c.ServerID)
+	if err != nil {
+		return false
+	}
+	return permission.Has(snap.Channel(*c.ChannelID, userID), permission.ViewChannel)
+}
+
+// inDM: um dos dois da conversa da DM (chamada só existe em DM 1:1).
+func (s *Service) inDM(ctx context.Context, c Call, userID string) bool {
+	if c.ConversationID == nil {
+		return false
+	}
+	conv, err := s.findConversation(ctx, *c.ConversationID)
+	if err != nil {
+		return false
+	}
+	return conv.UserAID == userID || conv.UserBID == userID
+}

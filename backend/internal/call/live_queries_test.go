@@ -2,7 +2,10 @@ package call
 
 import (
 	"context"
+	"errors"
 	"testing"
+
+	"gin-quickstart/backend/internal/conversation"
 )
 
 func TestIsSharing(t *testing.T) {
@@ -61,5 +64,59 @@ func TestCanModerate(t *testing.T) {
 	dm.calls["dm-1"].info.Type = TypeDM
 	if dm.CanModerate(ctx, "dm-1", "ana") {
 		t.Error("DM não tem moderador")
+	}
+}
+
+// BelongsToPlace: fora da call, ainda vê o canal do servidor (membro com
+// ViewChannel) ou é um dos dois da DM.
+func TestBelongsToPlaceCanal(t *testing.T) {
+	svc, _, _ := newVoiceService(voiceSnapshot())
+	putInCall(svc, "c1", "geral", "mod")
+	putInCall(svc, "c2", "vip-voz", "mod")
+	ctx := context.Background()
+	// ana nunca esteve na call (ou saiu): ainda é membro e vê o canal.
+	if !svc.BelongsToPlace(ctx, "c1", "ana") || !svc.BelongsToPlace(ctx, "c2", "vip") {
+		t.Fatal("membro que vê o canal pertence")
+	}
+	if svc.BelongsToPlace(ctx, "c1", "estranho") {
+		t.Fatal("quem saiu do servidor não pertence")
+	}
+	if svc.BelongsToPlace(ctx, "c2", "ana") {
+		t.Fatal("quem não vê o canal não pertence")
+	}
+	if svc.BelongsToPlace(ctx, "nao-existe", "ana") {
+		t.Fatal("call que não existe")
+	}
+	svc.calls["c1"].info.Status = StatusEnded
+	if !svc.BelongsToPlace(ctx, "c1", "ana") {
+		t.Fatal("call encerrada ainda na memória")
+	}
+}
+
+func TestBelongsToPlaceDM(t *testing.T) {
+	s := serviceWithCall("dm-1", "ana")
+	conv := "conv-1"
+	s.calls["dm-1"].info.Type, s.calls["dm-1"].info.ConversationID = TypeDM, &conv
+	var findErr error
+	s.findConversation = func(_ context.Context, id string) (*conversation.Conversation, error) {
+		if id != conv {
+			return nil, errors.New("outra conversa")
+		}
+		return &conversation.Conversation{ID: conv, Type: "dm", UserAID: "ana", UserBID: "bia"}, findErr
+	}
+	ctx := context.Background()
+	if !s.BelongsToPlace(ctx, "dm-1", "bia") || !s.BelongsToPlace(ctx, "dm-1", "ana") {
+		t.Fatal("os dois da DM pertencem, mesmo fora da call")
+	}
+	if s.BelongsToPlace(ctx, "dm-1", "caio") {
+		t.Fatal("quem não é da DM")
+	}
+	findErr = errors.New("banco fora")
+	if s.BelongsToPlace(ctx, "dm-1", "ana") {
+		t.Fatal("erro ao ler a conversa")
+	}
+	s.calls["dm-1"].info.ConversationID = nil
+	if s.BelongsToPlace(ctx, "dm-1", "ana") {
+		t.Fatal("DM sem conversa")
 	}
 }

@@ -22,6 +22,8 @@ type fakeStore struct {
 	granted  map[string]bool
 	// failSettle: o próximo Settle devolve este erro.
 	failSettle error
+	// accountErr: Account devolve este erro.
+	accountErr error
 }
 
 func newFakeStore() *fakeStore {
@@ -34,6 +36,9 @@ func newFakeStore() *fakeStore {
 func (f *fakeStore) Account(_ context.Context, userID string) (Account, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if f.accountErr != nil {
+		return Account{}, f.accountErr
+	}
 	a, ok := f.accounts[userID]
 	if !ok {
 		return Account{}, ErrNotFound
@@ -235,11 +240,28 @@ type fakeCalls struct {
 	participants map[string]map[string]bool
 	sharing      map[string]map[string]bool
 	moderators   map[string]bool
-	snaps        []call.CallSnapshot
+	// place: quem pertence ao lugar da call ("<call>|<pessoa>"): vê o canal
+	// do servidor ou é da DM, mesmo fora da call.
+	place map[string]bool
+	snaps []call.CallSnapshot
 }
 
 func newFakeCalls() *fakeCalls {
-	return &fakeCalls{participants: map[string]map[string]bool{}, sharing: map[string]map[string]bool{}, moderators: map[string]bool{}}
+	return &fakeCalls{participants: map[string]map[string]bool{}, sharing: map[string]map[string]bool{},
+		moderators: map[string]bool{}, place: map[string]bool{}}
+}
+
+// leave tira a pessoa da call (ela pode seguir no lugar da call).
+func (f *fakeCalls) leave(callID, userID string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	delete(f.participants[callID], userID)
+}
+
+func (f *fakeCalls) BelongsToPlace(_ context.Context, callID, userID string) bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.place[callID+"|"+userID]
 }
 
 func (f *fakeCalls) join(callID string, users ...string) {

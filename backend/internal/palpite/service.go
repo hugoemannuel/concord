@@ -26,9 +26,11 @@ type store interface {
 }
 
 // Calls: o que o palpite lê das chamadas (call.Service): quem está na call,
-// quem transmite, quem modera e as fotos das calls ativas (o tick).
+// quem ainda pertence ao lugar dela (canal do servidor ou DM), quem
+// transmite, quem modera e as fotos das calls ativas (o tick).
 type Calls interface {
 	IsParticipant(callID, userID string) bool
+	BelongsToPlace(ctx context.Context, callID, userID string) bool
 	IsSharing(callID, userID string) bool
 	Sharers(callID string) []string
 	CanModerate(ctx context.Context, callID, userID string) bool
