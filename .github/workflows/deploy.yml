@@ -18,6 +18,12 @@
 #     DEPLOY_ENABLED   "true" para ligar o deploy (sem isso, nada roda)
 #     VOTACAO_NOME_ATE (opcional) fim da votação do novo nome, ex.:
 #                      2026-12-15T23:59:00-03:00; o deploy grava no .env da VPS
+#     PREVIA_DO_TIME   (opcional) recursos só para o time (TECH_TEAM_USER_IDS),
+#                      separados por vírgula, sem espaço: creditos,palpites;
+#                      "nenhum" abre tudo; o deploy grava no .env da VPS
+#     APP_URL          (opcional) endereço do app web para as páginas de volta
+#                      do pagamento, ex.: https://app-salinha.bhrx.com.br; o
+#                      deploy grava no .env da VPS
 #     VPS_HOST         ex.: root@1.2.3.4
 #     PUBLIC_URL       ex.: https://1-2-3-4.sslip.io
 #     SITE_URL         (opcional) página de download a conferir (padrão: https://salinha.bhrx.com.br)
@@ -148,6 +154,8 @@ jobs:
           TECH_TEAM_USER_IDS: ${{ secrets.TECH_TEAM_USER_IDS }}
           CHANGELOG_TOKEN: ${{ secrets.CHANGELOG_TOKEN }}
           VOTACAO_NOME_ATE: ${{ vars.VOTACAO_NOME_ATE }}
+          PREVIA_DO_TIME: ${{ vars.PREVIA_DO_TIME }}
+          APP_URL: ${{ vars.APP_URL }}
           STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
           STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
           NOWPAYMENTS_API_KEY: ${{ secrets.NOWPAYMENTS_API_KEY }}

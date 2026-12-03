@@ -54,3 +54,12 @@ func TestGateNilTodoMundoVe(t *testing.T) {
 		t.Fatal("gate nil = sem prévia")
 	}
 }
+
+// "nenhum" abre tudo sem aviso: o deploy não apaga a linha do .env quando a
+// variable fica vazia, então é assim que se tira o último recurso da prévia.
+func TestNenhumAbreTudoSemAviso(t *testing.T) {
+	g, unknown := New([]string{"nenhum"}, []string{"ana"})
+	if unknown != nil || g.Visible(Creditos) != nil || g.Visible(Palpites) != nil {
+		t.Fatalf("nenhum = %v", unknown)
+	}
+}

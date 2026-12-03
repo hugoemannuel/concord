@@ -12,6 +12,11 @@ const (
 	Palpites = "palpites"
 )
 
+// Nenhum: nada em prévia (sem aviso no log). O deploy não apaga a linha do
+// .env quando a variable fica vazia; para tirar o último recurso da prévia,
+// a lista vira "nenhum".
+const Nenhum = "nenhum"
+
 var known = map[string]bool{Creditos: true, Palpites: true}
 
 // Gate: os recursos em prévia e quem é do time.
@@ -30,7 +35,7 @@ func New(features, team []string) (*Gate, []string) {
 		switch {
 		case known[f]:
 			g.features[f] = true
-		case f != "":
+		case f != "" && f != Nenhum:
 			unknown = append(unknown, f)
 		}
 	}

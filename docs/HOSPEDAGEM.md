@@ -1289,7 +1289,23 @@ recarregado por Pix e cartão na página do Stripe e por cripto na NOWPayments.
 Cada provedor liga com a chave dele no `.env` (em produção, pelos secrets de
 mesmo nome, que o deploy grava no `.env` da VPS). Sem nenhuma chave a recarga
 fica desligada e a seção só aparece para quem já tem saldo ou extrato. As
-páginas de volta do pagamento usam `APP_URL`.
+páginas de volta do pagamento usam `APP_URL` (em produção, pela variable do
+GitHub de mesmo nome, que o deploy grava no `.env` da VPS; ex.:
+`https://app-salinha.bhrx.com.br`).
+
+**Prévia do time (`PREVIA_DO_TIME`)**: para publicar os créditos só para o
+time, ponha `creditos` em `PREVIA_DO_TIME` (lista separada por vírgula, sem
+espaço, ex.: `creditos,palpites`). Em produção é uma **variable** do GitHub
+(Settings → Secrets and variables → Actions → Variables), que o deploy grava
+no `.env` da VPS. Com `creditos` na lista, só os ids de `TECH_TEAM_USER_IDS`
+veem e usam os créditos; para o resto é como se não existissem
+(`GET /api/creditos` responde `enabled:false`, sem saldo nem extrato; as
+outras rotas, 404 `disabled`; transferência e presente para quem está fora
+respondem `recipient_not_eligible`). Os webhooks seguem públicos e acertam os
+pagamentos do time. **Tirar `creditos` da lista abre os créditos para todo
+mundo** no próximo reinício. Variable vazia não apaga a linha do `.env` da
+VPS: para tirar o último nome, use `PREVIA_DO_TIME=nenhum`. Nome desconhecido
+é ignorado, com uma linha no log do boot (`[previa]`).
 
 **Stripe (Pix e cartão)**
 
@@ -1372,12 +1388,23 @@ Legends (`internal/riot`). **Pontos não valem dinheiro**, não se compram, não
 se transferem e não têm nenhuma ligação com os créditos.
 
 - **Pontos iniciais:** só os ids de `TECH_TEAM_USER_IDS` recebem os 1.000
-  pontos iniciais (na primeira vez que abrem o painel). Todo o resto começa com
+  pontos iniciais (na primeira vez que o app lê os pontos, logo depois do
+  login). Todo o resto começa com
   0: vê os palpites, mas não consegue palpitar até o jeito de ganhar pontos ser
   definido. Mudar a lista vale no próximo reinício.
 - **Sem chave nenhuma** o palpite manual funciona; o modo LoL some e a seção
   "Contas de jogo" fica escondida (`GET /api/riot/conta` responde
   `enabled:false`).
+- **Prévia do time (`PREVIA_DO_TIME`):** com `palpites` na lista (variable do
+  GitHub de mesmo nome, que o deploy grava no `.env` da VPS; separada por
+  vírgula, sem espaço), só os ids de `TECH_TEAM_USER_IDS` veem os palpites e
+  a seção "Contas de jogo". Para o resto nada aparece: `GET
+  /api/palpites/pontos` e `GET /api/calls/:id/palpites` respondem
+  `enabled:false` (sem pontos e sem palpites), as ações respondem 404
+  `disabled` e `/api/riot/conta` fica desligada. **Tirar `palpites` da lista
+  abre os palpites (e a conta da Riot) para todo mundo** no próximo
+  reinício; para tirar o último nome, use `PREVIA_DO_TIME=nenhum` (variable
+  vazia não apaga a linha do `.env` da VPS).
 
 **Chave da Riot (`RIOT_API_KEY`)**
 

@@ -237,12 +237,14 @@ test('TECH_TEAM_USER_IDS entra no .env da VPS sem apagar o resto', () => {
   assert.equal(read(ctx, '.env'), `export PORT="8090" # backend\nTECH_TEAM_USER_IDS=${IDS}\n`)
 })
 
-test('VOTACAO_NOME_ATE (data da votação do nome) entra no .env da VPS', () => {
+test('variables do Actions (votação do nome, prévia do time, APP_URL) entram no .env da VPS', () => {
   const ctx = setup({ current: fakeBinary('good') })
-  const r = deploy(ctx, ['root@vps'], { VOTACAO_NOME_ATE: '2026-12-15T23:59:00-03:00' })
+  const vars = { VOTACAO_NOME_ATE: '2026-12-15T23:59:00-03:00', PREVIA_DO_TIME: 'creditos,palpites', APP_URL: 'https://app-salinha.bhrx.com.br' }
+  const r = deploy(ctx, ['root@vps'], vars)
   assert.equal(r.status, 0, r.stderr)
-  assert.match(r.stdout, /VOTACAO_NOME_ATE gravado/)
-  assert.equal(read(ctx, '.env'), 'export PORT="8090" # backend\nVOTACAO_NOME_ATE=2026-12-15T23:59:00-03:00\n')
+  for (const name of Object.keys(vars)) assert.match(r.stdout, new RegExp(`${name} gravado`))
+  const lines = Object.entries(vars).map(([k, v]) => `${k}=${v}\n`).join('')
+  assert.equal(read(ctx, '.env'), `export PORT="8090" # backend\n${lines}`)
 })
 
 test('TECH_TEAM_USER_IDS troca a linha que já existe (e as repetidas)', () => {
@@ -267,27 +269,20 @@ test('CHANGELOG_TOKEN entra no .env da VPS sem apagar o resto', () => {
   assert.equal(read(ctx, '.env'), 'export PORT="8090" # backend\nCHANGELOG_TOKEN=abc123DEF456\n')
 })
 
-test('chaves dos créditos (Stripe e NOWPayments) entram no .env da VPS', () => {
+test('chaves dos créditos (Stripe e NOWPayments) e da Riot (palpites no LoL) entram no .env da VPS', () => {
   const ctx = setup({ current: fakeBinary('good') })
   const keys = {
     STRIPE_SECRET_KEY: 'sk_live_abc123',
     STRIPE_WEBHOOK_SECRET: 'whsec_def456',
     NOWPAYMENTS_API_KEY: 'ABCD123-EFGH456-IJKL789-MNOP012',
     NOWPAYMENTS_IPN_SECRET: 'ipn0secret+X/Y',
+    RIOT_API_KEY: 'RGAPI-0a1b2c3d-4e5f-6789-abcd-ef0123456789',
   }
   const r = deploy(ctx, ['root@vps'], keys)
   assert.equal(r.status, 0, r.stderr)
   for (const name of Object.keys(keys)) assert.match(r.stdout, new RegExp(`${name} gravado`))
   const lines = Object.entries(keys).map(([k, v]) => `${k}=${v}\n`).join('')
   assert.equal(read(ctx, '.env'), `export PORT="8090" # backend\n${lines}`)
-})
-
-test('chave da Riot (palpites no LoL) entra no .env da VPS', () => {
-  const ctx = setup({ current: fakeBinary('good') })
-  const r = deploy(ctx, ['root@vps'], { RIOT_API_KEY: 'RGAPI-0a1b2c3d-4e5f-6789-abcd-ef0123456789' })
-  assert.equal(r.status, 0, r.stderr)
-  assert.match(r.stdout, /RIOT_API_KEY gravado/)
-  assert.equal(read(ctx, '.env'), 'export PORT="8090" # backend\nRIOT_API_KEY=RGAPI-0a1b2c3d-4e5f-6789-abcd-ef0123456789\n')
 })
 
 test('sem TECH_TEAM_USER_IDS (vazio ou ausente) o .env fica intacto', () => {

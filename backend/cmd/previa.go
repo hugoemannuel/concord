@@ -11,7 +11,8 @@ import (
 // PREVIA_DO_TIME (lista de recursos: creditos, palpites; a conta da Riot
 // segue palpites) e TECH_TEAM_USER_IDS, e dividida pelas ligações de
 // créditos, palpites e Riot. Tirar um nome da lista abre o recurso para
-// todo mundo. Nome desconhecido é ignorado, com uma linha de log.
+// todo mundo ("nenhum" = nada em prévia). Nome desconhecido é ignorado,
+// com uma linha de log.
 func (a *app) preview() *previa.Gate {
 	if a.previaGate != nil {
 		return a.previaGate
