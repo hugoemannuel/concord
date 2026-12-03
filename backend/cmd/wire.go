@@ -17,6 +17,7 @@ import (
 	"gin-quickstart/backend/internal/platform/bodylimit"
 	"gin-quickstart/backend/internal/platform/livekit"
 	"gin-quickstart/backend/internal/platform/media"
+	"gin-quickstart/backend/internal/platform/previa"
 	"gin-quickstart/backend/internal/platform/websocket"
 	"gin-quickstart/backend/internal/push"
 	"gin-quickstart/backend/internal/role"
@@ -95,6 +96,9 @@ type app struct {
 	// badgeDone fecha quando os badges, o nível do servidor e o Maestro
 	// terminam de gravar no desligamento.
 	badgeDone chan struct{}
+
+	// previaGate: a prévia do time (PREVIA_DO_TIME), lida uma vez por preview().
+	previaGate *previa.Gate
 
 	routes []func(router *gin.Engine, api *gin.RouterGroup)
 	// middlewares: globais, depois dos do newRouter (ex.: métricas da API).
