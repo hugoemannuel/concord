@@ -12,6 +12,8 @@
 #     RELEASE_KEY      chave Ed25519 que assina as atualizações (backend/.release-key)
 #     TECH_TEAM_USER_IDS  (opcional) ids, separados por vírgula, de quem move os
 #                      cards das propostas; o deploy grava no .env da VPS
+#     RIOT_API_KEY     (opcional) chave da API da Riot (palpites no LoL); o
+#                      deploy grava no .env da VPS
 #   Variables:
 #     DEPLOY_ENABLED   "true" para ligar o deploy (sem isso, nada roda)
 #     VOTACAO_NOME_ATE (opcional) fim da votação do novo nome, ex.:
@@ -150,6 +152,7 @@ jobs:
           STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
           NOWPAYMENTS_API_KEY: ${{ secrets.NOWPAYMENTS_API_KEY }}
           NOWPAYMENTS_IPN_SECRET: ${{ secrets.NOWPAYMENTS_IPN_SECRET }}
+          RIOT_API_KEY: ${{ secrets.RIOT_API_KEY }}
         run: scripts/deploy-vps.sh "$VPS_HOST"
 
       - name: Conferir

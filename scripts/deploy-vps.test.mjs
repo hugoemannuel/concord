@@ -282,6 +282,14 @@ test('chaves dos créditos (Stripe e NOWPayments) entram no .env da VPS', () => 
   assert.equal(read(ctx, '.env'), `export PORT="8090" # backend\n${lines}`)
 })
 
+test('chave da Riot (palpites no LoL) entra no .env da VPS', () => {
+  const ctx = setup({ current: fakeBinary('good') })
+  const r = deploy(ctx, ['root@vps'], { RIOT_API_KEY: 'RGAPI-0a1b2c3d-4e5f-6789-abcd-ef0123456789' })
+  assert.equal(r.status, 0, r.stderr)
+  assert.match(r.stdout, /RIOT_API_KEY gravado/)
+  assert.equal(read(ctx, '.env'), 'export PORT="8090" # backend\nRIOT_API_KEY=RGAPI-0a1b2c3d-4e5f-6789-abcd-ef0123456789\n')
+})
+
 test('sem TECH_TEAM_USER_IDS (vazio ou ausente) o .env fica intacto', () => {
   const ctx = setup({ current: fakeBinary('good') })
   const before = read(ctx, '.env')

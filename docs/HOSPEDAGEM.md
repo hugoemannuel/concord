@@ -956,6 +956,9 @@ Para ligar, em **Settings → Secrets and variables → Actions**:
     `NOWPAYMENTS_IPN_SECRET` (opcionais): chaves dos créditos (seção
     [Créditos](#créditos-pix-cartão-e-cripto)). O deploy grava cada uma no
     `.env` da VPS quando vem preenchida; apagar o secret não apaga a linha.
+  - `RIOT_API_KEY` (opcional): chave da API da Riot, que liga o resultado
+    automático dos palpites no LoL (seção [Palpites e Riot](#palpites-e-riot)).
+    O deploy grava a linha no `.env` da VPS quando vem preenchida.
 - **Variables:**
   - `DEPLOY_ENABLED=true`;
   - `VPS_HOST=root@<ip>`;
@@ -1359,6 +1362,43 @@ COMMIT;
 ```
 
 Na VPS: `psql "$DATABASE_URL" -c "..."` com o SQL acima.
+
+## Palpites e Riot
+
+Palpites por pontos nas lives (`internal/palpite`, ADR 0081): quem está na
+call palpita em uma de duas opções sobre a live de alguém; o resultado é
+marcado por quem abriu ou por quem transmite, ou vem da Riot no League of
+Legends (`internal/riot`). **Pontos não valem dinheiro**, não se compram, não
+se transferem e não têm nenhuma ligação com os créditos.
+
+- **Pontos iniciais:** só os ids de `TECH_TEAM_USER_IDS` recebem os 1.000
+  pontos iniciais (na primeira vez que abrem o painel). Todo o resto começa com
+  0: vê os palpites, mas não consegue palpitar até o jeito de ganhar pontos ser
+  definido. Mudar a lista vale no próximo reinício.
+- **Sem chave nenhuma** o palpite manual funciona; o modo LoL some e a seção
+  "Contas de jogo" fica escondida (`GET /api/riot/conta` responde
+  `enabled:false`).
+
+**Chave da Riot (`RIOT_API_KEY`)**
+
+1. Entre em <https://developer.riotgames.com> com a conta da Riot do dono.
+2. A **chave de desenvolvimento** aparece no painel e vale **24 horas** (é
+   preciso renovar todo dia). Limite: 20 pedidos por segundo e 100 a cada
+   2 minutos. Serve para testar; em produção ela expira e o modo LoL para.
+3. A **chave pessoal** (Register Product → Personal API Key) não expira e
+   tem o mesmo limite; a **chave de produção** (Production API Key) pede o
+   produto descrito e um protótipo, e tem limites maiores. O cliente usa os
+   limites da chave de desenvolvimento; com chave de produção, dá para subir
+   em `riotapi.Client.WithLimits`.
+4. Copie a chave para `RIOT_API_KEY` no `.env` (ou no secret do GitHub de
+   mesmo nome) e reinicie o backend.
+
+O servidor só faz leituras: conta pelo Riot ID (account-v1, rota regional da
+plataforma escolhida), partida em andamento (spectator-v5) e resultado
+(match-v5). Um 429 da Riot faz o cliente esperar o `Retry-After` sem pedir
+nada; o palpite só adia a conferência (a cada 30 s). Mostra só o resultado de
+quem transmite: nada sobre outros jogadores e nenhum ranking de acertos
+(política da Riot).
 
 ## Bot de música (Maestro)
 
