@@ -4,6 +4,7 @@
 export type SettingsSectionId =
   | 'account'
   | 'creditos'
+  | 'jogos'
   | 'profiles'
   | 'privacy'
   | 'appearance'
@@ -38,6 +39,12 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     label: 'Créditos',
     group: 'user',
     keywords: ['créditos', 'saldo', 'recarga', 'pix', 'cartão', 'cripto', 'extrato']
+  },
+  {
+    id: 'jogos',
+    label: 'Contas de jogo',
+    group: 'user',
+    keywords: ['riot', 'riot id', 'league of legends', 'lol', 'palpites', 'região']
   },
   {
     id: 'profiles',
@@ -176,6 +183,14 @@ export function filterSections(
   return sections.filter((s) =>
     [s.label, ...s.keywords].some((text) => normalize(text).includes(q))
   )
+}
+
+/** Seções que só aparecem às vezes (Créditos, Contas de jogo): false = some. */
+export function optionalSections(
+  sections: SettingsSection[],
+  shown: Partial<Record<SettingsSectionId, boolean>>
+): SettingsSection[] {
+  return sections.filter((s) => shown[s.id] !== false)
 }
 
 /** Nome mostrado na conta: o de exibição, ou o @ se não houver. */

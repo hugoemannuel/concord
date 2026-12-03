@@ -4,6 +4,7 @@ import {
   accountName,
   currentSettingsSection,
   filterSections,
+  optionalSections,
   escClosesSettings,
   settingsContentWidth
 } from './settingsNav'
@@ -67,6 +68,17 @@ describe('filterSections', () => {
     }
   })
 
+  it('"Contas de jogo" fica logo depois de "Créditos", nas de usuário, e acha a Riot', () => {
+    const order = SETTINGS_SECTIONS.map((s) => s.id)
+    expect(order.indexOf('jogos')).toBe(order.indexOf('creditos') + 1)
+    const jogos = SETTINGS_SECTIONS.find((s) => s.id === 'jogos')
+    expect(jogos?.label).toBe('Contas de jogo')
+    expect(jogos?.group).toBe('user')
+    for (const q of ['riot', 'riot id', 'league of legends', 'regiao']) {
+      expect(ids(q)).toEqual(['jogos'])
+    }
+  })
+
   it('sem resultado volta vazio', () => {
     expect(ids('xyzzy')).toEqual([])
   })
@@ -109,5 +121,17 @@ describe('escClosesSettings', () => {
   })
   it('com um modal aberto por cima, o Esc é só dele', () => {
     expect(escClosesSettings({ key: 'Escape', defaultPrevented: false }, true)).toBe(false)
+  })
+})
+
+describe('optionalSections', () => {
+  it('tira só as marcadas como false', () => {
+    const ids = (shown: Parameters<typeof optionalSections>[1]): string[] =>
+      optionalSections(SETTINGS_SECTIONS, shown).map((s) => s.id)
+    expect(ids({ creditos: true, jogos: true })).toEqual(SETTINGS_SECTIONS.map((s) => s.id))
+    expect(ids({ creditos: false, jogos: true })).not.toContain('creditos')
+    const noRiot = ids({ creditos: true, jogos: false })
+    expect(noRiot).not.toContain('jogos')
+    expect(noRiot).toContain('creditos')
   })
 })

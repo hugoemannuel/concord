@@ -8,6 +8,7 @@ import {
   accountName,
   currentSettingsSection,
   filterSections,
+  optionalSections,
   settingsContentWidth,
   type SettingsSectionId
 } from '../lib/settingsNav'
@@ -25,7 +26,8 @@ import { VideoSection } from './sections/VideoSection'
 import CreditosSection from '../../creditos/components/CreditosSection'
 import { sectionVisible } from '../../creditos/lib/creditos'
 import { useCreditosStore } from '../../creditos/store/creditosStore'
-
+import ContasDeJogoSection from '../../riot/components/ContasDeJogoSection'
+import { useRiotStore } from '../../riot/store/riotStore'
 
 // "Aplicativo" (iniciar com o sistema, overlay) só existe no desktop; no dev
 // fica por causa da prévia da animação de nível.
@@ -35,6 +37,7 @@ const SECTIONS = SETTINGS_SECTIONS.filter((s) => s.id !== 'app' || showAppSectio
 const SECTION_VIEW: Record<SettingsSectionId, () => React.JSX.Element | null> = {
   account: MyAccountSection,
   creditos: CreditosSection,
+  jogos: ContasDeJogoSection,
   profiles: ProfilesSection,
   privacy: PrivacySection,
   appearance: AppearanceSection,
@@ -63,11 +66,13 @@ function SettingsContent(): React.JSX.Element {
   const [query, setQuery] = useState('')
   const [loggingOut, setLoggingOut] = useState(false)
   const credits = useCreditosStore((s) => s.view)
+  const riotEnabled = useRiotStore((s) => Boolean(s.view?.enabled))
 
-  // "Créditos" só com a recarga ligada ou com saldo/extrato para mostrar.
+  // "Créditos" só com a recarga ligada ou com saldo/extrato para mostrar;
+  // "Contas de jogo" só com a Riot ligada no servidor.
   const sections = useMemo(
-    () => SECTIONS.filter((s) => s.id !== 'creditos' || sectionVisible(credits)),
-    [credits]
+    () => optionalSections(SECTIONS, { creditos: sectionVisible(credits), jogos: riotEnabled }),
+    [credits, riotEnabled]
   )
   const visible = useMemo(() => filterSections(query, sections), [query, sections])
 
