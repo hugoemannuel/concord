@@ -267,6 +267,21 @@ test('CHANGELOG_TOKEN entra no .env da VPS sem apagar o resto', () => {
   assert.equal(read(ctx, '.env'), 'export PORT="8090" # backend\nCHANGELOG_TOKEN=abc123DEF456\n')
 })
 
+test('chaves dos créditos (Stripe e NOWPayments) entram no .env da VPS', () => {
+  const ctx = setup({ current: fakeBinary('good') })
+  const keys = {
+    STRIPE_SECRET_KEY: 'sk_live_abc123',
+    STRIPE_WEBHOOK_SECRET: 'whsec_def456',
+    NOWPAYMENTS_API_KEY: 'ABCD123-EFGH456-IJKL789-MNOP012',
+    NOWPAYMENTS_IPN_SECRET: 'ipn0secret+X/Y',
+  }
+  const r = deploy(ctx, ['root@vps'], keys)
+  assert.equal(r.status, 0, r.stderr)
+  for (const name of Object.keys(keys)) assert.match(r.stdout, new RegExp(`${name} gravado`))
+  const lines = Object.entries(keys).map(([k, v]) => `${k}=${v}\n`).join('')
+  assert.equal(read(ctx, '.env'), `export PORT="8090" # backend\n${lines}`)
+})
+
 test('sem TECH_TEAM_USER_IDS (vazio ou ausente) o .env fica intacto', () => {
   const ctx = setup({ current: fakeBinary('good') })
   const before = read(ctx, '.env')

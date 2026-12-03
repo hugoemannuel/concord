@@ -1,0 +1,190 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log"
+	"net/http"
+	"strings"
+	"time"
+
+	"gin-quickstart/backend/internal/creditos"
+	"gin-quickstart/backend/internal/platform/nowpayments"
+	"gin-quickstart/backend/internal/platform/stripe"
+)
+
+// creditosProviders: Stripe com STRIPE_SECRET_KEY, NOWPayments com
+// NOWPAYMENTS_API_KEY (npBase opcional, para o sandbox). Sem chave, o
+// provedor fica de fora; sem nenhum, a recarga fica desligada. ADR 0079/0080.
+func creditosProviders(stripeKey, npKey, npBase string) (map[string]creditos.Provider, creditos.MinSource) {
+	providers := map[string]creditos.Provider{}
+	var mins creditos.MinSource
+	if key := strings.TrimSpace(stripeKey); key != "" {
+		providers[creditos.ProviderStripe] = stripeProvider{client: stripe.New(key)}
+	}
+	if key := strings.TrimSpace(npKey); key != "" {
+		client := nowpayments.New(key)
+		if base := strings.TrimSpace(npBase); base != "" {
+			client = nowpayments.NewWithBase(key, base, &http.Client{Timeout: 15 * time.Second})
+		}
+		providers[creditos.ProviderNowPayments] = nowProvider{client: client}
+		mins = client
+	}
+	return providers, mins
+}
+
+// Valores fixos da sessão do Checkout (spec): nome do produto na página do
+// Stripe e prazo do código Pix gerado nela.
+const (
+	creditosProductName = "Créditos Salinha"
+	pixExpiresSeconds   = 1800
+)
+
+// stripeProvider adapta o Checkout hospedado do Stripe.
+type stripeProvider struct {
+	client *stripe.Client
+}
+
+// CreateCharge: o prazo da tela fica o da recarga (ExpiresAt zero); o
+// Stripe recebe o minuto a mais que o serviço já somou.
+func (p stripeProvider) CreateCharge(ctx context.Context, r creditos.ChargeRequest) (creditos.Charge, error) {
+	s, err := p.client.CreateSession(ctx, stripe.SessionRequest{
+		TopUpID: r.TopUpID, AmountCents: r.AmountCents, ProductName: creditosProductName, ExpiresAt: r.ExpiresAt,
+		PixExpiresSeconds: pixExpiresSeconds, SuccessURL: r.SuccessURL, CancelURL: r.CancelURL,
+	})
+	return creditos.Charge{Ref: s.ID, URL: s.URL}, err
+}
+
+// GetCharge lê a sessão com o pagamento e, se pago, os estornos e a disputa.
+func (p stripeProvider) GetCharge(ctx context.Context, ref string) (creditos.ChargeState, error) {
+	s, err := p.client.GetSession(ctx, ref)
+	if err != nil {
+		return creditos.ChargeState{}, err
+	}
+	st := creditos.ChargeState{Status: stripeStatus(s), TopUpID: s.ClientReferenceID, AmountCents: s.AmountTotal, Currency: s.Currency}
+	pi := s.PaymentIntent
+	if pi != nil {
+		st.PaymentRef = pi.ID
+	}
+	if pi != nil && pi.Charge != nil {
+		paid := pi.Charge.Created
+		st.Method, st.PaidAt = pi.Charge.Method, &paid
+	}
+	if st.Status != creditos.StatusPaid || pi == nil {
+		return st, nil
+	}
+	return p.withRefundsAndDispute(ctx, st, pi.ID)
+}
+
+func (p stripeProvider) withRefundsAndDispute(ctx context.Context, st creditos.ChargeState, paymentIntentID string) (creditos.ChargeState, error) {
+	refunds, err := p.client.Refunds(ctx, paymentIntentID)
+	if err != nil {
+		return st, err
+	}
+	for _, r := range refunds {
+		st.Refunds = append(st.Refunds, creditos.Refund{Ref: r.ID, Cents: r.Amount, State: refundState(r.Status)})
+	}
+	disputes, err := p.client.Disputes(ctx, paymentIntentID)
+	st.Dispute = firstDispute(disputes)
+	return st, err
+}
+
+// stripeStatus: pago só com payment_status = paid; expirada pelo Stripe;
+// sessão completa com o pagamento cancelado ou recusado (Pix que venceu)
+// falhou; o resto segue pendente.
+func stripeStatus(s stripe.Session) creditos.Status {
+	switch {
+	case s.PaymentStatus == "paid":
+		return creditos.StatusPaid
+	case s.Status == "expired":
+		return creditos.StatusExpired
+	case s.Status == "complete" && s.PaymentIntent != nil &&
+		(s.PaymentIntent.Status == "canceled" || s.PaymentIntent.Status == "requires_payment_method"):
+		return creditos.StatusFailed
+	}
+	return creditos.StatusPending
+}
+
+func refundState(status string) creditos.RefundState {
+	switch status {
+	case "succeeded":
+		return creditos.RefundDone
+	case "failed", "canceled":
+		return creditos.RefundFailed
+	}
+	return creditos.RefundPending
+}
+
+// firstDispute: a primeira disputa de verdade. Consulta prévia do cartão
+// (warning_*) não retira dinheiro e fica de fora.
+func firstDispute(disputes []stripe.Dispute) *creditos.Dispute {
+	for _, d := range disputes {
+		if strings.HasPrefix(d.Status, "warning_") {
+			continue
+		}
+		return &creditos.Dispute{
+			Ref: d.ID, Cents: d.Amount, Withdrawn: true,
+			Reinstated: d.Status == "won", Closed: d.Status == "won" || d.Status == "lost",
+		}
+	}
+	return nil
+}
+
+// nowProvider adapta a NOWPayments (cripto).
+type nowProvider struct {
+	client *nowpayments.Client
+}
+
+func (p nowProvider) CreateCharge(ctx context.Context, r creditos.ChargeRequest) (creditos.Charge, error) {
+	pay, err := p.client.CreatePayment(ctx, nowpayments.PaymentRequest{
+		OrderID: r.TopUpID, PriceCents: r.AmountCents, Coin: r.Coin, Description: creditosProductName,
+		SuccessURL: r.SuccessURL, CancelURL: r.CancelURL,
+	})
+	if errors.Is(err, nowpayments.ErrBelowMinimum) {
+		return creditos.Charge{}, fmt.Errorf("%w (%w)", creditos.ErrBelowMinimum, err)
+	}
+	if err != nil {
+		return creditos.Charge{}, err
+	}
+	return creditos.Charge{Ref: pay.ID, URL: pay.InvoiceURL, ExpiresAt: pay.ExpiresAt, Pay: &creditos.PayInfo{
+		Amount: pay.PayAmount, Currency: pay.PayCurrency, Address: pay.PayAddress, Network: pay.Network, Memo: pay.Memo,
+	}}, nil
+}
+
+// GetCharge: só finished credita; parcial e falho viram failed (acerto
+// manual); refunded é o estorno do valor inteiro. A API não diz quando o
+// pagamento entrou: vale a hora da consulta (o Commit guarda a primeira).
+func (p nowProvider) GetCharge(ctx context.Context, ref string) (creditos.ChargeState, error) {
+	pay, err := p.client.Payment(ctx, ref)
+	if err != nil {
+		return creditos.ChargeState{}, err
+	}
+	st := creditos.ChargeState{
+		Status: nowStatus(pay), TopUpID: pay.OrderID, AmountCents: pay.PriceCents, Currency: pay.PriceCurrency,
+		PaymentRef: "np:" + pay.ID, Method: "crypto",
+	}
+	if st.Status == creditos.StatusPaid {
+		now := time.Now()
+		st.PaidAt = &now
+	}
+	if pay.Status == "refunded" {
+		st.Refunds = []creditos.Refund{{Ref: "np:" + pay.ID, Cents: pay.PriceCents, State: creditos.RefundDone}}
+	}
+	return st, nil
+}
+
+func nowStatus(pay nowpayments.Payment) creditos.Status {
+	switch pay.Status {
+	case "finished", "refunded":
+		return creditos.StatusPaid
+	case "partially_paid":
+		log.Printf("[creditos] pagamento parcial %s da recarga %s: acerto manual", pay.ID, pay.OrderID)
+		return creditos.StatusFailed
+	case "failed":
+		return creditos.StatusFailed
+	case "expired":
+		return creditos.StatusExpired
+	}
+	return creditos.StatusPending
+}

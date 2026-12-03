@@ -249,7 +249,7 @@ REMOTE
 # ausente deixa a linha do .env como está. Roda antes do restart abaixo, que é
 # quando o backend lê o .env. Os valores só podem ter caracteres seguros, para
 # um secret mal colado não injetar linhas no .env.
-SYNCED_ENV=(TECH_TEAM_USER_IDS CHANGELOG_TOKEN VOTACAO_NOME_ATE)
+SYNCED_ENV=(TECH_TEAM_USER_IDS CHANGELOG_TOKEN VOTACAO_NOME_ATE STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET NOWPAYMENTS_API_KEY NOWPAYMENTS_IPN_SECRET)
 for name in "${SYNCED_ENV[@]}"; do
   value="${!name:-}"
   [[ -n "$value" ]] || continue

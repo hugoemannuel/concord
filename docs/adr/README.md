@@ -109,3 +109,5 @@ O que fica mais fácil, o que fica mais difícil, o que precisa ser feito depois
 - [0075. Molduras de avatar como catálogo de presets servidos pelo backend em WebP](0075-molduras-preset-no-backend.md)
 - [0076. Atalhos com qualquer tecla: um modelo só, e o global híbrido (hotkey do sistema + hook)](0076-atalhos-qualquer-tecla.md)
 - [0077. Som de saída no perfil, no mesmo caminho do som de entrada](0077-som-de-saida.md)
+- [0079. Créditos pré-pagos com Stripe Checkout hospedado e razão próprio](0079-creditos-stripe-checkout-e-razao-proprio.md)
+- [0080. Recarga de créditos por cripto com a NOWPayments](0080-recarga-por-cripto-nowpayments.md)
