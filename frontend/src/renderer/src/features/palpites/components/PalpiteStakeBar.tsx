@@ -12,7 +12,7 @@ import {
   stakeError
 } from '../lib/palpites'
 
-export const QUICK_STAKES = [50, 100, 250]
+const QUICK_STAKES = [50, 100, 250]
 
 interface Props {
   palpite: Palpite

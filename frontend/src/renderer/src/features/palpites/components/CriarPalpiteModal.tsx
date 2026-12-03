@@ -7,8 +7,8 @@ import type { PalpiteMode } from '../api/palpites'
 import type { NewPalpite } from '../hooks/usePalpitePanel'
 import { defaultQuestion, palpiteFromForm, windowLabel } from '../lib/palpites'
 
-export const DEFAULT_WINDOWS = [60, 180, 300, 600]
-export const DEFAULT_WINDOW = 180
+const DEFAULT_WINDOWS = [60, 180, 300, 600]
+const DEFAULT_WINDOW = 180
 
 interface Props {
   sharer: CallUserInfo
