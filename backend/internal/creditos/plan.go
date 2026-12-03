@@ -11,7 +11,7 @@ func Plan(t TopUp, st ChargeState, have map[string]bool) (Change, bool) {
 	var c Change
 	if st.Status == StatusPaid {
 		c.PaymentRef, c.Method, c.PaidAt = st.PaymentRef, st.Method, st.PaidAt
-		c.Entries = append(c.Entries, entry(t, KindTopUp, "recarga:"+t.ID, t.AmountCents, st.Method))
+		c.Entries = append(c.Entries, entry(t, creditKind(t), "recarga:"+t.ID, t.AmountCents, st.Method))
 	}
 	if st.Status != StatusPaid && !settled(t.Status) {
 		if CanMove(t.Status, st.Status) {
@@ -39,8 +39,23 @@ func matches(t TopUp, st ChargeState) bool {
 	return st.Currency == "" || st.Currency == "brl"
 }
 
+// entry: um lançamento da recarga. No presente ele é de quem ganhou, com
+// quem pagou de contraparte (o Commit lança no beneficiário gravado).
 func entry(t TopUp, kind EntryKind, key string, cents int, method string) Entry {
-	return Entry{UserID: t.UserID, TopUpID: t.ID, Kind: kind, Key: key, AmountCents: cents, Method: method}
+	e := Entry{UserID: t.UserID, TopUpID: t.ID, Kind: kind, Key: key, AmountCents: cents, Method: method}
+	if t.Gift {
+		e.UserID, e.CounterpartID = t.BeneficiaryID, t.UserID
+	}
+	return e
+}
+
+// creditKind: o tipo do crédito da recarga paga (presente ou recarga). A
+// chave é a mesma nos dois (recarga:<id>).
+func creditKind(t TopUp) EntryKind {
+	if t.Gift {
+		return KindGift
+	}
+	return KindTopUp
 }
 
 // planRefunds: estorno concluído tira saldo; estorno que falhou depois de

@@ -26,9 +26,12 @@ type Account struct {
 
 // Committed é o resultado de um Commit: o dono (vazio se a conta foi
 // excluída), se o status mudou, o status atual (e o motivo, se mudou), os
-// lançamentos que entraram de fato e o saldo depois deles.
+// lançamentos que entraram de fato e o saldo depois deles. CreditedTo é de
+// quem é o razão que recebeu os lançamentos (o dono, ou quem ganhou o
+// presente; vazio sem conta) e Balance é o saldo dele.
 type Committed struct {
 	UserID        string
+	CreditedTo    string
 	StatusChanged bool
 	Status        Status
 	Reason        string
@@ -46,16 +49,17 @@ func (r *Repository) Account(ctx context.Context, userID string) (Account, error
 	return a, err
 }
 
-// CreateTopUp grava a recarga pendente, ainda sem cobrança no provedor.
+// CreateTopUp grava a recarga pendente, ainda sem cobrança no provedor (com
+// o beneficiário, se é presente).
 func (r *Repository) CreateTopUp(ctx context.Context, t TopUp) error {
 	created := t.CreatedAt
 	if created.IsZero() {
 		created = time.Now()
 	}
 	_, err := r.db.Exec(ctx, `
-		INSERT INTO creditos_recargas (id, user_id, provedor, valor_centavos, status, expira_em, criado_em)
-		VALUES ($1, $2, $3, $4, 'pending', $5, $6)`,
-		t.ID, t.UserID, t.Provider, t.AmountCents, t.ExpiresAt, created)
+		INSERT INTO creditos_recargas (id, user_id, provedor, valor_centavos, status, expira_em, criado_em, beneficiario_id, presente)
+		VALUES ($1, $2, $3, $4, 'pending', $5, $6, NULLIF($7, '')::uuid, $8)`,
+		t.ID, t.UserID, t.Provider, t.AmountCents, t.ExpiresAt, created, t.BeneficiaryID, t.Gift)
 	return err
 }
 
@@ -77,12 +81,13 @@ func (r *Repository) SetProviderRef(ctx context.Context, id, ref string) error {
 }
 
 const topUpCols = `id::text, COALESCE(user_id::text, ''), provedor, COALESCE(provedor_ref, ''), COALESCE(fatura_ref, ''), COALESCE(pagamento_ref, ''),
-	valor_centavos, status, motivo, COALESCE(metodo, ''), estornado_centavos, url, pay, expira_em, criado_em, pago_em, conferido_em`
+	valor_centavos, status, motivo, COALESCE(metodo, ''), estornado_centavos, url, pay, expira_em, criado_em, pago_em, conferido_em,
+	COALESCE(beneficiario_id::text, ''), presente`
 
 func scanTopUp(row pgx.Row) (TopUp, error) {
 	var t TopUp
 	err := row.Scan(&t.ID, &t.UserID, &t.Provider, &t.ProviderRef, &t.InvoiceRef, &t.PaymentRef, &t.AmountCents, &t.Status, &t.Reason, &t.Method,
-		&t.RefundedCents, &t.URL, &t.Pay, &t.ExpiresAt, &t.CreatedAt, &t.PaidAt, &t.CheckedAt)
+		&t.RefundedCents, &t.URL, &t.Pay, &t.ExpiresAt, &t.CreatedAt, &t.PaidAt, &t.CheckedAt, &t.BeneficiaryID, &t.Gift)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return TopUp{}, ErrNotFound
 	}

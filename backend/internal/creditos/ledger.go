@@ -11,8 +11,9 @@ import (
 // Commit aplica uma mudança (Plan) numa transação só: trava a recarga,
 // confere que o status ainda é from (senão ErrStale: alguém aplicou antes),
 // grava status e pagamento, insere os lançamentos (a chave única descarta o
-// que já entrou) e soma no saldo. Recarga de conta excluída (user_id nulo)
-// ganha os lançamentos, sem saldo.
+// que já entrou) e soma no saldo. Os lançamentos vão para o dono ou, no
+// presente, para quem ganhou. Sem essa conta (excluída), eles entram sem
+// saldo.
 func (r *Repository) Commit(ctx context.Context, topUpID string, from Status, c Change) (Committed, error) {
 	tx, err := r.db.Begin(ctx)
 	if err != nil {
@@ -27,21 +28,9 @@ func (r *Repository) Commit(ctx context.Context, topUpID string, from Status, c 
 }
 
 func commitTx(ctx context.Context, tx pgx.Tx, topUpID string, from Status, c Change) (Committed, error) {
-	var res Committed
-	var owner *string
-	err := tx.QueryRow(ctx, `SELECT status, user_id::text FROM creditos_recargas WHERE id = $1 FOR UPDATE`, topUpID).
-		Scan(&res.Status, &owner)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return res, ErrNotFound
-	}
+	res, credited, err := lockTopUp(ctx, tx, topUpID, from)
 	if err != nil {
 		return res, err
-	}
-	if res.Status != from {
-		return res, ErrStale
-	}
-	if owner != nil {
-		res.UserID = *owner
 	}
 	if err := applyTopUp(ctx, tx, topUpID, c); err != nil {
 		return res, err
@@ -49,11 +38,40 @@ func commitTx(ctx context.Context, tx pgx.Tx, topUpID string, from Status, c Cha
 	if c.Status != "" && c.Status != from {
 		res.Status, res.StatusChanged, res.Reason = c.Status, true, c.Reason
 	}
-	if res.Inserted, err = insertEntries(ctx, tx, owner, topUpID, c.Entries); err != nil {
+	if res.Inserted, err = insertEntries(ctx, tx, credited, topUpID, c.Entries); err != nil {
 		return res, err
 	}
-	res.Balance, err = addBalance(ctx, tx, owner, sumOf(res.Inserted))
+	res.Balance, err = addBalance(ctx, tx, credited, sumOf(res.Inserted))
 	return res, err
+}
+
+// lockTopUp trava a recarga e confere o status. Devolve o dono (UserID) e
+// de quem é o razão que recebe os lançamentos (credited: o dono ou, no
+// presente, o beneficiário; nil sem conta).
+func lockTopUp(ctx context.Context, tx pgx.Tx, topUpID string, from Status) (Committed, *string, error) {
+	var res Committed
+	var owner, credited *string
+	err := tx.QueryRow(ctx, `
+		SELECT status, user_id::text, CASE WHEN presente THEN beneficiario_id::text ELSE user_id::text END
+		FROM creditos_recargas WHERE id = $1 FOR UPDATE`, topUpID).Scan(&res.Status, &owner, &credited)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return res, nil, ErrNotFound
+	}
+	if err != nil {
+		return res, nil, err
+	}
+	if res.Status != from {
+		return res, nil, ErrStale
+	}
+	res.UserID, res.CreditedTo = deref(owner), deref(credited)
+	return res, credited, nil
+}
+
+func deref(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
 }
 
 // applyTopUp grava status (com o motivo), pagamento e estornado. O que já
@@ -83,10 +101,10 @@ func insertEntries(ctx context.Context, tx pgx.Tx, owner *string, topUpID string
 			continue
 		}
 		err := tx.QueryRow(ctx, `
-			INSERT INTO creditos_lancamentos (user_id, tipo, valor_centavos, recarga_id, chave, descricao)
-			VALUES ($1, $2, $3, $4, $5, $6)
+			INSERT INTO creditos_lancamentos (user_id, tipo, valor_centavos, recarga_id, chave, descricao, contraparte_id)
+			VALUES ($1, $2, $3, $4, $5, $6, NULLIF($7, '')::uuid)
 			ON CONFLICT (chave) DO NOTHING RETURNING id, criado_em`,
-			owner, string(e.Kind), e.AmountCents, topUpID, e.Key, e.Description).Scan(&e.ID, &e.CreatedAt)
+			owner, string(e.Kind), e.AmountCents, topUpID, e.Key, e.Description, e.CounterpartID).Scan(&e.ID, &e.CreatedAt)
 		if errors.Is(err, pgx.ErrNoRows) {
 			continue
 		}

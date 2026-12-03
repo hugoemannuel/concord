@@ -21,11 +21,12 @@ const (
 )
 
 // CreateInput: o pedido de recarga. Provider vazio vale stripe; Coin só na
-// cripto.
+// cripto; GiftTo é o amigo que ganha o presente (vazio = para mim).
 type CreateInput struct {
 	AmountCents int    `json:"amount_cents"`
 	Provider    string `json:"provider"`
 	Coin        string `json:"coin"`
+	GiftTo      string `json:"gift_to"`
 }
 
 // NotEligibleError: a conta não pode recarregar; Reason é o motivo da tela
@@ -84,7 +85,8 @@ func (s *Service) CreateTopUp(ctx context.Context, userID string, in CreateInput
 		return TopUp{}, err
 	}
 	now := s.now()
-	t := TopUp{ID: uuid.NewString(), UserID: userID, Provider: name, AmountCents: in.AmountCents, Status: StatusPending, CreatedAt: now}
+	t := TopUp{ID: uuid.NewString(), UserID: userID, Provider: name, AmountCents: in.AmountCents, Status: StatusPending, CreatedAt: now,
+		BeneficiaryID: in.GiftTo, Gift: in.GiftTo != ""}
 	t.ExpiresAt = now.Add(ttlOf(name))
 	if err := s.store.CreateTopUp(ctx, t); err != nil {
 		return TopUp{}, err
@@ -106,7 +108,8 @@ func (s *Service) CreateTopUp(ctx context.Context, userID string, in CreateInput
 	return t, nil
 }
 
-// validate: valor, conta, pendentes e, na cripto, moeda e mínimo.
+// validate: valor, conta, amigo do presente, pendentes e, na cripto,
+// moeda e mínimo.
 func (s *Service) validate(ctx context.Context, userID, provider string, in CreateInput) error {
 	if !ValidAmount(in.AmountCents) {
 		return ErrInvalidAmount
@@ -117,6 +120,9 @@ func (s *Service) validate(ctx context.Context, userID, provider string, in Crea
 	}
 	if reason := blockedReason(acc); reason != "" {
 		return &NotEligibleError{Reason: reason}
+	}
+	if err := s.checkGift(ctx, userID, in.GiftTo); err != nil {
+		return err
 	}
 	n, err := s.store.CountPending(ctx, userID, s.now())
 	if err != nil {
@@ -129,6 +135,18 @@ func (s *Service) validate(ctx context.Context, userID, provider string, in Crea
 		return s.checkCoin(ctx, in.Coin, in.AmountCents)
 	}
 	return nil
+}
+
+// checkGift: o presente vai para um amigo com conta real, nunca para si
+// mesmo. Sem GiftTo, a recarga é para quem paga.
+func (s *Service) checkGift(ctx context.Context, userID, giftTo string) error {
+	if giftTo == "" {
+		return nil
+	}
+	if giftTo == userID {
+		return ErrSameUser
+	}
+	return s.checkRecipient(ctx, userID, giftTo)
 }
 
 func ttlOf(provider string) time.Duration {

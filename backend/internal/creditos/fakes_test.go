@@ -194,7 +194,11 @@ func (f *fakeStore) Commit(cx context.Context, topUpID string, from Status, c Ch
 		delete(f.staleOnce, topUpID)
 		return Committed{}, ErrStale
 	}
-	res := Committed{UserID: t.UserID, Status: t.Status}
+	credited := t.UserID
+	if t.Gift {
+		credited = t.BeneficiaryID
+	}
+	res := Committed{UserID: t.UserID, CreditedTo: credited, Status: t.Status}
 	if c.Status != "" && c.Status != from {
 		t.Status, res.Status, res.StatusChanged = c.Status, c.Status, true
 		t.Reason, res.Reason = c.Reason, c.Reason
@@ -215,14 +219,14 @@ func (f *fakeStore) Commit(cx context.Context, topUpID string, from Status, c Ch
 			continue
 		}
 		f.nextID++
-		e.ID, e.UserID, e.TopUpID = f.nextID, t.UserID, topUpID
+		e.ID, e.UserID, e.TopUpID = f.nextID, credited, topUpID
 		f.entries = append(f.entries, e)
 		res.Inserted = append(res.Inserted, e)
-		if t.UserID != "" {
-			f.balances[t.UserID] += int64(e.AmountCents)
+		if credited != "" {
+			f.balances[credited] += int64(e.AmountCents)
 		}
 	}
-	res.Balance = f.balances[t.UserID]
+	res.Balance = f.balances[credited]
 	return res, nil
 }
 
