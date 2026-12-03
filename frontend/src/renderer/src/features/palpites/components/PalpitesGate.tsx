@@ -8,25 +8,31 @@ import { reloadOnReconnect } from '../store/palpitesReconnect'
 import { usePalpitesStore } from '../store/palpitesStore'
 
 /**
- * Liga os avisos do WS dos palpites, lê a conta da Riot depois do login (a
+ * Depois do login, lê os pontos uma vez: a resposta diz se a pessoa vê os
+ * palpites (enabled, a prévia do time) e, para o time, dá os pontos
+ * iniciais. Só com enabled liga os avisos do WS e carrega os palpites da
+ * call em que a pessoa está, de novo quando o WS volta de uma queda (que
+ * também reaprende o enabled). Lê a conta da Riot depois do login (a
  * entrada "Contas de jogo" das configurações depende dela; o visitante sem
- * conta não tem configurações e a rota /riot/conta o recusaria) e carrega
- * os palpites da call em que a pessoa está, de novo quando o WS volta de uma
- * queda. Não desenha nada. Os pontos só são lidos quando o painel abre (a
- * primeira leitura dá os pontos iniciais).
+ * conta não tem configurações e a rota /riot/conta o recusaria). Não
+ * desenha nada.
  */
 function PalpitesGate(): null {
   const logged = useAuthStore((s) => Boolean(s.accessToken))
   const anonymousGuest = useGuestSessionStore((s) => s.anonymous)
   const callId = useCallStore((s) => s.callId)
-  usePalpiteEvents(logged)
+  const enabled = usePalpitesStore((s) => s.enabled)
+  usePalpiteEvents(logged && enabled)
 
   useEffect(() => {
     if (logged && !anonymousGuest) void useRiotStore.getState().load()
   }, [logged, anonymousGuest])
 
   useEffect(() => {
-    if (logged) return
+    if (logged) {
+      void usePalpitesStore.getState().loadPoints()
+      return
+    }
     usePalpitesStore.getState().reset()
     useRiotStore.getState().reset()
   }, [logged])
@@ -37,10 +43,10 @@ function PalpitesGate(): null {
   }, [logged])
 
   useEffect(() => {
-    if (!logged || !callId) return
+    if (!logged || !enabled || !callId) return
     void usePalpitesStore.getState().load(callId)
     return () => usePalpitesStore.getState().forgetCall(callId)
-  }, [logged, callId])
+  }, [logged, enabled, callId])
 
   return null
 }

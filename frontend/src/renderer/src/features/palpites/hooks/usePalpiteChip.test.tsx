@@ -19,6 +19,14 @@ vi.mock('../../auth/store/authStore', () => ({
 import { usePalpitesStore } from '../store/palpitesStore'
 import { usePalpiteChip, type PalpiteChipState } from './usePalpiteChip'
 
+/**
+ * renderToStaticMarkup lê os seletores no estado inicial do store (o
+ * getServerSnapshot do zustand): "ver os palpites" muda nele.
+ */
+const setEnabled = (enabled: boolean): void => {
+  usePalpitesStore.getInitialState().enabled = enabled
+}
+
 /** O estado do chip, lido de um componente renderizado uma vez. */
 function chip(sharerId: string): PalpiteChipState {
   let out: PalpiteChipState | null = null
@@ -41,6 +49,7 @@ beforeEach(() => {
   call.watchScreen.mockReset()
   togglePanel.mockClear()
   usePalpitesStore.setState({ panelFor: null, togglePanel })
+  setEnabled(true)
 })
 
 describe('usePalpiteChip', () => {
@@ -75,5 +84,13 @@ describe('usePalpiteChip', () => {
 
   it('com call: visível', () => {
     expect(chip('mugis').visible).toBe(true)
+  })
+
+  it('fora da prévia do time (enabled false): o chip some e não abre nada', () => {
+    setEnabled(false)
+    const state = chip('mugis')
+    expect(state.visible).toBe(false)
+    state.toggle()
+    expect(togglePanel).not.toHaveBeenCalled()
   })
 })

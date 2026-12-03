@@ -34,6 +34,7 @@ export function usePalpitePanel(sharerId: string): PalpitePanelState {
   const myId = useAuthStore((s) => s.user?.id)
   const list = usePalpitesStore((s) => (callId ? (s.byCall[callId] ?? EMPTY) : EMPTY))
   const panelFor = usePalpitesStore((s) => s.panelFor)
+  const enabled = usePalpitesStore((s) => s.enabled)
   const points = usePalpitesStore((s) => s.points)
   const busy = usePalpitesStore((s) => s.busy)
   const error = usePalpitesStore((s) => s.error)
@@ -46,7 +47,7 @@ export function usePalpitePanel(sharerId: string): PalpitePanelState {
   }
 
   return {
-    open: Boolean(callId) && panelFor === sharerId,
+    open: enabled && Boolean(callId) && panelFor === sharerId,
     palpite,
     points,
     myId,

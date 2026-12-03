@@ -45,6 +45,8 @@ export interface Palpite {
 }
 
 export interface PointsView {
+  /** A pessoa vê os palpites (false fora da prévia do time). */
+  enabled: boolean
   points: number
   min_stake: number
   max_stake: number
@@ -81,6 +83,8 @@ export function fetchPoints(): Promise<PointsView> {
 
 /** GET /calls/:id/palpites. */
 export interface PalpiteList {
+  /** A pessoa vê os palpites (false fora da prévia do time: lista vazia). */
+  enabled: boolean
   palpites: Palpite[]
   /** Quem transmite na call com conta da Riot vinculada (só essas lives têm o modo LoL). */
   lol_sharers: string[]
@@ -92,6 +96,7 @@ export interface PalpiteList {
 export async function fetchPalpites(callId: string): Promise<PalpiteList> {
   const res = await request<Partial<PalpiteList> | null>(`/calls/${id(callId)}/palpites`)
   return {
+    enabled: res?.enabled === true,
     palpites: res?.palpites ?? [],
     lol_sharers: res?.lol_sharers ?? [],
     can_moderate: res?.can_moderate === true

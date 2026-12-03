@@ -12,6 +12,7 @@ import { reloadOnReconnect } from './palpitesReconnect'
 import { usePalpitesStore } from './palpitesStore'
 
 const points: PointsView = {
+  enabled: true,
   points: 1000,
   min_stake: 10,
   max_stake: 500,
@@ -29,7 +30,7 @@ describe('reloadOnReconnect', () => {
     usePalpitesStore.getState().reset()
     vi.mocked(fetchPalpites)
       .mockReset()
-      .mockResolvedValue({ palpites: [], lol_sharers: [], can_moderate: false })
+      .mockResolvedValue({ enabled: true, palpites: [], lol_sharers: [], can_moderate: false })
     vi.mocked(fetchPoints).mockReset().mockResolvedValue(points)
     ws({ type: 'connect' })
     ws({ type: 'open' })
@@ -37,24 +38,37 @@ describe('reloadOnReconnect', () => {
 
   afterEach(() => ws({ type: 'stop' }))
 
-  it('o WS voltou: relê os palpites da call e o saldo já carregado', async () => {
-    usePalpitesStore.setState({ points })
+  it('o WS voltou: reaprende se vê os palpites e relê os da call', async () => {
     const stop = reloadOnReconnect(() => 'c1')
     ws({ type: 'lost', planned: false, attempt: 1 })
     expect(fetchPalpites).not.toHaveBeenCalled()
     ws({ type: 'open' })
     await flush()
-    expect(fetchPalpites).toHaveBeenCalledWith('c1')
     expect(fetchPoints).toHaveBeenCalledTimes(1)
+    expect(usePalpitesStore.getState().enabled).toBe(true)
+    expect(fetchPalpites).toHaveBeenCalledWith('c1')
     stop()
   })
 
-  it('sem call, ou com o saldo nunca lido, não busca o que não precisa', () => {
+  it('fora da prévia do time: reaprende e não busca a lista', async () => {
+    usePalpitesStore.setState({ enabled: true })
+    vi.mocked(fetchPoints).mockResolvedValue({ ...points, enabled: false, points: 0 })
+    const stop = reloadOnReconnect(() => 'c1')
+    ws({ type: 'lost', planned: false, attempt: 1 })
+    ws({ type: 'open' })
+    await flush()
+    expect(usePalpitesStore.getState().enabled).toBe(false)
+    expect(fetchPalpites).not.toHaveBeenCalled()
+    stop()
+  })
+
+  it('sem call: só reaprende, sem buscar lista', async () => {
     const stop = reloadOnReconnect(() => null)
     ws({ type: 'lost', planned: false, attempt: 1 })
     ws({ type: 'open' })
+    await flush()
     expect(fetchPalpites).not.toHaveBeenCalled()
-    expect(fetchPoints).not.toHaveBeenCalled()
+    expect(fetchPoints).toHaveBeenCalledTimes(1)
     stop()
   })
 
@@ -64,5 +78,6 @@ describe('reloadOnReconnect', () => {
     ws({ type: 'lost', planned: false, attempt: 1 })
     ws({ type: 'open' })
     expect(fetchPalpites).not.toHaveBeenCalled()
+    expect(fetchPoints).not.toHaveBeenCalled()
   })
 })

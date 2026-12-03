@@ -48,6 +48,7 @@ const palpite: Palpite = {
 }
 
 const points: PointsView = {
+  enabled: true,
   points: 1000,
   min_stake: 10,
   max_stake: 500,
@@ -57,6 +58,7 @@ const points: PointsView = {
 }
 
 const listOf = (palpites: Palpite[], over: Partial<PalpiteList> = {}): PalpiteList => ({
+  enabled: true,
   palpites,
   lol_sharers: [],
   can_moderate: false,
@@ -68,6 +70,8 @@ const flush = (): Promise<void> => new Promise((r) => setTimeout(r, 0))
 
 beforeEach(() => {
   st().reset()
+  // Quem vê os palpites (a prévia do time tem os testes dela no fim).
+  usePalpitesStore.setState({ enabled: true })
   vi.mocked(fetchPoints).mockReset().mockResolvedValue(points)
   vi.mocked(fetchPalpites).mockReset().mockResolvedValue(listOf([]))
   for (const fn of [openPalpite, stakePalpite, lockPalpite, resolvePalpite, cancelPalpite]) {
@@ -111,6 +115,16 @@ describe('carregar', () => {
   it('loadPoints guarda o saldo e os limites', async () => {
     await st().loadPoints()
     expect(st().points).toEqual(points)
+  })
+
+  it('loadPoints aprende se a pessoa vê os palpites (prévia do time)', async () => {
+    st().reset()
+    expect(st().enabled).toBe(false)
+    await st().loadPoints()
+    expect(st().enabled).toBe(true)
+    vi.mocked(fetchPoints).mockResolvedValue({ ...points, enabled: false, points: 0 })
+    await st().loadPoints()
+    expect(st().enabled).toBe(false)
   })
 
   it('forgetCall tira a call que acabou', async () => {
@@ -283,5 +297,24 @@ describe('eventos do WS', () => {
     const before = st()
     st().handleWsEvent({ type: 'message:create', payload: {} })
     expect(st()).toBe(before)
+  })
+})
+
+describe('fora da prévia do time (enabled false)', () => {
+  beforeEach(() => usePalpitesStore.setState({ enabled: false }))
+
+  it('a lista de quem está fora não guarda nada', async () => {
+    vi.mocked(fetchPalpites).mockResolvedValue(listOf([palpite], { enabled: false }))
+    await st().load('c1')
+    expect(st().byCall.c1).toBeUndefined()
+    expect(st().metaByCall.c1).toBeUndefined()
+  })
+
+  it('os eventos do WS não mexem em nada', () => {
+    const before = st()
+    st().handleWsEvent({ type: 'palpite:update', payload: { palpite } })
+    st().handleWsEvent({ type: 'palpite:pontos', payload: { points: 1005 } })
+    expect(st()).toBe(before)
+    expect(fetchPalpites).not.toHaveBeenCalled()
   })
 })

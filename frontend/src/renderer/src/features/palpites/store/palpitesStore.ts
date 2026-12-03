@@ -27,14 +27,19 @@ import {
 } from '../lib/palpites'
 
 /** O que a lista diz da call além dos palpites. */
-export type CallMeta = Omit<PalpiteList, 'palpites'>
+export type CallMeta = Omit<PalpiteList, 'palpites' | 'enabled'>
 
 interface PalpitesState {
   /** Palpites de cada call (ativos e encerrados há pouco), pelo id da call. */
   byCall: Record<string, Palpite[]>
   /** Quem tem o modo LoL e se eu modero, pelo id da call (da última lista). */
   metaByCall: Record<string, CallMeta>
-  /** Saldo e limites; null até o painel abrir pela primeira vez. */
+  /**
+   * A pessoa vê os palpites (prévia do time): aprendido pelo loadPoints
+   * depois do login e na volta do WS. false até lá: nada dos palpites aparece.
+   */
+  enabled: boolean
+  /** Saldo e limites; null até a primeira leitura. */
   points: PointsView | null
   /** Live (id de quem transmite) com o painel aberto; null = recolhido. */
   panelFor: string | null
@@ -60,6 +65,7 @@ interface PalpitesState {
 const INITIAL = {
   byCall: {} as Record<string, Palpite[]>,
   metaByCall: {} as Record<string, CallMeta>,
+  enabled: false,
   points: null,
   panelFor: null,
   busy: false,
@@ -111,7 +117,8 @@ export const usePalpitesStore = create<PalpitesState>()((set, get) => {
 
     load: async (callId) => {
       try {
-        const { palpites, ...meta } = await fetchPalpites(callId)
+        const { palpites, enabled, ...meta } = await fetchPalpites(callId)
+        if (!enabled) return
         set((s) => ({
           byCall: {
             ...s.byCall,
@@ -126,7 +133,8 @@ export const usePalpitesStore = create<PalpitesState>()((set, get) => {
 
     loadPoints: async () => {
       try {
-        set({ points: await fetchPoints() })
+        const points = await fetchPoints()
+        set({ points, enabled: points.enabled === true })
       } catch {
         // Sem rede: fica com o que tinha.
       }
@@ -155,6 +163,8 @@ export const usePalpitesStore = create<PalpitesState>()((set, get) => {
     clearError: () => set({ error: null }),
 
     handleWsEvent: (e) => {
+      // Fora da prévia do time, nenhum aviso desenha nada.
+      if (!get().enabled) return
       if (e.type === PALPITE_UPDATE) {
         const p = (e.payload as { palpite?: Palpite }).palpite
         if (p) onUpdate(p)

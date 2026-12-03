@@ -34,6 +34,22 @@ beforeEach(() => {
 })
 
 describe('riotStore', () => {
+  it('a conta é de quem entrou: fora da prévia do time vem desligada; sair esquece', async () => {
+    vi.mocked(fetchRiotAccount).mockResolvedValue({
+      ...linked,
+      enabled: false,
+      linked: false,
+      riot_id: ''
+    })
+    await st().load()
+    expect(st().view?.enabled).toBe(false)
+    st().reset()
+    expect(st().view).toBeNull()
+    vi.mocked(fetchRiotAccount).mockResolvedValue(view)
+    await st().load()
+    expect(st().view?.enabled).toBe(true)
+  })
+
   it('load guarda a conta; sem rede fica com o que tinha', async () => {
     await st().load()
     expect(st().view).toEqual(view)

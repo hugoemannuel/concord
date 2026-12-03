@@ -25,6 +25,7 @@ const palpite: Palpite = {
 }
 
 const points: PointsView = {
+  enabled: true,
   points: 860,
   min_stake: 10,
   max_stake: 500,

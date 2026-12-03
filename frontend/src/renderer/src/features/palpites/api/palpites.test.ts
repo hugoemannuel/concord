@@ -24,6 +24,7 @@ describe('api dos palpites', () => {
   it('lista da call: vazia quando o servidor manda null', async () => {
     vi.mocked(request).mockResolvedValue({ palpites: null, lol_sharers: null })
     expect(await fetchPalpites('c/1')).toEqual({
+      enabled: false,
       palpites: [],
       lol_sharers: [],
       can_moderate: false
@@ -32,8 +33,14 @@ describe('api dos palpites', () => {
   })
 
   it('lista da call: lives com LoL e se eu modero a call', async () => {
-    vi.mocked(request).mockResolvedValue({ palpites: [], lol_sharers: ['mugis'], can_moderate: true })
+    vi.mocked(request).mockResolvedValue({
+      enabled: true,
+      palpites: [],
+      lol_sharers: ['mugis'],
+      can_moderate: true
+    })
     expect(await fetchPalpites('c1')).toEqual({
+      enabled: true,
       palpites: [],
       lol_sharers: ['mugis'],
       can_moderate: true

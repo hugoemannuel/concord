@@ -4,7 +4,7 @@ import { chipActive } from '../lib/palpites'
 import { usePalpitesStore } from '../store/palpitesStore'
 
 export interface PalpiteChipState {
-  /** Há call (sem call, o chip some). */
+  /** Há call e a pessoa vê os palpites (senão, o chip some). */
   visible: boolean
   /** Palpite aberto ou travado nessa live: o chip fica à vista e em destaque. */
   active: boolean
@@ -22,9 +22,10 @@ export function usePalpiteChip(sharerId: string): PalpiteChipState {
   const meId = useAuthStore((s) => s.user?.id)
   const active = usePalpitesStore((s) => (callId ? chipActive(s.byCall[callId], sharerId) : false))
   const expanded = usePalpitesStore((s) => s.panelFor === sharerId)
+  const visible = usePalpitesStore((s) => s.enabled) && Boolean(callId)
 
   const toggle = (): void => {
-    if (!callId) return
+    if (!visible || !callId) return
     usePalpitesStore.getState().togglePanel(callId, sharerId)
     if (!usePalpitesStore.getState().panelFor) return
     const call = useCallStore.getState()
@@ -32,5 +33,5 @@ export function usePalpiteChip(sharerId: string): PalpiteChipState {
     else call.watchScreen(sharerId)
   }
 
-  return { visible: Boolean(callId), active, expanded, toggle }
+  return { visible, active, expanded, toggle }
 }

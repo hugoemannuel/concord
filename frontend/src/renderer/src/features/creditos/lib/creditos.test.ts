@@ -166,6 +166,16 @@ describe('sectionVisible', () => {
     expect(sectionVisible(view)).toBe(false)
     expect(sectionVisible(null)).toBe(false)
   })
+  it('fora da prévia do time (o GET /creditos vem desligado, zerado e sem listas), some', () => {
+    const hidden: CreditsView = {
+      ...view,
+      presets: [],
+      min_cents: 0,
+      max_cents: 0,
+      transfer_min_cents: 0
+    }
+    expect(sectionVisible(hidden)).toBe(false)
+  })
 })
 
 describe('signedBRL', () => {
