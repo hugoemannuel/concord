@@ -47,6 +47,9 @@ CREATE TABLE IF NOT EXISTS creditos_lancamentos (
 );
 CREATE INDEX IF NOT EXISTS creditos_lancamentos_user
     ON creditos_lancamentos (user_id, id DESC);
+-- Toda conferência lê as chaves já lançadas da recarga (EntryKeys).
+CREATE INDEX IF NOT EXISTS creditos_lancamentos_recarga
+    ON creditos_lancamentos (recarga_id) WHERE recarga_id IS NOT NULL;
 
 -- Saldo materializado: muda na mesma transação dos lançamentos. Pode ficar
 -- negativo (estorno ou disputa de crédito já gasto).
