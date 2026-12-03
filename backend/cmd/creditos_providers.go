@@ -117,10 +117,11 @@ func refundState(status string) creditos.RefundState {
 }
 
 // firstDispute: a primeira disputa de verdade. Consulta prévia do cartão
-// (warning_*) não retira dinheiro e fica de fora.
+// (warning_*) e disputa evitada (prevented) não retiram dinheiro e ficam de
+// fora; se houver devolução, ela vem pelo caminho do estorno.
 func firstDispute(disputes []stripe.Dispute) *creditos.Dispute {
 	for _, d := range disputes {
-		if strings.HasPrefix(d.Status, "warning_") {
+		if strings.HasPrefix(d.Status, "warning_") || d.Status == "prevented" {
 			continue
 		}
 		return &creditos.Dispute{

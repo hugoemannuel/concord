@@ -97,6 +97,7 @@ func TestStripeGetChargePago(t *testing.T) {
 func TestStripeDisputas(t *testing.T) {
 	casos := map[string]*creditos.Dispute{
 		`{"data":[{"id":"dp_1","status":"warning_needs_response","amount":1000}]}`: nil,
+		`{"data":[{"id":"dp_1","status":"prevented","amount":1000}]}`:              nil,
 		`{"data":[{"id":"dp_1","status":"needs_response","amount":1000}]}`:         {Ref: "dp_1", Cents: 1000, Withdrawn: true},
 		`{"data":[{"id":"dp_1","status":"lost","amount":1000}]}`:                   {Ref: "dp_1", Cents: 1000, Withdrawn: true, Closed: true},
 	}
