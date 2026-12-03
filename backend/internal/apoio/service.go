@@ -9,10 +9,11 @@ import (
 )
 
 type store interface {
-	Eligibility(ctx context.Context, userID string) (blocked, email string, err error)
+	Eligibility(ctx context.Context, userID string) (blocked string, err error)
 	CountPending(ctx context.Context, campaign, userID string, now time.Time) (int, error)
 	InsertDonation(ctx context.Context, d Donation) error
 	Donation(ctx context.Context, id string) (Donation, error)
+	DonationByPayment(ctx context.Context, paymentID string) (Donation, error)
 	UpdateStatus(ctx context.Context, id, status string, paidAt *time.Time) (bool, error)
 	Totals(ctx context.Context, campaign string, until *time.Time) ([]Total, error)
 	Profiles(ctx context.Context, ids []string) (map[string]RankEntry, error)
@@ -22,7 +23,7 @@ type store interface {
 	Winners(ctx context.Context, campaign string) ([]RankEntry, error)
 }
 
-// PixProvider gera e consulta o Pix (Mercado Pago, ligado em cmd/wire_apoio.go).
+// PixProvider gera e consulta o Pix (AbacatePay, ligado em cmd/apoio_providers.go).
 type PixProvider interface {
 	CreateCharge(ctx context.Context, in ChargeRequest) (ChargeResult, error)
 	GetPayment(ctx context.Context, id string) (ProviderPayment, error)
@@ -31,7 +32,6 @@ type PixProvider interface {
 type ChargeRequest struct {
 	AmountCents int
 	ExternalRef string
-	PayerEmail  string
 	ExpiresAt   time.Time
 }
 
@@ -42,8 +42,8 @@ type ChargeResult struct {
 }
 
 // ProviderPayment é o pagamento como o provedor diz que está (a verdade).
-// Status já vem no idioma do domínio (StatusApproved...): cada adaptador traduz
-// o do seu provedor (MapStatus é o do Mercado Pago).
+// Status já vem no idioma do domínio (StatusApproved...): o adaptador traduz o
+// do provedor. ExternalRef e AmountCents vêm vazios quando o provedor não diz.
 type ProviderPayment struct {
 	ID          string
 	Status      string
@@ -70,7 +70,7 @@ type BadgeSetter interface {
 type Service struct {
 	store    store
 	pub      Publisher
-	provider PixProvider // nil: não dá para doar (sem MP_ACCESS_TOKEN)
+	provider PixProvider // nil: não dá para doar (sem ABACATEPAY_API_KEY)
 	notifier Notifier
 	badge    BadgeSetter
 	endsAt   *time.Time
@@ -128,13 +128,12 @@ func (s *Service) Donate(ctx context.Context, userID string, cents int) (ChargeV
 	if err := ValidAmount(cents); err != nil {
 		return ChargeView{}, err
 	}
-	email, err := s.eligibleEmail(ctx, userID)
-	if err != nil {
+	if err := s.eligible(ctx, userID); err != nil {
 		return ChargeView{}, err
 	}
 	d := Donation{ID: s.newID(), Campaign: CampaignKey, UserID: userID, AmountCents: cents, Status: StatusPending,
 		ExpiresAt: s.now().Add(ChargeTTL), CreatedAt: s.now()}
-	res, err := s.provider.CreateCharge(ctx, ChargeRequest{AmountCents: cents, ExternalRef: d.ID, PayerEmail: email, ExpiresAt: d.ExpiresAt})
+	res, err := s.provider.CreateCharge(ctx, ChargeRequest{AmountCents: cents, ExternalRef: d.ID, ExpiresAt: d.ExpiresAt})
 	if err != nil {
 		return ChargeView{}, err
 	}
@@ -145,23 +144,23 @@ func (s *Service) Donate(ctx context.Context, userID string, cents int) (ChargeV
 	return chargeView(d, 0), nil
 }
 
-// eligibleEmail: só conta real, com menos de MaxPending Pix esperando.
-func (s *Service) eligibleEmail(ctx context.Context, userID string) (string, error) {
-	blocked, email, err := s.store.Eligibility(ctx, userID)
+// eligible: só conta real, com menos de MaxPending Pix esperando.
+func (s *Service) eligible(ctx context.Context, userID string) error {
+	blocked, err := s.store.Eligibility(ctx, userID)
 	if err != nil {
-		return "", err
+		return err
 	}
 	if blocked != "" {
-		return "", ErrNotEligible
+		return ErrNotEligible
 	}
 	pending, err := s.store.CountPending(ctx, CampaignKey, userID, s.now())
 	if err != nil {
-		return "", err
+		return err
 	}
 	if pending >= MaxPending {
-		return "", ErrTooManyPending
+		return ErrTooManyPending
 	}
-	return email, nil
+	return nil
 }
 
 // Charge devolve o Pix de uma doação da própria pessoa; pendente, confere no

@@ -12,8 +12,8 @@
 #     RELEASE_KEY      chave Ed25519 que assina as atualizações (backend/.release-key)
 #     TECH_TEAM_USER_IDS  (opcional) ids, separados por vírgula, de quem move os
 #                      cards das propostas; o deploy grava no .env da VPS
-#     MP_ACCESS_TOKEN, MP_WEBHOOK_SECRET  (opcionais) credenciais de produção do
-#                      Mercado Pago para a campanha de apoio; o deploy grava no .env
+#     ABACATEPAY_API_KEY, ABACATEPAY_WEBHOOK_SECRET  (opcionais) chave de produção
+#                      e segredo do webhook da AbacatePay (campanha de apoio); o deploy grava no .env
 #   Variables:
 #     DEPLOY_ENABLED   "true" para ligar o deploy (sem isso, nada roda)
 #     VOTACAO_NOME_ATE (opcional) fim da votação do novo nome, ex.:
@@ -151,8 +151,8 @@ jobs:
           CHANGELOG_TOKEN: ${{ secrets.CHANGELOG_TOKEN }}
           VOTACAO_NOME_ATE: ${{ vars.VOTACAO_NOME_ATE }}
           APOIO_ATE: ${{ vars.APOIO_ATE }}
-          MP_ACCESS_TOKEN: ${{ secrets.MP_ACCESS_TOKEN }}
-          MP_WEBHOOK_SECRET: ${{ secrets.MP_WEBHOOK_SECRET }}
+          ABACATEPAY_API_KEY: ${{ secrets.ABACATEPAY_API_KEY }}
+          ABACATEPAY_WEBHOOK_SECRET: ${{ secrets.ABACATEPAY_WEBHOOK_SECRET }}
         run: scripts/deploy-vps.sh "$VPS_HOST"
 
       - name: Conferir

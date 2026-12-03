@@ -27,19 +27,6 @@ func Rank(t []Total) []Total {
 	return out
 }
 
-// MapStatus traduz o status da order do Mercado Pago (usado pelo adaptador).
-func MapStatus(mp string) string {
-	switch mp {
-	case "processed":
-		return StatusApproved
-	case "refunded", "charged_back":
-		return StatusRefunded
-	case "canceled", "cancelled", "failed", "expired":
-		return StatusExpired
-	}
-	return StatusPending
-}
-
 // PositionOf: 1 em diante; 0 = sem doação aprovada.
 func PositionOf(ranked []Total, userID string) int {
 	for i, t := range ranked {
@@ -64,9 +51,10 @@ func TopIDs(ranked []Total) []string {
 // atrasado ou fora de ordem nunca devolve um Pix estornado a aprovado, nem
 // um aprovado a pendente.
 var allowedFrom = map[string][]string{
-	StatusApproved: {StatusPending, StatusExpired},
+	StatusApproved: {StatusPending, StatusExpired, StatusDisputed},
 	StatusExpired:  {StatusPending},
-	StatusRefunded: {StatusPending, StatusExpired, StatusApproved},
+	StatusRefunded: {StatusPending, StatusExpired, StatusApproved, StatusDisputed},
+	StatusDisputed: {StatusPending, StatusApproved},
 }
 
 // AllowedFrom: os status de onde dá para chegar em to.

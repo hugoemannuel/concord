@@ -2,56 +2,48 @@ package apoio
 
 import (
 	"context"
+	"io"
 	"log"
 	"net/http"
+	"strings"
 	"time"
 
-	"gin-quickstart/backend/internal/platform/mercadopago"
+	"gin-quickstart/backend/internal/platform/abacatepay"
 
 	"github.com/gin-gonic/gin"
 )
 
 const webhookTimeout = 10 * time.Second
 
-// Webhook recebe o aviso do Mercado Pago (tópico "order"). Só serve de
-// gatilho: confere a assinatura e manda o serviço consultar a order na API.
-// Erro na consulta dá 500, para o MP tentar de novo.
+// Webhook recebe o aviso da AbacatePay (eventos transparent.*). Só vale com o
+// segredo certo (cabeçalho X-Webhook-Secret ou ?webhookSecret=) e só serve de
+// gatilho: o status vem da consulta na API, nunca do corpo. Erro na consulta
+// dá 500, para a AbacatePay tentar de novo.
 func (h *Handler) Webhook(c *gin.Context) {
 	if h.secret == "" {
 		c.Status(http.StatusServiceUnavailable)
 		return
 	}
-	typ, id := webhookTarget(c)
-	if typ != "order" || id == "" {
-		c.Status(http.StatusOK)
+	got := c.GetHeader("X-Webhook-Secret")
+	if got == "" {
+		got = c.Query("webhookSecret")
+	}
+	if !abacatepay.SecretOK(h.secret, got) {
+		c.Status(http.StatusUnauthorized)
 		return
 	}
-	if !mercadopago.VerifySignature(h.secret, c.GetHeader("x-signature"), c.GetHeader("x-request-id"), id) {
-		c.Status(http.StatusUnauthorized)
+	body, _ := io.ReadAll(io.LimitReader(c.Request.Body, 1<<20))
+	event, id, err := abacatepay.ParseEvent(body)
+	if err != nil || id == "" || !strings.HasPrefix(event, "transparent.") {
+		c.Status(http.StatusOK)
 		return
 	}
 	ctx, cancel := context.WithTimeout(c.Request.Context(), webhookTimeout)
 	defer cancel()
 	if err := h.service.Sync(ctx, id); err != nil {
-		log.Printf("[apoio] webhook da order %s: %v", id, err)
+		log.Printf("[apoio] webhook do Pix %s: %v", id, err)
 		c.Status(http.StatusInternalServerError)
 		return
 	}
 	c.Status(http.StatusOK)
-}
-
-// webhookTarget: tipo e id do aviso, da query (data.id, type) ou do corpo.
-func webhookTarget(c *gin.Context) (typ, id string) {
-	typ, id = c.Query("type"), c.Query("data.id")
-	if typ != "" && id != "" {
-		return typ, id
-	}
-	var body struct {
-		Type string `json:"type"`
-		Data struct {
-			ID string `json:"id"`
-		} `json:"data"`
-	}
-	_ = c.ShouldBindJSON(&body)
-	return body.Type, body.Data.ID
 }

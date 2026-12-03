@@ -18,8 +18,8 @@ type source interface {
 
 type Handler struct {
 	service source
-	// secret: a assinatura secreta do webhook (MP_WEBHOOK_SECRET); vazia, o
-	// webhook responde 503.
+	// secret: o segredo do webhook da AbacatePay (ABACATEPAY_WEBHOOK_SECRET);
+	// vazio, o webhook responde 503.
 	secret string
 }
 

@@ -1,5 +1,5 @@
 // Package apoio é a campanha de apoio à Salinha por Pix: cada doação gera
-// um Pix no provedor (Mercado Pago, ADR 0078), a confirmação chega sozinha
+// um Pix no provedor (AbacatePay, ADR 0078), a confirmação chega sozinha
 // (webhook + consulta) e, quando a campanha fecha (APOIO_ATE), os 10 que
 // mais apoiaram ganham a badge Coração da Salinha. Valores de outras pessoas
 // nunca saem daqui. Spec: docs/superpowers/specs/2026-12-02-apoio-coracao-design.md
@@ -26,6 +26,9 @@ const (
 	StatusApproved = "approved"
 	StatusRefunded = "refunded"
 	StatusExpired  = "expired"
+	// StatusDisputed: MED em andamento (o pagador contestou no banco). Sai do
+	// ranking e volta se a disputa for derrubada.
+	StatusDisputed = "disputed"
 )
 
 // Por que alguém não pode apoiar (View.Blocked).

@@ -59,7 +59,7 @@ func TestRepositoryDB(t *testing.T) {
 	ana, bia, bot, guest, sem := newUser(t, db, "real"), newUser(t, db, "real"), newUser(t, db, "bot"), newUser(t, db, "guest"), newUser(t, db, "sememail")
 
 	for id, want := range map[string]string{ana: "", bot: BlockedBot, guest: BlockedGuest, sem: BlockedEmail} {
-		if blocked, _, err := repo.Eligibility(c, id); err != nil || blocked != want {
+		if blocked, err := repo.Eligibility(c, id); err != nil || blocked != want {
 			t.Errorf("Eligibility(%s) = %q, %v; want %q", id, blocked, err, want)
 		}
 	}
@@ -164,5 +164,34 @@ func TestRepositoryDB(t *testing.T) {
 	pend, err := repo.PendingSince(c, camp, base)
 	if err != nil || len(pend) != 0 {
 		t.Fatalf("PendingSince = %+v, %v", pend, err)
+	}
+}
+
+func TestRepositoryDisputaEBuscaPeloPix(t *testing.T) {
+	db := openTestDB(t)
+	repo := NewRepository(db)
+	c := context.Background()
+	camp := "teste-" + uuid.NewString()
+	t.Cleanup(func() { _, _ = db.Exec(c, `DELETE FROM apoio_doacoes WHERE campanha = $1`, camp) })
+	ana := newUser(t, db, "real")
+	id := uuid.NewString()
+	base := time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
+	if err := repo.InsertDonation(c, Donation{ID: id, Campaign: camp, UserID: ana, AmountCents: 500, Status: StatusPending, PaymentID: "pix_char_" + id, ExpiresAt: base.Add(ChargeTTL), CreatedAt: base}); err != nil {
+		t.Fatal(err)
+	}
+	d, err := repo.DonationByPayment(c, "pix_char_"+id)
+	if err != nil || d.ID != id {
+		t.Fatalf("DonationByPayment = %+v, %v", d, err)
+	}
+	if _, err := repo.DonationByPayment(c, "pix_char_nao_existe"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("inexistente: %v", err)
+	}
+	for _, step := range []struct {
+		to string
+		ok bool
+	}{{StatusApproved, true}, {StatusDisputed, true}, {StatusApproved, true}, {StatusDisputed, true}, {StatusRefunded, true}, {StatusApproved, false}} {
+		if ok, err := repo.UpdateStatus(c, id, step.to, &base); err != nil || ok != step.ok {
+			t.Fatalf("UpdateStatus(%s) = %v, %v; want %v", step.to, ok, err, step.ok)
+		}
 	}
 }

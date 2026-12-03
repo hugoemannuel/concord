@@ -26,12 +26,12 @@ func newFakeStore() *fakeStore {
 	return &fakeStore{users: map[string]fakeUser{}, donations: map[string]*Donation{}}
 }
 
-func (f *fakeStore) Eligibility(_ context.Context, userID string) (string, string, error) {
+func (f *fakeStore) Eligibility(_ context.Context, userID string) (string, error) {
 	u, ok := f.users[userID]
 	if !ok {
-		return "", "", ErrNotEligible
+		return "", ErrNotEligible
 	}
-	return u.blocked, u.email, nil
+	return u.blocked, nil
 }
 
 func (f *fakeStore) CountPending(_ context.Context, campaign, userID string, now time.Time) (int, error) {
@@ -59,6 +59,17 @@ func (f *fakeStore) Donation(_ context.Context, id string) (Donation, error) {
 		return Donation{}, ErrNotFound
 	}
 	return *d, nil
+}
+
+func (f *fakeStore) DonationByPayment(_ context.Context, paymentID string) (Donation, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	for _, d := range f.donations {
+		if d.PaymentID == paymentID {
+			return *d, nil
+		}
+	}
+	return Donation{}, ErrNotFound
 }
 
 func (f *fakeStore) UpdateStatus(_ context.Context, id, status string, paidAt *time.Time) (bool, error) {

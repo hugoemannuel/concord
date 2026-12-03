@@ -1,6 +1,16 @@
 # Campanha de apoio por Pix + badge "Coração da Salinha"
 
-Data: 2026-12-02 · Status: aprovada (2026-12-02) · ADR: [0078](../../adr/0078-pagamento-pix-mercado-pago.md)
+> **Atualização (2026-12-02, decisão do dono):** o provedor passou a ser a
+> **AbacatePay** (API v2, checkout transparente) no lugar do Mercado Pago. O
+> que esta spec diz sobre o Mercado Pago (API de Orders, `MP_*`, assinatura
+> `x-signature`, e-mail do pagador) foi substituído: chave e webhook da
+> AbacatePay (`ABACATEPAY_API_KEY`, `ABACATEPAY_WEBHOOK_SECRET`, segredo no
+> `X-Webhook-Secret`), nenhum dado de quem doa vai ao provedor, e Pix em
+> disputa (MED, `UNDER_DISPUTE`) sai do ranking e volta se a disputa for
+> derrubada (depois do fechamento, recalcula o top 10 como no estorno). Ver o
+> [ADR 0078](../../adr/0078-pagamento-pix-abacatepay.md).
+
+Data: 2026-12-02 · Status: aprovada (2026-12-02) · ADR: [0078](../../adr/0078-pagamento-pix-abacatepay.md)
 
 ## Objetivo
 
@@ -66,7 +76,7 @@ durante e depois da campanha, só com nomes e posições.
 ## Arquitetura
 
 Monólito modular, igual ao `internal/namevote` (molde principal). Primeira
-integração de pagamento do repo → [ADR 0078](../../adr/0078-pagamento-pix-mercado-pago.md)
+integração de pagamento do repo → [ADR 0078](../../adr/0078-pagamento-pix-abacatepay.md)
 (proposto). **Sem dependência nova**: cliente HTTP com `net/http` e HMAC da
 biblioteca padrão.
 

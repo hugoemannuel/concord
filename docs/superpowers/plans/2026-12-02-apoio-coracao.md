@@ -1,5 +1,7 @@
 # Campanha de apoio por Pix + badge "Coração da Salinha": plano de implementação
 
+> Registro histórico: o plano foi executado com o Mercado Pago; depois o provedor virou a AbacatePay (ver o topo da spec e o ADR 0078).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** campanha de apoio por Pix (Mercado Pago) com confirmação automática, ranking só de posições e a badge mítica "Coração da Salinha" para o top 10 no fechamento.
@@ -8,7 +10,7 @@
 
 **Tech Stack:** Go 1.26 + Gin + pgx + Postgres, migrations SQL; React + Zustand + Tailwind v4 (Electron/web); Vitest; `go test`.
 
-**Spec:** `docs/superpowers/specs/2026-12-02-apoio-coracao-design.md` · ADR `docs/adr/0078-pagamento-pix-mercado-pago.md`
+**Spec:** `docs/superpowers/specs/2026-12-02-apoio-coracao-design.md` · ADR `docs/adr/0078-pagamento-pix-abacatepay.md`
 
 ## Global Constraints
 

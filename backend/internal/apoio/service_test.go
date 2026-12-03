@@ -44,7 +44,7 @@ func TestDonateGeraPixEGrava(t *testing.T) {
 		t.Fatalf("charge = %+v", c)
 	}
 	req := e.prov.created[0]
-	if req.ExternalRef != "d1" || req.AmountCents != 2500 || req.PayerEmail != "ana@x.com" {
+	if req.ExternalRef != "d1" || req.AmountCents != 2500 {
 		t.Fatalf("request = %+v", req)
 	}
 	if d, _ := e.store.Donation(ctx, "d1"); d.PaymentID != "ORD-d1" || d.UserID != "ana" {
@@ -270,5 +270,46 @@ func TestChargeNaoConsultaOProvedorSempre(t *testing.T) {
 	_, _ = e.svc.Charge(ctx, "ana", "d1")
 	if e.prov.gets != 2 {
 		t.Fatalf("depois do intervalo: %d consultas", e.prov.gets)
+	}
+}
+
+// AbacatePay: a consulta só traz id e status (sem referência nem valor).
+func TestSyncSemReferenciaNemValorAchaPeloIDDoPix(t *testing.T) {
+	e := newEnv()
+	_, _ = e.svc.Donate(ctx, "ana", 2500)
+	e.prov.payments["ORD-d1"] = ProviderPayment{ID: "ORD-d1", Status: StatusApproved}
+	if err := e.svc.Sync(ctx, "ORD-d1"); err != nil {
+		t.Fatal(err)
+	}
+	if d, _ := e.store.Donation(ctx, "d1"); d.Status != StatusApproved || d.PaidAt == nil {
+		t.Fatalf("doação = %+v", d)
+	}
+}
+
+func TestSyncDePixQueNaoEhNossoNaoFazNada(t *testing.T) {
+	e := newEnv()
+	e.prov.payments["pix_x"] = ProviderPayment{ID: "pix_x", Status: StatusApproved}
+	if err := e.svc.Sync(ctx, "pix_x"); err != nil || len(e.pub.events) != 0 {
+		t.Fatalf("err = %v, eventos = %v", err, e.pub.events)
+	}
+}
+
+func TestDisputaTiraDoRankingEVolta(t *testing.T) {
+	e := newEnv()
+	_, _ = e.svc.Donate(ctx, "ana", 2500)
+	approve(e, "d1", 2500, t0)
+	_ = e.svc.Sync(ctx, "ORD-d1")
+	e.prov.payments["ORD-d1"] = ProviderPayment{ID: "ORD-d1", Status: StatusDisputed}
+	_ = e.svc.Sync(ctx, "ORD-d1")
+	if v, _ := e.svc.View(ctx, "ana"); v.MyPosition != 0 || v.MyTotalCents != 0 {
+		t.Fatalf("em disputa ainda conta: %+v", v)
+	}
+	approve(e, "d1", 2500, t0) // disputa derrubada: volta a PAID
+	_ = e.svc.Sync(ctx, "ORD-d1")
+	if v, _ := e.svc.View(ctx, "ana"); v.MyPosition != 1 || v.MyTotalCents != 2500 {
+		t.Fatalf("não voltou ao ranking: %+v", v)
+	}
+	if len(e.dm.dms["ana"]) != 1 {
+		t.Fatalf("agradeceu de novo ao voltar da disputa: %v", e.dm.dms["ana"])
 	}
 }

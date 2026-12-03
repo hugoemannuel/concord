@@ -2,9 +2,6 @@ package apoio
 
 import (
 	"context"
-	"crypto/hmac"
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -36,11 +33,11 @@ func (f *fakeSource) Sync(_ context.Context, id string) error {
 	return f.err
 }
 
-func router(src *fakeSource, secret string) *gin.Engine {
+func router(src *fakeSource, _ string) *gin.Engine {
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
 	auth := func(c *gin.Context) { c.Set("userID", "ana"); c.Next() }
-	Routes(r.Group("/api"), NewHandler(src, secret), auth)
+	Routes(r.Group("/api"), NewHandler(src, abacateSecret), auth)
 	return r
 }
 
@@ -55,49 +52,46 @@ func do(r *gin.Engine, method, path, body string, headers map[string]string) *ht
 	return w
 }
 
-func signed(secret, id string) map[string]string {
-	m := hmac.New(sha256.New, []byte(secret))
-	m.Write([]byte("id:" + strings.ToLower(id) + ";request-id:req-1;ts:123;"))
-	return map[string]string{"x-signature": "ts=123,v1=" + hex.EncodeToString(m.Sum(nil)), "x-request-id": "req-1"}
-}
+const abacateSecret = "segredo-do-webhook-da-abacatepay-123"
 
-const orderBody = `{"action":"order.processed","type":"order","data":{"id":"ORD01ABC"}}`
+const abacateBody = `{"id":"log_1","event":"transparent.completed","apiVersion":2,"devMode":true,"data":{"transparent":{"id":"pix_char_1","status":"PAID"}}}`
 
-func TestWebhookAssinaturaInvalida401(t *testing.T) {
+func TestWebhookAbacateSegredoErrado401(t *testing.T) {
 	src := &fakeSource{}
-	w := do(router(src, "seg"), http.MethodPost, "/api/apoio/webhook/mercadopago?data.id=ORD01ABC&type=order", orderBody, signed("outro", "ORD01ABC"))
+	w := do(router(src, "seg"), http.MethodPost, "/api/apoio/webhook/abacatepay", abacateBody, map[string]string{"X-Webhook-Secret": "errado"})
 	if w.Code != http.StatusUnauthorized || len(src.synced) != 0 {
 		t.Fatalf("code = %d, synced = %v", w.Code, src.synced)
 	}
 }
 
-func TestWebhookIgnoraNaoOrder(t *testing.T) {
+func TestWebhookAbacateChamaSync(t *testing.T) {
 	src := &fakeSource{}
-	w := do(router(src, "seg"), http.MethodPost, "/api/apoio/webhook/mercadopago?data.id=123&type=payment", `{"type":"payment","data":{"id":"123"}}`, nil)
+	w := do(router(src, "seg"), http.MethodPost, "/api/apoio/webhook/abacatepay", abacateBody, map[string]string{"X-Webhook-Secret": abacateSecret})
+	if w.Code != http.StatusOK || len(src.synced) != 1 || src.synced[0] != "pix_char_1" {
+		t.Fatalf("code = %d, synced = %v", w.Code, src.synced)
+	}
+}
+
+func TestWebhookAbacateAceitaSegredoNaQuery(t *testing.T) {
+	src := &fakeSource{}
+	w := do(router(src, "seg"), http.MethodPost, "/api/apoio/webhook/abacatepay?webhookSecret="+abacateSecret, abacateBody, nil)
+	if w.Code != http.StatusOK || len(src.synced) != 1 {
+		t.Fatalf("code = %d", w.Code)
+	}
+}
+
+func TestWebhookAbacateIgnoraOutroEvento(t *testing.T) {
+	src := &fakeSource{}
+	body := `{"event":"subscription.completed","data":{"transparent":{"id":"pix_char_1"}}}`
+	w := do(router(src, "seg"), http.MethodPost, "/api/apoio/webhook/abacatepay", body, map[string]string{"X-Webhook-Secret": abacateSecret})
 	if w.Code != http.StatusOK || len(src.synced) != 0 {
 		t.Fatalf("code = %d, synced = %v", w.Code, src.synced)
 	}
 }
 
-func TestWebhookChamaSync(t *testing.T) {
-	src := &fakeSource{}
-	w := do(router(src, "seg"), http.MethodPost, "/api/apoio/webhook/mercadopago?data.id=ORD01ABC&type=order", orderBody, signed("seg", "ORD01ABC"))
-	if w.Code != http.StatusOK || len(src.synced) != 1 || src.synced[0] != "ORD01ABC" {
-		t.Fatalf("code = %d, synced = %v", w.Code, src.synced)
-	}
-}
-
-func TestWebhookLeIdDoCorpoSemQuery(t *testing.T) {
-	src := &fakeSource{}
-	w := do(router(src, "seg"), http.MethodPost, "/api/apoio/webhook/mercadopago", orderBody, signed("seg", "ORD01ABC"))
-	if w.Code != http.StatusOK || len(src.synced) != 1 {
-		t.Fatalf("code = %d, synced = %v", w.Code, src.synced)
-	}
-}
-
-func TestWebhookErroDoSyncDa500(t *testing.T) {
-	src := &fakeSource{err: errors.New("mp fora")}
-	w := do(router(src, "seg"), http.MethodPost, "/api/apoio/webhook/mercadopago?data.id=ORD01ABC&type=order", orderBody, signed("seg", "ORD01ABC"))
+func TestWebhookAbacateErroDoSyncDa500(t *testing.T) {
+	src := &fakeSource{err: errors.New("fora")}
+	w := do(router(src, "seg"), http.MethodPost, "/api/apoio/webhook/abacatepay", abacateBody, map[string]string{"X-Webhook-Secret": abacateSecret})
 	if w.Code != http.StatusInternalServerError {
 		t.Fatalf("code = %d", w.Code)
 	}
@@ -105,8 +99,17 @@ func TestWebhookErroDoSyncDa500(t *testing.T) {
 
 func TestWebhookSemSegredo503(t *testing.T) {
 	src := &fakeSource{}
-	w := do(router(src, ""), http.MethodPost, "/api/apoio/webhook/mercadopago?data.id=ORD01ABC&type=order", orderBody, signed("", "ORD01ABC"))
+	r := gin.New()
+	Routes(r.Group("/api"), NewHandler(src, ""), func(c *gin.Context) { c.Next() })
+	w := do(r, http.MethodPost, "/api/apoio/webhook/abacatepay", abacateBody, map[string]string{"X-Webhook-Secret": ""})
 	if w.Code != http.StatusServiceUnavailable || len(src.synced) != 0 {
+		t.Fatalf("code = %d", w.Code)
+	}
+}
+
+func TestWebhookDoMercadoPagoNaoExisteMais(t *testing.T) {
+	w := do(router(&fakeSource{}, "seg"), http.MethodPost, "/api/apoio/webhook/mercadopago", "{}", nil)
+	if w.Code != http.StatusNotFound {
 		t.Fatalf("code = %d", w.Code)
 	}
 }

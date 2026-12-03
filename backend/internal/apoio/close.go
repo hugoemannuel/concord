@@ -70,7 +70,8 @@ func (s *Service) syncPending(ctx context.Context) error {
 		return err
 	}
 	for _, d := range pending {
-		if err := s.syncLocked(ctx, d.PaymentID); err != nil {
+		// Pago sem data informada (AbacatePay) e achado agora: conta no prazo.
+		if err := s.syncLocked(ctx, d.PaymentID, *s.endsAt); err != nil {
 			return fmt.Errorf("conferir %s no fechamento: %w", d.ID, err)
 		}
 	}

@@ -33,19 +33,6 @@ func TestRankOrdenaPorSomaEDesempataPorQuemChegouPrimeiro(t *testing.T) {
 	}
 }
 
-func TestMapStatus(t *testing.T) {
-	cases := map[string]string{
-		"processed": StatusApproved, "refunded": StatusRefunded, "charged_back": StatusRefunded,
-		"canceled": StatusExpired, "cancelled": StatusExpired, "failed": StatusExpired, "expired": StatusExpired,
-		"action_required": StatusPending, "processing": StatusPending, "created": StatusPending, "": StatusPending,
-	}
-	for mp, want := range cases {
-		if got := MapStatus(mp); got != want {
-			t.Errorf("MapStatus(%q) = %q, want %q", mp, got, want)
-		}
-	}
-}
-
 func TestPositionOf(t *testing.T) {
 	ranked := []Total{{UserID: "a"}, {UserID: "b"}}
 	if PositionOf(ranked, "b") != 2 || PositionOf(ranked, "z") != 0 {
@@ -68,8 +55,11 @@ func TestStatusSoAvanca(t *testing.T) {
 	ok := map[[2]string]bool{
 		{StatusPending, StatusApproved}: true, {StatusPending, StatusExpired}: true, {StatusPending, StatusRefunded}: true,
 		{StatusExpired, StatusApproved}: true, {StatusExpired, StatusRefunded}: true, {StatusApproved, StatusRefunded}: true,
+		// Disputa (MED em andamento): sai do ranking e volta se for derrubada.
+		{StatusApproved, StatusDisputed}: true, {StatusPending, StatusDisputed}: true,
+		{StatusDisputed, StatusApproved}: true, {StatusDisputed, StatusRefunded}: true,
 	}
-	all := []string{StatusPending, StatusApproved, StatusExpired, StatusRefunded}
+	all := []string{StatusPending, StatusApproved, StatusExpired, StatusRefunded, StatusDisputed}
 	for _, from := range all {
 		for _, to := range all {
 			if got := CanMove(from, to); got != ok[[2]string{from, to}] {

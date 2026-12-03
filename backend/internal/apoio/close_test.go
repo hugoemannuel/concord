@@ -214,3 +214,39 @@ func TestFechamentoEsperaSeAReconferenciaFalha(t *testing.T) {
 		t.Fatalf("closed = %v, badge = %v", at, e.badge.calls)
 	}
 }
+
+func TestDisputaDepoisDeFecharTiraEDevolveABadge(t *testing.T) {
+	e := newEnv()
+	for i := 1; i <= 11; i++ {
+		id := fmt.Sprintf("u%02d", i)
+		e.store.users[id] = fakeUser{email: id + "@x.com", name: id}
+		e.store.add("d"+id, id, 10000-i*100, StatusApproved, ptr(t0))
+	}
+	_ = e.svc.closeIfDue(ctx, fim)
+	e.prov.payments["ORD-du01"] = ProviderPayment{ID: "ORD-du01", Status: StatusDisputed}
+	_ = e.svc.Sync(ctx, "ORD-du01")
+	if e.badge.held[0] != "u02" || e.badge.held[9] != "u11" {
+		t.Fatalf("em disputa: top = %v", e.badge.held)
+	}
+	e.prov.payments["ORD-du01"] = ProviderPayment{ID: "ORD-du01", Status: StatusApproved}
+	_ = e.svc.Sync(ctx, "ORD-du01")
+	if e.badge.held[0] != "u01" || e.badge.held[9] != "u10" {
+		t.Fatalf("disputa derrubada: top = %v", e.badge.held)
+	}
+}
+
+// AbacatePay não diz quando foi pago: Pix achado pago na reconferência do
+// fechamento conta como pago no prazo.
+func TestFechamentoContaPixSemDataPagoNaReconferencia(t *testing.T) {
+	e := newEnv()
+	e.store.add("x", "bia", 1000, StatusApproved, ptr(t0))
+	e.store.add("late", "ana", 5000, StatusPending, nil)
+	e.store.donations["late"].CreatedAt = fim.Add(-10 * time.Minute)
+	e.prov.payments["ORD-late"] = ProviderPayment{ID: "ORD-late", Status: StatusApproved}
+	if err := e.svc.closeIfDue(ctx, fim.Add(40*time.Second)); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(e.badge.held, []string{"ana", "bia"}) {
+		t.Fatalf("top = %v, want ana na frente", e.badge.held)
+	}
+}

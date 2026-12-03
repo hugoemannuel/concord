@@ -25,7 +25,7 @@ func (s *Service) View(ctx context.Context, userID string) (View, error) {
 		v.MyPosition = winnerPosition(v.Top, userID)
 	}
 	v.Open = s.canDonate(ctx) == nil
-	v.Blocked, _, _ = s.store.Eligibility(ctx, userID)
+	v.Blocked, _ = s.store.Eligibility(ctx, userID)
 	v.CanDonate = v.Open && v.Blocked == ""
 	return v, nil
 }

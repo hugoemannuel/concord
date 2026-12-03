@@ -20,16 +20,15 @@ type Repository struct {
 
 func NewRepository(db *pgxpool.Pool) *Repository { return &Repository{db: db} }
 
-// Eligibility: por que a pessoa não pode apoiar ("" = pode) e o e-mail dela.
-func (r *Repository) Eligibility(ctx context.Context, userID string) (string, string, error) {
+// Eligibility: por que a pessoa não pode apoiar ("" = pode).
+func (r *Repository) Eligibility(ctx context.Context, userID string) (string, error) {
 	var bot, guest, verified bool
-	var email string
-	err := r.db.QueryRow(ctx, `SELECT is_bot, is_guest, email_verified_at IS NOT NULL, email FROM users WHERE id = $1`, userID).
-		Scan(&bot, &guest, &verified, &email)
+	err := r.db.QueryRow(ctx, `SELECT is_bot, is_guest, email_verified_at IS NOT NULL FROM users WHERE id = $1`, userID).
+		Scan(&bot, &guest, &verified)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return "", "", ErrNotEligible
+		return "", ErrNotEligible
 	}
-	return blockedReason(bot, guest, verified), email, err
+	return blockedReason(bot, guest, verified), err
 }
 
 func blockedReason(bot, guest, verified bool) string {
@@ -56,13 +55,13 @@ func (r *Repository) CountPending(ctx context.Context, campaign, userID string, 
 
 func (r *Repository) InsertDonation(ctx context.Context, d Donation) error {
 	_, err := r.db.Exec(ctx, `
-		INSERT INTO apoio_doacoes (id, campanha, user_id, valor_centavos, status, mp_payment_id, qr_code, qr_base64, expira_em, criado_em)
+		INSERT INTO apoio_doacoes (id, campanha, user_id, valor_centavos, status, payment_id, qr_code, qr_base64, expira_em, criado_em)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
 		d.ID, d.Campaign, d.UserID, d.AmountCents, d.Status, d.PaymentID, d.QRCode, d.QRBase64, d.ExpiresAt, d.CreatedAt)
 	return err
 }
 
-const donationCols = `id::text, campanha, COALESCE(user_id::text, ''), valor_centavos, status, COALESCE(mp_payment_id, ''), qr_code, qr_base64, expira_em, criado_em, pago_em`
+const donationCols = `id::text, campanha, COALESCE(user_id::text, ''), valor_centavos, status, COALESCE(payment_id, ''), qr_code, qr_base64, expira_em, criado_em, pago_em`
 
 func scanDonation(row pgx.Row) (Donation, error) {
 	var d Donation
@@ -75,6 +74,14 @@ func (r *Repository) Donation(ctx context.Context, id string) (Donation, error) 
 		return Donation{}, ErrNotFound
 	}
 	d, err := scanDonation(r.db.QueryRow(ctx, `SELECT `+donationCols+` FROM apoio_doacoes WHERE id = $1`, id))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Donation{}, ErrNotFound
+	}
+	return d, err
+}
+
+func (r *Repository) DonationByPayment(ctx context.Context, paymentID string) (Donation, error) {
+	d, err := scanDonation(r.db.QueryRow(ctx, `SELECT `+donationCols+` FROM apoio_doacoes WHERE payment_id = $1`, paymentID))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Donation{}, ErrNotFound
 	}
