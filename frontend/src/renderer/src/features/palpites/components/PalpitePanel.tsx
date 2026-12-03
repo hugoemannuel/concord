@@ -53,13 +53,14 @@ function OpenPanel({
 
   return (
     <MobileSheet>
-      {/* div (e não aside): a MobileSheet mira o último div filho. */}
+      {/* div (e não aside): a MobileSheet mira o último div filho. md:mt-6: ao
+          lado da live, começa abaixo do selo do tempo da call (canto de cima). */}
       <div
         ref={ref}
         role="region"
         tabIndex={-1}
         aria-labelledby={titleId}
-        className="focus-ring-inset flex w-80 shrink-0 flex-col overflow-hidden rounded-xl border border-subtle bg-floating shadow-2xl"
+        className="focus-ring-inset flex w-80 shrink-0 flex-col md:mt-6 overflow-hidden rounded-xl border border-subtle bg-floating shadow-2xl"
       >
         <div className="flex shrink-0 items-center justify-between gap-2 border-b border-subtle px-4 py-2">
           <h2 id={titleId} className="text-ds-sm font-semibold text-strong">
