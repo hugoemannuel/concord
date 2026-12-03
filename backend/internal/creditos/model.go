@@ -61,6 +61,12 @@ var (
 	ErrInsufficient   = errors.New("saldo insuficiente")
 	ErrKeyReused      = errors.New("chave de gasto já usada com outro valor")
 	ErrStale          = errors.New("a recarga mudou enquanto era conferida")
+	// Transferência e presente.
+	ErrNotFriend            = errors.New("só dá para enviar créditos a amigos")
+	ErrSameUser             = errors.New("não dá para enviar créditos para si mesmo")
+	ErrRecipientNotEligible = errors.New("essa conta não pode receber créditos")
+	ErrInvalidMessage       = errors.New("mensagem longa demais")
+	ErrInvalidKey           = errors.New("chave de repetição inválida")
 )
 
 // PayInfo: o que a pessoa envia num pagamento em cripto (valor exato,
@@ -95,6 +101,10 @@ type TopUp struct {
 	CreatedAt     time.Time  `json:"created_at"`
 	PaidAt        *time.Time `json:"paid_at"`
 	CheckedAt     *time.Time `json:"-"`
+	// Presente: BeneficiaryID é quem ganha (vazio se a conta saiu); Gift
+	// fica mesmo depois disso.
+	BeneficiaryID string `json:"gift_to,omitempty"`
+	Gift          bool   `json:"-"`
 }
 
 // EntryKind: tipo de lançamento do razão (creditos_lancamentos.tipo).
@@ -116,18 +126,30 @@ const (
 	KindGift        EntryKind = "presente"
 )
 
+// Peer: a outra pessoa de uma transferência ou de um presente.
+type Peer struct {
+	ID          string `json:"id"`
+	Username    string `json:"username"`
+	DisplayName string `json:"display_name"`
+}
+
 // Entry é um lançamento do razão, com sinal do ponto de vista da pessoa.
 // Key é a chave única que torna cada lançamento idempotente.
+// CounterpartID é a outra pessoa (contraparte_id) e Peer, como o extrato a
+// mostra (nil quando a conta dela foi excluída).
 type Entry struct {
-	ID          int64     `json:"id"`
-	UserID      string    `json:"-"`
-	Kind        EntryKind `json:"kind"`
-	AmountCents int       `json:"amount_cents"`
-	TopUpID     string    `json:"-"`
-	Key         string    `json:"-"`
-	Description string    `json:"description"`
-	Method      string    `json:"method"`
-	CreatedAt   time.Time `json:"created_at"`
+	ID            int64     `json:"id"`
+	UserID        string    `json:"-"`
+	Kind          EntryKind `json:"kind"`
+	AmountCents   int       `json:"amount_cents"`
+	TopUpID       string    `json:"-"`
+	Key           string    `json:"-"`
+	Description   string    `json:"description"`
+	Method        string    `json:"method"`
+	CounterpartID string    `json:"-"`
+	Peer          *Peer     `json:"peer"`
+	Message       string    `json:"message"`
+	CreatedAt     time.Time `json:"created_at"`
 }
 
 // RefundState: só o estorno concluído tira saldo.

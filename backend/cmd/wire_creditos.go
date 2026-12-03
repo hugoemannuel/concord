@@ -18,10 +18,15 @@ import (
 func (a *app) wireCreditos() {
 	repo := creditos.NewRepository(a.db)
 	providers, mins := creditosProviders(os.Getenv("STRIPE_SECRET_KEY"), os.Getenv("NOWPAYMENTS_API_KEY"), os.Getenv("NOWPAYMENTS_BASE_URL"))
-	service := creditos.NewService(repo, a.hub, providers, creditos.Options{
+	opts := creditos.Options{
 		AppURL: envOr("APP_URL", "http://localhost:5173"),
 		Mins:   mins,
-	})
+	}
+	// Transferência e presente só entre amigos (amizade aceita).
+	if a.friendshipService != nil {
+		opts.Friends = a.friendshipService
+	}
+	service := creditos.NewService(repo, a.hub, providers, opts)
 	go service.Run(a.ctx)
 	handler := creditos.NewHandler(service,
 		strings.TrimSpace(os.Getenv("STRIPE_WEBHOOK_SECRET")),

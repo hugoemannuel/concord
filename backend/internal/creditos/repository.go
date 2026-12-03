@@ -177,21 +177,42 @@ func (r *Repository) Balance(ctx context.Context, userID string) (int64, error) 
 	return b, err
 }
 
+// entryCols e entryFrom: um lançamento com o método da recarga que o gerou
+// e a contraparte (nula se a conta dela foi excluída).
+const (
+	entryCols = `l.id, l.tipo, l.valor_centavos, COALESCE(l.recarga_id::text, ''), l.chave, l.descricao,
+		COALESCE(r.metodo, ''), COALESCE(l.contraparte_id::text, ''), u.id::text, COALESCE(u.username, ''),
+		COALESCE(u.display_name, ''), l.mensagem, l.criado_em`
+	entryFrom = ` FROM creditos_lancamentos l
+		LEFT JOIN creditos_recargas r ON r.id = l.recarga_id
+		LEFT JOIN users u ON u.id = l.contraparte_id`
+)
+
+func scanEntry(row pgx.Row) (Entry, error) {
+	var e Entry
+	var peerID *string
+	var peer Peer
+	err := row.Scan(&e.ID, &e.Kind, &e.AmountCents, &e.TopUpID, &e.Key, &e.Description, &e.Method, &e.CounterpartID,
+		&peerID, &peer.Username, &peer.DisplayName, &e.Message, &e.CreatedAt)
+	if peerID != nil {
+		peer.ID = *peerID
+		e.Peer = &peer
+	}
+	return e, err
+}
+
 // Entries: o extrato, do mais novo para o mais velho; before 0 = do
-// começo. O método vem da recarga que gerou o lançamento.
+// começo.
 func (r *Repository) Entries(ctx context.Context, userID string, before int64, limit int) ([]Entry, error) {
-	rows, err := r.db.Query(ctx, `
-		SELECT l.id, l.tipo, l.valor_centavos, COALESCE(l.recarga_id::text, ''), l.chave, l.descricao,
-			COALESCE(r.metodo, ''), l.criado_em
-		FROM creditos_lancamentos l LEFT JOIN creditos_recargas r ON r.id = l.recarga_id
+	rows, err := r.db.Query(ctx, `SELECT `+entryCols+entryFrom+`
 		WHERE l.user_id = $1 AND ($2 = 0 OR l.id < $2)
 		ORDER BY l.id DESC LIMIT $3`, userID, before, limit)
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (Entry, error) {
-		e := Entry{UserID: userID}
-		err := row.Scan(&e.ID, &e.Kind, &e.AmountCents, &e.TopUpID, &e.Key, &e.Description, &e.Method, &e.CreatedAt)
+		e, err := scanEntry(row)
+		e.UserID = userID
 		return e, err
 	})
 }

@@ -26,6 +26,7 @@ type store interface {
 	Balance(ctx context.Context, userID string) (int64, error)
 	Entries(ctx context.Context, userID string, before int64, limit int) ([]Entry, error)
 	Debit(ctx context.Context, userID string, cents int, key, description string) (int64, error)
+	Transfer(ctx context.Context, req TransferRequest) (Transferred, error)
 }
 
 // Publisher entrega um evento a todos os aparelhos de uma pessoa
@@ -35,11 +36,13 @@ type Publisher interface {
 }
 
 // Options: AppURL é a base das páginas de volta do pagamento; Now e Mins
-// são opcionais (relógio e mínimos da cripto).
+// são opcionais (relógio e mínimos da cripto). Friends nil = ninguém é
+// amigo de ninguém (transferência e presente recusados).
 type Options struct {
-	AppURL string
-	Now    func() time.Time
-	Mins   MinSource
+	AppURL  string
+	Now     func() time.Time
+	Mins    MinSource
+	Friends Friends
 }
 
 // pageSize: lançamentos por página do extrato.
@@ -53,6 +56,7 @@ type Service struct {
 	now       func() time.Time
 	coins     *minCache
 	locks     keyedMutex
+	friends   Friends
 }
 
 // NewService: providers vazio = recarga desligada (o saldo e o extrato
@@ -67,8 +71,9 @@ func NewService(st store, pub Publisher, providers map[string]Provider, opt Opti
 	}
 	return &Service{
 		store: st, pub: pub, providers: providers, now: now,
-		appURL: strings.TrimRight(opt.AppURL, "/"),
-		coins:  newMinCache(opt.Mins, now),
+		appURL:  strings.TrimRight(opt.AppURL, "/"),
+		coins:   newMinCache(opt.Mins, now),
+		friends: opt.Friends,
 	}
 }
 
@@ -79,18 +84,20 @@ type View struct {
 		Stripe bool `json:"stripe"`
 		Crypto bool `json:"crypto"`
 	} `json:"providers"`
-	CanTopUp     bool    `json:"can_top_up"`
-	Blocked      string  `json:"blocked"`
-	BalanceCents int64   `json:"balance_cents"`
-	MinCents     int     `json:"min_cents"`
-	MaxCents     int     `json:"max_cents"`
-	Presets      []int   `json:"presets"`
-	Entries      []Entry `json:"entries"`
-	Pending      []TopUp `json:"pending"`
+	CanTopUp     bool   `json:"can_top_up"`
+	Blocked      string `json:"blocked"`
+	BalanceCents int64  `json:"balance_cents"`
+	MinCents     int    `json:"min_cents"`
+	MaxCents     int    `json:"max_cents"`
+	Presets      []int  `json:"presets"`
+	// TransferMinCents: o mínimo de uma transferência entre amigos.
+	TransferMinCents int     `json:"transfer_min_cents"`
+	Entries          []Entry `json:"entries"`
+	Pending          []TopUp `json:"pending"`
 }
 
 func (s *Service) View(ctx context.Context, userID string) (View, error) {
-	v := View{Enabled: len(s.providers) > 0, MinCents: MinCents, MaxCents: MaxCents, Presets: Presets}
+	v := View{Enabled: len(s.providers) > 0, MinCents: MinCents, MaxCents: MaxCents, Presets: Presets, TransferMinCents: TransferMinCents}
 	v.Providers.Stripe = s.providers[ProviderStripe] != nil
 	v.Providers.Crypto = s.providers[ProviderNowPayments] != nil
 	acc, err := s.store.Account(ctx, userID)

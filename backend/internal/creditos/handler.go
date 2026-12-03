@@ -19,6 +19,7 @@ type source interface {
 	TopUpStatus(ctx context.Context, userID, id string) (TopUp, error)
 	SyncByProviderRef(ctx context.Context, provider, ref string) error
 	SyncByPaymentRef(ctx context.Context, ref string) error
+	Transfer(ctx context.Context, fromID string, in TransferInput) (TransferResult, error)
 }
 
 type Handler struct {
@@ -46,6 +47,13 @@ var httpErrors = []struct {
 	{ErrNotEligible, http.StatusForbidden, "not_eligible"},
 	{ErrTooManyPending, http.StatusTooManyRequests, "too_many_pending"},
 	{ErrNotFound, http.StatusNotFound, "not_found"},
+	{ErrNotFriend, http.StatusForbidden, "not_friend"},
+	{ErrSameUser, http.StatusBadRequest, "same_user"},
+	{ErrRecipientNotEligible, http.StatusConflict, "recipient_not_eligible"},
+	{ErrInsufficient, http.StatusConflict, "insufficient"},
+	{ErrKeyReused, http.StatusConflict, "key_reused"},
+	{ErrInvalidMessage, http.StatusBadRequest, "invalid_message"},
+	{ErrInvalidKey, http.StatusBadRequest, "invalid_request"},
 }
 
 // respond devolve body com status, ou traduz o erro (o resto vira 500, com
@@ -109,4 +117,16 @@ func (h *Handler) CreateTopUp(c *gin.Context) {
 func (h *Handler) TopUp(c *gin.Context) {
 	t, err := h.service.TopUpStatus(c.Request.Context(), userID(c), c.Param("id"))
 	respond(c, http.StatusOK, t, err)
+}
+
+// Transfer: POST /creditos/transferencias {to_user_id, amount_cents,
+// message, key}.
+func (h *Handler) Transfer(c *gin.Context) {
+	var in TransferInput
+	if err := c.ShouldBindJSON(&in); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "pedido inválido", "code": "invalid_request"})
+		return
+	}
+	res, err := h.service.Transfer(c.Request.Context(), userID(c), in)
+	respond(c, http.StatusOK, res, err)
 }
