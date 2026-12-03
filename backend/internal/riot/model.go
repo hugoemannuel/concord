@@ -64,4 +64,7 @@ var (
 	ErrRiotNotFound  = errors.New("Riot ID não encontrado nessa região")
 	ErrDisabled      = errors.New("integração com a Riot desligada")
 	ErrRateLimited   = errors.New("a Riot pediu para esperar; tente de novo em instantes")
+	// ErrRiotUnavailable: a Riot respondeu 5xx ou não respondeu. O texto é o
+	// mesmo que o app já mostra para código desconhecido.
+	ErrRiotUnavailable = errors.New("Não deu para salvar agora. Tente de novo em instantes.")
 )

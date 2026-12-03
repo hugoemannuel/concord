@@ -313,6 +313,25 @@ func TestResultComRiotLimitadaFicaPendente(t *testing.T) {
 	}
 }
 
+// Chave recusada (401/403) ou Riot com 5xx na procura e no resultado: erro
+// com a partida não achada e o resultado pendente (o palpite adia), nunca
+// anulado.
+func TestFindEResultComChaveRecusadaOuRiotForaFicamPendentes(t *testing.T) {
+	ctx := context.Background()
+	acc := palpite.GameAccount{PUUID: "p-1", Platform: "br1"}
+	for _, status := range []int{401, 403, 500, 503} {
+		s, _, f := newTestService(t)
+		f.on("/br1/lol/spectator/v5/active-games/by-summoner/p-1", status, `{}`)
+		f.on("/americas/lol/match/v5/matches/BR1_1", status, `{}`)
+		if _, found, err := s.Find(ctx, acc); err == nil || found {
+			t.Errorf("find %d = %v %v", status, found, err)
+		}
+		if got, err := s.Result(ctx, acc, "BR1_1"); err == nil || got != palpite.OutcomePending {
+			t.Errorf("result %d = %v %v", status, got, err)
+		}
+	}
+}
+
 // A conta fica fixa no palpite: revincular com outra conta da mesma
 // partida (o adversário de rota) ou desvincular não muda o resultado.
 func TestResultSegueAContaFixada(t *testing.T) {

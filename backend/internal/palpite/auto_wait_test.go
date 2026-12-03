@@ -69,6 +69,38 @@ func TestAutoLimiteDeTaxaNoResultado(t *testing.T) {
 	}
 }
 
+// Chave recusada pela Riot ou Riot fora do ar só adiam: o erro vale mais
+// que a partida ou o resultado que viesse junto, e o palpite nem encerra
+// nem cancela por conta própria.
+func TestAutoChaveRecusadaOuRiotForaSoAdiam(t *testing.T) {
+	for _, riotErr := range []error{errors.New("riot: chave recusada"), errors.New("riot partida: status 503: riot: fora do ar")} {
+		e, r := newAutoEnv(t)
+		ctx := context.Background()
+		p := openWaiting(t, e, r)
+		r.set(func(r *fakeResolver) {
+			r.findErr = riotErr
+			r.match["mugis"] = LiveMatch{Ref: "BR1_7", StartedAt: e.now, Unsupported: true}
+		})
+		e.advance(AutoEvery)
+		e.svc.tick(ctx)
+		if got := e.status(t, p.ID); got.Status != StatusOpen || got.RiotMatch != "" {
+			t.Fatalf("%v na procura: %+v", riotErr, got)
+		}
+		r.set(func(r *fakeResolver) {
+			r.findErr = nil
+			r.match["mugis"] = LiveMatch{Ref: "BR1_7", StartedAt: e.now}
+		})
+		e.advance(AutoEvery)
+		e.svc.tick(ctx)
+		r.set(func(r *fakeResolver) { r.resultErr = riotErr; r.outcome["BR1_7"] = OutcomeVoid })
+		e.advance(MaxGameAge)
+		e.svc.tick(ctx)
+		if got := e.status(t, p.ID); got.Status != StatusLocked || got.RiotMatch != "BR1_7" {
+			t.Fatalf("%v no resultado: %+v", riotErr, got)
+		}
+	}
+}
+
 func TestRetryAfterOf(t *testing.T) {
 	err := &RateLimitedError{RetryAfter: 7 * time.Second, Err: errors.New("429")}
 	if retryAfterOf(err) != 7*time.Second || retryAfterOf(errors.New("x")) != 0 || retryAfterOf(nil) != 0 {

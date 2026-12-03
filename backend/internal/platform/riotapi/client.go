@@ -104,7 +104,7 @@ func (c *Client) get(ctx context.Context, route, path, what string, out any) err
 	req.Header.Set("X-Riot-Token", c.key)
 	resp, err := c.hc.Do(req)
 	if err != nil {
-		return fmt.Errorf("riot %s: %w", what, scrub(err))
+		return fmt.Errorf("riot %s: %w: %w", what, ErrUnavailable, scrub(err))
 	}
 	defer resp.Body.Close()
 	if err := c.statusErr(resp, what); err != nil {
@@ -117,7 +117,8 @@ func (c *Client) get(ctx context.Context, route, path, what string, out any) err
 	return nil
 }
 
-// statusErr traduz o status HTTP; 429 bloqueia o limitador pelo Retry-After.
+// statusErr traduz o status HTTP; 429 bloqueia o limitador pelo Retry-After;
+// 5xx é ErrUnavailable.
 func (c *Client) statusErr(resp *http.Response, what string) error {
 	switch {
 	case resp.StatusCode == http.StatusOK:
@@ -130,6 +131,8 @@ func (c *Client) statusErr(resp *http.Response, what string) error {
 		return &RateLimitError{RetryAfter: d}
 	case resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden:
 		return ErrUnauthorized
+	case resp.StatusCode >= http.StatusInternalServerError:
+		return fmt.Errorf("riot %s: status %d: %w", what, resp.StatusCode, ErrUnavailable)
 	}
 	return fmt.Errorf("riot %s: status %d", what, resp.StatusCode)
 }

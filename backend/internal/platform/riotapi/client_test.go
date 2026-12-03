@@ -134,6 +134,32 @@ func TestErrosNuncaTrazemAChave(t *testing.T) {
 	}
 }
 
+// Riot com 5xx ou fora da rede (inclusive o tempo esgotado) é ErrUnavailable;
+// chave recusada, 404 e resposta inválida não são.
+func TestRiotForaDoArEErrUnavailable(t *testing.T) {
+	f := newFakeRiot(t)
+	f.routes["/lol/match/v5/matches/A"] = body(500, `{}`)
+	f.routes["/lol/match/v5/matches/B"] = body(503, `{}`)
+	f.routes["/lol/match/v5/matches/C"] = body(401, `{}`)
+	f.routes["/lol/match/v5/matches/D"] = body(200, `{nada`)
+	c := f.client()
+	for id, want := range map[string]bool{"A": true, "B": true, "C": false, "D": false, "E": false} {
+		if _, _, err := c.Match(context.Background(), "americas", id); errors.Is(err, ErrUnavailable) != want {
+			t.Errorf("%s: %v", id, err)
+		}
+	}
+	dead := NewWithBase(testKey, func(string) string { return "http://127.0.0.1:1" }, &http.Client{Timeout: time.Second})
+	if _, err := dead.AccountByRiotID(context.Background(), "americas", "Fulano", "BR1"); !errors.Is(err, ErrUnavailable) {
+		t.Fatalf("rede: %v", err)
+	}
+	slow := newFakeRiot(t)
+	slow.routes["/lol/match/v5/matches/X"] = func(w http.ResponseWriter) { time.Sleep(200 * time.Millisecond) }
+	sc := NewWithBase(testKey, func(route string) string { return slow.srv.URL + "/" + route }, &http.Client{Timeout: 50 * time.Millisecond})
+	if _, _, err := sc.Match(context.Background(), "americas", "X"); !errors.Is(err, ErrUnavailable) {
+		t.Fatalf("tempo esgotado: %v", err)
+	}
+}
+
 // Review Focus 4: 429 devolve a espera do Retry-After e o cliente não pede
 // nada à Riot até ela passar.
 func TestRateLimitedRespeitaRetryAfter(t *testing.T) {

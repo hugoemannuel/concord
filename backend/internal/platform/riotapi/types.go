@@ -43,6 +43,9 @@ var (
 	ErrNotFound     = errors.New("riot: não encontrado")
 	ErrRateLimited  = errors.New("riot: limite de pedidos")
 	ErrUnauthorized = errors.New("riot: chave recusada")
+	// ErrUnavailable: a Riot respondeu 5xx ou não respondeu (rede, tempo
+	// esgotado).
+	ErrUnavailable = errors.New("riot: fora do ar")
 )
 
 // RateLimitError: a Riot (ou o limitador local) pediu para esperar
