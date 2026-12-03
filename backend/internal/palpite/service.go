@@ -31,6 +31,7 @@ type store interface {
 // transmite, quem modera e as fotos das calls ativas (o tick).
 type Calls interface {
 	IsParticipant(callID, userID string) bool
+	ParticipantIDs(callID string) []string
 	BelongsToPlace(ctx context.Context, callID, userID string) bool
 	IsSharing(callID, userID string) bool
 	Sharers(callID string) []string

@@ -3,6 +3,7 @@
  * internal/palpite/payout.go), prazos, textos e validação. Puro.
  */
 import type {
+  MyBet,
   OpenInput,
   Palpite,
   PalpiteBlocked,
@@ -57,10 +58,21 @@ export function totalsText(points: number, people: number): string {
   return `${formatPoints(points)} pts · ${people} ${people === 1 ? 'pessoa' : 'pessoas'}`
 }
 
+/**
+ * Quem acertou recebeu mais do que pôs. Com pontos só no lado vencedor, o
+ * prêmio é o próprio palpite de volta: não é "ganhou".
+ */
+export const wonMore = (my: MyBet): boolean => my.payout > my.points
+
+function winnerText(deu: string, my: MyBet): string {
+  if (wonMore(my)) return `${deu}! Você ganhou ${formatPoints(my.payout)} pontos.`
+  return `${deu}! Você acertou e seus pontos voltaram.`
+}
+
 function resolvedText(p: Palpite): string {
   const deu = `Deu ${optionLabel(p, p.winner || 'a')}`
   if (!p.my) return `${deu}.`
-  if (p.my.option === p.winner) return `${deu}! Você ganhou ${formatPoints(p.my.payout)} pontos.`
+  if (p.my.option === p.winner) return winnerText(deu, p.my)
   if (p.my.payout > 0) return `${deu}. Ninguém acertou e seus pontos voltaram.`
   return `${deu}. Não foi dessa vez.`
 }

@@ -31,6 +31,7 @@ var httpErrors = []struct {
 	{ErrRiotNotFound, http.StatusNotFound, "riot_not_found"},
 	{ErrDisabled, http.StatusServiceUnavailable, "disabled"},
 	{ErrRateLimited, http.StatusTooManyRequests, "rate_limited"},
+	{ErrRiotUnavailable, http.StatusServiceUnavailable, "riot_unavailable"},
 }
 
 // respond devolve body com status, ou traduz o erro (o resto vira 500, com

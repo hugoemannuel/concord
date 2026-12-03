@@ -35,10 +35,10 @@ export function CreditosPanel({
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-4 rounded-lg bg-fg/5 p-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="min-w-0">
+        <div className="shrink-0">
           <p className="text-ds-sm text-muted">Seu saldo</p>
           <p
-            className={`text-ds-xxl font-bold tabular-nums ${view.balance_cents < 0 ? 'text-danger' : 'text-strong'}`}
+            className={`whitespace-nowrap text-ds-xxl font-bold tabular-nums ${view.balance_cents < 0 ? 'text-danger' : 'text-strong'}`}
           >
             {formatBRL(view.balance_cents)}
           </p>

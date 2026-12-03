@@ -26,7 +26,8 @@ import {
   timeLeft,
   totalsText,
   validQuestion,
-  windowLabel
+  windowLabel,
+  wonMore
 } from './palpites'
 
 const base: Palpite = {
@@ -109,6 +110,22 @@ describe('statusText', () => {
     const lost = p({ status: 'resolved', winner: 'b', my: { option: 'a', points: 50, payout: 0 } })
     expect(statusText(lost)).toBe('Deu Perde. Não foi dessa vez.')
     expect(statusText(p({ status: 'resolved', winner: 'b' }))).toBe('Deu Perde.')
+  })
+
+  it('acertou mas só o seu lado teve pontos: os pontos voltam (não "ganhou")', () => {
+    const alone = p({
+      status: 'resolved',
+      winner: 'a',
+      my: { option: 'a', points: 50, payout: 50 }
+    })
+    expect(statusText(alone)).toBe('Deu Ganha! Você acertou e seus pontos voltaram.')
+  })
+
+  it('wonMore: o prêmio passa do que a pessoa pôs', () => {
+    expect(wonMore({ option: 'a', points: 50, payout: 120 })).toBe(true)
+    expect(wonMore({ option: 'a', points: 50, payout: 51 })).toBe(true)
+    expect(wonMore({ option: 'a', points: 50, payout: 50 })).toBe(false)
+    expect(wonMore({ option: 'a', points: 50, payout: 49 })).toBe(false)
   })
 
   it('ninguém acertou: os pontos voltam', () => {

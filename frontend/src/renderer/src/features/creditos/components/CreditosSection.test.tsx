@@ -42,6 +42,10 @@ describe('CreditosPanel', () => {
     expect(html).not.toContain('disabled=""')
   })
 
+  it('o saldo não quebra entre "R$" e o número ao lado dos botões', () => {
+    expect(panel()).toMatch(/<p class="[^"]*whitespace-nowrap[^"]*">R\$ 25,00<\/p>/)
+  })
+
   it('conta bloqueada mostra o motivo e o botão desabilitado', () => {
     const html = panel({ can_top_up: false, blocked: 'email' })
     expect(html).toContain('Confirme seu e-mail para adicionar créditos.')

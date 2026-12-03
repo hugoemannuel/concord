@@ -151,6 +151,22 @@ func TestOpenLoLPartidaAdiantadaRecusa(t *testing.T) {
 	}
 }
 
+// Partida numa fila cujo resultado não sai no match-v5 (ou personalizada):
+// o modo automático não serve e o palpite nem abre.
+func TestOpenLoLFilaSemResultadoRecusa(t *testing.T) {
+	e, r := newAutoEnv(t)
+	r.set(func(r *fakeResolver) {
+		r.labels["mugis"] = "Mugis#BR1"
+		r.match["mugis"] = LiveMatch{Ref: "BR1_1", StartedAt: e.now, Queue: 3100, GameType: "MATCHED_GAME", Unsupported: true}
+	})
+	if _, err := openLoL(e, 180); !errors.Is(err, ErrAutoUnavailable) {
+		t.Fatalf("fila sem resultado: %v", err)
+	}
+	if active, _ := e.st.Active(context.Background()); len(active) != 0 {
+		t.Fatalf("gravou o palpite: %+v", active)
+	}
+}
+
 func TestOpenLoLSemPartidaOuRiotForaEspera(t *testing.T) {
 	for _, findErr := range []error{nil, errors.New("429")} {
 		e, r := newAutoEnv(t)
