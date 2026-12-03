@@ -48,8 +48,6 @@ const palpite: Palpite = {
 
 const points: PointsView = {
   points: 1000,
-  earned_today: 0,
-  daily_cap: 600,
   min_stake: 10,
   max_stake: 500,
   windows: [60, 180, 300, 600],

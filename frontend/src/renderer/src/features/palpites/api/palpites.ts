@@ -46,8 +46,6 @@ export interface Palpite {
 
 export interface PointsView {
   points: number
-  earned_today: number
-  daily_cap: number
   min_stake: number
   max_stake: number
   /** Janelas aceitas, em segundos. */
