@@ -19,6 +19,7 @@ type store interface {
 	SetLiveEnded(ctx context.Context, id string, at *time.Time) error
 	SetMatch(ctx context.Context, id, ref string, started, closesAt time.Time) error
 	TouchRiot(ctx context.Context, id string, at time.Time) error
+	WaitRiot(ctx context.Context, id string, until time.Time, d time.Duration) error
 	GrantInitial(ctx context.Context, userID string) (bool, error)
 	Points(ctx context.Context, userID string) (int64, error)
 	Stake(ctx context.Context, palpiteID, userID, option string, points int, now time.Time) (int64, error)

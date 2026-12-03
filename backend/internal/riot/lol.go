@@ -46,7 +46,7 @@ func (s *Service) Find(ctx context.Context, acc palpite.GameAccount) (palpite.Li
 	}
 	g, found, err := s.api.ActiveGame(ctx, acc.Platform, acc.PUUID)
 	if err != nil || !found {
-		return palpite.LiveMatch{}, false, err
+		return palpite.LiveMatch{}, false, limited(err)
 	}
 	platform := g.PlatformID
 	if platform == "" {
@@ -72,7 +72,7 @@ func (s *Service) Result(ctx context.Context, acc palpite.GameAccount, ref strin
 	}
 	m, found, err := s.api.Match(ctx, RegionOf(acc.Platform), ref)
 	if err != nil || !found {
-		return palpite.OutcomePending, err
+		return palpite.OutcomePending, limited(err)
 	}
 	for _, p := range m.Participants {
 		if p.PUUID == acc.PUUID {
@@ -91,4 +91,14 @@ func outcomeOf(p riotapi.Participant, duration int) palpite.Outcome {
 		return palpite.OutcomeWin
 	}
 	return palpite.OutcomeLoss
+}
+
+// limited: o limite de taxa (da Riot ou do limitador local) vira
+// palpite.RateLimitedError com o Retry-After, para o palpite não consultar
+// de novo antes disso. Outro erro volta como está.
+func limited(err error) error {
+	if d := riotapi.RetryAfter(err); d > 0 {
+		return &palpite.RateLimitedError{RetryAfter: d, Err: err}
+	}
+	return err
 }

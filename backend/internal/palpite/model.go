@@ -153,6 +153,10 @@ type Palpite struct {
 	RiotMatch    string     `json:"-"`
 	RiotStarted  *time.Time `json:"-"`
 	RiotChecked  *time.Time `json:"-"`
+	// Limite de taxa: sem consultar a Riot até RiotWaitUntil; RiotWaited é o
+	// total já esperado (não conta nos 15 min de espera da partida).
+	RiotWaitUntil *time.Time    `json:"-"`
+	RiotWaited    time.Duration `json:"-"`
 }
 
 // Active: ainda aberto ou travado.

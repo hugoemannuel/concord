@@ -55,9 +55,10 @@ func (p Palpite) riotAccount() GameAccount {
 }
 
 // prepareAuto: o modo lol precisa do Resolver e da conta vinculada de quem
-// transmite, que fica gravada no palpite. Com a partida já em andamento: mais de 5 min de jogo recusa;
-// menos, os palpites fecham no 5º minuto ou no fim da janela. Sem partida
-// (ou com a Riot fora do ar), o tick espera por ela.
+// transmite, que fica gravada no palpite. Com a partida já em andamento:
+// mais de 5 min de jogo recusa; menos, os palpites fecham no 5º minuto ou
+// no fim da janela. Sem partida (ou com a Riot fora do ar), o tick espera
+// por ela.
 func (s *Service) prepareAuto(ctx context.Context, p Palpite, now time.Time) (Palpite, error) {
 	if s.resolver == nil {
 		return p, ErrAutoUnavailable
@@ -88,12 +89,13 @@ const autoTimeout = 5 * time.Second
 // followAuto acompanha um palpite lol: sem partida por 15 min ou sem
 // resultado 3 h depois do início, cancela; senão, no máximo a cada 30 s,
 // procura a partida ou confere o resultado. Erro do Resolver (Riot fora do
-// ar, 429) só adia para a próxima conferência.
+// ar, 429) só adia para a próxima conferência; limite de taxa com
+// Retry-After segura as consultas desse palpite até lá (waitIfLimited).
 func (s *Service) followAuto(ctx context.Context, p Palpite, now time.Time) error {
 	if autoExpired(p, now) || p.SharerID == "" {
 		return ignoreClosed(s.cancel(ctx, p))
 	}
-	if s.resolver == nil || (p.RiotChecked != nil && now.Before(p.RiotChecked.Add(AutoEvery))) {
+	if s.resolver == nil || !riotDue(p, now) {
 		return nil
 	}
 	if err := s.store.TouchRiot(ctx, p.ID, now); err != nil {
@@ -102,15 +104,16 @@ func (s *Service) followAuto(ctx context.Context, p Palpite, now time.Time) erro
 	rctx, cancel := context.WithTimeout(ctx, autoTimeout)
 	defer cancel()
 	if p.RiotMatch == "" {
-		return s.findMatch(ctx, rctx, p, now)
+		return s.waitIfLimited(ctx, p, now, s.findMatch(ctx, rctx, p, now))
 	}
-	return s.checkResult(ctx, rctx, p)
+	return s.waitIfLimited(ctx, p, now, s.checkResult(ctx, rctx, p))
 }
 
-// autoExpired: esperou a partida 15 min, ou ela começou há 3 h.
+// autoExpired: esperou a partida 15 min (sem contar a espera pelo limite de
+// taxa da Riot), ou ela começou há 3 h.
 func autoExpired(p Palpite, now time.Time) bool {
 	if p.RiotMatch == "" || p.RiotStarted == nil {
-		return !now.Before(p.CreatedAt.Add(MatchWait))
+		return !now.Before(p.CreatedAt.Add(MatchWait + p.RiotWaited))
 	}
 	return !now.Before(p.RiotStarted.Add(AutoGiveUp))
 }

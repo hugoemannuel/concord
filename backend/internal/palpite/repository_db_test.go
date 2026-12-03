@@ -149,6 +149,19 @@ func TestRepositoryPalpitesDB(t *testing.T) {
 		if err != nil || got.riotAccount() != (GameAccount{Label: "Mugis#BR1", PUUID: "p-1", Platform: "br1"}) {
 			t.Fatalf("conta = %+v, %v", got.riotAccount(), err)
 		}
+		if got.RiotWaitUntil != nil || got.RiotWaited != 0 {
+			t.Fatalf("espera inicial = %v %v", got.RiotWaitUntil, got.RiotWaited)
+		}
+		// Limite de taxa: a espera grava até quando e soma no total.
+		for _, d := range []time.Duration{90 * time.Second, 30 * time.Second} {
+			if err := repo.WaitRiot(ctx, p.ID, now.Add(d), d); err != nil {
+				t.Fatal(err)
+			}
+		}
+		got, _ = repo.Get(ctx, p.ID)
+		if got.RiotWaitUntil == nil || !got.RiotWaitUntil.Equal(now.Add(30*time.Second)) || got.RiotWaited != 2*time.Minute {
+			t.Fatalf("espera = %v %v", got.RiotWaitUntil, got.RiotWaited)
+		}
 	})
 }
 

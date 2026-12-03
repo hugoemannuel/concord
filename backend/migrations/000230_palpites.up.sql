@@ -31,7 +31,11 @@ CREATE TABLE IF NOT EXISTS palpites (
     riot_partida TEXT NOT NULL DEFAULT '',
     riot_inicio TIMESTAMPTZ,
     -- Última conferência na Riot (o modo lol confere a cada 30 s).
-    riot_conferido_em TIMESTAMPTZ
+    riot_conferido_em TIMESTAMPTZ,
+    -- Limite de taxa da Riot: não confere até riot_espera_ate; o total
+    -- esperado (segundos) não conta nos 15 min de espera da partida.
+    riot_espera_ate TIMESTAMPTZ,
+    riot_espera_seg INT NOT NULL DEFAULT 0
 );
 -- Um palpite ativo por live.
 CREATE UNIQUE INDEX IF NOT EXISTS palpites_um_ativo_por_live

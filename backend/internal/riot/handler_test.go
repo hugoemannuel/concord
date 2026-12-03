@@ -64,6 +64,35 @@ func TestHandlerRotasEContrato(t *testing.T) {
 	}
 }
 
+// Vincular consulta a Riot: além do limite por IP, no máximo 5 por minuto
+// por pessoa (a conta logada).
+func TestHandlerVincularLimitePorPessoa(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	Routes(r.Group("/api"), NewHandler(&stubSource{}), func(c *gin.Context) { c.Set("userID", c.GetHeader("X-User")); c.Next() })
+	put := func(user string) int {
+		w := httptest.NewRecorder()
+		req := httptest.NewRequest(http.MethodPut, "/api/riot/conta", strings.NewReader(`{"riot_id":"Mugis#BR1"}`))
+		req.Header.Set("X-User", user)
+		r.ServeHTTP(w, req)
+		if w.Code == http.StatusTooManyRequests && w.Header().Get("Retry-After") == "" {
+			t.Fatal("429 sem Retry-After")
+		}
+		return w.Code
+	}
+	for i := 0; i < 5; i++ {
+		if code := put("u1"); code != 200 {
+			t.Fatalf("pedido %d = %d", i+1, code)
+		}
+	}
+	if code := put("u1"); code != http.StatusTooManyRequests {
+		t.Fatalf("6º pedido = %d", code)
+	}
+	if code := put("u2"); code != 200 {
+		t.Fatalf("outra pessoa = %d", code)
+	}
+}
+
 func TestHandlerErros(t *testing.T) {
 	cases := []struct {
 		err    error

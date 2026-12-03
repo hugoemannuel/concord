@@ -149,18 +149,20 @@ func TestLinkRegiaoDaPlataformaEErros(t *testing.T) {
 		t.Fatalf("euw1 = %+v, %v", v, err)
 	}
 	f.on("/americas/riot/account/v1/accounts/by-riot-id/Lento/BR1", 429, `{}`)
-	cases := map[string]struct {
+	// Em ordem: depois do 429 o cliente segura a rota até o Retry-After.
+	cases := []struct {
+		name string
 		in   LinkInput
 		want error
 	}{
-		"plataforma desconhecida": {LinkInput{RiotID: "Mugis#BR1", Platform: "xx9"}, ErrInvalidRiotID},
-		"sem tag":                 {LinkInput{RiotID: "Mugis"}, ErrInvalidRiotID},
-		"não existe":              {LinkInput{RiotID: "Ninguem#BR1"}, ErrRiotNotFound},
-		"429":                     {LinkInput{RiotID: "Lento#BR1"}, ErrRateLimited},
+		{"plataforma desconhecida", LinkInput{RiotID: "Mugis#BR1", Platform: "xx9"}, ErrInvalidRiotID},
+		{"sem tag", LinkInput{RiotID: "Mugis"}, ErrInvalidRiotID},
+		{"não existe", LinkInput{RiotID: "Ninguem#BR1"}, ErrRiotNotFound},
+		{"429", LinkInput{RiotID: "Lento#BR1"}, ErrRateLimited},
 	}
-	for name, c := range cases {
+	for _, c := range cases {
 		if _, err := s.Link(ctx, "u2", c.in); !errors.Is(err, c.want) {
-			t.Errorf("%s: %v", name, err)
+			t.Errorf("%s: %v", c.name, err)
 		}
 	}
 	off := NewService(newFakeStore(), nil, nil)
@@ -248,8 +250,21 @@ func TestResultComRiotLimitadaFicaPendente(t *testing.T) {
 	acc := palpite.GameAccount{PUUID: "p-1", Platform: "kr"}
 	f.on("/asia/lol/match/v5/matches/KR_1", 429, `{}`)
 	got, err := s.Result(ctx, acc, "KR_1")
-	if got != palpite.OutcomePending || !errors.Is(err, riotapi.ErrRateLimited) {
+	var rl *palpite.RateLimitedError
+	if got != palpite.OutcomePending || !errors.Is(err, riotapi.ErrRateLimited) || !errors.As(err, &rl) || rl.RetryAfter != 3*time.Second {
 		t.Fatalf("429 = %v, %v", got, err)
+	}
+	// Achar a partida também diz quanto esperar (o cliente ainda segura o
+	// que sobrou dos 3 s).
+	f.on("/kr/lol/spectator/v5/active-games/by-summoner/p-1", 429, `{}`)
+	if _, _, err := s.Find(ctx, acc); !errors.As(err, &rl) || rl.RetryAfter <= 0 || rl.RetryAfter > 3*time.Second {
+		t.Fatalf("find 429 = %v", err)
+	}
+	// Outro erro (o cliente novo não está segurando pelo 429) volta como veio.
+	s2, _, f2 := newTestService(t)
+	f2.on("/kr/lol/spectator/v5/active-games/by-summoner/p-1", 500, `{}`)
+	if _, _, err := s2.Find(ctx, acc); err == nil || errors.As(err, &rl) {
+		t.Fatalf("find 500 = %v", err)
 	}
 	off := NewService(st, nil, nil)
 	if _, _, err := off.Find(ctx, acc); !errors.Is(err, ErrDisabled) {

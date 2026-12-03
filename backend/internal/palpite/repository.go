@@ -45,14 +45,17 @@ const palpiteSelect = `
 		COALESCE(SUM(a.pontos) FILTER (WHERE a.opcao = 'a'), 0), COALESCE(SUM(a.pontos) FILTER (WHERE a.opcao = 'b'), 0),
 		COUNT(a.user_id) FILTER (WHERE a.opcao = 'a'), COUNT(a.user_id) FILTER (WHERE a.opcao = 'b'),
 		p.travado_em, p.resolvido_em, p.live_acabou_em, p.riot_conta, p.riot_puuid, p.riot_plataforma,
-		p.riot_partida, p.riot_inicio, p.riot_conferido_em
+		p.riot_partida, p.riot_inicio, p.riot_conferido_em, p.riot_espera_ate, p.riot_espera_seg
 	FROM palpites p LEFT JOIN palpite_apostas a ON a.palpite_id = p.id`
 
 func scanPalpite(row pgx.Row) (Palpite, error) {
 	var p Palpite
+	var waitedSec int
 	err := row.Scan(&p.ID, &p.CallID, &p.SharerID, &p.OpenerID, &p.Question, &p.OptionA, &p.OptionB, &p.Mode, &p.Status,
 		&p.Winner, &p.ClosesAt, &p.CreatedAt, &p.TotalA, &p.TotalB, &p.CountA, &p.CountB,
-		&p.LockedAt, &p.SettledAt, &p.LiveEndedAt, &p.RiotLabel, &p.RiotPUUID, &p.RiotPlatform, &p.RiotMatch, &p.RiotStarted, &p.RiotChecked)
+		&p.LockedAt, &p.SettledAt, &p.LiveEndedAt, &p.RiotLabel, &p.RiotPUUID, &p.RiotPlatform, &p.RiotMatch, &p.RiotStarted, &p.RiotChecked,
+		&p.RiotWaitUntil, &waitedSec)
+	p.RiotWaited = time.Duration(waitedSec) * time.Second
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Palpite{}, ErrNotFound
 	}
@@ -141,6 +144,15 @@ func (r *Repository) SetMatch(ctx context.Context, id, ref string, started, clos
 // TouchRiot marca a última conferência na Riot.
 func (r *Repository) TouchRiot(ctx context.Context, id string, at time.Time) error {
 	_, err := r.db.Exec(ctx, `UPDATE palpites SET riot_conferido_em = $2 WHERE id = $1`, id, at)
+	return err
+}
+
+// WaitRiot: limite de taxa da Riot; sem consultar até until, e d soma no
+// total esperado.
+func (r *Repository) WaitRiot(ctx context.Context, id string, until time.Time, d time.Duration) error {
+	_, err := r.db.Exec(ctx, `
+		UPDATE palpites SET riot_espera_ate = $2, riot_espera_seg = riot_espera_seg + $3 WHERE id = $1`,
+		id, until, int(d.Round(time.Second)/time.Second))
 	return err
 }
 

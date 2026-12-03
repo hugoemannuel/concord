@@ -157,6 +157,10 @@ func (f *fakeStore) TouchRiot(_ context.Context, id string, at time.Time) error 
 	return f.update(id, func(p *Palpite) { p.RiotChecked = &at })
 }
 
+func (f *fakeStore) WaitRiot(_ context.Context, id string, until time.Time, d time.Duration) error {
+	return f.update(id, func(p *Palpite) { p.RiotWaitUntil, p.RiotWaited = &until, p.RiotWaited+d.Round(time.Second) })
+}
+
 func (f *fakeStore) GrantInitial(_ context.Context, userID string) (bool, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
