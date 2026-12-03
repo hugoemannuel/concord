@@ -1,0 +1,102 @@
+/** Regras de valor e textos dos créditos (os limites vêm do servidor: internal/creditos). */
+import type { Coin, CreditsBlocked, CreditsEntry, CreditsView } from '../api/creditos'
+
+/**
+ * Valor digitado em "Outro", em centavos: aceita "10", "10,5", "10.50",
+ * "R$ 10", "1.000,00" e " 25 ". Vazio, ilegível, negativo, zero ou com mais
+ * de duas casas dá null. Os limites ficam com o amountError.
+ */
+export function parseAmount(raw: string): number | null {
+  let clean = raw.replace(/r\$/i, '').replace(/\s/g, '')
+  if (!/^\d[\d.,]*$/.test(clean)) return null
+  if (clean.includes(',')) clean = clean.replace(/\./g, '').replace(',', '.')
+  else if (/^\d{1,3}(\.\d{3})+$/.test(clean)) clean = clean.replace(/\./g, '')
+  const match = /^(\d+)(?:\.(\d{1,2}))?$/.exec(clean)
+  if (!match) return null
+  const cents = Number(match[1]) * 100 + Number((match[2] ?? '').padEnd(2, '0'))
+  return Number.isSafeInteger(cents) && cents > 0 ? cents : null
+}
+
+const reais = (cents: number): string => formatBRL(cents).replace(/,00$/, '')
+
+/** Erro do "Outro": fora de R$ min a R$ max (ou ilegível). */
+export function amountError(cents: number | null, min: number, max: number): string | null {
+  if (cents !== null && cents >= min && cents <= max) return null
+  return `Escolha um valor entre ${reais(min)} e ${reais(max)}.`
+}
+
+const number = new Intl.NumberFormat('pt-BR', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2
+})
+
+/** 1000 → "R$ 10,00"; -400 → "-R$ 4,00". */
+export function formatBRL(cents: number): string {
+  const sign = cents < 0 ? '-' : ''
+  return `${sign}R$ ${number.format(Math.abs(cents) / 100)}`
+}
+
+const METHOD_LABEL: Record<string, string> = {
+  pix: 'Recarga por Pix',
+  card: 'Recarga por cartão',
+  crypto: 'Recarga por cripto'
+}
+
+const KIND_LABEL: Record<string, string> = {
+  estorno: 'Estorno',
+  estorno_desfeito: 'Estorno desfeito',
+  disputa: 'Pagamento contestado',
+  disputa_ganha: 'Contestação resolvida a seu favor',
+  gasto: 'Gasto',
+  ajuste: 'Ajuste'
+}
+
+/** Descrição de uma linha do extrato. */
+export function entryLabel(e: CreditsEntry): string {
+  if (e.kind === 'recarga') return METHOD_LABEL[e.method] ?? 'Recarga'
+  if (e.kind === 'gasto' || e.kind === 'ajuste') return e.description || KIND_LABEL[e.kind]
+  return KIND_LABEL[e.kind] ?? e.description
+}
+
+const BLOCKED: Record<string, string> = {
+  email: 'Confirme seu e-mail para adicionar créditos.',
+  guest: 'Contas de convidado não podem adicionar créditos.',
+  bot: 'Bots não podem adicionar créditos.'
+}
+
+export function blockedMessage(b: CreditsBlocked): string {
+  return BLOCKED[b] ?? ''
+}
+
+const ERRORS: Record<string, string> = {
+  invalid_amount: 'Escolha um valor entre R$ 5 e R$ 1.000.',
+  too_many_pending:
+    'Você já tem 3 recargas esperando pagamento. Pague uma ou espere elas vencerem.',
+  below_minimum: 'Esse valor está abaixo do mínimo dessa moeda.',
+  invalid_coin: 'Escolha uma das moedas da lista.',
+  not_eligible: 'Sua conta ainda não pode adicionar créditos.',
+  disabled: 'A recarga está desligada no momento.',
+  not_found: 'Não achamos essa recarga.'
+}
+
+/** Texto do erro do servidor (pelo `code`); sem código conhecido, o genérico. */
+export function errorMessage(code?: string): string {
+  return (
+    (code && ERRORS[code]) || 'Não deu para abrir o pagamento agora. Tente de novo em instantes.'
+  )
+}
+
+/** A seção aparece com a recarga ligada, ou se a pessoa ainda tem saldo ou extrato. */
+export function sectionVisible(v: CreditsView | null): boolean {
+  if (!v) return false
+  return v.enabled || v.balance_cents !== 0 || v.entries.length > 0
+}
+
+/** "USDT (rede BSC)"; moeda com rede própria (Bitcoin, Ethereum, Monero) fica só com o nome. */
+export function coinLabel(c: Coin): string {
+  if (!c.network || c.network === c.label) return c.label
+  return `${c.label} (rede ${c.network})`
+}
+
+export const EXPIRED_MESSAGE = 'O prazo desse pagamento acabou. É só gerar outro.'
+export const PARTIAL_MESSAGE = 'Recebemos menos do que o combinado. Fale com a gente para resolver.'
