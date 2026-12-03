@@ -122,8 +122,11 @@ func addBalance(ctx context.Context, tx pgx.Tx, owner *string, delta int64) (int
 }
 
 // Debit gasta créditos: trava o saldo da pessoa, confere que cobre e grava
-// o lançamento "gasto" com a chave dada. A mesma chave de novo devolve o
-// saldo atual sem gastar outra vez. Saldo menor que cents: ErrInsufficient.
+// o lançamento "gasto" com a chave dada, guardada como
+// gasto:<pessoa>:<chave> (a chave vale só para a pessoa e nunca colide com
+// as das recargas). A mesma chave e o mesmo valor de novo devolvem o saldo
+// atual sem gastar outra vez; com outro valor, ErrKeyReused. Saldo menor
+// que cents: ErrInsufficient.
 func (r *Repository) Debit(ctx context.Context, userID string, cents int, key, description string) (int64, error) {
 	if cents <= 0 {
 		return 0, ErrInvalidAmount
@@ -148,8 +151,9 @@ func debitTx(ctx context.Context, tx pgx.Tx, userID string, cents int, key, desc
 	if err := tx.QueryRow(ctx, `SELECT saldo_centavos FROM creditos_saldos WHERE user_id = $1 FOR UPDATE`, userID).Scan(&bal); err != nil {
 		return 0, err
 	}
-	var used bool
-	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM creditos_lancamentos WHERE chave = $1)`, key).Scan(&used); err != nil || used {
+	key = spendKey(userID, key)
+	used, err := spentBefore(ctx, tx, key, cents)
+	if err != nil || used {
 		return bal, err
 	}
 	if bal < int64(cents) {
@@ -161,4 +165,25 @@ func debitTx(ctx context.Context, tx pgx.Tx, userID string, cents int, key, desc
 		return 0, fmt.Errorf("lançamento %s: %w", key, err)
 	}
 	return addBalance(ctx, tx, &userID, -int64(cents))
+}
+
+// spendKey: a chave do gasto como fica no razão.
+func spendKey(userID, key string) string {
+	return "gasto:" + userID + ":" + key
+}
+
+// spentBefore: o gasto com essa chave já entrou (mesmo valor) ou a chave já
+// foi usada com outro valor (ErrKeyReused).
+func spentBefore(ctx context.Context, tx pgx.Tx, key string, cents int) (bool, error) {
+	var amount int
+	err := tx.QueryRow(ctx, `SELECT valor_centavos FROM creditos_lancamentos WHERE chave = $1`, key).Scan(&amount)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		return false, nil
+	case err != nil:
+		return false, err
+	case amount != -cents:
+		return true, ErrKeyReused
+	}
+	return true, nil
 }

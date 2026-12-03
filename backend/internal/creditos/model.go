@@ -55,6 +55,7 @@ var (
 	ErrTooManyPending = errors.New("muitas recargas esperando pagamento")
 	ErrNotFound       = errors.New("recarga não encontrada")
 	ErrInsufficient   = errors.New("saldo insuficiente")
+	ErrKeyReused      = errors.New("chave de gasto já usada com outro valor")
 	ErrStale          = errors.New("a recarga mudou enquanto era conferida")
 )
 
