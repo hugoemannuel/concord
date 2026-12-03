@@ -56,6 +56,17 @@ describe('filterSections', () => {
     expect(ids('plano de fundo')).toEqual(['video'])
   })
 
+  it('"Créditos" fica logo depois de "Minha conta", nas de usuário, e acha saldo e recarga', () => {
+    const order = SETTINGS_SECTIONS.map((s) => s.id)
+    expect(order.indexOf('creditos')).toBe(order.indexOf('account') + 1)
+    const creditos = SETTINGS_SECTIONS.find((s) => s.id === 'creditos')
+    expect(creditos?.label).toBe('Créditos')
+    expect(creditos?.group).toBe('user')
+    for (const q of ['creditos', 'saldo', 'recarga', 'pix', 'cartao', 'cripto', 'extrato']) {
+      expect(ids(q)).toEqual(['creditos'])
+    }
+  })
+
   it('sem resultado volta vazio', () => {
     expect(ids('xyzzy')).toEqual([])
   })

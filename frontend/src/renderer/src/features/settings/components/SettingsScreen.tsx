@@ -22,6 +22,9 @@ import { KeybindsSection } from './sections/KeybindsSection'
 import { AppearanceSection } from './sections/AppearanceSection'
 import { AppSection, NotificationsSection, VoiceSection } from './sections/SimpleSections'
 import { VideoSection } from './sections/VideoSection'
+import CreditosSection from '../../creditos/components/CreditosSection'
+import { sectionVisible } from '../../creditos/lib/creditos'
+import { useCreditosStore } from '../../creditos/store/creditosStore'
 
 
 // "Aplicativo" (iniciar com o sistema, overlay) só existe no desktop; no dev
@@ -31,6 +34,7 @@ const SECTIONS = SETTINGS_SECTIONS.filter((s) => s.id !== 'app' || showAppSectio
 
 const SECTION_VIEW: Record<SettingsSectionId, () => React.JSX.Element | null> = {
   account: MyAccountSection,
+  creditos: CreditosSection,
   profiles: ProfilesSection,
   privacy: PrivacySection,
   appearance: AppearanceSection,
@@ -58,8 +62,14 @@ function SettingsContent(): React.JSX.Element {
   const user = useAuthStore((s) => s.user)
   const [query, setQuery] = useState('')
   const [loggingOut, setLoggingOut] = useState(false)
+  const credits = useCreditosStore((s) => s.view)
 
-  const visible = useMemo(() => filterSections(query, SECTIONS), [query])
+  // "Créditos" só com a recarga ligada ou com saldo/extrato para mostrar.
+  const sections = useMemo(
+    () => SECTIONS.filter((s) => s.id !== 'creditos' || sectionVisible(credits)),
+    [credits]
+  )
+  const visible = useMemo(() => filterSections(query, sections), [query, sections])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
@@ -70,7 +80,7 @@ function SettingsContent(): React.JSX.Element {
     return () => window.removeEventListener('keydown', onKey)
   }, [close])
 
-  const current = currentSettingsSection(SECTIONS, section)
+  const current = currentSettingsSection(sections, section)
   const View = SECTION_VIEW[current.id]
   const name = accountName(user)
 

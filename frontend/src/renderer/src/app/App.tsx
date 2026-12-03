@@ -15,6 +15,7 @@ import AutoUpdateUnavailableNotice from '../features/updates/components/AutoUpda
 import UpdateCallBridge from '../features/updates/components/UpdateCallBridge'
 import ReleaseGate from '../features/updates/components/ReleaseGate'
 import NameVoteGate from '../features/namevote/components/NameVoteGate'
+import CreditosGate from '../features/creditos/components/CreditosGate'
 import UserContextMenu from '../features/profile/components/UserContextMenu'
 import ImageContextMenu from '../features/chat/components/ImageContextMenu'
 import ReactionLimitModal from '../features/chat/components/ReactionLimitModal'
@@ -81,6 +82,8 @@ function App(): React.JSX.Element {
       <StreamJoinHost />
       {/* Atualização obrigatória (desktop) e novidades (desktop e web). */}
       <ReleaseGate idle={<NameVoteGate />} />
+      {/* Saldo de créditos e avisos do WS; não desenha nada. */}
+      <CreditosGate />
       {customTitleBar ? (
         <div className="flex h-full flex-col">
           <TitleBar center={<TitleBarServerSlot />} />

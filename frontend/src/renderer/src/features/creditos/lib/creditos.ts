@@ -1,5 +1,5 @@
 /** Regras de valor e textos dos créditos (os limites vêm do servidor: internal/creditos). */
-import type { Coin, CreditsBlocked, CreditsEntry, CreditsView } from '../api/creditos'
+import type { Coin, CreditsBlocked, CreditsEntry, CreditsView, PayInfo } from '../api/creditos'
 
 /**
  * Valor digitado em "Outro", em centavos: aceita "10", "10,5", "10.50",
@@ -34,6 +34,36 @@ const number = new Intl.NumberFormat('pt-BR', {
 export function formatBRL(cents: number): string {
   const sign = cents < 0 ? '-' : ''
   return `${sign}R$ ${number.format(Math.abs(cents) / 100)}`
+}
+
+/** Valor do extrato: entrada com "+", saída com "-". */
+export function signedBRL(cents: number): string {
+  return `${cents > 0 ? '+' : ''}${formatBRL(cents)}`
+}
+
+const DATE = new Intl.DateTimeFormat('pt-BR', {
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+  timeZone: 'America/Sao_Paulo'
+})
+
+/** "03/12/2026 12:05", no horário de Brasília. */
+export function entryDate(iso: string): string {
+  const p = Object.fromEntries(DATE.formatToParts(new Date(iso)).map((x) => [x.type, x.value]))
+  return `${p.day}/${p.month}/${p.year} ${p.hour}:${p.minute}`
+}
+
+/** Nome da moeda e da rede do pagamento em cripto, pela lista de moedas do servidor. */
+export function payLabels(pay: PayInfo, coins: Coin[] | null): { coin: string; network: string } {
+  const coin = coins?.find((c) => c.code === pay.currency)
+  return {
+    coin: coin?.label ?? pay.currency.toUpperCase(),
+    network: coin?.network ?? pay.network.toUpperCase()
+  }
 }
 
 const METHOD_LABEL: Record<string, string> = {

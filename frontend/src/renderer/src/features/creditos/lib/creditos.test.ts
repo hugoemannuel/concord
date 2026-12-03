@@ -4,13 +4,16 @@ import {
   amountError,
   blockedMessage,
   coinLabel,
+  entryDate,
   entryLabel,
   errorMessage,
   EXPIRED_MESSAGE,
   formatBRL,
   parseAmount,
   PARTIAL_MESSAGE,
-  sectionVisible
+  payLabels,
+  sectionVisible,
+  signedBRL
 } from './creditos'
 
 describe('parseAmount', () => {
@@ -162,6 +165,33 @@ describe('sectionVisible', () => {
   it('desligada, sem saldo nem extrato (ou sem resposta), some', () => {
     expect(sectionVisible(view)).toBe(false)
     expect(sectionVisible(null)).toBe(false)
+  })
+})
+
+describe('signedBRL', () => {
+  it('positivo ganha o "+"', () => {
+    expect(signedBRL(2500)).toBe('+R$ 25,00')
+    expect(signedBRL(-400)).toBe('-R$ 4,00')
+  })
+})
+
+describe('entryDate', () => {
+  it('data e hora de Brasília', () => {
+    expect(entryDate('2026-12-03T15:05:00Z')).toBe('03/12/2026 12:05')
+  })
+})
+
+describe('payLabels', () => {
+  const coins: Coin[] = [{ code: 'usdtbsc', label: 'USDT', network: 'BSC', min_cents: 300 }]
+  const pay = { amount: '4.1', currency: 'usdtbsc', address: 'x', network: 'bsc', memo: '' }
+  it('usa o nome e a rede da lista de moedas', () => {
+    expect(payLabels(pay, coins)).toEqual({ coin: 'USDT', network: 'BSC' })
+  })
+  it('sem a moeda na lista, cai no que o provedor mandou', () => {
+    expect(payLabels({ ...pay, currency: 'xmr', network: 'xmr' }, null)).toEqual({
+      coin: 'XMR',
+      network: 'XMR'
+    })
   })
 })
 

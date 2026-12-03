@@ -3,6 +3,7 @@
 
 export type SettingsSectionId =
   | 'account'
+  | 'creditos'
   | 'profiles'
   | 'privacy'
   | 'appearance'
@@ -31,6 +32,12 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     label: 'Minha conta',
     group: 'user',
     keywords: ['conta', 'usuário', 'e-mail', 'email', 'nome de usuário', 'membro desde']
+  },
+  {
+    id: 'creditos',
+    label: 'Créditos',
+    group: 'user',
+    keywords: ['créditos', 'saldo', 'recarga', 'pix', 'cartão', 'cripto', 'extrato']
   },
   {
     id: 'profiles',
