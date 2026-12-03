@@ -1,13 +1,22 @@
 import { showToast } from '../store/toastStore'
 
-/** Copia o texto e avisa com um toast (o mesmo "Copiar texto" do chat e dos comentários). */
-export function copyText(text: string): void {
+/**
+ * Copia o texto e avisa com um toast (o mesmo "Copiar texto" do chat e dos
+ * comentários). Resolve com true se copiou (para quem quer marcar o botão).
+ */
+export function copyText(text: string): Promise<boolean> {
   if (!navigator.clipboard) {
     showToast.error('Não deu para copiar.')
-    return
+    return Promise.resolve(false)
   }
-  navigator.clipboard.writeText(text).then(
-    () => showToast.success('Copiado'),
-    () => showToast.error('Não deu para copiar.')
+  return navigator.clipboard.writeText(text).then(
+    () => {
+      showToast.success('Copiado')
+      return true
+    },
+    () => {
+      showToast.error('Não deu para copiar.')
+      return false
+    }
   )
 }
