@@ -64,9 +64,91 @@ func (s *Service) prepareAuto(ctx context.Context, p Palpite, now time.Time) (Pa
 	return withMatch(p, m)
 }
 
-// followAuto acompanha a partida de um palpite lol (Task B6).
-func (s *Service) followAuto(_ context.Context, _ Palpite, _ time.Time) error {
+// autoTimeout: prazo de cada consulta ao Resolver no tick (a Riot lenta
+// não segura os outros palpites).
+const autoTimeout = 5 * time.Second
+
+// followAuto acompanha um palpite lol: sem partida por 15 min ou sem
+// resultado 3 h depois do início, cancela; senão, no máximo a cada 30 s,
+// procura a partida ou confere o resultado. Erro do Resolver (Riot fora do
+// ar, 429) só adia para a próxima conferência.
+func (s *Service) followAuto(ctx context.Context, p Palpite, now time.Time) error {
+	if autoExpired(p, now) || p.SharerID == "" {
+		return ignoreClosed(s.cancel(ctx, p))
+	}
+	if s.resolver == nil || (p.RiotChecked != nil && now.Before(p.RiotChecked.Add(AutoEvery))) {
+		return nil
+	}
+	if err := s.store.TouchRiot(ctx, p.ID, now); err != nil {
+		return err
+	}
+	rctx, cancel := context.WithTimeout(ctx, autoTimeout)
+	defer cancel()
+	if p.RiotMatch == "" {
+		return s.findMatch(ctx, rctx, p, now)
+	}
+	return s.checkResult(ctx, rctx, p)
+}
+
+// autoExpired: esperou a partida 15 min, ou ela começou há 3 h.
+func autoExpired(p Palpite, now time.Time) bool {
+	if p.RiotMatch == "" || p.RiotStarted == nil {
+		return !now.Before(p.CreatedAt.Add(MatchWait))
+	}
+	return !now.Before(p.RiotStarted.Add(AutoGiveUp))
+}
+
+// findMatch: achou a partida, grava e fecha os palpites no 5º minuto. Se
+// os palpites ficaram abertos depois do 5º minuto do jogo (a partida
+// apareceu tarde), cancela: alguém pode ter palpitado sabendo do jogo.
+func (s *Service) findMatch(ctx, rctx context.Context, p Palpite, now time.Time) error {
+	m, found, err := s.resolver.Find(rctx, p.SharerID)
+	if err != nil || !found {
+		return err
+	}
+	if betsClosedAt(p, now).After(m.StartedAt.Add(MaxGameAge)) {
+		return ignoreClosed(s.cancel(ctx, p))
+	}
+	closes := m.StartedAt.Add(MaxGameAge)
+	if err := s.store.SetMatch(ctx, p.ID, m.Ref, m.StartedAt, closes); err != nil {
+		return err
+	}
+	s.publishUpdate(ctx, p.ID)
 	return nil
+}
+
+// betsClosedAt: até quando deu para palpitar: agora, se ainda está
+// aberto; senão a janela ou a trava, o que veio antes.
+func betsClosedAt(p Palpite, now time.Time) time.Time {
+	end := now
+	if p.ClosesAt.Before(end) {
+		end = p.ClosesAt
+	}
+	if p.LockedAt != nil && p.LockedAt.Before(end) {
+		end = *p.LockedAt
+	}
+	return end
+}
+
+// checkResult: vitória → opção a; derrota → b; anulada → cancela.
+func (s *Service) checkResult(ctx, rctx context.Context, p Palpite) error {
+	out, err := s.resolver.Result(rctx, p.SharerID, p.RiotMatch)
+	if err != nil || out == OutcomePending {
+		return err
+	}
+	if out == OutcomeVoid {
+		return ignoreClosed(s.cancel(ctx, p))
+	}
+	if p.Status == StatusOpen {
+		if _, err := s.store.Lock(ctx, p.ID, s.now()); err != nil {
+			return err
+		}
+	}
+	winner := OptionA
+	if out == OutcomeLoss {
+		winner = OptionB
+	}
+	return ignoreClosed(s.settle(ctx, p, StatusLocked, StatusResolved, winner))
 }
 
 // withMatch grava a partida achada no palpite (ainda aberto) e fecha os

@@ -1,0 +1,247 @@
+package riot
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"gin-quickstart/backend/internal/palpite"
+	"gin-quickstart/backend/internal/platform/riotapi"
+)
+
+type fakeStore struct {
+	mu       sync.Mutex
+	accounts map[string]Account
+	err      error
+}
+
+func newFakeStore() *fakeStore { return &fakeStore{accounts: map[string]Account{}} }
+
+func (f *fakeStore) Get(_ context.Context, userID string) (Account, bool, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	a, ok := f.accounts[userID]
+	return a, ok, f.err
+}
+
+func (f *fakeStore) Save(_ context.Context, a Account) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.accounts[a.UserID] = a
+	return f.err
+}
+
+func (f *fakeStore) Delete(_ context.Context, userID string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	delete(f.accounts, userID)
+	return f.err
+}
+
+// fakeRiot: servidor falso da Riot. A base de cada rota é <srv>/<rota>.
+type fakeRiot struct {
+	mu     sync.Mutex
+	srv    *httptest.Server
+	routes map[string]func(w http.ResponseWriter)
+	seen   []string
+}
+
+func newFakeRiot(t *testing.T) *fakeRiot {
+	f := &fakeRiot{routes: map[string]func(w http.ResponseWriter){}}
+	f.srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		f.mu.Lock()
+		f.seen = append(f.seen, r.URL.EscapedPath())
+		h, ok := f.routes[r.URL.EscapedPath()]
+		f.mu.Unlock()
+		if !ok {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		h(w)
+	}))
+	t.Cleanup(f.srv.Close)
+	return f
+}
+
+func (f *fakeRiot) on(path string, status int, body string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.routes[path] = func(w http.ResponseWriter) {
+		if status == http.StatusTooManyRequests {
+			w.Header().Set("Retry-After", "3")
+		}
+		w.WriteHeader(status)
+		w.Write([]byte(body))
+	}
+}
+
+var testNow = time.Date(2026, 12, 3, 20, 0, 0, 0, time.UTC)
+
+func newTestService(t *testing.T) (*Service, *fakeStore, *fakeRiot) {
+	f := newFakeRiot(t)
+	api := riotapi.NewWithBase("RGAPI-teste", func(route string) string { return f.srv.URL + "/" + route }, f.srv.Client())
+	st := newFakeStore()
+	return NewService(st, api, func() time.Time { return testNow }), st, f
+}
+
+func TestParseRiotID(t *testing.T) {
+	ok := map[string][2]string{
+		"Mugis#BR1":          {"Mugis", "BR1"},
+		" Hide on bush#KR1 ": {"Hide on bush", "KR1"},
+		"Ãé ç#BR12":          {"Ãé ç", "BR12"},
+	}
+	for raw, want := range ok {
+		name, tag, err := ParseRiotID(raw)
+		if err != nil || name != want[0] || tag != want[1] {
+			t.Errorf("%q = %q %q %v", raw, name, tag, err)
+		}
+	}
+	for _, raw := range []string{"", "Mugis", "Mu#BR1", "Mugis#B1", "Mugis#BR1234", strings.Repeat("a", 17) + "#BR1", "Mu\ngis#BR1", "Mugis#B R1", "Mugis#BR#1", "#BR1"} {
+		if _, _, err := ParseRiotID(raw); !errors.Is(err, ErrInvalidRiotID) {
+			t.Errorf("%q: %v", raw, err)
+		}
+	}
+}
+
+func TestLinkViewUnlink(t *testing.T) {
+	s, st, f := newTestService(t)
+	ctx := context.Background()
+	f.on("/americas/riot/account/v1/accounts/by-riot-id/mugis/br1", 200, `{"puuid":"p-1","gameName":"Mugis","tagLine":"BR1"}`)
+	v, err := s.View(ctx, "u1")
+	if err != nil || !v.Enabled || v.Linked || v.Platform != "br1" || len(v.Platforms) != 11 {
+		t.Fatalf("antes = %+v, %v", v, err)
+	}
+	v, err = s.Link(ctx, "u1", LinkInput{RiotID: "mugis#br1"})
+	if err != nil || !v.Linked || v.RiotID != "Mugis#BR1" || v.Platform != "br1" {
+		t.Fatalf("vinculou = %+v, %v", v, err)
+	}
+	if a := st.accounts["u1"]; a.PUUID != "p-1" || a.Platform != "br1" {
+		t.Fatalf("gravado = %+v", a)
+	}
+	v, err = s.Unlink(ctx, "u1")
+	if err != nil || v.Linked || st.accounts["u1"].PUUID != "" {
+		t.Fatalf("desvinculou = %+v, %v", v, err)
+	}
+}
+
+func TestLinkRegiaoDaPlataformaEErros(t *testing.T) {
+	s, _, f := newTestService(t)
+	ctx := context.Background()
+	f.on("/europe/riot/account/v1/accounts/by-riot-id/Fulano/EUW", 200, `{"puuid":"p-2","gameName":"Fulano","tagLine":"EUW"}`)
+	if v, err := s.Link(ctx, "u1", LinkInput{RiotID: "Fulano#EUW", Platform: "EUW1"}); err != nil || v.Platform != "euw1" {
+		t.Fatalf("euw1 = %+v, %v", v, err)
+	}
+	f.on("/americas/riot/account/v1/accounts/by-riot-id/Lento/BR1", 429, `{}`)
+	cases := map[string]struct {
+		in   LinkInput
+		want error
+	}{
+		"plataforma desconhecida": {LinkInput{RiotID: "Mugis#BR1", Platform: "xx9"}, ErrInvalidRiotID},
+		"sem tag":                 {LinkInput{RiotID: "Mugis"}, ErrInvalidRiotID},
+		"não existe":              {LinkInput{RiotID: "Ninguem#BR1"}, ErrRiotNotFound},
+		"429":                     {LinkInput{RiotID: "Lento#BR1"}, ErrRateLimited},
+	}
+	for name, c := range cases {
+		if _, err := s.Link(ctx, "u2", c.in); !errors.Is(err, c.want) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	off := NewService(newFakeStore(), nil, nil)
+	if _, err := off.Link(ctx, "u1", LinkInput{RiotID: "Mugis#BR1"}); !errors.Is(err, ErrDisabled) {
+		t.Fatalf("desligado: %v", err)
+	}
+	if v, err := off.View(ctx, "u1"); err != nil || v.Enabled {
+		t.Fatalf("view desligado = %+v, %v", v, err)
+	}
+}
+
+func TestFind(t *testing.T) {
+	s, st, f := newTestService(t)
+	ctx := context.Background()
+	st.accounts["u1"] = Account{UserID: "u1", RiotID: "Mugis#BR1", PUUID: "p-1", Platform: "br1"}
+	st.accounts["u2"] = Account{UserID: "u2", RiotID: "Outro#BR1", PUUID: "p-2", Platform: "br1"}
+	f.on("/br1/lol/spectator/v5/active-games/by-summoner/p-1", 200, `{"gameId":42,"platformId":"BR1","gameStartTime":1764790000000,"gameLength":61}`)
+	f.on("/br1/lol/spectator/v5/active-games/by-summoner/p-2", 200, `{"gameId":43,"platformId":"","gameStartTime":0,"gameLength":30}`)
+
+	if label, ok, err := s.Label(ctx, "u1"); err != nil || !ok || label != "Mugis#BR1" {
+		t.Fatalf("label = %q %v %v", label, ok, err)
+	}
+	m, found, err := s.Find(ctx, "u1")
+	if err != nil || !found || m.Ref != "BR1_42" || m.LengthSeconds != 61 || !m.StartedAt.Equal(time.UnixMilli(1764790000000)) {
+		t.Fatalf("partida = %+v %v %v", m, found, err)
+	}
+	m, found, err = s.Find(ctx, "u2")
+	if err != nil || !found || m.Ref != "BR1_43" || !m.StartedAt.Equal(testNow.Add(-30*time.Second)) {
+		t.Fatalf("carregando = %+v %v %v", m, found, err)
+	}
+	st.accounts["u3"] = Account{UserID: "u3", PUUID: "p-3", Platform: "br1"}
+	if _, found, err := s.Find(ctx, "u3"); err != nil || found {
+		t.Fatalf("sem partida = %v %v", found, err)
+	}
+	if _, found, err := s.Find(ctx, "ninguem"); err != nil || found {
+		t.Fatalf("sem conta = %v %v", found, err)
+	}
+}
+
+func TestResult(t *testing.T) {
+	s, st, f := newTestService(t)
+	ctx := context.Background()
+	st.accounts["u1"] = Account{UserID: "u1", PUUID: "p-1", Platform: "br1"}
+	match := func(win, surrender bool, duration string) string {
+		w, sur := "false", "false"
+		if win {
+			w = "true"
+		}
+		if surrender {
+			sur = "true"
+		}
+		return `{"info":{"gameDuration":` + duration + `,"participants":[{"puuid":"p-9","win":true},{"puuid":"p-1","win":` + w + `,"gameEndedInEarlySurrender":` + sur + `}]}}`
+	}
+	f.on("/americas/lol/match/v5/matches/BR1_1", 200, match(true, false, "1800"))
+	f.on("/americas/lol/match/v5/matches/BR1_2", 200, match(false, false, "1800"))
+	f.on("/americas/lol/match/v5/matches/BR1_3", 200, match(false, true, "200"))
+	f.on("/americas/lol/match/v5/matches/BR1_4", 200, match(false, true, "1200"))
+	f.on("/americas/lol/match/v5/matches/BR1_5", 200, `{"info":{"gameDuration":1800,"participants":[{"puuid":"p-9","win":true}]}}`)
+	cases := map[string]palpite.Outcome{
+		"BR1_1": palpite.OutcomeWin,
+		"BR1_2": palpite.OutcomeLoss,
+		"BR1_3": palpite.OutcomeVoid, // remake
+		"BR1_4": palpite.OutcomeLoss, // rendição normal
+		"BR1_5": palpite.OutcomeVoid, // a conta não está na partida
+		"BR1_6": palpite.OutcomePending,
+	}
+	for ref, want := range cases {
+		if got, err := s.Result(ctx, "u1", ref); err != nil || got != want {
+			t.Errorf("%s = %v, %v", ref, got, err)
+		}
+	}
+	if got, err := s.Result(ctx, "ninguem", "BR1_1"); err != nil || got != palpite.OutcomeVoid {
+		t.Fatalf("sem conta = %v, %v", got, err)
+	}
+}
+
+// Review Focus 4: 429 da Riot é pendente com erro (o palpite adia), nunca
+// um resultado.
+func TestResultComRiotLimitadaFicaPendente(t *testing.T) {
+	s, st, f := newTestService(t)
+	ctx := context.Background()
+	st.accounts["u1"] = Account{UserID: "u1", PUUID: "p-1", Platform: "kr"}
+	f.on("/asia/lol/match/v5/matches/KR_1", 429, `{}`)
+	got, err := s.Result(ctx, "u1", "KR_1")
+	if got != palpite.OutcomePending || !errors.Is(err, riotapi.ErrRateLimited) {
+		t.Fatalf("429 = %v, %v", got, err)
+	}
+	st.err = errors.New("banco fora")
+	if got, err := s.Result(ctx, "u1", "KR_1"); got != palpite.OutcomePending || err == nil {
+		t.Fatalf("banco fora = %v, %v", got, err)
+	}
+	off := NewService(st, nil, nil)
+	if _, _, err := off.Find(ctx, "u1"); !errors.Is(err, ErrDisabled) {
+		t.Fatalf("desligado: %v", err)
+	}
+}
