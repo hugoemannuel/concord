@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
 import type { ReactionSummary } from '../api/messages'
-import { MessageText } from './MessageText'
+import { ReactionEmoji, useReactionLabel } from './ReactionEmoji'
 
 interface ReactionChipsProps {
   reactions: ReactionSummary[]
@@ -19,25 +19,9 @@ export function ReactionChips({ reactions, meId, canReact, onToggle, onAdd }: Re
   if (reactions.length === 0) return null
   return (
     <View style={styles.row}>
-      {reactions.map((r) => {
-        const mine = Boolean(meId && r.user_ids.includes(meId))
-        // Sem permissão ainda dá para tirar a própria reação.
-        const locked = !canReact && !mine
-        return (
-          <Pressable
-            key={r.emoji}
-            accessibilityRole="button"
-            accessibilityLabel={`${r.emoji}: ${countLabel(r.count)}`}
-            accessibilityState={{ selected: mine, disabled: locked }}
-            disabled={locked}
-            onPress={() => onToggle(r.emoji)}
-            style={({ pressed }) => [styles.chip, mine && styles.mine, locked && styles.locked, pressed && styles.pressed]}
-          >
-            <MessageText content={r.emoji} />
-            <Text style={[styles.count, mine && styles.countMine]}>{r.count}</Text>
-          </Pressable>
-        )
-      })}
+      {reactions.map((r) => (
+        <Chip key={r.emoji} reaction={r} mine={Boolean(meId && r.user_ids.includes(meId))} canReact={canReact} onToggle={onToggle} />
+      ))}
       {canReact ? (
         <Pressable accessibilityRole="button" accessibilityLabel="Adicionar reação" onPress={onAdd} style={({ pressed }) => [styles.chip, styles.add, pressed && styles.pressed]}>
           <Ionicons name="happy-outline" size={18} color={colors.textMuted} />
@@ -45,6 +29,25 @@ export function ReactionChips({ reactions, meId, canReact, onToggle, onAdd }: Re
         </Pressable>
       ) : null}
     </View>
+  )
+}
+
+function Chip({ reaction, mine, canReact, onToggle }: { reaction: ReactionSummary; mine: boolean; canReact: boolean; onToggle: (emoji: string) => void }) {
+  const label = useReactionLabel(reaction.emoji)
+  // Sem permissão ainda dá para tirar a própria reação.
+  const locked = !canReact && !mine
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${label}: ${countLabel(reaction.count)}`}
+      accessibilityState={{ selected: mine, disabled: locked }}
+      disabled={locked}
+      onPress={() => onToggle(reaction.emoji)}
+      style={({ pressed }) => [styles.chip, mine && styles.mine, locked && styles.locked, pressed && styles.pressed]}
+    >
+      <ReactionEmoji emoji={reaction.emoji} />
+      <Text style={[styles.count, mine && styles.countMine]}>{reaction.count}</Text>
+    </Pressable>
   )
 }
 

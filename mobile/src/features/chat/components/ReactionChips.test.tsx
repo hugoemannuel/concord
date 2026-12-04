@@ -1,6 +1,10 @@
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { ReactionChips } from './ReactionChips'
 
+jest.mock('../api/expressions', () => ({
+  MAX_RESOLVE: 100,
+  resolveEmojis: jest.fn().mockResolvedValue({ emojis: [{ id: '11111111-1111-1111-1111-111111111111', name: 'gato' }] })
+}))
 jest.mock('../store/mediaToken', () => ({ ensureMediaToken: jest.fn().mockResolvedValue('tk'), invalidateMediaToken: jest.fn() }))
 
 const reactions = [
@@ -32,5 +36,12 @@ describe('ReactionChips', () => {
     await fireEvent.press(screen.getByLabelText('👍: 2 reações'))
     expect(onToggle).toHaveBeenCalledWith('👍')
     expect(screen.queryByLabelText('Adicionar reação')).toBeNull()
+  })
+
+  it('emoji personalizado da reação (<:id>) aparece pelo nome, não pelo código', async () => {
+    const custom = [{ emoji: '<:11111111-1111-1111-1111-111111111111>', count: 1, user_ids: ['ana'] }]
+    await render(<ReactionChips reactions={custom} meId="eu" canReact onToggle={jest.fn()} onAdd={jest.fn()} />)
+    expect(await screen.findByLabelText(':gato:: 1 reação')).toBeOnTheScreen()
+    expect(screen.queryByText('<:11111111-1111-1111-1111-111111111111>')).toBeNull()
   })
 })
