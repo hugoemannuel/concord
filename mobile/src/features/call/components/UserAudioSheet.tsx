@@ -6,16 +6,20 @@ import { SwitchRow } from '../../../shared/ui/SwitchRow'
 import type { CallUser } from '../lib/callTypes'
 import { DEFAULT_USER_AUDIO, stepVolume, volumePercent } from '../lib/userVolume'
 import { useUserAudioStore } from '../store/userAudioStore'
+import { CastigoActions } from '../../castigo/components/CastigoActions'
 
 interface UserAudioSheetProps {
   user: CallUser
+  /** Call de servidor: mostra o castigo (para quem pode). */
+  serverId?: string | null
+  callId?: string | null
   onClose: () => void
 }
 
 const ACTIONS = [{ name: 'increment' }, { name: 'decrement' }]
 
 /** Volume e "silenciar" de uma pessoa da chamada, só para mim (abre ao tocar no tile dela). */
-export function UserAudioSheet({ user, onClose }: UserAudioSheetProps) {
+export function UserAudioSheet({ user, serverId, callId, onClose }: UserAudioSheetProps) {
   const audio = useUserAudioStore((s) => s.settings[user.id] ?? DEFAULT_USER_AUDIO)
   const setVolume = useUserAudioStore((s) => s.setVolume)
   const toggleMuted = useUserAudioStore((s) => s.toggleMuted)
@@ -45,6 +49,7 @@ export function UserAudioSheet({ user, onClose }: UserAudioSheetProps) {
           <Text style={styles.percent}>{percent}</Text>
         </View>
       </View>
+      {serverId ? <CastigoActions serverId={serverId} callId={callId ?? null} userId={user.id} name={user.display_name} /> : null}
     </ModalSheet>
   )
 }

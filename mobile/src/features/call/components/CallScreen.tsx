@@ -22,6 +22,7 @@ import { CallControls } from './CallControls'
 import { ParticipantTile } from './ParticipantTile'
 import { ScreenViewer } from './ScreenViewer'
 import { UserAudioSheet } from './UserAudioSheet'
+import { CastigoCallLayer } from '../../castigo/components/CastigoCallLayer'
 
 interface CallScreenProps {
   onBack: () => void
@@ -53,6 +54,7 @@ export function CallScreen({ onBack, onLeave, onOpenSettings, onToggleShare, onW
   const speaking = useSpeakingStore((s) => s.speaking)
   const me = useAuthStore((s) => s.user)
   const serverId = useCallSessionStore((s) => s.serverId)
+  const callId = useCallSessionStore((s) => s.callId)
   const hasMusic = useMusicStore((s) => s.state !== null)
   const openMusic = useMusicStore((s) => s.openPanel)
   const xpPaused = useVoiceControlsStore((s) => s.muted || s.deafened)
@@ -83,6 +85,7 @@ export function CallScreen({ onBack, onLeave, onOpenSettings, onToggleShare, onW
         {hasMusic && serverId ? <IconButton icon="musical-notes" label="Tocando agora" onPress={openMusic} /> : null}
       </View>
       <CallNotice onOpenSettings={onOpenSettings} />
+      {serverId ? <CastigoCallLayer serverId={serverId} callId={callId} /> : null}
       <XpBar paused={xpPaused} />
       {watching && renderScreen ? (
         <ScreenViewer name={people.find((p) => p.id === watching)?.display_name ?? 'transmissão'} userId={watching} onStop={() => onWatch?.(null)} renderScreen={renderScreen} />
@@ -114,7 +117,7 @@ export function CallScreen({ onBack, onLeave, onOpenSettings, onToggleShare, onW
       </View>
       <CallControls sharing={sharing} camera={cameraOn} onToggleCamera={onToggleCamera} onFlipCamera={onFlipCamera} onToggleShare={onToggleShare} onLeave={onLeave} />
       {serverId ? <MusicPanel serverId={serverId} /> : null}
-      {audioFor ? <UserAudioSheet user={audioFor} onClose={() => setAudioFor(null)} /> : null}
+      {audioFor ? <UserAudioSheet user={audioFor} serverId={serverId} callId={callId} onClose={() => setAudioFor(null)} /> : null}
     </SafeAreaView>
   )
 }
