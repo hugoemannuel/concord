@@ -55,9 +55,15 @@ describe('ChannelList', () => {
   })
 
   it('mostra embaixo do canal de voz quem está nele', async () => {
-    const ana = { id: 'u1', username: 'ana', display_name: 'Ana' }
-    await render(<ChannelList {...base} channels={channels} voiceMembers={{ v1: [ana] }} />)
+    const voice = { muted: false, deafened: false, serverMuted: false, serverDeafened: false }
+    const ana = { id: 'u1', username: 'ana', display_name: 'Ana', avatar_url: 'https://cdn/ana.gif', voice }
+    const bia = { id: 'u2', username: 'bia', display_name: 'Bia', voice: { ...voice, muted: true } }
+    const caio = { id: 'u3', username: 'caio', display_name: 'Caio', voice: { ...voice, muted: true, serverDeafened: true } }
+    await render(<ChannelList {...base} channels={channels} voiceMembers={{ v1: [ana, bia, caio] }} />)
     expect(screen.getByText('Ana')).toBeOnTheScreen()
+    expect(screen.getByLabelText('Foto de Ana')).toBeOnTheScreen()
+    expect(screen.getByLabelText('Bia, silenciado')).toBeOnTheScreen()
+    expect(screen.getByLabelText('Caio, ensurdecido')).toBeOnTheScreen()
   })
 
   it('canal com mensagem não lida ganha o ponto; os outros não', async () => {

@@ -1,15 +1,21 @@
 import { useEffect, useState } from 'react'
 import { onRealtimeReconnect } from '../../../shared/api/realtime'
+import { onWsEvent } from '../../../shared/api/ws'
 import { listServerCalls } from '../api/calls'
-import type { CallUser } from '../lib/callTypes'
-import { rosterFromCalls } from '../lib/voiceRoster'
+import { rosterFromCalls, type VoiceRosterMember } from '../lib/voiceRoster'
 import { useCallSessionStore } from '../store/callSessionStore'
 
 const REFRESH_MS = 20_000
 
-/** Quem está em cada canal de voz do servidor aberto: busca ao abrir, a cada 20 s, ao reconectar e quando entro ou saio de uma chamada. */
-export function useVoiceRoster(serverId: string | null): Record<string, CallUser[]> {
-  const [roster, setRoster] = useState<Record<string, CallUser[]>>({})
+/** Alguém entrou, saiu ou a chamada de um canal acabou (eventos da sala do servidor). */
+const isVoiceListEvent = (type: string): boolean => type.startsWith('call:channel_')
+
+/**
+ * Quem está em cada canal de voz do servidor aberto: busca ao abrir, quando alguém entra ou sai (eventos
+ * call:channel_*), a cada 20 s, ao reconectar e quando entro ou saio de uma chamada.
+ */
+export function useVoiceRoster(serverId: string | null): Record<string, VoiceRosterMember[]> {
+  const [roster, setRoster] = useState<Record<string, VoiceRosterMember[]>>({})
   const callId = useCallSessionStore((s) => s.callId)
 
   useEffect(() => {
@@ -26,10 +32,14 @@ export function useVoiceRoster(serverId: string | null): Record<string, CallUser
     refresh()
     const timer = setInterval(refresh, REFRESH_MS)
     const offReconnect = onRealtimeReconnect(refresh)
+    const offEvents = onWsEvent((event) => {
+      if (isVoiceListEvent(event.type)) refresh()
+    })
     return () => {
       active = false
       clearInterval(timer)
       offReconnect()
+      offEvents()
     }
   }, [serverId, callId])
 

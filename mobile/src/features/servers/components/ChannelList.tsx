@@ -3,7 +3,8 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
-import type { CallUser } from '../../call/lib/callTypes'
+import type { VoiceRosterMember } from '../../call/lib/voiceRoster'
+import { VoiceMemberRow } from './VoiceMemberRow'
 import { UnreadDot } from '../../chat/components/UnreadBadge'
 import type { Channel, ChannelCategory, ChannelLayout } from '../api/channels'
 import { channelSections } from '../lib/channelSections'
@@ -25,7 +26,7 @@ interface ChannelListProps {
   /** Não lidas por canal (só na sessão): o nome fica em negrito e ganha um ponto. */
   unreadChannels?: Record<string, number>
   /** Quem está em cada canal de voz (id do canal -> pessoas). */
-  voiceMembers?: Record<string, CallUser[]>
+  voiceMembers?: Record<string, VoiceRosterMember[]>
   onOpenChannel: (channel: Channel) => void
   /** Entrar na chamada do canal de voz. */
   onJoinVoice?: (channel: Channel) => void
@@ -41,7 +42,7 @@ interface ChannelRowProps {
   unread: boolean
   /** Silenciado: esmaece, sem ponto de não lida, com o sino cortado. */
   muted: boolean
-  members: CallUser[]
+  members: VoiceRosterMember[]
   onPress: () => void
   onLongPress?: () => void
 }
@@ -68,9 +69,7 @@ function ChannelRow({ channel, unread, muted, members, onPress, onLongPress }: C
         {muted ? <Ionicons name="notifications-off-outline" size={14} color={colors.interactiveMuted} /> : unread ? <UnreadDot /> : null}
       </Pressable>
       {members.map((member) => (
-        <Text key={member.id} style={styles.member} numberOfLines={1}>
-          {member.display_name}
-        </Text>
+        <VoiceMemberRow key={member.id} member={member} />
       ))}
     </View>
   )
@@ -156,6 +155,5 @@ const styles = StyleSheet.create({
   hash: { color: colors.interactiveNormal, fontSize: fontSize.lg, width: 20, textAlign: 'center' },
   name: { color: colors.textSecondary, fontSize: fontSize.md, flexShrink: 1 },
   nameUnread: { color: colors.textStrong, fontWeight: '700' },
-  member: { color: colors.textMuted, fontSize: fontSize.sm, paddingLeft: spacing.xxl + spacing.sm, paddingVertical: spacing.xs },
   error: { gap: spacing.sm, padding: spacing.sm }
 })
