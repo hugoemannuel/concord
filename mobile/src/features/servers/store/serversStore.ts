@@ -18,6 +18,8 @@ interface ServersState {
   addServer: (name: string) => Promise<Server>
   /** Saiu ou apagou: tira da lista e esquece os canais. */
   removeServer: (serverId: string) => void
+  /** O servidor mudou (nome, ícone): troca na lista. */
+  replaceServer: (server: Server) => void
   reset: () => void
 }
 
@@ -73,5 +75,6 @@ export const useServersStore = create<ServersState>()((set) => ({
       const { [serverId]: _channels, ...channelsByServer } = s.channelsByServer
       return { servers: s.servers.filter((sv) => sv.id !== serverId), channelsByServer }
     }),
+  replaceServer: (server) => set((s) => ({ servers: s.servers.map((sv) => (sv.id === server.id ? { ...sv, ...server } : sv)) })),
   reset: () => set(empty())
 }))

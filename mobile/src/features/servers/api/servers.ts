@@ -1,4 +1,5 @@
 import { request } from '../../../shared/api/client'
+import { uploadFile, type UploadFile } from '../../../shared/api/upload'
 
 export interface Server {
   id: string
@@ -39,4 +40,64 @@ export function joinServerByCode(code: string): Promise<Server> {
 /** Sai do servidor (o dono não sai: apaga o servidor). */
 export function leaveServer(serverId: string): Promise<void> {
   return request<void>(`/servers/${serverId}/leave`, { method: 'POST' })
+}
+
+/** Só o nome: sem icon_url o backend mantém o ícone atual. */
+export function updateServer(serverId: string, input: { name: string }): Promise<Server> {
+  return request<Server>(`/servers/${serverId}`, { method: 'PUT', body: JSON.stringify(input) })
+}
+
+const ICON_ERRORS: Record<number, string> = {
+  413: 'A imagem pode ter até 10 MB.',
+  415: 'Use uma imagem PNG, JPG, GIF ou WebP.',
+  507: 'O servidor está sem espaço agora. Tente mais tarde.'
+}
+
+/** Ícone por upload (PNG, JPG, WebP ou GIF): o mesmo pipeline do avatar. */
+export function uploadServerIcon(serverId: string, file: UploadFile, onProgress?: (fraction: number) => void): Promise<Server> {
+  return uploadFile<Server>(`/servers/${serverId}/icon`, file, {}, { onProgress }, ICON_ERRORS)
+}
+
+export function removeServerIcon(serverId: string): Promise<Server> {
+  return request<Server>(`/servers/${serverId}/icon`, { method: 'DELETE' })
+}
+
+/** Quem tem KICK_MEMBERS expulsa o membro (ele pode voltar por convite). */
+export function kickMember(serverId: string, userId: string): Promise<void> {
+  return request<void>(`/servers/${serverId}/members/${userId}`, { method: 'DELETE' })
+}
+
+export interface NicknameResult {
+  server_id: string
+  user_id: string
+  nickname: string | null
+}
+
+/** Muda o apelido de alguém no servidor ("" tira). */
+export function setMemberNickname(serverId: string, userId: string, nickname: string): Promise<NicknameResult> {
+  return request<NicknameResult>(`/servers/${serverId}/members/${userId}/nickname`, { method: 'PUT', body: JSON.stringify({ nickname }) })
+}
+
+export interface ServerBan {
+  server_id: string
+  user_id: string
+  username: string
+  display_name: string
+  avatar_url?: string | null
+  banned_by?: string | null
+  reason?: string | null
+  created_at?: string
+}
+
+export function listBans(serverId: string): Promise<ServerBan[]> {
+  return request<ServerBan[]>(`/servers/${serverId}/bans`)
+}
+
+/** Bane o membro (vale também para quem já saiu); o motivo só quem gerencia vê. */
+export function banMember(serverId: string, userId: string, reason?: string): Promise<void> {
+  return request<void>(`/servers/${serverId}/bans`, { method: 'POST', body: JSON.stringify({ user_id: userId, reason: reason ?? '' }) })
+}
+
+export function unbanMember(serverId: string, userId: string): Promise<void> {
+  return request<void>(`/servers/${serverId}/bans/${userId}`, { method: 'DELETE' })
 }

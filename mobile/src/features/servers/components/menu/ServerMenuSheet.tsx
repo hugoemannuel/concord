@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons'
+import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { showToast } from '../../../../shared/store/toastStore'
@@ -8,10 +9,17 @@ import { ModalSheet } from '../../../../shared/ui/ModalSheet'
 import { useNotifySettingsStore } from '../../../notifications/store/notifySettingsStore'
 import { deleteServer, leaveServer, type Server } from '../../api/servers'
 import { useServerAccess } from '../../hooks/useServerAccess'
+import { useServerSettingsAccess } from '../../hooks/useServerSettingsAccess'
+import { appServerSections } from '../../lib/appServerSettings'
+import { nicknameNames } from '../../lib/memberSettings'
+import { serverDisplayName } from '../../lib/serverNames'
+import { useServerMembersStore } from '../../store/serverMembersStore'
+import { useAuthStore } from '../../../auth/store/authStore'
+import { NicknameSheet } from '../moderation/NicknameSheet'
 import { useServersStore } from '../../store/serversStore'
 import { InviteSheet } from '../invite/InviteSheet'
 
-type Panel = 'menu' | 'invite' | 'leave' | 'delete'
+type Panel = 'menu' | 'invite' | 'leave' | 'delete' | 'nickname'
 type Icon = keyof typeof Ionicons.glyphMap
 
 const errorText = (err: unknown, fallback: string): string => (err instanceof Error && err.message ? err.message : fallback)
@@ -41,6 +49,16 @@ async function removeAfter(action: Promise<void>, server: Server, fallback: stri
 export function ServerMenuSheet({ server, onClose }: { server: Server; onClose: () => void }) {
   const [panel, setPanel] = useState<Panel>('menu')
   const { isOwner, canInvite } = useServerAccess(server.id)
+  const router = useRouter()
+  const access = useServerSettingsAccess(server.id)
+  const meId = useAuthStore((s) => s.user?.id)
+  const me = useServerMembersStore((s) => s.byServer[server.id]?.find((m) => m.user_id === meId))
+  const hasSettings = appServerSections(access.perms, access.isOwner).length > 0
+  const canNickname = Boolean(me && meId && access.canChangeNickname(meId))
+  if (panel === 'nickname' && me) {
+    const name = serverDisplayName(me, me)
+    return <NicknameSheet target={{ serverId: server.id, userId: me.user_id, name, ...nicknameNames(me, name), self: true }} onClose={onClose} />
+  }
   if (panel === 'invite') return <InviteSheet serverId={server.id} serverName={server.name} onClose={onClose} />
   if (panel === 'leave') {
     return (
@@ -56,6 +74,10 @@ export function ServerMenuSheet({ server, onClose }: { server: Server; onClose: 
       </ConfirmSheet>
     )
   }
+  const openSettings = (): void => {
+    onClose()
+    router.push(`/servidor/${server.id}/configuracoes`)
+  }
   const notifications = (): void => {
     onClose()
     useNotifySettingsStore.getState().openModal({ serverId: server.id, name: server.name })
@@ -64,7 +86,9 @@ export function ServerMenuSheet({ server, onClose }: { server: Server; onClose: 
     <ModalSheet title={server.name} onClose={onClose}>
       <View accessibilityRole="menu" style={styles.list}>
         {canInvite ? <Item icon="person-add-outline" label="Convidar pessoas" tone="brand" onPress={() => setPanel('invite')} /> : null}
+        {canNickname ? <Item icon="pencil-outline" label="Alterar apelido" onPress={() => setPanel('nickname')} /> : null}
         <Item icon="notifications-outline" label="Notificações do servidor" onPress={notifications} />
+        {hasSettings ? <Item icon="settings-outline" label="Configurações do servidor" onPress={openSettings} /> : null}
         {isOwner ? <Item icon="trash-outline" label="Deletar servidor" tone="danger" onPress={() => setPanel('delete')} /> : <Item icon="exit-outline" label="Sair do servidor" tone="danger" onPress={() => setPanel('leave')} />}
       </View>
     </ModalSheet>

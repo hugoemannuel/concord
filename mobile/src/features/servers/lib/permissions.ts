@@ -41,6 +41,28 @@ export const Perm = {
 /** Soma de todas as permissões conhecidas (dono e ADMINISTRATOR). */
 export const ALL_PERMISSIONS: number = Object.values(Perm).reduce<number>((sum, bit) => sum | bit, 0) >>> 0
 
+/**
+ * O que todo membro faz num servidor novo (igual ao backend; cópia do desktop).
+ */
+export const DEFAULT_EVERYONE: number =
+  (Perm.VIEW_CHANNEL |
+    Perm.SEND_MESSAGES |
+    Perm.ATTACH_FILES |
+    Perm.ADD_REACTIONS |
+    Perm.READ_MESSAGE_HISTORY |
+    Perm.CREATE_INVITE |
+    Perm.CONNECT |
+    Perm.SPEAK |
+    Perm.STREAM |
+    Perm.USE_SOUNDBOARD |
+    Perm.CHANGE_NICKNAME |
+    Perm.ADD_SOUNDS |
+    Perm.ADD_STICKERS |
+    Perm.SEND_TTS_MESSAGES |
+    Perm.ADD_EMOJIS |
+    Perm.USE_EXTERNAL_EMOJIS) >>>
+  0
+
 /** O mínimo de um cargo que o cálculo usa (o cargo da API tem mais campos). */
 export interface Role {
   id: string
@@ -53,6 +75,9 @@ export interface Role {
   /** Qualquer pessoa pode mencionar (senão, só quem tem Mencionar todos). */
   mentionable?: boolean
   is_system?: boolean
+  server_id?: string
+  /** "Exibir membros separadamente" na lista. */
+  hoist?: boolean
 }
 
 /** Libera (allow) ou nega (deny) bits num canal para um cargo ou membro. */
@@ -136,4 +161,116 @@ function implicitChannel(perms: number, channelType: ChannelKind): number {
 export function roleColorCss(color: number | null | undefined): string | undefined {
   if (color == null || color < 0) return undefined
   return `#${color.toString(16).padStart(6, '0')}`
+}
+
+// Hierarquia e mensagens de erro: cópia de frontend/.../servers/lib/permissions.ts.
+
+/** Só se liga ou desliga o que o ator mesmo tem (ADMINISTRATOR pode tudo). */
+export function canGrant(actorPerms: number, changed: number): boolean {
+  if (actorPerms & Perm.ADMINISTRATOR) return true
+  return (normalize(changed) & ~actorPerms) === 0
+}
+
+/** Posição do cargo mais alto da lista (0 = só @everyone). */
+export function highestPosition(roles: Role[]): number {
+  return roles.reduce((highest, r) => Math.max(highest, r.position), 0)
+}
+
+/** O dono mexe em qualquer cargo; os demais só nos que estão abaixo do seu mais alto. */
+export function canManageRole(
+  isOwner: boolean,
+  actorHighest: number,
+  rolePosition: number
+): boolean {
+  return isOwner || actorHighest > rolePosition
+}
+
+/**
+ * O ator pode dar ou tirar cargos do alvo? Os cargos do dono só ele mesmo mexe
+ * (em si, qualquer cargo); nos demais, o próprio ator incluso, vale só a
+ * hierarquia de cada cargo (canManageRole).
+ */
+export function canEditRolesOf(
+  ownerId: string | undefined,
+  actorId: string | undefined,
+  targetId: string
+): boolean {
+  return targetId !== ownerId || actorId === ownerId
+}
+
+/**
+ * O ator pode expulsar, banir ou aplicar/abrir castigo no alvo? O dono nunca é
+ * alvo; ninguém age sobre si mesmo; fora o dono, só quem tem cargo mais alto
+ * que o do alvo.
+ */
+export function canActOn(
+  ownerId: string | undefined,
+  actorId: string | undefined,
+  targetId: string,
+  actorHighest: number,
+  targetHighest: number
+): boolean {
+  if (!actorId || targetId === ownerId || actorId === targetId) return false
+  if (actorId === ownerId) return true
+  return actorHighest > targetHighest
+}
+
+/**
+ * Pode alterar o apelido de outro membro: mesmo cargo ou superior.
+ * Alvo não pode ser o dono (exceto se o próprio ator for o dono).
+ */
+export function canManageNicknameOf(
+  ownerId: string | undefined,
+  actorId: string | undefined,
+  targetId: string,
+  actorHighest: number,
+  targetHighest: number
+): boolean {
+  if (!actorId) return false
+  if (targetId === ownerId) return actorId === ownerId
+  if (actorId === ownerId) return true
+  return actorHighest >= targetHighest
+}
+
+/**
+ * Pode silenciar, ensurdecer, desconectar ou mover o alvo em chamadas de voz?
+ * O dono como ator sempre pode; nos demais casos compara sempre o cargo mais
+ * alto de cada um (`actorHighest >= targetHighest`), sem imunidade especial
+ * do dono como alvo e permitindo alternar em si mesmo.
+ */
+export function canModerateVoice(
+  ownerId: string | undefined,
+  actorId: string | undefined,
+  actorHighest: number,
+  targetHighest: number
+): boolean {
+  if (!actorId) return false
+  if (actorId === ownerId) return true
+  return actorHighest >= targetHighest
+}
+
+const PERMISSION_ERROR_MESSAGES: Record<string, string> = {
+  missing_permission: 'Você não tem permissão para isso.',
+  not_member: 'Você não faz parte deste servidor.',
+  role_hierarchy: 'Você só pode fazer isso com cargos e pessoas abaixo do seu cargo mais alto.',
+  owner_roles: 'Só o dono do servidor mexe nos cargos dele.',
+  cannot_grant: 'Você não pode dar ou tirar uma permissão que você mesmo não tem.',
+  banned: 'Você foi banido deste servidor.',
+  everyone_role: 'O cargo @everyone não pode ser renomeado, movido nem apagado.',
+  bot_role: 'O cargo Bots é fixo do servidor e não pode ser apagado, movido nem atribuído a outros usuários.',
+  too_many_roles: 'O servidor atingiu o limite de cargos.',
+  role_not_found: 'Esse cargo não existe mais.',
+  member_not_found: 'Essa pessoa não está mais no servidor.',
+  ban_not_found: 'Essa pessoa não está banida.',
+  owner_cannot_leave: 'O dono não pode sair do servidor. Apague o servidor ou passe o cargo antes.',
+  self: 'Você não pode fazer isso consigo mesmo.',
+  channel_not_found: 'Esse canal não existe ou você não tem acesso a ele.',
+  invalid_target: 'Cargo ou membro não encontrado neste servidor.',
+  invalid_nickname: 'Apelido inválido: até 32 caracteres, sem caracteres invisíveis ou de controle.',
+  system_channel: 'Esse canal é fixo do servidor: não pode ser alterado nem ter mensagens excluídas.'
+}
+/** Mensagem em português para os códigos de erro de permissão do servidor. */
+export function permissionError(code: string | undefined, fallback = 'Algo deu errado'): string {
+  if (!code) return fallback
+  return PERMISSION_ERROR_MESSAGES[code] ?? fallback
 }
