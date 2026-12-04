@@ -8,6 +8,7 @@ import { MembersSection } from './MembersSection'
 import { OverviewSection } from './OverviewSection'
 import { RolesSection } from '../roles/RolesSection'
 import { AuditLogSection } from '../../../auditlog/components/AuditLogSection'
+import { ExpressionManager } from '../../../expressions/components/ExpressionManager'
 
 /** Uma seção das configurações do servidor em tela cheia. Sem permissão (ou perdeu), avisa em vez de abrir. */
 export function ServerSettingsSectionScreen({ serverId, id, onBack }: { serverId: string; id: string | undefined; onBack: () => void }) {
@@ -23,6 +24,8 @@ export function ServerSettingsSectionScreen({ serverId, id, onBack }: { serverId
       </View>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {section?.id === 'overview' ? <OverviewSection serverId={serverId} /> : null}
+        {section?.id === 'emojis' ? <ExpressionManager kind="emoji" serverId={serverId} perms={access.perms} /> : null}
+        {section?.id === 'stickers' ? <ExpressionManager kind="sticker" serverId={serverId} perms={access.perms} /> : null}
         {section?.id === 'roles' ? <RolesSection serverId={serverId} access={access} /> : null}
         {section?.id === 'members' ? <MembersSection serverId={serverId} access={access} /> : null}
         {section?.id === 'bans' ? <BansSection serverId={serverId} /> : null}
