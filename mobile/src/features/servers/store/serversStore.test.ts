@@ -1,5 +1,5 @@
 import { getChannelLayout, listChannels, type Channel } from '../api/channels'
-import { listServers, type Server } from '../api/servers'
+import { createServer, listServers, type Server } from '../api/servers'
 import { useServersStore } from './serversStore'
 
 jest.mock('../api/servers')
@@ -78,5 +78,15 @@ describe('serversStore', () => {
     state().reset()
     expect(state().servers).toEqual([])
     expect(state().status).toBe('idle')
+  })
+
+  it('addServer cria e põe na lista; removeServer tira e esquece os canais', async () => {
+    jest.mocked(createServer).mockResolvedValue(srv('novo'))
+    useServersStore.setState({ servers: [srv('a')], channelsByServer: { a: [ch('c1', 'a')] } })
+    expect(await state().addServer('novo')).toEqual(srv('novo'))
+    expect(state().servers.map((s) => s.id)).toEqual(['a', 'novo'])
+    state().removeServer('a')
+    expect(state().servers.map((s) => s.id)).toEqual(['novo'])
+    expect(state().channelsByServer.a).toBeUndefined()
   })
 })

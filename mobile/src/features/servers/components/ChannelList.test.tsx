@@ -79,4 +79,11 @@ describe('ChannelList', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Notificações do servidor' }))
     expect(useNotifySettingsStore.getState().modal).toEqual({ serverId: 's', name: 'BH RX' })
   })
+
+  it('tocar no nome do servidor abre o menu', async () => {
+    const onOpenMenu = jest.fn()
+    await render(<ChannelList {...base} serverId="s" channels={channels} onOpenMenu={onOpenMenu} />)
+    await fireEvent.press(screen.getByRole('button', { name: 'BH RX, menu do servidor' }))
+    expect(onOpenMenu).toHaveBeenCalled()
+  })
 })

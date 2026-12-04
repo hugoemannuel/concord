@@ -23,15 +23,18 @@ interface ServerRailProps {
   /** DMs não lidas que aparecem logo abaixo do ícone de DMs (foto e quantidade). */
   unreadDms?: RailDm[]
   onOpenDm?: (dm: RailDm) => void
+  /** O "+" no fim: criar ou entrar em um servidor. */
+  onAddServer?: () => void
 }
 
 const NO_DMS: RailDm[] = []
 const noop = () => {}
 
 const SIZE = 48
+const addColor = colors.textPositive
 
 /** Trilho da esquerda: ícone de DMs no topo e um botão por servidor. */
-export function ServerRail({ servers, selectedId, onSelect, dmUnread = 0, unreadServers = {}, onOpenHub, unreadDms = NO_DMS, onOpenDm = noop }: ServerRailProps) {
+export function ServerRail({ servers, selectedId, onSelect, dmUnread = 0, unreadServers = {}, onOpenHub, unreadDms = NO_DMS, onOpenDm = noop, onAddServer }: ServerRailProps) {
   return (
     <ScrollView style={styles.rail} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
       <Pressable
@@ -72,6 +75,11 @@ export function ServerRail({ servers, selectedId, onSelect, dmUnread = 0, unread
           ) : null}
         </Pressable>
       ))}
+      {onAddServer ? (
+        <Pressable accessibilityRole="button" accessibilityLabel="Adicionar um servidor" onPress={onAddServer} style={({ pressed }) => [styles.item, styles.add, pressed && styles.addPressed]}>
+          <Ionicons name="add" size={26} color={addColor} />
+        </Pressable>
+      ) : null}
     </ScrollView>
   )
 }
@@ -83,6 +91,8 @@ const styles = StyleSheet.create({
   home: { backgroundColor: colors.bgAccent },
   selected: { backgroundColor: colors.brand },
   hub: { backgroundColor: colors.bgAccent },
+  add: { backgroundColor: colors.bgAccent },
+  addPressed: { backgroundColor: colors.greenStrong },
   badge: { position: 'absolute', right: -6, bottom: -6 },
   dot: { position: 'absolute', left: -10, top: SIZE / 2 - 4 },
   divider: { width: 32, height: 2, borderRadius: 1, backgroundColor: colors.borderSubtle }

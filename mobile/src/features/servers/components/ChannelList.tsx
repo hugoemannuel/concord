@@ -15,6 +15,8 @@ interface ChannelListProps {
   /** O servidor (sem ele, não há sino de notificações). */
   serverId?: string
   serverName: string
+  /** Tocar no nome abre o menu do servidor (convidar, notificações, sair). */
+  onOpenMenu?: () => void
   channels: Channel[]
   /** A organização da barra (sem ela, os canais aparecem por tipo). */
   layout?: ChannelLayout | null
@@ -69,16 +71,25 @@ function ChannelRow({ channel, unread, muted, members, onPress }: ChannelRowProp
 }
 
 /** Coluna do meio: nome do servidor, os canais soltos e as categorias. */
-export function ChannelList({ serverId, serverName, channels, layout, error, unreadChannels = {}, voiceMembers = {}, onOpenChannel, onJoinVoice, onRetry }: ChannelListProps) {
+export function ChannelList({ serverId, serverName, onOpenMenu, channels, layout, error, unreadChannels = {}, voiceMembers = {}, onOpenChannel, onJoinVoice, onRetry }: ChannelListProps) {
   const open = (channel: Channel): void => (channel.type === 'voice' ? onJoinVoice?.(channel) : onOpenChannel(channel))
   const { serverMuted, isChannelMuted } = useMutedChannels(serverId)
 
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.server} numberOfLines={1}>
-          {serverName}
-        </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${serverName}, menu do servidor`}
+          disabled={!onOpenMenu}
+          onPress={onOpenMenu}
+          style={({ pressed }) => [styles.serverButton, pressed && styles.pressed]}
+        >
+          <Text style={styles.server} numberOfLines={1}>
+            {serverName}
+          </Text>
+          {onOpenMenu ? <Ionicons name="chevron-down" size={18} color={colors.textMuted} /> : null}
+        </Pressable>
         {serverId ? (
           <IconButton
             icon={serverMuted ? 'notifications-off-outline' : 'notifications-outline'}
@@ -117,7 +128,8 @@ export function ChannelList({ serverId, serverName, channels, layout, error, unr
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bgPrimary, borderTopLeftRadius: radius.lg },
   header: { flexDirection: 'row', alignItems: 'center', paddingRight: spacing.xs },
-  server: { flex: 1, color: colors.textStrong, fontSize: fontSize.lg, fontWeight: '700', padding: spacing.lg },
+  serverButton: { flex: 1, minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, margin: spacing.xs, paddingHorizontal: spacing.md, borderRadius: radius.md },
+  server: { flexShrink: 1, color: colors.textStrong, fontSize: fontSize.lg, fontWeight: '700', paddingVertical: spacing.md },
   muted: { opacity: 0.5 },
   content: { paddingHorizontal: spacing.sm, paddingBottom: spacing.xl, gap: spacing.sm },
   section: { color: colors.textMuted, fontSize: fontSize.xs, fontWeight: '700', padding: spacing.sm },
