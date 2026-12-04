@@ -14,10 +14,12 @@ const OPTIONS: { icon: keyof typeof Ionicons.glyphMap; label: string; pick: () =
 interface AttachMenuProps {
   onPicked: (files: PickedFile[]) => void
   onClose: () => void
+  /** Criar enquete (o botão de enquete do campo, no desktop). */
+  onPoll?: () => void
 }
 
 /** Folha de baixo para escolher de onde vem o anexo (galeria, câmera ou arquivos). */
-export function AttachMenu({ onPicked, onClose }: AttachMenuProps) {
+export function AttachMenu({ onPicked, onClose, onPoll }: AttachMenuProps) {
   const { bottom } = useSafeAreaInsets()
 
   async function choose(pick: () => Promise<PickedFile[]>): Promise<void> {
@@ -39,6 +41,20 @@ export function AttachMenu({ onPicked, onClose }: AttachMenuProps) {
             <Text style={styles.label}>{o.label}</Text>
           </Pressable>
         ))}
+        {onPoll ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Criar enquete"
+            onPress={() => {
+              onClose()
+              onPoll()
+            }}
+            style={styles.row}
+          >
+            <Ionicons name="stats-chart" size={22} color={colors.textBrand} />
+            <Text style={styles.label}>Criar enquete</Text>
+          </Pressable>
+        ) : null}
       </View>
     </Modal>
   )

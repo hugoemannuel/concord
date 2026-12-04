@@ -15,6 +15,12 @@ import { MessageList } from './MessageList'
 import { MessageRowContext } from './messageRowContext'
 import { MessageTextContext } from './markdown/messageTextContext'
 import { TypingIndicator } from './TypingIndicator'
+import { useViewOnceAllowed } from '../../viewOnce/hooks/useViewOnceAllowed'
+import { ChannelDisappearingMark } from '../../disappearing/components/ChannelDisappearingMark'
+import { DisappearingBanner } from '../../disappearing/components/DisappearingBanner'
+import { DisappearingButton } from '../../disappearing/components/DisappearingButton'
+import { useHideExpired } from '../../disappearing/hooks/useHideExpired'
+import { useRoomDisappearing } from '../../disappearing/hooks/useRoomDisappearing'
 
 export type ChatVariant = 'channel' | 'dm' | 'group'
 
@@ -62,6 +68,12 @@ export function ChatScreen({ variant, id, title, serverId, peerId, onOpenProfile
   // Membros do servidor (canal de servidor): o ícone no canto do cabeçalho abre a lista.
   const [membersOpen, setMembersOpen] = useState(false)
   const membersServer = variant === 'channel' ? serverId : undefined
+  const room = `${target}:${id}`
+  const viewOnceAllowed = useViewOnceAllowed(room, serverId)
+  const disappearing = useRoomDisappearing(room, serverId)
+  // O servidor apaga as vencidas no próximo ciclo; aqui elas somem na hora.
+  const visibleMessages = useHideExpired(messages)
+  const clock = target === 'conversation' ? <DisappearingButton conversationId={id} current={disappearing} /> : <ChannelDisappearingMark seconds={disappearing} />
   return (
     <KeyboardAvoidingView
       style={styles.screen}
@@ -71,12 +83,13 @@ export function ChatScreen({ variant, id, title, serverId, peerId, onOpenProfile
       <ChannelHeader name={title} prefix={prefix} onBack={onBack} onPressName={peerId && onOpenProfile ? () => onOpenProfile(peerId) : undefined}
         onCall={variant === 'dm' ? onCall : undefined}
         onOpenMembers={membersServer ? () => setMembersOpen(true) : undefined}
+        extra={clock}
       />
       <MessageRowContext.Provider value={rowActions}>
         <MessageTextContext.Provider value={textInfo}>
           <MessageList
             listRef={listRef}
-            messages={messages}
+            messages={visibleMessages}
             status={status}
             hasMore={hasMore}
             onLoadMore={() => void loadMore()}
@@ -97,11 +110,13 @@ export function ChatScreen({ variant, id, title, serverId, peerId, onOpenProfile
         />
       ) : null}
       <TypingIndicator names={typingNames} />
+      <DisappearingBanner seconds={disappearing} />
       <Composer
         label={label(title)}
         room={`${target}:${id}`}
         serverId={serverId}
         forbiddenNotice={variant === 'channel' ? NO_PERMISSION : undefined}
+        viewOnceAllowed={viewOnceAllowed}
         {...composer}
       />
       <MessageActionsLayer actions={actions} meId={meId} permissions={permissions} />

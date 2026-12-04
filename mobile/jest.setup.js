@@ -64,7 +64,18 @@ jest.mock('react-native-worklets', () => ({ scheduleOnRN: (fn, ...args) => fn(..
 
 
 // Áudio nativo não existe no Jest; o player de sons é testado com uma porta falsa (soundPlayer.test.ts).
-jest.mock('expo-audio', () => ({ createAudioPlayer: jest.fn(() => ({ seekTo: jest.fn(), play: jest.fn() })) }))
+jest.mock('expo-audio', () => {
+  const recorder = { uri: 'file:///gravacao.m4a', prepareToRecordAsync: jest.fn(() => Promise.resolve()), record: jest.fn(), stop: jest.fn(() => Promise.resolve()) }
+  return {
+    createAudioPlayer: jest.fn(() => ({ seekTo: jest.fn(), play: jest.fn(), pause: jest.fn(), remove: jest.fn(), addListener: jest.fn(() => ({ remove: jest.fn() })) })),
+    // Gravação do áudio do chat: o mesmo gravador falso em todo teste (`__recorder` para conferir).
+    useAudioRecorder: jest.fn(() => recorder),
+    __recorder: recorder,
+    RecordingPresets: { HIGH_QUALITY: { extension: '.m4a' } },
+    requestRecordingPermissionsAsync: jest.fn(() => Promise.resolve({ granted: true })),
+    setAudioModeAsync: jest.fn(() => Promise.resolve())
+  }
+})
 
 // O notifee é módulo nativo: no Jest a lógica usa uma porta falsa (callForeground); aqui só para importar sem erro.
 jest.mock('@notifee/react-native', () => ({

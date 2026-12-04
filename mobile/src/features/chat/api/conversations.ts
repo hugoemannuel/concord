@@ -29,6 +29,8 @@ export interface ConversationSummary {
   members: ConversationPerson[]
   last_message?: ConversationLastMessage
   unread_count: number
+  /** Prazo das mensagens temporárias em segundos (null = desativado). */
+  disappearing_seconds?: number | null
   created_at: string
   updated_at: string
 }

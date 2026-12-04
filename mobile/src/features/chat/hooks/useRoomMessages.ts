@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiError } from '../../../shared/api/client'
 import { onRealtimeReconnect, realtime } from '../../../shared/api/realtime'
 import { onWsEvent } from '../../../shared/api/ws'
+import { useAuthStore } from '../../auth/store/authStore'
 import { markConversationRead } from '../api/conversations'
 import {
   listChannelMessages,
@@ -80,7 +81,7 @@ export function useRoomMessages(target: ChatTarget) {
     const room = key
     realtime.subscribe(room)
     const offEvents = onWsEvent((event) => {
-      setMessages((current) => applyMessageEvent(current, event, { kind, id }) ?? current)
+      setMessages((current) => applyMessageEvent(current, event, { kind, id }, useAuthStore.getState().user?.id ?? null) ?? current)
       const incoming = (event.payload as EventPayload | null)?.message
       if (kind === 'conversation' && event.type === 'message:create' && incoming && belongsTo({ kind, id }, incoming)) {
         void markConversationRead(id).catch(() => {})

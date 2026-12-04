@@ -5,6 +5,9 @@ import { suppressEmbeds } from '../../linkpreview/api/linkPreviews'
 import type { RoomRef } from '../api/messageActions'
 import type { Message } from '../api/messages'
 import type { MessageRowActions } from '../components/messageRowContext'
+
+/** O que a linha recebe daqui; enquete e moderação entram no useChatActions. */
+type BaseRowActions = Omit<MessageRowActions, 'votePoll' | 'endPoll' | 'canModerate'>
 import type { ChatPermissions } from '../lib/chatPermissions'
 import type { GroupedMessage } from '../lib/messageGroups'
 import type { MessageActions } from './useMessageActions'
@@ -29,7 +32,7 @@ interface RowActionsInput {
 }
 
 /** Monta o que cada linha do chat usa (MessageRowContext): menu, reações, citação e o destaque. */
-export function useMessageRowActions({ messages, actions, permissions, meId, listRef, room, patchMessage }: RowActionsInput): MessageRowActions {
+export function useMessageRowActions({ messages, actions, permissions, meId, listRef, room, patchMessage }: RowActionsInput): BaseRowActions {
   const [jumped, setJumped] = useState<string | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(() => () => {

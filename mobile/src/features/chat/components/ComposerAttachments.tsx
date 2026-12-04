@@ -3,8 +3,22 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
 import { formatBytes, type DraftAttachment } from '../lib/attachments'
 
+/** Ligar a visualização única do único anexo (só aparece quando a sala e o anexo permitem). */
+export interface ViewOnceControl {
+  on: boolean
+  onToggle: () => void
+}
+
+function ViewOnceToggle({ on, onToggle }: ViewOnceControl) {
+  return (
+    <Pressable accessibilityRole="switch" accessibilityLabel="Visualização única" accessibilityState={{ checked: on }} onPress={onToggle} hitSlop={6} style={[styles.eye, on && styles.eyeOn]}>
+      <Ionicons name={on ? 'eye' : 'eye-outline'} size={16} color={on ? colors.white : colors.textNormal} />
+    </Pressable>
+  )
+}
+
 /** Fileira de anexos acima do campo de texto, com progresso e erro (igual ao desktop). */
-export function ComposerAttachments({ drafts, onRemove }: { drafts: DraftAttachment[]; onRemove: (localId: string) => void }) {
+export function ComposerAttachments({ drafts, onRemove, viewOnce }: { drafts: DraftAttachment[]; onRemove: (localId: string) => void; viewOnce?: ViewOnceControl | null }) {
   if (drafts.length === 0) return null
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row} keyboardShouldPersistTaps="handled">
@@ -27,6 +41,13 @@ export function ComposerAttachments({ drafts, onRemove }: { drafts: DraftAttachm
             </View>
           ) : null}
           {d.status === 'error' ? <Text style={styles.error}>{d.error}</Text> : null}
+          {viewOnce?.on ? (
+            <View style={styles.badge}>
+              <Ionicons name="eye" size={12} color={colors.textBrand} />
+              <Text style={styles.badgeText}>Visualização única</Text>
+            </View>
+          ) : null}
+          {viewOnce ? <ViewOnceToggle {...viewOnce} /> : null}
           <Pressable accessibilityRole="button" accessibilityLabel={`Remover anexo ${d.file.name}`} onPress={() => onRemove(d.localId)} hitSlop={10} style={styles.remove}>
             <Text style={styles.removeText}>×</Text>
           </Pressable>
@@ -48,5 +69,9 @@ const styles = StyleSheet.create({
   barFill: { height: '100%', backgroundColor: '#a78bfa' },
   error: { color: colors.textDanger, fontSize: 10 },
   remove: { position: 'absolute', top: 4, right: 4, width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.7)' },
-  removeText: { color: colors.textNormal, fontSize: 16, lineHeight: 18 }
+  removeText: { color: colors.textNormal, fontSize: 16, lineHeight: 18 },
+  eye: { position: 'absolute', top: 4, left: 4, width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.7)' },
+  eyeOn: { backgroundColor: colors.brand },
+  badge: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  badgeText: { color: colors.textBrand, fontSize: 10, fontWeight: '600' }
 })

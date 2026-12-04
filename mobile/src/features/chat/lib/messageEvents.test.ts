@@ -49,4 +49,16 @@ describe('applyMessageEvent', () => {
   it('evento que não é de mensagem: null', () => {
     expect(applyMessageEvent([msg('m1')], { type: 'presence:update', payload: {} }, channel)).toBeNull()
   })
+
+  it('message:poll:update: contagens novas; o meu voto só muda quando quem votou fui eu', () => {
+    const poll = { question: 'Jantar?', answers: [{ answer_id: 1, text: 'Pizza', count: 0, me_voted: false }, { answer_id: 2, text: 'Sushi', count: 0, me_voted: false }], allow_multiselect: false, expires_at: '2099-01-01T00:00:00Z', total_voters: 0 }
+    const list = [{ id: 'p', author_id: 'a', content: '', created_at: '', channel_id: 'c1', poll }]
+    const counted = { ...poll, total_voters: 1, answers: [{ ...poll.answers[0], count: 1 }, poll.answers[1]] }
+    const event = (voter: string) => ({ type: 'message:poll:update', payload: { message_id: 'p', channel_id: 'c1', poll: counted, voter_id: voter, voter_answer_ids: [1] } })
+    const byOther = applyMessageEvent(list, event('ana'), { kind: 'channel', id: 'c1' }, 'eu')!
+    expect(byOther[0].poll?.answers[0]).toEqual(expect.objectContaining({ count: 1, me_voted: false }))
+    const byMe = applyMessageEvent(list, event('eu'), { kind: 'channel', id: 'c1' }, 'eu')!
+    expect(byMe[0].poll?.answers[0].me_voted).toBe(true)
+    expect(applyMessageEvent(list, event('eu'), { kind: 'channel', id: 'outro' }, 'eu')).toBeNull()
+  })
 })

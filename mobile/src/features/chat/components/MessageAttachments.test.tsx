@@ -26,7 +26,7 @@ describe('MessageAttachments', () => {
     expect(await screen.findByText('Não foi possível carregar a imagem.')).toBeOnTheScreen()
   })
 
-  it('áudio e vídeo: cartão com nome e tamanho; tocar abre o player do aparelho', async () => {
+  it('vídeo: cartão que abre o player do aparelho; áudio: o tocador dentro da mensagem', async () => {
     const open = jest.spyOn(Linking, 'openURL').mockImplementation(() => Promise.resolve(true as never))
     await render(
       <MessageAttachments
@@ -34,7 +34,8 @@ describe('MessageAttachments', () => {
       />
     )
     expect(screen.getByText('5 MB')).toBeOnTheScreen()
-    expect(screen.getByText('512 B')).toBeOnTheScreen()
+    expect(screen.getByText('voz.mp3')).toBeOnTheScreen()
+    expect(screen.getByRole('button', { name: 'Tocar' })).toBeOnTheScreen()
     await fireEvent.press(screen.getByRole('button', { name: 'Reproduzir clipe.mp4' }))
     await waitFor(() => expect(open).toHaveBeenCalledWith(expect.stringMatching(/\/media\/v1\?token=tk$/)))
   })

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
 import type { FlatList } from 'react-native'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useMessageFavoritesStore } from '../../messageFavorites/store/messageFavoritesStore'
@@ -12,6 +12,7 @@ import { useMessageTextInfo } from './useMessageTextInfo'
 import { useRoomTyping, useServerNicknameOf } from './useRoomTyping'
 import { useMessageActions, type MessageActions } from './useMessageActions'
 import { useMessageRowActions } from './useMessageRowActions'
+import { usePollActions } from './usePollActions'
 import type { ChatTarget, SendOutcome } from './useRoomMessages'
 
 interface ChatActionsInput {
@@ -44,7 +45,12 @@ export function useChatActions({ target, serverId, messages, send, patchMessage,
   const permissions = useChatPermissions(inChannel ? serverId : undefined, inChannel ? target.id : undefined)
   const actions = useMessageActions({ room: target, meId, patchMessage, dropMessage })
   const listRef = useRef<FlatList<GroupedMessage>>(null)
-  const rowActions = useMessageRowActions({ messages, actions, permissions, meId, listRef, room: target, patchMessage })
+  const baseRow = useMessageRowActions({ messages, actions, permissions, meId, listRef, room: target, patchMessage })
+  const polls = usePollActions(target, patchMessage)
+  const rowActions = useMemo(
+    () => ({ ...baseRow, votePoll: polls.votePoll, endPoll: polls.endPoll, canModerate: permissions.canModerate }),
+    [baseRow, polls, permissions.canModerate]
+  )
   const directory = useMentionDirectory(inChannel ? serverId : undefined, inChannel ? undefined : target.id)
   const textInfo = useMessageTextInfo(directory, inChannel ? serverId : undefined)
   const typingNames = useRoomTyping(`${target.kind}:${target.id}`, meId, useServerNicknameOf(inChannel ? serverId : undefined))
@@ -66,7 +72,8 @@ export function useChatActions({ target, serverId, messages, send, patchMessage,
     onCancelContext: editing ? cancelEdit : cancelReply,
     editing: editing ? { id: editing.id, content: editing.content } : null,
     onSubmitEdit: submitEdit,
-    mentions: { directory, canMentionEveryone: permissions.canMentionEveryone }
+    mentions: { directory, canMentionEveryone: permissions.canMentionEveryone },
+    onCreatePoll: polls.createPoll
   }
   return { meId, permissions, actions, listRef, rowActions, textInfo, typingNames, composer }
 }
