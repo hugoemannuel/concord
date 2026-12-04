@@ -1,7 +1,7 @@
 import { visibleServerSections, type ServerSettingsSection, type ServerSettingsSectionId } from './serverSettingsNav'
 
 /** As seções das configurações do servidor que o app já tem (as outras, por ora, só no desktop). */
-export const APP_SERVER_SECTIONS: readonly ServerSettingsSectionId[] = ['overview', 'roles', 'members', 'bans']
+export const APP_SERVER_SECTIONS: readonly ServerSettingsSectionId[] = ['overview', 'roles', 'members', 'bans', 'audit']
 
 /** As seções que a pessoa vê no app: as permitidas pelas permissões e que o app já tem. */
 export function appServerSections(perms: number, isOwner: boolean): ServerSettingsSection[] {
