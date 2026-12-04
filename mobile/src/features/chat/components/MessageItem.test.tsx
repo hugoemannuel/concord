@@ -3,6 +3,7 @@ import type { Message } from '../api/messages'
 import type { GroupedMessage } from '../lib/messageGroups'
 import { timeText } from '../lib/dayLabel'
 import { MessageItem } from './MessageItem'
+import { MessageRowContext, type MessageRowActions } from './messageRowContext'
 
 jest.mock('../store/mediaToken', () => ({ ensureMediaToken: jest.fn().mockResolvedValue('tk'), invalidateMediaToken: jest.fn() }))
 
@@ -112,5 +113,44 @@ describe('MessageItem', () => {
   it('figurinha apagada na origem mostra o :nome:', async () => {
     await render(<MessageItem item={item({}, message({ content: '', deleted_sticker_name: 'gato' }))} timeZone="UTC" />)
     expect(screen.getByText(':gato:')).toBeOnTheScreen()
+  })
+
+  describe('com as ações do chat', () => {
+    const actions = (over: Partial<MessageRowActions> = {}): MessageRowActions => ({
+      meId: 'eu',
+      canReact: true,
+      highlightedId: null,
+      openMenu: jest.fn(),
+      toggleReaction: jest.fn(),
+      addReaction: jest.fn(),
+      jumpTo: jest.fn(),
+      findMessage: () => undefined,
+      ...over
+    })
+
+    it('segurar o dedo abre o menu da mensagem', async () => {
+      const row = actions()
+      await render(
+        <MessageRowContext.Provider value={row}>
+          <MessageItem item={item()} timeZone="UTC" />
+        </MessageRowContext.Provider>
+      )
+      await fireEvent(screen.getByText('olá, pessoal'), 'longPress')
+      expect(row.openMenu).toHaveBeenCalledWith(expect.objectContaining({ id: 'm1' }))
+    })
+
+    it('reações e citação da resposta aparecem', async () => {
+      const row = actions()
+      const reply_to = { id: 'm0', author_id: 'u2', author: { id: 'u2', username: 'caio', display_name: 'Caio' }, content: 'bora?' }
+      const reactions = [{ emoji: '🔥', count: 1, user_ids: ['eu'] }]
+      await render(
+        <MessageRowContext.Provider value={row}>
+          <MessageItem item={item({}, message({ reply_to_id: 'm0', reply_to, reactions }))} timeZone="UTC" />
+        </MessageRowContext.Provider>
+      )
+      expect(screen.getByText('@Caio')).toBeOnTheScreen()
+      await fireEvent.press(screen.getByLabelText('🔥: 1 reação'))
+      expect(row.toggleReaction).toHaveBeenCalledWith(expect.objectContaining({ id: 'm1' }), '🔥')
+    })
   })
 })

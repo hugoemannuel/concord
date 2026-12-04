@@ -112,3 +112,4 @@ O que fica mais fácil, o que fica mais difícil, o que precisa ser feito depois
 - [0079. Créditos pré-pagos com Stripe Checkout hospedado e razão próprio](0079-creditos-stripe-checkout-e-razao-proprio.md)
 - [0080. Recarga de créditos por cripto com a NOWPayments](0080-recarga-por-cripto-nowpayments.md)
 - [0081. Palpites por pontos nas lives e resultado automático pela Riot (LoL)](0081-palpites-por-pontos-e-riot.md)
+- [0082. Copiar o texto da mensagem no app mobile com `expo-clipboard`](0082-copiar-texto-no-app-com-expo-clipboard.md)
