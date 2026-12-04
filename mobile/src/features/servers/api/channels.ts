@@ -1,5 +1,5 @@
 import { request } from '../../../shared/api/client'
-import type { ChannelOverwrite } from '../lib/permissions'
+import type { ChannelOverwrite, OverwriteTarget } from '../lib/permissions'
 
 export type ChannelType = 'text' | 'voice'
 
@@ -42,6 +42,8 @@ export interface ChannelPlacement {
   channel_id: string
   category_id: string | null
   position: number
+  /** O canal segue as permissões da categoria dele. */
+  synced?: boolean
 }
 
 /** A organização da barra, só com o que o membro pode ver (o servidor filtra). */
@@ -89,4 +91,14 @@ export function updateChannel(serverId: string, channelId: string, input: Update
 
 export function deleteChannel(serverId: string, channelId: string): Promise<void> {
   return request<void>(`/servers/${serverId}/channels/${channelId}`, { method: 'DELETE' })
+}
+
+/** Libera ou nega permissões no canal para um cargo ou membro. */
+export function setChannelOverwrite(serverId: string, channelId: string, targetType: OverwriteTarget, targetId: string, allow: number, deny: number): Promise<ChannelOverwrite> {
+  return request<ChannelOverwrite>(`/servers/${serverId}/channels/${channelId}/overwrites/${targetType}/${targetId}`, { method: 'PUT', body: JSON.stringify({ allow, deny }) })
+}
+
+/** Volta o cargo/membro a herdar tudo do servidor neste canal. */
+export function deleteChannelOverwrite(serverId: string, channelId: string, targetType: OverwriteTarget, targetId: string): Promise<void> {
+  return request<void>(`/servers/${serverId}/channels/${channelId}/overwrites/${targetType}/${targetId}`, { method: 'DELETE' })
 }

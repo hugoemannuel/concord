@@ -82,9 +82,12 @@ export interface Role {
   hoist?: boolean
 }
 
+export type OverwriteTarget = 'role' | 'member'
+
 /** Libera (allow) ou nega (deny) bits num canal para um cargo ou membro. */
 export interface ChannelOverwrite {
-  target_type: 'role' | 'member'
+  channel_id?: string
+  target_type: OverwriteTarget
   target_id: string
   allow: number
   deny: number
