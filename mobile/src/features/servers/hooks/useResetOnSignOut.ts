@@ -10,12 +10,13 @@ import { useLevelStore } from '../../levels/store/levelStore'
 import { useLinkPreviewStore } from '../../linkpreview/store/linkPreviewStore'
 import { useMessageFavoritesStore } from '../../messageFavorites/store/messageFavoritesStore'
 import { useProfileCardStore } from '../../profile/store/profileCardStore'
+import { useSearchStore } from '../../search/store/searchStore'
 import { useSelectedServerStore } from '../store/selectedServerStore'
 import { useServerMembersStore } from '../store/serverMembersStore'
 import { useServerRolesStore } from '../store/serverRolesStore'
 import { useServersStore } from '../store/serversStore'
 
-/** Ao sair da conta, apaga servidores, canais, conversas, amigos, presença, não lidas, cartões de perfil e a seleção: nada vaza para a próxima conta. */
+/** Ao sair da conta, apaga servidores, canais, conversas, amigos, presença, não lidas, cartões de perfil, a busca e a seleção: nada vaza para a próxima conta. */
 export function useResetOnSignOut(): void {
   const signedOut = useAuthStore((s) => s.status === 'signedOut')
   useEffect(() => {
@@ -32,6 +33,8 @@ export function useResetOnSignOut(): void {
     useProfileCardStore.getState().reset()
     useLevelStore.getState().reset()
     useBadgeStore.getState().reset()
+    useSearchStore.getState().close()
+    useSearchStore.getState().clearJump()
     useActiveRoomStore.getState().setActive(null)
     useSelectedServerStore.getState().select(null)
   }, [signedOut])

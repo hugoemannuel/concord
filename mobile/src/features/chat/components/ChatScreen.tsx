@@ -1,14 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { KeyboardAvoidingView, Platform, StyleSheet } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { colors } from '../../../shared/theme/tokens'
-import { MembersSheet } from '../../servers/components/MembersSheet'
 import { useChatActions } from '../hooks/useChatActions'
 import { useRoomMessages, type ChatTarget } from '../hooks/useRoomMessages'
 import { useActiveRoomStore } from '../store/activeRoomStore'
 import { useConversationsStore } from '../store/conversationsStore'
 import { useUnreadStore } from '../store/unreadStore'
-import { ChannelHeader } from './ChannelHeader'
+import { ChatTop } from './ChatTop'
+import { useSearchJump } from '../../search/hooks/useSearchJump'
 import { Composer } from './Composer'
 import { MessageActionsLayer } from './MessageActionsLayer'
 import { MessageList } from './MessageList'
@@ -37,6 +37,8 @@ export interface ChatScreenProps {
   onOpenProfile?: (userId: string) => void
   /** Liga para a outra pessoa (só aparece na DM 1 a 1). */
   onCall?: () => void
+  /** Resultado da busca em outro canal do servidor: abre esse canal. */
+  onOpenChannel?: (channelId: string, name: string) => void
   onBack: () => void
 }
 
@@ -49,7 +51,7 @@ const PRESENTATION: Record<ChatVariant, { prefix: string; label: (title: string)
 }
 
 /** Chat em tela cheia de um canal de texto, de uma DM ou de um grupo: cabeçalho, histórico e campo de envio. */
-export function ChatScreen({ variant, id, title, serverId, peerId, onOpenProfile, onCall, onBack }: ChatScreenProps) {
+export function ChatScreen({ variant, id, title, serverId, peerId, onOpenProfile, onCall, onOpenChannel, onBack }: ChatScreenProps) {
   const { prefix, label, target } = PRESENTATION[variant]
 
   // Chat aberto: as mensagens dele não contam como não lidas, e abrir zera o que já havia.
@@ -65,14 +67,13 @@ export function ChatScreen({ variant, id, title, serverId, peerId, onOpenProfile
   // O layout do app tem paddingTop (área segura): o KeyboardAvoidingView mede a posição relativa ao pai
   // e não a conta, então sem este deslocamento o campo de envio ficava atrás do teclado.
   const { top } = useSafeAreaInsets()
-  // Membros do servidor (canal de servidor): o ícone no canto do cabeçalho abre a lista.
-  const [membersOpen, setMembersOpen] = useState(false)
-  const membersServer = variant === 'channel' ? serverId : undefined
   const room = `${target}:${id}`
   const viewOnceAllowed = useViewOnceAllowed(room, serverId)
   const disappearing = useRoomDisappearing(room, serverId)
   // O servidor apaga as vencidas no próximo ciclo; aqui elas somem na hora.
   const visibleMessages = useHideExpired(messages)
+  // Resultado da busca que pediu esta sala: pula até a mensagem quando ela carrega.
+  useSearchJump(room, status === 'ready', rowActions.jumpTo)
   const clock = target === 'conversation' ? <DisappearingButton conversationId={id} current={disappearing} /> : <ChannelDisappearingMark seconds={disappearing} />
   return (
     <KeyboardAvoidingView
@@ -80,10 +81,20 @@ export function ChatScreen({ variant, id, title, serverId, peerId, onOpenProfile
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       keyboardVerticalOffset={top}
     >
-      <ChannelHeader name={title} prefix={prefix} onBack={onBack} onPressName={peerId && onOpenProfile ? () => onOpenProfile(peerId) : undefined}
+      <ChatTop
+        kind={target}
+        id={id}
+        title={title}
+        prefix={prefix}
+        serverId={serverId}
+        onBack={onBack}
+        onPressName={peerId && onOpenProfile ? () => onOpenProfile(peerId) : undefined}
         onCall={variant === 'dm' ? onCall : undefined}
-        onOpenMembers={membersServer ? () => setMembersOpen(true) : undefined}
-        extra={clock}
+        onOpenProfile={onOpenProfile}
+        onOpenChannel={onOpenChannel}
+        clock={clock}
+        canPin={permissions.canPin}
+        jumpTo={rowActions.jumpTo}
       />
       <MessageRowContext.Provider value={rowActions}>
         <MessageTextContext.Provider value={textInfo}>
@@ -99,16 +110,6 @@ export function ChatScreen({ variant, id, title, serverId, peerId, onOpenProfile
           />
         </MessageTextContext.Provider>
       </MessageRowContext.Provider>
-      {membersOpen && membersServer ? (
-        <MembersSheet
-          serverId={membersServer}
-          onClose={() => setMembersOpen(false)}
-          onOpenProfile={(userId) => {
-            setMembersOpen(false)
-            onOpenProfile?.(userId)
-          }}
-        />
-      ) : null}
       <TypingIndicator names={typingNames} />
       <DisappearingBanner seconds={disappearing} />
       <Composer
