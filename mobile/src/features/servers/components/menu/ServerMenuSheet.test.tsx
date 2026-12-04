@@ -71,6 +71,8 @@ describe('ServerMenuSheet', () => {
     await render(<ServerMenuSheet server={server} onClose={onClose} />)
     await fireEvent.press(screen.getByRole('menuitem', { name: 'Configurações do servidor' }))
     expect(mockPush).toHaveBeenCalledWith('/servidor/s1/configuracoes')
+    expect(screen.getByRole('menuitem', { name: 'Criar canal' })).toBeOnTheScreen()
+    expect(screen.getByRole('menuitem', { name: 'Criar categoria' })).toBeOnTheScreen()
     await fireEvent.press(screen.getByRole('menuitem', { name: 'Alterar apelido' }))
     expect(screen.getByText('Alterar apelido')).toBeOnTheScreen()
   })
