@@ -5,6 +5,7 @@ import { useAuthStore } from '../../auth/store/authStore'
 import { useActiveRoomStore } from '../../chat/store/activeRoomStore'
 import { presentInApp } from '../lib/expoPush'
 import { inAppNotificationFor } from '../lib/inAppNotification'
+import { channelDecision } from '../lib/channelDecision'
 import { roleIdsOf, useMyRolesStore, type MemberRolesPayload } from '../../servers/store/myRolesStore'
 
 /** Com o app aberto o servidor não manda push: este hook avisa de DM e de menção que chegam fora da conversa aberta. */
@@ -31,7 +32,9 @@ export function useInAppNotifications(): void {
       const payload = event.payload as { message?: Message; server_id?: string }
       const myRoleIds = roleIdsOf(useMyRolesStore.getState(), me.id, payload.server_id)
       const n = inAppNotificationFor(payload, me, useActiveRoomStore.getState().active, myRoleIds)
-      if (n) void presentInApp(n).catch(() => {})
+      // Menção em canal silenciado (ou que ignora @all/cargos) não avisa: a mesma regra do push no servidor.
+      const silenced = n && payload.message?.channel_id && !channelDecision(payload.message, payload.server_id, me, myRoleIds).notify
+      if (n && !silenced) void presentInApp(n).catch(() => {})
     })
   }, [signedIn])
 }

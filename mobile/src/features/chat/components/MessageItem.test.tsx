@@ -73,7 +73,14 @@ describe('MessageItem', () => {
     })
     await render(<MessageItem item={item({}, msg)} timeZone="UTC" />)
     expect(screen.getByText('olá, pessoal')).toBeOnTheScreen()
-    expect(screen.getByRole('button', { name: 'Ouvir voz.mp3' })).toBeOnTheScreen()
+    expect(screen.getByText('voz.mp3')).toBeOnTheScreen()
+    expect(screen.getByRole('button', { name: 'Tocar' })).toBeOnTheScreen()
+  })
+
+  it('aviso das temporárias (system_kind disappearing): linha centralizada, sem autor', async () => {
+    await render(<MessageItem item={item({}, message({ system_kind: 'disappearing', content: 'Ana ativou as mensagens temporárias: 7 dias' }))} timeZone="UTC" />)
+    expect(screen.getByText('Ana ativou as mensagens temporárias: 7 dias')).toBeOnTheScreen()
+    expect(screen.queryByText('Ana Mobile')).toBeNull()
   })
 
   it('mensagem do Maestro (system_kind music): cartão do bot com o selo BOT', async () => {
@@ -123,6 +130,10 @@ describe('MessageItem', () => {
       openMenu: jest.fn(),
       toggleReaction: jest.fn(),
       addReaction: jest.fn(),
+      removeEmbeds: jest.fn(),
+      votePoll: jest.fn(),
+      endPoll: jest.fn(),
+      canModerate: false,
       jumpTo: jest.fn(),
       findMessage: () => undefined,
       ...over

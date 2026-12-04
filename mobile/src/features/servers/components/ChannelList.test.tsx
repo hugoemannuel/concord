@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import type { Channel } from '../api/channels'
 import { ChannelList } from './ChannelList'
+import { useNotifySettingsStore } from '../../notifications/store/notifySettingsStore'
 
 const ch = (id: string, name: string, type: 'text' | 'voice'): Channel => ({
   id,
@@ -69,5 +70,20 @@ describe('ChannelList', () => {
     await render(<ChannelList {...base} channels={[]} error onRetry={onRetry} />)
     await fireEvent.press(screen.getByRole('button', { name: 'Tentar de novo' }))
     expect(onRetry).toHaveBeenCalled()
+  })
+
+  it('sino do servidor abre as notificações; canal silenciado esmaece e não mostra o ponto', async () => {
+    useNotifySettingsStore.setState({ servers: {}, channels: { t1: { muted: true, muted_until: null, level: 'all', suppress_everyone: false } }, modal: null })
+    await render(<ChannelList {...base} serverId="s" channels={channels} unreadChannels={{ t1: 3 }} />)
+    expect(screen.getByRole('button', { name: 'geral, silenciado' })).toBeOnTheScreen()
+    await fireEvent.press(screen.getByRole('button', { name: 'Notificações do servidor' }))
+    expect(useNotifySettingsStore.getState().modal).toEqual({ serverId: 's', name: 'BH RX' })
+  })
+
+  it('tocar no nome do servidor abre o menu', async () => {
+    const onOpenMenu = jest.fn()
+    await render(<ChannelList {...base} serverId="s" channels={channels} onOpenMenu={onOpenMenu} />)
+    await fireEvent.press(screen.getByRole('button', { name: 'BH RX, menu do servidor' }))
+    expect(onOpenMenu).toHaveBeenCalled()
   })
 })

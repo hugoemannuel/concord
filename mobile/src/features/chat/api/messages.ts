@@ -48,6 +48,56 @@ export interface ForwardedFrom {
 }
 
 /** A mensagem respondida, resumida (o servidor manda junto). */
+export interface PollAnswer {
+  answer_id: number
+  text: string
+  emoji?: string | null
+  image_url?: string | null
+  count: number
+  me_voted: boolean
+}
+
+export interface Poll {
+  question: string
+  answers: PollAnswer[]
+  allow_multiselect: boolean
+  expires_at: string
+  ended_at?: string | null
+  total_voters: number
+}
+
+export interface PollAnswerInput {
+  text: string
+  emoji?: string
+  image_url?: string
+}
+
+export interface CreatePollInput {
+  question: string
+  answers: PollAnswerInput[]
+  duration_hours: number
+  allow_multiselect: boolean
+}
+
+/** Foto/vídeo de visualização única (nunca vem em attachments). */
+export interface ViewOnceMedia {
+  id: string
+  kind: 'image' | 'video'
+  gone: boolean
+  viewer_ids: string[]
+  /** Quem podia abrir (fixado no envio): quem entrou no grupo depois não está aqui. */
+  recipient_ids: string[]
+  recipient_count: number
+}
+
+export type MentionEveryone = 'all' | 'here'
+
+/** Cargo que a mensagem pingou, com o handle escrito no texto. */
+export interface RoleMention {
+  id: string
+  handle: string
+}
+
 export interface ReplyPreview {
   id: string
   author_id: string
@@ -76,9 +126,9 @@ export interface Message {
   /** Mensagem do próprio servidor (o Maestro escreve como "music" e "music_commands"). */
   system_kind?: string | null
   /** "all"/"here" quando o servidor liberou o @all/@here; ausente = não pinga, mesmo com o texto. */
-  mention_everyone?: 'all' | 'here' | null
+  mention_everyone?: MentionEveryone | null
   /** Cargos que a mensagem pingou, com o handle escrito no texto; ausente = nenhum. */
-  mention_roles?: { id: string; handle: string }[] | null
+  mention_roles?: RoleMention[] | null
   attachments?: Attachment[] | null
   sticker_id?: string | null
   sticker?: MessageSticker | null
@@ -89,6 +139,12 @@ export interface Message {
   created_at: string
   /** Quando o autor editou o texto pela última vez; ausente = nunca editada. */
   edited_at?: string | null
+  poll?: Poll | null
+  /** Quando a mensagem some (conversa com mensagens temporárias); ausente = não expira. */
+  expires_at?: string | null
+  view_once?: ViewOnceMedia | null
+  /** O autor tirou as prévias de link desta mensagem. */
+  embeds_suppressed?: boolean
   /** Quando foi fixada no canal; ausente = não fixada. */
   pinned_at?: string | null
   /** Mensagem encaminhada: de onde ela veio (o conteúdo é o da original). */
@@ -112,6 +168,10 @@ export interface ExtraMessageData {
   gifMetadata?: GifMetadata | null
   /** Responde a esta mensagem. */
   replyToId?: string | null
+  /** Cargos que a mensagem menciona (o servidor valida quem pode pingar). */
+  mentionRoleIds?: string[]
+  /** O único anexo (foto ou vídeo) só pode ser visto uma vez. */
+  viewOnce?: boolean
 }
 
 const extraBody = (extra?: ExtraMessageData) => ({
@@ -119,7 +179,9 @@ const extraBody = (extra?: ExtraMessageData) => ({
   ...(extra?.stickerId ? { sticker_id: extra.stickerId } : {}),
   ...(extra?.gifUrl ? { gif_url: extra.gifUrl } : {}),
   ...(extra?.gifMetadata ? { gif_metadata: extra.gifMetadata } : {}),
-  ...(extra?.replyToId ? { reply_to_id: extra.replyToId } : {})
+  ...(extra?.replyToId ? { reply_to_id: extra.replyToId } : {}),
+  ...(extra?.mentionRoleIds?.length ? { mention_role_ids: extra.mentionRoleIds } : {}),
+  ...(extra?.viewOnce ? { view_once: true } : {})
 })
 
 /** Resposta a um comando do bot (ex.: "/play"): o servidor trata o comando e não cria mensagem. */

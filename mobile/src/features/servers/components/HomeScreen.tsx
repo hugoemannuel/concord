@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { colors, spacing } from '../../../shared/theme/tokens'
 import { Banner } from '../../../shared/ui/Banner'
@@ -17,6 +17,8 @@ import { useSelectedServerStore } from '../store/selectedServerStore'
 import { useServersStore } from '../store/serversStore'
 import { ChannelList } from './ChannelList'
 import { ServerRail } from './ServerRail'
+import { CreateServerSheet } from './CreateServerSheet'
+import { ServerMenuSheet } from './menu/ServerMenuSheet'
 
 interface HomeScreenProps {
   onOpenChannel: (channel: Channel) => void
@@ -51,6 +53,8 @@ export function HomeScreen({ onOpenChannel, onOpenConversation, onOpenFriends, o
   const unreadServers = useUnreadStore((s) => s.byServer)
   const unreadChannels = useUnreadStore((s) => s.byChannel)
   const ensureSelection = useSelectedServerStore((s) => s.ensureSelection)
+  const [dialog, setDialog] = useState<'menu' | 'create' | null>(null)
+  const closeDialog = (): void => setDialog(null)
 
   useEffect(() => {
     void load()
@@ -80,6 +84,7 @@ export function HomeScreen({ onOpenChannel, onOpenConversation, onOpenFriends, o
           onOpenHub={onOpenHub}
           unreadDms={railDmsOf(conversations, myId)}
           onOpenDm={(dm) => onOpenConversation({ id: dm.id, title: dm.title, type: dm.type })}
+          onAddServer={() => setDialog('create')}
         />
         <View style={styles.main}>
           {status === 'error' && servers.length === 0 ? (
@@ -89,7 +94,9 @@ export function HomeScreen({ onOpenChannel, onOpenConversation, onOpenFriends, o
             </View>
           ) : server ? (
             <ChannelList
+              serverId={server.id}
               serverName={server.name}
+              onOpenMenu={() => setDialog('menu')}
               channels={channelsByServer[server.id] ?? []}
               layout={layoutByServer[server.id]}
               error={channelsError[server.id] === true}
@@ -107,6 +114,8 @@ export function HomeScreen({ onOpenChannel, onOpenConversation, onOpenFriends, o
       <CallNotice />
       <CallBar onOpen={onOpenCall} onLeave={onLeaveCall} />
       <UserPanel onOpenSettings={onOpenSettings} onOpenProfile={onOpenProfile} />
+      {dialog === 'menu' && server ? <ServerMenuSheet server={server} onClose={closeDialog} /> : null}
+      {dialog === 'create' ? <CreateServerSheet onClose={closeDialog} onDone={select} /> : null}
     </View>
   )
 }

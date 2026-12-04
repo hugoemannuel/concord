@@ -11,6 +11,10 @@ export interface Channel {
   /** Ordem por tipo (texto ou voz), a dos apps antigos; a da barra vem da organização. */
   position?: number
   is_system?: boolean
+  /** Canal aceita visualização única (DM e grupo sempre aceitam). */
+  allow_view_once?: boolean
+  /** Prazo das mensagens temporárias do canal em segundos (null = desativado). */
+  disappearing_seconds?: number | null
   /** Sobrescritas de permissão do canal (o app calcula o que a pessoa pode, como o desktop). */
   overwrites?: ChannelOverwrite[] | null
   created_by: string

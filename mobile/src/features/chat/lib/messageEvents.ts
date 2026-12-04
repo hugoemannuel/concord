@@ -1,4 +1,5 @@
-import type { Message } from '../api/messages'
+import type { Message, Poll } from '../api/messages'
+import { applyPollUpdate } from './polls'
 import { mergeMessages, removeMessage } from './messageList'
 import { applyReactionAdd, applyReactionRemove } from './reactions'
 
@@ -20,6 +21,10 @@ type Payload = {
   conversation_id?: string | null
   user_id?: string
   emoji?: string
+  /** message:poll:update: as contagens novas e, se fui eu que votei, as minhas respostas. */
+  poll?: Poll
+  voter_id?: string
+  voter_answer_ids?: number[] | null
 }
 
 const belongsTo = (target: EventTarget, ids: { channel_id?: string | null; conversation_id?: string | null }): boolean =>
@@ -40,7 +45,7 @@ function reactionEvent(list: Message[], type: string, p: Payload): Message[] | n
   return mapMessage(list, p.message_id, (m) => ({ ...m, reactions: apply(m.reactions, emoji, user_id) }))
 }
 
-type Handler = (list: Message[], p: Payload, type: string) => Message[] | null
+type Handler = (list: Message[], p: Payload, type: string, meId: string | null) => Message[] | null
 
 const HANDLERS: Record<string, { matches: (t: EventTarget, p: Payload) => boolean; apply: Handler }> = {
   'message:create': { matches: (t, p) => Boolean(p.message && belongsTo(t, p.message)), apply: (l, p) => mergeMessages(l, [p.message!]) },
@@ -52,16 +57,23 @@ const HANDLERS: Record<string, { matches: (t: EventTarget, p: Payload) => boolea
     matches: (t, p) => Boolean(p.message?.id && belongsTo(t, p)),
     apply: (l, p) => mapMessage(l, p.message!.id, (m) => ({ ...m, pinned_at: p.message!.pinned_at ?? null }))
   },
+  'message:poll:update': {
+    matches: (t, p) => Boolean(p.message_id && p.poll && belongsTo(t, p)),
+    apply: (l, p, _type, meId) => mapMessage(l, p.message_id!, (m) => ({ ...m, poll: applyPollUpdate(m.poll, { poll: p.poll!, voter_id: p.voter_id, voter_answer_ids: p.voter_answer_ids }, meId) }))
+  },
   'channel:pin:remove': {
     matches: (t, p) => Boolean(p.message_id && belongsTo(t, p)),
     apply: (l, p) => mapMessage(l, p.message_id!, (m) => ({ ...m, pinned_at: null }))
   }
 }
 
-/** Aplica um evento do WebSocket à lista deste chat (null = não é deste chat ou não é de mensagem). */
-export function applyMessageEvent(current: Message[], event: MessageEvent, target: EventTarget): Message[] | null {
+/**
+ * Aplica um evento do WebSocket à lista deste chat (null = não é deste chat ou não é de mensagem). `meId`: na
+ * enquete, o "meu voto" só muda quando quem votou fui eu.
+ */
+export function applyMessageEvent(current: Message[], event: MessageEvent, target: EventTarget, meId: string | null = null): Message[] | null {
   const handler = HANDLERS[event.type]
   const payload = (event.payload ?? {}) as Payload
   if (!handler || !handler.matches(target, payload)) return null
-  return handler.apply(current, payload, event.type)
+  return handler.apply(current, payload, event.type, meId)
 }

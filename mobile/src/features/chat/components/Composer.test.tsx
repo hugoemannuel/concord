@@ -70,6 +70,22 @@ describe('Composer', () => {
     expect(uploadAttachment).toHaveBeenCalledWith('channel:c1', picked, expect.any(Object))
   })
 
+  it('visualização única: só com a sala permitindo; ligada, vai no envio e desliga depois', async () => {
+    jest.mocked(pickDocuments).mockResolvedValue([picked])
+    jest.mocked(uploadAttachment).mockResolvedValue(uploaded as never)
+    const onSend = jest.fn().mockResolvedValue('ok')
+    const view = await setup(onSend)
+    await attach('Arquivos')
+    await screen.findByText('a.png')
+    expect(screen.queryByRole('switch', { name: 'Visualização única' })).toBeNull()
+    await view.rerender(<Composer label="Mensagem para #geral" room="channel:c1" onSend={onSend} viewOnceAllowed />)
+    await fireEvent.press(screen.getByRole('switch', { name: 'Visualização única' }))
+    expect(screen.getByRole('switch', { name: 'Visualização única' })).toBeChecked()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Enviar' })).toBeEnabled())
+    await press()
+    await waitFor(() => expect(onSend).toHaveBeenCalledWith('', { attachmentIds: ['att1'], viewOnce: true }))
+  })
+
   it('anexo subindo: o botão Enviar espera; remover tira o anexo', async () => {
     jest.mocked(pickFromGallery).mockResolvedValue([picked])
     jest.mocked(uploadAttachment).mockImplementation(() => new Promise(() => {}))
@@ -154,11 +170,15 @@ describe('Composer', () => {
     await waitFor(() => expect(screen.getByLabelText('Mensagem para #geral').props.value).toBe(''))
   })
 
-  it('campo vazio: botão desativado', async () => {
+  it('campo vazio: o microfone fica no lugar do Enviar; com texto, volta o Enviar', async () => {
     await setup(jest.fn())
-    expect(screen.getByRole('button', { name: 'Enviar' })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Enviar' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Gravar áudio' })).toBeOnTheScreen()
     await type('   ')
-    expect(screen.getByRole('button', { name: 'Enviar' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Gravar áudio' })).toBeOnTheScreen()
+    await type('oi')
+    expect(screen.getByRole('button', { name: 'Enviar' })).toBeEnabled()
+    expect(screen.queryByRole('button', { name: 'Gravar áudio' })).toBeNull()
   })
 
   it('falha: o texto volta ao campo e aparece o aviso', async () => {
@@ -241,5 +261,26 @@ describe('Composer', () => {
     expect(screen.getByText('@Ana')).toBeOnTheScreen()
     await fireEvent.press(screen.getByLabelText('Cancelar resposta'))
     expect(onCancel).toHaveBeenCalled()
+  })
+
+  it('"@" sugere quem está na sala; escolher escreve a menção e o cargo vai junto no envio', async () => {
+    const onSend = jest.fn().mockResolvedValue('ok')
+    const directory = {
+      people: [{ username: 'ana', display_name: 'Ana', nickname: 'Aninha' }],
+      labels: {},
+      roles: [{ id: 'r1', name: 'Mods', color: null, position: 1, mentionable: true, is_default: false }],
+      roleColors: {}
+    }
+    await render(<Composer label="Mensagem para #geral" room="channel:c1" onSend={onSend} mentions={{ directory, canMentionEveryone: false }} />)
+    const input = screen.getByLabelText('Mensagem para #geral')
+    await fireEvent.changeText(input, 'oi @an')
+    await fireEvent(input, 'selectionChange', { nativeEvent: { selection: { start: 6, end: 6 } } })
+    await fireEvent.press(screen.getByLabelText('Mencionar Aninha'))
+    expect(input.props.value).toBe('oi @ana ')
+    await fireEvent.changeText(input, 'oi @ana @mo')
+    await fireEvent(input, 'selectionChange', { nativeEvent: { selection: { start: 11, end: 11 } } })
+    await fireEvent.press(screen.getByLabelText('Mencionar @Mods'))
+    await press()
+    expect(onSend).toHaveBeenCalledWith('oi @ana @mods ', { mentionRoleIds: ['r1'] })
   })
 })

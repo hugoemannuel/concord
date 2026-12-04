@@ -13,6 +13,7 @@ export default function ChannelRoute() {
       serverId={serverId}
       title={name ?? 'canal'}
       onOpenProfile={openProfile}
+      onOpenChannel={(id, channelName) => router.push({ pathname: '/canal/[channelId]', params: { channelId: id, name: channelName, serverId: serverId ?? '' } })}
       onBack={() => router.back()}
     />
   )

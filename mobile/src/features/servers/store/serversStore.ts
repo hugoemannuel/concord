@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { getChannelLayout, listChannels, type Channel, type ChannelLayout } from '../api/channels'
-import { listServers, type Server } from '../api/servers'
+import { createServer, listServers, type Server } from '../api/servers'
 
 type Status = 'idle' | 'loading' | 'ready' | 'error'
 
@@ -14,6 +14,10 @@ interface ServersState {
   channelsError: Record<string, boolean>
   load: () => Promise<void>
   loadChannels: (serverId: string) => Promise<void>
+  /** Cria o servidor e já põe na lista (o erro sobe para quem chamou avisar). */
+  addServer: (name: string) => Promise<Server>
+  /** Saiu ou apagou: tira da lista e esquece os canais. */
+  removeServer: (serverId: string) => void
   reset: () => void
 }
 
@@ -59,5 +63,15 @@ export const useServersStore = create<ServersState>()((set) => ({
       }))
     }
   },
+  addServer: async (name) => {
+    const server = await createServer({ name })
+    set((s) => ({ servers: s.servers.some((sv) => sv.id === server.id) ? s.servers : [...s.servers, server] }))
+    return server
+  },
+  removeServer: (serverId) =>
+    set((s) => {
+      const { [serverId]: _channels, ...channelsByServer } = s.channelsByServer
+      return { servers: s.servers.filter((sv) => sv.id !== serverId), channelsByServer }
+    }),
   reset: () => set(empty())
 }))

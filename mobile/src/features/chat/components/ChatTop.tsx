@@ -1,0 +1,104 @@
+import { useState, type ReactNode } from 'react'
+import { MembersSheet } from '../../servers/components/MembersSheet'
+import { useServersStore } from '../../servers/store/serversStore'
+import { IconButton } from '../../../shared/ui/IconButton'
+import { PinnedMessageBar } from '../../pins/components/PinnedMessageBar'
+import { PinnedMessagesSheet } from '../../pins/components/PinnedMessagesSheet'
+import { useChannelPins } from '../../pins/hooks/useChannelPins'
+import { SearchSheet } from '../../search/components/SearchSheet'
+import type { SearchScope } from '../../search/api/search'
+import { ChannelHeader } from './ChannelHeader'
+import { ChannelOptionsSheet } from './ChannelOptionsSheet'
+import { useNotifySettingsStore } from '../../notifications/store/notifySettingsStore'
+
+interface ChatTopProps {
+  kind: 'channel' | 'conversation'
+  id: string
+  title: string
+  prefix: string
+  serverId?: string
+  onBack: () => void
+  onPressName?: () => void
+  onCall?: () => void
+  onOpenProfile?: (userId: string) => void
+  /** Resultado da busca em outro canal do servidor: abre o canal. */
+  onOpenChannel?: (channelId: string, name: string) => void
+  /** O relógio das mensagens temporárias (botão na conversa, selo no canal). */
+  clock: ReactNode
+  /** Posso desafixar (fixar mensagens no canal). */
+  canPin: boolean
+  jumpTo: (messageId: string) => void
+}
+
+type Panel = 'search' | 'pins' | 'members' | 'options' | null
+
+/** Onde a lupa busca: o servidor do canal ou a conversa (canal sem servidor não busca). */
+export function searchScopeOf(kind: 'channel' | 'conversation', id: string, serverId?: string): SearchScope | null {
+  if (kind === 'conversation') return { kind: 'conversation', id }
+  return serverId ? { kind: 'server', id: serverId } : null
+}
+
+/** Os botões extras do cabeçalho: o relógio, a lupa e, no canal, o "Mais opções" (fixadas, notificações). */
+function HeaderTools({ clock, canSearch, isChannel, open }: { clock: ReactNode; canSearch: boolean; isChannel: boolean; open: (panel: Panel) => void }) {
+  return (
+    <>
+      {clock}
+      {canSearch ? <IconButton icon="search" label="Buscar mensagens" onPress={() => open('search')} /> : null}
+      {isChannel ? <IconButton icon="ellipsis-vertical" label="Mais opções do canal" onPress={() => open('options')} /> : null}
+    </>
+  )
+}
+
+/** Topo do chat: cabeçalho com busca, fixadas e membros, a barra da última fixada e as folhas que esses botões abrem. */
+export function ChatTop({ kind, id, title, prefix, serverId, onBack, onPressName, onCall, onOpenProfile, onOpenChannel, clock, canPin, jumpTo }: ChatTopProps) {
+  const [panel, setPanel] = useState<Panel>(null)
+  const channelServer = kind === 'channel' ? serverId : undefined
+  const { pins, loaded, unpin } = useChannelPins(kind === 'channel' ? id : null)
+  const serverName = useServersStore((s) => s.servers.find((sv) => sv.id === channelServer)?.name)
+  const scope = searchScopeOf(kind, id, channelServer)
+  const close = () => setPanel(null)
+  const jump = (messageId: string) => {
+    close()
+    jumpTo(messageId)
+  }
+  return (
+    <>
+      <ChannelHeader
+        name={title}
+        prefix={prefix}
+        onBack={onBack}
+        onPressName={onPressName}
+        onCall={onCall}
+        onOpenMembers={channelServer ? () => setPanel('members') : undefined}
+        extra={<HeaderTools clock={clock} canSearch={scope !== null} isChannel={kind === 'channel'} open={setPanel} />}
+      />
+      <PinnedMessageBar pins={pins} onJump={jumpTo} onOpenList={() => setPanel('pins')} />
+      {panel === 'search' && scope ? (
+        <SearchSheet scope={scope} name={serverName ?? title} room={`${kind}:${id}`} onClose={close} onOpenChannel={(channelId, name) => onOpenChannel?.(channelId, name)} />
+      ) : null}
+      {panel === 'options' && channelServer ? (
+        <ChannelOptionsSheet
+          name={title}
+          pinCount={pins.length}
+          onClose={close}
+          onOpenPins={() => setPanel('pins')}
+          onOpenNotifications={() => {
+            close()
+            useNotifySettingsStore.getState().openModal({ serverId: channelServer, channelId: id, name: title })
+          }}
+        />
+      ) : null}
+      {panel === 'pins' ? <PinnedMessagesSheet pins={pins} loaded={loaded} canUnpin={canPin} onJump={jump} onUnpin={(messageId) => void unpin(messageId)} onClose={close} /> : null}
+      {panel === 'members' && channelServer ? (
+        <MembersSheet
+          serverId={channelServer}
+          onClose={close}
+          onOpenProfile={(userId) => {
+            close()
+            onOpenProfile?.(userId)
+          }}
+        />
+      ) : null}
+    </>
+  )
+}

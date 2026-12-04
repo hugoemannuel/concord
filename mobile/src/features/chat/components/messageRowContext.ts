@@ -16,6 +16,13 @@ export interface MessageRowActions {
   jumpTo: (messageId: string) => void
   /** A mensagem carregada com esse id (a prévia da resposta mostra o anexo da original). */
   findMessage: (messageId: string) => Message | undefined
+  /** O X do cartão de prévia (só na mensagem do autor): tira as prévias para todo mundo. */
+  removeEmbeds: (message: Message) => Promise<void>
+  /** Enquete: votar (lista vazia tira o voto) e encerrar (autor ou moderação). */
+  votePoll: (message: Message, answerIds: number[]) => Promise<void>
+  endPoll: (message: Message) => Promise<void>
+  /** Apagar dos outros e encerrar a enquete dos outros (MANAGE_MESSAGES). */
+  canModerate: boolean
 }
 
 export const MessageRowContext = createContext<MessageRowActions | null>(null)
