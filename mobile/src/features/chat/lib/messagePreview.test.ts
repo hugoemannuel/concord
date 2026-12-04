@@ -19,4 +19,8 @@ describe('messagePreview', () => {
   it('nada para mostrar: texto vazio', () => {
     expect(messagePreview({ content: '' })).toBe('')
   })
+
+  it('tira o Markdown, como a prévia do desktop', () => {
+    expect(messagePreview({ content: '**forte** e `código` ||segredo||' })).not.toMatch(/[*`|]/)
+  })
 })

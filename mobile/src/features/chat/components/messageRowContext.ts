@@ -16,6 +16,8 @@ export interface MessageRowActions {
   jumpTo: (messageId: string) => void
   /** A mensagem carregada com esse id (a prévia da resposta mostra o anexo da original). */
   findMessage: (messageId: string) => Message | undefined
+  /** O X do cartão de prévia (só na mensagem do autor): tira as prévias para todo mundo. */
+  removeEmbeds: (message: Message) => Promise<void>
 }
 
 export const MessageRowContext = createContext<MessageRowActions | null>(null)

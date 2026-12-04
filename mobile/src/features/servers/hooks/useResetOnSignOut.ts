@@ -7,9 +7,11 @@ import { useFriendsStore } from '../../friends/store/friendsStore'
 import { usePresenceStore } from '../../friends/store/presenceStore'
 import { useBadgeStore } from '../../levels/store/badgeStore'
 import { useLevelStore } from '../../levels/store/levelStore'
+import { useLinkPreviewStore } from '../../linkpreview/store/linkPreviewStore'
 import { useMessageFavoritesStore } from '../../messageFavorites/store/messageFavoritesStore'
 import { useProfileCardStore } from '../../profile/store/profileCardStore'
 import { useSelectedServerStore } from '../store/selectedServerStore'
+import { useServerMembersStore } from '../store/serverMembersStore'
 import { useServerRolesStore } from '../store/serverRolesStore'
 import { useServersStore } from '../store/serversStore'
 
@@ -20,7 +22,9 @@ export function useResetOnSignOut(): void {
     if (!signedOut) return
     useServersStore.getState().reset()
     useServerRolesStore.getState().reset()
+    useServerMembersStore.getState().reset()
     useMessageFavoritesStore.getState().reset()
+    useLinkPreviewStore.getState().reset()
     useConversationsStore.getState().reset()
     usePresenceStore.getState().reset()
     useFriendsStore.getState().reset()

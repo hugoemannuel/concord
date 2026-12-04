@@ -47,6 +47,12 @@ export interface Role {
   position: number
   permissions: number
   is_default: boolean
+  /** O GET /servers/:id/roles manda também o que a menção de cargo usa. */
+  name?: string
+  color?: number | null
+  /** Qualquer pessoa pode mencionar (senão, só quem tem Mencionar todos). */
+  mentionable?: boolean
+  is_system?: boolean
 }
 
 /** Libera (allow) ou nega (deny) bits num canal para um cargo ou membro. */
@@ -124,4 +130,10 @@ function implicitChannel(perms: number, channelType: ChannelKind): number {
   if (!(perms & Perm.SEND_MESSAGES)) perms &= ~(Perm.ATTACH_FILES | Perm.MENTION_EVERYONE | Perm.SEND_TTS_MESSAGES)
   if (channelType === 'voice' && !(perms & Perm.CONNECT)) perms &= ~VOICE_NEEDS_CONNECT
   return perms >>> 0
+}
+
+/** Cor do cargo (número guardado no servidor) em "#rrggbb"; sem cor, undefined. */
+export function roleColorCss(color: number | null | undefined): string | undefined {
+  if (color == null || color < 0) return undefined
+  return `#${color.toString(16).padStart(6, '0')}`
 }

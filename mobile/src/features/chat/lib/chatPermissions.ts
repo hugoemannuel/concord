@@ -9,10 +9,12 @@ export interface ChatPermissions {
   canPin: boolean
   /** Apagar a própria mensagem: nos canais de sistema (#avisos, #musica) nada é excluído. */
   canDeleteOwn: boolean
+  /** @all/@here e cargos não mencionáveis (MENTION_EVERYONE): só em canal. */
+  canMentionEveryone: boolean
 }
 
 /** DM e grupos: sem cargos; fixar é só de canal. */
-export const DIRECT_CHAT_PERMISSIONS: ChatPermissions = { canReact: true, canModerate: false, canPin: false, canDeleteOwn: true }
+export const DIRECT_CHAT_PERMISSIONS: ChatPermissions = { canReact: true, canModerate: false, canPin: false, canDeleteOwn: true, canMentionEveryone: false }
 
 /** Canal cujos cargos ainda não chegaram: só o que vale para a própria mensagem (o servidor recusa o resto). */
 export const UNKNOWN_CHAT_PERMISSIONS: ChatPermissions = DIRECT_CHAT_PERMISSIONS
@@ -24,6 +26,7 @@ export function channelChatPermissions(channelPerms: number, isSystemChannel: bo
     canReact: has(channelPerms, Perm.ADD_REACTIONS),
     canModerate: moderate && !isSystemChannel,
     canPin: moderate,
-    canDeleteOwn: !isSystemChannel
+    canDeleteOwn: !isSystemChannel,
+    canMentionEveryone: has(channelPerms, Perm.MENTION_EVERYONE)
   }
 }

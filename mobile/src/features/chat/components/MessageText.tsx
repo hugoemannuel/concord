@@ -32,7 +32,7 @@ function useEmojiImage(id: string, visible: boolean): string | null {
 }
 
 /** Emoji no meio do texto. Apagado, sem acesso ou carregando: fica o :nome:. Tocar diz de onde veio. */
-function InlineEmoji({ id, name }: { id: string; name: string }) {
+export function InlineEmoji({ id, name }: { id: string; name: string }) {
   const entry = useEmojiOrigins((s) => s.byId[id])
   useEffect(() => requestEmojiOrigin(id), [id])
   const visible = Boolean(entry && !entry.deleted)
