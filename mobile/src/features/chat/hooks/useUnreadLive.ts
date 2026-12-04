@@ -8,8 +8,16 @@ import { shouldCountUnread } from '../lib/unreadCounts'
 import { useActiveRoomStore } from '../store/activeRoomStore'
 import { useConversationsStore } from '../store/conversationsStore'
 import { useUnreadStore } from '../store/unreadStore'
+import { channelDecision } from '../../notifications/lib/channelDecision'
+import { roleIdsOf, useMyRolesStore } from '../../servers/store/myRolesStore'
 
 type Payload = { message?: Message; server_id?: string } | null
+
+/** Canal ou servidor silenciado (ou em "Só @menções"/"Nada") não acende a bolinha, como no desktop. */
+function countsAsUnread(message: Message, serverId: string | undefined, me: { id: string; username: string } | null): boolean {
+  if (!me) return true
+  return channelDecision(message, serverId, me, roleIdsOf(useMyRolesStore.getState(), me.id, serverId)).unread
+}
 
 /**
  * Mantém as não lidas em dia com o app logado (não só nas telas de DM): carrega as conversas,
@@ -39,11 +47,11 @@ export function useUnreadLive(): void {
           const payload = event.payload as Payload
           const message = payload?.message
           if (event.type !== 'message:create' || !message) return
-          const myId = useAuthStore.getState().user?.id
+          const me = useAuthStore.getState().user
           const active = useActiveRoomStore.getState().active
           if (message.conversation_id) {
-            void useConversationsStore.getState().applyMessage(message, { myId, active })
-          } else if (message.channel_id && shouldCountUnread(message, myId, active)) {
+            void useConversationsStore.getState().applyMessage(message, { myId: me?.id, active })
+          } else if (message.channel_id && shouldCountUnread(message, me?.id, active) && countsAsUnread(message, payload?.server_id, me)) {
             useUnreadStore.getState().add(message.channel_id, payload?.server_id)
           }
         }),

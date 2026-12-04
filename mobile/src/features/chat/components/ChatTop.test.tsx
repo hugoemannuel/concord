@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { listChannelPins } from '../../pins/api/pins'
 import { ChatTop, searchScopeOf } from './ChatTop'
+import { useNotifySettingsStore } from '../../notifications/store/notifySettingsStore'
 import type { PinnedMessage } from '../../pins/api/pins'
 
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
@@ -13,6 +14,7 @@ describe('ChatTop', () => {
   it('canal: busca no servidor e as fixadas do canal', async () => {
     await render(<ChatTop {...base} kind="channel" id="c1" serverId="s1" />)
     expect(listChannelPins).toHaveBeenCalledWith('c1')
+    await fireEvent.press(screen.getByRole('button', { name: 'Mais opções do canal' }))
     await fireEvent.press(screen.getByRole('button', { name: 'Mensagens fixadas' }))
     expect(await screen.findByText('Nenhuma mensagem fixada ainda')).toBeOnTheScreen()
   })
@@ -24,12 +26,20 @@ describe('ChatTop', () => {
     await render(<ChatTop {...base} kind="channel" id="c1" serverId="s1" canPin jumpTo={jumpTo} />)
     await fireEvent.press(await screen.findByLabelText('Mensagem fixada de Ana: regras'))
     expect(jumpTo).toHaveBeenCalledWith('m9')
+    await fireEvent.press(screen.getByRole('button', { name: 'Mais opções do canal' }))
     await fireEvent.press(screen.getByRole('button', { name: 'Mensagens fixadas' }))
     await fireEvent.press(screen.getByRole('button', { name: 'Ir' }))
     expect(jumpTo).toHaveBeenCalledTimes(2)
     expect(screen.queryByText('Mensagens fixadas · 1/50')).toBeNull()
     await fireEvent.press(screen.getByRole('button', { name: 'Membros' }))
     expect(await screen.findByText('Membros')).toBeOnTheScreen()
+  })
+
+  it('"Mais opções" → Notificações abre a folha do canal', async () => {
+    await render(<ChatTop {...base} kind="channel" id="c1" serverId="s1" />)
+    await fireEvent.press(screen.getByRole('button', { name: 'Mais opções do canal' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Notificações' }))
+    expect(useNotifySettingsStore.getState().modal).toEqual({ serverId: 's1', channelId: 'c1', name: 'geral' })
   })
 
   it('onde a lupa busca', () => {
@@ -40,7 +50,7 @@ describe('ChatTop', () => {
 
   it('DM: busca na conversa, sem fixadas', async () => {
     await render(<ChatTop {...base} kind="conversation" id="d1" title="Ana" prefix="@" />)
-    expect(screen.queryByRole('button', { name: 'Mensagens fixadas' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Mais opções do canal' })).toBeNull()
     await fireEvent.press(screen.getByRole('button', { name: 'Buscar mensagens' }))
     expect(screen.getByLabelText('Buscar em Ana')).toBeOnTheScreen()
   })

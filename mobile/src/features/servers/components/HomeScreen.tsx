@@ -89,6 +89,7 @@ export function HomeScreen({ onOpenChannel, onOpenConversation, onOpenFriends, o
             </View>
           ) : server ? (
             <ChannelList
+              serverId={server.id}
               serverName={server.name}
               channels={channelsByServer[server.id] ?? []}
               layout={layoutByServer[server.id]}

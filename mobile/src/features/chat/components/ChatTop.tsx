@@ -8,6 +8,8 @@ import { useChannelPins } from '../../pins/hooks/useChannelPins'
 import { SearchSheet } from '../../search/components/SearchSheet'
 import type { SearchScope } from '../../search/api/search'
 import { ChannelHeader } from './ChannelHeader'
+import { ChannelOptionsSheet } from './ChannelOptionsSheet'
+import { useNotifySettingsStore } from '../../notifications/store/notifySettingsStore'
 
 interface ChatTopProps {
   kind: 'channel' | 'conversation'
@@ -28,7 +30,7 @@ interface ChatTopProps {
   jumpTo: (messageId: string) => void
 }
 
-type Panel = 'search' | 'pins' | 'members' | null
+type Panel = 'search' | 'pins' | 'members' | 'options' | null
 
 /** Onde a lupa busca: o servidor do canal ou a conversa (canal sem servidor não busca). */
 export function searchScopeOf(kind: 'channel' | 'conversation', id: string, serverId?: string): SearchScope | null {
@@ -36,13 +38,13 @@ export function searchScopeOf(kind: 'channel' | 'conversation', id: string, serv
   return serverId ? { kind: 'server', id: serverId } : null
 }
 
-/** Os botões extras do cabeçalho: o relógio, a lupa e o alfinete (só no canal). */
+/** Os botões extras do cabeçalho: o relógio, a lupa e, no canal, o "Mais opções" (fixadas, notificações). */
 function HeaderTools({ clock, canSearch, isChannel, open }: { clock: ReactNode; canSearch: boolean; isChannel: boolean; open: (panel: Panel) => void }) {
   return (
     <>
       {clock}
       {canSearch ? <IconButton icon="search" label="Buscar mensagens" onPress={() => open('search')} /> : null}
-      {isChannel ? <IconButton icon="pin-outline" label="Mensagens fixadas" onPress={() => open('pins')} /> : null}
+      {isChannel ? <IconButton icon="ellipsis-vertical" label="Mais opções do canal" onPress={() => open('options')} /> : null}
     </>
   )
 }
@@ -73,6 +75,18 @@ export function ChatTop({ kind, id, title, prefix, serverId, onBack, onPressName
       <PinnedMessageBar pins={pins} onJump={jumpTo} onOpenList={() => setPanel('pins')} />
       {panel === 'search' && scope ? (
         <SearchSheet scope={scope} name={serverName ?? title} room={`${kind}:${id}`} onClose={close} onOpenChannel={(channelId, name) => onOpenChannel?.(channelId, name)} />
+      ) : null}
+      {panel === 'options' && channelServer ? (
+        <ChannelOptionsSheet
+          name={title}
+          pinCount={pins.length}
+          onClose={close}
+          onOpenPins={() => setPanel('pins')}
+          onOpenNotifications={() => {
+            close()
+            useNotifySettingsStore.getState().openModal({ serverId: channelServer, channelId: id, name: title })
+          }}
+        />
       ) : null}
       {panel === 'pins' ? <PinnedMessagesSheet pins={pins} loaded={loaded} canUnpin={canPin} onJump={jump} onUnpin={(messageId) => void unpin(messageId)} onClose={close} /> : null}
       {panel === 'members' && channelServer ? (

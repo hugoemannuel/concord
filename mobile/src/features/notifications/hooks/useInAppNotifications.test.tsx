@@ -3,6 +3,7 @@ import type { WsEvent } from '../../../shared/api/ws'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useActiveRoomStore } from '../../chat/store/activeRoomStore'
 import { presentInApp } from '../lib/expoPush'
+import { useNotifySettingsStore } from '../store/notifySettingsStore'
 import { useInAppNotifications } from './useInAppNotifications'
 import { useMyRolesStore } from '../../servers/store/myRolesStore'
 
@@ -51,6 +52,18 @@ describe('useInAppNotifications', () => {
     const pinged = { ...dm, conversation_id: null, channel_id: 'ch1', content: '@suporte', mention_roles: [{ id: 'r1', handle: 'suporte' }] }
     await emit('message:create', { message: pinged, server_id: 's1' })
     expect(presentInApp).toHaveBeenCalledWith(expect.objectContaining({ body: '@suporte' }))
+  })
+
+  it('menção em canal silenciado (ou servidor que ignora cargos) não avisa', async () => {
+    mockListMyServerRoles.mockResolvedValue({ s1: ['r1'] })
+    useAuthStore.setState({ status: 'signedIn', user: ME })
+    useNotifySettingsStore.setState({ servers: { s1: { muted: false, muted_until: null, level: 'all', suppress_everyone: false, suppress_roles: true } } })
+    await renderHook(() => useInAppNotifications())
+    await act(async () => {})
+    const pinged = { ...dm, conversation_id: null, channel_id: 'ch1', content: '@suporte', mention_roles: [{ id: 'r1', handle: 'suporte' }] }
+    await emit('message:create', { message: pinged, server_id: 's1' })
+    expect(presentInApp).not.toHaveBeenCalled()
+    useNotifySettingsStore.getState().reset()
   })
 
   it('ao abrir o app a sessão volta antes do usuário: os cargos carregam quando ele chega', async () => {
