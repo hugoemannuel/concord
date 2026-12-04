@@ -10,8 +10,13 @@ import { CardAvatar } from './CardAvatar'
 import { CardBanner } from './CardBanner'
 import { CardBio } from './CardBio'
 import { CardLinks, openExternal } from './CardLinks'
+import { CardInfoBox } from './CardInfoBox'
 import { CardNames } from './CardNames'
-import { CardSection } from './CardSection'
+import { CardNote } from './CardNote'
+import { useAuthStore } from '../../../auth/store/authStore'
+import { hasCardInfo } from '../../lib/cardInfo'
+import { useCardInfo } from '../../hooks/useCardInfo'
+import { useServerMembersStore } from '../../../servers/store/serverMembersStore'
 import { BadgeRow } from '../../../levels/components/BadgeRow'
 import { LevelBadge } from '../../../levels/components/LevelBadge'
 
@@ -23,6 +28,8 @@ interface ProfileCardProps {
   /** Status ao vivo para a bolinha; sem ele, sem bolinha. */
   status?: PresenceStatus
   onOpenLink?: (url: string) => void
+  /** Aberto de um servidor: apelido, cargos e "neste servidor" de lá. */
+  serverId?: string
 }
 
 const NO_SIZE = { width: 0, height: 0 }
@@ -42,7 +49,10 @@ function surfaceStyle(look: CardLook, framed: boolean) {
 }
 
 /** O cartão do perfil como os outros o veem, com o fundo, a borda e o efeito animado do tema. */
-export function ProfileCard({ profile, status, onOpenLink = openExternal }: ProfileCardProps) {
+export function ProfileCard({ profile, status, onOpenLink = openExternal, serverId }: ProfileCardProps) {
+  const isMe = useAuthStore((s) => s.user?.id === profile.id)
+  const nickname = useServerMembersStore((s) => (serverId ? s.byServer[serverId]?.find((m) => m.user_id === profile.id)?.nickname : undefined))
+  const info = useCardInfo(profile.id, serverId, profile.created_at)
   const [size, setSize] = useState(NO_SIZE)
   const look = cardLook(profile.profile_theme)
   const bio = profile.bio?.trim() ?? ''
@@ -57,7 +67,10 @@ export function ProfileCard({ profile, status, onOpenLink = openExternal }: Prof
       {framed ? <CardFrame look={look} layer="background" width={size.width} height={size.height} /> : null}
       <CardBanner url={profile.banner_url} color={profile.banner_color} />
       <View style={styles.avatar}>
-        <CardAvatar name={profile.display_name} uri={profile.avatar_url} status={status} cutout={look.backgroundColor} />
+        <View style={styles.avatarLeft}>
+          <CardAvatar name={nickname || profile.display_name} uri={profile.avatar_url} status={status} cutout={look.backgroundColor} decorationUrl={profile.avatar_decoration_url} />
+          <CardNote note={profile.status_text} ink={look.ink} />
+        </View>
         <View style={styles.level}>
           <LevelBadge userId={profile.id} size="md" />
         </View>
@@ -67,21 +80,16 @@ export function ProfileCard({ profile, status, onOpenLink = openExternal }: Prof
           displayName={profile.display_name}
           username={profile.username}
           nameStyle={profile.name_style}
+          nickname={nickname}
           pronouns={profile.pronouns}
-          statusText={profile.status_text}
+          you={isMe}
+          isBot={profile.is_bot}
+          badges={<BadgeRow userId={profile.id} name={nickname || profile.display_name} compact />}
           look={look}
         />
-        <BadgeRow userId={profile.id} name={profile.display_name} />
-        {bio ? (
-          <CardSection title="Sobre mim" look={look}>
-            <CardBio text={bio} look={look} onOpen={onOpenLink} />
-          </CardSection>
-        ) : null}
-        {links.length > 0 ? (
-          <CardSection title="Links" look={look}>
-            <CardLinks links={links} look={look} onOpen={onOpenLink} />
-          </CardSection>
-        ) : null}
+        {bio ? <CardBio text={bio} look={look} onOpen={onOpenLink} /> : null}
+        {links.length > 0 ? <CardLinks links={links} look={look} onOpen={onOpenLink} /> : null}
+        {hasCardInfo(info) ? <CardInfoBox info={info} look={look} /> : null}
       </View>
       {framed ? <CardFrame look={look} layer="border" width={size.width} height={size.height} /> : null}
       {measured && look.effect ? <EffectCanvas effect={look.effect.id} params={look.effect.params} width={size.width} height={size.height} /> : null}
@@ -91,7 +99,8 @@ export function ProfileCard({ profile, status, onOpenLink = openExternal }: Prof
 
 const styles = StyleSheet.create({
   card: { width: '100%', maxWidth: MAX_CARD_WIDTH, alignSelf: 'center', borderRadius: radius.lg, overflow: 'hidden' },
-  avatar: { marginTop: -44, paddingHorizontal: spacing.lg, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
-  level: { paddingBottom: spacing.xs },
-  body: { gap: spacing.lg, padding: spacing.lg }
+  avatarLeft: { flexDirection: 'row', alignItems: 'flex-start', flexShrink: 1 },
+  avatar: { marginTop: -44, paddingHorizontal: spacing.lg, flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
+  level: { marginTop: 56 },
+  body: { gap: spacing.md, padding: spacing.lg, paddingTop: spacing.sm }
 })
