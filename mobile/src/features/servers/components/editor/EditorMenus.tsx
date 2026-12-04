@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons'
+import { useRouter } from 'expo-router'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../../shared/theme/tokens'
 import { ModalSheet } from '../../../../shared/ui/ModalSheet'
@@ -22,8 +23,9 @@ function Item({ icon, label, danger, onPress }: { icon: Icon; label: string; dan
 export const isEditableChannel = (channel: Channel): boolean => !channel.is_system && !channel.managed
 
 /** Segurar um canal na lista: notificações e, para quem gerencia canais, editar e deletar (o ChannelMenu do desktop). */
-export function ChannelMenuSheet({ serverId, channel, canManage }: { serverId: string; channel: Channel; canManage: boolean }) {
+export function ChannelMenuSheet({ serverId, channel, canManage, canManageRoles }: { serverId: string; channel: Channel; canManage: boolean; canManageRoles: boolean }) {
   const { open, close } = useChannelEditorStore.getState()
+  const router = useRouter()
   const editable = canManage && isEditableChannel(channel)
   return (
     <ModalSheet title={channel.type === 'voice' ? channel.name : `#${channel.name}`} onClose={close}>
@@ -39,6 +41,16 @@ export function ChannelMenuSheet({ serverId, channel, canManage }: { serverId: s
           />
         ) : null}
         {editable ? <Item icon="pencil-outline" label="Editar canal" onPress={() => open({ kind: 'edit-channel', serverId, channel })} /> : null}
+        {canManageRoles && isEditableChannel(channel) ? (
+          <Item
+            icon="lock-closed-outline"
+            label="Permissões"
+            onPress={() => {
+              close()
+              router.push(`/servidor/${serverId}/permissoes/canal/${channel.id}`)
+            }}
+          />
+        ) : null}
         {editable ? <Item icon="trash-outline" label="Deletar canal" danger onPress={() => open({ kind: 'delete-channel', serverId, channel })} /> : null}
       </View>
     </ModalSheet>
@@ -46,13 +58,24 @@ export function ChannelMenuSheet({ serverId, channel, canManage }: { serverId: s
 }
 
 /** Segurar o título de uma categoria (quem gerencia canais): criar canal nela, editar e excluir. */
-export function CategoryMenuSheet({ serverId, category }: { serverId: string; category: ChannelCategory }) {
+export function CategoryMenuSheet({ serverId, category, canManageRoles }: { serverId: string; category: ChannelCategory; canManageRoles: boolean }) {
   const { open, close } = useChannelEditorStore.getState()
+  const router = useRouter()
   return (
     <ModalSheet title={category.name} onClose={close}>
       <View accessibilityRole="menu" style={styles.list}>
         <Item icon="add" label="Criar canal" onPress={() => open({ kind: 'create-channel', serverId, categoryId: category.id })} />
         <Item icon="pencil-outline" label="Editar categoria" onPress={() => open({ kind: 'edit-category', serverId, category })} />
+        {canManageRoles ? (
+          <Item
+            icon="lock-closed-outline"
+            label="Permissões da categoria"
+            onPress={() => {
+              close()
+              router.push(`/servidor/${serverId}/permissoes/categoria/${category.id}`)
+            }}
+          />
+        ) : null}
         <Item icon="trash-outline" label="Excluir categoria" danger onPress={() => open({ kind: 'delete-category', serverId, category })} />
       </View>
     </ModalSheet>

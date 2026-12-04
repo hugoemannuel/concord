@@ -48,9 +48,9 @@ function Dialog({ dialog, close }: { dialog: ChannelEditorDialog; close: () => v
   const access = useServerSettingsAccess(dialog.serverId)
   switch (dialog.kind) {
     case 'channel-menu':
-      return <ChannelMenuSheet serverId={dialog.serverId} channel={dialog.channel} canManage={access.can(Perm.MANAGE_CHANNELS)} />
+      return <ChannelMenuSheet serverId={dialog.serverId} channel={dialog.channel} canManage={access.can(Perm.MANAGE_CHANNELS)} canManageRoles={access.canInChannel(dialog.channel.id, Perm.MANAGE_ROLES)} />
     case 'category-menu':
-      return <CategoryMenuSheet serverId={dialog.serverId} category={dialog.category} />
+      return <CategoryMenuSheet serverId={dialog.serverId} category={dialog.category} canManageRoles={access.can(Perm.MANAGE_ROLES)} />
     case 'create-channel':
       return <ChannelFormSheet serverId={dialog.serverId} editing={null} categoryId={dialog.categoryId} type={dialog.type} onClose={close} />
     case 'edit-channel':

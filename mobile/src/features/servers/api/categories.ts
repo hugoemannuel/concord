@@ -1,5 +1,5 @@
 import { request } from '../../../shared/api/client'
-import type { ChannelOverwrite } from '../lib/permissions'
+import type { ChannelOverwrite, OverwriteTarget } from '../lib/permissions'
 
 // Adaptado do desktop (frontend/src/renderer/src/features/servers/api/categories.ts): só o que o app usa
 // (criar, editar e excluir). Mudou lá, mude aqui.
@@ -30,4 +30,14 @@ export function updateCategory(serverId: string, id: string, name: string, priva
 }
 export function deleteCategory(serverId: string, id: string): Promise<void> {
   return request(`${path(serverId)}/${id}`, { method: 'DELETE' })
+}
+export function setCategoryOverwrite(serverId: string, id: string, type: OverwriteTarget, targetId: string, allow: number, deny: number): Promise<void> {
+  return request(`${path(serverId)}/${id}/overwrites/${type}/${targetId}`, { method: 'PUT', body: JSON.stringify({ allow, deny }) })
+}
+export function deleteCategoryOverwrite(serverId: string, id: string, type: OverwriteTarget, targetId: string): Promise<void> {
+  return request(`${path(serverId)}/${id}/overwrites/${type}/${targetId}`, { method: 'DELETE' })
+}
+/** O canal volta a seguir a categoria e perde as regras próprias. */
+export function syncChannelWithCategory(serverId: string, channelId: string): Promise<void> {
+  return request(`${path(serverId)}/channels/${channelId}/sync`, { method: 'POST' })
 }

@@ -10,6 +10,8 @@ import { useServerRolesStore } from '../../store/serverRolesStore'
 import { useServersStore } from '../../store/serversStore'
 import { ChannelEditorHost } from './ChannelEditorHost'
 
+const mockPush = jest.fn()
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }))
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
 jest.mock('../../api/members', () => ({ getServerDetail: jest.fn(() => new Promise(() => {})) }))
 jest.mock('../../api/roles', () => ({ listServerRoles: jest.fn(() => new Promise(() => {})) }))
@@ -45,6 +47,7 @@ describe('ChannelEditorHost', () => {
     useChannelEditorStore.getState().open({ kind: 'channel-menu', serverId: 's1', channel: geral })
     await render(<ChannelEditorHost />)
     expect(screen.getByRole('menuitem', { name: 'Editar canal' })).toBeOnTheScreen()
+    expect(screen.getByRole('menuitem', { name: 'Permissões' })).toBeOnTheScreen()
     await fireEvent.press(screen.getByRole('menuitem', { name: 'Deletar canal' }))
     await fireEvent.press(screen.getByRole('button', { name: 'Deletar canal' }))
     await waitFor(() => expect(deleteChannel).toHaveBeenCalledWith('s1', 'c1'))
@@ -68,5 +71,13 @@ describe('ChannelEditorHost', () => {
     useChannelEditorStore.getState().open({ kind: 'delete-category', serverId: 's1', category })
     await fireEvent.press(await screen.findByRole('button', { name: 'Excluir categoria' }))
     await waitFor(() => expect(deleteCategory).toHaveBeenCalledWith('s1', 'k1'))
+  })
+
+  it('Permissões abre a tela do canal', async () => {
+    asUser('dono')
+    useChannelEditorStore.getState().open({ kind: 'channel-menu', serverId: 's1', channel: geral })
+    await render(<ChannelEditorHost />)
+    await fireEvent.press(screen.getByRole('menuitem', { name: 'Permissões' }))
+    expect(mockPush).toHaveBeenCalledWith('/servidor/s1/permissoes/canal/c1')
   })
 })
