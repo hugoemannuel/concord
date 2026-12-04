@@ -39,6 +39,8 @@ export const Perm = {
 } as const
 
 /** Soma de todas as permissões conhecidas (dono e ADMINISTRATOR). */
+export type PermName = keyof typeof Perm
+
 export const ALL_PERMISSIONS: number = Object.values(Perm).reduce<number>((sum, bit) => sum | bit, 0) >>> 0
 
 /**
@@ -273,4 +275,10 @@ const PERMISSION_ERROR_MESSAGES: Record<string, string> = {
 export function permissionError(code: string | undefined, fallback = 'Algo deu errado'): string {
   if (!code) return fallback
   return PERMISSION_ERROR_MESSAGES[code] ?? fallback
+}
+
+/** "#rrggbb" do seletor de cor para o número do cargo (inválido = null). */
+export function parseColorCss(css: string): number | null {
+  const match = /^#?([0-9a-f]{6})$/i.exec(css.trim())
+  return match ? parseInt(match[1], 16) : null
 }

@@ -14,8 +14,13 @@ import { BanSheet } from '../moderation/BanSheet'
 import { KickSheet } from '../moderation/KickSheet'
 import type { ModerationTarget, NicknameTarget } from '../moderation/moderationTarget'
 import { NicknameSheet } from '../moderation/NicknameSheet'
+import { MemberRoles } from '../roles/MemberRoles'
+import { Perm, type Role } from '../../lib/permissions'
+import { assignableRoles } from '../../lib/roleList'
+import { useServerRolesStore } from '../../store/serverRolesStore'
 
 const NONE: ServerMember[] = []
+const NO_ROLES: Role[] = []
 type Dialog = { kind: 'kick' | 'ban'; target: ModerationTarget } | { kind: 'nickname'; target: NicknameTarget } | null
 
 // Nome no servidor (apelido, senão o de exibição); a busca acha pelos três.
@@ -35,10 +40,13 @@ interface RowProps {
   isOwner: boolean
   access: MemberRowAccess
   onAsk: (kind: 'kick' | 'ban' | 'nickname') => void
+  serverId: string
+  roles: Role[]
+  assignable: Role[]
 }
 
 /** Uma linha: avatar, nome (com a coroa do dono), o @ e Apelido/Expulsar/Banir, cada um só para quem pode. */
-function MemberRow({ member, isOwner, access, onAsk }: RowProps) {
+function MemberRow({ member, isOwner, access, onAsk, serverId, roles, assignable }: RowProps) {
   const name = nameOf(member)
   const hasActions = access.nickname || access.kick || access.ban
   return (
@@ -55,6 +63,7 @@ function MemberRow({ member, isOwner, access, onAsk }: RowProps) {
           {member.username ? <Text style={styles.username}>@{member.username}</Text> : null}
         </View>
       </View>
+      <MemberRoles serverId={serverId} userId={member.user_id} name={name} roles={roles} memberRoleIds={member.role_ids} assignable={assignable} editable={access.editRoles} />
       {hasActions ? (
         <View style={styles.actions}>
           {access.nickname ? <RowButton text="Apelido" label={`Apelido de ${name}`} onPress={() => onAsk('nickname')} /> : null}
@@ -73,11 +82,13 @@ function ModerationDialog({ dialog, onClose }: { dialog: Dialog; onClose: () => 
   return dialog.kind === 'nickname' ? <NicknameSheet target={dialog.target} onClose={onClose} /> : null
 }
 
-/** Membros do servidor: busca e a moderação de cada um, respeitando a hierarquia (cargos ficam na seção Cargos). */
+/** Membros do servidor: busca, os cargos e a moderação de cada um, respeitando a hierarquia. */
 export function MembersSection({ serverId, access }: { serverId: string; access: ServerAccess }) {
   const members = useServerMembersStore((s) => s.byServer[serverId] ?? NONE)
   const ownerId = useServersStore((s) => s.servers.find((sv) => sv.id === serverId)?.owner_id)
   const meId = useAuthStore((s) => s.user?.id)
+  const roles = useServerRolesStore((s) => s.byServer[serverId] ?? NO_ROLES)
+  const assignable = assignableRoles(roles, { isOwner: access.isOwner, actorHighest: access.highest, canManageRoles: access.can(Perm.MANAGE_ROLES) })
   const [query, setQuery] = useState('')
   const [dialog, setDialog] = useState<Dialog>(null)
   const term = query.trim().toLowerCase()
@@ -95,7 +106,7 @@ export function MembersSection({ serverId, access }: { serverId: string; access:
       <Text style={styles.count}>Membros — {shown.length}</Text>
       <View style={styles.list}>
         {shown.map((m) => (
-          <MemberRow key={m.user_id} member={m} isOwner={m.user_id === ownerId} access={memberRowAccess(access, m.user_id)} onAsk={(kind) => ask(m, kind)} />
+          <MemberRow key={m.user_id} member={m} isOwner={m.user_id === ownerId} access={memberRowAccess(access, m.user_id)} onAsk={(kind) => ask(m, kind)} serverId={serverId} roles={roles} assignable={assignable} />
         ))}
         {shown.length === 0 ? <Text style={styles.empty}>Ninguém encontrado.</Text> : null}
       </View>

@@ -9,6 +9,8 @@ import type { Role } from '../lib/permissions'
 interface ServerRolesState {
   byServer: Record<string, Role[]>
   load: (serverId: string) => Promise<void>
+  /** A lista nova depois de criar, editar, apagar ou reordenar (ver lib/roleActions). */
+  setRoles: (serverId: string, roles: Role[]) => void
   reset: () => void
 }
 
@@ -22,5 +24,6 @@ export const useServerRolesStore = create<ServerRolesState>()((set) => ({
       // Sem os cargos, o chat mostra só as ações da própria mensagem; o servidor decide o resto.
     }
   },
+  setRoles: (serverId, roles) => set((s) => ({ byServer: { ...s.byServer, [serverId]: roles } })),
   reset: () => set({ byServer: {} })
 }))
