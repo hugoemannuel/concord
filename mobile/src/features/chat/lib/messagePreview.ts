@@ -1,12 +1,13 @@
 import type { Message } from '../api/messages'
+import { stripMarkdown } from './markdown/stripMarkdown'
 
 type PreviewSource = Pick<Message, 'content'> & Partial<Pick<Message, 'sticker' | 'deleted_sticker_name' | 'gif_url' | 'attachments'>>
 
 const KIND_LABEL = { image: 'Imagem', video: 'Vídeo', audio: 'Áudio' } as const
 
-/** Prévia de uma linha da mensagem (resposta, barra "Respondendo a"): o texto ou o que ela leva. */
+/** Prévia de uma linha da mensagem (resposta, barra "Respondendo a"): o texto sem Markdown ou o que ela leva. */
 export function messagePreview(message: PreviewSource): string {
-  const text = message.content.replace(/\s+/g, ' ').trim()
+  const text = stripMarkdown(message.content).replace(/\s+/g, ' ').trim()
   if (text) return text
   if (message.sticker) return `Figurinha :${message.sticker.name}:`
   if (message.deleted_sticker_name) return `Figurinha :${message.deleted_sticker_name}:`

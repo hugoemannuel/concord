@@ -13,6 +13,9 @@ import { MediaPickerSheet } from './MediaPickerSheet'
 import { IconButton } from '../../../shared/ui/IconButton'
 import type { EditOutcome } from '../hooks/useMessageActions'
 import { ComposerContextBar, type ComposerContext } from './ComposerContextBar'
+import { useComposerText } from '../hooks/useComposerText'
+import type { MentionDirectory } from '../lib/mentionDirectory'
+import { MentionSuggestions } from './MentionSuggestions'
 
 interface ComposerProps {
   /** Texto do campo (e rótulo para leitor de tela), ex.: "Mensagem para #geral". */
@@ -30,12 +33,21 @@ interface ComposerProps {
   /** Editando: o texto da mensagem entra no campo e o botão salva a edição. */
   editing?: { id: string; content: string } | null
   onSubmitEdit?: (text: string) => Promise<EditOutcome>
+  /** Quem dá para mencionar com "@" (e se posso @all/@here). Sem isso o "@" não sugere ninguém. */
+  mentions?: { directory: MentionDirectory; canMentionEveryone: boolean }
+}
+
+/** Anexos prontos e cargos mencionados, só o que existe (sem extra = mensagem só de texto). */
+function sendExtras(attachmentIds: string[], mentionRoleIds: string[]): ExtraMessageData | undefined {
+  if (!attachmentIds.length && !mentionRoleIds.length) return undefined
+  return { ...(attachmentIds.length ? { attachmentIds } : {}), ...(mentionRoleIds.length ? { mentionRoleIds } : {}) }
 }
 
 /** Campo de envio do chat: texto, botão Enviar e aviso de falha (o texto volta ao campo). */
-export function Composer({ label, room, onSend, serverId, forbiddenNotice, context, onCancelContext, editing, onSubmitEdit }: ComposerProps) {
+export function Composer({ label, room, onSend, serverId, forbiddenNotice, context, onCancelContext, editing, onSubmitEdit, mentions }: ComposerProps) {
   const online = useNetworkStore((s) => s.online)
-  const [text, setText] = useState('')
+  const composerText = useComposerText({ room, directory: mentions?.directory, canMentionEveryone: mentions?.canMentionEveryone })
+  const { text, replace: setText } = composerText
   const input = useRef<TextInputInstance>(null)
   useEditDraft(editing, setText)
   useFocusOnContext(context, input)
@@ -53,10 +65,10 @@ export function Composer({ label, room, onSend, serverId, forbiddenNotice, conte
     setSending(true)
     setNotice(null)
     const { readyIds } = draftStatus(drafts)
-    const outcome = await onSend(text, readyIds.length ? { attachmentIds: readyIds } : undefined)
+    const outcome = await onSend(text, sendExtras(readyIds, composerText.roleIdsFor(text)))
     setSending(false)
     if (outcome === 'ok') {
-      setText('')
+      composerText.sent()
       clear()
     } else setNotice(sendNotice(outcome, forbiddenNotice))
   }
@@ -69,6 +81,12 @@ export function Composer({ label, room, onSend, serverId, forbiddenNotice, conte
     setSending(false)
     if (outcome === 'failed') setNotice('Falha ao editar a mensagem.')
     if (outcome === 'empty') setNotice('A mensagem não pode ficar vazia.')
+  }
+
+  /** Depois de escolher no "@": o cursor vai para depois da menção (no próximo quadro, com o texto novo já no campo). */
+  function pickMention(caret: number | null): void {
+    if (caret === null) return
+    requestAnimationFrame(() => input.current?.setSelection?.(caret, caret))
   }
 
   /** GIF e figurinha vão na hora, como no desktop; o texto digitado fica no campo. */
@@ -89,6 +107,7 @@ export function Composer({ label, room, onSend, serverId, forbiddenNotice, conte
         </Text>
       ))}
       {serverId && !editing ? <SlashSuggestions input={text} onPick={setText} /> : null}
+      <MentionSuggestions items={composerText.suggestions} onPick={(item) => pickMention(composerText.pick(item))} />
       {context && onCancelContext ? <ComposerContextBar context={context} onCancel={onCancelContext} /> : null}
       <ComposerAttachments drafts={drafts} onRemove={remove} />
       <View style={styles.row}>
@@ -100,7 +119,8 @@ export function Composer({ label, room, onSend, serverId, forbiddenNotice, conte
           placeholder={label}
           placeholderTextColor={colors.textFaint}
           value={text}
-          onChangeText={setText}
+          onChangeText={composerText.change}
+          onSelectionChange={(e) => composerText.select(e.nativeEvent.selection.end)}
           multiline
           style={styles.input}
         />

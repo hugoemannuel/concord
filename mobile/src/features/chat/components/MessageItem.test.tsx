@@ -123,6 +123,7 @@ describe('MessageItem', () => {
       openMenu: jest.fn(),
       toggleReaction: jest.fn(),
       addReaction: jest.fn(),
+      removeEmbeds: jest.fn(),
       jumpTo: jest.fn(),
       findMessage: () => undefined,
       ...over

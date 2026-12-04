@@ -4,7 +4,8 @@ import { Avatar } from '../../../shared/ui/Avatar'
 import { MessageAttachments } from './MessageAttachments'
 import { MessageGif } from './MessageGif'
 import { MessageSticker } from './MessageSticker'
-import { MessageText } from './MessageText'
+import { RichMessageText } from './markdown/RichMessageText'
+import { useMessageTextInfo } from './markdown/messageTextContext'
 import { dayLabelText, timeLabel } from '../lib/dayLabel'
 import type { GroupedMessage } from '../lib/messageGroups'
 import { isMaestroMessageKind } from '../../music/lib/music'
@@ -14,6 +15,7 @@ import { ForwardedFrame } from './ForwardedFrame'
 import { useMessageRow } from './messageRowContext'
 import { ReactionChips } from './ReactionChips'
 import { ReplyReference } from './ReplyReference'
+import { MessageEmbeds } from '../../linkpreview/components/MessageEmbeds'
 
 interface MessageItemProps {
   item: GroupedMessage
@@ -46,13 +48,15 @@ export function MessageItem({ item, timeZone, onOpenProfile }: MessageItemProps)
 function MessageRow({ item, name, timeZone, onOpenProfile }: { item: GroupedMessage; name: string; timeZone?: string; onOpenProfile?: (userId: string) => void }) {
   const { message, showHeader } = item
   const row = useMessageRow()
+  const text = useMessageTextInfo()
   const highlighted = row?.highlightedId === message.id
+  const mentioned = Boolean(text?.mentionsMe(message))
   return (
     <Pressable
       onLongPress={row ? () => row.openMenu(message) : undefined}
       delayLongPress={300}
       accessibilityHint={row ? 'Toque duas vezes e segure para ver as ações da mensagem' : undefined}
-      style={({ pressed }) => [showHeader && styles.withHeader, (pressed || highlighted) && styles.highlight]}
+      style={({ pressed }) => [showHeader && styles.withHeader, mentioned && styles.mentioned, (pressed || highlighted) && styles.highlight]}
     >
       {row ? <ReplyReference message={message} original={message.reply_to ? row.findMessage(message.reply_to.id) : undefined} onJump={row.jumpTo} /> : null}
       <View style={styles.row}>
@@ -90,15 +94,23 @@ function MessageRow({ item, name, timeZone, onOpenProfile }: { item: GroupedMess
 
 /** O conteúdo: texto (com "editada"), figurinha, GIF e anexos, dentro do selo de encaminhada quando for. */
 function MessageBody({ message }: { message: GroupedMessage['message'] }) {
+  const text = useMessageTextInfo()
+  const row = useMessageRow()
   return (
     <ForwardedFrame from={message.forwarded_from}>
       {message.content.trim() ? (
-        <MessageText content={message.content}>{message.edited_at ? <Text style={styles.edited}> (editada)</Text> : null}</MessageText>
+        <RichMessageText
+          message={message}
+          labels={text?.labels}
+          roleColors={text?.roleColors}
+          suffix={message.edited_at ? <Text style={styles.edited}> (editada)</Text> : undefined}
+        />
       ) : null}
       {message.sticker ? <MessageSticker sticker={message.sticker} /> : null}
       {message.deleted_sticker_name ? <Text style={styles.deletedSticker}>:{message.deleted_sticker_name}:</Text> : null}
       {message.gif_url ? <MessageGif gifUrl={message.gif_url} metadata={message.gif_metadata} /> : null}
       {message.attachments?.length ? <MessageAttachments attachments={message.attachments} /> : null}
+      <MessageEmbeds message={message} onRemove={row && row.meId === message.author_id ? row.removeEmbeds : undefined} />
     </ForwardedFrame>
   )
 }
@@ -108,6 +120,8 @@ const styles = StyleSheet.create({
   withHeader: { marginTop: spacing.md },
   // Em destaque (segurando, menu aberto, respondendo, editando): o fundo do hover do desktop.
   highlight: { backgroundColor: 'rgba(255,255,255,0.04)' },
+  // Mencionou você (@nick, resposta, @all, cargo): a faixa amarela do desktop.
+  mentioned: { borderLeftWidth: 2, borderLeftColor: colors.yellow, backgroundColor: 'rgba(240,178,50,0.1)' },
   gutter: { width: 40, marginRight: spacing.md },
   body: { flex: 1 },
   head: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },

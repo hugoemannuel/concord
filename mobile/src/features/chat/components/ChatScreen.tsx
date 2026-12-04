@@ -13,6 +13,8 @@ import { Composer } from './Composer'
 import { MessageActionsLayer } from './MessageActionsLayer'
 import { MessageList } from './MessageList'
 import { MessageRowContext } from './messageRowContext'
+import { MessageTextContext } from './markdown/messageTextContext'
+import { TypingIndicator } from './TypingIndicator'
 
 export type ChatVariant = 'channel' | 'dm' | 'group'
 
@@ -53,7 +55,7 @@ export function ChatScreen({ variant, id, title, serverId, peerId, onOpenProfile
   }, [target, id, serverId])
 
   const { messages, status, hasMore, loadMore, send, retry, patchMessage, dropMessage } = useRoomMessages({ kind: target, id })
-  const { meId, permissions, actions, listRef, rowActions, composer } = useChatActions({ target: { kind: target, id }, serverId, messages, send, patchMessage, dropMessage })
+  const { meId, permissions, actions, listRef, rowActions, textInfo, typingNames, composer } = useChatActions({ target: { kind: target, id }, serverId, messages, send, patchMessage, dropMessage })
   // O layout do app tem paddingTop (área segura): o KeyboardAvoidingView mede a posição relativa ao pai
   // e não a conta, então sem este deslocamento o campo de envio ficava atrás do teclado.
   const { top } = useSafeAreaInsets()
@@ -71,16 +73,18 @@ export function ChatScreen({ variant, id, title, serverId, peerId, onOpenProfile
         onOpenMembers={membersServer ? () => setMembersOpen(true) : undefined}
       />
       <MessageRowContext.Provider value={rowActions}>
-        <MessageList
-          listRef={listRef}
-          messages={messages}
-          status={status}
-          hasMore={hasMore}
-          onLoadMore={() => void loadMore()}
-          onRetry={() => void retry()}
-          onOpenProfile={onOpenProfile}
-          maestro={target === 'channel' ? { room: `channel:${id}`, serverId: serverId ?? null } : undefined}
-        />
+        <MessageTextContext.Provider value={textInfo}>
+          <MessageList
+            listRef={listRef}
+            messages={messages}
+            status={status}
+            hasMore={hasMore}
+            onLoadMore={() => void loadMore()}
+            onRetry={() => void retry()}
+            onOpenProfile={onOpenProfile}
+            maestro={target === 'channel' ? { room: `channel:${id}`, serverId: serverId ?? null } : undefined}
+          />
+        </MessageTextContext.Provider>
       </MessageRowContext.Provider>
       {membersOpen && membersServer ? (
         <MembersSheet
@@ -92,6 +96,7 @@ export function ChatScreen({ variant, id, title, serverId, peerId, onOpenProfile
           }}
         />
       ) : null}
+      <TypingIndicator names={typingNames} />
       <Composer
         label={label(title)}
         room={`${target}:${id}`}

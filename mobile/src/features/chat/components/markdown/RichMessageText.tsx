@@ -1,0 +1,29 @@
+import { useMemo, type ReactNode } from 'react'
+import { View } from 'react-native'
+import type { Message } from '../../api/messages'
+import { parseBlocks } from '../../lib/markdown/parseBlocks'
+import type { MentionLabels } from '../../lib/mentions'
+import { MarkdownBlocks } from './MarkdownBlocks'
+import type { RichTextOptions } from './richTextOptions'
+
+interface RichMessageTextProps {
+  message: Pick<Message, 'content' | 'mention_everyone' | 'mention_roles'>
+  labels?: MentionLabels
+  roleColors?: Record<string, string | undefined>
+  /** O "(editada)", no fim do último bloco de texto. */
+  suffix?: ReactNode
+}
+
+/** Texto da mensagem com o Markdown do desktop (o mesmo leitor), links, menções e emojis personalizados. */
+export function RichMessageText({ message, labels, roleColors, suffix }: RichMessageTextProps) {
+  const blocks = useMemo(() => parseBlocks(message.content), [message.content])
+  const opts = useMemo<RichTextOptions>(
+    () => ({ everyone: message.mention_everyone ?? null, mentionRoles: message.mention_roles ?? undefined, mentionLabels: labels, roleColors }),
+    [message.mention_everyone, message.mention_roles, labels, roleColors]
+  )
+  return (
+    <View>
+      <MarkdownBlocks blocks={blocks} opts={opts} suffix={suffix} />
+    </View>
+  )
+}
