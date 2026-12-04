@@ -86,4 +86,15 @@ describe('ChannelList', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'BH RX, menu do servidor' }))
     expect(onOpenMenu).toHaveBeenCalled()
   })
+
+  it('segurar canal e título de categoria abre os menus', async () => {
+    const onLongPressChannel = jest.fn()
+    const onLongPressCategory = jest.fn()
+    const layout = { categories: [{ id: 'jogos', name: 'Jogos', position: 0 }], channels: [{ channel_id: 'v1', category_id: 'jogos', position: 0 }] }
+    await render(<ChannelList {...base} channels={channels} layout={layout} onLongPressChannel={onLongPressChannel} onLongPressCategory={onLongPressCategory} />)
+    await fireEvent(screen.getByRole('button', { name: /^geral/ }), 'longPress')
+    expect(onLongPressChannel).toHaveBeenCalledWith(channels[0])
+    await fireEvent(screen.getByRole('button', { name: 'Categoria Jogos' }), 'longPress')
+    expect(onLongPressCategory).toHaveBeenCalledWith(layout.categories[0])
+  })
 })

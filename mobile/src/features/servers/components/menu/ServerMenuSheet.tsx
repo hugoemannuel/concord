@@ -16,6 +16,8 @@ import { serverDisplayName } from '../../lib/serverNames'
 import { useServerMembersStore } from '../../store/serverMembersStore'
 import { useAuthStore } from '../../../auth/store/authStore'
 import { NicknameSheet } from '../moderation/NicknameSheet'
+import { Perm } from '../../lib/permissions'
+import { useChannelEditorStore } from '../../store/channelEditorStore'
 import { useServersStore } from '../../store/serversStore'
 import { InviteSheet } from '../invite/InviteSheet'
 
@@ -74,6 +76,11 @@ export function ServerMenuSheet({ server, onClose }: { server: Server; onClose: 
       </ConfirmSheet>
     )
   }
+  const canManageChannels = access.can(Perm.MANAGE_CHANNELS)
+  const openEditor = (dialog: Parameters<ReturnType<typeof useChannelEditorStore.getState>['open']>[0]): void => {
+    onClose()
+    useChannelEditorStore.getState().open(dialog)
+  }
   const openSettings = (): void => {
     onClose()
     router.push(`/servidor/${server.id}/configuracoes`)
@@ -86,6 +93,8 @@ export function ServerMenuSheet({ server, onClose }: { server: Server; onClose: 
     <ModalSheet title={server.name} onClose={onClose}>
       <View accessibilityRole="menu" style={styles.list}>
         {canInvite ? <Item icon="person-add-outline" label="Convidar pessoas" tone="brand" onPress={() => setPanel('invite')} /> : null}
+        {canManageChannels ? <Item icon="add" label="Criar canal" onPress={() => openEditor({ kind: 'create-channel', serverId: server.id })} /> : null}
+        {canManageChannels ? <Item icon="folder-outline" label="Criar categoria" onPress={() => openEditor({ kind: 'create-category', serverId: server.id })} /> : null}
         {canNickname ? <Item icon="pencil-outline" label="Alterar apelido" onPress={() => setPanel('nickname')} /> : null}
         <Item icon="notifications-outline" label="Notificações do servidor" onPress={notifications} />
         {hasSettings ? <Item icon="settings-outline" label="Configurações do servidor" onPress={openSettings} /> : null}

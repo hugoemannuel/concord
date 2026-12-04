@@ -19,6 +19,10 @@ import { ChannelList } from './ChannelList'
 import { ServerRail } from './ServerRail'
 import { CreateServerSheet } from './CreateServerSheet'
 import { ServerMenuSheet } from './menu/ServerMenuSheet'
+import { ChannelEditorHost } from './editor/ChannelEditorHost'
+import { useChannelEditorStore } from '../store/channelEditorStore'
+import { useServerSettingsAccess } from '../hooks/useServerSettingsAccess'
+import { Perm } from '../lib/permissions'
 
 interface HomeScreenProps {
   onOpenChannel: (channel: Channel) => void
@@ -71,6 +75,8 @@ export function HomeScreen({ onOpenChannel, onOpenConversation, onOpenFriends, o
 
   const server = servers.find((s) => s.id === serverId)
   const voiceMembers = useVoiceRoster(serverId)
+  const canManageChannels = useServerSettingsAccess(server ? server.id : null).can(Perm.MANAGE_CHANNELS)
+  const openEditor = useChannelEditorStore((s) => s.open)
 
   return (
     <View style={styles.screen}>
@@ -97,6 +103,8 @@ export function HomeScreen({ onOpenChannel, onOpenConversation, onOpenFriends, o
               serverId={server.id}
               serverName={server.name}
               onOpenMenu={() => setDialog('menu')}
+              onLongPressChannel={(channel) => openEditor({ kind: 'channel-menu', serverId: server.id, channel })}
+              onLongPressCategory={canManageChannels ? (category) => openEditor({ kind: 'category-menu', serverId: server.id, category }) : undefined}
               channels={channelsByServer[server.id] ?? []}
               layout={layoutByServer[server.id]}
               error={channelsError[server.id] === true}
@@ -116,6 +124,7 @@ export function HomeScreen({ onOpenChannel, onOpenConversation, onOpenFriends, o
       <UserPanel onOpenSettings={onOpenSettings} onOpenProfile={onOpenProfile} />
       {dialog === 'menu' && server ? <ServerMenuSheet server={server} onClose={closeDialog} /> : null}
       {dialog === 'create' ? <CreateServerSheet onClose={closeDialog} onDone={select} /> : null}
+      <ChannelEditorHost />
     </View>
   )
 }
