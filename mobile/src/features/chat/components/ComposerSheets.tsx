@@ -1,0 +1,36 @@
+import type { CreatePollInput, ExtraMessageData } from '../api/messages'
+import type { PickedFile } from '../lib/attachments'
+import { AttachMenu } from './AttachMenu'
+import { CreatePollSheet } from './CreatePollSheet'
+import { MediaPickerSheet } from './MediaPickerSheet'
+
+/** Qual folha do campo está aberta: o "+" dos anexos, a enquete ou emojis/GIFs/figurinhas. */
+export type ComposerSheet = 'attach' | 'poll' | 'picker' | null
+
+interface ComposerSheetsProps {
+  sheet: ComposerSheet
+  setSheet: (sheet: ComposerSheet) => void
+  serverId?: string | null
+  onPicked: (files: PickedFile[]) => void
+  onCreatePoll?: (input: CreatePollInput) => Promise<void>
+  onEmoji: (emoji: string) => void
+  /** GIF e figurinha vão na hora (sem o texto do campo). */
+  onSendExtra: (extra: ExtraMessageData) => void
+}
+
+/** As folhas que abrem a partir do campo de envio. */
+export function ComposerSheets({ sheet, setSheet, serverId, onPicked, onCreatePoll, onEmoji, onSendExtra }: ComposerSheetsProps) {
+  const close = () => setSheet(null)
+  if (sheet === 'attach') return <AttachMenu onPicked={onPicked} onClose={close} onPoll={onCreatePoll ? () => setSheet('poll') : undefined} />
+  if (sheet === 'poll' && onCreatePoll) return <CreatePollSheet onCreate={onCreatePoll} onClose={close} />
+  if (sheet !== 'picker') return null
+  return (
+    <MediaPickerSheet
+      serverId={serverId}
+      onClose={close}
+      onSelectEmoji={onEmoji}
+      onSelectGif={(gif) => onSendExtra({ gifUrl: gif.url, gifMetadata: { width: gif.width, height: gif.height, preview_url: gif.preview_url } })}
+      onSelectSticker={(sticker) => onSendExtra({ stickerId: sticker.id })}
+    />
+  )
+}

@@ -16,6 +16,10 @@ import { useMessageRow } from './messageRowContext'
 import { ReactionChips } from './ReactionChips'
 import { ReplyReference } from './ReplyReference'
 import { MessageEmbeds } from '../../linkpreview/components/MessageEmbeds'
+import { PollCard } from './PollCard'
+import { DisappearingNotice } from '../../disappearing/components/DisappearingNotice'
+import { ExpiryMark } from '../../disappearing/components/ExpiryMark'
+import { ViewOnceMessage } from '../../viewOnce/components/ViewOnceMessage'
 
 interface MessageItemProps {
   item: GroupedMessage
@@ -39,7 +43,7 @@ export function MessageItem({ item, timeZone, onOpenProfile }: MessageItemProps)
           <View style={styles.line} />
         </View>
       ) : null}
-      <MessageRow item={item} name={name} timeZone={timeZone} onOpenProfile={onOpenProfile} />
+      {message.system_kind === 'disappearing' ? <DisappearingNotice message={message} /> : <MessageRow item={item} name={name} timeZone={timeZone} onOpenProfile={onOpenProfile} />}
     </View>
   )
 }
@@ -65,7 +69,9 @@ function MessageRow({ item, name, timeZone, onOpenProfile }: { item: GroupedMess
             <ProfileTap userId={message.author_id} label={name} onOpen={onOpenProfile}>
               <Avatar name={name} uri={message.author?.avatar_url} size={40} />
             </ProfileTap>
-          ) : null}
+          ) : (
+            <ExpiryMark expiresAt={message.expires_at} />
+          )}
         </View>
         <View style={styles.body}>
           {showHeader ? (
@@ -74,6 +80,7 @@ function MessageRow({ item, name, timeZone, onOpenProfile }: { item: GroupedMess
                 <Text style={styles.author}>{name}</Text>
               </ProfileTap>
               <Text style={styles.time}>{timeLabel(message.created_at, new Date(), timeZone)}</Text>
+              <ExpiryMark expiresAt={message.expires_at} />
             </View>
           ) : null}
           <MessageBody message={message} />
@@ -106,12 +113,37 @@ function MessageBody({ message }: { message: GroupedMessage['message'] }) {
           suffix={message.edited_at ? <Text style={styles.edited}> (editada)</Text> : undefined}
         />
       ) : null}
+      <MessageMedia message={message} />
+      <MessageEmbeds message={message} onRemove={row && row.meId === message.author_id ? row.removeEmbeds : undefined} />
+      <MessagePoll message={message} />
+    </ForwardedFrame>
+  )
+}
+
+/** Figurinha, GIF, anexos e a visualização única. */
+function MessageMedia({ message }: { message: GroupedMessage['message'] }) {
+  return (
+    <>
       {message.sticker ? <MessageSticker sticker={message.sticker} /> : null}
       {message.deleted_sticker_name ? <Text style={styles.deletedSticker}>:{message.deleted_sticker_name}:</Text> : null}
       {message.gif_url ? <MessageGif gifUrl={message.gif_url} metadata={message.gif_metadata} /> : null}
       {message.attachments?.length ? <MessageAttachments attachments={message.attachments} /> : null}
-      <MessageEmbeds message={message} onRemove={row && row.meId === message.author_id ? row.removeEmbeds : undefined} />
-    </ForwardedFrame>
+      {message.view_once ? <ViewOnceMessage message={message} /> : null}
+    </>
+  )
+}
+
+/** A enquete: autor ou moderação podem encerrar. */
+function MessagePoll({ message }: { message: GroupedMessage['message'] }) {
+  const row = useMessageRow()
+  if (!message.poll || !row) return null
+  return (
+    <PollCard
+      poll={message.poll}
+      canEnd={row.meId === message.author_id || row.canModerate}
+      onVote={(ids) => row.votePoll(message, ids)}
+      onEnd={() => row.endPoll(message)}
+    />
   )
 }
 
@@ -122,9 +154,9 @@ const styles = StyleSheet.create({
   highlight: { backgroundColor: 'rgba(255,255,255,0.04)' },
   // Mencionou você (@nick, resposta, @all, cargo): a faixa amarela do desktop.
   mentioned: { borderLeftWidth: 2, borderLeftColor: colors.yellow, backgroundColor: 'rgba(240,178,50,0.1)' },
-  gutter: { width: 40, marginRight: spacing.md },
+  gutter: { width: 40, marginRight: spacing.md, alignItems: 'center', paddingTop: 4 },
   body: { flex: 1 },
-  head: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
+  head: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   author: { color: colors.textStrong, fontSize: fontSize.md, fontWeight: '700' },
   time: { color: colors.textFaint, fontSize: fontSize.xs },
   deletedSticker: { color: colors.textMuted, fontSize: fontSize.md, lineHeight: 22 },

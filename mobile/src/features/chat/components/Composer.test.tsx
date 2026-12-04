@@ -70,6 +70,22 @@ describe('Composer', () => {
     expect(uploadAttachment).toHaveBeenCalledWith('channel:c1', picked, expect.any(Object))
   })
 
+  it('visualização única: só com a sala permitindo; ligada, vai no envio e desliga depois', async () => {
+    jest.mocked(pickDocuments).mockResolvedValue([picked])
+    jest.mocked(uploadAttachment).mockResolvedValue(uploaded as never)
+    const onSend = jest.fn().mockResolvedValue('ok')
+    const view = await setup(onSend)
+    await attach('Arquivos')
+    await screen.findByText('a.png')
+    expect(screen.queryByRole('switch', { name: 'Visualização única' })).toBeNull()
+    await view.rerender(<Composer label="Mensagem para #geral" room="channel:c1" onSend={onSend} viewOnceAllowed />)
+    await fireEvent.press(screen.getByRole('switch', { name: 'Visualização única' }))
+    expect(screen.getByRole('switch', { name: 'Visualização única' })).toBeChecked()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Enviar' })).toBeEnabled())
+    await press()
+    await waitFor(() => expect(onSend).toHaveBeenCalledWith('', { attachmentIds: ['att1'], viewOnce: true }))
+  })
+
   it('anexo subindo: o botão Enviar espera; remover tira o anexo', async () => {
     jest.mocked(pickFromGallery).mockResolvedValue([picked])
     jest.mocked(uploadAttachment).mockImplementation(() => new Promise(() => {}))
@@ -154,11 +170,15 @@ describe('Composer', () => {
     await waitFor(() => expect(screen.getByLabelText('Mensagem para #geral').props.value).toBe(''))
   })
 
-  it('campo vazio: botão desativado', async () => {
+  it('campo vazio: o microfone fica no lugar do Enviar; com texto, volta o Enviar', async () => {
     await setup(jest.fn())
-    expect(screen.getByRole('button', { name: 'Enviar' })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Enviar' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Gravar áudio' })).toBeOnTheScreen()
     await type('   ')
-    expect(screen.getByRole('button', { name: 'Enviar' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Gravar áudio' })).toBeOnTheScreen()
+    await type('oi')
+    expect(screen.getByRole('button', { name: 'Enviar' })).toBeEnabled()
+    expect(screen.queryByRole('button', { name: 'Gravar áudio' })).toBeNull()
   })
 
   it('falha: o texto volta ao campo e aparece o aviso', async () => {

@@ -3,19 +3,22 @@ import { Pressable, StyleSheet, Text, TextInput, View, type TextInputInstance } 
 import { useNetworkStore } from '../../../shared/store/networkStore'
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
 import { useAttachmentDraft } from '../hooks/useAttachmentDraft'
-import { canSubmit, draftStatus } from '../lib/attachments'
-import { AttachMenu } from './AttachMenu'
+import { canSubmit, draftStatus, type DraftAttachment } from '../lib/attachments'
 import { ComposerAttachments } from './ComposerAttachments'
 import type { ExtraMessageData } from '../api/messages'
 import { sendNotice, type SendOutcome } from '../lib/sendOutcome'
 import { SlashSuggestions } from '../../music/components/SlashSuggestions'
-import { MediaPickerSheet } from './MediaPickerSheet'
 import { IconButton } from '../../../shared/ui/IconButton'
 import type { EditOutcome } from '../hooks/useMessageActions'
 import { ComposerContextBar, type ComposerContext } from './ComposerContextBar'
 import { useComposerText } from '../hooks/useComposerText'
 import type { MentionDirectory } from '../lib/mentionDirectory'
 import { MentionSuggestions } from './MentionSuggestions'
+import { ComposerSheets, type ComposerSheet } from './ComposerSheets'
+import { VoiceRecordSlot } from './VoiceRecordSlot'
+import { useVoiceSend } from '../hooks/useVoiceSend'
+import { useViewOnceDraft } from '../../viewOnce/hooks/useViewOnceDraft'
+import type { CreatePollInput } from '../api/messages'
 
 interface ComposerProps {
   /** Texto do campo (e rótulo para leitor de tela), ex.: "Mensagem para #geral". */
@@ -35,16 +38,31 @@ interface ComposerProps {
   onSubmitEdit?: (text: string) => Promise<EditOutcome>
   /** Quem dá para mencionar com "@" (e se posso @all/@here). Sem isso o "@" não sugere ninguém. */
   mentions?: { directory: MentionDirectory; canMentionEveryone: boolean }
+  /** Criar enquete pelo menu "+". */
+  onCreatePoll?: (input: CreatePollInput) => Promise<void>
+  /** A sala aceita visualização única (DM e grupo sempre; canal só com ela liberada). */
+  viewOnceAllowed?: boolean
 }
 
-/** Anexos prontos e cargos mencionados, só o que existe (sem extra = mensagem só de texto). */
-function sendExtras(attachmentIds: string[], mentionRoleIds: string[]): ExtraMessageData | undefined {
+/** Anexos prontos, cargos mencionados e a visualização única, só o que existe (sem extra = mensagem só de texto). */
+function sendExtras(attachmentIds: string[], mentionRoleIds: string[], viewOnce = false): ExtraMessageData | undefined {
   if (!attachmentIds.length && !mentionRoleIds.length) return undefined
-  return { ...(attachmentIds.length ? { attachmentIds } : {}), ...(mentionRoleIds.length ? { mentionRoleIds } : {}) }
+  return { ...(attachmentIds.length ? { attachmentIds } : {}), ...(mentionRoleIds.length ? { mentionRoleIds } : {}), ...(viewOnce ? { viewOnce } : {}) }
+}
+
+/** Estado dos botões: dá para enviar, dá para tocar no Enviar/Salvar e se o microfone fica no lugar do Enviar. */
+export function composerButtons(o: { editing: boolean; online: boolean; sending: boolean; text: string; drafts: DraftAttachment[] }) {
+  const canSend = o.online && !o.sending && canSubmit(o.text, o.drafts)
+  return {
+    canSend,
+    canPress: o.editing ? o.online && !o.sending : canSend,
+    // Nada para mandar: o microfone fica no lugar do Enviar (como no app do Discord e no WhatsApp).
+    showMic: !o.editing && !o.text.trim() && o.drafts.length === 0
+  }
 }
 
 /** Campo de envio do chat: texto, botão Enviar e aviso de falha (o texto volta ao campo). */
-export function Composer({ label, room, onSend, serverId, forbiddenNotice, context, onCancelContext, editing, onSubmitEdit, mentions }: ComposerProps) {
+export function Composer({ label, room, onSend, serverId, forbiddenNotice, context, onCancelContext, editing, onSubmitEdit, mentions, onCreatePoll, viewOnceAllowed = false }: ComposerProps) {
   const online = useNetworkStore((s) => s.online)
   const composerText = useComposerText({ room, directory: mentions?.directory, canMentionEveryone: mentions?.canMentionEveryone })
   const { text, replace: setText } = composerText
@@ -53,11 +71,12 @@ export function Composer({ label, room, onSend, serverId, forbiddenNotice, conte
   useFocusOnContext(context, input)
   const [sending, setSending] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
-  const [pickerOpen, setPickerOpen] = useState(false)
-  const [attachOpen, setAttachOpen] = useState(false)
+  const [sheet, setSheet] = useState<ComposerSheet>(null)
   const { drafts, errors, addFiles, remove, clear } = useAttachmentDraft(room)
-  const canSend = online && !sending && canSubmit(text, drafts)
-  const canPress = editing ? online && !sending : canSend
+  const { canSend, canPress, showMic } = composerButtons({ editing: Boolean(editing), online, sending, text, drafts })
+  const voice = useVoiceSend(room, onSend, forbiddenNotice)
+  const viewOnce = useViewOnceDraft(room, drafts, viewOnceAllowed)
+  const viewOnceControl = viewOnce.allowed ? { on: viewOnce.viewOnce, onToggle: viewOnce.toggle } : null
 
   async function submit(): Promise<void> {
     if (editing && onSubmitEdit) return saveEdit(onSubmitEdit)
@@ -65,11 +84,12 @@ export function Composer({ label, room, onSend, serverId, forbiddenNotice, conte
     setSending(true)
     setNotice(null)
     const { readyIds } = draftStatus(drafts)
-    const outcome = await onSend(text, sendExtras(readyIds, composerText.roleIdsFor(text)))
+    const outcome = await onSend(text, sendExtras(readyIds, composerText.roleIdsFor(text), viewOnce.viewOnce))
     setSending(false)
     if (outcome === 'ok') {
       composerText.sent()
       clear()
+      viewOnce.reset()
     } else setNotice(sendNotice(outcome, forbiddenNotice))
   }
 
@@ -99,6 +119,20 @@ export function Composer({ label, room, onSend, serverId, forbiddenNotice, conte
     setNotice(sendNotice(outcome, forbiddenNotice))
   }
 
+  const field = (
+    <TextInput
+      ref={input}
+      accessibilityLabel={label}
+      placeholder={label}
+      placeholderTextColor={colors.textFaint}
+      value={text}
+      onChangeText={composerText.change}
+      onSelectionChange={(e) => composerText.select(e.nativeEvent.selection.end)}
+      multiline
+      style={styles.input}
+    />
+  )
+
   return (
     <View style={styles.container}>
       {[notice, ...errors].filter(Boolean).map((e) => (
@@ -109,35 +143,24 @@ export function Composer({ label, room, onSend, serverId, forbiddenNotice, conte
       {serverId && !editing ? <SlashSuggestions input={text} onPick={setText} /> : null}
       <MentionSuggestions items={composerText.suggestions} onPick={(item) => pickMention(composerText.pick(item))} />
       {context && onCancelContext ? <ComposerContextBar context={context} onCancel={onCancelContext} /> : null}
-      <ComposerAttachments drafts={drafts} onRemove={remove} />
+      <ComposerAttachments drafts={drafts} onRemove={remove} viewOnce={viewOnceControl} />
       <View style={styles.row}>
-        {editing ? null : <IconButton icon="add-circle-outline" label="Anexar arquivo" onPress={() => setAttachOpen(true)} />}
-        <IconButton icon="happy-outline" label="Emojis, GIFs e figurinhas" onPress={() => setPickerOpen(true)} />
-        <TextInput
-          ref={input}
-          accessibilityLabel={label}
-          placeholder={label}
-          placeholderTextColor={colors.textFaint}
-          value={text}
-          onChangeText={composerText.change}
-          onSelectionChange={(e) => composerText.select(e.nativeEvent.selection.end)}
-          multiline
-          style={styles.input}
-        />
-        <SendButton editing={Boolean(editing)} disabled={!canPress} onPress={() => void submit()} />
+        {editing ? null : <IconButton icon="add-circle-outline" label="Anexar arquivo" onPress={() => setSheet('attach')} />}
+        <IconButton icon="happy-outline" label="Emojis, GIFs e figurinhas" onPress={() => setSheet('picker')} />
+        <VoiceRecordSlot showMic={showMic} disabled={!online || voice.sendingVoice} onRecorded={(file) => void voice.sendVoice(file).then(setNotice)}>
+          {field}
+        </VoiceRecordSlot>
+        {showMic ? null : <SendButton editing={Boolean(editing)} disabled={!canPress} onPress={() => void submit()} />}
       </View>
-      {attachOpen ? <AttachMenu onPicked={addFiles} onClose={() => setAttachOpen(false)} /> : null}
-      {pickerOpen ? (
-        <MediaPickerSheet
-          serverId={serverId}
-          onClose={() => setPickerOpen(false)}
-          onSelectEmoji={(emoji) => setText((t) => t + emoji)}
-          onSelectGif={(gif) =>
-            void sendExtra({ gifUrl: gif.url, gifMetadata: { width: gif.width, height: gif.height, preview_url: gif.preview_url } })
-          }
-          onSelectSticker={(sticker) => void sendExtra({ stickerId: sticker.id })}
-        />
-      ) : null}
+      <ComposerSheets
+        sheet={sheet}
+        setSheet={setSheet}
+        serverId={serverId}
+        onPicked={addFiles}
+        onCreatePoll={onCreatePoll}
+        onEmoji={(emoji) => setText((t) => t + emoji)}
+        onSendExtra={(extra) => void sendExtra(extra)}
+      />
     </View>
   )
 }

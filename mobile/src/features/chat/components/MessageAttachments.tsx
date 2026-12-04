@@ -5,6 +5,7 @@ import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/th
 import type { Attachment } from '../api/messages'
 import { useMediaSrc } from '../hooks/useMediaSrc'
 import { fitMedia, formatBytes, splitAttachments } from '../lib/attachments'
+import { AudioPlayer } from './AudioPlayer'
 import { MediaLightbox } from './MediaLightbox'
 
 // No celular a caixa nunca passa da largura útil da conversa.
@@ -68,7 +69,7 @@ function FileAttachment({ attachment }: { attachment: Attachment }) {
   )
 }
 
-/** Anexos de uma mensagem: imagens lado a lado, vídeos e áudios um por linha. */
+/** Anexos de uma mensagem: imagens lado a lado, vídeos um por linha e áudios no tocador (como no desktop). */
 export function MessageAttachments({ attachments }: { attachments: Attachment[] }) {
   const { visual, audios } = splitAttachments(attachments)
   const images = visual.filter((a) => a.kind === 'image')
@@ -82,9 +83,12 @@ export function MessageAttachments({ attachments }: { attachments: Attachment[] 
           ))}
         </View>
       ) : null}
-      {[...videos, ...audios].map((a) => (
+      {videos.map((a) => (
         <FileAttachment key={a.id} attachment={a} />
       ))}
+      {audios.map((a) =>
+        a.kind === 'audio' ? <AudioPlayer key={a.id} attachment={a} /> : <FileAttachment key={a.id} attachment={a} />
+      )}
     </View>
   )
 }
