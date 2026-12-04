@@ -16,6 +16,7 @@ import { useMessageRow } from './messageRowContext'
 import { ReactionChips } from './ReactionChips'
 import { ReplyReference } from './ReplyReference'
 import { MessageEmbeds } from '../../linkpreview/components/MessageEmbeds'
+import { MessageInviteEmbeds } from '../../servers/components/invite/MessageInviteEmbeds'
 import { PollCard } from './PollCard'
 import { DisappearingNotice } from '../../disappearing/components/DisappearingNotice'
 import { ExpiryMark } from '../../disappearing/components/ExpiryMark'
@@ -115,6 +116,7 @@ function MessageBody({ message }: { message: GroupedMessage['message'] }) {
       ) : null}
       <MessageMedia message={message} />
       <MessageEmbeds message={message} onRemove={row && row.meId === message.author_id ? row.removeEmbeds : undefined} />
+      {message.content ? <MessageInviteEmbeds content={message.content} authorId={message.author_id} /> : null}
       <MessagePoll message={message} />
     </ForwardedFrame>
   )
