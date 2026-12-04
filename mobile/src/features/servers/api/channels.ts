@@ -1,4 +1,5 @@
 import { request } from '../../../shared/api/client'
+import type { ChannelOverwrite } from '../lib/permissions'
 
 export type ChannelType = 'text' | 'voice'
 
@@ -10,6 +11,8 @@ export interface Channel {
   /** Ordem por tipo (texto ou voz), a dos apps antigos; a da barra vem da organização. */
   position?: number
   is_system?: boolean
+  /** Sobrescritas de permissão do canal (o app calcula o que a pessoa pode, como o desktop). */
+  overwrites?: ChannelOverwrite[] | null
   created_by: string
   created_at: string
   updated_at: string

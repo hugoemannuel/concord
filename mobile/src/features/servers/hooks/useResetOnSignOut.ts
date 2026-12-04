@@ -7,8 +7,10 @@ import { useFriendsStore } from '../../friends/store/friendsStore'
 import { usePresenceStore } from '../../friends/store/presenceStore'
 import { useBadgeStore } from '../../levels/store/badgeStore'
 import { useLevelStore } from '../../levels/store/levelStore'
+import { useMessageFavoritesStore } from '../../messageFavorites/store/messageFavoritesStore'
 import { useProfileCardStore } from '../../profile/store/profileCardStore'
 import { useSelectedServerStore } from '../store/selectedServerStore'
+import { useServerRolesStore } from '../store/serverRolesStore'
 import { useServersStore } from '../store/serversStore'
 
 /** Ao sair da conta, apaga servidores, canais, conversas, amigos, presença, não lidas, cartões de perfil e a seleção: nada vaza para a próxima conta. */
@@ -17,6 +19,8 @@ export function useResetOnSignOut(): void {
   useEffect(() => {
     if (!signedOut) return
     useServersStore.getState().reset()
+    useServerRolesStore.getState().reset()
+    useMessageFavoritesStore.getState().reset()
     useConversationsStore.getState().reset()
     usePresenceStore.getState().reset()
     useFriendsStore.getState().reset()

@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { BadgesModal } from '../../src/features/levels/components/BadgesModal'
 import { colors } from '../../src/shared/theme/tokens'
 import { OfflineBanner } from '../../src/shared/ui/OfflineBanner'
+import { ToastHost } from '../../src/shared/ui/ToastHost'
 
 // Coluna única como o app web/desktop (ADR 0007): a lista é a tela principal e o canal abre por cima.
 export default function AppLayout() {
@@ -13,6 +14,7 @@ export default function AppLayout() {
       <OfflineBanner />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bgPrimary } }} />
       <BadgesModal />
+      <ToastHost />
     </View>
   )
 }

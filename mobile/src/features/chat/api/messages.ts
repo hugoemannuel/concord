@@ -47,12 +47,31 @@ export interface ForwardedFrom {
   created_at: string
 }
 
+/** A mensagem respondida, resumida (o servidor manda junto). */
+export interface ReplyPreview {
+  id: string
+  author_id: string
+  author?: MessageAuthor
+  content: string
+}
+
+/** Uma reação: o emoji (ou :nome: de emoji do servidor), quantos e quem reagiu. */
+export interface ReactionSummary {
+  emoji: string
+  count: number
+  user_ids: string[]
+}
+
 export interface Message {
   id: string
   author_id: string
   author?: MessageAuthor
   channel_id?: string | null
   conversation_id?: string | null
+  reply_to_id?: string | null
+  /** Resumo da respondida; ausente com reply_to_id = a original foi excluída. */
+  reply_to?: ReplyPreview | null
+  reactions?: ReactionSummary[] | null
   content: string
   /** Mensagem do próprio servidor (o Maestro escreve como "music" e "music_commands"). */
   system_kind?: string | null
@@ -70,6 +89,8 @@ export interface Message {
   created_at: string
   /** Quando o autor editou o texto pela última vez; ausente = nunca editada. */
   edited_at?: string | null
+  /** Quando foi fixada no canal; ausente = não fixada. */
+  pinned_at?: string | null
   /** Mensagem encaminhada: de onde ela veio (o conteúdo é o da original). */
   forwarded_from?: ForwardedFrom | null
 }
@@ -89,13 +110,16 @@ export interface ExtraMessageData {
   stickerId?: string | null
   gifUrl?: string | null
   gifMetadata?: GifMetadata | null
+  /** Responde a esta mensagem. */
+  replyToId?: string | null
 }
 
 const extraBody = (extra?: ExtraMessageData) => ({
   ...(extra?.attachmentIds?.length ? { attachment_ids: extra.attachmentIds } : {}),
   ...(extra?.stickerId ? { sticker_id: extra.stickerId } : {}),
   ...(extra?.gifUrl ? { gif_url: extra.gifUrl } : {}),
-  ...(extra?.gifMetadata ? { gif_metadata: extra.gifMetadata } : {})
+  ...(extra?.gifMetadata ? { gif_metadata: extra.gifMetadata } : {}),
+  ...(extra?.replyToId ? { reply_to_id: extra.replyToId } : {})
 })
 
 /** Resposta a um comando do bot (ex.: "/play"): o servidor trata o comando e não cria mensagem. */

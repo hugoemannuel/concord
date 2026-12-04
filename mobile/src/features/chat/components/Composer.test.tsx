@@ -201,4 +201,45 @@ describe('Composer', () => {
     await pressing
     expect(onSend).toHaveBeenCalledTimes(1)
   })
+
+  it('editando: o texto da mensagem entra no campo, o botão salva e o rascunho volta no fim', async () => {
+    const onSubmitEdit = jest.fn().mockResolvedValue('ok')
+    const props = { label: 'Mensagem para #geral', room: 'channel:c1', onSend: jest.fn(), onCancelContext: jest.fn(), onSubmitEdit }
+    const view = await render(<Composer {...props} />)
+    await type('rascunho')
+    await view.rerender(<Composer {...props} context={{ kind: 'edit', messageId: 'm1' }} editing={{ id: 'm1', content: 'texto antigo' }} />)
+    expect(screen.getByText('Editando mensagem')).toBeOnTheScreen()
+    expect(screen.getByLabelText('Mensagem para #geral').props.value).toBe('texto antigo')
+    expect(screen.queryByLabelText('Anexar arquivo')).toBeNull()
+    await type('texto novo')
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar edição' }))
+    expect(onSubmitEdit).toHaveBeenCalledWith('texto novo')
+    await view.rerender(<Composer {...props} />)
+    expect(screen.getByLabelText('Mensagem para #geral').props.value).toBe('rascunho')
+  })
+
+  it('edição que falha avisa e o texto fica', async () => {
+    const onSubmitEdit = jest.fn().mockResolvedValue('failed')
+    await render(
+      <Composer label="Mensagem para #geral" room="channel:c1" onSend={jest.fn()} context={{ kind: 'edit', messageId: 'm1' }} onCancelContext={jest.fn()} editing={{ id: 'm1', content: 'oi' }} onSubmitEdit={onSubmitEdit} />
+    )
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar edição' }))
+    expect(await screen.findByText('Falha ao editar a mensagem.')).toBeOnTheScreen()
+  })
+
+  it('respondendo: a barra mostra para quem e o X cancela', async () => {
+    const onCancel = jest.fn()
+    await render(
+      <Composer
+        label="Mensagem para #geral"
+        room="channel:c1"
+        onSend={jest.fn()}
+        context={{ kind: 'reply', messageId: 'm1', authorName: 'Ana', preview: 'vamos jogar?' }}
+        onCancelContext={onCancel}
+      />
+    )
+    expect(screen.getByText('@Ana')).toBeOnTheScreen()
+    await fireEvent.press(screen.getByLabelText('Cancelar resposta'))
+    expect(onCancel).toHaveBeenCalled()
+  })
 })

@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import { useEffect, useRef, useState, type RefObject } from 'react'
+import { Pressable, StyleSheet, Text, TextInput, View, type TextInputInstance } from 'react-native'
 import { useNetworkStore } from '../../../shared/store/networkStore'
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
 import { useAttachmentDraft } from '../hooks/useAttachmentDraft'
@@ -11,6 +11,8 @@ import { sendNotice, type SendOutcome } from '../lib/sendOutcome'
 import { SlashSuggestions } from '../../music/components/SlashSuggestions'
 import { MediaPickerSheet } from './MediaPickerSheet'
 import { IconButton } from '../../../shared/ui/IconButton'
+import type { EditOutcome } from '../hooks/useMessageActions'
+import { ComposerContextBar, type ComposerContext } from './ComposerContextBar'
 
 interface ComposerProps {
   /** Texto do campo (e rótulo para leitor de tela), ex.: "Mensagem para #geral". */
@@ -22,20 +24,31 @@ interface ComposerProps {
   serverId?: string | null
   /** Aviso do 403 (sem permissão); sem ele, vale o aviso genérico de falha. */
   forbiddenNotice?: string
+  /** Respondendo a alguém ou editando: a barra em cima do campo. */
+  context?: ComposerContext | null
+  onCancelContext?: () => void
+  /** Editando: o texto da mensagem entra no campo e o botão salva a edição. */
+  editing?: { id: string; content: string } | null
+  onSubmitEdit?: (text: string) => Promise<EditOutcome>
 }
 
 /** Campo de envio do chat: texto, botão Enviar e aviso de falha (o texto volta ao campo). */
-export function Composer({ label, room, onSend, serverId, forbiddenNotice }: ComposerProps) {
+export function Composer({ label, room, onSend, serverId, forbiddenNotice, context, onCancelContext, editing, onSubmitEdit }: ComposerProps) {
   const online = useNetworkStore((s) => s.online)
   const [text, setText] = useState('')
+  const input = useRef<TextInputInstance>(null)
+  useEditDraft(editing, setText)
+  useFocusOnContext(context, input)
   const [sending, setSending] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [pickerOpen, setPickerOpen] = useState(false)
   const [attachOpen, setAttachOpen] = useState(false)
   const { drafts, errors, addFiles, remove, clear } = useAttachmentDraft(room)
   const canSend = online && !sending && canSubmit(text, drafts)
+  const canPress = editing ? online && !sending : canSend
 
   async function submit(): Promise<void> {
+    if (editing && onSubmitEdit) return saveEdit(onSubmitEdit)
     if (!canSend) return
     setSending(true)
     setNotice(null)
@@ -46,6 +59,16 @@ export function Composer({ label, room, onSend, serverId, forbiddenNotice }: Com
       setText('')
       clear()
     } else setNotice(sendNotice(outcome, forbiddenNotice))
+  }
+
+  async function saveEdit(save: (text: string) => Promise<EditOutcome>): Promise<void> {
+    if (!online || sending) return
+    setSending(true)
+    setNotice(null)
+    const outcome = await save(text)
+    setSending(false)
+    if (outcome === 'failed') setNotice('Falha ao editar a mensagem.')
+    if (outcome === 'empty') setNotice('A mensagem não pode ficar vazia.')
   }
 
   /** GIF e figurinha vão na hora, como no desktop; o texto digitado fica no campo. */
@@ -60,22 +83,19 @@ export function Composer({ label, room, onSend, serverId, forbiddenNotice }: Com
 
   return (
     <View style={styles.container}>
-      {notice ? (
-        <Text accessibilityRole="alert" style={styles.notice}>
-          {notice}
-        </Text>
-      ) : null}
-      {errors.map((e) => (
+      {[notice, ...errors].filter(Boolean).map((e) => (
         <Text key={e} accessibilityRole="alert" style={styles.notice}>
           {e}
         </Text>
       ))}
-      {serverId ? <SlashSuggestions input={text} onPick={setText} /> : null}
+      {serverId && !editing ? <SlashSuggestions input={text} onPick={setText} /> : null}
+      {context && onCancelContext ? <ComposerContextBar context={context} onCancel={onCancelContext} /> : null}
       <ComposerAttachments drafts={drafts} onRemove={remove} />
       <View style={styles.row}>
-        <IconButton icon="add-circle-outline" label="Anexar arquivo" onPress={() => setAttachOpen(true)} />
+        {editing ? null : <IconButton icon="add-circle-outline" label="Anexar arquivo" onPress={() => setAttachOpen(true)} />}
         <IconButton icon="happy-outline" label="Emojis, GIFs e figurinhas" onPress={() => setPickerOpen(true)} />
         <TextInput
+          ref={input}
           accessibilityLabel={label}
           placeholder={label}
           placeholderTextColor={colors.textFaint}
@@ -84,16 +104,7 @@ export function Composer({ label, room, onSend, serverId, forbiddenNotice }: Com
           multiline
           style={styles.input}
         />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Enviar"
-          accessibilityState={{ disabled: !canSend }}
-          disabled={!canSend}
-          onPress={() => void submit()}
-          style={[styles.send, !canSend && styles.sendOff]}
-        >
-          <Text style={styles.sendText}>Enviar</Text>
-        </Pressable>
+        <SendButton editing={Boolean(editing)} disabled={!canPress} onPress={() => void submit()} />
       </View>
       {attachOpen ? <AttachMenu onPicked={addFiles} onClose={() => setAttachOpen(false)} /> : null}
       {pickerOpen ? (
@@ -109,6 +120,52 @@ export function Composer({ label, room, onSend, serverId, forbiddenNotice }: Com
       ) : null}
     </View>
   )
+}
+
+/** Enviar (ou Salvar, editando). */
+function SendButton({ editing, disabled, onPress }: { editing: boolean; disabled: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={editing ? 'Salvar edição' : 'Enviar'}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={[styles.send, disabled && styles.sendOff]}
+    >
+      <Text style={styles.sendText}>{editing ? 'Salvar' : 'Enviar'}</Text>
+    </Pressable>
+  )
+}
+
+/** Responder ou editar já abre o teclado no campo (só quando muda a mensagem, não a cada render). */
+function useFocusOnContext(context: ComposerContext | null | undefined, input: RefObject<TextInputInstance | null>): void {
+  const focusKey = context ? `${context.kind}:${context.messageId}` : null
+  useEffect(() => {
+    if (focusKey) input.current?.focus()
+  }, [focusKey, input])
+}
+
+/**
+ * Editando: guarda o rascunho, põe o texto da mensagem no campo e devolve o rascunho quando a edição acaba
+ * (salva ou cancelada).
+ */
+function useEditDraft(editing: { id: string; content: string } | null | undefined, setText: (update: (t: string) => string) => void): void {
+  const draft = useRef<string | null>(null)
+  const editingId = editing?.id ?? null
+  const content = editing?.content ?? ''
+  useEffect(() => {
+    if (!editingId) return
+    setText((current) => {
+      draft.current ??= current
+      return content
+    })
+    return () => {
+      const saved = draft.current ?? ''
+      draft.current = null
+      setText(() => saved)
+    }
+  }, [editingId, content, setText])
 }
 
 const styles = StyleSheet.create({

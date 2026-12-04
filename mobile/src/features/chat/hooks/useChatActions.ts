@@ -1,0 +1,65 @@
+import { useCallback, useEffect, useRef } from 'react'
+import type { FlatList } from 'react-native'
+import { useAuthStore } from '../../auth/store/authStore'
+import { useMessageFavoritesStore } from '../../messageFavorites/store/messageFavoritesStore'
+import type { ExtraMessageData, Message } from '../api/messages'
+import type { ComposerContext } from '../components/ComposerContextBar'
+import type { GroupedMessage } from '../lib/messageGroups'
+import { messagePreview } from '../lib/messagePreview'
+import { useChatPermissions } from './useChatPermissions'
+import { useMessageActions, type MessageActions } from './useMessageActions'
+import { useMessageRowActions } from './useMessageRowActions'
+import type { ChatTarget, SendOutcome } from './useRoomMessages'
+
+interface ChatActionsInput {
+  target: ChatTarget
+  serverId: string | undefined
+  messages: Message[]
+  send: (text: string, extra?: ExtraMessageData) => Promise<SendOutcome>
+  patchMessage: (messageId: string, change: (m: Message) => Message) => void
+  dropMessage: (messageId: string) => void
+}
+
+/** A barra em cima do campo: editando ou respondendo (nenhuma das duas = sem barra). */
+export function composerContext(actions: Pick<MessageActions, 'editing' | 'replyTo'>): ComposerContext | null {
+  if (actions.editing) return { kind: 'edit', messageId: actions.editing.id }
+  const reply = actions.replyTo
+  if (!reply) return null
+  return { kind: 'reply', messageId: reply.id, authorName: reply.author?.display_name ?? reply.author?.username ?? 'Usuário', preview: messagePreview(reply) }
+}
+
+/**
+ * Tudo que o chat usa para as ações da mensagem: permissões, o estado do menu, o que cada linha recebe, o envio
+ * com resposta e as props do campo (responder/editar).
+ */
+export function useChatActions({ target, serverId, messages, send, patchMessage, dropMessage }: ChatActionsInput) {
+  const meId = useAuthStore((s) => s.user?.id)
+  useEffect(() => {
+    if (meId) void useMessageFavoritesStore.getState().loadIds(meId)
+  }, [meId])
+  const inChannel = target.kind === 'channel'
+  const permissions = useChatPermissions(inChannel ? serverId : undefined, inChannel ? target.id : undefined)
+  const actions = useMessageActions({ room: target, meId, patchMessage, dropMessage })
+  const listRef = useRef<FlatList<GroupedMessage>>(null)
+  const rowActions = useMessageRowActions({ messages, actions, permissions, meId, listRef })
+  const { replyTo, cancelReply, editing, cancelEdit, submitEdit } = actions
+
+  // Respondendo: a mensagem vai com o reply_to_id e a barra some quando envia.
+  const sendWithReply = useCallback(
+    async (text: string, extra?: ExtraMessageData) => {
+      const outcome = await send(text, replyTo ? { ...extra, replyToId: replyTo.id } : extra)
+      if (outcome === 'ok') cancelReply()
+      return outcome
+    },
+    [send, replyTo, cancelReply]
+  )
+
+  const composer = {
+    onSend: sendWithReply,
+    context: composerContext(actions),
+    onCancelContext: editing ? cancelEdit : cancelReply,
+    editing: editing ? { id: editing.id, content: editing.content } : null,
+    onSubmitEdit: submitEdit
+  }
+  return { meId, permissions, actions, listRef, rowActions, composer }
+}

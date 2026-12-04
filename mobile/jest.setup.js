@@ -50,7 +50,14 @@ jest.mock('react-native-reanimated', () => {
     useEvent: () => () => {},
     useHandler: () => ({ context: {}, doDependenciesDiffer: false }),
     useComposedEventHandler: () => () => {},
-    setGestureState: () => {}
+    setGestureState: () => {},
+    // Animações de entrada e saída (toast, folhas): no Jest não animam; `.duration()` só encadeia.
+    ...Object.fromEntries(
+      ['FadeIn', 'FadeOut', 'FadeInDown', 'FadeOutDown'].map((name) => {
+        const layout = { duration: () => layout, delay: () => layout }
+        return [name, layout]
+      })
+    )
   }
 })
 jest.mock('react-native-worklets', () => ({ scheduleOnRN: (fn, ...args) => fn(...args) }))

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiError } from '../../../shared/api/client'
 import { onRealtimeReconnect, realtime } from '../../../shared/api/realtime'
-import { onWsEvent, type WsEvent } from '../../../shared/api/ws'
+import { onWsEvent } from '../../../shared/api/ws'
 import { markConversationRead } from '../api/conversations'
 import {
   listChannelMessages,
@@ -14,7 +14,8 @@ import {
   type ExtraMessageData,
   type Message
 } from '../api/messages'
-import { mergeMessages, oldestId, removeMessage } from '../lib/messageList'
+import { applyMessageEvent, withDeleted } from '../lib/messageEvents'
+import { mergeMessages, oldestId } from '../lib/messageList'
 import { sendOutcomeOf, type SendOutcome } from '../lib/sendOutcome'
 
 export type LoadStatus = 'loading' | 'ready' | 'error'
@@ -26,22 +27,10 @@ export interface ChatTarget {
   id: string
 }
 
-type EventPayload = { message?: Message; message_id?: string; channel_id?: string; conversation_id?: string }
+type EventPayload = { message?: Message }
 
 const belongsTo = (target: ChatTarget, ids: { channel_id?: string | null; conversation_id?: string | null }): boolean =>
   (target.kind === 'channel' ? ids.channel_id : ids.conversation_id) === target.id
-
-/** Aplica um evento do WebSocket à lista deste chat (null = não é deste chat/evento). */
-function applyEvent(current: Message[], event: WsEvent, target: ChatTarget): Message[] | null {
-  const payload = event.payload as EventPayload
-  if (event.type === 'message:create' || event.type === 'message:update') {
-    return payload.message && belongsTo(target, payload.message) ? mergeMessages(current, [payload.message]) : null
-  }
-  if (event.type === 'message:delete' && payload.message_id && belongsTo(target, payload)) {
-    return removeMessage(current, payload.message_id)
-  }
-  return null
-}
 
 function fetchPage(target: ChatTarget, before?: string): Promise<Message[]> {
   const list = target.kind === 'channel' ? listChannelMessages : listConversationMessages
@@ -91,7 +80,7 @@ export function useRoomMessages(target: ChatTarget) {
     const room = key
     realtime.subscribe(room)
     const offEvents = onWsEvent((event) => {
-      setMessages((current) => applyEvent(current, event, { kind, id }) ?? current)
+      setMessages((current) => applyMessageEvent(current, event, { kind, id }) ?? current)
       const incoming = (event.payload as EventPayload | null)?.message
       if (kind === 'conversation' && event.type === 'message:create' && incoming && belongsTo({ kind, id }, incoming)) {
         void markConversationRead(id).catch(() => {})
@@ -137,5 +126,15 @@ export function useRoomMessages(target: ChatTarget) {
 
   const retry = useCallback(() => fetchLatest(true), [fetchLatest])
 
-  return { messages, status, hasMore, loadMore, send, retry }
+  /** Muda uma mensagem na lista na hora (reação, fixar, edição); o evento do servidor confirma depois. */
+  const patchMessage = useCallback((messageId: string, change: (m: Message) => Message) => {
+    setMessages((current) => current.map((m) => (m.id === messageId ? change(m) : m)))
+  }, [])
+
+  /** Tira a mensagem da lista (excluída por mim; o evento do servidor não muda mais nada). */
+  const dropMessage = useCallback((messageId: string) => {
+    setMessages((current) => withDeleted(current, messageId))
+  }, [])
+
+  return { messages, status, hasMore, loadMore, send, retry, patchMessage, dropMessage }
 }

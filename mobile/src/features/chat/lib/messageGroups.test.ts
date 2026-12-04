@@ -18,6 +18,16 @@ describe('groupMessages', () => {
     ])
   })
 
+  it('resposta abre bloco; a comum logo depois dela se agrupa', () => {
+    const reply = { ...msg('2', 'a', '2026-10-28T10:01:00Z'), reply_to_id: '1' }
+    const items = groupMessages([msg('3', 'a', '2026-10-28T10:02:00Z'), reply, msg('1', 'a', '2026-10-28T10:00:00Z')])
+    expect(items.map((i) => [i.message.id, i.showHeader])).toEqual([
+      ['3', false],
+      ['2', true],
+      ['1', true]
+    ])
+  })
+
   it('pessoa diferente quebra o bloco', () => {
     const items = groupMessages([msg('2', 'b', '2026-10-28T10:01:00Z'), msg('1', 'a', '2026-10-28T10:00:00Z')])
     expect(items.every((i) => i.showHeader)).toBe(true)

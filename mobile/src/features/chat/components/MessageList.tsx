@@ -1,10 +1,11 @@
+import type { RefObject } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
 import type { Message } from '../api/messages'
 import type { LoadStatus } from '../hooks/useRoomMessages'
-import { groupMessages } from '../lib/messageGroups'
+import { groupMessages, type GroupedMessage } from '../lib/messageGroups'
 import { MusicEphemeralList } from '../../music/components/MusicEphemeralList'
 import { MessageItem } from './MessageItem'
 
@@ -18,10 +19,12 @@ interface MessageListProps {
   onOpenProfile?: (userId: string) => void
   /** Canal de servidor: mostra as respostas do Maestro que só eu vejo no fim da lista. */
   maestro?: { room: string; serverId: string | null }
+  /** Para levar a lista até uma mensagem (tocar na citação de uma resposta). */
+  listRef?: RefObject<FlatList<GroupedMessage> | null>
 }
 
 /** Histórico do canal: lista invertida (a mais nova embaixo), pagina ao rolar para cima. */
-export function MessageList({ messages, status, hasMore, onLoadMore, onRetry, onOpenProfile, maestro }: MessageListProps) {
+export function MessageList({ messages, status, hasMore, onLoadMore, onRetry, onOpenProfile, maestro, listRef }: MessageListProps) {
   // Os estados vazios ficam fora da FlatList: dentro de uma lista invertida eles saem de cabeça para baixo.
   if (status === 'loading' && messages.length === 0) return <Centered text="Carregando mensagens…" />
   if (status === 'error' && messages.length === 0) {
@@ -44,6 +47,7 @@ export function MessageList({ messages, status, hasMore, onLoadMore, onRetry, on
 
   return (
     <FlatList
+      ref={listRef}
       inverted
       data={groupMessages(messages)}
       keyExtractor={(item) => item.message.id}
@@ -52,6 +56,11 @@ export function MessageList({ messages, status, hasMore, onLoadMore, onRetry, on
       onEndReachedThreshold={0.5}
       ListHeaderComponent={ephemeral ?? undefined}
       keyboardShouldPersistTaps="handled"
+      // Mensagem ainda não medida: chega perto pela média e tenta de novo.
+      onScrollToIndexFailed={({ index, averageItemLength }) => {
+        listRef?.current?.scrollToOffset({ offset: index * averageItemLength, animated: false })
+        setTimeout(() => listRef?.current?.scrollToIndex({ index, viewPosition: 0.5, animated: true }), 120)
+      }}
       style={styles.list}
     />
   )

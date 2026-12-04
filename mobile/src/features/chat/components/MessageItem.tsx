@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from 'react-native'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { MessageAttachments } from './MessageAttachments'
@@ -11,6 +11,9 @@ import { isMaestroMessageKind } from '../../music/lib/music'
 import { MusicMessage } from '../../music/components/MusicMessage'
 import { ProfileTap } from '../../profile/components/ProfileTap'
 import { ForwardedFrame } from './ForwardedFrame'
+import { useMessageRow } from './messageRowContext'
+import { ReactionChips } from './ReactionChips'
+import { ReplyReference } from './ReplyReference'
 
 interface MessageItemProps {
   item: GroupedMessage
@@ -20,7 +23,7 @@ interface MessageItemProps {
 }
 
 export function MessageItem({ item, timeZone, onOpenProfile }: MessageItemProps) {
-  const { message, showHeader, dayLabel } = item
+  const { message, dayLabel } = item
   const name = message.author?.display_name ?? 'Usuário'
   if (isMaestroMessageKind(message.system_kind)) {
     return <MusicMessage content={message.content} createdAt={message.created_at} timeZone={timeZone} />
@@ -34,7 +37,25 @@ export function MessageItem({ item, timeZone, onOpenProfile }: MessageItemProps)
           <View style={styles.line} />
         </View>
       ) : null}
-      <View style={[styles.row, showHeader && styles.withHeader]}>
+      <MessageRow item={item} name={name} timeZone={timeZone} onOpenProfile={onOpenProfile} />
+    </View>
+  )
+}
+
+/** A linha da mensagem: segurar o dedo abre o menu (como na web no celular); em cima a citação, embaixo as reações. */
+function MessageRow({ item, name, timeZone, onOpenProfile }: { item: GroupedMessage; name: string; timeZone?: string; onOpenProfile?: (userId: string) => void }) {
+  const { message, showHeader } = item
+  const row = useMessageRow()
+  const highlighted = row?.highlightedId === message.id
+  return (
+    <Pressable
+      onLongPress={row ? () => row.openMenu(message) : undefined}
+      delayLongPress={300}
+      accessibilityHint={row ? 'Toque duas vezes e segure para ver as ações da mensagem' : undefined}
+      style={({ pressed }) => [showHeader && styles.withHeader, (pressed || highlighted) && styles.highlight]}
+    >
+      {row ? <ReplyReference message={message} original={message.reply_to ? row.findMessage(message.reply_to.id) : undefined} onJump={row.jumpTo} /> : null}
+      <View style={styles.row}>
         <View style={styles.gutter}>
           {showHeader ? (
             <ProfileTap userId={message.author_id} label={name} onOpen={onOpenProfile}>
@@ -51,26 +72,42 @@ export function MessageItem({ item, timeZone, onOpenProfile }: MessageItemProps)
               <Text style={styles.time}>{timeLabel(message.created_at, new Date(), timeZone)}</Text>
             </View>
           ) : null}
-          <ForwardedFrame from={message.forwarded_from}>
-            {message.content.trim() ? (
-              <MessageText content={message.content}>
-                {message.edited_at ? <Text style={styles.edited}> (editada)</Text> : null}
-              </MessageText>
-            ) : null}
-            {message.sticker ? <MessageSticker sticker={message.sticker} /> : null}
-            {message.deleted_sticker_name ? <Text style={styles.deletedSticker}>:{message.deleted_sticker_name}:</Text> : null}
-            {message.gif_url ? <MessageGif gifUrl={message.gif_url} metadata={message.gif_metadata} /> : null}
-            {message.attachments?.length ? <MessageAttachments attachments={message.attachments} /> : null}
-          </ForwardedFrame>
+          <MessageBody message={message} />
+          {row && message.reactions?.length ? (
+            <ReactionChips
+              reactions={message.reactions}
+              meId={row.meId}
+              canReact={row.canReact}
+              onToggle={(emoji) => row.toggleReaction(message, emoji)}
+              onAdd={() => row.addReaction(message)}
+            />
+          ) : null}
         </View>
       </View>
-    </View>
+    </Pressable>
+  )
+}
+
+/** O conteúdo: texto (com "editada"), figurinha, GIF e anexos, dentro do selo de encaminhada quando for. */
+function MessageBody({ message }: { message: GroupedMessage['message'] }) {
+  return (
+    <ForwardedFrame from={message.forwarded_from}>
+      {message.content.trim() ? (
+        <MessageText content={message.content}>{message.edited_at ? <Text style={styles.edited}> (editada)</Text> : null}</MessageText>
+      ) : null}
+      {message.sticker ? <MessageSticker sticker={message.sticker} /> : null}
+      {message.deleted_sticker_name ? <Text style={styles.deletedSticker}>:{message.deleted_sticker_name}:</Text> : null}
+      {message.gif_url ? <MessageGif gifUrl={message.gif_url} metadata={message.gif_metadata} /> : null}
+      {message.attachments?.length ? <MessageAttachments attachments={message.attachments} /> : null}
+    </ForwardedFrame>
   )
 }
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', paddingHorizontal: spacing.md, paddingVertical: 1 },
   withHeader: { marginTop: spacing.md },
+  // Em destaque (segurando, menu aberto, respondendo, editando): o fundo do hover do desktop.
+  highlight: { backgroundColor: 'rgba(255,255,255,0.04)' },
   gutter: { width: 40, marginRight: spacing.md },
   body: { flex: 1 },
   head: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
