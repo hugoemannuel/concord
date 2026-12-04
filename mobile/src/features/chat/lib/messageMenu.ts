@@ -1,0 +1,53 @@
+import type { Message } from '../api/messages'
+import type { ChatPermissions } from './chatPermissions'
+
+// Cópia adaptada de features/chat/lib/messageMenu e messageEdit do desktop: os itens do menu da mensagem (no
+// celular, a folha que sobe ao segurar o dedo), em grupos como no Discord, só com o que a pessoa pode fazer.
+
+/** As reações rápidas do desktop (QUICK_EMOTES), em cima da folha. */
+export const QUICK_REACTIONS = ['👍', '❤️', '😂', '🔥'] as const
+
+export type MessageMenuAction = 'react' | 'edit' | 'reply' | 'pin' | 'unpin' | 'favorite' | 'unfavorite' | 'copy' | 'delete'
+
+export interface MessageMenuItem {
+  action: MessageMenuAction
+  label: string
+  /** Ação destrutiva: em vermelho. */
+  danger?: boolean
+}
+
+export interface MessageMenuContext {
+  meId: string | undefined
+  permissions: ChatPermissions
+  isFavorite: boolean
+}
+
+/** Só a própria mensagem comum: sistema, encaminhada (o texto é da original) e figurinha sem texto ficam de fora. */
+export function canEditMessage(message: Message, meId: string | undefined): boolean {
+  if (!meId || message.author_id !== meId || message.system_kind || message.forwarded_from) return false
+  return !((message.sticker_id || message.sticker) && !message.content)
+}
+
+/** Pode excluir: a sua (fora dos canais de sistema) ou a dos outros com moderação. */
+export function canDeleteMessage(message: Message, ctx: MessageMenuContext): boolean {
+  return message.author_id === ctx.meId ? ctx.permissions.canDeleteOwn : ctx.permissions.canModerate
+}
+
+type MaybeItem = MessageMenuItem | false
+
+/** Reagir, editar e responder; fixar, favoritar e copiar; excluir por último, em vermelho. Grupo vazio some. */
+export function messageMenuGroups(message: Message, ctx: MessageMenuContext): MessageMenuItem[][] {
+  const mine = message.author_id === ctx.meId
+  const pin: MessageMenuItem = message.pinned_at ? { action: 'unpin', label: 'Desafixar mensagem' } : { action: 'pin', label: 'Fixar mensagem' }
+  const favorite: MessageMenuItem = ctx.isFavorite ? { action: 'unfavorite', label: 'Remover das favoritas' } : { action: 'favorite', label: 'Favoritar' }
+  const groups: MaybeItem[][] = [
+    [
+      ctx.permissions.canReact && { action: 'react', label: 'Adicionar reação' },
+      canEditMessage(message, ctx.meId) && { action: 'edit', label: 'Editar mensagem' },
+      { action: 'reply', label: 'Responder' }
+    ],
+    [ctx.permissions.canPin && pin, favorite, Boolean(message.content.trim()) && { action: 'copy', label: 'Copiar texto' }],
+    [canDeleteMessage(message, ctx) && { action: 'delete', label: mine ? 'Excluir mensagem' : 'Excluir mensagem (moderação)', danger: true }]
+  ]
+  return groups.map((g) => g.filter((item): item is MessageMenuItem => item !== false)).filter((g) => g.length > 0)
+}

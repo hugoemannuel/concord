@@ -25,9 +25,12 @@ export function groupMessages(messages: Message[], timeZone?: string): GroupedMe
     const older = messages[i + 1]
     const day = dayKey(message.created_at, timeZone)
     const newDay = !older || dayKey(older.created_at, timeZone) !== day
+    // Resposta sempre abre bloco (a citação vai em cima do nome), como no desktop e no Discord.
     const sameBlock =
       !!older &&
       !newDay &&
+      !message.reply_to_id &&
+      !message.reply_to &&
       older.author_id === message.author_id &&
       Date.parse(message.created_at) - Date.parse(older.created_at) <= GROUP_WINDOW_MS
     return { message, showHeader: !sameBlock, dayLabel: newDay ? day : null }

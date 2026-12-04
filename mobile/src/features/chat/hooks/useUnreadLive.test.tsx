@@ -9,6 +9,7 @@ import { useActiveRoomStore } from '../store/activeRoomStore'
 import { useConversationsStore } from '../store/conversationsStore'
 import { useUnreadStore } from '../store/unreadStore'
 import { useUnreadLive } from './useUnreadLive'
+import { useNotifySettingsStore } from '../../notifications/store/notifySettingsStore'
 
 let wsHandler: (event: WsEvent) => void = () => {}
 jest.mock('../../../shared/api/ws', () => ({
@@ -77,6 +78,14 @@ describe('useUnreadLive', () => {
     useActiveRoomStore.setState({ active: { kind: 'channel', id: 'c1' } })
     await emit(message({ id: 'm2', channel_id: 'c1' }), { server_id: 's1' })
     expect(useUnreadStore.getState().byServer.s1).toBe(1)
+  })
+
+  it('servidor silenciado: a mensagem do canal não acende a bolinha', async () => {
+    useNotifySettingsStore.setState({ servers: { s1: { muted: true, muted_until: null, level: 'all', suppress_everyone: false } } })
+    await renderHook(() => useUnreadLive())
+    await emit(message({ channel_id: 'c1' }), { server_id: 's1' })
+    expect(useUnreadStore.getState().byServer.s1).toBeUndefined()
+    useNotifySettingsStore.getState().reset()
   })
 
   it('deslogado: não carrega nem assina nada', async () => {

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import type { Channel } from '../api/channels'
 import { ChannelList } from './ChannelList'
+import { useNotifySettingsStore } from '../../notifications/store/notifySettingsStore'
 
 const ch = (id: string, name: string, type: 'text' | 'voice'): Channel => ({
   id,
@@ -69,5 +70,31 @@ describe('ChannelList', () => {
     await render(<ChannelList {...base} channels={[]} error onRetry={onRetry} />)
     await fireEvent.press(screen.getByRole('button', { name: 'Tentar de novo' }))
     expect(onRetry).toHaveBeenCalled()
+  })
+
+  it('sino do servidor abre as notificações; canal silenciado esmaece e não mostra o ponto', async () => {
+    useNotifySettingsStore.setState({ servers: {}, channels: { t1: { muted: true, muted_until: null, level: 'all', suppress_everyone: false } }, modal: null })
+    await render(<ChannelList {...base} serverId="s" channels={channels} unreadChannels={{ t1: 3 }} />)
+    expect(screen.getByRole('button', { name: 'geral, silenciado' })).toBeOnTheScreen()
+    await fireEvent.press(screen.getByRole('button', { name: 'Notificações do servidor' }))
+    expect(useNotifySettingsStore.getState().modal).toEqual({ serverId: 's', name: 'BH RX' })
+  })
+
+  it('tocar no nome do servidor abre o menu', async () => {
+    const onOpenMenu = jest.fn()
+    await render(<ChannelList {...base} serverId="s" channels={channels} onOpenMenu={onOpenMenu} />)
+    await fireEvent.press(screen.getByRole('button', { name: 'BH RX, menu do servidor' }))
+    expect(onOpenMenu).toHaveBeenCalled()
+  })
+
+  it('segurar canal e título de categoria abre os menus', async () => {
+    const onLongPressChannel = jest.fn()
+    const onLongPressCategory = jest.fn()
+    const layout = { categories: [{ id: 'jogos', name: 'Jogos', position: 0 }], channels: [{ channel_id: 'v1', category_id: 'jogos', position: 0 }] }
+    await render(<ChannelList {...base} channels={channels} layout={layout} onLongPressChannel={onLongPressChannel} onLongPressCategory={onLongPressCategory} />)
+    await fireEvent(screen.getByRole('button', { name: /^geral/ }), 'longPress')
+    expect(onLongPressChannel).toHaveBeenCalledWith(channels[0])
+    await fireEvent(screen.getByRole('button', { name: 'Categoria Jogos' }), 'longPress')
+    expect(onLongPressCategory).toHaveBeenCalledWith(layout.categories[0])
   })
 })

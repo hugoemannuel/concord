@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, MIN_TOUCH, spacing } from '../../../shared/theme/tokens'
 import { IconButton } from '../../../shared/ui/IconButton'
@@ -13,10 +14,12 @@ interface ChannelHeaderProps {
   onCall?: () => void
   /** Canal de servidor: o ícone de membros no canto direito (como no Discord). */
   onOpenMembers?: () => void
+  /** Antes dos botões da direita (ex.: o relógio das mensagens temporárias). */
+  extra?: ReactNode
 }
 
 /** Topo do chat: voltar para a lista e o nome do canal. */
-export function ChannelHeader({ name, prefix = '#', onBack, onPressName, onCall, onOpenMembers }: ChannelHeaderProps) {
+export function ChannelHeader({ name, prefix = '#', onBack, onPressName, onCall, onOpenMembers, extra }: ChannelHeaderProps) {
   const title = (
     <Text style={styles.name} numberOfLines={1}>
       {name}
@@ -35,6 +38,7 @@ export function ChannelHeader({ name, prefix = '#', onBack, onPressName, onCall,
           title
         )}
       </View>
+      {extra}
       {onCall ? <IconButton icon="call" label="Iniciar chamada de voz" onPress={onCall} /> : null}
       {onOpenMembers ? <IconButton icon="people" label="Membros" onPress={onOpenMembers} /> : null}
     </View>

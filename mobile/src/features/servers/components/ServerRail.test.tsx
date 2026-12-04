@@ -64,4 +64,11 @@ describe('ServerRail', () => {
     await fireEvent.press(dm)
     expect(onOpenDm).toHaveBeenCalledWith(dms[0])
   })
+
+  it('o "+" no fim abre criar ou entrar', async () => {
+    const onAddServer = jest.fn()
+    await render(<ServerRail servers={[]} selectedId={null} onSelect={() => {}} onAddServer={onAddServer} />)
+    await fireEvent.press(screen.getByRole('button', { name: 'Adicionar um servidor' }))
+    expect(onAddServer).toHaveBeenCalled()
+  })
 })

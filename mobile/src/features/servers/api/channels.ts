@@ -1,4 +1,5 @@
 import { request } from '../../../shared/api/client'
+import type { ChannelOverwrite, OverwriteTarget } from '../lib/permissions'
 
 export type ChannelType = 'text' | 'voice'
 
@@ -10,6 +11,16 @@ export interface Channel {
   /** Ordem por tipo (texto ou voz), a dos apps antigos; a da barra vem da organização. */
   position?: number
   is_system?: boolean
+  /** Canal da sala de um evento: só o evento o cria e apaga. */
+  managed?: boolean
+  /** Modo lento: intervalo mínimo (s) entre as mensagens de cada membro; 0 = desligado. */
+  slowmode_seconds?: number
+  /** Canal aceita visualização única (DM e grupo sempre aceitam). */
+  allow_view_once?: boolean
+  /** Prazo das mensagens temporárias do canal em segundos (null = desativado). */
+  disappearing_seconds?: number | null
+  /** Sobrescritas de permissão do canal (o app calcula o que a pessoa pode, como o desktop). */
+  overwrites?: ChannelOverwrite[] | null
   created_by: string
   created_at: string
   updated_at: string
@@ -23,12 +34,16 @@ export interface ChannelCategory {
   id: string
   name: string
   position: number
+  /** Quem vê a categoria (a categoria privada fecha o @everyone). */
+  overwrites?: ChannelOverwrite[]
 }
 
 export interface ChannelPlacement {
   channel_id: string
   category_id: string | null
   position: number
+  /** O canal segue as permissões da categoria dele. */
+  synced?: boolean
 }
 
 /** A organização da barra, só com o que o membro pode ver (o servidor filtra). */
@@ -39,4 +54,51 @@ export interface ChannelLayout {
 
 export function getChannelLayout(serverId: string): Promise<ChannelLayout> {
   return request<ChannelLayout>(`/servers/${serverId}/categories`)
+}
+
+export interface CreateChannelOptions {
+  /** Categoria escolhida no formulário; ausente = sem categoria. */
+  categoryId?: string
+  /** Canal privado: só os cargos de roleIds (e quem criou) veem. */
+  private?: boolean
+  roleIds?: string[]
+}
+
+export function createChannel(serverId: string, name: string, type: ChannelType = 'text', options: CreateChannelOptions = {}): Promise<Channel> {
+  return request<Channel>(`/servers/${serverId}/channels`, {
+    method: 'POST',
+    body: JSON.stringify({
+      name,
+      type,
+      ...(options.categoryId ? { category_id: options.categoryId } : {}),
+      ...(options.private ? { private: true, role_ids: options.roleIds ?? [] } : {})
+    })
+  })
+}
+
+/** O que a edição do canal muda (sem slowmode_seconds, o modo lento fica como está). */
+export interface UpdateChannelInput {
+  name: string
+  slowmode_seconds?: number
+  /** 0 desliga; ausente deixa como está. */
+  disappearing_seconds?: number
+  allow_view_once?: boolean
+}
+
+export function updateChannel(serverId: string, channelId: string, input: UpdateChannelInput): Promise<Channel> {
+  return request<Channel>(`/servers/${serverId}/channels/${channelId}`, { method: 'PUT', body: JSON.stringify(input) })
+}
+
+export function deleteChannel(serverId: string, channelId: string): Promise<void> {
+  return request<void>(`/servers/${serverId}/channels/${channelId}`, { method: 'DELETE' })
+}
+
+/** Libera ou nega permissões no canal para um cargo ou membro. */
+export function setChannelOverwrite(serverId: string, channelId: string, targetType: OverwriteTarget, targetId: string, allow: number, deny: number): Promise<ChannelOverwrite> {
+  return request<ChannelOverwrite>(`/servers/${serverId}/channels/${channelId}/overwrites/${targetType}/${targetId}`, { method: 'PUT', body: JSON.stringify({ allow, deny }) })
+}
+
+/** Volta o cargo/membro a herdar tudo do servidor neste canal. */
+export function deleteChannelOverwrite(serverId: string, channelId: string, targetType: OverwriteTarget, targetId: string): Promise<void> {
+  return request<void>(`/servers/${serverId}/channels/${channelId}/overwrites/${targetType}/${targetId}`, { method: 'DELETE' })
 }

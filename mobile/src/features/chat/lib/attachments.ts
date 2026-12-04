@@ -174,3 +174,20 @@ export function canSubmit(text: string, drafts: DraftLike[]): boolean {
   if (uploading || failed) return false
   return text.trim().length > 0 || readyIds.length > 0
 }
+
+/** "0:07", "1:05", "1:02:03" (igual ao desktop). */
+export function formatDuration(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000))
+  const hours = Math.floor(total / 3600)
+  const minutes = Math.floor((total % 3600) / 60)
+  const seconds = String(total % 60).padStart(2, '0')
+  if (hours > 0) return `${hours}:${String(minutes).padStart(2, '0')}:${seconds}`
+  return `${minutes}:${seconds}`
+}
+
+/** Duração (s) para o tocador: a do arquivo quando é conhecida; senão a salva no envio. */
+export function playableDuration(playerSeconds: number, durationMs?: number | null): number | null {
+  if (Number.isFinite(playerSeconds) && playerSeconds > 0) return playerSeconds
+  if (durationMs && durationMs > 0) return durationMs / 1000
+  return null
+}

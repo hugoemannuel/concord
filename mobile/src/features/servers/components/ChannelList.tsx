@@ -5,11 +5,18 @@ import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
 import type { CallUser } from '../../call/lib/callTypes'
 import { UnreadDot } from '../../chat/components/UnreadBadge'
-import type { Channel, ChannelLayout } from '../api/channels'
+import type { Channel, ChannelCategory, ChannelLayout } from '../api/channels'
 import { channelSections } from '../lib/channelSections'
+import { IconButton } from '../../../shared/ui/IconButton'
+import { useMutedChannels } from '../../notifications/hooks/useMutedChannels'
+import { useNotifySettingsStore } from '../../notifications/store/notifySettingsStore'
 
 interface ChannelListProps {
+  /** O servidor (sem ele, não há sino de notificações). */
+  serverId?: string
   serverName: string
+  /** Tocar no nome abre o menu do servidor (convidar, notificações, sair). */
+  onOpenMenu?: () => void
   channels: Channel[]
   /** A organização da barra (sem ela, os canais aparecem por tipo). */
   layout?: ChannelLayout | null
@@ -23,24 +30,32 @@ interface ChannelListProps {
   /** Entrar na chamada do canal de voz. */
   onJoinVoice?: (channel: Channel) => void
   onRetry: () => void
+  /** Segurar um canal: o menu dele (notificações, editar, deletar). */
+  onLongPressChannel?: (channel: Channel) => void
+  /** Segurar o título de uma categoria (só quem gerencia canais): o menu dela. */
+  onLongPressCategory?: (category: ChannelCategory) => void
 }
 
 interface ChannelRowProps {
   channel: Channel
   unread: boolean
+  /** Silenciado: esmaece, sem ponto de não lida, com o sino cortado. */
+  muted: boolean
   members: CallUser[]
   onPress: () => void
+  onLongPress?: () => void
 }
 
 /** Um canal: ícone (# ou alto-falante), nome, ponto de não lida e, nos de voz, quem está lá dentro. */
-function ChannelRow({ channel, unread, members, onPress }: ChannelRowProps) {
+function ChannelRow({ channel, unread, muted, members, onPress, onLongPress }: ChannelRowProps) {
   return (
     <View>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={channel.name}
+        accessibilityLabel={muted ? `${channel.name}, silenciado` : channel.name}
         onPress={onPress}
-        style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+        onLongPress={onLongPress}
+        style={({ pressed }) => [styles.row, muted && styles.muted, pressed && styles.pressed]}
       >
         {channel.type === 'voice' ? (
           <Ionicons name="volume-high" size={20} color={colors.interactiveNormal} />
@@ -50,7 +65,7 @@ function ChannelRow({ channel, unread, members, onPress }: ChannelRowProps) {
         <Text style={[styles.name, unread && styles.nameUnread]} numberOfLines={1}>
           {channel.name}
         </Text>
-        {unread ? <UnreadDot /> : null}
+        {muted ? <Ionicons name="notifications-off-outline" size={14} color={colors.interactiveMuted} /> : unread ? <UnreadDot /> : null}
       </Pressable>
       {members.map((member) => (
         <Text key={member.id} style={styles.member} numberOfLines={1}>
@@ -61,15 +76,44 @@ function ChannelRow({ channel, unread, members, onPress }: ChannelRowProps) {
   )
 }
 
+/** Título de uma seção; o de categoria abre o menu dela ao segurar (quem gerencia canais). */
+function SectionTitle({ title, category, onLongPress }: { title: string; category?: ChannelCategory; onLongPress?: (category: ChannelCategory) => void }) {
+  if (!category || !onLongPress) return <Text style={styles.section}>{title}</Text>
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`Categoria ${title}`} accessibilityHint="Segure para as opções" onLongPress={() => onLongPress(category)} style={styles.sectionButton}>
+      <Text style={styles.section}>{title}</Text>
+    </Pressable>
+  )
+}
+
 /** Coluna do meio: nome do servidor, os canais soltos e as categorias. */
-export function ChannelList({ serverName, channels, layout, error, unreadChannels = {}, voiceMembers = {}, onOpenChannel, onJoinVoice, onRetry }: ChannelListProps) {
+export function ChannelList({ serverId, serverName, onOpenMenu, channels, layout, error, unreadChannels = {}, voiceMembers = {}, onOpenChannel, onJoinVoice, onRetry, onLongPressChannel, onLongPressCategory }: ChannelListProps) {
   const open = (channel: Channel): void => (channel.type === 'voice' ? onJoinVoice?.(channel) : onOpenChannel(channel))
+  const { serverMuted, isChannelMuted } = useMutedChannels(serverId)
 
   return (
     <View style={styles.container}>
-      <Text style={styles.server} numberOfLines={1}>
-        {serverName}
-      </Text>
+      <View style={styles.header}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${serverName}, menu do servidor`}
+          disabled={!onOpenMenu}
+          onPress={onOpenMenu}
+          style={({ pressed }) => [styles.serverButton, pressed && styles.pressed]}
+        >
+          <Text style={styles.server} numberOfLines={1}>
+            {serverName}
+          </Text>
+          {onOpenMenu ? <Ionicons name="chevron-down" size={18} color={colors.textMuted} /> : null}
+        </Pressable>
+        {serverId ? (
+          <IconButton
+            icon={serverMuted ? 'notifications-off-outline' : 'notifications-outline'}
+            label={serverMuted ? 'Notificações do servidor (silenciado)' : 'Notificações do servidor'}
+            onPress={() => useNotifySettingsStore.getState().openModal({ serverId, name: serverName })}
+          />
+        ) : null}
+      </View>
       <ScrollView contentContainerStyle={styles.content}>
         {error ? (
           <View style={styles.error}>
@@ -79,14 +123,16 @@ export function ChannelList({ serverName, channels, layout, error, unreadChannel
         ) : null}
         {channelSections(channels, layout).map((section) => (
           <View key={section.key}>
-            {section.title ? <Text style={styles.section}>{section.title}</Text> : null}
+            {section.title ? <SectionTitle title={section.title} category={layout?.categories.find((c) => c.id === section.key)} onLongPress={onLongPressCategory} /> : null}
             {section.channels.map((channel) => (
               <ChannelRow
                 key={channel.id}
                 channel={channel}
                 unread={(unreadChannels[channel.id] ?? 0) > 0}
+                muted={serverMuted || isChannelMuted(channel.id)}
                 members={voiceMembers[channel.id] ?? []}
                 onPress={() => open(channel)}
+                onLongPress={onLongPressChannel ? () => onLongPressChannel(channel) : undefined}
               />
             ))}
           </View>
@@ -98,8 +144,12 @@ export function ChannelList({ serverName, channels, layout, error, unreadChannel
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bgPrimary, borderTopLeftRadius: radius.lg },
-  server: { color: colors.textStrong, fontSize: fontSize.lg, fontWeight: '700', padding: spacing.lg },
+  header: { flexDirection: 'row', alignItems: 'center', paddingRight: spacing.xs },
+  serverButton: { flex: 1, minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, margin: spacing.xs, paddingHorizontal: spacing.md, borderRadius: radius.md },
+  server: { flexShrink: 1, color: colors.textStrong, fontSize: fontSize.lg, fontWeight: '700', paddingVertical: spacing.md },
+  muted: { opacity: 0.5 },
   content: { paddingHorizontal: spacing.sm, paddingBottom: spacing.xl, gap: spacing.sm },
+  sectionButton: { minHeight: 36, justifyContent: 'center' },
   section: { color: colors.textMuted, fontSize: fontSize.xs, fontWeight: '700', padding: spacing.sm },
   row: { minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.sm, borderRadius: radius.md },
   pressed: { backgroundColor: colors.bgAccent },
