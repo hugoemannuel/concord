@@ -89,4 +89,10 @@ describe('serversStore', () => {
     expect(state().servers.map((s) => s.id)).toEqual(['novo'])
     expect(state().channelsByServer.a).toBeUndefined()
   })
+
+  it('replaceServer troca nome e ícone na lista', () => {
+    useServersStore.setState({ servers: [srv('a'), srv('b')] })
+    state().replaceServer({ ...srv('b'), name: 'Novo' })
+    expect(state().servers.map((s) => s.name)).toEqual(['a', 'Novo'])
+  })
 })

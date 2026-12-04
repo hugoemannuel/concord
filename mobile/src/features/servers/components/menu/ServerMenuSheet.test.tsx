@@ -3,9 +3,14 @@ import { useAuthStore } from '../../../auth/store/authStore'
 import { useNotifySettingsStore } from '../../../notifications/store/notifySettingsStore'
 import { deleteServer, getInviteCode, leaveServer } from '../../api/servers'
 import { useServersStore } from '../../store/serversStore'
+import { useServerMembersStore } from '../../store/serverMembersStore'
+import { useServerRolesStore } from '../../store/serverRolesStore'
 import { ServerMenuSheet } from './ServerMenuSheet'
 
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
+const mockPush = jest.fn()
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }))
+jest.mock('../../api/members', () => ({ getServerDetail: jest.fn(() => new Promise(() => {})) }))
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn().mockResolvedValue(true) }))
 jest.mock('../../api/roles', () => ({ listServerRoles: jest.fn().mockResolvedValue([]) }))
 jest.mock('../../../friends/api/friends', () => ({ listFriends: jest.fn().mockResolvedValue([]), listPending: jest.fn().mockResolvedValue([]), listBlocked: jest.fn().mockResolvedValue([]) }))
@@ -13,6 +18,7 @@ jest.mock('../../api/servers', () => ({
   leaveServer: jest.fn().mockResolvedValue(undefined),
   deleteServer: jest.fn().mockResolvedValue(undefined),
   getInviteCode: jest.fn().mockResolvedValue({ code: 'K7P2QX9M' }),
+  setMemberNickname: jest.fn().mockResolvedValue({ nickname: 'Hu' }),
   rotateInviteCode: jest.fn()
 }))
 
@@ -55,5 +61,25 @@ describe('ServerMenuSheet', () => {
     await render(<ServerMenuSheet server={server} onClose={onClose} />)
     await fireEvent.press(screen.getByRole('menuitem', { name: 'Notificações do servidor' }))
     expect(useNotifySettingsStore.getState().modal).toEqual({ serverId: 's1', name: 'Sala' })
+  })
+
+  it('dono: Configurações do servidor abre a tela; Alterar apelido abre o próprio', async () => {
+    useAuthStore.setState({ user: { id: 'dono' } as never })
+    useServerMembersStore.setState({ byServer: { s1: [{ user_id: 'dono', username: 'dono', display_name: 'Dono' }] } })
+    useServerRolesStore.setState({ byServer: { s1: [{ id: 'e', position: 0, permissions: 0, is_default: true }] } })
+    const onClose = jest.fn()
+    await render(<ServerMenuSheet server={server} onClose={onClose} />)
+    await fireEvent.press(screen.getByRole('menuitem', { name: 'Configurações do servidor' }))
+    expect(mockPush).toHaveBeenCalledWith('/servidor/s1/configuracoes')
+    await fireEvent.press(screen.getByRole('menuitem', { name: 'Alterar apelido' }))
+    expect(screen.getByText('Alterar apelido')).toBeOnTheScreen()
+  })
+
+  it('membro comum sem permissões: nem Configurações nem Alterar apelido', async () => {
+    useServerMembersStore.setState({ byServer: { s1: [{ user_id: 'eu' }] } })
+    useServerRolesStore.setState({ byServer: { s1: [{ id: 'e', position: 0, permissions: 1, is_default: true }] } })
+    await render(<ServerMenuSheet server={server} onClose={jest.fn()} />)
+    expect(screen.queryByRole('menuitem', { name: 'Configurações do servidor' })).toBeNull()
+    expect(screen.queryByRole('menuitem', { name: 'Alterar apelido' })).toBeNull()
   })
 })

@@ -1,0 +1,66 @@
+import { Ionicons } from '@expo/vector-icons'
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../../shared/theme/tokens'
+import { IconButton } from '../../../../shared/ui/IconButton'
+import { useServerSettingsAccess } from '../../hooks/useServerSettingsAccess'
+import { appServerSections } from '../../lib/appServerSettings'
+import type { ServerSettingsSectionId } from '../../lib/serverSettingsNav'
+import { useServersStore } from '../../store/serversStore'
+
+interface ServerSettingsHomeProps {
+  serverId: string
+  onBack: () => void
+  onOpenSection: (id: ServerSettingsSectionId) => void
+}
+
+/** Configurações do servidor no celular: as seções que a pessoa pode abrir (uma por tela, como no Discord mobile). */
+export function ServerSettingsHome({ serverId, onBack, onOpenSection }: ServerSettingsHomeProps) {
+  const name = useServersStore((s) => s.servers.find((sv) => sv.id === serverId)?.name)
+  const access = useServerSettingsAccess(serverId)
+  const sections = appServerSections(access.perms, access.isOwner)
+  return (
+    <View style={styles.screen}>
+      <View style={styles.header}>
+        <IconButton icon="arrow-back" label="Voltar" onPress={onBack} />
+        <View style={styles.titles}>
+          <Text accessibilityRole="header" style={styles.title}>
+            Configurações do servidor
+          </Text>
+          {name ? (
+            <Text style={styles.subtitle} numberOfLines={1}>
+              {name}
+            </Text>
+          ) : null}
+        </View>
+      </View>
+      <ScrollView contentContainerStyle={styles.content}>
+        {sections.length === 0 ? (
+          <Text style={styles.empty}>Você não tem permissão para mudar as configurações deste servidor.</Text>
+        ) : (
+          <View style={styles.list}>
+            {sections.map((s) => (
+              <Pressable key={s.id} accessibilityRole="button" accessibilityLabel={s.label} onPress={() => onOpenSection(s.id)} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+                <Text style={styles.rowText}>{s.label}</Text>
+                <Ionicons name="chevron-forward" size={18} color={colors.interactiveNormal} />
+              </Pressable>
+            ))}
+          </View>
+        )}
+      </ScrollView>
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.bgPrimary },
+  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.sm },
+  titles: { flex: 1, minWidth: 0 },
+  title: { color: colors.textStrong, fontSize: fontSize.lg, fontWeight: '700' },
+  subtitle: { color: colors.textMuted, fontSize: fontSize.xs },
+  content: { padding: spacing.lg, gap: spacing.lg },
+  empty: { color: colors.textMuted, fontSize: fontSize.md },
+  list: { borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.bgInput },
+  row: { minHeight: MIN_TOUCH + 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.lg },
+  pressed: { backgroundColor: colors.bgAccent },
+  rowText: { color: colors.textNormal, fontSize: fontSize.md }
+})
