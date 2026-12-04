@@ -1,3 +1,5 @@
+import { nameCharsError } from '../../auth/lib/nameChars'
+import { charCount, MAX_DISPLAY_NAME } from '../../profile/lib/profileValidation'
 // Nome das pessoas dentro de um servidor, como no desktop
 // (frontend/.../features/servers/lib/serverNames.ts): o apelido só vale ali.
 
@@ -18,4 +20,27 @@ const filled = (value: string | null | undefined): string | undefined => {
 /** Apelido, senão nome de exibição, senão o @. */
 export function serverDisplayName(member: NicknameSource | null | undefined, user: NameSource | null | undefined, fallback = 'Usuário'): string {
   return filled(member?.nickname) ?? filled(user?.display_name) ?? filled(user?.username) ?? fallback
+}
+
+// Regras do apelido: cópia de frontend/.../servers/lib/serverNames.ts.
+
+/** Mesmo limite do nome de exibição (backend: server.MaxNickname). */
+export const MAX_NICKNAME = MAX_DISPLAY_NAME
+
+export type NicknameCheck = { ok: true; nickname: string | null } | { ok: false; error: string }
+
+/**
+ * As regras do backend (as do nome de exibição): sem espaços nas pontas, até
+ * 32 caracteres, sem invisíveis, controle ou bidi (lib/nameChars); vazio tira.
+ */
+export function normalizeNickname(raw: string): NicknameCheck {
+  const nickname = raw.trim()
+  if (!nickname) return { ok: true, nickname: null }
+  if (charCount(nickname) > MAX_NICKNAME) {
+    return { ok: false, error: `O apelido pode ter até ${MAX_NICKNAME} caracteres.` }
+  }
+  if (nameCharsError(nickname)) {
+    return { ok: false, error: 'O apelido não pode ter caracteres invisíveis ou de controle.' }
+  }
+  return { ok: true, nickname }
 }
