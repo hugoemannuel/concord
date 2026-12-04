@@ -6,17 +6,19 @@ interface SwitchRowProps {
   description?: string
   value: boolean
   onChange: (value: boolean) => void
+  /** Travado (ex.: permissão que a pessoa não pode dar). */
+  disabled?: boolean
 }
 
 /** Linha de configuração com interruptor (igual ao Toggle das configurações do desktop). */
-export function SwitchRow({ title, description, value, onChange }: SwitchRowProps) {
+export function SwitchRow({ title, description, value, onChange, disabled = false }: SwitchRowProps) {
   return (
     <View style={styles.row}>
       <View style={styles.texts}>
         <Text style={styles.title}>{title}</Text>
         {description ? <Text style={styles.description}>{description}</Text> : null}
       </View>
-      <Switch accessibilityLabel={title} value={value} onValueChange={onChange} trackColor={{ true: colors.brand, false: colors.interactiveMuted }} thumbColor={colors.white} />
+      <Switch accessibilityLabel={title} accessibilityState={{ disabled }} disabled={disabled} value={value} onValueChange={onChange} trackColor={{ true: colors.brand, false: colors.interactiveMuted }} thumbColor={colors.white} />
     </View>
   )
 }
