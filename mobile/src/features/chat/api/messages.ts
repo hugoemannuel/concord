@@ -48,6 +48,14 @@ export interface ForwardedFrom {
 }
 
 /** A mensagem respondida, resumida (o servidor manda junto). */
+export type MentionEveryone = 'all' | 'here'
+
+/** Cargo que a mensagem pingou, com o handle escrito no texto. */
+export interface RoleMention {
+  id: string
+  handle: string
+}
+
 export interface ReplyPreview {
   id: string
   author_id: string
@@ -76,9 +84,9 @@ export interface Message {
   /** Mensagem do próprio servidor (o Maestro escreve como "music" e "music_commands"). */
   system_kind?: string | null
   /** "all"/"here" quando o servidor liberou o @all/@here; ausente = não pinga, mesmo com o texto. */
-  mention_everyone?: 'all' | 'here' | null
+  mention_everyone?: MentionEveryone | null
   /** Cargos que a mensagem pingou, com o handle escrito no texto; ausente = nenhum. */
-  mention_roles?: { id: string; handle: string }[] | null
+  mention_roles?: RoleMention[] | null
   attachments?: Attachment[] | null
   sticker_id?: string | null
   sticker?: MessageSticker | null
@@ -89,6 +97,8 @@ export interface Message {
   created_at: string
   /** Quando o autor editou o texto pela última vez; ausente = nunca editada. */
   edited_at?: string | null
+  /** O autor tirou as prévias de link desta mensagem. */
+  embeds_suppressed?: boolean
   /** Quando foi fixada no canal; ausente = não fixada. */
   pinned_at?: string | null
   /** Mensagem encaminhada: de onde ela veio (o conteúdo é o da original). */
@@ -112,6 +122,8 @@ export interface ExtraMessageData {
   gifMetadata?: GifMetadata | null
   /** Responde a esta mensagem. */
   replyToId?: string | null
+  /** Cargos que a mensagem menciona (o servidor valida quem pode pingar). */
+  mentionRoleIds?: string[]
 }
 
 const extraBody = (extra?: ExtraMessageData) => ({
@@ -119,7 +131,8 @@ const extraBody = (extra?: ExtraMessageData) => ({
   ...(extra?.stickerId ? { sticker_id: extra.stickerId } : {}),
   ...(extra?.gifUrl ? { gif_url: extra.gifUrl } : {}),
   ...(extra?.gifMetadata ? { gif_metadata: extra.gifMetadata } : {}),
-  ...(extra?.replyToId ? { reply_to_id: extra.replyToId } : {})
+  ...(extra?.replyToId ? { reply_to_id: extra.replyToId } : {}),
+  ...(extra?.mentionRoleIds?.length ? { mention_role_ids: extra.mentionRoleIds } : {})
 })
 
 /** Resposta a um comando do bot (ex.: "/play"): o servidor trata o comando e não cria mensagem. */
