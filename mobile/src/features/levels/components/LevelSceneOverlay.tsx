@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { AccessibilityInfo, StyleSheet, View } from 'react-native'
 import { WebView, type WebViewMessageEvent } from 'react-native-webview'
 import { LEVEL_SCENE_HTML } from '../lib/levelSceneHtml.generated'
+import { sceneHtml } from '../lib/sceneHtml'
 import { useLevelSceneStore } from '../store/levelSceneStore'
 import { useLevelSceneTrigger } from '../hooks/useLevelSceneTrigger'
 
@@ -36,8 +37,7 @@ export function LevelSceneOverlay() {
       <WebView
         key={scene.key}
         originWhitelist={['*']}
-        source={{ html: LEVEL_SCENE_HTML }}
-        injectedJavaScriptBeforeContentLoaded={`window.__LEVEL_SCENE__=${JSON.stringify({ level: scene.level, previous: scene.previous })};true;`}
+        source={{ html: sceneHtml(LEVEL_SCENE_HTML, scene) }}
         onMessage={onMessage}
         style={styles.web}
         containerStyle={styles.web}

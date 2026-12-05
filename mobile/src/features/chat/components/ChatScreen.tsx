@@ -123,7 +123,7 @@ export function ChatScreen({ variant, id, title, serverId, peerId, onOpenProfile
         viewOnceAllowed={viewOnceAllowed}
         {...composer}
       />
-      <MessageActionsLayer actions={actions} meId={meId} permissions={permissions} />
+      <MessageActionsLayer actions={actions} meId={meId} permissions={permissions} serverId={target === 'channel' ? serverId : undefined} />
     </KeyboardAvoidingView>
   )
 }

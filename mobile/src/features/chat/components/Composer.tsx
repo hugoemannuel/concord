@@ -38,6 +38,8 @@ interface ComposerProps {
   onSubmitEdit?: (text: string) => Promise<EditOutcome>
   /** Quem dá para mencionar com "@" (e se posso @all/@here). Sem isso o "@" não sugere ninguém. */
   mentions?: { directory: MentionDirectory; canMentionEveryone: boolean }
+  /** Emojis de outros servidores liberados no seletor (USE_EXTERNAL_EMOJIS no canal). */
+  allowExternalEmojis?: boolean
   /** Criar enquete pelo menu "+". */
   onCreatePoll?: (input: CreatePollInput) => Promise<void>
   /** A sala aceita visualização única (DM e grupo sempre; canal só com ela liberada). */
@@ -62,7 +64,7 @@ export function composerButtons(o: { editing: boolean; online: boolean; sending:
 }
 
 /** Campo de envio do chat: texto, botão Enviar e aviso de falha (o texto volta ao campo). */
-export function Composer({ label, room, onSend, serverId, forbiddenNotice, context, onCancelContext, editing, onSubmitEdit, mentions, onCreatePoll, viewOnceAllowed = false }: ComposerProps) {
+export function Composer({ label, room, onSend, serverId, forbiddenNotice, context, onCancelContext, editing, onSubmitEdit, mentions, allowExternalEmojis, onCreatePoll, viewOnceAllowed = false }: ComposerProps) {
   const online = useNetworkStore((s) => s.online)
   const composerText = useComposerText({ room, directory: mentions?.directory, canMentionEveryone: mentions?.canMentionEveryone })
   const { text, replace: setText } = composerText
@@ -156,6 +158,7 @@ export function Composer({ label, room, onSend, serverId, forbiddenNotice, conte
         sheet={sheet}
         setSheet={setSheet}
         serverId={serverId}
+        allowExternalEmojis={allowExternalEmojis}
         onPicked={addFiles}
         onCreatePoll={onCreatePoll}
         onEmoji={(emoji) => setText((t) => t + emoji)}

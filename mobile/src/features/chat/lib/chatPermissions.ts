@@ -11,10 +11,12 @@ export interface ChatPermissions {
   canDeleteOwn: boolean
   /** @all/@here e cargos não mencionáveis (MENTION_EVERYONE): só em canal. */
   canMentionEveryone: boolean
+  /** Emojis de outros servidores (USE_EXTERNAL_EMOJIS); em DM, livres. */
+  canUseExternalEmojis: boolean
 }
 
 /** DM e grupos: sem cargos; fixar é só de canal. */
-export const DIRECT_CHAT_PERMISSIONS: ChatPermissions = { canReact: true, canModerate: false, canPin: false, canDeleteOwn: true, canMentionEveryone: false }
+export const DIRECT_CHAT_PERMISSIONS: ChatPermissions = { canReact: true, canModerate: false, canPin: false, canDeleteOwn: true, canMentionEveryone: false, canUseExternalEmojis: true }
 
 /** Canal cujos cargos ainda não chegaram: só o que vale para a própria mensagem (o servidor recusa o resto). */
 export const UNKNOWN_CHAT_PERMISSIONS: ChatPermissions = DIRECT_CHAT_PERMISSIONS
@@ -27,6 +29,7 @@ export function channelChatPermissions(channelPerms: number, isSystemChannel: bo
     canModerate: moderate && !isSystemChannel,
     canPin: moderate,
     canDeleteOwn: !isSystemChannel,
-    canMentionEveryone: has(channelPerms, Perm.MENTION_EVERYONE)
+    canMentionEveryone: has(channelPerms, Perm.MENTION_EVERYONE),
+    canUseExternalEmojis: has(channelPerms, Perm.USE_EXTERNAL_EMOJIS)
   }
 }

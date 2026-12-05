@@ -73,6 +73,7 @@ export function useChatActions({ target, serverId, messages, send, patchMessage,
     editing: editing ? { id: editing.id, content: editing.content } : null,
     onSubmitEdit: submitEdit,
     mentions: { directory, canMentionEveryone: permissions.canMentionEveryone },
+    allowExternalEmojis: permissions.canUseExternalEmojis,
     onCreatePoll: polls.createPoll
   }
   return { meId, permissions, actions, listRef, rowActions, textInfo, typingNames, composer }

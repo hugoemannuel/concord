@@ -14,7 +14,7 @@ export function originText(origin: ExpressionOrigin | undefined): string {
 }
 
 /** URL do emoji, só depois de saber que ele pode aparecer. */
-function useEmojiImage(id: string, visible: boolean): string | null {
+export function useEmojiImage(id: string, visible: boolean): string | null {
   const [src, setSrc] = useState<string | null>(null)
   useEffect(() => {
     if (!visible) return
