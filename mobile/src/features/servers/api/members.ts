@@ -28,6 +28,8 @@ export interface ServerMember {
   is_bot?: boolean
   /** Apelido neste servidor (ganha do nome de exibição). */
   nickname?: string | null
+  /** Quando entrou no servidor (o "Membro desde · neste servidor" do cartão). */
+  joined_at?: string
 }
 
 export interface ServerDetail {

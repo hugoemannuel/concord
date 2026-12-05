@@ -4,8 +4,8 @@ import { useOpenProfile } from '../../../src/features/profile/hooks/useOpenProfi
 
 export default function ChannelRoute() {
   const router = useRouter()
-  const openProfile = useOpenProfile()
   const { channelId, name, serverId } = useLocalSearchParams<{ channelId: string; name?: string; serverId?: string }>()
+  const openProfile = useOpenProfile(serverId || undefined)
   return (
     <ChatScreen
       variant="channel"

@@ -20,12 +20,12 @@ describe('ProfileCard', () => {
   it('perfil completo: nome, usuário, pronomes, status, Sobre mim e Links', async () => {
     await render(<ProfileCard profile={FULL} status="online" />)
     expect(screen.getByText('Ana')).toBeOnTheScreen()
-    expect(screen.getByText('@ana')).toBeOnTheScreen()
-    expect(screen.getByText('ela/dela')).toBeOnTheScreen()
-    expect(screen.getByText('codando')).toBeOnTheScreen()
-    expect(screen.getByText('Sobre mim')).toBeOnTheScreen()
-    expect(screen.getByText('Links')).toBeOnTheScreen()
-    expect(screen.getByRole('link', { name: 'twitch.tv/ana' })).toBeOnTheScreen()
+    expect(screen.getByText(/^ana · /)).toBeOnTheScreen()
+    expect(screen.getByTestId('card-pronouns')).toHaveTextContent('ela/dela')
+    expect(screen.getByTestId('card-status')).toHaveTextContent('codando')
+    expect(screen.getByText(/Oi, sou a Ana/)).toBeOnTheScreen()
+    expect(screen.getByRole('link', { name: 'Twitch: twitch.tv/ana' })).toBeOnTheScreen()
+    expect(screen.queryByText('Sobre mim')).toBeNull()
     expect(screen.getByLabelText('Online')).toBeOnTheScreen()
   })
 

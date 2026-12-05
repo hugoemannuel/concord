@@ -11,10 +11,12 @@ interface ProfileScreenProps {
   userId: string
   onBack: () => void
   onOpenLink?: (url: string) => void
+  /** Aberto de um servidor: o cartão mostra apelido, cargos e "neste servidor". */
+  serverId?: string
 }
 
 /** Cartão de uma pessoa em tela cheia: carregando, erro (com tentar de novo) ou o cartão. */
-export function ProfileScreen({ userId, onBack, onOpenLink }: ProfileScreenProps) {
+export function ProfileScreen({ userId, onBack, onOpenLink, serverId }: ProfileScreenProps) {
   const { profile, status, reload } = useProfileCard(userId)
   const presence = useCardPresence(userId)
   return (
@@ -24,7 +26,7 @@ export function ProfileScreen({ userId, onBack, onOpenLink }: ProfileScreenProps
       </View>
       {profile ? (
         <ScrollView contentContainerStyle={styles.scroll}>
-          <ProfileCard profile={profile} status={presence} onOpenLink={onOpenLink} />
+          <ProfileCard profile={profile} status={presence} onOpenLink={onOpenLink} serverId={serverId} />
         </ScrollView>
       ) : status === 'error' ? (
         <View style={styles.center}>

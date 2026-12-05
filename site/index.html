@@ -63,6 +63,7 @@
           <div class="dl-group" data-dl-group>
             <a class="btn lit" data-download="windows" aria-disabled="true" tabindex="-1"><svg aria-hidden="true"><use href="landing/icons.svg#i-win"/></svg><span>Baixar para Windows<small data-version-meta="windows">buscando versão…</small></span></a>
             <a class="btn line" data-download="linux" aria-disabled="true" tabindex="-1"><svg aria-hidden="true"><use href="landing/icons.svg#i-linux"/></svg><span>Baixar para Linux<small data-version-meta="linux">AppImage x64 · buscando versão…</small></span></a>
+            <a class="btn line" data-download="android" href="https://github.com/hugoemannuel/concord/releases/download/android/salinha.apk" download="salinha.apk"><svg aria-hidden="true"><use href="landing/icons.svg#i-android"/></svg><span>Baixar para Android<small>APK · Android 8 ou mais novo</small></span></a>
           </div>
           <a class="btn line" href="https://app-salinha.bhrx.com.br" data-web-app><svg aria-hidden="true"><use href="landing/icons.svg#i-globe"/></svg>Usar no navegador</a>
         </div>
@@ -282,7 +283,7 @@
           <div class="dlc main" style="--i:0"><span class="ico"><svg aria-hidden="true"><use href="landing/icons.svg#i-win"/></svg></span><h3>Windows 10 e 11</h3><p>Som da janela na tela compartilhada, overlay no jogo e ícone na bandeja perto do relógio.</p><a class="btn lit" data-download="windows" aria-disabled="true" tabindex="-1"><span>Baixar instalador<small data-version-meta="windows">buscando versão…</small></span></a></div>
           <div class="dlc" style="--i:1"><span class="ico"><svg aria-hidden="true"><use href="landing/icons.svg#i-linux"/></svg></span><h3>Linux x64</h3><p>Um comando no terminal, sem sudo. Ou o AppImage, se preferir.</p><a class="btn line" href="#linux">Instalar por comando</a><a class="alt-link" data-download="linux" aria-disabled="true" tabindex="-1">ou baixe o arquivo: <span data-version-meta="linux">AppImage x64 · buscando versão…</span></a></div>
           <div class="dlc" style="--i:2"><span class="ico"><svg aria-hidden="true"><use href="landing/icons.svg#i-globe"/></svg></span><h3>Navegador</h3><p>Nada pra instalar. Serve pra testar, pra um computador emprestado e pro iPhone.</p><a class="btn line" href="https://app-salinha.bhrx.com.br">Usar no navegador</a></div>
-          <div class="dlc" style="--i:3"><span class="ico"><svg aria-hidden="true"><use href="landing/icons.svg#i-android"/></svg></span><h3>Android</h3><p>O app está em testes. Enquanto isso, a Salinha abre no navegador do celular, com a mesma conta.</p><a class="btn line" href="https://app-salinha.bhrx.com.br">Abrir no celular</a></div>
+          <div class="dlc" style="--i:3"><span class="ico"><svg aria-hidden="true"><use href="landing/icons.svg#i-android"/></svg></span><h3>Android 8 ou mais novo</h3><p>Baixe o APK e abra no celular. Se o Android pedir, permita instalar apps vindos do navegador.</p><a class="btn line" data-download="android" href="https://github.com/hugoemannuel/concord/releases/download/android/salinha.apk" download="salinha.apk">Baixar o APK</a><a class="alt-link" href="https://app-salinha.bhrx.com.br">ou abra no navegador do celular</a></div>
         </div>
         <div class="smart">
           <svg aria-hidden="true"><use href="landing/icons.svg#i-warn"/></svg>
@@ -352,6 +353,7 @@
           <div class="dl-group" data-dl-group>
             <a class="btn lit" data-download="windows" aria-disabled="true" tabindex="-1"><svg aria-hidden="true"><use href="landing/icons.svg#i-download"/></svg><span>Baixar para Windows<small data-version-meta="windows">buscando versão…</small></span></a>
             <a class="btn line" data-download="linux" aria-disabled="true" tabindex="-1"><svg aria-hidden="true"><use href="landing/icons.svg#i-linux"/></svg><span>Baixar para Linux<small data-version-meta="linux">AppImage x64 · buscando versão…</small></span></a>
+            <a class="btn line" data-download="android" href="https://github.com/hugoemannuel/concord/releases/download/android/salinha.apk" download="salinha.apk"><svg aria-hidden="true"><use href="landing/icons.svg#i-android"/></svg><span>Baixar para Android<small>APK · Android 8 ou mais novo</small></span></a>
           </div>
           <a class="btn line" href="https://app-salinha.bhrx.com.br" data-web-app><svg aria-hidden="true"><use href="landing/icons.svg#i-globe"/></svg>Usar no navegador</a>
         </div>
@@ -396,26 +398,27 @@
   <script type="module">
     import { detectOS } from './detect-os.js';
 
-    // Só o download do SO do visitante fica à mostra; o outro some atrás de "Outras opções".
+    // Só o download do SO do visitante fica à mostra; os outros somem atrás de "Outras opções".
     const os = detectOS(navigator.userAgentData?.platform, navigator.userAgent);
     if (os !== 'other') {
-      const other = os === 'windows' ? 'linux' : 'windows';
       document.querySelectorAll('[data-dl-group]').forEach((group, i) => {
         const main = group.querySelector(`[data-download="${os}"]`);
-        const alt = group.querySelector(`[data-download="${other}"]`);
+        const alts = [...group.querySelectorAll('[data-download]')].filter((a) => a !== main);
         // O botão fica na linha logo abaixo da fileira de downloads (.cta).
         const toggle = group.closest('.cta').nextElementSibling.querySelector('[data-dl-more]');
         main.classList.replace('line', 'lit');
-        alt.classList.replace('lit', 'line');
-        alt.id = 'dl-alt-' + i;
-        alt.hidden = true;
+        alts.forEach((alt, j) => {
+          alt.classList.replace('lit', 'line');
+          alt.id = `dl-alt-${i}-${j}`;
+          alt.hidden = true;
+        });
         group.prepend(main);
         toggle.hidden = false;
-        toggle.setAttribute('aria-controls', alt.id);
+        toggle.setAttribute('aria-controls', alts.map((a) => a.id).join(' '));
         toggle.addEventListener('click', () => {
           const open = toggle.getAttribute('aria-expanded') !== 'true';
           toggle.setAttribute('aria-expanded', String(open));
-          alt.hidden = !open;
+          alts.forEach((alt) => (alt.hidden = !open));
         });
       });
     }
