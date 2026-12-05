@@ -15,7 +15,8 @@ const mockHandle = jest.fn()
 const mockStop = jest.fn()
 jest.mock('../lib/soundboardEvents', () => ({
   handleSoundboardEvent: (e: unknown) => mockHandle(e),
-  stopSoundboard: () => mockStop()
+  stopSoundboard: () => mockStop(),
+  startSoundboardSync: () => () => {}
 }))
 const mockHydrate = jest.fn(() => Promise.resolve())
 jest.mock('../store/soundboardStore', () => ({ useSoundboardStore: { getState: () => ({ hydrate: mockHydrate }) } }))

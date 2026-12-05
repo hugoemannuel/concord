@@ -10,6 +10,7 @@ import type { SoundboardSound } from '../api/soundboard'
 import { triggerSound } from '../lib/soundboardEvents'
 import { soundboardLayout } from '../lib/soundboardRules'
 import { useSoundboardStore } from '../store/soundboardStore'
+import { SoundEmoji } from './SoundEmoji'
 
 const EMPTY = 'Nenhum som por aqui. Os sons são enviados pelo app do computador.'
 
@@ -27,7 +28,7 @@ function SoundButton({ sound, favorite, width }: { sound: SoundboardSound; favor
       onLongPress={() => void toggleFavorite(sound.id).catch(() => undefined)}
       style={({ pressed }) => [styles.sound, { width: width as `${number}%` }, pressed && styles.pressed]}
     >
-      <Text style={styles.emoji}>{sound.emoji || '🎵'}</Text>
+      <SoundEmoji emoji={sound.emoji} size={fontSize.lg} />
       <Text style={styles.soundName} numberOfLines={1}>
         {sound.name}
       </Text>
@@ -106,7 +107,6 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   sound: { minHeight: MIN_TOUCH + 20, alignItems: 'center', justifyContent: 'center', gap: 2, padding: spacing.sm, borderRadius: radius.md, backgroundColor: colors.bgAccent },
   pressed: { opacity: 0.7 },
-  emoji: { fontSize: fontSize.lg },
   soundName: { color: colors.textNormal, fontSize: fontSize.xs, fontWeight: '600', maxWidth: '100%' },
   empty: { color: colors.textMuted, fontSize: fontSize.sm },
   volume: { gap: spacing.sm },

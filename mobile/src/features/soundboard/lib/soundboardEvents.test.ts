@@ -5,11 +5,11 @@ import { useUserAudioStore } from '../../call/store/userAudioStore'
 import { useVoiceControlsStore } from '../../voice/store/voiceControlsStore'
 import { useSoundboardStore } from '../store/soundboardStore'
 import { clipPlayer } from './soundboardPlayer'
-import { handleSoundboardEvent, stopSoundboard, triggerSound } from './soundboardEvents'
+import { handleSoundboardEvent, startSoundboardSync, stopSoundboard, triggerSound } from './soundboardEvents'
 
 jest.mock('../../../shared/api/realtime', () => ({ realtime: { sendEvent: jest.fn() } }))
 jest.mock('../../chat/store/mediaToken', () => ({ ensureMediaToken: jest.fn(() => Promise.resolve('tok')) }))
-jest.mock('./soundboardPlayer', () => ({ clipPlayer: { play: jest.fn(), stopAll: jest.fn() } }))
+jest.mock('./soundboardPlayer', () => ({ clipPlayer: { play: jest.fn(), stopAll: jest.fn(), setVolume: jest.fn() } }))
 
 const played = (call_id = 'c1', userId = 'u2') => ({
   type: 'call:soundboard',
@@ -28,12 +28,27 @@ beforeEach(() => {
   useToastStore.setState({ current: null })
 })
 
+describe('ao vivo', () => {
+  it('mudar o volume da mesa ajusta o que já toca; ensurdecer para os sons', () => {
+    const off = startSoundboardSync()
+    useSoundboardStore.getState().setVolume(0.3)
+    expect(clipPlayer.setVolume).toHaveBeenCalledWith(0.3)
+    useVoiceControlsStore.setState({ deafened: true })
+    expect(clipPlayer.stopAll).toHaveBeenCalledTimes(1)
+    useVoiceControlsStore.setState({ muted: true })
+    expect(clipPlayer.stopAll).toHaveBeenCalledTimes(1)
+    off()
+    useSoundboardStore.getState().setVolume(0.5)
+    expect(clipPlayer.setVolume).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('ouvir', () => {
   it('som da minha chamada: selo e toca o arquivo com o token de mídia', async () => {
     handleSoundboardEvent(played())
     expect(useSoundboardStore.getState().plays.u2?.emoji).toBe('📯')
     await flush()
-    expect(clipPlayer.play).toHaveBeenCalledWith(expect.stringContaining('/soundboard/s9/file?token=tok'), 0.8, expect.any(Function))
+    expect(clipPlayer.play).toHaveBeenCalledWith(expect.stringContaining('/soundboard/s9/file?token=tok'), 0.8, expect.any(Function), 1000 + 350 + 5000)
   })
 
   it('o selo some depois da duração do som', () => {

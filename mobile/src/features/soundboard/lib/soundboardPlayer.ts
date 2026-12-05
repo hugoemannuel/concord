@@ -15,7 +15,8 @@ export interface ClipHandle {
 export function createClipPlayer(make: (uri: string) => ClipHandle) {
   const active = new Map<ClipHandle, () => void>()
 
-  const play = (uri: string, volume: number, onEnded?: () => void): void => {
+  /** `maxMs`: depois disso o som é descartado mesmo sem o fim (falhou ao carregar, rede caiu). */
+  const play = (uri: string, volume: number, onEnded?: () => void, maxMs?: number): void => {
     let handle: ClipHandle
     try {
       handle = make(uri)
@@ -23,9 +24,11 @@ export function createClipPlayer(make: (uri: string) => ClipHandle) {
       onEnded?.()
       return
     }
+    let limit: ReturnType<typeof setTimeout> | undefined
     const finish = (): void => {
       if (!active.has(handle)) return
       active.delete(handle)
+      clearTimeout(limit)
       sub.remove()
       handle.remove()
       onEnded?.()
@@ -34,6 +37,7 @@ export function createClipPlayer(make: (uri: string) => ClipHandle) {
       if (status.didJustFinish) finish()
     })
     active.set(handle, finish)
+    if (maxMs) limit = setTimeout(finish, maxMs)
     try {
       handle.volume = volume
       handle.play()
@@ -44,7 +48,16 @@ export function createClipPlayer(make: (uri: string) => ClipHandle) {
 
   const stopAll = (): void => [...active.values()].forEach((finish) => finish())
 
-  return { play, stopAll }
+  const setVolume = (volume: number): void =>
+    active.forEach((_, handle) => {
+      try {
+        handle.volume = volume
+      } catch {
+        // o som já pode ter sido liberado pelo sistema
+      }
+    })
+
+  return { play, stopAll, setVolume }
 }
 
 export const clipPlayer = createClipPlayer((uri) => createAudioPlayer({ uri }) as unknown as ClipHandle)

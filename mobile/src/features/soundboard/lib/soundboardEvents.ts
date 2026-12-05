@@ -19,9 +19,12 @@ interface PlayedPayload {
 const timers = new Map<string, ReturnType<typeof setTimeout>>()
 const board = () => useSoundboardStore.getState()
 
-function playClip(soundId: string, volume: number, onEnded: () => void): void {
+/** Folga sobre a duração antes de descartar um som que não terminou (falhou ao carregar). */
+const STUCK_SLACK_MS = 5000
+
+function playClip(soundId: string, volume: number, onEnded: () => void, maxMs: number): void {
   ensureMediaToken()
-    .then((token) => clipPlayer.play(soundFileUrl(soundId, token), volume, onEnded))
+    .then((token) => clipPlayer.play(soundFileUrl(soundId, token), volume, onEnded, maxMs))
     .catch(onEnded)
 }
 
@@ -39,13 +42,27 @@ function onPlayed({ call_id, sound, user }: PlayedPayload): void {
     localMuted: useUserAudioStore.getState().get(user.id).muted,
     volume
   })
-  if (listening) playClip(sound.id, volume, end)
+  if (listening) playClip(sound.id, volume, end, badgeDurationMs(sound.duration_ms) + STUCK_SLACK_MS)
 }
 
 /** Eventos `call:soundboard` e `soundboard:*` do servidor. */
 export function handleSoundboardEvent(event: WsEvent): void {
   if (event.type === 'call:soundboard') onPlayed(event.payload as PlayedPayload)
   else if (event.type.startsWith('soundboard:')) board().applySoundEvent(event)
+}
+
+/** Volume da mesa vale na hora para o que já toca; ensurdecer corta os sons (os selos ficam). */
+export function startSoundboardSync(): () => void {
+  const offVolume = useSoundboardStore.subscribe((s, prev) => {
+    if (s.volume !== prev.volume) clipPlayer.setVolume(s.volume)
+  })
+  const offDeafen = useVoiceControlsStore.subscribe((s, prev) => {
+    if (s.deafened && !prev.deafened) clipPlayer.stopAll()
+  })
+  return () => {
+    offVolume()
+    offDeafen()
+  }
 }
 
 /** Saí da chamada: para o que estiver tocando e tira os selos. */
