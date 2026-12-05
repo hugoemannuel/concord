@@ -1,4 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react-native'
+import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { useLevelStore } from '../../../levels/store/levelStore'
+import { useLevelBannerStore } from '../../../levels/store/levelBannerStore'
 import { colors } from '../../../../shared/theme/tokens'
 import type { ProfileData } from '../../lib/profileTypes'
 import { ProfileCard } from './ProfileCard'
@@ -17,6 +19,14 @@ const FULL: ProfileData = {
 }
 
 describe('ProfileCard', () => {
+  it('tocar no selo de nível toca a animação do nível (como clicar no desktop)', async () => {
+    useLevelBannerStore.setState({ banner: null })
+    await render(<ProfileCard profile={FULL} />)
+    await act(async () => useLevelStore.setState({ levels: { u1: 23 } }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Tocar a animação do nível 23' }))
+    expect(useLevelBannerStore.getState().banner).toMatchObject({ level: 23, previous: 22, name: 'Ana' })
+  })
+
   it('perfil completo: nome, usuário, pronomes, status, Sobre mim e Links', async () => {
     await render(<ProfileCard profile={FULL} status="online" />)
     expect(screen.getByText('Ana')).toBeOnTheScreen()
