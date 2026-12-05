@@ -95,7 +95,7 @@ func (s *Service) lockDue(ctx context.Context, p Palpite, now time.Time) (Palpit
 	if p.Status != StatusOpen || now.Before(p.ClosesAt) {
 		return p, nil
 	}
-	ok, err := s.store.Lock(ctx, p.ID, now)
+	ok, err := s.lock(ctx, p.ID, now)
 	if err != nil || !ok {
 		return p, err
 	}

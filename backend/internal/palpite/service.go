@@ -15,14 +15,16 @@ type store interface {
 	ListForCall(ctx context.Context, callID string, since time.Time) ([]Palpite, error)
 	Active(ctx context.Context) ([]Palpite, error)
 	MyBets(ctx context.Context, userID string, ids []string) (map[string]MyBet, error)
-	Lock(ctx context.Context, id string, at time.Time) (bool, error)
+	Pool(ctx context.Context, ids []string) (map[string][]Bet, error)
+	Lock(ctx context.Context, id string, at time.Time) (Locked, error)
+	SetExcess(ctx context.Context, palpiteID, userID string, keep bool, now time.Time) error
 	SetLiveEnded(ctx context.Context, id string, at *time.Time) error
 	SetMatch(ctx context.Context, id, ref string, started, closesAt time.Time) error
 	TouchRiot(ctx context.Context, id string, at time.Time) error
 	WaitRiot(ctx context.Context, id string, until time.Time, d time.Duration) error
 	GrantInitial(ctx context.Context, userID string) (bool, error)
 	Points(ctx context.Context, userID string) (int64, error)
-	Stake(ctx context.Context, palpiteID, userID, option string, points int, now time.Time) (int64, error)
+	Stake(ctx context.Context, palpiteID, userID string, in StakeInput, now time.Time) (int64, error)
 	Settle(ctx context.Context, palpiteID string, from, to Status, winner string, now time.Time) (Settled, error)
 }
 
@@ -129,18 +131,18 @@ func (s *Service) requireReal(ctx context.Context, userID string) error {
 	return nil
 }
 
-// view: o palpite como a pessoa vê (Auto e a aposta dela).
+// view: o palpite como a pessoa vê (Auto, as apostas sem dono, os totais
+// projetados e a aposta dela).
 func (s *Service) view(ctx context.Context, id, userID string) (Palpite, error) {
 	p, err := s.store.Get(ctx, id)
 	if err != nil {
 		return Palpite{}, err
 	}
-	p = withAuto(p)
-	mine, err := s.store.MyBets(ctx, userID, []string{id})
-	if b, ok := mine[id]; ok {
-		p.My = &b
+	list, err := s.decorate(ctx, []Palpite{p}, userID)
+	if err != nil {
+		return Palpite{}, err
 	}
-	return p, err
+	return list[0], nil
 }
 
 // withAuto preenche Auto no modo lol: esperando a partida, em jogo ou

@@ -35,22 +35,22 @@ func TestStakeDB(t *testing.T) {
 	setPoints(t, db, me, 600)
 	p := newDBPalpite(t, db, repo, sharer, sharer, now)
 
-	if _, err := repo.Stake(ctx, p.ID, me, OptionA, 5, now); !errors.Is(err, ErrStakeLimit) {
+	if _, err := repo.Stake(ctx, p.ID, me, StakeInput{Option: OptionA, Points: 5}, now); !errors.Is(err, ErrStakeLimit) {
 		t.Fatalf("5 pontos: %v", err)
 	}
-	if bal, err := repo.Stake(ctx, p.ID, me, OptionA, 100, now); err != nil || bal != 500 {
+	if bal, err := repo.Stake(ctx, p.ID, me, StakeInput{Option: OptionA, Points: 100}, now); err != nil || bal != 500 {
 		t.Fatalf("100 = %d, %v", bal, err)
 	}
-	if bal, err := repo.Stake(ctx, p.ID, me, OptionA, 5, now); err != nil || bal != 495 {
+	if bal, err := repo.Stake(ctx, p.ID, me, StakeInput{Option: OptionA, Points: 5}, now); err != nil || bal != 495 {
 		t.Fatalf("aumentar 5 = %d, %v", bal, err)
 	}
-	if _, err := repo.Stake(ctx, p.ID, me, OptionB, 50, now); !errors.Is(err, ErrWrongSide) {
+	if _, err := repo.Stake(ctx, p.ID, me, StakeInput{Option: OptionB, Points: 50}, now); !errors.Is(err, ErrWrongSide) {
 		t.Fatalf("trocar de lado: %v", err)
 	}
-	if _, err := repo.Stake(ctx, p.ID, me, OptionA, 400, now); !errors.Is(err, ErrStakeLimit) {
+	if _, err := repo.Stake(ctx, p.ID, me, StakeInput{Option: OptionA, Points: 400}, now); !errors.Is(err, ErrStakeLimit) {
 		t.Fatalf("passar de 500 somado: %v", err)
 	}
-	if _, err := repo.Stake(ctx, p.ID, me, OptionA, 0, now); !errors.Is(err, ErrStakeLimit) {
+	if _, err := repo.Stake(ctx, p.ID, me, StakeInput{Option: OptionA, Points: 0}, now); !errors.Is(err, ErrStakeLimit) {
 		t.Fatalf("zero: %v", err)
 	}
 	got, _ := repo.Get(ctx, p.ID)
@@ -64,17 +64,17 @@ func TestStakeDB(t *testing.T) {
 
 	poor := newDBUser(t, db)
 	setPoints(t, db, poor, 20)
-	if _, err := repo.Stake(ctx, p.ID, poor, OptionB, 50, now); !errors.Is(err, ErrInsufficientPoints) {
+	if _, err := repo.Stake(ctx, p.ID, poor, StakeInput{Option: OptionB, Points: 50}, now); !errors.Is(err, ErrInsufficientPoints) {
 		t.Fatalf("sem saldo: %v", err)
 	}
-	if _, err := repo.Stake(ctx, p.ID, poor, OptionB, 20, p.ClosesAt); !errors.Is(err, ErrClosed) {
+	if _, err := repo.Stake(ctx, p.ID, poor, StakeInput{Option: OptionB, Points: 20}, p.ClosesAt); !errors.Is(err, ErrClosed) {
 		t.Fatalf("no prazo: %v", err)
 	}
-	if _, err := repo.Stake(ctx, uuid.NewString(), poor, OptionB, 20, now); !errors.Is(err, ErrNotFound) {
+	if _, err := repo.Stake(ctx, uuid.NewString(), poor, StakeInput{Option: OptionB, Points: 20}, now); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("inexistente: %v", err)
 	}
 	repo.Lock(ctx, p.ID, now)
-	if _, err := repo.Stake(ctx, p.ID, poor, OptionB, 20, now); !errors.Is(err, ErrClosed) {
+	if _, err := repo.Stake(ctx, p.ID, poor, StakeInput{Option: OptionB, Points: 20}, now); !errors.Is(err, ErrClosed) {
 		t.Fatalf("travado: %v", err)
 	}
 	if b := balanceOf(t, repo, poor); b != 20 {
@@ -103,7 +103,7 @@ func TestStakeConcorrenteNoLimiteDB(t *testing.T) {
 			wg.Add(1)
 			go func(u string, opt string) {
 				defer wg.Done()
-				_, err := repo.Stake(ctx, p.ID, u, opt, 10, now)
+				_, err := repo.Stake(ctx, p.ID, u, StakeInput{Option: opt, Points: 10}, now)
 				if err != nil && !errors.Is(err, ErrInsufficientPoints) {
 					t.Errorf("stake: %v", err)
 				}
@@ -135,7 +135,7 @@ func TestStakeConcorrenteNoLimiteDB(t *testing.T) {
 			wg.Add(1)
 			go func(id string) {
 				defer wg.Done()
-				_, err := repo.Stake(ctx, id, me, OptionA, 10, now)
+				_, err := repo.Stake(ctx, id, me, StakeInput{Option: OptionA, Points: 10}, now)
 				switch {
 				case err == nil:
 					mu.Lock()
@@ -165,10 +165,11 @@ func TestSettleDB(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Millisecond)
 	sharer := newDBUser(t, db)
 
+	// Mantendo tudo (a trava não mexe): o bolo de antes do excedente.
 	stake := func(p Palpite, opt string, pts int) string {
 		u := newDBUser(t, db)
 		setPoints(t, db, u, int64(pts))
-		if _, err := repo.Stake(ctx, p.ID, u, opt, pts, now); err != nil {
+		if _, err := repo.Stake(ctx, p.ID, u, StakeInput{Option: opt, Points: pts, Excess: ExcessKeep}, now); err != nil {
 			t.Fatal(err)
 		}
 		return u

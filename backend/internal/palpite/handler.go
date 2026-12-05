@@ -18,6 +18,7 @@ type source interface {
 	Lock(ctx context.Context, id, userID string) (Palpite, error)
 	Resolve(ctx context.Context, id, userID string, in ResolveInput) (Palpite, error)
 	Cancel(ctx context.Context, id, userID string) (Palpite, error)
+	SetExcess(ctx context.Context, id, userID string, in ExcessInput) (Palpite, error)
 	Visible(userID string) bool
 }
 
@@ -46,6 +47,7 @@ var httpErrors = []struct {
 	{ErrInsufficientPoints, http.StatusConflict, "insufficient_points"},
 	{ErrAutoUnavailable, http.StatusConflict, "auto_unavailable"},
 	{ErrGameTooOld, http.StatusConflict, "game_too_old"},
+	{ErrNoBet, http.StatusConflict, "no_bet"},
 }
 
 // respond devolve body com status, ou traduz o erro (o resto vira 500, com
@@ -114,6 +116,16 @@ func (h *Handler) Stake(c *gin.Context) {
 		return
 	}
 	p, err := h.service.Stake(c.Request.Context(), c.Param("id"), userID(c), in)
+	respond(c, http.StatusOK, p, err)
+}
+
+// SetExcess: POST /palpites/:id/excedente (a escolha do excesso).
+func (h *Handler) SetExcess(c *gin.Context) {
+	var in ExcessInput
+	if !bind(c, &in) {
+		return
+	}
+	p, err := h.service.SetExcess(c.Request.Context(), c.Param("id"), userID(c), in)
 	respond(c, http.StatusOK, p, err)
 }
 

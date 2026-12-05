@@ -64,15 +64,17 @@ func settleTx(ctx context.Context, tx pgx.Tx, palpiteID string, from, to Status,
 }
 
 func betsOf(ctx context.Context, tx pgx.Tx, palpiteID string) ([]Bet, error) {
-	rows, err := tx.Query(ctx, `SELECT user_id::text, opcao, pontos FROM palpite_apostas WHERE palpite_id = $1`, palpiteID)
+	rows, err := tx.Query(ctx, `SELECT user_id::text, opcao, pontos, manter FROM palpite_apostas WHERE palpite_id = $1`, palpiteID)
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (Bet, error) {
-		var b Bet
-		err := row.Scan(&b.UserID, &b.Option, &b.Points)
-		return b, err
-	})
+	return pgx.CollectRows(rows, scanBet)
+}
+
+func scanBet(row pgx.CollectableRow) (Bet, error) {
+	var b Bet
+	err := row.Scan(&b.UserID, &b.Option, &b.Points, &b.Keep)
+	return b, err
 }
 
 // payAll lança e credita cada pagamento, em ordem de pessoa (dois

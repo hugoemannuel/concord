@@ -14,9 +14,10 @@ const (
 	EventPoints = "palpite:pontos"
 )
 
-// publishUpdate relê o palpite e manda para a call.
+// publishUpdate relê o palpite (com as apostas sem dono e a projeção) e
+// manda para a call.
 func (s *Service) publishUpdate(ctx context.Context, id string) {
-	p, err := s.store.Get(ctx, id)
+	p, err := s.view(ctx, id, "")
 	if err != nil {
 		log.Printf("[palpite] reler %s para avisar: %v", id, err)
 		return

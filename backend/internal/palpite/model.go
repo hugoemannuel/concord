@@ -85,6 +85,7 @@ var (
 	ErrClosed             = errors.New("os palpites já fecharam")
 	ErrWrongSide          = errors.New("você já palpitou na outra opção")
 	ErrStakeLimit         = errors.New("o palpite vai de 10 a 500 pontos")
+	ErrNoBet              = errors.New("você ainda não palpitou neste palpite")
 	ErrInsufficientPoints = errors.New("pontos insuficientes")
 	ErrAutoUnavailable    = errors.New("resultado automático indisponível")
 	ErrGameTooOld         = errors.New("a partida já está adiantada")
@@ -112,11 +113,27 @@ const (
 	AutoFinished = "finished"
 )
 
-// MyBet: o palpite de quem pediu. Payout só depois de resolvido ou cancelado.
+// MyBet: o palpite de quem pediu. Points é o que está no palpite agora
+// (depois da trava, o que ficou); Staked, o que a pessoa pôs; Excess, a
+// escolha para o excesso. Kept e Returned: aberto, quanto ficaria e quanto
+// voltaria se travasse agora (com os totais de agora); depois da trava, o
+// que ficou e o que voltou. Payout só depois de resolvido ou cancelado.
 type MyBet struct {
+	Option   string `json:"option"`
+	Points   int    `json:"points"`
+	Payout   int    `json:"payout"`
+	Staked   int    `json:"staked"`
+	Excess   string `json:"excess"`
+	Kept     int    `json:"kept"`
+	Returned int    `json:"returned"`
+}
+
+// PoolStake: uma aposta sem dono (o app refaz com elas a conta do excesso
+// de um palpite que ainda vai pôr mais pontos).
+type PoolStake struct {
 	Option string `json:"option"`
 	Points int    `json:"points"`
-	Payout int    `json:"payout"`
+	Excess string `json:"excess"`
 }
 
 // Palpite é uma linha de palpites com os totais das apostas. Os campos sem
@@ -140,6 +157,11 @@ type Palpite struct {
 	CountB    int       `json:"count_b"`
 	Auto      *Auto     `json:"auto"`
 	My        *MyBet    `json:"my"`
+	// ProjectedA/B: os totais se travasse agora, com as escolhas de agora
+	// (depois da trava, os totais). Stakes: as apostas sem dono (pool.go).
+	ProjectedA int         `json:"projected_a"`
+	ProjectedB int         `json:"projected_b"`
+	Stakes     []PoolStake `json:"stakes"`
 
 	LockedAt    *time.Time `json:"-"`
 	SettledAt   *time.Time `json:"-"`
@@ -162,11 +184,14 @@ type Palpite struct {
 // Active: ainda aberto ou travado.
 func (p Palpite) Active() bool { return p.Status == StatusOpen || p.Status == StatusLocked }
 
-// Bet é a aposta de uma pessoa num palpite.
+// Bet é a aposta de uma pessoa num palpite: Points é o que está no palpite
+// agora; Keep, a escolha de manter tudo se o lado dela ficar mais pesado
+// (excess.go).
 type Bet struct {
 	UserID string
 	Option string
 	Points int
+	Keep   bool
 }
 
 // Account: o que decide se a conta pode palpitar e ganhar ponto.

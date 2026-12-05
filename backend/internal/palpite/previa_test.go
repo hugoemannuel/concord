@@ -109,6 +109,7 @@ func TestPreviaRotasDosPalpites(t *testing.T) {
 		{"/api/palpites/" + p.ID + "/travar", ""},
 		{"/api/palpites/" + p.ID + "/resolver", `{"winner":"a"}`},
 		{"/api/palpites/" + p.ID + "/cancelar", ""},
+		{"/api/palpites/" + p.ID + "/excedente", `{"excess":"keep"}`},
 	}
 	for _, a := range actions {
 		if code, out := hit(r, "bia", http.MethodPost, a.path, a.body); code != 404 || out["code"] != "disabled" {

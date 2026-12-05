@@ -22,6 +22,7 @@ func Routes(router *gin.RouterGroup, h *Handler, auth gin.HandlerFunc) {
 	router.POST("/calls/:id/palpites", auth, h.requireVisible, perMinute(20, "muitos palpites abertos, espere um pouco"), h.Open)
 	g := router.Group("/palpites/:id", auth, h.requireVisible, perMinute(120, "muitas ações, espere um pouco"))
 	g.POST("/apostas", h.Stake)
+	g.POST("/excedente", h.SetExcess)
 	g.POST("/travar", h.Lock)
 	g.POST("/resolver", h.Resolve)
 	g.POST("/cancelar", h.Cancel)

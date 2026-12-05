@@ -15,6 +15,7 @@ type fakeStore struct {
 	palpites map[string]Palpite
 	bets     map[string]map[string]Bet
 	paid     map[string]map[string]int
+	returned map[string]map[string]int
 	balances map[string]int64
 	granted  map[string]bool
 	// failSettle: o próximo Settle devolve este erro.
@@ -26,7 +27,7 @@ type fakeStore struct {
 func newFakeStore() *fakeStore {
 	return &fakeStore{
 		accounts: map[string]Account{}, palpites: map[string]Palpite{}, bets: map[string]map[string]Bet{},
-		paid: map[string]map[string]int{}, balances: map[string]int64{}, granted: map[string]bool{},
+		paid: map[string]map[string]int{}, returned: map[string]map[string]int{}, balances: map[string]int64{}, granted: map[string]bool{},
 	}
 }
 
@@ -69,6 +70,9 @@ func (f *fakeStore) getLocked(id string) (Palpite, error) {
 	}
 	p.TotalA, p.TotalB, p.CountA, p.CountB = 0, 0, 0, 0
 	for _, b := range f.bets[id] {
+		if b.Points == 0 {
+			continue
+		}
 		if b.Option == OptionA {
 			p.TotalA += b.Points
 			p.CountA++
@@ -110,22 +114,73 @@ func (f *fakeStore) MyBets(_ context.Context, userID string, ids []string) (map[
 	out := map[string]MyBet{}
 	for _, id := range ids {
 		if b, ok := f.bets[id][userID]; ok {
-			out[id] = MyBet{Option: b.Option, Points: b.Points, Payout: f.paid[id][userID]}
+			back := f.returned[id][userID]
+			out[id] = MyBet{Option: b.Option, Points: b.Points, Payout: f.paid[id][userID], Staked: b.Points + back,
+				Excess: excessOf(b.Keep), Kept: b.Points, Returned: back}
 		}
 	}
 	return out, nil
 }
 
-func (f *fakeStore) Lock(_ context.Context, id string, at time.Time) (bool, error) {
+func (f *fakeStore) Pool(_ context.Context, ids []string) (map[string][]Bet, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	out := map[string][]Bet{}
+	for _, id := range ids {
+		for _, b := range f.bets[id] {
+			if b.Points > 0 {
+				out[id] = append(out[id], b)
+			}
+		}
+		sort.Slice(out[id], func(i, j int) bool { return out[id][i].UserID < out[id][j].UserID })
+	}
+	return out, nil
+}
+
+// Lock trava e devolve o excesso (Returns), como o Repository.
+func (f *fakeStore) Lock(_ context.Context, id string, at time.Time) (Locked, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	p, ok := f.palpites[id]
 	if !ok || p.Status != StatusOpen {
-		return false, nil
+		return Locked{}, nil
 	}
 	p.Status, p.LockedAt = StatusLocked, &at
 	f.palpites[id] = p
-	return true, nil
+	var bets []Bet
+	for _, b := range f.bets[id] {
+		bets = append(bets, b)
+	}
+	res := Locked{OK: true, Balances: map[string]int64{}}
+	f.returned[id] = map[string]int{}
+	for u, back := range Returns(bets) {
+		b := f.bets[id][u]
+		b.Points -= back
+		f.bets[id][u] = b
+		f.returned[id][u] = back
+		f.balances[u] += int64(back)
+		res.Balances[u] = f.balances[u]
+	}
+	return res, nil
+}
+
+func (f *fakeStore) SetExcess(_ context.Context, palpiteID, userID string, keep bool, now time.Time) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	p, ok := f.palpites[palpiteID]
+	switch {
+	case !ok:
+		return ErrNotFound
+	case p.Status != StatusOpen || !now.Before(p.ClosesAt):
+		return ErrClosed
+	}
+	b, ok := f.bets[palpiteID][userID]
+	if !ok {
+		return ErrNoBet
+	}
+	b.Keep = keep
+	f.bets[palpiteID][userID] = b
+	return nil
 }
 
 func (f *fakeStore) update(id string, fn func(*Palpite)) error {
@@ -175,9 +230,14 @@ func (f *fakeStore) Points(_ context.Context, userID string) (int64, error) {
 	return f.balances[userID], nil
 }
 
-func (f *fakeStore) Stake(_ context.Context, palpiteID, userID, option string, points int, now time.Time) (int64, error) {
+func (f *fakeStore) Stake(_ context.Context, palpiteID, userID string, in StakeInput, now time.Time) (int64, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	option, points := in.Option, in.Points
+	keep, valid := parseExcess(in.Excess)
+	if !valid {
+		return 0, ErrInvalid
+	}
 	p, ok := f.palpites[palpiteID]
 	if !ok {
 		return 0, ErrNotFound
@@ -199,7 +259,11 @@ func (f *fakeStore) Stake(_ context.Context, palpiteID, userID, option string, p
 	if f.bets[palpiteID] == nil {
 		f.bets[palpiteID] = map[string]Bet{}
 	}
-	f.bets[palpiteID][userID] = Bet{UserID: userID, Option: option, Points: prev.Points + points}
+	next := Bet{UserID: userID, Option: option, Points: prev.Points + points, Keep: prev.Keep}
+	if keep != nil {
+		next.Keep = *keep
+	}
+	f.bets[palpiteID][userID] = next
 	return f.balances[userID], nil
 }
 
