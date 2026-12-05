@@ -8,9 +8,9 @@ vi.mock('../api/creditos', async (orig) => ({
 
 import { ApiError } from '../../../shared/api/client'
 import { createTransfer, fetchCredits, type CreditsEntry } from '../api/creditos'
-import { useTransferirStore } from './transferirStore'
+import { usePresenteStore } from './presenteStore'
 
-const st = (): ReturnType<typeof useTransferirStore.getState> => useTransferirStore.getState()
+const st = (): ReturnType<typeof usePresenteStore.getState> => usePresenteStore.getState()
 const bia = { id: 'u2', name: 'Bia' }
 
 const entry: CreditsEntry = {
@@ -25,7 +25,7 @@ const entry: CreditsEntry = {
 }
 
 beforeEach(() => {
-  useTransferirStore.setState({ key: '', keyFor: null, busy: false })
+  usePresenteStore.setState({ key: '', keyFor: null, busy: false })
   st().hide()
   vi.mocked(createTransfer).mockReset().mockResolvedValue({ entry, balance_cents: 1500 })
   vi.mocked(fetchCredits).mockReset().mockRejectedValue(new Error('sem rede'))
@@ -37,7 +37,7 @@ const toConfirm = (): void => {
   st().review(1000, 'valeu')
 }
 
-describe('transferirStore', () => {
+describe('presenteStore', () => {
   it('abre no formulário, limpo', () => {
     st().show()
     expect(st()).toMatchObject({ open: true, step: 'form', friend: null, error: null })

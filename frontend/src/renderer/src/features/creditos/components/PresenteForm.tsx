@@ -21,7 +21,7 @@ const asText = (cents: number): string =>
   cents > 0 ? (cents / 100).toFixed(2).replace('.', ',') : ''
 
 /** Amigo, valor (de R$ 1 até o saldo) e mensagem; Enter continua (é um formulário). */
-function TransferirForm({
+function PresenteForm({
   view,
   friend,
   amountCents,
@@ -72,4 +72,4 @@ function TransferirForm({
   )
 }
 
-export default TransferirForm
+export default PresenteForm

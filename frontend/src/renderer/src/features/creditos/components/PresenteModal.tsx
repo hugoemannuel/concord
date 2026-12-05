@@ -3,12 +3,12 @@ import Modal from '../../../shared/ui/Modal'
 import type { CreditsView } from '../api/creditos'
 import { confirmText, sentText, type PickedFriend } from '../lib/transferir'
 import { useCreditosStore } from '../store/creditosStore'
-import { useTransferirStore, type TransferirStep } from '../store/transferirStore'
-import TransferirForm from './TransferirForm'
+import { usePresenteStore, type PresenteStep } from '../store/presenteStore'
+import PresenteForm from './PresenteForm'
 
-export interface TransferirStepProps {
+export interface PresenteStepProps {
   view: CreditsView
-  step: TransferirStep
+  step: PresenteStep
   friend: PickedFriend | null
   amountCents: number
   message: string
@@ -22,7 +22,7 @@ export interface TransferirStepProps {
 }
 
 /** O passo atual: formulário → confirmação (sem desfazer) → enviado. */
-export function TransferirStepContent(p: TransferirStepProps): React.JSX.Element {
+export function PresenteStepContent(p: PresenteStepProps): React.JSX.Element {
   if (p.step === 'done' && p.friend) {
     return (
       <div className="flex flex-col gap-4">
@@ -37,7 +37,7 @@ export function TransferirStepContent(p: TransferirStepProps): React.JSX.Element
   }
   if (p.step === 'confirm' && p.friend) return <ConfirmStep {...p} friend={p.friend} />
   return (
-    <TransferirForm
+    <PresenteForm
       view={p.view}
       friend={p.friend}
       amountCents={p.amountCents}
@@ -49,7 +49,7 @@ export function TransferirStepContent(p: TransferirStepProps): React.JSX.Element
   )
 }
 
-function ConfirmStep(p: TransferirStepProps & { friend: PickedFriend }): React.JSX.Element {
+function ConfirmStep(p: PresenteStepProps & { friend: PickedFriend }): React.JSX.Element {
   return (
     <div className="flex flex-col gap-4">
       <p className="text-ds-md font-semibold text-strong">
@@ -87,21 +87,21 @@ function ConfirmStep(p: TransferirStepProps & { friend: PickedFriend }): React.J
  * A janela com o passo atual. Esc, o X e o fundo fecham, menos enquanto
  * envia (fechar no meio deixaria a resposta sem dono).
  */
-export function TransferirDialog(p: TransferirStepProps): React.JSX.Element {
+export function PresenteDialog(p: PresenteStepProps): React.JSX.Element {
   return (
     <Modal open title="Transferir" onClose={p.busy ? undefined : p.onClose}>
-      <TransferirStepContent {...p} />
+      <PresenteStepContent {...p} />
     </Modal>
   )
 }
 
 /** A janela "Transferir", ligada ao store. Esc fecha e o foco volta ao botão. */
-function TransferirModal(): React.JSX.Element | null {
-  const s = useTransferirStore()
+function PresenteModal(): React.JSX.Element | null {
+  const s = usePresenteStore()
   const view = useCreditosStore((c) => c.view)
   if (!view) return null
   return (
-    <TransferirDialog
+    <PresenteDialog
       view={view}
       step={s.step}
       friend={s.friend}
@@ -118,4 +118,4 @@ function TransferirModal(): React.JSX.Element | null {
   )
 }
 
-export default TransferirModal
+export default PresenteModal

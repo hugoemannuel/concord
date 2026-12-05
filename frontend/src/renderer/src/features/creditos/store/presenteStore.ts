@@ -9,11 +9,11 @@ import {
 } from '../lib/transferir'
 import { useCreditosStore } from './creditosStore'
 
-export type TransferirStep = 'form' | 'confirm' | 'done'
+export type PresenteStep = 'form' | 'confirm' | 'done'
 
-interface TransferirState {
+interface PresenteState {
   open: boolean
-  step: TransferirStep
+  step: PresenteStep
   friend: PickedFriend | null
   amountCents: number
   message: string
@@ -40,7 +40,7 @@ interface TransferirState {
 /** A tela limpa; a chave (key, keyFor) fica de fora. */
 const INITIAL = {
   open: false,
-  step: 'form' as TransferirStep,
+  step: 'form' as PresenteStep,
   friend: null,
   amountCents: 0,
   message: '',
@@ -49,7 +49,7 @@ const INITIAL = {
 }
 
 /** A janela "Transferir": amigo e valor → confirmação → enviado. Sem desfazer. */
-export const useTransferirStore = create<TransferirState>()((set, get) => ({
+export const usePresenteStore = create<PresenteState>()((set, get) => ({
   ...INITIAL,
   key: '',
   keyFor: null,

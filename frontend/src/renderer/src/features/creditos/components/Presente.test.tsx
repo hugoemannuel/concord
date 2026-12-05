@@ -6,7 +6,7 @@ import { CreditosPanel } from './CreditosSection'
 import ExtratoList from './ExtratoList'
 import RecargaDestino from './RecargaDestino'
 import { RecargaStepContent, type RecargaStepProps } from './RecargaModal'
-import { TransferirStepContent, type TransferirStepProps } from './TransferirModal'
+import { PresenteStepContent, type PresenteStepProps } from './PresenteModal'
 
 const view: CreditsView = {
   enabled: true,
@@ -110,8 +110,8 @@ describe('AmigoList', () => {
   })
 })
 
-describe('TransferirStepContent', () => {
-  const base: TransferirStepProps = {
+describe('PresenteStepContent', () => {
+  const base: PresenteStepProps = {
     view,
     step: 'form',
     friend: null,
@@ -125,8 +125,8 @@ describe('TransferirStepContent', () => {
     onSend: noop,
     onClose: noop
   }
-  const render = (over: Partial<TransferirStepProps>): string =>
-    renderToStaticMarkup(<TransferirStepContent {...base} {...over} />)
+  const render = (over: Partial<PresenteStepProps>): string =>
+    renderToStaticMarkup(<PresenteStepContent {...base} {...over} />)
 
   it('formulário: amigo, valor, mensagem e saldo', () => {
     const html = render({ friend: bia })

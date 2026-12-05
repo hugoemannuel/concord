@@ -6,10 +6,10 @@ import type { CreditsView } from '../api/creditos'
 import { blockedMessage, formatBRL } from '../lib/creditos'
 import { canTransfer } from '../lib/transferir'
 import { useCreditosStore } from '../store/creditosStore'
-import { useTransferirStore } from '../store/transferirStore'
+import { usePresenteStore } from '../store/presenteStore'
 import ExtratoList from './ExtratoList'
 import RecargaModal from './RecargaModal'
-import TransferirModal from './TransferirModal'
+import PresenteModal from './PresenteModal'
 
 interface PanelProps {
   view: CreditsView
@@ -100,11 +100,11 @@ export function CreditosPanel({
 /** As janelas abertas: recarga (ou presente) e transferência. */
 function CreditosModals({ view }: { view: CreditsView }): React.JSX.Element {
   const recharging = useCreditosStore((s) => s.open)
-  const transferring = useTransferirStore((s) => s.open)
+  const transferring = usePresenteStore((s) => s.open)
   return (
     <>
       {recharging && <RecargaModal view={view} />}
-      {transferring && <TransferirModal />}
+      {transferring && <PresenteModal />}
     </>
   )
 }
@@ -126,7 +126,7 @@ function CreditosSection(): React.JSX.Element | null {
         entriesDone={entriesDone}
         onAdd={() => show()}
         onGift={() => showGift()}
-        onTransfer={() => useTransferirStore.getState().show()}
+        onTransfer={() => usePresenteStore.getState().show()}
         onMore={() => void loadMore()}
       />
       <CreditosModals view={view} />
