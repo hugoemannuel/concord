@@ -1,5 +1,6 @@
 import { request } from '../../../shared/api/client'
 import type { User } from '../../auth/store/authStore'
+import type { ChosenStatus } from '../../friends/lib/presenceStatus'
 import type { ProfileFields } from '../lib/profileValidation'
 import type { ProfileData } from '../lib/profileTypes'
 
@@ -13,4 +14,9 @@ export function updateProfile(fields: ProfileFields): Promise<User> {
     method: 'PUT',
     body: JSON.stringify({ ...fields, links: fields.links.map((url) => ({ url })) })
   })
+}
+
+/** Troca o meu status (online, ausente, não perturbe, invisível). Devolve a conta atualizada. */
+export function setMyStatus(status: ChosenStatus): Promise<User> {
+  return request<User>('/users/me/status', { method: 'PUT', body: JSON.stringify({ status }) })
 }

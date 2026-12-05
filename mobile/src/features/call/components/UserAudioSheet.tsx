@@ -7,10 +7,11 @@ import type { CallUser } from '../lib/callTypes'
 import { DEFAULT_USER_AUDIO, stepVolume, volumePercent } from '../lib/userVolume'
 import { useUserAudioStore } from '../store/userAudioStore'
 import { CastigoActions } from '../../castigo/components/CastigoActions'
+import { CallVoiceModeration } from './CallVoiceModeration'
 
 interface UserAudioSheetProps {
   user: CallUser
-  /** Call de servidor: mostra o castigo (para quem pode). */
+  /** Call de servidor: mostra o castigo e a moderação de voz (para quem pode). */
   serverId?: string | null
   callId?: string | null
   onClose: () => void
@@ -50,6 +51,7 @@ export function UserAudioSheet({ user, serverId, callId, onClose }: UserAudioShe
         </View>
       </View>
       {serverId ? <CastigoActions serverId={serverId} callId={callId ?? null} userId={user.id} name={user.display_name} /> : null}
+      {serverId ? <CallVoiceModeration serverId={serverId} userId={user.id} name={user.display_name} onDone={onClose} /> : null}
     </ModalSheet>
   )
 }

@@ -1,0 +1,121 @@
+import { useEffect, useState } from 'react'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Ionicons } from '@expo/vector-icons'
+import { showToast } from '../../../shared/store/toastStore'
+import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
+import { Button } from '../../../shared/ui/Button'
+import { IconButton } from '../../../shared/ui/IconButton'
+import { useAuthStore } from '../../auth/store/authStore'
+import { callController } from '../../call/lib/callRuntime'
+import { getOrCreateConversationWith } from '../../chat/api/conversations'
+import { PresenceDot } from '../../friends/components/PresenceDot'
+import { addFailureMessage, addSuccessMessage } from '../../friends/lib/friendLists'
+import { CHOSEN_STATUS_META, presenceOfMe } from '../../friends/lib/presenceStatus'
+import { useFriendsStore } from '../../friends/store/friendsStore'
+import { changeMyStatus } from '../lib/myStatus'
+import type { ProfileData } from '../lib/profileTypes'
+import { friendButtonOf, isStranger, relationOf } from '../lib/relationship'
+import { PersonSheet } from './PersonSheet'
+import { StatusSheet } from './StatusSheet'
+
+export interface ProfileNavigation {
+  /** Abre a DM (já criada) com a pessoa. */
+  onOpenConversation: (conversation: { id: string; title: string }) => void
+  /** A ligação começou: abre a tela da chamada. */
+  onCalling: () => void
+}
+
+interface ProfileActionsProps extends ProfileNavigation {
+  profile: ProfileData
+  /** Aberto de um servidor: o "Mais" traz apelido, moderação e voz de lá. */
+  serverId?: string
+}
+
+/** Embaixo do cartão: o meu status no meu perfil; mensagem, amizade e "Mais" no dos outros (CardActions do desktop). */
+export function ProfileActions({ profile, serverId, onOpenConversation, onCalling }: ProfileActionsProps) {
+  const isMe = useAuthStore((s) => s.user?.id === profile.id)
+  if (isMe) return <MyStatusRow />
+  if (isStranger(profile.relationship)) return null
+  return <OtherActions profile={profile} serverId={serverId} onOpenConversation={onOpenConversation} onCalling={onCalling} />
+}
+
+/** "Status: Não perturbe" no meu perfil, que abre a escolha. */
+function MyStatusRow() {
+  const status = useAuthStore((s) => s.user?.status) ?? 'online'
+  const [open, setOpen] = useState(false)
+  const label = CHOSEN_STATUS_META[status].label
+  return (
+    <>
+      <Pressable accessibilityRole="button" accessibilityLabel={`Status: ${label}`} onPress={() => setOpen(true)} style={({ pressed }) => [styles.statusRow, pressed && styles.pressed]}>
+        <PresenceDot status={presenceOfMe(status)} cutout={colors.bgSurface} />
+        <Text style={styles.statusLabel}>Status</Text>
+        <Text style={styles.statusValue}>{label}</Text>
+        <Ionicons name="chevron-forward" size={18} color={colors.interactiveNormal} />
+      </Pressable>
+      {open ? <StatusSheet status={status} onSelect={(s) => void changeMyStatus(s)} onClose={() => setOpen(false)} /> : null}
+    </>
+  )
+}
+
+/** Conversa com a pessoa: cria a DM se ainda não existe. */
+async function openConversation(profile: ProfileData): Promise<{ id: string; title: string } | null> {
+  try {
+    const { id } = await getOrCreateConversationWith(profile.id)
+    return { id, title: profile.display_name }
+  } catch {
+    showToast('Não foi possível abrir a conversa.', 'error')
+    return null
+  }
+}
+
+function OtherActions({ profile, serverId, onOpenConversation, onCalling }: ProfileActionsProps) {
+  const relation = useFriendsStore((s) => relationOf(profile.id, s))
+  const [more, setMore] = useState(false)
+  const [sending, setSending] = useState(false)
+  useEffect(() => {
+    if (useFriendsStore.getState().status === 'idle') void useFriendsStore.getState().load()
+  }, [])
+  const friend = friendButtonOf(relation, Boolean(profile.username))
+
+  const message = async (): Promise<void> => {
+    const conversation = await openConversation(profile)
+    if (conversation) onOpenConversation(conversation)
+  }
+  const befriend = async (): Promise<void> => {
+    setSending(true)
+    const store = useFriendsStore.getState()
+    if (relation === 'incoming') {
+      if ((await store.accept(profile.username)) === 'error') showToast('Não foi possível concluir a ação.', 'error')
+    } else {
+      const outcome = await store.send(profile.username)
+      showToast(outcome.kind === 'ok' ? addSuccessMessage(outcome.result, profile.display_name) : addFailureMessage(outcome.error), outcome.kind === 'ok' ? 'info' : 'error')
+    }
+    setSending(false)
+  }
+  const call = async (): Promise<void> => {
+    const conversation = await openConversation(profile)
+    if (!conversation) return
+    void callController.callDm({ id: conversation.id, name: conversation.title })
+    onCalling()
+  }
+
+  return (
+    <View style={styles.row}>
+      <View style={styles.grow}>
+        <Button title="Enviar mensagem" onPress={() => void message()} />
+      </View>
+      {friend ? <Button title={friend.label} variant="secondary" disabled={sending || friend.pending} onPress={() => void befriend()} /> : null}
+      <IconButton icon="ellipsis-horizontal" label="Mais" onPress={() => setMore(true)} />
+      {more ? <PersonSheet profile={profile} serverId={serverId} relation={relation} onCall={() => void call()} onClose={() => setMore(false)} /> : null}
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  row: { width: '100%', maxWidth: 480, alignSelf: 'center', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
+  grow: { flexGrow: 1, flexBasis: 160 },
+  statusRow: { width: '100%', maxWidth: 480, alignSelf: 'center', minHeight: MIN_TOUCH + 8, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg, borderRadius: radius.md, backgroundColor: colors.bgSurface },
+  pressed: { backgroundColor: colors.bgAccent },
+  statusLabel: { flex: 1, color: colors.textStrong, fontSize: fontSize.md, fontWeight: '600' },
+  statusValue: { color: colors.textMuted, fontSize: fontSize.md }
+})
