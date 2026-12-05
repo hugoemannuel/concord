@@ -138,7 +138,7 @@ func (c *Client) accessToken(ctx context.Context) (string, error) {
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("fcm: token OAuth2 recusado (HTTP %d)", resp.StatusCode)
+		return "", oauthRefusal(resp.StatusCode, resp.Body)
 	}
 	var out struct {
 		AccessToken string `json:"access_token"`
@@ -150,6 +150,29 @@ func (c *Client) accessToken(ctx context.Context) (string, error) {
 	c.token = out.AccessToken
 	c.expires = c.now().Add(time.Duration(out.ExpiresIn) * time.Second)
 	return c.token, nil
+}
+
+// maxReason limita o motivo no log (o Google manda frases curtas).
+const maxReason = 200
+
+// oauthRefusal: o erro de quando o Google recusa o JWT, com o motivo que ele devolve (error e
+// error_description: chave revogada, relógio errado, conta apagada) e nada mais da resposta.
+func oauthRefusal(status int, body io.Reader) error {
+	var out struct {
+		Error       string `json:"error"`
+		Description string `json:"error_description"`
+	}
+	if json.NewDecoder(io.LimitReader(body, 4096)).Decode(&out) != nil || out.Error == "" {
+		return fmt.Errorf("fcm: token OAuth2 recusado (HTTP %d)", status)
+	}
+	reason := out.Error
+	if out.Description != "" {
+		reason += ": " + out.Description
+	}
+	if len(reason) > maxReason {
+		reason = reason[:maxReason]
+	}
+	return fmt.Errorf("fcm: token OAuth2 recusado (HTTP %d): %s", status, reason)
 }
 
 // signedJWT monta o JWT RS256 da conta de serviço (iss, scope, aud, iat, exp).
