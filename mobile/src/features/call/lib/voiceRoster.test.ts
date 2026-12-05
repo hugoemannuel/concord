@@ -7,13 +7,15 @@ describe('rosterFromCalls', () => {
         call: { id: 'c1', type: 'channel', channel_id: 'v1', initiator_id: 'u1', status: 'active' },
         participants: [
           { user_id: 'u1', username: 'ana', display_name: 'Ana' },
-          { user_id: 'u2', display_name: 'Bia' }
+          { user_id: 'u2', display_name: 'Bia', muted: true }
         ]
       },
       { call: { id: 'c2', type: 'channel', channel_id: 'v2', initiator_id: 'u3', status: 'active' }, participants: [{ user_id: 'u3', username: 'caio', display_name: 'Caio' }] }
     ])
     expect(Object.keys(roster)).toEqual(['v1', 'v2'])
     expect(roster.v1.map((p) => p.display_name)).toEqual(['Ana', 'Bia'])
+    expect(roster.v1[1]!.voice.muted).toBe(true)
+    expect(roster.v1[0]!.voice).toEqual({ muted: false, deafened: false, serverMuted: false, serverDeafened: false })
   })
 
   it('ignora chamadas sem canal, encerradas ou vazias', () => {
