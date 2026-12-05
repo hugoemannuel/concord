@@ -3621,6 +3621,11 @@ expo-file-system@~58.0.11:
   resolved "https://registry.yarnpkg.com/expo-file-system/-/expo-file-system-58.0.11.tgz#dab6ecfd9f334cd6373a59984dcb0112ac48daae"
   integrity sha512-accVZyXeA8RYUNk52ydkcHPnQaYMVJWlWvdF8pU0xLvt7ZPbaOgGzbgbeyTswjlsKSTmrAsKos4prx0PVM4ERA==
 
+expo-file-system@~58.0.16:
+  version "58.0.16"
+  resolved "https://registry.yarnpkg.com/expo-file-system/-/expo-file-system-58.0.16.tgz#d9f3569ab4ba91193f5f5dfca04528436aec1800"
+  integrity sha512-7EKsoXw1QETu7emMh09LX2Na4HLFZv51jBVN1mhVizABOX4TOOBHcgYQlufCIi3fGHZkJJH7R97HvcwOXdbLXA==
+
 expo-font@~58.0.10:
   version "58.0.10"
   resolved "https://registry.yarnpkg.com/expo-font/-/expo-font-58.0.10.tgz#23b0fda6c0226343072a0bd4b0ece6441c830a4c"
@@ -3642,6 +3647,11 @@ expo-image-picker@~58.0.10:
   integrity sha512-yqQC9UYMWSUxk6U0jaS1vE1w+b9Ru0FJmQ3KjUf9Q9oVg5xBxmg8+Ts+usazMAuPoskNIXJ++VZ+uK6br9yUGQ==
   dependencies:
     expo-image-loader "~58.0.3"
+
+expo-intent-launcher@~58.0.3:
+  version "58.0.3"
+  resolved "https://registry.yarnpkg.com/expo-intent-launcher/-/expo-intent-launcher-58.0.3.tgz#6d600cd76652855af3a263dc93b0e64dc3951a49"
+  integrity sha512-m+InwjvC5z9mAEqNhOmen5TkAFU6vqGdr+CSL9XSQmEpT1YfanJsHg9mc8P5g5mCepKk39If7v9vz8v9iekrsg==
 
 expo-keep-awake@~58.0.3:
   version "58.0.3"

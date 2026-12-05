@@ -36,7 +36,9 @@ const config: ExpoConfig = {
       'android.permission.FOREGROUND_SERVICE_MICROPHONE',
       'android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION',
       // Android 13+: sem ela o sistema nunca pergunta nem entrega notificação (mensagens e chamadas com o app fechado).
-      'android.permission.POST_NOTIFICATIONS'
+      'android.permission.POST_NOTIFICATIONS',
+      // Abrir o instalador do Android com o APK novo da Salinha (ADR 0084).
+      'android.permission.REQUEST_INSTALL_PACKAGES'
     ],
     ...(googleServices && existsSync(googleServices) ? { googleServicesFile: googleServices } : {})
   },
