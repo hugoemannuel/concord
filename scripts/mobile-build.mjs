@@ -17,9 +17,9 @@
 // No Windows, com o repo em caminho longo, o build roda numa cópia em pasta curta
 // (SALINHA_BUILD_DIR, padrão C:\sb) por causa do limite de 260 caracteres do ninja.
 import { spawnSync } from 'node:child_process'
-import { appendFileSync, copyFileSync, cpSync, existsSync, mkdirSync, readdirSync } from 'node:fs'
+import { appendFileSync, copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import { apkInfo, buildDir, buildPlan, cmakeDirProperty, ninjaSupportsLongPaths } from './lib/mobileBuild.mjs'
+import { ANDROID_RELEASE_APK_URL, apkInfo, buildDir, buildPlan, cmakeDirProperty, ninjaSupportsLongPaths, updateManifest, versionCodeFrom } from './lib/mobileBuild.mjs'
 import { ROOT, run } from './lib/run.mjs'
 
 const mobile = path.join(ROOT, 'mobile')
@@ -75,6 +75,22 @@ function gradle(android, gradleArgs, signed) {
   return result.status ?? 1
 }
 
+// versionCode do APK (app.config.ts lê SALINHA_VERSION_CODE). Já definido no ambiente vale (teste manual).
+function stampVersionCode() {
+  if (!process.env.SALINHA_VERSION_CODE) {
+    const count = spawnSync('git', ['rev-list', '--count', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).stdout ?? ''
+    process.env.SALINHA_VERSION_CODE = String(versionCodeFrom(count))
+  }
+  return Number(process.env.SALINHA_VERSION_CODE)
+}
+
+// android.json ao lado do APK de release: o app compara o versionCode com o dele (ADR 0084).
+function writeUpdateManifest(versionCode) {
+  const file = path.join(path.dirname(OUT), 'android.json')
+  writeFileSync(file, `${JSON.stringify(updateManifest(versionCode, ANDROID_RELEASE_APK_URL))}\n`)
+  console.log(`   ${path.relative(ROOT, file)}: versionCode ${versionCode}`)
+}
+
 function main() {
   const plan = buildPlan(process.env, MODE)
   plan.warnings.forEach((w) => console.warn(`⚠️ ${w}`))
@@ -83,6 +99,7 @@ function main() {
     process.exit(1)
   }
 
+  const versionCode = stampVersionCode()
   const short = buildDir(process.platform, mobile, process.env)
   const workDir = short ?? mobile
   if (short) syncToShortDir(short)
@@ -101,6 +118,7 @@ function main() {
   mkdirSync(path.dirname(OUT), { recursive: true })
   copyFileSync(apk, OUT)
   console.log(`\n✅ APK pronto: ${OUT}`)
+  if (MODE === 'release') writeUpdateManifest(versionCode)
   if (MODE === 'dev') {
     console.log('   Instale com: adb install -r mobile/dist/salinha-dev.apk')
     console.log('   Depois, em mobile/: EXPO_PUBLIC_SERVER_URL=http://localhost:8080 yarn start (e adb reverse tcp:8081 tcp:8081)')

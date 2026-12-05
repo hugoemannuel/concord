@@ -19,6 +19,8 @@ const config: ExpoConfig = {
   icon: './assets/icon.png',
   android: {
     package: 'com.salinha.app',
+    // Sobe a cada build (scripts/mobile-build.mjs): o app compara com o android.json da release (ADR 0084).
+    versionCode: Number(process.env.SALINHA_VERSION_CODE) || 1,
     adaptiveIcon: {
       backgroundColor: '#3a17a8',
       foregroundImage: './assets/android-icon-foreground.png',
