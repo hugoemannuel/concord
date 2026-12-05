@@ -38,17 +38,20 @@ describe('LevelBadge', () => {
     expect(screen.getByText(/12/)).toBeOnTheScreen()
   })
 
-  it('desenha o degradê depois de medido (pill do orgulho em faixas, o 100 lendário)', async () => {
+  it('degradê no próprio estilo, sem canvas: 100 selos no Rank global não travam o app', async () => {
     await render(
       <>
         <LevelPill level={24} size="md" />
         <LevelPill level={100} />
       </>
     )
-    const pills = screen.getAllByLabelText(/Nível/)
-    for (const p of pills) await fireEvent(p, 'layout', { nativeEvent: { layout: { width: 40, height: 18 } } })
-    expect(screen.getAllByTestId('level-fill', { includeHiddenElements: true })).toHaveLength(2)
-    expect(screen.getByLabelText('Nível 100 · Lendário')).toBeOnTheScreen()
+    expect(screen.queryByTestId('level-fill', { includeHiddenElements: true })).toBeNull()
+    const lendario = screen.getByLabelText('Nível 100 · Lendário')
+    expect(lendario).toHaveStyle({ backgroundImage: expect.stringMatching(/^linear-gradient\(135deg, /) })
+    // Orgulho: faixas duras de cima para baixo (cada cor em 1/6).
+    expect(screen.getByLabelText(/Nível 24/)).toHaveStyle({
+      backgroundImage: 'linear-gradient(180deg, #e40303 0%, #e40303 16.67%, #ff8c00 16.67%, #ff8c00 33.33%, #ffed00 33.33%, #ffed00 50%, #008026 50%, #008026 66.67%, #004dff 66.67%, #004dff 83.33%, #750787 83.33%, #750787 100%)'
+    })
   })
 
   it('LevelBadge pede o nível e só aparece quando ele chega', async () => {
