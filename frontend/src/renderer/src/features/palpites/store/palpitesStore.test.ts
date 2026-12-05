@@ -6,6 +6,7 @@ vi.mock('../api/palpites', async (orig) => ({
   fetchPalpites: vi.fn(),
   openPalpite: vi.fn(),
   stakePalpite: vi.fn(),
+  setPalpiteExcess: vi.fn(),
   lockPalpite: vi.fn(),
   resolvePalpite: vi.fn(),
   cancelPalpite: vi.fn()
@@ -19,6 +20,7 @@ import {
   lockPalpite,
   openPalpite,
   resolvePalpite,
+  setPalpiteExcess,
   stakePalpite,
   type Palpite,
   type PalpiteList,
@@ -74,7 +76,14 @@ beforeEach(() => {
   usePalpitesStore.setState({ enabled: true })
   vi.mocked(fetchPoints).mockReset().mockResolvedValue(points)
   vi.mocked(fetchPalpites).mockReset().mockResolvedValue(listOf([]))
-  for (const fn of [openPalpite, stakePalpite, lockPalpite, resolvePalpite, cancelPalpite]) {
+  for (const fn of [
+    openPalpite,
+    stakePalpite,
+    setPalpiteExcess,
+    lockPalpite,
+    resolvePalpite,
+    cancelPalpite
+  ]) {
     vi.mocked(fn).mockReset()
   }
 })
@@ -207,11 +216,22 @@ describe('ações', () => {
     }
     vi.mocked(stakePalpite).mockResolvedValue(mine)
     vi.mocked(fetchPoints).mockResolvedValue({ ...points, points: 950 })
-    expect(await st().stake('p1', 'a', 50)).toBe(true)
-    expect(stakePalpite).toHaveBeenCalledWith('p1', 'a', 50)
+    expect(await st().stake('p1', 'a', 50, 'keep')).toBe(true)
+    expect(stakePalpite).toHaveBeenCalledWith('p1', 'a', 50, 'keep')
     expect(st().byCall.c1[0].my?.points).toBe(50)
     await flush()
     expect(st().points?.points).toBe(950)
+  })
+
+  it('setExcess troca a escolha do excesso e guarda a resposta', async () => {
+    const mine = {
+      ...palpite,
+      my: { option: 'a' as const, points: 500, payout: 0, excess: 'keep' as const }
+    }
+    vi.mocked(setPalpiteExcess).mockResolvedValue(mine)
+    expect(await st().setExcess('p1', 'keep')).toBe(true)
+    expect(setPalpiteExcess).toHaveBeenCalledWith('p1', 'keep')
+    expect(st().byCall.c1[0].my?.excess).toBe('keep')
   })
 
   it('lock, resolve e cancel guardam a resposta', async () => {
@@ -275,6 +295,30 @@ describe('eventos do WS', () => {
     await flush()
     expect(fetchPalpites).toHaveBeenCalledWith('c1')
     expect(fetchPoints).toHaveBeenCalled()
+  })
+
+  it('travou com palpite meu: busca de novo para saber o que voltou', async () => {
+    vi.mocked(fetchPalpites).mockResolvedValue(
+      listOf([{ ...palpite, my: { option: 'a', points: 500, payout: 0 } }])
+    )
+    await st().load('c1')
+    vi.mocked(fetchPalpites).mockClear()
+    const back = { option: 'a' as const, points: 100, payout: 0, staked: 500, returned: 400 }
+    vi.mocked(fetchPalpites).mockResolvedValue(listOf([{ ...palpite, status: 'locked', my: back }]))
+    st().handleWsEvent({
+      type: 'palpite:update',
+      payload: { palpite: { ...palpite, status: 'locked' } }
+    })
+    await flush()
+    expect(fetchPalpites).toHaveBeenCalledWith('c1')
+    expect(st().byCall.c1[0].my?.returned).toBe(400)
+    // De novo travado (outro aviso): não busca outra vez.
+    vi.mocked(fetchPalpites).mockClear()
+    st().handleWsEvent({
+      type: 'palpite:update',
+      payload: { palpite: { ...palpite, status: 'locked' } }
+    })
+    expect(fetchPalpites).not.toHaveBeenCalled()
   })
 
   it('resolvido sem palpite meu não busca nada', () => {

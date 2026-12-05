@@ -16,11 +16,33 @@ export interface PalpiteAuto {
   state: 'waiting' | 'in_game' | 'finished'
 }
 
-/** O palpite da própria pessoa; `payout` só depois de resolvido ou cancelado. */
+/**
+ * O que fazer com o excesso se o lado da pessoa terminar com mais pontos que
+ * o outro: retirar o que sobrar (padrão) ou manter tudo.
+ */
+export type PalpiteExcess = 'withdraw' | 'keep'
+
+/**
+ * O palpite da própria pessoa. `points` é o que está no palpite agora (depois
+ * da trava, o que ficou); `payout` só depois de resolvido ou cancelado. Os
+ * campos opcionais vêm do servidor com o excedente: `staked` é o que ela pôs;
+ * `kept`/`returned`, depois da trava, o que ficou e o que voltou.
+ */
 export interface MyBet {
   option: PalpiteOption
   points: number
   payout: number
+  staked?: number
+  excess?: PalpiteExcess
+  kept?: number
+  returned?: number
+}
+
+/** Uma aposta sem dono (para refazer a conta do excesso no app). */
+export interface PoolStake {
+  option: PalpiteOption
+  points: number
+  excess: PalpiteExcess
 }
 
 export interface Palpite {
@@ -42,6 +64,11 @@ export interface Palpite {
   count_b: number
   auto: PalpiteAuto | null
   my: MyBet | null
+  /** Totais se travasse agora (depois da trava, os totais). */
+  projected_a?: number
+  projected_b?: number
+  /** As apostas sem dono. */
+  stakes?: PoolStake[]
 }
 
 export interface PointsView {
@@ -107,12 +134,19 @@ export function openPalpite(callId: string, input: OpenInput): Promise<Palpite> 
   return post<Palpite>(`/calls/${id(callId)}/palpites`, input)
 }
 
+/** Sem `excess`: aposta nova retira; aumentar mantém a escolha que já estava. */
 export function stakePalpite(
   palpiteId: string,
   option: PalpiteOption,
-  points: number
+  points: number,
+  excess?: PalpiteExcess
 ): Promise<Palpite> {
-  return post<Palpite>(`/palpites/${id(palpiteId)}/apostas`, { option, points })
+  return post<Palpite>(`/palpites/${id(palpiteId)}/apostas`, { option, points, excess })
+}
+
+/** Troca a escolha do excesso (só enquanto os palpites estão abertos). */
+export function setPalpiteExcess(palpiteId: string, excess: PalpiteExcess): Promise<Palpite> {
+  return post<Palpite>(`/palpites/${id(palpiteId)}/excedente`, { excess })
 }
 
 export function lockPalpite(palpiteId: string): Promise<Palpite> {

@@ -1,6 +1,6 @@
 /**
- * Regras de tela dos palpites: prévia do prêmio (a mesma conta do backend,
- * internal/palpite/payout.go), prazos, textos e validação. Puro.
+ * Regras de tela dos palpites: prazos, textos e validação (o excesso e o
+ * ganho líquido ficam em excedente.ts). Puro.
  */
 import type {
   MyBet,
@@ -18,26 +18,8 @@ const ACTIVE: Palpite['status'][] = ['open', 'locked']
 
 export const isActive = (p: Palpite): boolean => ACTIVE.includes(p.status)
 
-const optionTotal = (p: Palpite, option: PalpiteOption): number =>
-  option === 'a' ? p.total_a : p.total_b
-
 export const optionLabel = (p: Palpite, option: PalpiteOption): string =>
   option === 'a' ? p.option_a : p.option_b
-
-/**
- * Quanto a pessoa recebe se `option` ganhar, pondo mais `points` agora:
- * total × (seus pontos ÷ pontos do lado), arredondado para baixo. Lado
- * diferente do que ela já escolheu dá 0 (não pode trocar).
- */
-export function previewPayout(p: Palpite, option: PalpiteOption, points: number): number {
-  if (p.my && p.my.option !== option) return 0
-  const extra = Math.max(0, Math.floor(points))
-  const mine = (p.my?.points ?? 0) + extra
-  if (mine <= 0) return 0
-  const side = optionTotal(p, option) + extra
-  const total = p.total_a + p.total_b + extra
-  return Math.floor((total * mine) / side)
-}
 
 const pad = (n: number): string => String(n).padStart(2, '0')
 

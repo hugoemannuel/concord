@@ -18,7 +18,6 @@ import {
   mergePalpite,
   palpiteFromForm,
   parseStake,
-  previewPayout,
   reconcileList,
   shouldHidePanel,
   stakeError,
@@ -52,36 +51,6 @@ const base: Palpite = {
 }
 
 const p = (over: Partial<Palpite> = {}): Palpite => ({ ...base, ...over })
-
-describe('previewPayout', () => {
-  it('bolo dividido na proporção, arredondado para baixo', () => {
-    // total 1000 + 100 = 1100; lado a 300 + 100 = 400; meus 100 → 1100 * 100 / 400 = 275
-    expect(previewPayout(p({ total_a: 300, total_b: 700 }), 'a', 100)).toBe(275)
-    // 1000 + 50 = 1050; lado b 700 + 50 = 750; 1050 * 50 / 750 = 70
-    expect(previewPayout(p({ total_a: 300, total_b: 700 }), 'b', 50)).toBe(70)
-    // 3 + 10 = 13 de 13 * 10 / 11 = 11,8 → 11
-    expect(previewPayout(p({ total_a: 1, total_b: 2 }), 'a', 10)).toBe(11)
-  })
-
-  it('soma o que a pessoa já pôs no mesmo lado', () => {
-    const palpite = p({ total_a: 300, total_b: 700, my: { option: 'a', points: 100, payout: 0 } })
-    // 1000 + 100 = 1100; lado 400; meus 200 → 550
-    expect(previewPayout(palpite, 'a', 100)).toBe(550)
-    // 1000 * 100 / 300 = 333,3 → 333
-    expect(previewPayout(palpite, 'a', 0)).toBe(333)
-  })
-
-  it('só um lado com palpites: recebe de volta o que pôs', () => {
-    expect(previewPayout(p({ total_a: 200 }), 'a', 50)).toBe(50)
-  })
-
-  it('lado errado ou nada palpitado dá zero', () => {
-    const palpite = p({ total_a: 100, my: { option: 'a', points: 100, payout: 0 } })
-    expect(previewPayout(palpite, 'b', 50)).toBe(0)
-    expect(previewPayout(p(), 'a', 0)).toBe(0)
-    expect(previewPayout(p(), 'a', -5)).toBe(0)
-  })
-})
 
 describe('timeLeft', () => {
   const now = Date.parse('2026-12-03T12:00:46Z')

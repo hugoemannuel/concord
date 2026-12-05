@@ -10,6 +10,7 @@ import {
   lockPalpite,
   openPalpite,
   resolvePalpite,
+  setPalpiteExcess,
   stakePalpite
 } from './palpites'
 
@@ -68,6 +69,16 @@ describe('api dos palpites', () => {
     expect(request).toHaveBeenLastCalledWith('/palpites/p1/apostas', {
       method: 'POST',
       body: JSON.stringify({ option: 'a', points: 50 })
+    })
+    await stakePalpite('p1', 'a', 50, 'keep')
+    expect(request).toHaveBeenLastCalledWith('/palpites/p1/apostas', {
+      method: 'POST',
+      body: JSON.stringify({ option: 'a', points: 50, excess: 'keep' })
+    })
+    await setPalpiteExcess('p1', 'withdraw')
+    expect(request).toHaveBeenLastCalledWith('/palpites/p1/excedente', {
+      method: 'POST',
+      body: JSON.stringify({ excess: 'withdraw' })
     })
     await lockPalpite('p1')
     expect(request).toHaveBeenLastCalledWith('/palpites/p1/travar', { method: 'POST' })

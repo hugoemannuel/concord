@@ -1,16 +1,10 @@
 import { useState } from 'react'
 import Button from '../../../shared/ui/Button'
 import Input from '../../../shared/ui/Input'
-import type { Palpite, PalpiteOption, PointsView } from '../api/palpites'
-import {
-  formatPoints,
-  hasStakePoints,
-  NO_POINTS,
-  optionLabel,
-  parseStake,
-  previewPayout,
-  stakeError
-} from '../lib/palpites'
+import type { Palpite, PalpiteExcess, PalpiteOption, PointsView } from '../api/palpites'
+import { myOutlook } from '../lib/excedente'
+import { hasStakePoints, NO_POINTS, parseStake, stakeError } from '../lib/palpites'
+import { OTHER_EMPTY, previewText } from '../lib/resumo'
 
 const QUICK_STAKES = [50, 100, 250]
 
@@ -18,22 +12,32 @@ interface Props {
   palpite: Palpite
   option: PalpiteOption | null
   points: PointsView
+  /** A escolha do excesso que vai com o palpite (a da pessoa, ou retirar). */
+  excess: PalpiteExcess
   busy: boolean
   onStake: (points: number) => void
 }
 
 /**
- * Valores rápidos (uma linha que rola no celular), o campo livre, a prévia do
- * prêmio e o "Palpitar". Os limites e o saldo vêm do servidor.
+ * Valores rápidos (uma linha que rola no celular), o campo livre, a prévia
+ * (quanto a mais e o ganho líquido) e o "Palpitar". Os limites e o saldo vêm
+ * do servidor.
  */
-function PalpiteStakeBar({ palpite, option, points, busy, onStake }: Props): React.JSX.Element {
+function PalpiteStakeBar({
+  palpite,
+  option,
+  points,
+  excess,
+  busy,
+  onStake
+}: Props): React.JSX.Element {
   const [raw, setRaw] = useState('')
   const amount = parseStake(raw)
   const error = stakeError(amount, {
     min: points.min_stake,
     max: points.max_stake,
     balance: points.points,
-    already: palpite.my?.points ?? 0
+    already: palpite.my?.staked ?? palpite.my?.points ?? 0
   })
   // Sem o mínimo de pontos: tudo travado, com uma linha só (sem dizer como ganhar).
   const empty = !hasStakePoints(points)
@@ -68,7 +72,13 @@ function PalpiteStakeBar({ palpite, option, points, busy, onStake }: Props): Rea
       {empty ? (
         <p className="text-ds-xs text-muted">{NO_POINTS}</p>
       ) : (
-        <StakeHint palpite={palpite} option={option} amount={amount} error={raw ? error : null} />
+        <StakeHint
+          palpite={palpite}
+          option={option}
+          amount={amount}
+          excess={excess}
+          error={raw ? error : null}
+        />
       )}
       <Button loading={busy} disabled={!canSend} onClick={() => amount !== null && onStake(amount)}>
         Palpitar
@@ -77,24 +87,28 @@ function PalpiteStakeBar({ palpite, option, points, busy, onStake }: Props): Rea
   )
 }
 
-function StakeHint({
+/** A linha embaixo dos valores: o erro, o que falta escolher ou a prévia. */
+export function StakeHint({
   palpite,
   option,
   amount,
+  excess,
   error
 }: {
   palpite: Palpite
   option: PalpiteOption | null
   amount: number | null
+  excess: PalpiteExcess
   error: string | null
 }): React.JSX.Element {
   if (error) return <p className="text-ds-xs text-danger">{error}</p>
   if (!option) return <p className="text-ds-xs text-muted">Escolha uma opção.</p>
   if (amount === null) return <p className="text-ds-xs text-muted">Escolha quanto palpitar.</p>
-  const payout = previewPayout(palpite, option, amount)
+  const outlook = myOutlook(palpite, option, amount, excess)
+  if (outlook.otherEmpty) return <p className="text-ds-xs text-muted">{OTHER_EMPTY}</p>
   return (
-    <p className="text-ds-xs text-secondary">
-      Se der {optionLabel(palpite, option)}, você recebe {formatPoints(payout)} pontos.
+    <p className="text-ds-xs tabular-nums text-secondary">
+      {previewText(palpite, option, amount, outlook.gain)}
     </p>
   )
 }

@@ -50,6 +50,25 @@ describe('usePalpitePanel', () => {
     expect(open('mugis')).toBe(false)
   })
 
+  it('palpitar e trocar a escolha do excesso vão para o palpite da live', () => {
+    const p = { id: 'p1', call_id: 'c1', sharer_id: 'mugis', status: 'open', created_at: '' }
+    Object.assign(usePalpitesStore.getInitialState(), { byCall: { c1: [p] } })
+    const stake = vi.fn()
+    const setExcess = vi.fn()
+    usePalpitesStore.setState({ stake, setExcess })
+    let actions: ReturnType<typeof usePalpitePanel>['actions'] | null = null
+    function Probe(): null {
+      actions = usePalpitePanel('mugis').actions
+      return null
+    }
+    renderToStaticMarkup(<Probe />)
+    actions!.onStake('a', 50, 'keep')
+    actions!.onExcess('withdraw')
+    expect(stake).toHaveBeenCalledWith('p1', 'a', 50, 'keep')
+    expect(setExcess).toHaveBeenCalledWith('p1', 'withdraw')
+    Object.assign(usePalpitesStore.getInitialState(), { byCall: {} })
+  })
+
   it('fora da prévia do time (enabled false): nunca abre', () => {
     initial({ enabled: false })
     expect(open('mugis')).toBe(false)

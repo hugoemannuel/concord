@@ -35,7 +35,14 @@ const points: PointsView = {
 }
 
 const noop = (): void => {}
-const actions = { onCreate: noop, onStake: noop, onLock: noop, onResolve: noop, onCancel: noop }
+const actions = {
+  onCreate: noop,
+  onStake: noop,
+  onExcess: noop,
+  onLock: noop,
+  onResolve: noop,
+  onCancel: noop
+}
 
 const render = (over: Partial<PanelBodyProps> = {}, p: Partial<Palpite> | null = {}): string =>
   renderToStaticMarkup(
@@ -207,6 +214,52 @@ describe('PalpitePanelBody', () => {
     const locked = render({ myId: 'ana' }, { status: 'locked' })
     expect(locked).not.toContain('Travar')
     expect(locked).toContain('Marcar resultado')
+  })
+
+  it('lado mais pesado: a escolha do excesso aparece; no lado leve, não', () => {
+    const stakes = [
+      { option: 'a' as const, points: 500, excess: 'withdraw' as const },
+      { option: 'b' as const, points: 100, excess: 'withdraw' as const }
+    ]
+    const base = { stakes, total_a: 500, total_b: 100, count_a: 1, count_b: 1 }
+    const heavy = render(
+      {},
+      { ...base, my: { option: 'a', points: 500, payout: 0, excess: 'withdraw' } }
+    )
+    expect(heavy).toContain('Seu lado tem mais pontos que o outro')
+    expect(heavy).toContain('Você pôs 500 em Ganha')
+    expect(heavy).toContain('Se der Ganha: +100 pontos')
+    const light = render(
+      {},
+      { ...base, my: { option: 'b', points: 100, payout: 0, excess: 'withdraw' } }
+    )
+    expect(light).not.toContain('Seu lado tem mais pontos que o outro')
+    expect(light).toContain('Se der Perde: +100 pontos')
+    // Travado: nada de escolher.
+    expect(
+      render({}, { ...base, status: 'locked', my: { option: 'a', points: 500, payout: 0 } })
+    ).not.toContain('Seu lado tem mais pontos que o outro')
+  })
+
+  it('travado com devolução: o aviso do estado diz o que voltou', () => {
+    const html = render(
+      {},
+      {
+        status: 'locked',
+        total_a: 100,
+        total_b: 100,
+        my: { option: 'a', points: 100, payout: 0, staked: 500, returned: 400 }
+      }
+    )
+    expect(html).toMatch(
+      /aria-live="polite"[^>]*>.*Palpites fechados\. Aguardando o resultado\. Voltaram 400 pontos para você\. Ficaram 100 no palpite\./
+    )
+  })
+
+  it('o que quem abriu pode fazer fica numa seção à parte, embaixo', () => {
+    const html = render({ myId: 'ana' })
+    expect(html).toContain('aria-label="Gerenciar palpite"')
+    expect(html.indexOf('Gerenciar')).toBeGreaterThan(html.indexOf('Palpitar'))
   })
 
   it('erro do servidor em role=alert', () => {

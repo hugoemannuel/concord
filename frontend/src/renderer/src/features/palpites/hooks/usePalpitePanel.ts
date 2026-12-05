@@ -1,6 +1,6 @@
 import { useAuthStore } from '../../auth/store/authStore'
 import { useCallStore } from '../../call/store/callStore'
-import type { OpenInput, Palpite, PalpiteOption, PointsView } from '../api/palpites'
+import type { OpenInput, Palpite, PalpiteExcess, PalpiteOption, PointsView } from '../api/palpites'
 import { currentFor, lolAvailable } from '../lib/palpites'
 import { usePalpitesStore } from '../store/palpitesStore'
 
@@ -19,7 +19,8 @@ export interface PalpitePanelState {
   hide: () => void
   submit: (input: NewPalpite) => Promise<boolean>
   actions: {
-    onStake: (option: PalpiteOption, points: number) => void
+    onStake: (option: PalpiteOption, points: number, excess: PalpiteExcess) => void
+    onExcess: (excess: PalpiteExcess) => void
     onLock: () => void
     onResolve: (winner: PalpiteOption) => void
     onCancel: () => void
@@ -59,7 +60,8 @@ export function usePalpitePanel(sharerId: string): PalpitePanelState {
     submit: (input) =>
       callId ? store().open(callId, { ...input, sharer_id: sharerId }) : Promise.resolve(false),
     actions: {
-      onStake: (option, n) => palpite && void store().stake(palpite.id, option, n),
+      onStake: (option, n, excess) => palpite && void store().stake(palpite.id, option, n, excess),
+      onExcess: (excess) => palpite && void store().setExcess(palpite.id, excess),
       onLock: withPalpite((id) => void store().lock(id)),
       onResolve: (winner) => palpite && void store().resolve(palpite.id, winner),
       onCancel: withPalpite((id) => void store().cancel(id))

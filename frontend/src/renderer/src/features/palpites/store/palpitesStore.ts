@@ -10,10 +10,12 @@ import {
   PALPITE_POINTS,
   PALPITE_UPDATE,
   resolvePalpite,
+  setPalpiteExcess,
   stakePalpite,
   type OpenInput,
   type Palpite,
   type PalpiteBlocked,
+  type PalpiteExcess,
   type PalpiteList,
   type PalpiteOption,
   type PointsView
@@ -51,7 +53,14 @@ interface PalpitesState {
   togglePanel: (callId: string, sharerId: string) => void
   hidePanel: () => void
   open: (callId: string, input: OpenInput) => Promise<boolean>
-  stake: (palpiteId: string, option: PalpiteOption, points: number) => Promise<boolean>
+  stake: (
+    palpiteId: string,
+    option: PalpiteOption,
+    points: number,
+    excess?: PalpiteExcess
+  ) => Promise<boolean>
+  /** Troca a escolha do excesso (aberto). */
+  setExcess: (palpiteId: string, excess: PalpiteExcess) => Promise<boolean>
   lock: (palpiteId: string) => Promise<boolean>
   resolve: (palpiteId: string, winner: PalpiteOption) => Promise<boolean>
   cancel: (palpiteId: string) => Promise<boolean>
@@ -103,10 +112,16 @@ export const usePalpitesStore = create<PalpitesState>()((set, get) => {
 
   const refreshPoints = (): void => void get().loadPoints()
 
+  const statusOf = (p: Palpite): Palpite['status'] | undefined =>
+    get().byCall[p.call_id]?.find((x) => x.id === p.id)?.status
+
   const onUpdate = (raw: Palpite): void => {
+    const before = statusOf(raw)
     const p = put({ ...raw, my: raw.my ?? null })
-    // O evento da sala não traz o prêmio de cada um: quem palpitou busca de novo.
-    if (!isActive(p) && p.my) {
+    // O evento da sala não traz o prêmio nem o excesso que voltou na trava:
+    // quem palpitou busca de novo.
+    const justLocked = p.status === 'locked' && before === 'open'
+    if ((justLocked || !isActive(p)) && p.my) {
       void get().load(p.call_id)
       refreshPoints()
     }
@@ -155,7 +170,9 @@ export const usePalpitesStore = create<PalpitesState>()((set, get) => {
     hidePanel: () => set({ panelFor: null, error: null }),
 
     open: (callId, input) => act(() => openPalpite(callId, input)),
-    stake: (id, option, points) => act(() => stakePalpite(id, option, points), refreshPoints),
+    stake: (id, option, points, excess) =>
+      act(() => stakePalpite(id, option, points, excess), refreshPoints),
+    setExcess: (id, excess) => act(() => setPalpiteExcess(id, excess)),
     lock: (id) => act(() => lockPalpite(id)),
     resolve: (id, winner) => act(() => resolvePalpite(id, winner), refreshPoints),
     cancel: (id) => act(() => cancelPalpite(id), refreshPoints),

@@ -1,24 +1,27 @@
 import { useState } from 'react'
 import Button from '../../../shared/ui/Button'
 import { PlusIcon } from '../../../shared/ui/icons'
-import type { Palpite, PalpiteOption, PointsView } from '../api/palpites'
+import type { Palpite, PalpiteExcess, PalpiteOption, PointsView } from '../api/palpites'
+import { DEFAULT_EXCESS, myOutlook } from '../lib/excedente'
 import {
   blockedMessage,
   formatPoints,
   hasStakePoints,
   isActive,
   manageActions,
-  POINTS_NOTE,
-  statusText,
-  timeLeft
+  POINTS_NOTE
 } from '../lib/palpites'
+import PalpiteExcessChoice from './PalpiteExcessChoice'
+import PalpiteHeader from './PalpiteHeader'
 import PalpiteManageBar from './PalpiteManageBar'
+import PalpiteMySummary from './PalpiteMySummary'
 import PalpiteOptions from './PalpiteOptions'
 import PalpiteStakeBar from './PalpiteStakeBar'
 
 export interface PalpiteActions {
   onCreate: () => void
-  onStake: (option: PalpiteOption, points: number) => void
+  onStake: (option: PalpiteOption, points: number, excess: PalpiteExcess) => void
+  onExcess: (excess: PalpiteExcess) => void
   onLock: () => void
   onResolve: (winner: PalpiteOption) => void
   onCancel: () => void
@@ -36,19 +39,18 @@ export interface PanelBodyProps {
   actions: PalpiteActions
 }
 
-/** Linha do resultado automático e, antes da partida, o aviso de espera. */
-function AutoLine({ palpite }: { palpite: Palpite }): React.JSX.Element | null {
-  if (!palpite.auto) return null
-  const waiting = palpite.auto.state === 'waiting' && isActive(palpite)
-  return (
-    <div className="text-ds-xs text-muted">
-      <p className="break-words">Resultado automático pela conta {palpite.auto.riot_id} (LoL)</p>
-      {waiting && <p>Aguardando a partida começar…</p>}
-    </div>
-  )
+/** Aberto, com o palpite da pessoa no lado mais pesado (e alguém do outro lado). */
+function needsExcessChoice(p: Palpite): boolean {
+  if (p.status !== 'open' || !p.my) return false
+  const o = myOutlook(p, p.my.option, 0, p.my.excess ?? DEFAULT_EXCESS)
+  return o.heavy && !o.otherEmpty
 }
 
-/** O palpite: pergunta, opções, prazo, aviso do estado e o que dá para fazer. */
+/**
+ * O palpite: pergunta e estado, as opções, o resumo do palpite da pessoa, a
+ * escolha do excesso, os valores e, separado embaixo, o que quem abriu ou
+ * transmite pode fazer.
+ */
 function PalpiteView({
   palpite,
   points,
@@ -63,33 +65,24 @@ function PalpiteView({
   const canPlay = Boolean(points?.can_play)
   const canPick = open && canPlay && Boolean(points && hasStakePoints(points))
   const option = palpite.my?.option ?? picked
-  const status = statusText(palpite)
+  const excess = palpite.my?.excess ?? DEFAULT_EXCESS
 
   return (
     <div className="flex flex-col gap-3">
-      <h3 className="break-words text-ds-md font-semibold text-strong">{palpite.question}</h3>
-      {open && (
-        <p className="text-ds-xs tabular-nums text-secondary">
-          Palpites fecham em {timeLeft(palpite.closes_at, now)}
-        </p>
-      )}
+      <PalpiteHeader palpite={palpite} now={now} />
       <PalpiteOptions palpite={palpite} selected={option} canPick={canPick} onPick={setPicked} />
-      {/* Sempre montado (vazio fica só para o leitor de tela): a mudança de estado é anunciada. */}
-      <p
-        role="status"
-        aria-live="polite"
-        className={status ? 'text-ds-sm font-medium text-strong' : 'sr-only'}
-      >
-        {status}
-      </p>
-      <AutoLine palpite={palpite} />
+      <PalpiteMySummary palpite={palpite} />
+      {needsExcessChoice(palpite) && (
+        <PalpiteExcessChoice palpite={palpite} busy={busy} onChange={actions.onExcess} />
+      )}
       {open && canPlay && points && (
         <PalpiteStakeBar
           palpite={palpite}
           option={option}
           points={points}
+          excess={excess}
           busy={busy}
-          onStake={(n) => option && actions.onStake(option, n)}
+          onStake={(n) => option && actions.onStake(option, n, excess)}
         />
       )}
       {isActive(palpite) && (
