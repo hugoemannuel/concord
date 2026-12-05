@@ -28,7 +28,8 @@ type Account struct {
 // excluída), se o status mudou, o status atual (e o motivo, se mudou), os
 // lançamentos que entraram de fato e o saldo depois deles. CreditedTo é de
 // quem é o razão que recebeu os lançamentos (o dono, ou quem ganhou o
-// presente; vazio sem conta) e Balance é o saldo dele.
+// presente; vazio sem conta) e Balance é o saldo dele. CreditedCents é
+// quanto da recarga entrou no saldo depois do Commit.
 type Committed struct {
 	UserID        string
 	CreditedTo    string
@@ -37,6 +38,7 @@ type Committed struct {
 	Reason        string
 	Inserted      []Entry
 	Balance       int64
+	CreditedCents int
 }
 
 func (r *Repository) Account(ctx context.Context, userID string) (Account, error) {
@@ -83,7 +85,7 @@ func (r *Repository) SetProviderRef(ctx context.Context, id, ref string) error {
 
 const topUpCols = `id::text, COALESCE(user_id::text, ''), provedor, COALESCE(provedor_ref, ''), COALESCE(fatura_ref, ''), COALESCE(pagamento_ref, ''),
 	valor_centavos, status, motivo, COALESCE(metodo, ''), estornado_centavos, url, pay, pix, expira_em, criado_em, pago_em, conferido_em,
-	COALESCE(beneficiario_id::text, ''), presente, mensagem`
+	COALESCE(beneficiario_id::text, ''), presente, mensagem, creditado_centavos`
 
 // giftNameCol: o nome de quem ganha o presente (vazio sem presente ou sem
 // a conta), para a lista de pendentes.
@@ -98,7 +100,8 @@ func scanTopUp(row pgx.Row) (TopUp, error) {
 func scanTopUpWith(row pgx.Row, extra ...any) (TopUp, error) {
 	var t TopUp
 	dest := []any{&t.ID, &t.UserID, &t.Provider, &t.ProviderRef, &t.InvoiceRef, &t.PaymentRef, &t.AmountCents, &t.Status, &t.Reason, &t.Method,
-		&t.RefundedCents, &t.URL, &t.Pay, &t.Pix, &t.ExpiresAt, &t.CreatedAt, &t.PaidAt, &t.CheckedAt, &t.BeneficiaryID, &t.Gift, &t.GiftMessage}
+		&t.RefundedCents, &t.URL, &t.Pay, &t.Pix, &t.ExpiresAt, &t.CreatedAt, &t.PaidAt, &t.CheckedAt, &t.BeneficiaryID, &t.Gift, &t.GiftMessage,
+		&t.CreditedCents}
 	err := row.Scan(append(dest, extra...)...)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return TopUp{}, ErrNotFound
@@ -146,11 +149,14 @@ func (r *Repository) PendingOf(ctx context.Context, userID string) ([]TopUp, err
 	})
 }
 
-// PartialOf: as recargas da pessoa que falharam por chegar menos (cripto)
-// criadas depois de since, da mais nova para a mais velha.
+// PartialOf: as recargas da pessoa em que chegou menos (cripto) criadas
+// depois de since, da mais nova para a mais velha: as que falharam e as que
+// entraram pela metade (até o pagamento completar).
 func (r *Repository) PartialOf(ctx context.Context, userID string, since time.Time) ([]TopUp, error) {
 	return r.topUps(ctx, `SELECT `+topUpCols+` FROM creditos_recargas
-		WHERE user_id = $1 AND status = 'failed' AND motivo = 'partial' AND criado_em > $2 ORDER BY criado_em DESC`, userID, since)
+		WHERE user_id = $1 AND motivo = 'partial' AND criado_em > $2
+			AND (status = 'failed' OR (status = 'paid' AND creditado_centavos < valor_centavos))
+		ORDER BY criado_em DESC`, userID, since)
 }
 
 // DuePending: pendentes cujo prazo passou (a reconferência): as criadas nas
@@ -174,6 +180,17 @@ func (r *Repository) DueSettled(ctx context.Context, now time.Time, limit int) (
 			AND (conferido_em IS NULL OR conferido_em < $2)
 		ORDER BY conferido_em NULLS FIRST, pago_em LIMIT $3`,
 		now.Add(-settledWindow), now.Add(-settledEvery), limit)
+}
+
+// DuePartial: em cripto, falhas por chegar menos criadas nos últimos 7
+// dias e não conferidas nos últimos 30 min, a conferida há mais tempo
+// primeiro (o acerto: na próxima conferência entra o proporcional).
+func (r *Repository) DuePartial(ctx context.Context, now time.Time, limit int) ([]TopUp, error) {
+	return r.topUps(ctx, `SELECT `+topUpCols+` FROM creditos_recargas
+		WHERE status = 'failed' AND motivo = 'partial' AND provedor = 'nowpayments' AND criado_em > $1
+			AND (conferido_em IS NULL OR conferido_em < $2)
+		ORDER BY conferido_em NULLS FIRST, criado_em LIMIT $3`,
+		now.Add(-slowWindow), now.Add(-slowEvery), limit)
 }
 
 func (r *Repository) topUps(ctx context.Context, sql string, args ...any) ([]TopUp, error) {
@@ -216,7 +233,8 @@ func (r *Repository) Balance(ctx context.Context, userID string) (int64, error) 
 const (
 	entryCols = `l.id, l.tipo, l.valor_centavos, COALESCE(l.recarga_id::text, ''), l.chave, l.descricao,
 		COALESCE(r.metodo, ''), COALESCE(l.contraparte_id::text, ''), u.id::text, COALESCE(u.username, ''),
-		COALESCE(u.display_name, ''), COALESCE(u.avatar_url, ''), l.mensagem, l.criado_em`
+		COALESCE(u.display_name, ''), COALESCE(u.avatar_url, ''), l.mensagem, l.criado_em,
+		COALESCE(l.chave = 'recarga:' || r.id::text AND l.valor_centavos < r.valor_centavos, FALSE)`
 	entryFrom = ` FROM creditos_lancamentos l
 		LEFT JOIN creditos_recargas r ON r.id = l.recarga_id
 		LEFT JOIN users u ON u.id = l.contraparte_id`
@@ -227,7 +245,7 @@ func scanEntry(row pgx.Row) (Entry, error) {
 	var peerID *string
 	var peer Peer
 	err := row.Scan(&e.ID, &e.Kind, &e.AmountCents, &e.TopUpID, &e.Key, &e.Description, &e.Method, &e.CounterpartID,
-		&peerID, &peer.Username, &peer.DisplayName, &peer.AvatarURL, &e.Message, &e.CreatedAt)
+		&peerID, &peer.Username, &peer.DisplayName, &peer.AvatarURL, &e.Message, &e.CreatedAt, &e.Partial)
 	if peerID != nil {
 		peer.ID = *peerID
 		e.Peer = &peer

@@ -51,19 +51,23 @@ func commitTx(ctx context.Context, tx pgx.Tx, topUpID string, from Status, c Cha
 	if res.Inserted, err = insertEntries(ctx, tx, credited, topUpID, c.Entries); err != nil {
 		return res, err
 	}
+	if res.CreditedCents, err = addCredited(ctx, tx, topUpID, res.CreditedCents, res.Inserted); err != nil {
+		return res, err
+	}
 	res.Balance, err = addBalance(ctx, tx, credited, sumOf(res.Inserted))
 	return res, err
 }
 
-// lockTopUp trava a recarga e confere o status. Devolve o dono (UserID) e
-// de quem é o razão que recebe os lançamentos (credited: o dono ou, no
-// presente, o beneficiário; nil sem conta).
+// lockTopUp trava a recarga e confere o status. Devolve o dono (UserID), o
+// que já entrou dela (CreditedCents) e de quem é o razão que recebe os
+// lançamentos (credited: o dono ou, no presente, o beneficiário; nil sem
+// conta).
 func lockTopUp(ctx context.Context, tx pgx.Tx, topUpID string, from Status) (Committed, *string, error) {
 	var res Committed
 	var owner, credited *string
 	err := tx.QueryRow(ctx, `
-		SELECT status, user_id::text, CASE WHEN presente THEN beneficiario_id::text ELSE user_id::text END
-		FROM creditos_recargas WHERE id = $1 FOR UPDATE`, topUpID).Scan(&res.Status, &owner, &credited)
+		SELECT status, user_id::text, CASE WHEN presente THEN beneficiario_id::text ELSE user_id::text END, creditado_centavos
+		FROM creditos_recargas WHERE id = $1 FOR UPDATE`, topUpID).Scan(&res.Status, &owner, &credited, &res.CreditedCents)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return res, nil, ErrNotFound
 	}
@@ -134,6 +138,28 @@ func applyTopUp(ctx context.Context, tx pgx.Tx, id string, c Change) error {
 		return fmt.Errorf("atualizar recarga: %w", err)
 	}
 	return nil
+}
+
+// addCredited soma em creditado_centavos os créditos da recarga que
+// entraram de fato (recarga ou presente; a chave repetida não volta em
+// inserted) e devolve o total. O CHECK do banco recusa passar do valor.
+func addCredited(ctx context.Context, tx pgx.Tx, topUpID string, current int, inserted []Entry) (int, error) {
+	added := 0
+	for _, e := range inserted {
+		if e.Kind == KindTopUp || e.Kind == KindGift {
+			added += e.AmountCents
+		}
+	}
+	if added == 0 {
+		return current, nil
+	}
+	var total int
+	err := tx.QueryRow(ctx, `UPDATE creditos_recargas SET creditado_centavos = creditado_centavos + $2 WHERE id = $1
+		RETURNING creditado_centavos`, topUpID, added).Scan(&total)
+	if err != nil {
+		return current, fmt.Errorf("crédito da recarga: %w", err)
+	}
+	return total, nil
 }
 
 // insertEntries insere os lançamentos novos; chave repetida não entra e

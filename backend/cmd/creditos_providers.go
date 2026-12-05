@@ -168,10 +168,12 @@ func (p nowProvider) CreateCharge(ctx context.Context, r creditos.ChargeRequest)
 	}}, nil
 }
 
-// GetCharge: só finished credita; parcial e falho viram failed (acerto
-// manual), o parcial com o motivo "partial"; refunded é o estorno do valor
-// inteiro. A API não diz quando o
-// pagamento entrou: vale a hora da consulta (o Commit guarda a primeira).
+// GetCharge: finished credita o valor; parcial (partially_paid) vira failed
+// com o motivo "partial" e leva o que precisava chegar (pay_amount) e o que
+// chegou (actually_paid): o domínio credita o proporcional (creditos.Plan).
+// refunded é o estorno do valor inteiro (o domínio limita ao que entrou). A
+// API não diz quando o pagamento entrou: vale a hora da consulta (o Commit
+// guarda a primeira).
 func (p nowProvider) GetCharge(ctx context.Context, ref string) (creditos.ChargeState, error) {
 	pay, err := p.client.Payment(ctx, ref)
 	if err != nil {
@@ -179,16 +181,17 @@ func (p nowProvider) GetCharge(ctx context.Context, ref string) (creditos.Charge
 	}
 	st := creditos.ChargeState{
 		Status: nowStatus(pay), TopUpID: pay.OrderID, InvoiceRef: pay.InvoiceID, AmountCents: pay.PriceCents, Currency: pay.PriceCurrency,
-		PaymentRef: "np:" + pay.ID, Method: "crypto",
+		PaymentRef: "np:" + pay.ID, Method: "crypto", PayExpected: pay.PayAmount, PayReceived: pay.ActuallyPaid,
 	}
-	if st.Status == creditos.StatusPaid {
+	partial := pay.Status == "partially_paid"
+	if st.Status == creditos.StatusPaid || partial {
 		now := time.Now()
 		st.PaidAt = &now
 	}
 	if pay.Status == "refunded" {
 		st.Refunds = []creditos.Refund{{Ref: "np:" + pay.ID, Cents: pay.PriceCents, State: creditos.RefundDone}}
 	}
-	if pay.Status == "partially_paid" {
+	if partial {
 		st.Reason = creditos.ReasonPartial
 	}
 	return st, nil
@@ -199,7 +202,7 @@ func nowStatus(pay nowpayments.Payment) creditos.Status {
 	case "finished", "refunded":
 		return creditos.StatusPaid
 	case "partially_paid":
-		log.Printf("[creditos] pagamento parcial %s da recarga %s: acerto manual", pay.ID, pay.OrderID)
+		log.Printf("[creditos] pagamento parcial %s da recarga %s: chegou %s de %s", pay.ID, pay.OrderID, pay.ActuallyPaid, pay.PayAmount)
 		return creditos.StatusFailed
 	case "failed":
 		return creditos.StatusFailed

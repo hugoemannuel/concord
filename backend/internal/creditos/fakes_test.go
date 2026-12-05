@@ -116,7 +116,8 @@ func (f *fakeStore) PendingOf(_ context.Context, userID string) ([]TopUp, error)
 // PartialOf: as mesmas regras do SQL do Repository.
 func (f *fakeStore) PartialOf(_ context.Context, userID string, since time.Time) ([]TopUp, error) {
 	return f.filter(func(t TopUp) bool {
-		return t.UserID == userID && t.Status == StatusFailed && t.Reason == ReasonPartial && t.CreatedAt.After(since)
+		halfPaid := t.Status == StatusPaid && t.CreditedCents < t.AmountCents
+		return t.UserID == userID && (t.Status == StatusFailed || halfPaid) && t.Reason == ReasonPartial && t.CreatedAt.After(since)
 	}), nil
 }
 
@@ -142,6 +143,16 @@ func (f *fakeStore) DueSettled(_ context.Context, now time.Time, limit int) ([]T
 	out := f.filter(func(t TopUp) bool {
 		return (t.Status == StatusPaid || t.Status == StatusDisputed) && t.PaidAt != nil &&
 			t.PaidAt.After(now.Add(-settledWindow)) && checkedBefore(t, now.Add(-settledEvery))
+	})
+	sortByCheck(out)
+	return out[:min(len(out), limit)], nil
+}
+
+// DuePartial: as mesmas regras do SQL do Repository.
+func (f *fakeStore) DuePartial(_ context.Context, now time.Time, limit int) ([]TopUp, error) {
+	out := f.filter(func(t TopUp) bool {
+		return t.Status == StatusFailed && t.Reason == ReasonPartial && t.Provider == ProviderNowPayments &&
+			t.CreatedAt.After(now.Add(-slowWindow)) && checkedBefore(t, now.Add(-slowEvery))
 	})
 	sortByCheck(out)
 	return out[:min(len(out), limit)], nil
@@ -241,8 +252,12 @@ func (f *fakeStore) Commit(cx context.Context, topUpID string, from Status, c Ch
 		if credited != "" {
 			f.balances[credited] += int64(e.AmountCents)
 		}
+		if e.Kind == KindTopUp || e.Kind == KindGift {
+			t.CreditedCents += e.AmountCents
+		}
 	}
-	res.Balance = f.balances[credited]
+	f.topUps[topUpID] = t
+	res.Balance, res.CreditedCents = f.balances[credited], t.CreditedCents
 	return res, nil
 }
 

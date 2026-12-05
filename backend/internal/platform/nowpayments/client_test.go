@@ -110,6 +110,20 @@ func TestPaymentLeIdNumericoEStatus(t *testing.T) {
 	}
 }
 
+// actually_paid: o que chegou de fato, na moeda do pagamento (número ou
+// texto na API; null/ausente = "").
+func TestPaymentLeOQueChegou(t *testing.T) {
+	casos := map[string]string{`10.5`: "10.5", `"7.00000001"`: "7.00000001", `0`: "0", `null`: ""}
+	for raw, want := range casos {
+		c, _ := fakeAPI(t, map[string]string{"/payment/55": `{"payment_id":55,"payment_status":"partially_paid","price_amount":60,"price_currency":"brl",
+			"pay_amount":10.74004665,"actually_paid":` + raw + `,"pay_currency":"usdtbsc","order_id":"r1"}`}, nil)
+		p, err := c.Payment(context.Background(), "55")
+		if err != nil || p.ActuallyPaid != want || p.PayAmount != "10.74004665" {
+			t.Errorf("%s: pagamento = %+v, %v", raw, p, err)
+		}
+	}
+}
+
 func TestMinAmountBRLArredondaParaCima(t *testing.T) {
 	c, calls := fakeAPI(t, map[string]string{"/min-amount": `{"currency_from":"xmr","currency_to":"false","min_amount":0.11,"fiat_equivalent":82.13341766}`}, nil)
 	cents, err := c.MinAmountBRL(context.Background(), "xmr")

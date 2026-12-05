@@ -10,7 +10,9 @@ import (
 
 // paymentJSON é o pagamento como a API devolve. Os ids vêm como texto na
 // criação e como número na consulta; os valores, como número ou texto:
-// json.Number aceita os dois sem perder casas.
+// json.Number aceita os dois sem perder casas. pay_amount é o que precisa
+// chegar e actually_paid o que chegou de fato, os dois na moeda do
+// pagamento (GET /payment/{id} e o IPN).
 type paymentJSON struct {
 	PaymentID   json.Number `json:"payment_id"`
 	InvoiceID   json.Number `json:"invoice_id"`
@@ -19,6 +21,7 @@ type paymentJSON struct {
 	PriceAmount json.Number `json:"price_amount"`
 	PriceCurr   string      `json:"price_currency"`
 	PayAmount   json.Number `json:"pay_amount"`
+	Paid        json.Number `json:"actually_paid"`
 	PayCurrency string      `json:"pay_currency"`
 	PayAddress  string      `json:"pay_address"`
 	ExtraID     string      `json:"payin_extra_id"`
@@ -30,7 +33,7 @@ func (p paymentJSON) payment() (Payment, error) {
 	out := Payment{
 		ID: p.PaymentID.String(), InvoiceID: p.InvoiceID.String(), Status: p.Status, OrderID: p.OrderID,
 		PriceCurrency: strings.ToLower(p.PriceCurr), PayCurrency: p.PayCurrency, PayAmount: p.PayAmount.String(),
-		PayAddress: p.PayAddress, Network: p.Network, Memo: p.ExtraID,
+		ActuallyPaid: p.Paid.String(), PayAddress: p.PayAddress, Network: p.Network, Memo: p.ExtraID,
 	}
 	if t, err := time.Parse(time.RFC3339, p.Expiration); err == nil {
 		out.ExpiresAt = t

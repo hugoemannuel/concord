@@ -3,15 +3,18 @@ package creditos
 // Plan decide o que mudar na recarga t dado o estado da cobrança no
 // provedor. have são as chaves de lançamento que já existem (o que já entrou
 // não entra de novo). ok=false: a cobrança não é desta recarga (id, valor ou
-// moeda diferentes) e nada deve mudar. Função pura: quem grava é o Commit.
+// moeda diferentes) e nada deve mudar. Cripto que chegou a menos credita o
+// proporcional e conta como paga (partial.go). Função pura: quem grava é o
+// Commit.
 func Plan(t TopUp, st ChargeState, have map[string]bool) (Change, bool) {
 	if !matches(t, st) {
 		return Change{}, false
 	}
 	var c Change
-	if st.Status == StatusPaid {
+	if credit := chargeCredit(t, st); credit > 0 {
+		st.Status = StatusPaid
 		c.PaymentRef, c.Method, c.PaidAt = st.PaymentRef, st.Method, st.PaidAt
-		c.Entries = append(c.Entries, creditEntry(t, st.Method))
+		c.Entries = missing(creditEntries(t, st, credit), have)
 	}
 	if st.Status != StatusPaid && !settled(t.Status) {
 		if CanMove(t.Status, st.Status) {
@@ -19,12 +22,15 @@ func Plan(t TopUp, st ChargeState, have map[string]bool) (Change, bool) {
 		}
 		return c, true
 	}
-	refunds, refunded := planRefunds(t, st.Refunds, have)
+	credited := creditedTotal(t, int(sumOf(c.Entries)))
+	refunds, refunded := planRefunds(t, st.Refunds, have, credited)
 	c.RefundedCents = refunded
 	c.Entries = append(c.Entries, refunds...)
 	c.Entries = append(c.Entries, planDispute(t, st.Dispute)...)
 	c.Entries = missing(c.Entries, have)
-	c.Status = moveTo(t.Status, targetStatus(t, st.Dispute, refunded))
+	if c.Status = moveTo(t.Status, targetStatus(credited, st.Dispute, refunded)); c.Status != "" {
+		c.Reason = st.Reason
+	}
 	return c, true
 }
 
@@ -49,10 +55,10 @@ func entry(t TopUp, kind EntryKind, key string, cents int, method string) Entry 
 	return e
 }
 
-// creditEntry: o crédito da recarga paga; no presente, com a mensagem de
-// quem deu.
-func creditEntry(t TopUp, method string) Entry {
-	e := entry(t, creditKind(t), "recarga:"+t.ID, t.AmountCents, method)
+// creditEntry: o crédito da recarga paga (o valor, ou o proporcional da
+// cripto que chegou a menos); no presente, com a mensagem de quem deu.
+func creditEntry(t TopUp, method string, cents int) Entry {
+	e := entry(t, creditKind(t), "recarga:"+t.ID, cents, method)
 	if isGift(t) {
 		e.Message = t.GiftMessage
 	}
@@ -73,18 +79,21 @@ func creditKind(t TopUp) EntryKind {
 // payerIfGiftless).
 func isGift(t TopUp) bool { return t.Gift && t.BeneficiaryID != "" }
 
-// planRefunds: estorno concluído tira saldo; estorno que falhou depois de
-// lançado devolve. refunded é a soma dos concluídos.
-func planRefunds(t TopUp, refunds []Refund, have map[string]bool) ([]Entry, int) {
+// planRefunds: estorno concluído tira saldo, até o que entrou (credited:
+// na cripto que chegou a menos, o proporcional); estorno que falhou depois
+// de lançado devolve. refunded é a soma dos concluídos.
+func planRefunds(t TopUp, refunds []Refund, have map[string]bool, credited int) ([]Entry, int) {
 	var out []Entry
 	refunded := 0
 	for _, r := range refunds {
+		cents := min(r.Cents, credited)
 		switch {
 		case r.State == RefundDone:
-			refunded += r.Cents
-			out = append(out, entry(t, KindRefund, "estorno:"+r.Ref, -r.Cents, ""))
+			cents = min(cents, credited-refunded)
+			refunded += cents
+			out = append(out, entry(t, KindRefund, "estorno:"+r.Ref, -cents, ""))
 		case r.State == RefundFailed && have["estorno:"+r.Ref]:
-			out = append(out, entry(t, KindRefundReversed, "estorno_desfeito:"+r.Ref, r.Cents, ""))
+			out = append(out, entry(t, KindRefundReversed, "estorno_desfeito:"+r.Ref, cents, ""))
 		}
 	}
 	return out, refunded
@@ -103,15 +112,16 @@ func planDispute(t TopUp, d *Dispute) []Entry {
 	return out
 }
 
-// targetStatus: o status de uma recarga já paga dados estornos e disputa.
-func targetStatus(t TopUp, d *Dispute, refunded int) Status {
+// targetStatus: o status de uma recarga já paga dados estornos e disputa
+// (credited: quanto dela entrou no saldo).
+func targetStatus(credited int, d *Dispute, refunded int) Status {
 	if d != nil && d.Withdrawn && !d.Reinstated {
 		if d.Closed {
 			return StatusRefunded
 		}
 		return StatusDisputed
 	}
-	if refunded >= t.AmountCents {
+	if refunded >= credited {
 		return StatusRefunded
 	}
 	return StatusPaid

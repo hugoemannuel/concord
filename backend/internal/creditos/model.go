@@ -106,7 +106,9 @@ type PixInfo struct {
 // provedor (sessão do Checkout, PaymentIntent do Pix no app ou pagamento da
 // NOWPayments); PaymentRef é o
 // pagamento que estornos e disputas citam (PaymentIntent ou "np:<id>");
-// InvoiceRef é a fatura da NOWPayments (só cripto).
+// InvoiceRef é a fatura da NOWPayments (só cripto). CreditedCents é quanto
+// da recarga já entrou no saldo: o valor, ou o proporcional da cripto que
+// chegou a menos (0 antes do crédito).
 type TopUp struct {
 	ID            string     `json:"id"`
 	UserID        string     `json:"-"`
@@ -119,6 +121,7 @@ type TopUp struct {
 	Reason        string     `json:"reason"`
 	Method        string     `json:"method"`
 	RefundedCents int        `json:"-"`
+	CreditedCents int        `json:"credited_cents"`
 	URL           string     `json:"url"`
 	Pay           *PayInfo   `json:"pay,omitempty"`
 	Pix           *PixInfo   `json:"pix,omitempty"`
@@ -169,7 +172,8 @@ type Peer struct {
 // Entry é um lançamento do razão, com sinal do ponto de vista da pessoa.
 // Key é a chave única que torna cada lançamento idempotente.
 // CounterpartID é a outra pessoa (contraparte_id) e Peer, como o extrato a
-// mostra (nil quando a conta dela foi excluída).
+// mostra (nil quando a conta dela foi excluída). Partial: é o crédito
+// proporcional de uma recarga em cripto que chegou a menos.
 type Entry struct {
 	ID            int64     `json:"id"`
 	UserID        string    `json:"-"`
@@ -182,6 +186,7 @@ type Entry struct {
 	CounterpartID string    `json:"-"`
 	Peer          *Peer     `json:"peer"`
 	Message       string    `json:"message"`
+	Partial       bool      `json:"partial"`
 	CreatedAt     time.Time `json:"created_at"`
 }
 
@@ -212,7 +217,9 @@ type Dispute struct {
 // ChargeState é a cobrança como o provedor a vê, já no idioma do domínio.
 // Status só pode ser pending, paid, expired ou failed; Reason explica o
 // failed (ReasonPartial ou vazio). TopUpID, InvoiceRef, AmountCents e
-// Currency vazios/zero = o provedor não informou.
+// Currency vazios/zero = o provedor não informou. PayExpected e PayReceived
+// (só cripto) são o valor pedido e o que chegou de fato, em texto decimal na
+// moeda do pagamento: no parcial, entra o proporcional (partial.go).
 type ChargeState struct {
 	Status      Status
 	Reason      string
@@ -225,6 +232,8 @@ type ChargeState struct {
 	PaidAt      *time.Time
 	Refunds     []Refund
 	Dispute     *Dispute
+	PayExpected string
+	PayReceived string
 }
 
 // Change é o que aplicar numa recarga (Plan → Repository.Commit). Status
