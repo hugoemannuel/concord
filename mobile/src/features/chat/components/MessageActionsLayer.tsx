@@ -13,10 +13,12 @@ interface MessageActionsLayerProps {
   actions: MessageActions
   meId: string | undefined
   permissions: ChatPermissions
+  /** Servidor do canal (os emojis dele primeiro no seletor de reação). */
+  serverId?: string
 }
 
 /** As folhas das ações da mensagem: o menu, o seletor de emoji para reagir e a confirmação de excluir. */
-export function MessageActionsLayer({ actions, meId, permissions }: MessageActionsLayerProps) {
+export function MessageActionsLayer({ actions, meId, permissions, serverId }: MessageActionsLayerProps) {
   const favorites = useMessageFavoritesStore((s) => s.ids)
   const { menuFor, pickerFor, deleting } = actions
   return (
@@ -31,7 +33,7 @@ export function MessageActionsLayer({ actions, meId, permissions }: MessageActio
           onClose={actions.closeMenu}
         />
       ) : null}
-      {pickerFor ? <EmojiPickerSheet title="Adicionar reação" onSelect={(emoji) => actions.toggleReaction(pickerFor, emoji)} onClose={actions.closePicker} /> : null}
+      {pickerFor ? <EmojiPickerSheet title="Adicionar reação" serverId={serverId} allowExternal={permissions.canUseExternalEmojis} onSelect={(emoji) => actions.toggleReaction(pickerFor, emoji)} onClose={actions.closePicker} /> : null}
       {deleting ? (
         <ConfirmSheet title="Excluir mensagem" confirmLabel="Excluir" onConfirm={actions.confirmDelete} onClose={actions.closeDelete}>
           Tem certeza que quer excluir esta mensagem? Isso não pode ser desfeito.

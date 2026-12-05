@@ -3,9 +3,20 @@ import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-nativ
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
 import { EmojisTab } from './EmojisTab'
+import { reactionToken } from '../../emojis/lib/customEmojiSections'
 
 /** Seletor só de emojis (reagir a uma mensagem): a aba Emojis do seletor do chat, numa folha de baixo. */
-export function EmojiPickerSheet({ title, onSelect, onClose }: { title: string; onSelect: (emoji: string) => void; onClose: () => void }) {
+interface EmojiPickerSheetProps {
+  title: string
+  /** Servidor do canal: os emojis dele vêm primeiro. */
+  serverId?: string | null
+  /** Emojis de outros servidores liberados (USE_EXTERNAL_EMOJIS no canal). */
+  allowExternal?: boolean
+  onSelect: (emoji: string) => void
+  onClose: () => void
+}
+
+export function EmojiPickerSheet({ title, serverId, allowExternal, onSelect, onClose }: EmojiPickerSheetProps) {
   const [search, setSearch] = useState('')
   const { bottom } = useSafeAreaInsets()
   return (
@@ -26,9 +37,15 @@ export function EmojiPickerSheet({ title, onSelect, onClose }: { title: string; 
         <View style={styles.content}>
           <EmojisTab
             search={search}
+            serverId={serverId}
+            allowExternal={allowExternal}
             onSelect={(emoji) => {
               onClose()
               onSelect(emoji)
+            }}
+            onSelectCustom={(emoji) => {
+              onClose()
+              onSelect(reactionToken(emoji.id))
             }}
           />
         </View>

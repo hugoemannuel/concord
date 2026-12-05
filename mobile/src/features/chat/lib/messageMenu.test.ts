@@ -33,20 +33,20 @@ describe('messageMenuGroups', () => {
   })
 
   it('moderador no canal: fixar e excluir (moderação)', () => {
-    const permissions = { canReact: true, canModerate: true, canPin: true, canDeleteOwn: true, canMentionEveryone: false }
+    const permissions = { canReact: true, canModerate: true, canPin: true, canDeleteOwn: true, canMentionEveryone: false, canUseExternalEmojis: true }
     const groups = messageMenuGroups(msg({ author_id: 'outro' }), { ...base, permissions })
     expect(actions(groups)).toEqual([['react', 'reply'], ['pin', 'favorite', 'copy'], ['delete']])
     expect(groups[2][0].label).toBe('Excluir mensagem (moderação)')
   })
 
   it('fixada vira Desafixar; favorita vira Remover das favoritas', () => {
-    const permissions = { canReact: true, canModerate: false, canPin: true, canDeleteOwn: true, canMentionEveryone: false }
+    const permissions = { canReact: true, canModerate: false, canPin: true, canDeleteOwn: true, canMentionEveryone: false, canUseExternalEmojis: true }
     const groups = messageMenuGroups(msg({ pinned_at: '2026-12-01T10:00:00Z' }), { ...base, permissions, isFavorite: true })
     expect(groups[1].map((i) => i.label)).toEqual(['Desafixar mensagem', 'Remover das favoritas', 'Copiar texto'])
   })
 
   it('sem texto não copia; sem permissão de reagir não reage; canal de sistema não exclui', () => {
-    const permissions = { canReact: false, canModerate: false, canPin: false, canDeleteOwn: false, canMentionEveryone: false }
+    const permissions = { canReact: false, canModerate: false, canPin: false, canDeleteOwn: false, canMentionEveryone: false, canUseExternalEmojis: true }
     expect(actions(messageMenuGroups(msg({ content: '', gif_url: 'g' }), { ...base, permissions }))).toEqual([['edit', 'reply'], ['favorite']])
   })
 
