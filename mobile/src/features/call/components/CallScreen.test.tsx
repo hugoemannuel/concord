@@ -191,3 +191,24 @@ describe('CallScreen: volume de cada pessoa', () => {
     expect(screen.getByLabelText('Ana, silenciado para você')).toBeOnTheScreen()
   })
 })
+
+describe('CallScreen: mesa de sons', () => {
+  const props = { onBack: jest.fn(), onLeave: jest.fn() }
+
+  it('em chamada de canal o botão abre a mesa; o selo aparece em quem toca', async () => {
+    const { useSoundboardStore } = jest.requireActual('../../soundboard/store/soundboardStore')
+    useSoundboardStore.setState({ load: jest.fn(() => Promise.resolve()), loaded: true })
+    useParticipantsStore.getState().upsert(ana)
+    await render(<CallScreen {...props} />)
+    await fireEvent.press(screen.getByRole('button', { name: 'Mesa de sons' }))
+    expect(screen.getByLabelText('Buscar som')).toBeOnTheScreen()
+    await act(async () => void useSoundboardStore.getState().startPlay('u1', { id: 's', name: 'Buzina', emoji: '📯' }))
+    expect(screen.getByLabelText('Tocando Buzina')).toBeOnTheScreen()
+  })
+
+  it('em chamada de DM não há mesa', async () => {
+    useCallSessionStore.getState().begin({ callId: 'c2', kind: 'dm', phase: 'active', name: 'Ana' })
+    await render(<CallScreen {...props} />)
+    expect(screen.queryByRole('button', { name: 'Mesa de sons' })).toBeNull()
+  })
+})

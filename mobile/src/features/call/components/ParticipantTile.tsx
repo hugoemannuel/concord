@@ -23,6 +23,8 @@ interface ParticipantTileProps {
   localMuted?: boolean
   /** Toque no tile abre o volume dessa pessoa (não vale para o meu). */
   onOpenAudio?: () => void
+  /** Selo no canto (o som que a pessoa está tocando na mesa). */
+  badge?: ReactNode
 }
 
 function stateOf(speaking: boolean, voice: VoiceState, localMuted: boolean): string {
@@ -51,7 +53,7 @@ function SpeakingRing({ active }: { active: boolean }) {
 }
 
 /** Uma pessoa na grade da chamada: foto grande (o GIF anima enquanto fala), nome em selo e estado de mudo ou fone. */
-export function ParticipantTile({ user, speaking, voice, live = false, onWatch, height, avatarSize = 64, video, localMuted = false, onOpenAudio }: ParticipantTileProps) {
+export function ParticipantTile({ user, speaking, voice, live = false, onWatch, height, avatarSize = 64, video, localMuted = false, onOpenAudio, badge }: ParticipantTileProps) {
   const state = stateOf(speaking, voice, localMuted)
   const off = state !== '' && state !== 'falando'
   const talking = speaking && !off
@@ -75,6 +77,7 @@ export function ParticipantTile({ user, speaking, voice, live = false, onWatch, 
         </Text>
       </View>
       {live ? <LiveBadge name={user.display_name} onWatch={onWatch} /> : null}
+      {badge}
     </Pressable>
   )
 }

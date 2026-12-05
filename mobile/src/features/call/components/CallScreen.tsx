@@ -23,6 +23,8 @@ import { ParticipantTile } from './ParticipantTile'
 import { ScreenViewer } from './ScreenViewer'
 import { UserAudioSheet } from './UserAudioSheet'
 import { CastigoCallLayer } from '../../castigo/components/CastigoCallLayer'
+import { useSoundboardSheet } from '../../soundboard/hooks/useSoundboardSheet'
+import { SoundPlayBadge } from '../../soundboard/components/SoundPlayBadge'
 
 interface CallScreenProps {
   onBack: () => void
@@ -66,6 +68,7 @@ export function CallScreen({ onBack, onLeave, onOpenSettings, onToggleShare, onW
   const canWatch = Boolean(onWatch && renderScreen)
   const userAudio = useUserAudioStore((s) => s.settings)
   const [audioFor, setAudioFor] = useState<CallUser | null>(null)
+  const soundboard = useSoundboardSheet()
 
   const people: CallUser[] = me ? [{ id: me.id, username: me.username, display_name: me.display_name, avatar_url: me.avatar_url }, ...others] : others
   const grid = callGrid(width, gridHeight, people.length)
@@ -111,12 +114,14 @@ export function CallScreen({ onBack, onLeave, onOpenSettings, onToggleShare, onW
               onWatch={canWatch && item.id !== me?.id && watching !== item.id ? () => onWatch?.(item.id) : undefined}
               localMuted={userAudio[item.id]?.muted ?? false}
               onOpenAudio={item.id === me?.id ? undefined : () => setAudioFor(item)}
+              badge={<SoundPlayBadge userId={item.id} />}
             />
           )}
         />
       </View>
-      <CallControls sharing={sharing} camera={cameraOn} onToggleCamera={onToggleCamera} onFlipCamera={onFlipCamera} onToggleShare={onToggleShare} onLeave={onLeave} />
+      <CallControls sharing={sharing} camera={cameraOn} onToggleCamera={onToggleCamera} onFlipCamera={onFlipCamera} onToggleShare={onToggleShare} onLeave={onLeave} onOpenSoundboard={soundboard.open} />
       {serverId ? <MusicPanel serverId={serverId} /> : null}
+      {soundboard.sheet}
       {audioFor ? <UserAudioSheet user={audioFor} serverId={serverId} callId={callId} onClose={() => setAudioFor(null)} /> : null}
     </SafeAreaView>
   )
