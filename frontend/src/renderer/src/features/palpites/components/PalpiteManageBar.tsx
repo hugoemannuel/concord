@@ -3,7 +3,8 @@ import Button from '../../../shared/ui/Button'
 import SectionHeader from '../../../shared/ui/SectionHeader'
 import { LockIcon, TrophyIcon, XIcon } from '../../../shared/ui/icons'
 import type { Palpite, PalpiteOption } from '../api/palpites'
-import { hasManageAction, optionLabel, type ManageActions } from '../lib/palpites'
+import { hasManageAction, type ManageActions } from '../lib/gerenciar'
+import { optionLabel } from '../lib/palpites'
 
 interface Props {
   palpite: Palpite

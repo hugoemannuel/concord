@@ -3,12 +3,12 @@ import Button from '../../../shared/ui/Button'
 import { PlusIcon } from '../../../shared/ui/icons'
 import type { Palpite, PalpiteExcess, PalpiteOption, PointsView } from '../api/palpites'
 import { DEFAULT_EXCESS, myOutlook } from '../lib/excedente'
+import { manageActions } from '../lib/gerenciar'
 import {
   blockedMessage,
   formatPoints,
   hasStakePoints,
   isActive,
-  manageActions,
   POINTS_NOTE
 } from '../lib/palpites'
 import PalpiteExcessChoice from './PalpiteExcessChoice'

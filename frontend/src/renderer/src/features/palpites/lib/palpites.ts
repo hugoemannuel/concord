@@ -206,32 +206,6 @@ export function canCancel(p: Palpite, myId: string | undefined, canModerate: boo
   return canModerate || (!matchFound && canManage(p, myId))
 }
 
-/** O que quem pede pode fazer num palpite ativo. */
-export interface ManageActions {
-  lock: boolean
-  resolve: boolean
-  cancel: boolean
-}
-
-/**
- * Travar (aberto) e marcar resultado (manual): quem abriu ou transmite.
- * Cancelar: ver canCancel.
- */
-export function manageActions(
-  p: Palpite,
-  myId: string | undefined,
-  canModerate: boolean
-): ManageActions {
-  const controls = canManage(p, myId)
-  return {
-    lock: controls && p.status === 'open',
-    resolve: controls && p.mode === 'manual',
-    cancel: canCancel(p, myId, canModerate)
-  }
-}
-
-export const hasManageAction = (a: ManageActions): boolean => a.lock || a.resolve || a.cancel
-
 /**
  * O modo LoL aparece só na live de quem tem conta da Riot vinculada: a lista
  * da call traz essas pessoas (lol_sharers; vazia com a Riot desligada).

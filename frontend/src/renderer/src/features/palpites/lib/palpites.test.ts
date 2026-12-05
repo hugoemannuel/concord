@@ -10,11 +10,9 @@ import {
   defaultQuestion,
   errorMessage,
   formatPoints,
-  hasManageAction,
   hasStakePoints,
   isActive,
   lolAvailable,
-  manageActions,
   mergePalpite,
   palpiteFromForm,
   parseStake,
@@ -248,25 +246,6 @@ describe('lista', () => {
     expect(canCancel(p(), 'bia', false)).toBe(false)
     expect(canCancel(p(), 'bia', true)).toBe(true)
     expect(canCancel(p(), undefined, true)).toBe(false)
-  })
-
-  it('manageActions: travar aberto, marcar no manual, cancelar como canCancel', () => {
-    expect(manageActions(p(), 'ana', false)).toEqual({ lock: true, resolve: true, cancel: true })
-    expect(manageActions(p({ status: 'locked' }), 'mugis', false)).toEqual({
-      lock: false,
-      resolve: true,
-      cancel: true
-    })
-    expect(manageActions(p(), 'bia', true)).toEqual({ lock: false, resolve: false, cancel: true })
-    const inGame = p({
-      mode: 'lol',
-      status: 'locked',
-      auto: { riot_id: 'M#BR1', state: 'in_game' }
-    })
-    const none = manageActions(inGame, 'ana', false)
-    expect(none).toEqual({ lock: false, resolve: false, cancel: false })
-    expect(hasManageAction(none)).toBe(false)
-    expect(hasManageAction({ ...none, cancel: true })).toBe(true)
   })
 
   it('canCancel no LoL: com a partida achada, só quem modera', () => {
