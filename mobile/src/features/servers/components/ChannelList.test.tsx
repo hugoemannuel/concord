@@ -3,6 +3,9 @@ import type { Channel } from '../api/channels'
 import { ChannelList } from './ChannelList'
 import { useNotifySettingsStore } from '../../notifications/store/notifySettingsStore'
 
+jest.mock('react-native-safe-area-context', () => ({ ...jest.requireActual('react-native-safe-area-context'), useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
+jest.mock('../../events/api/events', () => ({ fetchEvents: jest.fn(() => Promise.resolve([])), fetchGoing: jest.fn(), sendRsvp: jest.fn(), eventBannerUrl: jest.fn() }))
+
 const ch = (id: string, name: string, type: 'text' | 'voice'): Channel => ({
   id,
   server_id: 's',
@@ -102,5 +105,14 @@ describe('ChannelList', () => {
     expect(onLongPressChannel).toHaveBeenCalledWith(channels[0])
     await fireEvent(screen.getByRole('button', { name: 'Categoria Jogos' }), 'longPress')
     expect(onLongPressCategory).toHaveBeenCalledWith(layout.categories[0])
+  })
+})
+
+describe('ChannelList: eventos', () => {
+  it('o calendário do topo abre os eventos do servidor', async () => {
+    jest.requireMock('../../events/api/events').fetchEvents.mockResolvedValue([])
+    await render(<ChannelList {...base} serverId="s1" channels={[]} />)
+    await fireEvent.press(screen.getByRole('button', { name: 'Eventos do servidor' }))
+    expect(await screen.findByText('Nenhum evento marcado')).toBeOnTheScreen()
   })
 })
