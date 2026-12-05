@@ -18,6 +18,7 @@ import {
 import { useConversationsStore } from '../store/conversationsStore'
 import { ConversationRow } from './ConversationRow'
 import { DmSearch } from './DmSearch'
+import { CreateGroupButton } from '../../groupDm/components/GroupButtons'
 
 export interface OpenConversationArgs {
   id: string
@@ -102,7 +103,10 @@ export function DirectMessages({ onOpenConversation, onOpenFriends }: DirectMess
         <View>
           <DmSearch value={query} onChangeText={setQuery} />
           <ConversationRow title="Amigos" icon="people" onPress={onOpenFriends} />
-          <Text style={styles.section}>Mensagens diretas</Text>
+          <View style={styles.sectionRow}>
+            <Text style={styles.section}>Mensagens diretas</Text>
+            <CreateGroupButton myId={myId} onOpenConversation={onOpenConversation} />
+          </View>
           {empty ? <Text style={styles.note}>Você ainda não tem conversas.</Text> : null}
           {nothingFound ? <Text style={styles.note}>Nada encontrado.</Text> : null}
         </View>
@@ -143,6 +147,7 @@ export function DirectMessages({ onOpenConversation, onOpenFriends }: DirectMess
 const styles = StyleSheet.create({
   list: { flex: 1, backgroundColor: colors.bgPrimary },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.xl, backgroundColor: colors.bgPrimary },
+  sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingRight: spacing.xs },
   section: { color: colors.textMuted, fontSize: fontSize.xs, fontWeight: '700', paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   note: { color: colors.textMuted, fontSize: fontSize.sm, padding: spacing.md }
 })

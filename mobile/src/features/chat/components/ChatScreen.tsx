@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { KeyboardAvoidingView, Platform, StyleSheet } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { colors } from '../../../shared/theme/tokens'
@@ -40,6 +40,8 @@ export interface ChatScreenProps {
   /** Resultado da busca em outro canal do servidor: abre esse canal. */
   onOpenChannel?: (channelId: string, name: string) => void
   onBack: () => void
+  /** Botões a mais no cabeçalho (no grupo, os detalhes). */
+  headerTools?: ReactNode
 }
 
 const NO_PERMISSION = 'Você não tem permissão para enviar mensagens neste canal.'
@@ -51,7 +53,7 @@ const PRESENTATION: Record<ChatVariant, { prefix: string; label: (title: string)
 }
 
 /** Chat em tela cheia de um canal de texto, de uma DM ou de um grupo: cabeçalho, histórico e campo de envio. */
-export function ChatScreen({ variant, id, title, serverId, peerId, onOpenProfile, onCall, onOpenChannel, onBack }: ChatScreenProps) {
+export function ChatScreen({ variant, id, title, serverId, peerId, onOpenProfile, onCall, onOpenChannel, onBack, headerTools }: ChatScreenProps) {
   const { prefix, label, target } = PRESENTATION[variant]
 
   // Chat aberto: as mensagens dele não contam como não lidas, e abrir zera o que já havia.
@@ -95,6 +97,7 @@ export function ChatScreen({ variant, id, title, serverId, peerId, onOpenProfile
         clock={clock}
         canPin={permissions.canPin}
         jumpTo={rowActions.jumpTo}
+        tools={headerTools}
       />
       <MessageRowContext.Provider value={rowActions}>
         <MessageTextContext.Provider value={textInfo}>

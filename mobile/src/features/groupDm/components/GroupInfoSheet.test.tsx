@@ -1,0 +1,63 @@
+import { fireEvent, render, screen } from '@testing-library/react-native'
+import { useAuthStore } from '../../auth/store/authStore'
+import { useConversationsStore } from '../../chat/store/conversationsStore'
+import { leaveGroup, removeGroupMember, renameGroup } from '../api/groups'
+import { GroupInfoSheet } from './GroupInfoSheet'
+
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
+jest.mock('../api/groups', () => ({ renameGroup: jest.fn(() => Promise.resolve()), removeGroupMember: jest.fn(() => Promise.resolve()), leaveGroup: jest.fn(() => Promise.resolve()), addGroupMembers: jest.fn() }))
+
+const person = (id: string, display_name: string) => ({ id, username: display_name.toLowerCase(), display_name })
+const mockReload = jest.fn(() => Promise.resolve())
+
+function setGroup(owner: string) {
+  useConversationsStore.setState({
+    conversations: [
+      { id: 'g1', type: 'group', name: 'Turma', owner_id: owner, members: [person('me', 'Eu'), person('u1', 'Ana')], unread_count: 0, created_at: '', updated_at: '' }
+    ],
+    load: mockReload,
+    loadFriends: jest.fn(() => Promise.resolve())
+  })
+}
+
+beforeEach(() => {
+  jest.clearAllMocks()
+  useAuthStore.setState({ user: { id: 'me', username: 'eu', display_name: 'Eu', email: 'e@e.co' } })
+})
+
+describe('GroupInfoSheet', () => {
+  it('lista os membros com o dono marcado', async () => {
+    setGroup('u1')
+    await render(<GroupInfoSheet conversationId="g1" onClose={jest.fn()} onLeft={jest.fn()} />)
+    expect(screen.getByText('Ana')).toBeOnTheScreen()
+    expect(screen.getByText('Dono')).toBeOnTheScreen()
+    expect(screen.queryByRole('button', { name: 'Remover Ana do grupo' })).toBeNull()
+  })
+
+  it('renomear salva e relê as conversas', async () => {
+    setGroup('me')
+    await render(<GroupInfoSheet conversationId="g1" onClose={jest.fn()} onLeft={jest.fn()} />)
+    await fireEvent.changeText(screen.getByLabelText('Nome do grupo'), 'Galera')
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar nome' }))
+    expect(renameGroup).toHaveBeenCalledWith('g1', 'Galera')
+    expect(mockReload).toHaveBeenCalled()
+  })
+
+  it('o dono remove alguém, depois de confirmar', async () => {
+    setGroup('me')
+    await render(<GroupInfoSheet conversationId="g1" onClose={jest.fn()} onLeft={jest.fn()} />)
+    await fireEvent.press(screen.getByRole('button', { name: 'Remover Ana do grupo' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Remover' }))
+    expect(removeGroupMember).toHaveBeenCalledWith('g1', 'u1')
+  })
+
+  it('sair do grupo confirma e avisa quem abriu', async () => {
+    setGroup('u1')
+    const onLeft = jest.fn()
+    await render(<GroupInfoSheet conversationId="g1" onClose={jest.fn()} onLeft={onLeft} />)
+    await fireEvent.press(screen.getByRole('button', { name: 'Sair do grupo' }))
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Sair do grupo' }).at(-1)!)
+    expect(leaveGroup).toHaveBeenCalledWith('g1')
+    expect(onLeft).toHaveBeenCalled()
+  })
+})
