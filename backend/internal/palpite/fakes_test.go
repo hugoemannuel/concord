@@ -16,6 +16,7 @@ type fakeStore struct {
 	bets     map[string]map[string]Bet
 	paid     map[string]map[string]int
 	returned map[string]map[string]int
+	cancels  map[string]*CancelRecord
 	balances map[string]int64
 	granted  map[string]bool
 	// failSettle: o próximo Settle devolve este erro.
@@ -27,7 +28,7 @@ type fakeStore struct {
 func newFakeStore() *fakeStore {
 	return &fakeStore{
 		accounts: map[string]Account{}, palpites: map[string]Palpite{}, bets: map[string]map[string]Bet{},
-		paid: map[string]map[string]int{}, returned: map[string]map[string]int{}, balances: map[string]int64{}, granted: map[string]bool{},
+		paid: map[string]map[string]int{}, returned: map[string]map[string]int{}, cancels: map[string]*CancelRecord{}, balances: map[string]int64{}, granted: map[string]bool{},
 	}
 }
 
@@ -274,6 +275,12 @@ func (f *fakeStore) Settle(_ context.Context, palpiteID string, from, to Status,
 		f.failSettle = nil
 		return Settled{}, err
 	}
+	return f.settleLocked(palpiteID, from, to, winner, now)
+}
+
+// settleLocked: o Settle com f.mu já travado (fecha o pedido de
+// cancelamento pendente, como o Repository).
+func (f *fakeStore) settleLocked(palpiteID string, from, to Status, winner string, now time.Time) (Settled, error) {
 	p, ok := f.palpites[palpiteID]
 	if !ok {
 		return Settled{}, ErrNotFound
@@ -283,6 +290,9 @@ func (f *fakeStore) Settle(_ context.Context, palpiteID string, from, to Status,
 	}
 	p.Status, p.Winner, p.SettledAt = to, winner, &now
 	f.palpites[palpiteID] = p
+	if rec := f.cancels[palpiteID]; rec != nil && rec.Status == CancelPending {
+		rec.Status = CancelClosed
+	}
 	var bets []Bet
 	for _, b := range f.bets[palpiteID] {
 		bets = append(bets, b)

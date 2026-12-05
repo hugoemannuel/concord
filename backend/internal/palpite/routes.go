@@ -26,4 +26,6 @@ func Routes(router *gin.RouterGroup, h *Handler, auth gin.HandlerFunc) {
 	g.POST("/travar", h.Lock)
 	g.POST("/resolver", h.Resolve)
 	g.POST("/cancelar", h.Cancel)
+	g.POST("/cancelar/aceitar", h.AcceptCancel)
+	g.POST("/cancelar/recusar", h.RefuseCancel)
 }

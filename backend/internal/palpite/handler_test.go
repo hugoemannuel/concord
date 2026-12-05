@@ -57,7 +57,7 @@ func TestHandlerFluxoManual(t *testing.T) {
 		t.Fatalf("abrir = %d %v", code, p)
 	}
 	for _, k := range []string{"id", "call_id", "sharer_id", "opener_id", "question", "option_a", "option_b", "mode", "status", "winner", "closes_at", "created_at", "total_a", "total_b", "count_a", "count_b", "auto", "my",
-		"projected_a", "projected_b", "stakes"} {
+		"projected_a", "projected_b", "stakes", "cancel_request", "cancel_refused"} {
 		if _, ok := p[k]; !ok {
 			t.Fatalf("palpite sem %q: %v", k, p)
 		}
@@ -120,6 +120,12 @@ func (s errSource) Cancel(context.Context, string, string) (Palpite, error) { re
 func (s errSource) SetExcess(context.Context, string, string, ExcessInput) (Palpite, error) {
 	return Palpite{}, s.err
 }
+func (s errSource) AcceptCancel(context.Context, string, string) (Palpite, error) {
+	return Palpite{}, s.err
+}
+func (s errSource) RefuseCancel(context.Context, string, string) (Palpite, error) {
+	return Palpite{}, s.err
+}
 func (s errSource) Visible(string) bool { return true }
 
 func TestHandlerTabelaDeErros(t *testing.T) {
@@ -143,6 +149,8 @@ func TestHandlerTabelaDeErros(t *testing.T) {
 		{ErrAutoUnavailable, 409, "auto_unavailable"},
 		{ErrGameTooOld, 409, "game_too_old"},
 		{ErrNoBet, 409, "no_bet"},
+		{ErrNoRequest, 404, "not_found"},
+		{ErrCancelWait, 429, "cancel_wait"},
 		{errors.New("banco fora"), 500, ""},
 	}
 	for _, c := range cases {
@@ -164,7 +172,7 @@ func TestHandlerTabelaDeErros(t *testing.T) {
 			t.Errorf("%s com JSON ruim = %d %v", path, code, out)
 		}
 	}
-	for _, path := range []string{"/api/palpites/x/travar", "/api/palpites/x/cancelar"} {
+	for _, path := range []string{"/api/palpites/x/travar", "/api/palpites/x/cancelar", "/api/palpites/x/cancelar/aceitar", "/api/palpites/x/cancelar/recusar"} {
 		if code, _ := hit(r, "u", http.MethodPost, path, ""); code != 200 {
 			t.Errorf("%s = %d", path, code)
 		}

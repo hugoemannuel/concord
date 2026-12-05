@@ -9,14 +9,19 @@ import (
 // com elas a conta do excesso para quem vai pôr mais), os totais se
 // travasse agora e, para quem pediu, quanto ficaria e quanto voltaria.
 
-// decorate: Auto, apostas sem dono, totais projetados e a aposta de userID
-// ("" = de ninguém, para a sala da call) em cada palpite.
+// decorate: Auto, apostas sem dono, totais projetados, o pedido de
+// cancelamento e a aposta de userID ("" = de ninguém, para a sala da call)
+// em cada palpite.
 func (s *Service) decorate(ctx context.Context, list []Palpite, userID string) ([]Palpite, error) {
 	ids := make([]string, len(list))
 	for i := range list {
 		ids[i] = list[i].ID
 	}
 	pool, err := s.store.Pool(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	cancels, err := s.store.CancelRequests(ctx, ids)
 	if err != nil {
 		return nil, err
 	}
@@ -30,6 +35,11 @@ func (s *Service) decorate(ctx context.Context, list []Palpite, userID string) (
 	for i, p := range list {
 		b, ok := mine[p.ID]
 		out[i] = withMine(withPool(withAuto(p), pool[p.ID]), b, ok)
+		var rec *CancelRecord
+		if c, has := cancels[p.ID]; has {
+			rec = &c
+		}
+		out[i] = withCancel(out[i], pool[p.ID], rec, userID)
 	}
 	return out, nil
 }

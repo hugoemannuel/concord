@@ -19,6 +19,8 @@ type source interface {
 	Resolve(ctx context.Context, id, userID string, in ResolveInput) (Palpite, error)
 	Cancel(ctx context.Context, id, userID string) (Palpite, error)
 	SetExcess(ctx context.Context, id, userID string, in ExcessInput) (Palpite, error)
+	AcceptCancel(ctx context.Context, id, userID string) (Palpite, error)
+	RefuseCancel(ctx context.Context, id, userID string) (Palpite, error)
 	Visible(userID string) bool
 }
 
@@ -48,6 +50,8 @@ var httpErrors = []struct {
 	{ErrAutoUnavailable, http.StatusConflict, "auto_unavailable"},
 	{ErrGameTooOld, http.StatusConflict, "game_too_old"},
 	{ErrNoBet, http.StatusConflict, "no_bet"},
+	{ErrNoRequest, http.StatusNotFound, "not_found"},
+	{ErrCancelWait, http.StatusTooManyRequests, "cancel_wait"},
 }
 
 // respond devolve body com status, ou traduz o erro (o resto vira 500, com
@@ -143,6 +147,20 @@ func (h *Handler) Resolve(c *gin.Context) {
 	respond(c, http.StatusOK, p, err)
 }
 
+// AcceptCancel: POST /palpites/:id/cancelar/aceitar.
+func (h *Handler) AcceptCancel(c *gin.Context) {
+	p, err := h.service.AcceptCancel(c.Request.Context(), c.Param("id"), userID(c))
+	respond(c, http.StatusOK, p, err)
+}
+
+// RefuseCancel: POST /palpites/:id/cancelar/recusar.
+func (h *Handler) RefuseCancel(c *gin.Context) {
+	p, err := h.service.RefuseCancel(c.Request.Context(), c.Param("id"), userID(c))
+	respond(c, http.StatusOK, p, err)
+}
+
+// Cancel: POST /palpites/:id/cancelar; travado, sem poder cancelar direto,
+// vira o pedido ao outro lado.
 func (h *Handler) Cancel(c *gin.Context) {
 	p, err := h.service.Cancel(c.Request.Context(), c.Param("id"), userID(c))
 	respond(c, http.StatusOK, p, err)

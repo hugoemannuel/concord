@@ -26,6 +26,10 @@ type store interface {
 	Points(ctx context.Context, userID string) (int64, error)
 	Stake(ctx context.Context, palpiteID, userID string, in StakeInput, now time.Time) (int64, error)
 	Settle(ctx context.Context, palpiteID string, from, to Status, winner string, now time.Time) (Settled, error)
+	RequestCancel(ctx context.Context, id, userID string, now time.Time) (CancelResult, error)
+	AnswerCancel(ctx context.Context, id, userID string, accept bool, now time.Time) (CancelResult, error)
+	SettleAgreedCancel(ctx context.Context, id string, now time.Time) (CancelResult, error)
+	CancelRequests(ctx context.Context, ids []string) (map[string]CancelRecord, error)
 }
 
 // Calls: o que o palpite lê das chamadas (call.Service): quem está na call,

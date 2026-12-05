@@ -31,6 +31,11 @@ func (s *Service) publishUpdate(ctx context.Context, id string) {
 func (s *Service) broadcast(p Palpite) {
 	p = withAuto(p)
 	p.My = nil
+	if p.CancelRequest != nil {
+		req := *p.CancelRequest
+		req.Mine = ""
+		p.CancelRequest = &req
+	}
 	event := wsevent.Marshal(EventUpdate, map[string]any{"palpite": p})
 	if s.visible == nil {
 		s.pub.BroadcastToCall(p.CallID, event)

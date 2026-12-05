@@ -157,23 +157,8 @@ func (s *Service) Resolve(ctx context.Context, id, userID string, in ResolveInpu
 	return s.view(ctx, id, userID)
 }
 
-// Cancel: quem abriu, quem transmite ou quem modera a call cancela e todo
-// mundo recebe de volta. Se o tick travar no meio, tenta de novo.
-func (s *Service) Cancel(ctx context.Context, id, userID string) (Palpite, error) {
-	p, err := s.store.Get(ctx, id)
-	if err != nil {
-		return Palpite{}, err
-	}
-	if err := s.mayCancel(ctx, p, userID); err != nil {
-		return Palpite{}, err
-	}
-	if err := s.cancel(ctx, p); err != nil {
-		return Palpite{}, closedIfStale(err)
-	}
-	return s.view(ctx, id, userID)
-}
-
-// cancel tenta até duas vezes (aberto que travou no meio do caminho).
+// cancel: o cancelamento automático (tick); tenta até duas vezes (aberto
+// que travou no meio do caminho).
 func (s *Service) cancel(ctx context.Context, p Palpite) error {
 	for attempt := 0; ; attempt++ {
 		if !p.Active() {

@@ -56,6 +56,12 @@ func settleTx(ctx context.Context, tx pgx.Tx, palpiteID string, from, to Status,
 		WHERE id = $1`, palpiteID, string(to), winner, now); err != nil {
 		return Settled{}, fmt.Errorf("encerrar palpite: %w", err)
 	}
+	// O pedido de cancelamento pendente some com o fim do palpite.
+	if _, err := tx.Exec(ctx, `
+		UPDATE palpite_cancelamentos SET status = 'closed', encerrado_em = $2
+		WHERE palpite_id = $1 AND status = 'pending'`, palpiteID, now); err != nil {
+		return Settled{}, fmt.Errorf("fechar pedido de cancelamento: %w", err)
+	}
 	bets, err := betsOf(ctx, tx, palpiteID)
 	if err != nil {
 		return Settled{}, err

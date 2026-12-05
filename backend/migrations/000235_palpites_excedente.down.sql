@@ -1,6 +1,8 @@
 -- Volta às regras de antes. NOT VALID: os lançamentos de excedente e as
 -- apostas que saíram com tudo de volta ficam no razão (apagar mudaria os
 -- saldos); só as linhas novas passam a ser conferidas.
+DROP TABLE IF EXISTS palpite_cancelamento_respostas;
+DROP TABLE IF EXISTS palpite_cancelamentos;
 ALTER TABLE palpite_pontos_lancamentos DROP CONSTRAINT IF EXISTS palpite_pontos_lancamentos_tipo_check;
 ALTER TABLE palpite_pontos_lancamentos ADD CONSTRAINT palpite_pontos_lancamentos_tipo_check
     CHECK (tipo IN ('inicial', 'aposta', 'premio', 'devolucao')) NOT VALID;

@@ -86,6 +86,8 @@ var (
 	ErrWrongSide          = errors.New("você já palpitou na outra opção")
 	ErrStakeLimit         = errors.New("o palpite vai de 10 a 500 pontos")
 	ErrNoBet              = errors.New("você ainda não palpitou neste palpite")
+	ErrNoRequest          = errors.New("não há pedido de cancelamento neste palpite")
+	ErrCancelWait         = errors.New("espere um pouco para pedir o cancelamento de novo")
 	ErrInsufficientPoints = errors.New("pontos insuficientes")
 	ErrAutoUnavailable    = errors.New("resultado automático indisponível")
 	ErrGameTooOld         = errors.New("a partida já está adiantada")
@@ -162,6 +164,9 @@ type Palpite struct {
 	ProjectedA int         `json:"projected_a"`
 	ProjectedB int         `json:"projected_b"`
 	Stakes     []PoolStake `json:"stakes"`
+	// Travado: o pedido de cancelamento pendente ou a última recusa (cancel.go).
+	CancelRequest *CancelRequestView `json:"cancel_request"`
+	CancelRefused *CancelRefusedView `json:"cancel_refused"`
 
 	LockedAt    *time.Time `json:"-"`
 	SettledAt   *time.Time `json:"-"`

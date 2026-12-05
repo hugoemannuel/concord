@@ -67,6 +67,9 @@ func (s *Service) advance(ctx context.Context, p Palpite, live bool) error {
 	if p, err = s.lockDue(ctx, p, now); err != nil {
 		return err
 	}
+	if done, err := s.settleAgreed(ctx, p, now); err != nil || done {
+		return err
+	}
 	if p.Mode == ModeLoL {
 		return s.followAuto(ctx, p, now)
 	}
