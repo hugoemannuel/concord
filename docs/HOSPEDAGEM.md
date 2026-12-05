@@ -1293,15 +1293,33 @@ páginas de volta do pagamento usam `APP_URL` (em produção, pela variable do
 GitHub de mesmo nome, que o deploy grava no `.env` da VPS; ex.:
 `https://app-salinha.bhrx.com.br`).
 
+**Presente**: um botão só, "Enviar presente": a pessoa escolhe o amigo, o
+valor e uma mensagem opcional (até 80 caracteres) e como pagar: **do próprio
+saldo** (de R$ 1 até o saldo, sem desfazer; `POST /api/creditos/transferencias`)
+ou **comprando os créditos para o amigo** (a recarga de presente, com os
+limites de R$ 5 a R$ 1.000; `POST /api/creditos/recargas` com `gift_to` e
+`message`). No banco os dois tipos continuam como antes
+(`transferencia_enviada`/`transferencia_recebida` e `presente` em
+`creditos_lancamentos`); só o extrato mostra os dois como presente. Quem
+ganha vê a janela "Você ganhou um presente!" na hora (evento
+`creditos:presente` na sala `user:`) ou na próxima vez que abre o app:
+`GET /api/creditos/presentes/novos` lista os presentes recebidos ainda não
+vistos e `POST /api/creditos/presentes/vistos` (`{"ids": [...]}`) os marca
+como vistos ao fechar a janela, em todos os aparelhos. O "visto" fica em
+`creditos_presentes_vistos` (uma linha por lançamento; o razão continua só de
+inserção). Estorno ou disputa depois não viram aviso.
+
 **Prévia do time (`PREVIA_DO_TIME`)**: para publicar os créditos só para o
 time, ponha `creditos` em `PREVIA_DO_TIME` (lista separada por vírgula, sem
 espaço, ex.: `creditos,palpites`). Em produção é uma **variable** do GitHub
 (Settings → Secrets and variables → Actions → Variables), que o deploy grava
 no `.env` da VPS. Com `creditos` na lista, só os ids de `TECH_TEAM_USER_IDS`
 veem e usam os créditos; para o resto é como se não existissem
-(`GET /api/creditos` responde `enabled:false`, sem saldo nem extrato; as
-outras rotas, 404 `disabled`; transferência e presente para quem está fora
-respondem `recipient_not_eligible`). Os webhooks seguem públicos e acertam os
+(`GET /api/creditos` responde `enabled:false`, sem saldo nem extrato;
+`GET /api/creditos/presentes/novos`, lista vazia; as outras rotas, 404
+`disabled`; presente para quem está fora, do saldo ou comprado, responde
+`recipient_not_eligible`; o evento `creditos:presente` não chega a quem está
+fora). Os webhooks seguem públicos e acertam os
 pagamentos do time. **Tirar `creditos` da lista abre os créditos para todo
 mundo** no próximo reinício. Variable vazia não apaga a linha do `.env` da
 VPS: para tirar o último nome, use `PREVIA_DO_TIME=nenhum`. Nome desconhecido
