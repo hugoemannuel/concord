@@ -2,6 +2,7 @@ import { Stack } from 'expo-router'
 import { View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { BadgesModal } from '../../src/features/levels/components/BadgesModal'
+import { LevelSceneOverlay } from '../../src/features/levels/components/LevelSceneOverlay'
 import { colors } from '../../src/shared/theme/tokens'
 import { OfflineBanner } from '../../src/shared/ui/OfflineBanner'
 import { ToastHost } from '../../src/shared/ui/ToastHost'
@@ -13,6 +14,7 @@ export default function AppLayout() {
     <View style={{ flex: 1, backgroundColor: colors.bgApp, paddingTop: insets.top, paddingBottom: insets.bottom }}>
       <OfflineBanner />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bgPrimary } }} />
+      <LevelSceneOverlay />
       <BadgesModal />
       <ToastHost />
     </View>
