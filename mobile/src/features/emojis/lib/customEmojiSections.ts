@@ -24,10 +24,13 @@ const plain = (text: string): string =>
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase()
 
-/** Uma seção por servidor com emoji (o atual primeiro), filtrada pela busca. */
-export function customEmojiSections<E extends PickerEmoji>(groups: EmojiGroup<E>[], currentServerId: string | null | undefined, search: string): EmojiSection<E>[] {
+export const EXTERNAL_REASON = 'Você não tem permissão para usar itens de outros servidores aqui.'
+
+/** Uma seção por servidor com emoji (o atual primeiro), filtrada pela busca; sem `allowExternal`, só o atual. */
+export function customEmojiSections<E extends PickerEmoji>(groups: EmojiGroup<E>[], currentServerId: string | null | undefined, search: string, allowExternal = true): EmojiSection<E>[] {
   const q = plain(search.trim().replace(/:/g, ''))
-  const ordered = [...groups.filter((g) => g.server_id === currentServerId), ...groups.filter((g) => g.server_id !== currentServerId)]
+  const current = groups.filter((g) => g.server_id === currentServerId)
+  const ordered = allowExternal ? [...current, ...groups.filter((g) => g.server_id !== currentServerId)] : current
   return ordered
     .map((g) => ({ serverId: g.server_id, serverName: g.server_name, emojis: q ? g.emojis.filter((x) => plain(x.name).includes(q)) : g.emojis }))
     .filter((s) => s.emojis.length > 0)

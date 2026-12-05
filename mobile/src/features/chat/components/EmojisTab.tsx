@@ -11,13 +11,15 @@ interface EmojisTabProps {
   onSelectCustom?: (emoji: PickerEmoji) => void
   /** Servidor atual: os emojis dele vêm primeiro. */
   serverId?: string | null
+  /** Emojis de outros servidores liberados aqui (USE_EXTERNAL_EMOJIS). */
+  allowExternal?: boolean
 }
 
 /** Aba "Emojis" do seletor: os dos meus servidores e as categorias do desktop, 6 por linha. */
-export function EmojisTab({ search, onSelect, onSelectCustom, serverId }: EmojisTabProps) {
+export function EmojisTab({ search, onSelect, onSelectCustom, serverId, allowExternal }: EmojisTabProps) {
   return (
     <ScrollView contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled">
-      {onSelectCustom ? <CustomEmojiSections serverId={serverId} search={search} onSelect={onSelectCustom} /> : null}
+      {onSelectCustom ? <CustomEmojiSections serverId={serverId} allowExternal={allowExternal} search={search} onSelect={onSelectCustom} /> : null}
       {filterEmoteCategories(search).map((category) => (
         <View key={category.id}>
           <Text style={styles.category}>{category.name.toUpperCase()}</Text>
