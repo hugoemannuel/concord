@@ -99,7 +99,7 @@ const PEER_LABEL: Record<string, string> = {
 }
 
 /** A outra pessoa do lançamento; conta excluída vira "alguém que saiu da Salinha". */
-function peerName(peer: CreditsPeer | null | undefined): string {
+export function peerName(peer: CreditsPeer | null | undefined): string {
   if (!peer) return 'alguém que saiu da Salinha'
   return peer.display_name || peer.username
 }
