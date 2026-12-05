@@ -10,6 +10,7 @@ import type {
   PalpiteMode,
   PalpiteOption
 } from '../api/palpites'
+import { keepCancelMine } from './cancelamento'
 
 export const QUESTION_MAX = 80
 export const OPTION_MAX = 30
@@ -177,11 +178,14 @@ export function currentFor(list: Palpite[], sharerId: string): Palpite | null {
   )
 }
 
-/** Troca (ou acrescenta) pelo id; o evento da sala vem sem `my`: guarda o que havia. */
+/**
+ * Troca (ou acrescenta) pelo id; o evento da sala vem sem `my` (e sem o
+ * `mine` do pedido de cancelamento): guarda o que havia.
+ */
 export function mergePalpite(list: Palpite[], next: Palpite): Palpite[] {
   const at = list.findIndex((p) => p.id === next.id)
   if (at < 0) return [...list, next]
-  const merged = { ...next, my: next.my ?? list[at].my }
+  const merged = keepCancelMine(list[at], { ...next, my: next.my ?? list[at].my })
   return list.map((p, i) => (i === at ? merged : p))
 }
 
@@ -268,7 +272,8 @@ const ERRORS: Record<string, string> = {
   stake_limit: 'Você pode pôr de 10 a 500 pontos por palpite.',
   insufficient_points: 'Você não tem pontos suficientes.',
   auto_unavailable: 'O resultado automático não está disponível para essa live.',
-  game_too_old: 'A partida já está adiantada. Abra o próximo palpite no começo do jogo.'
+  game_too_old: 'A partida já está adiantada. Abra o próximo palpite no começo do jogo.',
+  cancel_wait: 'Espere um pouco para pedir o cancelamento de novo.'
 }
 
 export const POINTS_NOTE =

@@ -102,7 +102,7 @@ function PalpiteManageBar({
           )}
           {actions.cancel && (
             <Button size="sm" variant="ghost" icon={XIcon} disabled={busy} onClick={onCancel}>
-              Cancelar
+              {actions.cancelRequest ? 'Pedir cancelamento' : 'Cancelar'}
             </Button>
           )}
         </div>

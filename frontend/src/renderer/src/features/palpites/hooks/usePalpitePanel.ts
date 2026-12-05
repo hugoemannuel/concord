@@ -1,4 +1,5 @@
 import { useAuthStore } from '../../auth/store/authStore'
+import type { CallUserInfo } from '../../call/lib/callTypes'
 import { useCallStore } from '../../call/store/callStore'
 import type { OpenInput, Palpite, PalpiteExcess, PalpiteOption, PointsView } from '../api/palpites'
 import { currentFor, lolAvailable } from '../lib/palpites'
@@ -16,11 +17,15 @@ export interface PalpitePanelState {
   lolAvailable: boolean
   /** Modero a call: posso cancelar qualquer palpite dela. */
   canModerate: boolean
+  /** Nome de quem está na call ("Alguém" se não está mais). */
+  nameOf: (id: string) => string
   hide: () => void
   submit: (input: NewPalpite) => Promise<boolean>
   actions: {
     onStake: (option: PalpiteOption, points: number, excess: PalpiteExcess) => void
     onExcess: (excess: PalpiteExcess) => void
+    onAcceptCancel: () => void
+    onRefuseCancel: () => void
     onLock: () => void
     onResolve: (winner: PalpiteOption) => void
     onCancel: () => void
@@ -28,6 +33,7 @@ export interface PalpitePanelState {
 }
 
 const EMPTY: Palpite[] = []
+const NOBODY: CallUserInfo[] = []
 
 /** O painel do palpite de uma live, ligado aos stores (palpites, call, conta). */
 export function usePalpitePanel(sharerId: string): PalpitePanelState {
@@ -40,6 +46,7 @@ export function usePalpitePanel(sharerId: string): PalpitePanelState {
   const busy = usePalpitesStore((s) => s.busy)
   const error = usePalpitesStore((s) => s.error)
   const meta = usePalpitesStore((s) => (callId ? s.metaByCall[callId] : undefined))
+  const people = useCallStore((s) => s.participants ?? NOBODY)
 
   const palpite = currentFor(list, sharerId)
   const store = usePalpitesStore.getState
@@ -56,6 +63,7 @@ export function usePalpitePanel(sharerId: string): PalpitePanelState {
     error,
     lolAvailable: lolAvailable(meta?.lol_sharers, sharerId),
     canModerate: Boolean(meta?.can_moderate),
+    nameOf: (id) => people.find((u) => u.id === id)?.display_name || 'Alguém',
     hide: () => store().hidePanel(),
     submit: (input) =>
       callId ? store().open(callId, { ...input, sharer_id: sharerId }) : Promise.resolve(false),
@@ -64,7 +72,9 @@ export function usePalpitePanel(sharerId: string): PalpitePanelState {
       onExcess: (excess) => palpite && void store().setExcess(palpite.id, excess),
       onLock: withPalpite((id) => void store().lock(id)),
       onResolve: (winner) => palpite && void store().resolve(palpite.id, winner),
-      onCancel: withPalpite((id) => void store().cancel(id))
+      onCancel: withPalpite((id) => void store().cancel(id)),
+      onAcceptCancel: withPalpite((id) => void store().acceptCancel(id)),
+      onRefuseCancel: withPalpite((id) => void store().refuseCancel(id))
     }
   }
 }

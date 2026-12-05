@@ -4,11 +4,13 @@ vi.mock('../../../shared/api/client', () => ({ request: vi.fn() }))
 
 import { request } from '../../../shared/api/client'
 import {
+  acceptCancel,
   cancelPalpite,
   fetchPalpites,
   fetchPoints,
   lockPalpite,
   openPalpite,
+  refuseCancel,
   resolvePalpite,
   setPalpiteExcess,
   stakePalpite
@@ -89,5 +91,9 @@ describe('api dos palpites', () => {
     })
     await cancelPalpite('p1')
     expect(request).toHaveBeenLastCalledWith('/palpites/p1/cancelar', { method: 'POST' })
+    await acceptCancel('p1')
+    expect(request).toHaveBeenLastCalledWith('/palpites/p1/cancelar/aceitar', { method: 'POST' })
+    await refuseCancel('p1')
+    expect(request).toHaveBeenLastCalledWith('/palpites/p1/cancelar/recusar', { method: 'POST' })
   })
 })

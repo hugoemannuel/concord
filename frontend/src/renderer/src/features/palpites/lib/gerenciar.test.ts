@@ -25,21 +25,62 @@ const base: Palpite = {
 const p = (over: Partial<Palpite> = {}): Palpite => ({ ...base, ...over })
 
 describe('manageActions', () => {
-  it('manageActions: travar aberto, marcar no manual, cancelar como canCancel', () => {
-    expect(manageActions(p(), 'ana', false)).toEqual({ lock: true, resolve: true, cancel: true })
+  it('travar aberto, marcar no manual; aberto, cancelar direto como sempre', () => {
+    expect(manageActions(p(), 'ana', false)).toEqual({
+      lock: true,
+      resolve: true,
+      cancel: true,
+      cancelRequest: false
+    })
+    expect(manageActions(p(), 'bia', true)).toEqual({
+      lock: false,
+      resolve: false,
+      cancel: true,
+      cancelRequest: false
+    })
+  })
+
+  it('travado: quem abriu, transmite ou palpitou só pede o cancelamento', () => {
     expect(manageActions(p({ status: 'locked' }), 'mugis', false)).toEqual({
       lock: false,
       resolve: true,
-      cancel: true
+      cancel: true,
+      cancelRequest: true
     })
-    expect(manageActions(p(), 'bia', true)).toEqual({ lock: false, resolve: false, cancel: true })
     const inGame = p({
       mode: 'lol',
       status: 'locked',
       auto: { riot_id: 'M#BR1', state: 'in_game' }
     })
-    const none = manageActions(inGame, 'ana', false)
-    expect(none).toEqual({ lock: false, resolve: false, cancel: false })
+    expect(manageActions(inGame, 'ana', false)).toMatchObject({ cancel: true, cancelRequest: true })
+    const staked = {
+      status: 'locked' as const,
+      my: { option: 'a' as const, points: 50, payout: 0 }
+    }
+    expect(manageActions(p(staked), 'bia', false)).toMatchObject({
+      cancel: true,
+      cancelRequest: true
+    })
+  })
+
+  it('travado: quem modera sem palpite cancela direto; com palpite, pede', () => {
+    expect(manageActions(p({ status: 'locked' }), 'mod', true)).toMatchObject({
+      cancel: true,
+      cancelRequest: false
+    })
+    const staked = {
+      status: 'locked' as const,
+      my: { option: 'a' as const, points: 50, payout: 0 }
+    }
+    expect(manageActions(p(staked), 'mod', true)).toMatchObject({
+      cancel: true,
+      cancelRequest: true
+    })
+  })
+
+  it('sem nada para fazer', () => {
+    const none = manageActions(p({ status: 'locked', mode: 'lol' }), 'bia', false)
+    expect(none).toEqual({ lock: false, resolve: false, cancel: false, cancelRequest: false })
     expect(hasManageAction(none)).toBe(false)
     expect(hasManageAction({ ...none, cancel: true })).toBe(true)
   })

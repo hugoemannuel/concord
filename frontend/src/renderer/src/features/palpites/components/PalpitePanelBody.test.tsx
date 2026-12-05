@@ -39,6 +39,8 @@ const actions = {
   onCreate: noop,
   onStake: noop,
   onExcess: noop,
+  onAcceptCancel: noop,
+  onRefuseCancel: noop,
   onLock: noop,
   onResolve: noop,
   onCancel: noop
@@ -203,7 +205,10 @@ describe('PalpitePanelBody', () => {
     const opener = render({ myId: 'ana' }, inGame)
     expect(opener).toContain('Travar')
     expect(opener).not.toContain('Cancelar')
-    expect(render({ myId: 'mugis' }, { ...inGame, status: 'locked' })).not.toContain('Cancelar')
+    // Travado: quem transmite só pede ao outro lado.
+    const locked = render({ myId: 'mugis' }, { ...inGame, status: 'locked' })
+    expect(locked).not.toContain('>Cancelar<')
+    expect(locked).toContain('Pedir cancelamento')
     expect(render({ myId: 'bia', canModerate: true }, inGame)).toContain('Cancelar')
     const waiting = { ...inGame, auto: { riot_id: 'Mugis#BR1', state: 'waiting' as const } }
     expect(render({ myId: 'ana' }, waiting)).toContain('Cancelar')
@@ -260,6 +265,49 @@ describe('PalpitePanelBody', () => {
     const html = render({ myId: 'ana' })
     expect(html).toContain('aria-label="Gerenciar palpite"')
     expect(html.indexOf('Gerenciar')).toBeGreaterThan(html.indexOf('Palpitar'))
+  })
+
+  it('pedido de cancelamento: quem foi perguntado vê quem pediu e responde, no topo', () => {
+    const asked = {
+      status: 'locked' as const,
+      my: { option: 'b' as const, points: 100, payout: 0 },
+      cancel_request: { by: 'caio', accepted: 0, needed: 1, mine: 'pending' as const }
+    }
+    const html = render({ nameOf: (id: string) => (id === 'caio' ? 'Caio' : id) }, asked)
+    expect(html).toContain('Caio pediu para cancelar o palpite.')
+    expect(html).toContain('>Aceitar<')
+    expect(html).toContain('>Recusar<')
+    expect(html.indexOf('Caio pediu')).toBeLessThan(html.indexOf('Mugis ganha essa?'))
+  })
+
+  it('pedido de cancelamento: quem pediu vê quantos faltam; o resto, só que foi pedido', () => {
+    const req = { by: 'bia', accepted: 1, needed: 2, mine: 'requested' as const }
+    const mine = render({}, { status: 'locked', cancel_request: req })
+    expect(mine).toContain('Pedido de cancelamento enviado. Falta o outro lado aceitar (1 de 2).')
+    expect(mine).not.toContain('>Aceitar<')
+    // Com pedido pendente, ninguém pede de novo.
+    expect(mine).not.toContain('Pedir cancelamento')
+    const other = render(
+      { myId: 'duda' },
+      { status: 'locked', cancel_request: { ...req, mine: 'none' } }
+    )
+    expect(other).toContain('Cancelamento pedido. Aguardando o outro lado.')
+    const refused = render(
+      {},
+      { status: 'locked', cancel_refused: { by: 'bia', retry_at: '2026-12-03T12:10:00Z' } }
+    )
+    expect(refused).toContain('O outro lado não aceitou cancelar.')
+  })
+
+  it('travado: quem modera sem palpite cancela direto; com palpite, pede', () => {
+    const free = render({ myId: 'mod', canModerate: true }, { status: 'locked' })
+    expect(free).toContain('>Cancelar<')
+    const staked = render(
+      { myId: 'mod', canModerate: true },
+      { status: 'locked', my: { option: 'a', points: 50, payout: 0 } }
+    )
+    expect(staked).toContain('Pedir cancelamento')
+    expect(staked).not.toContain('>Cancelar<')
   })
 
   it('erro do servidor em role=alert', () => {

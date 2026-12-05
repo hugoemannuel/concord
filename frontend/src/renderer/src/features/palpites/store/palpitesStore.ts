@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { ApiError } from '../../../shared/api/client'
 import type { WsEvent } from '../../../shared/api/ws'
 import {
+  acceptCancel,
   cancelPalpite,
   fetchPalpites,
   fetchPoints,
@@ -9,6 +10,7 @@ import {
   openPalpite,
   PALPITE_POINTS,
   PALPITE_UPDATE,
+  refuseCancel,
   resolvePalpite,
   setPalpiteExcess,
   stakePalpite,
@@ -64,6 +66,9 @@ interface PalpitesState {
   lock: (palpiteId: string) => Promise<boolean>
   resolve: (palpiteId: string, winner: PalpiteOption) => Promise<boolean>
   cancel: (palpiteId: string) => Promise<boolean>
+  /** Quem foi perguntado aceita ou recusa o pedido de cancelamento. */
+  acceptCancel: (palpiteId: string) => Promise<boolean>
+  refuseCancel: (palpiteId: string) => Promise<boolean>
   clearError: () => void
   handleWsEvent: (e: WsEvent) => void
   /** A call acabou (ou saí dela): esquece os palpites dela. */
@@ -112,16 +117,18 @@ export const usePalpitesStore = create<PalpitesState>()((set, get) => {
 
   const refreshPoints = (): void => void get().loadPoints()
 
-  const statusOf = (p: Palpite): Palpite['status'] | undefined =>
-    get().byCall[p.call_id]?.find((x) => x.id === p.id)?.status
+  const known = (p: Palpite): Palpite | undefined =>
+    get().byCall[p.call_id]?.find((x) => x.id === p.id)
 
   const onUpdate = (raw: Palpite): void => {
-    const before = statusOf(raw)
+    const before = known(raw)
     const p = put({ ...raw, my: raw.my ?? null })
-    // O evento da sala não traz o prêmio nem o excesso que voltou na trava:
-    // quem palpitou busca de novo.
-    const justLocked = p.status === 'locked' && before === 'open'
-    if ((justLocked || !isActive(p)) && p.my) {
+    // O evento da sala não traz o prêmio, o excesso que voltou na trava nem
+    // se o pedido de cancelamento novo pergunta à pessoa: quem palpitou
+    // busca de novo.
+    const justLocked = p.status === 'locked' && before?.status === 'open'
+    const newRequest = Boolean(p.cancel_request && !p.cancel_request.mine)
+    if ((justLocked || newRequest || !isActive(p)) && p.my) {
       void get().load(p.call_id)
       refreshPoints()
     }
@@ -176,6 +183,8 @@ export const usePalpitesStore = create<PalpitesState>()((set, get) => {
     lock: (id) => act(() => lockPalpite(id)),
     resolve: (id, winner) => act(() => resolvePalpite(id, winner), refreshPoints),
     cancel: (id) => act(() => cancelPalpite(id), refreshPoints),
+    acceptCancel: (id) => act(() => acceptCancel(id), refreshPoints),
+    refuseCancel: (id) => act(() => refuseCancel(id)),
 
     clearError: () => set({ error: null }),
 

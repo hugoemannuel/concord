@@ -55,7 +55,9 @@ describe('usePalpitePanel', () => {
     Object.assign(usePalpitesStore.getInitialState(), { byCall: { c1: [p] } })
     const stake = vi.fn()
     const setExcess = vi.fn()
-    usePalpitesStore.setState({ stake, setExcess })
+    const acceptCancel = vi.fn()
+    const refuseCancel = vi.fn()
+    usePalpitesStore.setState({ stake, setExcess, acceptCancel, refuseCancel })
     let actions: ReturnType<typeof usePalpitePanel>['actions'] | null = null
     function Probe(): null {
       actions = usePalpitePanel('mugis').actions
@@ -64,6 +66,10 @@ describe('usePalpitePanel', () => {
     renderToStaticMarkup(<Probe />)
     actions!.onStake('a', 50, 'keep')
     actions!.onExcess('withdraw')
+    actions!.onAcceptCancel()
+    actions!.onRefuseCancel()
+    expect(acceptCancel).toHaveBeenCalledWith('p1')
+    expect(refuseCancel).toHaveBeenCalledWith('p1')
     expect(stake).toHaveBeenCalledWith('p1', 'a', 50, 'keep')
     expect(setExcess).toHaveBeenCalledWith('p1', 'withdraw')
     Object.assign(usePalpitesStore.getInitialState(), { byCall: {} })

@@ -38,6 +38,24 @@ export interface MyBet {
   returned?: number
 }
 
+/**
+ * Pedido de cancelamento pendente (palpite travado): quem pediu, quantos do
+ * outro lado já aceitaram e quantos precisam. `mine` só na resposta para a
+ * própria pessoa (o aviso da sala vem sem).
+ */
+export interface CancelRequest {
+  by: string
+  accepted: number
+  needed: number
+  mine?: 'requested' | 'pending' | 'accepted' | 'none'
+}
+
+/** O último pedido foi recusado; `retry_at`, quando dá para pedir de novo. */
+export interface CancelRefused {
+  by: string
+  retry_at: string
+}
+
 /** Uma aposta sem dono (para refazer a conta do excesso no app). */
 export interface PoolStake {
   option: PalpiteOption
@@ -69,6 +87,8 @@ export interface Palpite {
   projected_b?: number
   /** As apostas sem dono. */
   stakes?: PoolStake[]
+  cancel_request?: CancelRequest | null
+  cancel_refused?: CancelRefused | null
 }
 
 export interface PointsView {
@@ -157,6 +177,17 @@ export function resolvePalpite(palpiteId: string, winner: PalpiteOption): Promis
   return post<Palpite>(`/palpites/${id(palpiteId)}/resolver`, { winner })
 }
 
+/** Quem foi perguntado aceita o pedido de cancelamento. */
+export function acceptCancel(palpiteId: string): Promise<Palpite> {
+  return post<Palpite>(`/palpites/${id(palpiteId)}/cancelar/aceitar`)
+}
+
+/** Quem foi perguntado recusa o pedido de cancelamento. */
+export function refuseCancel(palpiteId: string): Promise<Palpite> {
+  return post<Palpite>(`/palpites/${id(palpiteId)}/cancelar/recusar`)
+}
+
+/** Cancela direto quando pode; travado, sem poder, vira o pedido ao outro lado. */
 export function cancelPalpite(palpiteId: string): Promise<Palpite> {
   return post<Palpite>(`/palpites/${id(palpiteId)}/cancelar`)
 }

@@ -11,6 +11,7 @@ import {
   isActive,
   POINTS_NOTE
 } from '../lib/palpites'
+import PalpiteCancelNotice from './PalpiteCancelNotice'
 import PalpiteExcessChoice from './PalpiteExcessChoice'
 import PalpiteHeader from './PalpiteHeader'
 import PalpiteManageBar from './PalpiteManageBar'
@@ -22,6 +23,8 @@ export interface PalpiteActions {
   onCreate: () => void
   onStake: (option: PalpiteOption, points: number, excess: PalpiteExcess) => void
   onExcess: (excess: PalpiteExcess) => void
+  onAcceptCancel: () => void
+  onRefuseCancel: () => void
   onLock: () => void
   onResolve: (winner: PalpiteOption) => void
   onCancel: () => void
@@ -37,7 +40,11 @@ export interface PanelBodyProps {
   busy: boolean
   error: string | null
   actions: PalpiteActions
+  /** Nome de quem está na call (para "{nome} pediu para cancelar o palpite."). */
+  nameOf?: (id: string) => string
 }
+
+const SOMEONE = (): string => 'Alguém'
 
 /** Aberto, com o palpite da pessoa no lado mais pesado (e alguém do outro lado). */
 function needsExcessChoice(p: Palpite): boolean {
@@ -58,7 +65,8 @@ function PalpiteView({
   canModerate,
   now,
   busy,
-  actions
+  actions,
+  nameOf = SOMEONE
 }: Omit<PanelBodyProps, 'palpite' | 'error'> & { palpite: Palpite }): React.JSX.Element {
   const [picked, setPicked] = useState<PalpiteOption | null>(null)
   const open = palpite.status === 'open'
@@ -69,6 +77,14 @@ function PalpiteView({
 
   return (
     <div className="flex flex-col gap-3">
+      <PalpiteCancelNotice
+        palpite={palpite}
+        myId={myId}
+        nameOf={nameOf}
+        busy={busy}
+        onAccept={actions.onAcceptCancel}
+        onRefuse={actions.onRefuseCancel}
+      />
       <PalpiteHeader palpite={palpite} now={now} />
       <PalpiteOptions palpite={palpite} selected={option} canPick={canPick} onPick={setPicked} />
       <PalpiteMySummary palpite={palpite} />
