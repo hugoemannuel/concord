@@ -65,6 +65,13 @@ func TestParseEvent(t *testing.T) {
 			t.Errorf("%s = %+v, %v", typ, ev, err)
 		}
 	}
+	// O Pix no app: o próprio objeto é o PaymentIntent.
+	for _, typ := range []string{"payment_intent.succeeded", "payment_intent.payment_failed", "payment_intent.canceled"} {
+		ev, err := ParseEvent([]byte(`{"type":"` + typ + `","data":{"object":{"id":"pi_9","object":"payment_intent"}}}`))
+		if err != nil || ev != (Event{Type: typ, IntentID: "pi_9"}) {
+			t.Errorf("%s = %+v, %v", typ, ev, err)
+		}
+	}
 	ev, err := ParseEvent([]byte(`{"type":"customer.created","data":{"object":{"id":"cus_1"}}}`))
 	if err != nil || ev != (Event{Type: "customer.created"}) {
 		t.Errorf("desconhecido = %+v, %v", ev, err)

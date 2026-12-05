@@ -55,16 +55,19 @@ func parseHeader(header string) (ts string, sigs []string) {
 }
 
 // Event: do aviso só saem o tipo e um id para achar a recarga. O estado vem
-// sempre da API.
+// sempre da API. PaymentIntentID é o pagamento citado por estorno e
+// disputa; IntentID é o próprio PaymentIntent dos avisos payment_intent.*
+// (o Pix no app).
 type Event struct {
 	Type            string
 	SessionID       string
 	PaymentIntentID string
+	IntentID        string
 }
 
-// ParseEvent: checkout.session.* traz o id da sessão; charge.refunded,
-// refund.* e charge.dispute.* trazem o PaymentIntent. Outros tipos voltam
-// sem ids.
+// ParseEvent: checkout.session.* traz o id da sessão; payment_intent.* é o
+// próprio PaymentIntent; charge.refunded, refund.* e charge.dispute.* trazem
+// o PaymentIntent que citam. Outros tipos voltam sem ids.
 func ParseEvent(body []byte) (Event, error) {
 	var raw struct {
 		Type string `json:"type"`
@@ -83,6 +86,8 @@ func ParseEvent(body []byte) (Event, error) {
 	switch {
 	case strings.HasPrefix(raw.Type, "checkout.session."):
 		ev.SessionID = obj.ID
+	case strings.HasPrefix(raw.Type, "payment_intent."):
+		ev.IntentID = obj.ID
 	case raw.Type == "charge.refunded", strings.HasPrefix(raw.Type, "refund."), strings.HasPrefix(raw.Type, "charge.dispute."):
 		if pi := paymentIntent(obj.PaymentIntent); pi != nil {
 			ev.PaymentIntentID = pi.ID

@@ -14,17 +14,19 @@ import (
 // mínimo 30 pelo relógio dele); na cripto vale o prazo que a NOWPayments
 // devolver.
 const (
-	stripeTTL       = 30 * time.Minute
-	stripeSlack     = time.Minute
-	cryptoTTL       = 60 * time.Minute
-	defaultProvider = ProviderStripe
+	stripeTTL   = 30 * time.Minute
+	stripeSlack = time.Minute
+	cryptoTTL   = 60 * time.Minute
 )
 
-// CreateInput: o pedido de recarga. Provider vazio vale stripe; Coin só na
+// CreateInput: o pedido de recarga. Method (pix, card, crypto) é o meio
+// escolhido; sem ele vale Provider, como nos apps antigos (vazio ou stripe
+// = a página do Stripe com Pix e cartão; nowpayments = cripto). Coin só na
 // cripto; GiftTo é o amigo que ganha o presente (vazio = para mim) e
 // Message, a mensagem opcional do presente (mesma regra da transferência).
 type CreateInput struct {
 	AmountCents int    `json:"amount_cents"`
+	Method      string `json:"method"`
 	Provider    string `json:"provider"`
 	Coin        string `json:"coin"`
 	GiftTo      string `json:"gift_to"`
@@ -75,10 +77,7 @@ func detached(ctx context.Context) (context.Context, context.CancelFunc) {
 // pendente sem cobrança) e o erro volta. A cobrança e a falha são gravadas
 // mesmo se o pedido for cancelado no meio da chamada ao provedor.
 func (s *Service) CreateTopUp(ctx context.Context, userID string, in CreateInput) (TopUp, error) {
-	name := in.Provider
-	if name == "" {
-		name = defaultProvider
-	}
+	name, method := route(in)
 	p := s.providers[name]
 	if p == nil {
 		return TopUp{}, ErrProviderOff
@@ -91,7 +90,7 @@ func (s *Service) CreateTopUp(ctx context.Context, userID string, in CreateInput
 		return TopUp{}, err
 	}
 	now := s.now()
-	t := TopUp{ID: uuid.NewString(), UserID: userID, Provider: name, AmountCents: in.AmountCents, Status: StatusPending, CreatedAt: now,
+	t := TopUp{ID: uuid.NewString(), UserID: userID, Provider: name, Method: method, AmountCents: in.AmountCents, Status: StatusPending, CreatedAt: now,
 		BeneficiaryID: in.GiftTo, Gift: in.GiftTo != "", GiftMessage: msg}
 	t.ExpiresAt = now.Add(ttlOf(name))
 	if err := s.store.CreateTopUp(ctx, t); err != nil {
@@ -110,8 +109,33 @@ func (s *Service) CreateTopUp(ctx context.Context, userID string, in CreateInput
 	if err := s.store.SetCharge(save, t.ID, ch); err != nil {
 		return TopUp{}, s.fail(save, t, err)
 	}
-	t.ProviderRef, t.URL, t.Pay = ch.Ref, ch.URL, ch.Pay
+	t.ProviderRef, t.URL, t.Pay, t.Pix = ch.Ref, ch.URL, ch.Pay, ch.Pix
 	return t, nil
+}
+
+// route: o provedor e o meio gravado de um pedido. O meio escolhido manda;
+// sem ele, o provider do app antigo (o meio da página antiga só se sabe
+// quando o pagamento entra). Meio desconhecido não tem provedor
+// (ErrProviderOff).
+func route(in CreateInput) (provider, method string) {
+	switch in.Method {
+	case MethodPix:
+		return ProviderStripePix, MethodPix
+	case MethodCard:
+		return ProviderStripe, MethodCard
+	case MethodCrypto:
+		return ProviderNowPayments, MethodCrypto
+	case "":
+	default:
+		return "", ""
+	}
+	switch in.Provider {
+	case "", ProviderStripe:
+		return ProviderStripe, ""
+	case ProviderNowPayments:
+		return ProviderNowPayments, MethodCrypto
+	}
+	return "", ""
 }
 
 // validate: valor, conta, amigo do presente, pendentes e, na cripto,
@@ -181,9 +205,12 @@ func (s *Service) chargeRequest(t TopUp, coin string) ChargeRequest {
 		SuccessURL: s.appURL + "/creditos/retorno?recarga=" + t.ID,
 		CancelURL:  s.appURL + "/creditos/retorno?cancelada=1",
 	}
-	if t.Provider == ProviderStripe {
+	if t.Provider != ProviderNowPayments {
 		r.ExpiresAt = r.ExpiresAt.Add(stripeSlack)
 		r.Coin = ""
+	}
+	if t.Method == MethodCard {
+		r.Method = MethodCard
 	}
 	return r
 }

@@ -23,8 +23,9 @@ func readBody(c *gin.Context) ([]byte, error) {
 }
 
 // StripeWebhook recebe os avisos do Stripe. Só vale com a assinatura certa
-// (Stripe-Signature) e só serve de gatilho: do corpo saem o id da sessão ou
-// do pagamento, e o estado vem da API (Service.sync). Erro na consulta dá
+// (Stripe-Signature) e só serve de gatilho: do corpo saem o id da sessão,
+// do PaymentIntent (Pix no app) ou do pagamento estornado/contestado, e o
+// estado vem da API (Service.sync). Erro na consulta dá
 // 500, para o Stripe tentar de novo.
 func (h *Handler) StripeWebhook(c *gin.Context) {
 	if h.stripeSecret == "" {
@@ -46,6 +47,8 @@ func (h *Handler) StripeWebhook(c *gin.Context) {
 	switch {
 	case ev.SessionID != "":
 		err = h.service.SyncByProviderRef(ctx, ProviderStripe, ev.SessionID)
+	case ev.IntentID != "":
+		err = h.service.SyncByPaymentIntent(ctx, ev.IntentID)
 	case ev.PaymentIntentID != "":
 		err = h.service.SyncByPaymentRef(ctx, ev.PaymentIntentID)
 	}

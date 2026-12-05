@@ -37,7 +37,9 @@ func NewWithBase(key, baseURL string, hc *http.Client) *Client {
 }
 
 // SessionRequest: uma sessão do Checkout de pagamento único, valor livre em
-// reais. Os meios de pagamento vêm do painel (Pix e cartão).
+// reais. Sem AllowedMethods, os meios vêm do painel (Pix e cartão); com
+// eles, só esses (allowed_payment_method_types, ex.: só "card").
+// PixExpiresSeconds zero não manda a opção do Pix.
 type SessionRequest struct {
 	TopUpID           string
 	AmountCents       int
@@ -46,6 +48,7 @@ type SessionRequest struct {
 	PixExpiresSeconds int
 	SuccessURL        string
 	CancelURL         string
+	AllowedMethods    []string
 }
 
 // Charge: a cobrança mais recente do pagamento. Method é
@@ -90,18 +93,23 @@ type Dispute struct {
 // vai como Idempotency-Key: repetir o pedido devolve a mesma sessão.
 func (c *Client) CreateSession(ctx context.Context, r SessionRequest) (Session, error) {
 	form := url.Values{
-		"mode":                                               {"payment"},
-		"line_items[0][quantity]":                            {"1"},
-		"line_items[0][price_data][currency]":                {"brl"},
-		"line_items[0][price_data][unit_amount]":             {strconv.Itoa(r.AmountCents)},
-		"line_items[0][price_data][product_data][name]":      {r.ProductName},
-		"client_reference_id":                                {r.TopUpID},
-		"metadata[recarga_id]":                               {r.TopUpID},
-		"payment_intent_data[metadata][recarga_id]":          {r.TopUpID},
-		"expires_at":                                         {strconv.FormatInt(r.ExpiresAt.Unix(), 10)},
-		"payment_method_options[pix][expires_after_seconds]": {strconv.Itoa(r.PixExpiresSeconds)},
-		"success_url":                                        {r.SuccessURL},
-		"cancel_url":                                         {r.CancelURL},
+		"mode":                                          {"payment"},
+		"line_items[0][quantity]":                       {"1"},
+		"line_items[0][price_data][currency]":           {"brl"},
+		"line_items[0][price_data][unit_amount]":        {strconv.Itoa(r.AmountCents)},
+		"line_items[0][price_data][product_data][name]": {r.ProductName},
+		"client_reference_id":                           {r.TopUpID},
+		"metadata[recarga_id]":                          {r.TopUpID},
+		"payment_intent_data[metadata][recarga_id]":     {r.TopUpID},
+		"expires_at":                                    {strconv.FormatInt(r.ExpiresAt.Unix(), 10)},
+		"success_url":                                   {r.SuccessURL},
+		"cancel_url":                                    {r.CancelURL},
+	}
+	if r.PixExpiresSeconds > 0 {
+		form.Set("payment_method_options[pix][expires_after_seconds]", strconv.Itoa(r.PixExpiresSeconds))
+	}
+	for i, m := range r.AllowedMethods {
+		form.Set("allowed_payment_method_types["+strconv.Itoa(i)+"]", m)
 	}
 	var out sessionJSON
 	err := c.do(ctx, http.MethodPost, "/v1/checkout/sessions", form, r.TopUpID, &out)

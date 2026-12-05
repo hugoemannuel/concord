@@ -23,14 +23,29 @@ const (
 	StatusDisputed Status = "disputed"
 )
 
+// Provedores (coluna creditos_recargas.provedor): stripe é a página
+// hospedada do Checkout (Pix e cartão, ou só cartão); stripe_pix é o Pix
+// dentro do app, um PaymentIntent confirmado no servidor (ADR 0085).
 const (
 	ProviderStripe      = "stripe"
+	ProviderStripePix   = "stripe_pix"
 	ProviderNowPayments = "nowpayments"
 )
 
+// Meios que a pessoa escolhe (CreateInput.Method e TopUp.Method).
+const (
+	MethodPix    = "pix"
+	MethodCard   = "card"
+	MethodCrypto = "crypto"
+)
+
 // ReasonPartial: a recarga falhou porque chegou menos do que o combinado
-// (cripto). TopUp.Reason vazio = sem motivo conhecido (prazo ou falha comum).
-const ReasonPartial = "partial"
+// (cripto). ReasonCanceled: a pessoa cancelou o pagamento pendente.
+// TopUp.Reason vazio = sem motivo conhecido (prazo ou falha comum).
+const (
+	ReasonPartial  = "partial"
+	ReasonCanceled = "canceled"
+)
 
 // Limites de uma recarga, em centavos de real.
 const (
@@ -79,8 +94,17 @@ type PayInfo struct {
 	Memo     string `json:"memo"`
 }
 
+// PixInfo: o Pix dentro do app. Code é o "copia e cola"; QR é a imagem já
+// baixada pelo servidor, como data URL PNG (vazio se o download falhou: o
+// código e o link seguem valendo). Gravado na recarga para reabrir igual.
+type PixInfo struct {
+	Code string `json:"code"`
+	QR   string `json:"qr"`
+}
+
 // TopUp é uma recarga (creditos_recargas). ProviderRef é a cobrança no
-// provedor (sessão do Checkout ou pagamento da NOWPayments); PaymentRef é o
+// provedor (sessão do Checkout, PaymentIntent do Pix no app ou pagamento da
+// NOWPayments); PaymentRef é o
 // pagamento que estornos e disputas citam (PaymentIntent ou "np:<id>");
 // InvoiceRef é a fatura da NOWPayments (só cripto).
 type TopUp struct {
@@ -97,6 +121,7 @@ type TopUp struct {
 	RefundedCents int        `json:"-"`
 	URL           string     `json:"url"`
 	Pay           *PayInfo   `json:"pay,omitempty"`
+	Pix           *PixInfo   `json:"pix,omitempty"`
 	ExpiresAt     time.Time  `json:"expires_at"`
 	CreatedAt     time.Time  `json:"created_at"`
 	PaidAt        *time.Time `json:"paid_at"`
@@ -105,7 +130,9 @@ type TopUp struct {
 	// fica mesmo depois disso, menos quando a conta saiu antes do crédito
 	// (aí a recarga vira de quem pagou).
 	BeneficiaryID string `json:"gift_to,omitempty"`
-	Gift          bool   `json:"-"`
+	// GiftToName: o nome de quem ganha, só na lista de pendentes.
+	GiftToName string `json:"gift_to_name,omitempty"`
+	Gift       bool   `json:"-"`
 	// GiftMessage: a mensagem opcional do presente, que vai para o extrato
 	// de quem ganhou junto com o crédito.
 	GiftMessage string `json:"-"`

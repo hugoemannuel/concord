@@ -50,16 +50,17 @@ func (r *Repository) Account(ctx context.Context, userID string) (Account, error
 }
 
 // CreateTopUp grava a recarga pendente, ainda sem cobrança no provedor (com
-// o beneficiário e a mensagem, se é presente).
+// o beneficiário e a mensagem, se é presente, e o meio escolhido, se já se
+// sabe: o pagamento que entra depois não o troca).
 func (r *Repository) CreateTopUp(ctx context.Context, t TopUp) error {
 	created := t.CreatedAt
 	if created.IsZero() {
 		created = time.Now()
 	}
 	_, err := r.db.Exec(ctx, `
-		INSERT INTO creditos_recargas (id, user_id, provedor, valor_centavos, status, expira_em, criado_em, beneficiario_id, presente, mensagem)
-		VALUES ($1, $2, $3, $4, 'pending', $5, $6, NULLIF($7, '')::uuid, $8, $9)`,
-		t.ID, t.UserID, t.Provider, t.AmountCents, t.ExpiresAt, created, t.BeneficiaryID, t.Gift, t.GiftMessage)
+		INSERT INTO creditos_recargas (id, user_id, provedor, valor_centavos, status, expira_em, criado_em, beneficiario_id, presente, mensagem, metodo)
+		VALUES ($1, $2, $3, $4, 'pending', $5, $6, NULLIF($7, '')::uuid, $8, $9, NULLIF($10, ''))`,
+		t.ID, t.UserID, t.Provider, t.AmountCents, t.ExpiresAt, created, t.BeneficiaryID, t.Gift, t.GiftMessage, t.Method)
 	return err
 }
 
@@ -67,9 +68,9 @@ func (r *Repository) CreateTopUp(ctx context.Context, t TopUp) error {
 // final da recarga).
 func (r *Repository) SetCharge(ctx context.Context, id string, ch Charge) error {
 	_, err := r.db.Exec(ctx, `
-		UPDATE creditos_recargas SET provedor_ref = $2, url = $3, pay = $4, expira_em = $5, fatura_ref = NULLIF($6, '')
+		UPDATE creditos_recargas SET provedor_ref = $2, url = $3, pay = $4, expira_em = $5, fatura_ref = NULLIF($6, ''), pix = $7
 		WHERE id = $1`,
-		id, ch.Ref, ch.URL, ch.Pay, ch.ExpiresAt, ch.InvoiceRef)
+		id, ch.Ref, ch.URL, ch.Pay, ch.ExpiresAt, ch.InvoiceRef, ch.Pix)
 	return err
 }
 
@@ -81,13 +82,24 @@ func (r *Repository) SetProviderRef(ctx context.Context, id, ref string) error {
 }
 
 const topUpCols = `id::text, COALESCE(user_id::text, ''), provedor, COALESCE(provedor_ref, ''), COALESCE(fatura_ref, ''), COALESCE(pagamento_ref, ''),
-	valor_centavos, status, motivo, COALESCE(metodo, ''), estornado_centavos, url, pay, expira_em, criado_em, pago_em, conferido_em,
+	valor_centavos, status, motivo, COALESCE(metodo, ''), estornado_centavos, url, pay, pix, expira_em, criado_em, pago_em, conferido_em,
 	COALESCE(beneficiario_id::text, ''), presente, mensagem`
 
+// giftNameCol: o nome de quem ganha o presente (vazio sem presente ou sem
+// a conta), para a lista de pendentes.
+const giftNameCol = `, COALESCE((SELECT COALESCE(NULLIF(u.display_name, ''), u.username) FROM users u
+	WHERE u.id = creditos_recargas.beneficiario_id), '')`
+
 func scanTopUp(row pgx.Row) (TopUp, error) {
+	return scanTopUpWith(row)
+}
+
+// scanTopUpWith: scanTopUp com colunas a mais no fim (extra).
+func scanTopUpWith(row pgx.Row, extra ...any) (TopUp, error) {
 	var t TopUp
-	err := row.Scan(&t.ID, &t.UserID, &t.Provider, &t.ProviderRef, &t.InvoiceRef, &t.PaymentRef, &t.AmountCents, &t.Status, &t.Reason, &t.Method,
-		&t.RefundedCents, &t.URL, &t.Pay, &t.ExpiresAt, &t.CreatedAt, &t.PaidAt, &t.CheckedAt, &t.BeneficiaryID, &t.Gift, &t.GiftMessage)
+	dest := []any{&t.ID, &t.UserID, &t.Provider, &t.ProviderRef, &t.InvoiceRef, &t.PaymentRef, &t.AmountCents, &t.Status, &t.Reason, &t.Method,
+		&t.RefundedCents, &t.URL, &t.Pay, &t.Pix, &t.ExpiresAt, &t.CreatedAt, &t.PaidAt, &t.CheckedAt, &t.BeneficiaryID, &t.Gift, &t.GiftMessage}
+	err := row.Scan(append(dest, extra...)...)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return TopUp{}, ErrNotFound
 	}
@@ -118,10 +130,27 @@ func (r *Repository) CountPending(ctx context.Context, userID string, now time.T
 	return n, err
 }
 
-// PendingOf: as recargas pendentes da pessoa, da mais nova para a mais velha.
+// PendingOf: as recargas pendentes da pessoa, da mais nova para a mais
+// velha, com o nome de quem ganha (presente).
 func (r *Repository) PendingOf(ctx context.Context, userID string) ([]TopUp, error) {
-	return r.topUps(ctx, `SELECT `+topUpCols+` FROM creditos_recargas
+	rows, err := r.db.Query(ctx, `SELECT `+topUpCols+giftNameCol+` FROM creditos_recargas
 		WHERE user_id = $1 AND status = 'pending' ORDER BY criado_em DESC`, userID)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (TopUp, error) {
+		var name string
+		t, err := scanTopUpWith(row, &name)
+		t.GiftToName = name
+		return t, err
+	})
+}
+
+// PartialOf: as recargas da pessoa que falharam por chegar menos (cripto)
+// criadas depois de since, da mais nova para a mais velha.
+func (r *Repository) PartialOf(ctx context.Context, userID string, since time.Time) ([]TopUp, error) {
+	return r.topUps(ctx, `SELECT `+topUpCols+` FROM creditos_recargas
+		WHERE user_id = $1 AND status = 'failed' AND motivo = 'partial' AND criado_em > $2 ORDER BY criado_em DESC`, userID, since)
 }
 
 // DuePending: pendentes cujo prazo passou (a reconferência): as criadas nas

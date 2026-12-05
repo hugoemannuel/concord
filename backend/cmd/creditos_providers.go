@@ -14,14 +14,17 @@ import (
 	"gin-quickstart/backend/internal/platform/stripe"
 )
 
-// creditosProviders: Stripe com STRIPE_SECRET_KEY, NOWPayments com
+// creditosProviders: Stripe com STRIPE_SECRET_KEY (a página hospedada e o
+// Pix dentro do app, creditos_pix.go), NOWPayments com
 // NOWPAYMENTS_API_KEY (npBase opcional, para o sandbox). Sem chave, o
 // provedor fica de fora; sem nenhum, a recarga fica desligada. ADR 0079/0080.
 func creditosProviders(stripeKey, npKey, npBase string) (map[string]creditos.Provider, creditos.MinSource) {
 	providers := map[string]creditos.Provider{}
 	var mins creditos.MinSource
 	if key := strings.TrimSpace(stripeKey); key != "" {
-		providers[creditos.ProviderStripe] = stripeProvider{client: stripe.New(key)}
+		client := stripe.New(key)
+		providers[creditos.ProviderStripe] = stripeProvider{client: client}
+		providers[creditos.ProviderStripePix] = pixProvider{client: client}
 	}
 	if key := strings.TrimSpace(npKey); key != "" {
 		client := nowpayments.New(key)
@@ -34,8 +37,8 @@ func creditosProviders(stripeKey, npKey, npBase string) (map[string]creditos.Pro
 	return providers, mins
 }
 
-// Valores fixos da sessão do Checkout (spec): nome do produto na página do
-// Stripe e prazo do código Pix gerado nela.
+// Valores fixos das cobranças do Stripe (spec): nome do produto (e
+// descrição do Pix no app) e prazo do código Pix, na página ou no app.
 const (
 	creditosProductName = "Créditos Salinha"
 	pixExpiresSeconds   = 1800
@@ -47,13 +50,23 @@ type stripeProvider struct {
 }
 
 // CreateCharge: o prazo da tela fica o da recarga (ExpiresAt zero); o
-// Stripe recebe o minuto a mais que o serviço já somou.
+// Stripe recebe o minuto a mais que o serviço já somou. Cartão: a página só
+// com cartão (e sem a opção do Pix); sem meio, a do painel (Pix e cartão).
 func (p stripeProvider) CreateCharge(ctx context.Context, r creditos.ChargeRequest) (creditos.Charge, error) {
-	s, err := p.client.CreateSession(ctx, stripe.SessionRequest{
+	req := stripe.SessionRequest{
 		TopUpID: r.TopUpID, AmountCents: r.AmountCents, ProductName: creditosProductName, ExpiresAt: r.ExpiresAt,
 		PixExpiresSeconds: pixExpiresSeconds, SuccessURL: r.SuccessURL, CancelURL: r.CancelURL,
-	})
+	}
+	if r.Method == creditos.MethodCard {
+		req.AllowedMethods, req.PixExpiresSeconds = []string{"card"}, 0
+	}
+	s, err := p.client.CreateSession(ctx, req)
 	return creditos.Charge{Ref: s.ID, URL: s.URL}, err
+}
+
+// CancelCharge expira a sessão (paga ou já encerrada, o Stripe recusa).
+func (p stripeProvider) CancelCharge(ctx context.Context, ref string) error {
+	return p.client.ExpireSession(ctx, ref)
 }
 
 // GetCharge lê a sessão com o pagamento e, se pago, os estornos e a disputa.
@@ -74,18 +87,20 @@ func (p stripeProvider) GetCharge(ctx context.Context, ref string) (creditos.Cha
 	if st.Status != creditos.StatusPaid || pi == nil {
 		return st, nil
 	}
-	return p.withRefundsAndDispute(ctx, st, pi.ID)
+	return withRefundsAndDispute(ctx, p.client, st, pi.ID)
 }
 
-func (p stripeProvider) withRefundsAndDispute(ctx context.Context, st creditos.ChargeState, paymentIntentID string) (creditos.ChargeState, error) {
-	refunds, err := p.client.Refunds(ctx, paymentIntentID)
+// withRefundsAndDispute: os estornos e a disputa do pagamento pago (página
+// hospedada ou Pix no app).
+func withRefundsAndDispute(ctx context.Context, client *stripe.Client, st creditos.ChargeState, paymentIntentID string) (creditos.ChargeState, error) {
+	refunds, err := client.Refunds(ctx, paymentIntentID)
 	if err != nil {
 		return st, err
 	}
 	for _, r := range refunds {
 		st.Refunds = append(st.Refunds, creditos.Refund{Ref: r.ID, Cents: r.Amount, State: refundState(r.Status)})
 	}
-	disputes, err := p.client.Disputes(ctx, paymentIntentID)
+	disputes, err := client.Disputes(ctx, paymentIntentID)
 	st.Dispute = firstDispute(disputes)
 	return st, err
 }

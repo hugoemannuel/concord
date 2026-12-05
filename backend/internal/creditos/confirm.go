@@ -38,16 +38,32 @@ func (s *Service) SyncByPaymentRef(ctx context.Context, ref string) error {
 	return s.sync(ctx, t)
 }
 
+// SyncByPaymentIntent: aviso payment_intent.* do Stripe. O PaymentIntent é
+// a cobrança do Pix no app (provedor_ref); se não for, pode ser o pagamento
+// de uma página hospedada já paga (pagamento_ref). Os da página ainda não
+// pagos chegam também pelo checkout.session.*: sem recarga, nada a fazer
+// (e nada no log, para não encher a cada pagamento por cartão).
+func (s *Service) SyncByPaymentIntent(ctx context.Context, id string) error {
+	t, err := s.store.TopUpByProviderRef(ctx, ProviderStripePix, id)
+	if errors.Is(err, ErrNotFound) {
+		t, err = s.store.TopUpByPaymentRef(ctx, id)
+	}
+	if errors.Is(err, ErrNotFound) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	return s.sync(ctx, t)
+}
+
 // TopUpStatus: a recarga para o dono. Pendente e sem conferência nos
 // últimos 10 s, reconfere no provedor antes (rede de segurança se o aviso
 // se perder); provedor fora do ar só vai para o log.
 func (s *Service) TopUpStatus(ctx context.Context, userID, id string) (TopUp, error) {
-	t, err := s.store.TopUp(ctx, id)
+	t, err := s.ownTopUp(ctx, userID, id)
 	if err != nil {
 		return TopUp{}, err
-	}
-	if t.UserID == "" || t.UserID != userID {
-		return TopUp{}, ErrNotFound
 	}
 	if t.Status != StatusPending || (t.CheckedAt != nil && s.now().Sub(*t.CheckedAt) < checkEvery) {
 		return t, nil

@@ -18,6 +18,7 @@ type store interface {
 	TopUpByPaymentRef(ctx context.Context, ref string) (TopUp, error)
 	CountPending(ctx context.Context, userID string, now time.Time) (int, error)
 	PendingOf(ctx context.Context, userID string) ([]TopUp, error)
+	PartialOf(ctx context.Context, userID string, since time.Time) ([]TopUp, error)
 	DuePending(ctx context.Context, now time.Time, limit int) ([]TopUp, error)
 	DueSettled(ctx context.Context, now time.Time, limit int) ([]TopUp, error)
 	Touch(ctx context.Context, id string, at time.Time) error
@@ -101,7 +102,14 @@ type View struct {
 	TransferMinCents int     `json:"transfer_min_cents"`
 	Entries          []Entry `json:"entries"`
 	Pending          []TopUp `json:"pending"`
+	// Partial: as recargas em cripto que chegaram a menos nos últimos 7
+	// dias (o app mostra o aviso de pagamento incompleto).
+	Partial []TopUp `json:"partial"`
 }
+
+// partialWindow: por quanto tempo a recarga parcial aparece na tela (o
+// acerto é manual; depois disso o aviso só atrapalharia).
+const partialWindow = 7 * 24 * time.Hour
 
 func (s *Service) View(ctx context.Context, userID string) (View, error) {
 	if !s.Visible(userID) {
@@ -123,7 +131,12 @@ func (s *Service) View(ctx context.Context, userID string) (View, error) {
 		return View{}, err
 	}
 	pending, err := s.store.PendingOf(ctx, userID)
+	if err != nil {
+		return View{}, err
+	}
 	v.Pending = nonNil(pending)
+	partial, err := s.store.PartialOf(ctx, userID, s.now().Add(-partialWindow))
+	v.Partial = nonNil(partial)
 	return v, err
 }
 
