@@ -5,6 +5,8 @@ import { FriendsActivity } from './FriendsActivity'
 
 jest.mock('../api/activities', () => ({ fetchActivities: jest.fn() }))
 let mockWs: ((e: { type: string; payload: unknown }) => void) | null = null
+let mockReconnect: (() => void) | null = null
+jest.mock('../../../shared/api/realtime', () => ({ onRealtimeReconnect: (l: () => void) => ((mockReconnect = l), () => {}) }))
 jest.mock('../../../shared/api/ws', () => ({ onWsEvent: (l: typeof mockWs) => ((mockWs = l), () => {}) }))
 
 const friend = (id: string, name: string) => ({ id, username: name.toLowerCase(), display_name: name })
@@ -31,5 +33,13 @@ describe('FriendsActivity', () => {
     expect(screen.queryByText(/Atividade/)).toBeNull()
     await act(async () => mockWs?.({ type: 'presence:activity', payload: { user_id: 'a', activity: { name: 'Minecraft', kind: 'game', started_at: Date.now() } } }))
     expect(screen.getByText('Atividade — 1')).toBeOnTheScreen()
+  })
+
+  it('a conexão voltou: relê a atividade (o que mudou com ela caída)', async () => {
+    jest.mocked(fetchActivities).mockResolvedValueOnce({ a: { name: 'Valorant', kind: 'game', started_at: Date.now() } }).mockResolvedValueOnce({})
+    await render(<FriendsActivity friends={[friend('a', 'Ana')]} onOpenFriend={jest.fn()} />)
+    expect(await screen.findByText('Atividade — 1')).toBeOnTheScreen()
+    await act(async () => mockReconnect?.())
+    expect(screen.queryByText(/Atividade/)).toBeNull()
   })
 })

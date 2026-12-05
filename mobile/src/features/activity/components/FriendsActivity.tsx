@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useEffect, useMemo, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { onRealtimeReconnect } from '../../../shared/api/realtime'
 import { onWsEvent } from '../../../shared/api/ws'
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
 import { Avatar } from '../../../shared/ui/Avatar'
@@ -54,7 +55,11 @@ export function FriendsActivity<F extends ActivityFriend>({ friends, onOpenFrien
   const ids = friends.map((f) => f.id).join(',')
 
   useEffect(() => {
-    if (ids) void useActivityStore.getState().load(ids.split(','))
+    if (!ids) return
+    const load = (): void => void useActivityStore.getState().load(ids.split(','))
+    load()
+    // Com a conexão caída os avisos se perdem: ao voltar, relê.
+    return onRealtimeReconnect(load)
   }, [ids])
   useEffect(() => onWsEvent((event) => useActivityStore.getState().applyWsEvent(event)), [])
 
