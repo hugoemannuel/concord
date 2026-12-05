@@ -43,3 +43,17 @@ export function levelBadgeStyle(level: number): LevelBadgeLook {
   }
   return { variant: 'faixa', colors: [tier.color, tier.accent], stripes: false, text: '#0b0b0f', dimLabel: true }
 }
+
+const pct = (fraction: number): string => `${Math.round(fraction * 10000) / 100}%`
+
+/**
+ * O fundo do selo como degradê CSS do próprio View (backgroundImage do RN): sem canvas nem medida, então
+ * uma lista com 100 selos (Rank global) não cria 100 superfícies nativas. Orgulho: faixas duras de cima
+ * para baixo; o resto, degradê na diagonal (135 graus).
+ */
+export function badgeBackground(look: Pick<LevelBadgeLook, 'colors' | 'stripes'>): string {
+  if (!look.stripes) return `linear-gradient(135deg, ${look.colors.join(', ')})`
+  const n = look.colors.length
+  const stops = look.colors.flatMap((c, i) => [`${c} ${pct(i / n)}`, `${c} ${pct((i + 1) / n)}`])
+  return `linear-gradient(180deg, ${stops.join(', ')})`
+}
