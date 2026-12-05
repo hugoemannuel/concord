@@ -1410,6 +1410,22 @@ se transferem e não têm nenhuma ligação com os créditos.
   login). Todo o resto começa com
   0: vê os palpites, mas não consegue palpitar até o jeito de ganhar pontos ser
   definido. Mudar a lista vale no próximo reinício.
+- **Excesso do lado mais pesado:** cada palpite leva a escolha "retirar o que
+  sobrar" (padrão; pedido sem escolha = retirar) ou "manter tudo", que muda
+  até os palpites fecharem (`POST /api/palpites/:id/excedente`). Na trava
+  (janela, à mão ou automática no LoL), na mesma transação: se o lado mais
+  pesado tem H pontos e o outro L, quem está no pesado e escolheu retirar
+  fica com `floor(pontos × L ÷ H)` e recebe o resto na hora (lançamento
+  `excedente`); quem mantém e o lado leve não mudam; quem fica com 0 sai com
+  tudo de volta. O prêmio é o de sempre sobre o que ficou.
+- **Cancelar depois da trava:** aberto, quem abriu, quem transmite ou quem
+  modera cancela direto. Travado, só quem modera sem ter palpitado cancela
+  direto; quem abriu, transmite ou palpitou pede (`POST .../cancelar`), e o
+  palpite cancela quando todo mundo do outro lado aceitar
+  (`.../cancelar/aceitar`, `.../cancelar/recusar`). Sem ninguém do outro
+  lado, cancela na hora; uma recusa encerra o pedido e outro só sai depois
+  de 2 min. Os cancelamentos automáticos (6 h sem resultado, 30 min depois
+  da live, partida anulada ou que não aparece) não mudam.
 - **Sem chave nenhuma** o palpite manual funciona; o modo LoL some e a seção
   "Contas de jogo" fica escondida (`GET /api/riot/conta` responde
   `enabled:false`).
