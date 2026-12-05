@@ -106,6 +106,9 @@ type TopUp struct {
 	// (aí a recarga vira de quem pagou).
 	BeneficiaryID string `json:"gift_to,omitempty"`
 	Gift          bool   `json:"-"`
+	// GiftMessage: a mensagem opcional do presente, que vai para o extrato
+	// de quem ganhou junto com o crédito.
+	GiftMessage string `json:"-"`
 }
 
 // EntryKind: tipo de lançamento do razão (creditos_lancamentos.tipo).
@@ -127,11 +130,13 @@ const (
 	KindGift        EntryKind = "presente"
 )
 
-// Peer: a outra pessoa de uma transferência ou de um presente.
+// Peer: a outra pessoa de uma transferência ou de um presente (com a foto,
+// para o aviso de presente de quem ganhou).
 type Peer struct {
 	ID          string `json:"id"`
 	Username    string `json:"username"`
 	DisplayName string `json:"display_name"`
+	AvatarURL   string `json:"avatar_url"`
 }
 
 // Entry é um lançamento do razão, com sinal do ponto de vista da pessoa.

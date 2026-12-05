@@ -92,9 +92,10 @@ func TestPresentePagoCreditaQuemGanhouEEstornoTiraDele(t *testing.T) {
 	if len(list) != 1 || list[0].Kind != KindGift || list[0].CounterpartID != a {
 		t.Fatalf("extrato de quem ganhou = %+v", list)
 	}
+	// O status para quem pagou; o saldo e o aviso de presente para quem ganhou.
 	sent := e.pub.sent()
-	if len(sent) != 2 || sent[0].user != a || sent[0].typ != EventTopUp || sent[1].user != b || sent[1].typ != EventBalance ||
-		sent[1].payload["balance_cents"] != float64(1000) {
+	if len(sent) != 3 || sent[0].user != a || sent[0].typ != EventTopUp || sent[1].user != b || sent[1].typ != EventBalance ||
+		sent[1].payload["balance_cents"] != float64(1000) || sent[2].user != b || sent[2].typ != EventGift {
 		t.Fatalf("eventos = %+v", sent)
 	}
 

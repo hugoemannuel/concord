@@ -19,10 +19,12 @@ type OpenInput struct {
 	WindowSeconds int    `json:"window_seconds"`
 }
 
-// StakeInput: POST /palpites/:id/apostas.
+// StakeInput: POST /palpites/:id/apostas. Excess: withdraw, keep ou vazio
+// (aposta nova: withdraw; aumentar: a escolha que já estava).
 type StakeInput struct {
 	Option string `json:"option"`
 	Points int    `json:"points"`
+	Excess string `json:"excess"`
 }
 
 // ResolveInput: POST /palpites/:id/resolver.
@@ -95,10 +97,10 @@ func (s *Service) Stake(ctx context.Context, id, userID string, in StakeInput) (
 	if err := s.requireReal(ctx, userID); err != nil {
 		return Palpite{}, err
 	}
-	if !ValidOption(in.Option) {
+	if _, ok := parseExcess(in.Excess); !ok || !ValidOption(in.Option) {
 		return Palpite{}, ErrInvalid
 	}
-	bal, err := s.store.Stake(ctx, id, userID, in.Option, in.Points, s.now())
+	bal, err := s.store.Stake(ctx, id, userID, in, s.now())
 	if err != nil {
 		return Palpite{}, err
 	}
@@ -106,7 +108,8 @@ func (s *Service) Stake(ctx context.Context, id, userID string, in StakeInput) (
 	return s.publishAndView(ctx, id, userID)
 }
 
-// Lock: quem abriu ou quem transmite fecha os palpites antes da janela.
+// Lock: quem abriu ou quem transmite fecha os palpites antes da janela
+// (o excesso do lado mais pesado volta na hora).
 func (s *Service) Lock(ctx context.Context, id, userID string) (Palpite, error) {
 	p, err := s.store.Get(ctx, id)
 	if err != nil {
@@ -115,7 +118,7 @@ func (s *Service) Lock(ctx context.Context, id, userID string) (Palpite, error) 
 	if err := s.controls(ctx, p, userID); err != nil {
 		return Palpite{}, err
 	}
-	ok, err := s.store.Lock(ctx, id, s.now())
+	ok, err := s.lock(ctx, id, s.now())
 	if err != nil {
 		return Palpite{}, err
 	}
@@ -144,7 +147,7 @@ func (s *Service) Resolve(ctx context.Context, id, userID string, in ResolveInpu
 		return Palpite{}, ErrClosed
 	}
 	if p.Status == StatusOpen {
-		if _, err := s.store.Lock(ctx, id, s.now()); err != nil {
+		if _, err := s.lock(ctx, id, s.now()); err != nil {
 			return Palpite{}, err
 		}
 	}
@@ -154,23 +157,8 @@ func (s *Service) Resolve(ctx context.Context, id, userID string, in ResolveInpu
 	return s.view(ctx, id, userID)
 }
 
-// Cancel: quem abriu, quem transmite ou quem modera a call cancela e todo
-// mundo recebe de volta. Se o tick travar no meio, tenta de novo.
-func (s *Service) Cancel(ctx context.Context, id, userID string) (Palpite, error) {
-	p, err := s.store.Get(ctx, id)
-	if err != nil {
-		return Palpite{}, err
-	}
-	if err := s.mayCancel(ctx, p, userID); err != nil {
-		return Palpite{}, err
-	}
-	if err := s.cancel(ctx, p); err != nil {
-		return Palpite{}, closedIfStale(err)
-	}
-	return s.view(ctx, id, userID)
-}
-
-// cancel tenta até duas vezes (aberto que travou no meio do caminho).
+// cancel: o cancelamento automático (tick); tenta até duas vezes (aberto
+// que travou no meio do caminho).
 func (s *Service) cancel(ctx context.Context, p Palpite) error {
 	for attempt := 0; ; attempt++ {
 		if !p.Active() {

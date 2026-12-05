@@ -167,7 +167,7 @@ func (s *Service) checkResult(ctx, rctx context.Context, p Palpite) error {
 		return ignoreClosed(s.cancel(ctx, p))
 	}
 	if p.Status == StatusOpen {
-		if _, err := s.store.Lock(ctx, p.ID, s.now()); err != nil {
+		if _, err := s.lock(ctx, p.ID, s.now()); err != nil {
 			return err
 		}
 	}

@@ -1293,15 +1293,33 @@ páginas de volta do pagamento usam `APP_URL` (em produção, pela variable do
 GitHub de mesmo nome, que o deploy grava no `.env` da VPS; ex.:
 `https://app-salinha.bhrx.com.br`).
 
+**Presente**: um botão só, "Enviar presente": a pessoa escolhe o amigo, o
+valor e uma mensagem opcional (até 80 caracteres) e como pagar: **do próprio
+saldo** (de R$ 1 até o saldo, sem desfazer; `POST /api/creditos/transferencias`)
+ou **comprando os créditos para o amigo** (a recarga de presente, com os
+limites de R$ 5 a R$ 1.000; `POST /api/creditos/recargas` com `gift_to` e
+`message`). No banco os dois tipos continuam como antes
+(`transferencia_enviada`/`transferencia_recebida` e `presente` em
+`creditos_lancamentos`); só o extrato mostra os dois como presente. Quem
+ganha vê a janela "Você ganhou um presente!" na hora (evento
+`creditos:presente` na sala `user:`) ou na próxima vez que abre o app:
+`GET /api/creditos/presentes/novos` lista os presentes recebidos ainda não
+vistos e `POST /api/creditos/presentes/vistos` (`{"ids": [...]}`) os marca
+como vistos ao fechar a janela, em todos os aparelhos. O "visto" fica em
+`creditos_presentes_vistos` (uma linha por lançamento; o razão continua só de
+inserção). Estorno ou disputa depois não viram aviso.
+
 **Prévia do time (`PREVIA_DO_TIME`)**: para publicar os créditos só para o
 time, ponha `creditos` em `PREVIA_DO_TIME` (lista separada por vírgula, sem
 espaço, ex.: `creditos,palpites`). Em produção é uma **variable** do GitHub
 (Settings → Secrets and variables → Actions → Variables), que o deploy grava
 no `.env` da VPS. Com `creditos` na lista, só os ids de `TECH_TEAM_USER_IDS`
 veem e usam os créditos; para o resto é como se não existissem
-(`GET /api/creditos` responde `enabled:false`, sem saldo nem extrato; as
-outras rotas, 404 `disabled`; transferência e presente para quem está fora
-respondem `recipient_not_eligible`). Os webhooks seguem públicos e acertam os
+(`GET /api/creditos` responde `enabled:false`, sem saldo nem extrato;
+`GET /api/creditos/presentes/novos`, lista vazia; as outras rotas, 404
+`disabled`; presente para quem está fora, do saldo ou comprado, responde
+`recipient_not_eligible`; o evento `creditos:presente` não chega a quem está
+fora). Os webhooks seguem públicos e acertam os
 pagamentos do time. **Tirar `creditos` da lista abre os créditos para todo
 mundo** no próximo reinício. Variable vazia não apaga a linha do `.env` da
 VPS: para tirar o último nome, use `PREVIA_DO_TIME=nenhum`. Nome desconhecido
@@ -1392,6 +1410,22 @@ se transferem e não têm nenhuma ligação com os créditos.
   login). Todo o resto começa com
   0: vê os palpites, mas não consegue palpitar até o jeito de ganhar pontos ser
   definido. Mudar a lista vale no próximo reinício.
+- **Excesso do lado mais pesado:** cada palpite leva a escolha "retirar o que
+  sobrar" (padrão; pedido sem escolha = retirar) ou "manter tudo", que muda
+  até os palpites fecharem (`POST /api/palpites/:id/excedente`). Na trava
+  (janela, à mão ou automática no LoL), na mesma transação: se o lado mais
+  pesado tem H pontos e o outro L, quem está no pesado e escolheu retirar
+  fica com `floor(pontos × L ÷ H)` e recebe o resto na hora (lançamento
+  `excedente`); quem mantém e o lado leve não mudam; quem fica com 0 sai com
+  tudo de volta. O prêmio é o de sempre sobre o que ficou.
+- **Cancelar depois da trava:** aberto, quem abriu, quem transmite ou quem
+  modera cancela direto. Travado, só quem modera sem ter palpitado cancela
+  direto; quem abriu, transmite ou palpitou pede (`POST .../cancelar`), e o
+  palpite cancela quando todo mundo do outro lado aceitar
+  (`.../cancelar/aceitar`, `.../cancelar/recusar`). Sem ninguém do outro
+  lado, cancela na hora; uma recusa encerra o pedido e outro só sai depois
+  de 2 min. Os cancelamentos automáticos (6 h sem resultado, 30 min depois
+  da live, partida anulada ou que não aparece) não mudam.
 - **Sem chave nenhuma** o palpite manual funciona; o modo LoL some e a seção
   "Contas de jogo" fica escondida (`GET /api/riot/conta` responde
   `enabled:false`).

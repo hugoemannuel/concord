@@ -88,15 +88,18 @@ const KIND_LABEL: Record<string, string> = {
   ajuste: 'Ajuste'
 }
 
-/** Transferência e presente: o texto com o nome da outra pessoa. */
+/**
+ * Presente (enviado do saldo ou comprado): o texto com o nome da outra
+ * pessoa. Os tipos gravados seguem os de antes; só o texto é um só.
+ */
 const PEER_LABEL: Record<string, string> = {
-  transferencia_enviada: 'Transferência para',
-  transferencia_recebida: 'Transferência de',
+  transferencia_enviada: 'Presente para',
+  transferencia_recebida: 'Presente de',
   presente: 'Presente de'
 }
 
 /** A outra pessoa do lançamento; conta excluída vira "alguém que saiu da Salinha". */
-function peerName(peer: CreditsPeer | null | undefined): string {
+export function peerName(peer: CreditsPeer | null | undefined): string {
   if (!peer) return 'alguém que saiu da Salinha'
   return peer.display_name || peer.username
 }

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../api/creditos', async (orig) => ({
   ...(await orig<typeof import('../api/creditos')>()),
@@ -8,9 +8,10 @@ vi.mock('../api/creditos', async (orig) => ({
 
 import { ApiError } from '../../../shared/api/client'
 import { createTransfer, fetchCredits, type CreditsEntry } from '../api/creditos'
-import { useTransferirStore } from './transferirStore'
+import { useCreditosStore } from './creditosStore'
+import { usePresenteStore } from './presenteStore'
 
-const st = (): ReturnType<typeof useTransferirStore.getState> => useTransferirStore.getState()
+const st = (): ReturnType<typeof usePresenteStore.getState> => usePresenteStore.getState()
 const bia = { id: 'u2', name: 'Bia' }
 
 const entry: CreditsEntry = {
@@ -25,7 +26,7 @@ const entry: CreditsEntry = {
 }
 
 beforeEach(() => {
-  useTransferirStore.setState({ key: '', keyFor: null, busy: false })
+  usePresenteStore.setState({ key: '', keyFor: null, busy: false })
   st().hide()
   vi.mocked(createTransfer).mockReset().mockResolvedValue({ entry, balance_cents: 1500 })
   vi.mocked(fetchCredits).mockReset().mockRejectedValue(new Error('sem rede'))
@@ -37,7 +38,66 @@ const toConfirm = (): void => {
   st().review(1000, 'valeu')
 }
 
-describe('transferirStore', () => {
+/** O creditosStore com buyGift e hide falsos (a compra em si é testada lá). */
+function fakeCreditos(): { buyGift: ReturnType<typeof vi.fn>; hide: ReturnType<typeof vi.fn> } {
+  const fakes = { buyGift: vi.fn(), hide: vi.fn() }
+  useCreditosStore.setState(fakes)
+  return fakes
+}
+
+const realCreditos = useCreditosStore.getState()
+afterEach(() => useCreditosStore.setState({ buyGift: realCreditos.buyGift, hide: realCreditos.hide }))
+
+describe('presenteStore: o fluxo único', () => {
+  it('amigo, valor e mensagem → como pagar', () => {
+    st().show()
+    st().choose(1000, 'valeu')
+    expect(st()).toMatchObject({ step: 'form', error: 'Escolha um amigo.' })
+    st().pickFriend(bia)
+    st().choose(1000, 'valeu')
+    expect(st()).toMatchObject({ step: 'pay', amountCents: 1000, message: 'valeu', error: null })
+  })
+
+  it('"Usar meus créditos" pede a confirmação', () => {
+    st().show()
+    st().pickFriend(bia)
+    st().choose(1000, 'valeu')
+    st().review(st().amountCents, st().message)
+    expect(st().step).toBe('confirm')
+  })
+
+  it('"Comprar créditos para…" segue para o pagamento da recarga de presente', () => {
+    const { buyGift } = fakeCreditos()
+    st().show()
+    st().pickFriend(bia)
+    st().choose(1000, 'valeu')
+    st().buy()
+    expect(st().step).toBe('buy')
+    expect(buyGift).toHaveBeenCalledWith(bia, 1000, 'valeu')
+  })
+
+  it('voltar: da compra e da forma de pagar', () => {
+    const { hide } = fakeCreditos()
+    st().show()
+    st().pickFriend(bia)
+    st().choose(1000, 'valeu')
+    st().buy()
+    st().back()
+    expect(st().step).toBe('pay')
+    expect(hide).toHaveBeenCalled()
+    st().back()
+    expect(st()).toMatchObject({ step: 'form', amountCents: 1000, message: 'valeu' })
+  })
+
+  it('fechar no meio da compra esquece a recarga de presente', () => {
+    const { hide } = fakeCreditos()
+    st().show()
+    st().hide()
+    expect(hide).toHaveBeenCalled()
+  })
+})
+
+describe('presenteStore', () => {
   it('abre no formulário, limpo', () => {
     st().show()
     expect(st()).toMatchObject({ open: true, step: 'form', friend: null, error: null })
@@ -99,7 +159,7 @@ describe('transferirStore', () => {
     toConfirm()
     const key = st().key
     st().back()
-    expect(st()).toMatchObject({ step: 'form', amountCents: 1000, message: 'valeu', friend: bia })
+    expect(st()).toMatchObject({ step: 'pay', amountCents: 1000, message: 'valeu', friend: bia })
     st().review(2000, '')
     expect(st().key).not.toBe(key)
   })

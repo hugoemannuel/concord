@@ -14,9 +14,10 @@ const (
 	EventPoints = "palpite:pontos"
 )
 
-// publishUpdate relê o palpite e manda para a call.
+// publishUpdate relê o palpite (com as apostas sem dono e a projeção) e
+// manda para a call.
 func (s *Service) publishUpdate(ctx context.Context, id string) {
-	p, err := s.store.Get(ctx, id)
+	p, err := s.view(ctx, id, "")
 	if err != nil {
 		log.Printf("[palpite] reler %s para avisar: %v", id, err)
 		return
@@ -30,6 +31,11 @@ func (s *Service) publishUpdate(ctx context.Context, id string) {
 func (s *Service) broadcast(p Palpite) {
 	p = withAuto(p)
 	p.My = nil
+	if p.CancelRequest != nil {
+		req := *p.CancelRequest
+		req.Mine = ""
+		p.CancelRequest = &req
+	}
 	event := wsevent.Marshal(EventUpdate, map[string]any{"palpite": p})
 	if s.visible == nil {
 		s.pub.BroadcastToCall(p.CallID, event)

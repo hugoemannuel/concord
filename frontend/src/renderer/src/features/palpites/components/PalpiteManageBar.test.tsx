@@ -31,7 +31,7 @@ describe('PalpiteManageBar', () => {
     const html = renderToStaticMarkup(
       <PalpiteManageBar
         palpite={palpite}
-        actions={{ lock: false, resolve: false, cancel: false }}
+        actions={{ lock: false, resolve: false, cancel: false, cancelRequest: false }}
         busy={false}
         onLock={noop}
         onResolve={noop}

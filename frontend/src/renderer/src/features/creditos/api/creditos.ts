@@ -47,11 +47,13 @@ export type EntryKind =
   | 'transferencia_recebida'
   | 'presente'
 
-/** A outra pessoa de uma transferência ou de um presente. */
+/** A outra pessoa de um presente (enviado do saldo ou comprado). */
 export interface CreditsPeer {
   id: string
   username: string
   display_name: string
+  /** A foto (para o aviso de presente); ausente em servidor antigo. */
+  avatar_url?: string
 }
 
 export interface CreditsEntry {
@@ -92,6 +94,8 @@ export interface Coin {
 
 export const CREDITS_BALANCE = 'creditos:saldo'
 export const CREDITS_TOPUP = 'creditos:recarga'
+/** Um presente chegou (só para quem ganhou): o lançamento como o extrato o mostra. */
+export const CREDITS_GIFT = 'creditos:presente'
 
 /** Tamanho da página do extrato (o do servidor). */
 export const ENTRIES_PAGE = 20
@@ -117,12 +121,28 @@ export function createTopUp(input: {
   provider: CreditsProvider
   coin?: string
   gift_to?: string
+  /** Mensagem opcional do presente (até 80 caracteres). */
+  message?: string
 }): Promise<TopUp> {
   return request<TopUp>('/creditos/recargas', { method: 'POST', body: JSON.stringify(input) })
 }
 
 export function fetchTopUp(id: string): Promise<TopUp> {
   return request<TopUp>(`/creditos/recargas/${encodeURIComponent(id)}`)
+}
+
+/** Presentes recebidos que a pessoa ainda não viu (o mais novo primeiro). */
+export async function fetchUnseenGifts(): Promise<CreditsEntry[]> {
+  const res = await request<{ gifts: CreditsEntry[] | null }>('/creditos/presentes/novos')
+  return res.gifts ?? []
+}
+
+/** A pessoa fechou a janela com esses presentes: não aparecem de novo. */
+export async function markGiftsSeen(ids: number[]): Promise<void> {
+  await request<void>('/creditos/presentes/vistos', {
+    method: 'POST',
+    body: JSON.stringify({ ids })
+  })
 }
 
 export interface TransferInput {

@@ -1,6 +1,6 @@
 /**
- * Regras de tela dos palpites: prévia do prêmio (a mesma conta do backend,
- * internal/palpite/payout.go), prazos, textos e validação. Puro.
+ * Regras de tela dos palpites: prazos, textos e validação (o excesso e o
+ * ganho líquido ficam em excedente.ts). Puro.
  */
 import type {
   MyBet,
@@ -10,6 +10,7 @@ import type {
   PalpiteMode,
   PalpiteOption
 } from '../api/palpites'
+import { keepCancelMine } from './cancelamento'
 
 export const QUESTION_MAX = 80
 export const OPTION_MAX = 30
@@ -18,26 +19,8 @@ const ACTIVE: Palpite['status'][] = ['open', 'locked']
 
 export const isActive = (p: Palpite): boolean => ACTIVE.includes(p.status)
 
-const optionTotal = (p: Palpite, option: PalpiteOption): number =>
-  option === 'a' ? p.total_a : p.total_b
-
 export const optionLabel = (p: Palpite, option: PalpiteOption): string =>
   option === 'a' ? p.option_a : p.option_b
-
-/**
- * Quanto a pessoa recebe se `option` ganhar, pondo mais `points` agora:
- * total × (seus pontos ÷ pontos do lado), arredondado para baixo. Lado
- * diferente do que ela já escolheu dá 0 (não pode trocar).
- */
-export function previewPayout(p: Palpite, option: PalpiteOption, points: number): number {
-  if (p.my && p.my.option !== option) return 0
-  const extra = Math.max(0, Math.floor(points))
-  const mine = (p.my?.points ?? 0) + extra
-  if (mine <= 0) return 0
-  const side = optionTotal(p, option) + extra
-  const total = p.total_a + p.total_b + extra
-  return Math.floor((total * mine) / side)
-}
 
 const pad = (n: number): string => String(n).padStart(2, '0')
 
@@ -195,11 +178,14 @@ export function currentFor(list: Palpite[], sharerId: string): Palpite | null {
   )
 }
 
-/** Troca (ou acrescenta) pelo id; o evento da sala vem sem `my`: guarda o que havia. */
+/**
+ * Troca (ou acrescenta) pelo id; o evento da sala vem sem `my` (e sem o
+ * `mine` do pedido de cancelamento): guarda o que havia.
+ */
 export function mergePalpite(list: Palpite[], next: Palpite): Palpite[] {
   const at = list.findIndex((p) => p.id === next.id)
   if (at < 0) return [...list, next]
-  const merged = { ...next, my: next.my ?? list[at].my }
+  const merged = keepCancelMine(list[at], { ...next, my: next.my ?? list[at].my })
   return list.map((p, i) => (i === at ? merged : p))
 }
 
@@ -223,32 +209,6 @@ export function canCancel(p: Palpite, myId: string | undefined, canModerate: boo
   const matchFound = p.mode === 'lol' && p.auto?.state !== 'waiting'
   return canModerate || (!matchFound && canManage(p, myId))
 }
-
-/** O que quem pede pode fazer num palpite ativo. */
-export interface ManageActions {
-  lock: boolean
-  resolve: boolean
-  cancel: boolean
-}
-
-/**
- * Travar (aberto) e marcar resultado (manual): quem abriu ou transmite.
- * Cancelar: ver canCancel.
- */
-export function manageActions(
-  p: Palpite,
-  myId: string | undefined,
-  canModerate: boolean
-): ManageActions {
-  const controls = canManage(p, myId)
-  return {
-    lock: controls && p.status === 'open',
-    resolve: controls && p.mode === 'manual',
-    cancel: canCancel(p, myId, canModerate)
-  }
-}
-
-export const hasManageAction = (a: ManageActions): boolean => a.lock || a.resolve || a.cancel
 
 /**
  * O modo LoL aparece só na live de quem tem conta da Riot vinculada: a lista
@@ -312,7 +272,8 @@ const ERRORS: Record<string, string> = {
   stake_limit: 'Você pode pôr de 10 a 500 pontos por palpite.',
   insufficient_points: 'Você não tem pontos suficientes.',
   auto_unavailable: 'O resultado automático não está disponível para essa live.',
-  game_too_old: 'A partida já está adiantada. Abra o próximo palpite no começo do jogo.'
+  game_too_old: 'A partida já está adiantada. Abra o próximo palpite no começo do jogo.',
+  cancel_wait: 'Espere um pouco para pedir o cancelamento de novo.'
 }
 
 export const POINTS_NOTE =

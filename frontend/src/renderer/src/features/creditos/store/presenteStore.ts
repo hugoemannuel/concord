@@ -9,11 +9,16 @@ import {
 } from '../lib/transferir'
 import { useCreditosStore } from './creditosStore'
 
-export type TransferirStep = 'form' | 'confirm' | 'done'
+/**
+ * form: amigo, valor e mensagem → pay: como enviar → confirm (meus
+ * créditos, sem desfazer) → done; ou buy: a compra para o amigo, nos passos
+ * da recarga (creditosStore).
+ */
+export type PresenteStep = 'form' | 'pay' | 'confirm' | 'done' | 'buy'
 
-interface TransferirState {
+interface PresenteState {
   open: boolean
-  step: TransferirStep
+  step: PresenteStep
   friend: PickedFriend | null
   amountCents: number
   message: string
@@ -30,9 +35,13 @@ interface TransferirState {
   show: () => void
   hide: () => void
   pickFriend: (friend: PickedFriend | null) => void
-  /** Formulário → confirmação; chave nova só com outro amigo ou valor. */
+  /** Formulário → como enviar (exige o amigo). */
+  choose: (amountCents: number, message: string) => void
+  /** "Usar meus créditos" → confirmação; chave nova só com outro amigo ou valor. */
   review: (amountCents: number, message: string) => void
-  /** Confirmação → formulário (não enquanto envia). */
+  /** "Comprar créditos para…": segue nos passos da recarga de presente. */
+  buy: () => void
+  /** Um passo para trás (não enquanto envia); da compra, esquece a recarga. */
   back: () => void
   send: () => Promise<void>
 }
@@ -40,7 +49,7 @@ interface TransferirState {
 /** A tela limpa; a chave (key, keyFor) fica de fora. */
 const INITIAL = {
   open: false,
-  step: 'form' as TransferirStep,
+  step: 'form' as PresenteStep,
   friend: null,
   amountCents: 0,
   message: '',
@@ -48,16 +57,40 @@ const INITIAL = {
   error: null
 }
 
-/** A janela "Transferir": amigo e valor → confirmação → enviado. Sem desfazer. */
-export const useTransferirStore = create<TransferirState>()((set, get) => ({
+/** O passo anterior de cada passo ("Voltar"). */
+const PREVIOUS: Record<PresenteStep, PresenteStep> = {
+  form: 'form',
+  pay: 'form',
+  confirm: 'pay',
+  buy: 'pay',
+  done: 'done'
+}
+
+/** A janela "Enviar presente": um fluxo só, com as duas formas de pagar. */
+export const usePresenteStore = create<PresenteState>()((set, get) => ({
   ...INITIAL,
   key: '',
   keyFor: null,
 
   show: () => set({ ...INITIAL, open: true }),
-  hide: () => set(INITIAL),
+  hide: () => {
+    useCreditosStore.getState().hide()
+    set(INITIAL)
+  },
 
   pickFriend: (friend) => set({ friend, error: null }),
+
+  choose: (amountCents, message) => {
+    if (!get().friend) return set({ error: 'Escolha um amigo.' })
+    set({ amountCents, message, step: 'pay', error: null })
+  },
+
+  buy: () => {
+    const { friend, amountCents, message } = get()
+    if (!friend) return
+    set({ step: 'buy', error: null })
+    useCreditosStore.getState().buyGift(friend, amountCents, message)
+  },
 
   review: (amountCents, message) => {
     const { friend, key, keyFor } = get()
@@ -67,7 +100,10 @@ export const useTransferirStore = create<TransferirState>()((set, get) => ({
   },
 
   back: () => {
-    if (!get().busy) set({ step: 'form', error: null })
+    const { busy, step } = get()
+    if (busy) return
+    if (step === 'buy') useCreditosStore.getState().hide()
+    set({ step: PREVIOUS[step], error: null })
   },
 
   send: async () => {

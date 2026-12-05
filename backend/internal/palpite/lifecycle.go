@@ -67,6 +67,9 @@ func (s *Service) advance(ctx context.Context, p Palpite, live bool) error {
 	if p, err = s.lockDue(ctx, p, now); err != nil {
 		return err
 	}
+	if done, err := s.settleAgreed(ctx, p, now); err != nil || done {
+		return err
+	}
 	if p.Mode == ModeLoL {
 		return s.followAuto(ctx, p, now)
 	}
@@ -95,7 +98,7 @@ func (s *Service) lockDue(ctx context.Context, p Palpite, now time.Time) (Palpit
 	if p.Status != StatusOpen || now.Before(p.ClosesAt) {
 		return p, nil
 	}
-	ok, err := s.store.Lock(ctx, p.ID, now)
+	ok, err := s.lock(ctx, p.ID, now)
 	if err != nil || !ok {
 		return p, err
 	}

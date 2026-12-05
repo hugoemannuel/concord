@@ -55,11 +55,11 @@ func TestRepositoryPalpitesDB(t *testing.T) {
 	t.Run("trava uma vez só", func(t *testing.T) {
 		sharer := newDBUser(t, db)
 		p := newDBPalpite(t, db, repo, sharer, sharer, now)
-		if ok, err := repo.Lock(ctx, p.ID, now); err != nil || !ok {
-			t.Fatalf("lock = %v, %v", ok, err)
+		if res, err := repo.Lock(ctx, p.ID, now); err != nil || !res.OK {
+			t.Fatalf("lock = %+v, %v", res, err)
 		}
-		if ok, err := repo.Lock(ctx, p.ID, now); err != nil || ok {
-			t.Fatalf("lock de novo = %v, %v", ok, err)
+		if res, err := repo.Lock(ctx, p.ID, now); err != nil || res.OK {
+			t.Fatalf("lock de novo = %+v, %v", res, err)
 		}
 		got, _ := repo.Get(ctx, p.ID)
 		if got.Status != StatusLocked || got.LockedAt == nil || !got.LockedAt.Equal(now) {

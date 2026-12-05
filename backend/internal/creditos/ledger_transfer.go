@@ -17,10 +17,12 @@ type TransferRequest struct {
 }
 
 // Transferred: o lançamento de quem enviou (com a contraparte) e os dois
-// saldos depois. Replayed: a chave já tinha sido usada com os mesmos
-// valores e nada se moveu agora.
+// saldos depois. Received: o lançamento de quem recebeu (o aviso de
+// presente; vazio na repetição). Replayed: a chave já tinha sido usada com
+// os mesmos valores e nada se moveu agora.
 type Transferred struct {
 	Entry       Entry
+	Received    Entry
 	FromBalance int64
 	ToBalance   int64
 	Replayed    bool
@@ -93,7 +95,10 @@ func moveCredits(ctx context.Context, tx pgx.Tx, req TransferRequest, outKey, in
 	if res.ToBalance, err = addBalance(ctx, tx, &req.To, int64(req.Cents)); err != nil {
 		return res, err
 	}
-	res.Entry, err = entryByKey(ctx, tx, outKey)
+	if res.Entry, err = entryByKey(ctx, tx, outKey); err != nil {
+		return res, err
+	}
+	res.Received, err = entryByKey(ctx, tx, inKey)
 	return res, err
 }
 

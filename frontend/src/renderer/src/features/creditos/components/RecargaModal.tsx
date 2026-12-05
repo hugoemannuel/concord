@@ -3,10 +3,9 @@ import Modal from '../../../shared/ui/Modal'
 import type { Coin, CreditsProvider, CreditsView, TopUp } from '../api/creditos'
 import { useRecargaPolling } from '../hooks/useRecargaPolling'
 import { formatBRL } from '../lib/creditos'
-import { giftSentText, recargaTitle } from '../lib/transferir'
+import { giftSentText } from '../lib/transferir'
 import { useCreditosStore, type RecargaStep } from '../store/creditosStore'
 import RecargaAguardandoStep from './RecargaAguardandoStep'
-import RecargaDestino from './RecargaDestino'
 import RecargaMetodoStep from './RecargaMetodoStep'
 import RecargaMoedaStep from './RecargaMoedaStep'
 import RecargaValorStep from './RecargaValorStep'
@@ -43,7 +42,11 @@ export function RecargaStepContent(p: RecargaStepProps): React.JSX.Element {
       />
     )
   }
-  if (p.step === 'method') return <RecargaMetodoStep error={p.error} onChoose={p.onMethod} />
+  if (p.step === 'method') {
+    return (
+      <RecargaMetodoStep error={p.error} providers={p.view.providers} onChoose={p.onMethod} />
+    )
+  }
   if (p.step === 'coin') {
     return (
       <RecargaMoedaStep
@@ -87,16 +90,13 @@ function PaidStep({ cents, giftName, onClose }: PaidProps): React.JSX.Element {
   )
 }
 
-/** Para quem é a recarga: só se escolhe antes de criar a cobrança. */
-const choosingRecipient = (step: RecargaStep): boolean => step === 'method' || step === 'amount'
-
 /** Com mais de um provedor, os passos depois do método ganham o "Voltar". */
 const canGoBack = (view: CreditsView, step: RecargaStep): boolean =>
   view.providers.stripe && view.providers.crypto && (step === 'amount' || step === 'coin')
 
 type RecargaState = ReturnType<typeof useCreditosStore.getState>
 
-/** O miolo da janela: para quem (antes do pagamento), o passo e o "Voltar". */
+/** O miolo da janela: o passo e o "Voltar". */
 export function RecargaBody({
   view,
   s
@@ -106,14 +106,6 @@ export function RecargaBody({
 }): React.JSX.Element {
   return (
     <div className="flex flex-col gap-4">
-      {choosingRecipient(s.step) && (
-        <RecargaDestino
-          gift={s.gift}
-          giftTo={s.giftTo}
-          onChoose={s.chooseGift}
-          onPick={s.pickGift}
-        />
-      )}
       <RecargaStepContent
         view={view}
         step={s.step}
@@ -139,12 +131,15 @@ export function RecargaBody({
   )
 }
 
-/** A janela de recarga, ligada ao store. Esc fecha e o foco volta ao botão que abriu. */
+/**
+ * A janela "Adicionar créditos" (só para mim), ligada ao store. Esc fecha e
+ * o foco volta ao botão que abriu.
+ */
 function RecargaModal({ view }: { view: CreditsView }): React.JSX.Element {
   const s = useCreditosStore()
   useRecargaPolling(s.step)
   return (
-    <Modal open title={recargaTitle(s.gift)} onClose={s.hide}>
+    <Modal open title="Adicionar créditos" onClose={s.hide}>
       <RecargaBody view={view} s={s} />
     </Modal>
   )

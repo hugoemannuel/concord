@@ -18,10 +18,15 @@ type fakeStore struct {
 	// staleOnce: o próximo Commit desta recarga devolve ErrStale.
 	staleOnce map[string]bool
 	nextID    int64
+	// peers: como o extrato mostra cada conta (Entry.Peer); seen: os
+	// presentes já vistos (fakes_gifts_test.go).
+	peers map[string]Peer
+	seen  map[int64]bool
 }
 
 func newFakeStore() *fakeStore {
-	return &fakeStore{accounts: map[string]Account{}, topUps: map[string]TopUp{}, balances: map[string]int64{}, staleOnce: map[string]bool{}}
+	return &fakeStore{accounts: map[string]Account{}, topUps: map[string]TopUp{}, balances: map[string]int64{}, staleOnce: map[string]bool{},
+		peers: map[string]Peer{}, seen: map[int64]bool{}}
 }
 
 func (f *fakeStore) Account(_ context.Context, userID string) (Account, error) {

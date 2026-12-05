@@ -284,9 +284,12 @@ func TestResolvePagaUmaVez(t *testing.T) {
 	if err != nil || got.Status != StatusResolved || got.Winner != OptionA {
 		t.Fatalf("resolve = %+v, %v", got, err)
 	}
+	// Resolver com o palpite aberto trava antes: caio (300 contra 100,
+	// retirar) recebe 200 de volta e fica com 100; o bolo é 200.
 	evs := e.pub.take()
 	pts := eventsOf(evs, EventPoints)
-	if len(pts) != 1 || pts[0].room != "user:bia" || pts[0].payload["points"] != float64(1300) {
+	if len(pts) != 2 || pts[0].room != "user:caio" || pts[0].payload["points"] != float64(900) ||
+		pts[1].room != "user:bia" || pts[1].payload["points"] != float64(1100) {
 		t.Fatalf("pontos = %+v", pts)
 	}
 	if upd := eventsOf(evs, EventUpdate); len(upd) == 0 || upd[len(upd)-1].payload["palpite"].(map[string]any)["status"] != "resolved" {
@@ -304,15 +307,15 @@ func TestResolvePagaUmaVez(t *testing.T) {
 		}()
 	}
 	wg.Wait()
-	if b, _ := e.st.Points(ctx, "bia"); b != 1300 {
+	if b, _ := e.st.Points(ctx, "bia"); b != 1100 {
 		t.Fatalf("bia = %d", b)
 	}
-	if b, _ := e.st.Points(ctx, "caio"); b != 700 {
+	if b, _ := e.st.Points(ctx, "caio"); b != 900 {
 		t.Fatalf("caio = %d", b)
 	}
 	view, err := e.svc.List(ctx, "call-1", "bia")
 	list := view.Palpites
-	if err != nil || len(list) != 1 || list[0].My == nil || list[0].My.Payout != 400 {
+	if err != nil || len(list) != 1 || list[0].My == nil || list[0].My.Payout != 200 {
 		t.Fatalf("lista = %+v, %v", list, err)
 	}
 }

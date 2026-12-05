@@ -40,22 +40,7 @@ func (s *Service) withMyBets(ctx context.Context, callID, userID string) ([]Palp
 	if err != nil {
 		return nil, err
 	}
-	ids := make([]string, len(list))
-	for i := range list {
-		ids[i] = list[i].ID
-	}
-	mine, err := s.store.MyBets(ctx, userID, ids)
-	if err != nil {
-		return nil, err
-	}
-	out := make([]Palpite, len(list))
-	for i, p := range list {
-		out[i] = withAuto(p)
-		if b, ok := mine[p.ID]; ok {
-			out[i].My = &b
-		}
-	}
-	return out, nil
+	return s.decorate(ctx, list, userID)
 }
 
 // lolSharers: quem transmite na call agora com conta da Riot vinculada (só
