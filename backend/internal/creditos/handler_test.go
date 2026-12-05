@@ -27,6 +27,7 @@ type fakeSource struct {
 	gotUser    string
 	providerOf []string
 	paymentOf  []string
+	gotSeen    []int64
 }
 
 func (f *fakeSource) View(_ context.Context, userID string) (View, error) {

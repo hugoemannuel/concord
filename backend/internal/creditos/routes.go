@@ -17,13 +17,16 @@ func perMinute(n int, message string) gin.HandlerFunc {
 // Routes: saldo, extrato e recarga exigem login; os webhooks não (os
 // provedores chamam), mas só valem com a assinatura certa. Criar recarga,
 // transferir, consultar e os webhooks têm limite por IP. Fora da prévia do
-// time, só GET /creditos responde (desligado); o resto, 404.
+// time, só GET /creditos (desligado) e GET /creditos/presentes/novos (lista
+// vazia: o app pede depois de todo login) respondem; o resto, 404.
 func Routes(router *gin.RouterGroup, h *Handler, authMiddleware gin.HandlerFunc) {
 	router.POST("/creditos/webhook/stripe", perMinute(300, "muitas notificações"), h.StripeWebhook)
 	router.POST("/creditos/webhook/nowpayments", perMinute(300, "muitas notificações"), h.NowPaymentsWebhook)
 	g := router.Group("/creditos", authMiddleware)
 	g.GET("", h.View)
+	g.GET("/presentes/novos", perMinute(60, "muitas consultas, espere um pouco"), h.UnseenGifts)
 	g = g.Group("", h.requireVisible)
+	g.POST("/presentes/vistos", perMinute(60, "muitas consultas, espere um pouco"), h.MarkGiftsSeen)
 	g.GET("/lancamentos", h.Entries)
 	g.GET("/cripto/moedas", perMinute(60, "muitas consultas, espere um pouco"), h.Coins)
 	g.POST("/recargas", perMinute(10, "muitas recargas criadas, espere um pouco"), h.CreateTopUp)

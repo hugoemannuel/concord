@@ -52,8 +52,8 @@ func (f *fakeStore) Transfer(_ context.Context, r TransferRequest) (Transferred,
 		return Transferred{}, ErrInsufficient
 	}
 	out := f.add(Entry{UserID: r.From, Kind: KindTransferOut, AmountCents: -r.Cents, Key: outKey, CounterpartID: r.To, Message: r.Message})
-	f.add(Entry{UserID: r.To, Kind: KindTransferIn, AmountCents: r.Cents, Key: inKey, CounterpartID: r.From, Message: r.Message})
-	return Transferred{Entry: out, FromBalance: f.balances[r.From], ToBalance: f.balances[r.To]}, nil
+	in := f.add(Entry{UserID: r.To, Kind: KindTransferIn, AmountCents: r.Cents, Key: inKey, CounterpartID: r.From, Message: r.Message})
+	return Transferred{Entry: f.withPeer(out), Received: f.withPeer(in), FromBalance: f.balances[r.From], ToBalance: f.balances[r.To]}, nil
 }
 
 // add grava um lançamento e soma no saldo (com f.mu tomado).

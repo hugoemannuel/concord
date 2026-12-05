@@ -187,7 +187,7 @@ func (r *Repository) Balance(ctx context.Context, userID string) (int64, error) 
 const (
 	entryCols = `l.id, l.tipo, l.valor_centavos, COALESCE(l.recarga_id::text, ''), l.chave, l.descricao,
 		COALESCE(r.metodo, ''), COALESCE(l.contraparte_id::text, ''), u.id::text, COALESCE(u.username, ''),
-		COALESCE(u.display_name, ''), l.mensagem, l.criado_em`
+		COALESCE(u.display_name, ''), COALESCE(u.avatar_url, ''), l.mensagem, l.criado_em`
 	entryFrom = ` FROM creditos_lancamentos l
 		LEFT JOIN creditos_recargas r ON r.id = l.recarga_id
 		LEFT JOIN users u ON u.id = l.contraparte_id`
@@ -198,7 +198,7 @@ func scanEntry(row pgx.Row) (Entry, error) {
 	var peerID *string
 	var peer Peer
 	err := row.Scan(&e.ID, &e.Kind, &e.AmountCents, &e.TopUpID, &e.Key, &e.Description, &e.Method, &e.CounterpartID,
-		&peerID, &peer.Username, &peer.DisplayName, &e.Message, &e.CreatedAt)
+		&peerID, &peer.Username, &peer.DisplayName, &peer.AvatarURL, &e.Message, &e.CreatedAt)
 	if peerID != nil {
 		peer.ID = *peerID
 		e.Peer = &peer
