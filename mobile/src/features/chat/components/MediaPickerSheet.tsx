@@ -7,6 +7,7 @@ import type { ServerSticker } from '../api/stickers'
 import { useGifSearch } from '../hooks/useGifSearch'
 import { useServerStickers } from '../hooks/useServerStickers'
 import { EmojisTab } from './EmojisTab'
+import { messageToken } from '../../emojis/lib/customEmojiSections'
 import { GifsTab } from './GifsTab'
 import { StickersTab } from './StickersTab'
 
@@ -73,7 +74,7 @@ export function MediaPickerSheet({ serverId, onSelectEmoji, onSelectGif, onSelec
           style={styles.search}
         />
         <View style={styles.content}>
-          {tab === 'emojis' ? <EmojisTab search={search} onSelect={pick(onSelectEmoji)} /> : null}
+          {tab === 'emojis' ? <EmojisTab search={search} serverId={serverId} onSelect={pick(onSelectEmoji)} onSelectCustom={(e) => pick(onSelectEmoji)(messageToken(e))} /> : null}
           {tab === 'gifs' ? <GifsTab gifs={gifs} loading={loadingGifs} unavailable={gifsUnavailable} onSelect={pick(onSelectGif)} /> : null}
           {tab === 'stickers' ? (
             <StickersTab serverId={serverId} stickers={stickers} loading={loadingStickers} search={search} onSelect={pick(onSelectSticker)} />

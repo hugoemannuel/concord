@@ -1,11 +1,23 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { colors, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
 import { filterEmoteCategories } from '../lib/emotes'
+import { CustomEmojiSections } from '../../emojis/components/CustomEmojiSections'
+import type { PickerEmoji } from '../../emojis/lib/customEmojiSections'
 
-/** Aba "Emojis" do seletor: categorias do desktop, 6 por linha. */
-export function EmojisTab({ search, onSelect }: { search: string; onSelect: (emoji: string) => void }) {
+interface EmojisTabProps {
+  search: string
+  onSelect: (emoji: string) => void
+  /** Emoji personalizado dos meus servidores; sem ele, só os emojis comuns. */
+  onSelectCustom?: (emoji: PickerEmoji) => void
+  /** Servidor atual: os emojis dele vêm primeiro. */
+  serverId?: string | null
+}
+
+/** Aba "Emojis" do seletor: os dos meus servidores e as categorias do desktop, 6 por linha. */
+export function EmojisTab({ search, onSelect, onSelectCustom, serverId }: EmojisTabProps) {
   return (
     <ScrollView contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled">
+      {onSelectCustom ? <CustomEmojiSections serverId={serverId} search={search} onSelect={onSelectCustom} /> : null}
       {filterEmoteCategories(search).map((category) => (
         <View key={category.id}>
           <Text style={styles.category}>{category.name.toUpperCase()}</Text>

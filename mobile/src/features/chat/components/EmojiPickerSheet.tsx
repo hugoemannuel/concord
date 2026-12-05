@@ -3,6 +3,7 @@ import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-nativ
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
 import { EmojisTab } from './EmojisTab'
+import { reactionToken } from '../../emojis/lib/customEmojiSections'
 
 /** Seletor só de emojis (reagir a uma mensagem): a aba Emojis do seletor do chat, numa folha de baixo. */
 export function EmojiPickerSheet({ title, onSelect, onClose }: { title: string; onSelect: (emoji: string) => void; onClose: () => void }) {
@@ -29,6 +30,10 @@ export function EmojiPickerSheet({ title, onSelect, onClose }: { title: string; 
             onSelect={(emoji) => {
               onClose()
               onSelect(emoji)
+            }}
+            onSelectCustom={(emoji) => {
+              onClose()
+              onSelect(reactionToken(emoji.id))
             }}
           />
         </View>
