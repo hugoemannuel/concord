@@ -5,6 +5,7 @@ import { clearCameraTracks, setCameraTrack } from './livekitCamera'
 import { createNativeTracks, releaseNativeTrack } from './releaseNativeTrack'
 import { clearActiveCallStats, setActiveCallStats, type CallStatsReader } from './callStatsSource'
 import { createLiveKitStats } from './livekitStats'
+import { CALL_ROOM_OPTIONS } from './roomOptions'
 import { disableVideoStartBitrate } from './startBitrate'
 
 // Os dois únicos arquivos do app que falam com o SDK do LiveKit (ADR 0023): este e livekitScreen.tsx (que só
@@ -162,7 +163,7 @@ export function createLiveKitMedia(): CallMedia {
   return {
     async connect(url, token) {
       await AudioSession.startAudioSession()
-      const next = new Room()
+      const next = new Room(CALL_ROOM_OPTIONS)
       watch(next)
       room = next
       await next.connect(url, token)
