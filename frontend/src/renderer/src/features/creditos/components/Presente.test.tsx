@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { CreditsEntry, CreditsView, TopUp } from '../api/creditos'
+import { buyBackTo as backTo } from '../lib/transferir'
 import AmigoList from './AmigoList'
 import { CreditosPanel } from './CreditosSection'
 import ExtratoList from './ExtratoList'
-import RecargaDestino from './RecargaDestino'
 import { RecargaStepContent, type RecargaStepProps } from './RecargaModal'
 import { PresenteStepContent, type PresenteStepProps } from './PresenteModal'
 
@@ -33,7 +33,7 @@ const friends = [
 const disabled = (html: string, label: string): boolean =>
   new RegExp(`<button[^>]*disabled=""[^>]*>(?:(?!</button>).)*${label}`, 's').test(html)
 
-describe('CreditosPanel: transferir e presente', () => {
+describe('CreditosPanel: um botão só para presente', () => {
   const panel = (over: Partial<CreditsView> = {}): string =>
     renderToStaticMarkup(
       <CreditosPanel
@@ -42,31 +42,35 @@ describe('CreditosPanel: transferir e presente', () => {
         onAdd={noop}
         onMore={noop}
         onGift={noop}
-        onTransfer={noop}
       />
     )
 
-  it('mostra "Dar de presente" e "Transferir"', () => {
+  it('mostra "Enviar presente" no lugar de "Transferir" e "Dar de presente"', () => {
     const html = panel()
-    expect(html).toContain('Dar de presente')
-    expect(html).toContain('Transferir')
-    expect(disabled(html, 'Transferir')).toBe(false)
-  })
-
-  it('sem saldo para o mínimo, "Transferir" fica desabilitado', () => {
-    expect(disabled(panel({ balance_cents: 50 }), 'Transferir')).toBe(true)
-    expect(disabled(panel({ balance_cents: -400 }), 'Transferir')).toBe(true)
-  })
-
-  it('recarga desligada: sem presente, mas o saldo ainda se transfere', () => {
-    const html = panel({ enabled: false, can_top_up: false })
+    expect(html).toContain('Enviar presente')
+    expect(html).not.toContain('Transferir')
     expect(html).not.toContain('Dar de presente')
-    expect(html).toContain('Transferir')
+    expect(disabled(html, 'Enviar presente')).toBe(false)
+  })
+
+  it('sem saldo, ainda dá para comprar o presente', () => {
+    expect(disabled(panel({ balance_cents: 0 }), 'Enviar presente')).toBe(false)
+  })
+
+  it('recarga desligada: o saldo ainda vira presente', () => {
+    const html = panel({ enabled: false, can_top_up: false })
+    expect(html).not.toContain('Adicionar créditos')
+    expect(disabled(html, 'Enviar presente')).toBe(false)
+  })
+
+  it('sem saldo e sem recarga, desabilitado', () => {
+    const html = panel({ enabled: false, can_top_up: false, balance_cents: 50 })
+    expect(disabled(html, 'Enviar presente')).toBe(true)
   })
 })
 
 describe('ExtratoList com a outra pessoa', () => {
-  it('nome e mensagem', () => {
+  it('presente: nome e mensagem', () => {
     const entry: CreditsEntry = {
       id: 1,
       kind: 'transferencia_recebida',
@@ -78,7 +82,7 @@ describe('ExtratoList com a outra pessoa', () => {
       message: 'valeu pela pizza'
     }
     const html = renderToStaticMarkup(<ExtratoList entries={[entry]} done onMore={noop} />)
-    expect(html).toContain('Transferência de Bia')
+    expect(html).toContain('Presente de Bia')
     expect(html).toContain('valeu pela pizza')
     expect(html).toContain('+R$ 10,00')
   })
@@ -120,7 +124,9 @@ describe('PresenteStepContent', () => {
     busy: false,
     error: null,
     onPick: noop,
-    onReview: noop,
+    onChoose: noop,
+    onOwn: noop,
+    onBuy: noop,
     onBack: noop,
     onSend: noop,
     onClose: noop
@@ -128,14 +134,42 @@ describe('PresenteStepContent', () => {
   const render = (over: Partial<PresenteStepProps>): string =>
     renderToStaticMarkup(<PresenteStepContent {...base} {...over} />)
 
-  it('formulário: amigo, valor, mensagem e saldo', () => {
+  it('formulário: amigo, valor e mensagem', () => {
     const html = render({ friend: bia })
     expect(html).toContain('Quanto você quer enviar?')
     expect(html).toContain('Mensagem (opcional)')
-    expect(html).toContain('Seu saldo: R$ 25,00')
     expect(html).toContain('maxLength="80"')
     expect(html).toContain('Continuar')
     expect(html).toContain('Bia')
+  })
+
+  it('sem amigo, o seletor', () => {
+    expect(render({})).toContain('Escolha um amigo')
+  })
+
+  it('como enviar: as duas formas, com o saldo e o nome do amigo', () => {
+    const html = render({ step: 'pay', friend: bia })
+    expect(html).toContain('Como você quer enviar?')
+    expect(html).toContain('Usar meus créditos')
+    expect(html).toContain('Seu saldo: R$ 25,00')
+    expect(html).toContain('Comprar créditos para Bia')
+    expect(disabled(html, 'Usar meus créditos')).toBe(false)
+    expect(disabled(html, 'Comprar créditos para Bia')).toBe(false)
+    expect(html).toContain('Voltar')
+  })
+
+  it('valor acima do saldo: meus créditos desabilitado com o texto de saldo insuficiente', () => {
+    const html = render({ step: 'pay', friend: bia, amountCents: 3000 })
+    expect(disabled(html, 'Usar meus créditos')).toBe(true)
+    expect(html).toContain('Saldo insuficiente.')
+    expect(disabled(html, 'Comprar créditos para Bia')).toBe(false)
+  })
+
+  it('abaixo de R$ 5: comprar desabilitado com o texto dos limites', () => {
+    const html = render({ step: 'pay', friend: bia, amountCents: 300 })
+    expect(disabled(html, 'Comprar créditos para Bia')).toBe(true)
+    expect(html).toContain('Escolha um valor entre R$ 5 e R$ 1.000.')
+    expect(disabled(html, 'Usar meus créditos')).toBe(false)
   })
 
   it('confirmação: o texto da spec, a mensagem e o "Enviar"', () => {
@@ -157,63 +191,74 @@ describe('PresenteStepContent', () => {
     expect(html).toContain('Saldo insuficiente.')
   })
 
-  it('sucesso', () => {
+  it('sucesso com meus créditos', () => {
     const html = render({ step: 'done', friend: bia })
-    expect(html).toContain('R$ 10,00 enviados para Bia.')
+    expect(html).toContain('Presente enviado para Bia.')
     expect(html).toContain('Fechar')
+  })
+
+  it('comprando: os passos da recarga de presente', () => {
+    expect(render({ step: 'buy', friend: bia, buyContent: <p>passos da recarga</p> })).toContain(
+      'passos da recarga'
+    )
   })
 })
 
-describe('Recarga: para mim ou para um amigo', () => {
-  it('as duas escolhas, a marcada com aria-pressed', () => {
-    const html = renderToStaticMarkup(
-      <RecargaDestino gift={false} giftTo={null} onChoose={noop} onPick={noop} />
-    )
-    expect(html).toContain('Para mim')
-    expect(html).toContain('Para um amigo')
-    expect(html).toMatch(/aria-pressed="true"[^>]*>Para mim/)
-    expect(html).not.toContain('Escolha um amigo')
-  })
+describe('Presente comprado: os passos da recarga', () => {
+  const paid: TopUp = {
+    id: 'r1',
+    provider: 'stripe',
+    amount_cents: 2500,
+    status: 'paid',
+    reason: '',
+    method: 'pix',
+    url: '',
+    expires_at: '2026-12-03T12:30:00Z',
+    created_at: '2026-12-03T12:00:00Z',
+    gift_to: 'u2'
+  }
+  const props: RecargaStepProps = {
+    view,
+    step: 'paid',
+    method: 'stripe',
+    amountCents: 2500,
+    coins: null,
+    topUp: paid,
+    busy: false,
+    error: null,
+    giftName: 'Bia',
+    onMethod: noop,
+    onAmount: noop,
+    onCoin: noop,
+    onReopen: noop,
+    onClose: noop
+  }
 
-  it('para um amigo abre o seletor', () => {
-    const html = renderToStaticMarkup(
-      <RecargaDestino gift giftTo={null} onChoose={noop} onPick={noop} />
-    )
-    expect(html).toMatch(/aria-pressed="true"[^>]*>Para um amigo/)
-    expect(html).toContain('Escolha um amigo')
-  })
-
-  it('presente pago: confirma para quem foi', () => {
-    const paid: TopUp = {
-      id: 'r1',
-      provider: 'stripe',
-      amount_cents: 2500,
-      status: 'paid',
-      reason: '',
-      method: 'pix',
-      url: '',
-      expires_at: '2026-12-03T12:30:00Z',
-      created_at: '2026-12-03T12:00:00Z',
-      gift_to: 'u2'
-    }
-    const props: RecargaStepProps = {
-      view,
-      step: 'paid',
-      method: 'stripe',
-      amountCents: 2500,
-      coins: null,
-      topUp: paid,
-      busy: false,
-      error: null,
-      giftName: 'Bia',
-      onMethod: noop,
-      onAmount: noop,
-      onCoin: noop,
-      onReopen: noop,
-      onClose: noop
-    }
+  it('pago: confirma para quem foi', () => {
     expect(renderToStaticMarkup(<RecargaStepContent {...props} />)).toContain(
       'Presente enviado para Bia.'
     )
+  })
+
+  it('voltar: da moeda à escolha do pagamento (dois provedores); senão, a como enviar', () => {
+    const both = { ...view, providers: { stripe: true, crypto: true } }
+    expect(backTo(both, 'coin')).toBe('method')
+    expect(backTo(both, 'method')).toBe('pay')
+    expect(backTo({ ...view, providers: { stripe: false, crypto: true } }, 'coin')).toBe('pay')
+  })
+
+  it('escolha do pagamento só com os provedores ligados', () => {
+    const html = renderToStaticMarkup(<RecargaStepContent {...props} step="method" topUp={null} />)
+    expect(html).toContain('Pix ou cartão')
+    expect(html).not.toContain('Cripto')
+    const both = renderToStaticMarkup(
+      <RecargaStepContent
+        {...props}
+        step="method"
+        topUp={null}
+        view={{ ...view, providers: { stripe: true, crypto: true } }}
+      />
+    )
+    expect(both).toContain('Cripto')
   })
 })

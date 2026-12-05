@@ -1,12 +1,19 @@
-/** Regras e textos da transferência e do presente (o servidor confere tudo de novo). */
+/**
+ * Regras e textos do presente: enviado do saldo (a transferência do servidor)
+ * ou comprado para o amigo (a recarga de presente). O servidor confere tudo
+ * de novo.
+ */
 import type { CreditsView } from '../api/creditos'
-import { errorMessage, formatBRL } from './creditos'
+import { amountError, blockedMessage, errorMessage, formatBRL } from './creditos'
 
 /** O amigo escolhido (transferência ou presente), com o nome que a tela mostra. */
 export interface PickedFriend {
   id: string
   name: string
 }
+
+/** A mensagem opcional do presente (a mesma regra do servidor). */
+export const MESSAGE_MAX = 80
 
 /** Mínimo de uma transferência quando o servidor ainda não mandou (R$ 1). */
 const DEFAULT_MIN = 100
@@ -33,19 +40,63 @@ export function canTransfer(view: CreditsView): boolean {
   return view.blocked === '' && view.balance_cents >= transferMin(view)
 }
 
+/** "Enviar presente": com saldo para enviar ou com a recarga ligada para comprar. */
+export function canSendGift(view: CreditsView): boolean {
+  return canTransfer(view) || view.can_top_up
+}
+
+/** Erro do valor do presente: só o mínimo (o teto depende de como paga, no passo seguinte). */
+export function giftAmountError(cents: number | null, min: number): string | null {
+  if (cents === null || cents < min) return `O mínimo é ${reais(min)}.`
+  return null
+}
+
+/** Uma forma de pagar o presente: se vale e, se não, por quê. */
+export interface PayOption {
+  enabled: boolean
+  reason: string | null
+}
+
+const option = (reason: string | null): PayOption => ({ enabled: reason === null, reason })
+
+/** "Usar meus créditos": de R$ 1 até o saldo, conta real. */
+function ownReason(view: CreditsView, cents: number): string | null {
+  const invalid = transferAmountError(cents, transferMin(view), view.balance_cents)
+  if (invalid) return invalid
+  return view.blocked ? blockedMessage(view.blocked) : null
+}
+
+/** "Comprar créditos para…": recarga ligada, conta real e os limites da recarga. */
+function buyReason(view: CreditsView, cents: number): string | null {
+  if (!view.enabled) return errorMessage('disabled')
+  if (!view.can_top_up) return blockedMessage(view.blocked) || errorMessage('not_eligible')
+  return amountError(cents, view.min_cents, view.max_cents)
+}
+
+/** As duas formas de enviar um presente desse valor. */
+export function payOptions(view: CreditsView, cents: number): { own: PayOption; buy: PayOption } {
+  return { own: option(ownReason(view, cents)), buy: option(buyReason(view, cents)) }
+}
+
+/**
+ * O "Voltar" da compra do presente: da moeda, à escolha do pagamento (com os
+ * dois provedores); senão, a "Como você quer enviar?".
+ */
+export function buyBackTo(view: CreditsView, step: string): 'method' | 'pay' {
+  const both = view.providers.stripe && view.providers.crypto
+  return step === 'coin' && both ? 'method' : 'pay'
+}
+
+export const PAY_TITLE = 'Como você quer enviar?'
+
+export const buyLabel = (name: string): string => `Comprar créditos para ${name}`
+
 export const confirmText = (cents: number, name: string): string =>
   `Enviar ${formatBRL(cents)} para ${name}? Não dá para desfazer.`
-
-export const sentText = (cents: number, name: string): string =>
-  `${formatBRL(cents)} enviados para ${name}.`
 
 export const balanceText = (cents: number): string => `Seu saldo: ${formatBRL(cents)}`
 
 export const giftSentText = (name: string): string => `Presente enviado para ${name}.`
-
-/** Título da janela de recarga: para mim ou presente. */
-export const recargaTitle = (gift: boolean): string =>
-  gift ? 'Dar de presente' : 'Adicionar créditos'
 
 /** Nome do amigo como a tela mostra: o de exibição, senão o usuário. */
 export function friendName(u: { username: string; display_name?: string }): string {

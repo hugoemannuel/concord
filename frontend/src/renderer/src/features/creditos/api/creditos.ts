@@ -117,6 +117,8 @@ export function createTopUp(input: {
   provider: CreditsProvider
   coin?: string
   gift_to?: string
+  /** Mensagem opcional do presente (até 80 caracteres). */
+  message?: string
 }): Promise<TopUp> {
   return request<TopUp>('/creditos/recargas', { method: 'POST', body: JSON.stringify(input) })
 }

@@ -4,8 +4,18 @@ import { renderToStaticMarkup } from 'react-dom/server'
 // O Modal de verdade usa portal (precisa do DOM): aqui ele só diz se dá
 // para fechar (X, Esc e fundo dependem de onClose).
 vi.mock('../../../shared/ui/Modal', () => ({
-  default: ({ onClose, children }: { onClose?: () => void; children?: React.ReactNode }) => (
-    <div data-closable={String(Boolean(onClose))}>{children}</div>
+  default: ({
+    title,
+    onClose,
+    children
+  }: {
+    title?: string
+    onClose?: () => void
+    children?: React.ReactNode
+  }) => (
+    <div data-closable={String(Boolean(onClose))} data-title={title}>
+      {children}
+    </div>
   )
 }))
 
@@ -36,13 +46,21 @@ const props: PresenteStepProps = {
   busy: false,
   error: null,
   onPick: noop,
-  onReview: noop,
+  onChoose: noop,
+  onOwn: noop,
+  onBuy: noop,
   onBack: noop,
   onSend: noop,
   onClose: noop
 }
 
 describe('PresenteDialog', () => {
+  it('o título é "Enviar presente"', () => {
+    expect(renderToStaticMarkup(<PresenteDialog {...props} />)).toContain(
+      'data-title="Enviar presente"'
+    )
+  })
+
   it('dá para fechar fora do envio', () => {
     expect(renderToStaticMarkup(<PresenteDialog {...props} />)).toContain('data-closable="true"')
   })

@@ -3,13 +3,17 @@ import type { CreditsEntry, CreditsView } from '../api/creditos'
 import { entryLabel, errorMessage } from './creditos'
 import {
   balanceText,
+  buyLabel,
+  canSendGift,
   canTransfer,
   confirmText,
   friendName,
+  giftAmountError,
   giftSentText,
   keyForReview,
   newTransferKey,
-  sentText,
+  payOptions,
+  PAY_TITLE,
   transferAmountError,
   transferErrorMessage,
   transferMin
@@ -76,12 +80,70 @@ describe('canTransfer', () => {
   })
 })
 
+describe('presente: valor do formulário', () => {
+  it('só o mínimo (o teto depende de como paga)', () => {
+    expect(giftAmountError(100, 100)).toBeNull()
+    expect(giftAmountError(500000, 100)).toBeNull()
+    expect(giftAmountError(99, 100)).toBe('O mínimo é R$ 1.')
+    expect(giftAmountError(null, 100)).toBe('O mínimo é R$ 1.')
+  })
+})
+
+describe('presente: como pagar', () => {
+  it('com saldo e recarga ligada, as duas formas valem', () => {
+    expect(payOptions(view, 1000)).toEqual({
+      own: { enabled: true, reason: null },
+      buy: { enabled: true, reason: null }
+    })
+  })
+
+  it('meus créditos: desabilitado sem saldo, com o texto de saldo insuficiente', () => {
+    expect(payOptions(view, 2501).own).toEqual({ enabled: false, reason: 'Saldo insuficiente.' })
+    expect(payOptions({ ...view, balance_cents: -400 }, 100).own.enabled).toBe(false)
+    expect(payOptions(view, 2500).own.enabled).toBe(true)
+  })
+
+  it('meus créditos: conta bloqueada não envia', () => {
+    const own = payOptions({ ...view, blocked: 'email', can_top_up: false }, 1000).own
+    expect(own).toEqual({ enabled: false, reason: 'Confirme seu e-mail para adicionar créditos.' })
+  })
+
+  it('comprar: fora de R$ 5 a R$ 1.000, desabilitado com o texto dos limites', () => {
+    const limits = 'Escolha um valor entre R$ 5 e R$ 1.000.'
+    expect(payOptions(view, 499).buy).toEqual({ enabled: false, reason: limits })
+    expect(payOptions(view, 100001).buy).toEqual({ enabled: false, reason: limits })
+    expect(payOptions(view, 500).buy.enabled).toBe(true)
+    expect(payOptions(view, 100000).buy.enabled).toBe(true)
+  })
+
+  it('comprar: recarga desligada ou conta bloqueada', () => {
+    expect(payOptions({ ...view, enabled: false, can_top_up: false }, 1000).buy).toEqual({
+      enabled: false,
+      reason: 'A recarga está desligada no momento.'
+    })
+    expect(payOptions({ ...view, can_top_up: false, blocked: 'guest' }, 1000).buy).toEqual({
+      enabled: false,
+      reason: 'Contas de convidado não podem adicionar créditos.'
+    })
+  })
+
+  it('o botão "Enviar presente" vale com saldo ou com a recarga ligada', () => {
+    expect(canSendGift(view)).toBe(true)
+    expect(canSendGift({ ...view, balance_cents: 0 })).toBe(true)
+    expect(canSendGift({ ...view, enabled: false, can_top_up: false })).toBe(true)
+    expect(canSendGift({ ...view, balance_cents: 0, enabled: false, can_top_up: false })).toBe(
+      false
+    )
+  })
+})
+
 describe('textos da spec', () => {
   it('confirmação, sucesso, saldo e presente', () => {
     expect(confirmText(1000, 'Bia')).toBe('Enviar R$ 10,00 para Bia? Não dá para desfazer.')
-    expect(sentText(1000, 'Bia')).toBe('R$ 10,00 enviados para Bia.')
     expect(balanceText(2500)).toBe('Seu saldo: R$ 25,00')
     expect(giftSentText('Bia')).toBe('Presente enviado para Bia.')
+    expect(PAY_TITLE).toBe('Como você quer enviar?')
+    expect(buyLabel('Bia')).toBe('Comprar créditos para Bia')
   })
 
   it('nome do amigo: o de exibição, senão o usuário', () => {
@@ -128,10 +190,10 @@ describe('newTransferKey', () => {
 })
 
 describe('extrato com a outra pessoa', () => {
-  it('transferência enviada, recebida e presente', () => {
-    expect(entryLabel(entry({}))).toBe('Transferência para Bia')
+  it('as duas formas de presente leem como presente', () => {
+    expect(entryLabel(entry({}))).toBe('Presente para Bia')
     expect(entryLabel(entry({ kind: 'transferencia_recebida', amount_cents: 1000 }))).toBe(
-      'Transferência de Bia'
+      'Presente de Bia'
     )
     expect(entryLabel(entry({ kind: 'presente', amount_cents: 1000, method: 'pix' }))).toBe(
       'Presente de Bia'
@@ -139,7 +201,7 @@ describe('extrato com a outra pessoa', () => {
   })
 
   it('conta excluída vira "alguém que saiu da Salinha"', () => {
-    expect(entryLabel(entry({ peer: null }))).toBe('Transferência para alguém que saiu da Salinha')
+    expect(entryLabel(entry({ peer: null }))).toBe('Presente para alguém que saiu da Salinha')
     expect(entryLabel(entry({ kind: 'presente', peer: null }))).toBe(
       'Presente de alguém que saiu da Salinha'
     )

@@ -39,19 +39,25 @@ interface CreditosState {
   topUp: TopUp | null
   busy: boolean
   error: string | null
-  /** "Para um amigo": a recarga é presente para giftTo. */
-  gift: boolean
+  /**
+   * Presente comprado ("Enviar presente" → "Comprar créditos para…"): o
+   * amigo que ganha e a mensagem. null = recarga para mim.
+   */
   giftTo: PickedFriend | null
+  giftMessage: string
   load: () => Promise<void>
+  /** "Adicionar créditos": a janela da recarga, só para mim. */
   show: () => void
-  /** "Dar de presente": abre já em "Para um amigo". */
-  showGift: () => void
   hide: () => void
-  /** "Para mim" (false) ou "Para um amigo" (true); trocar esquece o amigo. */
-  chooseGift: (gift: boolean) => void
-  pickGift: (friend: PickedFriend | null) => void
-  /** "Voltar": de novo o primeiro passo, mantendo para quem é. */
+  /**
+   * Compra o presente (o valor já escolhido na janela do presente): com os
+   * dois provedores, vai à escolha do pagamento; só com Pix ou cartão, já
+   * abre o pagamento (no mesmo clique); só com cripto, vai à moeda.
+   */
+  buyGift: (friend: PickedFriend, cents: number, message: string) => void
+  /** "Voltar": de novo o primeiro passo (no presente, mantendo o valor). */
   back: () => void
+  /** Recarga para mim: vai ao valor. Presente: segue para o pagamento. */
   chooseMethod: (method: CreditsProvider) => void
   /** Stripe: já abre o pagamento (no mesmo clique). Cripto: vai escolher a moeda. */
   chooseAmount: (cents: number) => void
@@ -74,7 +80,7 @@ const FLOW = {
   busy: false,
   error: null
 }
-const FOR_ME = { gift: false, giftTo: null }
+const FOR_ME = { giftTo: null, giftMessage: '' }
 const INITIAL = { view: null, entriesDone: true, open: false, ...FLOW, ...FOR_ME }
 
 const PAID: TopUpStatus[] = ['paid', 'refunded', 'disputed']
@@ -96,13 +102,36 @@ function endedMessage(t: TopUp): string | null {
   return null
 }
 
+/** O que a recarga de presente leva a mais (a mensagem só se tiver). */
+function giftFields(
+  giftTo: PickedFriend | null,
+  message: string
+): { gift_to?: string; message?: string } {
+  if (!giftTo) return {}
+  return message ? { gift_to: giftTo.id, message } : { gift_to: giftTo.id }
+}
+
 function failureMessage(err: unknown): string {
   if (!(err instanceof ApiError)) return errorMessage()
   const blocked = blockedMessage((err.body.blocked as CreditsBlocked | undefined) ?? '')
   return err.code === 'not_eligible' && blocked ? blocked : errorMessage(err.code)
 }
 
+/** O método quando a escolha é pulada: Pix ou cartão, senão cripto. */
+const onlyMethod = (view: CreditsView | null): CreditsProvider =>
+  view?.providers.stripe ? 'stripe' : 'nowpayments'
+
 export const useCreditosStore = create<CreditosState>()((set, get) => {
+  /**
+   * De volta ao começo: na recarga para mim, o primeiro passo; no presente,
+   * a escolha do pagamento com o mesmo valor (a moeda e a cobrança saem).
+   */
+  const restart = (error: string | null): void => {
+    const { giftTo, amountCents, view } = get()
+    if (!giftTo) return set({ ...FLOW, ...firstStep(view), error })
+    set({ ...FLOW, step: 'method', method: onlyMethod(view), amountCents, error })
+  }
+
   /** Novo estado da recarga aberta (vindo da consulta ou do WS). */
   const apply = (t: TopUp): void => {
     if (PAID.includes(t.status)) {
@@ -111,7 +140,15 @@ export const useCreditosStore = create<CreditosState>()((set, get) => {
       return
     }
     const ended = endedMessage(t)
-    if (ended) set({ ...FLOW, ...firstStep(get().view), error: ended })
+    if (ended) restart(ended)
+  }
+
+  /** Valor já escolhido: Stripe abre o pagamento (no mesmo clique); cripto vai à moeda. */
+  const pay = (): void => {
+    if (get().method === 'nowpayments') {
+      set({ step: 'coin', coins: null })
+      void loadCoins()
+    } else void get().start()
   }
 
   const waitingFor = (id: string): TopUp | null => {
@@ -152,28 +189,32 @@ export const useCreditosStore = create<CreditosState>()((set, get) => {
     },
 
     show: () => set({ open: true, ...FLOW, ...FOR_ME, ...firstStep(get().view) }),
-    showGift: () =>
-      set({ open: true, ...FLOW, ...firstStep(get().view), gift: true, giftTo: null }),
     hide: () => set({ open: false, ...FLOW, ...FOR_ME }),
 
-    chooseGift: (gift) => set({ gift, giftTo: null, error: null }),
-    pickGift: (giftTo) => set({ giftTo, error: null }),
-    back: () => set({ ...FLOW, ...firstStep(get().view) }),
+    buyGift: (friend, cents, message) => {
+      const view = get().view
+      set({ ...FLOW, giftTo: friend, giftMessage: message, amountCents: cents })
+      const both = Boolean(view?.providers.stripe && view.providers.crypto)
+      if (both) return set({ step: 'method' })
+      set({ method: onlyMethod(view) })
+      pay()
+    },
 
-    chooseMethod: (method) => set({ method, step: 'amount', error: null }),
+    back: () => restart(null),
+
+    chooseMethod: (method) => {
+      if (!get().giftTo) return set({ method, step: 'amount', error: null })
+      set({ method, error: null })
+      pay()
+    },
 
     chooseAmount: (cents) => {
-      // Antes de abrir o pagamento: presente sem amigo não segue.
-      if (get().gift && !get().giftTo) return set({ error: 'Escolha um amigo.' })
       set({ amountCents: cents, error: null })
-      if (get().method === 'nowpayments') {
-        set({ step: 'coin', coins: null })
-        void loadCoins()
-      } else void get().start()
+      pay()
     },
 
     start: async (coin) => {
-      const { method, amountCents, giftTo } = get()
+      const { method, amountCents, giftTo, giftMessage } = get()
       if (method === 'nowpayments' && !coin) return
       // Antes de qualquer await: a aba nasce dentro do clique (pop-up na web).
       const checkout = method === 'stripe' ? prepareCheckout(IS_WEB) : null
@@ -183,7 +224,7 @@ export const useCreditosStore = create<CreditosState>()((set, get) => {
           amount_cents: amountCents,
           provider: method,
           ...(coin ? { coin } : {}),
-          ...(giftTo ? { gift_to: giftTo.id } : {})
+          ...giftFields(giftTo, giftMessage)
         })
         set({ topUp, step: 'waiting', busy: false })
         checkout?.(topUp.url)
