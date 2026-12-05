@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('../../../shared/api/client', () => ({ request: vi.fn() }))
 
 import { request } from '../../../shared/api/client'
-import { createTopUp, fetchCoins, fetchEntries, fetchTopUp } from './creditos'
+import { cancelTopUp, createTopUp, fetchCoins, fetchEntries, fetchTopUp } from './creditos'
 
 beforeEach(() => vi.mocked(request).mockReset())
 
@@ -24,12 +24,20 @@ describe('api de créditos', () => {
 
   it('cria a recarga com o corpo pinado no plano e consulta pelo id', async () => {
     vi.mocked(request).mockResolvedValue({})
-    await createTopUp({ amount_cents: 1000, provider: 'stripe' })
+    await createTopUp({ amount_cents: 1000, method: 'pix' })
     expect(request).toHaveBeenLastCalledWith('/creditos/recargas', {
       method: 'POST',
-      body: JSON.stringify({ amount_cents: 1000, provider: 'stripe' })
+      body: JSON.stringify({ amount_cents: 1000, method: 'pix' })
     })
     await fetchTopUp('a/b')
     expect(request).toHaveBeenLastCalledWith('/creditos/recargas/a%2Fb')
+  })
+
+  it('cancela a recarga pelo id', async () => {
+    vi.mocked(request).mockResolvedValue({})
+    await cancelTopUp('a/b')
+    expect(request).toHaveBeenLastCalledWith('/creditos/recargas/a%2Fb/cancelar', {
+      method: 'POST'
+    })
   })
 })

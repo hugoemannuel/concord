@@ -125,7 +125,7 @@ export function blockedMessage(b: CreditsBlocked): string {
 const ERRORS: Record<string, string> = {
   invalid_amount: 'Escolha um valor entre R$ 5 e R$ 1.000.',
   too_many_pending:
-    'Você já tem 3 recargas esperando pagamento. Pague uma ou espere elas vencerem.',
+    'Você já tem 3 pagamentos pendentes. Veja em Pagamentos pendentes: continue ou cancele um deles.',
   below_minimum: 'Esse valor está abaixo do mínimo dessa moeda.',
   invalid_coin: 'Escolha uma das moedas da lista.',
   not_eligible: 'Sua conta ainda não pode adicionar créditos.',

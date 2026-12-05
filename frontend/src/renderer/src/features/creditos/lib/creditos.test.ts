@@ -113,7 +113,9 @@ describe('blockedMessage', () => {
 describe('errorMessage', () => {
   it('traduz o código do servidor', () => {
     expect(errorMessage('invalid_amount')).toBe('Escolha um valor entre R$ 5 e R$ 1.000.')
-    expect(errorMessage('too_many_pending')).toContain('3 recargas')
+    expect(errorMessage('too_many_pending')).toBe(
+      'Você já tem 3 pagamentos pendentes. Veja em Pagamentos pendentes: continue ou cancele um deles.'
+    )
   })
   it('sem código conhecido, um texto genérico', () => {
     expect(errorMessage(undefined)).toBe(errorMessage('qualquer'))

@@ -5,6 +5,7 @@
  */
 import type { CreditsView } from '../api/creditos'
 import { amountError, blockedMessage, errorMessage, formatBRL } from './creditos'
+import { methodOptions } from './metodos'
 
 /** O amigo escolhido (transferência ou presente), com o nome que a tela mostra. */
 export interface PickedFriend {
@@ -79,12 +80,13 @@ export function payOptions(view: CreditsView, cents: number): { own: PayOption; 
 }
 
 /**
- * O "Voltar" da compra do presente: da moeda, à escolha do pagamento (com os
- * dois provedores); senão, a "Como você quer enviar?".
+ * O "Voltar" da compra do presente: da espera (a recarga segue pendente) e
+ * da moeda com mais de um meio, à escolha do pagamento; senão, a "Como você
+ * quer enviar?".
  */
 export function buyBackTo(view: CreditsView, step: string): 'method' | 'pay' {
-  const both = view.providers.stripe && view.providers.crypto
-  return step === 'coin' && both ? 'method' : 'pay'
+  if (step === 'waiting') return 'method'
+  return step === 'coin' && methodOptions(view.providers).length > 1 ? 'method' : 'pay'
 }
 
 export const PAY_TITLE = 'Como você quer enviar?'

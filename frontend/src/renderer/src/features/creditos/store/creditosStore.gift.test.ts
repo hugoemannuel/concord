@@ -89,61 +89,69 @@ describe('creditosStore: presente comprado', () => {
     expect(createTopUp).not.toHaveBeenCalled()
   })
 
-  it('Pix ou cartão: já abre o pagamento com o amigo e a mensagem', async () => {
+  it('Cartão: já abre o pagamento com o amigo e a mensagem', async () => {
     st().buyGift(bia, 2500, 'valeu')
-    st().chooseMethod('stripe')
+    st().chooseMethod('card')
     expect(prepareCheckout).toHaveBeenCalled()
     await vi.waitFor(() => expect(st().step).toBe('waiting'))
     expect(createTopUp).toHaveBeenCalledWith({
       amount_cents: 2500,
-      provider: 'stripe',
+      method: 'card',
       gift_to: 'u2',
       message: 'valeu'
     })
   })
 
+  it('Pix: cria o pagamento no app com o amigo, sem abrir aba', async () => {
+    st().buyGift(bia, 2500, '')
+    st().chooseMethod('pix')
+    await vi.waitFor(() => expect(st().step).toBe('waiting'))
+    expect(prepareCheckout).not.toHaveBeenCalled()
+    expect(createTopUp).toHaveBeenCalledWith({ amount_cents: 2500, method: 'pix', gift_to: 'u2' })
+  })
+
   it('cripto: escolhe a moeda e a recarga leva o amigo', async () => {
     st().buyGift(bia, 2500, '')
-    st().chooseMethod('nowpayments')
+    st().chooseMethod('crypto')
     expect(st().step).toBe('coin')
     await st().start('usdtbsc')
     expect(createTopUp).toHaveBeenCalledWith({
       amount_cents: 2500,
-      provider: 'nowpayments',
+      method: 'crypto',
       coin: 'usdtbsc',
       gift_to: 'u2'
     })
   })
 
-  it('só com Pix ou cartão, comprar já abre o pagamento (no mesmo clique)', async () => {
+  it('só com o Stripe, comprar vai à escolha entre Pix e Cartão', async () => {
     await loadWith({ ...view, providers: { stripe: true, crypto: false } })
     st().buyGift(bia, 1000, '')
-    expect(prepareCheckout).toHaveBeenCalled()
-    await vi.waitFor(() => expect(st().step).toBe('waiting'))
-    expect(createTopUp).toHaveBeenCalledWith({
-      amount_cents: 1000,
-      provider: 'stripe',
-      gift_to: 'u2'
-    })
+    expect(st()).toMatchObject({ step: 'method', amountCents: 1000, giftTo: bia })
+    expect(createTopUp).not.toHaveBeenCalled()
   })
 
   it('só com cripto, comprar vai direto à moeda', () => {
     return loadWith({ ...view, providers: { stripe: false, crypto: true } }).then(() => {
       st().buyGift(bia, 1000, '')
-      expect(st()).toMatchObject({ step: 'coin', method: 'nowpayments', amountCents: 1000 })
+      expect(st()).toMatchObject({ step: 'coin', method: 'crypto', amountCents: 1000 })
     })
   })
 
   it('voltar da moeda mantém o valor e o amigo', () => {
     st().buyGift(bia, 2500, 'valeu')
-    st().chooseMethod('nowpayments')
+    st().chooseMethod('crypto')
     st().back()
-    expect(st()).toMatchObject({ step: 'method', amountCents: 2500, giftTo: bia, giftMessage: 'valeu' })
+    expect(st()).toMatchObject({
+      step: 'method',
+      amountCents: 2500,
+      giftTo: bia,
+      giftMessage: 'valeu'
+    })
   })
 
   it('pagamento que venceu volta à escolha do pagamento sem perder o presente', async () => {
     st().buyGift(bia, 2500, 'valeu')
-    st().chooseMethod('stripe')
+    st().chooseMethod('card')
     await vi.waitFor(() => expect(st().step).toBe('waiting'))
     st().handleWsEvent({ type: CREDITS_TOPUP, payload: { id: 'r1', status: 'expired' } })
     expect(st()).toMatchObject({

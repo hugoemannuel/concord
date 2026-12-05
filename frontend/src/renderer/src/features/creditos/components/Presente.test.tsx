@@ -220,7 +220,7 @@ describe('Presente comprado: os passos da recarga', () => {
   const props: RecargaStepProps = {
     view,
     step: 'paid',
-    method: 'stripe',
+    method: 'card',
     amountCents: 2500,
     coins: null,
     topUp: paid,
@@ -245,11 +245,14 @@ describe('Presente comprado: os passos da recarga', () => {
     expect(backTo(both, 'coin')).toBe('method')
     expect(backTo(both, 'method')).toBe('pay')
     expect(backTo({ ...view, providers: { stripe: false, crypto: true } }, 'coin')).toBe('pay')
+    // Da espera, de novo a escolha do pagamento (a recarga segue pendente na lista).
+    expect(backTo(view, 'waiting')).toBe('method')
   })
 
   it('escolha do pagamento só com os provedores ligados', () => {
     const html = renderToStaticMarkup(<RecargaStepContent {...props} step="method" topUp={null} />)
-    expect(html).toContain('Pix ou cartão')
+    expect(html).toContain('>Pix<')
+    expect(html).toContain('>Cartão<')
     expect(html).not.toContain('Cripto')
     const both = renderToStaticMarkup(
       <RecargaStepContent

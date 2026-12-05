@@ -2,16 +2,21 @@ import Button from '../../../shared/ui/Button'
 import Spinner from '../../../shared/ui/Spinner'
 import type { Coin, TopUp } from '../api/creditos'
 import RecargaCriptoStep from './RecargaCriptoStep'
+import RecargaPixStep from './RecargaPixStep'
 
 interface Props {
   topUp: TopUp
   coins: Coin[] | null
   onReopen(): void
-  onCancel(): void
 }
 
-/** Esperando o pagamento: muda sozinho para "recebido" (WS ou consulta a cada 5 s). */
-function RecargaAguardandoStep({ topUp, coins, onReopen, onCancel }: Props): React.JSX.Element {
+/**
+ * Esperando o pagamento: Pix dentro do app, cripto ou a página do Stripe
+ * (cartão). Muda sozinho para "recebido" (WS ou consulta a cada 5 s). O
+ * "Voltar" (a recarga segue pendente) fica com a janela.
+ */
+function RecargaAguardandoStep({ topUp, coins, onReopen }: Props): React.JSX.Element {
+  if (topUp.pix) return <RecargaPixStep topUp={topUp} onReopen={onReopen} />
   if (topUp.pay)
     return <RecargaCriptoStep pay={topUp.pay} url={topUp.url} coins={coins} onReopen={onReopen} />
   return (
@@ -23,14 +28,9 @@ function RecargaAguardandoStep({ topUp, coins, onReopen, onCancel }: Props): Rea
           aparece aqui.
         </p>
       </div>
-      <div className="flex flex-col gap-2 sm:flex-row-reverse">
-        <Button size="lg" className="w-full sm:w-auto" onClick={onReopen}>
-          Abrir de novo
-        </Button>
-        <Button variant="ghost" size="lg" className="w-full sm:w-auto" onClick={onCancel}>
-          Cancelar
-        </Button>
-      </div>
+      <Button size="lg" className="w-full sm:w-auto sm:self-end" onClick={onReopen}>
+        Abrir de novo
+      </Button>
     </div>
   )
 }

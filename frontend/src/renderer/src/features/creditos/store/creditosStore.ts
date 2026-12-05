@@ -13,13 +13,14 @@ import {
   fetchTopUp,
   type Coin,
   type CreditsBlocked,
-  type CreditsProvider,
   type CreditsView,
+  type PayMethod,
   type TopUp,
   type TopUpReason,
   type TopUpStatus
 } from '../api/creditos'
 import { blockedMessage, errorMessage, EXPIRED_MESSAGE, PARTIAL_MESSAGE } from '../lib/creditos'
+import { methodOptions, topUpMethod } from '../lib/metodos'
 import { prepareCheckout } from '../lib/openCheckout'
 import type { PickedFriend } from '../lib/transferir'
 
@@ -32,11 +33,13 @@ interface CreditosState {
   entriesDone: boolean
   open: boolean
   step: RecargaStep
-  method: CreditsProvider
+  method: PayMethod
   amountCents: number
   /** Moedas da cripto; null enquanto não chegaram. */
   coins: Coin[] | null
   topUp: TopUp | null
+  /** A espera foi reaberta pela lista de pendentes ("Voltar" fecha a janela). */
+  resumed: boolean
   busy: boolean
   error: string | null
   /**
@@ -50,17 +53,22 @@ interface CreditosState {
   show: () => void
   hide: () => void
   /**
-   * Compra o presente (o valor já escolhido na janela do presente): com os
-   * dois provedores, vai à escolha do pagamento; só com Pix ou cartão, já
-   * abre o pagamento (no mesmo clique); só com cripto, vai à moeda.
+   * Compra o presente (o valor já escolhido na janela do presente): com
+   * mais de um meio, vai à escolha do pagamento; só com cripto, vai à moeda.
    */
   buyGift: (friend: PickedFriend, cents: number, message: string) => void
-  /** "Voltar": de novo o primeiro passo (no presente, mantendo o valor). */
+  /**
+   * "Voltar": de novo o primeiro passo (no presente, mantendo o valor). Da
+   * espera, a recarga segue pendente (a lista a mostra); reaberta pela
+   * lista, fecha a janela.
+   */
   back: () => void
   /** Recarga para mim: vai ao valor. Presente: segue para o pagamento. */
-  chooseMethod: (method: CreditsProvider) => void
-  /** Stripe: já abre o pagamento (no mesmo clique). Cripto: vai escolher a moeda. */
+  chooseMethod: (method: PayMethod) => void
+  /** Pix e cartão: já cria o pagamento (no mesmo clique). Cripto: vai escolher a moeda. */
   chooseAmount: (cents: number) => void
+  /** "Continuar" na lista de pendentes: a espera daquela recarga, como estava. */
+  resume: (t: TopUp) => void
   start: (coin?: string) => Promise<void>
   /** Abre de novo a página da recarga (no clique, então não é bloqueado). */
   reopen: () => void
@@ -73,10 +81,11 @@ interface CreditosState {
 
 const FLOW = {
   step: 'method' as RecargaStep,
-  method: 'stripe' as CreditsProvider,
+  method: 'pix' as PayMethod,
   amountCents: 0,
   coins: null,
   topUp: null,
+  resumed: false,
   busy: false,
   error: null
 }
@@ -85,18 +94,25 @@ const INITIAL = { view: null, entriesDone: true, open: false, ...FLOW, ...FOR_ME
 
 const PAID: TopUpStatus[] = ['paid', 'refunded', 'disputed']
 
-/** Primeiro passo: com um provedor só, pula a escolha do método. */
+/** Os meios ligados (Pix e Cartão com o Stripe, Cripto com a NOWPayments). */
+const optionsOf = (view: CreditsView | null): PayMethod[] =>
+  view ? methodOptions(view.providers) : []
+
+/** O meio quando a escolha é pulada (um meio só): o primeiro ligado. */
+const onlyMethod = (view: CreditsView | null): PayMethod => optionsOf(view)[0] ?? 'pix'
+
+/** Primeiro passo: com um meio só (só cripto), pula a escolha. */
 function firstStep(view: CreditsView | null): Pick<CreditosState, 'step' | 'method'> {
-  const both = Boolean(view?.providers.stripe && view.providers.crypto)
-  if (both) return { step: 'method', method: 'stripe' }
-  return {
-    step: 'amount',
-    method: view?.providers.crypto && !view.providers.stripe ? 'nowpayments' : 'stripe'
-  }
+  if (optionsOf(view).length > 1) return { step: 'method', method: 'pix' }
+  return { step: 'amount', method: onlyMethod(view) }
 }
 
-/** Texto de quando a recarga acabou sem pagar; null se ainda não acabou. */
+/**
+ * Texto de quando a recarga acabou sem pagar ("" = acabou sem aviso: a
+ * pessoa cancelou); null se ainda não acabou.
+ */
 function endedMessage(t: TopUp): string | null {
+  if (t.status === 'expired' && t.reason === 'canceled') return ''
   if (t.status === 'failed' && t.reason === 'partial') return PARTIAL_MESSAGE
   if (t.status === 'expired' || t.status === 'failed') return EXPIRED_MESSAGE
   return null
@@ -117,10 +133,6 @@ function failureMessage(err: unknown): string {
   return err.code === 'not_eligible' && blocked ? blocked : errorMessage(err.code)
 }
 
-/** O método quando a escolha é pulada: Pix ou cartão, senão cripto. */
-const onlyMethod = (view: CreditsView | null): CreditsProvider =>
-  view?.providers.stripe ? 'stripe' : 'nowpayments'
-
 export const useCreditosStore = create<CreditosState>()((set, get) => {
   /**
    * De volta ao começo: na recarga para mim, o primeiro passo; no presente,
@@ -140,12 +152,12 @@ export const useCreditosStore = create<CreditosState>()((set, get) => {
       return
     }
     const ended = endedMessage(t)
-    if (ended) restart(ended)
+    if (ended !== null) restart(ended || null)
   }
 
-  /** Valor já escolhido: Stripe abre o pagamento (no mesmo clique); cripto vai à moeda. */
+  /** Valor já escolhido: Pix e cartão criam o pagamento (no mesmo clique); cripto vai à moeda. */
   const pay = (): void => {
-    if (get().method === 'nowpayments') {
+    if (get().method === 'crypto') {
       set({ step: 'coin', coins: null })
       void loadCoins()
     } else void get().start()
@@ -194,13 +206,35 @@ export const useCreditosStore = create<CreditosState>()((set, get) => {
     buyGift: (friend, cents, message) => {
       const view = get().view
       set({ ...FLOW, giftTo: friend, giftMessage: message, amountCents: cents })
-      const both = Boolean(view?.providers.stripe && view.providers.crypto)
-      if (both) return set({ step: 'method' })
+      if (optionsOf(view).length > 1) return set({ step: 'method' })
       set({ method: onlyMethod(view) })
       pay()
     },
 
-    back: () => restart(null),
+    back: () => {
+      const { step, resumed } = get()
+      if (step === 'waiting') void get().load()
+      if (step === 'waiting' && resumed) return get().hide()
+      restart(null)
+    },
+
+    resume: (t) => {
+      const method = topUpMethod(t) ?? 'card'
+      const giftTo = t.gift_to ? { id: t.gift_to, name: t.gift_to_name ?? '' } : null
+      set({
+        open: true,
+        ...FLOW,
+        ...FOR_ME,
+        step: 'waiting',
+        topUp: t,
+        method,
+        giftTo,
+        resumed: true
+      })
+      // A página do Stripe abre no próprio clique (não é bloqueada como pop-up).
+      if (method === 'card' && t.url) window.open(t.url, '_blank')
+      if (method === 'crypto') void loadCoins()
+    },
 
     chooseMethod: (method) => {
       if (!get().giftTo) return set({ method, step: 'amount', error: null })
@@ -215,14 +249,15 @@ export const useCreditosStore = create<CreditosState>()((set, get) => {
 
     start: async (coin) => {
       const { method, amountCents, giftTo, giftMessage } = get()
-      if (method === 'nowpayments' && !coin) return
+      if (method === 'crypto' && !coin) return
       // Antes de qualquer await: a aba nasce dentro do clique (pop-up na web).
-      const checkout = method === 'stripe' ? prepareCheckout(IS_WEB) : null
+      // O Pix fica dentro do app: não abre aba.
+      const checkout = method === 'card' ? prepareCheckout(IS_WEB) : null
       set({ busy: true, error: null })
       try {
         const topUp = await createTopUp({
           amount_cents: amountCents,
-          provider: method,
+          method,
           ...(coin ? { coin } : {}),
           ...giftFields(giftTo, giftMessage)
         })
@@ -270,6 +305,8 @@ export const useCreditosStore = create<CreditosState>()((set, get) => {
         const p = e.payload as { id: string; status: TopUpStatus; reason?: TopUpReason }
         const topUp = waitingFor(p.id)
         if (topUp) apply({ ...topUp, status: p.status, reason: p.reason ?? '' })
+        // Uma da lista de pendentes mudou (paga, vencida, cancelada noutro aparelho).
+        else if (get().view?.pending.some((t) => t.id === p.id)) void get().load()
       } else if (e.type === CREDITS_BALANCE) {
         const p = e.payload as { balance_cents: number }
         if (!get().view) return void get().load()

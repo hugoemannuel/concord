@@ -20,10 +20,10 @@ describe('api de transferência e presente', () => {
 
   it('a recarga de presente leva o gift_to', async () => {
     vi.mocked(request).mockResolvedValue({})
-    await createTopUp({ amount_cents: 1000, provider: 'stripe', gift_to: 'u2' })
+    await createTopUp({ amount_cents: 1000, method: 'card', gift_to: 'u2' })
     expect(request).toHaveBeenLastCalledWith('/creditos/recargas', {
       method: 'POST',
-      body: JSON.stringify({ amount_cents: 1000, provider: 'stripe', gift_to: 'u2' })
+      body: JSON.stringify({ amount_cents: 1000, method: 'card', gift_to: 'u2' })
     })
   })
 })

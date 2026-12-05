@@ -1,16 +1,15 @@
-import type { CreditsProvider, CreditsView } from '../api/creditos'
-
-const OPTIONS: { id: CreditsProvider; label: string; on: keyof CreditsView['providers'] }[] = [
-  { id: 'stripe', label: 'Pix ou cartão', on: 'stripe' },
-  { id: 'nowpayments', label: 'Cripto', on: 'crypto' }
-]
+import type { CreditsView, PayMethod } from '../api/creditos'
+import { METHOD_LABEL, methodOptions } from '../lib/metodos'
 
 const ALL: CreditsView['providers'] = { stripe: true, crypto: true }
 
+/** Colunas da escolha a partir do celular deitado (literais, para o Tailwind achar). */
+const COLS: Record<number, string> = { 2: 'sm:grid-cols-2', 3: 'sm:grid-cols-3' }
+
 /**
- * A escolha do pagamento: Pix ou cartão × Cripto, só os provedores ligados.
- * A recarga que expira volta para cá, então o aviso aparece aqui também (no
- * presente comprado, mesmo com um provedor só).
+ * A escolha do pagamento: Pix, Cartão e Cripto, só os dos provedores
+ * ligados. A recarga que expira volta para cá, então o aviso aparece aqui
+ * também (no presente comprado, mesmo com um meio só).
  */
 function RecargaMetodoStep({
   error,
@@ -19,20 +18,20 @@ function RecargaMetodoStep({
 }: {
   error?: string | null
   providers?: CreditsView['providers']
-  onChoose(method: CreditsProvider): void
+  onChoose(method: PayMethod): void
 }): React.JSX.Element {
-  const options = OPTIONS.filter((o) => providers[o.on])
+  const options = methodOptions(providers)
   return (
     <div className="flex flex-col gap-3">
-      <div className={`grid grid-cols-1 gap-2 ${options.length > 1 ? 'sm:grid-cols-2' : ''}`}>
-        {options.map((o) => (
+      <div className={`grid grid-cols-1 gap-2 ${COLS[options.length] ?? ''}`}>
+        {options.map((m) => (
           <button
-            key={o.id}
+            key={m}
             type="button"
-            onClick={() => onChoose(o.id)}
+            onClick={() => onChoose(m)}
             className="focus-ring min-h-14 cursor-pointer rounded-lg border border-subtle bg-fg/5 px-4 text-ds-md font-semibold text-strong transition-colors hover:bg-fg/10"
           >
-            {o.label}
+            {METHOD_LABEL[m]}
           </button>
         ))}
       </div>

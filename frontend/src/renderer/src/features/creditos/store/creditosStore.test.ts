@@ -9,6 +9,9 @@ vi.mock('../api/creditos', async (orig) => ({
   fetchTopUp: vi.fn()
 }))
 
+const LIMIT =
+  'Você já tem 3 pagamentos pendentes. Veja em Pagamentos pendentes: continue ou cancele um deles.'
+
 const checkout = vi.hoisted(() => ({ go: vi.fn(), cancel: vi.fn() }))
 vi.mock('../lib/openCheckout', () => ({
   prepareCheckout: vi.fn(() => Object.assign(checkout.go, { cancel: checkout.cancel }))
@@ -79,6 +82,7 @@ beforeEach(() => {
 const startStripe = async (): Promise<void> => {
   await st().load()
   st().show()
+  st().chooseMethod('card')
   st().chooseAmount(2500)
   await vi.waitFor(() => expect(st().step).toBe('waiting'))
 }
@@ -96,12 +100,14 @@ describe('creditosStore', () => {
     expect(st().view).toEqual(view)
   })
 
-  it('show com um provedor pula a escolha do método', async () => {
+  it('show só com o Stripe começa na escolha entre Pix e Cartão', async () => {
     await st().load()
     st().show()
     expect(st().open).toBe(true)
+    expect(st().step).toBe('method')
+    st().chooseMethod('pix')
     expect(st().step).toBe('amount')
-    expect(st().method).toBe('stripe')
+    expect(st().method).toBe('pix')
   })
 
   it('show só com cripto começa no valor, com cripto', async () => {
@@ -112,7 +118,7 @@ describe('creditosStore', () => {
     await st().load()
     st().show()
     expect(st().step).toBe('amount')
-    expect(st().method).toBe('nowpayments')
+    expect(st().method).toBe('crypto')
   })
 
   it('show com dois provedores começa no método', async () => {
@@ -123,14 +129,32 @@ describe('creditosStore', () => {
     await st().load()
     st().show()
     expect(st().step).toBe('method')
-    st().chooseMethod('nowpayments')
+    st().chooseMethod('crypto')
     expect(st().step).toBe('amount')
-    expect(st().method).toBe('nowpayments')
+    expect(st().method).toBe('crypto')
   })
 
-  it('Stripe: prepara a aba antes de chamar a API e vai para a espera', async () => {
+  it('Pix: cria o pagamento no app, sem abrir aba, e vai para a espera com o QR', async () => {
+    const pix = {
+      ...topUp,
+      provider: 'stripe_pix' as const,
+      method: 'pix',
+      pix: { code: '000201pix', qr: 'data:image/png;base64,iVBORw0KGgo=' }
+    }
+    vi.mocked(createTopUp).mockResolvedValue(pix)
+    await st().load()
+    st().show()
+    st().chooseMethod('pix')
+    st().chooseAmount(2500)
+    await vi.waitFor(() => expect(st().step).toBe('waiting'))
+    expect(createTopUp).toHaveBeenCalledWith({ amount_cents: 2500, method: 'pix' })
+    expect(prepareCheckout).not.toHaveBeenCalled()
+    expect(st().topUp).toEqual(pix)
+  })
+
+  it('Cartão: prepara a aba antes de chamar a API e vai para a espera', async () => {
     await startStripe()
-    expect(createTopUp).toHaveBeenCalledWith({ amount_cents: 2500, provider: 'stripe' })
+    expect(createTopUp).toHaveBeenCalledWith({ amount_cents: 2500, method: 'card' })
     const prepared = vi.mocked(prepareCheckout).mock.invocationCallOrder[0]
     const created = vi.mocked(createTopUp).mock.invocationCallOrder[0]
     expect(prepared).toBeLessThan(created)
@@ -143,12 +167,11 @@ describe('creditosStore', () => {
     vi.mocked(createTopUp).mockRejectedValue(new ApiError(429, 'x', 'too_many_pending'))
     await st().load()
     st().show()
+    st().chooseMethod('card')
     await st().start()
     expect(st().step).toBe('amount')
     expect(st().busy).toBe(false)
-    expect(st().error).toBe(
-      'Você já tem 3 recargas esperando pagamento. Pague uma ou espere elas vencerem.'
-    )
+    expect(st().error).toBe(LIMIT)
     expect(checkout.cancel).toHaveBeenCalled()
     expect(checkout.go).not.toHaveBeenCalled()
   })
@@ -183,7 +206,7 @@ describe('creditosStore', () => {
     await st().start('usdtbsc')
     expect(createTopUp).toHaveBeenCalledWith({
       amount_cents: 2500,
-      provider: 'nowpayments',
+      method: 'crypto',
       coin: 'usdtbsc'
     })
     expect(prepareCheckout).not.toHaveBeenCalled()
@@ -209,7 +232,7 @@ describe('creditosStore', () => {
     await startStripe()
     vi.mocked(fetchTopUp).mockResolvedValue({ ...topUp, status: 'expired' })
     await st().poll()
-    expect(st().step).toBe('amount')
+    expect(st().step).toBe('method')
     expect(st().topUp).toBeNull()
     expect(st().error).toBe('O prazo desse pagamento acabou. É só gerar outro.')
   })
@@ -304,5 +327,82 @@ describe('creditosStore', () => {
     expect(st().topUp).toBeNull()
     expect(st().error).toBeNull()
     expect(st().view).toEqual(view)
+  })
+
+  const pixPending: TopUp = {
+    ...topUp,
+    id: 'p1',
+    provider: 'stripe_pix',
+    method: 'pix',
+    url: 'https://payments.stripe.com/qr/instructions/x',
+    pix: { code: '000201pix', qr: 'data:image/png;base64,iVBORw0KGgo=' }
+  }
+
+  it('Continuar no Pix reabre a espera com o mesmo QR, sem abrir aba', async () => {
+    const open = vi.fn()
+    vi.stubGlobal('window', { open })
+    await st().load()
+    st().resume(pixPending)
+    expect(st()).toMatchObject({ open: true, step: 'waiting', topUp: pixPending, method: 'pix' })
+    expect(st().topUp?.pix?.qr).toBe(pixPending.pix?.qr)
+    expect(open).not.toHaveBeenCalled()
+    vi.unstubAllGlobals()
+  })
+
+  it('Continuar no cartão abre de novo a página do Stripe (no clique)', () => {
+    const open = vi.fn()
+    vi.stubGlobal('window', { open })
+    const card = { ...topUp, id: 'c1', method: 'card' }
+    st().resume(card)
+    expect(st()).toMatchObject({ step: 'waiting', topUp: card, method: 'card' })
+    expect(open).toHaveBeenCalledWith(card.url, '_blank')
+    vi.unstubAllGlobals()
+  })
+
+  it('Continuar na cripto carrega as moedas (nome e rede)', async () => {
+    const coins = [{ code: 'usdtbsc', label: 'USDT', network: 'BSC', min_cents: 300 }]
+    vi.mocked(fetchCoins).mockResolvedValue(coins)
+    st().resume({ ...topUp, provider: 'nowpayments', method: 'crypto' })
+    expect(st().method).toBe('crypto')
+    await vi.waitFor(() => expect(st().coins).toEqual(coins))
+  })
+
+  it('Continuar num presente lembra para quem é', () => {
+    st().resume({ ...pixPending, gift_to: 'u2', gift_to_name: 'Ana' })
+    expect(st().giftTo).toEqual({ id: 'u2', name: 'Ana' })
+  })
+
+  it('Voltar da espera mantém a recarga pendente e atualiza a lista', async () => {
+    await startStripe()
+    vi.mocked(fetchCredits).mockClear()
+    st().back()
+    expect(st()).toMatchObject({ open: true, step: 'method', topUp: null })
+    expect(fetchCredits).toHaveBeenCalled()
+  })
+
+  it('Voltar da espera reaberta pela lista fecha a janela', async () => {
+    await st().load()
+    st().resume(pixPending)
+    vi.mocked(fetchCredits).mockClear()
+    st().back()
+    expect(st().open).toBe(false)
+    expect(fetchCredits).toHaveBeenCalled()
+  })
+
+  it('creditos:recarga de uma pendente da lista atualiza a lista', async () => {
+    vi.mocked(fetchCredits).mockResolvedValue({ ...view, pending: [pixPending] })
+    await st().load()
+    vi.mocked(fetchCredits).mockClear()
+    st().handleWsEvent({ type: 'creditos:recarga', payload: { id: 'p1', status: 'paid' } })
+    expect(fetchCredits).toHaveBeenCalled()
+  })
+
+  it('recarga cancelada (em outro aparelho) volta ao começo sem aviso', async () => {
+    await startStripe()
+    st().handleWsEvent({
+      type: 'creditos:recarga',
+      payload: { id: 'r1', status: 'expired', reason: 'canceled' }
+    })
+    expect(st()).toMatchObject({ step: 'method', topUp: null, error: null })
   })
 })

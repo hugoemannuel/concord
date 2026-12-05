@@ -8,6 +8,7 @@ import { canSendGift } from '../lib/transferir'
 import { useCreditosStore } from '../store/creditosStore'
 import { usePresenteStore } from '../store/presenteStore'
 import ExtratoList from './ExtratoList'
+import PagamentosPendentes from './PagamentosPendentes'
 import RecargaModal from './RecargaModal'
 import PresenteModal from './PresenteModal'
 
@@ -21,15 +22,21 @@ interface PanelProps {
    * para o amigo (com a recarga ligada).
    */
   onGift?(): void
+  /** "Pagamentos pendentes" (entre o saldo e o extrato). */
+  pending?: React.ReactNode
 }
 
-/** Saldo e botões (lado a lado em tela larga), o aviso de saldo negativo e o extrato. */
+/**
+ * Saldo e botões (lado a lado em tela larga), o aviso de saldo negativo, os
+ * pagamentos pendentes e o extrato.
+ */
 export function CreditosPanel({
   view,
   entriesDone,
   onAdd,
   onMore,
-  onGift
+  onGift,
+  pending
 }: PanelProps): React.JSX.Element {
   const blocked = view.can_top_up ? '' : blockedMessage(view.blocked)
   return (
@@ -77,6 +84,7 @@ export function CreditosPanel({
           Seu saldo ficou negativo por causa de um estorno. Ele volta ao normal na próxima recarga.
         </p>
       )}
+      {pending}
       <section className="flex flex-col gap-2">
         <SectionHeader as="h3">Extrato</SectionHeader>
         <ExtratoList entries={view.entries} done={entriesDone} onMore={onMore} />
@@ -115,6 +123,7 @@ function CreditosSection(): React.JSX.Element | null {
         onAdd={() => show()}
         onGift={() => usePresenteStore.getState().show()}
         onMore={() => void loadMore()}
+        pending={<PagamentosPendentes view={view} />}
       />
       <CreditosModals view={view} />
     </>

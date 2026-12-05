@@ -12,21 +12,33 @@ interface CryptoProps {
   onReopen(): void
 }
 
-/** Cripto: valor exato, endereço e rede para copiar; a página da NOWPayments tem o QR. */
+/**
+ * Cripto: o que precisa chegar (a carteira pode descontar a taxa de rede do
+ * que envia, e o que chega a menos não credita sozinho), o endereço e a
+ * rede para copiar; a página da NOWPayments tem o QR.
+ */
 function RecargaCriptoStep({ pay, url, coins, onReopen }: CryptoProps): React.JSX.Element {
   const { coin, network } = payLabels(pay, coins)
   const { copied, copy } = useCopiado()
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-ds-sm text-normal">
-        Envie exatamente{' '}
-        <strong className="font-semibold text-strong">
-          {pay.amount} {coin}
-        </strong>{' '}
-        para o endereço abaixo, pela rede{' '}
-        <strong className="font-semibold text-strong">{network}</strong>. Rede ou valor diferente
-        pode fazer o pagamento se perder.
-      </p>
+      <div className="flex flex-col gap-2 text-ds-sm text-normal">
+        <p>
+          O valor que precisa <strong className="font-semibold text-strong">chegar</strong> é
+          exatamente{' '}
+          <strong className="font-semibold text-strong">
+            {pay.amount} {coin}
+          </strong>
+          , pela rede <strong className="font-semibold text-strong">{network}</strong>.
+        </p>
+        <p>
+          Carteiras e corretoras costumam descontar a taxa de rede do valor enviado. Se a sua faz
+          isso, envie o valor mais a taxa: o que conta é o que chega no endereço.
+        </p>
+        <p className="text-warning">
+          Se chegar menos, o pagamento fica incompleto e os créditos não entram sozinhos.
+        </p>
+      </div>
       <code className="block break-all rounded-lg bg-fg/5 px-3 py-2 text-ds-sm text-strong">
         {pay.address}
       </code>
