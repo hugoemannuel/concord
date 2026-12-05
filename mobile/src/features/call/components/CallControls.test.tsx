@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { StyleSheet } from 'react-native'
 import { useVoiceControlsStore } from '../../voice/store/voiceControlsStore'
 import { CallControls } from './CallControls'
 
@@ -48,5 +49,20 @@ describe('CallControls (barra redonda da chamada)', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Trocar câmera' }))
     expect(onFlipCamera).toHaveBeenCalledTimes(1)
     expect(screen.getByRole('button', { name: 'Desligar câmera' })).toBeOnTheScreen()
+  })
+})
+
+describe('CallControls com a mesa de sons', () => {
+  it('mostra o botão quando há onOpenSoundboard e o abre', async () => {
+    const onOpenSoundboard = jest.fn()
+    await render(<CallControls sharing={false} onLeave={jest.fn()} onOpenSoundboard={onOpenSoundboard} />)
+    await fireEvent.press(screen.getByRole('button', { name: 'Mesa de sons' }))
+    expect(onOpenSoundboard).toHaveBeenCalled()
+  })
+
+  it('com 7 botões eles diminuem para 44 dp (cabem em 360 dp)', async () => {
+    await render(<CallControls sharing={false} camera onToggleCamera={jest.fn()} onFlipCamera={jest.fn()} onToggleShare={jest.fn()} onOpenSoundboard={jest.fn()} onLeave={jest.fn()} />)
+    const button = screen.getByRole('button', { name: 'Mesa de sons' })
+    expect(StyleSheet.flatten(button.props.style)).toEqual(expect.objectContaining({ width: 44, height: 44 }))
   })
 })

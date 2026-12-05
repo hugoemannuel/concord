@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar'
 import { useEffect } from 'react'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
+import { useSoundboardEvents } from '../src/features/soundboard/hooks/useSoundboardEvents'
 import { AppUpdateHost } from '../src/features/appUpdate/components/AppUpdateHost'
 import { useAppUpdate } from '../src/features/appUpdate/hooks/useAppUpdate'
 import { useCallEvents } from '../src/features/call/hooks/useCallEvents'
@@ -66,6 +67,7 @@ function Gate() {
   useIncomingCallRoute()
   useCallTelemetry()
   useAppUpdate()
+  useSoundboardEvents()
 
   useEffect(() => {
     void useAuthStore.getState().restore()
