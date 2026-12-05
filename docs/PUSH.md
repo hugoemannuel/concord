@@ -21,6 +21,8 @@ Só quando a pessoa **não está online** (sem app aberto) e **não está em Nã
 Respeita as preferências já existentes (`notifysettings`): canal/servidor silenciado,
 nível "só menções"/"nada", "suprimir @everyone" e "ignorar menções de cargo" (cada um corta só quem foi
 alcançado daquele jeito; quem foi citado pelo nome recebe). Menção em canal que a pessoa não enxerga não gera push.
+Quem está em "Não perturbe" não recebe push nenhum, nem com o app fechado: o status vem do banco
+(`users.status`), não da memória do Hub, que só conhece quem está conectado.
 
 ## Passo a passo do dono
 
