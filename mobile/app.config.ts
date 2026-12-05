@@ -19,6 +19,8 @@ const config: ExpoConfig = {
   icon: './assets/icon.png',
   android: {
     package: 'com.salinha.app',
+    // Sobe a cada build (scripts/mobile-build.mjs): o app compara com o android.json da release (ADR 0084).
+    versionCode: Number(process.env.SALINHA_VERSION_CODE) || 1,
     adaptiveIcon: {
       backgroundColor: '#3a17a8',
       foregroundImage: './assets/android-icon-foreground.png',
@@ -34,7 +36,9 @@ const config: ExpoConfig = {
       'android.permission.FOREGROUND_SERVICE_MICROPHONE',
       'android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION',
       // Android 13+: sem ela o sistema nunca pergunta nem entrega notificação (mensagens e chamadas com o app fechado).
-      'android.permission.POST_NOTIFICATIONS'
+      'android.permission.POST_NOTIFICATIONS',
+      // Abrir o instalador do Android com o APK novo da Salinha (ADR 0084).
+      'android.permission.REQUEST_INSTALL_PACKAGES'
     ],
     ...(googleServices && existsSync(googleServices) ? { googleServicesFile: googleServices } : {})
   },

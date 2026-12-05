@@ -11,6 +11,7 @@ interface ComposerSheetsProps {
   sheet: ComposerSheet
   setSheet: (sheet: ComposerSheet) => void
   serverId?: string | null
+  allowExternalEmojis?: boolean
   onPicked: (files: PickedFile[]) => void
   onCreatePoll?: (input: CreatePollInput) => Promise<void>
   onEmoji: (emoji: string) => void
@@ -19,7 +20,7 @@ interface ComposerSheetsProps {
 }
 
 /** As folhas que abrem a partir do campo de envio. */
-export function ComposerSheets({ sheet, setSheet, serverId, onPicked, onCreatePoll, onEmoji, onSendExtra }: ComposerSheetsProps) {
+export function ComposerSheets({ sheet, setSheet, serverId, allowExternalEmojis, onPicked, onCreatePoll, onEmoji, onSendExtra }: ComposerSheetsProps) {
   const close = () => setSheet(null)
   if (sheet === 'attach') return <AttachMenu onPicked={onPicked} onClose={close} onPoll={onCreatePoll ? () => setSheet('poll') : undefined} />
   if (sheet === 'poll' && onCreatePoll) return <CreatePollSheet onCreate={onCreatePoll} onClose={close} />
@@ -27,6 +28,7 @@ export function ComposerSheets({ sheet, setSheet, serverId, onPicked, onCreatePo
   return (
     <MediaPickerSheet
       serverId={serverId}
+      allowExternalEmojis={allowExternalEmojis}
       onClose={close}
       onSelectEmoji={onEmoji}
       onSelectGif={(gif) => onSendExtra({ gifUrl: gif.url, gifMetadata: { width: gif.width, height: gif.height, preview_url: gif.preview_url } })}

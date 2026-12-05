@@ -1,0 +1,33 @@
+import { activityElapsed, activeFriends, sanitizeGame, sanitizeListening } from './friendActivity'
+
+describe('friendActivity', () => {
+  it('jogo: só aceita o formato do servidor', () => {
+    expect(sanitizeGame({ name: ' Valorant ', kind: 'game', started_at: 10 })).toEqual({ name: 'Valorant', started_at: 10 })
+    expect(sanitizeGame({ name: '', kind: 'game', started_at: 10 })).toBeNull()
+    expect(sanitizeGame({ name: 'X', kind: 'music', started_at: 10 })).toBeNull()
+    expect(sanitizeGame(null)).toBeNull()
+  })
+
+  it('música: app e título obrigatórios', () => {
+    expect(sanitizeListening({ app: 'Spotify', title: 'Música', artist: 'Banda', started_at: 1 })).toEqual({ app: 'Spotify', title: 'Música', artist: 'Banda', started_at: 1 })
+    expect(sanitizeListening({ app: 'Spotify', title: '', started_at: 1 })).toBeNull()
+  })
+
+  it('há quanto tempo', () => {
+    const now = 10 * 3_600_000
+    expect(activityElapsed(now - 30_000, now)).toBe('agora')
+    expect(activityElapsed(now - 5 * 60_000, now)).toBe('há 5 min')
+    expect(activityElapsed(now - 2 * 3_600_000, now)).toBe('há 2 h')
+    expect(activityElapsed(now - 30 * 3_600_000, now)).toBe('há 1 d')
+  })
+
+  it('jogando primeiro (o mais recente antes), depois ouvindo; quem joga não repete', () => {
+    const friends = [{ id: 'a' }, { id: 'b' }, { id: 'c' }]
+    const byUser = {
+      a: { game: { name: 'X', started_at: 1 }, listening: { app: 'S', title: 'T', started_at: 1 } },
+      b: { game: { name: 'Y', started_at: 5 } },
+      c: { listening: { app: 'S', title: 'U', started_at: 1 } }
+    }
+    expect(activeFriends(friends, byUser).map((r) => `${r.friend.id}:${r.kind}`)).toEqual(['b:game', 'a:game', 'c:listening'])
+  })
+})

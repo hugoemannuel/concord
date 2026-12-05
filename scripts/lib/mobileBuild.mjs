@@ -89,3 +89,15 @@ export function apkInfo(mode) {
     ? { task: 'assembleDebug', built: 'app/build/outputs/apk/debug/app-debug.apk', out: 'dist/salinha-dev.apk' }
     : { task: 'assembleRelease', built: 'app/build/outputs/apk/release/app-release.apk', out: 'dist/salinha.apk' }
 }
+
+// Release `android` do GitHub: o site baixa o APK daqui e o app confere o android.json (ADR 0084).
+export const ANDROID_RELEASE_APK_URL = 'https://github.com/hugoemannuel/concord/releases/download/android/salinha.apk'
+
+// versionCode do APK: a contagem de commits (`git rev-list --count HEAD`) sempre sobe. Sem número, 1.
+export function versionCodeFrom(gitCountOutput) {
+  const n = Number.parseInt(String(gitCountOutput).trim(), 10)
+  return Number.isInteger(n) && n > 0 ? n : 1
+}
+
+// Conteúdo do android.json publicado ao lado do APK: o app compara o versionCode com o dele.
+export const updateManifest = (versionCode, apkUrl) => ({ versionCode, apk: apkUrl })

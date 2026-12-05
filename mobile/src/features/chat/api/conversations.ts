@@ -23,6 +23,8 @@ export interface ConversationSummary {
   /** Nome do grupo ('' = mostra os nomes dos participantes). */
   name: string
   icon_url?: string | null
+  /** Dono do grupo (só ele remove os outros). */
+  owner_id?: string | null
   /** Só na DM 1 a 1. */
   other_user?: ConversationPerson
   /** Todos os participantes, inclusive você. */

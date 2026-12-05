@@ -28,6 +28,8 @@ interface ChatTopProps {
   /** Posso desafixar (fixar mensagens no canal). */
   canPin: boolean
   jumpTo: (messageId: string) => void
+  /** Botões a mais no cabeçalho (os detalhes do grupo). */
+  tools?: ReactNode
 }
 
 type Panel = 'search' | 'pins' | 'members' | 'options' | null
@@ -39,10 +41,11 @@ export function searchScopeOf(kind: 'channel' | 'conversation', id: string, serv
 }
 
 /** Os botões extras do cabeçalho: o relógio, a lupa e, no canal, o "Mais opções" (fixadas, notificações). */
-function HeaderTools({ clock, canSearch, isChannel, open }: { clock: ReactNode; canSearch: boolean; isChannel: boolean; open: (panel: Panel) => void }) {
+function HeaderTools({ clock, tools, canSearch, isChannel, open }: { clock: ReactNode; tools?: ReactNode; canSearch: boolean; isChannel: boolean; open: (panel: Panel) => void }) {
   return (
     <>
       {clock}
+      {tools}
       {canSearch ? <IconButton icon="search" label="Buscar mensagens" onPress={() => open('search')} /> : null}
       {isChannel ? <IconButton icon="ellipsis-vertical" label="Mais opções do canal" onPress={() => open('options')} /> : null}
     </>
@@ -50,7 +53,7 @@ function HeaderTools({ clock, canSearch, isChannel, open }: { clock: ReactNode; 
 }
 
 /** Topo do chat: cabeçalho com busca, fixadas e membros, a barra da última fixada e as folhas que esses botões abrem. */
-export function ChatTop({ kind, id, title, prefix, serverId, onBack, onPressName, onCall, onOpenProfile, onOpenChannel, clock, canPin, jumpTo }: ChatTopProps) {
+export function ChatTop({ kind, id, title, prefix, serverId, onBack, onPressName, onCall, onOpenProfile, onOpenChannel, clock, canPin, jumpTo, tools }: ChatTopProps) {
   const [panel, setPanel] = useState<Panel>(null)
   const channelServer = kind === 'channel' ? serverId : undefined
   const { pins, loaded, unpin } = useChannelPins(kind === 'channel' ? id : null)
@@ -70,7 +73,7 @@ export function ChatTop({ kind, id, title, prefix, serverId, onBack, onPressName
         onPressName={onPressName}
         onCall={onCall}
         onOpenMembers={channelServer ? () => setPanel('members') : undefined}
-        extra={<HeaderTools clock={clock} canSearch={scope !== null} isChannel={kind === 'channel'} open={setPanel} />}
+        extra={<HeaderTools clock={clock} tools={tools} canSearch={scope !== null} isChannel={kind === 'channel'} open={setPanel} />}
       />
       <PinnedMessageBar pins={pins} onJump={jumpTo} onOpenList={() => setPanel('pins')} />
       {panel === 'search' && scope ? (

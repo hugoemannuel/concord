@@ -50,7 +50,10 @@ function Row({ entry, isMe, onOpenProfile }: { entry: RankingEntry; isMe: boolea
         {nameOf(entry)}
       </Text>
       <Text style={styles.xp}>{formatXp(entry.xp)}</Text>
-      <LevelPill level={entry.level} size="md" />
+      {/* O selo se alinha ao topo sozinho (alignSelf): a caixa o centraliza na linha. */}
+      <View>
+        <LevelPill level={entry.level} size="md" />
+      </View>
     </Pressable>
   )
 }

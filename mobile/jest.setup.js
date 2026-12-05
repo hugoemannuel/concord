@@ -53,7 +53,7 @@ jest.mock('react-native-reanimated', () => {
     setGestureState: () => {},
     // Animações de entrada e saída (toast, folhas): no Jest não animam; `.duration()` só encadeia.
     ...Object.fromEntries(
-      ['FadeIn', 'FadeOut', 'FadeInDown', 'FadeOutDown'].map((name) => {
+      ['FadeIn', 'FadeOut', 'FadeInDown', 'FadeOutDown', 'FadeInUp', 'FadeOutUp'].map((name) => {
         const layout = { duration: () => layout, delay: () => layout }
         return [name, layout]
       })
@@ -87,3 +87,18 @@ jest.mock('@notifee/react-native', () => ({
 
 // WebView é nativo: no Jest vira uma View (tests/mocks/webview.tsx).
 jest.mock('react-native-webview', () => require('./tests/mocks/webview'))
+
+// Atualização do APK (ADR 0084): arquivos e o instalador do Android são nativos.
+jest.mock('expo-file-system', () => {
+  const File = jest.fn().mockImplementation((dir, name) => ({
+    uri: `file:///cache/${name}`,
+    contentUri: `content://salinha/cache/${name}`,
+    exists: false,
+    delete: jest.fn(),
+    rename: jest.fn()
+  }))
+  File.downloadFileAsync = jest.fn()
+  const Directory = jest.fn().mockImplementation(() => ({ list: () => [] }))
+  return { File, Directory, Paths: { cache: { uri: 'file:///cache/' } } }
+})
+jest.mock('expo-intent-launcher', () => ({ startActivityAsync: jest.fn(() => Promise.resolve({ resultCode: 0 })) }))

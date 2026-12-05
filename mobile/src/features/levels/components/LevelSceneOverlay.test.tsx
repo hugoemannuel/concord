@@ -3,7 +3,7 @@ import { useLevelStore } from '../store/levelStore'
 import { useLevelSceneStore } from '../store/levelSceneStore'
 import { LevelSceneOverlay } from './LevelSceneOverlay'
 
-jest.mock('../lib/levelSceneHtml.generated', () => ({ LEVEL_SCENE_HTML: '<html></html>' }))
+jest.mock('../lib/levelSceneHtml.generated', () => ({ LEVEL_SCENE_HTML: '<html><head><meta charset="utf-8"></head><body><script>cena()</script></body></html>' }))
 jest.mock('expo-secure-store')
 
 const me = (level: number) => ({ user_id: 'eu', level }) as never
@@ -20,7 +20,10 @@ describe('LevelSceneOverlay', () => {
     expect(screen.queryByTestId('level-scene')).toBeNull()
     await act(async () => useLevelStore.setState({ me: me(20) }))
     const web = screen.getByTestId('webview')
-    expect(web.props.injectedJavaScriptBeforeContentLoaded).toContain('{"level":20,"previous":19}')
+    // O nível vai escrito no próprio HTML, antes do script da cena: no Android o injectedJavaScriptBeforeContentLoaded
+    // corre contra a página (evaluateJavascript no onPageStarted) e, perdendo, a cena fechava sem aparecer.
+    expect(web.props.injectedJavaScriptBeforeContentLoaded).toBeUndefined()
+    expect(web.props.source.html).toBe('<html><head><script>window.__LEVEL_SCENE__={"level":20,"previous":19};</script><meta charset="utf-8"></head><body><script>cena()</script></body></html>')
     await act(async () => web.props.onMessage({ nativeEvent: { data: 'done' } }))
     expect(screen.queryByTestId('level-scene')).toBeNull()
   })

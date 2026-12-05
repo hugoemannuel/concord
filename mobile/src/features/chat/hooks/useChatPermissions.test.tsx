@@ -30,7 +30,7 @@ beforeEach(() => {
 describe('useChatPermissions', () => {
   it('DM: as permissões fixas, sem buscar cargos', async () => {
     const { result } = await renderHook(() => useChatPermissions(undefined, undefined))
-    expect(result.current).toEqual({ canReact: true, canModerate: false, canPin: false, canDeleteOwn: true, canMentionEveryone: false })
+    expect(result.current).toEqual({ canReact: true, canModerate: false, canPin: false, canDeleteOwn: true, canMentionEveryone: false, canUseExternalEmojis: true })
     expect(listServerRoles).not.toHaveBeenCalled()
   })
 
