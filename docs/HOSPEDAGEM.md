@@ -1392,8 +1392,34 @@ webhook.
 4. `NOWPAYMENTS_BASE_URL` só para o sandbox
    (`https://api-sandbox.nowpayments.io/v1`).
 
-Pagamento parcial (`partially_paid`) não credita: a recarga vira `failed` e
-o log mostra `[creditos] pagamento parcial`. O acerto é manual (abaixo).
+**Pagamento parcial** (`partially_paid`, em geral a carteira descontou a taxa
+de rede do valor enviado): entra sozinho o proporcional ao que chegou,
+`floor(valor da recarga em centavos × actually_paid ÷ pay_amount)`, nunca
+mais que o valor. A recarga fica `paid` com o motivo `partial`, o creditado
+fica em `creditos_recargas.creditado_centavos`, o extrato diz "Recarga por
+cripto (parcial)" e o app mostra quanto entrou de quanto. O log mostra
+`[creditos] pagamento parcial <id> da recarga <id>: chegou X de Y`.
+
+- Se o proporcional der menos de 1 centavo, ou a NOWPayments não mandar o
+  recebido, nada entra: a recarga fica `failed` com o motivo `partial`. A
+  reconferência a consulta de novo por 7 dias (no máximo a cada 30 min, até
+  20 por minuto) e credita o proporcional assim que der; as parciais que
+  falharam antes desta regra (2026-12-05) são acertadas do mesmo jeito,
+  sem ninguém mexer.
+- Se a NOWPayments disser depois que o pagamento completou (`finished`),
+  entra só a diferença (lançamento com a chave `recarga_complemento:<id>`):
+  no fim, o valor cheio, uma vez. Um parcial que cresce sem completar não
+  credita de novo até completar; o resto é ajuste manual (abaixo).
+- Estorno (`refunded`) de uma recarga parcial tira o que entrou, não o valor
+  cheio. Presente parcial: o proporcional vai para quem ganhou.
+- O banco recusa crédito de uma recarga acima do valor dela (CHECK em
+  `creditado_centavos`).
+
+Recargas com pagamento parcial, as mais novas primeiro:
+```sql
+SELECT id, user_id, valor_centavos, creditado_centavos, status, criado_em
+FROM creditos_recargas WHERE motivo = 'partial' ORDER BY criado_em DESC LIMIT 50;
+```
 
 **Conferir o saldo contra o razão** (nenhuma linha = tudo certo):
 ```sql
