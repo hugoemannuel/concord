@@ -56,15 +56,23 @@ describe('Eventos do servidor', () => {
   })
 
   it('sala aberta: mostra o nome e entra', async () => {
-    jest.mocked(fetchEvents).mockResolvedValue([ev({ voice_channel_id: 'v1' })])
+    jest.mocked(fetchEvents).mockResolvedValue([ev({ voice_channel_id: 'v1', my_rsvp: true, going_count: 1 })])
     jest.mocked(fetchGoing).mockResolvedValue([{ user_id: 'u1', username: 'ana', display_name: 'Ana' }])
     const onJoin = jest.fn()
     await openSheet(onJoin)
-    await fireEvent.press(await screen.findByRole('button', { name: 'Noite do jogo' }))
+    await fireEvent.press(await screen.findByRole('button', { name: 'Noite do jogo, você vai' }))
     expect(screen.getByText('Sala aberta: #evento')).toBeOnTheScreen()
     expect(await screen.findByText('Ana')).toBeOnTheScreen()
     await fireEvent.press(screen.getByRole('button', { name: 'Entrar na sala' }))
     expect(onJoin).toHaveBeenCalledWith('v1')
+  })
+
+  it('sala aberta sem ter dito Vou: não oferece entrar (a sala é só de quem confirmou)', async () => {
+    jest.mocked(fetchEvents).mockResolvedValue([ev({ voice_channel_id: 'v1' })])
+    await openSheet(jest.fn())
+    await fireEvent.press(await screen.findByRole('button', { name: 'Noite do jogo' }))
+    expect(screen.getByText('Sala aberta: #evento')).toBeOnTheScreen()
+    expect(screen.queryByRole('button', { name: 'Entrar na sala' })).toBeNull()
   })
 
   it('sem eventos e com erro', async () => {

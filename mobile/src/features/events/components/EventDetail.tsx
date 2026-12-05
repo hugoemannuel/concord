@@ -95,7 +95,8 @@ export function EventDetail({ event, roomName, onJoinRoom }: { event: ServerEven
       {event.game_name ? <Fact icon="game-controller-outline">{event.game_name}</Fact> : null}
       {event.description ? <Text style={styles.description}>{event.description}</Text> : null}
       <Rsvp event={event} />
-      {room && onJoinRoom ? <Button title="Entrar na sala" onPress={() => onJoinRoom(room)} /> : null}
+      {/* A sala só libera quem disse Vou (backend/internal/event/rooms.go). */}
+      {room && onJoinRoom && event.my_rsvp === true ? <Button title="Entrar na sala" onPress={() => onJoinRoom(room)} /> : null}
       <GoingPeople event={event} />
     </View>
   )
