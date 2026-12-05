@@ -56,15 +56,33 @@ func TestHandlerFluxoManual(t *testing.T) {
 	if code != 201 || p["status"] != "open" || p["auto"] != nil || p["my"] != nil {
 		t.Fatalf("abrir = %d %v", code, p)
 	}
-	for _, k := range []string{"id", "call_id", "sharer_id", "opener_id", "question", "option_a", "option_b", "mode", "status", "winner", "closes_at", "created_at", "total_a", "total_b", "count_a", "count_b", "auto", "my"} {
+	for _, k := range []string{"id", "call_id", "sharer_id", "opener_id", "question", "option_a", "option_b", "mode", "status", "winner", "closes_at", "created_at", "total_a", "total_b", "count_a", "count_b", "auto", "my",
+		"projected_a", "projected_b", "stakes", "cancel_request", "cancel_refused"} {
 		if _, ok := p[k]; !ok {
 			t.Fatalf("palpite sem %q: %v", k, p)
 		}
 	}
 	id := p["id"].(string)
 	code, p = hit(r, "bia", http.MethodPost, "/api/palpites/"+id+"/apostas", `{"option":"a","points":100}`)
-	if code != 200 || p["total_a"] != float64(100) || p["my"].(map[string]any)["points"] != float64(100) {
+	my := p["my"].(map[string]any)
+	// Sem a escolha: retirar. Ninguém do outro lado: tudo voltaria agora.
+	if code != 200 || p["total_a"] != float64(100) || my["points"] != float64(100) || my["excess"] != "withdraw" ||
+		my["staked"] != float64(100) || my["kept"] != float64(0) || my["returned"] != float64(100) || p["projected_a"] != float64(0) {
 		t.Fatalf("apostar = %d %v", code, p)
+	}
+	if code, out := hit(r, "bia", http.MethodPost, "/api/palpites/"+id+"/excedente", `{"excess":"tudo"}`); code != 400 || out["code"] != "invalid" {
+		t.Fatalf("escolha torta = %d %v", code, out)
+	}
+	code, p = hit(r, "bia", http.MethodPost, "/api/palpites/"+id+"/excedente", `{"excess":"keep"}`)
+	if my := p["my"].(map[string]any); code != 200 || my["excess"] != "keep" || my["kept"] != float64(100) || p["projected_a"] != float64(100) {
+		t.Fatalf("manter = %d %v", code, p)
+	}
+	stakes := p["stakes"].([]any)
+	if len(stakes) != 1 || len(stakes[0].(map[string]any)) != 3 || stakes[0].(map[string]any)["excess"] != "keep" {
+		t.Fatalf("apostas sem dono = %v", stakes)
+	}
+	if code, out := hit(r, "ana", http.MethodPost, "/api/palpites/"+id+"/excedente", `{"excess":"keep"}`); code != 409 || out["code"] != "no_bet" {
+		t.Fatalf("sem aposta = %d %v", code, out)
 	}
 	if code, p = hit(r, "mugis", http.MethodPost, "/api/palpites/"+id+"/travar", ""); code != 200 || p["status"] != "locked" {
 		t.Fatalf("travar = %d %v", code, p)
@@ -99,7 +117,16 @@ func (s errSource) Resolve(context.Context, string, string, ResolveInput) (Palpi
 	return Palpite{}, s.err
 }
 func (s errSource) Cancel(context.Context, string, string) (Palpite, error) { return Palpite{}, s.err }
-func (s errSource) Visible(string) bool                                     { return true }
+func (s errSource) SetExcess(context.Context, string, string, ExcessInput) (Palpite, error) {
+	return Palpite{}, s.err
+}
+func (s errSource) AcceptCancel(context.Context, string, string) (Palpite, error) {
+	return Palpite{}, s.err
+}
+func (s errSource) RefuseCancel(context.Context, string, string) (Palpite, error) {
+	return Palpite{}, s.err
+}
+func (s errSource) Visible(string) bool { return true }
 
 func TestHandlerTabelaDeErros(t *testing.T) {
 	cases := []struct {
@@ -121,6 +148,9 @@ func TestHandlerTabelaDeErros(t *testing.T) {
 		{ErrInsufficientPoints, 409, "insufficient_points"},
 		{ErrAutoUnavailable, 409, "auto_unavailable"},
 		{ErrGameTooOld, 409, "game_too_old"},
+		{ErrNoBet, 409, "no_bet"},
+		{ErrNoRequest, 404, "not_found"},
+		{ErrCancelWait, 429, "cancel_wait"},
 		{errors.New("banco fora"), 500, ""},
 	}
 	for _, c := range cases {
@@ -137,12 +167,12 @@ func TestHandlerTabelaDeErros(t *testing.T) {
 		}
 	}
 	r := router(errSource{})
-	for _, path := range []string{"/api/calls/c/palpites", "/api/palpites/x/apostas", "/api/palpites/x/resolver"} {
+	for _, path := range []string{"/api/calls/c/palpites", "/api/palpites/x/apostas", "/api/palpites/x/resolver", "/api/palpites/x/excedente"} {
 		if code, out := hit(r, "u", http.MethodPost, path, `{nada`); code != 400 || out["code"] != "invalid" {
 			t.Errorf("%s com JSON ruim = %d %v", path, code, out)
 		}
 	}
-	for _, path := range []string{"/api/palpites/x/travar", "/api/palpites/x/cancelar"} {
+	for _, path := range []string{"/api/palpites/x/travar", "/api/palpites/x/cancelar", "/api/palpites/x/cancelar/aceitar", "/api/palpites/x/cancelar/recusar"} {
 		if code, _ := hit(r, "u", http.MethodPost, path, ""); code != 200 {
 			t.Errorf("%s = %d", path, code)
 		}

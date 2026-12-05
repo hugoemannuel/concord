@@ -18,6 +18,9 @@ type source interface {
 	Lock(ctx context.Context, id, userID string) (Palpite, error)
 	Resolve(ctx context.Context, id, userID string, in ResolveInput) (Palpite, error)
 	Cancel(ctx context.Context, id, userID string) (Palpite, error)
+	SetExcess(ctx context.Context, id, userID string, in ExcessInput) (Palpite, error)
+	AcceptCancel(ctx context.Context, id, userID string) (Palpite, error)
+	RefuseCancel(ctx context.Context, id, userID string) (Palpite, error)
 	Visible(userID string) bool
 }
 
@@ -46,6 +49,9 @@ var httpErrors = []struct {
 	{ErrInsufficientPoints, http.StatusConflict, "insufficient_points"},
 	{ErrAutoUnavailable, http.StatusConflict, "auto_unavailable"},
 	{ErrGameTooOld, http.StatusConflict, "game_too_old"},
+	{ErrNoBet, http.StatusConflict, "no_bet"},
+	{ErrNoRequest, http.StatusNotFound, "not_found"},
+	{ErrCancelWait, http.StatusTooManyRequests, "cancel_wait"},
 }
 
 // respond devolve body com status, ou traduz o erro (o resto vira 500, com
@@ -117,6 +123,16 @@ func (h *Handler) Stake(c *gin.Context) {
 	respond(c, http.StatusOK, p, err)
 }
 
+// SetExcess: POST /palpites/:id/excedente (a escolha do excesso).
+func (h *Handler) SetExcess(c *gin.Context) {
+	var in ExcessInput
+	if !bind(c, &in) {
+		return
+	}
+	p, err := h.service.SetExcess(c.Request.Context(), c.Param("id"), userID(c), in)
+	respond(c, http.StatusOK, p, err)
+}
+
 func (h *Handler) Lock(c *gin.Context) {
 	p, err := h.service.Lock(c.Request.Context(), c.Param("id"), userID(c))
 	respond(c, http.StatusOK, p, err)
@@ -131,6 +147,20 @@ func (h *Handler) Resolve(c *gin.Context) {
 	respond(c, http.StatusOK, p, err)
 }
 
+// AcceptCancel: POST /palpites/:id/cancelar/aceitar.
+func (h *Handler) AcceptCancel(c *gin.Context) {
+	p, err := h.service.AcceptCancel(c.Request.Context(), c.Param("id"), userID(c))
+	respond(c, http.StatusOK, p, err)
+}
+
+// RefuseCancel: POST /palpites/:id/cancelar/recusar.
+func (h *Handler) RefuseCancel(c *gin.Context) {
+	p, err := h.service.RefuseCancel(c.Request.Context(), c.Param("id"), userID(c))
+	respond(c, http.StatusOK, p, err)
+}
+
+// Cancel: POST /palpites/:id/cancelar; travado, sem poder cancelar direto,
+// vira o pedido ao outro lado.
 func (h *Handler) Cancel(c *gin.Context) {
 	p, err := h.service.Cancel(c.Request.Context(), c.Param("id"), userID(c))
 	respond(c, http.StatusOK, p, err)

@@ -4,12 +4,15 @@ vi.mock('../../../shared/api/client', () => ({ request: vi.fn() }))
 
 import { request } from '../../../shared/api/client'
 import {
+  acceptCancel,
   cancelPalpite,
   fetchPalpites,
   fetchPoints,
   lockPalpite,
   openPalpite,
+  refuseCancel,
   resolvePalpite,
+  setPalpiteExcess,
   stakePalpite
 } from './palpites'
 
@@ -69,6 +72,16 @@ describe('api dos palpites', () => {
       method: 'POST',
       body: JSON.stringify({ option: 'a', points: 50 })
     })
+    await stakePalpite('p1', 'a', 50, 'keep')
+    expect(request).toHaveBeenLastCalledWith('/palpites/p1/apostas', {
+      method: 'POST',
+      body: JSON.stringify({ option: 'a', points: 50, excess: 'keep' })
+    })
+    await setPalpiteExcess('p1', 'withdraw')
+    expect(request).toHaveBeenLastCalledWith('/palpites/p1/excedente', {
+      method: 'POST',
+      body: JSON.stringify({ excess: 'withdraw' })
+    })
     await lockPalpite('p1')
     expect(request).toHaveBeenLastCalledWith('/palpites/p1/travar', { method: 'POST' })
     await resolvePalpite('p1', 'b')
@@ -78,5 +91,9 @@ describe('api dos palpites', () => {
     })
     await cancelPalpite('p1')
     expect(request).toHaveBeenLastCalledWith('/palpites/p1/cancelar', { method: 'POST' })
+    await acceptCancel('p1')
+    expect(request).toHaveBeenLastCalledWith('/palpites/p1/cancelar/aceitar', { method: 'POST' })
+    await refuseCancel('p1')
+    expect(request).toHaveBeenLastCalledWith('/palpites/p1/cancelar/recusar', { method: 'POST' })
   })
 })

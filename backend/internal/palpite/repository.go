@@ -43,7 +43,7 @@ const palpiteSelect = `
 	SELECT p.id::text, p.call_id::text, COALESCE(p.sharer_id::text, ''), COALESCE(p.opener_id::text, ''),
 		p.pergunta, p.opcao_a, p.opcao_b, p.modo, p.status, p.vencedora, p.fecha_em, p.criado_em,
 		COALESCE(SUM(a.pontos) FILTER (WHERE a.opcao = 'a'), 0), COALESCE(SUM(a.pontos) FILTER (WHERE a.opcao = 'b'), 0),
-		COUNT(a.user_id) FILTER (WHERE a.opcao = 'a'), COUNT(a.user_id) FILTER (WHERE a.opcao = 'b'),
+		COUNT(a.user_id) FILTER (WHERE a.opcao = 'a' AND a.pontos > 0), COUNT(a.user_id) FILTER (WHERE a.opcao = 'b' AND a.pontos > 0),
 		p.travado_em, p.resolvido_em, p.live_acabou_em, p.riot_conta, p.riot_puuid, p.riot_plataforma,
 		p.riot_partida, p.riot_inicio, p.riot_conferido_em, p.riot_espera_ate, p.riot_espera_seg
 	FROM palpites p LEFT JOIN palpite_apostas a ON a.palpite_id = p.id`
@@ -93,11 +93,13 @@ func (r *Repository) list(ctx context.Context, sql string, args ...any) ([]Palpi
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (Palpite, error) { return scanPalpite(row) })
 }
 
-// MyBets: a aposta da pessoa em cada um destes palpites, com o que ela já
-// recebeu de volta (prêmio ou devolução).
+// MyBets: a aposta da pessoa em cada um destes palpites, com a escolha do
+// excesso, o que voltou na trava e o que ela já recebeu de volta no fim
+// (prêmio ou devolução). Kept e Returned são os de depois da trava (aberto,
+// o serviço refaz com os totais de agora).
 func (r *Repository) MyBets(ctx context.Context, userID string, ids []string) (map[string]MyBet, error) {
 	rows, err := r.db.Query(ctx, `
-		SELECT a.palpite_id::text, a.opcao, a.pontos, COALESCE((
+		SELECT a.palpite_id::text, a.opcao, a.pontos, a.manter, a.devolvido, COALESCE((
 			SELECT SUM(l.pontos) FROM palpite_pontos_lancamentos l
 			WHERE l.user_id = a.user_id AND l.palpite_id = a.palpite_id AND l.tipo IN ('premio', 'devolucao')), 0)
 		FROM palpite_apostas a WHERE a.user_id = $1 AND a.palpite_id = ANY($2::uuid[])`, userID, ids)
@@ -108,22 +110,36 @@ func (r *Repository) MyBets(ctx context.Context, userID string, ids []string) (m
 	for rows.Next() {
 		var id string
 		var b MyBet
-		if err := rows.Scan(&id, &b.Option, &b.Points, &b.Payout); err != nil {
+		var keep bool
+		if err := rows.Scan(&id, &b.Option, &b.Points, &keep, &b.Returned, &b.Payout); err != nil {
 			rows.Close()
 			return nil, err
 		}
+		b.Excess, b.Staked, b.Kept = excessOf(keep), b.Points+b.Returned, b.Points
 		out[id] = b
 	}
 	return out, rows.Err()
 }
 
-// Lock trava um palpite aberto; false se ele já não estava aberto.
-func (r *Repository) Lock(ctx context.Context, id string, at time.Time) (bool, error) {
-	tag, err := r.db.Exec(ctx, `UPDATE palpites SET status = 'locked', travado_em = $2 WHERE id = $1 AND status = 'open'`, id, at)
+// Pool: as apostas de cada um destes palpites (as que ainda têm pontos).
+func (r *Repository) Pool(ctx context.Context, ids []string) (map[string][]Bet, error) {
+	rows, err := r.db.Query(ctx, `
+		SELECT palpite_id::text, user_id::text, opcao, pontos, manter FROM palpite_apostas
+		WHERE palpite_id = ANY($1::uuid[]) AND pontos > 0 ORDER BY palpite_id, user_id`, ids)
 	if err != nil {
-		return false, fmt.Errorf("travar palpite: %w", err)
+		return nil, err
 	}
-	return tag.RowsAffected() == 1, nil
+	out := map[string][]Bet{}
+	for rows.Next() {
+		var id string
+		var b Bet
+		if err := rows.Scan(&id, &b.UserID, &b.Option, &b.Points, &b.Keep); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		out[id] = append(out[id], b)
+	}
+	return out, rows.Err()
 }
 
 // SetLiveEnded marca (ou limpa, com nil) quando a live do palpite acabou.

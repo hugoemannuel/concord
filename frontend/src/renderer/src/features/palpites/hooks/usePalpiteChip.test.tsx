@@ -19,6 +19,25 @@ vi.mock('../../auth/store/authStore', () => ({
 import { usePalpitesStore } from '../store/palpitesStore'
 import { usePalpiteChip, type PalpiteChipState } from './usePalpiteChip'
 
+describe('usePalpiteChip: pedido de cancelamento', () => {
+  it('asked quando o palpite da live pergunta à pessoa', () => {
+    call.callId = 'c1'
+    usePalpitesStore.getInitialState().enabled = true
+    const p = {
+      id: 'p1',
+      call_id: 'c1',
+      sharer_id: 'mugis',
+      status: 'locked',
+      created_at: '',
+      cancel_request: { by: 'caio', accepted: 0, needed: 1, mine: 'pending' }
+    }
+    Object.assign(usePalpitesStore.getInitialState(), { byCall: { c1: [p] } })
+    expect(chip('mugis').asked).toBe(true)
+    expect(chip('ana').asked).toBe(false)
+    Object.assign(usePalpitesStore.getInitialState(), { byCall: {} })
+  })
+})
+
 /**
  * renderToStaticMarkup lê os seletores no estado inicial do store (o
  * getServerSnapshot do zustand): "ver os palpites" muda nele.

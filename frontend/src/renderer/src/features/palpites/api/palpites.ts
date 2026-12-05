@@ -16,11 +16,51 @@ export interface PalpiteAuto {
   state: 'waiting' | 'in_game' | 'finished'
 }
 
-/** O palpite da própria pessoa; `payout` só depois de resolvido ou cancelado. */
+/**
+ * O que fazer com o excesso se o lado da pessoa terminar com mais pontos que
+ * o outro: retirar o que sobrar (padrão) ou manter tudo.
+ */
+export type PalpiteExcess = 'withdraw' | 'keep'
+
+/**
+ * O palpite da própria pessoa. `points` é o que está no palpite agora (depois
+ * da trava, o que ficou); `payout` só depois de resolvido ou cancelado. Os
+ * campos opcionais vêm do servidor com o excedente: `staked` é o que ela pôs;
+ * `kept`/`returned`, depois da trava, o que ficou e o que voltou.
+ */
 export interface MyBet {
   option: PalpiteOption
   points: number
   payout: number
+  staked?: number
+  excess?: PalpiteExcess
+  kept?: number
+  returned?: number
+}
+
+/**
+ * Pedido de cancelamento pendente (palpite travado): quem pediu, quantos do
+ * outro lado já aceitaram e quantos precisam. `mine` só na resposta para a
+ * própria pessoa (o aviso da sala vem sem).
+ */
+export interface CancelRequest {
+  by: string
+  accepted: number
+  needed: number
+  mine?: 'requested' | 'pending' | 'accepted' | 'none'
+}
+
+/** O último pedido foi recusado; `retry_at`, quando dá para pedir de novo. */
+export interface CancelRefused {
+  by: string
+  retry_at: string
+}
+
+/** Uma aposta sem dono (para refazer a conta do excesso no app). */
+export interface PoolStake {
+  option: PalpiteOption
+  points: number
+  excess: PalpiteExcess
 }
 
 export interface Palpite {
@@ -42,6 +82,13 @@ export interface Palpite {
   count_b: number
   auto: PalpiteAuto | null
   my: MyBet | null
+  /** Totais se travasse agora (depois da trava, os totais). */
+  projected_a?: number
+  projected_b?: number
+  /** As apostas sem dono. */
+  stakes?: PoolStake[]
+  cancel_request?: CancelRequest | null
+  cancel_refused?: CancelRefused | null
 }
 
 export interface PointsView {
@@ -107,12 +154,19 @@ export function openPalpite(callId: string, input: OpenInput): Promise<Palpite> 
   return post<Palpite>(`/calls/${id(callId)}/palpites`, input)
 }
 
+/** Sem `excess`: aposta nova retira; aumentar mantém a escolha que já estava. */
 export function stakePalpite(
   palpiteId: string,
   option: PalpiteOption,
-  points: number
+  points: number,
+  excess?: PalpiteExcess
 ): Promise<Palpite> {
-  return post<Palpite>(`/palpites/${id(palpiteId)}/apostas`, { option, points })
+  return post<Palpite>(`/palpites/${id(palpiteId)}/apostas`, { option, points, excess })
+}
+
+/** Troca a escolha do excesso (só enquanto os palpites estão abertos). */
+export function setPalpiteExcess(palpiteId: string, excess: PalpiteExcess): Promise<Palpite> {
+  return post<Palpite>(`/palpites/${id(palpiteId)}/excedente`, { excess })
 }
 
 export function lockPalpite(palpiteId: string): Promise<Palpite> {
@@ -123,6 +177,17 @@ export function resolvePalpite(palpiteId: string, winner: PalpiteOption): Promis
   return post<Palpite>(`/palpites/${id(palpiteId)}/resolver`, { winner })
 }
 
+/** Quem foi perguntado aceita o pedido de cancelamento. */
+export function acceptCancel(palpiteId: string): Promise<Palpite> {
+  return post<Palpite>(`/palpites/${id(palpiteId)}/cancelar/aceitar`)
+}
+
+/** Quem foi perguntado recusa o pedido de cancelamento. */
+export function refuseCancel(palpiteId: string): Promise<Palpite> {
+  return post<Palpite>(`/palpites/${id(palpiteId)}/cancelar/recusar`)
+}
+
+/** Cancela direto quando pode; travado, sem poder, vira o pedido ao outro lado. */
 export function cancelPalpite(palpiteId: string): Promise<Palpite> {
   return post<Palpite>(`/palpites/${id(palpiteId)}/cancelar`)
 }

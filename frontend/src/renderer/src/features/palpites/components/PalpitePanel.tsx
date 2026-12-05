@@ -77,6 +77,7 @@ function OpenPanel({
             now={now}
             busy={panel.busy}
             error={panel.error}
+            nameOf={panel.nameOf}
             actions={{ ...panel.actions, onCreate: () => setCreating(true) }}
           />
         </div>

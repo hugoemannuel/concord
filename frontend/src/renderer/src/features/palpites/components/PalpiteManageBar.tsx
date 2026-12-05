@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import Button from '../../../shared/ui/Button'
+import SectionHeader from '../../../shared/ui/SectionHeader'
 import { LockIcon, TrophyIcon, XIcon } from '../../../shared/ui/icons'
 import type { Palpite, PalpiteOption } from '../api/palpites'
-import { hasManageAction, optionLabel, type ManageActions } from '../lib/palpites'
+import { hasManageAction, type ManageActions } from '../lib/gerenciar'
+import { optionLabel } from '../lib/palpites'
 
 interface Props {
   palpite: Palpite
@@ -53,7 +55,8 @@ export function ChooseWinner({
 /**
  * Para quem abriu ou quem transmite: travar, marcar resultado (só no manual;
  * o LoL resolve sozinho) e cancelar. Quem modera a call só cancela. Marcar
- * resultado pergunta qual deu. Sem nada para fazer, não aparece.
+ * resultado pergunta qual deu. Fica separado dos palpites, embaixo e mais
+ * discreto. Sem nada para fazer, não aparece.
  */
 function PalpiteManageBar({
   palpite,
@@ -65,41 +68,46 @@ function PalpiteManageBar({
 }: Props): React.JSX.Element | null {
   const [choosing, setChoosing] = useState(false)
 
-  if (choosing) {
-    return (
-      <ChooseWinner
-        palpite={palpite}
-        busy={busy}
-        onResolve={onResolve}
-        onBack={() => setChoosing(false)}
-      />
-    )
-  }
-  if (!hasManageAction(actions)) return null
+  if (!choosing && !hasManageAction(actions)) return null
   return (
-    <div className="flex flex-wrap gap-2">
-      {actions.lock && (
-        <Button size="sm" variant="secondary" icon={LockIcon} disabled={busy} onClick={onLock}>
-          Travar
-        </Button>
+    <section
+      aria-label="Gerenciar palpite"
+      className="mt-1 flex flex-col gap-2 border-t border-subtle pt-3"
+    >
+      <SectionHeader as="h4">Gerenciar</SectionHeader>
+      {choosing ? (
+        <ChooseWinner
+          palpite={palpite}
+          busy={busy}
+          onResolve={onResolve}
+          onBack={() => setChoosing(false)}
+        />
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          {actions.lock && (
+            <Button size="sm" variant="ghost" icon={LockIcon} disabled={busy} onClick={onLock}>
+              Travar
+            </Button>
+          )}
+          {actions.resolve && (
+            <Button
+              size="sm"
+              variant="ghost"
+              icon={TrophyIcon}
+              disabled={busy}
+              onClick={() => setChoosing(true)}
+            >
+              Marcar resultado
+            </Button>
+          )}
+          {actions.cancel && (
+            <Button size="sm" variant="ghost" icon={XIcon} disabled={busy} onClick={onCancel}>
+              {actions.cancelRequest ? 'Pedir cancelamento' : 'Cancelar'}
+            </Button>
+          )}
+        </div>
       )}
-      {actions.resolve && (
-        <Button
-          size="sm"
-          variant="secondary"
-          icon={TrophyIcon}
-          disabled={busy}
-          onClick={() => setChoosing(true)}
-        >
-          Marcar resultado
-        </Button>
-      )}
-      {actions.cancel && (
-        <Button size="sm" variant="ghost" icon={XIcon} disabled={busy} onClick={onCancel}>
-          Cancelar
-        </Button>
-      )}
-    </div>
+    </section>
   )
 }
 
