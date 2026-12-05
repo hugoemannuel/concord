@@ -12,6 +12,7 @@ import { useFriendsLive } from '../hooks/useFriendsLive'
 import { onlineFriends, sortByName, splitPending } from '../lib/friendLists'
 import { useFriendsStore } from '../store/friendsStore'
 import { usePresenceStore } from '../store/presenceStore'
+import { FriendsActivity } from '../../activity/components/FriendsActivity'
 import { AddFriend } from './AddFriend'
 import { FriendRow, type RowAction } from './FriendRow'
 import { FriendsTabs, type FriendsTab } from './FriendsTabs'
@@ -101,7 +102,11 @@ export function FriendsScreen({ onBack, onOpenConversation, onOpenProfile }: Fri
   }
 
   function rowsFor(current: Exclude<FriendsTab, 'add'>) {
-    if (current === 'online') return renderFriends(onlineFriends(friends, statuses))
+    if (current === 'online') {
+      const online = renderFriends(onlineFriends(friends, statuses))
+      // A atividade só aparece junto de amigos online (quem joga está online); sem ninguém, fica o "vazio".
+      return online.length > 0 ? [<FriendsActivity key="activity" friends={friends} onOpenFriend={(f) => void message(f)} />, ...online] : online
+    }
     if (current === 'all') return renderFriends(sortByName(friends))
     if (current === 'blocked') {
       return sortByName(blocked).map((p) => (
