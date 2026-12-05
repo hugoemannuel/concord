@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { AppUpdateBanner } from '../../src/features/appUpdate/components/AppUpdateBanner'
 import { BadgesModal } from '../../src/features/levels/components/BadgesModal'
 import { LevelSceneOverlay } from '../../src/features/levels/components/LevelSceneOverlay'
+import { LevelUpBanner } from '../../src/features/levels/components/LevelUpBanner'
 import { colors } from '../../src/shared/theme/tokens'
 import { OfflineBanner } from '../../src/shared/ui/OfflineBanner'
 import { ToastHost } from '../../src/shared/ui/ToastHost'
@@ -17,6 +18,7 @@ export default function AppLayout() {
       <AppUpdateBanner />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bgPrimary } }} />
       <LevelSceneOverlay />
+      <LevelUpBanner />
       <BadgesModal />
       <ToastHost />
     </View>

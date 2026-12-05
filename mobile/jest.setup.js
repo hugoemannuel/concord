@@ -53,7 +53,7 @@ jest.mock('react-native-reanimated', () => {
     setGestureState: () => {},
     // Animações de entrada e saída (toast, folhas): no Jest não animam; `.duration()` só encadeia.
     ...Object.fromEntries(
-      ['FadeIn', 'FadeOut', 'FadeInDown', 'FadeOutDown'].map((name) => {
+      ['FadeIn', 'FadeOut', 'FadeInDown', 'FadeOutDown', 'FadeInUp', 'FadeOutUp'].map((name) => {
         const layout = { duration: () => layout, delay: () => layout }
         return [name, layout]
       })

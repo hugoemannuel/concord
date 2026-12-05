@@ -1,0 +1,26 @@
+import { create } from 'zustand'
+
+export interface LevelBannerRequest {
+  level: number
+  previous: number
+  /** Muda a cada subida: duas seguidas reiniciam a faixa. */
+  key: number
+}
+
+interface LevelBannerState {
+  banner: LevelBannerRequest | null
+  show: (level: number, previous: number) => void
+  clear: () => void
+}
+
+let seq = 0
+
+/** A faixa "Você subiu de nível!" no topo, a cada nível (a cena em tela cheia é só dos marcos). */
+export const useLevelBannerStore = create<LevelBannerState>()((set) => ({
+  banner: null,
+  show: (level, previous) => {
+    if (level <= previous) return
+    set({ banner: { level, previous, key: ++seq } })
+  },
+  clear: () => set({ banner: null })
+}))
