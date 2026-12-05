@@ -1,6 +1,7 @@
 import { AudioSession } from '@livekit/react-native'
-import { ConnectionState, DisconnectReason, Room, RoomEvent, Track, type LocalVideoTrack, type RemoteParticipant, type RemoteTrackPublication, type VideoTrack } from 'livekit-client'
+import { ConnectionState, DisconnectReason, Room, RoomEvent, Track, type LocalAudioTrack, type LocalVideoTrack, type RemoteParticipant, type RemoteTrackPublication, type VideoTrack } from 'livekit-client'
 import type { CallMedia, MediaConnection } from './callMedia'
+import type { MicProcessing } from './micProcessing'
 import { clearCameraTracks, setCameraTrack } from './livekitCamera'
 import { createNativeTracks, releaseNativeTrack } from './releaseNativeTrack'
 import { clearActiveCallStats, setActiveCallStats, type CallStatsReader } from './callStatsSource'
@@ -73,6 +74,8 @@ export function createLiveKitMedia(): CallMedia {
   const peerListeners = new Set<(peers: Record<string, string>) => void>()
   const cameraListeners = new Set<(ids: string[]) => void>()
   let facing: 'user' | 'environment' = 'user'
+  // Configurações > Voz e áudio (voiceProcessingSync manda logo ao abrir o app); sem nada, o padrão do SDK.
+  let micProcessing: MicProcessing | undefined
   const native = createNativeTracks()
   // A telemetria lê o getStats() desta sala (docs/adr/0070).
   let stats: CallStatsReader | null = null
@@ -187,7 +190,13 @@ export function createLiveKitMedia(): CallMedia {
       await AudioSession.stopAudioSession()
     },
     async setMicEnabled(on) {
-      await room?.localParticipant.setMicrophoneEnabled(on)
+      await room?.localParticipant.setMicrophoneEnabled(on, micProcessing)
+    },
+    async setMicProcessing(options) {
+      micProcessing = options
+      // Já capturando: nova captura com o tratamento novo, sem despublicar (o mudo continua mudo).
+      const mic = room?.localParticipant.getTrackPublication(Track.Source.Microphone)?.track as LocalAudioTrack | undefined
+      await mic?.restartTrack(options)
     },
     async setScreenShareEnabled(on) {
       if (!on && room) await stopScreenShare(room)

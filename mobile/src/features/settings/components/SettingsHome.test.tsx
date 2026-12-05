@@ -20,6 +20,15 @@ describe('SettingsHome', () => {
     expect(onOpenSection).toHaveBeenCalledWith('account')
   })
 
+  it('Voz e áudio fica nas configurações do aplicativo, antes de Notificações', async () => {
+    const onOpenSection = jest.fn()
+    await render(<SettingsHome {...props} onOpenSection={onOpenSection} />)
+    const names = screen.getAllByRole('button').map((b) => b.props.accessibilityLabel)
+    expect(names.indexOf('Voz e áudio')).toBeLessThan(names.indexOf('Notificações'))
+    await fireEvent.press(screen.getByRole('button', { name: 'Voz e áudio' }))
+    expect(onOpenSection).toHaveBeenCalledWith('voice')
+  })
+
   it('o voltar chama onBack', async () => {
     const onBack = jest.fn()
     await render(<SettingsHome {...props} onBack={onBack} />)

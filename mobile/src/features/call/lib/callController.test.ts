@@ -27,6 +27,7 @@ function rig(over: Partial<ControllerDeps> = {}) {
     connect: jest.fn().mockResolvedValue(undefined),
     disconnect: jest.fn().mockResolvedValue(undefined),
     setMicEnabled: jest.fn().mockResolvedValue(undefined),
+    setMicProcessing: jest.fn().mockResolvedValue(undefined),
     setListening: jest.fn(),
     setUserVolume: jest.fn(),
     setScreenShareEnabled: jest.fn().mockResolvedValue(undefined),

@@ -5,6 +5,7 @@ import { findSection } from '../lib/settingsNav'
 import { MyAccountSection } from './account/MyAccountSection'
 import { ProfilesSection } from './profile/ProfilesSection'
 import { MutedNotifications } from '../../notifications/components/MutedNotifications'
+import { VoiceSettingsSection } from '../../voice/components/VoiceSettingsSection'
 
 /** Uma seção das Configurações em tela cheia, com o voltar para a lista (como no Discord mobile). */
 export function SettingsSectionScreen({ id, onBack }: { id: string | undefined; onBack: () => void }) {
@@ -20,6 +21,7 @@ export function SettingsSectionScreen({ id, onBack }: { id: string | undefined; 
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {section?.id === 'account' ? <MyAccountSection /> : null}
         {section?.id === 'profiles' ? <ProfilesSection /> : null}
+        {section?.id === 'voice' ? <VoiceSettingsSection /> : null}
         {section?.id === 'notifications' ? <MutedNotifications /> : null}
         {section ? null : <Text style={styles.empty}>Seção não encontrada.</Text>}
       </ScrollView>

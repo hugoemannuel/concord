@@ -8,12 +8,17 @@ import { createCallController } from './callController'
 import { createLiveKitMedia } from './livekitMedia'
 import { ensureCameraPermission } from './cameraPermission'
 import { ensureMicPermission } from './micPermission'
+import { bindVoiceProcessing } from './voiceProcessingSync'
+
+// A sonda da telemetria anota em que etapa a entrada falhou e quando a voz caiu (docs/adr/0070).
+const media = connectionProbe.media(createLiveKitMedia())
+// Configurações > Voz e áudio valem desde a primeira captura e mudam na hora, até no meio da chamada.
+bindVoiceProcessing(media)
 
 /** A chamada do app, com a mídia, a API e o WebSocket reais. Um só objeto: telas e hooks falam com ele. */
 export const callController = createCallController({
-  // A sonda da telemetria anota em que etapa a entrada falhou e quando a voz caiu (docs/adr/0070).
   api: connectionProbe.api({ startCall, getCallToken, endCallRequest, getCallState }),
-  media: connectionProbe.media(createLiveKitMedia()),
+  media,
   ws: {
     send: (type, payload) => realtime.sendEvent(type, payload),
     subscribe: (room) => realtime.subscribe(room),
