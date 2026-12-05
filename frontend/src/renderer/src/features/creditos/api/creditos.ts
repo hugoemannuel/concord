@@ -29,7 +29,8 @@ export interface PayInfo {
 
 /**
  * Por que a recarga acabou sem pagar: 'partial' = chegou menos do que o
- * combinado (cripto); 'canceled' = a pessoa cancelou.
+ * combinado (cripto: se deu, entrou o proporcional e ela fica paga);
+ * 'canceled' = a pessoa cancelou.
  */
 export type TopUpReason = '' | 'partial' | 'canceled'
 
@@ -40,6 +41,8 @@ export interface TopUp {
   status: TopUpStatus
   reason: TopUpReason
   method: string
+  /** Quanto dela entrou no saldo (cripto que chegou a menos: o proporcional; ausente em servidor antigo). */
+  credited_cents?: number
   /** A página do pagamento (no Pix dentro do app, a do Stripe com as instruções). */
   url: string
   pay?: PayInfo
@@ -85,6 +88,8 @@ export interface CreditsEntry {
   peer?: CreditsPeer | null
   /** Mensagem da transferência ("" = sem mensagem). */
   message?: string
+  /** O crédito proporcional da cripto que chegou a menos. */
+  partial?: boolean
 }
 
 export interface CreditsView {
@@ -100,7 +105,10 @@ export interface CreditsView {
   transfer_min_cents?: number
   entries: CreditsEntry[]
   pending: TopUp[]
-  /** Cripto que chegou a menos nos últimos dias (ausente em servidor antigo). */
+  /**
+   * Cripto que chegou a menos nos últimos dias: as que falharam e as que
+   * entraram pela metade (ausente em servidor antigo).
+   */
   partial?: TopUp[]
 }
 

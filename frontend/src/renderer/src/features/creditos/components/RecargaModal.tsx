@@ -2,7 +2,7 @@ import Button from '../../../shared/ui/Button'
 import Modal from '../../../shared/ui/Modal'
 import type { Coin, CreditsView, PayMethod, TopUp } from '../api/creditos'
 import { useRecargaPolling } from '../hooks/useRecargaPolling'
-import { formatBRL } from '../lib/creditos'
+import { creditedPartially, formatBRL, partialNotice } from '../lib/creditos'
 import { methodOptions } from '../lib/metodos'
 import { giftSentText } from '../lib/transferir'
 import { useCreditosStore, type RecargaStep } from '../store/creditosStore'
@@ -32,7 +32,7 @@ export interface RecargaStepProps {
 /** O passo atual: meio → valor → moeda (cripto) → aguardando → recebido. */
 export function RecargaStepContent(p: RecargaStepProps): React.JSX.Element {
   if (p.step === 'paid' && p.topUp)
-    return <PaidStep cents={p.topUp.amount_cents} giftName={p.giftName} onClose={p.onClose} />
+    return <PaidStep topUp={p.topUp} giftName={p.giftName} onClose={p.onClose} />
   if (p.step === 'waiting' && p.topUp) {
     return <RecargaAguardandoStep topUp={p.topUp} coins={p.coins} onReopen={p.onReopen} />
   }
@@ -62,18 +62,23 @@ export function RecargaStepContent(p: RecargaStepProps): React.JSX.Element {
 }
 
 interface PaidProps {
-  cents: number
+  topUp: TopUp
   giftName?: string | null
   onClose(): void
 }
 
-function PaidStep({ cents, giftName, onClose }: PaidProps): React.JSX.Element {
+/** O texto do recebido: a cripto que chegou a menos diz quanto entrou. */
+function paidText(topUp: TopUp, giftName?: string | null): string {
+  if (creditedPartially(topUp)) return partialNotice(topUp)
+  if (giftName) return giftSentText(giftName)
+  return `Pagamento recebido. ${formatBRL(topUp.amount_cents)} entraram no seu saldo.`
+}
+
+function PaidStep({ topUp, giftName, onClose }: PaidProps): React.JSX.Element {
   return (
     <div className="flex flex-col gap-4">
       <p aria-live="polite" className="text-ds-md font-semibold text-strong">
-        {giftName
-          ? giftSentText(giftName)
-          : `Pagamento recebido. ${formatBRL(cents)} entraram no seu saldo.`}
+        {paidText(topUp, giftName)}
       </p>
       <Button size="lg" className="w-full" onClick={onClose}>
         Fechar

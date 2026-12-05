@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import type { Coin, CreditsEntry, CreditsView } from '../api/creditos'
+import type { Coin, CreditsEntry, CreditsView, TopUp } from '../api/creditos'
 import {
   amountError,
   blockedMessage,
   coinLabel,
+  creditedPartially,
   entryDate,
   entryLabel,
   errorMessage,
@@ -11,6 +12,7 @@ import {
   formatBRL,
   parseAmount,
   PARTIAL_MESSAGE,
+  partialNotice,
   payLabels,
   sectionVisible,
   signedBRL
@@ -88,6 +90,9 @@ describe('entryLabel', () => {
     expect(entryLabel(entry({ method: 'pix' }))).toBe('Recarga por Pix')
     expect(entryLabel(entry({ method: 'card' }))).toBe('Recarga por cartão')
     expect(entryLabel(entry({ method: 'crypto' }))).toBe('Recarga por cripto')
+    expect(entryLabel(entry({ method: 'crypto', partial: true }))).toBe(
+      'Recarga por cripto (parcial)'
+    )
     expect(entryLabel(entry({ method: '' }))).toBe('Recarga')
     expect(entryLabel(entry({ kind: 'estorno' }))).toBe('Estorno')
     expect(entryLabel(entry({ kind: 'estorno_desfeito' }))).toBe('Estorno desfeito')
@@ -129,6 +134,36 @@ describe('textos fixos', () => {
     expect(PARTIAL_MESSAGE).toBe(
       'Recebemos menos do que o combinado. Fale com a gente para resolver.'
     )
+  })
+})
+
+describe('partialNotice', () => {
+  const t: TopUp = {
+    id: 'c1',
+    provider: 'nowpayments',
+    amount_cents: 2500,
+    status: 'failed',
+    reason: 'partial',
+    method: 'crypto',
+    url: '',
+    expires_at: '2026-12-05T12:30:00Z',
+    created_at: '2026-12-05T12:00:00Z'
+  }
+  it('creditada pela metade: quanto entrou de quanto', () => {
+    expect(partialNotice({ ...t, status: 'paid', credited_cents: 1750 })).toBe(
+      'Chegou menos do que o combinado: entraram R$ 17,50 de R$ 25,00.'
+    )
+  })
+  it('nada entrou (ou servidor antigo): o texto de antes', () => {
+    expect(partialNotice(t)).toBe(PARTIAL_MESSAGE)
+    expect(partialNotice({ ...t, credited_cents: 0 })).toBe(PARTIAL_MESSAGE)
+  })
+  it('paga por inteiro não é parcial', () => {
+    expect(creditedPartially({ ...t, status: 'paid', credited_cents: 2500 })).toBe(false)
+    expect(creditedPartially({ ...t, status: 'paid', reason: '', credited_cents: 1750 })).toBe(
+      false
+    )
+    expect(creditedPartially({ ...t, status: 'paid', credited_cents: 1750 })).toBe(true)
   })
 })
 

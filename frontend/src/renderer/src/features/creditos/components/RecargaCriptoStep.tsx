@@ -36,7 +36,7 @@ function RecargaCriptoStep({ pay, url, coins, onReopen }: CryptoProps): React.JS
           isso, envie o valor mais a taxa: o que conta é o que chega no endereço.
         </p>
         <p className="text-warning">
-          Se chegar menos, o pagamento fica incompleto e os créditos não entram sozinhos.
+          Se chegar menos, entram só os créditos proporcionais ao que chegou.
         </p>
       </div>
       <code className="block break-all rounded-lg bg-fg/5 px-3 py-2 text-ds-sm text-strong">

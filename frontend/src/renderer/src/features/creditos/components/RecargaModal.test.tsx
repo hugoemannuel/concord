@@ -165,7 +165,7 @@ describe('RecargaAguardandoStep', () => {
     )
     const fee =
       'Carteiras e corretoras costumam descontar a taxa de rede do valor enviado. Se a sua faz isso, envie o valor mais a taxa: o que conta é o que chega no endereço.'
-    const short = 'Se chegar menos, o pagamento fica incompleto e os créditos não entram sozinhos.'
+    const short = 'Se chegar menos, entram só os créditos proporcionais ao que chegou.'
     expect(html).toContain(fee)
     expect(html).toContain(short)
     expect(html.indexOf(short)).toBeLessThan(html.indexOf('0xABCDEF0123456789'))
@@ -295,5 +295,14 @@ describe('RecargaStepContent', () => {
     expect(html).toMatch(
       /aria-live="polite"[^>]*>Pagamento recebido\. R\$ 25,00 entraram no seu saldo\./
     )
+  })
+
+  it('o passo recebido da cripto que chegou a menos diz quanto entrou', () => {
+    const topUp = { ...base.topUp!, reason: 'partial' as const, credited_cents: 1750 }
+    const html = renderToStaticMarkup(<RecargaStepContent {...base} step="paid" topUp={topUp} />)
+    expect(html).toMatch(
+      /aria-live="polite"[^>]*>Chegou menos do que o combinado: entraram R\$ 17,50 de R\$ 25,00\./
+    )
+    expect(html).not.toContain('Pagamento recebido')
   })
 })

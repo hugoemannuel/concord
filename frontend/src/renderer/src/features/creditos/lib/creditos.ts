@@ -5,7 +5,8 @@ import type {
   CreditsEntry,
   CreditsPeer,
   CreditsView,
-  PayInfo
+  PayInfo,
+  TopUp
 } from '../api/creditos'
 
 /**
@@ -107,6 +108,8 @@ export function peerName(peer: CreditsPeer | null | undefined): string {
 /** Descrição de uma linha do extrato. */
 export function entryLabel(e: CreditsEntry): string {
   if (PEER_LABEL[e.kind]) return `${PEER_LABEL[e.kind]} ${peerName(e.peer)}`
+  if (e.kind === 'recarga' && e.partial && e.method === 'crypto')
+    return 'Recarga por cripto (parcial)'
   if (e.kind === 'recarga') return METHOD_LABEL[e.method] ?? 'Recarga'
   if (e.kind === 'gasto' || e.kind === 'ajuste') return e.description || KIND_LABEL[e.kind]
   return KIND_LABEL[e.kind] ?? e.description
@@ -157,3 +160,15 @@ export function coinLabel(c: Coin): string {
 
 export const EXPIRED_MESSAGE = 'O prazo desse pagamento acabou. É só gerar outro.'
 export const PARTIAL_MESSAGE = 'Recebemos menos do que o combinado. Fale com a gente para resolver.'
+
+/** Cripto que chegou a menos e entrou pela metade (o proporcional ao que chegou). */
+export function creditedPartially(t: TopUp): boolean {
+  const credited = t.credited_cents ?? 0
+  return t.reason === 'partial' && t.status === 'paid' && credited > 0 && credited < t.amount_cents
+}
+
+/** O aviso da cripto que chegou a menos: quanto entrou, ou o texto de quando nada entrou. */
+export function partialNotice(t: TopUp): string {
+  if (!creditedPartially(t)) return PARTIAL_MESSAGE
+  return `Chegou menos do que o combinado: entraram ${formatBRL(t.credited_cents ?? 0)} de ${formatBRL(t.amount_cents)}.`
+}

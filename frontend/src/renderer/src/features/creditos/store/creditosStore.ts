@@ -306,9 +306,20 @@ export const useCreditosStore = create<CreditosState>()((set, get) => {
 
     handleWsEvent: (e) => {
       if (e.type === CREDITS_TOPUP) {
-        const p = e.payload as { id: string; status: TopUpStatus; reason?: TopUpReason }
+        const p = e.payload as {
+          id: string
+          status: TopUpStatus
+          reason?: TopUpReason
+          credited_cents?: number
+        }
         const topUp = waitingFor(p.id)
-        if (topUp) apply({ ...topUp, status: p.status, reason: p.reason ?? '' })
+        if (topUp)
+          apply({
+            ...topUp,
+            status: p.status,
+            reason: p.reason ?? '',
+            credited_cents: p.credited_cents
+          })
         // Uma da lista de pendentes mudou (paga, vencida, cancelada noutro aparelho).
         else if (get().view?.pending.some((t) => t.id === p.id)) void get().load()
       } else if (e.type === CREDITS_BALANCE) {

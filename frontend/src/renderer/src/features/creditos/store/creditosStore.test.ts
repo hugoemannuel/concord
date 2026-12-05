@@ -260,6 +260,17 @@ describe('creditosStore', () => {
     expect(st().error).toBe(PARTIAL)
   })
 
+  it('cripto creditada pela metade vai ao recebido sabendo quanto entrou', async () => {
+    await startCrypto()
+    st().handleWsEvent({
+      type: 'creditos:recarga',
+      payload: { id: 'r1', status: 'paid', reason: 'partial', credited_cents: 1750 }
+    })
+    expect(st().step).toBe('paid')
+    expect(st().topUp).toMatchObject({ status: 'paid', reason: 'partial', credited_cents: 1750 })
+    expect(st().error).toBeNull()
+  })
+
   it('cripto que falhou sem motivo mostra o texto de prazo/falha', async () => {
     await startCrypto()
     st().handleWsEvent({

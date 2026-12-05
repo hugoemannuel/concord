@@ -91,4 +91,18 @@ describe('Pagamentos pendentes', () => {
     expect(html).toContain('Recebemos menos do que o combinado. Fale com a gente para resolver.')
     expect(html).not.toContain('Continuar')
   })
+
+  it('cripto creditada pela metade diz quanto entrou, no lugar do aviso antigo', () => {
+    const partial = {
+      ...crypto,
+      id: 'x1',
+      status: 'paid' as const,
+      reason: 'partial' as const,
+      credited_cents: 1750
+    }
+    const html = list({ pending: [], partial: [partial] })
+    expect(html).toContain('Chegou menos do que o combinado: entraram R$ 17,50 de R$ 25,00.')
+    expect(html).not.toContain('Recebemos menos do que o combinado')
+    expect(html).not.toContain('Continuar')
+  })
 })

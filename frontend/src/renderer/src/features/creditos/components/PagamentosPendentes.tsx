@@ -2,7 +2,7 @@ import Button from '../../../shared/ui/Button'
 import SectionHeader from '../../../shared/ui/SectionHeader'
 import type { CreditsView, TopUp } from '../api/creditos'
 import { useAgora } from '../hooks/useAgora'
-import { PARTIAL_MESSAGE } from '../lib/creditos'
+import { partialNotice } from '../lib/creditos'
 import {
   CANCEL_CONFIRM,
   CRYPTO_SHORT,
@@ -15,7 +15,7 @@ import { usePendentesStore } from '../store/pendentesStore'
 
 export interface PendentesListProps {
   pending: TopUp[]
-  /** Cripto que chegou a menos (só o aviso, sem ações). */
+  /** Cripto que chegou a menos, creditada pela metade ou não (só o aviso, sem ações). */
   partial: TopUp[]
   now: number
   /** A linha com a confirmação de cancelar aberta. */
@@ -44,7 +44,7 @@ export function PendentesList(p: PendentesListProps): React.JSX.Element | null {
         {p.partial.map((t) => (
           <li key={t.id} className="flex flex-col gap-1 px-4 py-3">
             <span className="text-ds-sm font-medium text-strong">{pendingTitle(t)}</span>
-            <span className="text-ds-xs text-warning">{PARTIAL_MESSAGE}</span>
+            <span className="text-ds-xs text-warning">{partialNotice(t)}</span>
           </li>
         ))}
       </ul>
