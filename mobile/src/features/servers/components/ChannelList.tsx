@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
+import { EventsButton } from '../../events/components/EventsButton'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
 import type { VoiceRosterMember } from '../../call/lib/voiceRoster'
@@ -85,6 +86,20 @@ function SectionTitle({ title, category, onLongPress }: { title: string; categor
   )
 }
 
+/** A sala aberta de um evento é um canal de voz da lista: o nome dele e o "Entrar na sala". */
+function eventRooms(channels: Channel[], onJoinVoice?: (channel: Channel) => void) {
+  const find = (id: string): Channel | undefined => channels.find((c) => c.id === id)
+  return {
+    roomNameOf: (id: string): string | null => find(id)?.name ?? null,
+    onJoinRoom: onJoinVoice
+      ? (id: string): void => {
+          const channel = find(id)
+          if (channel) onJoinVoice(channel)
+        }
+      : undefined
+  }
+}
+
 /** Coluna do meio: nome do servidor, os canais soltos e as categorias. */
 export function ChannelList({ serverId, serverName, onOpenMenu, channels, layout, error, unreadChannels = {}, voiceMembers = {}, onOpenChannel, onJoinVoice, onRetry, onLongPressChannel, onLongPressCategory }: ChannelListProps) {
   const open = (channel: Channel): void => (channel.type === 'voice' ? onJoinVoice?.(channel) : onOpenChannel(channel))
@@ -106,11 +121,14 @@ export function ChannelList({ serverId, serverName, onOpenMenu, channels, layout
           {onOpenMenu ? <Ionicons name="chevron-down" size={18} color={colors.textMuted} /> : null}
         </Pressable>
         {serverId ? (
-          <IconButton
-            icon={serverMuted ? 'notifications-off-outline' : 'notifications-outline'}
-            label={serverMuted ? 'Notificações do servidor (silenciado)' : 'Notificações do servidor'}
-            onPress={() => useNotifySettingsStore.getState().openModal({ serverId, name: serverName })}
-          />
+          <>
+            <EventsButton serverId={serverId} {...eventRooms(channels, onJoinVoice)} />
+            <IconButton
+              icon={serverMuted ? 'notifications-off-outline' : 'notifications-outline'}
+              label={serverMuted ? 'Notificações do servidor (silenciado)' : 'Notificações do servidor'}
+              onPress={() => useNotifySettingsStore.getState().openModal({ serverId, name: serverName })}
+            />
+          </>
         ) : null}
       </View>
       <ScrollView contentContainerStyle={styles.content}>
