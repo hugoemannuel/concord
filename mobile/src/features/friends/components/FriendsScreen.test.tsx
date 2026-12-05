@@ -7,12 +7,15 @@ import { fetchPresence } from '../api/presence'
 import { usePresenceStore } from '../store/presenceStore'
 import { useFriendsStore } from '../store/friendsStore'
 import { FriendsScreen } from './FriendsScreen'
+import { fetchActivities } from '../../activity/api/activities'
+import { useActivityStore } from '../../activity/store/activityStore'
 
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 48, bottom: 24, left: 0, right: 0 })
 }))
 jest.mock('../api/friends')
 jest.mock('../api/presence')
+jest.mock('../../activity/api/activities', () => ({ fetchActivities: jest.fn(() => Promise.resolve({})) }))
 jest.mock('../../chat/api/conversations', () => ({ getOrCreateConversationWith: jest.fn() }))
 jest.mock('../../../shared/api/ws', () => ({ onWsEvent: jest.fn((_l: (e: WsEvent) => void) => () => {}) }))
 jest.mock('../../../shared/api/realtime', () => ({ onRealtimeReconnect: jest.fn(() => () => {}) }))
@@ -38,6 +41,7 @@ describe('FriendsScreen', () => {
     jest.clearAllMocks()
     useFriendsStore.setState(useFriendsStore.getInitialState(), true)
     usePresenceStore.setState(usePresenceStore.getInitialState(), true)
+    useActivityStore.setState({ byUser: {} })
     m.listFriends.mockResolvedValue([person('ana', 'Ana'), person('beto', 'Beto')])
     m.listPending.mockResolvedValue([req('caio', 'Caio', 'incoming'), req('duda', 'Duda', 'outgoing')])
     m.listBlocked.mockResolvedValue([person('edu', 'Edu')])
@@ -50,6 +54,15 @@ describe('FriendsScreen', () => {
     expect(screen.queryByText('Beto')).toBeNull()
     await tab('Todos')
     expect(screen.getByText('Beto')).toBeOnTheScreen()
+  })
+
+  it('Online: atividade dos amigos no topo; tocar abre a conversa', async () => {
+    jest.mocked(fetchActivities).mockResolvedValueOnce({ ana: { name: 'Valorant', kind: 'game', started_at: Date.now() } })
+    jest.mocked(getOrCreateConversationWith).mockResolvedValue({ id: 'd1' })
+    await setup()
+    expect(await screen.findByText('Atividade — 1')).toBeOnTheScreen()
+    await press('Ana, jogando Valorant, agora')
+    await waitFor(() => expect(onOpenConversation).toHaveBeenCalledWith({ id: 'd1', title: 'Ana', type: 'dm' }))
   })
 
   it('Online sem ninguém: aviso', async () => {
