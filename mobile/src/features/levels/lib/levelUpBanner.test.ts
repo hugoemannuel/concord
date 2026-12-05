@@ -41,3 +41,11 @@ describe('levelUpBanner', () => {
     expect(levelUpBanner(101, 100).icon).toBe('star')
   })
 })
+
+describe('levelUpBanner de outra pessoa', () => {
+  it('com o nome, com e sem marco (como no desktop)', () => {
+    expect(levelUpBanner(23, 22, 'Ana').headline).toBe('Ana está no nível 23')
+    expect(levelUpBanner(50, 49, 'Ana').headline).toBe('Ana chegou ao marco 50')
+    expect(levelUpBanner(7, 6, '').headline).toBe('Essa pessoa está no nível 7')
+  })
+})
