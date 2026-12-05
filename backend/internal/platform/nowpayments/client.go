@@ -47,7 +47,8 @@ type PaymentRequest struct {
 	CancelURL   string
 }
 
-// Payment: PayAmount em texto, sem perder casas. ExpiresAt e Network só vêm
+// Payment: PayAmount (o que precisa chegar) e ActuallyPaid (o que chegou;
+// "" se a API não mandou) em texto, sem perder casas. ExpiresAt e Network só vêm
 // na criação (a consulta não os traz); zero/vazio se a API não mandar.
 type Payment struct {
 	ID            string
@@ -58,6 +59,7 @@ type Payment struct {
 	PriceCents    int
 	PayCurrency   string
 	PayAmount     string
+	ActuallyPaid  string
 	PayAddress    string
 	Network       string
 	Memo          string

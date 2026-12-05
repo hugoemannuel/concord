@@ -150,12 +150,28 @@ func TestNowPaymentsStatus(t *testing.T) {
 		if refunded != (len(st.Refunds) == 1) || (refunded && st.Refunds[0] != (creditos.Refund{Ref: "np:55", Cents: 6000, State: creditos.RefundDone})) {
 			t.Errorf("%s: estornos = %+v", status, st.Refunds)
 		}
-		if (want == creditos.StatusPaid) != (st.PaidAt != nil) {
+		if (want == creditos.StatusPaid || status == "partially_paid") != (st.PaidAt != nil) {
 			t.Errorf("%s: pago em = %v", status, st.PaidAt)
 		}
 		if partial := status == "partially_paid"; (st.Reason == creditos.ReasonPartial) != partial || (!partial && st.Reason != "") {
 			t.Errorf("%s: motivo = %q", status, st.Reason)
 		}
+	}
+}
+
+// O parcial leva o que precisava chegar (pay_amount) e o que chegou
+// (actually_paid), na moeda do pagamento: o domínio credita o proporcional.
+func TestNowPaymentsParcialLevaOQueChegou(t *testing.T) {
+	body := `{"payment_id":55,"invoice_id":66,"payment_status":"partially_paid","order_id":"r1","price_amount":60,"price_currency":"brl",
+		"pay_amount":10.74004665,"actually_paid":7.5,"pay_currency":"usdtbsc","pay_address":"0xabc"}`
+	st, err := nowFor(t, map[string]string{"/payment/": body}).GetCharge(context.Background(), "55")
+	if err != nil || st.Status != creditos.StatusFailed || st.Reason != creditos.ReasonPartial || st.PayExpected != "10.74004665" ||
+		st.PayReceived != "7.5" || st.PaidAt == nil {
+		t.Fatalf("estado = %+v, %v", st, err)
+	}
+	c, _ := creditos.Plan(creditos.TopUp{ID: "r1", AmountCents: 6000, Status: creditos.StatusPending}, st, map[string]bool{})
+	if c.Status != creditos.StatusPaid || len(c.Entries) != 1 || c.Entries[0].AmountCents != 4189 {
+		t.Fatalf("plano = %+v", c)
 	}
 }
 

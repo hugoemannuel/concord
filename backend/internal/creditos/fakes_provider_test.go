@@ -3,6 +3,7 @@ package creditos
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"sync"
 	"time"
 )
@@ -15,10 +16,49 @@ type fakeProvider struct {
 	getErr    error
 	expiresAt time.Time
 	pay       *PayInfo
+	pix       *PixInfo
 	created   []ChargeRequest
 	gets      map[string]int
 	// onCreate roda durante o CreateCharge (ex.: o pedido HTTP é cancelado).
 	onCreate func()
+	// Cancelar (Canceler): canceled são as referências pedidas; cancelErr
+	// falha sem mudar nada; a cobrança paga recusa (como o Stripe) e a
+	// pendente vira expired.
+	canceled  []string
+	cancelErr error
+}
+
+func (p *fakeProvider) CancelCharge(_ context.Context, ref string) error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.canceled = append(p.canceled, ref)
+	if p.cancelErr != nil {
+		return p.cancelErr
+	}
+	if p.charges[ref].Status == StatusPaid {
+		return errors.New("já pago: não dá para cancelar")
+	}
+	st := p.charges[ref]
+	st.Status = StatusExpired
+	p.charges[ref] = st
+	return nil
+}
+
+func (p *fakeProvider) cancels() int {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return len(p.canceled)
+}
+
+// noCancel: um provedor sem cancelamento na API (a NOWPayments).
+type noCancel struct{ p *fakeProvider }
+
+func (n noCancel) CreateCharge(ctx context.Context, r ChargeRequest) (Charge, error) {
+	return n.p.CreateCharge(ctx, r)
+}
+
+func (n noCancel) GetCharge(ctx context.Context, ref string) (ChargeState, error) {
+	return n.p.GetCharge(ctx, ref)
 }
 
 func newFakeProvider() *fakeProvider {
@@ -36,7 +76,7 @@ func (p *fakeProvider) CreateCharge(_ context.Context, r ChargeRequest) (Charge,
 		return Charge{}, p.createErr
 	}
 	ref := "ref_" + r.TopUpID
-	return Charge{Ref: ref, URL: "https://pagar/" + ref, ExpiresAt: p.expiresAt, Pay: p.pay}, nil
+	return Charge{Ref: ref, URL: "https://pagar/" + ref, ExpiresAt: p.expiresAt, Pay: p.pay, Pix: p.pix}, nil
 }
 
 func (p *fakeProvider) GetCharge(_ context.Context, ref string) (ChargeState, error) {

@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import Button from '../../../shared/ui/Button'
 import Input from '../../../shared/ui/Input'
-import type { CreditsProvider, CreditsView } from '../api/creditos'
+import type { CreditsView, PayMethod } from '../api/creditos'
 import { amountError, blockedMessage, formatBRL, parseAmount } from '../lib/creditos'
 
 interface Props {
   view: CreditsView
-  method: CreditsProvider
+  method: PayMethod
   busy: boolean
   error: string | null
   onSubmit(cents: number): void
@@ -18,7 +18,7 @@ interface Props {
 const chipLabel = (cents: number): string => formatBRL(cents).replace(/,00$/, '')
 
 const INTRO = 'Escolha quanto quer colocar.'
-const STRIPE_INTRO = `${INTRO} Você paga por Pix ou cartão numa página segura do Stripe.`
+const CARD_INTRO = `${INTRO} Você paga com cartão numa página segura do Stripe.`
 
 /** Valores prontos e "Outro"; Enter continua (é um formulário). */
 function RecargaValorStep({
@@ -44,7 +44,7 @@ function RecargaValorStep({
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
-      <p className="text-ds-sm text-muted">{method === 'stripe' ? STRIPE_INTRO : INTRO}</p>
+      <p className="text-ds-sm text-muted">{method === 'card' ? CARD_INTRO : INTRO}</p>
       <div role="group" aria-label="Valor" className="grid grid-cols-2 gap-2 md:grid-cols-5">
         {view.presets.map((v) => (
           <Chip key={v} pressed={picked === v} onClick={() => setPicked(v)}>

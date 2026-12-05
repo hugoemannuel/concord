@@ -12,7 +12,7 @@ func (s *Service) Visible(userID string) bool {
 // hiddenView: o GET /creditos de quem está fora da prévia (desligado, sem
 // saldo nem listas; o app esconde a seção).
 func hiddenView() View {
-	return View{Presets: []int{}, Entries: []Entry{}, Pending: []TopUp{}}
+	return View{Presets: []int{}, Entries: []Entry{}, Pending: []TopUp{}, Partial: []TopUp{}}
 }
 
 // previaPublisher: os avisos do WS só para quem vê os créditos (o webhook

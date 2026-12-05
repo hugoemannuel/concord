@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { Coin, CreditsView, TopUp } from '../api/creditos'
-import RecargaAguardandoStep, { CopyButtons } from './RecargaAguardandoStep'
+import RecargaAguardandoStep from './RecargaAguardandoStep'
+import { CopyButtons } from './RecargaCriptoStep'
+import { PixWaiting } from './RecargaPixStep'
 import RecargaMetodoStep from './RecargaMetodoStep'
 import { RecargaStepContent, type RecargaStepProps } from './RecargaModal'
 import RecargaMoedaStep from './RecargaMoedaStep'
@@ -53,10 +55,26 @@ const coins: Coin[] = [
 const noop = (): void => {}
 
 describe('RecargaMetodoStep', () => {
-  it('oferece Pix ou cartão e Cripto', () => {
+  it('oferece Pix, Cartão e Cripto', () => {
     const html = renderToStaticMarkup(<RecargaMetodoStep onChoose={noop} />)
-    expect(html).toContain('Pix ou cartão')
-    expect(html).toContain('Cripto')
+    expect(html).toMatch(/>Pix<\/button>/)
+    expect(html).toMatch(/>Cartão<\/button>/)
+    expect(html).toMatch(/>Cripto<\/button>/)
+    expect(html).not.toContain('Pix ou cartão')
+  })
+
+  it('só os meios dos provedores ligados', () => {
+    const stripe = renderToStaticMarkup(
+      <RecargaMetodoStep onChoose={noop} providers={{ stripe: true, crypto: false }} />
+    )
+    expect(stripe).toContain('>Pix<')
+    expect(stripe).toContain('>Cartão<')
+    expect(stripe).not.toContain('Cripto')
+    const crypto = renderToStaticMarkup(
+      <RecargaMetodoStep onChoose={noop} providers={{ stripe: false, crypto: true }} />
+    )
+    expect(crypto).not.toContain('>Pix<')
+    expect(crypto).toContain('>Cripto<')
   })
 })
 
@@ -65,7 +83,7 @@ describe('RecargaValorStep', () => {
     renderToStaticMarkup(
       <RecargaValorStep
         view={view}
-        method="stripe"
+        method="card"
         busy={false}
         error={null}
         onSubmit={noop}
@@ -76,8 +94,9 @@ describe('RecargaValorStep', () => {
   it('mostra o texto, os quatro valores, "Outro" e o botão', () => {
     const html = valor()
     expect(html).toContain(
-      'Escolha quanto quer colocar. Você paga por Pix ou cartão numa página segura do Stripe.'
+      'Escolha quanto quer colocar. Você paga com cartão numa página segura do Stripe.'
     )
+    expect(valor({ method: 'pix' })).toMatch(/>Escolha quanto quer colocar\.<\/p>/)
     for (const v of ['R$ 10', 'R$ 25', 'R$ 50', 'R$ 100', 'Outro']) expect(html).toContain(`>${v}<`)
     expect(html).toContain('Continuar para o pagamento')
   })
@@ -126,27 +145,30 @@ describe('RecargaMoedaStep', () => {
 })
 
 describe('RecargaAguardandoStep', () => {
-  it('Stripe: o texto e os botões "Abrir de novo" e "Cancelar"', () => {
+  it('cartão: o texto e o "Abrir de novo" (o "Voltar" vem da janela; cancelar é na lista)', () => {
     const html = renderToStaticMarkup(
-      <RecargaAguardandoStep topUp={stripeTopUp} coins={null} onReopen={noop} onCancel={noop} />
+      <RecargaAguardandoStep topUp={stripeTopUp} coins={null} onReopen={noop} />
     )
     expect(html).toContain(
       'Abrimos a página de pagamento no seu navegador. Assim que o pagamento cair, seu saldo aparece aqui.'
     )
     expect(html).toContain('Abrir de novo')
-    expect(html).toContain('Cancelar')
+    expect(html).not.toContain('Cancelar')
   })
 
-  it('cripto: valor, endereço e rede, com os botões de copiar e o da página com QR', () => {
+  it('cripto: o que precisa chegar, a taxa de rede e o incompleto, antes do endereço', () => {
     const html = renderToStaticMarkup(
-      <RecargaAguardandoStep topUp={cryptoTopUp} coins={coins} onReopen={noop} onCancel={noop} />
+      <RecargaAguardandoStep topUp={cryptoTopUp} coins={coins} onReopen={noop} />
     )
     expect(html).toMatch(
-      /Envie exatamente <strong[^>]*>4\.12345678 USDT<\/strong> para o endereço abaixo/
+      /O valor que precisa <strong[^>]*>chegar<\/strong> é exatamente <strong[^>]*>4\.12345678 USDT<\/strong>, pela rede <strong[^>]*>BSC<\/strong>\./
     )
-    expect(html).toMatch(
-      /pela rede <strong[^>]*>BSC<\/strong>\. Rede ou valor diferente pode fazer o pagamento se perder\./
-    )
+    const fee =
+      'Carteiras e corretoras costumam descontar a taxa de rede do valor enviado. Se a sua faz isso, envie o valor mais a taxa: o que conta é o que chega no endereço.'
+    const short = 'Se chegar menos, entram só os créditos proporcionais ao que chegou.'
+    expect(html).toContain(fee)
+    expect(html).toContain(short)
+    expect(html.indexOf(short)).toBeLessThan(html.indexOf('0xABCDEF0123456789'))
     expect(html).toContain('0xABCDEF0123456789')
     expect(html).toContain('Copiar valor')
     expect(html).toContain('Copiar endereço')
@@ -174,14 +196,69 @@ describe('RecargaAguardandoStep', () => {
 
   it('cripto sem página hospedada não mostra o botão do QR', () => {
     const html = renderToStaticMarkup(
-      <RecargaAguardandoStep
-        topUp={{ ...cryptoTopUp, url: '' }}
-        coins={coins}
-        onReopen={noop}
-        onCancel={noop}
-      />
+      <RecargaAguardandoStep topUp={{ ...cryptoTopUp, url: '' }} coins={coins} onReopen={noop} />
     )
     expect(html).not.toContain('Abrir página com QR')
+  })
+})
+
+const pixTopUp: TopUp = {
+  ...stripeTopUp,
+  provider: 'stripe_pix',
+  method: 'pix',
+  url: 'https://payments.stripe.com/qr/instructions/abc',
+  expires_at: '2026-12-05T12:30:00Z',
+  pix: { code: '00020126580014br.gov.bcb.pix', qr: 'data:image/png;base64,iVBORw0KGgo=' }
+}
+const pixNow = Date.parse('2026-12-05T12:00:19Z')
+
+describe('Pix dentro do app', () => {
+  const pix = (over: Partial<Parameters<typeof PixWaiting>[0]> = {}): string =>
+    renderToStaticMarkup(
+      <PixWaiting
+        topUp={pixTopUp}
+        now={pixNow}
+        copied={null}
+        onCopy={noop}
+        onReopen={noop}
+        {...over}
+      />
+    )
+
+  it('o QR (imagem do próprio servidor), o código, o valor, o prazo e o link do Stripe', () => {
+    const html = pix()
+    expect(html).toContain('Escaneie o QR code no app do seu banco ou copie o código Pix.')
+    expect(html).toMatch(/<img[^>]*src="data:image\/png;base64,iVBORw0KGgo="/)
+    expect(html).toContain('00020126580014br.gov.bcb.pix')
+    expect(html).toContain('Copiar código')
+    expect(html).toContain('R$ 25,00')
+    expect(html).toContain('Expira em 29:41')
+    expect(html).toContain('Abrir no site do Stripe')
+    expect(html).toContain('Assim que o pagamento cair, seu saldo aparece aqui.')
+  })
+
+  it('o QR cabe numa tela de 360 px (largura fluida com teto)', () => {
+    expect(pix()).toMatch(/<img[^>]*class="[^"]*w-full[^"]*max-w-60/)
+  })
+
+  it('copiado: o botão vira "Copiado" e é anunciado', () => {
+    const html = pix({ copied: 'codigo' })
+    expect(html).not.toContain('Copiar código')
+    expect(html).toMatch(/<p[^>]*aria-live="polite"[^>]*>Copiado<\/p>/)
+  })
+
+  it('sem a imagem, segue com o código e o link', () => {
+    const html = pix({ topUp: { ...pixTopUp, pix: { code: 'abc', qr: '' } } })
+    expect(html).not.toContain('<img')
+    expect(html).toContain('Copiar código')
+  })
+
+  it('a espera do Pix é a do Pix (não a da página do Stripe)', () => {
+    const html = renderToStaticMarkup(
+      <RecargaAguardandoStep topUp={pixTopUp} coins={null} onReopen={noop} />
+    )
+    expect(html).toContain('Copiar código')
+    expect(html).not.toContain('Abrimos a página de pagamento')
   })
 })
 
@@ -189,7 +266,7 @@ describe('RecargaStepContent', () => {
   const base: RecargaStepProps = {
     view,
     step: 'method',
-    method: 'stripe',
+    method: 'card',
     amountCents: 2500,
     coins,
     topUp: { ...stripeTopUp, status: 'paid' },
@@ -203,7 +280,7 @@ describe('RecargaStepContent', () => {
   }
 
   it('mostra o passo certo', () => {
-    expect(renderToStaticMarkup(<RecargaStepContent {...base} />)).toContain('Pix ou cartão')
+    expect(renderToStaticMarkup(<RecargaStepContent {...base} />)).toContain('>Cartão<')
     expect(renderToStaticMarkup(<RecargaStepContent {...base} step="amount" />)).toContain('Outro')
     expect(renderToStaticMarkup(<RecargaStepContent {...base} step="coin" />)).toContain(
       'USDT (rede BSC)'
@@ -218,5 +295,14 @@ describe('RecargaStepContent', () => {
     expect(html).toMatch(
       /aria-live="polite"[^>]*>Pagamento recebido\. R\$ 25,00 entraram no seu saldo\./
     )
+  })
+
+  it('o passo recebido da cripto que chegou a menos diz quanto entrou', () => {
+    const topUp = { ...base.topUp!, reason: 'partial' as const, credited_cents: 1750 }
+    const html = renderToStaticMarkup(<RecargaStepContent {...base} step="paid" topUp={topUp} />)
+    expect(html).toMatch(
+      /aria-live="polite"[^>]*>Chegou menos do que o combinado: entraram R\$ 17,50 de R\$ 25,00\./
+    )
+    expect(html).not.toContain('Pagamento recebido')
   })
 })

@@ -70,6 +70,7 @@ Opção 1. Segundo adaptador da interface `Provider` do módulo `creditos`
   Tron ficou entre R$ 55 e R$ 82 na conferência. Trocar a moeda de saldo para
   USDT BSC no painel baixa os mínimos (spec de cripto).
 - Pagamento parcial não credita sozinho: vai para o log e é resolvido à mão.
+- Regra mudou em 2026-12-05: o pagamento parcial credita o proporcional ao que chegou ([HOSPEDAGEM.md](../HOSPEDAGEM.md#créditos-pix-cartão-e-cripto)).
 - Rota pública nova (`/api/creditos/webhook/nowpayments`), protegida pela
   assinatura e pela consulta na API.
 

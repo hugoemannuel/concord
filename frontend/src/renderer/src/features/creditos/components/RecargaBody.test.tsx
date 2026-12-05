@@ -36,11 +36,21 @@ describe('RecargaBody', () => {
 
   it('recarga que expirou volta ao método mostrando o aviso', () => {
     const html = body({ step: 'method', error: EXPIRED_MESSAGE })
-    expect(html).toContain('Pix ou cartão')
+    expect(html).toContain('>Cartão<')
     expect(html).toContain(EXPIRED_MESSAGE)
   })
 
-  it('depois de criada a cobrança, não troca mais', () => {
+  it('só com o Stripe ainda há o "Voltar" do valor (Pix ou Cartão)', () => {
+    const html = renderToStaticMarkup(
+      <RecargaBody
+        view={{ ...view, providers: { stripe: true, crypto: false } }}
+        s={{ ...useCreditosStore.getState(), step: 'amount' }}
+      />
+    )
+    expect(html).toContain('Voltar')
+  })
+
+  it('na espera, "Voltar" (a recarga segue pendente) e nada de trocar o destinatário', () => {
     const html = body({
       step: 'waiting',
       topUp: {
@@ -56,6 +66,6 @@ describe('RecargaBody', () => {
       }
     })
     expect(html).not.toContain('Para um amigo')
-    expect(html).not.toContain('Voltar')
+    expect(html).toContain('Voltar')
   })
 })

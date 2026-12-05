@@ -69,6 +69,21 @@ describe('CreditosPanel', () => {
   it('extrato vazio', () => {
     expect(panel()).toContain('Nada por aqui ainda.')
   })
+
+  it('os pagamentos pendentes ficam entre o saldo e o extrato', () => {
+    const html = renderToStaticMarkup(
+      <CreditosPanel
+        view={view}
+        entriesDone
+        onAdd={noop}
+        onMore={noop}
+        pending={<p>lista de pendentes</p>}
+      />
+    )
+    const at = html.indexOf('lista de pendentes')
+    expect(at).toBeGreaterThan(html.indexOf('Seu saldo'))
+    expect(at).toBeLessThan(html.indexOf('Extrato'))
+  })
 })
 
 describe('ExtratoList', () => {

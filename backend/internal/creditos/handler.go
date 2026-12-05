@@ -19,6 +19,8 @@ type source interface {
 	TopUpStatus(ctx context.Context, userID, id string) (TopUp, error)
 	SyncByProviderRef(ctx context.Context, provider, ref string) error
 	SyncByPaymentRef(ctx context.Context, ref string) error
+	SyncByPaymentIntent(ctx context.Context, id string) error
+	CancelTopUp(ctx context.Context, userID, id string) (TopUp, error)
 	Transfer(ctx context.Context, fromID string, in TransferInput) (TransferResult, error)
 	UnseenGifts(ctx context.Context, userID string) ([]Entry, error)
 	MarkGiftsSeen(ctx context.Context, userID string, ids []int64) error
@@ -128,6 +130,13 @@ func (h *Handler) CreateTopUp(c *gin.Context) {
 
 func (h *Handler) TopUp(c *gin.Context) {
 	t, err := h.service.TopUpStatus(c.Request.Context(), userID(c), c.Param("id"))
+	respond(c, http.StatusOK, t, err)
+}
+
+// CancelTopUp: POST /creditos/recargas/:id/cancelar (a própria recarga
+// pendente; repetir é seguro). Devolve a recarga como ficou.
+func (h *Handler) CancelTopUp(c *gin.Context) {
+	t, err := h.service.CancelTopUp(c.Request.Context(), userID(c), c.Param("id"))
 	respond(c, http.StatusOK, t, err)
 }
 

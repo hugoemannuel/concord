@@ -27,6 +27,7 @@ type fakeSource struct {
 	gotUser    string
 	providerOf []string
 	paymentOf  []string
+	intentOf   []string
 	gotSeen    []int64
 }
 

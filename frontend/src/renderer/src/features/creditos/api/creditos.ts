@@ -6,7 +6,17 @@ export type TopUpStatus = 'pending' | 'paid' | 'expired' | 'failed' | 'refunded'
 /** Motivo de não poder recarregar ("" = pode). */
 export type CreditsBlocked = '' | 'bot' | 'guest' | 'email'
 
-export type CreditsProvider = 'stripe' | 'nowpayments'
+/** stripe: a página do Stripe (Pix e cartão, ou só cartão); stripe_pix: o Pix dentro do app. */
+export type CreditsProvider = 'stripe' | 'stripe_pix' | 'nowpayments'
+
+/** O meio que a pessoa escolhe na recarga. */
+export type PayMethod = 'pix' | 'card' | 'crypto'
+
+/** Só no Pix dentro do app: o "copia e cola" e o QR já como imagem (data URL; "" se faltou). */
+export interface PixInfo {
+  code: string
+  qr: string
+}
 
 /** Só cripto: o que mandar, para onde e por qual rede. */
 export interface PayInfo {
@@ -17,8 +27,12 @@ export interface PayInfo {
   memo: string
 }
 
-/** Por que a recarga falhou: 'partial' = chegou menos do que o combinado (cripto). */
-export type TopUpReason = '' | 'partial'
+/**
+ * Por que a recarga acabou sem pagar: 'partial' = chegou menos do que o
+ * combinado (cripto: se deu, entrou o proporcional e ela fica paga);
+ * 'canceled' = a pessoa cancelou.
+ */
+export type TopUpReason = '' | 'partial' | 'canceled'
 
 export interface TopUp {
   id: string
@@ -27,12 +41,18 @@ export interface TopUp {
   status: TopUpStatus
   reason: TopUpReason
   method: string
+  /** Quanto dela entrou no saldo (cripto que chegou a menos: o proporcional; ausente em servidor antigo). */
+  credited_cents?: number
+  /** A página do pagamento (no Pix dentro do app, a do Stripe com as instruções). */
   url: string
   pay?: PayInfo
+  pix?: PixInfo
   expires_at: string
   created_at: string
   /** Presente: o amigo que ganha (ausente = recarga para mim). */
   gift_to?: string
+  /** O nome de quem ganha (só na lista de pendentes). */
+  gift_to_name?: string
 }
 
 export type EntryKind =
@@ -68,6 +88,8 @@ export interface CreditsEntry {
   peer?: CreditsPeer | null
   /** Mensagem da transferência ("" = sem mensagem). */
   message?: string
+  /** O crédito proporcional da cripto que chegou a menos. */
+  partial?: boolean
 }
 
 export interface CreditsView {
@@ -83,6 +105,11 @@ export interface CreditsView {
   transfer_min_cents?: number
   entries: CreditsEntry[]
   pending: TopUp[]
+  /**
+   * Cripto que chegou a menos nos últimos dias: as que falharam e as que
+   * entraram pela metade (ausente em servidor antigo).
+   */
+  partial?: TopUp[]
 }
 
 export interface Coin {
@@ -118,7 +145,7 @@ export async function fetchCoins(): Promise<Coin[]> {
 
 export function createTopUp(input: {
   amount_cents: number
-  provider: CreditsProvider
+  method: PayMethod
   coin?: string
   gift_to?: string
   /** Mensagem opcional do presente (até 80 caracteres). */
@@ -129,6 +156,13 @@ export function createTopUp(input: {
 
 export function fetchTopUp(id: string): Promise<TopUp> {
   return request<TopUp>(`/creditos/recargas/${encodeURIComponent(id)}`)
+}
+
+/** Cancela a própria recarga pendente; devolve como ficou (paga, se o dinheiro já tinha chegado). */
+export function cancelTopUp(id: string): Promise<TopUp> {
+  return request<TopUp>(`/creditos/recargas/${encodeURIComponent(id)}/cancelar`, {
+    method: 'POST'
+  })
 }
 
 /** Presentes recebidos que a pessoa ainda não viu (o mais novo primeiro). */
