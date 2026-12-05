@@ -49,6 +49,7 @@ func (s *Service) Transfer(ctx context.Context, fromID string, in TransferInput)
 	if !res.Replayed {
 		s.sendBalance(fromID, res.FromBalance)
 		s.sendBalance(in.ToUserID, res.ToBalance)
+		s.sendGift(in.ToUserID, res.Received)
 	}
 	return TransferResult{Entry: res.Entry, BalanceCents: res.FromBalance}, nil
 }

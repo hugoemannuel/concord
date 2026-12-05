@@ -20,6 +20,8 @@ type source interface {
 	SyncByProviderRef(ctx context.Context, provider, ref string) error
 	SyncByPaymentRef(ctx context.Context, ref string) error
 	Transfer(ctx context.Context, fromID string, in TransferInput) (TransferResult, error)
+	UnseenGifts(ctx context.Context, userID string) ([]Entry, error)
+	MarkGiftsSeen(ctx context.Context, userID string, ids []int64) error
 	Visible(userID string) bool
 }
 

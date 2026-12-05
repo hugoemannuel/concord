@@ -6,9 +6,15 @@ import "gin-quickstart/backend/internal/platform/wsevent"
 // (creditos:saldo, para quem teve o saldo mexido: o dono, quem ganhou o
 // presente, os dois lados da transferência) e fecha a janela de espera
 // (creditos:recarga, para quem pagou).
+//
+// creditos:presente vai só para quem ganhou um presente (transferência
+// recebida ou presente comprado), quando o crédito entra, com o lançamento
+// como o extrato o mostra (quem deu, valor, mensagem): a janela "Você
+// ganhou um presente!".
 const (
 	EventBalance = "creditos:saldo"
 	EventTopUp   = "creditos:recarga"
+	EventGift    = "creditos:presente"
 )
 
 // publish avisa do que um Commit mudou: o status da recarga (com o motivo),

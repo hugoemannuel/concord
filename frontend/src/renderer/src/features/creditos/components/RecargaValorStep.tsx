@@ -93,7 +93,7 @@ interface ChipProps {
   children: React.ReactNode
 }
 
-/** Botão de escolha (valor; "Para mim" / "Para um amigo"). */
+/** Botão de escolha (o valor). */
 export function Chip({ pressed, onClick, wide, children }: ChipProps): React.JSX.Element {
   return (
     <button

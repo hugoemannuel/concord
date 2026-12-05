@@ -13,9 +13,15 @@ import (
 // to ganha) e a apaga no fim.
 func newGiftTopUp(t *testing.T, db *pgxpool.Pool, repo *Repository, payer, to string) TopUp {
 	t.Helper()
+	return newGiftTopUpWith(t, db, repo, payer, to, "")
+}
+
+// newGiftTopUpWith: newGiftTopUp com a mensagem do presente.
+func newGiftTopUpWith(t *testing.T, db *pgxpool.Pool, repo *Repository, payer, to, message string) TopUp {
+	t.Helper()
 	ctx := context.Background()
 	now := time.Now().UTC()
-	tu := TopUp{ID: uuid.NewString(), UserID: payer, BeneficiaryID: to, Gift: true, Provider: ProviderStripe, AmountCents: 1000,
+	tu := TopUp{ID: uuid.NewString(), UserID: payer, BeneficiaryID: to, Gift: true, GiftMessage: message, Provider: ProviderStripe, AmountCents: 1000,
 		ExpiresAt: now.Add(30 * time.Minute), CreatedAt: now}
 	if err := repo.CreateTopUp(ctx, tu); err != nil {
 		t.Fatal(err)

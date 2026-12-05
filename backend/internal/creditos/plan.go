@@ -11,7 +11,7 @@ func Plan(t TopUp, st ChargeState, have map[string]bool) (Change, bool) {
 	var c Change
 	if st.Status == StatusPaid {
 		c.PaymentRef, c.Method, c.PaidAt = st.PaymentRef, st.Method, st.PaidAt
-		c.Entries = append(c.Entries, entry(t, creditKind(t), "recarga:"+t.ID, t.AmountCents, st.Method))
+		c.Entries = append(c.Entries, creditEntry(t, st.Method))
 	}
 	if st.Status != StatusPaid && !settled(t.Status) {
 		if CanMove(t.Status, st.Status) {
@@ -45,6 +45,16 @@ func entry(t TopUp, kind EntryKind, key string, cents int, method string) Entry 
 	e := Entry{UserID: t.UserID, TopUpID: t.ID, Kind: kind, Key: key, AmountCents: cents, Method: method}
 	if isGift(t) {
 		e.UserID, e.CounterpartID = t.BeneficiaryID, t.UserID
+	}
+	return e
+}
+
+// creditEntry: o crédito da recarga paga; no presente, com a mensagem de
+// quem deu.
+func creditEntry(t TopUp, method string) Entry {
+	e := entry(t, creditKind(t), "recarga:"+t.ID, t.AmountCents, method)
+	if isGift(t) {
+		e.Message = t.GiftMessage
 	}
 	return e
 }

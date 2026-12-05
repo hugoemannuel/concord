@@ -1,25 +1,26 @@
 import { useEffect } from 'react'
 import Button from '../../../shared/ui/Button'
 import SectionHeader from '../../../shared/ui/SectionHeader'
-import { ForwardIcon, HeartIcon, PlusIcon } from '../../../shared/ui/icons'
+import { HeartIcon, PlusIcon } from '../../../shared/ui/icons'
 import type { CreditsView } from '../api/creditos'
 import { blockedMessage, formatBRL } from '../lib/creditos'
-import { canTransfer } from '../lib/transferir'
+import { canSendGift } from '../lib/transferir'
 import { useCreditosStore } from '../store/creditosStore'
-import { useTransferirStore } from '../store/transferirStore'
+import { usePresenteStore } from '../store/presenteStore'
 import ExtratoList from './ExtratoList'
 import RecargaModal from './RecargaModal'
-import TransferirModal from './TransferirModal'
+import PresenteModal from './PresenteModal'
 
 interface PanelProps {
   view: CreditsView
   entriesDone: boolean
   onAdd(): void
   onMore(): void
-  /** "Dar de presente" (só com a recarga ligada). */
+  /**
+   * "Enviar presente": do saldo (vale com a recarga desligada) ou comprando
+   * para o amigo (com a recarga ligada).
+   */
   onGift?(): void
-  /** "Transferir" (vale mesmo com a recarga desligada: é o saldo que já existe). */
-  onTransfer?(): void
 }
 
 /** Saldo e botões (lado a lado em tela larga), o aviso de saldo negativo e o extrato. */
@@ -28,8 +29,7 @@ export function CreditosPanel({
   entriesDone,
   onAdd,
   onMore,
-  onGift,
-  onTransfer
+  onGift
 }: PanelProps): React.JSX.Element {
   const blocked = view.can_top_up ? '' : blockedMessage(view.blocked)
   return (
@@ -56,28 +56,16 @@ export function CreditosPanel({
                 Adicionar créditos
               </Button>
             )}
-            {view.enabled && onGift && (
+            {onGift && (
               <Button
                 size="lg"
                 variant="secondary"
                 icon={HeartIcon}
                 className="w-full sm:w-auto"
-                disabled={!view.can_top_up}
+                disabled={!canSendGift(view)}
                 onClick={onGift}
               >
-                Dar de presente
-              </Button>
-            )}
-            {onTransfer && (
-              <Button
-                size="lg"
-                variant="secondary"
-                icon={ForwardIcon}
-                className="w-full sm:w-auto"
-                disabled={!canTransfer(view)}
-                onClick={onTransfer}
-              >
-                Transferir
+                Enviar presente
               </Button>
             )}
           </div>
@@ -97,14 +85,14 @@ export function CreditosPanel({
   )
 }
 
-/** As janelas abertas: recarga (ou presente) e transferência. */
+/** As janelas abertas: "Adicionar créditos" e "Enviar presente". */
 function CreditosModals({ view }: { view: CreditsView }): React.JSX.Element {
   const recharging = useCreditosStore((s) => s.open)
-  const transferring = useTransferirStore((s) => s.open)
+  const gifting = usePresenteStore((s) => s.open)
   return (
     <>
       {recharging && <RecargaModal view={view} />}
-      {transferring && <TransferirModal />}
+      {gifting && <PresenteModal />}
     </>
   )
 }
@@ -113,7 +101,7 @@ function CreditosModals({ view }: { view: CreditsView }): React.JSX.Element {
 function CreditosSection(): React.JSX.Element | null {
   const view = useCreditosStore((s) => s.view)
   const entriesDone = useCreditosStore((s) => s.entriesDone)
-  const { show, showGift, loadMore } = useCreditosStore.getState()
+  const { show, loadMore } = useCreditosStore.getState()
 
   // Ao abrir a seção, o saldo e o extrato vêm frescos.
   useEffect(() => void useCreditosStore.getState().load(), [])
@@ -125,8 +113,7 @@ function CreditosSection(): React.JSX.Element | null {
         view={view}
         entriesDone={entriesDone}
         onAdd={() => show()}
-        onGift={() => showGift()}
-        onTransfer={() => useTransferirStore.getState().show()}
+        onGift={() => usePresenteStore.getState().show()}
         onMore={() => void loadMore()}
       />
       <CreditosModals view={view} />

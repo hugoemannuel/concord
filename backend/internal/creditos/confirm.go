@@ -94,6 +94,7 @@ func (s *Service) settle(ctx context.Context, t TopUp, st ChargeState) error {
 		return err
 	}
 	s.publish(t.ID, res)
+	s.announceGifts(ctx, res)
 	return s.store.Touch(ctx, t.ID, s.now())
 }
 

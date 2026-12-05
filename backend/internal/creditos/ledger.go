@@ -97,14 +97,14 @@ func payerIfGiftless(ctx context.Context, tx pgx.Tx, topUpID string, from Status
 }
 
 // asOwnTopUp: os lançamentos como de uma recarga comum (o crédito é
-// recarga, sem contraparte).
+// recarga, sem contraparte nem mensagem).
 func asOwnTopUp(c Change) Change {
 	entries := make([]Entry, len(c.Entries))
 	for i, e := range c.Entries {
 		if e.Kind == KindGift {
 			e.Kind = KindTopUp
 		}
-		e.CounterpartID = ""
+		e.CounterpartID, e.Message = "", ""
 		entries[i] = e
 	}
 	c.Entries = entries
@@ -145,10 +145,10 @@ func insertEntries(ctx context.Context, tx pgx.Tx, owner *string, topUpID string
 			continue
 		}
 		err := tx.QueryRow(ctx, `
-			INSERT INTO creditos_lancamentos (user_id, tipo, valor_centavos, recarga_id, chave, descricao, contraparte_id)
-			VALUES ($1, $2, $3, $4, $5, $6, NULLIF($7, '')::uuid)
+			INSERT INTO creditos_lancamentos (user_id, tipo, valor_centavos, recarga_id, chave, descricao, contraparte_id, mensagem)
+			VALUES ($1, $2, $3, $4, $5, $6, NULLIF($7, '')::uuid, $8)
 			ON CONFLICT (chave) DO NOTHING RETURNING id, criado_em`,
-			owner, string(e.Kind), e.AmountCents, topUpID, e.Key, e.Description, e.CounterpartID).Scan(&e.ID, &e.CreatedAt)
+			owner, string(e.Kind), e.AmountCents, topUpID, e.Key, e.Description, e.CounterpartID, e.Message).Scan(&e.ID, &e.CreatedAt)
 		if errors.Is(err, pgx.ErrNoRows) {
 			continue
 		}

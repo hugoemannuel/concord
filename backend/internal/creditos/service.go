@@ -27,6 +27,9 @@ type store interface {
 	Entries(ctx context.Context, userID string, before int64, limit int) ([]Entry, error)
 	Debit(ctx context.Context, userID string, cents int, key, description string) (int64, error)
 	Transfer(ctx context.Context, req TransferRequest) (Transferred, error)
+	UnseenGifts(ctx context.Context, userID string, limit int) ([]Entry, error)
+	MarkGiftsSeen(ctx context.Context, userID string, ids []int64) error
+	EntryByID(ctx context.Context, userID string, id int64) (Entry, error)
 }
 
 // Publisher entrega um evento a todos os aparelhos de uma pessoa

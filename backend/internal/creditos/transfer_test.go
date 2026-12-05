@@ -40,9 +40,10 @@ func TestTransferirEntreAmigos(t *testing.T) {
 	if got[a] != float64(700) || got[b] != float64(300) {
 		t.Fatalf("avisos de saldo = %v", got)
 	}
-	// A mesma chave de novo: devolve o resultado, sem mover nem avisar.
+	// A mesma chave de novo: devolve o resultado, sem mover nem avisar (os
+	// dois saldos e o presente de quem recebeu, da primeira vez).
 	again, err := send(e, a, in)
-	if err != nil || again.Entry.ID != res.Entry.ID || again.BalanceCents != 700 || e.store.balances[b] != 300 || len(e.pub.sent()) != 2 {
+	if err != nil || again.Entry.ID != res.Entry.ID || again.BalanceCents != 700 || e.store.balances[b] != 300 || len(e.pub.sent()) != 3 {
 		t.Fatalf("repetida = %+v, %v (avisos %d)", again, err, len(e.pub.sent()))
 	}
 }

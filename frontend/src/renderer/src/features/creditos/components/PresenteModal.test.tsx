@@ -4,13 +4,23 @@ import { renderToStaticMarkup } from 'react-dom/server'
 // O Modal de verdade usa portal (precisa do DOM): aqui ele só diz se dá
 // para fechar (X, Esc e fundo dependem de onClose).
 vi.mock('../../../shared/ui/Modal', () => ({
-  default: ({ onClose, children }: { onClose?: () => void; children?: React.ReactNode }) => (
-    <div data-closable={String(Boolean(onClose))}>{children}</div>
+  default: ({
+    title,
+    onClose,
+    children
+  }: {
+    title?: string
+    onClose?: () => void
+    children?: React.ReactNode
+  }) => (
+    <div data-closable={String(Boolean(onClose))} data-title={title}>
+      {children}
+    </div>
   )
 }))
 
 import type { CreditsView } from '../api/creditos'
-import { TransferirDialog, type TransferirStepProps } from './TransferirModal'
+import { PresenteDialog, type PresenteStepProps } from './PresenteModal'
 
 const view: CreditsView = {
   enabled: true,
@@ -27,7 +37,7 @@ const view: CreditsView = {
 }
 
 const noop = (): void => {}
-const props: TransferirStepProps = {
+const props: PresenteStepProps = {
   view,
   step: 'confirm',
   friend: { id: 'u2', name: 'Bia' },
@@ -36,19 +46,27 @@ const props: TransferirStepProps = {
   busy: false,
   error: null,
   onPick: noop,
-  onReview: noop,
+  onChoose: noop,
+  onOwn: noop,
+  onBuy: noop,
   onBack: noop,
   onSend: noop,
   onClose: noop
 }
 
-describe('TransferirDialog', () => {
+describe('PresenteDialog', () => {
+  it('o título é "Enviar presente"', () => {
+    expect(renderToStaticMarkup(<PresenteDialog {...props} />)).toContain(
+      'data-title="Enviar presente"'
+    )
+  })
+
   it('dá para fechar fora do envio', () => {
-    expect(renderToStaticMarkup(<TransferirDialog {...props} />)).toContain('data-closable="true"')
+    expect(renderToStaticMarkup(<PresenteDialog {...props} />)).toContain('data-closable="true"')
   })
 
   it('enviando: não fecha (nem X, nem Esc, nem fundo)', () => {
-    const html = renderToStaticMarkup(<TransferirDialog {...props} busy />)
+    const html = renderToStaticMarkup(<PresenteDialog {...props} busy />)
     expect(html).toContain('data-closable="false"')
   })
 })
