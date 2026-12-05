@@ -84,3 +84,6 @@ jest.mock('@notifee/react-native', () => ({
   AndroidImportance: { LOW: 2 },
   AndroidForegroundServiceType: { FOREGROUND_SERVICE_TYPE_MICROPHONE: 128 }
 }))
+
+// WebView é nativo: no Jest vira uma View (tests/mocks/webview.tsx).
+jest.mock('react-native-webview', () => require('./tests/mocks/webview'))

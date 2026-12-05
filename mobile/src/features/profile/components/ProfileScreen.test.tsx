@@ -28,8 +28,8 @@ describe('ProfileScreen', () => {
   it('pronto: mostra o cartão da pessoa', async () => {
     getProfileMock.mockResolvedValue({ id: 'u2', username: 'ana', display_name: 'Ana', bio: 'oi' })
     await render(<ProfileScreen userId="u2" onBack={jest.fn()} />)
-    expect(await screen.findByText('@ana')).toBeOnTheScreen()
-    expect(screen.getByText('Sobre mim')).toBeOnTheScreen()
+    expect(await screen.findByText(/^ana/)).toBeOnTheScreen()
+    expect(screen.getByText('oi')).toBeOnTheScreen()
   })
 
   // Review Focus 1: perfil que não existe.
@@ -41,14 +41,14 @@ describe('ProfileScreen', () => {
     expect(await screen.findByText('Não foi possível abrir esse perfil.')).toBeOnTheScreen()
     expect(screen.getByRole('button', { name: 'Voltar' })).toBeOnTheScreen()
     await fireEvent.press(screen.getByRole('button', { name: 'Tentar de novo' }))
-    await waitFor(() => expect(screen.getByText('@zed')).toBeOnTheScreen())
+    await waitFor(() => expect(screen.getByText(/^zed/)).toBeOnTheScreen())
     expect(screen.queryByText('Não foi possível abrir esse perfil.')).toBeNull()
   })
 
   it('o próprio perfil abre na hora, da sessão', async () => {
     useAuthStore.setState({ user: { id: 'u1', username: 'eu', display_name: 'Eu', email: 'e@x.co' } })
     await render(<ProfileScreen userId="u1" onBack={jest.fn()} />)
-    expect(screen.getByText('@eu')).toBeOnTheScreen()
+    expect(screen.getByText(/^eu/)).toBeOnTheScreen()
     expect(getProfileMock).not.toHaveBeenCalled()
   })
 })

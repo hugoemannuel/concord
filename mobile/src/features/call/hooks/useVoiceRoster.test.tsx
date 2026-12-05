@@ -12,6 +12,14 @@ jest.mock('../../../shared/api/realtime', () => ({
   }
 }))
 
+let mockWs: ((e: { type: string; payload?: unknown }) => void) | null = null
+jest.mock('../../../shared/api/ws', () => ({
+  onWsEvent: (l: (e: { type: string; payload?: unknown }) => void) => {
+    mockWs = l
+    return jest.fn()
+  }
+}))
+
 import { useVoiceRoster } from './useVoiceRoster'
 
 const state = (channelId: string) => ({
@@ -52,6 +60,15 @@ describe('useVoiceRoster', () => {
     expect(mockList).toHaveBeenCalledTimes(3)
     await act(async () => useCallSessionStore.getState().begin({ callId: 'c9', kind: 'channel', phase: 'connecting', name: 'Geral' }))
     expect(mockList).toHaveBeenCalledTimes(4)
+  })
+
+  it('alguém entra ou sai de um canal de voz: busca de novo na hora', async () => {
+    await renderHook(() => useVoiceRoster('s1'))
+    await act(async () => {})
+    await act(async () => mockWs?.({ type: 'call:channel_joined' }))
+    await act(async () => mockWs?.({ type: 'call:channel_left' }))
+    await act(async () => mockWs?.({ type: 'message:new' }))
+    expect(mockList).toHaveBeenCalledTimes(3)
   })
 
   it('erro de rede mantém a lista anterior', async () => {

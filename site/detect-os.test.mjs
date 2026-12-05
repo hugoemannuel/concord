@@ -23,10 +23,13 @@ test('cai para o userAgent sem platform', () => {
   assert.equal(detectOS(undefined, UA.mac), 'other')
 })
 
-test('celular e ChromeOS contam como outro, mesmo com "Linux" no UA', () => {
-  assert.equal(detectOS('Android', UA.android), 'other')
-  assert.equal(detectOS('Linux', UA.android), 'other')
-  assert.equal(detectOS(undefined, UA.android), 'other')
+test('Android tem o app próprio (APK), mesmo com "Linux" no UA', () => {
+  assert.equal(detectOS('Android', UA.android), 'android')
+  assert.equal(detectOS('Linux', UA.android), 'android')
+  assert.equal(detectOS(undefined, UA.android), 'android')
+})
+
+test('iPhone e ChromeOS contam como outro, mesmo com "Linux" no UA', () => {
   assert.equal(detectOS(undefined, UA.iphone), 'other')
   assert.equal(detectOS(undefined, UA.cros), 'other')
 })

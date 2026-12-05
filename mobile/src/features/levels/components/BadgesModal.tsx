@@ -4,44 +4,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
 import { IconButton } from '../../../shared/ui/IconButton'
 import type { Badge } from '../api/badges'
-import { badgeLabel, formatThreshold, formatUnlockDate, progressPercent, publicStatText, rarityMeta, remainingText, selectedBadge, statText, visibleBadges } from '../lib/badges'
+import { badgeLabel, selectedBadge, visibleBadges } from '../lib/badges'
 import { HIDDEN_BADGES_HINT, hiddenBadgesTitle } from '../lib/hiddenBadges'
 import { useBadgeStore, type BadgesModalTarget } from '../store/badgeStore'
+import { BadgeDetail } from './BadgeDetail'
 import { BadgeIcon } from './BadgeIcon'
-
-function Detail({ badge, self }: { badge: Badge; self: boolean }) {
-  const meta = rarityMeta(badge.rarity)
-  const unlocked = formatUnlockDate(badge.unlocked_at)
-  return (
-    <View style={styles.detail}>
-      <BadgeIcon category={badge.category} tier={badge.tier} rarity={badge.rarity} size={96} />
-      <Text accessibilityRole="header" style={[styles.detailTitle, { color: meta.color }]}>
-        {badge.tier_name ?? badge.name}
-      </Text>
-      <Text style={styles.detailName}>{badge.name}</Text>
-      <Text style={styles.description}>{badge.description}</Text>
-      <Text style={styles.stat}>
-        {self ? statText(badge) : publicStatText(badge)}
-        {unlocked ? ` • Desbloqueado em ${unlocked}` : ''} • {meta.label.toUpperCase()}
-      </Text>
-      {self && badge.progress !== undefined ? (
-        <View style={styles.progress}>
-          <View accessible accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: progressPercent(badge) }} style={styles.bar}>
-            <View style={[styles.barFill, { width: `${progressPercent(badge)}%`, backgroundColor: meta.color }]} />
-          </View>
-          <Text style={styles.remaining}>{remainingText(badge)}</Text>
-        </View>
-      ) : null}
-      <View style={styles.ladder}>
-        {badge.tiers.map((t) => (
-          <Text key={t.tier} style={[styles.rung, t.tier <= badge.tier ? styles.rungOn : null]}>
-            {t.tier <= badge.tier ? '✓' : '·'} {t.name} · {formatThreshold(badge.unit, t.threshold, badge.category)}
-          </Text>
-        ))}
-      </View>
-    </View>
-  )
-}
 
 function ModalBody({ target, onClose }: { target: BadgesModalTarget; onClose: () => void }) {
   const entry = useBadgeStore((s) => s.byUser[target.userId])
@@ -68,15 +35,20 @@ function ModalBody({ target, onClose }: { target: BadgesModalTarget; onClose: ()
               onPress={() => setPicked({ target, category: b.category })}
               style={[styles.cell, current?.category === b.category && styles.cellOn]}
             >
-              <BadgeIcon category={b.category} tier={b.tier} rarity={b.rarity} size={44} />
+              <BadgeIcon category={b.category} tier={b.tier} rarity={b.rarity} size={40} />
             </Pressable>
           ))}
         </View>
-        {current ? <Detail badge={current} self={self} /> : null}
+        {current ? <BadgeDetail badge={current} self={self} ownerName={target.name} /> : null}
         {hidden ? (
           <View style={styles.hidden}>
-            <Text style={styles.hiddenTitle}>{hidden}</Text>
-            <Text style={styles.hiddenHint}>{HIDDEN_BADGES_HINT}</Text>
+            <View style={styles.hiddenIcon}>
+              <Text style={styles.hiddenMark}>?</Text>
+            </View>
+            <View style={styles.hiddenTexts}>
+              <Text style={styles.hiddenTitle}>{hidden}</Text>
+              <Text style={styles.hiddenHint}>{HIDDEN_BADGES_HINT}</Text>
+            </View>
           </View>
         ) : null}
       </ScrollView>
@@ -108,21 +80,12 @@ const styles = StyleSheet.create({
   content: { gap: spacing.lg, paddingBottom: spacing.md },
   empty: { color: colors.textMuted, fontSize: fontSize.sm },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  cell: { width: MIN_TOUCH + 8, height: MIN_TOUCH + 8, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, borderWidth: 1, borderColor: 'transparent' },
+  cell: { width: MIN_TOUCH + 12, height: MIN_TOUCH + 12, alignItems: 'center', justifyContent: 'center', borderRadius: radius.lg, borderWidth: 1, borderColor: 'transparent', backgroundColor: 'rgba(255,255,255,0.05)' },
   cellOn: { borderColor: colors.brand, backgroundColor: 'rgba(88,101,242,0.15)' },
-  detail: { alignItems: 'center', gap: spacing.xs },
-  detailTitle: { fontSize: fontSize.lg, fontWeight: '800' },
-  detailName: { color: colors.textMuted, fontSize: fontSize.xs },
-  description: { color: colors.textNormal, fontSize: fontSize.sm, textAlign: 'center' },
-  stat: { color: colors.textSecondary, fontSize: fontSize.xs, textAlign: 'center' },
-  progress: { alignSelf: 'stretch', gap: spacing.xs, marginTop: spacing.sm },
-  bar: { height: 6, borderRadius: 3, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.1)' },
-  barFill: { height: '100%' },
-  remaining: { color: colors.textMuted, fontSize: fontSize.xs, textAlign: 'center' },
-  ladder: { alignSelf: 'stretch', gap: 2, marginTop: spacing.sm },
-  rung: { color: colors.textFaint, fontSize: fontSize.xs },
-  rungOn: { color: colors.textNormal },
-  hidden: { padding: spacing.md, borderRadius: radius.md, backgroundColor: 'rgba(255,255,255,0.04)', gap: 2 },
-  hiddenTitle: { color: colors.textSecondary, fontSize: fontSize.sm, fontWeight: '600' },
+  hidden: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: radius.lg, backgroundColor: 'rgba(255,255,255,0.04)' },
+  hiddenIcon: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: 'rgba(255,255,255,0.08)' },
+  hiddenMark: { color: colors.textMuted, fontSize: fontSize.lg, fontWeight: '800' },
+  hiddenTexts: { flex: 1, gap: 2 },
+  hiddenTitle: { color: colors.textStrong, fontSize: fontSize.sm, fontWeight: '700' },
   hiddenHint: { color: colors.textFaint, fontSize: fontSize.xs }
 })

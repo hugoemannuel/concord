@@ -4,10 +4,10 @@ import { EffectsFocusProvider } from '../../../src/features/profile/components/E
 
 export default function ProfileRoute() {
   const router = useRouter()
-  const { id } = useLocalSearchParams<{ id: string }>()
+  const { id, servidor } = useLocalSearchParams<{ id: string; servidor?: string }>()
   return (
     <EffectsFocusProvider>
-      <ProfileScreen userId={id} onBack={() => router.back()} />
+      <ProfileScreen userId={id} serverId={servidor} onBack={() => router.back()} />
     </EffectsFocusProvider>
   )
 }

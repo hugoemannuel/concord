@@ -52,20 +52,24 @@ describe('CardAvatar', () => {
 })
 
 describe('CardNames', () => {
-  it('nome, @usuário, pronomes e status', async () => {
-    await render(
-      <CardNames displayName="Ana" username="ana" nameStyle={null} pronouns="ela/dela" statusText="codando" look={LOOK} />
-    )
-    expect(screen.getByText('Ana')).toBeOnTheScreen()
-    expect(screen.getByText('@ana')).toBeOnTheScreen()
-    expect(screen.getByText('ela/dela')).toBeOnTheScreen()
-    expect(screen.getByText('codando')).toBeOnTheScreen()
+  it('nome, "(você)", usuário · pronomes e o selo BOT', async () => {
+    await render(<CardNames displayName="Ana" username="ana" nameStyle={null} pronouns="ela/dela" you isBot look={LOOK} />)
+    expect(screen.getByText(/Ana/)).toBeOnTheScreen()
+    expect(screen.getByText(/\(você\)/)).toBeOnTheScreen()
+    expect(screen.getByText(/ana · /)).toBeOnTheScreen()
+    expect(screen.getByTestId('card-pronouns')).toHaveTextContent('ela/dela')
+    expect(screen.getByText('BOT')).toBeOnTheScreen()
   })
 
-  it('só o essencial: sem pronomes nem status vazios', async () => {
-    await render(<CardNames displayName="Ana" username="ana" nameStyle={undefined} pronouns="" statusText="  " look={LOOK} />)
+  it('com apelido do servidor: o apelido em destaque e o nome de exibição embaixo', async () => {
+    await render(<CardNames displayName="Ana Maria" username="ana" nickname="Aninha" look={LOOK} />)
+    expect(screen.getByText('Aninha')).toBeOnTheScreen()
+    expect(screen.getByText('Ana Maria')).toBeOnTheScreen()
+  })
+
+  it('sem pronomes vazios', async () => {
+    await render(<CardNames displayName="Ana" username="ana" nameStyle={undefined} pronouns="" look={LOOK} />)
     expect(screen.queryByTestId('card-pronouns')).toBeNull()
-    expect(screen.queryByTestId('card-status')).toBeNull()
   })
 
   it('sem vínculo (aberto pelo ranking) o @ vem vazio e não aparece', async () => {
@@ -94,7 +98,7 @@ describe('CardLinks', () => {
   it('cada link mostra domínio e caminho e abre ao tocar', async () => {
     const onOpen = jest.fn()
     await render(<CardLinks links={[{ url: 'https://www.twitch.tv/mugis_rx' }]} look={LOOK} onOpen={onOpen} />)
-    await fireEvent.press(screen.getByRole('link', { name: 'twitch.tv/mugis_rx' }))
+    await fireEvent.press(screen.getByRole('link', { name: 'Twitch: twitch.tv/mugis_rx' }))
     expect(onOpen).toHaveBeenCalledWith('https://www.twitch.tv/mugis_rx')
   })
 
@@ -102,6 +106,7 @@ describe('CardLinks', () => {
     const onOpen = jest.fn()
     await render(<CardLinks links={[{ url: 'javascript:alert(1)' }]} look={LOOK} onOpen={onOpen} />)
     expect(screen.queryByRole('link')).toBeNull()
-    expect(screen.getByText('javascript:alert(1)')).toBeOnTheScreen()
+    expect(screen.queryByText('javascript:alert(1)')).toBeNull()
+    expect(screen.queryByRole('link')).toBeNull()
   })
 })
