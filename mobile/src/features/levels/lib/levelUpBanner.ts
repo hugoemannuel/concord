@@ -44,11 +44,18 @@ export interface LevelUpBannerInfo {
   durationMs: number
 }
 
-export function levelUpBanner(level: number, previous: number): LevelUpBannerInfo {
+/** Título: a minha subida ou a de outra pessoa (`name` vem só quando é de outra pessoa). */
+function headline(level: number, milestone: Milestone | null, name?: string): string {
+  if (name === undefined) return milestone ? `Marco ${milestone.level} alcançado!` : 'Você subiu de nível!'
+  const who = name || 'Essa pessoa'
+  return milestone ? `${who} chegou ao marco ${milestone.level}` : `${who} está no nível ${level}`
+}
+
+export function levelUpBanner(level: number, previous: number, name?: string): LevelUpBannerInfo {
   const tier = levelTier(level)
   const milestone = milestoneFor(level, previous)
   return {
-    headline: milestone ? `Marco ${milestone.level} alcançado!` : 'Você subiu de nível!',
+    headline: headline(level, milestone, name),
     detail: `Faixa ${tier.name}${milestone ? ` · ${milestone.title}` : ''}`,
     icon: level >= 100 ? 'star' : milestone ? 'trophy' : 'arrow-up',
     tierReveal: level > 1 && levelTier(previous).name !== tier.name ? tier.name : null,

@@ -1284,8 +1284,9 @@ Na VPS: `psql "$DATABASE_URL" -c "..."` com o SQL acima.
 
 ## Créditos (Pix, cartão e cripto)
 
-Saldo pré-pago em reais por pessoa (`internal/creditos`, ADR 0079 e 0080),
-recarregado por Pix e cartão na página do Stripe e por cripto na NOWPayments.
+Saldo pré-pago em reais por pessoa (`internal/creditos`, ADR 0079, 0080 e
+0085), recarregado por Pix dentro do app e por cartão na página do Stripe, e
+por cripto na NOWPayments.
 Cada provedor liga com a chave dele no `.env` (em produção, pelos secrets de
 mesmo nome, que o deploy grava no `.env` da VPS). Sem nenhuma chave a recarga
 fica desligada e a seção só aparece para quem já tem saldo ou extrato. As
@@ -1325,20 +1326,45 @@ mundo** no próximo reinício. Variable vazia não apaga a linha do `.env` da
 VPS: para tirar o último nome, use `PREVIA_DO_TIME=nenhum`. Nome desconhecido
 é ignorado, com uma linha no log do boot (`[previa]`).
 
+**Pagamentos pendentes**: a seção de créditos lista as recargas esperando
+pagamento (`pending` em `GET /api/creditos`), com **Continuar** (reabre a
+espera como estava: o QR do Pix, o endereço da cripto ou a página do cartão) e
+**Cancelar**. `POST /api/creditos/recargas/:id/cancelar` cancela a própria
+recarga pendente: no Stripe, expira a sessão do Checkout ou cancela o
+PaymentIntent do Pix; na NOWPayments (que não cancela pela API), só fecha do
+nosso lado. A recarga vira `expired` com motivo `canceled`, sai da lista e
+deixa de contar no limite de 3 pendentes. Repetir é seguro, só o dono cancela
+e o que já foi pago nunca é cancelado (se o dinheiro chegar depois, entra pela
+regra do pagamento atrasado). Se o Stripe recusar o cancelamento e a cobrança
+ainda estiver aberta (fora do ar), nada muda e a pessoa tenta de novo. A
+cripto que chegou a menos nos últimos 7 dias aparece na mesma área com o aviso
+de pagamento incompleto (`partial` em `GET /api/creditos`).
+
 **Stripe (Pix e cartão)**
+
+O **Pix** fica dentro do app (ADR 0085): o servidor cria e confirma um
+PaymentIntent (vence 30 minutos depois), baixa a imagem do QR uma vez e a
+entrega ao app junto com o "copia e cola", o prazo e o link da página de
+instruções do Stripe (coluna `pix` de `creditos_recargas`, migration 000236).
+Nenhum dado de quem paga vai ao Stripe. O **cartão** abre a página do
+Checkout, só com cartão. O app antigo (pedido sem `method`) continua na
+página com Pix e cartão.
 
 1. Ative a conta no painel do Stripe (dados do negócio e conta bancária). Até
    lá, tudo roda em modo teste (`sk_test_...`).
 2. Em **Configurações → Pagamentos → Formas de pagamento**, ligue **Pix** e
-   **Cartão**. O app não escolhe o meio: a página do Stripe mostra o que estiver
-   ligado ali.
+   **Cartão**.
 3. Em **Desenvolvedores → Webhooks**, crie o endpoint
-   `https://<servidor>/api/creditos/webhook/stripe` com estes onze eventos:
+   `https://<servidor>/api/creditos/webhook/stripe` com estes catorze eventos:
    `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
    `checkout.session.async_payment_failed`, `checkout.session.expired`,
+   `payment_intent.succeeded`, `payment_intent.payment_failed`,
+   `payment_intent.canceled`,
    `charge.refunded`, `refund.updated`, `refund.failed`,
    `charge.dispute.created`, `charge.dispute.funds_withdrawn`,
-   `charge.dispute.funds_reinstated` e `charge.dispute.closed`.
+   `charge.dispute.funds_reinstated` e `charge.dispute.closed`. Endpoint que
+   já existe: acrescente os três `payment_intent.*` (sem eles, o Pix no app só
+   é confirmado pela consulta da janela e pela reconferência).
 4. Copie a chave secreta para `STRIPE_SECRET_KEY` e o segredo do endpoint
    (`whsec_...`) para `STRIPE_WEBHOOK_SECRET`.
 
@@ -1366,8 +1392,34 @@ webhook.
 4. `NOWPAYMENTS_BASE_URL` só para o sandbox
    (`https://api-sandbox.nowpayments.io/v1`).
 
-Pagamento parcial (`partially_paid`) não credita: a recarga vira `failed` e
-o log mostra `[creditos] pagamento parcial`. O acerto é manual (abaixo).
+**Pagamento parcial** (`partially_paid`, em geral a carteira descontou a taxa
+de rede do valor enviado): entra sozinho o proporcional ao que chegou,
+`floor(valor da recarga em centavos × actually_paid ÷ pay_amount)`, nunca
+mais que o valor. A recarga fica `paid` com o motivo `partial`, o creditado
+fica em `creditos_recargas.creditado_centavos`, o extrato diz "Recarga por
+cripto (parcial)" e o app mostra quanto entrou de quanto. O log mostra
+`[creditos] pagamento parcial <id> da recarga <id>: chegou X de Y`.
+
+- Se o proporcional der menos de 1 centavo, ou a NOWPayments não mandar o
+  recebido, nada entra: a recarga fica `failed` com o motivo `partial`. A
+  reconferência a consulta de novo por 7 dias (no máximo a cada 30 min, até
+  20 por minuto) e credita o proporcional assim que der; as parciais que
+  falharam antes desta regra (2026-12-05) são acertadas do mesmo jeito,
+  sem ninguém mexer.
+- Se a NOWPayments disser depois que o pagamento completou (`finished`),
+  entra só a diferença (lançamento com a chave `recarga_complemento:<id>`):
+  no fim, o valor cheio, uma vez. Um parcial que cresce sem completar não
+  credita de novo até completar; o resto é ajuste manual (abaixo).
+- Estorno (`refunded`) de uma recarga parcial tira o que entrou, não o valor
+  cheio. Presente parcial: o proporcional vai para quem ganhou.
+- O banco recusa crédito de uma recarga acima do valor dela (CHECK em
+  `creditado_centavos`).
+
+Recargas com pagamento parcial, as mais novas primeiro:
+```sql
+SELECT id, user_id, valor_centavos, creditado_centavos, status, criado_em
+FROM creditos_recargas WHERE motivo = 'partial' ORDER BY criado_em DESC LIMIT 50;
+```
 
 **Conferir o saldo contra o razão** (nenhuma linha = tudo certo):
 ```sql

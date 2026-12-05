@@ -17,13 +17,15 @@ const (
 	EventGift    = "creditos:presente"
 )
 
-// publish avisa do que um Commit mudou: o status da recarga (com o motivo),
-// se mudou, para o dono (quem pagou), e o saldo, se entrou lançamento, para
+// publish avisa do que um Commit mudou: o status da recarga (com o motivo e
+// quanto dela entrou), se mudou, para o dono (quem pagou), e o saldo, se entrou lançamento, para
 // de quem é o razão (o dono ou quem ganhou o presente). Sem conta, não
 // avisa.
 func (s *Service) publish(topUpID string, res Committed) {
 	if res.UserID != "" && res.StatusChanged {
-		s.pub.SendToUser(res.UserID, wsevent.Marshal(EventTopUp, map[string]any{"id": topUpID, "status": res.Status, "reason": res.Reason}))
+		s.pub.SendToUser(res.UserID, wsevent.Marshal(EventTopUp, map[string]any{
+			"id": topUpID, "status": res.Status, "reason": res.Reason, "credited_cents": res.CreditedCents,
+		}))
 	}
 	if res.CreditedTo != "" && len(res.Inserted) > 0 {
 		s.sendBalance(res.CreditedTo, res.Balance)

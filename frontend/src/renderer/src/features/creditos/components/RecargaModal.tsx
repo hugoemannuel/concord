@@ -1,8 +1,9 @@
 import Button from '../../../shared/ui/Button'
 import Modal from '../../../shared/ui/Modal'
-import type { Coin, CreditsProvider, CreditsView, TopUp } from '../api/creditos'
+import type { Coin, CreditsView, PayMethod, TopUp } from '../api/creditos'
 import { useRecargaPolling } from '../hooks/useRecargaPolling'
-import { formatBRL } from '../lib/creditos'
+import { creditedPartially, formatBRL, partialNotice } from '../lib/creditos'
+import { methodOptions } from '../lib/metodos'
 import { giftSentText } from '../lib/transferir'
 import { useCreditosStore, type RecargaStep } from '../store/creditosStore'
 import RecargaAguardandoStep from './RecargaAguardandoStep'
@@ -13,7 +14,7 @@ import RecargaValorStep from './RecargaValorStep'
 export interface RecargaStepProps {
   view: CreditsView
   step: RecargaStep
-  method: CreditsProvider
+  method: PayMethod
   amountCents: number
   coins: Coin[] | null
   topUp: TopUp | null
@@ -21,31 +22,22 @@ export interface RecargaStepProps {
   error: string | null
   /** Presente: o nome de quem ganhou (o "Recebido" diz para quem foi). */
   giftName?: string | null
-  onMethod(method: CreditsProvider): void
+  onMethod(method: PayMethod): void
   onAmount(cents: number): void
   onCoin(code: string): void
   onReopen(): void
   onClose(): void
 }
 
-/** O passo atual: método → valor → moeda (cripto) → aguardando → recebido. */
+/** O passo atual: meio → valor → moeda (cripto) → aguardando → recebido. */
 export function RecargaStepContent(p: RecargaStepProps): React.JSX.Element {
   if (p.step === 'paid' && p.topUp)
-    return <PaidStep cents={p.topUp.amount_cents} giftName={p.giftName} onClose={p.onClose} />
+    return <PaidStep topUp={p.topUp} giftName={p.giftName} onClose={p.onClose} />
   if (p.step === 'waiting' && p.topUp) {
-    return (
-      <RecargaAguardandoStep
-        topUp={p.topUp}
-        coins={p.coins}
-        onReopen={p.onReopen}
-        onCancel={p.onClose}
-      />
-    )
+    return <RecargaAguardandoStep topUp={p.topUp} coins={p.coins} onReopen={p.onReopen} />
   }
   if (p.step === 'method') {
-    return (
-      <RecargaMetodoStep error={p.error} providers={p.view.providers} onChoose={p.onMethod} />
-    )
+    return <RecargaMetodoStep error={p.error} providers={p.view.providers} onChoose={p.onMethod} />
   }
   if (p.step === 'coin') {
     return (
@@ -70,18 +62,23 @@ export function RecargaStepContent(p: RecargaStepProps): React.JSX.Element {
 }
 
 interface PaidProps {
-  cents: number
+  topUp: TopUp
   giftName?: string | null
   onClose(): void
 }
 
-function PaidStep({ cents, giftName, onClose }: PaidProps): React.JSX.Element {
+/** O texto do recebido: a cripto que chegou a menos diz quanto entrou. */
+function paidText(topUp: TopUp, giftName?: string | null): string {
+  if (creditedPartially(topUp)) return partialNotice(topUp)
+  if (giftName) return giftSentText(giftName)
+  return `Pagamento recebido. ${formatBRL(topUp.amount_cents)} entraram no seu saldo.`
+}
+
+function PaidStep({ topUp, giftName, onClose }: PaidProps): React.JSX.Element {
   return (
     <div className="flex flex-col gap-4">
       <p aria-live="polite" className="text-ds-md font-semibold text-strong">
-        {giftName
-          ? giftSentText(giftName)
-          : `Pagamento recebido. ${formatBRL(cents)} entraram no seu saldo.`}
+        {paidText(topUp, giftName)}
       </p>
       <Button size="lg" className="w-full" onClick={onClose}>
         Fechar
@@ -90,9 +87,13 @@ function PaidStep({ cents, giftName, onClose }: PaidProps): React.JSX.Element {
   )
 }
 
-/** Com mais de um provedor, os passos depois do método ganham o "Voltar". */
+/**
+ * "Voltar": da espera, sempre (a recarga segue pendente na lista); com mais
+ * de um meio, também do valor e da moeda.
+ */
 const canGoBack = (view: CreditsView, step: RecargaStep): boolean =>
-  view.providers.stripe && view.providers.crypto && (step === 'amount' || step === 'coin')
+  step === 'waiting' ||
+  (methodOptions(view.providers).length > 1 && (step === 'amount' || step === 'coin'))
 
 type RecargaState = ReturnType<typeof useCreditosStore.getState>
 

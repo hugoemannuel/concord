@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { badgeBackground, levelBadgeStyle } from '../lib/levelBadgeStyle'
 import { levelTier } from '../lib/levels'
 import { useLevelStore } from '../store/levelStore'
@@ -25,18 +25,27 @@ export function LevelPill({ level, size = 'sm' }: { level: number; size?: 'sm' |
   )
 }
 
-/** Selo de nível de uma pessoa: busca o nível (em lote) e não mostra nada enquanto não tem. */
-export function LevelBadge({ userId, size }: { userId: string; size?: 'sm' | 'md' }) {
+/**
+ * Selo de nível de uma pessoa: busca o nível (em lote) e não mostra nada enquanto não tem. Com `onPress`
+ * vira botão (tocar a animação do nível, como clicar no selo no desktop).
+ */
+export function LevelBadge({ userId, size, onPress }: { userId: string; size?: 'sm' | 'md'; onPress?: () => void }) {
   const level = useLevelStore((s) => s.levels[userId])
   const ensureLevels = useLevelStore((s) => s.ensureLevels)
   useEffect(() => {
     ensureLevels([userId])
   }, [userId, ensureLevels])
   if (level === undefined) return null
-  return <LevelPill level={level} size={size} />
+  if (!onPress) return <LevelPill level={level} size={size} />
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`Tocar a animação do nível ${level}`} onPress={onPress} hitSlop={12} style={({ pressed }) => pressed && styles.pressed}>
+      <LevelPill level={level} size={size} />
+    </Pressable>
+  )
 }
 
 const styles = StyleSheet.create({
   pill: { alignSelf: 'flex-start', borderRadius: RADIUS, overflow: 'hidden' },
-  text: { fontWeight: '800', letterSpacing: 0.5 }
+  text: { fontWeight: '800', letterSpacing: 0.5 },
+  pressed: { transform: [{ scale: 0.95 }] }
 })

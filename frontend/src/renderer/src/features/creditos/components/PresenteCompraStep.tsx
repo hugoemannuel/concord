@@ -13,8 +13,12 @@ interface Props {
   onClose(): void
 }
 
-/** Antes de criar a cobrança ainda dá para voltar e trocar a forma de pagar. */
-const canGoBack = (step: RecargaStep): boolean => step === 'method' || step === 'coin'
+/**
+ * Antes de criar a cobrança dá para voltar e trocar a forma de pagar; da
+ * espera também (a recarga segue pendente na lista).
+ */
+const canGoBack = (step: RecargaStep): boolean =>
+  step === 'method' || step === 'coin' || step === 'waiting'
 
 /**
  * "Comprar créditos para…": os passos da recarga de presente (pagamento →

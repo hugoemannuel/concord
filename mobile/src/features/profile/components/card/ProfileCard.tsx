@@ -19,6 +19,7 @@ import { useCardInfo } from '../../hooks/useCardInfo'
 import { useServerMembersStore } from '../../../servers/store/serverMembersStore'
 import { BadgeRow } from '../../../levels/components/BadgeRow'
 import { LevelBadge } from '../../../levels/components/LevelBadge'
+import { replayLevelUp } from '../../../levels/lib/replayLevelUp'
 
 /** Largura máxima do cartão: em tela larga fica centrado em vez de esticar. */
 const MAX_CARD_WIDTH = 480
@@ -72,7 +73,7 @@ export function ProfileCard({ profile, status, onOpenLink = openExternal, server
           <CardNote note={profile.status_text} ink={look.ink} />
         </View>
         <View style={styles.level}>
-          <LevelBadge userId={profile.id} size="md" />
+          <LevelBadge userId={profile.id} size="md" onPress={() => replayLevelUp(profile.id, nickname || profile.display_name)} />
         </View>
       </View>
       <View style={styles.body}>

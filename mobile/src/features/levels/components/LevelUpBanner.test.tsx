@@ -5,6 +5,7 @@ import { useLevelSceneTrigger } from '../hooks/useLevelSceneTrigger'
 import { LevelUpBanner } from './LevelUpBanner'
 
 jest.mock('expo-secure-store')
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 30, bottom: 0, left: 0, right: 0 }) }))
 
 const me = (level: number) => ({ user_id: 'eu', level }) as never
 
@@ -39,6 +40,12 @@ describe('LevelUpBanner', () => {
     await act(async () => useLevelBannerStore.getState().show(50, 49))
     expect(screen.getByText('Marco 50 alcançado!')).toBeOnTheScreen()
     expect(screen.getByText('Nova faixa: Ametista!')).toBeOnTheScreen()
+  })
+
+  it('fica abaixo da barra de status (área segura), não por cima do relógio', async () => {
+    await render(<LevelUpBanner />)
+    await act(async () => useLevelBannerStore.getState().show(41, 40))
+    expect(screen.getByTestId('level-up-banner')).toHaveStyle({ top: 30 + 8 })
   })
 
   it('o primeiro nível carregado não mostra nada', async () => {

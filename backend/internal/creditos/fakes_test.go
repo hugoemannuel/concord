@@ -55,7 +55,7 @@ func (f *fakeStore) SetCharge(c context.Context, id string, ch Charge) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	t := f.topUps[id]
-	t.ProviderRef, t.URL, t.Pay, t.ExpiresAt, t.InvoiceRef = ch.Ref, ch.URL, ch.Pay, ch.ExpiresAt, ch.InvoiceRef
+	t.ProviderRef, t.URL, t.Pay, t.ExpiresAt, t.InvoiceRef, t.Pix = ch.Ref, ch.URL, ch.Pay, ch.ExpiresAt, ch.InvoiceRef, ch.Pix
 	f.topUps[id] = t
 	return nil
 }
@@ -113,6 +113,14 @@ func (f *fakeStore) PendingOf(_ context.Context, userID string) ([]TopUp, error)
 	return f.filter(func(t TopUp) bool { return t.UserID == userID && t.Status == StatusPending }), nil
 }
 
+// PartialOf: as mesmas regras do SQL do Repository.
+func (f *fakeStore) PartialOf(_ context.Context, userID string, since time.Time) ([]TopUp, error) {
+	return f.filter(func(t TopUp) bool {
+		halfPaid := t.Status == StatusPaid && t.CreditedCents < t.AmountCents
+		return t.UserID == userID && (t.Status == StatusFailed || halfPaid) && t.Reason == ReasonPartial && t.CreatedAt.After(since)
+	}), nil
+}
+
 // checkedBefore: nunca conferida ou conferida antes de limit.
 func checkedBefore(t TopUp, limit time.Time) bool {
 	return t.CheckedAt == nil || t.CheckedAt.Before(limit)
@@ -135,6 +143,16 @@ func (f *fakeStore) DueSettled(_ context.Context, now time.Time, limit int) ([]T
 	out := f.filter(func(t TopUp) bool {
 		return (t.Status == StatusPaid || t.Status == StatusDisputed) && t.PaidAt != nil &&
 			t.PaidAt.After(now.Add(-settledWindow)) && checkedBefore(t, now.Add(-settledEvery))
+	})
+	sortByCheck(out)
+	return out[:min(len(out), limit)], nil
+}
+
+// DuePartial: as mesmas regras do SQL do Repository.
+func (f *fakeStore) DuePartial(_ context.Context, now time.Time, limit int) ([]TopUp, error) {
+	out := f.filter(func(t TopUp) bool {
+		return t.Status == StatusFailed && t.Reason == ReasonPartial && t.Provider == ProviderNowPayments &&
+			t.CreatedAt.After(now.Add(-slowWindow)) && checkedBefore(t, now.Add(-slowEvery))
 	})
 	sortByCheck(out)
 	return out[:min(len(out), limit)], nil
@@ -234,8 +252,12 @@ func (f *fakeStore) Commit(cx context.Context, topUpID string, from Status, c Ch
 		if credited != "" {
 			f.balances[credited] += int64(e.AmountCents)
 		}
+		if e.Kind == KindTopUp || e.Kind == KindGift {
+			t.CreditedCents += e.AmountCents
+		}
 	}
-	res.Balance = f.balances[credited]
+	f.topUps[topUpID] = t
+	res.Balance, res.CreditedCents = f.balances[credited], t.CreditedCents
 	return res, nil
 }
 
@@ -270,10 +292,13 @@ func (f *fakeStore) Debit(_ context.Context, userID string, cents int, key, desc
 	return f.balances[userID], nil
 }
 
-// env monta um serviço com store, provedores e relógio falsos.
+// env monta um serviço com store, provedores e relógio falsos. Com o
+// Stripe ligado, vêm os dois: a página hospedada (stripe) e o Pix no app
+// (pix); a cripto não cancela na API (noCancel).
 type env struct {
 	store  *fakeStore
 	stripe *fakeProvider
+	pix    *fakeProvider
 	crypto *fakeProvider
 	pub    *fakePublisher
 	clock  *clock
@@ -284,14 +309,15 @@ type env struct {
 var t0 = time.Date(2026, 12, 3, 12, 0, 0, 0, time.UTC)
 
 func newEnv(withStripe, withCrypto bool) *env {
-	e := &env{store: newFakeStore(), stripe: newFakeProvider(), crypto: newFakeProvider(), pub: &fakePublisher{}, clock: &clock{t: t0},
+	e := &env{store: newFakeStore(), stripe: newFakeProvider(), pix: newFakeProvider(), crypto: newFakeProvider(), pub: &fakePublisher{}, clock: &clock{t: t0},
 		mins: &fakeMins{mins: map[string]int{}, errs: map[string]error{}, calls: map[string]int{}}}
 	providers := map[string]Provider{}
 	if withStripe {
 		providers[ProviderStripe] = e.stripe
+		providers[ProviderStripePix] = e.pix
 	}
 	if withCrypto {
-		providers[ProviderNowPayments] = e.crypto
+		providers[ProviderNowPayments] = noCancel{e.crypto}
 	}
 	e.svc = NewService(e.store, e.pub, providers, Options{AppURL: "https://app.salinha/", Now: e.clock.now, Mins: e.mins})
 	return e

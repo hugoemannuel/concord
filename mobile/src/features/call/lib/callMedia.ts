@@ -1,3 +1,5 @@
+import type { MicProcessing } from './micProcessing'
+
 /** `replaced`: a mesma conta entrou na chamada em outro aparelho e o LiveKit tirou este (DUPLICATE_IDENTITY). */
 export type MediaConnection = 'connected' | 'reconnecting' | 'disconnected' | 'replaced'
 
@@ -10,6 +12,8 @@ export interface CallMedia {
   disconnect(): Promise<void>
   /** Liga ou desliga o microfone; rejeita se o sistema negou a permissão. */
   setMicEnabled(on: boolean): Promise<void>
+  /** Supressão de ruído, eco e ganho do microfone: guarda para a próxima captura e, com ele aberto, reinicia na hora. */
+  setMicProcessing(options: MicProcessing): Promise<void>
   /** Liga ou desliga o áudio que chega (fone). */
   setListening(on: boolean): void
   /** Volume (0 a 1) de uma pessoa, só para mim; o fone desligado continua silenciando todo mundo. */
