@@ -77,7 +77,7 @@ export function GroupPickerSheet({ onClose, onCreated, groupId, existingIds = []
       {available.map((f) => (
         <FriendRow key={f.id} friend={f} checked={selected.includes(f.id)} onToggle={() => setSelected((cur) => toggleSelected(cur, f.id, slots))} />
       ))}
-      {failed ? <Banner message="Não foi possível criar o grupo." /> : null}
+      {failed ? <Banner message={groupId ? "Não foi possível adicionar ao grupo." : "Não foi possível criar o grupo."} /> : null}
       <Button title={groupSubmitLabel(groupId, selected.length)} onPress={() => void submit()} disabled={selected.length === 0} loading={busy} />
     </ModalSheet>
   )

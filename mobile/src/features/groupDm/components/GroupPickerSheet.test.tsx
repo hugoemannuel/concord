@@ -54,4 +54,12 @@ describe('GroupPickerSheet', () => {
     expect(screen.getByText('Não foi possível criar o grupo.')).toBeOnTheScreen()
     expect(onClose).not.toHaveBeenCalled()
   })
+
+  it('erro ao adicionar diz que foi ao adicionar', async () => {
+    jest.mocked(addGroupMembers).mockRejectedValue(new Error('x'))
+    await render(<GroupPickerSheet groupId="g1" existingIds={['me']} onClose={jest.fn()} />)
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Caio' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Adicionar' }))
+    expect(screen.getByText('Não foi possível adicionar ao grupo.')).toBeOnTheScreen()
+  })
 })

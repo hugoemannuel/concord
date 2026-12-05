@@ -1,4 +1,5 @@
 import { request } from '../../../shared/api/client'
+import { consumeLeaving, markLeaving } from '../lib/leaving'
 
 // DM em grupo (backend/internal/conversation): criar, renomear, adicionar, remover e sair.
 
@@ -20,4 +21,11 @@ export const addGroupMembers = (id: string, userIds: string[]): Promise<unknown>
 /** Só o dono remove os outros; `me` é sair do grupo. */
 export const removeGroupMember = (id: string, userId: string): Promise<unknown> => request(`/conversations/${id}/members/${userId}`, { method: 'DELETE' })
 
-export const leaveGroup = (id: string): Promise<unknown> => removeGroupMember(id, 'me')
+/** Marca a saída antes: o conversation:remove que volta dela não vira "fui removido". */
+export function leaveGroup(id: string): Promise<unknown> {
+  markLeaving(id)
+  return removeGroupMember(id, 'me').catch((err: unknown) => {
+    consumeLeaving(id)
+    throw err
+  })
+}

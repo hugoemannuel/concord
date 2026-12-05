@@ -1,7 +1,8 @@
 import { useRouter } from 'expo-router'
-import { createElement } from 'react'
+import { createElement, useCallback } from 'react'
 import { useAuthStore } from '../../auth/store/authStore'
 import { GroupInfoButton } from '../../groupDm/components/GroupButtons'
+import { useRemovedFromGroup } from '../../groupDm/hooks/useGroupDmLive'
 import { conversationTitle } from '../lib/conversationList'
 import { callController } from '../../call/lib/callRuntime'
 import { useOpenProfile } from '../../profile/hooks/useOpenProfile'
@@ -19,6 +20,8 @@ export function useDmScreenProps({ conversationId, name, type }: DmParams): Chat
   const router = useRouter()
   const openProfile = useOpenProfile()
   const isGroup = type === 'group'
+  const back = useCallback(() => router.back(), [router])
+  useRemovedFromGroup(conversationId, isGroup, back)
   const myId = useAuthStore((s) => s.user?.id)
   const summary = useConversationsStore((s) => s.conversations.find((c) => c.id === conversationId))
   // No grupo o nome vem da lista: renomear (aqui ou no desktop) troca o título na hora.
