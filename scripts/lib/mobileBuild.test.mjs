@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { apkInfo, buildDir, buildPlan, cmakeDirProperty, ninjaSupportsLongPaths } from './mobileBuild.mjs'
+import { ANDROID_RELEASE_APK_URL, apkInfo, buildDir, buildPlan, cmakeDirProperty, ninjaSupportsLongPaths, updateManifest, versionCodeFrom } from './mobileBuild.mjs'
 
 const SIGNING = {
   SALINHA_KEYSTORE_PATH: 'C:/chaves/salinha.jks',
@@ -140,4 +140,16 @@ test('apkInfo: tarefa do Gradle, caminho do APK gerado e nome da cópia', () => 
     built: 'app/build/outputs/apk/debug/app-debug.apk',
     out: 'dist/salinha-dev.apk'
   })
+})
+
+test('versionCode vem da contagem de commits; sem número válido, 1', () => {
+  assert.equal(versionCodeFrom('1234\n'), 1234)
+  assert.equal(versionCodeFrom(''), 1)
+  assert.equal(versionCodeFrom('abc'), 1)
+  assert.equal(versionCodeFrom('0'), 1)
+})
+
+test('android.json leva a versão e o endereço do APK', () => {
+  assert.deepEqual(updateManifest(7, ANDROID_RELEASE_APK_URL), { versionCode: 7, apk: ANDROID_RELEASE_APK_URL })
+  assert.equal(ANDROID_RELEASE_APK_URL, 'https://github.com/hugoemannuel/concord/releases/download/android/salinha.apk')
 })

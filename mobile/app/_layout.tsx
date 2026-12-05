@@ -5,6 +5,8 @@ import { StatusBar } from 'expo-status-bar'
 import { useEffect } from 'react'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
+import { AppUpdateHost } from '../src/features/appUpdate/components/AppUpdateHost'
+import { useAppUpdate } from '../src/features/appUpdate/hooks/useAppUpdate'
 import { useCallEvents } from '../src/features/call/hooks/useCallEvents'
 import { useLevelEvents } from '../src/features/levels/hooks/useLevelEvents'
 import { useStartupPermissions } from '../src/features/permissions/hooks/useStartupPermissions'
@@ -63,6 +65,7 @@ function Gate() {
   useCallLifecycle()
   useIncomingCallRoute()
   useCallTelemetry()
+  useAppUpdate()
 
   useEffect(() => {
     void useAuthStore.getState().restore()
@@ -87,6 +90,7 @@ function Gate() {
       </Stack>
       {/* Silenciar e nível de aviso: abre do canal, do servidor ou das Configurações. */}
       {status === 'signedIn' ? <NotifySettingsSheet /> : null}
+      <AppUpdateHost />
     </>
   )
 }
