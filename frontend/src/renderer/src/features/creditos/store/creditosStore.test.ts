@@ -367,9 +367,22 @@ describe('creditosStore', () => {
     await vi.waitFor(() => expect(st().coins).toEqual(coins))
   })
 
-  it('Continuar num presente lembra para quem é', () => {
+  it('Continuar num presente lembra para quem é e o valor (se vencer, gera outro igual)', async () => {
+    await st().load()
     st().resume({ ...pixPending, gift_to: 'u2', gift_to_name: 'Ana' })
     expect(st().giftTo).toEqual({ id: 'u2', name: 'Ana' })
+    st().handleWsEvent({ type: 'creditos:recarga', payload: { id: 'p1', status: 'expired' } })
+    expect(st()).toMatchObject({ step: 'method', amountCents: 2500, giftTo: { id: 'u2' } })
+  })
+
+  it('a espera que acaba sem pagar tira a recarga da lista de pendentes', async () => {
+    vi.mocked(fetchCredits).mockResolvedValue({ ...view, pending: [pixPending] })
+    await st().load()
+    st().resume(pixPending)
+    vi.mocked(fetchCredits).mockClear()
+    vi.mocked(fetchTopUp).mockResolvedValue({ ...pixPending, status: 'expired' })
+    await st().poll()
+    expect(fetchCredits).toHaveBeenCalled()
   })
 
   it('Voltar da espera mantém a recarga pendente e atualiza a lista', async () => {

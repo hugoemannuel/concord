@@ -152,7 +152,10 @@ export const useCreditosStore = create<CreditosState>()((set, get) => {
       return
     }
     const ended = endedMessage(t)
-    if (ended !== null) restart(ended || null)
+    if (ended === null) return
+    restart(ended || null)
+    // Acabou sem pagar: sai da lista de pendentes.
+    if (get().view?.pending.some((x) => x.id === t.id)) void get().load()
   }
 
   /** Valor já escolhido: Pix e cartão criam o pagamento (no mesmo clique); cripto vai à moeda. */
@@ -228,6 +231,7 @@ export const useCreditosStore = create<CreditosState>()((set, get) => {
         step: 'waiting',
         topUp: t,
         method,
+        amountCents: t.amount_cents,
         giftTo,
         resumed: true
       })
