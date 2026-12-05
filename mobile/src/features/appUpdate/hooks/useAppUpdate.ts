@@ -8,7 +8,9 @@ export function useAppUpdate(): { accept: () => void } {
   useEffect(() => {
     void checkForUpdate(true)
     const app = AppState.addEventListener('change', (state) => {
-      if (state === 'active') void checkForUpdate(false)
+      if (state !== 'active') return
+      installWhenFree()
+      void checkForUpdate(false)
     })
     const call = useCallSessionStore.subscribe((s, prev) => {
       if (s.phase === 'idle' && prev.phase !== 'idle') installWhenFree()

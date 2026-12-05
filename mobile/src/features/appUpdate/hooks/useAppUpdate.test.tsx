@@ -2,19 +2,21 @@ import { act, renderHook } from '@testing-library/react-native'
 import { AppState } from 'react-native'
 import { useCallSessionStore } from '../../call/store/callSessionStore'
 import { fetchUpdateManifest } from '../api/updateManifest'
-import { downloadApk, openInstaller } from '../lib/apkInstaller'
+import { cleanupApks, downloadApk, openInstaller } from '../lib/apkInstaller'
 import { CHECK_INTERVAL_MS } from '../lib/appUpdate'
 import { useAppUpdateStore } from '../store/appUpdateStore'
 import { useAppUpdate } from './useAppUpdate'
 
 jest.mock('../api/updateManifest', () => ({ fetchUpdateManifest: jest.fn() }))
-jest.mock('../lib/apkInstaller', () => ({ downloadApk: jest.fn(), openInstaller: jest.fn(() => Promise.resolve()) }))
-jest.mock('../lib/installedVersion', () => ({ installedVersionCode: () => 10 }))
+jest.mock('../lib/apkInstaller', () => ({ downloadApk: jest.fn(), cleanupApks: jest.fn(), openInstaller: jest.fn(() => Promise.resolve()) }))
+const mockDev = { value: false }
+jest.mock('../lib/installedVersion', () => ({ installedVersionCode: () => 10, isDevBuild: () => mockDev.value }))
 jest.mock('react-native/Libraries/AppState/AppState', () => {
   const listeners: ((s: string) => void)[] = []
   return {
     __esModule: true,
     default: {
+      currentState: 'active',
       addEventListener: jest.fn((_: string, l: (s: string) => void) => (listeners.push(l), { remove: () => listeners.splice(listeners.indexOf(l), 1) })),
       emit: (s: string) => listeners.forEach((l) => l(s))
     }
@@ -26,7 +28,11 @@ const v11 = { versionCode: 11, apk: APK }
 const URI = 'content://salinha/cache/salinha-11.apk'
 const fetchMock = fetchUpdateManifest as jest.Mock
 const downloadMock = downloadApk as jest.Mock
-const emit = (s: string) => (AppState as unknown as { emit: (s: string) => void }).emit(s)
+const appState = AppState as unknown as { emit: (s: string) => void; currentState: string }
+const emit = (s: string) => {
+  appState.currentState = s
+  appState.emit(s)
+}
 const hourAgo = () => Date.now() - CHECK_INTERVAL_MS - 1
 
 const mounted: { unmount: () => unknown }[] = []
@@ -55,6 +61,8 @@ beforeEach(() => {
   useAppUpdateStore.setState(useAppUpdateStore.getInitialState(), true)
   useCallSessionStore.setState({ phase: 'idle' })
   downloadMock.mockResolvedValue(URI)
+  appState.currentState = 'active'
+  mockDev.value = false
 })
 
 describe('useAppUpdate', () => {
@@ -127,5 +135,38 @@ describe('useAppUpdate', () => {
     useAppUpdateStore.setState({ status: 'downloading', offer: v11 })
     await act(async () => result.current.accept())
     expect(downloadMock).not.toHaveBeenCalled()
+  })
+
+  it('download termina com o app em segundo plano: o instalador abre quando ele volta', async () => {
+    fetchMock.mockResolvedValue(v11)
+    let finish: (uri: string) => void = () => {}
+    downloadMock.mockReturnValue(new Promise<string>((resolve) => (finish = resolve)))
+    await mount()
+    await act(async () => {})
+    await act(async () => emit('background'))
+    await act(async () => finish(URI))
+    expect(openInstaller).not.toHaveBeenCalled()
+    await act(async () => emit('active'))
+    expect(openInstaller).toHaveBeenCalledWith(URI)
+  })
+
+  it('no build de desenvolvimento não confere nada', async () => {
+    mockDev.value = true
+    fetchMock.mockResolvedValue(v11)
+    await mount()
+    await act(async () => {})
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('limpa os APKs velhos depois de conferir', async () => {
+    fetchMock.mockResolvedValue({ versionCode: 10, apk: APK })
+    await mount()
+    await act(async () => {})
+    expect(cleanupApks).toHaveBeenCalledWith(null)
+    jest.clearAllMocks()
+    useAppUpdateStore.setState({ lastCheckAt: hourAgo() })
+    fetchMock.mockResolvedValue(v11)
+    await act(async () => emit('active'))
+    expect(cleanupApks).toHaveBeenCalledWith(11)
   })
 })

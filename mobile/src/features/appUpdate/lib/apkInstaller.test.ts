@@ -1,6 +1,6 @@
-import { File } from 'expo-file-system'
+import { Directory, File } from 'expo-file-system'
 import { startActivityAsync } from 'expo-intent-launcher'
-import { downloadApk, openInstaller } from './apkInstaller'
+import { cleanupApks, downloadApk, openInstaller } from './apkInstaller'
 
 const APK = 'https://github.com/hugoemannuel/concord/releases/download/android/salinha.apk'
 const FileMock = File as unknown as jest.Mock & { downloadFileAsync: jest.Mock }
@@ -58,5 +58,31 @@ describe('openInstaller', () => {
       type: 'application/vnd.android.package-archive',
       flags: 1
     })
+  })
+})
+
+describe('cleanupApks', () => {
+  function cache(names: string[]) {
+    const entries = names.map((name) => ({ name, delete: jest.fn() }))
+    ;(Directory as unknown as jest.Mock).mockImplementation(() => ({ list: () => entries }))
+    return entries
+  }
+
+  it('apaga os APKs e parciais de outras versões e guarda o da versão a instalar', () => {
+    const entries = cache(['salinha-9.apk', 'salinha-10.apk.part', 'salinha-11.apk', 'outro.txt'])
+    cleanupApks(11)
+    const deleted = entries.filter((e) => e.delete.mock.calls.length).map((e) => e.name)
+    expect(deleted).toEqual(['salinha-9.apk', 'salinha-10.apk.part'])
+  })
+
+  it('sem versão para instalar, apaga todos os APKs', () => {
+    const entries = cache(['salinha-11.apk', 'outro.txt'])
+    cleanupApks(null)
+    expect(entries.filter((e) => e.delete.mock.calls.length).map((e) => e.name)).toEqual(['salinha-11.apk'])
+  })
+
+  it('erro ao listar ou apagar não derruba nada', () => {
+    ;(Directory as unknown as jest.Mock).mockImplementation(() => ({ list: () => { throw new Error('io') } }))
+    expect(() => cleanupApks(null)).not.toThrow()
   })
 })

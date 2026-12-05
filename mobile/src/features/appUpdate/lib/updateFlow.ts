@@ -1,16 +1,20 @@
+import { AppState } from 'react-native'
 import { useCallSessionStore } from '../../call/store/callSessionStore'
 import { fetchUpdateManifest } from '../api/updateManifest'
 import { useAppUpdateStore } from '../store/appUpdateStore'
-import { downloadApk, openInstaller } from './apkInstaller'
+import { cleanupApks, downloadApk, openInstaller } from './apkInstaller'
 import { decideAction, shouldCheck, type UpdateManifest } from './appUpdate'
-import { installedVersionCode } from './installedVersion'
+import { installedVersionCode, isDevBuild } from './installedVersion'
 
 const store = () => useAppUpdateStore.getState()
 
-/** Abre o instalador com o APK baixado, mas nunca por cima de uma chamada (espera ela acabar). */
+/**
+ * Abre o instalador com o APK baixado, mas nunca por cima de uma chamada nem com o app em segundo plano (o
+ * Android barra abrir tela de fora): fica guardado e tenta de novo quando a chamada acaba ou o app volta.
+ */
 export function installWhenFree(): void {
   const uri = store().readyUri
-  if (!uri || useCallSessionStore.getState().phase !== 'idle') return
+  if (!uri || useCallSessionStore.getState().phase !== 'idle' || AppState.currentState !== 'active') return
   store().setReady(null)
   void openInstaller(uri).catch(() => store().setStatus('failed'))
 }
@@ -29,10 +33,11 @@ export async function startDownload(manifest: UpdateManifest): Promise<void> {
 
 /** Confere o android.json: ao abrir o app baixa sozinho; com ele aberto, oferece. */
 export async function checkForUpdate(coldStart: boolean, now = Date.now()): Promise<void> {
-  if (!shouldCheck(store().lastCheckAt, now, coldStart)) return
+  if (isDevBuild() || !shouldCheck(store().lastCheckAt, now, coldStart)) return
   store().markChecked(now)
   const remote = await fetchUpdateManifest()
   const action = decideAction({ installed: installedVersionCode(), remote, coldStart, dismissedVersion: store().dismissedVersion })
+  if (remote) cleanupApks(action === 'none' ? null : remote.versionCode)
   if (action === 'download' && remote) await startDownload(remote)
   if (action === 'offer') store().setOffer(remote)
 }

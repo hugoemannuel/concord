@@ -1,8 +1,11 @@
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
+import { useAppUpdateStore } from '../store/appUpdateStore'
 
 /** Faixa no topo enquanto o APK novo baixa (mesmo lugar e jeito do "Sem conexão"). */
 export function AppUpdateBanner() {
+  const downloading = useAppUpdateStore((s) => s.status === 'downloading')
+  if (!downloading) return null
   return (
     <View accessibilityRole="progressbar" accessibilityLiveRegion="polite" style={styles.banner}>
       <ActivityIndicator size="small" color={colors.textNormal} />

@@ -1,8 +1,24 @@
-import { File, Paths } from 'expo-file-system'
+import { Directory, File, Paths } from 'expo-file-system'
 import { startActivityAsync } from 'expo-intent-launcher'
 import type { UpdateManifest } from './appUpdate'
 
 const apkName = (versionCode: number) => `salinha-${versionCode}.apk`
+const APK_FILE = /^salinha-(\d+)\.apk(\.part)?$/
+
+/**
+ * Apaga do cache os APKs (e parciais) que não são da versão a instalar: ~65 MB cada, e o Android só limpa o
+ * cache quando falta espaço. `keep` null apaga todos (já estou na versão mais nova).
+ */
+export function cleanupApks(keep: number | null): void {
+  try {
+    for (const entry of new Directory(Paths.cache).list()) {
+      const match = APK_FILE.exec(entry.name)
+      if (match && Number(match[1]) !== keep) entry.delete()
+    }
+  } catch {
+    // Limpeza é só economia de espaço: falhar aqui não pode atrapalhar a atualização.
+  }
+}
 
 /**
  * Baixa o APK da versão para o cache e devolve o URI `content://` para o instalador. Se aquela versão já foi

@@ -98,6 +98,7 @@ jest.mock('expo-file-system', () => {
     rename: jest.fn()
   }))
   File.downloadFileAsync = jest.fn()
-  return { File, Paths: { cache: { uri: 'file:///cache/' } } }
+  const Directory = jest.fn().mockImplementation(() => ({ list: () => [] }))
+  return { File, Directory, Paths: { cache: { uri: 'file:///cache/' } } }
 })
 jest.mock('expo-intent-launcher', () => ({ startActivityAsync: jest.fn(() => Promise.resolve({ resultCode: 0 })) }))
