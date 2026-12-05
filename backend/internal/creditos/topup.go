@@ -21,12 +21,14 @@ const (
 )
 
 // CreateInput: o pedido de recarga. Provider vazio vale stripe; Coin só na
-// cripto; GiftTo é o amigo que ganha o presente (vazio = para mim).
+// cripto; GiftTo é o amigo que ganha o presente (vazio = para mim) e
+// Message, a mensagem opcional do presente (mesma regra da transferência).
 type CreateInput struct {
 	AmountCents int    `json:"amount_cents"`
 	Provider    string `json:"provider"`
 	Coin        string `json:"coin"`
 	GiftTo      string `json:"gift_to"`
+	Message     string `json:"message"`
 }
 
 // NotEligibleError: a conta não pode recarregar; Reason é o motivo da tela
@@ -81,12 +83,16 @@ func (s *Service) CreateTopUp(ctx context.Context, userID string, in CreateInput
 	if p == nil {
 		return TopUp{}, ErrProviderOff
 	}
+	msg, err := giftMessage(in)
+	if err != nil {
+		return TopUp{}, err
+	}
 	if err := s.validate(ctx, userID, name, in); err != nil {
 		return TopUp{}, err
 	}
 	now := s.now()
 	t := TopUp{ID: uuid.NewString(), UserID: userID, Provider: name, AmountCents: in.AmountCents, Status: StatusPending, CreatedAt: now,
-		BeneficiaryID: in.GiftTo, Gift: in.GiftTo != ""}
+		BeneficiaryID: in.GiftTo, Gift: in.GiftTo != "", GiftMessage: msg}
 	t.ExpiresAt = now.Add(ttlOf(name))
 	if err := s.store.CreateTopUp(ctx, t); err != nil {
 		return TopUp{}, err
@@ -147,6 +153,19 @@ func (s *Service) checkGift(ctx context.Context, userID, giftTo string) error {
 		return ErrSameUser
 	}
 	return s.checkRecipient(ctx, userID, giftTo)
+}
+
+// giftMessage: a mensagem do presente já limpa (CleanMessage); acima de 80
+// caracteres, ErrInvalidMessage. Recarga para mim não guarda mensagem.
+func giftMessage(in CreateInput) (string, error) {
+	msg, ok := CleanMessage(in.Message)
+	if !ok {
+		return "", ErrInvalidMessage
+	}
+	if in.GiftTo == "" {
+		return "", nil
+	}
+	return msg, nil
 }
 
 func ttlOf(provider string) time.Duration {

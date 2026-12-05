@@ -50,16 +50,16 @@ func (r *Repository) Account(ctx context.Context, userID string) (Account, error
 }
 
 // CreateTopUp grava a recarga pendente, ainda sem cobrança no provedor (com
-// o beneficiário, se é presente).
+// o beneficiário e a mensagem, se é presente).
 func (r *Repository) CreateTopUp(ctx context.Context, t TopUp) error {
 	created := t.CreatedAt
 	if created.IsZero() {
 		created = time.Now()
 	}
 	_, err := r.db.Exec(ctx, `
-		INSERT INTO creditos_recargas (id, user_id, provedor, valor_centavos, status, expira_em, criado_em, beneficiario_id, presente)
-		VALUES ($1, $2, $3, $4, 'pending', $5, $6, NULLIF($7, '')::uuid, $8)`,
-		t.ID, t.UserID, t.Provider, t.AmountCents, t.ExpiresAt, created, t.BeneficiaryID, t.Gift)
+		INSERT INTO creditos_recargas (id, user_id, provedor, valor_centavos, status, expira_em, criado_em, beneficiario_id, presente, mensagem)
+		VALUES ($1, $2, $3, $4, 'pending', $5, $6, NULLIF($7, '')::uuid, $8, $9)`,
+		t.ID, t.UserID, t.Provider, t.AmountCents, t.ExpiresAt, created, t.BeneficiaryID, t.Gift, t.GiftMessage)
 	return err
 }
 
@@ -82,12 +82,12 @@ func (r *Repository) SetProviderRef(ctx context.Context, id, ref string) error {
 
 const topUpCols = `id::text, COALESCE(user_id::text, ''), provedor, COALESCE(provedor_ref, ''), COALESCE(fatura_ref, ''), COALESCE(pagamento_ref, ''),
 	valor_centavos, status, motivo, COALESCE(metodo, ''), estornado_centavos, url, pay, expira_em, criado_em, pago_em, conferido_em,
-	COALESCE(beneficiario_id::text, ''), presente`
+	COALESCE(beneficiario_id::text, ''), presente, mensagem`
 
 func scanTopUp(row pgx.Row) (TopUp, error) {
 	var t TopUp
 	err := row.Scan(&t.ID, &t.UserID, &t.Provider, &t.ProviderRef, &t.InvoiceRef, &t.PaymentRef, &t.AmountCents, &t.Status, &t.Reason, &t.Method,
-		&t.RefundedCents, &t.URL, &t.Pay, &t.ExpiresAt, &t.CreatedAt, &t.PaidAt, &t.CheckedAt, &t.BeneficiaryID, &t.Gift)
+		&t.RefundedCents, &t.URL, &t.Pay, &t.ExpiresAt, &t.CreatedAt, &t.PaidAt, &t.CheckedAt, &t.BeneficiaryID, &t.Gift, &t.GiftMessage)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return TopUp{}, ErrNotFound
 	}
