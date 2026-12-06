@@ -114,3 +114,4 @@ O que fica mais fácil, o que fica mais difícil, o que precisa ser feito depois
 - [0081. Palpites por pontos nas lives e resultado automático pela Riot (LoL)](0081-palpites-por-pontos-e-riot.md)
 - [0082. Copiar o texto da mensagem no app mobile com `expo-clipboard`](0082-copiar-texto-no-app-com-expo-clipboard.md)
 - [0085. Pix dentro do app por PaymentIntent confirmado no servidor](0085-pix-no-app-por-payment-intent.md)
+- [0086. Tocar vídeo dentro do chat do app com `expo-video`](0086-video-no-chat-do-app-com-expo-video.md)

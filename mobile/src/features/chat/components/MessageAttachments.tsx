@@ -7,6 +7,7 @@ import { useMediaSrc } from '../hooks/useMediaSrc'
 import { fitMedia, formatBytes, splitAttachments } from '../lib/attachments'
 import { AudioPlayer } from './AudioPlayer'
 import { MediaLightbox } from './MediaLightbox'
+import { VideoAttachment } from './VideoAttachment'
 
 // No celular a caixa nunca passa da largura útil da conversa.
 const PHONE_MAX = { width: 280, height: 300 }
@@ -43,7 +44,7 @@ function ImageAttachment({ attachment }: { attachment: Attachment }) {
   )
 }
 
-/** Vídeo e áudio: cartão do arquivo; tocar abre no player do aparelho com o token de mídia. */
+/** Outro arquivo (fora imagem, vídeo e áudio): cartão do arquivo; tocar abre no app do aparelho com o token de mídia. */
 function FileAttachment({ attachment }: { attachment: Attachment }) {
   const [wanted, setWanted] = useState(0)
   const { src, failed } = useMediaSrc(attachment.id, wanted > 0)
@@ -84,7 +85,7 @@ export function MessageAttachments({ attachments }: { attachments: Attachment[] 
         </View>
       ) : null}
       {videos.map((a) => (
-        <FileAttachment key={a.id} attachment={a} />
+        <VideoAttachment key={a.id} attachment={a} />
       ))}
       {audios.map((a) =>
         a.kind === 'audio' ? <AudioPlayer key={a.id} attachment={a} /> : <FileAttachment key={a.id} attachment={a} />
