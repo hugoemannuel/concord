@@ -158,6 +158,13 @@ const (
 	KindTransferOut EntryKind = "transferencia_enviada"
 	KindTransferIn  EntryKind = "transferencia_recebida"
 	KindGift        EntryKind = "presente"
+	// Palpites (ADR 0086), lançados pela Wallet na transação do palpite: o
+	// que vai para o palpite, o prêmio, a devolução do cancelado e a sobra
+	// devolvida na trava. A descrição é a pergunta do palpite.
+	KindPalpiteStake  EntryKind = "palpite_aposta"
+	KindPalpitePayout EntryKind = "palpite_premio"
+	KindPalpiteRefund EntryKind = "palpite_devolucao"
+	KindPalpiteExcess EntryKind = "palpite_excedente"
 )
 
 // Peer: a outra pessoa de uma transferência ou de um presente (com a foto,
