@@ -45,3 +45,20 @@ export const getActiveDmCall = (conversationId: string): Promise<CallStateRespon
 /** Quem está em cada canal de voz do servidor. */
 export const listServerCalls = (serverId: string): Promise<CallStateResponse[]> =>
   request<CallStateResponse[]>(`/calls/active?scope=server&id=${encodeURIComponent(serverId)}`)
+
+const participant = (callId: string, userId: string): string => `/calls/${encodeURIComponent(callId)}/participants/${encodeURIComponent(userId)}`
+
+/** Silenciar no servidor (ou liberar a fala): vale para todos, até alguém da moderação tirar. */
+export const setServerMute = (callId: string, userId: string, muted: boolean): Promise<void> =>
+  request<void>(`${participant(callId, userId)}/server-mute`, { method: 'POST', body: JSON.stringify({ muted }) })
+
+/** Ensurdecer no servidor (ou liberar o áudio). */
+export const setServerDeafen = (callId: string, userId: string, deafened: boolean): Promise<void> =>
+  request<void>(`${participant(callId, userId)}/server-deafen`, { method: 'POST', body: JSON.stringify({ deafened }) })
+
+/** Tira a pessoa da chamada. */
+export const disconnectParticipant = (callId: string, userId: string): Promise<void> => request<void>(participant(callId, userId), { method: 'DELETE' })
+
+/** Leva a pessoa para outro canal de voz do servidor. */
+export const moveToVoiceChannel = (userId: string, channelId: string): Promise<CallInfo> =>
+  request<CallInfo>('/calls/move', { method: 'POST', body: JSON.stringify({ user_id: userId, channel_id: channelId }) })

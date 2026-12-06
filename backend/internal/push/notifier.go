@@ -271,7 +271,8 @@ func (n *Notifier) reachable(ctx context.Context, channelID string, targets map[
 }
 
 // pushable: quem está com o app do celular aberto recebe por ele (o desktop
-// não conta); "não perturbe" não recebe.
+// não conta); "não perturbe" não recebe. Aqui só pega quem está conectado; o
+// "não perturbe" de quem está com o app fechado sai na consulta dos tokens.
 func (n *Notifier) pushable(userID string) bool {
 	return !n.Presence.IsAppOpen(userID) && n.Presence.EffectiveStatus(userID) != "dnd"
 }

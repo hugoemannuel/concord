@@ -49,6 +49,7 @@ type fakeGoogle struct {
 	sendStatus  int
 	sendBody    string
 	tokenStatus int
+	tokenBody   string
 }
 
 func (f *fakeGoogle) handler() http.Handler {
@@ -65,6 +66,7 @@ func (f *fakeGoogle) handler() http.Handler {
 		}
 		if f.tokenStatus != 0 {
 			w.WriteHeader(f.tokenStatus)
+			_, _ = w.Write([]byte(f.tokenBody))
 			return
 		}
 		_ = json.NewEncoder(w).Encode(map[string]any{"access_token": "tok-" + string(rune('0'+f.tokenCalls)), "expires_in": 3600})
@@ -295,6 +297,23 @@ func TestSendErros(t *testing.T) {
 		err := newClient(t, f, time.Now).Send(context.Background(), Message{Token: "d", Title: "t", Body: "b"})
 		if err == nil || len(f.sendCalls) != 0 {
 			t.Fatalf("err = %v, envios = %d", err, len(f.sendCalls))
+		}
+	})
+
+	t.Run("token recusado: o erro traz o motivo do Google e nada mais", func(t *testing.T) {
+		f := &fakeGoogle{tokenStatus: http.StatusBadRequest, tokenBody: `{"error":"invalid_grant","error_description":"Invalid JWT Signature.","extra":"segredo"}`}
+		err := newClient(t, f, time.Now).Send(context.Background(), Message{Token: "d", Title: "t", Body: "b"})
+		want := "fcm: token OAuth2 recusado (HTTP 400): invalid_grant: Invalid JWT Signature."
+		if err == nil || err.Error() != want {
+			t.Fatalf("err = %v, quer %q", err, want)
+		}
+	})
+
+	t.Run("token recusado sem JSON: só o status", func(t *testing.T) {
+		f := &fakeGoogle{tokenStatus: http.StatusBadGateway, tokenBody: "<html>erro</html>"}
+		err := newClient(t, f, time.Now).Send(context.Background(), Message{Token: "d", Title: "t", Body: "b"})
+		if err == nil || err.Error() != "fcm: token OAuth2 recusado (HTTP 502)" {
+			t.Fatalf("err = %v", err)
 		}
 	})
 

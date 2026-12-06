@@ -1,0 +1,55 @@
+import { useState } from 'react'
+import { StyleSheet, View } from 'react-native'
+import { spacing } from '../../../shared/theme/tokens'
+import { MenuItem, MenuList } from '../../../shared/ui/MenuItem'
+import { ModalSheet } from '../../../shared/ui/ModalSheet'
+import { useFriendsStore } from '../../friends/store/friendsStore'
+import type { FriendRelation } from '../lib/relationship'
+import type { ProfileData } from '../lib/profileTypes'
+import { FriendConfirmSheet, toastIfFailed, type FriendConfirmKind } from './FriendConfirmSheet'
+import { PersonServerSection, type ServerPanel } from './PersonServerSection'
+import { ServerPanelSheet } from './ServerPanelSheet'
+
+interface PersonSheetProps {
+  profile: ProfileData
+  serverId?: string
+  relation: FriendRelation
+  onCall: () => void
+  onClose: () => void
+}
+
+type Panel = { kind: 'menu' } | { kind: FriendConfirmKind } | { kind: 'server'; panel: ServerPanel }
+
+/** O "Mais" do perfil de alguém (o menu de contexto do desktop): ligar, amizade, bloqueio e, num servidor, moderação. */
+export function PersonSheet({ profile, serverId, relation, onCall, onClose }: PersonSheetProps) {
+  const [panel, setPanel] = useState<Panel>({ kind: 'menu' })
+  if (panel.kind === 'server') return <ServerPanelSheet panel={panel.panel} onClose={onClose} />
+  if (panel.kind !== 'menu') return <FriendConfirmSheet kind={panel.kind} profile={profile} onClose={onClose} />
+  const name = profile.display_name
+  const blocked = relation === 'blocked'
+  const closeThen = (action: () => void) => () => {
+    onClose()
+    action()
+  }
+  const unblock = (): void => void useFriendsStore.getState().unblock(profile.id).then(toastIfFailed)
+  return (
+    <ModalSheet title={name} onClose={onClose}>
+      <View style={styles.body}>
+        <MenuList label={`Opções de ${name}`}>
+          {blocked ? (
+            <MenuItem icon="lock-open-outline" label="Desbloquear" onPress={closeThen(unblock)} />
+          ) : (
+            <>
+              <MenuItem icon="call-outline" label="Ligar" onPress={closeThen(onCall)} />
+              {relation === 'friend' ? <MenuItem icon="person-remove-outline" label="Remover amigo" tone="danger" onPress={() => setPanel({ kind: 'remove' })} /> : null}
+              <MenuItem icon="ban-outline" label="Bloquear" tone="danger" onPress={() => setPanel({ kind: 'block' })} />
+            </>
+          )}
+        </MenuList>
+        {serverId ? <PersonServerSection serverId={serverId} profile={profile} onAsk={(p) => setPanel({ kind: 'server', panel: p })} onDone={onClose} /> : null}
+      </View>
+    </ModalSheet>
+  )
+}
+
+const styles = StyleSheet.create({ body: { gap: spacing.lg } })

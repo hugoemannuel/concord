@@ -15,7 +15,7 @@ function toUser(p: CallParticipantInfo): CallUser {
   }
 }
 
-function toVoice(p: CallParticipantInfo): VoiceState {
+export function toVoice(p: CallParticipantInfo): VoiceState {
   return {
     muted: Boolean(p.muted),
     deafened: Boolean(p.deafened),

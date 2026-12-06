@@ -68,8 +68,14 @@ export class WsClient {
     this.config = config
   }
 
+  /**
+   * Começo do zero: nada herdado da sessão anterior, nem o `suspend()`. Sair do app pelo Voltar destrói a tela
+   * (o segundo plano suspende e a árvore desmonta com `disconnect()`); ao reabrir, a árvore monta de novo e
+   * chama `connect()`, mas o evento "active" já passou e ninguém chamaria `resume()`.
+   */
   connect(): void {
     this.closedByUser = false
+    this.suspended = false
     this.everOpened = false
     this.open()
   }

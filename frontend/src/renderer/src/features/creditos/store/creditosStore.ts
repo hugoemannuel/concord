@@ -204,7 +204,12 @@ export const useCreditosStore = create<CreditosState>()((set, get) => {
     },
 
     show: () => set({ open: true, ...FLOW, ...FOR_ME, ...firstStep(get().view) }),
-    hide: () => set({ open: false, ...FLOW, ...FOR_ME }),
+    hide: () => {
+      // Fechar na espera deixa a recarga pendente: a lista precisa mostrá-la.
+      const waiting = get().step === 'waiting'
+      set({ open: false, ...FLOW, ...FOR_ME })
+      if (waiting) void get().load()
+    },
 
     buyGift: (friend, cents, message) => {
       const view = get().view

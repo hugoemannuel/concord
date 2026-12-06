@@ -404,6 +404,22 @@ describe('creditosStore', () => {
     expect(fetchCredits).toHaveBeenCalled()
   })
 
+  it('fechar a janela na espera atualiza a lista de pendentes', async () => {
+    await startStripe()
+    vi.mocked(fetchCredits).mockClear()
+    st().hide()
+    expect(st().open).toBe(false)
+    expect(fetchCredits).toHaveBeenCalled()
+  })
+
+  it('fechar a janela fora da espera não relê a lista', async () => {
+    await st().load()
+    st().show()
+    vi.mocked(fetchCredits).mockClear()
+    st().hide()
+    expect(fetchCredits).not.toHaveBeenCalled()
+  })
+
   it('Voltar da espera reaberta pela lista fecha a janela', async () => {
     await st().load()
     st().resume(pixPending)
