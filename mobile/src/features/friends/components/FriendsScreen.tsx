@@ -22,6 +22,8 @@ interface FriendsScreenProps {
   onOpenConversation: (args: OpenConversationArgs) => void
   /** Tocar numa pessoa abre o perfil dela. */
   onOpenProfile?: (userId: string) => void
+  /** Aba aberta ao entrar (Configurações → Ver bloqueados abre em Bloqueados). */
+  initialTab?: FriendsTab
 }
 
 type Confirm = { kind: 'remove' | 'block'; person: Friend }
@@ -34,7 +36,7 @@ const EMPTY: Record<Exclude<FriendsTab, 'add'>, string> = {
 }
 
 /** Tela de Amigos: Online, Todos, Pendentes, Bloqueados e Adicionar, com as ações de cada lista. */
-export function FriendsScreen({ onBack, onOpenConversation, onOpenProfile }: FriendsScreenProps) {
+export function FriendsScreen({ onBack, onOpenConversation, onOpenProfile, initialTab = 'online' }: FriendsScreenProps) {
   useFriendsLive()
   const { top } = useSafeAreaInsets()
   const friends = useFriendsStore((s) => s.friends)
@@ -42,7 +44,7 @@ export function FriendsScreen({ onBack, onOpenConversation, onOpenProfile }: Fri
   const blocked = useFriendsStore((s) => s.blocked)
   const status = useFriendsStore((s) => s.status)
   const statuses = usePresenceStore((s) => s.statuses)
-  const [tab, setTab] = useState<FriendsTab>('online')
+  const [tab, setTab] = useState<FriendsTab>(initialTab)
   const [confirm, setConfirm] = useState<Confirm | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
 
