@@ -159,7 +159,7 @@ func (f *fakeStore) Lock(_ context.Context, id string, at time.Time) (Locked, er
 		b.Points -= back
 		f.bets[id][u] = b
 		f.returned[id][u] = back
-		f.balances[u] += int64(back)
+		f.balances[u] += toCents(back)
 		res.Balances[u] = f.balances[u]
 	}
 	return res, nil
@@ -221,14 +221,21 @@ func (f *fakeStore) GrantInitial(_ context.Context, userID string) (bool, error)
 		return false, nil
 	}
 	f.granted[userID] = true
-	f.balances[userID] += InitialPoints
+	f.balances[userID] += toCents(InitialPoints)
 	return true, nil
 }
 
-func (f *fakeStore) Points(_ context.Context, userID string) (int64, error) {
+// Balance: o saldo em centavos, como a carteira de verdade.
+func (f *fakeStore) Balance(_ context.Context, userID string) (int64, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return f.balances[userID], nil
+}
+
+// Points: o saldo em pontos (só para os testes).
+func (f *fakeStore) Points(ctx context.Context, userID string) (int64, error) {
+	b, err := f.Balance(ctx, userID)
+	return b / CentsPerPoint, err
 }
 
 func (f *fakeStore) Stake(_ context.Context, palpiteID, userID string, in StakeInput, now time.Time) (int64, error) {
@@ -250,13 +257,13 @@ func (f *fakeStore) Stake(_ context.Context, palpiteID, userID string, in StakeI
 	if prev.Points > 0 && prev.Option != option {
 		return 0, ErrWrongSide
 	}
-	if points <= 0 || prev.Points+points < MinStake || prev.Points+points > MaxStake {
-		return 0, ErrStakeLimit
+	if err := checkStake(points); err != nil {
+		return 0, err
 	}
-	if f.balances[userID] < int64(points) {
+	if f.balances[userID] < toCents(points) {
 		return 0, ErrInsufficientPoints
 	}
-	f.balances[userID] -= int64(points)
+	f.balances[userID] -= toCents(points)
 	if f.bets[palpiteID] == nil {
 		f.bets[palpiteID] = map[string]Bet{}
 	}
@@ -301,7 +308,7 @@ func (f *fakeStore) settleLocked(palpiteID string, from, to Status, winner strin
 	f.paid[palpiteID] = map[string]int{}
 	for u, pts := range Payouts(bets, winner) {
 		if pts > 0 {
-			f.balances[u] += int64(pts)
+			f.balances[u] += toCents(pts)
 			f.paid[palpiteID][u] = pts
 			res.Balances[u] = f.balances[u]
 		}

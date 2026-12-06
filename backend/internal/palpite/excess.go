@@ -59,12 +59,14 @@ func heavierSide(a, b int64) (side string, heavy, light int64) {
 }
 
 // keptAt: quanto de uma aposta de points do lado pesado fica no palpite.
-// Manter tudo (ou sem lado pesado) fica com tudo.
+// Manter tudo (ou sem lado pesado) fica com tudo. Sem teto por palpite: o
+// produto é feito em 128 bits.
 func keptAt(points int, keep bool, heavy, light int64) int {
 	if keep || heavy <= light {
 		return points
 	}
-	return int(int64(points) * light / heavy)
+	q, _ := mulDiv(uint64(points), uint64(light), uint64(heavy))
+	return int(q)
 }
 
 // Returns: quanto volta para cada pessoa quando o palpite trava (só quem

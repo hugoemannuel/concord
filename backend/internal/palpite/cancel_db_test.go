@@ -29,7 +29,7 @@ func statusOf(t *testing.T, repo *Repository, id string) Status {
 func TestPedidoDeCancelamentoAceitoDB(t *testing.T) {
 	db := openDB(t)
 	ctx := context.Background()
-	repo := NewRepository(db)
+	repo := newRepo(db)
 	now := time.Now().UTC().Truncate(time.Millisecond)
 	sharer := newDBUser(t, db)
 	p := newDBPalpite(t, db, repo, sharer, sharer, now)
@@ -61,7 +61,7 @@ func TestPedidoDeCancelamentoAceitoDB(t *testing.T) {
 		}
 	}
 	res, err := repo.AnswerCancel(ctx, p.ID, a2, true, now)
-	if err != nil || !res.Cancelled || res.Balances[a1] != 100 || res.Balances[a2] != 50 || res.Balances[b1] != 150 {
+	if err != nil || !res.Cancelled || res.Balances[a1] != 100*CentsPerPoint || res.Balances[a2] != 50*CentsPerPoint || res.Balances[b1] != 150*CentsPerPoint {
 		t.Fatalf("a2 aceita = %+v, %v", res, err)
 	}
 	if statusOf(t, repo, p.ID) != StatusCancelled || cancelRec(t, repo, p.ID).Status != CancelAccepted {
@@ -75,7 +75,7 @@ func TestPedidoDeCancelamentoAceitoDB(t *testing.T) {
 func TestPedidoDeCancelamentoRecusadoDB(t *testing.T) {
 	db := openDB(t)
 	ctx := context.Background()
-	repo := NewRepository(db)
+	repo := newRepo(db)
 	now := time.Now().UTC().Truncate(time.Millisecond)
 	sharer := newDBUser(t, db)
 	p := newDBPalpite(t, db, repo, sharer, sharer, now)
@@ -111,7 +111,7 @@ func TestPedidoDeCancelamentoRecusadoDB(t *testing.T) {
 func TestPedidoDeCancelamentoSemOutroLadoCancelaJaDB(t *testing.T) {
 	db := openDB(t)
 	ctx := context.Background()
-	repo := NewRepository(db)
+	repo := newRepo(db)
 	now := time.Now().UTC().Truncate(time.Millisecond)
 	sharer := newDBUser(t, db)
 
@@ -120,7 +120,7 @@ func TestPedidoDeCancelamentoSemOutroLadoCancelaJaDB(t *testing.T) {
 	dbBettor(t, db, repo, p, OptionA, 40, ExcessKeep, now)
 	mustLock(t, repo, p.ID, now)
 	res, err := repo.RequestCancel(ctx, p.ID, a1, now)
-	if err != nil || !res.Cancelled || res.Balances[a1] != 100 || statusOf(t, repo, p.ID) != StatusCancelled {
+	if err != nil || !res.Cancelled || res.Balances[a1] != 100*CentsPerPoint || statusOf(t, repo, p.ID) != StatusCancelled {
 		t.Fatalf("sem ninguém do outro lado = %+v, %v", res, err)
 	}
 
@@ -134,7 +134,7 @@ func TestPedidoDeCancelamentoSemOutroLadoCancelaJaDB(t *testing.T) {
 func TestPedidoDeCancelamentoSomeNoResultadoEContaApagadaNaoTravaDB(t *testing.T) {
 	db := openDB(t)
 	ctx := context.Background()
-	repo := NewRepository(db)
+	repo := newRepo(db)
 	now := time.Now().UTC().Truncate(time.Millisecond)
 	sharer := newDBUser(t, db)
 
@@ -162,7 +162,6 @@ func TestPedidoDeCancelamentoSomeNoResultadoEContaApagadaNaoTravaDB(t *testing.T
 	if res, _ := repo.SettleAgreedCancel(ctx, q.ID, now); res.Cancelled {
 		t.Fatal("cancelou faltando gente")
 	}
-	db.Exec(ctx, `DELETE FROM palpite_pontos_lancamentos WHERE user_id = $1`, gone)
 	if _, err := db.Exec(ctx, `DELETE FROM users WHERE id = $1`, gone); err != nil {
 		t.Fatal(err)
 	}
@@ -176,7 +175,7 @@ func TestPedidoDeCancelamentoSomeNoResultadoEContaApagadaNaoTravaDB(t *testing.T
 func TestPedidoDeCancelamentoConcorrenteDB(t *testing.T) {
 	db := openDB(t)
 	ctx := context.Background()
-	repo := NewRepository(db)
+	repo := newRepo(db)
 	now := time.Now().UTC().Truncate(time.Millisecond)
 	sharer := newDBUser(t, db)
 

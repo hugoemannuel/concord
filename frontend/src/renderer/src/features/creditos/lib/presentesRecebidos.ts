@@ -1,6 +1,7 @@
 /** Textos e regras do aviso de presente recebido ("Você ganhou um presente!"). */
 import type { CreditsEntry } from '../api/creditos'
-import { formatBRL, peerName } from './creditos'
+import { peerName } from './creditos'
+import { formatPontos } from './pontos'
 
 /** Título da janela: um presente ou vários. */
 export function giftsTitle(n: number): string {
@@ -23,9 +24,9 @@ export function giftSender(g: CreditsEntry): GiftSender {
   return { id: g.peer.id, name, avatarUrl: g.peer.avatar_url || null }
 }
 
-/** "Bia te enviou R$ 10,00 em créditos." */
+/** "Bia te enviou 10 pontos." */
 export function giftLine(g: CreditsEntry): string {
-  return `${giftSender(g).name} te enviou ${formatBRL(g.amount_cents)} em créditos.`
+  return `${giftSender(g).name} te enviou ${formatPontos(g.amount_cents)}.`
 }
 
 /** Junta os presentes sem repetir (pelo id do lançamento), o mais novo primeiro. */

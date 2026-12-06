@@ -42,9 +42,9 @@ describe('PresenteRecebidoDialog', () => {
   it('um presente: quem enviou, quanto, a mensagem e as duas ações', () => {
     const html = render([gift({ message: 'feliz aniversário' })])
     expect(html).toContain('data-title="Você ganhou um presente!"')
-    expect(html).toContain('Bia te enviou R$ 10,00 em créditos.')
+    expect(html).toContain('Bia te enviou 10 pontos.')
     expect(html).toContain('feliz aniversário')
-    expect(html).toContain('Ver meus créditos')
+    expect(html).toContain('Ver meus pontos')
     expect(html).toContain('Fechar')
     expect(html).toContain('data-closable="true"')
   })
@@ -55,14 +55,14 @@ describe('PresenteRecebidoDialog', () => {
       gift({ id: 1, peer: { id: 'u3', username: 'caio', display_name: '' } })
     ])
     expect(html).toContain('data-title="Você ganhou 2 presentes!"')
-    expect(html).toContain('Bia te enviou R$ 25,00 em créditos.')
-    expect(html).toContain('caio te enviou R$ 10,00 em créditos.')
+    expect(html).toContain('Bia te enviou 25 pontos.')
+    expect(html).toContain('caio te enviou 10 pontos.')
     expect(html.match(/<li[ >]/g)).toHaveLength(2)
   })
 
   it('quem enviou saiu da Salinha', () => {
     expect(render([gift({ peer: null })])).toContain(
-      'Alguém que saiu da Salinha te enviou R$ 10,00 em créditos.'
+      'Alguém que saiu da Salinha te enviou 10 pontos.'
     )
   })
 

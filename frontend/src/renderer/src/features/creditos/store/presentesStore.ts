@@ -21,7 +21,7 @@ interface PresentesState {
   handleWsEvent: (e: WsEvent) => void
   /** "Fechar": marca os mostrados como vistos no servidor e some. */
   dismiss: () => Promise<void>
-  /** "Ver meus créditos": fecha (marcando) e abre Configurações → Créditos. */
+  /** "Ver meus pontos": fecha (marcando) e abre Configurações → Pontos. */
   seeCredits: () => void
   reset: () => void
 }

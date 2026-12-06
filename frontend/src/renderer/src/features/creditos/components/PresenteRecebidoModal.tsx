@@ -58,7 +58,7 @@ export function PresenteRecebidoDialog({
             Fechar
           </Button>
           <Button size="lg" className="w-full sm:w-auto" onClick={onSeeCredits}>
-            Ver meus créditos
+            Ver meus pontos
           </Button>
         </div>
       </div>

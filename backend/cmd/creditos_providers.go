@@ -40,7 +40,7 @@ func creditosProviders(stripeKey, npKey, npBase string) (map[string]creditos.Pro
 // Valores fixos das cobranças do Stripe (spec): nome do produto (e
 // descrição do Pix no app) e prazo do código Pix, na página ou no app.
 const (
-	creditosProductName = "Créditos Salinha"
+	creditosProductName = "Pontos Salinha"
 	pixExpiresSeconds   = 1800
 )
 

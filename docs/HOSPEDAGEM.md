@@ -1284,9 +1284,16 @@ Na VPS: `psql "$DATABASE_URL" -c "..."` com o SQL acima.
 
 ## Créditos (Pix, cartão e cripto)
 
-Saldo pré-pago em reais por pessoa (`internal/creditos`, ADR 0079, 0080 e
-0085), recarregado por Pix dentro do app e por cartão na página do Stripe, e
-por cripto na NOWPayments.
+Os **pontos** de cada pessoa (`internal/creditos`, ADR 0079, 0080, 0085 e
+0086): um saldo só, comprado por Pix dentro do app, por cartão na página do
+Stripe e por cripto na NOWPayments, a **R$ 1 = 1 ponto**, e usado nos
+palpites. "Créditos" é o nome do módulo e das tabelas: o razão
+(`creditos_lancamentos`) e o saldo (`creditos_saldos`) continuam em centavos
+(1 ponto = 100 centavos) e são a única fonte da verdade; o app mostra tudo em
+pontos. A compra é em pontos inteiros: `POST /api/creditos/recargas` só aceita
+`amount_cents` múltiplo de 100, de 500 a 100000 (senão `400 invalid_amount`);
+os botões são 10, 25, 50 e 100 pontos. Só a cripto que chega a menos deixa
+fração no saldo.
 Cada provedor liga com a chave dele no `.env` (em produção, pelos secrets de
 mesmo nome, que o deploy grava no `.env` da VPS). Sem nenhuma chave a recarga
 fica desligada e a seção só aparece para quem já tem saldo ou extrato. As
@@ -1294,15 +1301,15 @@ páginas de volta do pagamento usam `APP_URL` (em produção, pela variable do
 GitHub de mesmo nome, que o deploy grava no `.env` da VPS; ex.:
 `https://app-salinha.bhrx.com.br`).
 
-**Presente**: um botão só, "Enviar presente": a pessoa escolhe o amigo, o
-valor e uma mensagem opcional (até 80 caracteres) e como pagar: **do próprio
-saldo** (de R$ 1 até o saldo, sem desfazer; `POST /api/creditos/transferencias`)
-ou **comprando os créditos para o amigo** (a recarga de presente, com os
-limites de R$ 5 a R$ 1.000; `POST /api/creditos/recargas` com `gift_to` e
-`message`). No banco os dois tipos continuam como antes
-(`transferencia_enviada`/`transferencia_recebida` e `presente` em
-`creditos_lancamentos`); só o extrato mostra os dois como presente. Quem
-ganha vê a janela "Você ganhou um presente!" na hora (evento
+**Presente**: "Enviar presente" é **comprar pontos para um amigo**: a pessoa
+escolhe o amigo, a quantidade (de 5 a 1.000 pontos, inteiros) e uma mensagem
+opcional (até 80 caracteres) e paga (`POST /api/creditos/recargas` com
+`gift_to` e `message`; lançamento `presente` em quem ganhou). **Pontos não
+passam de uma pessoa para outra** (ADR 0086): `POST /api/creditos/transferencias`
+continua registrada só para o app antigo receber um erro claro e responde
+sempre `410 transfer_disabled`, sem mexer em saldo. As transferências feitas
+antes (`transferencia_enviada`/`transferencia_recebida`) ficam no extrato e no
+aviso de presente. Quem ganha vê a janela "Você ganhou um presente!" na hora (evento
 `creditos:presente` na sala `user:`) ou na próxima vez que abre o app:
 `GET /api/creditos/presentes/novos` lista os presentes recebidos ainda não
 vistos e `POST /api/creditos/presentes/vistos` (`{"ids": [...]}`) os marca
@@ -1310,8 +1317,8 @@ como vistos ao fechar a janela, em todos os aparelhos. O "visto" fica em
 `creditos_presentes_vistos` (uma linha por lançamento; o razão continua só de
 inserção). Estorno ou disputa depois não viram aviso.
 
-**Prévia do time (`PREVIA_DO_TIME`)**: para publicar os créditos só para o
-time, ponha `creditos` em `PREVIA_DO_TIME` (lista separada por vírgula, sem
+**Prévia do time (`PREVIA_DO_TIME`)**: para publicar a compra de pontos só
+para o time, ponha `creditos` em `PREVIA_DO_TIME` (lista separada por vírgula, sem
 espaço, ex.: `creditos,palpites`). Em produção é uma **variable** do GitHub
 (Settings → Secrets and variables → Actions → Variables), que o deploy grava
 no `.env` da VPS. Com `creditos` na lista, só os ids de `TECH_TEAM_USER_IDS`
@@ -1320,7 +1327,8 @@ veem e usam os créditos; para o resto é como se não existissem
 `GET /api/creditos/presentes/novos`, lista vazia; as outras rotas, 404
 `disabled`; presente para quem está fora, do saldo ou comprado, responde
 `recipient_not_eligible`; o evento `creditos:presente` não chega a quem está
-fora). Os webhooks seguem públicos e acertam os
+fora). Os palpites têm a prévia deles (`palpites`, abaixo): o saldo é o mesmo,
+mas cada recurso só aparece para quem está na prévia dele. Os webhooks seguem públicos e acertam os
 pagamentos do time. **Tirar `creditos` da lista abre os créditos para todo
 mundo** no próximo reinício. Variable vazia não apaga a linha do `.env` da
 VPS: para tirar o último nome, use `PREVIA_DO_TIME=nenhum`. Nome desconhecido
@@ -1396,8 +1404,9 @@ webhook.
 de rede do valor enviado): entra sozinho o proporcional ao que chegou,
 `floor(valor da recarga em centavos × actually_paid ÷ pay_amount)`, nunca
 mais que o valor. A recarga fica `paid` com o motivo `partial`, o creditado
-fica em `creditos_recargas.creditado_centavos`, o extrato diz "Recarga por
-cripto (parcial)" e o app mostra quanto entrou de quanto. O log mostra
+fica em `creditos_recargas.creditado_centavos`, o extrato diz "Compra por
+cripto (parcial)" e o app mostra quanto entrou de quanto (o saldo fica com
+fração, por exemplo 3,33 pontos). O log mostra
 `[creditos] pagamento parcial <id> da recarga <id>: chegou X de Y`.
 
 - Se o proporcional der menos de 1 centavo, ou a NOWPayments não mandar o
@@ -1430,8 +1439,16 @@ GROUP BY s.user_id, s.saldo_centavos
 HAVING s.saldo_centavos <> COALESCE(SUM(l.valor_centavos), 0);
 ```
 
+**Lançamentos dos palpites**: cada movimento de um palpite entra neste razão,
+na mesma transação do palpite: `palpite_aposta` (negativo; chave
+`palpite_aposta:<palpite>:<pessoa>:<o que já tinha>`), `palpite_excedente`
+(a sobra devolvida na trava), `palpite_premio` e `palpite_devolucao`
+(cancelado ou ninguém no lado vencedor), com a pergunta do palpite na
+descrição. Os 1.000 iniciais do time e o saldo antigo dos palpites são
+`ajuste` (abaixo, em "Palpites e Riot").
+
 **Ajuste manual** (troque o nome, o valor em centavos, com sinal, e o motivo;
-a chave única impede lançar duas vezes o mesmo ajuste):
+a chave única impede lançar duas vezes o mesmo ajuste; 1 ponto = 100):
 ```sql
 BEGIN;
 WITH u AS (SELECT id FROM users WHERE lower(username) = lower('fulano')),
@@ -1451,24 +1468,52 @@ Na VPS: `psql "$DATABASE_URL" -c "..."` com o SQL acima.
 
 ## Palpites e Riot
 
-Palpites por pontos nas lives (`internal/palpite`, ADR 0081): quem está na
-call palpita em uma de duas opções sobre a live de alguém; o resultado é
-marcado por quem abriu ou por quem transmite, ou vem da Riot no League of
-Legends (`internal/riot`). **Pontos não valem dinheiro**, não se compram, não
-se transferem e não têm nenhuma ligação com os créditos.
+Palpites por pontos nas lives (`internal/palpite`, ADR 0081 e 0086): quem
+está na call palpita em uma de duas opções sobre a live de alguém; o resultado
+é marcado por quem abriu ou por quem transmite, ou vem da Riot no League of
+Legends (`internal/riot`). **Os pontos são os comprados** (seção "Créditos"
+acima: um saldo só). O palpite move o saldo pela interface `palpite.Wallet`,
+que o `creditos` implementa (`cmd/wire_palpites.go`); o pacote do palpite não
+importa pagamento nenhum. **Pontos não valem dinheiro**: não se sacam, não se
+vendem e não passam para outra pessoa.
 
+- **Limites:** cada palpite (o primeiro e cada aumento) é de **pelo menos 5
+  pontos** e **não tem teto**: o limite é o saldo (`insufficient_points`
+  quando não cobre, também com saldo negativo depois de um estorno ou
+  disputa). `GET /api/palpites/pontos` manda `min_stake: 5`, `no_max_stake:
+  true`, `balance_cents` (o saldo exato) e, para os apps antigos, `points` (o
+  saldo em pontos inteiros, para baixo) e `max_stake: 1000000000`. O evento
+  `palpite:pontos` leva `points` e `balance_cents`.
 - **Pontos iniciais:** só os ids de `TECH_TEAM_USER_IDS` recebem os 1.000
-  pontos iniciais (na primeira vez que o app lê os pontos, logo depois do
-  login). Todo o resto começa com
-  0: vê os palpites, mas não consegue palpitar até o jeito de ganhar pontos ser
-  definido. Mudar a lista vale no próximo reinício.
+  pontos iniciais, uma vez (na primeira vez que o app lê os pontos, logo
+  depois do login), como `ajuste` no razão único com a chave
+  `ajuste:pontos_iniciais:<id>`. Quem já tinha ganhado antes da mudança não
+  ganha de novo. Mudar a lista vale no próximo reinício.
+- **Não volte para um binário anterior à migration 000238.** O `.down.sql`
+  não devolve os pontos às tabelas antigas: com o binário antigo de volta, o
+  time veria o saldo antigo de pontos e o mesmo valor ainda no saldo único
+  (contado duas vezes). Se algo der errado depois do deploy, corrija para a
+  frente.
+- **Migration 000238 (a mudança para um saldo só):** o saldo antigo de pontos
+  de cada pessoa (`palpite_pontos_saldos`) entra no razão único em dois
+  ajustes com chave por pessoa: os iniciais que ela já tinha ganhado
+  (`ajuste:pontos_iniciais:<id>`) e o resto do saldo antigo
+  (`ajuste:palpites_antigos:<id>`, pode ser negativo). Rodar de novo não lança
+  outra vez; quem tinha créditos soma os dois (R$ 112,58 vira 112,58 pontos,
+  mais o saldo antigo dos palpites). Os pontos que estavam em palpites abertos
+  voltam pelo prêmio ou pela devolução, já no razão único. As tabelas antigas
+  (`palpite_pontos_saldos`, `palpite_pontos_lancamentos`) ficam no banco, sem
+  uso; o `down` não devolve os pontos para elas.
+- **Prêmio:** quem acertou divide o bolo na proporção do que pôs, em pontos
+  inteiros; o que sobra do arredondamento vai, ponto a ponto, para as maiores
+  frações, e a soma paga é sempre o bolo inteiro.
 - **Excesso do lado mais pesado:** cada palpite leva a escolha "retirar o que
   sobrar" (padrão; pedido sem escolha = retirar) ou "manter tudo", que muda
   até os palpites fecharem (`POST /api/palpites/:id/excedente`). Na trava
   (janela, à mão ou automática no LoL), na mesma transação: se o lado mais
   pesado tem H pontos e o outro L, quem está no pesado e escolheu retirar
   fica com `floor(pontos × L ÷ H)` e recebe o resto na hora (lançamento
-  `excedente`); quem mantém e o lado leve não mudam; quem fica com 0 sai com
+  `palpite_excedente`); quem mantém e o lado leve não mudam; quem fica com 0 sai com
   tudo de volta. O prêmio é o de sempre sobre o que ficou.
 - **Cancelar depois da trava:** aberto, quem abriu, quem transmite ou quem
   modera cancela direto. Travado, só quem modera sem ter palpitado cancela
@@ -1486,7 +1531,7 @@ se transferem e não têm nenhuma ligação com os créditos.
   vírgula, sem espaço), só os ids de `TECH_TEAM_USER_IDS` veem os palpites e
   a seção "Contas de jogo". Para o resto nada aparece: `GET
   /api/palpites/pontos` e `GET /api/calls/:id/palpites` respondem
-  `enabled:false` (sem pontos e sem palpites), as ações respondem 404
+  `enabled:false` (sem saldo, mesmo de quem comprou pontos, e sem palpites), as ações respondem 404
   `disabled` e `/api/riot/conta` fica desligada. **Tirar `palpites` da lista
   abre os palpites (e a conta da Riot) para todo mundo** no próximo
   reinício; para tirar o último nome, use `PREVIA_DO_TIME=nenhum` (variable

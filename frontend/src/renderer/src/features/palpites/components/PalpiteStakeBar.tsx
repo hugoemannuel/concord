@@ -5,8 +5,9 @@ import type { Palpite, PalpiteExcess, PalpiteOption, PointsView } from '../api/p
 import { myOutlook } from '../lib/excedente'
 import { hasStakePoints, NO_POINTS, parseStake, stakeError } from '../lib/palpites'
 import { OTHER_EMPTY, previewText } from '../lib/resumo'
+import { balanceOf } from '../lib/saldo'
 
-const QUICK_STAKES = [50, 100, 250]
+const QUICK_STAKES = [5, 10, 25, 50]
 
 interface Props {
   palpite: Palpite
@@ -20,8 +21,8 @@ interface Props {
 
 /**
  * Valores rápidos (uma linha que rola no celular), o campo livre, a prévia
- * (quanto a mais e o ganho líquido) e o "Palpitar". Os limites e o saldo vêm
- * do servidor.
+ * (quanto a mais e o ganho líquido) e o "Palpitar". O mínimo e o saldo vêm
+ * do servidor; não há máximo por palpite.
  */
 function PalpiteStakeBar({
   palpite,
@@ -33,12 +34,8 @@ function PalpiteStakeBar({
 }: Props): React.JSX.Element {
   const [raw, setRaw] = useState('')
   const amount = parseStake(raw)
-  const error = stakeError(amount, {
-    min: points.min_stake,
-    max: points.max_stake,
-    balance: points.points,
-    already: palpite.my?.staked ?? palpite.my?.points ?? 0
-  })
+  // Sem máximo por palpite: só o mínimo e o saldo (o max_stake do servidor é compatibilidade).
+  const error = stakeError(amount, { min: points.min_stake, balanceCents: balanceOf(points) })
   // Sem o mínimo de pontos: tudo travado, com uma linha só (sem dizer como ganhar).
   const empty = !hasStakePoints(points)
   const canSend = !empty && Boolean(option) && !error && amount !== null
