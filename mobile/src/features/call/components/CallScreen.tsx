@@ -14,6 +14,7 @@ import { useParticipantsStore, voiceOf } from '../store/participantsStore'
 import { useSpeakingStore } from '../store/speakingStore'
 import { useUserAudioStore } from '../store/userAudioStore'
 import { CallNotice } from './CallNotice'
+import { CallChatButton } from './CallChatButton'
 import { JoinRequests } from './JoinRequests'
 import { CallClock } from './CallClock'
 import { TileQuality } from './TileQuality'
@@ -92,6 +93,7 @@ export function CallScreen({ onBack, onLeave, onOpenSettings, onToggleShare, onW
             <CallClock />
           </View>
         </View>
+        <CallChatButton />
         <CallInviteButton />
         {hasMusic && serverId ? <IconButton icon="musical-notes" label="Tocando agora" onPress={openMusic} /> : null}
       </View>

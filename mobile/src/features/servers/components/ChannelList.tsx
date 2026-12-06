@@ -46,10 +46,12 @@ interface ChannelRowProps {
   members: VoiceRosterMember[]
   onPress: () => void
   onLongPress?: () => void
+  /** Canal de voz: abre o chat dele sem entrar na call (o "Text in Voice" do desktop). */
+  onOpenChat?: () => void
 }
 
 /** Um canal: ícone (# ou alto-falante), nome, ponto de não lida e, nos de voz, quem está lá dentro. */
-function ChannelRow({ channel, unread, muted, members, onPress, onLongPress }: ChannelRowProps) {
+function ChannelRow({ channel, unread, muted, members, onPress, onLongPress, onOpenChat }: ChannelRowProps) {
   return (
     <View>
       <Pressable
@@ -68,6 +70,11 @@ function ChannelRow({ channel, unread, muted, members, onPress, onLongPress }: C
           {channel.name}
         </Text>
         {muted ? <Ionicons name="notifications-off-outline" size={14} color={colors.interactiveMuted} /> : unread ? <UnreadDot /> : null}
+        {onOpenChat ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={`Chat de ${channel.name}`} onPress={onOpenChat} hitSlop={8} style={styles.chat}>
+            <Ionicons name="chatbubble-outline" size={18} color={colors.interactiveNormal} />
+          </Pressable>
+        ) : null}
       </Pressable>
       {members.map((member) => (
         <VoiceMemberRow key={member.id} member={member} />
@@ -150,6 +157,7 @@ export function ChannelList({ serverId, serverName, onOpenMenu, channels, layout
                 members={voiceMembers[channel.id] ?? []}
                 onPress={() => open(channel)}
                 onLongPress={onLongPressChannel ? () => onLongPressChannel(channel) : undefined}
+                onOpenChat={channel.type === 'voice' ? () => onOpenChannel(channel) : undefined}
               />
             ))}
           </View>
@@ -160,6 +168,7 @@ export function ChannelList({ serverId, serverName, onOpenMenu, channels, layout
 }
 
 const styles = StyleSheet.create({
+  chat: { minWidth: 32, minHeight: 32, alignItems: 'center', justifyContent: 'center' },
   container: { flex: 1, backgroundColor: colors.bgPrimary, borderTopLeftRadius: radius.lg },
   header: { flexDirection: 'row', alignItems: 'center', paddingRight: spacing.xs },
   serverButton: { flex: 1, minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, margin: spacing.xs, paddingHorizontal: spacing.md, borderRadius: radius.md },
