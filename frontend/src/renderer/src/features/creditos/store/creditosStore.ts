@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { ApiError } from '../../../shared/api/client'
 import type { WsEvent } from '../../../shared/api/ws'
 import { IS_WEB } from '../../../shared/lib/config'
+import { PALPITE_POINTS } from '../../palpites/api/palpites'
 import {
   CREDITS_BALANCE,
   CREDITS_TOPUP,
@@ -22,7 +23,7 @@ import {
 import { blockedMessage, errorMessage, EXPIRED_MESSAGE, PARTIAL_MESSAGE } from '../lib/creditos'
 import { methodOptions, topUpMethod } from '../lib/metodos'
 import { prepareCheckout } from '../lib/openCheckout'
-import type { PickedFriend } from '../lib/transferir'
+import type { PickedFriend } from '../lib/presente'
 
 export type RecargaStep = 'method' | 'amount' | 'coin' | 'waiting' | 'paid'
 
@@ -43,13 +44,13 @@ interface CreditosState {
   busy: boolean
   error: string | null
   /**
-   * Presente comprado ("Enviar presente" → "Comprar créditos para…"): o
-   * amigo que ganha e a mensagem. null = recarga para mim.
+   * Presente comprado ("Enviar presente"): o amigo que ganha e a
+   * mensagem. null = compra para mim.
    */
   giftTo: PickedFriend | null
   giftMessage: string
   load: () => Promise<void>
-  /** "Adicionar créditos": a janela da recarga, só para mim. */
+  /** "Comprar pontos": a janela da compra, só para mim. */
   show: () => void
   hide: () => void
   /**
@@ -127,6 +128,25 @@ function giftFields(
   return message ? { gift_to: giftTo.id, message } : { gift_to: giftTo.id }
 }
 
+/** O aviso de uma recarga (paga, vencida, cancelada). */
+interface TopUpEvent {
+  id: string
+  status: TopUpStatus
+  reason?: TopUpReason
+  credited_cents?: number
+}
+
+/**
+ * O saldo novo: creditos:saldo e palpite:pontos são o mesmo saldo (os
+ * pontos dos palpites são os comprados). Servidor antigo manda o
+ * palpite:pontos sem balance_cents (eram saldos separados): null.
+ */
+function balanceFrom(e: WsEvent): number | null {
+  if (e.type !== CREDITS_BALANCE && e.type !== PALPITE_POINTS) return null
+  const cents = (e.payload as { balance_cents?: unknown }).balance_cents
+  return typeof cents === 'number' ? cents : null
+}
+
 function failureMessage(err: unknown): string {
   if (!(err instanceof ApiError)) return errorMessage()
   const blocked = blockedMessage((err.body.blocked as CreditsBlocked | undefined) ?? '')
@@ -181,6 +201,25 @@ export const useCreditosStore = create<CreditosState>()((set, get) => {
     } catch {
       // Fica com o que tinha.
     }
+  }
+
+  const onTopUp = (p: TopUpEvent): void => {
+    const topUp = waitingFor(p.id)
+    if (topUp)
+      apply({
+        ...topUp,
+        status: p.status,
+        reason: p.reason ?? '',
+        credited_cents: p.credited_cents
+      })
+    // Uma da lista de pendentes mudou (paga, vencida, cancelada noutro aparelho).
+    else if (get().view?.pending.some((t) => t.id === p.id)) void get().load()
+  }
+
+  const onBalance = (cents: number): void => {
+    if (!get().view) return void get().load()
+    set((s) => ({ view: s.view && { ...s.view, balance_cents: cents } }))
+    void refreshEntries()
   }
 
   const loadCoins = async (): Promise<void> => {
@@ -310,29 +349,9 @@ export const useCreditosStore = create<CreditosState>()((set, get) => {
     },
 
     handleWsEvent: (e) => {
-      if (e.type === CREDITS_TOPUP) {
-        const p = e.payload as {
-          id: string
-          status: TopUpStatus
-          reason?: TopUpReason
-          credited_cents?: number
-        }
-        const topUp = waitingFor(p.id)
-        if (topUp)
-          apply({
-            ...topUp,
-            status: p.status,
-            reason: p.reason ?? '',
-            credited_cents: p.credited_cents
-          })
-        // Uma da lista de pendentes mudou (paga, vencida, cancelada noutro aparelho).
-        else if (get().view?.pending.some((t) => t.id === p.id)) void get().load()
-      } else if (e.type === CREDITS_BALANCE) {
-        const p = e.payload as { balance_cents: number }
-        if (!get().view) return void get().load()
-        set((s) => ({ view: s.view && { ...s.view, balance_cents: p.balance_cents } }))
-        void refreshEntries()
-      }
+      if (e.type === CREDITS_TOPUP) return onTopUp(e.payload as TopUpEvent)
+      const cents = balanceFrom(e)
+      if (cents !== null) onBalance(cents)
     },
 
     reset: () => set(INITIAL)

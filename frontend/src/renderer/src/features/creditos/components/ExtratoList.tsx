@@ -1,6 +1,7 @@
 import Button from '../../../shared/ui/Button'
 import type { CreditsEntry } from '../api/creditos'
-import { entryDate, entryLabel, signedBRL } from '../lib/creditos'
+import { entryDate, entryLabel } from '../lib/creditos'
+import { signedPontos } from '../lib/pontos'
 
 interface Props {
   entries: CreditsEntry[]
@@ -29,7 +30,7 @@ function ExtratoList({ entries, done, onMore }: Props): React.JSX.Element {
             <span
               className={`shrink-0 text-ds-sm font-semibold tabular-nums ${e.amount_cents < 0 ? 'text-danger' : 'text-success'}`}
             >
-              {signedBRL(e.amount_cents)}
+              {signedPontos(e.amount_cents)}
             </span>
           </li>
         ))}

@@ -4,7 +4,7 @@ import { CheckIcon, CopyIcon } from '../../../shared/ui/icons'
 import type { TopUp } from '../api/creditos'
 import { useAgora } from '../hooks/useAgora'
 import { useCopiado } from '../hooks/useCopiado'
-import { formatBRL } from '../lib/creditos'
+import { pontosEPreco } from '../lib/pontos'
 import { countdown } from '../lib/metodos'
 
 interface PixWaitingProps {
@@ -19,7 +19,7 @@ interface PixWaitingProps {
 
 /**
  * Pix dentro do app: o QR (imagem que veio do nosso servidor, nunca de host
- * de fora), o "copia e cola", o valor, a contagem até o prazo e a página do
+ * de fora), o "copia e cola", os pontos e o preço, a contagem até o prazo e a página do
  * Stripe. Muda sozinho para "recebido" (WS ou consulta a cada 5 s).
  */
 export function PixWaiting({
@@ -44,8 +44,8 @@ export function PixWaiting({
         />
       )}
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <span className="text-ds-xl font-bold tabular-nums text-strong">
-          {formatBRL(topUp.amount_cents)}
+        <span className="text-ds-lg font-bold tabular-nums text-strong">
+          {pontosEPreco(topUp.amount_cents)}
         </span>
         <span className="text-ds-sm tabular-nums text-muted">
           Expira em {countdown(Date.parse(topUp.expires_at) - now)}

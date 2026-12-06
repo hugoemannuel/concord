@@ -14,24 +14,17 @@ import {
   PARTIAL_MESSAGE,
   partialNotice,
   payLabels,
-  sectionVisible,
-  signedBRL
+  sectionVisible
 } from './creditos'
 
 describe('parseAmount', () => {
   it.each([
     ['10', 1000],
-    ['10,5', 1050],
-    ['10,50', 1050],
-    ['10.50', 1050],
-    ['12.5', 1250],
-    ['R$ 10', 1000],
-    ['r$10,00', 1000],
-    ['1.000,00', 100000],
     ['1.000', 100000],
     [' 25 ', 2500],
-    ['0,99', 99]
-  ])('"%s" vira %i centavos', (raw, cents) => {
+    ['25 pontos', 2500],
+    ['5', 500]
+  ])('"%s" vira %i centavos (pontos inteiros)', (raw, cents) => {
     expect(parseAmount(raw)).toBe(cents)
   })
 
@@ -41,21 +34,24 @@ describe('parseAmount', () => {
     'abc',
     '-5',
     '0',
-    '0,00',
-    '10,555',
+    '10,5',
+    '10,50',
+    '10.50',
+    '12.5',
+    'R$ 10',
+    '1.000,00',
     '10.5.5',
-    'R$',
     '1,2,3',
     '10 reais',
     'NaN',
     'Infinity'
-  ])('"%s" não é valor', (raw) => {
+  ])('"%s" não é valor (só pontos inteiros)', (raw) => {
     expect(parseAmount(raw)).toBeNull()
   })
 })
 
 describe('amountError', () => {
-  const text = 'Escolha um valor entre R$ 5 e R$ 1.000.'
+  const text = 'Escolha um número inteiro de 5 a 1.000 pontos.'
   it('fora dos limites ou ilegível mostra o texto da spec', () => {
     expect(amountError(null, 500, 100000)).toBe(text)
     expect(amountError(499, 500, 100000)).toBe(text)
@@ -87,13 +83,13 @@ describe('entryLabel', () => {
     ...over
   })
   it('nomeia cada tipo com os textos da spec', () => {
-    expect(entryLabel(entry({ method: 'pix' }))).toBe('Recarga por Pix')
-    expect(entryLabel(entry({ method: 'card' }))).toBe('Recarga por cartão')
-    expect(entryLabel(entry({ method: 'crypto' }))).toBe('Recarga por cripto')
+    expect(entryLabel(entry({ method: 'pix' }))).toBe('Compra por Pix')
+    expect(entryLabel(entry({ method: 'card' }))).toBe('Compra por cartão')
+    expect(entryLabel(entry({ method: 'crypto' }))).toBe('Compra por cripto')
     expect(entryLabel(entry({ method: 'crypto', partial: true }))).toBe(
-      'Recarga por cripto (parcial)'
+      'Compra por cripto (parcial)'
     )
-    expect(entryLabel(entry({ method: '' }))).toBe('Recarga')
+    expect(entryLabel(entry({ method: '' }))).toBe('Compra')
     expect(entryLabel(entry({ kind: 'estorno' }))).toBe('Estorno')
     expect(entryLabel(entry({ kind: 'estorno_desfeito' }))).toBe('Estorno desfeito')
     expect(entryLabel(entry({ kind: 'disputa' }))).toBe('Pagamento contestado')
@@ -103,21 +99,49 @@ describe('entryLabel', () => {
     expect(entryLabel(entry({ kind: 'gasto', description: 'Palpite' }))).toBe('Palpite')
     expect(entryLabel(entry({ kind: 'ajuste', description: 'Correção' }))).toBe('Correção')
     expect(entryLabel(entry({ kind: 'ajuste', description: '' }))).toBe('Ajuste')
+    expect(entryLabel(entry({ kind: 'ajuste', description: 'Pontos iniciais' }))).toBe(
+      'Pontos iniciais'
+    )
+  })
+  it('palpites: o tipo e a pergunta', () => {
+    const q = 'Ana ganha essa?'
+    expect(entryLabel(entry({ kind: 'palpite_aposta', description: q }))).toBe(
+      'Palpite: Ana ganha essa?'
+    )
+    expect(entryLabel(entry({ kind: 'palpite_premio', description: q }))).toBe(
+      'Palpite ganho: Ana ganha essa?'
+    )
+    expect(entryLabel(entry({ kind: 'palpite_devolucao', description: q }))).toBe(
+      'Palpite cancelado: Ana ganha essa?'
+    )
+    expect(entryLabel(entry({ kind: 'palpite_excedente', description: q }))).toBe(
+      'Sobra devolvida: Ana ganha essa?'
+    )
+  })
+  it('palpite sem a pergunta: só o tipo', () => {
+    expect(entryLabel(entry({ kind: 'palpite_aposta' }))).toBe('Palpite')
+    expect(entryLabel(entry({ kind: 'palpite_excedente' }))).toBe('Sobra devolvida')
+  })
+  it('presente comprado: com o nome de quem deu', () => {
+    const peer = { id: 'u2', username: 'bia', display_name: 'Bia' }
+    expect(entryLabel(entry({ kind: 'presente', peer }))).toBe('Presente de Bia')
   })
 })
 
 describe('blockedMessage', () => {
   it('explica por que a conta não recarrega', () => {
-    expect(blockedMessage('email')).toBe('Confirme seu e-mail para adicionar créditos.')
-    expect(blockedMessage('guest')).toBe('Contas de convidado não podem adicionar créditos.')
-    expect(blockedMessage('bot')).toBe('Bots não podem adicionar créditos.')
+    expect(blockedMessage('email')).toBe('Confirme seu e-mail para comprar pontos.')
+    expect(blockedMessage('guest')).toBe('Contas de convidado não podem comprar pontos.')
+    expect(blockedMessage('bot')).toBe('Bots não podem comprar pontos.')
     expect(blockedMessage('')).toBe('')
   })
 })
 
 describe('errorMessage', () => {
   it('traduz o código do servidor', () => {
-    expect(errorMessage('invalid_amount')).toBe('Escolha um valor entre R$ 5 e R$ 1.000.')
+    expect(errorMessage('invalid_amount')).toBe('Escolha um número inteiro de 5 a 1.000 pontos.')
+    expect(errorMessage('disabled')).toBe('A compra de pontos está desligada no momento.')
+    expect(errorMessage('not_eligible')).toBe('Sua conta ainda não pode comprar pontos.')
     expect(errorMessage('too_many_pending')).toBe(
       'Você já tem 3 pagamentos pendentes. Veja em Pagamentos pendentes: continue ou cancele um deles.'
     )
@@ -150,8 +174,11 @@ describe('partialNotice', () => {
     created_at: '2026-12-05T12:00:00Z'
   }
   it('creditada pela metade: quanto entrou de quanto', () => {
+    expect(partialNotice({ ...t, status: 'paid', credited_cents: 1234 })).toBe(
+      'Chegou menos do que o combinado: entraram 12,34 de 25 pontos.'
+    )
     expect(partialNotice({ ...t, status: 'paid', credited_cents: 1750 })).toBe(
-      'Chegou menos do que o combinado: entraram R$ 17,50 de R$ 25,00.'
+      'Chegou menos do que o combinado: entraram 17,5 de 25 pontos.'
     )
   })
   it('nada entrou (ou servidor antigo): o texto de antes', () => {
@@ -208,17 +235,9 @@ describe('sectionVisible', () => {
       ...view,
       presets: [],
       min_cents: 0,
-      max_cents: 0,
-      transfer_min_cents: 0
+      max_cents: 0
     }
     expect(sectionVisible(hidden)).toBe(false)
-  })
-})
-
-describe('signedBRL', () => {
-  it('positivo ganha o "+"', () => {
-    expect(signedBRL(2500)).toBe('+R$ 25,00')
-    expect(signedBRL(-400)).toBe('-R$ 4,00')
   })
 })
 

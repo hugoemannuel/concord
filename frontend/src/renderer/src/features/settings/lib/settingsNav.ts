@@ -36,9 +36,19 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
   },
   {
     id: 'creditos',
-    label: 'Créditos',
+    label: 'Pontos',
     group: 'user',
-    keywords: ['créditos', 'saldo', 'recarga', 'pix', 'cartão', 'cripto', 'extrato']
+    keywords: [
+      'pontos',
+      'comprar',
+      'créditos',
+      'saldo',
+      'recarga',
+      'pix',
+      'cartão',
+      'cripto',
+      'extrato'
+    ]
   },
   {
     id: 'jogos',
@@ -185,7 +195,7 @@ export function filterSections(
   )
 }
 
-/** Seções que só aparecem às vezes (Créditos, Contas de jogo): false = some. */
+/** Seções que só aparecem às vezes (Pontos, Contas de jogo): false = some. */
 export function optionalSections(
   sections: SettingsSection[],
   shown: Partial<Record<SettingsSectionId, boolean>>
