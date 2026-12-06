@@ -195,6 +195,20 @@ describe('WsClient', () => {
     expect(onOpen).toHaveBeenLastCalledWith(true)
   })
 
+  it('suspenso e desconectado, o connect() seguinte abre (sair pelo Voltar destrói a tela; ao reabrir a árvore monta de novo)', async () => {
+    const { client } = makeClient()
+    client.connect()
+    await settle()
+    last().open()
+    client.suspend()
+    client.disconnect()
+    client.connect()
+    await settle()
+    expect(FakeSocket.instances).toHaveLength(2)
+    last().open()
+    expect(client.isConnected()).toBe(true)
+  })
+
   it('suspend cancela a reconexão que estava agendada', async () => {
     const { client } = makeClient()
     client.connect()
