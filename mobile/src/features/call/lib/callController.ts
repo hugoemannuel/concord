@@ -9,6 +9,8 @@ import { useScreenShareStore } from '../store/screenShareStore'
 import { useSpeakingStore } from '../store/speakingStore'
 import { useUserAudioStore } from '../store/userAudioStore'
 import { callErrorMessage } from './callErrors'
+import { isLockedError } from './knockFlow'
+import { useKnockStore } from '../store/knockStore'
 import { resyncCall } from './callResync'
 import { mergeMediaPeers } from './mediaPeers'
 import { playSound } from './sounds/soundPlayer'
@@ -180,8 +182,15 @@ export function createCallController(deps: ControllerDeps) {
       // Quem já está na chamada só chega por esta busca (os eventos call:joined são de quem entra depois de mim).
       await Promise.all([loadRoster(), connectMedia(call.id)])
     } catch (err) {
+      // Sala trancada: no lugar do aviso seco, oferece "Pedir para entrar" (knockFlow).
+      if (isLockedError(err)) return offerKnock(channel)
       await fail(err)
     }
+  }
+
+  async function offerKnock(channel: ChannelTarget): Promise<void> {
+    useKnockStore.getState().offer({ channelId: channel.id, serverId: channel.serverId, name: channel.name })
+    await leave()
   }
 
   async function callDm(dm: DmTarget): Promise<void> {

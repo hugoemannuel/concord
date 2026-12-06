@@ -5,6 +5,7 @@ import { useCallSessionStore } from '../store/callSessionStore'
 import { useIncomingCallStore } from '../store/incomingCallStore'
 import { useParticipantsStore, voiceOf } from '../store/participantsStore'
 import { useCameraStore } from '../store/cameraStore'
+import { useKnockStore } from '../store/knockStore'
 import { useConnectionQualityStore } from '../store/connectionQualityStore'
 import { useScreenShareStore } from '../store/screenShareStore'
 import { useSpeakingStore } from '../store/speakingStore'
@@ -129,13 +130,15 @@ describe('joinChannel', () => {
     expect(deps.ws.send).toHaveBeenCalledWith('call:voice', { call_id: 'c1', muted: true, deafened: false })
   })
 
-  it('sala trancada: avisa e volta a ocioso sem conectar', async () => {
+  it('sala trancada: volta a ocioso sem conectar e oferece pedir para entrar', async () => {
     const { controller, media, deps } = rig()
+    useCallNoticeStore.getState().dismiss()
     ;(deps.api.startCall as jest.Mock).mockRejectedValue(new ApiError(423, 'call_locked'))
     await controller.joinChannel({ id: 'ch1', name: 'Geral', serverId: 's1' })
     expect(session().phase).toBe('idle')
     expect(media.connect).not.toHaveBeenCalled()
-    expect(useCallNoticeStore.getState().message).toBe('Sala trancada. Peça para alguém abrir.')
+    expect(useKnockStore.getState().mine).toEqual({ target: { channelId: 'ch1', serverId: 's1', name: 'Geral' }, status: 'offer' })
+    expect(useCallNoticeStore.getState().message).toBeNull()
   })
 
   it('falha da mídia sai da chamada e avisa', async () => {

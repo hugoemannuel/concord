@@ -5,6 +5,7 @@ import { useIncomingCallStore } from '../store/incomingCallStore'
 import { useInviteValidityStore } from '../store/inviteValidityStore'
 import { useParticipantsStore } from '../store/participantsStore'
 import { playSound } from './sounds/soundPlayer'
+import { KNOCK_HANDLERS } from './knockFlow'
 import type { InvitePayload, MovedPayload, UserPayload, VoicePayload } from './callTypes'
 
 type Handler = (payload: never, meId: string | null) => void
@@ -109,6 +110,7 @@ const HANDLERS: Record<string, Handler> = {
   'call:busy': onBusy as Handler,
   'call:error': onError as Handler,
   'call:moved': onMoved as Handler,
+  ...(KNOCK_HANDLERS as Record<string, Handler>),
   'call:invite_ended': onInviteEnded as Handler
 }
 

@@ -9,6 +9,8 @@ import { createLiveKitMedia } from './livekitMedia'
 import { ensureCameraPermission } from './cameraPermission'
 import { ensureMicPermission } from './micPermission'
 import { bindVoiceProcessing } from './voiceProcessingSync'
+import { findChannelCallId, setKnockDeps } from './knockFlow'
+import { playSound } from './sounds/soundPlayer'
 import { trackCallClock } from '../store/callClockStore'
 
 // A sonda da telemetria anota em que etapa a entrada falhou e quando a voz caiu (docs/adr/0070).
@@ -35,4 +37,15 @@ export const callController = createCallController({
   ensureMicPermission,
   ensureCameraPermission,
   meId: () => useAuthStore.getState().user?.id ?? null
+})
+
+// Sala trancada: pedir para entrar e responder aos pedidos, pelo WebSocket; aceito, entra pelo fluxo normal.
+setKnockDeps({
+  send: (type, payload) => realtime.sendEvent(type, payload),
+  findCallId: findChannelCallId,
+  join: (target) => callController.joinChannel({ id: target.channelId, name: target.name, serverId: target.serverId }),
+  knockSound: () => {
+    const { muted, deafened } = useVoiceControlsStore.getState()
+    if (!muted && !deafened) playSound('knock')
+  }
 })
