@@ -71,4 +71,10 @@ describe('ServerRail', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Adicionar um servidor' }))
     expect(onAddServer).toHaveBeenCalled()
   })
+
+  // Pedido do dono no teste do APK: os ícones em GIF ficavam parados no trilho.
+  it('ícone em GIF anima no trilho (não pede o quadro parado)', async () => {
+    await render(<ServerRail servers={[{ id: 's3', name: 'Bob', owner_id: 'u', icon_url: '/server-icons/a_bob.gif' }]} selectedId={null} onSelect={() => {}} />)
+    expect(screen.getByLabelText('Foto de Bob').props.source.uri).toMatch(/a_bob\.gif$/)
+  })
 })
