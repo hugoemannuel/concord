@@ -11,6 +11,7 @@ import type {
   PalpiteOption
 } from '../api/palpites'
 import { keepCancelMine } from './cancelamento'
+import { balanceOf } from './saldo'
 
 export const QUESTION_MAX = 80
 export const OPTION_MAX = 30
@@ -143,29 +144,28 @@ export function parseStake(raw: string): number | null {
   return Number.isSafeInteger(n) && n > 0 ? n : null
 }
 
+/** O mínimo de um palpite e o saldo exato (em centavos). Não há máximo por palpite. */
 export interface StakeLimits {
   min: number
-  max: number
-  balance: number
-  /** O que a pessoa já pôs nesse palpite (o limite vale somado). */
-  already: number
+  balanceCents: number
 }
 
-/** Erro do valor do palpite; null = pode. */
+/** Erro do valor do palpite (pontos inteiros); null = pode. */
 export function stakeError(points: number | null, l: StakeLimits): string | null {
-  if (points === null || points < l.min || points > l.max) {
-    return `Escolha de ${l.min} a ${l.max} pontos.`
-  }
-  if (l.already + points > l.max) return `Você pode pôr no máximo ${l.max} pontos por palpite.`
-  if (points > l.balance) return 'Você não tem pontos suficientes.'
+  if (points === null) return 'Use um número inteiro de pontos.'
+  if (points < l.min) return `O mínimo é ${l.min} pontos por palpite.`
+  if (points * 100 > l.balanceCents) return 'Você não tem pontos suficientes.'
   return null
 }
 
 export const NO_POINTS = 'Você ainda não tem pontos para palpitar.'
 
 /** Tem pelo menos o mínimo de um palpite (abrir palpite não pede pontos). */
-export const hasStakePoints = (v: { points: number; min_stake: number }): boolean =>
-  v.points >= v.min_stake
+export const hasStakePoints = (v: {
+  points: number
+  balance_cents?: number
+  min_stake: number
+}): boolean => balanceOf(v) >= v.min_stake * 100
 
 /** O palpite da live: o ativo; sem ativo, o mais recente dela (resultado). */
 export function currentFor(list: Palpite[], sharerId: string): Palpite | null {
@@ -269,7 +269,7 @@ const ERRORS: Record<string, string> = {
   already_active: 'Já tem um palpite aberto nessa live.',
   closed: 'Os palpites já fecharam.',
   wrong_side: 'Você já palpitou na outra opção.',
-  stake_limit: 'Você pode pôr de 10 a 500 pontos por palpite.',
+  stake_limit: 'O mínimo é 5 pontos por palpite.',
   insufficient_points: 'Você não tem pontos suficientes.',
   auto_unavailable: 'O resultado automático não está disponível para essa live.',
   game_too_old: 'A partida já está adiantada. Abra o próximo palpite no começo do jogo.',
@@ -277,7 +277,7 @@ const ERRORS: Record<string, string> = {
 }
 
 export const POINTS_NOTE =
-  'Pontos de palpite não valem dinheiro, não são comprados e não podem ser trocados.'
+  'Pontos não valem dinheiro: não podem ser sacados, vendidos nem passados para outra pessoa.'
 
 /** Texto do erro do servidor (pelo `code`); sem código conhecido, o genérico. */
 export function errorMessage(code?: string): string {

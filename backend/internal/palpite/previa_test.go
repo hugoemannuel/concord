@@ -23,8 +23,9 @@ func previaEnv(t *testing.T) (*env, Palpite) {
 func TestPreviaForaDoTimeNaoVeOsPalpites(t *testing.T) {
 	e, _ := previaEnv(t)
 	ctx := context.Background()
+	e.st.balances["bia"] = 5000 // pontos comprados: o saldo único não vaza
 	v, err := e.svc.Points(ctx, "bia")
-	if err != nil || v.Enabled || v.Points != 0 || v.CanPlay || e.st.granted["bia"] {
+	if err != nil || v.Enabled || v.Points != 0 || v.BalanceCents != 0 || v.CanPlay || e.st.granted["bia"] {
 		t.Fatalf("pontos fora do time = %+v, %v (sem os iniciais)", v, err)
 	}
 	list, err := e.svc.List(ctx, "call-1", "bia")

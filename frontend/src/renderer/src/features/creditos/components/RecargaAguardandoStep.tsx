@@ -18,7 +18,15 @@ interface Props {
 function RecargaAguardandoStep({ topUp, coins, onReopen }: Props): React.JSX.Element {
   if (topUp.pix) return <RecargaPixStep topUp={topUp} onReopen={onReopen} />
   if (topUp.pay)
-    return <RecargaCriptoStep pay={topUp.pay} url={topUp.url} coins={coins} onReopen={onReopen} />
+    return (
+      <RecargaCriptoStep
+        pay={topUp.pay}
+        amountCents={topUp.amount_cents}
+        url={topUp.url}
+        coins={coins}
+        onReopen={onReopen}
+      />
+    )
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-start gap-3">

@@ -40,4 +40,13 @@ describe('api de créditos', () => {
       method: 'POST'
     })
   })
+
+  it('a compra de presente leva o gift_to', async () => {
+    vi.mocked(request).mockResolvedValue({})
+    await createTopUp({ amount_cents: 1000, method: 'card', gift_to: 'u2' })
+    expect(request).toHaveBeenLastCalledWith('/creditos/recargas', {
+      method: 'POST',
+      body: JSON.stringify({ amount_cents: 1000, method: 'card', gift_to: 'u2' })
+    })
+  })
 })

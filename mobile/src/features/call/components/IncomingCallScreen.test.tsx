@@ -22,4 +22,10 @@ describe('IncomingCallScreen', () => {
     expect(onAccept).toHaveBeenCalled()
     expect(onDecline).toHaveBeenCalled()
   })
+
+  it('a foto em GIF de quem liga anima', async () => {
+    useIncomingCallStore.getState().ring({ callId: 'c1', conversationId: 'cv', initiator: { id: 'u1', username: 'ana', display_name: 'Ana', avatar_url: '/avatars/a_ana.gif' } })
+    await render(<IncomingCallScreen onAccept={jest.fn()} onDecline={jest.fn()} />)
+    expect(screen.getByLabelText('Foto de Ana').props.source.uri).toMatch(/a_ana\.gif$/)
+  })
 })

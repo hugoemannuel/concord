@@ -68,7 +68,7 @@ function SettingsContent(): React.JSX.Element {
   const credits = useCreditosStore((s) => s.view)
   const riotEnabled = useRiotStore((s) => Boolean(s.view?.enabled))
 
-  // "Créditos" só com a recarga ligada ou com saldo/extrato para mostrar;
+  // "Pontos" só com a compra ligada ou com saldo/extrato para mostrar;
   // "Contas de jogo" só com a Riot ligada no servidor.
   const sections = useMemo(
     () => optionalSections(SECTIONS, { creditos: sectionVisible(credits), jogos: riotEnabled }),

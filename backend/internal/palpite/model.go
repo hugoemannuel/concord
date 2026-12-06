@@ -1,8 +1,10 @@
 // Package palpite: quem assiste a live de um amigo numa call palpita com
-// pontos (sem valor em dinheiro) em uma de duas opções. O resultado é
-// marcado à mão por quem abriu ou por quem transmite, ou vem sozinho da Riot
-// no League of Legends (interface Resolver, auto.go). Os pontos têm razão
-// próprio e nunca se misturam com os créditos. ADR 0081; spec em
+// pontos em uma de duas opções. O resultado é marcado à mão por quem abriu
+// ou por quem transmite, ou vem sozinho da Riot no League of Legends
+// (interface Resolver, auto.go). Os pontos são os comprados (R$ 1 = 1
+// ponto), no razão único dos créditos, que o palpite só vê pela Wallet
+// (wallet.go): pontos não se sacam, não se vendem e não passam para outra
+// pessoa. ADR 0081 e 0086; spec em
 // docs/superpowers/specs/2026-12-03-palpites-e-riot-design.md.
 package palpite
 
@@ -38,11 +40,15 @@ const (
 // Valores da spec.
 const (
 	InitialPoints = 1000
-	MinStake      = 10
-	MaxStake      = 500
-	DefaultWindow = 180
-	MaxQuestion   = 80
-	MaxOption     = 30
+	// MinStake: cada palpite (o primeiro e cada aumento) é de pelo menos
+	// isso. Não há teto: o limite é o saldo.
+	MinStake = 5
+	// CompatMaxStake: o max_stake que os apps antigos leem para validar o
+	// campo (grande o bastante para nunca barrar um palpite válido).
+	CompatMaxStake = 1_000_000_000
+	DefaultWindow  = 180
+	MaxQuestion    = 80
+	MaxOption      = 30
 )
 
 // Windows: as janelas aceitas, em segundos.
@@ -84,7 +90,7 @@ var (
 	ErrAlreadyActive      = errors.New("já existe um palpite ativo nesta live")
 	ErrClosed             = errors.New("os palpites já fecharam")
 	ErrWrongSide          = errors.New("você já palpitou na outra opção")
-	ErrStakeLimit         = errors.New("o palpite vai de 10 a 500 pontos")
+	ErrStakeLimit         = errors.New("o palpite é de pelo menos 5 pontos")
 	ErrNoBet              = errors.New("você ainda não palpitou neste palpite")
 	ErrNoRequest          = errors.New("não há pedido de cancelamento neste palpite")
 	ErrCancelWait         = errors.New("espere um pouco para pedir o cancelamento de novo")

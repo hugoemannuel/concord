@@ -52,17 +52,17 @@ func creditosUser(t *testing.T, db *pgxpool.Pool) string {
 	return id
 }
 
-// A transferência ligada de ponta a ponta: a consulta de amizade é a do
-// friendship, a rota existe, o saldo desce e sobe, e quem não é amigo
-// recebe not_friend.
-func TestWireCreditosTransferenciaEntreAmigos(t *testing.T) {
+// Pontos não passam de uma pessoa para outra (ADR 0086): a rota antiga
+// continua no ar, mas recusa sempre (410 transfer_disabled), mesmo entre
+// amigos e com saldo, e nenhum saldo se mexe.
+func TestWireCreditosTransferenciaSempreRecusa(t *testing.T) {
 	db := creditosTestDB(t)
 	for _, key := range []string{"STRIPE_SECRET_KEY", "NOWPAYMENTS_API_KEY", "PREVIA_DO_TIME"} {
 		t.Setenv(key, "")
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
-	a, b, c := creditosUser(t, db), creditosUser(t, db), creditosUser(t, db)
+	a, b := creditosUser(t, db), creditosUser(t, db)
 	if _, err := db.Exec(ctx, `INSERT INTO friendships (requester_id, addressee_id, status) VALUES ($1, $2, 'accepted')`, a, b); err != nil {
 		t.Fatal(err)
 	}
@@ -77,36 +77,23 @@ func TestWireCreditosTransferenciaEntreAmigos(t *testing.T) {
 	router := gin.New()
 	app.registerRoutes(router)
 
-	post := func(to string) *httptest.ResponseRecorder {
-		w := httptest.NewRecorder()
-		body := `{"to_user_id":"` + to + `","amount_cents":300,"message":"valeu","key":"` + uuid.NewString() + `"}`
-		router.ServeHTTP(w, httptest.NewRequest(http.MethodPost, "/api/creditos/transferencias", strings.NewReader(body)))
-		return w
-	}
-	w := post(b)
-	var res struct {
-		BalanceCents int64 `json:"balance_cents"`
-		Entry        struct {
-			Kind string `json:"kind"`
-			Peer struct {
-				ID string `json:"id"`
-			} `json:"peer"`
-		} `json:"entry"`
-	}
-	if err := json.Unmarshal(w.Body.Bytes(), &res); err != nil || w.Code != http.StatusOK || res.BalanceCents != 700 || res.Entry.Kind != "transferencia_enviada" || res.Entry.Peer.ID != b {
+	w := httptest.NewRecorder()
+	body := `{"to_user_id":"` + b + `","amount_cents":300,"message":"valeu","key":"` + uuid.NewString() + `"}`
+	router.ServeHTTP(w, httptest.NewRequest(http.MethodPost, "/api/creditos/transferencias", strings.NewReader(body)))
+	var out map[string]any
+	if err := json.Unmarshal(w.Body.Bytes(), &out); err != nil || w.Code != http.StatusGone || out["code"] != "transfer_disabled" {
 		t.Fatalf("transferir: %d %s", w.Code, w.Body.String())
 	}
-	var bal int64
-	db.QueryRow(ctx, `SELECT saldo_centavos FROM creditos_saldos WHERE user_id = $1`, b).Scan(&bal)
-	if bal != 300 {
-		t.Fatalf("saldo de quem recebeu = %d", bal)
-	}
-	if w := post(c); w.Code != http.StatusForbidden || !strings.Contains(w.Body.String(), `"not_friend"`) {
-		t.Fatalf("não amigo: %d %s", w.Code, w.Body.String())
+	var balA, balB, entries int64
+	db.QueryRow(ctx, `SELECT COALESCE((SELECT saldo_centavos FROM creditos_saldos WHERE user_id = $1), 0)`, a).Scan(&balA)
+	db.QueryRow(ctx, `SELECT COALESCE((SELECT saldo_centavos FROM creditos_saldos WHERE user_id = $1), 0)`, b).Scan(&balB)
+	db.QueryRow(ctx, `SELECT COUNT(*) FROM creditos_lancamentos WHERE user_id = ANY($1::uuid[])`, []string{a, b}).Scan(&entries)
+	if balA != 1000 || balB != 0 || entries != 0 {
+		t.Fatalf("saldos = %d, %d; lançamentos = %d", balA, balB, entries)
 	}
 	w = httptest.NewRecorder()
 	router.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/creditos", nil))
 	if !strings.Contains(w.Body.String(), `"transfer_min_cents":100`) {
-		t.Fatalf("GET /api/creditos sem o mínimo: %s", w.Body.String())
+		t.Fatalf("GET /api/creditos sem o campo dos apps antigos: %s", w.Body.String())
 	}
 }

@@ -1,4 +1,4 @@
-# 0086. Tocar vídeo dentro do chat do app com `expo-video`
+# 0087. Tocar vídeo dentro do chat do app com `expo-video`
 
 - Status: proposto
 - Data: 2026-12-06

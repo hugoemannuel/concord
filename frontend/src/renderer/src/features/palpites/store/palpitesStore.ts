@@ -8,7 +8,6 @@ import {
   fetchPoints,
   lockPalpite,
   openPalpite,
-  PALPITE_POINTS,
   PALPITE_UPDATE,
   refuseCancel,
   resolvePalpite,
@@ -29,6 +28,7 @@ import {
   mergePalpite,
   reconcileList
 } from '../lib/palpites'
+import { pointsAfterEvent } from '../lib/saldo'
 
 /** O que a lista diz da call além dos palpites. */
 export type CallMeta = Omit<PalpiteList, 'palpites' | 'enabled'>
@@ -194,10 +194,12 @@ export const usePalpitesStore = create<PalpitesState>()((set, get) => {
       if (e.type === PALPITE_UPDATE) {
         const p = (e.payload as { palpite?: Palpite }).palpite
         if (p) onUpdate(p)
-      } else if (e.type === PALPITE_POINTS) {
-        const { points } = e.payload as { points: number }
-        set((s) => (s.points ? { points: { ...s.points, points } } : s))
+        return
       }
+      // palpite:pontos e creditos:saldo: o mesmo saldo (os pontos comprados).
+      const current = get().points
+      const next = current && pointsAfterEvent(current, e)
+      if (next) set({ points: next })
     },
 
     forgetCall: (callId) =>

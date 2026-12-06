@@ -79,7 +79,7 @@ func TestPointsDaOsIniciaisSoParaContaRealDoTime(t *testing.T) {
 	ctx := context.Background()
 	e.st.accounts["ana"] = Account{EmailVerified: true}
 	v, err := e.svc.Points(ctx, "ana")
-	if err != nil || v.Points != InitialPoints || !v.CanPlay || v.Blocked != "" || v.MinStake != 10 || v.MaxStake != 500 ||
+	if err != nil || v.Points != InitialPoints || !v.CanPlay || v.Blocked != "" || v.MinStake != 5 || v.MaxStake != CompatMaxStake || !v.NoMaxStake || v.BalanceCents != 100000 ||
 		!reflect.DeepEqual(v.Windows, []int{60, 180, 300, 600}) {
 		t.Fatalf("view = %+v, %v", v, err)
 	}
@@ -94,7 +94,7 @@ func TestPointsDaOsIniciaisSoParaContaRealDoTime(t *testing.T) {
 		got = append(got, k)
 	}
 	sort.Strings(got)
-	if !reflect.DeepEqual(got, []string{"blocked", "can_play", "enabled", "max_stake", "min_stake", "points", "windows"}) {
+	if !reflect.DeepEqual(got, []string{"balance_cents", "blocked", "can_play", "enabled", "max_stake", "min_stake", "no_max_stake", "points", "windows"}) {
 		t.Fatalf("chaves = %v", got)
 	}
 
@@ -211,7 +211,7 @@ func TestStakeRegrasEEventos(t *testing.T) {
 	}
 	evs := e.pub.take()
 	pts := eventsOf(evs, EventPoints)
-	if len(pts) != 1 || pts[0].room != "user:bia" || pts[0].payload["points"] != float64(950) {
+	if len(pts) != 1 || pts[0].room != "user:bia" || pts[0].payload["points"] != float64(950) || pts[0].payload["balance_cents"] != float64(95000) {
 		t.Fatalf("pontos = %+v", pts)
 	}
 	upd := eventsOf(evs, EventUpdate)
