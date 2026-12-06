@@ -183,7 +183,7 @@ describe('creditosStore', () => {
     await st().load()
     st().show()
     await st().start()
-    expect(st().error).toBe('Contas de convidado não podem adicionar créditos.')
+    expect(st().error).toBe('Contas de convidado não podem comprar pontos.')
   })
 
   it('cripto: o valor leva às moedas e a recarga exige a moeda', async () => {
@@ -307,6 +307,23 @@ describe('creditosStore', () => {
     expect(st().view?.balance_cents).toBe(1000)
     expect(fetchEntries).toHaveBeenCalledWith(0)
     await vi.waitFor(() => expect(st().view?.entries).toEqual([entry]))
+  })
+
+  it('palpite:pontos é o mesmo saldo: atualiza e recarrega o extrato', async () => {
+    await st().load()
+    vi.mocked(fetchEntries).mockResolvedValue([entry])
+    st().handleWsEvent({ type: 'palpite:pontos', payload: { points: 12, balance_cents: 1250 } })
+    expect(st().view?.balance_cents).toBe(1250)
+    expect(fetchEntries).toHaveBeenCalledWith(0)
+    await vi.waitFor(() => expect(st().view?.entries).toEqual([entry]))
+  })
+
+  it('palpite:pontos de servidor antigo (sem balance_cents) não mexe no saldo', async () => {
+    await st().load()
+    const before = st().view?.balance_cents
+    st().handleWsEvent({ type: 'palpite:pontos', payload: { points: 12 } })
+    expect(st().view?.balance_cents).toBe(before)
+    expect(fetchEntries).not.toHaveBeenCalled()
   })
 
   it('loadMore pede a página antes do último lançamento e anexa', async () => {

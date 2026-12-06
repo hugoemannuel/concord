@@ -1,6 +1,6 @@
 /** Os meios de recarga (Pix, Cartão, Cripto), a linha de pagamento pendente e o tempo que falta. */
 import type { CreditsView, PayMethod, TopUp } from '../api/creditos'
-import { formatBRL } from './creditos'
+import { pontosEPreco } from './pontos'
 
 export const METHOD_LABEL: Record<PayMethod, string> = {
   pix: 'Pix',
@@ -26,10 +26,10 @@ export function topUpMethod(t: TopUp): PayMethod | null {
   return t.method === 'card' ? 'card' : null
 }
 
-/** "Pix · R$ 25,00". */
+/** "Pix · 25 pontos · R$ 25,00". */
 export function pendingTitle(t: TopUp): string {
   const m = topUpMethod(t)
-  return `${m ? METHOD_LABEL[m] : HOSTED_LABEL} · ${formatBRL(t.amount_cents)}`
+  return `${m ? METHOD_LABEL[m] : HOSTED_LABEL} · ${pontosEPreco(t.amount_cents)}`
 }
 
 /** "presente para Ana · expira em 12 min"; o prazo some quando já passou. */

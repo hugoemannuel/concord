@@ -2,9 +2,10 @@ import Button from '../../../shared/ui/Button'
 import Modal from '../../../shared/ui/Modal'
 import type { Coin, CreditsView, PayMethod, TopUp } from '../api/creditos'
 import { useRecargaPolling } from '../hooks/useRecargaPolling'
-import { creditedPartially, formatBRL, partialNotice } from '../lib/creditos'
+import { creditedPartially, partialNotice } from '../lib/creditos'
 import { methodOptions } from '../lib/metodos'
-import { giftSentText } from '../lib/transferir'
+import { formatPontos } from '../lib/pontos'
+import { giftSentText } from '../lib/presente'
 import { useCreditosStore, type RecargaStep } from '../store/creditosStore'
 import RecargaAguardandoStep from './RecargaAguardandoStep'
 import RecargaMetodoStep from './RecargaMetodoStep'
@@ -71,7 +72,7 @@ interface PaidProps {
 function paidText(topUp: TopUp, giftName?: string | null): string {
   if (creditedPartially(topUp)) return partialNotice(topUp)
   if (giftName) return giftSentText(giftName)
-  return `Pagamento recebido. ${formatBRL(topUp.amount_cents)} entraram no seu saldo.`
+  return `Pagamento recebido. ${formatPontos(topUp.amount_cents)} entraram no seu saldo.`
 }
 
 function PaidStep({ topUp, giftName, onClose }: PaidProps): React.JSX.Element {
@@ -133,14 +134,14 @@ export function RecargaBody({
 }
 
 /**
- * A janela "Adicionar créditos" (só para mim), ligada ao store. Esc fecha e
+ * A janela "Comprar pontos" (só para mim), ligada ao store. Esc fecha e
  * o foco volta ao botão que abriu.
  */
 function RecargaModal({ view }: { view: CreditsView }): React.JSX.Element {
   const s = useCreditosStore()
   useRecargaPolling(s.step)
   return (
-    <Modal open title="Adicionar créditos" onClose={s.hide}>
+    <Modal open title="Comprar pontos" onClose={s.hide}>
       <RecargaBody view={view} s={s} />
     </Modal>
   )

@@ -49,7 +49,7 @@ func (r *Repository) RequestCancel(ctx context.Context, id, userID string, now t
 			id, userID, now); err != nil {
 			return CancelResult{}, fmt.Errorf("pedir cancelamento: %w", err)
 		}
-		return settleIfAgreed(ctx, tx, id, now)
+		return r.settleIfAgreed(ctx, tx, id, now)
 	})
 }
 
@@ -81,7 +81,7 @@ func (r *Repository) AnswerCancel(ctx context.Context, id, userID string, accept
 			_, err := tx.Exec(ctx, `UPDATE palpite_cancelamentos SET status = 'refused', encerrado_em = $2 WHERE id = $1`, last.id, now)
 			return CancelResult{}, err
 		}
-		return settleIfAgreed(ctx, tx, id, now)
+		return r.settleIfAgreed(ctx, tx, id, now)
 	})
 }
 
@@ -89,7 +89,7 @@ func (r *Repository) AnswerCancel(ctx context.Context, id, userID string, accept
 // palpite ou apagou a conta) e cancela se todo mundo que resta aceitou.
 func (r *Repository) SettleAgreedCancel(ctx context.Context, id string, now time.Time) (CancelResult, error) {
 	res, err := r.inLockedTx(ctx, id, func(tx pgx.Tx) (CancelResult, error) {
-		return settleIfAgreed(ctx, tx, id, now)
+		return r.settleIfAgreed(ctx, tx, id, now)
 	})
 	if errors.Is(err, ErrClosed) {
 		return CancelResult{}, nil
@@ -127,7 +127,7 @@ func (r *Repository) inLockedTx(ctx context.Context, id string, fn func(tx pgx.T
 
 // settleIfAgreed: com o pendente aceito por todo mundo que precisa, marca o
 // pedido e cancela o palpite (devolve tudo, como o Settle).
-func settleIfAgreed(ctx context.Context, tx pgx.Tx, id string, now time.Time) (CancelResult, error) {
+func (r *Repository) settleIfAgreed(ctx context.Context, tx pgx.Tx, id string, now time.Time) (CancelResult, error) {
 	last, err := lastCancel(ctx, tx, id)
 	if err != nil || last == nil || last.rec.Status != CancelPending {
 		return CancelResult{}, err
@@ -142,7 +142,7 @@ func settleIfAgreed(ctx context.Context, tx pgx.Tx, id string, now time.Time) (C
 	if _, err := tx.Exec(ctx, `UPDATE palpite_cancelamentos SET status = 'accepted', encerrado_em = $2 WHERE id = $1`, last.id, now); err != nil {
 		return CancelResult{}, err
 	}
-	res, err := settleTx(ctx, tx, id, StatusLocked, StatusCancelled, "", now)
+	res, err := r.settleTx(ctx, tx, id, StatusLocked, StatusCancelled, "", now)
 	return CancelResult{Cancelled: err == nil, Balances: res.Balances}, err
 }
 

@@ -34,7 +34,6 @@ const view: CreditsView = {
   min_cents: 500,
   max_cents: 100000,
   presets: [1000, 2500, 5000, 10000],
-  transfer_min_cents: 100,
   entries: [],
   pending: []
 }
