@@ -14,6 +14,7 @@ import { useParticipantsStore, voiceOf } from '../store/participantsStore'
 import { useSpeakingStore } from '../store/speakingStore'
 import { useUserAudioStore } from '../store/userAudioStore'
 import { CallNotice } from './CallNotice'
+import { CallInviteButton } from './CallInviteButton'
 import { XpBar } from '../../levels/components/XpBar'
 import { useVoiceControlsStore } from '../../voice/store/voiceControlsStore'
 import { MusicPanel } from '../../music/components/MusicPanel'
@@ -85,6 +86,7 @@ export function CallScreen({ onBack, onLeave, onOpenSettings, onToggleShare, onW
           </Text>
           <Text style={styles.status}>{status}</Text>
         </View>
+        <CallInviteButton />
         {hasMusic && serverId ? <IconButton icon="musical-notes" label="Tocando agora" onPress={openMusic} /> : null}
       </View>
       <CallNotice onOpenSettings={onOpenSettings} />
