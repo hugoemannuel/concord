@@ -107,3 +107,19 @@ func TestParcialCreditadaChegaAoApp(t *testing.T) {
 		t.Fatalf("completa sai da lista: %+v, saldo %d", v.Partial, v.BalanceCents)
 	}
 }
+
+// Com os pontos inteiros na compra, a cripto que chega a menos é o único
+// jeito de o saldo ter fração: entra o proporcional exato (3,33 pontos de
+// uma compra de 10) e o saldo mostra os centavos.
+func TestParcialDeixaSaldoFracionado(t *testing.T) {
+	e := newEnv(false, true)
+	me := e.verified("u1")
+	tu := e.cryptoPending(me, "c1")
+	e.crypto.set(tu.ProviderRef, partialFor(tu, "3", "1"))
+	if err := e.svc.SyncByProviderRef(ctx, ProviderNowPayments, tu.ProviderRef); err != nil {
+		t.Fatal(err)
+	}
+	if v, err := e.svc.View(ctx, me); err != nil || v.BalanceCents != 333 {
+		t.Fatalf("saldo = %d, %v", v.BalanceCents, err)
+	}
+}

@@ -48,7 +48,7 @@ describe('Pagamentos pendentes', () => {
   it('cada pendente: método, valor, prazo, "Continuar" e "Cancelar"', () => {
     const html = list()
     expect(html).toContain('Pagamentos pendentes')
-    expect(html).toContain('Pix · R$ 25,00')
+    expect(html).toContain('Pix · 25 pontos · R$ 25,00')
     expect(html).toContain('expira em 12 min')
     expect(html).toMatch(/<button[^>]*>.*Continuar.*<\/button>/s)
     expect(html).toMatch(/<button[^>]*>.*Cancelar.*<\/button>/s)
@@ -56,13 +56,13 @@ describe('Pagamentos pendentes', () => {
 
   it('presente diz para quem é', () => {
     const html = list({ pending: [gift] })
-    expect(html).toContain('Cartão · R$ 25,00')
+    expect(html).toContain('Cartão · 25 pontos · R$ 25,00')
     expect(html).toContain('presente para Ana · expira em 12 min')
   })
 
   it('cripto traz o aviso curto da taxa de rede', () => {
     const html = list({ pending: [crypto] })
-    expect(html).toContain('Cripto · R$ 25,00')
+    expect(html).toContain('Cripto · 25 pontos · R$ 25,00')
     expect(html).toContain('Envie o valor mais a taxa de rede: o que conta é o que chega.')
     expect(list()).not.toContain('taxa de rede')
   })
@@ -87,7 +87,7 @@ describe('Pagamentos pendentes', () => {
     const partial = { ...crypto, id: 'x1', status: 'failed' as const, reason: 'partial' as const }
     const html = list({ pending: [], partial: [partial] })
     expect(html).toContain('Pagamentos pendentes')
-    expect(html).toContain('Cripto · R$ 25,00')
+    expect(html).toContain('Cripto · 25 pontos · R$ 25,00')
     expect(html).toContain('Recebemos menos do que o combinado. Fale com a gente para resolver.')
     expect(html).not.toContain('Continuar')
   })
@@ -101,7 +101,7 @@ describe('Pagamentos pendentes', () => {
       credited_cents: 1750
     }
     const html = list({ pending: [], partial: [partial] })
-    expect(html).toContain('Chegou menos do que o combinado: entraram R$ 17,50 de R$ 25,00.')
+    expect(html).toContain('Chegou menos do que o combinado: entraram 17,5 de 25 pontos.')
     expect(html).not.toContain('Recebemos menos do que o combinado')
     expect(html).not.toContain('Continuar')
   })

@@ -34,36 +34,41 @@ const panel = (over: Partial<CreditsView> = {}, done = true): string =>
   )
 
 describe('CreditosPanel', () => {
-  it('mostra o saldo formatado e o botão', () => {
+  it('mostra o saldo em pontos (sem R$) e o botão', () => {
     const html = panel()
     expect(html).toContain('Seu saldo')
-    expect(html).toContain('R$ 25,00')
-    expect(html).toContain('Adicionar créditos')
+    expect(html).toContain('25 pontos')
+    expect(html).not.toContain('R$')
+    expect(html).toContain('Comprar pontos')
     expect(html).not.toContain('disabled=""')
   })
 
-  it('o saldo não quebra entre "R$" e o número ao lado dos botões', () => {
-    expect(panel()).toMatch(/<p class="[^"]*whitespace-nowrap[^"]*">R\$ 25,00<\/p>/)
+  it('saldo com fração (cripto parcial) mostra as casas', () => {
+    expect(panel({ balance_cents: 11258 })).toContain('112,58 pontos')
+  })
+
+  it('o saldo não quebra entre o número e "pontos" ao lado dos botões', () => {
+    expect(panel()).toMatch(/<p class="[^"]*whitespace-nowrap[^"]*">25 pontos<\/p>/)
   })
 
   it('conta bloqueada mostra o motivo e o botão desabilitado', () => {
     const html = panel({ can_top_up: false, blocked: 'email' })
-    expect(html).toContain('Confirme seu e-mail para adicionar créditos.')
-    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>.*Adicionar créditos/s)
+    expect(html).toContain('Confirme seu e-mail para comprar pontos.')
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>.*Comprar pontos/s)
   })
 
   it('saldo negativo mostra o aviso', () => {
     const html = panel({ balance_cents: -400 })
-    expect(html).toContain('-R$ 4,00')
+    expect(html).toContain('−4 pontos')
     expect(html).toContain(
-      'Seu saldo ficou negativo por causa de um estorno. Ele volta ao normal na próxima recarga.'
+      'Seu saldo ficou negativo por causa de um estorno. Ele volta ao normal na próxima compra.'
     )
   })
 
-  it('recarga desligada (só saldo antigo) não oferece o botão', () => {
+  it('compra desligada (só saldo antigo) não oferece o botão', () => {
     const html = panel({ enabled: false })
-    expect(html).toContain('R$ 25,00')
-    expect(html).not.toContain('Adicionar créditos')
+    expect(html).toContain('25 pontos')
+    expect(html).not.toContain('Comprar pontos')
   })
 
   it('extrato vazio', () => {
@@ -95,10 +100,11 @@ describe('ExtratoList', () => {
         onMore={noop}
       />
     )
-    expect(html).toContain('Recarga por Pix')
-    expect(html).toContain('+R$ 25,00')
+    expect(html).toContain('Compra por Pix')
+    expect(html).toContain('+25 pontos')
     expect(html).toContain('Estorno')
-    expect(html).toContain('-R$ 4,00')
+    expect(html).toContain('−4 pontos')
+    expect(html).not.toContain('R$')
     expect(html).toContain('03/12/2026')
     expect(html).not.toContain('Carregar mais')
   })

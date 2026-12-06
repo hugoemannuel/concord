@@ -1,4 +1,7 @@
-/** Regras de valor e textos dos créditos (os limites vêm do servidor: internal/creditos). */
+/**
+ * Regras de valor e textos dos pontos comprados (os limites vêm do servidor:
+ * internal/creditos, que guarda em centavos: 1 ponto = 100).
+ */
 import type {
   Coin,
   CreditsBlocked,
@@ -8,45 +11,27 @@ import type {
   PayInfo,
   TopUp
 } from '../api/creditos'
+import { formatPontos, pontosNumero } from './pontos'
+
+/** O preço (o que se paga) continua em reais. */
+export { formatBRL } from './pontos'
 
 /**
- * Valor digitado em "Outro", em centavos: aceita "10", "10,5", "10.50",
- * "R$ 10", "1.000,00" e " 25 ". Vazio, ilegível, negativo, zero ou com mais
- * de duas casas dá null. Os limites ficam com o amountError.
+ * Pontos digitados em "Outro", em centavos (1 ponto = 100): só inteiros,
+ * como "10", "1.000", " 25 " e "25 pontos". Vazio, ilegível, zero, com
+ * centavos ou com "R$" dá null. Os limites ficam com o amountError.
  */
 export function parseAmount(raw: string): number | null {
-  let clean = raw.replace(/r\$/i, '').replace(/\s/g, '')
-  if (!/^\d[\d.,]*$/.test(clean)) return null
-  if (clean.includes(',')) clean = clean.replace(/\./g, '').replace(',', '.')
-  else if (/^\d{1,3}(\.\d{3})+$/.test(clean)) clean = clean.replace(/\./g, '')
-  const match = /^(\d+)(?:\.(\d{1,2}))?$/.exec(clean)
-  if (!match) return null
-  const cents = Number(match[1]) * 100 + Number((match[2] ?? '').padEnd(2, '0'))
+  const clean = raw.replace(/pontos?$/i, '').replace(/\s/g, '')
+  if (!/^(\d+|\d{1,3}(\.\d{3})+)$/.test(clean)) return null
+  const cents = Number(clean.replace(/\./g, '')) * 100
   return Number.isSafeInteger(cents) && cents > 0 ? cents : null
 }
 
-const reais = (cents: number): string => formatBRL(cents).replace(/,00$/, '')
-
-/** Erro do "Outro": fora de R$ min a R$ max (ou ilegível). */
+/** Erro do "Outro": fora de min a max pontos, com centavos ou ilegível. */
 export function amountError(cents: number | null, min: number, max: number): string | null {
   if (cents !== null && cents >= min && cents <= max) return null
-  return `Escolha um valor entre ${reais(min)} e ${reais(max)}.`
-}
-
-const number = new Intl.NumberFormat('pt-BR', {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2
-})
-
-/** 1000 → "R$ 10,00"; -400 → "-R$ 4,00". */
-export function formatBRL(cents: number): string {
-  const sign = cents < 0 ? '-' : ''
-  return `${sign}R$ ${number.format(Math.abs(cents) / 100)}`
-}
-
-/** Valor do extrato: entrada com "+", saída com "-". */
-export function signedBRL(cents: number): string {
-  return `${cents > 0 ? '+' : ''}${formatBRL(cents)}`
+  return `Escolha um número inteiro de ${pontosNumero(min)} a ${pontosNumero(max)} pontos.`
 }
 
 const DATE = new Intl.DateTimeFormat('pt-BR', {
@@ -75,9 +60,9 @@ export function payLabels(pay: PayInfo, coins: Coin[] | null): { coin: string; n
 }
 
 const METHOD_LABEL: Record<string, string> = {
-  pix: 'Recarga por Pix',
-  card: 'Recarga por cartão',
-  crypto: 'Recarga por cripto'
+  pix: 'Compra por Pix',
+  card: 'Compra por cartão',
+  crypto: 'Compra por cripto'
 }
 
 const KIND_LABEL: Record<string, string> = {
@@ -99,6 +84,19 @@ const PEER_LABEL: Record<string, string> = {
   presente: 'Presente de'
 }
 
+/** Palpites: o tipo, e a pergunta depois dos dois-pontos (ela vem na descrição). */
+const PALPITE_LABEL: Record<string, string> = {
+  palpite_aposta: 'Palpite',
+  palpite_premio: 'Palpite ganho',
+  palpite_devolucao: 'Palpite cancelado',
+  palpite_excedente: 'Sobra devolvida'
+}
+
+function palpiteLabel(e: CreditsEntry): string {
+  const kind = PALPITE_LABEL[e.kind]
+  return e.description ? `${kind}: ${e.description}` : kind
+}
+
 /** A outra pessoa do lançamento; conta excluída vira "alguém que saiu da Salinha". */
 export function peerName(peer: CreditsPeer | null | undefined): string {
   if (!peer) return 'alguém que saiu da Salinha'
@@ -108,17 +106,18 @@ export function peerName(peer: CreditsPeer | null | undefined): string {
 /** Descrição de uma linha do extrato. */
 export function entryLabel(e: CreditsEntry): string {
   if (PEER_LABEL[e.kind]) return `${PEER_LABEL[e.kind]} ${peerName(e.peer)}`
+  if (PALPITE_LABEL[e.kind]) return palpiteLabel(e)
   if (e.kind === 'recarga' && e.partial && e.method === 'crypto')
-    return 'Recarga por cripto (parcial)'
-  if (e.kind === 'recarga') return METHOD_LABEL[e.method] ?? 'Recarga'
+    return 'Compra por cripto (parcial)'
+  if (e.kind === 'recarga') return METHOD_LABEL[e.method] ?? 'Compra'
   if (e.kind === 'gasto' || e.kind === 'ajuste') return e.description || KIND_LABEL[e.kind]
   return KIND_LABEL[e.kind] ?? e.description
 }
 
 const BLOCKED: Record<string, string> = {
-  email: 'Confirme seu e-mail para adicionar créditos.',
-  guest: 'Contas de convidado não podem adicionar créditos.',
-  bot: 'Bots não podem adicionar créditos.'
+  email: 'Confirme seu e-mail para comprar pontos.',
+  guest: 'Contas de convidado não podem comprar pontos.',
+  bot: 'Bots não podem comprar pontos.'
 }
 
 export function blockedMessage(b: CreditsBlocked): string {
@@ -126,17 +125,16 @@ export function blockedMessage(b: CreditsBlocked): string {
 }
 
 const ERRORS: Record<string, string> = {
-  invalid_amount: 'Escolha um valor entre R$ 5 e R$ 1.000.',
+  invalid_amount: 'Escolha um número inteiro de 5 a 1.000 pontos.',
   too_many_pending:
     'Você já tem 3 pagamentos pendentes. Veja em Pagamentos pendentes: continue ou cancele um deles.',
   below_minimum: 'Esse valor está abaixo do mínimo dessa moeda.',
   invalid_coin: 'Escolha uma das moedas da lista.',
-  not_eligible: 'Sua conta ainda não pode adicionar créditos.',
-  disabled: 'A recarga está desligada no momento.',
-  not_found: 'Não achamos essa recarga.',
-  not_friend: 'Vocês precisam ser amigos para enviar créditos.',
-  recipient_not_eligible: 'Essa conta ainda não pode receber créditos.',
-  insufficient: 'Saldo insuficiente.'
+  not_eligible: 'Sua conta ainda não pode comprar pontos.',
+  disabled: 'A compra de pontos está desligada no momento.',
+  not_found: 'Não achamos essa compra.',
+  not_friend: 'Vocês precisam ser amigos para enviar um presente.',
+  recipient_not_eligible: 'Essa conta ainda não pode receber pontos.'
 }
 
 /** Texto do erro do servidor (pelo `code`); sem código conhecido, o genérico. */
@@ -146,7 +144,7 @@ export function errorMessage(code?: string): string {
   )
 }
 
-/** A seção aparece com a recarga ligada, ou se a pessoa ainda tem saldo ou extrato. */
+/** A seção aparece com a compra ligada, ou se a pessoa ainda tem saldo ou extrato. */
 export function sectionVisible(v: CreditsView | null): boolean {
   if (!v) return false
   return v.enabled || v.balance_cents !== 0 || v.entries.length > 0
@@ -170,5 +168,5 @@ export function creditedPartially(t: TopUp): boolean {
 /** O aviso da cripto que chegou a menos: quanto entrou, ou o texto de quando nada entrou. */
 export function partialNotice(t: TopUp): string {
   if (!creditedPartially(t)) return PARTIAL_MESSAGE
-  return `Chegou menos do que o combinado: entraram ${formatBRL(t.credited_cents ?? 0)} de ${formatBRL(t.amount_cents)}.`
+  return `Chegou menos do que o combinado: entraram ${pontosNumero(t.credited_cents ?? 0)} de ${formatPontos(t.amount_cents)}.`
 }

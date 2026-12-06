@@ -13,15 +13,16 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// pointsInPlay: a soma dos saldos destas pessoas e do que elas têm em
-// palpites ainda abertos ou travados (o que precisa ficar igual).
+// pointsInPlay: a soma dos saldos destas pessoas (razão único, em pontos)
+// e do que elas têm em palpites ainda abertos ou travados (o que precisa
+// ficar igual).
 func pointsInPlay(t *testing.T, db *pgxpool.Pool, users []string) int64 {
 	t.Helper()
 	var total int64
 	err := db.QueryRow(context.Background(), `
-		SELECT COALESCE((SELECT SUM(pontos) FROM palpite_pontos_saldos WHERE user_id = ANY($1::uuid[])), 0)
+		SELECT (COALESCE((SELECT SUM(saldo_centavos) FROM creditos_saldos WHERE user_id = ANY($1::uuid[])), 0) / 100
 			+ COALESCE((SELECT SUM(a.pontos) FROM palpite_apostas a JOIN palpites p ON p.id = a.palpite_id
-				WHERE a.user_id = ANY($1::uuid[]) AND p.status IN ('open', 'locked')), 0)`, users).Scan(&total)
+				WHERE a.user_id = ANY($1::uuid[]) AND p.status IN ('open', 'locked')), 0))::bigint`, users).Scan(&total)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -31,7 +32,7 @@ func pointsInPlay(t *testing.T, db *pgxpool.Pool, users []string) int64 {
 // Duas (ou dez) travas juntas: uma vale, o excesso volta uma vez só.
 func TestLockConcorrenteDevolveUmaVezDB(t *testing.T) {
 	db := openDB(t)
-	repo := NewRepository(db)
+	repo := newRepo(db)
 	now := time.Now().UTC().Truncate(time.Millisecond)
 	sharer := newDBUser(t, db)
 	p := newDBPalpite(t, db, repo, sharer, sharer, now)
@@ -68,7 +69,7 @@ func TestLockConcorrenteDevolveUmaVezDB(t *testing.T) {
 func TestLockCorrendoComPalpitesDB(t *testing.T) {
 	db := openDB(t)
 	ctx := context.Background()
-	repo := NewRepository(db)
+	repo := newRepo(db)
 	now := time.Now().UTC().Truncate(time.Millisecond)
 	sharer := newDBUser(t, db)
 	for round := 0; round < 5; round++ {
@@ -151,7 +152,7 @@ func checkRace(t *testing.T, db *pgxpool.Pool, repo *Repository, palpiteID strin
 // resto do arredondamento some, como sempre foi).
 func TestPontosSeConservamDB(t *testing.T) {
 	db := openDB(t)
-	repo := NewRepository(db)
+	repo := newRepo(db)
 	now := time.Now().UTC().Truncate(time.Millisecond)
 	sharer := newDBUser(t, db)
 	var users []string
@@ -182,7 +183,7 @@ func TestPontosSeConservamDB(t *testing.T) {
 	stake(resolved, b1, OptionB, 200, "")
 	check("palpitar")
 	// H = 400, L = 200: a1 fica 150 (voltam 150); a2 mantém 100. Bolo 450.
-	if res := mustLock(t, repo, resolved.ID, now); res.Balances[a1] != 350 {
+	if res := mustLock(t, repo, resolved.ID, now); res.Balances[a1] != 350*CentsPerPoint {
 		t.Fatalf("trava = %+v", res)
 	}
 	check("travar")

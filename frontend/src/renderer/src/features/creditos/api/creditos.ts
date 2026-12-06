@@ -1,6 +1,9 @@
 import { request } from '../../../shared/api/client'
 
-/** Backend: internal/creditos (docs/adr/0079). Valores sempre em centavos de real. */
+/**
+ * Backend: internal/creditos (docs/adr/0079). Valores sempre em centavos: o
+ * app mostra pontos (R$ 1 = 1 ponto = 100 centavos).
+ */
 export type TopUpStatus = 'pending' | 'paid' | 'expired' | 'failed' | 'refunded' | 'disputed'
 
 /** Motivo de não poder recarregar ("" = pode). */
@@ -66,6 +69,10 @@ export type EntryKind =
   | 'transferencia_enviada'
   | 'transferencia_recebida'
   | 'presente'
+  | 'palpite_aposta'
+  | 'palpite_premio'
+  | 'palpite_devolucao'
+  | 'palpite_excedente'
 
 /** A outra pessoa de um presente (enviado do saldo ou comprado). */
 export interface CreditsPeer {
@@ -101,8 +108,6 @@ export interface CreditsView {
   min_cents: number
   max_cents: number
   presets: number[]
-  /** Mínimo de uma transferência (R$ 1). */
-  transfer_min_cents?: number
   entries: CreditsEntry[]
   pending: TopUp[]
   /**
@@ -176,26 +181,5 @@ export async function markGiftsSeen(ids: number[]): Promise<void> {
   await request<void>('/creditos/presentes/vistos', {
     method: 'POST',
     body: JSON.stringify({ ids })
-  })
-}
-
-export interface TransferInput {
-  to_user_id: string
-  amount_cents: number
-  message: string
-  /** Gerada pelo app: repetir o envio com a mesma chave não move duas vezes. */
-  key: string
-}
-
-/** O lançamento de quem enviou e o saldo dele depois. */
-export interface TransferResult {
-  entry: CreditsEntry
-  balance_cents: number
-}
-
-export function createTransfer(input: TransferInput): Promise<TransferResult> {
-  return request<TransferResult>('/creditos/transferencias', {
-    method: 'POST',
-    body: JSON.stringify(input)
   })
 }

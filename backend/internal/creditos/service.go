@@ -28,7 +28,6 @@ type store interface {
 	Balance(ctx context.Context, userID string) (int64, error)
 	Entries(ctx context.Context, userID string, before int64, limit int) ([]Entry, error)
 	Debit(ctx context.Context, userID string, cents int, key, description string) (int64, error)
-	Transfer(ctx context.Context, req TransferRequest) (Transferred, error)
 	UnseenGifts(ctx context.Context, userID string, limit int) ([]Entry, error)
 	MarkGiftsSeen(ctx context.Context, userID string, ids []int64) error
 	EntryByID(ctx context.Context, userID string, id int64) (Entry, error)
@@ -99,7 +98,8 @@ type View struct {
 	MinCents     int    `json:"min_cents"`
 	MaxCents     int    `json:"max_cents"`
 	Presets      []int  `json:"presets"`
-	// TransferMinCents: o mínimo de uma transferência entre amigos.
+	// TransferMinCents: obsoleto (a transferência recusa sempre); só para os
+	// apps instalados.
 	TransferMinCents int     `json:"transfer_min_cents"`
 	Entries          []Entry `json:"entries"`
 	Pending          []TopUp `json:"pending"`

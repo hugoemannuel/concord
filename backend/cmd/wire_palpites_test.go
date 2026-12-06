@@ -26,7 +26,7 @@ func newVerifiedUser(t *testing.T, ctx context.Context, db *pgxpool.Pool) string
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		db.Exec(context.Background(), `DELETE FROM palpite_pontos_lancamentos WHERE user_id = $1`, id)
+		db.Exec(context.Background(), `DELETE FROM creditos_lancamentos WHERE user_id = $1`, id)
 		db.Exec(context.Background(), `DELETE FROM users WHERE id = $1`, id)
 	})
 	return id
@@ -34,7 +34,8 @@ func newVerifiedUser(t *testing.T, ctx context.Context, db *pgxpool.Pool) string
 
 // Sem RIOT_API_KEY: os palpites ficam no ar (pontos, rotas da call) e a
 // Riot responde enabled:false; os 1.000 iniciais só para o time
-// (TECH_TEAM_USER_IDS). Banco de verdade (TEST_DATABASE_URL).
+// (TECH_TEAM_USER_IDS), uma vez, como ajuste no razão único dos pontos (a
+// carteira do creditos). Banco de verdade (TEST_DATABASE_URL).
 func TestWirePalpitesSemChaveDaRiot(t *testing.T) {
 	url := os.Getenv("TEST_DATABASE_URL")
 	if url == "" {
@@ -74,7 +75,7 @@ func TestWirePalpitesSemChaveDaRiot(t *testing.T) {
 	}
 
 	for i := 0; i < 2; i++ {
-		if code, v := get(team, http.MethodGet, "/api/palpites/pontos", ""); code != 200 || v["points"] != float64(1000) || v["can_play"] != true || v["enabled"] != true {
+		if code, v := get(team, http.MethodGet, "/api/palpites/pontos", ""); code != 200 || v["points"] != float64(1000) || v["balance_cents"] != float64(100000) || v["can_play"] != true || v["enabled"] != true {
 			t.Fatalf("time (%d) = %d %v", i, code, v)
 		}
 	}
@@ -82,7 +83,7 @@ func TestWirePalpitesSemChaveDaRiot(t *testing.T) {
 		t.Fatalf("fora do time = %d %v", code, v)
 	}
 	var entries int
-	db.QueryRow(ctx, `SELECT COUNT(*) FROM palpite_pontos_lancamentos WHERE user_id = ANY($1::uuid[])`, []string{team, other}).Scan(&entries)
+	db.QueryRow(ctx, `SELECT COUNT(*) FROM creditos_lancamentos WHERE user_id = ANY($1::uuid[]) AND chave = 'ajuste:pontos_iniciais:' || user_id::text`, []string{team, other}).Scan(&entries)
 	if entries != 1 {
 		t.Fatalf("lançamentos = %d (só o inicial do time)", entries)
 	}
