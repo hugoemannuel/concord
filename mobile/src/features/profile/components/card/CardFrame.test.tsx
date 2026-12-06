@@ -101,3 +101,18 @@ describe('CardFrame: tamanho e toque', () => {
     expect(within(wrapper).getByTestId('skia-canvas', HIDDEN)).toBeOnTheScreen()
   })
 })
+
+// Bug do APK (2026-12-06): no Android a superfície do Skia que cresce fica vazia na parte nova até o próximo
+// desenho, e o fundo/borda do tema não redesenham sozinhos (só o efeito anima). O cartão cresce quando
+// "Cargo / Nível de voz / Membro desde" chegam: o fundo ficava na altura antiga e o resto, preto.
+describe('CardFrame: o cartão mudou de tamanho', () => {
+  it('a camada é recriada com o tamanho novo (canvas novo, não o antigo esticado)', async () => {
+    const look = cardLook({ background: 'gradient', background_colors: ['#bfe9ff', '#e0f7ff'], background_angle: 180 })
+    const { rerender } = await render(<CardFrame look={look} layer="background" width={W} height={H} />)
+    const before = screen.getByTestId('skia-canvas', HIDDEN)
+    await rerender(<CardFrame look={look} layer="background" width={W} height={H * 2} />)
+    const after = screen.getByTestId('skia-canvas', HIDDEN)
+    expect(after).not.toBe(before)
+    expect(background()!.props).toMatchObject({ width: W, height: H * 2 })
+  })
+})
