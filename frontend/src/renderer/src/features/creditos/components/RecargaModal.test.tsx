@@ -91,14 +91,29 @@ describe('RecargaValorStep', () => {
       />
     )
 
-  it('mostra o texto, os quatro valores, "Outro" e o botão', () => {
+  it('mostra o texto, os quatro pacotes (pontos e preço), "Outro" e o botão', () => {
     const html = valor()
     expect(html).toContain(
-      'Escolha quanto quer colocar. Você paga com cartão numa página segura do Stripe.'
+      'Escolha quantos pontos quer comprar. Você paga com cartão numa página segura do Stripe.'
     )
-    expect(valor({ method: 'pix' })).toMatch(/>Escolha quanto quer colocar\.<\/p>/)
-    for (const v of ['R$ 10', 'R$ 25', 'R$ 50', 'R$ 100', 'Outro']) expect(html).toContain(`>${v}<`)
+    expect(valor({ method: 'pix' })).toMatch(/>Escolha quantos pontos quer comprar\.<\/p>/)
+    for (const v of ['10 pontos', '25 pontos', '50 pontos', '100 pontos', 'Outro'])
+      expect(html).toContain(`>${v}<`)
+    for (const v of ['R$ 10,00', 'R$ 25,00', 'R$ 50,00', 'R$ 100,00'])
+      expect(html).toContain(`>${v}<`)
     expect(html).toContain('Continuar para o pagamento')
+  })
+
+  it('o resumo do escolhido: o que recebe e o que paga', () => {
+    expect(valor()).toContain('10 pontos · R$ 10,00')
+    expect(valor({ initialOther: '30' })).toContain('30 pontos · R$ 30,00')
+  })
+
+  it('"Outro" só aceita pontos inteiros (teclado numérico)', () => {
+    const html = valor({ initialOther: '30,50' })
+    expect(html).toContain('inputMode="numeric"')
+    expect(html).toContain('Escolha um número inteiro de 5 a 1.000 pontos.')
+    expect(html).not.toContain('30,5 pontos')
   })
 
   it('Enter continua: é um formulário com o botão de envio', () => {
@@ -109,7 +124,7 @@ describe('RecargaValorStep', () => {
 
   it('"Outro" ilegível mostra o erro da spec', () => {
     const html = valor({ initialOther: 'abc' })
-    expect(html).toContain('Escolha um valor entre R$ 5 e R$ 1.000.')
+    expect(html).toContain('Escolha um número inteiro de 5 a 1.000 pontos.')
   })
 
   it('erro do servidor aparece como alerta', () => {
@@ -120,7 +135,7 @@ describe('RecargaValorStep', () => {
 
   it('conta bloqueada desabilita o envio e diz o motivo', () => {
     const html = valor({ view: { ...view, can_top_up: false, blocked: 'guest' } })
-    expect(html).toContain('Contas de convidado não podem adicionar créditos.')
+    expect(html).toContain('Contas de convidado não podem comprar pontos.')
     expect(html).toMatch(/<button[^>]*type="submit"[^>]*disabled=""/)
   })
 })
@@ -165,7 +180,8 @@ describe('RecargaAguardandoStep', () => {
     )
     const fee =
       'Carteiras e corretoras costumam descontar a taxa de rede do valor enviado. Se a sua faz isso, envie o valor mais a taxa: o que conta é o que chega no endereço.'
-    const short = 'Se chegar menos, entram só os créditos proporcionais ao que chegou.'
+    const short = 'Se chegar menos, entram só os pontos proporcionais ao que chegou.'
+    expect(html).toContain('25 pontos · R$ 25,00')
     expect(html).toContain(fee)
     expect(html).toContain(short)
     expect(html.indexOf(short)).toBeLessThan(html.indexOf('0xABCDEF0123456789'))
@@ -231,7 +247,7 @@ describe('Pix dentro do app', () => {
     expect(html).toMatch(/<img[^>]*src="data:image\/png;base64,iVBORw0KGgo="/)
     expect(html).toContain('00020126580014br.gov.bcb.pix')
     expect(html).toContain('Copiar código')
-    expect(html).toContain('R$ 25,00')
+    expect(html).toContain('25 pontos · R$ 25,00')
     expect(html).toContain('Expira em 29:41')
     expect(html).toContain('Abrir no site do Stripe')
     expect(html).toContain('Assim que o pagamento cair, seu saldo aparece aqui.')
@@ -293,7 +309,7 @@ describe('RecargaStepContent', () => {
   it('o passo recebido anuncia em aria-live', () => {
     const html = renderToStaticMarkup(<RecargaStepContent {...base} step="paid" />)
     expect(html).toMatch(
-      /aria-live="polite"[^>]*>Pagamento recebido\. R\$ 25,00 entraram no seu saldo\./
+      /aria-live="polite"[^>]*>Pagamento recebido\. 25 pontos entraram no seu saldo\./
     )
   })
 
@@ -301,7 +317,7 @@ describe('RecargaStepContent', () => {
     const topUp = { ...base.topUp!, reason: 'partial' as const, credited_cents: 1750 }
     const html = renderToStaticMarkup(<RecargaStepContent {...base} step="paid" topUp={topUp} />)
     expect(html).toMatch(
-      /aria-live="polite"[^>]*>Chegou menos do que o combinado: entraram R\$ 17,50 de R\$ 25,00\./
+      /aria-live="polite"[^>]*>Chegou menos do que o combinado: entraram 17,5 de 25 pontos\./
     )
     expect(html).not.toContain('Pagamento recebido')
   })

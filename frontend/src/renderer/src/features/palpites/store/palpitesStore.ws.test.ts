@@ -200,6 +200,25 @@ describe('eventos do WS', () => {
     expect(st().points?.points).toBe(1005)
   })
 
+  it('palpite:pontos traz o saldo exato', async () => {
+    await st().loadPoints()
+    st().handleWsEvent({ type: 'palpite:pontos', payload: { points: 12, balance_cents: 1250 } })
+    expect(st().points).toMatchObject({ points: 12, balance_cents: 1250 })
+  })
+
+  it('creditos:saldo é o mesmo saldo: os pontos acompanham a compra', async () => {
+    vi.mocked(fetchPoints).mockResolvedValue({ ...points, balance_cents: 100000 })
+    await st().loadPoints()
+    st().handleWsEvent({ type: 'creditos:saldo', payload: { balance_cents: 102550 } })
+    expect(st().points).toMatchObject({ points: 1025, balance_cents: 102550 })
+  })
+
+  it('creditos:saldo de servidor com saldos separados não mexe nos pontos', async () => {
+    await st().loadPoints()
+    st().handleWsEvent({ type: 'creditos:saldo', payload: { balance_cents: 5 } })
+    expect(st().points?.points).toBe(1000)
+  })
+
   it('outros eventos não mexem em nada', () => {
     const before = st()
     st().handleWsEvent({ type: 'message:create', payload: {} })

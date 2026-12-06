@@ -2,6 +2,7 @@ import type { WsEvent } from '../../../shared/api/ws'
 import { useCallNoticeStore } from '../store/callNoticeStore'
 import { useCallSessionStore } from '../store/callSessionStore'
 import { useIncomingCallStore } from '../store/incomingCallStore'
+import { useInviteValidityStore } from '../store/inviteValidityStore'
 import { useParticipantsStore } from '../store/participantsStore'
 import { playSound } from './sounds/soundPlayer'
 import { KNOCK_HANDLERS } from './knockFlow'
@@ -92,6 +93,11 @@ function onMoved(p: MovedPayload, meId: string | null): void {
   session().setMovedTo({ channelId: p.channel_id, name: p.channel_name })
 }
 
+/** Call acabada (todos os cartões de convite viram inválidos) ou convite usado (só os de convidado). */
+function onInviteEnded(p: { call_id?: string; role?: string }): void {
+  if (p.call_id) useInviteValidityStore.getState().markInvalid(p.call_id, p.role === 'invitee' ? 'invitee' : undefined)
+}
+
 const HANDLERS: Record<string, Handler> = {
   'call:invite': onInvite as Handler,
   'call:ring': onRing as Handler,
@@ -104,7 +110,8 @@ const HANDLERS: Record<string, Handler> = {
   'call:busy': onBusy as Handler,
   'call:error': onError as Handler,
   'call:moved': onMoved as Handler,
-  ...(KNOCK_HANDLERS as Record<string, Handler>)
+  ...(KNOCK_HANDLERS as Record<string, Handler>),
+  'call:invite_ended': onInviteEnded as Handler
 }
 
 /** Aplica um evento WS `call:*` às stores. Eventos de outra chamada ou desconhecidos são ignorados. */

@@ -186,3 +186,14 @@ describe('call:ended / call:busy / call:error / call:moved', () => {
     expect(() => ev('call:screen', { call_id: 'c1' })).not.toThrow()
   })
 })
+
+describe('call:invite_ended', () => {
+  it('convite usado derruba só o de convidado; call acabada derruba todos', () => {
+    const { useInviteValidityStore } = jest.requireActual('../store/inviteValidityStore') as typeof import('../store/inviteValidityStore')
+    useInviteValidityStore.setState({ byKey: { 'c9:invitee:m1': 'valid', 'c9:inviter:m2': 'valid' } })
+    ev('call:invite_ended', { call_id: 'c9', role: 'invitee' })
+    expect(useInviteValidityStore.getState().byKey).toEqual({ 'c9:invitee:m1': 'invalid', 'c9:inviter:m2': 'valid' })
+    ev('call:invite_ended', { call_id: 'c9' })
+    expect(useInviteValidityStore.getState().byKey['c9:inviter:m2']).toBe('invalid')
+  })
+})

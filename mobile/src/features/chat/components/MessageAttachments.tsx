@@ -1,12 +1,12 @@
-import { Ionicons } from '@expo/vector-icons'
-import { useEffect, useState } from 'react'
-import { Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native'
-import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
+import { useState } from 'react'
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native'
+import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
 import type { Attachment } from '../api/messages'
 import { useMediaSrc } from '../hooks/useMediaSrc'
-import { fitMedia, formatBytes, splitAttachments } from '../lib/attachments'
+import { fitMedia, splitAttachments } from '../lib/attachments'
 import { AudioPlayer } from './AudioPlayer'
 import { MediaLightbox } from './MediaLightbox'
+import { VideoAttachment } from './VideoAttachment'
 
 // No celular a caixa nunca passa da largura útil da conversa.
 const PHONE_MAX = { width: 280, height: 300 }
@@ -43,32 +43,6 @@ function ImageAttachment({ attachment }: { attachment: Attachment }) {
   )
 }
 
-/** Vídeo e áudio: cartão do arquivo; tocar abre no player do aparelho com o token de mídia. */
-function FileAttachment({ attachment }: { attachment: Attachment }) {
-  const [wanted, setWanted] = useState(0)
-  const { src, failed } = useMediaSrc(attachment.id, wanted > 0)
-  useEffect(() => {
-    if (wanted > 0 && src) void Linking.openURL(src)
-  }, [wanted, src])
-  const video = attachment.kind === 'video'
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${video ? 'Reproduzir' : 'Ouvir'} ${attachment.filename}`}
-      onPress={() => setWanted((n) => n + 1)}
-      style={styles.file}
-    >
-      <Ionicons name={video ? 'play-circle' : 'musical-notes'} size={32} color={colors.textBrand} />
-      <View style={styles.fileText}>
-        <Text style={styles.fileName} numberOfLines={1}>
-          {attachment.filename}
-        </Text>
-        <Text style={styles.fileMeta}>{failed ? 'Não foi possível carregar o arquivo.' : formatBytes(attachment.size_bytes)}</Text>
-      </View>
-    </Pressable>
-  )
-}
-
 /** Anexos de uma mensagem: imagens lado a lado, vídeos um por linha e áudios no tocador (como no desktop). */
 export function MessageAttachments({ attachments }: { attachments: Attachment[] }) {
   const { visual, audios } = splitAttachments(attachments)
@@ -84,11 +58,11 @@ export function MessageAttachments({ attachments }: { attachments: Attachment[] 
         </View>
       ) : null}
       {videos.map((a) => (
-        <FileAttachment key={a.id} attachment={a} />
+        <VideoAttachment key={a.id} attachment={a} />
       ))}
-      {audios.map((a) =>
-        a.kind === 'audio' ? <AudioPlayer key={a.id} attachment={a} /> : <FileAttachment key={a.id} attachment={a} />
-      )}
+      {audios.map((a) => (
+        <AudioPlayer key={a.id} attachment={a} />
+      ))}
     </View>
   )
 }
@@ -98,9 +72,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   media: { maxWidth: '100%', borderRadius: radius.md, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.05)', alignItems: 'center', justifyContent: 'center' },
   fill: { width: '100%', height: '100%' },
-  failed: { color: colors.textMuted, fontSize: fontSize.xs, textAlign: 'center', padding: spacing.sm },
-  file: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: MIN_TOUCH, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.bgSurface, borderWidth: 1, borderColor: colors.borderSubtle, maxWidth: 320 },
-  fileText: { flex: 1 },
-  fileName: { color: colors.textNormal, fontSize: fontSize.sm },
-  fileMeta: { color: colors.textFaint, fontSize: fontSize.xs }
+  failed: { color: colors.textMuted, fontSize: fontSize.xs, textAlign: 'center', padding: spacing.sm }
 })

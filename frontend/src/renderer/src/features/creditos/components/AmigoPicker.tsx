@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import Avatar from '../../../shared/ui/Avatar'
 import Button from '../../../shared/ui/Button'
 import { useFriendStore } from '../../friends/store/friendStore'
-import { friendName, type PickedFriend } from '../lib/transferir'
+import { friendName, type PickedFriend } from '../lib/presente'
 import AmigoList from './AmigoList'
 
 interface Props {

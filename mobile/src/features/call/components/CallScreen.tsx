@@ -15,6 +15,9 @@ import { useSpeakingStore } from '../store/speakingStore'
 import { useUserAudioStore } from '../store/userAudioStore'
 import { CallNotice } from './CallNotice'
 import { JoinRequests } from './JoinRequests'
+import { CallClock } from './CallClock'
+import { TileQuality } from './TileQuality'
+import { CallInviteButton } from './CallInviteButton'
 import { XpBar } from '../../levels/components/XpBar'
 import { useVoiceControlsStore } from '../../voice/store/voiceControlsStore'
 import { MusicPanel } from '../../music/components/MusicPanel'
@@ -84,8 +87,12 @@ export function CallScreen({ onBack, onLeave, onOpenSettings, onToggleShare, onW
           <Text style={styles.name} numberOfLines={1}>
             {name}
           </Text>
-          <Text style={styles.status}>{status}</Text>
+          <View style={styles.statusRow}>
+            <Text style={styles.status}>{status}</Text>
+            <CallClock />
+          </View>
         </View>
+        <CallInviteButton />
         {hasMusic && serverId ? <IconButton icon="musical-notes" label="Tocando agora" onPress={openMusic} /> : null}
       </View>
       <CallNotice onOpenSettings={onOpenSettings} />
@@ -116,7 +123,12 @@ export function CallScreen({ onBack, onLeave, onOpenSettings, onToggleShare, onW
               onWatch={canWatch && item.id !== me?.id && watching !== item.id ? () => onWatch?.(item.id) : undefined}
               localMuted={userAudio[item.id]?.muted ?? false}
               onOpenAudio={item.id === me?.id ? undefined : () => setAudioFor(item)}
-              badge={<SoundPlayBadge userId={item.id} />}
+              badge={
+                <>
+                  <SoundPlayBadge userId={item.id} />
+                  <TileQuality userId={item.id} name={item.id === me?.id ? null : item.display_name} />
+                </>
+              }
             />
           )}
         />
@@ -134,6 +146,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.sm },
   titles: { flex: 1 },
   name: { color: colors.textStrong, fontSize: fontSize.lg, fontWeight: '700' },
+  statusRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm },
   status: { color: colors.textMuted, fontSize: fontSize.sm },
   body: { flex: 1 },
   grid: { padding: spacing.md, gap: spacing.md, flexGrow: 1 },

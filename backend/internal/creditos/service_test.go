@@ -78,6 +78,9 @@ func TestBloqueiosDaConta(t *testing.T) {
 func TestCriarValidaAntesDoProvedor(t *testing.T) {
 	e := newEnv(true, false)
 	me := e.verified("u1")
+	if _, err := e.svc.CreateTopUp(ctx, me, CreateInput{AmountCents: 1050}); !errors.Is(err, ErrInvalidAmount) {
+		t.Fatal("com centavos devia ser recusado")
+	}
 	if _, err := e.svc.CreateTopUp(ctx, me, CreateInput{AmountCents: 499}); !errors.Is(err, ErrInvalidAmount) {
 		t.Fatalf("499: %v", err)
 	}
@@ -149,7 +152,7 @@ func TestCriarEmCripto(t *testing.T) {
 	if _, err := e.svc.CreateTopUp(ctx, me, CreateInput{AmountCents: 10000, Provider: ProviderNowPayments, Coin: "doge"}); !errors.Is(err, ErrInvalidCoin) {
 		t.Fatalf("moeda desconhecida: %v", err)
 	}
-	if _, err := e.svc.CreateTopUp(ctx, me, CreateInput{AmountCents: 5999, Provider: ProviderNowPayments, Coin: "btc"}); !errors.Is(err, ErrBelowMinimum) {
+	if _, err := e.svc.CreateTopUp(ctx, me, CreateInput{AmountCents: 5900, Provider: ProviderNowPayments, Coin: "btc"}); !errors.Is(err, ErrBelowMinimum) {
 		t.Fatalf("abaixo do mínimo: %v", err)
 	}
 	if len(e.store.topUps) != 0 {

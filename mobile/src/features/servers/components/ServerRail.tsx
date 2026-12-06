@@ -67,7 +67,7 @@ export function ServerRail({ servers, selectedId, onSelect, dmUnread = 0, unread
           onPress={() => onSelect(server.id)}
           style={styles.item}
         >
-          <Avatar name={server.name} uri={server.icon_url} size={SIZE} square />
+          <Avatar name={server.name} uri={server.icon_url} size={SIZE} square animated />
           {(unreadServers[server.id] ?? 0) > 0 ? (
             <View style={styles.dot}>
               <UnreadDot />

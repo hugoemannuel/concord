@@ -1,13 +1,15 @@
 import Button from '../../../shared/ui/Button'
 import type { CreditsView } from '../api/creditos'
 import { useRecargaPolling } from '../hooks/useRecargaPolling'
-import { buyBackTo } from '../lib/transferir'
+import { buyBackTo, giftSummary, type PickedFriend } from '../lib/presente'
 import { useCreditosStore, type RecargaStep } from '../store/creditosStore'
 import { RecargaStepContent } from './RecargaModal'
 
 interface Props {
   view: CreditsView
-  /** De volta a "Como você quer enviar?". */
+  friend: PickedFriend
+  amountCents: number
+  /** De volta ao formulário do presente. */
   onBack(): void
   /** Fecha a janela do presente (e esquece a recarga). */
   onClose(): void
@@ -20,15 +22,29 @@ interface Props {
 const canGoBack = (step: RecargaStep): boolean =>
   step === 'method' || step === 'coin' || step === 'waiting'
 
+type CreditosState = ReturnType<typeof useCreditosStore.getState>
+
 /**
- * "Comprar créditos para…": os passos da recarga de presente (pagamento →
- * moeda → aguardando → recebido), com o valor e o amigo já escolhidos.
+ * A compra para o amigo: o resumo (para quem, quantos pontos e quanto
+ * custa) e os passos da recarga de presente (pagamento → moeda → aguardando
+ * → recebido), com os pontos e o amigo já escolhidos. Sem store: o estado
+ * da compra vem em `s`.
  */
-function PresenteCompraStep({ view, onBack, onClose }: Props): React.JSX.Element {
-  const s = useCreditosStore()
-  useRecargaPolling(s.step)
+export function PresenteCompraBody({
+  view,
+  friend,
+  amountCents,
+  onBack,
+  onClose,
+  s
+}: Props & { s: CreditosState }): React.JSX.Element {
   return (
     <div className="flex flex-col gap-4">
+      {s.step !== 'paid' && (
+        <p className="break-words text-ds-sm font-medium tabular-nums text-strong">
+          {giftSummary(amountCents, friend.name)}
+        </p>
+      )}
       <RecargaStepContent
         view={view}
         step={s.step}
@@ -57,6 +73,13 @@ function PresenteCompraStep({ view, onBack, onClose }: Props): React.JSX.Element
       )}
     </div>
   )
+}
+
+/** A compra para o amigo, ligada ao creditosStore (e à consulta da espera). */
+function PresenteCompraStep(props: Props): React.JSX.Element {
+  const s = useCreditosStore()
+  useRecargaPolling(s.step)
+  return <PresenteCompraBody {...props} s={s} />
 }
 
 export default PresenteCompraStep

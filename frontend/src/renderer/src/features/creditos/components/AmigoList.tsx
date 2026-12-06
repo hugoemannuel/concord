@@ -1,7 +1,7 @@
 import Avatar from '../../../shared/ui/Avatar'
 import Input from '../../../shared/ui/Input'
 import { filterPeople } from '../../friends/lib/personFilter'
-import { friendName } from '../lib/transferir'
+import { friendName } from '../lib/presente'
 
 export interface FriendOption {
   id: string

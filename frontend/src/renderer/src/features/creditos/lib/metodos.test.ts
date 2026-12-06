@@ -41,14 +41,16 @@ describe('topUpMethod', () => {
 })
 
 describe('linha de pagamento pendente', () => {
-  it('"{método} · R$ X"', () => {
-    expect(pendingTitle(topUp)).toBe('Pix · R$ 25,00')
-    expect(pendingTitle({ ...topUp, provider: 'stripe', method: 'card' })).toBe('Cartão · R$ 25,00')
+  it('"{método} · N pontos · R$ X"', () => {
+    expect(pendingTitle(topUp)).toBe('Pix · 25 pontos · R$ 25,00')
+    expect(pendingTitle({ ...topUp, provider: 'stripe', method: 'card' })).toBe(
+      'Cartão · 25 pontos · R$ 25,00'
+    )
     expect(pendingTitle({ ...topUp, provider: 'nowpayments', method: 'crypto' })).toBe(
-      'Cripto · R$ 25,00'
+      'Cripto · 25 pontos · R$ 25,00'
     )
     expect(pendingTitle({ ...topUp, provider: 'stripe', method: '' })).toBe(
-      'Pix ou cartão · R$ 25,00'
+      'Pix ou cartão · 25 pontos · R$ 25,00'
     )
   })
 

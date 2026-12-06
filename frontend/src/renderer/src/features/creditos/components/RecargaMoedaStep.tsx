@@ -1,6 +1,7 @@
 import Spinner from '../../../shared/ui/Spinner'
 import type { Coin } from '../api/creditos'
 import { coinLabel, formatBRL } from '../lib/creditos'
+import { pontosEPreco } from '../lib/pontos'
 
 interface Props {
   /** null: ainda carregando. */
@@ -15,6 +16,7 @@ interface Props {
 function RecargaMoedaStep({ coins, amountCents, busy, error, onChoose }: Props): React.JSX.Element {
   return (
     <div className="flex flex-col gap-3">
+      <p className="text-ds-sm font-medium tabular-nums text-strong">{pontosEPreco(amountCents)}</p>
       {coins === null ? (
         <Spinner className="mx-auto my-6" />
       ) : (
