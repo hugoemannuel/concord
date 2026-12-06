@@ -17,7 +17,7 @@ export const SETTINGS_GROUPS: { id: SettingsSection['group']; label: string }[] 
 
 export const SETTINGS_SECTIONS: SettingsSection[] = [
   { id: 'account', label: 'Minha conta', group: 'user' },
-  { id: 'creditos', label: 'Créditos', group: 'user' },
+  { id: 'creditos', label: 'Pontos', group: 'user' },
   { id: 'games', label: 'Contas de jogo', group: 'user' },
   { id: 'profiles', label: 'Perfis', group: 'user' },
   { id: 'privacy', label: 'Privacidade e segurança', group: 'user' },

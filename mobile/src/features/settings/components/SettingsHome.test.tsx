@@ -18,11 +18,11 @@ describe('SettingsHome', () => {
     jest.mocked(fetchRiotAccount).mockResolvedValue({ enabled: false, linked: false, riot_id: '', platform: '', platforms: [] })
   })
 
-  it('Créditos e Contas de jogo só aparecem quando o servidor liga', async () => {
+  it('Pontos e Contas de jogo só aparecem quando o servidor liga', async () => {
     jest.mocked(fetchRiotAccount).mockResolvedValue({ enabled: true, linked: false, riot_id: '', platform: '', platforms: ['br1'] })
     await render(<SettingsHome {...props} />)
     expect(await screen.findByRole('button', { name: 'Contas de jogo' })).toBeOnTheScreen()
-    expect(screen.queryByRole('button', { name: 'Créditos' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Pontos' })).toBeNull()
   })
 
   it('lista as seções por grupo e abre a escolhida', async () => {

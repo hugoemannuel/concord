@@ -4,7 +4,7 @@ import { sectionVisible } from '../../creditos/lib/creditos'
 import { fetchRiotAccount } from '../../riot/api/riot'
 import type { SettingsSectionId } from '../lib/settingsNav'
 
-/** As seções que só aparecem quando o servidor as liga (Créditos e Contas de jogo); escondidas até responder. */
+/** As seções que só aparecem quando o servidor as liga (Pontos e Contas de jogo); escondidas até responder. */
 export function useHiddenSections(): ReadonlySet<SettingsSectionId> {
   const [hidden, setHidden] = useState<ReadonlySet<SettingsSectionId>>(() => new Set(['creditos', 'games']))
   useEffect(() => {

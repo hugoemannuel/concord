@@ -1,8 +1,8 @@
 import { request } from '../../../shared/api/client'
 
-// Créditos no app: só a leitura do saldo e do extrato (a recarga e os presentes ficam no desktop por enquanto).
+// Pontos no app: só a leitura do saldo e do extrato (a compra e os presentes ficam no desktop por enquanto).
 
-export type EntryKind = 'recarga' | 'estorno' | 'estorno_desfeito' | 'disputa' | 'disputa_ganha' | 'gasto' | 'ajuste' | 'transferencia_enviada' | 'transferencia_recebida' | 'presente'
+export type EntryKind = 'recarga' | 'estorno' | 'estorno_desfeito' | 'disputa' | 'disputa_ganha' | 'gasto' | 'ajuste' | 'transferencia_enviada' | 'transferencia_recebida' | 'presente' | 'palpite_aposta' | 'palpite_premio' | 'palpite_devolucao' | 'palpite_excedente'
 
 export interface CreditsPeer {
   id: string

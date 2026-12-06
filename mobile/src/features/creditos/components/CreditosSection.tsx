@@ -3,7 +3,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
 import { Button } from '../../../shared/ui/Button'
 import { ENTRIES_PAGE, fetchCredits, fetchEntries, type CreditsEntry, type CreditsView } from '../api/creditos'
-import { entryDate, entryLabel, formatBRL, signedBRL } from '../lib/creditos'
+import { entryDate, entryLabel, formatPontos, signedPontos } from '../lib/creditos'
 
 function EntryRow({ entry }: { entry: CreditsEntry }) {
   return (
@@ -15,7 +15,7 @@ function EntryRow({ entry }: { entry: CreditsEntry }) {
         {entry.message ? <Text style={styles.message}>{entry.message}</Text> : null}
         <Text style={styles.muted}>{entryDate(entry.created_at)}</Text>
       </View>
-      <Text style={[styles.amount, entry.amount_cents < 0 ? styles.negative : styles.positive]}>{signedBRL(entry.amount_cents)}</Text>
+      <Text style={[styles.amount, entry.amount_cents < 0 ? styles.negative : styles.positive]}>{signedPontos(entry.amount_cents)}</Text>
     </View>
   )
 }
@@ -48,18 +48,18 @@ function useCredits() {
   return { view, entries, done, failed, more }
 }
 
-/** Configurações → Créditos no app: o saldo e o extrato. Recarga e presentes, por enquanto, só no computador. */
+/** Configurações → Pontos no app: o saldo e o extrato. Compra e presentes, por enquanto, só no computador. */
 export function CreditosSection() {
   const { view, entries, done, failed, more } = useCredits()
-  if (failed && !view) return <Text style={styles.muted}>Não foi possível carregar os créditos. Tente de novo em instantes.</Text>
+  if (failed && !view) return <Text style={styles.muted}>Não foi possível carregar os pontos. Tente de novo em instantes.</Text>
   if (!view) return <ActivityIndicator color={colors.textMuted} />
   return (
     <View style={styles.body}>
       <View style={styles.balanceBox}>
         <Text style={styles.muted}>Saldo</Text>
-        <Text style={[styles.balance, view.balance_cents < 0 && styles.negative]}>{formatBRL(view.balance_cents)}</Text>
+        <Text style={[styles.balance, view.balance_cents < 0 && styles.negative]}>{formatPontos(view.balance_cents)}</Text>
       </View>
-      <Text style={styles.muted}>Para adicionar créditos ou enviar presentes, use a Salinha no computador.</Text>
+      <Text style={styles.muted}>Para comprar pontos ou enviar presentes, use a Salinha no computador.</Text>
       <Text style={styles.heading}>Extrato</Text>
       {entries.length === 0 ? (
         <Text style={styles.muted}>Nada por aqui ainda.</Text>
