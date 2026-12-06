@@ -49,3 +49,17 @@ export function acceptOffer(): void {
   store().setOffer(null)
   void startDownload(offer)
 }
+
+export type ManualCheck = 'dev' | 'unavailable' | 'latest' | 'downloading'
+
+/** "Procurar atualização" das Configurações: confere agora (sem o intervalo) e, havendo versão nova, já baixa. */
+export async function checkNow(): Promise<ManualCheck> {
+  if (isDevBuild()) return 'dev'
+  store().markChecked(Date.now())
+  const remote = await fetchUpdateManifest().catch(() => null)
+  if (!remote) return 'unavailable'
+  const installed = installedVersionCode()
+  if (installed !== null && remote.versionCode <= installed) return 'latest'
+  void startDownload(remote)
+  return 'downloading'
+}

@@ -7,6 +7,7 @@ import { ProfilesSection } from './profile/ProfilesSection'
 import { PrivacySection } from './privacy/PrivacySection'
 import { CreditosSection } from '../../creditos/components/CreditosSection'
 import { GameAccountsSection } from '../../riot/components/GameAccountsSection'
+import { AppSettingsSection } from '../../appUpdate/components/AppSettingsSection'
 import { MutedNotifications } from '../../notifications/components/MutedNotifications'
 import { VoiceSettingsSection } from '../../voice/components/VoiceSettingsSection'
 
@@ -29,6 +30,7 @@ export function SettingsSectionScreen({ id, onBack }: { id: string | undefined; 
         {section?.id === 'privacy' ? <PrivacySection /> : null}
         {section?.id === 'voice' ? <VoiceSettingsSection /> : null}
         {section?.id === 'notifications' ? <MutedNotifications /> : null}
+        {section?.id === 'app' ? <AppSettingsSection /> : null}
         {section ? null : <Text style={styles.empty}>Seção não encontrada.</Text>}
       </ScrollView>
     </View>
