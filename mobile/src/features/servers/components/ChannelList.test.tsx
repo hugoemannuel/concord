@@ -57,6 +57,16 @@ describe('ChannelList', () => {
     expect(onJoinVoice).toHaveBeenCalledWith(expect.objectContaining({ id: 'v1' }))
   })
 
+  it('canal de voz: o balão abre o chat dele sem entrar na call', async () => {
+    const onOpenChannel = jest.fn()
+    const onJoinVoice = jest.fn()
+    await render(<ChannelList {...base} channels={channels} onOpenChannel={onOpenChannel} onJoinVoice={onJoinVoice} />)
+    expect(screen.queryByRole('button', { name: 'Chat de geral' })).toBeNull()
+    await fireEvent.press(screen.getByRole('button', { name: 'Chat de sala-1' }))
+    expect(onOpenChannel).toHaveBeenCalledWith(expect.objectContaining({ id: 'v1' }))
+    expect(onJoinVoice).not.toHaveBeenCalled()
+  })
+
   it('mostra embaixo do canal de voz quem está nele', async () => {
     const voice = { muted: false, deafened: false, serverMuted: false, serverDeafened: false }
     const ana = { id: 'u1', username: 'ana', display_name: 'Ana', avatar_url: 'https://cdn/ana.gif', voice }
