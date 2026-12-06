@@ -1,5 +1,6 @@
 import { AudioSession } from '@livekit/react-native'
 import { ConnectionState, DisconnectReason, Room, RoomEvent, Track, type LocalAudioTrack, type LocalVideoTrack, type RemoteParticipant, type RemoteTrackPublication, type VideoTrack } from 'livekit-client'
+import { asCallQuality, type CallQuality } from './connectionQuality'
 import type { CallMedia, MediaConnection } from './callMedia'
 import type { MicProcessing } from './micProcessing'
 import { clearCameraTracks, setCameraTrack } from './livekitCamera'
@@ -73,6 +74,7 @@ export function createLiveKitMedia(): CallMedia {
   const connectionListeners = new Set<(state: MediaConnection, info?: { expected: boolean }) => void>()
   const screenListeners = new Set<(ids: string[]) => void>()
   const peerListeners = new Set<(peers: Record<string, string>) => void>()
+  const qualityListeners = new Set<(userId: string, quality: CallQuality) => void>()
   const cameraListeners = new Set<(ids: string[]) => void>()
   let facing: 'user' | 'environment' = 'user'
   // Configurações > Voz e áudio (voiceProcessingSync manda logo ao abrir o app); sem nada, o padrão do SDK.
@@ -113,6 +115,9 @@ export function createLiveKitMedia(): CallMedia {
     next.on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
       const ids = speakers.map((s) => s.identity)
       speakerListeners.forEach((l) => l(ids))
+    })
+    next.on(RoomEvent.ConnectionQualityChanged, (quality, participant) => {
+      if (participant?.identity) qualityListeners.forEach((l) => l(participant.identity, asCallQuality(quality)))
     })
     next.on(RoomEvent.Reconnecting, () => emitConnection('reconnecting'))
     next.on(RoomEvent.Reconnected, () => emitConnection('connected'))
@@ -233,6 +238,10 @@ export function createLiveKitMedia(): CallMedia {
     onSpeakers(listener) {
       speakerListeners.add(listener)
       return () => speakerListeners.delete(listener)
+    },
+    onQuality(listener) {
+      qualityListeners.add(listener)
+      return () => qualityListeners.delete(listener)
     },
     onPeers(listener) {
       peerListeners.add(listener)

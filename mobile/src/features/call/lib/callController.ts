@@ -4,6 +4,7 @@ import { isInCall, useCallSessionStore } from '../store/callSessionStore'
 import { useIncomingCallStore } from '../store/incomingCallStore'
 import { useParticipantsStore, voiceOf } from '../store/participantsStore'
 import { useCameraStore } from '../store/cameraStore'
+import { useConnectionQualityStore } from '../store/connectionQualityStore'
 import { useScreenShareStore } from '../store/screenShareStore'
 import { useSpeakingStore } from '../store/speakingStore'
 import { useUserAudioStore } from '../store/userAudioStore'
@@ -59,6 +60,7 @@ export function createCallController(deps: ControllerDeps) {
   deps.media.onScreens((ids) => onScreens(ids))
   deps.media.onPeers((peers) => onPeers(peers))
   deps.media.onCameras((ids) => useCameraStore.getState().setCameras(ids))
+  deps.media.onQuality((id, quality) => useConnectionQualityStore.getState().set(id, quality))
   // Volume e silenciar de cada pessoa (só para mim): manda para a mídia só quem mudou.
   useUserAudioStore.subscribe(({ settings }, prev) => {
     for (const [userId, audio] of Object.entries(settings)) {
@@ -141,6 +143,7 @@ export function createCallController(deps: ControllerDeps) {
     useSpeakingStore.getState().reset()
     useScreenShareStore.getState().reset()
     useCameraStore.getState().reset()
+    useConnectionQualityStore.getState().reset()
     if (callId) {
       if (notify) deps.ws.send('call:leave', { call_id: callId })
       deps.ws.unsubscribe(`call:${callId}`)

@@ -1,9 +1,11 @@
+import type { CallQuality } from './connectionQuality'
 import { ApiError } from '../../../shared/api/client'
 import { useCallNoticeStore } from '../store/callNoticeStore'
 import { useCallSessionStore } from '../store/callSessionStore'
 import { useIncomingCallStore } from '../store/incomingCallStore'
 import { useParticipantsStore, voiceOf } from '../store/participantsStore'
 import { useCameraStore } from '../store/cameraStore'
+import { useConnectionQualityStore } from '../store/connectionQualityStore'
 import { useScreenShareStore } from '../store/screenShareStore'
 import { useSpeakingStore } from '../store/speakingStore'
 import { useUserAudioStore } from '../store/userAudioStore'
@@ -23,6 +25,7 @@ function rig(over: Partial<ControllerDeps> = {}) {
   let screens: (ids: string[]) => void = () => {}
   let peers: (p: Record<string, string>) => void = () => {}
   let cameras: (ids: string[]) => void = () => {}
+  let quality: (id: string, q: CallQuality) => void = () => {}
   const media: jest.Mocked<CallMedia> = {
     connect: jest.fn().mockResolvedValue(undefined),
     disconnect: jest.fn().mockResolvedValue(undefined),
@@ -44,6 +47,10 @@ function rig(over: Partial<ControllerDeps> = {}) {
     }),
     onPeers: jest.fn((l) => {
       peers = l
+      return () => {}
+    }),
+    onQuality: jest.fn((l) => {
+      quality = l
       return () => {}
     }),
     onSpeakers: jest.fn((l) => {
@@ -70,7 +77,7 @@ function rig(over: Partial<ControllerDeps> = {}) {
     ensureCameraPermission: jest.fn().mockResolvedValue(true),
     ...over
   }
-  return { deps, media, controller: createCallController(deps), emitConnection: (s: MediaConnection) => connection(s), emitSpeakers: (ids: string[]) => speakers(ids), emitScreens: (ids: string[]) => screens(ids), emitPeers: (p: Record<string, string>) => peers(p), emitCameras: (ids: string[]) => cameras(ids) }
+  return { deps, media, controller: createCallController(deps), emitConnection: (s: MediaConnection) => connection(s), emitSpeakers: (ids: string[]) => speakers(ids), emitScreens: (ids: string[]) => screens(ids), emitPeers: (p: Record<string, string>) => peers(p), emitCameras: (ids: string[]) => cameras(ids), emitQuality: (id: string, q: CallQuality) => quality(id, q) }
 }
 
 beforeEach(() => {
@@ -295,6 +302,15 @@ describe('leave e mídia', () => {
     expect(media.disconnect).toHaveBeenCalled()
     expect(session().phase).toBe('idle')
     expect(useParticipantsStore.getState().people).toEqual([])
+  })
+
+  it('qualidade da conexão vai para a store e zera ao sair', async () => {
+    const { controller, emitQuality } = rig()
+    await controller.joinChannel({ id: 'ch1', name: 'Geral', serverId: 's1' })
+    emitQuality('u1', 'poor')
+    expect(useConnectionQualityStore.getState().byUser).toEqual({ u1: 'poor' })
+    await controller.leave()
+    expect(useConnectionQualityStore.getState().byUser).toEqual({})
   })
 
   it('sair sem chamada não faz nada', async () => {
