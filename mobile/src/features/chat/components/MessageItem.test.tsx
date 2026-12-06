@@ -5,6 +5,7 @@ import { timeText } from '../lib/dayLabel'
 import { MessageItem } from './MessageItem'
 import { MessageRowContext, type MessageRowActions } from './messageRowContext'
 
+jest.mock('../../call/api/callInvites', () => ({ fetchInviteValid: jest.fn().mockResolvedValue(true), openCallInvite: jest.fn() }))
 jest.mock('../store/mediaToken', () => ({ ensureMediaToken: jest.fn().mockResolvedValue('tk'), invalidateMediaToken: jest.fn() }))
 
 const message = (over: Partial<Message> = {}): Message => ({
@@ -58,6 +59,12 @@ describe('MessageItem', () => {
   it('mensagem editada leva o marcador do desktop', async () => {
     await render(<MessageItem item={item({}, message({ edited_at: '2026-10-28T09:10:00Z' }))} timeZone="UTC" />)
     expect(screen.getByText('(editada)')).toBeOnTheScreen()
+  })
+
+  it('convite para a call: o cartão no lugar do texto', async () => {
+    await render(<MessageItem item={item({}, message({ call_invite: { call_id: 'c1', channel_id: 'v1', channel_name: 'Geral' } }))} timeZone="UTC" />)
+    expect(screen.getByText('Geral')).toBeOnTheScreen()
+    expect(screen.queryByText('olá, pessoal')).toBeNull()
   })
 
   it('GIF sem texto: mostra o GIF e nenhum texto', async () => {

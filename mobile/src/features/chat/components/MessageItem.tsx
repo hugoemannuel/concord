@@ -17,6 +17,7 @@ import { ReactionChips } from './ReactionChips'
 import { ReplyReference } from './ReplyReference'
 import { MessageEmbeds } from '../../linkpreview/components/MessageEmbeds'
 import { MessageInviteEmbeds } from '../../servers/components/invite/MessageInviteEmbeds'
+import { CallInviteCard } from '../../call/components/CallInviteCard'
 import { PollCard } from './PollCard'
 import { DisappearingNotice } from '../../disappearing/components/DisappearingNotice'
 import { ExpiryMark } from '../../disappearing/components/ExpiryMark'
@@ -106,7 +107,7 @@ function MessageBody({ message }: { message: GroupedMessage['message'] }) {
   const row = useMessageRow()
   return (
     <ForwardedFrame from={message.forwarded_from}>
-      {message.content.trim() ? (
+      {message.content.trim() && !message.call_invite ? (
         <RichMessageText
           message={message}
           labels={text?.labels}
@@ -118,6 +119,7 @@ function MessageBody({ message }: { message: GroupedMessage['message'] }) {
       <MessageEmbeds message={message} onRemove={row && row.meId === message.author_id ? row.removeEmbeds : undefined} />
       {message.content ? <MessageInviteEmbeds content={message.content} authorId={message.author_id} /> : null}
       <MessagePoll message={message} />
+      <CallInviteCard message={message} />
     </ForwardedFrame>
   )
 }

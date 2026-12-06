@@ -112,6 +112,16 @@ export interface ReactionSummary {
   user_ids: string[]
 }
 
+/** Convite para a call de um canal de voz, postado na DM (o cartão com "Abrir"). */
+export interface CallInvite {
+  call_id: string
+  channel_id: string
+  server_id?: string | null
+  /** Nomes na hora do convite (a validade vem do estado da call). */
+  channel_name?: string
+  server_name?: string
+}
+
 export interface Message {
   id: string
   author_id: string
@@ -143,6 +153,7 @@ export interface Message {
   /** Quando a mensagem some (conversa com mensagens temporárias); ausente = não expira. */
   expires_at?: string | null
   view_once?: ViewOnceMedia | null
+  call_invite?: CallInvite | null
   /** O autor tirou as prévias de link desta mensagem. */
   embeds_suppressed?: boolean
   /** Quando foi fixada no canal; ausente = não fixada. */
