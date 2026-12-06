@@ -14,6 +14,7 @@ import { useParticipantsStore, voiceOf } from '../store/participantsStore'
 import { useSpeakingStore } from '../store/speakingStore'
 import { useUserAudioStore } from '../store/userAudioStore'
 import { CallNotice } from './CallNotice'
+import { JoinRequests } from './JoinRequests'
 import { XpBar } from '../../levels/components/XpBar'
 import { useVoiceControlsStore } from '../../voice/store/voiceControlsStore'
 import { MusicPanel } from '../../music/components/MusicPanel'
@@ -88,6 +89,7 @@ export function CallScreen({ onBack, onLeave, onOpenSettings, onToggleShare, onW
         {hasMusic && serverId ? <IconButton icon="musical-notes" label="Tocando agora" onPress={openMusic} /> : null}
       </View>
       <CallNotice onOpenSettings={onOpenSettings} />
+      <JoinRequests />
       {serverId ? <CastigoCallLayer serverId={serverId} callId={callId} /> : null}
       <XpBar paused={xpPaused} />
       {watching && renderScreen ? (

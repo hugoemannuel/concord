@@ -5,6 +5,7 @@ import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
 import { CallBar } from '../../call/components/CallBar'
 import { CallNotice } from '../../call/components/CallNotice'
+import { KnockBanner } from '../../call/components/KnockBanner'
 import { useVoiceRoster } from '../../call/hooks/useVoiceRoster'
 import { DirectMessages, type OpenConversationArgs } from '../../chat/components/DirectMessages'
 import { railDmsOf, totalUnread } from '../../chat/lib/unreadCounts'
@@ -120,6 +121,7 @@ export function HomeScreen({ onOpenChannel, onOpenConversation, onOpenFriends, o
         </View>
       </View>
       <CallNotice />
+      <KnockBanner />
       <CallBar onOpen={onOpenCall} onLeave={onLeaveCall} />
       <UserPanel onOpenSettings={onOpenSettings} onOpenProfile={onOpenProfile} />
       {dialog === 'menu' && server ? <ServerMenuSheet server={server} onClose={closeDialog} /> : null}

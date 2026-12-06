@@ -4,6 +4,7 @@ import { useCallSessionStore } from '../store/callSessionStore'
 import { useIncomingCallStore } from '../store/incomingCallStore'
 import { useParticipantsStore } from '../store/participantsStore'
 import { playSound } from './sounds/soundPlayer'
+import { KNOCK_HANDLERS } from './knockFlow'
 import type { InvitePayload, MovedPayload, UserPayload, VoicePayload } from './callTypes'
 
 type Handler = (payload: never, meId: string | null) => void
@@ -102,7 +103,8 @@ const HANDLERS: Record<string, Handler> = {
   'call:ended': onEnded as Handler,
   'call:busy': onBusy as Handler,
   'call:error': onError as Handler,
-  'call:moved': onMoved as Handler
+  'call:moved': onMoved as Handler,
+  ...(KNOCK_HANDLERS as Record<string, Handler>)
 }
 
 /** Aplica um evento WS `call:*` às stores. Eventos de outra chamada ou desconhecidos são ignorados. */
