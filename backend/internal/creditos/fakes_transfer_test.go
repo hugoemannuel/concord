@@ -28,34 +28,6 @@ func (f *fakeFriends) AreFriends(_ context.Context, a, b string) (bool, error) {
 	return f.pairs[[2]string{a, b}], f.err
 }
 
-// Transfer: as mesmas regras do Repository (chave por remetente, saldo
-// conferido, os dois lados de uma vez).
-func (f *fakeStore) Transfer(_ context.Context, r TransferRequest) (Transferred, error) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	if r.Cents <= 0 {
-		return Transferred{}, ErrInvalidAmount
-	}
-	if r.From == r.To {
-		return Transferred{}, ErrSameUser
-	}
-	outKey, inKey := transferKeys(r.From, r.Key)
-	for _, e := range f.entries {
-		if e.Key == outKey {
-			if e.AmountCents != -r.Cents || e.CounterpartID != r.To {
-				return Transferred{}, ErrKeyReused
-			}
-			return Transferred{Entry: e, FromBalance: f.balances[r.From], ToBalance: f.balances[r.To], Replayed: true}, nil
-		}
-	}
-	if f.balances[r.From] < int64(r.Cents) {
-		return Transferred{}, ErrInsufficient
-	}
-	out := f.add(Entry{UserID: r.From, Kind: KindTransferOut, AmountCents: -r.Cents, Key: outKey, CounterpartID: r.To, Message: r.Message})
-	in := f.add(Entry{UserID: r.To, Kind: KindTransferIn, AmountCents: r.Cents, Key: inKey, CounterpartID: r.From, Message: r.Message})
-	return Transferred{Entry: f.withPeer(out), Received: f.withPeer(in), FromBalance: f.balances[r.From], ToBalance: f.balances[r.To]}, nil
-}
-
 // add grava um lançamento e soma no saldo (com f.mu tomado).
 func (f *fakeStore) add(e Entry) Entry {
 	f.nextID++
