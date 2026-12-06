@@ -9,6 +9,7 @@ import {
   currentFor,
   defaultQuestion,
   errorMessage,
+  POINTS_NOTE,
   formatPoints,
   hasStakePoints,
   isActive,
@@ -146,16 +147,26 @@ describe('stake', () => {
     expect(parseStake('0')).toBeNull()
   })
 
-  it('stakeError: limites somados ao que já pôs e saldo', () => {
-    const limits = { min: 10, max: 500, balance: 860, already: 0 }
-    expect(stakeError(100, limits)).toBeNull()
-    expect(stakeError(null, limits)).toBe('Escolha de 10 a 500 pontos.')
-    expect(stakeError(5, limits)).toBe('Escolha de 10 a 500 pontos.')
-    expect(stakeError(501, limits)).toBe('Escolha de 10 a 500 pontos.')
-    expect(stakeError(450, { ...limits, already: 100 })).toBe(
-      'Você pode pôr no máximo 500 pontos por palpite.'
+  it('stakeError: só o mínimo e o saldo (sem máximo por palpite)', () => {
+    const limits = { min: 5, balanceCents: 86000 }
+    expect(stakeError(5, limits)).toBeNull()
+    expect(stakeError(860, limits)).toBeNull()
+    expect(stakeError(4, limits)).toBe('O mínimo é 5 pontos por palpite.')
+    expect(stakeError(null, limits)).toBe('Use um número inteiro de pontos.')
+    expect(stakeError(861, limits)).toBe('Você não tem pontos suficientes.')
+    // Saldo com fração (cripto parcial): 10,50 cobre 10, não 11.
+    expect(stakeError(10, { ...limits, balanceCents: 1050 })).toBeNull()
+    expect(stakeError(11, { ...limits, balanceCents: 1050 })).toBe(
+      'Você não tem pontos suficientes.'
     )
-    expect(stakeError(250, { ...limits, balance: 200 })).toBe('Você não tem pontos suficientes.')
+    // Saldo negativo não cobre nada.
+    expect(stakeError(5, { ...limits, balanceCents: -100 })).toBe(
+      'Você não tem pontos suficientes.'
+    )
+  })
+
+  it('stakeError nunca fala de máximo', () => {
+    expect(stakeError(100000, { min: 5, balanceCents: 1e9 })).toBeNull()
   })
 })
 
@@ -301,8 +312,13 @@ describe('reconcileList', () => {
 })
 
 describe('hasStakePoints', () => {
-  it('precisa de pelo menos o mínimo', () => {
-    expect(hasStakePoints({ points: 0, min_stake: 10 })).toBe(false)
+  it('precisa de pelo menos o mínimo, pelo saldo exato', () => {
+    expect(hasStakePoints({ points: 0, balance_cents: 0, min_stake: 5 })).toBe(false)
+    expect(hasStakePoints({ points: 4, balance_cents: 499, min_stake: 5 })).toBe(false)
+    expect(hasStakePoints({ points: 5, balance_cents: 500, min_stake: 5 })).toBe(true)
+    expect(hasStakePoints({ points: -3, balance_cents: -250, min_stake: 5 })).toBe(false)
+  })
+  it('servidor antigo (sem balance_cents): pelos pontos', () => {
     expect(hasStakePoints({ points: 9, min_stake: 10 })).toBe(false)
     expect(hasStakePoints({ points: 10, min_stake: 10 })).toBe(true)
   })
@@ -337,6 +353,13 @@ describe('textos', () => {
       'A partida já está adiantada. Abra o próximo palpite no começo do jogo.'
     )
     expect(errorMessage('insufficient_points')).toBe('Você não tem pontos suficientes.')
+    expect(errorMessage('stake_limit')).toBe('O mínimo é 5 pontos por palpite.')
+  })
+
+  it('o aviso dos pontos', () => {
+    expect(POINTS_NOTE).toBe(
+      'Pontos não valem dinheiro: não podem ser sacados, vendidos nem passados para outra pessoa.'
+    )
     expect(errorMessage('???')).toBe('Não deu para fazer isso agora. Tente de novo em instantes.')
     expect(errorMessage()).toBe('Não deu para fazer isso agora. Tente de novo em instantes.')
   })

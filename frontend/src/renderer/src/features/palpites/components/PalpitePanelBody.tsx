@@ -4,13 +4,9 @@ import { PlusIcon } from '../../../shared/ui/icons'
 import type { Palpite, PalpiteExcess, PalpiteOption, PointsView } from '../api/palpites'
 import { DEFAULT_EXCESS, myOutlook } from '../lib/excedente'
 import { manageActions } from '../lib/gerenciar'
-import {
-  blockedMessage,
-  formatPoints,
-  hasStakePoints,
-  isActive,
-  POINTS_NOTE
-} from '../lib/palpites'
+import { pontosNumero } from '../../creditos/lib/pontos'
+import { blockedMessage, hasStakePoints, isActive, POINTS_NOTE } from '../lib/palpites'
+import { balanceOf } from '../lib/saldo'
 import PalpiteCancelNotice from './PalpiteCancelNotice'
 import PalpiteExcessChoice from './PalpiteExcessChoice'
 import PalpiteHeader from './PalpiteHeader'
@@ -117,7 +113,8 @@ function PalpiteView({
 
 /**
  * Conteúdo do painel (sem store): o palpite da live, ou o convite para abrir
- * um, e embaixo o saldo e o aviso de que pontos não são dinheiro.
+ * um, e embaixo o saldo (o dos pontos comprados) e o aviso de que pontos
+ * não são dinheiro.
  */
 function PalpitePanelBody(props: PanelBodyProps): React.JSX.Element {
   const { palpite, points, error, busy, actions } = props
@@ -145,7 +142,7 @@ function PalpitePanelBody(props: PanelBodyProps): React.JSX.Element {
       {points && (
         <div className="flex flex-col gap-1 border-t border-subtle pt-3">
           <p className="text-ds-sm font-medium tabular-nums text-strong">
-            Seus pontos: {formatPoints(points.points)}
+            Seus pontos: {pontosNumero(balanceOf(points))}
           </p>
           <p className="text-ds-xs text-muted">{POINTS_NOTE}</p>
         </div>
