@@ -2,7 +2,7 @@
 // mobile e na versão web em tela pequena. Porte do settingsNav do desktop, só com o que o app já tem
 // (atalhos, vídeo/fundo de câmera e "Aplicativo" são do desktop e não entram).
 
-export type SettingsSectionId = 'account' | 'profiles' | 'privacy' | 'voice' | 'notifications'
+export type SettingsSectionId = 'account' | 'creditos' | 'games' | 'profiles' | 'privacy' | 'voice' | 'notifications'
 
 export interface SettingsSection {
   id: SettingsSectionId
@@ -17,6 +17,8 @@ export const SETTINGS_GROUPS: { id: SettingsSection['group']; label: string }[] 
 
 export const SETTINGS_SECTIONS: SettingsSection[] = [
   { id: 'account', label: 'Minha conta', group: 'user' },
+  { id: 'creditos', label: 'Créditos', group: 'user' },
+  { id: 'games', label: 'Contas de jogo', group: 'user' },
   { id: 'profiles', label: 'Perfis', group: 'user' },
   { id: 'privacy', label: 'Privacidade e segurança', group: 'user' },
   { id: 'voice', label: 'Voz e áudio', group: 'app' },
@@ -27,7 +29,7 @@ export function findSection(id: string | undefined): SettingsSection | undefined
   return SETTINGS_SECTIONS.find((s) => s.id === id)
 }
 
-/** Seções de cada grupo, na ordem; grupo sem seção não aparece. */
-export function groupedSections(): { id: string; label: string; sections: SettingsSection[] }[] {
-  return SETTINGS_GROUPS.map((g) => ({ ...g, sections: SETTINGS_SECTIONS.filter((s) => s.group === g.id) })).filter((g) => g.sections.length > 0)
+/** Seções de cada grupo, na ordem (sem as escondidas); grupo sem seção não aparece. */
+export function groupedSections(hidden: ReadonlySet<SettingsSectionId> = new Set()): { id: string; label: string; sections: SettingsSection[] }[] {
+  return SETTINGS_GROUPS.map((g) => ({ ...g, sections: SETTINGS_SECTIONS.filter((s) => s.group === g.id && !hidden.has(s.id)) })).filter((g) => g.sections.length > 0)
 }

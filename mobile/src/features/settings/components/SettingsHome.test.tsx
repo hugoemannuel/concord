@@ -3,6 +3,10 @@ import { useAuthStore } from '../../auth/store/authStore'
 import { SettingsHome } from './SettingsHome'
 
 jest.mock('../../auth/lib/secureTokens')
+jest.mock('../../creditos/api/creditos', () => ({ fetchCredits: jest.fn() }))
+jest.mock('../../riot/api/riot', () => ({ fetchRiotAccount: jest.fn() }))
+import { fetchCredits } from '../../creditos/api/creditos'
+import { fetchRiotAccount } from '../../riot/api/riot'
 
 const user = { id: 'u1', username: 'ana', display_name: 'Ana', email: 'a@b.co' }
 const props = { onBack: () => {}, onOpenSection: () => {} }
@@ -10,6 +14,15 @@ const props = { onBack: () => {}, onOpenSection: () => {} }
 describe('SettingsHome', () => {
   beforeEach(() => {
     useAuthStore.setState({ ...useAuthStore.getInitialState(), status: 'signedIn', accessToken: 'a', refreshToken: 'r', user })
+    jest.mocked(fetchCredits).mockResolvedValue({ enabled: false, balance_cents: 0, entries: [] })
+    jest.mocked(fetchRiotAccount).mockResolvedValue({ enabled: false, linked: false, riot_id: '', platform: '', platforms: [] })
+  })
+
+  it('Créditos e Contas de jogo só aparecem quando o servidor liga', async () => {
+    jest.mocked(fetchRiotAccount).mockResolvedValue({ enabled: true, linked: false, riot_id: '', platform: '', platforms: ['br1'] })
+    await render(<SettingsHome {...props} />)
+    expect(await screen.findByRole('button', { name: 'Contas de jogo' })).toBeOnTheScreen()
+    expect(screen.queryByRole('button', { name: 'Créditos' })).toBeNull()
   })
 
   it('lista as seções por grupo e abre a escolhida', async () => {
