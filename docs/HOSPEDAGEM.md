@@ -1489,6 +1489,11 @@ vendem e não passam para outra pessoa.
   depois do login), como `ajuste` no razão único com a chave
   `ajuste:pontos_iniciais:<id>`. Quem já tinha ganhado antes da mudança não
   ganha de novo. Mudar a lista vale no próximo reinício.
+- **Não volte para um binário anterior à migration 000238.** O `.down.sql`
+  não devolve os pontos às tabelas antigas: com o binário antigo de volta, o
+  time veria o saldo antigo de pontos e o mesmo valor ainda no saldo único
+  (contado duas vezes). Se algo der errado depois do deploy, corrija para a
+  frente.
 - **Migration 000238 (a mudança para um saldo só):** o saldo antigo de pontos
   de cada pessoa (`palpite_pontos_saldos`) entra no razão único em dois
   ajustes com chave por pessoa: os iniciais que ela já tinha ganhado

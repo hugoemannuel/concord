@@ -56,7 +56,9 @@ Opção 3:
 - Estorno ou disputa depois de o ponto ir para um palpite deixa o saldo negativo, e quem está
   negativo não palpita; o palpite em andamento segue e paga normalmente.
 - O saldo pode ter fração só pela cripto que chega a menos; o campo `points` dos apps antigos é
-  o saldo arredondado para baixo, e `balance_cents` é o exato.
+  o saldo arredondado para baixo, e `balance_cents` é o exato. Como só se compra e só se palpita
+  em pontos inteiros, essa fração fica parada no saldo (não se arredonda porque é dinheiro que
+  entrou).
 - A política da Riot ("no gambling") e a lei de jogos continuam pedindo que pontos não tenham
   saída para dinheiro; o texto dos termos diz isso.
 

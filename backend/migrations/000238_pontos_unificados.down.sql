@@ -1,3 +1,6 @@
+-- ATENÇÃO: não use para voltar a um binário anterior. Os pontos antigos
+-- continuam nas tabelas palpite_pontos_* e também já estão no razão único:
+-- o binário antigo contaria os dois (docs/HOSPEDAGEM.md, seção Créditos).
 -- Volta o esquema de antes. Os lançamentos dos palpites e os ajustes do saldo
 -- antigo ficam no razão (apagar mudaria os saldos), e os pontos não voltam
 -- para as tabelas antigas: NOT VALID só confere as linhas novas.
