@@ -20,3 +20,16 @@ export function updateProfile(fields: ProfileFields): Promise<User> {
 export function setMyStatus(status: ChosenStatus): Promise<User> {
   return request<User>('/users/me/status', { method: 'PUT', body: JSON.stringify({ status }) })
 }
+
+/** Quem pode mandar pedido de amizade (Privacidade e segurança). */
+export type FriendRequestPolicy = 'everyone' | 'mutual_friends' | 'mutual_servers' | 'nobody'
+
+export interface Privacy {
+  friend_request_policy: FriendRequestPolicy
+  /** Membros de servidores em comum (sem amizade) podem mandar DM. */
+  allow_server_dms: boolean
+}
+
+export const getPrivacy = (): Promise<Privacy> => request<Privacy>('/users/me/privacy')
+
+export const updatePrivacy = (privacy: Privacy): Promise<Privacy> => request<Privacy>('/users/me/privacy', { method: 'PUT', body: JSON.stringify(privacy) })

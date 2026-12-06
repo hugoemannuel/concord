@@ -49,4 +49,10 @@ describe('UserPanel', () => {
     await render(<UserPanel onOpenSettings={() => {}} />)
     expect(screen.getByRole('button', { name: 'Configurações' })).toBeOnTheScreen()
   })
+
+  it('a minha foto em GIF anima no painel de baixo (como no desktop)', async () => {
+    useAuthStore.setState({ user: { ...user, avatar_url: '/avatars/a_ana.gif' } })
+    await render(<UserPanel onOpenSettings={() => {}} />)
+    expect(screen.getByLabelText('Foto de Ana Mobile').props.source.uri).toMatch(/a_ana\.gif$/)
+  })
 })
