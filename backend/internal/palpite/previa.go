@@ -11,7 +11,7 @@ func (s *Service) Visible(userID string) bool {
 
 // hiddenPoints: GET /palpites/pontos de quem está fora (sem os iniciais).
 func hiddenPoints() PointsView {
-	return PointsView{MinStake: MinStake, MaxStake: MaxStake, Windows: Windows}
+	return PointsView{MinStake: MinStake, MaxStake: CompatMaxStake, NoMaxStake: true, Windows: Windows}
 }
 
 // hiddenList: GET /calls/:id/palpites de quem está fora (listas vazias).
