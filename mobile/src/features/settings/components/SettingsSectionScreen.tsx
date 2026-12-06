@@ -4,6 +4,7 @@ import { IconButton } from '../../../shared/ui/IconButton'
 import { findSection } from '../lib/settingsNav'
 import { MyAccountSection } from './account/MyAccountSection'
 import { ProfilesSection } from './profile/ProfilesSection'
+import { PrivacySection } from './privacy/PrivacySection'
 import { MutedNotifications } from '../../notifications/components/MutedNotifications'
 import { VoiceSettingsSection } from '../../voice/components/VoiceSettingsSection'
 
@@ -21,6 +22,7 @@ export function SettingsSectionScreen({ id, onBack }: { id: string | undefined; 
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {section?.id === 'account' ? <MyAccountSection /> : null}
         {section?.id === 'profiles' ? <ProfilesSection /> : null}
+        {section?.id === 'privacy' ? <PrivacySection /> : null}
         {section?.id === 'voice' ? <VoiceSettingsSection /> : null}
         {section?.id === 'notifications' ? <MutedNotifications /> : null}
         {section ? null : <Text style={styles.empty}>Seção não encontrada.</Text>}
