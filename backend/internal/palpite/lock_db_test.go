@@ -52,7 +52,7 @@ func mustResolve(t *testing.T, repo *Repository, id, winner string, now time.Tim
 func TestLockQuinhentosContraCemDB(t *testing.T) {
 	db := openDB(t)
 	ctx := context.Background()
-	repo := NewRepository(db)
+	repo := newRepo(db)
 	now := time.Now().UTC().Truncate(time.Millisecond)
 	sharer := newDBUser(t, db)
 
@@ -60,7 +60,7 @@ func TestLockQuinhentosContraCemDB(t *testing.T) {
 		p := newDBPalpite(t, db, repo, sharer, sharer, now)
 		eu, ela := dbBettor(t, db, repo, p, OptionA, 500, "", now), dbBettor(t, db, repo, p, OptionB, 100, "", now)
 		res := mustLock(t, repo, p.ID, now)
-		if len(res.Balances) != 1 || res.Balances[eu] != 400 {
+		if len(res.Balances) != 1 || res.Balances[eu] != 400*CentsPerPoint {
 			t.Fatalf("saldos da trava = %+v", res.Balances)
 		}
 		if pts, back, _ := betRow(t, db, p.ID, eu); pts != 100 || back != 400 {
@@ -68,8 +68,8 @@ func TestLockQuinhentosContraCemDB(t *testing.T) {
 		}
 		var kind string
 		var amount int
-		db.QueryRow(ctx, `SELECT tipo, pontos FROM palpite_pontos_lancamentos WHERE chave = $1`, "excedente:"+p.ID+":"+eu).Scan(&kind, &amount)
-		if kind != "excedente" || amount != 400 {
+		db.QueryRow(ctx, `SELECT tipo, valor_centavos / 100 FROM creditos_lancamentos WHERE chave = $1`, "palpite_excedente:"+p.ID+":"+eu).Scan(&kind, &amount)
+		if kind != "palpite_excedente" || amount != 400 {
 			t.Fatalf("lançamento = %q %d", kind, amount)
 		}
 		got, _ := repo.Get(ctx, p.ID)
@@ -118,7 +118,7 @@ func TestLockQuinhentosContraCemDB(t *testing.T) {
 	t.Run("ao contrário: o b é o pesado", func(t *testing.T) {
 		p := newDBPalpite(t, db, repo, sharer, sharer, now)
 		eu, ela := dbBettor(t, db, repo, p, OptionA, 100, "", now), dbBettor(t, db, repo, p, OptionB, 500, "", now)
-		if res := mustLock(t, repo, p.ID, now); res.Balances[ela] != 400 || len(res.Balances) != 1 {
+		if res := mustLock(t, repo, p.ID, now); res.Balances[ela] != 400*CentsPerPoint || len(res.Balances) != 1 {
 			t.Fatalf("trava = %+v", res)
 		}
 		mustResolve(t, repo, p.ID, OptionA, now)
@@ -131,7 +131,7 @@ func TestLockQuinhentosContraCemDB(t *testing.T) {
 func TestLockEscolhasMisturadasDB(t *testing.T) {
 	db := openDB(t)
 	ctx := context.Background()
-	repo := NewRepository(db)
+	repo := newRepo(db)
 	now := time.Now().UTC().Truncate(time.Millisecond)
 	sharer := newDBUser(t, db)
 	p := newDBPalpite(t, db, repo, sharer, sharer, now)
@@ -142,7 +142,7 @@ func TestLockEscolhasMisturadasDB(t *testing.T) {
 	b2 := dbBettor(t, db, repo, p, OptionB, 30, "", now)
 	res := mustLock(t, repo, p.ID, now)
 	// H = 533, L = 100: a2 fica 37 (voltam 163), a3 fica 6 (voltam 27).
-	if len(res.Balances) != 2 || res.Balances[a2] != 163 || res.Balances[a3] != 27 {
+	if len(res.Balances) != 2 || res.Balances[a2] != 163*CentsPerPoint || res.Balances[a3] != 27*CentsPerPoint {
 		t.Fatalf("trava = %+v", res.Balances)
 	}
 	for u, want := range map[string]int{a1: 300, a2: 37, a3: 6, b1: 70, b2: 30} {
@@ -154,9 +154,10 @@ func TestLockEscolhasMisturadasDB(t *testing.T) {
 	if got.TotalA != 343 || got.TotalB != 100 || got.CountA != 3 || got.CountB != 2 {
 		t.Fatalf("totais = %+v", got)
 	}
-	// O pagamento é o mesmo de sempre sobre o que ficou: bolo 443.
+	// O pagamento é o mesmo de sempre sobre o que ficou: bolo 443 (387,46,
+	// 47,79 e 7,75: os 2 pontos do arredondamento vão para a2 e a3).
 	mustResolve(t, repo, p.ID, OptionA, now)
-	for u, want := range map[string]int64{a1: 443 * 300 / 343, a2: 163 + 443*37/343, a3: 27 + 443*6/343, b1: 0, b2: 0} {
+	for u, want := range map[string]int64{a1: 387, a2: 163 + 48, a3: 27 + 8, b1: 0, b2: 0} {
 		if b := balanceOf(t, repo, u); b != want {
 			t.Fatalf("%s = %d, quer %d", u, b, want)
 		}
@@ -166,14 +167,14 @@ func TestLockEscolhasMisturadasDB(t *testing.T) {
 func TestLockOutroLadoVazioELadosIguaisDB(t *testing.T) {
 	db := openDB(t)
 	ctx := context.Background()
-	repo := NewRepository(db)
+	repo := newRepo(db)
 	now := time.Now().UTC().Truncate(time.Millisecond)
 	sharer := newDBUser(t, db)
 
 	t.Run("ninguém do outro lado: quem retira sai com tudo", func(t *testing.T) {
 		p := newDBPalpite(t, db, repo, sharer, sharer, now)
 		out, stays := dbBettor(t, db, repo, p, OptionA, 120, "", now), dbBettor(t, db, repo, p, OptionA, 80, ExcessKeep, now)
-		if res := mustLock(t, repo, p.ID, now); res.Balances[out] != 120 || len(res.Balances) != 1 {
+		if res := mustLock(t, repo, p.ID, now); res.Balances[out] != 120*CentsPerPoint || len(res.Balances) != 1 {
 			t.Fatalf("trava = %+v", res)
 		}
 		if pts, back, _ := betRow(t, db, p.ID, out); pts != 0 || back != 120 {
@@ -228,7 +229,7 @@ func TestLockOutroLadoVazioELadosIguaisDB(t *testing.T) {
 func TestEscolhaDoExcessoDB(t *testing.T) {
 	db := openDB(t)
 	ctx := context.Background()
-	repo := NewRepository(db)
+	repo := newRepo(db)
 	now := time.Now().UTC().Truncate(time.Millisecond)
 	sharer := newDBUser(t, db)
 	p := newDBPalpite(t, db, repo, sharer, sharer, now)

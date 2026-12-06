@@ -12,13 +12,17 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// Repository guarda os palpites (palpites, palpite_apostas) e o razão de
-// pontos (points.go e settle.go).
+// Repository guarda os palpites (palpites, palpite_apostas) e move os
+// pontos pela carteira (Wallet: o razão único, na mesma transação; points.go,
+// lock.go e settle.go).
 type Repository struct {
-	db *pgxpool.Pool
+	db     *pgxpool.Pool
+	wallet Wallet
 }
 
-func NewRepository(db *pgxpool.Pool) *Repository { return &Repository{db: db} }
+func NewRepository(db *pgxpool.Pool, wallet Wallet) *Repository {
+	return &Repository{db: db, wallet: wallet}
+}
 
 const uniqueViolation = "23505"
 
@@ -42,7 +46,7 @@ func (r *Repository) Create(ctx context.Context, p Palpite) error {
 const palpiteSelect = `
 	SELECT p.id::text, p.call_id::text, COALESCE(p.sharer_id::text, ''), COALESCE(p.opener_id::text, ''),
 		p.pergunta, p.opcao_a, p.opcao_b, p.modo, p.status, p.vencedora, p.fecha_em, p.criado_em,
-		COALESCE(SUM(a.pontos) FILTER (WHERE a.opcao = 'a'), 0), COALESCE(SUM(a.pontos) FILTER (WHERE a.opcao = 'b'), 0),
+		COALESCE(SUM(a.pontos) FILTER (WHERE a.opcao = 'a'), 0)::bigint, COALESCE(SUM(a.pontos) FILTER (WHERE a.opcao = 'b'), 0)::bigint,
 		COUNT(a.user_id) FILTER (WHERE a.opcao = 'a' AND a.pontos > 0), COUNT(a.user_id) FILTER (WHERE a.opcao = 'b' AND a.pontos > 0),
 		p.travado_em, p.resolvido_em, p.live_acabou_em, p.riot_conta, p.riot_puuid, p.riot_plataforma,
 		p.riot_partida, p.riot_inicio, p.riot_conferido_em, p.riot_espera_ate, p.riot_espera_seg
@@ -95,13 +99,11 @@ func (r *Repository) list(ctx context.Context, sql string, args ...any) ([]Palpi
 
 // MyBets: a aposta da pessoa em cada um destes palpites, com a escolha do
 // excesso, o que voltou na trava e o que ela já recebeu de volta no fim
-// (prêmio ou devolução). Kept e Returned são os de depois da trava (aberto,
+// (prêmio ou devolução, gravado em pago). Kept e Returned são os de depois da trava (aberto,
 // o serviço refaz com os totais de agora).
 func (r *Repository) MyBets(ctx context.Context, userID string, ids []string) (map[string]MyBet, error) {
 	rows, err := r.db.Query(ctx, `
-		SELECT a.palpite_id::text, a.opcao, a.pontos, a.manter, a.devolvido, COALESCE((
-			SELECT SUM(l.pontos) FROM palpite_pontos_lancamentos l
-			WHERE l.user_id = a.user_id AND l.palpite_id = a.palpite_id AND l.tipo IN ('premio', 'devolucao')), 0)
+		SELECT a.palpite_id::text, a.opcao, a.pontos, a.manter, a.devolvido, a.pago
 		FROM palpite_apostas a WHERE a.user_id = $1 AND a.palpite_id = ANY($2::uuid[])`, userID, ids)
 	if err != nil {
 		return nil, err

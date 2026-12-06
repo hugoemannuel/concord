@@ -89,7 +89,7 @@ describe('presentesStore', () => {
     expect(st().gifts).toEqual([])
   })
 
-  it('"Ver meus créditos": marca como vistos e abre Configurações → Créditos', async () => {
+  it('"Ver meus pontos": marca como vistos e abre Configurações → Pontos', async () => {
     useSettingsStore.setState({ open: false, section: 'account', dirty: false })
     vi.mocked(fetchUnseenGifts).mockResolvedValue([gift(1)])
     await st().load()

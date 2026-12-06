@@ -73,8 +73,11 @@ func TestWireCreditosEmPreviaDoTime(t *testing.T) {
 		t.Fatalf("extrato fora do time = %d %v", code, out)
 	}
 	body := `{"to_user_id":"` + other + `","amount_cents":300,"key":"chave-previa-1"}`
-	if code, out := hit(team, http.MethodPost, "/api/creditos/transferencias", body); code != 409 || out["code"] != "recipient_not_eligible" {
-		t.Fatalf("transferir para fora do time = %d %v", code, out)
+	if code, out := hit(team, http.MethodPost, "/api/creditos/transferencias", body); code != 410 || out["code"] != "transfer_disabled" {
+		t.Fatalf("transferir (recusa sempre) = %d %v", code, out)
+	}
+	if code, out := hit(other, http.MethodPost, "/api/creditos/transferencias", body); code != 404 || out["code"] != "disabled" {
+		t.Fatalf("transferir fora do time = %d %v", code, out)
 	}
 }
 
@@ -100,7 +103,12 @@ func TestWirePalpitesERiotEmPreviaDoTime(t *testing.T) {
 	if code, v := hit(team, http.MethodGet, "/api/palpites/pontos", ""); code != 200 || v["enabled"] != true || v["points"] != float64(1000) {
 		t.Fatalf("pontos do time = %d %v", code, v)
 	}
-	if code, v := hit(other, http.MethodGet, "/api/palpites/pontos", ""); code != 200 || v["enabled"] != false || v["points"] != float64(0) {
+	// Quem está fora tem pontos comprados, mas o saldo único não aparece
+	// nos palpites.
+	if _, err := db.Exec(ctx, `INSERT INTO creditos_saldos (user_id, saldo_centavos) VALUES ($1, 5000)`, other); err != nil {
+		t.Fatal(err)
+	}
+	if code, v := hit(other, http.MethodGet, "/api/palpites/pontos", ""); code != 200 || v["enabled"] != false || v["points"] != float64(0) || v["balance_cents"] != float64(0) {
 		t.Fatalf("pontos fora do time = %d %v", code, v)
 	}
 	callID := uuid.NewString()
@@ -123,7 +131,7 @@ func TestWirePalpitesERiotEmPreviaDoTime(t *testing.T) {
 		t.Fatalf("vincular fora do time = %d %v", code, out)
 	}
 	var entries int
-	db.QueryRow(ctx, `SELECT COUNT(*) FROM palpite_pontos_lancamentos WHERE user_id = $1`, other).Scan(&entries)
+	db.QueryRow(ctx, `SELECT COUNT(*) FROM creditos_lancamentos WHERE user_id = $1`, other).Scan(&entries)
 	if entries != 0 {
 		t.Fatalf("fora do time ganhou lançamento: %d", entries)
 	}

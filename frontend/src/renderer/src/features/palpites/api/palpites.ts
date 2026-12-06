@@ -1,8 +1,9 @@
 import { request } from '../../../shared/api/client'
 
 /**
- * Backend: internal/palpite (docs/adr/0081). Pontos de palpite não valem
- * dinheiro e não têm ligação nenhuma com os créditos.
+ * Backend: internal/palpite (docs/adr/0081). Os pontos dos palpites são os
+ * pontos comprados (R$ 1 = 1 ponto): um saldo só, guardado em centavos no
+ * internal/creditos. Não valem dinheiro: não se sacam nem se passam adiante.
  */
 export type PalpiteStatus = 'open' | 'locked' | 'resolved' | 'cancelled'
 export type PalpiteMode = 'manual' | 'lol'
@@ -94,9 +95,15 @@ export interface Palpite {
 export interface PointsView {
   /** A pessoa vê os palpites (false fora da prévia do time). */
   enabled: boolean
+  /** Os pontos inteiros (floor do saldo; o que apps antigos leem). */
   points: number
+  /** O saldo exato em centavos (pode ter fração e ser negativo); ausente em servidor antigo. */
+  balance_cents?: number
   min_stake: number
+  /** Número de compatibilidade: o app não usa (não há máximo por palpite). */
   max_stake: number
+  /** true: sem máximo por palpite (ausente em servidor antigo). */
+  no_max_stake?: boolean
   /** Janelas aceitas, em segundos. */
   windows: number[]
   can_play: boolean

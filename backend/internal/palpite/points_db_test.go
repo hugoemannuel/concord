@@ -10,10 +10,11 @@ import (
 	"github.com/google/uuid"
 )
 
+// Os 1.000 iniciais entram uma vez, como ajuste no razão único.
 func TestGrantInitialUmaVezDB(t *testing.T) {
 	db := openDB(t)
 	ctx := context.Background()
-	repo := NewRepository(db)
+	repo := newRepo(db)
 	me := newDBUser(t, db)
 	if ok, err := repo.GrantInitial(ctx, me); err != nil || !ok {
 		t.Fatalf("inicial = %v, %v", ok, err)
@@ -24,34 +25,46 @@ func TestGrantInitialUmaVezDB(t *testing.T) {
 	if b := balanceOf(t, repo, me); b != InitialPoints {
 		t.Fatalf("saldo = %d", b)
 	}
+	var kind string
+	var cents int64
+	db.QueryRow(ctx, `SELECT tipo, valor_centavos FROM creditos_lancamentos WHERE chave = $1`, "ajuste:pontos_iniciais:"+me).Scan(&kind, &cents)
+	if kind != "ajuste" || cents != InitialPoints*CentsPerPoint {
+		t.Fatalf("lançamento = %s %d", kind, cents)
+	}
 }
 
 func TestStakeDB(t *testing.T) {
 	db := openDB(t)
 	ctx := context.Background()
-	repo := NewRepository(db)
+	repo := newRepo(db)
 	now := time.Now().UTC().Truncate(time.Millisecond)
 	sharer, me := newDBUser(t, db), newDBUser(t, db)
 	setPoints(t, db, me, 600)
 	p := newDBPalpite(t, db, repo, sharer, sharer, now)
 
-	if _, err := repo.Stake(ctx, p.ID, me, StakeInput{Option: OptionA, Points: 5}, now); !errors.Is(err, ErrStakeLimit) {
-		t.Fatalf("5 pontos: %v", err)
+	if _, err := repo.Stake(ctx, p.ID, me, StakeInput{Option: OptionA, Points: MinStake - 1}, now); !errors.Is(err, ErrStakeLimit) {
+		t.Fatalf("abaixo do mínimo: %v", err)
 	}
-	if bal, err := repo.Stake(ctx, p.ID, me, StakeInput{Option: OptionA, Points: 100}, now); err != nil || bal != 500 {
+	if bal, err := repo.Stake(ctx, p.ID, me, StakeInput{Option: OptionA, Points: 100}, now); err != nil || bal != 500*CentsPerPoint {
 		t.Fatalf("100 = %d, %v", bal, err)
 	}
-	if bal, err := repo.Stake(ctx, p.ID, me, StakeInput{Option: OptionA, Points: 5}, now); err != nil || bal != 495 {
+	if bal, err := repo.Stake(ctx, p.ID, me, StakeInput{Option: OptionA, Points: 5}, now); err != nil || bal != 495*CentsPerPoint {
 		t.Fatalf("aumentar 5 = %d, %v", bal, err)
+	}
+	if _, err := repo.Stake(ctx, p.ID, me, StakeInput{Option: OptionA, Points: MinStake - 1}, now); !errors.Is(err, ErrStakeLimit) {
+		t.Fatalf("aumentar abaixo do mínimo: %v", err)
 	}
 	if _, err := repo.Stake(ctx, p.ID, me, StakeInput{Option: OptionB, Points: 50}, now); !errors.Is(err, ErrWrongSide) {
 		t.Fatalf("trocar de lado: %v", err)
 	}
-	if _, err := repo.Stake(ctx, p.ID, me, StakeInput{Option: OptionA, Points: 400}, now); !errors.Is(err, ErrStakeLimit) {
-		t.Fatalf("passar de 500 somado: %v", err)
+	if _, err := repo.Stake(ctx, p.ID, me, StakeInput{Option: OptionA, Points: 496}, now); !errors.Is(err, ErrInsufficientPoints) {
+		t.Fatalf("acima do saldo: %v", err)
 	}
 	if _, err := repo.Stake(ctx, p.ID, me, StakeInput{Option: OptionA, Points: 0}, now); !errors.Is(err, ErrStakeLimit) {
 		t.Fatalf("zero: %v", err)
+	}
+	if _, err := repo.Stake(ctx, p.ID, me, StakeInput{Option: OptionA, Points: maxPoints + 1}, now); !errors.Is(err, ErrInsufficientPoints) {
+		t.Fatalf("estouro em centavos: %v", err)
 	}
 	got, _ := repo.Get(ctx, p.ID)
 	if got.TotalA != 105 || got.CountA != 1 || got.TotalB != 0 || got.CountB != 0 {
@@ -87,7 +100,7 @@ func TestStakeDB(t *testing.T) {
 func TestStakeConcorrenteNoLimiteDB(t *testing.T) {
 	db := openDB(t)
 	ctx := context.Background()
-	repo := NewRepository(db)
+	repo := newRepo(db)
 	now := time.Now().UTC().Truncate(time.Millisecond)
 	sharer := newDBUser(t, db)
 
@@ -161,7 +174,7 @@ func TestStakeConcorrenteNoLimiteDB(t *testing.T) {
 func TestSettleDB(t *testing.T) {
 	db := openDB(t)
 	ctx := context.Background()
-	repo := NewRepository(db)
+	repo := newRepo(db)
 	now := time.Now().UTC().Truncate(time.Millisecond)
 	sharer := newDBUser(t, db)
 
@@ -183,7 +196,9 @@ func TestSettleDB(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if res.Balances[a1] != 133 || res.Balances[a2] != 267 || balanceOf(t, repo, b1) != 0 {
+		// 401 × 100 ÷ 300 = 133,67 e 401 × 200 ÷ 300 = 267,33: o ponto que
+		// sobra do arredondamento vai para a maior fração (a1).
+		if res.Balances[a1] != 134*CentsPerPoint || res.Balances[a2] != 267*CentsPerPoint || balanceOf(t, repo, b1) != 0 {
 			t.Fatalf("settle = %+v", res)
 		}
 		if _, ok := res.Balances[b1]; ok {
@@ -200,7 +215,7 @@ func TestSettleDB(t *testing.T) {
 		if _, err := repo.Settle(ctx, p.ID, StatusLocked, StatusResolved, OptionA, now); !errors.Is(err, ErrStale) {
 			t.Fatalf("de novo: %v", err)
 		}
-		if balanceOf(t, repo, a1) != 133 {
+		if balanceOf(t, repo, a1) != 134 {
 			t.Fatal("pagou duas vezes")
 		}
 	})

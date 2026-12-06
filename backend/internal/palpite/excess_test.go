@@ -131,3 +131,17 @@ func TestParseExcess(t *testing.T) {
 }
 
 func ptr[T any](v T) *T { return &v }
+
+// Sem teto por palpite: o excesso de apostas enormes (pontos × L passa de
+// 64 bits) sai certo e conserva o total.
+func TestReturnsApostaEnormeSemEstouro(t *testing.T) {
+	const heavy, light = 4_000_000_000_000_000, 3_000_000_000_000_000
+	bets := []Bet{{UserID: "eu", Option: OptionA, Points: heavy}, {UserID: "ela", Option: OptionB, Points: light}}
+	got := Returns(bets)
+	if got["eu"] != heavy-light {
+		t.Fatalf("Returns = %v", got)
+	}
+	if a, b := Project(bets); a != light || b != light {
+		t.Fatalf("Project = %d, %d", a, b)
+	}
+}

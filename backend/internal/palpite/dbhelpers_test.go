@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"gin-quickstart/backend/internal/creditos"
 	"gin-quickstart/backend/internal/platform/database"
 
 	"github.com/google/uuid"
@@ -32,6 +33,10 @@ func openDB(t *testing.T) *pgxpool.Pool {
 	return db
 }
 
+// newRepo: o Repository com a carteira de verdade (o razão único dos
+// créditos).
+func newRepo(db *pgxpool.Pool) *Repository { return NewRepository(db, creditos.NewWallet(db)) }
+
 // newDBUser cria uma conta real (e-mail confirmado) e apaga no fim, com os
 // lançamentos dela.
 func newDBUser(t *testing.T, db *pgxpool.Pool) string {
@@ -43,18 +48,27 @@ func newDBUser(t *testing.T, db *pgxpool.Pool) string {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		db.Exec(ctx, `DELETE FROM palpite_pontos_lancamentos WHERE user_id = $1`, id)
+		db.Exec(ctx, `DELETE FROM creditos_lancamentos WHERE user_id = $1 AND recarga_id IS NULL`, id)
 		db.Exec(ctx, `DELETE FROM users WHERE id = $1`, id)
 	})
 	return id
 }
 
-// setPoints põe o saldo da pessoa num valor (sem lançamento: só para teste).
+// setPoints põe o saldo da pessoa em points pontos com um ajuste no razão
+// (o razão continua batendo com o saldo).
 func setPoints(t *testing.T, db *pgxpool.Pool, userID string, points int64) {
 	t.Helper()
-	if _, err := db.Exec(context.Background(), `
-		INSERT INTO palpite_pontos_saldos (user_id, pontos) VALUES ($1, $2)
-		ON CONFLICT (user_id) DO UPDATE SET pontos = EXCLUDED.pontos`, userID, points); err != nil {
+	ctx := context.Background()
+	var cur int64
+	db.QueryRow(ctx, `SELECT COALESCE((SELECT saldo_centavos FROM creditos_saldos WHERE user_id = $1), 0)`, userID).Scan(&cur)
+	delta := points*CentsPerPoint - cur
+	if delta == 0 {
+		return
+	}
+	if _, err := db.Exec(ctx, `
+		WITH l AS (INSERT INTO creditos_lancamentos (user_id, tipo, valor_centavos, chave) VALUES ($1, 'ajuste', $2, 'ajuste:teste:' || gen_random_uuid()::text) RETURNING user_id, valor_centavos)
+		INSERT INTO creditos_saldos (user_id, saldo_centavos) SELECT user_id, valor_centavos FROM l
+		ON CONFLICT (user_id) DO UPDATE SET saldo_centavos = creditos_saldos.saldo_centavos + EXCLUDED.saldo_centavos`, userID, delta); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -72,17 +86,28 @@ func newDBPalpite(t *testing.T, db *pgxpool.Pool, repo *Repository, sharer, open
 	}
 	t.Cleanup(func() {
 		ctx := context.Background()
-		db.Exec(ctx, `DELETE FROM palpite_pontos_lancamentos WHERE palpite_id = $1`, p.ID)
 		db.Exec(ctx, `DELETE FROM palpites WHERE id = $1`, p.ID)
 	})
 	return p
 }
 
+// balanceOf: o saldo da pessoa em pontos (os testes usam pontos inteiros).
 func balanceOf(t *testing.T, repo *Repository, userID string) int64 {
 	t.Helper()
-	b, err := repo.Points(context.Background(), userID)
+	return balanceCents(t, repo, userID) / CentsPerPoint
+}
+
+// balanceCents: o saldo exato, em centavos, conferido contra o razão.
+func balanceCents(t *testing.T, repo *Repository, userID string) int64 {
+	t.Helper()
+	b, err := repo.Balance(context.Background(), userID)
 	if err != nil {
 		t.Fatal(err)
+	}
+	var sum int64
+	repo.db.QueryRow(context.Background(), `SELECT COALESCE(SUM(valor_centavos), 0)::bigint FROM creditos_lancamentos WHERE user_id = $1`, userID).Scan(&sum)
+	if sum != b {
+		t.Fatalf("saldo de %s = %d, razão = %d", userID, b, sum)
 	}
 	return b
 }

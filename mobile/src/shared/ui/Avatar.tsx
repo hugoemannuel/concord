@@ -11,7 +11,7 @@ interface AvatarProps {
   size: number
   /** Ícone de servidor é quadrado arredondado em vez de círculo. */
   square?: boolean
-  /** GIF animado só anima quando pedido (o cartão do perfil); nas listas fica o primeiro quadro. */
+  /** GIF animado só anima quando pedido (cartão, trilho de servidores, barra de baixo, chamada recebida, como o "always" do desktop); no chat e nas listas fica o primeiro quadro. */
   animated?: boolean
 }
 

@@ -21,7 +21,6 @@ type source interface {
 	SyncByPaymentRef(ctx context.Context, ref string) error
 	SyncByPaymentIntent(ctx context.Context, id string) error
 	CancelTopUp(ctx context.Context, userID, id string) (TopUp, error)
-	Transfer(ctx context.Context, fromID string, in TransferInput) (TransferResult, error)
 	UnseenGifts(ctx context.Context, userID string) ([]Entry, error)
 	MarkGiftsSeen(ctx context.Context, userID string, ids []int64) error
 	Visible(userID string) bool
@@ -140,14 +139,14 @@ func (h *Handler) CancelTopUp(c *gin.Context) {
 	respond(c, http.StatusOK, t, err)
 }
 
-// Transfer: POST /creditos/transferencias {to_user_id, amount_cents,
-// message, key}.
+// ErrTransferDisabled: pontos não passam de uma pessoa para outra (ADR
+// 0086).
+var ErrTransferDisabled = errors.New("não dá para passar pontos para outra pessoa")
+
+// Transfer: POST /creditos/transferencias, a transferência entre amigos que
+// existia antes dos pontos. A rota fica para o app já instalado receber um
+// erro claro em vez de mover saldo: sempre 410 transfer_disabled, sem ler o
+// corpo nem tocar no saldo.
 func (h *Handler) Transfer(c *gin.Context) {
-	var in TransferInput
-	if err := c.ShouldBindJSON(&in); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "pedido inválido", "code": "invalid_request"})
-		return
-	}
-	res, err := h.service.Transfer(c.Request.Context(), userID(c), in)
-	respond(c, http.StatusOK, res, err)
+	c.JSON(http.StatusGone, gin.H{"error": ErrTransferDisabled.Error(), "code": "transfer_disabled"})
 }
