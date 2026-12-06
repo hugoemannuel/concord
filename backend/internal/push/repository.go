@@ -32,9 +32,13 @@ func (r *Repository) Delete(ctx context.Context, token string) error {
 	return err
 }
 
+// withoutDND: só os aparelhos de quem não está em "Não perturbe". O status vem do banco: com o app fechado
+// não há websocket, e a memória do Hub esquece o status de quem desconecta (e de todos a cada deploy).
+const withoutDND = ` AND NOT EXISTS (SELECT 1 FROM users u WHERE u.id = push_tokens.user_id AND u.status = 'dnd')`
+
 // TokensForUsers: os tokens de várias pessoas numa consulta (push de @all).
 func (r *Repository) TokensForUsers(ctx context.Context, userIDs []string) (map[string][]string, error) {
-	rows, err := r.db.Query(ctx, `SELECT user_id, token FROM push_tokens WHERE user_id = ANY($1)`, userIDs)
+	rows, err := r.db.Query(ctx, `SELECT user_id, token FROM push_tokens WHERE user_id = ANY($1)`+withoutDND, userIDs)
 	if err != nil {
 		return nil, err
 	}
@@ -48,7 +52,7 @@ func (r *Repository) TokensForUsers(ctx context.Context, userIDs []string) (map[
 }
 
 func (r *Repository) TokensForUser(ctx context.Context, userID string) ([]string, error) {
-	return r.strings(ctx, `SELECT token FROM push_tokens WHERE user_id = $1`, userID)
+	return r.strings(ctx, `SELECT token FROM push_tokens WHERE user_id = $1`+withoutDND, userID)
 }
 
 // HasToken diz se a pessoa tem algum aparelho com o app registrado para push.
