@@ -3,6 +3,7 @@ import Button from '../../../shared/ui/Button'
 import Input from '../../../shared/ui/Input'
 import type { CreditsView, PayMethod } from '../api/creditos'
 import { amountError, blockedMessage, formatBRL, parseAmount } from '../lib/creditos'
+import { formatPontos, pontosEPreco } from '../lib/pontos'
 
 interface Props {
   view: CreditsView
@@ -14,13 +15,13 @@ interface Props {
   initialOther?: string
 }
 
-/** Valor do botão: inteiro sem centavos ("R$ 25"). */
-const chipLabel = (cents: number): string => formatBRL(cents).replace(/,00$/, '')
-
-const INTRO = 'Escolha quanto quer colocar.'
+const INTRO = 'Escolha quantos pontos quer comprar.'
 const CARD_INTRO = `${INTRO} Você paga com cartão numa página segura do Stripe.`
 
-/** Valores prontos e "Outro"; Enter continua (é um formulário). */
+/**
+ * Pacotes prontos (os pontos e o preço), "Outro" (pontos inteiros) e o
+ * resumo do escolhido; Enter continua (é um formulário).
+ */
 function RecargaValorStep({
   view,
   method,
@@ -48,7 +49,10 @@ function RecargaValorStep({
       <div role="group" aria-label="Valor" className="grid grid-cols-2 gap-2 md:grid-cols-5">
         {view.presets.map((v) => (
           <Chip key={v} pressed={picked === v} onClick={() => setPicked(v)}>
-            {chipLabel(v)}
+            <span className="block tabular-nums">{formatPontos(v)}</span>
+            <span className="block text-ds-xs font-normal tabular-nums text-muted">
+              {formatBRL(v)}
+            </span>
           </Chip>
         ))}
         <Chip pressed={picked === 'other'} onClick={() => setPicked('other')} wide>
@@ -57,14 +61,17 @@ function RecargaValorStep({
       </div>
       {picked === 'other' && (
         <Input
-          label="Valor"
-          inputMode="decimal"
+          label="Pontos"
+          inputMode="numeric"
           autoFocus
-          placeholder="R$ 30,00"
+          placeholder="30"
           value={other}
           onChange={(e) => setOther(e.target.value)}
           error={other.trim() ? invalid : null}
         />
+      )}
+      {cents !== null && !invalid && (
+        <p className="text-ds-sm font-medium tabular-nums text-strong">{pontosEPreco(cents)}</p>
       )}
       <Button
         type="submit"
@@ -100,7 +107,7 @@ export function Chip({ pressed, onClick, wide, children }: ChipProps): React.JSX
       type="button"
       aria-pressed={pressed}
       onClick={onClick}
-      className={`focus-ring min-h-11 cursor-pointer rounded-lg border text-ds-sm font-semibold transition-colors ${
+      className={`focus-ring min-h-11 cursor-pointer py-1.5 rounded-lg border text-ds-sm font-semibold transition-colors ${
         wide ? 'col-span-2 md:col-span-1' : ''
       } ${pressed ? 'border-brand bg-brand/15 text-strong' : 'border-subtle bg-fg/5 text-normal hover:bg-fg/10'}`}
     >

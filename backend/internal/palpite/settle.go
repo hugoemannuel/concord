@@ -19,8 +19,9 @@ type Settled struct {
 // Settle encerra o palpite numa transação: trava a linha, confere que o
 // status ainda é from (senão ErrStale: outra ação chegou antes, e nada é
 // pago de novo), grava to e a vencedora, e paga o bolo (Payouts) ou devolve
-// tudo (cancelado). Cada pagamento tem chave única
-// premio:<palpite>:<pessoa> ou devolucao:<palpite>:<pessoa>.
+// tudo (cancelado). Cada pagamento é um lançamento no razão único, na mesma
+// transação, com chave única palpite_premio:<palpite>:<pessoa> ou
+// palpite_devolucao:<palpite>:<pessoa>; o pago fica também na aposta.
 func (r *Repository) Settle(ctx context.Context, palpiteID string, from, to Status, winner string, now time.Time) (Settled, error) {
 	if !CanMove(from, to) || to == StatusLocked || (to == StatusResolved) != ValidOption(winner) {
 		return Settled{}, ErrInvalid
@@ -33,16 +34,17 @@ func (r *Repository) Settle(ctx context.Context, palpiteID string, from, to Stat
 		return Settled{}, err
 	}
 	defer tx.Rollback(ctx)
-	res, err := settleTx(ctx, tx, palpiteID, from, to, winner, now)
+	res, err := r.settleTx(ctx, tx, palpiteID, from, to, winner, now)
 	if err != nil {
 		return Settled{}, err
 	}
 	return res, tx.Commit(ctx)
 }
 
-func settleTx(ctx context.Context, tx pgx.Tx, palpiteID string, from, to Status, winner string, now time.Time) (Settled, error) {
+func (r *Repository) settleTx(ctx context.Context, tx pgx.Tx, palpiteID string, from, to Status, winner string, now time.Time) (Settled, error) {
 	var status Status
-	err := tx.QueryRow(ctx, `SELECT status FROM palpites WHERE id = $1 FOR UPDATE`, palpiteID).Scan(&status)
+	var question string
+	err := tx.QueryRow(ctx, `SELECT status, pergunta FROM palpites WHERE id = $1 FOR UPDATE`, palpiteID).Scan(&status, &question)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 		return Settled{}, ErrNotFound
@@ -66,7 +68,7 @@ func settleTx(ctx context.Context, tx pgx.Tx, palpiteID string, from, to Status,
 	if err != nil {
 		return Settled{}, err
 	}
-	return payAll(ctx, tx, palpiteID, bets, winner)
+	return r.payAll(ctx, tx, palpiteID, question, bets, winner)
 }
 
 func betsOf(ctx context.Context, tx pgx.Tx, palpiteID string) ([]Bet, error) {
@@ -85,7 +87,7 @@ func scanBet(row pgx.CollectableRow) (Bet, error) {
 
 // payAll lança e credita cada pagamento, em ordem de pessoa (dois
 // encerramentos juntos travam os saldos na mesma ordem: sem deadlock).
-func payAll(ctx context.Context, tx pgx.Tx, palpiteID string, bets []Bet, winner string) (Settled, error) {
+func (r *Repository) payAll(ctx context.Context, tx pgx.Tx, palpiteID, question string, bets []Bet, winner string) (Settled, error) {
 	pay := Payouts(bets, winner)
 	kind := payoutKind(bets, winner)
 	users := make([]string, 0, len(pay))
@@ -97,15 +99,16 @@ func payAll(ctx context.Context, tx pgx.Tx, palpiteID string, bets []Bet, winner
 	slices.Sort(users)
 	res := Settled{Balances: make(map[string]int64, len(users))}
 	for _, u := range users {
-		ok, err := insertEntry(ctx, tx, u, kind, pay[u], palpiteID, kind+":"+palpiteID+":"+u)
+		bal, ok, err := r.credit(ctx, tx, u, pay[u], kind, palpiteID+":"+u, question)
 		if err != nil {
 			return Settled{}, err
 		}
 		if !ok {
 			continue
 		}
-		if res.Balances[u], err = addPoints(ctx, tx, u, int64(pay[u])); err != nil {
-			return Settled{}, err
+		res.Balances[u] = bal
+		if _, err := tx.Exec(ctx, `UPDATE palpite_apostas SET pago = $3 WHERE palpite_id = $1 AND user_id = $2`, palpiteID, u, pay[u]); err != nil {
+			return Settled{}, fmt.Errorf("pago de %s: %w", u, err)
 		}
 	}
 	return res, nil
@@ -115,12 +118,12 @@ func payAll(ctx context.Context, tx pgx.Tx, palpiteID string, bets []Bet, winner
 // ninguém no lado vencedor); prêmio no resto.
 func payoutKind(bets []Bet, winner string) string {
 	if winner == "" {
-		return "devolucao"
+		return ledgerRefund
 	}
 	for _, b := range bets {
 		if b.Option == winner {
-			return "premio"
+			return ledgerPayout
 		}
 	}
-	return "devolucao"
+	return ledgerRefund
 }

@@ -1,7 +1,8 @@
-// Package creditos é o saldo pré-pago em reais de cada pessoa: recargas por
-// Pix e cartão (Stripe Checkout hospedado) e por cripto (NOWPayments), um
-// razão só de inserção com saldo materializado, estorno e disputa que tiram
-// saldo e a função de gastar (Debit) para as próximas features. O status de
+// Package creditos é o saldo de pontos de cada pessoa (R$ 1 = 1 ponto; o
+// razão em centavos, 1 ponto = 100, ADR 0086): compras por Pix e cartão
+// (Stripe) e por cripto (NOWPayments), um razão só de inserção com saldo
+// materializado, estorno e disputa que tiram saldo, e a carteira (Wallet)
+// por onde os palpites gastam e recebem pontos. O status de
 // uma recarga sempre vem da API do provedor; o aviso (webhook) é só gatilho.
 // ADR 0079 e 0080; specs em docs/superpowers/specs/2026-12-03-creditos-*.md.
 package creditos
@@ -158,6 +159,13 @@ const (
 	KindTransferOut EntryKind = "transferencia_enviada"
 	KindTransferIn  EntryKind = "transferencia_recebida"
 	KindGift        EntryKind = "presente"
+	// Palpites (ADR 0086), lançados pela Wallet na transação do palpite: o
+	// que vai para o palpite, o prêmio, a devolução do cancelado e a sobra
+	// devolvida na trava. A descrição é a pergunta do palpite.
+	KindPalpiteStake  EntryKind = "palpite_aposta"
+	KindPalpitePayout EntryKind = "palpite_premio"
+	KindPalpiteRefund EntryKind = "palpite_devolucao"
+	KindPalpiteExcess EntryKind = "palpite_excedente"
 )
 
 // Peer: a outra pessoa de uma transferência ou de um presente (com a foto,

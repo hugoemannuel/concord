@@ -21,22 +21,20 @@ describe('presentes recebidos: textos', () => {
   })
 
   it('a linha: quem enviou e quanto', () => {
-    expect(giftLine(gift({}))).toBe('Bia te enviou R$ 10,00 em créditos.')
+    expect(giftLine(gift({}))).toBe('Bia te enviou 10 pontos.')
     expect(giftLine(gift({ kind: 'presente', amount_cents: 2550 }))).toBe(
-      'Bia te enviou R$ 25,50 em créditos.'
+      'Bia te enviou 25,5 pontos.'
     )
   })
 
   it('sem nome de exibição, o usuário', () => {
     expect(giftLine(gift({ peer: { id: 'u2', username: 'bia', display_name: '' } }))).toBe(
-      'bia te enviou R$ 10,00 em créditos.'
+      'bia te enviou 10 pontos.'
     )
   })
 
   it('conta excluída: o texto de quem saiu, com maiúscula no começo da frase', () => {
-    expect(giftLine(gift({ peer: null }))).toBe(
-      'Alguém que saiu da Salinha te enviou R$ 10,00 em créditos.'
-    )
+    expect(giftLine(gift({ peer: null }))).toBe('Alguém que saiu da Salinha te enviou 10 pontos.')
     expect(giftSender(gift({ peer: null }))).toEqual({
       id: null,
       name: 'Alguém que saiu da Salinha',

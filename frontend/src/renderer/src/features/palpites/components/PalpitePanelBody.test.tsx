@@ -27,8 +27,10 @@ const palpite: Palpite = {
 const points: PointsView = {
   enabled: true,
   points: 860,
-  min_stake: 10,
-  max_stake: 500,
+  balance_cents: 86000,
+  min_stake: 5,
+  max_stake: 1000000000,
+  no_max_stake: true,
   windows: [60, 180, 300, 600],
   can_play: true,
   blocked: ''
@@ -68,8 +70,9 @@ describe('PalpitePanelBody', () => {
     expect(html).toContain('Abrir palpite')
     expect(html).toContain('Seus pontos: 860')
     expect(html).toContain(
-      'Pontos de palpite não valem dinheiro, não são comprados e não podem ser trocados.'
+      'Pontos não valem dinheiro: não podem ser sacados, vendidos nem passados para outra pessoa.'
     )
+    expect(html).not.toContain('não são comprados')
     expect(html).not.toContain('Você ganha assistindo')
   })
 
@@ -85,7 +88,7 @@ describe('PalpitePanelBody', () => {
     expect(html).toContain('Palpites fecham em 02:14')
     expect(html).toContain('1.240 pts · 4 pessoas')
     expect(html).toContain('380 pts · 2 pessoas')
-    for (const v of ['50', '100', '250']) expect(html).toContain(`>${v}</button>`)
+    for (const v of ['5', '10', '25', '50']) expect(html).toContain(`>${v}</button>`)
     expect(html).toContain('Outro valor')
     expect(html).toContain('Escolha uma opção.')
     expect(html).toContain('Palpitar')
@@ -95,13 +98,13 @@ describe('PalpitePanelBody', () => {
   })
 
   it('sem pontos: vê tudo, mas valores, campo e Palpitar ficam travados, com uma linha só', () => {
-    const html = render({ points: { ...points, points: 0 } })
+    const html = render({ points: { ...points, points: 0, balance_cents: 0 } })
     expect(html).toContain('Você ainda não tem pontos para palpitar.')
     expect(html).toContain('Mugis ganha essa?')
     expect(html).toContain('1.240 pts · 4 pessoas')
     expect(html).toContain('Palpites fecham em 02:14')
     expect(html).toContain('Seus pontos: 0')
-    for (const v of ['50', '100', '250']) {
+    for (const v of ['5', '10', '25', '50']) {
       expect(html).toMatch(new RegExp(`<button[^>]*disabled=""[^>]*>${v}</button>`))
     }
     expect(html).toMatch(
@@ -114,18 +117,27 @@ describe('PalpitePanelBody', () => {
   })
 
   it('sem pontos ainda pode abrir palpite', () => {
-    const html = render({ points: { ...points, points: 0 } }, null)
+    const html = render({ points: { ...points, points: 0, balance_cents: 0 } }, null)
     expect(html).toContain('Abrir palpite')
     expect(html).not.toMatch(/<button[^>]*disabled=""[^>]*>.*Abrir palpite/)
   })
 
   it('abaixo do mínimo conta como sem pontos', () => {
-    expect(render({ points: { ...points, points: 9 } })).toContain(
+    expect(render({ points: { ...points, points: 4, balance_cents: 499 } })).toContain(
       'Você ainda não tem pontos para palpitar.'
     )
-    expect(render({ points: { ...points, points: 10 } })).not.toContain(
+    expect(render({ points: { ...points, points: 5, balance_cents: 500 } })).not.toContain(
       'Você ainda não tem pontos para palpitar.'
     )
+  })
+
+  it('saldo exato com fração (cripto parcial) e negativo', () => {
+    expect(render({ points: { ...points, points: 112, balance_cents: 11258 } }, null)).toContain(
+      'Seus pontos: 112,58'
+    )
+    const negative = render({ points: { ...points, points: -3, balance_cents: -250 } })
+    expect(negative).toContain('Seus pontos: −2,5')
+    expect(negative).toContain('Você ainda não tem pontos para palpitar.')
   })
 
   it('pontos nunca aparecem como dinheiro', () => {

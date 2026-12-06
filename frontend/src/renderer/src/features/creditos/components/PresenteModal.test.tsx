@@ -31,7 +31,6 @@ const view: CreditsView = {
   min_cents: 500,
   max_cents: 100000,
   presets: [1000, 2500, 5000, 10000],
-  transfer_min_cents: 100,
   entries: [],
   pending: []
 }
@@ -39,18 +38,13 @@ const view: CreditsView = {
 const noop = (): void => {}
 const props: PresenteStepProps = {
   view,
-  step: 'confirm',
+  step: 'form',
   friend: { id: 'u2', name: 'Bia' },
   amountCents: 1000,
   message: '',
-  busy: false,
   error: null,
   onPick: noop,
   onChoose: noop,
-  onOwn: noop,
-  onBuy: noop,
-  onBack: noop,
-  onSend: noop,
   onClose: noop
 }
 
@@ -61,12 +55,13 @@ describe('PresenteDialog', () => {
     )
   })
 
-  it('dá para fechar fora do envio', () => {
+  it('dá para fechar (nada é enviado do saldo: não há o que esperar)', () => {
     expect(renderToStaticMarkup(<PresenteDialog {...props} />)).toContain('data-closable="true"')
   })
 
-  it('enviando: não fecha (nem X, nem Esc, nem fundo)', () => {
-    const html = renderToStaticMarkup(<PresenteDialog {...props} busy />)
-    expect(html).toContain('data-closable="false"')
+  it('sem "Usar meus créditos": só o formulário da compra para o amigo', () => {
+    const html = renderToStaticMarkup(<PresenteDialog {...props} />)
+    expect(html).not.toContain('Usar meus')
+    expect(html).not.toContain('Como você quer enviar?')
   })
 })

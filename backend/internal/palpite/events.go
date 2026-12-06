@@ -8,7 +8,8 @@ import (
 )
 
 // Eventos: palpite:update vai para a sala call:<id> (o palpite sem a aposta
-// de ninguém); palpite:pontos vai para a sala user:<id> com o saldo novo.
+// de ninguém); palpite:pontos vai para a sala user:<id> com o saldo novo
+// (points, em pontos inteiros, e balance_cents, o exato).
 const (
 	EventUpdate = "palpite:update"
 	EventPoints = "palpite:pontos"
@@ -48,8 +49,8 @@ func (s *Service) broadcast(p Palpite) {
 	}
 }
 
-func (s *Service) publishPoints(userID string, points int64) {
-	s.pub.SendToUser(userID, wsevent.Marshal(EventPoints, map[string]any{"points": points}))
+func (s *Service) publishPoints(userID string, cents int64) {
+	s.pub.SendToUser(userID, wsevent.Marshal(EventPoints, map[string]any{"points": wholePoints(cents), "balance_cents": cents}))
 }
 
 // publishAndView avisa a call e devolve o palpite como quem pediu o vê.

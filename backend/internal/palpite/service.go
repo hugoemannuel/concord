@@ -23,7 +23,7 @@ type store interface {
 	TouchRiot(ctx context.Context, id string, at time.Time) error
 	WaitRiot(ctx context.Context, id string, until time.Time, d time.Duration) error
 	GrantInitial(ctx context.Context, userID string) (bool, error)
-	Points(ctx context.Context, userID string) (int64, error)
+	Balance(ctx context.Context, userID string) (int64, error)
 	Stake(ctx context.Context, palpiteID, userID string, in StakeInput, now time.Time) (int64, error)
 	Settle(ctx context.Context, palpiteID string, from, to Status, winner string, now time.Time) (Settled, error)
 	RequestCancel(ctx context.Context, id, userID string, now time.Time) (CancelResult, error)
@@ -54,8 +54,7 @@ type Publisher interface {
 
 // Options: Now é opcional (relógio); Resolver nil desliga o modo lol.
 // InitialGrantIDs: quem recebe os 1.000 pontos iniciais (o time da
-// Salinha, TECH_TEAM_USER_IDS); o resto começa com 0 até o jeito de ganhar
-// pontos ser definido. Visible: a prévia do time (nil = todo mundo vê;
+// Salinha, TECH_TEAM_USER_IDS), uma vez; o resto compra os pontos. Visible: a prévia do time (nil = todo mundo vê;
 // previa.go).
 type Options struct {
 	Now             func() time.Time
@@ -87,15 +86,21 @@ func NewService(st store, calls Calls, pub Publisher, opt Options) *Service {
 }
 
 // PointsView é o que GET /palpites/pontos devolve. Enabled: a pessoa vê os
-// palpites (false fora da prévia do time).
+// palpites (false fora da prévia do time). BalanceCents: o saldo exato
+// (pode ter fração, da cripto que chegou a menos, e ficar negativo depois
+// de um estorno); Points, o mesmo em pontos inteiros para baixo (o campo dos
+// apps antigos). Sem teto por palpite: NoMaxStake true e MaxStake só para os
+// apps antigos (CompatMaxStake).
 type PointsView struct {
-	Enabled  bool   `json:"enabled"`
-	Points   int64  `json:"points"`
-	MinStake int    `json:"min_stake"`
-	MaxStake int    `json:"max_stake"`
-	Windows  []int  `json:"windows"`
-	CanPlay  bool   `json:"can_play"`
-	Blocked  string `json:"blocked"`
+	Enabled      bool   `json:"enabled"`
+	Points       int64  `json:"points"`
+	BalanceCents int64  `json:"balance_cents"`
+	MinStake     int    `json:"min_stake"`
+	MaxStake     int    `json:"max_stake"`
+	NoMaxStake   bool   `json:"no_max_stake"`
+	Windows      []int  `json:"windows"`
+	CanPlay      bool   `json:"can_play"`
+	Blocked      string `json:"blocked"`
 }
 
 // Points: o saldo e os limites. A primeira consulta de uma conta real do
@@ -106,7 +111,8 @@ func (s *Service) Points(ctx context.Context, userID string) (PointsView, error)
 	if !s.Visible(userID) {
 		return hiddenPoints(), nil
 	}
-	v := PointsView{Enabled: true, MinStake: MinStake, MaxStake: MaxStake, Windows: Windows}
+	v := hiddenPoints()
+	v.Enabled = true
 	acc, err := s.store.Account(ctx, userID)
 	if err != nil {
 		return PointsView{}, err
@@ -118,8 +124,11 @@ func (s *Service) Points(ctx context.Context, userID string) (PointsView, error)
 			return PointsView{}, err
 		}
 	}
-	v.Points, err = s.store.Points(ctx, userID)
-	return v, err
+	if v.BalanceCents, err = s.store.Balance(ctx, userID); err != nil {
+		return PointsView{}, err
+	}
+	v.Points = wholePoints(v.BalanceCents)
+	return v, nil
 }
 
 // requireReal: a conta precisa ser real (nem bot, nem convidado, e-mail

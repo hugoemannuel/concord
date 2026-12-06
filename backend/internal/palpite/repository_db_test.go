@@ -12,7 +12,7 @@ import (
 func TestRepositoryPalpitesDB(t *testing.T) {
 	db := openDB(t)
 	ctx := context.Background()
-	repo := NewRepository(db)
+	repo := newRepo(db)
 	now := time.Now().UTC().Truncate(time.Millisecond)
 
 	t.Run("cria e lê", func(t *testing.T) {
@@ -168,7 +168,7 @@ func TestRepositoryPalpitesDB(t *testing.T) {
 func TestRepositoryAccountDB(t *testing.T) {
 	db := openDB(t)
 	ctx := context.Background()
-	repo := NewRepository(db)
+	repo := newRepo(db)
 	real, unverified, bot, guest := newDBUser(t, db), newDBUser(t, db), newDBUser(t, db), newDBUser(t, db)
 	db.Exec(ctx, `UPDATE users SET email_verified_at = NULL WHERE id = $1`, unverified)
 	db.Exec(ctx, `UPDATE users SET is_bot = TRUE WHERE id = $1`, bot)
