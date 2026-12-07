@@ -12,7 +12,8 @@ export const PROFILE_SOUND_ACCEPT =
 /** O nome do som nas mensagens ("O som de entrada pode ter…"). */
 const SOUND_NAME: Record<ProfileSoundKind, string> = {
   entrance: 'som de entrada',
-  exit: 'som de saída'
+  exit: 'som de saída',
+  live: 'som da live'
 }
 
 const AUDIO_EXTENSION = /\.(mp3|wav|ogg|m4a|webm)$/i

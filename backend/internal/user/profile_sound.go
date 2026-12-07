@@ -25,6 +25,9 @@ var EntranceSound = SoundKind{Dir: "entrance-sounds", route: "entrance-sound"}
 // ExitSound toca para quem continua na call quando a pessoa sai.
 var ExitSound = SoundKind{Dir: "exit-sounds", route: "exit-sound"}
 
+// LiveSound toca para quem está na call quando a pessoa abre transmissão.
+var LiveSound = SoundKind{Dir: "live-sounds", route: "live-sound"}
+
 const (
 	// MaxProfileSoundBytes: 2 MB cabem 5 s até de WAV sem compressão.
 	MaxProfileSoundBytes int64 = 2 << 20

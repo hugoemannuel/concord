@@ -28,6 +28,8 @@ export interface PublicUser {
   entrance_sound_url?: string | null
   /** Som que toca na call quando a pessoa sai (ausente = o padrão). */
   exit_sound_url?: string | null
+  /** Som que toca na call quando a pessoa abre live (ausente = o padrão). */
+  live_sound_url?: string | null
   pronouns?: string
   bio?: string
   status_text?: string

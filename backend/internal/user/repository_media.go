@@ -25,6 +25,11 @@ func (r *Repository) SetExitSound(ctx context.Context, id string, url *string) (
 	return r.swapMedia(ctx, id, "exit_sound_url", url)
 }
 
+// SetLiveSound troca a URL do som da live e devolve a anterior.
+func (r *Repository) SetLiveSound(ctx context.Context, id string, url *string) (*User, *string, error) {
+	return r.swapMedia(ctx, id, "live_sound_url", url)
+}
+
 // swapMedia lê a URL antiga e grava a nova na mesma transação. column vem
 // sempre de SetAvatar/SetBanner/SetEntranceSound/SetExitSound/SetDecoration, nunca do
 // cliente.

@@ -79,6 +79,8 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
       'entrada na call',
       'som de saída',
       'saída da call',
+      'som da live',
+      'abrir live',
       'personalizar',
       'efeito',
       'borda',

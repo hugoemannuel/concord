@@ -31,6 +31,11 @@ func NewExitSoundHandler(service *ProfileService, store *media.Store, space spac
 	return newSoundHandler(ExitSound, service.SetExitSound, store, space)
 }
 
+// NewLiveSoundHandler: o som da live (store é a pasta LiveSound.Dir).
+func NewLiveSoundHandler(service *ProfileService, store *media.Store, space spaceChecker) *SoundHandler {
+	return newSoundHandler(LiveSound, service.SetLiveSound, store, space)
+}
+
 func newSoundHandler(kind SoundKind, set mediaSetter, store *media.Store, space spaceChecker) *SoundHandler {
 	return &SoundHandler{kind: kind, set: set, store: store, space: space, maxBytes: MaxProfileSoundBytes}
 }
