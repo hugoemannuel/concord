@@ -2,6 +2,7 @@ import type { ComponentType } from 'react'
 import {
   BoltIcon,
   BuntingIcon,
+  ClockIcon,
   DiceIcon,
   FlameIcon,
   MoonIcon,
@@ -47,7 +48,12 @@ function XpEventBannerView({ event, now }: XpEventBannerViewProps): React.JSX.El
       <span className="shrink-0 rounded-full bg-brand px-2 py-0.5 text-ds-xs font-bold text-white">
         {multiplierLabel(event.percent)} XP
       </span>
-      <span className="shrink-0 tabular-nums text-secondary">termina em {remaining}</span>
+      {/* No celular o relógio fica no lugar do "termina em", que sobra para o leitor de tela. */}
+      <span className="flex shrink-0 items-center gap-1 tabular-nums text-secondary">
+        <ClockIcon size={12} className="sm:hidden" />
+        <span className="sr-only sm:not-sr-only">termina em </span>
+        {remaining}
+      </span>
     </section>
   )
 }

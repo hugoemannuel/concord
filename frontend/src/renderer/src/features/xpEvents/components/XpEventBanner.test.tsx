@@ -23,7 +23,7 @@ describe('XpEventBanner', () => {
     vi.setSystemTime(Date.parse('2026-10-08T22:29:58Z'))
     const html = renderToStaticMarkup(<LiveBanner event={event} />)
     expect(html).toContain('Evento Surpresa')
-    expect(html).toContain('termina em 00:02')
+    expect(html).toContain('00:02')
   })
 
   it('evento que já acabou (sem o aviso de fim ainda), nada', () => {
