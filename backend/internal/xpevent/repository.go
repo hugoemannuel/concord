@@ -44,16 +44,7 @@ func (r *Repository) Pending(ctx context.Context, now time.Time) ([]Event, error
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	var out []Event
-	for rows.Next() {
-		e, err := scanEvent(rows)
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, e)
-	}
-	return out, rows.Err()
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (Event, error) { return scanEvent(row) })
 }
 
 func (r *Repository) Insert(ctx context.Context, e Event) (Event, error) {

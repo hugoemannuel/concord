@@ -239,3 +239,28 @@ func TestRefreshComErro(t *testing.T) {
 		t.Error("multiplicador sem dados deveria ser 100")
 	}
 }
+
+// Run confere logo no começo, de novo a cada intervalo e para quando ctx acaba.
+func TestRunAteOContextoAcabar(t *testing.T) {
+	now := time.Date(2026, 10, 8, 10, 0, 0, 0, saoPaulo())
+	s, st, _ := newTestService(&now)
+	s.every = time.Millisecond
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() {
+		s.Run(ctx)
+		close(done)
+	}()
+	time.Sleep(20 * time.Millisecond)
+	cancel()
+	select {
+	case <-done:
+	case <-time.After(time.Second):
+		t.Fatal("Run não parou com o contexto")
+	}
+	s.tickMu.Lock()
+	defer s.tickMu.Unlock()
+	if len(st.events) != 1 {
+		t.Errorf("eventos sorteados = %d, quero 1", len(st.events))
+	}
+}

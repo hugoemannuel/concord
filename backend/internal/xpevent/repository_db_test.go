@@ -21,7 +21,8 @@ func TestRepositoryDB(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer db.Close()
+	// Cleanups rodam ao contrário: a limpeza das linhas vem antes de fechar.
+	t.Cleanup(db.Close)
 	repo := NewRepository(db)
 	// Um futuro distante, para não esbarrar em linhas de outros testes.
 	base := time.Date(2200, 1, 3, 0, 0, 0, 0, time.UTC)

@@ -49,6 +49,8 @@ type Service struct {
 	rng   RNG
 	loc   *time.Location
 	now   func() time.Time
+	// every: de quanto em quanto tempo o Run confere (tickEvery; os testes encurtam).
+	every time.Duration
 
 	// tickMu: um tick por vez (o do Run e os do disparo manual), para não
 	// sortear dois.
@@ -62,12 +64,12 @@ type Service struct {
 }
 
 func NewService(st store, pub Publisher, rng RNG) *Service {
-	return &Service{store: st, pub: pub, rng: rng, loc: saoPaulo(), now: time.Now}
+	return &Service{store: st, pub: pub, rng: rng, loc: saoPaulo(), now: time.Now, every: tickEvery}
 }
 
 // Run confere o agendamento e os avisos a cada 30 s até ctx acabar.
 func (s *Service) Run(ctx context.Context) {
-	ticker := time.NewTicker(tickEvery)
+	ticker := time.NewTicker(s.every)
 	defer ticker.Stop()
 	for {
 		s.tick(ctx)
