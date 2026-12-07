@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState, type RefObject } from 'react'
-import { IDENTITY, toggleZoom, zoomAt, type Point, type ZoomView } from '../lib/imageZoom'
+import { IDENTITY, toggleZoom, zoomAt, type Point, type ZoomView } from '../lib/zoom/imageZoom'
 import {
   CENTER,
   IDLE_DRAG,
@@ -13,7 +13,7 @@ import {
   zoomLimit,
   zoomTransform,
   type ZoomLimit
-} from '../lib/zoomInput'
+} from '../lib/zoom/zoomInput'
 
 /** Onde o hook escuta e escreve: o palco (eventos) e a imagem (transform). */
 export interface ZoomTargets {
