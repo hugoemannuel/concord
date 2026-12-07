@@ -15,6 +15,35 @@ func giftEvents(e *env) []sentEvent {
 	return out
 }
 
+// O envio do saldo avisa só quem recebeu, com o que a janela mostra (quem
+// enviou, valor e mensagem). A repetição da mesma chave não avisa de novo.
+func TestEnvioDoSaldoAvisaSoQuemRecebeu(t *testing.T) {
+	e, friends := newTransferEnv()
+	a, b := e.verified("a"), e.verified("b")
+	friends.befriend(a, b)
+	e.store.buy(a, 1000)
+	e.store.peers[a] = Peer{ID: a, Username: "ana", DisplayName: "Ana", AvatarURL: "/a.png"}
+	in := TransferInput{ToUserID: b, AmountCents: 300, Message: "valeu", Key: "chave-0001"}
+	if _, err := send(e, a, in); err != nil {
+		t.Fatal(err)
+	}
+	got := giftEvents(e)
+	if len(got) != 1 || got[0].user != b || got[0].payload["amount_cents"] != float64(300) || got[0].payload["message"] != "valeu" ||
+		got[0].payload["kind"] != string(KindTransferIn) {
+		t.Fatalf("avisos = %+v", got)
+	}
+	peer, _ := got[0].payload["peer"].(map[string]any)
+	if peer["display_name"] != "Ana" || peer["avatar_url"] != "/a.png" || got[0].payload["id"] == float64(0) {
+		t.Fatalf("payload = %+v", got[0].payload)
+	}
+	if _, err := send(e, a, in); err != nil {
+		t.Fatal(err)
+	}
+	if len(giftEvents(e)) != 1 {
+		t.Fatalf("a repetição avisou de novo: %+v", giftEvents(e))
+	}
+}
+
 // O presente comprado avisa só quem ganhou, quando o pagamento entra; o
 // estorno depois não avisa.
 func TestPresenteCompradoAvisaQuemGanhouUmaVez(t *testing.T) {
