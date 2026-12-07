@@ -358,7 +358,7 @@ describe('textos', () => {
 
   it('o aviso dos pontos', () => {
     expect(POINTS_NOTE).toBe(
-      'Pontos não valem dinheiro: não podem ser sacados, vendidos nem passados para outra pessoa.'
+      'Pontos não valem dinheiro: não podem ser sacados nem vendidos.'
     )
     expect(errorMessage('???')).toBe('Não deu para fazer isso agora. Tente de novo em instantes.')
     expect(errorMessage()).toBe('Não deu para fazer isso agora. Tente de novo em instantes.')

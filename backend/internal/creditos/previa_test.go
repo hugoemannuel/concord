@@ -20,7 +20,7 @@ func previaEnv(t *testing.T) (*env, string, string, string) {
 	a, b, c := e.verified("a"), e.verified("b"), e.verified("c")
 	friends.befriend(a, b)
 	friends.befriend(a, c)
-	e.store.balances[a] = 1000
+	e.store.buy(a, 1000)
 	e.store.add(Entry{UserID: c, Kind: KindTopUp, AmountCents: 500})
 	return e, a, b, c
 }
@@ -45,6 +45,9 @@ func TestPreviaTimeVeOsCreditosComoAntes(t *testing.T) {
 	if err != nil || !v.Enabled || !v.CanTopUp || v.BalanceCents != 1000 || !e.svc.Visible(a) {
 		t.Fatalf("time = %+v, %v", v, err)
 	}
+	if _, err := send(e, a, TransferInput{ToUserID: b, AmountCents: 300, Key: "chave-0001"}); err != nil {
+		t.Fatalf("enviar dentro do time: %v", err)
+	}
 	if _, err := e.svc.CreateTopUp(ctx, a, CreateInput{AmountCents: 1000, GiftTo: b}); err != nil {
 		t.Fatalf("presente dentro do time: %v", err)
 	}
@@ -52,6 +55,9 @@ func TestPreviaTimeVeOsCreditosComoAntes(t *testing.T) {
 
 func TestPreviaNaoEnviaNemPresenteiaQuemEstaForaDoTime(t *testing.T) {
 	e, a, _, c := previaEnv(t)
+	if _, err := send(e, a, TransferInput{ToUserID: c, AmountCents: 300, Key: "chave-0001"}); !errors.Is(err, ErrRecipientNotEligible) {
+		t.Fatalf("enviar para fora do time = %v", err)
+	}
 	if _, err := e.svc.CreateTopUp(ctx, a, CreateInput{AmountCents: 1000, GiftTo: c}); !errors.Is(err, ErrRecipientNotEligible) {
 		t.Fatalf("presentear fora do time = %v", err)
 	}

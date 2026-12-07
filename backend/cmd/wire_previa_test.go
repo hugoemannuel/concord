@@ -73,11 +73,11 @@ func TestWireCreditosEmPreviaDoTime(t *testing.T) {
 		t.Fatalf("extrato fora do time = %d %v", code, out)
 	}
 	body := `{"to_user_id":"` + other + `","amount_cents":300,"key":"chave-previa-1"}`
-	if code, out := hit(team, http.MethodPost, "/api/creditos/transferencias", body); code != 410 || out["code"] != "transfer_disabled" {
-		t.Fatalf("transferir (recusa sempre) = %d %v", code, out)
+	if code, out := hit(team, http.MethodPost, "/api/creditos/transferencias", body); code != 409 || out["code"] != "recipient_not_eligible" {
+		t.Fatalf("transferir para fora do time = %d %v", code, out)
 	}
 	if code, out := hit(other, http.MethodPost, "/api/creditos/transferencias", body); code != 404 || out["code"] != "disabled" {
-		t.Fatalf("transferir fora do time = %d %v", code, out)
+		t.Fatalf("transferir de fora do time = %d %v", code, out)
 	}
 }
 

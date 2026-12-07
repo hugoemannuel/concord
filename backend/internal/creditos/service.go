@@ -28,6 +28,7 @@ type store interface {
 	Balance(ctx context.Context, userID string) (int64, error)
 	Entries(ctx context.Context, userID string, before int64, limit int) ([]Entry, error)
 	Debit(ctx context.Context, userID string, cents int, key, description string) (int64, error)
+	Transfer(ctx context.Context, req TransferRequest) (Transferred, error)
 	UnseenGifts(ctx context.Context, userID string, limit int) ([]Entry, error)
 	MarkGiftsSeen(ctx context.Context, userID string, ids []int64) error
 	EntryByID(ctx context.Context, userID string, id int64) (Entry, error)
@@ -41,7 +42,7 @@ type Publisher interface {
 
 // Options: AppURL é a base das páginas de volta do pagamento; Now e Mins
 // são opcionais (relógio e mínimos da cripto). Friends nil = ninguém é
-// amigo de ninguém (transferência e presente recusados). Visible: a prévia
+// amigo de ninguém (envio do saldo e presente recusados). Visible: a prévia
 // do time (nil = todo mundo vê; previa.go).
 type Options struct {
 	AppURL  string
@@ -98,8 +99,8 @@ type View struct {
 	MinCents     int    `json:"min_cents"`
 	MaxCents     int    `json:"max_cents"`
 	Presets      []int  `json:"presets"`
-	// TransferMinCents: obsoleto (a transferência recusa sempre); só para os
-	// apps instalados.
+	// TransferMinCents: o mínimo de um envio do saldo (1 ponto); o teto
+	// é o saldo.
 	TransferMinCents int     `json:"transfer_min_cents"`
 	Entries          []Entry `json:"entries"`
 	Pending          []TopUp `json:"pending"`

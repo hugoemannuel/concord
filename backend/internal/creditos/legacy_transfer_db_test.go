@@ -8,8 +8,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// funded: uma pessoa com R$ 10 (uma recarga paga), e a limpeza das
-// transferências antigas que ela enviou (mesmo depois de a conta sair).
+// funded: uma pessoa que comprou 10 pontos (uma recarga paga), e a limpeza
+// das transferências que ela enviou (mesmo depois de a conta sair).
 func funded(t *testing.T, db *pgxpool.Pool, repo *Repository) string {
 	t.Helper()
 	id := newDBUser(t, db)
@@ -34,9 +34,9 @@ func balanceOf(t *testing.T, repo *Repository, id string) int64 {
 }
 
 // legacyTransfer grava uma transferência de antes dos pontos (os dois
-// lançamentos, como o código antigo gravava; o código novo não transfere
-// mais, ADR 0086) e devolve o lançamento de quem recebeu, como o extrato o
-// mostra. Os presentes antigos continuam no extrato e no aviso.
+// lançamentos, como o código antigo gravava) e
+// devolve o lançamento de quem recebeu, como o extrato o mostra. Os
+// presentes antigos continuam no extrato e no aviso.
 func legacyTransfer(t *testing.T, db *pgxpool.Pool, repo *Repository, from, to string, cents int, message, key string) Entry {
 	t.Helper()
 	ctx := context.Background()

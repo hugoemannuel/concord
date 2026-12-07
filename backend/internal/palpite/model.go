@@ -3,8 +3,8 @@
 // ou por quem transmite, ou vem sozinho da Riot no League of Legends
 // (interface Resolver, auto.go). Os pontos são os comprados (R$ 1 = 1
 // ponto), no razão único dos créditos, que o palpite só vê pela Wallet
-// (wallet.go): pontos não se sacam, não se vendem e não passam para outra
-// pessoa. ADR 0081 e 0086; spec em
+// (wallet.go): pontos não se sacam e não se vendem. ADR 0081, 0086 e 0088;
+// spec em
 // docs/superpowers/specs/2026-12-03-palpites-e-riot-design.md.
 package palpite
 
