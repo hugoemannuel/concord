@@ -130,7 +130,10 @@ describe('mosaicRest', () => {
 
 describe('watchedExtras', () => {
   it('minha tela: sem fechar, sem áudio e sem tela cheia', () => {
-    expect(watchedExtras({ userId: 'm', local: true }, () => {})).toEqual({ fullscreenable: false })
+    expect(watchedExtras({ userId: 'm', local: true }, () => {})).toEqual({
+      fullscreenable: false,
+      zoom: 'off'
+    })
   })
 
   it('tela de outra pessoa: fechar, áudio e tela cheia', () => {
@@ -138,6 +141,8 @@ describe('watchedExtras', () => {
     const extras = watchedExtras({ userId: 'ana', local: false }, (id) => stopped.push(id))
     expect(extras.streamAudioUserId).toBe('ana')
     expect(extras.fullscreenable).toBe(true)
+    // No mosaico, zoom só em tela cheia (o clique no tile abre o foco).
+    expect(extras.zoom).toBe('fullscreen')
     extras.onClose?.()
     expect(stopped).toEqual(['ana'])
   })

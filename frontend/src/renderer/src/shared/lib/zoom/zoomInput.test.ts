@@ -15,14 +15,16 @@ import {
   ZOOM_STEP,
   zoomImageClass,
   zoomLimit,
-  zoomTransform
+  zoomTransform,
+  type ZoomKey,
+  type ZoomWheel
 } from './zoomInput'
 
 const b: ZoomBounds = { width: 800, height: 600, viewWidth: 800, viewHeight: 600 }
 const key = (
   k: string,
   mods: { ctrlKey?: boolean; metaKey?: boolean; altKey?: boolean; target?: unknown } = {}
-) => ({
+): ZoomKey => ({
   key: k,
   ctrlKey: false,
   metaKey: false,
@@ -30,7 +32,10 @@ const key = (
   target: null,
   ...mods
 })
-const wheel = (deltaY: number, mods: { ctrlKey?: boolean; deltaMode?: number } = {}) => ({
+const wheel = (
+  deltaY: number,
+  mods: { ctrlKey?: boolean; deltaMode?: number } = {}
+): ZoomWheel => ({
   deltaY,
   ctrlKey: false,
   deltaMode: 0,
@@ -193,19 +198,30 @@ describe('fromCenter / elementBounds / stageRect', () => {
 })
 
 describe('startsGesture', () => {
-  const at = (closest: string | null) => ({ closest: () => closest })
+  const at = (closest: string | null): { closest: () => string | null } => ({
+    closest: () => closest
+  })
+  const press = (target: unknown, button = 0): { button: number; target: unknown } => ({
+    button,
+    target
+  })
 
-  it('arrastar começa no vídeo/imagem ou no fundo do palco', () => {
-    expect(startsGesture(at(null))).toBe(true)
+  it('botão principal no conteúdo ou no fundo do palco começa o gesto', () => {
+    expect(startsGesture(press(at(null)), true)).toBe(true)
   })
 
   it('não começa em botão, campo ou slider (o volume da live não arrasta a imagem)', () => {
-    expect(startsGesture(at('button'))).toBe(false)
+    expect(startsGesture(press(at('button')), true)).toBe(false)
   })
 
   it('alvo sem closest (texto) conta como fundo', () => {
-    expect(startsGesture(null)).toBe(true)
-    expect(startsGesture({})).toBe(true)
+    expect(startsGesture(press(null), true)).toBe(true)
+    expect(startsGesture(press({}), true)).toBe(true)
+  })
+
+  it('botão direito/do meio e zoom desligado não começam', () => {
+    expect(startsGesture(press(at(null), 2), true)).toBe(false)
+    expect(startsGesture(press(at(null)), false)).toBe(false)
   })
 })
 

@@ -9,6 +9,7 @@ import {
   pointerMove,
   pointerUp,
   stageRect,
+  startsGesture,
   viewForKey,
   wheelScale,
   zoomLimit,
@@ -22,11 +23,27 @@ export interface ZoomTargets {
   image: RefObject<HTMLImageElement | HTMLVideoElement | null>
 }
 
+/**
+ * 'window' (padrão, lightbox): o palco é a janela toda e as teclas + − 0 e setas
+ * valem na janela. 'element' (live): o palco é um pedaço da página; sem teclas
+ * globais (+ e − são de outras coisas na chamada) e o ponteiro fica preso ao palco
+ * durante o gesto, para soltar fora dele não deixar o arraste pendurado.
+ */
+export type ZoomScope = 'window' | 'element'
+
+export interface ZoomOptions {
+  scope?: ZoomScope
+  /** Desligado: sem roda, teclas nem gestos (a vista fica como está; use `reset`). */
+  enabled?: boolean
+}
+
 export interface ImageZoom {
   /** Em que ponta a escala está (desativa os botões − e +); muda só nas pontas. */
   limit: ZoomLimit
   dragging: boolean
   zoomBy: (factor: number) => void
+  /** Volta para a imagem inteira (1x, no centro). */
+  reset: () => void
   /** Duplo clique: amplia 2x no ponto ou volta para a imagem inteira. */
   toggleAt: (e: React.MouseEvent) => void
   /** true se o último gesto arrastou ou pinçou (o clique que vem depois dele não fecha). */
@@ -40,14 +57,16 @@ export interface ImageZoom {
 }
 
 /**
- * Zoom da imagem do lightbox: roda/pinça do trackpad, arraste e pinça com ponteiros,
- * duplo clique, teclado e botões. A vista mora num ref, e o transform vai
- * direto no DOM, uma vez por frame: arrastar não re-renderiza o React. O state só
- * muda quando o cursor ou um botão muda (começo/fim do gesto, 1x, 5x). Só ações
- * discretas (botões, teclas, duplo clique) animam; roda e dedos seguem sem atraso.
+ * Zoom de imagem ou vídeo (lightbox do chat, live assistida): roda/pinça do
+ * trackpad, arraste e pinça com ponteiros, duplo clique, teclado e botões. A
+ * vista mora num ref, e o transform vai direto no DOM, uma vez por frame:
+ * arrastar não re-renderiza o React. O state só muda quando o cursor ou um botão
+ * muda (começo/fim do gesto, 1x, 5x). Só ações discretas (botões, teclas, duplo
+ * clique) animam; roda e dedos seguem sem atraso.
  */
-export function useImageZoom(targets: ZoomTargets): ImageZoom {
+export function useImageZoom(targets: ZoomTargets, options: ZoomOptions = {}): ImageZoom {
   const { stage, image } = targets
+  const { scope = 'window', enabled = true } = options
   const [limit, setLimit] = useState<ZoomLimit>('min')
   const [dragging, setDragging] = useState(false)
   const view = useRef<ZoomView>(IDENTITY)
@@ -90,20 +109,24 @@ export function useImageZoom(targets: ZoomTargets): ImageZoom {
 
   useEffect(() => {
     const el = stage.current
-    if (!el) return
+    if (!el || !enabled) return
     const wheel = (e: WheelEvent): void => onWheel(e)
-    const key = (e: KeyboardEvent): void => onKey(e)
     el.addEventListener('wheel', wheel, { passive: false })
+    return () => el.removeEventListener('wheel', wheel)
+  }, [stage, enabled])
+
+  useEffect(() => () => cancelAnimationFrame(frame.current), [])
+
+  useEffect(() => {
+    if (!enabled || scope !== 'window') return
+    const key = (e: KeyboardEvent): void => onKey(e)
     window.addEventListener('keydown', key)
-    return () => {
-      el.removeEventListener('wheel', wheel)
-      window.removeEventListener('keydown', key)
-      cancelAnimationFrame(frame.current)
-    }
-  }, [stage])
+    return () => window.removeEventListener('keydown', key)
+  }, [enabled, scope])
 
   const onPointerDown = (e: React.PointerEvent): void => {
-    if (e.button !== 0) return
+    if (!startsGesture(e, enabled)) return
+    if (scope === 'element') e.currentTarget.setPointerCapture(e.pointerId)
     drag.current = pointerDown(drag.current, e.pointerId, point(e), view.current)
     setDragging(true)
   }
@@ -125,6 +148,10 @@ export function useImageZoom(targets: ZoomTargets): ImageZoom {
     dragging,
     zoomBy: (factor) =>
       apply(zoomAt(view.current, view.current.scale * factor, CENTER, bounds()), true),
+    // Já inteira, não mexe no DOM (o tile chama ao montar e a cada troca de live).
+    reset: () => {
+      if (view.current !== IDENTITY) apply(IDENTITY, true)
+    },
     toggleAt: (e) => apply(toggleZoom(view.current, point(e), bounds()), true),
     wasDrag: () => drag.current.moved,
     handlers: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp }

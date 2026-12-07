@@ -164,7 +164,9 @@ export function stageRect(
   el: { getBoundingClientRect: () => StageRect } | null,
   win: WindowSize
 ): StageRect {
-  return el ? el.getBoundingClientRect() : { left: 0, top: 0, width: win.innerWidth, height: win.innerHeight }
+  return el
+    ? el.getBoundingClientRect()
+    : { left: 0, top: 0, width: win.innerWidth, height: win.innerHeight }
 }
 
 /** Ponto do evento medido a partir do centro do palco. */
@@ -198,9 +200,13 @@ export function elementBounds(el: ZoomMedia | null, view: StageRect): ZoomBounds
 
 const CONTROLS = 'button, input, a, select, textarea, [role="slider"]'
 
-/** Gesto de zoom começa no conteúdo ou no fundo, nunca num controle (o volume não arrasta a imagem). */
-export function startsGesture(target: { closest?: (selector: string) => unknown } | null): boolean {
-  return !target?.closest?.(CONTROLS)
+/**
+ * Gesto de zoom: só o botão principal (ou dedo), com o zoom ligado, e começando no
+ * conteúdo ou no fundo, nunca num controle (o volume da live não arrasta a imagem).
+ */
+export function startsGesture(e: { button: number; target: unknown }, enabled: boolean): boolean {
+  const target = e.target as { closest?: (selector: string) => unknown } | null
+  return enabled && e.button === 0 && !target?.closest?.(CONTROLS)
 }
 
 export function zoomTransform(v: ZoomView): string {

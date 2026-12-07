@@ -2,6 +2,7 @@ import type { User } from '../../auth/store/authStore'
 import { serverDisplayName } from '../../servers/lib/serverNames'
 import type { CallUserInfo } from '../store/callStore'
 import type { ScreenEntry } from './screenWatch'
+import type { LiveZoomMode } from './liveZoom'
 
 // Quem aparece onde no palco da chamada (lógica pura do CallStage).
 
@@ -89,17 +90,23 @@ export function mosaicRest<T extends { id: string }>(
 }
 
 /**
- * Props extras de uma tela que estou assistindo: a minha não tem fechar nem
- * áudio nem tela cheia; a dos outros tem.
+ * Props extras de uma tela que estou assistindo: a minha não tem fechar, áudio,
+ * tela cheia nem zoom; a dos outros tem (no mosaico, o zoom só em tela cheia).
  */
 export function watchedExtras(
   entry: Pick<ScreenEntry, 'userId' | 'local'>,
   stopWatching: (userId: string) => void
-): { onClose?: () => void; streamAudioUserId?: string; fullscreenable: boolean } {
-  if (entry.local) return { fullscreenable: false }
+): {
+  onClose?: () => void
+  streamAudioUserId?: string
+  fullscreenable: boolean
+  zoom: LiveZoomMode
+} {
+  if (entry.local) return { fullscreenable: false, zoom: 'off' }
   return {
     onClose: () => stopWatching(entry.userId),
     streamAudioUserId: entry.userId,
-    fullscreenable: true
+    fullscreenable: true,
+    zoom: 'fullscreen'
   }
 }
