@@ -8,6 +8,7 @@ import {
   pointerDown,
   pointerMove,
   pointerUp,
+  stageRect,
   viewForKey,
   wheelScale,
   zoomLimit,
@@ -18,7 +19,7 @@ import {
 /** Onde o hook escuta e escreve: o palco (eventos) e a imagem (transform). */
 export interface ZoomTargets {
   stage: RefObject<HTMLElement | null>
-  image: RefObject<HTMLImageElement | null>
+  image: RefObject<HTMLImageElement | HTMLVideoElement | null>
 }
 
 export interface ImageZoom {
@@ -38,8 +39,6 @@ export interface ImageZoom {
   }
 }
 
-const point = (e: { clientX: number; clientY: number }): Point => fromCenter(e, window)
-
 /**
  * Zoom da imagem do lightbox: roda/pinça do trackpad, arraste e pinça com ponteiros,
  * duplo clique, teclado e botões. A vista mora num ref, e o transform vai
@@ -56,7 +55,9 @@ export function useImageZoom(targets: ZoomTargets): ImageZoom {
   const smooth = useRef(false)
   const drag = useRef(IDLE_DRAG)
 
-  const bounds = (): ReturnType<typeof elementBounds> => elementBounds(image.current, window)
+  const area = (): ReturnType<typeof stageRect> => stageRect(stage.current, window)
+  const point = (e: { clientX: number; clientY: number }): Point => fromCenter(e, area())
+  const bounds = (): ReturnType<typeof elementBounds> => elementBounds(image.current, area())
 
   const paint = (): void => {
     frame.current = 0

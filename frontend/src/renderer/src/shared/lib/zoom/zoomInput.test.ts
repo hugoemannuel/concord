@@ -8,6 +8,8 @@ import {
   pointerDown,
   pointerMove,
   pointerUp,
+  stageRect,
+  startsGesture,
   viewForKey,
   wheelScale,
   ZOOM_STEP,
@@ -137,15 +139,19 @@ describe('gestureView', () => {
   })
 })
 
-describe('fromCenter / elementBounds', () => {
+describe('fromCenter / elementBounds / stageRect', () => {
   const win = { innerWidth: 1000, innerHeight: 800 }
+  const screen = { left: 0, top: 0, width: 1000, height: 800 }
+  // Palco dentro da página (o tile da live): começa em (100, 50).
+  const tile = { left: 100, top: 50, width: 400, height: 300 }
 
-  it('mede o ponto a partir do centro da janela', () => {
-    expect(fromCenter({ clientX: 600, clientY: 300 }, win)).toEqual({ x: 100, y: -100 })
+  it('mede o ponto a partir do centro do palco', () => {
+    expect(fromCenter({ clientX: 600, clientY: 300 }, screen)).toEqual({ x: 100, y: -100 })
+    expect(fromCenter({ clientX: 300, clientY: 200 }, tile)).toEqual({ x: 0, y: 0 })
   })
 
-  it('usa o tamanho de layout da imagem (sem o transform) e o da janela', () => {
-    expect(elementBounds({ offsetWidth: 640, offsetHeight: 480 }, win)).toEqual({
+  it('usa o tamanho de layout da imagem (sem o transform) e o do palco', () => {
+    expect(elementBounds({ offsetWidth: 640, offsetHeight: 480 }, screen)).toEqual({
       width: 640,
       height: 480,
       viewWidth: 1000,
@@ -153,13 +159,53 @@ describe('fromCenter / elementBounds', () => {
     })
   })
 
-  it('sem imagem montada, a imagem ocupa a janela', () => {
-    expect(elementBounds(null, win)).toEqual({
+  it('sem imagem montada, a imagem ocupa o palco', () => {
+    expect(elementBounds(null, tile)).toEqual({
+      width: 400,
+      height: 300,
+      viewWidth: 400,
+      viewHeight: 300
+    })
+  })
+
+  it('vídeo em object-contain: conta só a parte com imagem (sem as faixas pretas)', () => {
+    const video = { offsetWidth: 1000, offsetHeight: 800, videoWidth: 1920, videoHeight: 1080 }
+    expect(elementBounds(video, screen)).toEqual({
       width: 1000,
-      height: 800,
+      height: 562.5,
       viewWidth: 1000,
       viewHeight: 800
     })
+    const vertical = { offsetWidth: 1000, offsetHeight: 800, videoWidth: 1080, videoHeight: 1920 }
+    expect(elementBounds(vertical, screen).width).toBe(450)
+  })
+
+  it('vídeo sem quadro ainda (videoWidth 0) usa a caixa do elemento', () => {
+    const video = { offsetWidth: 400, offsetHeight: 300, videoWidth: 0, videoHeight: 0 }
+    expect(elementBounds(video, tile)).toMatchObject({ width: 400, height: 300 })
+  })
+
+  it('o palco é o retângulo do elemento; sem ele, a janela', () => {
+    const el = { getBoundingClientRect: () => tile }
+    expect(stageRect(el, win)).toEqual(tile)
+    expect(stageRect(null, win)).toEqual(screen)
+  })
+})
+
+describe('startsGesture', () => {
+  const at = (closest: string | null) => ({ closest: () => closest })
+
+  it('arrastar começa no vídeo/imagem ou no fundo do palco', () => {
+    expect(startsGesture(at(null))).toBe(true)
+  })
+
+  it('não começa em botão, campo ou slider (o volume da live não arrasta a imagem)', () => {
+    expect(startsGesture(at('button'))).toBe(false)
+  })
+
+  it('alvo sem closest (texto) conta como fundo', () => {
+    expect(startsGesture(null)).toBe(true)
+    expect(startsGesture({})).toBe(true)
   })
 })
 

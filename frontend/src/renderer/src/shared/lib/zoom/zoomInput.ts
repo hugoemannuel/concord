@@ -151,23 +151,56 @@ interface WindowSize {
   innerHeight: number
 }
 
-/** Ponto do evento medido a partir do centro da janela (o lightbox ocupa a janela inteira). */
-export function fromCenter(e: { clientX: number; clientY: number }, win: WindowSize): Point {
-  return { x: e.clientX - win.innerWidth / 2, y: e.clientY - win.innerHeight / 2 }
+/** Área visível do zoom (o palco), em coordenadas da janela. */
+export interface StageRect {
+  left: number
+  top: number
+  width: number
+  height: number
 }
 
-/** Tamanho da imagem em 1x: o de layout (`offset*` ignora o transform) e o da janela. */
-export function elementBounds(
-  el: { offsetWidth: number; offsetHeight: number } | null,
+/** Retângulo do palco; sem ele montado, a janela inteira (o lightbox ocupa a janela). */
+export function stageRect(
+  el: { getBoundingClientRect: () => StageRect } | null,
   win: WindowSize
-): ZoomBounds {
-  const size = el ?? { offsetWidth: win.innerWidth, offsetHeight: win.innerHeight }
-  return {
-    width: size.offsetWidth,
-    height: size.offsetHeight,
-    viewWidth: win.innerWidth,
-    viewHeight: win.innerHeight
-  }
+): StageRect {
+  return el ? el.getBoundingClientRect() : { left: 0, top: 0, width: win.innerWidth, height: win.innerHeight }
+}
+
+/** Ponto do evento medido a partir do centro do palco. */
+export function fromCenter(e: { clientX: number; clientY: number }, view: StageRect): Point {
+  return { x: e.clientX - view.left - view.width / 2, y: e.clientY - view.top - view.height / 2 }
+}
+
+/** Imagem ou vídeo: `offset*` é o tamanho de layout (ignora o transform); vídeo tem o do quadro. */
+export interface ZoomMedia {
+  offsetWidth: number
+  offsetHeight: number
+  videoWidth?: number
+  videoHeight?: number
+}
+
+/** Parte com imagem de um vídeo em `object-contain`: o quadro encolhido para caber na caixa. */
+function contentSize(el: ZoomMedia): { width: number; height: number } {
+  const box = { width: el.offsetWidth, height: el.offsetHeight }
+  const { videoWidth: w = 0, videoHeight: h = 0 } = el
+  if (w <= 0 || h <= 0) return box
+  // Mais largo que a caixa: encosta nas laterais; senão, em cima e embaixo.
+  if (box.width * h <= box.height * w) return { width: box.width, height: (h * box.width) / w }
+  return { width: (w * box.height) / h, height: box.height }
+}
+
+/** Tamanho do conteúdo em 1x (sem as faixas pretas do vídeo) e o do palco. */
+export function elementBounds(el: ZoomMedia | null, view: StageRect): ZoomBounds {
+  const size = el ? contentSize(el) : view
+  return { width: size.width, height: size.height, viewWidth: view.width, viewHeight: view.height }
+}
+
+const CONTROLS = 'button, input, a, select, textarea, [role="slider"]'
+
+/** Gesto de zoom começa no conteúdo ou no fundo, nunca num controle (o volume não arrasta a imagem). */
+export function startsGesture(target: { closest?: (selector: string) => unknown } | null): boolean {
+  return !target?.closest?.(CONTROLS)
 }
 
 export function zoomTransform(v: ZoomView): string {
