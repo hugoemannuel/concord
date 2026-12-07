@@ -20,7 +20,7 @@ function viewOf(s: ReturnType<typeof useCallStore.getState>): ScreenSoundView {
  * eventos do WS da call. Chamado uma vez na entrada do app; devolve o "desligar".
  */
 export function startScreenSounds(): () => void {
-  const gate = createScreenSoundGate({ play: playSound, now: Date.now })
+  const gate = createScreenSoundGate({ play: (sound) => playSound(sound), now: Date.now })
   const offState = useCallStore.subscribe((next, prev) => {
     if (next.screenSharers === prev.screenSharers && next.screenWatchers === prev.screenWatchers) {
       return
@@ -29,7 +29,7 @@ export function startScreenSounds(): () => void {
     // O ouvinte do WS roda no mesmo turno; mudança fora disso não toca.
     queueMicrotask(gate.endOfTick)
   })
-  const offEvents = onWsEvent(() => gate.wsEventHandled())
+  const offEvents = onWsEvent((event) => gate.wsEventHandled(event))
   return () => {
     offState()
     offEvents()

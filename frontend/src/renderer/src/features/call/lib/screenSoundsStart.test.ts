@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const h = vi.hoisted(() => ({ listener: null as null | (() => void), play: vi.fn() }))
+type Listener = (event: { type: string; payload: unknown }) => void
+const h = vi.hoisted(() => ({ listener: null as null | Listener, play: vi.fn() }))
 vi.mock('../../../shared/api/ws', () => ({
-  onWsEvent: (l: () => void) => {
+  onWsEvent: (l: Listener) => {
     h.listener = l
     return () => {
       h.listener = null
@@ -22,6 +23,8 @@ vi.mock('../../auth/store/authStore', async () => {
 
 import { useCallStore } from '../store/callStore'
 import { startScreenSounds } from './screenSoundsStart'
+
+const WS = { type: 'call:screen', payload: {} }
 
 describe('startScreenSounds (store zustand + ouvinte do WS)', () => {
   let stop: () => void
@@ -44,13 +47,13 @@ describe('startScreenSounds (store zustand + ouvinte do WS)', () => {
   it('live aberta por evento do WS toca; a mesma mudança fora do WS (carga) não', async () => {
     useCallStore.setState({ screenSharers: ['ana'] })
     await Promise.resolve() // o turno acabou sem evento do WS: era carga
-    h.listener?.()
+    h.listener?.(WS)
     expect(h.play).not.toHaveBeenCalled()
 
     useCallStore.setState({ screenSharers: [] })
     await Promise.resolve()
     useCallStore.setState({ screenSharers: ['ana'] })
-    h.listener?.() // o ouvinte do WS roda logo depois do store, no mesmo turno
+    h.listener?.(WS) // o ouvinte do WS roda logo depois do store, no mesmo turno
     expect(h.play).toHaveBeenCalledWith('liveStart')
   })
 
