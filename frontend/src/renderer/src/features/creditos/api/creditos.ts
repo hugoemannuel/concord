@@ -93,7 +93,7 @@ export interface CreditsEntry {
   created_at: string
   /** Quem enviou, recebeu ou deu o presente; null = a conta saiu da Salinha. */
   peer?: CreditsPeer | null
-  /** Mensagem da transferência ("" = sem mensagem). */
+  /** Mensagem do presente ("" = sem mensagem). */
   message?: string
   /** O crédito proporcional da cripto que chegou a menos. */
   partial?: boolean
@@ -108,6 +108,8 @@ export interface CreditsView {
   min_cents: number
   max_cents: number
   presets: number[]
+  /** O mínimo de um envio do saldo (1 ponto). */
+  transfer_min_cents?: number
   entries: CreditsEntry[]
   pending: TopUp[]
   /**
@@ -167,6 +169,26 @@ export function fetchTopUp(id: string): Promise<TopUp> {
 export function cancelTopUp(id: string): Promise<TopUp> {
   return request<TopUp>(`/creditos/recargas/${encodeURIComponent(id)}/cancelar`, {
     method: 'POST'
+  })
+}
+
+/** Pontos do próprio saldo para um amigo (key: a mesma em toda tentativa do mesmo envio). */
+export interface TransferInput {
+  to_user_id: string
+  amount_cents: number
+  message: string
+  key: string
+}
+
+export interface TransferResult {
+  entry: CreditsEntry
+  balance_cents: number
+}
+
+export function createTransfer(input: TransferInput): Promise<TransferResult> {
+  return request<TransferResult>('/creditos/transferencias', {
+    method: 'POST',
+    body: JSON.stringify(input)
   })
 }
 

@@ -70,7 +70,7 @@ describe('PalpitePanelBody', () => {
     expect(html).toContain('Abrir palpite')
     expect(html).toContain('Seus pontos: 860')
     expect(html).toContain(
-      'Pontos não valem dinheiro: não podem ser sacados, vendidos nem passados para outra pessoa.'
+      'Pontos não valem dinheiro: não podem ser sacados nem vendidos.'
     )
     expect(html).not.toContain('não são comprados')
     expect(html).not.toContain('Você ganha assistindo')

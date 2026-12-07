@@ -1,12 +1,13 @@
 /**
  * Regras e textos do presente: pontos comprados para um amigo (a recarga de
- * presente). Mandar do próprio saldo não existe mais: pontos não passam de
- * uma pessoa para outra. O servidor confere tudo de novo.
+ * presente) ou enviados do próprio saldo (qualquer ponto dele, transferir.ts).
+ * O servidor confere tudo de novo.
  */
 import type { CreditsView } from '../api/creditos'
 import { amountError } from './creditos'
 import { methodOptions } from './metodos'
 import { pontosEPreco } from './pontos'
+import { canSendOwn, sendableCents } from './transferir'
 
 /** O amigo escolhido, com o nome que a tela mostra. */
 export interface PickedFriend {
@@ -17,23 +18,30 @@ export interface PickedFriend {
 /** A mensagem opcional do presente (a mesma regra do servidor). */
 export const MESSAGE_MAX = 80
 
-/** "Enviar presente": só com a compra liberada para a conta. */
+/** "Enviar presente": com a compra liberada ou com pontos para enviar do saldo. */
 export function canSendGift(view: CreditsView): boolean {
-  return view.can_top_up
+  return view.can_top_up || canSendOwn(view)
 }
 
-/** Erro dos pontos do presente: os limites da compra (pontos inteiros). */
+/**
+ * Erro dos pontos do presente (inteiros). Sem pontos para enviar, os limites
+ * da compra; com eles, de 1 ponto até o maior entre o saldo e o teto da
+ * compra (cada forma de enviar confere o seu limite no passo seguinte).
+ */
 export function giftAmountError(cents: number | null, view: CreditsView): string | null {
-  return amountError(cents, view.min_cents, view.max_cents)
+  if (!canSendOwn(view)) return amountError(cents, view.min_cents, view.max_cents)
+  const max = Math.max(sendableCents(view), view.can_top_up ? view.max_cents : 0)
+  return amountError(cents, 100, max)
 }
 
 /**
  * O "Voltar" da compra do presente: da espera (a compra segue pendente) e
- * da moeda com mais de um meio, à escolha do pagamento; senão, ao formulário.
+ * da moeda com mais de um meio, à escolha do pagamento; senão, a "Como você
+ * quer enviar?".
  */
-export function buyBackTo(view: CreditsView, step: string): 'method' | 'form' {
+export function buyBackTo(view: CreditsView, step: string): 'method' | 'pay' {
   if (step === 'waiting') return 'method'
-  return step === 'coin' && methodOptions(view.providers).length > 1 ? 'method' : 'form'
+  return step === 'coin' && methodOptions(view.providers).length > 1 ? 'method' : 'pay'
 }
 
 /** "Presente para Bia: 25 pontos · R$ 25,00". */

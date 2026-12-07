@@ -9,7 +9,7 @@ interface Props {
   view: CreditsView
   friend: PickedFriend
   amountCents: number
-  /** De volta ao formulário do presente. */
+  /** De volta à "Como você quer enviar?". */
   onBack(): void
   /** Fecha a janela do presente (e esquece a recarga). */
   onClose(): void

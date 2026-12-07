@@ -55,10 +55,16 @@ describe('CreditosPanel: um botão só para presente', () => {
     expect(disabled(panel({ balance_cents: 0 }), 'Enviar presente')).toBe(false)
   })
 
-  it('compra desligada: nem comprar pontos nem presente (o saldo não vira presente)', () => {
-    const html = panel({ enabled: false, can_top_up: false })
+  it('compra desligada e nada para enviar: nem comprar pontos nem presente', () => {
+    const html = panel({ enabled: false, can_top_up: false, balance_cents: 0 })
     expect(html).not.toContain('Comprar pontos')
     expect(html).not.toContain('Enviar presente')
+  })
+
+  it('compra desligada, com pontos para enviar do saldo: o presente aparece', () => {
+    const html = panel({ enabled: false, can_top_up: false, balance_cents: 1000 })
+    expect(html).not.toContain('Comprar pontos')
+    expect(disabled(html, 'Enviar presente')).toBe(false)
   })
 
   it('conta que não pode comprar: o presente fica desabilitado', () => {
@@ -119,9 +125,14 @@ describe('PresenteStepContent', () => {
     friend: null,
     amountCents: 1000,
     message: 'valeu',
+    busy: false,
     error: null,
     onPick: noop,
     onChoose: noop,
+    onOwn: noop,
+    onBuy: noop,
+    onBack: noop,
+    onSend: noop,
     onClose: noop
   }
   const render = (over: Partial<PresenteStepProps>): string =>
