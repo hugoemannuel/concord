@@ -36,6 +36,15 @@ export function SnowIcon(props: IconProps): React.JSX.Element {
   )
 }
 
+/** Lua crescente (Madrugada Premiada). */
+export function MoonIcon(props: IconProps): React.JSX.Element {
+  return (
+    <Icon {...props}>
+      <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
+    </Icon>
+  )
+}
+
 /** Chama com o miolo vazado. */
 export function FlameIcon(props: IconProps): React.JSX.Element {
   return (

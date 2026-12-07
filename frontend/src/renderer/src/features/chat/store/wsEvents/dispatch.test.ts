@@ -14,6 +14,7 @@ const h = vi.hoisted(() => {
     typing: store(),
     level: store(),
     boost: store(),
+    xpEvent: store(),
     badge: store(),
     proposal: store(),
     archived: store(),
@@ -41,6 +42,10 @@ vi.mock('../typingStore', () => ({ useTypingStore: of(h.typing).useStore }))
 vi.mock('../../../levels/store/levelStore', () => ({ useLevelStore: of(h.level).useStore }))
 vi.mock('../../../levels/store/boostStore', () => ({ useBoostStore: of(h.boost).useStore }))
 vi.mock('../../../levels/store/badgeStore', () => ({ useBadgeStore: of(h.badge).useStore }))
+vi.mock('../../../xpEvents/store/xpEventStore', () => ({
+  XP_EVENT_WS: 'xp:event',
+  useXpEventStore: of(h.xpEvent).useStore
+}))
 vi.mock('../../../proposals/store/proposalStore', () => ({
   useProposalStore: of(h.proposal).useStore
 }))
@@ -92,6 +97,7 @@ describe('dispatchWsEvent', () => {
     ['typing:stop', h.typing],
     ['level:up', h.level],
     ['voice:boost', h.boost],
+    ['xp:event', h.xpEvent],
     ['badge:earned', h.badge],
     ['notification-settings:update', h.notify],
     ['proposal:update', h.proposal],
@@ -107,6 +113,7 @@ describe('dispatchWsEvent', () => {
       h.typing,
       h.level,
       h.boost,
+      h.xpEvent,
       h.badge,
       h.proposal,
       h.archived,

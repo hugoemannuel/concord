@@ -10,6 +10,7 @@ export type WsEventType =
   | 'level:update'
   | 'level:up'
   | 'voice:boost'
+  | 'xp:event'
   | 'badge:unlock'
   | 'proposal:create'
   | 'proposal:update'

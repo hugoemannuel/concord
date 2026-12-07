@@ -8,6 +8,7 @@ import IncomingCallModal from '../features/call/components/IncomingCallModal'
 import CallOverlay from '../features/call/components/CallOverlay'
 import BirthdayModal from '../features/profile/components/BirthdayModal'
 import EmailVerifyBanner from '../features/auth/components/EmailVerifyBanner'
+import XpEventBanner from '../features/xpEvents/components/XpEventBanner'
 import ConnectionBanner from '../shared/ui/ConnectionBanner'
 import ScreenMiniPlayer from '../features/call/components/ScreenMiniPlayer'
 import ActivityPanel from '../features/call/components/ActivityPanel'
@@ -82,6 +83,7 @@ function AppShell(): React.JSX.Element {
       <div ref={contentRef} className={`flex min-w-0 flex-1 flex-col ${columns.content}`}>
         <ConnectionBanner />
         <EmailVerifyBanner />
+        <XpEventBanner />
         <main className="min-h-0 min-w-0 flex-1 overflow-hidden">
           <Outlet />
         </main>
