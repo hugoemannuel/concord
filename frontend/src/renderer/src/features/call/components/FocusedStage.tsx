@@ -72,6 +72,7 @@ function FocusedStage({
             {...tile}
             streamAudioUserId={extras.streamAudioUserId}
             fullscreenable={extras.fullscreenable}
+            zoom={entry.local ? 'off' : 'always'}
           />
         </div>
         <PalpitePanel sharer={user} />

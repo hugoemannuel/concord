@@ -57,4 +57,13 @@ describe('VideoFill', () => {
     expect(renderToStaticMarkup(<VideoFill stream={bia} fit="contain" />)).toContain('autoPlay')
     expect(renderToStaticMarkup(<VideoFill stream={camera} fit="cover" />)).toContain('autoPlay')
   })
+
+  it('com zoom, o vídeo anima o transform (botões) e fica no ref de quem dá o zoom', () => {
+    const videoRef = { current: null }
+    const html = renderToStaticMarkup(<VideoFill stream={bia} fit="contain" videoRef={videoRef} />)
+    expect(html).toContain('transition-transform')
+    expect(renderToStaticMarkup(<VideoFill stream={bia} fit="contain" />)).not.toContain(
+      'transition-transform'
+    )
+  })
 })

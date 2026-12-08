@@ -66,5 +66,6 @@ function createProfileSoundStore(kind: ProfileSoundKind): ProfileSoundStore {
 /** Um store por som (o envio de um não trava o outro). */
 export const profileSoundStores: Record<ProfileSoundKind, ProfileSoundStore> = {
   entrance: createProfileSoundStore('entrance'),
-  exit: createProfileSoundStore('exit')
+  exit: createProfileSoundStore('exit'),
+  live: createProfileSoundStore('live')
 }

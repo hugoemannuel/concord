@@ -42,6 +42,8 @@ type Service struct {
 	store      xpStore
 	publisher  EventPublisher
 	voice      VoiceSource
+	// events: evento de XP da instância (nil = sem eventos; ver WithEvents).
+	events EventMultiplier
 
 	mu sync.Mutex
 	// pending: tempo elegível de cada usuário que ainda não fechou um minuto.
@@ -107,6 +109,7 @@ func (s *Service) accrue(active []call.VoiceActivity, boosts map[string]callBoos
 		elapsed = tickInterval
 	}
 
+	event := s.eventPercent(now)
 	stillActive := make(map[string]bool, len(active))
 	var grants []grant
 	for _, a := range active {
@@ -119,10 +122,7 @@ func (s *Service) accrue(active []call.VoiceActivity, boosts map[string]callBoos
 		minutes := int64(total / time.Minute)
 		s.pending[a.UserID] = total - time.Duration(minutes)*time.Minute
 		if minutes > 0 {
-			percent := 100
-			if b, ok := boosts[a.CallID]; ok {
-				percent = b.percent
-			}
+			percent := grantPercent(boosts, a.CallID, event)
 			// Em centésimos de XP; o resto (< 100) fica para o próximo minuto.
 			centi := minutes*XPPerMinute*int64(percent) + s.remainder[a.UserID]
 			s.remainder[a.UserID] = centi % 100

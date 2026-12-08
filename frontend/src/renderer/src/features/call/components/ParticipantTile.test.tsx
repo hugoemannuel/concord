@@ -12,6 +12,25 @@ vi.mock('../../music/store/musicStore', () => ({
 vi.mock('../hooks/useStreamFullscreen', () => ({
   useStreamFullscreen: () => ({ ref: { current: null }, active: fs.active, toggle: () => {} })
 }))
+const zoom = vi.hoisted(() => ({ enabled: false, zoomed: false, mode: '' }))
+vi.mock('../hooks/useLiveZoom', () => ({
+  useLiveZoom: (input: { mode: string }) => {
+    zoom.mode = input.mode
+    return {
+      videoRef: { current: null },
+      enabled: zoom.enabled,
+      zoomed: zoom.zoomed,
+      limit: zoom.zoomed ? 'mid' : 'min',
+      zoomIn: () => {},
+      zoomOut: () => {},
+      reset: () => {},
+      className: zoom.enabled ? 'touch-none' : '',
+      handlers: {},
+      onDoubleClick: () => {}
+    }
+  }
+}))
+vi.mock('./LiveZoomControls', () => ({ default: () => <i data-zoom-controls="" /> }))
 vi.mock('./LevelGlow', () => ({ default: () => null }))
 vi.mock('./ScreenAnnotations', () => ({ default: () => <i data-annotations="" /> }))
 vi.mock('./ScreenTileOverlays', () => ({ default: () => <i data-overlays="" /> }))
@@ -28,6 +47,8 @@ const stream = {} as MediaStream
 describe('ParticipantTile', () => {
   beforeEach(() => {
     fs.active = false
+    zoom.enabled = false
+    zoom.zoomed = false
   })
 
   it('transmissão sem vídeo: avatar, nome e camada de desenho, sem controles de vídeo', () => {
@@ -64,5 +85,31 @@ describe('ParticipantTile', () => {
   it('tile fill calcula a largura pela proporção do vídeo', () => {
     const html = renderToStaticMarkup(<ParticipantTile user={ana} size="fill" videoStream={stream} />)
     expect(html).toContain('aspect-ratio')
+  })
+
+  it('sem zoom pedido, fica desligado e sem a barra de zoom', () => {
+    const html = renderToStaticMarkup(<ParticipantTile user={ana} isScreen videoStream={stream} />)
+    expect(zoom.mode).toBe('off')
+    expect(html).not.toContain('data-zoom-controls')
+  })
+
+  it('live com zoom: a barra de zoom aparece e o tile segura a pinça do toque', () => {
+    zoom.enabled = true
+    const html = renderToStaticMarkup(
+      <ParticipantTile user={ana} isScreen videoStream={stream} zoom="always" />
+    )
+    expect(zoom.mode).toBe('always')
+    expect(html).toContain('data-zoom-controls')
+    expect(html).toContain('touch-none')
+    expect(html).toContain('data-annotations')
+  })
+
+  it('ampliada, a camada de desenho some (o traço não casaria com a imagem ampliada)', () => {
+    zoom.enabled = true
+    zoom.zoomed = true
+    const html = renderToStaticMarkup(
+      <ParticipantTile user={ana} isScreen videoStream={stream} zoom="always" />
+    )
+    expect(html).not.toContain('data-annotations')
   })
 })

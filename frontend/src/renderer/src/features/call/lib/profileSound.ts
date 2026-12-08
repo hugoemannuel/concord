@@ -1,15 +1,16 @@
-// Sons do perfil: quando alguém entra ou sai da call de canal em que estou,
-// toca o som que a pessoa escolheu no perfil; sem som (ou se não der para
-// tocar), o som padrão do app.
+// Sons do perfil: quando alguém entra, sai ou abre live na call de canal em
+// que estou, toca o som que a pessoa escolheu no perfil; sem som (ou se não der
+// para tocar), o som padrão do app.
 
 /** O tipo de som do perfil (o backend chama de SoundKind). */
-export type ProfileSoundKind = 'entrance' | 'exit'
+export type ProfileSoundKind = 'entrance' | 'exit' | 'live'
 
-/** Quem entrou ou saiu, como vem no evento da call (o UserInfo do backend). */
+/** Quem entrou, saiu ou abriu live, como vem no evento da call (o UserInfo do backend). */
 export interface CallSoundUser {
   id: string
   entrance_sound_url?: string | null
   exit_sound_url?: string | null
+  live_sound_url?: string | null
 }
 
 /** O pedaço do estado da call que decide se o som é comigo. */
@@ -33,10 +34,13 @@ export interface CallSoundOptions {
 
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
 
-/** Por tipo: o campo do usuário, o caminho que o backend grava e o evento da call. */
+/**
+ * Por tipo: o campo do usuário, o caminho que o backend grava e o evento da
+ * call que o ouvinte do perfil trata (null: o som da live é do screenSounds).
+ */
 const KINDS: Record<
   ProfileSoundKind,
-  { field: keyof CallSoundUser & `${string}_url`; path: RegExp; event: string }
+  { field: keyof CallSoundUser & `${string}_url`; path: RegExp; event: string | null }
 > = {
   entrance: {
     field: 'entrance_sound_url',
@@ -47,6 +51,11 @@ const KINDS: Record<
     field: 'exit_sound_url',
     path: new RegExp(`^/api/exit-sounds/${UUID}$`),
     event: 'call:left'
+  },
+  live: {
+    field: 'live_sound_url',
+    path: new RegExp(`^/api/live-sounds/${UUID}$`),
+    event: null
   }
 }
 

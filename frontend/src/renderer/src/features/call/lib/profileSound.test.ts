@@ -11,6 +11,7 @@ import {
 
 const SOUND = '/api/entrance-sounds/0b6e7a52-3c1f-4c47-9d0e-2f6a8b1c4d5e'
 const EXIT = '/api/exit-sounds/0b6e7a52-3c1f-4c47-9d0e-2f6a8b1c4d5e'
+const LIVE = '/api/live-sounds/0b6e7a52-3c1f-4c47-9d0e-2f6a8b1c4d5e'
 const inCall: CallView = { callId: 'call-1', type: 'channel', status: 'active' }
 const joined = (
   user: Record<string, unknown>,
@@ -50,6 +51,12 @@ describe('profileSoundSrc', () => {
     expect(profileSoundSrc('exit', SOUND, '/api')).toBeNull()
     expect(profileSoundSrc('entrance', EXIT, '/api')).toBeNull()
   })
+
+  it('som da live: só o caminho dele', () => {
+    expect(profileSoundSrc('live', LIVE, '/api')).toBe(LIVE)
+    expect(profileSoundSrc('live', EXIT, '/api')).toBeNull()
+    expect(profileSoundSrc('exit', LIVE, '/api')).toBeNull()
+  })
 })
 
 describe('soundKindOfEvent e withSound', () => {
@@ -57,11 +64,14 @@ describe('soundKindOfEvent e withSound', () => {
     expect(soundKindOfEvent('call:joined')).toBe('entrance')
     expect(soundKindOfEvent('call:left')).toBe('exit')
     expect(soundKindOfEvent('call:voice')).toBeNull()
+    // O som da live não vem do ouvinte do perfil: quem decide é o screenSounds.
+    expect(soundKindOfEvent('call:screen')).toBeNull()
   })
 
   it('a prévia monta alguém com o som do tipo', () => {
     expect(withSound('entrance', SOUND)).toEqual({ id: '', entrance_sound_url: SOUND })
     expect(withSound('exit', EXIT)).toEqual({ id: '', exit_sound_url: EXIT })
+    expect(withSound('live', LIVE)).toEqual({ id: '', live_sound_url: LIVE })
   })
 })
 

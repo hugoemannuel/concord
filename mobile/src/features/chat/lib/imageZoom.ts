@@ -1,7 +1,7 @@
 /**
  * Zoom da imagem em tela cheia: escala + deslocamento (dp) a partir do centro
  * da tela. Pontos também são medidos a partir do centro. Cópia adaptada de
- * frontend/src/renderer/src/features/chat/lib/imageZoom.ts (ADR 0021): aqui cada
+ * frontend/src/renderer/src/shared/lib/zoom/imageZoom.ts (ADR 0021): aqui cada
  * função é 'worklet' porque os gestos rodam no thread de UI.
  */
 export interface ZoomView {

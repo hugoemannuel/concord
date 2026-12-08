@@ -4,6 +4,7 @@ import {
   choiceFor,
   customSoundSrc,
   DEFAULT_APP_SOUNDS,
+  hasOwnChoice,
   normalizeAppSounds,
   resolveSound,
   withChoice,
@@ -74,6 +75,18 @@ describe('choiceFor e withChoice', () => {
     expect(choiceFor('mute', set)).toBe('off')
     expect(set).not.toBe(s)
     expect(withChoice(set, 'mute', 'pack').events).toEqual({})
+  })
+})
+
+describe('hasOwnChoice', () => {
+  it('só quando a pessoa ajustou esse evento ou zerou o volume', () => {
+    expect(hasOwnChoice('liveStart', settings())).toBe(false)
+    expect(hasOwnChoice('liveStart', settings({ pack: 'marimba' }))).toBe(false)
+    expect(hasOwnChoice('liveStart', settings({ events: { liveEnd: 'off' } }))).toBe(false)
+    expect(hasOwnChoice('liveStart', settings({ events: { liveStart: 'off' } }))).toBe(true)
+    expect(hasOwnChoice('liveStart', settings({ events: { liveStart: 'marimba' } }))).toBe(true)
+    expect(hasOwnChoice('liveStart', settings({ events: { liveStart: 'custom' } }))).toBe(true)
+    expect(hasOwnChoice('liveStart', settings({ volume: 0 }))).toBe(true)
   })
 })
 

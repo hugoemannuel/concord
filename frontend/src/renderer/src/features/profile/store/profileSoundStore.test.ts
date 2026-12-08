@@ -122,3 +122,20 @@ describe('profileSoundStores.exit', () => {
     expect(profileSoundStores.exit.getState().error).toBe('O som de saída pode ter até 2 MB.')
   })
 })
+
+describe('profileSoundStores.live', () => {
+  const LIVE = '/api/live-sounds/0b6e7a52-3c1f-4c47-9d0e-2f6a8b1c4d5e'
+
+  it('sobe e remove o som da live pela rota dele', async () => {
+    api.uploadProfileSound.mockResolvedValue({ ...me, live_sound_url: LIVE })
+    const file = mp3()
+    await profileSoundStores.live.getState().pick(file)
+    expect(api.uploadProfileSound).toHaveBeenCalledWith('live', file, 2500)
+    expect(useAuthStore.getState().user?.live_sound_url).toBe(LIVE)
+
+    api.deleteProfileSound.mockResolvedValue({ ...me, live_sound_url: null })
+    await profileSoundStores.live.getState().remove()
+    expect(api.deleteProfileSound).toHaveBeenCalledWith('live')
+    expect(useAuthStore.getState().user?.live_sound_url).toBeNull()
+  })
+})

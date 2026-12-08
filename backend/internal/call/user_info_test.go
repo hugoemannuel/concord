@@ -39,6 +39,22 @@ func TestUserInfoOfSemSomDeSaidaOmiteOCampo(t *testing.T) {
 	}
 }
 
+func TestUserInfoOfLevaOSomDaLive(t *testing.T) {
+	sound := "/api/live-sounds/abc"
+	info := userInfoOf(&user.User{ID: "u1", LiveSoundURL: &sound})
+	if info.LiveSoundURL == nil || *info.LiveSoundURL != sound {
+		t.Fatalf("info = %+v", info)
+	}
+	data, _ := json.Marshal(ScreenEvent{CallID: "c1", User: info, Active: true})
+	if !strings.Contains(string(data), `"live_sound_url":"/api/live-sounds/abc"`) {
+		t.Fatalf("call:screen sem o som da live: %s", data)
+	}
+	data, _ = json.Marshal(userInfoOf(&user.User{ID: "u1"}))
+	if strings.Contains(string(data), "live_sound_url") {
+		t.Fatalf("sem som da live o campo não vai: %s", data)
+	}
+}
+
 func TestUserInfoOfSemSomDeEntradaOmiteOCampo(t *testing.T) {
 	data, _ := json.Marshal(userInfoOf(&user.User{ID: "u1"}))
 	if strings.Contains(string(data), "entrance_sound_url") {

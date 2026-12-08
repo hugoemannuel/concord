@@ -75,6 +75,18 @@ describe('som de saída', () => {
   })
 })
 
+describe('som da live', () => {
+  it('as mensagens falam do som da live', () => {
+    expect(profileSoundFileError('live', file(MAX_PROFILE_SOUND_BYTES + 1))).toBe(
+      'O som da live pode ter até 2 MB.'
+    )
+    expect(profileSoundDurationError('live', 9000)).toBe(
+      'O som da live precisa ter entre 0,1 s e 5 s.'
+    )
+    expect(profileSoundSaveError('live', '?')).toBe('Não foi possível salvar o som da live.')
+  })
+})
+
 describe('profileSoundStatus', () => {
   it('enviando/removendo primeiro; depois se o som é seu ou o padrão', () => {
     expect(profileSoundStatus('upload', null)).toBe('Enviando…')

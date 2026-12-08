@@ -7,7 +7,8 @@ const state = vi.hoisted(() => ({
     user: {
       id: 'eu',
       entrance_sound_url: null as string | null,
-      exit_sound_url: null as string | null
+      exit_sound_url: null as string | null,
+      live_sound_url: null as string | null
     }
   },
   sound: {
@@ -23,7 +24,8 @@ vi.mock('../../auth/store/authStore', () => ({
 vi.mock('../store/profileSoundStore', () => ({
   profileSoundStores: {
     entrance: (sel: (s: typeof state.sound) => unknown) => sel(state.sound),
-    exit: (sel: (s: typeof state.sound) => unknown) => sel(state.sound)
+    exit: (sel: (s: typeof state.sound) => unknown) => sel(state.sound),
+    live: (sel: (s: typeof state.sound) => unknown) => sel(state.sound)
   }
 }))
 // A prévia toca pelo áudio da call (não existe no node).
@@ -32,12 +34,13 @@ vi.mock('../../call/lib/profileSoundStart', () => ({ previewProfileSound: vi.fn(
 import { renderToStaticMarkup } from 'react-dom/server'
 import ProfileSoundSettings from './ProfileSoundSettings'
 
-const render = (kind: 'entrance' | 'exit' = 'entrance'): string =>
+const render = (kind: 'entrance' | 'exit' | 'live' = 'entrance'): string =>
   renderToStaticMarkup(<ProfileSoundSettings kind={kind} />)
 
 beforeEach(() => {
   state.auth.user.entrance_sound_url = null
   state.auth.user.exit_sound_url = null
+  state.auth.user.live_sound_url = null
   state.sound.busy = null
   state.sound.error = null
 })
@@ -79,5 +82,16 @@ describe('ProfileSoundSettings', () => {
 
     state.auth.user.exit_sound_url = '/api/exit-sounds/x'
     expect(render('exit')).toContain('Usando o seu som.')
+  })
+
+  it('som da live: o texto e o arquivo dele, lendo o live_sound_url', () => {
+    state.auth.user.exit_sound_url = '/api/exit-sounds/x'
+    const html = render('live')
+    expect(html).toContain('Toca para quem está na call quando você abre uma live.')
+    expect(html).toContain('aria-label="Arquivo do som da live"')
+    expect(html).toContain('Usando o som padrão.')
+
+    state.auth.user.live_sound_url = '/api/live-sounds/x'
+    expect(render('live')).toContain('Usando o seu som.')
   })
 })

@@ -145,7 +145,7 @@ function TextTiles({ user, onOpen }: { user: User; onOpen: Open }): React.JSX.El
   )
 }
 
-/** Sons de entrada e de saída: "Som personalizado" ou "Som padrão". */
+/** Sons de entrada, de saída e da live: "Som personalizado" ou "Som padrão". */
 function SoundTiles({ user, onOpen }: { user: User; onOpen: Open }): React.JSX.Element {
   return (
     <>
@@ -163,6 +163,14 @@ function SoundTiles({ user, onOpen }: { user: User; onOpen: Open }): React.JSX.E
           value={soundSummary(user.exit_sound_url ?? null)}
           empty=""
           onClick={() => onOpen('exit_sound')}
+        />
+      </TileSection>
+      <TileSection title="Som da live">
+        <TileRow
+          label="Mudar o som da live"
+          value={soundSummary(user.live_sound_url ?? null)}
+          empty=""
+          onClick={() => onOpen('live_sound')}
         />
       </TileSection>
     </>
@@ -198,7 +206,7 @@ export default function ProfileTiles({
   decorationServerMode?: boolean
   decorationSelectedId?: string | null
 }): React.JSX.Element {
-  // Status e sons de entrada e saída são da pessoa, não do perfil de um servidor.
+  // Status e sons (entrada, saída e live) são da pessoa, não do perfil de um servidor.
   const globalProfile = useContext(TileAsideContext) === null
   return (
     <div

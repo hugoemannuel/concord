@@ -51,6 +51,14 @@ export function resolveSound(
   return src ? { kind: 'file', src, gain, fallback } : { kind: 'notes', notes: fallback, gain }
 }
 
+/**
+ * A pessoa escolheu o som desse evento (um pacote, áudio próprio ou "Sem som")
+ * ou zerou o volume: o som que outra pessoa escolheu não passa por cima.
+ */
+export function hasOwnChoice(event: SoundEvent, settings: AppSoundSettings): boolean {
+  return settings.volume <= 0 || settings.events[event] !== undefined
+}
+
 /** Valor do seletor do evento: 'pack' = segue o pacote escolhido. */
 export function choiceFor(event: SoundEvent, settings: AppSoundSettings): EventChoice {
   return settings.events[event] ?? 'pack'

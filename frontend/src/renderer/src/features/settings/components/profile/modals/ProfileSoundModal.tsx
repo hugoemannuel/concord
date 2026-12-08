@@ -5,7 +5,8 @@ import ProfileSoundSettings from '../../../../profile/components/ProfileSoundSet
 
 const TITLE: Record<ProfileSoundKind, string> = {
   entrance: 'Som de entrada',
-  exit: 'Som de saída'
+  exit: 'Som de saída',
+  live: 'Som da live'
 }
 
 /** Um som do perfil: escolher, ouvir ou voltar ao padrão (cada ação já salva). */

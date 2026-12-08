@@ -5,13 +5,18 @@ import { attachVideoStream, shouldRenderVideo, syncVideoPlayback } from '../lib/
 import { useCallStore } from '../store/callStore'
 import LiveVideoExtras from './LiveVideoExtras'
 
+// Só os botões de zoom animam: no gesto o hook zera a duração inline.
+const ZOOM_MOTION =
+  'will-change-transform motion-safe:transition-transform motion-safe:duration-150 motion-safe:ease-out'
+
 /** O <video> de uma câmera ou live, preenchendo o tile (o pai é `relative`). */
 export default function VideoFill({
   stream,
   fit,
   mirror,
   square,
-  onAspect
+  onAspect,
+  videoRef
 }: {
   stream: MediaStream
   fit: 'cover' | 'contain'
@@ -20,8 +25,11 @@ export default function VideoFill({
   square?: boolean
   /** Proporção (largura/altura) do vídeo assim que ela é conhecida/muda. */
   onAspect?: (aspect: number) => void
+  /** Zoom da live: o <video> vai neste ref (recebe o transform) e anima os botões de zoom. */
+  videoRef?: React.RefObject<HTMLVideoElement | null>
 }): React.JSX.Element {
-  const ref = useRef<HTMLVideoElement | null>(null)
+  const ownRef = useRef<HTMLVideoElement | null>(null)
+  const ref = videoRef ?? ownRef
   const isLocalScreen = useCallStore((s) => s.localScreenStream === stream)
   const active = useWindowActivityStore((s) =>
     shouldRenderVideo(isLocalScreen, inBackground(s.activity))
@@ -30,12 +38,12 @@ export default function VideoFill({
   useEffect(() => {
     const el = ref.current
     return el ? attachVideoStream(el, stream) : undefined
-  }, [stream])
+  }, [ref, stream])
 
   useEffect(() => {
     const el = ref.current
     if (el) syncVideoPlayback(el, active)
-  }, [stream, active])
+  }, [ref, stream, active])
 
   useEffect(() => {
     const el = ref.current
@@ -50,7 +58,7 @@ export default function VideoFill({
       el.removeEventListener('loadedmetadata', report)
       el.removeEventListener('resize', report)
     }
-  }, [onAspect])
+  }, [ref, onAspect])
 
   return (
     <>
@@ -61,7 +69,7 @@ export default function VideoFill({
         muted
         className={`absolute inset-0 h-full w-full ${square ? '' : 'rounded-xl'} ${
           fit === 'contain' ? 'bg-black object-contain' : 'object-cover'
-        } ${mirror ? '-scale-x-100' : ''}`}
+        } ${mirror ? '-scale-x-100' : ''} ${videoRef ? ZOOM_MOTION : ''}`}
       />
       <LiveVideoExtras stream={stream} videoRef={ref} />
     </>

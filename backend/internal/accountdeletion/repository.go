@@ -37,6 +37,7 @@ var filesSQL = `
 		UNION ALL SELECT 'profile', ` + idOf("icon_url") + ` FROM mine
 		UNION ALL SELECT 'entrance', ` + idOf("entrance_sound_url") + ` FROM me
 		UNION ALL SELECT 'exit', ` + idOf("exit_sound_url") + ` FROM me
+		UNION ALL SELECT 'live', ` + idOf("live_sound_url") + ` FROM me
 		UNION ALL SELECT 'appsound', file_id::text FROM user_app_sound_files WHERE user_id = $1
 		UNION ALL SELECT 'soundboard', id::text FROM soundboard_sounds WHERE uploader_id = $1 OR server_id IN (SELECT id FROM mine)
 		UNION ALL SELECT 'sticker', id::text FROM server_stickers WHERE uploader_id = $1 OR server_id IN (SELECT id FROM mine)

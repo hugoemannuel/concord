@@ -16,6 +16,7 @@ import { useTypingStore } from '../typingStore'
 import { useLevelStore } from '../../../levels/store/levelStore'
 import { useBoostStore } from '../../../levels/store/boostStore'
 import { useBadgeStore } from '../../../levels/store/badgeStore'
+import { XP_EVENT_WS, useXpEventStore } from '../../../xpEvents/store/xpEventStore'
 import { useProposalStore } from '../../../proposals/store/proposalStore'
 import { useArchivedProposalStore } from '../../../proposals/store/archivedProposalStore'
 import { useNotifySettingsStore } from '../../../notifications/store/notifySettingsStore'
@@ -58,6 +59,7 @@ export const DELEGATES: Array<[Match, Delegate]> = [
   [is('typing', 'typing:stop'), (e) => useTypingStore.getState().handleWsEvent(e)],
   [prefix('level:'), (e) => useLevelStore.getState().handleWsEvent(e)],
   [is('voice:boost'), (e) => useBoostStore.getState().handleWsEvent(e)],
+  [is(XP_EVENT_WS), (e) => useXpEventStore.getState().handleWsEvent(e)],
   [prefix('badge:'), (e) => useBadgeStore.getState().handleWsEvent(e)],
   [is('proposal:mention'), handleProposalMention],
   [

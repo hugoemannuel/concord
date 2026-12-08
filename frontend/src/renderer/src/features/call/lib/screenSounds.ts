@@ -75,8 +75,14 @@ export function screenSoundsBetween(
   return sounds
 }
 
+/** O evento do WS que pediu o som (o call:screen traz quem abriu a live). */
+export interface ScreenSoundEvent {
+  type: string
+  payload: unknown
+}
+
 export interface ScreenSoundGateDeps {
-  play: (sound: ScreenSound) => void
+  play: (sound: ScreenSound, event: ScreenSoundEvent) => void
   now: () => number
 }
 
@@ -84,7 +90,7 @@ export interface ScreenSoundGate {
   /** O estado da call mudou (chamado pela assinatura do store). */
   stateChanged: (prev: ScreenSoundView, next: ScreenSoundView, meId: string | undefined) => void
   /** O despachante do WS acabou de tratar um evento: libera o que a mudança dele pediu. */
-  wsEventHandled: () => void
+  wsEventHandled: (event: ScreenSoundEvent) => void
   /** Fim do turno: mudança que não veio de evento do WS (carga inicial, reconexão) não toca. */
   endOfTick: () => void
 }
@@ -99,22 +105,22 @@ export function createScreenSoundGate(deps: ScreenSoundGateDeps): ScreenSoundGat
   let pending = new Set<ScreenSound>()
   const lastPlayed = new Map<ScreenSound, number>()
 
-  const playThrottled = (sound: ScreenSound): void => {
+  const playThrottled = (sound: ScreenSound, event: ScreenSoundEvent): void => {
     const at = deps.now()
     const last = lastPlayed.get(sound)
     if (last !== undefined && at - last < SCREEN_SOUND_GAP_MS) return
     lastPlayed.set(sound, at)
-    deps.play(sound)
+    deps.play(sound, event)
   }
 
   return {
     stateChanged: (prev, next, meId) => {
       for (const sound of screenSoundsBetween(prev, next, meId)) pending.add(sound)
     },
-    wsEventHandled: () => {
+    wsEventHandled: (event) => {
       const sounds = pending
       pending = new Set()
-      sounds.forEach(playThrottled)
+      sounds.forEach((sound) => playThrottled(sound, event))
     },
     endOfTick: () => {
       pending = new Set()

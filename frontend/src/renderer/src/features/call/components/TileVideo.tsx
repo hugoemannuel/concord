@@ -6,7 +6,8 @@ export default function TileVideo({
   isScreen,
   inFullscreen,
   mirror,
-  onAspect
+  onAspect,
+  videoRef
 }: {
   stream: MediaStream | null
   isScreen: boolean
@@ -14,6 +15,8 @@ export default function TileVideo({
   /** Espelha o vídeo (câmera local). */
   mirror: boolean
   onAspect?: (aspect: number) => void
+  /** Ref do zoom da live: o <video> recebe o transform. */
+  videoRef?: React.RefObject<HTMLVideoElement | null>
 }): React.JSX.Element | null {
   if (!stream) return null
   return (
@@ -23,6 +26,7 @@ export default function TileVideo({
       mirror={mirror}
       square={inFullscreen}
       onAspect={onAspect}
+      videoRef={videoRef}
     />
   )
 }
