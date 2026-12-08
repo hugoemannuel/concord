@@ -87,7 +87,8 @@ describe('ProfilesSection', () => {
       'Links',
       'Status',
       'Som de entrada',
-      'Som de saída'
+      'Som de saída',
+      'Som da live'
     ]) {
       expect(html).toContain(`>${title}</h3>`)
     }
@@ -99,6 +100,7 @@ describe('ProfilesSection', () => {
     expect(html).toContain('aria-label="Mudar status de presença"')
     expect(html).toContain('aria-label="Mudar o som de entrada: Som padrão"')
     expect(html).toContain('aria-label="Mudar o som de saída: Som padrão"')
+    expect(html).toContain('aria-label="Mudar o som da live: Som padrão"')
   })
 
   it('os blocos resumem o que está salvo e convidam no vazio', () => {

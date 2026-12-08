@@ -17,6 +17,7 @@ export type ProfileModalId =
   | 'name'
   | 'sound'
   | 'exit_sound'
+  | 'live_sound'
   | 'status'
   | 'cosmetics'
   | 'decoration'
@@ -49,6 +50,7 @@ export default function ProfileEditModal({
   if (!modal) return null
   if (modal === 'sound') return <ProfileSoundModal kind="entrance" onClose={onClose} />
   if (modal === 'exit_sound') return <ProfileSoundModal kind="exit" onClose={onClose} />
+  if (modal === 'live_sound') return <ProfileSoundModal kind="live" onClose={onClose} />
   if (modal === 'cosmetics') return <CosmeticsEditor target={cosmetics} onClose={onClose} />
   if (modal === 'decoration') return <DecorationEditor target={decoration} onClose={onClose} />
   if (modal === 'status') {

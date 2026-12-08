@@ -96,6 +96,8 @@ func (a *app) wireChat() {
 	entranceSoundHandler := user.NewEntranceSoundHandler(profileService, entranceSounds, a.uploadSpace)
 	exitSounds := mustStore(filepath.Join(profileMediaDir, user.ExitSound.Dir), "exit sounds dir")
 	exitSoundHandler := user.NewExitSoundHandler(profileService, exitSounds, a.uploadSpace)
+	liveSounds := mustStore(filepath.Join(profileMediaDir, user.LiveSound.Dir), "live sounds dir")
+	liveSoundHandler := user.NewLiveSoundHandler(profileService, liveSounds, a.uploadSpace)
 	conversationHandler := conversation.ConversationHandler(a.conversationService, a.userService, a.profileHandler)
 	conversationHandler.SetDisappearingService(conversation.NewDisappearingService(a.conversationRepository, a.conversationService, conversation.ActorNameFrom(a.userService), a.messageService))
 	// O ícone do servidor usa o mesmo upload do avatar.
@@ -107,6 +109,7 @@ func (a *app) wireChat() {
 		user.ProfileRoutes(api, a.profileHandler, a.authMiddleware)
 		user.SoundRoutes(api, entranceSoundHandler, a.authMiddleware)
 		user.SoundRoutes(api, exitSoundHandler, a.authMiddleware)
+		user.SoundRoutes(api, liveSoundHandler, a.authMiddleware)
 		server.ServerRoutes(api, serverHandler, a.authMiddleware, a.requireVerified, auth.OptionalAuthMiddleware(a.authService))
 		server.RailLayoutRoutes(api, railLayoutHandler, a.authMiddleware)
 		conversation.ConversationRoutes(api, conversationHandler, a.authMiddleware)

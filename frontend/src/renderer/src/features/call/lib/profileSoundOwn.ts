@@ -6,8 +6,11 @@ import { playProfileSound } from './profileSoundListener'
 import { playProfileClip } from './profileSoundPlayer'
 import { playSound, type SoundName } from './sounds'
 
+/** Os sons que eu mesmo ouço (a minha live não toca som para mim). */
+type OwnSoundKind = Exclude<ProfileSoundKind, 'live'>
+
 /** O som padrão de quem entra ou sai ("eu entrei", "eu saí"). */
-const OWN_DEFAULT: Record<ProfileSoundKind, SoundName> = { entrance: 'join', exit: 'leave' }
+const OWN_DEFAULT: Record<OwnSoundKind, SoundName> = { entrance: 'join', exit: 'leave' }
 
 /**
  * Eu entrei ou saí de uma call de canal: toco o meu som (o salvo no perfil)
@@ -15,7 +18,7 @@ const OWN_DEFAULT: Record<ProfileSoundKind, SoundName> = { entrance: 'join', exi
  * (ou se falhar), toca o padrão. Não passa pelo WS: o evento da minha entrada
  * é ignorado pelo ouvinte, e o perfil já tem a URL.
  */
-function playOwnSound(kind: ProfileSoundKind, deafened: boolean): Promise<void> {
+function playOwnSound(kind: OwnSoundKind, deafened: boolean): Promise<void> {
   return playProfileSound(
     kind,
     useAuthStore.getState().user ?? { id: '' },
@@ -24,7 +27,7 @@ function playOwnSound(kind: ProfileSoundKind, deafened: boolean): Promise<void> 
       volume: () => useSoundboardStore.getState().volume,
       apiBase: API_BASE_URL,
       playClip: playProfileClip,
-      playDefault: (k) => playSound(OWN_DEFAULT[k])
+      playDefault: () => playSound(OWN_DEFAULT[kind])
     },
     deafened
   )

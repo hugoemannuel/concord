@@ -19,6 +19,10 @@ const TEXT: Record<ProfileSoundKind, { when: string; fileLabel: string }> = {
   exit: {
     when: 'Toca para quem continua na call quando você sai.',
     fileLabel: 'Arquivo do som de saída'
+  },
+  live: {
+    when: 'Toca para quem está na call quando você abre uma live.',
+    fileLabel: 'Arquivo do som da live'
   }
 }
 

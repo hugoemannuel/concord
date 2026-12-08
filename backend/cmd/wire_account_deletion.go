@@ -38,6 +38,7 @@ func (a *app) setDeletionFiles(deletion *accountdeletion.Service) {
 	deletion.SetFiles(accountdeletion.KindProfile, mustStore(profile, "profile media dir"), mustStore(filepath.Join(profile, "static"), "profile media dir"))
 	deletion.SetFiles(accountdeletion.KindEntrance, mustStore(filepath.Join(profile, user.EntranceSound.Dir), "entrance sounds dir"))
 	deletion.SetFiles(accountdeletion.KindExit, mustStore(filepath.Join(profile, user.ExitSound.Dir), "exit sounds dir"))
+	deletion.SetFiles(accountdeletion.KindLive, mustStore(filepath.Join(profile, user.LiveSound.Dir), "live sounds dir"))
 	deletion.SetFiles(accountdeletion.KindAppSound, mustStore(filepath.Join(profile, appsound.FilesDir), "app sounds dir"))
 	deletion.SetFiles(accountdeletion.KindSoundboard, mustStore(dir("soundboard"), "soundboard uploads dir"))
 	deletion.SetFiles(accountdeletion.KindSticker, mustStore(dir("stickers"), "stickers uploads dir"))

@@ -25,7 +25,10 @@ type User struct {
 	EntranceSoundURL *string `json:"entrance_sound_url,omitempty"`
 	// ExitSoundURL: som que toca para quem continua na call quando a pessoa
 	// sai (nil = o som padrão do app).
-	ExitSoundURL *string         `json:"exit_sound_url,omitempty"`
+	ExitSoundURL *string `json:"exit_sound_url,omitempty"`
+	// LiveSoundURL: som que toca para quem está na call quando a pessoa abre
+	// transmissão (nil = o som padrão do app).
+	LiveSoundURL *string         `json:"live_sound_url,omitempty"`
 	Pronouns     string          `json:"pronouns"`
 	Bio          string          `json:"bio"`
 	StatusText   string          `json:"status_text"`

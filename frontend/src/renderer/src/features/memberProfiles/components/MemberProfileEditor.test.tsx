@@ -87,6 +87,7 @@ describe('MemberProfileEditor', () => {
     const html = open(viewOf())
     expect(html).not.toContain('Som de entrada')
     expect(html).not.toContain('Som de saída')
+    expect(html).not.toContain('Som da live')
     expect(html).not.toContain('Mudar status')
   })
 
