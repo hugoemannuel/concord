@@ -60,6 +60,17 @@ describe('parseReplyResponse', () => {
     expect(parseReplyResponse(null)).toBeNull()
   })
 
+  it('forma real do bundle nativo da tarefa: a rota vem em content.dataString (bug: a tarefa não achava o destino)', () => {
+    const real = {
+      data: {
+        actionIdentifier: 'reply',
+        userText: 'oi',
+        notification: { request: { identifier: 'n1', content: { title: 'Ana', body: 'oi', dataString: JSON.stringify({ type: 'dm', conversation_id: 'c1' }) } } }
+      }
+    }
+    expect(parseReplyResponse(real)).toEqual(expected)
+  })
+
   it('sem texto vira texto vazio', () => {
     expect(parseReplyResponse(response({ userText: undefined }))).toEqual({ ...expected, text: '' })
   })

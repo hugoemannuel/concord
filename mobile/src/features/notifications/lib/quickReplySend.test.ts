@@ -1,6 +1,6 @@
 import { ApiError } from '../../../shared/api/client'
 import type { QuickReplyInput } from './quickReply'
-import { sendQuickReply, type QuickReplyDeps } from './quickReplySend'
+import { abandonQuickReply, sendQuickReply, type QuickReplyDeps } from './quickReplySend'
 
 let seq = 0
 // Cada teste usa um identificador novo: a deduplicação guarda os já enviados.
@@ -67,11 +67,21 @@ describe('sendQuickReply', () => {
     expect(deps.presentFailure).not.toHaveBeenCalled()
   })
 
-  it('push sem resposta possível não envia nada', async () => {
+  it('push sem resposta possível não envia nada, mas fecha a notificação (senão o "enviando" gira para sempre)', async () => {
     const deps = fakeDeps()
-    await expect(sendQuickReply(input({ type: 'friend_request' }), deps)).resolves.toBe('skipped')
+    const reply = input({ type: 'friend_request' })
+    await expect(sendQuickReply(reply, deps)).resolves.toBe('skipped')
     expect(deps.sendConversation).not.toHaveBeenCalled()
     expect(deps.sendChannel).not.toHaveBeenCalled()
+    expect(deps.dismiss).toHaveBeenCalledWith(reply.identifier)
+  })
+
+  it('abandonQuickReply: mostra o aviso genérico e fecha a notificação', async () => {
+    const deps = fakeDeps()
+    const reply = input(dm)
+    await abandonQuickReply(reply, deps)
+    expect(deps.presentFailure).toHaveBeenCalledWith('Toque para abrir a conversa e tentar de novo.', dm)
+    expect(deps.dismiss).toHaveBeenCalledWith(reply.identifier)
   })
 
   it('a mesma resposta entregue duas vezes (tarefa + listener) sai uma vez só', async () => {

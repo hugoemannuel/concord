@@ -1,6 +1,6 @@
 import * as Notifications from 'expo-notifications'
 import { AppState } from 'react-native'
-import { expoPlatform, foregroundBehavior, onNotificationTap, onQuickReply, presentInApp, silenceForeground } from './expoPush'
+import { expoPlatform, foregroundBehavior, onNotificationTap, onQuickReply, presentInApp, silenceForeground, takeLaunchTap } from './expoPush'
 
 describe('expoPlatform.ensureChannel', () => {
   it('cria o canal das mensagens e o das chamadas, com importância alta', async () => {
@@ -48,6 +48,19 @@ describe('resposta pela notificação', () => {
     await expoPlatform.ensureChannel()
     expect(Notifications.setNotificationCategoryAsync).toHaveBeenCalledWith('message_reply', expect.any(Array))
     expect(Notifications.registerTaskAsync).toHaveBeenCalledWith('salinha-quick-reply')
+  })
+
+  it('falha ao registrar o Responder não derruba o push (canais criados, ensureChannel resolve)', async () => {
+    jest.mocked(Notifications.setNotificationCategoryAsync).mockRejectedValueOnce(new Error('x'))
+    jest.mocked(Notifications.registerTaskAsync).mockRejectedValueOnce(new Error('y'))
+    await expect(expoPlatform.ensureChannel()).resolves.toBeUndefined()
+  })
+
+  it('a resposta que ficou como última não é tratada como toque que abriu o app', async () => {
+    jest.mocked(Notifications.getLastNotificationResponseAsync).mockResolvedValueOnce(response('reply') as never)
+    await expect(takeLaunchTap()).resolves.toBeUndefined()
+    jest.mocked(Notifications.getLastNotificationResponseAsync).mockResolvedValueOnce(response('expo.modules.notifications.actions.DEFAULT') as never)
+    await expect(takeLaunchTap()).resolves.toEqual({ type: 'dm', conversation_id: 'c1' })
   })
 
   it('o aviso do app aberto ganha o Responder só no que dá para responder', async () => {

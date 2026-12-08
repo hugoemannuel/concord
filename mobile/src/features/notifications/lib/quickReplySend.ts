@@ -41,13 +41,19 @@ async function deliver(target: ReplyTarget, text: string, deps: QuickReplyDeps):
   await deps.markRead(target.id, sent.id).catch(() => {})
 }
 
+/** Não deu nem para tentar (sem sessão): avisa e fecha, senão o "enviando" fica girando. */
+export async function abandonQuickReply(input: QuickReplyInput, deps: QuickReplyDeps = defaultDeps): Promise<void> {
+  await deps.presentFailure(REPLY_TEXTS.failureBody, input.data).catch(() => {})
+  await deps.dismiss(input.identifier).catch(() => {})
+}
+
 export async function sendQuickReply(input: QuickReplyInput, deps: QuickReplyDeps = defaultDeps): Promise<'sent' | 'failed' | 'skipped'> {
   const target = replyTarget(input.data)
   const text = input.text.trim()
   const key = `${input.identifier}\n${text}`
-  if (!target || handled.has(key)) return 'skipped'
+  if (handled.has(key)) return 'skipped'
   handled.add(key)
-  if (!text) {
+  if (!target || !text) {
     await deps.dismiss(input.identifier).catch(() => {})
     return 'skipped'
   }

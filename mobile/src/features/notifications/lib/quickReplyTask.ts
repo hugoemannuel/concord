@@ -1,7 +1,7 @@
 import * as Notifications from 'expo-notifications'
 import * as TaskManager from 'expo-task-manager'
 import { parseReplyResponse, type QuickReplyInput } from './quickReply'
-import { sendQuickReply } from './quickReplySend'
+import { abandonQuickReply, sendQuickReply } from './quickReplySend'
 import { ensureTaskSession } from './taskSession'
 
 // Tarefa que o expo-notifications roda quando o Responder é tocado com o app fora da
@@ -13,14 +13,17 @@ export const QUICK_REPLY_TASK = 'salinha-quick-reply'
 interface TaskDeps {
   ensureSession(): Promise<boolean>
   send(input: QuickReplyInput): Promise<unknown>
+  abandon(input: QuickReplyInput): Promise<void>
 }
 
-const defaultDeps: TaskDeps = { ensureSession: ensureTaskSession, send: sendQuickReply }
+const defaultDeps: TaskDeps = { ensureSession: ensureTaskSession, send: sendQuickReply, abandon: abandonQuickReply }
 
 export async function runQuickReplyTask(raw: unknown, deps: TaskDeps = defaultDeps): Promise<void> {
   // Push só de dados que chega também acorda a tarefa: só a resposta interessa.
   const input = parseReplyResponse(raw)
-  if (!input || !(await deps.ensureSession())) return
+  if (!input) return
+  const signedIn = await deps.ensureSession().catch(() => false)
+  if (!signedIn) return deps.abandon(input)
   await deps.send(input)
 }
 

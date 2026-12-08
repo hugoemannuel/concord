@@ -32,6 +32,12 @@ export async function presentInApp(n: { title: string; body: string; data: Recor
   })
 }
 
+/** O Responder é extra: se falhar, o push (permissão e token) segue sem ele. */
+async function registerReplyActions(): Promise<void> {
+  await registerReplyCategory().catch(() => {})
+  await registerQuickReplyTask().catch(() => {})
+}
+
 async function requestPermission(): Promise<boolean> {
   const current = await Notifications.getPermissionsAsync()
   if (current.granted) return true
@@ -53,8 +59,7 @@ export const expoPlatform: PushPlatform = {
       name: 'Chamadas',
       importance: Notifications.AndroidImportance.HIGH
     })
-    await registerReplyCategory()
-    await registerQuickReplyTask()
+    await registerReplyActions()
   },
   requestPermission,
   getToken,
@@ -94,5 +99,7 @@ export async function takeLaunchTap(): Promise<Data> {
   const response = await Notifications.getLastNotificationResponseAsync()
   if (!response) return undefined
   await Notifications.clearLastNotificationResponseAsync()
+  // A última resposta pode ser um Responder (já enviado em segundo plano): não abre a conversa.
+  if (response.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return undefined
   return response.notification.request.content.data
 }

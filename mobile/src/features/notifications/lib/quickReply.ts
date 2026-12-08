@@ -79,5 +79,8 @@ export function parseReplyResponse(raw: unknown): QuickReplyInput | null {
   const identifier = text(request?.identifier)
   if (!identifier) return null
   const userText = typeof response.userText === 'string' ? response.userText : ''
-  return { identifier, text: userText, data: contentData(record(request?.content)?.data) }
+  // No listener o JS já converteu a rota em content.data; no bundle nativo da tarefa ela
+  // vem só em content.dataString (NotificationSerializer.toBundle).
+  const content = record(request?.content)
+  return { identifier, text: userText, data: contentData(content?.data ?? content?.dataString) }
 }
