@@ -118,3 +118,4 @@ O que fica mais fácil, o que fica mais difícil, o que precisa ser feito depois
 - [0087. Tocar vídeo dentro do chat do app com `expo-video`](0087-video-no-chat-do-app-com-expo-video.md)
 - [0088. Enviar pontos do saldo a um amigo, sem restrição de origem](0088-enviar-pontos-do-saldo.md)
 - [0089. Som da live no perfil, no mesmo caminho dos sons de entrada e saída](0089-som-da-live.md)
+- [0090. Sortear os eventos de XP antes e gravar no banco](0090-eventos-de-xp-sorteados.md)
