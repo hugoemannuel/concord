@@ -4,6 +4,8 @@ const sendEvent = vi.hoisted(() => vi.fn())
 vi.mock('../../chat/store/chatStore', () => ({ useChatStore: { getState: () => ({ sendEvent }) } }))
 
 import { useListeningStore } from './listeningStore'
+import { useActivityPrefsStore } from './activityPrefsStore'
+import { DEFAULT_PREFS, itemKey } from '../lib/activityPrefs'
 
 const track = {
   app: 'Spotify',
@@ -16,7 +18,8 @@ const track = {
 const listening = { app: 'Spotify', title: 'Águas de Março', started_at: 1000 }
 
 beforeEach(() => {
-  useListeningStore.setState({ byUser: {}, detected: null, enabled: true })
+  useActivityPrefsStore.setState({ ...DEFAULT_PREFS })
+  useListeningStore.setState({ byUser: {}, detected: null })
   useListeningStore.getState().setDetected(null)
   sendEvent.mockClear()
   vi.useFakeTimers()
@@ -41,15 +44,31 @@ describe('listeningStore', () => {
     expect(sendEvent).toHaveBeenLastCalledWith('activity:clear', { kind: 'listening' })
   })
 
-  it('desligar a opção limpa; religar manda de novo', () => {
+  it('esconder o app limpa; mostrar de novo manda', () => {
     useListeningStore.getState().setDetected(track)
-    useListeningStore.getState().setEnabled(false)
+    useActivityPrefsStore.getState().setItem(itemKey('musica', 'Spotify'), { on: false })
+    useListeningStore.getState().publishMine()
     expect(sendEvent).toHaveBeenLastCalledWith('activity:clear', { kind: 'listening' })
-    useListeningStore.getState().setEnabled(true)
+    useActivityPrefsStore.getState().setItem(itemKey('musica', 'Spotify'), { on: true })
+    useListeningStore.getState().publishMine()
     expect(sendEvent).toHaveBeenLastCalledWith(
       'activity:set',
       expect.objectContaining({ app: 'Spotify' })
     )
+  })
+
+  it('registra o app detectado na lista de vistos', () => {
+    useListeningStore.getState().setDetected(track)
+    expect(useActivityPrefsStore.getState().items[itemKey('musica', 'Spotify')]).toBeDefined()
+  })
+
+  it('modo discreto manda só o app', () => {
+    useListeningStore.getState().setDetected(track)
+    useActivityPrefsStore.getState().setItem(itemKey('musica', 'Spotify'), { showDetails: false })
+    useListeningStore.getState().publishMine()
+    const payload = sendEvent.mock.lastCall?.[1] as Record<string, unknown>
+    expect(payload).toMatchObject({ app: 'Spotify', details_hidden: true })
+    expect(payload.title).toBeUndefined()
   })
 
   it('guarda e tira a música de cada um', () => {

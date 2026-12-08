@@ -5,7 +5,7 @@ import { onRealtimeReconnect } from '../../../shared/api/realtime'
 import { onWsEvent } from '../../../shared/api/ws'
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
 import { Avatar } from '../../../shared/ui/Avatar'
-import { activeFriends, activityElapsed, type ActiveRow } from '../lib/friendActivity'
+import { activeFriends, activityCardText, type ActiveRow } from '../lib/friendActivity'
 import { useActivityStore } from '../store/activityStore'
 
 interface ActivityFriend {
@@ -15,19 +15,8 @@ interface ActivityFriend {
   avatar_url?: string | null
 }
 
-/** O que vai no cartão: o destaque (jogo ou música) e a linha de baixo. */
-function describe(row: ActiveRow<ActivityFriend>, now: number): { title: string; detail: string; spoken: string } {
-  if (row.kind === 'game') {
-    const elapsed = activityElapsed(row.game.started_at, now)
-    return { title: row.game.name, detail: elapsed, spoken: `jogando ${row.game.name}, ${elapsed}` }
-  }
-  const { title, artist, app } = row.listening
-  const song = artist ? `${title} — ${artist}` : title
-  return { title: song, detail: `Ouvindo no ${app}`, spoken: `ouvindo ${song} no ${app}` }
-}
-
 function ActivityCard({ row, now, onPress }: { row: ActiveRow<ActivityFriend>; now: number; onPress: () => void }) {
-  const { title, detail, spoken } = describe(row, now)
+  const { title, detail, spoken } = activityCardText(row, now)
   const name = row.friend.display_name
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${name}, ${spoken}`} onPress={onPress} style={({ pressed }) => [styles.card, pressed && styles.pressed]}>

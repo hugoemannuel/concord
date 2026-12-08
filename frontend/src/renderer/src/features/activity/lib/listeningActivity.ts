@@ -14,6 +14,10 @@ export interface ListeningActivity {
   started_at: number
   /** Ausente = duração desconhecida. */
   duration_ms?: number
+  /** Modo discreto: só o app ("Ouvindo Spotify"); `title` vem vazio. */
+  details_hidden?: true
+  /** A pessoa escolheu não mostrar a barra de tempo. */
+  hide_time?: true
 }
 
 /** A faixa como o main detecta (window.api.music). */
@@ -34,20 +38,38 @@ const finite = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value)
 const positive = (value: unknown): number => (finite(value) && value > 0 ? value : 0)
 
+/** Os campos opcionais que vieram preenchidos. */
+function optionalFields(raw: Raw): Partial<ListeningActivity> {
+  const extra: Partial<ListeningActivity> = {}
+  const artist = trimmed(raw.artist)
+  const album = trimmed(raw.album)
+  const duration = positive(raw.duration_ms)
+  if (artist) extra.artist = artist
+  if (album) extra.album = album
+  if (duration) extra.duration_ms = duration
+  if (raw.hide_time === true) extra.hide_time = true
+  return extra
+}
+
 /** Valida o que veio do servidor; fora do formato vira null. */
 export function sanitizeListening(raw: unknown): ListeningActivity | null {
   if (!isRecord(raw) || !finite(raw.started_at)) return null
   const app = trimmed(raw.app)
+  if (!app) return null
+  if (raw.details_hidden === true) {
+    const extra = optionalFields(raw)
+    return {
+      app,
+      title: '',
+      details_hidden: true,
+      started_at: raw.started_at,
+      ...(extra.duration_ms ? { duration_ms: extra.duration_ms } : {}),
+      ...(extra.hide_time ? { hide_time: true } : {})
+    }
+  }
   const title = trimmed(raw.title)
-  if (!app || !title) return null
-  const listening: ListeningActivity = { app, title, started_at: raw.started_at }
-  const artist = trimmed(raw.artist)
-  const album = trimmed(raw.album)
-  const duration = positive(raw.duration_ms)
-  if (artist) listening.artist = artist
-  if (album) listening.album = album
-  if (duration) listening.duration_ms = duration
-  return listening
+  if (!title) return null
+  return { app, title, started_at: raw.started_at, ...optionalFields(raw) }
 }
 
 /** Valida a faixa que veio do main (IPC). */
@@ -116,8 +138,14 @@ export function listeningFriends<T extends { id: string }>(
   return list.sort((a, b) => b.listening.started_at - a.listening.started_at)
 }
 
+/** Linha curta: "Ouvindo Águas de Março" (no modo discreto, "Ouvindo Spotify"). */
+export function listeningLabel(listening: ListeningActivity): string {
+  return `Ouvindo ${listening.details_hidden ? listening.app : listening.title}`
+}
+
 /** Dica com tudo: "Ouvindo Águas de Março, de Elis Regina (Spotify)". */
 export function listeningSummary(listening: ListeningActivity): string {
+  if (listening.details_hidden) return listeningLabel(listening)
   const by = listening.artist ? `, de ${listening.artist}` : ''
   return `Ouvindo ${listening.title}${by} (${listening.app})`
 }

@@ -1,4 +1,4 @@
-import { activityElapsed, activeFriends, sanitizeGame, sanitizeListening } from './friendActivity'
+import { activityCardText, activityElapsed, activeFriends, sanitizeGame, sanitizeListening } from './friendActivity'
 
 describe('friendActivity', () => {
   it('jogo: só aceita o formato do servidor', () => {
@@ -29,5 +29,27 @@ describe('friendActivity', () => {
       c: { listening: { app: 'S', title: 'U', started_at: 1 } }
     }
     expect(activeFriends(friends, byUser).map((r) => `${r.friend.id}:${r.kind}`)).toEqual(['b:game', 'a:game', 'c:listening'])
+  })
+})
+
+describe('o que a pessoa escolheu esconder', () => {
+  it('jogo sem o tempo e música em modo discreto passam pela validação', () => {
+    expect(sanitizeGame({ kind: 'game', name: 'VALORANT', started_at: 1, hide_time: true })).toEqual({ name: 'VALORANT', started_at: 1, hide_time: true })
+    expect(sanitizeListening({ app: 'Spotify', details_hidden: true, started_at: 1 })).toEqual({ app: 'Spotify', title: '', details_hidden: true, started_at: 1 })
+  })
+
+  it('o cartão não mostra o tempo nem a faixa escondidos', () => {
+    const friend = { id: 'a' }
+    expect(activityCardText({ friend, kind: 'game', game: { name: 'VALORANT', started_at: 0, hide_time: true } }, 60 * 60_000)).toEqual({
+      title: 'VALORANT',
+      detail: 'Jogando',
+      spoken: 'jogando VALORANT'
+    })
+    expect(activityCardText({ friend, kind: 'listening', listening: { app: 'Spotify', title: '', details_hidden: true, started_at: 0 } }, 0)).toEqual({
+      title: 'Ouvindo Spotify',
+      detail: 'Spotify',
+      spoken: 'ouvindo Spotify'
+    })
+    expect(activityCardText({ friend, kind: 'game', game: { name: 'VALORANT', started_at: 0 } }, 5 * 60_000).detail).toBe('há 5 min')
   })
 })

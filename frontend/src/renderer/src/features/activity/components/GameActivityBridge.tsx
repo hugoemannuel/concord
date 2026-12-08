@@ -1,21 +1,24 @@
 import { useEffect } from 'react'
 import { useAuthStore } from '../../auth/store/authStore'
 import { usePresenceActivityStore } from '../store/presenceActivityStore'
+import { useActivityPrefsRepublish } from '../hooks/useActivityPrefsRepublish'
 
 /**
  * Em atividade (só no Electron do Windows): liga a detecção de jogos do main
- * enquanto há login e a opção está ligada, e repassa o jogo ao servidor.
+ * enquanto há login e repassa o jogo ao servidor, filtrado por
+ * Configurações → Atividade (a lista de lá aprende o que roda, então a
+ * detecção não depende do que está ligado).
  */
 function GameActivityBridge(): null {
   const games = window.api?.games
   const loggedIn = useAuthStore((s) => Boolean(s.accessToken))
-  const enabled = usePresenceActivityStore((s) => s.enabled)
   const setDetected = usePresenceActivityStore((s) => s.setDetected)
-  const active = loggedIn && enabled
+  const publishMine = usePresenceActivityStore((s) => s.publishMine)
+  useActivityPrefsRepublish(publishMine, Boolean(games) && loggedIn)
 
   useEffect(() => {
     if (!games) return
-    if (!active) {
+    if (!loggedIn) {
       games.watch(false)
       setDetected(null)
       return
@@ -29,7 +32,7 @@ function GameActivityBridge(): null {
       off()
       games.watch(false)
     }
-  }, [games, active, setDetected])
+  }, [games, loggedIn, setDetected])
 
   return null
 }

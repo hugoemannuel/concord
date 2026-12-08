@@ -2,21 +2,23 @@ import { useEffect } from 'react'
 import { useAuthStore } from '../../auth/store/authStore'
 import { sanitizeDetectedTrack } from '../lib/listeningActivity'
 import { useListeningStore } from '../store/listeningStore'
+import { useActivityPrefsRepublish } from '../hooks/useActivityPrefsRepublish'
 
 /**
  * Ouvindo (só no Electron, Windows e Linux): liga a detecção da música do main
- * enquanto há login e a opção está ligada, e repassa a faixa ao servidor.
+ * enquanto há login e repassa a faixa ao servidor, filtrada por
+ * Configurações → Atividade.
  */
 function MusicActivityBridge(): null {
   const music = window.api?.music
   const loggedIn = useAuthStore((s) => Boolean(s.accessToken))
-  const enabled = useListeningStore((s) => s.enabled)
   const setDetected = useListeningStore((s) => s.setDetected)
-  const active = loggedIn && enabled
+  const publishMine = useListeningStore((s) => s.publishMine)
+  useActivityPrefsRepublish(publishMine, Boolean(music) && loggedIn)
 
   useEffect(() => {
     if (!music) return
-    if (!active) {
+    if (!loggedIn) {
       music.watch(false)
       setDetected(null)
       return
@@ -31,7 +33,7 @@ function MusicActivityBridge(): null {
       off()
       music.watch(false)
     }
-  }, [music, active, setDetected])
+  }, [music, loggedIn, setDetected])
 
   return null
 }
