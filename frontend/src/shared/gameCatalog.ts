@@ -33,7 +33,12 @@ export const GAMES: readonly GameDefinition[] = [
     accent: '#62b543'
   },
   { name: 'Roblox', exes: ['robloxplayerbeta.exe'], accent: '#e2231a', needsWindow: true },
-  { name: 'Grand Theft Auto V', exes: ['gta5.exe'], accent: '#5aa469' },
+  {
+    name: 'Grand Theft Auto V',
+    // Legacy e Enhanced (Epic/Steam desde 2025); o _BE é o do BattlEye.
+    exes: ['gta5.exe', 'gta5_enhanced.exe', 'gta5_enhanced_be.exe'],
+    accent: '#5aa469'
+  },
   { name: 'Apex Legends', exes: ['r5apex.exe', 'r5apex_dx12.exe'], accent: '#da292a' },
   { name: 'Rocket League', exes: ['rocketleague.exe'], accent: '#1c8cff' },
   { name: 'Overwatch 2', exes: ['overwatch.exe'], accent: '#f99e1a' },
