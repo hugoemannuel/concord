@@ -277,7 +277,7 @@ const ERRORS: Record<string, string> = {
 }
 
 export const POINTS_NOTE =
-  'Pontos não valem dinheiro: não podem ser sacados, vendidos nem passados para outra pessoa.'
+  'Pontos não valem dinheiro: não podem ser sacados nem vendidos.'
 
 /** Texto do erro do servidor (pelo `code`); sem código conhecido, o genérico. */
 export function errorMessage(code?: string): string {

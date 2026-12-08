@@ -12,7 +12,7 @@ type Friends interface {
 	AreFriends(ctx context.Context, a, b string) (bool, error)
 }
 
-// checkRecipient: quem ganha um presente comprado. Amizade aceita primeiro
+// checkRecipient: quem ganha um presente (comprado ou enviado do saldo). Amizade aceita primeiro
 // (não conta nada da conta de quem não é amigo); depois, quem vê os
 // créditos (prévia) e conta real e existente.
 func (s *Service) checkRecipient(ctx context.Context, fromID, toID string) error {

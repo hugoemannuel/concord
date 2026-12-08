@@ -6,6 +6,7 @@ import type { CreditsView } from '../api/creditos'
 import { blockedMessage } from '../lib/creditos'
 import { formatPontos } from '../lib/pontos'
 import { canSendGift } from '../lib/presente'
+import { canSendOwn } from '../lib/transferir'
 import { useCreditosStore } from '../store/creditosStore'
 import { usePresenteStore } from '../store/presenteStore'
 import ExtratoList from './ExtratoList'
@@ -18,7 +19,7 @@ interface PanelProps {
   entriesDone: boolean
   onAdd(): void
   onMore(): void
-  /** "Enviar presente": comprar pontos para um amigo (com a compra ligada). */
+  /** "Enviar presente": comprar pontos para um amigo ou enviar do próprio saldo. */
   onGift?(): void
   /** "Pagamentos pendentes" (entre o saldo e o extrato). */
   pending?: React.ReactNode
@@ -61,7 +62,7 @@ export function CreditosPanel({
                 Comprar pontos
               </Button>
             )}
-            {view.enabled && onGift && (
+            {(view.enabled || canSendOwn(view)) && onGift && (
               <Button
                 size="lg"
                 variant="secondary"

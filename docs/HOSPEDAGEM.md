@@ -1284,8 +1284,8 @@ Na VPS: `psql "$DATABASE_URL" -c "..."` com o SQL acima.
 
 ## Créditos (Pix, cartão e cripto)
 
-Os **pontos** de cada pessoa (`internal/creditos`, ADR 0079, 0080, 0085 e
-0086): um saldo só, comprado por Pix dentro do app, por cartão na página do
+Os **pontos** de cada pessoa (`internal/creditos`, ADR 0079, 0080, 0085,
+0086 e 0088): um saldo só, comprado por Pix dentro do app, por cartão na página do
 Stripe e por cripto na NOWPayments, a **R$ 1 = 1 ponto**, e usado nos
 palpites. "Créditos" é o nome do módulo e das tabelas: o razão
 (`creditos_lancamentos`) e o saldo (`creditos_saldos`) continuam em centavos
@@ -1301,15 +1301,34 @@ páginas de volta do pagamento usam `APP_URL` (em produção, pela variable do
 GitHub de mesmo nome, que o deploy grava no `.env` da VPS; ex.:
 `https://app-salinha.bhrx.com.br`).
 
-**Presente**: "Enviar presente" é **comprar pontos para um amigo**: a pessoa
-escolhe o amigo, a quantidade (de 5 a 1.000 pontos, inteiros) e uma mensagem
-opcional (até 80 caracteres) e paga (`POST /api/creditos/recargas` com
-`gift_to` e `message`; lançamento `presente` em quem ganhou). **Pontos não
-passam de uma pessoa para outra** (ADR 0086): `POST /api/creditos/transferencias`
-continua registrada só para o app antigo receber um erro claro e responde
-sempre `410 transfer_disabled`, sem mexer em saldo. As transferências feitas
-antes (`transferencia_enviada`/`transferencia_recebida`) ficam no extrato e no
-aviso de presente. Quem ganha vê a janela "Você ganhou um presente!" na hora (evento
+**Presente**: "Enviar presente" tem duas formas. **Comprar pontos para um
+amigo**: a pessoa escolhe o amigo, a quantidade (de 5 a 1.000 pontos,
+inteiros) e uma mensagem opcional (até 80 caracteres) e paga
+(`POST /api/creditos/recargas` com `gift_to` e `message`; lançamento
+`presente` em quem ganhou). **Usar meus pontos** (ADR 0088): manda do próprio
+saldo, sem desfazer, `POST /api/creditos/transferencias` com
+`{"to_user_id", "amount_cents", "message", "key"}` (pontos inteiros, a partir
+de 1 ponto; `key` é gerada pelo app e a mesma chave com os mesmos valores
+devolve o resultado da primeira vez, sem mover de novo). Só entre amigos
+(amizade aceita), as duas contas reais e quem recebe dentro da prévia. No
+razão vira `transferencia_enviada` em quem envia e `transferencia_recebida` em
+quem recebe (chaves `transferencia:<quem envia>:<key>:out` e `:in`).
+
+**Qualquer ponto do saldo pode ser enviado**: comprado, recebido de presente
+ou por transferência, ganho num palpite ou creditado por `ajuste` (os pontos
+iniciais do time e o saldo antigo dos palpites migrado). O limite é o saldo,
+em pontos inteiros (a fração da cripto que chegou a menos fica).
+
+O envio trava a linha de saldo das duas pessoas (sempre a de menor id
+primeiro, a mesma ordem dos pagamentos de um palpite) e, com elas travadas,
+confere se o saldo de quem envia cobre o valor: dois envios ao mesmo tempo,
+ou um envio junto com um pagamento ou uma aposta da mesma pessoa, não passam
+do saldo. Acima do saldo responde `409 insufficient`. Estorno ou disputa de
+uma compra depois de enviar os pontos dela deixa o saldo de quem enviou
+negativo; o envio não se desfaz. `GET /api/creditos` traz
+`transfer_min_cents` (100) para os apps instalados.
+
+Quem ganha vê a janela "Você ganhou um presente!" na hora (evento
 `creditos:presente` na sala `user:`) ou na próxima vez que abre o app:
 `GET /api/creditos/presentes/novos` lista os presentes recebidos ainda não
 vistos e `POST /api/creditos/presentes/vistos` (`{"ids": [...]}`) os marca
@@ -1474,8 +1493,9 @@ está na call palpita em uma de duas opções sobre a live de alguém; o resulta
 Legends (`internal/riot`). **Os pontos são os comprados** (seção "Créditos"
 acima: um saldo só). O palpite move o saldo pela interface `palpite.Wallet`,
 que o `creditos` implementa (`cmd/wire_palpites.go`); o pacote do palpite não
-importa pagamento nenhum. **Pontos não valem dinheiro**: não se sacam, não se
-vendem e não passam para outra pessoa.
+importa pagamento nenhum. **Pontos não valem dinheiro**: não se sacam e não se
+vendem. Qualquer ponto do saldo, inclusive o ganho num palpite, pode ir de
+presente a um amigo (seção "Créditos", ADR 0088).
 
 - **Limites:** cada palpite (o primeiro e cada aumento) é de **pelo menos 5
   pontos** e **não tem teto**: o limite é o saldo (`insufficient_points`

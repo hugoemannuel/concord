@@ -116,3 +116,4 @@ O que fica mais fácil, o que fica mais difícil, o que precisa ser feito depois
 - [0085. Pix dentro do app por PaymentIntent confirmado no servidor](0085-pix-no-app-por-payment-intent.md)
 - [0086. Um saldo só: pontos comprados (R$ 1 = 1 ponto) usados nos palpites](0086-pontos-comprados-usados-nos-palpites.md)
 - [0087. Tocar vídeo dentro do chat do app com `expo-video`](0087-video-no-chat-do-app-com-expo-video.md)
+- [0088. Enviar pontos do saldo a um amigo, sem restrição de origem](0088-enviar-pontos-do-saldo.md)
