@@ -8,13 +8,22 @@ jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }))
 let mockTapListener: ((d: Record<string, unknown> | undefined) => void) | null = null
 const mockUnsubscribe = jest.fn()
 const mockTakeLaunchTap = jest.fn()
+let mockReplyListener: ((input: unknown) => void) | null = null
+const mockUnsubscribeReply = jest.fn()
 jest.mock('../lib/expoPush', () => ({
   onNotificationTap: (cb: typeof mockTapListener) => {
     mockTapListener = cb
     return mockUnsubscribe
   },
+  onQuickReply: (cb: typeof mockReplyListener) => {
+    mockReplyListener = cb
+    return mockUnsubscribeReply
+  },
   takeLaunchTap: () => mockTakeLaunchTap()
 }))
+
+const mockSendQuickReply = jest.fn().mockResolvedValue('sent')
+jest.mock('../lib/quickReplySend', () => ({ sendQuickReply: (input: unknown) => mockSendQuickReply(input) }))
 
 const mockHandleCallInviteTap = jest.fn().mockResolvedValue(undefined)
 jest.mock('../../call/lib/callInviteTap', () => ({ handleCallInviteTap: (d: unknown) => mockHandleCallInviteTap(d) }))
@@ -25,6 +34,7 @@ import { useNotificationTap } from './useNotificationTap'
 beforeEach(() => {
   jest.clearAllMocks()
   mockTapListener = null
+  mockReplyListener = null
   mockTakeLaunchTap.mockResolvedValue(undefined)
   useAuthStore.setState({ status: 'signedIn' })
 })
@@ -70,5 +80,14 @@ describe('useNotificationTap', () => {
     const { unmount } = await renderHook(() => useNotificationTap())
     await unmount()
     expect(mockUnsubscribe).toHaveBeenCalled()
+    expect(mockUnsubscribeReply).toHaveBeenCalled()
+  })
+
+  it('Responder com o app aberto envia a resposta sem abrir a conversa', async () => {
+    await renderHook(() => useNotificationTap())
+    const input = { identifier: 'n1', text: 'oi', data: { type: 'dm', conversation_id: 'c1' } }
+    act(() => mockReplyListener?.(input))
+    expect(mockSendQuickReply).toHaveBeenCalledWith(input)
+    expect(mockPush).not.toHaveBeenCalled()
   })
 })

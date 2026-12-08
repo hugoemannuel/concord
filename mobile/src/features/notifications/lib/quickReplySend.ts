@@ -1,7 +1,7 @@
 import * as Notifications from 'expo-notifications'
 import { markConversationRead } from '../../chat/api/conversations'
 import { sendChannelMessage, sendConversationMessage } from '../../chat/api/messages'
-import { MESSAGES_CHANNEL } from './expoPush'
+import { MESSAGES_CHANNEL } from './channels'
 import { failureText, REPLY_TEXTS, replyTarget, type QuickReplyInput, type ReplyTarget } from './quickReply'
 
 // Envia a resposta digitada na notificação: POST da mensagem, lida na DM/grupo e fecha
