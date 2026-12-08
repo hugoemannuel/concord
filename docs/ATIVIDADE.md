@@ -87,11 +87,26 @@ Decisão e alternativas: [ADR 0006](adr/0006-musica-em-atividade.md).
    mostra "Adicionando…" até o servidor responder. Fora de call de servidor o
    item fica desabilitado com o motivo (`lib/queueTarget.ts`).
 
-## Privacidade
+## Privacidade (Configurações → Atividade)
 
 - Quem vê: amigos aceitos + servidores em comum, menos bloqueios.
-- Opções em Configurações → Privacidade e segurança → Atividade (padrão: ligadas):
-  uma para o jogo, outra para a música.
+- **Seção Configurações → Atividade** (só no desktop; spec
+  `docs/superpowers/specs/2026-12-08-atividade-escolher-o-que-mostrar-design.md`):
+  interruptor geral, "Pausar por 1 hora", a lista do que já foi detectado neste
+  computador com liga/desliga **por jogo e por app**, "mostrar o tempo", modo
+  discreto da música (só "Ouvindo Spotify"), "Outros jogos da Steam" e o que
+  fazer com o que for reconhecido pela primeira vez. Atalho na barra do usuário
+  (`ActivityQuickMenu`): esconder o que roda agora ou pausar tudo.
+- **O filtro roda no PC, antes de enviar** (`lib/activityPrefs.ts`): o que está
+  escondido nem chega ao servidor. As escolhas ficam só neste computador
+  (`activityPrefsStore`, persistido). Quem tinha desligado o jogo ou a música nas
+  opções antigas continua sem mostrar (os itens desse tipo começam escondidos).
+- A detecção roda sempre que há login (a lista aprende o que roda); ao mudar
+  uma escolha, o app publica na hora e de novo 1,1 s depois, por causa do limite
+  do servidor.
+- Protocolo: `hide_time: true` (jogo e música) esconde o tempo nos apps novos;
+  música com `details_hidden: true` vai sem título/artista/álbum (o servidor
+  apaga) e apps antigos, que exigem título, não mostram nada.
 - Limite no servidor: nome até 64 caracteres, tipos `game` e `listening`, no máximo 1 troca por
   segundo por tipo.
 

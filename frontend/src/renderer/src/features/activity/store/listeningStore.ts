@@ -1,12 +1,12 @@
 import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
 import {
-  listeningPayload,
   sanitizeListening,
   type DetectedTrack,
   type ListeningActivity
 } from '../lib/listeningActivity'
 import { useChatStore } from '../../chat/store/chatStore'
+import { listeningPayloadFor } from '../lib/activityPrefs'
+import { currentPrefs, useActivityPrefsStore } from './activityPrefsStore'
 
 // "Ouvindo": a música de cada um (o que o servidor deixa eu ver) e a minha,
 // detectada no desktop, a caminho do servidor. Separado do jogo
@@ -16,14 +16,11 @@ interface ListeningState {
   byUser: Record<string, ListeningActivity>
   /** Música detectada neste PC (desktop), antes de ir ao servidor. */
   detected: DetectedTrack | null
-  /** Mostrar minha música aos outros (Configurações → Privacidade). */
-  enabled: boolean
   setListening: (userId: string, listening: ListeningActivity | null) => void
   /** Carga inicial (GET /presence/activities): a música vem em `listening`. */
   applyFetched: (requestedIds: string[], fetched: Record<string, unknown>) => void
   setDetected: (track: DetectedTrack | null) => void
-  setEnabled: (enabled: boolean) => void
-  /** Manda ao servidor o que vale agora (também ao reconectar o WS). */
+  /** Manda ao servidor o que vale agora, filtrado por Configurações → Atividade. */
   publishMine: () => void
   reset: () => void
 }
@@ -50,48 +47,35 @@ function fetchedListening(entry: unknown): ListeningActivity | null {
  */
 let sentListening = false
 
-export const useListeningStore = create<ListeningState>()(
-  persist(
-    (set, get) => ({
-      byUser: {},
-      detected: null,
-      enabled: true,
-      setListening: (userId, listening) =>
-        set((state) => ({ byUser: withUser(state.byUser, userId, listening) })),
-      applyFetched: (requestedIds, fetched) =>
-        set((state) => {
-          let byUser = state.byUser
-          for (const id of requestedIds)
-            byUser = withUser(byUser, id, fetchedListening(fetched[id]))
-          return { byUser }
-        }),
-      setDetected: (detected) => {
-        set({ detected })
-        get().publishMine()
-      },
-      setEnabled: (enabled) => {
-        set({ enabled })
-        get().publishMine()
-      },
-      publishMine: () => {
-        const { detected, enabled } = get()
-        const { sendEvent } = useChatStore.getState()
-        if (enabled && detected) {
-          sendEvent('activity:set', listeningPayload(detected, Date.now()))
-          sentListening = true
-        } else if (sentListening) {
-          sendEvent('activity:clear', { kind: 'listening' })
-          sentListening = false
-        }
-      },
-      reset: () => set({ byUser: {}, detected: null })
+export const useListeningStore = create<ListeningState>()((set, get) => ({
+  byUser: {},
+  detected: null,
+  setListening: (userId, listening) =>
+    set((state) => ({ byUser: withUser(state.byUser, userId, listening) })),
+  applyFetched: (requestedIds, fetched) =>
+    set((state) => {
+      let byUser = state.byUser
+      for (const id of requestedIds) byUser = withUser(byUser, id, fetchedListening(fetched[id]))
+      return { byUser }
     }),
-    {
-      name: 'concord-listening-prefs',
-      partialize: (state) => ({ enabled: state.enabled })
+  setDetected: (detected) => {
+    set({ detected })
+    if (detected) useActivityPrefsStore.getState().noteSeen('musica', detected.app)
+    get().publishMine()
+  },
+  publishMine: () => {
+    const payload = listeningPayloadFor(get().detected, currentPrefs(), Date.now())
+    const { sendEvent } = useChatStore.getState()
+    if (payload) {
+      sendEvent('activity:set', payload)
+      sentListening = true
+    } else if (sentListening) {
+      sendEvent('activity:clear', { kind: 'listening' })
+      sentListening = false
     }
-  )
-)
+  },
+  reset: () => set({ byUser: {}, detected: null })
+}))
 
 /** Música que um usuário está ouvindo, ou null. */
 export function useListening(userId: string | undefined): ListeningActivity | null {

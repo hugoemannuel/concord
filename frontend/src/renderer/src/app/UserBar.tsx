@@ -7,6 +7,7 @@ import { STATUS_META } from '../features/friends/lib/presenceStatus'
 import Avatar from '../shared/ui/Avatar'
 import { useHoverActive } from '../shared/hooks/useHoverActive'
 import { useActivity } from '../features/activity/store/presenceActivityStore'
+import { ActivityQuickButton } from '../features/activity/components/ActivityQuickMenu'
 import AudioDeviceMenu, { type AudioDeviceKind } from '../features/call/components/AudioDeviceMenu'
 import { openOnContextMenu } from '../features/call/lib/anchorMenu'
 import { showVoicePanel, userBarSpeaking, userBarSubtitle } from '../features/call/lib/voicePanel'
@@ -186,7 +187,11 @@ function UserBarCallControls({
         menuOpen={menuKind === 'input'}
         onMenu={onMenu('input')}
       >
-        {muted ? <MicOffIcon className="h-[18px] w-[18px]" /> : <MicIcon className="h-[18px] w-[18px]" />}
+        {muted ? (
+          <MicOffIcon className="h-[18px] w-[18px]" />
+        ) : (
+          <MicIcon className="h-[18px] w-[18px]" />
+        )}
       </AudioToggle>
       <AudioToggle
         kind="output"
@@ -275,6 +280,8 @@ function UserBar(): React.JSX.Element {
           onMenu={toggleMenu}
         />
       )}
+
+      <ActivityQuickButton />
 
       <button
         type="button"
