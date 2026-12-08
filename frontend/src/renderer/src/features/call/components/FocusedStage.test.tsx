@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('./ParticipantTile', () => ({ default: () => <div data-tile="" /> }))
+vi.mock('./ParticipantTile', () => ({
+  default: (p: { zoom?: string }) => <div data-tile="" data-zoom={p.zoom} />
+}))
 vi.mock('../../palpites/components/PalpitePanel', () => ({
   default: ({ sharer }: { sharer: { id: string } }) => <div data-palpite-panel={sharer.id} />
 }))
@@ -73,5 +75,12 @@ describe('FocusedStage: palpite', () => {
     const panel = html.indexOf('data-palpite-panel="u1"')
     expect(panel).toBeGreaterThan(html.indexOf('data-tile'))
     expect(panel).toBeLessThan(html.indexOf('faixa'))
+  })
+})
+
+describe('FocusedStage: zoom', () => {
+  it('a live de outra pessoa em foco tem zoom; a minha prévia não', () => {
+    expect(render(false)).toContain('data-zoom="always"')
+    expect(render(true)).toContain('data-zoom="off"')
   })
 })

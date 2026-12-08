@@ -1,5 +1,5 @@
-import { MinusIcon, PlusIcon } from '../../../shared/ui/icons'
-import type { ZoomLimit } from '../lib/zoomInput'
+import { MinusIcon, PlusIcon } from './icons'
+import type { ZoomLimit } from '../lib/zoom/zoomInput'
 
 const BUTTON =
   'flex h-10 w-10 items-center justify-center rounded-full text-white transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white aria-disabled:opacity-40 aria-disabled:hover:bg-transparent'
