@@ -14,6 +14,12 @@ describe('gameCatalog', () => {
     expect(gameForExe(' TslGame.exe ')?.name).toBe('PUBG: BATTLEGROUNDS')
   })
 
+  it('reconhece o GTA V Legacy e o Enhanced (Epic/Steam, com e sem BattlEye)', () => {
+    expect(gameForExe('GTA5.exe')?.name).toBe('Grand Theft Auto V')
+    expect(gameForExe('GTA5_Enhanced.exe')?.name).toBe('Grand Theft Auto V')
+    expect(gameForExe('GTA5_Enhanced_BE.exe')?.name).toBe('Grand Theft Auto V')
+  })
+
   it('ignora processo fora do catálogo', () => {
     expect(gameForExe('notepad.exe')).toBeUndefined()
     expect(detectGame(['explorer.exe', 'chrome.exe'])).toBeUndefined()
