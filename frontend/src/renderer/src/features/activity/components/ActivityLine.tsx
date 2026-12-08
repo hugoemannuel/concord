@@ -1,5 +1,5 @@
 import { activityLine, type ActivityLineKind, type PresenceActivity } from '../lib/presenceActivity'
-import { listeningSummary, type ListeningActivity } from '../lib/listeningActivity'
+import { listeningLabel, listeningSummary, type ListeningActivity } from '../lib/listeningActivity'
 import { useActivity, useInVoice } from '../store/presenceActivityStore'
 import { useListening } from '../store/listeningStore'
 import { VolumeIcon } from '../../../shared/ui/icons'
@@ -51,7 +51,7 @@ export function CompactActivityLine({
       title={listeningSummary(listening)}
     >
       <MusicIcon app={listening.app} className="h-3.5 w-3.5" />
-      <span className="truncate">Ouvindo {listening.title}</span>
+      <span className="truncate">{listeningLabel(listening)}</span>
     </span>
   )
 }

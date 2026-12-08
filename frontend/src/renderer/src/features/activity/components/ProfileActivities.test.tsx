@@ -67,3 +67,26 @@ describe('ProfileActivities', () => {
     expect(html.indexOf('Jogando agora')).toBeLessThan(html.indexOf('Ouvindo Rádio'))
   })
 })
+
+describe('ProfileActivities: o que a pessoa escolheu esconder', () => {
+  it('modo discreto: só "Ouvindo Spotify", sem faixa nem "Ouvir também"', () => {
+    state.listening = { app: 'Spotify', title: '', details_hidden: true, started_at: 0 }
+    const html = render()
+    expect(html).toContain('Ouvindo Spotify')
+    expect(html).not.toContain('aria-expanded')
+  })
+
+  it('sem o tempo: nem barra da música nem "há X min" do jogo', () => {
+    state.listening = {
+      app: 'Spotify',
+      title: 'x',
+      started_at: 0,
+      duration_ms: 1000,
+      hide_time: true
+    }
+    state.activity = { name: 'VALORANT', kind: 'game', started_at: 0, hide_time: true }
+    const html = render()
+    expect(html).not.toContain('role="progressbar"')
+    expect(html).not.toContain('há ')
+  })
+})

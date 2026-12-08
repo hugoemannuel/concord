@@ -1,3 +1,5 @@
+import { isSharing } from '../../../activity/lib/activityPrefs'
+import { currentPrefs } from '../../../activity/store/activityPrefsStore'
 import type { DeviceTake } from '../../../../../../shared/deviceStats'
 import { usePresenceActivityStore } from '../../../activity/store/presenceActivityStore'
 import { useAuthStore } from '../../../auth/store/authStore'
@@ -33,7 +35,8 @@ function currentLabel(): ReturnType<typeof deviceLabelOf> {
     status: call.status,
     isScreenSharing: call.isScreenSharing,
     watchedScreenIds: call.watchedScreenIds,
-    activityEnabled: activity.enabled,
+    // Quem não compartilha a atividade também não entra aqui (como antes).
+    activityEnabled: isSharing(currentPrefs(), Date.now()),
     detectedGame: activity.detected
   })
 }

@@ -22,6 +22,8 @@ const userState = vi.hoisted(() => ({
   }
 }))
 
+// O atalho da atividade tem o próprio teste (puxa os stores da detecção).
+vi.mock('../features/activity/components/ActivityQuickMenu', () => ({ ActivityQuickButton: () => null }))
 vi.mock('../features/auth/store/authStore', () => ({
   useAuthStore: (sel: (s: typeof userState) => unknown) => sel(userState)
 }))

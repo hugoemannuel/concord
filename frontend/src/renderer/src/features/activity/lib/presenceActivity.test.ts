@@ -110,3 +110,11 @@ describe('playingFriends', () => {
     expect(playingFriends(friends, byUser).map((p) => p.friend.id)).toEqual(['c', 'a'])
   })
 })
+
+describe('jogo sem o tempo', () => {
+  it('guarda o hide_time', () => {
+    expect(
+      sanitizeActivity({ name: 'VALORANT', kind: 'game', started_at: 1, hide_time: true })
+    ).toEqual({ name: 'VALORANT', kind: 'game', started_at: 1, hide_time: true })
+  })
+})

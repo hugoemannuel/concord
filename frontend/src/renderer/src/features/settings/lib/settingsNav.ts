@@ -6,6 +6,7 @@ export type SettingsSectionId =
   | 'creditos'
   | 'jogos'
   | 'profiles'
+  | 'activity'
   | 'privacy'
   | 'appearance'
   | 'voice'
@@ -95,6 +96,23 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
       'ausente',
       'não perturbe',
       'tag do servidor'
+    ]
+  },
+  {
+    id: 'activity',
+    label: 'Atividade',
+    group: 'user',
+    keywords: [
+      'atividade',
+      'jogo',
+      'jogando',
+      'música',
+      'ouvindo',
+      'spotify',
+      'steam',
+      'esconder',
+      'pausar',
+      'em atividade'
     ]
   },
   {

@@ -8,7 +8,6 @@ import {
 } from '../../../profile/api/users'
 import { useFriendStore } from '../../../friends/store/friendStore'
 import { Toggle } from '../Toggle'
-import { ActivityPrivacy } from './ActivityPrivacy'
 import { TelemetryPrivacyNote } from '../../../observability/components/TelemetryPrivacyNote'
 import { useSettingsStore } from '../../store/settingsStore'
 import { useUIStore } from '../../../../shared/store/uiStore'
@@ -133,8 +132,6 @@ export function PrivacySection(): React.JSX.Element {
           onChange={() => void save({ ...privacy, allow_server_dms: !privacy.allow_server_dms })}
         />
       </section>
-
-      <ActivityPrivacy />
 
       <TelemetryPrivacyNote />
 

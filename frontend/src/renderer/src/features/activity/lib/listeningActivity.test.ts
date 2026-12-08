@@ -3,6 +3,7 @@ import {
   listeningFriends,
   listeningPayload,
   listeningSummary,
+  listeningLabel,
   sanitizeDetectedTrack,
   sanitizeListening,
   trackProgress
@@ -143,6 +144,33 @@ describe('listeningSummary', () => {
     ).toBe('Ouvindo Águas de Março, de Elis Regina (Spotify)')
     expect(listeningSummary({ app: 'Deezer', title: 'x', started_at: 0 })).toBe(
       'Ouvindo x (Deezer)'
+    )
+  })
+})
+
+describe('modo discreto e sem tempo', () => {
+  it('aceita música sem título só no modo discreto', () => {
+    expect(sanitizeListening({ app: 'Spotify', details_hidden: true, started_at: 1 })).toEqual({
+      app: 'Spotify',
+      title: '',
+      details_hidden: true,
+      started_at: 1
+    })
+    expect(sanitizeListening({ app: 'Spotify', title: '', started_at: 1 })).toBeNull()
+  })
+
+  it('guarda o hide_time', () => {
+    expect(
+      sanitizeListening({ app: 'Spotify', title: 'x', hide_time: true, started_at: 1 })
+    ).toMatchObject({ hide_time: true })
+  })
+
+  it('a linha e a dica dizem só o app', () => {
+    const discreet = { app: 'Spotify', title: '', details_hidden: true as const, started_at: 0 }
+    expect(listeningLabel(discreet)).toBe('Ouvindo Spotify')
+    expect(listeningSummary(discreet)).toBe('Ouvindo Spotify')
+    expect(listeningLabel({ app: 'Spotify', title: 'Águas de Março', started_at: 0 })).toBe(
+      'Ouvindo Águas de Março'
     )
   })
 })

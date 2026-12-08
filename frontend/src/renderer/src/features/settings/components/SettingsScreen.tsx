@@ -19,6 +19,7 @@ import SettingsNav from './SettingsNav'
 import MyAccountSection from './sections/MyAccountSection'
 import ProfilesSection from './sections/ProfilesSection'
 import { PrivacySection } from './sections/PrivacySection'
+import { ActivitySection } from './sections/ActivitySection'
 import { KeybindsSection } from './sections/KeybindsSection'
 import { AppearanceSection } from './sections/AppearanceSection'
 import { AppSection, NotificationsSection, VoiceSection } from './sections/SimpleSections'
@@ -33,12 +34,15 @@ import { useRiotStore } from '../../riot/store/riotStore'
 // fica por causa da prévia da animação de nível.
 const showAppSection = !IS_WEB || import.meta.env.DEV
 const SECTIONS = SETTINGS_SECTIONS.filter((s) => s.id !== 'app' || showAppSection)
+// "Atividade" só onde há detecção (o app de desktop).
+const hasActivityDetection = (): boolean => Boolean(window.api?.games || window.api?.music)
 
 const SECTION_VIEW: Record<SettingsSectionId, () => React.JSX.Element | null> = {
   account: MyAccountSection,
   creditos: CreditosSection,
   jogos: ContasDeJogoSection,
   profiles: ProfilesSection,
+  activity: ActivitySection,
   privacy: PrivacySection,
   appearance: AppearanceSection,
   voice: VoiceSection,
@@ -71,7 +75,12 @@ function SettingsContent(): React.JSX.Element {
   // "Pontos" só com a compra ligada ou com saldo/extrato para mostrar;
   // "Contas de jogo" só com a Riot ligada no servidor.
   const sections = useMemo(
-    () => optionalSections(SECTIONS, { creditos: sectionVisible(credits), jogos: riotEnabled }),
+    () =>
+      optionalSections(SECTIONS, {
+        creditos: sectionVisible(credits),
+        jogos: riotEnabled,
+        activity: hasActivityDetection()
+      }),
     [credits, riotEnabled]
   )
   const visible = useMemo(() => filterSections(query, sections), [query, sections])
