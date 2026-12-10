@@ -20,7 +20,8 @@ const realTimers: Timers = {
  */
 export function createClock(
   ms: number,
-  now: () => number = Date.now,
+  // Lê Date.now na hora (não guarda a função): troca de relógio, como os timers falsos dos testes, vale.
+  now: () => number = () => Date.now(),
   timers: Timers = realTimers
 ): Clock {
   const listeners = new Set<() => void>()
