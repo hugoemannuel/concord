@@ -5,6 +5,9 @@ vi.mock('./StageTiles', () => ({
   PersonTile: ({ user }: { user: { display_name: string } }) => <span>{user.display_name}</span>,
   ScreenTile: ({ entry }: { entry: { userId: string } }) => <div data-screen={entry.userId} />
 }))
+vi.mock('./UnwatchedLiveChip', () => ({
+  default: ({ entry }: { entry: { userId: string } }) => <div data-chip={entry.userId} />
+}))
 
 const callState = {
   availableScreens: ['ana'],
@@ -48,9 +51,9 @@ describe('StagePeopleStrip', () => {
     callState.videoStreams = {}
   })
 
-  it('mostra as outras lives, eu e quem está sem vídeo', () => {
+  it('mostra as outras lives (chip se não assisto), eu e quem está sem vídeo', () => {
     const html = render()
-    expect(html).toContain('data-screen="bia"')
+    expect(html).toContain('data-chip="bia"')
     expect(html).not.toContain('data-screen="ana"')
     expect(html).toContain('eu')
     expect(html).toContain('Caio')
@@ -60,7 +63,7 @@ describe('StagePeopleStrip', () => {
     stripState.showNonVideo = false
     callState.videoStreams = { caio: {} as MediaStream }
     const html = render()
-    expect(html).toContain('data-screen="bia"')
+    expect(html).toContain('data-chip="bia"')
     expect(html).toContain('Caio')
     expect(html).not.toContain('<span>eu</span>')
   })

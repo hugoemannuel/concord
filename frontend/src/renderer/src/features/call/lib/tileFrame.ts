@@ -19,9 +19,10 @@ export function tileFillStyle(size: TileSize, aspect: number): CSSProperties | u
   return { aspectRatio: String(aspect), width: `min(100cqw, calc(100cqh * ${aspect}))` }
 }
 
-/** Destaque verde: transmissão, ou quem fala / toca som. */
+/** Destaque verde em quem fala / toca som; transmissão usa borda discreta estilo Discord. */
 export function tileRing(isScreen: boolean, active: boolean): string {
-  return isScreen || active ? GLOW : 'ring-1 ring-fg/6'
+  if (isScreen) return 'ring-1 ring-fg/10'
+  return active ? GLOW : 'ring-1 ring-fg/6'
 }
 
 export function tileFrameClass(opts: {
@@ -33,8 +34,12 @@ export function tileFrameClass(opts: {
 }): string {
   const { size, inFullscreen, isScreen, active, clickable } = opts
   if (inFullscreen) return 'bg-black'
-  const cursor = clickable ? 'cursor-pointer hover:brightness-110' : ''
-  return `rounded-2xl bg-white/[0.04] ${tileDims(size)} ${tileRing(isScreen, active)} ${cursor}`
+  const cursor = clickable
+    ? isScreen
+      ? 'cursor-pointer hover:ring-fg/25'
+      : 'cursor-pointer hover:brightness-110'
+    : ''
+  return `rounded-lg bg-fg/5 ${tileDims(size)} ${tileRing(isScreen, active)} ${cursor}`
 }
 
 /** Atributos do contêiner: botão se clicável, dica de expandir a tela, marca do Maestro. */

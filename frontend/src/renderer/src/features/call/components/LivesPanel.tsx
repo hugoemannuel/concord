@@ -67,7 +67,7 @@ function LivesPanel({
   return (
     <section
       aria-label="Lives na call"
-      className="absolute left-0 top-full z-30 mt-2 flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-3 rounded-lg border border-subtle bg-floating p-3 shadow-onyx-glass"
+      className="absolute bottom-full left-1/2 z-30 mb-2 flex w-80 max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-col gap-3 rounded-lg border border-subtle bg-floating p-3 shadow-onyx-glass"
     >
       <div className="flex items-center gap-2">
         <h2 className="flex-1 text-ds-md font-semibold text-strong">Lives na call</h2>

@@ -20,6 +20,10 @@ interface StreamMosaicProps {
   renderTile: (id: string) => ReactNode
   /** Nome de quem transmite (rótulos de arrastar/soltar). */
   nameOf: (id: string) => string
+  /** Mais botões na barra inferior do palco (Lives, Sem vídeo). */
+  extra?: ReactNode
+  /** Conteúdo exibido logo abaixo do mosaico e acima da barra inferior (chips de lives / faixa). */
+  belowTiles?: ReactNode
 }
 
 const PRESET_OPTIONS: { preset: LayoutPreset; label: string; cells: string }[] = [
@@ -126,8 +130,8 @@ function Leaf({
       {renderTile(id)}
 
       {over && (
-        <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center rounded-2xl bg-brand/30 ring-2 ring-brand">
-          <span className="rounded-md bg-black/70 px-2 py-1 text-xs font-semibold text-white on-media">
+        <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center rounded-lg bg-brand/30 ring-2 ring-brand">
+          <span className="rounded-md bg-black/70 px-2 py-1 text-ds-xs font-semibold text-white on-media">
             Trocar com {name}
           </span>
         </div>
@@ -256,19 +260,51 @@ function NodeView({
   )
 }
 
+/** Os formatos do mosaico (Grade, Lado a lado, Empilhado, Destaque) — ícones compactos na base. */
+function PresetPicker({ ids }: { ids: string[] }): React.JSX.Element {
+  const preset = useStreamLayoutStore((s) => s.preset)
+  const applyPreset = useStreamLayoutStore((s) => s.applyPreset)
+  return (
+    <div
+      role="group"
+      aria-label="Formato das transmissões"
+      className="flex items-center gap-0.5 rounded-md bg-primary/60 p-0.5"
+    >
+      {PRESET_OPTIONS.map((option) => (
+        <button
+          key={option.preset}
+          type="button"
+          onClick={() => applyPreset(option.preset, ids)}
+          title={option.label}
+          aria-label={option.label}
+          aria-pressed={preset === option.preset}
+          className={`focus-ring flex h-8 cursor-pointer items-center justify-center rounded-md px-2 text-ds-xs font-semibold transition-colors ${
+            preset === option.preset
+              ? 'bg-brand text-white'
+              : 'text-secondary hover:bg-fg/10 hover:text-strong'
+          }`}
+        >
+          <PresetGlyph preset={option.preset} cells={option.cells} />
+        </button>
+      ))}
+    </div>
+  )
+}
+
 /**
  * Mosaico das transmissões (multistream): cada tela/câmera ocupa um bloco.
- * O formato vem dos botões (Grade, Lado a lado, Empilhado, Destaque). No
- * Destaque, clicar numa transmissão a leva para o bloco grande; nos demais,
- * arrastar uma sobre a outra troca as duas de lugar. As divisórias
- * redimensionam. Os blocos nunca passam das bordas
- * nem ficam menores que o mínimo, e o arranjo se adapta ao tamanho da janela.
+ * O formato vem dos botões compactos na base (Grade, Lado a lado, Empilhado, Destaque).
  */
-function StreamMosaic({ ids, renderTile, nameOf }: StreamMosaicProps): React.JSX.Element {
+function StreamMosaic({
+  ids,
+  renderTile,
+  nameOf,
+  extra,
+  belowTiles
+}: StreamMosaicProps): React.JSX.Element {
   const stored = useStreamLayoutStore((s) => s.layout)
   const preset = useStreamLayoutStore((s) => s.preset)
   const sync = useStreamLayoutStore((s) => s.sync)
-  const applyPreset = useStreamLayoutStore((s) => s.applyPreset)
   const containerRef = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ width: 0, height: 0 })
   const idsKey = ids.join('|')
@@ -298,35 +334,7 @@ function StreamMosaic({ ids, renderTile, nameOf }: StreamMosaicProps): React.JSX
   const view = layout && size.width > 0 ? adaptToSize(layout, size.width, size.height) : layout
 
   return (
-    <div className="flex min-h-0 w-full flex-1 flex-col gap-2">
-      {ids.length > 1 && (
-        <div className="flex shrink-0 items-center justify-start gap-2">
-          <div
-            role="group"
-            aria-label="Formato das transmissões"
-            className="flex items-center gap-0.5 rounded-lg border border-white/10 bg-black/40 p-0.5"
-          >
-            {PRESET_OPTIONS.map((option) => (
-              <button
-                key={option.preset}
-                type="button"
-                onClick={() => applyPreset(option.preset, ids)}
-                title={option.label}
-                aria-label={option.label}
-                aria-pressed={preset === option.preset}
-                className={`flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-2 text-[11px] font-semibold transition-colors ${
-                  preset === option.preset
-                    ? 'bg-brand text-white'
-                    : 'text-gray-400 hover:bg-fg/10 hover:text-strong'
-                }`}
-              >
-                <PresetGlyph preset={option.preset} cells={option.cells} />
-                <span className="hidden lg:inline">{option.label}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
+    <div className="flex min-h-0 w-full flex-1 flex-col gap-3">
       <div ref={containerRef} className="relative min-h-0 flex-1 overflow-hidden">
         {view && (
           <NodeView
@@ -341,6 +349,15 @@ function StreamMosaic({ ids, renderTile, nameOf }: StreamMosaicProps): React.JSX
           />
         )}
       </div>
+      {belowTiles}
+      {(ids.length > 1 || extra) && (
+        <div className="flex shrink-0 flex-wrap items-center justify-center gap-2">
+          <div className="flex flex-wrap items-center justify-center gap-1.5 rounded-lg border border-subtle bg-secondary p-1 shadow-sm">
+            {ids.length > 1 && <PresetPicker ids={ids} />}
+            {extra}
+          </div>
+        </div>
+      )}
     </div>
   )
 }

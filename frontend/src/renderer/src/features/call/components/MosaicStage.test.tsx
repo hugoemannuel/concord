@@ -1,7 +1,25 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('./StreamMosaic', () => ({
-  default: ({ ids }: { ids: string[] }) => <div data-mosaic={ids.join(',')} />
+  default: ({
+    ids,
+    extra,
+    belowTiles
+  }: {
+    ids: string[]
+    extra?: React.ReactNode
+    belowTiles?: React.ReactNode
+  }) => (
+    <div data-mosaic={ids.join(',')}>
+      {belowTiles}
+      {extra}
+    </div>
+  )
+}))
+vi.mock('./UnwatchedLiveChip', () => ({
+  default: ({ entry }: { entry: { userId: string } }) => (
+    <div data-unwatched-chip={entry.userId} />
+  )
 }))
 vi.mock('./StageTiles', () => ({
   MeTile: () => <span>eu</span>,
@@ -73,7 +91,7 @@ describe('MosaicStage: quem está sem vídeo', () => {
     expect(html).not.toContain('participantes')
   })
 
-  it('live que não assisto sai do mosaico e vira cartão pequeno na faixa', () => {
+  it('live que não assisto sai do mosaico e vira chip compacto na base', () => {
     const html = renderToStaticMarkup(
       <MosaicStage
         screens={[
@@ -88,7 +106,7 @@ describe('MosaicStage: quem está sem vídeo', () => {
       />
     )
     expect(html).toContain('data-mosaic="screen:ana"')
-    expect(html).toContain('data-screen="bia:md"')
+    expect(html).toContain('data-unwatched-chip="bia"')
   })
 
   it('sem nenhuma assistida, as lives continuam grandes no mosaico', () => {
@@ -103,10 +121,10 @@ describe('MosaicStage: quem está sem vídeo', () => {
       />
     )
     expect(html).toContain('data-mosaic="screen:ana"')
-    expect(html).not.toContain('data-screen="ana:md"')
+    expect(html).not.toContain('data-unwatched-chip="ana"')
   })
 
-  it('com "Sem vídeo" desligado, a faixa mostra só as lives fora da tela', () => {
+  it('com "Sem vídeo" desligado, mostra só os chips das lives fora da tela', () => {
     stripState.showNonVideo = false
     const html = renderToStaticMarkup(
       <MosaicStage
@@ -121,8 +139,50 @@ describe('MosaicStage: quem está sem vídeo', () => {
         nameOf={(id) => [me, ana, bia].find((u) => u.id === id) ?? me}
       />
     )
-    expect(html).toContain('data-screen="bia:md"')
+    expect(html).toContain('data-unwatched-chip="bia"')
     expect(html).not.toContain('<span>eu</span>')
+    // As lives fora da tela não ficam na faixa de participantes.
+    expect(html).not.toContain('participantes')
+  })
+
+  it('com a faixa recolhida, o chip da live fora da tela continua à vista', () => {
+    stripState.hidden = true
+    const html = renderToStaticMarkup(
+      <MosaicStage
+        screens={[
+          { userId: 'ana', stream: null, local: false, watching: true },
+          { userId: 'bia', stream: null, local: false, watching: false }
+        ]}
+        cameras={[]}
+        meId={me.id}
+        meInfo={me}
+        people={[ana, bia] as never}
+        nameOf={(id) => [me, ana, bia].find((u) => u.id === id) ?? me}
+      />
+    )
+    const card = html.indexOf('data-unwatched-chip="bia"')
+    expect(card).toBeGreaterThan(-1)
+    // Fora da região inerte da faixa recolhida.
+    expect(card).toBeLessThan(html.indexOf('inert'))
+  })
+
+  it('a barra do palco vai na base do mosaico, abaixo dos chips', () => {
+    const html = renderToStaticMarkup(
+      <MosaicStage
+        screens={[
+          { userId: 'ana', stream: null, local: false, watching: true },
+          { userId: 'bia', stream: null, local: false, watching: false }
+        ]}
+        cameras={[]}
+        meId={me.id}
+        meInfo={me}
+        people={[] as never}
+        nameOf={() => ana}
+        toolbar={<nav data-toolbar />}
+      />
+    )
+    expect(html).toContain('data-toolbar')
+    expect(html.indexOf('data-unwatched-chip="bia"')).toBeLessThan(html.indexOf('data-toolbar'))
   })
 
   it('com "Sem vídeo" desligado e nada fora da tela, não há faixa', () => {

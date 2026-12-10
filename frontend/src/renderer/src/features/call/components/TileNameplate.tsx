@@ -26,19 +26,19 @@ export default function TileNameplate({
 }): React.JSX.Element {
   const maestro = isMaestroIdentity(user.id)
   return (
-    <div className="on-media absolute bottom-2 left-2 flex max-w-[calc(100%-1rem)] items-center gap-1.5 rounded-md bg-black/60 px-2 py-1 backdrop-blur-sm">
+    <div className="on-media absolute bottom-2 left-2 z-10 flex max-w-[calc(100%-1rem)] items-center gap-1.5 rounded-md bg-black/65 px-2 py-1 backdrop-blur-sm">
       {locallyMuted && (
-        <span title="Silenciado por você" className="text-gray-300">
+        <span title="Silenciado por você" className="text-secondary">
           <VolumeOffIcon className="h-3 w-3" />
         </span>
       )}
       <VoiceStateIcons {...voice} className="h-3 w-3" />
-      <span className="truncate text-xs font-semibold text-strong">
+      <span className="truncate text-ds-xs font-semibold text-strong">
         <StyledName name={user.display_name} userId={user.id} style={user.name_style} />
       </span>
       {!isScreen && <CallActivityBadge userId={user.id} className="h-3.5 w-3.5" />}
       {maestro && (
-        <span className="rounded bg-violet-400/30 px-1 text-[9px] font-bold uppercase text-violet-100">
+        <span className="rounded bg-brand/30 px-1 text-ds-xxs font-bold uppercase text-strong">
           {T18.tag}
         </span>
       )}

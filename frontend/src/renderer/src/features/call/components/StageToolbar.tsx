@@ -1,63 +1,29 @@
-import { useRef, useState, type ComponentType } from 'react'
+import { useRef, useState } from 'react'
 import Button from '../../../shared/ui/Button'
-import {
-  FocusLayoutIcon,
-  LayoutGridIcon,
-  MembersIcon,
-  MonitorIcon,
-  type IconProps
-} from '../../../shared/ui/icons'
+import { LayoutGridIcon, MembersIcon, MonitorIcon } from '../../../shared/ui/icons'
 import { useDismiss } from '../../../shared/hooks/useDismiss'
-import { focusCandidate, liveCounts } from '../lib/liveShelf'
+import { liveCounts } from '../lib/liveShelf'
 import type { ScreenEntry } from '../lib/screenWatch'
-import { useCallStore, type CallUserInfo } from '../store/callStore'
+import type { CallUserInfo } from '../store/callStore'
 import { useParticipantStripStore } from '../store/participantStripStore'
 import LivesPanel from './LivesPanel'
 
-/** Um lado do seletor Grade/Foco (rótulo some no celular; o nome fica no aria-label). */
-function LayoutButton({
-  icon: Icon,
-  label,
-  pressed,
-  disabled = false,
-  onClick
-}: {
-  icon: ComponentType<IconProps>
-  label: string
-  pressed: boolean
-  disabled?: boolean
-  onClick: () => void
-}): React.JSX.Element {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      aria-pressed={pressed}
-      disabled={disabled}
-      onClick={onClick}
-      className={`focus-ring flex h-8 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-ds-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-        pressed ? 'bg-brand text-white' : 'text-secondary hover:bg-fg/10 hover:text-strong'
-      }`}
-    >
-      <Icon size={16} />
-      <span className="hidden sm:inline">{label}</span>
-    </button>
-  )
-}
-
 /**
- * Barra do palco quando há live: Grade ou Foco, o painel "Lives na call"
- * (quais lives ficam na minha tela) e mostrar ou não quem está sem vídeo.
+ * Barra do palco quando há live: na base inferior junto dos formatos do mosaico
+ * (ou com "Voltar para a grade" quando em modo foco), painel "Lives N/M" e
+ * toggle "Sem vídeo".
  */
 function StageToolbar({
   screens,
-  nameOf
+  nameOf,
+  inFocus = false,
+  onExitFocus
 }: {
   screens: ScreenEntry[]
   nameOf: (userId: string) => CallUserInfo
+  inFocus?: boolean
+  onExitFocus?: () => void
 }): React.JSX.Element {
-  const focused = useCallStore((s) => s.focusedScreenUserId)
-  const setFocused = useCallStore((s) => s.setFocusedScreenUser)
   const showNonVideo = useParticipantStripStore((s) => s.showNonVideo)
   const toggleNonVideo = useParticipantStripStore((s) => s.toggleNonVideo)
   const [open, setOpen] = useState(false)
@@ -67,32 +33,22 @@ function StageToolbar({
     () => setOpen(false),
     { enabled: open }
   )
-
-  const candidate = focusCandidate(screens, focused)
-  const inFocus = focused !== null && candidate === focused
   const counts = liveCounts(screens)
 
   return (
-    <div ref={ref} className="relative flex shrink-0 flex-wrap items-center gap-2">
-      <div
-        role="group"
-        aria-label="Formato do palco"
-        className="flex items-center gap-0.5 rounded-lg border border-subtle bg-tertiary p-0.5"
-      >
-        <LayoutButton
+    <div ref={ref} className="relative flex shrink-0 flex-wrap items-center justify-center gap-1.5">
+      {inFocus && onExitFocus && (
+        <Button
+          size="sm"
+          variant="secondary"
           icon={LayoutGridIcon}
-          label="Grade"
-          pressed={!inFocus}
-          onClick={() => setFocused(null)}
-        />
-        <LayoutButton
-          icon={FocusLayoutIcon}
-          label="Foco"
-          pressed={inFocus}
-          disabled={candidate === null}
-          onClick={() => setFocused(candidate)}
-        />
-      </div>
+          aria-label="Voltar para a grade"
+          title="Voltar para a grade"
+          onClick={onExitFocus}
+        >
+          <span className="hidden sm:inline">Voltar para a grade</span>
+        </Button>
+      )}
       {counts.total > 0 && (
         <Button
           size="sm"

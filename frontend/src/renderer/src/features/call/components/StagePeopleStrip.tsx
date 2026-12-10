@@ -5,6 +5,7 @@ import { useCallStore } from '../store/callStore'
 import { useParticipantStripStore } from '../store/participantStripStore'
 import type { CallUserInfo } from '../store/callStore'
 import { MeTile, PersonTile, ScreenTile } from './StageTiles'
+import UnwatchedLiveChip from './UnwatchedLiveChip'
 
 /**
  * Faixa de pessoas embaixo de uma transmissão ou vídeo em destaque: as outras
@@ -39,9 +40,13 @@ function StagePeopleStrip({
     <div className="flex shrink-0 flex-wrap items-center justify-center gap-3">
       {screens
         .filter((entry) => entry.userId !== exceptId)
-        .map((entry) => (
-          <ScreenTile key={entry.userId} entry={entry} user={nameOf(entry.userId)} size="md" />
-        ))}
+        .map((entry) =>
+          entry.watching ? (
+            <ScreenTile key={entry.userId} entry={entry} user={nameOf(entry.userId)} size="md" />
+          ) : (
+            <UnwatchedLiveChip key={entry.userId} entry={entry} user={nameOf(entry.userId)} />
+          )
+        )}
       {(showNonVideo || localCameraStream) && (
         <MeTile info={meInfo} speaking={speaking} size="md" video={localCameraStream} />
       )}

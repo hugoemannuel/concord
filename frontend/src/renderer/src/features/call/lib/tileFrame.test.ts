@@ -16,10 +16,26 @@ describe('tileFrame', () => {
     })
   })
 
-  it('anel verde na transmissão ou em quem fala', () => {
-    expect(tileRing(true, false)).toContain('ring-success')
+  it('anel verde só em quem fala; transmissão tem borda discreta sem brilho permanente', () => {
+    expect(tileRing(true, false)).toBe('ring-1 ring-fg/10')
     expect(tileRing(false, true)).toContain('ring-success')
     expect(tileRing(false, false)).toBe('ring-1 ring-fg/6')
+  })
+
+  it('usa rounded-lg da escala do design system', () => {
+    const cls = tileFrameClass({
+      size: 'fill',
+      inFullscreen: false,
+      isScreen: true,
+      active: false,
+      clickable: true
+    })
+    expect(cls).toContain('rounded-lg')
+    expect(cls).toContain('bg-fg/5')
+    expect(cls).not.toContain('bg-white')
+    expect(cls).not.toContain('rounded-2xl')
+    expect(cls).not.toContain('hover:brightness-110')
+    expect(cls).toContain('hover:ring-fg/25')
   })
 
   it('tela cheia: fundo preto, sem anel nem cursor', () => {
