@@ -25,9 +25,9 @@ describe('decorationCatalog', () => {
   it('bate 1:1 com o catálogo do backend (IDs e flag animated)', () => {
     const front = DECORATION_PRESETS.map((p) => ({ id: p.id, animated: p.animated }))
     expect(front).toEqual(goPresets())
-    expect(front).toHaveLength(207)
-    expect(front.filter((p) => p.animated)).toHaveLength(167)
-    expect(front.filter((p) => !p.animated)).toHaveLength(40)
+    expect(front).toHaveLength(216)
+    expect(front.filter((p) => p.animated)).toHaveLength(177)
+    expect(front.filter((p) => !p.animated)).toHaveLength(39)
     expect(DECORATION_CATEGORIES).toHaveLength(13)
   })
 
@@ -46,10 +46,10 @@ describe('decorationCatalog', () => {
   })
 
   it('resolve URLs animadas e estáticas corretamente', () => {
-    expect(decorationUrl('fumaca_neon')).toBe('/api/decorations/a_fumaca_neon?v=2')
-    expect(decorationStillUrl('fumaca_neon')).toBe('/api/decorations/a_fumaca_neon/static?v=2')
-    expect(decorationUrl('anel_dourado')).toBe('/api/decorations/anel_dourado?v=2')
-    expect(decorationStillUrl('anel_dourado')).toBe('/api/decorations/anel_dourado?v=2')
+    expect(decorationUrl('fumaca_neon')).toBe('/api/decorations/a_fumaca_neon?v=3')
+    expect(decorationStillUrl('fumaca_neon')).toBe('/api/decorations/a_fumaca_neon/static?v=3')
+    expect(decorationUrl('anel_dourado')).toBe('/api/decorations/anel_dourado?v=3')
+    expect(decorationStillUrl('anel_dourado')).toBe('/api/decorations/anel_dourado?v=3')
     expect(decorationUrl('none')).toBeNull()
     expect(decorationById('inexistente')).toBeUndefined()
   })
@@ -59,7 +59,7 @@ describe('decorationCatalog', () => {
     expect(flames.some((p) => p.id === 'luffy_chapeu_palha')).toBe(true)
 
     const animOnly = filterDecorations('', 'animated')
-    expect(animOnly).toHaveLength(167)
+    expect(animOnly).toHaveLength(177)
 
     const retro = filterDecorations('', 'retro')
     expect(retro).toHaveLength(11)
