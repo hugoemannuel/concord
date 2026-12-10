@@ -77,7 +77,7 @@ describe('MembersSheet: faixa e moldura (#482)', () => {
 })
 
 jest.mock('../../activity/api/activities', () => ({ fetchActivities: jest.fn(() => Promise.resolve({})) }))
-
+
 describe('MembersSheet: atividade', () => {
   beforeEach(() => {
     usePresenceStore.getState().reset()

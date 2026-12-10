@@ -177,7 +177,7 @@ describe('DirectMessages: faixa e moldura (#482)', () => {
 })
 
 jest.mock('../../activity/api/activities', () => ({ fetchActivities: jest.fn(() => Promise.resolve({})) }))
-
+
 describe('DirectMessages: atividade', () => {
   beforeEach(() => {
     jest.clearAllMocks()

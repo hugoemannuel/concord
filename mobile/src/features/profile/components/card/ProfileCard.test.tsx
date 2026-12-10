@@ -84,7 +84,7 @@ describe('ProfileCard', () => {
 })
 
 jest.mock('../../../activity/api/activities', () => ({ fetchActivities: jest.fn(() => Promise.resolve({})) }))
-
+
 describe('ProfileCard: atividade', () => {
   beforeEach(() => jest.clearAllMocks())
 
