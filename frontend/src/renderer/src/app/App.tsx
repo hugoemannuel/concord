@@ -14,6 +14,7 @@ import SandboxNotice from '../features/updates/components/SandboxNotice'
 import AutoUpdateUnavailableNotice from '../features/updates/components/AutoUpdateUnavailableNotice'
 import UpdateCallBridge from '../features/updates/components/UpdateCallBridge'
 import ReleaseGate from '../features/updates/components/ReleaseGate'
+import AnnouncementGate from '../features/announcements/components/AnnouncementGate'
 import NameVoteGate from '../features/namevote/components/NameVoteGate'
 import CreditosGate from '../features/creditos/components/CreditosGate'
 import PalpitesGate from '../features/palpites/components/PalpitesGate'
@@ -81,8 +82,8 @@ function App(): React.JSX.Element {
       <ServerSettingsScreen />
       <ModerationHost />
       <StreamJoinHost />
-      {/* Atualização obrigatória (desktop) e novidades (desktop e web). */}
-      <ReleaseGate idle={<NameVoteGate />} />
+      {/* Atualização obrigatória (desktop) e novidades (desktop e web); sem nada disso, os anúncios e a votação do nome. */}
+      <ReleaseGate idle={<AnnouncementGate fallback={<NameVoteGate />} />} />
       {/* Saldo de créditos e avisos do WS; não desenha nada. */}
       <CreditosGate />
       {/* Palpites da call e avisos do WS; não desenha nada. */}
