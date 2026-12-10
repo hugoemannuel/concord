@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('./StreamMosaic', () => ({
-  default: ({ ids }: { ids: string[] }) => <div data-mosaic={ids.join(',')} />
+  default: ({ ids, extra }: { ids: string[]; extra?: React.ReactNode }) => (
+    <div data-mosaic={ids.join(',')}>{extra}</div>
+  )
 }))
 vi.mock('./StageTiles', () => ({
   MeTile: () => <span>eu</span>,
@@ -123,6 +125,44 @@ describe('MosaicStage: quem está sem vídeo', () => {
     )
     expect(html).toContain('data-screen="bia:md"')
     expect(html).not.toContain('<span>eu</span>')
+    // As lives fora da tela não ficam na faixa de participantes.
+    expect(html).not.toContain('participantes')
+  })
+
+  it('com a faixa recolhida, a live fora da tela continua à vista', () => {
+    stripState.hidden = true
+    const html = renderToStaticMarkup(
+      <MosaicStage
+        screens={[
+          { userId: 'ana', stream: null, local: false, watching: true },
+          { userId: 'bia', stream: null, local: false, watching: false }
+        ]}
+        cameras={[]}
+        meId={me.id}
+        meInfo={me}
+        people={[ana, bia] as never}
+        nameOf={(id) => [me, ana, bia].find((u) => u.id === id) ?? me}
+      />
+    )
+    const card = html.indexOf('data-screen="bia:md"')
+    expect(card).toBeGreaterThan(-1)
+    // Fora da região inerte da faixa recolhida.
+    expect(card).toBeLessThan(html.indexOf('inert'))
+  })
+
+  it('a barra do palco vai na linha de cima do mosaico', () => {
+    const html = renderToStaticMarkup(
+      <MosaicStage
+        screens={[{ userId: 'ana', stream: null, local: false, watching: true }]}
+        cameras={[]}
+        meId={me.id}
+        meInfo={me}
+        people={[] as never}
+        nameOf={() => ana}
+        toolbar={<nav data-toolbar />}
+      />
+    )
+    expect(html).toContain('<div data-mosaic="screen:ana"><nav data-toolbar')
   })
 
   it('com "Sem vídeo" desligado e nada fora da tela, não há faixa', () => {

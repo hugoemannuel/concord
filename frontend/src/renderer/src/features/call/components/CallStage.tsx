@@ -62,6 +62,9 @@ function CallStage({
     />
   )
 
+  // Com live: quais lives ficam na tela e "Sem vídeo". No mosaico vai na linha
+  // dos formatos; no foco, em cima da live em destaque.
+  const toolbar = screens.length > 0 ? <StageToolbar screens={screens} nameOf={nameOf} /> : null
   const views: Record<StageMode, () => React.JSX.Element | null> = {
     music: () =>
       music && serverId ? (
@@ -82,6 +85,7 @@ function CallStage({
         people={people}
         nameOf={nameOf}
         speaking={speaking}
+        toolbar={toolbar}
       />
     ),
     focus: () =>
@@ -90,11 +94,10 @@ function CallStage({
       )
   }
   const view = views[mode]()
-  // Com live no palco: Grade/Foco, quais lives ficam na tela e "Sem vídeo".
-  if (screens.length === 0 || mode === 'music') return view
+  if (mode !== 'focus' || !toolbar) return view
   return (
     <div className="flex h-full w-full flex-col gap-3">
-      <StageToolbar screens={screens} nameOf={nameOf} />
+      {toolbar}
       <div className="flex min-h-0 flex-1">{view}</div>
     </div>
   )

@@ -141,30 +141,6 @@ export function FullscreenExitIcon(props: IconProps): React.JSX.Element {
 }
 
 /** Janela flutuante (Picture-in-Picture): tela com uma janelinha no canto. */
-/** Palco em grade: as lives lado a lado, do mesmo tamanho. */
-export function LayoutGridIcon(props: IconProps): React.JSX.Element {
-  return (
-    <Icon {...props}>
-      <rect x="3" y="3" width="8" height="8" rx="1.5" />
-      <rect x="13" y="3" width="8" height="8" rx="1.5" />
-      <rect x="3" y="13" width="8" height="8" rx="1.5" />
-      <rect x="13" y="13" width="8" height="8" rx="1.5" />
-    </Icon>
-  )
-}
-
-/** Palco em foco: uma live grande e as outras pequenas embaixo. */
-export function FocusLayoutIcon(props: IconProps): React.JSX.Element {
-  return (
-    <Icon {...props}>
-      <rect x="2" y="3" width="20" height="12" rx="1.5" />
-      <rect x="2" y="17" width="6" height="4" rx="1" />
-      <rect x="9" y="17" width="6" height="4" rx="1" />
-      <rect x="16" y="17" width="6" height="4" rx="1" />
-    </Icon>
-  )
-}
-
 export function PictureInPictureIcon(props: IconProps): React.JSX.Element {
   return (
     <Icon {...props}>

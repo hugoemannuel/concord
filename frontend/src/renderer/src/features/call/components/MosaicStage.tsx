@@ -11,9 +11,10 @@ import StreamMosaic from './StreamMosaic'
 
 /**
  * Sem foco selecionado: mosaico com as telas que assisto e as câmeras (cada uma
- * é um bloco: "screen:<id>" / "camera:<id>"). Embaixo, numa faixa que dá para
- * ocultar (mesma preferência do modo foco): as lives que não assisto, em cartão
- * pequeno, e quem não tem vídeo (se "Sem vídeo" estiver ligado).
+ * é um bloco: "screen:<id>" / "camera:<id>"); a barra do palco vai na linha dos
+ * formatos. Embaixo, sempre à vista, as lives que não assisto em cartão pequeno
+ * e, numa faixa que dá para ocultar (mesma preferência do modo foco), quem não
+ * tem vídeo (se "Sem vídeo" estiver ligado).
  */
 function MosaicStage({
   screens,
@@ -22,7 +23,8 @@ function MosaicStage({
   meInfo,
   people,
   nameOf,
-  speaking
+  speaking,
+  toolbar
 }: {
   screens: ScreenEntry[]
   cameras: CameraEntry[]
@@ -31,6 +33,8 @@ function MosaicStage({
   people: CallPerson[]
   nameOf: (userId: string) => CallUserInfo
   speaking?: Set<string>
+  /** Barra do palco (Lives, Sem vídeo), na linha de cima do mosaico. */
+  toolbar?: ReactNode
 }): React.JSX.Element {
   const { stage, shelf } = splitStageScreens(screens, cameras.length > 0)
   const tiles = new Map<string, { label: string; node: ReactNode }>([
@@ -73,13 +77,18 @@ function MosaicStage({
         ids={[...tiles.keys()]}
         nameOf={(key) => tiles.get(key)?.label ?? ''}
         renderTile={(key) => tiles.get(key)?.node ?? null}
+        extra={toolbar}
       />
-      {(shelf.length > 0 || showMe || rest.others.length > 0) && (
+      {shelf.length > 0 && (
+        <div className="flex shrink-0 flex-wrap items-center justify-center gap-3">
+          {shelf.map((entry) => (
+            <ScreenTile key={entry.userId} entry={entry} user={nameOf(entry.userId)} size="md" />
+          ))}
+        </div>
+      )}
+      {(showMe || rest.others.length > 0) && (
         <ParticipantStrip hidden={stripHidden} onToggle={toggleStrip}>
           <div className="flex flex-wrap items-center justify-center gap-3">
-            {shelf.map((entry) => (
-              <ScreenTile key={entry.userId} entry={entry} user={nameOf(entry.userId)} size="md" />
-            ))}
             {showMe && <MeTile info={meInfo} speaking={speaking} size="md" />}
             {rest.others.map((p) => (
               <PersonTile key={p.id} user={p} speaking={speaking} size="md" />
