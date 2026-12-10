@@ -18,6 +18,8 @@ export function remoteAudioEntries(input: {
   streams: Record<string, MediaStream>
   screenAudioStreams: Record<string, MediaStream>
   deafened: boolean
+  /** Live em "só esta": as outras lives ficam mudas (as vozes não). */
+  soloId?: string | null
 }): RemoteAudioEntry[] {
   const voices = Object.entries(input.streams).map(([userId, stream]) => ({
     key: userId,
@@ -28,7 +30,13 @@ export function remoteAudioEntries(input: {
   }))
   const screens = Object.entries(input.screenAudioStreams).map(([userId, stream]) => {
     const key = streamAudioKey(userId)
-    return { key, stream, muted: false, volumeKey: key, music: false }
+    const muted = input.soloId != null && input.soloId !== userId
+    return { key, stream, muted, volumeKey: key, music: false }
   })
   return [...voices, ...screens]
+}
+
+/** O "só esta" só vale enquanto estou assistindo a live escolhida. */
+export function activeSolo(soloId: string | null, watched: string[]): string | null {
+  return soloId !== null && watched.includes(soloId) ? soloId : null
 }

@@ -26,3 +26,11 @@ describe('ConversationRow', () => {
     expect(screen.getByLabelText('3 mensagens não lidas')).toBeOnTheScreen()
   })
 })
+
+describe('ConversationRow: faixa e moldura (#482)', () => {
+  it('DM: a faixa da outra pessoa atrás da linha e a moldura no avatar', async () => {
+    await render(<ConversationRow title="Ana" nameplateUrl="/api/profile-media/f" decorationUrl={'/api/profile-media/d'} onPress={() => {}} />)
+    expect(screen.getByTestId('nameplate-image', { includeHiddenElements: true })).toBeTruthy()
+    expect(screen.getByTestId('avatar-decoration', { includeHiddenElements: true })).toBeTruthy()
+  })
+})

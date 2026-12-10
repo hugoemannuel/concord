@@ -9,6 +9,9 @@ vi.mock('../store/annotationStore', () => ({
 vi.mock('../../palpites/components/PalpiteChip', () => ({
   default: () => <span data-testid="palpite-chip" />
 }))
+vi.mock('./SoloAudioButton', () => ({
+  SoloAudioChip: ({ userId }: { userId: string }) => <span data-solo={userId} />
+}))
 vi.mock('./ScreenWatchersOverlay', () => ({
   default: ({ className }: { className?: string }) => (
     <div data-testid="watchers" className={className} />
@@ -69,5 +72,10 @@ describe('ScreenTileOverlays', () => {
   it('o chip do palpite fica em cima das lives, não das câmeras', () => {
     expect(render()).toContain('data-testid="palpite-chip"')
     expect(render({ isScreen: false })).not.toContain('data-testid="palpite-chip"')
+  })
+
+  it('na live mostra o marcador de "só esta"; na câmera não', () => {
+    expect(render()).toContain('data-solo="u1"')
+    expect(render({ isScreen: false })).not.toContain('data-solo')
   })
 })

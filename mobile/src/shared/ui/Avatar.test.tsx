@@ -20,6 +20,23 @@ describe('Avatar', () => {
     expect(screen.getByLabelText('Foto de Bia').props.source).toEqual({ uri: 'http://localhost:8080/api/profile-media/a_2' })
   })
 
+  it('moldura (#482): 1,25x o avatar, centralizada por cima, parada nas listas', async () => {
+    await render(<Avatar name="Ana" uri="/api/media/a.png" size={40} decorationUrl="/api/profile-media/a_d" />)
+    const frame = screen.getByTestId('avatar-decoration', { includeHiddenElements: true })
+    expect(frame.props.source).toEqual({ uri: 'http://localhost:8080/api/profile-media/a_d/static' })
+    expect(frame).toHaveStyle({ position: 'absolute', width: 50, height: 50, left: -5, top: -5 })
+  })
+
+  it('moldura anima onde o avatar anima (cartão, barra de baixo, chamada recebida)', async () => {
+    await render(<Avatar name="Ana" size={36} decorationUrl="/api/profile-media/a_d" animated />)
+    expect(screen.getByTestId('avatar-decoration', { includeHiddenElements: true }).props.source).toEqual({ uri: 'http://localhost:8080/api/profile-media/a_d' })
+  })
+
+  it('sem moldura não desenha nada por cima', async () => {
+    await render(<Avatar name="Ana" size={40} decorationUrl={null} />)
+    expect(screen.queryByTestId('avatar-decoration', { includeHiddenElements: true })).toBeNull()
+  })
+
   it('nome vazio não quebra', async () => {
     await render(<Avatar name="" size={40} />)
     expect(screen.getByText('?')).toBeOnTheScreen()

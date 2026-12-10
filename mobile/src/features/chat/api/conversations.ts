@@ -1,9 +1,10 @@
 import { request } from '../../../shared/api/client'
+import type { CosmeticLook } from '../../../shared/lib/cosmetics'
 
 // Porte enxuto do api/conversations do desktop: lista, abrir DM e marcar como lida.
 export type ConversationType = 'dm' | 'group'
 
-export interface ConversationPerson {
+export interface ConversationPerson extends CosmeticLook {
   id: string
   username: string
   display_name: string

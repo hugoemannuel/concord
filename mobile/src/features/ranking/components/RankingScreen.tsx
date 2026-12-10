@@ -26,7 +26,7 @@ function Podium({ slot, onOpenProfile }: { slot: PodiumSlot; onOpenProfile: (id:
     <View style={styles.podiumItem}>
       <Pressable accessibilityRole="button" accessibilityLabel={`${nameOf(entry)}, ${place}º lugar`} onPress={() => onOpenProfile(entry.user_id)} style={styles.podiumTap}>
         <View style={[styles.ring, { borderColor: look.color }]}>
-          <Avatar name={nameOf(entry)} uri={entry.avatar_url} size={look.avatar} />
+          <Avatar name={nameOf(entry)} uri={entry.avatar_url} size={look.avatar} decorationUrl={entry.avatar_decoration_url} />
         </View>
         <Text numberOfLines={1} style={[styles.podiumName, { color: nameColorOf(entry.name_style, colors.textStrong) }]}>
           {nameOf(entry)}
@@ -45,7 +45,7 @@ function Row({ entry, isMe, onOpenProfile }: { entry: RankingEntry; isMe: boolea
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${positionLabel(entry.position)} ${nameOf(entry)}`} onPress={() => onOpenProfile(entry.user_id)} style={[styles.row, isMe && styles.rowMe]}>
       <Text style={styles.position}>{positionLabel(entry.position)}</Text>
-      <Avatar name={nameOf(entry)} uri={entry.avatar_url} size={36} />
+      <Avatar name={nameOf(entry)} uri={entry.avatar_url} size={36} decorationUrl={entry.avatar_decoration_url} />
       <Text numberOfLines={1} style={[styles.rowName, { color: nameColorOf(entry.name_style, colors.textStrong) }]}>
         {nameOf(entry)}
       </Text>

@@ -110,3 +110,12 @@ describe('ImprovementsHub', () => {
     expect(screen.getByText('Ajude a decidir o que vem por aí, veja o que mudou e confira quem manda nas calls.')).toBeOnTheScreen()
   })
 })
+
+describe('RankingScreen: moldura (#482)', () => {
+  it('pódio e linhas mostram a moldura de cada pessoa, como no desktop', async () => {
+    const entries = [1, 2, 3, 4].map((p) => entry(p, { avatar_decoration_url: '/api/profile-media/d' }))
+    seed({ ranking: { entries, me: { position: 2, level: 12, xp: 8000 } } })
+    await render(<RankingScreen onBack={jest.fn()} onOpenProfile={jest.fn()} />)
+    expect(screen.getAllByTestId('avatar-decoration', { includeHiddenElements: true }).length).toBeGreaterThanOrEqual(4)
+  })
+})

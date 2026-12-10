@@ -46,3 +46,15 @@ describe('CallAvatar', () => {
     expect(screen.getByText('C')).toBeOnTheScreen()
   })
 })
+
+describe('CallAvatar: moldura (#482)', () => {
+  it('foto parada: a moldura vem por cima', async () => {
+    await render(<CallAvatar name="Ana" uri="/api/media/a.png" size={64} speaking={false} decorationUrl={'/api/profile-media/d'} />)
+    expect(screen.getByTestId('avatar-decoration', { includeHiddenElements: true })).toBeTruthy()
+  })
+
+  it('foto em GIF: a moldura também vem por cima', async () => {
+    await render(<CallAvatar name="Ana" uri="/api/profile-media/a_1" size={64} speaking={false} decorationUrl={'/api/profile-media/d'} />)
+    expect(screen.getByTestId('avatar-decoration', { includeHiddenElements: true })).toBeTruthy()
+  })
+})

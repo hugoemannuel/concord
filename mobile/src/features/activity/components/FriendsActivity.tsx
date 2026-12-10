@@ -1,14 +1,13 @@
 import { Ionicons } from '@expo/vector-icons'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
-import { onRealtimeReconnect } from '../../../shared/api/realtime'
-import { onWsEvent } from '../../../shared/api/ws'
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
+import type { CosmeticLook } from '../../../shared/lib/cosmetics'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { activeFriends, activityCardText, type ActiveRow } from '../lib/friendActivity'
 import { useActivityStore } from '../store/activityStore'
 
-interface ActivityFriend {
+interface ActivityFriend extends CosmeticLook {
   id: string
   username: string
   display_name: string
@@ -20,7 +19,7 @@ function ActivityCard({ row, now, onPress }: { row: ActiveRow<ActivityFriend>; n
   const name = row.friend.display_name
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${name}, ${spoken}`} onPress={onPress} style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
-      <Avatar name={name} uri={row.friend.avatar_url} size={32} />
+      <Avatar name={name} uri={row.friend.avatar_url} size={32} decorationUrl={row.friend.avatar_decoration_url} />
       <View style={styles.texts}>
         <Text style={styles.name} numberOfLines={1}>
           {name}
@@ -37,20 +36,10 @@ function ActivityCard({ row, now, onPress }: { row: ActiveRow<ActivityFriend>; n
   )
 }
 
-/** "Atividade — N" da aba Online: quem está jogando e, depois, quem está ouvindo música. */
+/** "Atividade — N" da aba Online: quem está jogando e, depois, quem está ouvindo música. Quem chama lê a atividade (useActivities). */
 export function FriendsActivity<F extends ActivityFriend>({ friends, onOpenFriend }: { friends: F[]; onOpenFriend: (friend: F) => void }) {
   const byUser = useActivityStore((s) => s.byUser)
   const [now] = useState(() => Date.now())
-  const ids = friends.map((f) => f.id).join(',')
-
-  useEffect(() => {
-    if (!ids) return
-    const load = (): void => void useActivityStore.getState().load(ids.split(','))
-    load()
-    // Com a conexão caída os avisos se perdem: ao voltar, relê.
-    return onRealtimeReconnect(load)
-  }, [ids])
-  useEffect(() => onWsEvent((event) => useActivityStore.getState().applyWsEvent(event)), [])
 
   const rows = useMemo(() => activeFriends(friends, byUser), [friends, byUser])
   if (rows.length === 0) return null

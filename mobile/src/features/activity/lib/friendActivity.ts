@@ -12,9 +12,14 @@ export interface ListeningActivity {
   app: string
   title: string
   artist?: string
+  album?: string
   started_at: number
+  /** Ausente = duração desconhecida. */
+  duration_ms?: number
   /** Modo discreto: só o app ("Ouvindo Spotify"); `title` vem vazio. */
   details_hidden?: true
+  /** A pessoa escolheu não mostrar a barra de tempo. */
+  hide_time?: true
 }
 
 export interface UserActivity {
@@ -34,14 +39,23 @@ export function sanitizeGame(raw: unknown): GameActivity | null {
   return raw.hide_time === true ? { name, started_at: raw.started_at, hide_time: true } : { name, started_at: raw.started_at }
 }
 
+const hideTime = (raw: Raw): Partial<ListeningActivity> => (raw.hide_time === true ? { hide_time: true } : {})
+
+/** Artista, álbum e duração: só os que vieram preenchidos. */
+function trackDetails(raw: Raw): Partial<ListeningActivity> {
+  const artist = text(raw.artist)
+  const album = text(raw.album)
+  const duration = finite(raw.duration_ms) && raw.duration_ms > 0 ? raw.duration_ms : 0
+  return { ...(artist ? { artist } : {}), ...(album ? { album } : {}), ...(duration ? { duration_ms: duration } : {}) }
+}
+
 export function sanitizeListening(raw: unknown): ListeningActivity | null {
   if (!isRecord(raw) || !finite(raw.started_at)) return null
   const app = text(raw.app)
-  if (app && raw.details_hidden === true) return { app, title: '', details_hidden: true, started_at: raw.started_at }
+  if (app && raw.details_hidden === true) return { app, title: '', details_hidden: true, ...hideTime(raw), started_at: raw.started_at }
   const title = text(raw.title)
   if (!app || !title) return null
-  const artist = text(raw.artist)
-  return artist ? { app, title, artist, started_at: raw.started_at } : { app, title, started_at: raw.started_at }
+  return { app, title, ...trackDetails(raw), ...hideTime(raw), started_at: raw.started_at }
 }
 
 /** "há 5 min", "há 2 h", "há 1 d". */

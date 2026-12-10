@@ -1,14 +1,15 @@
 import { request } from '../../../shared/api/client'
+import type { CosmeticLook } from '../../../shared/lib/cosmetics'
 
 /** Outra pessoa: o backend nunca manda o e-mail de ninguém além do da própria conta. */
-export interface Friend {
+export interface Friend extends CosmeticLook {
   id: string
   username: string
   display_name: string
   avatar_url?: string | null
 }
 
-export interface PendingRequest {
+export interface PendingRequest extends CosmeticLook {
   user_id: string
   username: string
   display_name: string

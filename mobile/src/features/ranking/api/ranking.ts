@@ -1,8 +1,9 @@
 import { request } from '../../../shared/api/client'
+import type { CosmeticLook } from '../../../shared/lib/cosmetics'
 import type { NameStyle } from '../../profile/lib/nameStyle'
 
 /** Uma linha do ranking global (backend: internal/level/ranking.go). */
-export interface RankingEntry {
+export interface RankingEntry extends CosmeticLook {
   position: number
   user_id: string
   username: string

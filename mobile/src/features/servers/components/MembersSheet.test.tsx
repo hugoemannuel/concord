@@ -3,6 +3,7 @@ import { fetchPresence } from '../../friends/api/presence'
 import { usePresenceStore } from '../../friends/store/presenceStore'
 import { getServerDetail, type ServerDetail } from '../api/members'
 import { MembersSheet } from './MembersSheet'
+import { fetchActivities } from '../../activity/api/activities'
 
 jest.mock('react-native-safe-area-context', () => ({ ...jest.requireActual('react-native-safe-area-context'), useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
 jest.mock('../api/members', () => ({ getServerDetail: jest.fn() }))
@@ -56,5 +57,39 @@ describe('MembersSheet (membros do servidor, como no Discord)', () => {
     expect(await screen.findByText('Não foi possível carregar os membros.')).toBeOnTheScreen()
     await fireEvent.press(screen.getByRole('button', { name: 'Tentar de novo' }))
     expect(await screen.findByText('Moderação — 1')).toBeOnTheScreen()
+  })
+})
+
+describe('MembersSheet: faixa e moldura (#482)', () => {
+  beforeEach(() => {
+    usePresenceStore.getState().reset()
+    const ana = { user_id: 'u-ana', username: 'ana', display_name: 'Ana', nameplate_url: '/api/profile-media/f', avatar_decoration_url: '/api/profile-media/d' }
+    jest.mocked(getServerDetail).mockResolvedValue({ ...detail, members: [ana] })
+    jest.mocked(fetchPresence).mockResolvedValue({ 'u-ana': 'online' })
+  })
+
+  it('a faixa fica atrás da linha e a moldura no avatar, como na lista de membros do desktop', async () => {
+    await render(<MembersSheet serverId="s1" onClose={jest.fn()} onOpenProfile={jest.fn()} />)
+    expect(await screen.findByText('Ana')).toBeOnTheScreen()
+    expect(screen.getByTestId('nameplate-image', { includeHiddenElements: true }).props.source).toEqual({ uri: 'http://localhost:8080/api/profile-media/f' })
+    expect(screen.getByTestId('avatar-decoration', { includeHiddenElements: true })).toBeTruthy()
+  })
+})
+
+jest.mock('../../activity/api/activities', () => ({ fetchActivities: jest.fn(() => Promise.resolve({})) }))
+
+describe('MembersSheet: atividade', () => {
+  beforeEach(() => {
+    usePresenceStore.getState().reset()
+    jest.mocked(getServerDetail).mockResolvedValue({ ...detail, members: [{ user_id: 'u-ana', username: 'ana', display_name: 'Ana' }] })
+    jest.mocked(fetchPresence).mockResolvedValue({ 'u-ana': 'online' })
+  })
+
+  it('quem está jogando mostra o jogo no lugar do @, como a lista de membros do desktop', async () => {
+    jest.mocked(fetchActivities).mockResolvedValue({ 'u-ana': { name: 'Valorant', kind: 'game', started_at: Date.now() } })
+    await render(<MembersSheet serverId="s1" onClose={jest.fn()} onOpenProfile={jest.fn()} />)
+    expect(await screen.findByText('Valorant')).toBeOnTheScreen()
+    expect(fetchActivities).toHaveBeenCalledWith(['u-ana'])
+    expect(screen.queryByText('@ana')).toBeNull()
   })
 })

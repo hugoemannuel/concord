@@ -3,6 +3,7 @@ import { AnnotationVisibilityButton } from './AnnotationVisibilityButton'
 import { FullscreenIcon, VolumeIcon, VolumeOffIcon } from '../../../shared/ui/icons'
 import { HOVER_REVEAL } from '../lib/hoverReveal'
 import IconButton from '../../../shared/ui/IconButton'
+import { SoloAudioButton } from './SoloAudioButton'
 
 /** Mutar + volume da transmissão só para você (compartilhado com a tela cheia). */
 export function StreamVolume({ userId }: { userId: string }): React.JSX.Element {
@@ -73,6 +74,7 @@ function StreamAudioControls({
       {userId && (
         <>
           <StreamVolume userId={userId} />
+          <SoloAudioButton userId={userId} />
           <AnnotationVisibilityButton sharerId={userId} />
         </>
       )}

@@ -13,8 +13,15 @@ jest.mock('expo-notifications', () => ({
   addPushTokenListener: jest.fn(() => ({ remove: jest.fn() })),
   addNotificationResponseReceivedListener: jest.fn(() => ({ remove: jest.fn() })),
   getLastNotificationResponseAsync: jest.fn().mockResolvedValue(null),
-  clearLastNotificationResponseAsync: jest.fn().mockResolvedValue(undefined)
+  clearLastNotificationResponseAsync: jest.fn().mockResolvedValue(undefined),
+  setNotificationCategoryAsync: jest.fn().mockResolvedValue(null),
+  registerTaskAsync: jest.fn().mockResolvedValue(null),
+  dismissNotificationAsync: jest.fn().mockResolvedValue(undefined),
+  DEFAULT_ACTION_IDENTIFIER: 'expo.modules.notifications.actions.DEFAULT'
 }))
+
+// Resposta pela notificação em segundo plano (ADR 0091): a tarefa é registrada na importação.
+jest.mock('expo-task-manager', () => ({ defineTask: jest.fn() }))
 
 // Módulos nativos de WebRTC/LiveKit não existem no Jest; a lógica da chamada usa uma CallMedia falsa (ADR 0023).
 jest.mock('@livekit/react-native', () => ({
@@ -53,7 +60,7 @@ jest.mock('react-native-reanimated', () => {
     setGestureState: () => {},
     // Animações de entrada e saída (toast, folhas): no Jest não animam; `.duration()` só encadeia.
     ...Object.fromEntries(
-      ['FadeIn', 'FadeOut', 'FadeInDown', 'FadeOutDown', 'FadeInUp', 'FadeOutUp'].map((name) => {
+      ['FadeIn', 'FadeOut', 'FadeInDown', 'FadeOutDown', 'FadeInUp', 'FadeOutUp', 'SlideInLeft', 'SlideOutLeft'].map((name) => {
         const layout = { duration: () => layout, delay: () => layout }
         return [name, layout]
       })

@@ -7,6 +7,7 @@ import { usePresenceStore } from '../../friends/store/presenceStore'
 import { getOrCreateConversationWith, listConversations, type ConversationPerson, type ConversationSummary } from '../api/conversations'
 import { useConversationsStore } from '../store/conversationsStore'
 import { DirectMessages } from './DirectMessages'
+import { fetchActivities } from '../../activity/api/activities'
 
 jest.mock('expo-secure-store')
 jest.mock('../api/conversations')
@@ -152,5 +153,46 @@ describe('DirectMessages', () => {
     expect(await screen.findByText('Não foi possível carregar as conversas.')).toBeOnTheScreen()
     await fireEvent.press(screen.getByRole('button', { name: 'Tentar de novo' }))
     expect(await screen.findByRole('button', { name: 'Paulo Kogos' })).toBeOnTheScreen()
+  })
+})
+
+describe('DirectMessages: faixa e moldura (#482)', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    useConversationsStore.setState(useConversationsStore.getInitialState(), true)
+    usePresenceStore.setState(usePresenceStore.getInitialState(), true)
+    useAuthStore.setState({ user: { id: 'me', username: 'eu', display_name: 'Eu', email: 'e@x.co' } })
+    const paulo = { ...person('u1', 'Paulo Kogos'), nameplate_url: '/api/profile-media/f', avatar_decoration_url: '/api/profile-media/d' }
+    list.mockResolvedValue([dm('d1', paulo, T1)])
+    friends.mockResolvedValue([])
+    presence.mockResolvedValue({})
+  })
+
+  it('a DM 1 a 1 mostra a faixa e a moldura de quem está do outro lado', async () => {
+    await render(<DirectMessages onOpenConversation={jest.fn()} onOpenFriends={jest.fn()} />)
+    expect(await screen.findByRole('button', { name: 'Paulo Kogos' })).toBeOnTheScreen()
+    expect(screen.getByTestId('nameplate-image', { includeHiddenElements: true })).toBeTruthy()
+    expect(screen.getByTestId('avatar-decoration', { includeHiddenElements: true })).toBeTruthy()
+  })
+})
+
+jest.mock('../../activity/api/activities', () => ({ fetchActivities: jest.fn(() => Promise.resolve({})) }))
+
+describe('DirectMessages: atividade', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    useConversationsStore.setState(useConversationsStore.getInitialState(), true)
+    usePresenceStore.setState(usePresenceStore.getInitialState(), true)
+    useAuthStore.setState({ user: { id: 'me', username: 'eu', display_name: 'Eu', email: 'e@x.co' } })
+    list.mockResolvedValue([dm('d1', person('u1', 'Paulo Kogos'), T1)])
+    friends.mockResolvedValue([])
+    presence.mockResolvedValue({})
+  })
+
+  it('a DM mostra o que a outra pessoa está ouvindo embaixo do nome', async () => {
+    jest.mocked(fetchActivities).mockResolvedValue({ u1: { listening: { app: 'Spotify', title: 'Música boa', started_at: 1 } } })
+    await render(<DirectMessages onOpenConversation={jest.fn()} onOpenFriends={jest.fn()} />)
+    expect(await screen.findByText('Ouvindo Música boa')).toBeOnTheScreen()
+    expect(fetchActivities).toHaveBeenCalledWith(['u1'])
   })
 })

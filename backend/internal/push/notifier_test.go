@@ -226,6 +226,9 @@ func TestDM(t *testing.T) {
 				t.Fatalf("data[%s] = %q, esperava %q (data=%v)", k, m.Data[k], v, m.Data)
 			}
 		}
+		if m.Category != "message_reply" {
+			t.Fatalf("categoria = %q, esperava message_reply (botão Responder)", m.Category)
+		}
 	})
 
 	t.Run("o autor nunca se notifica", func(t *testing.T) {
@@ -341,6 +344,9 @@ func TestMencaoEmCanal(t *testing.T) {
 			if m.Data[k] != v {
 				t.Fatalf("data[%s] = %q, esperava %q", k, m.Data[k], v)
 			}
+		}
+		if m.Category != "message_reply" {
+			t.Fatalf("categoria = %q, esperava message_reply (botão Responder)", m.Category)
 		}
 	})
 
@@ -548,6 +554,9 @@ func TestPedidoDeAmizade(t *testing.T) {
 		if m.Data["type"] != "friend_request" || m.Data["username"] != "autor" {
 			t.Fatalf("data = %v", m.Data)
 		}
+		if m.Category != "" {
+			t.Fatalf("pedido de amizade não tem resposta: categoria = %q", m.Category)
+		}
 	})
 
 	t.Run("online ou em Não perturbar não recebe", func(t *testing.T) {
@@ -576,7 +585,7 @@ func TestOnCallInvite(t *testing.T) {
 		r.n.OnCallInvite(invite)
 		expectTokens(t, r, "tok-ana")
 		m := r.sender.sent[0]
-		if m.Title != "Autor" || m.Body != "Está te ligando" || m.Channel != "chamadas" {
+		if m.Title != "Autor" || m.Body != "Está te ligando" || m.Channel != "chamadas" || m.Category != "" {
 			t.Fatalf("push = %+v", m)
 		}
 		if m.Data["type"] != "call_invite" || m.Data["call_id"] != "call-1" || m.Data["conversation_id"] != "cv-1" || m.Data["name"] != "Autor" {

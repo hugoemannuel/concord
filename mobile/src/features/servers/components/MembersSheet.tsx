@@ -3,6 +3,9 @@ import { useCallback, useEffect, useState } from 'react'
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
 import { Avatar } from '../../../shared/ui/Avatar'
+import { Nameplate } from '../../../shared/ui/Nameplate'
+import { ActivityLine } from '../../activity/components/ActivityLine'
+import { useActivities } from '../../activity/hooks/useActivities'
 import { Button } from '../../../shared/ui/Button'
 import { ModalSheet } from '../../../shared/ui/ModalSheet'
 import { STATUS_COLOR, type PresenceStatus } from '../../friends/lib/presenceStatus'
@@ -23,8 +26,9 @@ function MemberRow({ member, color, status, owner, onPress }: { member: ServerMe
   const handle = `@${member.username ?? ''}`
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${name}, ${handle}`} onPress={onPress} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+      <Nameplate url={member.nameplate_url} fade={colors.bgFloating} />
       <View>
-        <Avatar name={name} uri={member.avatar_url} size={36} />
+        <Avatar name={name} uri={member.avatar_url} size={36} decorationUrl={member.avatar_decoration_url} />
         <View style={[styles.dot, { backgroundColor: STATUS_COLOR[status] }]} />
       </View>
       <View style={styles.texts}>
@@ -39,9 +43,14 @@ function MemberRow({ member, color, status, owner, onPress }: { member: ServerMe
           ) : null}
           {member.is_bot ? <Text style={styles.bot}>BOT</Text> : null}
         </View>
-        <Text numberOfLines={1} style={styles.handle}>
-          {handle}
-        </Text>
+        <ActivityLine
+          userId={member.user_id}
+          fallback={
+            <Text numberOfLines={1} style={styles.handle}>
+              {handle}
+            </Text>
+          }
+        />
       </View>
     </Pressable>
   )
@@ -64,6 +73,7 @@ export function MembersSheet({ serverId, onClose, onOpenProfile }: MembersSheetP
       .catch(() => setError(true))
   }, [serverId, loadPresence])
   useEffect(load, [load])
+  useActivities(detail?.members.map((m) => m.user_id) ?? [])
 
   // Os bots o servidor já manda online na presença.
   const statusOf = (m: ServerMember): PresenceStatus => statuses[m.user_id] ?? 'offline'
@@ -105,7 +115,7 @@ const styles = StyleSheet.create({
   group: { gap: spacing.xs, marginBottom: spacing.lg },
   offline: { opacity: 0.6 },
   groupTitle: { color: colors.textMuted, fontSize: fontSize.sm, fontWeight: '600', marginBottom: spacing.xs },
-  row: { minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.xs, paddingHorizontal: spacing.xs, borderRadius: radius.md },
+  row: { minHeight: MIN_TOUCH, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.xs, paddingHorizontal: spacing.xs, borderRadius: radius.md },
   pressed: { backgroundColor: colors.bgAccent },
   dot: { position: 'absolute', right: -2, bottom: -2, width: 14, height: 14, borderRadius: 7, borderWidth: 3, borderColor: colors.bgFloating },
   texts: { flex: 1, minWidth: 0 },
