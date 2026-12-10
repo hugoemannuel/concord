@@ -140,6 +140,29 @@ export function FullscreenExitIcon(props: IconProps): React.JSX.Element {
   )
 }
 
+/** Grade (voltar para o mosaico de transmissões). */
+export function LayoutGridIcon(props: IconProps): React.JSX.Element {
+  return (
+    <Icon {...props}>
+      <rect x="3" y="3" width="8" height="8" rx="1.5" />
+      <rect x="13" y="3" width="8" height="8" rx="1.5" />
+      <rect x="3" y="13" width="8" height="8" rx="1.5" />
+      <rect x="13" y="13" width="8" height="8" rx="1.5" />
+    </Icon>
+  )
+}
+
+/** Focar / destacar esta transmissão no palco. */
+export function FocusLayoutIcon(props: IconProps): React.JSX.Element {
+  return (
+    <Icon {...props}>
+      <rect x="3" y="4" width="12" height="16" rx="1.5" />
+      <rect x="17" y="4" width="4" height="7" rx="1" />
+      <rect x="17" y="13" width="4" height="7" rx="1" />
+    </Icon>
+  )
+}
+
 /** Janela flutuante (Picture-in-Picture): tela com uma janelinha no canto. */
 export function PictureInPictureIcon(props: IconProps): React.JSX.Element {
   return (

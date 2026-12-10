@@ -76,6 +76,18 @@ export function stripPeople<T extends { id: string }>(
   return people.filter((p) => p.id !== exceptId && !availableScreens.includes(p.id))
 }
 
+/** A faixa inferior do modo foco só aparece se houver outras lives, câmeras ou "Sem vídeo" ligado. */
+export function hasFocusStripItems(input: {
+  screens: Pick<ScreenEntry, 'userId'>[]
+  cameras: Pick<CameraEntry, 'userId'>[]
+  showNonVideo: boolean
+  exceptId?: string
+}): boolean {
+  if (input.showNonVideo) return true
+  if (input.screens.some((s) => s.userId !== input.exceptId)) return true
+  return input.cameras.length > 0
+}
+
 /** O que sobra embaixo do mosaico: eu (sem vídeo) e quem não tem vídeo nenhum. */
 export function mosaicRest<T extends { id: string }>(
   screens: { userId: string }[],
