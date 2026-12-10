@@ -6,6 +6,8 @@ import { useLevelEvents } from '../hooks/useLevelEvents'
 import { formatVoiceTime, levelPercent, minutesToNext } from '../lib/levels'
 import { useLevelStore } from '../store/levelStore'
 import { XpBar } from './XpBar'
+import { useBoostStore } from '../store/boostStore'
+import { useCallSessionStore } from '../../call/store/callSessionStore'
 
 jest.mock('../../../shared/api/ws', () => ({ onWsEvent: jest.fn() }))
 jest.mock('../api/levels', () => ({ fetchLevels: jest.fn(), fetchMyLevel: jest.fn() }))
@@ -72,9 +74,9 @@ describe('useLevelEvents', () => {
     await renderHook(() => useLevelEvents())
     await act(async () => {})
     expect(useLevelStore.getState().me?.level).toBe(12)
-    act(() => listener({ type: 'level:update', payload: { ...me, level: 13, xp_into_level: 5 } }))
+    await act(async () => listener({ type: 'level:update', payload: { ...me, level: 13, xp_into_level: 5 } }))
     expect(useLevelStore.getState().me?.level).toBe(13)
-    act(() => listener({ type: 'message:create', payload: {} }))
+    await act(async () => listener({ type: 'message:create', payload: {} }))
     expect(useLevelStore.getState().me?.level).toBe(13)
   })
 
@@ -84,5 +86,27 @@ describe('useLevelEvents', () => {
     await renderHook(() => useLevelEvents())
     await act(async () => {})
     expect(useLevelStore.getState().me).toBeNull()
+  })
+})
+
+describe('XpBar: bônus de call cheia', () => {
+  beforeEach(() => {
+    useLevelStore.setState({ me, levels: {} })
+    useBoostStore.getState().reset()
+    useCallSessionStore.setState({ phase: 'active', callId: 'c1' })
+  })
+
+  it('com bônus na minha call, o rank e o multiplicador aparecem na barra; pausado, não', async () => {
+    useBoostStore.setState({ byCall: { c1: { percent: 250, eligible: 5 } } })
+    await render(<XpBar paused={false} />)
+    expect(screen.getByLabelText('Bônus de XP: rank S, x2.5')).toBeOnTheScreen()
+    await render(<XpBar paused />)
+    expect(screen.queryByLabelText(/Bônus de XP/)).toBeNull()
+  })
+
+  it('sem bônus (ou bônus de outra call), nada', async () => {
+    useBoostStore.setState({ byCall: { c2: { percent: 250, eligible: 5 } } })
+    await render(<XpBar paused={false} />)
+    expect(screen.queryByLabelText(/Bônus de XP/)).toBeNull()
   })
 })

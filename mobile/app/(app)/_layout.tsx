@@ -3,6 +3,7 @@ import { View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { AppUpdateBanner } from '../../src/features/appUpdate/components/AppUpdateBanner'
 import { BadgesModal } from '../../src/features/levels/components/BadgesModal'
+import { BoostBanner } from '../../src/features/levels/components/BoostBanner'
 import { LevelSceneOverlay } from '../../src/features/levels/components/LevelSceneOverlay'
 import { LevelUpBanner } from '../../src/features/levels/components/LevelUpBanner'
 import { XpEventBanner } from '../../src/features/xpEvents/components/XpEventBanner'
@@ -21,6 +22,7 @@ export default function AppLayout() {
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bgPrimary } }} />
       <LevelSceneOverlay />
       <LevelUpBanner />
+      <BoostBanner />
       <BadgesModal />
       <ToastHost />
     </View>
