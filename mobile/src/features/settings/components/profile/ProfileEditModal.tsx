@@ -106,7 +106,7 @@ export function ProfileEditModal({ id, user, busy, onApply, onClose }: ProfileEd
   return (
     <ModalSheet title={TITLES[id]} onClose={busy ? undefined : onClose}>
       <View accessibilityLabel="Prévia" style={styles.preview}>
-        <ProfileCard profile={previewProfile(user, draft)} />
+        <ProfileCard profile={previewProfile(user, draft)} preview />
       </View>
       <Fields id={id} value={draft} errors={errors} onChange={(next) => setPatch((p) => ({ ...p, ...next }))} />
       {failure ? (

@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { Nameplate } from '../../../shared/ui/Nameplate'
+import { ActivityLine } from '../../activity/components/ActivityLine'
 import { PresenceDot } from '../../friends/components/PresenceDot'
 import type { PresenceStatus } from '../../friends/lib/presenceStatus'
 import { UnreadBadge } from './UnreadBadge'
@@ -15,6 +16,8 @@ interface ConversationRowProps {
   decorationUrl?: string | null
   /** Faixa atrás da linha (#482, só na DM 1 a 1). */
   nameplateUrl?: string | null
+  /** DM 1 a 1: o jogo ou a música da pessoa no lugar do subtítulo (quem chama lê a atividade). */
+  activityUserId?: string
   /** Só nas DMs 1 a 1; o grupo não mostra bolinha. */
   presence?: PresenceStatus | 'none'
   /** Mensagens não lidas (selo vermelho à direita). */
@@ -24,7 +27,16 @@ interface ConversationRowProps {
   onPress: () => void
 }
 
-export function ConversationRow({ title, subtitle, avatarUri, decorationUrl, nameplateUrl, presence = 'none', unread = 0, icon, onPress }: ConversationRowProps) {
+function Subtitle({ text }: { text?: string | null }) {
+  if (!text) return null
+  return (
+    <Text style={styles.subtitle} numberOfLines={1}>
+      {text}
+    </Text>
+  )
+}
+
+export function ConversationRow({ title, subtitle, avatarUri, decorationUrl, nameplateUrl, activityUserId, presence = 'none', unread = 0, icon, onPress }: ConversationRowProps) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -51,11 +63,7 @@ export function ConversationRow({ title, subtitle, avatarUri, decorationUrl, nam
         <Text style={styles.title} numberOfLines={1}>
           {title}
         </Text>
-        {subtitle ? (
-          <Text style={styles.subtitle} numberOfLines={1}>
-            {subtitle}
-          </Text>
-        ) : null}
+        {activityUserId ? <ActivityLine userId={activityUserId} fallback={<Subtitle text={subtitle} />} /> : <Subtitle text={subtitle} />}
       </View>
       <UnreadBadge count={unread} />
     </Pressable>

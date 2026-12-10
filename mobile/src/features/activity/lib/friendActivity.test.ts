@@ -53,3 +53,19 @@ describe('o que a pessoa escolheu esconder', () => {
     expect(activityCardText({ friend, kind: 'game', game: { name: 'VALORANT', started_at: 0 } }, 5 * 60_000).detail).toBe('há 5 min')
   })
 })
+
+describe('friendActivity: o que o cartão de perfil usa', () => {
+  it('música guarda álbum, duração e a escolha de esconder o tempo', () => {
+    expect(sanitizeListening({ app: 'Spotify', title: 'Música', artist: 'Banda', album: 'Disco', duration_ms: 200_000, hide_time: true, started_at: 1 })).toEqual({
+      app: 'Spotify',
+      title: 'Música',
+      artist: 'Banda',
+      album: 'Disco',
+      duration_ms: 200_000,
+      hide_time: true,
+      started_at: 1
+    })
+    expect(sanitizeListening({ app: 'Spotify', title: 'Música', duration_ms: -5, album: '  ', started_at: 1 })).toEqual({ app: 'Spotify', title: 'Música', started_at: 1 })
+    expect(sanitizeListening({ app: 'Spotify', details_hidden: true, hide_time: true, started_at: 1 })).toEqual({ app: 'Spotify', title: '', details_hidden: true, hide_time: true, started_at: 1 })
+  })
+})

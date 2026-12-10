@@ -20,6 +20,7 @@ import { useServerMembersStore } from '../../../servers/store/serverMembersStore
 import { BadgeRow } from '../../../levels/components/BadgeRow'
 import { LevelBadge } from '../../../levels/components/LevelBadge'
 import { replayLevelUp } from '../../../levels/lib/replayLevelUp'
+import { ProfileActivities } from '../../../activity/components/ProfileActivities'
 
 /** Largura máxima do cartão: em tela larga fica centrado em vez de esticar. */
 const MAX_CARD_WIDTH = 480
@@ -31,6 +32,8 @@ interface ProfileCardProps {
   onOpenLink?: (url: string) => void
   /** Aberto de um servidor: apelido, cargos e "neste servidor" de lá. */
   serverId?: string
+  /** Prévia da edição do perfil: sem a atividade de agora. */
+  preview?: boolean
 }
 
 const NO_SIZE = { width: 0, height: 0 }
@@ -49,15 +52,35 @@ function surfaceStyle(look: CardLook, framed: boolean) {
   }
 }
 
-/** O cartão do perfil como os outros o veem, com o fundo, a borda e o efeito animado do tema. */
-export function ProfileCard({ profile, status, onOpenLink = openExternal, serverId }: ProfileCardProps) {
-  const isMe = useAuthStore((s) => s.user?.id === profile.id)
-  const nickname = useServerMembersStore((s) => (serverId ? s.byServer[serverId]?.find((m) => m.user_id === profile.id)?.nickname : undefined))
+interface CardDetailsProps {
+  profile: ProfileData
+  look: CardLook
+  serverId?: string
+  preview: boolean
+  onOpenLink: (url: string) => void
+}
+
+/** Abaixo do nome: o que a pessoa está jogando e ouvindo, Sobre mim, links e "membro desde". */
+function CardDetails({ profile, look, serverId, preview, onOpenLink }: CardDetailsProps) {
   const info = useCardInfo(profile.id, serverId, profile.created_at)
-  const [size, setSize] = useState(NO_SIZE)
-  const look = cardLook(profile.profile_theme)
   const bio = profile.bio?.trim() ?? ''
   const links = profile.links ?? []
+  return (
+    <>
+      <ProfileActivities userId={preview ? undefined : profile.id} />
+      {bio ? <CardBio text={bio} look={look} onOpen={onOpenLink} /> : null}
+      {links.length > 0 ? <CardLinks links={links} look={look} onOpen={onOpenLink} /> : null}
+      {hasCardInfo(info) ? <CardInfoBox info={info} look={look} /> : null}
+    </>
+  )
+}
+
+/** O cartão do perfil como os outros o veem, com o fundo, a borda e o efeito animado do tema. */
+export function ProfileCard({ profile, status, onOpenLink = openExternal, serverId, preview = false }: ProfileCardProps) {
+  const isMe = useAuthStore((s) => s.user?.id === profile.id)
+  const nickname = useServerMembersStore((s) => (serverId ? s.byServer[serverId]?.find((m) => m.user_id === profile.id)?.nickname : undefined))
+  const [size, setSize] = useState(NO_SIZE)
+  const look = cardLook(profile.profile_theme)
   // O desenho do Skia precisa do tamanho real do cartão: antes de medir, valem os estilos do React Native.
   const measured = size.width > 0 && size.height > 0
   const framed = measured && needsFrame(look)
@@ -88,9 +111,7 @@ export function ProfileCard({ profile, status, onOpenLink = openExternal, server
           badges={<BadgeRow userId={profile.id} name={nickname || profile.display_name} compact />}
           look={look}
         />
-        {bio ? <CardBio text={bio} look={look} onOpen={onOpenLink} /> : null}
-        {links.length > 0 ? <CardLinks links={links} look={look} onOpen={onOpenLink} /> : null}
-        {hasCardInfo(info) ? <CardInfoBox info={info} look={look} /> : null}
+        <CardDetails profile={profile} look={look} serverId={serverId} preview={preview} onOpenLink={onOpenLink} />
       </View>
       {framed ? <CardFrame look={look} layer="border" width={size.width} height={size.height} /> : null}
       {measured && look.effect ? <EffectCanvas effect={look.effect.id} params={look.effect.params} width={size.width} height={size.height} /> : null}

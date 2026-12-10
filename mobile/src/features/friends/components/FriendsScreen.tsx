@@ -12,6 +12,7 @@ import { useFriendsLive } from '../hooks/useFriendsLive'
 import { onlineFriends, sortByName, splitPending } from '../lib/friendLists'
 import { useFriendsStore } from '../store/friendsStore'
 import { usePresenceStore } from '../store/presenceStore'
+import { useActivities } from '../../activity/hooks/useActivities'
 import { FriendsActivity } from '../../activity/components/FriendsActivity'
 import { AddFriend } from './AddFriend'
 import { FriendRow, type RowAction } from './FriendRow'
@@ -40,6 +41,7 @@ export function FriendsScreen({ onBack, onOpenConversation, onOpenProfile, initi
   useFriendsLive()
   const { top } = useSafeAreaInsets()
   const friends = useFriendsStore((s) => s.friends)
+  useActivities(friends.map((f) => f.id))
   const pending = useFriendsStore((s) => s.pending)
   const blocked = useFriendsStore((s) => s.blocked)
   const status = useFriendsStore((s) => s.status)
@@ -85,7 +87,7 @@ export function FriendsScreen({ onBack, onOpenConversation, onOpenProfile, initi
 
   const renderFriends = (list: Friend[]) =>
     list.map((f) => (
-      <FriendRow key={f.id} onPress={open(f.id)} name={f.display_name} avatarUri={f.avatar_url} decorationUrl={f.avatar_decoration_url} presence={statuses[f.id] ?? 'offline'} actions={friendActions(f)} />
+      <FriendRow key={f.id} onPress={open(f.id)} name={f.display_name} avatarUri={f.avatar_url} decorationUrl={f.avatar_decoration_url} activityUserId={f.id} presence={statuses[f.id] ?? 'offline'} actions={friendActions(f)} />
     ))
 
   function body() {
