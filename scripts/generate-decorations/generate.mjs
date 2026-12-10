@@ -90,7 +90,12 @@ async function main() {
     const page = await browser.newPage()
     await page.goto(url, { waitUntil: 'networkidle' })
 
-    for (const preset of PRESETS) {
+    const targetIds = process.env.ONLY_IDS
+      ? new Set(process.env.ONLY_IDS.split(',').map((s) => s.trim()).filter(Boolean))
+      : null
+    const list = targetIds ? PRESETS.filter((p) => targetIds.has(p.id)) : PRESETS
+
+    for (const preset of list) {
       if (preset.animated) {
         let animatedWebP = null
         let stillBuf = null
@@ -233,14 +238,64 @@ async function main() {
       'denji_serra', 'killua_relampago', 'jotaro_corrente', 'shinobu_borboleta', 'guts_marca', 'edward_alquimista',
       'saitama_heroi', 'luffy_chapeu_palha', 'naruto_cabelo', 'zoro_tres_espadas', 'bandana_ninja', 'ichigo_lua_negra'
     ])
-    const defaultCrestsOut = resolve('C:/Users/aguer/.gemini/antigravity-cli/brain/cce66a4f-6a4b-49c5-b567-8d791a85d30e/crests-showcase.png')
-    await writeShowcase(process.env.CRESTS_SHOWCASE_OUT || defaultCrestsOut, [
-      'elo_ferro', 'elo_bronze', 'elo_prata', 'elo_ouro', 'elo_platina', 'elo_esmeralda',
-      'elo_diamante', 'elo_mestre', 'elo_grao_mestre', 'elo_desafiante', 'brasao_imperio_rubro', 'brasao_vazio_crescente',
-      'brasao_lamina_cosmica', 'brasao_kraken_abissal', 'brasao_nevoa_arruinada', 'brasao_forja_solar', 'brasao_eclipse_lunar', 'brasao_draconico_fogo',
-      'brasao_serpente_abismo', 'brasao_espectro_gelo', 'brasao_hextech', 'brasao_quimtech', 'brasao_celestial_estrela', 'brasao_rosa_cristal',
-      'brasao_vazio_escarlate', 'brasao_samurai_jade', 'brasao_valquiria_luz', 'brasao_corvo_sombrio', 'brasao_tempestade_ouro', 'brasao_aco_runico'
-    ])
+    if (process.env.CRESTS_SHOWCASE_OUT) {
+      await writeShowcase(process.env.CRESTS_SHOWCASE_OUT, [
+        'elo_ferro', 'elo_bronze', 'elo_prata', 'elo_ouro', 'elo_platina', 'elo_esmeralda',
+        'elo_diamante', 'elo_mestre', 'elo_grao_mestre', 'elo_desafiante', 'brasao_imperio_rubro', 'brasao_vazio_crescente',
+        'brasao_lamina_cosmica', 'brasao_kraken_abissal', 'brasao_nevoa_arruinada', 'brasao_forja_solar', 'brasao_eclipse_lunar', 'brasao_draconico_fogo',
+        'brasao_serpente_abismo', 'brasao_espectro_gelo', 'brasao_hextech', 'brasao_quimtech', 'brasao_celestial_estrela', 'brasao_rosa_cristal',
+        'brasao_vazio_escarlate', 'brasao_samurai_jade', 'brasao_valquiria_luz', 'brasao_corvo_sombrio', 'brasao_tempestade_ouro', 'brasao_aco_runico'
+      ])
+    }
+
+    if (process.env.CUSTOM_SHOWCASE_OUT && process.env.CUSTOM_SHOWCASE_IDS) {
+      await writeShowcase(
+        process.env.CUSTOM_SHOWCASE_OUT,
+        process.env.CUSTOM_SHOWCASE_IDS.split(',').map((s) => s.trim()).filter(Boolean)
+      )
+    }
+
+    if (process.env.FRAMES_SHOWCASE_OUT && process.env.FRAMES_SHOWCASE_ID) {
+      const target = PRESETS.find((x) => x.id === process.env.FRAMES_SHOWCASE_ID)
+      if (!target) throw new Error(`Preset não encontrado: ${process.env.FRAMES_SHOWCASE_ID}`)
+      const frameT = [0, 0.25, 0.5, 0.75]
+      const shots = []
+      for (const t of frameT) {
+        const { dataUrl } = await page.evaluate(
+          ({ p, ft }) => window.renderPresetFrame(p, ft, 0.9),
+          { p: target, ft: t }
+        )
+        shots.push({ name: `${target.name} (t=${t})`, b64: dataUrl.split(',')[1] })
+      }
+      const pngBase64 = await page.evaluate(async (items) => {
+        const c = document.createElement('canvas')
+        c.width = items.length * 148 + 20
+        c.height = 186
+        const g = c.getContext('2d')
+        g.fillStyle = '#1e1f22'
+        g.fillRect(0, 0, c.width, c.height)
+        for (let i = 0; i < items.length; i++) {
+          const x = 10 + i * 148
+          const y = 10
+          g.fillStyle = '#2b2d31'
+          g.beginPath(); g.roundRect(x + 4, y + 4, 140, 158, 10); g.fill()
+          const acx = x + 74
+          const acy = y + 72
+          const ag = g.createLinearGradient(acx - 45, acy - 45, acx + 45, acy + 45)
+          ag.addColorStop(0, '#4752c4'); ag.addColorStop(1, '#232428')
+          g.fillStyle = ag; g.beginPath(); g.arc(acx, acy, 48, 0, Math.PI * 2); g.fill()
+          const img = new Image()
+          img.src = `data:image/webp;base64,${items[i].b64}`
+          await img.decode()
+          g.drawImage(img, acx - 60, acy - 60, 120, 120)
+          g.fillStyle = '#f2f3f5'; g.font = 'bold 11px sans-serif'; g.textAlign = 'center'
+          g.fillText(items[i].name, acx, y + 146)
+        }
+        return c.toDataURL('image/png').split(',')[1]
+      }, shots)
+      writeFileSync(process.env.FRAMES_SHOWCASE_OUT, Buffer.from(pngBase64, 'base64'))
+      console.log(`Frames showcase salvo em ${process.env.FRAMES_SHOWCASE_OUT}`)
+    }
   } finally {
     await browser.close()
     server.close()

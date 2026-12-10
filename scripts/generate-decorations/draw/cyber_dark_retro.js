@@ -2,8 +2,11 @@ import {
   CX, CY, TAU, pt, hexToRgba, taperedArc, glowOrb, star4, starFlare,
   drawRing, drawCrescent, drawSkull, drawSmokePlume
 } from './core.js'
+import { drawCyberRework } from './cyber_rework.js'
+import { drawDarkRework } from './dark_rework.js'
 
 export function drawCyberpunk(ctx, preset, phase) {
+  if (drawCyberRework(ctx, preset)) return
   const [c1, c2, c3] = preset.colors
   switch (preset.motif) {
     case 'cyber_hud':
@@ -143,6 +146,7 @@ export function drawCyberpunk(ctx, preset, phase) {
 }
 
 export function drawDark(ctx, preset, phase) {
+  if (drawDarkRework(ctx, preset, phase)) return
   const [c1, c2, c3] = preset.colors
   switch (preset.motif) {
     case 'skulls_smoke': {

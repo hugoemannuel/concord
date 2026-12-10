@@ -37,7 +37,7 @@ const baseUser = {
   display_name: 'Ana',
   email: 'a@b.c',
   avatar_decoration_id: 'fumaca_neon',
-  avatar_decoration_url: '/api/decorations/a_fumaca_neon?v=2'
+  avatar_decoration_url: '/api/decorations/a_fumaca_neon?v=3'
 } as User
 
 describe('DecorationEditor', () => {
@@ -73,7 +73,7 @@ describe('DecorationEditor', () => {
       />
     )
     expect(html).toContain('Usar padrão do perfil')
-    expect(html).toContain('data-decoration="/api/decorations/a_fumaca_neon?v=2"')
+    expect(html).toContain('data-decoration="/api/decorations/a_fumaca_neon?v=3"')
   })
 
   it('applyDecorationChoice salva no global e no modo servidor e trata erro', async () => {

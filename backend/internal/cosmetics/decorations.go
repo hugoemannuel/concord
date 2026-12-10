@@ -9,7 +9,7 @@ import (
 const DecorationNone = "none"
 
 // DecorationVersion entra na query (?v=...) das URLs imutáveis dos presets.
-const DecorationVersion = "2"
+const DecorationVersion = "3"
 
 // Preset descreve uma moldura pré-definida do catálogo fechado.
 type Preset struct {
@@ -17,13 +17,19 @@ type Preset struct {
 	Animated bool
 }
 
-// Presets lista todas as 164 molduras oficiais do catálogo (128 animadas + 36
+// Presets lista todas as 216 molduras oficiais do catálogo (177 animadas + 39
 // estáticas). O frontend confere esta lista 1:1 em decorationCatalog.test.ts.
 var Presets = []Preset{
-	// 1. Energia & Aura (15)
+	// 1. Energia & Aura (21)
 	{ID: "fumaca_neon", Animated: true},
+	{ID: "fumaca_neon_rosa", Animated: true},
+	{ID: "fumaca_neon_roxa", Animated: true},
+	{ID: "fumaca_neon_ciano", Animated: true},
 	{ID: "portal_galactico", Animated: true},
 	{ID: "chamas_violeta", Animated: true},
+	{ID: "chamas_esmeralda", Animated: true},
+	{ID: "chamas_carmesim", Animated: true},
+	{ID: "chamas_douradas", Animated: true},
 	{ID: "devaneios_coloridos", Animated: true},
 	{ID: "anel_eletrico", Animated: true},
 	{ID: "aura_esmeralda", Animated: true},
@@ -37,7 +43,7 @@ var Presets = []Preset{
 	{ID: "halo_neon_azul", Animated: false},
 	{ID: "holograma_ciano", Animated: false},
 
-	// 2. Elementos (12)
+	// 2. Elementos (15)
 	{ID: "fogo_vivo", Animated: true},
 	{ID: "chamas_azuis", Animated: true},
 	{ID: "gelo_cristalino", Animated: true},
@@ -47,6 +53,9 @@ var Presets = []Preset{
 	{ID: "magma_vulcanico", Animated: true},
 	{ID: "folhas_outono", Animated: true},
 	{ID: "vento_espiral", Animated: true},
+	{ID: "vento_esmeralda", Animated: true},
+	{ID: "vento_celeste", Animated: true},
+	{ID: "vento_dourado", Animated: true},
 	{ID: "nuvem_chuvosa", Animated: true},
 	{ID: "areia_dourada", Animated: false},
 	{ID: "aurora_boreal", Animated: false},
@@ -135,7 +144,7 @@ var Presets = []Preset{
 	{ID: "selo_magico", Animated: true},
 	{ID: "corte_katana", Animated: true},
 	{ID: "mascara_kitsune", Animated: false},
-	{ID: "shuriken_kunai", Animated: false},
+	{ID: "shuriken_kunai", Animated: true},
 	{ID: "bandana_ninja", Animated: false},
 
 	// 10. Retrô & Pixel Art (11)

@@ -33,7 +33,7 @@ func TestResolve(t *testing.T) {
 	if got.NameplateURL != nil || got.AvatarDecorationID == nil || *got.AvatarDecorationID != d {
 		t.Errorf("off: %+v", got)
 	}
-	if got.AvatarDecorationURL == nil || *got.AvatarDecorationURL != "/api/decorations/a_fumaca_neon?v=2" {
+	if got.AvatarDecorationURL == nil || *got.AvatarDecorationURL != "/api/decorations/a_fumaca_neon?v=3" {
 		t.Errorf("off url: %+v", got)
 	}
 	if got := Resolve("banner", &b, &n, nil); got.NameplateURL != &b || got.AvatarDecorationURL != nil {

@@ -1,13 +1,19 @@
 /**
- * Catálogo dos 206 presets de moldura (166 animadas + 40 estáticas),
+ * Catálogo dos 216 presets de moldura (177 animadas + 39 estáticas),
  * sincronizado 1:1 com backend/internal/cosmetics/decorations.go
  * e frontend/src/renderer/src/features/profile/lib/decorationPresets.ts.
  */
 export const PRESETS = [
-  // 1. Energia & Aura (15: 13 animadas, 2 estáticas)
+  // 1. Energia & Aura (21: 19 animadas, 2 estáticas)
   { id: 'fumaca_neon', name: 'Fumaça Neon', category: 'energia', animated: true, motif: 'smoke_neon', colors: ['#a3e635', '#ffffff', '#65a30d'] },
+  { id: 'fumaca_neon_rosa', name: 'Fumaça Neon Rosa', category: 'energia', animated: true, motif: 'smoke_neon', colors: ['#f472b6', '#ffffff', '#db2777'] },
+  { id: 'fumaca_neon_roxa', name: 'Fumaça Neon Roxa', category: 'energia', animated: true, motif: 'smoke_neon', colors: ['#a855f7', '#f5d0fe', '#6b21a8'] },
+  { id: 'fumaca_neon_ciano', name: 'Fumaça Neon Ciano', category: 'energia', animated: true, motif: 'smoke_neon', colors: ['#22d3ee', '#ecfeff', '#0284c7'] },
   { id: 'portal_galactico', name: 'Portal Galáctico', category: 'energia', animated: true, motif: 'vortex', colors: ['#38bdf8', '#a855f7', '#0ea5e9'] },
   { id: 'chamas_violeta', name: 'Chamas Violeta', category: 'energia', animated: true, motif: 'flames', colors: ['#ec4899', '#a855f7', '#fde047'] },
+  { id: 'chamas_esmeralda', name: 'Chamas Esmeralda', category: 'energia', animated: true, motif: 'flames', colors: ['#10b981', '#047857', '#bef264'] },
+  { id: 'chamas_carmesim', name: 'Chamas Carmesim', category: 'energia', animated: true, motif: 'flames', colors: ['#e11d48', '#881337', '#fda4af'] },
+  { id: 'chamas_douradas', name: 'Chamas Douradas', category: 'energia', animated: true, motif: 'flames', colors: ['#facc15', '#d97706', '#fef9c3'] },
   { id: 'devaneios_coloridos', name: 'Devaneios', category: 'energia', animated: true, motif: 'daydream', colors: ['#4ade80', '#38bdf8', '#f472b6', '#a855f7'] },
   { id: 'anel_eletrico', name: 'Anel Elétrico', category: 'energia', animated: true, motif: 'lightning', colors: ['#38bdf8', '#e0f2fe', '#6366f1'] },
   { id: 'aura_esmeralda', name: 'Aura Esmeralda', category: 'energia', animated: true, motif: 'orbs_wisps', colors: ['#10b981', '#6ee7b7', '#047857'] },
@@ -21,7 +27,7 @@ export const PRESETS = [
   { id: 'halo_neon_azul', name: 'Halo Neon Azul', category: 'energia', animated: false, motif: 'neon_ring', colors: ['#38bdf8', '#818cf8', '#e0f2fe'] },
   { id: 'holograma_ciano', name: 'Holograma', category: 'energia', animated: false, motif: 'holo_ring', colors: ['#22d3ee', '#c084fc', '#f472b6'] },
 
-  // 2. Elementos (12: 10 animadas, 2 estáticas)
+  // 2. Elementos (15: 13 animadas, 2 estáticas)
   { id: 'fogo_vivo', name: 'Fogo Vivo', category: 'elementos', animated: true, motif: 'flames', colors: ['#f97316', '#ef4444', '#fde047'] },
   { id: 'chamas_azuis', name: 'Chamas Azuis', category: 'elementos', animated: true, motif: 'flames', colors: ['#0ea5e9', '#38bdf8', '#e0f2fe'] },
   { id: 'gelo_cristalino', name: 'Gelo Cristalino', category: 'elementos', animated: true, motif: 'crystals', colors: ['#7dd3fc', '#e0f2fe', '#0369a1'] },
@@ -31,6 +37,9 @@ export const PRESETS = [
   { id: 'magma_vulcanico', name: 'Magma', category: 'elementos', animated: true, motif: 'magma', colors: ['#dc2626', '#f97316', '#292524'] },
   { id: 'folhas_outono', name: 'Folhas de Outono', category: 'elementos', animated: true, motif: 'leaves', colors: ['#ea580c', '#f59e0b', '#b45309'] },
   { id: 'vento_espiral', name: 'Vento Espiral', category: 'elementos', animated: true, motif: 'wind', colors: ['#cbd5e1', '#94a3b8', '#f8fafc'] },
+  { id: 'vento_esmeralda', name: 'Vento Esmeralda', category: 'elementos', animated: true, motif: 'wind', colors: ['#34d399', '#059669', '#d1fae5'] },
+  { id: 'vento_celeste', name: 'Vento Celeste', category: 'elementos', animated: true, motif: 'wind', colors: ['#38bdf8', '#0284c7', '#e0f2fe'] },
+  { id: 'vento_dourado', name: 'Vento Dourado', category: 'elementos', animated: true, motif: 'wind', colors: ['#fbbf24', '#d97706', '#fef3c7'] },
   { id: 'nuvem_chuvosa', name: 'Nuvem Chuvosa', category: 'elementos', animated: true, motif: 'rain_cloud', colors: ['#e0f2fe', '#c084fc', '#38bdf8'] },
   { id: 'areia_dourada', name: 'Areia Dourada', category: 'elementos', animated: false, motif: 'sand_ring', colors: ['#fbbf24', '#d97706', '#fef3c7'] },
   { id: 'aurora_boreal', name: 'Aurora Boreal', category: 'elementos', animated: false, motif: 'aurora_static', colors: ['#34d399', '#22d3ee', '#a855f7'] },
@@ -77,7 +86,7 @@ export const PRESETS = [
   { id: 'scanner_laser', name: 'Scanner Laser', category: 'cyberpunk', animated: true, motif: 'laser_scan', colors: ['#ef4444', '#fca5a5', '#38bdf8'] },
   { id: 'overclock_vermelho', name: 'Overclock', category: 'cyberpunk', animated: true, motif: 'cyber_hud', colors: ['#ef4444', '#f97316', '#fef08a'] },
   { id: 'headset_gamer', name: 'Headset Gamer', category: 'cyberpunk', animated: false, motif: 'headset', colors: ['#3b82f6', '#84cc16', '#1e293b'] },
-  { id: 'pixel_cyber', name: 'Pixel Cyber', category: 'cyberpunk', animated: false, motif: 'circuit', colors: ['#f472b6', '#22d3ee', '#312e81'] },
+  { id: 'pixel_cyber', name: 'Pixel Cyber', category: 'cyberpunk', animated: false, motif: 'pixel_cyber', colors: ['#f472b6', '#22d3ee', '#312e81'] },
   { id: 'terminal_verde', name: 'Terminal Verde', category: 'cyberpunk', animated: false, motif: 'terminal', colors: ['#22c55e', '#4ade80', '#052e16'] },
 
   // 7. Fantasia & Místico (12: 9 animadas, 3 estáticas)
@@ -86,10 +95,10 @@ export const PRESETS = [
   { id: 'coroa_real', name: 'Coroa Real', category: 'fantasia', animated: true, motif: 'crown', colors: ['#fbbf24', '#fef08a', '#ef4444'] },
   { id: 'halo_dourado', name: 'Halo Dourado', category: 'fantasia', animated: true, motif: 'halo', colors: ['#fde047', '#f59e0b', '#ffffff'] },
   { id: 'runas_arcanas', name: 'Runas Arcanas', category: 'fantasia', animated: true, motif: 'runes', colors: ['#38bdf8', '#c084fc', '#e0f2fe'] },
-  { id: 'lua_estrelas', name: 'Lua e Estrelas', category: 'fantasia', animated: true, motif: 'celestial_arch', colors: ['#fbbf24', '#fef08a', '#f59e0b'] },
+  { id: 'lua_estrelas', name: 'Lua e Estrelas', category: 'fantasia', animated: true, motif: 'moon_stars', colors: ['#fbbf24', '#fef08a', '#f59e0b'] },
   { id: 'dragao_oriental', name: 'Dragão Oriental', category: 'fantasia', animated: true, motif: 'dragon', colors: ['#22d3ee', '#facc15', '#0ea5e9'] },
   { id: 'fenix_flamejante', name: 'Fênix', category: 'fantasia', animated: true, motif: 'phoenix', colors: ['#f97316', '#ef4444', '#fde047'] },
-  { id: 'portao_celestial', name: 'Portão Celestial', category: 'fantasia', animated: true, motif: 'celestial_arch', colors: ['#e0f2fe', '#a855f7', '#fde047'] },
+  { id: 'portao_celestial', name: 'Portão Celestial', category: 'fantasia', animated: true, motif: 'celestial_gate', colors: ['#e0f2fe', '#a855f7', '#fde047'] },
   { id: 'espadas_cruzadas', name: 'Espadas Cruzadas', category: 'fantasia', animated: false, motif: 'swords', colors: ['#e2e8f0', '#94a3b8', '#fbbf24'] },
   { id: 'cajado_cristal', name: 'Cajado de Cristal', category: 'fantasia', animated: false, motif: 'crystal_staff', colors: ['#a855f7', '#38bdf8', '#fde68a'] },
   { id: 'constelacao_azul', name: 'Constelação', category: 'fantasia', animated: false, motif: 'constellation', colors: ['#93c5fd', '#ffffff', '#3b82f6'] },
@@ -119,7 +128,7 @@ export const PRESETS = [
   { id: 'selo_magico', name: 'Selo Mágico', category: 'anime', animated: true, motif: 'magic_seal', colors: ['#f472b6', '#fde047', '#ffffff'] },
   { id: 'corte_katana', name: 'Corte de Katana', category: 'anime', animated: true, motif: 'katana_slash', colors: ['#e0f2fe', '#38bdf8', '#f43f5e'] },
   { id: 'mascara_kitsune', name: 'Máscara Kitsune', category: 'anime', animated: false, motif: 'kitsune', colors: ['#ffffff', '#ef4444', '#fbbf24'] },
-  { id: 'shuriken_kunai', name: 'Shuriken e Kunai', category: 'anime', animated: false, motif: 'ninja_tools', colors: ['#cbd5e1', '#475569', '#ef4444'] },
+  { id: 'shuriken_kunai', name: 'Shuriken e Kunai', category: 'anime', animated: true, motif: 'ninja_tools', colors: ['#cbd5e1', '#475569', '#ef4444'] },
   { id: 'bandana_ninja', name: 'Bandana de Konoha', category: 'anime', animated: false, motif: 'headband', colors: ['#1e293b', '#cbd5e1', '#f8fafc'] },
 
   // 10. Retrô & Pixel Art (11: 7 animadas, 4 estáticas)

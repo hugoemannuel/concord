@@ -6,8 +6,8 @@ import (
 )
 
 func TestDecorationsCatalogCountAndUnique(t *testing.T) {
-	if len(Presets) != 207 {
-		t.Fatalf("Presets tem %d itens, quer 207", len(Presets))
+	if len(Presets) != 216 {
+		t.Fatalf("Presets tem %d itens, quer 216", len(Presets))
 	}
 	seen := make(map[string]bool, len(Presets))
 	var anim, stat int
@@ -25,8 +25,8 @@ func TestDecorationsCatalogCountAndUnique(t *testing.T) {
 			stat++
 		}
 	}
-	if anim != 167 || stat != 40 {
-		t.Errorf("contagem anim=%d stat=%d, quer 167 e 40", anim, stat)
+	if anim != 177 || stat != 39 {
+		t.Errorf("contagem anim=%d stat=%d, quer 177 e 39", anim, stat)
 	}
 }
 
@@ -42,11 +42,11 @@ func TestValidDecorationAndURL(t *testing.T) {
 	}
 
 	anim := "fumaca_neon"
-	if got := DecorationURL(&anim); got == nil || *got != "/api/decorations/a_fumaca_neon?v=2" {
+	if got := DecorationURL(&anim); got == nil || *got != "/api/decorations/a_fumaca_neon?v=3" {
 		t.Errorf("animada URL = %v", got)
 	}
 	stat := "anel_dourado"
-	if got := DecorationURL(&stat); got == nil || *got != "/api/decorations/anel_dourado?v=2" {
+	if got := DecorationURL(&stat); got == nil || *got != "/api/decorations/anel_dourado?v=3" {
 		t.Errorf("estática URL = %v", got)
 	}
 	none := DecorationNone
@@ -66,7 +66,7 @@ func TestValidDecorationAndURL(t *testing.T) {
 
 func TestDecorationURLExpr(t *testing.T) {
 	sql := DecorationURLExpr("u.avatar_decoration_id")
-	for _, want := range []string{"'anel_dourado'", "'fumaca_neon'", "/api/decorations/a_", "/api/decorations/", "?v=2"} {
+	for _, want := range []string{"'anel_dourado'", "'fumaca_neon'", "/api/decorations/a_", "/api/decorations/", "?v=3"} {
 		if !strings.Contains(sql, want) {
 			t.Errorf("SQL sem %q: %s", want, sql)
 		}
