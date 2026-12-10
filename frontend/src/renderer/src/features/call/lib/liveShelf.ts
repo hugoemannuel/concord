@@ -16,13 +16,6 @@ export function splitStageScreens(
   return { stage: watched, shelf: screens.filter((s) => !s.watching) }
 }
 
-/** Qual live o botão Foco abre: a em foco, se ainda assistida; senão a primeira assistida. */
-export function focusCandidate(screens: ScreenEntry[], focusedId: string | null): string | null {
-  const watched = screens.filter((s) => s.watching)
-  if (watched.some((s) => s.userId === focusedId)) return focusedId
-  return watched[0]?.userId ?? null
-}
-
 /** Lives dos outros: quantas estou assistindo e quantas existem. */
 export function liveCounts(screens: ScreenEntry[]): { watched: number; total: number } {
   const others = screens.filter((s) => !s.local)
