@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import XpEventBanner, { LiveBanner } from './XpEventBanner'
+import XpEventBanner, { BannerSwitch } from './XpEventBanner'
 
 const event = {
   id: 1,
@@ -21,13 +21,27 @@ describe('XpEventBanner', () => {
 
   it('evento valendo: a faixa com o tempo que falta', () => {
     vi.setSystemTime(Date.parse('2026-10-08T22:29:58Z'))
-    const html = renderToStaticMarkup(<LiveBanner event={event} />)
+    const html = renderToStaticMarkup(<BannerSwitch active={event} next={null} />)
     expect(html).toContain('Evento Surpresa')
     expect(html).toContain('00:02')
   })
 
+  it('sem evento valendo, o próximo', () => {
+    vi.setSystemTime(Date.parse('2026-10-08T12:00:00Z'))
+    const html = renderToStaticMarkup(<BannerSwitch active={null} next={event} />)
+    expect(html).toContain('Próximo')
+    expect(html).toContain('Evento Surpresa')
+  })
+
+  it('o próximo começou (antes do WS): vira a faixa do ativo', () => {
+    vi.setSystemTime(Date.parse('2026-10-08T22:10:00Z'))
+    const html = renderToStaticMarkup(<BannerSwitch active={null} next={event} />)
+    expect(html).toContain('Evento de XP ativo')
+    expect(html).toContain('20:00')
+  })
+
   it('evento que já acabou (sem o aviso de fim ainda), nada', () => {
     vi.setSystemTime(Date.parse('2026-10-08T22:30:00Z'))
-    expect(renderToStaticMarkup(<LiveBanner event={event} />)).toBe('')
+    expect(renderToStaticMarkup(<BannerSwitch active={event} next={null} />)).toBe('')
   })
 })

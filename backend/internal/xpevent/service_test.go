@@ -75,7 +75,7 @@ func newTestService(now *time.Time) (*Service, *fakeStore, *fakePub) {
 }
 
 // Sem nada agendado, o serviço sorteia um e grava; não sorteia outro enquanto
-// esse não acabar.
+// esse não começar.
 func TestRefreshSorteiaUmPorVez(t *testing.T) {
 	loc := saoPaulo()
 	now := time.Date(2026, 10, 8, 10, 0, 0, 0, loc)
@@ -95,8 +95,8 @@ func TestRefreshSorteiaUmPorVez(t *testing.T) {
 		t.Errorf("sorteado = %+v", st.events[0])
 	}
 
-	// Acabou: o próximo vem pelo menos 10 dias depois do fim.
-	now = time.Date(2026, 10, 8, 22, 0, 0, 0, loc)
+	// Começou: o próximo vem pelo menos 10 dias depois do fim.
+	now = time.Date(2026, 10, 8, 19, 0, 0, 0, loc)
 	if err := s.Refresh(ctx); err != nil {
 		t.Fatal(err)
 	}

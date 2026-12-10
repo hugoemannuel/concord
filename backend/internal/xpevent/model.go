@@ -61,8 +61,9 @@ func (e Event) activeAt(t time.Time) bool {
 	return !t.Before(e.StartsAt) && t.Before(e.EndsAt)
 }
 
-// ActiveView é o corpo do GET e do WS `xp:event`: o evento ativo ou nil.
-// Eventos sorteados futuros nunca saem daqui.
+// ActiveView é o corpo do GET e do WS `xp:event`: o evento ativo e o próximo
+// (nil = nenhum). Só o próximo sai daqui, nunca a lista dos futuros.
 type ActiveView struct {
 	Active *Event `json:"active"`
+	Next   *Event `json:"next"`
 }

@@ -1,9 +1,9 @@
 import { act, cleanup, render, screen } from '@testing-library/react-native'
-import { fetchActiveXpEvent } from '../api/xpEvents'
+import { fetchXpEvents } from '../api/xpEvents'
 import { useXpEventStore } from '../store/xpEventStore'
 import { XpEventBanner } from './XpEventBanner'
 
-jest.mock('../api/xpEvents', () => ({ fetchActiveXpEvent: jest.fn(() => Promise.resolve(null)) }))
+jest.mock('../api/xpEvents', () => ({ fetchXpEvents: jest.fn(() => Promise.resolve({ active: null, next: null })) }))
 let mockOpen: (() => void) | null = null
 let mockWs: ((e: { type: string; payload: unknown }) => void) | null = null
 jest.mock('../../../shared/api/realtime', () => ({ onRealtimeOpen: (l: () => void) => ((mockOpen = l), () => {}) }))
@@ -14,7 +14,7 @@ const event = { id: 1, kind: 'surpresa' as const, percent: 250, starts_at: '2026
 describe('XpEventBanner', () => {
   beforeEach(() => {
     jest.useFakeTimers()
-    useXpEventStore.setState({ active: null })
+    useXpEventStore.setState({ active: null, next: null })
   })
   // Desmonta antes de voltar aos timers reais: o relógio compartilhado do useNow para com o último assinante.
   afterEach(async () => {
@@ -26,7 +26,7 @@ describe('XpEventBanner', () => {
     await render(<XpEventBanner />)
     expect(screen.queryByLabelText(/Evento de XP/)).toBeNull()
     await act(async () => mockOpen?.())
-    expect(fetchActiveXpEvent).toHaveBeenCalled()
+    expect(fetchXpEvents).toHaveBeenCalled()
   })
 
   it('evento valendo: nome, multiplicador e o tempo que falta, andando', async () => {
@@ -55,5 +55,19 @@ describe('XpEventBanner', () => {
     await render(<XpEventBanner />)
     await act(async () => mockWs?.({ type: 'xp:event', payload: { active: event } }))
     expect(screen.getByText('Evento Surpresa')).toBeOnTheScreen()
+  })
+
+  it('sem evento valendo, o próximo com dia e hora', async () => {
+    jest.setSystemTime(Date.parse('2026-10-08T12:00:00Z'))
+    useXpEventStore.setState({ next: event })
+    await render(<XpEventBanner />)
+    expect(screen.getByLabelText(/^Próximo evento de XP: Evento Surpresa, 2,5x XP, /)).toBeOnTheScreen()
+  })
+
+  it('o próximo começou (antes do aviso ao vivo): vira a faixa do ativo', async () => {
+    jest.setSystemTime(Date.parse('2026-10-08T22:10:00Z'))
+    useXpEventStore.setState({ next: event })
+    await render(<XpEventBanner />)
+    expect(screen.getByLabelText('Evento de XP ativo: Evento Surpresa, 2,5x XP, termina em 20:00')).toBeOnTheScreen()
   })
 })
