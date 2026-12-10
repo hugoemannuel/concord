@@ -21,7 +21,7 @@ type fakePerms struct {
 }
 
 func (f fakePerms) IsMember(context.Context, string, string) (bool, error) { return f.member, nil }
-func (f fakePerms) Require(context.Context, string, string, int64) error  { return f.require }
+func (f fakePerms) Require(context.Context, string, string, int64) error   { return f.require }
 
 type fakeVisStore struct {
 	show bool
@@ -146,5 +146,32 @@ func TestSetVisibilityGravaAuditoriaSoQuandoMuda(t *testing.T) {
 	k.do(t, http.MethodPut, "/servers/"+testServer+"/ranking-visibility", `{"show":false}`)
 	if len(k.audit.events) != 1 {
 		t.Errorf("sem mudança gravou de novo: %d eventos", len(k.audit.events))
+	}
+}
+
+// Quem oculta o servidor vê o efeito na hora: trocar a opção esquece o cache do top.
+func TestSetVisibilityEsqueceOCacheDoRank(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	id := "11111111-1111-1111-1111-111111111111"
+	store := &fakeStore{top: []Entry{{ServerID: id, Name: "Salinha", XP: 10, show: true}}}
+	h := NewHandler(NewService(store), NewVisibility(&fakeVisStore{show: true}, &fakeAudit{}), fakePerms{})
+	r := gin.New()
+	Routes(r.Group("/api"), h, func(c *gin.Context) { c.Set("userID", "ana") })
+	get := func() string {
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/server-ranking", nil))
+		return w.Body.String()
+	}
+	if !strings.Contains(get(), "Salinha") {
+		t.Fatal("antes de ocultar o nome aparece")
+	}
+	store.top = []Entry{{ServerID: id, Name: "Salinha", XP: 10, show: false}}
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, httptest.NewRequest(http.MethodPut, "/api/servers/"+id+"/ranking-visibility", strings.NewReader(`{"show":false}`)))
+	if w.Code != http.StatusOK {
+		t.Fatalf("PUT: %d", w.Code)
+	}
+	if body := get(); strings.Contains(body, "Salinha") {
+		t.Fatalf("depois de ocultar o nome ainda aparece (cache): %s", body)
 	}
 }

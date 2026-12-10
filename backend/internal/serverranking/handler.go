@@ -79,6 +79,9 @@ func (h *Handler) SetVisibility(c *gin.Context) {
 		return
 	}
 	err := h.visibility.Set(ctx, serverID, userID, *input.Show)
+	if err == nil {
+		h.ranking.Forget()
+	}
 	respondVisibility(c, *input.Show, err)
 }
 

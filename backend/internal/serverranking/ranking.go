@@ -9,8 +9,8 @@ import (
 )
 
 // cacheTTL: o XP de servidor muda devagar (call grava por minuto), então uma
-// consulta por minuto atende todo mundo. Trocar a visibilidade também pode
-// levar até isso para aparecer.
+// consulta por minuto atende todo mundo. Trocar a visibilidade esquece o
+// cache (Forget), então ocultar vale na hora.
 const cacheTTL = 60 * time.Second
 
 type rankingStore interface {
@@ -61,6 +61,13 @@ func (s *Service) Get(ctx context.Context, userID string, limit int) (Ranking, e
 		return Ranking{}, err
 	}
 	return Ranking{Entries: forViewer(page, members), Mine: mine}, nil
+}
+
+// Forget descarta o top em cache: a próxima consulta relê do banco.
+func (s *Service) Forget() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.cached = nil
 }
 
 // top devolve o top do cache, recarregando quando vence. Erro não vai para o cache.
