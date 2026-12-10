@@ -109,15 +109,17 @@ func (r *Repository) ShowInRanking(ctx context.Context, serverID string) (bool, 
 	return show, notFound(err, "ler visibilidade no rank")
 }
 
-// SetShowInRanking grava a opção e devolve o valor de antes.
-func (r *Repository) SetShowInRanking(ctx context.Context, serverID string, show bool) (bool, error) {
+// SetShowInRanking grava a opção e devolve o valor de antes e o nome do
+// servidor (para o registro de auditoria).
+func (r *Repository) SetShowInRanking(ctx context.Context, serverID string, show bool) (bool, string, error) {
 	var before bool
+	var name string
 	err := r.db.QueryRow(ctx, `
 		UPDATE servers s SET show_in_ranking = $2
 		FROM (SELECT show_in_ranking FROM servers WHERE id = $1 FOR UPDATE) prev
 		WHERE s.id = $1
-		RETURNING prev.show_in_ranking`, serverID, show).Scan(&before)
-	return before, notFound(err, "gravar visibilidade no rank")
+		RETURNING prev.show_in_ranking, s.name`, serverID, show).Scan(&before, &name)
+	return before, name, notFound(err, "gravar visibilidade no rank")
 }
 
 func notFound(err error, what string) error {

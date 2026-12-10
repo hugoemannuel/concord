@@ -194,9 +194,9 @@ func TestSetShowInRankingDevolveAnterior(t *testing.T) {
 	s := w.server("S", 1, 0)
 	repo := NewRepository(w.db)
 
-	before, err := repo.SetShowInRanking(w.ctx, s, false)
-	if err != nil || !before {
-		t.Fatalf("antes = %v, %v; quer true", before, err)
+	before, name, err := repo.SetShowInRanking(w.ctx, s, false)
+	if err != nil || !before || name != "S" {
+		t.Fatalf("antes = %v, nome = %q, %v; quer true e S", before, name, err)
 	}
 	show, err := repo.ShowInRanking(w.ctx, s)
 	if err != nil || show {
@@ -205,7 +205,7 @@ func TestSetShowInRankingDevolveAnterior(t *testing.T) {
 	if _, err := repo.ShowInRanking(w.ctx, uuid.NewString()); !errors.Is(err, ErrServerNotFound) {
 		t.Errorf("inexistente: err = %v", err)
 	}
-	if _, err := repo.SetShowInRanking(w.ctx, uuid.NewString(), true); !errors.Is(err, ErrServerNotFound) {
+	if _, _, err := repo.SetShowInRanking(w.ctx, uuid.NewString(), true); !errors.Is(err, ErrServerNotFound) {
 		t.Errorf("set inexistente: err = %v", err)
 	}
 }
