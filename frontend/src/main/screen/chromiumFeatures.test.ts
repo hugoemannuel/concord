@@ -53,3 +53,21 @@ describe('chromiumFeatures: H.265 que chega e não decodifica (ADR 0073)', () =>
     expect(chromiumFeatures('win32', null, true)).toEqual(chromiumFeatures('win32'))
   })
 })
+
+describe('chromiumFeatures: ocultar borda amarela no Windows (Issue #665)', () => {
+  it('win32 com hideCaptureBorder=true remove WGC de enable e desliga os dois capturadores', () => {
+    expect(chromiumFeatures('win32', null, true, true)).toEqual({
+      enable: 'WebRtcAV1HWEncode,D3D12VideoEncodeAcceleratorL1T3',
+      disable: 'CalculateNativeWinOcclusion,AllowWgcWindowCapturer,AllowWgcScreenCapturer'
+    })
+  })
+
+  it('win32 com hideCaptureBorder=false mantém WGC ligado como padrão', () => {
+    expect(chromiumFeatures('win32', null, true, false)).toEqual(chromiumFeatures('win32'))
+  })
+
+  it('linux e darwin ignoram hideCaptureBorder=true', () => {
+    expect(chromiumFeatures('linux', null, true, true)).toEqual(chromiumFeatures('linux'))
+    expect(chromiumFeatures('darwin', null, true, true)).toEqual(chromiumFeatures('darwin'))
+  })
+})

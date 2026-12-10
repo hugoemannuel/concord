@@ -38,6 +38,9 @@ export interface ScreenShareApi {
   videoHint(): Promise<string | null>
   /** O H.265 de uma live chegou e não decodificou (ADR 0073): vale na próxima abertura. */
   hevcDecodeFailed(): void
+  /** Windows (Issue #665): ocultar borda amarela ao transmitir (vale ao reiniciar). */
+  getHideBorder(): Promise<{ saved: boolean; active: boolean }>
+  setHideBorder(enabled: boolean): Promise<boolean>
 }
 
 export interface UpdatesApi {
