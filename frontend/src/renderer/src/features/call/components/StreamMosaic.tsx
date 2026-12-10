@@ -20,6 +20,8 @@ interface StreamMosaicProps {
   renderTile: (id: string) => ReactNode
   /** Nome de quem transmite (rótulos de arrastar/soltar). */
   nameOf: (id: string) => string
+  /** Mais botões na linha dos formatos (a barra do palco). */
+  extra?: ReactNode
 }
 
 const PRESET_OPTIONS: { preset: LayoutPreset; label: string; cells: string }[] = [
@@ -256,6 +258,38 @@ function NodeView({
   )
 }
 
+/** Os formatos do mosaico (Grade, Lado a lado, Empilhado, Destaque). */
+function PresetPicker({ ids }: { ids: string[] }): React.JSX.Element {
+  const preset = useStreamLayoutStore((s) => s.preset)
+  const applyPreset = useStreamLayoutStore((s) => s.applyPreset)
+  return (
+    <div
+      role="group"
+      aria-label="Formato das transmissões"
+      className="flex items-center gap-0.5 rounded-lg border border-subtle bg-tertiary p-0.5"
+    >
+      {PRESET_OPTIONS.map((option) => (
+        <button
+          key={option.preset}
+          type="button"
+          onClick={() => applyPreset(option.preset, ids)}
+          title={option.label}
+          aria-label={option.label}
+          aria-pressed={preset === option.preset}
+          className={`focus-ring flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-2 text-ds-xs font-semibold transition-colors ${
+            preset === option.preset
+              ? 'bg-brand text-white'
+              : 'text-secondary hover:bg-fg/10 hover:text-strong'
+          }`}
+        >
+          <PresetGlyph preset={option.preset} cells={option.cells} />
+          <span className="hidden lg:inline">{option.label}</span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
 /**
  * Mosaico das transmissões (multistream): cada tela/câmera ocupa um bloco.
  * O formato vem dos botões (Grade, Lado a lado, Empilhado, Destaque). No
@@ -264,11 +298,10 @@ function NodeView({
  * redimensionam. Os blocos nunca passam das bordas
  * nem ficam menores que o mínimo, e o arranjo se adapta ao tamanho da janela.
  */
-function StreamMosaic({ ids, renderTile, nameOf }: StreamMosaicProps): React.JSX.Element {
+function StreamMosaic({ ids, renderTile, nameOf, extra }: StreamMosaicProps): React.JSX.Element {
   const stored = useStreamLayoutStore((s) => s.layout)
   const preset = useStreamLayoutStore((s) => s.preset)
   const sync = useStreamLayoutStore((s) => s.sync)
-  const applyPreset = useStreamLayoutStore((s) => s.applyPreset)
   const containerRef = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ width: 0, height: 0 })
   const idsKey = ids.join('|')
@@ -299,32 +332,10 @@ function StreamMosaic({ ids, renderTile, nameOf }: StreamMosaicProps): React.JSX
 
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col gap-2">
-      {ids.length > 1 && (
-        <div className="flex shrink-0 items-center justify-start gap-2">
-          <div
-            role="group"
-            aria-label="Formato das transmissões"
-            className="flex items-center gap-0.5 rounded-lg border border-white/10 bg-black/40 p-0.5"
-          >
-            {PRESET_OPTIONS.map((option) => (
-              <button
-                key={option.preset}
-                type="button"
-                onClick={() => applyPreset(option.preset, ids)}
-                title={option.label}
-                aria-label={option.label}
-                aria-pressed={preset === option.preset}
-                className={`flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-2 text-[11px] font-semibold transition-colors ${
-                  preset === option.preset
-                    ? 'bg-brand text-white'
-                    : 'text-gray-400 hover:bg-fg/10 hover:text-strong'
-                }`}
-              >
-                <PresetGlyph preset={option.preset} cells={option.cells} />
-                <span className="hidden lg:inline">{option.label}</span>
-              </button>
-            ))}
-          </div>
+      {(ids.length > 1 || extra) && (
+        <div className="flex shrink-0 flex-wrap items-center justify-start gap-2">
+          {ids.length > 1 && <PresetPicker ids={ids} />}
+          {extra}
         </div>
       )}
       <div ref={containerRef} className="relative min-h-0 flex-1 overflow-hidden">
