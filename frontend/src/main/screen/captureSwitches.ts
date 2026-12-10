@@ -3,6 +3,7 @@ import { existsSync } from 'fs'
 import { app, ipcMain } from 'electron'
 import { appendLog } from '../app/appLog'
 import { keepCaptureTimer } from './captureTimer'
+import { readHideCaptureBorder, saveHideCaptureBorder } from './captureBorderPref'
 import { chromiumFeatures } from './chromiumFeatures'
 import { logGpuStatus } from './gpuLog'
 import { readHevcReceiveOff, saveHevcDecodeMark } from './hevcDecodeMark'
@@ -19,8 +20,10 @@ const gpu = process.platform === 'linux' ? detectLinuxGpu() : null
 Object.assign(process.env, nvidiaVideoEnv(gpu, process.env))
 // O H.265 recebido não decodificou aqui (ADR 0073): não anunciar para receber.
 const hevcOff = readHevcReceiveOff()
+// Opt-in no Windows (Issue #665): desligar WGC remove a borda amarela.
+const hideCaptureBorder = process.platform === 'win32' && readHideCaptureBorder()
 // Captura WGC + vídeo na placa de vídeo, numa chamada por switch (ver chromiumFeatures).
-const features = chromiumFeatures(process.platform, gpu, !hevcOff)
+const features = chromiumFeatures(process.platform, gpu, !hevcOff, hideCaptureBorder)
 app.commandLine.appendSwitch('enable-features', features.enable)
 app.commandLine.appendSwitch('disable-features', features.disable)
 
@@ -30,7 +33,7 @@ void app.whenReady().then(() => {
   void logGpuStatus({
     waitGpu: () => app.getGPUInfo('complete'),
     status: () => app.getGPUFeatureStatus(),
-    extra: `${linuxGpuLog(gpu)}${hevcOff ? ' hevc_receive=off' : ''}`,
+    extra: `${linuxGpuLog(gpu)}${hevcOff ? ' hevc_receive=off' : ''}${hideCaptureBorder ? ' capture_border=off' : ''}`,
     log: (message) => appendLog('gpu.log', message)
   })
   keepCaptureTimer({
@@ -47,3 +50,12 @@ void app.whenReady().then(() => {
 ipcMain.handle('screen-share:video-hint', () => videoDriverHint(gpu))
 // O H.265 de uma live chegou e não decodificou: vale na próxima abertura.
 ipcMain.on('screen-share:hevc-decode-failed', () => saveHevcDecodeMark())
+// Preferência de ocultar borda amarela ao transmitir (Windows, vale no próximo boot).
+ipcMain.handle('screen-share:capture-border-get', () => ({
+  saved: process.platform === 'win32' && readHideCaptureBorder(),
+  active: hideCaptureBorder
+}))
+ipcMain.handle('screen-share:capture-border-set', (_event, enabled: unknown) => {
+  if (process.platform !== 'win32' || typeof enabled !== 'boolean') return false
+  return saveHideCaptureBorder(enabled)
+})

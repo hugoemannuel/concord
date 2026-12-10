@@ -9,6 +9,7 @@ export default function TileVideoControls({
   streamAudioUserId,
   canFullscreen,
   toggleFullscreen,
+  onFocus,
   watchers
 }: {
   inFullscreen: boolean
@@ -17,6 +18,8 @@ export default function TileVideoControls({
   streamAudioUserId?: string
   canFullscreen: boolean
   toggleFullscreen: () => void
+  /** No mosaico: focar esta transmissão no palco. */
+  onFocus?: () => void
   watchers?: CallUserInfo[]
 }): React.JSX.Element | null {
   if (inFullscreen) {
@@ -29,10 +32,11 @@ export default function TileVideoControls({
       />
     )
   }
-  if (!streamAudioUserId && !canFullscreen) return null
+  if (!streamAudioUserId && !canFullscreen && !onFocus) return null
   return (
     <StreamAudioControls
       userId={streamAudioUserId}
+      onFocus={onFocus}
       onToggleFullscreen={canFullscreen ? toggleFullscreen : undefined}
     />
   )

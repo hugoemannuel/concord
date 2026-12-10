@@ -34,10 +34,11 @@ function ParticipantTile({
   locallyMuted = false,
   action,
   onClose,
+  onExitFocus,
+  onFocus,
   streamAudioUserId,
   fullscreenable = true,
   watchers,
-  hasHeaderOffset = false,
   zoom: zoomMode = 'off'
 }: {
   user: CallUserInfo
@@ -61,16 +62,18 @@ function ParticipantTile({
   locallyMuted?: boolean
   /** Botão abaixo do avatar quando não há vídeo (ex.: "Assistir transmissão"). */
   action?: React.ReactNode
-  /** Mostra o X de fechar a transmissão no canto superior direito (o esquerdo é do "Mover" do mosaico). */
+  /** Mostra o botão "Parar de assistir" no canto superior direito da faixa. */
   onClose?: () => void
+  /** No modo foco: botão "Voltar para a grade" integrado à faixa superior. */
+  onExitFocus?: () => void
+  /** No mosaico: botão explícito para focar a transmissão. */
+  onFocus?: () => void
   /** Live de outra pessoa: barra de mutar/volume (só para você) ao passar o mouse. */
   streamAudioUserId?: string
   /** Botão e duplo clique de tela cheia (só com vídeo; câmera e transmissão assistida). */
   fullscreenable?: boolean
   /** Espectadores assistindo à transmissão (ao vivo). */
   watchers?: CallUserInfo[]
-  /** Espaço para não cobrir botões do cabeçalho da transmissão focada. */
-  hasHeaderOffset?: boolean
   /** Zoom de quem assiste a live (roda, pinça, arraste): no foco sempre, no mosaico só em tela cheia. */
   zoom?: LiveZoomMode
 }): React.JSX.Element {
@@ -134,9 +137,9 @@ function ParticipantTile({
         <ScreenTileOverlays
           user={user}
           watchers={watchers}
-          hasHeaderOffset={hasHeaderOffset}
           isScreen={isScreen}
           onClose={onClose}
+          onExitFocus={onExitFocus}
         />
       )}
       <TileScreenLayers user={user} isScreen={isScreen} zoom={zoom} />
@@ -147,6 +150,7 @@ function ParticipantTile({
           streamAudioUserId={streamAudioUserId}
           canFullscreen={canFullscreen}
           toggleFullscreen={toggleFullscreen}
+          onFocus={onFocus}
           watchers={watchers}
         />
       )}

@@ -47,11 +47,17 @@ export function chromiumFeatures(
   /** Placa de vídeo no Linux (ver linuxGpu); null nas outras plataformas. */
   gpu: LinuxGpu | null = null,
   /** false = o H.265 recebido não decodificou aqui (marca vigente). */
-  receiveHevc = true
+  receiveHevc = true,
+  /** true no Windows (opt-in, Issue #665) = desativa WGC para não desenhar borda amarela. */
+  hideCaptureBorder = false
 ): { enable: string; disable: string } {
   const nvidia = platform === 'linux' && gpu?.nvidiaVaapi ? NVIDIA_VAAPI : []
+  const disableWgc = platform === 'win32' && hideCaptureBorder
+  const capture = disableWgc ? [] : CAPTURE
   return {
-    enable: [...CAPTURE, ...(HARDWARE_VIDEO[platform] ?? []), ...nvidia].join(','),
-    disable: [...DISABLE, ...(receiveHevc ? [] : NO_HEVC_RECEIVE)].join(',')
+    enable: [...capture, ...(HARDWARE_VIDEO[platform] ?? []), ...nvidia].join(','),
+    disable: [...DISABLE, ...(receiveHevc ? [] : NO_HEVC_RECEIVE), ...(disableWgc ? CAPTURE : [])].join(
+      ','
+    )
   }
 }

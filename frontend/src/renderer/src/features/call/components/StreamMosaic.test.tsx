@@ -27,13 +27,16 @@ const render = (ids: string[], extra?: React.ReactNode): string =>
     />
   )
 
-describe('StreamMosaic: linha de cima', () => {
-  it('com duas transmissões, os formatos e o extra ficam na mesma linha', () => {
+describe('StreamMosaic: barra inferior', () => {
+  it('com duas transmissões, os formatos e o extra ficam na mesma barra abaixo do mosaico', () => {
     const html = render(['screen:a', 'screen:b'], <nav data-extra />)
     expect(html).toContain('aria-label="Formato das transmissões"')
     expect(html).toContain('data-extra')
     expect(html).toContain('data-tile="screen:a"')
     expect(html).toContain('data-tile="screen:b"')
+    expect(html.indexOf('data-tile="screen:b"')).toBeLessThan(
+      html.indexOf('aria-label="Formato das transmissões"')
+    )
   })
 
   it('com uma transmissão, não há formatos, mas o extra aparece', () => {
@@ -42,9 +45,9 @@ describe('StreamMosaic: linha de cima', () => {
     expect(html).toContain('data-extra')
   })
 
-  it('com uma transmissão e sem extra, não há linha de cima', () => {
+  it('com uma transmissão e sem extra, não há barra inferior', () => {
     const html = render(['screen:a'])
     expect(html).not.toContain('Formato das transmissões')
-    expect(html).not.toContain('justify-start')
+    expect(html).not.toContain('bg-secondary')
   })
 })
