@@ -69,7 +69,7 @@ function MessageRow({ item, name, timeZone, onOpenProfile }: { item: GroupedMess
         <View style={styles.gutter}>
           {showHeader ? (
             <ProfileTap userId={message.author_id} label={name} onOpen={onOpenProfile}>
-              <Avatar name={name} uri={message.author?.avatar_url} size={40} />
+              <Avatar name={name} uri={message.author?.avatar_url} size={40} decorationUrl={message.author?.avatar_decoration_url} />
             </ProfileTap>
           ) : (
             <ExpiryMark expiresAt={message.expires_at} />

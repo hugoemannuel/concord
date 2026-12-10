@@ -43,3 +43,12 @@ describe('FriendsActivity', () => {
     expect(screen.queryByText(/Atividade/)).toBeNull()
   })
 })
+
+describe('FriendsActivity: moldura (#482)', () => {
+  it('o card da atividade mostra a moldura do amigo', async () => {
+    jest.mocked(fetchActivities).mockResolvedValue({ a: { name: 'Valorant', kind: 'game', started_at: Date.now() } })
+    await render(<FriendsActivity friends={[{ ...friend('a', 'Ana'), avatar_decoration_url: '/api/profile-media/d' }]} onOpenFriend={jest.fn()} />)
+    expect(await screen.findByText('Atividade — 1')).toBeOnTheScreen()
+    expect(screen.getByTestId('avatar-decoration', { includeHiddenElements: true })).toBeTruthy()
+  })
+})

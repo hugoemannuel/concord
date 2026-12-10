@@ -14,6 +14,8 @@ interface FriendRowProps {
   name: string
   subtitle?: string
   avatarUri?: string | null
+  /** Moldura do avatar (#482). */
+  decorationUrl?: string | null
   /** Bolinha de presença (só nas listas de amigos). */
   presence?: PresenceStatus
   /** Tocar na pessoa (avatar e nome): abre o perfil. Sem ele, não é um botão. */
@@ -22,11 +24,11 @@ interface FriendRowProps {
 }
 
 /** Linha de uma pessoa nas listas de amigos, com os botões de ação (cada um com o nome para o leitor de tela). */
-export function FriendRow({ name, subtitle, avatarUri, presence, onPress, actions }: FriendRowProps) {
+export function FriendRow({ name, subtitle, avatarUri, decorationUrl, presence, onPress, actions }: FriendRowProps) {
   const person = (
       <View style={styles.person}>
         <View>
-          <Avatar name={name} uri={avatarUri} size={40} />
+          <Avatar name={name} uri={avatarUri} size={40} decorationUrl={decorationUrl} />
           {presence ? (
             <View style={styles.dot}>
               <PresenceDot status={presence} />

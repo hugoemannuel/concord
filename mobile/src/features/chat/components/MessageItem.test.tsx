@@ -172,3 +172,11 @@ describe('MessageItem', () => {
     })
   })
 })
+
+describe('MessageItem: moldura (#482)', () => {
+  it('a moldura do autor aparece no avatar, parada no chat como no desktop fora do hover', async () => {
+    const author = { id: 'u1', username: 'ana', display_name: 'Ana Mobile', avatar_decoration_url: '/api/profile-media/a_d' }
+    await render(<MessageItem item={item({}, message({ author }))} timeZone="UTC" />)
+    expect(screen.getByTestId('avatar-decoration', { includeHiddenElements: true }).props.source).toEqual({ uri: 'http://localhost:8080/api/profile-media/a_d/static' })
+  })
+})

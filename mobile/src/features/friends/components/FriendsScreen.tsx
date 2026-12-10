@@ -85,7 +85,7 @@ export function FriendsScreen({ onBack, onOpenConversation, onOpenProfile, initi
 
   const renderFriends = (list: Friend[]) =>
     list.map((f) => (
-      <FriendRow key={f.id} onPress={open(f.id)} name={f.display_name} avatarUri={f.avatar_url} presence={statuses[f.id] ?? 'offline'} actions={friendActions(f)} />
+      <FriendRow key={f.id} onPress={open(f.id)} name={f.display_name} avatarUri={f.avatar_url} decorationUrl={f.avatar_decoration_url} presence={statuses[f.id] ?? 'offline'} actions={friendActions(f)} />
     ))
 
   function body() {
@@ -112,7 +112,7 @@ export function FriendsScreen({ onBack, onOpenConversation, onOpenProfile, initi
     if (current === 'all') return renderFriends(sortByName(friends))
     if (current === 'blocked') {
       return sortByName(blocked).map((p) => (
-        <FriendRow key={p.id} onPress={open(p.id)} name={p.display_name} avatarUri={p.avatar_url} actions={[{ label: 'Desbloquear', onPress: () => void run(store().unblock(p.id)) }]} />
+        <FriendRow key={p.id} onPress={open(p.id)} name={p.display_name} avatarUri={p.avatar_url} decorationUrl={p.avatar_decoration_url} actions={[{ label: 'Desbloquear', onPress: () => void run(store().unblock(p.id)) }]} />
       ))
     }
     const { incoming, outgoing } = splitPending(pending)
@@ -122,6 +122,7 @@ export function FriendsScreen({ onBack, onOpenConversation, onOpenProfile, initi
           key={p.user_id}
           name={p.display_name}
           avatarUri={p.avatar_url}
+          decorationUrl={p.avatar_decoration_url}
           onPress={open(p.user_id)}
           subtitle="Pedido recebido"
           actions={[
@@ -135,6 +136,7 @@ export function FriendsScreen({ onBack, onOpenConversation, onOpenProfile, initi
           key={p.user_id}
           name={p.display_name}
           avatarUri={p.avatar_url}
+          decorationUrl={p.avatar_decoration_url}
           onPress={open(p.user_id)}
           subtitle="Pedido enviado"
           actions={[{ label: 'Cancelar pedido', danger: true, onPress: () => void run(store().cancel(p.username)) }]}

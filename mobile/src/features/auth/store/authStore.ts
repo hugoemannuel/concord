@@ -1,11 +1,12 @@
 import { create } from 'zustand'
 import type { ChosenStatus } from '../../friends/lib/presenceStatus'
 import type { Tokens } from '../../../shared/lib/authRefresh'
+import type { CosmeticLook } from '../../../shared/lib/cosmetics'
 import type { ProfileAppearance } from '../../profile/lib/profileTypes'
 import { clearTokens, loadTokens, saveTokens } from '../lib/secureTokens'
 
 /** A própria conta (/users/me): com o e-mail. Só o que o app mobile usa por ora. */
-export interface User extends ProfileAppearance {
+export interface User extends ProfileAppearance, CosmeticLook {
   id: string
   username: string
   display_name: string

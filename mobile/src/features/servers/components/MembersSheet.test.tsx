@@ -58,3 +58,19 @@ describe('MembersSheet (membros do servidor, como no Discord)', () => {
     expect(await screen.findByText('Moderação — 1')).toBeOnTheScreen()
   })
 })
+
+describe('MembersSheet: faixa e moldura (#482)', () => {
+  beforeEach(() => {
+    usePresenceStore.getState().reset()
+    const ana = { user_id: 'u-ana', username: 'ana', display_name: 'Ana', nameplate_url: '/api/profile-media/f', avatar_decoration_url: '/api/profile-media/d' }
+    jest.mocked(getServerDetail).mockResolvedValue({ ...detail, members: [ana] })
+    jest.mocked(fetchPresence).mockResolvedValue({ 'u-ana': 'online' })
+  })
+
+  it('a faixa fica atrás da linha e a moldura no avatar, como na lista de membros do desktop', async () => {
+    await render(<MembersSheet serverId="s1" onClose={jest.fn()} onOpenProfile={jest.fn()} />)
+    expect(await screen.findByText('Ana')).toBeOnTheScreen()
+    expect(screen.getByTestId('nameplate-image', { includeHiddenElements: true }).props.source).toEqual({ uri: 'http://localhost:8080/api/profile-media/f' })
+    expect(screen.getByTestId('avatar-decoration', { includeHiddenElements: true })).toBeTruthy()
+  })
+})

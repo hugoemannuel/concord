@@ -18,7 +18,7 @@ export function IncomingCallScreen({ onAccept, onDecline }: IncomingCallScreenPr
   return (
     <SafeAreaView style={styles.screen}>
       <View style={styles.who}>
-        <Avatar name={initiator.display_name} uri={initiator.avatar_url} size={112} animated />
+        <Avatar name={initiator.display_name} uri={initiator.avatar_url} size={112} animated decorationUrl={initiator.avatar_decoration_url} />
         <Text style={styles.name} numberOfLines={2}>
           {initiator.display_name}
         </Text>
