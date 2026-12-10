@@ -20,6 +20,23 @@ const entry = (over: Partial<AuditEntry>): AuditEntry => ({
 })
 
 describe('detalhes do que mudou', () => {
+  it('servidor editado: nome e ícone no rank global (o backend omite o false)', () => {
+    const rows = describeChanges(
+      entry({
+        action: 'server.update',
+        target_type: 'server',
+        changes: [
+          { field: 'show_in_ranking', before: true },
+          { field: 'show_in_ranking', after: true }
+        ]
+      })
+    )
+    expect(rows).toEqual([
+      { label: 'Nome e ícone no rank global', before: 'Visíveis', after: 'Ocultos' },
+      { label: 'Nome e ícone no rank global', before: 'Ocultos', after: 'Visíveis' }
+    ])
+  })
+
   it('canal editado: o modo lento em s/min/h, "Desligado" quando 0', () => {
     const rows = describeChanges(
       entry({
