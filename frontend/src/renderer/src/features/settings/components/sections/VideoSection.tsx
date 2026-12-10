@@ -6,6 +6,7 @@ import { resolveBackgroundEffect } from '../../../call/lib/videoBackground'
 import { useAudioDevices } from '../../../call/hooks/useAudioDevices'
 import Switch from '../../../../shared/ui/Switch'
 import BackgroundPicker from '../../../call/components/BackgroundPicker'
+import CaptureBorderSetting from '../../../call/components/CaptureBorderSetting'
 import VideoPreview from '../../../call/components/VideoPreview'
 import { useBackgroundUpload } from '../../../call/hooks/useBackgroundUpload'
 import { useVideoPreview } from '../../../call/hooks/useVideoPreview'
@@ -84,6 +85,8 @@ export function VideoSection(): React.JSX.Element {
           label="Sempre ver prévia do vídeo"
         />
       </div>
+
+      <CaptureBorderSetting />
 
       <div className="space-y-2 border-t border-subtle pt-4">
         <SectionHeader as="p">
