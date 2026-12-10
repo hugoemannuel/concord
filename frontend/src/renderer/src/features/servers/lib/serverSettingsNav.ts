@@ -16,6 +16,7 @@ export type ServerSettingsSectionId =
   | 'audit'
   | 'events'
   | 'plugins'
+  | 'ranking'
   | 'level'
 
 export interface ServerSettingsSection {
@@ -49,6 +50,8 @@ export const SERVER_SETTINGS_SECTIONS: ServerSettingsSection[] = [
   { id: 'events', label: 'Eventos', anyOf: 0, eventsConfig: true },
   // Instalar e desinstalar plugins; cada membro liga os seus pela barra do canal.
   { id: 'plugins', label: 'Plugins', anyOf: Perm.MANAGE_SERVER },
+  // Mostrar ou ocultar nome e ícone no rank global de servidores.
+  { id: 'ranking', label: 'Rank global', anyOf: Perm.MANAGE_SERVER },
   // Só leitura, por último (não vira a seção padrão): aparece para quem abre
   // qualquer outra; os membros veem o mesmo detalhamento pelo menu do servidor.
   { id: 'level', label: 'Nível', anyOf: Perm.MANAGE_SERVER | MEMBER_PERMS }
