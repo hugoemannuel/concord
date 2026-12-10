@@ -12,6 +12,7 @@ import {
 import { drawAnimeGear } from './anime_gear.js'
 import { drawAnimeCharsA } from './anime_chars_a.js'
 import { drawAnimeCharsB } from './anime_chars_b.js'
+import { drawAnimeRework } from './anime_rework.js'
 
 const WEARABLE_MOTIFS = new Set([
   'naruto_cabelo', 'goku_cabelo_ssj', 'goku_cabelo_base', 'luffy_gear5',
@@ -297,6 +298,7 @@ function drawLegends(ctx, preset, phase, rng) {
 
 export function drawAnime(ctx, preset, phase, rng) {
   if (preset.category === 'lendas_anime') return drawLegends(ctx, preset, phase, rng)
+  if (drawAnimeRework(ctx, preset, phase)) return
   const [c1, c2, c3] = preset.colors
   switch (preset.motif) {
     case 'spirit_wisp': {

@@ -4,6 +4,7 @@ import {
 import { drawRealFlames } from './flames.js'
 import { drawLightning } from './energy.js'
 import { drawKonohaHeadband } from './anime_symbols.js'
+import { drawAnimeWearablesRework } from './anime_wearables_rework.js'
 
 function drawSpikyCrown(ctx, spikes, fillStyle, strokeColor = '#09090b', shineColor = '') {
   ctx.save()
@@ -278,6 +279,7 @@ function drawAceHat(ctx, preset, phase, rng) {
 }
 
 export function drawAnimeWearables(ctx, preset, phase, rng) {
+  if (drawAnimeWearablesRework(ctx, preset, phase, rng)) return
   switch (preset.motif) {
     case 'naruto_cabelo': return drawNarutoHair(ctx, preset, phase)
     case 'goku_cabelo_ssj': return drawGokuHair(ctx, preset, phase, rng, true)
