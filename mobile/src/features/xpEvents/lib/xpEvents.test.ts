@@ -62,11 +62,13 @@ describe('xpEvents', () => {
   })
 
   it('lê o corpo do servidor e descarta o inválido', () => {
-    expect(parseXpEventView({ active: ev() })).toEqual(ev())
-    expect(parseXpEventView({ active: null })).toBeNull()
-    expect(parseXpEventView({ active: { kind: 'x' } })).toBeNull()
-    expect(parseXpEventView({ active: { ...ev(), kind: 'desconhecido' } })).toBeNull()
-    expect(parseXpEventView({ active: { ...ev(), kind: 'toString' } })).toBeNull()
-    expect(parseXpEventView(null)).toBeNull()
+    const none = { active: null, next: null }
+    expect(parseXpEventView({ active: ev(), next: null })).toEqual({ active: ev(), next: null })
+    expect(parseXpEventView({ active: null, next: ev() })).toEqual({ active: null, next: ev() })
+    expect(parseXpEventView({ active: null })).toEqual(none)
+    expect(parseXpEventView({ active: { kind: 'x' } })).toEqual(none)
+    expect(parseXpEventView({ active: { ...ev(), kind: 'desconhecido' } })).toEqual(none)
+    expect(parseXpEventView({ next: { ...ev(), kind: 'toString' } })).toEqual(none)
+    expect(parseXpEventView(null)).toEqual(none)
   })
 })

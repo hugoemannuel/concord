@@ -1,30 +1,6 @@
-import type { ComponentType } from 'react'
-import {
-  BoltIcon,
-  BuntingIcon,
-  ClockIcon,
-  DiceIcon,
-  FlameIcon,
-  MoonIcon,
-  TrophyIcon,
-  type IconProps
-} from '../../../shared/ui/icons'
-import {
-  formatRemaining,
-  multiplierLabel,
-  xpEventName,
-  type XpEvent,
-  type XpEventKind
-} from '../lib/xpEvents'
-
-const ICONS: Record<XpEventKind, ComponentType<IconProps>> = {
-  weekend: FlameIcon,
-  happy_hour: BoltIcon,
-  madrugada: MoonIcon,
-  feriado: BuntingIcon,
-  surpresa: DiceIcon,
-  maratona: TrophyIcon
-}
+import { ClockIcon } from '../../../shared/ui/icons'
+import { formatRemaining, multiplierLabel, xpEventName, type XpEvent } from '../lib/xpEvents'
+import { XP_EVENT_ICONS } from './xpEventIcons'
 
 interface XpEventBannerViewProps {
   event: XpEvent
@@ -36,7 +12,7 @@ interface XpEventBannerViewProps {
  * quanto falta. No celular o nome encolhe e o resto fica inteiro.
  */
 function XpEventBannerView({ event, now }: XpEventBannerViewProps): React.JSX.Element {
-  const Icon = ICONS[event.kind]
+  const Icon = XP_EVENT_ICONS[event.kind]
   const remaining = formatRemaining(Date.parse(event.ends_at) - now)
   return (
     <section
