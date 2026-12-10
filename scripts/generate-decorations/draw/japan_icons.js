@@ -1,6 +1,7 @@
 import {
   CX, CY, TAU, pt, hexToRgba, star4, taperedArc, drawFlower
 } from './core.js'
+import { drawHannyaOniMask } from './japan_oni.js'
 
 function fillEllipse(ctx, x, y, rx, ry, rot, fill, stroke = '', lw = 2) {
   ctx.beginPath()
@@ -19,59 +20,6 @@ function drawBraidedArc(ctx, outerCol, dashCol, outerW, dashW, dashPat, a0, a1) 
   ctx.beginPath(); ctx.arc(CX, CY, 97, a0, a1); ctx.stroke()
   ctx.strokeStyle = dashCol; ctx.lineWidth = dashW; ctx.setLineDash(dashPat)
   ctx.stroke()
-  ctx.restore()
-}
-
-function drawTassel(ctx, x, y, rot, red, gold) {
-  ctx.save()
-  ctx.translate(x, y); ctx.rotate(rot)
-  ctx.strokeStyle = red; ctx.lineWidth = 3.2; ctx.lineCap = 'round'
-  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 12); ctx.stroke()
-  fillCircle(ctx, 0, 13, 3.8, gold)
-  ctx.strokeStyle = red; ctx.lineWidth = 2
-  for (const dx of [-3, 0, 3]) { ctx.beginPath(); ctx.moveTo(dx * 0.4, 16); ctx.lineTo(dx, 28); ctx.stroke() }
-  ctx.restore()
-}
-
-function drawHannyaMask(ctx, preset, phase) {
-  const [crimson, gold, ivory] = preset.colors
-  taperedArc(ctx, phase * 0.4, 2.2, 100, 14, hexToRgba(crimson, 0.72), crimson, 12)
-  taperedArc(ctx, phase * 0.4 + Math.PI, 2.2, 100, 14, hexToRgba('#991b1b', 0.72), crimson, 10)
-  drawBraidedArc(ctx, '#7f1d1d', gold, 7, 2.4, [7, 7], Math.PI * 0.18, Math.PI * 0.82)
-  const sway = Math.sin(phase * 1.5) * 0.1
-  drawTassel(ctx, 28, 152, sway + 0.15, crimson, gold)
-  drawTassel(ctx, 212, 152, -sway - 0.15, crimson, gold)
-
-  ctx.save()
-  ctx.translate(CX, 38); ctx.scale(1.16, 1.16)
-  for (const s of [-1, 1]) {
-    const hg = ctx.createLinearGradient(s * 12, 0, s * 22, -32)
-    hg.addColorStop(0, '#b45309'); hg.addColorStop(0.55, gold); hg.addColorStop(1, '#fef3c7')
-    ctx.fillStyle = hg; ctx.strokeStyle = '#18181b'; ctx.lineWidth = 2.2
-    ctx.beginPath(); ctx.moveTo(s * 9, -8); ctx.quadraticCurveTo(s * 24, -18, s * 19, -33)
-    ctx.quadraticCurveTo(s * 12, -20, s * 17, -4); ctx.closePath(); ctx.fill(); ctx.stroke()
-  }
-  const fg = ctx.createRadialGradient(0, -4, 3, 0, 2, 26)
-  fg.addColorStop(0, '#ef4444'); fg.addColorStop(0.65, crimson); fg.addColorStop(1, '#7f1d1d')
-  ctx.fillStyle = fg; ctx.strokeStyle = '#09090b'; ctx.lineWidth = 2.4
-  ctx.beginPath(); ctx.moveTo(0, -15)
-  ctx.bezierCurveTo(21, -15, 25, 0, 19, 10); ctx.quadraticCurveTo(13, 21, 0, 24)
-  ctx.quadraticCurveTo(-13, 21, -19, 10); ctx.bezierCurveTo(-25, 0, -21, -15, 0, -15)
-  ctx.fill(); ctx.stroke()
-
-  for (const s of [-1, 1]) {
-    fillEllipse(ctx, s * 8.5, -1, 5.2, 3.1, s * -0.28, '#fde047', '#09090b', 1.6)
-    ctx.fillStyle = '#09090b'; ctx.fillRect(s * 8.5 - 0.9, -3.6, 1.8, 5.2)
-    ctx.strokeStyle = '#450a0a'; ctx.lineWidth = 2.4
-    ctx.beginPath(); ctx.moveTo(s * 3, -5); ctx.quadraticCurveTo(s * 9, -10, s * 16, -6); ctx.stroke()
-  }
-  ctx.fillStyle = '#09090b'; ctx.beginPath(); ctx.roundRect(-11, 8, 22, 8.5, 4); ctx.fill()
-  ctx.fillStyle = ivory
-  for (const fx of [-8.5, -4, 4, 8.5]) {
-    const h = Math.abs(fx) > 6 ? 4.8 : 2.8
-    ctx.beginPath(); ctx.moveTo(fx - 2, 8); ctx.lineTo(fx, 8 + h); ctx.lineTo(fx + 2, 8); ctx.fill()
-    ctx.beginPath(); ctx.moveTo(fx - 1.8, 16.5); ctx.lineTo(fx, 16.5 - h * 0.85); ctx.lineTo(fx + 1.8, 16.5); ctx.fill()
-  }
   ctx.restore()
 }
 
@@ -189,7 +137,7 @@ function drawOnigiri(ctx, preset) {
 
 export function drawJapanIcons(ctx, preset, phase) {
   switch (preset.motif) {
-    case 'mascara_oni': return drawHannyaMask(ctx, preset, phase)
+    case 'mascara_oni': return drawHannyaOniMask(ctx, preset, phase)
     case 'maneki_neko': return drawManekiNeko(ctx, preset, phase)
     case 'daruma_sorte': return drawDaruma(ctx, preset)
     case 'ramen_tigela': return drawRamenBowl(ctx, preset, phase)

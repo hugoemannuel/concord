@@ -12,7 +12,7 @@ import WhatsNewModal from './WhatsNewModal'
 // o app de dev ligado a um servidor com versão obrigatória ficaria bloqueado.
 const ENFORCE_MIN_VERSION = !import.meta.env.DEV
 
-function GateModal({
+export function GateModal({
   view,
   onSeen,
   idle = null

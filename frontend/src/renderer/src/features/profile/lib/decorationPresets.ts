@@ -53,10 +53,16 @@ const p = (
 ): DecorationPreset => ({ id, name, category, animated, description, tags })
 
 export const DECORATION_PRESETS: readonly DecorationPreset[] = [
-  // 1. Energia & Aura (15)
+  // 1. Energia & Aura (21)
   p('fumaca_neon', 'Fumaça Neon', 'energia', true, 'Nuvem luminosa verde-lima com faíscas em volta do avatar.', ['fumaca', 'verde', 'neon']),
+  p('fumaca_neon_rosa', 'Fumaça Neon Rosa', 'energia', true, 'Nuvem luminosa rosa-magenta com faíscas neon em volta.', ['fumaca', 'rosa', 'neon']),
+  p('fumaca_neon_roxa', 'Fumaça Neon Roxa', 'energia', true, 'Nuvem luminosa roxa-violeta vibrante com brilho neon.', ['fumaca', 'roxo', 'violeta', 'neon']),
+  p('fumaca_neon_ciano', 'Fumaça Neon Ciano', 'energia', true, 'Nuvem luminosa azul-ciano elétrica com faíscas ao redor.', ['fumaca', 'ciano', 'azul', 'neon']),
   p('portal_galactico', 'Portal Galáctico', 'energia', true, 'Espiral cósmica em azul e roxo orbitando o perfil.', ['portal', 'espaco', 'roxo']),
   p('chamas_violeta', 'Chamas Violeta', 'energia', true, 'Labaredas magenta e violeta subindo pelas bordas.', ['fogo', 'roxo', 'aura']),
+  p('chamas_esmeralda', 'Chamas Esmeralda', 'energia', true, 'Labaredas verde-esmeralda místicas ardendo ao redor do avatar.', ['fogo', 'verde', 'esmeralda', 'chamas']),
+  p('chamas_carmesim', 'Chamas Carmesim', 'energia', true, 'Fogo carmesim profundo e intenso envolvendo o contorno.', ['fogo', 'vermelho', 'carmesim', 'chamas']),
+  p('chamas_douradas', 'Chamas Douradas', 'energia', true, 'Labaredas douradas solares brilhando em chamas contínuas.', ['fogo', 'ouro', 'dourado', 'chamas']),
   p('devaneios_coloridos', 'Devaneios', 'energia', true, 'Nuvens neon coloridas e brilhos flutuando ao redor.', ['devaneios', 'colorido', 'neon']),
   p('anel_eletrico', 'Anel Elétrico', 'energia', true, 'Descargas elétricas azuladas pulsando ao redor.', ['raio', 'eletrico', 'azul']),
   p('aura_esmeralda', 'Aura Esmeralda', 'energia', true, 'Orbes de energia verde esmeralda flutuando suavemente.', ['verde', 'esmeralda', 'aura']),
@@ -70,7 +76,7 @@ export const DECORATION_PRESETS: readonly DecorationPreset[] = [
   p('halo_neon_azul', 'Halo Neon Azul', 'energia', false, 'Anel duplo em neon azul brilhante e nítido.', ['neon', 'azul', 'halo']),
   p('holograma_ciano', 'Holograma', 'energia', false, 'Aros holográficos futuristas em ciano e lilás.', ['holograma', 'ciano', 'futuro']),
 
-  // 2. Elementos (12)
+  // 2. Elementos (15)
   p('fogo_vivo', 'Fogo Vivo', 'elementos', true, 'Chamas intensas alaranjadas ardendo ao redor.', ['fogo', 'chamas', 'laranja']),
   p('chamas_azuis', 'Chamas Azuis', 'elementos', true, 'Fogo azul incandescente em constante movimento.', ['fogo', 'azul', 'chamas']),
   p('gelo_cristalino', 'Gelo Cristalino', 'elementos', true, 'Cristais de gelo cintilantes na moldura.', ['gelo', 'cristal', 'frio']),
@@ -80,6 +86,9 @@ export const DECORATION_PRESETS: readonly DecorationPreset[] = [
   p('magma_vulcanico', 'Magma', 'elementos', true, 'Lava incandescente rachando a borda vulcânica.', ['lava', 'vulcao', 'fogo']),
   p('folhas_outono', 'Folhas de Outono', 'elementos', true, 'Folhas douradas e âmbar girando na brisa.', ['outono', 'folhas', 'laranja']),
   p('vento_espiral', 'Vento Espiral', 'elementos', true, 'Correntes de ar prateadas girando sem parar.', ['vento', 'ar', 'brisa']),
+  p('vento_esmeralda', 'Vento Esmeralda', 'elementos', true, 'Correntes de vento esverdeadas em espiral envolvendo o avatar.', ['vento', 'verde', 'esmeralda', 'ar', 'brisa']),
+  p('vento_celeste', 'Vento Celeste', 'elementos', true, 'Rajadas de ar azul-celeste girando em espiral contínua.', ['vento', 'azul', 'celeste', 'ar', 'brisa']),
+  p('vento_dourado', 'Vento Dourado', 'elementos', true, 'Redemoinho de ventos dourados cortando o contorno.', ['vento', 'dourado', 'ouro', 'ar', 'brisa']),
   p('nuvem_chuvosa', 'Nuvem Chuvosa', 'elementos', true, 'Nuvens macias no topo com gotas de chuva caindo.', ['nuvem', 'chuva', 'agua']),
   p('areia_dourada', 'Areia Dourada', 'elementos', false, 'Anel dourado texturizado com brilho de deserto.', ['areia', 'dourado', 'deserto']),
   p('aurora_boreal', 'Aurora Boreal', 'elementos', false, 'Degradê polar em verde, ciano e violeta.', ['aurora', 'polar', 'verde']),
@@ -168,7 +177,7 @@ export const DECORATION_PRESETS: readonly DecorationPreset[] = [
   p('selo_magico', 'Selo Mágico', 'anime', true, 'Círculo de garota mágica rosa e dourado.', ['magico', 'anime', 'rosa']),
   p('corte_katana', 'Corte de Katana', 'anime', true, 'Lâmina energética azul cortando o ar.', ['katana', 'espada', 'azul']),
   p('mascara_kitsune', 'Máscara Kitsune', 'anime', false, 'Anel tradicional branco, vermelho e ouro.', ['kitsune', 'japao', 'mascara']),
-  p('shuriken_kunai', 'Shuriken e Kunai', 'anime', false, 'Contorno ninja em aço e vermelho.', ['ninja', 'shuriken', 'aco']),
+  p('shuriken_kunai', 'Shuriken e Kunai', 'anime', true, 'Shurikens de aço e kunais girando em alta velocidade ao redor do avatar.', ['ninja', 'shuriken', 'kunai', 'aco']),
   p('bandana_ninja', 'Bandana de Konoha', 'anime', false, 'Bandana ninja azul com placa metálica e símbolo da Folha de Konoha.', ['ninja', 'bandana', 'konoha', 'naruto']),
 
   // 10. Retrô & Pixel Art (11)

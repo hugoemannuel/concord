@@ -3,8 +3,10 @@ import {
   drawRing, drawCrescent, drawRose
 } from './core.js'
 import { drawRealFlames } from './flames.js'
+import { drawFantasyRework } from './fantasy_rework.js'
 
 export function drawFantasy(ctx, preset, phase, rng) {
+  if (drawFantasyRework(ctx, preset, phase)) return
   const [c1, c2, c3] = preset.colors
   switch (preset.motif) {
     case 'wings': {
