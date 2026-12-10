@@ -17,3 +17,23 @@ export async function saveVisibility(
     return current
   }
 }
+
+export interface VisibilityPreview {
+  serverName: string
+  iconUrl: string | null
+  level: number
+  xp: number
+}
+
+/** O que a prévia mostra; nível ainda não carregado vale nível 1 e 0 XP. */
+export function previewOf(
+  server: { name: string; icon_url?: string | null },
+  progress: { level: number; xp: number } | undefined
+): VisibilityPreview {
+  return {
+    serverName: server.name,
+    iconUrl: server.icon_url ?? null,
+    level: progress?.level ?? 1,
+    xp: progress?.xp ?? 0
+  }
+}

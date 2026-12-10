@@ -9,7 +9,7 @@ import LevelChip from '../../ranking/components/LevelChip'
 import { useServerLevel } from '../../serverlevel/hooks/useServerLevel'
 import { useServerStore } from '../../servers/store/serverStore'
 import { fetchRankingVisibility, setRankingVisibility } from '../api/rankingVisibility'
-import { saveVisibility } from '../lib/rankingVisibility'
+import { previewOf, saveVisibility } from '../lib/rankingVisibility'
 
 const SWITCH_LABEL = 'Mostrar nome e ícone no rank global'
 
@@ -100,10 +100,7 @@ function RankingVisibilitySection(): React.JSX.Element {
     <RankingVisibilityView
       show={show}
       saving={saving}
-      serverName={server.name}
-      iconUrl={server.icon_url ?? null}
-      level={progress?.level ?? 1}
-      xp={progress?.xp ?? 0}
+      {...previewOf(server, progress)}
       onChange={(v) => void change(v)}
     />
   )
