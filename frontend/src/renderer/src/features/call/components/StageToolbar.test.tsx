@@ -55,4 +55,11 @@ describe('StageToolbar', () => {
     const off = tagOf(render([live('ana', true)]), 'Mostrar participantes sem vídeo')
     expect(off).toContain('aria-pressed="false"')
   })
+
+  it('em modo foco exibe o botão Voltar para a grade', () => {
+    const html = renderToStaticMarkup(
+      <StageToolbar screens={[live('ana', true)]} nameOf={() => user} inFocus onExitFocus={() => {}} />
+    )
+    expect(html).toContain('Voltar para a grade')
+  })
 })

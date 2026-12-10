@@ -27,10 +27,10 @@ export function PipToggle({
       aria-label={label}
       aria-pressed={active}
       title={label}
-      className={`on-media absolute right-2 top-18 z-20 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full backdrop-blur-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${HOVER_REVEAL} ${
+      className={`on-media focus-ring absolute right-11 top-12 z-20 flex h-8 w-8 cursor-pointer items-center justify-center rounded-md backdrop-blur-sm transition-colors ${HOVER_REVEAL} ${
         active
           ? 'bg-brand text-white'
-          : 'bg-black/60 text-gray-200 hover:bg-black/80 hover:text-white'
+          : 'bg-black/65 text-normal hover:bg-black/85 hover:text-white'
       }`}
     >
       <PictureInPictureIcon size={16} className="h-3.5 w-3.5" />
