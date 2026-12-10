@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { liveCounts, splitStageScreens } from './liveShelf'
+import { focusCandidate, liveCounts, splitStageScreens } from './liveShelf'
 import type { ScreenEntry } from './screenWatch'
 
 const live = (userId: string, watching: boolean, local = false): ScreenEntry => ({
@@ -35,6 +35,21 @@ describe('splitStageScreens', () => {
     const { stage, shelf } = splitStageScreens([live('eu', true, true), live('ana', false)], false)
     expect(stage.map((s) => s.userId)).toEqual(['eu'])
     expect(shelf.map((s) => s.userId)).toEqual(['ana'])
+  })
+})
+
+describe('focusCandidate', () => {
+  it('mantém a em foco se ainda está assistida', () => {
+    expect(focusCandidate([live('ana', true), live('bia', true)], 'bia')).toBe('bia')
+  })
+
+  it('senão, a primeira assistida', () => {
+    expect(focusCandidate([live('ana', false), live('bia', true)], 'ana')).toBe('bia')
+    expect(focusCandidate([live('ana', false), live('bia', true)], null)).toBe('bia')
+  })
+
+  it('sem nenhuma assistida, nada', () => {
+    expect(focusCandidate([live('ana', false)], null)).toBeNull()
   })
 })
 

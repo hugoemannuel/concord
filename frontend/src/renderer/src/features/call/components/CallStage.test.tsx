@@ -18,9 +18,7 @@ vi.mock('../../guests/hooks/useGuestRoster', () => ({ useGuestRoster: () => {} }
 vi.mock('../store/callStore', () => ({
   useCallStore: (select: (s: typeof call) => unknown) => select(call)
 }))
-vi.mock('./MosaicStage', () => ({
-  default: ({ toolbar }: { toolbar?: React.ReactNode }) => <div data-view="mosaic">{toolbar}</div>
-}))
+vi.mock('./MosaicStage', () => ({ default: () => <div data-view="mosaic" /> }))
 vi.mock('./FocusedStage', () => ({ default: () => <div data-view="focus" /> }))
 vi.mock('./MusicStage', () => ({ default: () => <div data-view="music" /> }))
 vi.mock('./VoiceGrid', () => ({ default: () => <div data-view="voice" /> }))
@@ -51,10 +49,11 @@ describe('CallStage', () => {
     expect(html).not.toContain('data-toolbar')
   })
 
-  it('com live: a barra do palco vai para dentro do mosaico (linha dos formatos)', () => {
+  it('com live: a barra do palco em cima da grade', () => {
     stage.screens = [live('ana')]
     const html = renderToStaticMarkup(<CallStage />)
-    expect(html).toContain('<div data-view="mosaic"><nav data-toolbar')
+    expect(html.indexOf('data-toolbar')).toBeGreaterThan(-1)
+    expect(html.indexOf('data-toolbar')).toBeLessThan(html.indexOf('data-view="mosaic"'))
   })
 
   it('com foco numa live assistida: modo foco com a barra', () => {

@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('./StreamMosaic', () => ({
-  default: ({ ids, extra }: { ids: string[]; extra?: React.ReactNode }) => (
-    <div data-mosaic={ids.join(',')}>{extra}</div>
+vi.mock('./LiveGrid', () => ({
+  default: ({ tiles }: { tiles: { key: string; node: React.ReactNode }[] }) => (
+    <div data-mosaic={tiles.map((t) => t.key).join(',')}>{tiles.map((t) => t.node)}</div>
   )
 }))
 vi.mock('./StageTiles', () => ({
@@ -150,19 +150,11 @@ describe('MosaicStage: quem está sem vídeo', () => {
     expect(card).toBeLessThan(html.indexOf('inert'))
   })
 
-  it('a barra do palco vai na linha de cima do mosaico', () => {
-    const html = renderToStaticMarkup(
-      <MosaicStage
-        screens={[{ userId: 'ana', stream: null, local: false, watching: true }]}
-        cameras={[]}
-        meId={me.id}
-        meInfo={me}
-        people={[] as never}
-        nameOf={() => ana}
-        toolbar={<nav data-toolbar />}
-      />
-    )
-    expect(html).toContain('<div data-mosaic="screen:ana"><nav data-toolbar')
+  it('as lives assistidas ocupam um quadro da grade cada', () => {
+    const html = render(['ana', 'bia'])
+    expect(html).toContain('data-mosaic="screen:ana,screen:bia"')
+    expect(html).toContain('data-screen="ana:cell"')
+    expect(html).toContain('data-screen="bia:cell"')
   })
 
   it('com "Sem vídeo" desligado e nada fora da tela, não há faixa', () => {

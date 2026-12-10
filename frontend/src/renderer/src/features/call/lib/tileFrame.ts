@@ -1,11 +1,15 @@
 import type { CSSProperties } from 'react'
 
-export type TileSize = 'md' | 'lg' | 'fill'
+export type TileSize = 'md' | 'lg' | 'fill' | 'cell'
 
 const GLOW = 'ring-2 ring-success shadow-[0_0_24px_rgba(35,165,90,0.25)]'
 
-/** Tamanho fixo do tile; 'fill' ocupa o contêiner (a largura vem de `tileFillStyle`). */
+/**
+ * Tamanho fixo do tile; 'fill' ocupa o contêiner (a largura vem de
+ * `tileFillStyle`); 'cell' ocupa a célula da grade do palco (já 16:9).
+ */
 export function tileDims(size: TileSize): string {
+  if (size === 'cell') return 'h-full w-full'
   if (size === 'fill') return 'max-h-full max-w-full'
   return size === 'lg' ? 'h-48 w-80' : 'h-28 w-44'
 }
@@ -19,9 +23,10 @@ export function tileFillStyle(size: TileSize, aspect: number): CSSProperties | u
   return { aspectRatio: String(aspect), width: `min(100cqw, calc(100cqh * ${aspect}))` }
 }
 
-/** Destaque verde: transmissão, ou quem fala / toca som. */
+/** Destaque verde só para quem fala / toca som; a live tem borda discreta. */
 export function tileRing(isScreen: boolean, active: boolean): string {
-  return isScreen || active ? GLOW : 'ring-1 ring-fg/6'
+  if (active) return GLOW
+  return isScreen ? 'ring-1 ring-fg/10' : 'ring-1 ring-fg/6'
 }
 
 export function tileFrameClass(opts: {
@@ -34,7 +39,8 @@ export function tileFrameClass(opts: {
   const { size, inFullscreen, isScreen, active, clickable } = opts
   if (inFullscreen) return 'bg-black'
   const cursor = clickable ? 'cursor-pointer hover:brightness-110' : ''
-  return `rounded-2xl bg-white/[0.04] ${tileDims(size)} ${tileRing(isScreen, active)} ${cursor}`
+  const bg = isScreen ? 'bg-black' : 'bg-white/[0.04]'
+  return `rounded-xl ${bg} ${tileDims(size)} ${tileRing(isScreen, active)} ${cursor}`
 }
 
 /** Atributos do contêiner: botão se clicável, dica de expandir a tela, marca do Maestro. */

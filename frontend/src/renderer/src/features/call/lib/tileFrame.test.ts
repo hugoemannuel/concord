@@ -6,20 +6,30 @@ describe('tileFrame', () => {
     expect(tileDims('fill')).toContain('max-w-full')
     expect(tileDims('lg')).toBe('h-48 w-80')
     expect(tileDims('md')).toBe('h-28 w-44')
+    // 'cell': a célula da grade do palco já tem o tamanho certo.
+    expect(tileDims('cell')).toBe('h-full w-full')
   })
 
   it('só o fill calcula a largura pela proporção', () => {
     expect(tileFillStyle('lg', 2)).toBeUndefined()
+    expect(tileFillStyle('cell', 2)).toBeUndefined()
     expect(tileFillStyle('fill', 2)).toEqual({
       aspectRatio: '2',
       width: 'min(100cqw, calc(100cqh * 2))'
     })
   })
 
-  it('anel verde na transmissão ou em quem fala', () => {
-    expect(tileRing(true, false)).toContain('ring-success')
+  it('anel verde só em quem fala ou toca som; a live tem borda discreta', () => {
     expect(tileRing(false, true)).toContain('ring-success')
+    expect(tileRing(true, true)).toContain('ring-success')
+    expect(tileRing(true, false)).not.toContain('ring-success')
     expect(tileRing(false, false)).toBe('ring-1 ring-fg/6')
+  })
+
+  it('a live tem fundo preto (o vídeo fica inteiro, com faixas)', () => {
+    const base = { size: 'cell', inFullscreen: false, active: false, clickable: false } as const
+    expect(tileFrameClass({ ...base, isScreen: true })).toContain('bg-black')
+    expect(tileFrameClass({ ...base, isScreen: false })).not.toContain('bg-black')
   })
 
   it('tela cheia: fundo preto, sem anel nem cursor', () => {

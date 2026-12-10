@@ -7,14 +7,13 @@ import type { CallUserInfo } from '../store/callStore'
 import { useParticipantStripStore } from '../store/participantStripStore'
 import ParticipantStrip from './ParticipantStrip'
 import { MeTile, PersonTile, ScreenTile } from './StageTiles'
-import StreamMosaic from './StreamMosaic'
+import LiveGrid from './LiveGrid'
 
 /**
- * Sem foco selecionado: mosaico com as telas que assisto e as câmeras (cada uma
- * é um bloco: "screen:<id>" / "camera:<id>"); a barra do palco vai na linha dos
- * formatos. Embaixo, sempre à vista, as lives que não assisto em cartão pequeno
- * e, numa faixa que dá para ocultar (mesma preferência do modo foco), quem não
- * tem vídeo (se "Sem vídeo" estiver ligado).
+ * Sem foco selecionado: grade com as telas que assisto e as câmeras, todas em
+ * quadros 16:9 do mesmo tamanho. Embaixo, sempre à vista, as lives que não
+ * assisto em cartão pequeno e, numa faixa que dá para ocultar (mesma
+ * preferência do modo foco), quem não tem vídeo (se "Sem vídeo" estiver ligado).
  */
 function MosaicStage({
   screens,
@@ -23,8 +22,7 @@ function MosaicStage({
   meInfo,
   people,
   nameOf,
-  speaking,
-  toolbar
+  speaking
 }: {
   screens: ScreenEntry[]
   cameras: CameraEntry[]
@@ -33,37 +31,23 @@ function MosaicStage({
   people: CallPerson[]
   nameOf: (userId: string) => CallUserInfo
   speaking?: Set<string>
-  /** Barra do palco (Lives, Sem vídeo), na linha de cima do mosaico. */
-  toolbar?: ReactNode
 }): React.JSX.Element {
   const { stage, shelf } = splitStageScreens(screens, cameras.length > 0)
-  const tiles = new Map<string, { label: string; node: ReactNode }>([
-    ...stage.map(
-      (entry) =>
-        [
-          `screen:${entry.userId}`,
-          {
-            label: `${nameOf(entry.userId).display_name} (tela)`,
-            node: <ScreenTile entry={entry} user={nameOf(entry.userId)} size="fill" />
-          }
-        ] as const
-    ),
-    ...cameras.map(
-      ({ userId, stream }) =>
-        [
-          `camera:${userId}`,
-          {
-            label: `${nameOf(userId).display_name} (câmera)`,
-            node:
-              userId === meId ? (
-                <MeTile info={meInfo} speaking={speaking} size="fill" video={stream} />
-              ) : (
-                <PersonTile user={nameOf(userId)} speaking={speaking} size="fill" video={stream} />
-              )
-          }
-        ] as const
-    )
-  ])
+  const tiles: { key: string; node: ReactNode }[] = [
+    ...stage.map((entry) => ({
+      key: `screen:${entry.userId}`,
+      node: <ScreenTile entry={entry} user={nameOf(entry.userId)} size="cell" />
+    })),
+    ...cameras.map(({ userId, stream }) => ({
+      key: `camera:${userId}`,
+      node:
+        userId === meId ? (
+          <MeTile info={meInfo} speaking={speaking} size="cell" video={stream} />
+        ) : (
+          <PersonTile user={nameOf(userId)} speaking={speaking} size="cell" video={stream} />
+        )
+    }))
+  ]
   const showNonVideo = useParticipantStripStore((s) => s.showNonVideo)
   const rest = mosaicRest(screens, cameras, meId, showNonVideo ? people : [])
   const showMe = showNonVideo && rest.showMe
@@ -73,12 +57,7 @@ function MosaicStage({
 
   return (
     <div className="flex h-full w-full flex-col gap-4">
-      <StreamMosaic
-        ids={[...tiles.keys()]}
-        nameOf={(key) => tiles.get(key)?.label ?? ''}
-        renderTile={(key) => tiles.get(key)?.node ?? null}
-        extra={toolbar}
-      />
+      <LiveGrid tiles={tiles} />
       {shelf.length > 0 && (
         <div className="flex shrink-0 flex-wrap items-center justify-center gap-3">
           {shelf.map((entry) => (
