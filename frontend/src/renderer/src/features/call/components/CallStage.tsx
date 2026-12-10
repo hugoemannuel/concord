@@ -7,11 +7,12 @@ import FocusedStage from './FocusedStage'
 import MosaicStage from './MosaicStage'
 import MusicStage from './MusicStage'
 import StagePeopleStrip from './StagePeopleStrip'
+import StageToolbar from './StageToolbar'
 import VoiceGrid from './VoiceGrid'
 import { useGuestRoster } from '../../guests/hooks/useGuestRoster'
 
 /**
- * Palco da chamada estilo Discord: sem vídeo = grid de avatares; com telas
+ * Palco da chamada: sem vídeo = grid de avatares; com telas
  * ou câmeras, mosaico redimensionável e reorganizável e, ao clicar numa
  * tela, foco grande + demais em mini-grid. Tela dos outros começa pausada
  * (card "Assistir transmissão") e só é baixada depois do clique.
@@ -88,7 +89,15 @@ function CallStage({
         <FocusedStage entry={focused} user={nameOf(focused.userId)} strip={strip(focused.userId)} />
       )
   }
-  return views[mode]()
+  const view = views[mode]()
+  // Com live no palco: Grade/Foco, quais lives ficam na tela e "Sem vídeo".
+  if (screens.length === 0 || mode === 'music') return view
+  return (
+    <div className="flex h-full w-full flex-col gap-3">
+      <StageToolbar screens={screens} nameOf={nameOf} />
+      <div className="flex min-h-0 flex-1">{view}</div>
+    </div>
+  )
 }
 
 export default CallStage

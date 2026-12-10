@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { remoteAudioEntries } from './remoteAudioEntries'
+import { activeSolo, remoteAudioEntries } from './remoteAudioEntries'
 
 const anaVoz = {} as MediaStream
 const biaTela = {} as MediaStream
@@ -36,5 +36,25 @@ describe('remoteAudioEntries', () => {
     })
     expect(entries.find((e) => e.key === 'ana')?.music).toBe(false)
     expect(entries.find((e) => e.key === 'bot-music:v1')?.music).toBe(true)
+  })
+
+  it('com uma live em "só esta", as outras lives ficam mudas; as vozes não', () => {
+    const s = {} as MediaStream
+    const entries = remoteAudioEntries({
+      streams: { ana: s },
+      screenAudioStreams: { bia: s, caio: s },
+      deafened: false,
+      soloId: 'bia'
+    })
+    const muted = Object.fromEntries(entries.map((e) => [e.key, e.muted]))
+    expect(muted).toEqual({ ana: false, 'screen:bia': false, 'screen:caio': true })
+  })
+})
+
+describe('activeSolo', () => {
+  it('só vale enquanto estou assistindo a live escolhida', () => {
+    expect(activeSolo('bia', ['ana', 'bia'])).toBe('bia')
+    expect(activeSolo('bia', ['ana'])).toBeNull()
+    expect(activeSolo(null, ['ana'])).toBeNull()
   })
 })
