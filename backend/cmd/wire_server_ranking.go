@@ -1,0 +1,21 @@
+package main
+
+import (
+	"gin-quickstart/backend/internal/serverranking"
+
+	"github.com/gin-gonic/gin"
+)
+
+// wireServerRanking: rank global de servidores (#756) e a opção de ocultar nome
+// e ícone. Só lê o nível do servidor (server_levels); não mexe no serverlevel.
+func (a *app) wireServerRanking() {
+	repository := serverranking.NewRepository(a.db)
+	handler := serverranking.NewHandler(
+		serverranking.NewService(repository),
+		serverranking.NewVisibility(repository, a.audit),
+		a.permissionService,
+	)
+	a.route(func(_ *gin.Engine, api *gin.RouterGroup) {
+		serverranking.Routes(api, handler, a.authMiddleware)
+	})
+}

@@ -94,6 +94,7 @@ const FIELDS: Record<string, { label: string; format: (v: unknown) => string }> 
   slowmode_seconds: { label: 'Modo lento', format: slowmode },
   disappearing_seconds: { label: 'Mensagens temporárias', format: disappearing },
   allow_view_once: { label: 'Visualização única', format: (v) => (v ? 'Ligada' : 'Desligada') },
+  show_in_ranking: { label: 'Nome e ícone no rank global', format: (v) => (v ? 'Visíveis' : 'Ocultos') },
   color: { label: 'Cor', format: color },
   hoist: { label: 'Mostrar separado', format: yesNo },
   mentionable: { label: 'Qualquer pessoa pode mencionar', format: yesNo },

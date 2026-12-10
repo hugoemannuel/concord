@@ -1,19 +1,25 @@
-import { useEffect } from 'react'
-import { CrownIcon } from '../../../shared/ui/icons'
+import { useEffect, type ReactNode } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import Button from '../../../shared/ui/Button'
 import type { Ranking as RankingData } from '../api/ranking'
 import MyRankBar from '../components/MyRankBar'
 import PodiumCard from '../components/PodiumCard'
 import RankRow from '../components/RankRow'
+import RankingShell from '../components/RankingShell'
+import RankingTabs, { tabId } from '../components/RankingTabs'
 import { RankingSkeleton } from '../components/RankingSkeleton'
 import { podiumSlots, splitRanking } from '../lib/ranking'
+import { rankingTabFromSearch, tabSearch, type RankingTab } from '../lib/serverRanking'
 import { useRankingStore } from '../store/rankingStore'
+import ServerRanking from './ServerRankingView'
 
 interface ViewProps {
   ranking: RankingData | null
   loading: boolean
   error: string | null
   onRetry: () => void
+  tabs?: ReactNode
+  panelLabelledBy?: string
 }
 
 function RankingList({ ranking }: { ranking: RankingData }): React.JSX.Element {
@@ -60,34 +66,22 @@ function RankingBody({ ranking, loading, error, onRetry }: ViewProps): React.JSX
 }
 
 export function RankingView(props: ViewProps): React.JSX.Element {
-  const { ranking, error, onRetry } = props
+  const { ranking, error, onRetry, tabs, panelLabelledBy } = props
   return (
-    <div className="flex h-full w-full overflow-hidden bg-primary backdrop-blur-2xl text-strong">
-      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        <header className="flex h-14 shrink-0 items-center gap-3 border-b border-subtle px-4">
-          <CrownIcon className="h-5 w-5 text-warning" />
-          <h1 className="text-ds-md font-semibold">Rank global</h1>
-        </header>
-        <main className="flex-1 overflow-y-auto p-4">
-          <div className="mx-auto flex max-w-2xl flex-col gap-4">
-            {ranking && error && (
-              <p className="flex flex-wrap items-center gap-2 text-ds-sm text-danger">
-                {error}
-                <Button variant="ghost" onClick={onRetry}>
-                  Tentar de novo
-                </Button>
-              </p>
-            )}
-            <RankingBody {...props} />
-          </div>
-        </main>
-        {ranking && ranking.entries.length > 0 && <MyRankBar me={ranking.me} />}
-      </div>
-    </div>
+    <RankingShell
+      tabs={tabs}
+      panelLabelledBy={panelLabelledBy}
+      staleError={ranking ? error : null}
+      onRetry={onRetry}
+      footer={ranking && ranking.entries.length > 0 && <MyRankBar me={ranking.me} />}
+    >
+      <RankingBody {...props} />
+    </RankingShell>
   )
 }
 
-function Ranking(): React.JSX.Element {
+/** Aba Pessoas: o rank de pessoas, como sempre foi. */
+function PeopleRanking({ tabs, panelLabelledBy }: { tabs: ReactNode; panelLabelledBy: string }): React.JSX.Element {
   const ranking = useRankingStore((s) => s.ranking)
   const loading = useRankingStore((s) => s.loading)
   const error = useRankingStore((s) => s.error)
@@ -98,7 +92,30 @@ function Ranking(): React.JSX.Element {
   }, [fetch])
 
   return (
-    <RankingView ranking={ranking} loading={loading} error={error} onRetry={() => void fetch()} />
+    <RankingView
+      ranking={ranking}
+      loading={loading}
+      error={error}
+      onRetry={() => void fetch()}
+      tabs={tabs}
+      panelLabelledBy={panelLabelledBy}
+    />
+  )
+}
+
+/** Tela Rank global: abas Pessoas e Servidores; a aba fica na URL (?aba=servidores). */
+function Ranking(): React.JSX.Element {
+  const location = useLocation()
+  const navigate = useNavigate()
+  const tab = rankingTabFromSearch(location.search)
+  const change = (next: RankingTab): void => {
+    if (next !== tab) void navigate({ search: tabSearch(next) }, { replace: true })
+  }
+  const tabs = <RankingTabs tab={tab} onChange={change} />
+  return tab === 'servidores' ? (
+    <ServerRanking tabs={tabs} panelLabelledBy={tabId(tab)} />
+  ) : (
+    <PeopleRanking tabs={tabs} panelLabelledBy={tabId(tab)} />
   )
 }
 
