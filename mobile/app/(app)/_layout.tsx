@@ -5,6 +5,7 @@ import { AppUpdateBanner } from '../../src/features/appUpdate/components/AppUpda
 import { BadgesModal } from '../../src/features/levels/components/BadgesModal'
 import { LevelSceneOverlay } from '../../src/features/levels/components/LevelSceneOverlay'
 import { LevelUpBanner } from '../../src/features/levels/components/LevelUpBanner'
+import { XpEventBanner } from '../../src/features/xpEvents/components/XpEventBanner'
 import { colors } from '../../src/shared/theme/tokens'
 import { OfflineBanner } from '../../src/shared/ui/OfflineBanner'
 import { ToastHost } from '../../src/shared/ui/ToastHost'
@@ -16,6 +17,7 @@ export default function AppLayout() {
     <View style={{ flex: 1, backgroundColor: colors.bgApp, paddingTop: insets.top, paddingBottom: insets.bottom }}>
       <OfflineBanner />
       <AppUpdateBanner />
+      <XpEventBanner />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bgPrimary } }} />
       <LevelSceneOverlay />
       <LevelUpBanner />

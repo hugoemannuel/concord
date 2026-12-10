@@ -1,0 +1,72 @@
+import {
+  formatRemaining,
+  isLive,
+  multiplierLabel,
+  parseXpEventView,
+  startToastText,
+  xpEventKey,
+  xpEventName,
+  type XpEvent
+} from './xpEvents'
+
+const ev = (over: Partial<XpEvent> = {}): XpEvent => ({
+  id: 1,
+  kind: 'happy_hour',
+  percent: 200,
+  starts_at: '2026-10-08T22:00:00Z',
+  ends_at: '2026-10-09T01:00:00Z',
+  ...over
+})
+
+describe('xpEvents', () => {
+  it('nome de cada tipo; feriado leva o nome do dia', () => {
+    expect(xpEventName(ev())).toBe('Happy Hour')
+    expect(xpEventName(ev({ kind: 'weekend' }))).toBe('Weekend XP')
+    expect(xpEventName(ev({ kind: 'madrugada' }))).toBe('Madrugada Premiada')
+    expect(xpEventName(ev({ kind: 'surpresa' }))).toBe('Evento Surpresa')
+    expect(xpEventName(ev({ kind: 'maratona' }))).toBe('Maratona Salinha')
+    expect(xpEventName(ev({ kind: 'feriado', holiday: 'Natal' }))).toBe('Feriado Especial: Natal')
+    expect(xpEventName(ev({ kind: 'feriado' }))).toBe('Feriado Especial')
+  })
+
+  it('multiplicador em "Nx"', () => {
+    expect(multiplierLabel(200)).toBe('2x')
+    expect(multiplierLabel(300)).toBe('3x')
+    expect(multiplierLabel(250)).toBe('2,5x')
+  })
+
+  it('ativo só dentro da janela', () => {
+    const e = ev()
+    expect(isLive(e, Date.parse('2026-10-08T21:59:59Z'))).toBe(false)
+    expect(isLive(e, Date.parse('2026-10-08T22:00:00Z'))).toBe(true)
+    expect(isLive(e, Date.parse('2026-10-09T01:00:00Z'))).toBe(false)
+    expect(isLive(null, 0)).toBe(false)
+  })
+
+  it('tempo restante: mm:ss, horas e dias', () => {
+    expect(formatRemaining(65_000)).toBe('01:05')
+    expect(formatRemaining(0)).toBe('00:00')
+    expect(formatRemaining(-5)).toBe('00:00')
+    expect(formatRemaining((2 * 60 + 5) * 60_000)).toBe('2 h 05 min')
+    expect(formatRemaining((47 * 60 + 30) * 60_000)).toBe('1 d 23 h')
+  })
+
+  it('chave muda por tipo e início', () => {
+    expect(xpEventKey(ev())).toBe(xpEventKey(ev({ id: 9 })))
+    expect(xpEventKey(ev())).not.toBe(xpEventKey(ev({ kind: 'weekend' })))
+    expect(xpEventKey(null)).toBe('')
+  })
+
+  it('texto do aviso de início', () => {
+    expect(startToastText(ev())).toBe('Happy Hour começou: 2x XP nas salas de voz')
+  })
+
+  it('lê o corpo do servidor e descarta o inválido', () => {
+    expect(parseXpEventView({ active: ev() })).toEqual(ev())
+    expect(parseXpEventView({ active: null })).toBeNull()
+    expect(parseXpEventView({ active: { kind: 'x' } })).toBeNull()
+    expect(parseXpEventView({ active: { ...ev(), kind: 'desconhecido' } })).toBeNull()
+    expect(parseXpEventView({ active: { ...ev(), kind: 'toString' } })).toBeNull()
+    expect(parseXpEventView(null)).toBeNull()
+  })
+})
