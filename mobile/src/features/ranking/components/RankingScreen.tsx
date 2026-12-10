@@ -1,17 +1,16 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
 import { IconButton } from '../../../shared/ui/IconButton'
+import type { RankingTab } from '../lib/serverRanking'
 import { useRankingStore } from '../store/rankingStore'
+import { useServerRankingStore } from '../store/serverRankingStore'
 import { MyRankBar, PeopleRankingContent } from './PeopleRankingList'
+import { RankingTabs } from './RankingTabs'
+import { ServerRankingContent, ServerRankingFooter } from './ServerRankingList'
 
-interface RankingScreenProps {
-  onBack: () => void
-  onOpenProfile: (userId: string) => void
-}
-
-/** Rank global (a tela "Rank global" da aba do diamante): pódio, classificação e a sua posição. */
-export function RankingScreen({ onBack, onOpenProfile }: RankingScreenProps) {
+/** Aba Pessoas: o rank de pessoas, como sempre foi. */
+function PeopleTab({ onOpenProfile }: { onOpenProfile: (userId: string) => void }) {
   const ranking = useRankingStore((s) => s.ranking)
   const loading = useRankingStore((s) => s.loading)
   const error = useRankingStore((s) => s.error)
@@ -19,7 +18,45 @@ export function RankingScreen({ onBack, onOpenProfile }: RankingScreenProps) {
   useEffect(() => {
     void fetch()
   }, [fetch])
+  return (
+    <>
+      <ScrollView contentContainerStyle={styles.content}>
+        <PeopleRankingContent ranking={ranking} loading={loading} error={error} onRetry={() => void fetch()} onOpenProfile={onOpenProfile} />
+      </ScrollView>
+      {ranking && ranking.entries.length > 0 ? <MyRankBar me={ranking.me} /> : null}
+    </>
+  )
+}
 
+/** Aba Servidores: carrega ao abrir a aba. */
+function ServersTab() {
+  const ranking = useServerRankingStore((s) => s.ranking)
+  const loading = useServerRankingStore((s) => s.loading)
+  const error = useServerRankingStore((s) => s.error)
+  const fetch = useServerRankingStore((s) => s.fetch)
+  useEffect(() => {
+    void fetch()
+  }, [fetch])
+  return (
+    <>
+      <ScrollView contentContainerStyle={styles.content}>
+        <ServerRankingContent ranking={ranking} loading={loading} error={error} onRetry={() => void fetch()} />
+      </ScrollView>
+      <ServerRankingFooter ranking={ranking} />
+    </>
+  )
+}
+
+interface RankingScreenProps {
+  onBack: () => void
+  onOpenProfile: (userId: string) => void
+  /** Aba ao abrir (o anúncio do rank abre em Servidores). */
+  initialTab?: RankingTab
+}
+
+/** Rank global (a tela "Rank global" da aba do diamante): abas Pessoas e Servidores. */
+export function RankingScreen({ onBack, onOpenProfile, initialTab = 'pessoas' }: RankingScreenProps) {
+  const [tab, setTab] = useState<RankingTab>(initialTab)
   return (
     <View style={styles.screen}>
       <View style={styles.header}>
@@ -28,10 +65,8 @@ export function RankingScreen({ onBack, onOpenProfile }: RankingScreenProps) {
           Rank global
         </Text>
       </View>
-      <ScrollView contentContainerStyle={styles.content}>
-        <PeopleRankingContent ranking={ranking} loading={loading} error={error} onRetry={() => void fetch()} onOpenProfile={onOpenProfile} />
-      </ScrollView>
-      {ranking && ranking.entries.length > 0 ? <MyRankBar me={ranking.me} /> : null}
+      <RankingTabs tab={tab} onChange={setTab} />
+      {tab === 'servidores' ? <ServersTab /> : <PeopleTab onOpenProfile={onOpenProfile} />}
     </View>
   )
 }
