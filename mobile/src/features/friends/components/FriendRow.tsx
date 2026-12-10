@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
+import { ActivityLine } from '../../activity/components/ActivityLine'
 import { Avatar } from '../../../shared/ui/Avatar'
 import type { PresenceStatus } from '../lib/presenceStatus'
 import { PresenceDot } from './PresenceDot'
@@ -16,6 +17,8 @@ interface FriendRowProps {
   avatarUri?: string | null
   /** Moldura do avatar (#482). */
   decorationUrl?: string | null
+  /** O jogo ou a música embaixo do nome (quem chama lê a atividade). */
+  activityUserId?: string
   /** Bolinha de presença (só nas listas de amigos). */
   presence?: PresenceStatus
   /** Tocar na pessoa (avatar e nome): abre o perfil. Sem ele, não é um botão. */
@@ -24,7 +27,7 @@ interface FriendRowProps {
 }
 
 /** Linha de uma pessoa nas listas de amigos, com os botões de ação (cada um com o nome para o leitor de tela). */
-export function FriendRow({ name, subtitle, avatarUri, decorationUrl, presence, onPress, actions }: FriendRowProps) {
+export function FriendRow({ name, subtitle, avatarUri, decorationUrl, activityUserId, presence, onPress, actions }: FriendRowProps) {
   const person = (
       <View style={styles.person}>
         <View>
@@ -39,6 +42,7 @@ export function FriendRow({ name, subtitle, avatarUri, decorationUrl, presence, 
           <Text style={styles.name} numberOfLines={1}>
             {name}
           </Text>
+          {activityUserId ? <ActivityLine userId={activityUserId} /> : null}
           {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
         </View>
       </View>

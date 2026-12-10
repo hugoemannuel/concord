@@ -4,6 +4,7 @@ import { useLevelBannerStore } from '../../../levels/store/levelBannerStore'
 import { colors } from '../../../../shared/theme/tokens'
 import type { ProfileData } from '../../lib/profileTypes'
 import { ProfileCard } from './ProfileCard'
+import { fetchActivities } from '../../../activity/api/activities'
 
 const FULL: ProfileData = {
   id: 'u1',
@@ -79,5 +80,23 @@ describe('ProfileCard', () => {
   it('fica centrado com no máximo 480 dp (telas largas)', async () => {
     await render(<ProfileCard profile={FULL} />)
     expect(screen.getByTestId('profile-card')).toHaveStyle({ width: '100%', maxWidth: 480, alignSelf: 'center' })
+  })
+})
+
+jest.mock('../../../activity/api/activities', () => ({ fetchActivities: jest.fn(() => Promise.resolve({})) }))
+
+describe('ProfileCard: atividade', () => {
+  beforeEach(() => jest.clearAllMocks())
+
+  it('mostra o que a pessoa está jogando e ouvindo, como o cartão do desktop', async () => {
+    jest.mocked(fetchActivities).mockResolvedValue({ u1: { name: 'Valorant', kind: 'game', started_at: Date.now(), listening: { app: 'Spotify', title: 'Música boa', started_at: Date.now() } } })
+    await render(<ProfileCard profile={FULL} />)
+    expect(await screen.findByText('Jogando agora')).toBeOnTheScreen()
+    expect(screen.getByText('Ouvindo Spotify')).toBeOnTheScreen()
+  })
+
+  it('na prévia da edição do perfil não busca a atividade', async () => {
+    await render(<ProfileCard profile={FULL} preview />)
+    expect(fetchActivities).not.toHaveBeenCalledWith(['u1'])
   })
 })

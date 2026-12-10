@@ -4,6 +4,8 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { Nameplate } from '../../../shared/ui/Nameplate'
+import { ActivityLine } from '../../activity/components/ActivityLine'
+import { useActivities } from '../../activity/hooks/useActivities'
 import { Button } from '../../../shared/ui/Button'
 import { ModalSheet } from '../../../shared/ui/ModalSheet'
 import { STATUS_COLOR, type PresenceStatus } from '../../friends/lib/presenceStatus'
@@ -41,9 +43,14 @@ function MemberRow({ member, color, status, owner, onPress }: { member: ServerMe
           ) : null}
           {member.is_bot ? <Text style={styles.bot}>BOT</Text> : null}
         </View>
-        <Text numberOfLines={1} style={styles.handle}>
-          {handle}
-        </Text>
+        <ActivityLine
+          userId={member.user_id}
+          fallback={
+            <Text numberOfLines={1} style={styles.handle}>
+              {handle}
+            </Text>
+          }
+        />
       </View>
     </Pressable>
   )
@@ -66,6 +73,7 @@ export function MembersSheet({ serverId, onClose, onOpenProfile }: MembersSheetP
       .catch(() => setError(true))
   }, [serverId, loadPresence])
   useEffect(load, [load])
+  useActivities(detail?.members.map((m) => m.user_id) ?? [])
 
   // Os bots o servidor já manda online na presença.
   const statusOf = (m: ServerMember): PresenceStatus => statuses[m.user_id] ?? 'offline'

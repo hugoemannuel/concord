@@ -7,6 +7,7 @@ import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
 import { useAuthStore } from '../../auth/store/authStore'
 import { usePresenceStore } from '../../friends/store/presenceStore'
+import { useActivities } from '../../activity/hooks/useActivities'
 import { getOrCreateConversationWith, type ConversationPerson } from '../api/conversations'
 import {
   conversationSubtitle,
@@ -51,6 +52,7 @@ export function DirectMessages({ onOpenConversation, onOpenFriends }: DirectMess
   }, [load])
 
   const peers = peerIds(conversations).join(',')
+  useActivities(peers ? peers.split(',') : [])
   useEffect(() => {
     if (peers) void loadPresence(peers.split(','))
   }, [peers, loadPresence])
@@ -120,6 +122,7 @@ export function DirectMessages({ onOpenConversation, onOpenFriends }: DirectMess
             avatarUri={item.type === 'group' ? item.icon_url : item.other_user?.avatar_url}
             decorationUrl={item.type === 'dm' ? item.other_user?.avatar_decoration_url : null}
             nameplateUrl={item.type === 'dm' ? item.other_user?.nameplate_url : null}
+            activityUserId={item.type === 'dm' ? item.other_user?.id : undefined}
             presence={item.type === 'dm' && item.other_user ? (statuses[item.other_user.id] ?? 'offline') : 'none'}
             unread={item.unread_count}
             onPress={() => onOpenConversation({ id: item.id, title, type: item.type })}

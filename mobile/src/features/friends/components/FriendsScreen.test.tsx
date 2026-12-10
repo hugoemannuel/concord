@@ -261,3 +261,23 @@ describe('FriendsScreen: moldura (#482)', () => {
     expect(screen.getByTestId('avatar-decoration', { includeHiddenElements: true })).toBeTruthy()
   })
 })
+
+describe('FriendsScreen: atividade nas linhas', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    useFriendsStore.setState(useFriendsStore.getInitialState(), true)
+    usePresenceStore.setState(usePresenceStore.getInitialState(), true)
+    useActivityStore.setState({ byUser: {} })
+    m.listFriends.mockResolvedValue([person('ana', 'Ana')])
+    m.listPending.mockResolvedValue([])
+    m.listBlocked.mockResolvedValue([])
+    jest.mocked(fetchPresence).mockResolvedValue({ ana: 'offline' })
+  })
+
+  it('Todos: o amigo jogando mostra o jogo embaixo do nome', async () => {
+    jest.mocked(fetchActivities).mockResolvedValue({ ana: { name: 'Valorant', kind: 'game', started_at: Date.now() } })
+    await render(<FriendsScreen onBack={jest.fn()} onOpenConversation={jest.fn()} />)
+    await fireEvent.press(screen.getByRole('tab', { name: 'Todos' }))
+    expect(await screen.findByLabelText('Jogando Valorant')).toBeOnTheScreen()
+  })
+})
