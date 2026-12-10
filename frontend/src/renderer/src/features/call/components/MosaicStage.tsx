@@ -78,12 +78,7 @@ function MosaicStage({
         <ParticipantStrip hidden={stripHidden} onToggle={toggleStrip}>
           <div className="flex flex-wrap items-center justify-center gap-3">
             {shelf.map((entry) => (
-              <ScreenTile
-                key={entry.userId}
-                entry={entry}
-                user={nameOf(entry.userId)}
-                size="md"
-              />
+              <ScreenTile key={entry.userId} entry={entry} user={nameOf(entry.userId)} size="md" />
             ))}
             {showMe && <MeTile info={meInfo} speaking={speaking} size="md" />}
             {rest.others.map((p) => (
