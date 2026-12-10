@@ -47,7 +47,7 @@ function ValidInvite({ message, invite, isMine }: { message: Message; invite: Ca
       </View>
       <View style={styles.highlight}>
         <Text style={styles.title}>{view.title}</Text>
-        <Avatar name={authorName} uri={message.author?.avatar_url} size={48} />
+        <Avatar name={authorName} uri={message.author?.avatar_url} size={48} decorationUrl={message.author?.avatar_decoration_url} />
       </View>
       {view.button !== 'none' ? <Button title={INVITE_COPY.cardOpen} onPress={open} disabled={view.button === 'loading' || busy} /> : null}
     </View>

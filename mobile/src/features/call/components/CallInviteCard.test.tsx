@@ -59,3 +59,19 @@ describe('CallInviteCard', () => {
     expect(screen.queryByText('Abrir')).toBeNull()
   })
 })
+
+describe('CallInviteCard: moldura (#482)', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    useInviteValidityStore.setState({ byKey: {} })
+    useAuthStore.setState({ ...useAuthStore.getInitialState(), user: { id: 'me', username: 'me', display_name: 'Eu', email: 'a@b.co' } })
+    jest.mocked(fetchInviteValid).mockResolvedValue(true)
+  })
+
+  it('o avatar de quem convidou mostra a moldura', async () => {
+    const msg = message('u1')
+    await render(<CallInviteCard message={{ ...msg, author: { ...msg.author!, avatar_decoration_url: '/api/profile-media/d' } }} />)
+    expect(screen.getByTestId('avatar-decoration', { includeHiddenElements: true })).toBeTruthy()
+    await waitFor(() => expect(fetchInviteValid).toHaveBeenCalled())
+  })
+})

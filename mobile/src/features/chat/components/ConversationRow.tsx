@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
 import { Avatar } from '../../../shared/ui/Avatar'
+import { Nameplate } from '../../../shared/ui/Nameplate'
 import { PresenceDot } from '../../friends/components/PresenceDot'
 import type { PresenceStatus } from '../../friends/lib/presenceStatus'
 import { UnreadBadge } from './UnreadBadge'
@@ -10,6 +11,10 @@ interface ConversationRowProps {
   title: string
   subtitle?: string | null
   avatarUri?: string | null
+  /** Moldura do avatar (#482). */
+  decorationUrl?: string | null
+  /** Faixa atrás da linha (#482, só na DM 1 a 1). */
+  nameplateUrl?: string | null
   /** Só nas DMs 1 a 1; o grupo não mostra bolinha. */
   presence?: PresenceStatus | 'none'
   /** Mensagens não lidas (selo vermelho à direita). */
@@ -19,7 +24,7 @@ interface ConversationRowProps {
   onPress: () => void
 }
 
-export function ConversationRow({ title, subtitle, avatarUri, presence = 'none', unread = 0, icon, onPress }: ConversationRowProps) {
+export function ConversationRow({ title, subtitle, avatarUri, decorationUrl, nameplateUrl, presence = 'none', unread = 0, icon, onPress }: ConversationRowProps) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -27,13 +32,14 @@ export function ConversationRow({ title, subtitle, avatarUri, presence = 'none',
       onPress={onPress}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
+      <Nameplate url={nameplateUrl} fade={colors.bgPrimary} />
       <View>
         {icon ? (
           <View style={styles.iconCircle}>
             <Ionicons name={icon} size={22} color={colors.white} />
           </View>
         ) : (
-          <Avatar name={title} uri={avatarUri} size={40} />
+          <Avatar name={title} uri={avatarUri} size={40} decorationUrl={decorationUrl} />
         )}
         {presence !== 'none' ? (
           <View style={styles.dot}>
@@ -57,7 +63,7 @@ export function ConversationRow({ title, subtitle, avatarUri, presence = 'none',
 }
 
 const styles = StyleSheet.create({
-  row: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radius.md },
+  row: { minHeight: 56, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radius.md },
   pressed: { backgroundColor: colors.bgAccent },
   iconCircle: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.bgAccent, alignItems: 'center', justifyContent: 'center' },
   dot: { position: 'absolute', right: -4, bottom: -4 },

@@ -61,3 +61,19 @@ describe('GroupInfoSheet', () => {
     expect(onLeft).toHaveBeenCalled()
   })
 })
+
+describe('GroupInfoSheet: faixa e moldura (#482)', () => {
+  it('cada membro do grupo mostra a faixa atrás da linha e a moldura no avatar', async () => {
+    useConversationsStore.setState({
+      conversations: [
+        { id: 'g1', type: 'group', name: 'Turma', owner_id: 'me', members: [person('me', 'Eu'), { ...person('u1', 'Ana'), nameplate_url: '/api/profile-media/f', avatar_decoration_url: '/api/profile-media/d' }], unread_count: 0, created_at: '', updated_at: '' }
+      ],
+      load: mockReload,
+      loadFriends: jest.fn(() => Promise.resolve())
+    })
+    await render(<GroupInfoSheet conversationId="g1" onClose={jest.fn()} onLeft={jest.fn()} />)
+    expect(screen.getByText('Ana')).toBeOnTheScreen()
+    expect(screen.getByTestId('nameplate-image', { includeHiddenElements: true })).toBeTruthy()
+    expect(screen.getByTestId('avatar-decoration', { includeHiddenElements: true })).toBeTruthy()
+  })
+})

@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { colors, fontSize, MIN_TOUCH, spacing } from '../../../shared/theme/tokens'
+import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
 import { Avatar } from '../../../shared/ui/Avatar'
+import { Nameplate } from '../../../shared/ui/Nameplate'
 import { Button } from '../../../shared/ui/Button'
 import { ConfirmSheet } from '../../../shared/ui/ConfirmSheet'
 import { IconButton } from '../../../shared/ui/IconButton'
@@ -32,7 +33,8 @@ const attempt = (action: () => Promise<unknown>, message: string) => (): Promise
 function MemberRow({ member, owner, onRemove }: { member: ConversationPerson; owner: boolean; onRemove?: () => void }) {
   return (
     <View style={styles.member}>
-      <Avatar name={member.display_name} uri={member.avatar_url} size={32} />
+      <Nameplate url={member.nameplate_url} fade={colors.bgFloating} />
+      <Avatar name={member.display_name} uri={member.avatar_url} size={32} decorationUrl={member.avatar_decoration_url} />
       <Text style={styles.name} numberOfLines={1}>
         {member.display_name}
       </Text>
@@ -97,7 +99,7 @@ export function GroupInfoSheet({ conversationId, onClose, onLeft }: GroupInfoShe
 const styles = StyleSheet.create({
   rename: { gap: spacing.sm },
   section: { color: colors.textMuted, fontSize: fontSize.xs, fontWeight: '700', textTransform: 'uppercase' },
-  member: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: MIN_TOUCH },
+  member: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: MIN_TOUCH, overflow: 'hidden', borderRadius: radius.md },
   name: { flex: 1, color: colors.textStrong, fontSize: fontSize.md },
   owner: { color: colors.yellow, fontSize: fontSize.xs, fontWeight: '700' }
 })

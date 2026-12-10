@@ -69,7 +69,7 @@ export function ParticipantTile({ user, speaking, voice, live = false, onWatch, 
     >
       <SpeakingRing active={talking} />
       {video ? <View style={styles.video}>{video}</View> : null}
-      {video ? null : user.is_bot ? <MaestroAvatar size={avatarSize} /> : <CallAvatar name={user.display_name} uri={user.avatar_url} size={avatarSize} speaking={callAvatarAnimate({ speaking: talking })} />}
+      {video ? null : user.is_bot ? <MaestroAvatar size={avatarSize} /> : <CallAvatar name={user.display_name} uri={user.avatar_url} size={avatarSize} speaking={callAvatarAnimate({ speaking: talking })} decorationUrl={user.avatar_decoration_url} />}
       <View style={styles.nameBadge}>
         {off ? <Ionicons name={OFF_ICON[state] ?? 'volume-mute'} size={14} color={colors.textDanger} /> : null}
         <Text style={styles.name} numberOfLines={1}>

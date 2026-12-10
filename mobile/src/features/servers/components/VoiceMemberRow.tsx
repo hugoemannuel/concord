@@ -17,7 +17,7 @@ export function VoiceMemberRow({ member }: { member: VoiceRosterMember }) {
   const icon = voiceIcon(member)
   return (
     <View accessible accessibilityLabel={icon ? `${member.display_name}, ${icon.label}` : member.display_name} style={styles.row}>
-      <Avatar name={member.display_name} uri={member.avatar_url} size={24} />
+      <Avatar name={member.display_name} uri={member.avatar_url} size={24} decorationUrl={member.avatar_decoration_url} />
       <Text style={styles.name} numberOfLines={1}>
         {member.display_name}
       </Text>

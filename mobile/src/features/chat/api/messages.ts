@@ -1,7 +1,8 @@
 import { request } from '../../../shared/api/client'
+import type { CosmeticLook } from '../../../shared/lib/cosmetics'
 
 // Porte enxuto do api/messages do desktop: só o que o chat de texto usa nesta fatia.
-export interface MessageAuthor {
+export interface MessageAuthor extends CosmeticLook {
   id: string
   username: string
   display_name: string

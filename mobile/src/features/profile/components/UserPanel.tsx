@@ -19,7 +19,7 @@ export function UserPanel({ onOpenSettings, onOpenProfile }: UserPanelProps) {
     <View style={styles.panel}>
       {user ? (
         <Who name={user.display_name} onPress={onOpenProfile ? () => onOpenProfile(user.id) : undefined}>
-          <Avatar name={user.display_name} uri={user.avatar_url} size={36} animated />
+          <Avatar name={user.display_name} uri={user.avatar_url} size={36} animated decorationUrl={user.avatar_decoration_url} />
           <View style={styles.names}>
             <Text style={styles.name} numberOfLines={1}>
               {user.display_name}
