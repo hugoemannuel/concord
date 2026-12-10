@@ -19,7 +19,7 @@ novidade. Por isso: vem **ativado por padrão** para todos, quem administra pode
 
 1. Aba **Servidores** na tela Rank global (desktop, web e app Android).
 2. Opção **"Mostrar nome e ícone no rank global"** nas configurações do
-   servidor (Visão geral), ligada por padrão; muda quem é dono ou tem
+   servidor (seção nova "Rank global"), ligada por padrão; muda quem é dono ou tem
    **Gerenciar servidor**.
 3. **Modal de anúncio** que abre uma vez para cada pessoa depois de atualizar,
    com o aviso em destaque.
@@ -75,42 +75,30 @@ Escolha do usuário: opção 1, e um sistema de anúncios genérico para reaprov
 **Migration `000242_server_ranking_visibility`**: `ALTER TABLE servers ADD
 COLUMN show_in_ranking boolean NOT NULL DEFAULT true` (down remove a coluna).
 
-**Rank** — arquivos novos em `internal/serverlevel/` (o pacote dono de
-`server_levels`), no molde de `internal/level/ranking*.go`:
+**Pacote novo `internal/serverranking`** (rank + opção de visibilidade), ligado
+em `cmd/wire_server_ranking.go`. Não toca `internal/server` (o
+`repository.go` dele tem 503 linhas) nem `internal/serverlevel`: só lê
+`server_levels` e usa `serverlevel.FromXP` para o nível.
 
-- `ranking.go` (serviço + cache de 60 s do top 100), `ranking_repository.go`,
-  `ranking_privacy.go` (censura por quem pede), `ranking_handler.go`, testes.
-- Entra no rank: servidor com `xp > 0`. Ordem: `xp DESC, updated_at ASC, id ASC`
-  (mesma lógica de desempate do rank de pessoas).
-- Linha (`ServerRankingEntry`): `position`, `server_id`, `name`, `icon_url`,
-  `hidden`, `is_member`, `member_count`, `level`, `xp`.
+- `ranking.go` (serviço + cache de 60 s do top 100), `repository.go`,
+  `privacy.go` (censura por quem pede), `handler.go`, `routes.go`, testes.
+- Entra no rank: servidor com `xp > 0`. Ordem: `xp DESC, updated_at ASC,
+  server_id ASC` (mesmo desempate do rank de pessoas).
+- Linha (`Entry`): `position`, `server_id`, `name`, `icon_url`, `hidden`,
+  `is_member`, `member_count` (membros que não são bot), `level`, `xp`.
 - **Censura** (depois do cache, numa consulta de membros para os ids da
-  página): servidor com `show_in_ranking = false` e quem pede **não é membro**
-  → `hidden = true`, `name = ""`, `icon_url = null`, **`server_id = ""`** (o id
-  não serve de atalho). Membro vê normal, com `hidden = false` e um selo de
-  "oculto para quem é de fora" opcional no app (`show_in_ranking` não vai na
-  linha; o app usa `is_member`).
+  página): `show_in_ranking = false` e quem pede **não é membro** →
+  `hidden = true`, `name = ""`, `icon_url = null`, `server_id = ""`. Membro vê
+  normal.
 - **Meus servidores** (`mine`): posição de cada servidor de que quem pede é
-  membro e que entra no rank, numa consulta com `RANK()`/contagem como `RankOf`.
-  Lista vazia se nenhum.
-- Rota: `GET /server-ranking?limit=100` (auth). Não usar `/servers/ranking`:
-  evita disputar com `/servers/:id`. Registrada em `serverlevel/routes.go`;
-  ligação em `cmd/wire_*.go` onde o `serverlevel` já é ligado.
-- Resposta: `{ "entries": [...], "mine": [{ "server_id", "name", "icon_url",
-  "position", "level", "xp" }] }`.
-
-**Opção de visibilidade** — no domínio `server`:
-
-- `Server` ganha `ShowInRanking bool json:"show_in_ranking"` (campo aditivo; o
-  repositório lê e escreve a coluna).
-- `PUT /servers/:id/ranking-visibility` `{ "show": bool }`, protegido por
-  `requireManageServer` (dono passa por ela). Arquivo novo
-  `ranking_visibility_handler.go` para não engordar `settings_handler.go`.
-- Registra no registro de auditoria como as outras configurações, e emite o
-  evento de atualização de servidor que o app já escuta, para a tela aberta
-  refletir.
-- O cache do rank pode demorar até 60 s para refletir a troca: aceito (a censura
-  usa o valor do cache; anotar no código).
+  membro e que entra no rank (lista vazia se nenhum).
+- `GET /server-ranking?limit=100` → `{ "entries": [...], "mine": [{ "server_id",
+  "name", "icon_url", "position", "level", "xp" }] }`.
+- `GET /servers/:id/ranking-visibility` (membro) → `{ "show": bool }`.
+- `PUT /servers/:id/ranking-visibility` `{ "show": bool }` (Gerenciar servidor;
+  o dono tem todas) → `{ "show": bool }`; grava no registro de auditoria
+  (`server.update`, campo `show_in_ranking`) quando muda.
+- A troca pode levar até 60 s para aparecer no rank (cache): aceito.
 
 ### Desktop e web (PR 1)
 
@@ -130,10 +118,10 @@ COLUMN show_in_ranking boolean NOT NULL DEFAULT true` (down remove a coluna).
 - Vazio: "Nenhum servidor no rank ainda." Erro e carregando: mesmos padrões da
   aba Pessoas.
 
-**Configurações do servidor**: componente novo
-`features/servers/components/settings/RankingVisibilitySetting.tsx` (switch +
-prévia de como quem é de fora vê), colocado na Visão geral. Só aparece
-habilitado para quem tem Gerenciar servidor; para os outros, não aparece.
+**Configurações do servidor**: seção nova **"Rank global"** (id `ranking`,
+Gerenciar servidor) na navegação das configurações, com o componente
+`features/serverranking/components/RankingVisibilitySection.tsx` (switch +
+prévia de como quem é de fora vê). A seção "Perfil do servidor" não muda.
 
 **Anúncios** (feature nova `features/announcements/`):
 
@@ -168,8 +156,8 @@ Depende do backend do PR 1 no ar (ou na mesma base de teste).
 - `src/features/ranking/`: abas Pessoas | Servidores no `RankingScreen`, arquivos
   novos para api/store/lib/componentes de servidor, no mesmo espírito do
   desktop (lógica pura portada por cópia adaptada, ADR 0021).
-- `src/features/servers/components/settings/`: `RankingVisibilitySetting` na
-  `OverviewSection`.
+- `src/features/servers/`: seção "Rank global" (`ranking`) na lista do app,
+  com `src/features/serverranking/components/RankingVisibilitySection.tsx`.
 - `src/features/announcements/`: mesma lista, mesma função pura, "vistos"
   guardados no armazenamento que o app já usa para preferências
   (`expo-secure-store`, como os stores de voz/soundboard). O anúncio abre como
@@ -187,15 +175,16 @@ Depende do backend do PR 1 no ar (ou na mesma base de teste).
 - Destaque: "**Já vem ativado em todos os servidores, com nome e ícone
   visíveis.** Administra um servidor e prefere esconder? É só desativar nas
   configurações dele. O servidor continua no rank, mas aparece como **Servidor
-  oculto**." + "Configurações do servidor › Visão geral › Rank global"
+  oculto**." + "Configurações do servidor › Rank global"
 - Botões: "Ver o rank", "Entendi". Sem botão de abrir configurações (quem tem
   vários servidores não teria como escolher).
 - Configuração: "Mostrar nome e ícone no rank global" + "O servidor sempre
   entra no rank pelo nível. Com esta opção desligada, quem não é membro vê o
   servidor como Servidor oculto, sem nome nem ícone. Os membros continuam vendo
   normal."
-- O caminho citado no texto precisa bater com o nome real da seção no app; se
-  a seção não se chamar "Visão geral", ajustar o texto (e avisar).
+- O caminho do texto mudou de "› Visão geral › Rank global" para "› Rank global"
+  (a seção é nova; "Visão geral" não existe, a de perfil se chama "Perfil do
+  servidor").
 
 ## Testes que importam
 
@@ -216,12 +205,12 @@ Depende do backend do PR 1 no ar (ou na mesma base de teste).
 
 ## Calls que fiz (conferir)
 
-- Rank fica em `internal/serverlevel` e não num pacote novo.
+- Rank e opção num pacote novo `internal/serverranking` (nada muda em `server` e `serverlevel`).
 - Rota `GET /server-ranking` (não `/servers/ranking`).
 - `server_id` também vai vazio para o oculto visto de fora.
 - Anúncio aparece também para conta nova, não só para quem atualizou.
 - Até 60 s para a troca de visibilidade aparecer no rank (cache).
-- Configuração não aparece para quem não pode mudá-la.
+- Opção numa seção própria "Rank global", que só aparece para quem pode mudá-la.
 
 ## Fica para quem implementar
 
