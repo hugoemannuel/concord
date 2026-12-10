@@ -97,7 +97,9 @@ func (s *Service) Refresh(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("último sorteado: %w", err)
 	}
-	if last == nil || !last.EndsAt.After(now) {
+	// O próximo é sorteado assim que o último começa: durante um evento já
+	// existe o seguinte para mostrar.
+	if last == nil || !last.StartsAt.After(now) {
 		if _, err := s.store.Insert(ctx, Draw(s.rng, nextEarliest(now, last), s.loc)); err != nil {
 			return fmt.Errorf("gravar sorteio: %w", err)
 		}
@@ -145,22 +147,32 @@ func (s *Service) Multiplier(now time.Time) int {
 	return 100
 }
 
-// Active: o evento ativo agora (o futuro sorteado nunca sai daqui).
+// Active: o evento ativo agora e o próximo.
 func (s *Service) Active() ActiveView {
-	if e, ok := s.current(s.now()); ok {
-		return ActiveView{Active: &e}
+	now := s.now()
+	var view ActiveView
+	if e, ok := s.current(now); ok {
+		view.Active = &e
 	}
-	return ActiveView{}
+	if e, ok := s.next(now); ok {
+		view.Next = &e
+	}
+	return view
 }
 
-// announce avisa todo mundo quando o evento valendo muda. O primeiro depois
-// do boot só registra: quem reconecta busca pelo GET.
+// eventKey identifica o evento nos avisos ("" = nenhum).
+func eventKey(e *Event) string {
+	if e == nil {
+		return ""
+	}
+	return fmt.Sprintf("%s@%d", e.Kind, e.StartsAt.Unix())
+}
+
+// announce avisa todo mundo quando o evento valendo ou o próximo muda. O
+// primeiro depois do boot só registra: quem reconecta busca pelo GET.
 func (s *Service) announce() {
 	view := s.Active()
-	key := ""
-	if view.Active != nil {
-		key = fmt.Sprintf("%s@%d", view.Active.Kind, view.Active.StartsAt.Unix())
-	}
+	key := eventKey(view.Active) + "|" + eventKey(view.Next)
 	s.mu.Lock()
 	changed := s.primed && key != s.announced
 	s.announced, s.primed = key, true

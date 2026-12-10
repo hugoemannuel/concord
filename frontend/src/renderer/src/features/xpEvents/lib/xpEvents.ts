@@ -61,10 +61,21 @@ export function startToastText(event: XpEvent): string {
   return `${xpEventName(event)} começou: ${multiplierLabel(event.percent)} XP nas salas de voz`
 }
 
-/** O evento do corpo `{ active }` (GET e WS `xp:event`); inválido vira null. */
-export function parseXpEventView(body: unknown): XpEvent | null {
-  const active = (body as { active?: Partial<XpEvent> } | null)?.active
-  if (!active || !(active.kind && Object.hasOwn(NAMES, active.kind))) return null
-  if (typeof active.percent !== 'number' || !active.starts_at || !active.ends_at) return null
-  return active as XpEvent
+/** O corpo do GET e do WS `xp:event`: o evento valendo e o próximo (null = nenhum). */
+export interface XpEventView {
+  active: XpEvent | null
+  next: XpEvent | null
+}
+
+/** Um evento do servidor; inválido vira null. */
+function parseXpEvent(raw: Partial<XpEvent> | null | undefined): XpEvent | null {
+  if (!raw || !(raw.kind && Object.hasOwn(NAMES, raw.kind))) return null
+  if (typeof raw.percent !== 'number' || !raw.starts_at || !raw.ends_at) return null
+  return raw as XpEvent
+}
+
+/** O corpo `{ active, next }` (GET e WS `xp:event`); o que for inválido vira null. */
+export function parseXpEventView(body: unknown): XpEventView {
+  const view = body as { active?: Partial<XpEvent>; next?: Partial<XpEvent> } | null
+  return { active: parseXpEvent(view?.active), next: parseXpEvent(view?.next) }
 }

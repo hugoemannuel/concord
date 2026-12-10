@@ -72,3 +72,18 @@ pelo GET, e o aviso (toast) não se repete a cada deploy.
 - Bugnet, "How to build a live ops calendar backend" (hora do servidor como
   autoridade): https://bugnet.io/blog/how-to-build-a-live-ops-calendar-backend
 - Algoritmo de Meeus/Jones/Butcher para a Páscoa: https://en.wikipedia.org/wiki/Date_of_Easter
+
+## Adendo (2026-12-10): o cliente vê o próximo
+
+O dono do produto quer que todo mundo saiba dia, hora e tipo do **próximo**
+evento, para se organizar e estar na call. Muda o "cliente sabe só do ativo":
+
+- `GET /api/xp-events/active` e o WS `xp:event` passam a mandar
+  `{ active, next }`. `next` é o que começa primeiro depois de agora, entre o
+  sorteado agendado e o próximo feriado; nunca a lista dos futuros.
+- O próximo sorteado é sorteado assim que o último **começa** (antes: quando
+  acabava), para existir um próximo durante o evento. A regra de intervalo não
+  muda.
+- O `xp:event` sai também quando só o `next` muda; o toast de início continua
+  só quando o ativo muda.
+- O Evento Surpresa aparece com tipo e horário como os outros (decisão do dono).

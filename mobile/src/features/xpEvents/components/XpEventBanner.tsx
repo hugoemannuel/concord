@@ -1,20 +1,12 @@
 import { Ionicons } from '@expo/vector-icons'
-import type { ComponentProps } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
 import { useNow } from '../../disappearing/hooks/useNow'
 import { useXpEventSync } from '../hooks/useXpEventSync'
-import { formatRemaining, isLive, multiplierLabel, xpEventName, type XpEvent, type XpEventKind } from '../lib/xpEvents'
+import { formatRemaining, isLive, multiplierLabel, xpEventName, type XpEvent } from '../lib/xpEvents'
 import { useXpEventStore } from '../store/xpEventStore'
-
-const ICONS: Record<XpEventKind, ComponentProps<typeof Ionicons>['name']> = {
-  weekend: 'flame',
-  happy_hour: 'flash',
-  madrugada: 'moon',
-  feriado: 'flag',
-  surpresa: 'dice',
-  maratona: 'trophy'
-}
+import { XP_EVENT_ICONS } from './xpEventIcons'
+import { XpNextEventBanner } from './XpNextEventBanner'
 
 /** Ícone, nome, multiplicador e quanto falta; no celular estreito o nome encolhe e o resto fica inteiro. */
 function BannerView({ event, now }: { event: XpEvent; now: number }) {
@@ -23,7 +15,7 @@ function BannerView({ event, now }: { event: XpEvent; now: number }) {
   const remaining = formatRemaining(Date.parse(event.ends_at) - now)
   return (
     <View accessible accessibilityLabel={`Evento de XP ativo: ${name}, ${multiplier}, termina em ${remaining}`} style={styles.banner}>
-      <Ionicons name={ICONS[event.kind]} size={16} color={colors.textBrand} />
+      <Ionicons name={XP_EVENT_ICONS[event.kind]} size={16} color={colors.textBrand} />
       <Text numberOfLines={1} style={styles.name}>
         {name}
       </Text>
@@ -34,17 +26,24 @@ function BannerView({ event, now }: { event: XpEvent; now: number }) {
   )
 }
 
-/** A contagem anda de segundo em segundo; acabou o tempo, a faixa some (mesmo antes do aviso de fim). */
-function LiveBanner({ event }: { event: XpEvent }) {
+/**
+ * Anda de segundo em segundo: evento valendo mostra a faixa com a contagem; senão, o próximo.
+ * O próximo que começa vira a faixa do ativo sozinho (o aviso ao vivo só confirma).
+ */
+function BannerSwitch({ active, next }: { active: XpEvent | null; next: XpEvent | null }) {
   const now = useNow(1000)
-  return isLive(event, now) ? <BannerView event={event} now={now} /> : null
+  const live = [active, next].find((e): e is XpEvent => isLive(e, now))
+  if (live) return <BannerView event={live} now={now} />
+  if (next && now < Date.parse(next.starts_at)) return <XpNextEventBanner event={next} />
+  return null
 }
 
-/** Faixa do evento de XP (Double XP) no topo do app enquanto ele vale, como no desktop. */
+/** Faixa do evento de XP no topo do app: o que vale agora ou, sem ele, o próximo, como no desktop. */
 export function XpEventBanner() {
   useXpEventSync()
   const active = useXpEventStore((s) => s.active)
-  return active ? <LiveBanner event={active} /> : null
+  const next = useXpEventStore((s) => s.next)
+  return active || next ? <BannerSwitch active={active} next={next} /> : null
 }
 
 const styles = StyleSheet.create({
