@@ -3,6 +3,7 @@ import { drawRealFlames } from './flames.js'
 import { drawEnergy } from './energy.js'
 import { drawElementsNature } from './elements_nature.js'
 import { drawCute } from './cute.js'
+import { drawDocuraEncanto } from './sweet_glam.js'
 import { drawAnime } from './anime.js'
 import { drawFantasy } from './fantasy.js'
 import { drawJapan } from './japan.js'
@@ -13,6 +14,7 @@ import { drawElosBrasoes } from './crests_orders.js'
 const DRAW_BY_CATEGORY = {
   energia: drawEnergy,
   fofo: drawCute,
+  docura_encanto: drawDocuraEncanto,
   cyberpunk: drawCyberpunk,
   fantasia: drawFantasy,
   sombrio: drawDark,

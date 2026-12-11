@@ -1,5 +1,5 @@
 /**
- * Catálogo dos 216 presets de moldura (177 animadas + 39 estáticas),
+ * Catálogo dos 242 presets de moldura (203 animadas + 39 estáticas),
  * sincronizado 1:1 com backend/internal/cosmetics/decorations.go
  * e frontend/src/renderer/src/features/profile/lib/decorationPresets.ts.
  */
@@ -74,6 +74,34 @@ export const PRESETS = [
   { id: 'urso_polar', name: 'Urso Polar', category: 'fofo', animated: false, motif: 'polar_bear', colors: ['#f8fafc', '#bae6fd', '#38bdf8'] },
   { id: 'cachorrinho', name: 'Cachorrinho', category: 'fofo', animated: false, motif: 'puppy', colors: ['#d97706', '#fef3c7', '#ef4444'] },
   { id: 'pato_nuvem', name: 'Pato na Nuvem', category: 'fofo', animated: false, motif: 'duck_cloud', colors: ['#fde047', '#f97316', '#f8fafc'] },
+  { id: 'abelhinha_mel', name: 'Abelinha', category: 'fofo', animated: true, motif: 'cute_bee', colors: ['#facc15', '#18181b', '#fef08a'] },
+  { id: 'joaninha_jardim', name: 'Joaninha', category: 'fofo', animated: true, motif: 'cute_ladybug', colors: ['#ef4444', '#18181b', '#4ade80'] },
+  { id: 'ursinho_mel', name: 'Ursinho Mel', category: 'fofo', animated: true, motif: 'cute_honey_bear', colors: ['#d97706', '#fde68a', '#f59e0b'] },
+  { id: 'coelho_laco', name: 'Coelho com Laço', category: 'fofo', animated: true, motif: 'cute_bow_bunny', colors: ['#fdf2f8', '#f472b6', '#c4b5fd'] },
+  { id: 'gatinho_morango', name: 'Gatinho Morango', category: 'fofo', animated: true, motif: 'cute_berry_kitty', colors: ['#fbcfe8', '#f43f5e', '#4ade80'] },
+  { id: 'ovelhinha_nuvem', name: 'Ovelhinha Nuvem', category: 'fofo', animated: true, motif: 'cute_cloud_sheep', colors: ['#f8fafc', '#fbcfe8', '#bae6fd'] },
+
+  // 5. Doçura & Encanto (20: 20 animadas)
+  { id: 'hello_kitty_laco', name: 'Hello Kitty', category: 'docura_encanto', animated: true, motif: 'sanrio_kitty', colors: ['#ffffff', '#ef4444', '#f9a8d4'] },
+  { id: 'kuromi_capuz', name: 'Kuromi', category: 'docura_encanto', animated: true, motif: 'sanrio_kuromi', colors: ['#18181b', '#ec4899', '#a855f7'] },
+  { id: 'my_melody_touca', name: 'My Melody', category: 'docura_encanto', animated: true, motif: 'sanrio_melody', colors: ['#f9a8d4', '#ffffff', '#fde047'] },
+  { id: 'cinnamoroll_nuvem', name: 'Cinnamoroll', category: 'docura_encanto', animated: true, motif: 'sanrio_cinnamoroll', colors: ['#ffffff', '#7dd3fc', '#f9a8d4'] },
+  { id: 'pompompurin_boina', name: 'Pompompurin', category: 'docura_encanto', animated: true, motif: 'sanrio_purin', colors: ['#fde68a', '#78350f', '#fbbf24'] },
+  { id: 'pochacco_orelhas', name: 'Pochacco', category: 'docura_encanto', animated: true, motif: 'sanrio_pochacco', colors: ['#ffffff', '#18181b', '#ef4444'] },
+  { id: 'princesa_tiana', name: 'Princesa Tiana', category: 'docura_encanto', animated: true, motif: 'princess_tiana', colors: ['#4ade80', '#fde047', '#f0fdf4'] },
+  { id: 'princesa_rapunzel', name: 'Princesa Rapunzel', category: 'docura_encanto', animated: true, motif: 'princess_rapunzel', colors: ['#facc15', '#c084fc', '#f472b6'] },
+  { id: 'princesa_branca_neve', name: 'Branca de Neve', category: 'docura_encanto', animated: true, motif: 'princess_snowwhite', colors: ['#ef4444', '#2563eb', '#facc15'] },
+  { id: 'princesa_ariel', name: 'Ariel', category: 'docura_encanto', animated: true, motif: 'princess_ariel', colors: ['#2dd4bf', '#c084fc', '#fb7185'] },
+  { id: 'princesa_bela', name: 'Bela', category: 'docura_encanto', animated: true, motif: 'princess_belle', colors: ['#facc15', '#e11d48', '#fef08a'] },
+  { id: 'barbie_glam', name: 'Barbie Glam', category: 'docura_encanto', animated: true, motif: 'glam_barbie', colors: ['#ec4899', '#f9a8d4', '#ffffff'] },
+  { id: 'laco_coquette', name: 'Laço Coquette', category: 'docura_encanto', animated: true, motif: 'glam_coquette', colors: ['#fbcfe8', '#f472b6', '#fff1f2'] },
+  { id: 'morango_doce', name: 'Morango Doce', category: 'docura_encanto', animated: true, motif: 'glam_strawberry', colors: ['#f43f5e', '#4ade80', '#fff1f2'] },
+  { id: 'algodao_doce', name: 'Algodão-Doce', category: 'docura_encanto', animated: true, motif: 'glam_cotton_candy', colors: ['#f9a8d4', '#93c5fd', '#fef08a'] },
+  { id: 'coracao_cristal', name: 'Coração Cristal', category: 'docura_encanto', animated: true, motif: 'glam_crystal_heart', colors: ['#f472b6', '#fbcfe8', '#e0f2fe'] },
+  { id: 'perolas_laco', name: 'Pérolas & Laço', category: 'docura_encanto', animated: true, motif: 'glam_pearls_bow', colors: ['#fff7ed', '#f9a8d4', '#fbbf24'] },
+  { id: 'coelho_gloss_preto', name: 'Orelhas Coelho Pretas', category: 'docura_encanto', animated: true, motif: 'glam_gloss_bunny', colors: ['#18181b', '#3f3f46', '#ffffff'] },
+  { id: 'coelho_gloss_rosa', name: 'Orelhas Coelho Rosas', category: 'docura_encanto', animated: true, motif: 'glam_gloss_bunny', colors: ['#ec4899', '#f9a8d4', '#ffffff'] },
+  { id: 'coelho_gloss_branco', name: 'Orelhas Coelho Brancas', category: 'docura_encanto', animated: true, motif: 'glam_gloss_bunny', colors: ['#f8fafc', '#cbd5e1', '#ffffff'] },
 
   // 5. Cyberpunk & Tech (12: 9 animadas, 3 estáticas)
   { id: 'hud_neon_rosa', name: 'HUD Neon Rosa', category: 'cyberpunk', animated: true, motif: 'cyber_hud', colors: ['#ec4899', '#38bdf8', '#a855f7'] },
