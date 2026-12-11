@@ -110,7 +110,7 @@ func TestSetDecorationPresetAndDelete(t *testing.T) {
 		t.Errorf("json inválido: status %d", rec.Code)
 	}
 	v := decodeSelf(t, env.do(t, http.MethodPut, "/api/users/me/decoration", []byte(`{"preset_id":"fumaca_neon"}`), "application/json"))
-	if val(v.AvatarDecorationID) != "fumaca_neon" || val(v.AvatarDecorationURL) != "/api/decorations/a_fumaca_neon?v=3" {
+	if val(v.AvatarDecorationID) != "fumaca_neon" || val(v.AvatarDecorationURL) != "/api/decorations/a_fumaca_neon?v=4" {
 		t.Errorf("moldura = id=%s url=%s", val(v.AvatarDecorationID), val(v.AvatarDecorationURL))
 	}
 	last := env.events.published[len(env.events.published)-1]
@@ -122,7 +122,7 @@ func TestSetDecorationPresetAndDelete(t *testing.T) {
 		t.Errorf("moldura não saiu: %s", val(off.AvatarDecorationURL))
 	}
 	vStatic := decodeSelf(t, env.do(t, http.MethodPut, "/api/users/me/decoration", []byte(`{"preset_id":"anel_dourado"}`), "application/json"))
-	if val(vStatic.AvatarDecorationURL) != "/api/decorations/anel_dourado?v=3" {
+	if val(vStatic.AvatarDecorationURL) != "/api/decorations/anel_dourado?v=4" {
 		t.Errorf("estática = %s", val(vStatic.AvatarDecorationURL))
 	}
 	cleared := decodeSelf(t, env.do(t, http.MethodPut, "/api/users/me/decoration", []byte(`{"preset_id":""}`), "application/json"))

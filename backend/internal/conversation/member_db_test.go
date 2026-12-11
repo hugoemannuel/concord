@@ -95,7 +95,7 @@ func checkLook(t *testing.T, m OtherUser, styled bool) {
 	t.Helper()
 	raw, _ := json.Marshal(m)
 	has := strings.Contains(string(raw), `"nameplate_url":"/api/profile-media/n"`) &&
-		strings.Contains(string(raw), `"avatar_decoration_url":"/api/decorations/a_fumaca_neon?v=3"`)
+		strings.Contains(string(raw), `"avatar_decoration_url":"/api/decorations/a_fumaca_neon?v=4"`)
 	none := !strings.Contains(string(raw), "nameplate_url") && !strings.Contains(string(raw), "avatar_decoration_url")
 	if (styled && !has) || (!styled && !none) {
 		t.Errorf("membro %s (com faixa: %v): %s", m.ID, styled, raw)

@@ -77,7 +77,7 @@ func TestRankingRepositoryDB(t *testing.T) {
 	if got[0].NameplateURL == nil || *got[0].NameplateURL != "https://ex.com/faixa.png" {
 		t.Errorf("faixa = %v", got[0].NameplateURL)
 	}
-	if got[0].AvatarDecorationURL == nil || *got[0].AvatarDecorationURL != "/api/decorations/a_fumaca_neon?v=3" {
+	if got[0].AvatarDecorationURL == nil || *got[0].AvatarDecorationURL != "/api/decorations/a_fumaca_neon?v=4" {
 		t.Errorf("moldura = %v", got[0].AvatarDecorationURL)
 	}
 	if got[1].NameplateURL != nil || got[1].AvatarDecorationURL != nil {
