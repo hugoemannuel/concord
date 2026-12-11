@@ -1,7 +1,9 @@
+import { Ionicons } from '@expo/vector-icons'
 import { StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
 import { Avatar } from '../../../shared/ui/Avatar'
-import type { ApoioView } from '../api/apoio'
+import { HIDDEN_PERSON_NAME } from '../../rankprivacy/lib/rankPrivacy'
+import type { ApoioRankEntry, ApoioView } from '../api/apoio'
 import { deadlineLabel, formatBRL, positionLabel } from '../lib/apoio'
 
 /** Fechada, quem apoiou e ficou fora do top 10 não tem posição: é agradecido. */
@@ -21,6 +23,26 @@ function MyLine({ view }: { view: ApoioView }) {
   )
 }
 
+/** Uma linha do top 10; a Pessoa oculta fica só com a posição. */
+function Row({ e }: { e: ApoioRankEntry }) {
+  const name = e.hidden ? HIDDEN_PERSON_NAME : e.display_name || e.username
+  return (
+    <View accessible accessibilityLabel={`${e.position}º, ${name}`} style={styles.row}>
+      <Text style={styles.position}>{e.position}</Text>
+      {e.hidden ? (
+        <View style={styles.hiddenAvatar}>
+          <Ionicons name="eye-off-outline" size={14} color={colors.textMuted} />
+        </View>
+      ) : (
+        <Avatar name={name} uri={e.avatar_url || null} size={28} />
+      )}
+      <Text style={[styles.name, e.hidden && styles.hiddenName]} numberOfLines={1}>
+        {name}
+      </Text>
+    </View>
+  )
+}
+
 /** O top 10 (só nomes e posições) e a linha de quem vê, com a própria soma. */
 export function ApoioRanking({ view }: { view: ApoioView }) {
   return (
@@ -29,18 +51,9 @@ export function ApoioRanking({ view }: { view: ApoioView }) {
         Top 10 · ganham a badge Coração da Salinha
       </Text>
       {view.closed ? <Text style={styles.normal}>A campanha fechou. Estes são os 10 que ganharam a badge Coração da Salinha.</Text> : null}
-      {view.top.map((e) => {
-        const name = e.display_name || e.username
-        return (
-          <View key={e.user_id} accessible accessibilityLabel={`${e.position}º, ${name}`} style={styles.row}>
-            <Text style={styles.position}>{e.position}</Text>
-            <Avatar name={name} uri={e.avatar_url || null} size={28} />
-            <Text style={styles.name} numberOfLines={1}>
-              {name}
-            </Text>
-          </View>
-        )
-      })}
+      {view.top.map((e) => (
+        <Row key={e.position} e={e} />
+      ))}
       <MyLine view={view} />
       {view.open && view.ends_at ? (
         <Text style={styles.small}>Fecha em {deadlineLabel(view.ends_at)}. Quem estiver no top 10 nessa hora ganha a badge para sempre.</Text>
@@ -56,6 +69,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.sm, paddingVertical: 6 },
   position: { width: 24, textAlign: 'right', color: colors.yellow, fontSize: fontSize.sm, fontWeight: '700' },
   name: { flex: 1, color: colors.textStrong, fontSize: fontSize.sm, fontWeight: '500' },
+  hiddenName: { color: colors.textSecondary, fontStyle: 'italic' },
+  hiddenAvatar: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bgAccent },
   mine: { gap: spacing.xs, borderRadius: radius.md, borderWidth: 1, borderStyle: 'dashed', borderColor: 'rgba(240,178,50,0.5)', backgroundColor: 'rgba(240,178,50,0.1)', paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   mineLabel: { color: colors.textStrong, fontSize: fontSize.sm, fontWeight: '600' },
   muted: { color: colors.textMuted, fontSize: fontSize.sm },

@@ -88,6 +88,13 @@ describe('passo do valor', () => {
 })
 
 describe('ranking', () => {
+  it('Pessoa oculta: só a posição, sem nome', async () => {
+    const top = [{ user_id: '', username: '', display_name: '', avatar_url: '', position: 1, hidden: true }]
+    await step({ view: { ...view, top } })
+    expect(screen.getByLabelText('1º, Pessoa oculta')).toBeOnTheScreen()
+    expect(screen.getByText('Pessoa oculta')).toBeOnTheScreen()
+  })
+
   it('lista posição e nome, sem valor de ninguém além do meu', async () => {
     await step()
     expect(screen.getByText('Top 10 · ganham a badge Coração da Salinha')).toBeOnTheScreen()
