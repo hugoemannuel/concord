@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useServerStore } from '../../servers/store/serverStore'
 import { useCallStore } from '../../call/store/callStore'
 import { prefersReducedMotion, runScene } from '../../levels/lib/sceneRunner'
+import { levelUpIdentity } from '../lib/levelUpIdentity'
 import { serverLevelScene } from '../lib/serverLevelScene'
 import { buildServerScene, serverSceneLayout } from '../lib/serverSceneCanvas'
 import { useServerLevelUpStore } from '../store/serverLevelUpStore'
@@ -67,12 +68,13 @@ function ServerLevelUpOverlay(): React.JSX.Element | null {
 
   if (!current || !scene || !size) return null
   const { cy, icon } = serverSceneLayout(size.w, size.h)
+  const { name, iconUrl } = levelUpIdentity(current, server)
 
   return (
     <div
       key={current.key}
       role="status"
-      aria-label={`${server?.name ?? 'O servidor'} subiu para o nível ${scene.level}`}
+      aria-label={`${name} subiu para o nível ${scene.level}`}
       data-server-scene={scene.milestone ?? scene.band}
       className={`level-anim pointer-events-none fixed inset-0 z-40 overflow-hidden ${reduced ? 'level-fade' : ''}`}
       style={
@@ -96,8 +98,8 @@ function ServerLevelUpOverlay(): React.JSX.Element | null {
           <ServerLevelUpView
             scene={scene}
             previous={current.previous}
-            serverName={server?.name ?? 'Servidor'}
-            iconUrl={server?.icon_url}
+            serverName={name}
+            iconUrl={iconUrl}
             icon={icon}
             reduced={reduced}
           />

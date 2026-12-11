@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { ServerRankingEntry } from '../api/serverRanking'
 import {
   SERVER_RANKING_PATH,
+  rankedLevelOf,
   mineText,
   nextTab,
   podiumOrder,
@@ -70,5 +71,15 @@ describe('linhas de servidor', () => {
 
   it('texto dos meus servidores', () => {
     expect(mineText({ server_id: 'a', name: 'Salinha', icon_url: null, position: 2, level: 9, xp: 5 })).toBe('Salinha · 2º')
+  })
+})
+
+describe('rankedLevelOf', () => {
+  const base = { position: 1, server_id: 's1', name: 'BH RX', icon_url: 'a.gif', hidden: false, is_member: false, member_count: 3, level: 10, xp: 9 }
+  it('visível: o que a animação precisa', () => {
+    expect(rankedLevelOf(base)).toEqual({ serverId: 's1', level: 10, name: 'BH RX', iconUrl: 'a.gif' })
+  })
+  it('oculto (sem id): nada', () => {
+    expect(rankedLevelOf({ ...base, hidden: true, server_id: '', name: '', icon_url: null })).toBeNull()
   })
 })

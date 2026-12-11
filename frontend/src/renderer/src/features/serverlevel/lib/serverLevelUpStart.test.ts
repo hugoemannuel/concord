@@ -20,6 +20,7 @@ import { REPLAY_COOLDOWN_MS } from '../../levels/lib/levelAttention'
 import {
   isViewingServer,
   offerServerLevelUp,
+  playServerLevelOf,
   replayServerLevelUp,
   watchServerLevelUps
 } from './serverLevelUpStart'
@@ -191,6 +192,24 @@ describe('quem vê a subida de nível do servidor', () => {
       expect(shown()).toBeNull()
       vi.advanceTimersByTime(1)
       expect(replayServerLevelUp('s1')).toBe(true)
+    })
+
+    it('pelo rank: toca o nível de um servidor em que você não está, com o nome e o ícone dele', () => {
+      expect(playServerLevelOf({ serverId: 'fora', level: 10, name: 'BH RX', iconUrl: 'a.gif' })).toBe(true)
+      expect(useServerLevelUpStore.getState().current).toMatchObject({
+        serverId: 'fora',
+        level: 10,
+        previous: 9,
+        name: 'BH RX',
+        iconUrl: 'a.gif'
+      })
+      expect(playSound).toHaveBeenCalledTimes(1)
+    })
+
+    it('pelo rank: divide o intervalo mínimo com o selo', () => {
+      progress('s1', 4)
+      expect(replayServerLevelUp('s1')).toBe(true)
+      expect(playServerLevelOf({ serverId: 'fora', level: 2, name: 'x', iconUrl: null })).toBe(false)
     })
   })
 })
