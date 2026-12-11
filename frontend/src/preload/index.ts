@@ -107,6 +107,13 @@ const api = {
     /** O H.265 de uma live chegou e não decodificou: a próxima abertura não o anuncia. */
     hevcDecodeFailed(): void {
       ipcRenderer.send('screen-share:hevc-decode-failed')
+    },
+    /** Windows (Issue #665): preferência salva e estado ativo nesta sessão para ocultar borda amarela. */
+    getHideBorder(): Promise<{ saved: boolean; active: boolean }> {
+      return ipcRenderer.invoke('screen-share:capture-border-get')
+    },
+    setHideBorder(enabled: boolean): Promise<boolean> {
+      return ipcRenderer.invoke('screen-share:capture-border-set', enabled)
     }
   },
   screenAudio: {

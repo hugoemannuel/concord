@@ -1,4 +1,5 @@
 import { request } from '../../../shared/api/client'
+import type { CosmeticLook } from '../../../shared/lib/cosmetics'
 import type { NameStyle } from '../../profile/lib/nameStyle'
 import type { Server } from './servers'
 
@@ -18,7 +19,7 @@ export interface Role {
   is_system?: boolean
 }
 
-export interface ServerMember {
+export interface ServerMember extends CosmeticLook {
   user_id: string
   role_ids?: string[]
   username?: string
@@ -28,6 +29,8 @@ export interface ServerMember {
   is_bot?: boolean
   /** Apelido neste servidor (ganha do nome de exibição). */
   nickname?: string | null
+  /** Quando entrou no servidor (o "Membro desde · neste servidor" do cartão). */
+  joined_at?: string
 }
 
 export interface ServerDetail {

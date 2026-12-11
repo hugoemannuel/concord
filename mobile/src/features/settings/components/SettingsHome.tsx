@@ -8,6 +8,7 @@ import { useAuthStore } from '../../auth/store/authStore'
 import { callController } from '../../call/lib/callRuntime'
 import { pushRegistration } from '../../notifications/lib/pushSession'
 import { groupedSections, type SettingsSectionId } from '../lib/settingsNav'
+import { useHiddenSections } from '../hooks/useHiddenSections'
 
 interface SettingsHomeProps {
   onBack: () => void
@@ -21,6 +22,7 @@ interface SettingsHomeProps {
 
 /** Tela de Configurações no celular: a lista de seções (uma abre por vez) e o botão Sair. */
 export function SettingsHome({ onBack, onOpenSection, logout = logoutRequest, forgetPush = pushRegistration.forget, leaveCall = callController.leave }: SettingsHomeProps) {
+  const hidden = useHiddenSections()
   async function signOut(): Promise<void> {
     await leaveCall().catch(() => {})
     await forgetPush().catch(() => {})
@@ -38,7 +40,7 @@ export function SettingsHome({ onBack, onOpenSection, logout = logoutRequest, fo
         </Text>
       </View>
       <ScrollView contentContainerStyle={styles.content}>
-        {groupedSections().map((group) => (
+        {groupedSections(hidden).map((group) => (
           <View key={group.id} style={styles.group}>
             <Text style={styles.groupTitle}>{group.label}</Text>
             <View style={styles.list}>

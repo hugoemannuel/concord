@@ -4,15 +4,17 @@ import { useSoundboardStore } from '../store/soundboardStore'
 import { useMusicStore } from '../../music/store/musicStore'
 import { useStreamFullscreen } from '../hooks/useStreamFullscreen'
 import { useTileClicks } from '../hooks/useTileClicks'
+import { useLiveZoom } from '../hooks/useLiveZoom'
+import type { LiveZoomMode } from '../lib/liveZoom'
 import { canTileFullscreen } from '../lib/fullscreenControls'
 import { tileFillStyle, tileFrameClass, tileRootAttrs, type TileSize } from '../lib/tileFrame'
 import { isMaestroIdentity } from '../../music/lib/music'
 import LevelGlow from './LevelGlow'
-import ScreenAnnotations from './ScreenAnnotations'
 import ScreenTileOverlays from './ScreenTileOverlays'
 import SoundBadge from './SoundBadge'
 import TileAvatar from './TileAvatar'
 import TileNameplate from './TileNameplate'
+import TileScreenLayers from './TileScreenLayers'
 import TileVideoControls from './TileVideoControls'
 import TileVideo from './TileVideo'
 
@@ -32,10 +34,12 @@ function ParticipantTile({
   locallyMuted = false,
   action,
   onClose,
+  onExitFocus,
+  onFocus,
   streamAudioUserId,
   fullscreenable = true,
   watchers,
-  hasHeaderOffset = false
+  zoom: zoomMode = 'off'
 }: {
   user: CallUserInfo
   speaking?: boolean
@@ -58,16 +62,20 @@ function ParticipantTile({
   locallyMuted?: boolean
   /** Botão abaixo do avatar quando não há vídeo (ex.: "Assistir transmissão"). */
   action?: React.ReactNode
-  /** Mostra o X de fechar a transmissão no canto superior direito (o esquerdo é do "Mover" do mosaico). */
+  /** Mostra o botão "Parar de assistir" no canto superior direito da faixa. */
   onClose?: () => void
+  /** No modo foco: botão "Voltar para a grade" integrado à faixa superior. */
+  onExitFocus?: () => void
+  /** No mosaico: botão explícito para focar a transmissão. */
+  onFocus?: () => void
   /** Live de outra pessoa: barra de mutar/volume (só para você) ao passar o mouse. */
   streamAudioUserId?: string
   /** Botão e duplo clique de tela cheia (só com vídeo; câmera e transmissão assistida). */
   fullscreenable?: boolean
   /** Espectadores assistindo à transmissão (ao vivo). */
   watchers?: CallUserInfo[]
-  /** Espaço para não cobrir botões do cabeçalho da transmissão focada. */
-  hasHeaderOffset?: boolean
+  /** Zoom de quem assiste a live (roda, pinça, arraste): no foco sempre, no mosaico só em tela cheia. */
+  zoom?: LiveZoomMode
 }): React.JSX.Element {
   // Clicar no Maestro na call abre/fecha o painel "Tocando agora" (vídeo, fila…).
   const toggleMusicPanel = useMusicStore((s) => s.togglePanel)
@@ -84,18 +92,27 @@ function ParticipantTile({
     toggle: toggleFullscreen
   } = useStreamFullscreen(canFullscreen)
   const clicks = useTileClicks(onClick, canFullscreen, inFullscreen, toggleFullscreen)
+  const zoom = useLiveZoom({
+    stage: tileRef,
+    mode: zoomMode,
+    userId: user.id,
+    stream: videoStream,
+    inFullscreen,
+    onDoubleClick: clicks.onDoubleClick
+  })
 
   return (
     <div
       ref={tileRef}
       onClick={clicks.onClick}
-      onDoubleClick={clicks.onDoubleClick}
+      onDoubleClick={zoom.onDoubleClick}
       onContextMenu={onContextMenu}
+      {...zoom.handlers}
       {...tileRootAttrs(Boolean(onClick), isScreen, isMaestroIdentity(user.id))}
       style={inFullscreen ? undefined : tileFillStyle(size, aspect)}
       className={`group/tile relative flex items-center justify-center overflow-hidden transition-all ${tileFrameClass(
         { size, inFullscreen, isScreen, active, clickable: Boolean(onClick) }
-      )}`}
+      )} ${zoom.className}`}
     >
       <TileVideo
         stream={videoStream}
@@ -103,6 +120,7 @@ function ParticipantTile({
         inFullscreen={inFullscreen}
         mirror={mirror}
         onAspect={size === 'fill' ? setAspect : undefined}
+        videoRef={zoom.videoRef}
       />
       <LevelGlow userId={user.id} isScreen={isScreen} />
       {!videoStream && (
@@ -119,12 +137,12 @@ function ParticipantTile({
         <ScreenTileOverlays
           user={user}
           watchers={watchers}
-          hasHeaderOffset={hasHeaderOffset}
           isScreen={isScreen}
           onClose={onClose}
+          onExitFocus={onExitFocus}
         />
       )}
-      {isScreen && <ScreenAnnotations user={user} />}
+      <TileScreenLayers user={user} isScreen={isScreen} zoom={zoom} />
       {videoStream && (
         <TileVideoControls
           inFullscreen={inFullscreen}
@@ -132,6 +150,7 @@ function ParticipantTile({
           streamAudioUserId={streamAudioUserId}
           canFullscreen={canFullscreen}
           toggleFullscreen={toggleFullscreen}
+          onFocus={onFocus}
           watchers={watchers}
         />
       )}

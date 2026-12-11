@@ -109,7 +109,7 @@ describe('rotas do app', () => {
   it('sessão salva: /perfil/<id> abre o cartão da pessoa, com Voltar', async () => {
     jest.mocked(loadTokens).mockResolvedValueOnce({ accessToken: 'a', refreshToken: 'r' })
     await renderRouter('./app', { initialUrl: '/perfil/u9' })
-    expect(await screen.findByText('@zed')).toBeOnTheScreen()
+    expect((await screen.findAllByText(/^zed/)).length).toBeGreaterThan(0)
     expect(screen.getByRole('button', { name: 'Voltar' })).toBeOnTheScreen()
   })
 
@@ -129,7 +129,7 @@ describe('rotas do app', () => {
     ])
     await renderRouter('./app', { initialUrl: '/dm/d1?name=Zed&type=dm' })
     await fireEvent.press(await screen.findByRole('button', { name: 'Zed' }))
-    expect(await screen.findByText('@zed')).toBeOnTheScreen()
+    expect((await screen.findAllByText(/^zed/)).length).toBeGreaterThan(0)
   })
 
   it('sessão salva: o botão de ligar da DM 1 a 1 inicia a chamada privada e abre a tela da chamada', async () => {

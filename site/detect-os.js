@@ -1,8 +1,9 @@
 // Detecta o SO do visitante para destacar o download certo.
-// Retorna 'windows', 'linux' ou 'other' (macOS, celular, ChromeOS, desconhecido).
+// Retorna 'windows', 'linux', 'android' ou 'other' (macOS, iPhone, ChromeOS, desconhecido).
 export function detectOS(platform, userAgent) {
   const ua = String(userAgent || '').toLowerCase();
-  if (/android|iphone|ipad|ipod|cros|mobile/.test(ua)) return 'other';
+  if (/android/.test(ua)) return 'android';
+  if (/iphone|ipad|ipod|cros|mobile/.test(ua)) return 'other';
   const p = String(platform || '').toLowerCase();
   if (p) {
     if (p.startsWith('win')) return 'windows';

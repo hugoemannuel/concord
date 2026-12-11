@@ -3,6 +3,10 @@ import { useAuthStore } from '../../auth/store/authStore'
 import { SettingsHome } from './SettingsHome'
 
 jest.mock('../../auth/lib/secureTokens')
+jest.mock('../../creditos/api/creditos', () => ({ fetchCredits: jest.fn() }))
+jest.mock('../../riot/api/riot', () => ({ fetchRiotAccount: jest.fn() }))
+import { fetchCredits } from '../../creditos/api/creditos'
+import { fetchRiotAccount } from '../../riot/api/riot'
 
 const user = { id: 'u1', username: 'ana', display_name: 'Ana', email: 'a@b.co' }
 const props = { onBack: () => {}, onOpenSection: () => {} }
@@ -10,6 +14,15 @@ const props = { onBack: () => {}, onOpenSection: () => {} }
 describe('SettingsHome', () => {
   beforeEach(() => {
     useAuthStore.setState({ ...useAuthStore.getInitialState(), status: 'signedIn', accessToken: 'a', refreshToken: 'r', user })
+    jest.mocked(fetchCredits).mockResolvedValue({ enabled: false, balance_cents: 0, entries: [] })
+    jest.mocked(fetchRiotAccount).mockResolvedValue({ enabled: false, linked: false, riot_id: '', platform: '', platforms: [] })
+  })
+
+  it('Pontos e Contas de jogo só aparecem quando o servidor liga', async () => {
+    jest.mocked(fetchRiotAccount).mockResolvedValue({ enabled: true, linked: false, riot_id: '', platform: '', platforms: ['br1'] })
+    await render(<SettingsHome {...props} />)
+    expect(await screen.findByRole('button', { name: 'Contas de jogo' })).toBeOnTheScreen()
+    expect(screen.queryByRole('button', { name: 'Pontos' })).toBeNull()
   })
 
   it('lista as seções por grupo e abre a escolhida', async () => {
@@ -18,6 +31,15 @@ describe('SettingsHome', () => {
     expect(screen.getByText('Configurações de usuário')).toBeOnTheScreen()
     await fireEvent.press(screen.getByRole('button', { name: 'Minha conta' }))
     expect(onOpenSection).toHaveBeenCalledWith('account')
+  })
+
+  it('Voz e áudio fica nas configurações do aplicativo, antes de Notificações', async () => {
+    const onOpenSection = jest.fn()
+    await render(<SettingsHome {...props} onOpenSection={onOpenSection} />)
+    const names = screen.getAllByRole('button').map((b) => b.props.accessibilityLabel)
+    expect(names.indexOf('Voz e áudio')).toBeLessThan(names.indexOf('Notificações'))
+    await fireEvent.press(screen.getByRole('button', { name: 'Voz e áudio' }))
+    expect(onOpenSection).toHaveBeenCalledWith('voice')
   })
 
   it('o voltar chama onBack', async () => {

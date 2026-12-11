@@ -49,7 +49,7 @@ func TestSnapshotCopiesWholeProfile(t *testing.T) {
 	if f.NameStyle == nil || f.ProfileTheme == nil {
 		t.Fatal("o estilo do nome e o tema vão sempre na foto")
 	}
-	if *s.AvatarURL != avatar || *s.BannerURL != banner || s.AvatarDecorationID == nil || *s.AvatarDecorationID != deco || s.AvatarDecorationURL == nil || *s.AvatarDecorationURL != "/api/decorations/a_fumaca_neon?v=2" {
+	if *s.AvatarURL != avatar || *s.BannerURL != banner || s.AvatarDecorationID == nil || *s.AvatarDecorationID != deco || s.AvatarDecorationURL == nil || *s.AvatarDecorationURL != "/api/decorations/a_fumaca_neon?v=3" {
 		t.Fatalf("mídia = %+v", s)
 	}
 	// A foto não muda se o perfil mudar depois.
@@ -105,7 +105,7 @@ func TestApplySnapshotSwapsAndPublishesOnce(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if u.DisplayName != "Outro" || *u.AvatarURL != a || *u.BannerURL != b || u.AvatarDecorationID == nil || *u.AvatarDecorationID != d || u.AvatarDecorationURL == nil || *u.AvatarDecorationURL != "/api/decorations/a_fumaca_neon?v=2" {
+	if u.DisplayName != "Outro" || *u.AvatarURL != a || *u.BannerURL != b || u.AvatarDecorationID == nil || *u.AvatarDecorationID != d || u.AvatarDecorationURL == nil || *u.AvatarDecorationURL != "/api/decorations/a_fumaca_neon?v=3" {
 		t.Fatalf("usuário = %+v", u)
 	}
 	if len(old) != 1 || *old[0] != oldAvatar {

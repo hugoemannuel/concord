@@ -2,6 +2,7 @@ import type { User } from '../../auth/store/authStore'
 import { serverDisplayName } from '../../servers/lib/serverNames'
 import type { CallUserInfo } from '../store/callStore'
 import type { ScreenEntry } from './screenWatch'
+import type { LiveZoomMode } from './liveZoom'
 
 // Quem aparece onde no palco da chamada (lógica pura do CallStage).
 
@@ -75,6 +76,18 @@ export function stripPeople<T extends { id: string }>(
   return people.filter((p) => p.id !== exceptId && !availableScreens.includes(p.id))
 }
 
+/** A faixa inferior do modo foco só aparece se houver outras lives, câmeras ou "Sem vídeo" ligado. */
+export function hasFocusStripItems(input: {
+  screens: Pick<ScreenEntry, 'userId'>[]
+  cameras: Pick<CameraEntry, 'userId'>[]
+  showNonVideo: boolean
+  exceptId?: string
+}): boolean {
+  if (input.showNonVideo) return true
+  if (input.screens.some((s) => s.userId !== input.exceptId)) return true
+  return input.cameras.length > 0
+}
+
 /** O que sobra embaixo do mosaico: eu (sem vídeo) e quem não tem vídeo nenhum. */
 export function mosaicRest<T extends { id: string }>(
   screens: { userId: string }[],
@@ -89,17 +102,23 @@ export function mosaicRest<T extends { id: string }>(
 }
 
 /**
- * Props extras de uma tela que estou assistindo: a minha não tem fechar nem
- * áudio nem tela cheia; a dos outros tem.
+ * Props extras de uma tela que estou assistindo: a minha não tem fechar, áudio,
+ * tela cheia nem zoom; a dos outros tem (no mosaico, o zoom só em tela cheia).
  */
 export function watchedExtras(
   entry: Pick<ScreenEntry, 'userId' | 'local'>,
   stopWatching: (userId: string) => void
-): { onClose?: () => void; streamAudioUserId?: string; fullscreenable: boolean } {
-  if (entry.local) return { fullscreenable: false }
+): {
+  onClose?: () => void
+  streamAudioUserId?: string
+  fullscreenable: boolean
+  zoom: LiveZoomMode
+} {
+  if (entry.local) return { fullscreenable: false, zoom: 'off' }
   return {
     onClose: () => stopWatching(entry.userId),
     streamAudioUserId: entry.userId,
-    fullscreenable: true
+    fullscreenable: true,
+    zoom: 'fullscreen'
   }
 }

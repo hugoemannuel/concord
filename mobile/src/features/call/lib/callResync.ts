@@ -11,11 +11,13 @@ function toUser(p: CallParticipantInfo): CallUser {
     id: p.user_id,
     username: p.username ?? '',
     display_name: p.display_name || UNKNOWN,
-    avatar_url: p.avatar_url ?? null
+    avatar_url: p.avatar_url ?? null,
+    nameplate_url: p.nameplate_url,
+    avatar_decoration_url: p.avatar_decoration_url
   }
 }
 
-function toVoice(p: CallParticipantInfo): VoiceState {
+export function toVoice(p: CallParticipantInfo): VoiceState {
   return {
     muted: Boolean(p.muted),
     deafened: Boolean(p.deafened),

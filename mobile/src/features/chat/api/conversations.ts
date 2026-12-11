@@ -1,9 +1,10 @@
 import { request } from '../../../shared/api/client'
+import type { CosmeticLook } from '../../../shared/lib/cosmetics'
 
 // Porte enxuto do api/conversations do desktop: lista, abrir DM e marcar como lida.
 export type ConversationType = 'dm' | 'group'
 
-export interface ConversationPerson {
+export interface ConversationPerson extends CosmeticLook {
   id: string
   username: string
   display_name: string
@@ -23,12 +24,16 @@ export interface ConversationSummary {
   /** Nome do grupo ('' = mostra os nomes dos participantes). */
   name: string
   icon_url?: string | null
+  /** Dono do grupo (só ele remove os outros). */
+  owner_id?: string | null
   /** Só na DM 1 a 1. */
   other_user?: ConversationPerson
   /** Todos os participantes, inclusive você. */
   members: ConversationPerson[]
   last_message?: ConversationLastMessage
   unread_count: number
+  /** Prazo das mensagens temporárias em segundos (null = desativado). */
+  disappearing_seconds?: number | null
   created_at: string
   updated_at: string
 }

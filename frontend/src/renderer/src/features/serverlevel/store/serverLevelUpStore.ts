@@ -8,6 +8,9 @@ export interface ServerLevelUpShow {
   level: number
   /** De onde a contagem começa (o último nível que você viu). */
   previous: number
+  /** Nome e ícone de um servidor que pode não ser seu (aberto pelo rank global). */
+  name?: string
+  iconUrl?: string | null
 }
 
 interface ServerLevelUpState {

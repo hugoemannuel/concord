@@ -1,7 +1,10 @@
-import { fireEvent, render, screen } from '@testing-library/react-native'
+import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { useLevelStore } from '../../../levels/store/levelStore'
+import { useLevelBannerStore } from '../../../levels/store/levelBannerStore'
 import { colors } from '../../../../shared/theme/tokens'
 import type { ProfileData } from '../../lib/profileTypes'
 import { ProfileCard } from './ProfileCard'
+import { fetchActivities } from '../../../activity/api/activities'
 
 const FULL: ProfileData = {
   id: 'u1',
@@ -17,15 +20,23 @@ const FULL: ProfileData = {
 }
 
 describe('ProfileCard', () => {
+  it('tocar no selo de nível toca a animação do nível (como clicar no desktop)', async () => {
+    useLevelBannerStore.setState({ banner: null })
+    await render(<ProfileCard profile={FULL} />)
+    await act(async () => useLevelStore.setState({ levels: { u1: 23 } }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Tocar a animação do nível 23' }))
+    expect(useLevelBannerStore.getState().banner).toMatchObject({ level: 23, previous: 22, name: 'Ana' })
+  })
+
   it('perfil completo: nome, usuário, pronomes, status, Sobre mim e Links', async () => {
     await render(<ProfileCard profile={FULL} status="online" />)
     expect(screen.getByText('Ana')).toBeOnTheScreen()
-    expect(screen.getByText('@ana')).toBeOnTheScreen()
-    expect(screen.getByText('ela/dela')).toBeOnTheScreen()
-    expect(screen.getByText('codando')).toBeOnTheScreen()
-    expect(screen.getByText('Sobre mim')).toBeOnTheScreen()
-    expect(screen.getByText('Links')).toBeOnTheScreen()
-    expect(screen.getByRole('link', { name: 'twitch.tv/ana' })).toBeOnTheScreen()
+    expect(screen.getByText(/^ana · /)).toBeOnTheScreen()
+    expect(screen.getByTestId('card-pronouns')).toHaveTextContent('ela/dela')
+    expect(screen.getByTestId('card-status')).toHaveTextContent('codando')
+    expect(screen.getByText(/Oi, sou a Ana/)).toBeOnTheScreen()
+    expect(screen.getByRole('link', { name: 'Twitch: twitch.tv/ana' })).toBeOnTheScreen()
+    expect(screen.queryByText('Sobre mim')).toBeNull()
     expect(screen.getByLabelText('Online')).toBeOnTheScreen()
   })
 
@@ -69,5 +80,23 @@ describe('ProfileCard', () => {
   it('fica centrado com no máximo 480 dp (telas largas)', async () => {
     await render(<ProfileCard profile={FULL} />)
     expect(screen.getByTestId('profile-card')).toHaveStyle({ width: '100%', maxWidth: 480, alignSelf: 'center' })
+  })
+})
+
+jest.mock('../../../activity/api/activities', () => ({ fetchActivities: jest.fn(() => Promise.resolve({})) }))
+
+describe('ProfileCard: atividade', () => {
+  beforeEach(() => jest.clearAllMocks())
+
+  it('mostra o que a pessoa está jogando e ouvindo, como o cartão do desktop', async () => {
+    jest.mocked(fetchActivities).mockResolvedValue({ u1: { name: 'Valorant', kind: 'game', started_at: Date.now(), listening: { app: 'Spotify', title: 'Música boa', started_at: Date.now() } } })
+    await render(<ProfileCard profile={FULL} />)
+    expect(await screen.findByText('Jogando agora')).toBeOnTheScreen()
+    expect(screen.getByText('Ouvindo Spotify')).toBeOnTheScreen()
+  })
+
+  it('na prévia da edição do perfil não busca a atividade', async () => {
+    await render(<ProfileCard profile={FULL} preview />)
+    expect(fetchActivities).not.toHaveBeenCalledWith(['u1'])
   })
 })

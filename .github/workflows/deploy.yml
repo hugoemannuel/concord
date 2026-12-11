@@ -14,12 +14,20 @@
 #                      cards das propostas; o deploy grava no .env da VPS
 #     ABACATEPAY_API_KEY, ABACATEPAY_WEBHOOK_SECRET  (opcionais) chave de produção
 #                      e segredo do webhook da AbacatePay (campanha de apoio); o deploy grava no .env
+#     RIOT_API_KEY     (opcional) chave da API da Riot (palpites no LoL); o
+#                      deploy grava no .env da VPS
 #   Variables:
 #     DEPLOY_ENABLED   "true" para ligar o deploy (sem isso, nada roda)
 #     VOTACAO_NOME_ATE (opcional) fim da votação do novo nome, ex.:
 #                      2026-12-15T23:59:00-03:00; o deploy grava no .env da VPS
 #     APOIO_ATE        (opcional) fim da campanha de apoio por Pix, mesmo formato;
 #                      o deploy grava no .env da VPS
+#     PREVIA_DO_TIME   (opcional) recursos só para o time (TECH_TEAM_USER_IDS),
+#                      separados por vírgula, sem espaço: creditos,palpites;
+#                      "nenhum" abre tudo; o deploy grava no .env da VPS
+#     APP_URL          (opcional) endereço do app web para as páginas de volta
+#                      do pagamento, ex.: https://app-salinha.bhrx.com.br; o
+#                      deploy grava no .env da VPS
 #     VPS_HOST         ex.: root@1.2.3.4
 #     PUBLIC_URL       ex.: https://1-2-3-4.sslip.io
 #     SITE_URL         (opcional) página de download a conferir (padrão: https://salinha.bhrx.com.br)
@@ -153,6 +161,13 @@ jobs:
           APOIO_ATE: ${{ vars.APOIO_ATE }}
           ABACATEPAY_API_KEY: ${{ secrets.ABACATEPAY_API_KEY }}
           ABACATEPAY_WEBHOOK_SECRET: ${{ secrets.ABACATEPAY_WEBHOOK_SECRET }}
+          PREVIA_DO_TIME: ${{ vars.PREVIA_DO_TIME }}
+          APP_URL: ${{ vars.APP_URL }}
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
+          NOWPAYMENTS_API_KEY: ${{ secrets.NOWPAYMENTS_API_KEY }}
+          NOWPAYMENTS_IPN_SECRET: ${{ secrets.NOWPAYMENTS_IPN_SECRET }}
+          RIOT_API_KEY: ${{ secrets.RIOT_API_KEY }}
         run: scripts/deploy-vps.sh "$VPS_HOST"
 
       - name: Conferir

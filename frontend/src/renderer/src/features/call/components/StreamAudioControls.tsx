@@ -1,8 +1,9 @@
 import { streamAudioKey, USER_VOLUME_MAX, useUserAudioStore } from '../store/userAudioStore'
 import { AnnotationVisibilityButton } from './AnnotationVisibilityButton'
-import { FullscreenIcon, VolumeIcon, VolumeOffIcon } from '../../../shared/ui/icons'
+import { FocusLayoutIcon, FullscreenIcon, VolumeIcon, VolumeOffIcon } from '../../../shared/ui/icons'
 import { HOVER_REVEAL } from '../lib/hoverReveal'
 import IconButton from '../../../shared/ui/IconButton'
+import { SoloAudioButton } from './SoloAudioButton'
 
 /** Mutar + volume da transmissão só para você (compartilhado com a tela cheia). */
 export function StreamVolume({ userId }: { userId: string }): React.JSX.Element {
@@ -50,10 +51,13 @@ export function StreamVolume({ userId }: { userId: string }): React.JSX.Element 
  */
 function StreamAudioControls({
   userId,
+  onFocus,
   onToggleFullscreen
 }: {
   /** Sem id (câmera): não há volume de transmissão, só a tela cheia. */
   userId?: string
+  /** No mosaico: botão explícito para focar esta transmissão no palco. */
+  onFocus?: () => void
   /** Presente = mostra o botão "Tela cheia" no canto inferior direito. */
   onToggleFullscreen?: () => void
 }): React.JSX.Element {
@@ -68,13 +72,17 @@ function StreamAudioControls({
       }}
       onClick={(e) => e.stopPropagation()}
       onDoubleClick={(e) => e.stopPropagation()}
-      className={`absolute bottom-2 right-2 z-20 flex items-center gap-2 rounded-lg bg-black/70 px-2 py-1 backdrop-blur-sm ${HOVER_REVEAL} on-media`}
+      className={`absolute bottom-2 right-2 z-20 flex items-center gap-1.5 rounded-lg bg-black/75 px-2 py-1 backdrop-blur-sm ${HOVER_REVEAL} on-media`}
     >
       {userId && (
         <>
           <StreamVolume userId={userId} />
+          <SoloAudioButton userId={userId} />
           <AnnotationVisibilityButton sharerId={userId} />
         </>
+      )}
+      {onFocus && (
+        <IconButton icon={FocusLayoutIcon} label="Focar transmissão" onClick={onFocus} size="sm" />
       )}
       {onToggleFullscreen && (
         <IconButton icon={FullscreenIcon} label="Tela cheia" onClick={onToggleFullscreen} size="sm" />

@@ -137,6 +137,7 @@ describe('screenSoundsBetween: quando não toca nada', () => {
 })
 
 describe('createScreenSoundGate', () => {
+  const WS = { type: 'call:screen', payload: {} }
   const setup = (start = 0) => {
     let now = start
     const play = vi.fn()
@@ -149,23 +150,31 @@ describe('createScreenSoundGate', () => {
   it('mudança do estado durante um evento do WS toca', () => {
     const { gate, play } = setup()
     gate.stateChanged(prev, next, 'eu')
-    gate.wsEventHandled()
-    expect(play).toHaveBeenCalledWith('liveStart')
+    gate.wsEventHandled(WS)
+    expect(play).toHaveBeenCalledWith('liveStart', WS)
+  })
+
+  it('o som recebe o evento do WS que o pediu (quem abriu a live vem nele)', () => {
+    const { gate, play } = setup()
+    const event = { type: 'call:screen', payload: { active: true, user: { id: 'ana' } } }
+    gate.stateChanged(prev, next, 'eu')
+    gate.wsEventHandled(event)
+    expect(play).toHaveBeenCalledWith('liveStart', event)
   })
 
   it('mudança sem evento do WS (carga inicial, reconexão) não toca', () => {
     const { gate, play } = setup()
     gate.stateChanged(prev, next, 'eu')
     gate.endOfTick()
-    gate.wsEventHandled()
+    gate.wsEventHandled(WS)
     expect(play).not.toHaveBeenCalled()
   })
 
   it('evento do WS sem mudança relevante não toca (nem repete o som anterior)', () => {
     const { gate, play } = setup()
     gate.stateChanged(prev, next, 'eu')
-    gate.wsEventHandled()
-    gate.wsEventHandled()
+    gate.wsEventHandled(WS)
+    gate.wsEventHandled(WS)
     expect(play).toHaveBeenCalledTimes(1)
   })
 
@@ -173,7 +182,7 @@ describe('createScreenSoundGate', () => {
     const { gate, play, advance } = setup(10_000)
     const emit = (): void => {
       gate.stateChanged(prev, next, 'eu')
-      gate.wsEventHandled()
+      gate.wsEventHandled(WS)
     }
     emit()
     advance(300)
@@ -193,7 +202,7 @@ describe('createScreenSoundGate', () => {
       view({ sharers: ['ana'], watchers: { ana: [{ id: 'eu' }, { id: 'bia' }] } }),
       'eu'
     )
-    gate.wsEventHandled()
+    gate.wsEventHandled(WS)
     expect(play.mock.calls.map((c) => c[0])).toEqual(['liveStart', 'liveJoin'])
   })
 })

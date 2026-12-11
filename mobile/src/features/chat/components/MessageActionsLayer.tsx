@@ -1,0 +1,49 @@
+import { StyleSheet, Text } from 'react-native'
+import { colors, fontSize } from '../../../shared/theme/tokens'
+import { ConfirmSheet } from '../../../shared/ui/ConfirmSheet'
+import { useMessageFavoritesStore } from '../../messageFavorites/store/messageFavoritesStore'
+import type { MessageActions } from '../hooks/useMessageActions'
+import type { ChatPermissions } from '../lib/chatPermissions'
+import { messageMenuGroups, QUICK_REACTIONS } from '../lib/messageMenu'
+import { messagePreview } from '../lib/messagePreview'
+import { EmojiPickerSheet } from './EmojiPickerSheet'
+import { MessageActionsSheet } from './MessageActionsSheet'
+
+interface MessageActionsLayerProps {
+  actions: MessageActions
+  meId: string | undefined
+  permissions: ChatPermissions
+  /** Servidor do canal (os emojis dele primeiro no seletor de reação). */
+  serverId?: string
+}
+
+/** As folhas das ações da mensagem: o menu, o seletor de emoji para reagir e a confirmação de excluir. */
+export function MessageActionsLayer({ actions, meId, permissions, serverId }: MessageActionsLayerProps) {
+  const favorites = useMessageFavoritesStore((s) => s.ids)
+  const { menuFor, pickerFor, deleting } = actions
+  return (
+    <>
+      {menuFor ? (
+        <MessageActionsSheet
+          groups={messageMenuGroups(menuFor, { meId, permissions, isFavorite: Boolean(favorites[menuFor.id]) })}
+          quickReactions={permissions.canReact ? QUICK_REACTIONS : []}
+          myReactions={(menuFor.reactions ?? []).filter((r) => meId && r.user_ids.includes(meId)).map((r) => r.emoji)}
+          onReact={(emoji) => actions.toggleReaction(menuFor, emoji)}
+          onAction={(action) => actions.runAction(menuFor, action)}
+          onClose={actions.closeMenu}
+        />
+      ) : null}
+      {pickerFor ? <EmojiPickerSheet title="Adicionar reação" serverId={serverId} allowExternal={permissions.canUseExternalEmojis} onSelect={(emoji) => actions.toggleReaction(pickerFor, emoji)} onClose={actions.closePicker} /> : null}
+      {deleting ? (
+        <ConfirmSheet title="Excluir mensagem" confirmLabel="Excluir" onConfirm={actions.confirmDelete} onClose={actions.closeDelete}>
+          Tem certeza que quer excluir esta mensagem? Isso não pode ser desfeito.
+          {messagePreview(deleting) ? <Text style={styles.preview}>{`\n\n${messagePreview(deleting)}`}</Text> : null}
+        </ConfirmSheet>
+      ) : null}
+    </>
+  )
+}
+
+const styles = StyleSheet.create({
+  preview: { color: colors.textMuted, fontSize: fontSize.sm, fontStyle: 'italic' }
+})

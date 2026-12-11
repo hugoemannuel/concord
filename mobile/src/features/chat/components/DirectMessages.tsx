@@ -7,6 +7,7 @@ import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
 import { useAuthStore } from '../../auth/store/authStore'
 import { usePresenceStore } from '../../friends/store/presenceStore'
+import { useActivities } from '../../activity/hooks/useActivities'
 import { getOrCreateConversationWith, type ConversationPerson } from '../api/conversations'
 import {
   conversationSubtitle,
@@ -18,6 +19,7 @@ import {
 import { useConversationsStore } from '../store/conversationsStore'
 import { ConversationRow } from './ConversationRow'
 import { DmSearch } from './DmSearch'
+import { CreateGroupButton } from '../../groupDm/components/GroupButtons'
 
 export interface OpenConversationArgs {
   id: string
@@ -50,6 +52,7 @@ export function DirectMessages({ onOpenConversation, onOpenFriends }: DirectMess
   }, [load])
 
   const peers = peerIds(conversations).join(',')
+  useActivities(peers ? peers.split(',') : [])
   useEffect(() => {
     if (peers) void loadPresence(peers.split(','))
   }, [peers, loadPresence])
@@ -102,7 +105,10 @@ export function DirectMessages({ onOpenConversation, onOpenFriends }: DirectMess
         <View>
           <DmSearch value={query} onChangeText={setQuery} />
           <ConversationRow title="Amigos" icon="people" onPress={onOpenFriends} />
-          <Text style={styles.section}>Mensagens diretas</Text>
+          <View style={styles.sectionRow}>
+            <Text style={styles.section}>Mensagens diretas</Text>
+            <CreateGroupButton myId={myId} onOpenConversation={onOpenConversation} />
+          </View>
           {empty ? <Text style={styles.note}>Você ainda não tem conversas.</Text> : null}
           {nothingFound ? <Text style={styles.note}>Nada encontrado.</Text> : null}
         </View>
@@ -114,6 +120,9 @@ export function DirectMessages({ onOpenConversation, onOpenFriends }: DirectMess
             title={title}
             subtitle={conversationSubtitle(item)}
             avatarUri={item.type === 'group' ? item.icon_url : item.other_user?.avatar_url}
+            decorationUrl={item.type === 'dm' ? item.other_user?.avatar_decoration_url : null}
+            nameplateUrl={item.type === 'dm' ? item.other_user?.nameplate_url : null}
+            activityUserId={item.type === 'dm' ? item.other_user?.id : undefined}
             presence={item.type === 'dm' && item.other_user ? (statuses[item.other_user.id] ?? 'offline') : 'none'}
             unread={item.unread_count}
             onPress={() => onOpenConversation({ id: item.id, title, type: item.type })}
@@ -129,6 +138,7 @@ export function DirectMessages({ onOpenConversation, onOpenFriends }: DirectMess
                 key={friend.id}
                 title={friend.display_name}
                 avatarUri={friend.avatar_url}
+                decorationUrl={friend.avatar_decoration_url}
                 onPress={() => void openFriend(friend)}
               />
             ))}
@@ -143,6 +153,7 @@ export function DirectMessages({ onOpenConversation, onOpenFriends }: DirectMess
 const styles = StyleSheet.create({
   list: { flex: 1, backgroundColor: colors.bgPrimary },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.xl, backgroundColor: colors.bgPrimary },
+  sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingRight: spacing.xs },
   section: { color: colors.textMuted, fontSize: fontSize.xs, fontWeight: '700', paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   note: { color: colors.textMuted, fontSize: fontSize.sm, padding: spacing.md }
 })

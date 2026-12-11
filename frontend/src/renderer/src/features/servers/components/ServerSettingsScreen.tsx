@@ -25,6 +25,7 @@ import ServerLevelSection from '../../serverlevel/components/ServerLevelSection'
 import EventsSettingsSection from '../../events/components/EventsSettingsSection'
 import AuditLogSection from '../../auditlog/components/AuditLogSection'
 import PluginsSettingsSection from '../../plugins/components/PluginsSettingsSection'
+import RankingVisibilitySection from '../../serverranking/components/RankingVisibilitySection'
 import { useEventAccess } from '../../events/hooks/useEventAccess'
 import EmojisSection from '../../expressions/components/EmojisSection'
 import StickersSection from '../../expressions/components/StickersSection'
@@ -43,7 +44,8 @@ const SECTION_VIEW = {
   bans: BansSection,
   audit: AuditLogSection,
   events: EventsSettingsSection,
-  plugins: PluginsSettingsSection
+  plugins: PluginsSettingsSection,
+  ranking: RankingVisibilitySection
 } as const
 
 /**

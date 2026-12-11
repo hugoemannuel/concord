@@ -2,6 +2,7 @@ import { useScreenCodecStore } from '../store/screenCodecStore'
 import { useScreenCodecSupport } from '../hooks/useScreenCodecSupport'
 import { codecChoices, type ScreenCodecPreference } from '../lib/screenCodec'
 import type { ScreenCodecSupport, ScreenVideoCodec } from '../lib/screenCodecSupport'
+import CaptureBorderSetting from './CaptureBorderSetting'
 
 const LABELS: Record<ScreenCodecPreference, string> = {
   auto: 'Automático',
@@ -71,6 +72,7 @@ export function ScreenCodecOptions({
             : 'Automático usa o melhor que a sua placa de vídeo codifica: AV1, depois H.265, depois H.264. Use VP8 se a transmissão falhar para alguém.'}
         </p>
       </div>
+      <CaptureBorderSetting compact={compact} />
     </details>
   )
 }

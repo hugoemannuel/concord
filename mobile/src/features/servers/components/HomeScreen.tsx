@@ -1,10 +1,11 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { colors, spacing } from '../../../shared/theme/tokens'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
 import { CallBar } from '../../call/components/CallBar'
 import { CallNotice } from '../../call/components/CallNotice'
+import { KnockBanner } from '../../call/components/KnockBanner'
 import { useVoiceRoster } from '../../call/hooks/useVoiceRoster'
 import { DirectMessages, type OpenConversationArgs } from '../../chat/components/DirectMessages'
 import { railDmsOf, totalUnread } from '../../chat/lib/unreadCounts'
@@ -17,6 +18,12 @@ import { useSelectedServerStore } from '../store/selectedServerStore'
 import { useServersStore } from '../store/serversStore'
 import { ChannelList } from './ChannelList'
 import { ServerRail } from './ServerRail'
+import { CreateServerSheet } from './CreateServerSheet'
+import { ServerMenuSheet } from './menu/ServerMenuSheet'
+import { ChannelEditorHost } from './editor/ChannelEditorHost'
+import { useChannelEditorStore } from '../store/channelEditorStore'
+import { useServerSettingsAccess } from '../hooks/useServerSettingsAccess'
+import { Perm } from '../lib/permissions'
 
 interface HomeScreenProps {
   onOpenChannel: (channel: Channel) => void
@@ -51,6 +58,8 @@ export function HomeScreen({ onOpenChannel, onOpenConversation, onOpenFriends, o
   const unreadServers = useUnreadStore((s) => s.byServer)
   const unreadChannels = useUnreadStore((s) => s.byChannel)
   const ensureSelection = useSelectedServerStore((s) => s.ensureSelection)
+  const [dialog, setDialog] = useState<'menu' | 'create' | null>(null)
+  const closeDialog = (): void => setDialog(null)
 
   useEffect(() => {
     void load()
@@ -67,6 +76,8 @@ export function HomeScreen({ onOpenChannel, onOpenConversation, onOpenFriends, o
 
   const server = servers.find((s) => s.id === serverId)
   const voiceMembers = useVoiceRoster(serverId)
+  const canManageChannels = useServerSettingsAccess(server ? server.id : null).can(Perm.MANAGE_CHANNELS)
+  const openEditor = useChannelEditorStore((s) => s.open)
 
   return (
     <View style={styles.screen}>
@@ -80,6 +91,7 @@ export function HomeScreen({ onOpenChannel, onOpenConversation, onOpenFriends, o
           onOpenHub={onOpenHub}
           unreadDms={railDmsOf(conversations, myId)}
           onOpenDm={(dm) => onOpenConversation({ id: dm.id, title: dm.title, type: dm.type })}
+          onAddServer={() => setDialog('create')}
         />
         <View style={styles.main}>
           {status === 'error' && servers.length === 0 ? (
@@ -89,7 +101,11 @@ export function HomeScreen({ onOpenChannel, onOpenConversation, onOpenFriends, o
             </View>
           ) : server ? (
             <ChannelList
+              serverId={server.id}
               serverName={server.name}
+              onOpenMenu={() => setDialog('menu')}
+              onLongPressChannel={(channel) => openEditor({ kind: 'channel-menu', serverId: server.id, channel })}
+              onLongPressCategory={canManageChannels ? (category) => openEditor({ kind: 'category-menu', serverId: server.id, category }) : undefined}
               channels={channelsByServer[server.id] ?? []}
               layout={layoutByServer[server.id]}
               error={channelsError[server.id] === true}
@@ -105,8 +121,12 @@ export function HomeScreen({ onOpenChannel, onOpenConversation, onOpenFriends, o
         </View>
       </View>
       <CallNotice />
+      <KnockBanner />
       <CallBar onOpen={onOpenCall} onLeave={onLeaveCall} />
       <UserPanel onOpenSettings={onOpenSettings} onOpenProfile={onOpenProfile} />
+      {dialog === 'menu' && server ? <ServerMenuSheet server={server} onClose={closeDialog} /> : null}
+      {dialog === 'create' ? <CreateServerSheet onClose={closeDialog} onDone={select} /> : null}
+      <ChannelEditorHost />
     </View>
   )
 }

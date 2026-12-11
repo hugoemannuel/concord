@@ -14,7 +14,7 @@ export function originText(origin: ExpressionOrigin | undefined): string {
 }
 
 /** URL do emoji, só depois de saber que ele pode aparecer. */
-function useEmojiImage(id: string, visible: boolean): string | null {
+export function useEmojiImage(id: string, visible: boolean): string | null {
   const [src, setSrc] = useState<string | null>(null)
   useEffect(() => {
     if (!visible) return
@@ -32,7 +32,7 @@ function useEmojiImage(id: string, visible: boolean): string | null {
 }
 
 /** Emoji no meio do texto. Apagado, sem acesso ou carregando: fica o :nome:. Tocar diz de onde veio. */
-function InlineEmoji({ id, name }: { id: string; name: string }) {
+export function InlineEmoji({ id, name }: { id: string; name: string }) {
   const entry = useEmojiOrigins((s) => s.byId[id])
   useEffect(() => requestEmojiOrigin(id), [id])
   const visible = Boolean(entry && !entry.deleted)

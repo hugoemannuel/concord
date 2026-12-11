@@ -27,9 +27,10 @@ func (a *app) wireEngagement() *badge.Service {
 	birthdayHandler := birthday.BirthdayHandler(birthdayService)
 	go birthdayService.Run(context.Background())
 
-	// Level (XP por tempo em call, sem mute e sem estar AFK)
+	// Level (XP por tempo em call, sem mute e sem estar AFK; os eventos de
+	// XP multiplicam por cima do buff da call)
 	levelRepository := level.LevelRepository(a.db)
-	levelService := level.LevelService(levelRepository, a.hub, a.callAFK)
+	levelService := level.LevelService(levelRepository, a.hub, a.callAFK).WithEvents(a.wireXPEvents())
 	levelHandler := level.LevelHandler(levelService)
 	go levelService.Run(a.ctx)
 	rankingHandler := level.LevelRankingHandler(level.RankingServiceFor(levelRepository, relationship.NewRepository(a.db)))

@@ -12,6 +12,8 @@ import { useFriendsLive } from '../hooks/useFriendsLive'
 import { onlineFriends, sortByName, splitPending } from '../lib/friendLists'
 import { useFriendsStore } from '../store/friendsStore'
 import { usePresenceStore } from '../store/presenceStore'
+import { useActivities } from '../../activity/hooks/useActivities'
+import { FriendsActivity } from '../../activity/components/FriendsActivity'
 import { AddFriend } from './AddFriend'
 import { FriendRow, type RowAction } from './FriendRow'
 import { FriendsTabs, type FriendsTab } from './FriendsTabs'
@@ -21,6 +23,8 @@ interface FriendsScreenProps {
   onOpenConversation: (args: OpenConversationArgs) => void
   /** Tocar numa pessoa abre o perfil dela. */
   onOpenProfile?: (userId: string) => void
+  /** Aba aberta ao entrar (Configurações → Ver bloqueados abre em Bloqueados). */
+  initialTab?: FriendsTab
 }
 
 type Confirm = { kind: 'remove' | 'block'; person: Friend }
@@ -33,15 +37,16 @@ const EMPTY: Record<Exclude<FriendsTab, 'add'>, string> = {
 }
 
 /** Tela de Amigos: Online, Todos, Pendentes, Bloqueados e Adicionar, com as ações de cada lista. */
-export function FriendsScreen({ onBack, onOpenConversation, onOpenProfile }: FriendsScreenProps) {
+export function FriendsScreen({ onBack, onOpenConversation, onOpenProfile, initialTab = 'online' }: FriendsScreenProps) {
   useFriendsLive()
   const { top } = useSafeAreaInsets()
   const friends = useFriendsStore((s) => s.friends)
+  useActivities(friends.map((f) => f.id))
   const pending = useFriendsStore((s) => s.pending)
   const blocked = useFriendsStore((s) => s.blocked)
   const status = useFriendsStore((s) => s.status)
   const statuses = usePresenceStore((s) => s.statuses)
-  const [tab, setTab] = useState<FriendsTab>('online')
+  const [tab, setTab] = useState<FriendsTab>(initialTab)
   const [confirm, setConfirm] = useState<Confirm | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
 
@@ -82,7 +87,7 @@ export function FriendsScreen({ onBack, onOpenConversation, onOpenProfile }: Fri
 
   const renderFriends = (list: Friend[]) =>
     list.map((f) => (
-      <FriendRow key={f.id} onPress={open(f.id)} name={f.display_name} avatarUri={f.avatar_url} presence={statuses[f.id] ?? 'offline'} actions={friendActions(f)} />
+      <FriendRow key={f.id} onPress={open(f.id)} name={f.display_name} avatarUri={f.avatar_url} decorationUrl={f.avatar_decoration_url} activityUserId={f.id} presence={statuses[f.id] ?? 'offline'} actions={friendActions(f)} />
     ))
 
   function body() {
@@ -101,11 +106,15 @@ export function FriendsScreen({ onBack, onOpenConversation, onOpenProfile }: Fri
   }
 
   function rowsFor(current: Exclude<FriendsTab, 'add'>) {
-    if (current === 'online') return renderFriends(onlineFriends(friends, statuses))
+    if (current === 'online') {
+      const online = renderFriends(onlineFriends(friends, statuses))
+      // A atividade só aparece junto de amigos online (quem joga está online); sem ninguém, fica o "vazio".
+      return online.length > 0 ? [<FriendsActivity key="activity" friends={friends} onOpenFriend={(f) => void message(f)} />, ...online] : online
+    }
     if (current === 'all') return renderFriends(sortByName(friends))
     if (current === 'blocked') {
       return sortByName(blocked).map((p) => (
-        <FriendRow key={p.id} onPress={open(p.id)} name={p.display_name} avatarUri={p.avatar_url} actions={[{ label: 'Desbloquear', onPress: () => void run(store().unblock(p.id)) }]} />
+        <FriendRow key={p.id} onPress={open(p.id)} name={p.display_name} avatarUri={p.avatar_url} decorationUrl={p.avatar_decoration_url} actions={[{ label: 'Desbloquear', onPress: () => void run(store().unblock(p.id)) }]} />
       ))
     }
     const { incoming, outgoing } = splitPending(pending)
@@ -115,6 +124,7 @@ export function FriendsScreen({ onBack, onOpenConversation, onOpenProfile }: Fri
           key={p.user_id}
           name={p.display_name}
           avatarUri={p.avatar_url}
+          decorationUrl={p.avatar_decoration_url}
           onPress={open(p.user_id)}
           subtitle="Pedido recebido"
           actions={[
@@ -128,6 +138,7 @@ export function FriendsScreen({ onBack, onOpenConversation, onOpenProfile }: Fri
           key={p.user_id}
           name={p.display_name}
           avatarUri={p.avatar_url}
+          decorationUrl={p.avatar_decoration_url}
           onPress={open(p.user_id)}
           subtitle="Pedido enviado"
           actions={[{ label: 'Cancelar pedido', danger: true, onPress: () => void run(store().cancel(p.username)) }]}

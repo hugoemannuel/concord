@@ -14,6 +14,11 @@ import { useParticipantsStore, voiceOf } from '../store/participantsStore'
 import { useSpeakingStore } from '../store/speakingStore'
 import { useUserAudioStore } from '../store/userAudioStore'
 import { CallNotice } from './CallNotice'
+import { CallChatButton } from './CallChatButton'
+import { JoinRequests } from './JoinRequests'
+import { CallClock } from './CallClock'
+import { TileQuality } from './TileQuality'
+import { CallInviteButton } from './CallInviteButton'
 import { XpBar } from '../../levels/components/XpBar'
 import { useVoiceControlsStore } from '../../voice/store/voiceControlsStore'
 import { MusicPanel } from '../../music/components/MusicPanel'
@@ -22,6 +27,9 @@ import { CallControls } from './CallControls'
 import { ParticipantTile } from './ParticipantTile'
 import { ScreenViewer } from './ScreenViewer'
 import { UserAudioSheet } from './UserAudioSheet'
+import { CastigoCallLayer } from '../../castigo/components/CastigoCallLayer'
+import { useSoundboardSheet } from '../../soundboard/hooks/useSoundboardSheet'
+import { SoundPlayBadge } from '../../soundboard/components/SoundPlayBadge'
 
 interface CallScreenProps {
   onBack: () => void
@@ -53,6 +61,7 @@ export function CallScreen({ onBack, onLeave, onOpenSettings, onToggleShare, onW
   const speaking = useSpeakingStore((s) => s.speaking)
   const me = useAuthStore((s) => s.user)
   const serverId = useCallSessionStore((s) => s.serverId)
+  const callId = useCallSessionStore((s) => s.callId)
   const hasMusic = useMusicStore((s) => s.state !== null)
   const openMusic = useMusicStore((s) => s.openPanel)
   const xpPaused = useVoiceControlsStore((s) => s.muted || s.deafened)
@@ -64,6 +73,7 @@ export function CallScreen({ onBack, onLeave, onOpenSettings, onToggleShare, onW
   const canWatch = Boolean(onWatch && renderScreen)
   const userAudio = useUserAudioStore((s) => s.settings)
   const [audioFor, setAudioFor] = useState<CallUser | null>(null)
+  const soundboard = useSoundboardSheet()
 
   const people: CallUser[] = me ? [{ id: me.id, username: me.username, display_name: me.display_name, avatar_url: me.avatar_url }, ...others] : others
   const grid = callGrid(width, gridHeight, people.length)
@@ -78,11 +88,18 @@ export function CallScreen({ onBack, onLeave, onOpenSettings, onToggleShare, onW
           <Text style={styles.name} numberOfLines={1}>
             {name}
           </Text>
-          <Text style={styles.status}>{status}</Text>
+          <View style={styles.statusRow}>
+            <Text style={styles.status}>{status}</Text>
+            <CallClock />
+          </View>
         </View>
+        <CallChatButton />
+        <CallInviteButton />
         {hasMusic && serverId ? <IconButton icon="musical-notes" label="Tocando agora" onPress={openMusic} /> : null}
       </View>
       <CallNotice onOpenSettings={onOpenSettings} />
+      <JoinRequests />
+      {serverId ? <CastigoCallLayer serverId={serverId} callId={callId} /> : null}
       <XpBar paused={xpPaused} />
       {watching && renderScreen ? (
         <ScreenViewer name={people.find((p) => p.id === watching)?.display_name ?? 'transmissão'} userId={watching} onStop={() => onWatch?.(null)} renderScreen={renderScreen} />
@@ -108,13 +125,20 @@ export function CallScreen({ onBack, onLeave, onOpenSettings, onToggleShare, onW
               onWatch={canWatch && item.id !== me?.id && watching !== item.id ? () => onWatch?.(item.id) : undefined}
               localMuted={userAudio[item.id]?.muted ?? false}
               onOpenAudio={item.id === me?.id ? undefined : () => setAudioFor(item)}
+              badge={
+                <>
+                  <SoundPlayBadge userId={item.id} />
+                  <TileQuality userId={item.id} name={item.id === me?.id ? null : item.display_name} />
+                </>
+              }
             />
           )}
         />
       </View>
-      <CallControls sharing={sharing} camera={cameraOn} onToggleCamera={onToggleCamera} onFlipCamera={onFlipCamera} onToggleShare={onToggleShare} onLeave={onLeave} />
+      <CallControls sharing={sharing} camera={cameraOn} onToggleCamera={onToggleCamera} onFlipCamera={onFlipCamera} onToggleShare={onToggleShare} onLeave={onLeave} onOpenSoundboard={soundboard.open} />
       {serverId ? <MusicPanel serverId={serverId} /> : null}
-      {audioFor ? <UserAudioSheet user={audioFor} onClose={() => setAudioFor(null)} /> : null}
+      {soundboard.sheet}
+      {audioFor ? <UserAudioSheet user={audioFor} serverId={serverId} callId={callId} onClose={() => setAudioFor(null)} /> : null}
     </SafeAreaView>
   )
 }
@@ -124,6 +148,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.sm },
   titles: { flex: 1 },
   name: { color: colors.textStrong, fontSize: fontSize.lg, fontWeight: '700' },
+  statusRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm },
   status: { color: colors.textMuted, fontSize: fontSize.sm },
   body: { flex: 1 },
   grid: { padding: spacing.md, gap: spacing.md, flexGrow: 1 },

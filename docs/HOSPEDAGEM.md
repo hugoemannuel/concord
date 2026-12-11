@@ -956,6 +956,13 @@ Para ligar, em **Settings → Secrets and variables → Actions**:
     só letras e números). O deploy grava a mesma linha no `.env` da VPS e o
     passo "Changelog" usa o secret. Sem ele a publicação fica desligada (o
     servidor responde 503) e a leitura do changelog segue funcionando.
+  - `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `NOWPAYMENTS_API_KEY` e
+    `NOWPAYMENTS_IPN_SECRET` (opcionais): chaves dos créditos (seção
+    [Créditos](#créditos-pix-cartão-e-cripto)). O deploy grava cada uma no
+    `.env` da VPS quando vem preenchida; apagar o secret não apaga a linha.
+  - `RIOT_API_KEY` (opcional): chave da API da Riot, que liga o resultado
+    automático dos palpites no LoL (seção [Palpites e Riot](#palpites-e-riot)).
+    O deploy grava a linha no `.env` da VPS quando vem preenchida.
 - **Variables:**
   - `DEPLOY_ENABLED=true`;
   - `VPS_HOST=root@<ip>`;
@@ -1326,6 +1333,302 @@ GROUP BY u.username ORDER BY reais DESC;
 SELECT c.posicao, u.username FROM badge_coracao c JOIN users u ON u.id = c.user_id
 WHERE c.campanha = 'coracao-2026' ORDER BY c.posicao;
 ```
+
+## Créditos (Pix, cartão e cripto)
+
+Os **pontos** de cada pessoa (`internal/creditos`, ADR 0079, 0080, 0085,
+0086 e 0088): um saldo só, comprado por Pix dentro do app, por cartão na página do
+Stripe e por cripto na NOWPayments, a **R$ 1 = 1 ponto**, e usado nos
+palpites. "Créditos" é o nome do módulo e das tabelas: o razão
+(`creditos_lancamentos`) e o saldo (`creditos_saldos`) continuam em centavos
+(1 ponto = 100 centavos) e são a única fonte da verdade; o app mostra tudo em
+pontos. A compra é em pontos inteiros: `POST /api/creditos/recargas` só aceita
+`amount_cents` múltiplo de 100, de 500 a 100000 (senão `400 invalid_amount`);
+os botões são 10, 25, 50 e 100 pontos. Só a cripto que chega a menos deixa
+fração no saldo.
+Cada provedor liga com a chave dele no `.env` (em produção, pelos secrets de
+mesmo nome, que o deploy grava no `.env` da VPS). Sem nenhuma chave a recarga
+fica desligada e a seção só aparece para quem já tem saldo ou extrato. As
+páginas de volta do pagamento usam `APP_URL` (em produção, pela variable do
+GitHub de mesmo nome, que o deploy grava no `.env` da VPS; ex.:
+`https://app-salinha.bhrx.com.br`).
+
+**Presente**: "Enviar presente" tem duas formas. **Comprar pontos para um
+amigo**: a pessoa escolhe o amigo, a quantidade (de 5 a 1.000 pontos,
+inteiros) e uma mensagem opcional (até 80 caracteres) e paga
+(`POST /api/creditos/recargas` com `gift_to` e `message`; lançamento
+`presente` em quem ganhou). **Usar meus pontos** (ADR 0088): manda do próprio
+saldo, sem desfazer, `POST /api/creditos/transferencias` com
+`{"to_user_id", "amount_cents", "message", "key"}` (pontos inteiros, a partir
+de 1 ponto; `key` é gerada pelo app e a mesma chave com os mesmos valores
+devolve o resultado da primeira vez, sem mover de novo). Só entre amigos
+(amizade aceita), as duas contas reais e quem recebe dentro da prévia. No
+razão vira `transferencia_enviada` em quem envia e `transferencia_recebida` em
+quem recebe (chaves `transferencia:<quem envia>:<key>:out` e `:in`).
+
+**Qualquer ponto do saldo pode ser enviado**: comprado, recebido de presente
+ou por transferência, ganho num palpite ou creditado por `ajuste` (os pontos
+iniciais do time e o saldo antigo dos palpites migrado). O limite é o saldo,
+em pontos inteiros (a fração da cripto que chegou a menos fica).
+
+O envio trava a linha de saldo das duas pessoas (sempre a de menor id
+primeiro, a mesma ordem dos pagamentos de um palpite) e, com elas travadas,
+confere se o saldo de quem envia cobre o valor: dois envios ao mesmo tempo,
+ou um envio junto com um pagamento ou uma aposta da mesma pessoa, não passam
+do saldo. Acima do saldo responde `409 insufficient`. Estorno ou disputa de
+uma compra depois de enviar os pontos dela deixa o saldo de quem enviou
+negativo; o envio não se desfaz. `GET /api/creditos` traz
+`transfer_min_cents` (100) para os apps instalados.
+
+Quem ganha vê a janela "Você ganhou um presente!" na hora (evento
+`creditos:presente` na sala `user:`) ou na próxima vez que abre o app:
+`GET /api/creditos/presentes/novos` lista os presentes recebidos ainda não
+vistos e `POST /api/creditos/presentes/vistos` (`{"ids": [...]}`) os marca
+como vistos ao fechar a janela, em todos os aparelhos. O "visto" fica em
+`creditos_presentes_vistos` (uma linha por lançamento; o razão continua só de
+inserção). Estorno ou disputa depois não viram aviso.
+
+**Prévia do time (`PREVIA_DO_TIME`)**: para publicar a compra de pontos só
+para o time, ponha `creditos` em `PREVIA_DO_TIME` (lista separada por vírgula, sem
+espaço, ex.: `creditos,palpites`). Em produção é uma **variable** do GitHub
+(Settings → Secrets and variables → Actions → Variables), que o deploy grava
+no `.env` da VPS. Com `creditos` na lista, só os ids de `TECH_TEAM_USER_IDS`
+veem e usam os créditos; para o resto é como se não existissem
+(`GET /api/creditos` responde `enabled:false`, sem saldo nem extrato;
+`GET /api/creditos/presentes/novos`, lista vazia; as outras rotas, 404
+`disabled`; presente para quem está fora, do saldo ou comprado, responde
+`recipient_not_eligible`; o evento `creditos:presente` não chega a quem está
+fora). Os palpites têm a prévia deles (`palpites`, abaixo): o saldo é o mesmo,
+mas cada recurso só aparece para quem está na prévia dele. Os webhooks seguem públicos e acertam os
+pagamentos do time. **Tirar `creditos` da lista abre os créditos para todo
+mundo** no próximo reinício. Variable vazia não apaga a linha do `.env` da
+VPS: para tirar o último nome, use `PREVIA_DO_TIME=nenhum`. Nome desconhecido
+é ignorado, com uma linha no log do boot (`[previa]`).
+
+**Pagamentos pendentes**: a seção de créditos lista as recargas esperando
+pagamento (`pending` em `GET /api/creditos`), com **Continuar** (reabre a
+espera como estava: o QR do Pix, o endereço da cripto ou a página do cartão) e
+**Cancelar**. `POST /api/creditos/recargas/:id/cancelar` cancela a própria
+recarga pendente: no Stripe, expira a sessão do Checkout ou cancela o
+PaymentIntent do Pix; na NOWPayments (que não cancela pela API), só fecha do
+nosso lado. A recarga vira `expired` com motivo `canceled`, sai da lista e
+deixa de contar no limite de 3 pendentes. Repetir é seguro, só o dono cancela
+e o que já foi pago nunca é cancelado (se o dinheiro chegar depois, entra pela
+regra do pagamento atrasado). Se o Stripe recusar o cancelamento e a cobrança
+ainda estiver aberta (fora do ar), nada muda e a pessoa tenta de novo. A
+cripto que chegou a menos nos últimos 7 dias aparece na mesma área com o aviso
+de pagamento incompleto (`partial` em `GET /api/creditos`).
+
+**Stripe (Pix e cartão)**
+
+O **Pix** fica dentro do app (ADR 0085): o servidor cria e confirma um
+PaymentIntent (vence 30 minutos depois), baixa a imagem do QR uma vez e a
+entrega ao app junto com o "copia e cola", o prazo e o link da página de
+instruções do Stripe (coluna `pix` de `creditos_recargas`, migration 000236).
+Nenhum dado de quem paga vai ao Stripe. O **cartão** abre a página do
+Checkout, só com cartão. O app antigo (pedido sem `method`) continua na
+página com Pix e cartão.
+
+1. Ative a conta no painel do Stripe (dados do negócio e conta bancária). Até
+   lá, tudo roda em modo teste (`sk_test_...`).
+2. Em **Configurações → Pagamentos → Formas de pagamento**, ligue **Pix** e
+   **Cartão**.
+3. Em **Desenvolvedores → Webhooks**, crie o endpoint
+   `https://<servidor>/api/creditos/webhook/stripe` com estes catorze eventos:
+   `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
+   `checkout.session.async_payment_failed`, `checkout.session.expired`,
+   `payment_intent.succeeded`, `payment_intent.payment_failed`,
+   `payment_intent.canceled`,
+   `charge.refunded`, `refund.updated`, `refund.failed`,
+   `charge.dispute.created`, `charge.dispute.funds_withdrawn`,
+   `charge.dispute.funds_reinstated` e `charge.dispute.closed`. Endpoint que
+   já existe: acrescente os três `payment_intent.*` (sem eles, o Pix no app só
+   é confirmado pela consulta da janela e pela reconferência).
+4. Copie a chave secreta para `STRIPE_SECRET_KEY` e o segredo do endpoint
+   (`whsec_...`) para `STRIPE_WEBHOOK_SECRET`.
+
+Sem o webhook (em desenvolvimento, sem URL pública), o app confirma sozinho:
+a janela consulta a recarga a cada 5 s e o servidor reconfere no Stripe. O
+reembolso é feito por uma pessoa no painel do Stripe; o saldo se ajusta
+sozinho quando o estorno conclui.
+
+Em produção o webhook é **obrigatório** para estornos e disputas: é ele que
+faz o estorno ou a contestação chegar ao saldo na hora. Sem ele (ou se um
+aviso se perder), só a varredura das recargas pagas pega a mudança: cada
+recarga paga nos últimos 120 dias é reconferida no máximo uma vez por dia
+(até 20 por minuto). A varredura é só a rede de segurança, não substitui o
+webhook.
+
+**NOWPayments (cripto)**
+
+1. Em **Settings → Payments → API keys**, gere a chave e ponha em
+   `NOWPAYMENTS_API_KEY`.
+2. Em **Settings → Payments → Instant payment notifications**, gere o segredo
+   (`NOWPAYMENTS_IPN_SECRET`) e ponha a URL do aviso
+   `https://<servidor>/api/creditos/webhook/nowpayments`.
+3. Em **Settings → Payout wallets**, deixe a moeda de saldo em **USDT BSC**: os
+   mínimos por moeda caem bastante (com USDT Tron ficam entre R$ 55 e R$ 80).
+4. `NOWPAYMENTS_BASE_URL` só para o sandbox
+   (`https://api-sandbox.nowpayments.io/v1`).
+
+**Pagamento parcial** (`partially_paid`, em geral a carteira descontou a taxa
+de rede do valor enviado): entra sozinho o proporcional ao que chegou,
+`floor(valor da recarga em centavos × actually_paid ÷ pay_amount)`, nunca
+mais que o valor. A recarga fica `paid` com o motivo `partial`, o creditado
+fica em `creditos_recargas.creditado_centavos`, o extrato diz "Compra por
+cripto (parcial)" e o app mostra quanto entrou de quanto (o saldo fica com
+fração, por exemplo 3,33 pontos). O log mostra
+`[creditos] pagamento parcial <id> da recarga <id>: chegou X de Y`.
+
+- Se o proporcional der menos de 1 centavo, ou a NOWPayments não mandar o
+  recebido, nada entra: a recarga fica `failed` com o motivo `partial`. A
+  reconferência a consulta de novo por 7 dias (no máximo a cada 30 min, até
+  20 por minuto) e credita o proporcional assim que der; as parciais que
+  falharam antes desta regra (2026-12-05) são acertadas do mesmo jeito,
+  sem ninguém mexer.
+- Se a NOWPayments disser depois que o pagamento completou (`finished`),
+  entra só a diferença (lançamento com a chave `recarga_complemento:<id>`):
+  no fim, o valor cheio, uma vez. Um parcial que cresce sem completar não
+  credita de novo até completar; o resto é ajuste manual (abaixo).
+- Estorno (`refunded`) de uma recarga parcial tira o que entrou, não o valor
+  cheio. Presente parcial: o proporcional vai para quem ganhou.
+- O banco recusa crédito de uma recarga acima do valor dela (CHECK em
+  `creditado_centavos`).
+
+Recargas com pagamento parcial, as mais novas primeiro:
+```sql
+SELECT id, user_id, valor_centavos, creditado_centavos, status, criado_em
+FROM creditos_recargas WHERE motivo = 'partial' ORDER BY criado_em DESC LIMIT 50;
+```
+
+**Conferir o saldo contra o razão** (nenhuma linha = tudo certo):
+```sql
+SELECT s.user_id, s.saldo_centavos, COALESCE(SUM(l.valor_centavos), 0) AS razao
+FROM creditos_saldos s
+LEFT JOIN creditos_lancamentos l ON l.user_id = s.user_id
+GROUP BY s.user_id, s.saldo_centavos
+HAVING s.saldo_centavos <> COALESCE(SUM(l.valor_centavos), 0);
+```
+
+**Lançamentos dos palpites**: cada movimento de um palpite entra neste razão,
+na mesma transação do palpite: `palpite_aposta` (negativo; chave
+`palpite_aposta:<palpite>:<pessoa>:<o que já tinha>`), `palpite_excedente`
+(a sobra devolvida na trava), `palpite_premio` e `palpite_devolucao`
+(cancelado ou ninguém no lado vencedor), com a pergunta do palpite na
+descrição. Os 1.000 iniciais do time e o saldo antigo dos palpites são
+`ajuste` (abaixo, em "Palpites e Riot").
+
+**Ajuste manual** (troque o nome, o valor em centavos, com sinal, e o motivo;
+a chave única impede lançar duas vezes o mesmo ajuste; 1 ponto = 100):
+```sql
+BEGIN;
+WITH u AS (SELECT id FROM users WHERE lower(username) = lower('fulano')),
+l AS (
+  INSERT INTO creditos_lancamentos (user_id, tipo, valor_centavos, chave, descricao)
+  SELECT id, 'ajuste', 1000, 'ajuste:2026-12-03-fulano-1', 'Pagamento parcial em cripto' FROM u
+  RETURNING user_id, valor_centavos
+)
+INSERT INTO creditos_saldos (user_id, saldo_centavos)
+SELECT user_id, valor_centavos FROM l
+ON CONFLICT (user_id) DO UPDATE
+SET saldo_centavos = creditos_saldos.saldo_centavos + EXCLUDED.saldo_centavos, atualizado_em = NOW();
+COMMIT;
+```
+
+Na VPS: `psql "$DATABASE_URL" -c "..."` com o SQL acima.
+
+## Palpites e Riot
+
+Palpites por pontos nas lives (`internal/palpite`, ADR 0081 e 0086): quem
+está na call palpita em uma de duas opções sobre a live de alguém; o resultado
+é marcado por quem abriu ou por quem transmite, ou vem da Riot no League of
+Legends (`internal/riot`). **Os pontos são os comprados** (seção "Créditos"
+acima: um saldo só). O palpite move o saldo pela interface `palpite.Wallet`,
+que o `creditos` implementa (`cmd/wire_palpites.go`); o pacote do palpite não
+importa pagamento nenhum. **Pontos não valem dinheiro**: não se sacam e não se
+vendem. Qualquer ponto do saldo, inclusive o ganho num palpite, pode ir de
+presente a um amigo (seção "Créditos", ADR 0088).
+
+- **Limites:** cada palpite (o primeiro e cada aumento) é de **pelo menos 5
+  pontos** e **não tem teto**: o limite é o saldo (`insufficient_points`
+  quando não cobre, também com saldo negativo depois de um estorno ou
+  disputa). `GET /api/palpites/pontos` manda `min_stake: 5`, `no_max_stake:
+  true`, `balance_cents` (o saldo exato) e, para os apps antigos, `points` (o
+  saldo em pontos inteiros, para baixo) e `max_stake: 1000000000`. O evento
+  `palpite:pontos` leva `points` e `balance_cents`.
+- **Pontos iniciais:** só os ids de `TECH_TEAM_USER_IDS` recebem os 1.000
+  pontos iniciais, uma vez (na primeira vez que o app lê os pontos, logo
+  depois do login), como `ajuste` no razão único com a chave
+  `ajuste:pontos_iniciais:<id>`. Quem já tinha ganhado antes da mudança não
+  ganha de novo. Mudar a lista vale no próximo reinício.
+- **Não volte para um binário anterior à migration 000238.** O `.down.sql`
+  não devolve os pontos às tabelas antigas: com o binário antigo de volta, o
+  time veria o saldo antigo de pontos e o mesmo valor ainda no saldo único
+  (contado duas vezes). Se algo der errado depois do deploy, corrija para a
+  frente.
+- **Migration 000238 (a mudança para um saldo só):** o saldo antigo de pontos
+  de cada pessoa (`palpite_pontos_saldos`) entra no razão único em dois
+  ajustes com chave por pessoa: os iniciais que ela já tinha ganhado
+  (`ajuste:pontos_iniciais:<id>`) e o resto do saldo antigo
+  (`ajuste:palpites_antigos:<id>`, pode ser negativo). Rodar de novo não lança
+  outra vez; quem tinha créditos soma os dois (R$ 112,58 vira 112,58 pontos,
+  mais o saldo antigo dos palpites). Os pontos que estavam em palpites abertos
+  voltam pelo prêmio ou pela devolução, já no razão único. As tabelas antigas
+  (`palpite_pontos_saldos`, `palpite_pontos_lancamentos`) ficam no banco, sem
+  uso; o `down` não devolve os pontos para elas.
+- **Prêmio:** quem acertou divide o bolo na proporção do que pôs, em pontos
+  inteiros; o que sobra do arredondamento vai, ponto a ponto, para as maiores
+  frações, e a soma paga é sempre o bolo inteiro.
+- **Excesso do lado mais pesado:** cada palpite leva a escolha "retirar o que
+  sobrar" (padrão; pedido sem escolha = retirar) ou "manter tudo", que muda
+  até os palpites fecharem (`POST /api/palpites/:id/excedente`). Na trava
+  (janela, à mão ou automática no LoL), na mesma transação: se o lado mais
+  pesado tem H pontos e o outro L, quem está no pesado e escolheu retirar
+  fica com `floor(pontos × L ÷ H)` e recebe o resto na hora (lançamento
+  `palpite_excedente`); quem mantém e o lado leve não mudam; quem fica com 0 sai com
+  tudo de volta. O prêmio é o de sempre sobre o que ficou.
+- **Cancelar depois da trava:** aberto, quem abriu, quem transmite ou quem
+  modera cancela direto. Travado, só quem modera sem ter palpitado cancela
+  direto; quem abriu, transmite ou palpitou pede (`POST .../cancelar`), e o
+  palpite cancela quando todo mundo do outro lado aceitar
+  (`.../cancelar/aceitar`, `.../cancelar/recusar`). Sem ninguém do outro
+  lado, cancela na hora; uma recusa encerra o pedido e outro só sai depois
+  de 2 min. Os cancelamentos automáticos (6 h sem resultado, 30 min depois
+  da live, partida anulada ou que não aparece) não mudam.
+- **Sem chave nenhuma** o palpite manual funciona; o modo LoL some e a seção
+  "Contas de jogo" fica escondida (`GET /api/riot/conta` responde
+  `enabled:false`).
+- **Prévia do time (`PREVIA_DO_TIME`):** com `palpites` na lista (variable do
+  GitHub de mesmo nome, que o deploy grava no `.env` da VPS; separada por
+  vírgula, sem espaço), só os ids de `TECH_TEAM_USER_IDS` veem os palpites e
+  a seção "Contas de jogo". Para o resto nada aparece: `GET
+  /api/palpites/pontos` e `GET /api/calls/:id/palpites` respondem
+  `enabled:false` (sem saldo, mesmo de quem comprou pontos, e sem palpites), as ações respondem 404
+  `disabled` e `/api/riot/conta` fica desligada. **Tirar `palpites` da lista
+  abre os palpites (e a conta da Riot) para todo mundo** no próximo
+  reinício; para tirar o último nome, use `PREVIA_DO_TIME=nenhum` (variable
+  vazia não apaga a linha do `.env` da VPS).
+
+**Chave da Riot (`RIOT_API_KEY`)**
+
+1. Entre em <https://developer.riotgames.com> com a conta da Riot do dono.
+2. A **chave de desenvolvimento** aparece no painel e vale **24 horas** (é
+   preciso renovar todo dia). Limite: 20 pedidos por segundo e 100 a cada
+   2 minutos. Serve para testar; em produção ela expira e o modo LoL para.
+3. A **chave pessoal** (Register Product → Personal API Key) não expira e
+   tem o mesmo limite; a **chave de produção** (Production API Key) pede o
+   produto descrito e um protótipo, e tem limites maiores. O cliente usa os
+   limites da chave de desenvolvimento; com chave de produção, dá para subir
+   em `riotapi.Client.WithLimits`.
+4. Copie a chave para `RIOT_API_KEY` no `.env` (ou no secret do GitHub de
+   mesmo nome) e reinicie o backend.
+
+O servidor só faz leituras: conta pelo Riot ID (account-v1, rota regional da
+plataforma escolhida), partida em andamento (spectator-v5) e resultado
+(match-v5). Um 429 da Riot faz o cliente esperar o `Retry-After` sem pedir
+nada; o palpite só adia a conferência (a cada 30 s). Mostra só o resultado de
+quem transmite: nada sobre outros jogadores e nenhum ranking de acertos
+(política da Riot).
 
 ## Bot de música (Maestro)
 

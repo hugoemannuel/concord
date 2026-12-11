@@ -1,8 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { vi, describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router-dom'
 import type { Ranking, RankingEntry } from '../api/ranking'
-import { RankingView } from './Ranking'
+import RankingPage, { RankingView } from './Ranking'
+
+// A animação puxa o áudio da call (AudioWorkletNode não existe no Node).
+vi.mock('../../serverlevel/lib/serverLevelUpStart', () => ({ playServerLevelOf: vi.fn() }))
 
 const entry = (position: number): RankingEntry => ({
   position,
@@ -75,5 +78,29 @@ describe('RankingView', () => {
     const html = render({ ranking: { entries: list(5), me: null } })
     expect(html).toContain('min-w-0')
     expect(html).not.toMatch(/w-\[\d+px\]/)
+  })
+})
+
+describe('Ranking (abas)', () => {
+  const page = (url: string): string =>
+    renderToStaticMarkup(
+      <MemoryRouter initialEntries={[url]}>
+        <RankingPage />
+      </MemoryRouter>
+    )
+
+  it('sem ?aba abre Pessoas, com as duas abas e o painel ligado à aba', () => {
+    const html = page('/ranking')
+    expect(html).toContain('role="tablist"')
+    expect(html).toMatch(/id="rank-aba-pessoas"[^>]*aria-selected="true"/)
+    expect(html).toMatch(/id="rank-aba-servidores"[^>]*aria-selected="false"/)
+    expect(html).toContain('role="tabpanel"')
+    expect(html).toContain('aria-labelledby="rank-aba-pessoas"')
+  })
+
+  it('?aba=servidores abre a aba Servidores', () => {
+    const html = page('/ranking?aba=servidores')
+    expect(html).toMatch(/id="rank-aba-servidores"[^>]*aria-selected="true"/)
+    expect(html).toContain('aria-labelledby="rank-aba-servidores"')
   })
 })

@@ -4,6 +4,12 @@ import { IconButton } from '../../../shared/ui/IconButton'
 import { findSection } from '../lib/settingsNav'
 import { MyAccountSection } from './account/MyAccountSection'
 import { ProfilesSection } from './profile/ProfilesSection'
+import { PrivacySection } from './privacy/PrivacySection'
+import { CreditosSection } from '../../creditos/components/CreditosSection'
+import { GameAccountsSection } from '../../riot/components/GameAccountsSection'
+import { AppSettingsSection } from '../../appUpdate/components/AppSettingsSection'
+import { MutedNotifications } from '../../notifications/components/MutedNotifications'
+import { VoiceSettingsSection } from '../../voice/components/VoiceSettingsSection'
 
 /** Uma seção das Configurações em tela cheia, com o voltar para a lista (como no Discord mobile). */
 export function SettingsSectionScreen({ id, onBack }: { id: string | undefined; onBack: () => void }) {
@@ -18,7 +24,13 @@ export function SettingsSectionScreen({ id, onBack }: { id: string | undefined; 
       </View>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {section?.id === 'account' ? <MyAccountSection /> : null}
+        {section?.id === 'creditos' ? <CreditosSection /> : null}
+        {section?.id === 'games' ? <GameAccountsSection /> : null}
         {section?.id === 'profiles' ? <ProfilesSection /> : null}
+        {section?.id === 'privacy' ? <PrivacySection /> : null}
+        {section?.id === 'voice' ? <VoiceSettingsSection /> : null}
+        {section?.id === 'notifications' ? <MutedNotifications /> : null}
+        {section?.id === 'app' ? <AppSettingsSection /> : null}
         {section ? null : <Text style={styles.empty}>Seção não encontrada.</Text>}
       </ScrollView>
     </View>

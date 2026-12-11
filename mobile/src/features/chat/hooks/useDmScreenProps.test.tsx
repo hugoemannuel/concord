@@ -42,3 +42,21 @@ describe('useDmScreenProps', () => {
     expect(back).toHaveBeenCalled()
   })
 })
+
+describe('useDmScreenProps: grupo', () => {
+  const group = { id: 'g1', type: 'group', name: 'Galera', members: [], unread_count: 0, created_at: '', updated_at: '' }
+
+  it('o título vem da lista (renomear atualiza) e há o botão de detalhes', async () => {
+    jest.mocked(useRouter).mockReturnValue({ push, back } as never)
+    useConversationsStore.setState({ conversations: [group as never] })
+    const { result } = await renderHook(() => useDmScreenProps({ conversationId: 'g1', name: 'Nome antigo', type: 'group' }))
+    expect(result.current.title).toBe('Galera')
+    expect(result.current.headerTools).toBeTruthy()
+  })
+
+  it('DM 1 a 1 não tem botão de detalhes do grupo', async () => {
+    jest.mocked(useRouter).mockReturnValue({ push, back } as never)
+    const { result } = await renderHook(() => useDmScreenProps({ conversationId: 'd1', name: 'Zed', type: 'dm' }))
+    expect(result.current.headerTools).toBeUndefined()
+  })
+})

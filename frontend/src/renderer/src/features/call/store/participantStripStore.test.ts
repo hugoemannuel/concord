@@ -56,4 +56,16 @@ describe('participantStripStore', () => {
     useParticipantStripStore.getState().toggle()
     expect(useParticipantStripStore.getState().hidden).toBe(true)
   })
+
+  it('quem está sem vídeo começa oculto por padrão; a escolha de mostrar fica salva', async () => {
+    const storage = fakeStorage()
+    vi.stubGlobal('localStorage', storage)
+    const first = await load()
+    expect(first.useParticipantStripStore.getState().showNonVideo).toBe(false)
+    first.useParticipantStripStore.getState().toggleNonVideo()
+    expect(first.useParticipantStripStore.getState().showNonVideo).toBe(true)
+
+    const second = await load()
+    expect(second.useParticipantStripStore.getState().showNonVideo).toBe(true)
+  })
 })

@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { useImageZoom } from '../hooks/useImageZoom'
-import { IDENTITY } from '../lib/imageZoom'
-import { ZOOM_STEP, zoomImageClass, zoomTransform } from '../lib/zoomInput'
-import ZoomControls from './ZoomControls'
+import { useImageZoom } from '../../../shared/hooks/useImageZoom'
+import { IDENTITY } from '../../../shared/lib/zoom/imageZoom'
+import { ZOOM_STEP, zoomImageClass, zoomTransform } from '../../../shared/lib/zoom/zoomInput'
+import ZoomControls from '../../../shared/ui/ZoomControls'
 
 // Fixo: o hook escreve o transform direto no <img>, e o React não o sobrescreve num re-render.
 const INITIAL_STYLE = { transform: zoomTransform(IDENTITY) }

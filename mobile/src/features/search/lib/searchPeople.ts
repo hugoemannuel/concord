@@ -1,0 +1,21 @@
+import type { ConversationPerson } from '../../chat/api/conversations'
+import type { Channel } from '../../servers/api/channels'
+import type { ServerMember } from '../../servers/api/members'
+import type { SearchChannel, SearchUser } from './searchSuggestions'
+
+/** Membros do servidor como opções de from:/mentions: (sem username não dá para filtrar). */
+export function usersFromMembers(members: readonly ServerMember[]): SearchUser[] {
+  return members
+    .filter((m) => m.username)
+    .map((m) => ({ id: m.user_id, username: m.username as string, displayName: m.display_name || (m.username as string), nickname: m.nickname, avatarUrl: m.avatar_url }))
+}
+
+/** Participantes da DM ou do grupo como opções de from:/mentions:. */
+export function usersFromPeople(people: readonly ConversationPerson[]): SearchUser[] {
+  return people.map((p) => ({ id: p.id, username: p.username, displayName: p.display_name || p.username, avatarUrl: p.avatar_url }))
+}
+
+/** Canais de texto do servidor como opções de in:. */
+export function textChannels(channels: readonly Channel[]): SearchChannel[] {
+  return channels.filter((c) => c.type === 'text').map((c) => ({ id: c.id, name: c.name }))
+}

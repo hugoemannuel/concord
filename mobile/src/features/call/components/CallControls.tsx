@@ -11,17 +11,19 @@ interface RoundButtonProps {
   active?: boolean
   /** Sair da chamada: vermelho cheio. */
   hangup?: boolean
+  /** Barra cheia (7 botões): 44 dp para caber em 360 dp. */
+  compact?: boolean
 }
 
 /** Botão redondo da barra da chamada (48 dp, acima dos 44 dp de alvo de toque; cabem os 6 em 360 dp). */
-function RoundButton({ icon, label, onPress, active = false, hangup = false }: RoundButtonProps) {
+function RoundButton({ icon, label, onPress, active = false, hangup = false, compact = false }: RoundButtonProps) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ selected: active }}
       onPress={onPress}
-      style={({ pressed }) => [styles.button, active && styles.active, hangup && styles.hangup, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.button, compact && styles.compact, active && styles.active, hangup && styles.hangup, pressed && styles.pressed]}
     >
       <Ionicons name={icon} size={24} color={hangup ? colors.white : active ? colors.bgApp : colors.textNormal} style={hangup ? styles.hangupIcon : undefined} />
     </Pressable>
@@ -39,33 +41,54 @@ interface CallControlsProps {
   /** Liga ou desliga a transmissão da minha tela; sem ele o botão não aparece. */
   onToggleShare?: () => void
   onLeave: () => void
+  /** Abre a mesa de sons; sem ele (chamada de DM) o botão não aparece. */
+  onOpenSoundboard?: () => void
 }
 
-/** Barra de baixo da chamada, como no Discord: microfone, fone, câmera, compartilhar tela e sair, em botões redondos. */
-export function CallControls({ sharing, camera = false, onToggleCamera, onFlipCamera, onToggleShare, onLeave }: CallControlsProps) {
+/** Quantos botões a barra vai ter (6 cabem em 360 dp com 48 dp cada). */
+function buttonCount({ camera = false, onToggleCamera, onFlipCamera, onToggleShare, onOpenSoundboard }: CallControlsProps): number {
+  return 3 + [onToggleCamera, camera && onFlipCamera, onToggleShare, onOpenSoundboard].filter(Boolean).length
+}
+
+/** Os botões que dependem da chamada: câmera, trocar câmera, compartilhar tela e mesa de sons. */
+function OptionalButtons({ sharing, camera = false, onToggleCamera, onFlipCamera, onToggleShare, onOpenSoundboard, compact }: CallControlsProps & { compact: boolean }) {
+  return (
+    <>
+      {onToggleCamera ? <RoundButton compact={compact} icon={camera ? 'videocam' : 'videocam-off'} label={camera ? 'Desligar câmera' : 'Ligar câmera'} active={camera} onPress={onToggleCamera} /> : null}
+      {camera && onFlipCamera ? <RoundButton compact={compact} icon="camera-reverse" label="Trocar câmera" onPress={onFlipCamera} /> : null}
+      {onToggleShare ? (
+        <RoundButton compact={compact} icon={sharing ? 'stop-circle' : 'tv-outline'} label={sharing ? 'Parar de compartilhar a tela' : 'Compartilhar tela'} active={sharing} onPress={onToggleShare} />
+      ) : null}
+      {onOpenSoundboard ? <RoundButton compact={compact} icon="musical-note" label="Mesa de sons" onPress={onOpenSoundboard} /> : null}
+    </>
+  )
+}
+
+/** Barra de baixo da chamada, como no Discord: microfone, fone, câmera, compartilhar tela, mesa de sons e sair, em botões redondos. */
+export function CallControls(props: CallControlsProps) {
+  const compact = buttonCount(props) > 6
   const muted = useVoiceControlsStore((s) => s.muted)
   const deafened = useVoiceControlsStore((s) => s.deafened)
   const toggleMute = useVoiceControlsStore((s) => s.toggleMute)
   const toggleDeafen = useVoiceControlsStore((s) => s.toggleDeafen)
   return (
-    <View style={styles.bar}>
-      <RoundButton icon={muted ? 'mic-off' : 'mic'} label={muted ? 'Ativar microfone' : 'Silenciar microfone'} active={muted} onPress={() => void toggleMute()} />
-      <RoundButton icon={deafened ? 'volume-mute' : 'headset'} label={deafened ? 'Desensurdecer' : 'Ensurdecer'} active={deafened} onPress={() => void toggleDeafen()} />
-      {onToggleCamera ? <RoundButton icon={camera ? 'videocam' : 'videocam-off'} label={camera ? 'Desligar câmera' : 'Ligar câmera'} active={camera} onPress={onToggleCamera} /> : null}
-      {camera && onFlipCamera ? <RoundButton icon="camera-reverse" label="Trocar câmera" onPress={onFlipCamera} /> : null}
-      {onToggleShare ? (
-        <RoundButton icon={sharing ? 'stop-circle' : 'tv-outline'} label={sharing ? 'Parar de compartilhar a tela' : 'Compartilhar tela'} active={sharing} onPress={onToggleShare} />
-      ) : null}
-      <RoundButton icon="call" label="Sair da chamada" hangup onPress={onLeave} />
+    <View style={[styles.bar, compact && styles.barCompact]}>
+      <RoundButton compact={compact} icon={muted ? 'mic-off' : 'mic'} label={muted ? 'Ativar microfone' : 'Silenciar microfone'} active={muted} onPress={() => void toggleMute()} />
+      <RoundButton compact={compact} icon={deafened ? 'volume-mute' : 'headset'} label={deafened ? 'Desensurdecer' : 'Ensurdecer'} active={deafened} onPress={() => void toggleDeafen()} />
+      <OptionalButtons {...props} compact={compact} />
+      <RoundButton compact={compact} icon="call" label="Sair da chamada" hangup onPress={props.onLeave} />
     </View>
   )
 }
 
 const SIZE = 48
+const COMPACT = 44
 
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, marginHorizontal: spacing.md, marginBottom: spacing.md, paddingVertical: spacing.md, borderRadius: 32, backgroundColor: colors.bgSurface },
   button: { width: SIZE, height: SIZE, borderRadius: SIZE / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bgAccent },
+  compact: { width: COMPACT, height: COMPACT, borderRadius: COMPACT / 2 },
+  barCompact: { gap: spacing.xs, marginHorizontal: spacing.sm },
   active: { backgroundColor: colors.white },
   hangup: { backgroundColor: colors.redStrong, borderRadius: radius.pill },
   hangupIcon: { transform: [{ rotate: '135deg' }] },

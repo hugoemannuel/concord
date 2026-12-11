@@ -57,3 +57,11 @@ describe('resyncCall', () => {
     expect(getState).not.toHaveBeenCalled()
   })
 })
+
+describe('stateToPeople: aparência (#482)', () => {
+  it('a faixa e a moldura de cada participante seguem para a lista da chamada', () => {
+    const look = { nameplate_url: '/api/profile-media/f', avatar_decoration_url: '/api/profile-media/d' }
+    const { people } = stateToPeople({ ...state, participants: [{ user_id: 'u1', display_name: 'Ana', ...look }] }, 'me')
+    expect(people[0]).toMatchObject(look)
+  })
+})

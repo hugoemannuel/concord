@@ -1,6 +1,7 @@
 import { useDroppable } from '@dnd-kit/core'
 import type { ProposalStatus } from '../api/proposals'
 import { columnDrop } from '../lib/columnDrop'
+import { COLUMN_TONE } from '../lib/columnTone'
 import ArchiveColumnAction from './ArchiveColumnAction'
 
 /**
@@ -29,17 +30,21 @@ function BoardColumn({
     <section
       ref={setNodeRef}
       data-column={status}
-      className={`flex min-h-0 min-w-64 flex-1 basis-64 flex-col rounded-2xl border bg-surface transition-colors ${drop.state}`}
+      className={`flex min-h-0 min-w-64 flex-1 basis-64 snap-start flex-col rounded-xl border bg-tertiary transition-colors ${drop.state}`}
     >
       <div className="shrink-0 px-3 pb-2 pt-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-strong">{title}</h2>
-          <span className="rounded-full bg-fg/10 px-2 py-0.5 text-[11px] text-gray-300">
+        <div className="flex min-h-8 items-center gap-2">
+          <span
+            aria-hidden="true"
+            className={`size-2 shrink-0 rounded-full bg-current ${COLUMN_TONE[status]}`}
+          />
+          <h2 className="truncate text-ds-sm font-semibold text-strong">{title}</h2>
+          <span className="shrink-0 rounded-full bg-fg/10 px-2 py-0.5 text-ds-xs font-semibold text-secondary">
             {count}
           </span>
+          <ArchiveColumnAction status={status} count={count} />
         </div>
-        <p className="text-[11px] text-gray-500">{drop.hint}</p>
-        <ArchiveColumnAction status={status} count={count} />
+        <p className="text-ds-xs text-faint">{drop.hint}</p>
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-3 pb-3">{children}</div>
     </section>

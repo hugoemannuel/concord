@@ -3,10 +3,11 @@ import { useEffect } from 'react'
 import { useAuthStore } from '../../auth/store/authStore'
 import { getActiveDmCall } from '../../call/api/calls'
 import { handleCallInviteTap } from '../../call/lib/callInviteTap'
-import { onNotificationTap, takeLaunchTap } from '../lib/expoPush'
+import { onNotificationTap, onQuickReply, takeLaunchTap } from '../lib/expoPush'
 import { routeForNotification } from '../lib/notificationRoute'
+import { sendQuickReply } from '../lib/quickReplySend'
 
-/** Toque na notificação abre a tela certa, inclusive quando foi ele que abriu o app. */
+/** Toque na notificação abre a tela certa, inclusive quando foi ele que abriu o app; o Responder envia sem abrir. */
 export function useNotificationTap(): void {
   const router = useRouter()
   const signedIn = useAuthStore((s) => s.status === 'signedIn')
@@ -19,6 +20,11 @@ export function useNotificationTap(): void {
       if (route) router.push(route as never)
     }
     void takeLaunchTap().then(open)
-    return onNotificationTap(open)
+    const stopTap = onNotificationTap(open)
+    const stopReply = onQuickReply((input) => void sendQuickReply(input))
+    return () => {
+      stopTap()
+      stopReply()
+    }
   }, [signedIn, router])
 }

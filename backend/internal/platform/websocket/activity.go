@@ -39,6 +39,8 @@ type Activity struct {
 	AppID int64 `json:"app_id,omitempty"`
 	// IconHash é o sha1 do ícone na Steam; só vale junto com AppID.
 	IconHash string `json:"icon_hash,omitempty"`
+	// HideTime: a pessoa escolheu não mostrar há quanto tempo joga.
+	HideTime bool `json:"hide_time,omitempty"`
 }
 
 // richPresence é o que cada usuário está fazendo agora, por tipo. Protegido
@@ -70,7 +72,8 @@ func (r *richPresence) of(userID string) ActivityEntry {
 
 // sameGame: o mesmo jogo de novo (o início não conta) não avisa ninguém.
 func sameGame(prev, next Activity) bool {
-	return prev.Name == next.Name && prev.Kind == next.Kind && prev.AppID == next.AppID && prev.IconHash == next.IconHash
+	prev.StartedAt, next.StartedAt = 0, 0
+	return prev == next
 }
 
 // drop esquece as atividades de quem saiu; devolve se havia alguma.
@@ -123,6 +126,7 @@ func parseGameActivity(payload json.RawMessage, now time.Time) (*Activity, bool)
 		StartedAt int64  `json:"started_at"`
 		AppID     int64  `json:"app_id"`
 		IconHash  string `json:"icon_hash"`
+		HideTime  bool   `json:"hide_time"`
 	}
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return nil, false
@@ -132,7 +136,7 @@ func parseGameActivity(payload json.RawMessage, now time.Time) (*Activity, bool)
 		return nil, false
 	}
 	appID, iconHash := steamIcon(p.AppID, p.IconHash)
-	return &Activity{Name: name, Kind: p.Kind, StartedAt: clampStart(p.StartedAt, now), AppID: appID, IconHash: iconHash}, true
+	return &Activity{Name: name, Kind: p.Kind, StartedAt: clampStart(p.StartedAt, now), AppID: appID, IconHash: iconHash, HideTime: p.HideTime}, true
 }
 
 // runesWithin: o texto tem entre min e max caracteres.

@@ -1,9 +1,16 @@
 import { Stack } from 'expo-router'
 import { View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { AnnouncementHost } from '../../src/features/announcements/components/AnnouncementHost'
+import { AppUpdateBanner } from '../../src/features/appUpdate/components/AppUpdateBanner'
 import { BadgesModal } from '../../src/features/levels/components/BadgesModal'
+import { BoostBanner } from '../../src/features/levels/components/BoostBanner'
+import { LevelSceneOverlay } from '../../src/features/levels/components/LevelSceneOverlay'
+import { LevelUpBanner } from '../../src/features/levels/components/LevelUpBanner'
+import { XpEventBanner } from '../../src/features/xpEvents/components/XpEventBanner'
 import { colors } from '../../src/shared/theme/tokens'
 import { OfflineBanner } from '../../src/shared/ui/OfflineBanner'
+import { ToastHost } from '../../src/shared/ui/ToastHost'
 
 // Coluna única como o app web/desktop (ADR 0007): a lista é a tela principal e o canal abre por cima.
 export default function AppLayout() {
@@ -11,8 +18,16 @@ export default function AppLayout() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.bgApp, paddingTop: insets.top, paddingBottom: insets.bottom }}>
       <OfflineBanner />
+      <AppUpdateBanner />
+      <XpEventBanner />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bgPrimary } }} />
+      <LevelSceneOverlay />
+      <LevelUpBanner />
+      <BoostBanner />
       <BadgesModal />
+      {/* Novidades que abrem uma vez por aparelho (ADR 0092). */}
+      <AnnouncementHost />
+      <ToastHost />
     </View>
   )
 }

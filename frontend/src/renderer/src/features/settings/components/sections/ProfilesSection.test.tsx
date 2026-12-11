@@ -46,7 +46,7 @@ beforeEach(() => {
     banner_color: '#112233',
     avatar_url: '/a.png',
     avatar_decoration_id: 'fumaca_neon',
-    avatar_decoration_url: '/api/decorations/a_fumaca_neon?v=2',
+    avatar_decoration_url: '/api/decorations/a_fumaca_neon?v=3',
     banner_url: '/b.png',
     status: 'online'
   }
@@ -62,7 +62,7 @@ describe('ProfilesSection', () => {
     const html = render()
     expect(html).toContain('Como os outros veem')
     expect(html).toContain('data-preview="Ana"')
-    expect(html).toContain('data-decoration="/api/decorations/a_fumaca_neon?v=2"')
+    expect(html).toContain('data-decoration="/api/decorations/a_fumaca_neon?v=3"')
     expect(html).toContain('aria-label="Personalizar perfil"')
     expect(html).toContain('qualquer parte do cartão')
     // Nada do editor antigo: abas, campos soltos e a barra de alterações.
@@ -87,7 +87,8 @@ describe('ProfilesSection', () => {
       'Links',
       'Status',
       'Som de entrada',
-      'Som de saída'
+      'Som de saída',
+      'Som da live'
     ]) {
       expect(html).toContain(`>${title}</h3>`)
     }
@@ -99,6 +100,7 @@ describe('ProfilesSection', () => {
     expect(html).toContain('aria-label="Mudar status de presença"')
     expect(html).toContain('aria-label="Mudar o som de entrada: Som padrão"')
     expect(html).toContain('aria-label="Mudar o som de saída: Som padrão"')
+    expect(html).toContain('aria-label="Mudar o som da live: Som padrão"')
   })
 
   it('os blocos resumem o que está salvo e convidam no vazio', () => {

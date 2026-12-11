@@ -5,7 +5,8 @@ import type { ProfileSoundKind } from '../../call/lib/profileSound'
 /** A rota de cada som do perfil (POST/DELETE /users/me/<rota>). */
 const ROUTE: Record<ProfileSoundKind, string> = {
   entrance: 'entrance-sound',
-  exit: 'exit-sound'
+  exit: 'exit-sound',
+  live: 'live-sound'
 }
 
 /**

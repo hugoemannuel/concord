@@ -124,6 +124,7 @@ export function ScreenTile({
       {...common}
       videoStream={entry.stream}
       onClick={() => setFocused(entry.userId)}
+      onFocus={size === 'fill' ? () => setFocused(entry.userId) : undefined}
       {...watchedExtras(entry, stopWatchingScreen)}
     />
   )

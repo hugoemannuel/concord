@@ -13,13 +13,15 @@ import {
 import { playProfileClip } from './profileSoundPlayer'
 import { playSound, type SoundName } from './sounds'
 
-/** O som padrão que os outros ouvem ("alguém entrou", "alguém saiu"). */
+/** O som padrão que os outros ouvem ("alguém entrou", "alguém saiu", "Live começou"). */
 const DEFAULT_SOUND: Record<ProfileSoundKind, SoundName> = {
   entrance: 'userJoin',
-  exit: 'userLeave'
+  exit: 'userLeave',
+  live: 'liveStart'
 }
 
-const liveDeps: ProfileSoundEventDeps = {
+/** As dependências de verdade (stores e áudio); o som da live também usa. */
+export const profileSoundDeps: ProfileSoundEventDeps = {
   call: () => useCallStore.getState(),
   meId: () => useAuthStore.getState().user?.id,
   isMuted: (userId) => useUserAudioStore.getState().get(userId).muted,
@@ -34,10 +36,10 @@ const liveDeps: ProfileSoundEventDeps = {
  * Chamado uma vez na entrada do app; devolve o "desligar".
  */
 export function startProfileSounds(): () => void {
-  return onWsEvent((event) => void handleProfileSoundEvent(event, liveDeps))
+  return onWsEvent((event) => void handleProfileSoundEvent(event, profileSoundDeps))
 }
 
 /** "Ouvir" nas configurações: o som salvo (ou o padrão), como os outros ouvem. */
 export function previewProfileSound(kind: ProfileSoundKind, url: string | null | undefined): void {
-  void playProfileSound(kind, withSound(kind, url), liveDeps, false)
+  void playProfileSound(kind, withSound(kind, url), profileSoundDeps, false)
 }

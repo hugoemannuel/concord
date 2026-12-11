@@ -272,3 +272,51 @@ func TestExitSoundIDFromURL(t *testing.T) {
 		t.Fatal("URL do som de entrada não é do som de saída")
 	}
 }
+
+func TestLiveSoundSobeServeERemove(t *testing.T) {
+	e := newSoundEnv(t, fakeSpace{ok: true}, NewLiveSoundHandler)
+	rec := e.do(http.MethodPost, "/api/users/me/live-sound?duration_ms=1500", mp3Data(), "audio/mpeg")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d: %s", rec.Code, rec.Body.String())
+	}
+	u := decodeUser(t, rec)
+	if u.LiveSoundURL == nil || !strings.HasPrefix(*u.LiveSoundURL, "/api/live-sounds/") {
+		t.Fatalf("live_sound_url = %v", u.LiveSoundURL)
+	}
+	if u.EntranceSoundURL != nil || u.ExitSoundURL != nil {
+		t.Fatal("o som da live não pode mexer nos de entrada e saída")
+	}
+	if rec := e.do(http.MethodGet, *u.LiveSoundURL, nil, ""); rec.Code != http.StatusOK {
+		t.Fatalf("GET %s: status = %d", *u.LiveSoundURL, rec.Code)
+	}
+
+	rec = e.do(http.MethodDelete, "/api/users/me/live-sound", nil, "")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d: %s", rec.Code, rec.Body.String())
+	}
+	if u := decodeUser(t, rec); u.LiveSoundURL != nil {
+		t.Fatalf("live_sound_url = %v, quer vazio", *u.LiveSoundURL)
+	}
+	if e.files(t) != 0 {
+		t.Fatal("o arquivo antigo deveria ser apagado")
+	}
+}
+
+func TestLiveSoundRecusaDuracaoForaDoLimite(t *testing.T) {
+	e := newSoundEnv(t, fakeSpace{ok: true}, NewLiveSoundHandler)
+	rec := e.do(http.MethodPost, "/api/users/me/live-sound?duration_ms=5001", mp3Data(), "audio/mpeg")
+	if rec.Code != http.StatusBadRequest || e.files(t) != 0 {
+		t.Fatalf("status = %d, arquivos = %d", rec.Code, e.files(t))
+	}
+}
+
+func TestLiveSoundIDFromURL(t *testing.T) {
+	url := LiveSound.url(otherID)
+	if id, ok := LiveSound.idFromURL(&url); !ok || id != otherID {
+		t.Fatalf("id = %q, ok = %v", id, ok)
+	}
+	exit := ExitSound.url(otherID)
+	if _, ok := LiveSound.idFromURL(&exit); ok {
+		t.Fatal("URL do som de saída não é do som da live")
+	}
+}

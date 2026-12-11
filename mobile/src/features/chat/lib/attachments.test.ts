@@ -1,6 +1,6 @@
 import type { Attachment } from '../api/messages'
 import { acceptFiles, canSubmit, classifyFile, draftStatus, uploadErrorMessage, type PickedFile } from './attachments'
-import { fitGif, fitMedia, formatBytes, mediaFileUrl, splitAttachments, stickerFileUrl } from './attachments'
+import { fitGif, fitMedia, formatBytes, formatDuration, mediaFileUrl, playableDuration, splitAttachments, stickerFileUrl } from './attachments'
 
 const att = (kind: Attachment['kind']): Attachment => ({ id: kind, kind, content_type: 'x/y', filename: 'f', size_bytes: 1 })
 
@@ -76,5 +76,14 @@ describe('anexos a enviar', () => {
     expect(canSubmit('', [done])).toBe(true)
     expect(canSubmit('oi', [done, up])).toBe(false)
     expect(canSubmit('oi', [bad])).toBe(false)
+  })
+
+  it('duração do áudio como no desktop', () => {
+    expect(formatDuration(7000)).toBe('0:07')
+    expect(formatDuration(65_000)).toBe('1:05')
+    expect(formatDuration(3_723_000)).toBe('1:02:03')
+    expect(playableDuration(Infinity, 7000)).toBe(7)
+    expect(playableDuration(12.5, 7000)).toBe(12.5)
+    expect(playableDuration(NaN, null)).toBeNull()
   })
 })

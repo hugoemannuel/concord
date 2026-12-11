@@ -1,0 +1,78 @@
+import * as ImagePicker from 'expo-image-picker'
+import { useState } from 'react'
+import { StyleSheet, View } from 'react-native'
+import { showToast } from '../../../../shared/store/toastStore'
+import { spacing } from '../../../../shared/theme/tokens'
+import { Avatar } from '../../../../shared/ui/Avatar'
+import { Button } from '../../../../shared/ui/Button'
+import { Input } from '../../../../shared/ui/Input'
+import { removeServerIcon, updateServer, uploadServerIcon, type Server } from '../../api/servers'
+import { actionErrorMessage } from '../../lib/permissionErrors'
+import { useServersStore } from '../../store/serversStore'
+
+/** Até 100 caracteres, como no backend (o mesmo limite do criar). */
+export const MAX_SERVER_NAME = 100
+
+/** Roda a ação que devolve o servidor atualizado, troca na lista e avisa o erro. */
+async function saveWith(action: () => Promise<Server>, fallback: string, success: string): Promise<boolean> {
+  try {
+    useServersStore.getState().replaceServer(await action())
+    showToast(success)
+    return true
+  } catch (err) {
+    showToast(actionErrorMessage(err, fallback), 'error')
+    return false
+  }
+}
+
+/** Escolhe a imagem do ícone (quadrada, com recorte); null = desistiu. */
+async function pickIcon(): Promise<{ uri: string; name: string; mimeType: string } | null> {
+  const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 1 })
+  const asset = result.canceled ? undefined : result.assets[0]
+  return asset ? { uri: asset.uri, name: asset.fileName ?? 'icon.jpg', mimeType: asset.mimeType ?? 'image/jpeg' } : null
+}
+
+function IconField({ server, busy, run }: { server: Server; busy: boolean; run: (fn: () => Promise<unknown>) => void }) {
+  const change = (): void =>
+    run(async () => {
+      const file = await pickIcon()
+      if (file) await saveWith(() => uploadServerIcon(server.id, file), 'Não foi possível enviar o ícone.', 'Ícone atualizado.')
+    })
+  const remove = (): void => run(() => saveWith(() => removeServerIcon(server.id), 'Não foi possível remover o ícone.', 'Ícone removido.'))
+  return (
+    <View style={styles.icon}>
+      <Avatar name={server.name} uri={server.icon_url} size={80} square />
+      <View style={styles.iconActions}>
+        <Button title="Trocar ícone" variant="secondary" onPress={change} disabled={busy} />
+        {server.icon_url ? <Button title="Remover ícone" variant="secondary" onPress={remove} disabled={busy} /> : null}
+      </View>
+    </View>
+  )
+}
+
+/** "Perfil do servidor" no app: nome e ícone (a descrição, a arte e o cartão ficam no desktop por ora). */
+export function OverviewSection({ serverId }: { serverId: string }) {
+  const server = useServersStore((s) => s.servers.find((sv) => sv.id === serverId))
+  const [name, setName] = useState(server?.name ?? '')
+  const [busy, setBusy] = useState(false)
+  if (!server) return null
+  const run = (fn: () => Promise<unknown>): void => {
+    setBusy(true)
+    void fn().finally(() => setBusy(false))
+  }
+  const trimmed = name.trim()
+  const dirty = trimmed.length > 0 && trimmed !== server.name
+  return (
+    <View style={styles.form}>
+      <IconField server={server} busy={busy} run={run} />
+      <Input label="Nome do servidor" value={name} onChangeText={setName} maxLength={MAX_SERVER_NAME} />
+      <Button title={busy ? 'Salvando…' : 'Salvar'} onPress={() => run(() => saveWith(() => updateServer(server.id, { name: trimmed }), 'Não foi possível salvar.', 'Servidor atualizado.'))} disabled={!dirty || busy} />
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  form: { gap: spacing.lg },
+  icon: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
+  iconActions: { flex: 1, gap: spacing.sm }
+})

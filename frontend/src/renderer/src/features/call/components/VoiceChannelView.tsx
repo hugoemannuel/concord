@@ -5,7 +5,7 @@ import { useVoiceChannelMusic } from '../../music/hooks/useVoiceChannelMusic'
 import { isConnectedTo } from '../../servers/lib/voiceChannelRow'
 import CallControlsDock from './CallControlsDock'
 import CallStage from './CallStage'
-import VoiceConnectedBadges from './VoiceConnectedBadges'
+import { VoiceBoostAura, VoiceConnectedPill } from './VoiceConnectedBadges'
 import VoiceLobby from './VoiceLobby'
 import useSpeaking from '../hooks/useSpeaking'
 import VoiceChatToggle from '../../chat/components/VoiceChatToggle'
@@ -29,14 +29,15 @@ function VoiceChannelView({ channelId }: { channelId: string }): React.JSX.Eleme
 
   return (
     <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
-      {connectedHere && <VoiceConnectedBadges />}
-      <div className="absolute right-4 top-3 z-20 flex items-center gap-2">
+      {connectedHere && <VoiceBoostAura />}
+      <div className="relative z-20 flex shrink-0 flex-wrap items-center justify-end gap-2 px-4 pt-3">
+        {connectedHere && <VoiceConnectedPill />}
         {connectedHere && <GuestInviteEntry channelId={channelId} />}
         <VoiceChatToggle channelId={channelId} />
       </div>
 
       <div className="flex flex-1 overflow-hidden">
-        <div className="flex flex-1 items-center justify-center overflow-y-auto p-6">
+        <div className="flex flex-1 items-center justify-center overflow-y-auto px-4 pb-2 pt-2 sm:px-6">
           {connectedHere ? (
             <ConnectedStage serverId={serverId} />
           ) : (

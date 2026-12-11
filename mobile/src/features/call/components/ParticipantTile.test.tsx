@@ -60,3 +60,10 @@ describe('ParticipantTile', () => {
     expect(screen.queryByText('A')).toBeNull()
   })
 })
+
+describe('ParticipantTile: moldura (#482)', () => {
+  it('o avatar do tile mostra a moldura da pessoa', async () => {
+    await render(<ParticipantTile user={{ ...ana, avatar_decoration_url: '/api/profile-media/d' }} speaking={false} voice={NO_VOICE} />)
+    expect(screen.getByTestId('avatar-decoration', { includeHiddenElements: true })).toBeTruthy()
+  })
+})

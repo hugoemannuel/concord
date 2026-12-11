@@ -25,7 +25,10 @@ const base: Proposal = {
 }
 
 const noop = (): void => {}
-const render = (over: Partial<Proposal> = {}, props: Partial<Parameters<typeof ProposalCard>[0]> = {}): string =>
+const render = (
+  over: Partial<Proposal> = {},
+  props: Partial<Parameters<typeof ProposalCard>[0]> = {}
+): string =>
   renderToStaticMarkup(
     <ProposalCard
       proposal={{ ...base, ...over }}
@@ -60,10 +63,12 @@ describe('ProposalCard', () => {
     expect(render({ comment_count: 0 })).not.toContain('comentário')
   })
 
-  it('em votação: barra de votos e os botões Sim/Não com o voto marcado', () => {
+  it('em votação: barra de votos, o prazo e os botões Sim/Não com o voto marcado', () => {
     const html = render({ my_vote: true })
     expect(html).toContain('aria-label="3 sim e 1 não"')
-    expect(html).toMatch(/aria-pressed="true"[^>]*>Sim/)
+    expect(html).toMatch(/3<\/span> sim · <span[^>]*>1<\/span> não/)
+    expect(html).toContain('restantes')
+    expect(html).toMatch(/aria-pressed="true"[^>]*><svg.*?<\/svg>Sim/)
     expect(html).toContain('Não</button>')
   })
 
@@ -84,26 +89,31 @@ describe('ProposalCard', () => {
     expect(html).toContain('+2')
   })
 
-  it('link da issue e ações de quem pode excluir', () => {
+  it('número da issue no rodapé e o "…" de quem pode agir no card', () => {
     const html = render({ github_issue_url: 'https://x/1', github_issue_number: 1 })
-    expect(html).toContain('Issue #1 no GitHub')
-    expect(html).toContain('Excluir')
-    expect(render({}, { isTech: true })).toContain('Mover proposta para')
+    expect(html).toContain('aria-label="Issue #1 no GitHub"')
+    expect(html).toContain('>#1<')
+    expect(html).toContain('aria-label="Ações da proposta"')
+    expect(html).not.toContain('Mover proposta para')
+    expect(render({}, { meId: 'outra' })).not.toContain('Ações da proposta')
+  })
+
+  it('quem está desenvolvendo aparece como avatar no rodapé', () => {
+    const assignee = { id: 'u1', name: 'Ana' }
+    expect(render({ status: 'in_progress', assignee })).toContain('title="Com você"')
+    expect(render({ status: 'in_progress', assignee }, { meId: 'x' })).toContain('title="Com Ana"')
+    expect(render({ status: 'voting', assignee })).not.toContain('title="Com')
   })
 
   it('o clone do arrasto não tem botões, link nem ações', () => {
-    const html = render({ github_issue_url: 'https://x/1', github_issue_number: 1 }, { overlay: true })
+    const html = render(
+      { github_issue_url: 'https://x/1', github_issue_number: 1 },
+      { overlay: true }
+    )
     expect(html).not.toContain('role="button"')
     expect(html).toContain('aria-hidden="true"')
     expect(html).not.toContain('Issue #1')
-    expect(html).not.toContain('Excluir')
+    expect(html).not.toContain('Ações da proposta')
     expect(html).not.toContain('>Sim<')
-  })
-
-  it('"Arquivar" só para o time tech, em card concluído ou recusado', () => {
-    expect(render({ status: 'done' }, { isTech: true })).toContain('>Arquivar<')
-    expect(render({ status: 'rejected' }, { isTech: true })).toContain('>Arquivar<')
-    expect(render({ status: 'proposed' }, { isTech: true })).not.toContain('>Arquivar<')
-    expect(render({ status: 'done' }, { isTech: false })).not.toContain('>Arquivar<')
   })
 })

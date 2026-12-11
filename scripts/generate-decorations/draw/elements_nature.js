@@ -4,6 +4,7 @@ import {
 } from './core.js'
 import { drawRealFlames } from './flames.js'
 import { drawLightning } from './energy.js'
+import { drawElementsRework } from './elements_rework.js'
 
 function drawSnowflake(ctx, x, y, r, color) {
   ctx.save()
@@ -252,6 +253,7 @@ function drawSunflowers(ctx, preset) {
 }
 
 export function drawElementsNature(ctx, preset, phase, rng) {
+  if (drawElementsRework(ctx, preset, phase, rng)) return
   const [c1, c2, c3] = preset.colors
   switch (preset.motif) {
     case 'crystals': return drawCrystals(ctx, preset, phase)

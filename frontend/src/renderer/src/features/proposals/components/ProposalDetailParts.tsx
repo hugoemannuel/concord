@@ -1,5 +1,6 @@
 // Partes do modal de detalhe da proposta (ProposalDetailModal).
 import type { Proposal, ProposalImage, ProposalStatus } from '../api/proposals'
+import { COLUMN_TONE } from '../lib/columnTone'
 import {
   BOARD_COLUMNS,
   proposalImageSrc,
@@ -15,19 +16,36 @@ import MoveSelect from './MoveSelect'
 const columnTitle = (status: ProposalStatus): string =>
   [...BOARD_COLUMNS, REJECTED_COLUMN].find((c) => c.status === status)?.title ?? status
 
-/** Autor, coluna atual, tempo que falta e se foi editada. */
-export function DetailByline({ proposal: p, now }: { proposal: Proposal; now: number }): React.JSX.Element {
+/** Título de seção do painel lateral. */
+function SideLabel({ children }: { children: React.ReactNode }): React.JSX.Element {
   return (
-    <div className="flex flex-wrap items-center gap-2 text-xs text-gray-400">
-      <Avatar userId={p.author_id} name={p.author_name} avatarUrl={p.author_avatar_url} size={24} />
-      <span className="font-medium text-gray-200">{p.author_name}</span>
-      <span className="rounded-full bg-violet-500/15 px-2.5 py-0.5 text-[11px] font-medium text-violet-200 ring-1 ring-violet-400/30">
+    <h3 className="text-ds-xxs font-semibold uppercase tracking-wide text-faint">{children}</h3>
+  )
+}
+
+/** Coluna atual, autor, tempo que falta e se foi editada. */
+export function DetailByline({
+  proposal: p,
+  now
+}: {
+  proposal: Proposal
+  now: number
+}): React.JSX.Element {
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-ds-xs text-muted">
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-fg/5 px-2.5 py-0.5 font-semibold text-secondary">
+        <span
+          aria-hidden="true"
+          className={`size-2 rounded-full bg-current ${COLUMN_TONE[p.status]}`}
+        />
         {columnTitle(p.status)}
       </span>
+      <Avatar userId={p.author_id} name={p.author_name} avatarUrl={p.author_avatar_url} size={20} />
+      <span className="font-medium text-normal">{p.author_name}</span>
       {p.status === 'voting' && (
-        <span className="text-violet-300">{timeLeftLabel(p.voting_ends_at, now)}</span>
+        <span className="text-warning">{timeLeftLabel(p.voting_ends_at, now)} restantes</span>
       )}
-      {p.edited_at && <span className="text-gray-500">(editada)</span>}
+      {p.edited_at && <span className="text-faint">(editada)</span>}
     </div>
   )
 }
@@ -49,7 +67,7 @@ export function DetailImages({
             type="button"
             onClick={() => onZoom(proposalImageSrc(img.url))}
             aria-label={`Ampliar imagem ${i + 1}`}
-            className={`block w-full cursor-zoom-in overflow-hidden rounded-xl border border-white/10 bg-black/40 transition-colors hover:border-white/25 ${
+            className={`focus-ring block w-full cursor-zoom-in overflow-hidden rounded-lg border border-subtle bg-input transition-colors hover:border-normal ${
               i === 0 ? 'aspect-video' : 'aspect-square'
             }`}
           >
@@ -67,69 +85,71 @@ export function DetailImages({
   )
 }
 
-/** Barra de sim × não; só aparece em votação ou com votos. */
+/** Barra de sim × não com a porcentagem; só aparece em votação ou com votos. */
 export function DetailVotes({ proposal: p }: { proposal: Proposal }): React.JSX.Element | null {
   const total = p.yes_votes + p.no_votes
   if (p.status !== 'voting' && total === 0) return null
   const percent = yesPercent(p)
   return (
-    <div className="flex flex-col gap-1.5 rounded-xl border border-subtle bg-fg/3 p-3">
+    <div className="flex flex-col gap-2">
+      <SideLabel>Votação</SideLabel>
       <div
-        className="flex h-2 overflow-hidden rounded-full bg-fg/10"
+        className="flex h-1.5 overflow-hidden rounded-full bg-fg/10"
         role="img"
         aria-label={`${p.yes_votes} sim e ${p.no_votes} não`}
       >
-        <div className="bg-discord-green transition-all" style={{ width: `${percent}%` }} />
+        <div className="bg-success transition-all" style={{ width: `${percent}%` }} />
         <div
-          className="bg-discord-dnd transition-all"
+          className="bg-danger transition-all"
           style={{ width: total === 0 ? '0%' : `${100 - percent}%` }}
         />
       </div>
-      <div className="flex justify-between text-xs text-gray-400">
-        <span>{p.yes_votes} sim</span>
-        <span>{p.no_votes} não</span>
-      </div>
+      <p className="text-ds-xs text-secondary">
+        <span className="font-semibold text-success">{p.yes_votes}</span> sim ·{' '}
+        <span className="font-semibold text-danger">{p.no_votes}</span> não
+        {total > 0 && ` · ${percent}% a favor`}
+      </p>
     </div>
   )
 }
 
-/** Sim / Não; votar de novo no mesmo tira o voto. */
-export function DetailVoteButtons({
-  myVote,
-  busy,
-  onVote,
-  onRemoveVote
-}: {
-  myVote: Proposal['my_vote']
-  busy: boolean
-  onVote: (approve: boolean) => void
-  onRemoveVote: () => void
-}): React.JSX.Element {
+/** Autor, quando abriu e, fora da votação, quem está fazendo. */
+export function DetailFacts({ proposal: p }: { proposal: Proposal }): React.JSX.Element {
+  const row = 'flex items-center justify-between gap-3'
   return (
-    <div className="flex gap-2">
-      <Button
-        variant={myVote === true ? 'success' : 'ghost'}
-        className="flex-1"
-        disabled={busy}
-        aria-pressed={myVote === true}
-        onClick={() => (myVote === true ? onRemoveVote() : onVote(true))}
-      >
-        Sim
-      </Button>
-      <Button
-        variant={myVote === false ? 'danger' : 'ghost'}
-        className="flex-1"
-        disabled={busy}
-        aria-pressed={myVote === false}
-        onClick={() => (myVote === false ? onRemoveVote() : onVote(false))}
-      >
-        Não
-      </Button>
+    <div className="flex flex-col gap-2.5 text-ds-xs">
+      <SideLabel>Detalhes</SideLabel>
+      <div className={row}>
+        <span className="text-muted">Autor</span>
+        <span className="truncate text-normal">{p.author_name}</span>
+      </div>
+      <div className={row}>
+        <span className="text-muted">Aberta em</span>
+        <span className="text-normal">{new Date(p.created_at).toLocaleDateString('pt-BR')}</span>
+      </div>
+      {p.status !== 'voting' && (
+        <div className={row}>
+          <span className="text-muted">Fazendo</span>
+          {p.assignee ? (
+            <span className="flex min-w-0 items-center gap-1.5 text-normal">
+              <Avatar
+                userId={p.assignee.id}
+                name={p.assignee.name}
+                avatarUrl={p.assignee.avatar_url}
+                size={20}
+              />
+              <span className="truncate">{p.assignee.name}</span>
+            </span>
+          ) : (
+            <span className="text-faint">Ninguém ainda</span>
+          )}
+        </div>
+      )}
     </div>
   )
 }
 
-/** Rodapé: link da issue, mover (time tech), editar e excluir. */
+/** Ações do painel: quero desenvolver, issue, mover (time tech), arquivar, editar e excluir. */
 export function DetailActions({
   proposal: p,
   isTech,
@@ -153,31 +173,41 @@ export function DetailActions({
 }): React.JSX.Element | null {
   if (!p.github_issue_url && !canEdit && !canDelete && !isTech) return null
   return (
-    <div className="flex flex-wrap items-center gap-2 border-t border-subtle pt-3">
+    <div className="flex flex-col gap-2">
+      <SideLabel>Ações</SideLabel>
+      {isTech && p.status === 'proposed' && (
+        <Button variant="contrast" disabled={busy} onClick={() => onMove('in_progress')}>
+          Quero desenvolver
+        </Button>
+      )}
       {p.github_issue_url && (
         <a
           href={p.github_issue_url}
           target="_blank"
           rel="noreferrer"
-          className="text-xs font-medium text-violet-300 hover:text-violet-200 hover:underline"
+          className="focus-ring rounded text-ds-xs font-semibold text-brand hover:text-strong hover:underline"
         >
           Issue #{p.github_issue_number} no GitHub
         </a>
       )}
-      <div className="ml-auto flex flex-wrap items-center gap-2">
-        {isTech && <MoveSelect status={p.status} disabled={busy} onMove={onMove} />}
-        {canArchive && <ArchiveButton id={p.id} />}
-        {canEdit && (
-          <Button variant="secondary" className="px-3 py-1 text-xs" disabled={busy} onClick={onEdit}>
-            Editar
-          </Button>
-        )}
-        {canDelete && (
-          <Button variant="ghost" className="px-3 py-1 text-xs" disabled={busy} onClick={onDelete}>
-            Excluir
-          </Button>
-        )}
-      </div>
+      {isTech && <MoveSelect status={p.status} disabled={busy} onMove={onMove} />}
+      {canArchive && <ArchiveButton id={p.id} />}
+      {canEdit && (
+        <Button variant="secondary" size="sm" disabled={busy} onClick={onEdit}>
+          Editar
+        </Button>
+      )}
+      {canDelete && (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="text-danger"
+          disabled={busy}
+          onClick={onDelete}
+        >
+          Excluir
+        </Button>
+      )}
     </div>
   )
 }

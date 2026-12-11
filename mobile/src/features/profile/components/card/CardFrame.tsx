@@ -66,7 +66,9 @@ export function CardFrame({ look, layer, width, height }: CardFrameProps) {
   if (!showBackground && !showBorder) return null
   return (
     <NonInteractive testID={`card-frame-${layer}`}>
-      <Canvas style={StyleSheet.absoluteFill}>
+      {/* key com o tamanho: no Android a superfície que cresce fica vazia na parte nova até o próximo desenho,
+          e esta camada não anima (o efeito sim). Recriar no tamanho novo desenha de novo; muda raramente. */}
+      <Canvas key={`${width}x${height}`} style={StyleSheet.absoluteFill}>
         {showBackground ? <Background background={background} width={width} height={height} /> : null}
         {showBorder ? <Border border={border} width={width} height={height} /> : null}
       </Canvas>

@@ -3,7 +3,9 @@ import type { Message } from '../api/messages'
 import type { GroupedMessage } from '../lib/messageGroups'
 import { timeText } from '../lib/dayLabel'
 import { MessageItem } from './MessageItem'
+import { MessageRowContext, type MessageRowActions } from './messageRowContext'
 
+jest.mock('../../call/api/callInvites', () => ({ fetchInviteValid: jest.fn().mockResolvedValue(true), openCallInvite: jest.fn() }))
 jest.mock('../store/mediaToken', () => ({ ensureMediaToken: jest.fn().mockResolvedValue('tk'), invalidateMediaToken: jest.fn() }))
 
 const message = (over: Partial<Message> = {}): Message => ({
@@ -59,6 +61,12 @@ describe('MessageItem', () => {
     expect(screen.getByText('(editada)')).toBeOnTheScreen()
   })
 
+  it('convite para a call: o cartão no lugar do texto', async () => {
+    await render(<MessageItem item={item({}, message({ call_invite: { call_id: 'c1', channel_id: 'v1', channel_name: 'Geral' } }))} timeZone="UTC" />)
+    expect(screen.getByText('Geral')).toBeOnTheScreen()
+    expect(screen.queryByText('olá, pessoal')).toBeNull()
+  })
+
   it('GIF sem texto: mostra o GIF e nenhum texto', async () => {
     await render(<MessageItem item={item({}, message({ content: '', gif_url: 'https://g/x.gif', gif_metadata: { width: 200, height: 100 } }))} timeZone="UTC" />)
     expect(screen.getByLabelText('GIF')).toBeOnTheScreen()
@@ -72,7 +80,14 @@ describe('MessageItem', () => {
     })
     await render(<MessageItem item={item({}, msg)} timeZone="UTC" />)
     expect(screen.getByText('olá, pessoal')).toBeOnTheScreen()
-    expect(screen.getByRole('button', { name: 'Ouvir voz.mp3' })).toBeOnTheScreen()
+    expect(screen.getByText('voz.mp3')).toBeOnTheScreen()
+    expect(screen.getByRole('button', { name: 'Tocar' })).toBeOnTheScreen()
+  })
+
+  it('aviso das temporárias (system_kind disappearing): linha centralizada, sem autor', async () => {
+    await render(<MessageItem item={item({}, message({ system_kind: 'disappearing', content: 'Ana ativou as mensagens temporárias: 7 dias' }))} timeZone="UTC" />)
+    expect(screen.getByText('Ana ativou as mensagens temporárias: 7 dias')).toBeOnTheScreen()
+    expect(screen.queryByText('Ana Mobile')).toBeNull()
   })
 
   it('mensagem do Maestro (system_kind music): cartão do bot com o selo BOT', async () => {
@@ -112,5 +127,56 @@ describe('MessageItem', () => {
   it('figurinha apagada na origem mostra o :nome:', async () => {
     await render(<MessageItem item={item({}, message({ content: '', deleted_sticker_name: 'gato' }))} timeZone="UTC" />)
     expect(screen.getByText(':gato:')).toBeOnTheScreen()
+  })
+
+  describe('com as ações do chat', () => {
+    const actions = (over: Partial<MessageRowActions> = {}): MessageRowActions => ({
+      meId: 'eu',
+      canReact: true,
+      highlightedId: null,
+      openMenu: jest.fn(),
+      toggleReaction: jest.fn(),
+      addReaction: jest.fn(),
+      removeEmbeds: jest.fn(),
+      votePoll: jest.fn(),
+      endPoll: jest.fn(),
+      canModerate: false,
+      jumpTo: jest.fn(),
+      findMessage: () => undefined,
+      ...over
+    })
+
+    it('segurar o dedo abre o menu da mensagem', async () => {
+      const row = actions()
+      await render(
+        <MessageRowContext.Provider value={row}>
+          <MessageItem item={item()} timeZone="UTC" />
+        </MessageRowContext.Provider>
+      )
+      await fireEvent(screen.getByText('olá, pessoal'), 'longPress')
+      expect(row.openMenu).toHaveBeenCalledWith(expect.objectContaining({ id: 'm1' }))
+    })
+
+    it('reações e citação da resposta aparecem', async () => {
+      const row = actions()
+      const reply_to = { id: 'm0', author_id: 'u2', author: { id: 'u2', username: 'caio', display_name: 'Caio' }, content: 'bora?' }
+      const reactions = [{ emoji: '🔥', count: 1, user_ids: ['eu'] }]
+      await render(
+        <MessageRowContext.Provider value={row}>
+          <MessageItem item={item({}, message({ reply_to_id: 'm0', reply_to, reactions }))} timeZone="UTC" />
+        </MessageRowContext.Provider>
+      )
+      expect(screen.getByText('@Caio')).toBeOnTheScreen()
+      await fireEvent.press(screen.getByLabelText('🔥: 1 reação'))
+      expect(row.toggleReaction).toHaveBeenCalledWith(expect.objectContaining({ id: 'm1' }), '🔥')
+    })
+  })
+})
+
+describe('MessageItem: moldura (#482)', () => {
+  it('a moldura do autor aparece no avatar, parada no chat como no desktop fora do hover', async () => {
+    const author = { id: 'u1', username: 'ana', display_name: 'Ana Mobile', avatar_decoration_url: '/api/profile-media/a_d' }
+    await render(<MessageItem item={item({}, message({ author }))} timeZone="UTC" />)
+    expect(screen.getByTestId('avatar-decoration', { includeHiddenElements: true }).props.source).toEqual({ uri: 'http://localhost:8080/api/profile-media/a_d/static' })
   })
 })

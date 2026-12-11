@@ -36,12 +36,29 @@ let lastReplayAt: number | null = null
 export function replayServerLevelUp(serverId: string): boolean {
   const progress = useServerLevelStore.getState().byServer[serverId]
   if (!progress || !Number.isFinite(progress.level)) return false
+  return replay({ serverId, level: progress.level })
+}
+
+/** O nível de um servidor do rank global (pode não ser seu): nome e ícone vêm do rank. */
+export interface RankedServerLevel {
+  serverId: string
+  level: number
+  name: string
+  iconUrl: string | null
+}
+
+/** Clique no selo do rank global: toca a animação do nível daquele servidor. Devolve se tocou. */
+export function playServerLevelOf(server: RankedServerLevel): boolean {
+  return replay(server)
+}
+
+// Toca de novo o nível `level`, com o intervalo mínimo entre cliques (selo e rank juntos).
+function replay(up: { serverId: string; level: number; name?: string; iconUrl?: string | null }): boolean {
   const now = Date.now()
   if (!canReplay(lastReplayAt, now)) return false
   lastReplayAt = now
-  const { level } = progress
-  useServerLevelUpStore.getState().show({ serverId, level, previous: Math.max(1, level - 1) })
-  if (!useCallStore.getState().deafened) playSound(serverLevelScene(level).sound)
+  useServerLevelUpStore.getState().show({ ...up, previous: Math.max(1, up.level - 1) })
+  if (!useCallStore.getState().deafened) playSound(serverLevelScene(up.level).sound)
   return true
 }
 

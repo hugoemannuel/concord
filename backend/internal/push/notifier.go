@@ -127,6 +127,10 @@ type CallInvite struct {
 	InitiatorName  string
 }
 
+// ReplyCategory é a categoria do app com o botão Responder (mesmo nome em
+// mobile/src/features/notifications/lib/quickReply.ts, ADR 0091).
+const ReplyCategory = "message_reply"
+
 // callChannel é o canal Android das chamadas, separado do das mensagens (o app o cria).
 const callChannel = "chamadas"
 
@@ -192,8 +196,9 @@ func (n *Notifier) directMessage(ctx context.Context, ev message.CreateEvent) {
 		title = author + " · " + header
 	}
 	msg := fcm.Message{
-		Title: title,
-		Body:  previewBody(ev.Message),
+		Title:    title,
+		Body:     previewBody(ev.Message),
+		Category: ReplyCategory,
 		Data: map[string]string{
 			"type": "dm", "conversation_id": conversationID, "conversation_type": kind,
 			"name": header, "message_id": ev.Message.ID,
@@ -230,8 +235,9 @@ func (n *Notifier) channelMention(ctx context.Context, ev message.CreateEvent) {
 		return
 	}
 	msg := fcm.Message{
-		Title: authorName(ev.Message) + " em #" + channelName,
-		Body:  previewBody(ev.Message),
+		Title:    authorName(ev.Message) + " em #" + channelName,
+		Body:     previewBody(ev.Message),
+		Category: ReplyCategory,
 		Data: map[string]string{
 			"type": "mention", "channel_id": channelID, "server_id": ev.ServerID,
 			"name": channelName, "message_id": ev.Message.ID,
@@ -271,7 +277,8 @@ func (n *Notifier) reachable(ctx context.Context, channelID string, targets map[
 }
 
 // pushable: quem está com o app do celular aberto recebe por ele (o desktop
-// não conta); "não perturbe" não recebe.
+// não conta); "não perturbe" não recebe. Aqui só pega quem está conectado; o
+// "não perturbe" de quem está com o app fechado sai na consulta dos tokens.
 func (n *Notifier) pushable(userID string) bool {
 	return !n.Presence.IsAppOpen(userID) && n.Presence.EffectiveStatus(userID) != "dnd"
 }

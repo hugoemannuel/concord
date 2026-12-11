@@ -8,6 +8,7 @@ import {
   accountName,
   currentSettingsSection,
   filterSections,
+  optionalSections,
   settingsContentWidth,
   type SettingsSectionId
 } from '../lib/settingsNav'
@@ -18,20 +19,30 @@ import SettingsNav from './SettingsNav'
 import MyAccountSection from './sections/MyAccountSection'
 import ProfilesSection from './sections/ProfilesSection'
 import { PrivacySection } from './sections/PrivacySection'
+import { ActivitySection } from './sections/ActivitySection'
 import { KeybindsSection } from './sections/KeybindsSection'
 import { AppearanceSection } from './sections/AppearanceSection'
 import { AppSection, NotificationsSection, VoiceSection } from './sections/SimpleSections'
 import { VideoSection } from './sections/VideoSection'
-
+import CreditosSection from '../../creditos/components/CreditosSection'
+import { sectionVisible } from '../../creditos/lib/creditos'
+import { useCreditosStore } from '../../creditos/store/creditosStore'
+import ContasDeJogoSection from '../../riot/components/ContasDeJogoSection'
+import { useRiotStore } from '../../riot/store/riotStore'
 
 // "Aplicativo" (iniciar com o sistema, overlay) só existe no desktop; no dev
 // fica por causa da prévia da animação de nível.
 const showAppSection = !IS_WEB || import.meta.env.DEV
 const SECTIONS = SETTINGS_SECTIONS.filter((s) => s.id !== 'app' || showAppSection)
+// "Atividade" só onde há detecção (o app de desktop).
+const hasActivityDetection = (): boolean => Boolean(window.api?.games || window.api?.music)
 
 const SECTION_VIEW: Record<SettingsSectionId, () => React.JSX.Element | null> = {
   account: MyAccountSection,
+  creditos: CreditosSection,
+  jogos: ContasDeJogoSection,
   profiles: ProfilesSection,
+  activity: ActivitySection,
   privacy: PrivacySection,
   appearance: AppearanceSection,
   voice: VoiceSection,
@@ -58,8 +69,21 @@ function SettingsContent(): React.JSX.Element {
   const user = useAuthStore((s) => s.user)
   const [query, setQuery] = useState('')
   const [loggingOut, setLoggingOut] = useState(false)
+  const credits = useCreditosStore((s) => s.view)
+  const riotEnabled = useRiotStore((s) => Boolean(s.view?.enabled))
 
-  const visible = useMemo(() => filterSections(query, SECTIONS), [query])
+  // "Pontos" só com a compra ligada ou com saldo/extrato para mostrar;
+  // "Contas de jogo" só com a Riot ligada no servidor.
+  const sections = useMemo(
+    () =>
+      optionalSections(SECTIONS, {
+        creditos: sectionVisible(credits),
+        jogos: riotEnabled,
+        activity: hasActivityDetection()
+      }),
+    [credits, riotEnabled]
+  )
+  const visible = useMemo(() => filterSections(query, sections), [query, sections])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
@@ -70,7 +94,7 @@ function SettingsContent(): React.JSX.Element {
     return () => window.removeEventListener('keydown', onKey)
   }, [close])
 
-  const current = currentSettingsSection(SECTIONS, section)
+  const current = currentSettingsSection(sections, section)
   const View = SECTION_VIEW[current.id]
   const name = accountName(user)
 

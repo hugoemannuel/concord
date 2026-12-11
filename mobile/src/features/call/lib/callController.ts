@@ -4,10 +4,13 @@ import { isInCall, useCallSessionStore } from '../store/callSessionStore'
 import { useIncomingCallStore } from '../store/incomingCallStore'
 import { useParticipantsStore, voiceOf } from '../store/participantsStore'
 import { useCameraStore } from '../store/cameraStore'
+import { useConnectionQualityStore } from '../store/connectionQualityStore'
 import { useScreenShareStore } from '../store/screenShareStore'
 import { useSpeakingStore } from '../store/speakingStore'
 import { useUserAudioStore } from '../store/userAudioStore'
 import { callErrorMessage } from './callErrors'
+import { isLockedError } from './knockFlow'
+import { useKnockStore } from '../store/knockStore'
 import { resyncCall } from './callResync'
 import { mergeMediaPeers } from './mediaPeers'
 import { playSound } from './sounds/soundPlayer'
@@ -59,6 +62,7 @@ export function createCallController(deps: ControllerDeps) {
   deps.media.onScreens((ids) => onScreens(ids))
   deps.media.onPeers((peers) => onPeers(peers))
   deps.media.onCameras((ids) => useCameraStore.getState().setCameras(ids))
+  deps.media.onQuality((id, quality) => useConnectionQualityStore.getState().set(id, quality))
   // Volume e silenciar de cada pessoa (só para mim): manda para a mídia só quem mudou.
   useUserAudioStore.subscribe(({ settings }, prev) => {
     for (const [userId, audio] of Object.entries(settings)) {
@@ -141,6 +145,7 @@ export function createCallController(deps: ControllerDeps) {
     useSpeakingStore.getState().reset()
     useScreenShareStore.getState().reset()
     useCameraStore.getState().reset()
+    useConnectionQualityStore.getState().reset()
     if (callId) {
       if (notify) deps.ws.send('call:leave', { call_id: callId })
       deps.ws.unsubscribe(`call:${callId}`)
@@ -177,8 +182,15 @@ export function createCallController(deps: ControllerDeps) {
       // Quem já está na chamada só chega por esta busca (os eventos call:joined são de quem entra depois de mim).
       await Promise.all([loadRoster(), connectMedia(call.id)])
     } catch (err) {
+      // Sala trancada: no lugar do aviso seco, oferece "Pedir para entrar" (knockFlow).
+      if (isLockedError(err)) return offerKnock(channel)
       await fail(err)
     }
+  }
+
+  async function offerKnock(channel: ChannelTarget): Promise<void> {
+    useKnockStore.getState().offer({ channelId: channel.id, serverId: channel.serverId, name: channel.name })
+    await leave()
   }
 
   async function callDm(dm: DmTarget): Promise<void> {

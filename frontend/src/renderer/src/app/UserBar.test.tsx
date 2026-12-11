@@ -16,12 +16,14 @@ const userState = vi.hoisted(() => ({
     display_name: 'Ana',
     email: 'a@x.com',
     status: 'online' as const,
-    avatar_decoration_url: '/api/decorations/a_fumaca_neon?v=2',
+    avatar_decoration_url: '/api/decorations/a_fumaca_neon?v=3',
     created_at: '',
     updated_at: ''
   }
 }))
 
+// O atalho da atividade tem o próprio teste (puxa os stores da detecção).
+vi.mock('../features/activity/components/ActivityQuickMenu', () => ({ ActivityQuickButton: () => null }))
 vi.mock('../features/auth/store/authStore', () => ({
   useAuthStore: (sel: (s: typeof userState) => unknown) => sel(userState)
 }))
@@ -68,7 +70,7 @@ describe('UserBar', () => {
     const html = renderToStaticMarkup(<UserBar />)
     expect(html).toContain('data-animate="hover"')
     expect(html).toContain('data-speaking="false"')
-    expect(html).toContain('data-decoration="/api/decorations/a_fumaca_neon?v=2"')
+    expect(html).toContain('data-decoration="/api/decorations/a_fumaca_neon?v=3"')
     expect(html).not.toContain('Silenciar Microfone')
     expect(html).toContain('Configurações do usuário')
   })

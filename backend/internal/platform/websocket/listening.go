@@ -30,26 +30,31 @@ type Listening struct {
 	StartedAt int64 `json:"started_at"`
 	// 0 = duração desconhecida (transmissão ao vivo, player que não informa).
 	DurationMs int64 `json:"duration_ms,omitempty"`
+	// DetailsHidden: modo discreto, só o app ("Ouvindo Spotify"), sem a faixa.
+	DetailsHidden bool `json:"details_hidden,omitempty"`
+	// HideTime: a pessoa escolheu não mostrar a barra de tempo.
+	HideTime bool `json:"hide_time,omitempty"`
 }
 
 // parseListening valida a música que o app mandou; ok = false descarta.
 func parseListening(payload json.RawMessage, now time.Time) (*Listening, bool) {
 	var p struct {
-		App        string `json:"app"`
-		Title      string `json:"title"`
-		Artist     string `json:"artist"`
-		Album      string `json:"album"`
-		PositionMs int64  `json:"position_ms"`
-		DurationMs int64  `json:"duration_ms"`
+		App           string `json:"app"`
+		Title         string `json:"title"`
+		Artist        string `json:"artist"`
+		Album         string `json:"album"`
+		PositionMs    int64  `json:"position_ms"`
+		DurationMs    int64  `json:"duration_ms"`
+		DetailsHidden bool   `json:"details_hidden"`
+		HideTime      bool   `json:"hide_time"`
 	}
 	if err := json.Unmarshal(payload, &p); err != nil {
 		return nil, false
 	}
-	l := Listening{
-		App:    strings.TrimSpace(p.App),
-		Title:  strings.TrimSpace(p.Title),
-		Artist: strings.TrimSpace(p.Artist),
-		Album:  strings.TrimSpace(p.Album),
+	l := Listening{App: strings.TrimSpace(p.App), DetailsHidden: p.DetailsHidden, HideTime: p.HideTime}
+	// Modo discreto: a faixa nem fica guardada (apps antigos, sem título, não mostram nada).
+	if !p.DetailsHidden {
+		l.Title, l.Artist, l.Album = strings.TrimSpace(p.Title), strings.TrimSpace(p.Artist), strings.TrimSpace(p.Album)
 	}
 	if !validTrackText(l) {
 		return nil, false
@@ -60,8 +65,12 @@ func parseListening(payload json.RawMessage, now time.Time) (*Listening, bool) {
 }
 
 func validTrackText(l Listening) bool {
+	minTitle := 1
+	if l.DetailsHidden {
+		minTitle = 0
+	}
 	return runesWithin(l.App, 1, maxListeningAppRunes) &&
-		runesWithin(l.Title, 1, maxTrackTextRunes) &&
+		runesWithin(l.Title, minTitle, maxTrackTextRunes) &&
 		runesWithin(l.Artist, 0, maxTrackTextRunes) &&
 		runesWithin(l.Album, 0, maxTrackTextRunes)
 }

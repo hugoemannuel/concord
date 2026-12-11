@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Image, StyleSheet, View } from 'react-native'
 import { isAnimatedMedia, mediaSrc } from '../../../shared/lib/mediaUrl'
-import { Avatar } from '../../../shared/ui/Avatar'
+import { Avatar, AvatarDecoration } from '../../../shared/ui/Avatar'
 
 interface CallAvatarProps {
   name: string
@@ -9,6 +9,8 @@ interface CallAvatarProps {
   size: number
   /** A pessoa está falando: o GIF anima (callAvatarAnimate). */
   speaking: boolean
+  /** Moldura por cima do avatar (#482); fica parada, como nas listas. */
+  decorationUrl?: string | null
 }
 
 /**
@@ -16,11 +18,11 @@ interface CallAvatarProps {
  * baixado na primeira fala, só aparece depois de carregado e continua montado (escondido) quando a pessoa para de
  * falar. Assim a fala ligando e desligando várias vezes por segundo não recarrega nada.
  */
-export function CallAvatar({ name, uri, size, speaking }: CallAvatarProps) {
+export function CallAvatar({ name, uri, size, speaking, decorationUrl }: CallAvatarProps) {
   const [everSpoke, setEverSpoke] = useState(false)
   const [loaded, setLoaded] = useState(false)
   if (speaking && !everSpoke) setEverSpoke(true)
-  if (!isAnimatedMedia(uri)) return <Avatar name={name} uri={uri} size={size} />
+  if (!isAnimatedMedia(uri)) return <Avatar name={name} uri={uri} size={size} decorationUrl={decorationUrl} />
 
   const box = { width: size, height: size, borderRadius: size / 2 }
   return (
@@ -36,6 +38,7 @@ export function CallAvatar({ name, uri, size, speaking }: CallAvatarProps) {
           style={[StyleSheet.absoluteFill, box, { opacity: speaking && loaded ? 1 : 0 }]}
         />
       ) : null}
+      {decorationUrl ? <AvatarDecoration url={decorationUrl} size={size} animated={false} /> : null}
     </View>
   )
 }

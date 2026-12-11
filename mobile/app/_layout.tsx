@@ -5,6 +5,10 @@ import { StatusBar } from 'expo-status-bar'
 import { useEffect } from 'react'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
+import { useSoundboardEvents } from '../src/features/soundboard/hooks/useSoundboardEvents'
+import { AppUpdateHost } from '../src/features/appUpdate/components/AppUpdateHost'
+import { useAppUpdate } from '../src/features/appUpdate/hooks/useAppUpdate'
+import { useGroupDmLive } from '../src/features/groupDm/hooks/useGroupDmLive'
 import { useCallEvents } from '../src/features/call/hooks/useCallEvents'
 import { useLevelEvents } from '../src/features/levels/hooks/useLevelEvents'
 import { useStartupPermissions } from '../src/features/permissions/hooks/useStartupPermissions'
@@ -16,6 +20,8 @@ import { useCurrentUser } from '../src/features/auth/hooks/useCurrentUser'
 import { useUnreadLive } from '../src/features/chat/hooks/useUnreadLive'
 import { useChannelsLive } from '../src/features/servers/hooks/useChannelsLive'
 import { useInAppNotifications } from '../src/features/notifications/hooks/useInAppNotifications'
+import { useNotifySettingsLive } from '../src/features/notifications/hooks/useNotifySettingsLive'
+import { NotifySettingsSheet } from '../src/features/notifications/components/NotifySettingsSheet'
 import { useCallForeground } from '../src/features/call/hooks/useCallForeground'
 import { ErrorReportBridge } from '../src/features/errorReports/components/ErrorReportBridge'
 import { startErrorReports } from '../src/features/errorReports/lib/errorReportStart'
@@ -49,6 +55,7 @@ function Gate() {
   useUnreadLive()
   useChannelsLive()
   useInAppNotifications()
+  useNotifySettingsLive()
   useCallForeground()
   usePushRegistration()
   useStartupPermissions()
@@ -60,6 +67,9 @@ function Gate() {
   useCallLifecycle()
   useIncomingCallRoute()
   useCallTelemetry()
+  useAppUpdate()
+  useSoundboardEvents()
+  useGroupDmLive()
 
   useEffect(() => {
     void useAuthStore.getState().restore()
@@ -73,14 +83,19 @@ function Gate() {
   if (status === 'loading') return null
 
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bgApp } }}>
-      <Stack.Protected guard={status === 'signedIn'}>
-        <Stack.Screen name="(app)" />
-      </Stack.Protected>
-      <Stack.Protected guard={status === 'signedOut'}>
-        <Stack.Screen name="(auth)" />
-      </Stack.Protected>
-    </Stack>
+    <>
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bgApp } }}>
+        <Stack.Protected guard={status === 'signedIn'}>
+          <Stack.Screen name="(app)" />
+        </Stack.Protected>
+        <Stack.Protected guard={status === 'signedOut'}>
+          <Stack.Screen name="(auth)" />
+        </Stack.Protected>
+      </Stack>
+      {/* Silenciar e nível de aviso: abre do canal, do servidor ou das Configurações. */}
+      {status === 'signedIn' ? <NotifySettingsSheet /> : null}
+      <AppUpdateHost />
+    </>
   )
 }
 

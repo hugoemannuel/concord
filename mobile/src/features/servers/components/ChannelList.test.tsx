@@ -1,6 +1,10 @@
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import type { Channel } from '../api/channels'
 import { ChannelList } from './ChannelList'
+import { useNotifySettingsStore } from '../../notifications/store/notifySettingsStore'
+
+jest.mock('react-native-safe-area-context', () => ({ ...jest.requireActual('react-native-safe-area-context'), useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
+jest.mock('../../events/api/events', () => ({ fetchEvents: jest.fn(() => Promise.resolve([])), fetchGoing: jest.fn(), sendRsvp: jest.fn(), eventBannerUrl: jest.fn() }))
 
 const ch = (id: string, name: string, type: 'text' | 'voice'): Channel => ({
   id,
@@ -53,10 +57,26 @@ describe('ChannelList', () => {
     expect(onJoinVoice).toHaveBeenCalledWith(expect.objectContaining({ id: 'v1' }))
   })
 
+  it('canal de voz: o balão abre o chat dele sem entrar na call', async () => {
+    const onOpenChannel = jest.fn()
+    const onJoinVoice = jest.fn()
+    await render(<ChannelList {...base} channels={channels} onOpenChannel={onOpenChannel} onJoinVoice={onJoinVoice} />)
+    expect(screen.queryByRole('button', { name: 'Chat de geral' })).toBeNull()
+    await fireEvent.press(screen.getByRole('button', { name: 'Chat de sala-1' }))
+    expect(onOpenChannel).toHaveBeenCalledWith(expect.objectContaining({ id: 'v1' }))
+    expect(onJoinVoice).not.toHaveBeenCalled()
+  })
+
   it('mostra embaixo do canal de voz quem está nele', async () => {
-    const ana = { id: 'u1', username: 'ana', display_name: 'Ana' }
-    await render(<ChannelList {...base} channels={channels} voiceMembers={{ v1: [ana] }} />)
+    const voice = { muted: false, deafened: false, serverMuted: false, serverDeafened: false }
+    const ana = { id: 'u1', username: 'ana', display_name: 'Ana', avatar_url: 'https://cdn/ana.gif', voice }
+    const bia = { id: 'u2', username: 'bia', display_name: 'Bia', voice: { ...voice, muted: true } }
+    const caio = { id: 'u3', username: 'caio', display_name: 'Caio', voice: { ...voice, muted: true, serverDeafened: true } }
+    await render(<ChannelList {...base} channels={channels} voiceMembers={{ v1: [ana, bia, caio] }} />)
     expect(screen.getByText('Ana')).toBeOnTheScreen()
+    expect(screen.getByLabelText('Foto de Ana')).toBeOnTheScreen()
+    expect(screen.getByLabelText('Bia, silenciado')).toBeOnTheScreen()
+    expect(screen.getByLabelText('Caio, ensurdecido')).toBeOnTheScreen()
   })
 
   it('canal com mensagem não lida ganha o ponto; os outros não', async () => {
@@ -69,5 +89,40 @@ describe('ChannelList', () => {
     await render(<ChannelList {...base} channels={[]} error onRetry={onRetry} />)
     await fireEvent.press(screen.getByRole('button', { name: 'Tentar de novo' }))
     expect(onRetry).toHaveBeenCalled()
+  })
+
+  it('sino do servidor abre as notificações; canal silenciado esmaece e não mostra o ponto', async () => {
+    useNotifySettingsStore.setState({ servers: {}, channels: { t1: { muted: true, muted_until: null, level: 'all', suppress_everyone: false } }, modal: null })
+    await render(<ChannelList {...base} serverId="s" channels={channels} unreadChannels={{ t1: 3 }} />)
+    expect(screen.getByRole('button', { name: 'geral, silenciado' })).toBeOnTheScreen()
+    await fireEvent.press(screen.getByRole('button', { name: 'Notificações do servidor' }))
+    expect(useNotifySettingsStore.getState().modal).toEqual({ serverId: 's', name: 'BH RX' })
+  })
+
+  it('tocar no nome do servidor abre o menu', async () => {
+    const onOpenMenu = jest.fn()
+    await render(<ChannelList {...base} serverId="s" channels={channels} onOpenMenu={onOpenMenu} />)
+    await fireEvent.press(screen.getByRole('button', { name: 'BH RX, menu do servidor' }))
+    expect(onOpenMenu).toHaveBeenCalled()
+  })
+
+  it('segurar canal e título de categoria abre os menus', async () => {
+    const onLongPressChannel = jest.fn()
+    const onLongPressCategory = jest.fn()
+    const layout = { categories: [{ id: 'jogos', name: 'Jogos', position: 0 }], channels: [{ channel_id: 'v1', category_id: 'jogos', position: 0 }] }
+    await render(<ChannelList {...base} channels={channels} layout={layout} onLongPressChannel={onLongPressChannel} onLongPressCategory={onLongPressCategory} />)
+    await fireEvent(screen.getByRole('button', { name: /^geral/ }), 'longPress')
+    expect(onLongPressChannel).toHaveBeenCalledWith(channels[0])
+    await fireEvent(screen.getByRole('button', { name: 'Categoria Jogos' }), 'longPress')
+    expect(onLongPressCategory).toHaveBeenCalledWith(layout.categories[0])
+  })
+})
+
+describe('ChannelList: eventos', () => {
+  it('o calendário do topo abre os eventos do servidor', async () => {
+    jest.requireMock('../../events/api/events').fetchEvents.mockResolvedValue([])
+    await render(<ChannelList {...base} serverId="s1" channels={[]} />)
+    await fireEvent.press(screen.getByRole('button', { name: 'Eventos do servidor' }))
+    expect(await screen.findByText('Nenhum evento marcado')).toBeOnTheScreen()
   })
 })

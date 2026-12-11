@@ -7,12 +7,15 @@ import { fetchPresence } from '../api/presence'
 import { usePresenceStore } from '../store/presenceStore'
 import { useFriendsStore } from '../store/friendsStore'
 import { FriendsScreen } from './FriendsScreen'
+import { fetchActivities } from '../../activity/api/activities'
+import { useActivityStore } from '../../activity/store/activityStore'
 
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 48, bottom: 24, left: 0, right: 0 })
 }))
 jest.mock('../api/friends')
 jest.mock('../api/presence')
+jest.mock('../../activity/api/activities', () => ({ fetchActivities: jest.fn(() => Promise.resolve({})) }))
 jest.mock('../../chat/api/conversations', () => ({ getOrCreateConversationWith: jest.fn() }))
 jest.mock('../../../shared/api/ws', () => ({ onWsEvent: jest.fn((_l: (e: WsEvent) => void) => () => {}) }))
 jest.mock('../../../shared/api/realtime', () => ({ onRealtimeReconnect: jest.fn(() => () => {}) }))
@@ -38,6 +41,7 @@ describe('FriendsScreen', () => {
     jest.clearAllMocks()
     useFriendsStore.setState(useFriendsStore.getInitialState(), true)
     usePresenceStore.setState(usePresenceStore.getInitialState(), true)
+    useActivityStore.setState({ byUser: {} })
     m.listFriends.mockResolvedValue([person('ana', 'Ana'), person('beto', 'Beto')])
     m.listPending.mockResolvedValue([req('caio', 'Caio', 'incoming'), req('duda', 'Duda', 'outgoing')])
     m.listBlocked.mockResolvedValue([person('edu', 'Edu')])
@@ -50,6 +54,15 @@ describe('FriendsScreen', () => {
     expect(screen.queryByText('Beto')).toBeNull()
     await tab('Todos')
     expect(screen.getByText('Beto')).toBeOnTheScreen()
+  })
+
+  it('Online: atividade dos amigos no topo; tocar abre a conversa', async () => {
+    jest.mocked(fetchActivities).mockResolvedValueOnce({ ana: { name: 'Valorant', kind: 'game', started_at: Date.now() } })
+    jest.mocked(getOrCreateConversationWith).mockResolvedValue({ id: 'd1' })
+    await setup()
+    expect(await screen.findByText('Atividade — 1')).toBeOnTheScreen()
+    await press('Ana, jogando Valorant, agora')
+    await waitFor(() => expect(onOpenConversation).toHaveBeenCalledWith({ id: 'd1', title: 'Ana', type: 'dm' }))
   })
 
   it('Online sem ninguém: aviso', async () => {
@@ -227,5 +240,44 @@ describe('FriendsScreen', () => {
     await tab('Bloqueados')
     await fireEvent.press(await screen.findByText('Edu'))
     expect(onOpenProfile).toHaveBeenLastCalledWith('edu')
+  })
+})
+
+describe('FriendsScreen: moldura (#482)', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    useFriendsStore.setState(useFriendsStore.getInitialState(), true)
+    usePresenceStore.setState(usePresenceStore.getInitialState(), true)
+    useActivityStore.setState({ byUser: {} })
+    m.listFriends.mockResolvedValue([{ ...person('ana', 'Ana'), avatar_decoration_url: '/api/profile-media/d' }])
+    m.listPending.mockResolvedValue([])
+    m.listBlocked.mockResolvedValue([])
+    jest.mocked(fetchPresence).mockResolvedValue({ ana: 'online' })
+  })
+
+  it('a lista de amigos mostra a moldura de cada um', async () => {
+    await render(<FriendsScreen onBack={jest.fn()} onOpenConversation={jest.fn()} />)
+    expect(await screen.findByText('Ana')).toBeOnTheScreen()
+    expect(screen.getByTestId('avatar-decoration', { includeHiddenElements: true })).toBeTruthy()
+  })
+})
+
+describe('FriendsScreen: atividade nas linhas', () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    useFriendsStore.setState(useFriendsStore.getInitialState(), true)
+    usePresenceStore.setState(usePresenceStore.getInitialState(), true)
+    useActivityStore.setState({ byUser: {} })
+    m.listFriends.mockResolvedValue([person('ana', 'Ana')])
+    m.listPending.mockResolvedValue([])
+    m.listBlocked.mockResolvedValue([])
+    jest.mocked(fetchPresence).mockResolvedValue({ ana: 'offline' })
+  })
+
+  it('Todos: o amigo jogando mostra o jogo embaixo do nome', async () => {
+    jest.mocked(fetchActivities).mockResolvedValue({ ana: { name: 'Valorant', kind: 'game', started_at: Date.now() } })
+    await render(<FriendsScreen onBack={jest.fn()} onOpenConversation={jest.fn()} />)
+    await fireEvent.press(screen.getByRole('tab', { name: 'Todos' }))
+    expect(await screen.findByLabelText('Jogando Valorant')).toBeOnTheScreen()
   })
 })

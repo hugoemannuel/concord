@@ -27,3 +27,11 @@ export function splitCustomEmojis(text: string): EmojiPart[] {
 export function emojiFileUrl(apiBaseUrl: string, emojiId: string, token: string): string {
   return `${apiBaseUrl}/emojis/${encodeURIComponent(emojiId)}/file?token=${encodeURIComponent(token)}`
 }
+
+// Na reação o emoji personalizado vai como <:id> (cabe no limite da coluna), como no desktop.
+const REACTION_RE = new RegExp(`^<:(${UUID})>$`)
+
+/** Id do emoji personalizado de uma reação, ou null se é um emoji comum. */
+export function reactionEmojiId(emoji: string): string | null {
+  return REACTION_RE.exec(emoji)?.[1] ?? null
+}

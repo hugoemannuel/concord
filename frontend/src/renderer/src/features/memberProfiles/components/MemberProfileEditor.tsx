@@ -30,8 +30,8 @@ function hasSomethingToRemove(view: MemberProfileView): boolean {
 /**
  * Configurações → Perfis no modo servidor: os mesmos blocos e a mesma prévia do
  * perfil global, com o valor herdado até ser alterado e "Voltar ao padrão" por
- * bloco. Status, sons de entrada e de saída e perfis salvos continuam só no
- * global.
+ * bloco. Status, sons de entrada, de saída e da live e perfis salvos
+ * continuam só no global.
  */
 export default function MemberProfileEditor({
   serverId,

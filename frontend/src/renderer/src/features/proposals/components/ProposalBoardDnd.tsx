@@ -41,7 +41,7 @@ const noop = (): void => {}
 
 function ColumnCards({ cards, ctx }: { cards: Proposal[]; ctx: CardContext }): React.JSX.Element {
   if (cards.length === 0) {
-    return <p className="py-6 text-center text-xs text-gray-500">Nada por aqui ainda.</p>
+    return <p className="py-6 text-center text-ds-xs text-faint">Nada por aqui ainda.</p>
   }
   return (
     <>
@@ -84,7 +84,7 @@ function ProposalBoardDnd({
       onDragCancel={drag.onDragCancel}
     >
       <div className="relative flex min-h-0 flex-1">
-        <div className="flex min-h-0 flex-1 gap-4 overflow-x-auto px-6 py-4">
+        <div className="flex min-h-0 flex-1 snap-x gap-4 overflow-x-auto px-4 py-4 sm:px-6">
           {columns.map((col) => {
             const cards = sortColumn(
               proposals.filter((p) => p.status === col.status),

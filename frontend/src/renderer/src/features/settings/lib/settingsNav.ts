@@ -3,7 +3,10 @@
 
 export type SettingsSectionId =
   | 'account'
+  | 'creditos'
+  | 'jogos'
   | 'profiles'
+  | 'activity'
   | 'privacy'
   | 'appearance'
   | 'voice'
@@ -33,6 +36,28 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     keywords: ['conta', 'usuário', 'e-mail', 'email', 'nome de usuário', 'membro desde']
   },
   {
+    id: 'creditos',
+    label: 'Pontos',
+    group: 'user',
+    keywords: [
+      'pontos',
+      'comprar',
+      'créditos',
+      'saldo',
+      'recarga',
+      'pix',
+      'cartão',
+      'cripto',
+      'extrato'
+    ]
+  },
+  {
+    id: 'jogos',
+    label: 'Contas de jogo',
+    group: 'user',
+    keywords: ['riot', 'riot id', 'league of legends', 'lol', 'palpites', 'região']
+  },
+  {
     id: 'profiles',
     label: 'Perfis',
     group: 'user',
@@ -55,6 +80,8 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
       'entrada na call',
       'som de saída',
       'saída da call',
+      'som da live',
+      'abrir live',
       'personalizar',
       'efeito',
       'borda',
@@ -69,6 +96,23 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
       'ausente',
       'não perturbe',
       'tag do servidor'
+    ]
+  },
+  {
+    id: 'activity',
+    label: 'Atividade',
+    group: 'user',
+    keywords: [
+      'atividade',
+      'jogo',
+      'jogando',
+      'música',
+      'ouvindo',
+      'spotify',
+      'steam',
+      'esconder',
+      'pausar',
+      'em atividade'
     ]
   },
   {
@@ -169,6 +213,14 @@ export function filterSections(
   return sections.filter((s) =>
     [s.label, ...s.keywords].some((text) => normalize(text).includes(q))
   )
+}
+
+/** Seções que só aparecem às vezes (Pontos, Contas de jogo): false = some. */
+export function optionalSections(
+  sections: SettingsSection[],
+  shown: Partial<Record<SettingsSectionId, boolean>>
+): SettingsSection[] {
+  return sections.filter((s) => shown[s.id] !== false)
 }
 
 /** Nome mostrado na conta: o de exibição, ou o @ se não houver. */

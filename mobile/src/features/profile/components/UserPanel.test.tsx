@@ -49,4 +49,18 @@ describe('UserPanel', () => {
     await render(<UserPanel onOpenSettings={() => {}} />)
     expect(screen.getByRole('button', { name: 'Configurações' })).toBeOnTheScreen()
   })
+
+  it('a minha foto em GIF anima no painel de baixo (como no desktop)', async () => {
+    useAuthStore.setState({ user: { ...user, avatar_url: '/avatars/a_ana.gif' } })
+    await render(<UserPanel onOpenSettings={() => {}} />)
+    expect(screen.getByLabelText('Foto de Ana Mobile').props.source.uri).toMatch(/a_ana\.gif$/)
+  })
+})
+
+describe('UserPanel: moldura (#482)', () => {
+  it('a minha moldura aparece e anima no painel de baixo, como na barra do desktop', async () => {
+    useAuthStore.setState({ user: { ...user, avatar_decoration_url: '/api/profile-media/a_d' } })
+    await render(<UserPanel onOpenSettings={() => {}} />)
+    expect(screen.getByTestId('avatar-decoration', { includeHiddenElements: true }).props.source).toEqual({ uri: 'http://localhost:8080/api/profile-media/a_d' })
+  })
 })
