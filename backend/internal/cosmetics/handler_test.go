@@ -38,10 +38,10 @@ func TestDecorationHandlerServeAndSecurity(t *testing.T) {
 		wantCode int
 		wantBody string
 	}{
-		{"animada principal", "/api/decorations/a_fumaca_neon?v=3", http.StatusOK, "ANIM"},
-		{"animada static", "/api/decorations/a_fumaca_neon/static?v=3", http.StatusOK, "STILL"},
-		{"estatica principal", "/api/decorations/anel_dourado?v=3", http.StatusOK, "STATIC_ONLY"},
-		{"estatica static cai no principal", "/api/decorations/anel_dourado/static?v=3", http.StatusOK, "STATIC_ONLY"},
+		{"animada principal", "/api/decorations/a_fumaca_neon?v=4", http.StatusOK, "ANIM"},
+		{"animada static", "/api/decorations/a_fumaca_neon/static?v=4", http.StatusOK, "STILL"},
+		{"estatica principal", "/api/decorations/anel_dourado?v=4", http.StatusOK, "STATIC_ONLY"},
+		{"estatica static cai no principal", "/api/decorations/anel_dourado/static?v=4", http.StatusOK, "STATIC_ONLY"},
 		{"animada sem prefixo a_ recusa", "/api/decorations/fumaca_neon", http.StatusNotFound, ""},
 		{"estatica com prefixo a_ recusa", "/api/decorations/a_anel_dourado", http.StatusNotFound, ""},
 		{"id desconhecido", "/api/decorations/nao_existe", http.StatusNotFound, ""},

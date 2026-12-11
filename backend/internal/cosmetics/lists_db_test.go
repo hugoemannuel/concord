@@ -51,7 +51,7 @@ func TestListsCarryLookDB(t *testing.T) {
 		for _, m := range members {
 			if m.UserID == styled {
 				found = true
-				assertLook(t, m, "/api/profile-media/b", "/api/decorations/a_fumaca_neon?v=3")
+				assertLook(t, m, "/api/profile-media/b", "/api/decorations/a_fumaca_neon?v=4")
 			}
 		}
 		if !found {
@@ -61,7 +61,7 @@ func TestListsCarryLookDB(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		assertLook(t, one, "/api/profile-media/b", "/api/decorations/a_fumaca_neon?v=3")
+		assertLook(t, one, "/api/profile-media/b", "/api/decorations/a_fumaca_neon?v=4")
 	})
 
 	convID := uuid.NewString()
@@ -90,7 +90,7 @@ func TestListsCarryLookDB(t *testing.T) {
 			t.Fatalf("mensagens: %+v", list)
 		}
 		raw, _ := json.Marshal(list[0].Author)
-		if !strings.Contains(string(raw), `"avatar_decoration_url":"/api/decorations/a_fumaca_neon?v=3"`) {
+		if !strings.Contains(string(raw), `"avatar_decoration_url":"/api/decorations/a_fumaca_neon?v=4"`) {
 			t.Errorf("autor sem a moldura: %s", raw)
 		}
 	})
