@@ -27,7 +27,7 @@ function ArchiveColumnAction({
         variant="ghost"
         size="sm"
         icon={ArchiveIcon}
-        className="mt-2 w-full"
+        className="ml-auto shrink-0"
         onClick={() => setConfirming(true)}
       >
         {archiveCountLabel(status, count)}

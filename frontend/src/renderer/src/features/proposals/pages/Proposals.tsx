@@ -15,7 +15,8 @@ import { ProposalBoardSkeleton } from '../../../shared/ui/skeleton/layouts'
 // Atualiza a contagem regressiva dos cards.
 const CLOCK_MS = 30_000
 
-function Proposals(): React.JSX.Element {
+/** O quadro. `actionsSlot`: onde ficam as ações (o cabeçalho da página); sem ele, cabeçalho próprio. */
+function Proposals({ actionsSlot }: { actionsSlot?: HTMLElement | null } = {}): React.JSX.Element {
   const proposals = useProposalStore((s) => s.proposals)
   const isTech = useProposalStore((s) => s.isTech)
   const loading = useProposalStore((s) => s.loading)
@@ -50,6 +51,7 @@ function Proposals(): React.JSX.Element {
     <div className="flex h-full w-full overflow-hidden bg-primary backdrop-blur-2xl text-gray-100">
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <ProposalsHeader
+          slot={actionsSlot}
           isTech={isTech}
           showRejected={showRejected}
           rejectedCount={rejectedCount}

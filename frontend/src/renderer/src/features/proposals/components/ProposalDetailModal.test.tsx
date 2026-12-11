@@ -33,7 +33,10 @@ const base: Proposal = {
 }
 
 const noop = (): void => {}
-const render = (over: Partial<Proposal> = {}, props: { isTech?: boolean; meId?: string | null } = {}): string =>
+const render = (
+  over: Partial<Proposal> = {},
+  props: { isTech?: boolean; meId?: string | null } = {}
+): string =>
   renderToStaticMarkup(
     <ProposalDetailModal
       proposal={{ ...base, ...over }}
@@ -57,8 +60,8 @@ describe('ProposalDetailModal', () => {
     expect(html).toContain('Tema mais escuro')
     expect(html).toContain('(editada)')
     expect(html).toContain('aria-label="3 sim e 1 não"')
-    expect(html).toMatch(/aria-pressed="false"[^>]*>Sim/)
-    expect(html).toMatch(/aria-pressed="true"[^>]*>Não/)
+    expect(html).toMatch(/aria-pressed="false"[^>]*><svg.*?<\/svg>Sim/)
+    expect(html).toMatch(/aria-pressed="true"[^>]*><svg.*?<\/svg>Não/)
     expect(html).toContain('Editar')
     expect(html).toContain('Excluir')
     expect(html).toContain('data-comments')
@@ -88,7 +91,10 @@ describe('ProposalDetailModal', () => {
   })
 
   it('time tech vê o "Mover para…"; sem votos e fora de votação, sem barra', () => {
-    const html = render({ status: 'proposed', yes_votes: 0, no_votes: 0 }, { isTech: true, meId: 'tech' })
+    const html = render(
+      { status: 'proposed', yes_votes: 0, no_votes: 0 },
+      { isTech: true, meId: 'tech' }
+    )
     expect(html).toContain('Mover proposta para')
     expect(html).not.toContain('sim e')
   })
@@ -102,5 +108,21 @@ describe('ProposalDetailModal', () => {
   it('mostra quem está com o card fora da votação', () => {
     const html = render({ status: 'in_progress', assignee: { id: 'd1', name: 'Beto' } })
     expect(html).toContain('Beto')
+  })
+
+  it('"Quero desenvolver" para o time tech em card proposto (move para Em desenvolvimento)', () => {
+    expect(render({ status: 'proposed' }, { isTech: true, meId: 'tech' })).toContain(
+      '>Quero desenvolver<'
+    )
+    expect(render({ status: 'proposed' }, { isTech: false })).not.toContain('Quero desenvolver')
+    expect(render({ status: 'in_progress' }, { isTech: true, meId: 'tech' })).not.toContain(
+      'Quero desenvolver'
+    )
+  })
+
+  it('painel lateral com a data de abertura e quem está fazendo', () => {
+    const html = render({ status: 'in_progress', assignee: { id: 'd1', name: 'Beto' } })
+    expect(html).toContain('Aberta em')
+    expect(html).toContain('Fazendo')
   })
 })

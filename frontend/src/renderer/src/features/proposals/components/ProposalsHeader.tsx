@@ -1,16 +1,23 @@
+import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import Button from '../../../shared/ui/Button'
-import { ChangelogIcon, DiamondIcon } from '../../../shared/ui/icons'
+import { ChangelogIcon, DiamondIcon, PlusIcon } from '../../../shared/ui/icons'
 import GithubUsernameButton from './GithubUsernameButton'
 
-/** Topo do quadro de propostas: filtro de recusadas, novidades e nova proposta. */
+/**
+ * Ações do quadro: usuário do GitHub (time tech), recusadas, novidades e nova
+ * proposta. Com `slot` (o cabeçalho da página) entram na mesma linha das abas;
+ * sem ele, viram um cabeçalho próprio.
+ */
 function ProposalsHeader({
+  slot,
   isTech,
   showRejected,
   rejectedCount,
   onToggleRejected,
   onCreate
 }: {
+  slot?: HTMLElement | null
   isTech: boolean
   showRejected: boolean
   rejectedCount: number
@@ -18,25 +25,26 @@ function ProposalsHeader({
   onCreate: () => void
 }): React.JSX.Element {
   const navigate = useNavigate()
+  const actions = (
+    <>
+      {isTech && <GithubUsernameButton />}
+      <Button variant="ghost" size="sm" aria-pressed={showRejected} onClick={onToggleRejected}>
+        {showRejected ? 'Ocultar recusadas' : `Ver recusadas (${rejectedCount})`}
+      </Button>
+      <Button variant="ghost" size="sm" icon={ChangelogIcon} onClick={() => navigate('/changelog')}>
+        Novidades
+      </Button>
+      <Button variant="contrast" size="sm" icon={PlusIcon} onClick={onCreate}>
+        Nova proposta
+      </Button>
+    </>
+  )
+  if (slot) return createPortal(actions, slot)
   return (
-    <header className="flex h-14 shrink-0 items-center gap-3 border-b border-subtle px-4">
-      <DiamondIcon className="h-6 w-6 text-violet-400" />
-      <span className="text-base font-bold tracking-wide text-strong">Propostas</span>
-      <div className="flex items-center gap-2">
-        {isTech && <GithubUsernameButton />}
-        <Button variant="ghost" onClick={onToggleRejected}>
-          {showRejected ? 'Ocultar recusadas' : `Ver recusadas (${rejectedCount})`}
-        </Button>
-        <Button
-          variant="ghost"
-          className="inline-flex items-center"
-          onClick={() => navigate('/changelog')}
-        >
-          <ChangelogIcon className="mr-1.5 h-4 w-4" />
-          Novidades
-        </Button>
-        <Button onClick={onCreate}>Nova proposta</Button>
-      </div>
+    <header className="flex shrink-0 flex-wrap items-center gap-2 border-b border-subtle px-4 py-3">
+      <DiamondIcon className="size-6 text-brand" />
+      <span className="mr-auto text-ds-md font-bold text-strong">Propostas</span>
+      {actions}
     </header>
   )
 }
