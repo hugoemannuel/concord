@@ -16,6 +16,7 @@ import router from '../../../../app/router'
 import { SettingsSectionsSkeleton } from '../../../../shared/ui/skeleton/layouts'
 import SectionHeader from '../../../../shared/ui/SectionHeader'
 import { PrivacyPolicyNote } from '../../../legal/components/LegalLinks'
+import RankVisibilityToggle from '../../../rankprivacy/components/RankVisibilityToggle'
 
 const POLICIES: { id: FriendRequestPolicy; title: string; description: string }[] = [
   { id: 'everyone', title: 'Todos', description: 'Qualquer pessoa com seu nome de usuário.' },
@@ -131,6 +132,11 @@ export function PrivacySection(): React.JSX.Element {
           checked={privacy.allow_server_dms}
           onChange={() => void save({ ...privacy, allow_server_dms: !privacy.allow_server_dms })}
         />
+      </section>
+
+      <section className="border-b border-subtle pb-6">
+        <SectionTitle>Ranks</SectionTitle>
+        <RankVisibilityToggle />
       </section>
 
       <TelemetryPrivacyNote />
