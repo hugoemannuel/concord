@@ -32,9 +32,9 @@ type RankingEntry struct {
 	AvatarURL    *string           `json:"avatar_url"`
 	NameStyle    namestyle.Style   `json:"name_style"`
 	cosmetics.Look
-	Level        int               `json:"level"`
-	XP           int64             `json:"xp"`
-	Hidden       bool              `json:"hidden"`
+	Level  int   `json:"level"`
+	XP     int64 `json:"xp"`
+	Hidden bool  `json:"hidden"`
 }
 
 // MyRank é a posição de quem pediu o ranking, mesmo fora do top.
