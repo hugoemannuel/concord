@@ -13,6 +13,7 @@ export const BADGE_ART: Record<string, number> = {
   'barulhento-3': require('../../../../assets/badges/barulhento-3.webp'),
   'barulhento-4': require('../../../../assets/badges/barulhento-4.webp'),
   'batismo-1': require('../../../../assets/badges/batismo-1.webp'),
+  'coracao-1': require('../../../../assets/badges/coracao-1.webp'),
   'bugs-1': require('../../../../assets/badges/bugs-1.webp'),
   'bugs-2': require('../../../../assets/badges/bugs-2.webp'),
   'bugs-3': require('../../../../assets/badges/bugs-3.webp'),

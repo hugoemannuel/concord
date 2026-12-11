@@ -8,6 +8,7 @@ import { UnreadBadge, UnreadDot } from '../../chat/components/UnreadBadge'
 import type { Server } from '../api/servers'
 import type { RailDm } from '../../chat/lib/unreadCounts'
 import { RailDms } from './RailDms'
+import { ApoioRailButton } from '../../apoio/components/ApoioRailButton'
 
 interface ServerRailProps {
   servers: Server[]
@@ -58,6 +59,7 @@ export function ServerRail({ servers, selectedId, onSelect, dmUnread = 0, unread
           <PathIcon paths={DIAMOND_PATHS} color={colors.textBrand} size={24} />
         </Pressable>
       ) : null}
+      <ApoioRailButton />
       {servers.map((server) => (
         <Pressable
           key={server.id}
