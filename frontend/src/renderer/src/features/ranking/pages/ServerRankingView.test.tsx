@@ -1,7 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { vi, describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { ServerRanking, ServerRankingEntry } from '../api/serverRanking'
 import { ServerRankingView } from './ServerRankingView'
+
+// A animação puxa o áudio da call (AudioWorkletNode não existe no Node).
+vi.mock('../../serverlevel/lib/serverLevelUpStart', () => ({ playServerLevelOf: vi.fn() }))
 
 const entry = (position: number, over: Partial<ServerRankingEntry> = {}): ServerRankingEntry => ({
   position,
@@ -29,9 +32,28 @@ describe('ServerRankingView', () => {
     expect([...order].sort((a, b) => a - b)).toEqual(order)
     expect(html).toContain('aria-label="Pódio"')
     expect(html).toContain('aria-label="Classificação"')
-    expect(html).toContain('Nv 16')
+    expect(html).toContain('Nv. 16')
     expect(html).toContain('46.000 XP')
     expect(html).toContain('12 membros')
+  })
+
+  it('servidor visível: o ícone e o nome abrem o perfil, e o selo toca a animação do nível', () => {
+    const html = render({ entries: [1, 2, 3, 4].map((p) => entry(p)), mine: [] })
+    for (const p of [1, 4]) {
+      expect(html).toContain(`aria-label="Abrir o perfil de Servidor ${p}"`)
+      expect(html).toContain(`aria-label="Ver a animação do nível ${20 - p} de Servidor ${p}"`)
+    }
+    expect(html).toMatch(/data-tier="[^"]+"/)
+  })
+
+  it('servidor oculto: nem perfil nem animação', () => {
+    const html = render({
+      entries: [1, 2, 3].map((p) => entry(p)).concat(entry(4, { hidden: true, server_id: '', name: '', icon_url: null })),
+      mine: []
+    })
+    expect(html).not.toContain('Abrir o perfil de Servidor oculto')
+    expect(html).not.toContain('de Servidor oculto"')
+    expect(html).toContain('Nv. 16')
   })
 
   it('linha oculta: "Servidor oculto", sem imagem', () => {
