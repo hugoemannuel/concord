@@ -1,3 +1,4 @@
+import ApoioAnnouncement from '../../apoio/components/ApoioAnnouncement'
 import ServerRankingAnnouncement from '../../ranking/components/ServerRankingAnnouncement'
 import type { Announcement } from './types'
 
@@ -12,5 +13,6 @@ import type { Announcement } from './types'
  * lista é seguro: o visto gravado só deixa de ser usado.
  */
 export const ANNOUNCEMENTS: readonly Announcement[] = [
-  { id: 'rank-global-servidores', Content: ServerRankingAnnouncement }
+  { id: 'rank-global-servidores', Content: ServerRankingAnnouncement },
+  { id: 'campanha-apoio-coracao', Content: ApoioAnnouncement, available: (ctx) => ctx.apoioOpen }
 ]

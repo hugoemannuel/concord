@@ -7,6 +7,8 @@ export interface ApoioRankEntry {
   display_name: string
   avatar_url: string
   position: number
+  /** Desligou "Aparecer nos ranks": vem sem id, nome e foto (Pessoa oculta). */
+  hidden?: boolean
 }
 
 /** Motivo de não poder apoiar ("" = pode). */

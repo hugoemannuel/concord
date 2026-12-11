@@ -6,7 +6,7 @@ function CoracaoMedal({ place, size }: { place: number; size: number }): React.J
     <span
       aria-hidden="true"
       data-medal={place}
-      className="absolute flex items-center justify-center rounded-full border-2 border-surface bg-warning font-extrabold leading-none tracking-tighter text-black"
+      className="absolute flex items-center justify-center rounded-full border-2 border-surface bg-warning font-bold leading-none tracking-tighter text-black"
       style={{ width: side, height: side, right: -offset, bottom: -offset, fontSize: Math.round(side * (place >= 10 ? 0.5 : 0.58)) }}
     >
       {place}

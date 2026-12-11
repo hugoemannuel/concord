@@ -15,3 +15,16 @@ describe('nextAnnouncement', () => {
     expect(nextAnnouncement([], [])).toBeNull()
   })
 })
+
+describe('nextAnnouncement com condição', () => {
+  const ctx = { apoioOpen: false }
+  const soComApoio = { id: 'apoio', available: (c: { apoioOpen: boolean }) => c.apoioOpen }
+
+  it('fora da condição fica de fora (e não trava os seguintes)', () => {
+    expect(nextAnnouncement([soComApoio, b], [], ctx)).toBe(b)
+  })
+
+  it('dentro da condição aparece na ordem', () => {
+    expect(nextAnnouncement([soComApoio, b], [], { apoioOpen: true })).toBe(soComApoio)
+  })
+})

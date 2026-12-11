@@ -20,7 +20,7 @@ function ApoioModal({ view }: { view: ApoioView }): React.JSX.Element {
   }
 
   return (
-    <Modal open labelledBy={APOIO_TITLE_ID} onClose={hide}>
+    <Modal open bare={step === 'amount'} labelledBy={APOIO_TITLE_ID} onClose={hide}>
       <div className="min-h-0 overflow-y-auto">
         <ApoioStep
           view={view}
