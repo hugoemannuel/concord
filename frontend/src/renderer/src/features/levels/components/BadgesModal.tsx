@@ -80,6 +80,7 @@ function Detail({
           rarity={badge.rarity}
           size={168}
           hero
+          value={badge.value}
           className="relative drop-shadow-[0_8px_24px_rgba(0,0,0,0.45)]"
         />
       </div>

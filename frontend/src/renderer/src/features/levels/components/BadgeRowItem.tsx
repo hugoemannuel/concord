@@ -24,7 +24,7 @@ function BadgeRowItem({
       aria-label={badgeLabel(b)}
       className="group relative flex h-[22px] w-[22px] cursor-pointer items-center justify-center rounded transition-transform hover:scale-110"
     >
-      <BadgeIcon category={b.category} tier={b.tier} rarity={b.rarity} size={20} />
+      <BadgeIcon category={b.category} tier={b.tier} rarity={b.rarity} size={20} value={b.value} />
       <span
         role="tooltip"
         className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-1.5 hidden -translate-x-1/2 whitespace-nowrap rounded-md border border-subtle bg-floating px-2 py-1 text-center shadow-xl group-hover:block group-focus-visible:block"
