@@ -1,18 +1,19 @@
 import { useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { useAppUpdateStore } from '../../appUpdate/store/appUpdateStore'
+import { useAvisosSync } from '../hooks/useAvisosSync'
+import { useKeyboardVisible } from '../hooks/useKeyboardVisible'
+import { avisoSeenId, nextAviso } from '../lib/avisos'
 import { canShowAnnouncement } from '../lib/canShowAnnouncement'
 import { nextAnnouncement } from '../lib/nextAnnouncement'
 import { ANNOUNCEMENTS } from '../lib/registry'
 import { markAnnouncementSeen, readSeenAnnouncements } from '../lib/seenAnnouncements'
+import { useAvisosStore } from '../store/avisosStore'
+import { AvisoAnnouncement } from './AvisoAnnouncement'
 
-/** Mostra, um por vez, os anúncios que este aparelho ainda não viu (ADR 0092). Montado no layout logado. */
-export function AnnouncementHost() {
-  const router = useRouter()
-  const status = useAppUpdateStore((s) => s.status)
-  const hasOffer = useAppUpdateStore((s) => s.offer !== null)
+/** Ids vistos neste aparelho; null enquanto lê. */
+function useSeen(): [string[] | null, (id: string) => void] {
   const [seen, setSeen] = useState<string[] | null>(null)
-
   useEffect(() => {
     let alive = true
     void readSeenAnnouncements().then((ids) => alive && setSeen(ids))
@@ -20,22 +21,39 @@ export function AnnouncementHost() {
       alive = false
     }
   }, [])
-
-  const announcement = seen ? nextAnnouncement(ANNOUNCEMENTS, seen) : null
-  if (!announcement || !canShowAnnouncement(status, hasOffer)) return null
-
-  const done = (): void => {
-    void markAnnouncementSeen(announcement.id)
-    setSeen((s) => [...(s ?? []), announcement.id])
+  const mark = (id: string): void => {
+    void markAnnouncementSeen(id)
+    setSeen((s) => [...(s ?? []), id])
   }
+  return [seen, mark]
+}
+
+/**
+ * Mostra, um por vez, o que este aparelho ainda não viu: primeiro os avisos enviados pelo time
+ * (ADR 0093), depois os anúncios que vêm no app (ADR 0092). Montado no layout logado.
+ */
+export function AnnouncementHost() {
+  useAvisosSync()
+  const router = useRouter()
+  const typing = useKeyboardVisible()
+  const free = useAppUpdateStore((s) => canShowAnnouncement(s.status, s.offer !== null))
+  const avisos = useAvisosStore((s) => s.list)
+  const [seen, mark] = useSeen()
+  if (!seen || !free) return null
+
+  const handlers = (id: string) => ({
+    onClose: () => mark(id),
+    onOpen: (route: string) => {
+      mark(id)
+      router.push(route as never)
+    }
+  })
+
+  const aviso = nextAviso(avisos, seen, new Date())
+  if (aviso) return typing ? null : <AvisoAnnouncement key={aviso.id} aviso={aviso} {...handlers(avisoSeenId(aviso.id))} />
+
+  const announcement = nextAnnouncement(ANNOUNCEMENTS, seen)
+  if (!announcement) return null
   const { Content } = announcement
-  return (
-    <Content
-      onClose={done}
-      onOpen={(route) => {
-        done()
-        router.push(route as never)
-      }}
-    />
-  )
+  return <Content {...handlers(announcement.id)} />
 }
