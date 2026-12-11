@@ -9,7 +9,7 @@ describe('badgeArt', () => {
   it('o Padrinho do Nome tem arte', () => {
     expect(badgeArt('batismo', 1)).toBeDefined()
   })
-  it('a Coração da Salinha tem arte', () => {
+  it('o Coração da Salinha tem arte', () => {
     expect(badgeArt('coracao', 1)).toBeDefined()
   })
   it('categoria desconhecida não tem arte', () => {

@@ -16,6 +16,8 @@ export interface RankingEntry {
   name_style: NameStyle
   level: number
   xp: number
+  /** Desligou "Aparecer nos ranks": vem sem id, nome e foto (Pessoa oculta). */
+  hidden?: boolean
 }
 
 /** A posição de quem pediu, mesmo fora do top. */

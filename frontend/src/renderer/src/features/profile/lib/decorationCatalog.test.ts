@@ -46,10 +46,10 @@ describe('decorationCatalog', () => {
   })
 
   it('resolve URLs animadas e estáticas corretamente', () => {
-    expect(decorationUrl('fumaca_neon')).toBe('/api/decorations/a_fumaca_neon?v=3')
-    expect(decorationStillUrl('fumaca_neon')).toBe('/api/decorations/a_fumaca_neon/static?v=3')
-    expect(decorationUrl('anel_dourado')).toBe('/api/decorations/anel_dourado?v=3')
-    expect(decorationStillUrl('anel_dourado')).toBe('/api/decorations/anel_dourado?v=3')
+    expect(decorationUrl('fumaca_neon')).toBe('/api/decorations/a_fumaca_neon?v=4')
+    expect(decorationStillUrl('fumaca_neon')).toBe('/api/decorations/a_fumaca_neon/static?v=4')
+    expect(decorationUrl('anel_dourado')).toBe('/api/decorations/anel_dourado?v=4')
+    expect(decorationStillUrl('anel_dourado')).toBe('/api/decorations/anel_dourado?v=4')
     expect(decorationUrl('none')).toBeNull()
     expect(decorationById('inexistente')).toBeUndefined()
   })

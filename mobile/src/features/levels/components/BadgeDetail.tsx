@@ -93,7 +93,7 @@ export function BadgeDetail({ badge, self, ownerName }: { badge: Badge; self: bo
     <View style={styles.detail}>
       <View style={styles.hero}>
         <Glow color={meta.color} mythic={mythic} />
-        <BadgeIcon category={badge.category} tier={badge.tier} rarity={badge.rarity} size={HERO} />
+        <BadgeIcon category={badge.category} tier={badge.tier} rarity={badge.rarity} size={HERO} value={badge.value} />
       </View>
       {title !== badge.name ? <Text style={styles.name}>{badge.name}</Text> : null}
       <Text accessibilityRole="header" style={[styles.title, { color: mythic ? MYTHIC[2] : colors.textStrong }]}>

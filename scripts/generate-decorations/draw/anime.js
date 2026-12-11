@@ -13,6 +13,7 @@ import { drawAnimeGear } from './anime_gear.js'
 import { drawAnimeCharsA } from './anime_chars_a.js'
 import { drawAnimeCharsB } from './anime_chars_b.js'
 import { drawAnimeRework } from './anime_rework.js'
+import { drawAnimeLegendsRework } from './anime_legends_rework.js'
 
 const WEARABLE_MOTIFS = new Set([
   'naruto_cabelo', 'goku_cabelo_ssj', 'goku_cabelo_base', 'luffy_gear5',
@@ -39,6 +40,7 @@ function drawLegends(ctx, preset, phase, rng) {
   if (GEAR_MOTIFS.has(preset.motif)) return drawAnimeGear(ctx, preset, phase, rng)
   if (CHARS_A_MOTIFS.has(preset.motif)) return drawAnimeCharsA(ctx, preset, phase, rng)
   if (CHARS_B_MOTIFS.has(preset.motif)) return drawAnimeCharsB(ctx, preset, phase, rng)
+  if (drawAnimeLegendsRework(ctx, preset, phase)) return
 
   const [c1, c2, c3] = preset.colors
   switch (preset.motif) {

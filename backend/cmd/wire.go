@@ -20,6 +20,7 @@ import (
 	"gin-quickstart/backend/internal/platform/previa"
 	"gin-quickstart/backend/internal/platform/websocket"
 	"gin-quickstart/backend/internal/push"
+	"gin-quickstart/backend/internal/rankprivacy"
 	"gin-quickstart/backend/internal/role"
 	"gin-quickstart/backend/internal/server"
 	"gin-quickstart/backend/internal/soundboard"
@@ -61,6 +62,9 @@ type app struct {
 	nicknameService   *server.Nicknames
 
 	friendshipService *friendship.Service
+	// rankListeners: ranks que querem saber quando alguém troca "aparecer nos
+	// ranks" (wireRankPrivacy); o rank de nível e o de apoio se registram.
+	rankListeners *rankprivacy.Listeners
 	// friendAccepted: amizade aceita reavalia o badge Amigos (wireEngagement).
 	friendAccepted *friendship.AcceptHook
 	// pushTap liga os publicadores ao notificador de push (wirePush) depois que ele existe.
@@ -146,6 +150,7 @@ func wire(ctx context.Context, db *pgxpool.Pool) *app {
 	a.wireGuests()
 	a.wireCastigos()
 	a.wireMusic()
+	a.rankListeners = &rankprivacy.Listeners{}
 	badges := a.wireEngagement()
 	a.wireChangelog()
 	a.wireNameVote(badges)
@@ -153,6 +158,7 @@ func wire(ctx context.Context, db *pgxpool.Pool) *app {
 	a.wireEvents()
 	a.wireServerLevel()
 	a.wireServerRanking()
+	a.wireRankPrivacy()
 	a.wireMusicSessions()
 	a.wireRealtime()
 	a.wireAccount()
