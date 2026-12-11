@@ -4,6 +4,7 @@ import {
 import {
   drawHoodBase, drawCapybara, drawSushi, drawStaticCute
 } from './cute_extras.js'
+import { drawCuteCritter } from './cute_critters.js'
 
 function drawGoldBell(ctx, x, y, phase = 0) {
   ctx.save()
@@ -294,6 +295,9 @@ export function drawCute(ctx, preset, phase) {
       return
     }
     case 'sushi': return drawSushi(ctx, preset, phase)
-    default: return drawStaticCute(ctx, preset)
+    default: {
+      if (preset.motif.startsWith('cute_')) return drawCuteCritter(ctx, preset, phase)
+      return drawStaticCute(ctx, preset)
+    }
   }
 }
