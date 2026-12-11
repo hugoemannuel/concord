@@ -29,13 +29,13 @@ function RankingList({ ranking }: { ranking: RankingData }): React.JSX.Element {
     <>
       <ol aria-label="Pódio" className="flex items-end gap-2 sm:gap-4">
         {podiumSlots(podium).map((slot) => (
-          <PodiumCard key={slot.entry.user_id} slot={slot} />
+          <PodiumCard key={slot.entry.position} slot={slot} />
         ))}
       </ol>
       {rest.length > 0 && (
         <ol aria-label="Classificação" className="flex flex-col">
           {rest.map((entry) => (
-            <RankRow key={entry.user_id} entry={entry} isMe={entry.position === myId} />
+            <RankRow key={entry.position} entry={entry} isMe={entry.position === myId} />
           ))}
         </ol>
       )}

@@ -44,7 +44,9 @@ describe('ApoioAmountStep', () => {
     expect(html).toContain('A Salinha é feita por pouca gente, no tempo livre. Seu apoio vai para quem faz a Salinha: manter tudo no ar e ter tempo para criar o que vem por aí.')
     for (const v of ['R$ 5', 'R$ 10', 'R$ 25', 'R$ 50', 'Outro']) expect(html).toContain(v)
     expect(html).toContain('Apoiar com Pix')
-    expect(html).toContain('Valores nunca aparecem para ninguém. Só você vê quanto já apoiou.')
+    expect(html).toContain('Ninguém vê quanto você deu, só a posição')
+    expect(html).toContain('Top 10 ganha · edição única')
+    expect(html).toContain('data-medal="3"') // o pódio 2, 1, 3 (o top deste teste só tem 1 e 2)
   })
 
   it('quem não pode apoiar vê o motivo no botão desativado', () => {
@@ -63,13 +65,22 @@ describe('ApoioRanking', () => {
 
   it('lista posição e nome, sem valor de ninguém além do meu', () => {
     const html = ranking(view)
-    expect(html).toContain('Top 10 · ganham a badge Coração da Salinha')
+    expect(html).toContain('Top 10 agora')
+    expect(html).toContain('cada um ganha a badge com o seu número')
+    expect(html).toContain('data-medal="1"')
     expect(html).toContain('Bia')
     expect(html).toContain('cid')
     expect(html).toContain('Você está em 14º')
     expect(html).toContain('Fecha em 31/12 às 23h59. Quem estiver no top 10 nessa hora ganha a badge para sempre.')
     expect(html.match(/R\$/g)).toHaveLength(1) // só a minha soma
     expect(html).toContain('R$ 25,00')
+  })
+
+  it('Pessoa oculta: só a posição, sem nome nem foto', () => {
+    const top = [{ user_id: '', username: '', display_name: '', avatar_url: '', position: 1, hidden: true }]
+    const html = ranking({ ...view, top })
+    expect(html).toContain('Pessoa oculta')
+    expect(html).toContain('data-medal="1"')
   })
 
   it('sem apoio ainda', () => {

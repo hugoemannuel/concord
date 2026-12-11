@@ -12,6 +12,7 @@ var t0 = time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
 
 type fakeUser struct {
 	blocked, email, name string
+	hidden               bool
 }
 
 type fakeStore struct {
@@ -118,7 +119,7 @@ func (f *fakeStore) Totals(_ context.Context, campaign string, until *time.Time)
 func (f *fakeStore) Profiles(_ context.Context, ids []string) (map[string]RankEntry, error) {
 	out := map[string]RankEntry{}
 	for _, id := range ids {
-		out[id] = RankEntry{UserID: id, Username: f.users[id].name}
+		out[id] = RankEntry{UserID: id, Username: f.users[id].name, Hidden: f.users[id].hidden}
 	}
 	return out, nil
 }

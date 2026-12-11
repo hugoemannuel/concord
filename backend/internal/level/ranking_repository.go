@@ -7,6 +7,7 @@ import (
 
 	"gin-quickstart/backend/internal/cosmetics"
 	"gin-quickstart/backend/internal/namestyle"
+	"gin-quickstart/backend/internal/rankprivacy"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -21,7 +22,7 @@ func (r *Repository) TopRanking(ctx context.Context, limit int) ([]RankingEntry,
 	rows, err := r.db.Query(
 		ctx,
 		`
-		SELECT l.user_id, u.username, u.display_name, u.avatar_url, `+namestyle.Expr("u")+`, `+cosmetics.Expr("u")+`, l.xp
+		SELECT l.user_id, u.username, u.display_name, u.avatar_url, `+namestyle.Expr("u")+`, `+cosmetics.Expr("u")+`, l.xp, NOT `+rankprivacy.Column("u")+`
 		FROM user_levels l
 		JOIN users u ON u.id = l.user_id
 		WHERE `+rankingFilter+`
@@ -43,7 +44,7 @@ func (r *Repository) TopRanking(ctx context.Context, limit int) ([]RankingEntry,
 func scanRankingEntry(row pgx.CollectableRow) (RankingEntry, error) {
 	var e RankingEntry
 	var style namestyle.Style
-	err := row.Scan(&e.UserID, &e.Username, &e.DisplayName, &e.AvatarURL, &style, &e.Look, &e.XP)
+	err := row.Scan(&e.UserID, &e.Username, &e.DisplayName, &e.AvatarURL, &style, &e.Look, &e.XP, &e.Hidden)
 	e.NameStyle = style
 	return e, err
 }

@@ -20,7 +20,7 @@ function Tile({
         selected ? 'border-brand bg-brand/15' : 'border-transparent bg-fg/5 hover:bg-fg/10'
       }`}
     >
-      <BadgeIcon category={badge.category} tier={badge.tier} rarity={badge.rarity} size={34} />
+      <BadgeIcon category={badge.category} tier={badge.tier} rarity={badge.rarity} size={34} value={badge.value} />
     </button>
   )
 }

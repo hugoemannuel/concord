@@ -33,7 +33,9 @@ func (a *app) wireEngagement() *badge.Service {
 	levelService := level.LevelService(levelRepository, a.hub, a.callAFK).WithEvents(a.wireXPEvents())
 	levelHandler := level.LevelHandler(levelService)
 	go levelService.Run(a.ctx)
-	rankingHandler := level.LevelRankingHandler(level.RankingServiceFor(levelRepository, relationship.NewRepository(a.db)))
+	rankingService := level.RankingServiceFor(levelRepository, relationship.NewRepository(a.db))
+	a.rankListeners.Add(rankingService.Forget)
+	rankingHandler := level.LevelRankingHandler(rankingService)
 
 	// Propostas (kanban com votação de 7 dias; aprovadas viram issue no GitHub)
 	issueCreator := newIssueCreator()

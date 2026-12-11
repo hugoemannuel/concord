@@ -7,8 +7,16 @@ export interface AnnouncementContentProps {
   onOpen(path: string): void
 }
 
+/** O que as condições dos anúncios podem olhar (useAnnouncementContext). */
+export interface AnnouncementContext {
+  /** A campanha de apoio está aberta para doações. */
+  apoioOpen: boolean
+}
+
 export interface Announcement {
   /** Estável e único: é o que fica gravado como visto. Nunca reaproveite um id. */
   id: string
   Content: ComponentType<AnnouncementContentProps>
+  /** Só aparece quando vale (sem isto, sempre). Fora da condição, fica pendente. */
+  available?: (ctx: AnnouncementContext) => boolean
 }

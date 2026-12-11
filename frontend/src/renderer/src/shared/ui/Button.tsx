@@ -2,7 +2,7 @@ import type { ButtonHTMLAttributes, ComponentType } from 'react'
 import type { IconProps, IconSize } from './icons'
 import Spinner from './Spinner'
 
-type ButtonVariant = 'primary' | 'ghost' | 'danger' | 'success' | 'secondary' | 'contrast'
+type ButtonVariant = 'primary' | 'ghost' | 'danger' | 'success' | 'secondary' | 'contrast' | 'support'
 type ButtonSize = 'sm' | 'md' | 'lg'
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -22,7 +22,9 @@ const variantClasses: Record<ButtonVariant, string> = {
   danger: 'bg-danger-strong hover:bg-danger-strong-hover text-white shadow-md shadow-danger/20',
   success: 'bg-success-strong hover:bg-success-strong-hover text-white shadow-md shadow-success/25',
   // Ação principal sem a cor da marca: claro no tema escuro, escuro no claro.
-  contrast: 'bg-[var(--text-strong)] hover:opacity-90 text-[var(--bg-tertiary)] font-semibold'
+  contrast: 'bg-[var(--text-strong)] hover:opacity-90 text-[var(--bg-tertiary)] font-semibold',
+  // Campanha de apoio: dourado, com texto escuro nos dois temas.
+  support: 'bg-warning hover:bg-warning/90 text-black font-semibold shadow-md shadow-warning/25'
 }
 
 const sizeClasses: Record<ButtonSize, string> = {

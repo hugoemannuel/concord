@@ -43,6 +43,15 @@ describe('RankingScreen', () => {
     expect(fetch).toHaveBeenCalledTimes(2)
   })
 
+  it('Pessoa oculta: no pódio e na lista, sem nome e sem abrir perfil', async () => {
+    const hidden = (position: number) => entry(position, { user_id: '', username: '', display_name: '', hidden: true })
+    seed({ ranking: { entries: [entry(1), hidden(2), entry(3), hidden(4)], me: null } })
+    await render(<RankingScreen {...props} />)
+    expect(screen.getAllByText('Pessoa oculta')).toHaveLength(2)
+    expect(screen.queryByRole('button', { name: '#4 Pessoa oculta' })).toBeNull()
+    expect(screen.getByLabelText('#4 Pessoa oculta')).toBeOnTheScreen()
+  })
+
   it('ranking vazio convida a entrar numa call', async () => {
     seed({ ranking: { entries: [], me: null } })
     await render(<RankingScreen {...props} />)

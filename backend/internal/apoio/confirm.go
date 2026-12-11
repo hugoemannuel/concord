@@ -116,7 +116,7 @@ func (s *Service) broadcastTop(ctx context.Context) {
 }
 
 func (s *Service) updateEvent(top []RankEntry) []byte {
-	return wsevent.Marshal(EventUpdate, map[string]any{"top": top})
+	return wsevent.Marshal(EventUpdate, map[string]any{"top": publicTop(top)})
 }
 
 func (s *Service) notify(ctx context.Context, userID, text string) {
