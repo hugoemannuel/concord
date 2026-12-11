@@ -10,6 +10,7 @@ import { RailHomeButton, RailNavButton } from './ServerRailButtons'
 import ServerRailList from './ServerRailList'
 import RailDms from './RailDms'
 import GuestVisitsRail from '../../guests/components/GuestVisitsRail'
+import ApoioRailButton from '../../apoio/components/ApoioRailButton'
 import CreateServerModal from './CreateServerModal'
 
 function ServerRail(): React.JSX.Element {
@@ -51,6 +52,9 @@ function ServerRail(): React.JSX.Element {
           icon={(cls) => <DiamondIcon className={cls} />}
           onClick={() => goTo(HUB_PATH)}
         />
+
+        {/* Campanha de apoio: só enquanto está aberta */}
+        <ApoioRailButton />
 
         <ServerRailList />
 

@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- Coração da Salinha: blocos de ouro empilhados (a pedra fundamental) com
+       um coração gravado no bloco de baixo. Fonte dos coracao-1*.webp. -->
+  <defs>
+    <linearGradient id="ouro" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff3c4"/>
+      <stop offset="0.45" stop-color="#f2c14e"/>
+      <stop offset="1" stop-color="#9a6514"/>
+    </linearGradient>
+    <linearGradient id="ouro2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe7a0"/>
+      <stop offset="1" stop-color="#c98b22"/>
+    </linearGradient>
+    <linearGradient id="brilho" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="0.5" cy="0.55" r="0.5">
+      <stop offset="0" stop-color="#ffd76a" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#ffd76a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gravado" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7a4a08"/>
+      <stop offset="1" stop-color="#a8691a"/>
+    </linearGradient>
+  </defs>
+  <circle cx="128" cy="140" r="122" fill="url(#halo)"/>
+  <!-- sombra no chão -->
+  <ellipse cx="128" cy="226" rx="96" ry="10" fill="#000" opacity="0.28"/>
+  <!-- bloco de baixo -->
+  <rect x="30" y="150" width="196" height="70" rx="12" fill="url(#ouro)" stroke="#fff3c4" stroke-width="4"/>
+  <rect x="38" y="156" width="180" height="20" rx="8" fill="url(#brilho)"/>
+  <path d="M128 208c-2 0-27-14-27-31 0-8 6-14 14-14 6 0 10 3 13 8 3-5 7-8 13-8 8 0 14 6 14 14 0 17-25 31-27 31z" fill="url(#gravado)" stroke="#ffe7a0" stroke-width="2.5"/>
+  <!-- bloco do meio -->
+  <rect x="58" y="94" width="140" height="58" rx="11" fill="url(#ouro2)" stroke="#fff3c4" stroke-width="4"/>
+  <rect x="66" y="100" width="124" height="16" rx="7" fill="url(#brilho)"/>
+  <!-- bloco de cima -->
+  <rect x="86" y="44" width="84" height="52" rx="10" fill="url(#ouro)" stroke="#fff3c4" stroke-width="4"/>
+  <rect x="93" y="50" width="70" height="14" rx="6" fill="url(#brilho)"/>
+  <!-- faíscas -->
+  <path d="M206 54l5 13 13 5-13 5-5 13-5-13-13-5 13-5z" fill="#fff6d6"/>
+  <path d="M48 76l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="#fff6d6" opacity="0.85"/>
+</svg>

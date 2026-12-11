@@ -16,6 +16,7 @@ import UpdateCallBridge from '../features/updates/components/UpdateCallBridge'
 import ReleaseGate from '../features/updates/components/ReleaseGate'
 import AnnouncementGate from '../features/announcements/components/AnnouncementGate'
 import NameVoteGate from '../features/namevote/components/NameVoteGate'
+import ApoioGate from '../features/apoio/components/ApoioGate'
 import CreditosGate from '../features/creditos/components/CreditosGate'
 import PalpitesGate from '../features/palpites/components/PalpitesGate'
 import UserContextMenu from '../features/profile/components/UserContextMenu'
@@ -84,6 +85,8 @@ function App(): React.JSX.Element {
       <StreamJoinHost />
       {/* Atualização obrigatória (desktop) e novidades (desktop e web); sem nada disso, os anúncios e a votação do nome. */}
       <ReleaseGate idle={<AnnouncementGate fallback={<NameVoteGate />} />} />
+      {/* Campanha de apoio por Pix (ícone dourado na barra lateral). */}
+      <ApoioGate />
       {/* Saldo de créditos e avisos do WS; não desenha nada. */}
       <CreditosGate />
       {/* Palpites da call e avisos do WS; não desenha nada. */}
