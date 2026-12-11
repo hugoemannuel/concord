@@ -55,6 +55,10 @@ func TestRankingRepositoryDB(t *testing.T) {
 	mk("inativo", 99999, time.Hour, false, false)
 	mk("zero", 0, time.Hour, false, true)
 
+	if _, err := db.Exec(ctx, `UPDATE users SET show_in_rankings = false WHERE id = $1`, ultimo); err != nil {
+		t.Fatal(err)
+	}
+
 	repo := LevelRepository(db)
 	got, err := repo.TopRanking(ctx, 100)
 	if err != nil {
@@ -69,6 +73,9 @@ func TestRankingRepositoryDB(t *testing.T) {
 			t.Errorf("posição %d = %s, quer %s", i+1, got[i].UserID, id)
 		}
 	}
+	if got[0].Hidden || !got[3].Hidden {
+		t.Errorf("hidden = %v/%v, quer só o último oculto", got[0].Hidden, got[3].Hidden)
+	}
 	if got[0].NameStyle.Font != "default" || got[0].NameStyle.Effect != "solid" {
 		t.Errorf("estilo do nome = %+v", got[0].NameStyle)
 	}
@@ -77,7 +84,7 @@ func TestRankingRepositoryDB(t *testing.T) {
 	if got[0].NameplateURL == nil || *got[0].NameplateURL != "https://ex.com/faixa.png" {
 		t.Errorf("faixa = %v", got[0].NameplateURL)
 	}
-	if got[0].AvatarDecorationURL == nil || *got[0].AvatarDecorationURL != "/api/decorations/a_fumaca_neon?v=3" {
+	if got[0].AvatarDecorationURL == nil || *got[0].AvatarDecorationURL != "/api/decorations/a_fumaca_neon?v=4" {
 		t.Errorf("moldura = %v", got[0].AvatarDecorationURL)
 	}
 	if got[1].NameplateURL != nil || got[1].AvatarDecorationURL != nil {

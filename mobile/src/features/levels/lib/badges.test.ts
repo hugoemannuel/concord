@@ -417,3 +417,24 @@ describe('Padrinho do Nome', () => {
     expect(remainingText(batismo)).toBe('Tier máximo!')
   })
 })
+
+describe('Coração da Salinha', () => {
+  const coracao = (over: Partial<Badge> = {}): Badge =>
+    badge({
+      category: 'coracao',
+      name: 'Coração da Salinha',
+      unit: 'support_rank',
+      tier: 1,
+      rarity: 'mitico',
+      tiers: [{ tier: 1, name: 'Coração da Salinha', threshold: 1, rarity: 'mitico' }],
+      ...over
+    })
+
+  it('mostra a posição no top 10 da campanha para todo mundo', () => {
+    expect(statText(coracao({ value: 3 }))).toBe('3º de 10 que mais apoiaram a Salinha')
+    expect(publicStatText(coracao({ value: 1 }))).toBe('1º de 10 que mais apoiaram a Salinha')
+    expect(publicStatText(coracao({ value: undefined }))).toBe('Um dos 10 que mais apoiaram a Salinha')
+    expect(formatThreshold('support_rank', 1)).toBe('Top 10 do apoio')
+    expect(remainingText(coracao({ value: 3 }))).toBe('Tier máximo!')
+  })
+})

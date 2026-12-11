@@ -46,7 +46,7 @@ beforeEach(() => {
     banner_color: '#112233',
     avatar_url: '/a.png',
     avatar_decoration_id: 'fumaca_neon',
-    avatar_decoration_url: '/api/decorations/a_fumaca_neon?v=3',
+    avatar_decoration_url: '/api/decorations/a_fumaca_neon?v=4',
     banner_url: '/b.png',
     status: 'online'
   }
@@ -62,7 +62,7 @@ describe('ProfilesSection', () => {
     const html = render()
     expect(html).toContain('Como os outros veem')
     expect(html).toContain('data-preview="Ana"')
-    expect(html).toContain('data-decoration="/api/decorations/a_fumaca_neon?v=3"')
+    expect(html).toContain('data-decoration="/api/decorations/a_fumaca_neon?v=4"')
     expect(html).toContain('aria-label="Personalizar perfil"')
     expect(html).toContain('qualquer parte do cartão')
     // Nada do editor antigo: abas, campos soltos e a barra de alterações.

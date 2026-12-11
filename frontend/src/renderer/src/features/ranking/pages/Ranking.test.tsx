@@ -27,7 +27,25 @@ const render = (over: Partial<Parameters<typeof RankingView>[0]> = {}): string =
     </MemoryRouter>
   )
 
+const hidden = (position: number): RankingEntry => ({
+  ...entry(position),
+  user_id: '',
+  username: '',
+  display_name: '',
+  relationship: 'none',
+  hidden: true
+})
+
 describe('RankingView', () => {
+  it('Pessoa oculta: no pódio e na lista, sem nome, sem foto e sem abrir perfil', () => {
+    const entries = [entry(1), hidden(2), entry(3), hidden(4), entry(5)]
+    const html = render({ ranking: { entries, me: null } })
+    expect(html.match(/Pessoa oculta/g)?.length).toBe(2)
+    expect(html).toContain('#4')
+    expect(html).toContain('Nv 46')
+    expect(html.match(/<button/g)?.length).toBe(3)
+  })
+
   it('mostra o pódio na ordem 2º, 1º, 3º e a lista do 4º em diante', () => {
     const html = render({ ranking: { entries: list(6), me: null } })
     const order = ['Pessoa 2', 'Pessoa 1', 'Pessoa 3', 'Pessoa 4', 'Pessoa 6']

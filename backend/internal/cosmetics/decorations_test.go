@@ -42,11 +42,11 @@ func TestValidDecorationAndURL(t *testing.T) {
 	}
 
 	anim := "fumaca_neon"
-	if got := DecorationURL(&anim); got == nil || *got != "/api/decorations/a_fumaca_neon?v=3" {
+	if got := DecorationURL(&anim); got == nil || *got != "/api/decorations/a_fumaca_neon?v=4" {
 		t.Errorf("animada URL = %v", got)
 	}
 	stat := "anel_dourado"
-	if got := DecorationURL(&stat); got == nil || *got != "/api/decorations/anel_dourado?v=3" {
+	if got := DecorationURL(&stat); got == nil || *got != "/api/decorations/anel_dourado?v=4" {
 		t.Errorf("estática URL = %v", got)
 	}
 	none := DecorationNone
@@ -66,7 +66,7 @@ func TestValidDecorationAndURL(t *testing.T) {
 
 func TestDecorationURLExpr(t *testing.T) {
 	sql := DecorationURLExpr("u.avatar_decoration_id")
-	for _, want := range []string{"'anel_dourado'", "'fumaca_neon'", "/api/decorations/a_", "/api/decorations/", "?v=3"} {
+	for _, want := range []string{"'anel_dourado'", "'fumaca_neon'", "/api/decorations/a_", "/api/decorations/", "?v=4"} {
 		if !strings.Contains(sql, want) {
 			t.Errorf("SQL sem %q: %s", want, sql)
 		}

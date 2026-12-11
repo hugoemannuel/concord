@@ -26,6 +26,10 @@ func forViewer(ctx context.Context, links linkResolver, viewerID string, entries
 	}
 	out := make([]RankingEntry, len(entries))
 	for i, e := range entries {
+		if e.Hidden {
+			out[i] = concealed(e)
+			continue
+		}
 		e.Relationship = kinds[e.UserID]
 		if !e.Relationship.Linked() {
 			e.Relationship = relationship.None
@@ -34,4 +38,9 @@ func forViewer(ctx context.Context, links linkResolver, viewerID string, entries
 		out[i] = e
 	}
 	return out, nil
+}
+
+// concealed é a "Pessoa oculta": fica só o lugar no ranking.
+func concealed(e RankingEntry) RankingEntry {
+	return RankingEntry{Position: e.Position, Level: e.Level, XP: e.XP, Hidden: true, Relationship: relationship.None}
 }

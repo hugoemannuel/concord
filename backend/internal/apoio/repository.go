@@ -1,6 +1,8 @@
 package apoio
 
 import (
+	"gin-quickstart/backend/internal/rankprivacy"
+
 	"context"
 	"errors"
 	"time"
@@ -127,8 +129,8 @@ func (r *Repository) Profiles(ctx context.Context, ids []string) (map[string]Ran
 		return out, nil
 	}
 	rows, err := r.db.Query(ctx, `
-		SELECT id::text, username, COALESCE(display_name, ''), COALESCE(avatar_url, '')
-		FROM users WHERE id = ANY($1::uuid[])`, ids)
+		SELECT u.id::text, u.username, COALESCE(u.display_name, ''), COALESCE(u.avatar_url, ''), NOT `+rankprivacy.Column("u")+`
+		FROM users u WHERE u.id = ANY($1::uuid[])`, ids)
 	if err != nil {
 		return nil, err
 	}
@@ -141,7 +143,7 @@ func (r *Repository) Profiles(ctx context.Context, ids []string) (map[string]Ran
 
 func scanEntry(row pgx.CollectableRow) (RankEntry, error) {
 	var e RankEntry
-	err := row.Scan(&e.UserID, &e.Username, &e.DisplayName, &e.AvatarURL)
+	err := row.Scan(&e.UserID, &e.Username, &e.DisplayName, &e.AvatarURL, &e.Hidden)
 	return e, err
 }
 
@@ -176,7 +178,7 @@ func (r *Repository) MarkClosed(ctx context.Context, campaign string, at time.Ti
 // Winners: o top 10 gravado na badge (vaga de conta excluída fica de fora).
 func (r *Repository) Winners(ctx context.Context, campaign string) ([]RankEntry, error) {
 	rows, err := r.db.Query(ctx, `
-		SELECT u.id::text, u.username, COALESCE(u.display_name, ''), COALESCE(u.avatar_url, ''), c.posicao
+		SELECT u.id::text, u.username, COALESCE(u.display_name, ''), COALESCE(u.avatar_url, ''), c.posicao, NOT `+rankprivacy.Column("u")+`
 		FROM badge_coracao c JOIN users u ON u.id = c.user_id
 		WHERE c.campanha = $1 ORDER BY c.posicao`, campaign)
 	if err != nil {
@@ -184,7 +186,7 @@ func (r *Repository) Winners(ctx context.Context, campaign string) ([]RankEntry,
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (RankEntry, error) {
 		var e RankEntry
-		err := row.Scan(&e.UserID, &e.Username, &e.DisplayName, &e.AvatarURL, &e.Position)
+		err := row.Scan(&e.UserID, &e.Username, &e.DisplayName, &e.AvatarURL, &e.Position, &e.Hidden)
 		return e, err
 	})
 }

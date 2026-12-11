@@ -3,6 +3,8 @@ import { isMythic, rarityMeta } from '../lib/badges'
 import type { BadgeRarity } from '../api/badges'
 import { StarIcon } from '../../../shared/ui/icons'
 import MythicIcon from './MythicIcon'
+import CoracaoMedal from './CoracaoMedal'
+import { medalNumber } from '../lib/coracaoMedal'
 
 interface BadgeIconProps {
   category: string
@@ -15,10 +17,24 @@ interface BadgeIconProps {
   /** Arte grande do modal: no mítico, segue o mouse e tem partículas. */
   hero?: boolean
   className?: string
+  /** badge.value: no Coração da Salinha, a posição vira a medalha do canto. */
+  value?: number
+}
+
+/** A arte do badge e, no Coração da Salinha com posição, a medalha com o número. */
+function BadgeIcon({ value, ...props }: BadgeIconProps): React.JSX.Element {
+  const place = medalNumber(props.category, value)
+  if (place === null) return <BadgeArt {...props} />
+  return (
+    <span className="relative inline-flex shrink-0" style={{ width: props.size, height: props.size }}>
+      <BadgeArt {...props} />
+      <CoracaoMedal place={place} size={props.size} />
+    </span>
+  )
 }
 
 /** A arte de um tier (ou uma estrela na cor da raridade, se faltar arte). */
-function BadgeIcon({
+function BadgeArt({
   category,
   tier,
   size,
@@ -26,7 +42,7 @@ function BadgeIcon({
   locked = false,
   hero = false,
   className = ''
-}: BadgeIconProps): React.JSX.Element {
+}: Omit<BadgeIconProps, 'value'>): React.JSX.Element {
   const variant: BadgeArtSize = size > 64 ? 'lg' : 'sm'
   const src = badgeArt(category, tier, variant)
   const lockedClass = locked ? 'opacity-40 grayscale' : ''

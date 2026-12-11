@@ -10,7 +10,7 @@ function BadgeProgress({ badge, mythic }: { badge: Badge; mythic: boolean }): Re
     <>
       <p className="text-ds-sm font-semibold text-strong">Seu progresso</p>
       <div className="mt-3 flex items-center gap-3">
-        <BadgeIcon category={badge.category} tier={badge.tier} rarity={badge.rarity} size={32} />
+        <BadgeIcon category={badge.category} tier={badge.tier} rarity={badge.rarity} size={32} value={badge.value} />
         <div className="min-w-0 flex-1">
           <p className="text-ds-sm font-semibold text-strong">{remainingText(badge)}</p>
           <div

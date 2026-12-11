@@ -35,7 +35,7 @@ function ModalBody({ target, onClose }: { target: BadgesModalTarget; onClose: ()
               onPress={() => setPicked({ target, category: b.category })}
               style={[styles.cell, current?.category === b.category && styles.cellOn]}
             >
-              <BadgeIcon category={b.category} tier={b.tier} rarity={b.rarity} size={40} />
+              <BadgeIcon category={b.category} tier={b.tier} rarity={b.rarity} size={40} value={b.value} />
             </Pressable>
           ))}
         </View>

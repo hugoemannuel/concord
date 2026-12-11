@@ -7,6 +7,7 @@ import { Button } from '../../../../shared/ui/Button'
 import { SwitchRow } from '../../../../shared/ui/SwitchRow'
 import { useFriendsStore } from '../../../friends/store/friendsStore'
 import { LegalFooter } from '../../../legal/components/LegalLinks'
+import { RankVisibilityToggle } from '../../../rankprivacy/components/RankVisibilityToggle'
 import { getPrivacy, updatePrivacy, type FriendRequestPolicy, type Privacy } from '../../../profile/api/users'
 
 const POLICIES: { id: FriendRequestPolicy; title: string; description: string }[] = [
@@ -87,6 +88,10 @@ export function PrivacySection() {
           value={privacy.allow_server_dms}
           onChange={(value) => save({ ...privacy, allow_server_dms: value })}
         />
+      </View>
+      <View style={styles.section}>
+        <Text style={styles.heading}>Ranks</Text>
+        <RankVisibilityToggle />
       </View>
       <View style={styles.section}>
         <Text style={styles.heading}>Usuários bloqueados</Text>

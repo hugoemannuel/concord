@@ -40,7 +40,7 @@ export function BadgeRow({ userId, name, max = 6, compact = false }: BadgeRowPro
     <View accessibilityLabel="Badges" style={[styles.row, compact && styles.rowCompact]}>
       {shown.map((b) => (
         <Pressable key={b.category} accessibilityRole="button" accessibilityLabel={badgeLabel(b)} onPress={() => open(b.category)} hitSlop={compact ? 8 : undefined} style={compact ? styles.itemCompact : styles.item}>
-          <BadgeIcon category={b.category} tier={b.tier} rarity={b.rarity} size={compact ? 22 : 24} />
+          <BadgeIcon category={b.category} tier={b.tier} rarity={b.rarity} size={compact ? 22 : 24} value={b.value} />
         </Pressable>
       ))}
       {overflow > 0 ? (
