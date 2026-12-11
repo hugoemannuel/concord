@@ -25,11 +25,25 @@ describe('Button', () => {
   })
 
   it('nenhuma variante usa cor crua do Tailwind', () => {
-    for (const variant of ['primary', 'secondary', 'ghost', 'danger', 'success'] as const) {
+    for (const variant of [
+      'primary',
+      'secondary',
+      'ghost',
+      'danger',
+      'success',
+      'contrast'
+    ] as const) {
       expect(html(<Button variant={variant}>a</Button>)).not.toMatch(
         /\b(gray|red|emerald|violet|amber|green)-\d/
       )
     }
+  })
+
+  it('contrast: fundo do texto forte e texto da cor do fundo (inverte com o tema)', () => {
+    const out = html(<Button variant="contrast">Nova</Button>)
+    expect(out).toContain('bg-[var(--text-strong)]')
+    expect(out).toContain('text-[var(--bg-tertiary)]')
+    expect(out).not.toContain('bg-brand')
   })
 
   it('icon: desenha o ícone antes do rótulo, escondido do leitor de tela', () => {

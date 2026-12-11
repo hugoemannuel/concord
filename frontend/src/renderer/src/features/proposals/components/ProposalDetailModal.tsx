@@ -4,13 +4,13 @@ import { canArchive } from '../lib/archive'
 import { canDeleteProposal, canEditProposal, canVote, closeLabel } from '../lib/proposals'
 import MediaLightbox from '../../chat/components/MediaLightbox'
 import Modal from '../../../shared/ui/Modal'
-import AssigneeBadge from './AssigneeBadge'
 import NewProposalModal from './NewProposalModal'
+import { ProposalVoteButtons } from './ProposalCardParts'
 import {
   DetailActions,
   DetailByline,
+  DetailFacts,
   DetailImages,
-  DetailVoteButtons,
   DetailVotes
 } from './ProposalDetailParts'
 import ProposalComments from './ProposalComments'
@@ -28,7 +28,10 @@ interface ProposalDetailModalProps {
   onClose: () => void
 }
 
-/** Versão expandida do card: texto inteiro, imagens, votação, ações e comentários. */
+/**
+ * Versão expandida do card: à esquerda texto, imagens e comentários; no painel
+ * lateral votação, detalhes e ações.
+ */
 function ProposalDetailModal({
   proposal: p,
   now,
@@ -50,37 +53,36 @@ function ProposalDetailModal({
   return (
     <>
       <Modal open title={p.title} onClose={onClose} xl>
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-          <div className="flex min-w-0 flex-col gap-5">
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_17.5rem]">
+          <div className="flex min-w-0 flex-col gap-4">
             <DetailByline proposal={p} now={now} />
 
             {p.description && (
-              <p className="whitespace-pre-wrap wrap-break-word text-sm leading-relaxed text-gray-200">
+              <p className="whitespace-pre-wrap wrap-break-word text-ds-sm leading-relaxed text-normal">
                 {p.description}
               </p>
             )}
 
             <DetailImages images={p.images} onZoom={setZoomed} />
 
-            {closeLabel(p) && <p className="text-xs text-gray-400">{closeLabel(p)}</p>}
+            {closeLabel(p) && <p className="text-ds-xs text-muted">{closeLabel(p)}</p>}
 
+            <section className="min-w-0 rounded-lg border border-subtle bg-fg/3 p-4 lg:max-h-[56vh] lg:overflow-y-auto">
+              <ProposalComments proposalId={p.id} meId={meId} isTech={isTech} />
+            </section>
+          </div>
+
+          <aside className="flex min-w-0 flex-col gap-5 self-start rounded-lg bg-tertiary p-4 max-lg:order-first">
             <DetailVotes proposal={p} />
-
-            {p.assignee && p.status !== 'voting' && (
-              <div className="flex">
-                <AssigneeBadge assignee={p.assignee} meId={meId} />
-              </div>
-            )}
-
             {open && (
-              <DetailVoteButtons
+              <ProposalVoteButtons
                 myVote={p.my_vote}
                 busy={busy}
                 onVote={onVote}
                 onRemoveVote={onRemoveVote}
               />
             )}
-
+            <DetailFacts proposal={p} />
             <DetailActions
               proposal={p}
               isTech={isTech}
@@ -92,10 +94,6 @@ function ProposalDetailModal({
               onEdit={() => setEditing(true)}
               onDelete={onDelete}
             />
-          </div>
-
-          <aside className="min-w-0 rounded-xl border border-subtle bg-fg/3 p-4 lg:max-h-[68vh] lg:overflow-y-auto">
-            <ProposalComments proposalId={p.id} meId={meId} isTech={isTech} />
           </aside>
         </div>
       </Modal>

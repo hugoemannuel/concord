@@ -2,7 +2,7 @@ import type { ButtonHTMLAttributes, ComponentType } from 'react'
 import type { IconProps, IconSize } from './icons'
 import Spinner from './Spinner'
 
-type ButtonVariant = 'primary' | 'ghost' | 'danger' | 'success' | 'secondary'
+type ButtonVariant = 'primary' | 'ghost' | 'danger' | 'success' | 'secondary' | 'contrast'
 type ButtonSize = 'sm' | 'md' | 'lg'
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -20,7 +20,9 @@ const variantClasses: Record<ButtonVariant, string> = {
   ghost: 'bg-fg/5 hover:bg-fg/10 border border-subtle hover:border-normal text-normal',
   secondary: 'bg-fg/10 hover:bg-fg/15 text-strong',
   danger: 'bg-danger-strong hover:bg-danger-strong-hover text-white shadow-md shadow-danger/20',
-  success: 'bg-success-strong hover:bg-success-strong-hover text-white shadow-md shadow-success/25'
+  success: 'bg-success-strong hover:bg-success-strong-hover text-white shadow-md shadow-success/25',
+  // Ação principal sem a cor da marca: claro no tema escuro, escuro no claro.
+  contrast: 'bg-[var(--text-strong)] hover:opacity-90 text-[var(--bg-tertiary)] font-semibold'
 }
 
 const sizeClasses: Record<ButtonSize, string> = {
