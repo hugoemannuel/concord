@@ -14,6 +14,7 @@ import {
 } from '../lib/badges'
 import Modal from '../../../shared/ui/Modal'
 import { ChevronUpIcon, SparkleIcon } from '../../../shared/ui/icons'
+import CoracaoWinnersLink from './CoracaoWinnersLink'
 import BadgeIcon from './BadgeIcon'
 import BadgesAside from './BadgesAside'
 import BadgeProgress from './BadgeProgress'
@@ -111,6 +112,7 @@ function Detail({
         {isMe && <BadgeProgress badge={badge} mythic={mythic} />}
 
         <p className="text-ds-sm leading-snug text-normal">{badge.description}</p>
+        <CoracaoWinnersLink category={badge.category} />
 
         <div className="my-4 h-px bg-fg/10" />
         <p className="text-ds-sm font-semibold text-strong">

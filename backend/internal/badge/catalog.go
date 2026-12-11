@@ -47,6 +47,8 @@ const (
 	UnitFirsts = "firsts"
 	// UnitNameVote: sugeriu o nome vencedor da votação do novo nome.
 	UnitNameVote = "name_vote"
+	// UnitSupportRank: posição no top 10 da campanha de apoio (Coração da Salinha).
+	UnitSupportRank = "support_rank"
 )
 
 // FounderCutoff: quem criou a conta antes desta data (horário de Brasília)

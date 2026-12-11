@@ -247,6 +247,21 @@ test('variables do Actions (votação do nome, prévia do time, APP_URL) entram 
   assert.equal(read(ctx, '.env'), `export PORT="8090" # backend\n${lines}`)
 })
 
+test('APOIO_ATE e as credenciais da AbacatePay entram no .env da VPS', () => {
+  const ctx = setup({ current: fakeBinary('good') })
+  const r = deploy(ctx, ['root@vps'], {
+    APOIO_ATE: '2026-12-31T23:59:00-03:00',
+    ABACATEPAY_API_KEY: 'abc_prod_123',
+    ABACATEPAY_WEBHOOK_SECRET: 'f00d'
+  })
+  assert.equal(r.status, 0, r.stderr)
+  assert.match(r.stdout, /APOIO_ATE gravado/)
+  assert.equal(
+    read(ctx, '.env'),
+    'export PORT="8090" # backend\nAPOIO_ATE=2026-12-31T23:59:00-03:00\nABACATEPAY_API_KEY=abc_prod_123\nABACATEPAY_WEBHOOK_SECRET=f00d\n'
+  )
+})
+
 test('TECH_TEAM_USER_IDS troca a linha que já existe (e as repetidas)', () => {
   const ctx = setup({ current: fakeBinary('good') })
   writeFileSync(

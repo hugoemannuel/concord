@@ -40,7 +40,7 @@ func day(at *time.Time) string {
 }
 
 func publicValue(b Badge) int64 {
-	if b.Unit == UnitRank {
+	if b.Unit == UnitRank || b.Unit == UnitSupportRank {
 		return b.Value
 	}
 	return 0
