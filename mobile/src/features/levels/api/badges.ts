@@ -24,6 +24,7 @@ export type BadgeUnit =
   | 'firsts'
   | 'friends'
   | 'bugs'
+  | 'support_rank'
   | 'rank'
   | 'name_vote'
 

@@ -6,6 +6,7 @@ import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
 import type { Badge } from '../api/badges'
 import { formatThreshold, formatUnlockDate, progressPercent, publicStatText, rarityMeta, remainingText, statText } from '../lib/badges'
 import { BadgeIcon } from './BadgeIcon'
+import { CoracaoWinnersLink } from './CoracaoWinnersLink'
 
 // O detalhe do badge como no desktop (BadgesModal): arte grande com brilho, tier em destaque,
 // estatística, o selo da raridade e o quadro com a descrição e a escada dos tiers.
@@ -107,6 +108,7 @@ export function BadgeDetail({ badge, self, ownerName }: { badge: Badge; self: bo
       <View style={styles.box}>
         {self ? <Progress badge={badge} color={meta.color} /> : null}
         <Text style={styles.description}>{badge.description}</Text>
+        <CoracaoWinnersLink category={badge.category} />
         <View style={styles.divider} />
         <Text style={styles.boxTitle}>{self ? 'Tiers' : `Progresso de ${ownerName}`}</Text>
         <TierLadder badge={badge} />

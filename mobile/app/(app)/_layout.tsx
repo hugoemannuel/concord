@@ -2,6 +2,7 @@ import { Stack } from 'expo-router'
 import { View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { AnnouncementHost } from '../../src/features/announcements/components/AnnouncementHost'
+import { ApoioGate } from '../../src/features/apoio/components/ApoioGate'
 import { AppUpdateBanner } from '../../src/features/appUpdate/components/AppUpdateBanner'
 import { BadgesModal } from '../../src/features/levels/components/BadgesModal'
 import { BoostBanner } from '../../src/features/levels/components/BoostBanner'
@@ -25,6 +26,8 @@ export default function AppLayout() {
       <LevelUpBanner />
       <BoostBanner />
       <BadgesModal />
+      {/* Campanha de apoio por Pix (coração dourado no trilho). */}
+      <ApoioGate />
       {/* Novidades que abrem uma vez por aparelho (ADR 0092). */}
       <AnnouncementHost />
       <ToastHost />
