@@ -1,11 +1,9 @@
-// Partes do cartão da proposta (ProposalCard): capa, autor, votos e ações.
-import type { Proposal, ProposalImage, ProposalStatus } from '../api/proposals'
+// Partes do cartão da proposta (ProposalCard): capa, votos e rodapé.
+import type { Proposal, ProposalImage } from '../api/proposals'
 import { proposalImageSrc, timeLeftLabel, yesPercent } from '../lib/proposals'
 import Avatar from '../../../shared/ui/Avatar'
 import Button from '../../../shared/ui/Button'
-import { ChatBubbleIcon } from '../../../shared/ui/icons'
-import ArchiveButton from './ArchiveButton'
-import MoveSelect from './MoveSelect'
+import { ChatBubbleIcon, CheckIcon, XIcon } from '../../../shared/ui/icons'
 
 /** Os controles de dentro do card não abrem o modal. */
 export const stopPropagation = (e: React.SyntheticEvent): void => e.stopPropagation()
@@ -37,7 +35,7 @@ export function ProposalCover({ images }: { images: ProposalImage[] }): React.JS
   const first = images[0]
   if (!first) return null
   return (
-    <div className="relative aspect-video w-full overflow-hidden rounded-lg bg-input">
+    <div className="relative aspect-video w-full overflow-hidden rounded-md bg-input">
       <img
         src={proposalImageSrc(first.url)}
         alt=""
@@ -54,37 +52,21 @@ export function ProposalCover({ images }: { images: ProposalImage[] }): React.JS
   )
 }
 
-/** Autor, comentários e o tempo que falta para a votação acabar. */
-export function ProposalByline({ proposal: p, now }: { proposal: Proposal; now: number }): React.JSX.Element {
-  return (
-    <div className="flex items-center gap-2 text-ds-xs text-muted">
-      <Avatar userId={p.author_id} name={p.author_name} avatarUrl={p.author_avatar_url} size={20} />
-      <span className="min-w-0 truncate">{p.author_name}</span>
-      {p.comment_count > 0 && (
-        <span
-          className="flex shrink-0 items-center gap-1 text-muted"
-          title={`${p.comment_count} ${p.comment_count === 1 ? 'comentário' : 'comentários'}`}
-        >
-          <ChatBubbleIcon size={16} />
-          {p.comment_count}
-        </span>
-      )}
-      {p.status === 'voting' && (
-        <span className="ml-auto shrink-0 text-brand">{timeLeftLabel(p.voting_ends_at, now)}</span>
-      )}
-    </div>
-  )
-}
-
-/** Barra de sim × não; só aparece em votação ou com votos. */
-export function ProposalVoteBar({ proposal: p }: { proposal: Proposal }): React.JSX.Element | null {
+/** Barra de sim × não com a contagem e, em votação, o prazo; some sem votos fora da votação. */
+export function ProposalVoteBar({
+  proposal: p,
+  now
+}: {
+  proposal: Proposal
+  now: number
+}): React.JSX.Element | null {
   const total = p.yes_votes + p.no_votes
   if (p.status !== 'voting' && total === 0) return null
   const percent = yesPercent(p)
   return (
     <div className="flex flex-col gap-1.5">
       <div
-        className="flex h-1.5 overflow-hidden rounded-full bg-fg/10"
+        className="flex h-1 overflow-hidden rounded-full bg-fg/10"
         role="img"
         aria-label={`${p.yes_votes} sim e ${p.no_votes} não`}
       >
@@ -94,9 +76,16 @@ export function ProposalVoteBar({ proposal: p }: { proposal: Proposal }): React.
           style={{ width: total === 0 ? '0%' : `${100 - percent}%` }}
         />
       </div>
-      <div className="flex justify-between text-ds-xs text-muted">
-        <span>{p.yes_votes} sim</span>
-        <span>{p.no_votes} não</span>
+      <div className="flex justify-between gap-2 text-ds-xs text-muted">
+        <span>
+          <span className="font-semibold text-success">{p.yes_votes}</span> sim ·{' '}
+          <span className="font-semibold text-danger">{p.no_votes}</span> não
+        </span>
+        {p.status === 'voting' && (
+          <span className="shrink-0 text-warning">
+            {timeLeftLabel(p.voting_ends_at, now)} restantes
+          </span>
+        )}
       </div>
     </div>
   )
@@ -115,10 +104,11 @@ export function ProposalVoteButtons({
   onRemoveVote: () => void
 }): React.JSX.Element {
   return (
-    <div className="flex gap-2" onClick={stopPropagation}>
+    <div className="grid grid-cols-2 gap-2" onClick={stopPropagation}>
       <Button
         variant={myVote === true ? 'success' : 'ghost'}
-        className="flex-1"
+        size="sm"
+        icon={CheckIcon}
         disabled={busy}
         aria-pressed={myVote === true}
         onClick={() => (myVote === true ? onRemoveVote() : onVote(true))}
@@ -127,7 +117,8 @@ export function ProposalVoteButtons({
       </Button>
       <Button
         variant={myVote === false ? 'danger' : 'ghost'}
-        className="flex-1"
+        size="sm"
+        icon={XIcon}
         disabled={busy}
         aria-pressed={myVote === false}
         onClick={() => (myVote === false ? onRemoveVote() : onVote(false))}
@@ -138,8 +129,38 @@ export function ProposalVoteButtons({
   )
 }
 
-/** Link da issue no GitHub, quando já tem. */
-export function ProposalIssueLink({ proposal: p }: { proposal: Proposal }): React.JSX.Element | null {
+/** Rodapé: autor, comentários, número da issue e quem está desenvolvendo. */
+export function ProposalFooter({
+  proposal: p,
+  meId,
+  interactive
+}: {
+  proposal: Proposal
+  meId: string | null
+  /** O clone do arrasto não leva link. */
+  interactive: boolean
+}): React.JSX.Element {
+  return (
+    <div className="flex items-center gap-2.5 border-t border-subtle pt-2.5 text-ds-xs text-secondary">
+      <Avatar userId={p.author_id} name={p.author_name} avatarUrl={p.author_avatar_url} size={20} />
+      <span className="min-w-0 truncate">{p.author_name}</span>
+      {p.comment_count > 0 && (
+        <span
+          className="flex shrink-0 items-center gap-1 text-muted"
+          title={`${p.comment_count} ${p.comment_count === 1 ? 'comentário' : 'comentários'}`}
+        >
+          <ChatBubbleIcon size={16} />
+          {p.comment_count}
+        </span>
+      )}
+      <span className="ml-auto" />
+      {interactive && <IssueChip proposal={p} />}
+      <AssigneeAvatar proposal={p} meId={meId} />
+    </div>
+  )
+}
+
+function IssueChip({ proposal: p }: { proposal: Proposal }): React.JSX.Element | null {
   if (!p.github_issue_url) return null
   return (
     <a
@@ -147,52 +168,30 @@ export function ProposalIssueLink({ proposal: p }: { proposal: Proposal }): Reac
       target="_blank"
       rel="noreferrer"
       onClick={stopPropagation}
-      className="text-ds-xs font-medium text-brand hover:text-strong hover:underline"
+      aria-label={`Issue #${p.github_issue_number} no GitHub`}
+      className="focus-ring shrink-0 rounded-md bg-fg/5 px-1.5 py-0.5 font-semibold text-brand hover:bg-fg/10 hover:text-strong"
     >
-      Issue #{p.github_issue_number} no GitHub
+      #{p.github_issue_number}
     </a>
   )
 }
 
-/** Rodapé do time tech (mover) e de quem pode excluir. */
-export function ProposalCardActions({
-  proposalId,
-  status,
-  isTech,
-  canArchive,
-  canDelete,
-  busy,
-  onMove,
-  onDelete
+/** Quem do time está com o card, fora da votação (contorno verde). */
+function AssigneeAvatar({
+  proposal: p,
+  meId
 }: {
-  proposalId: string
-  status: ProposalStatus
-  isTech: boolean
-  /** Concluída ou recusada: o time tech pode arquivar. */
-  canArchive: boolean
-  canDelete: boolean
-  busy: boolean
-  onMove: (status: ProposalStatus) => void
-  onDelete: () => void
+  proposal: Proposal
+  meId: string | null
 }): React.JSX.Element | null {
-  if (!isTech && !canDelete) return null
+  const a = p.assignee
+  if (!a || p.status === 'voting') return null
   return (
-    <div
-      className="flex flex-wrap items-center gap-2 border-t border-subtle pt-2"
-      onClick={stopPropagation}
+    <span
+      className="flex shrink-0 rounded-full outline-2 outline-offset-2 outline-success"
+      title={a.id === meId ? 'Com você' : `Com ${a.name}`}
     >
-      {isTech && <MoveSelect status={status} disabled={busy} onMove={onMove} />}
-      {canArchive && <ArchiveButton id={proposalId} className="ml-auto" />}
-      {canDelete && (
-        <Button
-          variant="ghost"
-          className={canArchive ? 'px-3 py-1 text-ds-xs' : 'ml-auto px-3 py-1 text-ds-xs'}
-          disabled={busy}
-          onClick={onDelete}
-        >
-          Excluir
-        </Button>
-      )}
-    </div>
+      <Avatar userId={a.id} name={a.name} avatarUrl={a.avatar_url} size={20} />
+    </span>
   )
 }

@@ -186,3 +186,30 @@ func TestIssueBodyImages(t *testing.T) {
 		t.Error("sem API_PUBLIC_URL a issue não pode ter imagens")
 	}
 }
+
+func TestGitHubClientCommentIssue(t *testing.T) {
+	var gotPath string
+	var gotBody map[string]any
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotPath = r.URL.Path
+		_ = json.NewDecoder(r.Body).Decode(&gotBody)
+		w.WriteHeader(http.StatusCreated)
+		_, _ = w.Write([]byte(`{"id":1}`))
+	}))
+	defer srv.Close()
+
+	g := NewGitHubClient("tok", "o/r").WithBaseURL(srv.URL).WithPublicURL("https://s.app")
+	err := g.CommentIssue(context.Background(), 7, Comment{
+		AuthorName: "Bia", Body: "vou fazer", CreatedAt: time.Date(2026, 12, 9, 13, 0, 0, 0, time.UTC),
+		Attachments: []CommentAttachment{{Kind: "image", Filename: "a.png", URL: "/api/proposal-comment-media/a1"}},
+	})
+	if err != nil || gotPath != "/repos/o/r/issues/7/comments" {
+		t.Fatalf("got %q %v", gotPath, err)
+	}
+	body, _ := gotBody["body"].(string)
+	for _, want := range []string{"**Bia** · 09/12/2026 às 10:00", "vou fazer", "![a.png](https://s.app/api/proposal-comment-media/a1)", "Comentário feito no card da proposta, na Salinha."} {
+		if !strings.Contains(body, want) {
+			t.Errorf("comentário sem %q:\n%s", want, body)
+		}
+	}
+}

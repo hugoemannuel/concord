@@ -57,6 +57,13 @@ describe('animação de subida de nível do servidor', () => {
     expect(html).toContain('>S</span>') // sem ícone: a inicial
   })
 
+  it('servidor do rank global (fora da sua lista): nome e ícone vêm da animação', () => {
+    useServerLevelUpStore.getState().show({ serverId: 'fora', level: 10, previous: 9, name: 'BH RX', iconUrl: '/uploads/bh.gif' })
+    const html = render()
+    expect(html).toContain('BH RX subiu para o nível 10')
+    expect(html).toContain('<img')
+  })
+
   it('nos marcos o selo leva o nome da cena, e o ícone do servidor aparece', () => {
     useServerLevelUpStore.getState().show({ serverId: 's2', level: 25, previous: 24 })
     const html = render()

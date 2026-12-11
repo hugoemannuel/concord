@@ -1,8 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { vi, describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router-dom'
 import type { Ranking, RankingEntry } from '../api/ranking'
 import RankingPage, { RankingView } from './Ranking'
+
+// A animação puxa o áudio da call (AudioWorkletNode não existe no Node).
+vi.mock('../../serverlevel/lib/serverLevelUpStart', () => ({ playServerLevelOf: vi.fn() }))
 
 const entry = (position: number): RankingEntry => ({
   position,
