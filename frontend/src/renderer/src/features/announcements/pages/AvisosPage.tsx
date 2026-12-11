@@ -13,7 +13,7 @@ import { useAvisosStore } from '../store/avisosStore'
 
 const noop = (): void => {}
 
-function AvisosAdminView(): React.JSX.Element {
+export function AvisosAdminView(): React.JSX.Element {
   const admin = useAvisosAdmin()
   const { draft } = admin
   const imageSrc = useImagePreview(admin.image)
