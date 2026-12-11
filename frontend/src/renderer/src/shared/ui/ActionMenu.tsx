@@ -1,14 +1,17 @@
 import { Fragment, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import {
-  menuKeyAction,
-  menuPosition,
-  type MessageMenuAction,
-  type MessageMenuItem
-} from '../lib/messageMenu'
-import { useIsMobile } from '../../navigation/hooks/useIsMobile'
-import { useDismiss } from '../../../shared/hooks/useDismiss'
-import { insideAny } from '../../../shared/lib/dismiss'
+import { menuKeyAction, menuPosition } from '../lib/menuPosition'
+import { useIsMobile } from '../../features/navigation/hooks/useIsMobile'
+import { useDismiss } from '../hooks/useDismiss'
+import { insideAny } from '../lib/dismiss'
+
+/** Um item do menu; `action` é o que volta no onAction. */
+export interface ActionMenuItem<A extends string = string> {
+  action: A
+  label: string
+  /** Ação destrutiva: em vermelho. */
+  danger?: boolean
+}
 
 const MENU_WIDTH = 220
 const ITEM_SELECTOR = '[role="menuitem"]'
@@ -22,21 +25,25 @@ const menuItems = (menu: HTMLElement | null): HTMLElement[] => [
 ]
 
 /**
- * Menu "Mais" da barra de ações da mensagem, num portal com posição fixa
+ * Menu "…" (mais ações), num portal com posição fixa
  * (o scroll do chat não corta) e sem sair da janela. Teclado: abre com o
  * foco no primeiro item; setas, Home e End andam; Esc ou Tab fecham e
  * devolvem o foco ao "…". Clique fora também fecha.
  */
-function MessageMoreMenu({
+function ActionMenu<A extends string>({
   anchor,
   groups,
+  label = 'Mais ações',
   onAction,
   onClose
 }: {
   /** O botão "…" que abriu o menu. */
   anchor: HTMLElement
-  groups: MessageMenuItem[][]
-  onAction: (action: MessageMenuAction) => void
+  /** Grupos de itens, separados por divisória. */
+  groups: ActionMenuItem<A>[][]
+  /** Nome do menu para leitor de tela. */
+  label?: string
+  onAction: (action: A) => void
   onClose: () => void
 }): React.JSX.Element {
   const ref = useRef<HTMLDivElement>(null)
@@ -88,7 +95,7 @@ function MessageMoreMenu({
       <div
         ref={ref}
         role="menu"
-        aria-label="Mais ações"
+        aria-label={label}
         onKeyDown={onKeyDown}
         style={sheet ? undefined : { ...position, width: MENU_WIDTH }}
         className={sheet ? SHEET_CLASS : POPOVER_CLASS}
@@ -118,7 +125,7 @@ function MenuItem({
   item,
   onClick
 }: {
-  item: MessageMenuItem
+  item: ActionMenuItem
   onClick: () => void
 }): React.JSX.Element {
   const tone = item.danger
@@ -137,4 +144,4 @@ function MenuItem({
   )
 }
 
-export default MessageMoreMenu
+export default ActionMenu

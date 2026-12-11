@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { messageMenuGroups, quickReactions, type MessageMenuAction } from '../lib/messageMenu'
 import { AddReactionIcon, MoreIcon, ReplyIcon } from '../../../shared/ui/icons'
-import MessageMoreMenu from './MessageMoreMenu'
+import ActionMenu from '../../../shared/ui/ActionMenu'
 
 const iconButton =
   'flex h-8 w-8 cursor-pointer items-center justify-center rounded text-secondary transition-colors hover:bg-fg/10 hover:text-strong focus-ring'
@@ -142,7 +142,7 @@ function MessageActionsBar(props: MessageActionsBarProps): React.JSX.Element {
         <MoreIcon className="h-5 w-5" />
       </button>
       {menuOpen && moreButton && (
-        <MessageMoreMenu
+        <ActionMenu
           anchor={moreButton}
           groups={menuGroups(props)}
           onAction={(action) => runMenuAction(action, props)}

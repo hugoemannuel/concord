@@ -12,7 +12,7 @@ vi.mock('react-dom', async (importOriginal) => ({
 import { QUICK_EMOTES } from '../lib/emotes'
 import { messageMenuGroups } from '../lib/messageMenu'
 import MessageActionsBar from './MessageActionsBar'
-import MessageMoreMenu from './MessageMoreMenu'
+import ActionMenu from '../../../shared/ui/ActionMenu'
 
 const noop = (): void => {}
 
@@ -77,7 +77,7 @@ describe('MessageActionsBar', () => {
   })
 })
 
-describe('MessageMoreMenu', () => {
+describe('ActionMenu', () => {
   const anchor = {
     getBoundingClientRect: () => ({ top: 100, bottom: 132, left: 300, right: 332 }),
     contains: () => false,
@@ -95,7 +95,7 @@ describe('MessageMoreMenu', () => {
       deleteLabel: 'Excluir mensagem'
     })
     const html = renderToStaticMarkup(
-      <MessageMoreMenu anchor={anchor} groups={groups} onAction={noop} onClose={noop} />
+      <ActionMenu anchor={anchor} groups={groups} onAction={noop} onClose={noop} />
     )
     expect(html).toContain('role="menu"')
     expect(html.match(/role="menuitem"/g)).toHaveLength(6)
