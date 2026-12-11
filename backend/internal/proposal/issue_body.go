@@ -7,25 +7,19 @@ import (
 	"time"
 )
 
-const (
-	// issueMaxComments e issueCommentLen limitam a discussão que vai no corpo da issue.
-	issueMaxComments = 10
-	issueCommentLen  = 300
-)
+// issueMaxComments: quantos comentários vão no corpo da issue (cada um tem até
+// MaxCommentLen caracteres e o corpo aceita 65536). Os outros seguem como
+// comentários da issue (mirrorComments).
+const issueMaxComments = 25
 
 // brt: as datas da issue saem no horário de Brasília (sem horário de verão).
 var brt = time.FixedZone("BRT", -3*60*60)
 
-var (
-	issueMention = regexp.MustCompile(`@([A-Za-z0-9_-])`)
-	issueHTMLTag = regexp.MustCompile(`(?i)</?(details|summary)\b[^>]*>`)
-)
+var issueMention = regexp.MustCompile(`@([A-Za-z0-9_-])`)
 
-// issueText deixa o texto vindo do app seguro para o corpo da issue: o @ ganha
-// um caractere invisível (não notifica quem tem o mesmo login no GitHub) e as
-// tags de <details> coladas pela pessoa não quebram o bloco da discussão.
+// issueText deixa o texto vindo do app seguro para a issue: o @ ganha um
+// caractere invisível (não notifica quem tem o mesmo login no GitHub).
 func issueText(s string) string {
-	s = issueHTMLTag.ReplaceAllString(s, "")
 	return issueMention.ReplaceAllString(s, "@\u200b$1")
 }
 
@@ -51,28 +45,26 @@ func issueResult(p Proposal) string {
 	return "Prazo da votação encerrado" + when
 }
 
-func issueDiscussion(comments []Comment) string {
+// issueBodyComments: os comentários que cabem no corpo da issue.
+func issueBodyComments(comments []Comment) []Comment {
+	if len(comments) > issueMaxComments {
+		return comments[:issueMaxComments]
+	}
+	return comments
+}
+
+func issueDiscussion(comments []Comment, publicURL string) string {
 	if len(comments) == 0 {
 		return ""
 	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "\n\n<details>\n<summary>Discussão no card (%d)</summary>\n", len(comments))
-	for i, c := range comments {
-		if i == issueMaxComments {
-			fmt.Fprintf(&b, "\n_…e mais %d comentários no card._\n", len(comments)-issueMaxComments)
-			break
-		}
-		body := strings.TrimSpace(issueText(c.Body))
-		if r := []rune(body); len(r) > issueCommentLen {
-			body = string(r[:issueCommentLen]) + "…"
-		}
-		if n := len(c.Attachments); n > 0 {
-			body = strings.TrimSpace(body + fmt.Sprintf(" [%d anexo(s)]", n))
-		}
-		fmt.Fprintf(&b, "\n**%s** (%s):\n> %s\n", issueCell(issueText(c.AuthorName)), issueDate(c.CreatedAt),
-			strings.ReplaceAll(body, "\n", "\n> "))
+	fmt.Fprintf(&b, "\n\n## Discussão no card (%d)", len(comments))
+	for _, c := range issueBodyComments(comments) {
+		b.WriteString("\n\n" + issueComment(c, publicURL))
 	}
-	b.WriteString("\n</details>")
+	if rest := len(comments) - issueMaxComments; rest > 0 {
+		fmt.Fprintf(&b, "\n\n_Os outros %d comentários seguem abaixo, como comentários da issue._", rest)
+	}
 	return b.String()
 }
 
@@ -105,7 +97,7 @@ func issueBody(p Proposal, publicURL string) string {
 		fmt.Fprintf(&b, "\n| Editada em | %s |", issueDate(*p.EditedAt))
 	}
 
-	b.WriteString(issueDiscussion(p.Comments))
+	b.WriteString(issueDiscussion(p.Comments, publicURL))
 	b.WriteString("\n\n---\nCriada automaticamente a partir de uma proposta da comunidade.")
 	return b.String()
 }

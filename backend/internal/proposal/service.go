@@ -100,6 +100,8 @@ type store interface {
 	UpdateComment(ctx context.Context, id, body string) error
 	DeleteComment(ctx context.Context, id string) error
 	CountRecentComments(ctx context.Context, authorID string, since time.Time) (int, error)
+	CommentsToMirror(ctx context.Context, limit int) ([]CommentToMirror, error)
+	SetCommentsMirrored(ctx context.Context, ids []string) error
 
 	AddCommentReaction(ctx context.Context, commentID, userID, emoji string) error
 	RemoveCommentReaction(ctx context.Context, commentID, userID, emoji string) error
@@ -393,6 +395,7 @@ func (s *Service) Tick(ctx context.Context) {
 	}
 	if s.createMissingIssues(ctx) {
 		s.syncIssues(ctx)
+		s.mirrorComments(ctx)
 	}
 	s.cleanPendingImages(ctx)
 }

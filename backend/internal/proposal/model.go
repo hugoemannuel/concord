@@ -192,6 +192,14 @@ type Proposal struct {
 	Comments []Comment `json:"-"`
 }
 
+func commentIDs(list []Comment) []string {
+	ids := make([]string, len(list))
+	for i, c := range list {
+		ids[i] = c.ID
+	}
+	return ids
+}
+
 // Estados da issue no GitHub (proposals.github_issue_state).
 const (
 	IssueOpen       = "open"

@@ -47,6 +47,8 @@ func (s *Service) ensureIssue(ctx context.Context, p Proposal) bool {
 		log.Printf("[proposal] save issue for %s: %v", p.ID, err)
 		return true
 	}
+	// Os que foram no corpo não viram comentário da issue; o resto, sim.
+	s.markMirrored(ctx, commentIDs(issueBodyComments(p.Comments)))
 	s.publish("proposal:update", p.ID)
 	return true
 }
