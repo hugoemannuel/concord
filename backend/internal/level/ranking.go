@@ -21,6 +21,8 @@ const (
 
 // RankingEntry é uma linha do ranking global. Position começa em 1. Username
 // vem vazio para quem não tem vínculo com quem pediu (Relationship = none).
+// Hidden: a pessoa desligou "aparecer nos ranks" (rankprivacy); a linha sai sem
+// id, nome, @, foto e enfeites, só com posição, nível e XP.
 type RankingEntry struct {
 	Position     int               `json:"position"`
 	UserID       string            `json:"user_id"`
@@ -32,6 +34,7 @@ type RankingEntry struct {
 	cosmetics.Look
 	Level        int               `json:"level"`
 	XP           int64             `json:"xp"`
+	Hidden       bool              `json:"hidden"`
 }
 
 // MyRank é a posição de quem pediu o ranking, mesmo fora do top.
@@ -95,6 +98,14 @@ func (s *RankingService) Get(ctx context.Context, userID string, limit int) (Ran
 		return Ranking{}, err
 	}
 	return Ranking{Entries: entries, Me: me}, nil
+}
+
+// Forget joga fora o top em cache: alguém trocou "aparecer nos ranks" e a
+// próxima consulta já sai com a linha nova (rankprivacy.Listeners).
+func (s *RankingService) Forget(context.Context) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.cached = nil
 }
 
 // top devolve o top máximo do cache, recarregando quando vence. Erro não vai

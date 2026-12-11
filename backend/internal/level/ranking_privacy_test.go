@@ -95,3 +95,48 @@ func TestRankingErroNoVinculoEhErro(t *testing.T) {
 		t.Fatal("quer erro: sem saber o vínculo, não dá para mostrar o @")
 	}
 }
+
+// Quem desligou "aparecer nos ranks" fica na posição, mas sem nada que
+// identifique, para todo mundo (inclusive amigos e a própria pessoa).
+func TestRankingPessoaOcultaSaiSemIdentidade(t *testing.T) {
+	avatar := "https://ex.com/a.png"
+	top := []RankingEntry{
+		{UserID: "ana", Username: "ana_123", DisplayName: "Ana", AvatarURL: &avatar, XP: 900, Hidden: true},
+		{UserID: "bia", Username: "bia_456", DisplayName: "Bia", XP: 800},
+	}
+	s, _ := newRankingTest(&fakeRankingStore{top: top})
+	s.links = &fakeLinks{kinds: map[string]map[string]relationship.Kind{"ana": {"ana": relationship.Self}, "eu": {"ana": relationship.Friend}}}
+
+	for _, viewer := range []string{"eu", "ana"} {
+		got, err := s.Get(context.Background(), viewer, 100)
+		if err != nil {
+			t.Fatal(err)
+		}
+		oculta := got.Entries[0]
+		if !oculta.Hidden || oculta.UserID != "" || oculta.Username != "" || oculta.DisplayName != "" || oculta.AvatarURL != nil || oculta.Relationship != relationship.None {
+			t.Errorf("%s viu a oculta: %+v", viewer, oculta)
+		}
+		if oculta.Position != 1 || oculta.XP != 900 || oculta.Level == 0 {
+			t.Errorf("oculta perdeu posição/nível: %+v", oculta)
+		}
+		if got.Entries[1].Hidden || got.Entries[1].DisplayName != "Bia" {
+			t.Errorf("visível mascarada: %+v", got.Entries[1])
+		}
+	}
+	got, _ := s.Get(context.Background(), "ana", 100)
+	if got.Me == nil || got.Me.Position != 1 {
+		t.Errorf("a própria posição sumiu: %+v", got.Me)
+	}
+}
+
+func TestRankingForgetRecarregaOTop(t *testing.T) {
+	store := &fakeRankingStore{top: privacyTop()}
+	s, _ := newRankingTest(store)
+	ctx := context.Background()
+	s.Get(ctx, "x", 100)
+	s.Forget(ctx)
+	s.Get(ctx, "x", 100)
+	if store.topCalls != 2 {
+		t.Fatalf("consultas = %d, quer 2", store.topCalls)
+	}
+}

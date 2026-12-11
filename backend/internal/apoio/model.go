@@ -76,6 +76,9 @@ type RankEntry struct {
 	DisplayName string `json:"display_name"`
 	AvatarURL   string `json:"avatar_url"`
 	Position    int    `json:"position"`
+	// Hidden: a pessoa desligou "aparecer nos ranks" (rankprivacy); quem vê
+	// recebe só a posição (publicTop).
+	Hidden bool `json:"hidden"`
 }
 
 // View é o que GET /apoio devolve. MyTotalCents é só da própria pessoa.

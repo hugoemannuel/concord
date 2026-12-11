@@ -21,6 +21,7 @@ func (a *app) wireApoio(badges apoio.BadgeSetter) {
 	service := apoio.NewService(repo, a.hub, provider, envTime("APOIO_ATE", os.Getenv("APOIO_ATE")), envList("TECH_TEAM_USER_IDS")).
 		WithNotifier(salinhaBotNotifier{conversations: a.conversationService, messages: a.messageService}).
 		WithBadge(badges)
+	a.rankListeners.Add(service.RefreshTop)
 	go service.Run(a.ctx)
 	handler := apoio.NewHandler(service, strings.TrimSpace(os.Getenv("ABACATEPAY_WEBHOOK_SECRET")))
 	a.route(func(_ *gin.Engine, api *gin.RouterGroup) {

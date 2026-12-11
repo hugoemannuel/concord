@@ -55,6 +55,10 @@ func TestRankingRepositoryDB(t *testing.T) {
 	mk("inativo", 99999, time.Hour, false, false)
 	mk("zero", 0, time.Hour, false, true)
 
+	if _, err := db.Exec(ctx, `UPDATE users SET show_in_rankings = false WHERE id = $1`, ultimo); err != nil {
+		t.Fatal(err)
+	}
+
 	repo := LevelRepository(db)
 	got, err := repo.TopRanking(ctx, 100)
 	if err != nil {
@@ -68,6 +72,9 @@ func TestRankingRepositoryDB(t *testing.T) {
 		if got[i].UserID != id {
 			t.Errorf("posição %d = %s, quer %s", i+1, got[i].UserID, id)
 		}
+	}
+	if got[0].Hidden || !got[3].Hidden {
+		t.Errorf("hidden = %v/%v, quer só o último oculto", got[0].Hidden, got[3].Hidden)
 	}
 	if got[0].NameStyle.Font != "default" || got[0].NameStyle.Effect != "solid" {
 		t.Errorf("estilo do nome = %+v", got[0].NameStyle)
