@@ -10,12 +10,18 @@ interface AvisosState {
   reset: () => void
 }
 
+// Uma resposta do GET que saiu antes de o WS trocar a lista (ou de sair da conta) chega velha:
+// cada troca avança o contador e a resposta é descartada.
+let revision = 0
+
 export const useAvisosStore = create<AvisosState>()((set) => ({
   list: [],
 
   load: async () => {
+    const before = revision
     try {
-      set({ list: await fetchAvisos() })
+      const list = await fetchAvisos()
+      if (before === revision) set({ list })
     } catch {
       // Sem rede ou servidor antigo: fica com o que tinha.
     }
@@ -23,9 +29,13 @@ export const useAvisosStore = create<AvisosState>()((set) => ({
 
   handleWsEvent: (e) => {
     if (e.type !== AVISO_UPDATE) return
+    revision++
     const payload = e.payload as { announcements?: Aviso[] } | null
     set({ list: payload?.announcements ?? [] })
   },
 
-  reset: () => set({ list: [] })
+  reset: () => {
+    revision++
+    set({ list: [] })
+  }
 }))

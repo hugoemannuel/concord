@@ -15,13 +15,21 @@ interface AvisosState {
 
 const INITIAL = { list: [], canManage: false, loaded: false }
 
+// Uma resposta do GET que saiu antes de o WS trocar a lista (ou de sair da
+// conta) chega velha: cada troca avança o contador e a resposta é descartada.
+let listRevision = 0
+let sessionRevision = 0
+
 export const useAvisosStore = create<AvisosState>()((set) => ({
   ...INITIAL,
 
   load: async () => {
+    const [list, session] = [listRevision, sessionRevision]
     try {
       const view = await fetchAvisos()
-      set({ list: view.announcements, canManage: view.can_manage, loaded: true })
+      if (session !== sessionRevision) return
+      set({ canManage: view.can_manage, loaded: true })
+      if (list === listRevision) set({ list: view.announcements })
     } catch {
       // Sem rede ou servidor antigo: fica com o que tinha.
     }
@@ -29,9 +37,13 @@ export const useAvisosStore = create<AvisosState>()((set) => ({
 
   handleWsEvent: (e) => {
     if (e.type !== AVISO_UPDATE) return
+    listRevision++
     const payload = e.payload as { announcements?: Aviso[] } | null
     set({ list: payload?.announcements ?? [] })
   },
 
-  reset: () => set(INITIAL)
+  reset: () => {
+    sessionRevision++
+    set(INITIAL)
+  }
 }))

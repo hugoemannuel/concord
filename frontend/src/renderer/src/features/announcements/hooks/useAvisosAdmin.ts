@@ -12,8 +12,8 @@ interface AvisosAdmin {
   pickImage(file: File | null): void
   problem: string | null
   sending: boolean
-  /** true = enviou (o formulário volta vazio). */
-  send(): Promise<boolean>
+  /** Enviou: o formulário volta vazio; falhou: fica como estava. */
+  send(): Promise<void>
   /** null enquanto carrega. */
   history: Aviso[] | null
   end(aviso: Aviso): Promise<void>
@@ -41,7 +41,7 @@ export function useAvisosAdmin(): AvisosAdmin {
     else setImage(file)
   }
 
-  const send = async (): Promise<boolean> => {
+  const send = async (): Promise<void> => {
     setSending(true)
     try {
       const button_target = destinationTarget(draft)
@@ -53,10 +53,8 @@ export function useAvisosAdmin(): AvisosAdmin {
       setImage(null)
       showToast.success('Aviso enviado.')
       void refresh()
-      return true
     } catch (err) {
       showToast.error(errorMessage(err, 'Não foi possível enviar o aviso.'))
-      return false
     } finally {
       setSending(false)
     }

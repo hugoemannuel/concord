@@ -33,6 +33,26 @@ describe('avisosStore', () => {
     expect(useAvisosStore.getState().list).toEqual([])
   })
 
+  it('resposta atrasada do GET não apaga o que chegou pelo WS nem volta depois de sair da conta', async () => {
+    let answer = (_: unknown): void => {}
+    const slow = (): void => {
+      api.fetchAvisos.mockReturnValue(new Promise((r) => (answer = r)))
+    }
+    slow()
+    const first = useAvisosStore.getState().load()
+    useAvisosStore.getState().handleWsEvent({ type: 'aviso:update', payload: { announcements: [a] } } as never)
+    answer({ announcements: [], can_manage: true })
+    await first
+    expect(useAvisosStore.getState()).toMatchObject({ list: [a], canManage: true, loaded: true })
+
+    slow()
+    const second = useAvisosStore.getState().load()
+    useAvisosStore.getState().reset()
+    answer({ announcements: [a], can_manage: true })
+    await second
+    expect(useAvisosStore.getState()).toMatchObject({ list: [], canManage: false, loaded: false })
+  })
+
   it('ignora os outros eventos', () => {
     useAvisosStore.setState({ list: [a] as never })
     useAvisosStore.getState().handleWsEvent({ type: 'apoio:update', payload: {} } as never)

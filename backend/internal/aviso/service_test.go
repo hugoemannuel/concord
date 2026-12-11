@@ -16,9 +16,14 @@ type fakeStore struct {
 	imageID string
 	endErr  error
 	err     error
+	// onInsert: roda logo depois de gravar (ex.: a conexão cai).
+	onInsert func()
 }
 
-func (f *fakeStore) Active(context.Context, time.Time) ([]Announcement, error) {
+func (f *fakeStore) Active(ctx context.Context, _ time.Time) ([]Announcement, error) {
+	if ctx.Err() != nil {
+		return nil, ctx.Err()
+	}
 	return f.active, f.err
 }
 func (f *fakeStore) Recent(context.Context, int) ([]Announcement, error) { return f.saved, f.err }
@@ -29,6 +34,9 @@ func (f *fakeStore) Insert(_ context.Context, a Announcement, imageID, author st
 	f.saved = append(f.saved, a)
 	f.active = append(f.active, a)
 	f.author, f.imageID = author, imageID
+	if f.onInsert != nil {
+		f.onInsert()
+	}
 	return nil
 }
 func (f *fakeStore) End(context.Context, string, time.Time) error {
@@ -93,6 +101,20 @@ func TestSendGravaEAvisaTodos(t *testing.T) {
 	}
 	if typ, list := lastEvent(t, pub); typ != "aviso:update" || len(list) != 1 || list[0].ID != a.ID {
 		t.Errorf("evento = %s %+v", typ, list)
+	}
+}
+
+// A conexão de quem enviou caiu depois de gravar: todo mundo ainda recebe.
+func TestSendAvisaMesmoComPedidoCancelado(t *testing.T) {
+	st := &fakeStore{}
+	s, pub := newTestService(st)
+	ctx, cancel := context.WithCancel(context.Background())
+	st.onInsert = cancel
+	if _, err := s.Send(ctx, "tech", validInput()); err != nil {
+		t.Fatal(err)
+	}
+	if _, list := lastEvent(t, pub); len(list) != 1 {
+		t.Errorf("lista = %+v", list)
 	}
 }
 

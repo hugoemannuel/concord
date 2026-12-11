@@ -15,6 +15,16 @@ describe('avisosStore', () => {
     expect(useAvisosStore.getState().list).toEqual([a])
   })
 
+  it('resposta atrasada do GET não apaga o que chegou pelo WS', async () => {
+    let answer = (_: Aviso[]): void => {}
+    jest.mocked(fetchAvisos).mockReturnValueOnce(new Promise((r) => (answer = r)))
+    const loading = useAvisosStore.getState().load()
+    useAvisosStore.getState().handleWsEvent({ type: 'aviso:update', payload: { announcements: [a] } } as never)
+    answer([])
+    await loading
+    expect(useAvisosStore.getState().list).toEqual([a])
+  })
+
   it('o aviso do WS troca a lista na hora; os outros eventos não', () => {
     const { handleWsEvent } = useAvisosStore.getState()
     handleWsEvent({ type: 'aviso:update', payload: { announcements: [a] } } as never)

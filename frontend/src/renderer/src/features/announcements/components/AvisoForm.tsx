@@ -140,10 +140,11 @@ interface FormProps extends FieldsProps {
   onPickImage(file: File | null): void
   /** Por que ainda não dá para enviar; null = pode. */
   problem: string | null
+  sending: boolean
   onSubmit(): void
 }
 
-function AvisoForm({ image, onPickImage, problem, onSubmit, ...fields }: FormProps): React.JSX.Element {
+function AvisoForm({ image, onPickImage, problem, sending, onSubmit, ...fields }: FormProps): React.JSX.Element {
   return (
     <form
       className="flex flex-col gap-4"
@@ -156,7 +157,7 @@ function AvisoForm({ image, onPickImage, problem, onSubmit, ...fields }: FormPro
       <ImageField image={image} onPick={onPickImage} />
       <div className="flex flex-wrap items-center justify-end gap-3">
         {problem && <p className="text-ds-sm text-muted">{problem}</p>}
-        <Button type="submit" disabled={problem !== null}>
+        <Button type="submit" disabled={problem !== null} loading={sending}>
           Enviar aviso
         </Button>
       </div>

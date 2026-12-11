@@ -90,8 +90,10 @@ func (s *Service) End(ctx context.Context, userID, id string) error {
 
 // broadcast manda a lista inteira: assim ninguém precisa buscar de novo (todo
 // mundo online pediria ao mesmo tempo). A falha só vai para o log: o aviso já
-// está gravado e chega na próxima conexão.
+// está gravado e chega na próxima conexão. Não depende do pedido: se a conexão
+// de quem enviou cair depois de gravar, os outros recebem do mesmo jeito.
 func (s *Service) broadcast(ctx context.Context) {
+	ctx = context.WithoutCancel(ctx)
 	list, err := s.active(ctx)
 	if err != nil {
 		log.Printf("[aviso] listar para avisar: %v", err)

@@ -3,10 +3,10 @@ import { Navigate } from 'react-router-dom'
 import SectionHeader from '../../../shared/ui/SectionHeader'
 import { EnvelopeIcon } from '../../../shared/ui/icons'
 import { HUB_PATH } from '../../improvements/lib/hub'
+import AvisoConfirmations, { type PendingAction } from '../components/AvisoConfirmations'
 import AvisoCard from '../components/AvisoCard'
 import AvisoForm from '../components/AvisoForm'
 import AvisoHistory from '../components/AvisoHistory'
-import ConfirmSendModal from '../components/ConfirmSendModal'
 import { useAvisosAdmin } from '../hooks/useAvisosAdmin'
 import { useImagePreview } from '../hooks/useImagePreview'
 import { useAvisosStore } from '../store/avisosStore'
@@ -17,7 +17,7 @@ export function AvisosAdminView(): React.JSX.Element {
   const admin = useAvisosAdmin()
   const { draft } = admin
   const imageSrc = useImagePreview(admin.image)
-  const [confirming, setConfirming] = useState(false)
+  const [pending, setPending] = useState<PendingAction | null>(null)
 
   return (
     <div className="flex h-full w-full flex-col overflow-hidden bg-primary text-strong">
@@ -36,7 +36,8 @@ export function AvisosAdminView(): React.JSX.Element {
                 image={admin.image}
                 onPickImage={admin.pickImage}
                 problem={admin.problem}
-                onSubmit={() => setConfirming(true)}
+                sending={admin.sending}
+                onSubmit={() => setPending({ kind: 'send', title: draft.title.trim() })}
               />
             </section>
             <section className="flex min-w-0 flex-col gap-4">
@@ -56,18 +57,16 @@ export function AvisosAdminView(): React.JSX.Element {
           </div>
           <section className="flex flex-col gap-4">
             <SectionHeader as="h2">Enviados</SectionHeader>
-            <AvisoHistory list={admin.history} now={new Date()} onEnd={(a) => void admin.end(a)} />
+            <AvisoHistory list={admin.history} now={new Date()} onEnd={(aviso) => setPending({ kind: 'end', aviso })} />
           </section>
         </div>
       </main>
-      {confirming && (
-        <ConfirmSendModal
-          title={draft.title.trim()}
-          sending={admin.sending}
-          onCancel={() => setConfirming(false)}
-          onConfirm={() => void admin.send().then(() => setConfirming(false))}
-        />
-      )}
+      <AvisoConfirmations
+        pending={pending}
+        onDismiss={() => setPending(null)}
+        onSend={() => void admin.send()}
+        onEnd={(a) => void admin.end(a)}
+      />
     </div>
   )
 }
