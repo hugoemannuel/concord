@@ -27,7 +27,7 @@ func TestRepositoryDB(t *testing.T) {
 	t.Cleanup(db.Close)
 	repo := NewRepository(db)
 	author := uuid.NewString()
-	if _, err := db.Exec(ctx, `INSERT INTO users (id, username, email, password_hash) VALUES ($1, $2, $3, 'x')`,
+	if _, err := db.Exec(ctx, `INSERT INTO users (id, username, display_name, email, password_hash) VALUES ($1, $2, $2, $3, 'x')`,
 		author, "aviso-"+author[:8], author+"@teste.local"); err != nil {
 		t.Fatal(err)
 	}
