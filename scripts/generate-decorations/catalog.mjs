@@ -1,5 +1,5 @@
 /**
- * Catálogo dos 242 presets de moldura (203 animadas + 39 estáticas),
+ * Catálogo dos 247 presets de moldura (208 animadas + 39 estáticas),
  * sincronizado 1:1 com backend/internal/cosmetics/decorations.go
  * e frontend/src/renderer/src/features/profile/lib/decorationPresets.ts.
  */
@@ -227,6 +227,11 @@ export const PRESETS = [
   { id: 'guts_marca', name: 'Espadachim Negro', category: 'lendas_anime', animated: true, motif: 'guts_marca', colors: ['#27272a', '#dc2626', '#94a3b8'] },
   { id: 'edward_alquimista', name: 'Alquimista de Aço', category: 'lendas_anime', animated: true, motif: 'edward_alquimista', colors: ['#dc2626', '#cbd5e1', '#fbbf24'] },
   { id: 'saitama_heroi', name: 'Herói da Capa', category: 'lendas_anime', animated: true, motif: 'saitama_heroi', colors: ['#facc15', '#dc2626', '#f8fafc'] },
+  { id: 'pokemon_charizard', name: 'Charizard', category: 'lendas_anime', animated: true, motif: 'pokemon_charizard', colors: ['#f97316', '#0d9488', '#fde047'] },
+  { id: 'pokemon_squirtle', name: 'Squirtle', category: 'lendas_anime', animated: true, motif: 'pokemon_squirtle', colors: ['#38bdf8', '#b45309', '#fef08a'] },
+  { id: 'pokemon_bulbasaur', name: 'Bulbasaur', category: 'lendas_anime', animated: true, motif: 'pokemon_bulbasaur', colors: ['#2dd4bf', '#16a34a', '#4ade80'] },
+  { id: 'pokemon_gengar', name: 'Gengar', category: 'lendas_anime', animated: true, motif: 'pokemon_gengar', colors: ['#7e22ce', '#dc2626', '#c084fc'] },
+  { id: 'pokemon_eevee', name: 'Eevee', category: 'lendas_anime', animated: true, motif: 'pokemon_eevee', colors: ['#b45309', '#fef3c7', '#78350f'] },
 
   // 12. Cultura Japonesa (12: 10 animadas, 2 estáticas)
   { id: 'portal_torii', name: 'Portal Torii', category: 'cultura_japonesa', animated: true, motif: 'portal_torii', colors: ['#dc2626', '#18181b', '#fbcfe8'] },

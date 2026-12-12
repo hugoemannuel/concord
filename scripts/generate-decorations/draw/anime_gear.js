@@ -268,30 +268,6 @@ export function drawAnimeGear(ctx, preset, phase, rng) {
       drawLightning(ctx, { colors: [c1, '#ffffff', c2] }, phase, rng)
       return
     }
-    case 'pikachu_orelhas': {
-      drawRing(ctx, 96, 11, c1, 0.96, 8)
-      for (const side of [-1, 1]) {
-        ctx.save()
-        ctx.translate(CX + side * 50, 32)
-        ctx.rotate(side * 0.48 + Math.sin(phase + side) * 0.05)
-        ctx.fillStyle = c1
-        ctx.strokeStyle = c3
-        ctx.lineWidth = 2.6
-        ctx.beginPath()
-        ctx.ellipse(0, -18, 12, 32, 0, 0, TAU)
-        ctx.fill()
-        ctx.stroke()
-        // Ponta preta da orelha
-        ctx.fillStyle = c3
-        ctx.beginPath()
-        ctx.ellipse(0, -34, 9.5, 13, 0, 0, TAU)
-        ctx.fill()
-        ctx.restore()
-        // Bochecha vermelha brilhante nas laterais
-        glowOrb(ctx, CX + side * 98, 148, 14, c2, c2, 0.92)
-      }
-      return
-    }
     case 'eva_unidade01': {
       drawRing(ctx, 96, 12, c1, 0.96, 10)
       drawRing(ctx, 102, 4.5, c2, 0.96, 12)

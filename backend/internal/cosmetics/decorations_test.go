@@ -6,8 +6,8 @@ import (
 )
 
 func TestDecorationsCatalogCountAndUnique(t *testing.T) {
-	if len(Presets) != 242 {
-		t.Fatalf("Presets tem %d itens, quer 242", len(Presets))
+	if len(Presets) != 247 {
+		t.Fatalf("Presets tem %d itens, quer 247", len(Presets))
 	}
 	seen := make(map[string]bool, len(Presets))
 	var anim, stat int
@@ -25,13 +25,13 @@ func TestDecorationsCatalogCountAndUnique(t *testing.T) {
 			stat++
 		}
 	}
-	if anim != 203 || stat != 39 {
-		t.Errorf("contagem anim=%d stat=%d, quer 203 e 39", anim, stat)
+	if anim != 208 || stat != 39 {
+		t.Errorf("contagem anim=%d stat=%d, quer 208 e 39", anim, stat)
 	}
 }
 
 func TestValidDecorationAndURL(t *testing.T) {
-	if !ValidDecoration("fumaca_neon") || !ValidDecoration("anel_dourado") || !ValidDecoration("abelhinha_mel") || !ValidDecoration("hello_kitty_laco") || !ValidDecoration("coelho_gloss_preto") {
+	if !ValidDecoration("fumaca_neon") || !ValidDecoration("anel_dourado") || !ValidDecoration("abelhinha_mel") || !ValidDecoration("hello_kitty_laco") || !ValidDecoration("coelho_gloss_preto") || !ValidDecoration("pokemon_charizard") || !ValidDecoration("pokemon_gengar") {
 		t.Fatal("presets válidos recusados")
 	}
 	if ValidDecoration("none") || ValidDecoration("nao_existe") || ValidDecoration("") {
@@ -42,11 +42,11 @@ func TestValidDecorationAndURL(t *testing.T) {
 	}
 
 	anim := "fumaca_neon"
-	if got := DecorationURL(&anim); got == nil || *got != "/api/decorations/a_fumaca_neon?v=4" {
+	if got := DecorationURL(&anim); got == nil || *got != "/api/decorations/a_fumaca_neon?v=5" {
 		t.Errorf("animada URL = %v", got)
 	}
 	stat := "anel_dourado"
-	if got := DecorationURL(&stat); got == nil || *got != "/api/decorations/anel_dourado?v=4" {
+	if got := DecorationURL(&stat); got == nil || *got != "/api/decorations/anel_dourado?v=5" {
 		t.Errorf("estática URL = %v", got)
 	}
 	none := DecorationNone
@@ -66,7 +66,7 @@ func TestValidDecorationAndURL(t *testing.T) {
 
 func TestDecorationURLExpr(t *testing.T) {
 	sql := DecorationURLExpr("u.avatar_decoration_id")
-	for _, want := range []string{"'anel_dourado'", "'fumaca_neon'", "/api/decorations/a_", "/api/decorations/", "?v=4"} {
+	for _, want := range []string{"'anel_dourado'", "'fumaca_neon'", "/api/decorations/a_", "/api/decorations/", "?v=5"} {
 		if !strings.Contains(sql, want) {
 			t.Errorf("SQL sem %q: %s", want, sql)
 		}

@@ -25,8 +25,8 @@ describe('decorationCatalog', () => {
   it('bate 1:1 com o catálogo do backend (IDs e flag animated)', () => {
     const front = DECORATION_PRESETS.map((p) => ({ id: p.id, animated: p.animated }))
     expect(front).toEqual(goPresets())
-    expect(front).toHaveLength(242)
-    expect(front.filter((p) => p.animated)).toHaveLength(203)
+    expect(front).toHaveLength(247)
+    expect(front.filter((p) => p.animated)).toHaveLength(208)
     expect(front.filter((p) => !p.animated)).toHaveLength(39)
     expect(DECORATION_CATEGORIES).toHaveLength(14)
   })
@@ -46,10 +46,10 @@ describe('decorationCatalog', () => {
   })
 
   it('resolve URLs animadas e estáticas corretamente', () => {
-    expect(decorationUrl('fumaca_neon')).toBe('/api/decorations/a_fumaca_neon?v=4')
-    expect(decorationStillUrl('fumaca_neon')).toBe('/api/decorations/a_fumaca_neon/static?v=4')
-    expect(decorationUrl('anel_dourado')).toBe('/api/decorations/anel_dourado?v=4')
-    expect(decorationStillUrl('anel_dourado')).toBe('/api/decorations/anel_dourado?v=4')
+    expect(decorationUrl('fumaca_neon')).toBe('/api/decorations/a_fumaca_neon?v=5')
+    expect(decorationStillUrl('fumaca_neon')).toBe('/api/decorations/a_fumaca_neon/static?v=5')
+    expect(decorationUrl('anel_dourado')).toBe('/api/decorations/anel_dourado?v=5')
+    expect(decorationStillUrl('anel_dourado')).toBe('/api/decorations/anel_dourado?v=5')
     expect(decorationUrl('none')).toBeNull()
     expect(decorationById('inexistente')).toBeUndefined()
   })
@@ -59,7 +59,7 @@ describe('decorationCatalog', () => {
     expect(flames.some((p) => p.id === 'luffy_chapeu_palha')).toBe(true)
 
     const animOnly = filterDecorations('', 'animated')
-    expect(animOnly).toHaveLength(203)
+    expect(animOnly).toHaveLength(208)
 
     const cute = filterDecorations('', 'fofo')
     expect(cute).toHaveLength(21)
@@ -72,7 +72,7 @@ describe('decorationCatalog', () => {
     expect(retro).toHaveLength(11)
 
     const legends = filterDecorations('', 'lendas_anime')
-    expect(legends).toHaveLength(42)
+    expect(legends).toHaveLength(47)
 
     const japan = filterDecorations('', 'cultura_japonesa')
     expect(japan).toHaveLength(12)
