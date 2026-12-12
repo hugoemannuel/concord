@@ -1,4 +1,5 @@
 import ApoioAnnouncement from '../../apoio/components/ApoioAnnouncement'
+import GameServersAnnouncement from '../../gameservers/components/GameServersAnnouncement'
 import ServerRankingAnnouncement from '../../ranking/components/ServerRankingAnnouncement'
 import type { Announcement } from './types'
 
@@ -14,5 +15,6 @@ import type { Announcement } from './types'
  */
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   { id: 'rank-global-servidores', Content: ServerRankingAnnouncement },
-  { id: 'campanha-apoio-coracao', Content: ApoioAnnouncement, available: (ctx) => ctx.apoioOpen }
+  { id: 'campanha-apoio-coracao', Content: ApoioAnnouncement, available: (ctx) => ctx.apoioOpen },
+  { id: 'servidores-de-jogos', Content: GameServersAnnouncement }
 ]

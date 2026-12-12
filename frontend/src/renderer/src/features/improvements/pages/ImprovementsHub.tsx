@@ -1,10 +1,11 @@
 import { useEffect } from 'react'
-import { ChangelogIcon, CrownIcon, DiamondIcon, EnvelopeIcon } from '../../../shared/ui/icons'
+import { ChangelogIcon, CrownIcon, DiamondIcon, EnvelopeIcon, GamepadIcon } from '../../../shared/ui/icons'
 import { useAvisosStore } from '../../announcements/store/avisosStore'
+import { GAME_SERVERS, gameServersStat } from '../../gameservers/lib/gameServers'
 import { useProposalStore } from '../../proposals/store/proposalStore'
 import { useRankingStore } from '../../ranking/store/rankingStore'
 import HubCard from '../components/HubCard'
-import { AVISOS_PATH, CHANGELOG_PATH, PROPOSALS_PATH, RANKING_PATH, proposalsStat, rankStat } from '../lib/hub'
+import { AVISOS_PATH, CHANGELOG_PATH, GAME_SERVERS_PATH, PROPOSALS_PATH, RANKING_PATH, proposalsStat, rankStat } from '../lib/hub'
 
 interface ViewProps {
   proposalsStat: string | null
@@ -51,6 +52,14 @@ export function ImprovementsHubView({ proposalsStat, rankStat, canSendAvisos }: 
                 description="Os 100 maiores níveis da Salinha."
                 stat={rankStat}
                 tone={{ glow: 'bg-warning', icon: 'text-warning' }}
+              />
+              <HubCard
+                to={GAME_SERVERS_PATH}
+                icon={<GamepadIcon className="size-7" />}
+                title="Servidores de Jogos"
+                description="Minecraft, Terraria e o que vier: os servidores da Salinha para jogar junto."
+                stat={gameServersStat(GAME_SERVERS.length)}
+                tone={{ glow: 'bg-brand', icon: 'text-brand' }}
               />
               {canSendAvisos && (
                 <HubCard
