@@ -11,15 +11,23 @@ const render = (over: Partial<Parameters<typeof ImprovementsHubView>[0]> = {}): 
   )
 
 describe('ImprovementsHubView', () => {
-  it('mostra os 3 cards, cada um levando à sua tela', () => {
+  it('mostra os 4 cards, cada um levando à sua tela', () => {
     const html = render()
     expect(html).toContain('Propostas de melhorias')
     expect(html).toContain('Novidades')
     expect(html).toContain('Rank global')
+    expect(html).toContain('Servidores de Jogos')
     expect(html).toContain('href="/proposals"')
     expect(html).toContain('href="/changelog"')
     expect(html).toContain('href="/ranking"')
-    expect(html.match(/<a /g)).toHaveLength(3)
+    expect(html).toContain('href="/melhorias/servidores-de-jogos"')
+    expect(html.match(/<a /g)).toHaveLength(4)
+  })
+
+  it('o card dos servidores de jogos tem a descrição e conta os servidores', () => {
+    const html = render()
+    expect(html).toContain('Minecraft, Terraria e o que vier: os servidores da Salinha para jogar junto.')
+    expect(html).toContain('2 servidores')
   })
 
   it('o time tech ganha o card de avisos', () => {

@@ -44,6 +44,14 @@ describe('AnnouncementHost', () => {
     expect(mockPush).toHaveBeenCalledWith('/ranking?aba=servidores')
   })
 
+  it('depois do rank vem o dos servidores de jogos; Fechar grava o id dele', async () => {
+    mockRead.mockResolvedValue(['rank-global-servidores'])
+    await render(<AnnouncementHost />)
+    expect(await screen.findByText('A Salinha agora tem servidores de jogos')).toBeOnTheScreen()
+    await act(async () => fireEvent.press(screen.getByText('Fechar')))
+    expect(mockMark).toHaveBeenCalledWith('servidores-de-jogos')
+  })
+
   it('já visto: não abre', async () => {
     mockRead.mockResolvedValue(['rank-global-servidores'])
     await render(<AnnouncementHost />)
