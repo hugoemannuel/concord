@@ -70,7 +70,7 @@ describe('DecorationGrid', () => {
       />
     )
     expect(html).toContain('<select')
-    expect(html).toContain('177 molduras')
+    expect(html).toContain('203 molduras')
     expect(html).not.toContain('<button type="button" class="inline-flex')
     expect(html).not.toContain('role="tablist"')
   })

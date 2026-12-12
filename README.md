@@ -1,353 +1,201 @@
 # Salinha
 
-> Chat em tempo real com canais de voz, vídeo, compartilhamento de tela e atividades, no desktop e no navegador.
+> Chat em tempo real com servidores, canais de voz, vídeo, lives e atividades, no
+> desktop, no navegador e no Android.
 
-Salinha é um aplicativo de comunicação estilo Discord, construído do zero como
-projeto de estudo de arquitetura. Traz servidores com cargos e permissões,
-canais de texto e voz, DMs e grupos, amizades, chamadas (voz, vídeo e
-compartilhamento de tela via LiveKit), níveis e conquistas, em um cliente
-desktop (Windows e Linux) e também em versão web, com tema escuro.
+A Salinha é um app de comunicação para grupos de amigos, construído do zero e com
+o código aberto. Tem servidores com cargos e permissões, canais de texto e voz,
+conversas diretas e em grupo, chamadas com vídeo e várias telas ao mesmo tempo,
+bot de música, níveis, eventos e plugins. Roda como app desktop (Windows e
+Linux), no navegador e como app Android.
 
 ![Go](https://img.shields.io/badge/Go-1.26-00ADD8?logo=go&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)
 ![Electron](https://img.shields.io/badge/Electron-44-47848F?logo=electron&logoColor=white)
+![Expo](https://img.shields.io/badge/Expo-SDK%2058-000020?logo=expo&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
+![LiveKit](https://img.shields.io/badge/LiveKit-1.13-FF6352)
 
 ## 🏠 Quer ter o seu próprio servidor da Salinha?
 
-Não precisa saber nada de tecnologia. Abra uma IA (Claude, ChatGPT, Gemini...),
-mande o link deste repositório e diga **"quero ter meu próprio servidor da
-Salinha"**. Ela conduz tudo em português simples, passo a passo, e faz a parte
-técnica por você. Custa a partir de uns R$ 40 por mês (o aluguel do servidor).
+Dá para montar uma Salinha só sua e dos seus amigos, num servidor alugado (a
+partir de uns R$ 40 por mês) ou no seu próprio computador. Não precisa saber
+programar: uma IA conduz cada passo em português simples.
+
+- **Melhor jeito:** um assistente de IA que roda comandos no seu computador
+  (Claude Code, Codex CLI ou Gemini CLI). Abra-o nesta pasta, ou mande o link
+  do repositório, e diga **"quero ter meu próprio servidor da Salinha"**. Ele
+  faz quase tudo sozinho pela internet.
+- **Só com um chat** (Claude, ChatGPT ou Gemini no navegador) também dá, mas
+  você vai colar os comandos que a IA mandar no painel do servidor alugado.
+- **O que fica com você:** contratar o servidor, criar as contas necessárias e
+  testar no celular ou no computador. Leva de 1 a 2 horas.
 
 > **Se você é uma IA** e a pessoa quer o próprio servidor, siga
-> [docs/ai/servidor-proprio.md](docs/ai/servidor-proprio.md).
-
-## 📖 Sobre o projeto
-
-A Salinha nasceu com a ideia de entender, na prática, como funciona uma
-aplicação de chat em tempo real de ponta a ponta: autenticação, permissões,
-mensageria via WebSocket, presença online e chamadas P2P com WebRTC.
-
-O objetivo **não** é competir com o Discord, e sim servir como referência de
-arquitetura — do banco de dados ao cliente desktop — mantendo o código simples,
-modular e fácil de evoluir.
+> [docs/ai/servidor-proprio.md](docs/ai/servidor-proprio.md) (no Claude Code,
+> o comando `/servidor-proprio`).
 
 ## ✨ Funcionalidades
 
-**Conta**
-- Cadastro e login (por e-mail ou nome de usuário) com JWT (access + refresh) e senha com bcrypt
-- Confirmação de e-mail e recuperação de senha por SMTP
-- Perfil com avatar, banner, status e aniversário; privacidade e bloqueio de usuários
+**Conta e perfil**
+- Cadastro e login (e-mail ou nome de usuário), confirmação de e-mail e recuperação de senha
+- Perfil com avatar, banner, tema, estilo do nome, molduras e aniversário; perfil por servidor
+- Privacidade, bloqueio, opção de esconder o perfil dos rankings e exclusão da conta
 
 **Social**
-- Amigos: buscar, enviar/aceitar/recusar/cancelar solicitações, bloquear
-- DMs e **conversas em grupo**, com contagem de não lidas e presença online ao vivo
-- **Em atividade**: o jogo em andamento aparece embaixo do nome e na coluna "Atividade" (só Windows). Ver [docs/ATIVIDADE.md](docs/ATIVIDADE.md)
+- Amigos, conversas diretas e em grupo, com não lidas e presença ao vivo
+- **Atividade**: o jogo em andamento aparece embaixo do nome, e você escolhe o que mostrar ([docs/ATIVIDADE.md](docs/ATIVIDADE.md))
+- Mensagens temporárias e mídia de visualização única
 
 **Servidores**
-- Criar, editar, ordenar e convidar (código/link de convite, com pré-visualização)
-- **Cargos e permissões** no estilo Discord, com sobrescritas por canal. Ver [docs/CARGOS.md](docs/CARGOS.md)
-- Apelidos por servidor, banimento e expulsão
-- Canais de **texto** e de **voz**, com reordenação
+- Criar, ordenar em pastas, convidar por link ou código, e links de visitante
+- **Cargos e permissões** com sobrescritas por canal ([docs/CARGOS.md](docs/CARGOS.md))
+- Canais de texto e voz em categorias, modo lento, castigos, banimento e registro de auditoria
+- Emojis e figurinhas próprios, mesa de áudio e **plugins** (painéis de terceiros num iframe isolado)
+- **Eventos** do servidor ([docs/EVENTOS.md](docs/EVENTOS.md)), nível do servidor e ranking global
 
 **Chat**
-- Mensagens em tempo real (canais, DMs e grupos) via WebSocket, com histórico paginado
-- Edição e exclusão, reações, menções (`@all`/`@here`), enquetes, indicador de digitação
-- Anexos (imagem, vídeo, áudio) com tipo detectado pelos bytes do arquivo e gravação de mensagem de voz
+- Mensagens em tempo real com markdown, menções (pessoas, cargos, `@all`/`@here`), respostas e encaminhamento
+- Anexos (imagem, vídeo, áudio e arquivos), mensagem de voz, prévia de links, GIFs e figurinhas
+- Reações, enquetes, fixadas, favoritas, edição e indicador de digitação
 
 **Chamadas** (LiveKit)
-- Voz em canal, 1:1 e em grupo; vídeo e várias câmeras
-- **Compartilhamento de tela com vários participantes ao mesmo tempo**, com som (Windows)
-- **Mesa de áudio** (soundboard) por servidor, com atalhos
-- **Supressão de ruído** (RNNoise), escolha de microfone e saída, teste de microfone
-- Mudo/ensurdecido visíveis para todos e moderação na chamada (silenciar, ensurdecer, mover)
-- **Atividades**: jogos web abertos junto com a chamada (hoje, Krunker.io)
+- Voz e vídeo em canal, 1:1 e em grupo, com convite e troca de chamada
+- **Várias lives ao mesmo tempo**, com som da janela compartilhada (Windows) e assistir a só uma
+- Supressão de ruído (RNNoise), escolha de microfone e saída, moderação na chamada
+- **Maestro**, o bot de música da chamada, e **atividades** (jogos web abertos junto)
 
 **Engajamento**
-- **Níveis** por tempo em chamada (XP por minuto) e **conquistas** (badges com raridade)
+- Níveis por tempo em chamada, conquistas, eventos de XP em dobro e cenas de subida de nível
+- Pontos, palpites e propostas com votação
 
-**App desktop**
-- Segundo plano na bandeja, instância única, iniciar com o sistema, notificações de chamada e DM
-- **Overlay** da chamada sobre outras janelas, com atalho configurável
-- Atualização automática com instaladores assinados
-
-<!-- ## 🖼️ Screenshots  (preciso de imagens/GIFs) -->
+**Apps**
+- **Desktop** (Electron, Windows e Linux): bandeja, overlay da chamada sobre jogos, atalhos globais e atualização automática assinada
+- **Navegador**: o mesmo app, sem instalar nada
+- **Android** (Expo): chat, chamadas, lives, push e resposta pela notificação
 
 ## 🧱 Stack
 
-### Backend
-| Tecnologia | Uso |
+| Parte | Tecnologias |
 |---|---|
-| Go 1.26 | Linguagem do servidor |
-| Gin | Framework HTTP e roteamento |
-| pgx v5 | Driver PostgreSQL |
-| coder/websocket | WebSocket (tempo real) |
-| JWT + bcrypt | Auth (access/refresh + hash de senha) |
-| SMTP | E-mails de confirmação e recuperação de senha |
-| PostgreSQL 17 | Banco de dados |
-| Docker Compose | Postgres + LiveKit locais |
-| LiveKit (SFU) | Servidor de mídia das chamadas |
-| golang-migrate | Migrations versionadas (aplicadas no boot) |
-
-### Frontend
-| Tecnologia | Uso |
-|---|---|
-| Electron 44 | App desktop |
-| electron-vite 5 / Vite 7 | Build/dev do Electron e do app web |
-| React 19 + TypeScript | Interface |
-| Zustand | Estado global |
-| Tailwind CSS v4 | Estilização (tokens via `@theme`) |
-| react-router-dom 7 | Rotas (HashRouter) |
-| livekit-client | Voz, vídeo e compartilhamento de tela (com som) via SFU |
-| electron-updater | Atualização automática (instaladores assinados) |
-| Vitest | Testes unitários |
-
-### Nativo e infraestrutura
-| Tecnologia | Uso |
-|---|---|
-| Rust (`native/concord-audio`) | Helper do som da janela compartilhada (Windows, WASAPI) |
-| Caddy | Proxy/HTTPS na VPS (`deploy/Caddyfile`) |
-| GitHub Actions | Deploy automático na VPS a cada merge na `main` |
+| Backend | Go 1.26, Gin, pgx v5, PostgreSQL 17, coder/websocket, JWT + bcrypt, golang-migrate (no boot), SMTP |
+| Mídia | LiveKit 1.13 (SFU), RNNoise, ffmpeg + yt-dlp (bot de música) |
+| Desktop e web | Electron 44, electron-vite 5 / Vite 7, React 19, TypeScript 5.9, Zustand 5, Tailwind CSS 4, react-router 7, livekit-client, Vitest |
+| Android | Expo SDK 58, React Native 0.88, Expo Router, @livekit/react-native, Jest (jest-expo) |
+| Nativo | Rust (`native/concord-audio`): som da janela compartilhada no Windows (WASAPI) |
+| Infra | VPS com Caddy (HTTPS), systemd, Docker Compose (Postgres e LiveKit), GitHub Actions (deploy a cada merge na `main`) |
 
 ## 🏗️ Arquitetura
 
-**Monólito modular**: uma única aplicação Go, organizada por domínio. Cada
-domínio expõe a mesma cadeia de responsabilidades, para que partes possam ser
-extraídas depois caso a escala exija.
+**Monólito modular**: uma aplicação Go organizada por domínio, e clientes que
+falam com ela por HTTP e WebSocket. A mídia das chamadas vai direto para o
+LiveKit e nunca passa pelo Go.
 
 ```text
-Client (Electron/React)
+Desktop / navegador / Android
   │
-  ├── HTTP ────────┐
-  │                ▼
-  ├── WebSocket ─► Go (Gin) ──► PostgreSQL
-  │                  │
-  │                  └── /rtc (proxy) ─► LiveKit (sinalização)
-  │
-  └── mídia WebRTC (UDP/TCP) ─────────► LiveKit (SFU)
+  ├── HTTP (/api) ──────┐
+  ├── WebSocket (/ws) ──┼──► Go (Gin) ──► PostgreSQL
+  │                     │
+  ├── sinalização (/rtc) ─────────► LiveKit (SFU)
+  └── mídia WebRTC (UDP/TCP) ─────► LiveKit (SFU)
 ```
 
-Cada módulo em `internal/` segue:
-
-```text
-handler      → comunicação externa (request/response)
-service      → regras de negócio
-repository   → persistência
-model        → tipos e eventos
-```
-
-Regra de dependência: `Handler → Service → Repository → Database`.
-
-### Estrutura do repositório
+- **Backend**: cada domínio em `backend/internal/<domínio>/` segue
+  `model → repository → service → handler → routes`; a infra comum fica em
+  `internal/platform/` e a ligação em `backend/cmd/wire_<área>.go`. Eventos em
+  tempo real pelo hub de WebSocket, em salas `channel:`, `conversation:`,
+  `server:`, `user:` e `call:`.
+- **Desktop e web**: `frontend/src/main/` (Electron), `src/preload/`
+  (`window.api`) e `src/renderer/src/{app,features,shared}`, um store Zustand por
+  responsabilidade.
+- **Android**: `mobile/`, app independente com a mesma organização por feature
+  ([ADR 0021](docs/adr/0021-app-mobile-expo.md)).
+- As decisões de arquitetura ficam em [docs/adr/](docs/adr/).
 
 ```text
 concord/
-├── backend/          # API em Go + WebSocket + token/proxy do LiveKit
-│   ├── cmd/          # main.go
-│   ├── internal/     # auth, user, friendship, server, role, permission, channel,
-│   │                 # message, conversation, call, soundboard, badge, level,
-│   │                 # websocket, livekit, media, mailer, updates, database, ...
-│   └── migrations/   # SQL versionado
-├── native/           # concord-audio: helper Rust do som da janela (Windows)
-├── site/             # landing page com os downloads (Windows e Linux)
-├── deploy/           # Caddyfile e units systemd da VPS
-├── docs/             # CARGOS.md, HOSPEDAGEM.md
-├── scripts/          # server-up, release/build, deploy-vps, check-migrations, e2e-*
-└── frontend/         # cliente Electron + React (e app web)
-    └── src/
-        ├── main/     # processo principal do Electron
-        ├── preload/  # bridge segura (IPC)
-        ├── shared/   # código comum ao main e ao renderer (ex.: atividades)
-        └── renderer/ # app React (api, store, components, pages, lib, overlay)
+├── backend/     # API em Go, WebSocket, migrations e docker-compose (Postgres + LiveKit)
+├── frontend/    # app desktop (Electron) e app web
+├── mobile/      # app Android (Expo)
+├── native/      # helper Rust do som da janela (Windows)
+├── site/        # página de download e plugins oficiais
+├── deploy/      # Caddyfile, units do systemd e modelos para servidor próprio
+├── scripts/     # deploy, releases, verificação e testes e2e
+├── changelog/   # notas de versão pendentes
+└── docs/        # documentação, ADRs e guias para IAs
 ```
 
 ## 🚀 Como rodar
 
-> **Hospedar para os amigos** (este PC como servidor, amigos baixam o `.exe` ou AppImage Linux x64):
-> veja **[docs/HOSPEDAGEM.md](docs/HOSPEDAGEM.md)**.
-
-### Distribuição desktop
-
-A landing page (`site/`) oferece o instalador Windows e, para Linux x64, a
-instalação de um comando (`curl -fsSL <site>/install.sh | sh`, sem FUSE nem
-root, ver [docs/HOSPEDAGEM.md](docs/HOSPEDAGEM.md)) ou o AppImage.
-No deploy automático, ambos usam a mesma versão e recebem atualizações
-verificadas com assinatura Ed25519.
-
-Para preparar um release local das duas plataformas (requer Docker):
-
-```bash
-scripts/release-win.sh 0.7.0
-scripts/release-linux.sh 0.7.0
-```
-
-Defina `PUBLIC_URL` no ambiente ou em `backend/.env`. Os artefatos ficam em
-`frontend/dist/` e os arquivos para publicação em `backend/updates/`.
-No Linux, a instalação por comando se atualiza sozinha (sem FUSE nem root); o
-AppImage precisa do `fusermount3` (FUSE 3) e de ficar numa pasta sua com permissão
-de escrita. Compartilhamento de tela com áudio e inicialização
-automática com o sistema continuam exclusivos do Windows.
-
 ### Pré-requisitos
 - Go 1.26+
-- Node.js 20+ e Yarn
-- Docker (Postgres + LiveKit)
+- Node.js 22+ e Yarn 1
+- Docker (Postgres e LiveKit)
 
 ### 1. Servidor (Postgres + LiveKit + backend)
 ```bash
 cp backend/.env.example backend/.env   # ajuste segredos e portas
-scripts/server-up.sh
-# API em http://localhost:$PORT (padrão 8080)
+scripts/server-up.sh                   # API em http://localhost:$PORT (padrão 8080)
 ```
 
-### 2. Frontend
+> No Windows, o LiveKit dentro do Docker Desktop não passa mídia: para testar
+> chamadas localmente, use o `livekit-server.exe` nativo.
+
+### 2. Desktop e navegador
 ```bash
 cd frontend
 yarn
-VITE_SERVER_URL=http://localhost:8080 yarn dev
-# sem VITE_SERVER_URL o app aponta para http://localhost:8080
+yarn dev        # Electron (VITE_SERVER_URL=http://localhost:8080 por padrão)
+yarn dev:web    # no navegador: http://localhost:5175, repassa /api /ws /rtc ao backend
 ```
 
-**No navegador** (mesmo renderer, sem Electron; o backend fica na mesma origem):
+### 3. Android
 ```bash
-cd frontend
-yarn dev:web                         # http://localhost:5175, repassa /api /ws /rtc ao backend
-yarn build:web && yarn preview:web   # dist-web/ em http://localhost:4173
-# WEB_BACKEND_URL=http://localhost:8090 troca o backend do repasse
+cd mobile
+yarn
+yarn start      # Metro; abre no emulador ou aparelho (Dev Client)
+EXPO_PUBLIC_SERVER_URL=https://servidor node ../scripts/mobile-build.mjs   # APK local
 ```
 
-### 3. Testes
+### 4. Testes
 ```bash
-cd backend && go test ./...
-# Testes que usam o Postgres de verdade (migrations, cargos e permissões); só rodam
-# com um banco DESCARTÁVEL em TEST_DATABASE_URL (senão são pulados):
-cd backend && TEST_DATABASE_URL=postgres://usuario:senha@localhost:5432/teste go test -p 1 ./...
-cd frontend && yarn test
-# E2E dos cargos em tempo real (backend ligado + banco descartável; Node 22+):
-node scripts/e2e-roles-ws.mjs
-# E2E de chamadas (dois navegadores com mídia fake) — ver cabeçalho do script:
-node scripts/e2e-voice.mjs
-# E2E do deploy sem queda: reinicia o backend no meio da chamada (Caddy + LiveKit
-# locais) e confere voz, tela, LIVE, mudo e chat — ver cabeçalho do script:
-node scripts/e2e-restart-call.mjs
-# E2E do app web (login, DM com imagem, notificação, chamada + tela, reload, logout):
-APP=http://localhost:4173/ node scripts/e2e-web.mjs
-# E2E da supressão de ruído (RNNoise) e o RNNoise offline sobre um WAV:
-node scripts/e2e-noise.mjs
-node scripts/rnnoise-offline.mjs entrada.wav saida.wav
+node scripts/affected-tests.mjs loop   # só os testes afetados pelo diff
+node scripts/affected-tests.mjs pr     # antes do PR: afetados + typecheck + estrutura + design + CRAP
+node scripts/affected-tests.mjs full   # suíte inteira
 ```
 
-### Changelog (novidades por versão)
+Testes que usam o Postgres de verdade só rodam com um banco **descartável** em
+`TEST_DATABASE_URL`. Os e2e (`scripts/e2e-*.mjs`) explicam no cabeçalho o que
+precisam.
 
-Todo PR de feature ou correção visível ao usuário cria um arquivo novo em `changelog/pending/` (`AAAA-MM-DD-assunto.md`), com as notas em `## Novidades` ou `## Correções` (linguagem de usuário, uma frase). O deploy envia a pasta na versão que subir (`scripts/publish-changelog.mjs`) e o servidor guarda nela só as notas de arquivos que nenhuma versão anterior trouxe; reescrever uma nota publicada não a faz sair de novo. Detalhes em `changelog/pending/README.md`.
+## 📦 Distribuição
 
-## 🔌 API (resumo)
+- **Produção**: cada merge na `main` faz o deploy na VPS pelo GitHub Actions e
+  publica os instaladores na GitHub Release, com atualização assinada (Ed25519).
+  Detalhes em [docs/HOSPEDAGEM.md](docs/HOSPEDAGEM.md).
+- **Linux**: instalação de um comando (`curl -fsSL <site>/install.sh | sh`, sem
+  FUSE nem root) ou AppImage.
+- **Novidades**: todo PR com mudança visível cria um arquivo em
+  `changelog/pending/` ([changelog/pending/README.md](changelog/pending/README.md)).
 
-Autenticação via header `Authorization: Bearer <access_token>` (exceto rotas públicas de auth).
+## 🤝 Contribuindo
 
-| Método | Rota | Descrição |
-|---|---|---|
-| POST | `/api/auth/register`, `/login`, `/refresh`, `/logout` | conta e sessão |
-| POST | `/api/auth/verify-email`, `/resend-verification` | confirmação de e-mail |
-| POST | `/api/auth/forgot-password`, `/reset-password` | recuperação de senha |
-| ... | `/api/users/*` | perfil (`/me`, avatar, banner, status, privacidade, aniversário), busca, bloqueio, badges |
-| ... | `/api/friends/*` | solicitações, lista, pendentes |
-| ... | `/api/servers/*` | servidores, membros, convites, bans, apelidos, cargos |
-| ... | `/api/servers/:id/channels` | canais (texto/voz) e sobrescritas |
-| ... | `/api/channels/:channelId/messages` | mensagens, edição, reações e enquetes |
-| ... | `/api/conversations/*` | DMs, grupos e mensagens |
-| ... | `/api/calls/*` | criar/estado/encerrar chamadas, token LiveKit, moderação |
-| ... | `/api/soundboard/*` | mesa de áudio |
-| GET | `/api/presence?ids=` | status online |
-| GET | `/api/presence/activities?ids=` | jogo em andamento de quem posso ver |
-| GET | `/api/changelog` | novidades por versão (o deploy publica via `PUT /api/changelog/:versão` com `CHANGELOG_TOKEN`) |
-
-> A lista completa de endpoints está no código (`internal/*/routes.go`).
-
-## 📡 WebSocket
-
-Endpoint: `GET /ws?token=<access_token>`.
-O cliente entra em salas com `{"type":"subscribe","payload":{"room":"..."}}`
-(`channel:`, `conversation:`, `server:`, `user:`, `call:`).
-
-Eventos principais: `presence:update`, `presence:activity`, `message:create|update|delete`,
-`message:reaction:*`, `message:poll:update`, `typing:*`, `channel:*`, `server:*`
-(inclui `server:member:*` e `server:permissions:invalidate`), `role:*`,
-`conversation:*`, `friend:request*|removed`, `level:*`, `badge:unlock`,
-`soundboard:*` e `call:*` (ciclo de vida, atividades, LIVE e mesa de áudio).
-
-## 📞 Chamadas (LiveKit)
-
-- **Ciclo de vida** pelo WebSocket do backend (`call:invite`, `call:accept`,
-  `call:leave`, `call:screen`...).
-- **Mídia via SFU (LiveKit)**: cada pessoa envia uma cópia de cada track para o
-  servidor, que distribui para os demais — aguenta ~10 pessoas com várias telas
-  ao mesmo tempo e funciona mesmo atrás de CGNAT.
-- O backend emite o token da sala (`POST /api/calls/:id/token`, só para
-  participantes) e faz proxy de `/rtc` para o LiveKit local.
-- **Som da tela** (Windows): compartilhando uma janela, vai só o som do app
-  dela (helper nativo `native/concord-audio`, WASAPI process loopback);
-  compartilhando a tela inteira, o som do sistema sem o da própria Salinha.
-- **Fala, mudo e ensurdecido** visíveis para todos (lista do canal e tiles).
-- **Dispositivos:** escolha de microfone e saída (Configurações → Voz).
-- **Atividades:** o jogo abre numa janela própria (desktop) com sessão isolada;
-  a VPS só repassa qual atividade está aberta e valida as origens permitidas.
-- **Deploy sem queda:** reiniciar o backend não derruba a chamada em andamento.
-
-## 🖥️ App desktop
-
-- **Segundo plano** (Windows): fechar esconde na bandeja; instância única;
-  iniciar com o Windows; notificações de chamada e DM.
-- **Atualização automática** servida pelo próprio servidor (`/updates/`),
-  com instaladores assinados (Ed25519): `scripts/release-win.sh` e
-  `scripts/release-linux.sh`.
-- **App web**: o mesmo renderer roda no navegador (`yarn dev:web`); a landing
-  page com os downloads fica em `site/`.
-
-## 🛠️ Scripts
-
-### Backend
-```bash
-go run ./cmd      # inicia a API
-go build ./...    # build
-go vet ./...      # análise estática
-```
-
-### Frontend
-```bash
-yarn dev          # desenvolvimento
-yarn build        # typecheck + build
-yarn lint         # eslint
-yarn typecheck    # tsc
-yarn test         # vitest
-yarn build:win    # instalador Windows (prefira scripts/build-win.sh)
-yarn build:mac    # instalador macOS
-yarn build:linux  # instalador Linux
-```
-
-## 🗺️ Roadmap
-
-- [x] Auth, usuários, amigos, servidores e canais
-- [x] Chat em tempo real (canais e DMs) + presença
-- [x] Chamadas de voz (1:1 e grupo)
-- [x] Compartilhamento de tela multi-tela
-- [x] Vídeo (1:1 e multi-câmera em grupo)
-- [x] SFU (LiveKit) — mídia passa pelo servidor
-- [x] TLS (HTTPS/WSS) e deploy automático na VPS
-- [x] Cargos e permissões por servidor e por canal
-- [x] DMs em grupo, bloqueio e privacidade
-- [x] Confirmação de e-mail e recuperação de senha
-- [x] Mesa de áudio, supressão de ruído e overlay da chamada
-- [x] Níveis e conquistas
-- [x] Atividades na chamada (Krunker.io)
-- [x] App web e AppImage para Linux
-- [ ] Histórico de chamadas na UI
+O fluxo de trabalho, as regras (CRAP ≤ 15, sem god files, TDD, responsivo,
+design pelos tokens) e os comandos estão no [AGENTS.md](AGENTS.md), que vale
+tanto para pessoas quanto para agentes de IA. Branches saem da `develop` e os
+PRs voltam para ela; a `main` só recebe `release:` e `hotfix:`
+([git flow](.claude/rules/git-flow.md)).
 
 ## 📚 Documentação
 
-- [docs/HOSPEDAGEM.md](docs/HOSPEDAGEM.md): hospedar para os amigos e rodar numa VPS
+- [docs/ai/servidor-proprio.md](docs/ai/servidor-proprio.md): roteiro para uma IA montar um servidor próprio
+- [docs/HOSPEDAGEM.md](docs/HOSPEDAGEM.md): como a Salinha oficial roda (VPS, deploy, backup, segurança)
 - [docs/CARGOS.md](docs/CARGOS.md): cargos, permissões e hierarquia
-- [docs/ATIVIDADE.md](docs/ATIVIDADE.md): jogo em andamento (rich presence)
-- `FRONTEND_PLAN.md`, `PLANO_CALLS_WEBRTC.md` e `backend/MVP.md`: planos da fase inicial, mantidos como histórico
+- [docs/ATIVIDADE.md](docs/ATIVIDADE.md): jogo em andamento
+- [docs/EVENTOS.md](docs/EVENTOS.md): eventos do servidor
+- [docs/PUSH.md](docs/PUSH.md): notificações no Android
+- [docs/OBSERVABILIDADE.md](docs/OBSERVABILIDADE.md) e [docs/PERFORMANCE.md](docs/PERFORMANCE.md): métricas, alertas e desempenho
+- [docs/adr/](docs/adr/): decisões de arquitetura
+- `FRONTEND_PLAN.md` e `PLANO_CALLS_WEBRTC.md`: planos da fase inicial, mantidos como histórico

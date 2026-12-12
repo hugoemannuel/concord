@@ -17,7 +17,7 @@ type Preset struct {
 	Animated bool
 }
 
-// Presets lista todas as 216 molduras oficiais do catálogo (177 animadas + 39
+// Presets lista todas as 242 molduras oficiais do catálogo (203 animadas + 39
 // estáticas). O frontend confere esta lista 1:1 em decorationCatalog.test.ts.
 var Presets = []Preset{
 	// 1. Energia & Aura (21)
@@ -74,7 +74,7 @@ var Presets = []Preset{
 	{ID: "girassois", Animated: false},
 	{ID: "folhagem_tropical", Animated: false},
 
-	// 4. Fofo & Bichinhos (15)
+	// 4. Fofo & Bichinhos (21)
 	{ID: "macacao_panda", Animated: true},
 	{ID: "gato_preto", Animated: true},
 	{ID: "gato_branco", Animated: true},
@@ -90,6 +90,34 @@ var Presets = []Preset{
 	{ID: "urso_polar", Animated: false},
 	{ID: "cachorrinho", Animated: false},
 	{ID: "pato_nuvem", Animated: false},
+	{ID: "abelhinha_mel", Animated: true},
+	{ID: "joaninha_jardim", Animated: true},
+	{ID: "ursinho_mel", Animated: true},
+	{ID: "coelho_laco", Animated: true},
+	{ID: "gatinho_morango", Animated: true},
+	{ID: "ovelhinha_nuvem", Animated: true},
+
+	// 5. Doçura & Encanto (20)
+	{ID: "hello_kitty_laco", Animated: true},
+	{ID: "kuromi_capuz", Animated: true},
+	{ID: "my_melody_touca", Animated: true},
+	{ID: "cinnamoroll_nuvem", Animated: true},
+	{ID: "pompompurin_boina", Animated: true},
+	{ID: "pochacco_orelhas", Animated: true},
+	{ID: "princesa_tiana", Animated: true},
+	{ID: "princesa_rapunzel", Animated: true},
+	{ID: "princesa_branca_neve", Animated: true},
+	{ID: "princesa_ariel", Animated: true},
+	{ID: "princesa_bela", Animated: true},
+	{ID: "barbie_glam", Animated: true},
+	{ID: "laco_coquette", Animated: true},
+	{ID: "morango_doce", Animated: true},
+	{ID: "algodao_doce", Animated: true},
+	{ID: "coracao_cristal", Animated: true},
+	{ID: "perolas_laco", Animated: true},
+	{ID: "coelho_gloss_preto", Animated: true},
+	{ID: "coelho_gloss_rosa", Animated: true},
+	{ID: "coelho_gloss_branco", Animated: true},
 
 	// 5. Cyberpunk & Tech (12)
 	{ID: "hud_neon_rosa", Animated: true},

@@ -30,6 +30,28 @@ function Person({ e }: { e: ApoioRankEntry }): React.JSX.Element {
   )
 }
 
+/** Uma linha do top 10; a de quem vê ganha a moldura dourada (o cartão de baixo some). */
+function RankRow({ e, mine }: { e: ApoioRankEntry; mine: boolean }): React.JSX.Element {
+  return (
+    <li
+      aria-current={mine || undefined}
+      className={`mb-1 flex min-w-0 break-inside-avoid items-center gap-2 rounded-lg border px-2 py-1.5 ${
+        mine ? 'border-warning/55 bg-warning/10' : 'border-transparent'
+      }`}
+    >
+      <PlaceBadge place={e.position} size={30} />
+      <Person e={e} />
+    </li>
+  )
+}
+
+/** Quem vê está na lista: a linha já mostra a posição. */
+const inTop = (view: ApoioView): boolean => view.my_position > 0 && view.top.some((e) => e.position === view.my_position)
+
+function MyTotal({ cents }: { cents: number }): React.JSX.Element {
+  return <p className="text-ds-xs text-secondary">Seu apoio até agora: {formatBRL(cents)}</p>
+}
+
 /** O top 10 (só nomes e posições) e a linha de quem vê, com a própria soma. */
 function ApoioRanking({ view }: { view: ApoioView }): React.JSX.Element {
   return (
@@ -43,18 +65,13 @@ function ApoioRanking({ view }: { view: ApoioView }): React.JSX.Element {
       {view.closed && (
         <p className="text-ds-sm text-normal">A campanha fechou. Estes são os 10 que ganharam a badge Coração da Salinha.</p>
       )}
-      <ol className="flex flex-col gap-1">
+      {/* Duas colunas (1–5 e 6–10) a partir do sm: em uma só, a janela passava da altura da tela. */}
+      <ol className="columns-1 gap-x-2 sm:columns-2">
         {view.top.map((e) => (
-          <li
-            key={e.position}
-            className={`flex min-w-0 items-center gap-3 rounded-lg px-2.5 py-1.5 ${e.position === 1 ? 'bg-warning/5' : ''}`}
-          >
-            <PlaceBadge place={e.position} size={30} />
-            <Person e={e} />
-          </li>
+          <RankRow key={e.position} e={e} mine={e.position === view.my_position} />
         ))}
       </ol>
-      <MyLine view={view} />
+      {inTop(view) ? <MyTotal cents={view.my_total_cents} /> : <MyLine view={view} />}
       {view.open && view.ends_at && (
         <p className="text-ds-xs text-muted">
           Fecha em {deadlineLabel(view.ends_at)}. Quem estiver no top 10 nessa hora ganha a badge para sempre.
