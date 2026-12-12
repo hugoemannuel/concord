@@ -1,3 +1,4 @@
+import { GameServersAnnouncement } from '../../gameservers/components/GameServersAnnouncement'
 import { ServerRankingAnnouncement } from '../../ranking/components/ServerRankingAnnouncement'
 import type { Announcement } from './types'
 
@@ -6,4 +7,7 @@ import type { Announcement } from './types'
  * (ADR 0092, mesmo desenho do desktop). Para lançar outro: crie o conteúdo na
  * pasta da feature e acrescente `{ id, Content }` no fim, com um id novo.
  */
-export const ANNOUNCEMENTS: readonly Announcement[] = [{ id: 'rank-global-servidores', Content: ServerRankingAnnouncement }]
+export const ANNOUNCEMENTS: readonly Announcement[] = [
+  { id: 'rank-global-servidores', Content: ServerRankingAnnouncement },
+  { id: 'servidores-de-jogos', Content: GameServersAnnouncement }
+]

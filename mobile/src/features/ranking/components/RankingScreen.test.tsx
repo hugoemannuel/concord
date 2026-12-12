@@ -91,7 +91,7 @@ describe('ImprovementsHub', () => {
   it('card do Rank global com a sua posição, e abre o ranking', async () => {
     seed({ ranking: ranking(3) })
     const onOpenRanking = jest.fn()
-    await render(<ImprovementsHub onBack={jest.fn()} onOpenRanking={onOpenRanking} onOpenChangelog={jest.fn()} />)
+    await render(<ImprovementsHub onBack={jest.fn()} onOpenRanking={onOpenRanking} onOpenChangelog={jest.fn()} onOpenGameServers={jest.fn()} />)
     expect(screen.getByText('Sua posição: #2')).toBeOnTheScreen()
     await fireEvent.press(screen.getByRole('button', { name: 'Rank global' }))
     expect(onOpenRanking).toHaveBeenCalled()
@@ -99,24 +99,34 @@ describe('ImprovementsHub', () => {
 
   it('antes do ranking carregar não mostra a posição', async () => {
     seed({ ranking: null })
-    await render(<ImprovementsHub onBack={jest.fn()} onOpenRanking={jest.fn()} onOpenChangelog={jest.fn()} />)
+    await render(<ImprovementsHub onBack={jest.fn()} onOpenRanking={jest.fn()} onOpenChangelog={jest.fn()} onOpenGameServers={jest.fn()} />)
     expect(screen.queryByText(/Sua posição/)).toBeNull()
   })
 
   it('card Novidades abre o changelog', async () => {
     seed({ ranking: null })
     const onOpenChangelog = jest.fn()
-    await render(<ImprovementsHub onBack={jest.fn()} onOpenRanking={jest.fn()} onOpenChangelog={onOpenChangelog} />)
+    await render(<ImprovementsHub onBack={jest.fn()} onOpenRanking={jest.fn()} onOpenChangelog={onOpenChangelog} onOpenGameServers={jest.fn()} />)
     await fireEvent.press(screen.getByRole('button', { name: 'Novidades' }))
     expect(onOpenChangelog).toHaveBeenCalled()
   })
 
   it('textos dos cards iguais aos da web', async () => {
     seed({ ranking: null })
-    await render(<ImprovementsHub onBack={jest.fn()} onOpenRanking={jest.fn()} onOpenChangelog={jest.fn()} />)
+    await render(<ImprovementsHub onBack={jest.fn()} onOpenRanking={jest.fn()} onOpenChangelog={jest.fn()} onOpenGameServers={jest.fn()} />)
     expect(screen.getByText('O que mudou em cada versão da Salinha.')).toBeOnTheScreen()
     expect(screen.getByText('Os 100 maiores níveis da Salinha.')).toBeOnTheScreen()
     expect(screen.getByText('Ajude a decidir o que vem por aí, veja o que mudou e confira quem manda nas calls.')).toBeOnTheScreen()
+  })
+
+  it('card Servidores de Jogos com a contagem, e abre a tela', async () => {
+    seed({ ranking: null })
+    const onOpenGameServers = jest.fn()
+    await render(<ImprovementsHub onBack={jest.fn()} onOpenRanking={jest.fn()} onOpenChangelog={jest.fn()} onOpenGameServers={onOpenGameServers} />)
+    expect(screen.getByText('Minecraft, Terraria e o que vier: os servidores da Salinha para jogar junto.')).toBeOnTheScreen()
+    expect(screen.getByText('2 servidores')).toBeOnTheScreen()
+    await fireEvent.press(screen.getByRole('button', { name: 'Servidores de Jogos' }))
+    expect(onOpenGameServers).toHaveBeenCalled()
   })
 })
 
