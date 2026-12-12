@@ -6,7 +6,7 @@ import { ImprovementsHubView } from './ImprovementsHub'
 const render = (over: Partial<Parameters<typeof ImprovementsHubView>[0]> = {}): string =>
   renderToStaticMarkup(
     <MemoryRouter>
-      <ImprovementsHubView proposalsStat={null} rankStat={null} {...over} />
+      <ImprovementsHubView proposalsStat={null} rankStat={null} canSendAvisos={false} {...over} />
     </MemoryRouter>
   )
 
@@ -20,6 +20,11 @@ describe('ImprovementsHubView', () => {
     expect(html).toContain('href="/changelog"')
     expect(html).toContain('href="/ranking"')
     expect(html.match(/<a /g)).toHaveLength(3)
+  })
+
+  it('o time tech ganha o card de avisos', () => {
+    expect(render()).not.toContain('href="/melhorias/avisos"')
+    expect(render({ canSendAvisos: true })).toContain('href="/melhorias/avisos"')
   })
 
   it('mostra os dados ao vivo quando existem', () => {

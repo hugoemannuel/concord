@@ -1,0 +1,67 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderToStaticMarkup } from 'react-dom/server'
+
+// O render estático não roda efeitos e lê o estado inicial dos stores: aqui
+// eles vêm de fora, e o Modal sem portal.
+const h = vi.hoisted(() => ({
+  accessToken: 'token' as string | null,
+  anonymous: false,
+  list: [] as unknown[],
+  typing: false
+}))
+vi.mock('../../../app/router', () => ({ router: { navigate: vi.fn() } }))
+vi.mock('../../auth/store/authStore', () => ({
+  useAuthStore: (pick: (s: unknown) => unknown) => pick({ accessToken: h.accessToken })
+}))
+vi.mock('../../guests/store/guestSessionStore', () => ({
+  useGuestSessionStore: (pick: (s: unknown) => unknown) => pick({ anonymous: h.anonymous })
+}))
+vi.mock('../store/avisosStore', () => ({ useAvisosStore: (pick: (s: unknown) => unknown) => pick({ list: h.list }) }))
+vi.mock('../hooks/useAvisosSync', () => ({ useAvisosSync: vi.fn() }))
+vi.mock('../hooks/useTyping', () => ({ useTyping: () => h.typing }))
+vi.mock('../hooks/useAnnouncementContext', () => ({ useAnnouncementContext: () => ({ apoioOpen: false }) }))
+vi.mock('../../../shared/ui/Modal', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }))
+
+import AnnouncementGate from './AnnouncementGate'
+
+const aviso = {
+  id: 'a1',
+  title: 'Manutenção hoje',
+  text: 'Voltamos às 22h.',
+  image_url: '',
+  button_label: 'Ver o rank',
+  button_target: 'app:ranking',
+  created_at: '2026-12-11T10:00:00Z',
+  expires_at: '2999-01-01T00:00:00Z'
+}
+const render = (): string => renderToStaticMarkup(<AnnouncementGate fallback={<p>votação</p>} />)
+
+describe('AnnouncementGate', () => {
+  beforeEach(() => Object.assign(h, { accessToken: 'token', anonymous: false, list: [aviso], typing: false }))
+
+  it('o aviso do time passa na frente dos anúncios do app', () => {
+    expect(render()).toContain('Manutenção hoje')
+    expect(render()).not.toContain('Chegou o rank global')
+  })
+
+  it('sem aviso pendente, o anúncio do app', () => {
+    h.list = []
+    expect(render()).toContain('Chegou o rank global de servidores')
+  })
+
+  it('digitando, espera', () => {
+    h.typing = true
+    expect(render()).toBe('')
+  })
+
+  // O botão navegaria para fora da call isolada e derrubaria o visitante.
+  it('visitante sem conta não recebe aviso nem anúncio', () => {
+    h.anonymous = true
+    expect(render()).toBe('<p>votação</p>')
+  })
+
+  it('sem login também não', () => {
+    h.accessToken = null
+    expect(render()).toBe('<p>votação</p>')
+  })
+})

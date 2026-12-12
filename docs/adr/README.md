@@ -120,3 +120,4 @@ O que fica mais fácil, o que fica mais difícil, o que precisa ser feito depois
 - [0089. Som da live no perfil, no mesmo caminho dos sons de entrada e saída](0089-som-da-live.md)
 - [0090. Sortear os eventos de XP antes e gravar no banco](0090-eventos-de-xp-sorteados.md)
 - [0092. Anúncios de novidade que abrem uma vez por aparelho, na vaga das Novidades](0092-anuncios-unicos-no-aparelho.md)
+- [0093. Avisos enviados pelo time a qualquer momento, com o conteúdo no servidor](0093-avisos-enviados-a-qualquer-momento.md)

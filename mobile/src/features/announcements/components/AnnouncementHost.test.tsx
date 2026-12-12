@@ -1,5 +1,8 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { Keyboard, Linking } from 'react-native'
 import { useAppUpdateStore } from '../../appUpdate/store/appUpdateStore'
+import type { Aviso } from '../api/avisos'
+import { useAvisosStore } from '../store/avisosStore'
 import { AnnouncementHost } from './AnnouncementHost'
 
 const mockRead = jest.fn()
@@ -8,6 +11,8 @@ jest.mock('../lib/seenAnnouncements', () => ({
   readSeenAnnouncements: () => mockRead(),
   markAnnouncementSeen: (id: string) => mockMark(id)
 }))
+const mockFetchAvisos = jest.fn()
+jest.mock('../api/avisos', () => ({ ...jest.requireActual('../api/avisos'), fetchAvisos: () => mockFetchAvisos() }))
 const mockPush = jest.fn()
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }))
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
@@ -16,6 +21,7 @@ beforeEach(() => {
   jest.clearAllMocks()
   mockRead.mockResolvedValue([])
   mockMark.mockResolvedValue(undefined)
+  mockFetchAvisos.mockResolvedValue([])
   useAppUpdateStore.setState({ status: 'idle', offer: null })
 })
 
@@ -50,5 +56,64 @@ describe('AnnouncementHost', () => {
     await render(<AnnouncementHost />)
     await act(async () => {})
     expect(screen.queryByText('Chegou o rank global de servidores')).toBeNull()
+  })
+})
+
+describe('AnnouncementHost com aviso do time', () => {
+  const aviso: Aviso = {
+    id: 'a1',
+    title: 'Manutenção hoje',
+    text: 'Voltamos às 22h.',
+    image_url: '',
+    button_label: 'Saber mais',
+    button_target: 'app:novidades',
+    expires_at: '2999-01-01T00:00:00Z'
+  }
+
+  it('passa na frente do anúncio do app; o botão grava e abre a tela', async () => {
+    mockFetchAvisos.mockResolvedValue([aviso])
+    await render(<AnnouncementHost />)
+    expect(await screen.findByText('Manutenção hoje')).toBeOnTheScreen()
+    expect(screen.queryByText('Chegou o rank global de servidores')).toBeNull()
+    await act(async () => fireEvent.press(screen.getByText('Saber mais')))
+    expect(mockMark).toHaveBeenCalledWith('aviso:a1')
+    expect(mockPush).toHaveBeenCalledWith('/novidades')
+    expect(screen.queryByText('Manutenção hoje')).toBeNull()
+  })
+
+  it('chega com o app aberto e some se for encerrado, sem gravar como visto', async () => {
+    mockRead.mockResolvedValue(['rank-global-servidores'])
+    await render(<AnnouncementHost />)
+    await act(async () => {
+      useAvisosStore.setState({ list: [aviso] })
+    })
+    expect(screen.getByText('Voltamos às 22h.')).toBeOnTheScreen()
+    await act(async () => {
+      useAvisosStore.setState({ list: [] })
+    })
+    expect(screen.queryByText('Voltamos às 22h.')).toBeNull()
+    expect(mockMark).not.toHaveBeenCalled()
+  })
+
+  it('link abre no navegador; tela que o celular não tem fica só com o Entendi', async () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined as never)
+    mockFetchAvisos.mockResolvedValue([
+      { ...aviso, button_target: 'https://exemplo.com' },
+      { ...aviso, id: 'a2', title: 'Vote', button_target: 'app:propostas' }
+    ])
+    await render(<AnnouncementHost />)
+    await act(async () => fireEvent.press(await screen.findByText('Saber mais')))
+    expect(openURL).toHaveBeenCalledWith('https://exemplo.com')
+    expect(screen.getByText('Vote')).toBeOnTheScreen()
+    expect(screen.queryByText('Saber mais')).toBeNull()
+  })
+
+  it('com o teclado aberto, espera', async () => {
+    jest.spyOn(Keyboard, 'isVisible').mockReturnValue(true)
+    mockFetchAvisos.mockResolvedValue([aviso])
+    await render(<AnnouncementHost />)
+    await act(async () => {})
+    expect(screen.queryByText('Manutenção hoje')).toBeNull()
+    jest.mocked(Keyboard.isVisible).mockRestore()
   })
 })

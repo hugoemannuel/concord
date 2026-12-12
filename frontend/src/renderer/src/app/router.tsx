@@ -9,6 +9,7 @@ import ProposalsPage from '../features/proposals/pages/ProposalsPage'
 import Changelog from '../features/updates/pages/Changelog'
 import HubBackFrame from '../features/improvements/components/HubBackFrame'
 import ImprovementsHub from '../features/improvements/pages/ImprovementsHub'
+import AvisosPage from '../features/announcements/pages/AvisosPage'
 import Ranking from '../features/ranking/pages/Ranking'
 import LiveObservability from '../features/observability/pages/LiveObservability'
 import Login from '../features/auth/pages/Login'
@@ -78,6 +79,15 @@ export const router = createRouter([
           <MobileBackFrame>
             <ImprovementsHub />
           </MobileBackFrame>
+        )
+      },
+      // Enviar avisos a todo mundo: só o time tech (a tela confere).
+      {
+        path: 'melhorias/avisos',
+        element: (
+          <HubBackFrame>
+            <AvisosPage />
+          </HubBackFrame>
         )
       },
       {

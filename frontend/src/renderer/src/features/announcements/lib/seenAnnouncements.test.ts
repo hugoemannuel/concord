@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { SEEN_KEY, markAnnouncementSeen, readSeenAnnouncements } from './seenAnnouncements'
+import { SEEN_KEY, markAnnouncementSeen, onSeenElsewhere, readSeenAnnouncements } from './seenAnnouncements'
 
 function fakeStorage(initial: Record<string, string> = {}): Storage {
   const data = { ...initial }
@@ -18,6 +18,23 @@ function fakeStorage(initial: Record<string, string> = {}): Storage {
 }
 
 afterEach(() => vi.unstubAllGlobals())
+
+describe('visto em outra aba', () => {
+  it('relê a lista só quando é a chave dos anúncios, até desligar', () => {
+    vi.stubGlobal('localStorage', fakeStorage({ [SEEN_KEY]: '["aviso:1"]' }))
+    const win = new EventTarget()
+    const onChange = vi.fn()
+    const fire = (key: string): boolean => win.dispatchEvent(Object.assign(new Event('storage'), { key }))
+    const stop = onSeenElsewhere(win, onChange)
+    fire('outra')
+    expect(onChange).not.toHaveBeenCalled()
+    fire(SEEN_KEY)
+    expect(onChange).toHaveBeenCalledWith(['aviso:1'])
+    stop()
+    fire(SEEN_KEY)
+    expect(onChange).toHaveBeenCalledTimes(1)
+  })
+})
 
 describe('anúncios vistos', () => {
   it('grava e lê os ids, sem repetir', () => {
