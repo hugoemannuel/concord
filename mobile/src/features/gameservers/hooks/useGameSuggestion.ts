@@ -17,9 +17,15 @@ export interface GameSuggestionState {
 
 /** Campo e envio da sugestão de jogo: enviar nunca fecha nada, só agradece ou mostra o erro. */
 export function useGameSuggestion(): GameSuggestionState {
-  const [text, setText] = useState('')
+  const [text, setRawText] = useState('')
   const [status, setStatus] = useState<SuggestionStatus>('idle')
   const [error, setError] = useState<string | null>(null)
+  // Escrever outra apaga o agradecimento e o erro da anterior.
+  const setText = (next: string): void => {
+    setRawText(next)
+    setError(null)
+    setStatus((s) => (s === 'sending' ? s : 'idle'))
+  }
   const game = normalizeSuggestion(text)
   const canSend = game !== null && status !== 'sending'
 
@@ -28,7 +34,7 @@ export function useGameSuggestion(): GameSuggestionState {
     setStatus('sending')
     try {
       await sendGameSuggestion(game)
-      setText('')
+      setRawText('')
       setStatus('sent')
     } catch (err) {
       setError(suggestionErrorText(err))

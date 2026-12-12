@@ -1,4 +1,5 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
 import { IconButton } from '../../../shared/ui/IconButton'
 import { PathIcon } from '../../../shared/ui/PathIcon'
@@ -12,8 +13,10 @@ import { SuggestionBox } from './SuggestionBox'
 /** Tela dos servidores de jogos (aberta pelo hub Melhorias e pelo anúncio). */
 export function GameServersScreen({ onBack }: { onBack: () => void }) {
   const received = useGameSuggestionList()
+  const { top } = useSafeAreaInsets()
+  // A caixa de sugestão fica no fim: sem isto o teclado cobre o campo (edge-to-edge).
   return (
-    <View style={styles.screen}>
+    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={top}>
       <View style={styles.header}>
         <IconButton icon="arrow-back" label="Voltar" onPress={onBack} />
         <PathIcon paths={GAMEPAD_PATHS} color="#38bdf8" size={24} />
@@ -29,7 +32,7 @@ export function GameServersScreen({ onBack }: { onBack: () => void }) {
         <SuggestionBox />
         {received ? <ReceivedSuggestions suggestions={received} /> : null}
       </ScrollView>
-    </View>
+    </KeyboardAvoidingView>
   )
 }
 

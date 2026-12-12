@@ -25,8 +25,9 @@ describe('canSendGame', () => {
 })
 
 describe('suggestionError', () => {
-  it('no limite de envios mostra a mensagem do servidor', () => {
-    expect(suggestionError(new ApiError(429, 'muitas sugestões, espere um pouco'))).toBe('muitas sugestões, espere um pouco')
+  it('no limite de envios mostra a mensagem do servidor, como frase', () => {
+    expect(suggestionError(new ApiError(429, 'muitas sugestões, espere um pouco'))).toBe('Muitas sugestões, espere um pouco.')
+    expect(suggestionError(new ApiError(429, 'Devagar.'))).toBe('Devagar.')
   })
 
   it('o resto (rede, erro interno) vira a mensagem padrão', () => {

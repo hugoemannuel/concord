@@ -6,6 +6,7 @@ import { GameServersScreen } from './GameServersScreen'
 
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn().mockResolvedValue(true) }))
 jest.mock('../api/gameSuggestions', () => ({ sendGameSuggestion: jest.fn(), fetchGameSuggestions: jest.fn() }))
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
 
 const list = fetchGameSuggestions as jest.Mock
 const send = sendGameSuggestion as jest.Mock

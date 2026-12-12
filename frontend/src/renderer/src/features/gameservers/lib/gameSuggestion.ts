@@ -24,9 +24,11 @@ export function canSendGame(text: string, status: SuggestionStatus): boolean {
   return status !== 'sending' && game !== '' && [...game].length <= MAX_GAME
 }
 
-/** O limite de envios tem mensagem própria do servidor; o resto vira a padrão. */
+/** O limite de envios tem mensagem própria do servidor (vira frase); o resto vira a padrão. */
 export function suggestionError(err: unknown): string {
-  return err instanceof ApiError && err.status === 429 ? err.message : SEND_ERROR
+  if (!(err instanceof ApiError) || err.status !== 429) return SEND_ERROR
+  const text = err.message.charAt(0).toUpperCase() + err.message.slice(1)
+  return text.endsWith('.') ? text : `${text}.`
 }
 
 /** Envia e diz como a caixa fica: limpa e agradecida, ou com o erro (o texto fica). */

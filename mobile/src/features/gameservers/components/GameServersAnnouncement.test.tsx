@@ -52,6 +52,20 @@ describe('GameServersAnnouncement', () => {
     expect(screen.getByRole('button', { name: 'Ver servidores' })).toBeOnTheScreen()
   })
 
+  it('escrever outra apaga o agradecimento e o erro da anterior', async () => {
+    await setup()
+    const input = screen.getByPlaceholderText(PLACEHOLDER)
+    await fireEvent.changeText(input, 'Valheim')
+    await act(async () => fireEvent.press(sendButton()))
+    await fireEvent.changeText(input, 'R')
+    expect(screen.queryByText('Valeu! Sua sugestão chegou para o time.')).toBeNull()
+
+    send.mockRejectedValue(new ApiError(500, 'boom'))
+    await act(async () => fireEvent.press(sendButton()))
+    await fireEvent.changeText(input, 'Rust')
+    expect(screen.queryByText('Não deu para enviar a sugestão. Tente de novo.')).toBeNull()
+  })
+
   it('o enviar do teclado manda a sugestão, sem fechar', async () => {
     const { onClose } = await setup()
     const input = screen.getByPlaceholderText(PLACEHOLDER)

@@ -31,8 +31,11 @@ describe('GameSuggestionBoxView', () => {
     expect(render({ text: 'Valheim' })).not.toMatch(/<button[^>]*type="submit"[^>]*disabled/)
   })
 
-  it('enviando: o botão gira e trava', () => {
-    expect(render({ text: 'Valheim', status: 'sending' })).toMatch(/<button[^>]*type="submit"[^>]*disabled[^>]*aria-busy="true"/)
+  it('enviando: o botão gira e trava, e o campo não muda até a resposta', () => {
+    const html = render({ text: 'Valheim', status: 'sending' })
+    expect(html).toMatch(/<button[^>]*type="submit"[^>]*disabled[^>]*aria-busy="true"/)
+    expect(html).toMatch(/<input[^>]*readOnly=""/)
+    expect(render({ text: 'Valheim' })).not.toContain('readOnly')
   })
 
   it('agradece depois de enviar e mostra o erro quando falha', () => {

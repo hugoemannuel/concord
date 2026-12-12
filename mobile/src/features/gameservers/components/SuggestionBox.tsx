@@ -20,6 +20,7 @@ export function SuggestionBox() {
         placeholderTextColor={colors.textFaint}
         maxLength={MAX_SUGGESTION_LENGTH}
         returnKeyType="send"
+        editable={status !== 'sending'}
         onSubmitEditing={() => void submit()}
         style={styles.input}
       />

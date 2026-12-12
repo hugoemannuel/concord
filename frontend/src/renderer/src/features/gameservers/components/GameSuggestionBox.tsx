@@ -42,6 +42,8 @@ export function GameSuggestionBoxView({ id, text, status, error, onChange, onSub
         placeholder="Ex.: Valheim, Project Zomboid…"
         autoComplete="off"
         enterKeyHint="send"
+        // Enviando: o que mudasse agora sumiria quando o campo limpa na resposta.
+        readOnly={status === 'sending'}
       />
       <p role="status" className={`text-ds-sm empty:hidden ${error ? 'text-danger' : 'text-success'}`}>
         {message}
