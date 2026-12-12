@@ -5,7 +5,7 @@ import { isHubPath, proposalsStat, rankStat } from './hub'
 const p = (status: string): Proposal => ({ status }) as unknown as Proposal
 
 describe('isHubPath', () => {
-  it.each(['/melhorias', '/proposals', '/changelog', '/ranking', '/melhorias/avisos'])('%s é da aba', (path) => {
+  it.each(['/melhorias', '/proposals', '/changelog', '/ranking', '/melhorias/avisos', '/melhorias/servidores-de-jogos'])('%s é da aba', (path) => {
     expect(isHubPath(path)).toBe(true)
   })
 

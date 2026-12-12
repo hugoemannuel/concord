@@ -9,6 +9,8 @@ export const CHANGELOG_PATH = '/changelog'
 export const RANKING_PATH = '/ranking'
 /** Só para o time tech (fica sob o hub: acende o diamante e volta para ele). */
 export const AVISOS_PATH = '/melhorias/avisos'
+/** Servidores de jogos da Salinha (sob o hub, como os avisos). */
+export const GAME_SERVERS_PATH = '/melhorias/servidores-de-jogos'
 
 const HUB_PATHS = [HUB_PATH, PROPOSALS_PATH, CHANGELOG_PATH, RANKING_PATH]
 

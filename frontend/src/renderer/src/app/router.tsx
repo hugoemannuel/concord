@@ -10,6 +10,7 @@ import Changelog from '../features/updates/pages/Changelog'
 import HubBackFrame from '../features/improvements/components/HubBackFrame'
 import ImprovementsHub from '../features/improvements/pages/ImprovementsHub'
 import AvisosPage from '../features/announcements/pages/AvisosPage'
+import GameServersPage from '../features/gameservers/pages/GameServersPage'
 import Ranking from '../features/ranking/pages/Ranking'
 import LiveObservability from '../features/observability/pages/LiveObservability'
 import Login from '../features/auth/pages/Login'
@@ -87,6 +88,15 @@ export const router = createRouter([
         element: (
           <HubBackFrame>
             <AvisosPage />
+          </HubBackFrame>
+        )
+      },
+      // Servidores de jogos da Salinha (Minecraft, Terraria...).
+      {
+        path: 'melhorias/servidores-de-jogos',
+        element: (
+          <HubBackFrame>
+            <GameServersPage />
           </HubBackFrame>
         )
       },

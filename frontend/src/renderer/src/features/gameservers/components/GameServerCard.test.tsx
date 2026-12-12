@@ -1,0 +1,56 @@
+import { describe, expect, it, vi } from 'vitest'
+import { renderToStaticMarkup } from 'react-dom/server'
+import type { ReactElement } from 'react'
+import { GAME_SERVERS } from '../lib/gameServers'
+import GameServerCard from './GameServerCard'
+
+const [minecraft, terraria] = GAME_SERVERS
+
+describe('GameServerCard', () => {
+  it('nome, versão, endereço e o botão Copiar', () => {
+    const html = renderToStaticMarkup(<GameServerCard server={minecraft} onCopy={() => {}} />)
+    expect(html).toContain('Minecraft')
+    expect(html).toContain('Java 26.3')
+    expect(html).toContain('mine-salinha.bhrx.com.br')
+    expect(html).toContain('Copiar')
+    expect(html).not.toContain('Porta')
+  })
+
+  it('o Terraria mostra a porta separada do endereço', () => {
+    const html = renderToStaticMarkup(<GameServerCard server={terraria} onCopy={() => {}} />)
+    expect(html).toContain('1.4.6.2')
+    expect(html).toContain('>terraria-salinha.bhrx.com.br<')
+    expect(html).toContain('Porta')
+    expect(html).toContain('>7777<')
+  })
+
+  it('endereço longo quebra a linha em vez de sumir em 360 px', () => {
+    expect(renderToStaticMarkup(<GameServerCard server={terraria} onCopy={() => {}} />)).toContain('break-all')
+  })
+
+  it('Copiar copia só o endereço', () => {
+    const onCopy = vi.fn()
+    const html = renderToStaticMarkup(<GameServerCard server={terraria} onCopy={onCopy} />)
+    expect(html).toContain('aria-label="Copiar endereço do Terraria"')
+    const button = findCopy(GameServerCard({ server: terraria, onCopy }))
+    button.props.onClick?.()
+    expect(onCopy).toHaveBeenCalledWith('terraria-salinha.bhrx.com.br')
+  })
+})
+
+type El = ReactElement<{ children?: unknown; onClick?: () => void; 'aria-label'?: string }>
+
+/** Acha o botão de copiar na árvore de elementos (sem DOM). */
+function findCopy(node: unknown): El {
+  const found = walk(node)
+  if (!found) throw new Error('sem botão de copiar')
+  return found
+}
+
+function walk(node: unknown): El | null {
+  if (Array.isArray(node)) return node.map(walk).find(Boolean) ?? null
+  if (!node || typeof node !== 'object' || !('props' in node)) return null
+  const el = node as El
+  if (el.props['aria-label']?.startsWith('Copiar')) return el
+  return walk(el.props.children)
+}
