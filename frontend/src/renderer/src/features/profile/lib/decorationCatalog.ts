@@ -9,7 +9,7 @@ export { DECORATION_CATEGORIES, DECORATION_PRESETS }
 export type { DecorationCategory, DecorationCategoryId, DecorationPreset } from './decorationPresets'
 
 export const DECORATION_NONE_ID = 'none'
-export const DECORATION_VERSION = '4'
+export const DECORATION_VERSION = '5'
 
 export type DecorationFilter = 'all' | 'animated' | DecorationCategoryId
 
