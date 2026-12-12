@@ -3,6 +3,7 @@ export type DecorationCategoryId =
   | 'elementos'
   | 'natureza'
   | 'fofo'
+  | 'docura_encanto'
   | 'cyberpunk'
   | 'fantasia'
   | 'sombrio'
@@ -32,6 +33,7 @@ export const DECORATION_CATEGORIES: readonly DecorationCategory[] = [
   { id: 'elementos', label: 'Elementos' },
   { id: 'natureza', label: 'Natureza & Flores' },
   { id: 'fofo', label: 'Fofo & Bichinhos' },
+  { id: 'docura_encanto', label: 'Doçura & Encanto' },
   { id: 'cyberpunk', label: 'Cyberpunk & Tech' },
   { id: 'fantasia', label: 'Fantasia & Místico' },
   { id: 'sombrio', label: 'Sombrio & Gótico' },
@@ -123,6 +125,34 @@ export const DECORATION_PRESETS: readonly DecorationPreset[] = [
   p('urso_polar', 'Urso Polar', 'fofo', false, 'Capuz nevado de ursinho polar aconchegante.', ['urso', 'branco', 'gelo']),
   p('cachorrinho', 'Cachorrinho', 'fofo', false, 'Orelhinhas caramelo de cachorrinho amigável.', ['cachorro', 'caramelo', 'pet']),
   p('pato_nuvem', 'Pato na Nuvem', 'fofo', false, 'Nuvem macia em tons amarelos e brancos.', ['pato', 'nuvem', 'amarelo']),
+  p('abelhinha_mel', 'Abelinha', 'fofo', true, 'Abelhinha fofa com antenas, asinhas translúcidas e gotas de mel dourado.', ['abelha', 'abelhinha', 'mel', 'fofo']),
+  p('joaninha_jardim', 'Joaninha', 'fofo', true, 'Folhagem fresca com joaninhas vermelhas, trevos e gotas de orvalho.', ['joaninha', 'jardim', 'folha', 'fofo']),
+  p('ursinho_mel', 'Ursinho Mel', 'fofo', true, 'Orelhas de ursinho caramelo com mel escorrendo e lacinho doce.', ['urso', 'ursinho', 'mel', 'fofo']),
+  p('coelho_laco', 'Coelho com Laço', 'fofo', true, 'Orelhas macias de coelho com laço lavanda-rosa e pompom.', ['coelho', 'laco', 'pastel', 'fofo']),
+  p('gatinho_morango', 'Gatinho Morango', 'fofo', true, 'Orelhinhas de gatinho rosadas com morangos frescos e folhinhas.', ['gato', 'gatinho', 'morango', 'fofo']),
+  p('ovelhinha_nuvem', 'Ovelhinha Nuvem', 'fofo', true, 'Lã macia em nuvens fofas com orelhinhas caídas e estrelas.', ['ovelha', 'ovelhinha', 'nuvem', 'fofo']),
+
+  // 5. Doçura & Encanto (20)
+  p('hello_kitty_laco', 'Hello Kitty', 'docura_encanto', true, 'Orelhinhas brancas clássicas com laço vermelho brilhante e halo perolado.', ['hello kitty', 'sanrio', 'laco', 'gatinha', 'kawaii']),
+  p('kuromi_capuz', 'Kuromi', 'docura_encanto', true, 'Capuz preto de duas pontas com caveirinha rosa e brilho violeta.', ['kuromi', 'sanrio', 'capuz', 'roxo', 'kawaii']),
+  p('my_melody_touca', 'My Melody', 'docura_encanto', true, 'Touca rosa-bebê com orelha dobrada, flor amarela e rendinha delicada.', ['my melody', 'sanrio', 'coelha', 'rosa', 'kawaii']),
+  p('cinnamoroll_nuvem', 'Cinnamoroll', 'docura_encanto', true, 'Orelhas brancas esvoaçantes, nuvens azul-celeste e lacinho pastel.', ['cinnamoroll', 'sanrio', 'nuvem', 'azul', 'kawaii']),
+  p('pompompurin_boina', 'Pompompurin', 'docura_encanto', true, 'Boina marrom icônica, orelhinhas amarelas amanteigadas e patinhas.', ['pompompurin', 'sanrio', 'boina', 'amarelo', 'kawaii']),
+  p('pochacco_orelhas', 'Pochacco', 'docura_encanto', true, 'Orelhinhas caídas pretas, bandana vermelha e patinhas em brilho celeste.', ['pochacco', 'sanrio', 'cachorrinho', 'kawaii']),
+  p('princesa_tiana', 'Princesa Tiana', 'docura_encanto', true, 'Tiara dourada de folhas com lírio-d\'água encantado e vaga-lumes.', ['tiana', 'princesa', 'lirio', 'verde', 'disney']),
+  p('princesa_rapunzel', 'Princesa Rapunzel', 'docura_encanto', true, 'Trança dourada com flores lilases, sol real e lanternas flutuantes.', ['rapunzel', 'princesa', 'tranca', 'flores', 'lanternas']),
+  p('princesa_branca_neve', 'Branca de Neve', 'docura_encanto', true, 'Laço vermelho de cetim com maçã encantada e halo azul-royal e ouro.', ['branca de neve', 'princesa', 'maca', 'laco']),
+  p('princesa_ariel', 'Ariel', 'docura_encanto', true, 'Anel turquesa com escamas nacaradas, tridente dourado, conchas e pérolas.', ['ariel', 'princesa', 'sereia', 'concha', 'perola']),
+  p('princesa_bela', 'Bela', 'docura_encanto', true, 'Aro ouro-champanhe com arabescos e rosa vermelha encantada brilhante.', ['bela', 'princesa', 'rosa', 'ouro']),
+  p('barbie_glam', 'Barbie Glam', 'docura_encanto', true, 'Anel rosa-choque cintilante com coroa-coração fashion e estrelas brilhantes.', ['barbie', 'glam', 'rosa', 'coroa', 'brilho']),
+  p('laco_coquette', 'Laço Coquette', 'docura_encanto', true, 'Grande laço rosa de cetim com caudas ondulantes, rendinha e corações.', ['coquette', 'laco', 'cetim', 'rosa', 'delicado']),
+  p('morango_doce', 'Morango Doce', 'docura_encanto', true, 'Borda creme-chantilly com morangos frescos, florzinhas e corações.', ['morango', 'doce', 'vermelho', 'rosa']),
+  p('algodao_doce', 'Algodão-Doce', 'docura_encanto', true, 'Nuvens macias em degradê rosa e azul-bebê com estrelinhas pastel.', ['algodao doce', 'nuvem', 'pastel', 'rosa', 'azul']),
+  p('coracao_cristal', 'Coração Cristal', 'docura_encanto', true, 'Aro facetado em quartzo rosa com gema lapidada e corações luminosos.', ['cristal', 'coracao', 'quartzo', 'rosa', 'gema']),
+  p('perolas_laco', 'Pérolas & Laço', 'docura_encanto', true, 'Colar de pérolas nacaradas com laço elegante rosa-champanhe e ouro.', ['perolas', 'laco', 'elegante', 'rosa', 'champanhe']),
+  p('coelho_gloss_preto', 'Orelhas Coelho Pretas', 'docura_encanto', true, 'Orelhas de coelho assimétricas em preto brilhante com reflexo gloss.', ['coelho', 'orelhas', 'preto', 'gloss', 'vinil']),
+  p('coelho_gloss_rosa', 'Orelhas Coelho Rosas', 'docura_encanto', true, 'Orelhas de coelho assimétricas em rosa brilhante com reflexo gloss.', ['coelho', 'orelhas', 'rosa', 'gloss', 'vinil']),
+  p('coelho_gloss_branco', 'Orelhas Coelho Brancas', 'docura_encanto', true, 'Orelhas de coelho assimétricas em branco perolado com reflexo gloss.', ['coelho', 'orelhas', 'branco', 'gloss', 'vinil']),
 
   // 5. Cyberpunk & Tech (12)
   p('hud_neon_rosa', 'HUD Neon Rosa', 'cyberpunk', true, 'Interface tática rosa neon com segmentos giratórios.', ['hud', 'cyberpunk', 'rosa']),

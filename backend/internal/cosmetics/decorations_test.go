@@ -6,8 +6,8 @@ import (
 )
 
 func TestDecorationsCatalogCountAndUnique(t *testing.T) {
-	if len(Presets) != 216 {
-		t.Fatalf("Presets tem %d itens, quer 216", len(Presets))
+	if len(Presets) != 242 {
+		t.Fatalf("Presets tem %d itens, quer 242", len(Presets))
 	}
 	seen := make(map[string]bool, len(Presets))
 	var anim, stat int
@@ -25,13 +25,13 @@ func TestDecorationsCatalogCountAndUnique(t *testing.T) {
 			stat++
 		}
 	}
-	if anim != 177 || stat != 39 {
-		t.Errorf("contagem anim=%d stat=%d, quer 177 e 39", anim, stat)
+	if anim != 203 || stat != 39 {
+		t.Errorf("contagem anim=%d stat=%d, quer 203 e 39", anim, stat)
 	}
 }
 
 func TestValidDecorationAndURL(t *testing.T) {
-	if !ValidDecoration("fumaca_neon") || !ValidDecoration("anel_dourado") {
+	if !ValidDecoration("fumaca_neon") || !ValidDecoration("anel_dourado") || !ValidDecoration("abelhinha_mel") || !ValidDecoration("hello_kitty_laco") || !ValidDecoration("coelho_gloss_preto") {
 		t.Fatal("presets válidos recusados")
 	}
 	if ValidDecoration("none") || ValidDecoration("nao_existe") || ValidDecoration("") {
