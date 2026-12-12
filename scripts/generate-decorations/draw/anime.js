@@ -14,6 +14,7 @@ import { drawAnimeCharsA } from './anime_chars_a.js'
 import { drawAnimeCharsB } from './anime_chars_b.js'
 import { drawAnimeRework } from './anime_rework.js'
 import { drawAnimeLegendsRework } from './anime_legends_rework.js'
+import { drawPokemonDecor } from './anime_pokemon.js'
 
 const WEARABLE_MOTIFS = new Set([
   'naruto_cabelo', 'goku_cabelo_ssj', 'goku_cabelo_base', 'luffy_gear5',
@@ -22,7 +23,7 @@ const WEARABLE_MOTIFS = new Set([
 
 const GEAR_MOTIFS = new Set([
   'akatsuki_nuvens', 'sharingan_anel', 'tanjiro_brincos', 'nezuko_bambu',
-  'zenitsu_trovao', 'pikachu_orelhas', 'eva_unidade01', 'sailor_tiara', 'dragon_esferas'
+  'zenitsu_trovao', 'eva_unidade01', 'sailor_tiara', 'dragon_esferas'
 ])
 
 const CHARS_A_MOTIFS = new Set([
@@ -41,6 +42,7 @@ function drawLegends(ctx, preset, phase, rng) {
   if (CHARS_A_MOTIFS.has(preset.motif)) return drawAnimeCharsA(ctx, preset, phase, rng)
   if (CHARS_B_MOTIFS.has(preset.motif)) return drawAnimeCharsB(ctx, preset, phase, rng)
   if (drawAnimeLegendsRework(ctx, preset, phase)) return
+  if (drawPokemonDecor(ctx, preset, phase)) return
 
   const [c1, c2, c3] = preset.colors
   switch (preset.motif) {
