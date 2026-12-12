@@ -1,17 +1,20 @@
 import { useEffect } from 'react'
-import { ChangelogIcon, CrownIcon, DiamondIcon } from '../../../shared/ui/icons'
+import { ChangelogIcon, CrownIcon, DiamondIcon, EnvelopeIcon } from '../../../shared/ui/icons'
+import { useAvisosStore } from '../../announcements/store/avisosStore'
 import { useProposalStore } from '../../proposals/store/proposalStore'
 import { useRankingStore } from '../../ranking/store/rankingStore'
 import HubCard from '../components/HubCard'
-import { CHANGELOG_PATH, PROPOSALS_PATH, RANKING_PATH, proposalsStat, rankStat } from '../lib/hub'
+import { AVISOS_PATH, CHANGELOG_PATH, PROPOSALS_PATH, RANKING_PATH, proposalsStat, rankStat } from '../lib/hub'
 
 interface ViewProps {
   proposalsStat: string | null
   rankStat: string | null
+  /** Do time tech: ganha o card de enviar avisos. */
+  canSendAvisos: boolean
 }
 
-/** Tela inicial da aba do diamante: três cards, um para cada assunto. */
-export function ImprovementsHubView({ proposalsStat, rankStat }: ViewProps): React.JSX.Element {
+/** Tela inicial da aba do diamante: um card para cada assunto. */
+export function ImprovementsHubView({ proposalsStat, rankStat, canSendAvisos }: ViewProps): React.JSX.Element {
   return (
     <div className="flex h-full w-full overflow-hidden bg-primary backdrop-blur-2xl text-strong">
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
@@ -49,6 +52,16 @@ export function ImprovementsHubView({ proposalsStat, rankStat }: ViewProps): Rea
                 stat={rankStat}
                 tone={{ glow: 'bg-warning', icon: 'text-warning' }}
               />
+              {canSendAvisos && (
+                <HubCard
+                  to={AVISOS_PATH}
+                  icon={<EnvelopeIcon className="size-7" />}
+                  title="Avisos"
+                  description="Envie um cartão para todo mundo a qualquer momento. Só o time vê este card."
+                  stat={null}
+                  tone={{ glow: 'bg-brand', icon: 'text-brand' }}
+                />
+              )}
             </div>
           </div>
         </main>
@@ -61,6 +74,7 @@ function ImprovementsHub(): React.JSX.Element {
   const proposals = useProposalStore((s) => s.proposals)
   const proposalsLoaded = useProposalStore((s) => s.loaded)
   const ranking = useRankingStore((s) => s.ranking)
+  const canSendAvisos = useAvisosStore((s) => s.canManage)
   const fetchRanking = useRankingStore((s) => s.fetch)
 
   useEffect(() => {
@@ -71,6 +85,7 @@ function ImprovementsHub(): React.JSX.Element {
     <ImprovementsHubView
       proposalsStat={proposalsStat(proposals, proposalsLoaded)}
       rankStat={rankStat(ranking !== null, ranking?.me ?? null)}
+      canSendAvisos={canSendAvisos}
     />
   )
 }

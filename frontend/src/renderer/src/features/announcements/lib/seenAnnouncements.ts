@@ -12,6 +12,15 @@ export function readSeenAnnouncements(): string[] {
   }
 }
 
+/** Outra aba do app web marcou um visto. Devolve a função que desliga. */
+export function onSeenElsewhere(win: EventTarget, onChange: (seen: string[]) => void): () => void {
+  const onStorage = (e: Event): void => {
+    if ((e as StorageEvent).key === SEEN_KEY) onChange(readSeenAnnouncements())
+  }
+  win.addEventListener('storage', onStorage)
+  return () => win.removeEventListener('storage', onStorage)
+}
+
 /** Marca como visto; se o storage falhar, o anúncio pode voltar numa próxima abertura. */
 export function markAnnouncementSeen(id: string): void {
   const seen = readSeenAnnouncements()

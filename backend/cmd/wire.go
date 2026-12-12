@@ -153,6 +153,7 @@ func wire(ctx context.Context, db *pgxpool.Pool) *app {
 	a.rankListeners = &rankprivacy.Listeners{}
 	badges := a.wireEngagement()
 	a.wireChangelog()
+	a.wireAvisos()
 	a.wireNameVote(badges)
 	a.wireApoio(badges)
 	a.wireEvents()
