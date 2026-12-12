@@ -76,6 +76,24 @@ describe('ApoioRanking', () => {
     expect(html).toContain('R$ 25,00')
   })
 
+  it('o top 10 vai em duas colunas a partir do sm, para a janela caber na tela', () => {
+    expect(ranking(view)).toMatch(/<ol[^>]*class="[^"]*sm:columns-2/)
+  })
+
+  it('o destaque é a minha linha, não a do 1º lugar', () => {
+    const html = ranking({ ...view, my_position: 2 })
+    const rows = html.match(/<li [^>]*>/g) ?? []
+    expect(rows[0]).not.toContain('aria-current')
+    expect(rows[1]).toContain('aria-current="true"')
+    expect(rows[1]).toContain('border-warning')
+  })
+
+  it('na lista, sem o cartão "Você está em": só a minha soma, em uma linha', () => {
+    const html = ranking({ ...view, my_position: 2 })
+    expect(html).not.toContain('Você está em')
+    expect(html).toContain('Seu apoio até agora: R$ 25,00')
+  })
+
   it('Pessoa oculta: só a posição, sem nome nem foto', () => {
     const top = [{ user_id: '', username: '', display_name: '', avatar_url: '', position: 1, hidden: true }]
     const html = ranking({ ...view, top })
