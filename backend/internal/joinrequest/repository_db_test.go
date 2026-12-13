@@ -96,4 +96,13 @@ func TestRepositoryDB(t *testing.T) {
 	if found, _ := r.FindByID(ctx, approved.ID); found.Status != statusDeclined {
 		t.Fatalf("aprovado que não entrou = %s, quer declined", found.Status)
 	}
+
+	reopened, _ := r.Create(ctx, serverID, guest)
+	r.Resolve(ctx, reopened.ID, statusApproved, owner)
+	if err := r.Reopen(ctx, reopened.ID); err != nil {
+		t.Fatal(err)
+	}
+	if found, _ := r.FindByID(ctx, reopened.ID); found.Status != statusPending {
+		t.Fatalf("aprovado que falhou ao entrar = %s, quer pending", found.Status)
+	}
 }

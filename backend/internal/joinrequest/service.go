@@ -20,6 +20,7 @@ type store interface {
 	FindByID(ctx context.Context, id string) (*Request, error)
 	Resolve(ctx context.Context, id, status, actorID string) (bool, error)
 	Decline(ctx context.Context, id, actorID string) error
+	Reopen(ctx context.Context, id string) error
 }
 
 // Membership: quem já é membro ou está banido (server.Repository).
@@ -166,10 +167,19 @@ func (s *Service) Approve(ctx context.Context, serverID, requestID, actorID stri
 	}
 	// Já membro (entrou por convite antes): o pedido só fica resolvido.
 	if err != nil && !errors.Is(err, server.ErrAlreadyMember) {
-		return err
+		return s.reopen(ctx, serverID, requestID, err)
 	}
 	s.announce(serverID, req.UserID, true)
 	return nil
+}
+
+// reopen: a entrada falhou, então o pedido volta para a lista (o erro original sobe).
+func (s *Service) reopen(ctx context.Context, serverID, requestID string, cause error) error {
+	if err := s.store.Reopen(ctx, requestID); err != nil {
+		return errors.Join(cause, err)
+	}
+	s.pub.PublishJoinRequestsChanged(serverID)
+	return cause
 }
 
 // Decline recusa o pedido.

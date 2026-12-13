@@ -126,6 +126,17 @@ func (r *Repository) Resolve(ctx context.Context, id, status, actorID string) (b
 	return tag.RowsAffected() > 0, nil
 }
 
+// Reopen devolve para pendente um pedido aprovado cuja entrada falhou (erro
+// do banco no meio do caminho): sem isso ele sumiria da lista sem a pessoa entrar.
+func (r *Repository) Reopen(ctx context.Context, id string) error {
+	if _, err := r.db.Exec(ctx, `
+		UPDATE server_join_requests SET status = 'pending', resolved_at = NULL, resolved_by = NULL
+		WHERE id = $1 AND status = 'approved'`, id); err != nil {
+		return fmt.Errorf("reabrir pedido: %w", err)
+	}
+	return nil
+}
+
 // Decline marca como recusado um pedido já aprovado que não pôde entrar
 // (banido entre o pedido e a aprovação).
 func (r *Repository) Decline(ctx context.Context, id, actorID string) error {

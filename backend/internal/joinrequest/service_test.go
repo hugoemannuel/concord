@@ -81,6 +81,13 @@ func (f *fakeStore) Resolve(_ context.Context, id, status, _ string) (bool, erro
 	return true, nil
 }
 
+func (f *fakeStore) Reopen(_ context.Context, id string) error {
+	if r := f.reqs[id]; r.Status == statusApproved {
+		r.Status = statusPending
+	}
+	return nil
+}
+
 func (f *fakeStore) Decline(_ context.Context, id, _ string) error {
 	f.reqs[id].Status = statusDeclined
 	return nil
@@ -125,7 +132,9 @@ type fakePub struct {
 	resolved []resolved
 }
 
-func (f *fakePub) PublishJoinRequestsChanged(serverID string) { f.changed = append(f.changed, serverID) }
+func (f *fakePub) PublishJoinRequestsChanged(serverID string) {
+	f.changed = append(f.changed, serverID)
+}
 func (f *fakePub) PublishJoinRequestResolved(userID, serverID string, approved bool) {
 	f.resolved = append(f.resolved, resolved{userID, serverID, approved})
 }
@@ -285,6 +294,23 @@ func TestApproveBanidoDepoisDePedir(t *testing.T) {
 	}
 	if got := f.store.reqs["1"].Status; got != statusDeclined {
 		t.Fatalf("pedido = %s, quer declined", got)
+	}
+}
+
+func TestApproveQueFalhaVoltaParaPendente(t *testing.T) {
+	f := setup()
+	f.svc.Request(ctx, "srv", "novo")
+	f.pub.changed = nil
+	f.servers.admitErr = errors.New("banco caiu")
+	if err := f.svc.Approve(ctx, "srv", "1", "admin"); err == nil {
+		t.Fatal("quer o erro do Admit")
+	}
+	// A pessoa não entrou: o pedido volta para a lista, e os admins sabem.
+	if got := f.store.reqs["1"].Status; got != statusPending {
+		t.Fatalf("pedido = %s, quer pending", got)
+	}
+	if len(f.pub.changed) != 1 || len(f.pub.resolved) != 0 {
+		t.Fatalf("avisos = %v / %v, quer só a lista", f.pub.changed, f.pub.resolved)
 	}
 }
 
