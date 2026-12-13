@@ -1,11 +1,82 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import AuthLayout from '../components/AuthLayout'
+import { AuthBanner, AuthField, AuthTitle } from '../components/AuthParts'
 import Button from '../../../shared/ui/Button'
-import Input from '../../../shared/ui/Input'
+import { ArrowLeftIcon, EnvelopeArt } from '../../../shared/ui/icons'
 import { forgotPassword } from '../api/auth'
 import { emailError } from '../lib/authForms'
 import { emailActionErrorMessage } from '../lib/loginError'
+import { AUTH_NOTES, lampLevel, resendLabel } from '../lib/authScene'
+import { useCountdown, useShake } from '../hooks/useAuthScene'
+
+const RESEND_SECONDS = 45
+
+const BACK_LINK = 'text-ds-sm font-semibold text-link underline underline-offset-3 self-center'
+
+/** Link enviado: confira o e-mail, com o reenviar liberado depois de 45 s. */
+function Sent({
+  email,
+  onResend,
+  onOtherEmail
+}: {
+  email: string
+  onResend: () => Promise<void>
+  onOtherEmail: () => void
+}): React.JSX.Element {
+  const { left, restart } = useCountdown(RESEND_SECONDS)
+  const [resent, setResent] = useState(false)
+  const resend = async (): Promise<void> => {
+    restart()
+    await onResend()
+    setResent(true)
+  }
+  return (
+    <AuthLayout light={lampLevel('enviado', 0)} note={AUTH_NOTES.enviado}>
+      <div className="auth-screen flex flex-1 flex-col gap-4.5">
+        <div className="flex justify-center">
+          <EnvelopeArt className="h-22 w-28" />
+        </div>
+        <AuthTitle
+          before="Olha seu "
+          mark="e-mail"
+          center
+          sub={
+            <>
+              Se existir uma conta com <b className="break-all text-strong">{email}</b>, o link
+              chega em instantes. Ele vale por 1 hora.
+            </>
+          }
+        />
+        {resent && (
+          <p role="status" className="text-center text-ds-sm text-success">
+            Mandamos de novo.
+          </p>
+        )}
+        <div className="mt-auto flex flex-col gap-3 pt-1">
+          <Link
+            to="/login"
+            className="btn-lamp focus-ring flex min-h-11 items-center justify-center text-ds-md"
+          >
+            Voltar pro login
+          </Link>
+          <Button
+            variant="ghost"
+            size="lg"
+            className="w-full"
+            disabled={left > 0}
+            onClick={() => void resend()}
+          >
+            {resendLabel(left)}
+          </Button>
+          <button type="button" className={`focus-ring ${BACK_LINK}`} onClick={onOtherEmail}>
+            Usar outro e-mail
+          </button>
+        </div>
+      </div>
+    </AuthLayout>
+  )
+}
 
 function ForgotPassword(): React.JSX.Element {
   const [email, setEmail] = useState('')
@@ -13,77 +84,93 @@ function ForgotPassword(): React.JSX.Element {
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [sent, setSent] = useState(false)
+  const { shake, trigger } = useShake()
+
+  const send = async (): Promise<boolean> => {
+    try {
+      await forgotPassword(email.trim())
+      return true
+    } catch (err) {
+      setError(emailActionErrorMessage(err))
+      trigger()
+      return false
+    }
+  }
 
   const handleSubmit = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault()
     setError(null)
     const invalid = emailError(email)
     setFieldError(invalid)
-    if (invalid) return
-
+    if (invalid) return trigger()
     setLoading(true)
-    try {
-      await forgotPassword(email.trim())
-      setSent(true)
-    } catch (err) {
-      setError(emailActionErrorMessage(err))
-    } finally {
-      setLoading(false)
-    }
+    setSent(await send())
+    setLoading(false)
   }
 
   if (sent) {
     return (
-      <AuthLayout>
-        <h1 className="text-2xl font-semibold text-gray-50">Confira seu e-mail</h1>
-        <p className="mt-3 text-sm leading-relaxed text-gray-300">
-          Se existir uma conta com <strong className="text-gray-100">{email.trim()}</strong>,
-          enviamos um link para redefinir a senha. Ele vale por 1 hora. Veja também a caixa de
-          spam.
-        </p>
-        <Link
-          to="/login"
-          className="mt-6 inline-block text-sm font-medium text-violet-400 hover:underline"
-        >
-          Voltar para o login
-        </Link>
-      </AuthLayout>
+      <Sent
+        email={email.trim()}
+        onResend={async () => {
+          await send()
+        }}
+        onOtherEmail={() => setSent(false)}
+      />
     )
   }
 
   return (
-    <AuthLayout>
-      <h1 className="text-2xl font-semibold text-gray-50">Esqueceu a senha?</h1>
-      <p className="mb-6 mt-1 text-sm text-gray-400">
-        Digite o e-mail da sua conta e enviaremos um link para criar uma nova senha.
-      </p>
-      <form className="flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
-        <Input
+    <AuthLayout
+      light={lampLevel('esqueci', email ? 1 : 0, error !== null)}
+      shake={shake}
+      note={AUTH_NOTES.esqueci}
+    >
+      <form className="auth-screen flex flex-1 flex-col gap-4.5" onSubmit={handleSubmit} noValidate>
+        <div className="-mt-2 -ml-2.5 flex min-h-10 items-center">
+          <Link
+            to="/login"
+            aria-label="Voltar para o login"
+            className="focus-ring grid size-10 place-items-center rounded-md text-interactive-normal hover:bg-fg/10 hover:text-interactive-hover sm:size-8"
+          >
+            <ArrowLeftIcon size={20} />
+          </Link>
+        </div>
+        <AuthTitle
+          before="Esqueceu a "
+          mark="senha"
+          after="?"
+          sub="Diz o e-mail da sua conta que a gente manda um link pra criar outra."
+        />
+        <AuthField
           label="E-mail"
+          name="email"
           type="email"
           autoComplete="email"
+          autoCapitalize="none"
+          spellCheck={false}
           value={email}
           error={fieldError}
-          onChange={(e) => setEmail(e.target.value)}
+          onChange={(e) => {
+            setEmail(e.target.value)
+            setFieldError(null)
+          }}
           autoFocus
         />
-        {error && (
-          <p className="rounded-lg border border-red-400/30 bg-red-500/15 px-3 py-2 text-sm text-red-300">
-            {error}
-          </p>
-        )}
-        <Button type="submit" className="w-full py-2.5" disabled={loading}>
-          {loading ? 'Enviando...' : 'Enviar link'}
-        </Button>
+        {error && <AuthBanner tone="error">{error}</AuthBanner>}
+        <div className="mt-auto flex flex-col gap-3 pt-1">
+          <Button type="submit" variant="lamp" size="lg" className="w-full" disabled={loading}>
+            {loading ? 'Mandando…' : 'Mandar link'}
+          </Button>
+          <Link to="/login" className={BACK_LINK}>
+            Lembrei, voltar pro login
+          </Link>
+        </div>
       </form>
-      <Link
-        to="/login"
-        className="mt-4 inline-block text-sm font-medium text-violet-400 hover:underline"
-      >
-        Voltar para o login
-      </Link>
     </AuthLayout>
   )
 }
+
+export { Sent as ForgotPasswordSent }
 
 export default ForgotPassword

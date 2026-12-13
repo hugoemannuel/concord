@@ -1,12 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { passwordStrength, validateRegister, validateReset, type RegisterValues } from './authForms'
+import {
+  passwordStrength,
+  strengthLabel,
+  validateRegister,
+  validateRegisterStep,
+  validateReset,
+  type RegisterValues
+} from './authForms'
 
 const valid: RegisterValues = {
   username: 'hugo_1',
   displayName: 'Hugo',
   email: 'hugo@exemplo.com',
   password: 'senha-forte-123',
-  confirm: 'senha-forte-123',
   birthday: { day: null, month: null, year: null }
 }
 
@@ -21,11 +27,10 @@ describe('validateRegister', () => {
       username: 'a@b',
       displayName: '  ',
       email: 'admin',
-      password: 'curta',
-      confirm: 'outra'
+      password: 'curta'
     })
     expect(Object.keys(errors).sort()).toEqual(
-      ['confirm', 'displayName', 'email', 'password', 'username'].sort()
+      ['displayName', 'email', 'password', 'username'].sort()
     )
   })
 
@@ -41,20 +46,14 @@ describe('validateRegister', () => {
 
   it('senha acima de 72 bytes é recusada', () => {
     const long = 'é'.repeat(37)
-    expect(validateRegister({ ...valid, password: long, confirm: long }).password).toMatch(/72/)
-  })
-
-  it('confirmação diferente marca só a confirmação', () => {
-    const errors = validateRegister({ ...valid, confirm: 'diferente-123' })
-    expect(Object.keys(errors)).toEqual(['confirm'])
+    expect(validateRegister({ ...valid, password: long }).password).toMatch(/72/)
   })
 })
 
 describe('validateReset', () => {
-  it('exige senha válida e confirmação igual', () => {
-    expect(validateReset('senha-forte-123', 'senha-forte-123')).toEqual({})
-    expect(validateReset('curta', 'curta').password).toBeDefined()
-    expect(validateReset('senha-forte-123', 'x').confirm).toBeDefined()
+  it('exige só uma senha válida (sem confirmação: o olho mostra a senha)', () => {
+    expect(validateReset('senha-forte-123')).toEqual({})
+    expect(validateReset('curta').password).toBeDefined()
   })
 })
 
@@ -63,5 +62,31 @@ describe('passwordStrength', () => {
     expect(passwordStrength('')).toBe(0)
     expect(passwordStrength('abc')).toBe(1)
     expect(passwordStrength('Senha-Forte-123!')).toBe(4)
+  })
+})
+
+describe('validateRegisterStep', () => {
+  it('passo 1 confere só o nome de exibição e o de usuário', () => {
+    const errors = validateRegisterStep(1, { ...valid, displayName: '', username: 'a', email: 'x' })
+    expect(Object.keys(errors).sort()).toEqual(['displayName', 'username'])
+  })
+
+  it('passo 2 confere só e-mail e senha', () => {
+    const errors = validateRegisterStep(2, { ...valid, username: 'a', email: 'x', password: '1' })
+    expect(Object.keys(errors).sort()).toEqual(['email', 'password'])
+  })
+
+  it('passo 3 confere só o aniversário (opcional, mas inteiro)', () => {
+    expect(validateRegisterStep(3, { ...valid, username: 'a' })).toEqual({})
+    const half = { day: 3, month: null, year: null }
+    expect(Object.keys(validateRegisterStep(3, { ...valid, birthday: half }))).toEqual(['birthday'])
+  })
+})
+
+describe('strengthLabel', () => {
+  it('dá nome a cada nível', () => {
+    expect(strengthLabel(0)).toBe('')
+    expect(strengthLabel(1)).toBe('Fraca')
+    expect(strengthLabel(4)).toBe('Forte')
   })
 })

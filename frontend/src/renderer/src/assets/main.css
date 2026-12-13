@@ -11,6 +11,8 @@
 @import './mobile.css';
 /* Foco por teclado: utilitários focus-ring e o anel padrão dos interativos. */
 @import './focus.css';
+/* Telas de conta: a "porta da Salinha", com as cores da landing. */
+@import './authNight.css';
 
 @theme {
   /* Vidro dos painéis: seguem o tema (no AMOLED ficam translúcidos sobre o brilho). */

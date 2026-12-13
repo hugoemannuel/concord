@@ -47,3 +47,45 @@ export const MIN_TOUCH = 44
 
 /** Largura máxima do conteúdo: telas de formulário centralizam acima disso (tablet). */
 export const MAX_CONTENT_WIDTH = 768
+
+/**
+ * Noite das telas de conta: o quarto da landing (site/landing/landing.css). Visual
+ * fixo de marca, igual ao desktop (frontend/.../assets/authNight.css).
+ */
+export const night = {
+  sky: '#0a0422',
+  bg: '#160a3d',
+  glow: '#2a1278',
+  room: '#2a0e85',
+  room2: '#4b22c9',
+  frame: '#9b6aff',
+  lilac: '#c9b2ff',
+  light: '#e6dbff',
+  ink: '#1d0a57',
+  shadow: '#07021a',
+  text: '#f3efff',
+  soft: '#c3b8e8',
+  muted: '#a99cd6',
+  faint: '#9488c8',
+  input: '#0d0530',
+  card: 'rgba(24, 11, 66, 0.97)',
+  line: 'rgba(201, 178, 255, 0.32)',
+  lineSoft: 'rgba(201, 178, 255, 0.18)',
+  surface: 'rgba(201, 178, 255, 0.1)',
+  mark: 'rgba(230, 219, 255, 0.24)',
+  shade: '#4a3a86',
+  bulbOff: '#3b2b7a',
+  danger: '#ffb3ae',
+  dangerLine: 'rgba(255, 143, 136, 0.5)',
+  dangerBg: 'rgba(255, 143, 136, 0.12)',
+  success: '#8fd6a4',
+  successLine: 'rgba(94, 180, 121, 0.5)',
+  successBg: 'rgba(94, 180, 121, 0.14)',
+  online: '#45a366'
+} as const
+
+/** Cores da barrinha de força da senha (1 fraca … 4 forte). */
+export const strengthColors = ['transparent', '#ff8f88', '#fcb529', '#c9b2ff', '#5eb479'] as const
+
+/** Letra de mão do bilhete (Caveat, carregada em app/(auth)/_layout.tsx; ADR 0094). */
+export const HAND_FONT = 'Caveat'

@@ -1,96 +1,116 @@
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import AuthLayout from '../components/AuthLayout'
+import { AuthBanner, AuthField, AuthTitle, PasswordStrength } from '../components/AuthParts'
 import Button from '../../../shared/ui/Button'
-import Input from '../../../shared/ui/Input'
 import { resetPassword } from '../api/auth'
-import { validateReset, type FieldErrors, type ResetField } from '../lib/authForms'
+import { passwordStrength, strengthLabel, validateReset } from '../lib/authForms'
 import { emailActionErrorMessage } from '../lib/loginError'
+import { AUTH_NOTES, lampLevel } from '../lib/authScene'
+import { useShake } from '../hooks/useAuthScene'
+
+const NEW_LINK = 'font-semibold text-link underline underline-offset-3'
+
+/** Link sem token: pede outro. */
+function InvalidLink(): React.JSX.Element {
+  return (
+    <AuthLayout light={lampLevel('nova', 0, true)} note={AUTH_NOTES.esqueci}>
+      <div className="auth-screen flex flex-col gap-4">
+        <AuthTitle
+          before="Esse link não "
+          mark="vale"
+          after=" mais"
+          sub="Peça um novo link para criar a senha."
+        />
+        <Link
+          to="/forgot-password"
+          className="btn-lamp focus-ring flex min-h-11 items-center justify-center text-ds-md"
+        >
+          Pedir novo link
+        </Link>
+      </div>
+    </AuthLayout>
+  )
+}
 
 function ResetPassword(): React.JSX.Element {
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const token = params.get('token') ?? ''
+  const { shake, trigger } = useShake()
 
   const [password, setPassword] = useState('')
-  const [confirm, setConfirm] = useState('')
-  const [errors, setErrors] = useState<FieldErrors<ResetField>>({})
+  const [fieldError, setFieldError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
-  const handleSubmit = async (e: React.FormEvent): Promise<void> => {
-    e.preventDefault()
-    setError(null)
-    const found = validateReset(password, confirm)
-    setErrors(found)
-    if (Object.keys(found).length > 0) return
-
-    setLoading(true)
+  const save = async (): Promise<void> => {
     try {
       await resetPassword(token, password)
       navigate('/login', {
         replace: true,
-        state: { notice: 'Senha atualizada! Entre com a nova senha.' }
+        state: { notice: 'Senha trocada! Agora é só entrar com a nova.' }
       })
     } catch (err) {
       setError(emailActionErrorMessage(err))
-    } finally {
-      setLoading(false)
+      trigger()
     }
   }
 
-  if (!token) {
-    return (
-      <AuthLayout>
-        <h1 className="text-2xl font-semibold text-gray-50">Link inválido</h1>
-        <p className="mt-3 text-sm text-gray-300">Peça um novo link para redefinir a senha.</p>
-        <Link
-          to="/forgot-password"
-          className="mt-6 inline-block text-sm font-medium text-violet-400 hover:underline"
-        >
-          Pedir novo link
-        </Link>
-      </AuthLayout>
-    )
+  const handleSubmit = async (e: React.FormEvent): Promise<void> => {
+    e.preventDefault()
+    setError(null)
+    const invalid = validateReset(password).password ?? null
+    setFieldError(invalid)
+    if (invalid) return trigger()
+    setLoading(true)
+    await save()
+    setLoading(false)
   }
 
+  if (!token) return <InvalidLink />
+
+  const level = passwordStrength(password)
   return (
-    <AuthLayout>
-      <h1 className="text-2xl font-semibold text-gray-50">Criar nova senha</h1>
-      <p className="mb-6 mt-1 text-sm text-gray-400">
-        Você será desconectado dos outros dispositivos ao trocar a senha.
-      </p>
-      <form className="flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
-        <Input
-          label="Nova senha"
+    <AuthLayout
+      light={lampLevel('nova', level / 4, error !== null)}
+      shake={shake}
+      note={AUTH_NOTES.nova}
+    >
+      <form className="auth-screen flex flex-1 flex-col gap-4.5" onSubmit={handleSubmit} noValidate>
+        <AuthTitle
+          before="Crie uma senha "
+          mark="nova"
+          sub="Ao salvar, a gente desconecta seus outros aparelhos."
+        />
+        <AuthField
+          label="Senha nova"
+          name="new-password"
           type="password"
           reveal
           autoComplete="new-password"
           value={password}
-          error={errors.password}
-          onChange={(e) => setPassword(e.target.value)}
+          error={fieldError}
+          below={<PasswordStrength level={level} label={strengthLabel(level)} />}
+          onChange={(e) => {
+            setPassword(e.target.value)
+            setFieldError(null)
+          }}
           autoFocus
         />
-        <Input
-          label="Confirmar nova senha"
-          type="password"
-          reveal
-          autoComplete="new-password"
-          value={confirm}
-          error={errors.confirm}
-          onChange={(e) => setConfirm(e.target.value)}
-        />
         {error && (
-          <p className="rounded-lg border border-red-400/30 bg-red-500/15 px-3 py-2 text-sm text-red-300">
+          <AuthBanner tone="error">
             {error}{' '}
-            <Link to="/forgot-password" className="font-medium underline">
+            <Link to="/forgot-password" className={NEW_LINK}>
               Pedir novo link
             </Link>
-          </p>
+          </AuthBanner>
         )}
-        <Button type="submit" className="w-full py-2.5" disabled={loading}>
-          {loading ? 'Salvando...' : 'Redefinir senha'}
-        </Button>
+        <div className="mt-auto pt-1">
+          <Button type="submit" variant="lamp" size="lg" className="w-full" disabled={loading}>
+            {loading ? 'Salvando…' : 'Salvar senha nova'}
+          </Button>
+        </div>
       </form>
     </AuthLayout>
   )

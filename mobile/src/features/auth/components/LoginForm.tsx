@@ -1,16 +1,17 @@
 import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { Banner } from '../../../shared/ui/Banner'
-import { Button } from '../../../shared/ui/Button'
-import { Input } from '../../../shared/ui/Input'
-import { TextLink } from '../../../shared/ui/TextLink'
-import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
+import { night } from '../../../shared/theme/tokens'
 import { authDeps } from '../lib/authDeps'
 import { hasFieldErrors, loginFieldErrors, runLogin, type AuthDeps, type LoginFieldErrors } from '../lib/authFlow'
+import { AUTH_NOTES, filledFraction, lampLevel } from '../lib/authScene'
 import { buildLoginInput } from '../lib/loginIdentifier'
 import { useAuthStore } from '../store/authStore'
+import { useFlicker, useShake } from '../hooks/useAuthScene'
+import { AuthShell } from './AuthShell'
+import { NightButton, NightField } from './NightControls'
+import { NightBanner, NightTitle } from './NightParts'
 
-const INVALID_LOGIN = 'Login ou senha inválidos.'
+const INVALID_LOGIN = 'E-mail, usuário ou senha não conferem. Confira e tente de novo.'
 const NO_ERRORS: LoginFieldErrors = { identifier: null, password: null }
 
 interface LoginFormProps {
@@ -19,11 +20,24 @@ interface LoginFormProps {
   onForgotPassword: () => void
 }
 
+/** A luz pisca entre a resposta do servidor e a entrada no app. */
+const withFlicker = (deps: AuthDeps, flicker: () => Promise<void>): AuthDeps => ({
+  ...deps,
+  login: async (input) => {
+    const tokens = await deps.login(input)
+    await flicker()
+    return tokens
+  }
+})
+
 export function LoginForm({ deps = authDeps, onRegister, onForgotPassword }: LoginFormProps) {
   const notice = useAuthStore((s) => s.notice)
+  const { flicker, play } = useFlicker()
+  const { shake, trigger } = useShake()
   const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
   const [errors, setErrors] = useState<LoginFieldErrors>(NO_ERRORS)
+  const [invalid, setInvalid] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
@@ -31,52 +45,60 @@ export function LoginForm({ deps = authDeps, onRegister, onForgotPassword }: Log
     const fieldErrors = loginFieldErrors(identifier, password)
     setErrors(fieldErrors)
     setFailure(null)
-    if (hasFieldErrors(fieldErrors)) return
+    setInvalid(false)
+    if (hasFieldErrors(fieldErrors)) return trigger()
     setLoading(true)
-    const outcome = await runLogin(deps, buildLoginInput(identifier, password))
+    const outcome = await runLogin(withFlicker(deps, play), buildLoginInput(identifier, password))
     setLoading(false)
-    if (outcome.kind === 'invalid') setErrors({ identifier: INVALID_LOGIN, password: INVALID_LOGIN })
-    else if (outcome.kind === 'error') setFailure(outcome.message)
+    if (outcome.kind === 'ok') return
+    setInvalid(outcome.kind === 'invalid')
+    setFailure(outcome.kind === 'invalid' ? INVALID_LOGIN : outcome.message)
+    trigger()
   }
 
+  const light = flicker ?? lampLevel('login', filledFraction([identifier, password]), failure !== null)
+
   return (
-    <View style={styles.form}>
-      <View>
-        <Text style={styles.title}>Boas-vindas de volta!</Text>
-        <Text style={styles.subtitle}>Que bom te ver de novo na Salinha.</Text>
-      </View>
-      {notice ? <Banner tone="info" message={notice} /> : null}
-      <Input
+    <AuthShell light={light} shake={shake} note={AUTH_NOTES.login}>
+      <NightTitle before="Entrar na " mark="Salinha" sub="Com seu e-mail ou nome de usuário." />
+      {notice ? <NightBanner tone="success" message={notice} /> : null}
+      <NightField
         label="E-mail ou nome de usuário"
         value={identifier}
         onChangeText={setIdentifier}
         error={errors.identifier}
+        invalid={invalid}
         autoCapitalize="none"
         autoComplete="username"
         autoCorrect={false}
       />
-      <Input
+      <NightField
         label="Senha"
         value={password}
         onChangeText={setPassword}
         error={errors.password}
-        secureTextEntry
+        invalid={invalid}
+        reveal
         autoComplete="current-password"
       />
-      <TextLink title="Esqueceu a senha?" onPress={onForgotPassword} />
-      {failure ? <Banner message={failure} /> : null}
-      <Button title="Entrar" onPress={submit} loading={loading} />
-      <View style={styles.footer}>
-        <Text style={styles.subtitle}>Precisando de uma conta?</Text>
-        <TextLink title="Registre-se" onPress={onRegister} />
+      <View style={styles.forgot}>
+        <NightButton kind="quiet" title="Esqueci a senha" onPress={onForgotPassword} />
       </View>
-    </View>
+      {failure ? <NightBanner tone="error" message={failure} /> : null}
+      <NightButton title="Entrar" onPress={submit} loading={loading} />
+      <View style={styles.divider}>
+        <View style={styles.line} />
+        <Text style={styles.dividerText}>Primeira vez aqui?</Text>
+        <View style={styles.line} />
+      </View>
+      <NightButton kind="outline" title="Criar conta" onPress={onRegister} />
+    </AuthShell>
   )
 }
 
 const styles = StyleSheet.create({
-  form: { gap: spacing.lg },
-  title: { color: colors.textStrong, fontSize: fontSize.xl, fontWeight: '600' },
-  subtitle: { color: colors.textMuted, fontSize: fontSize.sm, marginTop: spacing.xs },
-  footer: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm }
+  forgot: { alignItems: 'flex-end', marginTop: -12 },
+  divider: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  line: { flex: 1, height: 1, backgroundColor: night.lineSoft },
+  dividerText: { color: night.muted, fontSize: 14 }
 })

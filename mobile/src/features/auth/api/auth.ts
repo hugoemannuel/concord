@@ -19,6 +19,10 @@ export interface RegisterInput {
   display_name: string
   email: string
   password: string
+  /** Aniversário opcional (dia, mês e ano). */
+  birthday_day?: number
+  birthday_month?: number
+  birthday_year?: number
 }
 
 const post = (body: unknown): RequestInit => ({ method: 'POST', body: JSON.stringify(body) })

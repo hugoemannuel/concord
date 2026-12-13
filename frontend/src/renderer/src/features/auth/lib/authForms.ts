@@ -12,8 +12,7 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export const MIN_PASSWORD_LENGTH = 8
 
-export type RegisterField =
-  'username' | 'displayName' | 'email' | 'password' | 'confirm' | 'birthday'
+export type RegisterField = 'username' | 'displayName' | 'email' | 'password' | 'birthday'
 
 export type FieldErrors<K extends string> = Partial<Record<K, string>>
 
@@ -22,7 +21,6 @@ export interface RegisterValues {
   displayName: string
   email: string
   password: string
-  confirm: string
   birthday: BirthdayValue
 }
 
@@ -52,36 +50,58 @@ export function passwordError(value: string): string | null {
   return null
 }
 
-export function confirmError(password: string, confirm: string): string | null {
-  return password === confirm ? null : 'As senhas não conferem.'
+type FieldCheck = [RegisterField, (v: RegisterValues) => string | null]
+
+/** As verificações de cada passo do cadastro, na ordem da tela. */
+const REGISTER_STEPS: Record<1 | 2 | 3, FieldCheck[]> = {
+  1: [
+    ['displayName', (v) => displayNameError(v.displayName)],
+    ['username', (v) => usernameError(v.username)]
+  ],
+  2: [
+    ['email', (v) => emailError(v.email)],
+    ['password', (v) => passwordError(v.password)]
+  ],
+  3: [['birthday', (v) => birthdayError(v.birthday)]]
 }
 
-export function validateRegister(v: RegisterValues): FieldErrors<RegisterField> {
+function runChecks(checks: FieldCheck[], v: RegisterValues): FieldErrors<RegisterField> {
   const errors: FieldErrors<RegisterField> = {}
-  const set = (field: RegisterField, message: string | null): void => {
+  for (const [field, check] of checks) {
+    const message = check(v)
     if (message) errors[field] = message
   }
-  set('username', usernameError(v.username))
-  set('displayName', displayNameError(v.displayName))
-  set('email', emailError(v.email))
-  set('password', passwordError(v.password))
-  set('confirm', confirmError(v.password, v.confirm))
-  set('birthday', birthdayError(v.birthday))
   return errors
 }
 
-export type ResetField = 'password' | 'confirm'
+/** Erros de um passo do cadastro (1: você, 2: acesso, 3: aniversário). */
+export function validateRegisterStep(
+  step: 1 | 2 | 3,
+  v: RegisterValues
+): FieldErrors<RegisterField> {
+  return runChecks(REGISTER_STEPS[step], v)
+}
 
-export function validateReset(password: string, confirm: string): FieldErrors<ResetField> {
-  const errors: FieldErrors<ResetField> = {}
+/** Todos os campos do cadastro de uma vez. */
+export function validateRegister(v: RegisterValues): FieldErrors<RegisterField> {
+  return runChecks([...REGISTER_STEPS[1], ...REGISTER_STEPS[2], ...REGISTER_STEPS[3]], v)
+}
+
+export type ResetField = 'password'
+
+/** Senha nova: um campo só (o olho de mostrar a senha substitui a confirmação). */
+export function validateReset(password: string): FieldErrors<ResetField> {
   const p = passwordError(password)
-  if (p) errors.password = p
-  const c = confirmError(password, confirm)
-  if (c) errors.confirm = c
-  return errors
+  return p ? { password: p } : {}
 }
 
-/** Força da senha de 0 a 4, só para a barrinha do cadastro (não bloqueia nada). */
+const STRENGTH_LABELS = ['', 'Fraca', 'Razoável', 'Boa', 'Forte']
+
+/** Nome do nível de força (0 = vazia, sem rótulo). */
+export function strengthLabel(level: number): string {
+  return STRENGTH_LABELS[level] ?? ''
+}
+
 export function passwordStrength(password: string): 0 | 1 | 2 | 3 | 4 {
   if (!password) return 0
   let score = 0

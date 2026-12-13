@@ -47,13 +47,13 @@ describe('LoginForm', () => {
     expect(d.login).toHaveBeenCalledWith({ login: 'ana', email: 'ana', password: 'segredo' })
   })
 
-  it('401: "Login ou senha inválidos." nos dois campos', async () => {
+  it('401: um aviso só, sem dizer qual dos dois está errado', async () => {
     const d = deps({ login: jest.fn().mockRejectedValue(httpError(401)) })
     await render(<LoginForm deps={d} onRegister={() => {}} onForgotPassword={() => {}} />)
     await type('E-mail ou nome de usuário', 'ana')
     await type('Senha', 'errada')
     await press('Entrar')
-    expect(await screen.findAllByText('Login ou senha inválidos.')).toHaveLength(2)
+    expect(await screen.findByText('E-mail, usuário ou senha não conferem. Confira e tente de novo.')).toBeOnTheScreen()
   })
 
   it('durante o envio o botão fica desativado', async () => {
@@ -79,59 +79,86 @@ describe('LoginForm', () => {
     const onRegister = jest.fn()
     const onForgotPassword = jest.fn()
     await render(<LoginForm deps={deps()} onRegister={onRegister} onForgotPassword={onForgotPassword} />)
-    await fireEvent.press(screen.getByRole('link', { name: 'Registre-se' }))
-    await fireEvent.press(screen.getByRole('link', { name: 'Esqueceu a senha?' }))
+    await press('Criar conta')
+    await press('Esqueci a senha')
     expect(onRegister).toHaveBeenCalled()
     expect(onForgotPassword).toHaveBeenCalled()
   })
 })
 
 describe('RegisterForm', () => {
-  async function fill() {
-    await type('E-mail', 'a@b.co')
+  async function step1() {
     await type('Nome de exibição', 'Ana')
     await type('Nome de usuário', 'ana_1')
+    await press('Continuar')
+  }
+  async function step2() {
+    await type('E-mail', 'a@b.co')
     await type('Senha', 'senha-forte-123')
-    await type('Confirmar senha', 'senha-forte-123')
+    await press('Continuar')
   }
 
-  it('campos inválidos: erros por campo e nada é enviado', async () => {
-    const d = deps()
-    await render(<RegisterForm deps={d} onLogin={() => {}} />)
-    await press('Continuar')
-    expect(screen.getByText('Informe um e-mail válido.')).toBeOnTheScreen()
-    expect(screen.getByText('Informe seu nome de exibição.')).toBeOnTheScreen()
-    expect(d.register).not.toHaveBeenCalled()
-  })
-
-  it('senhas diferentes: "As senhas não conferem."', async () => {
+  it('passo 1 vazio: erros por campo, não avança', async () => {
     await render(<RegisterForm deps={deps()} onLogin={() => {}} />)
-    await fill()
-    await type('Confirmar senha', 'outra-coisa-123')
     await press('Continuar')
-    expect(screen.getByText('As senhas não conferem.')).toBeOnTheScreen()
+    expect(screen.getByText('Informe seu nome de exibição.')).toBeOnTheScreen()
+    expect(screen.queryByLabelText('E-mail')).toBeNull()
   })
 
-  it('preenchido: cria a conta e entra', async () => {
+  it('a prévia do chat mostra o nome enquanto digita', async () => {
+    await render(<RegisterForm deps={deps()} onLogin={() => {}} />)
+    await type('Nome de exibição', 'Ana')
+    expect(screen.getByText('Assim você aparece no chat')).toBeOnTheScreen()
+    expect(screen.getByText(/Ana/)).toBeOnTheScreen()
+  })
+
+  it('três passos, sem "confirmar senha"; cria a conta e só entra em "Abrir a Salinha"', async () => {
     const d = deps()
     await render(<RegisterForm deps={d} onLogin={() => {}} />)
-    await fill()
-    await press('Continuar')
-    await waitFor(() => expect(d.signIn).toHaveBeenCalled())
+    await step1()
+    expect(screen.queryByLabelText('Confirmar senha')).toBeNull()
+    await step2()
+    await press('Pular e criar sem aniversário')
+    expect(await screen.findByText('Falta confirmar seu e-mail')).toBeOnTheScreen()
     expect(d.register).toHaveBeenCalledWith({
       username: 'ana_1',
       display_name: 'Ana',
       email: 'a@b.co',
       password: 'senha-forte-123'
     })
+    expect(d.signIn).not.toHaveBeenCalled()
+    await press('Abrir a Salinha')
+    await waitFor(() => expect(d.signIn).toHaveBeenCalled())
   })
 
-  it('409: nome de usuário ou e-mail já em uso', async () => {
+  it('voltar: do passo 2 ao 1; do passo 1 ao login', async () => {
+    const onLogin = jest.fn()
+    await render(<RegisterForm deps={deps()} onLogin={onLogin} />)
+    await step1()
+    await press('Voltar')
+    expect(screen.getByLabelText('Nome de exibição')).toBeOnTheScreen()
+    await press('Voltar pro login')
+    expect(onLogin).toHaveBeenCalled()
+  })
+
+  it('409: volta ao passo 1 com o aviso de em uso', async () => {
     const d = deps({ register: jest.fn().mockRejectedValue(httpError(409)) })
     await render(<RegisterForm deps={d} onLogin={() => {}} />)
-    await fill()
-    await press('Continuar')
-    expect(await screen.findByText('Nome de usuário ou e-mail já em uso.')).toBeOnTheScreen()
+    await step1()
+    await step2()
+    await press('Criar conta')
+    expect(await screen.findAllByText('Nome de usuário ou e-mail já em uso.')).toHaveLength(1)
+    expect(screen.getByLabelText('Nome de usuário')).toBeOnTheScreen()
+  })
+
+  it('erro do servidor: aviso na folha, fica no passo 3', async () => {
+    const d = deps({ register: jest.fn().mockRejectedValue(httpError(500)) })
+    await render(<RegisterForm deps={d} onLogin={() => {}} />)
+    await step1()
+    await step2()
+    await press('Criar conta')
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Criar conta' })).toBeEnabled())
+    expect(screen.getByLabelText('Mês do aniversário')).toBeOnTheScreen()
   })
 })
 
@@ -140,17 +167,28 @@ describe('ForgotPasswordForm', () => {
     const d = deps()
     await render(<ForgotPasswordForm deps={d} onBack={() => {}} />)
     await type('E-mail', 'nao-e-email')
-    await press('Enviar link')
+    await press('Mandar link')
     expect(screen.getByText('Informe um e-mail válido.')).toBeOnTheScreen()
     expect(d.forgotPassword).not.toHaveBeenCalled()
   })
 
-  it('enviado: mostra "Confira seu e-mail"', async () => {
+  it('enviado: "Olha seu e-mail", reenviar travado e "usar outro e-mail"', async () => {
     const d = deps()
     await render(<ForgotPasswordForm deps={d} onBack={() => {}} />)
     await type('E-mail', 'a@b.co')
-    await press('Enviar link')
-    expect(await screen.findByText('Confira seu e-mail')).toBeOnTheScreen()
+    await press('Mandar link')
+    expect(await screen.findByText('Reenviar em 0:45')).toBeOnTheScreen()
+    expect(screen.getByRole('button', { name: 'Reenviar em 0:45' })).toBeDisabled()
     expect(d.forgotPassword).toHaveBeenCalledWith('a@b.co')
+    await press('Usar outro e-mail')
+    expect(screen.getByLabelText('E-mail')).toBeOnTheScreen()
+  })
+
+  it('erro ao mandar: aviso na folha', async () => {
+    const d = deps({ forgotPassword: jest.fn().mockRejectedValue(httpError(429)) })
+    await render(<ForgotPasswordForm deps={d} onBack={() => {}} />)
+    await type('E-mail', 'a@b.co')
+    await press('Mandar link')
+    expect(await screen.findByText('Muitas tentativas. Espere um pouco e tente de novo.')).toBeOnTheScreen()
   })
 })
