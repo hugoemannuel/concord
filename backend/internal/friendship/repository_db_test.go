@@ -15,7 +15,7 @@ import (
 const (
 	faixaURL   = "https://ex.com/faixa.png"
 	molduraID  = "fumaca_neon"
-	molduraURL = "/api/decorations/a_fumaca_neon?v=4"
+	molduraURL = "/api/decorations/a_fumaca_neon?v=5"
 )
 
 func lookOK(look cosmetics.Look) bool {

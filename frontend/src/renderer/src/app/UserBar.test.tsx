@@ -16,7 +16,7 @@ const userState = vi.hoisted(() => ({
     display_name: 'Ana',
     email: 'a@x.com',
     status: 'online' as const,
-    avatar_decoration_url: '/api/decorations/a_fumaca_neon?v=4',
+    avatar_decoration_url: '/api/decorations/a_fumaca_neon?v=5',
     created_at: '',
     updated_at: ''
   }
@@ -70,7 +70,7 @@ describe('UserBar', () => {
     const html = renderToStaticMarkup(<UserBar />)
     expect(html).toContain('data-animate="hover"')
     expect(html).toContain('data-speaking="false"')
-    expect(html).toContain('data-decoration="/api/decorations/a_fumaca_neon?v=4"')
+    expect(html).toContain('data-decoration="/api/decorations/a_fumaca_neon?v=5"')
     expect(html).not.toContain('Silenciar Microfone')
     expect(html).toContain('Configurações do usuário')
   })

@@ -86,10 +86,10 @@ func TestCosmeticsDB(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if val(u.AvatarDecorationID) != "fumaca_neon" || val(u.AvatarDecorationURL) != "/api/decorations/a_fumaca_neon?v=4" {
+	if val(u.AvatarDecorationID) != "fumaca_neon" || val(u.AvatarDecorationURL) != "/api/decorations/a_fumaca_neon?v=5" {
 		t.Errorf("moldura %s (%s)", val(u.AvatarDecorationID), val(u.AvatarDecorationURL))
 	}
-	if p := u.Public("online"); val(p.AvatarDecorationURL) != "/api/decorations/a_fumaca_neon?v=4" {
+	if p := u.Public("online"); val(p.AvatarDecorationURL) != "/api/decorations/a_fumaca_neon?v=5" {
 		t.Errorf("perfil público sem a moldura")
 	}
 }

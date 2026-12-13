@@ -278,6 +278,11 @@ export const DECORATION_PRESETS: readonly DecorationPreset[] = [
   p('guts_marca', 'Espadachim Negro', 'lendas_anime', true, 'Armadura Berserker segmentada com Marca do Sacrifício rubra e Dragonslayer.', ['guts', 'berserk', 'espada', 'marca', 'anime']),
   p('edward_alquimista', 'Alquimista de Aço', 'lendas_anime', true, 'Casaco vermelho, Automail prateado, cruz Flamel e relógio federal.', ['edward', 'fma', 'alquimista', 'automail', 'anime']),
   p('saitama_heroi', 'Herói da Capa', 'lendas_anime', true, 'Traje amarelo com capa branca esvoaçante e luvas vermelhas de combate.', ['saitama', 'onepunch', 'heroi', 'capa', 'anime']),
+  p('pokemon_charizard', 'Charizard', 'lendas_anime', true, 'Asas dracônicas turquesa, chifres e cauda flamejante em chamas vivas.', ['pokemon', 'charizard', 'fogo', 'dragao', 'anime']),
+  p('pokemon_squirtle', 'Squirtle', 'lendas_anime', true, 'Óculos do Esquadrão Squirtle, casco clássico, cauda espiral e jatos d\'água.', ['pokemon', 'squirtle', 'agua', 'oculos', 'anime']),
+  p('pokemon_bulbasaur', 'Bulbasaur', 'lendas_anime', true, 'Bulbo verde no topo, chicotes de vinha entrelaçados e folhas navalha.', ['pokemon', 'bulbasaur', 'bubasauro', 'planta', 'folha', 'anime']),
+  p('pokemon_gengar', 'Gengar', 'lendas_anime', true, 'Espinhos sombrios, olhos rubi, sorriso travesso e Bolas Sombrias violetas.', ['pokemon', 'gengar', 'fantasma', 'sombrio', 'roxo', 'anime']),
+  p('pokemon_eevee', 'Eevee', 'lendas_anime', true, 'Orelhas de raposa caramelo, juba creme felpuda, cauda e brilhos elementais.', ['pokemon', 'eevee', 'raposa', 'fofo', 'anime']),
 
   // 12. Cultura Japonesa (12)
   p('portal_torii', 'Portal Torii', 'cultura_japonesa', true, 'Portal tradicional vermelho coroando o perfil com flores de sakura.', ['torii', 'japao', 'templo', 'sakura']),
