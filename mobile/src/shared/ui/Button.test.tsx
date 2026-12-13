@@ -24,4 +24,16 @@ describe('Button', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Entrar' }))
     expect(onPress).not.toHaveBeenCalled()
   })
+
+  it('contrast: ação principal clara, com texto escuro (sem a cor da marca)', async () => {
+    await render(<Button title="Pedir" onPress={() => {}} variant="contrast" />)
+    expect(screen.getByRole('button', { name: 'Pedir' })).toHaveStyle({ backgroundColor: '#fbfbfb' })
+    expect(screen.getByText('Pedir')).toHaveStyle({ color: '#121214' })
+  })
+
+  it('label: nome para o leitor de tela diferente do texto visível', async () => {
+    await render(<Button title="Aceitar" label="Aceitar Bia" onPress={() => {}} />)
+    expect(screen.getByRole('button', { name: 'Aceitar Bia' })).toBeOnTheScreen()
+    expect(screen.getByText('Aceitar')).toBeOnTheScreen()
+  })
 })

@@ -4,8 +4,10 @@ import { useRankingStore } from '../store/rankingStore'
 import { useServerRankingStore } from '../store/serverRankingStore'
 import { RankingScreen } from './RankingScreen'
 
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
 jest.mock('../api/ranking', () => ({ fetchRanking: jest.fn() }))
 jest.mock('../api/serverRanking', () => ({ fetchServerRanking: jest.fn() }))
+jest.mock('../../joinrequests/api/joinRequests', () => ({ fetchJoinStatus: jest.fn().mockResolvedValue({ state: 'none' }) }))
 
 const entry = (position: number, over: Partial<ServerRankingEntry> = {}): ServerRankingEntry => ({
   position,
@@ -68,11 +70,31 @@ describe('RankingScreen: aba Servidores', () => {
     seedServers({ entries: [], mine: [] })
     const { unmount } = await render(<RankingScreen {...props} initialTab="servidores" />)
     expect(screen.getByText('Nenhum servidor no rank ainda.')).toBeOnTheScreen()
-    unmount()
+    await unmount()
     const fetch = seedServers(null, { error: 'Não foi possível carregar o rank de servidores.' })
     await render(<RankingScreen {...props} initialTab="servidores" />)
     expect(screen.getByText('Não foi possível carregar o rank de servidores.')).toBeOnTheScreen()
     await fireEvent.press(screen.getByText('Tentar de novo'))
     expect(fetch).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('RankingScreen: pedir para entrar', () => {
+  const props = { onBack: jest.fn(), onOpenProfile: jest.fn() }
+
+  it('tocar num servidor visível abre a folha; oculto e meu não são tocáveis', async () => {
+    seedServers({
+      entries: [1, 2, 3].map((p) => entry(p)).concat([
+        entry(4),
+        entry(5, { hidden: true, server_id: '', name: '' }),
+        entry(6, { is_member: true })
+      ]),
+      mine: []
+    })
+    await render(<RankingScreen {...props} initialTab="servidores" />)
+    expect(screen.queryByRole('button', { name: 'Servidor 6, 6º lugar' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /5º lugar/ })).toBeNull()
+    await fireEvent.press(screen.getByRole('button', { name: 'Servidor 4, 4º lugar' }))
+    expect(await screen.findByText('4º no rank · Nível 16 · 12 membros')).toBeOnTheScreen()
   })
 })

@@ -10,7 +10,7 @@ import (
 func (r *Repository) DeleteExpired(ctx context.Context, now time.Time, limit int) ([]ExpiredMessage, error) {
 	rows, err := r.db.Query(ctx, `
 		WITH due AS (
-			SELECT id, conversation_id, channel_id FROM messages
+			SELECT id, conversation_id, channel_id, expires_at FROM messages
 			WHERE expires_at IS NOT NULL AND expires_at <= $1
 			ORDER BY expires_at
 			LIMIT $2
@@ -20,10 +20,11 @@ func (r *Repository) DeleteExpired(ctx context.Context, now time.Time, limit int
 			GROUP BY a.message_id
 		), gone AS (
 			DELETE FROM messages m USING due WHERE m.id = due.id
-			RETURNING m.id, due.conversation_id, due.channel_id
+			RETURNING m.id, due.conversation_id, due.channel_id, due.expires_at = $3 AS purged
 		)
-		SELECT gone.id::text, COALESCE(gone.conversation_id::text, ''), COALESCE(gone.channel_id::text, ''), COALESCE(atts.ids, '{}')
-		FROM gone LEFT JOIN atts ON atts.message_id = gone.id`, now, limit)
+		SELECT gone.id::text, COALESCE(gone.conversation_id::text, ''), COALESCE(gone.channel_id::text, ''), COALESCE(atts.ids, '{}'), gone.purged
+		FROM gone LEFT JOIN atts ON atts.message_id = gone.id
+		ORDER BY gone.purged DESC`, now, limit, PurgeMark)
 	if err != nil {
 		return nil, err
 	}
@@ -31,7 +32,7 @@ func (r *Repository) DeleteExpired(ctx context.Context, now time.Time, limit int
 	var out []ExpiredMessage
 	for rows.Next() {
 		var m ExpiredMessage
-		if err := rows.Scan(&m.ID, &m.ConversationID, &m.ChannelID, &m.AttachmentIDs); err != nil {
+		if err := rows.Scan(&m.ID, &m.ConversationID, &m.ChannelID, &m.AttachmentIDs, &m.Purged); err != nil {
 			return nil, err
 		}
 		out = append(out, m)

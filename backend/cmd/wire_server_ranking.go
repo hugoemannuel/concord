@@ -10,12 +10,14 @@ import (
 // e ícone. Só lê o nível do servidor (server_levels); não mexe no serverlevel.
 func (a *app) wireServerRanking() {
 	repository := serverranking.NewRepository(a.db)
+	ranking := serverranking.NewService(repository)
 	handler := serverranking.NewHandler(
-		serverranking.NewService(repository),
+		ranking,
 		serverranking.NewVisibility(repository, a.audit),
 		a.permissionService,
 	)
 	a.route(func(_ *gin.Engine, api *gin.RouterGroup) {
 		serverranking.Routes(api, handler, a.authMiddleware)
 	})
+	a.wireJoinRequests(ranking)
 }

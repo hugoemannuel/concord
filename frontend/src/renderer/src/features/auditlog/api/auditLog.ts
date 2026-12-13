@@ -42,6 +42,7 @@ export type AuditAction =
   | 'message.delete'
   | 'message.pin'
   | 'message.unpin'
+  | 'message.purge'
   | 'emoji.create'
   | 'emoji.update'
   | 'emoji.delete'

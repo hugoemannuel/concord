@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { AnnouncementHost } from '../../src/features/announcements/components/AnnouncementHost'
 import { ApoioGate } from '../../src/features/apoio/components/ApoioGate'
 import { AppUpdateBanner } from '../../src/features/appUpdate/components/AppUpdateBanner'
+import { JoinRequestsSync } from '../../src/features/joinrequests/components/JoinRequestsSync'
 import { BadgesModal } from '../../src/features/levels/components/BadgesModal'
 import { BoostBanner } from '../../src/features/levels/components/BoostBanner'
 import { LevelSceneOverlay } from '../../src/features/levels/components/LevelSceneOverlay'
@@ -30,6 +31,8 @@ export default function AppLayout() {
       <ApoioGate />
       {/* Novidades que abrem uma vez por aparelho (ADR 0092). */}
       <AnnouncementHost />
+      {/* Pedidos de entrada em servidor do rank: lista da administração e aviso de aceito (#783). */}
+      <JoinRequestsSync />
       <ToastHost />
     </View>
   )

@@ -65,7 +65,7 @@ describe('CosmeticsModal', () => {
   it('prévia com GIF: Parada e Animando, a segunda forçando a animação', () => {
     const html = render({
       nameplate_url: '/api/profile-media/a_n',
-      avatar_decoration_url: '/api/decorations/anel_dourado?v=4'
+      avatar_decoration_url: '/api/decorations/anel_dourado?v=5'
     })
     expect(html).toContain('Parada')
     expect(html).toContain('Animando')

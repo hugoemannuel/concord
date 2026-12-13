@@ -9,7 +9,7 @@ import (
 const DecorationNone = "none"
 
 // DecorationVersion entra na query (?v=...) das URLs imutáveis dos presets.
-const DecorationVersion = "4"
+const DecorationVersion = "5"
 
 // Preset descreve uma moldura pré-definida do catálogo fechado.
 type Preset struct {
@@ -17,7 +17,7 @@ type Preset struct {
 	Animated bool
 }
 
-// Presets lista todas as 242 molduras oficiais do catálogo (203 animadas + 39
+// Presets lista todas as 247 molduras oficiais do catálogo (208 animadas + 39
 // estáticas). O frontend confere esta lista 1:1 em decorationCatalog.test.ts.
 var Presets = []Preset{
 	// 1. Energia & Aura (21)
@@ -243,6 +243,11 @@ var Presets = []Preset{
 	{ID: "guts_marca", Animated: true},
 	{ID: "edward_alquimista", Animated: true},
 	{ID: "saitama_heroi", Animated: true},
+	{ID: "pokemon_charizard", Animated: true},
+	{ID: "pokemon_squirtle", Animated: true},
+	{ID: "pokemon_bulbasaur", Animated: true},
+	{ID: "pokemon_gengar", Animated: true},
+	{ID: "pokemon_eevee", Animated: true},
 
 	// 12. Cultura Japonesa (12)
 	{ID: "portal_torii", Animated: true},

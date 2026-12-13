@@ -156,3 +156,16 @@ describe('catálogo de ações', () => {
     expect(actionInfo('role.update').tone).toBe('update')
   })
 })
+
+describe('limpeza de mensagens em lote', () => {
+  it('mostra a quantidade, no plural e no singular', () => {
+    expect(text({ action: 'message.purge', changes: [{ field: 'count', after: 4500 }] })).toBe(
+      '@Fulano apagou 4.500 mensagens próprias'
+    )
+    expect(text({ action: 'message.purge', changes: [{ field: 'count', after: 1 }] })).toBe(
+      '@Fulano apagou 1 mensagem própria'
+    )
+    expect(actionInfo('message.purge').label).toBe('Mensagens apagadas em lote')
+    expect(ACTION_GROUPS.find((g) => g.label === 'Mensagens')?.actions).toContain('message.purge')
+  })
+})

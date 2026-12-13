@@ -1,5 +1,5 @@
 import type { ServerRankingEntry } from '../api/serverRanking'
-import { mineText, membersText, podiumOrder, rankingTabFromParam, serverEntryKey, splitServerRanking } from './serverRanking'
+import { mineText, membersText, podiumOrder, rankingTabFromParam, serverEntryKey, splitServerRanking , canAskToJoin } from './serverRanking'
 
 const entry = (position: number, over: Partial<ServerRankingEntry> = {}): ServerRankingEntry => ({
   position,
@@ -42,5 +42,14 @@ describe('rank de servidores (lógica)', () => {
     expect(mineText({ server_id: 'a', name: 'Salinha', icon_url: null, position: 2, level: 9, xp: 5 })).toBe('Salinha · 2º')
     expect(membersText(1)).toBe('1 membro')
     expect(membersText(1200)).toBe('1.200 membros')
+  })
+})
+
+describe('canAskToJoin', () => {
+  const base = { position: 4, server_id: 's4', name: 'Clube', icon_url: null, hidden: false, is_member: false, member_count: 3, level: 2, xp: 10 }
+  it('só servidor visível de que não sou membro', () => {
+    expect(canAskToJoin(base)).toBe(true)
+    expect(canAskToJoin({ ...base, hidden: true, server_id: '' })).toBe(false)
+    expect(canAskToJoin({ ...base, is_member: true })).toBe(false)
   })
 })
