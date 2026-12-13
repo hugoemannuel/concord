@@ -92,6 +92,18 @@ export function CheckIcon(props: IconProps): React.JSX.Element {
   )
 }
 
+/** Círculo com exclamação: aviso de erro. */
+export function AlertCircleIcon(props: IconProps): React.JSX.Element {
+  return (
+    <Icon {...props}>
+      <path
+        fillRule="evenodd"
+        d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20Zm-1.2 5.5a1.2 1.2 0 0 1 2.4 0v5.2a1.2 1.2 0 0 1-2.4 0V7.5ZM12 15.3a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8Z"
+      />
+    </Icon>
+  )
+}
+
 export function XIcon(props: IconProps): React.JSX.Element {
   return (
     <LineIcon {...props}>
