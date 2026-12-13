@@ -17,6 +17,11 @@ const (
 	expiryBatch = 500
 )
 
+// PurgeMark é o expires_at das mensagens marcadas pela limpeza do próprio
+// histórico (docs/adr/0095): nenhuma temporária vence em 1970, então a data
+// separa as duas, e o apagador pega estas primeiro e não avisa as salas.
+var PurgeMark = time.Date(1970, 1, 1, 0, 0, 0, 0, time.UTC)
+
 // ExpiredMessage é uma mensagem apagada por vencimento, com os anexos que
 // ficaram sem linha e agora precisam sair do disco.
 type ExpiredMessage struct {
@@ -24,6 +29,8 @@ type ExpiredMessage struct {
 	ConversationID string // vazio numa mensagem de canal
 	ChannelID      string // vazio numa mensagem de conversa
 	AttachmentIDs  []string
+	// Purged: marcada pela limpeza do próprio histórico (sem evento nas salas).
+	Purged bool
 }
 
 type expiryRepo interface {
@@ -90,7 +97,9 @@ func (s *ExpirySweeper) RunOnce(ctx context.Context, now time.Time) error {
 		}
 		for _, m := range batch {
 			s.removeFiles(m.AttachmentIDs)
-			s.publishDelete(ctx, m, rooms)
+			if !m.Purged {
+				s.publishDelete(ctx, m, rooms)
+			}
 		}
 		if len(batch) < expiryBatch {
 			break

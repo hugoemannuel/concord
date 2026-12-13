@@ -256,3 +256,29 @@ func TestExpireViewOnceCobreAnexoDeCanal(t *testing.T) {
 	}
 	t.Fatal("anexo de canal não foi expirado")
 }
+
+func TestDeleteExpiredMarcaPurged(t *testing.T) {
+	s := newSearchDB(t)
+	repo := MessageRepository(s.db)
+	now := time.Now()
+	comum := inserirMensagemComPrazo(t, s, now.Add(-time.Minute))
+	limpeza := inserirMensagemComPrazo(t, s, PurgeMark)
+
+	got, err := repo.DeleteExpired(s.ctx, now, 500)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var proprias []ExpiredMessage
+	for _, m := range got {
+		if m.ConversationID == s.convID {
+			proprias = append(proprias, m)
+		}
+	}
+	want := []ExpiredMessage{
+		{ID: limpeza, ConversationID: s.convID, AttachmentIDs: []string{}, Purged: true},
+		{ID: comum, ConversationID: s.convID, AttachmentIDs: []string{}},
+	}
+	if !reflect.DeepEqual(proprias, want) {
+		t.Fatalf("DeleteExpired = %+v, want %+v (a da limpeza primeiro, marcada)", proprias, want)
+	}
+}
