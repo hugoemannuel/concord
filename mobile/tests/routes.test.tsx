@@ -69,7 +69,7 @@ describe('rotas do app', () => {
 
   it('sem sessão, "/" mostra o login', async () => {
     await renderRouter('./app', { initialUrl: '/' })
-    expect(await screen.findByText('Boas-vindas de volta!')).toBeOnTheScreen()
+    expect(await screen.findByText('Com seu e-mail ou nome de usuário.')).toBeOnTheScreen()
     expect(screen.queryByText('Unmatched Route')).toBeNull()
   })
 

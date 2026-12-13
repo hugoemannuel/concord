@@ -4,7 +4,9 @@ import {
   loginFieldErrors,
   runForgotPassword,
   runLogin,
-  runRegister,
+  createAccount,
+  enterAccount,
+  registerInput,
   type AuthDeps
 } from './authFlow'
 
@@ -67,22 +69,52 @@ describe('runLogin', () => {
   })
 })
 
-describe('runRegister', () => {
-  it('cria a conta e entra', async () => {
+const VALUES = {
+  username: ' ana ',
+  displayName: ' Ana ',
+  email: ' a@b.co ',
+  password: 'senha-forte-123',
+  birthday: { day: null, month: null, year: null }
+}
+
+describe('registerInput', () => {
+  it('apara os campos e só manda o aniversário completo', () => {
+    expect(registerInput(VALUES)).toEqual(REGISTER)
+    const withDate = registerInput({ ...VALUES, birthday: { day: 14, month: 3, year: 2000 } })
+    expect(withDate).toMatchObject({ birthday_day: 14, birthday_month: 3, birthday_year: 2000 })
+  })
+})
+
+describe('createAccount', () => {
+  it('cria a conta sem entrar (a tela de boas-vindas vem antes)', async () => {
     const d = deps()
-    expect(await runRegister(d, REGISTER)).toEqual({ kind: 'ok' })
+    expect(await createAccount(d, VALUES)).toEqual({ kind: 'ok', tokens: { access_token: 'a', refresh_token: 'r' } })
     expect(d.register).toHaveBeenCalledWith(REGISTER)
+    expect(d.signIn).not.toHaveBeenCalled()
+  })
+
+  it('409: usuário ou e-mail em uso, sem dizer qual', async () => {
+    const d = deps({ register: jest.fn().mockRejectedValue(httpError(409)) })
+    expect(await createAccount(d, VALUES)).toEqual({ kind: 'taken' })
+  })
+
+  it('outro erro: a mensagem e se estava sem rede', async () => {
+    const d = deps({ register: jest.fn().mockRejectedValue(httpError(500)) })
+    expect(await createAccount(d, VALUES)).toMatchObject({ kind: 'error', offline: false })
+  })
+})
+
+describe('enterAccount', () => {
+  it('guarda os tokens e carrega a conta', async () => {
+    const d = deps()
+    expect(await enterAccount(d, { access_token: 'a', refresh_token: 'r' })).toEqual({ kind: 'ok' })
     expect(d.signIn).toHaveBeenCalledWith({ accessToken: 'a', refreshToken: 'r' })
     expect(d.setUser).toHaveBeenCalledWith(ME)
   })
 
-  it('409: nome de usuário ou e-mail já em uso', async () => {
-    const d = deps({ register: jest.fn().mockRejectedValue(httpError(409)) })
-    expect(await runRegister(d, REGISTER)).toEqual({
-      kind: 'error',
-      message: 'Nome de usuário ou e-mail já em uso.',
-      offline: false
-    })
+  it('falha ao entrar: mensagem para tentar de novo', async () => {
+    const d = deps({ getMe: jest.fn().mockRejectedValue(httpError(500)) })
+    expect((await enterAccount(d, { access_token: 'a', refresh_token: 'r' })).kind).toBe('error')
   })
 })
 
