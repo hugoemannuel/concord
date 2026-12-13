@@ -3,6 +3,7 @@
 // loginFlow do desktop, com cadastro e "esqueci a senha".
 import type { Tokens } from '../../../shared/lib/authRefresh'
 import type { AuthResponse, LoginInput, RegisterInput } from '../api/auth'
+import type { RegisterValues } from './authForms'
 import type { User } from '../store/authStore'
 import { emailActionErrorMessage, isConnectionError, loginErrorMessage, registerErrorMessage, statusOf } from './loginError'
 import { loginIdentifierError } from './loginIdentifier'
@@ -48,7 +49,7 @@ async function enter(deps: AuthDeps, response: AuthResponse): Promise<void> {
   deps.setUser(await deps.getMe())
 }
 
-const failure = (err: unknown, message: (e: unknown) => string): AuthOutcome => ({
+const failure = (err: unknown, message: (e: unknown) => string): { kind: 'error' } & AuthFailure => ({
   kind: 'error',
   message: message(err),
   offline: isConnectionError(err)
@@ -65,12 +66,40 @@ export async function runLogin(deps: AuthDeps, input: LoginInput): Promise<Login
   }
 }
 
-export async function runRegister(deps: AuthDeps, input: RegisterInput): Promise<AuthOutcome> {
+export type CreateOutcome = { kind: 'ok'; tokens: AuthResponse } | { kind: 'taken' } | ({ kind: 'error' } & AuthFailure)
+
+/** Corpo do cadastro: campos aparados e o aniversário só se vier completo. */
+export function registerInput(v: RegisterValues): RegisterInput {
+  const { day, month, year } = v.birthday
+  return {
+    username: v.username.trim(),
+    display_name: v.displayName.trim(),
+    email: v.email.trim(),
+    password: v.password,
+    ...(day && month && year ? { birthday_day: day, birthday_month: month, birthday_year: year } : {})
+  }
+}
+
+/**
+ * Cria a conta sem entrar ainda: a tela "Luz acesa" vem antes (entrar troca a
+ * pilha de telas na hora). 409 volta ao passo 1 sem dizer qual dos dois.
+ */
+export async function createAccount(deps: AuthDeps, v: RegisterValues): Promise<CreateOutcome> {
   try {
-    await enter(deps, await deps.register(input))
+    return { kind: 'ok', tokens: await deps.register(registerInput(v)) }
+  } catch (err) {
+    if (statusOf(err) === 409) return { kind: 'taken' }
+    return failure(err, registerErrorMessage)
+  }
+}
+
+/** "Abrir a Salinha": guarda os tokens e carrega a conta. */
+export async function enterAccount(deps: AuthDeps, tokens: AuthResponse): Promise<AuthOutcome> {
+  try {
+    await enter(deps, tokens)
     return { kind: 'ok' }
   } catch (err) {
-    return failure(err, registerErrorMessage)
+    return failure(err, loginErrorMessage)
   }
 }
 

@@ -1,198 +1,76 @@
-import { useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useLocation } from 'react-router-dom'
 import AuthLayout from '../components/AuthLayout'
-import Button from '../../../shared/ui/Button'
-import Input from '../../../shared/ui/Input'
-import BirthdayFields from '../../profile/components/BirthdayFields'
-import { type BirthdayValue } from '../../profile/lib/birthday'
+import { AuthBanner } from '../components/AuthParts'
+import InviteCard from '../components/InviteCard'
 import {
-  confirmError,
-  displayNameError,
-  emailError,
-  passwordError,
-  passwordStrength,
-  usernameError,
-  validateRegister,
-  type FieldErrors,
-  type RegisterField
-} from '../lib/authForms'
-import { register } from '../api/auth'
-import { registerErrorMessage } from '../lib/loginError'
-import { getMe } from '../../profile/api/users'
-import { useAuthStore } from '../store/authStore'
-import { useInviteLinkStore } from '../../servers/store/inviteLinkStore'
+  RegisterActions,
+  RegisterDone,
+  RegisterHeader,
+  StepAccess,
+  StepBirthday,
+  StepYou
+} from '../components/RegisterSteps'
+import type { RegisterValues } from '../lib/authForms'
+import { AUTH_NOTES, filledFraction, lampLevel, type AuthScreen } from '../lib/authScene'
+import { useInvitePreview } from '../hooks/useAuthScene'
+import { useRegisterSteps, type Step } from '../hooks/useRegisterSteps'
 import { authPathWithInvite, inviteCodeFromSearch } from '../../servers/lib/inviteLink'
-import { SignupConsent } from '../../legal/components/LegalLinks'
 
-const STRENGTH_LABEL = ['', 'Fraca', 'Razoável', 'Boa', 'Forte']
-const STRENGTH_COLOR = ['', 'bg-red-400', 'bg-orange-400', 'bg-yellow-400', 'bg-emerald-400']
+const SCREEN: Record<Step, AuthScreen> = { 1: 'cad1', 2: 'cad2', 3: 'cad3' }
+const STEP_FORMS = { 1: StepYou, 2: StepAccess, 3: StepBirthday }
+
+/** Campos que acendem a luminária em cada passo (o aniversário é opcional). */
+const LIT_BY: Record<Step, (v: RegisterValues) => string[]> = {
+  1: (v) => [v.displayName, v.username],
+  2: (v) => [v.email, v.password],
+  3: () => []
+}
 
 function Register(): React.JSX.Element {
-  const navigate = useNavigate()
   // Veio de um link de convite: depois de criar a conta, abre a confirmação.
   const inviteCode = inviteCodeFromSearch(useLocation().search)
-  const setTokens = useAuthStore((s) => s.setTokens)
-  const setUser = useAuthStore((s) => s.setUser)
+  const invite = useInvitePreview(inviteCode)
+  const r = useRegisterSteps(inviteCode)
 
-  const [username, setUsername] = useState('')
-  const [displayName, setDisplayName] = useState('')
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [confirm, setConfirm] = useState('')
-  const [birthday, setBirthday] = useState<BirthdayValue>({ day: null, month: null, year: null })
-  const [errors, setErrors] = useState<FieldErrors<RegisterField>>({})
-  const [error, setError] = useState<string | null>(null)
-  const [loading, setLoading] = useState(false)
-
-  const setFieldError = (field: RegisterField, message: string | null): void =>
-    setErrors((prev) => {
-      const next = { ...prev }
-      if (message) next[field] = message
-      else delete next[field]
-      return next
-    })
-
-  const strength = passwordStrength(password)
-
-  const handleSubmit = async (e: React.FormEvent): Promise<void> => {
-    e.preventDefault()
-    setError(null)
-
-    const found = validateRegister({ username, displayName, email, password, confirm, birthday })
-    setErrors(found)
-    if (Object.keys(found).length > 0) return
-
-    setLoading(true)
-    try {
-      const tokens = await register({
-        username: username.trim(),
-        display_name: displayName.trim(),
-        email: email.trim(),
-        password,
-        ...(birthday.day && birthday.month && birthday.year
-          ? {
-              birthday_day: birthday.day,
-              birthday_month: birthday.month,
-              birthday_year: birthday.year
-            }
-          : {})
-      })
-      if (inviteCode) useInviteLinkStore.getState().open(inviteCode)
-      setTokens(tokens.access_token, tokens.refresh_token)
-      const me = await getMe()
-      setUser(me)
-      navigate('/')
-    } catch (err) {
-      const status = (err as { status?: number }).status
-      if (status === 409) {
-        // O backend não diz qual dos dois: marca os dois, sem revelar contas.
-        const taken = 'Nome de usuário ou e-mail já em uso.'
-        setErrors({ username: taken, email: taken })
-      } else {
-        setError(registerErrorMessage(err))
-      }
-    } finally {
-      setLoading(false)
-    }
+  if (r.created) {
+    return (
+      <AuthLayout light={1} note={AUTH_NOTES.pronto}>
+        <RegisterDone
+          name={r.values.displayName}
+          email={r.values.email}
+          inviteName={invite?.name ?? null}
+          entering={r.loading}
+          onEnter={r.enter}
+        />
+      </AuthLayout>
+    )
   }
 
+  const Form = STEP_FORMS[r.step]
+  const loginPath = authPathWithInvite('/login', inviteCode)
+  const light =
+    r.flicker ??
+    lampLevel(SCREEN[r.step], filledFraction(LIT_BY[r.step](r.values)), r.failure !== null)
+
   return (
-    <AuthLayout wide>
-      <h1 className="text-2xl font-semibold text-gray-50">Criar uma conta</h1>
-      {inviteCode && (
-        <p className="mt-3 rounded-lg border border-violet-400/30 bg-violet-500/10 px-3 py-2 text-sm text-violet-200">
-          Crie sua conta para aceitar o convite.
-        </p>
-      )}
-      <p className="mb-6 mt-1 text-sm text-gray-400">
-        Enviaremos um e-mail para confirmar o seu endereço.
-      </p>
-      <form className="flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
-        <Input
-          label="E-mail"
-          type="email"
-          autoComplete="email"
-          value={email}
-          error={errors.email}
-          onChange={(e) => setEmail(e.target.value)}
-          onBlur={() => email && setFieldError('email', emailError(email))}
-          autoFocus
+    <AuthLayout light={light} shake={r.shake} note={AUTH_NOTES[SCREEN[r.step]]}>
+      <form
+        key={r.step}
+        className="auth-screen flex flex-1 flex-col gap-4"
+        onSubmit={r.handleSubmit}
+        noValidate
+      >
+        <RegisterHeader step={r.step} loginPath={loginPath} onBack={r.back} />
+        {invite && r.step === 1 && <InviteCard preview={invite} />}
+        <Form values={r.values} errors={r.errors} set={r.set} />
+        {r.failure && <AuthBanner tone="error">{r.failure}</AuthBanner>}
+        <RegisterActions
+          step={r.step}
+          loading={r.loading}
+          loginPath={loginPath}
+          onSkip={r.skipBirthday}
         />
-        <Input
-          label="Nome de exibição"
-          autoComplete="nickname"
-          value={displayName}
-          error={errors.displayName}
-          onChange={(e) => setDisplayName(e.target.value)}
-          onBlur={() => displayName && setFieldError('displayName', displayNameError(displayName))}
-        />
-        <Input
-          label="Nome de usuário"
-          autoComplete="username"
-          autoCapitalize="none"
-          spellCheck={false}
-          value={username}
-          error={errors.username}
-          onChange={(e) => setUsername(e.target.value)}
-          onBlur={() => username && setFieldError('username', usernameError(username))}
-        />
-        <div className="flex flex-col gap-2">
-          <Input
-            label="Senha"
-            type="password"
-            reveal
-            autoComplete="new-password"
-            value={password}
-            error={errors.password}
-            onChange={(e) => setPassword(e.target.value)}
-            onBlur={() => password && setFieldError('password', passwordError(password))}
-          />
-          {password && (
-            <div className="flex items-center gap-2" aria-live="polite">
-              <div className="flex h-1.5 flex-1 gap-1">
-                {[1, 2, 3, 4].map((i) => (
-                  <div
-                    key={i}
-                    className={`flex-1 rounded-full ${i <= strength ? STRENGTH_COLOR[strength] : 'bg-fg/10'}`}
-                  />
-                ))}
-              </div>
-              <span className="w-16 text-right text-xs text-gray-400">
-                {STRENGTH_LABEL[strength]}
-              </span>
-            </div>
-          )}
-        </div>
-        <Input
-          label="Confirmar senha"
-          type="password"
-          reveal
-          autoComplete="new-password"
-          value={confirm}
-          error={errors.confirm}
-          onChange={(e) => setConfirm(e.target.value)}
-          onBlur={() => confirm && setFieldError('confirm', confirmError(password, confirm))}
-        />
-        <BirthdayFields value={birthday} onChange={setBirthday} />
-        {errors.birthday && <p className="text-sm text-red-300">{errors.birthday}</p>}
-        {error && (
-          <p className="rounded-lg border border-red-400/30 bg-red-500/15 px-3 py-2 text-sm text-red-300">
-            {error}
-          </p>
-        )}
-        <SignupConsent />
-        <Button type="submit" className="mt-1 w-full py-2.5" disabled={loading}>
-          {loading ? 'Criando conta...' : 'Continuar'}
-        </Button>
       </form>
-      <p className="mt-4 text-sm text-gray-400">
-        <Link
-          to={authPathWithInvite('/login', inviteCode)}
-          className="font-medium text-violet-400 hover:underline"
-        >
-          Já tem uma conta?
-        </Link>
-      </p>
     </AuthLayout>
   )
 }
