@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
 import { IconButton } from '../../../shared/ui/IconButton'
+import { JoinRequestSheet } from '../../joinrequests/components/JoinRequestSheet'
+import type { ServerRankingEntry } from '../api/serverRanking'
 import type { RankingTab } from '../lib/serverRanking'
 import { useRankingStore } from '../store/rankingStore'
 import { useServerRankingStore } from '../store/serverRankingStore'
@@ -34,15 +36,17 @@ function ServersTab() {
   const loading = useServerRankingStore((s) => s.loading)
   const error = useServerRankingStore((s) => s.error)
   const fetch = useServerRankingStore((s) => s.fetch)
+  const [open, setOpen] = useState<ServerRankingEntry | null>(null)
   useEffect(() => {
     void fetch()
   }, [fetch])
   return (
     <>
       <ScrollView contentContainerStyle={styles.content}>
-        <ServerRankingContent ranking={ranking} loading={loading} error={error} onRetry={() => void fetch()} />
+        <ServerRankingContent ranking={ranking} loading={loading} error={error} onRetry={() => void fetch()} onOpen={setOpen} />
       </ScrollView>
       <ServerRankingFooter ranking={ranking} />
+      {open ? <JoinRequestSheet entry={open} onClose={() => setOpen(null)} /> : null}
     </>
   )
 }

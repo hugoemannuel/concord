@@ -1,7 +1,8 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native'
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../theme/tokens'
 
-type Variant = 'primary' | 'secondary' | 'danger'
+// contrast: ação principal sem a cor da marca (clara, texto escuro), como no desktop.
+type Variant = 'primary' | 'secondary' | 'danger' | 'contrast'
 
 interface ButtonProps {
   title: string
@@ -15,7 +16,15 @@ interface ButtonProps {
 const BACKGROUND: Record<Variant, string> = {
   primary: colors.brand,
   secondary: colors.bgAccent,
-  danger: colors.redStrong
+  danger: colors.redStrong,
+  contrast: colors.textStrong
+}
+
+const TEXT: Record<Variant, string> = {
+  primary: colors.white,
+  secondary: colors.white,
+  danger: colors.white,
+  contrast: colors.bgTertiary
 }
 
 export function Button({ title, onPress, variant = 'primary', loading = false, disabled = false }: ButtonProps) {
@@ -34,7 +43,11 @@ export function Button({ title, onPress, variant = 'primary', loading = false, d
         inactive && styles.inactive
       ]}
     >
-      {loading ? <ActivityIndicator color={colors.white} /> : <Text style={styles.title}>{title}</Text>}
+      {loading ? (
+        <ActivityIndicator color={TEXT[variant]} />
+      ) : (
+        <Text style={[styles.title, { color: TEXT[variant] }]}>{title}</Text>
+      )}
     </Pressable>
   )
 }
@@ -47,7 +60,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center'
   },
-  title: { color: colors.white, fontSize: fontSize.md, fontWeight: '600' },
+  title: { fontSize: fontSize.md, fontWeight: '600' },
   pressed: { opacity: 0.85 },
   inactive: { opacity: 0.5 }
 })
