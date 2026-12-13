@@ -1,13 +1,13 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import Modal from '../../../shared/ui/Modal'
 import { showToast } from '../../../shared/store/toastStore'
-import { useChatStore } from '../../chat/store/chatStore'
 import { usePurgeCount } from '../hooks/usePurgeCount'
 import { usePurgeSession } from '../hooks/usePurgeSession'
 import { usePurgeTargets } from '../hooks/usePurgeTargets'
 import { INITIAL_FORM } from '../lib/purgeForm'
 import { RUNNING, failureText } from '../lib/purgeErrors'
-import { doneToast } from '../lib/purgeScope'
+import { doneToast, type PurgeScope } from '../lib/purgeScope'
+import { removePurgedFromScreen } from '../store/purgeLocalActions'
 import PurgeForm from './PurgeForm'
 import PurgeProgressView from './PurgeProgressView'
 
@@ -17,9 +17,10 @@ export default function PurgeMessagesModal({ onClose }: { onClose: () => void })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [recount, setRecount] = useState(0)
+  const started = useRef<PurgeScope | null>(null) // alcance pedido nesta janela
   const session = usePurgeSession((total) => {
     showToast.success(doneToast(total))
-    void useChatStore.getState().resyncAfterReconnect()
+    removePurgedFromScreen(started.current)
     onClose()
   })
   const targets = usePurgeTargets()
@@ -28,6 +29,7 @@ export default function PurgeMessagesModal({ onClose }: { onClose: () => void })
   const submit = async (): Promise<void> => {
     setBusy(true)
     const failure = await session.start(form.scope, form.password)
+    if (!failure) started.current = form.scope
     setBusy(false)
     setError(failure ? failureText(failure) : null)
     if (failure?.kind === 'empty') setRecount((n) => n + 1)

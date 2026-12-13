@@ -40,14 +40,32 @@ export function usePurgeSession(onDone: (total: number) => void): PurgeSession {
 
   useEffect(() => {
     if (view !== 'progress') return
+    let finished = false // respostas lentas podem se acumular: termina uma vez só
     const timer = setInterval(() => {
-      void getPurgeProgress().then((p) => {
-        if (p.remaining === 0) done.current(biggest.current)
-        else apply(p)
-      })
+      getPurgeProgress()
+        .then((p) => {
+          if (finished) return
+          if (p.remaining > 0) return apply(p)
+          finished = true
+          clearInterval(timer)
+          done.current(biggest.current)
+        })
+        .catch(() => {}) // falha de rede: a próxima volta tenta de novo
     }, POLL_MS)
-    return () => clearInterval(timer)
+    return () => {
+      finished = true
+      clearInterval(timer)
+    }
   }, [view, apply])
+
+  /** Já tinha uma limpeza rodando (outro aparelho): mostra o progresso dela na hora. */
+  const joinRunning = useCallback(async (): Promise<PurgeFailure> => {
+    const p = await getPurgeProgress().catch(() => ({ remaining: 0 }))
+    if (p.remaining === 0) return { kind: 'empty' } // já acabou: só refaz a contagem
+    apply(p)
+    setView('progress')
+    return { kind: 'running' }
+  }, [apply])
 
   const start = useCallback(
     async (scope: PurgeScope, password: string): Promise<PurgeFailure | null> => {
@@ -58,11 +76,10 @@ export function usePurgeSession(onDone: (total: number) => void): PurgeSession {
         return null
       } catch (err) {
         const failure = purgeFailure(err)
-        if (failure.kind === 'running') setView('progress')
-        return failure
+        return failure.kind === 'running' ? joinRunning() : failure
       }
     },
-    [apply]
+    [apply, joinRunning]
   )
 
   return { view, progress, start }

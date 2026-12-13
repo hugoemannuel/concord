@@ -8,7 +8,7 @@ vi.mock('../../../shared/ui/Modal', () => ({
     </div>
   )
 }))
-vi.mock('../../chat/store/chatStore', () => ({ useChatStore: { getState: () => ({}) } }))
+vi.mock('../store/purgeLocalActions', () => ({ removePurgedFromScreen: vi.fn() }))
 vi.mock('../../../shared/store/toastStore', () => ({ showToast: { success: vi.fn() } }))
 
 const hooks = vi.hoisted(() => ({
