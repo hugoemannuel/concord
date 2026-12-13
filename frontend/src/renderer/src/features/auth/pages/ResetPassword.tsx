@@ -85,6 +85,7 @@ function ResetPassword(): React.JSX.Element {
         />
         <AuthField
           label="Senha nova"
+          name="new-password"
           type="password"
           reveal
           autoComplete="new-password"

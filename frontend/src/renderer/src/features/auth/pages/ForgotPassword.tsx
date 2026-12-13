@@ -144,6 +144,7 @@ function ForgotPassword(): React.JSX.Element {
         />
         <AuthField
           label="E-mail"
+          name="email"
           type="email"
           autoComplete="email"
           autoCapitalize="none"

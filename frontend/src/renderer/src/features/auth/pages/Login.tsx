@@ -112,6 +112,7 @@ function Login(): React.JSX.Element {
         {notice && <AuthBanner tone="success">{notice}</AuthBanner>}
         <AuthField
           label="E-mail ou nome de usuário"
+          name="login"
           autoComplete="username"
           autoCapitalize="none"
           autoCorrect="off"
@@ -127,6 +128,7 @@ function Login(): React.JSX.Element {
         />
         <AuthField
           label="Senha"
+          name="password"
           type="password"
           reveal
           autoComplete="current-password"

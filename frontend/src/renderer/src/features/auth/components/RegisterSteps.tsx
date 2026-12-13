@@ -39,6 +39,7 @@ export function StepYou({ values, errors, set }: StepProps): React.JSX.Element {
       />
       <AuthField
         label="Nome de exibição"
+        name="display_name"
         autoComplete="nickname"
         value={values.displayName}
         error={errors.displayName}
@@ -48,6 +49,7 @@ export function StepYou({ values, errors, set }: StepProps): React.JSX.Element {
       />
       <AuthField
         label="Nome de usuário"
+        name="username"
         prefix="@"
         autoComplete="username"
         autoCapitalize="none"
@@ -75,6 +77,7 @@ export function StepAccess({ values, errors, set }: StepProps): React.JSX.Elemen
       />
       <AuthField
         label="E-mail"
+        name="email"
         type="email"
         autoComplete="email"
         autoCapitalize="none"
@@ -86,6 +89,7 @@ export function StepAccess({ values, errors, set }: StepProps): React.JSX.Elemen
       />
       <AuthField
         label="Senha"
+        name="new-password"
         type="password"
         reveal
         autoComplete="new-password"
