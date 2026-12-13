@@ -18,12 +18,15 @@ const DANGER_ITEM =
 function CountBadge({ count }: { count?: number }): React.JSX.Element | null {
   if (!count) return null
   return (
-    <span
-      aria-label={`${count} pendentes`}
-      className="flex h-5 min-w-5 items-center justify-center rounded-full bg-danger-strong px-1.5 text-ds-xs font-bold text-white"
-    >
-      {count}
-    </span>
+    <>
+      <span
+        aria-hidden="true"
+        className="flex h-5 min-w-5 items-center justify-center rounded-full bg-danger-strong px-1.5 text-ds-xs font-bold tabular-nums text-white"
+      >
+        {count}
+      </span>
+      <span className="sr-only">{count} pendentes</span>
+    </>
   )
 }
 

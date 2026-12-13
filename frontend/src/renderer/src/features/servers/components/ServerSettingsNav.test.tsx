@@ -23,8 +23,9 @@ const render = (badges?: Partial<Record<'bans' | 'join-requests', number>>): str
 describe('ServerSettingsNav', () => {
   it('mostra a contagem de pendentes ao lado da seção', () => {
     const html = render({ 'join-requests': 3 })
-    expect(html).toContain('aria-label="3 pendentes"')
-    expect(html).toContain('>3<')
+    // O número fica escondido do leitor de tela, que lê "3 pendentes".
+    expect(html).toContain('<span class="sr-only">3 pendentes</span>')
+    expect(html).toMatch(/aria-hidden="true"[^>]*>3</)
   })
 
   it('zero ou sem contagem: sem selo', () => {
