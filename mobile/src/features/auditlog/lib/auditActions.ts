@@ -1,5 +1,6 @@
 // Cópia do desktop (frontend/src/renderer/src/features/auditlog/lib/auditActions.ts): mantenha os dois iguais.
 import type { AuditAction, AuditEntry } from '../api/auditLog'
+import { countLabel } from '../../messagepurge/lib/purgeScope'
 
 /** Cor do ícone: criar (verde), mudar (amarelo), apagar/punir (vermelho). */
 export type ActionTone = 'create' | 'update' | 'delete'
@@ -25,6 +26,12 @@ const turnedOn = (e: AuditEntry, field: string): boolean => changeOf(e, field)?.
 const CHANNEL_REORDER_SENTENCE: Record<string, string> = {
   voice: '{a} reordenou os canais de voz',
   layout: '{a} reorganizou as categorias e os canais'
+}
+
+/** Limpeza das próprias mensagens: só a quantidade, nunca o conteúdo. */
+function purgeSentence(e: AuditEntry): string {
+  const n = Number(changeOf(e, 'count')?.after ?? 0)
+  return `{a} apagou ${countLabel(n)} ${n === 1 ? 'própria' : 'próprias'}`
 }
 
 const ACTIONS: Record<AuditAction, ActionInfo> = {
@@ -109,6 +116,7 @@ const ACTIONS: Record<AuditAction, ActionInfo> = {
   'message.delete': { label: 'Mensagem apagada', tone: 'delete', sentence: '{a} apagou uma mensagem de {t} em {c}' },
   'message.pin': { label: 'Mensagem fixada', tone: 'create', sentence: '{a} fixou uma mensagem de {t} em {c}' },
   'message.unpin': { label: 'Mensagem desafixada', tone: 'delete', sentence: '{a} desafixou uma mensagem de {t} em {c}' },
+  'message.purge': { label: 'Mensagens apagadas em lote', tone: 'delete', sentence: purgeSentence },
   'emoji.create': { label: 'Emoji adicionado', tone: 'create', sentence: '{a} adicionou o emoji {t}' },
   'emoji.update': { label: 'Emoji editado', tone: 'update', sentence: '{a} editou o emoji {t}' },
   'emoji.delete': { label: 'Emoji removido', tone: 'delete', sentence: '{a} removeu o emoji {t}' },
@@ -163,7 +171,7 @@ export const ACTION_GROUPS: { label: string; actions: AuditAction[] }[] = [
     actions: ['member.join', 'member.leave', 'member.kick', 'member.ban', 'member.unban', 'member.nickname']
   },
   { label: 'Voz', actions: ['voice.mute', 'voice.deafen', 'voice.move', 'voice.disconnect', 'voice.castigo', 'voice.castigo.lift'] },
-  { label: 'Mensagens', actions: ['message.delete', 'message.pin', 'message.unpin'] },
+  { label: 'Mensagens', actions: ['message.delete', 'message.pin', 'message.unpin', 'message.purge'] },
   {
     label: 'Emojis, figurinhas e sons',
     actions: [

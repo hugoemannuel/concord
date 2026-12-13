@@ -25,6 +25,7 @@ const BY_ACTION: Record<string, Icon> = {
   'voice.castigo': 'time-outline',
   'voice.castigo.lift': 'time-outline',
   'message.delete': 'trash-outline',
+  'message.purge': 'trash-outline',
   'guest.remove': 'ban-outline'
 }
 const BY_DOMAIN: Record<string, Icon> = {
