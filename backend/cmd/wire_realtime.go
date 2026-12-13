@@ -49,6 +49,7 @@ func (a *app) wireAccount() {
 		auth.AccountRoutes(api, accountHandler, a.authMiddleware)
 	})
 	a.wireAccountDeletion(accountHandler)
+	a.wireMessagePurge(accountHandler)
 }
 
 // wireUpdates: atualizações do app (scripts/release-win.sh publica em UPDATES_DIR).

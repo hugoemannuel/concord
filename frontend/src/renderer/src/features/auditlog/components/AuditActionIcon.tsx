@@ -48,6 +48,7 @@ const BY_ACTION: Record<string, ComponentType<IconProps>> = {
   'voice.castigo': ClockIcon,
   'voice.castigo.lift': ClockIcon,
   'message.delete': TrashIcon,
+  'message.purge': TrashIcon,
   'guest.remove': CircleSlashIcon
 }
 

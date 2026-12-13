@@ -317,3 +317,24 @@ func TestSweeperPublicaPeloCanalSemParticipantes(t *testing.T) {
 		t.Fatalf("participantes %v, servidor %v (queria 1 consulta de servidor, 0 de participantes)", rooms.calls, chans.calls)
 	}
 }
+
+func TestSweeperNaoPublicaMensagemDaLimpeza(t *testing.T) {
+	repo := &fakeExpiryRepo{batches: [][]ExpiredMessage{{
+		{ID: "m1", ConversationID: "c1", AttachmentIDs: []string{"a1"}, Purged: true},
+		{ID: "m2", ConversationID: "c1"},
+	}}}
+	rooms := &fakeExpiryRooms{users: map[string][]string{"c1": {"ana"}}}
+	files, pub := &fakeExpiryFiles{}, &deletePublisher{}
+
+	if err := NewExpirySweeper(repo, rooms, nil, files, pub).RunOnce(context.Background(), time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"a1"}; !reflect.DeepEqual(files.removed, want) {
+		t.Fatalf("arquivos removidos = %v, want %v", files.removed, want)
+	}
+	c1 := "c1"
+	want := []DeleteEvent{{ConversationID: &c1, UserIDs: []string{"ana"}, MessageID: "m2", Expired: true}}
+	if !reflect.DeepEqual(pub.deleted, want) {
+		t.Fatalf("eventos = %+v, want só o da temporária comum %+v", pub.deleted, want)
+	}
+}

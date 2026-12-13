@@ -17,6 +17,7 @@ import { SettingsSectionsSkeleton } from '../../../../shared/ui/skeleton/layouts
 import SectionHeader from '../../../../shared/ui/SectionHeader'
 import { PrivacyPolicyNote } from '../../../legal/components/LegalLinks'
 import RankVisibilityToggle from '../../../rankprivacy/components/RankVisibilityToggle'
+import HistorySection from '../../../messagepurge/components/HistorySection'
 
 const POLICIES: { id: FriendRequestPolicy; title: string; description: string }[] = [
   { id: 'everyone', title: 'Todos', description: 'Qualquer pessoa com seu nome de usuário.' },
@@ -138,6 +139,8 @@ export function PrivacySection(): React.JSX.Element {
         <SectionTitle>Ranks</SectionTitle>
         <RankVisibilityToggle />
       </section>
+
+      <HistorySection title={<SectionTitle>Histórico</SectionTitle>} />
 
       <TelemetryPrivacyNote />
 
