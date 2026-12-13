@@ -56,7 +56,7 @@ func (f *fakeStore) Cancel(ctx context.Context, serverID, userID string) (bool, 
 }
 
 func (f *fakeStore) ListPending(_ context.Context, serverID string) ([]Pending, error) {
-	out := []Pending{}
+	var out []Pending // nil quando vazio, como o pgx
 	for _, r := range f.reqs {
 		if r.ServerID == serverID && r.Status == statusPending {
 			out = append(out, Pending{ID: r.ID, UserID: r.UserID})
@@ -144,7 +144,7 @@ func setup() fixture {
 	f := fixture{
 		store:   newFakeStore(),
 		servers: &fakeServers{members: map[string]bool{}, banned: map[string]bool{}},
-		listing: &fakeListing{listed: map[string]bool{"srv": true}},
+		listing: &fakeListing{listed: map[string]bool{"srv": true, srvID: true}},
 		pub:     &fakePub{},
 	}
 	f.svc = NewService(f.store, f.servers, f.servers, f.listing, f.pub)
