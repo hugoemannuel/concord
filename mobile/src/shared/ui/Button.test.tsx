@@ -30,4 +30,10 @@ describe('Button', () => {
     expect(screen.getByRole('button', { name: 'Pedir' })).toHaveStyle({ backgroundColor: '#fbfbfb' })
     expect(screen.getByText('Pedir')).toHaveStyle({ color: '#121214' })
   })
+
+  it('label: nome para o leitor de tela diferente do texto visível', async () => {
+    await render(<Button title="Aceitar" label="Aceitar Bia" onPress={() => {}} />)
+    expect(screen.getByRole('button', { name: 'Aceitar Bia' })).toBeOnTheScreen()
+    expect(screen.getByText('Aceitar')).toBeOnTheScreen()
+  })
 })

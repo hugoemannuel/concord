@@ -3,8 +3,9 @@ import { appServerSections, findAppServerSection } from './appServerSettings'
 
 describe('appServerSections', () => {
   it('só as seções que o app tem e que as permissões abrem', () => {
-    expect(appServerSections(Perm.MANAGE_SERVER, false).map((s) => s.id)).toEqual(['overview', 'ranking'])
+    expect(appServerSections(Perm.MANAGE_SERVER, false).map((s) => s.id)).toEqual(['overview', 'join-requests', 'ranking'])
     expect(findAppServerSection(Perm.MANAGE_SERVER, false, 'ranking')?.label).toBe('Rank global')
+    expect(findAppServerSection(Perm.MANAGE_SERVER, false, 'join-requests')?.label).toBe('Pedidos de entrada')
     expect(appServerSections(Perm.KICK_MEMBERS | Perm.BAN_MEMBERS, false).map((s) => s.id)).toEqual(['members', 'bans'])
     expect(appServerSections(0, false)).toEqual([])
   })

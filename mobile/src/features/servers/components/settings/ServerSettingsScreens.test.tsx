@@ -10,6 +10,7 @@ import { ServerSettingsSectionScreen } from './ServerSettingsSectionScreen'
 jest.mock('../../api/members', () => ({ getServerDetail: jest.fn(() => new Promise(() => {})) }))
 jest.mock('../../api/roles', () => ({ listServerRoles: jest.fn(() => new Promise(() => {})) }))
 jest.mock('../../api/servers', () => ({ listBans: jest.fn().mockResolvedValue([]) }))
+jest.mock('../../../joinrequests/api/joinRequests', () => ({ fetchPendingRequests: jest.fn().mockResolvedValue([{ id: 'r1' }, { id: 'r2' }]) }))
 
 const setup = (meId: string, perms = 0) => {
   useAuthStore.setState({ user: { id: meId } as never })
@@ -43,5 +44,11 @@ describe('configurações do servidor', () => {
     await render(<ServerSettingsSectionScreen serverId="s1" id="bans" onBack={jest.fn()} />)
     expect(screen.getByText('Banimentos')).toBeOnTheScreen()
     expect(await screen.findByText('Ninguém está banido deste servidor.')).toBeOnTheScreen()
+  })
+
+  it('Pedidos de entrada: com Gerenciar servidor, mostra quantos esperam', async () => {
+    setup('ana', Perm.MANAGE_SERVER)
+    await render(<ServerSettingsHome serverId="s1" onBack={jest.fn()} onOpenSection={jest.fn()} />)
+    expect(await screen.findByRole('button', { name: 'Pedidos de entrada, 2 pendentes' })).toBeOnTheScreen()
   })
 })

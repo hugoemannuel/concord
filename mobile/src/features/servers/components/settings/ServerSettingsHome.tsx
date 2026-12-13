@@ -4,6 +4,7 @@ import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../../shared
 import { IconButton } from '../../../../shared/ui/IconButton'
 import { useServerSettingsAccess } from '../../hooks/useServerSettingsAccess'
 import { appServerSections } from '../../lib/appServerSettings'
+import { usePendingCount } from '../../../joinrequests/hooks/usePendingCount'
 import type { ServerSettingsSectionId } from '../../lib/serverSettingsNav'
 import { useServersStore } from '../../store/serversStore'
 
@@ -18,6 +19,8 @@ export function ServerSettingsHome({ serverId, onBack, onOpenSection }: ServerSe
   const name = useServersStore((s) => s.servers.find((sv) => sv.id === serverId)?.name)
   const access = useServerSettingsAccess(serverId)
   const sections = appServerSections(access.perms, access.isOwner)
+  const pending = usePendingCount(serverId, sections.some((s) => s.id === 'join-requests'))
+  const badge = (id: ServerSettingsSectionId): number => (id === 'join-requests' ? pending : 0)
   return (
     <View style={styles.screen}>
       <View style={styles.header}>
@@ -39,8 +42,9 @@ export function ServerSettingsHome({ serverId, onBack, onOpenSection }: ServerSe
         ) : (
           <View style={styles.list}>
             {sections.map((s) => (
-              <Pressable key={s.id} accessibilityRole="button" accessibilityLabel={s.label} onPress={() => onOpenSection(s.id)} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+              <Pressable key={s.id} accessibilityRole="button" accessibilityLabel={badge(s.id) > 0 ? `${s.label}, ${badge(s.id)} pendentes` : s.label} onPress={() => onOpenSection(s.id)} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
                 <Text style={styles.rowText}>{s.label}</Text>
+                {badge(s.id) > 0 ? <Text style={styles.badge}>{badge(s.id)}</Text> : null}
                 <Ionicons name="chevron-forward" size={18} color={colors.interactiveNormal} />
               </Pressable>
             ))}
@@ -62,5 +66,6 @@ const styles = StyleSheet.create({
   list: { borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.bgInput },
   row: { minHeight: MIN_TOUCH + 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.lg },
   pressed: { backgroundColor: colors.bgAccent },
-  rowText: { color: colors.textNormal, fontSize: fontSize.md }
+  rowText: { flex: 1, color: colors.textNormal, fontSize: fontSize.md },
+  badge: { minWidth: 20, marginRight: spacing.sm, paddingHorizontal: 6, borderRadius: 10, overflow: 'hidden', backgroundColor: colors.redStrong, color: colors.white, fontSize: fontSize.xs, fontWeight: '700', textAlign: 'center', lineHeight: 20 }
 })

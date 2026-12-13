@@ -6,6 +6,8 @@ type Variant = 'primary' | 'secondary' | 'danger' | 'contrast'
 
 interface ButtonProps {
   title: string
+  /** Nome para o leitor de tela, quando o texto visível não basta (ex.: "Aceitar Bia"). */
+  label?: string
   onPress: () => void
   variant?: Variant
   /** Enviando: o botão fica desativado e mostra o indicador. */
@@ -27,12 +29,12 @@ const TEXT: Record<Variant, string> = {
   contrast: colors.bgTertiary
 }
 
-export function Button({ title, onPress, variant = 'primary', loading = false, disabled = false }: ButtonProps) {
+export function Button({ title, label, onPress, variant = 'primary', loading = false, disabled = false }: ButtonProps) {
   const inactive = disabled || loading
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={title}
+      accessibilityLabel={label ?? title}
       accessibilityState={{ disabled: inactive, busy: loading }}
       disabled={inactive}
       onPress={onPress}
