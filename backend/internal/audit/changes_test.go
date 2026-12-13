@@ -47,3 +47,9 @@ func TestValidAction(t *testing.T) {
 		t.Fatal("ValidAction errou")
 	}
 }
+
+func TestValidActionLimpezaDeMensagens(t *testing.T) {
+	if !ValidAction("message.purge") {
+		t.Fatal("message.purge deveria estar no catálogo")
+	}
+}

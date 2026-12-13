@@ -59,6 +59,8 @@ const (
 	MessageDelete Action = "message.delete"
 	MessagePin    Action = "message.pin"
 	MessageUnpin  Action = "message.unpin"
+	// MessagePurge: a pessoa apagou as próprias mensagens em lote (docs/adr/0095).
+	MessagePurge Action = "message.purge"
 
 	EmojiCreate   Action = "emoji.create"
 	EmojiUpdate   Action = "emoji.update"
@@ -85,7 +87,7 @@ var Actions = []Action{
 	RoleCreate, RoleUpdate, RoleDelete, RoleReorder, MemberRoleAdd, MemberRoleRemove,
 	MemberJoin, MemberLeave, MemberKick, MemberBan, MemberUnban, MemberNickname,
 	VoiceMute, VoiceDeafen, VoiceMove, VoiceDisconnect, VoiceCastigo, VoiceCastigoLift,
-	MessageDelete, MessagePin, MessageUnpin,
+	MessageDelete, MessagePin, MessageUnpin, MessagePurge,
 	EmojiCreate, EmojiUpdate, EmojiDelete, StickerCreate, StickerUpdate, StickerDelete, SoundCreate, SoundUpdate, SoundDelete,
 	EventCreate, EventUpdate, EventDelete, EventAccess,
 }
