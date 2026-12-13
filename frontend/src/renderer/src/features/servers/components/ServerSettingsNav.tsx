@@ -8,10 +8,24 @@ interface ServerSettingsNavProps {
   isOwner: boolean
   onDelete: () => void
   onLeave: () => void
+  /** Contagem ao lado da seção (ex.: pedidos de entrada pendentes). */
+  badges?: Partial<Record<ServerSettingsSectionId, number>>
 }
 
 const DANGER_ITEM =
   'block w-full cursor-pointer rounded-md px-2 py-1.5 text-left text-ds-sm font-medium text-danger transition-colors hover:bg-danger/10'
+
+function CountBadge({ count }: { count?: number }): React.JSX.Element | null {
+  if (!count) return null
+  return (
+    <span
+      aria-label={`${count} pendentes`}
+      className="flex h-5 min-w-5 items-center justify-center rounded-full bg-danger-strong px-1.5 text-ds-xs font-bold text-white"
+    >
+      {count}
+    </span>
+  )
+}
 
 /** Coluna da esquerda das configurações do servidor: seções e "Deletar"/"Sair". */
 function ServerSettingsNav({
@@ -21,7 +35,8 @@ function ServerSettingsNav({
   onGo,
   isOwner,
   onDelete,
-  onLeave
+  onLeave,
+  badges
 }: ServerSettingsNavProps): React.JSX.Element {
   return (
     <>
@@ -35,13 +50,14 @@ function ServerSettingsNav({
             type="button"
             onClick={() => onGo(item.id)}
             aria-current={item.id === currentId ? 'page' : undefined}
-            className={`mb-0.5 block w-full cursor-pointer rounded-md px-2 py-1.5 text-left text-ds-sm font-medium transition-colors ${
+            className={`mb-0.5 flex w-full cursor-pointer items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-ds-sm font-medium transition-colors ${
               item.id === currentId
                 ? 'bg-fg/10 text-strong'
                 : 'text-muted hover:bg-fg/5 hover:text-normal'
             }`}
           >
             {item.label}
+            <CountBadge count={badges?.[item.id]} />
           </button>
         ))}
 
