@@ -3,6 +3,7 @@ import Spinner from '../../../shared/ui/Spinner'
 import { useServerCard } from '../hooks/useServerCard'
 import { useServerCardStore } from '../store/serverCardStore'
 import ServerCardView, { LockedServerCard } from './ServerCardView'
+import JoinRequestAction from '../../joinrequests/components/JoinRequestAction'
 
 function CardContent({ serverId }: { serverId: string }): React.JSX.Element {
   const state = useServerCard(serverId)
@@ -14,7 +15,14 @@ function CardContent({ serverId }: { serverId: string }): React.JSX.Element {
     )
   }
   // Erro de rede também não revela nada.
-  return state.status === 'ready' ? <ServerCardView card={state.card} /> : <LockedServerCard />
+  if (state.status !== 'ready') return <LockedServerCard />
+  // Servidor do rank: quem está fora pode pedir para entrar (#783).
+  return (
+    <div className="flex flex-col gap-3">
+      <ServerCardView card={state.card} />
+      <JoinRequestAction serverId={serverId} serverName={state.card.name ?? 'o servidor'} />
+    </div>
+  )
 }
 
 /** O cartão do servidor aberto pela tag ou pelo menu do servidor. Montado uma vez, no App. */

@@ -145,3 +145,22 @@ func TestRankingNaoMexeNoCache(t *testing.T) {
 		t.Fatalf("cache censurado: %+v", s.cached[0])
 	}
 }
+
+// Listed: só o servidor do top que mostra o nome recebe pedidos de entrada.
+func TestListedSoServidorVisivelDoTop(t *testing.T) {
+	store := &fakeStore{top: []Entry{{ServerID: "a", XP: 10, show: true}, {ServerID: "b", XP: 5, show: false}}}
+	s := NewService(store)
+	for id, want := range map[string]bool{"a": true, "b": false, "fora": false} {
+		got, err := s.Listed(context.Background(), id)
+		if err != nil || got != want {
+			t.Errorf("Listed(%s) = %v, %v; quer %v", id, got, err, want)
+		}
+	}
+}
+
+func TestListedPropagaErro(t *testing.T) {
+	s := NewService(&fakeStore{err: errors.New("caiu")})
+	if _, err := s.Listed(context.Background(), "a"); err == nil {
+		t.Fatal("quer o erro do store")
+	}
+}

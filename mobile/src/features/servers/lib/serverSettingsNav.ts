@@ -14,6 +14,7 @@ export type ServerSettingsSectionId =
   | 'roles'
   | 'members'
   | 'bans'
+  | 'join-requests'
   | 'audit'
   | 'events'
   | 'plugins'
@@ -46,6 +47,8 @@ export const SERVER_SETTINGS_SECTIONS: ServerSettingsSection[] = [
   { id: 'roles', label: 'Cargos', anyOf: Perm.MANAGE_ROLES },
   { id: 'members', label: 'Membros', anyOf: MEMBER_PERMS },
   { id: 'bans', label: 'Banimentos', anyOf: Perm.BAN_MEMBERS },
+  // Quem viu o servidor no rank global e pediu para entrar (#783).
+  { id: 'join-requests', label: 'Pedidos de entrada', anyOf: Perm.MANAGE_SERVER },
   { id: 'audit', label: 'Registro de auditoria', anyOf: Perm.VIEW_AUDIT_LOG },
   // O dono escolhe quais cargos criam, editam e excluem eventos (vale para todos os eventos).
   { id: 'events', label: 'Eventos', anyOf: 0, eventsConfig: true },

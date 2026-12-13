@@ -1,0 +1,55 @@
+import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { useJoinRequestsStore } from '../store/joinRequestsStore'
+import { JoinRequestsSection } from './JoinRequestsSection'
+
+const mockAccept = jest.fn()
+const mockRefuse = jest.fn()
+jest.mock('../api/joinRequests', () => ({}))
+jest.mock('../lib/joinRequestDecisions', () => ({
+  ...jest.requireActual('../lib/joinRequestDecisions'),
+  acceptRequest: (...a: unknown[]) => mockAccept(...a),
+  refuseRequest: (...a: unknown[]) => mockRefuse(...a)
+}))
+
+const bia = { id: 'r1', user_id: 'u1', username: 'bia', display_name: 'Bia', avatar_url: null, created_at: new Date(Date.now() - 3 * 3600_000).toISOString() }
+const mockLoad = jest.fn()
+
+beforeEach(() => {
+  jest.clearAllMocks()
+  mockAccept.mockResolvedValue(undefined)
+  mockRefuse.mockResolvedValue(undefined)
+})
+
+const seed = (pending: Record<string, typeof bia[]>, load = mockLoad.mockResolvedValue(undefined)) =>
+  useJoinRequestsStore.setState({ pending, load })
+
+describe('JoinRequestsSection (app)', () => {
+  it('lista quem pediu, com Aceitar e Recusar', async () => {
+    seed({ s1: [bia] })
+    await render(<JoinRequestsSection serverId="s1" />)
+    expect(mockLoad).toHaveBeenCalledWith('s1')
+    expect(screen.getByText('Bia')).toBeOnTheScreen()
+    expect(screen.getByText('@bia · pediu há 3 h')).toBeOnTheScreen()
+    await fireEvent.press(screen.getByRole('button', { name: 'Aceitar Bia' }))
+    expect(mockAccept).toHaveBeenCalledWith('s1', bia)
+    await fireEvent.press(screen.getByRole('button', { name: 'Recusar Bia' }))
+    expect(mockRefuse).toHaveBeenCalledWith('s1', bia)
+  })
+
+  it('vazio', async () => {
+    seed({ s1: [] })
+    await render(<JoinRequestsSection serverId="s1" />)
+    expect(screen.getByText('Nenhum pedido de entrada no momento.')).toBeOnTheScreen()
+  })
+
+  it('carregando e erro com "Tentar de novo"', async () => {
+    seed({}, mockLoad.mockRejectedValueOnce(new Error('caiu')).mockResolvedValue(undefined))
+    await render(<JoinRequestsSection serverId="s1" />)
+    expect(await screen.findByText('Não foi possível carregar os pedidos de entrada.')).toBeOnTheScreen()
+    await fireEvent.press(screen.getByRole('button', { name: 'Tentar de novo' }))
+    expect(mockLoad).toHaveBeenCalledTimes(2)
+    expect(screen.getByLabelText('Carregando pedidos de entrada')).toBeOnTheScreen()
+    await act(async () => useJoinRequestsStore.setState({ pending: { s1: [bia] } }))
+    expect(screen.getByText('Bia')).toBeOnTheScreen()
+  })
+})

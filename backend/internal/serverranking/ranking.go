@@ -63,6 +63,21 @@ func (s *Service) Get(ctx context.Context, userID string, limit int) (Ranking, e
 	return Ranking{Entries: forViewer(page, members), Mine: mine}, nil
 }
 
+// Listed diz se o servidor aparece com nome no rank (está no top e não é
+// oculto): é quem recebe pedidos de entrada (#783).
+func (s *Service) Listed(ctx context.Context, serverID string) (bool, error) {
+	top, err := s.top(ctx)
+	if err != nil {
+		return false, err
+	}
+	for _, e := range top {
+		if e.ServerID == serverID {
+			return e.show, nil
+		}
+	}
+	return false, nil
+}
+
 // Forget descarta o top em cache: a próxima consulta relê do banco.
 func (s *Service) Forget() {
 	s.mu.Lock()

@@ -297,40 +297,10 @@ func (s *Service) AcceptInvite(ctx context.Context, inviteID string, userID stri
 		return ErrInviteNotPending
 	}
 
-	isMember, err := s.repository.IsMember(ctx, invite.ServerID, userID)
-	if err != nil {
+	if err := s.Admit(ctx, invite.ServerID, userID); err != nil {
 		return err
 	}
-	if isMember {
-		return ErrAlreadyMember
-	}
-	if banned, err := s.repository.IsBanned(ctx, invite.ServerID, userID); err != nil {
-		return err
-	} else if banned {
-		return ErrBanned
-	}
-
-	member := &ServerMember{}
-	if err := s.repository.AddingUserServer(ctx, &Server{ID: invite.ServerID}, member, userID, "member"); err != nil {
-		return err
-	}
-
-	if err := s.repository.UpdateInviteStatus(ctx, inviteID, "accepted"); err != nil {
-		return err
-	}
-
-	fullMember, err := s.repository.FindMemberByUserID(ctx, invite.ServerID, userID)
-	if err == nil && s.publisher != nil {
-		s.publisher.PublishMemberJoin(MemberJoinEvent{
-			ServerID: invite.ServerID,
-			Member:   *fullMember,
-		})
-	}
-	if err == nil {
-		s.notifyMemberJoined(ctx, invite.ServerID, *fullMember)
-	}
-
-	return nil
+	return s.repository.UpdateInviteStatus(ctx, inviteID, "accepted")
 }
 
 // InviteCode devolve o código de convite do servidor, criando na primeira vez.
@@ -366,31 +336,10 @@ func (s *Service) JoinByCode(ctx context.Context, rawCode string, userID string)
 		return nil, ErrInvalidCode
 	}
 
-	isMember, err := s.repository.IsMember(ctx, serverID, userID)
-	if err != nil {
+	// Já sendo membro, entrar de novo não é erro.
+	if err := s.Admit(ctx, serverID, userID); err != nil && !errors.Is(err, ErrAlreadyMember) {
 		return nil, err
 	}
-	if !isMember {
-		if banned, err := s.repository.IsBanned(ctx, serverID, userID); err != nil {
-			return nil, err
-		} else if banned {
-			return nil, ErrBanned
-		}
-		member := &ServerMember{}
-		if err := s.repository.AddingUserServer(ctx, &Server{ID: serverID}, member, userID, "member"); err != nil {
-			return nil, err
-		}
-		// A prévia do convite mostra o número de membros: entrou, conta já.
-		s.previews.forgetServer(serverID)
-		fullMember, err := s.repository.FindMemberByUserID(ctx, serverID, userID)
-		if err == nil && s.publisher != nil {
-			s.publisher.PublishMemberJoin(MemberJoinEvent{ServerID: serverID, Member: *fullMember})
-		}
-		if err == nil {
-			s.notifyMemberJoined(ctx, serverID, *fullMember)
-		}
-	}
-
 	return s.repository.FindByID(ctx, serverID)
 }
 

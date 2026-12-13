@@ -42,3 +42,6 @@ export const mineText = (m: MyServerRank): string => `${m.name} · ${m.position}
 export const membersText = (n: number): string => (n === 1 ? '1 membro' : `${n.toLocaleString('pt-BR')} membros`)
 
 export const HIDDEN_SERVER_NAME = 'Servidor oculto'
+
+/** Linha que abre o pedido de entrada (#783): servidor visível de que não sou membro. */
+export const canAskToJoin = (e: ServerRankingEntry): boolean => !e.hidden && !e.is_member && e.server_id !== ''
