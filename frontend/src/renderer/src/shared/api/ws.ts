@@ -35,6 +35,8 @@ export type WsEventType =
   | 'server:removed'
   | 'server:permissions:invalidate'
   | 'server:invite_code'
+  | 'server:join_requests'
+  | 'join_request:resolved'
   | 'role:create'
   | 'role:update'
   | 'role:delete'
