@@ -124,7 +124,7 @@ describe('ImprovementsHub', () => {
     const onOpenGameServers = jest.fn()
     await render(<ImprovementsHub onBack={jest.fn()} onOpenRanking={jest.fn()} onOpenChangelog={jest.fn()} onOpenGameServers={onOpenGameServers} />)
     expect(screen.getByText('Minecraft, Terraria e o que vier: os servidores da Salinha para jogar junto.')).toBeOnTheScreen()
-    expect(screen.getByText('2 servidores')).toBeOnTheScreen()
+    expect(screen.getByText('3 servidores')).toBeOnTheScreen()
     await fireEvent.press(screen.getByRole('button', { name: 'Servidores de Jogos' }))
     expect(onOpenGameServers).toHaveBeenCalled()
   })
