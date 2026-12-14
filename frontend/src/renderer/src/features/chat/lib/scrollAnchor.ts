@@ -138,3 +138,75 @@ export function bottomScrollPlan(input: {
 
 /** Duração do destaque ao pular para uma mensagem (igual ao .msg-jump-highlight). */
 export const JUMP_HIGHLIGHT_MS = 2000
+
+/** Acima desta distância (em telas), pular para uma mensagem vai direto sem animar. */
+const SMOOTH_MESSAGE_JUMP_SCREENS = 2.5
+
+/** scrollTop que centraliza a mensagem dentro do scroller, sem sair dos limites. */
+export function centeredScrollTop(input: {
+  elementOffset: number
+  elementHeight: number
+  clientHeight: number
+  scrollHeight: number
+}): number {
+  const ideal = input.elementOffset - (input.clientHeight - input.elementHeight) / 2
+  const maxTop = Math.max(0, input.scrollHeight - input.clientHeight)
+  return Math.max(0, Math.min(maxTop, ideal))
+}
+
+/** Rolagem suave só para saltos curtos na mesma janela; saltos longos vão na hora. */
+export function messageJumpBehavior(input: {
+  distance: number
+  clientHeight: number
+  instant: boolean
+  reducedMotion: boolean
+}): ScrollBehavior {
+  if (input.instant || input.reducedMotion) return 'auto'
+  if (input.clientHeight > 0 && input.distance > input.clientHeight * SMOOTH_MESSAGE_JUMP_SCREENS) {
+    return 'auto'
+  }
+  return 'smooth'
+}
+
+interface JumpScroller {
+  scrollTop: number
+  clientHeight: number
+  scrollHeight: number
+  getBoundingClientRect: () => { top: number }
+  scrollTo: (options: ScrollToOptions) => void
+}
+
+interface JumpTarget {
+  getBoundingClientRect: () => { top: number; height: number }
+}
+
+/**
+ * Rola só o scroller do chat até centralizar a mensagem alvo (nunca
+ * scrollIntoView, que rola ancestrais com overflow hidden).
+ */
+export function scrollMessageIntoView(
+  scroller: JumpScroller,
+  element: JumpTarget,
+  opts: { instant: boolean; reducedMotion: boolean }
+): void {
+  const elRect = element.getBoundingClientRect()
+  const scrollerRect = scroller.getBoundingClientRect()
+  const elementOffset = contentOffset(elRect.top, scrollerRect.top, scroller.scrollTop)
+  const top = centeredScrollTop({
+    elementOffset,
+    elementHeight: elRect.height,
+    clientHeight: scroller.clientHeight,
+    scrollHeight: scroller.scrollHeight
+  })
+  const behavior = messageJumpBehavior({
+    distance: Math.abs(top - scroller.scrollTop),
+    clientHeight: scroller.clientHeight,
+    instant: opts.instant,
+    reducedMotion: opts.reducedMotion
+  })
+  if (behavior === 'auto') {
+    scroller.scrollTop = top
+  } else {
+    scroller.scrollTo({ top, behavior })
+  }
+}

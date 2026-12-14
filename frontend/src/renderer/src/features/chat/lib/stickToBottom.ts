@@ -67,3 +67,60 @@ export function resizeTargets<S, C>(
   if (!scroller || !content) return null
   return typeof ResizeObserver === 'undefined' ? null : { scroller, content }
 }
+
+interface SmoothBottomScroller extends ScrollMetrics {
+  scrollTo: (options: ScrollToOptions) => void
+  addEventListener: (
+    type: string,
+    listener: () => void,
+    options?: AddEventListenerOptions
+  ) => void
+}
+
+/** Estado do grude no fim: `descending` protege uma volta suave até chegar ao fim. */
+export interface StickState {
+  stick: boolean
+  descending: boolean
+}
+
+/**
+ * Atualiza o estado do grude a cada evento de scroll. Enquanto a lista desce
+ * após clicar em "Voltar às mensagens recentes", eventos intermediários não
+ * podem desligar `stick` — só se a pessoa rolar para cima para cancelar.
+ */
+export function nextStickState(
+  prev: StickState,
+  m: ScrollMetrics,
+  prevScrollTop: number
+): StickState {
+  if (isNearBottom(m)) return { stick: true, descending: false }
+  if (prev.descending && m.scrollTop >= prevScrollTop) {
+    return { stick: true, descending: true }
+  }
+  return { stick: false, descending: false }
+}
+
+/**
+ * Rola até a última mensagem e garante que ela seja alcançada mesmo quando
+ * imagens/anexos aumentam o scrollHeight durante uma rolagem suave.
+ */
+export function scrollToBottomWithFallback(
+  scroller: SmoothBottomScroller,
+  behavior: ScrollBehavior,
+  shouldStick: () => boolean,
+  onDone?: () => void
+): void {
+  if (behavior !== 'smooth') {
+    scroller.scrollTop = scroller.scrollHeight
+    onDone?.()
+    return
+  }
+  const finish = (): void => {
+    if (shouldStick() && !isNearBottom(scroller)) {
+      scroller.scrollTop = scroller.scrollHeight
+    }
+    onDone?.()
+  }
+  scroller.addEventListener('scrollend', finish, { once: true })
+  scroller.scrollTo({ top: scroller.scrollHeight, behavior: 'smooth' })
+}

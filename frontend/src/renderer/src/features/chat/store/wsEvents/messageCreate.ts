@@ -8,6 +8,7 @@ import { mergeMessages } from '../../lib/messageOrder'
 import { messagePreview } from '../../lib/polls'
 import { conversationTitle } from '../../lib/conversations'
 import { useTypingStore } from '../typingStore'
+import { useChatWindowStore } from '../chatWindowStore'
 import { useAuthStore } from '../../../auth/store/authStore'
 import { useServerStore } from '../../../servers/store/serverStore'
 import { useFriendStore } from '../../../friends/store/friendStore'
@@ -208,7 +209,11 @@ export function handleMessageCreate(payload: Payload, ctx: ChatWsContext): void 
   const arrival: Arrival = { msg, room, serverId, decision: arrivalDecision(msg, serverId) }
   ctx.settleEcho(room, msg)
   const meId = useAuthStore.getState().user?.id
-  ctx.set((state) => withArrivedMessage(state, arrival, { open: ctx.isRoomOpen(room), meId }))
+  const detached = useChatWindowStore.getState().isDetached(room)
+  if (detached && msg.author_id !== meId) useChatWindowStore.getState().noteLiveMessage(room)
+  ctx.set((state) =>
+    withArrivedMessage(state, arrival, { open: ctx.isRoomOpen(room) && !detached, meId })
+  )
   markReadIfViewing(arrival, ctx)
   notifyArrival(arrival, ctx)
   bumpConversation(msg, ctx)
