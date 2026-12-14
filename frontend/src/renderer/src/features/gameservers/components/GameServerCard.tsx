@@ -1,11 +1,20 @@
 import Button from '../../../shared/ui/Button'
-import { CopyIcon, GamepadIcon } from '../../../shared/ui/icons'
+import { CopyIcon, DownloadIcon, GamepadIcon } from '../../../shared/ui/icons'
 import type { GameServer } from '../lib/gameServers'
+import { openInstaller } from '../lib/openInstaller'
 
 const LABEL = 'text-ds-xs font-semibold uppercase tracking-wide text-muted'
 
-/** Um servidor: nome, versão, o endereço para copiar e a porta, se o jogo pedir. */
-function GameServerCard({ server, onCopy }: { server: GameServer; onCopy(address: string): void }): React.JSX.Element {
+interface Props {
+  server: GameServer
+  onCopy(address: string): void
+  /** Abre o link do instalador de mods (padrão: fora do app). */
+  onOpenInstaller?(url: string): void
+}
+
+/** Um servidor: nome, versão, o endereço para copiar, a porta se o jogo pedir e o instalador de mods se houver. */
+function GameServerCard({ server, onCopy, onOpenInstaller = openInstaller }: Props): React.JSX.Element {
+  const { installerUrl } = server
   return (
     <article className="flex h-full flex-col gap-4 rounded-xl border border-subtle bg-surface p-4 sm:p-5">
       <div className="flex items-center gap-3">
@@ -40,6 +49,19 @@ function GameServerCard({ server, onCopy }: { server: GameServer; onCopy(address
           </div>
         )}
       </dl>
+      {installerUrl && (
+        <div className="mt-auto flex flex-col gap-1.5">
+          <Button
+            type="button"
+            icon={DownloadIcon}
+            className="w-full sm:w-auto sm:self-start"
+            onClick={() => onOpenInstaller(installerUrl)}
+          >
+            Baixar instalador de mods
+          </Button>
+          <p className="text-ds-xs text-muted">Para Windows. Baixa e instala todos os mods sozinho.</p>
+        </div>
+      )}
     </article>
   )
 }

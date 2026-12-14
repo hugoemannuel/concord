@@ -52,6 +52,14 @@ describe('AnnouncementHost', () => {
     expect(mockMark).toHaveBeenCalledWith('servidores-de-jogos')
   })
 
+  it('depois dos servidores de jogos vem o do Cobbleverse; Fechar grava o id dele', async () => {
+    mockRead.mockResolvedValue(['rank-global-servidores', 'servidores-de-jogos'])
+    await render(<AnnouncementHost />)
+    expect(await screen.findByText('Chegou o Cobbleverse da Salinha!')).toBeOnTheScreen()
+    await act(async () => fireEvent.press(screen.getByText('Fechar')))
+    expect(mockMark).toHaveBeenCalledWith('cobbleverse-da-salinha')
+  })
+
   it('já visto: não abre', async () => {
     mockRead.mockResolvedValue(['rank-global-servidores'])
     await render(<AnnouncementHost />)

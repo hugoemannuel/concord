@@ -11,13 +11,15 @@ const render = (suggestions: GameSuggestionsView | null): string =>
 const view = (over: Partial<GameSuggestionsView> = {}): GameSuggestionsView => ({ suggestions: [], can_view: false, ...over })
 
 describe('GameServersPageView', () => {
-  it('título, introdução, os dois servidores e a caixa de sugestão no fim', () => {
+  it('título, introdução, os servidores e a caixa de sugestão no fim', () => {
     const html = render(null)
     expect(html).toContain('Servidores de Jogos')
     expect(html).toContain('Servidores da Salinha para jogar com a galera. Copie o endereço e entre pelo jogo.')
     expect(html).toContain('mine-salinha.bhrx.com.br')
     expect(html).toContain('terraria-salinha.bhrx.com.br')
-    expect(html.indexOf('Qual jogo você quer ver por aqui?')).toBeGreaterThan(html.indexOf('terraria-salinha'))
+    expect(html).toContain('cobbleverse-salinha.bhrx.com.br')
+    expect(html).toContain('Baixar instalador de mods')
+    expect(html.indexOf('Qual jogo você quer ver por aqui?')).toBeGreaterThan(html.indexOf('cobbleverse-salinha'))
   })
 
   it('quem não é do time não vê as sugestões recebidas', () => {
