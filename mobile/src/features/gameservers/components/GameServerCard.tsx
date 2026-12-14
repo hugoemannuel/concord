@@ -4,6 +4,7 @@ import { showToast } from '../../../shared/store/toastStore'
 import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
 import { Button } from '../../../shared/ui/Button'
 import type { GameServer } from '../lib/gameServers'
+import { openInstaller } from '../lib/openInstaller'
 
 function copyAddress(address: string): void {
   Clipboard.setStringAsync(address)
@@ -22,7 +23,16 @@ function Field({ label, value, mono = false }: { label: string; value: string; m
   )
 }
 
-/** Um servidor: nome, versão, endereço (e a porta, quando o jogo pede à parte) e o botão de copiar. */
+function InstallerAction({ url }: { url: string }) {
+  return (
+    <View style={styles.field}>
+      <Button title="Baixar instalador de mods" variant="secondary" onPress={() => openInstaller(url)} />
+      <Text style={styles.hint}>Para Windows. Baixa e instala todos os mods sozinho.</Text>
+    </View>
+  )
+}
+
+/** Um servidor: nome, versão, endereço (e a porta, quando o jogo pede à parte), o botão de copiar e o instalador de mods, se houver. */
 export function GameServerCard({ server }: { server: GameServer }) {
   return (
     <View style={styles.card}>
@@ -33,6 +43,7 @@ export function GameServerCard({ server }: { server: GameServer }) {
       <Field label="Endereço" value={server.address} mono />
       {server.port ? <Field label="Porta" value={String(server.port)} mono /> : null}
       <Button title="Copiar" onPress={() => copyAddress(server.address)} />
+      {server.installerUrl ? <InstallerAction url={server.installerUrl} /> : null}
     </View>
   )
 }
@@ -42,6 +53,7 @@ const styles = StyleSheet.create({
   name: { color: colors.textStrong, fontSize: fontSize.lg, fontWeight: '700' },
   field: { gap: spacing.xs },
   label: { color: colors.textMuted, fontSize: fontSize.xs, fontWeight: '700', textTransform: 'uppercase' },
+  hint: { color: colors.textMuted, fontSize: fontSize.xs },
   value: { color: colors.textNormal, fontSize: fontSize.sm },
   mono: { fontFamily: 'monospace', paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.md, backgroundColor: colors.bgInput }
 })

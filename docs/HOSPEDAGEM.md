@@ -348,12 +348,19 @@ O [`deploy/Caddyfile`](../deploy/Caddyfile) é a cópia versionada do
 | Bloco | Para quê |
 |---|---|
 | `74-0-5-252.sslip.io` | `PUBLIC_URL` dos apps desktop: `/rtc*`, `/updates/*` e o backend |
-| `salinha.bhrx.com.br` | página de download (`/opt/concord/site`) e `/updates/*` |
+| `salinha.bhrx.com.br` | página de download (`/opt/concord/site`), `/updates/*` e `/cobbleverse/*` (pacote de mods e instalador do servidor de jogos Cobbleverse) |
 | `concord.bhrx.com.br` | redireciona para `salinha.bhrx.com.br` |
 | `app-salinha.bhrx.com.br` | app no navegador (`/opt/concord/web`), `/rtc*`, `/api`, `/ws`, `/updates/*`; também o endereço alternativo do app desktop |
 
 Os dois `bhrx.com.br` estão atrás do proxy do Cloudflare (nuvem laranja) e
 funcionam assim, inclusive os WebSockets e o `/rtc` do app web.
+
+- **`/cobbleverse/*`** sai de `/opt/concord/cobbleverse`, fora de `site/` (que o
+  deploy recria com `--delete`). O deploy do app não toca nessa pasta: quem
+  publica o pacote é o servidor de jogos. O instalador (`.bat`) vai com
+  `Content-Disposition: attachment`, senão o navegador mostra o texto dele em
+  vez de baixar. O Cloudflare guarda cópia dos `.jar` e `.zip` pelo endereço
+  completo, então cada arquivo do pacote é pedido com `?v=<início do sha1>`.
 
 - **`/rtc*` vai direto para o LiveKit** (`127.0.0.1:7880`, o `LIVEKIT_PORT`),
   sem passar pelo backend. Antes, a sinalização do LiveKit passava pelo

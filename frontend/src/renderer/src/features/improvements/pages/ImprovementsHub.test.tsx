@@ -27,7 +27,7 @@ describe('ImprovementsHubView', () => {
   it('o card dos servidores de jogos tem a descrição e conta os servidores', () => {
     const html = render()
     expect(html).toContain('Minecraft, Terraria e o que vier: os servidores da Salinha para jogar junto.')
-    expect(html).toContain('2 servidores')
+    expect(html).toContain('3 servidores')
   })
 
   it('o time tech ganha o card de avisos', () => {

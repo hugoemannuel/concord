@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import * as Clipboard from 'expo-clipboard'
+import { Linking } from 'react-native'
 import { useToastStore } from '../../../shared/store/toastStore'
 import { fetchGameSuggestions, sendGameSuggestion } from '../api/gameSuggestions'
 import { GameServersScreen } from './GameServersScreen'
@@ -40,6 +41,19 @@ describe('GameServersScreen', () => {
     expect(screen.getByText('terraria-salinha.bhrx.com.br')).toBeOnTheScreen()
     expect(screen.getByText('7777')).toBeOnTheScreen()
     expect(screen.getAllByText('Porta')).toHaveLength(1)
+  })
+
+  it('o Cobbleverse tem o instalador de mods, que abre o link fora do app', async () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined as never)
+    await setup()
+    expect(screen.getByText('Minecraft Cobbleverse')).toBeOnTheScreen()
+    expect(screen.getByText('Java 1.21.1')).toBeOnTheScreen()
+    expect(screen.getByText('cobbleverse-salinha.bhrx.com.br')).toBeOnTheScreen()
+    expect(screen.getAllByRole('button', { name: 'Baixar instalador de mods' })).toHaveLength(1)
+    expect(screen.getAllByText('Para Windows. Baixa e instala todos os mods sozinho.')).toHaveLength(1)
+    await fireEvent.press(screen.getByRole('button', { name: 'Baixar instalador de mods' }))
+    expect(openURL).toHaveBeenCalledWith('https://salinha.bhrx.com.br/cobbleverse/instalar-cobbleverse.bat')
+    openURL.mockRestore()
   })
 
   it('Copiar copia só o endereço e avisa', async () => {

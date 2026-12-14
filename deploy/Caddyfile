@@ -104,6 +104,17 @@ salinha.bhrx.com.br {
 	# Plugins oficiais (site/plugins/): o iframe isolado tem origem opaca, então
 	# <script type="module"> é carregado em modo CORS. Arquivos estáticos públicos.
 	header /plugins/* Access-Control-Allow-Origin *
+	# Cobbleverse (servidor de jogos): pacote de mods e instalador, em
+	# /opt/concord/cobbleverse. Fica fora de site/ porque o deploy recria aquela
+	# pasta. O instalador (.bat) sai como download: sem isso o navegador mostra o
+	# texto dele em vez de baixar.
+	@instalador_cobbleverse path_regexp ^/cobbleverse/[^/]+\.bat$
+	header @instalador_cobbleverse Content-Disposition attachment
+	header @instalador_cobbleverse Content-Type application/octet-stream
+	handle /cobbleverse/* {
+		root * /opt/concord
+		file_server
+	}
 	handle {
 		root * /opt/concord/site
 		file_server
