@@ -4,7 +4,6 @@ import (
 	"errors"
 	"log"
 	"net/http"
-	"strconv"
 
 	"gin-quickstart/backend/internal/channel"
 	"gin-quickstart/backend/internal/conversation"
@@ -36,17 +35,6 @@ func MessageHandler(service *Service, channelService *channel.Service, conversat
 	}
 }
 
-func parseListParams(c *gin.Context) (limit int, before string) {
-	limit = 50
-	if raw := c.Query("limit"); raw != "" {
-		if parsed, err := strconv.Atoi(raw); err == nil && parsed > 0 && parsed <= 100 {
-			limit = parsed
-		}
-	}
-	before = c.Query("before")
-	return
-}
-
 // CommandHandler recebe comandos digitados no chat (ex.: /play do Maestro).
 type CommandHandler interface {
 	HandleCommand(serverID, channelID, userID, content string) bool
@@ -71,9 +59,9 @@ func (h *Handler) ListChannelMessages(c *gin.Context) {
 		return
 	}
 
-	limit, before := parseListParams(c)
+	params := parseListParams(c)
 
-	messages, err := h.service.ListChannelMessages(c.Request.Context(), channelID, userID, limit, before)
+	messages, err := h.service.ListChannelMessagesWindow(c.Request.Context(), channelID, userID, params)
 	if err != nil {
 		log.Printf("[message] list messages error: %v", err)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to list messages"})
@@ -261,15 +249,13 @@ func (h *Handler) ListConversationMessages(c *gin.Context) {
 		return
 	}
 
-	isParticipant, err := h.conversationService.IsParticipant(c.Request.Context(), conversationID, userID)
-	if err != nil || !isParticipant {
-		c.JSON(http.StatusForbidden, gin.H{"error": "you are not a participant of this conversation"})
+	if !h.canReadConversation(c, conversationID, userID) {
 		return
 	}
 
-	limit, before := parseListParams(c)
+	params := parseListParams(c)
 
-	messages, err := h.service.ListConversationMessages(c.Request.Context(), conversationID, userID, limit, before)
+	messages, err := h.service.ListConversationMessagesWindow(c.Request.Context(), conversationID, userID, params)
 	if err != nil {
 		log.Printf("[message] list messages error: %v", err)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to list messages"})
