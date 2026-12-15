@@ -23,6 +23,7 @@ interface MessageActionsBarProps {
   onToggleFavorite?: () => void
   onDelete?: () => void
   deleteTitle?: string
+  onReport?: () => void
   /** Menu "Mais" controlado por fora (a barra fica na tela enquanto ele está aberto). */
   menuOpen?: boolean
   onMenuOpenChange?: (open: boolean) => void
@@ -40,7 +41,8 @@ function runMenuAction(action: MessageMenuAction, props: MessageActionsBarProps)
     favorite: props.onToggleFavorite,
     unfavorite: props.onToggleFavorite,
     copy: props.onCopy,
-    delete: props.onDelete
+    delete: props.onDelete,
+    report: props.onReport
   }
   handlers[action]?.()
 }
@@ -57,7 +59,8 @@ function menuGroups(props: MessageActionsBarProps): ReturnType<typeof messageMen
     isFavorite: Boolean(props.isFavorite),
     canCopy: Boolean(props.onCopy),
     canDelete: Boolean(props.onDelete),
-    deleteLabel: props.deleteTitle ?? 'Excluir mensagem'
+    deleteLabel: props.deleteTitle ?? 'Excluir mensagem',
+    canReport: Boolean(props.onReport)
   })
 }
 

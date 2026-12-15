@@ -30,6 +30,7 @@ export type MessageMenuAction =
   | 'unfavorite'
   | 'copy'
   | 'delete'
+  | 'report'
 
 export interface MessageMenuItem {
   action: MessageMenuAction
@@ -53,6 +54,7 @@ export interface MessageMenuInput {
   canCopy: boolean
   canDelete: boolean
   deleteLabel: string
+  canReport?: boolean
 }
 
 /**
@@ -79,7 +81,14 @@ export function messageMenuGroups(input: MessageMenuInput): MessageMenuItem[][] 
       Boolean(input.canFavorite) && favorite,
       input.canCopy && { action: 'copy', label: 'Copiar texto' }
     ],
-    [input.canDelete && { action: 'delete', label: input.deleteLabel, danger: true }]
+    [
+      input.canDelete && { action: 'delete', label: input.deleteLabel, danger: true },
+      Boolean(input.canReport) && {
+        action: 'report',
+        label: 'Denunciar mensagem',
+        danger: true
+      }
+    ]
   ]
   return groups
     .map((group) => group.filter((item): item is MessageMenuItem => item !== false))

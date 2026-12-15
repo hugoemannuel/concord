@@ -37,6 +37,7 @@ import CardMemberProfileNotice from '../../memberProfiles/components/CardMemberP
 import ProfileScope from '../../memberProfiles/components/ProfileScope'
 import { useCardMemberProfile } from '../../memberProfiles/hooks/useCardMemberProfile'
 import { openMemberProfileEditor } from '../../memberProfiles/store/profileEditorScopeStore'
+import ReportProfileButton from '../../reports/components/ReportProfileButton'
 
 /** Altura aproximada do submenu de status (4 opções, duas com descrição). */
 const STATUS_MENU_HEIGHT = 230
@@ -358,6 +359,16 @@ function ProfileCardContent({ target }: { target: ProfileCardTarget }): React.JS
             onEditProfile={editProfile}
             onEditNickname={editNickname}
           />
+          {!view.isMe && !view.isBot && (
+            <ReportProfileButton
+              userId={target.userId}
+              displayName={view.card.display_name}
+              username={view.card.username}
+              avatarUrl={view.card.avatar_url}
+              serverId={view.inServer ? server?.id : undefined}
+              onOpen={close}
+            />
+          )}
         </ProfileCardBody>
       </ProfileCardFrame>
     </ProfileScope>
