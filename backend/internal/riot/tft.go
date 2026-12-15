@@ -36,7 +36,7 @@ type TFT struct {
 	now     func() time.Time
 }
 
-var _ palpite.Resolver = (*TFT)(nil)
+var _ palpite.LiveResolver = (*TFT)(nil)
 
 // NewTFT: accounts é o Service do LoL (a conta vinculada); api, o cliente
 // da chave do TFT.
