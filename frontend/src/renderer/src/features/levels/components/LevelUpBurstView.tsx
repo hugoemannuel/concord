@@ -1,10 +1,24 @@
 import { useMemo } from 'react'
 import type { LevelUpEffects } from '../lib/levels'
 import { BASE_AVATAR, burstRings, burstSparks, miniFor, sparkPiece } from '../lib/levelUpBurst'
+import { natalOrbitColor, natalSparkPiece, type LevelUpSeason } from '../lib/natalLevelUp'
+import './levelNatal.css'
 
 /** Partículas girando em volta do avatar (40+): só o anel gira. */
-function BurstOrbit({ fx, halo, dot }: { fx: LevelUpEffects; halo: number; dot: number }): React.JSX.Element {
+function BurstOrbit({
+  fx,
+  halo,
+  dot
+}: {
+  fx: LevelUpEffects & { seasonal?: LevelUpSeason }
+  halo: number
+  dot: number
+}): React.JSX.Element {
   const { tier } = fx
+  // No Natal, as bolinhas viram um pisca-pisca girando.
+  const natal = fx.seasonal === 'natal'
+  const color = (i: number): string =>
+    natal ? natalOrbitColor(i) : i % 2 === 0 ? tier.color : '#ffffff'
   return (
     <span
       className="absolute left-1/2 top-1/2"
@@ -21,8 +35,8 @@ function BurstOrbit({ fx, halo, dot }: { fx: LevelUpEffects; halo: number; dot: 
           style={{
             width: (i % 2 === 0 ? 4 : 3) * dot,
             height: (i % 2 === 0 ? 4 : 3) * dot,
-            background: i % 2 === 0 ? tier.color : '#ffffff',
-            boxShadow: `0 0 8px ${tier.color}`,
+            background: color(i),
+            boxShadow: `0 0 8px ${natal ? natalOrbitColor(i) : tier.color}`,
             transform: `translate(-50%, -50%) rotate(${(360 / fx.orbit) * i}deg) translateY(${-halo * 0.7}px)`
           }}
         />
@@ -41,7 +55,7 @@ export default function LevelUpBurstView({
   size = BASE_AVATAR,
   style
 }: {
-  fx: LevelUpEffects
+  fx: LevelUpEffects & { seasonal?: LevelUpSeason }
   level: number
   size?: number
   style?: React.CSSProperties
@@ -109,7 +123,10 @@ export default function LevelUpBurstView({
       {fx.orbit > 0 && <BurstOrbit fx={fx} halo={halo} dot={dot} />}
 
       {sparks.map((spark, i) => {
-        const piece = sparkPiece(spark, i, mini, dot, tier.color)
+        const piece =
+          fx.seasonal === 'natal'
+            ? natalSparkPiece(spark, i, dot)
+            : sparkPiece(spark, i, mini, dot, tier.color)
         return (
           <span
             key={i}

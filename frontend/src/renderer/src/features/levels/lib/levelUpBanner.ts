@@ -1,5 +1,6 @@
 // Textos e brilho da faixa de "subiu de nível" (LevelUpBanner).
 import type { LevelUpEffects } from './levels'
+import { natalConfettiPiece, type LevelUpSeason, type NatalPiece } from './natalLevelUp'
 
 export interface BannerCelebration {
   level: number
@@ -40,6 +41,8 @@ export interface ConfettiPiece {
   wide: boolean
   color: string
   delay: number
+  /** No Natal o papel vira um enfeite (floco, estrela, presente, bolinha). */
+  natal: NatalPiece | null
 }
 
 /**
@@ -48,8 +51,11 @@ export interface ConfettiPiece {
  * ~280 no 100).
  */
 export function bannerConfetti(
-  fx: Pick<LevelUpEffects, 'confetti' | 'radius' | 'power' | 'colors'>
+  fx: Pick<LevelUpEffects, 'confetti' | 'radius' | 'power' | 'colors'> & {
+    seasonal?: LevelUpSeason
+  }
 ): ConfettiPiece[] {
+  const natal = fx.seasonal === 'natal'
   return Array.from({ length: fx.confetti }, (_, i) => {
     const angle = ((-170 + (160 / Math.max(1, fx.confetti - 1)) * i) * Math.PI) / 180
     const reach = fx.radius * (0.6 + ((i * 37) % 40) / 100)
@@ -59,7 +65,40 @@ export function bannerConfetti(
       rot: (i % 2 === 0 ? 1 : -1) * (300 + ((i * 53) % 360)),
       wide: i % 3 === 0,
       color: fx.colors[i % fx.colors.length],
-      delay: 250 + (i % 5) * 35
+      delay: 250 + (i % 5) * 35,
+      natal: natal ? natalConfettiPiece(i) : null
     }
   })
+}
+
+const CONFETTI_BASE = 'level-motion absolute left-1/2 top-1/2'
+
+/** Classe e estilo de um papel do confete (retângulo ou enfeite de Natal). */
+export function confettiLook(piece: ConfettiPiece): {
+  className: string
+  style: React.CSSProperties
+} {
+  const motion = {
+    '--dx': `${piece.dx}px`,
+    '--dy': `${piece.dy}px`,
+    '--rot': `${piece.rot}deg`
+  }
+  const animation = `level-confetti 1.9s cubic-bezier(.2,.7,.4,1) ${piece.delay}ms both`
+  if (piece.natal) {
+    const { shape, color, size } = piece.natal
+    return {
+      className: `${CONFETTI_BASE} ${shape}`,
+      style: { ...motion, '--natal-c': color, width: size, height: size, animation } as React.CSSProperties
+    }
+  }
+  return {
+    className: `${CONFETTI_BASE} rounded-[1px]`,
+    style: {
+      ...motion,
+      width: piece.wide ? 9 : 5,
+      height: piece.wide ? 4 : 9,
+      background: piece.color,
+      animation
+    } as React.CSSProperties
+  }
 }

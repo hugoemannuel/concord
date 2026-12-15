@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { levelUpEffects } from '../lib/levels'
 import LevelUpBurstView from './LevelUpBurstView'
+import { seasonalLevelUpEffects } from '../lib/natalLevelUp'
 
 const html = (level: number, previous = level - 1): string =>
   renderToStaticMarkup(<LevelUpBurstView fx={levelUpEffects(level, previous)} level={level} />)
@@ -34,5 +35,36 @@ describe('LevelUpBurstView', () => {
     )
     expect(out).toContain('left:12px')
     expect(out).toContain('top:34px')
+  })
+})
+
+describe('LevelUpBurstView no Natal', () => {
+  it('a subida comum troca as faíscas por estrelas e flocos', () => {
+    const out = renderToStaticMarkup(
+      <LevelUpBurstView fx={seasonalLevelUpEffects(15, 14, true)} level={15} />
+    )
+    expect(out).toContain('natal-shape-star')
+    expect(out).toContain('natal-shape-flake')
+    expect(out).not.toContain('rotate-45 rounded-[1px]')
+    expect(out).toContain('level-spark 1000ms')
+  })
+
+  it('fora do Natal, as faíscas de sempre', () => {
+    const out = renderToStaticMarkup(
+      <LevelUpBurstView fx={seasonalLevelUpEffects(15, 14, false)} level={15} />
+    )
+    expect(out).toContain('rotate-45 rounded-[1px]')
+    expect(out).not.toContain('natal-shape')
+  })
+})
+
+describe('LevelUpBurstView no Natal, nível alto', () => {
+  it('a órbita vira pisca-pisca', () => {
+    const out = renderToStaticMarkup(
+      <LevelUpBurstView fx={seasonalLevelUpEffects(45, 44, true)} level={45} />
+    )
+    expect(out).toContain('level-orbit')
+    expect(out).toContain('background:#e0393e')
+    expect(out).toContain('background:#2f9e5b')
   })
 })

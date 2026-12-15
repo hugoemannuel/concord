@@ -1,7 +1,7 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useLevelStore } from '../store/levelStore'
-import { levelUpEffects } from '../lib/levels'
+import { useLevelUpEffects } from '../hooks/useLevelUpEffects'
 import { BASE_AVATAR } from '../lib/levelUpBurst'
 import { anchorFrame, clipRect, frameEquals, type BurstFrame } from '../../call/lib/burstFrame'
 import LevelUpBurstView from './LevelUpBurstView'
@@ -69,10 +69,7 @@ function LevelUpBurst({
     return () => cancelAnimationFrame(raf)
   }, [active])
 
-  const fx = useMemo(
-    () => (celebration ? levelUpEffects(celebration.level, celebration.previous) : null),
-    [celebration]
-  )
+  const fx = useLevelUpEffects(celebration)
   if (!celebration || !fx) return null
 
   const burst = (
