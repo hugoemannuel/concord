@@ -15,11 +15,12 @@ import {
   votePoll,
   endPoll
 } from '../api/messages'
+import { useChatWindowStore } from './chatWindowStore'
+import { placeSentMessageInRoom } from './chatRoomNavigation'
 import { hasUserReacted } from '../lib/emotes'
 import { withReaction } from '../lib/reactionToggle'
 import { sendReaction } from '../api/reactions'
 import { mergeMissedMessages, newestMessage } from '../lib/missedMessages'
-import { mergeMessages } from '../lib/messageOrder'
 import { IDLE_CHAT } from './chatIdle'
 import { clearDeletedReplyTarget, replacePoll, withUpdatedMessage } from '../lib/roomMessages'
 import { dispatchWsEvent } from './wsEvents/dispatch'
@@ -56,9 +57,6 @@ import type { PresenceStatus } from '../../friends/lib/presenceStatus'
 
 export type RoomKey = string
 
-/** Até onde o pulo para uma mensagem antiga volta: 40 páginas (2000 mensagens). */
-export const JUMP_MAX_PAGES = 40
-
 export interface ChatState {
   messagesByRoom: Record<RoomKey, Message[]>
   hasMoreByRoom: Record<RoomKey, boolean>
@@ -93,11 +91,6 @@ export interface ChatState {
   openServer: (serverId: string) => void
   closeServer: (serverId: string) => void
   loadOlder: (room: RoomKey) => Promise<void>
-  /**
-   * Carrega páginas antigas até a mensagem aparecer na lista (pular para um
-   * resultado da busca ou uma resposta antiga). true = está na lista.
-   */
-  loadOlderUntil: (room: RoomKey, messageId: string, maxPages?: number) => Promise<boolean>
   sendToRoom: (
     room: RoomKey,
     content: string,
@@ -144,6 +137,9 @@ const getRoomFetch = (room: RoomKey): ((before?: string) => Promise<Message[]>) 
  * inteira como não lida.
  */
 const openRooms = new Map<RoomKey, { loaded: boolean }>()
+
+/** Diz se a sala está aberta em algum ChatPane (usado pela navegação histórica). */
+export const isChatRoomOpen = (room: RoomKey): boolean => openRooms.has(room)
 
 /** Releitura de presença e listas depois de reconectar (ver resyncAfterReconnect). */
 const LISTS_RESYNC_DELAY_MS = 3000
@@ -248,16 +244,7 @@ const postMessage = async (
     if (confirmedSends.size > 200) confirmedSends.delete(confirmedSends.values().next().value!)
   }
   if (msg?.id && openRooms.has(room)) {
-    useChatStore.setState((state) =>
-      state.messagesByRoom[room]
-        ? {
-            messagesByRoom: {
-              ...state.messagesByRoom,
-              [room]: mergeMessages(state.messagesByRoom[room], [msg])
-            }
-          }
-        : {}
-    )
+    await placeSentMessageInRoom(room, msg)
   }
   if (!client.isConnected()) {
     await useChatStore.getState().openRoom(room)
@@ -321,6 +308,7 @@ export const useChatStore = create<ChatState>()((set, get) => ({
   openRoom: async (room) => {
     // Reabrir a sala carrega o histórico de novo (closeRoom apaga a lista).
     openRooms.set(room, { loaded: false })
+    useChatWindowStore.getState().clearRoom(room)
     client.subscribe(room)
     const fetch = getRoomFetch(room)
     const sameSession = sessionGuard()
@@ -364,6 +352,7 @@ export const useChatStore = create<ChatState>()((set, get) => ({
 
   closeRoom: (room) => {
     openRooms.delete(room)
+    useChatWindowStore.getState().clearRoom(room)
     client.unsubscribe(room)
     set((state) => {
       const next = { ...state.messagesByRoom }
@@ -389,29 +378,18 @@ export const useChatStore = create<ChatState>()((set, get) => ({
     if (current.length === 0) return
     // A lista está em ordem (created_at, id): a primeira é a mais antiga.
     const before = current[0].id
+    const epoch = useChatWindowStore.getState().epochOf(room)
     const sameSession = sessionGuard()
     try {
       const fetched = await fetch(before)
-      if (!sameSession()) return
-      if (!openRooms.has(room)) return
+      if (!sameSession() || !openRooms.has(room)) return
+      if (useChatWindowStore.getState().epochOf(room) !== epoch) return
       // Página vazia também encerra o histórico (total múltiplo da página),
       // senão o scroll infinito deixaria o topo "carregando" para sempre.
       set((state) => withMessagePage(state, room, fetched))
     } catch (err) {
       console.error(`[chatStore] loadOlder ${room} failed:`, err)
     }
-  },
-
-loadOlderUntil: async (room, messageId, maxPages = JUMP_MAX_PAGES) => {
-    const has = (): boolean => (get().messagesByRoom[room] ?? []).some((m) => m.id === messageId)
-    for (let i = 0; i < maxPages && !has(); i++) {
-      if (!openRooms.has(room) || !(get().hasMoreByRoom[room] ?? false)) break
-      const oldest = get().messagesByRoom[room]?.[0]?.id
-      await get().loadOlder(room)
-      // Nada novo (erro ou fim): não adianta insistir.
-      if (get().messagesByRoom[room]?.[0]?.id === oldest) break
-    }
-    return has()
   },
 
   sendToRoom: async (room, content, attachmentIds = [], replyToId, extra) => {
@@ -543,6 +521,7 @@ loadOlderUntil: async (room, messageId, maxPages = JUMP_MAX_PAGES) => {
       (a, b) => Number(b === activeRoom) - Number(a === activeRoom)
     )
     const resyncRoom = async (room: RoomKey): Promise<void> => {
+      if (useChatWindowStore.getState().isDetached(room)) return
       const loaded = openRooms.get(room)?.loaded ?? false
       // O que já se conhecia antes da busca: o que chegar pelo WS enquanto ela
       // roda não entra na conta das não lidas.
@@ -660,6 +639,7 @@ loadOlderUntil: async (room, messageId, maxPages = JUMP_MAX_PAGES) => {
   reset: () => {
     useTypingStore.getState().reset()
     usePresenceActivityStore.getState().reset()
+    useChatWindowStore.getState().reset()
     openRooms.clear()
     set(IDLE_CHAT)
   }

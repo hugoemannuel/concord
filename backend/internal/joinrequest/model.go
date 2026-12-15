@@ -33,6 +33,8 @@ type Pending struct {
 	DisplayName string    `json:"display_name"`
 	AvatarURL   *string   `json:"avatar_url"`
 	CreatedAt   time.Time `json:"created_at"`
+	// ConductRecords: quantos registros de má conduta visíveis a pessoa tem (ADR 0100).
+	ConductRecords int `json:"conduct_records"`
 }
 
 // State é o que quem vê o servidor pode fazer com o pedido.

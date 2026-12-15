@@ -18,6 +18,8 @@ export interface PendingJoinRequest {
   display_name: string
   avatar_url: string | null
   created_at: string
+  /** Registros de má conduta visíveis da pessoa (ADR 0100; servidor antigo não manda). */
+  conduct_records?: number
 }
 
 const mine = (serverId: string): string => `/servers/${serverId}/join-request`

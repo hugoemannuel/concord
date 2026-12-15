@@ -72,11 +72,6 @@ describe('api dos palpites', () => {
       method: 'POST',
       body: JSON.stringify({ option: 'a', points: 50 })
     })
-    await stakePalpite('p1', 'a', 50, 'keep')
-    expect(request).toHaveBeenLastCalledWith('/palpites/p1/apostas', {
-      method: 'POST',
-      body: JSON.stringify({ option: 'a', points: 50, excess: 'keep' })
-    })
     await setPalpiteExcess('p1', 'withdraw')
     expect(request).toHaveBeenLastCalledWith('/palpites/p1/excedente', {
       method: 'POST',

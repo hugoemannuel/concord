@@ -195,8 +195,8 @@ func applyField[T any](dst *T, value *T, clean func(T) (T, error)) error {
 func applyPatch(base Profile, serverID string, p Patch) (Profile, Change, error) {
 	next := base
 	err := firstError(
-		applyField(&next.Banner, p.Banner, cleanArt),
-		applyField(&next.Strip, p.Strip, cleanArt),
+		applyField(&next.Banner, p.Banner, cleanBanner),
+		applyField(&next.Strip, p.Strip, cleanStrip),
 		applyField(&next.Traits, p.Traits, cleanTraits),
 		applyField(&next.Games, p.Games, cleanGames),
 		applyField(&next.Theme, p.Theme, cleanTheme),

@@ -3,10 +3,13 @@ import {
   anchorCandidates,
   anchoredScrollTop,
   bottomScrollPlan,
+  centeredScrollTop,
   contentOffset,
+  messageJumpBehavior,
   olderPagePrepended,
   pickAnchor,
-  restoreOlderAnchor
+  restoreOlderAnchor,
+  scrollMessageIntoView
 } from './scrollAnchor'
 
 // Scroller com topo na tela em y=100. A mensagem âncora (a antiga primeira)
@@ -222,5 +225,76 @@ describe('restoreOlderAnchor', () => {
       anchor: null,
       scrollTop: null
     })
+  })
+})
+
+describe('centeredScrollTop / messageJumpBehavior / scrollMessageIntoView', () => {
+  it('centraliza a mensagem dentro do scroller respeitando os limites', () => {
+    expect(
+      centeredScrollTop({
+        elementOffset: 1000,
+        elementHeight: 100,
+        clientHeight: 500,
+        scrollHeight: 3000
+      })
+    ).toBe(800)
+    // Perto do topo: não passa de 0
+    expect(
+      centeredScrollTop({
+        elementOffset: 20,
+        elementHeight: 40,
+        clientHeight: 500,
+        scrollHeight: 3000
+      })
+    ).toBe(0)
+    // Perto do fim: não passa de scrollHeight - clientHeight
+    expect(
+      centeredScrollTop({
+        elementOffset: 2900,
+        elementHeight: 60,
+        clientHeight: 500,
+        scrollHeight: 3000
+      })
+    ).toBe(2500)
+  })
+
+  it('usa salto instantâneo quando está longe, recém-carregado ou com movimento reduzido', () => {
+    expect(
+      messageJumpBehavior({ distance: 400, clientHeight: 500, instant: false, reducedMotion: false })
+    ).toBe('smooth')
+    expect(
+      messageJumpBehavior({ distance: 2000, clientHeight: 500, instant: false, reducedMotion: false })
+    ).toBe('auto')
+    expect(
+      messageJumpBehavior({ distance: 100, clientHeight: 500, instant: true, reducedMotion: false })
+    ).toBe('auto')
+    expect(
+      messageJumpBehavior({ distance: 100, clientHeight: 500, instant: false, reducedMotion: true })
+    ).toBe('auto')
+  })
+
+  it('rola apenas o scroller (sem scrollIntoView nos pais)', () => {
+    const calls: ScrollToOptions[] = []
+    const scroller = {
+      scrollTop: 2000,
+      clientHeight: 500,
+      scrollHeight: 5000,
+      getBoundingClientRect: () => ({ top: 100, height: 500 }),
+      scrollTo: (opts: ScrollToOptions) => {
+        calls.push(opts)
+      }
+    }
+    const nearEl = {
+      getBoundingClientRect: () => ({ top: 200, height: 60 }) // offset = 2100 -> target = 1880 (delta 120)
+    }
+    scrollMessageIntoView(scroller, nearEl, { instant: false, reducedMotion: false })
+    expect(calls).toEqual([{ top: 1880, behavior: 'smooth' }])
+
+    // Instantâneo seta scrollTop direto (não anima)
+    const farEl = {
+      getBoundingClientRect: () => ({ top: -1800, height: 60 }) // offset = 100 -> target = 0
+    }
+    scrollMessageIntoView(scroller, farEl, { instant: true, reducedMotion: false })
+    expect(scroller.scrollTop).toBe(0)
   })
 })

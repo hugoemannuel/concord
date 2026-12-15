@@ -5,6 +5,7 @@ import {
   countNewSince,
   isFarFromBottom,
   JUMP_INITIAL,
+  jumpBadgeCount,
   jumpOf,
   jumpLabel,
   jumpScrollBehavior,
@@ -141,10 +142,19 @@ describe('advanceJump', () => {
 })
 
 describe('showJump', () => {
-  it('aparece longe do fim ou com novas abaixo', () => {
+  it('aparece longe do fim, com novas abaixo ou em modo janela histórica (detached)', () => {
     expect(showJump(true, 0)).toBe(true)
     expect(showJump(false, 2)).toBe(true)
     expect(showJump(false, 0)).toBe(false)
+    expect(showJump(false, 0, true)).toBe(true)
+  })
+})
+
+describe('jumpBadgeCount', () => {
+  it('em modo histórico usa a contagem de mensagens ao vivo perdidas; conectado usa as da lista', () => {
+    expect(jumpBadgeCount(3, false, 9)).toBe(3)
+    expect(jumpBadgeCount(0, true, 5)).toBe(5)
+    expect(jumpBadgeCount(4, true, 0)).toBe(0)
   })
 })
 
@@ -165,9 +175,11 @@ describe('textos', () => {
 })
 
 describe('jumpScrollBehavior', () => {
-  it('suave, ou instantâneo com movimento reduzido', () => {
+  it('suave quando perto; instantâneo com movimento reduzido ou distância muito longa', () => {
     expect(jumpScrollBehavior(false)).toBe('smooth')
     expect(jumpScrollBehavior(true)).toBe('auto')
+    expect(jumpScrollBehavior(false, 800, 500)).toBe('smooth')
+    expect(jumpScrollBehavior(false, 2500, 500)).toBe('auto')
   })
 })
 

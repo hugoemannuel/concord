@@ -17,7 +17,7 @@ const o = (over: Partial<Outlook> = {}): Outlook => ({
   returned: 400,
   gain: 100,
   loss: 100,
-  heavy: true,
+  unbalanced: true,
   otherEmpty: false,
   ...over
 })
@@ -39,13 +39,18 @@ describe('textos do painel', () => {
   })
 
   it('as duas escolhas do excesso, com a consequência de cada uma', () => {
+    // Aceitar vem primeiro: é o que vale se a pessoa não escolher.
     expect(excessChoices(o(), o({ kept: 500, returned: 0, gain: 100 }))).toEqual([
       {
-        value: 'withdraw',
-        title: 'Retirar o que sobrar',
-        text: 'Voltam 400 pontos para você e ficam 100 no palpite.'
+        value: 'keep',
+        title: 'Aceitar o palpite desbalanceado',
+        text: 'Você arrisca 500 para ganhar 100.'
       },
-      { value: 'keep', title: 'Manter tudo', text: 'Você arrisca 500 para ganhar 100.' }
+      {
+        value: 'withdraw',
+        title: 'Retirar o excedente',
+        text: 'Voltam 400 pontos para você e ficam 100 no palpite.'
+      }
     ])
   })
 

@@ -6,6 +6,7 @@ import (
 	"gin-quickstart/backend/internal/accountdeletion"
 	"gin-quickstart/backend/internal/appsound"
 	"gin-quickstart/backend/internal/auth"
+	"gin-quickstart/backend/internal/conduta"
 	"gin-quickstart/backend/internal/proposal"
 	"gin-quickstart/backend/internal/server"
 	"gin-quickstart/backend/internal/user"
@@ -44,6 +45,7 @@ func (a *app) setDeletionFiles(deletion *accountdeletion.Service) {
 	deletion.SetFiles(accountdeletion.KindSticker, mustStore(dir("stickers"), "stickers uploads dir"))
 	deletion.SetFiles(accountdeletion.KindEmoji, mustStore(dir("emojis"), "emojis uploads dir"))
 	deletion.SetFiles(accountdeletion.KindProposal, mustStore(dir(proposal.ImagesDir), "proposal images dir"))
+	deletion.SetFiles(accountdeletion.KindConduct, mustStore(dir(conduta.ProofsDir), "conduta proofs dir"))
 }
 
 // afterAccountDeleted: os servidores apagados somem dos apps, os outros veem a

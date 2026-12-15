@@ -5,6 +5,7 @@ import { Button } from '../../../shared/ui/Button'
 import type { PendingJoinRequest } from '../api/joinRequests'
 import { requesterName } from '../lib/joinRequestDecisions'
 import { requestedAgo } from '../lib/requestedAgo'
+import { conductWarning } from '../lib/conductWarning'
 
 interface Props {
   request: PendingJoinRequest
@@ -14,9 +15,13 @@ interface Props {
   onRefuse: () => void
 }
 
-/** Um pedido pendente: quem pediu, há quanto tempo, e Recusar / Aceitar embaixo (cabe em 360 px). */
+/**
+ * Um pedido pendente: quem pediu, há quanto tempo, o aviso de histórico de má
+ * conduta (o detalhe fica no app do computador) e Recusar / Aceitar embaixo (cabe em 360 px).
+ */
 export function JoinRequestRow({ request, busy, now, onAccept, onRefuse }: Props) {
   const name = requesterName(request)
+  const warning = conductWarning(request.conduct_records)
   return (
     <View style={styles.row}>
       <View style={styles.who}>
@@ -30,6 +35,11 @@ export function JoinRequestRow({ request, busy, now, onAccept, onRefuse }: Props
           </Text>
         </View>
       </View>
+      {warning && (
+        <Text style={styles.warning}>
+          {warning}
+        </Text>
+      )}
       <View style={styles.actions}>
         <View style={styles.action}>
           <Button title="Recusar" label={`Recusar ${name}`} variant="secondary" disabled={busy} onPress={onRefuse} />
@@ -48,6 +58,15 @@ const styles = StyleSheet.create({
   texts: { flex: 1, minWidth: 0 },
   name: { color: colors.textStrong, fontSize: fontSize.sm, fontWeight: '600' },
   meta: { color: colors.textMuted, fontSize: fontSize.xs },
+  warning: {
+    color: colors.textWarning,
+    backgroundColor: colors.bgAccent,
+    borderColor: colors.yellow,
+    borderWidth: 1,
+    borderRadius: radius.md,
+    padding: spacing.sm,
+    fontSize: fontSize.xs
+  },
   actions: { flexDirection: 'row', gap: spacing.sm },
   action: { flex: 1, borderRadius: radius.md }
 })

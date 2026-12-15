@@ -19,7 +19,7 @@ export function ThemePreview({
       data-theme={themeKey}
       data-scheme={scheme}
       aria-hidden="true"
-      className={`flex overflow-hidden bg-app ${className}`}
+      className={`theme-preview flex overflow-hidden bg-app ${className}`}
     >
       {/* Trilho de servidores */}
       <div className="flex w-6 shrink-0 flex-col items-center gap-1 bg-tertiary pt-1.5">

@@ -1,6 +1,6 @@
 import type { Note } from '../../call/lib/sounds'
 import { isSoundEvent, type SoundEvent } from './events'
-import { DEFAULT_PACK_ID, packSound } from './packs'
+import { DEFAULT_PACK_ID, packClip, packClipKey, packSound, type ClipLoader } from './packs'
 
 // O que tocar em cada evento, a partir do que a pessoa escolheu: o pacote vale
 // para todos, o ajuste por evento vence o pacote, e o volume vale para tudo.
@@ -25,6 +25,7 @@ export type ResolvedSound =
   | { kind: 'off' }
   | { kind: 'notes'; notes: Note[]; gain: number }
   | { kind: 'file'; src: string; gain: number; fallback: Note[] }
+  | { kind: 'clip'; key: string; load: ClipLoader; gain: number; fallback: Note[] }
 
 // Só o caminho que o backend grava: o app nunca carrega áudio de outro lugar.
 const CUSTOM_PATH = /^\/api\/app-sounds\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
@@ -36,6 +37,14 @@ export function customSoundSrc(url: string | undefined, apiBase: string): string
   return `${origin}${url}`
 }
 
+/** O som do evento num pacote: o clipe gravado, se houver, ou as notas. */
+function packResolved(packId: string, event: SoundEvent, gain: number): ResolvedSound {
+  const notes = packSound(packId, event)
+  const load = packClip(packId, event)
+  if (!load) return { kind: 'notes', notes, gain }
+  return { kind: 'clip', key: packClipKey(packId, event), load, gain, fallback: notes }
+}
+
 export function resolveSound(
   event: SoundEvent,
   settings: AppSoundSettings,
@@ -45,7 +54,7 @@ export function resolveSound(
   const gain = settings.volume / 100
   const choice = settings.events[event] ?? settings.pack
   if (gain <= 0 || choice === 'off') return { kind: 'off' }
-  if (choice !== 'custom') return { kind: 'notes', notes: packSound(choice, event), gain }
+  if (choice !== 'custom') return packResolved(choice, event, gain)
   const fallback = packSound(settings.pack, event)
   const src = customSoundSrc(custom[event], apiBase)
   return src ? { kind: 'file', src, gain, fallback } : { kind: 'notes', notes: fallback, gain }

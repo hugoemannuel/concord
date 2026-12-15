@@ -64,13 +64,13 @@ describe('usePalpitePanel', () => {
       return null
     }
     renderToStaticMarkup(<Probe />)
-    actions!.onStake('a', 50, 'keep')
+    actions!.onStake('a', 50)
     actions!.onExcess('withdraw')
     actions!.onAcceptCancel()
     actions!.onRefuseCancel()
     expect(acceptCancel).toHaveBeenCalledWith('p1')
     expect(refuseCancel).toHaveBeenCalledWith('p1')
-    expect(stake).toHaveBeenCalledWith('p1', 'a', 50, 'keep')
+    expect(stake).toHaveBeenCalledWith('p1', 'a', 50)
     expect(setExcess).toHaveBeenCalledWith('p1', 'withdraw')
     Object.assign(usePalpitesStore.getInitialState(), { byCall: {} })
   })

@@ -1,3 +1,4 @@
+import { NatalSoundsNotice } from '../../seasonal/components/NatalSoundsNotice'
 import { useAppSoundsStore } from '../store/appSoundsStore'
 import EventSoundList from './EventSoundList'
 import SoundPackPicker from './SoundPackPicker'
@@ -26,6 +27,7 @@ function AppSoundsSettings(): React.JSX.Element {
           volume={settings.volume}
           onChange={(pack) => update({ ...settings, pack })}
         />
+        <NatalSoundsNotice pack={settings.pack} />
         <SoundVolume value={settings.volume} onChange={(volume) => update({ ...settings, volume })} />
         {saveError && (
           <p role="alert" className="text-ds-sm text-danger">

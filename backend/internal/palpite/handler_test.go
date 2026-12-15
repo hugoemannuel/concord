@@ -65,17 +65,21 @@ func TestHandlerFluxoManual(t *testing.T) {
 	id := p["id"].(string)
 	code, p = hit(r, "bia", http.MethodPost, "/api/palpites/"+id+"/apostas", `{"option":"a","points":100}`)
 	my := p["my"].(map[string]any)
-	// Sem a escolha: retirar. Ninguém do outro lado: tudo voltaria agora.
-	if code != 200 || p["total_a"] != float64(100) || my["points"] != float64(100) || my["excess"] != "withdraw" ||
-		my["staked"] != float64(100) || my["kept"] != float64(0) || my["returned"] != float64(100) || p["projected_a"] != float64(0) {
+	// Sem a escolha: aceitou a diferença. Sozinha no palpite, nada voltaria.
+	if code != 200 || p["total_a"] != float64(100) || my["points"] != float64(100) || my["excess"] != "keep" ||
+		my["staked"] != float64(100) || my["kept"] != float64(100) || my["returned"] != float64(0) || p["projected_a"] != float64(100) {
 		t.Fatalf("apostar = %d %v", code, p)
 	}
 	if code, out := hit(r, "bia", http.MethodPost, "/api/palpites/"+id+"/excedente", `{"excess":"tudo"}`); code != 400 || out["code"] != "invalid" {
 		t.Fatalf("escolha torta = %d %v", code, out)
 	}
+	// Sozinha no palpite não é um 1 contra 1: não há o que retirar.
+	if code, out := hit(r, "bia", http.MethodPost, "/api/palpites/"+id+"/excedente", `{"excess":"withdraw"}`); code != 403 || out["code"] != "forbidden" {
+		t.Fatalf("retirar fora do 1 contra 1 = %d %v", code, out)
+	}
 	code, p = hit(r, "bia", http.MethodPost, "/api/palpites/"+id+"/excedente", `{"excess":"keep"}`)
 	if my := p["my"].(map[string]any); code != 200 || my["excess"] != "keep" || my["kept"] != float64(100) || p["projected_a"] != float64(100) {
-		t.Fatalf("manter = %d %v", code, p)
+		t.Fatalf("aceitar = %d %v", code, p)
 	}
 	stakes := p["stakes"].([]any)
 	if len(stakes) != 1 || len(stakes[0].(map[string]any)) != 3 || stakes[0].(map[string]any)["excess"] != "keep" {

@@ -4,16 +4,16 @@ import { DEFAULT_EXCESS, myOutlook } from '../lib/excedente'
 import { EXCESS_TITLE, excessChoices } from '../lib/resumo'
 
 interface Props {
-  /** Aberto, com o palpite da pessoa no lado mais pesado. */
+  /** Aberto, 1 contra 1, com o palpite da pessoa no lado mais pesado. */
   palpite: Palpite
   busy: boolean
   onChange: (excess: PalpiteExcess) => void
 }
 
 /**
- * O lado da pessoa tem mais pontos que o outro: retirar o que sobrar (o
- * padrão) ou manter tudo, cada um com a consequência em números. Vale até os
- * palpites fecharem.
+ * 1 contra 1 desbalanceado, para quem está no lado mais pesado: aceitar a
+ * diferença (o padrão: sem escolha até os palpites fecharem, aceitou) ou
+ * retirar o excedente, cada um com a consequência em números.
  */
 function PalpiteExcessChoice({ palpite, busy, onChange }: Props): React.JSX.Element | null {
   const titleId = useId()

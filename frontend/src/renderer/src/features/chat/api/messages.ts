@@ -179,10 +179,29 @@ export interface CreatePollInput {
 
 export const MESSAGE_LIMIT = 50
 
-export function listChannelMessages(channelId: string, before?: string): Promise<Message[]> {
+export interface MessageListQuery {
+  before?: string
+  after?: string
+  around?: string
+}
+
+export function messageListParams(cursor?: string | MessageListQuery): string {
   const query = new URLSearchParams({ limit: String(MESSAGE_LIMIT) })
-  if (before) query.set('before', before)
-  return request<Message[]>(`/channels/${channelId}/messages?${query.toString()}`)
+  if (typeof cursor === 'string') {
+    if (cursor) query.set('before', cursor)
+    return query.toString()
+  }
+  if (cursor?.around) query.set('around', cursor.around)
+  else if (cursor?.after) query.set('after', cursor.after)
+  else if (cursor?.before) query.set('before', cursor.before)
+  return query.toString()
+}
+
+export function listChannelMessages(
+  channelId: string,
+  cursor?: string | MessageListQuery
+): Promise<Message[]> {
+  return request<Message[]>(`/channels/${channelId}/messages?${messageListParams(cursor)}`)
 }
 
 export interface ExtraMessageData {
@@ -268,11 +287,19 @@ export function removeChannelReaction(
 
 export function listConversationMessages(
   conversationId: string,
-  before?: string
+  cursor?: string | MessageListQuery
 ): Promise<Message[]> {
-  const query = new URLSearchParams({ limit: String(MESSAGE_LIMIT) })
-  if (before) query.set('before', before)
-  return request<Message[]>(`/conversations/${conversationId}/messages?${query.toString()}`)
+  return request<Message[]>(`/conversations/${conversationId}/messages?${messageListParams(cursor)}`)
+}
+
+/** Busca mensagens da sala (canal ou DM) com cursor opcional (before, after ou around). */
+export function fetchRoomMessages(
+  room: string,
+  cursor?: string | MessageListQuery
+): Promise<Message[]> {
+  return room.startsWith('channel:')
+    ? listChannelMessages(room.slice('channel:'.length), cursor)
+    : listConversationMessages(room.slice('conversation:'.length), cursor)
 }
 
 export function sendConversationMessage(

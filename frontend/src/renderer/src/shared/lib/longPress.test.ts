@@ -17,6 +17,14 @@ describe('createLongPress', () => {
     expect(onFire).toHaveBeenCalledOnce()
   })
 
+  it('dedo parado num campo de texto não dispara: ali é selecionar e corrigir', () => {
+    const onFire = vi.fn()
+    const lp = createLongPress(onFire, { delay: 450 })
+    lp.down({ ...touch(), target: { tagName: 'TEXTAREA' } as unknown as EventTarget })
+    vi.advanceTimersByTime(450)
+    expect(onFire).not.toHaveBeenCalled()
+  })
+
   it('soltar antes não dispara (é um toque comum)', () => {
     const onFire = vi.fn()
     const lp = createLongPress(onFire, { delay: 450 })

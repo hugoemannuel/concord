@@ -83,3 +83,12 @@ export function SoccerBallIcon(props: IconProps): React.JSX.Element {
     </Icon>
   )
 }
+
+/** Conta-gotas: pega uma cor da tela. */
+export function EyedropperIcon(props: IconProps): React.JSX.Element {
+  return (
+    <Icon {...props}>
+      <path d="M20.2 3.8a3 3 0 0 0-4.2 0l-2.5 2.5-.8-.8a1 1 0 0 0-1.4 1.4l.8.8-6.7 6.7a2 2 0 0 0-.6 1.2L4.5 18l-1.2 1.2a1 1 0 0 0 1.4 1.4L6 19.5l2.4-.3a2 2 0 0 0 1.2-.6l6.7-6.7.8.8a1 1 0 0 0 1.4-1.4l-.8-.8 2.5-2.5a3 3 0 0 0 0-4.2zM8.2 17.2l-1.9.3.3-1.9 6.6-6.6 1.6 1.6z" />
+    </Icon>
+  )
+}

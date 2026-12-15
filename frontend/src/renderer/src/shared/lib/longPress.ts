@@ -1,10 +1,14 @@
 // "Segurar o dedo" no toque (o botão direito de quem não tem mouse). Só para
-// pointerType touch: mouse e caneta seguem com o contextmenu de sempre.
+// pointerType touch: mouse e caneta seguem com o contextmenu de sempre. Em
+// campo de texto não vale: segurar ali é do navegador (selecionar, corrigir).
+
+import { isWritingField } from './nativeFieldMenu'
 
 interface PointerLike {
   pointerType: string
   clientX: number
   clientY: number
+  target?: EventTarget | null
 }
 
 export interface LongPress {
@@ -37,7 +41,7 @@ export function createLongPress(
   return {
     down: (e) => {
       cancel()
-      if (e.pointerType !== 'touch') return
+      if (e.pointerType !== 'touch' || isWritingField(e.target)) return
       start = { x: e.clientX, y: e.clientY }
       timer = setTimeout(() => {
         timer = null

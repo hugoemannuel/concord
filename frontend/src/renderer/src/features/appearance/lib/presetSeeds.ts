@@ -16,7 +16,8 @@ const COLORS: Record<ThemeId, ColorsV1> = {
   forest: { accent: '#1f7a4d', background: '#182b21', sidebar: '#13221a', card: '#1d3428', text: '#e6f2ea', glow: '' },
   sunset: { accent: '#c2410c', background: '#33201c', sidebar: '#2a1a17', card: '#3b2621', text: '#fbeee6', glow: '' },
   neon: { accent: '#9333ea', background: '#180e29', sidebar: '#130a20', card: '#221438', text: '#f3e8ff', glow: '#5b21b6' },
-  'high-contrast': { accent: '#1d4ed8', background: '#000000', sidebar: '#000000', card: '#0a0a0a', text: '#ffffff', glow: '' }
+  'high-contrast': { accent: '#1d4ed8', background: '#000000', sidebar: '#000000', card: '#0a0a0a', text: '#ffffff', glow: '' },
+  natal: { accent: '#c0273a', background: '#07120f', sidebar: '#081410', card: '#12251f', text: '#f1f6f3', glow: '' }
 }
 
 export const PRESET_SEEDS = Object.fromEntries(

@@ -29,14 +29,15 @@ func pointsInPlay(t *testing.T, db *pgxpool.Pool, users []string) int64 {
 	return total
 }
 
-// Duas (ou dez) travas juntas: uma vale, o excesso volta uma vez só.
+// Duas (ou dez) travas juntas num 1 contra 1 com o pesado retirando: uma
+// vale, o excesso volta uma vez só.
 func TestLockConcorrenteDevolveUmaVezDB(t *testing.T) {
 	db := openDB(t)
 	repo := newRepo(db)
 	now := time.Now().UTC().Truncate(time.Millisecond)
 	sharer := newDBUser(t, db)
 	p := newDBPalpite(t, db, repo, sharer, sharer, now)
-	eu := dbBettor(t, db, repo, p, OptionA, 500, "", now)
+	eu := dbBettor(t, db, repo, p, OptionA, 500, ExcessWithdraw, now)
 	dbBettor(t, db, repo, p, OptionB, 100, "", now)
 
 	var wg sync.WaitGroup
@@ -63,9 +64,10 @@ func TestLockConcorrenteDevolveUmaVezDB(t *testing.T) {
 	}
 }
 
-// Trava correndo com palpites: quem chegou antes da trava entra na conta
-// do excesso; quem chegou depois recebe ErrClosed e não perde nada. Os
-// pontos se conservam e cada aposta soma o que a pessoa pôs.
+// Trava correndo com palpites de várias pessoas: quem chegou depois da
+// trava recebe ErrClosed e não perde nada. Os pontos se conservam, cada
+// aposta soma o que a pessoa pôs e, com mais de duas pessoas, nada volta (o
+// 1 contra 1 com devolução corre em TestLockCorrendoNoUmContraUmDB).
 func TestLockCorrendoComPalpitesDB(t *testing.T) {
 	db := openDB(t)
 	ctx := context.Background()
@@ -89,7 +91,7 @@ func TestLockCorrendoComPalpitesDB(t *testing.T) {
 				if i%3 == 0 {
 					opt, pts = OptionB, 40
 				}
-				_, err := repo.Stake(ctx, p.ID, u, StakeInput{Option: opt, Points: pts, Excess: []string{"", ExcessKeep}[i%2]}, now)
+				_, err := repo.Stake(ctx, p.ID, u, StakeInput{Option: opt, Points: pts}, now)
 				if err != nil && !errors.Is(err, ErrClosed) {
 					t.Errorf("stake: %v", err)
 				}
@@ -172,31 +174,33 @@ func TestPontosSeConservamDB(t *testing.T) {
 	}
 	stake := func(p Palpite, u, opt string, pts int, excess string) {
 		t.Helper()
-		if _, err := repo.Stake(context.Background(), p.ID, u, StakeInput{Option: opt, Points: pts, Excess: excess}, now); err != nil {
-			t.Fatal(err)
-		}
+		stakeExcess(t, repo, p.ID, u, opt, pts, excess, now)
 	}
 
+	// 1 contra 1, o pesado retira: H = 300, L = 200, a1 fica 200 (voltam 100).
+	// Bolo 400.
 	resolved := newDBPalpite(t, db, repo, sharer, sharer, now)
-	stake(resolved, a1, OptionA, 300, "")
-	stake(resolved, a2, OptionA, 100, ExcessKeep)
+	stake(resolved, a1, OptionA, 300, ExcessWithdraw)
 	stake(resolved, b1, OptionB, 200, "")
 	check("palpitar")
-	// H = 400, L = 200: a1 fica 150 (voltam 150); a2 mantém 100. Bolo 450.
-	if res := mustLock(t, repo, resolved.ID, now); res.Balances[a1] != 350*CentsPerPoint {
+	if res := mustLock(t, repo, resolved.ID, now); res.Balances[a1] != 300*CentsPerPoint || len(res.Balances) != 1 {
 		t.Fatalf("trava = %+v", res)
 	}
 	check("travar")
 	mustResolve(t, repo, resolved.ID, OptionB, now)
 	check("resolver")
-	if balanceOf(t, repo, b1) != 300+450 {
+	if balanceOf(t, repo, b1) != 300+400 {
 		t.Fatalf("b1 = %d", balanceOf(t, repo, b1))
 	}
 
+	// Três pessoas: a trava não devolve nada, mesmo com retirar.
 	cancelled := newDBPalpite(t, db, repo, newDBUser(t, db), sharer, now)
-	stake(cancelled, a3, OptionA, 400, "")
+	stake(cancelled, a3, OptionA, 400, ExcessWithdraw)
+	stake(cancelled, a2, OptionA, 100, "")
 	stake(cancelled, b1, OptionB, 100, "")
-	mustLock(t, repo, cancelled.ID, now)
+	if res := mustLock(t, repo, cancelled.ID, now); len(res.Balances) != 0 {
+		t.Fatalf("trava com três pessoas devolveu: %+v", res)
+	}
 	check("travar o segundo")
 	if _, err := repo.Settle(context.Background(), cancelled.ID, StatusLocked, StatusCancelled, "", now); err != nil {
 		t.Fatal(err)
@@ -204,5 +208,62 @@ func TestPontosSeConservamDB(t *testing.T) {
 	check("cancelar")
 	if balanceOf(t, repo, a3) != 500 {
 		t.Fatalf("cancelar devolve tudo: a3 = %d", balanceOf(t, repo, a3))
+	}
+}
+
+// 1 contra 1 com o pesado retirando, a trava correndo com os dois
+// aumentando: o que volta é o que a regra dá sobre as apostas que chegaram
+// antes da trava, uma vez só, e os pontos se conservam.
+func TestLockCorrendoNoUmContraUmDB(t *testing.T) {
+	db := openDB(t)
+	ctx := context.Background()
+	repo := newRepo(db)
+	now := time.Now().UTC().Truncate(time.Millisecond)
+	sharer := newDBUser(t, db)
+	for round := 0; round < 8; round++ {
+		p := newDBPalpite(t, db, repo, sharer, sharer, now)
+		heavy, light := newDBUser(t, db), newDBUser(t, db)
+		users := []string{heavy, light}
+		setPoints(t, db, heavy, 500)
+		setPoints(t, db, light, 500)
+		stakeExcess(t, repo, p.ID, heavy, OptionA, 200, ExcessWithdraw, now)
+		stakeExcess(t, repo, p.ID, light, OptionB, 40, "", now)
+		before := pointsInPlay(t, db, users)
+
+		var wg sync.WaitGroup
+		raise := func(u, opt string, pts int) {
+			defer wg.Done()
+			if _, err := repo.Stake(ctx, p.ID, u, StakeInput{Option: opt, Points: pts}, now); err != nil && !errors.Is(err, ErrClosed) {
+				t.Errorf("stake: %v", err)
+			}
+		}
+		wg.Add(3)
+		go raise(heavy, OptionA, 150)
+		go raise(light, OptionB, 60)
+		go func() {
+			defer wg.Done()
+			if _, err := repo.Lock(ctx, p.ID, now); err != nil {
+				t.Errorf("lock: %v", err)
+			}
+		}()
+		wg.Wait()
+
+		if after := pointsInPlay(t, db, users); after != before {
+			t.Fatalf("rodada %d: pontos em jogo %d → %d", round, before, after)
+		}
+		hPts, hBack, _ := betRow(t, db, p.ID, heavy)
+		lPts, lBack, _ := betRow(t, db, p.ID, light)
+		// O pesado pôs 200 ou 350, o leve 40 ou 100: em todo caso o pesado
+		// fica com o que o leve pôs e o resto volta.
+		put := hPts + hBack
+		if (put != 200 && put != 350) || (lPts != 40 && lPts != 100) || lBack != 0 {
+			t.Fatalf("rodada %d: pesado %d+%d, leve %d+%d", round, hPts, hBack, lPts, lBack)
+		}
+		if hPts != lPts || hBack != put-lPts {
+			t.Fatalf("rodada %d: pesado ficou %d (voltou %d) contra %d do leve", round, hPts, hBack, lPts)
+		}
+		if b := balanceOf(t, repo, heavy); b != int64(500-hPts) {
+			t.Fatalf("rodada %d: saldo do pesado %d, ficou %d no palpite", round, b, hPts)
+		}
 	}
 }

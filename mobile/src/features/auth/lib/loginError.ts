@@ -31,11 +31,17 @@ export function commonMessage(status: number | null | undefined): string | null 
   return null
 }
 
+/** Os status próprios do login. 403: conta suspensa pelo time (ADR 0097). */
+const LOGIN_MESSAGES: Record<number, string> = {
+  400: 'Não foi possível entrar. Confira os dados e tente de novo.',
+  401: 'E-mail/usuário ou senha incorretos.',
+  403: 'Esta conta está suspensa. Fale com o time da Salinha.'
+}
+
 export function loginErrorMessage(err: unknown): string {
   const status = statusOf(err)
-  if (status === 401) return 'E-mail/usuário ou senha incorretos.'
-  if (status === 400) return 'Não foi possível entrar. Confira os dados e tente de novo.'
-  return commonMessage(status) ?? 'Falha ao entrar.'
+  const own = typeof status === 'number' ? LOGIN_MESSAGES[status] : undefined
+  return own ?? commonMessage(status) ?? 'Falha ao entrar.'
 }
 
 /** Falhas de "esqueci a senha", redefinição e confirmação de e-mail. */

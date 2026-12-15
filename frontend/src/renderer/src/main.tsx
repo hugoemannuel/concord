@@ -29,6 +29,7 @@ import { startReportsEvents } from './features/reports/lib/reportsEventsStart'
 import { startServerLevels } from './features/serverlevel/lib/serverLevelStart'
 import { startErrorReports } from './features/errorReports/lib/errorReportStart'
 import { startDeviceTelemetry } from './features/observability/lib/device/deviceTelemetryStart'
+import { keepNativeFieldMenu } from './shared/lib/nativeFieldMenu'
 
 // Relatório de erros (docs/adr/0068): primeiro, para pegar os erros dos outros start*.
 startErrorReports()
@@ -88,6 +89,9 @@ startDeviceTelemetry() // CPU, memória e travadas do aparelho, só com login de
 // lugar do app (o chat trata o próprio drop).
 window.addEventListener('dragover', (e) => e.preventDefault())
 window.addEventListener('drop', (e) => e.preventDefault())
+
+// Botão direito em campo de texto: menu nativo, com o corretor (issue #795).
+keepNativeFieldMenu(window)
 
 // Dev: `__salinhaLevelUp(85)` no console toca a animação de subir de nível;
 // `__salinhaLevelUp('marco')` toca o pr�ximo marco depois do seu n�vel.

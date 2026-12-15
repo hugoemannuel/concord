@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { SOUNDS } from '../../call/lib/sounds'
 import {
   choiceFor,
@@ -10,7 +10,7 @@ import {
   withChoice,
   type AppSoundSettings
 } from './choice'
-import { packSound } from './packs'
+import { packSound, SOUND_PACKS, type SoundPack } from './packs'
 
 const FILE = '/api/app-sounds/8f14e45f-ceea-4e7a-9f6b-1f3a2b4c5d6e'
 const settings = (over: Partial<AppSoundSettings> = {}): AppSoundSettings => ({
@@ -108,5 +108,51 @@ describe('normalizeAppSounds', () => {
   it('resposta vazia ou quebrada vira o padrão', () => {
     expect(normalizeAppSounds({})).toEqual({ settings: DEFAULT_APP_SOUNDS, custom: {} })
     expect(normalizeAppSounds({ volume: -5, pack: 3 }).settings).toMatchObject({ volume: 0, pack: 'salinha' })
+  })
+})
+
+// Pacote com clipe gravado: toca o clipe e guarda as notas do próprio pacote
+// de reserva (o pacote Natal é assim; aqui um de teste, para não depender dele).
+describe('resolveSound com pacote que traz clipes', () => {
+  const load = (): Promise<string> => Promise.resolve('data:audio/mpeg;base64,AAAA')
+  const gravado: SoundPack = {
+    id: 'teste-gravado',
+    label: 'Gravado',
+    description: 'Pacote de teste.',
+    sounds: SOUND_PACKS[0].sounds,
+    clips: { mention: load }
+  }
+  beforeAll(() => void SOUND_PACKS.push(gravado))
+  afterAll(() => void SOUND_PACKS.splice(SOUND_PACKS.indexOf(gravado), 1))
+
+  it('evento com clipe: toca o clipe, com as notas do pacote de reserva', () => {
+    const r = resolveSound('mention', settings({ pack: 'teste-gravado', volume: 50 }), {}, '/api')
+    expect(r).toEqual({
+      kind: 'clip',
+      key: 'pack:teste-gravado:mention',
+      load,
+      gain: 0.5,
+      fallback: gravado.sounds.mention
+    })
+  })
+
+  it('evento sem clipe no mesmo pacote: as notas', () => {
+    const r = resolveSound('mute', settings({ pack: 'teste-gravado' }), {}, '/api')
+    expect(r).toEqual({ kind: 'notes', notes: gravado.sounds.mute, gain: 1 })
+  })
+
+  it('o ajuste por evento apontando para o pacote gravado também toca o clipe', () => {
+    const s = settings({ pack: 'cristal', events: { mention: 'teste-gravado' } })
+    expect(resolveSound('mention', s, {}, '/api')).toMatchObject({ kind: 'clip', load })
+    expect(resolveSound('mute', s, {}, '/api')).toMatchObject({ kind: 'notes', notes: packSound('cristal', 'mute') })
+  })
+
+  it('a escolha da pessoa continua vencendo o clipe do pacote', () => {
+    const base = { pack: 'teste-gravado' }
+    expect(resolveSound('mention', settings({ ...base, events: { mention: 'off' } }), {}, '/api')).toEqual({ kind: 'off' })
+    expect(resolveSound('mention', settings({ ...base, volume: 0 }), {}, '/api')).toEqual({ kind: 'off' })
+    expect(
+      resolveSound('mention', settings({ ...base, events: { mention: 'custom' } }), { mention: FILE }, '/api')
+    ).toMatchObject({ kind: 'file' })
   })
 })

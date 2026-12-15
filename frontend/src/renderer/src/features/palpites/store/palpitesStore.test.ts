@@ -222,8 +222,8 @@ describe('ações', () => {
     }
     vi.mocked(stakePalpite).mockResolvedValue(mine)
     vi.mocked(fetchPoints).mockResolvedValue({ ...points, points: 950 })
-    expect(await st().stake('p1', 'a', 50, 'keep')).toBe(true)
-    expect(stakePalpite).toHaveBeenCalledWith('p1', 'a', 50, 'keep')
+    expect(await st().stake('p1', 'a', 50)).toBe(true)
+    expect(stakePalpite).toHaveBeenCalledWith('p1', 'a', 50)
     expect(st().byCall.c1[0].my?.points).toBe(50)
     await flush()
     expect(st().points?.points).toBe(950)

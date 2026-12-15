@@ -10,7 +10,7 @@ import { formatPoints, optionLabel, statusText } from './palpites'
 /** 1 → "1 ponto"; 400 → "400 pontos". */
 const points = (n: number): string => `${formatPoints(n)} ${n === 1 ? 'ponto' : 'pontos'}`
 
-export const EXCESS_TITLE = 'Seu lado tem mais pontos que o outro'
+export const EXCESS_TITLE = 'O palpite está desbalanceado'
 
 export const OTHER_EMPTY = 'Ainda não tem ninguém do outro lado. Sem isso, seus pontos só voltam.'
 
@@ -38,18 +38,21 @@ export interface ExcessChoice {
   text: string
 }
 
-/** As duas escolhas, cada uma com a consequência em números. */
+/**
+ * As duas escolhas, cada uma com a consequência em números. Aceitar vem
+ * primeiro: é o que vale se a pessoa não escolher.
+ */
 export function excessChoices(withdraw: Outlook, keep: Outlook): ExcessChoice[] {
   return [
     {
-      value: 'withdraw',
-      title: 'Retirar o que sobrar',
-      text: `Voltam ${points(withdraw.returned)} para você e ficam ${formatPoints(withdraw.kept)} no palpite.`
+      value: 'keep',
+      title: 'Aceitar o palpite desbalanceado',
+      text: `Você arrisca ${formatPoints(keep.staked)} para ganhar ${formatPoints(keep.gain)}.`
     },
     {
-      value: 'keep',
-      title: 'Manter tudo',
-      text: `Você arrisca ${formatPoints(keep.staked)} para ganhar ${formatPoints(keep.gain)}.`
+      value: 'withdraw',
+      title: 'Retirar o excedente',
+      text: `Voltam ${points(withdraw.returned)} para você e ficam ${formatPoints(withdraw.kept)} no palpite.`
     }
   ]
 }

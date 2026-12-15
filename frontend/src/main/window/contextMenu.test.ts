@@ -15,6 +15,33 @@ function params(extra: Partial<ContextMenuParams> = {}): ContextMenuParams {
 const labels = (p: ContextMenuParams): string[] =>
   contextMenuItems(p).map((i) => ('label' in i ? i.label : '—'))
 
+describe('contextMenuItems: corretor', () => {
+  const misspelled = (extra: Partial<ContextMenuParams> = {}): ContextMenuParams =>
+    params({ isEditable: true, misspelledWord: 'voçe', ...extra })
+
+  it('sugestões no topo, depois Adicionar ao dicionário e o menu de sempre', () => {
+    const items = contextMenuItems(misspelled({ dictionarySuggestions: ['você', 'voe'] }))
+    expect(items.slice(0, 4)).toEqual([
+      { label: 'você', action: 'replace', word: 'você' },
+      { label: 'voe', action: 'replace', word: 'voe' },
+      { label: 'Adicionar ao dicionário', action: 'addWord', word: 'voçe' },
+      { type: 'separator' }
+    ])
+    expect(items.slice(4)).toEqual(contextMenuItems(params({ isEditable: true })))
+  })
+
+  it('sem sugestão: diz que não há e ainda deixa adicionar', () => {
+    expect(contextMenuItems(misspelled({ dictionarySuggestions: [] })).slice(0, 2)).toEqual([
+      { label: 'Sem sugestões', enabled: false },
+      { label: 'Adicionar ao dicionário', action: 'addWord', word: 'voçe' }
+    ])
+  })
+
+  it('palavra certa: nada do corretor', () => {
+    expect(labels(params({ isEditable: true, misspelledWord: '' }))[0]).toBe('Recortar')
+  })
+})
+
 describe('contextMenuItems', () => {
   it('nada selecionado, fora de link e de campo: sem menu', () => {
     expect(contextMenuItems(params())).toEqual([])

@@ -57,6 +57,14 @@ func (h *Handler) requireChannel(c *gin.Context, channelID string, userID string
 	return requireChannelAccess(c, h.perms, channelID, userID, want)
 }
 
+func (h *Handler) canReadConversation(c *gin.Context, conversationID string, userID string) bool {
+	if err := h.access.CanRead(c.Request.Context(), Room{ConversationID: conversationID}, userID); err != nil {
+		c.JSON(http.StatusForbidden, gin.H{"error": "you are not a participant of this conversation"})
+		return false
+	}
+	return true
+}
+
 func (h *Handler) getUserID(c *gin.Context) (string, bool) {
 	return authctx.UserID(c)
 }

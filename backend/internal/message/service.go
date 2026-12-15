@@ -55,6 +55,7 @@ type FileRemover interface {
 
 type Service struct {
 	repository      *Repository
+	listStore       messageListStore
 	edits           editStore
 	publisher       EventPublisher
 	channelResolver ChannelResolver
@@ -74,6 +75,7 @@ type Service struct {
 func MessageService(repository *Repository, publisher EventPublisher, channelResolver ChannelResolver, convResolver ConversationResolver, files FileRemover, perms PermissionChecker) *Service {
 	return &Service{
 		repository:      repository,
+		listStore:       repository,
 		edits:           repository,
 		publisher:       publisher,
 		channelResolver: channelResolver,
