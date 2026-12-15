@@ -68,6 +68,7 @@ const listOf = (palpites: Palpite[], over: Partial<PalpiteList> = {}): PalpiteLi
   palpites,
   lol_sharers: [],
   tft_sharers: [],
+  dota_sharers: [],
   can_moderate: false,
   ...over
 })
@@ -111,6 +112,7 @@ describe('carregar', () => {
     expect(st().metaByCall.c1).toEqual({
       lol_sharers: ['mugis'],
       tft_sharers: [],
+      dota_sharers: [],
       can_moderate: true
     })
   })

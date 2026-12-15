@@ -51,6 +51,17 @@ describe('CriarPalpiteForm', () => {
     expect(tft).not.toContain('Automático (LoL)')
   })
 
+  it('o modo Dota 2 só aparece quando dá', () => {
+    expect(render({ autoModes: ['lol'] })).not.toContain('Automático (Dota 2)')
+    expect(render({ autoModes: ['dota'] })).toContain('Automático (Dota 2)')
+  })
+
+  it('no Dota 2, as regras do resultado pelo histórico', () => {
+    expect(renderToStaticMarkup(<ModeHint mode="dota" />)).toContain(
+      'O resultado sai alguns minutos depois que a partida acaba.'
+    )
+  })
+
   it('no TFT, o aviso de que a opção 1 vale para o top 4; nos outros modos, nada', () => {
     expect(renderToStaticMarkup(<ModeHint mode="tft" />)).toContain(
       'No TFT, a opção 1 ganha se terminar no top 4; senão, a opção 2.'

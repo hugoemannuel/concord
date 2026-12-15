@@ -1,3 +1,4 @@
+import { useDotaStore } from '../../dota/store/dotaStore'
 import { useRiotStore } from '../../riot/store/riotStore'
 
 /**
@@ -7,8 +8,10 @@ import { useRiotStore } from '../../riot/store/riotStore'
  */
 export function loadGameAccounts(): void {
   void useRiotStore.getState().load()
+  void useDotaStore.getState().load()
 }
 
 export function resetGameAccounts(): void {
   useRiotStore.getState().reset()
+  useDotaStore.getState().reset()
 }

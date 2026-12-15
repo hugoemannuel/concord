@@ -16,6 +16,7 @@ beforeEach(() => {
     palpites: [],
     lol_sharers: [],
     tft_sharers: [],
+    dota_sharers: [],
     can_moderate: false
   })
 })
