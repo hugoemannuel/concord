@@ -4,6 +4,7 @@ import { PeriodPicker } from '../components/PeriodPicker'
 import { daysFromParam, findTab, PANEL_ID, tabElementId, tabPath } from '../lib/panelRoute'
 import { PANEL_TABS } from '../lib/panelTabs'
 import { TabBar } from '../../../shared/ui/TabBar'
+import { ADMIN_PATH } from '../../admin/lib/adminRoute'
 import { useAvisosStore } from '../../announcements/store/avisosStore'
 
 /**
@@ -29,7 +30,7 @@ function LiveObservability(): React.JSX.Element {
           <h1 className="text-base font-semibold">Observabilidade</h1>
           <div className="flex flex-wrap items-center gap-3">
             {isTeam && (
-              <Link to="/admin" className="focus-ring rounded text-ds-sm text-brand hover:underline">
+              <Link to={ADMIN_PATH} className="focus-ring rounded text-ds-sm text-brand hover:underline">
                 Painel do time
               </Link>
             )}

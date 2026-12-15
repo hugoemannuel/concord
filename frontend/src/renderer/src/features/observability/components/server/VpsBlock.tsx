@@ -5,7 +5,7 @@ import { timeLabel } from '../../lib/timeLabel'
 import { LineChart } from '../LineChart'
 import { Empty, Panel, ScrollTable } from '../Panel'
 import { StatTile, TileGrid } from '../../../../shared/ui/StatTile'
-import { ChartGrid, LastCollected } from './StatTile'
+import { ChartGrid, LastCollected } from './BlockLayout'
 
 const pct = (v: number | null | undefined): string => `${numberLabel(v, 0)}%`
 

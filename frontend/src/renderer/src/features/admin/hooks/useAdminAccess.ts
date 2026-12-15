@@ -1,5 +1,5 @@
 import { fetchAccess } from '../api/admin'
-import { accessFailure } from '../lib/adminRoute'
+import { accessFailure } from '../lib/apiFailure'
 import { useLoad } from './useLoad'
 
 export type AccessState = 'loading' | 'ok' | 'not-found' | 'error'

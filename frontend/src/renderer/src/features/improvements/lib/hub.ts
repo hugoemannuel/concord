@@ -2,6 +2,9 @@ import type { Proposal } from '../../proposals/api/proposals'
 import type { MyRank } from '../../ranking/api/ranking'
 import { myPositionText } from '../../ranking/lib/ranking'
 
+/** Painel do time (fora do hub; o card aparece só para o time tech). */
+export { ADMIN_PATH } from '../../admin/lib/adminRoute'
+
 // Rotas da aba do diamante: o hub e as três telas que ele abre.
 export const HUB_PATH = '/melhorias'
 export const PROPOSALS_PATH = '/proposals'
@@ -9,8 +12,6 @@ export const CHANGELOG_PATH = '/changelog'
 export const RANKING_PATH = '/ranking'
 /** Só para o time tech (fica sob o hub: acende o diamante e volta para ele). */
 export const AVISOS_PATH = '/melhorias/avisos'
-/** Painel do time (fora do hub; o card aparece só para o time tech). */
-export const ADMIN_PATH = '/admin'
 /** Servidores de jogos da Salinha (sob o hub, como os avisos). */
 export const GAME_SERVERS_PATH = '/melhorias/servidores-de-jogos'
 

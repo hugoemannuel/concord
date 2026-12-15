@@ -1,10 +1,8 @@
 import { fetchUser, searchUsers, type UserDetail, type UserRow } from '../api/admin'
+import { SEARCH_DELAY_MS } from '../lib/query'
 import { useDebouncedValue } from './useDebouncedValue'
 import { useLoad, type LoadState } from './useLoad'
 import { usePagedList } from './usePagedList'
-
-/** Espera ao digitar antes de buscar. */
-export const SEARCH_DELAY_MS = 300
 
 const fetchUserPage = async (
   q: string,

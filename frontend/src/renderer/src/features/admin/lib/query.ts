@@ -1,6 +1,9 @@
 // Query string das buscas e da auditoria do painel do time: só o que está
 // preenchido vai na URL.
 
+/** Espera ao digitar antes de buscar (contas e servidores). */
+export const SEARCH_DELAY_MS = 300
+
 export interface AuditQuery {
   /** Id de quem do time fez. */
   actor?: string

@@ -1,8 +1,8 @@
 import { fetchServer, searchServers, type ServerDetail, type ServerRow } from '../api/admin'
+import { SEARCH_DELAY_MS } from '../lib/query'
 import { useDebouncedValue } from './useDebouncedValue'
 import { useLoad, type LoadState } from './useLoad'
 import { usePagedList } from './usePagedList'
-import { SEARCH_DELAY_MS } from './useUsers'
 
 const fetchServerPage = async (
   q: string,
