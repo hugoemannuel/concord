@@ -3,10 +3,10 @@ import { renderToStaticMarkup } from 'react-dom/server'
 
 vi.mock('../api/avisos', () => ({ fetchAvisoHistory: vi.fn(), sendAviso: vi.fn(), endAviso: vi.fn() }))
 
-import { AvisosAdminView } from './AvisosPage'
+import AvisosAdmin from './AvisosAdmin'
 
-describe('AvisosAdminView', () => {
-  const html = renderToStaticMarkup(<AvisosAdminView />)
+describe('AvisosAdmin', () => {
+  const html = renderToStaticMarkup(<AvisosAdmin />)
 
   it('começa vazia: diz o que falta e não deixa enviar', () => {
     expect(html).toContain('Escreva o título.')

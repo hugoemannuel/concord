@@ -9,11 +9,11 @@ import ProposalsPage from '../features/proposals/pages/ProposalsPage'
 import Changelog from '../features/updates/pages/Changelog'
 import HubBackFrame from '../features/improvements/components/HubBackFrame'
 import ImprovementsHub from '../features/improvements/pages/ImprovementsHub'
-import AvisosPage from '../features/announcements/pages/AvisosPage'
 import GameServersPage from '../features/gameservers/pages/GameServersPage'
 import Ranking from '../features/ranking/pages/Ranking'
 import LiveObservability from '../features/observability/pages/LiveObservability'
 import AdminPage from '../features/admin/pages/AdminPage'
+import { adminTabPath } from '../features/admin/lib/adminRoute'
 import Login from '../features/auth/pages/Login'
 import Register from '../features/auth/pages/Register'
 import ForgotPassword from '../features/auth/pages/ForgotPassword'
@@ -93,15 +93,8 @@ export const router = createRouter([
           </MobileBackFrame>
         )
       },
-      // Enviar avisos a todo mundo: só o time tech (a tela confere).
-      {
-        path: 'melhorias/avisos',
-        element: (
-          <HubBackFrame>
-            <AvisosPage />
-          </HubBackFrame>
-        )
-      },
+      // Avisos virou aba do painel do time (ADR 0098); o endereço antigo leva para lá.
+      { path: 'melhorias/avisos', element: <Navigate to={adminTabPath('avisos')} replace /> },
       // Servidores de jogos da Salinha (Minecraft, Terraria...).
       {
         path: 'melhorias/servidores-de-jogos',
