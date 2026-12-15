@@ -189,6 +189,15 @@ function CardFooter(props: FooterProps): React.JSX.Element {
         />
       )}
       <NicknameRow {...props} />
+      <ReportProfileButton
+        userId={userId}
+        displayName={view.card.display_name}
+        username={view.card.username}
+        avatarUrl={view.card.avatar_url}
+        inServer={view.inServer}
+        hidden={view.isBot}
+        onOpen={close}
+      />
     </>
   )
 }
@@ -359,16 +368,6 @@ function ProfileCardContent({ target }: { target: ProfileCardTarget }): React.JS
             onEditProfile={editProfile}
             onEditNickname={editNickname}
           />
-          {!view.isMe && !view.isBot && (
-            <ReportProfileButton
-              userId={target.userId}
-              displayName={view.card.display_name}
-              username={view.card.username}
-              avatarUrl={view.card.avatar_url}
-              serverId={view.inServer ? server?.id : undefined}
-              onOpen={close}
-            />
-          )}
         </ProfileCardBody>
       </ProfileCardFrame>
     </ProfileScope>

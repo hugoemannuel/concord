@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react'
 import router from '../../../app/router'
-import { showToast } from '../../../shared/store/toastStore'
 import Button from '../../../shared/ui/Button'
 import { PersonListSkeleton } from '../../../shared/ui/skeleton/layouts'
-import { deleteChannelMessage } from '../../chat/api/messages'
 import { useServerSettingsStore } from '../../servers/store/serverSettingsStore'
 import { useServerStore } from '../../servers/store/serverStore'
 import type { ReportItem, ReportStatus } from '../api/reports'
+import {
+  canDeleteReportedMessage,
+  deleteReportedMessage,
+  resolveServerReportAction
+} from '../lib/reportActions'
 import { useServerReportsStore } from '../store/serverReportsStore'
 import ReportEvidenceCard from './ReportEvidenceCard'
 
@@ -15,6 +18,52 @@ const STATUS_TABS: { id: ReportStatus; label: string }[] = [
   { id: 'resolved', label: 'Resolvidas' },
   { id: 'dismissed', label: 'Arquivadas' }
 ]
+
+function ServerReportRow({
+  report,
+  serverId,
+  busy,
+  onBusy
+}: {
+  report: ReportItem
+  serverId: string
+  busy: boolean
+  onBusy: (id: string | null) => void
+}): React.JSX.Element {
+  const handleResolve = async (action: 'resolved' | 'dismissed', note: string): Promise<void> => {
+    onBusy(report.id)
+    await resolveServerReportAction(
+      useServerReportsStore.getState().resolve,
+      serverId,
+      report.id,
+      action,
+      note
+    )
+    onBusy(null)
+  }
+
+  const handleJump = (): void => {
+    if (!report.channel_id) return
+    useServerSettingsStore.getState().close()
+    void router.navigate(`/servers/${serverId}/channels/${report.channel_id}`)
+  }
+
+  const handleDelete = async (): Promise<void> => {
+    onBusy(report.id)
+    await deleteReportedMessage(report)
+    onBusy(null)
+  }
+
+  return (
+    <ReportEvidenceCard
+      report={report}
+      busy={busy}
+      onResolve={handleResolve}
+      onJumpToMessage={report.channel_id ? handleJump : undefined}
+      onDeleteMessage={canDeleteReportedMessage(report) ? () => void handleDelete() : undefined}
+    />
+  )
+}
 
 /** Configurações do servidor › Denúncias (somente dono e Administrador). */
 function ServerReportsSection(): React.JSX.Element | null {
@@ -35,43 +84,6 @@ function ServerReportsSection(): React.JSX.Element | null {
   }, [serverId, status, attempt])
 
   if (!serverId) return null
-
-  const resolveItem = async (
-    rep: ReportItem,
-    action: 'resolved' | 'dismissed',
-    note: string
-  ): Promise<void> => {
-    setBusyId(rep.id)
-    try {
-      await useServerReportsStore.getState().resolve(serverId, rep.id, action, note)
-      showToast.success(
-        action === 'resolved' ? 'Denúncia marcada como resolvida.' : 'Denúncia arquivada.'
-      )
-    } catch {
-      showToast.error('Não foi possível atualizar a denúncia.')
-    } finally {
-      setBusyId(null)
-    }
-  }
-
-  const jumpToMessage = (rep: ReportItem): void => {
-    if (!rep.channel_id) return
-    useServerSettingsStore.getState().close()
-    void router.navigate(`/servers/${serverId}/channels/${rep.channel_id}`)
-  }
-
-  const removeMessage = async (rep: ReportItem): Promise<void> => {
-    if (!rep.channel_id || !rep.message_id) return
-    setBusyId(rep.id)
-    try {
-      await deleteChannelMessage(rep.channel_id, rep.message_id)
-      showToast.success('Mensagem excluída.')
-    } catch {
-      showToast.error('Não foi possível excluir a mensagem.')
-    } finally {
-      setBusyId(null)
-    }
-  }
 
   return (
     <div className="flex flex-col gap-4">
@@ -108,17 +120,12 @@ function ServerReportsSection(): React.JSX.Element | null {
       ) : (
         <div className="flex flex-col gap-3">
           {list.map((rep) => (
-            <ReportEvidenceCard
+            <ServerReportRow
               key={rep.id}
               report={rep}
+              serverId={serverId}
               busy={busyId === rep.id}
-              onResolve={(action, note) => resolveItem(rep, action, note)}
-              onJumpToMessage={rep.channel_id ? () => jumpToMessage(rep) : undefined}
-              onDeleteMessage={
-                rep.status === 'open' && rep.channel_id && rep.message_id
-                  ? () => void removeMessage(rep)
-                  : undefined
-              }
+              onBusy={setBusyId}
             />
           ))}
         </div>

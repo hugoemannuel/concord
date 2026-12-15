@@ -111,7 +111,7 @@ export interface SalinhaReportsSummary {
   open_count: number
 }
 
-function filterQuery(filter?: ReportFilter): string {
+export function filterQuery(filter?: ReportFilter): string {
   if (!filter) return ''
   const params = new URLSearchParams()
   if (filter.status) params.set('status', filter.status)

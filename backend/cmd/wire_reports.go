@@ -9,6 +9,7 @@ import (
 	"gin-quickstart/backend/internal/permission"
 	"gin-quickstart/backend/internal/report"
 	"gin-quickstart/backend/internal/server"
+	"gin-quickstart/backend/internal/user"
 
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5"
@@ -42,6 +43,13 @@ func (a *app) wireReports() {
 	})
 }
 
+func notFoundOrErr(err error) error {
+	if errors.Is(err, pgx.ErrNoRows) {
+		return report.ErrNotFound
+	}
+	return err
+}
+
 type reportMessages struct {
 	db   *pgxpool.Pool
 	repo *message.Repository
@@ -49,16 +57,17 @@ type reportMessages struct {
 
 func (m reportMessages) FindByID(ctx context.Context, id string) (*report.MessageData, error) {
 	msg, err := m.repo.FindByID(ctx, id)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, report.ErrNotFound
-	}
-	if err != nil {
+	if err := notFoundOrErr(err); err != nil {
 		return nil, err
 	}
 	attachments, err := m.loadAttachments(ctx, id)
 	if err != nil {
 		return nil, err
 	}
+	return toMessageData(msg, attachments), nil
+}
+
+func toMessageData(msg *message.Message, attachments []report.AttachmentSnapshot) *report.MessageData {
 	out := &report.MessageData{
 		ID:             msg.ID,
 		AuthorID:       msg.AuthorID,
@@ -82,7 +91,7 @@ func (m reportMessages) FindByID(ctx context.Context, id string) (*report.Messag
 	if msg.Poll != nil {
 		out.PollQuestion = &msg.Poll.Question
 	}
-	return out, nil
+	return out
 }
 
 func (m reportMessages) loadAttachments(ctx context.Context, messageID string) ([]report.AttachmentSnapshot, error) {
@@ -94,22 +103,18 @@ func (m reportMessages) loadAttachments(ctx context.Context, messageID string) (
 	if err != nil {
 		return nil, err
 	}
-	list, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (report.AttachmentSnapshot, error) {
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (report.AttachmentSnapshot, error) {
 		var a report.AttachmentSnapshot
 		err := row.Scan(&a.ID, &a.Kind, &a.ContentType, &a.Filename, &a.SizeBytes)
 		return a, err
 	})
-	return list, err
 }
 
 type reportChannels struct{ app *app }
 
 func (c reportChannels) FindChannelInfo(ctx context.Context, channelID string) (string, string, error) {
 	ch, err := c.app.channelRepository.FindByID(ctx, channelID)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return "", "", report.ErrNotFound
-	}
-	if err != nil {
+	if err := notFoundOrErr(err); err != nil {
 		return "", "", err
 	}
 	return ch.ServerID, ch.Name, nil
@@ -119,12 +124,20 @@ type reportUsers struct{ app *app }
 
 func (u reportUsers) FindActivePublic(ctx context.Context, userID string) (*report.UserData, error) {
 	usr, err := u.app.userRepository.FindByID(ctx, userID)
-	if errors.Is(err, pgx.ErrNoRows) || (err == nil && !usr.Active) {
-		return nil, report.ErrNotFound
-	}
-	if err != nil {
+	if err := notFoundOrErr(err); err != nil {
 		return nil, err
 	}
+	return activeUserData(usr)
+}
+
+func activeUserData(usr *user.User) (*report.UserData, error) {
+	if !usr.Active {
+		return nil, report.ErrNotFound
+	}
+	return toUserData(usr), nil
+}
+
+func toUserData(usr *user.User) *report.UserData {
 	links := make([]string, 0, len(usr.Links))
 	for _, l := range usr.Links {
 		links = append(links, l.URL)
@@ -140,7 +153,7 @@ func (u reportUsers) FindActivePublic(ctx context.Context, userID string) (*repo
 		Bio:         usr.Bio,
 		StatusText:  usr.StatusText,
 		Links:       links,
-	}, nil
+	}
 }
 
 type reportMembers struct {
@@ -160,15 +173,26 @@ func (m reportMembers) ServerName(ctx context.Context, serverID string) (string,
 	return srv.Name, nil
 }
 
+func ignoreNotMember(err error) error {
+	if errors.Is(err, memberprofile.ErrNotMember) {
+		return nil
+	}
+	return err
+}
+
 func (m reportMembers) FindMemberSnapshot(ctx context.Context, serverID, userID string) (*report.MemberSnapshotData, error) {
 	nick, err := m.profiles.Nickname(ctx, serverID, userID)
-	if err != nil && !errors.Is(err, memberprofile.ErrNotMember) {
+	if err := ignoreNotMember(err); err != nil {
 		return nil, err
 	}
 	ov, err := m.profiles.Find(ctx, serverID, userID)
 	if err != nil {
 		return nil, err
 	}
+	return toMemberSnapshot(serverID, nick, ov), nil
+}
+
+func toMemberSnapshot(serverID string, nick *string, ov memberprofile.Overrides) *report.MemberSnapshotData {
 	var links []string
 	if ov.Links != nil {
 		links = make([]string, 0, len(*ov.Links))
@@ -186,7 +210,7 @@ func (m reportMembers) FindMemberSnapshot(ctx context.Context, serverID, userID 
 		Bio:         ov.Bio,
 		StatusText:  ov.StatusText,
 		Links:       links,
-	}, nil
+	}
 }
 
 type reportPerms struct{ svc *permission.Service }

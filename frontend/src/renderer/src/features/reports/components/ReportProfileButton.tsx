@@ -1,5 +1,6 @@
 import Button from '../../../shared/ui/Button'
 import { FlagIcon } from '../../../shared/ui/icons'
+import { useServerStore } from '../../servers/store/serverStore'
 import { useReportModalStore } from '../store/reportModalStore'
 
 interface ReportProfileButtonProps {
@@ -7,7 +8,8 @@ interface ReportProfileButtonProps {
   displayName: string
   username?: string
   avatarUrl?: string | null
-  serverId?: string
+  inServer?: boolean
+  hidden?: boolean
   onOpen?: () => void
 }
 
@@ -17,9 +19,12 @@ function ReportProfileButton({
   displayName,
   username,
   avatarUrl,
-  serverId,
+  inServer = false,
+  hidden = false,
   onOpen
-}: ReportProfileButtonProps): React.JSX.Element {
+}: ReportProfileButtonProps): React.JSX.Element | null {
+  const serverId = useServerStore((s) => s.currentServer?.id)
+  if (hidden) return null
   const handleClick = (): void => {
     onOpen?.()
     useReportModalStore.getState().openProfile({
@@ -27,7 +32,7 @@ function ReportProfileButton({
       displayName,
       username,
       avatarUrl,
-      serverId
+      serverId: inServer ? serverId : undefined
     })
   }
   return (

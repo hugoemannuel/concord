@@ -58,6 +58,11 @@ func scanReport(row pgx.Row) (*Report, error) {
 	return &r, nil
 }
 
+func isUniqueViolation(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == uniqueViolation
+}
+
 // Create grava uma denúncia aberta e devolve a linha enriquecida.
 func (r *Repository) Create(ctx context.Context, in Report) (*Report, error) {
 	var id string
@@ -70,11 +75,10 @@ func (r *Repository) Create(ctx context.Context, in Report) (*Report, error) {
 		in.TargetType, in.Destination, in.Category, in.Details,
 		in.ReporterID, in.ReportedUserID, in.ServerID, in.ChannelID, in.ConversationID, in.MessageID, in.EvidenceSnapshot,
 	).Scan(&id)
+	if isUniqueViolation(err) {
+		return nil, ErrAlreadyReported
+	}
 	if err != nil {
-		var pgErr *pgconn.PgError
-		if errors.As(err, &pgErr) && pgErr.Code == uniqueViolation {
-			return nil, ErrAlreadyReported
-		}
 		return nil, fmt.Errorf("criar denúncia: %w", err)
 	}
 	return r.FindByID(ctx, id)
@@ -102,7 +106,7 @@ func (r *Repository) ListSalinha(ctx context.Context, filter ListFilter) ([]Repo
 	return r.listQueue(ctx, "r.destination = 'salinha'", nil, filter)
 }
 
-func (r *Repository) listQueue(ctx context.Context, baseCond string, args []any, filter ListFilter) ([]Report, error) {
+func buildQueueQuery(baseCond string, args []any, filter ListFilter) (string, []any) {
 	conds := []string{baseCond}
 	if filter.Status != "" {
 		args = append(args, filter.Status)
@@ -112,28 +116,30 @@ func (r *Repository) listQueue(ctx context.Context, baseCond string, args []any,
 		args = append(args, filter.TargetType)
 		conds = append(conds, fmt.Sprintf("r.target_type = $%d", len(args)))
 	}
-	limit := clampLimit(filter.Limit)
-	args = append(args, limit)
+	args = append(args, clampLimit(filter.Limit))
 	query := fmt.Sprintf("%s WHERE %s ORDER BY r.created_at DESC, r.id DESC LIMIT $%d", reportSelect, strings.Join(conds, " AND "), len(args))
+	return query, args
+}
 
-	rows, err := r.db.Query(ctx, query, args...)
+func collectReport(row pgx.CollectableRow) (Report, error) {
+	rep, err := scanReport(row)
+	if err != nil {
+		return Report{}, err
+	}
+	return *rep, nil
+}
+
+func (r *Repository) listQueue(ctx context.Context, baseCond string, args []any, filter ListFilter) ([]Report, error) {
+	query, queryArgs := buildQueueQuery(baseCond, args, filter)
+	rows, err := r.db.Query(ctx, query, queryArgs...)
 	if err != nil {
 		return nil, fmt.Errorf("listar denúncias: %w", err)
 	}
-	list, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (Report, error) {
-		rep, err := scanReport(row)
-		if err != nil {
-			return Report{}, err
-		}
-		return *rep, nil
-	})
+	list, err := pgx.CollectRows(rows, collectReport)
 	if err != nil {
 		return nil, fmt.Errorf("listar denúncias: %w", err)
 	}
-	if list == nil {
-		list = []Report{}
-	}
-	return list, nil
+	return nonNilReports(list), nil
 }
 
 func clampLimit(limit int) int {
@@ -179,10 +185,14 @@ func (r *Repository) Resolve(ctx context.Context, id string, status Status, acto
 		return nil, fmt.Errorf("resolver denúncia: %w", err)
 	}
 	if tag.RowsAffected() == 0 {
-		if _, err := r.FindByID(ctx, id); err != nil {
-			return nil, err
-		}
-		return nil, ErrAlreadyResolved
+		return nil, r.resolveNotUpdated(ctx, id)
 	}
 	return r.FindByID(ctx, id)
+}
+
+func (r *Repository) resolveNotUpdated(ctx context.Context, id string) error {
+	if _, err := r.FindByID(ctx, id); err != nil {
+		return err
+	}
+	return ErrAlreadyResolved
 }

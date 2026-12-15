@@ -14,6 +14,10 @@ vi.mock('../store/reportModalStore', () => ({
 vi.mock('../../auth/store/authStore', () => ({
   useAuthStore: (sel: (s: { user: { id: string } | null }) => unknown) => sel({ user: { id: h.meId } })
 }))
+vi.mock('../../servers/store/serverStore', () => ({
+  useServerStore: (sel: (s: { currentServer: { id: string } | null }) => unknown) =>
+    sel({ currentServer: { id: 's1' } })
+}))
 
 import ReportProfileButton from './ReportProfileButton'
 import ReportUserMenuItem from './ReportUserMenuItem'

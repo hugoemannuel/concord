@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError } from '../../../shared/api/client'
+import { filterQuery } from '../api/reports'
 import {
   categoriesForTarget,
   categoryLabel,
@@ -47,5 +48,13 @@ describe('reportMeta', () => {
       'Muitas denúncias em pouco tempo. Tente novamente mais tarde.'
     )
     expect(reportErrorMessage(new Error('falha de rede'))).toBe('Não foi possível enviar a denúncia.')
+  })
+
+  it('monta query string de filtro corretamente', () => {
+    expect(filterQuery()).toBe('')
+    expect(filterQuery({})).toBe('')
+    expect(filterQuery({ status: 'open', target_type: 'message', limit: 20 })).toBe(
+      '?status=open&target_type=message&limit=20'
+    )
   })
 })
