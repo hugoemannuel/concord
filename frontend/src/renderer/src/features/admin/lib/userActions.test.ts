@@ -1,0 +1,145 @@
+import { describe, expect, it } from 'vitest'
+import { ApiError } from '../../../shared/api/client'
+import type { UserDetail } from '../api/admin'
+import {
+  ACTION_COPY,
+  actionDoneMessage,
+  actionErrorMessage,
+  actionRequest,
+  MAX_REASON,
+  noActionsReason,
+  visibleActions
+} from './userActions'
+
+const detail = (over: Partial<UserDetail> = {}): UserDetail => ({
+  id: 'u1',
+  username: 'bruno',
+  display_name: 'Bruno',
+  avatar_url: '',
+  email: 'b@x.com',
+  email_verified_at: '2026-01-01T00:00:00Z',
+  created_at: '2026-01-01T00:00:00Z',
+  suspended_at: null,
+  removed: false,
+  is_bot: false,
+  team: false,
+  founder: false,
+  online: false,
+  servers: [],
+  servers_total: 0,
+  badges: [],
+  last_device: null,
+  ...over
+})
+
+describe('visibleActions', () => {
+  it('conta comum: encerrar, suspender e dar Fundador', () => {
+    expect(visibleActions(detail(), 'eu')).toEqual([
+      'encerrar-sessoes',
+      'suspender',
+      'dar-fundador'
+    ])
+  })
+  it('e-mail por confirmar ganha "confirmar"; suspensa troca por reativar; Fundador troca por tirar', () => {
+    expect(
+      visibleActions(
+        detail({ email_verified_at: null, suspended_at: '2026-12-01T00:00:00Z', founder: true }),
+        'eu'
+      )
+    ).toEqual(['confirmar-email', 'encerrar-sessoes', 'reativar', 'tirar-fundador'])
+  })
+  it('bot e conta apagada não têm ação nenhuma', () => {
+    expect(visibleActions(detail({ is_bot: true }), 'eu')).toEqual([])
+    expect(visibleActions(detail({ removed: true }), 'eu')).toEqual([])
+  })
+  it('na própria conta, nada que derrube ou tire: sem encerrar, suspender e tirar Fundador', () => {
+    expect(visibleActions(detail({ id: 'eu', founder: true }), 'eu')).toEqual([])
+    expect(visibleActions(detail({ id: 'eu', email_verified_at: null }), 'eu')).toEqual([
+      'confirmar-email',
+      'dar-fundador'
+    ])
+  })
+})
+
+describe('actionRequest', () => {
+  it('cada ação vai à sua rota', () => {
+    expect(actionRequest('confirmar-email', 'u1')).toEqual({
+      method: 'POST',
+      path: '/usuarios/u1/confirmar-email'
+    })
+    expect(actionRequest('encerrar-sessoes', 'u1')).toEqual({
+      method: 'POST',
+      path: '/usuarios/u1/encerrar-sessoes'
+    })
+    expect(actionRequest('reativar', 'u1')).toEqual({
+      method: 'POST',
+      path: '/usuarios/u1/reativar'
+    })
+    expect(actionRequest('dar-fundador', 'u1')).toEqual({
+      method: 'PUT',
+      path: '/usuarios/u1/fundador'
+    })
+    expect(actionRequest('tirar-fundador', 'u1')).toEqual({
+      method: 'DELETE',
+      path: '/usuarios/u1/fundador'
+    })
+  })
+  it('suspender leva o motivo aparado e cortado no limite; vazio não vai', () => {
+    expect(actionRequest('suspender', 'u1', '  spam  ')).toEqual({
+      method: 'POST',
+      path: '/usuarios/u1/suspender',
+      body: { motivo: 'spam' }
+    })
+    expect(actionRequest('suspender', 'u1', ' ')).toEqual({
+      method: 'POST',
+      path: '/usuarios/u1/suspender',
+      body: {}
+    })
+    expect(actionRequest('suspender', 'u1', 'x'.repeat(300)).body).toEqual({
+      motivo: 'x'.repeat(MAX_REASON)
+    })
+  })
+  it('o id vai escapado na URL', () => {
+    expect(actionRequest('reativar', 'a/b').path).toBe('/usuarios/a%2Fb/reativar')
+  })
+})
+
+describe('textos das ações', () => {
+  it('toda ação tem rótulo, título, efeito e botão', () => {
+    for (const copy of Object.values(ACTION_COPY)) {
+      expect(copy.label && copy.title && copy.effect && copy.confirm && copy.done).toBeTruthy()
+    }
+  })
+  it('depois da ação: o efeito, ou que nada mudou', () => {
+    expect(actionDoneMessage('suspender', true)).toBe('Conta suspensa.')
+    expect(actionDoneMessage('suspender', false)).toBe('Nada mudou: a conta já estava assim.')
+  })
+  it('erro: a mensagem do servidor, senão a padrão', () => {
+    expect(
+      actionErrorMessage(
+        new ApiError(403, 'x', undefined, {
+          error: 'você não pode fazer isso na sua própria conta'
+        })
+      )
+    ).toBe('você não pode fazer isso na sua própria conta')
+    expect(actionErrorMessage(new ApiError(0, 'Request timed out'))).toBe(
+      'Não foi possível concluir. Tente de novo.'
+    )
+    expect(actionErrorMessage(new Error('boom'))).toBe('Não foi possível concluir. Tente de novo.')
+  })
+})
+
+describe('noActionsReason', () => {
+  it('diz por que bot, conta apagada e a sua própria (sem nada a fazer) não têm ações', () => {
+    expect(noActionsReason(detail({ is_bot: true }), 'eu')).toBe(
+      'Conta de bot: o painel não age sobre ela.'
+    )
+    expect(noActionsReason(detail({ removed: true }), 'eu')).toBe(
+      'Conta apagada: o painel não age sobre ela.'
+    )
+    expect(noActionsReason(detail({ id: 'eu', founder: true }), 'eu')).toBe(
+      'Nada a fazer na sua própria conta.'
+    )
+    expect(noActionsReason(detail(), 'eu')).toBeNull()
+  })
+})

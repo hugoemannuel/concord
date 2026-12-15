@@ -1,9 +1,10 @@
-import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { LiveReportProvider } from '../components/LiveReportProvider'
 import { PeriodPicker } from '../components/PeriodPicker'
 import { daysFromParam, findTab, PANEL_ID, tabElementId, tabPath } from '../lib/panelRoute'
 import { PANEL_TABS } from '../lib/panelTabs'
 import { TabBar } from '../../../shared/ui/TabBar'
+import { useAvisosStore } from '../../announcements/store/avisosStore'
 
 /**
  * Painel de observabilidade (só devs, sem link no app): /observabilidade/<aba>?dias=7.
@@ -13,6 +14,7 @@ function LiveObservability(): React.JSX.Element {
   const { aba } = useParams()
   const [params] = useSearchParams()
   const navigate = useNavigate()
+  const isTeam = useAvisosStore((s) => s.canManage)
   const days = daysFromParam(params.get('dias'))
   const tab = findTab(PANEL_TABS, aba)
   const active = tab ?? PANEL_TABS[0]
@@ -25,7 +27,14 @@ function LiveObservability(): React.JSX.Element {
       <div className="flex h-full w-full min-w-0 flex-col overflow-hidden bg-primary text-gray-100">
         <header className="flex min-h-14 shrink-0 flex-wrap items-center justify-between gap-2 px-4 py-2">
           <h1 className="text-base font-semibold">Observabilidade</h1>
-          <PeriodPicker days={days} onChange={(d) => go(active.id, d)} />
+          <div className="flex flex-wrap items-center gap-3">
+            {isTeam && (
+              <Link to="/admin" className="focus-ring rounded text-ds-sm text-brand hover:underline">
+                Painel do time
+              </Link>
+            )}
+            <PeriodPicker days={days} onChange={(d) => go(active.id, d)} />
+          </div>
         </header>
         <TabBar
           tabs={PANEL_TABS}

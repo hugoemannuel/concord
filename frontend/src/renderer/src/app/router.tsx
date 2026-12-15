@@ -13,6 +13,7 @@ import AvisosPage from '../features/announcements/pages/AvisosPage'
 import GameServersPage from '../features/gameservers/pages/GameServersPage'
 import Ranking from '../features/ranking/pages/Ranking'
 import LiveObservability from '../features/observability/pages/LiveObservability'
+import AdminPage from '../features/admin/pages/AdminPage'
 import Login from '../features/auth/pages/Login'
 import Register from '../features/auth/pages/Register'
 import ForgotPassword from '../features/auth/pages/ForgotPassword'
@@ -67,6 +68,16 @@ export const router = createRouter([
         element: (
           <MobileBackFrame>
             <LiveObservability />
+          </MobileBackFrame>
+        )
+      },
+      // Painel do time (/admin/<aba>): só o time tech; a página pergunta ao
+      // servidor antes de mostrar (ADR 0097).
+      {
+        path: 'admin/:aba?',
+        element: (
+          <MobileBackFrame>
+            <AdminPage />
           </MobileBackFrame>
         )
       },

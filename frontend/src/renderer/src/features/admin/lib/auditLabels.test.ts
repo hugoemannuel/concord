@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest'
+import type { AuditEntry } from '../api/admin'
+import {
+  actionLabel,
+  actionOptionLabel,
+  actorLabel,
+  auditDetailParts,
+  auditTarget,
+  targetTypeLabel
+} from './auditLabels'
+
+const entry = (over: Partial<AuditEntry> = {}): AuditEntry => ({
+  id: 1,
+  actor: { id: 'a1', username: 'ana', display_name: 'Ana', avatar_url: '' },
+  action: 'usuario.suspender',
+  target_type: 'usuario',
+  target_id: 'u9',
+  target_label: '@bruno',
+  detail: null,
+  created_at: '2026-12-14T13:05:00Z',
+  ...over
+})
+
+describe('actionLabel', () => {
+  it('as ações do painel em português', () => {
+    expect(actionLabel('usuario.confirmar_email')).toBe('confirmou o e-mail')
+    expect(actionLabel('usuario.encerrar_sessoes')).toBe('encerrou as sessões')
+    expect(actionLabel('usuario.suspender')).toBe('suspendeu')
+    expect(actionLabel('usuario.reativar')).toBe('reativou')
+    expect(actionLabel('usuario.fundador_dar')).toBe('deu o Fundador')
+    expect(actionLabel('usuario.fundador_tirar')).toBe('tirou o Fundador')
+  })
+  it('ação que o app não conhece aparece crua', () => {
+    expect(actionLabel('comunicado.enviar')).toBe('comunicado.enviar')
+  })
+  it('no seletor, com a primeira letra maiúscula', () => {
+    expect(actionOptionLabel('usuario.reativar')).toBe('Reativou')
+    expect(actionOptionLabel('comunicado.enviar')).toBe('comunicado.enviar')
+  })
+})
+
+describe('targetTypeLabel', () => {
+  it('conta e servidor; outro tipo cru', () => {
+    expect(targetTypeLabel('usuario')).toBe('Conta')
+    expect(targetTypeLabel('servidor')).toBe('Servidor')
+    expect(targetTypeLabel('aviso')).toBe('aviso')
+  })
+})
+
+describe('actorLabel', () => {
+  it('nome, @ quando sem nome, ou conta apagada', () => {
+    expect(actorLabel(entry().actor)).toBe('Ana')
+    expect(actorLabel({ id: 'a', username: 'ana', display_name: '', avatar_url: '' })).toBe('@ana')
+    expect(actorLabel(null)).toBe('Conta apagada')
+  })
+})
+
+describe('auditTarget', () => {
+  it('o rótulo vem pronto do servidor (@ da conta, nome do servidor); sem rótulo, o id', () => {
+    expect(auditTarget(entry())).toBe('@bruno')
+    expect(auditTarget(entry({ target_type: 'servidor', target_label: 'Clube' }))).toBe('Clube')
+    expect(auditTarget(entry({ target_label: '' }))).toBe('u9')
+  })
+})
+
+describe('auditDetailParts', () => {
+  it('motivo e alvo do time', () => {
+    expect(auditDetailParts({ motivo: 'spam', alvo_do_time: true })).toEqual([
+      'Motivo: spam',
+      'alvo do time'
+    ])
+  })
+  it('vazio, nulo ou formato estranho não mostram nada', () => {
+    expect(auditDetailParts(null)).toEqual([])
+    expect(auditDetailParts('texto')).toEqual([])
+    expect(auditDetailParts({ motivo: '  ', alvo_do_time: false })).toEqual([])
+  })
+})
