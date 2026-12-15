@@ -1764,7 +1764,7 @@ presente a um amigo (seção "Créditos", ADR 0088).
 4. Copie a chave para `RIOT_API_KEY` no `.env` (ou no secret do GitHub de
    mesmo nome) e reinicie o backend.
 
-**Chave do TFT (`RIOT_TFT_API_KEY`, ADR 0098)**
+**Chave do TFT (`RIOT_TFT_API_KEY`, ADR 0103)**
 
 O Teamfight Tactics é um produto à parte no portal da Riot: a chave precisa
 ter acesso aos endpoints do TFT (sem acesso, a Riot responde 403 e o palpite

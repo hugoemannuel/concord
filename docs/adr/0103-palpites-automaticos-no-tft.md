@@ -1,4 +1,4 @@
-# 0098. Resultado automático dos palpites no TFT, como segundo resolver com chave própria
+# 0103. Resultado automático dos palpites no TFT, como segundo resolver com chave própria
 
 - Status: proposto
 - Data: 2026-12-15
@@ -58,7 +58,7 @@ andamento para fechar os palpites no começo do jogo.
 - Com chaves diferentes, cada abertura de palpite TFT faz um pedido a mais
   (account-v1), e quem trocou de Riot ID depois de vincular precisa vincular
   de novo para ter o TFT.
-- Migration 000253 só alarga o CHECK de `palpites.modo`; o binário antigo
+- Migration 000259 só alarga o CHECK de `palpites.modo`; o binário antigo
   segue funcionando com o banco migrado.
 - A fazer: conferir o contrato com uma chave que tenha acesso ao TFT antes de
   ligar `RIOT_TFT_API_KEY` em produção.

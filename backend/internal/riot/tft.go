@@ -27,7 +27,7 @@ type linkedAccounts interface {
 // TFT implementa palpite.Resolver para o Teamfight Tactics: acha a partida
 // em andamento (spectator-tft-v5) e lê a colocação (tft-match-v1). A conta
 // é a vinculada para o LoL; o PUUID é cifrado por chave, então com chaves
-// diferentes o do TFT vem do account-v1 na abertura do palpite. ADR 0098.
+// diferentes o do TFT vem do account-v1 na abertura do palpite. ADR 0103.
 type TFT struct {
 	accounts linkedAccounts
 	api      TFTAPI

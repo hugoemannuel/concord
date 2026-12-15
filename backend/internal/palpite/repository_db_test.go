@@ -164,7 +164,7 @@ func TestRepositoryPalpitesDB(t *testing.T) {
 		}
 	})
 
-	// Migration 000253: o modo tft entra no CHECK; um modo qualquer não.
+	// Migration 000259: o modo tft entra no CHECK; um modo qualquer não.
 	t.Run("tft grava e modo desconhecido não", func(t *testing.T) {
 		sharer := newDBUser(t, db)
 		for _, mode := range []Mode{ModeTFT, "valorant"} {

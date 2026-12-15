@@ -18,7 +18,7 @@ import (
 // Com RIOT_API_KEY, vincular confere o Riot ID na Riot e os palpites ganham
 // o modo LoL automático; sem ela, GET /riot/conta responde enabled:false e
 // nenhum modo automático liga (palpite manual segue funcionando). O modo
-// TFT pede também a RIOT_TFT_API_KEY (ADR 0098). A conta da Riot segue os
+// TFT pede também a RIOT_TFT_API_KEY (ADR 0103). A conta da Riot segue os
 // palpites na prévia do time (PREVIA_DO_TIME, previa.go).
 func (a *app) wireRiot() map[palpite.Mode]palpite.Resolver {
 	key := strings.TrimSpace(os.Getenv("RIOT_API_KEY"))
