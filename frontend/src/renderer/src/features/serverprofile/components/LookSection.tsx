@@ -1,4 +1,3 @@
-import { API_BASE_URL } from '../../../shared/lib/config'
 import { showToast } from '../../../shared/store/toastStore'
 import Button from '../../../shared/ui/Button'
 import { CheckIcon, ImageIcon, TrashIcon } from '../../../shared/ui/icons'
@@ -9,8 +8,8 @@ import { useServerStore } from '../../servers/store/serverStore'
 import type { ServerArt, ServerTheme } from '../api/serverProfile'
 import { useProfileDraft } from '../hooks/useProfileDraft'
 import { useProfileImageUpload } from '../hooks/useProfileImageUpload'
-import { artBackground, resolveArt } from '../lib/serverArt'
-import ArtPicker from './ArtPicker'
+import { resolveArt } from '../lib/serverArt'
+import ServerStripArt from './ServerStripArt'
 import ProfileEditorLayout, { EditorField, EditorLoading, UnsavedBar } from './ProfileEditorLayout'
 
 const NO_STARTER = { id: '', label: 'Nenhum' }
@@ -87,15 +86,13 @@ function ThemeImageField({
   )
 }
 
-/** Como a barra de canais fica: a faixa no topo. */
-function StripPreview({ strip, serverName }: { strip: ServerArt; serverName: string }): React.JSX.Element {
-  const art = resolveArt(strip)
+/** Como a barra de canais fica: a faixa fina com o banner do perfil. */
+function HeaderPreview({ banner, serverName }: { banner: ServerArt; serverName: string }): React.JSX.Element {
+  const art = resolveArt(banner)
   return (
     <div className="overflow-hidden rounded-lg border border-subtle bg-secondary">
-      <div
-        className={`flex items-start px-4 text-ds-md font-semibold ${art ? 'h-24 pt-3 on-media text-white' : 'h-14 items-center text-strong'}`}
-        style={art ? artBackground(art, API_BASE_URL) : undefined}
-      >
+      <div className="relative isolate flex h-14 items-center px-4 text-ds-md font-semibold text-strong">
+        {art && <ServerStripArt art={art} />}
         <span className="truncate">{serverName}</span>
       </div>
       <div className="space-y-1.5 p-3" aria-hidden="true">
@@ -107,7 +104,7 @@ function StripPreview({ strip, serverName }: { strip: ServerArt; serverName: str
   )
 }
 
-/** Seção "Faixa e fundo": o que quem está no servidor vê. */
+/** Seção "Fundo": o que quem está no servidor vê. */
 export default function LookSection(): React.JSX.Element {
   const serverId = useServerStore((s) => s.currentServer?.id)
   return serverId ? <LookForm key={serverId} serverId={serverId} /> : <EditorLoading />
@@ -119,17 +116,14 @@ function LookForm({ serverId }: { serverId: string }): React.JSX.Element {
   const { draft } = form
   if (!draft) return <EditorLoading />
   const save = async (): Promise<void> => {
-    if (await form.save()) showToast.success('Faixa e fundo atualizados!')
+    if (await form.save()) showToast.success('Fundo atualizado!')
   }
   return (
     <ProfileEditorLayout
       previewLabel="Topo da lista de canais"
-      preview={<StripPreview strip={draft.strip} serverName={serverName} />}
+      preview={<HeaderPreview banner={draft.banner} serverName={serverName} />}
       bar={form.dirty && <UnsavedBar saving={form.saving} onReset={form.reset} onSave={() => void save()} />}
     >
-      <EditorField title="Faixa" hint="Fica no topo da lista de canais.">
-        <ArtPicker serverId={serverId} label="Faixa" value={draft.strip} onChange={(strip) => form.change({ strip })} />
-      </EditorField>
       <EditorField
         title="Tema de fundo"
         hint="Cada membro vê este fundo enquanto está no servidor; quem preferir desliga em Aparência, nas Configurações."

@@ -38,7 +38,7 @@ const MEMBER_PERMS = Perm.MANAGE_ROLES | Perm.KICK_MEMBERS | Perm.BAN_MEMBERS | 
 export const SERVER_SETTINGS_SECTIONS: ServerSettingsSection[] = [
   { id: 'overview', label: 'Perfil do servidor', anyOf: Perm.MANAGE_SERVER },
   { id: 'tag', label: 'Tag do servidor', anyOf: Perm.MANAGE_SERVER },
-  { id: 'look', label: 'Faixa e fundo', anyOf: Perm.MANAGE_SERVER },
+  { id: 'look', label: 'Fundo', anyOf: Perm.MANAGE_SERVER },
   // Emojis, figurinhas e sons juntos, como no Discord: quem envia vê a lista
   // (edita e apaga os seus); com Gerenciar expressões, os de todos.
   { id: 'emojis', label: 'Emojis', anyOf: Perm.ADD_EMOJIS | Perm.MANAGE_EXPRESSIONS },

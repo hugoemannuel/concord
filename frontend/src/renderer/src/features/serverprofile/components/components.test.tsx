@@ -242,9 +242,11 @@ describe('seções das configurações', () => {
     expect(html).toContain('sem tag')
   })
 
-  it('faixa e fundo: pontos de partida e, com imagem, o escurecimento', () => {
+  it('fundo: pontos de partida e, com imagem, o escurecimento', () => {
     let html = renderToStaticMarkup(<LookSection />)
-    expect(html).toContain('Faixa')
+    // Sem escolha de faixa: o topo da lista de canais usa o banner do perfil (azul).
+    expect(html).not.toContain('Faixa: degradês')
+    expect(html).toContain('linear-gradient(90deg')
     expect(html).toContain('Nenhum')
     expect(html).toContain('Oceano')
     expect(html).not.toContain('Escurecer')
