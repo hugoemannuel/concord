@@ -37,6 +37,8 @@ export type WsEventType =
   | 'server:invite_code'
   | 'server:join_requests'
   | 'join_request:resolved'
+  | 'server:reports'
+  | 'salinha:reports'
   | 'role:create'
   | 'role:update'
   | 'role:delete'
