@@ -9,10 +9,12 @@ const ACTIONS: Record<string, string> = {
   'usuario.suspender': 'suspendeu',
   'usuario.reativar': 'reativou',
   'usuario.fundador_dar': 'deu o Fundador',
-  'usuario.fundador_tirar': 'tirou o Fundador'
+  'usuario.fundador_tirar': 'tirou o Fundador',
+  'comunicado.testar': 'mandou um comunicado só para si',
+  'comunicado.enviar': 'mandou um comunicado'
 }
 
-const TARGET_TYPES: Record<string, string> = { usuario: 'Conta', servidor: 'Servidor' }
+const TARGET_TYPES: Record<string, string> = { usuario: 'Conta', servidor: 'Servidor', comunicado: 'Comunicado' }
 
 export function actionLabel(action: string): string {
   return ACTIONS[action] ?? action

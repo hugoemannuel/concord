@@ -31,11 +31,11 @@ describe('actionLabel', () => {
     expect(actionLabel('usuario.fundador_tirar')).toBe('tirou o Fundador')
   })
   it('ação que o app não conhece aparece crua', () => {
-    expect(actionLabel('comunicado.enviar')).toBe('comunicado.enviar')
+    expect(actionLabel('outra.coisa')).toBe('outra.coisa')
   })
   it('no seletor, com a primeira letra maiúscula', () => {
     expect(actionOptionLabel('usuario.reativar')).toBe('Reativou')
-    expect(actionOptionLabel('comunicado.enviar')).toBe('comunicado.enviar')
+    expect(actionOptionLabel('outra.coisa')).toBe('outra.coisa')
   })
 })
 
@@ -74,5 +74,13 @@ describe('auditDetailParts', () => {
     expect(auditDetailParts(null)).toEqual([])
     expect(auditDetailParts('texto')).toEqual([])
     expect(auditDetailParts({ motivo: '  ', alvo_do_time: false })).toEqual([])
+  })
+})
+
+describe('ações dos comunicados', () => {
+  it('têm rótulo em português', () => {
+    expect(actionLabel('comunicado.testar')).toBe('mandou um comunicado só para si')
+    expect(actionLabel('comunicado.enviar')).toBe('mandou um comunicado')
+    expect(targetTypeLabel('comunicado')).toBe('Comunicado')
   })
 })

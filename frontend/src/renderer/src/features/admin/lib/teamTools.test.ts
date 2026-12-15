@@ -6,7 +6,6 @@ describe('ferramentas do time', () => {
     expect(TEAM_SHORTCUTS.map((s) => s.to)).toEqual([
       '/observabilidade',
       '/proposals',
-      '/melhorias/avisos',
       '/melhorias/servidores-de-jogos'
     ])
   })

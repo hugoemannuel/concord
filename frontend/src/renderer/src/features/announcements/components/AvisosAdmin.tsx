@@ -11,7 +11,7 @@ const noop = (): void => {}
 
 /**
  * Enviar, ver a prévia e encerrar avisos (ADR 0093), sem a moldura da página:
- * mora em /melhorias/avisos e na aba Avisos do painel do time.
+ * mora na aba Avisos do painel do time (/melhorias/avisos leva para lá).
  */
 function AvisosAdmin(): React.JSX.Element {
   const admin = useAvisosAdmin()
@@ -20,7 +20,7 @@ function AvisosAdmin(): React.JSX.Element {
   const [pending, setPending] = useState<PendingAction | null>(null)
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-8">
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-8">
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
         <section className="flex min-w-0 flex-col gap-4">
           <SectionHeader as="h2">Novo aviso</SectionHeader>
