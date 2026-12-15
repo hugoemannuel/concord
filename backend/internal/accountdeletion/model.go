@@ -41,6 +41,7 @@ const (
 	KindSticker    FileKind = "sticker"    // figurinhas
 	KindEmoji      FileKind = "emoji"      // emojis de servidor
 	KindProposal   FileKind = "proposal"   // imagens e anexos das propostas
+	KindConduct    FileKind = "conduct"    // provas dos registros de má conduta (ADR 0100)
 )
 
 // File é um arquivo a apagar do disco depois do commit (nome = id).

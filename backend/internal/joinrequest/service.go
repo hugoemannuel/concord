@@ -54,6 +54,8 @@ type Service struct {
 	listing Listing
 	pub     Publisher
 	now     func() time.Time
+	// conduct: a contagem de registros de má conduta (nil = sem a contagem).
+	conduct ConductCounter
 }
 
 func NewService(store store, members Membership, admit Admitter, listing Listing, pub Publisher) *Service {
@@ -147,7 +149,11 @@ func (s *Service) Cancel(ctx context.Context, serverID, userID string) error {
 }
 
 func (s *Service) ListPending(ctx context.Context, serverID string) ([]Pending, error) {
-	return s.store.ListPending(ctx, serverID)
+	list, err := s.store.ListPending(ctx, serverID)
+	if err != nil {
+		return nil, err
+	}
+	return list, s.countConduct(ctx, list)
 }
 
 // Approve aceita o pedido e põe a pessoa no servidor. Resolver antes de

@@ -23,7 +23,8 @@ func idOf(column string) string { return fmt.Sprintf(mediaID, column) }
 
 // filesSQL lista os arquivos que a exclusão deixa sem dono: os do perfil, os
 // que a pessoa enviou a servidores (as linhas somem pela cascata do
-// uploader_id) e os dos servidores em que ela é o único membro.
+// uploader_id), os dos servidores em que ela é o único membro e as provas dos
+// registros de má conduta sobre ela ou feitos por esses servidores.
 var filesSQL = `
 	WITH me AS (SELECT * FROM users WHERE id = $1),
 	     mine AS (SELECT id, icon_url FROM servers WHERE owner_id = $1),
@@ -46,6 +47,9 @@ var filesSQL = `
 		UNION ALL SELECT 'proposal', a.id::text FROM proposal_comment_attachments a
 			LEFT JOIN proposal_comments c ON c.id = a.comment_id
 			WHERE a.uploader_id = $1 OR c.author_id = $1 OR c.proposal_id IN (SELECT id FROM props)
+		UNION ALL SELECT 'conduct', p.id::text FROM conduct_proofs p
+			JOIN conduct_records r ON r.id = p.record_id
+			WHERE r.user_id = $1 OR r.server_id IN (SELECT id FROM mine)
 	) f WHERE id IS NOT NULL`
 
 // Erase apaga a conta numa transação: confere os servidores, junta os
