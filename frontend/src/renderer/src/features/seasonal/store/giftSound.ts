@@ -1,10 +1,11 @@
-import estouroClip from '../../../assets/natal/efeitos/estouro.mp3?inline'
 import { playClip } from '../../appsounds/lib/clipPlayer'
 import { useAppSoundsStore } from '../../appsounds/store/appSoundsStore'
 import { useCallStore } from '../../call/store/callStore'
 import { natalSoundsOn } from './natalSoundsOn'
 
-const loadClip = (): Promise<string> => Promise.resolve(estouroClip)
+/** Só carrega quando o primeiro presente estoura (como os clipes do pacote Natal). */
+const loadClip = (): Promise<string> =>
+  import('../../../assets/natal/efeitos/estouro.mp3?inline').then((m) => m.default)
 
 /**
  * O estouro do presente clicado (um estalo de fogos com sininho). Segue as

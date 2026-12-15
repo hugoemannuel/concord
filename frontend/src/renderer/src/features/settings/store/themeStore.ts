@@ -4,6 +4,7 @@ import { schemeOf } from '../../appearance/lib/palette'
 import { useCustomThemesStore } from '../../appearance/store/customThemesStore'
 import {
   NATAL_STORAGE_KEY,
+  msUntilSeasonEnd,
   NATAL_THEME_ID,
   natalLayerOn,
   natalSeasonOpen,
@@ -143,10 +144,12 @@ function layerFits(): boolean {
 /**
  * A escolha salva que vale. "natal" só pode estar gravado por uma versão
  * antiga do app (hoje escolher Natal liga a camada); na temporada vale como
- * está, depois dela cai no tema padrão.
+ * está, depois dela cai no tema padrão (ou no Alto contraste, para quem pede
+ * mais contraste ao sistema: naquela versão era quem tinha o Natal gravado).
  */
 function savedChoice(open: boolean): ThemePreference {
-  return saved === NATAL_THEME_ID && !open ? DEFAULT_THEME : saved
+  if (saved !== NATAL_THEME_ID || open) return saved
+  return wantsMoreContrast() ? 'high-contrast' : DEFAULT_THEME
 }
 
 function currentView(): ThemeView {
@@ -236,6 +239,23 @@ export function startThemeSync({ titleBar = true }: { titleBar?: boolean } = {})
     if (e.key === THEME_STORAGE_KEY) saved = parseThemePreference(e.newValue)
     if (e.key === THEME_STORAGE_KEY || e.key === NATAL_STORAGE_KEY) sync()
   })
-  // A temporada pode acabar com o app aberto: confere quando a janela volta.
+  // A temporada pode acabar com o app aberto: confere quando a janela volta e
+  // na própria virada (quem deixa o app em foco a noite toda).
   window.addEventListener('focus', () => sync())
+  scheduleSeasonEnd()
+}
+
+/** O setTimeout não aceita mais que ~24 dias: espera em pedaços. */
+const MAX_TIMEOUT_MS = 2 ** 31 - 1
+
+function scheduleSeasonEnd(): void {
+  const left = msUntilSeasonEnd()
+  if (left === null) return
+  setTimeout(
+    () => {
+      sync()
+      scheduleSeasonEnd()
+    },
+    Math.min(left + 1000, MAX_TIMEOUT_MS)
+  )
 }

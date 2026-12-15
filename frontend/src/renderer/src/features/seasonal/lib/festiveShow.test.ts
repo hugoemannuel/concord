@@ -42,9 +42,4 @@ describe('o que está passando na tela (trenó, presentes, fogos)', () => {
     expect(run(popped, { type: 'pop', id: 0, x: 1, y: 2 })).toBe(popped)
     expect(run(EMPTY_SHOW, { type: 'pop', id: 9, x: 1, y: 2 })).toBe(EMPTY_SHOW)
   })
-
-  it('"clear" tira tudo de cena (tema desligado, opção desligada)', () => {
-    const busy = run(EMPTY_SHOW, { type: 'fly', pass }, { type: 'wave', gifts: [gift(0)] }, { type: 'pop', id: 0, x: 1, y: 2 })
-    expect(run(busy, { type: 'clear' })).toEqual({ ...EMPTY_SHOW, passKey: busy.passKey })
-  })
 })

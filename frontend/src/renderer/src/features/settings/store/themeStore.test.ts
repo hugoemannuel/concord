@@ -402,6 +402,34 @@ describe('themeStore com a camada de Natal', () => {
     expect(localStorage.getItem(NATAL_KEY)).toBeNull()
   })
 
+  it('a temporada acaba com o app aberto e em foco: o tema da pessoa volta na virada, sem esperar nada', async () => {
+    vi.useFakeTimers()
+    try {
+      localStorage.setItem('concord:theme', 'midnight')
+      const { startThemeSync, useThemeStore } = await loadInSeason()
+      today = new Date(2027, 0, 5, 23, 59, 0)
+      startThemeSync()
+      expect(useThemeStore.getState().theme).toBe('natal')
+      vi.advanceTimersByTime(59_000)
+      expect(useThemeStore.getState().theme).toBe('natal')
+      today = new Date(2027, 0, 6, 0, 0, 1)
+      vi.advanceTimersByTime(2_000)
+      expect(useThemeStore.getState()).toMatchObject({ theme: 'midnight', seasonal: false, natalAvailable: false })
+      expect(root.dataset.theme).toBe('midnight')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('"Natal" gravado por quem pede mais contraste: depois da temporada volta para o Alto contraste', async () => {
+    localStorage.setItem('concord:theme', 'natal')
+    moreContrast = true
+    const { startThemeSync, useThemeStore } = await loadInSeason()
+    today = new Date(2027, 0, 6)
+    startThemeSync()
+    expect(useThemeStore.getState()).toMatchObject({ theme: 'high-contrast', preference: 'high-contrast' })
+  })
+
   it('prévia do editor continua por cima da camada', async () => {
     const { startThemeSync, setThemePreview } = await loadInSeason()
     startThemeSync()

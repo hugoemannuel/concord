@@ -1,4 +1,5 @@
 import { NatalSoundsNotice } from '../../seasonal/components/NatalSoundsNotice'
+import { findPack } from '../lib/packs'
 import { useAppSoundsStore } from '../store/appSoundsStore'
 import EventSoundList from './EventSoundList'
 import SoundPackPicker from './SoundPackPicker'
@@ -23,7 +24,8 @@ function AppSoundsSettings(): React.JSX.Element {
       </p>
       <div className="flex flex-col gap-5">
         <SoundPackPicker
-          value={settings.pack}
+          // Pacote que saiu da lista (o Natal depois da temporada) aparece como o padrão, que é o que toca.
+          value={findPack(settings.pack).id}
           volume={settings.volume}
           onChange={(pack) => update({ ...settings, pack })}
         />

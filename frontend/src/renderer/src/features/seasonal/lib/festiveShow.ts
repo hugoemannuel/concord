@@ -28,7 +28,6 @@ export type ShowAction =
   | { type: 'land'; id: number }
   | { type: 'pop'; id: number; x: number; y: number }
   | { type: 'burstEnd'; id: number }
-  | { type: 'clear' }
 
 export const EMPTY_SHOW: ShowState = { pass: null, passKey: 0, gifts: [], bursts: [] }
 
@@ -51,7 +50,5 @@ export function showReducer(state: ShowState, action: ShowAction): ShowState {
       return pop(state, action.id, action.x, action.y)
     case 'burstEnd':
       return { ...state, bursts: state.bursts.filter((b) => b.id !== action.id) }
-    case 'clear':
-      return { ...EMPTY_SHOW, passKey: state.passKey }
   }
 }

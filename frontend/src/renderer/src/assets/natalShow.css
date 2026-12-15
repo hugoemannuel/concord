@@ -274,10 +274,9 @@
   }
 }
 
-/* Janela em segundo plano: tudo parado. */
-.natal-show[data-paused] * {
-  animation-play-state: paused;
-}
+/* Com a janela sem foco nada novo entra em cena (lib/showDriver.ts), mas o que
+   já está passando termina sozinho: um trenó congelado no meio do chat
+   atrapalharia mais do que uns segundos de animação. */
 
 /* "Reduzir movimento": sem trenó, presentes nem fogos. */
 @media (prefers-reduced-motion: reduce) {

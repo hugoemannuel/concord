@@ -1,12 +1,12 @@
-import { useEffect, useReducer, type CSSProperties, type PointerEvent } from 'react'
+import { useEffect, useReducer, useRef, type CSSProperties } from 'react'
 import sleighUrl from '../../../assets/natal/treno.webp'
 import { useInBackground } from '../../../shared/store/windowActivityStore'
-import { createTicker } from '../lib/festiveTicker'
 import { EMPTY_SHOW, showReducer, type Burst, type ShowState } from '../lib/festiveShow'
 import { burstParticles, type Spark } from '../lib/fireworks'
-import { flybyDelay, flybyPass, type FlybyPass } from '../lib/flyby'
-import { giftDelay, giftWave, type Gift } from '../lib/giftDrop'
+import { flybyPass, type FlybyPass } from '../lib/flyby'
+import type { Gift } from '../lib/giftDrop'
 import { isOwnAnimationEnd } from '../lib/ownAnimationEnd'
+import { nextWave, startShow } from '../lib/showDriver'
 import { playGiftPop } from '../store/giftSound'
 
 const giftArt = import.meta.glob<string>('../../../assets/natal/presente-*.webp', { eager: true, import: 'default' })
@@ -37,7 +37,26 @@ function Sleigh({ pass, onEnd }: { pass: FlybyPass; onEnd: () => void }): React.
   )
 }
 
-function GiftBox({ gift, onLand, onPop }: { gift: Gift; onLand: () => void; onPop: (e: PointerEvent) => void }): React.JSX.Element {
+/** O que o clique no presente precisa do evento (o do React ou um de teste). */
+interface PopEvent {
+  preventDefault: () => void
+  currentTarget: { getBoundingClientRect: () => { left: number; top: number; width: number; height: number } }
+}
+
+/**
+ * O clique num presente: estoura no centro dele. O preventDefault impede que o
+ * clique tire o foco de onde a pessoa estava (a caixa de mensagem) e feche o
+ * teclado no celular.
+ */
+export function popAt(id: number, onPop: (id: number, x: number, y: number) => void) {
+  return (e: PopEvent): void => {
+    e.preventDefault()
+    const box = e.currentTarget.getBoundingClientRect()
+    onPop(id, Math.round(box.left + box.width / 2), Math.round(box.top + box.height / 2))
+  }
+}
+
+function GiftBox({ gift, onLand, onPop }: { gift: Gift; onLand: () => void; onPop: (e: PopEvent) => void }): React.JSX.Element {
   return (
     <div
       className="natal-gift pointer-events-auto"
@@ -53,6 +72,7 @@ function GiftBox({ gift, onLand, onPop }: { gift: Gift; onLand: () => void; onPo
         if (isOwnAnimationEnd(e)) onLand()
       }}
       onPointerDown={onPop}
+      onMouseDown={(e) => e.preventDefault()}
     >
       <img src={GIFT_URLS[gift.art % GIFT_URLS.length]} alt="" draggable={false} />
     </div>
@@ -89,7 +109,6 @@ function FireworkBurst({ burst, onEnd }: { burst: Burst; onEnd: () => void }): R
 
 interface ViewProps {
   show: ShowState
-  paused: boolean
   onFlyEnd: () => void
   onLand: (id: number) => void
   onPop: (id: number, x: number, y: number) => void
@@ -97,21 +116,13 @@ interface ViewProps {
 }
 
 /** O que está em cena (puro, para testar sem relógio nem stores). */
-export function FestiveShowView({ show, paused, onFlyEnd, onLand, onPop, onBurstEnd }: ViewProps): React.JSX.Element | null {
+export function FestiveShowView({ show, onFlyEnd, onLand, onPop, onBurstEnd }: ViewProps): React.JSX.Element | null {
   if (!show.pass && show.gifts.length === 0 && show.bursts.length === 0) return null
-  const popAt = (id: number) => (e: PointerEvent) => {
-    const box = e.currentTarget.getBoundingClientRect()
-    onPop(id, Math.round(box.left + box.width / 2), Math.round(box.top + box.height / 2))
-  }
   return (
-    <div
-      aria-hidden="true"
-      data-paused={paused || undefined}
-      className="natal-show pointer-events-none fixed inset-0 z-30 overflow-hidden"
-    >
+    <div aria-hidden="true" className="natal-show pointer-events-none fixed inset-0 z-30 overflow-hidden">
       {show.pass && <Sleigh key={show.passKey} pass={show.pass} onEnd={onFlyEnd} />}
       {show.gifts.map((gift) => (
-        <GiftBox key={gift.id} gift={gift} onLand={() => onLand(gift.id)} onPop={popAt(gift.id)} />
+        <GiftBox key={gift.id} gift={gift} onLand={() => onLand(gift.id)} onPop={popAt(gift.id, onPop)} />
       ))}
       {show.bursts.map((burst) => (
         <FireworkBurst key={burst.id} burst={burst} onEnd={() => onBurstEnd(burst.id)} />
@@ -129,39 +140,23 @@ function reducedMotion(): boolean {
   }
 }
 
-let nextGiftId = 1
-
 /**
  * O "show" do tema de Natal: de vez em quando o trenó do Papai Noel cruza a
  * janela e caem alguns presentes; clicar num presente estoura fogos. O trenó e
- * os fogos não recebem clique; os presentes são poucos e pequenos. Nada sai
- * com a janela em segundo plano nem com "reduzir movimento".
+ * os fogos não recebem clique; os presentes são poucos e pequenos. Nada novo
+ * entra com a janela em segundo plano nem com "reduzir movimento"; o que já
+ * está em cena termina sozinho.
  */
 export function FestiveShow(): React.JSX.Element | null {
   const [show, dispatch] = useReducer(showReducer, EMPTY_SHOW)
   const paused = useInBackground()
+  const pausedRef = useRef(paused)
 
   useEffect(() => {
-    if (paused || reducedMotion()) return
-    const sleigh = createTicker({
-      nextDelay: (first) => flybyDelay(first),
-      onTick: () => dispatch({ type: 'fly', pass: flybyPass() })
-    })
-    const gifts = createTicker({
-      nextDelay: (first) => giftDelay(first),
-      onTick: () => {
-        const wave = giftWave(Math.random, nextGiftId)
-        nextGiftId += wave.length
-        dispatch({ type: 'wave', gifts: wave })
-      }
-    })
-    sleigh.start()
-    gifts.start()
-    return () => {
-      sleigh.stop()
-      gifts.stop()
-    }
+    pausedRef.current = paused
   }, [paused])
+
+  useEffect(() => startShow({ dispatch, canPlay: () => !pausedRef.current && !reducedMotion() }), [])
 
   useEffect(() => {
     // Só em dev: dispara na hora pelo console, sem esperar o sorteio.
@@ -169,11 +164,7 @@ export function FestiveShow(): React.JSX.Element | null {
     const hooks = window as unknown as Record<string, unknown>
     hooks.__salinhaNatal = {
       treno: (fromLeft = true) => dispatch({ type: 'fly', pass: { ...flybyPass(), fromLeft } }),
-      presentes: () => {
-        const wave = giftWave(Math.random, nextGiftId)
-        nextGiftId += wave.length
-        dispatch({ type: 'wave', gifts: wave })
-      }
+      presentes: () => dispatch({ type: 'wave', gifts: nextWave() })
     }
     return () => {
       delete hooks.__salinhaNatal
@@ -183,7 +174,6 @@ export function FestiveShow(): React.JSX.Element | null {
   return (
     <FestiveShowView
       show={show}
-      paused={paused}
       onFlyEnd={() => dispatch({ type: 'flyEnd' })}
       onLand={(id) => dispatch({ type: 'land', id })}
       onPop={(id, x, y) => {

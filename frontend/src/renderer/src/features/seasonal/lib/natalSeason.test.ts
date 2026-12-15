@@ -139,6 +139,23 @@ describe('temporada aberta', () => {
   })
 })
 
+describe('quanto falta para a temporada acabar', () => {
+  it('em milissegundos até o primeiro instante de 6 de janeiro', async () => {
+    const { msUntilSeasonEnd, setSeasonClock } = await load()
+    setSeasonClock(at(new Date(2027, 0, 5, 23, 59, 0)))
+    expect(msUntilSeasonEnd()).toBe(60_000)
+  })
+
+  it('fora da temporada, ou sem relógio, não há o que esperar', async () => {
+    const { msUntilSeasonEnd, setSeasonClock } = await load()
+    expect(msUntilSeasonEnd()).toBeNull()
+    setSeasonClock(at(new Date(2027, 0, 6)))
+    expect(msUntilSeasonEnd()).toBeNull()
+    setSeasonClock(at(new Date(2026, 10, 30)))
+    expect(msUntilSeasonEnd()).toBeNull()
+  })
+})
+
 describe('camada ligada', () => {
   it('sem relógio (o padrão nos testes) fica desligada', async () => {
     const { natalLayerOn } = await load()

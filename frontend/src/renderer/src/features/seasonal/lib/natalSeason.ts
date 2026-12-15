@@ -105,6 +105,13 @@ export function natalSeasonOpen(): boolean {
   return clock !== null && inNatalSeason(clock())
 }
 
+/** Milissegundos até a temporada acabar; null fora dela (ou sem relógio). */
+export function msUntilSeasonEnd(): number | null {
+  if (clock === null) return null
+  const now = clock()
+  return inNatalSeason(now) ? SEASON_END.getTime() - now.getTime() : null
+}
+
 /** A camada vale agora: estamos na temporada e a pessoa não desabilitou. */
 export function natalLayerOn(): boolean {
   return natalSeasonOpen() && readNatalPrefs().layer

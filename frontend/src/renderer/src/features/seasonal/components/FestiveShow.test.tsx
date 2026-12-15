@@ -6,14 +6,13 @@ vi.mock('../store/giftSound', () => ({ playGiftPop: vi.fn() }))
 
 import { burstParticles } from '../lib/fireworks'
 import { EMPTY_SHOW, type ShowState } from '../lib/festiveShow'
-import { FestiveShowView } from './FestiveShow'
+import { FestiveShowView, popAt } from './FestiveShow'
 
 const noop = (): void => {}
-const render = (show: Partial<ShowState>, paused = false): string =>
+const render = (show: Partial<ShowState>): string =>
   renderToStaticMarkup(
     <FestiveShowView
       show={{ ...EMPTY_SHOW, ...show }}
-      paused={paused}
       onFlyEnd={noop}
       onLand={noop}
       onPop={noop}
@@ -64,8 +63,16 @@ describe('trenó, presentes e fogos na tela', () => {
     expect(html.match(/class="natal-spark /g)).toHaveLength(burstParticles(3).length)
   })
 
-  it('com a janela em segundo plano tudo fica marcado para parar', () => {
-    expect(render({ pass }, true)).toContain('data-paused="true"')
-    expect(render({ pass })).not.toContain('data-paused')
+  it('com a janela sem foco o que já está em cena termina sozinho: nada fica congelado na tela', () => {
+    expect(render({ pass, gifts: [gift] })).not.toContain('data-paused')
+  })
+
+  it('clicar num presente estoura no centro dele e não tira o foco de onde a pessoa estava digitando', () => {
+    const onPop = vi.fn()
+    const preventDefault = vi.fn()
+    const box = { left: 100, top: 200, width: 46, height: 46 }
+    popAt(7, onPop)({ preventDefault, currentTarget: { getBoundingClientRect: () => box } })
+    expect(preventDefault).toHaveBeenCalledTimes(1)
+    expect(onPop).toHaveBeenCalledWith(7, 123, 223)
   })
 })
