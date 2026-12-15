@@ -25,6 +25,7 @@ import { startTTS } from './features/tts/lib/ttsStart'
 import { startSessionRevoked } from './features/auth/lib/sessionRevokedStart'
 import { startPluginsEvents } from './features/plugins/lib/pluginsEventsStart'
 import { startJoinRequestsEvents } from './features/joinrequests/lib/joinRequestsEventsStart'
+import { startReportsEvents } from './features/reports/lib/reportsEventsStart'
 import { startServerLevels } from './features/serverlevel/lib/serverLevelStart'
 import { startErrorReports } from './features/errorReports/lib/errorReportStart'
 import { startDeviceTelemetry } from './features/observability/lib/device/deviceTelemetryStart'
@@ -81,6 +82,7 @@ startSessionRevoked()
 // Plugins instalados/ligados mudaram (plugins:changed).
 startPluginsEvents()
 startJoinRequestsEvents()
+startReportsEvents()
 startDeviceTelemetry() // CPU, memória e travadas do aparelho, só com login de conta (docs/adr/0069)
 
 // Soltar um arquivo fora do chat não pode fazer o Electron abrir o arquivo no

@@ -95,4 +95,9 @@ describe('messageMenuGroups', () => {
     const groups = messageMenuGroups({ ...all, canFavorite: true, isFavorite: true })
     expect(groups[1][1]).toMatchObject({ action: 'unfavorite', label: 'Remover das favoritas' })
   })
+
+  it('denunciar mensagem entra no último grupo em vermelho quando habilitado', () => {
+    const groups = messageMenuGroups({ ...all, canEdit: false, canDelete: false, canReport: true })
+    expect(groups[2]).toEqual([{ action: 'report', label: 'Denunciar mensagem', danger: true }])
+  })
 })

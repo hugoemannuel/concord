@@ -4,6 +4,7 @@
  * quais ações da barra valem para quem está vendo.
  */
 import type { Message } from '../api/messages'
+import { isBotUser } from '../../music/lib/bots'
 import { canEditMessage } from './messageEdit'
 
 interface Me {
@@ -69,13 +70,22 @@ export interface MessageBarHandlers {
   onCopy: () => void
   onStartEdit: () => void
   onDelete: () => void
+  onReport?: () => void
 }
 
 export interface MessageBarActions {
   onCopy?: () => void
   onEdit?: () => void
   onDelete?: () => void
+  onReport?: () => void
   deleteTitle: string
+}
+
+/** Só mensagens comuns de outras pessoas podem ser denunciadas (não próprias, bots ou sistema). */
+export function canReportMessage(message: Message, meId: string | null | undefined): boolean {
+  if (!meId || message.author_id === meId) return false
+  if (message.system_kind || isBotUser(message.author_id)) return false
+  return true
 }
 
 /**
@@ -95,6 +105,7 @@ export function messageBarActions(
     onCopy: message.content ? handlers.onCopy : undefined,
     onEdit: canEdit ? handlers.onStartEdit : undefined,
     onDelete: canDelete ? handlers.onDelete : undefined,
+    onReport: canReportMessage(message, meId) ? handlers.onReport : undefined,
     deleteTitle: isMine ? 'Excluir mensagem' : 'Excluir mensagem (moderação)'
   }
 }

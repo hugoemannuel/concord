@@ -334,3 +334,12 @@ export function DownloadIcon(props: IconProps): React.JSX.Element {
     </Icon>
   )
 }
+
+/** Bandeira: denunciar mensagem ou perfil. */
+export function FlagIcon(props: IconProps): React.JSX.Element {
+  return (
+    <Icon {...props}>
+      <path d="M5 3a1 1 0 0 1 1 1v1h7.38a1.5 1.5 0 0 1 1.34.83L15.3 7H19a1 1 0 0 1 .95 1.32l-1.5 4.5A1 1 0 0 1 17.5 13.5H14a1.5 1.5 0 0 1-1.34-.83L12.08 11.5H6V20a1 1 0 1 1-2 0V4a1 1 0 0 1 1-1Z" />
+    </Icon>
+  )
+}

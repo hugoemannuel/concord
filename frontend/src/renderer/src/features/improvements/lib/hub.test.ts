@@ -1,11 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import type { Proposal } from '../../proposals/api/proposals'
-import { isHubPath, proposalsStat, rankStat } from './hub'
+import { isHubPath, proposalsStat, rankStat, salinhaReportsStat } from './hub'
 
 const p = (status: string): Proposal => ({ status }) as unknown as Proposal
 
 describe('isHubPath', () => {
-  it.each(['/melhorias', '/proposals', '/changelog', '/ranking', '/melhorias/avisos', '/melhorias/servidores-de-jogos'])('%s é da aba', (path) => {
+  it.each([
+    '/melhorias',
+    '/proposals',
+    '/changelog',
+    '/ranking',
+    '/melhorias/avisos',
+    '/melhorias/servidores-de-jogos',
+    '/melhorias/denuncias'
+  ])('%s é da aba', (path) => {
     expect(isHubPath(path)).toBe(true)
   })
 
@@ -33,5 +41,14 @@ describe('rankStat', () => {
 
   it('sem ranking carregado, não mostra nada', () => {
     expect(rankStat(false, null)).toBeNull()
+  })
+})
+
+describe('salinhaReportsStat', () => {
+  it('formata contagem de denúncias em aberto', () => {
+    expect(salinhaReportsStat(false, 0)).toBeNull()
+    expect(salinhaReportsStat(true, 0)).toBe('Nenhuma em aberto')
+    expect(salinhaReportsStat(true, 1)).toBe('1 em aberto')
+    expect(salinhaReportsStat(true, 3)).toBe('3 em aberto')
   })
 })

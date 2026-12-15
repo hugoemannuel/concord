@@ -5,6 +5,7 @@ import {
   CircleSlashIcon,
   ClockIcon,
   EnvelopeIcon,
+  FlagIcon,
   GearIcon,
   HangUpIcon,
   HashIcon,
@@ -64,7 +65,8 @@ const BY_DOMAIN: Record<string, ComponentType<IconProps>> = {
   emoji: SmileyIcon,
   sticker: StickerIcon,
   sound: SoundboardIcon,
-  event: CalendarIcon
+  event: CalendarIcon,
+  report: FlagIcon
 }
 
 const TONE_CLASS: Record<ActionTone, string> = {

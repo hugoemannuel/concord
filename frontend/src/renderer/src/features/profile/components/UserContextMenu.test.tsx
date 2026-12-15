@@ -344,4 +344,10 @@ describe('UserContextMenu', () => {
     expect(html).not.toContain('Liberar a fala no servidor')
     mockState.call = { status: 'idle', participants: [], serverCalls: {} }
   })
+
+  it('menu de outro usuário inclui Denunciar perfil', () => {
+    mockState.target = { userId: 'u1', name: 'Alvo', x: 10, y: 10 }
+    const html = renderToStaticMarkup(<UserContextMenu />)
+    expect(html).toContain('Denunciar perfil')
+  })
 })
