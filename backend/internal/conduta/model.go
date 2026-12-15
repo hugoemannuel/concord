@@ -37,6 +37,11 @@ var (
 	ErrNoProof       = errors.New("anexe pelo menos uma imagem de prova")
 	ErrTooManyProofs = errors.New("são até 4 imagens de prova")
 	ErrNotFound      = errors.New("registro não encontrado")
+	// ErrTargetNotMember: só se registra quem é membro agora (nem quem nunca
+	// esteve no servidor, nem quem já foi banido de novo).
+	ErrTargetNotMember = errors.New("essa pessoa não é membro do servidor")
+	// ErrRecordNotSaved: a pessoa saiu do servidor, mas o registro não foi gravado.
+	ErrRecordNotSaved = errors.New("a pessoa saiu do servidor, mas o registro não foi gravado")
 )
 
 // Report é o pedido de banir ou expulsar por má conduta.

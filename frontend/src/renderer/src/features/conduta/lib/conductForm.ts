@@ -24,7 +24,8 @@ const MESSAGES = {
   too_many_proofs: `São até ${MAX_PROOFS} imagens de prova.`,
   not_image: 'A prova precisa ser uma imagem PNG, JPG, GIF ou WebP.',
   too_large: 'Cada imagem pode ter até 5 MB.',
-  no_space: 'O servidor está sem espaço para guardar as provas agora.'
+  no_space: 'O servidor está sem espaço para guardar as provas agora.',
+  record_not_saved: 'A pessoa saiu do servidor, mas o registro de má conduta não foi gravado.'
 } as const
 
 export function emptyDraft(): ConductDraft {

@@ -39,15 +39,25 @@ func NewProofJanitor(files proofDisk, refs proofRefs) *ProofJanitor {
 func (j *ProofJanitor) Run(ctx context.Context) {
 	ticker := time.NewTicker(janitorEvery)
 	defer ticker.Stop()
-	for {
-		if err := j.Sweep(ctx); err != nil {
-			log.Printf("[conduta] faxina das provas: %v", err)
-		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-ticker.C:
-		}
+	for j.sweepLogged(ctx) && wait(ctx, ticker.C) {
+	}
+}
+
+// sweepLogged faz uma faxina e registra a falha; sempre segue.
+func (j *ProofJanitor) sweepLogged(ctx context.Context) bool {
+	if err := j.Sweep(ctx); err != nil {
+		log.Printf("[conduta] faxina das provas: %v", err)
+	}
+	return true
+}
+
+// wait espera o próximo tique; false quando o contexto acaba.
+func wait(ctx context.Context, tick <-chan time.Time) bool {
+	select {
+	case <-ctx.Done():
+		return false
+	case <-tick:
+		return true
 	}
 }
 

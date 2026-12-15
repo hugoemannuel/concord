@@ -40,14 +40,17 @@ Opção 4, no domínio novo `internal/conduta` e na feature `features/conduta`:
   `/kicks`), que conferem a permissão antes de ler o corpo, gravam as provas, chamam o
   banir/expulsar de `internal/server` por uma interface pequena e, se deu certo, gravam o
   registro. As rotas antigas (`POST /servers/:id/bans`, `DELETE /servers/:id/members/:userId`)
-  não mudam e contam como *Outro motivo*.
+  não mudam e contam como *Outro motivo*. Só se registra quem é membro do servidor na hora
+  (não dá para registrar quem nunca esteve lá, nem repetir o banimento para somar registros).
+  Se a gravação falhar depois da moderação, a resposta diz que a pessoa saiu mas o registro
+  não foi gravado.
 - **Quem vê**: (a) quem tem Gerenciar servidor num servidor em que a pessoa tem pedido de
   entrada **pendente** (a mesma permissão que aprova o pedido), e só enquanto ele está
   pendente; (b) o próprio servidor que registrou (quem pode banir ou expulsar lá). A lista de
   pedidos ganha só a contagem (`conduct_records`); o detalhe é buscado por pedido. As provas
   saem por `GET /servers/:id/conduta/provas/:proofId`, com a mesma checagem, e o app as baixa
   com o token (não há URL pública).
-- **Retirar**: o servidor que registrou retira o registro (some o registro e as imagens).
+- **Retirar**: o servidor que registrou (quem pode banir ou expulsar lá) retira o registro (some o registro e as imagens).
   Desbanir não retira sozinho; o app pergunta na hora.
 - **Ocultar**: o time pode ocultar um registro abusivo (`conduta.Service.Hide`, sem tela e sem
   rota por enquanto, para o painel do time ligar depois). Oculto some para os outros

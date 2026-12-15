@@ -3,18 +3,21 @@ export interface UnbanDeps {
   withdraw: (serverId: string, recordId: string) => Promise<void>
 }
 
+/** none: só desbaniu; withdrawn: retirou os registros; withdraw_failed: desbaniu, mas algum registro ficou. */
+export type UnbanResult = 'none' | 'withdrawn' | 'withdraw_failed'
+
 /**
- * Desbane e, se pediu, retira o registro de má conduta. O registro só sai
- * depois do desbanimento dar certo; devolve se retirou.
+ * Desbane e, se pediu, retira os registros de banimento da pessoa. Os registros
+ * só saem depois do desbanimento dar certo; falha ao retirar não desfaz o desbanimento.
  */
 export async function unbanAndWithdraw(
   serverId: string,
   userId: string,
-  recordId: string | null,
+  recordIds: string[],
   deps: UnbanDeps
-): Promise<boolean> {
+): Promise<UnbanResult> {
   await deps.unban(serverId, userId)
-  if (!recordId) return false
-  await deps.withdraw(serverId, recordId)
-  return true
+  if (recordIds.length === 0) return 'none'
+  const results = await Promise.allSettled(recordIds.map((id) => deps.withdraw(serverId, id)))
+  return results.every((r) => r.status === 'fulfilled') ? 'withdrawn' : 'withdraw_failed'
 }

@@ -37,6 +37,14 @@ describe('moderate', () => {
     await moderate('kick', target, { kind: 'conduct', reason: 'ofensa', proofs: [proof] }, d)
     expect(d.report).toHaveBeenCalledWith('s1', 'kick', 'u1', 'ofensa', [proof])
   })
+  it('registro não gravado: a pessoa saiu, então sai da lista, e o erro sobe', async () => {
+    const d = deps()
+    d.report = vi.fn(async () => {
+      throw Object.assign(new Error('x'), { code: 'record_not_saved' })
+    })
+    await expect(moderate('ban', target, { kind: 'conduct', reason: 'a', proofs: [proof] }, d)).rejects.toThrow()
+    expect(d.removeMember).toHaveBeenCalledWith('s1', 'u1')
+  })
   it('falha no registro não tira ninguém da lista', async () => {
     const d = deps()
     d.report = vi.fn(async () => {

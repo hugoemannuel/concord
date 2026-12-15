@@ -180,7 +180,10 @@ func serverAndUser(c *gin.Context) (string, string, bool) {
 func fail(c *gin.Context, err error) {
 	status, code := replyFor(err)
 	message := err.Error()
-	if status == http.StatusInternalServerError {
+	if code == "record_not_saved" {
+		log.Printf("[conduta] %s %s: %v", c.Request.Method, c.FullPath(), err)
+		message = ErrRecordNotSaved.Error()
+	} else if status == http.StatusInternalServerError {
 		log.Printf("[conduta] %s %s: %v", c.Request.Method, c.FullPath(), err)
 		message = "erro interno"
 	}

@@ -7,7 +7,7 @@ import Button from '../../../shared/ui/Button'
 import { BanListSkeleton } from '../../../shared/ui/skeleton/layouts'
 import { useBans } from '../hooks/useBans'
 import { useConductRecordsStore } from '../../conduta/store/conductRecordsStore'
-import { banRecordOf } from '../../conduta/lib/conductText'
+import { banRecordsOf } from '../../conduta/lib/conductText'
 import { unbanAndWithdraw } from '../../conduta/lib/unban'
 import UnbanDialog from '../../conduta/components/UnbanDialog'
 
@@ -51,15 +51,16 @@ function BanList({ serverId }: { serverId: string }): React.JSX.Element {
   const [busyId, setBusyId] = useState<string | null>(null)
   const [asking, setAsking] = useState<ServerBan | null>(null)
 
-  const unban = async (ban: ServerBan, recordId: string | null): Promise<void> => {
+  const unban = async (ban: ServerBan, recordIds: string[]): Promise<void> => {
     setBusyId(ban.user_id)
     try {
-      await unbanAndWithdraw(serverId, ban.user_id, recordId, {
+      const result = await unbanAndWithdraw(serverId, ban.user_id, recordIds, {
         unban: unbanMember,
         withdraw: useConductRecordsStore.getState().withdraw
       })
       drop(ban.user_id)
       showToast.success(`${banName(ban)} foi desbanido(a).`)
+      if (result === 'withdraw_failed') showToast.error('Não foi possível retirar o registro de má conduta.')
     } catch (err) {
       showToast.error(actionErrorMessage(err, 'Não foi possível desbanir.'))
     } finally {
@@ -67,8 +68,8 @@ function BanList({ serverId }: { serverId: string }): React.JSX.Element {
     }
   }
   const ask = (ban: ServerBan): void => {
-    if (banRecordOf(records, ban.user_id)) setAsking(ban)
-    else void unban(ban, null)
+    if (banRecordsOf(records, ban.user_id).length > 0) setAsking(ban)
+    else void unban(ban, [])
   }
 
   if (failed) {
@@ -92,7 +93,7 @@ function BanList({ serverId }: { serverId: string }): React.JSX.Element {
             <BanRow
               key={ban.user_id}
               ban={ban}
-              hasRecord={!!banRecordOf(records, ban.user_id)}
+              hasRecord={banRecordsOf(records, ban.user_id).length > 0}
               busy={busyId === ban.user_id}
               onUnban={ask}
             />
@@ -105,7 +106,7 @@ function BanList({ serverId }: { serverId: string }): React.JSX.Element {
         onConfirm={async (withdraw) => {
           if (!asking) return
           setAsking(null)
-          await unban(asking, withdraw ? (banRecordOf(records, asking.user_id)?.id ?? null) : null)
+          await unban(asking, withdraw ? banRecordsOf(records, asking.user_id).map((r) => r.id) : [])
         }}
       />
     </>

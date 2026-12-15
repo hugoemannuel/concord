@@ -36,7 +36,7 @@ export function JoinRequestRow({ request, busy, now, onAccept, onRefuse }: Props
         </View>
       </View>
       {warning && (
-        <Text style={styles.warning} accessibilityRole="alert">
+        <Text style={styles.warning}>
           {warning}
         </Text>
       )}

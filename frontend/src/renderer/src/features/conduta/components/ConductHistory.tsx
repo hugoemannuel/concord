@@ -1,6 +1,6 @@
 import { AlertCircleIcon } from '../../../shared/ui/icons'
 import type { ConductHistoryEntry } from '../api/conduta'
-import { actionLabel, historyWarning, recordDate } from '../lib/conductText'
+import { actionLabel, historyLimitNote, historyWarning, recordDate } from '../lib/conductText'
 import { useRequestHistory, type HistoryState } from '../hooks/useRequestHistory'
 import ProofThumb from './ProofThumb'
 
@@ -26,16 +26,28 @@ function Entry({ serverId, entry }: { serverId: string; entry: ConductHistoryEnt
 }
 
 /** O corpo do histórico conforme o carregamento (sem efeitos: testável). */
-export function HistoryBody({ serverId, state }: { serverId: string; state: HistoryState }): React.JSX.Element {
+export function HistoryBody({
+  serverId,
+  state,
+  count
+}: {
+  serverId: string
+  state: HistoryState
+  count: number
+}): React.JSX.Element {
   if (state.status === 'loading') return <p className="text-ds-xs text-muted">Carregando o histórico…</p>
   if (state.status === 'failed') return <p className="text-ds-xs text-danger">Não foi possível carregar o histórico.</p>
   if (state.entries.length === 0) return <p className="text-ds-xs text-muted">Nenhum registro visível agora.</p>
+  const note = historyLimitNote(count, state.entries.length)
   return (
-    <ul className="flex flex-col gap-3">
-      {state.entries.map((e) => (
-        <Entry key={e.id} serverId={serverId} entry={e} />
-      ))}
-    </ul>
+    <>
+      <ul className="flex flex-col gap-3">
+        {state.entries.map((e) => (
+          <Entry key={e.id} serverId={serverId} entry={e} />
+        ))}
+      </ul>
+      {note && <p className="text-ds-xs text-muted">{note}</p>}
+    </>
   )
 }
 
@@ -64,7 +76,7 @@ function ConductHistory({
           </span>
         </span>
       </header>
-      <HistoryBody serverId={serverId} state={state} />
+      <HistoryBody serverId={serverId} state={state} count={count} />
     </section>
   )
 }

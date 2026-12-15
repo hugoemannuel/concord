@@ -41,7 +41,7 @@ func newHandlerEnv(t *testing.T, perms int64) handlerEnv {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
 	files, dir := proofStore(t)
-	e := newEnv(fakePerms{srv + "/ana": perms}, fakeRequests{
+	e := newEnv(fakePerms{srv + "/ana": perms, srv + "/" + target: permission.SendMessages}, fakeRequests{
 		pending: map[string]bool{srv + "/" + target: true},
 		byID:    map[string]string{reqID: srv + "/" + target},
 	})
@@ -124,12 +124,16 @@ func TestHandlerRecusasDoRegistro(t *testing.T) {
 		{"hierarquia", permission.BanMembers, `{"user_id":"` + target + `","reason":"x"}`, [][]byte{pngBytes}, server.ErrCannotActOn, http.StatusForbidden, "role_hierarchy"},
 		{"a si mesmo", permission.BanMembers, `{"user_id":"` + target + `","reason":"x"}`, [][]byte{pngBytes}, server.ErrCannotTargetSelf, http.StatusBadRequest, "self"},
 		{"não é membro", permission.BanMembers, `{"user_id":"` + target + `","reason":"x"}`, [][]byte{pngBytes}, server.ErrMemberNotFound, http.StatusNotFound, "member_not_found"},
+		{"registro não gravado", permission.BanMembers, `{"user_id":"` + target + `","reason":"x"}`, [][]byte{pngBytes}, nil, http.StatusInternalServerError, "record_not_saved"},
 		{"falha nossa", permission.BanMembers, `{"user_id":"` + target + `","reason":"x"}`, [][]byte{pngBytes}, io.ErrClosedPipe, http.StatusInternalServerError, "internal"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			h := newHandlerEnv(t, tc.perms)
 			h.mod.err = tc.modErr
+			if tc.code == "record_not_saved" {
+				h.store.createErr = io.ErrClosedPipe
+			}
 			w := h.do(reportRequest(t, banPath, tc.data, tc.proofs...))
 			wantStatus(t, w, tc.status, tc.code)
 			if len(h.store.created) != 0 {

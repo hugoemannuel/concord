@@ -26,6 +26,8 @@ var domainReplies = []struct {
 	{ErrTooManyProofs, http.StatusBadRequest, "too_many_proofs"},
 	{ErrNotImage, http.StatusUnsupportedMediaType, "not_image"},
 	{ErrNotFound, http.StatusNotFound, "not_found"},
+	{ErrTargetNotMember, http.StatusNotFound, "member_not_found"},
+	{ErrRecordNotSaved, http.StatusInternalServerError, "record_not_saved"},
 	{server.ErrCannotActOn, http.StatusForbidden, "role_hierarchy"},
 	{server.ErrCannotTargetSelf, http.StatusBadRequest, "self"},
 	{server.ErrMemberNotFound, http.StatusNotFound, "member_not_found"},

@@ -2,6 +2,8 @@ package conduta
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"log"
 	"strings"
 	"unicode/utf8"
@@ -108,21 +110,37 @@ func validate(r Report) (string, error) {
 	return reason, nil
 }
 
-// Register bane ou expulsa por má conduta e grava o registro. Só grava se a
-// moderação deu certo; se a gravação falhar depois, a pessoa já saiu do servidor
-// e o erro sobe (o handler avisa e apaga as provas).
+// Register bane ou expulsa por má conduta e grava o registro. Só vale para quem
+// é membro agora e só grava se a moderação deu certo. A gravação não depende da
+// conexão de quem pediu (a pessoa já saiu); se ela falhar, ErrRecordNotSaved.
 func (s *Service) Register(ctx context.Context, r Report) (string, error) {
 	reason, err := validate(r)
 	if err != nil {
 		return "", err
 	}
+	if err := s.requireMember(ctx, r.ServerID, r.TargetID); err != nil {
+		return "", err
+	}
 	if err := s.moderate(ctx, r, reason); err != nil {
 		return "", err
 	}
-	return s.store.Create(ctx, NewRecord{
+	id, err := s.store.Create(context.WithoutCancel(ctx), NewRecord{
 		UserID: r.TargetID, ServerID: r.ServerID, Action: r.Action,
 		Reason: reason, CreatedBy: r.ActorID, ProofIDs: r.ProofIDs,
 	})
+	if err != nil {
+		return "", fmt.Errorf("%w: %w", ErrRecordNotSaved, err)
+	}
+	return id, nil
+}
+
+// requireMember: o alvo é membro do servidor agora.
+func (s *Service) requireMember(ctx context.Context, serverID, userID string) error {
+	_, err := s.perms.ServerPerms(ctx, serverID, userID)
+	if errors.Is(err, permission.ErrNotMember) {
+		return ErrTargetNotMember
+	}
+	return err
 }
 
 func (s *Service) moderate(ctx context.Context, r Report, reason string) error {
@@ -155,21 +173,17 @@ func (s *Service) denied(ctx context.Context, serverID, actorID string) error {
 }
 
 // Withdraw retira um registro do servidor: some o registro e as imagens.
-// Pede a permissão da ação que o gerou.
+// Pede a mesma permissão de ver a lista (banir ou expulsar).
 func (s *Service) Withdraw(ctx context.Context, serverID, actorID, recordID string) error {
+	if !s.moderates(ctx, serverID, actorID) {
+		return s.denied(ctx, serverID, actorID)
+	}
 	rec, err := s.store.Find(ctx, recordID)
 	if err != nil {
 		return err
 	}
 	if rec.ServerID != serverID {
 		return ErrNotFound
-	}
-	want, err := actionPermission(rec.Action)
-	if err != nil {
-		return err
-	}
-	if err := s.require(ctx, serverID, actorID, want); err != nil {
-		return err
 	}
 	if err := s.store.Delete(ctx, recordID); err != nil {
 		return err

@@ -54,3 +54,24 @@ func TestJanitorSemBancoNaoApaga(t *testing.T) {
 		t.Fatalf("err = %v, apagadas = %v", err, disk.removed)
 	}
 }
+
+func TestJanitorRunFazUmaFaxinaEParaComOContexto(t *testing.T) {
+	disk := &fakeDisk{files: []media.FileInfo{{ID: "orfa"}}}
+	j := NewProofJanitor(disk, fakeRefs{err: errors.New("fora")})
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	j.Run(ctx) // volta na hora: contexto já acabou
+	j.refs = fakeRefs{}
+	j.Run(ctx)
+	if !slices.Equal(disk.removed, []string{"orfa"}) {
+		t.Fatalf("apagadas = %v", disk.removed)
+	}
+}
+
+func TestWaitTique(t *testing.T) {
+	tick := make(chan time.Time, 1)
+	tick <- time.Now()
+	if !wait(context.Background(), tick) {
+		t.Fatal("tique devia seguir")
+	}
+}

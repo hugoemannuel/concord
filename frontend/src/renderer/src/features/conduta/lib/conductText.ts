@@ -15,10 +15,15 @@ export function historyWarning(count: number): string {
   return count === 1 ? 'Tem 1 registro de má conduta.' : `Tem ${count} registros de má conduta.`
 }
 
-/** O registro ativo de banimento que este servidor fez da pessoa (para perguntar ao desbanir). */
-export function banRecordOf<T extends { user_id: string; action: ConductAction }>(
+/** Os registros de banimento que este servidor fez da pessoa (para perguntar ao desbanir). */
+export function banRecordsOf<T extends { user_id: string; action: ConductAction }>(
   records: T[] | null | undefined,
   userId: string
-): T | undefined {
-  return records?.find((r) => r.user_id === userId && r.action === 'ban')
+): T[] {
+  return records?.filter((r) => r.user_id === userId && r.action === 'ban') ?? []
+}
+
+/** Quando há mais registros do que a análise mostra. */
+export function historyLimitNote(count: number, shown: number): string | null {
+  return count > shown ? `Mostrando os ${shown} mais recentes.` : null
 }

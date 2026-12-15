@@ -141,8 +141,11 @@ func goodReport(action string) Report {
 	return Report{ServerID: "s1", ActorID: "mod", TargetID: "alvo", Action: action, Reason: "  xingou todo mundo  ", ProofIDs: []string{"p1", "p2"}}
 }
 
+// comAlvo: "alvo" é membro de s1 (o registro exige que seja, ADR 0100).
+var comAlvo = fakePerms{"s1/alvo": permission.SendMessages}
+
 func TestRegisterBaneEGravaORegistro(t *testing.T) {
-	e := newEnv(nil, fakeRequests{})
+	e := newEnv(comAlvo, fakeRequests{})
 	id, err := e.svc.Register(context.Background(), goodReport(ActionBan))
 	if err != nil || id != "rec-new" {
 		t.Fatalf("Register = %q, %v", id, err)
@@ -162,7 +165,7 @@ func equalRecord(a, b NewRecord) bool {
 }
 
 func TestRegisterExpulsa(t *testing.T) {
-	e := newEnv(nil, fakeRequests{})
+	e := newEnv(comAlvo, fakeRequests{})
 	if _, err := e.svc.Register(context.Background(), goodReport(ActionKick)); err != nil {
 		t.Fatal(err)
 	}
@@ -186,7 +189,7 @@ func TestRegisterRecusaPedidoInvalidoSemModerar(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			e := newEnv(nil, fakeRequests{})
+			e := newEnv(comAlvo, fakeRequests{})
 			r := goodReport(ActionBan)
 			tc.edit(&r)
 			if _, err := e.svc.Register(context.Background(), r); !errors.Is(err, tc.want) {
@@ -200,7 +203,7 @@ func TestRegisterRecusaPedidoInvalidoSemModerar(t *testing.T) {
 }
 
 func TestRegisterMotivoNoLimiteContaCaracteres(t *testing.T) {
-	e := newEnv(nil, fakeRequests{})
+	e := newEnv(comAlvo, fakeRequests{})
 	r := goodReport(ActionBan)
 	r.Reason = strings.Repeat("é", MaxReason)
 	if _, err := e.svc.Register(context.Background(), r); err != nil {
@@ -209,13 +212,34 @@ func TestRegisterMotivoNoLimiteContaCaracteres(t *testing.T) {
 }
 
 func TestRegisterModeracaoRecusadaNaoGrava(t *testing.T) {
-	e := newEnv(nil, fakeRequests{})
+	e := newEnv(comAlvo, fakeRequests{})
 	e.mod.err = errors.New("hierarquia")
 	if _, err := e.svc.Register(context.Background(), goodReport(ActionBan)); !errors.Is(err, e.mod.err) {
 		t.Fatalf("err = %v", err)
 	}
 	if len(e.store.created) != 0 {
 		t.Error("sem banimento não há registro")
+	}
+}
+
+// Regressão (revisão): sem isso, qualquer dono de servidor registrava quem nunca
+// esteve lá, ou repetia o banimento para multiplicar os registros.
+func TestRegisterSoParaQuemEMembroAgora(t *testing.T) {
+	e := newEnv(fakePerms{}, fakeRequests{})
+	if _, err := e.svc.Register(context.Background(), goodReport(ActionBan)); !errors.Is(err, ErrTargetNotMember) {
+		t.Fatalf("err = %v, quer ErrTargetNotMember", err)
+	}
+	if len(e.mod.bans)+len(e.store.created) != 0 {
+		t.Error("quem não é membro não é banido nem registrado por aqui")
+	}
+}
+
+func TestRegisterGravacaoFalhaDepoisDaModeracao(t *testing.T) {
+	e := newEnv(comAlvo, fakeRequests{})
+	e.store.createErr = errors.New("banco fora")
+	_, err := e.svc.Register(context.Background(), goodReport(ActionBan))
+	if !errors.Is(err, ErrRecordNotSaved) || len(e.mod.bans) != 1 {
+		t.Fatalf("err = %v, bans = %v; quer ErrRecordNotSaved depois do banimento", err, e.mod.bans)
 	}
 }
 
@@ -263,13 +287,15 @@ func TestWithdrawApagaRegistroEImagens(t *testing.T) {
 	if err := e.svc.Withdraw(ctx, "s2", "banidor", "r1"); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("registro de outro servidor: err = %v", err)
 	}
-	if err := e.svc.Withdraw(ctx, "s1", "expulsador", "r1"); !errors.Is(err, permission.ErrMissingPermission) {
-		t.Fatalf("retirar banimento sem Banir membros: err = %v", err)
+	perms["s1/membro"] = permission.SendMessages
+	if err := e.svc.Withdraw(ctx, "s1", "membro", "r1"); !errors.Is(err, permission.ErrMissingPermission) {
+		t.Fatalf("retirar sem moderar: err = %v", err)
 	}
 	if len(e.store.deleted) != 0 {
 		t.Fatal("recusado não apaga")
 	}
-	if err := e.svc.Withdraw(ctx, "s1", "banidor", "r1"); err != nil {
+	// Quem só expulsa também retira (a lista é de quem bane ou expulsa).
+	if err := e.svc.Withdraw(ctx, "s1", "expulsador", "r1"); err != nil {
 		t.Fatal(err)
 	}
 	if !slices.Equal(e.store.deleted, []string{"r1"}) || !slices.Equal(e.files.removed, []string{"p1", "p2"}) {

@@ -16,6 +16,21 @@ export interface ModerateDeps {
   removeMember: (serverId: string, userId: string) => void
 }
 
+/** O servidor tirou a pessoa, mas não gravou o registro (ela saiu do mesmo jeito). */
+function leftWithoutRecord(err: unknown): boolean {
+  return !!err && typeof err === 'object' && (err as { code?: unknown }).code === 'record_not_saved'
+}
+
+async function report(action: ConductAction, target: ModerateTarget, draft: ConductDraft, deps: ModerateDeps): Promise<void> {
+  try {
+    await deps.report(target.serverId, action, target.userId, draft.reason.trim(), draft.proofs)
+  } catch (err) {
+    if (leftWithoutRecord(err)) deps.removeMember(target.serverId, target.userId)
+    throw err
+  }
+  deps.removeMember(target.serverId, target.userId)
+}
+
 /** Bane ou expulsa conforme o motivo escolhido. */
 export async function moderate(
   action: ConductAction,
@@ -23,12 +38,7 @@ export async function moderate(
   draft: ConductDraft,
   deps: ModerateDeps
 ): Promise<void> {
-  const reason = draft.reason.trim()
-  if (draft.kind === 'conduct') {
-    await deps.report(target.serverId, action, target.userId, reason, draft.proofs)
-    deps.removeMember(target.serverId, target.userId)
-    return
-  }
-  if (action === 'ban') await deps.ban(target.serverId, target.userId, reason)
+  if (draft.kind === 'conduct') return report(action, target, draft, deps)
+  if (action === 'ban') await deps.ban(target.serverId, target.userId, draft.reason.trim())
   else await deps.kick(target.serverId, target.userId)
 }
