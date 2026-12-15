@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bannerShadow, levelUpHeadline } from './levelUpBanner'
+import { bannerConfetti, bannerShadow, levelUpHeadline } from './levelUpBanner'
 import { levelUpEffects } from './levels'
 
 const marco = { level: 50 } as NonNullable<Parameters<typeof levelUpHeadline>[1]>
@@ -22,5 +22,29 @@ describe('bannerShadow', () => {
     expect(bannerShadow({ glow: 0, tier })).toBe(`0 0 18px ${tier.color}40`)
     expect(bannerShadow({ glow: 1, tier })).toBe(`0 0 60px ${tier.color}c0`)
     expect(bannerShadow({ glow: 2, tier })).toMatch(/c0$/)
+  })
+})
+
+describe('bannerConfetti', () => {
+  it('um papel por fx.confetti, nas cores do nível, saindo para cima', () => {
+    const fx = levelUpEffects(65)
+    const pieces = bannerConfetti(fx)
+    expect(pieces).toHaveLength(fx.confetti)
+    for (const p of pieces) {
+      expect(fx.colors).toContain(p.color)
+      expect(p.dy).toBeLessThan(0)
+      expect(p.delay).toBeGreaterThanOrEqual(250)
+    }
+  })
+
+  it('vai mais longe nos níveis altos', () => {
+    const reach = (level: number): number =>
+      Math.max(...bannerConfetti(levelUpEffects(level)).map((p) => Math.abs(p.dx)))
+    expect(reach(95)).toBeGreaterThan(reach(5))
+  })
+
+  it('um papel só não divide por zero', () => {
+    const [only] = bannerConfetti({ ...levelUpEffects(5), confetti: 1 })
+    expect(Number.isFinite(only.dx)).toBe(true)
   })
 })
