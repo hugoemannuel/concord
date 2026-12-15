@@ -5,7 +5,13 @@ import Modal from '../../../shared/ui/Modal'
 import type { CallUserInfo } from '../../call/lib/callTypes'
 import type { AutoMode, PalpiteMode } from '../api/palpites'
 import type { NewPalpite } from '../hooks/usePalpitePanel'
-import { autoGameLabel, defaultQuestion, palpiteFromForm, windowLabel } from '../lib/palpites'
+import {
+  autoGameLabel,
+  defaultQuestion,
+  historyHint,
+  palpiteFromForm,
+  windowLabel
+} from '../lib/palpites'
 
 const DEFAULT_WINDOWS = [60, 180, 300, 600]
 const DEFAULT_WINDOW = 180
@@ -28,14 +34,16 @@ const modeOptions = (auto: readonly AutoMode[]): { id: PalpiteMode; label: strin
   ...auto.map((id) => ({ id, label: `Automático (${autoGameLabel(id)})` }))
 ]
 
-/** No TFT, o que a opção 1 quer dizer (top 4); nos outros modos, nada. */
+const TFT_HINT = 'No TFT, a opção 1 ganha se terminar no top 4; senão, a opção 2.'
+
+/**
+ * No TFT, o que a opção 1 quer dizer (top 4); por histórico (Dota 2, CS2),
+ * as regras do resultado; nos outros modos, nada.
+ */
 export function ModeHint({ mode }: { mode: PalpiteMode }): React.JSX.Element | null {
-  if (mode !== 'tft') return null
-  return (
-    <p className="text-ds-xs text-muted">
-      No TFT, a opção 1 ganha se terminar no top 4; senão, a opção 2.
-    </p>
-  )
+  const hint = mode === 'tft' ? TFT_HINT : historyHint(mode)
+  if (!hint) return null
+  return <p className="text-ds-xs text-muted">{hint}</p>
 }
 
 /** Escolha única em botões (aria-pressed), quebrando linha em tela estreita. */

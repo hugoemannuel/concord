@@ -30,9 +30,10 @@ func retryAfterOf(err error) time.Duration {
 	return 0
 }
 
-// riotDue: já passou a conferência de 30 s e a espera pelo limite de taxa.
-func riotDue(p Palpite, now time.Time) bool {
-	if p.RiotChecked != nil && now.Before(p.RiotChecked.Add(AutoEvery)) {
+// riotDue: já passou every desde a última conferência e a espera pelo
+// limite de taxa.
+func riotDue(p Palpite, now time.Time, every time.Duration) bool {
+	if p.RiotChecked != nil && now.Before(p.RiotChecked.Add(every)) {
 		return false
 	}
 	return p.RiotWaitUntil == nil || !now.Before(*p.RiotWaitUntil)

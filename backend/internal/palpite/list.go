@@ -3,17 +3,23 @@ package palpite
 import "context"
 
 // ListView é o que GET /calls/:id/palpites devolve: os palpites, quem
-// transmite na call com conta da Riot vinculada (o modo LoL só aparece para
-// essas lives; TFTSharers, o mesmo para o modo TFT, vazio com ele
-// desligado) e se quem pediu modera a call (pode cancelar). Enabled: a
+// transmite na call com conta vinculada para cada modo automático (o modo
+// só aparece para essas lives; vazio com ele desligado: LoLSharers e
+// TFTSharers pela conta da Riot, DotaSharers e CS2Sharers pelas contas do
+// Dota e do CS2) e se quem pediu modera a call (pode cancelar). Enabled: a
 // pessoa vê os palpites (false fora da prévia do time).
 type ListView struct {
 	Enabled     bool      `json:"enabled"`
 	Palpites    []Palpite `json:"palpites"`
 	LoLSharers  []string  `json:"lol_sharers"`
 	TFTSharers  []string  `json:"tft_sharers"`
+	DotaSharers []string  `json:"dota_sharers"`
+	CS2Sharers  []string  `json:"cs2_sharers"`
 	CanModerate bool      `json:"can_moderate"`
 }
+
+// listModes: os modos automáticos da lista, na ordem dos campos.
+var listModes = []Mode{ModeLoL, ModeTFT, ModeDota, ModeCS2}
 
 // List: os palpites ativos da call e os encerrados nos últimos 5 min, com a
 // aposta de quem pediu. Só para quem está na call. Fora da prévia do time,
@@ -29,15 +35,14 @@ func (s *Service) List(ctx context.Context, callID, userID string) (ListView, er
 	if err != nil {
 		return ListView{}, err
 	}
-	lol, err := s.autoSharers(ctx, callID, ModeLoL)
-	if err != nil {
-		return ListView{}, err
+	sharers := make([][]string, len(listModes))
+	for i, m := range listModes {
+		if sharers[i], err = s.autoSharers(ctx, callID, m); err != nil {
+			return ListView{}, err
+		}
 	}
-	tft, err := s.autoSharers(ctx, callID, ModeTFT)
-	if err != nil {
-		return ListView{}, err
-	}
-	return ListView{Enabled: true, Palpites: list, LoLSharers: lol, TFTSharers: tft, CanModerate: s.calls.CanModerate(ctx, callID, userID)}, nil
+	return ListView{Enabled: true, Palpites: list, LoLSharers: sharers[0], TFTSharers: sharers[1], DotaSharers: sharers[2],
+		CS2Sharers: sharers[3], CanModerate: s.calls.CanModerate(ctx, callID, userID)}, nil
 }
 
 // withMyBets: os palpites da call com a aposta de quem pediu.

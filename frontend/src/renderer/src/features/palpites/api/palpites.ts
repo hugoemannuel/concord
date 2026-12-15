@@ -6,9 +6,13 @@ import { request } from '../../../shared/api/client'
  * internal/creditos. Não valem dinheiro: não se sacam nem se passam adiante.
  */
 export type PalpiteStatus = 'open' | 'locked' | 'resolved' | 'cancelled'
-/** Os modos com resultado automático pela Riot. */
-export type AutoMode = 'lol' | 'tft'
-/** manual (quem abriu ou transmite marca) ou automático pela Riot. */
+/**
+ * Os modos com resultado automático: pela Riot, com a partida ao vivo (lol,
+ * tft), ou pelo histórico do jogador, depois que a partida acaba (dota,
+ * cs2).
+ */
+export type AutoMode = 'lol' | 'tft' | 'dota' | 'cs2'
+/** manual (quem abriu ou transmite marca) ou automático. */
 export type PalpiteMode = 'manual' | AutoMode
 export type PalpiteOption = 'a' | 'b'
 
@@ -16,7 +20,9 @@ export type PalpiteOption = 'a' | 'b'
 export type PalpiteBlocked = '' | 'bot' | 'guest' | 'email'
 
 export interface PalpiteAuto {
+  /** A conta de onde vem o resultado (o nome ficou do LoL). */
   riot_id: string
+  /** Por histórico (dota, cs2) não há in_game: aguarda até encerrar. */
   state: 'waiting' | 'in_game' | 'finished'
 }
 
@@ -147,6 +153,10 @@ export interface PalpiteList {
   lol_sharers: string[]
   /** O mesmo para o modo TFT (vazio com ele desligado; servidor antigo não manda). */
   tft_sharers: string[]
+  /** O mesmo para o modo Dota 2, pela conta do Dota (servidor antigo não manda). */
+  dota_sharers: string[]
+  /** O mesmo para o modo CS2, pela conta da FACEIT (servidor antigo não manda). */
+  cs2_sharers: string[]
   /** Quem pede modera a call (pode cancelar qualquer palpite dela). */
   can_moderate: boolean
 }
@@ -159,6 +169,8 @@ export async function fetchPalpites(callId: string): Promise<PalpiteList> {
     palpites: res?.palpites ?? [],
     lol_sharers: res?.lol_sharers ?? [],
     tft_sharers: res?.tft_sharers ?? [],
+    dota_sharers: res?.dota_sharers ?? [],
+    cs2_sharers: res?.cs2_sharers ?? [],
     can_moderate: res?.can_moderate === true
   }
 }

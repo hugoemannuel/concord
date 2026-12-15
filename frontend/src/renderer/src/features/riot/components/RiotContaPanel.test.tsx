@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { RiotAccountView } from '../api/riot'
-import { ContasDeJogoPanel, RIOT_NOTICE } from './ContasDeJogoSection'
+import { RiotContaPanel, RIOT_NOTICE } from './RiotContaPanel'
 
 const view: RiotAccountView = {
   enabled: true,
@@ -15,7 +15,7 @@ const noop = (): void => {}
 
 const render = (over: Partial<RiotAccountView> = {}, error: string | null = null): string =>
   renderToStaticMarkup(
-    <ContasDeJogoPanel
+    <RiotContaPanel
       view={{ ...view, ...over }}
       busy={false}
       error={error}
@@ -24,7 +24,7 @@ const render = (over: Partial<RiotAccountView> = {}, error: string | null = null
     />
   )
 
-describe('ContasDeJogoPanel', () => {
+describe('RiotContaPanel', () => {
   it('explica, pede o Riot ID e a região, e mostra o aviso da Riot', () => {
     const html = render()
     expect(html).toContain(

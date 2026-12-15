@@ -164,10 +164,11 @@ func TestRepositoryPalpitesDB(t *testing.T) {
 		}
 	})
 
-	// Migration 000259: o modo tft entra no CHECK; um modo qualquer não.
-	t.Run("tft grava e modo desconhecido não", func(t *testing.T) {
+	// Migrations 000259 e 000260: os modos tft, dota e cs2 entram no CHECK;
+	// um modo qualquer não.
+	t.Run("tft, dota e cs2 gravam e modo desconhecido não", func(t *testing.T) {
 		sharer := newDBUser(t, db)
-		for _, mode := range []Mode{ModeTFT, "valorant"} {
+		for _, mode := range []Mode{ModeTFT, ModeDota, ModeCS2, "valorant"} {
 			p := Palpite{
 				ID: uuid.NewString(), CallID: uuid.NewString(), SharerID: sharer, OpenerID: sharer,
 				Question: "Top 4?", OptionA: "Top 4", OptionB: "Fora", Mode: mode, Status: StatusOpen,
@@ -175,14 +176,14 @@ func TestRepositoryPalpitesDB(t *testing.T) {
 			}
 			err := repo.Create(ctx, p)
 			t.Cleanup(func() { db.Exec(context.Background(), `DELETE FROM palpites WHERE id = $1`, p.ID) })
-			if (err == nil) != (mode == ModeTFT) {
+			if (err == nil) != mode.Automatic() {
 				t.Fatalf("%s: %v", mode, err)
 			}
-			if mode != ModeTFT {
+			if !mode.Automatic() {
 				continue
 			}
-			if got, err := repo.Get(ctx, p.ID); err != nil || got.Mode != ModeTFT || got.RiotPUUID != "tft-1" {
-				t.Fatalf("tft = %+v, %v", got, err)
+			if got, err := repo.Get(ctx, p.ID); err != nil || got.Mode != mode || got.RiotPUUID != "tft-1" {
+				t.Fatalf("%s = %+v, %v", mode, got, err)
 			}
 		}
 	})

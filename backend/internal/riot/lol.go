@@ -15,7 +15,7 @@ import (
 const remakeLimit = 300
 
 // O Service implementa palpite.Resolver (LoL).
-var _ palpite.Resolver = (*Service)(nil)
+var _ palpite.LiveResolver = (*Service)(nil)
 
 // Account: a conta vinculada agora (Riot ID, PUUID e plataforma) e se a
 // pessoa tem conta informada. O palpite grava essa conta quando abre e

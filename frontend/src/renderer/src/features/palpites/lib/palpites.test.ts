@@ -15,7 +15,10 @@ import {
   isActive,
   autoGameLabel,
   autoModes,
+  HISTORY_RULES,
+  historyHint,
   isAutoMode,
+  isHistoryMode,
   mergePalpite,
   palpiteFromForm,
   parseStake,
@@ -358,13 +361,43 @@ describe('autoModes', () => {
   it('servidor antigo sem tft_sharers: só o LoL', () => {
     expect(autoModes({ lol_sharers: ['mugis'] }, 'mugis')).toEqual(['lol'])
   })
+
+  it('CS2 na live de quem está em cs2_sharers', () => {
+    expect(autoModes({ dota_sharers: ['mugis'], cs2_sharers: ['mugis'] }, 'mugis')).toEqual([
+      'dota',
+      'cs2'
+    ])
+  })
+
+  it('Dota 2 na live de quem está em dota_sharers', () => {
+    const meta = { lol_sharers: ['mugis'], tft_sharers: [], dota_sharers: ['mugis', 'bia'] }
+    expect(autoModes(meta, 'mugis')).toEqual(['lol', 'dota'])
+    expect(autoModes(meta, 'bia')).toEqual(['dota'])
+  })
 })
 
 describe('isAutoMode e autoGameLabel', () => {
-  it('lol e tft são automáticos; manual não', () => {
+  it('lol, tft e dota são automáticos; manual não', () => {
     expect(isAutoMode('lol')).toBe(true)
     expect(isAutoMode('tft')).toBe(true)
+    expect(isAutoMode('dota')).toBe(true)
     expect(isAutoMode('manual')).toBe(false)
+  })
+
+  it('dota é por histórico (o resultado sai depois da partida); lol e tft não', () => {
+    expect(isHistoryMode('dota')).toBe(true)
+    expect(isHistoryMode('cs2')).toBe(true)
+    expect(isAutoMode('cs2')).toBe(true)
+    expect(autoGameLabel('cs2')).toBe('CS2')
+    expect(historyHint('dota')).toBe(HISTORY_RULES)
+    expect(historyHint('cs2')).toBe(`${HISTORY_RULES} No CS2, só valem partidas jogadas na FACEIT.`)
+    expect(historyHint('lol')).toBeNull()
+    expect(isHistoryMode('lol')).toBe(false)
+    expect(isHistoryMode('tft')).toBe(false)
+    expect(isHistoryMode('manual')).toBe(false)
+    expect(HISTORY_RULES).toBe(
+      'O resultado sai alguns minutos depois que a partida acaba. A partida precisa começar em até 15 min, e o palpite é cancelado (os pontos voltam) se os palpites ficarem abertos depois do 5º minuto de jogo.'
+    )
   })
 
   it('o nome do jogo de cada modo automático', () => {
