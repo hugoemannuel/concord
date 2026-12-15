@@ -14,7 +14,7 @@ import (
 )
 
 const (
-	euID     = "11111111-1111-1111-1111-111111111111"
+	euID     = "1111aaaa-1111-1111-1111-111111111111"
 	anaID    = "22222222-2222-2222-2222-222222222222"
 	serverID = "33333333-3333-3333-3333-333333333333"
 )
@@ -177,5 +177,41 @@ func TestFiltrosDaAuditoria(t *testing.T) {
 	}
 	if w := s.do(euID, http.MethodGet, "/api/admin/auditoria/filtros", ""); w.Code != http.StatusOK {
 		t.Fatalf("filtros: %d", w.Code)
+	}
+}
+
+// O id da URL em maiúsculas é a mesma conta: as travas e a marca de "alvo do
+// time" não podem ser puladas trocando a caixa.
+func TestIdEmMaiusculasNaoPulaAsTravas(t *testing.T) {
+	s := newTestServer(t, &fakeAccounts{}, fakeServers{})
+	upper := strings.ToUpper(euID[:8]) + euID[8:]
+	w := s.do(euID, http.MethodPost, "/api/admin/usuarios/"+upper+"/suspender", "")
+	if w.Code != http.StatusForbidden || len(s.owners.calls) != 0 {
+		t.Fatalf("suspender a si mesmo com o id em outra caixa: %d, donos %v", w.Code, s.owners.calls)
+	}
+	alvo := "AAAAAAAA-AAAA-AAAA-AAAA-AAAAAAAAAAAA"
+	if w := s.do(euID, http.MethodPost, "/api/admin/usuarios/"+alvo+"/suspender", ""); w.Code != http.StatusOK {
+		t.Fatalf("suspender: %d", w.Code)
+	}
+	if got := s.rec.entries[0].TargetID; got != strings.ToLower(alvo) {
+		t.Fatalf("alvo na auditoria = %q, quer em minúsculas", got)
+	}
+}
+
+func TestSuspenderSemCorpo(t *testing.T) {
+	s := newTestServer(t, &fakeAccounts{}, fakeServers{})
+	if w := s.do(euID, http.MethodPost, "/api/admin/usuarios/"+anaID+"/suspender", ""); w.Code != http.StatusOK {
+		t.Fatalf("sem corpo: %d %s", w.Code, w.Body.String())
+	}
+	if _, has := s.rec.entries[0].Detail["motivo"]; has {
+		t.Fatalf("motivo inventado: %v", s.rec.entries[0].Detail)
+	}
+}
+
+func TestFiltroDaAuditoriaPorPessoaEmOutraCaixa(t *testing.T) {
+	s := newTestServer(t, &fakeAccounts{}, fakeServers{})
+	s.do(euID, http.MethodGet, "/api/admin/auditoria?ator=AAAAAAAA-AAAA-AAAA-AAAA-AAAAAAAAAAAA", "")
+	if s.audit.got.ActorID != "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa" {
+		t.Fatalf("ator = %q", s.audit.got.ActorID)
 	}
 }

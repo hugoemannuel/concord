@@ -1237,13 +1237,22 @@ Abas:
 **Suspensão:** grava `users.suspended_at` (migration 000252) e encerra as
 sessões na hora. Enquanto suspensa, o login responde "conta suspensa" (403,
 depois da senha certa) e nenhum token da conta vale. O motivo fica só na
-auditoria. Plano B (sem o painel; os tokens antigos caem em até 1 minuto):
+auditoria. Plano B (sem o painel; os tokens antigos caem em até 1 minuto e o
+WebSocket aberto só cai quando a pessoa reconectar):
 ```sql
 UPDATE users SET suspended_at = NOW(), token_version = token_version + 1 WHERE lower(username) = lower('fulano');
 DELETE FROM refresh_tokens WHERE user_id = (SELECT id FROM users WHERE lower(username) = lower('fulano'));
+DELETE FROM push_tokens WHERE user_id = (SELECT id FROM users WHERE lower(username) = lower('fulano'));
 -- reativar:
 UPDATE users SET suspended_at = NULL WHERE lower(username) = lower('fulano');
 ```
+
+Limites da suspensão: quem já estava numa chamada com um app modificado pode
+continuar na sala de voz até o token do LiveKit vencer (até 6 h; o app normal sai
+sozinho quando a sessão cai), e os links de mídia já emitidos valem até 1 h. E
+**voltar o backend para uma versão anterior à 000252 reativa as contas
+suspensas** (o backend antigo ignora `suspended_at`): depois de um rollback,
+confira `SELECT username FROM users WHERE suspended_at IS NOT NULL`.
 
 ## Liberar conta sem e-mail confirmado
 

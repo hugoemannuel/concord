@@ -74,7 +74,16 @@ Opção 3.
   de `users` ou `servers` pede olhar também `internal/admin/*_repository.go` (os testes
   de banco do pacote pegam a quebra).
 - A suspensão depende do cache de versões da sessão (1 min, esquecido na hora pela
-  própria suspensão). Suspender por SQL na mão leva até 1 min para valer.
+  própria suspensão; uma leitura que começou antes do "esquecer" não entra no cache).
+  Suspender por SQL na mão leva até 1 min para valer. A suspensão e o fim das sessões
+  vão ao banco na mesma transação: não existe conta suspensa com sessão viva.
+- O que a suspensão não derruba na hora (igual ao "sair de todos os dispositivos"): o
+  token do LiveKit de quem já está numa chamada (até 6 h; o app normal sai quando a
+  sessão cai) e os links de mídia já emitidos (até 1 h). Tirar a pessoa da sala de voz
+  na suspensão fica como próximo passo.
+- Voltar o backend para antes da migration 000252 reativa as contas suspensas.
+- Os ids são comparados em minúsculas (`normalID`): a trava da própria conta e a marca
+  de "alvo do time" não dependem da caixa do id na URL nem no `TECH_TEAM_USER_IDS`.
 - Próximos passos (fora desta entrega): apagar conta, apagar servidor, trocar dono,
   mexer em créditos e pontos; motivo da suspensão visível para a própria pessoa.
 

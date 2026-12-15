@@ -12,6 +12,8 @@ func TestParseSearch(t *testing.T) {
 		{"   ", searchAll, ""},
 		{"0b5c3a52-6f0e-4f7e-9a59-1f2d3c4b5a69", searchID, "0b5c3a52-6f0e-4f7e-9a59-1f2d3c4b5a69"},
 		{"Ana@Ex.com", searchEmail, "Ana@Ex.com"},
+		{"@fulano", searchText, "%fulano%"},
+		{"@", searchAll, ""},
 		{" an_a% ", searchText, `%an\_a\%%`},
 	}
 	for _, tt := range tests {

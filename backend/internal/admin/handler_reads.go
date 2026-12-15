@@ -35,6 +35,7 @@ func (h *Handler) Audit(c *gin.Context) {
 
 // auditFilter: ator vazio ou uuid, ação até MaxActionLen, antes vazio ou id.
 func auditFilter(actor, action, before string) (AuditFilter, bool) {
+	actor = normalID(actor)
 	f := AuditFilter{ActorID: actor, Action: action}
 	if (actor != "" && !uuidRE.MatchString(actor)) || len(action) > MaxActionLen {
 		return f, false

@@ -14,19 +14,22 @@ import (
 // ErrAccountSuspended: a conta está suspensa (users.suspended_at).
 var ErrAccountSuspended = fmt.Errorf("conta suspensa: %w", ErrSessionRevoked)
 
-// Suspend suspende a conta e encerra todas as sessões dela na hora (tokens e
-// WebSocket). changed = false se já estava suspensa ou não existe.
+// Suspend suspende a conta e encerra todas as sessões dela na hora: a
+// suspensão e o fim das sessões vão ao banco juntos, e só depois o cache de
+// versões esquece a conta e os WebSockets caem. changed = false se já estava
+// suspensa ou não existe.
 func (s *Service) Suspend(ctx context.Context, userID string) (bool, error) {
-	changed, err := s.repository.SetSuspended(ctx, userID, true)
+	changed, err := s.repository.Suspend(ctx, userID)
 	if err != nil || !changed {
 		return false, err
 	}
-	return true, s.RevokeAllSessions(ctx, userID)
+	s.sessionsRevoked(userID)
+	return true, nil
 }
 
 // Reactivate tira a suspensão; a pessoa volta a entrar pelo login.
 func (s *Service) Reactivate(ctx context.Context, userID string) (bool, error) {
-	changed, err := s.repository.SetSuspended(ctx, userID, false)
+	changed, err := s.repository.Unsuspend(ctx, userID)
 	if err != nil {
 		return false, err
 	}

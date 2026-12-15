@@ -66,9 +66,9 @@ func reply[T any](c *gin.Context, v T, err error) {
 	c.JSON(http.StatusOK, v)
 }
 
-// idParam: o :id da rota; fora do formato de uuid, 404 (não existe).
+// idParam: o :id da rota, normalizado; fora do formato de uuid, 404 (não existe).
 func idParam(c *gin.Context) (string, bool) {
-	id := c.Param("id")
+	id := normalID(c.Param("id"))
 	if !uuidRE.MatchString(id) {
 		fail(c, ErrNotFound)
 		return "", false
@@ -76,7 +76,7 @@ func idParam(c *gin.Context) (string, bool) {
 	return id, true
 }
 
-func actorID(c *gin.Context) string { return c.GetString(authctx.UserIDKey) }
+func actorID(c *gin.Context) string { return normalID(c.GetString(authctx.UserIDKey)) }
 
 // Access: GET /admin/acesso. Chegar aqui já é ser do time.
 func (h *Handler) Access(c *gin.Context) {

@@ -17,7 +17,7 @@ type Team struct {
 func NewTeam(ids []string) *Team {
 	t := &Team{ids: make(map[string]bool, len(ids))}
 	for _, id := range ids {
-		if id = strings.TrimSpace(id); id != "" {
+		if id = normalID(id); id != "" {
 			t.ids[id] = true
 		}
 	}
@@ -25,7 +25,14 @@ func NewTeam(ids []string) *Team {
 }
 
 // Has: a pessoa é do time.
-func (t *Team) Has(userID string) bool { return t.ids[userID] }
+func (t *Team) Has(userID string) bool { return t.ids[normalID(userID)] }
+
+// normalID: o uuid como o Postgres devolve (minúsculas, sem espaços). Toda
+// comparação de id do painel passa por aqui: "ABC..." e "abc..." são a mesma
+// conta para o banco.
+func normalID(id string) string {
+	return strings.ToLower(strings.TrimSpace(id))
+}
 
 // RequireTeam: quem não é do time recebe 404 (o painel nem existe para ela).
 // Vem depois do authMiddleware.

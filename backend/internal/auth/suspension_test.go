@@ -65,3 +65,47 @@ func TestSuspendedErr(t *testing.T) {
 		})
 	}
 }
+
+// A consulta que começou antes da suspensão não pode gravar o "normal" velho
+// no cache depois dela (a suspensão esquece a conta no meio da leitura).
+func TestVersionCacheNaoGuardaLeituraAnteriorAoForget(t *testing.T) {
+	store := &forgettingVersions{}
+	c := NewVersionCache(store, time.Minute)
+	store.cache = c
+	ctx := context.Background()
+	if _, err := c.Current(ctx, "ana"); err != nil {
+		t.Fatal(err)
+	}
+	store.suspended = true
+	if _, err := c.Current(ctx, "ana"); !errors.Is(err, ErrAccountSuspended) {
+		t.Fatalf("depois da suspensão: %v, quer ErrAccountSuspended (o cache guardou a leitura velha)", err)
+	}
+}
+
+// forgettingVersions: a primeira leitura devolve "normal" e, antes de voltar,
+// a conta é esquecida (como faz a suspensão concorrente).
+type forgettingVersions struct {
+	cache     *VersionCache
+	suspended bool
+	calls     int
+}
+
+func (f *forgettingVersions) TokenVersion(_ context.Context, userID string) (int, error) {
+	f.calls++
+	if f.suspended {
+		return 1, ErrAccountSuspended
+	}
+	f.cache.Forget(userID)
+	return 0, nil
+}
+
+func TestLoginDeContaSuspensaComSenhaErradaNaoRevelaASuspensao(t *testing.T) {
+	h, _ := testHandler(&fakeLogins{user: &user.User{ID: "ana", PasswordHash: "x"}})
+	h.service = NewService(nil, []byte("segredo-de-teste-com-32-bytes-ok"))
+	h.service.SetSessionVersions(NewVersionCache(&fakeVersions{err: ErrAccountSuspended}, time.Minute))
+
+	w := postLogin(loginRouter(h), "10.0.0.2", `{"login":"ana","password":"errada"}`)
+	if w.Code != http.StatusUnauthorized || strings.Contains(w.Body.String(), "suspen") {
+		t.Fatalf("senha errada em conta suspensa: %d %s, quer o 401 genérico", w.Code, w.Body.String())
+	}
+}

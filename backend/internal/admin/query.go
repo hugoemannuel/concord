@@ -33,13 +33,15 @@ var uuidRE = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[
 
 var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
 
+// parseSearch lê o texto da busca. "@fulano" (como o app mostra o usuário) é
+// busca por nome; e-mail é o que tem texto antes do @.
 func parseSearch(raw string) search {
-	q := truncate(strings.TrimSpace(raw), maxSearchLen)
+	q := truncate(strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(raw), "@")), maxSearchLen)
 	switch {
 	case q == "":
 		return search{kind: searchAll}
 	case uuidRE.MatchString(q):
-		return search{kind: searchID, arg: q}
+		return search{kind: searchID, arg: normalID(q)}
 	case strings.Contains(q, "@"):
 		return search{kind: searchEmail, arg: q}
 	}

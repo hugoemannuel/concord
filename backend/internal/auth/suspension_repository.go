@@ -1,13 +1,39 @@
 package auth
 
-import "context"
+import (
+	"context"
 
-// SetSuspended grava ou tira a suspensão. true = mudou (a conta existe e não
-// estava no estado pedido).
-func (r *Repository) SetSuspended(ctx context.Context, userID string, suspended bool) (bool, error) {
+	"github.com/jackc/pgx/v5"
+)
+
+// Suspend grava a suspensão e encerra as sessões na mesma transação: não
+// existe conta suspensa com sessão viva (nem se o banco falhar no meio).
+// true = mudou (a conta existe e não estava suspensa).
+func (r *Repository) Suspend(ctx context.Context, userID string) (bool, error) {
+	changed := false
+	err := r.inTx(ctx, func(tx pgx.Tx) error {
+		var err error
+		changed, err = suspendTx(ctx, tx, userID)
+		return err
+	})
+	return changed && err == nil, err
+}
+
+func suspendTx(ctx context.Context, tx pgx.Tx, userID string) (bool, error) {
+	tag, err := tx.Exec(ctx, `
+		UPDATE users SET suspended_at = NOW(), updated_at = NOW()
+		WHERE id = $1 AND suspended_at IS NULL`, userID)
+	if err != nil || tag.RowsAffected() == 0 {
+		return false, err
+	}
+	return true, revokeSessions(ctx, tx, userID)
+}
+
+// Unsuspend tira a suspensão. true = mudou (estava suspensa).
+func (r *Repository) Unsuspend(ctx context.Context, userID string) (bool, error) {
 	tag, err := r.db.Exec(ctx, `
-		UPDATE users SET suspended_at = CASE WHEN $2 THEN NOW() ELSE NULL END, updated_at = NOW()
-		WHERE id = $1 AND (suspended_at IS NULL) = $2`, userID, suspended)
+		UPDATE users SET suspended_at = NULL, updated_at = NOW()
+		WHERE id = $1 AND suspended_at IS NOT NULL`, userID)
 	if err != nil {
 		return false, err
 	}

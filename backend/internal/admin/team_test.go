@@ -33,3 +33,10 @@ func TestRequireTeamResponde404AQuemNaoEDoTime(t *testing.T) {
 		}
 	}
 }
+
+func TestTeamNaoDiferenciaCaixaDoId(t *testing.T) {
+	team := NewTeam([]string{"AB12CD34-0000-4000-8000-00000000000A"})
+	if !team.Has("ab12cd34-0000-4000-8000-00000000000a") || !team.Has("AB12CD34-0000-4000-8000-00000000000A") {
+		t.Fatal("o id do time em outra caixa não foi reconhecido")
+	}
+}
