@@ -7,6 +7,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"gin-quickstart/backend/internal/admin"
 )
 
 var t0 = time.Date(2026, 12, 14, 12, 0, 0, 0, time.UTC)
@@ -75,19 +77,31 @@ func (f *fakeJournal) SearchAccounts(_ context.Context, q string, _ int) ([]Acco
 	return f.accounts, nil
 }
 
+// fakeAudit: a auditoria do painel (admin_audit_log) em memória.
+type fakeAudit struct {
+	entries []admin.Entry
+	err     error
+}
+
+func (f *fakeAudit) Record(_ context.Context, e admin.Entry) error {
+	f.entries = append(f.entries, e)
+	return f.err
+}
+
 type panel struct {
-	s   *Service
-	bot *fakeBot
-	j   *fakeJournal
-	now *time.Time
+	s     *Service
+	bot   *fakeBot
+	j     *fakeJournal
+	audit *fakeAudit
+	now   *time.Time
 }
 
 func newPanel() panel {
-	b, j := &fakeBot{}, newFakeJournal()
+	b, j, a := &fakeBot{}, newFakeJournal(), &fakeAudit{}
 	now := t0
-	s := NewService(fakeAccounts{ids: []string{ana, bia, caio}}, b, 100).WithJournal(j).WithDirectory(j)
+	s := NewService(fakeAccounts{ids: []string{ana, bia, caio}}, b, 100).WithJournal(j).WithDirectory(j).WithAudit(a)
 	s.now = func() time.Time { return now }
-	return panel{s: s, bot: b, j: j, now: &now}
+	return panel{s: s, bot: b, j: j, audit: a, now: &now}
 }
 
 // A rota interna (VPS) também entra no histórico, com o resultado.
@@ -309,5 +323,41 @@ func TestFindAccounts(t *testing.T) {
 	got, err = p.s.FindAccounts(context.Background(), " bi ")
 	if err != nil || len(got) != 1 || p.j.searched != "bi" {
 		t.Fatalf("busca: %v %v %q", got, err, p.j.searched)
+	}
+}
+
+// Cada envio pelo painel (teste ou de verdade) entra na auditoria do painel,
+// com o resultado e sem o texto; o da VPS fica só no histórico.
+func TestEnvioDoPainelEntraNaAuditoria(t *testing.T) {
+	p := newPanel()
+	ctx := context.Background()
+	if _, err := p.s.Send(ctx, Input{Text: "Pela VPS", All: true}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := p.s.Test(ctx, ana, "Oi"); err != nil {
+		t.Fatal(err)
+	}
+	p.bot.fail = map[string]bool{caio: true}
+	if _, err := p.s.SendAs(ctx, ana, Input{Text: "Oi", All: true, ConfirmRepeat: true}); err != nil {
+		t.Fatal(err)
+	}
+	want := []admin.Entry{
+		{ActorID: ana, Action: "comunicado.testar", TargetType: "comunicado", TargetID: "b",
+			Detail: map[string]any{"todas": false, "destinatarios": 1, "enviados": 1, "sem_receber": 0}},
+		{ActorID: ana, Action: "comunicado.enviar", TargetType: "comunicado", TargetID: "c",
+			Detail: map[string]any{"todas": true, "destinatarios": 3, "enviados": 2, "sem_receber": 1}},
+	}
+	if !reflect.DeepEqual(p.audit.entries, want) {
+		t.Fatalf("auditoria = %+v\nquer %+v", p.audit.entries, want)
+	}
+}
+
+// A auditoria fora do ar não desfaz nem esconde o envio (as DMs já saíram).
+func TestAuditoriaComErroNaoQuebraOEnvio(t *testing.T) {
+	p := newPanel()
+	p.audit.err = errors.New("banco fora")
+	res, err := p.s.Test(context.Background(), ana, "Oi")
+	if err != nil || res.Sent != 1 {
+		t.Fatalf("res = %+v, err = %v", res, err)
 	}
 }

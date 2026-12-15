@@ -4,6 +4,7 @@ import (
 	"os"
 	"strings"
 
+	"gin-quickstart/backend/internal/admin"
 	"gin-quickstart/backend/internal/apoio"
 
 	"github.com/gin-gonic/gin"
@@ -26,9 +27,10 @@ func (a *app) wireApoio(badges apoio.BadgeSetter) {
 	go service.Run(a.ctx)
 	handler := apoio.NewHandler(service, strings.TrimSpace(os.Getenv("ABACATEPAY_WEBHOOK_SECRET")))
 	// Aba Apoio do painel do time (ADR 0098): apoiadores com valor, só leitura.
-	team := apoio.NewTeamHandler(apoio.NewTeam(repo, endsAt, techIDs))
+	team := apoio.NewTeamHandler(apoio.NewTeam(repo, endsAt))
+	requireTeam := admin.RequireTeam(admin.NewTeam(techIDs))
 	a.route(func(_ *gin.Engine, api *gin.RouterGroup) {
 		apoio.Routes(api, handler, a.authMiddleware)
-		apoio.TeamRoutes(api, team, a.authMiddleware)
+		apoio.TeamRoutes(api, team, a.authMiddleware, requireTeam)
 	})
 }

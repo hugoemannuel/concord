@@ -2,7 +2,6 @@ package apoio
 
 import (
 	"context"
-	"errors"
 	"log"
 	"net/http"
 	"time"
@@ -11,7 +10,8 @@ import (
 )
 
 // A aba Apoio do painel do time (ADR 0098): os apoiadores com nome e valor,
-// só leitura e só para o time tech. É a única saída de valores de outras
+// só leitura e só para o time tech (a trava do painel, admin.RequireTeam,
+// fica na rota). É a única saída de valores de outras
 // pessoas; a tela pública (View) continua sem eles.
 
 // TeamPath: dentro de /api.
@@ -19,8 +19,6 @@ const TeamPath = "/admin/apoio"
 
 // supportersLimit: teto da consulta (a campanha tem dezenas de apoiadores).
 const supportersLimit = 2000
-
-var ErrNotTeam = errors.New("só o time tech")
 
 // Supporter: a soma aprovada de uma conta na campanha, como o time vê.
 // Hidden: a pessoa desligou "aparecer nos ranks"; o time vê o nome mesmo
@@ -57,23 +55,15 @@ type teamStore interface {
 type Team struct {
 	store  teamStore
 	endsAt *time.Time
-	tech   map[string]bool
 }
 
-// NewTeam: endsAt é o APOIO_ATE (nil: sem data); techIDs, TECH_TEAM_USER_IDS.
-func NewTeam(store teamStore, endsAt *time.Time, techIDs []string) *Team {
-	tech := make(map[string]bool, len(techIDs))
-	for _, id := range techIDs {
-		tech[id] = true
-	}
-	return &Team{store: store, endsAt: endsAt, tech: tech}
+// NewTeam: endsAt é o APOIO_ATE (nil: sem data).
+func NewTeam(store teamStore, endsAt *time.Time) *Team {
+	return &Team{store: store, endsAt: endsAt}
 }
 
 // Report: os apoiadores na ordem do ranking (Rank), com a posição de cada um.
-func (t *Team) Report(ctx context.Context, userID string) (TeamReport, error) {
-	if !t.tech[userID] {
-		return TeamReport{}, ErrNotTeam
-	}
+func (t *Team) Report(ctx context.Context) (TeamReport, error) {
 	closedAt, err := t.store.ClosedAt(ctx, CampaignKey)
 	if err != nil {
 		return TeamReport{}, err
@@ -111,19 +101,17 @@ type TeamHandler struct{ team *Team }
 func NewTeamHandler(team *Team) *TeamHandler { return &TeamHandler{team: team} }
 
 func (h *TeamHandler) Report(c *gin.Context) {
-	r, err := h.team.Report(c.Request.Context(), c.GetString("userID"))
-	switch {
-	case errors.Is(err, ErrNotTeam):
-		c.JSON(http.StatusForbidden, gin.H{"error": err.Error(), "code": "forbidden"})
-	case err != nil:
+	r, err := h.team.Report(c.Request.Context())
+	if err != nil {
 		log.Printf("[apoio] relatório do time: %v", err)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "erro interno"})
-	default:
-		c.JSON(http.StatusOK, r)
+		return
 	}
+	c.JSON(http.StatusOK, r)
 }
 
-// TeamRoutes: GET /api/admin/apoio, depois do login.
-func TeamRoutes(api *gin.RouterGroup, h *TeamHandler, authMiddleware gin.HandlerFunc) {
-	api.GET(TeamPath, authMiddleware, h.Report)
+// TeamRoutes: GET /api/admin/apoio, depois do login e da trava do painel
+// (requireTeam = admin.RequireTeam).
+func TeamRoutes(api *gin.RouterGroup, h *TeamHandler, authMiddleware, requireTeam gin.HandlerFunc) {
+	api.GET(TeamPath, authMiddleware, requireTeam, h.Report)
 }

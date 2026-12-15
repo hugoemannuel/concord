@@ -36,6 +36,7 @@ func (s *Service) record(ctx context.Context, e Entry, ids []string) (Result, er
 	if err := s.journal.Close(ctx, id, res, s.now()); err != nil {
 		log.Printf("[comunicado] fechar o histórico %s: %v", id, err)
 	}
+	s.audited(ctx, e, id, res)
 	log.Printf("[comunicado] enviado a %d conta(s), %d sem receber (autor %q, teste %v)", res.Sent, len(res.Failed), e.AuthorID, e.Test)
 	return res, nil
 }

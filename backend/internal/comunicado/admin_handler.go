@@ -10,7 +10,8 @@ import (
 )
 
 // AdminPath: a aba Comunicados do painel do time (ADR 0098), dentro de /api,
-// com a sessão de quem está logado e só para o time tech.
+// com a sessão de quem está logado e só para o time tech (o requireTeam do
+// painel, admin.RequireTeam, responde 404 para o resto).
 const AdminPath = "/admin/comunicados"
 
 type panelService interface {
@@ -23,25 +24,10 @@ type panelService interface {
 
 type AdminHandler struct {
 	service panelService
-	tech    map[string]bool
 }
 
-// NewAdminHandler: techIDs (TECH_TEAM_USER_IDS) usam a aba; o resto recebe 403.
-func NewAdminHandler(service panelService, techIDs []string) *AdminHandler {
-	tech := make(map[string]bool, len(techIDs))
-	for _, id := range techIDs {
-		tech[id] = true
-	}
-	return &AdminHandler{service: service, tech: tech}
-}
-
-// onlyTeam vai depois do auth: confere no servidor, antes de ler o pedido.
-func (h *AdminHandler) onlyTeam(c *gin.Context) {
-	if !h.tech[c.GetString("userID")] {
-		c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "só o time tech", "code": "forbidden"})
-		return
-	}
-	c.Next()
+func NewAdminHandler(service panelService) *AdminHandler {
+	return &AdminHandler{service: service}
 }
 
 func (h *AdminHandler) Overview(c *gin.Context) {

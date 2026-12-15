@@ -28,6 +28,7 @@ type Service struct {
 	maxLen    int
 	journal   journal
 	directory directory
+	audit     auditor
 	progress  tracker
 	now       func() time.Time
 	// sending: um envio por vez (o segundo pedido recebe ErrBusy).

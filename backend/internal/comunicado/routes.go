@@ -16,10 +16,11 @@ func Routes(router *gin.Engine, h *Handler) {
 	router.POST(Path, h.Send)
 }
 
-// AdminRoutes: a aba do painel, em /api/admin/comunicados, só para o time tech.
-func AdminRoutes(api *gin.RouterGroup, h *AdminHandler, authMiddleware gin.HandlerFunc) {
+// AdminRoutes: a aba do painel, em /api/admin/comunicados. requireTeam é a
+// trava do painel (admin.RequireTeam): só o time tech passa.
+func AdminRoutes(api *gin.RouterGroup, h *AdminHandler, authMiddleware, requireTeam gin.HandlerFunc) {
 	limit := ratelimit.ByUser(ratelimit.New(sendsPerMinute, time.Minute, 100), "muitos envios, espere um pouco")
-	g := api.Group(AdminPath, authMiddleware, h.onlyTeam)
+	g := api.Group(AdminPath, authMiddleware, requireTeam)
 	g.GET("", h.Overview)
 	g.GET("/andamento", h.Progress)
 	g.GET("/contas", h.Accounts)

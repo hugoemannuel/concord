@@ -38,8 +38,8 @@ func TestTeamReport(t *testing.T) {
 		{UserID: "bia", Username: "bia", TotalCents: 2500, LastAt: t0.Add(2 * time.Minute), Hidden: true},
 		{UserID: "caio", Username: "caio", TotalCents: 9000, LastAt: t0},
 	}}
-	team := NewTeam(st, &ends, []string{"dev"})
-	r, err := team.Report(context.Background(), "dev")
+	team := NewTeam(st, &ends)
+	r, err := team.Report(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -64,18 +64,11 @@ func TestTeamReport(t *testing.T) {
 	}
 }
 
-func TestTeamReportSoOTime(t *testing.T) {
-	team := NewTeam(&fakeTeamStore{}, nil, []string{"dev"})
-	if _, err := team.Report(context.Background(), "ana"); !errors.Is(err, ErrNotTeam) {
-		t.Fatalf("err = %v, quer ErrNotTeam", err)
-	}
-}
-
 // Sem apoio nenhum, a lista sai vazia ([] no JSON) e a campanha fechada vem marcada.
 func TestTeamReportVazioEFechado(t *testing.T) {
 	closed := t0
-	team := NewTeam(&fakeTeamStore{closedAt: &closed}, nil, []string{"dev"})
-	r, err := team.Report(context.Background(), "dev")
+	team := NewTeam(&fakeTeamStore{closedAt: &closed}, nil)
+	r, err := team.Report(context.Background())
 	if err != nil || r.Supporters == nil || len(r.Supporters) != 0 || !r.Closed || r.ClosedAt == nil {
 		t.Fatalf("relatório = %+v, %v", r, err)
 	}
@@ -85,7 +78,14 @@ func teamDo(team *Team, userID string) *httptest.ResponseRecorder {
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
 	auth := func(c *gin.Context) { c.Set("userID", userID) }
-	TeamRoutes(r.Group("/api"), NewTeamHandler(team), auth)
+	onlyDev := func(c *gin.Context) {
+		if c.GetString("userID") != "dev" {
+			c.AbortWithStatus(http.StatusNotFound)
+			return
+		}
+		c.Next()
+	}
+	TeamRoutes(r.Group("/api"), NewTeamHandler(team), auth, onlyDev)
 	w := httptest.NewRecorder()
 	r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api"+TeamPath, nil))
 	return w
@@ -93,8 +93,8 @@ func teamDo(team *Team, userID string) *httptest.ResponseRecorder {
 
 func TestTeamHandler(t *testing.T) {
 	st := &fakeTeamStore{list: []Supporter{{UserID: "ana", Username: "ana", TotalCents: 500}}}
-	team := NewTeam(st, nil, []string{"dev"})
-	if w := teamDo(team, "ana"); w.Code != http.StatusForbidden {
+	team := NewTeam(st, nil)
+	if w := teamDo(team, "ana"); w.Code != http.StatusNotFound {
 		t.Fatalf("quem não é do time = %d", w.Code)
 	}
 	w := teamDo(team, "dev")

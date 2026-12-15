@@ -4,6 +4,7 @@ import (
 	"log"
 	"os"
 
+	"gin-quickstart/backend/internal/admin"
 	"gin-quickstart/backend/internal/comunicado"
 	"gin-quickstart/backend/internal/message"
 
@@ -22,9 +23,12 @@ func (a *app) wireComunicados() {
 	// a.ctx fecha no SIGTERM: o envio em andamento para e devolve quem faltou
 	// enquanto o desligamento ainda espera os pedidos abertos.
 	service := comunicado.NewService(repo, salinhaBot, message.MaxMessageLength).
-		WithJournal(repo).WithDirectory(repo).StopOn(a.ctx.Done())
-	panel := comunicado.NewAdminHandler(service, envList("TECH_TEAM_USER_IDS"))
-	a.route(func(_ *gin.Engine, api *gin.RouterGroup) { comunicado.AdminRoutes(api, panel, a.authMiddleware) })
+		WithJournal(repo).WithDirectory(repo).WithAudit(admin.NewAuditLog(a.db)).StopOn(a.ctx.Done())
+	panel := comunicado.NewAdminHandler(service)
+	requireTeam := admin.RequireTeam(admin.NewTeam(envList("TECH_TEAM_USER_IDS")))
+	a.route(func(_ *gin.Engine, api *gin.RouterGroup) {
+		comunicado.AdminRoutes(api, panel, a.authMiddleware, requireTeam)
+	})
 
 	token, err := comunicado.ParseToken(os.Getenv("COMUNICADO_TOKEN"))
 	if err != nil {

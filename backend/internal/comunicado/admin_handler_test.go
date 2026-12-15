@@ -41,6 +41,15 @@ func (f *fakePanel) SendAs(_ context.Context, author string, in Input) (Result, 
 	return f.res, f.err
 }
 
+// onlyAna faz o papel do admin.RequireTeam: só a ana é do time (404 para o resto).
+func onlyAna(c *gin.Context) {
+	if c.GetString("userID") != ana {
+		c.AbortWithStatusJSON(http.StatusNotFound, gin.H{"error": "não encontrado"})
+		return
+	}
+	c.Next()
+}
+
 // adminDo chama a rota como userID (vazio: sem login).
 func adminDo(f *fakePanel, userID, method, path, body string) *httptest.ResponseRecorder {
 	gin.SetMode(gin.TestMode)
@@ -52,7 +61,7 @@ func adminDo(f *fakePanel, userID, method, path, body string) *httptest.Response
 		}
 		c.Set("userID", userID)
 	}
-	AdminRoutes(r.Group("/api"), NewAdminHandler(f, []string{ana}), auth)
+	AdminRoutes(r.Group("/api"), NewAdminHandler(f), auth, onlyAna)
 	req := httptest.NewRequest(method, "/api"+AdminPath+path, strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	w := httptest.NewRecorder()
@@ -69,7 +78,7 @@ func code(t *testing.T, w *httptest.ResponseRecorder) string {
 	return body.Code
 }
 
-// Quem não é do time não lê nem envia nada.
+// Quem não é do time não lê nem envia nada (a trava do painel vem antes de tudo).
 func TestAdminSoOTime(t *testing.T) {
 	routes := []struct{ method, path, body string }{
 		{http.MethodGet, "", ""},
@@ -80,8 +89,8 @@ func TestAdminSoOTime(t *testing.T) {
 	}
 	for _, rt := range routes {
 		f := &fakePanel{}
-		if w := adminDo(f, bia, rt.method, rt.path, rt.body); w.Code != http.StatusForbidden {
-			t.Errorf("%s %s por quem não é do time = %d, quer 403", rt.method, rt.path, w.Code)
+		if w := adminDo(f, bia, rt.method, rt.path, rt.body); w.Code != http.StatusNotFound {
+			t.Errorf("%s %s por quem não é do time = %d, quer 404", rt.method, rt.path, w.Code)
 		}
 		if w := adminDo(f, "", rt.method, rt.path, rt.body); w.Code != http.StatusUnauthorized {
 			t.Errorf("%s %s sem login = %d, quer 401", rt.method, rt.path, w.Code)
@@ -163,7 +172,7 @@ func TestAdminLimiteDeEnvios(t *testing.T) {
 	r := gin.New()
 	auth := func(c *gin.Context) { c.Set("userID", ana) }
 	f := &fakePanel{res: Result{Failed: []string{}}}
-	AdminRoutes(r.Group("/api"), NewAdminHandler(f, []string{ana}), auth)
+	AdminRoutes(r.Group("/api"), NewAdminHandler(f), auth, onlyAna)
 	last := 0
 	for range sendsPerMinute + 1 {
 		req := httptest.NewRequest(http.MethodPost, "/api"+AdminPath+"/teste", strings.NewReader(`{"text":"Oi"}`))
