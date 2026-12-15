@@ -19,12 +19,11 @@ type OpenInput struct {
 	WindowSeconds int    `json:"window_seconds"`
 }
 
-// StakeInput: POST /palpites/:id/apostas. Excess: withdraw, keep ou vazio
-// (aposta nova: withdraw; aumentar: a escolha que já estava).
+// StakeInput: POST /palpites/:id/apostas. A escolha do excesso não vem no
+// palpite: nasce aceitando a diferença e só muda em /excedente (excess.go).
 type StakeInput struct {
 	Option string `json:"option"`
 	Points int    `json:"points"`
-	Excess string `json:"excess"`
 }
 
 // ResolveInput: POST /palpites/:id/resolver.
@@ -97,7 +96,7 @@ func (s *Service) Stake(ctx context.Context, id, userID string, in StakeInput) (
 	if err := s.requireReal(ctx, userID); err != nil {
 		return Palpite{}, err
 	}
-	if _, ok := parseExcess(in.Excess); !ok || !ValidOption(in.Option) {
+	if !ValidOption(in.Option) {
 		return Palpite{}, ErrInvalid
 	}
 	bal, err := s.store.Stake(ctx, id, userID, in, s.now())
@@ -109,7 +108,7 @@ func (s *Service) Stake(ctx context.Context, id, userID string, in StakeInput) (
 }
 
 // Lock: quem abriu ou quem transmite fecha os palpites antes da janela
-// (o excesso do lado mais pesado volta na hora).
+// (no 1 contra 1, o excesso de quem escolheu retirar volta na hora).
 func (s *Service) Lock(ctx context.Context, id, userID string) (Palpite, error) {
 	p, err := s.store.Get(ctx, id)
 	if err != nil {

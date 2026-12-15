@@ -11,7 +11,8 @@ type ExcessInput struct {
 }
 
 // SetExcess: quem palpitou troca a escolha do excesso enquanto os palpites
-// estão abertos.
+// estão abertos. Retirar só existe no 1 contra 1: com mais gente a escolha
+// não vale nada (e o app antigo prometeria pontos de volta).
 func (s *Service) SetExcess(ctx context.Context, id, userID string, in ExcessInput) (Palpite, error) {
 	keep, ok := parseExcess(in.Excess)
 	if !ok || keep == nil {
@@ -23,6 +24,9 @@ func (s *Service) SetExcess(ctx context.Context, id, userID string, in ExcessInp
 	}
 	if !s.calls.IsParticipant(p.CallID, userID) {
 		return Palpite{}, ErrNotParticipant
+	}
+	if !*keep && !p.oneOnOne() {
+		return Palpite{}, ErrForbidden
 	}
 	if err := s.store.SetExcess(ctx, id, userID, *keep, s.now()); err != nil {
 		return Palpite{}, err

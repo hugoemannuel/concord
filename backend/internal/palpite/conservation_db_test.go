@@ -28,9 +28,7 @@ func buyers(t *testing.T, db *pgxpool.Pool, n, cents int) []string {
 
 func mustStake(t *testing.T, repo *Repository, id, user, opt string, pts int, excess string, now time.Time) {
 	t.Helper()
-	if _, err := repo.Stake(context.Background(), id, user, StakeInput{Option: opt, Points: pts, Excess: excess}, now); err != nil {
-		t.Fatalf("stake %d de %s: %v", pts, user, err)
-	}
+	stakeExcess(t, repo, id, user, opt, pts, excess, now)
 }
 
 func TestConservacaoCaminhosDB(t *testing.T) {
@@ -41,14 +39,14 @@ func TestConservacaoCaminhosDB(t *testing.T) {
 	sharer := newDBUser(t, db)
 
 	t.Run("compra, palpite, trava com sobra e resultado", func(t *testing.T) {
-		u := buyers(t, db, 3, 10000)
+		u := buyers(t, db, 2, 10000)
 		if _, err := repo.GrantInitial(ctx, u[0]); err != nil {
 			t.Fatal(err)
 		}
+		// 1 contra 1 com o pesado retirando: a trava devolve a sobra.
 		p := newDBPalpite(t, db, repo, sharer, sharer, now)
-		mustStake(t, repo, p.ID, u[0], OptionA, 700, "", now)
-		mustStake(t, repo, p.ID, u[1], OptionA, 33, ExcessKeep, now)
-		mustStake(t, repo, p.ID, u[2], OptionB, 97, "", now)
+		mustStake(t, repo, p.ID, u[0], OptionA, 700, ExcessWithdraw, now)
+		mustStake(t, repo, p.ID, u[1], OptionB, 97, "", now)
 		assertConserved(t, db, repo, u)
 		if res := mustLock(t, repo, p.ID, now); len(res.Balances) != 1 {
 			t.Fatalf("sobra = %+v", res.Balances)

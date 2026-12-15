@@ -1,13 +1,17 @@
 package palpite
 
-// O excesso do lado mais pesado: quando os palpites travam, seja H o total
-// do lado com mais pontos e L o do outro. Se H > L, quem está no lado
-// pesado e escolheu retirar (o padrão) fica com floor(pontos × L ÷ H) no
-// palpite e recebe o resto de volta na hora; quem escolheu manter tudo e o
-// lado leve não mudam. Quem fica com 0 sai do palpite com tudo de volta.
-// Lados iguais: nada muda. A conta do app (features/palpites/lib) é a mesma.
+// O excesso só existe no 1 contra 1 (duas pessoas com pontos, uma de cada
+// lado: duel). Com mais gente não há regra nenhuma: a call se equilibra como
+// quiser e o bolo inteiro vai para quem acertou (payout.go).
+//
+// No 1 contra 1, quando os palpites travam, seja H o total do lado com mais
+// pontos e L o do outro. Se H > L, quem está no lado pesado aceita a
+// diferença (o padrão: sem escolha até a trava, aceitou) ou retira o que
+// sobra: fica com L no palpite e recebe o resto de volta na hora. O lado
+// leve não muda. Lados iguais: nada muda. A conta do app
+// (features/palpites/lib) é a mesma.
 
-// Escolhas para o excesso (StakeInput.Excess, MyBet.Excess).
+// Escolhas para o excesso (ExcessInput.Excess, MyBet.Excess).
 const (
 	ExcessWithdraw = "withdraw"
 	ExcessKeep     = "keep"
@@ -58,6 +62,26 @@ func heavierSide(a, b int64) (side string, heavy, light int64) {
 	return "", a, b
 }
 
+// duel: o palpite é um 1 contra 1, duas pessoas com pontos, uma de cada
+// lado. Só nele o excesso existe.
+func duel(bets []Bet) bool {
+	var a, b int
+	for _, bet := range bets {
+		switch {
+		case bet.Points <= 0:
+		case bet.Option == OptionA:
+			a++
+		default:
+			b++
+		}
+	}
+	return a == 1 && b == 1
+}
+
+// oneOnOne: o mesmo 1 contra 1, pelas pessoas com pontos de cada lado do
+// palpite.
+func (p Palpite) oneOnOne() bool { return p.CountA == 1 && p.CountB == 1 }
+
 // keptAt: quanto de uma aposta de points do lado pesado fica no palpite.
 // Manter tudo (ou sem lado pesado) fica com tudo. Sem teto por palpite: o
 // produto é feito em 128 bits.
@@ -70,11 +94,11 @@ func keptAt(points int, keep bool, heavy, light int64) int {
 }
 
 // Returns: quanto volta para cada pessoa quando o palpite trava (só quem
-// recebe algo aparece).
+// recebe algo aparece). Fora do 1 contra 1, ninguém.
 func Returns(bets []Bet) map[string]int {
 	out := map[string]int{}
 	side, heavy, light := heavierSide(sideTotals(bets))
-	if side == "" {
+	if side == "" || !duel(bets) {
 		return out
 	}
 	for _, b := range bets {

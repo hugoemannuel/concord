@@ -34,7 +34,7 @@ func (s *Service) decorate(ctx context.Context, list []Palpite, userID string) (
 	out := make([]Palpite, len(list))
 	for i, p := range list {
 		b, ok := mine[p.ID]
-		out[i] = withMine(withPool(withAuto(p), pool[p.ID]), b, ok)
+		out[i] = withMine(withPool(withAuto(p), pool[p.ID]), pool[p.ID], b, ok)
 		var rec *CancelRecord
 		if c, has := cancels[p.ID]; has {
 			rec = &c
@@ -46,12 +46,15 @@ func (s *Service) decorate(ctx context.Context, list []Palpite, userID string) (
 
 // withPool: as apostas sem dono (lado, maior primeiro) e os totais
 // projetados. Aberto: como ficariam se travasse agora; depois da trava a
-// conta já foi feita e vale o total.
+// conta já foi feita e vale o total. Excess é a escolha que vale: fora do 1
+// contra 1 ninguém retira, e o app antigo corta na conta dele toda aposta
+// marcada withdraw.
 func withPool(p Palpite, bets []Bet) Palpite {
+	one := duel(bets)
 	p.Stakes = make([]PoolStake, 0, len(bets))
 	for _, b := range bets {
 		if b.Points > 0 {
-			p.Stakes = append(p.Stakes, PoolStake{Option: b.Option, Points: b.Points, Excess: excessOf(b.Keep)})
+			p.Stakes = append(p.Stakes, PoolStake{Option: b.Option, Points: b.Points, Excess: excessOf(b.Keep || !one)})
 		}
 	}
 	sort.Slice(p.Stakes, func(i, j int) bool {
@@ -72,15 +75,20 @@ func withPool(p Palpite, bets []Bet) Palpite {
 }
 
 // withMine põe a aposta de quem pediu; aberto, Kept e Returned são os de
-// uma trava agora (com os totais de agora e a escolha dela).
-func withMine(p Palpite, mine MyBet, ok bool) Palpite {
+// uma trava agora (com os totais de agora e a escolha dela). Só no 1 contra
+// 1 algo voltaria (excess.go); fora dele, a escolha que vale é manter.
+func withMine(p Palpite, bets []Bet, mine MyBet, ok bool) Palpite {
 	if !ok {
 		return p
+	}
+	one := duel(bets)
+	if !one {
+		mine.Excess = ExcessKeep
 	}
 	if p.Status == StatusOpen {
 		side, heavy, light := heavierSide(int64(p.TotalA), int64(p.TotalB))
 		mine.Kept = mine.Points
-		if side == mine.Option {
+		if side == mine.Option && one {
 			mine.Kept = keptAt(mine.Points, mine.Excess == ExcessKeep, heavy, light)
 		}
 		mine.Returned = mine.Points - mine.Kept
