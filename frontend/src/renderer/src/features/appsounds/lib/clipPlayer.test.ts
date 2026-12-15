@@ -110,3 +110,31 @@ describe('playClip', () => {
     expect(source.stops.length).toBe(1)
   })
 })
+
+describe('playClip com clipe embutido no app', () => {
+  const clip = (): Promise<string> => Promise.resolve('data:audio/mpeg;base64,AQIDBA==')
+
+  it('decodifica a data URL sem passar pela rede, uma vez só', async () => {
+    const load = vi.fn(clip)
+    expect(await playClip('message', 'pack:x:message', 0.8, load)).toBe(true)
+    expect(await playClip('message', 'pack:x:message', 0.8, load)).toBe(true)
+    expect(load).toHaveBeenCalledTimes(1)
+    expect(fetchOk).not.toHaveBeenCalled()
+    expect(FakeContext.last.sources.at(-1)!.starts).toBe(1)
+    expect(FakeContext.last.gains.at(-1)!.gain.value).toBe(0.8)
+  })
+
+  it('clipe que não carrega ou não é uma data URL: false, e tenta de novo depois', async () => {
+    const broken = vi.fn(() => Promise.reject(new Error('chunk não carregou')))
+    expect(await playClip('join', 'pack:x:join', 1, broken)).toBe(false)
+    expect(await playClip('join', 'pack:x:join', 1, broken)).toBe(false)
+    expect(broken).toHaveBeenCalledTimes(2)
+    expect(await playClip('leave', 'pack:x:leave', 1, () => Promise.resolve('lixo'))).toBe(false)
+  })
+
+  it('áudio que o navegador não decodifica: false', async () => {
+    const ctx = FakeContext.last
+    ctx.decodeAudioData = () => Promise.reject(new Error('formato'))
+    expect(await playClip('lock', 'pack:x:lock', 1, clip)).toBe(false)
+  })
+})

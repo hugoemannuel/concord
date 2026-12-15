@@ -6,9 +6,9 @@ import { discreto } from './discreto'
 import { espacial } from './espacial'
 import { fliperama } from './fliperama'
 import { marimba } from './marimba'
-import type { SoundPack } from './types'
+import type { ClipLoader, SoundPack } from './types'
 
-export type { SoundPack } from './types'
+export type { ClipLoader, SoundPack } from './types'
 
 export const DEFAULT_PACK_ID = 'salinha'
 
@@ -30,4 +30,14 @@ export function findPack(id: string): SoundPack {
 
 export function packSound(packId: string, event: SoundEvent) {
   return findPack(packId).sounds[event]
+}
+
+/** O clipe gravado do evento nesse pacote, se ele tiver. */
+export function packClip(packId: string, event: SoundEvent): ClipLoader | undefined {
+  return findPack(packId).clips?.[event]
+}
+
+/** Como o tocador de clipes identifica (e guarda) o clipe de um pacote. */
+export function packClipKey(packId: string, event: SoundEvent): string {
+  return `pack:${packId}:${event}`
 }

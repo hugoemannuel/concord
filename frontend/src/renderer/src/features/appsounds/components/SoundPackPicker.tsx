@@ -1,4 +1,6 @@
 import { playNotes } from '../../call/lib/sounds'
+import { playClip } from '../lib/clipPlayer'
+import { previewPack } from '../lib/packPreview'
 import IconButton from '../../../shared/ui/IconButton'
 import { PlayIcon } from '../../../shared/ui/icons'
 import { SOUND_PACKS, type SoundPack } from '../lib/packs'
@@ -13,8 +15,7 @@ function SoundPackPicker({
   volume: number
   onChange: (packId: string) => void
 }): React.JSX.Element {
-  // Prévia: a menção mostra bem o clima de cada pacote.
-  const preview = (pack: SoundPack): void => playNotes(pack.sounds.mention, { gain: volume / 100 })
+  const preview = (pack: SoundPack): void => previewPack(pack, volume / 100, { playNotes, playClip })
   return (
     <fieldset>
       <legend className="mb-2 text-ds-md font-medium text-strong">Pacote de sons</legend>
