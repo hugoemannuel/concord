@@ -6,6 +6,7 @@ import (
 	"log"
 	"strings"
 	"sync"
+	"time"
 	"unicode/utf8"
 
 	"github.com/google/uuid"
@@ -22,9 +23,13 @@ type notifier interface {
 }
 
 type Service struct {
-	accounts accounts
-	bot      notifier
-	maxLen   int
+	accounts  accounts
+	bot       notifier
+	maxLen    int
+	journal   journal
+	directory directory
+	progress  tracker
+	now       func() time.Time
 	// sending: um envio por vez (o segundo pedido recebe ErrBusy).
 	sending sync.Mutex
 	// stop fecha quando o backend começa a desligar. Nil: nunca para.
@@ -32,8 +37,9 @@ type Service struct {
 }
 
 // NewService: maxLen é o tamanho máximo de uma mensagem do chat, em letras.
+// Sem WithJournal, os envios não ficam no histórico.
 func NewService(accounts accounts, bot notifier, maxLen int) *Service {
-	return &Service{accounts: accounts, bot: bot, maxLen: maxLen}
+	return &Service{accounts: accounts, bot: bot, maxLen: maxLen, journal: noJournal{}, directory: noDirectory{}, now: time.Now}
 }
 
 // StopOn: quando done fechar (o backend desligando, num deploy), o envio em
@@ -43,10 +49,22 @@ func (s *Service) StopOn(done <-chan struct{}) *Service {
 	return s
 }
 
-// Send manda o texto na DM de cada destinatário. A falha de um não para os
-// outros: o id volta em Failed, para repetir só com quem faltou.
+// Send manda o texto na DM de cada destinatário, a pedido da rota interna
+// (VPS). A falha de um não para os outros: o id volta em Failed, para repetir
+// só com quem faltou.
 func (s *Service) Send(ctx context.Context, in Input) (Result, error) {
-	text, err := s.text(in.Text)
+	return s.send(ctx, request{Input: in, entry: Entry{ViaVPS: true}})
+}
+
+// request: o pedido e como ele entra no histórico (quem, se é teste). As
+// travas do painel valem quando há autor e não é teste.
+type request struct {
+	Input
+	entry Entry
+}
+
+func (s *Service) send(ctx context.Context, r request) (Result, error) {
+	text, err := s.text(r.Text)
 	if err != nil {
 		return Result{}, err
 	}
@@ -56,15 +74,17 @@ func (s *Service) Send(ctx context.Context, in Input) (Result, error) {
 		return Result{}, ErrBusy
 	}
 	defer s.sending.Unlock()
-	ids, err := s.audience(ctx, in)
+	ids, err := s.audience(ctx, r.Input)
 	if err != nil {
 		return Result{}, err
 	}
+	if err := s.guard(ctx, r, text); err != nil {
+		return Result{}, err
+	}
+	r.entry.Text, r.entry.All, r.entry.Recipients = text, r.All, len(ids)
 	// Não depende do pedido: se a conexão de quem chamou cair no meio, o
-	// resto recebe do mesmo jeito (e o resumo fica no log).
-	res := s.deliver(context.WithoutCancel(ctx), ids, text)
-	log.Printf("[comunicado] enviado a %d conta(s), %d sem receber", res.Sent, len(res.Failed))
-	return res, nil
+	// resto recebe do mesmo jeito (e o resumo fica no log e no histórico).
+	return s.record(context.WithoutCancel(ctx), r.entry, ids)
 }
 
 func (s *Service) deliver(ctx context.Context, ids []string, text string) Result {
@@ -76,7 +96,9 @@ func (s *Service) deliver(ctx context.Context, ids []string, text string) Result
 			res.Failed = append(res.Failed, rest...)
 			break
 		}
-		if err := s.bot.Notify(ctx, id, text); err != nil {
+		err := s.bot.Notify(ctx, id, text)
+		s.progress.step(err == nil)
+		if err != nil {
 			log.Printf("[comunicado] %s não recebeu: %v", id, err)
 			res.Failed = append(res.Failed, id)
 			continue
