@@ -55,9 +55,16 @@ describe('ProfileActions', () => {
     expect(screen.getByRole('menuitem', { name: 'Bloquear' })).toBeOnTheScreen()
   })
 
-  it('pessoa sem vínculo (aberta pelo ranking): sem atalhos', async () => {
+  it('pessoa sem vínculo (aberta pelo ranking): sem atalhos de conversa, mas com Denunciar perfil (exceto bot)', async () => {
     await render(<ProfileActions profile={{ ...bia, relationship: 'none' }} {...props} />)
     expect(screen.queryByRole('button', { name: 'Enviar mensagem' })).toBeNull()
+    const reportBtn = screen.getByRole('button', { name: 'Denunciar perfil' })
+    expect(reportBtn).toBeOnTheScreen()
+    await fireEvent.press(reportBtn)
+    expect(await screen.findByText('Esta denúncia será enviada para a administração da Salinha.')).toBeOnTheScreen()
+
+    await render(<ProfileActions profile={{ ...bia, relationship: 'none', is_bot: true }} {...props} />)
+    expect(screen.queryByRole('button', { name: 'Denunciar perfil' })).toBeNull()
   })
 
   it('adicionar amigo manda o pedido e avisa', async () => {

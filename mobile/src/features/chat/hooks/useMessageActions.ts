@@ -29,6 +29,7 @@ export function useMessageActions({ room, meId, patchMessage, dropMessage }: Mes
   const [replyTo, setReplyTo] = useState<Message | null>(null)
   const [editing, setEditing] = useState<Message | null>(null)
   const [deleting, setDeleting] = useState<Message | null>(null)
+  const [reporting, setReporting] = useState<Message | null>(null)
 
   const toggleReaction = useCallback(
     (message: Message, emoji: string) => {
@@ -87,6 +88,8 @@ export function useMessageActions({ room, meId, patchMessage, dropMessage }: Mes
           return void Clipboard.setStringAsync(message.content).then(() => showToast('Texto copiado.'))
         case 'delete':
           return setDeleting(message)
+        case 'report':
+          return setReporting(message)
       }
     },
     [togglePin]
@@ -138,6 +141,8 @@ export function useMessageActions({ room, meId, patchMessage, dropMessage }: Mes
     cancelEdit: () => setEditing(null),
     deleting,
     closeDelete: () => setDeleting(null),
+    reporting,
+    closeReport: () => setReporting(null),
     toggleReaction,
     runAction,
     confirmDelete,
