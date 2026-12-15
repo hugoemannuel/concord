@@ -22,7 +22,7 @@ export interface PalpitePanelState {
   hide: () => void
   submit: (input: NewPalpite) => Promise<boolean>
   actions: {
-    onStake: (option: PalpiteOption, points: number, excess: PalpiteExcess) => void
+    onStake: (option: PalpiteOption, points: number) => void
     onExcess: (excess: PalpiteExcess) => void
     onAcceptCancel: () => void
     onRefuseCancel: () => void
@@ -68,7 +68,7 @@ export function usePalpitePanel(sharerId: string): PalpitePanelState {
     submit: (input) =>
       callId ? store().open(callId, { ...input, sharer_id: sharerId }) : Promise.resolve(false),
     actions: {
-      onStake: (option, n, excess) => palpite && void store().stake(palpite.id, option, n, excess),
+      onStake: (option, n) => palpite && void store().stake(palpite.id, option, n),
       onExcess: (excess) => palpite && void store().setExcess(palpite.id, excess),
       onLock: withPalpite((id) => void store().lock(id)),
       onResolve: (winner) => palpite && void store().resolve(palpite.id, winner),

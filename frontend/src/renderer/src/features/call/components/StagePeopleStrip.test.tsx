@@ -10,7 +10,7 @@ vi.mock('./UnwatchedLiveChip', () => ({
 }))
 
 const callState = {
-  availableScreens: ['ana'],
+  availableScreens: ['ana', 'bia'],
   localCameraStream: null as MediaStream | null,
   videoStreams: {} as Record<string, MediaStream>
 }
@@ -65,6 +65,39 @@ describe('StagePeopleStrip', () => {
     const html = render()
     expect(html).toContain('data-chip="bia"')
     expect(html).toContain('Caio')
+    expect(html).not.toContain('<span>eu</span>')
+  })
+
+  it('quem está em destaque com a câmera ligada aparece na faixa pela câmera (issue #796)', () => {
+    stripState.showNonVideo = false
+    callState.videoStreams = { ana: {} as MediaStream }
+    expect(render()).toContain('<span>Ana</span>')
+  })
+
+  it('outra pessoa transmitindo com câmera tem a live e a câmera na faixa', () => {
+    stripState.showNonVideo = false
+    callState.videoStreams = { bia: {} as MediaStream }
+    const html = render()
+    expect(html).toContain('data-chip="bia"')
+    expect(html).toContain('<span>Bia</span>')
+  })
+
+  it('com "Sem vídeo" ligado, quem transmite sem câmera não ganha um quadro de avatar', () => {
+    const html = render()
+    expect(html).not.toContain('<span>Ana</span>')
+    expect(html).not.toContain('<span>Bia</span>')
+  })
+
+  it('transmitindo sem câmera, não apareço como avatar além da minha live', () => {
+    const html = renderToStaticMarkup(
+      <StagePeopleStrip
+        screens={[{ userId: 'eu', stream: null, local: true, watching: true }]}
+        meInfo={me}
+        people={[caio] as never}
+        nameOf={(id) => [me, caio].find((u) => u.id === id) ?? me}
+        exceptId="eu"
+      />
+    )
     expect(html).not.toContain('<span>eu</span>')
   })
 

@@ -49,6 +49,9 @@ describe('initialPanel', () => {
     // Painel de observabilidade (devs): tela própria, sem lista, em qualquer aba.
     ['/observabilidade', 'content'],
     ['/observabilidade/chamadas', 'content'],
+    // Painel do time: tela própria, sem lista, como a observabilidade.
+    ['/admin', 'content'],
+    ['/admin/usuarios', 'content'],
     // Mensagens favoritas: tela própria, com o voltar para a lista.
     ['/favoritas', 'content']
   ] as const)('abrir em %s mostra %s', (path, panel) => {

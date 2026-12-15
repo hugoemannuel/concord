@@ -55,12 +55,7 @@ interface PalpitesState {
   togglePanel: (callId: string, sharerId: string) => void
   hidePanel: () => void
   open: (callId: string, input: OpenInput) => Promise<boolean>
-  stake: (
-    palpiteId: string,
-    option: PalpiteOption,
-    points: number,
-    excess?: PalpiteExcess
-  ) => Promise<boolean>
+  stake: (palpiteId: string, option: PalpiteOption, points: number) => Promise<boolean>
   /** Troca a escolha do excesso (aberto). */
   setExcess: (palpiteId: string, excess: PalpiteExcess) => Promise<boolean>
   lock: (palpiteId: string) => Promise<boolean>
@@ -177,8 +172,7 @@ export const usePalpitesStore = create<PalpitesState>()((set, get) => {
     hidePanel: () => set({ panelFor: null, error: null }),
 
     open: (callId, input) => act(() => openPalpite(callId, input)),
-    stake: (id, option, points, excess) =>
-      act(() => stakePalpite(id, option, points, excess), refreshPoints),
+    stake: (id, option, points) => act(() => stakePalpite(id, option, points), refreshPoints),
     setExcess: (id, excess) => act(() => setPalpiteExcess(id, excess)),
     lock: (id) => act(() => lockPalpite(id)),
     resolve: (id, winner) => act(() => resolvePalpite(id, winner), refreshPoints),

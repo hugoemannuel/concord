@@ -15,9 +15,7 @@ func dbBettor(t *testing.T, db *pgxpool.Pool, repo *Repository, p Palpite, opt s
 	t.Helper()
 	u := newDBUser(t, db)
 	setPoints(t, db, u, int64(pts))
-	if _, err := repo.Stake(context.Background(), p.ID, u, StakeInput{Option: opt, Points: pts, Excess: excess}, now); err != nil {
-		t.Fatal(err)
-	}
+	stakeExcess(t, repo, p.ID, u, opt, pts, excess, now)
 	return u
 }
 
@@ -48,7 +46,7 @@ func mustResolve(t *testing.T, repo *Repository, id, winner string, now time.Tim
 	}
 }
 
-// 500 contra 100, os dois jeitos e as duas vitórias.
+// 1 contra 1, 500 contra 100: os dois jeitos e as duas vitórias.
 func TestLockQuinhentosContraCemDB(t *testing.T) {
 	db := openDB(t)
 	ctx := context.Background()
@@ -56,9 +54,9 @@ func TestLockQuinhentosContraCemDB(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Millisecond)
 	sharer := newDBUser(t, db)
 
-	t.Run("retirar (padrão): voltam 400 na trava", func(t *testing.T) {
+	t.Run("retirar: voltam 400 na trava", func(t *testing.T) {
 		p := newDBPalpite(t, db, repo, sharer, sharer, now)
-		eu, ela := dbBettor(t, db, repo, p, OptionA, 500, "", now), dbBettor(t, db, repo, p, OptionB, 100, "", now)
+		eu, ela := dbBettor(t, db, repo, p, OptionA, 500, ExcessWithdraw, now), dbBettor(t, db, repo, p, OptionB, 100, "", now)
 		res := mustLock(t, repo, p.ID, now)
 		if len(res.Balances) != 1 || res.Balances[eu] != 400*CentsPerPoint {
 			t.Fatalf("saldos da trava = %+v", res.Balances)
@@ -100,11 +98,11 @@ func TestLockQuinhentosContraCemDB(t *testing.T) {
 		}
 	})
 
-	t.Run("manter tudo: nada volta, o leve pode levar 600", func(t *testing.T) {
+	t.Run("sem escolha aceitou (padrão): nada volta, o leve pode levar 600", func(t *testing.T) {
 		p := newDBPalpite(t, db, repo, sharer, sharer, now)
-		eu, ela := dbBettor(t, db, repo, p, OptionA, 500, ExcessKeep, now), dbBettor(t, db, repo, p, OptionB, 100, "", now)
+		eu, ela := dbBettor(t, db, repo, p, OptionA, 500, "", now), dbBettor(t, db, repo, p, OptionB, 100, "", now)
 		if res := mustLock(t, repo, p.ID, now); len(res.Balances) != 0 {
-			t.Fatalf("manter devolveu: %+v", res)
+			t.Fatalf("sem escolha devolveu: %+v", res)
 		}
 		if pts, back, keep := betRow(t, db, p.ID, eu); pts != 500 || back != 0 || !keep {
 			t.Fatalf("aposta = %d, %d, %v", pts, back, keep)
@@ -117,7 +115,7 @@ func TestLockQuinhentosContraCemDB(t *testing.T) {
 
 	t.Run("ao contrário: o b é o pesado", func(t *testing.T) {
 		p := newDBPalpite(t, db, repo, sharer, sharer, now)
-		eu, ela := dbBettor(t, db, repo, p, OptionA, 100, "", now), dbBettor(t, db, repo, p, OptionB, 500, "", now)
+		eu, ela := dbBettor(t, db, repo, p, OptionA, 100, "", now), dbBettor(t, db, repo, p, OptionB, 500, ExcessWithdraw, now)
 		if res := mustLock(t, repo, p.ID, now); res.Balances[ela] != 400*CentsPerPoint || len(res.Balances) != 1 {
 			t.Fatalf("trava = %+v", res)
 		}
@@ -128,7 +126,9 @@ func TestLockQuinhentosContraCemDB(t *testing.T) {
 	})
 }
 
-func TestLockEscolhasMisturadasDB(t *testing.T) {
+// Com mais de duas pessoas não há regra: a trava não devolve nada, nem para
+// quem escolheu retirar, e quem acerta divide o bolo inteiro na proporção.
+func TestLockComMaisDeDuasPessoasNaoDevolveDB(t *testing.T) {
 	db := openDB(t)
 	ctx := context.Background()
 	repo := newRepo(db)
@@ -138,26 +138,24 @@ func TestLockEscolhasMisturadasDB(t *testing.T) {
 	a1 := dbBettor(t, db, repo, p, OptionA, 300, ExcessKeep, now)
 	a2 := dbBettor(t, db, repo, p, OptionA, 200, "", now)
 	a3 := dbBettor(t, db, repo, p, OptionA, 33, ExcessWithdraw, now)
-	b1 := dbBettor(t, db, repo, p, OptionB, 70, ExcessKeep, now)
+	b1 := dbBettor(t, db, repo, p, OptionB, 70, ExcessWithdraw, now)
 	b2 := dbBettor(t, db, repo, p, OptionB, 30, "", now)
-	res := mustLock(t, repo, p.ID, now)
-	// H = 533, L = 100: a2 fica 37 (voltam 163), a3 fica 6 (voltam 27).
-	if len(res.Balances) != 2 || res.Balances[a2] != 163*CentsPerPoint || res.Balances[a3] != 27*CentsPerPoint {
-		t.Fatalf("trava = %+v", res.Balances)
+	if res := mustLock(t, repo, p.ID, now); len(res.Balances) != 0 {
+		t.Fatalf("trava devolveu: %+v", res.Balances)
 	}
-	for u, want := range map[string]int{a1: 300, a2: 37, a3: 6, b1: 70, b2: 30} {
-		if pts, _, _ := betRow(t, db, p.ID, u); pts != want {
-			t.Fatalf("%s ficou %d, quer %d", u, pts, want)
+	for u, want := range map[string]int{a1: 300, a2: 200, a3: 33, b1: 70, b2: 30} {
+		if pts, back, _ := betRow(t, db, p.ID, u); pts != want || back != 0 {
+			t.Fatalf("%s ficou %d (voltou %d), quer %d", u, pts, back, want)
 		}
 	}
 	got, _ := repo.Get(ctx, p.ID)
-	if got.TotalA != 343 || got.TotalB != 100 || got.CountA != 3 || got.CountB != 2 {
+	if got.TotalA != 533 || got.TotalB != 100 || got.CountA != 3 || got.CountB != 2 {
 		t.Fatalf("totais = %+v", got)
 	}
-	// O pagamento é o mesmo de sempre sobre o que ficou: bolo 443 (387,46,
-	// 47,79 e 7,75: os 2 pontos do arredondamento vão para a2 e a3).
+	// Bolo 633 para o lado a (356,29, 237,52 e 39,19: o ponto do
+	// arredondamento vai para a2, a maior fração).
 	mustResolve(t, repo, p.ID, OptionA, now)
-	for u, want := range map[string]int64{a1: 387, a2: 163 + 48, a3: 27 + 8, b1: 0, b2: 0} {
+	for u, want := range map[string]int64{a1: 356, a2: 238, a3: 39, b1: 0, b2: 0} {
 		if b := balanceOf(t, repo, u); b != want {
 			t.Fatalf("%s = %d, quer %d", u, b, want)
 		}
@@ -171,15 +169,36 @@ func TestLockOutroLadoVazioELadosIguaisDB(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Millisecond)
 	sharer := newDBUser(t, db)
 
-	t.Run("ninguém do outro lado: quem retira sai com tudo", func(t *testing.T) {
+	t.Run("ninguém do outro lado: nada volta na trava, nem retirando", func(t *testing.T) {
 		p := newDBPalpite(t, db, repo, sharer, sharer, now)
-		out, stays := dbBettor(t, db, repo, p, OptionA, 120, "", now), dbBettor(t, db, repo, p, OptionA, 80, ExcessKeep, now)
-		if res := mustLock(t, repo, p.ID, now); res.Balances[out] != 120*CentsPerPoint || len(res.Balances) != 1 {
+		a1, a2 := dbBettor(t, db, repo, p, OptionA, 120, ExcessWithdraw, now), dbBettor(t, db, repo, p, OptionA, 80, "", now)
+		if res := mustLock(t, repo, p.ID, now); len(res.Balances) != 0 {
 			t.Fatalf("trava = %+v", res)
 		}
-		if pts, back, _ := betRow(t, db, p.ID, out); pts != 0 || back != 120 {
-			t.Fatalf("saiu = %d, %d", pts, back)
+		if pts, back, _ := betRow(t, db, p.ID, a1); pts != 120 || back != 0 {
+			t.Fatalf("a1 = %d, %d", pts, back)
 		}
+		got, _ := repo.Get(ctx, p.ID)
+		if got.TotalA != 200 || got.CountA != 2 {
+			t.Fatalf("palpite = %+v", got)
+		}
+		// Sem ninguém do outro lado, o resultado devolve a cada um o que pôs.
+		mustResolve(t, repo, p.ID, OptionB, now)
+		if balanceOf(t, repo, a1) != 120 || balanceOf(t, repo, a2) != 80 {
+			t.Fatalf("a1 %d, a2 %d", balanceOf(t, repo, a1), balanceOf(t, repo, a2))
+		}
+	})
+
+	// Palpites travados na regra antiga têm apostas com 0 pontos (quem saiu
+	// com tudo de volta): seguem fora das contas.
+	t.Run("aposta que saiu com tudo de volta (regra antiga) não conta", func(t *testing.T) {
+		p := newDBPalpite(t, db, repo, sharer, sharer, now)
+		out, stays := dbBettor(t, db, repo, p, OptionA, 120, "", now), dbBettor(t, db, repo, p, OptionA, 80, "", now)
+		mustLock(t, repo, p.ID, now)
+		if _, err := db.Exec(ctx, `UPDATE palpite_apostas SET pontos = 0, devolvido = 120 WHERE palpite_id = $1 AND user_id = $2`, p.ID, out); err != nil {
+			t.Fatal(err)
+		}
+		setPoints(t, db, out, 120)
 		got, _ := repo.Get(ctx, p.ID)
 		if got.TotalA != 80 || got.CountA != 1 {
 			t.Fatalf("quem saiu não conta: %+v", got)
@@ -224,8 +243,8 @@ func TestLockOutroLadoVazioELadosIguaisDB(t *testing.T) {
 	})
 }
 
-// A escolha muda enquanto aberto (no palpite e à parte); depois da trava,
-// não.
+// Aposta nova nasce aceitando a diferença; a escolha só muda no SetExcess,
+// enquanto aberto (aumentar não mexe nela); depois da trava, não.
 func TestEscolhaDoExcessoDB(t *testing.T) {
 	db := openDB(t)
 	ctx := context.Background()
@@ -236,30 +255,29 @@ func TestEscolhaDoExcessoDB(t *testing.T) {
 	me := newDBUser(t, db)
 	setPoints(t, db, me, 500)
 
-	if _, err := repo.Stake(ctx, p.ID, me, StakeInput{Option: OptionA, Points: 100, Excess: "tudo"}, now); !errors.Is(err, ErrInvalid) {
-		t.Fatalf("escolha torta: %v", err)
-	}
 	if err := repo.SetExcess(ctx, p.ID, me, true, now); !errors.Is(err, ErrNoBet) {
 		t.Fatalf("sem aposta: %v", err)
 	}
 	repo.Stake(ctx, p.ID, me, StakeInput{Option: OptionA, Points: 100}, now)
-	if _, _, keep := betRow(t, db, p.ID, me); keep {
-		t.Fatal("sem escolha é retirar")
-	}
-	repo.Stake(ctx, p.ID, me, StakeInput{Option: OptionA, Points: 10, Excess: ExcessKeep}, now)
 	if _, _, keep := betRow(t, db, p.ID, me); !keep {
-		t.Fatal("aposta com manter não gravou")
-	}
-	// Aumentar sem dizer a escolha não mexe nela.
-	repo.Stake(ctx, p.ID, me, StakeInput{Option: OptionA, Points: 10}, now)
-	if pts, _, keep := betRow(t, db, p.ID, me); !keep || pts != 120 {
-		t.Fatalf("aumentar sem escolha = %d, %v", pts, keep)
+		t.Fatal("sem escolha é aceitar a diferença")
 	}
 	if err := repo.SetExcess(ctx, p.ID, me, false, now); err != nil {
 		t.Fatal(err)
 	}
 	if _, _, keep := betRow(t, db, p.ID, me); keep {
 		t.Fatal("trocar a escolha não gravou")
+	}
+	// Aumentar não mexe na escolha.
+	repo.Stake(ctx, p.ID, me, StakeInput{Option: OptionA, Points: 10}, now)
+	if pts, _, keep := betRow(t, db, p.ID, me); keep || pts != 110 {
+		t.Fatalf("aumentar = %d, %v", pts, keep)
+	}
+	if err := repo.SetExcess(ctx, p.ID, me, true, now); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, keep := betRow(t, db, p.ID, me); !keep {
+		t.Fatal("voltar a aceitar não gravou")
 	}
 	if err := repo.SetExcess(ctx, p.ID, me, true, p.ClosesAt); !errors.Is(err, ErrClosed) {
 		t.Fatalf("depois do prazo: %v", err)

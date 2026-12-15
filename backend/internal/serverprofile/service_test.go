@@ -128,7 +128,7 @@ func TestCardPublico(t *testing.T) {
 		t.Errorf("cartão incompleto: %+v", card)
 	}
 	// A faixa e o fundo são de quem está no servidor.
-	if card.Profile.Strip != (Art{}) || card.Profile.Theme != (Theme{}) {
+	if !reflect.DeepEqual(card.Profile.Strip, Art{}) || card.Profile.Theme != (Theme{}) {
 		t.Errorf("faixa ou fundo vazaram: %+v", card.Profile)
 	}
 

@@ -6,11 +6,8 @@ import PalpiteMySummary from './PalpiteMySummary'
 import PalpiteOptions from './PalpiteOptions'
 import { StakeHint } from './PalpiteStakeBar'
 
-const s = (
-  option: 'a' | 'b',
-  points: number,
-  excess: 'withdraw' | 'keep' = 'withdraw'
-): PoolStake => ({
+/** Uma aposta; sem escolha, aceitou a diferença (o padrão). */
+const s = (option: 'a' | 'b', points: number, excess: 'withdraw' | 'keep' = 'keep'): PoolStake => ({
   option,
   points,
   excess
@@ -51,7 +48,7 @@ describe('PalpiteOptions', () => {
   it('cartões com o total, as pessoas, a barra do bolo projetado e o lado da pessoa', () => {
     const html = renderToStaticMarkup(
       <PalpiteOptions
-        palpite={palpite([s('a', 500), s('b', 100)], { my: mine500 })}
+        palpite={palpite([s('a', 500, 'withdraw'), s('b', 100)], { my: mine500 })}
         selected="a"
         canPick
         onPick={noop}
@@ -82,9 +79,11 @@ describe('PalpiteOptions', () => {
 })
 
 describe('PalpiteMySummary', () => {
-  it('500 contra 100, retirar: números líquidos', () => {
+  it('1 contra 1, 500 contra 100, retirando: números líquidos', () => {
     const html = renderToStaticMarkup(
-      <PalpiteMySummary palpite={palpite([s('a', 500), s('b', 100)], { my: mine500 })} />
+      <PalpiteMySummary
+        palpite={palpite([s('a', 500, 'withdraw'), s('b', 100)], { my: mine500 })}
+      />
     )
     expect(html).toContain('Você pôs 500 em Ganha')
     expect(html).toContain('Se der Ganha: +100 pontos')
@@ -92,8 +91,10 @@ describe('PalpiteMySummary', () => {
     expect(html).not.toMatch(/você recebe/i)
   })
 
-  it('manter tudo: arrisca os 500', () => {
-    const p = palpite([s('a', 500, 'keep'), s('b', 100)], { my: { ...mine500, excess: 'keep' } })
+  it('aceitando (o padrão, sem escolha): arrisca os 500', () => {
+    const p = palpite([s('a', 500), s('b', 100)], {
+      my: { option: 'a', points: 500, payout: 0 }
+    })
     const html = renderToStaticMarkup(<PalpiteMySummary palpite={p} />)
     expect(html).toContain('Se der Ganha: +100 pontos')
     expect(html).toContain('Se não der: −500 pontos')
@@ -138,26 +139,27 @@ describe('PalpiteMySummary', () => {
 })
 
 describe('PalpiteExcessChoice', () => {
-  it('as duas escolhas com a consequência; retirar marcada por padrão', () => {
-    const p = palpite([s('a', 500), s('b', 100)], { my: mine500 })
+  it('as duas escolhas com a consequência; sem escolha, aceitar fica marcado', () => {
+    const p = palpite([s('a', 500), s('b', 100)], { my: { option: 'a', points: 500, payout: 0 } })
     const html = renderToStaticMarkup(
       <PalpiteExcessChoice palpite={p} busy={false} onChange={noop} />
     )
-    expect(html).toContain('Seu lado tem mais pontos que o outro')
+    expect(html).toContain('O palpite está desbalanceado')
     expect(html).toContain('role="radiogroup"')
-    expect(html).toMatch(/role="radio" aria-checked="true"[^>]*>.*Retirar o que sobrar/)
-    expect(html).toContain('Voltam 400 pontos para você e ficam 100 no palpite.')
-    expect(html).toContain('Manter tudo')
+    expect(html).toMatch(
+      /role="radio" aria-checked="true"[^>]*>.*Aceitar o palpite desbalanceado.*role="radio" aria-checked="false"[^>]*>.*Retirar o excedente/
+    )
     expect(html).toContain('Você arrisca 500 para ganhar 100.')
+    expect(html).toContain('Voltam 400 pontos para você e ficam 100 no palpite.')
   })
 
-  it('manter escolhido fica marcado', () => {
-    const p = palpite([s('a', 500, 'keep'), s('b', 100)], { my: { ...mine500, excess: 'keep' } })
+  it('retirar escolhido fica marcado', () => {
+    const p = palpite([s('a', 500, 'withdraw'), s('b', 100)], { my: mine500 })
     const html = renderToStaticMarkup(
       <PalpiteExcessChoice palpite={p} busy={false} onChange={noop} />
     )
-    expect(html).toMatch(/role="radio" aria-checked="true"[^>]*>.*Manter tudo/)
-    expect(html).toMatch(/role="radio" aria-checked="false"[^>]*>.*Retirar o que sobrar/)
+    expect(html).toMatch(/role="radio" aria-checked="false"[^>]*>.*Aceitar o palpite desbalanceado/)
+    expect(html).toMatch(/role="radio" aria-checked="true"[^>]*>.*Retirar o excedente/)
   })
 })
 
@@ -168,12 +170,12 @@ describe('StakeHint', () => {
         palpite={palpite([s('a', 500), s('b', 100)])}
         option="b"
         amount={100}
-        excess="withdraw"
+        excess="keep"
         error={null}
       />
     )
-    // b = 200, a fica 200: bolo 400, metade do b é minha → 200, +100.
-    expect(html).toContain('Pondo mais 100: se der Perde, você ganha +100 pontos.')
+    // Três pessoas, sem corte: bolo 700, metade do b é minha → 350, +250.
+    expect(html).toContain('Pondo mais 100: se der Perde, você ganha +250 pontos.')
     expect(html).not.toMatch(/você recebe/i)
   })
 

@@ -12,6 +12,7 @@ import type {
   ServerTrait,
   TagEdit
 } from '../api/serverProfile'
+import { sameArt } from './bannerFill'
 import { tagEditFrom } from './tagRules'
 
 export const MAX_TRAITS = 5
@@ -66,7 +67,7 @@ export function patchFromDraft(profile: ServerProfile, draft: ProfileDraft): Pro
   const patch: ProfilePatch = {}
   const traits = cleanTraits(draft.traits)
   const description = draft.description.trim()
-  if (!same(profile.banner, draft.banner)) patch.banner = draft.banner
+  if (!sameArt(profile.banner, draft.banner)) patch.banner = draft.banner
   if (!same(profile.traits, traits)) patch.traits = traits
   if (profile.description !== description) patch.description = description
   if (!same(profile.games, draft.games)) patch.games = draft.games

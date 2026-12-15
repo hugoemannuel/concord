@@ -944,7 +944,8 @@ Para ligar, em **Settings → Secrets and variables → Actions**:
   - `VPS_KNOWN_HOSTS`: saída de `ssh-keyscan <ip>`;
   - `RELEASE_KEY`: conteúdo do `backend/.release-key`;
   - `TECH_TEAM_USER_IDS` (opcional): ids de usuário, separados por vírgula e
-    sem espaços, de quem move os cards das propostas. O deploy grava (ou troca)
+    sem espaços, de quem move os cards das propostas, envia avisos e entra no
+    painel do time (`/admin`). O deploy grava (ou troca)
     essa linha em `/opt/concord/.env` antes de reiniciar o backend. Vazio ou
     ausente, o `.env` da VPS fica como está. O `.env` da VPS continua sendo
     intocado para o resto;
@@ -1139,6 +1140,19 @@ tempo real e com push, como os outros avisos dele
 destaque dentro do app são os avisos (Melhorias → Avisos, ADR 0093); os dois
 podem ir juntos.
 
+**Caminho principal: o painel do time** (`/admin`, aba Comunicados,
+[ADR 0098](adr/0098-comunicados-e-apoio-no-painel-do-time.md)). Só quem está
+em `TECH_TEAM_USER_IDS` vê e usa. Escreva o texto, toque em **Mandar só para
+mim** e confira na sua DM com o Salinha Bot; só então o botão de enviar
+libera. Para todas as contas, a confirmação pede para digitar o número de
+contas. A aba mostra o andamento, o resultado (com o botão de repetir só com
+quem ficou sem receber) e o histórico, que também traz os envios feitos pela
+VPS. O mesmo texto para todas as contas há menos de 10 minutos pede uma
+confirmação a mais. Não precisa de variável nova.
+
+**Plano B: pela VPS**, quando o painel não estiver acessível. O envio entra no
+mesmo histórico (autor "VPS"), mas sem as travas do painel.
+
 **Ligar (uma vez):** acrescente `COMUNICADO_TOKEN=<segredo>` ao
 `/opt/concord/.env` (gere com `openssl rand -hex 32`; com menos de 32
 caracteres a rota fica desligada e o log avisa) e reinicie o backend. Sem a
@@ -1169,7 +1183,8 @@ JSON
   400: nada sai por engano.
 - Resposta: `{"sent": 143, "failed": []}`. A falha de uma conta não para as
   outras; para repetir só com quem faltou, mande de novo com `to` = a lista de
-  `failed`. **Repetir com `all` manda duas vezes para todo mundo.**
+  `failed`. **Repetir com `all` manda duas vezes para todo mundo** (pela VPS
+  não há a trava do repetido).
 - Um envio por vez: enquanto um está em andamento, outro pedido recebe 409. O
   envio não depende da conexão de quem chamou: se o `curl` cair no meio, o
   resto recebe e o resumo fica no log
@@ -1178,7 +1193,8 @@ JSON
 - **Não faça deploy durante o envio.** Se o backend for reiniciado no meio, o
   envio para e quem ficou sem receber volta em `failed` e vai para o log, com
   os ids. Se o processo morrer sem aviso (falta de memória, queda da máquina),
-  confira quem recebeu antes de repetir:
+  confira quem recebeu antes de repetir (o histórico do painel mostra a linha
+  "Sem resultado" nesse caso):
   `SELECT count(*) FROM messages WHERE author_id = '53414c49-4e48-4100-8000-000000000002' AND created_at > now() - interval '1 hour' AND content LIKE 'Começo do texto%';`
 - O texto precisa de aprovação humana antes, como todo texto que as pessoas
   leem.
@@ -1213,12 +1229,65 @@ maior aplicada antes dela faz a 000025 nunca rodar). Ela é idempotente: rode
 `psql "$DATABASE_URL" -f /opt/concord/migrations/000025_add_login_lower_indexes.up.sql`
 e reinicie o backend.
 
+## Painel do time (`/admin`)
+
+O dia a dia do time fica no app, em `/admin` (atalho "Painel do time" no hub de
+Melhorias, só para quem está em `TECH_TEAM_USER_IDS`; [ADR 0097](adr/0097-painel-do-time-em-admin.md)).
+Quem não está na lista recebe 404 em todo `/api/admin/...` e não vê link nenhum.
+Abas:
+
+- **Visão geral**: contas (total, novas em 24 h e 7 dias, e-mail por confirmar,
+  suspensas), online agora, em chamada agora, servidores, mensagens nas últimas
+  24 h (só a contagem), versão do backend no ar e atalhos para as outras
+  ferramentas do time. Os números do banco ficam 30 s em cache.
+- **Usuários**: busca por nome, @, e-mail ou id; detalhe da conta (o único lugar
+  com o e-mail); ações com confirmação: confirmar o e-mail, encerrar as sessões,
+  suspender e reativar, dar e tirar o badge Fundador. Ninguém age sobre bot, e
+  encerrar sessões, suspender e tirar o Fundador não valem na própria conta.
+- **Servidores**: busca e detalhe (canais, membros, convites), só leitura.
+- **Auditoria**: tudo que o time fez pelo painel (tabela `admin_audit_log`,
+  migration 000251), com filtro por pessoa e por ação. O painel não apaga nem
+  edita a auditoria.
+
+**Suspensão:** grava `users.suspended_at` (migration 000252) e encerra as
+sessões na hora. Enquanto suspensa, o login responde "conta suspensa" (403,
+depois da senha certa) e nenhum token da conta vale. O motivo fica só na
+auditoria. Plano B (sem o painel; os tokens antigos caem em até 1 minuto e o
+WebSocket aberto só cai quando a pessoa reconectar):
+```sql
+UPDATE users SET suspended_at = NOW(), token_version = token_version + 1 WHERE lower(username) = lower('fulano');
+DELETE FROM refresh_tokens WHERE user_id = (SELECT id FROM users WHERE lower(username) = lower('fulano'));
+DELETE FROM push_tokens WHERE user_id = (SELECT id FROM users WHERE lower(username) = lower('fulano'));
+-- reativar:
+UPDATE users SET suspended_at = NULL WHERE lower(username) = lower('fulano');
+```
+
+Limites da suspensão: quem já estava numa chamada com um app modificado pode
+continuar na sala de voz até o token do LiveKit vencer (até 6 h; o app normal sai
+sozinho quando a sessão cai), e os links de mídia já emitidos valem até 1 h. E
+**voltar o backend para uma versão anterior à 000252 reativa as contas
+suspensas** (o backend antigo ignora `suspended_at`): depois de um rollback,
+confira `SELECT username FROM users WHERE suspended_at IS NOT NULL`.
+
+## Liberar conta sem e-mail confirmado
+
+No painel do time: **Usuários** → a conta → **Confirmar e-mail**. Plano B, na
+VPS (`psql "$DATABASE_URL" -c "..."`):
+```sql
+UPDATE users SET email_verified_at = NOW() WHERE lower(username) = lower('fulano') AND email_verified_at IS NULL;
+```
+
 ## Badge Fundador (devs)
 
 O badge mítico **Fundador** é só dos devs. Quem ganha fica na
 tabela `dev_badge_users` (migration 000057), que começa vazia: não há id de
-usuário no código. O badge aparece no próximo carregamento dos badges da
-pessoa (abrir o perfil ou até 5 minutos online), com o aviso de badge novo.
+usuário no código. Estar na tabela também abre o `/observabilidade`. O badge
+aparece no próximo carregamento dos badges da pessoa (abrir o perfil ou até 5
+minutos online), com o aviso de badge novo.
+
+No painel do time: **Usuários** → a conta → **Dar Fundador** / **Tirar
+Fundador** (tirar apaga também a data de quando foi ganho). O SQL abaixo é o
+plano B.
 
 Conceder (troque os nomes; a comparação ignora maiúsculas e rodar de novo não
 duplica):
@@ -1382,7 +1451,11 @@ ranking e volta se a disputa for derrubada; estorno ou disputa depois do
 fechamento recalcula o top 10 (quem saiu perde a badge, quem entrou ganha, e
 os dois recebem DM).
 
-**Conferir o ranking** (no Postgres da VPS):
+**Ver os apoiadores**: no painel do time (`/admin`, aba Apoio, ADR 0098), com
+nome, valor somado, quantidade de Pix, data e posição, o total arrecadado e
+quem pediu para ficar oculto no top 10 (marcado; só o time vê). Só leitura.
+
+**Conferir o ranking direto no banco** (plano B, no Postgres da VPS):
 
 ```sql
 SELECT u.username, SUM(d.valor_centavos) / 100.0 AS reais, COUNT(*) AS pix
@@ -1639,14 +1712,19 @@ presente a um amigo (seção "Créditos", ADR 0088).
 - **Prêmio:** quem acertou divide o bolo na proporção do que pôs, em pontos
   inteiros; o que sobra do arredondamento vai, ponto a ponto, para as maiores
   frações, e a soma paga é sempre o bolo inteiro.
-- **Excesso do lado mais pesado:** cada palpite leva a escolha "retirar o que
-  sobrar" (padrão; pedido sem escolha = retirar) ou "manter tudo", que muda
-  até os palpites fecharem (`POST /api/palpites/:id/excedente`). Na trava
-  (janela, à mão ou automática no LoL), na mesma transação: se o lado mais
-  pesado tem H pontos e o outro L, quem está no pesado e escolheu retirar
-  fica com `floor(pontos × L ÷ H)` e recebe o resto na hora (lançamento
-  `palpite_excedente`); quem mantém e o lado leve não mudam; quem fica com 0 sai com
-  tudo de volta. O prêmio é o de sempre sobre o que ficou.
+- **Excesso, só no 1 contra 1:** com mais de duas pessoas não há regra
+  nenhuma (a call se equilibra como quiser, sem aviso, e quem acerta divide o
+  bolo inteiro). Com exatamente duas pessoas, uma de cada lado, quem está no
+  lado mais pesado vê o aviso de palpite desbalanceado e escolhe "aceitar"
+  (padrão: sem escolha até os palpites fecharem, aceitou) ou "retirar o
+  excedente" (`POST /api/palpites/:id/excedente`, `keep` ou `withdraw`; a
+  escolha não vai junto do palpite). Na trava (janela, à mão ou automática no
+  LoL), na mesma transação: se o lado pesado tem H pontos, o outro L e a
+  pessoa escolheu retirar, ela fica com `floor(pontos × L ÷ H)` (ou seja, L) e
+  recebe o resto na hora (lançamento `palpite_excedente`); o lado leve não
+  muda. O prêmio é o de sempre sobre o que ficou. Fora do 1 contra 1 o
+  servidor recusa `withdraw` (403) e devolve `keep` como a escolha de todas
+  as apostas, para o app que ainda não atualizou não prometer pontos de volta.
 - **Cancelar depois da trava:** aberto, quem abriu, quem transmite ou quem
   modera cancela direto. Travado, só quem modera sem ter palpitado cancela
   direto; quem abriu, transmite ou palpitou pede (`POST .../cancelar`), e o

@@ -191,3 +191,37 @@ describe('MosaicStage: quem está sem vídeo', () => {
     expect(html).not.toContain('participantes')
   })
 })
+
+describe('MosaicStage: câmera e tela da mesma pessoa (issue #796)', () => {
+  beforeEach(() => {
+    stripState.showNonVideo = false
+  })
+
+  it('quem transmite com a câmera ligada tem dois quadros: a tela e a câmera', () => {
+    const html = renderToStaticMarkup(
+      <MosaicStage
+        screens={[{ userId: 'ana', stream: null, local: false, watching: true }]}
+        cameras={[{ userId: 'ana', stream: {} as MediaStream }]}
+        meId={me.id}
+        meInfo={me}
+        people={[ana, bia] as never}
+        nameOf={(id) => [me, ana, bia].find((u) => u.id === id) ?? me}
+      />
+    )
+    expect(html).toContain('data-mosaic="screen:ana,camera:ana"')
+  })
+
+  it('a minha tela e a minha câmera também aparecem juntas', () => {
+    const html = renderToStaticMarkup(
+      <MosaicStage
+        screens={[{ userId: 'eu', stream: null, local: true, watching: true }]}
+        cameras={[{ userId: 'eu', stream: {} as MediaStream }]}
+        meId={me.id}
+        meInfo={me}
+        people={[ana] as never}
+        nameOf={(id) => [me, ana].find((u) => u.id === id) ?? me}
+      />
+    )
+    expect(html).toContain('data-mosaic="screen:eu,camera:eu"')
+  })
+})

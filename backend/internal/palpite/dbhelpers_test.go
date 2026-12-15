@@ -111,3 +111,19 @@ func balanceCents(t *testing.T, repo *Repository, userID string) int64 {
 	}
 	return b
 }
+
+// stakeExcess põe pts no lado e, com excess, grava a escolha do excesso (que
+// não vem mais no palpite: nasce aceitando e só muda no SetExcess).
+func stakeExcess(t *testing.T, repo *Repository, palpiteID, user, opt string, pts int, excess string, now time.Time) {
+	t.Helper()
+	ctx := context.Background()
+	if _, err := repo.Stake(ctx, palpiteID, user, StakeInput{Option: opt, Points: pts}, now); err != nil {
+		t.Fatalf("stake %d de %s: %v", pts, user, err)
+	}
+	if excess == "" {
+		return
+	}
+	if err := repo.SetExcess(ctx, palpiteID, user, excess == ExcessKeep, now); err != nil {
+		t.Fatalf("escolha de %s: %v", user, err)
+	}
+}

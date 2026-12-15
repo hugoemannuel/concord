@@ -38,6 +38,11 @@ vi.mock('./TileAvatar', () => ({ default: () => <i data-avatar="" /> }))
 vi.mock('./TileNameplate', () => ({ default: () => <i data-nameplate="" /> }))
 vi.mock('./TileVideo', () => ({ default: () => <i data-video="" /> }))
 vi.mock('./TileVideoControls', () => ({ default: () => <i data-controls="" /> }))
+vi.mock('./ScreenCameraInset', () => ({
+  default: (p: { user: { id: string }; isScreen: boolean; inFullscreen: boolean }) => (
+    <i data-camera-inset={`${p.user.id}:${p.isScreen}:${p.inFullscreen}`} />
+  )
+}))
 
 import ParticipantTile from './ParticipantTile'
 
@@ -49,6 +54,12 @@ describe('ParticipantTile', () => {
     fs.active = false
     zoom.enabled = false
     zoom.zoomed = false
+  })
+
+  it('live em tela cheia leva a miniatura da câmera de quem transmite (issue #796)', () => {
+    fs.active = true
+    const html = renderToStaticMarkup(<ParticipantTile user={ana} isScreen videoStream={stream} />)
+    expect(html).toContain('data-camera-inset="u1:true:true"')
   })
 
   it('transmissão sem vídeo: avatar, nome e camada de desenho, sem controles de vídeo', () => {

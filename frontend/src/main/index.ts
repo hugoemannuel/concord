@@ -2,12 +2,10 @@ import {
   app,
   shell,
   BrowserWindow,
-  clipboard,
   desktopCapturer,
   ipcMain,
   Menu,
-  session,
-  type MenuItemConstructorOptions
+  session
 } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
@@ -59,7 +57,8 @@ import { isSafeExternalUrl } from '../shared/externalUrl'
 import { fromWindow, parseSourceId } from './window/ipcGuard'
 import { guardNavigation } from './window/navigationGuard'
 import { loadRenderer } from './window/loadRenderer'
-import { contextMenuItems } from './window/contextMenu'
+import { attachContextMenu } from './window/contextMenuHost'
+import { setupSpellChecker } from './window/spellChecker'
 import {
   audioLogPath,
   logAudio,
@@ -268,32 +267,14 @@ function createWindow(): void {
     return { action: 'deny' }
   })
 
-  guardNavigation(mainWindow.webContents, (url) => {
+  // Link clicado dentro do app: convite nosso abre aqui; o resto, lá fora.
+  const openOutside = (url: string): void => {
     if (handleInviteUrl(url, () => mainWindow)) return
     if (isSafeExternalUrl(url)) void shell.openExternal(url)
-  })
-
-  // Botão direito: copiar seleção, copiar/abrir link e editar campos de texto
-  // (o Electron não tem menu padrão). Onde o app abre o próprio menu, o
-  // renderer cancela o contextmenu e este evento não vem.
-  mainWindow.webContents.on('context-menu', (_event, params) => {
-    const template: MenuItemConstructorOptions[] = contextMenuItems(params).map((item) => {
-      if ('type' in item) return { type: 'separator' }
-      if ('role' in item)
-        return { label: item.label, role: item.role, enabled: item.enabled ?? true }
-      const { url } = item
-      return {
-        label: item.label,
-        click: () => {
-          if (item.action === 'copyLink') clipboard.writeText(url)
-          else if (handleInviteUrl(url, () => mainWindow)) return
-          else if (isSafeExternalUrl(url)) void shell.openExternal(url)
-        }
-      }
-    })
-    if (template.length > 0 && mainWindow)
-      Menu.buildFromTemplate(template).popup({ window: mainWindow })
-  })
+  }
+  guardNavigation(mainWindow.webContents, openOutside)
+  // Botão direito (com as sugestões do corretor).
+  attachContextMenu(mainWindow, openOutside)
 
   loadRenderer(mainWindow)
 }
@@ -341,6 +322,8 @@ app.whenReady().then(() => {
   setupSessionPermissions(app, session.defaultSession, origins)
   // Vídeo do YouTube no chat: o player precisa saber de que site veio.
   setupYouTubeReferer(session.defaultSession, __CONCORD_SERVER_URLS__)
+  // Corretor em português do Brasil e inglês (issue #795).
+  setupSpellChecker(session.defaultSession, process.platform)
   // Sem a barra "File Edit View Window" padrão do Electron (aparecia no Alt).
   if (process.platform !== 'darwin') Menu.setApplicationMenu(null)
 

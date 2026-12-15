@@ -69,9 +69,7 @@ describe('PalpitePanelBody', () => {
     expect(html).toContain('Nenhum palpite nessa live ainda.')
     expect(html).toContain('Abrir palpite')
     expect(html).toContain('Seus pontos: 860')
-    expect(html).toContain(
-      'Pontos não valem dinheiro: não podem ser sacados nem vendidos.'
-    )
+    expect(html).toContain('Pontos não valem dinheiro: não podem ser sacados nem vendidos.')
     expect(html).not.toContain('não são comprados')
     expect(html).not.toContain('Você ganha assistindo')
   })
@@ -233,29 +231,54 @@ describe('PalpitePanelBody', () => {
     expect(locked).toContain('Marcar resultado')
   })
 
-  it('lado mais pesado: a escolha do excesso aparece; no lado leve, não', () => {
+  it('1 contra 1 desbalanceado: o lado pesado vê o aviso com as duas escolhas; o leve, não', () => {
     const stakes = [
-      { option: 'a' as const, points: 500, excess: 'withdraw' as const },
-      { option: 'b' as const, points: 100, excess: 'withdraw' as const }
+      { option: 'a' as const, points: 50, excess: 'keep' as const },
+      { option: 'b' as const, points: 300, excess: 'keep' as const }
     ]
-    const base = { stakes, total_a: 500, total_b: 100, count_a: 1, count_b: 1 }
+    const base = { stakes, total_a: 50, total_b: 300, count_a: 1, count_b: 1 }
     const heavy = render(
       {},
-      { ...base, my: { option: 'a', points: 500, payout: 0, excess: 'withdraw' } }
+      { ...base, my: { option: 'b', points: 300, payout: 0, excess: 'keep' } }
     )
-    expect(heavy).toContain('Seu lado tem mais pontos que o outro')
-    expect(heavy).toContain('Você pôs 500 em Ganha')
-    expect(heavy).toContain('Se der Ganha: +100 pontos')
+    expect(heavy).toContain('O palpite está desbalanceado')
+    expect(heavy).toMatch(/role="radio" aria-checked="true"[^>]*>.*Aceitar o palpite desbalanceado/)
+    expect(heavy).toContain('Retirar o excedente')
+    expect(heavy).toContain('Você pôs 300 em Perde')
+    expect(heavy).toContain('Se der Perde: +50 pontos')
+    expect(heavy).toContain('Se não der: −300 pontos')
     const light = render(
       {},
-      { ...base, my: { option: 'b', points: 100, payout: 0, excess: 'withdraw' } }
+      { ...base, my: { option: 'a', points: 50, payout: 0, excess: 'keep' } }
     )
-    expect(light).not.toContain('Seu lado tem mais pontos que o outro')
-    expect(light).toContain('Se der Perde: +100 pontos')
+    expect(light).not.toContain('O palpite está desbalanceado')
+    expect(light).toContain('Se der Ganha: +300 pontos')
     // Travado: nada de escolher.
     expect(
-      render({}, { ...base, status: 'locked', my: { option: 'a', points: 500, payout: 0 } })
-    ).not.toContain('Seu lado tem mais pontos que o outro')
+      render({}, { ...base, status: 'locked', my: { option: 'b', points: 300, payout: 0 } })
+    ).not.toContain('O palpite está desbalanceado')
+  })
+
+  it('com mais de duas pessoas não há aviso nem corte: o print do dono dá +181, não +50', () => {
+    const stakes = [
+      { option: 'a' as const, points: 50, excess: 'keep' as const },
+      { option: 'a' as const, points: 5, excess: 'keep' as const },
+      { option: 'b' as const, points: 200, excess: 'withdraw' as const }
+    ]
+    const base = { stakes, total_a: 55, total_b: 200, count_a: 2, count_b: 1 }
+    const mine = render({}, { ...base, my: { option: 'a', points: 50, payout: 0, excess: 'keep' } })
+    expect(mine).toContain('Se der Ganha: +181 pontos')
+    expect(mine).toContain('Se não der: −50 pontos')
+    expect(mine).not.toContain('Se fechar agora')
+    expect(mine).not.toContain('O palpite está desbalanceado')
+    // Quem está sozinho no lado pesado também não vê aviso nenhum.
+    const heavy = render(
+      {},
+      { ...base, my: { option: 'b', points: 200, payout: 0, excess: 'withdraw' } }
+    )
+    expect(heavy).not.toContain('O palpite está desbalanceado')
+    expect(heavy).not.toContain('Retirar o excedente')
+    expect(heavy).toContain('Se não der: −200 pontos')
   })
 
   it('travado com devolução: o aviso do estado diz o que voltou', () => {

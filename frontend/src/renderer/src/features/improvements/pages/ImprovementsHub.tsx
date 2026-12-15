@@ -1,11 +1,11 @@
 import { useEffect } from 'react'
-import { ChangelogIcon, CrownIcon, DiamondIcon, EnvelopeIcon, GamepadIcon } from '../../../shared/ui/icons'
+import { ChangelogIcon, CrownIcon, DiamondIcon, EnvelopeIcon, GamepadIcon, GearIcon } from '../../../shared/ui/icons'
 import { useAvisosStore } from '../../announcements/store/avisosStore'
 import { GAME_SERVERS, gameServersStat } from '../../gameservers/lib/gameServers'
 import { useProposalStore } from '../../proposals/store/proposalStore'
 import { useRankingStore } from '../../ranking/store/rankingStore'
 import HubCard from '../components/HubCard'
-import { AVISOS_PATH, CHANGELOG_PATH, GAME_SERVERS_PATH, PROPOSALS_PATH, RANKING_PATH, proposalsStat, rankStat } from '../lib/hub'
+import { ADMIN_PATH, AVISOS_PATH, CHANGELOG_PATH, GAME_SERVERS_PATH, PROPOSALS_PATH, RANKING_PATH, proposalsStat, rankStat } from '../lib/hub'
 
 interface ViewProps {
   proposalsStat: string | null
@@ -67,6 +67,16 @@ export function ImprovementsHubView({ proposalsStat, rankStat, canSendAvisos }: 
                   icon={<EnvelopeIcon className="size-7" />}
                   title="Avisos"
                   description="Envie um cartão para todo mundo a qualquer momento. Só o time vê este card."
+                  stat={null}
+                  tone={{ glow: 'bg-brand', icon: 'text-brand' }}
+                />
+              )}
+              {canSendAvisos && (
+                <HubCard
+                  to={ADMIN_PATH}
+                  icon={<GearIcon className="size-7" />}
+                  title="Painel do time"
+                  description="Números, contas, servidores e auditoria. Só o time vê este card."
                   stat={null}
                   tone={{ glow: 'bg-brand', icon: 'text-brand' }}
                 />

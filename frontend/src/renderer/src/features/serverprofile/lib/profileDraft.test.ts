@@ -43,6 +43,16 @@ describe('patchFromDraft', () => {
     ])
   })
 
+  it('banner: mesma escolha com colors vazio ou em outra ordem não é mudança', () => {
+    const draft = { ...draftFromProfile(profile), banner: { image: '', preset: 'azul', colors: [] } }
+    expect(patchFromDraft(profile, draft)).toEqual({})
+  })
+
+  it('banner com cor livre vai inteiro no envio', () => {
+    const banner = { preset: 'azul', image: '', colors: ['#ff0000', '#0000ff'], angle: 90 }
+    expect(patchFromDraft(profile, { ...draftFromProfile(profile), banner })).toEqual({ banner })
+  })
+
   it('descrição só com espaço a mais não é mudança', () => {
     const draft = { ...draftFromProfile(profile), description: ' oi ' }
     expect(patchFromDraft(profile, draft)).toEqual({})

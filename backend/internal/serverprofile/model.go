@@ -30,10 +30,14 @@ var (
 	ErrInvalidInvite  = errors.New("convite inválido ou expirado")
 )
 
-// Art é um fundo: um degradê da paleta ou uma imagem enviada (a imagem ganha).
+// Art é um fundo: um degradê da paleta, uma cor livre ou degradê próprio (só no
+// banner, ADR 0099) ou uma imagem enviada. Ordem: imagem > cores > paleta. Com
+// cores, Preset é a reserva que as versões antigas do app mostram.
 type Art struct {
-	Preset string `json:"preset"`
-	Image  string `json:"image"`
+	Preset string   `json:"preset"`
+	Image  string   `json:"image"`
+	Colors []string `json:"colors,omitempty"`
+	Angle  int      `json:"angle,omitempty"`
 }
 
 // Trait é um traço do servidor: emoji e texto curto.

@@ -148,8 +148,14 @@ function ProfileFields({
 }): React.JSX.Element {
   return (
     <>
-      <EditorField title="Banner" hint="Aparece no topo do cartão do servidor.">
-        <ArtPicker serverId={serverId} label="Banner" value={draft.banner} onChange={(banner) => onChange({ banner })} />
+      <EditorField title="Banner" hint="Aparece no topo do cartão do servidor. Escolha uma cor pronta, uma cor sua ou um degradê.">
+        <ArtPicker
+          serverId={serverId}
+          label="Banner"
+          value={draft.banner}
+          onChange={(banner) => onChange({ banner })}
+          custom
+        />
       </EditorField>
       <EditorField title="Traços" hint="Até 5, para mostrar os interesses e o jeito do servidor.">
         <TraitsField traits={draft.traits} onChange={(traits) => onChange({ traits })} />
