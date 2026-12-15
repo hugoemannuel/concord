@@ -1,4 +1,6 @@
 import type { LevelUpEffects } from '../lib/levels'
+import type { LevelUpSeason } from '../lib/natalLevelUp'
+import { SantaHatArt } from '../../seasonal/components/SantaHat'
 import { levelUpHeadline, type BannerCelebration } from '../lib/levelUpBanner'
 import LevelBadge from './LevelBadge'
 import { ArrowUpIcon, CrownIcon, TrophyIcon, type IconProps } from '../../../shared/ui/icons'
@@ -15,7 +17,7 @@ export default function LevelUpBannerContent({
   fx
 }: {
   celebration: BannerCelebration & { userId: string }
-  fx: LevelUpEffects
+  fx: LevelUpEffects & { seasonal?: LevelUpSeason }
 }): React.JSX.Element {
   const { tier, milestone } = fx
   const StageIcon = stageIcon(fx)
@@ -41,7 +43,15 @@ export default function LevelUpBannerContent({
           {milestone ? ` · ${milestone.title}` : ''}
         </p>
       </div>
-      <LevelBadge userId={celebration.userId} size="md" className="relative" />
+      {fx.seasonal === 'natal' ? (
+        // Natal: um gorrinho cai em cima do selo.
+        <span className="relative shrink-0">
+          <LevelBadge userId={celebration.userId} size="md" className="relative" />
+          <SantaHatArt className="natal-level-hat absolute -right-2 -top-3 w-5" />
+        </span>
+      ) : (
+        <LevelBadge userId={celebration.userId} size="md" className="relative" />
+      )}
     </>
   )
 }
