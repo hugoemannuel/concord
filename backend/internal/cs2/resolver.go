@@ -42,7 +42,7 @@ func (s *Service) Finished(ctx context.Context, acc palpite.GameAccount, from ti
 	if !ok {
 		return palpite.FinishedMatch{}, false, nil
 	}
-	return palpite.FinishedMatch{Ref: m.ID, StartedAt: m.StartedAt, Outcome: outcomeOf(m, acc.PUUID)}, true, nil
+	return palpite.FinishedMatch{Ref: m.ID, StartedAt: m.StartedAt, EndedAt: m.FinishedAt, Outcome: outcomeOf(m, acc.PUUID)}, true, nil
 }
 
 // firstFinished: a terminada que começou primeiro, em from ou depois.

@@ -286,19 +286,52 @@ func TestHistoricoPalpitesAbertosDepoisDoQuintoMinutoCancela(t *testing.T) {
 	}
 }
 
-// Partida curta que termina com os palpites ainda abertos (e antes do 5º
-// minuto): trava e resolve.
-func TestHistoricoResolveAindaAberto(t *testing.T) {
+// Partida que termina com os palpites ainda abertos cancela: quem palpitou
+// depois do fim já sabia o resultado, mesmo dentro dos 5 min de jogo.
+func TestHistoricoPartidaQueTerminouComPalpitesAbertosCancela(t *testing.T) {
 	e, h := newHistoryEnv(t)
 	p := openDotaWithBets(t, e, 600)
 	e.advance(HistoryFirstCheck)
-	// Começou 6 min depois de abrir; os palpites seguem abertos até os 10 min.
+	// Começou 6 min depois de abrir e acabou aos 9; os palpites seguem
+	// abertos até os 10 min.
 	h.set(func(h *fakeHistory) {
-		h.match["mugis"] = FinishedMatch{Ref: "1", StartedAt: p.CreatedAt.Add(6 * time.Minute), Outcome: OutcomeWin}
+		h.match["mugis"] = FinishedMatch{Ref: "1", StartedAt: p.CreatedAt.Add(6 * time.Minute),
+			EndedAt: p.CreatedAt.Add(9 * time.Minute), Outcome: OutcomeWin}
 	})
 	e.svc.tick(context.Background())
-	if got := e.status(t, p.ID); got.Status != StatusResolved || got.Winner != OptionA {
-		t.Fatalf("resolvido = %+v", got)
+	if got := e.status(t, p.ID); got.Status != StatusCancelled {
+		t.Fatalf("terminou com palpites abertos = %+v", got)
+	}
+}
+
+// A brecha do W.O.: a partida começou 4 min antes de o palpite abrir e
+// acabou 1 min antes; quem abre já sabe o resultado. Cancela, mesmo com os
+// palpites fechando dentro dos 5 min de jogo. Com o fim depois de os
+// palpites fecharem, vale.
+func TestHistoricoPartidaQueTerminouAntesDeFecharCancela(t *testing.T) {
+	cases := []struct {
+		name  string
+		ended time.Duration // desde a abertura
+		want  Status
+	}{
+		{"acabou antes de abrir", -time.Minute, StatusCancelled},
+		{"acabou com os palpites abertos", 30 * time.Second, StatusCancelled},
+		{"acabou depois de os palpites fecharem", 20 * time.Minute, StatusResolved},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			e, h := newHistoryEnv(t)
+			p := openDotaWithBets(t, e, 60) // fecha 1 min depois de abrir
+			h.set(func(h *fakeHistory) {
+				h.match["mugis"] = FinishedMatch{Ref: "1", StartedAt: p.CreatedAt.Add(-4 * time.Minute),
+					EndedAt: p.CreatedAt.Add(c.ended), Outcome: OutcomeWin}
+			})
+			e.advance(time.Hour)
+			e.svc.tick(context.Background())
+			if got := e.status(t, p.ID); got.Status != c.want {
+				t.Fatalf("status = %s, quer %s", got.Status, c.want)
+			}
+		})
 	}
 }
 

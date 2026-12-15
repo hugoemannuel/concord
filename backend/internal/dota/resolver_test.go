@@ -38,11 +38,11 @@ func TestFinishedPrimeiraPartidaDepoisDeFrom(t *testing.T) {
 	s, _, api := newTestService()
 	api.matches[1] = []opendota.Match{
 		{ID: 30, PlayerSlot: 130, RadiantWin: yes(), StartedAt: t0.Add(2 * time.Hour), LobbyType: 7},
-		{ID: 20, PlayerSlot: 130, RadiantWin: no(), StartedAt: t0.Add(time.Hour), LobbyType: 7},
+		{ID: 20, PlayerSlot: 130, RadiantWin: no(), StartedAt: t0.Add(time.Hour), DurationSeconds: 1800, LobbyType: 7},
 		{ID: 10, PlayerSlot: 0, RadiantWin: yes(), StartedAt: t0.Add(-time.Second), LobbyType: 0},
 	}
 	m, ok, err := s.Finished(context.Background(), palpite.GameAccount{PUUID: "1"}, t0)
-	if err != nil || !ok || m != (palpite.FinishedMatch{Ref: "20", StartedAt: t0.Add(time.Hour), Outcome: palpite.OutcomeWin}) {
+	if err != nil || !ok || m.Ref != "20" || !m.StartedAt.Equal(t0.Add(time.Hour)) || m.Outcome != palpite.OutcomeWin || !m.EndedAt.Equal(t0.Add(90*time.Minute)) {
 		t.Fatalf("partida = %+v, %v, %v", m, ok, err)
 	}
 	if _, ok, err := s.Finished(context.Background(), palpite.GameAccount{PUUID: "1"}, t0.Add(3*time.Hour)); ok || err != nil {

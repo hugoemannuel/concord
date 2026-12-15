@@ -10,15 +10,17 @@ import (
 // têm API de partida ao vivo para um jogador qualquer. O servidor só fica
 // sabendo da partida depois que ela termina, pelo histórico do jogador num
 // serviço de terceiros, e confere então se o palpite foi justo: a partida
-// começou até 15 min depois de abrir e os palpites fecharam até o 5º minuto
-// dela. Nada roda na máquina de quem joga.
+// começou até 15 min depois de abrir, os palpites fecharam até o 5º minuto
+// dela e antes de ela terminar. Nada roda na máquina de quem joga.
 
 // FinishedMatch: uma partida terminada da conta. Ref identifica a partida no
-// serviço; StartedAt é o início do jogo; Outcome, o resultado para a conta
-// (OutcomeVoid: fila que não vale, conta fora da partida).
+// serviço; StartedAt é o início do jogo e EndedAt o fim (zero se o serviço
+// não diz); Outcome, o resultado para a conta (OutcomeVoid: fila que não
+// vale, conta fora da partida).
 type FinishedMatch struct {
 	Ref       string
 	StartedAt time.Time
+	EndedAt   time.Time
 	Outcome   Outcome
 }
 
@@ -106,15 +108,20 @@ func (s *Service) checkFinished(ctx, rctx context.Context, h HistoryResolver, p 
 }
 
 // unfairMatch: por que a partida não decide o palpite ("" se decide). Ela
-// começou mais de 15 min depois de abrir (a espera do LoL), ou os palpites
+// começou mais de 15 min depois de abrir (a espera do LoL), os palpites
 // ficaram abertos depois do 5º minuto dela (alguém pode ter palpitado vendo
-// o jogo; a mesma conta do findMatch).
+// o jogo; a mesma conta do findMatch), ou ela terminou com os palpites
+// ainda abertos (partida curta ou W.O.: quem palpitou depois do fim já
+// sabia o resultado, mesmo dentro dos 5 min).
 func unfairMatch(p Palpite, m FinishedMatch, now time.Time) string {
+	closed := betsClosedAt(p, now)
 	switch {
 	case m.StartedAt.After(p.CreatedAt.Add(MatchWait)):
 		return "começou mais de 15 min depois de abrir"
-	case betsClosedAt(p, now).After(m.StartedAt.Add(MaxGameAge)):
+	case closed.After(m.StartedAt.Add(MaxGameAge)):
 		return "teve palpites abertos depois do 5º minuto"
+	case !m.EndedAt.IsZero() && m.EndedAt.Before(closed):
+		return "terminou com os palpites ainda abertos"
 	}
 	return ""
 }

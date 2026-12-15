@@ -60,7 +60,8 @@ func (s *Service) Finished(ctx context.Context, acc palpite.GameAccount, from ti
 	if !ok {
 		return palpite.FinishedMatch{}, false, nil
 	}
-	return palpite.FinishedMatch{Ref: strconv.FormatInt(m.ID, 10), StartedAt: m.StartedAt, Outcome: outcomeOf(m)}, true, nil
+	ended := m.StartedAt.Add(time.Duration(m.DurationSeconds) * time.Second)
+	return palpite.FinishedMatch{Ref: strconv.FormatInt(m.ID, 10), StartedAt: m.StartedAt, EndedAt: ended, Outcome: outcomeOf(m)}, true, nil
 }
 
 // firstFrom: a partida que começou primeiro, em from ou depois.

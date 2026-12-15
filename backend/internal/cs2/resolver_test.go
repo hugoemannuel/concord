@@ -41,7 +41,7 @@ func TestFinishedPrimeiraPartidaTerminada(t *testing.T) {
 		{ID: "a", StartedAt: t0.Add(-time.Second), FinishedAt: t0.Add(time.Hour), Winner: "faction1", Teams: teams()},
 	}
 	m, ok, err := s.Finished(context.Background(), palpite.GameAccount{PUUID: "p-1"}, t0)
-	if err != nil || !ok || m != (palpite.FinishedMatch{Ref: "b", StartedAt: t0.Add(time.Hour), Outcome: palpite.OutcomeLoss}) {
+	if err != nil || !ok || m.Ref != "b" || !m.StartedAt.Equal(t0.Add(time.Hour)) || m.Outcome != palpite.OutcomeLoss || !m.EndedAt.Equal(t0.Add(2*time.Hour)) {
 		t.Fatalf("partida = %+v, %v, %v", m, ok, err)
 	}
 	if !api.froms[0].Equal(t0) {
