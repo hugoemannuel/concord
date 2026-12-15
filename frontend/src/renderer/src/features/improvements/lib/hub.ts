@@ -11,6 +11,8 @@ export const RANKING_PATH = '/ranking'
 export const AVISOS_PATH = '/melhorias/avisos'
 /** Servidores de jogos da Salinha (sob o hub, como os avisos). */
 export const GAME_SERVERS_PATH = '/melhorias/servidores-de-jogos'
+/** Denúncias enviadas para a equipe da Salinha (só o time tech). */
+export const SALINHA_REPORTS_PATH = '/melhorias/denuncias'
 
 const HUB_PATHS = [HUB_PATH, PROPOSALS_PATH, CHANGELOG_PATH, RANKING_PATH]
 
@@ -30,4 +32,11 @@ export function proposalsStat(proposals: Proposal[], loaded: boolean): string | 
 /** Dado ao vivo do card Rank global; nulo enquanto o ranking não carregou. */
 export function rankStat(loaded: boolean, me: MyRank | null): string | null {
   return loaded ? myPositionText(me) : null
+}
+
+/** Contagem de denúncias abertas para o card exclusivo do time em Melhorias. */
+export function salinhaReportsStat(loaded: boolean, openCount: number): string | null {
+  if (!loaded) return null
+  if (openCount <= 0) return 'Nenhuma em aberto'
+  return openCount === 1 ? '1 em aberto' : `${openCount} em aberto`
 }
