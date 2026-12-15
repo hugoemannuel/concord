@@ -1140,6 +1140,19 @@ tempo real e com push, como os outros avisos dele
 destaque dentro do app são os avisos (Melhorias → Avisos, ADR 0093); os dois
 podem ir juntos.
 
+**Caminho principal: o painel do time** (`/admin`, aba Comunicados,
+[ADR 0098](adr/0098-comunicados-e-apoio-no-painel-do-time.md)). Só quem está
+em `TECH_TEAM_USER_IDS` vê e usa. Escreva o texto, toque em **Mandar só para
+mim** e confira na sua DM com o Salinha Bot; só então o botão de enviar
+libera. Para todas as contas, a confirmação pede para digitar o número de
+contas. A aba mostra o andamento, o resultado (com o botão de repetir só com
+quem ficou sem receber) e o histórico, que também traz os envios feitos pela
+VPS. O mesmo texto para todas as contas há menos de 10 minutos pede uma
+confirmação a mais. Não precisa de variável nova.
+
+**Plano B: pela VPS**, quando o painel não estiver acessível. O envio entra no
+mesmo histórico (autor "VPS"), mas sem as travas do painel.
+
 **Ligar (uma vez):** acrescente `COMUNICADO_TOKEN=<segredo>` ao
 `/opt/concord/.env` (gere com `openssl rand -hex 32`; com menos de 32
 caracteres a rota fica desligada e o log avisa) e reinicie o backend. Sem a
@@ -1170,7 +1183,8 @@ JSON
   400: nada sai por engano.
 - Resposta: `{"sent": 143, "failed": []}`. A falha de uma conta não para as
   outras; para repetir só com quem faltou, mande de novo com `to` = a lista de
-  `failed`. **Repetir com `all` manda duas vezes para todo mundo.**
+  `failed`. **Repetir com `all` manda duas vezes para todo mundo** (pela VPS
+  não há a trava do repetido).
 - Um envio por vez: enquanto um está em andamento, outro pedido recebe 409. O
   envio não depende da conexão de quem chamou: se o `curl` cair no meio, o
   resto recebe e o resumo fica no log
@@ -1179,7 +1193,8 @@ JSON
 - **Não faça deploy durante o envio.** Se o backend for reiniciado no meio, o
   envio para e quem ficou sem receber volta em `failed` e vai para o log, com
   os ids. Se o processo morrer sem aviso (falta de memória, queda da máquina),
-  confira quem recebeu antes de repetir:
+  confira quem recebeu antes de repetir (o histórico do painel mostra a linha
+  "Sem resultado" nesse caso):
   `SELECT count(*) FROM messages WHERE author_id = '53414c49-4e48-4100-8000-000000000002' AND created_at > now() - interval '1 hour' AND content LIKE 'Começo do texto%';`
 - O texto precisa de aprovação humana antes, como todo texto que as pessoas
   leem.
@@ -1436,7 +1451,11 @@ ranking e volta se a disputa for derrubada; estorno ou disputa depois do
 fechamento recalcula o top 10 (quem saiu perde a badge, quem entrou ganha, e
 os dois recebem DM).
 
-**Conferir o ranking** (no Postgres da VPS):
+**Ver os apoiadores**: no painel do time (`/admin`, aba Apoio, ADR 0098), com
+nome, valor somado, quantidade de Pix, data e posição, o total arrecadado e
+quem pediu para ficar oculto no top 10 (marcado; só o time vê). Só leitura.
+
+**Conferir o ranking direto no banco** (plano B, no Postgres da VPS):
 
 ```sql
 SELECT u.username, SUM(d.valor_centavos) / 100.0 AS reais, COUNT(*) AS pix
