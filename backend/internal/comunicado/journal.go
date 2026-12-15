@@ -32,10 +32,12 @@ func (s *Service) record(ctx context.Context, e Entry, ids []string) (Result, er
 	}
 	s.progress.start(Progress{ID: id, All: e.All, Test: e.Test, Recipients: e.Recipients, StartedAt: started})
 	res := s.deliver(ctx, ids, e.Text)
-	s.progress.done()
+	// O andamento some só depois do resultado gravado: quem olha a aba e
+	// recarrega o histórico ao ver o fim já encontra a linha fechada.
 	if err := s.journal.Close(ctx, id, res, s.now()); err != nil {
 		log.Printf("[comunicado] fechar o histórico %s: %v", id, err)
 	}
+	s.progress.done()
 	s.audited(ctx, e, id, res)
 	log.Printf("[comunicado] enviado a %d conta(s), %d sem receber (autor %q, teste %v)", res.Sent, len(res.Failed), e.AuthorID, e.Test)
 	return res, nil

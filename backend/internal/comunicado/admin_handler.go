@@ -98,6 +98,7 @@ var adminReplies = []struct {
 }{
 	{[]error{ErrBusy}, http.StatusConflict, "busy"},
 	{[]error{ErrRepeated}, http.StatusConflict, "repeated"},
+	{[]error{ErrCountChanged}, http.StatusConflict, "count_changed"},
 	{[]error{ErrNotTested}, http.StatusPreconditionRequired, "not_tested"},
 	{[]error{ErrEmptyText, ErrTextTooLong, ErrInvalidText, ErrAudience, ErrInvalidRecipient}, http.StatusBadRequest, "invalid"},
 }

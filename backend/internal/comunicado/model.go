@@ -23,6 +23,8 @@ var (
 	ErrNotTested = errors.New("mande antes só para você")
 	// ErrRepeated: o mesmo texto já foi para todas as contas há pouco.
 	ErrRepeated = errors.New("esse texto já foi para todas as contas há pouco")
+	// ErrCountChanged: o número de contas confirmado na tela não é mais o de agora.
+	ErrCountChanged = errors.New("o número de contas mudou")
 )
 
 const (
@@ -50,6 +52,9 @@ type Input struct {
 	// ConfirmRepeat: no painel, manda mesmo que o mesmo texto tenha ido para
 	// todas as contas há menos de RepeatWindow. A rota interna ignora.
 	ConfirmRepeat bool `json:"confirm_repeat"`
+	// Expected: no painel, para todas as contas, o número que a pessoa
+	// confirmou na tela; diferente do de agora, nada sai. 0: não confere.
+	Expected int `json:"expected"`
 }
 
 // Result: quantas contas receberam e os ids que ficaram sem receber (o envio

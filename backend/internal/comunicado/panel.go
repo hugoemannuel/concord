@@ -31,9 +31,13 @@ func (s *Service) SendAs(ctx context.Context, authorID string, in Input) (Result
 }
 
 // guard: as travas do painel. A rota interna (sem autor) e o teste passam.
-func (s *Service) guard(ctx context.Context, r request, text string) error {
+// recipients: quantas contas o pedido alcança agora.
+func (s *Service) guard(ctx context.Context, r request, text string, recipients int) error {
 	if r.entry.AuthorID == "" || r.entry.Test {
 		return nil
+	}
+	if r.All && r.Expected > 0 && r.Expected != recipients {
+		return ErrCountChanged
 	}
 	now := s.now()
 	tested, err := s.journal.TestedSince(ctx, r.entry.AuthorID, text, now.Add(-TestValidFor))

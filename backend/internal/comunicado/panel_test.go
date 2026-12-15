@@ -22,6 +22,7 @@ type fakeJournal struct {
 	openErr  error
 	searched string
 	accounts []Account
+	onClose  func()
 }
 
 func newFakeJournal() *fakeJournal { return &fakeJournal{results: map[string]Result{}} }
@@ -38,6 +39,9 @@ func (f *fakeJournal) Open(_ context.Context, e Entry, at time.Time) (string, er
 }
 
 func (f *fakeJournal) Close(_ context.Context, id string, res Result, _ time.Time) error {
+	if f.onClose != nil {
+		f.onClose()
+	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.results[id] = res
@@ -359,5 +363,39 @@ func TestAuditoriaComErroNaoQuebraOEnvio(t *testing.T) {
 	res, err := p.s.Test(context.Background(), ana, "Oi")
 	if err != nil || res.Sent != 1 {
 		t.Fatalf("res = %+v, err = %v", res, err)
+	}
+}
+
+// O número que a pessoa confirmou na tela (expected) precisa ser o de agora:
+// se mudou desde que a aba abriu, nada sai. Sem expected (0), como antes.
+func TestPainelNumeroDeContasMudou(t *testing.T) {
+	p := newPanel()
+	ctx := context.Background()
+	if _, err := p.s.Test(ctx, ana, "Oi"); err != nil {
+		t.Fatal(err)
+	}
+	p.bot.sent = nil
+	if _, err := p.s.SendAs(ctx, ana, Input{Text: "Oi", All: true, Expected: 2}); !errors.Is(err, ErrCountChanged) {
+		t.Fatalf("err = %v, quer ErrCountChanged", err)
+	}
+	if len(p.bot.sent) != 0 {
+		t.Fatalf("enviou com o número errado: %v", p.bot.sent)
+	}
+	if _, err := p.s.SendAs(ctx, ana, Input{Text: "Oi", All: true, Expected: 3}); err != nil {
+		t.Fatalf("número certo: %v", err)
+	}
+}
+
+// Quem olha a aba não vê o envio "sem resultado": o andamento só some depois
+// de o resultado estar gravado.
+func TestAndamentoSoSomeDepoisDoResultado(t *testing.T) {
+	p := newPanel()
+	during := false
+	p.j.onClose = func() { during = p.s.Progress() != nil }
+	if _, err := p.s.Send(context.Background(), Input{Text: "Oi", All: true}); err != nil {
+		t.Fatal(err)
+	}
+	if !during || p.s.Progress() != nil {
+		t.Fatalf("andamento ao gravar = %v, depois = %v", during, p.s.Progress())
 	}
 }

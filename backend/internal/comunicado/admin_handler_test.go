@@ -144,6 +144,7 @@ func TestAdminErros(t *testing.T) {
 	}{
 		{ErrBusy, http.StatusConflict, "busy"},
 		{ErrRepeated, http.StatusConflict, "repeated"},
+		{ErrCountChanged, http.StatusConflict, "count_changed"},
 		{ErrNotTested, http.StatusPreconditionRequired, "not_tested"},
 		{ErrEmptyText, http.StatusBadRequest, "invalid"},
 		{ErrTextTooLong, http.StatusBadRequest, "invalid"},

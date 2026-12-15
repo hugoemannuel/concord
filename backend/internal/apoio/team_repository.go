@@ -19,6 +19,7 @@ func (r *Repository) Supporters(ctx context.Context, campaign string, until *tim
 		WHERE d.campanha = $1 AND d.status = 'approved' AND d.pago_em IS NOT NULL
 		  AND ($2::timestamptz IS NULL OR d.pago_em <= $2) AND `+contaReal+`
 		GROUP BY u.id
+		ORDER BY SUM(d.valor_centavos) DESC, MAX(d.pago_em)
 		LIMIT $3`, campaign, until, supportersLimit)
 	if err != nil {
 		return nil, err

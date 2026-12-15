@@ -79,7 +79,7 @@ func (s *Service) send(ctx context.Context, r request) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
-	if err := s.guard(ctx, r, text); err != nil {
+	if err := s.guard(ctx, r, text, len(ids)); err != nil {
 		return Result{}, err
 	}
 	r.entry.Text, r.entry.All, r.entry.Recipients = text, r.All, len(ids)
