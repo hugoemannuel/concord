@@ -1,13 +1,24 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import IconButton from '../../../shared/ui/IconButton'
-import { CameraIcon, CameraOffIcon } from '../../../shared/ui/icons'
+import { CameraIcon, EyeOffIcon } from '../../../shared/ui/icons'
 import type { CallUserInfo } from '../store/callStore'
 import { useMeId, usePersonCamera } from '../hooks/usePersonCamera'
 import VideoFill from './VideoFill'
 
-// Cliques e arrastes na miniatura não chegam ao tile (foco, tela cheia, zoom da live).
+// Cliques, arrastes e a roda na miniatura não chegam ao tile (foco, tela cheia,
+// zoom da live). A roda do zoom é um listener nativo no tile: só outro nativo
+// aqui dentro segura antes dele.
 const stop = (e: React.SyntheticEvent): void => e.stopPropagation()
 const STOP = { onClick: stop, onDoubleClick: stop, onPointerDown: stop }
+const stopWheel = (e: WheelEvent): void => e.stopPropagation()
+/** Área de toque maior no dedo (44 px). */
+const TOUCH = 'pointer-coarse:size-11'
+
+function useWheelStop(): (el: HTMLElement | null) => void {
+  return useCallback((el: HTMLElement | null) => {
+    el?.addEventListener('wheel', stopWheel)
+  }, [])
+}
 
 /**
  * A câmera de quem transmite, em miniatura no canto da live em tela cheia
@@ -51,15 +62,24 @@ export function CameraInsetView({
   hidden: boolean
   onToggle: () => void
 }): React.JSX.Element {
+  const wheelStop = useWheelStop()
   if (hidden) {
     return (
-      <div className="absolute right-4 top-4 z-40" {...STOP}>
-        <IconButton icon={CameraIcon} label="Mostrar câmera" variant="media" size="sm" onClick={onToggle} />
+      <div ref={wheelStop} className="absolute right-4 top-4 z-40" {...STOP}>
+        <IconButton
+          icon={CameraIcon}
+          label="Mostrar câmera"
+          variant="media"
+          size="sm"
+          onClick={onToggle}
+          className={TOUCH}
+        />
       </div>
     )
   }
   return (
     <div
+      ref={wheelStop}
       role="group"
       aria-label={`Câmera de ${name}`}
       className="absolute right-4 top-4 z-40 aspect-video w-1/4 min-w-28 max-w-80 overflow-hidden rounded-lg border border-subtle bg-black shadow-lg"
@@ -67,12 +87,12 @@ export function CameraInsetView({
     >
       <VideoFill stream={stream} fit="cover" mirror={mirror} />
       <IconButton
-        icon={CameraOffIcon}
+        icon={EyeOffIcon}
         label="Ocultar câmera"
         variant="media"
         size="sm"
         onClick={onToggle}
-        className="absolute right-1.5 top-1.5"
+        className={`absolute right-1.5 top-1.5 ${TOUCH}`}
       />
     </div>
   )

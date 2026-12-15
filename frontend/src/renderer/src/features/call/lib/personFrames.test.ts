@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { personCamera, stripPeopleFrames } from './personFrames'
+import { personCamera, showMeInStrip, stripPeopleFrames } from './personFrames'
 
 const stream = (name: string): MediaStream => ({ name }) as unknown as MediaStream
 const person = (id: string): { id: string } => ({ id })
@@ -72,5 +72,22 @@ describe('personCamera', () => {
   it('sem câmera ligada é null', () => {
     expect(personCamera('bia', 'eu', local, remote)).toBeNull()
     expect(personCamera('eu', 'eu', null, remote)).toBeNull()
+  })
+})
+
+describe('showMeInStrip', () => {
+  const base = { hasCamera: false, showNonVideo: false, hasLive: false }
+
+  it('com a minha câmera ligada eu sempre apareço, mesmo transmitindo', () => {
+    expect(showMeInStrip({ ...base, hasCamera: true, hasLive: true })).toBe(true)
+  })
+
+  it('sem câmera, só com "Sem vídeo" ligado', () => {
+    expect(showMeInStrip(base)).toBe(false)
+    expect(showMeInStrip({ ...base, showNonVideo: true })).toBe(true)
+  })
+
+  it('sem câmera e com a minha live no palco, não ganho um avatar a mais', () => {
+    expect(showMeInStrip({ ...base, showNonVideo: true, hasLive: true })).toBe(false)
   })
 })

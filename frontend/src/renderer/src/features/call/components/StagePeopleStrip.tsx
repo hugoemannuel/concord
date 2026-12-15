@@ -1,6 +1,6 @@
 import type { CallPerson } from '../lib/callParticipants'
 import type { ScreenEntry } from '../lib/screenWatch'
-import { stripPeopleFrames } from '../lib/personFrames'
+import { showMeInStrip, stripPeopleFrames } from '../lib/personFrames'
 import { useCallStore } from '../store/callStore'
 import { useParticipantStripStore } from '../store/participantStripStore'
 import type { CallUserInfo } from '../store/callStore'
@@ -33,6 +33,11 @@ function StagePeopleStrip({
   // "Sem vídeo" desligado: só as lives e quem está com câmera.
   const showNonVideo = useParticipantStripStore((s) => s.showNonVideo)
   const others = stripPeopleFrames(people, { availableScreens, videoStreams, showNonVideo, exceptId })
+  const showMe = showMeInStrip({
+    hasCamera: !!localCameraStream,
+    showNonVideo,
+    hasLive: screens.some((entry) => entry.local)
+  })
 
   return (
     <div className="flex shrink-0 flex-wrap items-center justify-center gap-3">
@@ -45,7 +50,7 @@ function StagePeopleStrip({
             <UnwatchedLiveChip key={entry.userId} entry={entry} user={nameOf(entry.userId)} />
           )
         )}
-      {(showNonVideo || localCameraStream) && (
+      {showMe && (
         <MeTile info={meInfo} speaking={speaking} size="md" video={localCameraStream} />
       )}
       {others.map(({ person, video }) => (

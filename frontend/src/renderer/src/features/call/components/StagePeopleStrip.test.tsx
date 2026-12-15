@@ -88,6 +88,19 @@ describe('StagePeopleStrip', () => {
     expect(html).not.toContain('<span>Bia</span>')
   })
 
+  it('transmitindo sem câmera, não apareço como avatar além da minha live', () => {
+    const html = renderToStaticMarkup(
+      <StagePeopleStrip
+        screens={[{ userId: 'eu', stream: null, local: true, watching: true }]}
+        meInfo={me}
+        people={[caio] as never}
+        nameOf={(id) => [me, caio].find((u) => u.id === id) ?? me}
+        exceptId="eu"
+      />
+    )
+    expect(html).not.toContain('<span>eu</span>')
+  })
+
   it('com "Sem vídeo" desligado, eu apareço se a minha câmera está ligada', () => {
     stripState.showNonVideo = false
     callState.localCameraStream = {} as MediaStream

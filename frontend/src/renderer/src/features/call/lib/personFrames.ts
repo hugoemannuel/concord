@@ -47,3 +47,15 @@ export function personCamera(
   if (userId === meId) return localCameraStream
   return videoStreams[userId] ?? null
 }
+
+/**
+ * Eu na faixa: com a câmera ligada sempre; sem câmera, só com "Sem vídeo"
+ * ligado e se a minha live ainda não está no palco (em cima ou na faixa).
+ */
+export function showMeInStrip(input: {
+  hasCamera: boolean
+  showNonVideo: boolean
+  hasLive: boolean
+}): boolean {
+  return input.hasCamera || (input.showNonVideo && !input.hasLive)
+}
