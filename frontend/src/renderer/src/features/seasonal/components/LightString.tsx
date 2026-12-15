@@ -1,52 +1,58 @@
-import { lightBulbs, SWAG, wirePath, type Bulb } from '../lib/lightString'
+import type { ReactNode } from 'react'
+import { SWAG, swagBulbs, wirePath } from '../lib/lightString'
 
-/** Barrigas suficientes para a janela mais larga (4K); o que sobra fica cortado. */
-const SWAGS = 36
 const WIRE = wirePath()
-const BULBS = lightBulbs(SWAGS)
+const BULBS = swagBulbs()
 
-function BulbShape({ bulb }: { bulb: Bulb }): React.JSX.Element {
+/**
+ * Uma camada do pisca-pisca: o desenho de uma barriga repetido pela largura
+ * toda (um <pattern>), para servir a qualquer janela com um elemento só.
+ */
+function Layer({ id, className = '', children }: { id: string; className?: string; children: ReactNode }): React.JSX.Element {
   return (
-    <g transform={`translate(${bulb.x} ${bulb.y})`}>
-      <rect className="natal-bulb-cap" x="-1.4" y="-0.4" width="2.8" height="2.6" rx="0.7" />
-      <ellipse
-        className={`natal-bulb natal-bulb-${bulb.color}`}
-        style={{ animationDelay: `${bulb.delay}s` }}
-        cx="0"
-        cy="5.4"
-        rx="2.5"
-        ry="3.5"
-      />
-    </g>
+    // design-allow: enfeite do tema de Natal (desenho próprio, não é ícone de UI)
+    <svg className={`absolute inset-0 ${className}`} width="100%" height={SWAG.height}>
+      <defs>
+        <pattern id={id} width={SWAG.width} height={SWAG.height} patternUnits="userSpaceOnUse">
+          {children}
+        </pattern>
+      </defs>
+      <rect width="100%" height={SWAG.height} fill={`url(#${id})`} />
+    </svg>
   )
 }
 
 /**
- * Pisca-pisca pendurado no topo da janela. Só decoração: não recebe clique,
- * fica aceso sem piscar com "reduzir movimento" e para com a janela em segundo
- * plano.
+ * Pisca-pisca pendurado no topo da janela: o fio e uma camada por cor, que
+ * pisca inteira (só a opacidade de quatro camadas anima, não cada lâmpada). Só
+ * decoração: não recebe clique, fica aceso sem piscar com "reduzir movimento" e
+ * para com a janela em segundo plano.
  */
 export function LightString({ paused }: { paused: boolean }): React.JSX.Element {
   return (
     <div
       aria-hidden="true"
       data-paused={paused || undefined}
-      className="natal-lights pointer-events-none fixed inset-x-0 top-0 z-30 flex overflow-hidden"
+      className="natal-lights pointer-events-none fixed inset-x-0 top-0 z-30 h-6 overflow-hidden"
     >
-      {Array.from({ length: SWAGS }, (_, swag) => (
-        // design-allow: enfeite do tema de Natal (desenho próprio, não é ícone de UI)
-        <svg
-          key={swag}
-          className="shrink-0"
-          width={SWAG.width}
-          height={SWAG.height}
-          viewBox={`0 0 ${SWAG.width} ${SWAG.height}`}
-        >
-          <path className="natal-wire" d={WIRE} />
-          {BULBS.filter((bulb) => bulb.swag === swag).map((bulb) => (
-            <BulbShape key={bulb.x} bulb={bulb} />
-          ))}
-        </svg>
+      <Layer id="natal-wire">
+        <path className="natal-wire" d={WIRE} />
+        {BULBS.map((bulb) => (
+          <rect
+            key={bulb.color}
+            className="natal-bulb-cap"
+            x={bulb.x - 1.4}
+            y={bulb.y - 0.4}
+            width="2.8"
+            height="2.6"
+            rx="0.7"
+          />
+        ))}
+      </Layer>
+      {BULBS.map((bulb) => (
+        <Layer key={bulb.color} id={`natal-bulbs-${bulb.color}`} className={`natal-bulbs natal-bulbs-${bulb.color}`}>
+          <ellipse className="natal-bulb" cx={bulb.x} cy={bulb.y + 5.4} rx="2.5" ry="3.5" />
+        </Layer>
       ))}
     </div>
   )
