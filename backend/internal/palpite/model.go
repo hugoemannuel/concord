@@ -31,6 +31,9 @@ const (
 	ModeLoL    Mode = "lol"
 )
 
+// Automatic: o resultado vem sozinho de um Resolver (Options.Resolvers).
+func (m Mode) Automatic() bool { return m == ModeLoL }
+
 // As duas opções de um palpite.
 const (
 	OptionA = "a"

@@ -40,11 +40,14 @@ func (in OpenInput) normalize() (OpenInput, error) {
 	if in.Mode == "" {
 		in.Mode = ModeManual
 	}
-	if !ValidWindow(in.WindowSeconds) || (in.Mode != ModeManual && in.Mode != ModeLoL) {
+	if !ValidWindow(in.WindowSeconds) || !validMode(in.Mode) {
 		return in, ErrInvalid
 	}
 	return in, ValidText(in.Question, in.OptionA, in.OptionB)
 }
+
+// validMode: manual ou um dos automáticos.
+func validMode(m Mode) bool { return m == ModeManual || m.Automatic() }
 
 // Open abre um palpite sobre a live de in.SharerID: quem abre está na call
 // e é conta real; quem transmite está no ar; um ativo por live.
@@ -68,7 +71,7 @@ func (s *Service) Open(ctx context.Context, callID, userID string, in OpenInput)
 		Question: in.Question, OptionA: in.OptionA, OptionB: in.OptionB, Mode: in.Mode,
 		Status: StatusOpen, ClosesAt: now.Add(time.Duration(in.WindowSeconds) * time.Second), CreatedAt: now,
 	}
-	if p.Mode == ModeLoL {
+	if p.Mode.Automatic() {
 		if p, err = s.prepareAuto(ctx, p, now); err != nil {
 			return Palpite{}, err
 		}

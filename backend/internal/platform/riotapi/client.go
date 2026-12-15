@@ -62,11 +62,17 @@ func (c *Client) ActiveGame(ctx context.Context, platform, puuid string) (Game, 
 	if found, err := foundOr(err); !found {
 		return Game{}, false, err
 	}
+	return out.game(), true, nil
+}
+
+// game: a partida em andamento como o spectator devolve (LoL e TFT têm o
+// mesmo formato); gameStartTime 0 (carregando) deixa StartedAt zero.
+func (out gameJSON) game() Game {
 	g := Game{ID: out.GameID, PlatformID: out.PlatformID, QueueID: out.QueueID, GameType: out.GameType, LengthSeconds: out.GameLength}
 	if out.GameStartTime > 0 {
 		g.StartedAt = time.UnixMilli(out.GameStartTime)
 	}
-	return g, true, nil
+	return g
 }
 
 // Match: a partida terminada; false se ainda não foi publicada (404).

@@ -66,10 +66,11 @@ func (p Palpite) riotAccount() GameAccount {
 // no fim da janela. Sem partida (ou com a Riot fora do ar), o tick espera
 // por ela.
 func (s *Service) prepareAuto(ctx context.Context, p Palpite, now time.Time) (Palpite, error) {
-	if s.resolver == nil {
+	r := s.resolverFor(p.Mode)
+	if r == nil {
 		return p, ErrAutoUnavailable
 	}
-	acc, linked, err := s.resolver.Account(ctx, p.SharerID)
+	acc, linked, err := r.Account(ctx, p.SharerID)
 	if err != nil || !linked {
 		if err != nil {
 			log.Printf("[palpite] conta da Riot de %s: %v", p.SharerID, err)
@@ -77,7 +78,7 @@ func (s *Service) prepareAuto(ctx context.Context, p Palpite, now time.Time) (Pa
 		return p, ErrAutoUnavailable
 	}
 	p.RiotLabel, p.RiotPUUID, p.RiotPlatform = acc.Label, acc.PUUID, acc.Platform
-	m, found, err := s.resolver.Find(ctx, acc)
+	m, found, err := r.Find(ctx, acc)
 	if err != nil {
 		log.Printf("[palpite] partida de %s: %v (o tick tenta de novo)", p.SharerID, err)
 		return p, nil
@@ -101,7 +102,8 @@ func (s *Service) followAuto(ctx context.Context, p Palpite, now time.Time) erro
 	if autoExpired(p, now) || p.SharerID == "" {
 		return ignoreClosed(s.cancel(ctx, p))
 	}
-	if s.resolver == nil || !riotDue(p, now) {
+	r := s.resolverFor(p.Mode)
+	if r == nil || !riotDue(p, now) {
 		return nil
 	}
 	if err := s.store.TouchRiot(ctx, p.ID, now); err != nil {
@@ -110,9 +112,9 @@ func (s *Service) followAuto(ctx context.Context, p Palpite, now time.Time) erro
 	rctx, cancel := context.WithTimeout(ctx, autoTimeout)
 	defer cancel()
 	if p.RiotMatch == "" {
-		return s.waitIfLimited(ctx, p, now, s.findMatch(ctx, rctx, p, now))
+		return s.waitIfLimited(ctx, p, now, s.findMatch(ctx, rctx, r, p, now))
 	}
-	return s.waitIfLimited(ctx, p, now, s.checkResult(ctx, rctx, p))
+	return s.waitIfLimited(ctx, p, now, s.checkResult(ctx, rctx, r, p))
 }
 
 // autoExpired: esperou a partida 15 min (sem contar a espera pelo limite de
@@ -128,8 +130,8 @@ func autoExpired(p Palpite, now time.Time) bool {
 // os palpites ficaram abertos depois do 5º minuto do jogo (a partida
 // apareceu tarde), cancela: alguém pode ter palpitado sabendo do jogo.
 // Partida sem resultado automático (unsupported) também cancela.
-func (s *Service) findMatch(ctx, rctx context.Context, p Palpite, now time.Time) error {
-	m, found, err := s.resolver.Find(rctx, p.riotAccount())
+func (s *Service) findMatch(ctx, rctx context.Context, r Resolver, p Palpite, now time.Time) error {
+	m, found, err := r.Find(rctx, p.riotAccount())
 	if err != nil || !found {
 		return err
 	}
@@ -158,8 +160,8 @@ func betsClosedAt(p Palpite, now time.Time) time.Time {
 }
 
 // checkResult: vitória → opção a; derrota → b; anulada → cancela.
-func (s *Service) checkResult(ctx, rctx context.Context, p Palpite) error {
-	out, err := s.resolver.Result(rctx, p.riotAccount(), p.RiotMatch)
+func (s *Service) checkResult(ctx, rctx context.Context, r Resolver, p Palpite) error {
+	out, err := r.Result(rctx, p.riotAccount(), p.RiotMatch)
 	if err != nil || out == OutcomePending {
 		return err
 	}

@@ -19,7 +19,7 @@ import (
 // time vê e usa (previa.go).
 func (a *app) wirePalpites(resolver palpite.Resolver) {
 	service := palpite.NewService(palpite.NewRepository(a.db, creditos.NewWallet(a.db)), a.callService, a.hub, palpite.Options{
-		Resolver:        resolver,
+		Resolvers:       map[palpite.Mode]palpite.Resolver{palpite.ModeLoL: resolver},
 		InitialGrantIDs: envList("TECH_TEAM_USER_IDS"),
 		Visible:         a.preview().Visible(previa.Palpites),
 	})

@@ -70,7 +70,7 @@ func (s *Service) advance(ctx context.Context, p Palpite, live bool) error {
 	if done, err := s.settleAgreed(ctx, p, now); err != nil || done {
 		return err
 	}
-	if p.Mode == ModeLoL {
+	if p.Mode.Automatic() {
 		return s.followAuto(ctx, p, now)
 	}
 	if manualExpired(p, now) {

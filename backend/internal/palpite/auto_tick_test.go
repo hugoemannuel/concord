@@ -222,7 +222,7 @@ func TestAutoSemResolverSoCancelaPeloPrazo(t *testing.T) {
 	e, r := newAutoEnv(t)
 	ctx := context.Background()
 	p := openWaiting(t, e, r)
-	e.svc.resolver = nil
+	e.svc.resolvers = nil
 	e.svc.tick(ctx)
 	if e.status(t, p.ID).Status != StatusOpen {
 		t.Fatal("mexeu sem Resolver")

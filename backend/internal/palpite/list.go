@@ -49,9 +49,10 @@ func (s *Service) withMyBets(ctx context.Context, callID, userID string) ([]Palp
 func (s *Service) lolSharers(ctx context.Context, callID string) ([]string, error) {
 	out := []string{}
 	sharers := s.calls.Sharers(callID)
-	if s.resolver == nil || len(sharers) == 0 {
+	r := s.resolverFor(ModeLoL)
+	if r == nil || len(sharers) == 0 {
 		return out, nil
 	}
-	linked, err := s.resolver.Linked(ctx, sharers)
+	linked, err := r.Linked(ctx, sharers)
 	return append(out, linked...), err
 }

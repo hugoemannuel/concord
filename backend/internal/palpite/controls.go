@@ -37,7 +37,7 @@ func forbiddenIfIneligible(err error) error {
 // no manual e, no LoL, só enquanto a partida não foi achada (depois, quem
 // joga veria a derrota e cancelaria).
 func (s *Service) mayCancel(ctx context.Context, p Palpite, userID string) error {
-	if p.Mode != ModeLoL || p.RiotMatch == "" {
+	if !p.Mode.Automatic() || p.RiotMatch == "" {
 		err := s.controls(ctx, p, userID)
 		if !errors.Is(err, ErrForbidden) {
 			return err
