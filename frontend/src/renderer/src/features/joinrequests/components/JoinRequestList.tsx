@@ -16,7 +16,8 @@ interface Props {
 
 /**
  * Os pedidos pendentes, com Aceitar e Recusar (no celular, os botões descem).
- * Quem tem registro de má conduta mostra o histórico embaixo, sem precisar abrir.
+ * Quem tem registro de má conduta mostra o histórico sem precisar abrir (no celular,
+ * antes dos botões, para ser lido antes de decidir).
  */
 function JoinRequestList({ serverId, requests, busyId, now, onAccept, onRefuse }: Props): React.JSX.Element {
   if (requests.length === 0) {
@@ -38,7 +39,7 @@ function JoinRequestList({ serverId, requests, busyId, now, onAccept, onRefuse }
                 </span>
               </span>
             </span>
-            <span className="flex w-full gap-2 sm:w-auto">
+            <span className="flex w-full gap-2 max-sm:order-2 sm:w-auto">
               <Button variant="ghost" className="flex-1 sm:flex-none" disabled={busy} onClick={() => onRefuse(r)}>
                 Recusar
               </Button>
@@ -47,7 +48,9 @@ function JoinRequestList({ serverId, requests, busyId, now, onAccept, onRefuse }
               </Button>
             </span>
             {(r.conduct_records ?? 0) > 0 && (
-              <ConductHistory serverId={serverId} requestId={r.id} count={r.conduct_records ?? 0} />
+              <div className="w-full max-sm:order-1">
+                <ConductHistory serverId={serverId} requestId={r.id} count={r.conduct_records ?? 0} />
+              </div>
             )}
           </li>
         )
