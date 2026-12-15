@@ -10,6 +10,7 @@ import { canTileFullscreen } from '../lib/fullscreenControls'
 import { tileFillStyle, tileFrameClass, tileRootAttrs, type TileSize } from '../lib/tileFrame'
 import { isMaestroIdentity } from '../../music/lib/music'
 import LevelGlow from './LevelGlow'
+import ScreenCameraInset from './ScreenCameraInset'
 import ScreenTileOverlays from './ScreenTileOverlays'
 import SoundBadge from './SoundBadge'
 import TileAvatar from './TileAvatar'
@@ -143,6 +144,7 @@ function ParticipantTile({
         />
       )}
       <TileScreenLayers user={user} isScreen={isScreen} zoom={zoom} />
+      <ScreenCameraInset user={user} isScreen={isScreen} inFullscreen={inFullscreen} />
       {videoStream && (
         <TileVideoControls
           inFullscreen={inFullscreen}
