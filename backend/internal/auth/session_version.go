@@ -26,8 +26,9 @@ type versionStore interface {
 
 type cachedVersion struct {
 	version int
-	revoked bool
-	at      time.Time
+	// err: nil, ErrSessionRevoked (conta não existe) ou ErrAccountSuspended.
+	err error
+	at  time.Time
 }
 
 // VersionCache guarda users.token_version por pouco tempo, para o middleware
@@ -44,19 +45,19 @@ func NewVersionCache(store versionStore, ttl time.Duration) *VersionCache {
 	return &VersionCache{store: store, ttl: ttl, now: time.Now, entries: map[string]cachedVersion{}}
 }
 
-// Current: a versão atual da conta (ErrSessionRevoked se ela não existe).
-// Erro do banco não fica em cache e não vira "revogada".
+// Current: a versão atual da conta (ErrSessionRevoked se ela não existe,
+// ErrAccountSuspended se está suspensa). Erro do banco não fica em cache e não
+// vira "revogada".
 func (c *VersionCache) Current(ctx context.Context, userID string) (int, error) {
 	if entry, ok := c.fresh(userID); ok {
-		return entry.version, revokedErr(entry.revoked)
+		return entry.version, entry.err
 	}
 	version, err := c.store.TokenVersion(ctx, userID)
-	revoked := errors.Is(err, ErrSessionRevoked)
-	if err != nil && !revoked {
+	if err != nil && !errors.Is(err, ErrSessionRevoked) {
 		return 0, err
 	}
-	c.save(userID, cachedVersion{version: version, revoked: revoked, at: c.now()})
-	return version, revokedErr(revoked)
+	c.save(userID, cachedVersion{version: version, err: err, at: c.now()})
+	return version, err
 }
 
 // Forget faz a próxima consulta ir ao banco (depois de incrementar a versão).
@@ -84,11 +85,4 @@ func (c *VersionCache) save(userID string, entry cachedVersion) {
 		}
 	}
 	c.entries[userID] = entry
-}
-
-func revokedErr(revoked bool) error {
-	if revoked {
-		return ErrSessionRevoked
-	}
-	return nil
 }

@@ -58,14 +58,16 @@ func (r *Repository) DeleteExpiredRefreshTokens(ctx context.Context, now time.Ti
 	return tag.RowsAffected(), err
 }
 
-// TokenVersion: a versão atual da sessão; conta inexistente = ErrSessionRevoked.
+// TokenVersion: a versão atual da sessão; conta inexistente = ErrSessionRevoked,
+// conta suspensa = ErrAccountSuspended (ADR 0097).
 func (r *Repository) TokenVersion(ctx context.Context, userID string) (int, error) {
 	var version int
-	err := r.db.QueryRow(ctx, `SELECT token_version FROM users WHERE id = $1`, userID).Scan(&version)
+	var suspended bool
+	err := r.db.QueryRow(ctx, `SELECT token_version, suspended_at IS NOT NULL FROM users WHERE id = $1`, userID).Scan(&version, &suspended)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return 0, ErrSessionRevoked
 	}
-	return version, err
+	return version, suspendedErr(err, suspended)
 }
 
 // RevokeAll incrementa a versão e apaga os refresh tokens e os tokens de push
