@@ -48,6 +48,7 @@ function JoinRequestsSection(): React.JSX.Element | null {
     <div className="flex flex-col gap-4">
       <p className="text-ds-sm text-secondary">Pessoas que viram o servidor no rank global e pediram para entrar.</p>
       <JoinRequestList
+        serverId={serverId}
         requests={requests}
         busyId={busyId}
         now={new Date()}

@@ -36,6 +36,12 @@ describe('JoinRequestsSection (app)', () => {
     expect(mockRefuse).toHaveBeenCalledWith('s1', bia)
   })
 
+  it('quem tem registro de má conduta mostra o aviso', async () => {
+    seed({ s1: [{ ...bia, conduct_records: 2 } as typeof bia] })
+    await render(<JoinRequestsSection serverId="s1" />)
+    expect(screen.getByText(/Tem 2 registros de má conduta\./)).toBeOnTheScreen()
+  })
+
   it('vazio', async () => {
     seed({ s1: [] })
     await render(<JoinRequestsSection serverId="s1" />)

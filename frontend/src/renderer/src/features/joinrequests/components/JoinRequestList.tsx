@@ -3,8 +3,10 @@ import Button from '../../../shared/ui/Button'
 import { agoLabel } from '../../errorReports/lib/errorPanelFormat'
 import type { PendingJoinRequest } from '../api/joinRequests'
 import { requesterName } from '../lib/joinRequestDecisions'
+import ConductHistory from '../../conduta/components/ConductHistory'
 
 interface Props {
+  serverId: string
   requests: PendingJoinRequest[]
   busyId: string | null
   now: Date
@@ -12,8 +14,11 @@ interface Props {
   onRefuse: (r: PendingJoinRequest) => void
 }
 
-/** Os pedidos pendentes, com Aceitar e Recusar (no celular, os botões descem). */
-function JoinRequestList({ requests, busyId, now, onAccept, onRefuse }: Props): React.JSX.Element {
+/**
+ * Os pedidos pendentes, com Aceitar e Recusar (no celular, os botões descem).
+ * Quem tem registro de má conduta mostra o histórico embaixo, sem precisar abrir.
+ */
+function JoinRequestList({ serverId, requests, busyId, now, onAccept, onRefuse }: Props): React.JSX.Element {
   if (requests.length === 0) {
     return <p className="text-ds-sm text-muted">Nenhum pedido de entrada no momento.</p>
   }
@@ -41,6 +46,9 @@ function JoinRequestList({ requests, busyId, now, onAccept, onRefuse }: Props): 
                 Aceitar
               </Button>
             </span>
+            {(r.conduct_records ?? 0) > 0 && (
+              <ConductHistory serverId={serverId} requestId={r.id} count={r.conduct_records ?? 0} />
+            )}
           </li>
         )
       })}

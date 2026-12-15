@@ -5,104 +5,23 @@ import { showToast } from '../../../shared/store/toastStore'
 import { actionErrorMessage } from '../../servers/lib/permissionErrors'
 import { charCount } from '../../profile/lib/profileValidation'
 import { MAX_NICKNAME, normalizeNickname } from '../../servers/lib/serverNames'
-import ConfirmModal from '../../friends/components/ConfirmModal'
+import ModerateModal from '../../conduta/components/ModerateModal'
 import Modal from '../../../shared/ui/Modal'
 import Button from '../../../shared/ui/Button'
-import { ChevronRightIcon } from '../../../shared/ui/icons'
 
-const MAX_REASON = 512
-
-/** Confirmações de expulsar e banir e o apelido, abertas de qualquer lugar do app. */
+/** Banir e expulsar (com o motivo e as provas) e o apelido, abertos de qualquer lugar do app. */
 function ModerationHost(): React.JSX.Element {
   const kick = useModerationStore((s) => s.kick)
   const closeKick = useModerationStore((s) => s.closeKick)
-  const kickMember = useServerStore((s) => s.kickMember)
+  const ban = useModerationStore((s) => s.ban)
+  const closeBan = useModerationStore((s) => s.closeBan)
 
   return (
     <>
-      <ConfirmModal
-        open={kick !== null}
-        title={`Expulsar ${kick?.name ?? ''}`}
-        confirmLabel="Expulsar"
-        onClose={closeKick}
-        onConfirm={async () => {
-          if (!kick) return
-          try {
-            await kickMember(kick.serverId, kick.userId)
-            showToast.success(`${kick.name} foi expulso(a) do servidor.`)
-          } catch (err) {
-            showToast.error(actionErrorMessage(err, 'Não foi possível expulsar.'))
-          }
-        }}
-      >
-        <p>
-          <b className="text-strong">{kick?.name}</b> sai do servidor, mas pode voltar com um novo
-          convite. Para impedir que volte, use <b>Banir</b>.
-        </p>
-      </ConfirmModal>
-      <BanModal />
+      <ModerateModal action="kick" target={kick} onClose={closeKick} />
+      <ModerateModal action="ban" target={ban} onClose={closeBan} />
       <NicknameModal />
     </>
-  )
-}
-
-function BanModal(): React.JSX.Element | null {
-  const ban = useModerationStore((s) => s.ban)
-  const closeBan = useModerationStore((s) => s.closeBan)
-  const banMember = useServerStore((s) => s.banMember)
-  const [reason, setReason] = useState('')
-  const [busy, setBusy] = useState(false)
-
-  if (!ban) return null
-
-  const close = (): void => {
-    if (busy) return
-    setReason('')
-    closeBan()
-  }
-
-  const submit = async (): Promise<void> => {
-    setBusy(true)
-    try {
-      await banMember(ban.serverId, ban.userId, reason.trim())
-      showToast.success(`${ban.name} foi banido(a) do servidor.`)
-      setReason('')
-      closeBan()
-    } catch (err) {
-      showToast.error(actionErrorMessage(err, 'Não foi possível banir.'))
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <Modal open title={`Banir ${ban.name}`} onClose={close}>
-      <p className="text-ds-sm leading-relaxed text-gray-300">
-        <b className="text-strong">{ban.name}</b> sai do servidor e não consegue voltar, nem por
-        convite nem pelo código, até ser desbanido(a) em Configurações do servidor{' '}
-        <ChevronRightIcon size={12} className="inline align-[-1px]" /> Banimentos.
-      </p>
-      <label className="mt-4 block text-ds-xs font-semibold text-gray-400" htmlFor="ban-reason">
-        Motivo (opcional)
-      </label>
-      <textarea
-        id="ban-reason"
-        value={reason}
-        onChange={(e) => setReason(e.target.value)}
-        maxLength={MAX_REASON}
-        rows={3}
-        placeholder="Só quem gerencia o servidor vê o motivo."
-        className="glass-input mt-1 w-full resize-none text-ds-sm"
-      />
-      <div className="mt-5 flex justify-end gap-2">
-        <Button variant="ghost" onClick={close} disabled={busy}>
-          Cancelar
-        </Button>
-        <Button variant="danger" onClick={() => void submit()} disabled={busy}>
-          {busy ? 'Banindo...' : 'Banir'}
-        </Button>
-      </div>
-    </Modal>
   )
 }
 
