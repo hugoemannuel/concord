@@ -19,7 +19,7 @@ interface PanelProps {
 }
 
 /** Riot ID, região, salvar e desvincular, e o aviso legal da Riot (sem store). */
-export function ContasDeJogoPanel({
+export function RiotContaPanel({
   view,
   busy,
   error,
@@ -97,8 +97,8 @@ export function ContasDeJogoPanel({
   )
 }
 
-/** Configurações → Contas de jogo. Some quando o servidor não tem chave da Riot. */
-function ContasDeJogoSection(): React.JSX.Element | null {
+/** A conta da Riot em "Contas de jogo". Some quando o servidor não tem chave da Riot. */
+function RiotContaSection(): React.JSX.Element | null {
   const view = useRiotStore((s) => s.view)
   const busy = useRiotStore((s) => s.busy)
   const error = useRiotStore((s) => s.error)
@@ -108,7 +108,7 @@ function ContasDeJogoSection(): React.JSX.Element | null {
 
   if (!view?.enabled) return null
   return (
-    <ContasDeJogoPanel
+    <RiotContaPanel
       // Vinculou ou desvinculou: o formulário recomeça com o que o servidor guardou.
       key={`${view.linked}:${view.riot_id}:${view.platform}`}
       view={view}
@@ -120,4 +120,4 @@ function ContasDeJogoSection(): React.JSX.Element | null {
   )
 }
 
-export default ContasDeJogoSection
+export default RiotContaSection

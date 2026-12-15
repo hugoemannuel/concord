@@ -1,0 +1,16 @@
+import RiotContaSection from '../../riot/components/RiotContaPanel'
+
+/**
+ * Configurações → Contas de jogo: a conta de cada jogo com resultado
+ * automático nos palpites. Cada uma some quando a integração dela está
+ * desligada no servidor.
+ */
+function ContasDeJogoSection(): React.JSX.Element {
+  return (
+    <div className="flex flex-col gap-8">
+      <RiotContaSection />
+    </div>
+  )
+}
+
+export default ContasDeJogoSection
