@@ -5,6 +5,7 @@ import { IconButton } from '../../../../shared/ui/IconButton'
 import { useServerSettingsAccess } from '../../hooks/useServerSettingsAccess'
 import { appServerSections } from '../../lib/appServerSettings'
 import { usePendingCount } from '../../../joinrequests/hooks/usePendingCount'
+import { useServerReportsCount } from '../../../reports/hooks/useServerReportsCount'
 import type { ServerSettingsSectionId } from '../../lib/serverSettingsNav'
 import { useServersStore } from '../../store/serversStore'
 
@@ -20,7 +21,12 @@ export function ServerSettingsHome({ serverId, onBack, onOpenSection }: ServerSe
   const access = useServerSettingsAccess(serverId)
   const sections = appServerSections(access.perms, access.isOwner)
   const pending = usePendingCount(serverId, sections.some((s) => s.id === 'join-requests'))
-  const badge = (id: ServerSettingsSectionId): number => (id === 'join-requests' ? pending : 0)
+  const reports = useServerReportsCount(serverId, sections.some((s) => s.id === 'reports'))
+  const badge = (id: ServerSettingsSectionId): number => {
+    if (id === 'join-requests') return pending
+    if (id === 'reports') return reports
+    return 0
+  }
   return (
     <View style={styles.screen}>
       <View style={styles.header}>

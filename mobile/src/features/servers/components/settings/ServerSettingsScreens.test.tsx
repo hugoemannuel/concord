@@ -11,6 +11,10 @@ jest.mock('../../api/members', () => ({ getServerDetail: jest.fn(() => new Promi
 jest.mock('../../api/roles', () => ({ listServerRoles: jest.fn(() => new Promise(() => {})) }))
 jest.mock('../../api/servers', () => ({ listBans: jest.fn().mockResolvedValue([]) }))
 jest.mock('../../../joinrequests/api/joinRequests', () => ({ fetchPendingRequests: jest.fn().mockResolvedValue([{ id: 'r1' }, { id: 'r2' }]) }))
+jest.mock('../../../reports/api/reports', () => ({
+  fetchServerReportsCount: jest.fn().mockResolvedValue({ open_count: 3 }),
+  fetchServerReports: jest.fn().mockResolvedValue([])
+}))
 
 const setup = (meId: string, perms = 0) => {
   useAuthStore.setState({ user: { id: meId } as never })
@@ -50,5 +54,19 @@ describe('configurações do servidor', () => {
     setup('ana', Perm.MANAGE_SERVER)
     await render(<ServerSettingsHome serverId="s1" onBack={jest.fn()} onOpenSection={jest.fn()} />)
     expect(await screen.findByRole('button', { name: 'Pedidos de entrada, 2 pendentes' })).toBeOnTheScreen()
+  })
+
+  it('Denúncias: apenas administrador vê o selo e abre a seção', async () => {
+    setup('ana', Perm.MANAGE_SERVER)
+    await render(<ServerSettingsHome serverId="s1" onBack={jest.fn()} onOpenSection={jest.fn()} />)
+    expect(screen.queryByRole('button', { name: /Denúncias/ })).toBeNull()
+
+    setup('ana', Perm.ADMINISTRATOR)
+    await render(<ServerSettingsHome serverId="s1" onBack={jest.fn()} onOpenSection={jest.fn()} />)
+    expect(await screen.findByRole('button', { name: 'Denúncias, 3 pendentes' })).toBeOnTheScreen()
+
+    await render(<ServerSettingsSectionScreen serverId="s1" id="reports" onBack={jest.fn()} />)
+    expect(screen.getByText('Denúncias')).toBeOnTheScreen()
+    expect(await screen.findByText('Nenhuma denúncia em aberto.')).toBeOnTheScreen()
   })
 })
