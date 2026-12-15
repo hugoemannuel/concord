@@ -1,6 +1,8 @@
 import { API_BASE_URL } from '../../../shared/lib/config'
 import { useAuthStore } from '../../auth/store/authStore'
 import { playNotes, setSoundHandler } from '../../call/lib/sounds'
+import { withNatalPack } from '../../seasonal/lib/natalSounds'
+import { natalSoundsOn } from '../../seasonal/store/natalSoundsOn'
 import { useAppSoundsStore } from '../store/appSoundsStore'
 import { createAppSoundHandler } from './appSoundHandler'
 import { playClip, stopClip } from './clipPlayer'
@@ -20,7 +22,11 @@ export function syncWithAccount(userId: string | undefined, previous: string | u
 export function startAppSounds(): () => void {
   setSoundHandler(
     createAppSoundHandler({
-      read: () => useAppSoundsStore.getState(),
+      // Tema de Natal: quem está no pacote padrão ouve os sons natalinos (ADR 0098).
+      read: () => {
+        const { settings, custom } = useAppSoundsStore.getState()
+        return { settings: withNatalPack(settings, natalSoundsOn()), custom }
+      },
       apiBase: API_BASE_URL,
       playNotes,
       playClip,
