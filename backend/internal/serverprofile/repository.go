@@ -38,9 +38,7 @@ func scanProfile(row pgx.Row, serverID string) (Profile, error) {
 	if err != nil {
 		return p, err
 	}
-	if len(p.Banner.Colors) == 0 {
-		p.Banner.Colors = nil // sem cor livre o JSON sai igual ao de antes (omitempty)
-	}
+	p.Banner.Colors = colorsFromDB(p.Banner.Colors)
 	if tag.Name != "" {
 		tag.ServerID = serverID
 		p.Tag = &tag
@@ -139,6 +137,15 @@ func bannerColors(a Art) []string {
 		return []string{}
 	}
 	return a.Colors
+}
+
+// colorsFromDB: lista vazia vira nil, para o JSON sem cor livre sair igual ao de
+// antes (omitempty) e as versões antigas do app não verem campo novo.
+func colorsFromDB(colors []string) []string {
+	if len(colors) == 0 {
+		return nil
+	}
+	return colors
 }
 
 // ImagesInUse: as URLs de imagem de todos os perfis (a faxina não apaga estas).

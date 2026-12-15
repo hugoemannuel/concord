@@ -120,3 +120,18 @@ func TestArtJSONCompativel(t *testing.T) {
 		}
 	}
 }
+
+func TestCoresDoBanco(t *testing.T) {
+	if colorsFromDB([]string{}) != nil || colorsFromDB(nil) != nil {
+		t.Error("lista vazia do banco tem de virar nil")
+	}
+	if got := colorsFromDB([]string{"#000000"}); len(got) != 1 {
+		t.Errorf("colorsFromDB = %v", got)
+	}
+	if got := bannerColors(Art{}); got == nil || len(got) != 0 {
+		t.Errorf("bannerColors(sem cor) = %#v, quer lista vazia", got)
+	}
+	if got := bannerColors(Art{Colors: []string{"#000000"}}); len(got) != 1 {
+		t.Errorf("bannerColors = %v", got)
+	}
+}
