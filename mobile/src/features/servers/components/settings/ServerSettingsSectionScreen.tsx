@@ -8,6 +8,7 @@ import { MembersSection } from './MembersSection'
 import { OverviewSection } from './OverviewSection'
 import { RolesSection } from '../roles/RolesSection'
 import { JoinRequestsSection } from '../../../joinrequests/components/JoinRequestsSection'
+import { ServerReportsSection } from '../../../reports/components/ServerReportsSection'
 import { AuditLogSection } from '../../../auditlog/components/AuditLogSection'
 import { ExpressionManager } from '../../../expressions/components/ExpressionManager'
 import { RankingVisibilitySection } from '../../../serverranking/components/RankingVisibilitySection'
@@ -38,6 +39,7 @@ export function ServerSettingsSectionScreen({ serverId, id, onBack }: { serverId
         {section?.id === 'members' ? <MembersSection serverId={serverId} access={access} /> : null}
         {section?.id === 'bans' ? <BansSection serverId={serverId} /> : null}
         {section?.id === 'join-requests' ? <JoinRequestsSection serverId={serverId} /> : null}
+        {section?.id === 'reports' ? <ServerReportsSection serverId={serverId} /> : null}
         {section?.id === 'audit' ? <AuditLogSection serverId={serverId} /> : null}
         {section?.id === 'ranking' ? <RankingSection serverId={serverId} /> : null}
         {section ? null : <Text style={styles.empty}>Você não tem acesso a esta seção.</Text>}

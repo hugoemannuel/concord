@@ -133,6 +133,16 @@ const ACTIONS: Record<AuditAction, ActionInfo> = {
     label: 'Acesso aos eventos alterado',
     tone: 'update',
     sentence: '{a} mudou o que o cargo {t} pode fazer nos eventos'
+  },
+  'report.resolve': {
+    label: 'Denúncia resolvida',
+    tone: 'create',
+    sentence: (e) => (e.target_name ? '{a} resolveu uma denúncia contra {t}' : '{a} resolveu uma denúncia')
+  },
+  'report.dismiss': {
+    label: 'Denúncia arquivada',
+    tone: 'update',
+    sentence: (e) => (e.target_name ? '{a} arquivou uma denúncia contra {t}' : '{a} arquivou uma denúncia')
   }
 }
 
@@ -186,7 +196,8 @@ export const ACTION_GROUPS: { label: string; actions: AuditAction[] }[] = [
       'sound.delete'
     ]
   },
-  { label: 'Eventos', actions: ['event.create', 'event.update', 'event.delete', 'event.access'] }
+  { label: 'Eventos', actions: ['event.create', 'event.update', 'event.delete', 'event.access'] },
+  { label: 'Denúncias', actions: ['report.resolve', 'report.dismiss'] }
 ]
 
 /** O que se sabe da ação (a desconhecida, de um servidor mais novo, vira "outra ação"). */
