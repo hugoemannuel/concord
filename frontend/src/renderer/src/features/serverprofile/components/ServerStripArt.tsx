@@ -3,16 +3,29 @@ import type { ServerArt } from '../api/serverProfile'
 import { useServerProfile } from '../hooks/useServerProfile'
 import { artBackground, resolveArt } from '../lib/serverArt'
 
-/** A faixa do servidor que a pessoa está vendo (null = sem faixa). */
-export function useServerStrip(serverId: string | undefined): ServerArt | null {
-  return resolveArt(useServerProfile(serverId)?.strip)
+/** A arte do topo da lista de canais: o banner do perfil (null = o padrão, cabeçalho liso). */
+export function useServerHeaderArt(serverId: string | undefined): ServerArt | null {
+  return resolveArt(useServerProfile(serverId)?.banner)
 }
 
-/** O desenho da faixa, atrás do cabeçalho, com um véu para o nome continuar legível. */
-export default function ServerStripArt({ art }: { art: ServerArt }): React.JSX.Element {
+/**
+ * A faixa fina atrás do cabeçalho, como a das linhas de membros: a arte entra
+ * pela direita e o degradê da cor da barra deixa o nome legível à esquerda.
+ * `fade`: a cor de fundo de onde o degradê sai.
+ */
+export default function ServerStripArt({
+  art,
+  fade = 'var(--bg-secondary)'
+}: {
+  art: ServerArt
+  fade?: string
+}): React.JSX.Element {
   return (
     <div aria-hidden="true" className="absolute inset-0 -z-10" style={artBackground(art, API_BASE_URL)}>
-      <div className="absolute inset-0 bg-gradient-to-b from-black/55 to-transparent" />
+      <div
+        className="absolute inset-0"
+        style={{ background: `linear-gradient(90deg, ${fade} 10%, transparent 80%)` }}
+      />
     </div>
   )
 }
