@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { Palpite, PoolStake } from '../api/palpites'
 import {
+  DEFAULT_EXCESS,
   heavierSide,
+  isDuel,
   keptAt,
   myOutlook,
   poolOf,
@@ -11,11 +13,8 @@ import {
   trim
 } from './excedente'
 
-const s = (
-  option: 'a' | 'b',
-  points: number,
-  excess: 'withdraw' | 'keep' = 'withdraw'
-): PoolStake => ({
+/** Uma aposta; sem escolha, aceitou a diferença (o padrão). */
+const s = (option: 'a' | 'b', points: number, excess: 'withdraw' | 'keep' = 'keep'): PoolStake => ({
   option,
   points,
   excess
@@ -65,34 +64,64 @@ describe('a regra do excesso (mesma conta do backend, excess.go)', () => {
     expect(keptAt(100, 'withdraw', 0, 0)).toBe(100)
   })
 
-  it('500 contra 100, os dois jeitos e ao contrário', () => {
-    expect(trim([s('a', 500), s('b', 100)])).toEqual([s('a', 100), s('b', 100)])
-    expect(trim([s('a', 500, 'keep'), s('b', 100)])).toEqual([s('a', 500, 'keep'), s('b', 100)])
-    expect(trim([s('a', 100), s('b', 500)])).toEqual([s('a', 100), s('b', 100)])
-    // O leve nunca muda.
-    expect(trim([s('a', 100, 'keep'), s('b', 500, 'keep')])).toEqual([
-      s('a', 100, 'keep'),
-      s('b', 500, 'keep')
+  it('sem escolha até a trava, a pessoa aceitou a diferença', () => {
+    expect(DEFAULT_EXCESS).toBe('keep')
+  })
+
+  it('1 contra 1 é uma pessoa com pontos de cada lado', () => {
+    expect(isDuel([s('a', 300), s('b', 50)])).toBe(true)
+    expect(isDuel([s('a', 300), s('b', 50), s('b', 5)])).toBe(false)
+    expect(isDuel([s('a', 300), s('a', 50)])).toBe(false)
+    expect(isDuel([s('a', 300)])).toBe(false)
+    expect(isDuel([])).toBe(false)
+  })
+
+  it('1 contra 1, 300 contra 50: aceitar não muda; retirar fica com o que o outro cobre', () => {
+    expect(trim([s('a', 50), s('b', 300)])).toEqual([s('a', 50), s('b', 300)])
+    expect(trim([s('a', 50), s('b', 300, 'withdraw')])).toEqual([
+      s('a', 50),
+      s('b', 50, 'withdraw')
+    ])
+    expect(trim([s('a', 500, 'withdraw'), s('b', 100)])).toEqual([
+      s('a', 100, 'withdraw'),
+      s('b', 100)
+    ])
+    // O leve nunca muda, mesmo retirando.
+    expect(trim([s('a', 100, 'withdraw'), s('b', 500)])).toEqual([
+      s('a', 100, 'withdraw'),
+      s('b', 500)
+    ])
+    // Lados iguais.
+    expect(trim([s('a', 150, 'withdraw'), s('b', 150, 'withdraw')]).map((x) => x.points)).toEqual([
+      150, 150
     ])
   })
 
-  it('escolhas misturadas e arredondamento para baixo', () => {
-    const got = trim([s('a', 300, 'keep'), s('a', 200), s('a', 33), s('b', 70, 'keep'), s('b', 30)])
-    expect(got.map((x) => x.points)).toEqual([300, 37, 6, 70, 30])
-  })
-
-  it('lados iguais não mudam; outro lado vazio: quem retira fica com 0', () => {
-    expect(trim([s('a', 150), s('b', 100), s('b', 50)]).map((x) => x.points)).toEqual([
-      150, 100, 50
-    ])
-    expect(trim([s('a', 120), s('a', 80, 'keep')]).map((x) => x.points)).toEqual([0, 80])
-    expect(projectedTotals([s('a', 120), s('a', 80, 'keep')])).toEqual({ a: 80, b: 0 })
+  it('com mais de duas pessoas não há regra: ninguém é cortado, nem quem escolheu retirar', () => {
+    // O print do dono: 50 e 5 em Ganha, 200 em Perde.
+    const print = [s('a', 50), s('a', 5), s('b', 200, 'withdraw')]
+    expect(trim(print).map((x) => x.points)).toEqual([50, 5, 200])
+    expect(projectedTotals(print)).toEqual({ a: 55, b: 200 })
+    // 2 pessoas com 100 em Ganha, 3 com 1.000 em Perde.
+    const many = [
+      s('a', 60, 'withdraw'),
+      s('a', 40),
+      s('b', 500, 'withdraw'),
+      s('b', 300),
+      s('b', 200, 'withdraw')
+    ]
+    expect(projectedTotals(many)).toEqual({ a: 100, b: 1000 })
+    // Duas pessoas do mesmo lado não são um 1 contra 1.
+    expect(projectedTotals([s('a', 120, 'withdraw'), s('a', 80)])).toEqual({ a: 200, b: 0 })
   })
 })
 
 describe('poolOf', () => {
   it('usa as apostas do servidor', () => {
-    expect(poolOf(palpite([s('a', 500), s('b', 100)]))).toEqual([s('a', 500), s('b', 100)])
+    expect(poolOf(palpite([s('a', 500, 'withdraw'), s('b', 100)]))).toEqual([
+      s('a', 500, 'withdraw'),
+      s('b', 100)
+    ])
   })
 
   it('servidor sem as apostas: uma por lado, sem corte (projeção = totais)', () => {
@@ -104,9 +133,14 @@ describe('poolOf', () => {
 
 describe('shownTotals', () => {
   it('aberto: os de uma trava agora; travado: os totais', () => {
-    const p = palpite([s('a', 500), s('b', 100)])
+    const p = palpite([s('a', 500, 'withdraw'), s('b', 100)])
     expect(shownTotals(p)).toEqual({ a: 100, b: 100 })
     expect(shownTotals({ ...p, status: 'locked' })).toEqual({ a: 500, b: 100 })
+  })
+
+  it('aberto com mais de duas pessoas: os totais', () => {
+    const p = palpite([s('a', 50), s('a', 5), s('b', 200, 'withdraw')])
+    expect(shownTotals(p)).toEqual({ a: 55, b: 200 })
   })
 })
 
@@ -119,82 +153,102 @@ describe('shares', () => {
 })
 
 describe('myOutlook: o que acontece com a pessoa (aberto: se travasse agora)', () => {
-  it('500 contra 100, retirar: arrisca 100 para ganhar 100, voltam 400', () => {
-    const p = palpite([s('a', 500), s('b', 100)], {
-      my: { option: 'a', points: 500, payout: 0, excess: 'withdraw' }
+  it('1 contra 1, 300 contra 50, o pesado: aceitando arrisca 300 para ganhar 50; retirando, 50', () => {
+    const p = palpite([s('a', 50), s('b', 300)], {
+      my: { option: 'b', points: 300, payout: 0, excess: 'keep' }
     })
-    expect(myOutlook(p, 'a', 0, 'withdraw')).toEqual({
-      staked: 500,
-      kept: 100,
-      returned: 400,
-      gain: 100,
-      loss: 100,
-      heavy: true,
-      otherEmpty: false
-    })
-    // Manter: arrisca 500 para ganhar os mesmos 100.
-    expect(myOutlook(p, 'a', 0, 'keep')).toMatchObject({
-      kept: 500,
-      returned: 0,
-      gain: 100,
-      loss: 500
-    })
-  })
-
-  it('o leve do 500 contra 100: arrisca 100 para ganhar 100 (ou 500 se o outro mantiver)', () => {
-    const mine = { option: 'b' as const, points: 100, payout: 0, excess: 'withdraw' as const }
-    expect(
-      myOutlook(palpite([s('a', 500), s('b', 100)], { my: mine }), 'b', 0, 'withdraw')
-    ).toMatchObject({
-      kept: 100,
-      gain: 100,
-      loss: 100,
-      heavy: false
-    })
-    expect(
-      myOutlook(palpite([s('a', 500, 'keep'), s('b', 100)], { my: mine }), 'b', 0, 'withdraw')
-    ).toMatchObject({ gain: 500, loss: 100 })
-  })
-
-  it('vários no lado pesado: quem mantém leva mais do bolo', () => {
-    const stakes = [s('a', 300, 'keep'), s('a', 200), s('b', 100)]
-    const p = palpite(stakes, { my: { option: 'a', points: 300, payout: 0, excess: 'keep' } })
-    // A = 300 + 40, bolo 440: 440 × 300 ÷ 340 = 388.
-    expect(myOutlook(p, 'a', 0, 'keep')).toMatchObject({ kept: 300, gain: 88, loss: 300 })
-    // Retirando: fica 60, A = 100, bolo 200: 200 × 60 ÷ 100 = 120.
-    expect(myOutlook(p, 'a', 0, 'withdraw')).toMatchObject({ kept: 60, returned: 240, gain: 60 })
-  })
-
-  it('pondo mais: a prévia usa o total novo e pode virar o lado pesado', () => {
-    const p = palpite([s('a', 100), s('b', 50)])
-    // Sem palpite ainda, 100 no b: b = 150 vira o pesado; fico com 66, o
-    // outro do b com 33; bolo 199: 199 × 66 ÷ 99 = 132.
-    expect(myOutlook(p, 'b', 100, 'withdraw')).toMatchObject({
-      staked: 100,
-      kept: 66,
-      returned: 34,
-      gain: 66,
-      heavy: true
-    })
-    // 50 no b: empata, nada volta; bolo 200, b = 100, fico com 50 de 100 → 100.
-    expect(myOutlook(p, 'b', 50, 'withdraw')).toMatchObject({
-      kept: 50,
+    expect(myOutlook(p, 'b', 0, 'keep')).toEqual({
+      staked: 300,
+      kept: 300,
       returned: 0,
       gain: 50,
-      heavy: false
+      loss: 300,
+      unbalanced: true,
+      otherEmpty: false
+    })
+    expect(myOutlook(p, 'b', 0, 'withdraw')).toMatchObject({
+      kept: 50,
+      returned: 250,
+      gain: 50,
+      loss: 50,
+      unbalanced: true
     })
   })
 
-  it('ninguém do outro lado: pontos só voltam', () => {
+  it('1 contra 1, o leve: leva os 300 se o outro aceitar, 50 se ele retirar', () => {
+    const mine = { option: 'a' as const, points: 50, payout: 0, excess: 'keep' as const }
+    expect(
+      myOutlook(palpite([s('a', 50), s('b', 300)], { my: mine }), 'a', 0, 'keep')
+    ).toMatchObject({ kept: 50, returned: 0, gain: 300, loss: 50, unbalanced: false })
+    expect(
+      myOutlook(palpite([s('a', 50), s('b', 300, 'withdraw')], { my: mine }), 'a', 0, 'keep')
+    ).toMatchObject({ gain: 50, loss: 50, unbalanced: false })
+  })
+
+  it('o print do dono, 55 contra 200 com três pessoas: quem pôs 50 leva a parte dele do bolo', () => {
+    const stakes = [s('a', 50), s('a', 5), s('b', 200, 'withdraw')]
+    const mine = palpite(stakes, { my: { option: 'a', points: 50, payout: 0, excess: 'keep' } })
+    // Bolo 255 × 50 ÷ 55 = 231: +181 (e não +50).
+    expect(myOutlook(mine, 'a', 0, 'keep')).toMatchObject({
+      kept: 50,
+      returned: 0,
+      gain: 181,
+      loss: 50,
+      unbalanced: false
+    })
+    // Pondo mais 50: 305 × 100 ÷ 105 = 290 → +190.
+    expect(myOutlook(mine, 'a', 50, 'keep')).toMatchObject({ staked: 100, kept: 100, gain: 190 })
+    // Quem está sozinho no lado pesado não escolhe nada e nada volta.
+    const other = palpite(stakes, {
+      my: { option: 'b', points: 200, payout: 0, excess: 'withdraw' }
+    })
+    expect(myOutlook(other, 'b', 0, 'withdraw')).toMatchObject({
+      kept: 200,
+      returned: 0,
+      gain: 55,
+      loss: 200,
+      unbalanced: false
+    })
+  })
+
+  it('vários acertando: cada um leva na proporção do que pôs (95 e 5 dividem 200)', () => {
+    const stakes = [s('a', 95), s('a', 5), s('b', 200)]
+    const big = palpite(stakes, { my: { option: 'a', points: 95, payout: 0 } })
+    const small = palpite(stakes, { my: { option: 'a', points: 5, payout: 0 } })
+    expect(myOutlook(big, 'a', 0, 'keep').gain).toBe(190)
+    expect(myOutlook(small, 'a', 0, 'keep').gain).toBe(10)
+  })
+
+  it('pondo mais: a prévia usa o total novo', () => {
+    // Terceira pessoa entrando: sem corte. b = 150, bolo 250 × 100 ÷ 150 = 166.
+    const three = palpite([s('a', 100), s('b', 50)])
+    expect(myOutlook(three, 'b', 100, 'keep')).toMatchObject({
+      staked: 100,
+      kept: 100,
+      returned: 0,
+      gain: 66,
+      unbalanced: false
+    })
+    // Segunda pessoa entrando com mais que a primeira: vira um 1 contra 1 desbalanceado.
+    const two = palpite([s('a', 100)])
+    expect(myOutlook(two, 'b', 300, 'keep')).toMatchObject({
+      staked: 300,
+      kept: 300,
+      gain: 100,
+      unbalanced: true
+    })
+    expect(myOutlook(two, 'b', 100, 'keep')).toMatchObject({ gain: 100, unbalanced: false })
+  })
+
+  it('ninguém do outro lado: nada volta na trava e não há o que ganhar', () => {
     const p = palpite([s('a', 120)], { my: { option: 'a', points: 120, payout: 0 } })
     expect(myOutlook(p, 'a', 0, 'withdraw')).toMatchObject({
-      kept: 0,
-      returned: 120,
+      kept: 120,
+      returned: 0,
       gain: 0,
-      loss: 0,
+      unbalanced: false,
       otherEmpty: true
     })
-    expect(myOutlook(p, 'a', 0, 'keep')).toMatchObject({ kept: 120, gain: 0, otherEmpty: true })
   })
 
   it('travado: o que o servidor diz que voltou e ficou, e o ganho sobre os totais', () => {
@@ -216,7 +270,7 @@ describe('myOutlook: o que acontece com a pessoa (aberto: se travasse agora)', (
       returned: 400,
       gain: 100,
       loss: 100,
-      heavy: false,
+      unbalanced: false,
       otherEmpty: false
     })
   })

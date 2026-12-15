@@ -1639,14 +1639,19 @@ presente a um amigo (seção "Créditos", ADR 0088).
 - **Prêmio:** quem acertou divide o bolo na proporção do que pôs, em pontos
   inteiros; o que sobra do arredondamento vai, ponto a ponto, para as maiores
   frações, e a soma paga é sempre o bolo inteiro.
-- **Excesso do lado mais pesado:** cada palpite leva a escolha "retirar o que
-  sobrar" (padrão; pedido sem escolha = retirar) ou "manter tudo", que muda
-  até os palpites fecharem (`POST /api/palpites/:id/excedente`). Na trava
-  (janela, à mão ou automática no LoL), na mesma transação: se o lado mais
-  pesado tem H pontos e o outro L, quem está no pesado e escolheu retirar
-  fica com `floor(pontos × L ÷ H)` e recebe o resto na hora (lançamento
-  `palpite_excedente`); quem mantém e o lado leve não mudam; quem fica com 0 sai com
-  tudo de volta. O prêmio é o de sempre sobre o que ficou.
+- **Excesso, só no 1 contra 1:** com mais de duas pessoas não há regra
+  nenhuma (a call se equilibra como quiser, sem aviso, e quem acerta divide o
+  bolo inteiro). Com exatamente duas pessoas, uma de cada lado, quem está no
+  lado mais pesado vê o aviso de palpite desbalanceado e escolhe "aceitar"
+  (padrão: sem escolha até os palpites fecharem, aceitou) ou "retirar o
+  excedente" (`POST /api/palpites/:id/excedente`, `keep` ou `withdraw`; a
+  escolha não vai junto do palpite). Na trava (janela, à mão ou automática no
+  LoL), na mesma transação: se o lado pesado tem H pontos, o outro L e a
+  pessoa escolheu retirar, ela fica com `floor(pontos × L ÷ H)` (ou seja, L) e
+  recebe o resto na hora (lançamento `palpite_excedente`); o lado leve não
+  muda. O prêmio é o de sempre sobre o que ficou. Fora do 1 contra 1 o
+  servidor recusa `withdraw` (403) e devolve `keep` como a escolha de todas
+  as apostas, para o app que ainda não atualizou não prometer pontos de volta.
 - **Cancelar depois da trava:** aberto, quem abriu, quem transmite ou quem
   modera cancela direto. Travado, só quem modera sem ter palpitado cancela
   direto; quem abriu, transmite ou palpitou pede (`POST .../cancelar`), e o

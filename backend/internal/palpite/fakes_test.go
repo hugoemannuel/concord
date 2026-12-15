@@ -242,10 +242,6 @@ func (f *fakeStore) Stake(_ context.Context, palpiteID, userID string, in StakeI
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	option, points := in.Option, in.Points
-	keep, valid := parseExcess(in.Excess)
-	if !valid {
-		return 0, ErrInvalid
-	}
 	p, ok := f.palpites[palpiteID]
 	if !ok {
 		return 0, ErrNotFound
@@ -267,10 +263,8 @@ func (f *fakeStore) Stake(_ context.Context, palpiteID, userID string, in StakeI
 	if f.bets[palpiteID] == nil {
 		f.bets[palpiteID] = map[string]Bet{}
 	}
-	next := Bet{UserID: userID, Option: option, Points: prev.Points + points, Keep: prev.Keep}
-	if keep != nil {
-		next.Keep = *keep
-	}
+	// Aposta nova nasce aceitando a diferença; aumentar não muda a escolha.
+	next := Bet{UserID: userID, Option: option, Points: prev.Points + points, Keep: prev.Keep || prev.Points == 0}
 	f.bets[palpiteID][userID] = next
 	return f.balances[userID], nil
 }

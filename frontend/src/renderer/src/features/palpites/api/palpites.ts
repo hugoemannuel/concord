@@ -18,8 +18,8 @@ export interface PalpiteAuto {
 }
 
 /**
- * O que fazer com o excesso se o lado da pessoa terminar com mais pontos que
- * o outro: retirar o que sobrar (padrão) ou manter tudo.
+ * A escolha de quem está no lado mais pesado de um 1 contra 1: aceitar a
+ * diferença (keep, o padrão) ou retirar o excedente (withdraw).
  */
 export type PalpiteExcess = 'withdraw' | 'keep'
 
@@ -161,14 +161,13 @@ export function openPalpite(callId: string, input: OpenInput): Promise<Palpite> 
   return post<Palpite>(`/calls/${id(callId)}/palpites`, input)
 }
 
-/** Sem `excess`: aposta nova retira; aumentar mantém a escolha que já estava. */
+/** A escolha do excesso não vai no palpite: nasce aceitando e só muda em setPalpiteExcess. */
 export function stakePalpite(
   palpiteId: string,
   option: PalpiteOption,
-  points: number,
-  excess?: PalpiteExcess
+  points: number
 ): Promise<Palpite> {
-  return post<Palpite>(`/palpites/${id(palpiteId)}/apostas`, { option, points, excess })
+  return post<Palpite>(`/palpites/${id(palpiteId)}/apostas`, { option, points })
 }
 
 /** Troca a escolha do excesso (só enquanto os palpites estão abertos). */

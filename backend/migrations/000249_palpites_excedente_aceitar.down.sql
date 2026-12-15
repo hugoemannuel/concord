@@ -1,0 +1,1 @@
+ALTER TABLE palpite_apostas ALTER COLUMN manter SET DEFAULT FALSE;

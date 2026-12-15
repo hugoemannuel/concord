@@ -274,6 +274,7 @@ func TestResolvePagaUmaVez(t *testing.T) {
 	p := e.open(t, "ana")
 	e.svc.Stake(ctx, p.ID, "bia", StakeInput{Option: OptionA, Points: 100})
 	e.svc.Stake(ctx, p.ID, "caio", StakeInput{Option: OptionB, Points: 300})
+	e.svc.SetExcess(ctx, p.ID, "caio", ExcessInput{Excess: ExcessWithdraw})
 	e.pub.take()
 
 	if _, err := e.svc.Resolve(ctx, p.ID, "ana", ResolveInput{Winner: "x"}); !errors.Is(err, ErrInvalid) {
@@ -284,8 +285,8 @@ func TestResolvePagaUmaVez(t *testing.T) {
 	if err != nil || got.Status != StatusResolved || got.Winner != OptionA {
 		t.Fatalf("resolve = %+v, %v", got, err)
 	}
-	// Resolver com o palpite aberto trava antes: caio (300 contra 100,
-	// retirar) recebe 200 de volta e fica com 100; o bolo é 200.
+	// Resolver com o palpite aberto trava antes: caio (1 contra 1, 300 contra
+	// 100, escolheu retirar) recebe 200 de volta e fica com 100; o bolo é 200.
 	evs := e.pub.take()
 	pts := eventsOf(evs, EventPoints)
 	if len(pts) != 2 || pts[0].room != "user:caio" || pts[0].payload["points"] != float64(900) ||

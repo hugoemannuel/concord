@@ -178,11 +178,11 @@ func TestSettleDB(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Millisecond)
 	sharer := newDBUser(t, db)
 
-	// Mantendo tudo (a trava não mexe): o bolo de antes do excedente.
+	// Sem escolha ninguém retira (a trava não mexe): o bolo inteiro.
 	stake := func(p Palpite, opt string, pts int) string {
 		u := newDBUser(t, db)
 		setPoints(t, db, u, int64(pts))
-		if _, err := repo.Stake(ctx, p.ID, u, StakeInput{Option: opt, Points: pts, Excess: ExcessKeep}, now); err != nil {
+		if _, err := repo.Stake(ctx, p.ID, u, StakeInput{Option: opt, Points: pts}, now); err != nil {
 			t.Fatal(err)
 		}
 		return u

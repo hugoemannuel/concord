@@ -17,7 +17,7 @@ import PalpiteStakeBar from './PalpiteStakeBar'
 
 export interface PalpiteActions {
   onCreate: () => void
-  onStake: (option: PalpiteOption, points: number, excess: PalpiteExcess) => void
+  onStake: (option: PalpiteOption, points: number) => void
   onExcess: (excess: PalpiteExcess) => void
   onAcceptCancel: () => void
   onRefuseCancel: () => void
@@ -42,17 +42,16 @@ export interface PanelBodyProps {
 
 const SOMEONE = (): string => 'Alguém'
 
-/** Aberto, com o palpite da pessoa no lado mais pesado (e alguém do outro lado). */
+/** Aberto, 1 contra 1, com o palpite da pessoa no lado mais pesado. */
 function needsExcessChoice(p: Palpite): boolean {
   if (p.status !== 'open' || !p.my) return false
-  const o = myOutlook(p, p.my.option, 0, p.my.excess ?? DEFAULT_EXCESS)
-  return o.heavy && !o.otherEmpty
+  return myOutlook(p, p.my.option, 0, p.my.excess ?? DEFAULT_EXCESS).unbalanced
 }
 
 /**
- * O palpite: pergunta e estado, as opções, o resumo do palpite da pessoa, a
- * escolha do excesso, os valores e, separado embaixo, o que quem abriu ou
- * transmite pode fazer.
+ * O palpite: pergunta e estado, as opções, o resumo do palpite da pessoa, o
+ * aviso do 1 contra 1 desbalanceado, os valores e, separado embaixo, o que
+ * quem abriu ou transmite pode fazer.
  */
 function PalpiteView({
   palpite,
@@ -94,7 +93,7 @@ function PalpiteView({
           points={points}
           excess={excess}
           busy={busy}
-          onStake={(n) => option && actions.onStake(option, n, excess)}
+          onStake={(n) => option && actions.onStake(option, n)}
         />
       )}
       {isActive(palpite) && (

@@ -13,7 +13,7 @@ interface Props {
   palpite: Palpite
   option: PalpiteOption | null
   points: PointsView
-  /** A escolha do excesso que vai com o palpite (a da pessoa, ou retirar). */
+  /** A escolha do excesso da pessoa (sem escolha, aceitar), para a prévia. */
   excess: PalpiteExcess
   busy: boolean
   onStake: (points: number) => void

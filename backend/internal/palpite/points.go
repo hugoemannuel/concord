@@ -37,14 +37,10 @@ func (r *Repository) GrantInitial(ctx context.Context, userID string) (bool, err
 
 // Stake põe in.Points na opção do palpite numa transação: trava o palpite,
 // exige aberto e no prazo, o mesmo lado de antes, pelo menos MinStake a
-// cada vez (sem teto: o limite é o saldo) e saldo que cubra. A escolha do
-// excesso vale se veio (sem ela, aposta nova retira e aumentar não muda a
-// escolha). Devolve o saldo novo, em centavos.
+// cada vez (sem teto: o limite é o saldo) e saldo que cubra. Aposta nova
+// nasce aceitando a diferença (manter); aumentar não muda a escolha, que só
+// troca no SetExcess. Devolve o saldo novo, em centavos.
 func (r *Repository) Stake(ctx context.Context, palpiteID, userID string, in StakeInput, now time.Time) (int64, error) {
-	keep, ok := parseExcess(in.Excess)
-	if !ok {
-		return 0, ErrInvalid
-	}
 	if uuid.Validate(palpiteID) != nil {
 		return 0, ErrNotFound
 	}
@@ -53,14 +49,14 @@ func (r *Repository) Stake(ctx context.Context, palpiteID, userID string, in Sta
 		return 0, err
 	}
 	defer tx.Rollback(ctx)
-	bal, err := r.stakeTx(ctx, tx, palpiteID, userID, in.Option, in.Points, keep, now)
+	bal, err := r.stakeTx(ctx, tx, palpiteID, userID, in.Option, in.Points, now)
 	if err != nil {
 		return 0, err
 	}
 	return bal, tx.Commit(ctx)
 }
 
-func (r *Repository) stakeTx(ctx context.Context, tx pgx.Tx, palpiteID, userID, option string, points int, keep *bool, now time.Time) (int64, error) {
+func (r *Repository) stakeTx(ctx context.Context, tx pgx.Tx, palpiteID, userID, option string, points int, now time.Time) (int64, error) {
 	question, err := lockOpen(ctx, tx, palpiteID, now)
 	if err != nil {
 		return 0, err
@@ -81,10 +77,9 @@ func (r *Repository) stakeTx(ctx context.Context, tx pgx.Tx, palpiteID, userID, 
 		return 0, ErrInsufficientPoints
 	}
 	_, err = tx.Exec(ctx, `
-		INSERT INTO palpite_apostas (palpite_id, user_id, opcao, pontos, manter) VALUES ($1, $2, $3, $4, COALESCE($5, FALSE))
-		ON CONFLICT (palpite_id, user_id) DO UPDATE SET pontos = palpite_apostas.pontos + EXCLUDED.pontos,
-			manter = COALESCE($5, palpite_apostas.manter)`,
-		palpiteID, userID, option, points, keep)
+		INSERT INTO palpite_apostas (palpite_id, user_id, opcao, pontos, manter) VALUES ($1, $2, $3, $4, TRUE)
+		ON CONFLICT (palpite_id, user_id) DO UPDATE SET pontos = palpite_apostas.pontos + EXCLUDED.pontos`,
+		palpiteID, userID, option, points)
 	return bal, err
 }
 

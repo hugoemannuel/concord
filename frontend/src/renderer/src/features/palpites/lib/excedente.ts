@@ -1,14 +1,17 @@
 /**
  * O excesso do lado mais pesado: a mesma conta do backend
- * (internal/palpite/excess.go). Quando os palpites travam, seja H o total do
- * lado com mais pontos e L o do outro; se H > L, quem está no lado pesado e
- * escolheu retirar fica com floor(pontos × L ÷ H) e recebe o resto de volta.
- * Quem mantém tudo e o lado leve não mudam. O prêmio é o de sempre (payout.go)
+ * (internal/palpite/excess.go). Só existe no 1 contra 1 (duas pessoas com
+ * pontos, uma de cada lado): quando os palpites travam, seja H o total do
+ * lado com mais pontos e L o do outro; se H > L, quem está no lado pesado
+ * aceita a diferença (o padrão) ou retira o que sobra, ficando com
+ * floor(pontos × L ÷ H) e recebendo o resto de volta. O lado leve não muda.
+ * Com mais gente não há regra nenhuma. O prêmio é o de sempre (payout.go)
  * sobre o que ficou. Puro.
  */
 import type { Palpite, PalpiteExcess, PalpiteOption, PoolStake } from '../api/palpites'
 
-export const DEFAULT_EXCESS: PalpiteExcess = 'withdraw'
+/** Sem escolha até os palpites fecharem, a pessoa aceitou a diferença. */
+export const DEFAULT_EXCESS: PalpiteExcess = 'keep'
 
 export interface Totals {
   a: number
@@ -42,8 +45,15 @@ export function totalsOf(stakes: readonly PoolStake[]): Totals {
   return t
 }
 
-/** As apostas como ficariam numa trava agora (mesma ordem). */
+/** 1 contra 1: duas pessoas com pontos, uma de cada lado. Só nele o excesso existe. */
+export function isDuel(stakes: readonly PoolStake[]): boolean {
+  const live = stakes.filter((x) => x.points > 0)
+  return live.length === 2 && live[0].option !== live[1].option
+}
+
+/** As apostas como ficariam numa trava agora (mesma ordem). Fora do 1 contra 1, como estão. */
 export function trim(stakes: readonly PoolStake[]): PoolStake[] {
+  if (!isDuel(stakes)) return [...stakes]
   const t = totalsOf(stakes)
   const { side, heavy, light } = heavierSide(t.a, t.b)
   return stakes.map((x) =>
@@ -98,8 +108,8 @@ export interface Outlook {
   gain: number
   /** Perda se não der (o que ficou no palpite). */
   loss: number
-  /** O lado dela é o mais pesado (a escolha do excesso muda algo). */
-  heavy: boolean
+  /** 1 contra 1 com o lado dela mais pesado: ela escolhe aceitar ou retirar o excedente. */
+  unbalanced: boolean
   /** Ninguém do outro lado. */
   otherEmpty: boolean
 }
@@ -136,7 +146,7 @@ function openOutlook(
     returned: staked - kept,
     gain: gainOf(totalsOf(after), option, kept),
     loss: kept,
-    heavy: staked > 0 && heavierSide(raw.a, raw.b).side === option,
+    unbalanced: staked > 0 && isDuel(all) && heavierSide(raw.a, raw.b).side === option,
     otherEmpty: raw[option === 'a' ? 'b' : 'a'] === 0
   }
 }
@@ -152,7 +162,7 @@ function lockedOutlook(p: Palpite, option: PalpiteOption): Outlook {
     returned,
     gain: gainOf(after, option, kept),
     loss: kept,
-    heavy: false,
+    unbalanced: false,
     otherEmpty: after[option === 'a' ? 'b' : 'a'] === 0
   }
 }
