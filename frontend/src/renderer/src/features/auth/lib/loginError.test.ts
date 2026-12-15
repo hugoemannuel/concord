@@ -7,6 +7,12 @@ function apiError(status: number, message: string): Error & { status: number } {
 }
 
 describe('loginErrorMessage', () => {
+  it('403 é a conta suspensa pelo time', () => {
+    expect(loginErrorMessage(apiError(403, 'conta suspensa'))).toBe(
+      'Esta conta está suspensa. Fale com o time da Salinha.'
+    )
+  })
+
   it('401 vira credenciais incorretas, seja qual for o texto do backend', () => {
     expect(loginErrorMessage(apiError(401, 'invalid credentials'))).toBe(
       'E-mail/usuário ou senha incorretos.'
