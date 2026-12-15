@@ -11,6 +11,7 @@ export type ThemeId =
   | 'sunset'
   | 'neon'
   | 'high-contrast'
+  | 'natal'
 
 /** Tema próprio da pessoa (features/appearance): data-theme="custom-<id>". */
 export type CustomThemeKey = `custom-${string}`
@@ -58,6 +59,12 @@ export const THEMES: readonly ThemeInfo[] = [
     id: 'high-contrast',
     label: 'Alto contraste',
     description: 'Preto e branco puros, bordas fortes.',
+    scheme: 'dark'
+  },
+  {
+    id: 'natal',
+    label: 'Natal',
+    description: 'Noite de inverno com neve, pisca-pisca e sons natalinos.',
     scheme: 'dark'
   }
 ]

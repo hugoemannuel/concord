@@ -1,0 +1,18 @@
+/* Tema de Natal (temporada, ADR 0098): o que vai além das cores do theme.css.
+   Importado só pelo app (main.css); o overlay de jogo fica só com as cores.
+   A arte de fundo foi gerada por IA (GPT Image 2.5) para a Salinha. */
+
+/* A arte atrás dos painéis translúcidos, sob um véu escuro: é o véu que
+   garante o contraste do texto em qualquer pedaço da arte
+   (features/seasonal/lib/natalBackdrop.test.ts). */
+[data-theme='natal'] {
+  --natal-veil: rgba(4, 12, 10, 0.55);
+  --app-image: linear-gradient(var(--natal-veil), var(--natal-veil)), url('./natal/fundo.webp');
+}
+
+/* O cartão do tema na Aparência mostra a arte atrás da miniatura. */
+.theme-preview[data-theme='natal'] {
+  background-image: var(--app-image);
+  background-position: center;
+  background-size: cover;
+}
