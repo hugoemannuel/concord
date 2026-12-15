@@ -4,9 +4,10 @@ import { useAccountSearch } from '../../hooks/envios/useAccountSearch'
 import { useComunicadoDraft } from '../../hooks/envios/useComunicadoDraft'
 import { useComunicadoOverview } from '../../hooks/envios/useComunicadoOverview'
 import { useComunicadoSend } from '../../hooks/envios/useComunicadoSend'
-import { buildInput, retryInput } from '../../lib/envios/comunicado'
+import { retryInput } from '../../lib/envios/comunicado'
+import { comunicadoTabView, confirmedInput, type PendingSend } from '../../lib/envios/comunicadoTab'
 import ComunicadoComposer from './ComunicadoComposer'
-import ComunicadoConfirmations, { type PendingSend } from './ComunicadoConfirmations'
+import ComunicadoConfirmations from './ComunicadoConfirmations'
 import ComunicadoHistory from './ComunicadoHistory'
 import SendStatus from './SendStatus'
 
@@ -20,13 +21,16 @@ function ComunicadosTab(): React.JSX.Element {
   const search = useAccountSearch()
   const sender = useComunicadoSend(draft.markTested, overview)
   const [pending, setPending] = useState<PendingSend | null>(null)
-  const accounts = overview.overview?.accounts ?? null
-  const sendingElsewhere = sender.busy === null && overview.progress !== null
+  const view = comunicadoTabView(overview.overview, overview.progress, sender, pending)
+  const { accounts } = view
 
   const confirm = (kind: PendingSend): void => {
     setPending(null)
-    if (kind === 'repeat' && sender.repeat) void sender.send(sender.repeat)
-    else void sender.send(buildInput(draft.draft, accounts ?? 0))
+    void sender.send(confirmedInput(kind, sender.repeat, draft.draft, accounts))
+  }
+  const cancel = (): void => {
+    setPending(null)
+    sender.dismissRepeat()
   }
 
   return (
@@ -43,7 +47,7 @@ function ComunicadosTab(): React.JSX.Element {
             search={search}
             accounts={accounts}
             busy={sender.busy}
-            sendingElsewhere={sendingElsewhere}
+            sendingElsewhere={view.sendingElsewhere}
             onTest={() => void sender.test(draft.draft.text)}
             onSend={() => setPending(draft.draft.audience)}
           />
@@ -60,17 +64,14 @@ function ComunicadosTab(): React.JSX.Element {
       </div>
       <section className="flex flex-col gap-4">
         <SectionHeader as="h2">Enviados</SectionHeader>
-        <ComunicadoHistory list={overview.overview?.history ?? null} sendingId={overview.progress?.id ?? null} />
+        <ComunicadoHistory list={view.history} sendingId={view.sendingId} />
       </section>
       <ComunicadoConfirmations
-        pending={sender.repeat ? 'repeat' : pending}
+        pending={view.pending}
         draft={draft.draft}
         accounts={accounts ?? 0}
         onConfirm={confirm}
-        onCancel={() => {
-          setPending(null)
-          sender.dismissRepeat()
-        }}
+        onCancel={cancel}
       />
     </div>
   )

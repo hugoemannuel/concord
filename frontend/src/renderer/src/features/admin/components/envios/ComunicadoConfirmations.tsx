@@ -1,7 +1,6 @@
 import { REPEAT_WINDOW_MINUTES, type ComunicadoDraft } from '../../lib/envios/comunicado'
+import type { PendingSend } from '../../lib/envios/comunicadoTab'
 import ConfirmSendModal from './ConfirmSendModal'
-
-export type PendingSend = 'all' | 'list' | 'repeat'
 
 interface ConfirmationsProps {
   pending: PendingSend | null
