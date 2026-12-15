@@ -35,7 +35,8 @@ type LiveMatch struct {
 
 // GameAccount: a conta de quem transmite, fixada no palpite quando ele abre
 // (Label é o que o painel mostra, "Mugis#BR1"). PUUID é o id da conta no
-// serviço do modo (o PUUID na Riot) e Platform, a plataforma da Riot. Trocar ou
+// serviço do modo (o PUUID na Riot, o account_id no Dota, o player_id na
+// FACEIT) e Platform, a plataforma da Riot (vazia nos outros). Trocar ou
 // apagar o vínculo depois não muda o palpite.
 type GameAccount struct {
 	Label    string
@@ -45,7 +46,8 @@ type GameAccount struct {
 
 // Resolver é quem sabe da conta de quem transmite, um por modo automático.
 // Além disso, cada um é um LiveResolver (partida ao vivo: riot.Service no
-// LoL, riot.TFT no TFT). Erro (serviço fora do ar, limite de taxa) só adia: o
+// LoL, riot.TFT no TFT) ou um HistoryResolver (histórico, auto_history.go:
+// Dota 2 e CS2). Erro (serviço fora do ar, limite de taxa) só adia: o
 // palpite espera e tenta de novo.
 type Resolver interface {
 	// Account: a conta vinculada agora e se a pessoa tem conta vinculada
@@ -69,8 +71,8 @@ func (p Palpite) riotAccount() GameAccount {
 }
 
 // prepareAuto: o modo automático precisa do Resolver dele e da conta
-// vinculada de quem transmite, que fica gravada no palpite; ao vivo,
-// procura a partida (prepareLive).
+// vinculada de quem transmite, que fica gravada no palpite. Por histórico,
+// só isso (prepareHistory); ao vivo, procura a partida (prepareLive).
 func (s *Service) prepareAuto(ctx context.Context, p Palpite, now time.Time) (Palpite, error) {
 	r := s.resolverFor(p.Mode)
 	if r == nil {
@@ -84,6 +86,9 @@ func (s *Service) prepareAuto(ctx context.Context, p Palpite, now time.Time) (Pa
 		return p, ErrAutoUnavailable
 	}
 	p.RiotLabel, p.RiotPUUID, p.RiotPlatform = acc.Label, acc.PUUID, acc.Platform
+	if p.Mode.History() {
+		return s.prepareHistory(r, p, acc)
+	}
 	live, ok := r.(LiveResolver)
 	if !ok {
 		return p, ErrAutoUnavailable
@@ -110,13 +115,16 @@ func prepareLive(ctx context.Context, r LiveResolver, p Palpite, acc GameAccount
 // não segura os outros palpites).
 const autoTimeout = 5 * time.Second
 
-// followAuto acompanha um palpite automático (pelo Resolver do modo). Ao
-// vivo: sem partida por 15 min ou sem
+// followAuto acompanha um palpite automático (pelo Resolver do modo). Por
+// histórico, followHistory. Ao vivo: sem partida por 15 min ou sem
 // resultado 3 h depois do início, cancela; senão, no máximo a cada 30 s,
 // procura a partida ou confere o resultado. Erro do Resolver (Riot fora do
 // ar, 429) só adia para a próxima conferência; limite de taxa com
 // Retry-After segura as consultas desse palpite até lá (waitIfLimited).
 func (s *Service) followAuto(ctx context.Context, p Palpite, now time.Time) error {
+	if p.Mode.History() {
+		return s.followHistory(ctx, p, now)
+	}
 	if autoExpired(p, now) || p.SharerID == "" {
 		return ignoreClosed(s.cancel(ctx, p))
 	}

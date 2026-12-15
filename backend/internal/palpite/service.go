@@ -164,7 +164,8 @@ func (s *Service) view(ctx context.Context, id, userID string) (Palpite, error) 
 func (s *Service) resolverFor(m Mode) Resolver { return s.resolvers[m] }
 
 // withAuto preenche Auto nos modos automáticos: esperando a partida, em
-// jogo ou terminada.
+// jogo ou terminada. Por histórico não há "em jogo": aguarda até encerrar
+// (o app antigo mostra como esperando).
 func withAuto(p Palpite) Palpite {
 	if !p.Mode.Automatic() {
 		p.Auto = nil
@@ -172,10 +173,10 @@ func withAuto(p Palpite) Palpite {
 	}
 	state := AutoInGame
 	switch {
-	case p.RiotMatch == "" && p.Active():
-		state = AutoWaiting
 	case !p.Active():
 		state = AutoFinished
+	case p.RiotMatch == "" || p.Mode.History():
+		state = AutoWaiting
 	}
 	p.Auto = &Auto{RiotID: p.RiotLabel, State: state}
 	return p
