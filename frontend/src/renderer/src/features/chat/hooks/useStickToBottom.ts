@@ -2,8 +2,10 @@ import { useEffect, useLayoutEffect, useRef } from 'react'
 import { bottomScrollPlan } from '../lib/scrollAnchor'
 import {
   applyBottomScroll,
-  isNearBottom,
+  nextStickState,
   resizeTargets,
+  scrollToBottomWithFallback,
+  SETTLE_MS,
   shouldFollowGrowth
 } from '../lib/stickToBottom'
 
@@ -15,7 +17,7 @@ import {
  *
  * `stickToBottom` é do ChatPane (quem envia mensagem ou sai do fim o ajusta);
  * aqui ele é lido e atualizado a cada scroll. Devolve os refs da lista
- * (scroller, conteúdo e a marca do fim) e o onScroll.
+ * (scroller, conteúdo e a marca do fim), o onScroll e `snapToBottom`.
  */
 export function useStickToBottom({
   room,
@@ -33,6 +35,8 @@ export function useStickToBottom({
   contentRef: React.RefObject<HTMLDivElement | null>
   bottomRef: React.RefObject<HTMLDivElement | null>
   onScroll: (el: HTMLElement) => void
+  /** Leva a lista até a última mensagem e reativa o grude + acompanhamento de altura. */
+  snapToBottom: (behavior?: ScrollBehavior) => void
 } {
   const scrollRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
@@ -40,6 +44,8 @@ export function useStickToBottom({
   const positionedRoom = useRef<string | null>(null)
   const lastCount = useRef(0)
   const settleUntil = useRef(0)
+  const descendingRef = useRef(false)
+  const lastScrollTop = useRef(0)
 
   useLayoutEffect(() => {
     const plan = bottomScrollPlan({
@@ -57,7 +63,7 @@ export function useStickToBottom({
     if (settle !== null) settleUntil.current = settle
   }, [room, loading, total, stickRef])
 
-  // Conteúdo que cresce logo após abrir (imagens): mantém o fim à vista.
+  // Conteúdo que cresce logo após abrir ou voltar ao presente (imagens): mantém o fim à vista.
   useEffect(() => {
     const targets = resizeTargets(scrollRef.current, contentRef.current)
     if (!targets) return
@@ -71,8 +77,31 @@ export function useStickToBottom({
   }, [loading, room, stickRef])
 
   const onScroll = (el: HTMLElement): void => {
-    stickRef.current = isNearBottom(el)
+    const next = nextStickState(
+      { stick: stickRef.current, descending: descendingRef.current },
+      el,
+      lastScrollTop.current
+    )
+    lastScrollTop.current = el.scrollTop
+    stickRef.current = next.stick
+    descendingRef.current = next.descending
   }
 
-  return { scrollRef, contentRef, bottomRef, onScroll }
+  const snapToBottom = (behavior: ScrollBehavior = 'auto'): void => {
+    const el = scrollRef.current
+    if (!el) return
+    stickRef.current = true
+    descendingRef.current = behavior === 'smooth'
+    settleUntil.current = Date.now() + SETTLE_MS
+    scrollToBottomWithFallback(
+      el,
+      behavior,
+      () => stickRef.current,
+      () => {
+        descendingRef.current = false
+      }
+    )
+  }
+
+  return { scrollRef, contentRef, bottomRef, onScroll, snapToBottom }
 }

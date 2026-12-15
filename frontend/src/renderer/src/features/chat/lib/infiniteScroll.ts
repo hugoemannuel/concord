@@ -5,6 +5,8 @@
 
 /** Folga acima da área visível: a página antiga começa a vir antes de chegar no topo. */
 export const TOP_PRELOAD_MARGIN = '600px 0px 0px 0px'
+/** Folga abaixo da área visível: a página posterior começa a vir antes do fim da janela histórica. */
+export const BOTTOM_PRELOAD_MARGIN = '0px 0px 600px 0px'
 
 /** Algum aviso do observer diz que o sentinela do topo está à vista (com a folga). */
 export function reachedTop(entries: ReadonlyArray<{ isIntersecting: boolean }>): boolean {

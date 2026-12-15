@@ -25,10 +25,10 @@ function withoutRoom(rooms: ReadonlySet<string>, room: string): ReadonlySet<stri
 }
 
 /**
- * Páginas antigas da conversa (loadOlder e o pulo até uma mensagem antiga):
- * a antiga primeira mensagem (e sua posição no conteúdo) fica no mesmo lugar
- * da tela quando a página antiga entra em cima dela. As seguintes vão junto,
- * de reserva, caso ela seja apagada durante a espera.
+ * Páginas antigas da conversa (scroll infinito para cima): a antiga primeira
+ * mensagem (e sua posição no conteúdo) fica no mesmo lugar da tela quando a
+ * página antiga entra em cima dela. As seguintes vão junto, de reserva, caso
+ * ela seja apagada durante a espera.
  */
 export function useOlderMessages({
   room,
@@ -45,8 +45,8 @@ export function useOlderMessages({
   /** Esta sala está carregando páginas antigas. */
   loadingOlder: boolean
   loadOlder: () => Promise<void>
-  /** Carrega até a mensagem aparecer; true = está na lista. */
-  loadOlderUntil: (messageId: string) => Promise<boolean>
+  /** Cancela qualquer âncora pendente (ex.: ao pular para mensagem ou voltar ao fim). */
+  cancelAnchor: () => void
 } {
   const loadOlderPage = useChatStore((s) => s.loadOlder)
   // Por sala: o ServerView reaproveita o ChatPane entre canais, e o
@@ -98,6 +98,10 @@ export function useOlderMessages({
     }
   }
 
+  const cancelAnchor = (): void => {
+    anchorRef.current = null
+  }
+
   const loadOlder = async (): Promise<void> => {
     if (inFlight.current.has(room)) return
     const startedRoom = room
@@ -114,15 +118,5 @@ export function useOlderMessages({
     })
   }
 
-  const loadOlderUntil = (messageId: string): Promise<boolean> => {
-    const startedRoom = room
-    const anchor = captureAnchor(startedRoom)
-    if (anchor) anchorRef.current = anchor
-    onLeaveBottom()
-    return tracked(startedRoom, () =>
-      useChatStore.getState().loadOlderUntil(startedRoom, messageId)
-    )
-  }
-
-  return { loadingOlder, loadOlder, loadOlderUntil }
+  return { loadingOlder, loadOlder, cancelAnchor }
 }

@@ -27,12 +27,13 @@ import {
   type ChatPermissions
 } from '../lib/chatPermissions'
 import { actionErrorMessage } from '../../servers/lib/permissionErrors'
-import { JUMP_HIGHLIGHT_MS } from '../lib/scrollAnchor'
 import { useStickToBottom } from '../hooks/useStickToBottom'
 import { useJumpToPresent } from '../hooks/useJumpToPresent'
 import JumpToPresentButton from './JumpToPresentButton'
 import { useOlderMessages } from '../hooks/useOlderMessages'
 import { useInfiniteScrollOlder } from '../hooks/useInfiniteScrollOlder'
+import { useInfiniteScrollNewer } from '../hooks/useInfiniteScrollNewer'
+import { useMessageJump } from '../hooks/useMessageJump'
 import { useAutoFocusComposer } from '../hooks/useAutoFocusComposer'
 import OlderMessagesLoader from './OlderMessagesLoader'
 import PinnedMessageBar from './PinnedMessageBar'
@@ -45,9 +46,10 @@ import {
 import { useRoomMessages } from '../hooks/useRoomMessages'
 import { useHideExpired } from '../../disappearing/hooks/useHideExpired'
 import { useChannelPins } from '../hooks/useChannelPins'
-import { useJumpRequests } from '../hooks/useJumpRequests'
 import { useReactToMessage } from '../hooks/useReactToMessage'
 import { composerDisabledReason, inRoom, messageAuthorName } from '../lib/chatPaneView'
+import { useChatWindowStore } from '../store/chatWindowStore'
+import { loadNewerInRoom } from '../store/chatRoomNavigation'
 
 const NO_MENTIONABLE: Mentionable[] = []
 
@@ -104,9 +106,6 @@ function ChatPane({
 
   const [replyState, setReplyState] = useState<ReplyState | null>(null)
   const replyingTo = inRoom(replyState, room, 'message')
-  const [highlightedId, setHighlightedId] = useState<string | null>(null)
-  const highlightTimer = useRef<number | undefined>(undefined)
-  useEffect(() => () => window.clearTimeout(highlightTimer.current), [])
   const inputRef = useRef<HTMLTextAreaElement>(null)
   useAutoFocusComposer({ room, inputRef, canSend: !disabledReason })
   const { drafts, addFiles: addDraftFiles, remove: removeAttachment } = useAttachmentDraft(
@@ -139,16 +138,24 @@ function ChatPane({
   const labels = useMentionLabels(mentionable, messages, nicknames)
 
   const ephemeralCount = useMusicStore((s) => s.ephemeral.length)
+  const detached = useChatWindowStore((s) => Boolean(s.detachedByRoom[room]))
+  const detachedMissedCount = useChatWindowStore((s) => s.missedByRoom[room] ?? 0)
   // As pendentes ("enviando…") contam: a própria mensagem aparece embaixo.
   const total = messages.length + ephemeralCount + pendingCount
   const stickToBottom = useRef(true)
-  const { scrollRef, contentRef, bottomRef, onScroll } = useStickToBottom({
+  const { scrollRef, contentRef, bottomRef, onScroll, snapToBottom } = useStickToBottom({
     room,
     loading,
     total,
     stickToBottom
   })
-  const jump = useJumpToPresent({ room, messages, selfId: meId })
+  const jump = useJumpToPresent({
+    room,
+    messages,
+    selfId: meId,
+    detached,
+    detachedMissedCount
+  })
 
   useEffect(() => {
     stickToBottom.current = true
@@ -158,13 +165,14 @@ function ChatPane({
     }
   }, [room, openRoom])
 
-  const { loadingOlder, loadOlder, loadOlderUntil } = useOlderMessages({
+  const leaveBottom = (): void => {
+    stickToBottom.current = false
+  }
+  const { loadingOlder, loadOlder, cancelAnchor } = useOlderMessages({
     room,
     messages,
     scrollRef,
-    onLeaveBottom: () => {
-      stickToBottom.current = false
-    }
+    onLeaveBottom: leaveBottom
   })
   const olderSentinelRef = useInfiniteScrollOlder({
     scrollRef,
@@ -172,6 +180,13 @@ function ChatPane({
     loading,
     resetKey: `${room}:${messages[0]?.id}`,
     onReachTop: () => void loadOlder()
+  })
+  const newerSentinelRef = useInfiniteScrollNewer({
+    scrollRef,
+    detached,
+    loading,
+    resetKey: `${room}:${messages.at(-1)?.id}`,
+    onReachBottom: () => loadNewerInRoom(room)
   })
 
   const followBottom = (): void => {
@@ -206,56 +221,15 @@ function ChatPane({
     requestAnimationFrame(() => inputRef.current?.focus())
   }
 
-  const showMessage = (el: HTMLElement, messageId: string): void => {
-    stickToBottom.current = false
-    el.scrollIntoView({ behavior: 'smooth', block: 'center' })
-    // Zera antes: pular de novo para a mesma mensagem reinicia o pulso.
-    window.clearTimeout(highlightTimer.current)
-    setHighlightedId(null)
-    requestAnimationFrame(() => setHighlightedId(messageId))
-    highlightTimer.current = window.setTimeout(() => {
-      setHighlightedId((current) => (current === messageId ? null : current))
-    }, JUMP_HIGHLIGHT_MS + 100)
-  }
-
-  // Mensagem fora da tela (resposta antiga, resultado da busca): carrega as
-  // páginas antigas até ela, com a mesma âncora do scroll infinito (a tela
-  // não pula enquanto carrega), e então rola até ela.
-  const shownMessage = (messageId: string): HTMLElement | null => {
-    const node = document.getElementById(`msg-${messageId}`)
-    return node && scrollRef.current?.contains(node) ? node : null
-  }
-
-  const handleJumpToMessage = async (messageId: string): Promise<void> => {
-    const el = shownMessage(messageId)
-    if (el) {
-      showMessage(el, messageId)
-      return
-    }
-    const startedRoom = room
-    const found = await loadOlderUntil(messageId)
-    if (roomRef.current === startedRoom) showAfterLoading(messageId, found)
-  }
-
-  const showAfterLoading = (messageId: string, found: boolean): void => {
-    if (!found) {
-      showToast.info('Não encontrei essa mensagem: ela pode ter sido apagada ou ser antiga demais.')
-      return
-    }
-    // Espera o React desenhar a página que chegou.
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => {
-        const node = shownMessage(messageId)
-        if (node) showMessage(node, messageId)
-      })
-    )
-  }
-
-  // Busca e evento concord:jump-to-message: pula quando a sala já carregou.
-  useJumpRequests({
+  const { highlightedId, handleJumpToMessage, handleReturnToPresent } = useMessageJump({
     room,
+    roomRef,
     loading,
-    onJump: (messageId) => void handleJumpToMessage(messageId)
+    scrollRef,
+    onLeaveBottom: leaveBottom,
+    cancelOlderAnchor: cancelAnchor,
+    clearJumpState: jump.clearJumpState,
+    snapToBottom
   })
 
   const { channelId, pins } = useChannelPins(room)
@@ -319,6 +293,7 @@ function ChatPane({
                 handlers={rowHandlers}
               />
             ))}
+            {detached && <div ref={newerSentinelRef} aria-hidden="true" className="h-1 shrink-0" />}
             <MessageListTail room={room} serverId={serverId} bottomRef={bottomRef} />
           </div>
         </RoomLoadingGate>
@@ -328,7 +303,7 @@ function ChatPane({
         <JumpToPresentButton
           visible={jump.visible}
           newCount={jump.newCount}
-          onClick={() => jump.jumpToPresent(scrollRef.current)}
+          onClick={() => void handleReturnToPresent()}
         />
         <ChatComposer
           room={room}

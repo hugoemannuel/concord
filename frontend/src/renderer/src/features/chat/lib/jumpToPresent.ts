@@ -113,12 +113,29 @@ export function advanceRoomJump(
   return next === current && prev.room === room ? prev : { room, jump: next }
 }
 
-/** Longe do fim, ou com mensagem nova esperando embaixo (mesmo perto do limiar). */
-export function showJump(far: boolean, newCount: number): boolean {
-  return far || newCount > 0
+/**
+ * Longe do fim, em modo janela histórica (desconectado do presente) ou com
+ * mensagem nova esperando embaixo.
+ */
+export function showJump(far: boolean, newCount: number, detached = false): boolean {
+  return detached || far || newCount > 0
+}
+
+/**
+ * Contagem exibida no selo: em modo histórico vale o que chegou ao vivo pelo
+ * WS enquanto a lista olhava o passado; conectado, o que chegou abaixo.
+ */
+export function jumpBadgeCount(
+  inListNewCount: number,
+  detached: boolean,
+  detachedMissedCount: number
+): number {
+  return detached ? detachedMissedCount : inListNewCount
 }
 
 const MAX_BADGE = 99
+/** Acima desta distância (em telas), voltar ao fim salta direto sem animar. */
+const SMOOTH_PRESENT_SCREENS = 3
 
 /** Selo do botão: vazio sem novas, o número, ou 99+. */
 export function newCountText(count: number): string {
@@ -134,7 +151,13 @@ export function jumpLabel(count: number): string {
   return `${base}, ${count} ${count === 1 ? 'nova' : 'novas'}`
 }
 
-/** Rolagem do clique: suave, ou direta com prefers-reduced-motion. */
-export function jumpScrollBehavior(reducedMotion: boolean): ScrollBehavior {
-  return reducedMotion ? 'auto' : 'smooth'
+/** Rolagem do clique: suave quando perto; direta com movimento reduzido ou distância longa. */
+export function jumpScrollBehavior(
+  reducedMotion: boolean,
+  distance = 0,
+  clientHeight = 0
+): ScrollBehavior {
+  if (reducedMotion) return 'auto'
+  if (clientHeight > 0 && distance > clientHeight * SMOOTH_PRESENT_SCREENS) return 'auto'
+  return 'smooth'
 }
