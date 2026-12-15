@@ -27,9 +27,11 @@
 /* O que abre por cima do conteúdo (gaveta de membros no celular, busca, painel
    de voz em tela cheia) não pode ser translúcido: o texto de trás apareceria
    por baixo do texto da frente. Ali os painéis ficam opacos. Vale para todo
-   elemento posicionado que usa uma cor de painel, então serve também para as
-   sobreposições que ainda vão ser criadas. */
-[data-theme='natal'] :is(.fixed, .absolute, .animate-drawer-in):is(.bg-primary, .bg-secondary, .bg-tertiary, .bg-members):not(.settings-shell) {
+   elemento que cobre a tela ou uma faixa dela (fixo, ou absoluto de ponta a
+   ponta) com uma cor de painel, então serve também para as sobreposições que
+   ainda vão ser criadas. Um `.absolute` solto (enfeite pequeno dentro de um
+   cartão) fica de fora. */
+[data-theme='natal'] :is(.fixed, .absolute.inset-0, .absolute.inset-y-0, .absolute.inset-x-0, .animate-drawer-in):is(.bg-primary, .bg-secondary, .bg-tertiary, .bg-members):not(.settings-shell) {
   --bg-tertiary: #08140f;
   --bg-secondary: #0b1a15;
   --bg-primary: #0a1713;
@@ -76,8 +78,9 @@
   --natal-snow: #ffffff;
 }
 
-/* Pisca-pisca: o fio, o soquete e as lâmpadas, que acendem e apagam em quatro
-   turnos (uma cor de cada vez fica mais fraca). */
+/* Pisca-pisca: o fio com os soquetes e uma camada por cor. Cada cor pisca
+   inteira, em turnos: só a opacidade de quatro camadas anima, então a animação
+   fica no compositor (e o brilho de cada camada é pintado uma vez). */
 .natal-wire {
   fill: none;
   stroke: var(--natal-wire);
@@ -89,32 +92,37 @@
   fill: var(--natal-wire);
 }
 
-.natal-bulb {
+.natal-bulbs {
+  filter: drop-shadow(0 0 4px var(--natal-bulb));
   animation: natal-twinkle 3.6s ease-in-out infinite;
+  will-change: opacity;
 }
 
-.natal-bulb-0 {
-  fill: var(--natal-bulb-0);
-  filter: drop-shadow(0 0 4px var(--natal-bulb-0));
+.natal-bulb {
+  fill: var(--natal-bulb);
 }
 
-.natal-bulb-1 {
-  fill: var(--natal-bulb-1);
-  filter: drop-shadow(0 0 4px var(--natal-bulb-1));
+.natal-bulbs-0 {
+  --natal-bulb: var(--natal-bulb-0);
 }
 
-.natal-bulb-2 {
-  fill: var(--natal-bulb-2);
-  filter: drop-shadow(0 0 4px var(--natal-bulb-2));
+.natal-bulbs-1 {
+  --natal-bulb: var(--natal-bulb-1);
+  animation-delay: -0.9s;
 }
 
-.natal-bulb-3 {
-  fill: var(--natal-bulb-3);
-  filter: drop-shadow(0 0 4px var(--natal-bulb-3));
+.natal-bulbs-2 {
+  --natal-bulb: var(--natal-bulb-2);
+  animation-delay: -1.8s;
 }
 
-/* Fica parada a maior parte do tempo (aceso ou fraco): o navegador só repinta
-   nas duas viradas curtas de cada ciclo. */
+.natal-bulbs-3 {
+  --natal-bulb: var(--natal-bulb-3);
+  animation-delay: -2.7s;
+}
+
+/* Fica parada a maior parte do tempo (acesa ou fraca), com duas viradas curtas
+   por ciclo. */
 @keyframes natal-twinkle {
   0%,
   42% {
@@ -162,7 +170,7 @@
 
 /* Janela em segundo plano: tudo parado. */
 .natal-snow[data-paused] .natal-flake,
-.natal-lights[data-paused] .natal-bulb {
+.natal-lights[data-paused] .natal-bulbs {
   animation-play-state: paused;
 }
 
@@ -185,7 +193,7 @@
     display: none;
   }
 
-  .natal-bulb {
+  .natal-bulbs {
     animation: none;
   }
 }

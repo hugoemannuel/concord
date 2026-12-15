@@ -49,17 +49,24 @@ Opção 2, (b) e (ii), na pasta nova `features/seasonal`.
   Aparência mostra "Natal" marcado, mas a escolha salva fica numa variável à parte e nunca é
   regravada. A camada desliga no "Desabilitar" do modal, ao escolher qualquer tema na
   Aparência ou no "Voltar para o meu tema"; passou 6 de janeiro, some sozinha (conferido
-  também quando a janela volta ao foco). Escolher "Natal" à mão é uma escolha normal.
+  também quando a janela volta ao foco). Na temporada, escolher "Natal" na Aparência religa
+  a camada em vez de gravar a escolha: quem desabilitou e mudou de ideia não perde o tema de
+  antes, e o Natal continua saindo sozinho. Fora da temporada é uma escolha normal.
+- **Quem fica de fora da ativação automática**: quem escolheu "Alto contraste" ou pede mais
+  contraste ao sistema (`prefers-contrast: more`), porque o Natal é translúcido sobre uma
+  arte. Podem escolher "Natal" à mão, como escolha normal.
 - **Tema `natal`**: tokens em `assets/theme.css`; a arte, os enfeites e as exceções em
   `assets/themeNatal.css` (só no app; o overlay de jogo fica com as cores). Painéis
   translúcidos sobre a arte, sem o desfoque de vidro (apagava a arte no chat). O
   `natalBackdrop.test.ts` mede o contraste AA sobre o pedaço mais claro da arte
   (`assets/natal/fundo.json`, amarrado ao sha256 do arquivo) e exige que pelo menos 30% dela
-  chegue ao chat. Tudo que abre por cima do conteúdo (gavetas, busca, tela cheia) e o modo
-  "reduzir transparência" usam painéis opacos.
+  chegue ao chat. Tudo que cobre o conteúdo (gavetas, busca, tela cheia) e o modo "reduzir
+  transparência" usam painéis opacos.
 - **Enfeites** (`seasonal/components`): neve (pode desligar), pisca-pisca no topo e gorro
   na marca. Só `transform` e `opacity`, sem clique, parados com "reduzir movimento" e com a
-  janela em segundo plano.
+  janela em segundo plano. O pisca-pisca são cinco camadas (o fio e uma por cor) que se
+  repetem na largura toda e piscam inteiras. O visitante de uma call não tem a Aparência
+  para desligar a neve, então fica sem ela.
 - **Sons**: `SoundPack` ganhou `clips` (carregadores de data URL). O pacote `natal` traz 18
   clipes MP3 (~150 KB no total) que entram como `?inline` e carregam sob demanda, porque
   `fetch` de arquivo local não funciona em `file://`. Com o tema em vigor e "Sons de Natal"
@@ -81,7 +88,8 @@ Opção 2, (b) e (ii), na pasta nova `features/seasonal`.
 - A edição é de 2026. Outro ano pede janela, chave e id de anúncio novos (e aí vale
   generalizar a camada para outras datas).
 - O contraste sobre a arte vale para aquele arquivo: trocar a arte sem medir de novo quebra
-  o teste do sha256.
+  o teste do sha256. O pico é medido em blocos de 8 px; as luzes da vila (uns 3 px) passam
+  dele e ficam de fora de propósito, porque não cobrem uma letra.
 - Os clipes foram conferidos por medição (duração, parciais, volume), não de ouvido: quem
   montou não ouve áudio. Som que desagradar se troca substituindo o MP3 do evento.
 - App Android fica de fora: não tem troca de tema.

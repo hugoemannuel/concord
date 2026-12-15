@@ -85,7 +85,8 @@ describe('tema Natal: painéis por cima do conteúdo', () => {
     const body = new RegExp(`${selector.source}[^{]*\\{([^}]*)\\}`).exec(decor)?.[1] ?? ''
     return Object.fromEntries([...body.matchAll(/--([\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]))
   }
-  const overlays = block(/\[data-theme='natal'\] :is\(\.fixed, \.absolute, \.animate-drawer-in\)/)
+  const OVERLAYS = /\[data-theme='natal'\] :is\(\.fixed, \.absolute\.inset-0, \.absolute\.inset-y-0, \.absolute\.inset-x-0, \.animate-drawer-in\)/
+  const overlays = block(OVERLAYS)
   const reduced = block(/@media \(prefers-reduced-transparency: reduce\) \{\s*\[data-theme='natal'\]/)
 
   it.each([
@@ -101,6 +102,12 @@ describe('tema Natal: painéis por cima do conteúdo', () => {
         expect(ratio, `--${text} em --${panel}: ${ratio.toFixed(2)}`).toBeGreaterThanOrEqual(AA_TEXT)
       }
     }
+  })
+
+  it('a regra vale para o que cobre o conteúdo, não para qualquer enfeite posicionado', () => {
+    // Um `.absolute` solto (as bolinhas da nota no cartão de perfil) fica com a cor do próprio cartão.
+    expect(decor).toMatch(OVERLAYS)
+    expect(decor).not.toMatch(/:is\(\.fixed, \.absolute,/)
   })
 
   it('as Configurações ficam de fora da regra geral: têm a própria arte de fundo, opaca', () => {
