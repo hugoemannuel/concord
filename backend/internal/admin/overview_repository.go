@@ -4,12 +4,19 @@ import (
 	"context"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
+// rowQuerier: o pool ou uma transação (o teste conta dentro de uma, isolado
+// do que os outros testes gravam no mesmo banco).
+type rowQuerier interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}
+
 // OverviewRepository: as contagens da visão geral, numa ida ao banco.
 type OverviewRepository struct {
-	db *pgxpool.Pool
+	db rowQuerier
 }
 
 func NewOverviewRepository(db *pgxpool.Pool) *OverviewRepository {

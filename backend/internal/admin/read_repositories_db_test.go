@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 )
 
 func TestDBBuscaDeContas(t *testing.T) {
@@ -116,34 +117,61 @@ func TestDBServidores(t *testing.T) {
 func TestDBContagensDaVisaoGeral(t *testing.T) {
 	db := openTestDB(t)
 	ctx := context.Background()
-	repo := NewOverviewRepository(db)
+	// Numa transação REPEATABLE READ: as contagens são do banco inteiro, e os
+	// outros pacotes de teste criam e apagam contas ao mesmo tempo. Aqui só
+	// conta o que este teste gravou; no fim, rollback.
+	tx, err := db.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback(ctx)
+	repo := &OverviewRepository{db: tx}
 	now := time.Now()
 	before, err := repo.Counts(ctx, now)
 	if err != nil {
 		t.Fatal(err)
 	}
-	autor := insertUser(t, db, "cnt")
-	srv := uuid.NewString()
-	ch := uuid.NewString()
-	exec(t, db, `INSERT INTO servers (id, name, owner_id) VALUES ($1, 'c', $2)`, srv, autor)
-	exec(t, db, `INSERT INTO channels (id, server_id, name, created_by) VALUES ($1, $2, 'c', $3)`, ch, srv, autor)
-	exec(t, db, `INSERT INTO messages (id, channel_id, author_id, content) VALUES ($1, $2, $3, 'oi')`, uuid.NewString(), ch, autor)
-	exec(t, db, `INSERT INTO messages (id, channel_id, author_id, content, created_at) VALUES ($1, $2, $3, 'velha', NOW() - interval '2 days')`, uuid.NewString(), ch, autor)
+	run := func(sql string, args ...any) {
+		t.Helper()
+		if _, err := tx.Exec(ctx, sql, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	id := func() string { return uuid.NewString() }
+	autor, antiga, suspensa, bot, srv, ch := id(), id(), id(), id(), id(), id()
+	const newUser = `INSERT INTO users (id, username, display_name, email, password_hash) VALUES ($1, $2::text, $2::text, $2::text || '@ex.com', 'x')`
+	run(newUser, autor, "cnt"+autor[:8])
+	run(newUser, antiga, "cnt"+antiga[:8])
+	run(`UPDATE users SET created_at = NOW() - interval '3 days', email_verified_at = NOW() WHERE id = $1`, antiga)
+	run(newUser, suspensa, "cnt"+suspensa[:8])
+	run(`UPDATE users SET created_at = NOW() - interval '30 days', suspended_at = NOW() WHERE id = $1`, suspensa)
+	run(newUser, bot, "cnt"+bot[:8])
+	run(`UPDATE users SET is_bot = true WHERE id = $1`, bot)
+	run(`INSERT INTO servers (id, name, owner_id) VALUES ($1, 'c', $2)`, srv, autor)
+	run(`INSERT INTO channels (id, server_id, name, created_by) VALUES ($1, $2, 'c', $3)`, ch, srv, autor)
+	run(`INSERT INTO messages (id, channel_id, author_id, content) VALUES ($1, $2, $3, 'oi')`, id(), ch, autor)
+	run(`INSERT INTO messages (id, channel_id, author_id, content, created_at) VALUES ($1, $2, $3, 'velha', NOW() - interval '2 days')`, id(), ch, autor)
 
-	after, err := repo.Counts(ctx, time.Now())
+	after, err := repo.Counts(ctx, now)
 	if err != nil {
 		t.Fatal(err)
 	}
-	// "Pelo menos": outros pacotes de teste criam contas no mesmo banco ao mesmo tempo.
-	if after.Accounts.Total < before.Accounts.Total+1 || after.Accounts.New24h < before.Accounts.New24h+1 ||
-		after.Accounts.Unverified < before.Accounts.Unverified+1 || after.Accounts.New7d < after.Accounts.New24h {
-		t.Fatalf("contas: antes %+v, depois %+v", before.Accounts, after.Accounts)
+	// Bot não conta; a de 3 dias entra só nos 7 dias; a de 30 dias, só no total.
+	gotAccounts := AccountCounts{
+		Total:      after.Accounts.Total - before.Accounts.Total,
+		New24h:     after.Accounts.New24h - before.Accounts.New24h,
+		New7d:      after.Accounts.New7d - before.Accounts.New7d,
+		Unverified: after.Accounts.Unverified - before.Accounts.Unverified,
+		Suspended:  after.Accounts.Suspended - before.Accounts.Suspended,
 	}
-	if after.Servers.Total < before.Servers.Total+1 {
-		t.Fatalf("servidores: antes %+v, depois %+v", before.Servers, after.Servers)
+	if want := (AccountCounts{Total: 3, New24h: 1, New7d: 2, Unverified: 2, Suspended: 1}); gotAccounts != want {
+		t.Fatalf("contas a mais = %+v, quer %+v", gotAccounts, want)
+	}
+	if got := after.Servers.Total - before.Servers.Total; got != 1 {
+		t.Fatalf("servidores a mais = %d, quer 1", got)
 	}
 	// A mensagem de 2 dias atrás fica fora da janela de 24 h.
-	if got := after.Messages24h - before.Messages24h; got < 1 {
-		t.Fatalf("mensagens em 24 h: antes %d, depois %d", before.Messages24h, after.Messages24h)
+	if got := after.Messages24h - before.Messages24h; got != 1 {
+		t.Fatalf("mensagens em 24 h a mais = %d, quer 1", got)
 	}
 }
