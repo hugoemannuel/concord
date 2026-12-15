@@ -5,7 +5,7 @@
 @import './theme.css';
 /* Camadas decorativas dos temas: bolhas do fundo animado. */
 @import './themeDecor.css';
-/* Tema de Natal: a arte de fundo e os enfeites (temporada, ADR 0098). */
+/* Tema de Natal: a arte de fundo e os enfeites (temporada, ADR 0101). */
 @import './themeNatal.css';
 /* Fontes que um tema próprio pode escolher (só baixa a que estiver em uso). */
 @import './themeFonts.css';

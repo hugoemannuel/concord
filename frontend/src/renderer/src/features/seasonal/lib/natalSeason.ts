@@ -1,4 +1,4 @@
-// Temporada de Natal 2026 (ADR 0098): o tema "Natal" entra por cima da escolha
+// Temporada de Natal 2026 (ADR 0101): o tema "Natal" entra por cima da escolha
 // de tema da pessoa, sem regravá-la. Aqui ficam a janela de datas, o que a
 // pessoa ligou ou desligou neste aparelho e a pergunta "a camada vale agora?".
 // Sem DOM: quem aplica o tema é o settings/store/themeStore.

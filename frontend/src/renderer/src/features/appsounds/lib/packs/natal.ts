@@ -2,7 +2,7 @@ import { SOUND_EVENTS, type SoundEvent } from '../events'
 import type { ClipLoader, SoundPack } from './types'
 import { bell, midi, seq } from './voices'
 
-// Natal (temporada, ADR 0098): o único pacote com clipes gravados. As notas de
+// Natal (temporada, ADR 0101): o único pacote com clipes gravados. As notas de
 // sino, celesta e guizos foram geradas no ElevenLabs e montadas em lá maior, no
 // mesmo volume percebido do pacote padrão (assets/natal/sons). As notas
 // sintetizadas abaixo repetem os mesmos desenhos e ficam de reserva: tocam se o

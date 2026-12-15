@@ -528,7 +528,7 @@
   --decor-opacity: 0;
 }
 
-/* Natal (temporada, ADR 0098): noite de inverno verde-pinheiro, com vermelho e
+/* Natal (temporada, ADR 0101): noite de inverno verde-pinheiro, com vermelho e
    dourado. Os painéis são translúcidos sobre a arte de fundo, que fica sob um
    véu (assets/themeNatal.css); o natalBackdrop.test.ts mede o contraste sobre o
    pedaço mais claro da arte. O perigo é vermelho-alaranjado para não se confundir

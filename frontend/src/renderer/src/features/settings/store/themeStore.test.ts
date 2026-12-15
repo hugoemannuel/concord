@@ -191,7 +191,7 @@ describe('themeStore', () => {
 })
 
 // A temporada de Natal entra por cima da escolha salva (features/seasonal, ADR
-// 0098): o tema em vigor vira "natal", mas o concord:theme nunca é regravado por
+// 0101): o tema em vigor vira "natal", mas o concord:theme nunca é regravado por
 // causa dela. Sem relógio (o padrão dos testes) a camada não existe.
 describe('themeStore com a camada de Natal', () => {
   const NATAL_KEY = 'salinha.natal.2026'

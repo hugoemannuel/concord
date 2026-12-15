@@ -22,7 +22,7 @@ export function syncWithAccount(userId: string | undefined, previous: string | u
 export function startAppSounds(): () => void {
   setSoundHandler(
     createAppSoundHandler({
-      // Tema de Natal: quem está no pacote padrão ouve os sons natalinos (ADR 0098).
+      // Tema de Natal: quem está no pacote padrão ouve os sons natalinos (ADR 0101).
       read: () => {
         const { settings, custom } = useAppSoundsStore.getState()
         return { settings: withNatalPack(settings, natalSoundsOn()), custom }

@@ -24,7 +24,7 @@ import {
 // data-theme do <html>, que o assets/theme.css lê (e o <style> dos temas
 // próprios, ver features/appearance). data-scheme diz se ele é claro ou escuro.
 //
-// Na temporada de Natal (features/seasonal, ADR 0098) o tema em vigor é "natal"
+// Na temporada de Natal (features/seasonal, ADR 0101) o tema em vigor é "natal"
 // por cima da escolha salva, que nunca é regravada por causa disso: desligar a
 // camada devolve exatamente o tema que a pessoa usava.
 

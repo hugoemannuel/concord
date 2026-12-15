@@ -17,7 +17,7 @@ import type { Announcement } from './types'
  *
  * O do tema de Natal vem primeiro de propósito: o tema já chega ligado, e a
  * pessoa precisa saber disso (e poder desabilitar) antes de qualquer outra
- * novidade (ADR 0098).
+ * novidade (ADR 0101).
  */
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   { id: NATAL_ANNOUNCEMENT_ID, Content: NatalAnnouncement, available: (ctx) => ctx.natalOn === true },
