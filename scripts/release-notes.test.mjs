@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { buildRelease, extractCloses, parseMergedPrs, syncAction } from './release-notes.mjs'
+import { buildRelease, extractCloses, parseMergedPrs, syncAction, syncTokens, tryTokens } from './release-notes.mjs'
 
 const pr = (number, title, body = '') => ({ number, title, body, url: `https://github.com/o/r/pull/${number}` })
 
@@ -109,6 +109,55 @@ test('syncAction: com PR de release já aberto, atualiza o mesmo', () => {
   assert.deepEqual(syncAction(3, 471), { action: 'update', number: 471 })
 })
 
+test('syncTokens: o RELEASE_PR_TOKEN vem antes do token do job', () => {
+  assert.deepEqual(syncTokens({ RELEASE_PR_TOKEN: 'pat', GH_TOKEN: 'job' }), ['pat', 'job'])
+})
+
+test('syncTokens: sem o secret (ou vazio) fica só o token do job', () => {
+  assert.deepEqual(syncTokens({ GH_TOKEN: 'job' }), ['job'])
+  assert.deepEqual(syncTokens({ RELEASE_PR_TOKEN: '', GH_TOKEN: 'job' }), ['job'])
+  assert.deepEqual(syncTokens({ RELEASE_PR_TOKEN: 'job', GH_TOKEN: 'job' }), ['job'])
+})
+
+test('syncTokens: sem token nenhum usa o login do gh (rodando na mão)', () => {
+  assert.deepEqual(syncTokens({}), [undefined])
+})
+
+test('tryTokens: o primeiro token que funciona resolve, sem aviso', () => {
+  const used = []
+  const warnings = []
+  tryTokens(['pat', 'job'], (token) => used.push(token), (w) => warnings.push(w))
+  assert.deepEqual(used, ['pat'])
+  assert.deepEqual(warnings, [])
+})
+
+// Regressão: o RELEASE_PR_TOKEN venceu (401 Bad credentials) e o workflow
+// passou semanas sem abrir o PR de release. Agora cai no token do job e avisa.
+test('tryTokens: token vencido cai no próximo e avisa para renovar o secret', () => {
+  const used = []
+  const warnings = []
+  const run = (token) => {
+    used.push(token)
+    if (token === 'pat') throw Object.assign(new Error('Command failed: gh pr view'), { stderr: 'HTTP 401: Bad credentials\nTry authenticating' })
+  }
+  tryTokens(['pat', 'job'], run, (w) => warnings.push(w))
+  assert.deepEqual(used, ['pat', 'job'])
+  assert.equal(warnings.length, 1)
+  assert.match(warnings[0], /RELEASE_PR_TOKEN/)
+  assert.match(warnings[0], /HTTP 401: Bad credentials/)
+  assert.doesNotMatch(warnings[0], /\n/)
+})
+
+test('tryTokens: se nenhum token funciona, o erro do último sobe', () => {
+  const run = (token) => {
+    throw new Error(`falhou com ${token}`)
+  }
+  assert.throws(() => tryTokens(['pat', 'job'], run, () => {}), /falhou com job/)
+  const warnings = []
+  assert.throws(() => tryTokens(['job'], run, (w) => warnings.push(w)), /falhou com job/)
+  assert.deepEqual(warnings, [])
+})
+
 const workflow = readFileSync(new URL('../.github/workflows/release-pr.yml', import.meta.url), 'utf8')
 
 test('release-pr.yml roda a cada push na develop e é serializado', () => {
@@ -116,10 +165,12 @@ test('release-pr.yml roda a cada push na develop e é serializado', () => {
   assert.match(workflow, /concurrency:\n {2}group: release-pr\n {2}cancel-in-progress: false/)
 })
 
-test('release-pr.yml: histórico completo, permissão de PR e token por env', () => {
+test('release-pr.yml: histórico completo, permissão de PR e os dois tokens por env', () => {
   assert.match(workflow, /fetch-depth: 0/)
   assert.match(workflow, /pull-requests: write/)
-  assert.match(workflow, /GH_TOKEN: \$\{\{ secrets\.RELEASE_PR_TOKEN \|\| github\.token \}\}/)
+  // Os dois vão separados: o script tenta o secret e, se ele venceu, cai no do job.
+  assert.match(workflow, /RELEASE_PR_TOKEN: \$\{\{ secrets\.RELEASE_PR_TOKEN \}\}/)
+  assert.match(workflow, /GH_TOKEN: \$\{\{ github\.token \}\}/)
   const run = /^\s+run: (.+)$/m.exec(workflow)?.[1] ?? ''
   assert.equal(run, 'node scripts/release-notes.mjs --sync')
   assert.doesNotMatch(run, /\$\{\{/)
