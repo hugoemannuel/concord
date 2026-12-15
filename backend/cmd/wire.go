@@ -174,7 +174,7 @@ func wire(ctx context.Context, db *pgxpool.Pool) *app {
 	a.wireAdmin()
 	a.wireReports()
 	a.wireCreditos()
-	// Palpites por pontos; o modo LoL só com a Riot ligada.
-	a.wirePalpites(a.wireRiot())
+	// Palpites por pontos; os modos automáticos com as contas de jogo ligadas.
+	a.wirePalpites(a.wireJogos())
 	return a
 }

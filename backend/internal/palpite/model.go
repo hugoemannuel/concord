@@ -1,7 +1,8 @@
 // Package palpite: quem assiste a live de um amigo numa call palpita com
 // pontos em uma de duas opções. O resultado é marcado à mão por quem abriu
-// ou por quem transmite, ou vem sozinho da Riot no League of Legends
-// (interface Resolver, auto.go). Os pontos são os comprados (R$ 1 = 1
+// ou por quem transmite, ou vem sozinho: da Riot no League of Legends e no
+// Teamfight Tactics, com a partida ao vivo (auto.go), e do histórico do
+// jogador no Dota 2 e no CS2 (auto_history.go); um Resolver por modo. Os pontos são os comprados (R$ 1 = 1
 // ponto), no razão único dos créditos, que o palpite só vê pela Wallet
 // (wallet.go): pontos não se sacam e não se vendem. ADR 0081, 0086 e 0088;
 // spec em
@@ -23,13 +24,25 @@ const (
 	StatusCancelled Status = "cancelled"
 )
 
-// Mode: manual (quem abriu ou transmite marca) ou lol (Riot).
+// Mode: manual (quem abriu ou transmite marca) ou automático: pela Riot,
+// com a partida ao vivo (lol, tft), ou pelo histórico do jogador, depois que
+// a partida termina (dota, cs2; ADR 0104).
 type Mode string
 
 const (
 	ModeManual Mode = "manual"
 	ModeLoL    Mode = "lol"
+	ModeTFT    Mode = "tft"
+	ModeDota   Mode = "dota"
+	ModeCS2    Mode = "cs2"
 )
+
+// Automatic: o resultado vem sozinho de um Resolver (Options.Resolvers).
+func (m Mode) Automatic() bool { return m == ModeLoL || m == ModeTFT || m.History() }
+
+// History: o resultado vem do histórico do jogador (HistoryResolver), sem
+// partida ao vivo.
+func (m Mode) History() bool { return m == ModeDota || m == ModeCS2 }
 
 // As duas opções de um palpite.
 const (
@@ -62,15 +75,22 @@ const (
 	LiveGrace = 30 * time.Minute
 	// RecentWindow: encerrados que ainda aparecem na lista da call.
 	RecentWindow = 5 * time.Minute
-	// Modo LoL: partida com mais que isso de jogo é recusada; os palpites
-	// fecham nesse segundo do jogo.
+	// Modos automáticos (LoL e TFT): partida com mais que isso de jogo é
+	// recusada; os palpites fecham nesse segundo do jogo.
 	MaxGameAge = 300 * time.Second
 	// LoL: espera a partida começar por até isso.
 	MatchWait = 15 * time.Minute
 	// LoL: confere partida e resultado a cada AutoEvery.
 	AutoEvery = 30 * time.Second
 	// LoL: desiste do resultado depois disso desde o início da partida.
+	// Por histórico: sem partida até MatchWait + AutoGiveUp depois de abrir,
+	// cancela.
 	AutoGiveUp = 3 * time.Hour
+	// Por histórico (Dota 2, CS2): a primeira consulta só depois disso desde
+	// a abertura (antes, nenhuma partida terminou; poupa a cota do serviço)
+	// e as outras no máximo a cada HistoryEvery.
+	HistoryFirstCheck = 10 * time.Minute
+	HistoryEvery      = 60 * time.Second
 )
 
 // Por que uma conta não pode palpitar (blocked).
@@ -108,13 +128,15 @@ type NotEligibleError struct{ Reason string }
 func (e *NotEligibleError) Error() string        { return ErrNotEligible.Error() + ": " + e.Reason }
 func (e *NotEligibleError) Is(target error) bool { return target == ErrNotEligible }
 
-// Auto: de onde vem o resultado automático (só no modo lol).
+// Auto: de onde vem o resultado automático (só nos modos automáticos).
+// RiotID é a conta mostrada (o nome do campo ficou do LoL).
 type Auto struct {
 	RiotID string `json:"riot_id"`
 	State  string `json:"state"`
 }
 
-// Estados de Auto.State.
+// Estados de Auto.State. No modo por histórico não há in_game: aguarda até
+// encerrar.
 const (
 	AutoWaiting  = "waiting"
 	AutoInGame   = "in_game"
@@ -177,9 +199,10 @@ type Palpite struct {
 	LockedAt    *time.Time `json:"-"`
 	SettledAt   *time.Time `json:"-"`
 	LiveEndedAt *time.Time `json:"-"`
-	// Modo lol: a conta fixada quando o palpite abriu (a mostrada no painel,
-	// o PUUID e a plataforma), a partida (Ref do Resolver) e quando ela
-	// começou.
+	// Modos automáticos: a conta fixada quando o palpite abriu (a mostrada no
+	// painel, o id da conta e a plataforma; GameAccount), a partida (Ref do
+	// Resolver) e quando ela começou. Os nomes ficaram do LoL; no Dota e no
+	// CS2 as mesmas colunas guardam a conta e a partida (ADR 0104).
 	RiotLabel    string     `json:"-"`
 	RiotPUUID    string     `json:"-"`
 	RiotPlatform string     `json:"-"`

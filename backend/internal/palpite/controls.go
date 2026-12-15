@@ -33,11 +33,14 @@ func forbiddenIfIneligible(err error) error {
 	return err
 }
 
-// mayCancel: quem modera a call sempre; quem abriu ou transmite (controls)
-// no manual e, no LoL, só enquanto a partida não foi achada (depois, quem
-// joga veria a derrota e cancelaria).
+// mayCancel (aberto): quem modera a call sempre; quem abriu ou transmite
+// (controls) no manual e, no LoL e no TFT, só enquanto a partida não foi
+// achada (depois, quem joga veria a derrota e cancelaria). Por histórico a
+// partida só é achada no fim; o que segura quem joga é a trava: travado,
+// só quem modera cancela direto e o resto pede ao outro lado
+// (cancel_actions.go).
 func (s *Service) mayCancel(ctx context.Context, p Palpite, userID string) error {
-	if p.Mode != ModeLoL || p.RiotMatch == "" {
+	if !p.Mode.Automatic() || p.RiotMatch == "" {
 		err := s.controls(ctx, p, userID)
 		if !errors.Is(err, ErrForbidden) {
 			return err

@@ -11,9 +11,15 @@ import { usePalpitesStore } from './palpitesStore'
 
 beforeEach(() => {
   usePalpitesStore.getState().reset()
-  vi.mocked(fetchPalpites)
-    .mockReset()
-    .mockResolvedValue({ enabled: true, palpites: [], lol_sharers: [], can_moderate: false })
+  vi.mocked(fetchPalpites).mockReset().mockResolvedValue({
+    enabled: true,
+    palpites: [],
+    lol_sharers: [],
+    tft_sharers: [],
+    dota_sharers: [],
+    cs2_sharers: [],
+    can_moderate: false
+  })
 })
 
 describe('followCall', () => {

@@ -185,6 +185,39 @@ describe('PalpitePanelBody', () => {
     expect(inGame).not.toContain('Aguardando a partida')
   })
 
+  it('automático no TFT: a conta com (TFT) e sem marcar resultado', () => {
+    const tft = { mode: 'tft' as const, auto: { riot_id: 'Mugis#BR1', state: 'in_game' as const } }
+    const html = render({ myId: 'ana' }, tft)
+    expect(html).toContain('Resultado automático pela conta Mugis#BR1 (TFT)')
+    expect(html).not.toContain('(LoL)')
+    expect(html).not.toContain('Marcar resultado')
+    expect(html).not.toContain('>Cancelar<')
+  })
+
+  it('automático no Dota 2: aguarda o resultado (não o começo) e mostra as regras', () => {
+    const dota = {
+      mode: 'dota' as const,
+      auto: { riot_id: 'Tenacious', state: 'waiting' as const }
+    }
+    const html = render({ myId: 'ana' }, { ...dota, status: 'locked' })
+    expect(html).toContain('Resultado automático pela conta Tenacious (Dota 2)')
+    expect(html).toContain('Aguardando o fim da partida…')
+    expect(html).not.toContain('Aguardando a partida começar')
+    expect(html).toContain('A partida precisa começar em até 15 min')
+    expect(html).not.toContain('Marcar resultado')
+    const done = render(
+      {},
+      {
+        ...dota,
+        status: 'resolved',
+        winner: 'a',
+        auto: { riot_id: 'Tenacious', state: 'finished' }
+      }
+    )
+    expect(done).not.toContain('Aguardando')
+    expect(done).not.toContain('15 min')
+  })
+
   it('quem abriu ou transmite vê travar, marcar resultado e cancelar', () => {
     for (const myId of ['ana', 'mugis']) {
       const html = render({ myId })

@@ -971,7 +971,16 @@ Para ligar, em **Settings → Secrets and variables → Actions**:
   - `RIOT_API_KEY` (opcional): chave da API da Riot, que liga o resultado
     automático dos palpites no LoL (seção [Palpites e Riot](#palpites-e-riot)).
     O deploy grava a linha no `.env` da VPS quando vem preenchida.
+  - `RIOT_TFT_API_KEY` (opcional): chave da Riot com acesso ao TFT, que liga
+    o resultado automático no TFT (só junto da `RIOT_API_KEY`; mesma seção).
+    O deploy grava a linha no `.env` da VPS quando vem preenchida.
+  - `OPENDOTA_API_KEY` (opcional): chave do plano pago da OpenDota (palpites
+    no Dota 2; sem ela, o plano grátis) e `FACEIT_API_KEY` (opcional): chave
+    da FACEIT Data API, que liga o resultado automático no CS2 (mesma seção).
+    O deploy grava cada uma no `.env` da VPS quando vem preenchida.
 - **Variables:**
+  - `OPENDOTA_LIGADO` (opcional): `1` liga o Dota 2 (que nasce desligado e não
+    pede chave); `0` desliga. O deploy grava a linha no `.env` da VPS;
   - `DEPLOY_ENABLED=true`;
   - `VPS_HOST=root@<ip>`;
   - `PUBLIC_URL=https://<endereço>`;
@@ -1675,7 +1684,7 @@ Na VPS: `psql "$DATABASE_URL" -c "..."` com o SQL acima.
 Palpites por pontos nas lives (`internal/palpite`, ADR 0081 e 0086): quem
 está na call palpita em uma de duas opções sobre a live de alguém; o resultado
 é marcado por quem abriu ou por quem transmite, ou vem da Riot no League of
-Legends (`internal/riot`). **Os pontos são os comprados** (seção "Créditos"
+Legends ou no Teamfight Tactics (`internal/riot`). **Os pontos são os comprados** (seção "Créditos"
 acima: um saldo só). O palpite move o saldo pela interface `palpite.Wallet`,
 que o `creditos` implementa (`cmd/wire_palpites.go`); o pacote do palpite não
 importa pagamento nenhum. **Pontos não valem dinheiro**: não se sacam e não se
@@ -1733,9 +1742,10 @@ presente a um amigo (seção "Créditos", ADR 0088).
   lado, cancela na hora; uma recusa encerra o pedido e outro só sai depois
   de 2 min. Os cancelamentos automáticos (6 h sem resultado, 30 min depois
   da live, partida anulada ou que não aparece) não mudam.
-- **Sem chave nenhuma** o palpite manual funciona; o modo LoL some e a seção
-  "Contas de jogo" fica escondida (`GET /api/riot/conta` responde
-  `enabled:false`).
+- **Sem chave nenhuma** o palpite manual funciona; os modos LoL, TFT, Dota 2
+  e CS2 somem (`GET /api/riot/conta`, `GET /api/dota/conta` e
+  `GET /api/cs2/conta` respondem `enabled:false`) e a seção "Contas de jogo"
+  fica escondida. O Dota 2 não pede chave: liga com `OPENDOTA_LIGADO=1`.
 - **Prévia do time (`PREVIA_DO_TIME`):** com `palpites` na lista (variable do
   GitHub de mesmo nome, que o deploy grava no `.env` da VPS; separada por
   vírgula, sem espaço), só os ids de `TECH_TEAM_USER_IDS` veem os palpites e
@@ -1761,9 +1771,75 @@ presente a um amigo (seção "Créditos", ADR 0088).
 4. Copie a chave para `RIOT_API_KEY` no `.env` (ou no secret do GitHub de
    mesmo nome) e reinicie o backend.
 
+**Chave do TFT (`RIOT_TFT_API_KEY`, ADR 0103)**
+
+O Teamfight Tactics é um produto à parte no portal da Riot: a chave precisa
+ter acesso aos endpoints do TFT (sem acesso, a Riot responde 403 e o palpite
+TFT nunca acha a partida). Copie a chave para `RIOT_TFT_API_KEY` (ou o secret
+do GitHub de mesmo nome) e reinicie o backend.
+
+- Só vale **junto da `RIOT_API_KEY`**: vincular a conta segue na chave do
+  LoL. Sem a do LoL, o TFT fica desligado (o backend avisa no log).
+- **Pode ser a mesma chave** do LoL, se ela tiver acesso aos dois jogos: o
+  TFT usa o PUUID gravado e o mesmo limitador.
+- **Chaves diferentes:** o PUUID é cifrado por chave, então, ao abrir cada
+  palpite TFT, o servidor pega o PUUID da chave do TFT no account-v1 pelo
+  Riot ID gravado. Quem trocou de Riot ID depois de vincular precisa vincular
+  de novo (senão o modo TFT fica indisponível para a live).
+- **Resultado:** 1º a 4º lugar é a primeira opção; 5º a 8º, a segunda (também
+  no Double Up). A conta fora da partida anula. Só as filas normal (1090),
+  ranqueada (1100) e Double Up (1160); PvE e personalizada recusam.
+- A lista da call manda `tft_sharers` (quem transmite com conta vinculada,
+  com o TFT ligado) ao lado de `lol_sharers`.
+- O contrato dos endpoints do TFT (spectator-tft-v5 e tft-match-v1) foi
+  seguido pela documentação da Riot e testado só contra servidor falso: falta
+  conferir com uma chave que tenha acesso ao TFT.
+
+**Dota 2 e CS2: resultado pelo histórico (ADR 0104)**
+
+Dota 2 e CS2 não têm API de partida ao vivo para um jogador qualquer. Nesses
+modos o servidor só fica sabendo da partida **depois que ela acaba**, lendo o
+histórico do jogador num serviço de terceiros, e confere então se o palpite
+foi justo. Nada roda na máquina de quem joga (sem GSI, sem login da Steam).
+
+- **Ao abrir:** precisa da conta vinculada de quem transmite (gravada no
+  palpite, como no LoL); os palpites fecham como no manual (fim da janela ou
+  trava à mão). Não existe "fecha no 5º minuto": a partida não é vista.
+- **Depois:** o tick consulta o histórico a partir de 10 min depois de abrir,
+  no máximo a cada 60 s, procurando a primeira partida terminada que começou
+  até 5 min antes de abrir. Achou: começou mais de 15 min depois de abrir,
+  ou os palpites ficaram abertos depois do 5º minuto dela, ou ela terminou
+  com os palpites ainda abertos, ou a partida não vale (fila, conta fora) →
+  cancela e devolve tudo; senão vitória é a
+  primeira opção e derrota a segunda. Nenhuma partida até 3 h 15 min depois
+  de abrir → cancela. Serviço fora do ar ou 429 só adiam.
+- **Cancelar:** aberto, quem abriu ou transmite cancela direto; travado, só
+  quem modera (sem ter palpitado) cancela direto e o resto pede ao outro lado
+  (a mesma regra dos outros modos).
+- **Dota 2 (`internal/dota`, OpenDota):** nasce desligado
+  (`GET /api/dota/conta` responde `enabled:false`); `OPENDOTA_LIGADO=1` liga
+  o modo e a conta do Dota, no plano grátis da OpenDota (60 pedidos por
+  minuto, 3.000 por dia, sem chave). `OPENDOTA_API_KEY` usa o plano pago
+  (parâmetro `api_key`). A pessoa informa o
+  Friend ID do Dota ou o SteamID64 em "Contas de jogo"; o servidor confere na
+  OpenDota e guarda o `account_id` e o nome (`dota_contas`). Só valem as
+  filas normal (`lobby_type` 0) e ranqueada (7); o resto anula. **O jogador
+  precisa ligar "Expor dados públicos de partida" no Dota**: sem isso as
+  partidas não aparecem e o palpite cancela pelo prazo. A partida aparece na
+  OpenDota de 1 a 5 min depois do fim. A lista da call manda `dota_sharers`.
+- **CS2 (`internal/cs2`, FACEIT):** só com `FACEIT_API_KEY` (chave
+  server-side do App Studio em <https://developers.faceit.com>). A pessoa
+  informa o nickname da FACEIT; o servidor guarda o `player_id`
+  (`cs2_contas`). **Só valem partidas jogadas na FACEIT**: o matchmaking da
+  Valve (Premier, Competitivo) não tem API com o horário de início. A lista
+  da call manda `cs2_sharers`. O contrato foi seguido pelo swagger oficial e
+  testado só contra servidor falso: falta conferir com uma chave de verdade
+  (unidade de `started_at`, valores de `results.winner`) e ler os termos de
+  uso da FACEIT antes de ligar em produção.
+
 O servidor só faz leituras: conta pelo Riot ID (account-v1, rota regional da
-plataforma escolhida), partida em andamento (spectator-v5) e resultado
-(match-v5). Um 429 da Riot faz o cliente esperar o `Retry-After` sem pedir
+plataforma escolhida), partida em andamento (spectator-v5; no TFT,
+spectator-tft-v5) e resultado (match-v5; no TFT, tft-match-v1). Um 429 da Riot faz o cliente esperar o `Retry-After` sem pedir
 nada; o palpite só adia a conferência (a cada 30 s). Mostra só o resultado de
 quem transmite: nada sobre outros jogadores e nenhum ranking de acertos
 (política da Riot).

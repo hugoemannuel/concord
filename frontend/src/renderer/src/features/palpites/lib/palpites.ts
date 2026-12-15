@@ -3,6 +3,7 @@
  * ganho líquido ficam em excedente.ts). Puro.
  */
 import type {
+  AutoMode,
   MyBet,
   OpenInput,
   Palpite,
@@ -107,11 +108,12 @@ export interface PalpiteForm {
 
 /**
  * O pedido de abrir palpite a partir do formulário: o erro (problem) ou os
- * textos limpos. Sem o modo LoL disponível, vai manual.
+ * textos limpos. Modo automático que não está disponível (autoModes) vai
+ * manual.
  */
 export function palpiteFromForm(
   f: PalpiteForm,
-  lolAvailable: boolean
+  available: readonly AutoMode[]
 ): { problem: string; input: null } | { problem: null; input: Omit<OpenInput, 'sharer_id'> } {
   const problem = validQuestion(f.question, f.a, f.b)
   if (problem) return { problem, input: null }
@@ -121,7 +123,7 @@ export function palpiteFromForm(
       question: cleanText(f.question),
       option_a: cleanText(f.a),
       option_b: cleanText(f.b),
-      mode: lolAvailable ? f.mode : 'manual',
+      mode: f.mode !== 'manual' && available.includes(f.mode) ? f.mode : 'manual',
       window_seconds: f.windowSeconds
     }
   }
@@ -202,20 +204,52 @@ export function canManage(p: Palpite, myId: string | undefined): boolean {
 
 /**
  * Cancelar: quem modera a call sempre; quem abriu ou quem transmite também,
- * menos no LoL depois que a partida foi achada (o servidor recusa).
+ * menos no LoL e no TFT depois que a partida foi achada (o servidor recusa).
+ * No Dota 2 e no CS2 a partida só aparece no fim: segura a trava (cancelamento.ts).
  */
 export function canCancel(p: Palpite, myId: string | undefined, canModerate: boolean): boolean {
   if (!myId) return false
-  const matchFound = p.mode === 'lol' && p.auto?.state !== 'waiting'
+  const matchFound = isAutoMode(p.mode) && p.auto?.state !== 'waiting'
   return canModerate || (!matchFound && canManage(p, myId))
 }
 
+const AUTO_MODES: AutoMode[] = ['lol', 'tft', 'dota', 'cs2']
+
+/** O resultado vem sozinho (da Riot no LoL e no TFT; do histórico no Dota 2 e no CS2). */
+export const isAutoMode = (mode: PalpiteMode): mode is AutoMode =>
+  AUTO_MODES.includes(mode as AutoMode)
+
+/** O resultado vem do histórico do jogador, depois que a partida acaba. */
+export const isHistoryMode = (mode: PalpiteMode): boolean => mode === 'dota' || mode === 'cs2'
+
+/** As regras do modo por histórico, para quem abre e para quem palpita. */
+export const HISTORY_RULES =
+  'O resultado sai alguns minutos depois que a partida acaba. A partida precisa começar em até 15 min, e o palpite é cancelado (os pontos voltam) se os palpites ficarem abertos depois do 5º minuto de jogo.'
+
+/** As regras de um modo por histórico (null nos outros); no CS2, só a FACEIT. */
+export function historyHint(mode: PalpiteMode): string | null {
+  if (!isHistoryMode(mode)) return null
+  return mode === 'cs2'
+    ? `${HISTORY_RULES} No CS2, só valem partidas jogadas na FACEIT.`
+    : HISTORY_RULES
+}
+
+const GAME_LABEL: Record<AutoMode, string> = { lol: 'LoL', tft: 'TFT', dota: 'Dota 2', cs2: 'CS2' }
+
+/** O jogo de um modo automático, como aparece na tela. */
+export const autoGameLabel = (mode: AutoMode): string => GAME_LABEL[mode]
+
+/** O campo da lista da call com quem tem o modo (lol_sharers, tft_sharers...). */
+type SharersMeta = Partial<Record<`${AutoMode}_sharers`, readonly string[]>>
+
 /**
- * O modo LoL aparece só na live de quem tem conta da Riot vinculada: a lista
- * da call traz essas pessoas (lol_sharers; vazia com a Riot desligada).
+ * Os modos automáticos da live: cada um só aparece na live de quem tem a
+ * conta do jogo vinculada, com o modo ligado. A lista da call traz essas
+ * pessoas (lol_sharers, tft_sharers, dota_sharers e cs2_sharers; vazias com o modo
+ * desligado, e o servidor antigo nem manda os mais novos).
  */
-export function lolAvailable(lolSharers: readonly string[] | undefined, sharerId: string): boolean {
-  return Boolean(lolSharers?.includes(sharerId))
+export function autoModes(meta: SharersMeta | undefined, sharerId: string): AutoMode[] {
+  return AUTO_MODES.filter((m) => meta?.[`${m}_sharers`]?.includes(sharerId))
 }
 
 /**

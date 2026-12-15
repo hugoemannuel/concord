@@ -2,7 +2,7 @@ import type { ComponentType } from 'react'
 import { ClockIcon, LockIcon, TrophyIcon, XIcon, type IconProps } from '../../../shared/ui/icons'
 import type { Palpite } from '../api/palpites'
 import { DEFAULT_EXCESS, myOutlook } from '../lib/excedente'
-import { isActive, timeLeft } from '../lib/palpites'
+import { autoGameLabel, historyHint, isActive, isAutoMode, timeLeft } from '../lib/palpites'
 import { announcement } from '../lib/resumo'
 
 const STATUS_ICON: Partial<Record<Palpite['status'], ComponentType<IconProps>>> = {
@@ -11,14 +11,21 @@ const STATUS_ICON: Partial<Record<Palpite['status'], ComponentType<IconProps>>> 
   cancelled: XIcon
 }
 
-/** Linha do resultado automático e, antes da partida, o aviso de espera. */
+/**
+ * Linha do resultado automático e, ativo, a espera: ao vivo, até a partida
+ * começar; por histórico, até ela acabar, com as regras do modo.
+ */
 function AutoLine({ palpite }: { palpite: Palpite }): React.JSX.Element | null {
-  if (!palpite.auto) return null
+  if (!palpite.auto || !isAutoMode(palpite.mode)) return null
   const waiting = palpite.auto.state === 'waiting' && isActive(palpite)
+  const rules = historyHint(palpite.mode)
   return (
-    <div className="text-ds-xs text-muted">
-      <p className="break-words">Resultado automático pela conta {palpite.auto.riot_id} (LoL)</p>
-      {waiting && <p>Aguardando a partida começar…</p>}
+    <div className="flex flex-col gap-1 text-ds-xs text-muted">
+      <p className="break-words">
+        Resultado automático pela conta {palpite.auto.riot_id} ({autoGameLabel(palpite.mode)})
+      </p>
+      {waiting && <p>{rules ? 'Aguardando o fim da partida…' : 'Aguardando a partida começar…'}</p>}
+      {waiting && rules && <p>{rules}</p>}
     </div>
   )
 }

@@ -88,7 +88,7 @@ func (f *fakeResolver) set(fn func(*fakeResolver)) {
 func newAutoEnv(t *testing.T) (*env, *fakeResolver) {
 	e := newEnv(t)
 	r := newFakeResolver()
-	e.svc = NewService(e.st, e.calls, e.pub, Options{Now: e.clock, Resolver: r})
+	e.svc = NewService(e.st, e.calls, e.pub, Options{Now: e.clock, Resolvers: map[Mode]Resolver{ModeLoL: r}})
 	e.real("mugis", "ana", "bia")
 	e.live("mugis", "ana", "bia")
 	return e, r

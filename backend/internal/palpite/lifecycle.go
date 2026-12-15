@@ -9,7 +9,7 @@ import (
 
 // tickEvery: de quanto em quanto tempo o ciclo de vida roda. Curto para os
 // palpites travarem logo depois da janela (o prazo já recusa palpite
-// atrasado de qualquer forma); o modo lol confere a Riot só a cada
+// atrasado de qualquer forma); os modos automáticos conferem a Riot só a cada
 // AutoEvery por palpite.
 const tickEvery = 15 * time.Second
 
@@ -57,7 +57,7 @@ func (s *Service) lives() map[string]bool {
 }
 
 // advance: acompanha o fim da live, trava o que passou da janela e encerra
-// o que venceu (manual) ou confere a Riot (lol).
+// o que venceu (manual) ou confere a Riot (lol e tft).
 func (s *Service) advance(ctx context.Context, p Palpite, live bool) error {
 	now := s.now()
 	p, err := s.trackLive(ctx, p, live, now)
@@ -70,7 +70,7 @@ func (s *Service) advance(ctx context.Context, p Palpite, live bool) error {
 	if done, err := s.settleAgreed(ctx, p, now); err != nil || done {
 		return err
 	}
-	if p.Mode == ModeLoL {
+	if p.Mode.Automatic() {
 		return s.followAuto(ctx, p, now)
 	}
 	if manualExpired(p, now) {

@@ -52,25 +52,26 @@ type Publisher interface {
 	BroadcastToCall(callID string, event []byte)
 }
 
-// Options: Now é opcional (relógio); Resolver nil desliga o modo lol.
+// Options: Now é opcional (relógio); Resolvers: o Resolver de cada modo
+// automático (sem o do modo, ele fica desligado).
 // InitialGrantIDs: quem recebe os 1.000 pontos iniciais (o time da
 // Salinha, TECH_TEAM_USER_IDS), uma vez; o resto compra os pontos. Visible: a prévia do time (nil = todo mundo vê;
 // previa.go).
 type Options struct {
 	Now             func() time.Time
-	Resolver        Resolver
+	Resolvers       map[Mode]Resolver
 	InitialGrantIDs []string
 	Visible         func(userID string) bool
 }
 
 type Service struct {
-	store    store
-	calls    Calls
-	pub      Publisher
-	now      func() time.Time
-	resolver Resolver
-	grantTo  map[string]bool
-	visible  func(userID string) bool
+	store     store
+	calls     Calls
+	pub       Publisher
+	now       func() time.Time
+	resolvers map[Mode]Resolver
+	grantTo   map[string]bool
+	visible   func(userID string) bool
 }
 
 func NewService(st store, calls Calls, pub Publisher, opt Options) *Service {
@@ -82,7 +83,7 @@ func NewService(st store, calls Calls, pub Publisher, opt Options) *Service {
 	for _, id := range opt.InitialGrantIDs {
 		grantTo[id] = true
 	}
-	return &Service{store: st, calls: calls, pub: pub, now: now, resolver: opt.Resolver, grantTo: grantTo, visible: opt.Visible}
+	return &Service{store: st, calls: calls, pub: pub, now: now, resolvers: opt.Resolvers, grantTo: grantTo, visible: opt.Visible}
 }
 
 // PointsView é o que GET /palpites/pontos devolve. Enabled: a pessoa vê os
@@ -158,19 +159,24 @@ func (s *Service) view(ctx context.Context, id, userID string) (Palpite, error) 
 	return list[0], nil
 }
 
-// withAuto preenche Auto no modo lol: esperando a partida, em jogo ou
-// terminada.
+// resolverFor: o Resolver do modo (nil se o modo não é automático ou está
+// desligado).
+func (s *Service) resolverFor(m Mode) Resolver { return s.resolvers[m] }
+
+// withAuto preenche Auto nos modos automáticos: esperando a partida, em
+// jogo ou terminada. Por histórico não há "em jogo": aguarda até encerrar
+// (o app antigo mostra como esperando).
 func withAuto(p Palpite) Palpite {
-	if p.Mode != ModeLoL {
+	if !p.Mode.Automatic() {
 		p.Auto = nil
 		return p
 	}
 	state := AutoInGame
 	switch {
-	case p.RiotMatch == "" && p.Active():
-		state = AutoWaiting
 	case !p.Active():
 		state = AutoFinished
+	case p.RiotMatch == "" || p.Mode.History():
+		state = AutoWaiting
 	}
 	p.Auto = &Auto{RiotID: p.RiotLabel, State: state}
 	return p
