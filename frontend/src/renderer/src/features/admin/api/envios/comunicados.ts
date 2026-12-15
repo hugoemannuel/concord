@@ -59,6 +59,8 @@ export interface ComunicadoInput {
   to: string[]
   /** Manda mesmo com o mesmo texto enviado a todas as contas há pouco. */
   confirm_repeat: boolean
+  /** Para todas as contas: o número confirmado na tela (o servidor confere); 0 não confere. */
+  expected: number
 }
 
 export function fetchComunicados(): Promise<ComunicadosOverview> {
@@ -78,6 +80,7 @@ export function sendComunicadoTest(text: string): Promise<ComunicadoResult> {
   return request<ComunicadoResult>(`${PATH}/teste`, { method: 'POST', body: JSON.stringify({ text }) })
 }
 
+/** Sem limite de tempo: o servidor só responde depois da última DM (pode passar de 15 s). */
 export function sendComunicado(input: ComunicadoInput): Promise<ComunicadoResult> {
-  return request<ComunicadoResult>(PATH, { method: 'POST', body: JSON.stringify(input) })
+  return request<ComunicadoResult>(PATH, { method: 'POST', body: JSON.stringify(input), timeoutMs: 0 })
 }

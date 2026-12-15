@@ -35,7 +35,7 @@ describe('SendStatus', () => {
   })
 
   it('no fim, oferece repetir só com quem faltou', () => {
-    const last = { input: { text: 'Oi', all: true, to: [], confirm_repeat: false }, result: { sent: 140, failed: ['a', 'b'] } }
+    const last = { input: { text: 'Oi', all: true, to: [], confirm_repeat: false, expected: 142 }, result: { sent: 140, failed: ['a', 'b'] } }
     const html = renderToStaticMarkup(<SendStatus progress={null} busy={false} last={last} onRetry={noop} />)
     expect(html).toContain('Pronto: 140 contas receberam.')
     expect(html).toContain('2 contas ficaram sem receber.')

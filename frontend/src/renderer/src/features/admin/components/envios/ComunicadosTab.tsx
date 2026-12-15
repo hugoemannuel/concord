@@ -26,7 +26,7 @@ function ComunicadosTab(): React.JSX.Element {
   const confirm = (kind: PendingSend): void => {
     setPending(null)
     if (kind === 'repeat' && sender.repeat) void sender.send(sender.repeat)
-    else void sender.send(buildInput(draft.draft, false))
+    else void sender.send(buildInput(draft.draft, accounts ?? 0))
   }
 
   return (

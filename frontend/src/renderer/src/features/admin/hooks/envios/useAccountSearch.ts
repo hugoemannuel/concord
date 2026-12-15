@@ -23,6 +23,7 @@ export function useAccountSearch(): AccountSearch {
     const q = query.trim()
     if (q.length < SEARCH_MIN) {
       setResults([])
+      setLoading(false)
       return
     }
     let stale = false

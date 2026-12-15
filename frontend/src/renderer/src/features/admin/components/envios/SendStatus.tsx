@@ -16,7 +16,7 @@ function Progress({ progress }: { progress: ComunicadoProgress }): React.JSX.Ele
   const percent = progressPercent(progress)
   const what = progress.test ? 'Enviando o teste' : 'Enviando'
   return (
-    <div className="flex flex-col gap-2" aria-live="polite">
+    <div className="flex flex-col gap-2">
       <p className="text-ds-sm font-medium text-strong">
         {what}: {done} de {progress.recipients}
       </p>
@@ -38,7 +38,7 @@ function Progress({ progress }: { progress: ComunicadoProgress }): React.JSX.Ele
 function Result({ last, onRetry }: { last: LastSend; onRetry(last: LastSend): void }): React.JSX.Element {
   const { sent, failed } = last.result
   return (
-    <div className="flex flex-col gap-3" aria-live="polite">
+    <div className="flex flex-col gap-3">
       <p className="text-ds-sm font-medium text-strong">
         Pronto: {sent === 1 ? '1 conta recebeu' : `${sent} contas receberam`}.
       </p>
@@ -56,12 +56,29 @@ function Result({ last, onRetry }: { last: LastSend; onRetry(last: LastSend): vo
   )
 }
 
-/** O andamento do envio em curso ou o resultado do último. */
-function SendStatus({ progress, busy, last, onRetry }: SendStatusProps): React.JSX.Element {
+function Body({ progress, busy, last, onRetry }: SendStatusProps): React.JSX.Element {
   if (progress) return <Progress progress={progress} />
-  if (busy) return <p className="text-ds-sm text-strong" aria-live="polite">Enviando…</p>
+  if (busy) return <p className="text-ds-sm text-strong">Enviando…</p>
   if (last) return <Result last={last} onRetry={onRetry} />
   return <p className="text-ds-sm text-muted">O andamento e o resultado do envio aparecem aqui.</p>
+}
+
+/** O que o leitor de tela anuncia: só o começo e o fim (o andamento muda a cada segundo). */
+function announcement({ progress, busy, last }: SendStatusProps): string {
+  if (progress || busy) return 'Enviando…'
+  return last ? 'Envio terminado.' : ''
+}
+
+/** O andamento do envio em curso ou o resultado do último. */
+function SendStatus(props: SendStatusProps): React.JSX.Element {
+  return (
+    <div>
+      <p className="sr-only" aria-live="polite">
+        {announcement(props)}
+      </p>
+      <Body {...props} />
+    </div>
+  )
 }
 
 export default SendStatus

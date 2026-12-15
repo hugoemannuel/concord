@@ -58,14 +58,25 @@ describe('sendBlocker', () => {
 })
 
 describe('buildInput', () => {
-  it('todas as contas não leva lista; a lista leva os ids', () => {
-    expect(buildInput(draft({ picked: [bia] }), false)).toEqual({ text: 'Oi, gente', all: true, to: [], confirm_repeat: false })
-    expect(buildInput(draft({ audience: 'list', picked: [bia] }), true)).toEqual({
+  it('todas as contas leva o número confirmado e não leva lista; a lista leva os ids', () => {
+    expect(buildInput(draft({ picked: [bia] }), 142)).toEqual({
+      text: 'Oi, gente',
+      all: true,
+      to: [],
+      confirm_repeat: false,
+      expected: 142
+    })
+    expect(buildInput(draft({ audience: 'list', picked: [bia] }), 142)).toEqual({
       text: 'Oi, gente',
       all: false,
       to: ['b'],
-      confirm_repeat: true
+      confirm_repeat: false,
+      expected: 0
     })
+  })
+
+  it('o texto vai como está: o servidor apara igual ao teste', () => {
+    expect(buildInput(draft({ text: ' Oi, gente\n' }), 3).text).toBe(' Oi, gente\n')
   })
 })
 
@@ -125,6 +136,7 @@ describe('sendErrorMessage', () => {
   it('traduz cada recusa do servidor', () => {
     expect(sendErrorMessage(new ApiError(409, 'x', 'busy'))).toBe('Já tem um envio em andamento. Espere terminar.')
     expect(sendErrorMessage(new ApiError(428, 'x', 'not_tested'))).toBe('Mande só para você antes de enviar.')
+    expect(sendErrorMessage(new ApiError(409, 'x', 'count_changed'))).toContain('O número de contas mudou')
     expect(sendErrorMessage(new ApiError(400, 'texto vazio', 'invalid'))).toBe('O servidor recusou o pedido: texto vazio.')
     expect(sendErrorMessage(new ApiError(429, 'muitos envios'))).toBe('Muitos envios seguidos. Espere um minuto.')
     expect(sendErrorMessage(new Error('rede'))).toBe('Não foi possível enviar. Confira a conexão e tente de novo.')

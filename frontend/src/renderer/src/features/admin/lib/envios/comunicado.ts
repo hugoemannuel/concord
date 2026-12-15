@@ -47,14 +47,18 @@ export function sendBlocker(d: ComunicadoDraft): string | null {
   return null
 }
 
-export function buildInput(d: ComunicadoDraft, confirmRepeat: boolean): ComunicadoInput {
+/**
+ * O pedido do envio de verdade. O texto vai como está (o servidor apara, do
+ * mesmo jeito que no teste); `accounts` é o número que a pessoa confirmou.
+ */
+export function buildInput(d: ComunicadoDraft, accounts: number): ComunicadoInput {
   const all = d.audience === 'all'
-  return { text: d.text.trim(), all, to: all ? [] : d.picked.map((a) => a.id), confirm_repeat: confirmRepeat }
+  return { text: d.text, all, to: all ? [] : d.picked.map((a) => a.id), confirm_repeat: false, expected: all ? accounts : 0 }
 }
 
 /** Repetir só com quem ficou sem receber. */
 export function retryInput(text: string, failed: string[]): ComunicadoInput {
-  return { text, all: false, to: failed, confirm_repeat: false }
+  return { text, all: false, to: failed, confirm_repeat: false, expected: 0 }
 }
 
 /** A trava do "todas as contas": digitar o número que vai receber. */
@@ -88,7 +92,8 @@ export function progressPercent(p: Pick<ComunicadoProgress, 'recipients' | 'sent
 
 const CODE_MESSAGES: Record<string, string> = {
   busy: 'Já tem um envio em andamento. Espere terminar.',
-  not_tested: 'Mande só para você antes de enviar.'
+  not_tested: 'Mande só para você antes de enviar.',
+  count_changed: 'O número de contas mudou desde que a aba abriu. Confira o novo número e confirme de novo.'
 }
 
 /** O erro de um envio como a aba mostra (o repetido tem confirmação própria). */
