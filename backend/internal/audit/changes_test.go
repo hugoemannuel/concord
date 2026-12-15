@@ -53,3 +53,9 @@ func TestValidActionLimpezaDeMensagens(t *testing.T) {
 		t.Fatal("message.purge deveria estar no catálogo")
 	}
 }
+
+func TestValidActionDenuncias(t *testing.T) {
+	if !ValidAction(ReportResolve) || !ValidAction(ReportDismiss) {
+		t.Fatal("ações de denúncia deveriam estar no catálogo")
+	}
+}

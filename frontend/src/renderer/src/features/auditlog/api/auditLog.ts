@@ -56,6 +56,8 @@ export type AuditAction =
   | 'event.update'
   | 'event.delete'
   | 'event.access'
+  | 'report.resolve'
+  | 'report.dismiss'
 
 export interface AuditChange {
   field: string
