@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 // O show (trenó e presentes) só desenha quando algo passa; aqui basta saber se foi montado.
 vi.mock('./FestiveShow', () => ({ FestiveShow: () => <i data-festive-show="" /> }))
 
-import { SeasonalDecorView } from './SeasonalDecor'
+import { decorScene, SeasonalDecorView } from './SeasonalDecor'
 
 const render = (props: Partial<Parameters<typeof SeasonalDecorView>[0]> = {}): string =>
   renderToStaticMarkup(<SeasonalDecorView natal snow show paused={false} {...props} />)
@@ -39,5 +39,27 @@ describe('enfeites do tema de Natal', () => {
     expect(render({ show: false })).not.toContain('data-festive-show')
     expect(render({ show: false })).toContain('natal-lights')
     expect(render({ natal: false, show: true })).toBe('')
+  })
+})
+
+describe('o que entra em cena', () => {
+  const now = { natal: true, editing: false, snow: true, fun: true, visitor: false }
+
+  it('com o tema de Natal e tudo ligado: pisca-pisca, neve e o trenó com os presentes', () => {
+    expect(decorScene(now)).toEqual({ natal: true, snow: true, show: true })
+  })
+
+  it('cada opção desliga só a sua parte', () => {
+    expect(decorScene({ ...now, snow: false })).toEqual({ natal: true, snow: false, show: true })
+    expect(decorScene({ ...now, fun: false })).toEqual({ natal: true, snow: true, show: false })
+  })
+
+  it('o visitante de uma call não tem como desligar, então fica sem neve e sem presentes', () => {
+    expect(decorScene({ ...now, visitor: true })).toEqual({ natal: true, snow: false, show: false })
+  })
+
+  it('fora do tema, ou com o editor de tema mostrando um rascunho, nada entra', () => {
+    expect(decorScene({ ...now, natal: false }).natal).toBe(false)
+    expect(decorScene({ ...now, editing: true }).natal).toBe(false)
   })
 })

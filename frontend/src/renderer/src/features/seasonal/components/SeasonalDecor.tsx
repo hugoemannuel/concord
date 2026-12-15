@@ -31,12 +31,27 @@ export function SeasonalDecorView({
   )
 }
 
+/** O que vale agora, lido dos stores. */
+interface DecorState {
+  natal: boolean
+  /** O editor de tema está mostrando um rascunho. */
+  editing: boolean
+  snow: boolean
+  fun: boolean
+  /** Visitante de uma call: não tem a Aparência para desligar nada. */
+  visitor: boolean
+}
+
+/** O que entra em cena (puro): cada opção desliga a sua parte, e o visitante fica só com o pisca-pisca. */
+export function decorScene(s: DecorState): { natal: boolean; snow: boolean; show: boolean } {
+  return { natal: s.natal && !s.editing, snow: s.snow && !s.visitor, show: s.fun && !s.visitor }
+}
+
 /**
  * Enfeites do tema de Natal por cima do app (montado no App, só na janela
  * principal): pisca-pisca no topo, neve caindo e, de vez em quando, o trenó e os
  * presentes. Fora do tema de Natal, ou com o editor de tema mostrando um
- * rascunho, não desenha nada. O visitante de uma call não tem a Aparência para
- * desligar a neve nem os presentes, então fica sem eles.
+ * rascunho, não desenha nada.
  */
 export function SeasonalDecor(): React.JSX.Element | null {
   const natal = useThemeStore((s) => s.theme === NATAL_THEME_ID)
@@ -45,7 +60,5 @@ export function SeasonalDecor(): React.JSX.Element | null {
   const fun = useNatalPrefsStore((s) => s.fun)
   const visitor = useGuestSessionStore((s) => s.anonymous)
   const paused = useInBackground()
-  return (
-    <SeasonalDecorView natal={natal && !editing} snow={snow && !visitor} show={fun && !visitor} paused={paused} />
-  )
+  return <SeasonalDecorView {...decorScene({ natal, editing, snow, fun, visitor })} paused={paused} />
 }
