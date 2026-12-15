@@ -1796,7 +1796,7 @@ do GitHub de mesmo nome) e reinicie o backend.
   seguido pela documentação da Riot e testado só contra servidor falso: falta
   conferir com uma chave que tenha acesso ao TFT.
 
-**Dota 2 e CS2: resultado pelo histórico (ADR 0099)**
+**Dota 2 e CS2: resultado pelo histórico (ADR 0104)**
 
 Dota 2 e CS2 não têm API de partida ao vivo para um jogador qualquer. Nesses
 modos o servidor só fica sabendo da partida **depois que ela acaba**, lendo o

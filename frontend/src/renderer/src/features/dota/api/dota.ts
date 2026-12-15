@@ -1,6 +1,6 @@
 import { request } from '../../../shared/api/client'
 
-/** Backend: internal/dota (docs/adr/0099). Conta do Dota 2 informada, sem login da Steam. */
+/** Backend: internal/dota (docs/adr/0104). Conta do Dota 2 informada, sem login da Steam. */
 export interface DotaAccountView {
   /** O servidor tem a OpenDota ligada (desligada, a parte do Dota some). */
   enabled: boolean

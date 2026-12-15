@@ -1,4 +1,4 @@
--- Conta de Counter-Strike 2 informada pela pessoa (internal/cs2, ADR 0099):
+-- Conta de Counter-Strike 2 informada pela pessoa (internal/cs2, ADR 0104):
 -- o nickname e o player_id na FACEIT quando vinculou. Sem login: só serve
 -- para ler o histórico de partidas na FACEIT Data API e resolver os
 -- palpites no CS2.

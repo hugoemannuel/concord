@@ -1,4 +1,4 @@
-# 0099. Resultado automático dos palpites pelo histórico do jogador (Dota 2 e CS2)
+# 0104. Resultado automático dos palpites pelo histórico do jogador (Dota 2 e CS2)
 
 - Status: proposto
 - Data: 2026-12-15
@@ -83,8 +83,8 @@ Fontes:
 As colunas `riot_*` do palpite guardam a conta (`riot_conta`: o nome
 mostrado; `riot_puuid`: o `account_id` do Dota ou o `player_id` da FACEIT) e a
 partida achada (`riot_partida`, `riot_inicio`), sem migration de colunas; os
-nomes ficaram do LoL. Migrations: 000254 alarga o CHECK de `palpites.modo`
-(compatível com o binário antigo), 000255 cria `dota_contas` e 000256,
+nomes ficaram do LoL. Migrations: 000260 alarga o CHECK de `palpites.modo`
+(compatível com o binário antigo), 000261 cria `dota_contas` e 000262,
 `cs2_contas`. O limitador de pedidos saiu do `riotapi` para
 `platform/apilimit` e serve aos três clientes.
 

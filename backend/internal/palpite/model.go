@@ -26,7 +26,7 @@ const (
 
 // Mode: manual (quem abriu ou transmite marca) ou automático: pela Riot,
 // com a partida ao vivo (lol, tft), ou pelo histórico do jogador, depois que
-// a partida termina (dota, cs2; ADR 0099).
+// a partida termina (dota, cs2; ADR 0104).
 type Mode string
 
 const (
@@ -202,7 +202,7 @@ type Palpite struct {
 	// Modos automáticos: a conta fixada quando o palpite abriu (a mostrada no
 	// painel, o id da conta e a plataforma; GameAccount), a partida (Ref do
 	// Resolver) e quando ela começou. Os nomes ficaram do LoL; no Dota e no
-	// CS2 as mesmas colunas guardam a conta e a partida (ADR 0099).
+	// CS2 as mesmas colunas guardam a conta e a partida (ADR 0104).
 	RiotLabel    string     `json:"-"`
 	RiotPUUID    string     `json:"-"`
 	RiotPlatform string     `json:"-"`

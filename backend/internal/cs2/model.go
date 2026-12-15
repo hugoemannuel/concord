@@ -3,7 +3,7 @@
 // resultado do palpite vem do histórico de partidas da conta na FACEIT
 // Data API, depois que a partida termina (resolver.go). Só partidas
 // jogadas na FACEIT; o matchmaking da Valve (Premier, Competitivo) não tem
-// API com o horário de início da partida. ADR 0099.
+// API com o horário de início da partida. ADR 0104.
 package cs2
 
 import (

@@ -13,7 +13,7 @@ import (
 )
 
 // wireCS2: a conta de CS2 que a pessoa informa (o nickname da FACEIT,
-// internal/cs2, ADR 0099) e o modo cs2 dos palpites, pelo histórico na
+// internal/cs2, ADR 0104) e o modo cs2 dos palpites, pelo histórico na
 // FACEIT Data API. Com FACEIT_API_KEY; vazia, GET /cs2/conta responde
 // enabled:false e o modo some. Segue a prévia do time dos palpites. nil se
 // desligado.

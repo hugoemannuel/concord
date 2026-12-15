@@ -4,7 +4,7 @@
 // é o plano grátis (60 pedidos por minuto, 3.000 por dia); com chave
 // (OPENDOTA_API_KEY, parâmetro api_key) é o plano pago. Só net/http,
 // limitador próprio e respeito ao 429. Os erros nunca trazem a chave nem a
-// URL. ADR 0099.
+// URL. ADR 0104.
 package opendota
 
 import (

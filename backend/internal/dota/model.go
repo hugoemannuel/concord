@@ -2,7 +2,7 @@
 // SteamID64, sem login da Steam) e implementa palpite.HistoryResolver: o
 // resultado do palpite vem das partidas recentes da conta na OpenDota,
 // depois que a partida termina (resolver.go). Só o resultado de quem
-// transmite. ADR 0099.
+// transmite. ADR 0104.
 package dota
 
 import (

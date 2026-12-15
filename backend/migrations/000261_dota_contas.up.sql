@@ -1,4 +1,4 @@
--- Conta do Dota 2 informada pela pessoa (internal/dota, ADR 0099): o
+-- Conta do Dota 2 informada pela pessoa (internal/dota, ADR 0104): o
 -- account_id de 32 bits (o Friend ID do Dota; o SteamID64 vira ele) e o nome
 -- na Steam quando vinculou. Sem login da Steam: só serve para ler as
 -- partidas recentes na OpenDota e resolver os palpites no Dota 2.

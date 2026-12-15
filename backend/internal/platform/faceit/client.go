@@ -3,7 +3,7 @@
 // histórico de partidas de CS2 dele. Só partidas jogadas na FACEIT. Chave
 // server-side no cabeçalho Authorization (Bearer), FACEIT_API_KEY. Só
 // net/http, limitador próprio e respeito ao 429. Os erros nunca trazem a
-// chave. ADR 0099.
+// chave. ADR 0104.
 package faceit
 
 import (

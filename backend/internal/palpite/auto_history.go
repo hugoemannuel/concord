@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-// Modo automático por histórico (Dota 2 e CS2, ADR 0099): esses jogos não
+// Modo automático por histórico (Dota 2 e CS2, ADR 0104): esses jogos não
 // têm API de partida ao vivo para um jogador qualquer. O servidor só fica
 // sabendo da partida depois que ela termina, pelo histórico do jogador num
 // serviço de terceiros, e confere então se o palpite foi justo: a partida

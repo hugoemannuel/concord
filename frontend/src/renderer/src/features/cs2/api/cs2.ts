@@ -1,6 +1,6 @@
 import { request } from '../../../shared/api/client'
 
-/** Backend: internal/cs2 (docs/adr/0099). Conta de CS2 pela FACEIT, sem login. */
+/** Backend: internal/cs2 (docs/adr/0104). Conta de CS2 pela FACEIT, sem login. */
 export interface CS2AccountView {
   /** O servidor tem a chave da FACEIT (sem ela, a parte do CS2 some). */
   enabled: boolean
