@@ -1,15 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
+import { loadView, type LoadEntry, type LoadState } from '../lib/loadView'
 
-export type LoadState<T> =
-  { status: 'loading' } | { status: 'error'; error: unknown } | { status: 'ready'; data: T }
-
-const LOADING = { status: 'loading' } as const
-
-interface Entry<T> {
-  key: string
-  version: number
-  state: LoadState<T>
-}
+export type { LoadState }
 
 /**
  * Busca `load(key)` quando a chave muda (null = nada a buscar). `reload`
@@ -20,7 +12,7 @@ export function useLoad<T>(
   load: (key: string) => Promise<T>,
   key: string | null
 ): { state: LoadState<T>; busy: boolean; reload: () => void } {
-  const [entry, setEntry] = useState<Entry<T> | null>(null)
+  const [entry, setEntry] = useState<LoadEntry<T> | null>(null)
   const [version, setVersion] = useState(0)
   useEffect(() => {
     if (key === null) return
@@ -37,10 +29,5 @@ export function useLoad<T>(
     }
   }, [load, key, version])
   const reload = useCallback(() => setVersion((v) => v + 1), [])
-  const fresh = entry !== null && entry.key === key
-  return {
-    state: fresh ? entry.state : LOADING,
-    busy: key !== null && !(fresh && entry.version === version),
-    reload
-  }
+  return { ...loadView(entry, key, version), reload }
 }

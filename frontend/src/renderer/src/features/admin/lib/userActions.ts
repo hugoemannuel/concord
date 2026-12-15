@@ -1,5 +1,5 @@
 import { ApiError } from '../../../shared/api/client'
-import type { UserDetail } from '../api/admin'
+import type { UserDetail, UserRow } from '../api/admin'
 
 // Ações do painel numa conta (ADR 0097). As travas valem no servidor; aqui só
 // se escondem os botões que ele recusaria.
@@ -82,10 +82,11 @@ export const ACTION_COPY: Record<UserActionKind, ActionCopy> = {
   }
 }
 
-/** As ações que aparecem no detalhe, na ordem dos botões. */
+/** As ações que aparecem no detalhe, na ordem dos botões (myId nulo = ainda não sei quem sou). */
 export function visibleActions(d: UserDetail, myId: string | null): UserActionKind[] {
   if (d.is_bot || d.removed) return []
-  const self = d.id === myId
+  // Sem saber quem sou ainda, pode ser a própria conta: nada destrutivo.
+  const self = myId === null || d.id === myId
   const actions: UserActionKind[] = []
   if (!d.email_verified_at) actions.push('confirmar-email')
   if (!self) actions.push('encerrar-sessoes')
@@ -139,4 +140,16 @@ export function noActionsReason(d: UserDetail, myId: string | null): string | nu
   if (d.is_bot) return 'Conta de bot: o painel não age sobre ela.'
   if (d.removed) return 'Conta apagada: o painel não age sobre ela.'
   return visibleActions(d, myId).length === 0 ? 'Nada a fazer na sua própria conta.' : null
+}
+
+const ROW_CHANGES: Partial<Record<UserActionKind, Partial<UserRow>>> = {
+  'confirmar-email': { verified: true },
+  suspender: { suspended: true },
+  reativar: { suspended: false }
+}
+
+/** A linha da busca depois da ação (os marcadores não ficam velhos sem buscar de novo). */
+export function rowAfterAction(row: UserRow, kind: UserActionKind): UserRow {
+  const change = ROW_CHANGES[kind]
+  return change ? { ...row, ...change } : row
 }

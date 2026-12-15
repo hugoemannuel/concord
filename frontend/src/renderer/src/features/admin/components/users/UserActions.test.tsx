@@ -26,10 +26,15 @@ const user = (over: Partial<UserDetail> = {}): UserDetail => ({
   ...over
 })
 
-const actions = (u: UserDetail, myId = 'eu'): string =>
-  renderToStaticMarkup(<UserActions user={u} myId={myId} onDone={() => {}} />)
+const actions = (u: UserDetail, myId = 'eu', busy = false): string =>
+  renderToStaticMarkup(<UserActions user={u} myId={myId} busy={busy} onDone={() => {}} />)
 
 describe('UserActions', () => {
+  it('com o detalhe recarregando, os botões esperam', () => {
+    expect(actions(user())).not.toContain('disabled=""')
+    const html = actions(user(), 'eu', true)
+    expect(html.match(/<button[^>]*disabled=""/g)).toHaveLength(3)
+  })
   it('conta comum: os botões das ações', () => {
     const html = actions(user())
     expect(html).toContain('>Encerrar sessões</button>')
@@ -85,5 +90,13 @@ describe('ConfirmActionBody', () => {
     expect(
       renderToStaticMarkup(<ConfirmActionBody {...base} kind="encerrar-sessoes" />)
     ).not.toContain('do time')
+  })
+  it('enviando, "Cancelar" não fecha', () => {
+    expect(renderToStaticMarkup(<ConfirmActionBody {...base} kind="reativar" />)).not.toMatch(
+      /disabled=""[^>]*>Cancelar/
+    )
+    expect(renderToStaticMarkup(<ConfirmActionBody {...base} kind="reativar" pending />)).toMatch(
+      /disabled=""[^>]*>Cancelar/
+    )
   })
 })

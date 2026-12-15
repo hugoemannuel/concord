@@ -21,6 +21,7 @@ export function useAuditList(
 }
 
 /** Quem do time já agiu e que ações existem, para os seletores. */
-export function useAuditFilters(): LoadState<AuditFilters> {
-  return useLoad(fetchAuditFilters, 'filtros').state
+export function useAuditFilters(): { state: LoadState<AuditFilters>; reload: () => void } {
+  const { state, reload } = useLoad(fetchAuditFilters, 'filtros')
+  return { state, reload }
 }

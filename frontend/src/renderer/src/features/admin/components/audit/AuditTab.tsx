@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useAuditFilters, useAuditList } from '../../hooks/useAudit'
+import { LoadError } from '../LoadNotice'
 import { PagedResults } from '../PagedResults'
 import { AuditFilterBar } from './AuditFilterBar'
 import { AuditList } from './AuditList'
@@ -8,7 +9,7 @@ import { AuditList } from './AuditList'
 export default function AuditTab(): React.JSX.Element {
   const [actor, setActor] = useState('')
   const [action, setAction] = useState('')
-  const filters = useAuditFilters()
+  const { state: filters, reload: reloadFilters } = useAuditFilters()
   const { list, loadMore, reload } = useAuditList(actor, action)
   return (
     <>
@@ -19,6 +20,9 @@ export default function AuditTab(): React.JSX.Element {
         onActor={setActor}
         onAction={setAction}
       />
+      {filters.status === 'error' && (
+        <LoadError text="Não foi possível carregar os filtros." onRetry={reloadFilters} />
+      )}
       <PagedResults
         list={list}
         empty="Nenhuma ação registrada com esses filtros."

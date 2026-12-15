@@ -44,7 +44,7 @@ export function ConfirmActionBody({
         />
       )}
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <Button type="button" variant="ghost" onClick={onCancel}>
+        <Button type="button" variant="ghost" onClick={onCancel} disabled={pending}>
           Cancelar
         </Button>
         <Button type="submit" variant={copy.danger ? 'danger' : 'primary'} loading={pending}>
@@ -55,16 +55,19 @@ export function ConfirmActionBody({
   )
 }
 
-/** Modal de confirmação de uma ação do painel (null = fechado). */
+/**
+ * Modal de confirmação de uma ação do painel (null = fechado). Enquanto envia,
+ * não fecha: sem X, Esc nem "Cancelar" (senão daria para abrir outra ação junto).
+ */
 export function ConfirmActionModal(
   props: Omit<ConfirmProps, 'kind'> & { kind: UserActionKind | null }
 ): React.JSX.Element {
-  const { kind, onCancel } = props
+  const { kind, onCancel, pending } = props
   return (
     <Modal
       open={kind !== null}
       title={kind ? ACTION_COPY[kind].title : undefined}
-      onClose={onCancel}
+      onClose={pending ? undefined : onCancel}
     >
       {kind && <ConfirmActionBody {...props} kind={kind} />}
     </Modal>

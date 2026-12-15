@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useServerSearch } from '../../hooks/useServers'
+import { serverRowId } from '../../lib/rowIds'
 import { MasterDetail } from '../MasterDetail'
 import { PagedResults } from '../PagedResults'
 import { SearchField } from '../SearchField'
@@ -13,11 +14,15 @@ export default function ServersTab(): React.JSX.Element {
   const [params, setParams] = useSearchParams()
   const open = params.get('servidor')
   const { list, loadMore, reload } = useServerSearch(q)
-  const select = (id: string | null): void => setParams(id ? { servidor: id } : {})
+  // Abrir empilha (o voltar do navegador fecha); o "Voltar" troca, para o voltar
+  // do navegador/Android não reabrir o detalhe.
+  const openDetail = (id: string): void => setParams({ servidor: id })
+  const back = (): void => setParams({}, { replace: true })
   return (
     <MasterDetail
       empty="Escolha um servidor para ver o detalhe."
-      onBack={() => select(null)}
+      onBack={back}
+      openRowId={open ? serverRowId(open) : null}
       detail={open ? <ServerDetailPanel key={open} id={open} /> : null}
       list={
         <>
@@ -28,7 +33,7 @@ export default function ServersTab(): React.JSX.Element {
             onRetry={reload}
             onMore={loadMore}
           >
-            <ServerList servers={list.items} selected={open} onOpen={select} />
+            <ServerList servers={list.items} selected={open} onOpen={openDetail} />
           </PagedResults>
         </>
       }

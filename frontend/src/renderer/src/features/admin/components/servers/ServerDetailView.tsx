@@ -6,6 +6,7 @@ import type { ServerDetail } from '../../api/admin'
 import { channelTypeLabel, levelLabel, personName } from '../../lib/accounts'
 import { userLink } from '../../lib/adminRoute'
 import { countLabel, dateLabel } from '../../lib/format'
+import { DetailHeading } from '../DetailHeading'
 import { DetailList, DetailRow } from '../DetailList'
 
 const linkClass = 'focus-ring rounded text-brand hover:underline'
@@ -19,7 +20,7 @@ export function ServerDetailView({ server }: { server: ServerDetail }): React.JS
       <div className="flex min-w-0 items-center gap-3">
         <ServerIcon name={server.name} iconUrl={server.icon_url} size="lg" />
         <div className="flex min-w-0 flex-col">
-          <h2 className="truncate text-ds-lg font-semibold text-strong">{server.name}</h2>
+          <DetailHeading>{server.name}</DetailHeading>
           <code className="break-all text-ds-xs text-muted">{server.id}</code>
         </div>
       </div>

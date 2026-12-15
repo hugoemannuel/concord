@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useUserSearch } from '../../hooks/useUsers'
+import { rowAfterAction, type UserActionKind } from '../../lib/userActions'
+import { userRowId } from '../../lib/rowIds'
 import { MasterDetail } from '../MasterDetail'
 import { PagedResults } from '../PagedResults'
 import { SearchField } from '../SearchField'
@@ -12,13 +14,19 @@ export default function UsersTab(): React.JSX.Element {
   const [q, setQ] = useState('')
   const [params, setParams] = useSearchParams()
   const open = params.get('conta')
-  const { list, loadMore, reload } = useUserSearch(q)
-  const select = (id: string | null): void => setParams(id ? { conta: id } : {})
+  const { list, loadMore, reload, patch } = useUserSearch(q)
+  // Abrir empilha (o voltar do navegador fecha); o "Voltar" troca, para o voltar
+  // do navegador/Android não reabrir o detalhe.
+  const openDetail = (id: string): void => setParams({ conta: id })
+  const back = (): void => setParams({}, { replace: true })
+  const onAction = (kind: UserActionKind): void =>
+    patch((row) => (row.id === open ? rowAfterAction(row, kind) : row))
   return (
     <MasterDetail
       empty="Escolha uma conta para ver o detalhe."
-      onBack={() => select(null)}
-      detail={open ? <UserDetailPanel key={open} id={open} /> : null}
+      onBack={back}
+      openRowId={open ? userRowId(open) : null}
+      detail={open ? <UserDetailPanel key={open} id={open} onAction={onAction} /> : null}
       list={
         <>
           <SearchField value={q} onChange={setQ} placeholder="Nome, @usuário, e-mail ou id" />
@@ -28,7 +36,7 @@ export default function UsersTab(): React.JSX.Element {
             onRetry={reload}
             onMore={loadMore}
           >
-            <UserList users={list.items} selected={open} onOpen={select} />
+            <UserList users={list.items} selected={open} onOpen={openDetail} />
           </PagedResults>
         </>
       }

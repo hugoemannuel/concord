@@ -24,7 +24,7 @@ export default function OverviewTab(): React.JSX.Element {
                 Atualizado às {clockLabel(state.data.generated_at)}
               </p>
             )}
-            <Button variant="ghost" size="sm" icon={RefreshIcon} loading={busy} onClick={reload}>
+            <Button variant="ghost" size="md" icon={RefreshIcon} loading={busy} onClick={reload}>
               Atualizar
             </Button>
           </div>

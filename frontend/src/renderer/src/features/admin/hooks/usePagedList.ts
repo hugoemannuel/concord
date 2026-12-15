@@ -1,5 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { pageFailed, pageLoaded, startMore, startSearch, type Paged } from '../lib/paging'
+import {
+  pageFailed,
+  pageLoaded,
+  patchHeld,
+  startMore,
+  startSearch,
+  updateHeld,
+  visibleList,
+  type Held,
+  type Paged
+} from '../lib/paging'
 
 export interface PageResult<T> {
   items: T[]
@@ -9,25 +19,27 @@ export interface PageResult<T> {
 /** Uma página: a busca, o número dela e o que já está na lista (para cursor). */
 export type FetchPage<T> = (term: string, page: number, loaded: T[]) => Promise<PageResult<T>>
 
-/** A lista guardada e a busca (com a versão do "tentar de novo") a que ela pertence. */
-interface Held<T> {
-  key: string
+export interface PagedListApi<T> {
   list: Paged<T>
+  loadMore: () => void
+  reload: () => void
+  /** Corrige itens já na lista sem buscar de novo. */
+  patch: (fix: (item: T) => T) => void
 }
 
 /**
- * Lista com "Carregar mais" que recomeça quando `term` muda. `fetchPage` deve
- * ser estável (função do módulo).
+ * Lista com "Carregar mais" que recomeça quando `term` muda. Resposta de uma
+ * busca que já não é a atual é descartada (lib/paging). `fetchPage` deve ser
+ * estável (função do módulo).
  */
 export function usePagedList<T extends { id: string | number }>(
   fetchPage: FetchPage<T>,
   term: string
-): { list: Paged<T>; loadMore: () => void; reload: () => void } {
+): PagedListApi<T> {
   const [version, setVersion] = useState(0)
   const key = `${version}:${term}`
   const [held, setHeld] = useState<Held<T> | null>(null)
-  // A busca mudou e a resposta ainda não veio: a lista nova, carregando.
-  const list = held?.key === key ? held.list : startSearch<T>(term)
+  const list = visibleList(held, key, term)
   const latest = useRef({ key, list })
   useEffect(() => {
     latest.current = { key, list }
@@ -50,7 +62,7 @@ export function usePagedList<T extends { id: string | number }>(
     if (startMore(s) === s) return
     const page = s.page + 1
     const update = (next: (cur: Paged<T>) => Paged<T>): void =>
-      setHeld((h) => (h?.key === k ? { key: k, list: next(h.list) } : h))
+      setHeld((h) => updateHeld(h, k, next))
     update(startMore)
     fetchPage(s.term, page, s.items).then(
       (r) => update((cur) => pageLoaded(cur, s.term, page, r.items, r.hasMore)),
@@ -59,5 +71,6 @@ export function usePagedList<T extends { id: string | number }>(
   }, [fetchPage])
 
   const reload = useCallback(() => setVersion((v) => v + 1), [])
-  return { list, loadMore, reload }
+  const patch = useCallback((fix: (item: T) => T) => setHeld((h) => patchHeld(h, fix)), [])
+  return { list, loadMore, reload, patch }
 }

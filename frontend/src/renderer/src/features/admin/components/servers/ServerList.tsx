@@ -2,6 +2,7 @@ import ServerIcon from '../../../../shared/ui/ServerIcon'
 import type { ServerRow } from '../../api/admin'
 import { levelLabel } from '../../lib/accounts'
 import { dateLabel, plural } from '../../lib/format'
+import { serverRowId } from '../../lib/rowIds'
 
 /** Os servidores da busca; clicar abre o detalhe. */
 export function ServerList({
@@ -18,6 +19,7 @@ export function ServerList({
       {servers.map((s) => (
         <li key={s.id}>
           <button
+            id={serverRowId(s.id)}
             type="button"
             onClick={() => onOpen(s.id)}
             aria-current={s.id === selected || undefined}

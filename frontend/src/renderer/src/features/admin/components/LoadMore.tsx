@@ -19,7 +19,7 @@ export function LoadMore({
           Não foi possível carregar mais.
         </p>
       )}
-      <Button variant="ghost" size="sm" loading={status === 'more'} onClick={onMore}>
+      <Button variant="ghost" size="md" loading={status === 'more'} onClick={onMore}>
         Carregar mais
       </Button>
     </div>

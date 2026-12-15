@@ -3,6 +3,7 @@ import type { UserRow } from '../../api/admin'
 import { personName, userMarkers } from '../../lib/accounts'
 import { dateLabel } from '../../lib/format'
 import { Markers } from '../Markers'
+import { userRowId } from '../../lib/rowIds'
 
 /** As contas da busca; clicar abre o detalhe. */
 export function UserList({
@@ -19,6 +20,7 @@ export function UserList({
       {users.map((u) => (
         <li key={u.id}>
           <button
+            id={userRowId(u.id)}
             type="button"
             onClick={() => onOpen(u.id)}
             aria-current={u.id === selected || undefined}

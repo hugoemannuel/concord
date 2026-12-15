@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError } from '../../../shared/api/client'
-import type { UserDetail } from '../api/admin'
+import type { UserDetail, UserRow } from '../api/admin'
 import {
   ACTION_COPY,
   actionDoneMessage,
@@ -8,6 +8,7 @@ import {
   actionRequest,
   MAX_REASON,
   noActionsReason,
+  rowAfterAction,
   visibleActions
 } from './userActions'
 
@@ -51,6 +52,13 @@ describe('visibleActions', () => {
   it('bot e conta apagada não têm ação nenhuma', () => {
     expect(visibleActions(detail({ is_bot: true }), 'eu')).toEqual([])
     expect(visibleActions(detail({ removed: true }), 'eu')).toEqual([])
+  })
+  it('sem saber quem sou (myId nulo), trata como a própria conta: nada destrutivo', () => {
+    expect(visibleActions(detail({ founder: true }), null)).toEqual([])
+    expect(visibleActions(detail({ email_verified_at: null }), null)).toEqual([
+      'confirmar-email',
+      'dar-fundador'
+    ])
   })
   it('na própria conta, nada que derrube ou tire: sem encerrar, suspender e tirar Fundador', () => {
     expect(visibleActions(detail({ id: 'eu', founder: true }), 'eu')).toEqual([])
@@ -141,5 +149,28 @@ describe('noActionsReason', () => {
       'Nada a fazer na sua própria conta.'
     )
     expect(noActionsReason(detail(), 'eu')).toBeNull()
+  })
+})
+
+describe('rowAfterAction', () => {
+  const row: UserRow = {
+    id: 'u1',
+    username: 'bruno',
+    display_name: 'Bruno',
+    avatar_url: '',
+    created_at: '2026-01-01T00:00:00Z',
+    verified: false,
+    suspended: false,
+    is_bot: false,
+    team: false
+  }
+  it('a linha da busca acompanha a ação (marcadores sem ficar velhos)', () => {
+    expect(rowAfterAction(row, 'confirmar-email')).toEqual({ ...row, verified: true })
+    expect(rowAfterAction(row, 'suspender')).toEqual({ ...row, suspended: true })
+    expect(rowAfterAction({ ...row, suspended: true }, 'reativar')).toEqual(row)
+  })
+  it('ação que não aparece na linha não muda nada', () => {
+    expect(rowAfterAction(row, 'encerrar-sessoes')).toBe(row)
+    expect(rowAfterAction(row, 'dar-fundador')).toBe(row)
   })
 })

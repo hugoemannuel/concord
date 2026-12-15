@@ -15,23 +15,31 @@ import { ConfirmActionModal } from './ConfirmAction'
 export function UserActions({
   user,
   myId,
+  busy,
   onDone
 }: {
   user: UserDetail
   myId: string | null
-  onDone: () => void
+  /** O detalhe está recarregando: os botões esperam o dado novo. */
+  busy: boolean
+  onDone: (kind: UserActionKind) => void
 }): React.JSX.Element {
   const [confirming, setConfirming] = useState<UserActionKind | null>(null)
   const [reason, setReason] = useState('')
   const { pending, run } = useUserAction(user.id, onDone)
   const actions = visibleActions(user, myId)
   const blocked = noActionsReason(user, myId)
+  const locked = busy || pending !== null
   const ask = (kind: UserActionKind): void => {
+    if (locked) return
     setReason('')
     setConfirming(kind)
   }
   const confirm = async (): Promise<void> => {
-    if (confirming && (await run(confirming, reason))) setConfirming(null)
+    const kind = confirming
+    if (!kind || pending !== null) return
+    // Fecha só o modal desta ação (nunca um aberto depois).
+    if (await run(kind, reason)) setConfirming((open) => (open === kind ? null : open))
   }
   return (
     <section
@@ -44,7 +52,7 @@ export function UserActions({
       {blocked && <p className="text-ds-sm text-muted">{blocked}</p>}
       <div className="flex flex-wrap gap-2">
         {actions.map((kind) => (
-          <Button key={kind} variant="ghost" size="md" onClick={() => ask(kind)}>
+          <Button key={kind} variant="ghost" size="md" disabled={locked} onClick={() => ask(kind)}>
             {ACTION_COPY[kind].label}
           </Button>
         ))}

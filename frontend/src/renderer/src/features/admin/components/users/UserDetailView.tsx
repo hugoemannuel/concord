@@ -14,6 +14,7 @@ import {
 } from '../../lib/accounts'
 import { serverLink } from '../../lib/adminRoute'
 import { dateLabel } from '../../lib/format'
+import { DetailHeading } from '../DetailHeading'
 import { DetailList, DetailRow } from '../DetailList'
 
 const yesNo = (v: boolean): string => (v ? 'Sim' : 'Não')
@@ -25,7 +26,7 @@ export function UserDetailView({ user, now }: { user: UserDetail; now: Date }): 
       <div className="flex min-w-0 items-center gap-3">
         <Avatar name={personName(user)} avatarUrl={user.avatar_url} size={48} animate="never" />
         <div className="flex min-w-0 flex-col">
-          <h2 className="truncate text-ds-lg font-semibold text-strong">{personName(user)}</h2>
+          <DetailHeading>{personName(user)}</DetailHeading>
           <p className="truncate text-ds-sm text-muted">@{user.username}</p>
         </div>
       </div>
@@ -36,7 +37,7 @@ export function UserDetailView({ user, now }: { user: UserDetail; now: Date }): 
             <IconButton
               icon={CopyIcon}
               label="Copiar id"
-              size="sm"
+              size="lg"
               onClick={() => void copyText(user.id)}
             />
           </span>
