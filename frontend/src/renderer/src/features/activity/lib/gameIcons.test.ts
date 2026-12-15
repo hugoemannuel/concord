@@ -9,14 +9,19 @@ describe('gameIconPath', () => {
     expect(gameIconPath('Fortnite')).toMatch(/^M/)
   })
 
-  it('jogo sem logo ou desconhecido devolve undefined', () => {
-    expect(gameIconPath('Minecraft')).toBeUndefined()
+  it('Minecraft, Rocket League e Overwatch 2 têm logo (não caem no controle)', () => {
+    expect(gameIconPath('Minecraft')).toMatch(/^M/)
+    expect(gameIconPath('Rocket League')).toMatch(/^M/)
+    expect(gameIconPath('Overwatch 2')).toMatch(/^M/)
+  })
+
+  it('jogo desconhecido devolve undefined', () => {
     expect(gameIconPath('Jogo Inexistente')).toBeUndefined()
   })
 
   it('todo logo mapeado pertence a um jogo do catálogo', () => {
     const names = new Set(GAMES.map((g) => g.name))
     const withLogo = [...names].filter((n) => gameIconPath(n))
-    expect(withLogo.length).toBe(9)
+    expect(withLogo.length).toBe(12)
   })
 })
