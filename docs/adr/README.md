@@ -130,3 +130,4 @@ O que fica mais fácil, o que fica mais difícil, o que precisa ser feito depois
 - [0100. Registro de má conduta com provas, visto só ao analisar um pedido de entrada](0100-registro-de-ma-conduta-visto-ao-aprovar-entrada.md)
 - [0101. Tema sazonal de Natal: uma camada por cima da escolha de tema, com arte e sons gravados](0101-tema-sazonal-de-natal.md)
 - [0102. Guardar denúncias de mensagens e perfis com snapshot imutável da evidência e roteamento servidor/Salinha](0102-denuncias-com-snapshot-de-evidencia.md)
+- [0103. Resultado automático dos palpites no TFT, como segundo resolver com chave própria](0103-palpites-automaticos-no-tft.md)
