@@ -1,4 +1,5 @@
 import { CustomThemesSection } from '../../../appearance/components/CustomThemesSection'
+import { NatalOptions } from '../../../seasonal/components/NatalOptions'
 import ServerThemeToggle from '../../../serverprofile/components/ServerThemeToggle'
 import { ThemeCard } from '../../../appearance/components/ThemeCard'
 import { THEMES } from '../../lib/themes'
@@ -49,6 +50,8 @@ export function AppearanceSection(): React.JSX.Element {
           ))}
         </div>
       </fieldset>
+
+      <NatalOptions />
 
       <CustomThemesSection />
 

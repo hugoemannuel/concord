@@ -1,6 +1,6 @@
 import type { AnnouncementContext } from './types'
 
-const ALWAYS: AnnouncementContext = { apoioOpen: false }
+const ALWAYS: AnnouncementContext = { apoioOpen: false, natalOn: false }
 
 /**
  * O primeiro anúncio da lista (na ordem) que ainda não foi visto e cuja

@@ -3,6 +3,13 @@ import { customThemeKey } from '../../appearance/lib/customThemes'
 import { schemeOf } from '../../appearance/lib/palette'
 import { useCustomThemesStore } from '../../appearance/store/customThemesStore'
 import {
+  NATAL_STORAGE_KEY,
+  NATAL_THEME_ID,
+  natalLayerOn,
+  natalSeasonOpen,
+  writeNatalPrefs
+} from '../../seasonal/lib/natalSeason'
+import {
   DEFAULT_THEME,
   parseThemePreference,
   resolveTheme,
@@ -17,8 +24,13 @@ import {
 // (localStorage), como as outras preferências locais; o tema em vigor vai no
 // data-theme do <html>, que o assets/theme.css lê (e o <style> dos temas
 // próprios, ver features/appearance). data-scheme diz se ele é claro ou escuro.
+//
+// Na temporada de Natal (features/seasonal, ADR 0101) o tema em vigor é "natal"
+// por cima da escolha salva, que nunca é regravada por causa disso: desligar a
+// camada devolve exatamente o tema que a pessoa usava.
 
 const DARK_QUERY = '(prefers-color-scheme: dark)'
+const MORE_CONTRAST_QUERY = '(prefers-contrast: more)'
 
 function loadPreference(): ThemePreference {
   try {
@@ -87,34 +99,79 @@ function applyTheme(theme: AppliedTheme, paintTitleBar: boolean, force = false):
   if (paintTitleBar) window.api?.windowTheme?.setTitleBarColors({ color: bg, symbolColor: symbols })
 }
 
-interface ThemeState {
-  /** O que o usuário escolheu (pode ser "system" ou um tema próprio). */
+/** O que vale agora: a camada de Natal ou a escolha salva. */
+interface ThemeView {
+  /** O que a Aparência mostra marcado ("natal" com a camada ligada). */
   preference: ThemePreference
   /** O tema em vigor agora. */
   theme: AppliedTheme
+  /** O Natal está ligado pela temporada, por cima da escolha salva. */
+  seasonal: boolean
+}
+
+interface ThemeState extends ThemeView {
+  /** A pessoa escolheu um tema: grava a escolha e desliga a camada de Natal (ver choseSeasonalNatal). */
   setPreference: (pref: ThemePreference) => void
 }
 
 let paintTitleBar = true
 
-export const useThemeStore = create<ThemeState>()((set) => {
-  const preference = loadPreference()
-  return {
-    preference,
-    theme: resolve(preference),
-    setPreference: (pref) => {
-      savePreference(pref)
-      const theme = resolve(pref)
-      applyTheme(theme, paintTitleBar)
-      set({ preference: pref, theme })
-    }
-  }
-})
+/** A escolha salva da pessoa. A camada de Natal nunca mexe nela. */
+let saved: ThemePreference = loadPreference()
 
-function refresh(pref: ThemePreference, force = false): void {
-  const theme = resolve(pref)
-  applyTheme(theme, paintTitleBar, force)
-  useThemeStore.setState({ preference: pref, theme })
+function wantsMoreContrast(): boolean {
+  try {
+    return window.matchMedia(MORE_CONTRAST_QUERY).matches
+  } catch {
+    return false
+  }
+}
+
+/**
+ * A camada de Natal cabe por cima da escolha salva? Não entra sozinha para quem
+ * precisa de contraste alto (o tema "Alto contraste" ou o pedido ao sistema): o
+ * Natal é translúcido sobre uma arte. E quem já escolheu "Natal" não tem tema
+ * por baixo para o qual voltar.
+ */
+function layerFits(): boolean {
+  return saved !== 'high-contrast' && saved !== NATAL_THEME_ID && !wantsMoreContrast()
+}
+
+function currentView(): ThemeView {
+  if (natalLayerOn() && layerFits()) {
+    return { preference: NATAL_THEME_ID, theme: NATAL_THEME_ID, seasonal: true }
+  }
+  return { preference: saved, theme: resolve(saved), seasonal: false }
+}
+
+/**
+ * Na temporada, escolher "Natal" religa a camada em vez de trocar a escolha
+ * salva: o tema de antes continua guardado e o Natal sai sozinho em janeiro,
+ * mesmo para quem tinha desabilitado e mudou de ideia.
+ */
+function choseSeasonalNatal(pref: ThemePreference): boolean {
+  return pref === NATAL_THEME_ID && natalSeasonOpen() && layerFits()
+}
+
+export const useThemeStore = create<ThemeState>()(() => ({
+  ...currentView(),
+  setPreference: (pref) => {
+    if (choseSeasonalNatal(pref)) {
+      writeNatalPrefs({ layer: true })
+    } else {
+      savePreference(pref)
+      saved = pref
+      if (natalLayerOn()) writeNatalPrefs({ layer: false })
+    }
+    sync()
+  }
+}))
+
+/** Recalcula o que vale agora e pinta o documento. */
+function sync(force = false): void {
+  const view = currentView()
+  applyTheme(view.theme, paintTitleBar, force)
+  useThemeStore.setState(view)
 }
 
 /**
@@ -122,7 +179,13 @@ function refresh(pref: ThemePreference, force = false): void {
  * foi editada ou apagada). Repinta a barra mesmo que o tema seja o mesmo.
  */
 export function refreshTheme(): void {
-  refresh(useThemeStore.getState().preference, true)
+  sync(true)
+}
+
+/** Desliga a camada de Natal: volta a valer a escolha salva, do jeito que estava. */
+export function dismissSeasonalTheme(): void {
+  writeNatalPrefs({ layer: false })
+  sync()
 }
 
 /**
@@ -139,25 +202,27 @@ let started = false
 
 /**
  * Aplica o tema salvo antes do primeiro render (sem piscar o padrão) e passa a
- * acompanhar o sistema e as outras janelas (o overlay e o app dividem o
- * localStorage). `titleBar: false` no overlay, que não tem barra.
+ * acompanhar o sistema, a temporada de Natal e as outras janelas (o overlay e
+ * o app dividem o localStorage). `titleBar: false` no overlay, que não tem barra.
  */
 export function startThemeSync({ titleBar = true }: { titleBar?: boolean } = {}): void {
   paintTitleBar = titleBar
-  refresh(useThemeStore.getState().preference)
+  sync()
   if (started || typeof window === 'undefined') return
   started = true
 
   try {
     window.matchMedia(DARK_QUERY).addEventListener('change', () => {
-      const { preference } = useThemeStore.getState()
-      if (preference === 'system') refresh(preference)
+      if (saved === 'system') sync()
     })
   } catch {
     // Sem matchMedia: "Seguir o sistema" fica no escuro.
   }
 
   window.addEventListener('storage', (e) => {
-    if (e.key === THEME_STORAGE_KEY) refresh(parseThemePreference(e.newValue))
+    if (e.key === THEME_STORAGE_KEY) saved = parseThemePreference(e.newValue)
+    if (e.key === THEME_STORAGE_KEY || e.key === NATAL_STORAGE_KEY) sync()
   })
+  // A temporada pode acabar com o app aberto: confere quando a janela volta.
+  window.addEventListener('focus', () => sync())
 }

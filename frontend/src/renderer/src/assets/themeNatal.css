@@ -1,0 +1,199 @@
+/* Tema de Natal (temporada, ADR 0101): o que vai além das cores do theme.css.
+   Importado só pelo app (main.css); o overlay de jogo fica só com as cores.
+   A arte de fundo foi gerada por IA (GPT Image 2.5) para a Salinha. */
+
+/* A arte atrás dos painéis translúcidos, sob um véu leve que a puxa para o
+   verde do tema. O contraste do texto é medido contra o pedaço mais claro dela
+   (assets/natal/fundo.json e features/seasonal/lib/natalBackdrop.test.ts). */
+[data-theme='natal'] {
+  --natal-veil: rgba(4, 12, 10, 0.25);
+  --app-image: linear-gradient(var(--natal-veil), var(--natal-veil)), url('./natal/fundo.webp');
+}
+
+/* O degradê da marca termina em vinho, não no violeta dos outros temas (o
+   Tailwind embute o degradê na classe, então a troca é na própria classe). */
+[data-theme='natal'] .bg-gradient-brand,
+[data-theme='natal'] .hover\:bg-gradient-brand:hover {
+  background-image: linear-gradient(to bottom right, var(--brand), #7d1f45);
+}
+
+/* Sem o vidro fosco dos outros temas: o desfoque dos painéis apagaria a arte
+   justamente no chat (e desfocar painéis grandes custa GPU). */
+[data-theme='natal'] .backdrop-blur-2xl {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* O que abre por cima do conteúdo (gaveta de membros no celular, busca, painel
+   de voz em tela cheia) não pode ser translúcido: o texto de trás apareceria
+   por baixo do texto da frente. Ali os painéis ficam opacos. Vale para todo
+   elemento que cobre a tela ou uma faixa dela (fixo, ou absoluto de ponta a
+   ponta) com uma cor de painel, então serve também para as sobreposições que
+   ainda vão ser criadas. Um `.absolute` solto (enfeite pequeno dentro de um
+   cartão) fica de fora. */
+[data-theme='natal'] :is(.fixed, .absolute.inset-0, .absolute.inset-y-0, .absolute.inset-x-0, .animate-drawer-in):is(.bg-primary, .bg-secondary, .bg-tertiary, .bg-members):not(.settings-shell) {
+  --bg-tertiary: #08140f;
+  --bg-secondary: #0b1a15;
+  --bg-primary: #0a1713;
+  --bg-members: #0b1a15;
+}
+
+/* "Reduzir transparência" do sistema: painéis opacos no app inteiro. */
+@media (prefers-reduced-transparency: reduce) {
+  [data-theme='natal'] {
+    --bg-tertiary: #08140f;
+    --bg-secondary: #0b1a15;
+    --bg-primary: #0a1713;
+    --bg-members: #0b1a15;
+  }
+}
+
+/* Configurações cobrem o app inteiro: opacas (a arte de novo, sob a cor do
+   painel), senão o chat apareceria atrás do texto delas. */
+[data-theme='natal'] .settings-shell {
+  background-color: var(--bg-app);
+  background-image: linear-gradient(var(--bg-primary), var(--bg-primary)), var(--app-image);
+  background-position: center;
+  background-size: cover;
+}
+
+/* O cartão do tema na Aparência mostra a arte atrás da miniatura. */
+.theme-preview[data-theme='natal'] {
+  background-image: var(--app-image);
+  background-position: center;
+  background-size: cover;
+}
+
+/* ---------- Enfeites (features/seasonal/components) ----------
+   Só decoração: sem clique (pointer-events-none no componente), e as cores
+   ficam aqui porque são do desenho, não tokens do tema. */
+
+[data-theme='natal'] {
+  --natal-wire: rgba(12, 28, 22, 0.9);
+  --natal-bulb-0: #ff5d5d;
+  --natal-bulb-1: #ffd25a;
+  --natal-bulb-2: #4fe394;
+  --natal-bulb-3: #62c6ff;
+  --natal-hat: #d8323c;
+  --natal-snow: #ffffff;
+}
+
+/* Pisca-pisca: o fio com os soquetes e uma camada por cor. Cada cor pisca
+   inteira, em turnos: só a opacidade de quatro camadas anima, então a animação
+   fica no compositor (e o brilho de cada camada é pintado uma vez). */
+.natal-wire {
+  fill: none;
+  stroke: var(--natal-wire);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+
+.natal-bulb-cap {
+  fill: var(--natal-wire);
+}
+
+.natal-bulbs {
+  filter: drop-shadow(0 0 4px var(--natal-bulb));
+  animation: natal-twinkle 3.6s ease-in-out infinite;
+  will-change: opacity;
+}
+
+.natal-bulb {
+  fill: var(--natal-bulb);
+}
+
+.natal-bulbs-0 {
+  --natal-bulb: var(--natal-bulb-0);
+}
+
+.natal-bulbs-1 {
+  --natal-bulb: var(--natal-bulb-1);
+  animation-delay: -0.9s;
+}
+
+.natal-bulbs-2 {
+  --natal-bulb: var(--natal-bulb-2);
+  animation-delay: -1.8s;
+}
+
+.natal-bulbs-3 {
+  --natal-bulb: var(--natal-bulb-3);
+  animation-delay: -2.7s;
+}
+
+/* Fica parada a maior parte do tempo (acesa ou fraca), com duas viradas curtas
+   por ciclo. */
+@keyframes natal-twinkle {
+  0%,
+  42% {
+    opacity: 1;
+  }
+  50%,
+  92% {
+    opacity: 0.45;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+/* Neve: cada floco cai em linha reta com um balanço no meio (--natal-drift);
+   só transform, para ficar no compositor. */
+.natal-flake {
+  position: absolute;
+  top: -8px;
+  border-radius: 9999px;
+  background: var(--natal-snow);
+  box-shadow: 0 0 4px rgba(255, 255, 255, 0.55);
+  animation: natal-fall linear infinite;
+  will-change: transform;
+}
+
+@keyframes natal-fall {
+  0% {
+    transform: translate3d(0, -2vh, 0);
+  }
+  50% {
+    transform: translate3d(var(--natal-drift, 0px), 52vh, 0);
+  }
+  100% {
+    transform: translate3d(0, 106vh, 0);
+  }
+}
+
+/* Tela pequena: metade dos flocos. */
+@media (max-width: 640px) {
+  .natal-flake:nth-child(n + 19) {
+    display: none;
+  }
+}
+
+/* Janela em segundo plano: tudo parado. */
+.natal-snow[data-paused] .natal-flake,
+.natal-lights[data-paused] .natal-bulbs {
+  animation-play-state: paused;
+}
+
+/* Gorro na marca do trilho de servidores. */
+.natal-hat-red {
+  fill: var(--natal-hat);
+}
+
+.natal-hat-white {
+  fill: var(--natal-snow);
+}
+
+.natal-hat {
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.45));
+}
+
+/* "Reduzir movimento": sem neve, e o pisca-pisca fica aceso sem piscar. */
+@media (prefers-reduced-motion: reduce) {
+  .natal-snow {
+    display: none;
+  }
+
+  .natal-bulbs {
+    animation: none;
+  }
+}

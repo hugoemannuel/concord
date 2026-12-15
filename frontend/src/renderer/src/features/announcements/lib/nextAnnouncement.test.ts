@@ -17,7 +17,7 @@ describe('nextAnnouncement', () => {
 })
 
 describe('nextAnnouncement com condição', () => {
-  const ctx = { apoioOpen: false }
+  const ctx = { apoioOpen: false, natalOn: false }
   const soComApoio = { id: 'apoio', available: (c: { apoioOpen: boolean }) => c.apoioOpen }
 
   it('fora da condição fica de fora (e não trava os seguintes)', () => {
@@ -25,6 +25,6 @@ describe('nextAnnouncement com condição', () => {
   })
 
   it('dentro da condição aparece na ordem', () => {
-    expect(nextAnnouncement([soComApoio, b], [], { apoioOpen: true })).toBe(soComApoio)
+    expect(nextAnnouncement([soComApoio, b], [], { apoioOpen: true, natalOn: false })).toBe(soComApoio)
   })
 })

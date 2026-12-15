@@ -1,0 +1,5 @@
+{
+  "sha256": "08595b071f27815ec1b111c9e96a308365f30e78ffaae8987ea3359eef7f4fba",
+  "peak": "#8d6d66",
+  "nota": "peak = o maior valor de cada canal entre os blocos de 8 px do fundo.webp (magick fundo.webp -resize 320x180! txt:-). Pontos menores que isso (as luzes da vila, uns 3 px) passam do pico e ficam de fora de propósito: não cobrem uma letra. Trocou a arte: meça de novo e atualize o sha256."
+}
