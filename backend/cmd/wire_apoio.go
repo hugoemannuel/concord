@@ -18,13 +18,17 @@ import (
 func (a *app) wireApoio(badges apoio.BadgeSetter) {
 	repo := apoio.NewRepository(a.db)
 	provider := pickApoioProvider(os.Getenv("ABACATEPAY_API_KEY"))
-	service := apoio.NewService(repo, a.hub, provider, envTime("APOIO_ATE", os.Getenv("APOIO_ATE")), envList("TECH_TEAM_USER_IDS")).
+	endsAt, techIDs := envTime("APOIO_ATE", os.Getenv("APOIO_ATE")), envList("TECH_TEAM_USER_IDS")
+	service := apoio.NewService(repo, a.hub, provider, endsAt, techIDs).
 		WithNotifier(salinhaBotNotifier{conversations: a.conversationService, messages: a.messageService}).
 		WithBadge(badges)
 	a.rankListeners.Add(service.RefreshTop)
 	go service.Run(a.ctx)
 	handler := apoio.NewHandler(service, strings.TrimSpace(os.Getenv("ABACATEPAY_WEBHOOK_SECRET")))
+	// Aba Apoio do painel do time (ADR 0098): apoiadores com valor, só leitura.
+	team := apoio.NewTeamHandler(apoio.NewTeam(repo, endsAt, techIDs))
 	a.route(func(_ *gin.Engine, api *gin.RouterGroup) {
 		apoio.Routes(api, handler, a.authMiddleware)
+		apoio.TeamRoutes(api, team, a.authMiddleware)
 	})
 }
