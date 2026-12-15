@@ -27,9 +27,10 @@ describe('seasonalLevelUpEffects', () => {
 
   it('no Natal, som, duração e quantidades não mudam', () => {
     for (const level of [7, 15, 45, 99]) {
-      const { colors: _c, seasonal: _s, ...rest } = seasonalLevelUpEffects(level, level - 1, true)
-      const { colors: _base, ...base } = levelUpEffects(level)
-      expect(rest).toEqual(base)
+      // Tudo igual ao de sempre, menos as cores e a marca da temporada.
+      const base = levelUpEffects(level)
+      const natal = seasonalLevelUpEffects(level, level - 1, true)
+      expect({ ...natal, colors: base.colors, seasonal: null }).toEqual({ ...base, seasonal: null })
     }
   })
 
