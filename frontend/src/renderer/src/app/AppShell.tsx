@@ -27,6 +27,7 @@ import BadgesModal from '../features/levels/components/BadgesModal'
 import BadgeUnlockToast from '../features/levels/components/BadgeUnlockToast'
 import EnqueteHost from '../features/enquete/components/EnqueteHost'
 import ForwardMessageModal from '../features/chat/components/forward/ForwardMessageModal'
+import ReportModal from '../features/reports/components/ReportModal'
 import QuickSwitcherModal from '../features/friends/components/QuickSwitcherModal'
 import ShortcutsModal from '../features/settings/components/ShortcutsModal'
 import { useGlobalShortcuts } from '../features/settings/hooks/useGlobalShortcuts'
@@ -100,6 +101,7 @@ function AppShell(): React.JSX.Element {
       <LevelUpScreen />
       <InviteConfirmModal />
       <ForwardMessageModal />
+      <ReportModal />
       <GuestVisitConfirmModal />
       <LevelUpMilestone />
       <ServerLevelUpOverlay />
