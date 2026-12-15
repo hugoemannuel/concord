@@ -15,6 +15,8 @@ import (
 	"net/url"
 	"strconv"
 	"time"
+
+	"gin-quickstart/backend/internal/platform/apilimit"
 )
 
 // defaultRetryAfter: 429 sem Retry-After (limite do serviço da Riot).
@@ -24,8 +26,14 @@ type Client struct {
 	key   string
 	hosts func(route string) string
 	hc    *http.Client
-	lim   *limiter
+	lim   *apilimit.Limiter
 }
+
+// Limit: no máximo N pedidos a cada Per.
+type Limit = apilimit.Limit
+
+// DevLimits: os limites de uma chave pessoal ou de desenvolvimento.
+var DevLimits = []Limit{{N: 20, Per: time.Second}, {N: 100, Per: 2 * time.Minute}}
 
 // New: cliente da API pública (https://<rota>.api.riotgames.com) com os
 // limites de uma chave de desenvolvimento.
@@ -36,12 +44,12 @@ func New(key string) *Client {
 // NewWithBase: hosts dá a base de cada rota (plataforma como br1 ou região
 // como americas); para testes e proxies.
 func NewWithBase(key string, hosts func(route string) string, hc *http.Client) *Client {
-	return &Client{key: key, hosts: hosts, hc: hc, lim: newLimiter(DevLimits)}
+	return &Client{key: key, hosts: hosts, hc: hc, lim: apilimit.New(DevLimits...)}
 }
 
 // WithLimits troca os limites (chave de produção tem outros).
 func (c *Client) WithLimits(limits ...Limit) *Client {
-	c.lim = newLimiter(limits)
+	c.lim = apilimit.New(limits...)
 	return c
 }
 
@@ -101,7 +109,7 @@ func foundOr(err error) (bool, error) {
 // get faz o pedido (depois do limitador) e decodifica o JSON. what nomeia
 // o pedido nos erros (sem URL, sem chave, sem o Riot ID de ninguém).
 func (c *Client) get(ctx context.Context, route, path, what string, out any) error {
-	if err := c.lim.wait(ctx); err != nil {
+	if err := c.reserve(ctx); err != nil {
 		return err
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.hosts(route)+path, nil)
@@ -124,6 +132,19 @@ func (c *Client) get(ctx context.Context, route, path, what string, out any) err
 	return nil
 }
 
+// reserve: uma vaga no limitador; sem vaga em até apilimit.MaxWait,
+// RateLimitError com quanto falta.
+func (c *Client) reserve(ctx context.Context) error {
+	d, err := c.lim.Wait(ctx)
+	if err != nil {
+		return err
+	}
+	if d > 0 {
+		return &RateLimitError{RetryAfter: d}
+	}
+	return nil
+}
+
 // statusErr traduz o status HTTP; 429 bloqueia o limitador pelo Retry-After;
 // 5xx é ErrUnavailable.
 func (c *Client) statusErr(resp *http.Response, what string) error {
@@ -134,7 +155,7 @@ func (c *Client) statusErr(resp *http.Response, what string) error {
 		return ErrNotFound
 	case resp.StatusCode == http.StatusTooManyRequests:
 		d := retryAfter(resp.Header.Get("Retry-After"))
-		c.lim.block(d)
+		c.lim.Block(d)
 		return &RateLimitError{RetryAfter: d}
 	case resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden:
 		return ErrUnauthorized

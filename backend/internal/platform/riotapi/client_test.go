@@ -170,7 +170,7 @@ func TestRateLimitedRespeitaRetryAfter(t *testing.T) {
 	}
 	c := f.client()
 	now := time.Date(2026, 12, 3, 12, 0, 0, 0, time.UTC)
-	c.lim.now = func() time.Time { return now }
+	c.lim.WithClock(func() time.Time { return now }, nil)
 	_, _, err := c.Match(context.Background(), "americas", "X")
 	if !errors.Is(err, ErrRateLimited) || RetryAfter(err) != 7*time.Second {
 		t.Fatalf("429: %v (%s)", err, RetryAfter(err))
@@ -189,50 +189,11 @@ func TestRateLimitedRespeitaRetryAfter(t *testing.T) {
 	}
 }
 
-func TestLimiterJanelas(t *testing.T) {
-	now := time.Date(2026, 12, 3, 12, 0, 0, 0, time.UTC)
-	l := newLimiter([]Limit{{N: 2, Per: time.Second}, {N: 3, Per: time.Minute}})
-	l.now = func() time.Time { return now }
-	var slept []time.Duration
-	l.sleep = func(_ context.Context, d time.Duration) error {
-		slept = append(slept, d)
-		now = now.Add(d)
-		return nil
-	}
-	ctx := context.Background()
-	for i := 0; i < 3; i++ {
-		if err := l.wait(ctx); err != nil {
-			t.Fatal(i, err)
-		}
-	}
-	// O 3º esperou o segundo virar (vaga em até 2 s).
-	if len(slept) != 1 || slept[0] != time.Second {
-		t.Fatalf("esperas = %v", slept)
-	}
-	// O 4º só cabe daqui a quase um minuto: não espera, devolve o limite.
-	err := l.wait(ctx)
-	if !errors.Is(err, ErrRateLimited) || RetryAfter(err) < 50*time.Second {
-		t.Fatalf("4º: %v", err)
-	}
-	if !strings.Contains(err.Error(), "espere") {
-		t.Fatalf("mensagem: %v", err)
-	}
-}
-
-func TestLimiterRespeitaOContexto(t *testing.T) {
-	l := newLimiter([]Limit{{N: 1, Per: time.Second}})
-	ctx, cancel := context.WithCancel(context.Background())
-	l.wait(ctx)
-	cancel()
-	if err := l.wait(ctx); !errors.Is(err, context.Canceled) {
-		t.Fatalf("cancelado: %v", err)
-	}
-}
-
 func TestWithLimitsENew(t *testing.T) {
 	c := New(testKey).WithLimits(Limit{N: 1, Per: time.Hour})
-	c.lim.wait(context.Background())
-	if _, _, err := c.Match(context.Background(), "americas", "X"); !errors.Is(err, ErrRateLimited) {
+	c.reserve(context.Background())
+	_, _, err := c.Match(context.Background(), "americas", "X")
+	if !errors.Is(err, ErrRateLimited) || RetryAfter(err) < 50*time.Minute || !strings.Contains(err.Error(), "espere") {
 		t.Fatalf("limite próprio: %v", err)
 	}
 }
