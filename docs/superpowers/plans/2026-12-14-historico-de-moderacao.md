@@ -18,7 +18,7 @@ Rotas antigas de banir/expulsar não mudam (= "Outro motivo").
 
 ## Tarefas (TDD em cada uma)
 
-1. Migration 000249 (`conduct_records`, `conduct_proofs`), up e down.
+1. Migration 000255 (`conduct_records`, `conduct_proofs`), up e down (a 000249 reservada entrou na develop com os palpites, #801).
 2. `internal/conduta`: model, repository (+ teste de banco), service (regras de quem vê,
    retirar, ocultar; fakes), leitura do multipart com várias provas, handler e rotas, faxina
    das imagens sem registro. `cmd/wire_conduta.go` e uma linha no `wire.go`.
