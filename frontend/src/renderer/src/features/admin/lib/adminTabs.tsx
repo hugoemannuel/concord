@@ -1,4 +1,7 @@
 import AuditTab from '../components/audit/AuditTab'
+import ApoioTab from '../components/envios/ApoioTab'
+import AvisosTab from '../components/envios/AvisosTab'
+import ComunicadosTab from '../components/envios/ComunicadosTab'
 import OverviewTab from '../components/overview/OverviewTab'
 import ServersTab from '../components/servers/ServersTab'
 import UsersTab from '../components/users/UsersTab'
@@ -18,5 +21,8 @@ export const ADMIN_TABS: AdminTab[] = [
   { id: 'visao-geral', label: 'Visão geral', Component: OverviewTab },
   { id: 'usuarios', label: 'Usuários', Component: UsersTab },
   { id: 'servidores', label: 'Servidores', Component: ServersTab },
+  { id: 'comunicados', label: 'Comunicados', Component: ComunicadosTab },
+  { id: 'avisos', label: 'Avisos', Component: AvisosTab },
+  { id: 'apoio', label: 'Apoio', Component: ApoioTab },
   { id: 'auditoria', label: 'Auditoria', Component: AuditTab }
 ]

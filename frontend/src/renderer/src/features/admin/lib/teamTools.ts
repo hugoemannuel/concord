@@ -15,11 +15,6 @@ export const TEAM_SHORTCUTS: TeamShortcut[] = [
   },
   { label: 'Propostas', description: 'O quadro de propostas de melhorias.', to: '/proposals' },
   {
-    label: 'Avisos',
-    description: 'Cartão para todo mundo, a qualquer momento.',
-    to: '/melhorias/avisos'
-  },
-  {
     label: 'Servidores de jogos',
     description: 'Os servidores de jogos e as sugestões de jogos.',
     to: '/melhorias/servidores-de-jogos'
