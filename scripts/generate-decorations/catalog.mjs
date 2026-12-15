@@ -1,5 +1,5 @@
 /**
- * Catálogo dos 247 presets de moldura (208 animadas + 39 estáticas),
+ * Catálogo dos 255 presets de moldura (214 animadas + 41 estáticas),
  * sincronizado 1:1 com backend/internal/cosmetics/decorations.go
  * e frontend/src/renderer/src/features/profile/lib/decorationPresets.ts.
  */
@@ -276,5 +276,15 @@ export const PRESETS = [
   { id: 'brasao_valquiria_luz', name: 'Valquíria Dourada', category: 'elos_brasoes', animated: true, motif: 'brasao_valquiria_luz', colors: ['#fef9c3', '#eab308', '#fde047'] },
   { id: 'brasao_corvo_sombrio', name: 'Ordem do Corvo', category: 'elos_brasoes', animated: true, motif: 'brasao_corvo_sombrio', colors: ['#cbd5e1', '#4c1d95', '#8b5cf6'] },
   { id: 'brasao_tempestade_ouro', name: 'Tempestade Dourada', category: 'elos_brasoes', animated: true, motif: 'brasao_tempestade_ouro', colors: ['#fef08a', '#d97706', '#38bdf8'] },
-  { id: 'brasao_aco_runico', name: 'Aço Rúnico', category: 'elos_brasoes', animated: false, motif: 'brasao_aco_runico', colors: ['#cbd5e1', '#475569', '#94a3b8'] }
+  { id: 'brasao_aco_runico', name: 'Aço Rúnico', category: 'elos_brasoes', animated: false, motif: 'brasao_aco_runico', colors: ['#cbd5e1', '#475569', '#94a3b8'] },
+
+  // ── Natal (8: 6 animadas, 2 estáticas) ──
+  { id: 'natal_gorro', name: 'Gorro do Papai Noel', category: 'natal', animated: true, motif: 'natal_gorro', colors: ['#dc2626', '#f8fafc', '#7f1d1d'] },
+  { id: 'natal_guirlanda', name: 'Guirlanda', category: 'natal', animated: false, motif: 'natal_guirlanda', colors: ['#166534', '#dc2626', '#facc15'] },
+  { id: 'natal_pisca_pisca', name: 'Pisca-pisca', category: 'natal', animated: true, motif: 'natal_pisca_pisca', colors: ['#ef4444', '#facc15', '#22c55e', '#3b82f6'] },
+  { id: 'natal_bengala_doce', name: 'Bengala Doce', category: 'natal', animated: false, motif: 'natal_bengala_doce', colors: ['#dc2626', '#f8fafc', '#16a34a'] },
+  { id: 'natal_flocos', name: 'Flocos de Neve', category: 'natal', animated: true, motif: 'natal_flocos', colors: ['#e0f2fe', '#7dd3fc', '#0369a1'] },
+  { id: 'natal_rena', name: 'Galhadas de Rena', category: 'natal', animated: true, motif: 'natal_rena', colors: ['#92400e', '#fbbf24', '#dc2626'] },
+  { id: 'natal_bolas', name: 'Bolas de Natal', category: 'natal', animated: true, motif: 'natal_bolas', colors: ['#dc2626', '#f59e0b', '#166534'] },
+  { id: 'natal_laco', name: 'Laço de Presente', category: 'natal', animated: true, motif: 'natal_laco', colors: ['#dc2626', '#fbbf24', '#991b1b'] }
 ]

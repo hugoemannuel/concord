@@ -25,10 +25,11 @@ describe('decorationCatalog', () => {
   it('bate 1:1 com o catálogo do backend (IDs e flag animated)', () => {
     const front = DECORATION_PRESETS.map((p) => ({ id: p.id, animated: p.animated }))
     expect(front).toEqual(goPresets())
-    expect(front).toHaveLength(247)
-    expect(front.filter((p) => p.animated)).toHaveLength(208)
-    expect(front.filter((p) => !p.animated)).toHaveLength(39)
-    expect(DECORATION_CATEGORIES).toHaveLength(14)
+    expect(front).toHaveLength(255)
+    expect(front.filter((p) => p.animated)).toHaveLength(214)
+    expect(front.filter((p) => !p.animated)).toHaveLength(41)
+    expect(DECORATION_CATEGORIES).toHaveLength(15)
+    expect(DECORATION_CATEGORIES.at(-1)).toEqual({ id: 'natal', label: 'Natal' })
   })
 
   it('todos os WebPs (e -still das animadas) existem na pasta do backend', () => {
@@ -59,7 +60,7 @@ describe('decorationCatalog', () => {
     expect(flames.some((p) => p.id === 'luffy_chapeu_palha')).toBe(true)
 
     const animOnly = filterDecorations('', 'animated')
-    expect(animOnly).toHaveLength(208)
+    expect(animOnly).toHaveLength(214)
 
     const cute = filterDecorations('', 'fofo')
     expect(cute).toHaveLength(21)
@@ -76,6 +77,13 @@ describe('decorationCatalog', () => {
 
     const japan = filterDecorations('', 'cultura_japonesa')
     expect(japan).toHaveLength(12)
+
+    const natal = filterDecorations('', 'natal')
+    expect(natal.map((p) => p.id)).toEqual([
+      'natal_gorro', 'natal_guirlanda', 'natal_pisca_pisca', 'natal_bengala_doce',
+      'natal_flocos', 'natal_rena', 'natal_bolas', 'natal_laco'
+    ])
+    expect(filterDecorations('gorro').some((p) => p.id === 'natal_gorro')).toBe(true)
 
     const grouped = groupDecorationsByCategory(retro)
     expect(grouped).toHaveLength(1)

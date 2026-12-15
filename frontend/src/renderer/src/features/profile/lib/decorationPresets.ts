@@ -13,6 +13,7 @@ export type DecorationCategoryId =
   | 'cultura_japonesa'
   | 'retro'
   | 'minimalista'
+  | 'natal'
 
 export interface DecorationCategory {
   id: DecorationCategoryId
@@ -42,7 +43,8 @@ export const DECORATION_CATEGORIES: readonly DecorationCategory[] = [
   { id: 'elos_brasoes', label: 'Brasões & Elos' },
   { id: 'cultura_japonesa', label: 'Cultura Japonesa' },
   { id: 'retro', label: 'Retrô & Pixel Art' },
-  { id: 'minimalista', label: 'Minimalista & Elegante' }
+  { id: 'minimalista', label: 'Minimalista & Elegante' },
+  { id: 'natal', label: 'Natal' }
 ]
 
 const p = (
@@ -326,5 +328,15 @@ export const DECORATION_PRESETS: readonly DecorationPreset[] = [
   p('brasao_valquiria_luz', 'Valquíria Dourada', 'elos_brasoes', true, 'Asas angélicas em ouro reluzente e safira celestial.', ['brasao', 'valquiria', 'asas', 'ouro']),
   p('brasao_corvo_sombrio', 'Ordem do Corvo', 'elos_brasoes', true, 'Asas de obsidiana chanfrada com gema arcana violeta.', ['brasao', 'corvo', 'sombrio', 'roxo']),
   p('brasao_tempestade_ouro', 'Tempestade Dourada', 'elos_brasoes', true, 'Asas reais com descargas elétricas azuis ao redor.', ['brasao', 'tempestade', 'raio', 'ouro']),
-  p('brasao_aco_runico', 'Aço Rúnico', 'elos_brasoes', false, 'Escudo estático de aço escuro chanfrado com placa rúnica.', ['brasao', 'aco', 'runico', 'metal'])
+  p('brasao_aco_runico', 'Aço Rúnico', 'elos_brasoes', false, 'Escudo estático de aço escuro chanfrado com placa rúnica.', ['brasao', 'aco', 'runico', 'metal']),
+
+  // 15. Natal (8)
+  p('natal_gorro', 'Gorro do Papai Noel', 'natal', true, 'Gorro vermelho de veludo com barra felpuda e pompom balançando.', ['natal', 'gorro', 'papai noel', 'vermelho']),
+  p('natal_guirlanda', 'Guirlanda', 'natal', false, 'Coroa de ramos de pinheiro com frutinhas e laço vermelho.', ['natal', 'guirlanda', 'pinheiro', 'laco']),
+  p('natal_pisca_pisca', 'Pisca-pisca', 'natal', true, 'Fio de lâmpadas coloridas acendendo em turnos em volta.', ['natal', 'pisca-pisca', 'luzes', 'colorido']),
+  p('natal_bengala_doce', 'Bengala Doce', 'natal', false, 'Aro listrado de bala vermelha e branca com o gancho da bengala.', ['natal', 'bengala', 'doce', 'listrado']),
+  p('natal_flocos', 'Flocos de Neve', 'natal', true, 'Flocos de cristal com brilho frio girando devagar em volta.', ['natal', 'neve', 'flocos', 'gelo']),
+  p('natal_rena', 'Galhadas de Rena', 'natal', true, 'Galhadas e orelhinhas de rena por cima, com guizo dourado embaixo.', ['natal', 'rena', 'galhada', 'guizo']),
+  p('natal_bolas', 'Bolas de Natal', 'natal', true, 'Ramo de pinheiro no topo com bolas vermelhas e douradas balançando.', ['natal', 'bolas', 'enfeite', 'pinheiro']),
+  p('natal_laco', 'Laço de Presente', 'natal', true, 'Fita vermelha de presente em volta com laço dourado brilhante.', ['natal', 'presente', 'laco', 'fita'])
 ]
