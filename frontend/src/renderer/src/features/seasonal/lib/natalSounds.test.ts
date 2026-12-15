@@ -1,5 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { DEFAULT_APP_SOUNDS, resolveSound, type AppSoundSettings } from '../../appsounds/lib/choice'
+import {
+  DEFAULT_APP_SOUNDS,
+  resolveSound,
+  type AppSoundSettings,
+  type ResolvedSound
+} from '../../appsounds/lib/choice'
 import { packSound } from '../../appsounds/lib/packs'
 import { setSeasonClock } from './natalSeason'
 import { withNatalPack } from './natalSounds'
@@ -7,7 +12,7 @@ import { withNatalPack } from './natalSounds'
 const FILE = '/api/app-sounds/8f14e45f-ceea-4e7a-9f6b-1f3a2b4c5d6e'
 const settings = (over: Partial<AppSoundSettings> = {}): AppSoundSettings => ({ ...DEFAULT_APP_SOUNDS, ...over })
 /** O que a pessoa ouve no evento, com o Natal valendo. */
-const heard = (event: 'mention' | 'mute', s: AppSoundSettings, custom = {}) =>
+const heard = (event: 'mention' | 'mute', s: AppSoundSettings, custom = {}): ResolvedSound =>
   resolveSound(event, withNatalPack(s, true), custom, '/api')
 
 describe('sons de Natal para quem usa o pacote padrão', () => {

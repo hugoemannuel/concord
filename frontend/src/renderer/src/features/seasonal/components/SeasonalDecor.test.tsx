@@ -4,7 +4,8 @@ import { renderToStaticMarkup } from 'react-dom/server'
 // O show (trenó e presentes) só desenha quando algo passa; aqui basta saber se foi montado.
 vi.mock('./FestiveShow', () => ({ FestiveShow: () => <i data-festive-show="" /> }))
 
-import { decorScene, SeasonalDecorView } from './SeasonalDecor'
+import { decorScene } from '../lib/decorScene'
+import { SeasonalDecorView } from './SeasonalDecor'
 
 const render = (props: Partial<Parameters<typeof SeasonalDecorView>[0]> = {}): string =>
   renderToStaticMarkup(<SeasonalDecorView natal snow show paused={false} {...props} />)

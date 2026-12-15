@@ -5,6 +5,7 @@ import { EMPTY_SHOW, showReducer, type Burst, type ShowState } from '../lib/fest
 import { burstParticles, type Spark } from '../lib/fireworks'
 import { flybyPass, type FlybyPass } from '../lib/flyby'
 import type { Gift } from '../lib/giftDrop'
+import { popAt, type PopEvent } from '../lib/giftPop'
 import { isOwnAnimationEnd } from '../lib/ownAnimationEnd'
 import { nextWave, startShow } from '../lib/showDriver'
 import { playGiftPop } from '../store/giftSound'
@@ -35,25 +36,6 @@ function Sleigh({ pass, onEnd }: { pass: FlybyPass; onEnd: () => void }): React.
       </div>
     </div>
   )
-}
-
-/** O que o clique no presente precisa do evento (o do React ou um de teste). */
-interface PopEvent {
-  preventDefault: () => void
-  currentTarget: { getBoundingClientRect: () => { left: number; top: number; width: number; height: number } }
-}
-
-/**
- * O clique num presente: estoura no centro dele. O preventDefault impede que o
- * clique tire o foco de onde a pessoa estava (a caixa de mensagem) e feche o
- * teclado no celular.
- */
-export function popAt(id: number, onPop: (id: number, x: number, y: number) => void) {
-  return (e: PopEvent): void => {
-    e.preventDefault()
-    const box = e.currentTarget.getBoundingClientRect()
-    onPop(id, Math.round(box.left + box.width / 2), Math.round(box.top + box.height / 2))
-  }
 }
 
 function GiftBox({ gift, onLand, onPop }: { gift: Gift; onLand: () => void; onPop: (e: PopEvent) => void }): React.JSX.Element {

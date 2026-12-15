@@ -3,10 +3,7 @@ import heroUrl from '../../../assets/natal/anuncio.webp'
 import Button from '../../../shared/ui/Button'
 import Modal from '../../../shared/ui/Modal'
 import type { AnnouncementContentProps } from '../../announcements/lib/types'
-import { dismissSeasonalTheme } from '../../settings/store/themeStore'
-
-/** O visto gravado no aparelho. Outra edição do tema ganha um id novo. */
-export const NATAL_ANNOUNCEMENT_ID = 'tema-natal-2026'
+import { natalChoices } from '../lib/natalAnnouncement'
 
 interface ContentProps {
   titleId: string
@@ -49,23 +46,6 @@ export function NatalAnnouncementContent({ titleId, onKeep, onDisable }: Content
       </div>
     </div>
   )
-}
-
-/**
- * As duas escolhas do anúncio: manter só fecha (o tema já está ligado);
- * desabilitar desliga a camada da temporada, que devolve o tema da pessoa.
- */
-export function natalChoices(
-  onClose: () => void,
-  dismiss: () => void = dismissSeasonalTheme
-): { onKeep(): void; onDisable(): void } {
-  return {
-    onKeep: onClose,
-    onDisable: () => {
-      dismiss()
-      onClose()
-    }
-  }
 }
 
 /**

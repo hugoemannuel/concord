@@ -2,6 +2,7 @@ import { useInBackground } from '../../../shared/store/windowActivityStore'
 import { selectDraft, useThemeEditorStore } from '../../appearance/store/themeEditorStore'
 import { useGuestSessionStore } from '../../guests/store/guestSessionStore'
 import { useThemeStore } from '../../settings/store/themeStore'
+import { decorScene } from '../lib/decorScene'
 import { NATAL_THEME_ID } from '../lib/natalSeason'
 import { useNatalPrefsStore } from '../store/natalPrefsStore'
 import { FestiveShow } from './FestiveShow'
@@ -29,22 +30,6 @@ export function SeasonalDecorView({
       {show && <FestiveShow />}
     </>
   )
-}
-
-/** O que vale agora, lido dos stores. */
-interface DecorState {
-  natal: boolean
-  /** O editor de tema está mostrando um rascunho. */
-  editing: boolean
-  snow: boolean
-  fun: boolean
-  /** Visitante de uma call: não tem a Aparência para desligar nada. */
-  visitor: boolean
-}
-
-/** O que entra em cena (puro): cada opção desliga a sua parte, e o visitante fica só com o pisca-pisca. */
-export function decorScene(s: DecorState): { natal: boolean; snow: boolean; show: boolean } {
-  return { natal: s.natal && !s.editing, snow: s.snow && !s.visitor, show: s.fun && !s.visitor }
 }
 
 /**

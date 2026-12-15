@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { nextAnnouncement } from '../../announcements/lib/nextAnnouncement'
 import { ANNOUNCEMENTS } from '../../announcements/lib/registry'
-import { NATAL_ANNOUNCEMENT_ID, NatalAnnouncementContent, natalChoices } from './NatalAnnouncement'
+import { NATAL_ANNOUNCEMENT_ID, natalChoices } from '../lib/natalAnnouncement'
+import { NatalAnnouncementContent } from './NatalAnnouncement'
 
 describe('modal de novidade do tema de Natal', () => {
   it('traz os textos aprovados e as duas escolhas', () => {
