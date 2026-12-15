@@ -75,3 +75,37 @@ describe('tema Natal sobre a arte de fundo', () => {
     }
   })
 })
+
+// O que abre por cima do conteúdo (gaveta de membros no celular, busca, painel
+// de voz em tela cheia) não pode ser translúcido: o texto de trás apareceria
+// por baixo do texto da frente. Ali, e com "reduzir transparência", os painéis
+// ficam opacos.
+describe('tema Natal: painéis por cima do conteúdo', () => {
+  const block = (selector: RegExp): Record<string, string> => {
+    const body = new RegExp(`${selector.source}[^{]*\\{([^}]*)\\}`).exec(decor)?.[1] ?? ''
+    return Object.fromEntries([...body.matchAll(/--([\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]))
+  }
+  const overlays = block(/\[data-theme='natal'\] :is\(\.fixed, \.absolute, \.animate-drawer-in\)/)
+  const reduced = block(/@media \(prefers-reduced-transparency: reduce\) \{\s*\[data-theme='natal'\]/)
+
+  it.each([
+    ['gavetas e sobreposições', overlays],
+    ['"reduzir transparência"', reduced]
+  ])('%s: os quatro painéis ficam opacos e o texto passa AA', (_name, opaque) => {
+    for (const panel of PANELS) {
+      const color = parseColor(opaque[panel] ?? '')
+      expect(color, `--${panel}`).not.toBeNull()
+      expect(color!.a, `--${panel}`).toBe(1)
+      for (const text of TEXT) {
+        const ratio = contrastRatio(tokens[text], opaque[panel])
+        expect(ratio, `--${text} em --${panel}: ${ratio.toFixed(2)}`).toBeGreaterThanOrEqual(AA_TEXT)
+      }
+    }
+  })
+
+  it('as Configurações ficam de fora da regra geral: têm a própria arte de fundo, opaca', () => {
+    expect(decor).toMatch(/:is\(\.bg-primary, \.bg-secondary, \.bg-tertiary, \.bg-members\):not\(\.settings-shell\)/)
+    expect(decor).toMatch(/\[data-theme='natal'\] \.settings-shell \{[^}]*background-color: var\(--bg-app\)/)
+  })
+})
+

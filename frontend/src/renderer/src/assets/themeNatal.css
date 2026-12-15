@@ -17,6 +17,35 @@
   background-image: linear-gradient(to bottom right, var(--brand), #7d1f45);
 }
 
+/* Sem o vidro fosco dos outros temas: o desfoque dos painéis apagaria a arte
+   justamente no chat (e desfocar painéis grandes custa GPU). */
+[data-theme='natal'] .backdrop-blur-2xl {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* O que abre por cima do conteúdo (gaveta de membros no celular, busca, painel
+   de voz em tela cheia) não pode ser translúcido: o texto de trás apareceria
+   por baixo do texto da frente. Ali os painéis ficam opacos. Vale para todo
+   elemento posicionado que usa uma cor de painel, então serve também para as
+   sobreposições que ainda vão ser criadas. */
+[data-theme='natal'] :is(.fixed, .absolute, .animate-drawer-in):is(.bg-primary, .bg-secondary, .bg-tertiary, .bg-members):not(.settings-shell) {
+  --bg-tertiary: #08140f;
+  --bg-secondary: #0b1a15;
+  --bg-primary: #0a1713;
+  --bg-members: #0b1a15;
+}
+
+/* "Reduzir transparência" do sistema: painéis opacos no app inteiro. */
+@media (prefers-reduced-transparency: reduce) {
+  [data-theme='natal'] {
+    --bg-tertiary: #08140f;
+    --bg-secondary: #0b1a15;
+    --bg-primary: #0a1713;
+    --bg-members: #0b1a15;
+  }
+}
+
 /* Configurações cobrem o app inteiro: opacas (a arte de novo, sob a cor do
    painel), senão o chat apareceria atrás do texto delas. */
 [data-theme='natal'] .settings-shell {
