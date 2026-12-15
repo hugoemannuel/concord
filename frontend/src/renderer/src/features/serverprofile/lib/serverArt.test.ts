@@ -25,7 +25,25 @@ describe('artBackground', () => {
   })
 })
 
+describe('artBackground com cor livre', () => {
+  it('a cor livre ganha da paleta (que é só a reserva das versões antigas)', () => {
+    const css = artBackground({ preset: 'azul', image: '', colors: ['#ff0000', '#0000ff'], angle: 90 }, '/api')
+    expect(css.backgroundImage).toBe('linear-gradient(90deg, #ff0000, #0000ff)')
+  })
+  it('a imagem ganha da cor livre', () => {
+    const css = artBackground({ preset: '', image: '/api/server-profile-images/x', colors: ['#ff0000'] }, '/api')
+    expect(css.backgroundImage).toBe('url("/api/server-profile-images/x")')
+  })
+  it('cor estragada cai na paleta', () => {
+    const azul = ART_PRESETS.find((p) => p.id === 'azul')
+    expect(artBackground({ preset: 'azul', image: '', colors: ['red'] }, '/api').backgroundImage).toBe(azul?.css)
+  })
+})
+
 describe('resolveArt', () => {
+  it('só com cor livre também há', () => {
+    expect(resolveArt({ preset: '', image: '', colors: ['#ff0000'] })).not.toBeNull()
+  })
   it('sem nada escolhido não há faixa', () => {
     expect(resolveArt({ preset: '', image: '' })).toBeNull()
     expect(resolveArt(undefined)).toBeNull()

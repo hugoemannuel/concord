@@ -3,10 +3,18 @@ import { uploadImage } from '../../profile/api/users'
 
 // Cliente REST da customização do servidor (backend/internal/serverprofile).
 
-/** Um fundo: degradê da paleta (lib/serverArt) ou imagem enviada (a imagem ganha). */
+/**
+ * Um fundo: degradê da paleta (lib/serverArt), cor livre ou degradê próprio (só no
+ * banner, lib/bannerFill) ou imagem enviada. Ordem: imagem > cores > paleta. Com
+ * cores, `preset` é a reserva que as versões antigas mostram (ADR 0099).
+ */
 export interface ServerArt {
   preset: string
   image: string
+  /** 1 cor = sólida; 2 a 4 = degradê. Ausente = sem cor livre. */
+  colors?: string[]
+  /** Direção do degradê em graus (0 = para cima, 180 = para baixo). */
+  angle?: number
 }
 
 export interface ServerTrait {

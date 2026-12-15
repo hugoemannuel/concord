@@ -6,19 +6,23 @@ import { THEME_IMAGE_ACCEPT } from '../../appearance/lib/themeImageFile'
 import type { ServerArt } from '../api/serverProfile'
 import { useProfileImageUpload } from '../hooks/useProfileImageUpload'
 import { ART_PRESETS, artBackground } from '../lib/serverArt'
+import BannerFillEditor from './BannerFillEditor'
 
-/** A paleta de degradês e a imagem própria (a imagem ganha). */
+/** A paleta de degradês, a cor própria (só com `custom`) e a imagem (a imagem ganha). */
 export default function ArtPicker({
   serverId,
   label,
   value,
-  onChange
+  onChange,
+  custom = false
 }: {
   serverId: string
   /** O que está sendo escolhido, para o leitor de tela ("Banner"). */
   label: string
   value: ServerArt
   onChange: (art: ServerArt) => void
+  /** Cor livre e degradê próprio (o banner; a faixa continua só com a paleta). */
+  custom?: boolean
 }): React.JSX.Element {
   const fileRef = useRef<HTMLInputElement>(null)
   const upload = useProfileImageUpload(serverId, (image) => onChange({ ...value, image }))
@@ -26,7 +30,7 @@ export default function ArtPicker({
     <div className="flex flex-col gap-3">
       <div role="group" aria-label={`${label}: degradês`} className="grid grid-cols-4 gap-2 sm:grid-cols-6">
         {ART_PRESETS.map((preset) => {
-          const selected = !value.image && value.preset === preset.id
+          const selected = !value.image && !value.colors?.length && value.preset === preset.id
           return (
             <button
               key={preset.id}
@@ -45,6 +49,7 @@ export default function ArtPicker({
           )
         })}
       </div>
+      {custom && <BannerFillEditor label={label} value={value} onChange={onChange} />}
       {value.image && (
         <div className="h-20 w-full rounded-md border border-subtle" style={artBackground(value, API_BASE_URL)} aria-hidden="true" />
       )}
