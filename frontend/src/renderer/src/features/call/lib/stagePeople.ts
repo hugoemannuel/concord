@@ -67,15 +67,6 @@ export function buildCameraEntries(
   return localCameraStream ? [{ userId: meId, stream: localCameraStream }, ...others] : others
 }
 
-/** Pessoas da faixa sob a live: sem quem está em cima e sem quem já tem tela própria. */
-export function stripPeople<T extends { id: string }>(
-  people: T[],
-  availableScreens: string[],
-  exceptId?: string
-): T[] {
-  return people.filter((p) => p.id !== exceptId && !availableScreens.includes(p.id))
-}
-
 /** A faixa inferior do modo foco só aparece se houver outras lives, câmeras ou "Sem vídeo" ligado. */
 export function hasFocusStripItems(input: {
   screens: Pick<ScreenEntry, 'userId'>[]

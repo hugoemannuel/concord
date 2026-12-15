@@ -5,7 +5,6 @@ import {
   mosaicRest,
   musicStageNow,
   stageMode,
-  stripPeople,
   watchedExtras
 } from './stagePeople'
 
@@ -90,18 +89,6 @@ describe('buildCameraEntries', () => {
 
   it('sem câmera minha nem dos outros, vazio', () => {
     expect(buildCameraEntries('m', null, [person('ana')], {})).toEqual([])
-  })
-})
-
-describe('stripPeople', () => {
-  const people = [person('ana'), person('bia'), person('cai')]
-
-  it('tira quem está em cima e quem tem tela disponível', () => {
-    expect(stripPeople(people, ['bia'], 'ana').map((p) => p.id)).toEqual(['cai'])
-  })
-
-  it('sem destaque só tira quem tem tela', () => {
-    expect(stripPeople(people, ['bia']).map((p) => p.id)).toEqual(['ana', 'cai'])
   })
 })
 
