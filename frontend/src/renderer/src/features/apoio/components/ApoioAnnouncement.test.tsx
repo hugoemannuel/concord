@@ -32,7 +32,7 @@ describe('ApoioAnnouncementContent', () => {
 describe('registro', () => {
   it('o anúncio do apoio só vale com a campanha aberta', () => {
     const a = ANNOUNCEMENTS.find((x) => x.id === 'campanha-apoio-coracao')
-    expect(a?.available?.({ apoioOpen: false })).toBe(false)
-    expect(a?.available?.({ apoioOpen: true })).toBe(true)
+    expect(a?.available?.({ apoioOpen: false, natalOn: false })).toBe(false)
+    expect(a?.available?.({ apoioOpen: true, natalOn: false })).toBe(true)
   })
 })
