@@ -17,7 +17,7 @@ type Preset struct {
 	Animated bool
 }
 
-// Presets lista todas as 247 molduras oficiais do catálogo (208 animadas + 39
+// Presets lista todas as 255 molduras oficiais do catálogo (214 animadas + 41
 // estáticas). O frontend confere esta lista 1:1 em decorationCatalog.test.ts.
 var Presets = []Preset{
 	// 1. Energia & Aura (21)
@@ -292,6 +292,15 @@ var Presets = []Preset{
 	{ID: "brasao_corvo_sombrio", Animated: true},
 	{ID: "brasao_tempestade_ouro", Animated: true},
 	{ID: "brasao_aco_runico", Animated: false},
+	// 15. Natal (8)
+	{ID: "natal_gorro", Animated: true},
+	{ID: "natal_guirlanda", Animated: false},
+	{ID: "natal_pisca_pisca", Animated: true},
+	{ID: "natal_bengala_doce", Animated: false},
+	{ID: "natal_flocos", Animated: true},
+	{ID: "natal_rena", Animated: true},
+	{ID: "natal_bolas", Animated: true},
+	{ID: "natal_laco", Animated: true},
 }
 
 var (
