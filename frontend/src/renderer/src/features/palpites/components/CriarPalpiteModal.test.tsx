@@ -56,6 +56,13 @@ describe('CriarPalpiteForm', () => {
     expect(render({ autoModes: ['dota'] })).toContain('Automático (Dota 2)')
   })
 
+  it('o modo CS2 aparece quando dá, com o aviso da FACEIT', () => {
+    expect(render({ autoModes: ['cs2'] })).toContain('Automático (CS2)')
+    expect(renderToStaticMarkup(<ModeHint mode="cs2" />)).toContain(
+      'No CS2, só valem partidas jogadas na FACEIT.'
+    )
+  })
+
   it('no Dota 2, as regras do resultado pelo histórico', () => {
     expect(renderToStaticMarkup(<ModeHint mode="dota" />)).toContain(
       'O resultado sai alguns minutos depois que a partida acaba.'

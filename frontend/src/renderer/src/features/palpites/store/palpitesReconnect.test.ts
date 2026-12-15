@@ -34,6 +34,7 @@ describe('reloadOnReconnect', () => {
       lol_sharers: [],
       tft_sharers: [],
       dota_sharers: [],
+      cs2_sharers: [],
       can_moderate: false
     })
     vi.mocked(fetchPoints).mockReset().mockResolvedValue(points)

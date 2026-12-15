@@ -205,7 +205,7 @@ export function canManage(p: Palpite, myId: string | undefined): boolean {
 /**
  * Cancelar: quem modera a call sempre; quem abriu ou quem transmite também,
  * menos no LoL e no TFT depois que a partida foi achada (o servidor recusa).
- * No Dota 2 a partida só aparece no fim: segura a trava (cancelamento.ts).
+ * No Dota 2 e no CS2 a partida só aparece no fim: segura a trava (cancelamento.ts).
  */
 export function canCancel(p: Palpite, myId: string | undefined, canModerate: boolean): boolean {
   if (!myId) return false
@@ -213,18 +213,28 @@ export function canCancel(p: Palpite, myId: string | undefined, canModerate: boo
   return canModerate || (!matchFound && canManage(p, myId))
 }
 
-/** O resultado vem sozinho (da Riot no LoL e no TFT; do histórico no Dota 2). */
+const AUTO_MODES: AutoMode[] = ['lol', 'tft', 'dota', 'cs2']
+
+/** O resultado vem sozinho (da Riot no LoL e no TFT; do histórico no Dota 2 e no CS2). */
 export const isAutoMode = (mode: PalpiteMode): mode is AutoMode =>
-  mode === 'lol' || mode === 'tft' || mode === 'dota'
+  AUTO_MODES.includes(mode as AutoMode)
 
 /** O resultado vem do histórico do jogador, depois que a partida acaba. */
-export const isHistoryMode = (mode: PalpiteMode): boolean => mode === 'dota'
+export const isHistoryMode = (mode: PalpiteMode): boolean => mode === 'dota' || mode === 'cs2'
 
 /** As regras do modo por histórico, para quem abre e para quem palpita. */
 export const HISTORY_RULES =
   'O resultado sai alguns minutos depois que a partida acaba. A partida precisa começar em até 15 min, e o palpite é cancelado (os pontos voltam) se os palpites ficarem abertos depois do 5º minuto de jogo.'
 
-const GAME_LABEL: Record<AutoMode, string> = { lol: 'LoL', tft: 'TFT', dota: 'Dota 2' }
+/** As regras de um modo por histórico (null nos outros); no CS2, só a FACEIT. */
+export function historyHint(mode: PalpiteMode): string | null {
+  if (!isHistoryMode(mode)) return null
+  return mode === 'cs2'
+    ? `${HISTORY_RULES} No CS2, só valem partidas jogadas na FACEIT.`
+    : HISTORY_RULES
+}
+
+const GAME_LABEL: Record<AutoMode, string> = { lol: 'LoL', tft: 'TFT', dota: 'Dota 2', cs2: 'CS2' }
 
 /** O jogo de um modo automático, como aparece na tela. */
 export const autoGameLabel = (mode: AutoMode): string => GAME_LABEL[mode]
@@ -232,12 +242,10 @@ export const autoGameLabel = (mode: AutoMode): string => GAME_LABEL[mode]
 /** O campo da lista da call com quem tem o modo (lol_sharers, tft_sharers...). */
 type SharersMeta = Partial<Record<`${AutoMode}_sharers`, readonly string[]>>
 
-const AUTO_MODES: AutoMode[] = ['lol', 'tft', 'dota']
-
 /**
  * Os modos automáticos da live: cada um só aparece na live de quem tem a
  * conta do jogo vinculada, com o modo ligado. A lista da call traz essas
- * pessoas (lol_sharers, tft_sharers e dota_sharers; vazias com o modo
+ * pessoas (lol_sharers, tft_sharers, dota_sharers e cs2_sharers; vazias com o modo
  * desligado, e o servidor antigo nem manda os mais novos).
  */
 export function autoModes(meta: SharersMeta | undefined, sharerId: string): AutoMode[] {

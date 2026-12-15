@@ -1,3 +1,4 @@
+import CS2ContaSection from '../../cs2/components/CS2ContaPanel'
 import DotaContaSection from '../../dota/components/DotaContaPanel'
 import RiotContaSection from '../../riot/components/RiotContaPanel'
 
@@ -11,6 +12,7 @@ function ContasDeJogoSection(): React.JSX.Element {
     <div className="flex flex-col gap-8">
       <RiotContaSection />
       <DotaContaSection />
+      <CS2ContaSection />
     </div>
   )
 }

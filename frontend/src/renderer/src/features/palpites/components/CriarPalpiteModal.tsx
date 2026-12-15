@@ -8,8 +8,7 @@ import type { NewPalpite } from '../hooks/usePalpitePanel'
 import {
   autoGameLabel,
   defaultQuestion,
-  HISTORY_RULES,
-  isHistoryMode,
+  historyHint,
   palpiteFromForm,
   windowLabel
 } from '../lib/palpites'
@@ -38,11 +37,11 @@ const modeOptions = (auto: readonly AutoMode[]): { id: PalpiteMode; label: strin
 const TFT_HINT = 'No TFT, a opção 1 ganha se terminar no top 4; senão, a opção 2.'
 
 /**
- * No TFT, o que a opção 1 quer dizer (top 4); por histórico (Dota 2), as
- * regras do resultado; nos outros modos, nada.
+ * No TFT, o que a opção 1 quer dizer (top 4); por histórico (Dota 2, CS2),
+ * as regras do resultado; nos outros modos, nada.
  */
 export function ModeHint({ mode }: { mode: PalpiteMode }): React.JSX.Element | null {
-  const hint = mode === 'tft' ? TFT_HINT : isHistoryMode(mode) ? HISTORY_RULES : null
+  const hint = mode === 'tft' ? TFT_HINT : historyHint(mode)
   if (!hint) return null
   return <p className="text-ds-xs text-muted">{hint}</p>
 }

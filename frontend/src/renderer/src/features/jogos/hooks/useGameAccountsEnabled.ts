@@ -1,3 +1,4 @@
+import { useCS2Store } from '../../cs2/store/cs2Store'
 import { useDotaStore } from '../../dota/store/dotaStore'
 import { useRiotStore } from '../../riot/store/riotStore'
 
@@ -5,5 +6,6 @@ import { useRiotStore } from '../../riot/store/riotStore'
 export function useGameAccountsEnabled(): boolean {
   const riot = useRiotStore((s) => Boolean(s.view?.enabled))
   const dota = useDotaStore((s) => Boolean(s.view?.enabled))
-  return riot || dota
+  const cs2 = useCS2Store((s) => Boolean(s.view?.enabled))
+  return riot || dota || cs2
 }

@@ -55,7 +55,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     id: 'jogos',
     label: 'Contas de jogo',
     group: 'user',
-    keywords: ['riot', 'riot id', 'league of legends', 'lol', 'palpites', 'região', 'dota', 'steam']
+    keywords: ['riot', 'riot id', 'league of legends', 'lol', 'palpites', 'região', 'dota', 'steam', 'cs2', 'counter-strike', 'faceit']
   },
   {
     id: 'profiles',

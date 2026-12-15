@@ -27,6 +27,13 @@ func TestDotaAPILigaSozinhoEDesliga(t *testing.T) {
 	}
 }
 
+// O CS2 só liga com FACEIT_API_KEY.
+func TestCS2APIPelaChave(t *testing.T) {
+	if cs2API("") != nil || cs2API("  ") != nil || cs2API("chave") == nil {
+		t.Fatal("chave da FACEIT")
+	}
+}
+
 // Ligado, GET /api/dota/conta responde enabled:true e o modo dota entra
 // nos resolvers; desligado, enabled:false e sem o modo. Banco de verdade
 // (TEST_DATABASE_URL); nada vai para a OpenDota.
@@ -47,6 +54,7 @@ func TestWireJogosComODota(t *testing.T) {
 	user := newVerifiedUser(t, ctx, db)
 	t.Setenv("RIOT_API_KEY", "")
 	t.Setenv("PREVIA_DO_TIME", "")
+	t.Setenv("FACEIT_API_KEY", "")
 	for _, off := range []string{"", "1"} {
 		t.Setenv("OPENDOTA_DESLIGADO", off)
 		gin.SetMode(gin.TestMode)
@@ -64,7 +72,7 @@ func TestWireJogosComODota(t *testing.T) {
 		var out map[string]any
 		json.Unmarshal(w.Body.Bytes(), &out)
 		on := off == ""
-		if w.Code != 200 || out["enabled"] != on || (resolvers[palpite.ModeDota] != nil) != on {
+		if w.Code != 200 || out["enabled"] != on || (resolvers[palpite.ModeDota] != nil) != on || resolvers[palpite.ModeCS2] != nil {
 			t.Fatalf("desligado=%q: %d %v, resolvers %v", off, w.Code, out, resolvers)
 		}
 	}

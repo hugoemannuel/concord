@@ -16,6 +16,7 @@ import {
   autoGameLabel,
   autoModes,
   HISTORY_RULES,
+  historyHint,
   isAutoMode,
   isHistoryMode,
   mergePalpite,
@@ -361,6 +362,13 @@ describe('autoModes', () => {
     expect(autoModes({ lol_sharers: ['mugis'] }, 'mugis')).toEqual(['lol'])
   })
 
+  it('CS2 na live de quem está em cs2_sharers', () => {
+    expect(autoModes({ dota_sharers: ['mugis'], cs2_sharers: ['mugis'] }, 'mugis')).toEqual([
+      'dota',
+      'cs2'
+    ])
+  })
+
   it('Dota 2 na live de quem está em dota_sharers', () => {
     const meta = { lol_sharers: ['mugis'], tft_sharers: [], dota_sharers: ['mugis', 'bia'] }
     expect(autoModes(meta, 'mugis')).toEqual(['lol', 'dota'])
@@ -378,6 +386,12 @@ describe('isAutoMode e autoGameLabel', () => {
 
   it('dota é por histórico (o resultado sai depois da partida); lol e tft não', () => {
     expect(isHistoryMode('dota')).toBe(true)
+    expect(isHistoryMode('cs2')).toBe(true)
+    expect(isAutoMode('cs2')).toBe(true)
+    expect(autoGameLabel('cs2')).toBe('CS2')
+    expect(historyHint('dota')).toBe(HISTORY_RULES)
+    expect(historyHint('cs2')).toBe(`${HISTORY_RULES} No CS2, só valem partidas jogadas na FACEIT.`)
+    expect(historyHint('lol')).toBeNull()
     expect(isHistoryMode('lol')).toBe(false)
     expect(isHistoryMode('tft')).toBe(false)
     expect(isHistoryMode('manual')).toBe(false)
