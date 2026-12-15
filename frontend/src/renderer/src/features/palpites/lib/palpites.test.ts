@@ -13,7 +13,9 @@ import {
   formatPoints,
   hasStakePoints,
   isActive,
-  lolAvailable,
+  autoGameLabel,
+  autoModes,
+  isAutoMode,
   mergePalpite,
   palpiteFromForm,
   parseStake,
@@ -180,7 +182,7 @@ describe('palpiteFromForm', () => {
   }
 
   it('textos limpos, a janela e o modo LoL quando dá', () => {
-    expect(palpiteFromForm(form, true)).toEqual({
+    expect(palpiteFromForm(form, ['lol'])).toEqual({
       problem: null,
       input: {
         question: 'Ganha?',
@@ -193,11 +195,21 @@ describe('palpiteFromForm', () => {
   })
 
   it('sem o modo LoL disponível, vai manual', () => {
-    expect(palpiteFromForm(form, false).input?.mode).toBe('manual')
+    expect(palpiteFromForm(form, []).input?.mode).toBe('manual')
+    expect(palpiteFromForm(form, ['tft']).input?.mode).toBe('manual')
+  })
+
+  it('o modo TFT vai quando dá', () => {
+    expect(palpiteFromForm({ ...form, mode: 'tft' }, ['lol', 'tft']).input?.mode).toBe('tft')
+    expect(palpiteFromForm({ ...form, mode: 'tft' }, ['lol']).input?.mode).toBe('manual')
+  })
+
+  it('manual vale sempre', () => {
+    expect(palpiteFromForm({ ...form, mode: 'manual' }, []).input?.mode).toBe('manual')
   })
 
   it('com erro, o motivo e nada para enviar', () => {
-    expect(palpiteFromForm({ ...form, b: 'sim' }, true)).toEqual({
+    expect(palpiteFromForm({ ...form, b: 'sim' }, ['lol'])).toEqual({
       problem: 'As duas opções precisam ser diferentes.',
       input: null
     })
@@ -269,6 +281,15 @@ describe('lista', () => {
     expect(canCancel(lol('in_game'), 'ana', true)).toBe(true)
     expect(canCancel(lol('in_game'), 'bia', true)).toBe(true)
   })
+
+  it('canCancel no TFT: igual ao LoL', () => {
+    const tft = (state: 'waiting' | 'in_game'): Palpite =>
+      p({ mode: 'tft', auto: { riot_id: 'Mugis#BR1', state } })
+    expect(canCancel(tft('waiting'), 'ana', false)).toBe(true)
+    expect(canCancel(tft('in_game'), 'ana', false)).toBe(false)
+    expect(canCancel(tft('in_game'), 'mugis', false)).toBe(false)
+    expect(canCancel(tft('in_game'), 'bia', true)).toBe(true)
+  })
 })
 
 describe('shouldHidePanel', () => {
@@ -324,12 +345,31 @@ describe('hasStakePoints', () => {
   })
 })
 
-describe('lolAvailable', () => {
-  it('só na live de quem tem conta da Riot vinculada (lol_sharers da lista)', () => {
-    expect(lolAvailable(['mugis'], 'mugis')).toBe(true)
-    expect(lolAvailable(['mugis'], 'bia')).toBe(false)
-    expect(lolAvailable([], 'mugis')).toBe(false)
-    expect(lolAvailable(undefined, 'mugis')).toBe(false)
+describe('autoModes', () => {
+  it('LoL e TFT só na live de quem está em lol_sharers e tft_sharers da lista', () => {
+    const meta = { lol_sharers: ['mugis', 'bia'], tft_sharers: ['mugis'] }
+    expect(autoModes(meta, 'mugis')).toEqual(['lol', 'tft'])
+    expect(autoModes(meta, 'bia')).toEqual(['lol'])
+    expect(autoModes(meta, 'ana')).toEqual([])
+    expect(autoModes({ lol_sharers: [], tft_sharers: ['ana'] }, 'ana')).toEqual(['tft'])
+    expect(autoModes(undefined, 'mugis')).toEqual([])
+  })
+
+  it('servidor antigo sem tft_sharers: só o LoL', () => {
+    expect(autoModes({ lol_sharers: ['mugis'] }, 'mugis')).toEqual(['lol'])
+  })
+})
+
+describe('isAutoMode e autoGameLabel', () => {
+  it('lol e tft são automáticos; manual não', () => {
+    expect(isAutoMode('lol')).toBe(true)
+    expect(isAutoMode('tft')).toBe(true)
+    expect(isAutoMode('manual')).toBe(false)
+  })
+
+  it('o nome do jogo de cada modo automático', () => {
+    expect(autoGameLabel('lol')).toBe('LoL')
+    expect(autoGameLabel('tft')).toBe('TFT')
   })
 })
 

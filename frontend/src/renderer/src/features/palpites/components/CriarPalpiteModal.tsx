@@ -3,9 +3,9 @@ import Button from '../../../shared/ui/Button'
 import Input from '../../../shared/ui/Input'
 import Modal from '../../../shared/ui/Modal'
 import type { CallUserInfo } from '../../call/lib/callTypes'
-import type { PalpiteMode } from '../api/palpites'
+import type { AutoMode, PalpiteMode } from '../api/palpites'
 import type { NewPalpite } from '../hooks/usePalpitePanel'
-import { defaultQuestion, palpiteFromForm, windowLabel } from '../lib/palpites'
+import { autoGameLabel, defaultQuestion, palpiteFromForm, windowLabel } from '../lib/palpites'
 
 const DEFAULT_WINDOWS = [60, 180, 300, 600]
 const DEFAULT_WINDOW = 180
@@ -14,18 +14,29 @@ interface Props {
   sharer: CallUserInfo
   /** Janelas aceitas pelo servidor (segundos); sem pontos carregados, as padrão. */
   windows?: number[]
-  /** O modo LoL aparece (ver lolAvailable). */
-  lolAvailable: boolean
+  /** Os modos automáticos da live (ver autoModes); vazio, só o manual. */
+  autoModes: AutoMode[]
   busy: boolean
   error: string | null
   onSubmit: (input: NewPalpite) => Promise<boolean>
   onClose: () => void
 }
 
-const MODES: { id: PalpiteMode; label: string }[] = [
+/** Marcado à mão e os automáticos que a live tem. */
+const modeOptions = (auto: readonly AutoMode[]): { id: PalpiteMode; label: string }[] => [
   { id: 'manual', label: 'Marcado à mão' },
-  { id: 'lol', label: 'Automático (LoL)' }
+  ...auto.map((id) => ({ id, label: `Automático (${autoGameLabel(id)})` }))
 ]
+
+/** No TFT, o que a opção 1 quer dizer (top 4); nos outros modos, nada. */
+export function ModeHint({ mode }: { mode: PalpiteMode }): React.JSX.Element | null {
+  if (mode !== 'tft') return null
+  return (
+    <p className="text-ds-xs text-muted">
+      No TFT, a opção 1 ganha se terminar no top 4; senão, a opção 2.
+    </p>
+  )
+}
 
 /** Escolha única em botões (aria-pressed), quebrando linha em tela estreita. */
 function Choice<T extends string | number>({
@@ -60,11 +71,11 @@ function Choice<T extends string | number>({
   )
 }
 
-/** O formulário: pergunta, duas opções, janela e (se der) o modo LoL. */
+/** O formulário: pergunta, duas opções, janela e (se der) os modos automáticos. */
 export function CriarPalpiteForm({
   sharer,
   windows = DEFAULT_WINDOWS,
-  lolAvailable,
+  autoModes,
   busy,
   error,
   onSubmit,
@@ -82,7 +93,7 @@ export function CriarPalpiteForm({
   const submit = async (e: FormEvent): Promise<void> => {
     e.preventDefault()
     const form = { question, a, b, mode, windowSeconds: win }
-    const { problem, input } = palpiteFromForm(form, lolAvailable)
+    const { problem, input } = palpiteFromForm(form, autoModes)
     setInvalid(problem)
     if (input && (await onSubmit(input))) onClose()
   }
@@ -101,7 +112,10 @@ export function CriarPalpiteForm({
         value={win}
         onPick={setWin}
       />
-      {lolAvailable && <Choice label="Resultado" options={MODES} value={mode} onPick={setMode} />}
+      {autoModes.length > 0 && (
+        <Choice label="Resultado" options={modeOptions(autoModes)} value={mode} onPick={setMode} />
+      )}
+      <ModeHint mode={mode} />
       {shown && (
         <p role="alert" className="text-ds-sm text-danger">
           {shown}

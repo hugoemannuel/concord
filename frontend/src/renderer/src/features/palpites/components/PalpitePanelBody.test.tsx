@@ -185,6 +185,15 @@ describe('PalpitePanelBody', () => {
     expect(inGame).not.toContain('Aguardando a partida')
   })
 
+  it('automático no TFT: a conta com (TFT) e sem marcar resultado', () => {
+    const tft = { mode: 'tft' as const, auto: { riot_id: 'Mugis#BR1', state: 'in_game' as const } }
+    const html = render({ myId: 'ana' }, tft)
+    expect(html).toContain('Resultado automático pela conta Mugis#BR1 (TFT)')
+    expect(html).not.toContain('(LoL)')
+    expect(html).not.toContain('Marcar resultado')
+    expect(html).not.toContain('>Cancelar<')
+  })
+
   it('quem abriu ou transmite vê travar, marcar resultado e cancelar', () => {
     for (const myId of ['ana', 'mugis']) {
       const html = render({ myId })

@@ -30,6 +30,7 @@ describe('api dos palpites', () => {
       enabled: false,
       palpites: [],
       lol_sharers: [],
+      tft_sharers: [],
       can_moderate: false
     })
     expect(request).toHaveBeenCalledWith('/calls/c%2F1/palpites')
@@ -40,12 +41,14 @@ describe('api dos palpites', () => {
       enabled: true,
       palpites: [],
       lol_sharers: ['mugis'],
+      tft_sharers: ['mugis'],
       can_moderate: true
     })
     expect(await fetchPalpites('c1')).toEqual({
       enabled: true,
       palpites: [],
       lol_sharers: ['mugis'],
+      tft_sharers: ['mugis'],
       can_moderate: true
     })
   })

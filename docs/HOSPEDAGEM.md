@@ -971,6 +971,9 @@ Para ligar, em **Settings → Secrets and variables → Actions**:
   - `RIOT_API_KEY` (opcional): chave da API da Riot, que liga o resultado
     automático dos palpites no LoL (seção [Palpites e Riot](#palpites-e-riot)).
     O deploy grava a linha no `.env` da VPS quando vem preenchida.
+  - `RIOT_TFT_API_KEY` (opcional): chave da Riot com acesso ao TFT, que liga
+    o resultado automático no TFT (só junto da `RIOT_API_KEY`; mesma seção).
+    O deploy grava a linha no `.env` da VPS quando vem preenchida.
 - **Variables:**
   - `DEPLOY_ENABLED=true`;
   - `VPS_HOST=root@<ip>`;
@@ -1675,7 +1678,7 @@ Na VPS: `psql "$DATABASE_URL" -c "..."` com o SQL acima.
 Palpites por pontos nas lives (`internal/palpite`, ADR 0081 e 0086): quem
 está na call palpita em uma de duas opções sobre a live de alguém; o resultado
 é marcado por quem abriu ou por quem transmite, ou vem da Riot no League of
-Legends (`internal/riot`). **Os pontos são os comprados** (seção "Créditos"
+Legends ou no Teamfight Tactics (`internal/riot`). **Os pontos são os comprados** (seção "Créditos"
 acima: um saldo só). O palpite move o saldo pela interface `palpite.Wallet`,
 que o `creditos` implementa (`cmd/wire_palpites.go`); o pacote do palpite não
 importa pagamento nenhum. **Pontos não valem dinheiro**: não se sacam e não se
@@ -1733,7 +1736,7 @@ presente a um amigo (seção "Créditos", ADR 0088).
   lado, cancela na hora; uma recusa encerra o pedido e outro só sai depois
   de 2 min. Os cancelamentos automáticos (6 h sem resultado, 30 min depois
   da live, partida anulada ou que não aparece) não mudam.
-- **Sem chave nenhuma** o palpite manual funciona; o modo LoL some e a seção
+- **Sem chave nenhuma** o palpite manual funciona; os modos LoL e TFT somem e a seção
   "Contas de jogo" fica escondida (`GET /api/riot/conta` responde
   `enabled:false`).
 - **Prévia do time (`PREVIA_DO_TIME`):** com `palpites` na lista (variable do
@@ -1761,9 +1764,33 @@ presente a um amigo (seção "Créditos", ADR 0088).
 4. Copie a chave para `RIOT_API_KEY` no `.env` (ou no secret do GitHub de
    mesmo nome) e reinicie o backend.
 
+**Chave do TFT (`RIOT_TFT_API_KEY`, ADR 0103)**
+
+O Teamfight Tactics é um produto à parte no portal da Riot: a chave precisa
+ter acesso aos endpoints do TFT (sem acesso, a Riot responde 403 e o palpite
+TFT nunca acha a partida). Copie a chave para `RIOT_TFT_API_KEY` (ou o secret
+do GitHub de mesmo nome) e reinicie o backend.
+
+- Só vale **junto da `RIOT_API_KEY`**: vincular a conta segue na chave do
+  LoL. Sem a do LoL, o TFT fica desligado (o backend avisa no log).
+- **Pode ser a mesma chave** do LoL, se ela tiver acesso aos dois jogos: o
+  TFT usa o PUUID gravado e o mesmo limitador.
+- **Chaves diferentes:** o PUUID é cifrado por chave, então, ao abrir cada
+  palpite TFT, o servidor pega o PUUID da chave do TFT no account-v1 pelo
+  Riot ID gravado. Quem trocou de Riot ID depois de vincular precisa vincular
+  de novo (senão o modo TFT fica indisponível para a live).
+- **Resultado:** 1º a 4º lugar é a primeira opção; 5º a 8º, a segunda (também
+  no Double Up). A conta fora da partida anula. Só as filas normal (1090),
+  ranqueada (1100) e Double Up (1160); PvE e personalizada recusam.
+- A lista da call manda `tft_sharers` (quem transmite com conta vinculada,
+  com o TFT ligado) ao lado de `lol_sharers`.
+- O contrato dos endpoints do TFT (spectator-tft-v5 e tft-match-v1) foi
+  seguido pela documentação da Riot e testado só contra servidor falso: falta
+  conferir com uma chave que tenha acesso ao TFT.
+
 O servidor só faz leituras: conta pelo Riot ID (account-v1, rota regional da
-plataforma escolhida), partida em andamento (spectator-v5) e resultado
-(match-v5). Um 429 da Riot faz o cliente esperar o `Retry-After` sem pedir
+plataforma escolhida), partida em andamento (spectator-v5; no TFT,
+spectator-tft-v5) e resultado (match-v5; no TFT, tft-match-v1). Um 429 da Riot faz o cliente esperar o `Retry-After` sem pedir
 nada; o palpite só adia a conferência (a cada 30 s). Mostra só o resultado de
 quem transmite: nada sobre outros jogadores e nenhum ranking de acertos
 (política da Riot).

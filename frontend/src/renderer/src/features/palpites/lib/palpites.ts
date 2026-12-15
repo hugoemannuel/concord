@@ -3,6 +3,7 @@
  * ganho líquido ficam em excedente.ts). Puro.
  */
 import type {
+  AutoMode,
   MyBet,
   OpenInput,
   Palpite,
@@ -107,11 +108,12 @@ export interface PalpiteForm {
 
 /**
  * O pedido de abrir palpite a partir do formulário: o erro (problem) ou os
- * textos limpos. Sem o modo LoL disponível, vai manual.
+ * textos limpos. Modo automático que não está disponível (autoModes) vai
+ * manual.
  */
 export function palpiteFromForm(
   f: PalpiteForm,
-  lolAvailable: boolean
+  available: readonly AutoMode[]
 ): { problem: string; input: null } | { problem: null; input: Omit<OpenInput, 'sharer_id'> } {
   const problem = validQuestion(f.question, f.a, f.b)
   if (problem) return { problem, input: null }
@@ -121,7 +123,7 @@ export function palpiteFromForm(
       question: cleanText(f.question),
       option_a: cleanText(f.a),
       option_b: cleanText(f.b),
-      mode: lolAvailable ? f.mode : 'manual',
+      mode: f.mode !== 'manual' && available.includes(f.mode) ? f.mode : 'manual',
       window_seconds: f.windowSeconds
     }
   }
@@ -202,20 +204,34 @@ export function canManage(p: Palpite, myId: string | undefined): boolean {
 
 /**
  * Cancelar: quem modera a call sempre; quem abriu ou quem transmite também,
- * menos no LoL depois que a partida foi achada (o servidor recusa).
+ * menos no LoL e no TFT depois que a partida foi achada (o servidor recusa).
  */
 export function canCancel(p: Palpite, myId: string | undefined, canModerate: boolean): boolean {
   if (!myId) return false
-  const matchFound = p.mode === 'lol' && p.auto?.state !== 'waiting'
+  const matchFound = isAutoMode(p.mode) && p.auto?.state !== 'waiting'
   return canModerate || (!matchFound && canManage(p, myId))
 }
 
+/** O resultado vem sozinho da Riot (LoL ou TFT). */
+export const isAutoMode = (mode: PalpiteMode): mode is AutoMode => mode === 'lol' || mode === 'tft'
+
+/** O jogo de um modo automático, como aparece na tela. */
+export const autoGameLabel = (mode: AutoMode): string => (mode === 'lol' ? 'LoL' : 'TFT')
+
 /**
- * O modo LoL aparece só na live de quem tem conta da Riot vinculada: a lista
- * da call traz essas pessoas (lol_sharers; vazia com a Riot desligada).
+ * Os modos automáticos da live: LoL e TFT só aparecem na live de quem tem
+ * conta da Riot vinculada, com o modo ligado. A lista da call traz essas
+ * pessoas (lol_sharers e tft_sharers; vazias com o modo desligado, e o
+ * servidor antigo nem manda tft_sharers).
  */
-export function lolAvailable(lolSharers: readonly string[] | undefined, sharerId: string): boolean {
-  return Boolean(lolSharers?.includes(sharerId))
+export function autoModes(
+  meta: { lol_sharers?: readonly string[]; tft_sharers?: readonly string[] } | undefined,
+  sharerId: string
+): AutoMode[] {
+  const out: AutoMode[] = []
+  if (meta?.lol_sharers?.includes(sharerId)) out.push('lol')
+  if (meta?.tft_sharers?.includes(sharerId)) out.push('tft')
+  return out
 }
 
 /**

@@ -1,6 +1,7 @@
-// Package riotapi fala com a API da Riot Games (League of Legends): conta
-// pelo Riot ID (account-v1), partida em andamento (spectator-v5) e partida
-// terminada (match-v5). Só net/http, cabeçalho X-Riot-Token, limitador
+// Package riotapi fala com a API da Riot Games: conta pelo Riot ID
+// (account-v1), partida em andamento (spectator-v5) e partida terminada
+// (match-v5) do League of Legends, e as mesmas do Teamfight Tactics
+// (tft.go). Só net/http, cabeçalho X-Riot-Token, limitador
 // próprio e respeito ao Retry-After do 429. Os erros nunca trazem a chave.
 // ADR 0081.
 package riotapi
@@ -62,11 +63,17 @@ func (c *Client) ActiveGame(ctx context.Context, platform, puuid string) (Game, 
 	if found, err := foundOr(err); !found {
 		return Game{}, false, err
 	}
+	return out.game(), true, nil
+}
+
+// game: a partida em andamento como o spectator devolve (LoL e TFT têm o
+// mesmo formato); gameStartTime 0 (carregando) deixa StartedAt zero.
+func (out gameJSON) game() Game {
 	g := Game{ID: out.GameID, PlatformID: out.PlatformID, QueueID: out.QueueID, GameType: out.GameType, LengthSeconds: out.GameLength}
 	if out.GameStartTime > 0 {
 		g.StartedAt = time.UnixMilli(out.GameStartTime)
 	}
-	return g, true, nil
+	return g
 }
 
 // Match: a partida terminada; false se ainda não foi publicada (404).
