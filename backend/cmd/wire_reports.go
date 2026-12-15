@@ -1,0 +1,214 @@
+package main
+
+import (
+	"context"
+	"errors"
+
+	"gin-quickstart/backend/internal/memberprofile"
+	"gin-quickstart/backend/internal/message"
+	"gin-quickstart/backend/internal/permission"
+	"gin-quickstart/backend/internal/report"
+	"gin-quickstart/backend/internal/server"
+
+	"github.com/gin-gonic/gin"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+func (a *app) wireReports() {
+	msgs := reportMessages{db: a.db, repo: message.MessageRepository(a.db)}
+	chans := reportChannels{app: a}
+	users := reportUsers{app: a}
+	members := reportMembers{
+		servers:  server.ServerRepository(a.db),
+		profiles: memberprofile.NewRepository(a.db),
+	}
+	perms := reportPerms{svc: a.permissionService}
+	svc := report.NewService(
+		report.NewRepository(a.db),
+		msgs,
+		chans,
+		a.conversationRepository,
+		users,
+		members,
+		perms,
+		a.audit,
+		a.hub,
+		envList("TECH_TEAM_USER_IDS"),
+	)
+	handler := report.NewHandler(svc)
+	a.route(func(_ *gin.Engine, api *gin.RouterGroup) {
+		report.Routes(api, handler, a.authMiddleware, a.requireVerified)
+	})
+}
+
+type reportMessages struct {
+	db   *pgxpool.Pool
+	repo *message.Repository
+}
+
+func (m reportMessages) FindByID(ctx context.Context, id string) (*report.MessageData, error) {
+	msg, err := m.repo.FindByID(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, report.ErrNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	attachments, err := m.loadAttachments(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	out := &report.MessageData{
+		ID:             msg.ID,
+		AuthorID:       msg.AuthorID,
+		ChannelID:      msg.ChannelID,
+		ConversationID: msg.ConversationID,
+		Content:        msg.Content,
+		SystemKind:     msg.SystemKind,
+		Attachments:    attachments,
+		GifURL:         msg.GifURL,
+		Forwarded:      msg.ForwardedFrom != nil,
+		CreatedAt:      msg.CreatedAt,
+	}
+	if msg.Author != nil {
+		out.AuthorName = msg.Author.DisplayName
+		out.AuthorUser = msg.Author.Username
+		out.AuthorAvatar = msg.Author.AvatarURL
+	}
+	if msg.Sticker != nil {
+		out.StickerName = &msg.Sticker.Name
+	}
+	if msg.Poll != nil {
+		out.PollQuestion = &msg.Poll.Question
+	}
+	return out, nil
+}
+
+func (m reportMessages) loadAttachments(ctx context.Context, messageID string) ([]report.AttachmentSnapshot, error) {
+	rows, err := m.db.Query(ctx, `
+		SELECT id, kind, content_type, filename, size_bytes
+		FROM message_attachments
+		WHERE message_id = $1 AND view_once_gone_at IS NULL
+		ORDER BY created_at ASC`, messageID)
+	if err != nil {
+		return nil, err
+	}
+	list, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (report.AttachmentSnapshot, error) {
+		var a report.AttachmentSnapshot
+		err := row.Scan(&a.ID, &a.Kind, &a.ContentType, &a.Filename, &a.SizeBytes)
+		return a, err
+	})
+	return list, err
+}
+
+type reportChannels struct{ app *app }
+
+func (c reportChannels) FindChannelInfo(ctx context.Context, channelID string) (string, string, error) {
+	ch, err := c.app.channelRepository.FindByID(ctx, channelID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", "", report.ErrNotFound
+	}
+	if err != nil {
+		return "", "", err
+	}
+	return ch.ServerID, ch.Name, nil
+}
+
+type reportUsers struct{ app *app }
+
+func (u reportUsers) FindActivePublic(ctx context.Context, userID string) (*report.UserData, error) {
+	usr, err := u.app.userRepository.FindByID(ctx, userID)
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && !usr.Active) {
+		return nil, report.ErrNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	links := make([]string, 0, len(usr.Links))
+	for _, l := range usr.Links {
+		links = append(links, l.URL)
+	}
+	return &report.UserData{
+		ID:          usr.ID,
+		Username:    usr.Username,
+		DisplayName: usr.DisplayName,
+		AvatarURL:   usr.AvatarURL,
+		BannerURL:   usr.BannerURL,
+		BannerColor: usr.BannerColor,
+		Pronouns:    usr.Pronouns,
+		Bio:         usr.Bio,
+		StatusText:  usr.StatusText,
+		Links:       links,
+	}, nil
+}
+
+type reportMembers struct {
+	servers  *server.Repository
+	profiles *memberprofile.Repository
+}
+
+func (m reportMembers) IsMember(ctx context.Context, serverID, userID string) (bool, error) {
+	return m.servers.IsMember(ctx, serverID, userID)
+}
+
+func (m reportMembers) ServerName(ctx context.Context, serverID string) (string, error) {
+	srv, err := m.servers.FindByID(ctx, serverID)
+	if err != nil {
+		return "", err
+	}
+	return srv.Name, nil
+}
+
+func (m reportMembers) FindMemberSnapshot(ctx context.Context, serverID, userID string) (*report.MemberSnapshotData, error) {
+	nick, err := m.profiles.Nickname(ctx, serverID, userID)
+	if err != nil && !errors.Is(err, memberprofile.ErrNotMember) {
+		return nil, err
+	}
+	ov, err := m.profiles.Find(ctx, serverID, userID)
+	if err != nil {
+		return nil, err
+	}
+	var links []string
+	if ov.Links != nil {
+		links = make([]string, 0, len(*ov.Links))
+		for _, l := range *ov.Links {
+			links = append(links, l.URL)
+		}
+	}
+	return &report.MemberSnapshotData{
+		ServerID:    serverID,
+		Nickname:    nick,
+		AvatarURL:   ov.AvatarURL,
+		BannerURL:   ov.BannerURL,
+		BannerColor: ov.BannerColor,
+		Pronouns:    ov.Pronouns,
+		Bio:         ov.Bio,
+		StatusText:  ov.StatusText,
+		Links:       links,
+	}, nil
+}
+
+type reportPerms struct{ svc *permission.Service }
+
+func (p reportPerms) CanInChannel(ctx context.Context, _, channelID, userID string, want int64) (bool, error) {
+	perms, err := p.svc.ChannelPerms(ctx, channelID, userID)
+	if errors.Is(err, permission.ErrNotMember) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return permission.Has(perms, want), nil
+}
+
+func (p reportPerms) HasServerPerm(ctx context.Context, serverID, userID string, want int64) (bool, error) {
+	perms, err := p.svc.ServerPerms(ctx, serverID, userID)
+	if errors.Is(err, permission.ErrNotMember) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return permission.Has(perms, want), nil
+}

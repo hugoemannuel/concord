@@ -171,6 +171,7 @@ func wire(ctx context.Context, db *pgxpool.Pool) *app {
 	a.wireAppErrors()
 	a.wireDeviceObs()
 	a.wireAlerts()
+	a.wireReports()
 	a.wireCreditos()
 	// Palpites por pontos; o modo LoL só com a Riot ligada.
 	a.wirePalpites(a.wireRiot())

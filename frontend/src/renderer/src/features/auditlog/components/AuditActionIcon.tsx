@@ -4,7 +4,6 @@ import {
   CalendarIcon,
   CircleSlashIcon,
   ClockIcon,
-  DotsIcon,
   EnvelopeIcon,
   FlagIcon,
   GearIcon,
