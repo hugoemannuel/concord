@@ -15,7 +15,7 @@ import ServerLevelCard from '../../serverlevel/components/ServerLevelCard'
 import ServerLevelChip from '../../serverlevel/components/ServerLevelChip'
 import EventsPanelHost from '../../events/components/EventsPanelHost'
 import { useEventAccess } from '../../events/hooks/useEventAccess'
-import ServerStripArt, { useServerStrip } from '../../serverprofile/components/ServerStripArt'
+import ServerStripArt, { useServerHeaderArt } from '../../serverprofile/components/ServerStripArt'
 
 /** O menu que abre no nome do servidor (os itens vêm de `lib/serverMenu`, os mesmos do menu do ícone). */
 export function ServerMenuItems({
@@ -85,14 +85,10 @@ function ServerHeaderMenu({
   const [open, setOpen] = useState(false)
   const name = server?.name ?? 'Servidor'
   const toggle = (): void => setOpen((d) => !d)
-  const strip = useServerStrip(server?.id)
+  const art = useServerHeaderArt(server?.id)
   return (
-    <div
-      className={`relative isolate z-20 flex shrink-0 gap-1.5 px-4 border-b border-subtle shadow-xs ${
-        strip ? 'on-media h-24 items-start pt-3' : 'h-14 items-center'
-      }`}
-    >
-      {strip && <ServerStripArt art={strip} />}
+    <div className="relative isolate z-20 flex h-14 shrink-0 items-center gap-1.5 px-4 border-b border-subtle shadow-xs">
+      {art && <ServerStripArt art={art} />}
       {/* O selo de nível é um botão próprio: não pode ficar dentro do botão do menu. */}
       <button
         onClick={toggle}

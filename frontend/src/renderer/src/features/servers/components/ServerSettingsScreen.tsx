@@ -57,7 +57,7 @@ const SECTION_VIEW = {
 
 /**
  * Configurações do servidor em tela cheia, como as de usuário: perfil, tag,
- * faixa e fundo, emojis, figurinhas e sons, nível, cargos, membros, banimentos e registro de auditoria. Cada seção só aparece para quem tem a
+ * fundo, emojis, figurinhas e sons, nível, cargos, membros, banimentos e registro de auditoria. Cada seção só aparece para quem tem a
  * permissão (o servidor confere de novo a cada ação).
  */
 function ServerSettingsScreen(): React.JSX.Element | null {

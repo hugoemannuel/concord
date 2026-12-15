@@ -51,6 +51,8 @@ import SidebarDialogs from './SidebarDialogs'
 import { PrivateRolesPicker } from './ChannelFormModal'
 import ServerHeaderMenu, { ServerMenuItems } from './ServerHeaderMenu'
 import { useServerLevelStore } from '../../serverlevel/store/serverLevelStore'
+import { useServerProfileStore } from '../../serverprofile/store/serverProfileStore'
+import type { ServerProfile } from '../../serverprofile/api/serverProfile'
 
 const server: Server = { id: 's1', name: 'Salinha', owner_id: 'dono' }
 const voice = { id: 'v1', server_id: 's1', name: 'resenha', type: 'voice' } as Channel
@@ -180,6 +182,30 @@ describe('ServerHeaderMenu', () => {
     expect(render(<ServerHeaderMenu server={null} access={fakeAccess(0)} />)).toContain(
       'Carregando servidor…'
     )
+  })
+
+  it('faixa fina com o banner do perfil (não a faixa antiga), na altura normal', () => {
+    const profile = {
+      banner: { preset: 'azul', image: '' },
+      strip: { preset: 'cinza', image: '' }
+    } as ServerProfile
+    useServerProfileStore.setState({ byServer: { s1: profile } })
+    const html = render(<ServerHeaderMenu server={server} access={fakeAccess(0)} />)
+    expect(html).toContain('#0b6fc2')
+    expect(html).not.toContain('#3a3b40')
+    expect(html).toContain('linear-gradient(90deg')
+    expect(html).toContain('h-14')
+    expect(html).not.toContain('h-24')
+    useServerProfileStore.setState({ byServer: {} })
+  })
+
+  it('banner padrão: cabeçalho liso, sem arte', () => {
+    const profile = { banner: { preset: '', image: '' } } as ServerProfile
+    useServerProfileStore.setState({ byServer: { s1: profile } })
+    const html = render(<ServerHeaderMenu server={server} access={fakeAccess(0)} />)
+    expect(html).not.toContain('linear-gradient')
+    expect(html).toContain('h-14')
+    useServerProfileStore.setState({ byServer: {} })
   })
 
   it('com o nível carregado: selo no cabeçalho e cartão no topo do menu', () => {
