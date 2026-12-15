@@ -18,6 +18,10 @@
 #                      deploy grava no .env da VPS
 #     RIOT_TFT_API_KEY (opcional) chave da Riot com acesso ao TFT (palpites no
 #                      TFT; só vale junto da RIOT_API_KEY); o deploy grava no .env
+#     OPENDOTA_API_KEY (opcional) chave do plano pago da OpenDota (palpites no
+#                      Dota 2; sem ela, o plano grátis); o deploy grava no .env
+#     FACEIT_API_KEY   (opcional) chave server-side da FACEIT Data API (palpites
+#                      no CS2, só partidas da FACEIT); o deploy grava no .env
 #   Variables:
 #     DEPLOY_ENABLED   "true" para ligar o deploy (sem isso, nada roda)
 #     VOTACAO_NOME_ATE (opcional) fim da votação do novo nome, ex.:
@@ -27,6 +31,8 @@
 #     PREVIA_DO_TIME   (opcional) recursos só para o time (TECH_TEAM_USER_IDS),
 #                      separados por vírgula, sem espaço: creditos,palpites;
 #                      "nenhum" abre tudo; o deploy grava no .env da VPS
+#     OPENDOTA_DESLIGADO (opcional) "1" desliga o Dota 2 (liga sozinho, sem
+#                      chave); "0" religa; o deploy grava no .env da VPS
 #     APP_URL          (opcional) endereço do app web para as páginas de volta
 #                      do pagamento, ex.: https://app-salinha.bhrx.com.br; o
 #                      deploy grava no .env da VPS
@@ -171,6 +177,9 @@ jobs:
           NOWPAYMENTS_IPN_SECRET: ${{ secrets.NOWPAYMENTS_IPN_SECRET }}
           RIOT_API_KEY: ${{ secrets.RIOT_API_KEY }}
           RIOT_TFT_API_KEY: ${{ secrets.RIOT_TFT_API_KEY }}
+          OPENDOTA_API_KEY: ${{ secrets.OPENDOTA_API_KEY }}
+          OPENDOTA_DESLIGADO: ${{ vars.OPENDOTA_DESLIGADO }}
+          FACEIT_API_KEY: ${{ secrets.FACEIT_API_KEY }}
         run: scripts/deploy-vps.sh "$VPS_HOST"
 
       - name: Conferir
