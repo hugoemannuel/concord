@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { CriarPalpiteForm } from './CriarPalpiteModal'
+import { CriarPalpiteForm, ModeHint } from './CriarPalpiteModal'
 
 const sharer = { id: 'mugis', username: 'mugis', display_name: 'Mugis' }
 
@@ -8,7 +8,7 @@ const render = (over: Partial<Parameters<typeof CriarPalpiteForm>[0]> = {}): str
   renderToStaticMarkup(
     <CriarPalpiteForm
       sharer={sharer}
-      lolAvailable={false}
+      autoModes={[]}
       busy={false}
       error={null}
       onSubmit={async () => true}
@@ -35,13 +35,32 @@ describe('CriarPalpiteForm', () => {
 
   it('o modo LoL só aparece quando dá', () => {
     expect(render()).not.toContain('Automático (LoL)')
-    const html = render({ lolAvailable: true })
+    const html = render({ autoModes: ['lol'] })
     expect(html).toContain('Marcado à mão')
     expect(html).toContain('Automático (LoL)')
+    expect(html).not.toContain('Automático (TFT)')
+  })
+
+  it('o modo TFT só aparece quando dá, com ou sem o LoL', () => {
+    const both = render({ autoModes: ['lol', 'tft'] })
+    expect(both).toContain('Automático (LoL)')
+    expect(both).toContain('Automático (TFT)')
+    const tft = render({ autoModes: ['tft'] })
+    expect(tft).toContain('Marcado à mão')
+    expect(tft).toContain('Automático (TFT)')
+    expect(tft).not.toContain('Automático (LoL)')
+  })
+
+  it('no TFT, o aviso de que a opção 1 vale para o top 4; nos outros modos, nada', () => {
+    expect(renderToStaticMarkup(<ModeHint mode="tft" />)).toContain(
+      'No TFT, a opção 1 ganha se terminar no top 4; senão, a opção 2.'
+    )
+    expect(renderToStaticMarkup(<ModeHint mode="lol" />)).toBe('')
+    expect(renderToStaticMarkup(<ModeHint mode="manual" />)).toBe('')
   })
 
   it('os botões de escolha não enviam o formulário', () => {
-    const html = render({ lolAvailable: true })
+    const html = render({ autoModes: ['lol', 'tft'] })
     const pressed = html.match(/<button[^>]*aria-pressed[^>]*>/g) ?? []
     expect(pressed.length).toBeGreaterThan(0)
     for (const tag of pressed) expect(tag).toContain('type="button"')

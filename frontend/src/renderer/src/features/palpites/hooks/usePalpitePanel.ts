@@ -1,8 +1,15 @@
 import { useAuthStore } from '../../auth/store/authStore'
 import type { CallUserInfo } from '../../call/lib/callTypes'
 import { useCallStore } from '../../call/store/callStore'
-import type { OpenInput, Palpite, PalpiteExcess, PalpiteOption, PointsView } from '../api/palpites'
-import { currentFor, lolAvailable } from '../lib/palpites'
+import type {
+  AutoMode,
+  OpenInput,
+  Palpite,
+  PalpiteExcess,
+  PalpiteOption,
+  PointsView
+} from '../api/palpites'
+import { autoModes, currentFor } from '../lib/palpites'
 import { usePalpitesStore } from '../store/palpitesStore'
 
 export type NewPalpite = Omit<OpenInput, 'sharer_id'>
@@ -14,7 +21,8 @@ export interface PalpitePanelState {
   myId: string | undefined
   busy: boolean
   error: string | null
-  lolAvailable: boolean
+  /** Os modos automáticos que a live tem (ver autoModes). */
+  autoModes: AutoMode[]
   /** Modero a call: posso cancelar qualquer palpite dela. */
   canModerate: boolean
   /** Nome de quem está na call ("Alguém" se não está mais). */
@@ -61,7 +69,7 @@ export function usePalpitePanel(sharerId: string): PalpitePanelState {
     myId,
     busy,
     error,
-    lolAvailable: lolAvailable(meta?.lol_sharers, sharerId),
+    autoModes: autoModes(meta, sharerId),
     canModerate: Boolean(meta?.can_moderate),
     nameOf: (id) => people.find((u) => u.id === id)?.display_name || 'Alguém',
     hide: () => store().hidePanel(),

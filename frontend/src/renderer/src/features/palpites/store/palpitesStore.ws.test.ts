@@ -67,6 +67,7 @@ const listOf = (palpites: Palpite[], over: Partial<PalpiteList> = {}): PalpiteLi
   enabled: true,
   palpites,
   lol_sharers: [],
+  tft_sharers: [],
   can_moderate: false,
   ...over
 })

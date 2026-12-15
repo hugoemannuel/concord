@@ -86,7 +86,7 @@ function OpenPanel({
         <CriarPalpiteModal
           sharer={sharer}
           windows={panel.points?.windows}
-          lolAvailable={panel.lolAvailable}
+          autoModes={panel.autoModes}
           busy={panel.busy}
           error={panel.error}
           onSubmit={panel.submit}

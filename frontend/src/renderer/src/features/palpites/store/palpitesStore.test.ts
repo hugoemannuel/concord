@@ -67,6 +67,7 @@ const listOf = (palpites: Palpite[], over: Partial<PalpiteList> = {}): PalpiteLi
   enabled: true,
   palpites,
   lol_sharers: [],
+  tft_sharers: [],
   can_moderate: false,
   ...over
 })
@@ -107,7 +108,11 @@ describe('carregar', () => {
       listOf([palpite], { lol_sharers: ['mugis'], can_moderate: true })
     )
     await st().load('c1')
-    expect(st().metaByCall.c1).toEqual({ lol_sharers: ['mugis'], can_moderate: true })
+    expect(st().metaByCall.c1).toEqual({
+      lol_sharers: ['mugis'],
+      tft_sharers: [],
+      can_moderate: true
+    })
   })
 
   it('load tira da memória o encerrado que a lista não traz mais e guarda o recém-chegado', async () => {
