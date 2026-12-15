@@ -6,7 +6,8 @@ vi.mock('../store/giftSound', () => ({ playGiftPop: vi.fn() }))
 
 import { burstParticles } from '../lib/fireworks'
 import { EMPTY_SHOW, type ShowState } from '../lib/festiveShow'
-import { FestiveShowView, popAt } from './FestiveShow'
+import { popAt } from '../lib/giftPop'
+import { FestiveShowView } from './FestiveShow'
 
 const noop = (): void => {}
 const render = (show: Partial<ShowState>): string =>
