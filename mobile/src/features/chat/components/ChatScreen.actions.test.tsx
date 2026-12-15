@@ -76,4 +76,16 @@ describe('ChatScreen: ações da mensagem', () => {
     expect(screen.getByText('Editando mensagem')).toBeOnTheScreen()
     expect(screen.getByLabelText('Mensagem para @Ana').props.value).toBe('minha mensagem')
   })
+
+  it('denunciar mensagem dos outros abre ReportSheet e não aparece na própria', async () => {
+    await render(<ChatScreen variant="dm" id="d1" title="Ana" onBack={() => {}} />)
+    await fireEvent(screen.getByText('minha mensagem'), 'longPress')
+    expect(screen.queryByText('Denunciar mensagem')).toBeNull()
+    await fireEvent.press(screen.getByLabelText('Fechar ações da mensagem'))
+
+    await fireEvent(screen.getByText('vamos jogar?'), 'longPress')
+    await fireEvent.press(screen.getByText('Denunciar mensagem'))
+    expect(await screen.findByText('Denunciar mensagem')).toBeOnTheScreen()
+    expect(screen.getByText('Esta denúncia será enviada para a administração da Salinha.')).toBeOnTheScreen()
+  })
 })

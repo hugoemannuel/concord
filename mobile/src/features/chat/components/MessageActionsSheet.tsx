@@ -13,7 +13,8 @@ const ICONS: Record<MessageMenuAction, keyof typeof Ionicons.glyphMap> = {
   favorite: 'star-outline',
   unfavorite: 'star',
   copy: 'copy-outline',
-  delete: 'trash-outline'
+  delete: 'trash-outline',
+  report: 'flag-outline'
 }
 
 interface MessageActionsSheetProps {

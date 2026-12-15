@@ -76,6 +76,9 @@ const (
 	EventUpdate Action = "event.update"
 	EventDelete Action = "event.delete"
 	EventAccess Action = "event.access"
+
+	ReportResolve Action = "report.resolve"
+	ReportDismiss Action = "report.dismiss"
 )
 
 // Actions: todas as ações conhecidas (o filtro só aceita estas).
@@ -90,6 +93,7 @@ var Actions = []Action{
 	MessageDelete, MessagePin, MessageUnpin, MessagePurge,
 	EmojiCreate, EmojiUpdate, EmojiDelete, StickerCreate, StickerUpdate, StickerDelete, SoundCreate, SoundUpdate, SoundDelete,
 	EventCreate, EventUpdate, EventDelete, EventAccess,
+	ReportResolve, ReportDismiss,
 }
 
 // Tipos de alvo. Membro, canal e cargo sem nome têm o nome resolvido na
@@ -105,6 +109,7 @@ const (
 	TargetSticker  = "sticker"
 	TargetSound    = "sound"
 	TargetEvent    = "event"
+	TargetReport   = "report"
 )
 
 // Change é um campo que mudou: antes e depois (nil onde não se aplica).

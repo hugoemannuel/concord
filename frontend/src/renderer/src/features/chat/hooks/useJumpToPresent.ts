@@ -4,20 +4,16 @@ import {
   advanceRoomJump,
   countNewSince,
   JUMP_INITIAL,
+  jumpBadgeCount,
   jumpOf,
-  jumpScrollBehavior,
   showJump,
   type RoomJump
 } from '../lib/jumpToPresent'
 
-const prefersReducedMotion = (): boolean =>
-  typeof window !== 'undefined' &&
-  (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false)
-
 /**
- * Botão "voltar às mensagens recentes" da lista de mensagens: diz se ele
- * aparece, quantas mensagens novas chegaram desde que a pessoa saiu do fim e
- * rola de volta. Não rola a lista sozinho: quem gruda no fim é o ChatPane.
+ * Estado do botão "voltar às mensagens recentes": diz se ele aparece (longe do
+ * fim, em modo janela histórica ou com mensagens novas embaixo) e quantas
+ * mensagens novas chegaram.
  *
  * O estado é por sala (o ServerView reaproveita o ChatPane entre canais): ao
  * trocar de sala o que sobrou da anterior é descartado.
@@ -25,18 +21,24 @@ const prefersReducedMotion = (): boolean =>
 export function useJumpToPresent({
   room,
   messages,
-  selfId
+  selfId,
+  detached,
+  detachedMissedCount
 }: {
   room: string
   messages: Message[]
   selfId: string | undefined
+  /** Sala vendo janela histórica (mensagens mais novas ainda no servidor). */
+  detached: boolean
+  /** Mensagens ao vivo recebidas pelo WS enquanto a sala está no passado. */
+  detachedMissedCount: number
 }): {
   visible: boolean
   newCount: number
   /** Chamar a cada scroll da lista. */
   onScroll: (el: HTMLElement) => void
-  /** Rola até a última mensagem. */
-  jumpToPresent: (el: HTMLElement | null) => void
+  /** Limpa a marca local ao iniciar a volta para o presente. */
+  clearJumpState: () => void
 } {
   const [state, setState] = useState<RoomJump>({ room, jump: JUMP_INITIAL })
   const lastScrollTop = useRef(0)
@@ -49,13 +51,16 @@ export function useJumpToPresent({
     setState((prev) => advanceRoomJump(prev, room, el, prevTop, latestCreatedAt))
   }
 
-  const jumpToPresent = (el: HTMLElement | null): void => {
-    el?.scrollTo({
-      top: el.scrollHeight,
-      behavior: jumpScrollBehavior(prefersReducedMotion())
-    })
+  const clearJumpState = (): void => {
+    setState({ room, jump: JUMP_INITIAL })
   }
 
-  const newCount = countNewSince(messages, jump.leftAt, selfId)
-  return { visible: showJump(jump.far, newCount), newCount, onScroll, jumpToPresent }
+  const inListNew = countNewSince(messages, jump.leftAt, selfId)
+  const newCount = jumpBadgeCount(inListNew, detached, detachedMissedCount)
+  return {
+    visible: showJump(jump.far, newCount, detached),
+    newCount,
+    onScroll,
+    clearJumpState
+  }
 }

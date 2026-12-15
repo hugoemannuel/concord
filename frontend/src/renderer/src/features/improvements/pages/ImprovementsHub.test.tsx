@@ -43,6 +43,13 @@ describe('ImprovementsHubView', () => {
     expect(html).toContain('Números, contas, servidores e auditoria. Só o time vê este card.')
   })
 
+  it('o time tech ganha o card de denúncias com a contagem em aberto', () => {
+    expect(render()).not.toContain('href="/melhorias/denuncias"')
+    const html = render({ canManageReports: true, reportsStat: '2 em aberto' })
+    expect(html).toContain('href="/melhorias/denuncias"')
+    expect(html).toContain('2 em aberto')
+  })
+
   it('mostra os dados ao vivo quando existem', () => {
     const html = render({ proposalsStat: '2 em votação', rankStat: 'Sua posição: #7' })
     expect(html).toContain('2 em votação')

@@ -53,4 +53,13 @@ describe('PersonSheet', () => {
     expect(onClose).toHaveBeenCalled()
     await waitFor(() => expect(unblockUser).toHaveBeenCalledWith('u2'))
   })
+
+  it('denunciar perfil abre ReportSheet e fica oculto para bot', async () => {
+    await render(<PersonSheet profile={bia} serverId="s1" relation="none" onCall={jest.fn()} onClose={jest.fn()} />)
+    await fireEvent.press(screen.getByRole('menuitem', { name: 'Denunciar perfil' }))
+    expect(await screen.findByText('Denunciar perfil')).toBeOnTheScreen()
+
+    await render(<PersonSheet profile={{ ...bia, is_bot: true }} relation="none" onCall={jest.fn()} onClose={jest.fn()} />)
+    expect(screen.queryByRole('menuitem', { name: 'Denunciar perfil' })).toBeNull()
+  })
 })

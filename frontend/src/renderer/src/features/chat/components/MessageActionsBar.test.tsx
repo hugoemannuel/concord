@@ -111,4 +111,21 @@ describe('ActionMenu', () => {
     }
     expect(html).toMatch(/text-danger[^>]*>Excluir mensagem</)
   })
+
+  it('renderiza Denunciar mensagem em vermelho quando canReport está ativo', () => {
+    const groups = messageMenuGroups({
+      canReact: false,
+      canEdit: false,
+      canPin: false,
+      isPinned: false,
+      canCopy: true,
+      canDelete: false,
+      deleteLabel: 'Excluir mensagem',
+      canReport: true
+    })
+    const html = renderToStaticMarkup(
+      <ActionMenu anchor={anchor} groups={groups} onAction={noop} onClose={noop} />
+    )
+    expect(html).toMatch(/text-danger[^>]*>Denunciar mensagem</)
+  })
 })

@@ -7,6 +7,7 @@ export interface MessageAuthor extends CosmeticLook {
   username: string
   display_name: string
   avatar_url?: string | null
+  is_bot?: boolean
 }
 
 export type AttachmentKind = 'image' | 'video' | 'audio'

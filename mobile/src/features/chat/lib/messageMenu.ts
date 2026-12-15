@@ -7,7 +7,17 @@ import type { ChatPermissions } from './chatPermissions'
 /** As reações rápidas do desktop (QUICK_EMOTES), em cima da folha. */
 export const QUICK_REACTIONS = ['👍', '❤️', '😂', '🔥'] as const
 
-export type MessageMenuAction = 'react' | 'edit' | 'reply' | 'pin' | 'unpin' | 'favorite' | 'unfavorite' | 'copy' | 'delete'
+export type MessageMenuAction =
+  | 'react'
+  | 'edit'
+  | 'reply'
+  | 'pin'
+  | 'unpin'
+  | 'favorite'
+  | 'unfavorite'
+  | 'copy'
+  | 'delete'
+  | 'report'
 
 export interface MessageMenuItem {
   action: MessageMenuAction
@@ -33,9 +43,15 @@ export function canDeleteMessage(message: Message, ctx: MessageMenuContext): boo
   return message.author_id === ctx.meId ? ctx.permissions.canDeleteOwn : ctx.permissions.canModerate
 }
 
+/** Pode denunciar: mensagem comum de outro usuário (nunca própria, bot ou sistema). */
+export function canReportMessage(message: Message, meId: string | undefined): boolean {
+  if (!meId || message.author_id === meId || message.system_kind) return false
+  return !message.author?.is_bot && !message.author_id.startsWith('bot-')
+}
+
 type MaybeItem = MessageMenuItem | false
 
-/** Reagir, editar e responder; fixar, favoritar e copiar; excluir por último, em vermelho. Grupo vazio some. */
+/** Reagir, editar e responder; fixar, favoritar e copiar; excluir e denunciar por último, em vermelho. Grupo vazio some. */
 export function messageMenuGroups(message: Message, ctx: MessageMenuContext): MessageMenuItem[][] {
   const mine = message.author_id === ctx.meId
   const pin: MessageMenuItem = message.pinned_at ? { action: 'unpin', label: 'Desafixar mensagem' } : { action: 'pin', label: 'Fixar mensagem' }
@@ -47,7 +63,10 @@ export function messageMenuGroups(message: Message, ctx: MessageMenuContext): Me
       { action: 'reply', label: 'Responder' }
     ],
     [ctx.permissions.canPin && pin, favorite, Boolean(message.content.trim()) && { action: 'copy', label: 'Copiar texto' }],
-    [canDeleteMessage(message, ctx) && { action: 'delete', label: mine ? 'Excluir mensagem' : 'Excluir mensagem (moderação)', danger: true }]
+    [
+      canDeleteMessage(message, ctx) && { action: 'delete', label: mine ? 'Excluir mensagem' : 'Excluir mensagem (moderação)', danger: true },
+      canReportMessage(message, ctx.meId) && { action: 'report', label: 'Denunciar mensagem', danger: true }
+    ]
   ]
   return groups.map((g) => g.filter((item): item is MessageMenuItem => item !== false)).filter((g) => g.length > 0)
 }

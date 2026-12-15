@@ -167,3 +167,13 @@ describe('limpeza de mensagens em lote', () => {
     expect(ACTION_GROUPS.find((g) => g.label === 'Mensagens')?.actions).toContain('message.purge')
   })
 })
+
+describe('resolução e arquivamento de denúncias', () => {
+  it('resolve e arquiva têm rótulo, tom, grupo e frase própria', () => {
+    expect(text({ action: 'report.resolve', target_type: 'report' })).toBe('@Fulano resolveu uma denúncia contra Ciclano')
+    expect(text({ action: 'report.dismiss', target_type: 'report', target_name: '' })).toBe('@Fulano arquivou uma denúncia')
+    expect(actionInfo('report.resolve')).toMatchObject({ label: 'Denúncia resolvida', tone: 'create' })
+    expect(actionInfo('report.dismiss')).toMatchObject({ label: 'Denúncia arquivada', tone: 'update' })
+    expect(ACTION_GROUPS.find((g) => g.label === 'Denúncias')?.actions).toEqual(['report.resolve', 'report.dismiss'])
+  })
+})

@@ -29,7 +29,7 @@ describe('seções das configurações do servidor', () => {
   })
 
   it('o dono e o administrador veem todas', () => {
-    expect(ids(ALL_PERMISSIONS)).toEqual(['overview', 'tag', 'look', 'emojis', 'stickers', 'sounds', 'roles', 'members', 'bans', 'join-requests', 'audit', 'plugins', 'ranking', 'level'])
+    expect(ids(ALL_PERMISSIONS)).toEqual(['overview', 'tag', 'look', 'emojis', 'stickers', 'sounds', 'roles', 'members', 'bans', 'join-requests', 'reports', 'audit', 'plugins', 'ranking', 'level'])
   })
 
   it('cada permissão abre só o que usa', () => {
@@ -77,7 +77,7 @@ describe('serverSectionLabel', () => {
 
   it('Eventos é do dono e de quem recebeu a configuração: o administrador não vê, e entra antes de Nível', () => {
     expect(ids(ALL_PERMISSIONS)).not.toContain('events')
-    expect(ownerIds(ALL_PERMISSIONS)).toEqual(['overview', 'tag', 'look', 'emojis', 'stickers', 'sounds', 'roles', 'members', 'bans', 'join-requests', 'audit', 'events', 'plugins', 'ranking', 'level'])
+    expect(ownerIds(ALL_PERMISSIONS)).toEqual(['overview', 'tag', 'look', 'emojis', 'stickers', 'sounds', 'roles', 'members', 'bans', 'join-requests', 'reports', 'audit', 'events', 'plugins', 'ranking', 'level'])
   })
 
   it('pedir Eventos sem ser o dono cai na primeira seção visível', () => {

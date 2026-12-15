@@ -2,6 +2,7 @@ import { StyleSheet, Text } from 'react-native'
 import { colors, fontSize } from '../../../shared/theme/tokens'
 import { ConfirmSheet } from '../../../shared/ui/ConfirmSheet'
 import { useMessageFavoritesStore } from '../../messageFavorites/store/messageFavoritesStore'
+import { ReportSheet } from '../../reports/components/ReportSheet'
 import type { MessageActions } from '../hooks/useMessageActions'
 import type { ChatPermissions } from '../lib/chatPermissions'
 import { messageMenuGroups, QUICK_REACTIONS } from '../lib/messageMenu'
@@ -17,10 +18,10 @@ interface MessageActionsLayerProps {
   serverId?: string
 }
 
-/** As folhas das ações da mensagem: o menu, o seletor de emoji para reagir e a confirmação de excluir. */
+/** As folhas das ações da mensagem: o menu, o seletor de emoji para reagir, a confirmação de excluir e a denúncia. */
 export function MessageActionsLayer({ actions, meId, permissions, serverId }: MessageActionsLayerProps) {
   const favorites = useMessageFavoritesStore((s) => s.ids)
-  const { menuFor, pickerFor, deleting } = actions
+  const { menuFor, pickerFor, deleting, reporting } = actions
   return (
     <>
       {menuFor ? (
@@ -39,6 +40,19 @@ export function MessageActionsLayer({ actions, meId, permissions, serverId }: Me
           Tem certeza que quer excluir esta mensagem? Isso não pode ser desfeito.
           {messagePreview(deleting) ? <Text style={styles.preview}>{`\n\n${messagePreview(deleting)}`}</Text> : null}
         </ConfirmSheet>
+      ) : null}
+      {reporting ? (
+        <ReportSheet
+          target={{
+            kind: 'message',
+            messageId: reporting.id,
+            authorId: reporting.author_id,
+            authorName: reporting.author?.display_name ?? reporting.author?.username ?? 'Usuário',
+            preview: messagePreview(reporting) ?? reporting.content,
+            serverId
+          }}
+          onClose={actions.closeReport}
+        />
       ) : null}
     </>
   )

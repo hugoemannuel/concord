@@ -12,6 +12,7 @@ import { PresenceDot } from '../../friends/components/PresenceDot'
 import { addFailureMessage, addSuccessMessage } from '../../friends/lib/friendLists'
 import { CHOSEN_STATUS_META, presenceOfMe } from '../../friends/lib/presenceStatus'
 import { useFriendsStore } from '../../friends/store/friendsStore'
+import { ReportSheet } from '../../reports/components/ReportSheet'
 import { changeMyStatus } from '../lib/myStatus'
 import type { ProfileData } from '../lib/profileTypes'
 import { friendButtonOf, isStranger, relationOf } from '../lib/relationship'
@@ -35,8 +36,34 @@ interface ProfileActionsProps extends ProfileNavigation {
 export function ProfileActions({ profile, serverId, onOpenConversation, onCalling }: ProfileActionsProps) {
   const isMe = useAuthStore((s) => s.user?.id === profile.id)
   if (isMe) return <MyStatusRow />
-  if (isStranger(profile.relationship)) return null
+  if (isStranger(profile.relationship)) return <StrangerActions profile={profile} serverId={serverId} />
   return <OtherActions profile={profile} serverId={serverId} onOpenConversation={onOpenConversation} onCalling={onCalling} />
+}
+
+/** Pessoa sem vínculo (ex.: rank global): apenas denunciar perfil, salvo bots. */
+function StrangerActions({ profile, serverId }: { profile: ProfileData; serverId?: string }) {
+  const [reporting, setReporting] = useState(false)
+  if (profile.is_bot) return null
+  return (
+    <View style={styles.row}>
+      <View style={styles.grow}>
+        <Button title="Denunciar perfil" variant="secondary" onPress={() => setReporting(true)} />
+      </View>
+      {reporting ? (
+        <ReportSheet
+          target={{
+            kind: 'profile',
+            userId: profile.id,
+            displayName: profile.display_name,
+            username: profile.username,
+            avatarUrl: profile.avatar_url,
+            serverId
+          }}
+          onClose={() => setReporting(false)}
+        />
+      ) : null}
+    </View>
+  )
 }
 
 /** "Status: Não perturbe" no meu perfil, que abre a escolha. */

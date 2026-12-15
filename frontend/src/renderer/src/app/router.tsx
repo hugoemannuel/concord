@@ -10,6 +10,7 @@ import Changelog from '../features/updates/pages/Changelog'
 import HubBackFrame from '../features/improvements/components/HubBackFrame'
 import ImprovementsHub from '../features/improvements/pages/ImprovementsHub'
 import GameServersPage from '../features/gameservers/pages/GameServersPage'
+import SalinhaReportsPage from '../features/reports/pages/SalinhaReportsPage'
 import Ranking from '../features/ranking/pages/Ranking'
 import LiveObservability from '../features/observability/pages/LiveObservability'
 import AdminPage from '../features/admin/pages/AdminPage'
@@ -101,6 +102,15 @@ export const router = createRouter([
         element: (
           <HubBackFrame>
             <GameServersPage />
+          </HubBackFrame>
+        )
+      },
+      // Denúncias enviadas diretamente para a equipe da Salinha (só time tech).
+      {
+        path: 'melhorias/denuncias',
+        element: (
+          <HubBackFrame>
+            <SalinhaReportsPage />
           </HubBackFrame>
         )
       },

@@ -3,7 +3,9 @@ import {
   applyBottomScroll,
   distanceFromBottom,
   isNearBottom,
+  nextStickState,
   resizeTargets,
+  scrollToBottomWithFallback,
   SETTLE_MS,
   shouldFollowGrowth,
   type ScrollMetrics
@@ -90,5 +92,91 @@ describe('resizeTargets', () => {
     vi.stubGlobal('ResizeObserver', undefined)
     expect(resizeTargets('lista', 'conteudo')).toBeNull()
     vi.unstubAllGlobals()
+  })
+})
+
+describe('scrollToBottomWithFallback', () => {
+  it('auto: vai direto para scrollHeight sem esperar animação', () => {
+    const scroller = {
+      scrollTop: 100,
+      scrollHeight: 4000,
+      clientHeight: 500,
+      scrollTo: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn()
+    }
+    scrollToBottomWithFallback(scroller, 'auto', () => true)
+    expect(scroller.scrollTop).toBe(4000)
+    expect(scroller.scrollTo).not.toHaveBeenCalled()
+  })
+
+  it('smooth: se scrollHeight cresceu durante a descida, corrige no scrollend para alcançar a última mensagem', () => {
+    let onEnd: (() => void) | null = null
+    const scroller = {
+      scrollTop: 2000,
+      scrollHeight: 4000,
+      clientHeight: 500,
+      scrollTo: vi.fn(() => {
+        // Simula o navegador terminando no scrollHeight antigo enquanto o conteúdo cresceu para 4800.
+        scroller.scrollTop = 3500
+        scroller.scrollHeight = 4800
+      }),
+      addEventListener: vi.fn((_ev: string, fn: () => void) => {
+        onEnd = fn
+      }),
+      removeEventListener: vi.fn()
+    }
+    scrollToBottomWithFallback(scroller, 'smooth', () => true)
+    expect(scroller.scrollTo).toHaveBeenCalledWith({ top: 4000, behavior: 'smooth' })
+    expect(onEnd).not.toBeNull()
+    onEnd!()
+    expect(scroller.scrollTop).toBe(4800)
+  })
+
+  it('smooth: se a pessoa interrompeu a descida (shouldStick = false), não força o fim', () => {
+    let onEnd: (() => void) | null = null
+    const scroller = {
+      scrollTop: 1000,
+      scrollHeight: 4000,
+      clientHeight: 500,
+      scrollTo: vi.fn(),
+      addEventListener: vi.fn((_ev: string, fn: () => void) => {
+        onEnd = fn
+      }),
+      removeEventListener: vi.fn()
+    }
+    scrollToBottomWithFallback(scroller, 'smooth', () => false)
+    onEnd!()
+    expect(scroller.scrollTop).toBe(1000)
+  })
+})
+
+describe('nextStickState', () => {
+  it('perto do fim: gruda e encerra a descida', () => {
+    expect(nextStickState({ stick: false, descending: true }, away(10), 2000)).toEqual({
+      stick: true,
+      descending: false
+    })
+  })
+
+  it('descendo rumo ao fim: mantém stick ativo até chegar', () => {
+    expect(nextStickState({ stick: true, descending: true }, away(800), 3000)).toEqual({
+      stick: true,
+      descending: true
+    })
+  })
+
+  it('usuário rolou para cima durante a descida: cancela a descida e solta o grude', () => {
+    expect(nextStickState({ stick: true, descending: true }, away(800), 4000)).toEqual({
+      stick: false,
+      descending: false
+    })
+  })
+
+  it('fora do fim sem estar descendo: não gruda', () => {
+    expect(nextStickState({ stick: true, descending: false }, away(400), 4000)).toEqual({
+      stick: false,
+      descending: false
+    })
   })
 })

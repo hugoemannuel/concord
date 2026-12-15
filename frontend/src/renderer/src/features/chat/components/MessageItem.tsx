@@ -21,6 +21,7 @@ import {
 } from '../lib/messageItem'
 import { useMessageActionsState, type MessageActionsState } from '../hooks/useMessageActionsState'
 import { useMessageFavorite } from '../../messageFavorites/hooks/useMessageFavorite'
+import { useReportModalStore } from '../../reports/store/reportModalStore'
 import SystemMessage from './SystemMessage'
 import DisappearingNotice from '../../disappearing/components/DisappearingNotice'
 import EmotePickerPopover from './EmotePickerPopover'
@@ -159,7 +160,19 @@ function MessageActions({
       canDelete: item.canDelete ?? true,
       canModerate: item.canModerate
     },
-    { onCopy: item.onCopy, onStartEdit: item.onStartEdit, onDelete: item.onDelete }
+    {
+      onCopy: item.onCopy,
+      onStartEdit: item.onStartEdit,
+      onDelete: item.onDelete,
+      onReport: () =>
+        useReportModalStore.getState().openMessage({
+          messageId: message.id,
+          authorId: message.author_id,
+          authorName: author.name,
+          preview: message.content || undefined,
+          serverId: item.serverId
+        })
+    }
   )
   return (
     <>
@@ -179,6 +192,7 @@ function MessageActions({
           onToggleFavorite={favorite.toggle}
           onDelete={bar.onDelete}
           deleteTitle={bar.deleteTitle}
+          onReport={bar.onReport}
           menuOpen={actions.menuOpen}
           onMenuOpenChange={actions.setMenuOpen}
         />

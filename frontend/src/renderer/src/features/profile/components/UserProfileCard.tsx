@@ -37,6 +37,7 @@ import CardMemberProfileNotice from '../../memberProfiles/components/CardMemberP
 import ProfileScope from '../../memberProfiles/components/ProfileScope'
 import { useCardMemberProfile } from '../../memberProfiles/hooks/useCardMemberProfile'
 import { openMemberProfileEditor } from '../../memberProfiles/store/profileEditorScopeStore'
+import ReportProfileButton from '../../reports/components/ReportProfileButton'
 
 /** Altura aproximada do submenu de status (4 opções, duas com descrição). */
 const STATUS_MENU_HEIGHT = 230
@@ -188,6 +189,15 @@ function CardFooter(props: FooterProps): React.JSX.Element {
         />
       )}
       <NicknameRow {...props} />
+      <ReportProfileButton
+        userId={userId}
+        displayName={view.card.display_name}
+        username={view.card.username}
+        avatarUrl={view.card.avatar_url}
+        inServer={view.inServer}
+        hidden={view.isBot}
+        onOpen={close}
+      />
     </>
   )
 }

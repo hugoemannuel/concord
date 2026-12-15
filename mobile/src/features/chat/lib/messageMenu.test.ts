@@ -1,6 +1,6 @@
 import type { Message } from '../api/messages'
 import { DIRECT_CHAT_PERMISSIONS } from './chatPermissions'
-import { canEditMessage, messageMenuGroups, QUICK_REACTIONS } from './messageMenu'
+import { canEditMessage, canReportMessage, messageMenuGroups, QUICK_REACTIONS } from './messageMenu'
 
 const msg = (over: Partial<Message> = {}): Message => ({ id: 'm1', author_id: 'eu', content: 'oi', created_at: '2026-12-01T10:00:00Z', ...over })
 const actions = (groups: ReturnType<typeof messageMenuGroups>) => groups.map((g) => g.map((i) => i.action))
@@ -28,14 +28,16 @@ describe('messageMenuGroups', () => {
     expect(groups[2][0]).toEqual({ action: 'delete', label: 'Excluir mensagem', danger: true })
   })
 
-  it('mensagem de outra pessoa sem moderação: sem editar nem excluir', () => {
-    expect(actions(messageMenuGroups(msg({ author_id: 'outro' }), base))).toEqual([['react', 'reply'], ['favorite', 'copy']])
+  it('mensagem de outra pessoa sem moderação: sem editar nem excluir, mas com denunciar', () => {
+    const groups = messageMenuGroups(msg({ author_id: 'outro' }), base)
+    expect(actions(groups)).toEqual([['react', 'reply'], ['favorite', 'copy'], ['report']])
+    expect(groups[2][0]).toEqual({ action: 'report', label: 'Denunciar mensagem', danger: true })
   })
 
-  it('moderador no canal: fixar e excluir (moderação)', () => {
+  it('moderador no canal: fixar, excluir (moderação) e denunciar', () => {
     const permissions = { canReact: true, canModerate: true, canPin: true, canDeleteOwn: true, canMentionEveryone: false, canUseExternalEmojis: true }
     const groups = messageMenuGroups(msg({ author_id: 'outro' }), { ...base, permissions })
-    expect(actions(groups)).toEqual([['react', 'reply'], ['pin', 'favorite', 'copy'], ['delete']])
+    expect(actions(groups)).toEqual([['react', 'reply'], ['pin', 'favorite', 'copy'], ['delete', 'report']])
     expect(groups[2][0].label).toBe('Excluir mensagem (moderação)')
   })
 
@@ -52,5 +54,16 @@ describe('messageMenuGroups', () => {
 
   it('as reações rápidas são as do desktop', () => {
     expect(QUICK_REACTIONS).toEqual(['👍', '❤️', '😂', '🔥'])
+  })
+})
+
+describe('canReportMessage', () => {
+  it('permite denunciar apenas mensagem de outro usuário real (não própria, bot ou sistema)', () => {
+    expect(canReportMessage(msg({ author_id: 'outro' }), 'eu')).toBe(true)
+    expect(canReportMessage(msg({ author_id: 'eu' }), 'eu')).toBe(false)
+    expect(canReportMessage(msg({ author_id: 'outro' }), undefined)).toBe(false)
+    expect(canReportMessage(msg({ author_id: 'outro', system_kind: 'welcome' }), 'eu')).toBe(false)
+    expect(canReportMessage(msg({ author_id: 'bot-music:c1' }), 'eu')).toBe(false)
+    expect(canReportMessage(msg({ author_id: 'outro', author: { id: 'outro', username: 'b', display_name: 'Bot', is_bot: true } }), 'eu')).toBe(false)
   })
 })

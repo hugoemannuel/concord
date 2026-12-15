@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Message } from '../api/messages'
 import {
   authorFallbackName,
+  canReportMessage,
   hasReplyReference,
   messageBarActions,
   messageRowClass,
@@ -96,5 +97,16 @@ describe('messageBarActions', () => {
     expect(
       messageBarActions({ ...base, canDelete: false, message: msg() }, handlers).onDelete
     ).toBeUndefined()
+  })
+})
+
+describe('canReportMessage', () => {
+  it('permite mensagem comum de outro usuário e bloqueia própria, bot e sistema', () => {
+    expect(canReportMessage(msg({ author_id: 'bia' }), 'ana')).toBe(true)
+    expect(canReportMessage(msg({ author_id: 'ana' }), 'ana')).toBe(false)
+    expect(canReportMessage(msg({ author_id: 'bia', system_kind: 'birthday' }), 'ana')).toBe(false)
+    expect(
+      canReportMessage(msg({ author_id: '53414c49-4e48-4100-8000-000000000002' }), 'ana')
+    ).toBe(false)
   })
 })

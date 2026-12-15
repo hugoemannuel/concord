@@ -28,6 +28,8 @@ import PluginsSettingsSection from '../../plugins/components/PluginsSettingsSect
 import RankingVisibilitySection from '../../serverranking/components/RankingVisibilitySection'
 import JoinRequestsSection from '../../joinrequests/components/JoinRequestsSection'
 import { usePendingCount } from '../../joinrequests/hooks/usePendingCount'
+import ServerReportsSection from '../../reports/components/ServerReportsSection'
+import { useServerReportsCount } from '../../reports/hooks/useServerReportsCount'
 import { Perm } from '../lib/permissions'
 import { useEventAccess } from '../../events/hooks/useEventAccess'
 import EmojisSection from '../../expressions/components/EmojisSection'
@@ -46,6 +48,7 @@ const SECTION_VIEW = {
   members: MembersSection,
   bans: BansSection,
   'join-requests': JoinRequestsSection,
+  reports: ServerReportsSection,
   audit: AuditLogSection,
   events: EventsSettingsSection,
   plugins: PluginsSettingsSection,
@@ -82,6 +85,7 @@ function ServerSettingsContent(): React.JSX.Element | null {
   const sections = visibleServerSections(access.perms, access.isOwner, canConfigureEvents)
   const current = resolveServerSection(access.perms, wanted, access.isOwner, canConfigureEvents)
   const pendingRequests = usePendingCount(server?.id, (access.perms & Perm.MANAGE_SERVER) !== 0)
+  const openReports = useServerReportsCount(server?.id, (access.perms & Perm.ADMINISTRATOR) !== 0)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
@@ -125,7 +129,7 @@ function ServerSettingsContent(): React.JSX.Element | null {
           isOwner={access.isOwner}
           onDelete={() => setDeleting(true)}
           onLeave={() => setLeaving(true)}
-          badges={{ 'join-requests': pendingRequests }}
+          badges={{ 'join-requests': pendingRequests, reports: openReports }}
         />
       }
       overlay={
