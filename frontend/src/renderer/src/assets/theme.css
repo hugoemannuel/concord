@@ -530,16 +530,16 @@
 
 /* Natal (temporada, ADR 0098): noite de inverno verde-pinheiro, com vermelho e
    dourado. Os painéis são translúcidos sobre a arte de fundo, que fica sob um
-   véu escuro (assets/themeNatal.css); o natalBackdrop.test.ts mede o contraste
-   no pior caso da arte. O perigo é vermelho-alaranjado para não se confundir
+   véu (assets/themeNatal.css); o natalBackdrop.test.ts mede o contraste sobre o
+   pedaço mais claro da arte. O perigo é vermelho-alaranjado para não se confundir
    com a marca, que aqui é vermelho-cereja. */
 [data-theme='natal'] {
   color-scheme: dark;
   --bg-app: #06100d;
-  --bg-tertiary: rgba(6, 16, 13, 0.72);
-  --bg-secondary: rgba(9, 22, 18, 0.7);
-  --bg-primary: rgba(8, 19, 16, 0.76);
-  --bg-members: rgba(9, 22, 18, 0.66);
+  --bg-tertiary: rgba(6, 16, 13, 0.64);
+  --bg-secondary: rgba(9, 22, 18, 0.62);
+  --bg-primary: rgba(8, 19, 16, 0.56);
+  --bg-members: rgba(9, 22, 18, 0.56);
   --bg-surface: #12251f;
   --bg-floating: #10211b;
   --bg-modal: #11231d;
