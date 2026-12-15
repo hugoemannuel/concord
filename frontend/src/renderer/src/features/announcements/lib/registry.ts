@@ -2,6 +2,7 @@ import ApoioAnnouncement from '../../apoio/components/ApoioAnnouncement'
 import CobbleverseAnnouncement from '../../gameservers/components/CobbleverseAnnouncement'
 import GameServersAnnouncement from '../../gameservers/components/GameServersAnnouncement'
 import ServerRankingAnnouncement from '../../ranking/components/ServerRankingAnnouncement'
+import NatalAnnouncement, { NATAL_ANNOUNCEMENT_ID } from '../../seasonal/components/NatalAnnouncement'
 import type { Announcement } from './types'
 
 /**
@@ -13,8 +14,13 @@ import type { Announcement } from './types'
  * recebe AnnouncementContentProps e desenha o próprio Modal) e acrescente
  * `{ id, Content }` no fim da lista, com um id novo. Tirar um anúncio antigo da
  * lista é seguro: o visto gravado só deixa de ser usado.
+ *
+ * O do tema de Natal vem primeiro de propósito: o tema já chega ligado, e a
+ * pessoa precisa saber disso (e poder desabilitar) antes de qualquer outra
+ * novidade (ADR 0101).
  */
 export const ANNOUNCEMENTS: readonly Announcement[] = [
+  { id: NATAL_ANNOUNCEMENT_ID, Content: NatalAnnouncement, available: (ctx) => ctx.natalOn === true },
   { id: 'rank-global-servidores', Content: ServerRankingAnnouncement },
   { id: 'campanha-apoio-coracao', Content: ApoioAnnouncement, available: (ctx) => ctx.apoioOpen },
   { id: 'servidores-de-jogos', Content: GameServersAnnouncement },

@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { SalinhaMarkIcon } from '../../../shared/ui/icons'
+import { SantaHat } from '../../seasonal/components/SantaHat'
 import { badgeText } from '../lib/serverRailBadge'
 
 /** Selo vermelho no canto de um botão da barra; sem contagem, não aparece. */
@@ -42,6 +43,7 @@ export function RailHomeButton({
       >
         <SalinhaMarkIcon className="h-8 w-8" />
       </Link>
+      <SantaHat className="absolute -top-2.5 -left-1 w-7 -rotate-12" />
       <RailCountBadge count={unread} />
     </div>
   )

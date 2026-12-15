@@ -18,10 +18,10 @@ describe('SOUND_PACKS', () => {
     for (const event of SOUND_EVENTS) expect(salinha.sounds[event]).toBe(SOUNDS[event])
   })
 
-  it('tem o padrão e mais 6 estilos, sem repetir id nem nome', () => {
-    expect(SOUND_PACKS.length).toBe(7)
-    expect(new Set(SOUND_PACKS.map((p) => p.id)).size).toBe(7)
-    expect(new Set(SOUND_PACKS.map((p) => p.label)).size).toBe(7)
+  it('tem o padrão e mais 7 estilos, sem repetir id nem nome', () => {
+    expect(SOUND_PACKS.length).toBe(8)
+    expect(new Set(SOUND_PACKS.map((p) => p.id)).size).toBe(8)
+    expect(new Set(SOUND_PACKS.map((p) => p.label)).size).toBe(8)
   })
 
   it('id no formato que o servidor aceita', () => {

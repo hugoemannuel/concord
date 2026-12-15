@@ -528,6 +528,60 @@
   --decor-opacity: 0;
 }
 
+/* Natal (temporada, ADR 0101): noite de inverno verde-pinheiro, com vermelho e
+   dourado. Os painéis são translúcidos sobre a arte de fundo, que fica sob um
+   véu (assets/themeNatal.css); o natalBackdrop.test.ts mede o contraste sobre o
+   pedaço mais claro da arte. O perigo é vermelho-alaranjado para não se confundir
+   com a marca, que aqui é vermelho-cereja. */
+[data-theme='natal'] {
+  color-scheme: dark;
+  --bg-app: #06100d;
+  --bg-tertiary: rgba(6, 16, 13, 0.64);
+  --bg-secondary: rgba(9, 22, 18, 0.62);
+  --bg-primary: rgba(8, 19, 16, 0.56);
+  --bg-members: rgba(9, 22, 18, 0.56);
+  --bg-surface: #12251f;
+  --bg-floating: #10211b;
+  --bg-modal: #11231d;
+  --bg-input: rgba(0, 0, 0, 0.34);
+  --bg-accent: #1f372f;
+  --bg-hover: rgba(255, 255, 255, 0.06);
+  --bg-active: rgba(255, 255, 255, 0.09);
+  --bg-selected: rgba(245, 205, 125, 0.16);
+  --scrim: rgba(2, 8, 6, 0.74);
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-normal: rgba(255, 255, 255, 0.13);
+  --border-strong: rgba(255, 255, 255, 0.28);
+  --text-strong: #ffffff;
+  --text-normal: #f1f6f3;
+  --text-secondary: #d3ded8;
+  --text-muted: #adbdb5;
+  --text-faint: #a3b4ab;
+  --text-link: #8fd0ff;
+  --text-brand: #f6cf7d;
+  --text-positive: #7be3a4;
+  --text-danger: #ffa894;
+  --text-warning: #f5c451;
+  --interactive-normal: #adbdb5;
+  --interactive-hover: #ffffff;
+  --interactive-active: #ffffff;
+  --interactive-muted: #55695f;
+  --brand: #c0273a;
+  --brand-hover: #a11f30;
+  --green: #2fb46c;
+  --green-strong: #1f7f4a;
+  --green-strong-hover: #186339;
+  --red: #f2553f;
+  --red-strong: #cf3d24;
+  --red-strong-hover: #a93019;
+  --yellow: #f5c451;
+  --fg: #ffffff;
+  --scrollbar-thumb: rgba(255, 255, 255, 0.16);
+  --scrollbar-thumb-hover: rgba(255, 255, 255, 0.3);
+  --shadow: rgba(0, 0, 0, 0.65);
+  --decor-opacity: 0;
+}
+
 /* Por cima de vídeo, imagem ou véu preto (bg-black/60+): texto claro em
    qualquer tema, inclusive no claro (AA mesmo sobre imagem branca). Só os tokens de texto e o --fg mudam. */
 .on-media {

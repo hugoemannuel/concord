@@ -59,7 +59,7 @@ const WHITE_TEXT_FILLS: ThemeToken[] = [
 ]
 
 describe('lista de temas', () => {
-  it('tem os 8 temas, Discord Escuro primeiro e como padrão', () => {
+  it('tem os 9 temas, Discord Escuro primeiro e como padrão', () => {
     expect(THEMES.map((t) => t.id)).toEqual([
       'discord-dark',
       'discord-light',
@@ -68,7 +68,8 @@ describe('lista de temas', () => {
       'forest',
       'sunset',
       'neon',
-      'high-contrast'
+      'high-contrast',
+      'natal'
     ])
     expect(DEFAULT_THEME).toBe('discord-dark')
   })

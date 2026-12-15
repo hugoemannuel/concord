@@ -11,6 +11,8 @@ export interface AnnouncementContentProps {
 export interface AnnouncementContext {
   /** A campanha de apoio está aberta para doações. */
   apoioOpen: boolean
+  /** O tema de Natal está ligado pela temporada, por cima do tema da pessoa. */
+  natalOn: boolean
 }
 
 export interface Announcement {
