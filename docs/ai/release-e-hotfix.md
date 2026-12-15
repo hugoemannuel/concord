@@ -54,7 +54,11 @@ Para ver o texto sem abrir nada, ou abrir na hora com confirmação (sem esperar
   requests**: sem isso o `release-pr.yml` não consegue abrir o PR.
 - Secret `RELEASE_PR_TOKEN` (opcional; PAT ou token de GitHub App com `pull-requests: write`):
   PR aberto com o `GITHUB_TOKEN` não dispara outros workflows, então sem o secret o check
-  `tipo-do-pr` não roda no PR de release.
+  `tipo-do-pr` não roda no PR de release. **O PAT vence** (um de 30 dias venceu em 30/11/2026
+  e o workflow passou duas semanas falhando com `401 Bad credentials`). Agora, se o secret
+  não funcionar, o `release-notes.mjs --sync` cai no token do job, abre o PR do mesmo jeito e
+  deixa o aviso "RELEASE_PR_TOKEN" no resumo do job. Ao ver o aviso: gere outro token (de
+  preferência sem validade curta) e rode `gh secret set RELEASE_PR_TOKEN`.
 - Settings → Branches → regra da `main`: marcar o check `tipo-do-pr` como obrigatório. Sem
   isso a checagem avisa, mas não bloqueia o merge. Se marcar sem o `RELEASE_PR_TOKEN`, o PR de
   release fica esperando esse check para sempre.

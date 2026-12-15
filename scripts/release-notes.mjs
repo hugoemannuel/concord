@@ -127,6 +127,35 @@ export function syncAction(prCount, openPrNumber) {
   return openPrNumber ? { action: 'update', number: openPrNumber } : { action: 'create' }
 }
 
+/**
+ * Os tokens do `--sync`, na ordem de tentativa: o RELEASE_PR_TOKEN (o PR aberto
+ * com ele dispara os outros workflows) e o do job. Sem nenhum, vale o login do gh.
+ */
+export function syncTokens(env) {
+  const tokens = [...new Set([env.RELEASE_PR_TOKEN, env.GH_TOKEN].filter(Boolean))]
+  return tokens.length > 0 ? tokens : [undefined]
+}
+
+/**
+ * Roda `run` com cada token até um funcionar. O RELEASE_PR_TOKEN vence: quando
+ * falha, avisa e segue com o próximo, em vez de deixar a develop sem PR de
+ * release. Se nenhum funcionar, sobe o erro do último.
+ */
+export function tryTokens(tokens, run, warn) {
+  for (const [i, token] of tokens.entries()) {
+    try {
+      return run(token)
+    } catch (err) {
+      if (i === tokens.length - 1) throw err
+      const reason = String(err.stderr || err.message).trim().split('\n')[0]
+      warn(
+        `O secret RELEASE_PR_TOKEN não funcionou (${reason}): o PR de release sai com o token do job, ` +
+          'sem disparar o check tipo-do-pr. Gere outro token e atualize o secret (docs/ai/release-e-hotfix.md).'
+      )
+    }
+  }
+}
+
 /** Os PRs mergeados na develop desde a main, já com título e corpo do release. */
 function collectRelease(repo) {
   git(['fetch', 'origin', '--quiet'])
@@ -158,10 +187,22 @@ function sync(repo, release) {
   }
 }
 
+/** O `--sync` do workflow: tenta com cada token (syncTokens) e avisa no resumo do job se caiu no segundo. */
+function syncWithTokens(repo) {
+  tryTokens(
+    syncTokens(process.env),
+    (token) => {
+      if (token) process.env.GH_TOKEN = token
+      sync(repo, collectRelease(repo))
+    },
+    (message) => console.log(`::warning title=RELEASE_PR_TOKEN::${message}`)
+  )
+}
+
 async function main(args) {
   const repo = repoOfOrigin()
+  if (args.includes('--sync')) return syncWithTokens(repo)
   const release = collectRelease(repo)
-  if (args.includes('--sync')) return sync(repo, release)
   if (release.count === 0) {
     console.error('nenhum PR novo na develop desde a main')
     process.exit(1)
