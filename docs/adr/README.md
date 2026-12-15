@@ -126,3 +126,4 @@ O que fica mais fácil, o que fica mais difícil, o que precisa ser feito depois
 - [0096. Mandar comunicado pela DM do Salinha Bot por uma rota só da própria máquina](0096-comunicado-pela-dm-do-salinha-bot.md)
 - [0097. Painel do time em `/admin`, dentro do monólito, com auditoria própria](0097-painel-do-time-em-admin.md)
 - [0099. Guardar a cor livre e o degradê do banner do servidor como lista de cores e ângulo, com um degradê da paleta de reserva](0099-cor-livre-e-degrade-no-banner-do-servidor.md)
+- [0100. Registro de má conduta com provas, visto só ao analisar um pedido de entrada](0100-registro-de-ma-conduta-visto-ao-aprovar-entrada.md)
