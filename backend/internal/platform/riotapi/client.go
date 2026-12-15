@@ -1,6 +1,7 @@
-// Package riotapi fala com a API da Riot Games (League of Legends): conta
-// pelo Riot ID (account-v1), partida em andamento (spectator-v5) e partida
-// terminada (match-v5). Só net/http, cabeçalho X-Riot-Token, limitador
+// Package riotapi fala com a API da Riot Games: conta pelo Riot ID
+// (account-v1), partida em andamento (spectator-v5) e partida terminada
+// (match-v5) do League of Legends, e as mesmas do Teamfight Tactics
+// (tft.go). Só net/http, cabeçalho X-Riot-Token, limitador
 // próprio e respeito ao Retry-After do 429. Os erros nunca trazem a chave.
 // ADR 0081.
 package riotapi

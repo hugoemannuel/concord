@@ -42,7 +42,8 @@ type GameAccount struct {
 	Platform string
 }
 
-// Resolver é quem sabe da partida de quem transmite (riot.Service no LoL).
+// Resolver é quem sabe da partida de quem transmite, um por modo
+// automático (riot.Service no LoL, riot.TFT no TFT).
 // Erro (Riot fora do ar, limite de taxa) só adia: o palpite espera e tenta
 // de novo.
 type Resolver interface {
@@ -60,8 +61,8 @@ func (p Palpite) riotAccount() GameAccount {
 	return GameAccount{Label: p.RiotLabel, PUUID: p.RiotPUUID, Platform: p.RiotPlatform}
 }
 
-// prepareAuto: o modo lol precisa do Resolver e da conta vinculada de quem
-// transmite, que fica gravada no palpite. Com a partida já em andamento:
+// prepareAuto: o modo automático precisa do Resolver dele e da conta
+// vinculada de quem transmite, que fica gravada no palpite. Com a partida já em andamento:
 // mais de 5 min de jogo recusa; menos, os palpites fecham no 5º minuto ou
 // no fim da janela. Sem partida (ou com a Riot fora do ar), o tick espera
 // por ela.
@@ -93,7 +94,7 @@ func (s *Service) prepareAuto(ctx context.Context, p Palpite, now time.Time) (Pa
 // não segura os outros palpites).
 const autoTimeout = 5 * time.Second
 
-// followAuto acompanha um palpite lol: sem partida por 15 min ou sem
+// followAuto acompanha um palpite automático (pelo Resolver do modo): sem partida por 15 min ou sem
 // resultado 3 h depois do início, cancela; senão, no máximo a cada 30 s,
 // procura a partida ou confere o resultado. Erro do Resolver (Riot fora do
 // ar, 429) só adia para a próxima conferência; limite de taxa com

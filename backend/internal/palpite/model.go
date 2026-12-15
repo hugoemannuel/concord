@@ -1,7 +1,7 @@
 // Package palpite: quem assiste a live de um amigo numa call palpita com
 // pontos em uma de duas opções. O resultado é marcado à mão por quem abriu
-// ou por quem transmite, ou vem sozinho da Riot no League of Legends
-// (interface Resolver, auto.go). Os pontos são os comprados (R$ 1 = 1
+// ou por quem transmite, ou vem sozinho da Riot no League of Legends e no
+// Teamfight Tactics (um Resolver por modo, auto.go). Os pontos são os comprados (R$ 1 = 1
 // ponto), no razão único dos créditos, que o palpite só vê pela Wallet
 // (wallet.go): pontos não se sacam e não se vendem. ADR 0081, 0086 e 0088;
 // spec em
@@ -23,16 +23,18 @@ const (
 	StatusCancelled Status = "cancelled"
 )
 
-// Mode: manual (quem abriu ou transmite marca) ou lol (Riot).
+// Mode: manual (quem abriu ou transmite marca) ou automático pela Riot:
+// lol (League of Legends) ou tft (Teamfight Tactics).
 type Mode string
 
 const (
 	ModeManual Mode = "manual"
 	ModeLoL    Mode = "lol"
+	ModeTFT    Mode = "tft"
 )
 
 // Automatic: o resultado vem sozinho de um Resolver (Options.Resolvers).
-func (m Mode) Automatic() bool { return m == ModeLoL }
+func (m Mode) Automatic() bool { return m == ModeLoL || m == ModeTFT }
 
 // As duas opções de um palpite.
 const (
@@ -65,8 +67,8 @@ const (
 	LiveGrace = 30 * time.Minute
 	// RecentWindow: encerrados que ainda aparecem na lista da call.
 	RecentWindow = 5 * time.Minute
-	// Modo LoL: partida com mais que isso de jogo é recusada; os palpites
-	// fecham nesse segundo do jogo.
+	// Modos automáticos (LoL e TFT): partida com mais que isso de jogo é
+	// recusada; os palpites fecham nesse segundo do jogo.
 	MaxGameAge = 300 * time.Second
 	// LoL: espera a partida começar por até isso.
 	MatchWait = 15 * time.Minute
@@ -111,7 +113,7 @@ type NotEligibleError struct{ Reason string }
 func (e *NotEligibleError) Error() string        { return ErrNotEligible.Error() + ": " + e.Reason }
 func (e *NotEligibleError) Is(target error) bool { return target == ErrNotEligible }
 
-// Auto: de onde vem o resultado automático (só no modo lol).
+// Auto: de onde vem o resultado automático (só nos modos lol e tft).
 type Auto struct {
 	RiotID string `json:"riot_id"`
 	State  string `json:"state"`
@@ -180,7 +182,7 @@ type Palpite struct {
 	LockedAt    *time.Time `json:"-"`
 	SettledAt   *time.Time `json:"-"`
 	LiveEndedAt *time.Time `json:"-"`
-	// Modo lol: a conta fixada quando o palpite abriu (a mostrada no painel,
+	// Modos lol e tft: a conta fixada quando o palpite abriu (a mostrada no painel,
 	// o PUUID e a plataforma), a partida (Ref do Resolver) e quando ela
 	// começou.
 	RiotLabel    string     `json:"-"`

@@ -24,3 +24,19 @@ const customGame = "CUSTOM_GAME"
 func settlesInMatchV5(queue int, gameType string) bool {
 	return matchV5Queues[queue] && gameType != customGame
 }
+
+// tftQueues: as filas do TFT com resultado automático (lista pública das
+// filas no Data Dragon, tft-queues.json da versão 16.24.1).
+// Normal, ranqueada e Double Up; PvE (1220), personalizadas (3000, 3020) e
+// as de evento ficam de fora.
+var tftQueues = map[int]bool{
+	1090: true, // normal
+	1100: true, // ranqueada
+	1160: true, // Double Up
+}
+
+// settlesInTFTMatch: a partida de TFT (fila e tipo do spectator) tem
+// resultado automático.
+func settlesInTFTMatch(queue int, gameType string) bool {
+	return tftQueues[queue] && gameType != customGame
+}

@@ -163,6 +163,29 @@ func TestRepositoryPalpitesDB(t *testing.T) {
 			t.Fatalf("espera = %v %v", got.RiotWaitUntil, got.RiotWaited)
 		}
 	})
+
+	// Migration 000253: o modo tft entra no CHECK; um modo qualquer não.
+	t.Run("tft grava e modo desconhecido não", func(t *testing.T) {
+		sharer := newDBUser(t, db)
+		for _, mode := range []Mode{ModeTFT, "valorant"} {
+			p := Palpite{
+				ID: uuid.NewString(), CallID: uuid.NewString(), SharerID: sharer, OpenerID: sharer,
+				Question: "Top 4?", OptionA: "Top 4", OptionB: "Fora", Mode: mode, Status: StatusOpen,
+				ClosesAt: now.Add(3 * time.Minute), CreatedAt: now, RiotLabel: "Mugis#BR1", RiotPUUID: "tft-1", RiotPlatform: "br1",
+			}
+			err := repo.Create(ctx, p)
+			t.Cleanup(func() { db.Exec(context.Background(), `DELETE FROM palpites WHERE id = $1`, p.ID) })
+			if (err == nil) != (mode == ModeTFT) {
+				t.Fatalf("%s: %v", mode, err)
+			}
+			if mode != ModeTFT {
+				continue
+			}
+			if got, err := repo.Get(ctx, p.ID); err != nil || got.Mode != ModeTFT || got.RiotPUUID != "tft-1" {
+				t.Fatalf("tft = %+v, %v", got, err)
+			}
+		}
+	})
 }
 
 func TestRepositoryAccountDB(t *testing.T) {

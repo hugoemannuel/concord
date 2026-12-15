@@ -131,7 +131,7 @@ func (s *Service) Lock(ctx context.Context, id, userID string) (Palpite, error) 
 }
 
 // Resolve: quem abriu ou quem transmite marca a opção que deu (só no modo
-// manual; o lol vem da Riot). Aberto trava antes.
+// manual; lol e tft vêm da Riot). Aberto trava antes.
 func (s *Service) Resolve(ctx context.Context, id, userID string, in ResolveInput) (Palpite, error) {
 	p, err := s.store.Get(ctx, id)
 	if err != nil {

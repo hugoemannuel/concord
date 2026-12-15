@@ -1,8 +1,9 @@
 // Package riot guarda a conta da Riot que a pessoa informa (Riot ID →
 // PUUID, sem login da Riot) e implementa palpite.Resolver para o League of
 // Legends: acha a partida em andamento (spectator-v5) e lê o resultado
-// (match-v5). Só o resultado de quem transmite; nada sobre outros
-// jogadores. ADR 0081.
+// (match-v5). O TFT (tft.go) é outro palpite.Resolver, com a chave própria.
+// Só o resultado de quem transmite; nada sobre outros jogadores. ADR 0081 e
+// 0098.
 package riot
 
 import (
