@@ -3,11 +3,12 @@ package alert
 import (
 	"context"
 	"log"
-	"net"
 	"net/http"
 	"regexp"
 	"sync"
 	"time"
+
+	"gin-quickstart/backend/internal/platform/localonly"
 
 	"github.com/gin-gonic/gin"
 )
@@ -54,7 +55,7 @@ func UnitRoutes(router *gin.Engine, h *UnitHandler) {
 }
 
 func (h *UnitHandler) Failed(c *gin.Context) {
-	if !fromThisMachine(c.Request) {
+	if !localonly.FromThisMachine(c.Request) {
 		c.JSON(http.StatusForbidden, gin.H{"error": "local only"})
 		return
 	}
@@ -90,16 +91,4 @@ func (h *UnitHandler) mark(unit string, now time.Time) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	h.last[unit] = now
-}
-
-// fromThisMachine: veio de 127.0.0.1/::1 e não passou por proxy.
-func fromThisMachine(r *http.Request) bool {
-	for _, header := range []string{"X-Forwarded-For", "Forwarded", "X-Real-IP"} {
-		if r.Header.Get(header) != "" {
-			return false
-		}
-	}
-	host, _, err := net.SplitHostPort(r.RemoteAddr)
-	ip := net.ParseIP(host)
-	return err == nil && ip != nil && ip.IsLoopback()
 }

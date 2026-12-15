@@ -1130,6 +1130,59 @@ Desligar: apague `ALERTS_SERVER_ID` e reinicie o backend. Os canais ficam (são
 de sistema); para tirá-los, `UPDATE channels SET is_system = false,
 system_kind = NULL WHERE system_kind LIKE 'alert_%';` e apague pelo app.
 
+### Comunicado do Salinha Bot (DM para todas as contas)
+
+Para o recado que precisa de notificação e que a pessoa vai querer achar depois
+(endereços, instruções): o Salinha Bot manda o texto na DM de cada conta, em
+tempo real e com push, como os outros avisos dele
+([ADR 0096](adr/0096-comunicado-pela-dm-do-salinha-bot.md)). O cartão em
+destaque dentro do app são os avisos (Melhorias → Avisos, ADR 0093); os dois
+podem ir juntos.
+
+**Ligar (uma vez):** acrescente `COMUNICADO_TOKEN=<segredo>` ao
+`/opt/concord/.env` (gere com `openssl rand -hex 32`; com menos de 32
+caracteres a rota fica desligada e o log avisa) e reinicie o backend. Sem a
+variável a rota não existe (404).
+
+**Enviar**, de dentro da VPS. A rota recusa quem não vem de 127.0.0.1, todo
+pedido que passou pelo Caddy e quem não manda o token; o
+[`deploy/Caddyfile`](../deploy/Caddyfile) ainda responde 404 em `/internal/*`.
+
+```bash
+ssh root@IP
+# Só o token (o .env não é um script de shell: não use `source` nele).
+TOKEN=$(sed -n 's/^COMUNICADO_TOKEN=//p' /opt/concord/.env)
+# Primeiro só para você, para ver como fica. O seu id:
+#   SELECT id FROM users WHERE lower(username) = lower('seu-nome');
+curl -s -X POST http://127.0.0.1:8090/internal/comunicados \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  --data-binary @- <<'JSON'
+{"text": "Texto do recado.\nSegunda linha.", "to": ["<seu-id>"]}
+JSON
+# Aprovado: o mesmo pedido com "all": true no lugar de "to".
+```
+
+- `text`: até 4000 letras, como uma mensagem do chat.
+- `to` (lista de ids) **ou** `"all": true`. Nos dois casos só recebe conta
+  ativa: bots, visitantes e contas desativadas ficam de fora, e um id assim em
+  `to` recusa o pedido inteiro (400). `to` e `all` juntos, ou nenhum, também é
+  400: nada sai por engano.
+- Resposta: `{"sent": 143, "failed": []}`. A falha de uma conta não para as
+  outras; para repetir só com quem faltou, mande de novo com `to` = a lista de
+  `failed`. **Repetir com `all` manda duas vezes para todo mundo.**
+- Um envio por vez: enquanto um está em andamento, outro pedido recebe 409. O
+  envio não depende da conexão de quem chamou: se o `curl` cair no meio, o
+  resto recebe e o resumo fica no log
+  (`journalctl -u concord-server | grep comunicado`). Espere esse resumo antes
+  de mandar de novo.
+- **Não faça deploy durante o envio.** Se o backend for reiniciado no meio, o
+  envio para e quem ficou sem receber volta em `failed` e vai para o log, com
+  os ids. Se o processo morrer sem aviso (falta de memória, queda da máquina),
+  confira quem recebeu antes de repetir:
+  `SELECT count(*) FROM messages WHERE author_id = '53414c49-4e48-4100-8000-000000000002' AND created_at > now() - interval '1 hour' AND content LIKE 'Começo do texto%';`
+- O texto precisa de aprovação humana antes, como todo texto que as pessoas
+  leem.
+
 ## Nomes de usuário sem diferenciar caixa
 
 O login aceita e-mail ou nome de usuário sem diferenciar maiúsculas de
