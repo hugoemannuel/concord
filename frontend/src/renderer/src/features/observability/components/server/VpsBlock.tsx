@@ -4,7 +4,8 @@ import { ageLabel, bytesLabel, hostSummary, isStale, mbps } from '../../lib/serv
 import { timeLabel } from '../../lib/timeLabel'
 import { LineChart } from '../LineChart'
 import { Empty, Panel, ScrollTable } from '../Panel'
-import { ChartGrid, LastCollected, StatTile, TileGrid } from './StatTile'
+import { StatTile, TileGrid } from '../../../../shared/ui/StatTile'
+import { ChartGrid, LastCollected } from './StatTile'
 
 const pct = (v: number | null | undefined): string => `${numberLabel(v, 0)}%`
 

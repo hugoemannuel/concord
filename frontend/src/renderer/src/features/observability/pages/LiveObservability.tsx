@@ -1,9 +1,9 @@
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { LiveReportProvider } from '../components/LiveReportProvider'
-import { PanelTabBar } from '../components/PanelTabBar'
 import { PeriodPicker } from '../components/PeriodPicker'
 import { daysFromParam, findTab, PANEL_ID, tabElementId, tabPath } from '../lib/panelRoute'
 import { PANEL_TABS } from '../lib/panelTabs'
+import { TabBar } from '../../../shared/ui/TabBar'
 
 /**
  * Painel de observabilidade (só devs, sem link no app): /observabilidade/<aba>?dias=7.
@@ -27,7 +27,14 @@ function LiveObservability(): React.JSX.Element {
           <h1 className="text-base font-semibold">Observabilidade</h1>
           <PeriodPicker days={days} onChange={(d) => go(active.id, d)} />
         </header>
-        <PanelTabBar tabs={PANEL_TABS} active={active.id} onSelect={(id) => go(id, days)} />
+        <TabBar
+          tabs={PANEL_TABS}
+          active={active.id}
+          onSelect={(id) => go(id, days)}
+          panelId={PANEL_ID}
+          tabId={tabElementId}
+          label="Seções do painel"
+        />
         <main
           id={PANEL_ID}
           role="tabpanel"

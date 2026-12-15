@@ -1,31 +1,40 @@
 import { useEffect } from 'react'
-import { PANEL_ID, tabElementId } from '../lib/panelRoute'
-import type { PanelTab } from '../lib/panelTabs'
 import { nextTabIndex } from '../lib/tabKeys'
 
+export interface TabBarItem {
+  id: string
+  label: string
+}
+
 /**
- * Barra de abas do painel (padrão "Tabs" do WAI-ARIA, ativação automática):
+ * Barra de abas dos painéis (padrão "Tabs" do WAI-ARIA, ativação automática):
  * setas, Home e End trocam de aba; só a aba ativa entra no Tab. No celular rola
  * na horizontal (o anel de foco fica por dentro para não ser cortado).
+ * `panelId` e `tabId` ligam cada aba ao painel (aria-controls, aria-labelledby).
  */
-export function PanelTabBar({
+export function TabBar({
   tabs,
   active,
-  onSelect
+  onSelect,
+  panelId,
+  tabId,
+  label
 }: {
-  tabs: PanelTab[]
+  tabs: TabBarItem[]
   active: string
   onSelect: (id: string) => void
+  panelId: string
+  tabId: (id: string) => string
+  /** Nome do tablist para leitor de tela. */
+  label: string
 }): React.JSX.Element {
   // A aba ativa sempre à vista na barra (link direto para uma aba do fim, setas).
   useEffect(() => {
-    document
-      .getElementById(tabElementId(active))
-      ?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-  }, [active])
+    document.getElementById(tabId(active))?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [active, tabId])
   const select = (id: string): void => {
     onSelect(id)
-    document.getElementById(tabElementId(id))?.focus()
+    document.getElementById(tabId(id))?.focus()
   }
   const onKeyDown = (e: React.KeyboardEvent, index: number): void => {
     const next = nextTabIndex(index, e.key, tabs.length)
@@ -36,17 +45,17 @@ export function PanelTabBar({
   return (
     <div
       role="tablist"
-      aria-label="Seções do painel"
+      aria-label={label}
       className="flex shrink-0 overflow-x-auto border-b border-subtle px-2"
     >
       {tabs.map((t, i) => (
         <button
           key={t.id}
-          id={tabElementId(t.id)}
+          id={tabId(t.id)}
           type="button"
           role="tab"
           aria-selected={t.id === active}
-          aria-controls={PANEL_ID}
+          aria-controls={panelId}
           tabIndex={t.id === active ? 0 : -1}
           onClick={() => select(t.id)}
           onKeyDown={(e) => onKeyDown(e, i)}
