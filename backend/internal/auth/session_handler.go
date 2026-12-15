@@ -20,6 +20,9 @@ func (h *Handler) Refresh(c *gin.Context) {
 	}
 	newAccessToken, newRefreshToken, err := h.service.RefreshTokens(c.Request.Context(), input.RefreshToken)
 	switch {
+	case errors.Is(err, ErrAccountSuspended):
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "conta suspensa", "code": "account_suspended"})
+		return
 	case errors.Is(err, ErrInvalidRefresh), errors.Is(err, ErrSessionRevoked):
 		c.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
 		return

@@ -944,7 +944,8 @@ Para ligar, em **Settings → Secrets and variables → Actions**:
   - `VPS_KNOWN_HOSTS`: saída de `ssh-keyscan <ip>`;
   - `RELEASE_KEY`: conteúdo do `backend/.release-key`;
   - `TECH_TEAM_USER_IDS` (opcional): ids de usuário, separados por vírgula e
-    sem espaços, de quem move os cards das propostas. O deploy grava (ou troca)
+    sem espaços, de quem move os cards das propostas, envia avisos e entra no
+    painel do time (`/admin`). O deploy grava (ou troca)
     essa linha em `/opt/concord/.env` antes de reiniciar o backend. Vazio ou
     ausente, o `.env` da VPS fica como está. O `.env` da VPS continua sendo
     intocado para o resto;
@@ -1213,12 +1214,65 @@ maior aplicada antes dela faz a 000025 nunca rodar). Ela é idempotente: rode
 `psql "$DATABASE_URL" -f /opt/concord/migrations/000025_add_login_lower_indexes.up.sql`
 e reinicie o backend.
 
+## Painel do time (`/admin`)
+
+O dia a dia do time fica no app, em `/admin` (atalho "Painel do time" no hub de
+Melhorias, só para quem está em `TECH_TEAM_USER_IDS`; [ADR 0097](adr/0097-painel-do-time-em-admin.md)).
+Quem não está na lista recebe 404 em todo `/api/admin/...` e não vê link nenhum.
+Abas:
+
+- **Visão geral**: contas (total, novas em 24 h e 7 dias, e-mail por confirmar,
+  suspensas), online agora, em chamada agora, servidores, mensagens nas últimas
+  24 h (só a contagem), versão do backend no ar e atalhos para as outras
+  ferramentas do time. Os números do banco ficam 30 s em cache.
+- **Usuários**: busca por nome, @, e-mail ou id; detalhe da conta (o único lugar
+  com o e-mail); ações com confirmação: confirmar o e-mail, encerrar as sessões,
+  suspender e reativar, dar e tirar o badge Fundador. Ninguém age sobre bot, e
+  encerrar sessões, suspender e tirar o Fundador não valem na própria conta.
+- **Servidores**: busca e detalhe (canais, membros, convites), só leitura.
+- **Auditoria**: tudo que o time fez pelo painel (tabela `admin_audit_log`,
+  migration 000251), com filtro por pessoa e por ação. O painel não apaga nem
+  edita a auditoria.
+
+**Suspensão:** grava `users.suspended_at` (migration 000252) e encerra as
+sessões na hora. Enquanto suspensa, o login responde "conta suspensa" (403,
+depois da senha certa) e nenhum token da conta vale. O motivo fica só na
+auditoria. Plano B (sem o painel; os tokens antigos caem em até 1 minuto e o
+WebSocket aberto só cai quando a pessoa reconectar):
+```sql
+UPDATE users SET suspended_at = NOW(), token_version = token_version + 1 WHERE lower(username) = lower('fulano');
+DELETE FROM refresh_tokens WHERE user_id = (SELECT id FROM users WHERE lower(username) = lower('fulano'));
+DELETE FROM push_tokens WHERE user_id = (SELECT id FROM users WHERE lower(username) = lower('fulano'));
+-- reativar:
+UPDATE users SET suspended_at = NULL WHERE lower(username) = lower('fulano');
+```
+
+Limites da suspensão: quem já estava numa chamada com um app modificado pode
+continuar na sala de voz até o token do LiveKit vencer (até 6 h; o app normal sai
+sozinho quando a sessão cai), e os links de mídia já emitidos valem até 1 h. E
+**voltar o backend para uma versão anterior à 000252 reativa as contas
+suspensas** (o backend antigo ignora `suspended_at`): depois de um rollback,
+confira `SELECT username FROM users WHERE suspended_at IS NOT NULL`.
+
+## Liberar conta sem e-mail confirmado
+
+No painel do time: **Usuários** → a conta → **Confirmar e-mail**. Plano B, na
+VPS (`psql "$DATABASE_URL" -c "..."`):
+```sql
+UPDATE users SET email_verified_at = NOW() WHERE lower(username) = lower('fulano') AND email_verified_at IS NULL;
+```
+
 ## Badge Fundador (devs)
 
 O badge mítico **Fundador** é só dos devs. Quem ganha fica na
 tabela `dev_badge_users` (migration 000057), que começa vazia: não há id de
-usuário no código. O badge aparece no próximo carregamento dos badges da
-pessoa (abrir o perfil ou até 5 minutos online), com o aviso de badge novo.
+usuário no código. Estar na tabela também abre o `/observabilidade`. O badge
+aparece no próximo carregamento dos badges da pessoa (abrir o perfil ou até 5
+minutos online), com o aviso de badge novo.
+
+No painel do time: **Usuários** → a conta → **Dar Fundador** / **Tirar
+Fundador** (tirar apaga também a data de quando foi ganho). O SQL abaixo é o
+plano B.
 
 Conceder (troque os nomes; a comparação ignora maiúsculas e rodar de novo não
 duplica):

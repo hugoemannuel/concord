@@ -124,3 +124,4 @@ O que fica mais fácil, o que fica mais difícil, o que precisa ser feito depois
 - [0094. Telas de conta com o visual fixo da landing e a fonte Caveat no app](0094-telas-de-conta-noite-e-fonte-caveat.md)
 - [0095. Limpeza do próprio histórico pelo apagador das mensagens temporárias](0095-limpeza-de-mensagens-pelo-apagador-das-temporarias.md)
 - [0096. Mandar comunicado pela DM do Salinha Bot por uma rota só da própria máquina](0096-comunicado-pela-dm-do-salinha-bot.md)
+- [0097. Painel do time em `/admin`, dentro do monólito, com auditoria própria](0097-painel-do-time-em-admin.md)

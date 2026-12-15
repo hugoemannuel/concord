@@ -288,6 +288,10 @@ func (h *Handler) Login(c *gin.Context) {
 // respondTokens emite o par de tokens da sessão nova e responde.
 func (h *Handler) respondTokens(c *gin.Context, status int, userID string) {
 	accessToken, err := h.service.GenerateAccessToken(c.Request.Context(), userID)
+	if errors.Is(err, ErrAccountSuspended) {
+		c.JSON(http.StatusForbidden, gin.H{"error": "conta suspensa", "code": "account_suspended"})
+		return
+	}
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to generate token"})
 		return

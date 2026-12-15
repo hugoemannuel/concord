@@ -1,7 +1,13 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { PANEL_TABS } from '../lib/panelTabs'
+
+// Do time tech (o mesmo canManage dos Avisos): ganha o link para o painel do time.
+let isTeam = false
+vi.mock('../../announcements/store/avisosStore', () => ({
+  useAvisosStore: (pick: (s: { canManage: boolean }) => unknown) => pick({ canManage: isTeam })
+}))
 import LiveObservability from './LiveObservability'
 
 const render = (url: string): string =>
@@ -35,5 +41,12 @@ describe('LiveObservability', () => {
   it('mostra todas as abas do registro', () => {
     const html = render('/observabilidade/lives')
     for (const tab of PANEL_TABS) expect(html).toContain(`>${tab.label}</button>`)
+  })
+  it('o link para o painel do time aparece só para o time', () => {
+    isTeam = false
+    expect(render('/observabilidade/lives')).not.toContain('href="/admin"')
+    isTeam = true
+    expect(render('/observabilidade/lives')).toContain('href="/admin"')
+    isTeam = false
   })
 })

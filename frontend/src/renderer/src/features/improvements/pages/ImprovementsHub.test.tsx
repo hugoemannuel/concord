@@ -35,6 +35,14 @@ describe('ImprovementsHubView', () => {
     expect(render({ canSendAvisos: true })).toContain('href="/melhorias/avisos"')
   })
 
+  it('o time tech ganha o card do painel do time', () => {
+    expect(render()).not.toContain('href="/admin"')
+    const html = render({ canSendAvisos: true })
+    expect(html).toContain('href="/admin"')
+    expect(html).toContain('Painel do time')
+    expect(html).toContain('Números, contas, servidores e auditoria. Só o time vê este card.')
+  })
+
   it('mostra os dados ao vivo quando existem', () => {
     const html = render({ proposalsStat: '2 em votação', rankStat: 'Sua posição: #7' })
     expect(html).toContain('2 em votação')

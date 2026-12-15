@@ -58,34 +58,49 @@ func (r *Repository) DeleteExpiredRefreshTokens(ctx context.Context, now time.Ti
 	return tag.RowsAffected(), err
 }
 
-// TokenVersion: a versão atual da sessão; conta inexistente = ErrSessionRevoked.
+// TokenVersion: a versão atual da sessão; conta inexistente = ErrSessionRevoked,
+// conta suspensa = ErrAccountSuspended (ADR 0097).
 func (r *Repository) TokenVersion(ctx context.Context, userID string) (int, error) {
 	var version int
-	err := r.db.QueryRow(ctx, `SELECT token_version FROM users WHERE id = $1`, userID).Scan(&version)
+	var suspended bool
+	err := r.db.QueryRow(ctx, `SELECT token_version, suspended_at IS NOT NULL FROM users WHERE id = $1`, userID).Scan(&version, &suspended)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return 0, ErrSessionRevoked
 	}
-	return version, err
+	return version, suspendedErr(err, suspended)
 }
 
 // RevokeAll incrementa a versão e apaga os refresh tokens e os tokens de push
 // (aparelho deslogado não recebe mais notificação da conta), numa transação.
 func (r *Repository) RevokeAll(ctx context.Context, userID string) error {
+	return r.inTx(ctx, func(tx pgx.Tx) error { return revokeSessions(ctx, tx, userID) })
+}
+
+// revokeSessionsSQL: o que encerra as sessões de uma conta.
+var revokeSessionsSQL = []string{
+	`UPDATE users SET token_version = token_version + 1 WHERE id = $1`,
+	`DELETE FROM refresh_tokens WHERE user_id = $1`,
+	`DELETE FROM push_tokens WHERE user_id = $1`,
+}
+
+func revokeSessions(ctx context.Context, tx pgx.Tx, userID string) error {
+	for _, sql := range revokeSessionsSQL {
+		if _, err := tx.Exec(ctx, sql, userID); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// inTx roda fn numa transação: commit se ela não devolver erro.
+func (r *Repository) inTx(ctx context.Context, fn func(tx pgx.Tx) error) error {
 	tx, err := r.db.Begin(ctx)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback(ctx)
-	if _, err := tx.Exec(ctx, `UPDATE users SET token_version = token_version + 1 WHERE id = $1`, userID); err != nil {
+	if err := fn(tx); err != nil {
 		return err
-	}
-	for _, sql := range []string{
-		`DELETE FROM refresh_tokens WHERE user_id = $1`,
-		`DELETE FROM push_tokens WHERE user_id = $1`,
-	} {
-		if _, err := tx.Exec(ctx, sql, userID); err != nil {
-			return err
-		}
 	}
 	return tx.Commit(ctx)
 }

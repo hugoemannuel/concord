@@ -3,7 +3,8 @@ import { numberLabel } from '../../lib/reportFormat'
 import { apiSummary, isStale } from '../../lib/serverHealth'
 import { LineChart } from '../LineChart'
 import { Empty, Panel, ScrollTable } from '../Panel'
-import { ChartGrid, LastCollected, StatTile, TileGrid } from './StatTile'
+import { StatTile, TileGrid } from '../../../../shared/ui/StatTile'
+import { ChartGrid, LastCollected } from './BlockLayout'
 
 const ms = (v: number | null | undefined): string => `${numberLabel(v, 0)} ms`
 

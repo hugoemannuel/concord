@@ -48,11 +48,17 @@ func (s *Service) RevokeAllSessions(ctx context.Context, userID string) error {
 	if err := s.repository.RevokeAll(ctx, userID); err != nil {
 		return fmt.Errorf("encerrar sessões: %w", err)
 	}
+	s.sessionsRevoked(userID)
+	return nil
+}
+
+// sessionsRevoked: as sessões da conta acabaram no banco; o cache de versões
+// esquece a conta e os avisados (WebSocket) derrubam o que está aberto.
+func (s *Service) sessionsRevoked(userID string) {
 	s.ForgetSession(userID)
 	for _, fn := range s.onRevoked {
 		fn(userID)
 	}
-	return nil
 }
 
 // ForgetSession tira a conta do cache de versões (revogou ou excluiu a conta).
