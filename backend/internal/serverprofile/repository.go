@@ -18,7 +18,7 @@ func NewRepository(db *pgxpool.Pool) *Repository {
 	return &Repository{db: db}
 }
 
-const profileColumns = `banner_preset, banner_image, traits, description, games, private,
+const profileColumns = `banner_preset, banner_image, banner_colors, banner_angle, traits, description, games, private,
 	strip_preset, strip_image, theme_starter, theme_image, theme_dim, tag_name, tag_badge, tag_color`
 
 // defaultProfile: o perfil de um servidor que nunca foi customizado.
@@ -31,12 +31,15 @@ func scanProfile(row pgx.Row, serverID string) (Profile, error) {
 	p := defaultProfile()
 	var tag Tag
 	err := row.Scan(
-		&p.Banner.Preset, &p.Banner.Image, &p.Traits, &p.Description, &p.Games, &p.Private,
+		&p.Banner.Preset, &p.Banner.Image, &p.Banner.Colors, &p.Banner.Angle, &p.Traits, &p.Description, &p.Games, &p.Private,
 		&p.Strip.Preset, &p.Strip.Image, &p.Theme.Starter, &p.Theme.Image, &p.Theme.Dim,
 		&tag.Name, &tag.Badge, &tag.Color,
 	)
 	if err != nil {
 		return p, err
+	}
+	if len(p.Banner.Colors) == 0 {
+		p.Banner.Colors = nil // sem cor livre o JSON sai igual ao de antes (omitempty)
 	}
 	if tag.Name != "" {
 		tag.ServerID = serverID
@@ -120,12 +123,22 @@ func saveProfile(ctx context.Context, tx pgx.Tx, serverID string, p Profile) err
 		UPDATE server_profiles SET
 			banner_preset = $2, banner_image = $3, traits = $4, description = $5, games = $6, private = $7,
 			strip_preset = $8, strip_image = $9, theme_starter = $10, theme_image = $11, theme_dim = $12,
-			tag_name = $13, tag_badge = $14, tag_color = $15, updated_at = NOW()
+			tag_name = $13, tag_badge = $14, tag_color = $15, banner_colors = $16, banner_angle = $17,
+			updated_at = NOW()
 		WHERE server_id = $1`,
 		serverID, p.Banner.Preset, p.Banner.Image, p.Traits, p.Description, p.Games, p.Private,
 		p.Strip.Preset, p.Strip.Image, p.Theme.Starter, p.Theme.Image, p.Theme.Dim, name, badge, color,
+		bannerColors(p.Banner), p.Banner.Angle,
 	)
 	return err
+}
+
+// bannerColors: nil vira lista vazia (a coluna é NOT NULL).
+func bannerColors(a Art) []string {
+	if a.Colors == nil {
+		return []string{}
+	}
+	return a.Colors
 }
 
 // ImagesInUse: as URLs de imagem de todos os perfis (a faxina não apaga estas).

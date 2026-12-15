@@ -7,10 +7,14 @@ import (
 	"gin-quickstart/backend/internal/audit"
 )
 
-// artLabel: a URL da imagem (trocar uma por outra também conta) ou o degradê.
+// artLabel: a URL da imagem (trocar uma por outra também conta), as cores
+// livres ou o degradê da paleta.
 func artLabel(a Art) string {
 	if a.Image != "" {
 		return a.Image
+	}
+	if len(a.Colors) > 0 {
+		return fillLabel(a)
 	}
 	return a.Preset
 }

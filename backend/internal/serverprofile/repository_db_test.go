@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"reflect"
 	"testing"
 
 	"gin-quickstart/backend/internal/platform/database"
@@ -250,5 +251,44 @@ func TestDBJogos(t *testing.T) {
 	}
 	if err := f.repo.TrimGameSamples(ctx); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestDBBannerComCores(t *testing.T) {
+	f := newDBFixture(t)
+	ctx := context.Background()
+	edit := func(banner Art) {
+		t.Helper()
+		if _, _, err := f.repo.Edit(ctx, f.server, func(p Profile) (Profile, bool, error) {
+			next, _, err := applyPatch(p, f.server, Patch{Banner: &banner})
+			return next, false, err
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	edit(Art{Colors: []string{"#1F97E6", "#000000", "#ffffff"}, Angle: 135})
+	got, err := f.repo.Profile(ctx, f.server)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := Art{Preset: "azul", Colors: []string{"#1f97e6", "#000000", "#ffffff"}, Angle: 135}
+	if !reflect.DeepEqual(got.Banner, want) {
+		t.Fatalf("banner lido = %+v, quer %+v", got.Banner, want)
+	}
+
+	// Voltar à paleta (como faz uma versão antiga do app) tira a cor livre.
+	edit(Art{Preset: "rosa"})
+	got, _ = f.repo.Profile(ctx, f.server)
+	if !reflect.DeepEqual(got.Banner, Art{Preset: "rosa"}) {
+		t.Fatalf("banner depois da paleta = %+v", got.Banner)
+	}
+
+	// O banco também segura o limite (quem gravar sem passar pela validação).
+	if _, err := f.db.Exec(ctx, `UPDATE server_profiles SET banner_colors = ARRAY['#000000','#000000','#000000','#000000','#000000'] WHERE server_id = $1`, f.server); err == nil {
+		t.Error("o banco aceitou cinco cores")
+	}
+	if _, err := f.db.Exec(ctx, `UPDATE server_profiles SET banner_angle = 360 WHERE server_id = $1`, f.server); err == nil {
+		t.Error("o banco aceitou ângulo 360")
 	}
 }
