@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { nextAnnouncement } from '../../announcements/lib/nextAnnouncement'
 import { ANNOUNCEMENTS } from '../../announcements/lib/registry'
-import { NATAL_ANNOUNCEMENT_ID, NatalAnnouncementContent, natalChoices } from './NatalAnnouncement'
+import { NATAL_ANNOUNCEMENT_ID, natalChoices } from '../lib/natalAnnouncement'
+import { NatalAnnouncementContent } from './NatalAnnouncement'
 
 describe('modal de novidade do tema de Natal', () => {
   it('traz os textos aprovados e as duas escolhas', () => {
@@ -13,7 +14,7 @@ describe('modal de novidade do tema de Natal', () => {
       'Ligamos o tema de Natal para todo mundo: fundo de inverno, neve, pisca-pisca e sons natalinos.'
     )
     expect(html).toContain(
-      'O tema que você usava continua guardado. Se desabilitar, você volta na hora para ele, do jeito que estava. O tema natalino fica até 6 de janeiro e depois sai sozinho.'
+      'O tema que você usava continua guardado. Se desabilitar, você volta na hora para ele, do jeito que estava. O tema natalino fica até 5 de janeiro e depois sai sozinho.'
     )
     expect(html).toContain('Configurações › Aparência')
     expect(html.match(/<button\b/g)).toHaveLength(2)

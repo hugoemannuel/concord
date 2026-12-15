@@ -1,10 +1,12 @@
 import { useEffect, useMemo } from 'react'
 import { useCallStore } from '../../call/store/callStore'
-import { levelUpEffects, type LevelTier } from '../lib/levels'
+import type { LevelTier } from '../lib/levels'
 import { oncePerKey, playSound } from '../../call/lib/sounds'
-import { bannerShadow } from '../lib/levelUpBanner'
+import { bannerConfetti, bannerShadow, confettiLook } from '../lib/levelUpBanner'
 import LevelUpBannerContent from './LevelUpBannerContent'
 import { useScreenCelebration } from '../hooks/useScreenCelebration'
+import { useLevelUpEffects } from '../hooks/useLevelUpEffects'
+import './levelNatal.css'
 
 /** Emblema da faixa (80+): escudo com estrela, nas cores da faixa. */
 function TierEmblem({ tier, size }: { tier: LevelTier; size: number }): React.JSX.Element {
@@ -47,10 +49,7 @@ const firstPlay = oncePerKey()
 function LevelUpBanner(): React.JSX.Element | null {
   const celebration = useScreenCelebration()
 
-  const fx = useMemo(
-    () => (celebration ? levelUpEffects(celebration.level, celebration.previous) : null),
-    [celebration]
-  )
+  const fx = useLevelUpEffects(celebration)
 
   // O som toca mesmo com prefers-reduced-motion (só a animação some).
   // Um som de nível novo corta o anterior (playSound), então não se sobrepõem.
@@ -62,23 +61,7 @@ function LevelUpBanner(): React.JSX.Element | null {
     if (!useCallStore.getState().deafened) playSound(sound)
   }, [key, sound])
 
-  const confetti = useMemo(() => {
-    if (!fx) return []
-    return Array.from({ length: fx.confetti }, (_, i) => {
-      // Leque para cima e para os lados; depois cai (keyframe level-confetti).
-      const angle = ((-170 + (160 / Math.max(1, fx.confetti - 1)) * i) * Math.PI) / 180
-      // O alcance cresce com o nível (fx.radius: ~90 px no 1, ~280 no 100).
-      const reach = fx.radius * (0.6 + ((i * 37) % 40) / 100)
-      return {
-        dx: Math.cos(angle) * reach,
-        dy: Math.sin(angle) * (20 + ((i * 29) % 40)) * (0.6 + fx.power * 0.6),
-        rot: (i % 2 === 0 ? 1 : -1) * (300 + ((i * 53) % 360)),
-        wide: i % 3 === 0,
-        color: fx.colors[i % fx.colors.length],
-        delay: 250 + (i % 5) * 35
-      }
-    })
-  }, [fx])
+  const confetti = useMemo(() => (fx ? bannerConfetti(fx) : []), [fx])
 
   if (!celebration || !fx) return null
 
@@ -153,24 +136,10 @@ function LevelUpBanner(): React.JSX.Element | null {
           )}
         </div>
 
-        {confetti.map((piece, i) => (
-          <span
-            key={i}
-            aria-hidden="true"
-            className="level-motion absolute left-1/2 top-1/2 rounded-[1px]"
-            style={
-              {
-                '--dx': `${piece.dx}px`,
-                '--dy': `${piece.dy}px`,
-                '--rot': `${piece.rot}deg`,
-                width: piece.wide ? 9 : 5,
-                height: piece.wide ? 4 : 9,
-                background: piece.color,
-                animation: `level-confetti 1.9s cubic-bezier(.2,.7,.4,1) ${piece.delay}ms both`
-              } as React.CSSProperties
-            }
-          />
-        ))}
+        {confetti.map((piece, i) => {
+          const look = confettiLook(piece)
+          return <span key={i} aria-hidden="true" className={look.className} style={look.style} />
+        })}
       </div>
 
       {fx.tierReveal && (

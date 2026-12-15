@@ -6,8 +6,8 @@ import (
 )
 
 func TestDecorationsCatalogCountAndUnique(t *testing.T) {
-	if len(Presets) != 247 {
-		t.Fatalf("Presets tem %d itens, quer 247", len(Presets))
+	if len(Presets) != 255 {
+		t.Fatalf("Presets tem %d itens, quer 255", len(Presets))
 	}
 	seen := make(map[string]bool, len(Presets))
 	var anim, stat int
@@ -25,13 +25,13 @@ func TestDecorationsCatalogCountAndUnique(t *testing.T) {
 			stat++
 		}
 	}
-	if anim != 208 || stat != 39 {
-		t.Errorf("contagem anim=%d stat=%d, quer 208 e 39", anim, stat)
+	if anim != 214 || stat != 41 {
+		t.Errorf("contagem anim=%d stat=%d, quer 214 e 41", anim, stat)
 	}
 }
 
 func TestValidDecorationAndURL(t *testing.T) {
-	if !ValidDecoration("fumaca_neon") || !ValidDecoration("anel_dourado") || !ValidDecoration("abelhinha_mel") || !ValidDecoration("hello_kitty_laco") || !ValidDecoration("coelho_gloss_preto") || !ValidDecoration("pokemon_charizard") || !ValidDecoration("pokemon_gengar") {
+	if !ValidDecoration("fumaca_neon") || !ValidDecoration("anel_dourado") || !ValidDecoration("abelhinha_mel") || !ValidDecoration("hello_kitty_laco") || !ValidDecoration("coelho_gloss_preto") || !ValidDecoration("pokemon_charizard") || !ValidDecoration("pokemon_gengar") || !ValidDecoration("natal_gorro") {
 		t.Fatal("presets válidos recusados")
 	}
 	if ValidDecoration("none") || ValidDecoration("nao_existe") || ValidDecoration("") {

@@ -8,6 +8,7 @@ import {
   parseThemeCss,
   parseThemePreference,
   resolveTheme,
+  selectableThemes,
   THEME_TOKENS,
   THEMES,
   type ThemeToken
@@ -72,6 +73,11 @@ describe('lista de temas', () => {
       'natal'
     ])
     expect(DEFAULT_THEME).toBe('discord-dark')
+  })
+
+  it('o Natal só pode ser escolhido na temporada; os outros, sempre', () => {
+    expect(selectableThemes(true)).toEqual(THEMES)
+    expect(selectableThemes(false).map((t) => t.id)).toEqual(THEMES.map((t) => t.id).filter((id) => id !== 'natal'))
   })
 
   it('cada tema da lista existe no CSS e vice-versa', () => {

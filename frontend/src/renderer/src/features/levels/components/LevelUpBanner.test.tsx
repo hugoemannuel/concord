@@ -62,4 +62,11 @@ describe('LevelUpBanner', () => {
     celebration = at(20, { previous: 19 })
     expect(renderToStaticMarkup(<LevelUpBanner />)).toContain('Nova faixa:')
   })
+
+  it('fora do tema de Natal, o confete e o selo de sempre', () => {
+    celebration = at(65)
+    const html = renderToStaticMarkup(<LevelUpBanner />)
+    expect(html).toContain('rounded-[1px]')
+    expect(html).not.toContain('natal-')
+  })
 })

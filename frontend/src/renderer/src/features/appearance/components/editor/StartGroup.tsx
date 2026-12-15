@@ -2,7 +2,8 @@ import { useState } from 'react'
 import Button from '../../../../shared/ui/Button'
 import Input from '../../../../shared/ui/Input'
 import { ChipGroup, ColorSwatch, SubLabel } from '../../../settings/components/profile/controls'
-import { THEMES, type ThemeId } from '../../../settings/lib/themes'
+import { selectableThemes, type ThemeId } from '../../../settings/lib/themes'
+import { useThemeStore } from '../../../settings/store/themeStore'
 import { NAME_MAX } from '../../lib/customThemes'
 import { PRESET_SEEDS } from '../../lib/presetSeeds'
 import { paletteFromColor, STARTERS } from '../../lib/starters'
@@ -14,6 +15,8 @@ const STARTER_CHIPS = STARTERS.map((s) => ({ id: s.id, label: s.label }))
 /** Nome, pontos de partida prontos e "gerar a partir de uma cor". */
 export function StartGroup({ draft, update }: GroupProps): React.JSX.Element {
   const [base, setBase] = useState(draft.accent)
+  // O Natal só serve de ponto de partida enquanto pode ser escolhido (temporada).
+  const natalAvailable = useThemeStore((s) => s.natalAvailable)
   return (
     <EditorGroup title="Nome e ponto de partida">
       <Input
@@ -44,7 +47,7 @@ export function StartGroup({ draft, update }: GroupProps): React.JSX.Element {
           <option value="" disabled>
             Ou de um tema do app…
           </option>
-          {THEMES.map((t) => (
+          {selectableThemes(natalAvailable).map((t) => (
             <option key={t.id} value={t.id}>
               {t.label}
             </option>

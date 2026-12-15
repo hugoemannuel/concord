@@ -2,7 +2,8 @@ import ApoioAnnouncement from '../../apoio/components/ApoioAnnouncement'
 import CobbleverseAnnouncement from '../../gameservers/components/CobbleverseAnnouncement'
 import GameServersAnnouncement from '../../gameservers/components/GameServersAnnouncement'
 import ServerRankingAnnouncement from '../../ranking/components/ServerRankingAnnouncement'
-import NatalAnnouncement, { NATAL_ANNOUNCEMENT_ID } from '../../seasonal/components/NatalAnnouncement'
+import NatalAnnouncement from '../../seasonal/components/NatalAnnouncement'
+import { NATAL_ANNOUNCEMENT_ID } from '../../seasonal/lib/natalAnnouncement'
 import type { Announcement } from './types'
 
 /**

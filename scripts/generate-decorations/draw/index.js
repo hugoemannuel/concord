@@ -10,6 +10,7 @@ import { drawJapan } from './japan.js'
 import { drawRetro } from './retro.js'
 import { drawCyberpunk, drawDark, drawMinimal } from './cyber_dark_retro.js'
 import { drawElosBrasoes } from './crests_orders.js'
+import { drawNatal } from './natal.js'
 
 const DRAW_BY_CATEGORY = {
   energia: drawEnergy,
@@ -23,7 +24,8 @@ const DRAW_BY_CATEGORY = {
   elos_brasoes: drawElosBrasoes,
   cultura_japonesa: drawJapan,
   retro: drawRetro,
-  minimalista: drawMinimal
+  minimalista: drawMinimal,
+  natal: drawNatal
 }
 
 const HEADWEAR_MOTIFS = new Set([
@@ -32,7 +34,8 @@ const HEADWEAR_MOTIFS = new Set([
   'chopper_chapeu', 'law_chapeu', 'ace_chapeu', 'gojo_venda', 'sukuna_marcas',
   'akatsuki_nuvens', 'portal_torii', 'maneki_neko', 'daruma_sorte', 'mascara_oni',
   'sushi', 'capybara', 'duck_cloud', 'crown',
-  'frieren_cajado', 'levi_tropa', 'saitama_heroi', 'guts_marca'
+  'frieren_cajado', 'levi_tropa', 'saitama_heroi', 'guts_marca',
+  'natal_gorro'
 ])
 
 export function drawDecoration(ctx, preset, t) {

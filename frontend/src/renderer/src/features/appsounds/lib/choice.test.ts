@@ -156,3 +156,23 @@ describe('resolveSound com pacote que traz clipes', () => {
     ).toMatchObject({ kind: 'file' })
   })
 })
+
+// Depois da temporada o pacote Natal sai da lista. Quem o tinha num evento (ou
+// tem um pacote de uma versão mais nova) ouve o pacote que escolheu, e o
+// seletor mostra isso.
+describe('escolha de um pacote que não existe (mais) na lista', () => {
+  it('no evento, vale o pacote da pessoa, e o seletor mostra "do pacote"', () => {
+    const s = settings({ pack: 'fliperama', events: { mention: 'natal' } })
+    expect(resolveSound('mention', s, {}, '/api')).toEqual({
+      kind: 'notes',
+      notes: packSound('fliperama', 'mention'),
+      gain: 1
+    })
+    expect(choiceFor('mention', s)).toBe('pack')
+  })
+
+  it('"Sem som" e "Meu áudio" não são pacotes: continuam valendo', () => {
+    expect(choiceFor('mention', settings({ events: { mention: 'off' } }))).toBe('off')
+    expect(choiceFor('mention', settings({ events: { mention: 'custom' } }))).toBe('custom')
+  })
+})

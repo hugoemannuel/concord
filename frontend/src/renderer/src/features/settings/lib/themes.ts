@@ -69,6 +69,14 @@ export const THEMES: readonly ThemeInfo[] = [
   }
 ]
 
+/**
+ * Os temas que a pessoa pode escolher agora: o Natal só entra na lista durante
+ * a temporada (features/seasonal, ADR 0101).
+ */
+export function selectableThemes(natalAvailable: boolean): readonly ThemeInfo[] {
+  return natalAvailable ? THEMES : THEMES.filter((t) => t.id !== 'natal')
+}
+
 const THEME_IDS = new Set<string>(THEMES.map((t) => t.id))
 
 export function isThemeId(value: unknown): value is ThemeId {

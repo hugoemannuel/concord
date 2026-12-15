@@ -1,4 +1,4 @@
-import { findPack, SOUND_PACKS } from './packs'
+import { findPack, listedPacks } from './packs'
 
 export interface EventOption {
   value: string
@@ -12,7 +12,7 @@ export interface EventOption {
 export function eventOptions(packId: string, hasCustom: boolean): EventOption[] {
   return [
     { value: 'pack', label: `Do pacote (${findPack(packId).label})` },
-    ...SOUND_PACKS.map((p) => ({ value: p.id, label: p.label })),
+    ...listedPacks().map((p) => ({ value: p.id, label: p.label })),
     ...(hasCustom ? [{ value: 'custom', label: 'Meu áudio' }] : []),
     { value: 'off', label: 'Sem som' }
   ]

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const api = vi.hoisted(() => ({
   getAppSounds: vi.fn(),
@@ -13,6 +13,7 @@ vi.mock('./clipPlayer', () => clips)
 
 import { useAuthStore, type User } from '../../auth/store/authStore'
 import * as sounds from '../../call/lib/sounds'
+import { setSeasonClock } from '../../seasonal/lib/natalSeason'
 import { useNatalPrefsStore } from '../../seasonal/store/natalPrefsStore'
 import { useThemeStore } from '../../settings/store/themeStore'
 import { useAppSoundsStore } from '../store/appSoundsStore'
@@ -51,6 +52,9 @@ describe('startAppSounds', () => {
 // Tema de Natal (features/seasonal): quem está no pacote padrão ouve os sons
 // natalinos enquanto o tema vale e "Sons de Natal" está ligado.
 describe('startAppSounds com o tema de Natal', () => {
+  beforeAll(() => setSeasonClock(() => new Date(2026, 11, 20)))
+  afterAll(() => setSeasonClock(null))
+
   /** Liga os sons e devolve o handler que o playSound usa. */
   function start(): { play: (name: sounds.SoundName) => boolean; stop: () => void } {
     const spy = vi.spyOn(sounds, 'setSoundHandler')
@@ -61,7 +65,7 @@ describe('startAppSounds com o tema de Natal', () => {
   const notes = (): ReturnType<typeof vi.spyOn> => vi.spyOn(sounds, 'playNotes').mockImplementation(() => {})
 
   beforeEach(() => {
-    useThemeStore.setState({ theme: 'natal', preference: 'natal', seasonal: true })
+    useThemeStore.setState({ theme: 'natal', preference: 'natal', seasonal: true, natalAvailable: true })
     useNatalPrefsStore.setState({ snow: true, sounds: true })
   })
 

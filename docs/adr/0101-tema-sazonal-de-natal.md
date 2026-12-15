@@ -43,18 +43,24 @@ pedaço mais claro da arte que vai no app**, já que ela é um arquivo fixo.
 
 Opção 2, (b) e (ii), na pasta nova `features/seasonal`.
 
-- **Camada** (`seasonal/lib/natalSeason.ts`): edição 2026, de 01/12/2026 a 06/01/2027 na
-  data do aparelho, com a chave `salinha.natal.2026` (`layer`, `snow`, `sounds`). O
+- **Camada** (`seasonal/lib/natalSeason.ts`): edição 2026, de 01/12/2026 a 05/01/2027 na
+  data do aparelho, com a chave `salinha.natal.2026` (`layer`, `chosen`, `snow`, `sounds`,
+  `fun`). O
   `settings/store/themeStore` consulta a camada: ligada, o tema em vigor é `natal` e a
   Aparência mostra "Natal" marcado, mas a escolha salva fica numa variável à parte e nunca é
   regravada. A camada desliga no "Desabilitar" do modal, ao escolher qualquer tema na
-  Aparência ou no "Voltar para o meu tema"; passou 6 de janeiro, some sozinha (conferido
-  também quando a janela volta ao foco). Na temporada, escolher "Natal" na Aparência religa
-  a camada em vez de gravar a escolha: quem desabilitou e mudou de ideia não perde o tema de
-  antes, e o Natal continua saindo sozinho. Fora da temporada é uma escolha normal.
+  Aparência ou no "Voltar para o meu tema"; passou 5 de janeiro, some sozinha (conferido
+  também quando a janela volta ao foco). Escolher "Natal" na Aparência religa a camada em
+  vez de gravar a escolha (`chosen`): quem desabilitou e mudou de ideia não perde o tema de
+  antes, e o Natal continua saindo sozinho.
+- **Depois de 5 de janeiro nada do Natal pode ser ligado** (pedido do dono em 15/12/2026): o
+  cartão "Natal" sai da Aparência (`selectableThemes`), o pacote de sons "Natal" sai de
+  Notificações (`listedPacks`, e `findPack` cai no padrão para quem o tinha escolhido), e um
+  `concord:theme = natal` gravado por uma versão antiga vale como o tema padrão. As molduras
+  de perfil de Natal são à parte e ficam para sempre.
 - **Quem fica de fora da ativação automática**: quem escolheu "Alto contraste" ou pede mais
   contraste ao sistema (`prefers-contrast: more`), porque o Natal é translúcido sobre uma
-  arte. Podem escolher "Natal" à mão, como escolha normal.
+  arte. Podem escolher "Natal" à mão; continua sendo camada.
 - **Tema `natal`**: tokens em `assets/theme.css`; a arte, os enfeites e as exceções em
   `assets/themeNatal.css` (só no app; o overlay de jogo fica com as cores). Painéis
   translúcidos sobre a arte, sem o desfoque de vidro (apagava a arte no chat). O
@@ -67,6 +73,15 @@ Opção 2, (b) e (ii), na pasta nova `features/seasonal`.
   janela em segundo plano. O pisca-pisca são cinco camadas (o fio e uma por cor) que se
   repetem na largura toda e piscam inteiras. O visitante de uma call não tem a Aparência
   para desligar a neve, então fica sem ela.
+- **Trenó e presentes** (`seasonal/components/FestiveShow.tsx`, opção "Papai Noel e
+  presentes"): a cada 4 a 8 minutos o trenó cruza a metade de cima da janela, em sentido e
+  altura sorteados, sem receber clique; a cada 2 a 5 minutos caem de 1 a 3 presentes
+  pequenos, os únicos elementos clicáveis da decoração, que estouram em fogos (e um estalo,
+  se "Sons de Natal" estiver ligado). Sorteio e relógio são puros (`flyby`, `giftDrop`,
+  `fireworks`, `festiveTicker`, `festiveShow`). Nada sai com a janela em segundo plano, com
+  "reduzir movimento" ou para o visitante.
+- **Subida de nível**: com o tema em vigor, a subida comum (sem marco de 10 em 10 e sem
+  cena própria) usa cores e formas de Natal; marcos ficam como são.
 - **Sons**: `SoundPack` ganhou `clips` (carregadores de data URL). O pacote `natal` traz 18
   clipes MP3 (~150 KB no total) que entram como `?inline` e carregam sob demanda, porque
   `fetch` de arquivo local não funciona em `file://`. Com o tema em vigor e "Sons de Natal"
@@ -82,6 +97,8 @@ Opção 2, (b) e (ii), na pasta nova `features/seasonal`.
 
 ## Consequências
 
+- Presente clicável não é 100% inofensivo: se um passar em cima de um botão na hora do
+  clique, o clique estoura o presente. Por isso são poucos, pequenos, e há o interruptor.
 - Ligar por padrão é uma escolha do dono, não um consenso: o precedente do Discord mostra
   que parte das pessoas não gosta. O modal e os interruptores existem por causa disso.
 - A escolha vale por aparelho: quem desabilita no PC vê o modal de novo no navegador.
