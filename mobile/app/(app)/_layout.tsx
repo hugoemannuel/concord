@@ -5,6 +5,7 @@ import { AnnouncementHost } from '../../src/features/announcements/components/An
 import { ApoioGate } from '../../src/features/apoio/components/ApoioGate'
 import { AppUpdateBanner } from '../../src/features/appUpdate/components/AppUpdateBanner'
 import { JoinRequestsSync } from '../../src/features/joinrequests/components/JoinRequestsSync'
+import { ReportsSync } from '../../src/features/reports/components/ReportsSync'
 import { BadgesModal } from '../../src/features/levels/components/BadgesModal'
 import { BoostBanner } from '../../src/features/levels/components/BoostBanner'
 import { LevelSceneOverlay } from '../../src/features/levels/components/LevelSceneOverlay'
@@ -33,6 +34,7 @@ export default function AppLayout() {
       <AnnouncementHost />
       {/* Pedidos de entrada em servidor do rank: lista da administração e aviso de aceito (#783). */}
       <JoinRequestsSync />
+      <ReportsSync />
       <ToastHost />
     </View>
   )

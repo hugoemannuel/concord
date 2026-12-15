@@ -40,7 +40,8 @@ const BY_DOMAIN: Record<string, Icon> = {
   emoji: 'happy-outline',
   sticker: 'image-outline',
   sound: 'musical-notes-outline',
-  event: 'calendar-outline'
+  event: 'calendar-outline',
+  report: 'flag-outline'
 }
 const TONE: Record<ActionTone, { bg: string; fg: string }> = {
   create: { bg: 'rgba(94,180,121,0.15)', fg: colors.textPositive },
