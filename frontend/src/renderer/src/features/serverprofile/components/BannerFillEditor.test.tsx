@@ -20,6 +20,12 @@ describe('BannerFillEditor', () => {
     expect(html).not.toContain('saturação e brilho')
   })
 
+  it('com imagem enviada: nenhuma cor própria marcada e o seletor fechado', () => {
+    const html = render({ preset: '', image: '/api/server-profile-images/x', colors: ['#ff0000'] })
+    expect(html).not.toContain('aria-pressed="true"')
+    expect(html).not.toContain('saturação e brilho')
+  })
+
   it('cor única: o seletor completo com a cor', () => {
     const html = render({ preset: 'vermelho', image: '', colors: ['#ff0000'] })
     expect(html).toContain('aria-label="Cor do banner: saturação e brilho"')

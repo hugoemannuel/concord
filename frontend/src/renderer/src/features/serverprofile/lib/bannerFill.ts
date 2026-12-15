@@ -37,8 +37,9 @@ export function fillCss(colors: string[], angle: number): string | null {
 
 export type FillMode = 'palette' | 'solid' | 'gradient'
 
+/** Com imagem a cor própria não aparece: o editor fica fechado, como a paleta. */
 export function fillMode(art: ServerArt): FillMode {
-  const count = art.colors?.length ?? 0
+  const count = art.image ? 0 : (art.colors?.length ?? 0)
   if (count === 0) return 'palette'
   return count === 1 ? 'solid' : 'gradient'
 }

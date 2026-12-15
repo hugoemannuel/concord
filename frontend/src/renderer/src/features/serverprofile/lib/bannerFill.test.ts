@@ -44,6 +44,9 @@ describe('fillMode', () => {
     expect(fillMode({ ...palette, colors: ['#ff0000'] })).toBe('solid')
     expect(fillMode({ ...palette, colors: ['#ff0000', '#00ff00'] })).toBe('gradient')
   })
+  it('com imagem a cor própria não está em uso (o editor fecha, como a paleta)', () => {
+    expect(fillMode({ preset: '', image: '/api/server-profile-images/x', colors: ['#ff0000'] })).toBe('palette')
+  })
 })
 
 describe('startSolid e startGradient', () => {

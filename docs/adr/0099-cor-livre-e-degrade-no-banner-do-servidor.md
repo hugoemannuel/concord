@@ -51,7 +51,12 @@ e o conta-gotas pela API `EyeDropper` (o botão só aparece onde ela existe).
 - O banner do perfil da pessoa (`BannerColorField`) pode trocar o `ColorSwatch` pelo
   `ColorPicker` num próximo passo.
 - Voltar o backend para uma versão anterior deixa as colunas no banco (migration
-  aditiva); o backend antigo ignora as cores e mostra o degradê de reserva.
+  aditiva); o backend antigo ignora as cores e mostra o degradê de reserva. Mas ele
+  também não as apaga: um degradê da paleta escolhido durante a volta fica por baixo
+  das cores antigas quando o backend novo voltar ao ar (risco aceito; corrigir é um
+  `UPDATE` em `banner_colors`).
+- Com imagem no banner, as cores ficam guardadas por baixo (como o degradê da paleta)
+  e o editor de cor fica fechado; remover a imagem traz a cor de volta.
 
 ## Fontes
 
