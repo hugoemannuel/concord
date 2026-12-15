@@ -6,6 +6,7 @@ import {
   NATAL_STORAGE_KEY,
   NATAL_THEME_ID,
   natalLayerOn,
+  natalSeasonOpen,
   writeNatalPrefs
 } from '../../seasonal/lib/natalSeason'
 import {
@@ -29,6 +30,7 @@ import {
 // camada devolve exatamente o tema que a pessoa usava.
 
 const DARK_QUERY = '(prefers-color-scheme: dark)'
+const MORE_CONTRAST_QUERY = '(prefers-contrast: more)'
 
 function loadPreference(): ThemePreference {
   try {
@@ -108,7 +110,7 @@ interface ThemeView {
 }
 
 interface ThemeState extends ThemeView {
-  /** A pessoa escolheu um tema: grava a escolha e desliga a camada de Natal. */
+  /** A pessoa escolheu um tema: grava a escolha e desliga a camada de Natal (ver choseSeasonalNatal). */
   setPreference: (pref: ThemePreference) => void
 }
 
@@ -117,17 +119,50 @@ let paintTitleBar = true
 /** A escolha salva da pessoa. A camada de Natal nunca mexe nela. */
 let saved: ThemePreference = loadPreference()
 
+function wantsMoreContrast(): boolean {
+  try {
+    return window.matchMedia(MORE_CONTRAST_QUERY).matches
+  } catch {
+    return false
+  }
+}
+
+/**
+ * A camada de Natal cabe por cima da escolha salva? Não entra sozinha para quem
+ * precisa de contraste alto (o tema "Alto contraste" ou o pedido ao sistema): o
+ * Natal é translúcido sobre uma arte. E quem já escolheu "Natal" não tem tema
+ * por baixo para o qual voltar.
+ */
+function layerFits(): boolean {
+  return saved !== 'high-contrast' && saved !== NATAL_THEME_ID && !wantsMoreContrast()
+}
+
 function currentView(): ThemeView {
-  if (natalLayerOn()) return { preference: NATAL_THEME_ID, theme: NATAL_THEME_ID, seasonal: true }
+  if (natalLayerOn() && layerFits()) {
+    return { preference: NATAL_THEME_ID, theme: NATAL_THEME_ID, seasonal: true }
+  }
   return { preference: saved, theme: resolve(saved), seasonal: false }
+}
+
+/**
+ * Na temporada, escolher "Natal" religa a camada em vez de trocar a escolha
+ * salva: o tema de antes continua guardado e o Natal sai sozinho em janeiro,
+ * mesmo para quem tinha desabilitado e mudou de ideia.
+ */
+function choseSeasonalNatal(pref: ThemePreference): boolean {
+  return pref === NATAL_THEME_ID && natalSeasonOpen() && layerFits()
 }
 
 export const useThemeStore = create<ThemeState>()(() => ({
   ...currentView(),
   setPreference: (pref) => {
-    savePreference(pref)
-    saved = pref
-    if (natalLayerOn()) writeNatalPrefs({ layer: false })
+    if (choseSeasonalNatal(pref)) {
+      writeNatalPrefs({ layer: true })
+    } else {
+      savePreference(pref)
+      saved = pref
+      if (natalLayerOn()) writeNatalPrefs({ layer: false })
+    }
     sync()
   }
 }))

@@ -49,10 +49,15 @@ export function parseNatalPrefs(raw: string | null | undefined): NatalPrefs {
   return prefs
 }
 
-/** O que foi gravado nesta sessão: vale quando o armazenamento não responde. */
+/**
+ * O que foi gravado nesta sessão: vale quando o armazenamento não responde ou
+ * quando a última gravação falhou (cota cheia: ele lê, mas não guarda).
+ */
 let session: NatalPrefs | null = null
+let writeFailed = false
 
 export function readNatalPrefs(): NatalPrefs {
+  if (writeFailed && session) return session
   try {
     return parseNatalPrefs(localStorage.getItem(NATAL_STORAGE_KEY))
   } catch {
@@ -66,8 +71,10 @@ export function writeNatalPrefs(patch: Partial<NatalPrefs>): NatalPrefs {
   session = next
   try {
     localStorage.setItem(NATAL_STORAGE_KEY, JSON.stringify(next))
+    writeFailed = false
   } catch {
     // Sem armazenamento: vale só até fechar o app.
+    writeFailed = true
   }
   return next
 }
@@ -82,7 +89,12 @@ export function setSeasonClock(next: (() => Date) | null): void {
   clock = next
 }
 
+/** Estamos na temporada (com a camada ligada ou não). */
+export function natalSeasonOpen(): boolean {
+  return clock !== null && inNatalSeason(clock())
+}
+
 /** A camada vale agora: estamos na temporada e a pessoa não desabilitou. */
 export function natalLayerOn(): boolean {
-  return clock !== null && inNatalSeason(clock()) && readNatalPrefs().layer
+  return natalSeasonOpen() && readNatalPrefs().layer
 }

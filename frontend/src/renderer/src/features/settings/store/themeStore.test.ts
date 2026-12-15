@@ -17,6 +17,7 @@ function memoryStorage(): Storage {
 }
 
 let systemDark = true
+let moreContrast = false
 let mediaListener: (() => void) | null = null
 let storageListener: ((e: { key: string; newValue: string | null }) => void) | null = null
 let focusListener: (() => void) | null = null
@@ -48,6 +49,7 @@ const LIGHT = { ...RED, id: 'luz1', background: '#ffffff', sidebar: '#fff1f2', c
 beforeEach(() => {
   vi.resetModules()
   systemDark = true
+  moreContrast = false
   mediaListener = null
   storageListener = null
   focusListener = null
@@ -63,9 +65,9 @@ beforeEach(() => {
     getPropertyValue: (name: string) => ` ${COLORS[root.dataset.theme]?.[name] ?? ''}`
   }))
   vi.stubGlobal('window', {
-    matchMedia: () => ({
+    matchMedia: (query: string) => ({
       get matches() {
-        return systemDark
+        return query.includes('prefers-contrast') ? moreContrast : systemDark
       },
       addEventListener: (_: string, cb: () => void) => (mediaListener = cb)
     }),
@@ -256,14 +258,58 @@ describe('themeStore com a camada de Natal', () => {
     expect(JSON.parse(localStorage.getItem(NATAL_KEY)!).layer).toBe(false)
   })
 
-  it('escolher Natal à mão é uma escolha normal: fica depois da temporada', async () => {
-    localStorage.setItem(NATAL_KEY, JSON.stringify({ layer: false }))
+  it('na temporada, escolher Natal depois de desabilitar religa a camada: a escolha salva continua guardada', async () => {
+    localStorage.setItem('concord:custom-themes', JSON.stringify([RED]))
+    localStorage.setItem('concord:theme', 'custom-red1')
+    const { startThemeSync, useThemeStore, dismissSeasonalTheme } = await loadInSeason()
+    startThemeSync()
+    dismissSeasonalTheme()
+    useThemeStore.getState().setPreference('natal')
+    expect(useThemeStore.getState()).toMatchObject({ theme: 'natal', preference: 'natal', seasonal: true })
+    expect(localStorage.getItem('concord:theme')).toBe('custom-red1')
+    expect(JSON.parse(localStorage.getItem(NATAL_KEY)!).layer).toBe(true)
+    // E continua saindo sozinho em janeiro, como o modal promete.
+    today = new Date(2027, 0, 7)
+    focusListener?.()
+    expect(useThemeStore.getState()).toMatchObject({ theme: 'custom-red1', preference: 'custom-red1', seasonal: false })
+  })
+
+  it('fora da temporada, escolher Natal é uma escolha normal e fica', async () => {
+    localStorage.setItem('concord:theme', 'midnight')
+    const { startThemeSync, useThemeStore } = await loadInSeason()
+    today = new Date(2027, 1, 10)
+    startThemeSync()
+    useThemeStore.getState().setPreference('natal')
+    expect(localStorage.getItem('concord:theme')).toBe('natal')
+    expect(useThemeStore.getState()).toMatchObject({ theme: 'natal', preference: 'natal', seasonal: false })
+  })
+
+  it('quem escolheu Alto contraste não recebe o Natal sozinho', async () => {
+    localStorage.setItem('concord:theme', 'high-contrast')
+    const { startThemeSync, useThemeStore } = await loadInSeason()
+    startThemeSync()
+    expect(useThemeStore.getState()).toMatchObject({
+      theme: 'high-contrast',
+      preference: 'high-contrast',
+      seasonal: false
+    })
+    expect(root.dataset.theme).toBe('high-contrast')
+  })
+
+  it('quem pede mais contraste ao sistema não recebe o Natal sozinho', async () => {
+    localStorage.setItem('concord:theme', 'midnight')
+    moreContrast = true
+    const { startThemeSync, useThemeStore } = await loadInSeason()
+    startThemeSync()
+    expect(useThemeStore.getState()).toMatchObject({ theme: 'midnight', seasonal: false })
+  })
+
+  it('no Alto contraste, escolher Natal à mão é uma escolha normal (a camada não entra por cima dele)', async () => {
+    localStorage.setItem('concord:theme', 'high-contrast')
     const { startThemeSync, useThemeStore } = await loadInSeason()
     startThemeSync()
     useThemeStore.getState().setPreference('natal')
     expect(localStorage.getItem('concord:theme')).toBe('natal')
-    today = new Date(2027, 0, 20)
-    focusListener?.()
     expect(useThemeStore.getState()).toMatchObject({ theme: 'natal', preference: 'natal', seasonal: false })
   })
 

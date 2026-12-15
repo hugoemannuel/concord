@@ -88,6 +88,54 @@ describe('preferências do Natal', () => {
   })
 })
 
+describe('armazenamento que lê mas não grava (cota cheia)', () => {
+  it('o que a pessoa desligou vale até fechar o app', async () => {
+    const storage = memoryStorage()
+    globalThis.localStorage = {
+      ...storage,
+      setItem: () => {
+        throw new Error('cota cheia')
+      }
+    }
+    const { readNatalPrefs, writeNatalPrefs, natalLayerOn, setSeasonClock } = await load()
+    setSeasonClock(at(NATAL))
+    expect(natalLayerOn()).toBe(true)
+    writeNatalPrefs({ layer: false })
+    expect(readNatalPrefs()).toEqual({ layer: false, snow: true, sounds: true })
+    expect(natalLayerOn()).toBe(false)
+  })
+
+  it('quando a gravação volta a funcionar, vale o que está salvo', async () => {
+    const storage = memoryStorage()
+    let full = true
+    globalThis.localStorage = {
+      ...storage,
+      setItem: (k: string, v: string) => {
+        if (full) throw new Error('cota cheia')
+        storage.setItem(k, v)
+      }
+    }
+    const { readNatalPrefs, writeNatalPrefs } = await load()
+    writeNatalPrefs({ snow: false })
+    full = false
+    writeNatalPrefs({ sounds: false })
+    expect(readNatalPrefs()).toEqual({ layer: true, snow: false, sounds: false })
+    expect(JSON.parse(storage.getItem('salinha.natal.2026')!)).toEqual({ layer: true, snow: false, sounds: false })
+  })
+})
+
+describe('temporada aberta', () => {
+  it('só com relógio e dentro das datas, ligada ou não a camada', async () => {
+    const { natalSeasonOpen, setSeasonClock, writeNatalPrefs } = await load()
+    expect(natalSeasonOpen()).toBe(false)
+    setSeasonClock(at(NATAL))
+    writeNatalPrefs({ layer: false })
+    expect(natalSeasonOpen()).toBe(true)
+    setSeasonClock(at(new Date(2027, 0, 7)))
+    expect(natalSeasonOpen()).toBe(false)
+  })
+})
+
 describe('camada ligada', () => {
   it('sem relógio (o padrão nos testes) fica desligada', async () => {
     const { natalLayerOn } = await load()
