@@ -13,13 +13,14 @@ func TestDBBuscaDeContas(t *testing.T) {
 	db := openTestDB(t)
 	ctx := context.Background()
 	repo := NewUsersRepository(db)
-	ana := insertUser(t, db, "zq_ana")
-	bot := insertUser(t, db, "zq_bot")
+	tag := "q" + uuid.NewString()[:6] + "_"
+	ana := insertUser(t, db, tag+"a")
+	bot := insertUser(t, db, tag+"b")
 	exec(t, db, `UPDATE users SET is_bot = true WHERE id = $1`, bot)
-	guest := insertUser(t, db, "zq_vis")
+	guest := insertUser(t, db, tag+"v")
 	exec(t, db, `UPDATE users SET is_guest = true WHERE id = $1`, guest)
 
-	byText, _, err := repo.Search(ctx, parseSearch("zq_"), 1)
+	byText, _, err := repo.Search(ctx, parseSearch(tag), 1)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -95,11 +96,11 @@ func TestDBServidores(t *testing.T) {
 	dono := insertUser(t, db, "dono")
 	membro := insertUser(t, db, "memb")
 	srv := uuid.NewString()
-	exec(t, db, `INSERT INTO servers (id, name, owner_id, invite_code) VALUES ($1, 'Servidor zq_srv', $2, $3)`, srv, dono, srv[:8])
+	exec(t, db, `INSERT INTO servers (id, name, owner_id, invite_code) VALUES ($1, 'Servidor ' || $3, $2, $3)`, srv, dono, srv[:8])
 	exec(t, db, `INSERT INTO server_members (server_id, user_id) VALUES ($1, $2), ($1, $3)`, srv, dono, membro)
 	exec(t, db, `INSERT INTO channels (id, server_id, name, created_by) VALUES ($1, $2, 'geral', $3)`, uuid.NewString(), srv, dono)
 
-	list, _, err := repo.Search(ctx, parseSearch("zq_srv"), 1)
+	list, _, err := repo.Search(ctx, parseSearch(srv[:8]), 1)
 	if err != nil || len(list) != 1 || list[0].Members != 2 || list[0].Owner.ID != dono {
 		t.Fatalf("Search = %+v, %v", list, err)
 	}

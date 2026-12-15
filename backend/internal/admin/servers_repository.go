@@ -77,10 +77,16 @@ func (r *ServersRepository) Detail(ctx context.Context, id string) (ServerDetail
 	if err != nil {
 		return d, notFound(err)
 	}
-	if d.Channels, err = r.channels(ctx, id); err != nil {
+	return r.withLists(ctx, d)
+}
+
+// withLists completa o detalhe com os canais e os membros.
+func (r *ServersRepository) withLists(ctx context.Context, d ServerDetail) (ServerDetail, error) {
+	var err error
+	if d.Channels, err = r.channels(ctx, d.ID); err != nil {
 		return d, err
 	}
-	d.MembersList, err = r.members(ctx, id)
+	d.MembersList, err = r.members(ctx, d.ID)
 	return d, err
 }
 
