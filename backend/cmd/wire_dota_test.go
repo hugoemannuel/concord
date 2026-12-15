@@ -17,13 +17,15 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// O Dota liga sozinho (OpenDota sem chave); OPENDOTA_DESLIGADO=1 desliga.
-func TestDotaAPILigaSozinhoEDesliga(t *testing.T) {
-	if dotaAPI("", "") == nil || dotaAPI("0", "chave") == nil {
-		t.Fatal("não ligou")
+// O Dota nasce desligado, mesmo com a chave do plano pago: só liga com
+// OPENDOTA_LIGADO=1 (não precisa de chave, então quem decide é o dono do
+// servidor).
+func TestDotaAPISoLigaComAVariavel(t *testing.T) {
+	if dotaAPI("", "") != nil || dotaAPI("0", "chave") != nil || dotaAPI("", "chave") != nil {
+		t.Fatal("ligou sem a variável")
 	}
-	if dotaAPI("1", "chave") != nil || dotaAPI(" 1 ", "") != nil {
-		t.Fatal("não desligou")
+	if dotaAPI("1", "") == nil || dotaAPI(" 1 ", "chave") == nil {
+		t.Fatal("não ligou com OPENDOTA_LIGADO=1")
 	}
 }
 
@@ -55,8 +57,8 @@ func TestWireJogosComODota(t *testing.T) {
 	t.Setenv("RIOT_API_KEY", "")
 	t.Setenv("PREVIA_DO_TIME", "")
 	t.Setenv("FACEIT_API_KEY", "")
-	for _, off := range []string{"", "1"} {
-		t.Setenv("OPENDOTA_DESLIGADO", off)
+	for _, flag := range []string{"", "1"} {
+		t.Setenv("OPENDOTA_LIGADO", flag)
 		gin.SetMode(gin.TestMode)
 		hub := websocket.NewHub()
 		auth := func(c *gin.Context) { c.Set("userID", c.GetHeader("X-User")); c.Next() }
@@ -71,9 +73,9 @@ func TestWireJogosComODota(t *testing.T) {
 		router.ServeHTTP(w, req)
 		var out map[string]any
 		json.Unmarshal(w.Body.Bytes(), &out)
-		on := off == ""
+		on := flag == "1"
 		if w.Code != 200 || out["enabled"] != on || (resolvers[palpite.ModeDota] != nil) != on || resolvers[palpite.ModeCS2] != nil {
-			t.Fatalf("desligado=%q: %d %v, resolvers %v", off, w.Code, out, resolvers)
+			t.Fatalf("OPENDOTA_LIGADO=%q: %d %v, resolvers %v", flag, w.Code, out, resolvers)
 		}
 	}
 }

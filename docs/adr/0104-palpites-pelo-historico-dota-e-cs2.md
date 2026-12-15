@@ -48,7 +48,9 @@ são por histórico (`Mode.History`). Regras, todas no motor
   de abrir (antes nenhuma partida terminou) e no máximo a cada 60 s.
 - Partida que começou **mais de 15 min depois de abrir** cancela (a espera do
   LoL). Palpites **abertos depois do 5º minuto** da partida cancelam (a mesma
-  conta do `findMatch` do LoL). Partida anulada (fila que não vale, conta fora)
+  conta do `findMatch` do LoL). Partida que **terminou com os palpites ainda
+  abertos** cancela (partida curta ou W.O.: quem palpitou depois do fim já
+  sabia o resultado). Partida anulada (fila que não vale, conta fora)
   cancela. Senão trava (se aberto) e resolve: vitória = opção a.
 - Nenhuma partida até 15 min + 3 h depois de abrir cancela. Erro do serviço e
   429 só adiam (`RateLimitedError`).
@@ -63,7 +65,8 @@ Fontes:
 
 - **Dota 2: OpenDota** (`platform/opendota`, `internal/dota`). API pública sem
   chave (60 pedidos/min e 3.000/dia; `OPENDOTA_API_KEY` usa o plano pago),
-  ligada sozinha (`OPENDOTA_DESLIGADO=1` desliga). `recentMatches` traz
+  desligada até `OPENDOTA_LIGADO=1` (não pede chave, então quem liga é o
+  dono do servidor). `recentMatches` traz
   `start_time`, `player_slot` e `radiant_win`. Só filas `lobby_type` 0
   (normal) e 7 (ranqueada); a lista vem de `odota/dotaconstants`,
   `json/lobby_type.json`. A pessoa informa o Friend ID ou o SteamID64

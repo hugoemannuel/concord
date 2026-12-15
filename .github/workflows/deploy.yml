@@ -31,8 +31,8 @@
 #     PREVIA_DO_TIME   (opcional) recursos só para o time (TECH_TEAM_USER_IDS),
 #                      separados por vírgula, sem espaço: creditos,palpites;
 #                      "nenhum" abre tudo; o deploy grava no .env da VPS
-#     OPENDOTA_DESLIGADO (opcional) "1" desliga o Dota 2 (liga sozinho, sem
-#                      chave); "0" religa; o deploy grava no .env da VPS
+#     OPENDOTA_LIGADO  (opcional) "1" liga o Dota 2 (nasce desligado; não
+#                      pede chave); "0" desliga; o deploy grava no .env da VPS
 #     APP_URL          (opcional) endereço do app web para as páginas de volta
 #                      do pagamento, ex.: https://app-salinha.bhrx.com.br; o
 #                      deploy grava no .env da VPS
@@ -178,7 +178,7 @@ jobs:
           RIOT_API_KEY: ${{ secrets.RIOT_API_KEY }}
           RIOT_TFT_API_KEY: ${{ secrets.RIOT_TFT_API_KEY }}
           OPENDOTA_API_KEY: ${{ secrets.OPENDOTA_API_KEY }}
-          OPENDOTA_DESLIGADO: ${{ vars.OPENDOTA_DESLIGADO }}
+          OPENDOTA_LIGADO: ${{ vars.OPENDOTA_LIGADO }}
           FACEIT_API_KEY: ${{ secrets.FACEIT_API_KEY }}
         run: scripts/deploy-vps.sh "$VPS_HOST"
 

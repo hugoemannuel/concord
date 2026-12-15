@@ -83,7 +83,7 @@ func TestLinkErros(t *testing.T) {
 	}
 }
 
-// Desligado (OPENDOTA_DESLIGADO): a seção some, não vincula; a conta já
+// Desligado (sem OPENDOTA_LIGADO=1): a seção some, não vincula; a conta já
 // gravada ainda pode ser apagada.
 func TestDesligado(t *testing.T) {
 	st := newFakeStore()

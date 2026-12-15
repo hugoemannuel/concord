@@ -31,7 +31,7 @@ type Service struct {
 	visible func(userID string) bool
 }
 
-// NewService: api nil (OPENDOTA_DESLIGADO) desliga a integração; a conta
+// NewService: api nil (sem OPENDOTA_LIGADO=1) desliga a integração; a conta
 // já informada ainda aparece e pode ser apagada.
 func NewService(st store, api API) *Service { return &Service{store: st, api: api} }
 

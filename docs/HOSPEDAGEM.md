@@ -979,8 +979,8 @@ Para ligar, em **Settings → Secrets and variables → Actions**:
     da FACEIT Data API, que liga o resultado automático no CS2 (mesma seção).
     O deploy grava cada uma no `.env` da VPS quando vem preenchida.
 - **Variables:**
-  - `OPENDOTA_DESLIGADO` (opcional): `1` desliga o Dota 2 (que liga sozinho,
-    sem chave); `0` religa. O deploy grava a linha no `.env` da VPS;
+  - `OPENDOTA_LIGADO` (opcional): `1` liga o Dota 2 (que nasce desligado e não
+    pede chave); `0` desliga. O deploy grava a linha no `.env` da VPS;
   - `DEPLOY_ENABLED=true`;
   - `VPS_HOST=root@<ip>`;
   - `PUBLIC_URL=https://<endereço>`;
@@ -1742,11 +1742,10 @@ presente a um amigo (seção "Créditos", ADR 0088).
   lado, cancela na hora; uma recusa encerra o pedido e outro só sai depois
   de 2 min. Os cancelamentos automáticos (6 h sem resultado, 30 min depois
   da live, partida anulada ou que não aparece) não mudam.
-- **Sem chave nenhuma** o palpite manual funciona; os modos LoL, TFT e CS2
-  somem (`GET /api/riot/conta` e `GET /api/cs2/conta` respondem
-  `enabled:false`). O Dota 2 liga sozinho (OpenDota sem chave), então a seção
-  "Contas de jogo" aparece com a parte do Dota; com `OPENDOTA_DESLIGADO=1` e
-  sem as outras chaves ela fica escondida.
+- **Sem chave nenhuma** o palpite manual funciona; os modos LoL, TFT, Dota 2
+  e CS2 somem (`GET /api/riot/conta`, `GET /api/dota/conta` e
+  `GET /api/cs2/conta` respondem `enabled:false`) e a seção "Contas de jogo"
+  fica escondida. O Dota 2 não pede chave: liga com `OPENDOTA_LIGADO=1`.
 - **Prévia do time (`PREVIA_DO_TIME`):** com `palpites` na lista (variable do
   GitHub de mesmo nome, que o deploy grava no `.env` da VPS; separada por
   vírgula, sem espaço), só os ids de `TECH_TEAM_USER_IDS` veem os palpites e
@@ -1809,18 +1808,19 @@ foi justo. Nada roda na máquina de quem joga (sem GSI, sem login da Steam).
 - **Depois:** o tick consulta o histórico a partir de 10 min depois de abrir,
   no máximo a cada 60 s, procurando a primeira partida terminada que começou
   até 5 min antes de abrir. Achou: começou mais de 15 min depois de abrir,
-  ou os palpites ficaram abertos depois do 5º minuto dela, ou a partida não
-  vale (fila, conta fora) → cancela e devolve tudo; senão vitória é a
+  ou os palpites ficaram abertos depois do 5º minuto dela, ou ela terminou
+  com os palpites ainda abertos, ou a partida não vale (fila, conta fora) →
+  cancela e devolve tudo; senão vitória é a
   primeira opção e derrota a segunda. Nenhuma partida até 3 h 15 min depois
   de abrir → cancela. Serviço fora do ar ou 429 só adiam.
 - **Cancelar:** aberto, quem abriu ou transmite cancela direto; travado, só
   quem modera (sem ter palpitado) cancela direto e o resto pede ao outro lado
   (a mesma regra dos outros modos).
-- **Dota 2 (`internal/dota`, OpenDota):** liga sozinho, no plano grátis da
-  OpenDota (60 pedidos por minuto, 3.000 por dia, sem chave).
-  `OPENDOTA_API_KEY` usa o plano pago (parâmetro `api_key`);
-  `OPENDOTA_DESLIGADO=1` desliga o modo e a conta do Dota
-  (`GET /api/dota/conta` responde `enabled:false`). A pessoa informa o
+- **Dota 2 (`internal/dota`, OpenDota):** nasce desligado
+  (`GET /api/dota/conta` responde `enabled:false`); `OPENDOTA_LIGADO=1` liga
+  o modo e a conta do Dota, no plano grátis da OpenDota (60 pedidos por
+  minuto, 3.000 por dia, sem chave). `OPENDOTA_API_KEY` usa o plano pago
+  (parâmetro `api_key`). A pessoa informa o
   Friend ID do Dota ou o SteamID64 em "Contas de jogo"; o servidor confere na
   OpenDota e guarda o `account_id` e o nome (`dota_contas`). Só valem as
   filas normal (`lobby_type` 0) e ranqueada (7); o resto anula. **O jogador
