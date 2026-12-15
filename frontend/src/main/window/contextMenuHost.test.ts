@@ -17,17 +17,24 @@ const editFlags = { canCut: true, canCopy: true, canPaste: true, canSelectAll: t
 
 function setup(): {
   open: (params: Partial<ContextMenuParams>) => MenuItemConstructorOptions[]
+  contents: {
+    replaceMisspelling: ReturnType<typeof vi.fn>
+    session: { addWordToSpellCheckerDictionary: ReturnType<typeof vi.fn> }
+  }
   openLink: ReturnType<typeof vi.fn>
 } {
   let listener: (event: unknown, params: unknown) => void = () => {}
   const contents = {
     on: (_name: string, cb: typeof listener) => {
       listener = cb
-    }
+    },
+    replaceMisspelling: vi.fn(),
+    session: { addWordToSpellCheckerDictionary: vi.fn() }
   }
   const openLink = vi.fn()
   attachContextMenu({ webContents: contents } as unknown as BrowserWindow, openLink)
   return {
+    contents,
     openLink,
     open: (params) => {
       electron.build.mockClear()
@@ -49,12 +56,26 @@ beforeEach(() => {
 })
 
 describe('attachContextMenu', () => {
-  it('campo editável: os papéis do Electron e o separador', () => {
+  it('clicar na sugestão troca a palavra; adicionar grava no dicionário', () => {
+    const { open, contents } = setup()
+    const items = open({
+      isEditable: true,
+      misspelledWord: 'voçe',
+      dictionarySuggestions: ['você']
+    })
+    click(items, 'você')
+    expect(contents.replaceMisspelling).toHaveBeenCalledWith('você')
+    click(items, 'Adicionar ao dicionário')
+    expect(contents.session.addWordToSpellCheckerDictionary).toHaveBeenCalledWith('voçe')
+    expect(electron.popup).toHaveBeenCalledOnce()
+  })
+
+  it('sem sugestões: item desabilitado, sem ação; papéis do Electron continuam', () => {
     const { open } = setup()
-    const items = open({ isEditable: true })
+    const items = open({ isEditable: true, misspelledWord: 'xqzw', dictionarySuggestions: [] })
+    expect(items[0]).toEqual({ label: 'Sem sugestões', enabled: false })
     expect(items).toContainEqual({ type: 'separator' })
     expect(items).toContainEqual({ label: 'Colar', role: 'paste', enabled: true })
-    expect(electron.popup).toHaveBeenCalledOnce()
   })
 
   it('link: copiar vai para a área de transferência, abrir chama openLink', () => {

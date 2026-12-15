@@ -58,6 +58,7 @@ import { fromWindow, parseSourceId } from './window/ipcGuard'
 import { guardNavigation } from './window/navigationGuard'
 import { loadRenderer } from './window/loadRenderer'
 import { attachContextMenu } from './window/contextMenuHost'
+import { setupSpellChecker } from './window/spellChecker'
 import {
   audioLogPath,
   logAudio,
@@ -272,7 +273,7 @@ function createWindow(): void {
     if (isSafeExternalUrl(url)) void shell.openExternal(url)
   }
   guardNavigation(mainWindow.webContents, openOutside)
-  // Botão direito: o Electron não tem menu padrão.
+  // Botão direito (com as sugestões do corretor).
   attachContextMenu(mainWindow, openOutside)
 
   loadRenderer(mainWindow)
@@ -321,6 +322,8 @@ app.whenReady().then(() => {
   setupSessionPermissions(app, session.defaultSession, origins)
   // Vídeo do YouTube no chat: o player precisa saber de que site veio.
   setupYouTubeReferer(session.defaultSession, __CONCORD_SERVER_URLS__)
+  // Corretor em português do Brasil e inglês (issue #795).
+  setupSpellChecker(session.defaultSession, process.platform)
   // Sem a barra "File Edit View Window" padrão do Electron (aparecia no Alt).
   if (process.platform !== 'darwin') Menu.setApplicationMenu(null)
 
