@@ -6,6 +6,7 @@ import { discreto } from './discreto'
 import { espacial } from './espacial'
 import { fliperama } from './fliperama'
 import { marimba } from './marimba'
+import { natal } from './natal'
 import type { ClipLoader, SoundPack } from './types'
 
 export type { ClipLoader, SoundPack } from './types'
@@ -20,8 +21,11 @@ const salinha: SoundPack = {
   sounds: Object.fromEntries(SOUND_EVENTS.map((e) => [e, SOUNDS[e]])) as SoundPack['sounds']
 }
 
-/** Pacotes na ordem da tela. Todos sintetizados aqui: nenhum arquivo de terceiros. */
-export const SOUND_PACKS: SoundPack[] = [salinha, fliperama, marimba, espacial, cristal, bolhas, discreto]
+/**
+ * Pacotes na ordem da tela. Todos sintetizados aqui, menos o Natal, que também
+ * traz clipes gravados (gerados para a Salinha: nenhum arquivo de terceiros).
+ */
+export const SOUND_PACKS: SoundPack[] = [salinha, natal, fliperama, marimba, espacial, cristal, bolhas, discreto]
 
 /** O pacote do id; desconhecido (saiu ou é de uma versão nova) cai no padrão. */
 export function findPack(id: string): SoundPack {
