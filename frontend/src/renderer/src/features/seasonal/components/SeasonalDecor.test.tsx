@@ -1,9 +1,13 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
+
+// O show (trenó e presentes) só desenha quando algo passa; aqui basta saber se foi montado.
+vi.mock('./FestiveShow', () => ({ FestiveShow: () => <i data-festive-show="" /> }))
+
 import { SeasonalDecorView } from './SeasonalDecor'
 
 const render = (props: Partial<Parameters<typeof SeasonalDecorView>[0]> = {}): string =>
-  renderToStaticMarkup(<SeasonalDecorView natal snow paused={false} {...props} />)
+  renderToStaticMarkup(<SeasonalDecorView natal snow show paused={false} {...props} />)
 
 describe('enfeites do tema de Natal', () => {
   it('fora do tema de Natal não desenha nada', () => {
@@ -28,5 +32,12 @@ describe('enfeites do tema de Natal', () => {
   it('com a janela em segundo plano as animações ficam marcadas para parar', () => {
     expect(render({ paused: true }).match(/data-paused="true"/g)).toHaveLength(2)
     expect(render()).not.toContain('data-paused')
+  })
+
+  it('o trenó e os presentes entram com a opção ligada e saem com ela desligada', () => {
+    expect(render()).toContain('data-festive-show')
+    expect(render({ show: false })).not.toContain('data-festive-show')
+    expect(render({ show: false })).toContain('natal-lights')
+    expect(render({ natal: false, show: true })).toBe('')
   })
 })
