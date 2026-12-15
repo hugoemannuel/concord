@@ -2,7 +2,7 @@ import { CustomThemesSection } from '../../../appearance/components/CustomThemes
 import { NatalOptions } from '../../../seasonal/components/NatalOptions'
 import ServerThemeToggle from '../../../serverprofile/components/ServerThemeToggle'
 import { ThemeCard } from '../../../appearance/components/ThemeCard'
-import { THEMES } from '../../lib/themes'
+import { selectableThemes, THEMES } from '../../lib/themes'
 import { useThemeStore } from '../../store/themeStore'
 import { Toggle } from '../Toggle'
 
@@ -14,6 +14,7 @@ export function AppearanceSection(): React.JSX.Element {
   const preference = useThemeStore((s) => s.preference)
   const active = useThemeStore((s) => s.theme)
   const setPreference = useThemeStore((s) => s.setPreference)
+  const natalAvailable = useThemeStore((s) => s.natalAvailable)
   const followSystem = preference === 'system'
   const activeLabel = THEMES.find((t) => t.id === active)?.label ?? ''
 
@@ -38,7 +39,7 @@ export function AppearanceSection(): React.JSX.Element {
           A cor muda na hora. A escolha vale só neste computador; os temas que você cria ficam na sua conta.
         </p>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
-          {THEMES.map((theme) => (
+          {selectableThemes(natalAvailable).map((theme) => (
             <ThemeCard
               key={theme.id}
               themeKey={theme.id}

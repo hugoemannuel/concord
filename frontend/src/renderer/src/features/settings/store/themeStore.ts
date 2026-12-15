@@ -4,9 +4,11 @@ import { schemeOf } from '../../appearance/lib/palette'
 import { useCustomThemesStore } from '../../appearance/store/customThemesStore'
 import {
   NATAL_STORAGE_KEY,
+  msUntilSeasonEnd,
   NATAL_THEME_ID,
   natalLayerOn,
   natalSeasonOpen,
+  readNatalPrefs,
   writeNatalPrefs
 } from '../../seasonal/lib/natalSeason'
 import {
@@ -107,10 +109,12 @@ interface ThemeView {
   theme: AppliedTheme
   /** O Natal está ligado pela temporada, por cima da escolha salva. */
   seasonal: boolean
+  /** Estamos na temporada: o Natal aparece na lista de temas. */
+  natalAvailable: boolean
 }
 
 interface ThemeState extends ThemeView {
-  /** A pessoa escolheu um tema: grava a escolha e desliga a camada de Natal (ver choseSeasonalNatal). */
+  /** A pessoa escolheu um tema: grava a escolha e desliga a camada de Natal (ver choseNatal). */
   setPreference: (pref: ThemePreference) => void
 }
 
@@ -128,40 +132,52 @@ function wantsMoreContrast(): boolean {
 }
 
 /**
- * A camada de Natal cabe por cima da escolha salva? Não entra sozinha para quem
+ * A camada de Natal entra sozinha por cima da escolha salva? Não para quem
  * precisa de contraste alto (o tema "Alto contraste" ou o pedido ao sistema): o
- * Natal é translúcido sobre uma arte. E quem já escolheu "Natal" não tem tema
- * por baixo para o qual voltar.
+ * Natal é translúcido sobre uma arte. Essas pessoas ainda podem escolher
+ * "Natal" na Aparência (NatalPrefs.chosen).
  */
 function layerFits(): boolean {
-  return saved !== 'high-contrast' && saved !== NATAL_THEME_ID && !wantsMoreContrast()
-}
-
-function currentView(): ThemeView {
-  if (natalLayerOn() && layerFits()) {
-    return { preference: NATAL_THEME_ID, theme: NATAL_THEME_ID, seasonal: true }
-  }
-  return { preference: saved, theme: resolve(saved), seasonal: false }
+  return saved !== 'high-contrast' && !wantsMoreContrast()
 }
 
 /**
- * Na temporada, escolher "Natal" religa a camada em vez de trocar a escolha
- * salva: o tema de antes continua guardado e o Natal sai sozinho em janeiro,
- * mesmo para quem tinha desabilitado e mudou de ideia.
+ * A escolha salva que vale. "natal" só pode estar gravado por uma versão
+ * antiga do app (hoje escolher Natal liga a camada); na temporada vale como
+ * está, depois dela cai no tema padrão (ou no Alto contraste, para quem pede
+ * mais contraste ao sistema: naquela versão era quem tinha o Natal gravado).
  */
-function choseSeasonalNatal(pref: ThemePreference): boolean {
-  return pref === NATAL_THEME_ID && natalSeasonOpen() && layerFits()
+function savedChoice(open: boolean): ThemePreference {
+  if (saved !== NATAL_THEME_ID || open) return saved
+  return wantsMoreContrast() ? 'high-contrast' : DEFAULT_THEME
+}
+
+function currentView(): ThemeView {
+  const natalAvailable = natalSeasonOpen()
+  const choice = savedChoice(natalAvailable)
+  const layer = natalLayerOn() && choice !== NATAL_THEME_ID && (readNatalPrefs().chosen || layerFits())
+  if (layer) return { preference: NATAL_THEME_ID, theme: NATAL_THEME_ID, seasonal: true, natalAvailable }
+  return { preference: choice, theme: resolve(choice), seasonal: false, natalAvailable }
+}
+
+/**
+ * Escolher "Natal" liga a camada em vez de trocar a escolha salva: o tema de
+ * antes continua guardado e o Natal sai sozinho no fim da temporada. Fora da
+ * temporada não há o que ligar.
+ */
+function choseNatal(): void {
+  if (natalSeasonOpen()) writeNatalPrefs({ layer: true, chosen: true })
 }
 
 export const useThemeStore = create<ThemeState>()(() => ({
   ...currentView(),
   setPreference: (pref) => {
-    if (choseSeasonalNatal(pref)) {
-      writeNatalPrefs({ layer: true })
+    if (pref === NATAL_THEME_ID) {
+      choseNatal()
     } else {
       savePreference(pref)
       saved = pref
-      if (natalLayerOn()) writeNatalPrefs({ layer: false })
+      if (natalLayerOn()) writeNatalPrefs({ layer: false, chosen: false })
     }
     sync()
   }
@@ -184,7 +200,7 @@ export function refreshTheme(): void {
 
 /** Desliga a camada de Natal: volta a valer a escolha salva, do jeito que estava. */
 export function dismissSeasonalTheme(): void {
-  writeNatalPrefs({ layer: false })
+  writeNatalPrefs({ layer: false, chosen: false })
   sync()
 }
 
@@ -223,6 +239,23 @@ export function startThemeSync({ titleBar = true }: { titleBar?: boolean } = {})
     if (e.key === THEME_STORAGE_KEY) saved = parseThemePreference(e.newValue)
     if (e.key === THEME_STORAGE_KEY || e.key === NATAL_STORAGE_KEY) sync()
   })
-  // A temporada pode acabar com o app aberto: confere quando a janela volta.
+  // A temporada pode acabar com o app aberto: confere quando a janela volta e
+  // na própria virada (quem deixa o app em foco a noite toda).
   window.addEventListener('focus', () => sync())
+  scheduleSeasonEnd()
+}
+
+/** O setTimeout não aceita mais que ~24 dias: espera em pedaços. */
+const MAX_TIMEOUT_MS = 2 ** 31 - 1
+
+function scheduleSeasonEnd(): void {
+  const left = msUntilSeasonEnd()
+  if (left === null) return
+  setTimeout(
+    () => {
+      sync()
+      scheduleSeasonEnd()
+    },
+    Math.min(left + 1000, MAX_TIMEOUT_MS)
+  )
 }

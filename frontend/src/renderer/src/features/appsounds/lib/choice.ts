@@ -1,6 +1,6 @@
 import type { Note } from '../../call/lib/sounds'
 import { isSoundEvent, type SoundEvent } from './events'
-import { DEFAULT_PACK_ID, packClip, packClipKey, packSound, type ClipLoader } from './packs'
+import { DEFAULT_PACK_ID, listedPacks, packClip, packClipKey, packSound, type ClipLoader } from './packs'
 
 // O que tocar em cada evento, a partir do que a pessoa escolheu: o pacote vale
 // para todos, o ajuste por evento vence o pacote, e o volume vale para tudo.
@@ -45,6 +45,17 @@ function packResolved(packId: string, event: SoundEvent, gain: number): Resolved
   return { kind: 'clip', key: packClipKey(packId, event), load, gain, fallback: notes }
 }
 
+/**
+ * O ajuste do evento que vale. Um pacote que não está (mais) na lista (o Natal
+ * depois da temporada, ou um de uma versão mais nova) conta como "segue o
+ * pacote": a pessoa ouve o pacote que escolheu, e o seletor mostra isso.
+ */
+function eventChoice(event: SoundEvent, settings: AppSoundSettings): EventChoice | undefined {
+  const choice = settings.events[event]
+  if (choice === undefined || choice === 'custom' || choice === 'off') return choice
+  return listedPacks().some((p) => p.id === choice) ? choice : undefined
+}
+
 export function resolveSound(
   event: SoundEvent,
   settings: AppSoundSettings,
@@ -52,7 +63,7 @@ export function resolveSound(
   apiBase: string
 ): ResolvedSound {
   const gain = settings.volume / 100
-  const choice = settings.events[event] ?? settings.pack
+  const choice = eventChoice(event, settings) ?? settings.pack
   if (gain <= 0 || choice === 'off') return { kind: 'off' }
   if (choice !== 'custom') return packResolved(choice, event, gain)
   const fallback = packSound(settings.pack, event)
@@ -70,7 +81,7 @@ export function hasOwnChoice(event: SoundEvent, settings: AppSoundSettings): boo
 
 /** Valor do seletor do evento: 'pack' = segue o pacote escolhido. */
 export function choiceFor(event: SoundEvent, settings: AppSoundSettings): EventChoice {
-  return settings.events[event] ?? 'pack'
+  return eventChoice(event, settings) ?? 'pack'
 }
 
 /** As escolhas com o evento trocado ('pack' tira o ajuste). */

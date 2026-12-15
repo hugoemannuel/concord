@@ -3,7 +3,7 @@ import { playClip } from '../lib/clipPlayer'
 import { previewPack } from '../lib/packPreview'
 import IconButton from '../../../shared/ui/IconButton'
 import { PlayIcon } from '../../../shared/ui/icons'
-import { SOUND_PACKS, type SoundPack } from '../lib/packs'
+import { listedPacks, type SoundPack } from '../lib/packs'
 
 /** Cartões dos pacotes (um grupo de rádio): escolher vale para todos os eventos. */
 function SoundPackPicker({
@@ -20,7 +20,7 @@ function SoundPackPicker({
     <fieldset>
       <legend className="mb-2 text-ds-md font-medium text-strong">Pacote de sons</legend>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        {SOUND_PACKS.map((pack) => {
+        {listedPacks().map((pack) => {
           const selected = pack.id === value
           return (
             <div

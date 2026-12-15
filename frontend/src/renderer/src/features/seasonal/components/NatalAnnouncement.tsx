@@ -35,7 +35,7 @@ export function NatalAnnouncementContent({ titleId, onKeep, onDisable }: Content
         </p>
         <p className="text-ds-sm text-secondary">
           O tema que você usava continua guardado. Se desabilitar, você volta na hora para ele, do jeito que estava. O
-          tema natalino fica até 6 de janeiro e depois sai sozinho.
+          tema natalino fica até 5 de janeiro e depois sai sozinho.
         </p>
         <p className="text-ds-xs text-muted">Configurações › Aparência</p>
       </div>
