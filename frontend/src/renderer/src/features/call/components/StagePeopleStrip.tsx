@@ -1,6 +1,6 @@
 import type { CallPerson } from '../lib/callParticipants'
 import type { ScreenEntry } from '../lib/screenWatch'
-import { stripPeople } from '../lib/stagePeople'
+import { showMeInStrip, stripPeopleFrames } from '../lib/personFrames'
 import { useCallStore } from '../store/callStore'
 import { useParticipantStripStore } from '../store/participantStripStore'
 import type { CallUserInfo } from '../store/callStore'
@@ -9,8 +9,8 @@ import UnwatchedLiveChip from './UnwatchedLiveChip'
 
 /**
  * Faixa de pessoas embaixo de uma transmissão ou vídeo em destaque: as outras
- * telas, eu e quem não está transmitindo (sem vídeo, só se "Sem vídeo" estiver
- * ligado). `exceptId` é quem já está em cima.
+ * telas e as câmeras (a de quem está em cima também, issue #796); com "Sem
+ * vídeo" ligado, eu e quem não está transmitindo. `exceptId` é quem já está em cima.
  */
 function StagePeopleStrip({
   screens,
@@ -32,9 +32,12 @@ function StagePeopleStrip({
   const videoStreams = useCallStore((s) => s.videoStreams)
   // "Sem vídeo" desligado: só as lives e quem está com câmera.
   const showNonVideo = useParticipantStripStore((s) => s.showNonVideo)
-  const others = stripPeople(people, availableScreens, exceptId).filter(
-    (p) => showNonVideo || videoStreams[p.id]
-  )
+  const others = stripPeopleFrames(people, { availableScreens, videoStreams, showNonVideo, exceptId })
+  const showMe = showMeInStrip({
+    hasCamera: !!localCameraStream,
+    showNonVideo,
+    hasLive: screens.some((entry) => entry.local)
+  })
 
   return (
     <div className="flex shrink-0 flex-wrap items-center justify-center gap-3">
@@ -47,17 +50,11 @@ function StagePeopleStrip({
             <UnwatchedLiveChip key={entry.userId} entry={entry} user={nameOf(entry.userId)} />
           )
         )}
-      {(showNonVideo || localCameraStream) && (
+      {showMe && (
         <MeTile info={meInfo} speaking={speaking} size="md" video={localCameraStream} />
       )}
-      {others.map((p) => (
-        <PersonTile
-          key={p.id}
-          user={p}
-          speaking={speaking}
-          size="md"
-          video={videoStreams[p.id] ?? null}
-        />
+      {others.map(({ person, video }) => (
+        <PersonTile key={person.id} user={person} speaking={speaking} size="md" video={video} />
       ))}
     </div>
   )
