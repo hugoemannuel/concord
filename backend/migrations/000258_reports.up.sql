@@ -1,4 +1,4 @@
--- Denúncias de mensagens e perfis (#792, ADR 0097): guarda o snapshot
+-- Denúncias de mensagens e perfis (#792, ADR 0102): guarda o snapshot
 -- imutável da evidência no momento da denúncia e roteia para os admins do
 -- servidor ou diretamente para a equipe da Salinha.
 CREATE TABLE reports (

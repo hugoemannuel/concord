@@ -1,5 +1,5 @@
 // Package report implementa denúncias de mensagens e perfis com snapshot
-// imutável da evidência (issue #792, ADR 0097).
+// imutável da evidência (issue #792, ADR 0102).
 package report
 
 import (

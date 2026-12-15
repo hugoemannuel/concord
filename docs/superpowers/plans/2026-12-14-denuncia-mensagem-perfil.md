@@ -4,18 +4,18 @@
 
 **Goal:** permitir que qualquer conta verificada denuncie mensagens (escolhendo entre os administradores do servidor ou os administradores da Salinha) e perfis (avatar/banner explícito ou gore, links suspeitos, informações inapropriadas), com fila de análise dedicada para administradores de servidor e para a equipe da Salinha (desktop/web e Android).
 
-**Architecture:** domínio novo `backend/internal/report` (ADR 0097) com snapshot imutável da evidência em JSONB, roteamento dual (`server` | `salinha`) e interfaces pequenas para leitura de mensagem, canal, conversa, usuário, perfil de servidor, permissões, auditoria e publicação no Hub WebSocket. Desktop/web em `frontend/src/renderer/src/features/reports/`, Android em `mobile/src/features/reports/` (cópia adaptada da lógica pura e da fila do servidor).
+**Architecture:** domínio novo `backend/internal/report` (ADR 0102) com snapshot imutável da evidência em JSONB, roteamento dual (`server` | `salinha`) e interfaces pequenas para leitura de mensagem, canal, conversa, usuário, perfil de servidor, permissões, auditoria e publicação no Hub WebSocket. Desktop/web em `frontend/src/renderer/src/features/reports/`, Android em `mobile/src/features/reports/` (cópia adaptada da lógica pura e da fila do servidor).
 
 **Tech Stack:** Go 1.26 (Gin, pgx), PostgreSQL, React + Zustand + Tailwind v4 (Vitest + Testing Library), Expo/React Native (Jest).
 
 **Spec:** `docs/superpowers/specs/2026-12-14-denuncia-mensagem-perfil-design.md`
 
-**ADR:** `docs/adr/0097-denuncias-com-snapshot-de-evidencia.md`
+**ADR:** `docs/adr/0102-denuncias-com-snapshot-de-evidencia.md`
 
 ## Global Constraints
 
 - **Branches:** PR 1 em `feat/denuncia-mensagem-perfil` (criada a partir de `upstream/develop`). PR 2 em `feat/denuncia-mensagem-perfil-app` (criada em cima da branch do PR 1).
-- **Migration:** `000249_reports.{up,down}.sql` (sempre conferir duplicados com `node scripts/check-migrations.mjs`).
+- **Migration:** `000258_reports.{up,down}.sql` (sempre conferir duplicados com `node scripts/check-migrations.mjs`).
 - **Segurança e limites:**
   - `requireVerified` no `POST /api/reports`.
   - Rate limit: `10` denúncias por hora por pessoa (`ratelimit.ByUser`).
@@ -72,10 +72,10 @@
 
 ## PR 1: Backend + Desktop/Web
 
-### Task 1: Baseline de CRAP + Migration `000249_reports` + modelo, validação e repositório
+### Task 1: Baseline de CRAP + Migration `000258_reports` + modelo, validação e repositório
 
 **Files:**
-- Create: `backend/migrations/000249_reports.up.sql`, `backend/migrations/000249_reports.down.sql`
+- Create: `backend/migrations/000258_reports.up.sql`, `backend/migrations/000258_reports.down.sql`
 - Create: `backend/internal/report/model.go`, `backend/internal/report/validation.go`, `backend/internal/report/validation_test.go`, `backend/internal/report/repository.go`, `backend/internal/report/repository_db_test.go`
 
 **Interfaces:**
@@ -109,7 +109,7 @@
   `node scripts/crap.mjs --files backend/cmd/wire.go backend/internal/audit/model.go frontend/src/renderer/src/features/chat/lib/messageMenu.ts frontend/src/renderer/src/features/chat/lib/messageItem.ts frontend/src/renderer/src/features/chat/components/MessageActionsBar.tsx frontend/src/renderer/src/features/chat/components/MessageItem.tsx frontend/src/renderer/src/features/profile/components/UserProfileCard.tsx frontend/src/renderer/src/features/profile/components/UserContextMenu.tsx frontend/src/renderer/src/features/servers/lib/serverSettingsNav.ts frontend/src/renderer/src/features/servers/components/ServerSettingsScreen.tsx frontend/src/renderer/src/features/improvements/pages/ImprovementsHub.tsx`
 - [ ] Step 2: Escreva `validation_test.go` (categorias válidas por `target_type`, `other` exige `details`, teto de 500 chars) e `repository_db_test.go` (Create duplicado → `ErrAlreadyReported`; mesmo alvo em destinos distintos → OK; Resolve atômico duas vezes → segundo retorna `ErrAlreadyResolved`; contagens de abertas; `ON DELETE SET NULL` ao apagar mensagem/canal/servidor).
 - [ ] Step 3: Rode `go test ./internal/report` → FAIL (pacote ainda não existe).
-- [ ] Step 4: Crie a migration `000249_reports.{up,down}.sql`, `model.go`, `validation.go` e `repository.go`.
+- [ ] Step 4: Crie a migration `000258_reports.{up,down}.sql`, `model.go`, `validation.go` e `repository.go`.
 - [ ] Step 5: Rode `node scripts/check-migrations.mjs` e `go test ./internal/report` → PASS (incluindo DB tests se `TEST_DATABASE_URL` estiver configurada).
 - [ ] Step 6: Commit `feat(denuncias): tabela e repositorio de denuncias`.
 

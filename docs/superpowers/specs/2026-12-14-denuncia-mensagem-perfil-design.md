@@ -50,7 +50,7 @@ Proposta da comunidade (liz, 5x0): duas ferramentas de segurança para a Salinha
 
 ## Arquitetura
 
-Segue o padrão do repo com **ADR 0097** ([docs/adr/0097-denuncias-com-snapshot-de-evidencia.md](../../adr/0097-denuncias-com-snapshot-de-evidencia.md)), justificando o snapshot imutável em JSONB e o roteamento dual:
+Segue o padrão do repo com **ADR 0102** ([docs/adr/0102-denuncias-com-snapshot-de-evidencia.md](../../adr/0102-denuncias-com-snapshot-de-evidencia.md)), justificando o snapshot imutável em JSONB e o roteamento dual:
 
 - **Backend:** domínio novo `backend/internal/report` (`model`, `validation`, `snapshot`, `repository`, `service`, `handler`, `routes`), ligado em `backend/cmd/wire_reports.go`. Consome outros domínios via interfaces pequenas (`MessageLookup`, `ChannelLookup`, `ConversationLookup`, `UserLookup`, `MemberProfileLookup`, `PermissionChecker`, `AuditRecorder`, `Publisher`).
 - **Desktop/Web:** `frontend/src/renderer/src/features/reports/` (sem engordar `chatStore`, `serverStore`, `UserProfileCard.tsx` ou `UserContextMenu.tsx`). Entradas no menu `Mais` da mensagem (`MessageActionsBar`), no cartão de perfil (`UserProfileCard`, inclusive para usuários sem vínculo) e no menu de contexto de usuário (`UserContextMenu`). Filas em `ServerSettingsScreen` (seção `Denúncias`) e `ImprovementsHub` (`/melhorias/denuncias`).
