@@ -24,6 +24,15 @@ function brokenStorage(): Storage {
 const load = (): Promise<typeof import('./natalSeason')> => import('./natalSeason')
 const at = (date: Date) => () => date
 const NATAL = new Date(2026, 11, 20, 15)
+/** As preferências de quem nunca mexeu em nada, com o que o teste mudar por cima. */
+const prefs = (over: Record<string, boolean> = {}): Record<string, boolean> => ({
+  layer: true,
+  chosen: false,
+  snow: true,
+  sounds: true,
+  fun: true,
+  ...over
+})
 
 beforeEach(() => {
   vi.resetModules()
@@ -31,12 +40,12 @@ beforeEach(() => {
 })
 
 describe('temporada de Natal 2026', () => {
-  it('vai de 1º de dezembro de 2026 a 6 de janeiro de 2027, na data do aparelho', async () => {
+  it('vai de 1º de dezembro de 2026 a 5 de janeiro de 2027, na data do aparelho', async () => {
     const { inNatalSeason } = await load()
     expect(inNatalSeason(new Date(2026, 10, 30, 23, 59))).toBe(false)
     expect(inNatalSeason(new Date(2026, 11, 1))).toBe(true)
-    expect(inNatalSeason(new Date(2027, 0, 6, 23, 59))).toBe(true)
-    expect(inNatalSeason(new Date(2027, 0, 7))).toBe(false)
+    expect(inNatalSeason(new Date(2027, 0, 5, 23, 59))).toBe(true)
+    expect(inNatalSeason(new Date(2027, 0, 6))).toBe(false)
   })
 
   it('não volta sozinha no ano seguinte', async () => {
@@ -51,36 +60,30 @@ describe('preferências do Natal', () => {
     for (const raw of [null, undefined, '', 'lixo', '[]', '42', 'null']) {
       expect(parseNatalPrefs(raw), String(raw)).toEqual(DEFAULT_NATAL_PREFS)
     }
-    expect(DEFAULT_NATAL_PREFS).toEqual({ layer: true, snow: true, sounds: true })
+    expect(DEFAULT_NATAL_PREFS).toEqual(prefs())
   })
 
   it('lê só o que veio como booleano', async () => {
     const { parseNatalPrefs } = await load()
-    expect(parseNatalPrefs('{"layer":false}')).toEqual({ layer: false, snow: true, sounds: true })
-    expect(parseNatalPrefs('{"layer":"não","snow":0,"sounds":false}')).toEqual({
-      layer: true,
-      snow: true,
-      sounds: false
-    })
+    expect(parseNatalPrefs('{"layer":false}')).toEqual(prefs({ layer: false }))
+    expect(parseNatalPrefs('{"layer":"não","snow":0,"sounds":false,"fun":false,"chosen":true}')).toEqual(
+      prefs({ sounds: false, fun: false, chosen: true })
+    )
   })
 
   it('gravar junta com o que já estava salvo', async () => {
     const { writeNatalPrefs, readNatalPrefs, NATAL_STORAGE_KEY } = await load()
     writeNatalPrefs({ snow: false })
-    expect(writeNatalPrefs({ sounds: false })).toEqual({ layer: true, snow: false, sounds: false })
-    expect(readNatalPrefs()).toEqual({ layer: true, snow: false, sounds: false })
-    expect(JSON.parse(localStorage.getItem(NATAL_STORAGE_KEY)!)).toEqual({
-      layer: true,
-      snow: false,
-      sounds: false
-    })
+    expect(writeNatalPrefs({ sounds: false })).toEqual(prefs({ snow: false, sounds: false }))
+    expect(readNatalPrefs()).toEqual(prefs({ snow: false, sounds: false }))
+    expect(JSON.parse(localStorage.getItem(NATAL_STORAGE_KEY)!)).toEqual(prefs({ snow: false, sounds: false }))
   })
 
   it('com o armazenamento bloqueado vale o padrão, e o que a pessoa desligou vale até fechar o app', async () => {
     globalThis.localStorage = brokenStorage()
     const { readNatalPrefs, writeNatalPrefs, natalLayerOn, setSeasonClock } = await load()
     setSeasonClock(at(NATAL))
-    expect(readNatalPrefs()).toEqual({ layer: true, snow: true, sounds: true })
+    expect(readNatalPrefs()).toEqual(prefs())
     expect(natalLayerOn()).toBe(true)
     writeNatalPrefs({ layer: false })
     expect(readNatalPrefs().layer).toBe(false)
@@ -101,7 +104,7 @@ describe('armazenamento que lê mas não grava (cota cheia)', () => {
     setSeasonClock(at(NATAL))
     expect(natalLayerOn()).toBe(true)
     writeNatalPrefs({ layer: false })
-    expect(readNatalPrefs()).toEqual({ layer: false, snow: true, sounds: true })
+    expect(readNatalPrefs()).toEqual(prefs({ layer: false }))
     expect(natalLayerOn()).toBe(false)
   })
 
@@ -119,8 +122,8 @@ describe('armazenamento que lê mas não grava (cota cheia)', () => {
     writeNatalPrefs({ snow: false })
     full = false
     writeNatalPrefs({ sounds: false })
-    expect(readNatalPrefs()).toEqual({ layer: true, snow: false, sounds: false })
-    expect(JSON.parse(storage.getItem('salinha.natal.2026')!)).toEqual({ layer: true, snow: false, sounds: false })
+    expect(readNatalPrefs()).toEqual(prefs({ snow: false, sounds: false }))
+    expect(JSON.parse(storage.getItem('salinha.natal.2026')!)).toEqual(prefs({ snow: false, sounds: false }))
   })
 })
 
@@ -150,9 +153,9 @@ describe('camada ligada', () => {
     expect(natalLayerOn()).toBe(false)
   })
 
-  it('some sozinha depois de 6 de janeiro', async () => {
+  it('some sozinha depois de 5 de janeiro', async () => {
     const { natalLayerOn, setSeasonClock } = await load()
-    setSeasonClock(at(new Date(2027, 0, 7)))
+    setSeasonClock(at(new Date(2027, 0, 6)))
     expect(natalLayerOn()).toBe(false)
   })
 

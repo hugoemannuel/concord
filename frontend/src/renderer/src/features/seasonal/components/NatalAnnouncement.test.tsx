@@ -13,7 +13,7 @@ describe('modal de novidade do tema de Natal', () => {
       'Ligamos o tema de Natal para todo mundo: fundo de inverno, neve, pisca-pisca e sons natalinos.'
     )
     expect(html).toContain(
-      'O tema que você usava continua guardado. Se desabilitar, você volta na hora para ele, do jeito que estava. O tema natalino fica até 6 de janeiro e depois sai sozinho.'
+      'O tema que você usava continua guardado. Se desabilitar, você volta na hora para ele, do jeito que estava. O tema natalino fica até 5 de janeiro e depois sai sozinho.'
     )
     expect(html).toContain('Configurações › Aparência')
     expect(html.match(/<button\b/g)).toHaveLength(2)

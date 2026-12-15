@@ -8,20 +8,31 @@ export const NATAL_THEME_ID = 'natal'
 /** Uma chave por edição: o "desabilitar" de 2026 não vale para outro ano. */
 export const NATAL_STORAGE_KEY = 'salinha.natal.2026'
 
-/** De 1º de dezembro a 6 de janeiro (Dia de Reis), na data do aparelho. */
+/**
+ * De 1º de dezembro a 5 de janeiro, na data do aparelho. Depois disso nada do
+ * Natal pode ser ligado: o tema e o pacote de sons saem das listas.
+ */
 const SEASON_START = new Date(2026, 11, 1)
-const SEASON_END = new Date(2027, 0, 7)
+const SEASON_END = new Date(2027, 0, 6)
 
 export interface NatalPrefs {
-  /** A ativação automática: false = a pessoa voltou para o tema dela. */
+  /** O Natal por cima do tema da pessoa: false = ela voltou para o tema dela. */
   layer: boolean
+  /**
+   * A pessoa escolheu "Natal" na Aparência: a camada vale mesmo para quem não a
+   * recebe sozinho (Alto contraste). Continua sendo camada: o tema de antes
+   * fica guardado e o Natal sai no fim da temporada.
+   */
+  chosen: boolean
   /** Neve caindo por cima do app. */
   snow: boolean
   /** Sons natalinos no lugar do pacote padrão. */
   sounds: boolean
+  /** O trenó do Papai Noel passando e os presentes caindo, de vez em quando. */
+  fun: boolean
 }
 
-export const DEFAULT_NATAL_PREFS: NatalPrefs = { layer: true, snow: true, sounds: true }
+export const DEFAULT_NATAL_PREFS: NatalPrefs = { layer: true, chosen: false, snow: true, sounds: true, fun: true }
 
 const PREF_KEYS = Object.keys(DEFAULT_NATAL_PREFS) as (keyof NatalPrefs)[]
 

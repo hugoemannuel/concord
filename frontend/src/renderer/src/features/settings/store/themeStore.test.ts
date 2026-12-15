@@ -269,19 +269,46 @@ describe('themeStore com a camada de Natal', () => {
     expect(localStorage.getItem('concord:theme')).toBe('custom-red1')
     expect(JSON.parse(localStorage.getItem(NATAL_KEY)!).layer).toBe(true)
     // E continua saindo sozinho em janeiro, como o modal promete.
-    today = new Date(2027, 0, 7)
+    today = new Date(2027, 0, 6)
     focusListener?.()
     expect(useThemeStore.getState()).toMatchObject({ theme: 'custom-red1', preference: 'custom-red1', seasonal: false })
   })
 
-  it('fora da temporada, escolher Natal é uma escolha normal e fica', async () => {
+  it('fora da temporada não dá para escolher Natal: a escolha salva fica como estava', async () => {
     localStorage.setItem('concord:theme', 'midnight')
     const { startThemeSync, useThemeStore } = await loadInSeason()
     today = new Date(2027, 1, 10)
     startThemeSync()
+    expect(useThemeStore.getState().natalAvailable).toBe(false)
     useThemeStore.getState().setPreference('natal')
-    expect(localStorage.getItem('concord:theme')).toBe('natal')
-    expect(useThemeStore.getState()).toMatchObject({ theme: 'natal', preference: 'natal', seasonal: false })
+    expect(localStorage.getItem('concord:theme')).toBe('midnight')
+    expect(useThemeStore.getState()).toMatchObject({ theme: 'midnight', preference: 'midnight', seasonal: false })
+  })
+
+  it('"Natal" gravado como escolha numa versão antiga: depois da temporada vale o tema padrão', async () => {
+    localStorage.setItem('concord:theme', 'natal')
+    const { startThemeSync, useThemeStore } = await loadInSeason()
+    today = new Date(2027, 0, 6)
+    startThemeSync()
+    expect(useThemeStore.getState()).toMatchObject({
+      theme: 'discord-dark',
+      preference: 'discord-dark',
+      seasonal: false,
+      natalAvailable: false
+    })
+    expect(root.dataset.theme).toBe('discord-dark')
+  })
+
+  it('na temporada o Natal está na lista; em 6 de janeiro sai', async () => {
+    const { startThemeSync, useThemeStore } = await loadInSeason()
+    startThemeSync()
+    expect(useThemeStore.getState().natalAvailable).toBe(true)
+    today = new Date(2027, 0, 5, 23, 59)
+    focusListener?.()
+    expect(useThemeStore.getState()).toMatchObject({ theme: 'natal', natalAvailable: true })
+    today = new Date(2027, 0, 6)
+    focusListener?.()
+    expect(useThemeStore.getState()).toMatchObject({ theme: 'discord-dark', natalAvailable: false, seasonal: false })
   })
 
   it('quem escolheu Alto contraste não recebe o Natal sozinho', async () => {
@@ -304,13 +331,20 @@ describe('themeStore com a camada de Natal', () => {
     expect(useThemeStore.getState()).toMatchObject({ theme: 'midnight', seasonal: false })
   })
 
-  it('no Alto contraste, escolher Natal à mão é uma escolha normal (a camada não entra por cima dele)', async () => {
+  it('no Alto contraste, escolher Natal à mão liga o Natal sem trocar a escolha salva, e ele sai sozinho', async () => {
     localStorage.setItem('concord:theme', 'high-contrast')
-    const { startThemeSync, useThemeStore } = await loadInSeason()
+    const { startThemeSync, useThemeStore, dismissSeasonalTheme } = await loadInSeason()
     startThemeSync()
     useThemeStore.getState().setPreference('natal')
-    expect(localStorage.getItem('concord:theme')).toBe('natal')
-    expect(useThemeStore.getState()).toMatchObject({ theme: 'natal', preference: 'natal', seasonal: false })
+    expect(localStorage.getItem('concord:theme')).toBe('high-contrast')
+    expect(useThemeStore.getState()).toMatchObject({ theme: 'natal', preference: 'natal', seasonal: true })
+    // "Voltar para o meu tema" devolve o Alto contraste e não religa sozinho depois.
+    dismissSeasonalTheme()
+    expect(useThemeStore.getState()).toMatchObject({ theme: 'high-contrast', seasonal: false })
+    useThemeStore.getState().setPreference('natal')
+    today = new Date(2027, 0, 6)
+    focusListener?.()
+    expect(useThemeStore.getState()).toMatchObject({ theme: 'high-contrast', preference: 'high-contrast' })
   })
 
   it('tema próprio que ainda não carregou: cai no padrão e volta quando a lista chega', async () => {
@@ -360,7 +394,7 @@ describe('themeStore com a camada de Natal', () => {
     const { startThemeSync, useThemeStore } = await loadInSeason()
     startThemeSync()
     expect(root.dataset.theme).toBe('natal')
-    today = new Date(2027, 0, 7, 9)
+    today = new Date(2027, 0, 6, 9)
     focusListener?.()
     expect(useThemeStore.getState()).toMatchObject({ theme: 'midnight', preference: 'midnight', seasonal: false })
     expect(root.dataset.theme).toBe('midnight')
