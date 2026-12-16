@@ -6,7 +6,7 @@ import { ImprovementsHubView } from './ImprovementsHub'
 const render = (over: Partial<Parameters<typeof ImprovementsHubView>[0]> = {}): string =>
   renderToStaticMarkup(
     <MemoryRouter>
-      <ImprovementsHubView proposalsStat={null} rankStat={null} canSendAvisos={false} {...over} />
+      <ImprovementsHubView proposalsStat={null} rankStat={null} {...over} />
     </MemoryRouter>
   )
 
@@ -30,24 +30,11 @@ describe('ImprovementsHubView', () => {
     expect(html).toContain('3 servidores')
   })
 
-  it('o time tech ganha o card de avisos', () => {
-    expect(render()).not.toContain('href="/melhorias/avisos"')
-    expect(render({ canSendAvisos: true })).toContain('href="/melhorias/avisos"')
-  })
-
-  it('o time tech ganha o card do painel do time', () => {
-    expect(render()).not.toContain('href="/admin"')
-    const html = render({ canSendAvisos: true })
-    expect(html).toContain('href="/admin"')
-    expect(html).toContain('Painel do time')
-    expect(html).toContain('Números, contas, servidores e auditoria. Só o time vê este card.')
-  })
-
-  it('o time tech ganha o card de denúncias com a contagem em aberto', () => {
-    expect(render()).not.toContain('href="/melhorias/denuncias"')
-    const html = render({ canManageReports: true, reportsStat: '2 em aberto' })
-    expect(html).toContain('href="/melhorias/denuncias"')
-    expect(html).toContain('2 em aberto')
+  it('as ferramentas do time não ficam aqui (têm a própria área no trilho)', () => {
+    const html = render()
+    for (const href of ['/admin', '/melhorias/avisos', '/melhorias/denuncias', '/time']) {
+      expect(html).not.toContain(`href="${href}`)
+    }
   })
 
   it('mostra os dados ao vivo quando existem', () => {

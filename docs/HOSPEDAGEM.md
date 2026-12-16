@@ -1146,7 +1146,7 @@ Para o recado que precisa de notificação e que a pessoa vai querer achar depoi
 (endereços, instruções): o Salinha Bot manda o texto na DM de cada conta, em
 tempo real e com push, como os outros avisos dele
 ([ADR 0096](adr/0096-comunicado-pela-dm-do-salinha-bot.md)). O cartão em
-destaque dentro do app são os avisos (Melhorias → Avisos, ADR 0093); os dois
+destaque dentro do app são os avisos (Área do time → Painel do time → Avisos, ADR 0093); os dois
 podem ir juntos.
 
 **Caminho principal: o painel do time** (`/admin`, aba Comunicados,
@@ -1240,8 +1240,10 @@ e reinicie o backend.
 
 ## Painel do time (`/admin`)
 
-O dia a dia do time fica no app, em `/admin` (atalho "Painel do time" no hub de
-Melhorias, só para quem está em `TECH_TEAM_USER_IDS`; [ADR 0097](adr/0097-painel-do-time-em-admin.md)).
+O dia a dia do time fica no app, em `/admin` (card "Painel do time" na **Área do
+time**, o botão da chave inglesa no trilho, abaixo de Melhorias, que também tem as
+Denúncias e a Observabilidade; só para quem está em `TECH_TEAM_USER_IDS`;
+[ADR 0097](adr/0097-painel-do-time-em-admin.md)).
 Quem não está na lista recebe 404 em todo `/api/admin/...` e não vê link nenhum.
 Abas:
 

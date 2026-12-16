@@ -1,6 +1,8 @@
 // Endereço do painel: /observabilidade/<aba>?dias=<período>. A aba e o período
 // ficam na URL para dar para mandar o link de uma aba.
 
+export const PANEL_PATH = '/observabilidade'
+
 /** Os períodos do seletor, em dias. */
 export const PERIODS = [1, 3, 7, 14]
 export const DEFAULT_DAYS = 7
@@ -12,7 +14,7 @@ export function daysFromParam(raw: string | null): number {
 }
 
 export function tabPath(id: string, days: number): string {
-  return `/observabilidade/${id}?dias=${days}`
+  return `${PANEL_PATH}/${id}?dias=${days}`
 }
 
 export function findTab<T extends { id: string }>(

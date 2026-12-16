@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
-import { ChevronRightIcon } from '../../../shared/ui/icons'
+import { ChevronRightIcon } from './icons'
 
-/** Card grande da tela inicial da aba do diamante: leva à tela do assunto. */
+/** Card grande de uma tela de cards (HubScreen): leva à tela do assunto. */
 function HubCard({
   to,
   icon,
