@@ -1,51 +1,26 @@
 import { useEffect } from 'react'
 import HubCard from '../../../shared/ui/HubCard'
 import HubScreen from '../../../shared/ui/HubScreen'
-import {
-  ChangelogIcon,
-  CrownIcon,
-  DiamondIcon,
-  EnvelopeIcon,
-  FlagIcon,
-  GamepadIcon,
-  GearIcon
-} from '../../../shared/ui/icons'
-import { useAvisosStore } from '../../announcements/store/avisosStore'
+import { ChangelogIcon, CrownIcon, DiamondIcon, GamepadIcon } from '../../../shared/ui/icons'
 import { GAME_SERVERS, gameServersStat } from '../../gameservers/lib/gameServers'
 import { useProposalStore } from '../../proposals/store/proposalStore'
 import { useRankingStore } from '../../ranking/store/rankingStore'
-import { useSalinhaReportsStore } from '../../reports/store/salinhaReportsStore'
 import {
-  ADMIN_PATH,
-  AVISOS_PATH,
   CHANGELOG_PATH,
   GAME_SERVERS_PATH,
   PROPOSALS_PATH,
   RANKING_PATH,
-  SALINHA_REPORTS_PATH,
   proposalsStat,
-  rankStat,
-  salinhaReportsStat
+  rankStat
 } from '../lib/hub'
 
 interface ViewProps {
   proposalsStat: string | null
   rankStat: string | null
-  /** Do time tech: ganha o card de enviar avisos. */
-  canSendAvisos: boolean
-  /** Do time tech: ganha o card de denúncias. */
-  canManageReports?: boolean
-  reportsStat?: string | null
 }
 
 /** Tela inicial da aba do diamante: um card para cada assunto. */
-export function ImprovementsHubView({
-  proposalsStat,
-  rankStat,
-  canSendAvisos,
-  canManageReports = false,
-  reportsStat = null
-}: ViewProps): React.JSX.Element {
+export function ImprovementsHubView({ proposalsStat, rankStat }: ViewProps): React.JSX.Element {
   return (
     <HubScreen
       icon={<DiamondIcon className="h-6 w-6 text-brand" />}
@@ -84,36 +59,6 @@ export function ImprovementsHubView({
         stat={gameServersStat(GAME_SERVERS.length)}
         tone={{ glow: 'bg-brand', icon: 'text-brand' }}
       />
-      {canSendAvisos && (
-        <HubCard
-          to={AVISOS_PATH}
-          icon={<EnvelopeIcon className="size-7" />}
-          title="Avisos"
-          description="Envie um cartão para todo mundo a qualquer momento. Só o time vê este card."
-          stat={null}
-          tone={{ glow: 'bg-brand', icon: 'text-brand' }}
-        />
-      )}
-      {canSendAvisos && (
-        <HubCard
-          to={ADMIN_PATH}
-          icon={<GearIcon className="size-7" />}
-          title="Painel do time"
-          description="Números, contas, servidores e auditoria. Só o time vê este card."
-          stat={null}
-          tone={{ glow: 'bg-brand', icon: 'text-brand' }}
-        />
-      )}
-      {canManageReports && (
-        <HubCard
-          to={SALINHA_REPORTS_PATH}
-          icon={<FlagIcon className="size-7" />}
-          title="Denúncias"
-          description="Analise denúncias de mensagens e perfis enviadas para a equipe. Só o time vê este card."
-          stat={reportsStat}
-          tone={{ glow: 'bg-danger', icon: 'text-danger' }}
-        />
-      )}
     </HubScreen>
   )
 }
@@ -122,24 +67,16 @@ function ImprovementsHub(): React.JSX.Element {
   const proposals = useProposalStore((s) => s.proposals)
   const proposalsLoaded = useProposalStore((s) => s.loaded)
   const ranking = useRankingStore((s) => s.ranking)
-  const canSendAvisos = useAvisosStore((s) => s.canManage)
-  const canManageReports = useSalinhaReportsStore((s) => s.canManage)
-  const reportsLoaded = useSalinhaReportsStore((s) => s.summaryLoaded)
-  const reportsOpenCount = useSalinhaReportsStore((s) => s.openCount)
   const fetchRanking = useRankingStore((s) => s.fetch)
 
   useEffect(() => {
     void fetchRanking()
-    void useSalinhaReportsStore.getState().loadSummary()
   }, [fetchRanking])
 
   return (
     <ImprovementsHubView
       proposalsStat={proposalsStat(proposals, proposalsLoaded)}
       rankStat={rankStat(ranking !== null, ranking?.me ?? null)}
-      canSendAvisos={canSendAvisos}
-      canManageReports={canManageReports}
-      reportsStat={salinhaReportsStat(reportsLoaded, reportsOpenCount)}
     />
   )
 }

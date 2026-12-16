@@ -4,6 +4,7 @@
 // funções puras traduzem cada navegação no painel da frente. Ver ADR 0007.
 
 import { isHubPath } from '../../improvements/lib/hub'
+import { isTeamPath } from '../../team/lib/teamArea'
 
 /** Qual coluna aparece no celular. No desktop as duas aparecem sempre. */
 export type MobilePanel = 'nav' | 'content'
@@ -23,30 +24,30 @@ export function sectionOf(path: string): string {
   const visit = /^\/visitas\/([^/]+)/.exec(path)
   if (visit) return `visit:${visit[1]}`
   if (isHubPath(path)) return 'improvements'
+  if (isTeamPath(path)) return 'team'
   return 'home'
 }
 
-/** O tipo da seção ('server', 'visit', 'improvements' ou 'home'): a coluna da esquerda. */
+/** O tipo da seção ('server', 'visit', 'improvements', 'team' ou 'home'): a coluna da esquerda. */
 export function sectionKind(path: string): string {
   return sectionOf(path).split(':')[0]
 }
 
 // Rotas que são uma conversa/tela própria (não só "a lista daquele lugar"). A
-// visita de visitante só tem a call: abre direto nela. O painel das lives
-// (devs), o painel do time e as favoritas são telas sem lista.
+// visita de visitante só tem a call: abre direto nela. As favoritas são uma
+// tela sem lista.
 const CONTENT_PATHS = [
   /^\/servers\/[^/]+\/channels\//,
   /^\/dm\//,
   /^\/visitas\//,
-  /^\/observabilidade/,
-  /^\/admin(\/|$)/,
   /^\/favoritas/
 ]
 
 // A aba do diamante (Melhorias, Propostas, Novidades, Rank global) não tem lista
 // própria: abre direto no conteúdo, e cada tela volta ao hub pelo próprio botão.
+// A área do time (cards, painel do time, denúncias, observabilidade) é igual.
 const isContentPath = (path: string): boolean =>
-  isHubPath(path) || CONTENT_PATHS.some((re) => re.test(path))
+  isHubPath(path) || isTeamPath(path) || CONTENT_PATHS.some((re) => re.test(path))
 
 /** Ao abrir o app (ou recarregar): link direto de um chat abre nele; o resto, na lista. */
 export function initialPanel(path: string): MobilePanel {

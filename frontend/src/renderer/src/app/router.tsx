@@ -15,6 +15,9 @@ import Ranking from '../features/ranking/pages/Ranking'
 import LiveObservability from '../features/observability/pages/LiveObservability'
 import AdminPage from '../features/admin/pages/AdminPage'
 import { adminTabPath } from '../features/admin/lib/adminRoute'
+import TeamBackFrame from '../features/team/components/TeamBackFrame'
+import { TEAM_REPORTS_PATH } from '../features/team/lib/teamArea'
+import TeamHub from '../features/team/pages/TeamHub'
 import Login from '../features/auth/pages/Login'
 import Register from '../features/auth/pages/Register'
 import ForgotPassword from '../features/auth/pages/ForgotPassword'
@@ -62,14 +65,33 @@ export const router = createRouter([
           </MobileBackFrame>
         )
       },
-      // Painel de observabilidade em abas (/observabilidade/<aba>), só devs e sem
-      // link no app (docs/OBSERVABILIDADE.md).
+      // Área do time (só o time tech): a tela de cards e as telas que ela abre,
+      // com o "voltar" para ela (TeamBackFrame). Cada tela confere o acesso.
+      {
+        path: 'time',
+        element: (
+          <MobileBackFrame>
+            <TeamHub />
+          </MobileBackFrame>
+        )
+      },
+      // Denúncias enviadas diretamente para a equipe da Salinha.
+      {
+        path: 'time/denuncias',
+        element: (
+          <TeamBackFrame>
+            <SalinhaReportsPage />
+          </TeamBackFrame>
+        )
+      },
+      // Painel de observabilidade em abas (/observabilidade/<aba>), só devs
+      // (docs/OBSERVABILIDADE.md).
       {
         path: 'observabilidade/:aba?',
         element: (
-          <MobileBackFrame>
+          <TeamBackFrame>
             <LiveObservability />
-          </MobileBackFrame>
+          </TeamBackFrame>
         )
       },
       // Painel do time (/admin/<aba>): só o time tech; a página pergunta ao
@@ -77,9 +99,9 @@ export const router = createRouter([
       {
         path: 'admin/:aba?',
         element: (
-          <MobileBackFrame>
+          <TeamBackFrame>
             <AdminPage />
-          </MobileBackFrame>
+          </TeamBackFrame>
         )
       },
       // Antiga página de convites: agora é a aba "Convites" do Início.
@@ -105,15 +127,8 @@ export const router = createRouter([
           </HubBackFrame>
         )
       },
-      // Denúncias enviadas diretamente para a equipe da Salinha (só time tech).
-      {
-        path: 'melhorias/denuncias',
-        element: (
-          <HubBackFrame>
-            <SalinhaReportsPage />
-          </HubBackFrame>
-        )
-      },
+      // As denúncias foram para a área do time; o endereço antigo leva para lá.
+      { path: 'melhorias/denuncias', element: <Navigate to={TEAM_REPORTS_PATH} replace /> },
       {
         path: 'proposals',
         element: (

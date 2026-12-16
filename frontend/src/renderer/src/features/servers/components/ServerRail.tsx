@@ -6,6 +6,8 @@ import { useServerRailSync } from '../hooks/useServerRailSync'
 import { useRailBadges } from '../hooks/useRailBadges'
 import { isHomePath } from '../lib/railHome'
 import { HUB_PATH, isHubPath } from '../../improvements/lib/hub'
+import TeamRailButton from '../../team/components/TeamRailButton'
+import { TEAM_PATH, isTeamPath } from '../../team/lib/teamArea'
 import { RailHomeButton, RailNavButton } from './ServerRailButtons'
 import ServerRailList from './ServerRailList'
 import RailDms from './RailDms'
@@ -52,6 +54,9 @@ function ServerRail(): React.JSX.Element {
           icon={(cls) => <DiamondIcon className={cls} />}
           onClick={() => goTo(HUB_PATH)}
         />
+
+        {/* Área do time: painel, denúncias e observabilidade (só o time vê) */}
+        <TeamRailButton active={isTeamPath(location.pathname)} onClick={() => goTo(TEAM_PATH)} />
 
         {/* Campanha de apoio: só enquanto está aberta */}
         <ApoioRailButton />
