@@ -84,6 +84,7 @@ beforeEach(() => {
 
 afterEach(() => {
   Object.defineProperty(process, 'platform', { value: realPlatform })
+  Reflect.deleteProperty(process, 'windowsStore')
 })
 
 describe('Iniciar com o Windows', () => {
@@ -105,6 +106,32 @@ describe('Iniciar com o Windows', () => {
   it('primeira execução já vem ligada e a tela de configurações vê isso', async () => {
     await setup()
     expect(await invoke('settings:autostart')).toBe(true)
+  })
+
+  describe('pacote da Microsoft Store (tarefa de inicialização do manifesto)', () => {
+    const realArgv = process.argv
+    beforeEach(() => {
+      Object.defineProperty(process, 'windowsStore', { value: true, configurable: true })
+    })
+    afterEach(() => {
+      process.argv = realArgv
+    })
+
+    it('não grava atalho de login e a opção some das configurações (quem liga é o Windows)', async () => {
+      await setup()
+      expect(h.state.loginItem).toBeNull()
+      expect(await invoke('settings:autostart')).toBeNull()
+      expect(await invoke('settings:set-autostart', true)).toBeNull()
+      expect(h.state.loginItem).toBeNull()
+    })
+
+    it('aberto pela tarefa (--hidden do manifesto) começa na bandeja', async () => {
+      const { startHidden } = await import('./background')
+      process.argv = ['Salinha.exe', '--hidden']
+      expect(startHidden()).toBe(true)
+      process.argv = ['Salinha.exe']
+      expect(startHidden()).toBe(false)
+    })
   })
 })
 

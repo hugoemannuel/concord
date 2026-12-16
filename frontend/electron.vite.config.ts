@@ -30,7 +30,9 @@ export default defineConfig({
     define: {
       __CONCORD_UPDATE_URL__: JSON.stringify(updateUrl),
       __CONCORD_SERVER_URLS__: JSON.stringify(servers),
-      __CONCORD_UPDATE_PUBKEY__: JSON.stringify(process.env.CONCORD_UPDATE_PUBKEY ?? '')
+      __CONCORD_UPDATE_PUBKEY__: JSON.stringify(process.env.CONCORD_UPDATE_PUBKEY ?? ''),
+      // Pacote da Microsoft Store (docs/adr/0106): o "Atualizar" abre a página do app.
+      __SALINHA_STORE_PRODUCT_ID__: JSON.stringify(process.env.SALINHA_STORE_PRODUCT_ID ?? '')
     }
   },
   preload: {},

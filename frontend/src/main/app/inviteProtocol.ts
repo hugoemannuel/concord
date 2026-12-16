@@ -2,6 +2,7 @@ import { app, BrowserWindow, ipcMain } from 'electron'
 import { INVITE_PROTOCOL } from '../../renderer/src/features/servers/lib/inviteLink'
 import { PendingInvite } from './inviteDeepLink'
 import { protocolRegistration } from './protocolRegistration'
+import { isWindowsStore } from './windowsStore'
 
 // Links salinha://convite/<código>: o site abre o app no convite. Só o
 // convite passa (inviteLink.parseInviteDeepLink); qualquer outro salinha://
@@ -15,6 +16,7 @@ function registerProtocol(): void {
     platform: process.platform,
     packaged: app.isPackaged,
     portable: !!process.env.PORTABLE_EXECUTABLE_FILE,
+    windowsStore: isWindowsStore(),
     argv: process.argv,
     execPath: process.execPath
   })

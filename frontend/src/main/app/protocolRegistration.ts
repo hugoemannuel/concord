@@ -6,6 +6,8 @@ export interface ProtocolEnv {
   packaged: boolean
   /** portable do electron-builder (roda de uma pasta temporária) */
   portable: boolean
+  /** pacote da Microsoft Store: o manifesto declara o protocolo (docs/adr/0106) */
+  windowsStore: boolean
   argv: readonly string[]
   execPath: string
 }
@@ -17,7 +19,7 @@ export interface ProtocolEnv {
  * .desktop registra.
  */
 export function protocolRegistration(env: ProtocolEnv): [] | [string, string[]] | null {
-  if (env.portable) return null
+  if (env.portable || env.windowsStore) return null
   if (env.packaged) return env.platform === 'win32' || env.platform === 'darwin' ? [] : null
   // Dev no Windows: o electron.exe precisa do caminho do app nos args.
   if (env.platform === 'win32' && env.argv.length >= 2) {

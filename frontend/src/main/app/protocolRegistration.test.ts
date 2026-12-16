@@ -5,6 +5,7 @@ const installed = {
   platform: 'win32' as NodeJS.Platform,
   packaged: true,
   portable: false,
+  windowsStore: false,
   argv: ['C:\\Salinha\\Salinha.exe'],
   execPath: 'C:\\Salinha\\Salinha.exe'
 }
@@ -13,6 +14,10 @@ describe('protocolRegistration (salinha:// no sistema)', () => {
   it('instalado no Windows e no macOS: registra o próprio executável', () => {
     expect(protocolRegistration(installed)).toEqual([])
     expect(protocolRegistration({ ...installed, platform: 'darwin' })).toEqual([])
+  })
+
+  it('pacote da Microsoft Store: quem registra é o manifesto (nada aqui)', () => {
+    expect(protocolRegistration({ ...installed, windowsStore: true })).toBeNull()
   })
 
   it('portable: não registra um .exe de pasta temporária', () => {

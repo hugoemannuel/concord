@@ -38,4 +38,14 @@ describe('RequiredUpdateContent', () => {
     expect(html).toContain('Falhou o download.')
     expect(html).toContain('Atualizar agora')
   })
+
+  it('pacote da Microsoft Store: manda atualizar pela loja, sem download próprio', () => {
+    const html = render({ store: true })
+    expect(html).toContain('v1.1.0')
+    expect(html).toContain('v1.2.0')
+    expect(html).toContain('Microsoft Store')
+    expect(html).toContain('Abrir a Microsoft Store')
+    expect(html).not.toContain('Atualizar agora')
+    expect(html.match(/<button/g)).toHaveLength(1)
+  })
 })

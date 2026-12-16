@@ -17,6 +17,7 @@ import { LinuxUpdater } from './linuxUpdater'
 import type { StartupUpdate, StartupWatcher } from './startupFlow'
 import { readRefused, saveRefused as writeRefused } from './updateMarks'
 import { registerSandboxNotice } from './sandboxNotice'
+import { openStorePage, storeManagesUpdates } from './storeUpdates'
 
 // Atualização automática servida pelo próprio servidor da Salinha
 // (`<servidor>/updates/`). O instalador só é aceito com a assinatura Ed25519
@@ -284,6 +285,7 @@ export function setupUpdater(
   // agora (fura o sorteio e a espera) e instala quando terminar.
   ipcMain.on('update:install', (event) => {
     if (event.sender !== getWindow()?.webContents) return
+    if (storeManagesUpdates()) return openStorePage()
     if (readyVersion) {
       installUpdate()
       return
@@ -294,8 +296,10 @@ export function setupUpdater(
 
   registerSandboxNotice(getWindow)
 
-  // Sem endereço ou sem chave (build de desenvolvimento): não atualiza.
+  // Sem endereço ou sem chave (build de desenvolvimento): não atualiza. Na
+  // Microsoft Store, quem atualiza é a loja.
   if (!app.isPackaged || !config.feedUrl || !config.publicKeyPem) return null
+  if (storeManagesUpdates()) return null
 
   let realExecPath = process.execPath
   try {

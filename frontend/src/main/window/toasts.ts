@@ -2,6 +2,7 @@ import { app, shell } from 'electron'
 import { existsSync, unlinkSync } from 'fs'
 import { dirname, join } from 'path'
 import { appendLog } from '../app/appLog'
+import { isWindowsStore } from '../app/windowsStore'
 import {
   APP_USER_MODEL_ID,
   isOurLegacyShortcut,
@@ -68,12 +69,24 @@ function removeLegacyShortcut(path: string): void {
   }
 }
 
+/**
+ * AUMID fixo (o do Concord, nome antigo): liga notificações, atalho de login e
+ * instalação ao mesmo app. No pacote da Microsoft Store o Windows já usa o do
+ * pacote; trocar separaria a janela do ícone fixado e das notificações.
+ */
+export function setupAppUserModelId(): void {
+  if (isWindowsStore()) return
+  // Em dev o atalho é do electron.exe (o mesmo que o @electron-toolkit fazia).
+  app.setAppUserModelId(app.isPackaged ? APP_USER_MODEL_ID : process.execPath)
+}
+
 /** Chamar cedo, antes de qualquer notificação (o CLSID entra no registro). */
 export function setupToasts(): void {
   const needed = toastSetupNeeded({
     platform: process.platform,
     packaged: app.isPackaged,
-    portable: !!process.env.PORTABLE_EXECUTABLE_FILE
+    portable: !!process.env.PORTABLE_EXECUTABLE_FILE,
+    windowsStore: isWindowsStore()
   })
   if (!needed) return
   try {
