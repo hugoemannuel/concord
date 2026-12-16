@@ -1,0 +1,194 @@
+# Pacote da Microsoft Store (AppX/MSIX), docs/adr/0106-pacote-da-microsoft-store.md e
+# docs/MICROSOFT_STORE.md. Manual: gera o pacote para enviar no Partner Center e o publica
+# como artefato do run. Não publica nada na loja, na VPS nem na GitHub Release, e não usa
+# segredo nenhum (a loja assina o pacote; aqui só um certificado de teste descartável).
+#
+# O alvo appx do electron-builder só monta no Windows: por isso o windows-latest, e não o
+# Docker com wine do scripts/build-win.sh (que continua gerando o instalador NSIS).
+#
+# Variáveis do repositório (Settings → Secrets and variables → Actions → Variables), todas
+# opcionais; sem elas sai um pacote de teste:
+#   SALINHA_STORE_IDENTITY_NAME   Package/Identity/Name do Partner Center
+#   SALINHA_STORE_PUBLISHER       Package/Identity/Publisher (CN=...)
+#   SALINHA_STORE_PUBLISHER_NAME  Package/Properties/PublisherDisplayName
+#   SALINHA_STORE_PRODUCT_ID      ID do produto (ex.: 9NBLGGH4R32N): o "Atualizar" abre a página dele
+#   PUBLIC_URL, SERVER_FALLBACK_URLS, WEB_URL: as mesmas do deploy.yml (servidor embutido)
+name: Microsoft Store
+
+on:
+  workflow_dispatch:
+    inputs:
+      versao:
+        description: 'Versão do pacote (ex.: 0.9.3). Vazio: a publicada no servidor; a loja exige que cada envio suba a versão.'
+        required: false
+        default: ''
+  # Enquanto testamos o pacote (tirar antes do merge).
+  push:
+    branches: [feat/microsoft-store]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: microsoft-store-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  appx:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      PUBLIC_URL: ${{ vars.PUBLIC_URL || 'https://app-salinha.bhrx.com.br' }}
+      SERVER_FALLBACK_URLS: ${{ vars.SERVER_FALLBACK_URLS || vars.WEB_URL || 'https://app-salinha.bhrx.com.br' }}
+      SALINHA_STORE_IDENTITY_NAME: ${{ vars.SALINHA_STORE_IDENTITY_NAME }}
+      SALINHA_STORE_PUBLISHER: ${{ vars.SALINHA_STORE_PUBLISHER }}
+      SALINHA_STORE_PUBLISHER_NAME: ${{ vars.SALINHA_STORE_PUBLISHER_NAME }}
+      SALINHA_STORE_PRODUCT_ID: ${{ vars.SALINHA_STORE_PRODUCT_ID }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Versão
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.versao }}
+        run: |
+          $version = $env:INPUT_VERSION.Trim()
+          if (-not $version) {
+            try {
+              $manifest = (Invoke-WebRequest -UseBasicParsing "$($env:PUBLIC_URL.TrimEnd('/'))/updates/latest.yml").Content
+              if ($manifest -match '(?m)^version:\s*(\S+)') { $version = $Matches[1] }
+            } catch { Write-Host "sem latest.yml do servidor: $_" }
+          }
+          if (-not $version) { $version = node -p "require('./frontend/package.json').version" }
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "versão inválida: $version" }
+          Write-Host "versão do pacote: $version"
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+      # Helper nativo (som da janela, overlay, música em atividade). No Windows nativo o
+      # alvo é o msvc; CRT estático para não depender do VC++ Redistributable na máquina.
+      - name: Helper nativo (concord-audio.exe)
+        working-directory: native/concord-audio
+        env:
+          RUSTFLAGS: -C target-feature=+crt-static
+        run: |
+          cargo build --release --locked
+          New-Item -ItemType Directory -Force ../../frontend/resources/win | Out-Null
+          Copy-Item target/release/concord-audio.exe ../../frontend/resources/win/
+
+      - name: Dependências
+        working-directory: frontend
+        run: |
+          npm i -g yarn@1.22.22
+          yarn install --frozen-lockfile --ignore-scripts
+
+      - name: Pacote AppX
+        working-directory: frontend
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          VITE_APP_VERSION: ${{ steps.version.outputs.version }}
+          VITE_SALINHA_STORE: '1'
+        run: |
+          $env:VITE_SERVER_URL = $env:PUBLIC_URL
+          $env:VITE_SERVER_FALLBACK_URLS = $env:SERVER_FALLBACK_URLS
+          node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('package.json','utf8'));p.version=process.argv[1];fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n')" $env:VERSION
+          yarn electron-vite build
+          yarn electron-builder --config electron-builder.store.cjs --win appx --x64 --publish never
+          if ($LASTEXITCODE -ne 0) { throw "electron-builder falhou" }
+          Get-ChildItem dist/*.appx | Format-Table Name, Length
+
+      # O .appx é um zip: confere o manifesto, as capacidades e o que precisa estar dentro.
+      - name: Conferir o conteúdo do pacote
+        working-directory: frontend
+        run: |
+          $appx = (Get-ChildItem dist/*.appx | Select-Object -First 1).FullName
+          $dir = Join-Path $env:RUNNER_TEMP appx
+          Copy-Item $appx "$dir.zip"
+          Expand-Archive "$dir.zip" $dir -Force
+          $manifest = Get-Content (Join-Path $dir AppxManifest.xml) -Raw
+          Write-Host $manifest
+          $expected = @(
+            'Name="runFullTrust"', 'Name="internetClient"', 'Name="microphone"', 'Name="webcam"',
+            'uap:Protocol Name="salinha"', 'windows.startupTask', 'uap10:Parameters="--hidden"',
+            'Enabled="false"', 'Executable="app\Salinha.exe"'
+          )
+          $missing = $expected | Where-Object { -not $manifest.Contains($_) }
+          if ($missing) { throw "faltando no manifesto: $($missing -join ', ')" }
+          $files = @(
+            'app\Salinha.exe', 'app\resources\app.asar', 'app\resources\concord-audio.exe',
+            'assets\Square44x44Logo.png', 'assets\Square150x150Logo.png', 'assets\StoreLogo.png'
+          )
+          $absent = $files | Where-Object { -not (Test-Path (Join-Path $dir $_)) }
+          if ($absent) { throw "faltando no pacote: $($absent -join ', ')" }
+          $hook = Get-ChildItem -Recurse "$dir\app\resources\app.asar.unpacked\node_modules\uiohook-napi\prebuilds\win32-x64" -Filter *.node
+          if (-not $hook) { throw 'uiohook-napi (win32-x64) fora do app.asar.unpacked' }
+          # Nada de atualizador próprio dentro do pacote da loja.
+          if (Test-Path "$dir\app\resources\app-update.yml") { throw 'app-update.yml no pacote da loja' }
+          Get-ChildItem -Recurse $dir -Include *.exe, *.node, *.dll | ForEach-Object { $_.FullName.Substring($dir.Length + 1) }
+
+      # Só para testar no runner (e numa máquina de teste): assina uma cópia com um
+      # certificado descartável do mesmo Publisher. O pacote da loja vai sem assinatura.
+      - name: Instalar e abrir uma cópia assinada (teste)
+        id: install
+        working-directory: frontend
+        continue-on-error: true
+        run: |
+          $appx = (Get-ChildItem dist/*-store.appx | Select-Object -First 1).FullName
+          $manifest = [xml](Get-Content (Join-Path $env:RUNNER_TEMP 'appx\AppxManifest.xml') -Raw)
+          $publisher = $manifest.Package.Identity.Publisher
+          $name = $manifest.Package.Identity.Name
+          $cert = New-SelfSignedCertificate -Type Custom -Subject $publisher -KeyUsage DigitalSignature `
+            -FriendlyName 'Salinha teste' -CertStoreLocation Cert:\CurrentUser\My `
+            -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}')
+          Export-Certificate -Cert $cert -FilePath dist/salinha-teste.cer | Out-Null
+          Import-Certificate -FilePath dist/salinha-teste.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
+          $signed = $appx -replace '-store\.appx$', '-teste-assinado.appx'
+          Copy-Item $appx $signed
+          $signtool = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe' | Sort-Object FullName | Select-Object -Last 1
+          & $signtool.FullName sign /fd SHA256 /sha1 $cert.Thumbprint /s My $signed
+          if ($LASTEXITCODE -ne 0) { throw 'signtool falhou' }
+          Add-AppxPackage -Path $signed
+          $pkg = Get-AppxPackage -Name $name
+          $pkg | Format-List Name, PackageFullName, PackageFamilyName, InstallLocation, Version, SignatureKind
+          if (-not (Test-Path (Join-Path $pkg.InstallLocation 'app\resources\concord-audio.exe'))) { throw 'helper fora da instalação' }
+          Start-Process "shell:AppsFolder\$($pkg.PackageFamilyName)!Salinha"
+          Start-Sleep -Seconds 40
+          $procs = Get-Process | Where-Object { $_.Path -like "$($pkg.InstallLocation)*" }
+          $procs | Format-Table Id, ProcessName, Path -AutoSize
+          if (-not ($procs | Where-Object ProcessName -eq 'Salinha')) { throw 'o app não ficou aberto' }
+          $data = Join-Path $env:LOCALAPPDATA "Packages\$($pkg.PackageFamilyName)\LocalCache"
+          if (Test-Path $data) { Get-ChildItem -Recurse $data | Select-Object -First 60 | ForEach-Object { $_.FullName.Substring($data.Length) } }
+          Get-ChildItem -Recurse $data -Filter *.log -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "== $($_.Name)"; Get-Content $_.FullName -Tail 40 }
+          $procs | Stop-Process -Force -ErrorAction SilentlyContinue
+
+      # Windows App Certification Kit: os mesmos testes técnicos que a loja roda.
+      - name: Windows App Certification Kit
+        working-directory: frontend
+        continue-on-error: true
+        timeout-minutes: 30
+        run: |
+          $appcert = 'C:\Program Files (x86)\Windows Kits\10\App Certification Kit\appcert.exe'
+          if (-not (Test-Path $appcert)) { Write-Host 'appcert.exe não está no runner'; exit 0 }
+          $appx = (Get-ChildItem dist/*-store.appx | Select-Object -First 1).FullName
+          & $appcert reset
+          & $appcert test -appxpackagepath $appx -reportoutputpath (Join-Path $PWD 'dist\wack.xml')
+          if (Test-Path dist/wack.xml) {
+            $report = [xml](Get-Content dist/wack.xml -Raw)
+            Write-Host "resultado geral: $($report.REPORT.OVERALL_RESULT)"
+            $report.SelectNodes('//TEST') | ForEach-Object { '{0,-8} {1}' -f $_.RESULT.'#cdata-section', $_.NAME }
+          }
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: salinha-microsoft-store-${{ steps.version.outputs.version }}
+          path: |
+            frontend/dist/*.appx
+            frontend/dist/salinha-teste.cer
+            frontend/dist/wack.xml
+          if-no-files-found: error
