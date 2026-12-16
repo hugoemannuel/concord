@@ -127,7 +127,7 @@ operadora, SSID, IP (ADR 0070, "Fora").
 
 `/observabilidade` no app (no navegador: `https://<app>/observabilidade`), só
 para quem está em `dev_badge_users` ([como conceder](HOSPEDAGEM.md#badge-fundador-devs)).
-Não tem link no app. É dividido em abas; a aba e o período ficam na URL, para
+O time chega pelo card na Área do time (botão do trilho, `/time`). É dividido em abas; a aba e o período ficam na URL, para
 mandar o link de uma aba: `/observabilidade/<aba>?dias=7` (sem aba, abre a
 primeira; períodos: 24 h, 3, 7 ou 14 dias, valendo para todas as abas).
 

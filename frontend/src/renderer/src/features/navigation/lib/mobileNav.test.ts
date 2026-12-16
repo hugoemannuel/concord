@@ -19,6 +19,10 @@ describe('sectionOf', () => {
     ['/proposals', 'improvements'],
     ['/changelog', 'improvements'],
     ['/ranking', 'improvements'],
+    ['/time', 'team'],
+    ['/time/denuncias', 'team'],
+    ['/admin/usuarios', 'team'],
+    ['/observabilidade/lives', 'team'],
     ['/visitas/s1', 'visit:s1']
   ])('%s → %s', (path, section) => {
     expect(sectionOf(path)).toBe(section)
@@ -52,6 +56,9 @@ describe('initialPanel', () => {
     // Painel do time: tela própria, sem lista, como a observabilidade.
     ['/admin', 'content'],
     ['/admin/usuarios', 'content'],
+    // Área do time: os cards e as telas dela, sem lista.
+    ['/time', 'content'],
+    ['/time/denuncias', 'content'],
     // Mensagens favoritas: tela própria, com o voltar para a lista.
     ['/favoritas', 'content']
   ] as const)('abrir em %s mostra %s', (path, panel) => {
@@ -103,6 +110,13 @@ describe('panelAfterNavigation', () => {
   it('do hub para uma tela (e de volta) fica no conteúdo', () => {
     expect(panelAfterNavigation(nav('/melhorias', '/ranking'), 'content')).toBe('content')
     expect(panelAfterNavigation(nav('/ranking', '/melhorias', 'POP'), 'content')).toBe('content')
+  })
+
+  it('a área do time abre direto, e dela para uma tela (e de volta) fica no conteúdo', () => {
+    expect(panelAfterNavigation(nav('/', '/time'), 'nav')).toBe('content')
+    expect(panelAfterNavigation(nav('/time', '/admin'), 'content')).toBe('content')
+    expect(panelAfterNavigation(nav('/observabilidade/lives', '/time'), 'content')).toBe('content')
+    expect(panelAfterNavigation(nav('/time', '/'), 'content')).toBe('nav')
   })
 
   it('sair da aba do diamante para o Início mostra as conversas', () => {
