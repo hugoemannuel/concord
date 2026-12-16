@@ -61,10 +61,10 @@ jobs:
         run: |
           $version = $env:INPUT_VERSION.Trim()
           if (-not $version) {
-            try {
-              $manifest = (Invoke-WebRequest -UseBasicParsing "$($env:PUBLIC_URL.TrimEnd('/'))/updates/latest.yml").Content
-              if ($manifest -match '(?m)^version:\s*(\S+)') { $version = $Matches[1] }
-            } catch { Write-Host "sem latest.yml do servidor: $_" }
+            # curl.exe: o servidor manda application/yaml, que o Invoke-WebRequest devolve em bytes.
+            $manifest = curl.exe -fsS "$($env:PUBLIC_URL.TrimEnd('/'))/updates/latest.yml" | Out-String
+            if ($manifest -match '(?m)^version:\s*(\S+)') { $version = $Matches[1] }
+            else { Write-Host "sem a versão publicada no servidor: $manifest" }
           }
           if (-not $version) { $version = node -p "require('./frontend/package.json').version" }
           if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "versão inválida: $version" }
