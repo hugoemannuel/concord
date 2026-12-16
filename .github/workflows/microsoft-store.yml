@@ -22,9 +22,6 @@ on:
         description: 'Versão do pacote (ex.: 0.9.3). Vazio: a publicada no servidor; a loja exige que cada envio suba a versão.'
         required: false
         default: ''
-  # Enquanto testamos o pacote (tirar antes do merge).
-  push:
-    branches: [feat/microsoft-store]
 
 permissions:
   contents: read

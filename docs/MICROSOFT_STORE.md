@@ -22,14 +22,18 @@ sem uma máquina Windows de verdade. Políticas citadas: [Microsoft Store Polici
 
 ## 1. Conta de desenvolvedor
 
-1. Criar a conta em <https://partner.microsoft.com/dashboard/registration>.
+1. Criar a conta em <https://storedeveloper.microsoft.com> → **Get started**. É de graça para pessoa e
+   empresa (conferido em 16/12/2026); entrar direto pelo Partner Center cai no fluxo antigo.
 2. **Tipo de conta: prefira empresa (company).** A política 10.8.3 exige conta de empresa quando o
    produto pede "informação financeira", e a lista inclui "iniciar transações de criptomoeda". A
    recarga de pontos por cripto (NOWPayments) acontece no navegador e é opcional, mas a Microsoft
    pode entender que conta. Com conta individual, o risco de reprovação existe
    **[não confirmado como a Microsoft trata o caso]**. Alternativa, se a conta for individual:
    esconder a recarga por cripto no app da loja (não feito; seria outra mudança).
-3. Conta de empresa pede verificação da empresa (CNPJ, documentos) e leva alguns dias.
+   A política 10.14 também pede conta de empresa para quem age "em relação ao seu negócio", e a
+   Salinha vende pontos com CNPJ. Conta individual não vira empresa depois: é preciso criar outra.
+3. Conta de empresa pede verificação da empresa (número DUNS ou documento oficial, como o
+   comprovante do CNPJ) e um e-mail do domínio dela. Por documento, leva de 3 a 5 dias úteis.
 
 ## 2. Reservar o nome e copiar a identidade
 
@@ -139,6 +143,7 @@ Já atende, conferir antes de enviar:
 | Recarga por criptomoeda com conta individual | 10.8.3, 10.14 | conta de empresa, ou tirar a cripto do app da loja |
 | Palpites com pontos comprados vistos como aposta | 11.14, 11.11 | responder o IARC com jogo de azar simulado; deixar claro na descrição que pontos não viram dinheiro |
 | Pontos enviados entre pessoas vistos como valor real | 10.8.2 (último item), 11.14 | explicar nas notas que pontos não são sacáveis nem vendáveis (termos, item 7) |
+| Molduras de avatar com personagens de terceiros (Goku, Naruto, Pikachu...) | 11.2 | tirar, ou não oferecer no app da loja (decisão do dono, não feito) |
 | Revisor sem conta não consegue testar | 10.3 | conta de teste nas notas |
 | Faixa de preço ausente da descrição | 10.8.4 | pôr R$ 5 a R$ 1.000 na descrição |
 | Justificativa fraca do `runFullTrust` | 10.6 | texto acima nas notas |
