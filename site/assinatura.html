@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Assinatura de código (Code signing policy) — Salinha</title>
+  <meta name="description" content="Como o instalador da Salinha é gerado, quem aprova cada versão e como está a assinatura do instalador do Windows.">
+  <meta name="theme-color" content="#050508">
+  <link rel="icon" href="favicon.svg?v=3" type="image/svg+xml">
+  <link rel="stylesheet" href="legal.css">
+</head>
+<body>
+<main>
+  <header class="top">
+    <a class="brand" href="./"><img src="favicon.svg?v=3" alt="">Salinha</a>
+    <nav class="legal" aria-label="Documentos">
+      <a href="privacidade.html">Privacidade</a>
+      <a href="termos.html">Termos de uso</a>
+      <a href="assinatura.html" aria-current="page">Assinatura de código</a>
+    </nav>
+  </header>
+
+  <h1>Assinatura de código <span lang="en">(Code signing policy)</span></h1>
+  <p class="muted">Última atualização: 16 de dezembro de 2026.</p>
+
+  <p>Esta página conta como o instalador da Salinha é gerado, quem aprova cada versão e como
+  está a assinatura do instalador do Windows.</p>
+
+  <h2>1. Situação hoje</h2>
+  <p>O instalador do Windows <strong>ainda não tem um certificado de assinatura</strong>, por isso o
+  Windows mostra o aviso "O Windows protegeu o computador". Estamos pedindo a assinatura gratuita
+  para projetos de código aberto da SignPath Foundation. Esta página será atualizada quando o
+  pedido for respondido.</p>
+  <p>As atualizações já são assinadas com uma chave nossa, e o app confere essa assinatura antes de
+  instalar.</p>
+
+  <h2>2. Quando o pedido for aprovado</h2>
+  <p lang="en">Free code signing provided by <a href="https://signpath.io">SignPath.io</a>, certificate by
+  <a href="https://signpath.org">SignPath Foundation</a>.</p>
+  <p>O Windows vai mostrar "SignPath Foundation" como fornecedor, porque o certificado é dela. Só
+  assinamos o que sai do código público da Salinha.</p>
+
+  <h2>3. Quem faz o quê</h2>
+  <ul>
+    <li><strong>Quem escreve e revisa o código</strong> <span lang="en">(committers and reviewers)</span>:
+      <a href="https://github.com/hugoemannuel/concord/graphs/contributors">o time da Salinha no GitHub</a>.</li>
+    <li><strong>Quem aprova a assinatura de cada versão</strong> <span lang="en">(approvers)</span>:
+      <a href="https://github.com/hugoemannuel">hugoemannuel</a> e
+      <a href="https://github.com/NicolasAlvesM">NicolasAlvesM</a>.</li>
+  </ul>
+
+  <h2>4. De onde vem o instalador</h2>
+  <p>Cada versão é gerada automaticamente pelo GitHub Actions a partir da <code>main</code> do
+  <a href="https://github.com/hugoemannuel/concord">repositório público</a>, com licença
+  <a href="https://github.com/hugoemannuel/concord/blob/main/LICENSE">AGPL-3.0</a>, e publicada nas
+  <a href="https://github.com/hugoemannuel/concord/releases">versões do GitHub</a>.</p>
+
+  <h2>5. Privacidade e desinstalação</h2>
+  <p>O que o app envia e guarda está na <a href="privacidade.html">Política de privacidade</a>
+  <span lang="en">(privacy policy)</span>. Para remover a Salinha do Windows, abra
+  <strong>Configurações → Aplicativos → Aplicativos instalados</strong>, procure Salinha e clique em
+  <strong>Desinstalar</strong>.</p>
+
+  <h2>6. Viu algo estranho?</h2>
+  <p>Baixe só por <a href="https://salinha.bhrx.com.br">salinha.bhrx.com.br</a>. Se achar um
+  instalador suspeito com o nome da Salinha, escreva para
+  <a href="mailto:contato@salinha.bhrx.com.br">contato@salinha.bhrx.com.br</a>.</p>
+
+  <footer>
+    <p><a href="privacidade.html">Política de privacidade</a> · <a href="termos.html">Termos de uso</a> · <a href="./">Página inicial</a></p>
+    <p>© 2026 Salinha · CNPJ 52.115.846/0001-70</p>
+  </footer>
+</main>
+</body>
+</html>
