@@ -1,7 +1,7 @@
 import { app, BrowserWindow, ipcMain } from 'electron'
-import { resolve } from 'path'
 import { INVITE_PROTOCOL } from '../../renderer/src/features/servers/lib/inviteLink'
 import { PendingInvite } from './inviteDeepLink'
+import { protocolRegistration } from './protocolRegistration'
 
 // Links salinha://convite/<código>: o site abre o app no convite. Só o
 // convite passa (inviteLink.parseInviteDeepLink); qualquer outro salinha://
@@ -9,23 +9,18 @@ import { PendingInvite } from './inviteDeepLink'
 
 const pending = new PendingInvite()
 
-/**
- * Registra o salinha:// no sistema. O instalador (build/installer.nsh) já
- * registra; aqui cobre quem instalou antes disso. O portable roda de uma
- * pasta temporária: registrar apontaria para um .exe que some.
- */
+/** Registra o salinha:// no sistema (ver protocolRegistration.ts). */
 function registerProtocol(): void {
-  if (process.env.PORTABLE_EXECUTABLE_FILE) return
-  if (app.isPackaged) {
-    if (process.platform === 'win32' || process.platform === 'darwin') {
-      app.setAsDefaultProtocolClient(INVITE_PROTOCOL)
-    }
-    return
-  }
-  // Dev no Windows: o electron.exe precisa do caminho do app nos args.
-  if (process.platform === 'win32' && process.argv.length >= 2) {
-    app.setAsDefaultProtocolClient(INVITE_PROTOCOL, process.execPath, [resolve(process.argv[1])])
-  }
+  const args = protocolRegistration({
+    platform: process.platform,
+    packaged: app.isPackaged,
+    portable: !!process.env.PORTABLE_EXECUTABLE_FILE,
+    argv: process.argv,
+    execPath: process.execPath
+  })
+  if (!args) return
+  if (args.length === 0) app.setAsDefaultProtocolClient(INVITE_PROTOCOL)
+  else app.setAsDefaultProtocolClient(INVITE_PROTOCOL, args[0], args[1])
 }
 
 function notify(getWindow: () => BrowserWindow | null): void {
