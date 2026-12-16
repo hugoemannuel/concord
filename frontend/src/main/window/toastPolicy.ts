@@ -20,13 +20,17 @@ export const START_MENU_SHORTCUT = 'Salinha.lnk'
 /** Atalho de instalações de quando o app se chamava Concord. */
 export const LEGACY_START_MENU_SHORTCUT = 'Concord.lnk'
 
-/** Só no Windows instalado: em dev e no portable não há atalho para cuidar. */
+/**
+ * Só no Windows instalado: em dev e no portable não há atalho para cuidar. No
+ * pacote da Microsoft Store o Windows já liga as notificações ao pacote.
+ */
 export function toastSetupNeeded(env: {
   platform: NodeJS.Platform
   packaged: boolean
   portable: boolean
+  windowsStore?: boolean
 }): boolean {
-  return env.platform === 'win32' && env.packaged && !env.portable
+  return env.platform === 'win32' && env.packaged && !env.portable && !env.windowsStore
 }
 
 export interface ShortcutInfo {

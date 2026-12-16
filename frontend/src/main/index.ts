@@ -8,7 +8,7 @@ import {
   session
 } from 'electron'
 import { join } from 'path'
-import { electronApp, optimizer, is } from '@electron-toolkit/utils'
+import { optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import trayIcon from '../../resources/tray.png?asset'
 import trayIcon2x from '../../resources/tray-2x.png?asset'
@@ -49,8 +49,7 @@ import { setupTTS } from './tts/ttsSetup'
 import { setupPerfLog } from './perf/setupPerfLog'
 import { handleInviteArgs, handleInviteUrl, setupInviteProtocol } from './app/inviteProtocol'
 import { closeActivity, setupActivities } from './activity/activityWindow'
-import { APP_USER_MODEL_ID } from './window/toastPolicy'
-import { setupToasts } from './window/toasts'
+import { setupAppUserModelId, setupToasts } from './window/toasts'
 import { TITLE_BAR_COLOR, titleBarOptions } from './window/windowPolicy'
 import { registerThemeHandlers } from './window/titleBarTheme'
 import { isSafeExternalUrl } from '../shared/externalUrl'
@@ -312,9 +311,8 @@ app.whenReady().then(() => {
   // Testa os endereços do servidor enquanto o resto inicia.
   const serverChoice = startServerChoice(__CONCORD_SERVER_URLS__)
   registerServerDiagnostics(serverChoice, __CONCORD_SERVER_URLS__)
-  // Set app user model id for windows. Mantém o id do Concord (nome antigo):
-  // é o que liga notificações, atalho de login e instalação ao mesmo app.
-  electronApp.setAppUserModelId(APP_USER_MODEL_ID)
+  // Id do app no Windows (o do Concord, nome antigo; o do pacote na loja).
+  setupAppUserModelId()
   // Antes de qualquer notificação: CLSID fixo e atalho do Menu Iniciar.
   setupToasts()
   // Câmera, microfone, notificação...: só o próprio app e só o que ele usa.

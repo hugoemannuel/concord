@@ -44,6 +44,24 @@ export function trayTooltip(inCall: boolean, unseen: number): string {
 }
 
 /**
+ * Como o "Iniciar com o Windows" funciona nesta instalação: o atalho de login
+ * do Electron (instalador NSIS) ou a tarefa de inicialização declarada no
+ * manifesto do pacote da Microsoft Store (frontend/build/appx-extensions.xml),
+ * que só o Windows liga e desliga (Configurações → Aplicativos → Inicialização).
+ * O portable roda de uma pasta temporária: um atalho de login para ele quebraria.
+ */
+export type AutostartKind = 'login-item' | 'startup-task' | null
+
+export function autostartKind(env: {
+  platform: NodeJS.Platform
+  portable: boolean
+  windowsStore: boolean
+}): AutostartKind {
+  if (env.platform !== 'win32' || env.portable) return null
+  return env.windowsStore ? 'startup-task' : 'login-item'
+}
+
+/**
  * Args do atalho de login do "Iniciar com o Windows" (abre escondido). No
  * Windows o openAtLogin de getLoginItemSettings só bate se a leitura passar os
  * mesmos args da gravação: toda leitura e escrita usa esta lista.

@@ -9,8 +9,11 @@ const h = vi.hoisted(() => {
     validSignature: true,
     handlers: {} as Record<string, (...a: unknown[]) => unknown>,
     sent: [] as Array<[string, unknown]>,
-    files: {} as Record<string, string>
+    files: {} as Record<string, string>,
+    /** app instalado pela Microsoft Store (pacote MSIX/AppX) */
+    store: false
   }
+  const openStorePage = vi.fn()
   const autoUpdater = {
     autoDownload: true,
     autoInstallOnAppQuit: true,
@@ -57,7 +60,7 @@ const h = vi.hoisted(() => {
       linux.options = null
     }
   }
-  return { state, autoUpdater, fetch, linux, rm }
+  return { state, autoUpdater, fetch, linux, rm, openStorePage }
 })
 
 vi.mock('electron', () => ({
@@ -110,6 +113,10 @@ vi.mock('../window/background', () => ({
 }))
 vi.mock('../app/appLog', () => ({ appendLog: vi.fn(), logPath: (n: string) => `/logs/${n}` }))
 vi.mock('./updateSignature', () => ({ verifyInstaller: () => h.state.validSignature }))
+vi.mock('./storeUpdates', () => ({
+  storeManagesUpdates: () => h.state.store,
+  openStorePage: h.openStorePage
+}))
 vi.mock('./callResume', () => ({
   takeCallResume: vi.fn(() => null),
   saveCallResume: vi.fn(),
@@ -153,6 +160,7 @@ beforeEach(() => {
   h.state.handlers = {}
   h.state.sent = []
   h.state.files = {}
+  h.state.store = false
 })
 
 afterEach(() => {
@@ -781,6 +789,39 @@ describe('updater', () => {
       await h.linux.emit('update-downloaded', downloaded)
       expect(h.linux.stage).toHaveBeenCalled()
       expect(h.linux.quitAndInstall).toHaveBeenCalledWith(true, true)
+    })
+  })
+
+  describe('app da Microsoft Store (quem atualiza é a loja)', () => {
+    it('não liga o electron-updater nem a janelinha de atualização', async () => {
+      h.state.store = true
+      expect(await startUpdater()).toBeNull()
+      expect(h.autoUpdater.setFeedURL).not.toHaveBeenCalled()
+      expect(h.autoUpdater.checkForUpdates).not.toHaveBeenCalled()
+    })
+
+    it('Atualizar abre a página do app na loja, sem baixar nada', async () => {
+      h.state.store = true
+      await startUpdater()
+      h.state.handlers['update:install']({ sender: win.webContents })
+      expect(h.openStorePage).toHaveBeenCalledOnce()
+      expect(h.autoUpdater.downloadUpdate).not.toHaveBeenCalled()
+      expect(h.autoUpdater.quitAndInstall).not.toHaveBeenCalled()
+    })
+
+    it('Atualizar de outra página não abre a loja', async () => {
+      h.state.store = true
+      await startUpdater()
+      h.state.handlers['update:install']({ sender: {} })
+      expect(h.openStorePage).not.toHaveBeenCalled()
+    })
+
+    it('fora da loja, Atualizar segue o fluxo próprio (não abre a loja)', async () => {
+      await startUpdater()
+      await h.autoUpdater.emit('update-available', { version: '0.6.1' })
+      h.state.handlers['update:install']({ sender: win.webContents })
+      expect(h.openStorePage).not.toHaveBeenCalled()
+      expect(h.autoUpdater.setFeedURL).toHaveBeenCalled()
     })
   })
 

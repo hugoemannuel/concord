@@ -7,7 +7,8 @@ const h = vi.hoisted(() => ({
     clsid: null as string | null,
     links: {} as Record<string, Record<string, unknown>>,
     writes: [] as Array<[string, string, Record<string, unknown>]>,
-    deleted: [] as string[]
+    deleted: [] as string[],
+    aumid: null as string | null
   }
 }))
 
@@ -19,6 +20,9 @@ vi.mock('electron', () => ({
     getPath: (name: string) => (name === 'appData' ? '/appdata' : '/logs'),
     setToastActivatorCLSID: (id: string) => {
       h.state.clsid = id
+    },
+    setAppUserModelId: (id: string) => {
+      h.state.aumid = id
     }
   },
   shell: {
@@ -57,12 +61,32 @@ beforeEach(() => {
   h.state.links = {}
   h.state.writes = []
   h.state.deleted = []
+  h.state.aumid = null
 })
 
 afterEach(() => {
   Object.defineProperty(process, 'platform', { value: realPlatform })
   Object.defineProperty(process, 'execPath', { value: realExecPath })
   delete process.env.PORTABLE_EXECUTABLE_FILE
+  Reflect.deleteProperty(process, 'windowsStore')
+})
+
+describe('setupAppUserModelId', () => {
+  it('instalado: o AUMID fixo do Concord; em dev, o do electron.exe', async () => {
+    const { setupAppUserModelId } = await import('./toasts')
+    setupAppUserModelId()
+    expect(h.state.aumid).toBe('com.concord.app')
+    h.state.packaged = false
+    setupAppUserModelId()
+    expect(h.state.aumid).toBe('/apps/concord/Salinha.exe')
+  })
+
+  it('pacote da Microsoft Store: fica o do pacote (não troca)', async () => {
+    Object.defineProperty(process, 'windowsStore', { value: true, configurable: true })
+    const { setupAppUserModelId } = await import('./toasts')
+    setupAppUserModelId()
+    expect(h.state.aumid).toBeNull()
+  })
 })
 
 describe('setupToasts', () => {
@@ -107,6 +131,13 @@ describe('setupToasts', () => {
     h.state.links[join(programs, 'Concord.lnk')] = { target: '/outro/Concord.exe', appUserModelId: 'x' }
     await setup()
     expect(h.state.deleted).toEqual([])
+  })
+
+  it('pacote da Microsoft Store não cria atalho nem CLSID', async () => {
+    Object.defineProperty(process, 'windowsStore', { value: true, configurable: true })
+    await setup()
+    expect(h.state.clsid).toBeNull()
+    expect(h.state.writes).toHaveLength(0)
   })
 
   it('portable e dev não mexem em nada', async () => {

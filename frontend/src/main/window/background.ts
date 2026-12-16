@@ -6,7 +6,10 @@ import { badgeBitmap, badgeDescription, badgeLabel } from './taskbarBadge'
 import { handleNotify } from './nativeNotify'
 import { fromWindow, parseBoolean, parseCallState, parseNotifyPayload } from './ipcGuard'
 import { logNotification } from './toasts'
+import { isWindowsStore } from '../app/windowsStore'
 import {
+  autostartKind,
+  type AutostartKind,
   closeToTrayEnabled,
   launchedHidden,
   LOGIN_ITEM_ARGS,
@@ -73,9 +76,14 @@ function writePrefs(prefs: Prefs): void {
   }
 }
 
-// O portable roda de uma pasta temporária: um atalho de login para ele quebraria.
-const autostartSupported = (): boolean =>
-  process.platform === 'win32' && !process.env.PORTABLE_EXECUTABLE_FILE
+const autostart = (): AutostartKind =>
+  autostartKind({
+    platform: process.platform,
+    portable: !!process.env.PORTABLE_EXECUTABLE_FILE,
+    windowsStore: isWindowsStore()
+  })
+// Só o atalho de login o app liga e desliga; a tarefa da loja é do Windows.
+const autostartSupported = (): boolean => autostart() === 'login-item'
 
 function setAutostart(enabled: boolean): void {
   app.setLoginItemSettings({ openAtLogin: enabled, args: LOGIN_ITEM_ARGS })
@@ -183,7 +191,7 @@ export function ensureSingleInstance(
 
 /** Deve a janela começar escondida (aberta pelo login do Windows)? */
 export function startHidden(): boolean {
-  return autostartSupported() && launchedHidden(process.argv)
+  return autostart() !== null && launchedHidden(process.argv)
 }
 
 /** Ícones pequenos da bandeja do Linux (PNG 32 px e 64 px para telas HiDPI). */

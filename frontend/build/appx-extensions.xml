@@ -1,0 +1,8 @@
+        <!--
+          "Iniciar com o Windows" no pacote da Microsoft Store (docs/adr/0106):
+          desligada até a pessoa ligar em Configurações > Aplicativos > Inicialização
+          (o app não liga sozinho). Abre na bandeja, como o atalho de login do NSIS.
+        -->
+        <desktop:Extension Category="windows.startupTask" Executable="app\Salinha.exe" EntryPoint="Windows.FullTrustApplication" uap10:Parameters="--hidden">
+          <desktop:StartupTask TaskId="SalinhaStartup" Enabled="false" DisplayName="Salinha" />
+        </desktop:Extension>

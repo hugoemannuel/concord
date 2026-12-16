@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  autostartKind,
   closeToTrayEnabled,
   launchedHidden,
   shouldHideOnClose,
@@ -12,6 +13,24 @@ import {
   TITLE_BAR_SYMBOL_COLOR,
   titleBarOptions
 } from './windowPolicy'
+
+describe('autostartKind ("Iniciar com o Windows")', () => {
+  const win = { platform: 'win32' as const, portable: false, windowsStore: false }
+
+  it('instalado pelo NSIS: atalho de login do Electron', () => {
+    expect(autostartKind(win)).toBe('login-item')
+  })
+
+  it('pacote da Microsoft Store: a tarefa de inicialização do manifesto (o sistema liga e desliga)', () => {
+    expect(autostartKind({ ...win, windowsStore: true })).toBe('startup-task')
+  })
+
+  it('portable e fora do Windows: nenhum', () => {
+    expect(autostartKind({ ...win, portable: true })).toBeNull()
+    expect(autostartKind({ ...win, platform: 'linux' })).toBeNull()
+    expect(autostartKind({ ...win, platform: 'linux', windowsStore: true })).toBeNull()
+  })
+})
 
 describe('windowPolicy', () => {
   it('no Windows, fechar a janela esconde na bandeja', () => {

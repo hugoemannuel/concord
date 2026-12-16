@@ -21,6 +21,12 @@ describe('toastSetupNeeded', () => {
     expect(toastSetupNeeded({ platform: 'win32', packaged: true, portable: true })).toBe(false)
     expect(toastSetupNeeded({ platform: 'linux', packaged: true, portable: false })).toBe(false)
   })
+
+  it('no pacote da Microsoft Store não mexe em atalho nem CLSID (o pacote já identifica o app)', () => {
+    const store = { platform: 'win32' as const, packaged: true, portable: false }
+    expect(toastSetupNeeded({ ...store, windowsStore: true })).toBe(false)
+    expect(toastSetupNeeded({ ...store, windowsStore: false })).toBe(true)
+  })
 })
 
 describe('TOAST_ACTIVATOR_CLSID', () => {
