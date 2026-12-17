@@ -1,6 +1,6 @@
 # 0105. Licenciar o código sob a AGPL-3.0
 
-- Status: proposto (vale depois do aceite de quem tem código no repositório)
+- Status: aceito
 - Data: 2026-12-16
 
 ## Contexto
@@ -28,7 +28,8 @@ para todo mundo.
 
 ## Consequências
 
-- Cada pessoa com código no repositório precisa concordar, porque o código é dela.
+- Cada pessoa com código no repositório precisava concordar, porque o código é dela: os sete
+  aceites estão no PR #824 (quatro por comentário, três dados direto ao NicolasAlvesM).
 - PR novo entra sob a mesma licença (README, "Licença").
 - Dependência nova precisa ser compatível com a AGPL-3.0. As de produção de hoje são MIT, ISC,
   BSD, Apache-2.0 e OFL-1.1 (frontend conferido em 16/12/2026).
