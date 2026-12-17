@@ -188,6 +188,18 @@ tanto para pessoas quanto para agentes de IA. Branches saem da `develop` e os
 PRs voltam para ela; a `main` só recebe `release:` e `hotfix:`
 ([git flow](.claude/rules/git-flow.md)).
 
+## 📄 Licença
+
+O código da Salinha é livre, sob a [GNU Affero General Public License v3.0](LICENSE)
+(`AGPL-3.0-only`). Você pode usar, estudar, modificar e hospedar a sua. Se distribuir uma
+versão modificada, ou deixar outras pessoas usarem a sua pela rede, precisa oferecer a elas
+o código dessa versão sob a mesma licença.
+
+Bibliotecas e fontes de terceiros seguem as licenças delas. Marcas, personagens e obras de
+terceiros que apareçam no app pertencem aos seus donos e não são cobertos por esta licença.
+
+Ao enviar um PR, você concorda em licenciar a sua contribuição sob a AGPL-3.0.
+
 ## 📚 Documentação
 
 - [docs/ai/servidor-proprio.md](docs/ai/servidor-proprio.md): roteiro para uma IA montar um servidor próprio

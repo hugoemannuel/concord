@@ -1,6 +1,7 @@
 {
   "name": "salinha-mobile",
   "version": "1.0.0",
+  "license": "AGPL-3.0-only",
   "main": "index.ts",
   "dependencies": {
     "@config-plugins/react-native-webrtc": "^15.0.2",
