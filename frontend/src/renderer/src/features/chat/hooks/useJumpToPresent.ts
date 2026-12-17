@@ -3,6 +3,7 @@ import type { Message } from '../api/messages'
 import {
   advanceRoomJump,
   countNewSince,
+  followRoomJump,
   JUMP_INITIAL,
   jumpBadgeCount,
   jumpOf,
@@ -35,8 +36,8 @@ export function useJumpToPresent({
 }): {
   visible: boolean
   newCount: number
-  /** Chamar a cada scroll da lista. */
-  onScroll: (el: HTMLElement) => void
+  /** Chamar a cada scroll da lista; `following`: ela está grudada no fim (useStickToBottom). */
+  onScroll: (el: HTMLElement, following: boolean) => void
   /** Limpa a marca local ao iniciar a volta para o presente. */
   clearJumpState: () => void
 } {
@@ -45,10 +46,14 @@ export function useJumpToPresent({
   const jump = jumpOf(state, room)
   const latestCreatedAt = messages.at(-1)?.created_at ?? null
 
-  const onScroll = (el: HTMLElement): void => {
+  const onScroll = (el: HTMLElement, following: boolean): void => {
     const prevTop = lastScrollTop.current
     lastScrollTop.current = el.scrollTop
-    setState((prev) => advanceRoomJump(prev, room, el, prevTop, latestCreatedAt))
+    setState((prev) =>
+      following
+        ? followRoomJump(prev, room)
+        : advanceRoomJump(prev, room, el, prevTop, latestCreatedAt)
+    )
   }
 
   const clearJumpState = (): void => {

@@ -8,7 +8,9 @@ import {
   scrollToBottomWithFallback,
   SETTLE_MS,
   shouldFollowGrowth,
-  type ScrollMetrics
+  startBottomScroll,
+  type ScrollMetrics,
+  type StickState
 } from './stickToBottom'
 
 const view = (scrollTop: number, clientHeight = 500, scrollHeight = 5000): ScrollMetrics => ({
@@ -148,6 +150,43 @@ describe('scrollToBottomWithFallback', () => {
     scrollToBottomWithFallback(scroller, 'smooth', () => false)
     onEnd!()
     expect(scroller.scrollTop).toBe(1000)
+  })
+})
+
+describe('startBottomScroll', () => {
+  const parado: StickState = { stick: true, descending: false }
+
+  it('rolagem suave até o fim: a descida fica protegida', () => {
+    expect(startBottomScroll(parado, 'smooth')).toEqual({ stick: true, descending: true })
+  })
+
+  it('sem rolagem suave: o estado não muda', () => {
+    expect(startBottomScroll(parado, 'instant')).toBe(parado)
+    const solto: StickState = { stick: false, descending: false }
+    expect(startBottomScroll(solto, 'none')).toBe(solto)
+  })
+
+  // Em cada mensagem a lista desce animando; a próxima chega no meio da
+  // animação, com o fim a mais de 60 px. O grude se soltava ali e o chat parava.
+  it('rajada: mensagens que chegam durante a animação não soltam o grude', () => {
+    const client = 500
+    let height = 5000
+    let top = height - client
+    let state = parado
+    for (let i = 0; i < 20; i++) {
+      height += 50
+      state = startBottomScroll(state, 'smooth')
+      const prev = top
+      top += 20 // a animação só andou um pouco quando a próxima mensagem chega
+      state = nextStickState(state, view(top, client, height), prev)
+      expect(state.stick).toBe(true)
+    }
+    expect(distanceFromBottom(view(top, client, height))).toBeGreaterThan(60)
+  })
+
+  it('rajada: rolar para cima no meio da descida ainda solta o grude', () => {
+    const state = startBottomScroll(parado, 'smooth')
+    expect(nextStickState(state, away(300), away(200).scrollTop)).toEqual({ stick: false, descending: false })
   })
 })
 

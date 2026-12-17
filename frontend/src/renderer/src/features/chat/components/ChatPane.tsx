@@ -195,7 +195,7 @@ function ChatPane({
 
   const handleScroll = (e: React.UIEvent<HTMLDivElement>): void => {
     onScroll(e.currentTarget)
-    jump.onScroll(e.currentTarget)
+    jump.onScroll(e.currentTarget, stickToBottom.current)
   }
 
   // ↑ no campo vazio edita a sua última mensagem (como no Discord).

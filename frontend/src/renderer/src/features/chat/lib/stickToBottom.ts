@@ -84,6 +84,15 @@ export interface StickState {
 }
 
 /**
+ * Estado do grude ao executar o plano de rolagem. A rolagem suave leva uns
+ * quadros para chegar ao fim e, numa rajada, a próxima mensagem chega antes: a
+ * descida fica marcada para o meio do caminho não contar como "saiu do fim".
+ */
+export function startBottomScroll(prev: StickState, scroll: BottomScroll): StickState {
+  return scroll === 'smooth' ? { stick: true, descending: true } : prev
+}
+
+/**
  * Atualiza o estado do grude a cada evento de scroll. Enquanto a lista desce
  * após clicar em "Voltar às mensagens recentes", eventos intermediários não
  * podem desligar `stick` — só se a pessoa rolar para cima para cancelar.
