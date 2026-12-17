@@ -1,6 +1,7 @@
 {
   "name": "salinha",
   "version": "0.6.0",
+  "license": "AGPL-3.0-only",
   "description": "Salinha — desktop chat app (Electron + React + TypeScript)",
   "main": "./out/main/index.js",
   "author": "salinha",

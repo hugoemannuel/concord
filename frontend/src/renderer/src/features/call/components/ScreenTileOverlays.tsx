@@ -1,6 +1,6 @@
 import type { CallUserInfo } from '../store/callStore'
 import { useAnnotationStore } from '../store/annotationStore'
-import { HOVER_REVEAL } from '../lib/hoverReveal'
+import { STRIP_BUTTONS, topStripLayer } from '../lib/hoverReveal'
 import CloseButton from '../../../shared/ui/CloseButton'
 import IconButton from '../../../shared/ui/IconButton'
 import { LayoutGridIcon, PencilIcon } from '../../../shared/ui/icons'
@@ -29,6 +29,7 @@ export default function ScreenTileOverlays({
 }): React.JSX.Element {
   const isDrawing = useAnnotationStore((s) => Boolean(s.drawingActive[user.id]))
   const toggleDrawing = useAnnotationStore((s) => s.toggleDrawing)
+  const stripLayer = topStripLayer(isDrawing)
 
   return (
     <>
@@ -39,11 +40,9 @@ export default function ScreenTileOverlays({
         </div>
       )}
       <div
-        className={`on-media absolute inset-x-0 top-0 z-10 flex items-center justify-between gap-2 bg-gradient-to-b from-black/75 via-black/35 to-transparent px-2.5 pb-6 pt-2 ${
-          isDrawing ? '' : HOVER_REVEAL
-        }`}
+        className={`on-media absolute inset-x-0 top-0 flex items-center justify-between gap-2 bg-gradient-to-b from-black/75 via-black/35 to-transparent px-2.5 pb-6 pt-2 ${stripLayer}`}
       >
-        <div className="flex min-w-0 items-center gap-1.5">
+        <div className={`flex min-w-0 items-center gap-1.5 ${STRIP_BUTTONS}`}>
           {onExitFocus && (
             <IconButton
               icon={LayoutGridIcon}
@@ -69,7 +68,7 @@ export default function ScreenTileOverlays({
           )}
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className={`flex shrink-0 items-center gap-1.5 ${STRIP_BUTTONS}`}>
           {isScreen && <SoloAudioChip userId={user.id} />}
           {isScreen && <PalpiteChip sharerId={user.id} />}
           {isScreen && (

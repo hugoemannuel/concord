@@ -132,3 +132,4 @@ O que fica mais fácil, o que fica mais difícil, o que precisa ser feito depois
 - [0102. Guardar denúncias de mensagens e perfis com snapshot imutável da evidência e roteamento servidor/Salinha](0102-denuncias-com-snapshot-de-evidencia.md)
 - [0103. Resultado automático dos palpites no TFT, como segundo resolver com chave própria](0103-palpites-automaticos-no-tft.md)
 - [0104. Resultado automático dos palpites pelo histórico do jogador (Dota 2 e CS2)](0104-palpites-pelo-historico-dota-e-cs2.md)
+- [0105. Licenciar o código sob a AGPL-3.0](0105-licenca-agpl.md)
