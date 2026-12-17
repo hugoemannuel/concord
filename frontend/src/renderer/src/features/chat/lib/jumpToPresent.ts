@@ -113,6 +113,12 @@ export function advanceRoomJump(
   return next === current && prev.room === room ? prev : { room, jump: next }
 }
 
+/** A lista está acompanhando o fim (descida animada incluída): não há o que avisar. */
+export function followRoomJump(prev: RoomJump, room: string): RoomJump {
+  const clean = prev.room === room && !prev.jump.far && prev.jump.leftAt === null
+  return clean ? prev : { room, jump: JUMP_INITIAL }
+}
+
 /**
  * Longe do fim, em modo janela histórica (desconectado do presente) ou com
  * mensagem nova esperando embaixo.

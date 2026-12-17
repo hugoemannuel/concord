@@ -3,6 +3,7 @@ import {
   advanceJump,
   advanceRoomJump,
   countNewSince,
+  followRoomJump,
   isFarFromBottom,
   JUMP_INITIAL,
   jumpBadgeCount,
@@ -211,6 +212,25 @@ describe('advanceRoomJump', () => {
       room: 'b',
       jump: { far: false, leftAt: null }
     })
+  })
+})
+
+// Numa rajada a lista passa mais tempo descendo do que parada no fim: sem isto
+// o botão "mensagens novas" piscava com a pessoa acompanhando a conversa.
+describe('followRoomJump', () => {
+  it('já sem aviso na sala: o mesmo objeto (sem novo render)', () => {
+    const same: RoomJump = { room: 'a', jump: { far: false, leftAt: null } }
+    expect(followRoomJump(same, 'a')).toBe(same)
+  })
+
+  it('acompanhando o fim: some a marca e o "longe", mesmo no meio da descida', () => {
+    const meio: RoomJump = { room: 'a', jump: { far: true, leftAt: at(9) } }
+    expect(followRoomJump(meio, 'a')).toEqual({ room: 'a', jump: JUMP_INITIAL })
+  })
+
+  it('sala nova: estado limpo da sala nova', () => {
+    const old: RoomJump = { room: 'a', jump: { far: false, leftAt: null } }
+    expect(followRoomJump(old, 'b')).toEqual({ room: 'b', jump: JUMP_INITIAL })
   })
 })
 

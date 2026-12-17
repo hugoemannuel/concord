@@ -6,7 +6,8 @@ import {
   resizeTargets,
   scrollToBottomWithFallback,
   SETTLE_MS,
-  shouldFollowGrowth
+  shouldFollowGrowth,
+  startBottomScroll
 } from '../lib/stickToBottom'
 
 /**
@@ -57,6 +58,9 @@ export function useStickToBottom({
     })
     positionedRoom.current = plan.positionedRoom
     lastCount.current = total
+    const next = startBottomScroll({ stick: stickRef.current, descending: descendingRef.current }, plan.scroll)
+    stickRef.current = next.stick
+    descendingRef.current = next.descending
     // Imagem e mídia que acabam de carregar empurram o fim: acompanha por
     // um instante, só se a pessoa ainda estiver no fim.
     const settle = applyBottomScroll(plan.scroll, scrollRef.current, Date.now())
