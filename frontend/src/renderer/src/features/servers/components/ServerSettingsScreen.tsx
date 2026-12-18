@@ -26,6 +26,7 @@ import EventsSettingsSection from '../../events/components/EventsSettingsSection
 import AuditLogSection from '../../auditlog/components/AuditLogSection'
 import PluginsSettingsSection from '../../plugins/components/PluginsSettingsSection'
 import RankingVisibilitySection from '../../serverranking/components/RankingVisibilitySection'
+import SalinhasEmJogoSection from '../../salinhasEmJogo/components/SalinhasEmJogoSection'
 import JoinRequestsSection from '../../joinrequests/components/JoinRequestsSection'
 import { usePendingCount } from '../../joinrequests/hooks/usePendingCount'
 import ServerReportsSection from '../../reports/components/ServerReportsSection'
@@ -52,7 +53,8 @@ const SECTION_VIEW = {
   audit: AuditLogSection,
   events: EventsSettingsSection,
   plugins: PluginsSettingsSection,
-  ranking: RankingVisibilitySection
+  ranking: RankingVisibilitySection,
+  'salinhas-em-jogo': SalinhasEmJogoSection
 } as const
 
 /**
