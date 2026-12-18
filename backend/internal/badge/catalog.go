@@ -49,6 +49,9 @@ const (
 	UnitNameVote = "name_vote"
 	// UnitSupportRank: posição no top 10 da campanha de apoio (Coração da Salinha).
 	UnitSupportRank = "support_rank"
+	// UnitGifts: pontos dos presentes de Natal pegos (comum 1, raro 3,
+	// dourado 10).
+	UnitGifts = "gifts"
 )
 
 // FounderCutoff: quem criou a conta antes desta data (horário de Brasília)

@@ -44,6 +44,9 @@ type Service struct {
 	voice      VoiceSource
 	// events: evento de XP da instância (nil = sem eventos; ver WithEvents).
 	events EventMultiplier
+	// bonus: bônus pessoal somado ao evento (nil = ninguém tem; ver
+	// WithPersonalBonus).
+	bonus PersonalBonus
 
 	mu sync.Mutex
 	// pending: tempo elegível de cada usuário que ainda não fechou um minuto.
@@ -92,13 +95,14 @@ func (s *Service) tick(ctx context.Context, now time.Time) {
 	// O aviso do buff vai antes das gravações: ele é o batimento que mantém o
 	// buff vivo no cliente e não pode atrasar junto com o banco.
 	s.publishBoosts(boosts)
-	s.giveAll(ctx, s.accrue(active, boosts, now))
+	bonus := s.personalBonus(ctx, now, active)
+	s.giveAll(ctx, s.accrue(active, boosts, bonus, now))
 }
 
 // accrue soma o tempo desde o último tick para quem está elegível agora e
 // devolve os minutos completos. Quem não está mais elegível perde o que tinha
-// acumulado.
-func (s *Service) accrue(active []call.VoiceActivity, boosts map[string]callBoost, now time.Time) []grant {
+// acumulado. bonus soma ao evento de cada pessoa (PersonalBonus).
+func (s *Service) accrue(active []call.VoiceActivity, boosts map[string]callBoost, bonus map[string]int, now time.Time) []grant {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -122,7 +126,7 @@ func (s *Service) accrue(active []call.VoiceActivity, boosts map[string]callBoos
 		minutes := int64(total / time.Minute)
 		s.pending[a.UserID] = total - time.Duration(minutes)*time.Minute
 		if minutes > 0 {
-			percent := grantPercent(boosts, a.CallID, event)
+			percent := grantPercent(boosts, a.CallID, event+bonus[a.UserID])
 			// Em centésimos de XP; o resto (< 100) fica para o próximo minuto.
 			centi := minutes*XPPerMinute*int64(percent) + s.remainder[a.UserID]
 			s.remainder[a.UserID] = centi % 100

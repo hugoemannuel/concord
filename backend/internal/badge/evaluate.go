@@ -42,6 +42,8 @@ type Stats struct {
 	SongsPlayed int64
 	// Sons da mesa de áudio tocados com alguém ouvindo (Barulhento).
 	SoundsPlayed int64
+	// Pontos dos presentes de Natal pegos (Presentes de Natal).
+	GiftsCaught int64
 	// Mensagens com figurinha ou GIF (Figurinha).
 	StickersSent int64
 	// Dias seguidos usando o app: a sequência atual e a maior já feita.
@@ -198,6 +200,7 @@ var valueFns = map[string]valueFn{
 	"nulo":         func(s Stats, _ time.Time) int64 { return flag(s.Escolhas["segundo-turno:nulo"]) },
 	"dj":           func(s Stats, _ time.Time) int64 { return s.SongsPlayed },
 	"barulhento":   func(s Stats, _ time.Time) int64 { return s.SoundsPlayed },
+	"presentes":    func(s Stats, _ time.Time) int64 { return s.GiftsCaught },
 	"figurinha":    func(s Stats, _ time.Time) int64 { return s.StickersSent },
 	"sequencia":    func(s Stats, _ time.Time) int64 { return s.LongestStreakDays },
 	"camera":       func(s Stats, _ time.Time) int64 { return s.CameraSeconds },
