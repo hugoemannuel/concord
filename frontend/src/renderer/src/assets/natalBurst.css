@@ -1,16 +1,27 @@
 /* Tema de Natal: os fogos do presente estourado (features/seasonal
-   FestiveShow, ADR 0101). Só transform e opacity, para ficar no compositor.
-   O trenó e os presentes ficam em natalShow.css. */
+   FestiveShow). Quanto mais raro o presente, maior o estouro: o comum são
+   duas ondas de faíscas; o raro ganha um anel e mais uma onda; o dourado, um
+   clarão na janela inteira. Só transform e opacity nas animações. */
 
-/* O próprio estouro é um clarão que abre e some; é a animação mais longa (o
-   componente tira os fogos de cena quando ela acaba). */
+/* O estouro em si não aparece: é só o relógio (a animação mais longa; quando
+   acaba, o componente tira tudo de cena). */
 .natal-burst {
   position: absolute;
   width: 0;
   height: 0;
-  animation: natal-burst-life 1300ms linear forwards;
+  animation: natal-burst-life var(--burst, 1300ms) linear forwards;
 }
 
+@keyframes natal-burst-life {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* O clarão no ponto do clique. */
 .natal-burst::before {
   content: '';
   position: absolute;
@@ -23,13 +34,22 @@
   animation: natal-flash 380ms ease-out forwards;
 }
 
-@keyframes natal-burst-life {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 1;
-  }
+.natal-burst[data-kind='raro']::before {
+  left: -55px;
+  top: -55px;
+  width: 110px;
+  height: 110px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.98) 0%, rgba(143, 208, 255, 0.6) 40%, transparent 70%);
+  animation-duration: 520ms;
+}
+
+.natal-burst[data-kind='dourado']::before {
+  left: -95px;
+  top: -95px;
+  width: 190px;
+  height: 190px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 1) 0%, rgba(255, 226, 140, 0.8) 35%, rgba(255, 171, 31, 0.3) 55%, transparent 72%);
+  animation-duration: 760ms;
 }
 
 @keyframes natal-flash {
@@ -40,6 +60,64 @@
   to {
     opacity: 0;
     transform: scale(2.4);
+  }
+}
+
+/* Os dois anéis que abrem do raro e do dourado, um atrás do outro. */
+.natal-ring::before,
+.natal-ring::after {
+  content: '';
+  position: absolute;
+  left: -24px;
+  top: -24px;
+  width: 48px;
+  height: 48px;
+  border-radius: 9999px;
+  border: 2px solid var(--natal-rare);
+  opacity: 0;
+  animation: natal-ring 800ms cubic-bezier(0.15, 0.7, 0.3, 1) forwards;
+}
+
+.natal-ring::after {
+  animation-delay: 220ms;
+}
+
+.natal-burst[data-kind='dourado'] .natal-ring::before,
+.natal-burst[data-kind='dourado'] .natal-ring::after {
+  --ring: 8;
+  border-color: var(--natal-gold);
+  animation-duration: 1200ms;
+}
+
+@keyframes natal-ring {
+  from {
+    opacity: 0.95;
+    transform: scale(0.3);
+  }
+  to {
+    opacity: 0;
+    transform: scale(var(--ring, 5.5));
+  }
+}
+
+/* O clarão de ouro na janela inteira, com o centro no ponto do clique. */
+.natal-gold-flash {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(circle at var(--x) var(--y), rgba(255, 226, 140, 0.5) 0%, rgba(255, 171, 31, 0.16) 35%, transparent 65%);
+  opacity: 0;
+  animation: natal-gold-flash 1100ms ease-out forwards;
+}
+
+@keyframes natal-gold-flash {
+  0% {
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
   }
 }
 
@@ -90,5 +168,56 @@
   100% {
     opacity: 0;
     transform: translate3d(var(--dx), calc(var(--dy) + 28px), 0) scale(0.3);
+  }
+}
+
+/* Quanto o presente valeu ("+1", "+3", "+10"): sobe do ponto do clique e some. */
+.natal-gain {
+  --gain: 1;
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+  color: var(--natal-spark-4);
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.8),
+    0 0 10px var(--natal-gold-deep);
+  opacity: 0;
+  animation: natal-gain 1300ms ease-out forwards;
+}
+
+.natal-burst[data-kind='raro'] .natal-gain {
+  --gain: 1.5;
+  color: var(--natal-rare);
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.85),
+    0 0 12px var(--natal-spark-3);
+  animation-duration: 1900ms;
+}
+
+.natal-burst[data-kind='dourado'] .natal-gain {
+  --gain: 2.3;
+  color: var(--natal-gold);
+  animation-duration: 2800ms;
+}
+
+@keyframes natal-gain {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(calc(var(--gain) * 0.5));
+  }
+  14% {
+    opacity: 1;
+    transform: translate(-50%, -130%) scale(calc(var(--gain) * 1.2));
+  }
+  24% {
+    transform: translate(-50%, -150%) scale(var(--gain));
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -300%) scale(var(--gain));
   }
 }

@@ -23,6 +23,8 @@ export interface FlybyPass {
   scale: number
   /** Segundos para atravessar a janela. */
   duration: number
+  /** O Papai Noel dourado: raro, quem decide é o servidor (traz o presente dourado). */
+  golden: boolean
 }
 
 export function flybyPass(rand: Rand = Math.random): FlybyPass {
@@ -31,6 +33,19 @@ export function flybyPass(rand: Rand = Math.random): FlybyPass {
     top: Math.round(between(6, 42, rand())),
     rise: Math.round(between(-10, 10, rand())),
     scale: Math.round(between(0.8, 1.1, rand()) * 100) / 100,
-    duration: Math.round(between(9, 14, rand()) * 10) / 10
+    duration: Math.round(between(9, 14, rand()) * 10) / 10,
+    golden: false
+  }
+}
+
+/** A passagem do Papai Noel dourado: maior, mais devagar e no alto, quase reta. */
+export function goldenPass(rand: Rand = Math.random): FlybyPass {
+  return {
+    fromLeft: rand() < 0.5,
+    top: Math.round(between(10, 28, rand())),
+    rise: Math.round(between(-4, 4, rand())),
+    scale: 1.2,
+    duration: Math.round(between(14, 17, rand()) * 10) / 10,
+    golden: true
   }
 }

@@ -157,6 +157,7 @@ const STAT_TEXT: Partial<Record<BadgeUnit, (b: Badge, value: number) => string>>
   songs: (_, value) => plural(value, 'música pedida', 'músicas pedidas'),
   sounds: (_, value) => plural(value, 'som tocado', 'sons tocados'),
   stickers: (_, value) => plural(value, 'figurinha ou GIF enviado', 'figurinhas e GIFs enviados'),
+  gifts: (_, value) => plural(value, 'presente pego', 'presentes pegos'),
   days: (_, value) => `Recorde de ${plural(value, 'dia seguido', 'dias seguidos')}`,
   votes: (_, value) => plural(value, 'voto dado', 'votos dados'),
   birthday: (_, value) => birthdayText(value),
@@ -223,6 +224,7 @@ const THRESHOLD_TEXT: Partial<Record<BadgeUnit, (threshold: number, category?: s
   songs: (t) => plural(t, 'música', 'músicas'),
   sounds: (t) => plural(t, 'som', 'sons'),
   stickers: (t) => plural(t, 'figurinha ou GIF', 'figurinhas e GIFs'),
+  gifts: (t) => plural(t, 'presente', 'presentes'),
   days: (t) => plural(t, 'dia seguido', 'dias seguidos'),
   votes: (t) => plural(t, 'voto', 'votos'),
   birthday: () => 'No dia do aniversário',
@@ -276,6 +278,7 @@ const REMAINING_TEXT: Partial<Record<BadgeUnit, RemainingFn>> = {
   songs: (_, left) => falta(left, 'música', 'músicas'),
   sounds: (_, left) => falta(left, 'som', 'sons'),
   stickers: (_, left) => falta(left, 'figurinha ou GIF', 'figurinhas e GIFs'),
+  gifts: (_, left) => falta(left, 'presente', 'presentes'),
   // O valor é o recorde, não a sequência atual: a meta é uma sequência nova.
   days: (b) => `Uma sequência de ${plural(b.next_threshold ?? 0, 'dia', 'dias')}`,
   votes: (_, left) => falta(left, 'voto', 'votos'),

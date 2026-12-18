@@ -18,6 +18,7 @@ export type BadgeUnit =
   | 'songs'
   | 'sounds'
   | 'stickers'
+  | 'gifts'
   | 'days'
   | 'votes'
   | 'birthday'

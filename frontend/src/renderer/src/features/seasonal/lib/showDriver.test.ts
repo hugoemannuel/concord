@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ShowAction } from './festiveShow'
 import { startShow } from './showDriver'
+import type { WavePlan } from './wavePlan'
 
 const MIN = 60_000
 beforeEach(() => vi.useFakeTimers())
@@ -59,5 +60,91 @@ describe('quem dispara o trenó e os presentes', () => {
     stop()
     vi.advanceTimersByTime(30 * MIN)
     expect(actions).toEqual([])
+  })
+})
+
+describe('a leva pedida ao servidor', () => {
+  /** Liga o show com o servidor respondendo `plan` (ou recusando, se for um erro). */
+  function served(plan: WavePlan | Error, canPlay = () => true): { actions: ShowAction[]; stop: () => void; asked: () => number } {
+    const actions: ShowAction[] = []
+    let asked = 0
+    const requestWave = (): Promise<WavePlan> => {
+      asked++
+      return plan instanceof Error ? Promise.reject(plan) : Promise.resolve(plan)
+    }
+    const stop = startShow({ dispatch: (a) => void actions.push(a), canPlay, rand: () => 0, requestWave })
+    return { actions, stop, asked: () => asked }
+  }
+  const waves = (actions: ShowAction[]): Extract<ShowAction, { type: 'wave' }>[] =>
+    actions.filter((a): a is Extract<ShowAction, { type: 'wave' }> => a.type === 'wave')
+
+  it('os presentes entram com o id e a raridade que o servidor sorteou', async () => {
+    const { actions, stop } = served({ kind: 'server', gifts: [{ id: 'a', kind: 'comum' }, { id: 'b', kind: 'raro' }], santa: false })
+    await vi.advanceTimersByTimeAsync(MIN)
+    expect(waves(actions)).toHaveLength(1)
+    expect(waves(actions)[0].gifts.map((g) => [g.serverId, g.kind])).toEqual([['a', 'comum'], ['b', 'raro']])
+    stop()
+  })
+
+  it('cedo demais ou fora da temporada: não cai nada', async () => {
+    const { actions, stop, asked } = served({ kind: 'none' })
+    await vi.advanceTimersByTimeAsync(MIN)
+    expect(asked()).toBe(1)
+    expect(waves(actions)).toEqual([])
+    stop()
+  })
+
+  it('sem servidor (ou com o pedido falhando) cai a leva de enfeite, que não conta', async () => {
+    for (const plan of [{ kind: 'local' } as const, new Error('sem rede')]) {
+      const { actions, stop } = served(plan)
+      await vi.advanceTimersByTimeAsync(MIN)
+      expect(waves(actions)).toHaveLength(1)
+      expect(waves(actions)[0].gifts.every((g) => g.kind === 'comum' && g.serverId === undefined)).toBe(true)
+      stop()
+    }
+  })
+
+  it('com a janela sem foco nem pede a leva; se perdeu o foco esperando a resposta, não entra nada', async () => {
+    const hidden = served({ kind: 'local' }, () => false)
+    await vi.advanceTimersByTimeAsync(MIN)
+    expect(hidden.asked()).toBe(0)
+    hidden.stop()
+
+    let playing = true
+    const actions: ShowAction[] = []
+    let answer: (plan: WavePlan) => void = () => {}
+    const stop = startShow({
+      dispatch: (a) => void actions.push(a),
+      canPlay: () => playing,
+      rand: () => 0,
+      requestWave: () => new Promise<WavePlan>((resolve) => (answer = resolve))
+    })
+    await vi.advanceTimersByTimeAsync(MIN)
+    playing = false
+    answer({ kind: 'local' })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(waves(actions)).toEqual([])
+    stop()
+  })
+
+  it('o Papai Noel dourado entra na hora e solta o presente dourado quando chega ao meio da janela', async () => {
+    const { actions, stop } = served({ kind: 'server', gifts: [{ id: 'ouro', kind: 'dourado' }], santa: true })
+    await vi.advanceTimersByTimeAsync(MIN)
+    const golden = actions.find((a) => a.type === 'fly' && a.pass.golden)
+    if (golden?.type !== 'fly') throw new Error('o trenó dourado não entrou')
+    expect(waves(actions)).toEqual([])
+    await vi.advanceTimersByTimeAsync(golden.pass.duration * 500 - 1)
+    expect(waves(actions)).toEqual([])
+    await vi.advanceTimersByTimeAsync(1)
+    expect(waves(actions)[0].gifts).toMatchObject([{ serverId: 'ouro', kind: 'dourado' }])
+    stop()
+  })
+
+  it('parar cancela também o presente dourado que ia cair', async () => {
+    const { actions, stop } = served({ kind: 'server', gifts: [{ id: 'ouro', kind: 'dourado' }], santa: true })
+    await vi.advanceTimersByTimeAsync(MIN)
+    stop()
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(waves(actions)).toEqual([])
   })
 })

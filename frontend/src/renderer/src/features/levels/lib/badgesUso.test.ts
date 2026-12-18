@@ -175,3 +175,23 @@ describe('Primeira mensagem (primeira mensagem de um servidor)', () => {
     expect(publicStatText(b({ tier: 2 }))).toBe('Primeira mensagem de 3+ servidores')
   })
 })
+
+describe('Presentes de Natal (presentes pegos no tema de Natal)', () => {
+  const presentes = (over: Partial<Badge>): Badge =>
+    badge({
+      category: 'presentes',
+      name: 'Presentes de Natal',
+      unit: 'gifts',
+      tiers: [{ tier: 1, name: 'Abre-Embrulho', threshold: 10, rarity: 'comum' }],
+      ...over
+    })
+
+  it('estatística, escada e quanto falta', () => {
+    expect(statText(presentes({ value: 1 }))).toBe('1 presente pego')
+    expect(statText(presentes({ value: 1000 }))).toBe('1.000 presentes pegos')
+    expect(formatThreshold('gifts', 1000)).toBe('1.000 presentes')
+    expect(remainingText(presentes({ value: 9, next_threshold: 10 }))).toBe('Falta 1 presente')
+    expect(remainingText(presentes({ value: 57, next_threshold: 150 }))).toBe('Faltam 93 presentes')
+    expect(publicStatText(presentes({ tier: 1 }))).toBe('10+ presentes')
+  })
+})

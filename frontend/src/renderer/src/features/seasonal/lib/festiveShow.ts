@@ -3,7 +3,7 @@
 // marca o tempo é o componente (FestiveShow).
 
 import type { FlybyPass } from './flyby'
-import type { Gift } from './giftDrop'
+import type { Gift, GiftKind } from './giftDrop'
 
 export interface Burst {
   /** O id do presente que estourou. */
@@ -11,6 +11,10 @@ export interface Burst {
   /** Centro do estouro, em px da janela. */
   x: number
   y: number
+  /** A raridade do presente: decide o tamanho dos fogos. */
+  kind: GiftKind
+  /** Quanto o servidor contou (chega depois do clique; sem ele não aparece número). */
+  gained?: number
 }
 
 export interface ShowState {
@@ -27,19 +31,32 @@ export type ShowAction =
   | { type: 'wave'; gifts: Gift[] }
   | { type: 'land'; id: number }
   | { type: 'pop'; id: number; x: number; y: number }
+  | { type: 'gained'; id: number; gained: number }
   | { type: 'burstEnd'; id: number }
 
 export const EMPTY_SHOW: ShowState = { pass: null, passKey: 0, gifts: [], bursts: [] }
 
+/** Um trenó de cada vez; só o dourado (raro) entra por cima de um comum que está passando. */
+function fly(state: ShowState, pass: FlybyPass): ShowState {
+  if (state.pass && (state.pass.golden || !pass.golden)) return state
+  return { ...state, pass, passKey: state.passKey + 1 }
+}
+
 function pop(state: ShowState, id: number, x: number, y: number): ShowState {
-  if (!state.gifts.some((g) => g.id === id)) return state
-  return { ...state, gifts: state.gifts.filter((g) => g.id !== id), bursts: [...state.bursts, { id, x, y }] }
+  const gift = state.gifts.find((g) => g.id === id)
+  if (!gift) return state
+  return { ...state, gifts: state.gifts.filter((g) => g.id !== id), bursts: [...state.bursts, { id, x, y, kind: gift.kind }] }
+}
+
+function gained(state: ShowState, id: number, amount: number): ShowState {
+  if (!state.bursts.some((b) => b.id === id)) return state
+  return { ...state, bursts: state.bursts.map((b) => (b.id === id ? { ...b, gained: amount } : b)) }
 }
 
 export function showReducer(state: ShowState, action: ShowAction): ShowState {
   switch (action.type) {
     case 'fly':
-      return state.pass ? state : { ...state, pass: action.pass, passKey: state.passKey + 1 }
+      return fly(state, action.pass)
     case 'flyEnd':
       return { ...state, pass: null }
     case 'wave':
@@ -48,6 +65,8 @@ export function showReducer(state: ShowState, action: ShowAction): ShowState {
       return { ...state, gifts: state.gifts.filter((g) => g.id !== action.id) }
     case 'pop':
       return pop(state, action.id, action.x, action.y)
+    case 'gained':
+      return gained(state, action.id, action.gained)
     case 'burstEnd':
       return { ...state, bursts: state.bursts.filter((b) => b.id !== action.id) }
   }
