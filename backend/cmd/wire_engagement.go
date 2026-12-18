@@ -28,11 +28,11 @@ func (a *app) wireEngagement() *badge.Service {
 	go birthdayService.Run(context.Background())
 
 	// Level (XP por tempo em call, sem mute e sem estar AFK; os eventos de
-	// XP multiplicam por cima do buff da call)
+	// XP multiplicam por cima do buff da call; Run sobe depois dos badges,
+	// com o bônus de Natal ligado)
 	levelRepository := level.LevelRepository(a.db)
 	levelService := level.LevelService(levelRepository, a.hub, a.callAFK).WithEvents(a.wireXPEvents())
 	levelHandler := level.LevelHandler(levelService)
-	go levelService.Run(a.ctx)
 	rankingService := level.RankingServiceFor(levelRepository, relationship.NewRepository(a.db))
 	a.rankListeners.Add(rankingService.Forget)
 	rankingHandler := level.LevelRankingHandler(rankingService)
@@ -52,6 +52,9 @@ func (a *app) wireEngagement() *badge.Service {
 	a.wireBadgeEvents(badgeService)
 	// Amizade aceita já reavalia o badge Amigos das duas pessoas.
 	a.friendAccepted.OnAccepted(badgeService.Refresh)
+	// Presentes de Natal: o último nível do badge soma +1x ao evento de XP no 25/12.
+	levelService.WithPersonalBonus(a.wireNatal(badgeService))
+	go levelService.Run(a.ctx)
 
 	// Enquetes de escolha única (hoje: badge do segundo turno). Opção com badge
 	// reavalia os badges na hora; só contas anteriores ao corte da enquete a veem.

@@ -25,6 +25,8 @@ type fakeStore struct {
 	addCalls      int
 	// Contadores por categoria (DJ, Barulhento).
 	counts map[string]map[string]int64
+	// failCount: AddCount falha (banco fora).
+	failCount bool
 	// Dias de uso gravados ("id@dia") e falha na gravação (Sequência).
 	activeDays []string
 	failDays   bool
@@ -51,6 +53,9 @@ func (f *fakeStore) RecordActiveDay(_ context.Context, userIDs []string, day str
 func (f *fakeStore) AddCount(_ context.Context, userID, category string, n int64) (int64, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if f.failCount {
+		return 0, errors.New("db down")
+	}
 	if f.counts[userID] == nil {
 		f.counts[userID] = map[string]int64{}
 	}

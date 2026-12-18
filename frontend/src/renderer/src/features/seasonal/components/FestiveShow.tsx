@@ -1,54 +1,88 @@
 import { useEffect, useReducer, useRef, type CSSProperties } from 'react'
+import goldenGiftUrl from '../../../assets/natal/dourado-presente.webp'
+import rareGiftUrl from '../../../assets/natal/raro-presente.webp'
+import goldenSleighUrl from '../../../assets/natal/treno-dourado.webp'
 import sleighUrl from '../../../assets/natal/treno.webp'
 import { useInBackground } from '../../../shared/store/windowActivityStore'
 import { EMPTY_SHOW, showReducer, type Burst, type ShowState } from '../lib/festiveShow'
-import { burstParticles, type Spark } from '../lib/fireworks'
-import { flybyPass, type FlybyPass } from '../lib/flyby'
-import type { Gift } from '../lib/giftDrop'
+import { burstLife, burstParticles, GAIN_GRACE_MS, type Spark } from '../lib/fireworks'
+import { flybyPass, goldenPass, type FlybyPass } from '../lib/flyby'
+import { goldenDrop, type Gift } from '../lib/giftDrop'
 import { popAt, type PopEvent } from '../lib/giftPop'
 import { isOwnAnimationEnd } from '../lib/ownAnimationEnd'
-import { nextWave, startShow } from '../lib/showDriver'
+import { popGift } from '../lib/popGift'
+import { nextWave, serverWave, startShow } from '../lib/showDriver'
 import { playGiftPop } from '../store/giftSound'
+import { catchServerGift, requestWavePlan } from '../store/natalGiftsStore'
 
 const giftArt = import.meta.glob<string>('../../../assets/natal/presente-*.webp', { eager: true, import: 'default' })
 const GIFT_URLS = Object.keys(giftArt)
   .sort()
   .map((path) => giftArt[path])
 
+/** A arte de cada presente: o comum tem vários desenhos; o raro e o dourado, um só. */
+function giftUrl(gift: Gift): string {
+  if (gift.kind === 'raro') return rareGiftUrl
+  if (gift.kind === 'dourado') return goldenGiftUrl
+  return GIFT_URLS[gift.art % GIFT_URLS.length]
+}
+
 const vars = (values: Record<string, string>): CSSProperties => values as CSSProperties
+const indexes = (count: number): number[] => Array.from({ length: count }, (_, i) => i)
+
+/** Estrelinhas do rastro do trenó e brilhos em volta do presente raro. */
+const DUST = indexes(12)
+const TWINKLES = indexes(4)
 
 function Sleigh({ pass, onEnd }: { pass: FlybyPass; onEnd: () => void }): React.JSX.Element {
   return (
     <div
       className="natal-sleigh-track"
       data-dir={pass.fromLeft ? 'ltr' : 'rtl'}
+      data-golden={pass.golden ? 'true' : undefined}
       style={vars({ '--top': `${pass.top}%`, '--rise': `${pass.rise}vh`, '--dur': `${pass.duration}s`, '--scale': String(pass.scale) })}
       onAnimationEnd={(e) => {
         if (isOwnAnimationEnd(e)) onEnd()
       }}
     >
-      <div className="natal-sleigh-body">
-        <img className="natal-sleigh" src={sleighUrl} alt="" width={720} height={254} draggable={false} />
-        {/* Poeirinha de estrelas atrás do trenó. */}
-        {[0, 1, 2, 3, 4, 5].map((i) => (
-          <span key={i} className={`natal-dust natal-dust-${i}`} />
-        ))}
+      {/* Sobe e desce em ondas largas; dentro, o galope curto das renas. */}
+      <div className="natal-sleigh-swoop">
+        <div className="natal-sleigh-body">
+          {pass.golden && <span className="natal-sleigh-halo" />}
+          <span className="natal-sleigh-streak" />
+          <img
+            className="natal-sleigh"
+            src={pass.golden ? goldenSleighUrl : sleighUrl}
+            alt=""
+            width={720}
+            height={pass.golden ? 257 : 254}
+            draggable={false}
+          />
+          {!pass.golden && <span className="natal-sleigh-nose" />}
+          {/* Rastro de estrelas atrás do trenó. */}
+          {DUST.map((i) => (
+            <span key={i} className={`natal-dust natal-dust-${i}`} />
+          ))}
+        </div>
       </div>
     </div>
   )
 }
 
 function GiftBox({ gift, onLand, onPop }: { gift: Gift; onLand: () => void; onPop: (e: PopEvent) => void }): React.JSX.Element {
+  const special = gift.kind !== 'comum'
   return (
     <div
       className="natal-gift pointer-events-auto"
+      data-kind={gift.kind}
       style={vars({
         '--left': `${gift.left}%`,
         '--size': `${gift.size}px`,
         '--dur': `${gift.duration}s`,
         '--delay': `${gift.delay}s`,
         '--sway': `${gift.sway}px`,
-        '--spin': `${gift.spin}deg`
+        '--spin': `${gift.spin}deg`,
+        ...(gift.fromTop === undefined ? {} : { '--from': `${gift.fromTop}vh` })
       })}
       onAnimationEnd={(e) => {
         if (isOwnAnimationEnd(e)) onLand()
@@ -56,7 +90,9 @@ function GiftBox({ gift, onLand, onPop }: { gift: Gift; onLand: () => void; onPo
       onPointerDown={onPop}
       onMouseDown={(e) => e.preventDefault()}
     >
-      <img src={GIFT_URLS[gift.art % GIFT_URLS.length]} alt="" draggable={false} />
+      {special && <span className="natal-gift-aura" />}
+      <img src={giftUrl(gift)} alt="" draggable={false} />
+      {special && TWINKLES.map((i) => <span key={i} className={`natal-twinkle natal-twinkle-${i}`} />)}
     </div>
   )
 }
@@ -73,18 +109,28 @@ const sparkStyle = (spark: Spark): CSSProperties => {
 }
 
 function FireworkBurst({ burst, onEnd }: { burst: Burst; onEnd: () => void }): React.JSX.Element {
+  const special = burst.kind !== 'comum'
   return (
     <div
       className="natal-burst"
-      style={{ left: `${burst.x}px`, top: `${burst.y}px` }}
+      data-kind={burst.kind}
+      style={{
+        left: `${burst.x}px`,
+        top: `${burst.y}px`,
+        // Fica um pouco além das faíscas: o número do servidor chega depois do clique.
+        ...vars({ '--burst': `${burstLife(burst.kind) + GAIN_GRACE_MS}ms`, '--x': `${burst.x}px`, '--y': `${burst.y}px` })
+      }}
       onAnimationEnd={(e) => {
         // A vida do estouro é a animação mais longa: quando acaba, sai tudo.
         if (isOwnAnimationEnd(e)) onEnd()
       }}
     >
-      {burstParticles(burst.id).map((spark, i) => (
+      {burst.kind === 'dourado' && <span className="natal-gold-flash" />}
+      {special && <span className="natal-ring" />}
+      {burstParticles(burst.id, burst.kind).map((spark, i) => (
         <span key={i} className={`natal-spark natal-spark-${spark.color}`} style={sparkStyle(spark)} />
       ))}
+      {burst.gained !== undefined && <span className="natal-gain text-ds-lg font-bold tabular-nums">+{burst.gained}</span>}
     </div>
   )
 }
@@ -122,10 +168,26 @@ function reducedMotion(): boolean {
   }
 }
 
+/** Só em dev: dispara na hora pelo console, sem esperar o sorteio (os ids são falsos: o servidor não conta). */
+function devHooks(dispatch: (action: Parameters<typeof showReducer>[1]) => void): Record<string, unknown> {
+  return {
+    treno: (fromLeft = true) => dispatch({ type: 'fly', pass: { ...flybyPass(), fromLeft } }),
+    presentes: () => dispatch({ type: 'wave', gifts: nextWave() }),
+    raro: () => dispatch({ type: 'wave', gifts: serverWave([{ id: 'dev-raro', kind: 'raro' }, { id: 'dev-comum', kind: 'comum' }]) }),
+    dourado: (fromLeft = true) => {
+      const pass = { ...goldenPass(), fromLeft }
+      dispatch({ type: 'fly', pass })
+      setTimeout(() => dispatch({ type: 'wave', gifts: [goldenDrop({ id: 'dev-dourado', kind: 'dourado' }, pass, Math.random, Date.now())] }), pass.duration * 500)
+    }
+  }
+}
+
 /**
  * O "show" do tema de Natal: de vez em quando o trenó do Papai Noel cruza a
- * janela e caem alguns presentes; clicar num presente estoura fogos. O trenó e
- * os fogos não recebem clique; os presentes são poucos e pequenos. Nada novo
+ * janela e caem alguns presentes; clicar num presente estoura fogos. Quem
+ * sorteia a leva e conta os presentes pegos é o servidor (o raro e o dourado
+ * valem mais e estouram maior); sem ele caem presentes só de enfeite. O trenó
+ * e os fogos não recebem clique; os presentes são poucos e pequenos. Nada novo
  * entra com a janela em segundo plano nem com "reduzir movimento"; o que já
  * está em cena termina sozinho.
  */
@@ -138,16 +200,15 @@ export function FestiveShow(): React.JSX.Element | null {
     pausedRef.current = paused
   }, [paused])
 
-  useEffect(() => startShow({ dispatch, canPlay: () => !pausedRef.current && !reducedMotion() }), [])
+  useEffect(
+    () => startShow({ dispatch, canPlay: () => !pausedRef.current && !reducedMotion(), requestWave: requestWavePlan }),
+    []
+  )
 
   useEffect(() => {
-    // Só em dev: dispara na hora pelo console, sem esperar o sorteio.
     if (!import.meta.env.DEV) return
     const hooks = window as unknown as Record<string, unknown>
-    hooks.__salinhaNatal = {
-      treno: (fromLeft = true) => dispatch({ type: 'fly', pass: { ...flybyPass(), fromLeft } }),
-      presentes: () => dispatch({ type: 'wave', gifts: nextWave() })
-    }
+    hooks.__salinhaNatal = devHooks(dispatch)
     return () => {
       delete hooks.__salinhaNatal
     }
@@ -158,10 +219,7 @@ export function FestiveShow(): React.JSX.Element | null {
       show={show}
       onFlyEnd={() => dispatch({ type: 'flyEnd' })}
       onLand={(id) => dispatch({ type: 'land', id })}
-      onPop={(id, x, y) => {
-        playGiftPop()
-        dispatch({ type: 'pop', id, x, y })
-      }}
+      onPop={(id, x, y) => popGift(show, id, x, y, { dispatch, playSound: playGiftPop, catchGift: catchServerGift })}
       onBurstEnd={(id) => dispatch({ type: 'burstEnd', id })}
     />
   )

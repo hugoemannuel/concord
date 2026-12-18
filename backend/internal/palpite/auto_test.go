@@ -120,34 +120,29 @@ func TestOpenLoLComPartidaNoComeco(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Fecha no 5º minuto do jogo (3 min daqui), antes da janela de 10.
-	if !p.ClosesAt.Equal(started.Add(MaxGameAge)) || p.RiotMatch != "BR1_1" || p.Auto == nil ||
+	// Fecha na janela escolhida (10 min), não no 5º minuto do jogo.
+	if !p.ClosesAt.Equal(e.now.Add(10*time.Minute)) || p.RiotMatch != "BR1_1" || p.Auto == nil ||
 		p.riotAccount() != (GameAccount{Label: "Mugis#BR1", PUUID: "mugis", Platform: "br1"}) ||
 		p.Auto.RiotID != "Mugis#BR1" || p.Auto.State != AutoInGame {
 		t.Fatalf("aberto = %+v auto = %+v", p, p.Auto)
 	}
 }
 
-func TestOpenLoLJanelaAntesDoQuintoMinuto(t *testing.T) {
+// Dá para abrir com o jogo em qualquer ponto: a partida fica gravada e os
+// palpites fecham na janela escolhida.
+func TestOpenLoLComPartidaAdiantadaAbre(t *testing.T) {
 	e, r := newAutoEnv(t)
 	r.set(func(r *fakeResolver) {
 		r.labels["mugis"] = "Mugis#BR1"
-		r.match["mugis"] = LiveMatch{Ref: "BR1_1", StartedAt: e.now, LengthSeconds: 0}
+		r.match["mugis"] = LiveMatch{Ref: "BR1_1", StartedAt: e.now.Add(-20 * time.Minute), LengthSeconds: 1200}
 	})
-	p, err := openLoL(e, 60)
-	if err != nil || !p.ClosesAt.Equal(e.now.Add(time.Minute)) {
-		t.Fatalf("aberto = %+v, %v", p, err)
-	}
-}
-
-func TestOpenLoLPartidaAdiantadaRecusa(t *testing.T) {
-	e, r := newAutoEnv(t)
-	r.set(func(r *fakeResolver) {
-		r.labels["mugis"] = "Mugis#BR1"
-		r.match["mugis"] = LiveMatch{Ref: "BR1_1", StartedAt: e.now.Add(-6 * time.Minute), LengthSeconds: 301}
-	})
-	if _, err := openLoL(e, 180); !errors.Is(err, ErrGameTooOld) {
+	p, err := openLoL(e, 180)
+	if err != nil {
 		t.Fatalf("adiantada: %v", err)
+	}
+	if p.RiotMatch != "BR1_1" || !p.ClosesAt.Equal(e.now.Add(3*time.Minute)) || p.Status != StatusOpen ||
+		p.Auto == nil || p.Auto.State != AutoInGame {
+		t.Fatalf("aberto = %+v auto = %+v", p, p.Auto)
 	}
 }
 

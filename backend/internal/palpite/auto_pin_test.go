@@ -26,7 +26,7 @@ func TestAutoContaDaRiotFixaNoPalpite(t *testing.T) {
 			r.match["p-9"] = LiveMatch{Ref: "BR1_7", StartedAt: e.now}
 		})
 		p := openWaiting(t, e, r)
-		e.advance(MaxGameAge)
+		e.advance(waitingWindow)
 		e.svc.tick(ctx) // trava; ainda sem resultado
 		if got := e.status(t, p.ID); got.Status != StatusLocked {
 			t.Fatalf("%s: antes da troca = %+v", name, got)

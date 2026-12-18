@@ -9,6 +9,8 @@
 @import './themeNatal.css';
 /* Tema de Natal: o trenó que passa, os presentes que caem e os fogos. */
 @import './natalShow.css';
+@import './natalRare.css';
+@import './natalBurst.css';
 /* Fontes que um tema próprio pode escolher (só baixa a que estiver em uso). */
 @import './themeFonts.css';
 /* Celular: altura visível, safe areas e animações de gaveta. */

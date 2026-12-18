@@ -1426,6 +1426,33 @@ DELETE FROM user_badges WHERE category = 'batismo' AND user_id IN (SELECT id FRO
 
 Na VPS: `psql "$DATABASE_URL" -c "..."` com o SQL acima.
 
+## Presentes de Natal (badge e bônus do dia 25)
+
+Com o tema de Natal ligado, o app pede ao backend cada leva de presentes
+(`internal/natal`): o servidor sorteia (1 a 3 presentes, cada um raro com 8%;
+em 1,5% das levas vem o Papai Noel dourado com um presente dourado) e soma o
+que foi pego no badge **Presentes de Natal**: comum 1 ponto, raro 3, dourado
+10, na coluna `user_badge_stats.gifts_caught` (migration 000263). O
+desbloqueio sai pelo aviso de badge novo, como o DJ e o Barulhento.
+
+- **Temporada:** de 01/12/2026 00:00 a 05/01/2027 23:59, horário de Brasília
+  (`internal/natal/season.go`). Fora dela a leva e o pegar respondem 409 e
+  nada conta; o badge fica para sempre.
+- **Anti-farm:** só conta real (não é bot nem visitante, e-mail confirmado);
+  uma leva por conta a cada 110 s; cada presente vale uma vez, até 60 s depois
+  da leva. Os presentes pendentes ficam na memória do backend: reiniciar perde
+  no máximo a leva em andamento.
+- **Bônus do dia 25/12 (Brasília):** quem chegou ao último nível (1000 pontos)
+  ganha +1x somado ao evento de XP nas salas de voz (Feriado Especial de 3x
+  vira 4x, ainda multiplicado pelo buff da call). Fora do dia, o XP nem
+  consulta o banco por isso.
+
+Ver o placar:
+```sql
+SELECT u.username, b.gifts_caught FROM user_badge_stats b JOIN users u ON u.id = b.user_id
+WHERE b.gifts_caught > 0 ORDER BY b.gifts_caught DESC LIMIT 20;
+```
+
 ## Campanha de apoio (Pix + Coração da Salinha)
 
 Quem apoia a Salinha por Pix entra num ranking (só nomes e posições, nunca
@@ -1736,6 +1763,10 @@ presente a um amigo (seção "Créditos", ADR 0088).
   muda. O prêmio é o de sempre sobre o que ficou. Fora do 1 contra 1 o
   servidor recusa `withdraw` (403) e devolve `keep` como a escolha de todas
   as apostas, para o app que ainda não atualizou não prometer pontos de volta.
+- **LoL e TFT, com o jogo em qualquer ponto (ADR 0107):** dá para abrir o
+  palpite automático com a partida já em andamento, sem limite de tempo de
+  jogo; os palpites fecham na janela escolhida (ou na trava à mão). Sem
+  partida em andamento, o palpite espera por ela até 15 min.
 - **Cancelar depois da trava:** aberto, quem abriu, quem transmite ou quem
   modera cancela direto. Travado, só quem modera sem ter palpitado cancela
   direto; quem abriu, transmite ou palpitou pede (`POST .../cancelar`), e o
@@ -1806,7 +1837,7 @@ foi justo. Nada roda na máquina de quem joga (sem GSI, sem login da Steam).
 
 - **Ao abrir:** precisa da conta vinculada de quem transmite (gravada no
   palpite, como no LoL); os palpites fecham como no manual (fim da janela ou
-  trava à mão). Não existe "fecha no 5º minuto": a partida não é vista.
+  trava à mão). A partida não é vista.
 - **Depois:** o tick consulta o histórico a partir de 10 min depois de abrir,
   no máximo a cada 60 s, procurando a primeira partida terminada que começou
   até 5 min antes de abrir. Achou: começou mais de 15 min depois de abrir,

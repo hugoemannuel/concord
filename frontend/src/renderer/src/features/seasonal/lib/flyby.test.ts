@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { flybyDelay, flybyPass } from './flyby'
+import { flybyDelay, flybyPass, goldenPass } from './flyby'
 
 /** Um "aleatório" que devolve sempre a sequência dada. */
 const seq = (values: number[]) => {
@@ -30,11 +30,27 @@ describe('trenó do Papai Noel', () => {
       expect(pass.scale).toBeLessThanOrEqual(1.1)
       expect(pass.duration).toBeGreaterThanOrEqual(9)
       expect(pass.duration).toBeLessThanOrEqual(14)
+      expect(pass.golden).toBe(false)
     }
   })
 
   it('vai nos dois sentidos', () => {
     expect(flybyPass(seq([0.1, 0.5, 0.5, 0.5, 0.5])).fromLeft).toBe(true)
     expect(flybyPass(seq([0.9, 0.5, 0.5, 0.5, 0.5])).fromLeft).toBe(false)
+  })
+})
+
+describe('Papai Noel dourado', () => {
+  it('passa mais devagar, maior e bem no alto, para dar tempo de ver', () => {
+    for (let i = 0; i < 30; i++) {
+      const pass = goldenPass(seq([(i * 37) % 100 / 100, (i * 53) % 100 / 100, (i * 71) % 100 / 100]))
+      expect(pass.golden).toBe(true)
+      expect(pass.top).toBeGreaterThanOrEqual(10)
+      expect(pass.top).toBeLessThanOrEqual(28)
+      expect(Math.abs(pass.rise)).toBeLessThanOrEqual(4)
+      expect(pass.scale).toBeGreaterThan(1.1)
+      expect(pass.duration).toBeGreaterThanOrEqual(14)
+      expect(pass.duration).toBeLessThanOrEqual(17)
+    }
   })
 })

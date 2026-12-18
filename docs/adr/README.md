@@ -133,3 +133,5 @@ O que fica mais fácil, o que fica mais difícil, o que precisa ser feito depois
 - [0103. Resultado automático dos palpites no TFT, como segundo resolver com chave própria](0103-palpites-automaticos-no-tft.md)
 - [0104. Resultado automático dos palpites pelo histórico do jogador (Dota 2 e CS2)](0104-palpites-pelo-historico-dota-e-cs2.md)
 - [0105. Licenciar o código sob a AGPL-3.0](0105-licenca-agpl.md)
+- [0107. Palpite automático do LoL e do TFT abre com o jogo em qualquer ponto](0107-palpite-automatico-com-o-jogo-em-qualquer-ponto.md)
+- [0108. Presentes de Natal sorteados e contados no servidor, com badge e bônus de XP](0108-presentes-de-natal-sorteados-e-contados-no-servidor.md)

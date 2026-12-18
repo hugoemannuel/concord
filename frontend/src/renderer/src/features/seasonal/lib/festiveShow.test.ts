@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { EMPTY_SHOW, showReducer, type ShowState } from './festiveShow'
 import type { Gift } from './giftDrop'
 
-const gift = (id: number): Gift => ({ id, art: 0, left: 10 * (id + 1), size: 44, duration: 10, delay: 0, sway: 0, spin: 0 })
-const pass = { fromLeft: true, top: 20, rise: 0, scale: 1, duration: 10 }
+const gift = (id: number, kind: Gift['kind'] = 'comum'): Gift => ({ id, kind, art: 0, left: 10 * (id + 1), size: 44, duration: 10, delay: 0, sway: 0, spin: 0 })
+const pass = { fromLeft: true, top: 20, rise: 0, scale: 1, duration: 10, golden: false }
 const run = (state: ShowState, ...actions: Parameters<typeof showReducer>[1][]): ShowState =>
   actions.reduce(showReducer, state)
 
@@ -33,7 +33,7 @@ describe('o que está passando na tela (trenó, presentes, fogos)', () => {
   it('clicar num presente tira ele da queda e solta os fogos naquele ponto', () => {
     const state = run(EMPTY_SHOW, { type: 'wave', gifts: [gift(0), gift(1)] }, { type: 'pop', id: 1, x: 300, y: 200 })
     expect(state.gifts.map((g) => g.id)).toEqual([0])
-    expect(state.bursts).toEqual([{ id: 1, x: 300, y: 200 }])
+    expect(state.bursts).toEqual([{ id: 1, x: 300, y: 200, kind: 'comum' }])
     expect(run(state, { type: 'burstEnd', id: 1 }).bursts).toEqual([])
   })
 
@@ -41,5 +41,28 @@ describe('o que está passando na tela (trenó, presentes, fogos)', () => {
     const popped = run(EMPTY_SHOW, { type: 'wave', gifts: [gift(0)] }, { type: 'pop', id: 0, x: 1, y: 2 })
     expect(run(popped, { type: 'pop', id: 0, x: 1, y: 2 })).toBe(popped)
     expect(run(EMPTY_SHOW, { type: 'pop', id: 9, x: 1, y: 2 })).toBe(EMPTY_SHOW)
+  })
+})
+
+describe('raros, dourado e o que o servidor contou', () => {
+  it('o estouro leva a raridade do presente', () => {
+    const state = run(EMPTY_SHOW, { type: 'wave', gifts: [gift(0, 'raro')] }, { type: 'pop', id: 0, x: 5, y: 6 })
+    expect(state.bursts).toEqual([{ id: 0, x: 5, y: 6, kind: 'raro' }])
+  })
+
+  it('o Papai Noel dourado entra mesmo com um trenó comum passando', () => {
+    const flying = run(EMPTY_SHOW, { type: 'fly', pass })
+    const golden = run(flying, { type: 'fly', pass: { ...pass, golden: true } })
+    expect(golden.pass?.golden).toBe(true)
+    expect(golden.passKey).toBe(2)
+    // E um comum não tira o dourado de cena.
+    expect(run(golden, { type: 'fly', pass })).toBe(golden)
+  })
+
+  it('quando o servidor confirma, o estouro mostra quanto valeu', () => {
+    const popped = run(EMPTY_SHOW, { type: 'wave', gifts: [gift(0, 'raro')] }, { type: 'pop', id: 0, x: 5, y: 6 })
+    expect(run(popped, { type: 'gained', id: 0, gained: 3 }).bursts[0].gained).toBe(3)
+    // A resposta de um estouro que já saiu de cena não faz nada.
+    expect(run(popped, { type: 'gained', id: 9, gained: 3 })).toBe(popped)
   })
 })

@@ -48,7 +48,6 @@ var httpErrors = []struct {
 	{ErrStakeLimit, http.StatusBadRequest, "stake_limit"},
 	{ErrInsufficientPoints, http.StatusConflict, "insufficient_points"},
 	{ErrAutoUnavailable, http.StatusConflict, "auto_unavailable"},
-	{ErrGameTooOld, http.StatusConflict, "game_too_old"},
 	{ErrNoBet, http.StatusConflict, "no_bet"},
 	{ErrNoRequest, http.StatusNotFound, "not_found"},
 	{ErrCancelWait, http.StatusTooManyRequests, "cancel_wait"},
