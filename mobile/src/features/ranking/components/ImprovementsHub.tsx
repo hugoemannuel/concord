@@ -14,13 +14,15 @@ interface ImprovementsHubProps {
   onOpenRanking: () => void
   onOpenChangelog: () => void
   onOpenGameServers: () => void
+  onOpenSalinhas: () => void
 }
 
 /** Cada card tem a sua cor (as mesmas do hub da web: violeta, esmeralda, âmbar e céu). */
 const TONES = {
   novidades: { glow: '#10b981', icon: '#34d399' },
   rank: { glow: '#fbbf24', icon: '#fcd34d' },
-  jogos: { glow: '#0ea5e9', icon: '#38bdf8' }
+  jogos: { glow: '#0ea5e9', icon: '#38bdf8' },
+  salinhas: { glow: colors.green, icon: colors.textPositive }
 } as const
 
 interface HubCardProps {
@@ -54,8 +56,8 @@ function HubCard({ title, description, stat, tone, paths, onPress }: HubCardProp
   )
 }
 
-/** Aba do diamante ("Melhorias"): um card para cada assunto (Novidades, Rank global e Servidores de Jogos; Propostas ainda não). */
-export function ImprovementsHub({ onBack, onOpenRanking, onOpenChangelog, onOpenGameServers }: ImprovementsHubProps) {
+/** Aba do diamante ("Melhorias"): um card para cada assunto (Novidades, Rank global, Servidores de Jogos e Salinhas em Jogo; Propostas ainda não). */
+export function ImprovementsHub({ onBack, onOpenRanking, onOpenChangelog, onOpenGameServers, onOpenSalinhas }: ImprovementsHubProps) {
   const ranking = useRankingStore((s) => s.ranking)
   const fetch = useRankingStore((s) => s.fetch)
   useEffect(() => {
@@ -82,6 +84,13 @@ export function ImprovementsHub({ onBack, onOpenRanking, onOpenChangelog, onOpen
           tone={TONES.jogos}
           paths={GAMEPAD_PATHS}
           onPress={onOpenGameServers}
+        />
+        <HubCard
+          title="Salinhas em Jogo"
+          description="Complete o time com gente de outros servidores ou desafie uma salinha inteira."
+          tone={TONES.salinhas}
+          paths={GAMEPAD_PATHS}
+          onPress={onOpenSalinhas}
         />
       </ScrollView>
     </View>

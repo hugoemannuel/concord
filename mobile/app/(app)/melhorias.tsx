@@ -9,6 +9,7 @@ export default function ImprovementsRoute() {
       onOpenRanking={() => router.push('/ranking')}
       onOpenChangelog={() => router.push('/novidades')}
       onOpenGameServers={() => router.push('/servidores-de-jogos')}
+      onOpenSalinhas={() => router.push('/salinhas-em-jogo')}
     />
   )
 }

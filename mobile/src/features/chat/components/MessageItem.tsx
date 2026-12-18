@@ -18,6 +18,7 @@ import { ReplyReference } from './ReplyReference'
 import { MessageEmbeds } from '../../linkpreview/components/MessageEmbeds'
 import { MessageInviteEmbeds } from '../../servers/components/invite/MessageInviteEmbeds'
 import { CallInviteCard } from '../../call/components/CallInviteCard'
+import { MatchInviteEmbed } from '../../salinhasEmJogo/components/MatchInviteEmbed'
 import { PollCard } from './PollCard'
 import { DisappearingNotice } from '../../disappearing/components/DisappearingNotice'
 import { ExpiryMark } from '../../disappearing/components/ExpiryMark'
@@ -118,6 +119,7 @@ function MessageBody({ message }: { message: GroupedMessage['message'] }) {
       <MessageMedia message={message} />
       <MessageEmbeds message={message} onRemove={row && row.meId === message.author_id ? row.removeEmbeds : undefined} />
       {message.content ? <MessageInviteEmbeds content={message.content} authorId={message.author_id} /> : null}
+      <MatchInviteEmbed content={message.content} authorId={message.author_id} />
       <MessagePoll message={message} />
       <CallInviteCard message={message} />
     </ForwardedFrame>

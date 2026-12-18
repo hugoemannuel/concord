@@ -20,6 +20,7 @@ export type ServerSettingsSectionId =
   | 'events'
   | 'plugins'
   | 'ranking'
+  | 'salinhas-em-jogo'
   | 'level'
 
 export interface ServerSettingsSection {
@@ -58,6 +59,8 @@ export const SERVER_SETTINGS_SECTIONS: ServerSettingsSection[] = [
   { id: 'plugins', label: 'Plugins', anyOf: Perm.MANAGE_SERVER },
   // Mostrar ou ocultar nome e ícone no rank global de servidores.
   { id: 'ranking', label: 'Rank global', anyOf: Perm.MANAGE_SERVER },
+  // Participar ou não das vagas e duelos entre servidores (#829).
+  { id: 'salinhas-em-jogo', label: 'Salinhas em Jogo', anyOf: Perm.MANAGE_SERVER },
   // Só leitura, por último (não vira a seção padrão): aparece para quem abre
   // qualquer outra; os membros veem o mesmo detalhamento pelo menu do servidor.
   { id: 'level', label: 'Nível', anyOf: Perm.MANAGE_SERVER | MEMBER_PERMS }

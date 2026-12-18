@@ -1,6 +1,7 @@
 import { CobbleverseAnnouncement } from '../../gameservers/components/CobbleverseAnnouncement'
 import { GameServersAnnouncement } from '../../gameservers/components/GameServersAnnouncement'
 import { ServerRankingAnnouncement } from '../../ranking/components/ServerRankingAnnouncement'
+import { SalinhasEmJogoAnnouncement } from '../../salinhasEmJogo/components/SalinhasEmJogoAnnouncement'
 import type { Announcement } from './types'
 
 /**
@@ -11,5 +12,6 @@ import type { Announcement } from './types'
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   { id: 'rank-global-servidores', Content: ServerRankingAnnouncement },
   { id: 'servidores-de-jogos', Content: GameServersAnnouncement },
-  { id: 'cobbleverse-da-salinha', Content: CobbleverseAnnouncement }
+  { id: 'cobbleverse-da-salinha', Content: CobbleverseAnnouncement },
+  { id: 'salinhas-em-jogo', Content: SalinhasEmJogoAnnouncement }
 ]
