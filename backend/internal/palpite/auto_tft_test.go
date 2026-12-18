@@ -47,7 +47,7 @@ func TestOpenTFTUsaOResolverDoTFT(t *testing.T) {
 		t.Fatal(err)
 	}
 	if p.Mode != ModeTFT || p.RiotMatch != "BR1_9" || p.RiotPUUID != "tft-p1" || p.Auto == nil || p.Auto.State != AutoInGame ||
-		!p.ClosesAt.Equal(started.Add(MaxGameAge)) {
+		!p.ClosesAt.Equal(e.now.Add(10*time.Minute)) {
 		t.Fatalf("aberto = %+v auto = %+v", p, p.Auto)
 	}
 	if lol.finds != 0 || tft.finds != 1 {

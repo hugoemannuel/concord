@@ -75,8 +75,9 @@ const (
 	LiveGrace = 30 * time.Minute
 	// RecentWindow: encerrados que ainda aparecem na lista da call.
 	RecentWindow = 5 * time.Minute
-	// Modos automáticos (LoL e TFT): partida com mais que isso de jogo é
-	// recusada; os palpites fecham nesse segundo do jogo.
+	// Por histórico (Dota 2, CS2): a partida pode ter começado até isso
+	// antes de abrir, e palpites abertos depois desse tempo de jogo cancelam.
+	// No LoL e no TFT não há limite: abre com o jogo em qualquer ponto.
 	MaxGameAge = 300 * time.Second
 	// LoL: espera a partida começar por até isso.
 	MatchWait = 15 * time.Minute
@@ -116,7 +117,6 @@ var (
 	ErrCancelWait         = errors.New("espere um pouco para pedir o cancelamento de novo")
 	ErrInsufficientPoints = errors.New("pontos insuficientes")
 	ErrAutoUnavailable    = errors.New("resultado automático indisponível")
-	ErrGameTooOld         = errors.New("a partida já está adiantada")
 	// ErrStale: o palpite mudou de status antes (outra ação chegou primeiro).
 	ErrStale = errors.New("o palpite mudou enquanto era alterado")
 )

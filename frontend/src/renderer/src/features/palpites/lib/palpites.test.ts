@@ -422,9 +422,7 @@ describe('textos', () => {
   })
 
   it('errorMessage pelo código, com o genérico de reserva', () => {
-    expect(errorMessage('game_too_old')).toBe(
-      'A partida já está adiantada. Abra o próximo palpite no começo do jogo.'
-    )
+    expect(errorMessage('auto_unavailable')).toBe('O resultado automático não está disponível para essa live.')
     expect(errorMessage('insufficient_points')).toBe('Você não tem pontos suficientes.')
     expect(errorMessage('stake_limit')).toBe('O mínimo é 5 pontos por palpite.')
   })

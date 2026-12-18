@@ -197,7 +197,7 @@ describe('ações', () => {
   })
 
   it('erro do servidor vira texto e a ação devolve false', async () => {
-    vi.mocked(openPalpite).mockRejectedValue(new ApiError(409, 'x', 'game_too_old'))
+    vi.mocked(openPalpite).mockRejectedValue(new ApiError(409, 'x', 'auto_unavailable'))
     const ok = await st().open('c1', {
       sharer_id: 'mugis',
       question: 'Q?',
@@ -207,9 +207,7 @@ describe('ações', () => {
       window_seconds: 180
     })
     expect(ok).toBe(false)
-    expect(st().error).toBe(
-      'A partida já está adiantada. Abra o próximo palpite no começo do jogo.'
-    )
+    expect(st().error).toBe('O resultado automático não está disponível para essa live.')
     st().clearError()
     expect(st().error).toBeNull()
   })

@@ -306,7 +306,6 @@ const ERRORS: Record<string, string> = {
   stake_limit: 'O mínimo é 5 pontos por palpite.',
   insufficient_points: 'Você não tem pontos suficientes.',
   auto_unavailable: 'O resultado automático não está disponível para essa live.',
-  game_too_old: 'A partida já está adiantada. Abra o próximo palpite no começo do jogo.',
   cancel_wait: 'Espere um pouco para pedir o cancelamento de novo.'
 }
 
