@@ -170,6 +170,34 @@ func TestSweepEndsAfterThreeHours(t *testing.T) {
 	}
 }
 
+func TestRunSweeperEndsDueAndStopsWithContext(t *testing.T) {
+	w := newWorld()
+	v := w.publish(KindVagas, 3, 0)
+	w.now = w.now.Add(5 * time.Hour)
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() {
+		w.svc.RunSweeper(ctx, time.Millisecond)
+		close(done)
+	}()
+	deadline := time.Now().Add(2 * time.Second)
+	for {
+		if m, _, _ := w.store.Get(context.Background(), v.ID); m.Status == statusEnded {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("o varredor não encerrou a partida vencida")
+		}
+		time.Sleep(time.Millisecond)
+	}
+	cancel()
+	select {
+	case <-done:
+	case <-time.After(2 * time.Second):
+		t.Fatal("o varredor não parou com o contexto")
+	}
+}
+
 func TestWhenIsInBrasilia(t *testing.T) {
 	got := when(time.Date(2026, 12, 19, 0, 0, 0, 0, time.UTC))
 	if got != "sexta, 18/12 às 21:00" {
