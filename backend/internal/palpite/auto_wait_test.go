@@ -93,7 +93,7 @@ func TestAutoChaveRecusadaOuRiotForaSoAdiam(t *testing.T) {
 		e.advance(AutoEvery)
 		e.svc.tick(ctx)
 		r.set(func(r *fakeResolver) { r.resultErr = riotErr; r.outcome["BR1_7"] = OutcomeVoid })
-		e.advance(MaxGameAge)
+		e.advance(waitingWindow)
 		e.svc.tick(ctx)
 		if got := e.status(t, p.ID); got.Status != StatusLocked || got.RiotMatch != "BR1_7" {
 			t.Fatalf("%v no resultado: %+v", riotErr, got)

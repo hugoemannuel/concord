@@ -7,12 +7,15 @@ import (
 	"time"
 )
 
+// waitingWindow: a janela do openWaiting.
+const waitingWindow = 10 * time.Minute
+
 // openWaiting: palpite lol aberto (janela de 10 min), com bia na opção a e
 // caio na b.
 func openWaiting(t *testing.T, e *env, r *fakeResolver) Palpite {
 	t.Helper()
 	r.set(func(r *fakeResolver) { r.labels["mugis"] = "Mugis#BR1" })
-	p, err := openLoL(e, 600)
+	p, err := openLoL(e, int(waitingWindow/time.Second))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -30,7 +33,7 @@ func openWaiting(t *testing.T, e *env, r *fakeResolver) Palpite {
 	return p
 }
 
-func TestAutoAchaAPartidaDepoisEFechaNoQuintoMinuto(t *testing.T) {
+func TestAutoAchaAPartidaDepoisEFechaNaJanela(t *testing.T) {
 	e, r := newAutoEnv(t)
 	ctx := context.Background()
 	p := openWaiting(t, e, r)
@@ -44,17 +47,23 @@ func TestAutoAchaAPartidaDepoisEFechaNoQuintoMinuto(t *testing.T) {
 	})
 	e.svc.tick(ctx)
 	got := e.status(t, p.ID)
-	if got.RiotMatch != "BR1_7" || !got.ClosesAt.Equal(e.now.Add(MaxGameAge-20*time.Second)) || got.Status != StatusOpen {
+	if got.RiotMatch != "BR1_7" || !got.ClosesAt.Equal(p.ClosesAt) || got.Status != StatusOpen {
 		t.Fatalf("achou = %+v", got)
 	}
 	upd := eventsOf(e.pub.take(), EventUpdate)
 	if len(upd) != 1 || upd[0].payload["palpite"].(map[string]any)["auto"].(map[string]any)["state"] != AutoInGame {
 		t.Fatalf("update = %+v", upd)
 	}
+	// O 5º minuto do jogo não fecha nada: só a janela escolhida.
 	e.advance(MaxGameAge)
 	e.svc.tick(ctx)
+	if e.status(t, p.ID).Status != StatusOpen {
+		t.Fatal("travou no 5º minuto do jogo")
+	}
+	e.advance(waitingWindow - MaxGameAge)
+	e.svc.tick(ctx)
 	if e.status(t, p.ID).Status != StatusLocked {
-		t.Fatal("não travou no 5º minuto")
+		t.Fatal("não travou no fim da janela")
 	}
 }
 
@@ -74,7 +83,7 @@ func TestAutoResultadoVitoriaDerrotaERemake(t *testing.T) {
 		ctx := context.Background()
 		r.set(func(r *fakeResolver) { r.match["mugis"] = LiveMatch{Ref: "BR1_7", StartedAt: e.now} })
 		p := openWaiting(t, e, r)
-		e.advance(MaxGameAge)
+		e.advance(waitingWindow)
 		e.svc.tick(ctx) // trava e confere: ainda sem resultado
 		if e.status(t, p.ID).Status != StatusLocked {
 			t.Fatalf("%v: pendente = %+v", c.out, e.status(t, p.ID))
@@ -165,18 +174,20 @@ func TestAutoSemPartidaEm15MinCancela(t *testing.T) {
 	}
 }
 
-func TestAutoPartidaQueApareceTardeCancela(t *testing.T) {
+// A partida apareceu tarde (a Riot ficou fora), com o jogo já adiantado e os
+// palpites abertos: vale do mesmo jeito, sem cancelar nem encurtar a janela.
+func TestAutoPartidaQueApareceTardeVale(t *testing.T) {
 	e, r := newAutoEnv(t)
 	ctx := context.Background()
 	p := openWaiting(t, e, r)
-	// A Riot ficou fora; o jogo tinha começado havia 6 min com palpites abertos.
 	e.advance(8 * time.Minute)
 	r.set(func(r *fakeResolver) {
 		r.match["mugis"] = LiveMatch{Ref: "BR1_7", StartedAt: e.now.Add(-6 * time.Minute), LengthSeconds: 360}
 	})
 	e.svc.tick(ctx)
-	if e.status(t, p.ID).Status != StatusCancelled {
-		t.Fatal("aceitou partida adiantada")
+	got := e.status(t, p.ID)
+	if got.Status != StatusOpen || got.RiotMatch != "BR1_7" || !got.ClosesAt.Equal(p.ClosesAt) {
+		t.Fatalf("partida adiantada: %+v", got)
 	}
 }
 

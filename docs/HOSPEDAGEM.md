@@ -1736,6 +1736,10 @@ presente a um amigo (seção "Créditos", ADR 0088).
   muda. O prêmio é o de sempre sobre o que ficou. Fora do 1 contra 1 o
   servidor recusa `withdraw` (403) e devolve `keep` como a escolha de todas
   as apostas, para o app que ainda não atualizou não prometer pontos de volta.
+- **LoL e TFT, com o jogo em qualquer ponto (ADR 0107):** dá para abrir o
+  palpite automático com a partida já em andamento, sem limite de tempo de
+  jogo; os palpites fecham na janela escolhida (ou na trava à mão). Sem
+  partida em andamento, o palpite espera por ela até 15 min.
 - **Cancelar depois da trava:** aberto, quem abriu, quem transmite ou quem
   modera cancela direto. Travado, só quem modera sem ter palpitado cancela
   direto; quem abriu, transmite ou palpitou pede (`POST .../cancelar`), e o
@@ -1806,7 +1810,7 @@ foi justo. Nada roda na máquina de quem joga (sem GSI, sem login da Steam).
 
 - **Ao abrir:** precisa da conta vinculada de quem transmite (gravada no
   palpite, como no LoL); os palpites fecham como no manual (fim da janela ou
-  trava à mão). Não existe "fecha no 5º minuto": a partida não é vista.
+  trava à mão). A partida não é vista.
 - **Depois:** o tick consulta o histórico a partir de 10 min depois de abrir,
   no máximo a cada 60 s, procurando a primeira partida terminada que começou
   até 5 min antes de abrir. Achou: começou mais de 15 min depois de abrir,

@@ -151,7 +151,6 @@ func TestHandlerTabelaDeErros(t *testing.T) {
 		{ErrStakeLimit, 400, "stake_limit"},
 		{ErrInsufficientPoints, 409, "insufficient_points"},
 		{ErrAutoUnavailable, 409, "auto_unavailable"},
-		{ErrGameTooOld, 409, "game_too_old"},
 		{ErrNoBet, 409, "no_bet"},
 		{ErrNoRequest, 404, "not_found"},
 		{ErrCancelWait, 429, "cancel_wait"},

@@ -96,8 +96,8 @@ func (s *Service) prepareAuto(ctx context.Context, p Palpite, now time.Time) (Pa
 	return prepareLive(ctx, live, p, acc)
 }
 
-// prepareLive: com a partida já em andamento, mais de 5 min de jogo
-// recusa; menos, os palpites fecham no 5º minuto ou no fim da janela. Sem
+// prepareLive: com a partida já em andamento, em qualquer ponto do jogo,
+// ela fica gravada no palpite (os palpites fecham na janela escolhida). Sem
 // partida (ou com a Riot fora do ar), o tick espera por ela.
 func prepareLive(ctx context.Context, r LiveResolver, p Palpite, acc GameAccount) (Palpite, error) {
 	m, found, err := r.Find(ctx, acc)
@@ -138,7 +138,7 @@ func (s *Service) followAuto(ctx context.Context, p Palpite, now time.Time) erro
 	rctx, cancel := context.WithTimeout(ctx, autoTimeout)
 	defer cancel()
 	if p.RiotMatch == "" {
-		return s.waitIfLimited(ctx, p, now, s.findMatch(ctx, rctx, r, p, now))
+		return s.waitIfLimited(ctx, p, now, s.findMatch(ctx, rctx, r, p))
 	}
 	return s.waitIfLimited(ctx, p, now, s.checkResult(ctx, rctx, r, p))
 }
@@ -152,20 +152,18 @@ func autoExpired(p Palpite, now time.Time) bool {
 	return !now.Before(p.RiotStarted.Add(AutoGiveUp))
 }
 
-// findMatch: achou a partida, grava e fecha os palpites no 5º minuto. Se
-// os palpites ficaram abertos depois do 5º minuto do jogo (a partida
-// apareceu tarde), cancela: alguém pode ter palpitado sabendo do jogo.
-// Partida sem resultado automático (unsupported) também cancela.
-func (s *Service) findMatch(ctx, rctx context.Context, r LiveResolver, p Palpite, now time.Time) error {
+// findMatch: achou a partida, grava no palpite, com o jogo em qualquer
+// ponto (os palpites seguem até a janela escolhida). Partida sem resultado
+// automático (unsupported) cancela.
+func (s *Service) findMatch(ctx, rctx context.Context, r LiveResolver, p Palpite) error {
 	m, found, err := r.Find(rctx, p.riotAccount())
 	if err != nil || !found {
 		return err
 	}
-	if unsupported(m) || betsClosedAt(p, now).After(m.StartedAt.Add(MaxGameAge)) {
+	if unsupported(m) {
 		return ignoreClosed(s.cancel(ctx, p))
 	}
-	closes := m.StartedAt.Add(MaxGameAge)
-	if err := s.store.SetMatch(ctx, p.ID, m.Ref, m.StartedAt, closes); err != nil {
+	if err := s.store.SetMatch(ctx, p.ID, m.Ref, m.StartedAt, p.ClosesAt); err != nil {
 		return err
 	}
 	s.publishUpdate(ctx, p.ID)
@@ -173,7 +171,8 @@ func (s *Service) findMatch(ctx, rctx context.Context, r LiveResolver, p Palpite
 }
 
 // betsClosedAt: até quando deu para palpitar: agora, se ainda está
-// aberto; senão a janela ou a trava, o que veio antes.
+// aberto; senão a janela ou a trava, o que veio antes (unfairMatch, no
+// modo por histórico).
 func betsClosedAt(p Palpite, now time.Time) time.Time {
 	end := now
 	if p.ClosesAt.Before(end) {
@@ -213,21 +212,15 @@ func (s *Service) settleOutcome(ctx context.Context, p Palpite, out Outcome) err
 	return ignoreClosed(s.settle(ctx, p, StatusLocked, StatusResolved, winner))
 }
 
-// withMatch grava a partida achada no palpite (ainda aberto) e fecha os
-// palpites no 5º minuto do jogo, se vier antes da janela. Partida sem
+// withMatch grava a partida achada no palpite (ainda aberto), com o jogo
+// em qualquer ponto: os palpites fecham na janela escolhida. Partida sem
 // resultado automático recusa.
 func withMatch(p Palpite, m LiveMatch) (Palpite, error) {
 	if unsupported(m) {
 		return p, ErrAutoUnavailable
 	}
-	if time.Duration(m.LengthSeconds)*time.Second > MaxGameAge {
-		return p, ErrGameTooOld
-	}
 	started := m.StartedAt
 	p.RiotMatch, p.RiotStarted = m.Ref, &started
-	if closes := started.Add(MaxGameAge); closes.Before(p.ClosesAt) {
-		p.ClosesAt = closes
-	}
 	return p, nil
 }
 
