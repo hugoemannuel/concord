@@ -113,3 +113,10 @@ func (r *Repository) seatViews(ctx context.Context, matchIDs []string) (map[stri
 	}
 	return out, rows.Err()
 }
+
+// ServerName: o nome do servidor (para as DMs).
+func (r *Repository) ServerName(ctx context.Context, serverID string) (string, error) {
+	var name string
+	err := r.db.QueryRow(ctx, `SELECT name FROM servers WHERE id = $1`, serverID).Scan(&name)
+	return name, err
+}
