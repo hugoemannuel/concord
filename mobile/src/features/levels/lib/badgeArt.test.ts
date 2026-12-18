@@ -12,6 +12,9 @@ describe('badgeArt', () => {
   it('o Coração da Salinha tem arte', () => {
     expect(badgeArt('coracao', 1)).toBeDefined()
   })
+  it('os Presentes de Natal têm arte nos cinco níveis', () => {
+    for (let tier = 1; tier <= 5; tier++) expect(badgeArt('presentes', tier)).toBeDefined()
+  })
   it('categoria desconhecida não tem arte', () => {
     expect(badgeArt('nao-existe', 1)).toBeUndefined()
   })

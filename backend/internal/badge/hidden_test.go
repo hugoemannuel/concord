@@ -15,6 +15,12 @@ func recente() Stats {
 	return Stats{CreatedAt: FounderCutoff.Add(time.Hour), Top10Full: true}
 }
 
+// testClock: nos testes o relógio dos badges com prazo fica parado dentro da
+// temporada de Natal de 2026 (a suíte não muda de resultado depois dela).
+func testClock() time.Time { return PresentesFim.AddDate(0, 0, -10) }
+
+func init() { clock = testClock }
+
 func hiddenOf(s Stats) int {
 	badges, _ := Evaluate(s, nil, now)
 	return HiddenRemaining(s, badges)
@@ -157,5 +163,17 @@ func TestServiceBadgesIgnoresTop10WhenSlotsRanOut(t *testing.T) {
 	}
 	if want := len(Catalog) - 8; res.HiddenRemaining != want {
 		t.Fatalf("hidden = %d, want %d", res.HiddenRemaining, want)
+	}
+}
+
+// Presentes de Natal: dentro da temporada ainda dá para ganhar; depois dela,
+// quem não tem não consegue mais e o badge sai da conta dos ocultos.
+func TestHiddenRemainingPresentesFechamDepoisDaTemporada(t *testing.T) {
+	defer func() { clock = testClock }()
+	clock = func() time.Time { return PresentesFim.Add(-time.Second) }
+	during := hiddenOf(recente())
+	clock = func() time.Time { return PresentesFim }
+	if after := hiddenOf(recente()); after != during-1 {
+		t.Fatalf("ocultos: na temporada %d, depois %d", during, after)
 	}
 }

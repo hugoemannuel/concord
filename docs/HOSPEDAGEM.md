@@ -1426,6 +1426,33 @@ DELETE FROM user_badges WHERE category = 'batismo' AND user_id IN (SELECT id FRO
 
 Na VPS: `psql "$DATABASE_URL" -c "..."` com o SQL acima.
 
+## Presentes de Natal (badge e bônus do dia 25)
+
+Com o tema de Natal ligado, o app pede ao backend cada leva de presentes
+(`internal/natal`): o servidor sorteia (1 a 3 presentes, cada um raro com 8%;
+em 1,5% das levas vem o Papai Noel dourado com um presente dourado) e soma o
+que foi pego no badge **Presentes de Natal**: comum 1 ponto, raro 3, dourado
+10, na coluna `user_badge_stats.gifts_caught` (migration 000263). O
+desbloqueio sai pelo aviso de badge novo, como o DJ e o Barulhento.
+
+- **Temporada:** de 01/12/2026 00:00 a 05/01/2027 23:59, horário de Brasília
+  (`internal/natal/season.go`). Fora dela a leva e o pegar respondem 409 e
+  nada conta; o badge fica para sempre.
+- **Anti-farm:** só conta real (não é bot nem visitante, e-mail confirmado);
+  uma leva por conta a cada 110 s; cada presente vale uma vez, até 60 s depois
+  da leva. Os presentes pendentes ficam na memória do backend: reiniciar perde
+  no máximo a leva em andamento.
+- **Bônus do dia 25/12 (Brasília):** quem chegou ao último nível (1000 pontos)
+  ganha +1x somado ao evento de XP nas salas de voz (Feriado Especial de 3x
+  vira 4x, ainda multiplicado pelo buff da call). Fora do dia, o XP nem
+  consulta o banco por isso.
+
+Ver o placar:
+```sql
+SELECT u.username, b.gifts_caught FROM user_badge_stats b JOIN users u ON u.id = b.user_id
+WHERE b.gifts_caught > 0 ORDER BY b.gifts_caught DESC LIMIT 20;
+```
+
 ## Campanha de apoio (Pix + Coração da Salinha)
 
 Quem apoia a Salinha por Pix entra num ranking (só nomes e posições, nunca

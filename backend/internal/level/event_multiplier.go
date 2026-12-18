@@ -23,7 +23,7 @@ func (s *Service) eventPercent(now time.Time) int {
 	return s.events.Multiplier(now)
 }
 
-// grantPercent: buff da call × evento de XP, em %.
+// grantPercent: buff da call × evento de XP (já com o bônus pessoal), em %.
 func grantPercent(boosts map[string]callBoost, callID string, event int) int {
 	percent := 100
 	if b, ok := boosts[callID]; ok {

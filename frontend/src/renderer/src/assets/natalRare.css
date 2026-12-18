@@ -1,0 +1,162 @@
+/* Tema de Natal: o que é raro no "show" (features/seasonal FestiveShow, ADR
+   0108): o Papai Noel dourado e os presentes raro e dourado. O trenó e os
+   presentes comuns ficam em natalShow.css; os fogos, em natalBurst.css. Só
+   transform e opacity nas animações. */
+
+/* ---------- Papai Noel dourado (raro: traz o presente dourado) ---------- */
+
+.natal-sleigh-track[data-golden] {
+  width: clamp(13rem, 28vw, 25rem);
+}
+
+.natal-sleigh-track[data-golden] .natal-sleigh {
+  filter: drop-shadow(0 0 10px rgba(255, 210, 90, 0.85)) drop-shadow(0 6px 10px rgba(0, 0, 0, 0.4));
+}
+
+/* O clarão de ouro em volta do trenó. */
+.natal-sleigh-halo {
+  position: absolute;
+  inset: -55% -12%;
+  border-radius: 9999px;
+  background: radial-gradient(ellipse, rgba(255, 226, 140, 0.5) 0%, rgba(255, 171, 31, 0.2) 42%, transparent 68%);
+  animation: natal-halo 1.3s ease-in-out infinite alternate;
+}
+
+@keyframes natal-halo {
+  from {
+    opacity: 0.55;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+.natal-sleigh-track[data-golden] .natal-sleigh-streak {
+  right: 72%;
+  width: 95%;
+  height: 34%;
+  background: linear-gradient(to left, rgba(255, 236, 160, 0.85), rgba(255, 171, 31, 0.3) 50%, transparent);
+}
+
+/* O rastro dourado é mais farto e chove mais longe. */
+.natal-sleigh-track[data-golden] .natal-dust {
+  width: 14px;
+  height: 14px;
+  background: var(--natal-gold);
+  --fall: 90px;
+}
+
+.natal-sleigh-track[data-golden] .natal-dust:nth-of-type(3n) {
+  background: var(--natal-spark-4);
+  --fall: 140px;
+}
+
+.natal-sleigh-track[data-golden] .natal-dust:nth-of-type(4n) {
+  width: 7px;
+  height: 7px;
+  box-shadow: 0 0 9px 1px var(--natal-gold);
+  --fall: 190px;
+}
+
+/* ---------- Presentes raro e dourado ---------- */
+
+/* O raro e o dourado: uma aura pulsando por trás e brilhos em volta. Nada
+   disso recebe clique: o alvo continua sendo só a caixa. */
+.natal-gift-aura,
+.natal-twinkle {
+  position: absolute;
+  pointer-events: none;
+}
+
+.natal-gift-aura {
+  inset: -55%;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(143, 208, 255, 0.7) 0%, rgba(98, 198, 255, 0.24) 42%, transparent 68%);
+  animation: natal-aura 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes natal-aura {
+  from {
+    opacity: 0.55;
+    transform: scale(0.86);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+.natal-gift[data-kind='raro'] img {
+  filter: drop-shadow(0 0 7px rgba(143, 208, 255, 0.95)) drop-shadow(0 4px 6px rgba(0, 0, 0, 0.45));
+}
+
+.natal-twinkle {
+  width: 26%;
+  aspect-ratio: 1;
+  background: var(--natal-spark-4);
+  clip-path: polygon(50% 0%, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0% 50%, 40% 40%);
+  opacity: 0;
+  animation: natal-twinkle 1.5s ease-in-out infinite;
+}
+
+.natal-twinkle-0 { left: -18%; top: -14%; }
+.natal-twinkle-1 { right: -20%; top: 12%; animation-delay: -0.4s; }
+.natal-twinkle-2 { left: -10%; bottom: -8%; width: 20%; animation-delay: -0.8s; }
+.natal-twinkle-3 { right: -12%; bottom: -16%; width: 32%; animation-delay: -1.15s; }
+
+@keyframes natal-twinkle {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.2) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1) rotate(90deg);
+  }
+}
+
+/* O dourado: aura de ouro com raios girando, e surge "saltando" do trenó. */
+.natal-gift[data-kind='dourado'] .natal-gift-aura {
+  inset: -70%;
+  background: radial-gradient(circle, rgba(255, 236, 160, 0.85) 0%, rgba(255, 171, 31, 0.32) 40%, transparent 68%);
+}
+
+.natal-gift[data-kind='dourado'] .natal-gift-aura::before {
+  content: '';
+  position: absolute;
+  inset: -12%;
+  border-radius: 9999px;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 226, 140, 0.6) 0deg 7deg, transparent 7deg 30deg);
+  -webkit-mask-image: radial-gradient(circle, #000 18%, transparent 66%);
+  mask-image: radial-gradient(circle, #000 18%, transparent 66%);
+  animation: natal-rays 9s linear infinite;
+}
+
+@keyframes natal-rays {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.natal-gift[data-kind='dourado'] img {
+  filter: drop-shadow(0 0 9px rgba(255, 210, 90, 0.95)) drop-shadow(0 4px 6px rgba(0, 0, 0, 0.45));
+  animation: natal-gift-appear 0.55s cubic-bezier(0.2, 1.5, 0.4, 1) backwards;
+}
+
+.natal-gift[data-kind='dourado'] .natal-twinkle {
+  background: var(--natal-gold);
+}
+
+@keyframes natal-gift-appear {
+  from {
+    opacity: 0;
+    transform: scale(0.15);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}

@@ -32,6 +32,16 @@ describe('XpEventBannerView', () => {
     expect(html).toContain('3x XP')
   })
 
+  it('quem tem o bônus do badge de Natal vê o multiplicador já somado; sem bônus, o do evento', () => {
+    const natal = ev({ kind: 'feriado', percent: 300, holiday: 'Natal' })
+    const html = renderToStaticMarkup(<XpEventBannerView event={natal} now={at} bonus={100} />)
+    expect(html).toContain('4x XP')
+    expect(html).toContain('com o bônus do seu badge de Natal')
+    const plain = renderToStaticMarkup(<XpEventBannerView event={natal} now={at} bonus={0} />)
+    expect(plain).toContain('3x XP')
+    expect(plain).not.toContain('bônus')
+  })
+
   it.each(['weekend', 'madrugada', 'surpresa', 'maratona'] as const)('%s tem ícone', (kind) => {
     expect(renderToStaticMarkup(<XpEventBannerView event={ev({ kind })} now={at} />)).toContain(
       '<svg'

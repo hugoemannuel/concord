@@ -1,8 +1,8 @@
 package badge
 
 // usoCategories: os badges de uso do app (Maestro, mesa de áudio,
-// figurinhas, sequência de dias, câmera, votos, aniversário e primeira
-// mensagem), depois dos outros na ordem do app.
+// figurinhas, sequência de dias, câmera, votos, aniversário, presentes de
+// Natal e primeira mensagem), depois dos outros na ordem do app.
 var usoCategories = []Category{
 	{
 		// Músicas que a pessoa pediu ao Maestro (internal/music) e que tocaram
@@ -109,6 +109,22 @@ var usoCategories = []Category{
 		Unit:        UnitBirthday,
 		Tiers: []Tier{
 			{"Aniversariante", 1, RarityCommon},
+		},
+	},
+	{
+		// Pontos dos presentes de Natal pegos com o tema ligado: o servidor
+		// sorteia a leva e soma cada presente pego (internal/natal, por
+		// Service.CountTotal). O último nível dá o bônus de XP do dia 25/12.
+		Key:         "presentes",
+		Name:        "Presentes de Natal",
+		Description: "Pegue os presentes que caem com o tema de Natal ligado. O raro vale 3 e o dourado, que só o Papai Noel dourado traz, vale 10. Quem chega ao último nível ganha +1x de XP nas salas de voz no dia de Natal, somado ao evento do feriado.",
+		Unit:        UnitGifts,
+		Tiers: []Tier{
+			{"Abre-Embrulho", 10, RarityCommon},
+			{"Ajudante do Noel", 50, RarityCommon},
+			{"Duende de Elite", 150, RarityRare},
+			{"Rena-Chefe", 400, RarityEpic},
+			{"Lenda do Natal", 1000, RarityLegendary},
 		},
 	},
 	{

@@ -44,6 +44,14 @@ func canStillChooseSegundoTurno(s Stats) bool {
 	return s.CreatedAt.Before(SegundoTurnoCorte) && !answeredSegundoTurno(s)
 }
 
+// PresentesFim: o fim da temporada dos presentes de Natal (a mesma do
+// internal/natal, que lê daqui). Depois dela quem não tem o badge Presentes
+// de Natal não consegue mais.
+var PresentesFim = time.Date(2027, 1, 6, 0, 0, 0, 0, time.FixedZone("BRT", -3*60*60))
+
+// clock: o relógio do closedFor (os testes trocam).
+var clock = time.Now
+
 // closedFor: categorias que quem não tem não consegue mais ter. Caçador de
 // bugs (concedido pela equipe, mas qualquer um pode reportar) e Primeira
 // mensagem (exclusiva, mas qualquer um pode ser a primeira) seguem abertos.
@@ -59,6 +67,8 @@ func closedFor(key string, s Stats) bool {
 		return !isFounder(s.CreatedAt)
 	case "top10": // as 10 vagas acabaram
 		return s.Top10Full
+	case "presentes": // só na temporada de Natal
+		return !clock().Before(PresentesFim)
 	}
 	return false
 }

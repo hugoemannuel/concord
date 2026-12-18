@@ -1,6 +1,8 @@
 /* Tema de Natal: o "show" que passa de vez em quando (features/seasonal
-   FestiveShow, ADR 0101). O trenó e os fogos não recebem clique; os presentes
-   são os únicos clicáveis. Só transform e opacity, para ficar no compositor. */
+   FestiveShow, ADR 0101 e 0108). O trenó e os fogos não recebem clique; os
+   presentes são os únicos clicáveis. Só transform e opacity nas animações,
+   para ficar no compositor. O que é raro fica em natalRare.css; os fogos, em
+   natalBurst.css. */
 
 [data-theme='natal'] {
   --natal-spark-0: #ff5d5d;
@@ -8,6 +10,10 @@
   --natal-spark-2: #4fe394;
   --natal-spark-3: #62c6ff;
   --natal-spark-4: #ffffff;
+  /* O presente raro (azul e prata) e o dourado. */
+  --natal-rare: #8fd0ff;
+  --natal-gold: #ffd25a;
+  --natal-gold-deep: #ffab1f;
 }
 
 /* ---------- Trenó do Papai Noel ---------- */
@@ -27,52 +33,106 @@
 
 @keyframes natal-fly {
   from {
-    transform: translate3d(-110%, 0, 0);
+    transform: translate3d(-125%, 0, 0);
   }
   to {
-    transform: translate3d(calc(100vw + 10%), var(--rise), 0);
+    transform: translate3d(calc(100vw + 25%), var(--rise), 0);
   }
 }
 
 @keyframes natal-fly-back {
   from {
-    transform: translate3d(calc(100vw + 10%), 0, 0);
+    transform: translate3d(calc(100vw + 25%), 0, 0);
   }
   to {
-    transform: translate3d(-110%, var(--rise), 0);
+    transform: translate3d(-125%, var(--rise), 0);
   }
 }
 
-/* O corpo (trenó + poeira) balança de leve; voltando da direita, vira de lado. */
+/* O voo em ondas largas: duas subidas e descidas por travessia, com o nariz
+   apontando para onde o trenó vai (desce de frente, sobe de frente). Cada
+   trecho acelera e freia como um pêndulo. */
+.natal-sleigh-swoop {
+  animation: natal-swoop calc(var(--dur) / 2) linear infinite;
+  will-change: transform;
+}
+
+.natal-sleigh-track[data-dir='rtl'] .natal-sleigh-swoop {
+  animation-name: natal-swoop-back;
+}
+
+@keyframes natal-swoop {
+  0%,
+  100% {
+    transform: translate3d(0, -2.4vh, 0) rotate(0deg);
+    animation-timing-function: cubic-bezier(0.47, 0, 0.745, 0.715);
+  }
+  25% {
+    transform: translate3d(0, 0, 0) rotate(4deg);
+    animation-timing-function: cubic-bezier(0.39, 0.575, 0.565, 1);
+  }
+  50% {
+    transform: translate3d(0, 2.4vh, 0) rotate(0deg);
+    animation-timing-function: cubic-bezier(0.47, 0, 0.745, 0.715);
+  }
+  75% {
+    transform: translate3d(0, 0, 0) rotate(-4deg);
+    animation-timing-function: cubic-bezier(0.39, 0.575, 0.565, 1);
+  }
+}
+
+@keyframes natal-swoop-back {
+  0%,
+  100% {
+    transform: translate3d(0, -2.4vh, 0) rotate(0deg);
+    animation-timing-function: cubic-bezier(0.47, 0, 0.745, 0.715);
+  }
+  25% {
+    transform: translate3d(0, 0, 0) rotate(-4deg);
+    animation-timing-function: cubic-bezier(0.39, 0.575, 0.565, 1);
+  }
+  50% {
+    transform: translate3d(0, 2.4vh, 0) rotate(0deg);
+    animation-timing-function: cubic-bezier(0.47, 0, 0.745, 0.715);
+  }
+  75% {
+    transform: translate3d(0, 0, 0) rotate(4deg);
+    animation-timing-function: cubic-bezier(0.39, 0.575, 0.565, 1);
+  }
+}
+
+/* O corpo (trenó + rastro) trota no ritmo do galope das renas; voltando da
+   direita, vira de lado. */
 .natal-sleigh-body {
   position: relative;
   transform: scale(var(--scale));
-  animation: natal-bob 1.8s ease-in-out infinite alternate;
+  animation: natal-gallop 0.46s ease-in-out infinite alternate;
 }
 
 .natal-sleigh-track[data-dir='rtl'] .natal-sleigh-body {
-  animation-name: natal-bob-back;
+  animation-name: natal-gallop-back;
 }
 
-@keyframes natal-bob {
+@keyframes natal-gallop {
   from {
-    transform: scale(var(--scale)) translate3d(0, -5px, 0) rotate(-1.4deg);
+    transform: scale(var(--scale)) translate3d(0, -2px, 0) rotate(-0.7deg);
   }
   to {
-    transform: scale(var(--scale)) translate3d(0, 5px, 0) rotate(1.4deg);
+    transform: scale(var(--scale)) translate3d(0, 2px, 0) rotate(0.7deg);
   }
 }
 
-@keyframes natal-bob-back {
+@keyframes natal-gallop-back {
   from {
-    transform: scale(calc(var(--scale) * -1), var(--scale)) translate3d(0, -5px, 0) rotate(-1.4deg);
+    transform: scale(calc(var(--scale) * -1), var(--scale)) translate3d(0, -2px, 0) rotate(-0.7deg);
   }
   to {
-    transform: scale(calc(var(--scale) * -1), var(--scale)) translate3d(0, 5px, 0) rotate(1.4deg);
+    transform: scale(calc(var(--scale) * -1), var(--scale)) translate3d(0, 2px, 0) rotate(0.7deg);
   }
 }
 
 .natal-sleigh {
+  position: relative;
   display: block;
   width: 100%;
   height: auto;
@@ -80,61 +140,113 @@
   user-select: none;
 }
 
-/* Poeirinha de estrelas saindo de trás do trenó. */
-.natal-dust {
+/* O nariz da rena da frente, piscando vermelho. */
+.natal-sleigh-nose {
   position: absolute;
-  left: 2%;
-  top: 62%;
+  left: 98.4%;
+  top: 24%;
+  width: 1.9%;
+  aspect-ratio: 1;
+  border-radius: 9999px;
+  background: var(--natal-spark-0);
+  box-shadow:
+    0 0 6px 2px var(--natal-spark-0),
+    0 0 14px 4px rgba(255, 93, 93, 0.55);
+  animation: natal-nose 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes natal-nose {
+  from {
+    opacity: 0.55;
+    transform: scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.25);
+  }
+}
+
+/* A esteira de luz que o trenó deixa para trás. */
+.natal-sleigh-streak {
+  position: absolute;
+  right: 78%;
+  top: 46%;
+  width: 62%;
+  height: 26%;
+  border-radius: 9999px;
+  background: linear-gradient(to left, rgba(255, 244, 200, 0.8), rgba(255, 210, 90, 0.3) 45%, transparent);
+  filter: blur(7px);
+  animation: natal-streak 1.1s ease-in-out infinite alternate;
+}
+
+@keyframes natal-streak {
+  from {
+    opacity: 0.45;
+    transform: scaleX(0.82);
+  }
+  to {
+    opacity: 0.95;
+    transform: scaleX(1.06);
+  }
+}
+
+/* Rastro de estrelas saindo de trás do trenó: nascem perto do saco, ficam para
+   trás e caem devagar, piscando. */
+.natal-dust {
+  --d: 1.5s;
+  --back: -90px;
+  --fall: 26px;
+  position: absolute;
+  left: 3%;
+  top: 60%;
+  width: 11px;
+  height: 11px;
+  background: var(--natal-spark-1);
+  clip-path: polygon(50% 0%, 64% 36%, 100% 50%, 64% 64%, 50% 100%, 36% 64%, 0% 50%, 36% 36%);
+  opacity: 0;
+  animation: natal-dust var(--d) ease-out infinite;
+}
+
+.natal-dust:nth-of-type(3n) {
+  background: var(--natal-spark-4);
+}
+
+.natal-dust:nth-of-type(4n) {
+  clip-path: none;
+  border-radius: 9999px;
   width: 5px;
   height: 5px;
-  border-radius: 9999px;
-  background: var(--natal-spark-1);
-  box-shadow: 0 0 6px var(--natal-spark-1);
-  opacity: 0;
-  animation: natal-dust 1.3s ease-out infinite;
+  box-shadow: 0 0 7px 1px var(--natal-spark-1);
 }
 
-.natal-dust-1 {
-  top: 50%;
-  background: var(--natal-spark-4);
-  animation-delay: -0.2s;
-}
-
-.natal-dust-2 {
-  top: 74%;
-  animation-delay: -0.45s;
-}
-
-.natal-dust-3 {
-  top: 58%;
-  width: 3px;
-  height: 3px;
-  background: var(--natal-spark-4);
-  animation-delay: -0.65s;
-}
-
-.natal-dust-4 {
-  top: 68%;
-  width: 4px;
-  height: 4px;
-  animation-delay: -0.85s;
-}
-
-.natal-dust-5 {
-  top: 46%;
-  width: 3px;
-  height: 3px;
-  animation-delay: -1.05s;
-}
+.natal-dust-0 { top: 48%; animation-delay: -0.1s; }
+.natal-dust-1 { top: 70%; --back: -120px; --fall: 34px; animation-delay: -0.22s; }
+.natal-dust-2 { top: 56%; --d: 1.9s; --back: -150px; animation-delay: -0.35s; }
+.natal-dust-3 { top: 64%; width: 8px; height: 8px; animation-delay: -0.48s; }
+.natal-dust-4 { top: 42%; --d: 1.7s; --back: -110px; --fall: 12px; animation-delay: -0.6s; }
+.natal-dust-5 { top: 76%; width: 14px; height: 14px; --back: -70px; --fall: 40px; animation-delay: -0.74s; }
+.natal-dust-6 { top: 52%; --d: 2.1s; --back: -170px; --fall: 30px; animation-delay: -0.88s; }
+.natal-dust-7 { top: 60%; width: 8px; height: 8px; --back: -60px; animation-delay: -1s; }
+.natal-dust-8 { top: 68%; --d: 1.8s; --back: -135px; --fall: 44px; animation-delay: -1.12s; }
+.natal-dust-9 { top: 46%; width: 9px; height: 9px; --back: -100px; --fall: 18px; animation-delay: -1.25s; }
+.natal-dust-10 { top: 58%; --d: 2.2s; --back: -190px; --fall: 36px; animation-delay: -1.4s; }
+.natal-dust-11 { top: 72%; width: 8px; height: 8px; --back: -80px; --fall: 50px; animation-delay: -1.55s; }
 
 @keyframes natal-dust {
   0% {
-    opacity: 0.95;
-    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.4) rotate(0deg);
+  }
+  12% {
+    opacity: 1;
+    transform: translate3d(calc(var(--back) * 0.12), calc(var(--fall) * 0.05), 0) scale(1.15) rotate(40deg);
+  }
+  65% {
+    opacity: 0.9;
   }
   100% {
     opacity: 0;
-    transform: translate3d(-70px, 22px, 0) scale(0.3);
+    transform: translate3d(var(--back), var(--fall), 0) scale(0.25) rotate(220deg);
   }
 }
 
@@ -142,7 +254,8 @@
 
 .natal-gift {
   position: absolute;
-  top: -70px;
+  /* O dourado sai da altura do trenó (--from); os outros, de cima da janela. */
+  top: var(--from, -70px);
   left: var(--left);
   width: var(--size);
   height: var(--size);
@@ -154,6 +267,7 @@
 }
 
 .natal-gift img {
+  position: relative;
   display: block;
   width: 100%;
   height: 100%;
@@ -178,99 +292,6 @@
   }
   100% {
     transform: translate3d(0, calc(100vh + 90px), 0) rotate(var(--spin));
-  }
-}
-
-/* ---------- Fogos do presente estourado ---------- */
-
-/* O próprio estouro é um clarão que abre e some; é a animação mais longa (o
-   componente tira os fogos de cena quando ela acaba). */
-.natal-burst {
-  position: absolute;
-  width: 0;
-  height: 0;
-  animation: natal-burst-life 1300ms linear forwards;
-}
-
-.natal-burst::before {
-  content: '';
-  position: absolute;
-  left: -30px;
-  top: -30px;
-  width: 60px;
-  height: 60px;
-  border-radius: 9999px;
-  background: radial-gradient(circle, rgba(255, 244, 200, 0.95) 0%, rgba(255, 210, 90, 0.5) 40%, transparent 70%);
-  animation: natal-flash 380ms ease-out forwards;
-}
-
-@keyframes natal-burst-life {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes natal-flash {
-  from {
-    opacity: 1;
-    transform: scale(0.3);
-  }
-  to {
-    opacity: 0;
-    transform: scale(2.4);
-  }
-}
-
-.natal-spark {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: var(--s);
-  height: var(--s);
-  margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2);
-  border-radius: 9999px;
-  background: var(--natal-spark);
-  box-shadow: 0 0 6px var(--natal-spark);
-  opacity: 0;
-  animation: natal-spark var(--life) cubic-bezier(0.12, 0.7, 0.3, 1) var(--delay) forwards;
-}
-
-.natal-spark-0 {
-  --natal-spark: var(--natal-spark-0);
-}
-
-.natal-spark-1 {
-  --natal-spark: var(--natal-spark-1);
-}
-
-.natal-spark-2 {
-  --natal-spark: var(--natal-spark-2);
-}
-
-.natal-spark-3 {
-  --natal-spark: var(--natal-spark-3);
-}
-
-.natal-spark-4 {
-  --natal-spark: var(--natal-spark-4);
-}
-
-/* Sai do centro, voa na direção sorteada e cai um pouco no fim, apagando. */
-@keyframes natal-spark {
-  0% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  65% {
-    opacity: 1;
-    transform: translate3d(var(--dx), var(--dy), 0) scale(0.9);
-  }
-  100% {
-    opacity: 0;
-    transform: translate3d(var(--dx), calc(var(--dy) + 28px), 0) scale(0.3);
   }
 }
 
