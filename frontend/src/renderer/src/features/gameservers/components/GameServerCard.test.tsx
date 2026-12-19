@@ -37,10 +37,20 @@ describe('GameServerCard', () => {
   it('nome, versão, endereço e o botão Copiar', () => {
     const html = renderToStaticMarkup(<GameServerCard server={minecraft} onCopy={() => {}} />)
     expect(html).toContain('Minecraft')
-    expect(html).toContain('Java 26.3')
+    expect(html).toContain('Versão Java 26.3 e Bedrock')
     expect(html).toContain('mine-salinha.bhrx.com.br')
     expect(html).toContain('Copiar')
     expect(html).not.toContain('Porta')
+  })
+
+  it('o Minecraft avisa que o Bedrock entra pelo mesmo endereço', () => {
+    const html = renderToStaticMarkup(<GameServerCard server={minecraft} onCopy={() => {}} />)
+    expect(html).toContain('No Bedrock (celular e Windows), use o mesmo endereço. A porta já vem preenchida.')
+  })
+
+  it('servidor sem nota não mostra linha de apoio', () => {
+    const html = renderToStaticMarkup(<GameServerCard server={terraria} onCopy={() => {}} />)
+    expect(html).not.toContain('Bedrock')
   })
 
   it('o Terraria mostra a porta separada do endereço', () => {

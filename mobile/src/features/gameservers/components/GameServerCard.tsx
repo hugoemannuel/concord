@@ -32,7 +32,7 @@ function InstallerAction({ url }: { url: string }) {
   )
 }
 
-/** Um servidor: nome, versão, endereço (e a porta, quando o jogo pede à parte), o botão de copiar e o instalador de mods, se houver. */
+/** Um servidor: nome, versão, endereço (e a porta, quando o jogo pede à parte), a nota de apoio, o botão de copiar e o instalador de mods, se houver. */
 export function GameServerCard({ server }: { server: GameServer }) {
   return (
     <View style={styles.card}>
@@ -42,6 +42,7 @@ export function GameServerCard({ server }: { server: GameServer }) {
       <Field label="Versão" value={server.version} />
       <Field label="Endereço" value={server.address} mono />
       {server.port ? <Field label="Porta" value={String(server.port)} mono /> : null}
+      {server.note ? <Text style={styles.hint}>{server.note}</Text> : null}
       <Button title="Copiar" onPress={() => copyAddress(server.address)} />
       {server.installerUrl ? <InstallerAction url={server.installerUrl} /> : null}
     </View>

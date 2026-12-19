@@ -9,6 +9,8 @@ export interface GameServer {
   port?: number
   /** Link do instalador de mods (Windows), quando o servidor pede mods. */
   installerUrl?: string
+  /** Uma linha de apoio no card (ex.: como entrar pelo Bedrock). */
+  note?: string
 }
 
 /** Instalador de mods do Cobbleverse (Windows): o card e o anúncio usam o mesmo link. */
@@ -19,7 +21,13 @@ export const GAME_SERVERS_ROUTE = '/servidores-de-jogos'
 
 /** Para acrescentar um jogo, basta uma linha nova aqui. */
 export const GAME_SERVERS: readonly GameServer[] = [
-  { id: 'minecraft', name: 'Minecraft', version: 'Java 26.3', address: 'mine-salinha.bhrx.com.br' },
+  {
+    id: 'minecraft',
+    name: 'Minecraft',
+    version: 'Java 26.3 e Bedrock',
+    address: 'mine-salinha.bhrx.com.br',
+    note: 'No Bedrock (celular e Windows), use o mesmo endereço. A porta já vem preenchida.'
+  },
   { id: 'terraria', name: 'Terraria', version: '1.4.6.2', address: 'terraria-salinha.bhrx.com.br', port: 7777 },
   {
     id: 'cobbleverse',
