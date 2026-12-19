@@ -25,8 +25,6 @@ const (
 	UnitFounder   = "founder"
 	UnitDev       = "dev"
 	UnitProposals = "proposals"
-	// UnitVote: badge de uma resposta única (o L do segundo turno).
-	UnitVote    = "vote"
 	UnitFriends = "friends"
 	UnitBugs    = "bugs"
 	// UnitRank: posição de chegada (Top 10 do nível 100).

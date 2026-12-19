@@ -30,7 +30,7 @@ const BADGE = {
   category: 'teste',
   name: 'Teste',
   description: 'Um badge de teste.',
-  unit: 'vote',
+  unit: 'founder',
   value: 1,
   tier: 1,
   tier_name: 'Teste',
@@ -89,39 +89,6 @@ describe('BadgesModal', () => {
     expect(html).toContain('md:w-[290px]')
     expect(html).not.toMatch(/[\s"]w-\[290px\]/)
     expect(html).toContain('max-h-[50%]')
-  })
-
-  describe('badge do segundo turno (v22)', () => {
-    const v22 = {
-      category: 'v22',
-      name: 'Fez o 22',
-      description: 'Fez o 22 no segundo turno.',
-      unit: 'vote',
-      value: 1,
-      tier: 1,
-      tier_name: 'Fez o 22',
-      rarity: 'epico',
-      unlocked_at: '2026-10-27T12:00:00Z',
-      tiers: [
-        { tier: 1, name: 'Fez o 22', threshold: 1, rarity: 'epico', unlocked_at: '2026-10-27' }
-      ]
-    }
-
-    it('no perfil de outra pessoa diz 22, não L', () => {
-      store.byUser = { u1: { badges: [v22] } }
-      const html = renderToStaticMarkup(<BadgesModal />)
-      expect(html).toContain('Fez o 22 no segundo turno')
-      expect(html).not.toContain('Fez o L')
-    })
-
-    it('no próprio perfil mostra o progresso e a escada com 22', () => {
-      store.modal = { userId: 'me', name: 'Eu', avatarUrl: null }
-      store.byUser = { me: { badges: [v22] } }
-      const html = renderToStaticMarkup(<BadgesModal />)
-      expect(html).toContain('Seu progresso')
-      expect(html).toContain('Fez o 22 no segundo turno')
-      expect(html).not.toContain('Fez o L')
-    })
   })
 
   describe('categoria conquistada mostra o caminho até o próximo tier', () => {

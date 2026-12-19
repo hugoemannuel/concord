@@ -8,7 +8,6 @@ import (
 	"gin-quickstart/backend/internal/birthday"
 	"gin-quickstart/backend/internal/bot"
 	"gin-quickstart/backend/internal/conversation"
-	"gin-quickstart/backend/internal/enquete"
 	"gin-quickstart/backend/internal/level"
 	"gin-quickstart/backend/internal/message"
 	"gin-quickstart/backend/internal/notifysettings"
@@ -56,12 +55,6 @@ func (a *app) wireEngagement() *badge.Service {
 	levelService.WithPersonalBonus(a.wireNatal(badgeService))
 	go levelService.Run(a.ctx)
 
-	// Enquetes de escolha única (hoje: badge do segundo turno). Opção com badge
-	// reavalia os badges na hora; só contas anteriores ao corte da enquete a veem.
-	enqueteHandler := enquete.EnqueteHandler(enquete.EnqueteService(
-		enquete.EnqueteRepository(a.db), badgeService, enquete.Todas,
-	))
-
 	// Card novo no quadro já reavalia o badge Contribuinte de quem criou.
 	proposalService := proposal.ProposalService(proposal.ProposalRepository(a.db), a.hub, issueCreator, proposalImages, techIDs).
 		WithNotifier(salinhaBotNotifier{conversations: a.conversationService, messages: a.messageService}).
@@ -80,7 +73,6 @@ func (a *app) wireEngagement() *badge.Service {
 	a.route(func(_ *gin.Engine, api *gin.RouterGroup) {
 		level.LevelRoutes(api, levelHandler, rankingHandler, a.authMiddleware)
 		badge.BadgeRoutes(api, badgeHandler, a.authMiddleware)
-		enquete.EnqueteRoutes(api, enqueteHandler, a.authMiddleware)
 		notifysettings.Routes(api, notifySettingsHandler, a.authMiddleware)
 		proposal.ProposalRoutes(api, proposalHandler, a.authMiddleware, a.requireVerified)
 		birthday.BirthdayRoutes(api, birthdayHandler, a.authMiddleware)

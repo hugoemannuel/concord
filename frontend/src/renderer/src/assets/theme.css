@@ -4,7 +4,7 @@
 
    Importado pelo app (main.css) e pelo overlay (overlay.css), depois de
    'tailwindcss'. O tema vem do atributo data-theme no <html> (ver
-   lib/themes.ts e store/themeStore.ts); sem atributo vale o Discord Escuro.
+   lib/themes.ts e store/themeStore.ts); sem atributo vale o Escuro.
    data-theme também funciona num elemento qualquer: as prévias do seletor
    (Configurações → Aparência) usam isso para pintar cada cartão com o tema dele.
    Os temas próprios (features/appearance, ADR 0040) geram estes mesmos tokens num
@@ -82,7 +82,7 @@
    ========================================================================== */
 
 :root,
-[data-theme='discord-dark'] {
+[data-theme='escuro'] {
   color-scheme: dark;
   --bg-app: #121214; /* moldura da janela */
   --bg-tertiary: #121214; /* trilho de servidores */
@@ -131,7 +131,7 @@
   --decor-opacity: 0;
 }
 
-[data-theme='discord-light'] {
+[data-theme='claro'] {
   color-scheme: light;
   --bg-app: #f3f3f4;
   --bg-tertiary: #f3f3f4; /* --background-base-lowest */
@@ -184,7 +184,7 @@
    de design lista quais são). Os tons claros do Tailwind (text-amber-300, text-violet-400…) foram pensados
    para fundo escuro: no tema claro viram os tons 700/800 do mesmo matiz. data-scheme='light' cobre
    os temas próprios claros (features/appearance). */
-[data-theme='discord-light'],
+[data-theme='claro'],
 [data-scheme='light'] {
   --color-red-50: oklch(44.4% 0.177 26.899); /* red-800 */
   --color-red-100: oklch(44.4% 0.177 26.899); /* red-800 */

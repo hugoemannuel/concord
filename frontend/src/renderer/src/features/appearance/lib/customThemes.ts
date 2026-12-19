@@ -81,7 +81,7 @@ function freshName(existing: CustomTheme[]): string {
 export function seedOf(theme: string, existing: CustomTheme[]): ThemeInput {
   const custom = existing.find((t) => customThemeKey(t.id) === theme)
   if (custom) return inputOf(custom)
-  return PRESET_SEEDS[theme as ThemeId] ?? PRESET_SEEDS['discord-dark']
+  return PRESET_SEEDS[theme as ThemeId] ?? PRESET_SEEDS['escuro']
 }
 
 /** Tema próprio novo, com id e nome livres, partindo das cores `seed`. */

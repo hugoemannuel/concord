@@ -9,13 +9,13 @@ const mainBlocks = (css: string): string =>
 
 describe('customThemesCss', () => {
   const css = customThemesCss([
-    { key: 'custom-abc', input: PRESET_SEEDS['discord-dark'] },
-    { key: 'custom-neo', input: { ...PRESET_SEEDS['discord-dark'], glow: '#dc2626', glass: 50 } },
-    { key: 'custom-luz', input: PRESET_SEEDS['discord-light'] },
+    { key: 'custom-abc', input: PRESET_SEEDS['escuro'] },
+    { key: 'custom-neo', input: { ...PRESET_SEEDS['escuro'], glow: '#dc2626', glass: 50 } },
+    { key: 'custom-luz', input: PRESET_SEEDS['claro'] },
     {
       key: 'custom-deg',
       input: {
-        ...PRESET_SEEDS['discord-light'],
+        ...PRESET_SEEDS['claro'],
         gradients: { accent: { type: 'linear', angle: 135, colors: ['#b91c1c'] } },
         radius: 0,
         density: 'compact',
@@ -69,7 +69,7 @@ describe('customThemesCss', () => {
   it('imagem de fundo: véu por cima da imagem do servidor, desfoque e nada com menos transparência', () => {
     const image = '/api/app-theme-images/0f8fad5b-d9cb-469f-a165-70867728950e'
     const out = customThemesCss(
-      [{ key: 'custom-img', input: { ...PRESET_SEEDS['discord-dark'], image, imageDim: 50, imageBlur: 8 } }],
+      [{ key: 'custom-img', input: { ...PRESET_SEEDS['escuro'], image, imageDim: 50, imageBlur: 8 } }],
       'https://s.exemplo'
     )
     const img = parseThemeCss(mainBlocks(out))['custom-img']

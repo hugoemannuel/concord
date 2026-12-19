@@ -1,8 +1,7 @@
 import { levelTier } from '../../levels/lib/levels'
 import { levelBadgeStyle } from '../../levels/lib/levelBadgeStyle'
-import '../../levels/components/levelSpecial.css'
 
-/** "Nv 12" com a cor da faixa do nível (ou o selo especial: 13, 14, 22, 24). */
+/** "Nv 12" com a cor da faixa do nível. */
 function LevelChip({ level }: { level: number }): React.JSX.Element {
   const look = levelBadgeStyle(level)
   return (

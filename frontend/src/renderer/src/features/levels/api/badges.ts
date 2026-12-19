@@ -14,7 +14,6 @@ export type BadgeUnit =
   | 'founder'
   | 'dev'
   | 'proposals'
-  | 'vote'
   | 'songs'
   | 'sounds'
   | 'stickers'

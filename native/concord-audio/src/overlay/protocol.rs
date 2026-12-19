@@ -50,7 +50,7 @@ pub struct Theme {
 }
 
 impl Default for Theme {
-    /// Tema escuro padrão (discord-dark).
+    /// Tema escuro padrão (escuro).
     fn default() -> Theme {
         Theme {
             floating: Color::rgb(0x252429),

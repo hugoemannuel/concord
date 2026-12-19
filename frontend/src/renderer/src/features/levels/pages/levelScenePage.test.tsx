@@ -8,7 +8,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { screenSceneFor, type ScreenScene } from '../lib/screenScene'
 import { startLevelScene, Title } from './levelScenePage'
 
-const milestone = (): ScreenScene => ({ ...screenSceneFor(20, 19)!, drawsNumber: false, crown: false, shine: false })
+const milestone = (): ScreenScene => ({ ...screenSceneFor(20, 19)!, drawsNumber: false, crown: false })
 
 describe('Title', () => {
   it('mostra o número e a faixa do marco', () => {
@@ -25,12 +25,11 @@ describe('Title', () => {
     expect(html).toContain('height:32.4px')
   })
 
-  it('lendário: coroa, letras espaçadas e brilho animado', () => {
-    const scene = { ...screenSceneFor(100, 99)!, drawsNumber: false, shine: true }
+  it('lendário: coroa e letras espaçadas', () => {
+    const scene = { ...screenSceneFor(100, 99)!, drawsNumber: false }
     const html = renderToStaticMarkup(<Title scene={scene} fontPx={100} />)
     expect(html).toContain('LENDÁRIO')
     expect(html).toContain('letter-spacing:0.18em')
-    expect(html).toContain('level-number-shine')
     expect(html).toMatch(/<svg|<img/)
   })
 })

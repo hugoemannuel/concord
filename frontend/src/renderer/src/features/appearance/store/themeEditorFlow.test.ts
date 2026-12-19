@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const api = vi.hoisted(() => ({ getAppThemes: vi.fn(), saveAppThemes: vi.fn() }))
-const prefs = vi.hoisted(() => ({ preference: 'discord-dark', theme: 'discord-dark', setPreference: vi.fn() }))
+const prefs = vi.hoisted(() => ({ preference: 'escuro', theme: 'escuro', setPreference: vi.fn() }))
 const live = vi.hoisted(() => ({ showDraft: vi.fn(), stopDraft: vi.fn(), DRAFT_KEY: 'custom-draft' }))
 vi.mock('../api/appThemes', () => api)
 vi.mock('../../settings/store/themeStore', () => ({ useThemeStore: { getState: () => prefs } }))
@@ -42,8 +42,8 @@ const editor = () => useThemeEditorStore.getState()
 
 beforeEach(() => {
   vi.clearAllMocks()
-  prefs.preference = 'discord-dark'
-  prefs.theme = 'discord-dark'
+  prefs.preference = 'escuro'
+  prefs.theme = 'escuro'
   useCustomThemesStore.setState({ themes: [], error: null, saving: false })
   useThemeEditorStore.setState({ history: null, collapsed: false, hidSettings: false })
   useSettingsStore.setState({ open: true, section: 'appearance', dirty: false })
@@ -73,7 +73,7 @@ describe('deleteDraft', () => {
     prefs.preference = 'custom-red1'
     await deleteDraft({ ...DRAFT, isNew: false })
     expect(api.saveAppThemes).toHaveBeenCalledWith([])
-    expect(prefs.setPreference).toHaveBeenCalledWith('discord-dark')
+    expect(prefs.setPreference).toHaveBeenCalledWith('escuro')
   })
 
   it('rascunho novo (nunca salvo) não chama a conta; outro tema em uso fica', async () => {
