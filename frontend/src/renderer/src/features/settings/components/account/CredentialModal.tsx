@@ -4,13 +4,14 @@ import Modal from '../../../../shared/ui/Modal'
 import { showToast } from '../../../../shared/store/toastStore'
 import { submitAccountChange, type AccountField } from '../../../auth/lib/accountChange'
 import { changeMyEmail, changeMyUsername } from '../../../auth/store/accountActions'
+import { changeMyPassword } from '../../../profile/store/meActions'
 import { Field, inputClass } from '../profile/ProfileField'
 
 interface CredentialConfig {
   title: string
   label: string
   hint: string
-  type: 'text' | 'email'
+  type: 'text' | 'email' | 'password'
   autoComplete: string
   success: string
   send: (value: string, password: string) => Promise<void>
@@ -34,11 +35,20 @@ const CREDENTIALS: Record<AccountField, CredentialConfig> = {
     autoComplete: 'email',
     success: 'E-mail trocado! Confira a caixa de entrada para confirmar.',
     send: changeMyEmail
+  },
+  password: {
+    title: 'Trocar a senha',
+    label: 'Senha nova',
+    hint: 'Pelo menos 8 caracteres. Ao trocar, você sai de todos os aparelhos e entra de novo com a senha nova.',
+    type: 'password',
+    autoComplete: 'new-password',
+    success: 'Senha trocada! Entre de novo com a senha nova.',
+    send: changeMyPassword
   }
 }
 
 /**
- * Troca o @ ou o e-mail: o valor novo e a senha atual (exigida pelo servidor).
+ * Troca o @, o e-mail ou a senha: o valor novo e a senha atual (exigida pelo servidor).
  * `locked` (o @ ainda no prazo de 7 dias) mostra o aviso e trava tudo.
  */
 export default function CredentialModal({

@@ -46,7 +46,7 @@ type verificationSender interface {
 	SendNewAddressVerification(ctx context.Context, u *user.User) error
 }
 
-// AccountHandler troca o nome de usuário e o e-mail, sempre com a senha atual.
+// AccountHandler troca o nome de usuário, o e-mail e a senha, sempre com a senha atual.
 type AccountHandler struct {
 	users   accountLookup
 	changes accountChanges
@@ -56,17 +56,22 @@ type AccountHandler struct {
 	guard       *loginGuard
 	compareHash func(hash, password []byte) error
 	attempts    *ratelimit.Limiter
+	// passwords e hashPassword: a troca de senha (account_password.go);
+	// passwords fica nulo até o WithPasswords.
+	passwords    passwordReplacer
+	hashPassword func(password []byte) ([]byte, error)
 }
 
 // NewAccountHandler usa o bcrypt e as vagas do login (auth) e, se houver, o
 // e-mail de confirmação.
 func NewAccountHandler(auth *Handler, users accountLookup, changes accountChanges) *AccountHandler {
 	h := &AccountHandler{
-		users:       users,
-		changes:     changes,
-		guard:       auth.guard,
-		compareHash: auth.compareHash,
-		attempts:    ratelimit.New(accountPasswordFailures, accountPasswordWindow, loginLimiterMaxKeys),
+		users:        users,
+		changes:      changes,
+		guard:        auth.guard,
+		compareHash:  auth.compareHash,
+		hashPassword: auth.hashPassword,
+		attempts:     ratelimit.New(accountPasswordFailures, accountPasswordWindow, loginLimiterMaxKeys),
 	}
 	if auth.emails != nil {
 		h.verify = auth.emails

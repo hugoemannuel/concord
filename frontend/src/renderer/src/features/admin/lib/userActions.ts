@@ -7,6 +7,7 @@ import type { UserDetail, UserRow } from '../api/admin'
 export type UserActionKind =
   | 'confirmar-email'
   | 'encerrar-sessoes'
+  | 'resetar-senha'
   | 'suspender'
   | 'reativar'
   | 'dar-fundador'
@@ -45,6 +46,15 @@ export const ACTION_COPY: Record<UserActionKind, ActionCopy> = {
     effect: 'A pessoa sai da conta em todos os aparelhos e precisa entrar de novo.',
     confirm: 'Encerrar sessões',
     done: 'Sessões encerradas.',
+    danger: true
+  },
+  'resetar-senha': {
+    label: 'Resetar senha',
+    title: 'Resetar a senha?',
+    effect:
+      'A senha da conta vira salinha@2026 e a pessoa sai de todos os aparelhos. Passe a senha para ela e peça para trocar em Minha conta, nas Configurações, assim que entrar.',
+    confirm: 'Resetar senha',
+    done: 'Senha resetada: agora é salinha@2026.',
     danger: true
   },
   suspender: {
@@ -90,6 +100,8 @@ export function visibleActions(d: UserDetail, myId: string | null): UserActionKi
   const actions: UserActionKind[] = []
   if (!d.email_verified_at) actions.push('confirmar-email')
   if (!self) actions.push('encerrar-sessoes')
+  // A senha provisória é conhecida do time: numa conta do time ela abriria o painel.
+  if (!self && !d.team) actions.push('resetar-senha')
   if (d.suspended_at) actions.push('reativar')
   else if (!self) actions.push('suspender')
   if (!d.founder) actions.push('dar-fundador')
@@ -107,6 +119,7 @@ export interface ActionRequest {
 const ROUTES: Record<UserActionKind, { method: ActionRequest['method']; suffix: string }> = {
   'confirmar-email': { method: 'POST', suffix: 'confirmar-email' },
   'encerrar-sessoes': { method: 'POST', suffix: 'encerrar-sessoes' },
+  'resetar-senha': { method: 'POST', suffix: 'resetar-senha' },
   suspender: { method: 'POST', suffix: 'suspender' },
   reativar: { method: 'POST', suffix: 'reativar' },
   'dar-fundador': { method: 'PUT', suffix: 'fundador' },

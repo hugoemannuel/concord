@@ -1,4 +1,5 @@
 import { logout, logoutAll } from '../../auth/api/auth'
+import { changePassword } from '../../auth/api/account'
 import { clearSession } from '../../../shared/api/client'
 import { setStatus } from '../api/users'
 import type { ChosenStatus } from '../../friends/lib/presenceStatus'
@@ -46,6 +47,15 @@ async function resetLocalSession(): Promise<void> {
   useSettingsStore.getState().forceClose()
   await clearSession()
   void router.navigate('/login')
+}
+
+/**
+ * Troca a senha. O servidor encerra todas as sessões (inclusive esta), então
+ * a pessoa vai para o login e entra de novo com a senha nova.
+ */
+export async function changeMyPassword(newPassword: string, password: string): Promise<void> {
+  await changePassword(password, newPassword)
+  await endLocalSession()
 }
 
 /** Sai de todos os dispositivos; erro do servidor sobe para quem chamou. */

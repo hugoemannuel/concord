@@ -1,24 +1,28 @@
 import { ApiError } from '../../../shared/api/client'
-import { emailError, usernameError } from './authForms'
+import { emailError, passwordError, usernameError } from './authForms'
 
-// Troca do nome de usuário e do e-mail em Configurações → Minha conta: a
-// validação (as regras do cadastro), a senha atual e as mensagens de erro.
+// Troca do nome de usuário, do e-mail e da senha em Configurações → Minha
+// conta: a validação (as regras do cadastro), a senha atual e as mensagens de
+// erro.
 
-export type AccountField = 'username' | 'email'
+export type AccountField = 'username' | 'email' | 'password'
 
 const TAKEN: Record<AccountField, string> = {
   username: 'Esse nome de usuário já está em uso.',
-  email: 'Esse e-mail já está em uso.'
+  email: 'Esse e-mail já está em uso.',
+  password: 'Não foi possível salvar. Tente de novo.'
 }
 
 const UNCHANGED: Record<AccountField, string> = {
   username: 'Esse já é o seu nome de usuário.',
-  email: 'Esse já é o seu e-mail.'
+  email: 'Esse já é o seu e-mail.',
+  password: 'A senha nova precisa ser diferente da atual.'
 }
 
 const VALIDATE: Record<AccountField, (value: string) => string | null> = {
   username: usernameError,
-  email: emailError
+  email: emailError,
+  password: passwordError
 }
 
 const GENERIC = 'Não foi possível salvar. Tente de novo.'
@@ -68,18 +72,21 @@ export interface AccountChange {
   kind: AccountField
   value: string
   password: string
-  /** O valor salvo hoje. */
+  /** O valor salvo hoje (a senha não tem: compara com a senha atual digitada). */
   current: string
   send: (value: string, password: string) => Promise<void>
 }
 
 /** Confere, manda e devolve a mensagem de erro (null = salvou). */
 export async function submitAccountChange(change: AccountChange): Promise<string | null> {
-  const value = change.value.trim()
+  // A senha vai como foi digitada: espaço nas pontas faz parte dela.
+  const isPassword = change.kind === 'password'
+  const value = isPassword ? change.value : change.value.trim()
   const invalid = VALIDATE[change.kind](value)
   if (invalid) return invalid
-  if (value === change.current) return UNCHANGED[change.kind]
+  if (!isPassword && value === change.current) return UNCHANGED[change.kind]
   if (!change.password) return 'Digite sua senha atual.'
+  if (isPassword && value === change.password) return UNCHANGED.password
   try {
     await change.send(value, change.password)
     return null

@@ -18,6 +18,9 @@ var (
 	ErrRemoved = errors.New("esta conta foi apagada")
 	// ErrSelf: ação destrutiva na própria conta.
 	ErrSelf = errors.New("você não pode fazer isso na sua própria conta")
+	// ErrTeamTarget: a senha provisória é conhecida do time inteiro; numa
+	// conta do time ela abriria o próprio painel.
+	ErrTeamTarget = errors.New("não dá para resetar a senha de uma conta do time: use o \"esqueci a senha\"")
 	// ErrInvalid: pedido com campo fora do limite.
 	ErrInvalid = errors.New("pedido inválido")
 )
