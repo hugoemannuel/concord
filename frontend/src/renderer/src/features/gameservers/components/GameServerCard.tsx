@@ -12,7 +12,7 @@ interface Props {
   onOpenInstaller?(url: string): void
 }
 
-/** Um servidor: nome, versão, o endereço para copiar, a porta se o jogo pedir e o instalador de mods se houver. */
+/** Um servidor: nome, versão, o endereço para copiar, a porta se o jogo pedir, a nota de apoio e o instalador de mods se houver. */
 function GameServerCard({ server, onCopy, onOpenInstaller = openInstaller }: Props): React.JSX.Element {
   const { installerUrl } = server
   return (
@@ -49,6 +49,7 @@ function GameServerCard({ server, onCopy, onOpenInstaller = openInstaller }: Pro
           </div>
         )}
       </dl>
+      {server.note && <p className="text-ds-xs text-muted">{server.note}</p>}
       {installerUrl && (
         <div className="mt-auto flex flex-col gap-1.5">
           <Button
