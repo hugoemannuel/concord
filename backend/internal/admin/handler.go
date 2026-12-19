@@ -43,6 +43,7 @@ var errorStatus = []struct {
 	{ErrBot, http.StatusForbidden},
 	{ErrRemoved, http.StatusForbidden},
 	{ErrSelf, http.StatusForbidden},
+	{ErrTeamTarget, http.StatusForbidden},
 }
 
 // fail traduz o erro do domínio; o resto é 500 (e vai para o log).

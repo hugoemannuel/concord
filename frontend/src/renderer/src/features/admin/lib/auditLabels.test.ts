@@ -25,6 +25,7 @@ describe('actionLabel', () => {
   it('as ações do painel em português', () => {
     expect(actionLabel('usuario.confirmar_email')).toBe('confirmou o e-mail')
     expect(actionLabel('usuario.encerrar_sessoes')).toBe('encerrou as sessões')
+    expect(actionLabel('usuario.resetar_senha')).toBe('resetou a senha')
     expect(actionLabel('usuario.suspender')).toBe('suspendeu')
     expect(actionLabel('usuario.reativar')).toBe('reativou')
     expect(actionLabel('usuario.fundador_dar')).toBe('deu o Fundador')

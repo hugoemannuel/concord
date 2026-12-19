@@ -33,13 +33,24 @@ describe('UserActions', () => {
   it('com o detalhe recarregando, os botões esperam', () => {
     expect(actions(user())).not.toContain('disabled=""')
     const html = actions(user(), 'eu', true)
-    expect(html.match(/<button[^>]*disabled=""/g)).toHaveLength(3)
+    expect(html.match(/<button[^>]*disabled=""/g)).toHaveLength(4)
   })
   it('conta comum: os botões das ações', () => {
     const html = actions(user())
     expect(html).toContain('>Encerrar sessões</button>')
+    expect(html).toContain('>Resetar senha</button>')
     expect(html).toContain('>Suspender</button>')
     expect(html).toContain('>Tirar Fundador</button>')
+  })
+  it('conta do time não tem o botão de resetar a senha', () => {
+    const html = actions(user({ team: true }))
+    expect(html).not.toContain('Resetar senha')
+    expect(html).toContain('>Encerrar sessões</button>')
+  })
+  it('o aviso antes de resetar diz qual senha a conta vai ter', () => {
+    const html = renderToStaticMarkup(<ConfirmActionBody {...base} kind="resetar-senha" />)
+    expect(html).toContain('salinha@2026')
+    expect(html).toContain('sai de todos os aparelhos')
   })
   it('conta de bot não tem botão de ação', () => {
     const html = actions(user({ is_bot: true }))

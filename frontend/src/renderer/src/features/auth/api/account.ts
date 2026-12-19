@@ -18,6 +18,14 @@ export function changeEmail(email: string, password: string): Promise<User> {
   })
 }
 
+/** Troca a senha; o servidor encerra todas as sessões (a pessoa entra de novo com a nova). */
+export function changePassword(password: string, newPassword: string): Promise<void> {
+  return request<void>('/users/me/password', {
+    method: 'PUT',
+    body: JSON.stringify({ password, new_password: newPassword })
+  })
+}
+
 /** Exclui a conta de vez (docs/adr/0038): 409 owns_servers lista os servidores com membros. */
 export function deleteAccount(password: string): Promise<void> {
   return request<void>('/users/me/delete', {

@@ -12,6 +12,7 @@ func Routes(api *gin.RouterGroup, h *Handler, authMiddleware gin.HandlerFunc, te
 	g.GET("/usuarios/:id", h.UserDetail)
 	g.POST("/usuarios/:id/confirmar-email", h.ConfirmEmail)
 	g.POST("/usuarios/:id/encerrar-sessoes", h.EndSessions)
+	g.POST("/usuarios/:id/resetar-senha", h.ResetPassword)
 	g.POST("/usuarios/:id/suspender", h.Suspend)
 	g.POST("/usuarios/:id/reativar", h.Reactivate)
 	g.PUT("/usuarios/:id/fundador", h.GrantFounder)

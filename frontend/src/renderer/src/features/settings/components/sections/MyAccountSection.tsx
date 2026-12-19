@@ -12,7 +12,7 @@ import AccountDangerZone from '../account/AccountDangerZone'
 /**
  * Configurações → Minha conta, como no Discord: cartão com banner e avatar e
  * os dados da conta. Cada linha que dá para mudar tem um "Editar" que abre o
- * modal dela e salva na hora (o @ e o e-mail pedem a senha atual).
+ * modal dela e salva na hora (o @, o e-mail e a senha pedem a senha atual).
  */
 function MyAccountSection(): React.JSX.Element | null {
   const user = useAuthStore((s) => s.user)
@@ -46,6 +46,7 @@ function MyAccountSection(): React.JSX.Element | null {
               value={<MaskedEmail email={user.email} />}
               onEdit={edit('email')}
             />
+            <AccountRow label="Senha" value="********" onEdit={edit('password')} />
             <AccountRow
               label="Aniversário"
               value={birthday.birthday ? formatBirthday(birthday.birthday) : 'Carregando…'}

@@ -14,7 +14,11 @@ vi.mock('../../../profile/components/StyledName', () => ({
 vi.mock('../../../profile/components/ProfileCardBody', () => ({ default: () => <div data-card /> }))
 vi.mock('../../../auth/store/accountActions', () => ({ changeMyEmail: vi.fn(), changeMyUsername: vi.fn() }))
 vi.mock('../../../profile/store/myProfileActions', () => ({ saveMyProfileFields: vi.fn() }))
-vi.mock('../../../profile/store/meActions', () => ({ endLocalSession: vi.fn(), logoutEverywhere: vi.fn() }))
+vi.mock('../../../profile/store/meActions', () => ({
+  changeMyPassword: vi.fn(),
+  endLocalSession: vi.fn(),
+  logoutEverywhere: vi.fn()
+}))
 
 // Minha conta lê a sessão e o aniversário: aqui ficam fixos.
 const state = vi.hoisted(() => ({
@@ -64,7 +68,7 @@ describe('MyAccountSection', () => {
   })
   it('cada dado editável tem o seu Editar; Membro desde não', () => {
     const html = renderToStaticMarkup(<MyAccountSection />)
-    for (const label of ['nome de exibição', 'nome de usuário', 'e-mail', 'aniversário']) {
+    for (const label of ['nome de exibição', 'nome de usuário', 'e-mail', 'senha', 'aniversário']) {
       expect(html).toContain(`aria-label="Editar ${label}"`)
     }
     expect(html).not.toContain('aria-label="Editar membro desde"')
@@ -125,6 +129,7 @@ describe('AccountModals', () => {
     expect(render('name')).toContain('Surpreenda-me')
     expect(render('username')).toContain('data-title="Mudar o nome de usuário"')
     expect(render('email')).toContain('data-title="Mudar o e-mail"')
+    expect(render('password')).toContain('data-title="Trocar a senha"')
     expect(render('birthday')).toContain('data-title="Aniversário"')
     expect(render('birthday', null)).toBe('')
   })
@@ -137,6 +142,17 @@ describe('CredentialModal', () => {
     expect(html).toContain('type="password"')
     expect(html).toContain('autoComplete="current-password"')
     expect(html).toContain('link de confirmação')
+  })
+})
+
+describe('trocar a senha', () => {
+  it('pede a senha nova e a atual, sem mostrar nenhuma, e avisa que a pessoa sai de todos os aparelhos', () => {
+    const html = renderToStaticMarkup(<CredentialModal kind="password" current="" onClose={noop} />)
+    expect(html.match(/type="password"/g)).toHaveLength(2)
+    expect(html).toContain('autoComplete="new-password"')
+    expect(html).toContain('autoComplete="current-password"')
+    expect(html).toContain('aria-label="Senha nova"')
+    expect(html).toContain('sai de todos os aparelhos')
   })
 })
 

@@ -8,7 +8,7 @@ import NameStyleModal from '../profile/modals/NameStyleModal'
 import BirthdayEditModal from './BirthdayEditModal'
 import CredentialModal from './CredentialModal'
 
-export type AccountModal = 'name' | 'username' | 'email' | 'birthday'
+export type AccountModal = 'name' | 'username' | 'email' | 'password' | 'birthday'
 
 /** O mesmo modal do nome de Perfis, mas "Aplicar" já salva no servidor. */
 function AccountNameModal({ user, onClose }: { user: User; onClose: () => void }): React.JSX.Element {
@@ -48,6 +48,7 @@ export default function AccountModals({
       />
     )
   }
+  if (modal === 'password') return <CredentialModal key="password" kind="password" current="" onClose={onClose} />
   if (modal === 'birthday' && birthday.birthday) {
     return <BirthdayEditModal initial={birthday.birthday} onSave={birthday.save} onClose={onClose} />
   }
