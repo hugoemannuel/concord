@@ -75,7 +75,9 @@ Opção 2, (b) e (ii), na pasta nova `features/seasonal`.
   para desligar a neve, então fica sem ela.
 - **Trenó e presentes** (`seasonal/components/FestiveShow.tsx`, opção "Papai Noel e
   presentes"): a cada 4 a 8 minutos o trenó cruza a metade de cima da janela, em sentido e
-  altura sorteados, sem receber clique; a cada 2 a 5 minutos caem de 1 a 3 presentes
+  altura sorteados, sem receber clique, e no caminho o Papai Noel joga por cima do ombro 1
+  ou 2 presentes de enfeite (troca por meio segundo para o quadro `treno-jogando.webp`; o
+  presente sai da mão dele, `sleighDrop`); a cada 2 a 5 minutos caem de 1 a 3 presentes
   pequenos, os únicos elementos clicáveis da decoração, que estouram em fogos (e um estalo,
   se "Sons de Natal" estiver ligado). Sorteio e relógio são puros (`flyby`, `giftDrop`,
   `fireworks`, `festiveTicker`, `festiveShow`). Nada sai com a janela em segundo plano, com

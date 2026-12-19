@@ -26,7 +26,8 @@ export interface ShowState {
 }
 
 export type ShowAction =
-  | { type: 'fly'; pass: FlybyPass }
+  /** O trenó passa; `gifts`, os presentes que o Papai Noel joga pelo caminho (o comum). */
+  | { type: 'fly'; pass: FlybyPass; gifts?: Gift[] }
   | { type: 'flyEnd' }
   | { type: 'wave'; gifts: Gift[] }
   | { type: 'land'; id: number }
@@ -36,10 +37,22 @@ export type ShowAction =
 
 export const EMPTY_SHOW: ShowState = { pass: null, passKey: 0, gifts: [], bursts: [] }
 
-/** Um trenó de cada vez; só o dourado (raro) entra por cima de um comum que está passando. */
-function fly(state: ShowState, pass: FlybyPass): ShowState {
+/**
+ * Um trenó de cada vez; só o dourado (raro) entra por cima de um comum que está
+ * passando. Os presentes que ele vai jogar entram junto (e marcam no trenó a
+ * hora de cada arremesso), se os do trenó anterior já saíram de cena.
+ */
+function fly(state: ShowState, pass: FlybyPass, gifts: Gift[] = []): ShowState {
   if (state.pass && (state.pass.golden || !pass.golden)) return state
-  return { ...state, pass, passKey: state.passKey + 1 }
+  const next = { ...state, pass, passKey: state.passKey + 1 }
+  if (gifts.length === 0 || state.gifts.some((g) => g.sleigh)) return next
+  return { ...next, pass: { ...pass, tosses: gifts.map((g) => g.delay) }, gifts: [...state.gifts, ...gifts] }
+}
+
+/** Uma leva avulsa só entra quando os presentes da anterior já saíram (os do trenó não contam). */
+function wave(state: ShowState, gifts: Gift[]): ShowState {
+  if (state.gifts.some((g) => !g.sleigh)) return state
+  return { ...state, gifts: [...state.gifts, ...gifts] }
 }
 
 function pop(state: ShowState, id: number, x: number, y: number): ShowState {
@@ -56,11 +69,11 @@ function gained(state: ShowState, id: number, amount: number): ShowState {
 export function showReducer(state: ShowState, action: ShowAction): ShowState {
   switch (action.type) {
     case 'fly':
-      return fly(state, action.pass)
+      return fly(state, action.pass, action.gifts)
     case 'flyEnd':
       return { ...state, pass: null }
     case 'wave':
-      return state.gifts.length > 0 ? state : { ...state, gifts: action.gifts }
+      return wave(state, action.gifts)
     case 'land':
       return { ...state, gifts: state.gifts.filter((g) => g.id !== action.id) }
     case 'pop':

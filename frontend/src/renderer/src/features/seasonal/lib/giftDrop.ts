@@ -2,6 +2,7 @@
 // tempo, quantos e por onde. Puro: o sorteio vem de fora.
 
 import type { FlybyPass } from './flyby'
+import type { TossFrom } from './sleighDrop'
 
 type Rand = () => number
 
@@ -57,6 +58,12 @@ export interface Gift {
   spin: number
   /** De que altura sai, em % da janela (o dourado sai do trenó); sem ele, de cima. */
   fromTop?: number
+  /** Jogado pelo Papai Noel do trenó comum (sleighDrop.ts): enfeite, à parte das levas. */
+  sleigh?: boolean
+  /** Quanto o Papai Noel joga o presente para trás antes de ele cair, em px. */
+  tossX?: number
+  /** De onde o Papai Noel joga (o CSS acha a mão dele com a largura do trenó). */
+  toss?: TossFrom
 }
 
 /** Uma posição que não cai em cima das já sorteadas (tenta algumas vezes). */
