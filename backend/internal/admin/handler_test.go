@@ -52,7 +52,7 @@ func newTestServer(t *testing.T, accounts *fakeAccounts, servers fakeServers) *t
 	h := NewHandler(
 		NewDashboard(&fakeCounts{}, live, "v1"),
 		NewAccounts(accounts, live, team, func(c string, _ int) string { return c }),
-		NewActions(accounts, ActionOwners{Emails: owners, Sessions: owners, Suspensions: owners, Founders: owners}, rec, team),
+		NewActions(accounts, ActionOwners{Emails: owners, Sessions: owners, Suspensions: owners, Founders: owners, Passwords: owners}, rec, team),
 		servers, audit,
 	)
 	r := gin.New()
@@ -114,6 +114,7 @@ func TestAcoesPelasRotas(t *testing.T) {
 	routes := []struct{ method, path, call string }{
 		{http.MethodPost, "confirmar-email", "email"},
 		{http.MethodPost, "encerrar-sessoes", "sessoes"},
+		{http.MethodPost, "resetar-senha", "senha"},
 		{http.MethodPost, "suspender", "suspender"},
 		{http.MethodPost, "reativar", "reativar"},
 		{http.MethodPut, "fundador", "dar"},

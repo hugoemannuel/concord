@@ -34,12 +34,20 @@ const detail = (over: Partial<UserDetail> = {}): UserDetail => ({
 })
 
 describe('visibleActions', () => {
-  it('conta comum: encerrar, suspender e dar Fundador', () => {
+  it('conta comum: encerrar, resetar a senha, suspender e dar Fundador', () => {
     expect(visibleActions(detail(), 'eu')).toEqual([
       'encerrar-sessoes',
+      'resetar-senha',
       'suspender',
       'dar-fundador'
     ])
+  })
+  it('resetar a senha não aparece em conta do time (a senha provisória abriria o painel) nem na sua', () => {
+    expect(visibleActions(detail({ team: true }), 'eu')).not.toContain('resetar-senha')
+    expect(visibleActions(detail({ id: 'eu' }), 'eu')).not.toContain('resetar-senha')
+    expect(visibleActions(detail(), null)).not.toContain('resetar-senha')
+    // As outras ações continuam valendo para conta do time.
+    expect(visibleActions(detail({ team: true }), 'eu')).toContain('encerrar-sessoes')
   })
   it('e-mail por confirmar ganha "confirmar"; suspensa troca por reativar; Fundador troca por tirar', () => {
     expect(
@@ -47,7 +55,7 @@ describe('visibleActions', () => {
         detail({ email_verified_at: null, suspended_at: '2026-12-01T00:00:00Z', founder: true }),
         'eu'
       )
-    ).toEqual(['confirmar-email', 'encerrar-sessoes', 'reativar', 'tirar-fundador'])
+    ).toEqual(['confirmar-email', 'encerrar-sessoes', 'resetar-senha', 'reativar', 'tirar-fundador'])
   })
   it('bot e conta apagada não têm ação nenhuma', () => {
     expect(visibleActions(detail({ is_bot: true }), 'eu')).toEqual([])
@@ -78,6 +86,10 @@ describe('actionRequest', () => {
     expect(actionRequest('encerrar-sessoes', 'u1')).toEqual({
       method: 'POST',
       path: '/usuarios/u1/encerrar-sessoes'
+    })
+    expect(actionRequest('resetar-senha', 'u1')).toEqual({
+      method: 'POST',
+      path: '/usuarios/u1/resetar-senha'
     })
     expect(actionRequest('reativar', 'u1')).toEqual({
       method: 'POST',
@@ -134,6 +146,16 @@ describe('textos das ações', () => {
       'Não foi possível concluir. Tente de novo.'
     )
     expect(actionErrorMessage(new Error('boom'))).toBe('Não foi possível concluir. Tente de novo.')
+  })
+})
+
+describe('resetar a senha', () => {
+  it('o aviso diz qual é a senha provisória e que a pessoa sai de todos os aparelhos', () => {
+    const copy = ACTION_COPY['resetar-senha']
+    expect(copy.danger).toBe(true)
+    expect(copy.effect).toContain('salinha@2026')
+    expect(copy.effect).toContain('sai de todos os aparelhos')
+    expect(actionDoneMessage('resetar-senha', true)).toContain('salinha@2026')
   })
 })
 

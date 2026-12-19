@@ -1253,8 +1253,15 @@ Abas:
   ferramentas do time. Os números do banco ficam 30 s em cache.
 - **Usuários**: busca por nome, @, e-mail ou id; detalhe da conta (o único lugar
   com o e-mail); ações com confirmação: confirmar o e-mail, encerrar as sessões,
-  suspender e reativar, dar e tirar o badge Fundador. Ninguém age sobre bot, e
-  encerrar sessões, suspender e tirar o Fundador não valem na própria conta.
+  suspender e reativar, dar e tirar o badge Fundador, resetar a senha. Ninguém
+  age sobre bot, e encerrar sessões, suspender, tirar o Fundador e resetar a
+  senha não valem na própria conta.
+  **Resetar senha** ([ADR 0109](adr/0109-reset-de-senha-pelo-painel-com-senha-provisoria-fixa.md)):
+  a senha da conta vira a provisória `salinha@2026` e a pessoa sai de todos os
+  aparelhos. Não vale para conta do time (use o "esqueci a senha"). A senha é a
+  mesma para todos e está no código aberto: passe para a pessoa e peça para
+  trocar na hora, em Configurações → Minha conta; até ela trocar, quem souber
+  o nome de usuário entra na conta.
 - **Servidores**: busca e detalhe (canais, membros, convites), só leitura.
 - **Auditoria**: tudo que o time fez pelo painel (tabela `admin_audit_log`,
   migration 000251), com filtro por pessoa e por ação. O painel não apaga nem

@@ -8,7 +8,7 @@ import (
 
 func newTestActions(target Target, owners *fakeOwners, rec *fakeRecorder) *Actions {
 	return NewActions(&fakeAccounts{target: target}, ActionOwners{
-		Emails: owners, Sessions: owners, Suspensions: owners, Founders: owners,
+		Emails: owners, Sessions: owners, Suspensions: owners, Founders: owners, Passwords: owners,
 	}, rec, NewTeam([]string{"eu", "colega"}))
 }
 
@@ -26,6 +26,7 @@ func TestAcoesChamamODonoEGravamAuditoria(t *testing.T) {
 		{"reativar", func(a *Actions) (ActionResult, error) { return a.Reactivate(ctx, "eu", "ana") }, "reativar", ActionReactivate},
 		{"dar fundador", func(a *Actions) (ActionResult, error) { return a.GrantFounder(ctx, "eu", "ana") }, "dar", ActionFounderGrant},
 		{"tirar fundador", func(a *Actions) (ActionResult, error) { return a.RevokeFounder(ctx, "eu", "ana") }, "tirar", ActionFounderRevoke},
+		{"resetar senha", func(a *Actions) (ActionResult, error) { return a.ResetPassword(ctx, "eu", "ana") }, "senha", ActionResetPassword},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -74,6 +75,7 @@ func TestTravasDasAcoes(t *testing.T) {
 		"sessões":   func(a *Actions) (ActionResult, error) { return a.EndSessions(ctx, "eu", "eu") },
 		"suspender": func(a *Actions) (ActionResult, error) { return a.Suspend(ctx, "eu", "eu", "") },
 		"tirar":     func(a *Actions) (ActionResult, error) { return a.RevokeFounder(ctx, "eu", "eu") },
+		"senha":     func(a *Actions) (ActionResult, error) { return a.ResetPassword(ctx, "eu", "eu") },
 	} {
 		if _, err := run(newTestActions(Target{}, owners, rec)); !errors.Is(err, ErrSelf) {
 			t.Errorf("%s na própria conta: %v", name, err)
@@ -125,5 +127,35 @@ func TestMotivoLongoRecusadoAntesDeAgir(t *testing.T) {
 	}
 	if len(owners.calls) != 0 {
 		t.Fatal("suspendeu com motivo inválido")
+	}
+}
+
+// A senha provisória é conhecida de todo o time: numa conta do time ela
+// abriria o próprio painel, então o reset não vale para elas (nem bot).
+func TestResetarSenhaNaoValeParaContaDoTimeNemBot(t *testing.T) {
+	ctx := context.Background()
+	owners, rec := &fakeOwners{changed: true}, &fakeRecorder{}
+	if _, err := newTestActions(Target{}, owners, rec).ResetPassword(ctx, "eu", "colega"); !errors.Is(err, ErrTeamTarget) {
+		t.Fatalf("conta do time: %v", err)
+	}
+	if _, err := newTestActions(Target{IsBot: true}, owners, rec).ResetPassword(ctx, "eu", "bot"); !errors.Is(err, ErrBot) {
+		t.Fatalf("bot: %v", err)
+	}
+	if len(owners.calls) != 0 || len(rec.entries) != 0 {
+		t.Fatalf("trava deixou passar: donos %v, auditoria %v", owners.calls, rec.entries)
+	}
+	// As outras ações continuam valendo para conta do time.
+	if _, err := newTestActions(Target{}, owners, rec).EndSessions(ctx, "eu", "colega"); err != nil {
+		t.Fatalf("encerrar sessões de conta do time: %v", err)
+	}
+}
+
+func TestResetarSenhaQueFalhaNaoGravaAuditoria(t *testing.T) {
+	owners, rec := &fakeOwners{err: errBanco}, &fakeRecorder{}
+	if _, err := newTestActions(Target{}, owners, rec).ResetPassword(context.Background(), "eu", "ana"); !errors.Is(err, errBanco) {
+		t.Fatalf("err = %v", err)
+	}
+	if len(rec.entries) != 0 {
+		t.Fatal("gravou auditoria de reset que falhou")
 	}
 }

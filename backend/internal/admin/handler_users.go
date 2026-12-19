@@ -41,6 +41,7 @@ func (h *Handler) EndSessions(c *gin.Context)   { h.runAction(c, (*Actions).EndS
 func (h *Handler) Reactivate(c *gin.Context)    { h.runAction(c, (*Actions).Reactivate) }
 func (h *Handler) GrantFounder(c *gin.Context)  { h.runAction(c, (*Actions).GrantFounder) }
 func (h *Handler) RevokeFounder(c *gin.Context) { h.runAction(c, (*Actions).RevokeFounder) }
+func (h *Handler) ResetPassword(c *gin.Context) { h.runAction(c, (*Actions).ResetPassword) }
 
 // Suspend: POST /admin/usuarios/:id/suspender {motivo?}. Corpo vazio vale.
 func (h *Handler) Suspend(c *gin.Context) {

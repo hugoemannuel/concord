@@ -3,6 +3,7 @@ package main
 import (
 	"gin-quickstart/backend/internal/admin"
 	"gin-quickstart/backend/internal/alert"
+	"gin-quickstart/backend/internal/auth"
 	"gin-quickstart/backend/internal/badge"
 	"gin-quickstart/backend/internal/call"
 	"gin-quickstart/backend/internal/platform/websocket"
@@ -12,8 +13,8 @@ import (
 
 // wireAdmin: o painel do time em /admin (docs/adr/0097-painel-do-time-em-admin.md).
 // Só o time tech (TECH_TEAM_USER_IDS) entra. Lê pelo próprio modelo de leitura
-// e manda cada ação ao dono: e-mail (user), sessões e suspensão (auth), badge
-// Fundador (badge). Tudo que o time faz fica em admin_audit_log.
+// e manda cada ação ao dono: e-mail (user), sessões, suspensão e senha
+// provisória (auth), badge Fundador (badge). Tudo que o time faz fica em admin_audit_log.
 func (a *app) wireAdmin() {
 	team := admin.NewTeam(envList("TECH_TEAM_USER_IDS"))
 	live := adminLive{hub: a.hub, calls: a.callService}
@@ -23,6 +24,7 @@ func (a *app) wireAdmin() {
 		Sessions:    a.authService,
 		Suspensions: a.authService,
 		Founders:    badge.NewFounderGrants(a.db),
+		Passwords:   auth.NewPasswords(a.userService, a.authService),
 	}
 	handler := admin.NewHandler(
 		admin.NewDashboard(admin.NewOverviewRepository(a.db), live, alert.BuildVersion()),

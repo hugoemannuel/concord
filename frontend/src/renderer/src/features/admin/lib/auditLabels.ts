@@ -6,6 +6,7 @@ import type { AuditEntry, Person } from '../api/admin'
 const ACTIONS: Record<string, string> = {
   'usuario.confirmar_email': 'confirmou o e-mail',
   'usuario.encerrar_sessoes': 'encerrou as sessões',
+  'usuario.resetar_senha': 'resetou a senha',
   'usuario.suspender': 'suspendeu',
   'usuario.reativar': 'reativou',
   'usuario.fundador_dar': 'deu o Fundador',

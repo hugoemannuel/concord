@@ -24,6 +24,12 @@ type Suspender interface {
 	Reactivate(ctx context.Context, userID string) (bool, error)
 }
 
+// PasswordResetter: auth.Passwords (troca a senha pela provisória
+// e derruba as sessões).
+type PasswordResetter interface {
+	ResetPassword(ctx context.Context, userID string) error
+}
+
 // FounderGranter: badge.FounderGrants.
 type FounderGranter interface {
 	GrantFounder(ctx context.Context, userID string) (bool, error)
@@ -45,6 +51,7 @@ type ActionOwners struct {
 	Sessions    SessionEnder
 	Suspensions Suspender
 	Founders    FounderGranter
+	Passwords   PasswordResetter
 }
 
 // Actions: as ações sobre uma conta, com as travas e a auditoria.
@@ -59,10 +66,12 @@ func NewActions(targets targetReader, owners ActionOwners, audit Recorder, team 
 	return &Actions{targets: targets, owners: owners, audit: audit, team: team}
 }
 
-// action: uma ação do painel. run devolve se mudou algo.
+// action: uma ação do painel. run devolve se mudou algo. noTeam: não vale
+// para conta do time.
 type action struct {
 	name        string
 	destructive bool
+	noTeam      bool
 	reason      string
 	run         func(ctx context.Context, id string, t Target) (bool, error)
 }
@@ -108,6 +117,16 @@ func (a *Actions) RevokeFounder(ctx context.Context, actorID, targetID string) (
 		run: ignoreTarget(a.owners.Founders.RevokeFounder)})
 }
 
+// ResetPassword: a senha da conta vira a provisória (auth.ProvisionalPassword)
+// e a pessoa sai de todos os aparelhos. Nunca na própria conta nem em conta
+// do time.
+func (a *Actions) ResetPassword(ctx context.Context, actorID, targetID string) (ActionResult, error) {
+	return a.do(ctx, actorID, targetID, action{name: ActionResetPassword, destructive: true, noTeam: true,
+		run: func(ctx context.Context, id string, _ Target) (bool, error) {
+			return true, a.owners.Passwords.ResetPassword(ctx, id)
+		}})
+}
+
 func ignoreTarget(fn func(ctx context.Context, id string) (bool, error)) func(context.Context, string, Target) (bool, error) {
 	return func(ctx context.Context, id string, _ Target) (bool, error) { return fn(ctx, id) }
 }
@@ -120,6 +139,9 @@ func (a *Actions) do(ctx context.Context, actorID, targetID string, act action) 
 	}
 	if err := checkTarget(t, actorID == targetID, act.destructive); err != nil {
 		return ActionResult{}, err
+	}
+	if act.noTeam && a.team.Has(targetID) {
+		return ActionResult{}, ErrTeamTarget
 	}
 	changed, err := act.run(ctx, targetID, t)
 	if err != nil || !changed {
