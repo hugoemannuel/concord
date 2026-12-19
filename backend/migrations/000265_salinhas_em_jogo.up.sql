@@ -1,7 +1,7 @@
 -- Salinhas em Jogo (#829): vagas e duelos entre servidores.
 -- A opção vem ligada para todos (servidor novo também); desligada, o servidor
 -- não publica nem vê as partidas dos outros (internal/salinhasemjogo).
-ALTER TABLE servers ADD COLUMN salinhas_em_jogo BOOLEAN NOT NULL DEFAULT TRUE;
+ALTER TABLE servers ADD COLUMN IF NOT EXISTS salinhas_em_jogo BOOLEAN NOT NULL DEFAULT TRUE;
 
 CREATE TABLE IF NOT EXISTS sej_matches (
     id UUID PRIMARY KEY,
