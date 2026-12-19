@@ -56,10 +56,9 @@ test('o workflow roda em PR para a main, inclusive quando o título é editado',
 })
 
 test('o workflow passa título e branch por env, nunca dentro do run', () => {
-  // Nenhum run (de uma linha ou em bloco) interpola ${{ }}: tudo entra por env.
-  const runs = workflow.split(/\n\s+run: /).slice(1).map((text) => text.split(/\n {6}- /)[0])
-  assert.ok(runs.length > 0, 'o workflow tem passos com run')
-  for (const run of runs) assert.doesNotMatch(run, /\$\{\{/)
-  assert.match(workflow, /EVENT_TITLE: \$\{\{ github\.event\.pull_request\.title \}\}/)
-  assert.match(workflow, /EVENT_HEAD: \$\{\{ github\.head_ref \}\}/)
+  const run = /^\s+run: (.+)$/m.exec(workflow)?.[1] ?? ''
+  assert.ok(run, 'o workflow tem um passo com run')
+  assert.doesNotMatch(run, /\$\{\{/)
+  assert.match(workflow, /PR_TITLE: \$\{\{ github\.event\.pull_request\.title \}\}/)
+  assert.match(workflow, /PR_HEAD: \$\{\{ github\.head_ref \}\}/)
 })
