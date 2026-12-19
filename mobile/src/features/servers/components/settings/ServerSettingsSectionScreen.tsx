@@ -12,6 +12,7 @@ import { ServerReportsSection } from '../../../reports/components/ServerReportsS
 import { AuditLogSection } from '../../../auditlog/components/AuditLogSection'
 import { ExpressionManager } from '../../../expressions/components/ExpressionManager'
 import { RankingVisibilitySection } from '../../../serverranking/components/RankingVisibilitySection'
+import { SalinhasEmJogoSection } from '../../../salinhasEmJogo/components/SalinhasEmJogoSection'
 import { useServersStore } from '../../store/serversStore'
 
 function RankingSection({ serverId }: { serverId: string }) {
@@ -42,6 +43,7 @@ export function ServerSettingsSectionScreen({ serverId, id, onBack }: { serverId
         {section?.id === 'reports' ? <ServerReportsSection serverId={serverId} /> : null}
         {section?.id === 'audit' ? <AuditLogSection serverId={serverId} /> : null}
         {section?.id === 'ranking' ? <RankingSection serverId={serverId} /> : null}
+        {section?.id === 'salinhas-em-jogo' ? <SalinhasEmJogoSection serverId={serverId} /> : null}
         {section ? null : <Text style={styles.empty}>Você não tem acesso a esta seção.</Text>}
       </ScrollView>
     </View>
