@@ -105,7 +105,7 @@ acesso de visitante emitido pelo sistema, sem link aberto.
 
 ### Backend
 
-Migration `000263_salinhas_em_jogo`:
+Migration `000265_salinhas_em_jogo`:
 
 - `servers.salinhas_em_jogo BOOLEAN NOT NULL DEFAULT true`.
 - `sej_matches` (`id`, `kind` `vagas|duelo`, `server_id` publicou, `channel_id`,
