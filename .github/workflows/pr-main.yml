@@ -2,15 +2,22 @@
 # docs/ai/release-e-hotfix.md. Confere título, branch de origem e números das migrations; não roda a
 # suíte. Para bloquear o merge, marque o check "tipo-do-pr" como obrigatório na
 # proteção da main (configuração do GitHub).
+#
+# O PR de release é aberto pelo robô (release-pr.yml), e PR aberto ou editado com
+# o token do job não dispara este workflow (regra do GitHub). Por isso o
+# release-pr.yml o chama por workflow_dispatch na develop: o run cai no mesmo
+# commit do PR e o check "tipo-do-pr" aparece nele, sem token pessoal.
 name: PR para a main
 
 on:
   pull_request:
     branches: [main]
     types: [opened, edited, synchronize, reopened]
+  workflow_dispatch:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   tipo-do-pr:
@@ -26,8 +33,20 @@ jobs:
         run: node scripts/check-migrations.mjs origin/main
 
       # Título é texto livre: entra por env, nunca interpolado no comando.
+      # Chamado pelo release-pr.yml, não há evento de PR: o título vem do PR
+      # aberto da branch do run para a main (sem PR, fica vazio e reprova).
       - name: Conferir título e branch de origem
         env:
-          PR_TITLE: ${{ github.event.pull_request.title }}
-          PR_HEAD: ${{ github.head_ref }}
-        run: node scripts/check-pr-main.mjs
+          EVENT_TITLE: ${{ github.event.pull_request.title }}
+          EVENT_HEAD: ${{ github.head_ref }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            PR_HEAD="$GITHUB_REF_NAME"
+            PR_TITLE="$(gh pr list --repo "$GITHUB_REPOSITORY" --base main --head "$PR_HEAD" --state open --json title --jq '.[0].title // ""')"
+          else
+            PR_TITLE="$EVENT_TITLE"
+            PR_HEAD="$EVENT_HEAD"
+          fi
+          export PR_TITLE PR_HEAD
+          node scripts/check-pr-main.mjs

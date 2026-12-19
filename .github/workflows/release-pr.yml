@@ -5,11 +5,12 @@
 #
 # Configuração do repositório (Settings, feita por quem administra):
 #   Actions → General → "Allow GitHub Actions to create and approve pull requests"
-#   Secret RELEASE_PR_TOKEN (opcional, PAT ou token de GitHub App com pull-requests:
-#     write): PRs abertos com o GITHUB_TOKEN não disparam outros workflows, então
-#     sem o secret o check "tipo-do-pr" (pr-main.yml) não roda no PR de release.
-#     O PAT vence: se o secret parar de funcionar, o script cai no token do job e
-#     deixa um aviso no resumo (o PR de release sai do mesmo jeito).
+#
+# PR aberto ou editado com o token do job não dispara outros workflows (regra do
+# GitHub), então o check "tipo-do-pr" (pr-main.yml) é chamado daqui, por
+# workflow_dispatch. Não precisa de token pessoal: o secret RELEASE_PR_TOKEN
+# (um PAT, que vencia) ficou opcional e pode ser apagado; se existir e não
+# funcionar, o script cai no token do job e avisa no resumo.
 name: PR de release
 
 on:
@@ -25,6 +26,8 @@ concurrency:
 permissions:
   contents: read
   pull-requests: write
+  # Para chamar o pr-main.yml (o check do PR de release).
+  actions: write
 
 jobs:
   release-pr:
@@ -43,3 +46,14 @@ jobs:
           RELEASE_PR_TOKEN: ${{ secrets.RELEASE_PR_TOKEN }}
           GH_TOKEN: ${{ github.token }}
         run: node scripts/release-notes.mjs --sync
+
+      # O check do PR de release: roda na develop, que é o commit do PR. Só com
+      # PR aberto (sem ele o check reprovaria num commit sem PR). Falha aqui
+      # não derruba o PR de release: só avisa.
+      - name: Rodar o check do PR de release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -n "$(gh pr list --base main --head develop --state open --json number --jq '.[0].number')" ]; then
+            gh workflow run pr-main.yml --ref develop || echo "::warning title=tipo-do-pr::não deu para chamar o check do PR de release; edite o PR para ele rodar"
+          fi
