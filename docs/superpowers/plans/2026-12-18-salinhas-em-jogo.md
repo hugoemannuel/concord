@@ -15,7 +15,7 @@
 - Português em código, comentários, UI e commits; commits convencionais, sem atribuição de IA.
 - CRAP ≤ 15 em toda função tocada; nenhum arquivo tocado > 400 linhas cresce.
 - Sem dependência nova. Testes Go só com stdlib.
-- Migration `000263_salinhas_em_jogo` (up e down).
+- Migration `000265_salinhas_em_jogo` (up e down).
 - Limites: vagas 2–10 jogadores; duelo 1–5 por lado; `starts_at` entre agora+5 min e agora+7 dias; jogo ≤ 64 runas; recado ≤ 200 runas; 3 partidas abertas por pessoa; 10 publicações/hora.
 - Acesso de visitante até `starts_at + 3h`, permissões `Speak | Stream`.
 - UI: `shared/ui` (Button `contrast` na ação principal, Modal, ícones SVG), tokens, 44 px de toque, 360/768/1280 px.
@@ -45,7 +45,7 @@
 
 ### Task 2: migration, modelo e repositório
 
-**Files:** Create `backend/migrations/000263_salinhas_em_jogo.{up,down}.sql`, `backend/internal/salinhasemjogo/{model.go,repository.go,repository_db_test.go}`.
+**Files:** Create `backend/migrations/000265_salinhas_em_jogo.{up,down}.sql`, `backend/internal/salinhasemjogo/{model.go,repository.go,repository_db_test.go}`.
 
 Tabelas e SQL de pegar lugar: spec § Backend. Modelo: `Match`, `Seat`, `Kind` (`vagas`|`duelo`), `Side` (`a`|`b`), erros `ErrNotFound, ErrFull, ErrAlreadyIn, ErrGone, ErrNotParticipating, ErrInvalid*, ErrTooManyOpen, ErrForbidden, ErrBanned`.
 
