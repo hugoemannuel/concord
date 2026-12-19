@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Badge, BadgeUnlockEvent } from '../api/badges'
+import type { Badge } from '../api/badges'
 import {
   badgeLabel,
   formatThreshold,
@@ -14,7 +14,6 @@ import {
   statText,
   unlockCount,
   selectedBadge,
-  unlocksComAviso,
   visibleBadges
 } from './badges'
 
@@ -361,100 +360,5 @@ describe('visibleBadges e selectedBadge (modal de badges)', () => {
     expect(selectedBadge(v, alvo('chat'), null)).toBe(raro)
     expect(selectedBadge(v, alvo('nada'), null)).toBe(ganho)
     expect(selectedBadge([], alvo(), null)).toBeUndefined()
-  })
-})
-
-describe('Fez o L (resposta única do segundo turno)', () => {
-  const l = badge({
-    category: 'l',
-    name: 'Fez o L',
-    unit: 'vote',
-    value: 1,
-    tier: 1,
-    tier_name: 'Fez o L',
-    rarity: 'epico',
-    tiers: [{ tier: 1, name: 'Fez o L', threshold: 1, rarity: 'epico' }]
-  })
-
-  it('não mostra número: diz o que a pessoa fez', () => {
-    expect(statText(l)).toBe('Fez o L no segundo turno')
-    expect(formatThreshold('vote', 1)).toBe('Fez o L')
-  })
-
-  it('no perfil dos outros não vira "Fez+ o L"', () => {
-    expect(publicStatText({ ...l, value: undefined, progress: undefined })).toBe(
-      'Fez o L no segundo turno'
-    )
-  })
-
-  it('o nome não se repete no rótulo', () => {
-    expect(badgeLabel(l)).toBe('Fez o L')
-  })
-
-  it('formatThreshold com a categoria l mantém o rótulo do L', () => {
-    expect(formatThreshold('vote', 1, 'l')).toBe('Fez o L')
-  })
-
-  describe('Fez o 22 (v22)', () => {
-    const v22 = {
-      ...l,
-      category: 'v22',
-      name: 'Fez o 22',
-      tier_name: 'Fez o 22',
-      tiers: [{ tier: 1, name: 'Fez o 22', threshold: 1, rarity: 'epico' as const }]
-    }
-
-    it('statText diz o 22, não o L', () => {
-      expect(statText(v22)).toBe('Fez o 22 no segundo turno')
-    })
-
-    it('publicStatText diz o 22, não o L', () => {
-      expect(publicStatText({ ...v22, value: undefined, progress: undefined })).toBe(
-        'Fez o 22 no segundo turno'
-      )
-    })
-
-    it('formatThreshold diz o 22, não o L', () => {
-      expect(formatThreshold('vote', 1, 'v22')).toBe('Fez o 22')
-    })
-  })
-
-  describe('Votou Nulo (nulo)', () => {
-    const nulo = {
-      ...l,
-      category: 'nulo',
-      name: 'Votou Nulo',
-      tier_name: 'Votou Nulo',
-      tiers: [{ tier: 1, name: 'Votou Nulo', threshold: 1, rarity: 'epico' as const }]
-    }
-
-    it('statText diz Votou Nulo, não o L', () => {
-      expect(statText(nulo)).toBe('Votou Nulo no segundo turno')
-    })
-
-    it('publicStatText diz Votou Nulo, não o L', () => {
-      expect(publicStatText({ ...nulo, value: undefined, progress: undefined })).toBe(
-        'Votou Nulo no segundo turno'
-      )
-    })
-
-    it('formatThreshold diz Votou Nulo, não o L', () => {
-      expect(formatThreshold('vote', 1, 'nulo')).toBe('Votou Nulo')
-    })
-  })
-})
-
-describe('unlocksComAviso', () => {
-  const unlock = (category: string): BadgeUnlockEvent['unlocks'][number] => ({
-    category,
-    name: category,
-    tier: 1,
-    tier_name: category,
-    rarity: 'lendario'
-  })
-
-  it('l, v22 e nulo têm celebração própria e ficam fora do aviso genérico', () => {
-    const lista = [unlock('l'), unlock('voz'), unlock('v22'), unlock('nulo')]
-    expect(unlocksComAviso(lista).map((u) => u.category)).toEqual(['voz'])
   })
 })

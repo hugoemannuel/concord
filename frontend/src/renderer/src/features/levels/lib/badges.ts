@@ -75,20 +75,6 @@ const HOUR = 3600
 const FOUNDER_TEXT = 'Chegou nas primeiras semanas'
 const DEV_TEXT = 'Dev da Salinha'
 const DEV_ONLY = 'Só para os devs'
-/** O nome da escolha de cada badge do segundo turno (categoria -> "Fez o L"). */
-export const VOTE_NAME: Record<string, string> = {
-  l: 'Fez o L',
-  v22: 'Fez o 22',
-  nulo: 'Votou Nulo'
-}
-
-function voteName(category: string | undefined): string {
-  return VOTE_NAME[category ?? ''] ?? VOTE_NAME.l
-}
-
-function voteText(category: string | undefined): string {
-  return `${voteName(category)} no segundo turno`
-}
 const BIRTHDAY_TEXT = 'Comemorou o aniversário na Salinha'
 /** Padrinho do Nome: sugeriu o nome que venceu a votação do novo nome. */
 const NAME_VOTE_TEXT = 'Sugeriu o nome vencedor'
@@ -164,7 +150,6 @@ const STAT_TEXT: Partial<Record<BadgeUnit, (b: Badge, value: number) => string>>
   firsts: (_, value) => `Primeira mensagem de ${plural(value, 'servidor', 'servidores')}`,
   founder: () => FOUNDER_TEXT,
   dev: () => DEV_TEXT,
-  vote: (b) => voteText(b.category),
   name_vote: () => NAME_VOTE_TEXT,
   support_rank: (_, value) => supportRankText(value)
 }
@@ -179,7 +164,6 @@ export function statText(b: Badge): string {
 const PUBLIC_FIXED_TEXT: Partial<Record<BadgeUnit, (b: Badge) => string>> = {
   founder: () => FOUNDER_TEXT,
   dev: () => DEV_TEXT,
-  vote: (b) => voteText(b.category),
   rank: (b) => rankText(b.value),
   birthday: () => BIRTHDAY_TEXT,
   name_vote: () => NAME_VOTE_TEXT,
@@ -232,7 +216,6 @@ const THRESHOLD_TEXT: Partial<Record<BadgeUnit, (threshold: number, category?: s
   // Corte do backend: contas criadas antes de 01/11/2026.
   founder: () => 'Até 31/10/26',
   dev: () => DEV_ONLY,
-  vote: (_, category) => voteName(category),
   name_vote: () => 'Nome vencedor',
   support_rank: () => 'Top 10 do apoio'
 }
@@ -348,14 +331,6 @@ export function selectedBadge<T extends { category?: string }>(
 ): Badge | undefined {
   const wanted = picked?.target === target ? picked.category : target.category
   return visible.find((b) => b.category === wanted) ?? visible[0]
-}
-
-/** Badges que têm celebração própria na tela e ficam de fora do aviso genérico. */
-const CELEBRACAO_PROPRIA = new Set(['l', 'v22', 'nulo'])
-
-/** Os desbloqueios que o aviso genérico mostra. */
-export function unlocksComAviso(unlocks: BadgeUnlockEvent['unlocks']): BadgeUnlockEvent['unlocks'] {
-  return unlocks.filter((u) => !CELEBRACAO_PROPRIA.has(u.category))
 }
 
 /** Quantos badges (categorias) o aviso de desbloqueio tem, não tiers. */
