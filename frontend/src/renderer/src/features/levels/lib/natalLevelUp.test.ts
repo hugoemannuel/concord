@@ -42,11 +42,9 @@ describe('seasonalLevelUpEffects', () => {
     expect(seasonalLevelUpEffects(12, 8, true).seasonal).toBeNull()
   })
 
-  it('níveis com cena própria (13, 14, 22, 24) ficam como estão', () => {
+  it('13, 14, 22 e 24 são subidas comuns: ganham o Natal', () => {
     for (const level of [13, 14, 22, 24]) {
-      const fx = seasonalLevelUpEffects(level, level - 1, true)
-      expect(fx.seasonal).toBeNull()
-      expect(fx.colors).toEqual(levelUpEffects(level).colors)
+      expect(seasonalLevelUpEffects(level, level - 1, true).seasonal).toBe('natal')
     }
   })
 })

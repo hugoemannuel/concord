@@ -48,10 +48,8 @@ describe('LevelBadge', () => {
     expect(screen.queryByTestId('level-fill', { includeHiddenElements: true })).toBeNull()
     const lendario = screen.getByLabelText('Nível 100 · Lendário')
     expect(lendario).toHaveStyle({ backgroundImage: expect.stringMatching(/^linear-gradient\(135deg, /) })
-    // Orgulho: faixas duras de cima para baixo (cada cor em 1/6).
-    expect(screen.getByLabelText(/Nível 24/)).toHaveStyle({
-      backgroundImage: 'linear-gradient(180deg, #e40303 0%, #e40303 16.67%, #ff8c00 16.67%, #ff8c00 33.33%, #ffed00 33.33%, #ffed00 50%, #008026 50%, #008026 66.67%, #004dff 66.67%, #004dff 83.33%, #750787 83.33%, #750787 100%)'
-    })
+    // O 24 é um nível comum: o degradê da faixa, sem selo próprio.
+    expect(screen.getByLabelText(/Nível 24/)).toHaveStyle({ backgroundImage: expect.stringMatching(/^linear-gradient\(135deg, /) })
   })
 
   it('LevelBadge pede o nível e só aparece quando ele chega', async () => {

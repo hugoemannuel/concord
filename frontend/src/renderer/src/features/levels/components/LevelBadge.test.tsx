@@ -29,10 +29,10 @@ describe('LevelBadge', () => {
   })
 
   it.each([
-    [13, 'estrelas'],
-    [14, 'onca'],
-    [22, 'brasil'],
-    [24, 'orgulho'],
+    [13, 'faixa'],
+    [14, 'faixa'],
+    [22, 'faixa'],
+    [24, 'faixa'],
     [23, 'faixa'],
     [120, 'lendario']
   ])('nível %i usa o selo "%s"', (level, variant) => {

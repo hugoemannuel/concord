@@ -3,7 +3,6 @@ import { useLevelStore } from '../store/levelStore'
 import { levelTier, levelUpEffects } from '../lib/levels'
 import { badgeShadow, levelBadgeStyle } from '../lib/levelBadgeStyle'
 import type { Celebration } from '../store/levelStore'
-import './levelSpecial.css'
 
 interface LevelBadgeProps {
   userId: string

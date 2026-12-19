@@ -17,7 +17,7 @@ export function LevelPill({ level, size = 'sm' }: { level: number; size?: 'sm' |
       accessibilityLabel={`Nível ${level} · ${tier.name}`}
       style={[styles.pill, { backgroundColor: look.colors[0], backgroundImage: badgeBackground(look), paddingHorizontal: size === 'md' ? 6 : 4, paddingVertical: size === 'md' ? 2 : 1 }]}
     >
-      <Text style={[styles.text, { color: look.text, fontSize: font }, look.halo ? { textShadowColor: look.halo, textShadowRadius: 2, textShadowOffset: { width: 0, height: 0 } } : null]}>
+      <Text style={[styles.text, { color: look.text, fontSize: font }]}>
         <Text style={{ opacity: look.dimLabel ? 0.7 : 0.9 }}>Nv </Text>
         {level}
       </Text>

@@ -20,12 +20,11 @@ declare global {
   }
 }
 
-// As animações do título e do tremor (assets/main.css e levelSpecial.css do desktop).
+// As animações do título e do tremor (assets/main.css do desktop).
 const CSS = `
 html,body,#root{margin:0;height:100%;background:transparent;overflow:hidden;font-family:system-ui,Roboto,sans-serif}
 @keyframes level-shake{0%,100%{transform:translate(0,0)}8%{transform:translate(calc(var(--shake)*-1),calc(var(--shake)*.6))}16%{transform:translate(var(--shake),calc(var(--shake)*-.5))}26%{transform:translate(calc(var(--shake)*-.7),calc(var(--shake)*-.4))}38%{transform:translate(calc(var(--shake)*.5),calc(var(--shake)*.4))}52%{transform:translate(calc(var(--shake)*-.3),calc(var(--shake)*.2))}70%{transform:translate(calc(var(--shake)*.15),0)}}
 @keyframes level-ms-title{0%{transform:scale(.4);opacity:0}12%{transform:scale(1.12);opacity:1}22%{transform:scale(1)}82%{transform:scale(1);opacity:1}100%{transform:translateY(-16px) scale(1.06);opacity:0}}
-@keyframes level-number-shine{0%{background-position:0% 50%}100%{background-position:200% 50%}}
 `
 
 const done = (): void => window.ReactNativeWebView?.postMessage('done')
@@ -54,8 +53,7 @@ export function Title({ scene, fontPx }: { scene: ScreenScene; fontPx: number })
           backgroundClip: 'text',
           WebkitBackgroundClip: 'text',
           visibility: showNumber ? undefined : 'hidden',
-          filter: `drop-shadow(0 4px 24px ${scene.color}aa)`,
-          ...(scene.shine ? { backgroundSize: '200% 100%', animation: 'level-number-shine 2.4s linear infinite' } : {})
+          filter: `drop-shadow(0 4px 24px ${scene.color}aa)`
         }}
       >
         {scene.numberText}

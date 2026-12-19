@@ -1,10 +1,8 @@
 // Subida de nível com o tema de Natal em vigor (ADR 0101): a subida comum
 // troca as cores e as formas do confete e das faíscas por enfeites de Natal.
-// Marcos (10, 20…) e níveis com cena própria (13, 14, 22, 24) ficam como
-// estão. Som, duração e quantidades não mudam. Fora do tema, nada muda.
+// Marcos (10, 20…) ficam como estão. Som, duração e quantidades não mudam. Fora do tema, nada muda.
 import { levelUpEffects, type LevelUpEffects } from './levels'
 import { sparkPiece, type BurstSpark, type SparkPiece } from './levelUpBurst'
-import { screenSceneFor } from './screenScene'
 
 export type LevelUpSeason = 'natal' | null
 
@@ -28,7 +26,7 @@ export function seasonalLevelUpEffects(
   natal: boolean
 ): SeasonalLevelUpEffects {
   const fx = levelUpEffects(level, previous)
-  if (!natal || fx.milestone || screenSceneFor(level, previous)) return { ...fx, seasonal: null }
+  if (!natal || fx.milestone) return { ...fx, seasonal: null }
   return { ...fx, colors: NATAL_LEVEL_COLORS, seasonal: 'natal' }
 }
 
