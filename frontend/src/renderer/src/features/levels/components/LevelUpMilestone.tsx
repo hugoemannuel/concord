@@ -4,7 +4,6 @@ import { buildScreenScene, sceneLayout, screenSceneFor, type ScreenScene } from 
 import { prefersReducedMotion, runScene } from '../lib/sceneRunner'
 import Crown from './Crown'
 import { useScreenCelebration } from '../hooks/useScreenCelebration'
-import './levelSpecial.css'
 
 /** A coroa do lendário; quando a cena a desenha, só o lugar dela (mesmo tamanho). */
 function CrownSlot({ size, drawn }: { size: number; drawn: boolean }): React.JSX.Element {
@@ -33,7 +32,7 @@ function SceneTitle({
     >
       {scene.crown && <CrownSlot size={Math.round(fontPx * 0.45)} drawn={!showNumber} />}
       <p
-        className={`bg-clip-text font-bold leading-none tracking-tight text-transparent ${scene.shine ? 'level-number-shine' : ''}`}
+        className="bg-clip-text font-bold leading-none tracking-tight text-transparent"
         style={{
           fontSize: scene.crown ? fontPx * 0.42 : fontPx,
           letterSpacing: scene.crown ? '0.18em' : undefined,
@@ -59,10 +58,10 @@ function SceneTitle({
 }
 
 /**
- * Cena em tela cheia quando VOCÊ chega num marco (10, 20 … 100) ou no nível
- * 24: uma cena diferente por faixa num <canvas> (moedas, onda dourada,
- * vinhas, água, cristais, fogo, prisma, buraco negro, constelação, a
- * sequência lendária e o arco-íris do orgulho do 24) e o número. Fica abaixo
+ * Cena em tela cheia quando VOCÊ chega num marco (10, 20 … 100): uma cena
+ * diferente por faixa num <canvas> (moedas, onda dourada, vinhas, água,
+ * cristais, fogo, prisma, buraco negro, constelação e a sequência lendária)
+ * e o número. Fica abaixo
  * dos modais (z-40), nunca recebe clique, para o requestAnimationFrame e sai
  * do DOM quando acaba. Com prefers-reduced-motion só o título aparece e some.
  */

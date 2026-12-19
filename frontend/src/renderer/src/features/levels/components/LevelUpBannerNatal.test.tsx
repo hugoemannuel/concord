@@ -43,8 +43,8 @@ describe('LevelUpBanner com o tema de Natal', () => {
     expect(renderToStaticMarkup(<LevelUpBanner />)).toContain('natal-level-hat')
   })
 
-  it('marco e cena própria ficam como estão', () => {
-    for (const level of [20, 13, 24]) {
+  it('marco fica como está', () => {
+    for (const level of [20, 100]) {
       celebration = at(level)
       const html = renderToStaticMarkup(<LevelUpBanner />)
       expect(html).not.toContain('natal-')

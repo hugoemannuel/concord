@@ -11,6 +11,6 @@ export function serverThemeInput(theme: ServerTheme | undefined): ThemeInput | n
   if (!theme) return null
   const starter = STARTERS.find((s) => s.id === theme.starter)?.input
   if (!starter && !theme.image) return null
-  const base = starter ?? PRESET_SEEDS['discord-dark']
+  const base = starter ?? PRESET_SEEDS['escuro']
   return theme.image ? { ...base, image: theme.image, imageDim: theme.dim } : base
 }

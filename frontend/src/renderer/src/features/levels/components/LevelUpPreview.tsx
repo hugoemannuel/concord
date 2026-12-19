@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { useLevelStore } from '../store/levelStore'
 import { levelTier, milestoneFor } from '../lib/levels'
-import { SPECIAL_BADGE_LEVELS } from '../lib/levelBadgeStyle'
 import SectionHeader from '../../../shared/ui/SectionHeader'
 
 const LEVELS = [1, 5, 15, 25, 35, 45, 55, 65, 75, 85, 95, 105, 120, 250]
@@ -32,17 +31,6 @@ function LevelUpPreview(): React.JSX.Element {
       <SectionHeader as="p" className="mb-1">Níveis</SectionHeader>
       <div className="mb-3 flex flex-wrap items-center gap-1.5">
         {LEVELS.map((value) => (
-          <button key={value} onClick={() => preview(value)} className={chip}>
-            Nv {value}
-          </button>
-        ))}
-      </div>
-
-      <SectionHeader as="p" className="mb-1">
-        Selos especiais
-      </SectionHeader>
-      <div className="mb-3 flex flex-wrap items-center gap-1.5">
-        {SPECIAL_BADGE_LEVELS.map((value) => (
           <button key={value} onClick={() => preview(value)} className={chip}>
             Nv {value}
           </button>

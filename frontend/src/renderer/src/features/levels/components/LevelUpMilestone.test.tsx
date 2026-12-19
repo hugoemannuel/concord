@@ -36,30 +36,11 @@ describe('LevelUpMilestone', () => {
     expect(renderToStaticMarkup(<LevelUpMilestone />)).toBe('')
   })
 
-  it('no 24 toca a cena do orgulho: canvas, número 24 brilhando e título padrão', () => {
-    celebrate(24)
-    const html = renderToStaticMarkup(<LevelUpMilestone />)
-    expect(html).toContain('data-milestone="pride"')
-    expect(html).toContain('<canvas')
-    expect(html).toContain('level-number-shine')
-    expect(html).toContain('>24</p>')
-    expect(html).toContain('Nível 24')
-    expect(html).toContain('#e40303')
-  })
-
-  it('no 13 toca a estrela vermelha e no 22 a bandeira, com o título padrão', () => {
-    celebrate(13)
-    let html = renderToStaticMarkup(<LevelUpMilestone />)
-    expect(html).toContain('data-milestone="redstar"')
-    expect(html).toContain('<canvas')
-    expect(html).toContain('>13</p>')
-    expect(html).toContain('Nível 13')
-    celebrate(22)
-    html = renderToStaticMarkup(<LevelUpMilestone />)
-    expect(html).toContain('data-milestone="brazil"')
-    expect(html).toContain('<canvas')
-    expect(html).toContain('>22</p>')
-    expect(html).toContain('Nível 22')
+  it('13, 14, 22 e 24 são subidas comuns: nenhuma cena própria', () => {
+    for (const level of [13, 14, 22, 24]) {
+      celebrate(level)
+      expect(renderToStaticMarkup(<LevelUpMilestone />), `nível ${level}`).toBe('')
+    }
   })
 
   it('no 30 toca as vinhas de esmeralda, com o rótulo do marco', () => {
@@ -115,10 +96,10 @@ describe('LevelUpMilestone', () => {
 
   it('com movimento reduzido: sem canvas, só o título aparecendo e sumindo', () => {
     screen(true)
-    celebrate(24)
+    celebrate(20)
     const html = renderToStaticMarkup(<LevelUpMilestone />)
     expect(html).not.toContain('<canvas')
     expect(html).toContain('level-fade')
-    expect(html).toContain('>24</p>')
+    expect(html).toContain('>20</p>')
   })
 })

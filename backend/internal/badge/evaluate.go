@@ -36,8 +36,6 @@ type Stats struct {
 	Proposals int64
 	// Está em dev_badge_users (Fundador).
 	IsDev bool
-	// Escolhas da enquete ("enquete:opcao"), de internal/enquete.
-	Escolhas map[string]bool
 	// Músicas do Maestro que tocaram 30 s com mais alguém ouvindo (DJ).
 	SongsPlayed int64
 	// Sons da mesa de áudio tocados com alguém ouvindo (Barulhento).
@@ -195,9 +193,6 @@ var valueFns = map[string]valueFn{
 	"coracao":      func(s Stats, _ time.Time) int64 { return s.CoracaoRank },
 	"contribuinte": func(s Stats, _ time.Time) int64 { return s.Proposals },
 	"criador":      func(s Stats, _ time.Time) int64 { return flag(s.IsDev) },
-	"l":            func(s Stats, _ time.Time) int64 { return flag(s.Escolhas["segundo-turno:l"]) },
-	"v22":          func(s Stats, _ time.Time) int64 { return flag(s.Escolhas["segundo-turno:22"]) },
-	"nulo":         func(s Stats, _ time.Time) int64 { return flag(s.Escolhas["segundo-turno:nulo"]) },
 	"dj":           func(s Stats, _ time.Time) int64 { return s.SongsPlayed },
 	"barulhento":   func(s Stats, _ time.Time) int64 { return s.SoundsPlayed },
 	"presentes":    func(s Stats, _ time.Time) int64 { return s.GiftsCaught },

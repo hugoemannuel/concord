@@ -26,7 +26,7 @@ import { ThemeEditorHost } from '../ThemeEditorHost'
 import { PanelFooter } from './PanelFooter'
 import { PanelHeader } from './PanelHeader'
 
-const DRAFT: Draft = { id: 'x', name: 'Rubro', ...PRESET_SEEDS['discord-dark'], isNew: false }
+const DRAFT: Draft = { id: 'x', name: 'Rubro', ...PRESET_SEEDS['escuro'], isNew: false }
 
 beforeEach(() => {
   stores.settings.open = true

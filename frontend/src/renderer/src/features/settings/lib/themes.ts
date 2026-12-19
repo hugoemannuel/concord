@@ -3,8 +3,8 @@
 // a leitura do CSS que o teste de contraste usa. Puro, sem DOM.
 
 export type ThemeId =
-  | 'discord-dark'
-  | 'discord-light'
+  | 'escuro'
+  | 'claro'
   | 'amoled'
   | 'midnight'
   | 'forest'
@@ -29,20 +29,20 @@ export interface ThemeInfo {
   scheme: 'dark' | 'light'
 }
 
-export const DEFAULT_THEME: ThemeId = 'discord-dark'
+export const DEFAULT_THEME: ThemeId = 'escuro'
 export const THEME_STORAGE_KEY = 'concord:theme'
 
 export const THEMES: readonly ThemeInfo[] = [
   {
-    id: 'discord-dark',
-    label: 'Discord Escuro',
-    description: 'As cores do tema escuro do Discord.',
+    id: 'escuro',
+    label: 'Escuro',
+    description: 'Cinza grafite com destaque azul, o padrão.',
     scheme: 'dark'
   },
   {
-    id: 'discord-light',
-    label: 'Discord Claro',
-    description: 'As cores do tema claro do Discord.',
+    id: 'claro',
+    label: 'Claro',
+    description: 'Fundo branco com destaque azul.',
     scheme: 'light'
   },
   {
@@ -89,14 +89,22 @@ export function isCustomThemeKey(value: unknown): value is CustomThemeKey {
   return typeof value === 'string' && CUSTOM_KEY.test(value)
 }
 
+/** Ids antigos dos temas Escuro e Claro, que ainda podem estar salvos. */
+const LEGACY_THEME_IDS = new Map<string, ThemeId>([
+  ['discord-dark', 'escuro'],
+  ['discord-light', 'claro']
+])
+
 /** Valor salvo no localStorage → preferência válida (lixo ou nada = padrão). */
 export function parseThemePreference(raw: string | null | undefined): ThemePreference {
   if (raw === 'system' || isThemeId(raw) || isCustomThemeKey(raw)) return raw
+  const legacy = raw ? LEGACY_THEME_IDS.get(raw) : undefined
+  if (legacy) return legacy
   return DEFAULT_THEME
 }
 
 /**
- * "Seguir o sistema" vira Discord Claro ou Escuro; tema próprio que não existe
+ * "Seguir o sistema" vira Claro ou Escuro; tema próprio que não existe
  * aqui (apagado ou ainda não carregado) vira o padrão; o resto é o próprio tema.
  */
 export function resolveTheme(
@@ -104,7 +112,7 @@ export function resolveTheme(
   systemPrefersDark: boolean,
   hasCustom: (key: CustomThemeKey) => boolean = () => false
 ): AppliedTheme {
-  if (pref === 'system') return systemPrefersDark ? 'discord-dark' : 'discord-light'
+  if (pref === 'system') return systemPrefersDark ? 'escuro' : 'claro'
   if (isCustomThemeKey(pref)) return hasCustom(pref) ? pref : DEFAULT_THEME
   return pref
 }

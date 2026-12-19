@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 // No render estático o zustand devolve o estado inicial: stores de mentira.
 const stores = vi.hoisted(() => {
   const custom = { themes: [] as unknown[], error: null, saving: false }
-  const prefs = { preference: 'discord-dark', theme: 'discord-dark', setPreference: () => {} }
+  const prefs = { preference: 'escuro', theme: 'escuro', setPreference: () => {} }
   const hook = <T,>(state: T) => Object.assign((sel: (s: T) => unknown) => sel(state), { getState: () => state })
   const editor = { history: null as unknown }
   return { custom, prefs, editor, useCustom: hook(custom), usePrefs: hook(prefs), useEditor: hook(editor) }
@@ -32,7 +32,7 @@ const RED: CustomTheme = {
 
 beforeEach(() => {
   stores.custom.themes = []
-  stores.prefs.preference = 'discord-dark'
+  stores.prefs.preference = 'escuro'
   stores.editor.history = null
 })
 

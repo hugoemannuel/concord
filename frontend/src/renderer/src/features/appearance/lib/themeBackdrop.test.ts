@@ -20,7 +20,7 @@ describe('activeTheme', () => {
   })
   it('o tema próprio escolhido; tema pronto ou sumido: nada', () => {
     expect(activeTheme(null, 'custom-abc', [SAVED])?.effect).toBe('snow')
-    expect(activeTheme(null, 'discord-dark', [SAVED])).toBeNull()
+    expect(activeTheme(null, 'escuro', [SAVED])).toBeNull()
     expect(activeTheme(null, 'custom-zzz', [SAVED])).toBeNull()
   })
 })

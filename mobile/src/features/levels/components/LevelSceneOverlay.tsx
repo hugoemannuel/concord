@@ -10,7 +10,7 @@ import { useLevelSceneTrigger } from '../hooks/useLevelSceneTrigger'
 const SAFETY_MS = 15000
 
 /**
- * A cena de marco de nível do desktop (moedas, vinhas, buraco negro, orgulho do 24...) por cima do
+ * A cena de marco de nível do desktop (moedas, vinhas, buraco negro...) por cima do
  * app, num WebView transparente que roda o mesmo código de canvas (docs/adr/0083). Nunca recebe
  * toque; some quando a página avisa o fim. Com "reduzir movimento" do sistema, não aparece.
  */

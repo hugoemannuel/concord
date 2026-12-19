@@ -2,7 +2,6 @@ import { create } from 'zustand'
 import type { WsEvent } from '../../../shared/api/ws'
 import { fetchBadges, type Badge, type BadgeStreak, type BadgeUnlockEvent } from '../api/badges'
 import { sessionGuard } from '../../auth/lib/sessionGuard'
-import { unlocksComAviso } from '../lib/badges'
 
 /** Cartão aberto de novo depois disso busca os badges outra vez. */
 const MAX_AGE_MS = 60_000
@@ -89,8 +88,7 @@ export const useBadgeStore = create<BadgeState>()((set, get) => ({
     const payload = event.payload as BadgeUnlockEvent
     if (!payload?.unlocks?.length) return
     void get().ensureBadges(payload.user_id, true)
-    const unlocks = unlocksComAviso(payload.unlocks)
-    if (!unlocks.length) return
+    const unlocks = payload.unlocks
     const key = ++toastSeq
     set({ toast: { key, unlocks } })
     setTimeout(() => {

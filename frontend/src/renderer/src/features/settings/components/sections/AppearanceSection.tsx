@@ -26,7 +26,7 @@ export function AppearanceSection(): React.JSX.Element {
           description={
             followSystem
               ? `Claro ou escuro conforme o sistema. Agora: ${activeLabel}.`
-              : 'Usa Discord Claro ou Escuro conforme o modo do sistema.'
+              : 'Usa o Claro ou o Escuro conforme o modo do sistema.'
           }
           checked={followSystem}
           onChange={() => setPreference(followSystem ? active : 'system')}

@@ -25,7 +25,6 @@ import ServerLevelUpOverlay from '../features/serverlevel/components/ServerLevel
 import { useFlushPendingLevelUp } from '../features/levels/hooks/useScreenCelebration'
 import BadgesModal from '../features/levels/components/BadgesModal'
 import BadgeUnlockToast from '../features/levels/components/BadgeUnlockToast'
-import EnqueteHost from '../features/enquete/components/EnqueteHost'
 import ForwardMessageModal from '../features/chat/components/forward/ForwardMessageModal'
 import ReportModal from '../features/reports/components/ReportModal'
 import QuickSwitcherModal from '../features/friends/components/QuickSwitcherModal'
@@ -109,7 +108,6 @@ function AppShell(): React.JSX.Element {
       <LevelUpBanner />
       <BoostBanner />
       <BadgeUnlockToast />
-      <EnqueteHost />
       <BadgesModal />
       <NotifySettingsModal />
       <ServerMenuHosts />

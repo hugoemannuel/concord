@@ -58,7 +58,7 @@ describe('chave do tema no data-theme', () => {
   it('ida e volta', () => {
     expect(customThemeKey('abc123')).toBe('custom-abc123')
     expect(customThemeId('custom-abc123')).toBe('abc123')
-    expect(customThemeId('discord-dark')).toBeNull()
+    expect(customThemeId('escuro')).toBeNull()
   })
 })
 
@@ -85,6 +85,6 @@ describe('seedOf', () => {
     expect(seedOf('custom-abc123', [VALID]).accent).toBe(VALID.accent)
     expect(seedOf('custom-abc123', [VALID])).not.toHaveProperty('name')
     expect(seedOf('forest', [VALID])).toEqual(PRESET_SEEDS.forest)
-    expect(seedOf('custom-sumiu', [VALID])).toEqual(PRESET_SEEDS['discord-dark'])
+    expect(seedOf('custom-sumiu', [VALID])).toEqual(PRESET_SEEDS['escuro'])
   })
 })
