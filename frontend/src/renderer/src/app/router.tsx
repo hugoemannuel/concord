@@ -12,6 +12,9 @@ import ImprovementsHub from '../features/improvements/pages/ImprovementsHub'
 import GameServersPage from '../features/gameservers/pages/GameServersPage'
 import SalinhaReportsPage from '../features/reports/pages/SalinhaReportsPage'
 import Ranking from '../features/ranking/pages/Ranking'
+import MatchLinkRedirect from '../features/salinhasEmJogo/pages/MatchLinkRedirect'
+import MatchPage from '../features/salinhasEmJogo/pages/MatchPage'
+import SalinhasEmJogo from '../features/salinhasEmJogo/pages/SalinhasEmJogo'
 import LiveObservability from '../features/observability/pages/LiveObservability'
 import AdminPage from '../features/admin/pages/AdminPage'
 import { adminTabPath } from '../features/admin/lib/adminRoute'
@@ -127,6 +130,25 @@ export const router = createRouter([
           </HubBackFrame>
         )
       },
+      // Salinhas em Jogo: vagas e duelos entre servidores (#829).
+      {
+        path: 'melhorias/salinhas-em-jogo',
+        element: (
+          <HubBackFrame>
+            <SalinhasEmJogo />
+          </HubBackFrame>
+        )
+      },
+      {
+        path: 'melhorias/salinhas-em-jogo/:id',
+        element: (
+          <HubBackFrame>
+            <MatchPage />
+          </HubBackFrame>
+        )
+      },
+      // O link da partida na DM do Salinha Bot.
+      { path: 'salinhas/:id', element: <MatchLinkRedirect /> },
       // As denúncias foram para a área do time; o endereço antigo leva para lá.
       { path: 'melhorias/denuncias', element: <Navigate to={TEAM_REPORTS_PATH} replace /> },
       {

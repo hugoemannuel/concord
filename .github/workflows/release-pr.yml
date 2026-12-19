@@ -5,11 +5,14 @@
 #
 # Configuração do repositório (Settings, feita por quem administra):
 #   Actions → General → "Allow GitHub Actions to create and approve pull requests"
-#   Secret RELEASE_PR_TOKEN (opcional, PAT ou token de GitHub App com pull-requests:
-#     write): PRs abertos com o GITHUB_TOKEN não disparam outros workflows, então
-#     sem o secret o check "tipo-do-pr" (pr-main.yml) não roda no PR de release.
-#     O PAT vence: se o secret parar de funcionar, o script cai no token do job e
-#     deixa um aviso no resumo (o PR de release sai do mesmo jeito).
+#
+# PR aberto ou editado com o token do job não dispara outros workflows (regra do
+# GitHub), e run de workflow_dispatch não aparece no PR. Então a conferência do
+# pr-main.yml (migrations, título e origem) roda aqui mesmo e o resultado sai
+# como status do commit, com o nome "tipo-do-pr": aparece no PR e vale como
+# check. Não precisa de token pessoal: o secret RELEASE_PR_TOKEN (um PAT, que
+# vencia) ficou opcional e pode ser apagado; se existir e não funcionar, o
+# script cai no token do job e avisa no resumo.
 name: PR de release
 
 on:
@@ -25,6 +28,8 @@ concurrency:
 permissions:
   contents: read
   pull-requests: write
+  # Para publicar o status "tipo-do-pr" no commit do PR de release.
+  statuses: write
 
 jobs:
   release-pr:
@@ -43,3 +48,24 @@ jobs:
           RELEASE_PR_TOKEN: ${{ secrets.RELEASE_PR_TOKEN }}
           GH_TOKEN: ${{ github.token }}
         run: node scripts/release-notes.mjs --sync
+
+      # O check do PR de release (o mesmo do pr-main.yml), publicado como status
+      # do commit. Só com PR aberto. O título entra por variável de ambiente,
+      # nunca interpolado no comando. Falha ao publicar não derruba o job: avisa.
+      - name: Check do PR de release (status tipo-do-pr)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          number="$(gh pr list --base main --head develop --state open --json number --jq '.[0].number')"
+          if [ -z "$number" ]; then exit 0; fi
+          sha="$(gh pr view "$number" --json headRefOid --jq .headRefOid)"
+          PR_TITLE="$(gh pr view "$number" --json title --jq .title)"
+          export PR_TITLE PR_HEAD=develop
+          if node scripts/check-migrations.mjs origin/main && node scripts/check-pr-main.mjs; then
+            state=success description="release: título, origem e migrations ok"
+          else
+            state=failure description="título, origem ou migrations fora da regra"
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$sha" -f state="$state" -f context=tipo-do-pr \
+            -f description="$description" -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > /dev/null \
+            || echo "::warning title=tipo-do-pr::não deu para publicar o status do PR de release; edite o PR para o check rodar"
