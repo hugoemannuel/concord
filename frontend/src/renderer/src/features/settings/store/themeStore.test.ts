@@ -27,8 +27,8 @@ const root = { dataset: {} as Record<string, string> }
 
 /** Cores que o CSS daria a cada tema (só as que o store lê). */
 const COLORS: Record<string, Record<string, string>> = {
-  'discord-dark': { '--bg-app': '#121214', '--interactive-normal': '#96979e' },
-  'discord-light': { '--bg-app': '#f3f3f4', '--interactive-normal': '#595a63' },
+  'escuro': { '--bg-app': '#121214', '--interactive-normal': '#96979e' },
+  'claro': { '--bg-app': '#f3f3f4', '--interactive-normal': '#595a63' },
   midnight: { '--bg-app': '#0b1220', '--interactive-normal': '#b6c2d3' },
   'custom-red1': { '--bg-app': '#190606', '--interactive-normal': '#d9bcbc' },
   natal: { '--bg-app': '#06100d', '--interactive-normal': '#adbdb5' }
@@ -88,10 +88,10 @@ describe('themeStore', () => {
     const { startThemeSync, useThemeStore } = await load()
     startThemeSync()
     expect(useThemeStore.getState()).toMatchObject({
-      preference: 'discord-dark',
-      theme: 'discord-dark'
+      preference: 'escuro',
+      theme: 'escuro'
     })
-    expect(root.dataset.theme).toBe('discord-dark')
+    expect(root.dataset.theme).toBe('escuro')
     expect(meta.setAttribute).toHaveBeenCalledWith('content', '#121214')
     expect(titleBar).toHaveBeenCalledWith({ color: '#121214', symbolColor: '#96979e' })
   })
@@ -106,9 +106,9 @@ describe('themeStore', () => {
   it('trocar aplica na hora e salva', async () => {
     const { startThemeSync, useThemeStore } = await load()
     startThemeSync()
-    useThemeStore.getState().setPreference('discord-light')
-    expect(root.dataset.theme).toBe('discord-light')
-    expect(localStorage.getItem('concord:theme')).toBe('discord-light')
+    useThemeStore.getState().setPreference('claro')
+    expect(root.dataset.theme).toBe('claro')
+    expect(localStorage.getItem('concord:theme')).toBe('claro')
     expect(titleBar).toHaveBeenLastCalledWith({ color: '#f3f3f4', symbolColor: '#595a63' })
   })
 
@@ -116,11 +116,11 @@ describe('themeStore', () => {
     const { startThemeSync, useThemeStore } = await load()
     startThemeSync()
     useThemeStore.getState().setPreference('system')
-    expect(useThemeStore.getState().theme).toBe('discord-dark')
+    expect(useThemeStore.getState().theme).toBe('escuro')
     systemDark = false
     mediaListener?.()
-    expect(useThemeStore.getState().theme).toBe('discord-light')
-    expect(root.dataset.theme).toBe('discord-light')
+    expect(useThemeStore.getState().theme).toBe('claro')
+    expect(root.dataset.theme).toBe('claro')
   })
 
   it('com tema fixo, mudar o sistema não mexe', async () => {
@@ -154,7 +154,7 @@ describe('themeStore', () => {
     expect(titleBar).toHaveBeenCalledWith({ color: '#190606', symbolColor: '#d9bcbc' })
     useThemeStore.getState().setPreference('custom-luz1')
     expect(root.dataset.scheme).toBe('light')
-    useThemeStore.getState().setPreference('discord-light')
+    useThemeStore.getState().setPreference('claro')
     expect(root.dataset.scheme).toBe('light')
   })
 
@@ -162,8 +162,8 @@ describe('themeStore', () => {
     localStorage.setItem('concord:theme', 'custom-sumiu')
     const { startThemeSync, useThemeStore } = await load()
     startThemeSync()
-    expect(useThemeStore.getState()).toMatchObject({ preference: 'custom-sumiu', theme: 'discord-dark' })
-    expect(root.dataset.theme).toBe('discord-dark')
+    expect(useThemeStore.getState()).toMatchObject({ preference: 'custom-sumiu', theme: 'escuro' })
+    expect(root.dataset.theme).toBe('escuro')
   })
 
   it('refreshTheme repinta a barra mesmo sem trocar de tema (tema próprio editado)', async () => {
@@ -234,10 +234,10 @@ describe('themeStore com a camada de Natal', () => {
     startThemeSync()
     expect(useThemeStore.getState().theme).toBe('natal')
     dismissSeasonalTheme()
-    expect(useThemeStore.getState()).toMatchObject({ theme: 'discord-light', preference: 'system' })
+    expect(useThemeStore.getState()).toMatchObject({ theme: 'claro', preference: 'system' })
     systemDark = true
     mediaListener?.()
-    expect(useThemeStore.getState().theme).toBe('discord-dark')
+    expect(useThemeStore.getState().theme).toBe('escuro')
   })
 
   it('quem nunca escolheu tema volta para o padrão, sem nada gravado no lugar', async () => {
@@ -245,7 +245,7 @@ describe('themeStore com a camada de Natal', () => {
     startThemeSync()
     expect(root.dataset.theme).toBe('natal')
     dismissSeasonalTheme()
-    expect(useThemeStore.getState()).toMatchObject({ theme: 'discord-dark', preference: 'discord-dark' })
+    expect(useThemeStore.getState()).toMatchObject({ theme: 'escuro', preference: 'escuro' })
     expect(localStorage.getItem('concord:theme')).toBeNull()
   })
 
@@ -291,12 +291,12 @@ describe('themeStore com a camada de Natal', () => {
     today = new Date(2027, 0, 6)
     startThemeSync()
     expect(useThemeStore.getState()).toMatchObject({
-      theme: 'discord-dark',
-      preference: 'discord-dark',
+      theme: 'escuro',
+      preference: 'escuro',
       seasonal: false,
       natalAvailable: false
     })
-    expect(root.dataset.theme).toBe('discord-dark')
+    expect(root.dataset.theme).toBe('escuro')
   })
 
   it('na temporada o Natal está na lista; em 6 de janeiro sai', async () => {
@@ -308,7 +308,7 @@ describe('themeStore com a camada de Natal', () => {
     expect(useThemeStore.getState()).toMatchObject({ theme: 'natal', natalAvailable: true })
     today = new Date(2027, 0, 6)
     focusListener?.()
-    expect(useThemeStore.getState()).toMatchObject({ theme: 'discord-dark', natalAvailable: false, seasonal: false })
+    expect(useThemeStore.getState()).toMatchObject({ theme: 'escuro', natalAvailable: false, seasonal: false })
   })
 
   it('quem escolheu Alto contraste não recebe o Natal sozinho', async () => {
@@ -352,7 +352,7 @@ describe('themeStore com a camada de Natal', () => {
     const { startThemeSync, useThemeStore, dismissSeasonalTheme, refreshTheme } = await loadInSeason()
     startThemeSync()
     dismissSeasonalTheme()
-    expect(useThemeStore.getState()).toMatchObject({ theme: 'discord-dark', preference: 'custom-red1' })
+    expect(useThemeStore.getState()).toMatchObject({ theme: 'escuro', preference: 'custom-red1' })
     localStorage.setItem('concord:custom-themes', JSON.stringify([RED]))
     const { useCustomThemesStore } = await import('../../appearance/store/customThemesStore')
     useCustomThemesStore.getState().rehydrate()

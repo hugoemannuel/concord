@@ -257,7 +257,7 @@ export function ChatPreview({
       <span className="text-ds-sm font-semibold text-secondary">Assim você aparece no chat</span>
       {/* A prévia usa as cores do app (fora da noite): é o chat de verdade. */}
       <div
-        data-theme="discord-dark"
+        data-theme="escuro"
         className="flex items-start gap-3 rounded-lg border border-subtle bg-primary px-3.5 py-3"
       >
         <AuthAvatar name={name} />

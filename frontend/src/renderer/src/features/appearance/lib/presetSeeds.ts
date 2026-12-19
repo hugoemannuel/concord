@@ -9,8 +9,8 @@ import { withDefaults, type ColorsV1, type ThemeInput } from './themeInput'
  * sobre o --bg-app). O teste confere contra o assets/theme.css.
  */
 const COLORS: Record<ThemeId, ColorsV1> = {
-  'discord-dark': { accent: '#5865f2', background: '#1a1a1e', sidebar: '#121214', card: '#242429', text: '#efeff1', glow: '' },
-  'discord-light': { accent: '#5865f2', background: '#ffffff', sidebar: '#fbfbfb', card: '#ffffff', text: '#2e2e34', glow: '' },
+  'escuro': { accent: '#5865f2', background: '#1a1a1e', sidebar: '#121214', card: '#242429', text: '#efeff1', glow: '' },
+  'claro': { accent: '#5865f2', background: '#ffffff', sidebar: '#fbfbfb', card: '#ffffff', text: '#2e2e34', glow: '' },
   amoled: { accent: '#5865f2', background: '#07080b', sidebar: '#0a0b0e', card: '#111214', text: '#f2f3f5', glow: '#5b21b6' },
   midnight: { accent: '#2563eb', background: '#131c31', sidebar: '#0f172a', card: '#18233b', text: '#e2e8f0', glow: '' },
   forest: { accent: '#1f7a4d', background: '#182b21', sidebar: '#13221a', card: '#1d3428', text: '#e6f2ea', glow: '' },

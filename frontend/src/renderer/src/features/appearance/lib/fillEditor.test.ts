@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { addStop, removeStop, suggestedStop, withAngle, withMode, withStop } from './fillEditor'
 import { PRESET_SEEDS } from './presetSeeds'
 
-const BASE = PRESET_SEEDS['discord-dark']
+const BASE = PRESET_SEEDS['escuro']
 
 describe('fillEditor', () => {
   it('liga o degradê com uma cor sugerida e volta ao sólido', () => {

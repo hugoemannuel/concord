@@ -60,10 +60,10 @@ const WHITE_TEXT_FILLS: ThemeToken[] = [
 ]
 
 describe('lista de temas', () => {
-  it('tem os 9 temas, Discord Escuro primeiro e como padrão', () => {
+  it('tem os 9 temas, Escuro primeiro e como padrão', () => {
     expect(THEMES.map((t) => t.id)).toEqual([
-      'discord-dark',
-      'discord-light',
+      'escuro',
+      'claro',
       'amoled',
       'midnight',
       'forest',
@@ -72,7 +72,7 @@ describe('lista de temas', () => {
       'high-contrast',
       'natal'
     ])
-    expect(DEFAULT_THEME).toBe('discord-dark')
+    expect(DEFAULT_THEME).toBe('escuro')
   })
 
   it('o Natal só pode ser escolhido na temporada; os outros, sempre', () => {
@@ -84,8 +84,16 @@ describe('lista de temas', () => {
     expect(Object.keys(parsed).sort()).toEqual(THEMES.map((t) => t.id).sort())
   })
 
-  it('o :root (sem data-theme) é o Discord Escuro', () => {
-    expect(css).toMatch(/:root,\s*\[data-theme='discord-dark'\]\s*\{/)
+  it('o :root (sem data-theme) é o Escuro', () => {
+    expect(css).toMatch(/:root,\s*\[data-theme='escuro'\]\s*\{/)
+  })
+})
+
+describe('nomes dos temas', () => {
+  it('nenhum tema leva o nome de outro app', () => {
+    for (const t of THEMES) {
+      expect(`${t.label} ${t.description}`, t.id).not.toMatch(/discord/i)
+    }
   })
 })
 
@@ -102,6 +110,11 @@ describe('preferência salva', () => {
     expect(parseThemePreference('__proto__')).toBe(DEFAULT_THEME)
   })
 
+  it('os ids antigos dos temas Escuro e Claro continuam valendo', () => {
+    expect(parseThemePreference('discord-dark')).toBe('escuro')
+    expect(parseThemePreference('discord-light')).toBe('claro')
+  })
+
   it('aceita tema próprio ("custom-<id>")', () => {
     expect(parseThemePreference('custom-abc123')).toBe('custom-abc123')
     expect(parseThemePreference('custom-')).toBe(DEFAULT_THEME)
@@ -114,9 +127,9 @@ describe('preferência salva', () => {
     expect(resolveTheme('custom-abc', true)).toBe(DEFAULT_THEME)
   })
 
-  it('seguir o sistema escolhe o Discord claro ou escuro', () => {
-    expect(resolveTheme('system', true)).toBe('discord-dark')
-    expect(resolveTheme('system', false)).toBe('discord-light')
+  it('seguir o sistema escolhe o Claro ou o Escuro', () => {
+    expect(resolveTheme('system', true)).toBe('escuro')
+    expect(resolveTheme('system', false)).toBe('claro')
     expect(resolveTheme('forest', false)).toBe('forest')
   })
 })
@@ -255,7 +268,7 @@ const DISCORD_ESCURO_COMPOSTO: Array<[token: ThemeToken, over: ThemeToken, medid
 ]
 
 describe('Discord Escuro tem as cores do Discord', () => {
-  const dark = parsed['discord-dark'] ?? {}
+  const dark = parsed['escuro'] ?? {}
 
   it.each(Object.entries(DISCORD_ESCURO_MEDIDO))('%s fica a ΔE ≤ 2 de %s', (token, medido) => {
     const delta = colorDistance(dark[token], medido)

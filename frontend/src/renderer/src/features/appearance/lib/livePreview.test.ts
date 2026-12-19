@@ -33,7 +33,7 @@ const draftCss = (): string => [...styles.values()].map((s) => s.textContent).jo
 describe('livePreview', () => {
   it('junta as mudanças do mesmo quadro numa escrita só e mostra o rascunho no app', async () => {
     showDraft(PRESET_SEEDS.midnight)
-    showDraft(PRESET_SEEDS['discord-light'])
+    showDraft(PRESET_SEEDS['claro'])
     expect(preview).not.toHaveBeenCalled()
     await nextFrame()
     expect(preview).toHaveBeenCalledTimes(1)

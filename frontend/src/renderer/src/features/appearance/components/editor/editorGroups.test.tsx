@@ -11,7 +11,7 @@ import { ImageGroup } from './ImageGroup'
 import { ShapeGroup } from './ShapeGroup'
 import { StartGroup } from './StartGroup'
 
-const DRAFT: Draft = { id: 'x', name: 'Meu tema', ...PRESET_SEEDS['discord-dark'], isNew: true }
+const DRAFT: Draft = { id: 'x', name: 'Meu tema', ...PRESET_SEEDS['escuro'], isNew: true }
 const update = vi.fn()
 
 describe('grupos do editor de tema', () => {
