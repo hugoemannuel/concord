@@ -26,7 +26,7 @@ func AuthRoutes(router *gin.RouterGroup, handler *Handler, authMiddleware gin.Ha
 	}
 }
 
-// AccountRoutes: troca do nome de usuário e do e-mail (com a senha atual).
+// AccountRoutes: troca do nome de usuário, do e-mail e da senha (com a senha atual).
 // Sem RequireVerified: quem errou o e-mail precisa conseguir corrigir.
 func AccountRoutes(router *gin.RouterGroup, handler *AccountHandler, authMiddleware gin.HandlerFunc) {
 	me := router.Group("/users/me")
@@ -34,5 +34,6 @@ func AccountRoutes(router *gin.RouterGroup, handler *AccountHandler, authMiddlew
 	{
 		me.PUT("/username", handler.ChangeUsername)
 		me.PUT("/email", handler.ChangeEmail)
+		me.PUT("/password", handler.ChangePassword)
 	}
 }

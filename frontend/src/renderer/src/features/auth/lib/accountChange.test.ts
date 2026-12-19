@@ -76,6 +76,17 @@ describe('submitAccountChange', () => {
     ).toBeNull()
     expect(send).toHaveBeenCalledWith('b@x.com', 's')
   })
+  it('senha nova: a regra do cadastro, diferente da atual, sem aparar espaços, e a senha atual', async () => {
+    const send = vi.fn(async () => {})
+    const change = (value: string, password: string): Promise<string | null> =>
+      submitAccountChange({ kind: 'password', value, password, current: '', send })
+    expect(await change('curta', 'salinha@2026')).toMatch(/pelo menos 8/)
+    expect(await change('nova-senha-1', '')).toBe('Digite sua senha atual.')
+    expect(await change('salinha@2026', 'salinha@2026')).toBe('A senha nova precisa ser diferente da atual.')
+    expect(send).not.toHaveBeenCalled()
+    expect(await change(' nova senha 1 ', 'salinha@2026')).toBeNull()
+    expect(send).toHaveBeenCalledWith(' nova senha 1 ', 'salinha@2026')
+  })
   it('erro do servidor vira mensagem', async () => {
     const send = vi.fn(async () => {
       throw new ApiError(403, 'x', 'wrong_password')
