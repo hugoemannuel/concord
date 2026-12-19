@@ -52,9 +52,10 @@ Para ver o texto sem abrir nada, ou abrir na hora com confirmação (sem esperar
 
 - Settings → Actions → General → **Allow GitHub Actions to create and approve pull
   requests**: sem isso o `release-pr.yml` não consegue abrir o PR.
-- **Nenhum token pessoal.** PR aberto com o `GITHUB_TOKEN` não dispara outros workflows, então
-  o `release-pr.yml` chama o `pr-main.yml` por `workflow_dispatch` na `develop` (o mesmo commit
-  do PR de release) e o check `tipo-do-pr` aparece no PR. O secret `RELEASE_PR_TOKEN` (um PAT,
+- **Nenhum token pessoal.** PR aberto com o `GITHUB_TOKEN` não dispara outros workflows (e run
+  de `workflow_dispatch` não aparece no PR), então o `release-pr.yml` faz ele mesmo a
+  conferência do `pr-main.yml` e publica o resultado como status do commit, com o nome
+  `tipo-do-pr`, que aparece no PR de release. O secret `RELEASE_PR_TOKEN` (um PAT,
   que venceu em 30/11/2026 e de novo em 18/12/2026) deixou de ser necessário: pode ser apagado
   (`gh secret delete RELEASE_PR_TOKEN`). Se ele existir e não funcionar, o
   `release-notes.mjs --sync` cai no token do job e deixa o aviso "RELEASE_PR_TOKEN" no resumo.
