@@ -15,6 +15,7 @@ import PollCard from './PollCard'
 import CallInviteCard from '../../call/components/CallInviteCard'
 import MessageInviteEmbeds from '../../servers/components/ServerInviteEmbed'
 import NameVoteInviteEmbed from '../../namevote/components/NameVoteInviteEmbed'
+import MatchInviteEmbed from '../../salinhasEmJogo/components/MatchInviteEmbed'
 import MessageAttachments from './MessageAttachments'
 import MessageSticker from './MessageSticker'
 import MessageGif from './MessageGif'
@@ -280,6 +281,7 @@ export function MessageContent({
         <MessageInviteEmbeds content={message.content} authorId={message.author_id} />
       )}
       {message.content && <NameVoteInviteEmbed content={message.content} authorId={message.author_id} />}
+      <MatchInviteEmbed content={message.content} authorId={message.author_id} />
       <MessageStickerSlot message={message} />
       {message.gif_url && <MessageGif gifUrl={message.gif_url} metadata={message.gif_metadata} />}
       {message.attachments?.length ? (

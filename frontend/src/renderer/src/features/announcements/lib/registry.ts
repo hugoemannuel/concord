@@ -2,6 +2,7 @@ import ApoioAnnouncement from '../../apoio/components/ApoioAnnouncement'
 import CobbleverseAnnouncement from '../../gameservers/components/CobbleverseAnnouncement'
 import GameServersAnnouncement from '../../gameservers/components/GameServersAnnouncement'
 import ServerRankingAnnouncement from '../../ranking/components/ServerRankingAnnouncement'
+import SalinhasEmJogoAnnouncement from '../../salinhasEmJogo/components/SalinhasEmJogoAnnouncement'
 import NatalAnnouncement from '../../seasonal/components/NatalAnnouncement'
 import { NATAL_ANNOUNCEMENT_ID } from '../../seasonal/lib/natalAnnouncement'
 import type { Announcement } from './types'
@@ -25,5 +26,6 @@ export const ANNOUNCEMENTS: readonly Announcement[] = [
   { id: 'rank-global-servidores', Content: ServerRankingAnnouncement },
   { id: 'campanha-apoio-coracao', Content: ApoioAnnouncement, available: (ctx) => ctx.apoioOpen },
   { id: 'servidores-de-jogos', Content: GameServersAnnouncement },
-  { id: 'cobbleverse-da-salinha', Content: CobbleverseAnnouncement }
+  { id: 'cobbleverse-da-salinha', Content: CobbleverseAnnouncement },
+  { id: 'salinhas-em-jogo', Content: SalinhasEmJogoAnnouncement }
 ]

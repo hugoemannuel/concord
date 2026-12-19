@@ -58,8 +58,10 @@ describe('anúncio do Cobbleverse', () => {
 })
 
 describe('registro', () => {
-  it('o anúncio do Cobbleverse entra no fim da lista; o dos servidores de jogos continua', () => {
-    expect(ANNOUNCEMENTS.at(-1)).toEqual({ id: 'cobbleverse-da-salinha', Content: CobbleverseAnnouncement })
+  it('o anúncio do Cobbleverse vem depois do dos servidores de jogos e continua na lista', () => {
+    const ids = ANNOUNCEMENTS.map((a) => a.id)
+    expect(ids.indexOf('cobbleverse-da-salinha')).toBeGreaterThan(ids.indexOf('servidores-de-jogos'))
+    expect(ANNOUNCEMENTS.find((a) => a.id === 'cobbleverse-da-salinha')?.Content).toBe(CobbleverseAnnouncement)
     expect(ANNOUNCEMENTS.find((a) => a.id === 'servidores-de-jogos')?.Content).toBe(GameServersAnnouncement)
   })
 })
