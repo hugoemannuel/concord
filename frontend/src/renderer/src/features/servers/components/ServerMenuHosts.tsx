@@ -3,6 +3,7 @@ import { useServerMenuStore, type ServerConfirmKind } from '../store/serverMenuS
 import type { Server } from '../api/servers'
 import { usePendingServerRequest } from '../hooks/usePendingServerRequest'
 import ServerLevelModal from '../../serverlevel/components/ServerLevelModal'
+import PublishMatchHost from '../../salinhasEmJogo/components/PublishMatchHost'
 import { showToast } from '../../../shared/store/toastStore'
 import { CategoryDialogs } from './CategoryDialogs'
 import { DeleteServerDialog, LeaveServerDialog } from './ServerConfirmDialogs'
@@ -56,7 +57,8 @@ function ConfirmHost(): React.JSX.Element | null {
 
 /**
  * O que o menu do ícone do servidor (botão direito no trilho) abre e que não
- * pode depender da tela do servidor aberto: nível, categoria, sair e apagar.
+ * pode depender da tela do servidor aberto: nível, categoria, sair, apagar e
+ * publicar partida (Salinhas em Jogo).
  * Também roda os pedidos que esperam o servidor abrir. Fica no AppShell.
  */
 function ServerMenuHosts(): React.JSX.Element {
@@ -66,6 +68,7 @@ function ServerMenuHosts(): React.JSX.Element {
       <ServerLevelModal />
       <CategoryHost />
       <ConfirmHost />
+      <PublishMatchHost />
     </>
   )
 }

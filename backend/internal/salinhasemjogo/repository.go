@@ -20,12 +20,12 @@ func NewRepository(db *pgxpool.Pool) *Repository {
 }
 
 const matchColumns = `m.id, m.kind, m.server_id, m.channel_id, m.created_by, m.game, m.note,
-	m.starts_at, m.team_size, m.status, m.challenger_server_id, m.created_at`
+	m.starts_at, m.team_size, m.status, m.challenger_server_id, m.created_at, m.origin`
 
 func scanMatch(row pgx.Row) (Match, error) {
 	var m Match
 	err := row.Scan(&m.ID, &m.Kind, &m.ServerID, &m.ChannelID, &m.CreatedBy, &m.Game, &m.Note,
-		&m.StartsAt, &m.TeamSize, &m.Status, &m.ChallengerServerID, &m.CreatedAt)
+		&m.StartsAt, &m.TeamSize, &m.Status, &m.ChallengerServerID, &m.CreatedAt, &m.Origin)
 	return m, err
 }
 
@@ -65,9 +65,9 @@ func seatRows(m *Match, filled int) []Seat {
 func (r *Repository) Create(ctx context.Context, m *Match, filled int) error {
 	return pgx.BeginFunc(ctx, r.db, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `
-			INSERT INTO sej_matches (id, kind, server_id, channel_id, created_by, game, note, starts_at, team_size)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-			m.ID, m.Kind, m.ServerID, m.ChannelID, m.CreatedBy, m.Game, m.Note, m.StartsAt, m.TeamSize); err != nil {
+			INSERT INTO sej_matches (id, kind, server_id, channel_id, created_by, game, note, starts_at, team_size, origin)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+			m.ID, m.Kind, m.ServerID, m.ChannelID, m.CreatedBy, m.Game, m.Note, m.StartsAt, m.TeamSize, m.Origin); err != nil {
 			return fmt.Errorf("criar partida: %w", err)
 		}
 		for _, s := range seatRows(m, filled) {

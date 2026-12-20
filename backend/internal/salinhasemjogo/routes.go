@@ -26,9 +26,10 @@ func Routes(router *gin.RouterGroup, h *Handler, authMiddleware, requireVerified
 	g.DELETE("/:id/seats/me", h.Release)
 	g.POST("/:id/challenge", requireVerified, h.AcceptChallenge)
 	g.DELETE("/:id/challenge", h.UndoChallenge)
+	g.DELETE("/:id/team/:userId", h.Kick)
 
 	servers := router.Group("/servers")
 	servers.Use(authMiddleware)
-	servers.GET("/:id/salinhas-em-jogo", h.OptIn)
-	servers.PUT("/:id/salinhas-em-jogo", h.SetOptIn)
+	servers.GET("/:id/salinhas-em-jogo", h.Settings)
+	servers.PUT("/:id/salinhas-em-jogo", h.SetSettings)
 }

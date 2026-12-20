@@ -19,10 +19,68 @@ type memStore struct {
 	seats   map[string][]*Seat
 	optIn   map[string]bool
 	names   map[string]string
+	// postChannels: o canal configurado de cada servidor.
+	postChannels map[string]string
+	reminded     map[string]bool
 }
 
 func newMemStore() *memStore {
-	return &memStore{matches: map[string]*Match{}, seats: map[string][]*Seat{}, optIn: map[string]bool{}, names: map[string]string{}}
+	return &memStore{matches: map[string]*Match{}, seats: map[string][]*Seat{}, optIn: map[string]bool{}, names: map[string]string{},
+		postChannels: map[string]string{}, reminded: map[string]bool{}}
+}
+
+func (m *memStore) UserName(_ context.Context, id string) (string, error) {
+	return strings.ToUpper(id[:1]) + id[1:], nil
+}
+
+func (m *memStore) PostTargets(_ context.Context, except string) ([]PostTarget, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	out := []PostTarget{}
+	for srv, on := range m.optIn {
+		if on && srv != except {
+			out = append(out, PostTarget{ServerID: srv, ChannelID: m.channelOf(srv)})
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].ServerID < out[j].ServerID })
+	return out, nil
+}
+
+func (m *memStore) channelOf(srv string) *string {
+	if ch, ok := m.postChannels[srv]; ok {
+		return &ch
+	}
+	return nil
+}
+
+func (m *memStore) PostChannel(_ context.Context, srv string) (*string, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.channelOf(srv), nil
+}
+
+func (m *memStore) SetPostChannel(_ context.Context, srv string, ch *string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if ch == nil {
+		delete(m.postChannels, srv)
+	} else {
+		m.postChannels[srv] = *ch
+	}
+	return nil
+}
+
+func (m *memStore) DueReminders(_ context.Context, now time.Time, lead time.Duration) ([]string, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	out := []string{}
+	for id, x := range m.matches {
+		if x.Status == statusOpen && !m.reminded[id] && x.StartsAt.After(now) && !x.StartsAt.After(now.Add(lead)) {
+			m.reminded[id] = true
+			out = append(out, id)
+		}
+	}
+	return out, nil
 }
 
 func (m *memStore) Create(_ context.Context, x *Match, filled int) error {
@@ -284,8 +342,16 @@ func (f fakePerms) RequireChannel(_ context.Context, channelID, userID string, _
 	return nil
 }
 
-// fakeChannels: "srv:voz" é voz e "srv:texto" é texto.
+// fakeChannels: "srv:texto" e "srv:geral" são de texto; o resto é voz.
 type fakeChannels struct{}
+
+func (fakeChannels) ListByServerID(_ context.Context, srv string) ([]channel.Channel, error) {
+	return []channel.Channel{
+		{ID: srv + ":musica", ServerID: srv, Type: "text", IsSystem: true},
+		{ID: srv + ":voz", ServerID: srv, Type: channel.TypeVoice},
+		{ID: srv + ":texto", ServerID: srv, Type: "text"},
+	}, nil
+}
 
 func (fakeChannels) FindByID(_ context.Context, id string) (*channel.Channel, error) {
 	srv, name, ok := strings.Cut(id, ":")
@@ -293,7 +359,7 @@ func (fakeChannels) FindByID(_ context.Context, id string) (*channel.Channel, er
 		return nil, ErrNotFound
 	}
 	typ := channel.TypeVoice
-	if name == "texto" {
+	if name == "texto" || name == "geral" {
 		typ = "text"
 	}
 	return &channel.Channel{ID: id, ServerID: srv, Name: name, Type: typ}, nil
@@ -342,12 +408,63 @@ func (f *fakeNotify) Notify(_ context.Context, userID, text string) error {
 	return nil
 }
 
-type fakePub struct{ events int }
+type fakePub struct {
+	mu     sync.Mutex
+	events int
+	rooms  map[string][]string
+}
 
 func (f *fakePub) BroadcastAll([]byte) { f.events++ }
 
+func (f *fakePub) BroadcastToRoom(room string, event []byte) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.rooms == nil {
+		f.rooms = map[string][]string{}
+	}
+	f.rooms[room] = append(f.rooms[room], string(event))
+}
+
+// noticesTo: os avisos na tela de uma pessoa (o JSON inteiro do evento).
+func (f *fakePub) noticesTo(user string) []string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]string(nil), f.rooms["user:"+user]...)
+}
+
+// fakePoster: os posts do Salinha Bot nos canais.
+type fakePost struct {
+	channel, text string
+	all           bool
+}
+
+type fakePoster struct {
+	mu    sync.Mutex
+	posts []fakePost
+}
+
+func (f *fakePoster) PostNotice(_ context.Context, channelID, text string, all bool) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.posts = append(f.posts, fakePost{channelID, text, all})
+	return nil
+}
+
+func (f *fakePoster) in(channelID string) []fakePost {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	out := []fakePost{}
+	for _, p := range f.posts {
+		if p.channel == channelID {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
 // world: servidores "toca" (dono ana, membros ana e caio) e "cla" (membros
-// bia e duda), os dois participando; "fora" não participa (membro edu).
+// bia, duda e lia; bia e duda gerenciam), os dois participando; "fora" não
+// participa (membro edu).
 // "zeca" não é membro de nada; "mau" foi banido da toca.
 type world struct {
 	svc    *Service
@@ -355,12 +472,13 @@ type world struct {
 	access *fakeAccess
 	notify *fakeNotify
 	pub    *fakePub
+	poster *fakePoster
 	now    time.Time
 }
 
 func newWorld() *world {
 	members := fakeMembers{
-		members: map[string]bool{"toca|ana": true, "toca|caio": true, "cla|bia": true, "cla|duda": true, "fora|edu": true, "cla|mau": true},
+		members: map[string]bool{"toca|ana": true, "toca|caio": true, "cla|bia": true, "cla|duda": true, "cla|lia": true, "fora|edu": true, "cla|mau": true},
 		banned:  map[string]bool{"toca|mau": true},
 	}
 	w := &world{
@@ -368,13 +486,14 @@ func newWorld() *world {
 		access: &fakeAccess{members: members},
 		notify: &fakeNotify{sent: map[string][]string{}},
 		pub:    &fakePub{},
+		poster: &fakePoster{},
 		now:    time.Date(2026, 12, 18, 15, 0, 0, 0, time.UTC),
 	}
 	w.store.optIn = map[string]bool{"toca": true, "cla": true, "fora": false}
 	w.store.names = map[string]string{"toca": "Toca do Mugis", "cla": "Clã do Pão", "fora": "Fora"}
 	w.svc = NewService(w.store, Deps{
-		Members: members, Perms: fakePerms{members: members, admins: map[string]bool{"toca|ana": true, "cla|duda": true}},
-		Channels: fakeChannels{}, Access: w.access, Notify: w.notify, Pub: w.pub,
+		Members: members, Perms: fakePerms{members: members, admins: map[string]bool{"toca|ana": true, "cla|duda": true, "cla|bia": true}},
+		Channels: fakeChannels{}, Access: w.access, Notify: w.notify, Pub: w.pub, Post: w.poster,
 	})
 	w.svc.now = func() time.Time { return w.now }
 	return w
@@ -383,7 +502,8 @@ func newWorld() *world {
 // publish: ana publica na toca.
 func (w *world) publish(kind Kind, size, filled int) *MatchView {
 	v, err := w.svc.Publish(context.Background(), "ana", PublishInput{
-		Kind: kind, ServerID: "toca", ChannelID: "toca:voz", Game: "Valorant", StartsAt: w.now.Add(time.Hour), TeamSize: size, Filled: filled,
+		Kind: kind, ServerID: "toca", ChannelID: "toca:voz", PostChannelID: "toca:texto", Game: "Valorant",
+		StartsAt: w.now.Add(time.Hour), TeamSize: size, Filled: filled, Origin: "https://salinha.app",
 	})
 	if err != nil {
 		panic(err)

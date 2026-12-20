@@ -232,3 +232,41 @@ Os textos das telas 1 a 7 do canvas, mais as DMs:
 8. Avança o relógio (ou ajusta `starts_at`) e confere que o varredor encerra o acesso.
 9. Anúncio abre uma vez depois de atualizar; fechar e recarregar não abre de novo.
 10. 360, 768 e 1280 px no app web.
+
+## v2: tudo dentro do servidor (2026-12-19)
+
+A primeira versão deixava a partida num painel separado, sem aviso e sem como
+remover pela Home. O protótipo v2 (aprovado) muda a experiência:
+
+- **Publicar pelo servidor**: "Publicar partida" no menu do servidor (e o "+" na
+  Home e na lista de canais). O formulário ganha "Avisar o time em" (canal de
+  texto; padrão #geral ou o primeiro canal de texto comum).
+- **Post do Salinha Bot**: ao publicar, o bot posta no canal escolhido com
+  **@all** e um cartão com "Tô dentro" e "Ver os times". Nos outros servidores
+  participantes vai um convite **sem @all** (no canal dos convites, configurável
+  em Configurações do servidor › Salinhas em Jogo; padrão: o primeiro canal de
+  texto). Quando um servidor aceita o desafio, o bot posta com @all no servidor
+  que aceitou. Decisão: @all só nos dois servidores que jogam, para não
+  notificar todo mundo de todos os servidores participantes.
+- **Aceitar o desafio** exige Gerenciar servidor no servidor rival; o membro
+  comum vê "Quem gerencia o seu servidor aceita o desafio".
+- **Times**: "Ver os times" mostra as duas colunas (CRIOU/ACEITOU, confirmado,
+  esperando alguém). Quem lidera o lado (capitão ou Gerenciar servidor daquele
+  servidor) tira alguém do time (`DELETE /salinhas/:id/team/:userId`); o
+  primeiro lugar não sai. Quem entrou pode "Sair do time".
+- **Avisos**: evento `salinhas:notice` (sala `user:`) vira aviso na tela com
+  "Ver partida": alguém entrou no time (para o capitão), o desafio foi aceito
+  (para o lado A) e o lembrete 10 minutos antes (também na DM), marcado com
+  `reminded_at` num UPDATE atômico.
+- **Home**: a coluna da direita mostra "Salinhas em Jogo" acima do "Ativo
+  agora": suas partidas (Ver os times, Remover partida) e "Precisando de gente
+  agora". A lista de canais do servidor ganha a seção com as partidas que
+  importam para ele.
+- **Novidade**: anúncio novo `salinhas-em-jogo-v2` com os 4 passos de como
+  usar; sai de novo para quem já tinha visto o primeiro.
+- Migration `000266`: `servers.salinhas_post_channel_id`, `sej_matches.origin`
+  e `sej_matches.reminded_at`.
+
+Fora desta versão: o aviso na tela para quem gerencia os outros servidores
+quando chega um desafio (por ora só o post no canal) e o app Android (PR
+separado).

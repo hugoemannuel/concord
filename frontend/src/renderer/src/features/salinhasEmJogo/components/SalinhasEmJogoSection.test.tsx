@@ -18,6 +18,19 @@ describe('SalinhasEmJogoView', () => {
     expect(html).toContain('Fora de Salinhas em Jogo.')
   })
 
+  it('ligado: escolhe o canal dos convites', () => {
+    const html = renderToStaticMarkup(
+      <SalinhasEmJogoView
+        enabled
+        saving={false}
+        onChange={() => {}}
+        inviteChannel={{ value: 'g', channels: [{ id: 'g', name: 'geral' }], onChange: () => {} }}
+      />
+    )
+    expect(html).toContain('Canal dos convites')
+    expect(html).toContain('# geral')
+  })
+
   it('carregando: switch travado', () => {
     expect(render(null)).toContain('disabled')
   })

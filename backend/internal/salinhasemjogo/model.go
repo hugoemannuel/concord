@@ -64,6 +64,8 @@ type Match struct {
 	Status             string
 	ChallengerServerID *string
 	CreatedAt          time.Time
+	// Origin: o endereço do app de quem publicou (links das DMs do varredor).
+	Origin string
 }
 
 // endsAt: quando o acesso de quem pegou lugar acaba.
@@ -124,26 +126,33 @@ type PublishInput struct {
 	// Filled: nas vagas, quantos lugares além de quem publica já estão
 	// ocupados por gente da call ("já temos").
 	Filled int `json:"filled"`
+	// PostChannelID: o canal de texto em que o Salinha Bot chama o time
+	// (vazio = o canal configurado do servidor ou o primeiro de texto).
+	PostChannelID string `json:"post_channel_id"`
+	// Origin: o endereço que o app usou (preenchido pelo handler).
+	Origin string `json:"-"`
 }
 
 var (
-	ErrNotFound         = errors.New("partida não encontrada")
-	ErrGone             = errors.New("esta partida já foi cancelada ou terminou")
-	ErrFull             = errors.New("não há lugar livre nesta partida")
-	ErrAlreadyIn        = errors.New("você já tem um lugar nesta partida")
-	ErrNotParticipating = errors.New("este servidor não participa do Salinhas em Jogo")
-	ErrNotMember        = errors.New("você não é membro deste servidor")
-	ErrBanned           = errors.New("você não pode entrar nas partidas deste servidor")
-	ErrForbidden        = errors.New("você não pode fazer isso nesta partida")
-	ErrTooManyOpen      = errors.New("você já tem 3 partidas abertas")
-	ErrInvalidKind      = errors.New("tipo de partida inválido")
-	ErrInvalidSize      = errors.New("tamanho do time inválido")
-	ErrInvalidGame      = errors.New("o nome do jogo precisa ter de 1 a 64 caracteres")
-	ErrInvalidNote      = errors.New("o recado pode ter até 200 caracteres")
-	ErrInvalidTime      = errors.New("o horário precisa ser entre daqui a 5 minutos e daqui a 7 dias")
-	ErrInvalidChannel   = errors.New("escolha um canal de voz do servidor")
-	ErrNotDuel          = errors.New("só duelos têm desafio")
-	ErrAlreadyAccepted  = errors.New("outro servidor já aceitou este desafio")
-	ErrSameServer       = errors.New("o servidor não pode desafiar a si mesmo")
-	ErrNoChallenger     = errors.New("ninguém aceitou este desafio ainda")
+	ErrNotFound           = errors.New("partida não encontrada")
+	ErrGone               = errors.New("esta partida já foi cancelada ou terminou")
+	ErrFull               = errors.New("não há lugar livre nesta partida")
+	ErrAlreadyIn          = errors.New("você já tem um lugar nesta partida")
+	ErrNotParticipating   = errors.New("este servidor não participa do Salinhas em Jogo")
+	ErrNotMember          = errors.New("você não é membro deste servidor")
+	ErrBanned             = errors.New("você não pode entrar nas partidas deste servidor")
+	ErrForbidden          = errors.New("você não pode fazer isso nesta partida")
+	ErrTooManyOpen        = errors.New("você já tem 3 partidas abertas")
+	ErrInvalidKind        = errors.New("tipo de partida inválido")
+	ErrInvalidSize        = errors.New("tamanho do time inválido")
+	ErrInvalidGame        = errors.New("o nome do jogo precisa ter de 1 a 64 caracteres")
+	ErrInvalidNote        = errors.New("o recado pode ter até 200 caracteres")
+	ErrInvalidTime        = errors.New("o horário precisa ser entre daqui a 5 minutos e daqui a 7 dias")
+	ErrInvalidChannel     = errors.New("escolha um canal de voz do servidor")
+	ErrNotDuel            = errors.New("só duelos têm desafio")
+	ErrAlreadyAccepted    = errors.New("outro servidor já aceitou este desafio")
+	ErrSameServer         = errors.New("o servidor não pode desafiar a si mesmo")
+	ErrNoChallenger       = errors.New("ninguém aceitou este desafio ainda")
+	ErrCannotAccept       = errors.New("só quem pode gerenciar o servidor aceita o desafio")
+	ErrInvalidPostChannel = errors.New("escolha um canal de texto do servidor para avisar o time")
 )

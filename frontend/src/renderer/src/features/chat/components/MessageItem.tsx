@@ -22,6 +22,7 @@ import {
 import { useMessageActionsState, type MessageActionsState } from '../hooks/useMessageActionsState'
 import { useMessageFavorite } from '../../messageFavorites/hooks/useMessageFavorite'
 import { useReportModalStore } from '../../reports/store/reportModalStore'
+import SalinhasPostMessage, { SALINHAS_POST_KIND } from '../../salinhasEmJogo/components/SalinhasPostMessage'
 import SystemMessage from './SystemMessage'
 import DisappearingNotice from '../../disappearing/components/DisappearingNotice'
 import EmotePickerPopover from './EmotePickerPopover'
@@ -300,6 +301,7 @@ function MessageItem(props: MessageItemProps): React.JSX.Element {
 
   if (isMaestroMessageKind(message.system_kind)) return <MusicMessage message={message} />
   if (message.system_kind === 'disappearing') return <DisappearingNotice message={message} />
+  if (message.system_kind === SALINHAS_POST_KIND) return <SalinhasPostMessage message={message} />
   if (message.system_kind) return <SystemMessage message={message} />
   if (author.blocked && !revealBlocked) {
     return <BlockedMessageNotice messageId={message.id} onReveal={() => setRevealBlocked(true)} />

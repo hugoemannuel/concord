@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { clampSize, defaultDraft, draftError, maxFilled, sendDraft, toInput, withKind, withSize } from './publishForm'
+import { clampSize, defaultDraft, defaultPostChannel, draftError, maxFilled, sendDraft, toInput, withChannels, withKind, withSize } from './publishForm'
 
 const now = new Date(2026, 11, 18, 15, 20)
 
@@ -24,25 +24,27 @@ describe('publishForm', () => {
   })
 
   it('aponta o primeiro problema', () => {
-    const ok = { ...defaultDraft(now, 'toca'), channelId: 'c1', game: 'CS2' }
+    const ok = { ...defaultDraft(now, 'toca'), channelId: 'c1', postChannelId: 't1', game: 'CS2' }
     expect(draftError(ok, now)).toBeNull()
     expect(draftError({ ...ok, channelId: '' }, now)).toBe('Escolha a call da partida.')
+    expect(draftError({ ...ok, postChannelId: '' }, now)).toBe('Escolha o canal para avisar o time.')
     expect(draftError({ ...ok, game: '  ' }, now)).toBe('Diga o jogo (até 64 caracteres).')
     expect(draftError({ ...ok, time: '15:22' }, now)).toMatch(/5 minutos/)
     expect(draftError({ ...ok, date: '2026-12-26' }, now)).toMatch(/7 dias/)
   })
 
   it('monta o pedido sem "já temos" no duelo', () => {
-    const d = { ...defaultDraft(now, 'toca'), channelId: 'c1', game: ' CS2 ', kind: 'duelo' as const, filled: 2 }
+    const d = { ...defaultDraft(now, 'toca'), channelId: 'c1', postChannelId: 't1', game: ' CS2 ', kind: 'duelo' as const, filled: 2 }
     const input = toInput(d)
     expect(input.game).toBe('CS2')
     expect(input.filled).toBe(0)
+    expect(input.post_channel_id).toBe('t1')
     expect(new Date(input.starts_at).getHours()).toBe(17)
   })
 })
 
 describe('sendDraft', () => {
-  const ok = { ...defaultDraft(now, 'toca'), channelId: 'c1', game: 'CS2' }
+  const ok = { ...defaultDraft(now, 'toca'), channelId: 'c1', postChannelId: 't1', game: 'CS2' }
 
   it('não chama a API com rascunho inválido', async () => {
     const publish = vi.fn()
@@ -60,5 +62,38 @@ describe('sendDraft', () => {
       throw 'x'
     }
     expect((await sendDraft(ok, now, silent)).error).toBe('Não deu para publicar.')
+  })
+})
+
+describe('defaultPostChannel', () => {
+  it('prefere o "geral" e pula voz e canais de sistema', () => {
+    const list = [
+      { id: 'm', name: 'musica', type: 'text', is_system: true },
+      { id: 'v', name: 'Lobby', type: 'voice' },
+      { id: 'c', name: 'clips', type: 'text' },
+      { id: 'g', name: 'geral', type: 'text' }
+    ]
+    expect(defaultPostChannel(list)).toBe('g')
+    expect(defaultPostChannel(list.slice(0, 3))).toBe('c')
+    expect(defaultPostChannel([])).toBe('')
+  })
+})
+
+describe('withChannels', () => {
+  const list = [
+    { id: 'v1', name: 'Lobby', type: 'voice' },
+    { id: 'v2', name: 'Jogatina', type: 'voice' },
+    { id: 'g', name: 'geral', type: 'text' },
+    { id: 'c', name: 'clips', type: 'text' }
+  ]
+  it('preenche a call e o canal padrão quando não há escolha', () => {
+    const d = withChannels(defaultDraft(now, 'toca'), list)
+    expect(d.channelId).toBe('v1')
+    expect(d.postChannelId).toBe('g')
+  })
+  it('mantém o que a pessoa escolheu; servidor sem canais limpa', () => {
+    const chosen = { ...defaultDraft(now, 'toca'), channelId: 'v2', postChannelId: 'c' }
+    expect(withChannels(chosen, list)).toMatchObject({ channelId: 'v2', postChannelId: 'c' })
+    expect(withChannels(chosen, [])).toMatchObject({ channelId: '', postChannelId: '' })
   })
 })

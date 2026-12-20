@@ -15,6 +15,8 @@ export interface PublishDraft {
   teamSize: number
   /** Vagas: lugares já ocupados por gente da call, além de quem publica. */
   filled: number
+  /** O canal de texto em que o Salinha Bot chama o time (com @all). */
+  postChannelId: string
 }
 
 /** Limites (backend: salinhasemjogo.model.go). */
@@ -42,7 +44,8 @@ export function defaultDraft(now: Date, serverId: string): PublishDraft {
     date: `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`,
     time: `${pad(at.getHours())}:00`,
     teamSize: 5,
-    filled: 0
+    filled: 0,
+    postChannelId: ''
   }
 }
 
@@ -75,6 +78,7 @@ export function startsAt(draft: PublishDraft): Date {
 export function draftError(draft: PublishDraft, now: Date): string | null {
   if (!draft.serverId) return 'Escolha o servidor.'
   if (!draft.channelId) return 'Escolha a call da partida.'
+  if (!draft.postChannelId) return 'Escolha o canal para avisar o time.'
   const game = draft.game.trim()
   if (!game || game.length > MAX_GAME) return 'Diga o jogo (até 64 caracteres).'
   if (draft.note.length > MAX_NOTE) return 'O recado pode ter até 200 caracteres.'
@@ -94,7 +98,8 @@ export function toInput(draft: PublishDraft): PublishInput {
     note: draft.note.trim(),
     starts_at: startsAt(draft).toISOString(),
     team_size: draft.teamSize,
-    filled: draft.kind === 'vagas' ? draft.filled : 0
+    filled: draft.kind === 'vagas' ? draft.filled : 0,
+    post_channel_id: draft.postChannelId
   }
 }
 
@@ -115,5 +120,28 @@ export async function sendDraft<T>(
     return { match: await publish(toInput(draft)), error: null }
   } catch (err) {
     return { match: null, error: errorText(err, 'Não deu para publicar.') }
+  }
+}
+
+interface NamedChannel {
+  id: string
+  name: string
+  type: string
+  is_system?: boolean
+}
+
+/** O canal de texto padrão para chamar o time: o "geral", se houver, senão o primeiro comum. */
+export function defaultPostChannel(channels: NamedChannel[]): string {
+  const text = channels.filter((c) => c.type === 'text' && !c.is_system)
+  return (text.find((c) => c.name === 'geral') ?? text[0])?.id ?? ''
+}
+
+/** Os canais do servidor chegaram: mantém a escolha se ela existe, senão a call e o canal padrão. */
+export function withChannels(draft: PublishDraft, channels: NamedChannel[]): PublishDraft {
+  const voice = channels.filter((c) => c.type === 'voice')
+  return {
+    ...draft,
+    channelId: voice.some((c) => c.id === draft.channelId) ? draft.channelId : (voice[0]?.id ?? ''),
+    postChannelId: channels.some((c) => c.id === draft.postChannelId) ? draft.postChannelId : defaultPostChannel(channels)
   }
 }

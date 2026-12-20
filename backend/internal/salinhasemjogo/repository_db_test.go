@@ -223,3 +223,63 @@ func TestEndDueOnlyAfterThreeHours(t *testing.T) {
 		t.Fatalf("abertas do servidor = %v", ids)
 	}
 }
+
+// O canal dos posts, os servidores que recebem convite, a origem e o lembrete.
+func TestPostsAndRemindersInDB(t *testing.T) {
+	f := newDBFixture(t, 1)
+	ctx := context.Background()
+	text := uuid.NewString()
+	f.exec(t, `INSERT INTO channels (id, server_id, name, created_by, type) VALUES ($1, $2, 'geral', $3, 'text')`, text, f.serverID, f.users[0])
+
+	if ch, err := f.repo.PostChannel(ctx, f.serverID); err != nil || ch != nil {
+		t.Fatalf("padrão = %v, %v", ch, err)
+	}
+	if err := f.repo.SetPostChannel(ctx, f.serverID, &text); err != nil {
+		t.Fatal(err)
+	}
+	if ch, _ := f.repo.PostChannel(ctx, f.serverID); ch == nil || *ch != text {
+		t.Fatalf("canal = %v", ch)
+	}
+	if _, err := f.repo.PostChannel(ctx, uuid.NewString()); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("servidor que não existe = %v", err)
+	}
+	targets, err := f.repo.PostTargets(ctx, uuid.NewString())
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, tg := range targets {
+		found = found || (tg.ServerID == f.serverID && tg.ChannelID != nil && *tg.ChannelID == text)
+	}
+	if !found {
+		t.Fatal("o servidor participante não recebeu convite")
+	}
+	if others, _ := f.repo.PostTargets(ctx, f.serverID); len(others) > 0 {
+		for _, tg := range others {
+			if tg.ServerID == f.serverID {
+				t.Fatal("o próprio servidor não recebe convite")
+			}
+		}
+	}
+	if name, err := f.repo.UserName(ctx, f.users[0]); err != nil || name == "" {
+		t.Fatalf("nome = %q, %v", name, err)
+	}
+
+	now := time.Now()
+	soon := &Match{ID: uuid.NewString(), Kind: KindVagas, ServerID: f.serverID, ChannelID: f.channel, CreatedBy: f.users[0], Game: "CS2", StartsAt: now.Add(5 * time.Minute), TeamSize: 2, Origin: "https://salinha.app"}
+	if err := f.repo.Create(ctx, soon, 0); err != nil {
+		t.Fatal(err)
+	}
+	f.match(t, KindVagas, 2, 0, now.Add(time.Hour))
+	got, _, _ := f.repo.Get(ctx, soon.ID)
+	if got.Origin != "https://salinha.app" {
+		t.Fatalf("origem = %q", got.Origin)
+	}
+	ids, err := f.repo.DueReminders(ctx, now, 10*time.Minute)
+	if err != nil || len(ids) != 1 || ids[0] != soon.ID {
+		t.Fatalf("lembretes = %v, %v", ids, err)
+	}
+	if again, _ := f.repo.DueReminders(ctx, now, 10*time.Minute); len(again) != 0 {
+		t.Fatalf("lembrete repetido = %v", again)
+	}
+}

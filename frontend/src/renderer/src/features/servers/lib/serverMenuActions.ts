@@ -30,6 +30,7 @@ export interface ServerMenuDeps {
   openCard: (serverId: string) => void
   openLevel: (serverId: string) => void
   openEvents: (serverId: string) => void
+  openPublishMatch: (serverId: string) => void
   openNotify: (target: { serverId: string; name: string }) => void
   openMemberProfile: (serverId: string) => void
   askNickname: (request: NicknameRequest) => void
@@ -84,6 +85,7 @@ export function buildServerMenuActions(d: ServerMenuDeps): ServerMenuActions {
     createCategory: d.askCategory,
     // O painel de eventos usa os canais do servidor aberto (criar evento): abre o servidor antes.
     events: () => d.onServer(() => d.openEvents(id)),
+    publishMatch: () => d.openPublishMatch(id),
     leave: () => d.askConfirm('leave'),
     delete: () => d.askConfirm('delete-server')
   }

@@ -48,6 +48,8 @@ export interface PublishInput {
   starts_at: string
   team_size: number
   filled: number
+  /** O canal de texto em que o Salinha Bot chama o time (com @all). */
+  post_channel_id: string
 }
 
 export function listMatches(tab: MatchTab): Promise<MatchView[]> {
@@ -82,13 +84,29 @@ export function undoChallenge(id: string): Promise<void> {
   return request<void>(`/salinhas/${id}/challenge`, { method: 'DELETE' })
 }
 
-export function fetchOptIn(serverId: string): Promise<{ enabled: boolean }> {
-  return request<{ enabled: boolean }>(`/servers/${serverId}/salinhas-em-jogo`)
+/** Tira alguém do time (quem lidera o lado). */
+export function kickFromTeam(id: string, userId: string): Promise<void> {
+  return request<void>(`/salinhas/${id}/team/${userId}`, { method: 'DELETE' })
 }
 
-export function saveOptIn(serverId: string, enabled: boolean): Promise<{ enabled: boolean }> {
-  return request<{ enabled: boolean }>(`/servers/${serverId}/salinhas-em-jogo`, {
+/** A seção das configurações: participa e o canal em que chegam os convites. */
+export interface SalinhasSettings {
+  enabled: boolean
+  /** null = o primeiro canal de texto do servidor. */
+  post_channel_id: string | null
+}
+
+export function fetchSettings(serverId: string): Promise<SalinhasSettings> {
+  return request<SalinhasSettings>(`/servers/${serverId}/salinhas-em-jogo`)
+}
+
+/** post_channel_id "" volta ao padrão. */
+export function saveSettings(
+  serverId: string,
+  patch: { enabled?: boolean; post_channel_id?: string }
+): Promise<SalinhasSettings> {
+  return request<SalinhasSettings>(`/servers/${serverId}/salinhas-em-jogo`, {
     method: 'PUT',
-    body: JSON.stringify({ enabled })
+    body: JSON.stringify(patch)
   })
 }

@@ -20,23 +20,29 @@ const make = (over: Partial<PublishForm['draft']> = {}, rest: Partial<PublishFor
   draft: { ...defaultDraft(new Date(2026, 11, 18, 15), 'toca'), ...over },
   set: () => {},
   voiceChannels: [{ id: 'c1', name: 'Jogatina' } as PublishForm['voiceChannels'][number]],
+  textChannels: [{ id: 't1', name: 'geral' } as PublishForm['textChannels'][number]],
   error: null,
   sending: false,
   submit: async () => null,
   ...rest
 })
 
-const render = (): string =>
-  renderToStaticMarkup(
-    <PublishModal servers={[{ id: 'toca', name: 'Toca' } as never]} onClose={() => {}} onPublished={() => {}} />
-  )
+const TOCA = { id: 'toca', name: 'Toca' } as never
+const CLA = { id: 'cla', name: 'Clã' } as never
+
+const render = (servers = [TOCA]): string =>
+  renderToStaticMarkup(<PublishModal servers={servers} onClose={() => {}} onPublished={() => {}} />)
 
 describe('PublishModal', () => {
-  it('vagas: servidor, call, "já temos" e quantas sobram', () => {
+  it('vagas: call, canal do aviso, "já temos" e quantas sobram', () => {
     form = make({ teamSize: 5, filled: 1 })
     const html = render()
-    expect(html).toContain('Toca')
+    // Aberto pelo menu de um servidor: sem escolher servidor.
+    expect(html).not.toContain('Servidor<')
     expect(html).toContain('Jogatina')
+    expect(html).toContain('Avisar o time em')
+    expect(html).toContain('# geral')
+    expect(html).toContain('marcando @all')
     expect(html).toContain('Já temos')
     expect(html).toContain('Sobram 3 para outros servidores.')
     expect(html).toContain('Publicar vagas')
@@ -50,5 +56,10 @@ describe('PublishModal', () => {
     expect(html).toContain('Nenhuma call')
     expect(html).toContain('role="alert"')
     expect(html).toContain('Lançar desafio')
+  })
+
+  it('pelo painel, com vários servidores, escolhe o servidor', () => {
+    form = make()
+    expect(render([TOCA, CLA])).toContain('Clã')
   })
 })
