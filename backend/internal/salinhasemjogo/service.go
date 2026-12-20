@@ -31,6 +31,11 @@ type store interface {
 	OpenOfServer(ctx context.Context, serverID string) ([]string, error)
 	Views(ctx context.Context, matches []Match) ([]MatchView, error)
 	ServerName(ctx context.Context, serverID string) (string, error)
+	UserName(ctx context.Context, userID string) (string, error)
+	PostTargets(ctx context.Context, exceptServerID string) ([]PostTarget, error)
+	PostChannel(ctx context.Context, serverID string) (*string, error)
+	SetPostChannel(ctx context.Context, serverID string, channelID *string) error
+	DueReminders(ctx context.Context, now time.Time, lead time.Duration) ([]string, error)
 }
 
 // Membership: quem é membro ou está banido (server.Repository).
@@ -45,9 +50,10 @@ type Perms interface {
 	RequireChannel(ctx context.Context, channelID, userID string, want int64) error
 }
 
-// Channels acha o canal da partida (channel.Service).
+// Channels acha o canal da partida e os canais do servidor (channel.Service).
 type Channels interface {
 	FindByID(ctx context.Context, id string) (*channel.Channel, error)
+	ListByServerID(ctx context.Context, serverID string) ([]channel.Channel, error)
 }
 
 // Access dá e tira o acesso de visitante à call (guest.Service, ADR 0106).
@@ -61,9 +67,11 @@ type Notifier interface {
 	Notify(ctx context.Context, userID, text string) error
 }
 
-// Publisher avisa todos os apps em tempo real (websocket.Hub).
+// Publisher avisa os apps em tempo real (websocket.Hub): todos, ou uma sala
+// ("user:<id>" para o aviso na tela de uma pessoa).
 type Publisher interface {
 	BroadcastAll(event []byte)
+	BroadcastToRoom(room string, event []byte)
 }
 
 // Deps: o que o Service usa de outros domínios.
@@ -74,6 +82,8 @@ type Deps struct {
 	Access   Access
 	Notify   Notifier
 	Pub      Publisher
+	// Post: o Salinha Bot nos canais dos servidores (nil = sem posts).
+	Post Poster
 }
 
 type Service struct {
@@ -97,10 +107,11 @@ func (s *Service) Publish(ctx context.Context, userID string, in PublishInput) (
 		return nil, err
 	}
 	m := &Match{ID: uuid.NewString(), Kind: in.Kind, ServerID: in.ServerID, ChannelID: in.ChannelID, CreatedBy: userID,
-		Game: in.Game, Note: in.Note, StartsAt: in.StartsAt, TeamSize: in.TeamSize, Status: statusOpen}
+		Game: in.Game, Note: in.Note, StartsAt: in.StartsAt, TeamSize: in.TeamSize, Status: statusOpen, Origin: in.Origin}
 	if err := s.store.Create(ctx, m, in.Filled); err != nil {
 		return nil, err
 	}
+	s.announce(ctx, *m, in.PostChannelID)
 	s.changed(m.ID)
 	return s.view(ctx, *m)
 }
@@ -115,6 +126,9 @@ func (s *Service) canPublish(ctx context.Context, userID string, in PublishInput
 	}
 	if err := s.deps.Perms.RequireChannel(ctx, in.ChannelID, userID, permission.ViewChannel|permission.Connect); err != nil {
 		return mapPermErr(err)
+	}
+	if err := s.checkPostChannel(ctx, userID, in); err != nil {
+		return err
 	}
 	n, err := s.store.CountOpenBy(ctx, userID, s.now())
 	if err != nil {

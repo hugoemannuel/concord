@@ -81,3 +81,13 @@ func TestHandlerErrors(t *testing.T) {
 	wantStatus(t, call(t, w, "ana", http.MethodGet, "/servers/"+other+"/salinhas-em-jogo", ""), http.StatusForbidden, "not_member")
 	wantStatus(t, call(t, w, "ana", http.MethodPut, "/servers/"+other+"/salinhas-em-jogo", `{}`), http.StatusBadRequest, "invalid")
 }
+
+func TestHandlerTeamAndSettings(t *testing.T) {
+	w := newWorld()
+	v := w.publish(KindVagas, 3, 0)
+	nobody := "6f1c1b7e-8a5e-4a51-9f2a-222222222222"
+	wantStatus(t, call(t, w, "ana", http.MethodDelete, "/salinhas/"+v.ID+"/team/caio", ""), http.StatusBadRequest, "invalid")
+	wantStatus(t, call(t, w, "ana", http.MethodDelete, "/salinhas/"+v.ID+"/team/"+nobody, ""), http.StatusNotFound, "not_found")
+	other := "6f1c1b7e-8a5e-4a51-9f2a-111111111111"
+	wantStatus(t, call(t, w, "ana", http.MethodPut, "/servers/"+other+"/salinhas-em-jogo", `{"post_channel_id":""}`), http.StatusForbidden, "not_member")
+}

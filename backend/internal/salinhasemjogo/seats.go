@@ -54,6 +54,7 @@ func (s *Service) take(ctx context.Context, m *Match, side Side, in SeatInput) (
 		s.changed(m.ID)
 		return nil, err
 	}
+	s.warnCaptain(ctx, *m, side, in.UserID)
 	s.changed(m.ID)
 	return s.view(ctx, *m)
 }
@@ -125,8 +126,9 @@ func (s *Service) Release(ctx context.Context, userID, matchID string) error {
 	return nil
 }
 
-// AcceptChallenge: um membro de outro servidor participante aceita o duelo em
-// nome dele e fica com o primeiro lugar do lado B.
+// AcceptChallenge: quem gerencia outro servidor participante aceita o duelo em
+// nome dele e fica com o primeiro lugar do lado B. O time dele é chamado no
+// canal do servidor e quem já está no lado A recebe o aviso.
 func (s *Service) AcceptChallenge(ctx context.Context, in SeatInput) (*MatchView, error) {
 	m, _, err := s.openMatch(ctx, in.MatchID)
 	if err != nil {
@@ -150,8 +152,11 @@ func (s *Service) AcceptChallenge(ctx context.Context, in SeatInput) (*MatchView
 			return nil, clrErr
 		}
 		s.changed(m.ID)
+		return nil, err
 	}
-	return view, err
+	s.announceAccepted(ctx, *m, in.UserID, in.ServerID)
+	s.warnAccepted(ctx, *m)
+	return view, nil
 }
 
 func (s *Service) canChallenge(ctx context.Context, m *Match, in SeatInput) error {
@@ -169,7 +174,14 @@ func (s *Service) canChallenge(ctx context.Context, m *Match, in SeatInput) erro
 	if err := s.requireMember(ctx, in.ServerID, in.UserID); err != nil {
 		return err
 	}
-	return s.notBanned(ctx, m.ServerID, in.UserID)
+	if err := s.notBanned(ctx, m.ServerID, in.UserID); err != nil {
+		return err
+	}
+	// Aceitar fala pelo servidor inteiro: só quem pode gerenciá-lo.
+	if err := s.deps.Perms.Require(ctx, in.ServerID, in.UserID, permission.ManageServer); err != nil {
+		return ErrCannotAccept
+	}
+	return nil
 }
 
 // UndoChallenge: quem aceitou (ou Gerenciar servidor no servidor que aceitou)
