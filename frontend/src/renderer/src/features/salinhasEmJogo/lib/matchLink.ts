@@ -21,3 +21,12 @@ export function matchIdInMessage(content: string): string | null {
   }
   return null
 }
+
+/** O texto do post sem a linha do link (o link vira o cartão). */
+export function postText(content: string): string {
+  return content
+    .split('\n')
+    .filter((line) => matchIdFromLink(line.trim()) === null)
+    .join('\n')
+    .trim()
+}

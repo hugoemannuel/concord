@@ -10,8 +10,8 @@ const html = (me: string | null, match = vagas({ seats: [seat('a', 0, 'ana'), se
 
 describe('MatchManage', () => {
   it('o botão certo para cada um', () => {
-    expect(html('ana')).toContain('Cancelar partida')
-    expect(html('caio')).toContain('Sair da partida')
+    expect(html('ana')).toContain('Remover partida')
+    expect(html('caio')).toContain('Sair do time')
     expect(html('bia', duelo(true))).toContain('Desfazer aceite')
   })
 

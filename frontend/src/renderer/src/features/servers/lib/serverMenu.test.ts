@@ -25,9 +25,10 @@ const owner: ServerMenuContext = {
 }
 
 describe('serverMenuItems (menu de dentro)', () => {
-  it('membro: convidar, ocultar silenciados, apelido, eventos, notificações e sair', () => {
+  it('membro: convidar, publicar partida, ocultar silenciados, apelido, eventos, notificações e sair', () => {
     expect(serverMenuItems(member)).toEqual([
       'invite',
+      'publishMatch',
       'hideMuted',
       'profile',
       'nickname',
@@ -41,6 +42,7 @@ describe('serverMenuItems (menu de dentro)', () => {
   it('dono: configurações e apagar no lugar de sair', () => {
     expect(serverMenuItems(owner)).toEqual([
       'invite',
+      'publishMatch',
       'createChannel',
       'createCategory',
       'hideMuted',
@@ -79,7 +81,7 @@ describe('railMenuGroups (menu do ícone)', () => {
   it('membro: grupos na ordem do menu, sem criar canal nem configurações', () => {
     expect(railMenuGroups(member)).toEqual([
       ['markRead'],
-      ['invite'],
+      ['invite', 'publishMatch'],
       ['mute', 'notifications', 'hideMuted'],
       ['level', 'profile', 'nickname', 'memberProfile'],
       ['events'],
@@ -91,7 +93,7 @@ describe('railMenuGroups (menu do ícone)', () => {
   it('quem gerencia canais e configurações vê criar canal, categoria e configurações', () => {
     expect(railMenuGroups(owner)).toEqual([
       ['markRead'],
-      ['invite'],
+      ['invite', 'publishMatch'],
       ['mute', 'notifications', 'hideMuted'],
       ['settings', 'level', 'profile', 'nickname', 'memberProfile'],
       ['createChannel', 'createCategory', 'events'],
@@ -107,9 +109,9 @@ describe('railMenuGroups (menu do ícone)', () => {
   })
 
   it('grupo que ficou vazio some (sem divisória solta)', () => {
-    const groups = railMenuGroups({ ...member, canInvite: false })
+    const groups = railMenuGroups({ ...member, hasServer: false, canInvite: false })
     expect(groups.every((g) => g.length > 0)).toBe(true)
-    expect(groups[1]).toEqual(['mute', 'notifications', 'hideMuted'])
+    expect(groups).toEqual([['nickname'], ['leave']])
   })
 })
 

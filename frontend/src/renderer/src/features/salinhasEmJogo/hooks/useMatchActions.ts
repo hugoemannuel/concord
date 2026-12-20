@@ -5,6 +5,7 @@ import {
   acceptChallenge,
   cancelMatch,
   claimSeat,
+  kickFromTeam,
   releaseSeat,
   undoChallenge,
   type MatchView,
@@ -21,6 +22,8 @@ export interface MatchActions {
   release: (match: MatchView) => void
   undo: (match: MatchView) => void
   cancel: (match: MatchView) => void
+  /** Tira alguém do time (quem lidera o lado). */
+  kick: (match: MatchView, userId: string) => void
   joinCall: (match: MatchView) => void
 }
 
@@ -51,9 +54,10 @@ export function useMatchActions(): MatchActions {
     claim: (match, side) => run(match, () => claimSeat(match.id, side), 'Vaga sua. O link chegou na sua DM.'),
     accept: (match, serverId) =>
       run(match, () => acceptChallenge(match.id, serverId), 'Desafio aceito. O link chegou na sua DM.'),
-    release: (match) => run(match, () => releaseSeat(match.id), 'Você saiu da partida.'),
+    release: (match) => run(match, () => releaseSeat(match.id), 'Você saiu do time.'),
     undo: (match) => run(match, () => undoChallenge(match.id), 'Aceite desfeito.'),
     cancel: (match) => run(match, () => cancelMatch(match.id), 'Partida cancelada.'),
+    kick: (match, userId) => run(match, () => kickFromTeam(match.id, userId), 'Pronto, a vaga voltou a ficar aberta.'),
     joinCall: (match) => join({ serverId: match.server.id, channelId: match.channel_id })
   }
 }

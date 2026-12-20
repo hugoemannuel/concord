@@ -1,8 +1,11 @@
 package main
 
 import (
+	"context"
 	"time"
 
+	"gin-quickstart/backend/internal/bot"
+	"gin-quickstart/backend/internal/message"
 	"gin-quickstart/backend/internal/salinhasemjogo"
 	"gin-quickstart/backend/internal/server"
 
@@ -24,10 +27,25 @@ func (a *app) wireSalinhasEmJogo() {
 		Access:   a.guestService,
 		Notify:   salinhaBotNotifier{conversations: a.conversationService, messages: a.messageService},
 		Pub:      a.hub,
+		Post:     salinhasPoster{messages: a.messageService},
 	})
 	go svc.RunSweeper(a.ctx, salinhasSweepEvery)
 	handler := salinhasemjogo.NewHandler(svc)
 	a.route(func(_ *gin.Engine, api *gin.RouterGroup) {
 		salinhasemjogo.Routes(api, handler, a.authMiddleware, a.requireVerified)
 	})
+}
+
+// salinhasPoster: o Salinha Bot postando a partida num canal de texto (o app
+// desenha o cartão com "Tô dentro" a partir do link). Com @all, notifica o
+// servidor inteiro, como os alertas.
+type salinhasPoster struct {
+	messages *message.Service
+}
+
+func (p salinhasPoster) PostNotice(ctx context.Context, channelID, text string, mentionAll bool) error {
+	_, err := p.messages.PostSystemNotice(ctx, message.SystemNotice{
+		ChannelID: channelID, AuthorID: bot.SalinhaBotID, Content: text, Kind: salinhasemjogo.PostKind, MentionAll: mentionAll,
+	})
+	return err
 }

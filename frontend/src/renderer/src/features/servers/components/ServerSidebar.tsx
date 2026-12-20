@@ -27,6 +27,7 @@ import VoiceChannelRow from './VoiceChannelRow'
 import SidebarDialogs from './SidebarDialogs'
 import { CategoryPanel, type MoveChannel } from './CategoryPanel'
 import { SidebarAreaMenu } from './SidebarAreaMenu'
+import ServerMatchesSection from '../../salinhasEmJogo/components/ServerMatchesSection'
 
 /** O que as linhas de canal das duas seções compartilham. */
 interface ChannelListProps {
@@ -169,6 +170,7 @@ function ChannelLists({
   const ready = sections.ready && (categories.layout !== null || categories.failed)
   return (
     <div data-dnd="list" {...areaMenu.areaProps} className="flex-1 overflow-y-auto overscroll-contain px-2 py-3">
+      {serverId && <ServerMatchesSection serverId={serverId} />}
       <CategoryPanel serverId={serverId} userId={userId} layout={categories.layout} channels={ready ? channels : []} ready={ready}
         canManage={canManage && Boolean(serverId)} canManageRoles={access.can(Perm.MANAGE_ROLES)} run={categories.run} saveLayout={categories.saveLayout}
         onCreateChannel={openCreate}

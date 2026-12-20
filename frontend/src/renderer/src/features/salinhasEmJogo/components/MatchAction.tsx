@@ -45,6 +45,8 @@ function MatchAction({
           </Button>
         </div>
       )
+    case 'needsManager':
+      return <p className="text-ds-sm text-secondary">Quem gerencia o seu servidor aceita o desafio. Depois, o time confirma.</p>
     default:
       if (inDetail) {
         return action.kind === 'full' ? <p className="text-ds-sm font-semibold text-muted">Time completo</p> : null

@@ -63,8 +63,9 @@ describe('duelo', () => {
       seats: [seat('a', 0, 'ana'), seat('a', 1), seat('b', 0, challenger ? 'bia' : null), seat('b', 1)]
     })
 
-  it('membro de outro servidor aceita o desafio em nome dele', () => {
-    expect(cardAction(duel(), { userId: 'bia', serverIds: ['cla'] })).toEqual({ kind: 'accept', serverId: 'cla' })
+  it('quem gerencia outro servidor aceita o desafio em nome dele', () => {
+    expect(cardAction(duel(), { userId: 'bia', serverIds: ['cla'], manages: ['cla'] })).toEqual({ kind: 'accept', serverId: 'cla' })
+    expect(cardAction(duel(), { userId: 'lia', serverIds: ['cla'] })).toEqual({ kind: 'needsManager' })
     expect(cardAction(duel(), { userId: 'zeca', serverIds: [] })).toEqual({ kind: 'none' })
   })
 

@@ -24,7 +24,7 @@ function PublishModal({
 }): React.JSX.Element {
   const form = usePublishForm(servers[0]?.id ?? '')
   const { draft, set } = form
-  const ids = { server: useId(), channel: useId(), date: useId(), time: useId() }
+  const ids = { server: useId(), channel: useId(), post: useId(), date: useId(), time: useId() }
   const send = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault()
     const match = await form.submit()
@@ -35,16 +35,18 @@ function PublishModal({
       <form className="flex flex-col gap-4" onSubmit={(e) => void send(e)} noValidate>
         <KindPicker value={draft.kind} onChange={(kind) => set(withKind(draft, kind))} />
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <label htmlFor={ids.server} className="flex flex-col gap-1.5">
-            <span className={LABEL}>Servidor</span>
-            <select id={ids.server} className="glass-input" value={draft.serverId} onChange={(e) => set({ ...draft, serverId: e.target.value, channelId: '' })}>
-              {servers.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          {servers.length > 1 && (
+            <label htmlFor={ids.server} className="flex flex-col gap-1.5 sm:col-span-2">
+              <span className={LABEL}>Servidor</span>
+              <select id={ids.server} className="glass-input" value={draft.serverId} onChange={(e) => set({ ...draft, serverId: e.target.value, channelId: '', postChannelId: '' })}>
+                {servers.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <label htmlFor={ids.channel} className="flex flex-col gap-1.5">
             <span className={LABEL}>Call da partida</span>
             <select id={ids.channel} className="glass-input" value={draft.channelId} onChange={(e) => set({ ...draft, channelId: e.target.value })}>
@@ -56,7 +58,19 @@ function PublishModal({
               ))}
             </select>
           </label>
+          <label htmlFor={ids.post} className="flex flex-col gap-1.5">
+            <span className={LABEL}>Avisar o time em</span>
+            <select id={ids.post} className="glass-input" value={draft.postChannelId} onChange={(e) => set({ ...draft, postChannelId: e.target.value })}>
+              {form.textChannels.length === 0 && <option value="">Nenhum canal de texto</option>}
+              {form.textChannels.map((c) => (
+                <option key={c.id} value={c.id}>
+                  # {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
+        <p className="-mt-2 text-ds-xs text-muted">O Salinha Bot posta a partida nesse canal marcando @all, e o time confirma ali.</p>
         <Input label="Jogo" name="game" autoComplete="off" value={draft.game} maxLength={MAX_GAME} placeholder="Valorant, CS2, LoL…" onChange={(e) => set({ ...draft, game: e.target.value })} />
         <div className="grid grid-cols-2 gap-3">
           <label htmlFor={ids.date} className="flex flex-col gap-1.5">

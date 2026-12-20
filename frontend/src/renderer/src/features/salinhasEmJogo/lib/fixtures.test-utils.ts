@@ -38,5 +38,5 @@ export function duelo(cla = false, over: Partial<MatchView> = {}): MatchView {
 
 export function noActions(busy: string | null = null): MatchActions {
   const noop = (): void => {}
-  return { busy, claim: noop, accept: noop, release: noop, undo: noop, cancel: noop, joinCall: noop }
+  return { busy, claim: noop, accept: noop, release: noop, undo: noop, cancel: noop, kick: noop, joinCall: noop }
 }

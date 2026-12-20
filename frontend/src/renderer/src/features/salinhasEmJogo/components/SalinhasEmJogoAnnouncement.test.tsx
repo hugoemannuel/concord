@@ -6,17 +6,21 @@ import { SalinhasEmJogoAnnouncementContent } from './SalinhasEmJogoAnnouncement'
 vi.mock('../../seasonal/components/NatalAnnouncement', () => ({ default: () => null }))
 
 describe('anúncio do Salinhas em Jogo', () => {
-  const html = renderToStaticMarkup(<SalinhasEmJogoAnnouncementContent titleId="t" onClose={() => {}} onOpen={() => {}} />)
+  const html = renderToStaticMarkup(<SalinhasEmJogoAnnouncementContent titleId="t" onClose={() => {}} onOpen={() => {}} onPublish={() => {}} />)
 
   it('tem os textos aprovados', () => {
-    expect(html).toContain('Chegou o Salinhas em Jogo')
-    expect(html).toContain('Já vem ativado em todos os servidores.')
-    expect(html).toContain('Configurações do servidor › Salinhas em Jogo')
-    expect(html).toContain('Ver as partidas')
-    expect(html).toContain('Entendi')
+    expect(html).toContain('Salinhas em Jogo: jogue contra outros servidores')
+    expect(html).toContain('Publique pelo menu do servidor')
+    expect(html).toContain('O Salinha Bot marca @all no canal.')
+    expect(html).toContain('Quem gerencia aceita')
+    expect(html).toContain('Dez minutos antes chega o aviso.')
+    expect(html).toContain('Seu servidor já participa.')
+    expect(html).toContain('Agora não')
+    expect(html).toContain('Publicar minha primeira partida')
   })
 
-  it('entra no fim da lista de anúncios, com id próprio', () => {
-    expect(ANNOUNCEMENTS[ANNOUNCEMENTS.length - 1].id).toBe('salinhas-em-jogo')
+  it('o v2 entra no fim da lista com id novo (sai de novo para quem viu o v1)', () => {
+    expect(ANNOUNCEMENTS[ANNOUNCEMENTS.length - 1].id).toBe('salinhas-em-jogo-v2')
+    expect(ANNOUNCEMENTS.some((a) => a.id === 'salinhas-em-jogo')).toBe(false)
   })
 })

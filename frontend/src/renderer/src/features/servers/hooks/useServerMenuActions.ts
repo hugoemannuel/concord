@@ -7,6 +7,7 @@ import { useNotifySettingsStore } from '../../notifications/store/notifySettings
 import { useServerLevelModalStore } from '../../serverlevel/store/serverLevelModalStore'
 import { useServerCardStore } from '../../serverprofile/store/serverCardStore'
 import { useEventsPanelStore } from '../../events/store/eventsPanelStore'
+import { usePublishMatchStore } from '../../salinhasEmJogo/store/publishMatchStore'
 import { openMemberProfileEditor } from '../../memberProfiles/store/profileEditorScopeStore'
 import { useUIStore } from '../../../shared/store/uiStore'
 import type { ServerMenuData } from '../lib/serverAccessLoad'
@@ -23,6 +24,7 @@ const STORE_DEPS = {
   openCard: (id: string) => useServerCardStore.getState().open(id),
   openLevel: (id: string) => useServerLevelModalStore.getState().open(id),
   openEvents: (id: string) => useEventsPanelStore.getState().open(id),
+  openPublishMatch: (id: string) => usePublishMatchStore.getState().open(id),
   openNotify: useNotifySettingsStore.getState().openModal,
   openMemberProfile: openMemberProfileEditor,
   askNickname: useModerationStore.getState().askNickname,

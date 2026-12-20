@@ -46,3 +46,34 @@ func (s *Service) cancelAllOf(ctx context.Context, serverID, actorID string) {
 		}
 	}
 }
+
+// Settings: a seção das configurações (participa e canal dos convites).
+type Settings struct {
+	Enabled       bool    `json:"enabled"`
+	PostChannelID *string `json:"post_channel_id"`
+}
+
+// Settings lê a configuração do servidor (Gerenciar servidor).
+func (s *Service) Settings(ctx context.Context, actorID, serverID string) (Settings, error) {
+	on, err := s.OptIn(ctx, actorID, serverID)
+	if err != nil {
+		return Settings{}, err
+	}
+	ch, err := s.store.PostChannel(ctx, serverID)
+	return Settings{Enabled: on, PostChannelID: ch}, err
+}
+
+// SetPostChannel escolhe o canal de texto em que o servidor recebe os convites
+// de outros servidores ("" = o primeiro canal de texto).
+func (s *Service) SetPostChannel(ctx context.Context, actorID, serverID, channelID string) error {
+	if err := s.deps.Perms.Require(ctx, serverID, actorID, permission.ManageServer); err != nil {
+		return mapPermErr(err)
+	}
+	if channelID == "" {
+		return s.store.SetPostChannel(ctx, serverID, nil)
+	}
+	if !s.isTextOf(ctx, channelID, serverID) {
+		return ErrInvalidPostChannel
+	}
+	return s.store.SetPostChannel(ctx, serverID, &channelID)
+}

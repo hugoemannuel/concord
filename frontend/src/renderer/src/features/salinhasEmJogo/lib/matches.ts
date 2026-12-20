@@ -63,6 +63,8 @@ export type CardAction =
   | { kind: 'mine' }
   | { kind: 'claim'; side?: Side }
   | { kind: 'accept'; serverId: string }
+  /** Membro de outro servidor sem Gerenciar servidor: quem gerencia aceita. */
+  | { kind: 'needsManager' }
   | { kind: 'full' }
   | { kind: 'none' }
 
@@ -70,6 +72,8 @@ export interface Viewer {
   userId: string | null
   /** Os servidores de que a pessoa é membro. */
   serverIds: string[]
+  /** Os servidores em que a pessoa pode aceitar desafios (Gerenciar servidor). */
+  manages?: string[]
 }
 
 export function cardAction(match: MatchView, viewer: Viewer): CardAction {
@@ -85,8 +89,10 @@ function duelAction(match: MatchView, viewer: Viewer): CardAction {
   const member = (id: string): boolean => viewer.serverIds.includes(id)
   if (member(match.server.id)) return freeSeats(match, 'a') > 0 ? { kind: 'claim', side: 'a' } : { kind: 'full' }
   if (!match.challenger) {
-    const mine = viewer.serverIds.find((id) => id !== match.server.id)
-    return mine ? { kind: 'accept', serverId: mine } : { kind: 'none' }
+    const others = viewer.serverIds.filter((id) => id !== match.server.id)
+    const mine = others.find((id) => viewer.manages?.includes(id))
+    if (mine) return { kind: 'accept', serverId: mine }
+    return others.length > 0 ? { kind: 'needsManager' } : { kind: 'none' }
   }
   if (member(match.challenger.id)) return freeSeats(match, 'b') > 0 ? { kind: 'claim', side: 'b' } : { kind: 'full' }
   return { kind: 'none' }

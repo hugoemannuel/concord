@@ -2,6 +2,7 @@ package music
 
 import (
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -60,8 +61,9 @@ func TestNotifierPlayedNeedsSomeoneElseListening(t *testing.T) {
 	}{
 		{"ninguém na call", func(string) []string { return nil }, nil},
 		{"só quem pediu", func(string) []string { return []string{"u1"} }, nil},
-		{"mais alguém ouvindo", func(string) []string { return []string{"u1", "u2"} }, []string{"u1"}},
-		{"quem pediu fora da call", func(string) []string { return []string{"u2"} }, []string{"u1"}},
+		{"mais alguém ouvindo", func(string) []string { return []string{"u1", "u2"} }, []string{"u1>u2"}},
+		{"quem pediu fora da call", func(string) []string { return []string{"u2"} }, []string{"u1>u2"}},
+		{"vários ouvindo", func(string) []string { return []string{"u3", "u1", "u2"} }, []string{"u1>u3,u2"}},
 		{"sem fonte de ouvintes", nil, nil},
 	}
 	for _, tc := range cases {
@@ -69,9 +71,9 @@ func TestNotifierPlayedNeedsSomeoneElseListening(t *testing.T) {
 			m := NewManager(Config{}, ManagerDeps{Listeners: tc.listeners, Available: func() bool { return false }})
 			var mu sync.Mutex
 			var got []string
-			m.OnPlayed(func(userID string) {
+			m.OnPlayed(func(userID string, listeners []string) {
 				mu.Lock()
-				got = append(got, userID)
+				got = append(got, userID+">"+strings.Join(listeners, ","))
 				mu.Unlock()
 			})
 			(*notifier)(m).Played("call1", "u1")
@@ -89,7 +91,7 @@ func TestManagerQueueAloneIsNotCounted(t *testing.T) {
 	m, hub := newTestManager(t, true, true)
 	var mu sync.Mutex
 	var got []string
-	m.OnPlayed(func(userID string) {
+	m.OnPlayed(func(userID string, _ []string) {
 		mu.Lock()
 		got = append(got, userID)
 		mu.Unlock()

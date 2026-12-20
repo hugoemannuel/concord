@@ -44,6 +44,7 @@ func (h *Handler) Publish(c *gin.Context) {
 		return
 	}
 	userID, _ := authctx.UserID(c)
+	in.Origin = requestOrigin(c.Request)
 	v, err := h.svc.Publish(c.Request.Context(), userID, in)
 	respond(c, http.StatusCreated, v, err)
 }
@@ -93,33 +94,6 @@ func (h *Handler) UndoChallenge(c *gin.Context) {
 		return
 	}
 	respond(c, http.StatusNoContent, nil, h.svc.UndoChallenge(c.Request.Context(), userID, id))
-}
-
-// OptIn: GET /servers/:id/salinhas-em-jogo (Gerenciar servidor).
-func (h *Handler) OptIn(c *gin.Context) {
-	serverID, userID, ok := idAndUser(c)
-	if !ok {
-		return
-	}
-	on, err := h.svc.OptIn(c.Request.Context(), userID, serverID)
-	respond(c, http.StatusOK, gin.H{"enabled": on}, err)
-}
-
-// SetOptIn: PUT /servers/:id/salinhas-em-jogo {enabled}.
-func (h *Handler) SetOptIn(c *gin.Context) {
-	serverID, userID, ok := idAndUser(c)
-	if !ok {
-		return
-	}
-	var body struct {
-		Enabled *bool `json:"enabled"`
-	}
-	if err := c.ShouldBindJSON(&body); err != nil || body.Enabled == nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "pedido inválido", "code": "invalid"})
-		return
-	}
-	err := h.svc.SetOptIn(c.Request.Context(), userID, serverID, *body.Enabled)
-	respond(c, http.StatusOK, gin.H{"enabled": *body.Enabled}, err)
 }
 
 func idAndUser(c *gin.Context) (string, string, bool) {
@@ -174,6 +148,7 @@ var errorStatus = []struct {
 	{ErrNotParticipating, http.StatusForbidden, "not_participating"},
 	{ErrNotMember, http.StatusForbidden, "not_member"},
 	{ErrForbidden, http.StatusForbidden, "forbidden"},
+	{ErrCannotAccept, http.StatusForbidden, "cannot_accept"},
 	{ErrSameServer, http.StatusBadRequest, "same_server"},
 	{ErrNotDuel, http.StatusBadRequest, "not_duel"},
 	{ErrTooManyOpen, http.StatusTooManyRequests, "too_many_open"},
@@ -183,6 +158,7 @@ var errorStatus = []struct {
 	{ErrInvalidNote, http.StatusBadRequest, "invalid_note"},
 	{ErrInvalidTime, http.StatusBadRequest, "invalid_time"},
 	{ErrInvalidChannel, http.StatusBadRequest, "invalid_channel"},
+	{ErrInvalidPostChannel, http.StatusBadRequest, "invalid_post_channel"},
 }
 
 func respond(c *gin.Context, status int, payload any, err error) {
