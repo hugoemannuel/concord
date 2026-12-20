@@ -133,7 +133,7 @@ var usoCategories = []Category{
 		// Exclusivo: só aparece para quem foi a primeira em algum.
 		Key:         "primeira",
 		Name:        "Primeira mensagem",
-		Description: "Mande a primeira mensagem de um servidor, antes de todo mundo.",
+		Description: "Mande a primeira mensagem de um servidor, antes de todo mundo. Conta o servidor com pelo menos 3 pessoas além do dono.",
 		Unit:        UnitFirsts,
 		Tiers: []Tier{
 			{"Quebra-gelo", 1, RarityRare},

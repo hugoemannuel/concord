@@ -202,7 +202,7 @@ var baseCategories = []Category{
 		// em série não sobe o badge.
 		Key:         "dono",
 		Name:        "Dono de servidor",
-		Description: "Crie servidores e reúna a turma. Conta o servidor com pelo menos 3 membros além de você.",
+		Description: "Crie servidores e reúna a turma. Conta o servidor com pelo menos 3 pessoas além de você, com e-mail confirmado; as mesmas pessoas em vários servidores valem um só.",
 		Unit:        UnitServers,
 		Tiers: []Tier{
 			{"Anfitrião", 1, RarityCommon},

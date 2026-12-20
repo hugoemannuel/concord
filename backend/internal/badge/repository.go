@@ -20,13 +20,31 @@ func BadgeRepository(db *pgxpool.Pool) *Repository {
 	return &Repository{db: db}
 }
 
-// donoMinMembers: membros além do dono (bots não contam) para o servidor
-// contar no badge Dono (servidor vazio criado em série não vale).
+// donoMinMembers: contas reais além do dono para um servidor contar nos
+// badges Dono e Primeira mensagem (servidor vazio criado em série não vale).
 const donoMinMembers = 3
 
-// Stats junta os números da pessoa numa query só: contadores prontos, um
-// COUNT de servidores pelo índice de owner_id (só os com donoMinMembers
-// membros além do dono, pela chave de server_members), um COUNT dos cards de propostas
+// realServersSQL: quantos dos servidores de `servers` (um SELECT de ids, com
+// u = a pessoa) são de verdade, para os badges Dono e Primeira mensagem
+// (anti-farm, 19/12/2026). Conta o servidor que existe e tem donoMinMembers
+// contas reais além do dono; e as mesmas pessoas em vários servidores valem
+// um só: o total fica limitado a (pessoas diferentes nesses servidores, fora a
+// própria) / donoMinMembers. Usa o $2 da Stats (donoMinMembers).
+func realServersSQL(servers string) string {
+	return `(SELECT LEAST(COUNT(DISTINCT q.server_id), COUNT(DISTINCT q.user_id) FILTER (WHERE q.user_id <> u.id) / $2)
+			FROM (
+				SELECT sm.server_id, sm.user_id FROM server_members sm
+				JOIN servers sv ON sv.id = sm.server_id
+				JOIN users mu ON mu.id = sm.user_id AND ` + contaRealSQL("mu") + `
+				WHERE sm.server_id IN (` + servers + `) AND sm.user_id <> sv.owner_id
+				AND (SELECT COUNT(*) FROM server_members sm2 JOIN users mu2 ON mu2.id = sm2.user_id AND ` + contaRealSQL("mu2") + `
+					WHERE sm2.server_id = sv.id AND sm2.user_id <> sv.owner_id) >= $2
+			) q)`
+}
+
+// Stats junta os números da pessoa numa query só: contadores prontos, os
+// servidores de verdade (realServersSQL) para Dono e Primeira mensagem, um
+// COUNT dos cards de propostas
 // pelo índice de author_id (Contribuinte), as mensagens distintas em que
 // reagiu pelo índice (user_id, message_id) (Reações: várias reações na mesma
 // mensagem contam 1), as amizades aceitas com conta real (Amigos) e se ela está em
@@ -48,10 +66,7 @@ func (r *Repository) Stats(ctx context.Context, userID string) (Stats, error) {
 			COALESCE(b.morning_seconds, 0),
 			COALESCE(b.peak_call_size, 0),
 			COALESCE(b.longest_session_seconds, 0),
-			(SELECT COUNT(*) FROM servers sv WHERE sv.owner_id = u.id AND (
-				SELECT COUNT(*) FROM server_members sm JOIN users mu ON mu.id = sm.user_id AND NOT mu.is_bot
-				WHERE sm.server_id = sv.id AND sm.user_id <> sv.owner_id
-			) >= $2),
+			`+realServersSQL(`SELECT sv.id FROM servers sv WHERE sv.owner_id = u.id`)+`,
 			(SELECT COUNT(*) FROM proposals p WHERE p.author_id = u.id),
 			(SELECT COUNT(*) FROM friendships f
 				JOIN users o ON o.id = CASE WHEN f.requester_id = u.id THEN f.addressee_id ELSE f.requester_id END
@@ -70,7 +85,7 @@ func (r *Repository) Stats(ctx context.Context, userID string) (Stats, error) {
 			CASE WHEN u.announce_birthday THEN COALESCE(u.birthday_day, 0) ELSE 0 END,
 			CASE WHEN u.announce_birthday THEN COALESCE(u.birthday_month, 0) ELSE 0 END,
 			COALESCE(u.birthday_set_at, u.created_at),
-			(SELECT COUNT(*) FROM server_first_messages f WHERE f.user_id = u.id),
+			`+realServersSQL(`SELECT f.server_id FROM server_first_messages f WHERE f.user_id = u.id`)+`,
 			COALESCE((SELECT h.bugs FROM bug_hunters h WHERE h.user_id = u.id), 0),
 			COALESCE((SELECT t.posicao FROM badge_top10 t WHERE t.user_id = u.id), 0),
 			(SELECT COUNT(*) FROM badge_top10) >= $3,
