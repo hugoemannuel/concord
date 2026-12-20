@@ -55,13 +55,15 @@ func TestPrimeiraDB(t *testing.T) {
 		d.exec(`INSERT INTO messages (id, author_id, channel_id, content, system_kind, created_at) VALUES ($1, $2, $3, 'oi', $4, $5)`, id, author, channelID, kind, at)
 		return id
 	}
+	// firsts: quantos servidores têm a pessoa como autora da primeira mensagem
+	// (o que o trigger grava; o que conta no badge é outra regra, abaixo).
 	firsts := func(id string) int64 {
 		t.Helper()
-		s, err := repo.Stats(d.ctx, id)
-		if err != nil {
+		var n int64
+		if err := d.db.QueryRow(d.ctx, `SELECT COUNT(*) FROM server_first_messages WHERE user_id = $1`, id).Scan(&n); err != nil {
 			t.Fatal(err)
 		}
-		return s.FirstMessages
+		return n
 	}
 
 	// Servidor novo: a mensagem do sistema (boas-vindas) não conta; a da Bia,
@@ -114,5 +116,57 @@ func TestPrimeiraDB(t *testing.T) {
 	unlocks, _ := repo.Unlocks(d.ctx, ana)
 	if len(unlocks["primeira"]) == 0 {
 		t.Fatalf("backfill unlocks = %v", unlocks)
+	}
+}
+
+// O badge só conta a primeira mensagem de servidor com 3 contas reais além do
+// dono, e as mesmas pessoas em vários servidores valem um só (farm de
+// 14/12/2026: 10 servidores vazios criados e "estreados" em 3 minutos).
+func TestPrimeiraContaSoServidorDeVerdade(t *testing.T) {
+	d := newTestDB(t)
+	ana := d.realUser()
+	a, b, c := d.realUser(), d.realUser(), d.realUser()
+	repo := BadgeRepository(d.db)
+	t.Cleanup(func() { d.db.Exec(d.ctx, `DELETE FROM server_first_messages WHERE user_id = $1`, ana) })
+	first := func(channelID string) {
+		d.exec(`INSERT INTO messages (id, author_id, channel_id, content) VALUES (gen_random_uuid(), $1, $2, 'oi')`, ana, channelID)
+	}
+	value := func() int64 {
+		t.Helper()
+		s, err := repo.Stats(d.ctx, ana)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return s.FirstMessages
+	}
+
+	for i := 0; i < 5; i++ { // servidores vazios da própria pessoa
+		srv, ch := d.server(ana)
+		d.members(srv, ana)
+		first(ch)
+	}
+	if got := value(); got != 0 {
+		t.Fatalf("servidores vazios contaram %d, want 0", got)
+	}
+
+	turma, ch := d.server(ana)
+	d.members(turma, ana, a, b, c)
+	first(ch)
+	if got := value(); got != 1 {
+		t.Fatalf("servidor com a turma = %d, want 1", got)
+	}
+
+	outro, ch2 := d.server(ana)
+	d.members(outro, ana, a, b, c)
+	first(ch2)
+	if got := value(); got != 1 {
+		t.Fatalf("mesma turma em outro servidor = %d, want 1", got)
+	}
+
+	// Servidor apagado não conta mais (a linha em server_first_messages fica).
+	d.exec(`DELETE FROM servers WHERE id = $1`, turma)
+	d.members(outro, d.realUser())
+	if got := value(); got != 1 {
+		t.Fatalf("depois de apagar um servidor = %d, want 1 (o outro, com a mesma turma)", got)
 	}
 }
