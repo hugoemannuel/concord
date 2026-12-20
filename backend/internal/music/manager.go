@@ -86,7 +86,7 @@ type Manager struct {
 	// Um comando por vez por usuário: não deixa ninguém disparar yt-dlp sem limite.
 	busy map[string]struct{}
 	// onPlayed: quem pediu a música que tocou o bastante (badge DJ, played.go).
-	onPlayed func(userID string)
+	onPlayed func(userID string, listeners []string)
 	// sessions: nil sem deps.Sessions. stopping: o servidor está desligando.
 	sessions *sessionWriter
 	stopping atomic.Bool

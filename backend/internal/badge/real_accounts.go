@@ -11,7 +11,8 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// Conta real (anti-farm do Festeiro, do Amigos e do nível do servidor): não
+// Conta real (anti-farm do Festeiro, do Amigos, do nível do servidor e do
+// "outra conta real ouvindo" do tempo de call, do Barulhento e do DJ): não
 // é bot e confirmou o e-mail, sem prazo de idade da conta. Só elas fazem
 // número no pico da call, contam como amigo e dão XP ao servidor. A função SQL
 // server_level_real (migration 000170) tem a mesma regra; contareal_test.go
@@ -60,15 +61,16 @@ func NewRealAccountCache(src RealAccountSource) *RealAccountCache {
 	return &RealAccountCache{src: src, checked: make(map[string]realEntry)}
 }
 
-// realAccountsIn: as contas reais entre quem pode fazer pico (calls com duas
-// pessoas ouvindo). nil = filtro desligado.
+// realAccountsIn: as contas reais entre quem está ouvindo nas calls com mais
+// de uma pessoa (Festeiro e o "outra conta real ouvindo" do tempo de call).
+// nil = filtro desligado.
 func (s *Service) realAccountsIn(ctx context.Context, snaps []call.CallSnapshot, now time.Time) map[string]bool {
 	if s.real == nil {
 		return nil
 	}
 	var ids []string
 	for _, snap := range snaps {
-		if len(snap.Listeners) >= 2 {
+		if len(snap.Participants) >= 2 {
 			ids = append(ids, snap.Listeners...)
 		}
 	}

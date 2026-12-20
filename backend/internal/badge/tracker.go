@@ -139,9 +139,12 @@ func (t *tracker) isReal(userID string) bool {
 }
 
 // accrueVoice: Coruja, Madrugador e Maratona seguem o XP de voz (sem mute,
-// sem surdo e com mais alguém ouvindo).
+// sem surdo e com outra conta real ouvindo).
 func (t *tracker) accrueVoice(s call.CallSnapshot, elapsed time.Duration, hour int, inSession map[string]bool) {
 	for _, userID := range s.Voice {
+		if !t.heardByReal(s.Listeners, userID) {
+			continue
+		}
 		p := t.get(userID)
 		switch {
 		case hour < 5:
@@ -157,21 +160,22 @@ func (t *tracker) accrueVoice(s call.CallSnapshot, elapsed time.Duration, hour i
 	}
 }
 
-// accrueStream (Streamer): precisa de mais alguém ouvindo (quem transmite
-// pode estar mutado).
+// accrueStream (Streamer): precisa de outra conta real ouvindo (quem
+// transmite pode estar mutado).
 func (t *tracker) accrueStream(s call.CallSnapshot, elapsed time.Duration) {
 	for _, userID := range s.ScreenSharers {
-		if hasOtherListener(s.Listeners, userID) {
+		if t.heardByReal(s.Listeners, userID) {
 			t.get(userID).stream += elapsed
 		}
 	}
 }
 
 // accrueWatch (Espectador): quem assiste à live de outra pessoa e não está
-// surdo. O call já manda cada um uma vez, sem a própria live.
+// surdo, com outra conta real na call ouvindo. O call já manda cada um uma
+// vez, sem a própria live.
 func (t *tracker) accrueWatch(s call.CallSnapshot, elapsed time.Duration) {
 	for _, userID := range s.ScreenWatchers {
-		if contains(s.Listeners, userID) {
+		if contains(s.Listeners, userID) && t.heardByReal(s.Listeners, userID) {
 			t.get(userID).watch += elapsed
 		}
 	}
@@ -182,11 +186,11 @@ func (t *tracker) setCameras(on map[string]bool) {
 	t.cameras = on
 }
 
-// accrueCamera (Câmera ligada): segue o Streamer (mais alguém ouvindo e sem
-// estar AFK).
+// accrueCamera (Câmera ligada): segue o Streamer (outra conta real ouvindo
+// e sem estar AFK).
 func (t *tracker) accrueCamera(s call.CallSnapshot, elapsed time.Duration) {
 	for _, userID := range s.Participants {
-		if t.cameras[userID] && !contains(s.Away, userID) && hasOtherListener(s.Listeners, userID) {
+		if t.cameras[userID] && !contains(s.Away, userID) && t.heardByReal(s.Listeners, userID) {
 			t.get(userID).camera += elapsed
 		}
 	}
@@ -201,9 +205,12 @@ func contains(ids []string, userID string) bool {
 	return false
 }
 
-func hasOtherListener(listeners []string, userID string) bool {
+// heardByReal: alguém além de userID está ouvindo e é conta real (anti-farm,
+// 20/12/2026: um visitante pelo link ou uma conta sem e-mail confirmado não
+// basta). Sem o filtro de contas reais ligado, vale qualquer outro ouvinte.
+func (t *tracker) heardByReal(listeners []string, userID string) bool {
 	for _, id := range listeners {
-		if id != userID {
+		if id != userID && t.isReal(id) {
 			return true
 		}
 	}

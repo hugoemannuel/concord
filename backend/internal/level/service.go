@@ -47,6 +47,9 @@ type Service struct {
 	// bonus: bônus pessoal somado ao evento (nil = ninguém tem; ver
 	// WithPersonalBonus).
 	bonus PersonalBonus
+	// listeners: filtro "outra conta real ouvindo" (nil = qualquer ouvinte;
+	// ver WithRealListeners).
+	listeners *realListeners
 
 	mu sync.Mutex
 	// pending: tempo elegível de cada usuário que ainda não fechou um minuto.
@@ -90,7 +93,7 @@ func (s *Service) Run(ctx context.Context) {
 }
 
 func (s *Service) tick(ctx context.Context, now time.Time) {
-	active := s.voice.ActiveVoiceUsers()
+	active := s.onlyHeardByReal(ctx, s.voice.ActiveVoiceUsers(), now)
 	boosts := callBoosts(active)
 	// O aviso do buff vai antes das gravações: ele é o batimento que mantém o
 	// buff vivo no cliente e não pode atrasar junto com o banco.

@@ -3,7 +3,8 @@ package music
 // Badge DJ: conta a música que tocou de verdade, não a que entrou na fila
 // (uma playlist de 5000 dava o tier máximo). Ela precisa tocar playedAfter
 // sem ser pulada e, nesse momento, alguém além de quem pediu precisa estar
-// ouvindo na call (sem estar surdo), como nos outros badges de call.
+// ouvindo na call (sem estar surdo), como nos outros badges de call. Quem ouviu
+// vai junto: o badge só conta se entre eles há outra conta real.
 
 import "time"
 
@@ -36,33 +37,40 @@ func (p *Player) creditPlayed(it *Item) {
 // Played: a música de userID tocou o bastante na call; conta no DJ se mais
 // alguém está ouvindo.
 func (n *notifier) Played(callID, userID string) {
-	if n.deps.Listeners == nil || !othersListening(n.deps.Listeners(callID), userID) {
+	if n.deps.Listeners == nil {
 		return
 	}
-	(*Manager)(n).reportPlayed(userID)
+	others := otherListeners(n.deps.Listeners(callID), userID)
+	if len(others) == 0 {
+		return
+	}
+	(*Manager)(n).reportPlayed(userID, others)
 }
 
-func othersListening(listeners []string, userID string) bool {
+// otherListeners: os ouvintes, fora quem pediu a música.
+func otherListeners(listeners []string, userID string) []string {
+	var out []string
 	for _, id := range listeners {
 		if id != userID {
-			return true
+			out = append(out, id)
 		}
 	}
-	return false
+	return out
 }
 
-// OnPlayed registra quem quer saber das músicas que tocaram (badge DJ).
-func (m *Manager) OnPlayed(fn func(userID string)) {
+// OnPlayed registra quem quer saber das músicas que tocaram (badge DJ), com
+// quem estava ouvindo além de quem pediu (nunca vazio).
+func (m *Manager) OnPlayed(fn func(userID string, listeners []string)) {
 	m.mu.Lock()
 	m.onPlayed = fn
 	m.mu.Unlock()
 }
 
-func (m *Manager) reportPlayed(userID string) {
+func (m *Manager) reportPlayed(userID string, listeners []string) {
 	m.mu.Lock()
 	fn := m.onPlayed
 	m.mu.Unlock()
 	if fn != nil {
-		fn(userID)
+		fn(userID, listeners)
 	}
 }
