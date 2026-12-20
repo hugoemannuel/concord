@@ -30,7 +30,9 @@ func (a *app) wireEngagement() *badge.Service {
 	// XP multiplicam por cima do buff da call; Run sobe depois dos badges,
 	// com o bônus de Natal ligado)
 	levelRepository := level.LevelRepository(a.db)
-	levelService := level.LevelService(levelRepository, a.hub, a.callAFK).WithEvents(a.wireXPEvents())
+	levelService := level.LevelService(levelRepository, a.hub, a.callAFK).WithEvents(a.wireXPEvents()).
+		// XP de voz só com outra conta real ouvindo (o cache é só do tick do XP).
+		WithRealListeners(a.callAFK, badge.NewRealAccountCache(badge.BadgeRepository(a.db)))
 	levelHandler := level.LevelHandler(levelService)
 	rankingService := level.RankingServiceFor(levelRepository, relationship.NewRepository(a.db))
 	a.rankListeners.Add(rankingService.Forget)

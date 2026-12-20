@@ -2,6 +2,7 @@ package call
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 )
@@ -22,7 +23,9 @@ func soundboardCall(t *testing.T, participants ...*participantState) (*Service, 
 	}
 	svc.calls["c1"] = ac
 	var played []string
-	svc.OnSoundPlayed(func(callID, userID string) { played = append(played, callID+"/"+userID) })
+	svc.OnSoundPlayed(func(callID, userID string, hearers []string) {
+		played = append(played, callID+"/"+userID+">"+strings.Join(hearers, ","))
+	})
 	return svc, &played
 }
 
@@ -32,8 +35,20 @@ func TestSoundPlayedIsReportedWithAudience(t *testing.T) {
 	if err := svc.TriggerSoundboard(context.Background(), "c1", "ana", "snd"); err != nil {
 		t.Fatal(err)
 	}
-	if len(*played) != 1 || (*played)[0] != "c1/ana" {
-		t.Fatalf("played = %v", *played)
+	if len(*played) != 1 || (*played)[0] != "c1/ana>bia" {
+		t.Fatalf("played = %v, want c1/ana>bia (quem ouviu vai junto: o badge confere se é conta real)", *played)
+	}
+}
+
+// Quem ouviu: só os outros que não estão surdos.
+func TestSoundPlayedReportsOnlyWhoHeard(t *testing.T) {
+	svc, played := soundboardCall(t, &participantState{userID: "ana"}, &participantState{userID: "bia"},
+		&participantState{userID: "caio", deafened: true}, &participantState{userID: "duda", serverDeafened: true})
+	if err := svc.TriggerSoundboard(context.Background(), "c1", "ana", "snd"); err != nil {
+		t.Fatal(err)
+	}
+	if len(*played) != 1 || (*played)[0] != "c1/ana>bia" {
+		t.Fatalf("played = %v, want c1/ana>bia", *played)
 	}
 }
 

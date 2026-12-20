@@ -257,3 +257,30 @@ func TestTrackerRestoresWatchTime(t *testing.T) {
 		t.Fatalf("restored watch = %d s, want 42", got)
 	}
 }
+
+// Anti-farm (20/12/2026): o tempo de call só conta com outra conta real
+// ouvindo. Visitante pelo link e conta sem e-mail confirmado não bastam.
+func TestTrackerCallTimeNeedsAnotherRealListener(t *testing.T) {
+	night := time.Date(2026, 10, 25, 2, 0, 0, 0, time.UTC) // Coruja
+	calls := func() call.CallSnapshot {
+		return call.CallSnapshot{
+			CallID: "c1", Participants: []string{"ana", "visitante"}, Listeners: []string{"ana", "visitante"},
+			Voice: []string{"ana"}, ScreenSharers: []string{"ana"}, ScreenWatchers: []string{"ana"},
+		}
+	}
+	tr := newTracker(night, time.UTC)
+	tr.setCameras(map[string]bool{"ana": true})
+	tr.setRealAccounts(map[string]bool{"ana": true}) // o visitante não é conta real
+	runTicks(tr, night, 3, calls())
+	d := tr.drain()["ana"]
+	if d.Night != 0 || d.Stream != 0 || d.Watch != 0 || d.Camera != 0 || d.LongestSession != 0 {
+		t.Fatalf("com só um visitante ouvindo = %+v, want tudo 0", d)
+	}
+
+	tr.setRealAccounts(map[string]bool{"ana": true, "visitante": true}) // agora é conta real
+	runTicks(tr, night.Add(30*time.Second), 3, calls())
+	d = tr.drain()["ana"]
+	if d.Night != 30 || d.Stream != 30 || d.Watch != 30 || d.Camera != 30 {
+		t.Fatalf("com outra conta real ouvindo = %+v, want 30 s em cada", d)
+	}
+}

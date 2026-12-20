@@ -50,8 +50,9 @@ type SoundboardEvent struct {
 // soundboardDeps: de onde vêm os sons e quem quer saber dos tocados.
 type soundboardDeps struct {
 	lookup SoundLookup
-	// onPlayed: som tocado com alguém ouvindo (badge Barulhento).
-	onPlayed []func(callID, userID string)
+	// onPlayed: som tocado com alguém ouvindo (badge Barulhento), com quem
+	// ouviu (o badge confere se tem outra conta real).
+	onPlayed []func(callID, userID string, hearers []string)
 }
 
 func (s *Service) SetSoundLookup(lookup SoundLookup) {
@@ -60,8 +61,9 @@ func (s *Service) SetSoundLookup(lookup SoundLookup) {
 	s.soundboard.lookup = lookup
 }
 
-// OnSoundPlayed registra quem quer saber dos sons tocados para alguém ouvir.
-func (s *Service) OnSoundPlayed(fn func(callID, userID string)) {
+// OnSoundPlayed registra quem quer saber dos sons tocados para alguém ouvir;
+// hearers: quem ouviu, fora quem tocou (nunca vazio).
+func (s *Service) OnSoundPlayed(fn func(callID, userID string, hearers []string)) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.soundboard.onPlayed = append(s.soundboard.onPlayed, fn)
@@ -73,9 +75,9 @@ type soundboardTarget struct {
 	perms     PermissionSource
 	serverID  string
 	channelID string
-	// heard: alguém além de quem tocou está ouvindo (não surdo).
-	heard    bool
-	onPlayed []func(callID, userID string)
+	// hearers: quem, além de quem tocou, está ouvindo (não surdo).
+	hearers  []string
+	onPlayed []func(callID, userID string, hearers []string)
 }
 
 // soundboardCheckLocked confere a chamada e quem toca (s.mu travado) e marca
@@ -98,7 +100,7 @@ func (s *Service) soundboardCheckLocked(callID, userID string, now time.Time) (s
 	p.lastSoundAt = now
 	t := soundboardTarget{
 		lookup: s.soundboard.lookup, perms: s.perms, serverID: *ac.info.ServerID,
-		heard: someoneElseHears(ac, userID), onPlayed: s.soundboard.onPlayed,
+		hearers: othersHearing(ac, userID), onPlayed: s.soundboard.onPlayed,
 	}
 	if ac.info.ChannelID != nil {
 		t.channelID = *ac.info.ChannelID
@@ -118,13 +120,15 @@ func soundboardVoiceCheck(p *participantState, now time.Time) error {
 	return nil
 }
 
-func someoneElseHears(ac *activeCall, userID string) bool {
+// othersHearing: quem está na chamada ouvindo (sem estar surdo), fora userID.
+func othersHearing(ac *activeCall, userID string) []string {
+	var out []string
 	for id, p := range ac.participants {
 		if id != userID && !p.deafened && !p.serverDeafened {
-			return true
+			out = append(out, id)
 		}
 	}
-	return false
+	return out
 }
 
 // soundboardAllowed: USE_SOUNDBOARD no canal da chamada. Quem não é membro (o
@@ -188,9 +192,9 @@ func (s *Service) TriggerSoundboard(ctx context.Context, callID, userID, soundID
 		Sound:  sound,
 		User:   userInfo,
 	}))
-	if t.heard {
+	if len(t.hearers) > 0 {
 		for _, fn := range t.onPlayed {
-			fn(callID, userID)
+			fn(callID, userID, t.hearers)
 		}
 	}
 	return nil
