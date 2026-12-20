@@ -26,7 +26,7 @@ describe('MatchDetail', () => {
     expect(html).toContain('call Jogatina da Toca')
     expect(html).toContain('2 vagas livres')
     expect(html).toContain('Prata pra cima')
-    expect(html).toContain('Cancelar partida')
+    expect(html).toContain('Remover partida')
   })
 
   it('duelo aceito: os dois lados e o placar de confirmados; encerrada sem ações', () => {
@@ -36,6 +36,6 @@ describe('MatchDetail', () => {
     expect(html).toContain('2 de 4 confirmados')
     const ended = render(duelo(false, { status: 'cancelled' }))
     expect(ended).toContain('· encerrada')
-    expect(ended).not.toContain('Cancelar partida')
+    expect(ended).not.toContain('Remover partida')
   })
 })

@@ -13,6 +13,7 @@ function deps(over: Partial<ServerMenuDeps> = {}): ServerMenuDeps {
     openCard: vi.fn(),
     openLevel: vi.fn(),
     openEvents: vi.fn(),
+    openPublishMatch: vi.fn(),
     openNotify: vi.fn(),
     openMemberProfile: vi.fn(),
     askNickname: vi.fn(),
@@ -81,6 +82,8 @@ describe('buildServerMenuActions: age no servidor clicado', () => {
     a.createChannel()
     a.events()
     expect(d.openEvents).toHaveBeenCalledWith('clicado')
+    a.publishMatch()
+    expect(d.openPublishMatch).toHaveBeenCalledWith('clicado')
     expect(d.openInvite).toHaveBeenCalledOnce()
     expect(d.openSettings).toHaveBeenCalledWith(undefined)
     expect(d.openCreateChannel).toHaveBeenCalledWith('text')

@@ -10,6 +10,7 @@ import { canOpenServerSettings, visibleServerSections, type ServerSettingsSectio
 export type ServerMenuItem =
   | 'markRead'
   | 'invite'
+  | 'publishMatch'
   | 'mute'
   | 'notifications'
   | 'hideMuted'
@@ -39,6 +40,8 @@ const SERVER_RULES: Record<ServerMenuItem, (c: ServerMenuContext) => boolean> = 
   markRead: (c) => c.hasServer,
   // Quem tem CREATE_INVITE convida (por padrão, todo membro).
   invite: (c) => c.canInvite,
+  // Salinhas em Jogo: todo membro publica (o backend confere se o servidor participa).
+  publishMatch: (c) => c.hasServer,
   mute: (c) => c.hasServer,
   notifications: (c) => c.hasServer,
   hideMuted: (c) => c.hasServer,
@@ -64,6 +67,7 @@ const SERVER_RULES: Record<ServerMenuItem, (c: ServerMenuContext) => boolean> = 
 /** O arranjo do menu de dentro: uma lista só, nesta ordem. */
 const INSIDE_ITEMS: ServerMenuItem[] = [
   'invite',
+  'publishMatch',
   // Os mesmos do botão direito na área de canais, para quem usa só o teclado.
   'createChannel',
   'createCategory',
@@ -86,7 +90,7 @@ const INSIDE_ITEMS: ServerMenuItem[] = [
  */
 const RAIL_GROUPS: ServerMenuItem[][] = [
   ['markRead'],
-  ['invite'],
+  ['invite', 'publishMatch'],
   ['mute', 'notifications', 'hideMuted'],
   ['settings', 'level', 'profile', 'nickname', 'memberProfile'],
   ['createChannel', 'createCategory', 'events'],

@@ -1,4 +1,5 @@
 import {
+  GamepadIcon,
   CalendarIcon,
   CheckIcon,
   CircleSlashIcon,
@@ -26,6 +27,7 @@ const SMALL = 'h-3.5 w-3.5'
 export const SERVER_MENU_LOOK: Record<ServerMenuItem, ServerMenuLook> = {
   markRead: { label: 'Marcar como lido', icon: <CheckIcon className={SMALL} /> },
   invite: { label: 'Convidar pessoas', icon: <UserPlusIcon className="h-4 w-4" />, tone: 'brand' },
+  publishMatch: { label: 'Publicar partida', icon: <GamepadIcon className={SMALL} /> },
   mute: { label: 'Silenciar servidor', icon: <CircleSlashIcon className={SMALL} /> },
   notifications: { label: 'Notificações do servidor' },
   hideMuted: { label: 'Ocultar canais silenciados' },

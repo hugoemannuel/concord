@@ -6,8 +6,9 @@ import { useServerStore } from '../../servers/store/serverStore'
 import { FriendsActivity } from '../../activity/components/FriendsActivity'
 import { friendsInVoice } from '../lib/onlineFriends'
 import ActiveVoiceFriendCard from './ActiveVoiceFriendCard'
+import HomeMatchesSection from '../../salinhasEmJogo/components/HomeMatchesSection'
 
-/** Coluna "Ativo agora": amigos em canais de voz que o app conhece; clicar entra na call. */
+/** Coluna da direita da Home: Salinhas em Jogo no topo e "Ativo agora": amigos em canais de voz que o app conhece; clicar entra na call. */
 export default function ActiveNow({ friends }: { friends: PublicUser[] }): React.JSX.Element {
   const serverCalls = useCallStore((s) => s.serverCalls)
   const servers = useServerStore((s) => s.servers)
@@ -15,7 +16,8 @@ export default function ActiveNow({ friends }: { friends: PublicUser[] }): React
   const inVoice = useMemo(() => friendsInVoice(friends, serverCalls), [serverCalls, friends])
 
   return (
-    <aside className="hidden w-[360px] shrink-0 border-l border-subtle px-4 py-4 xl:block">
+    <aside className="hidden w-[360px] shrink-0 overflow-y-auto overscroll-contain border-l border-subtle px-4 py-4 xl:block">
+      <HomeMatchesSection />
       <FriendsActivity friends={friends} />
       <h2 className="text-ds-lg font-bold text-strong">Ativo agora</h2>
       {inVoice.length === 0 ? (

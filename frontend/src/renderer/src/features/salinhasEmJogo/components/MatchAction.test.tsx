@@ -17,7 +17,8 @@ describe('MatchAction', () => {
   it('vaga livre: Aceitar vaga; duelo: Pegar um lugar e Aceitar desafio', () => {
     expect(render(vagas(), { userId: 'bia', serverIds: [] })).toContain('Aceitar vaga')
     expect(render(duelo(), { userId: 'caio', serverIds: ['toca'] })).toContain('Pegar um lugar')
-    expect(render(duelo(), { userId: 'bia', serverIds: ['cla'] })).toContain('Aceitar desafio')
+    expect(render(duelo(), { userId: 'bia', serverIds: ['cla'], manages: ['cla'] })).toContain('Aceitar desafio')
+    expect(render(duelo(), { userId: 'lia', serverIds: ['cla'] })).toContain('Quem gerencia o seu servidor aceita')
   })
 
   it('quem já está vê "Você está nessa" e Entrar na call', () => {

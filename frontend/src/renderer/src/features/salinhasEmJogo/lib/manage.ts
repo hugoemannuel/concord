@@ -12,9 +12,9 @@ export function manageKind(match: MatchView, me: string | null): ManageKind | nu
 
 export const MANAGE_TEXT: Record<ManageKind, { label: string; title: string; body: string }> = {
   cancel: {
-    label: 'Cancelar partida',
-    title: 'Cancelar a partida?',
-    body: 'Quem confirmou presença perde o acesso à call e recebe um aviso do Salinha Bot.'
+    label: 'Remover partida',
+    title: 'Remover a partida?',
+    body: 'Quem pegou lugar perde o acesso à call e recebe um aviso do Salinha Bot.'
   },
   undo: {
     label: 'Desfazer aceite',
@@ -22,8 +22,8 @@ export const MANAGE_TEXT: Record<ManageKind, { label: string; title: string; bod
     body: 'Os lugares do seu servidor são liberados e o desafio volta a ficar aberto.'
   },
   release: {
-    label: 'Sair da partida',
-    title: 'Sair da partida?',
+    label: 'Sair do time',
+    title: 'Sair do time?',
     body: 'Seu lugar fica livre para outra pessoa e o seu link para a call deixa de valer.'
   }
 }
