@@ -68,55 +68,28 @@ func (r *Repository) DeleteOverwrite(ctx context.Context, channelID, targetType,
 	return err
 }
 
-// FindByID lê o canal. Num tópico, o modo lento, o prazo das mensagens e a
-// visualização única são os do canal pai.
-func (r *Repository) FindByID(ctx context.Context, id string) (*Channel, error) {
-	ch := &Channel{}
-	err := r.db.QueryRow(
-		ctx,
-		`
-		SELECT
-			c.id,
-			c.server_id,
-			c.name,
-			c.type,
-			c.position,
-			c.parent_id,
-			c.is_system,
-			c.system_kind,
-			c.managed,
-			COALESCE(p.slowmode_seconds, c.slowmode_seconds),
-			COALESCE(p.disappearing_seconds, c.disappearing_seconds),
-			COALESCE(p.allow_view_once, c.allow_view_once),
-			c.created_by,
-			c.created_at,
-			c.updated_at
-		FROM channels c
-		LEFT JOIN channels p ON p.id = c.parent_id
-		WHERE c.id = $1
-		`,
-		id,
-	).Scan(
-		&ch.ID,
-		&ch.ServerID,
-		&ch.Name,
-		&ch.Type,
-		&ch.Position,
-		&ch.ParentID,
-		&ch.IsSystem,
-		&ch.SystemKind,
-		&ch.Managed,
-		&ch.SlowmodeSeconds,
-		&ch.DisappearingSeconds,
-		&ch.AllowViewOnce,
-		&ch.CreatedBy,
-		&ch.CreatedAt,
-		&ch.UpdatedAt,
+// channelSelect lê um canal nas colunas de scanChannel, na ordem dele. Num tópico,
+// o modo lento, o prazo das mensagens e a visualização única são os do canal pai.
+const channelSelect = `SELECT c.id, c.server_id, c.name, c.type, c.position, c.parent_id, c.is_system, c.system_kind, c.managed,
+	COALESCE(p.slowmode_seconds, c.slowmode_seconds), COALESCE(p.disappearing_seconds, c.disappearing_seconds),
+	COALESCE(p.allow_view_once, c.allow_view_once), c.created_by, c.created_at, c.updated_at
+	FROM channels c LEFT JOIN channels p ON p.id = c.parent_id`
+
+func scanChannel(row pgx.Row) (Channel, error) {
+	var ch Channel
+	err := row.Scan(
+		&ch.ID, &ch.ServerID, &ch.Name, &ch.Type, &ch.Position, &ch.ParentID, &ch.IsSystem, &ch.SystemKind, &ch.Managed,
+		&ch.SlowmodeSeconds, &ch.DisappearingSeconds, &ch.AllowViewOnce, &ch.CreatedBy, &ch.CreatedAt, &ch.UpdatedAt,
 	)
+	return ch, err
+}
+
+func (r *Repository) FindByID(ctx context.Context, id string) (*Channel, error) {
+	ch, err := scanChannel(r.db.QueryRow(ctx, channelSelect+` WHERE c.id = $1`, id))
 	if err != nil {
 		return nil, err
 	}
-	return ch, nil
+	return &ch, nil
 }
 
 // FindSystemByKind: canal de sistema do servidor pelo tipo ("maestro" ou "notices").
@@ -212,64 +185,11 @@ func (r *Repository) Delete(ctx context.Context, id string) error {
 
 // ListByServerID: os canais do servidor na ordem da lista (tópico não é canal da lista).
 func (r *Repository) ListByServerID(ctx context.Context, serverID string) ([]Channel, error) {
-	rows, err := r.db.Query(
-		ctx,
-		`
-		SELECT
-			id,
-			server_id,
-			name,
-			type,
-			position,
-			is_system,
-			system_kind,
-			managed,
-			slowmode_seconds,
-			disappearing_seconds,
-			allow_view_once,
-			created_by,
-			created_at,
-			updated_at
-		FROM channels
-		WHERE server_id = $1 AND parent_id IS NULL
-		ORDER BY position, created_at, name
-		`,
-		serverID,
-	)
+	rows, err := r.db.Query(ctx, channelSelect+` WHERE c.server_id = $1 AND c.parent_id IS NULL ORDER BY c.position, c.created_at, c.name`, serverID)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-
-	var channels []Channel
-	for rows.Next() {
-		var ch Channel
-		if err := rows.Scan(
-			&ch.ID,
-			&ch.ServerID,
-			&ch.Name,
-			&ch.Type,
-			&ch.Position,
-			&ch.IsSystem,
-			&ch.SystemKind,
-			&ch.Managed,
-			&ch.SlowmodeSeconds,
-			&ch.DisappearingSeconds,
-			&ch.AllowViewOnce,
-			&ch.CreatedBy,
-			&ch.CreatedAt,
-			&ch.UpdatedAt,
-		); err != nil {
-			return nil, err
-		}
-		channels = append(channels, ch)
-	}
-
-	if channels == nil {
-		channels = []Channel{}
-	}
-
-	return channels, nil
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (Channel, error) { return scanChannel(row) })
 }
 
 // Reorder grava a nova ordem dos canais de um tipo do servidor numa transação:
