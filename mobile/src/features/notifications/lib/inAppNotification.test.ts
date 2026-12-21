@@ -95,6 +95,10 @@ describe('inAppNotificationFor (aviso com o app aberto, como o Discord)', () => 
       })
     })
 
+    it('fica no servidor: não usa o apelido que dei a um amigo', () => {
+      expect(inAppNotificationFor({ message: inTopic, server_id: 's1' }, me, null, [], topic, { u1: 'Prima' })?.title).toBe('Ana em Raid')
+    })
+
     it('com o tópico aberto, ou depois de sair dele, não avisa', () => {
       expect(inAppNotificationFor({ message: inTopic }, me, { kind: 'channel', id: 't1' }, [], topic)).toBeNull()
       expect(inAppNotificationFor({ message: inTopic }, me, null, [], { ...topic, joined: false })).toBeNull()

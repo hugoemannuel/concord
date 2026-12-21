@@ -89,3 +89,14 @@ func TestPushDeMencaoNoServidorNaoUsaApelidoDeAmigo(t *testing.T) {
 		t.Fatalf("título = %q, consultas de apelido = %d", m.Title, *calls)
 	}
 }
+
+// Tópico e post ficam no servidor: nunca o apelido de amigo.
+func TestPushDeTopicoNaoUsaApelidoDeAmigo(t *testing.T) {
+	r := newRig()
+	calls := r.buildWithNicknames(fakeNicknames{given: map[string]map[string]string{"u-ana": {"u-bia": "Prima"}}})
+	r.n.OnMessage(topicEvent())
+	expectTokens(t, r, "tok-bia")
+	if m := r.sender.sent[0]; m.Title != "Ana em geral" || *calls != 0 {
+		t.Fatalf("título = %q, consultas de apelido = %d", m.Title, *calls)
+	}
+}

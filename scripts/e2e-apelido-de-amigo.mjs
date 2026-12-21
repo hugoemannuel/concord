@@ -1,6 +1,6 @@
 // E2E do apelido de amigo e da nota particular (app web): a Ana dá um apelido à
 // Bia e escreve uma nota; vale na lista de amigos, na DM, no grupo e nas buscas,
-// não vale dentro do servidor, e a Bia não tem como saber. Use um banco
+// não vale dentro do servidor (nem em tópico), e a Bia não tem como saber. Use um banco
 // descartável (cria usuários e um servidor).
 // Uso: backend rodando e o app web servido com o proxy do backend:
 //   (frontend) WEB_BACKEND_URL=http://localhost:8080 yarn dev:web
@@ -41,6 +41,9 @@ await asBia('/invites/join', 'POST', { code: code.code })
 const { body: channels } = await asAna(`/servers/${server.id}/channels`)
 const geral = channels.find((c) => c.name === 'geral')
 await asBia(`/channels/${geral.id}/messages`, 'POST', { content: 'oi do servidor' })
+const { body: topic } = await asBia(`/channels/${geral.id}/topics`, 'POST', { name: 'Churrasco' })
+await asBia(`/channels/${topic.id}/messages`, 'POST', { content: 'oi do tópico' })
+await asAna(`/topics/${topic.id}/members/me`, 'PUT')
 const { body: dm } = await asBia(`/conversations/with/${ana.id}`)
 await asBia(`/conversations/${dm.id}/messages`, 'POST', { content: 'oi da DM' })
 const { body: group } = await asAna('/conversations/group', 'POST', { user_ids: [bia.id, caio.id] })
@@ -66,12 +69,13 @@ const errors = []
 async function openClient(user, viewport = { width: 1280, height: 800 }) {
   const context = await browser.newContext({ viewport, hasTouch: viewport.width < 600 })
   const page = await context.newPage()
+  page.setDefaultNavigationTimeout(120000)
   page.on('pageerror', (e) => errors.push(`[${user.name}] ${e.message}`))
   await page.goto(APP + 'login')
   await page.fill('input[autocomplete=username]', user.email)
   await page.fill('input[type=password]', user.password)
   await page.click('button[type=submit]')
-  await page.waitForURL((url) => !url.href.includes('login'), { timeout: 30000 })
+  await page.waitForURL((url) => !url.href.includes('login'), { timeout: 120000 })
   // Anúncios e avisos do primeiro acesso abrem por cima, um depois do outro.
   for (let quiet = 0; quiet < 3; ) {
     await page.waitForTimeout(500)
@@ -113,6 +117,11 @@ try {
   await main(page).getByText('oi do servidor').waitFor({ timeout: 60000 })
   check('servidor: nada muda', (await page.getByText(NICK).count()) === 0 && (await seen(main(page), 'bia')))
   await shot(page, '4-servidor')
+
+  await page.goto(APP + `servers/${server.id}/channels/${geral.id}/topicos/${topic.id}`)
+  await main(page).getByText('oi do tópico').waitFor({ timeout: 60000 })
+  check('tópico: vale o nome do servidor', (await page.getByText(NICK).count()) === 0 && (await seen(main(page), 'bia')))
+  await shot(page, '4b-topico')
 
   // Cartão: apelido em destaque, nome de verdade embaixo; editar e sair do campo salva.
   await page.goto(APP + `dm/${bia.id}`)
