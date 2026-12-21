@@ -140,3 +140,4 @@ O que fica mais fácil, o que fica mais difícil, o que precisa ser feito depois
 - [0112. Guardar o estilo da cor e o ícone no próprio cargo, com a cor antiga como primeira cor](0112-cor-em-degrade-e-icone-do-cargo.md)
 - [0113. Guardar a super reação na própria linha da reação e animar só pelo evento ao vivo](0113-super-reacoes.md)
 - [0114. Link próprio e convites com validade num domínio próprio, com o nome buscado sem hífen](0114-link-proprio-e-convites-com-validade.md)
+- [0120. Estatísticas do servidor em agregados fechados uma vez por dia, com piso de 5 pessoas](0120-estatisticas-do-servidor.md)
