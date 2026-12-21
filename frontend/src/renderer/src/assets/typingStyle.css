@@ -1,0 +1,209 @@
+/* "Fulano está digitando…": o texto e os desenhos do digitando personalizado
+   (features/typingStyle). Só transform e opacity, que não custam layout; com
+   "reduzir movimento" tudo fica parado. */
+
+.typing-art {
+  display: inline-flex;
+  height: 16px;
+  min-width: 18px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: var(--interactive-normal);
+}
+
+.typing-art svg {
+  overflow: visible;
+}
+
+.typing-art svg * {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.typing-dot,
+.typing-bar {
+  width: 4px;
+  height: 4px;
+  border-radius: 9999px;
+  background: currentColor;
+}
+
+.typing-bar {
+  width: 3px;
+  height: 12px;
+  transform: scaleY(0.4);
+  transform-origin: bottom;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .typing-art .typing-anim {
+    animation: 1.2s ease-in-out calc(var(--i, 0) * 0.15s) infinite both;
+  }
+
+  .typing-art-pontinhos .typing-anim {
+    animation-name: typing-dot;
+  }
+
+  .typing-art-onda .typing-anim {
+    animation-name: typing-wave;
+    animation-duration: 1s;
+    animation-delay: calc(var(--i) * 0.1s);
+  }
+
+  .typing-art-equalizador .typing-anim {
+    animation-name: typing-level;
+    animation-duration: 0.9s;
+    animation-delay: calc(var(--i) * -0.27s);
+  }
+
+  .typing-art-teclado .typing-anim {
+    animation-name: typing-key;
+    animation-duration: 0.9s;
+    animation-delay: calc(var(--i) * 0.22s);
+  }
+
+  .typing-art-lapis .typing-anim {
+    animation-name: typing-scribble;
+    animation-duration: 0.9s;
+  }
+
+  .typing-art-foguete .typing-anim {
+    animation-name: typing-hover;
+  }
+
+  .typing-art-foguete .typing-flame {
+    animation-name: typing-flame;
+    animation-duration: 0.35s;
+  }
+
+  .typing-art-cafe .typing-anim {
+    animation-name: typing-steam;
+    animation-duration: 1.8s;
+    animation-delay: calc(var(--i) * 0.4s);
+  }
+
+  .typing-art-coracao .typing-anim {
+    animation-name: typing-beat;
+    animation-duration: 1.1s;
+  }
+
+  .typing-art-estrelas .typing-anim {
+    animation-name: typing-twinkle;
+    animation-delay: calc(var(--i) * 0.4s);
+  }
+}
+
+@keyframes typing-dot {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.45;
+  }
+  30% {
+    transform: translateY(-3px);
+    opacity: 1;
+  }
+}
+
+@keyframes typing-wave {
+  0%,
+  100% {
+    transform: translateY(3px);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes typing-level {
+  0%,
+  100% {
+    transform: scaleY(0.25);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes typing-key {
+  0%,
+  50%,
+  100% {
+    opacity: 1;
+  }
+  25% {
+    opacity: 0.15;
+  }
+}
+
+@keyframes typing-scribble {
+  0%,
+  100% {
+    transform: translateX(-2px) rotate(-6deg);
+  }
+  50% {
+    transform: translateX(2px) rotate(6deg);
+  }
+}
+
+@keyframes typing-hover {
+  0%,
+  100% {
+    transform: translate(-1px, 1px);
+  }
+  50% {
+    transform: translate(1px, -1px);
+  }
+}
+
+@keyframes typing-flame {
+  0%,
+  100% {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.4;
+    transform: scale(0.7);
+  }
+}
+
+@keyframes typing-steam {
+  0% {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+  50% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes typing-beat {
+  0%,
+  40%,
+  100% {
+    transform: scale(0.85);
+  }
+  20% {
+    transform: scale(1.1);
+  }
+}
+
+@keyframes typing-twinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.7);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}

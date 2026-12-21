@@ -2,13 +2,15 @@ import { useShallow } from 'zustand/react/shallow'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useTypingStore } from '../store/typingStore'
 import { useServerNicknames } from '../../servers/hooks/useServerNames'
-import { typersIn, typingSegments } from '../lib/typing'
+import { soloTypingStyle, typersIn } from '../lib/typing'
+import TypingLine from '../../typingStyle/components/TypingLine'
 import { serverDisplayName } from '../../servers/lib/serverNames'
 
 /**
  * Linha "Fulano está digitando…" embaixo do campo. A altura fica reservada
  * mesmo vazia, para o chat não pular quando ela aparece. Num canal de
- * servidor (serverId), quem tem apelido aparece pelo apelido.
+ * servidor (serverId), quem tem apelido aparece pelo apelido. Uma pessoa só
+ * aparece com a animação e a frase que escolheu (docs/adr/0118).
  */
 function TypingIndicator({
   room,
@@ -28,33 +30,14 @@ function TypingIndicator({
       )
     )
   )
-  const segments = typingSegments(names)
+  const style = useTypingStore(useShallow((s) => soloTypingStyle(typersIn(s.byRoom, room, meId))))
 
   return (
     <div
       aria-live="polite"
       className="flex h-6 min-w-0 items-center gap-1.5 px-1 text-ds-sm text-muted"
     >
-      {segments.length > 0 && (
-        <>
-          <span aria-hidden className="typing-dots flex shrink-0 items-center gap-0.5">
-            <span />
-            <span />
-            <span />
-          </span>
-          <span className="truncate">
-            {segments.map((s, i) =>
-              s.bold ? (
-                <strong key={i} className="font-semibold text-normal">
-                  {s.text}
-                </strong>
-              ) : (
-                <span key={i}>{s.text}</span>
-              )
-            )}
-          </span>
-        </>
-      )}
+      <TypingLine names={names} style={style} />
     </div>
   )
 }

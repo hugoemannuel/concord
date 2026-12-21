@@ -145,6 +145,9 @@ function ProfileEvidence({
         <span className="text-muted">@{profile.username}</span>
       </div>
       {statusText && <p className="break-words text-ds-xs text-muted">Nota: {statusText}</p>}
+      {profile.typing_text && (
+        <p className="break-words text-ds-xs text-muted">Quando digita: {profile.typing_text}</p>
+      )}
       {bio && <p className="break-words text-ds-sm text-normal">{bio}</p>}
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <SensitiveImage url={avatar} label="Avatar denunciado" sensitive={sensitive} />
