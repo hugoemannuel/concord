@@ -16,6 +16,8 @@ export type MessageMenuAction =
   | 'favorite'
   | 'unfavorite'
   | 'copy'
+  | 'create-topic'
+  | 'open-topic'
   | 'delete'
   | 'report'
 
@@ -49,6 +51,12 @@ export function canReportMessage(message: Message, meId: string | undefined): bo
   return !message.author?.is_bot && !message.author_id.startsWith('bot-')
 }
 
+/** A mensagem que já abriu um tópico leva até ele; as outras (menos as de sistema) podem abrir um. */
+function topicItem(message: Message, ctx: MessageMenuContext): MaybeItem {
+  if (message.topic) return { action: 'open-topic', label: 'Abrir tópico' }
+  return ctx.permissions.canCreateTopic && !message.system_kind && { action: 'create-topic', label: 'Criar tópico' }
+}
+
 type MaybeItem = MessageMenuItem | false
 
 /** Reagir, editar e responder; fixar, favoritar e copiar; excluir e denunciar por último, em vermelho. Grupo vazio some. */
@@ -60,7 +68,8 @@ export function messageMenuGroups(message: Message, ctx: MessageMenuContext): Me
     [
       ctx.permissions.canReact && { action: 'react', label: 'Adicionar reação' },
       canEditMessage(message, ctx.meId) && { action: 'edit', label: 'Editar mensagem' },
-      { action: 'reply', label: 'Responder' }
+      { action: 'reply', label: 'Responder' },
+      topicItem(message, ctx)
     ],
     [ctx.permissions.canPin && pin, favorite, Boolean(message.content.trim()) && { action: 'copy', label: 'Copiar texto' }],
     [

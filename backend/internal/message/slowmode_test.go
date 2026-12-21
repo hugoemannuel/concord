@@ -229,3 +229,33 @@ func TestSlowmodeRunMarcaAVezEDevolveSeOEnvioFalhar(t *testing.T) {
 		t.Fatalf("sem vez: err = %v, send chamado = %v", err, called)
 	}
 }
+
+// paiDe: o canal pai de cada tópico.
+type paiDe map[string]string
+
+func (p paiDe) ParentChannel(_ context.Context, id string) string {
+	if parent, ok := p[id]; ok {
+		return parent
+	}
+	return id
+}
+
+func TestSlowmodeNoTopicoSegueOPaiEValeAEdicao(t *testing.T) {
+	clock := &fakeClock{now: time.Unix(1000, 0)}
+	s := newTestSlowmode(clock)
+	s.SetParents(paiDe{"topico": "lento"})
+	ctx := context.Background()
+	if err := takeErr(s.Take(ctx, "topico", "ana")); err != nil {
+		t.Fatalf("primeira: %v", err)
+	}
+	if got := retryAfter(t, takeErr(s.Take(ctx, "topico", "ana"))); got != 30*time.Second {
+		t.Fatalf("retry = %s, quero o do pai", got)
+	}
+	if err := takeErr(s.Take(ctx, "lento", "ana")); err != nil {
+		t.Fatalf("a vez é por tópico, não gasta a do canal: %v", err)
+	}
+	s.SetSeconds("lento", 0) // editaram o canal
+	if err := takeErr(s.Take(ctx, "topico", "ana")); err != nil {
+		t.Fatalf("desligado no pai vale no tópico: %v", err)
+	}
+}

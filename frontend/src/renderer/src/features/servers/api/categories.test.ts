@@ -12,7 +12,7 @@ describe('API de categorias', () => {
     await updateCategory('s', 'c', 'Voz')
     await deleteCategory('s', 'c')
     expect(request.mock.calls).toEqual([
-      ['/servers/s/categories'],
+      ['/servers/s/categories?include=forum'],
       ['/servers/s/categories', { method: 'POST', body: '{"name":"Jogos"}' }],
       ['/servers/s/categories/c', { method: 'PUT', body: '{"name":"Voz"}' }],
       ['/servers/s/categories/c', { method: 'DELETE' }]
@@ -40,7 +40,7 @@ describe('API de categorias', () => {
   })
   it('grava a organização inteira numa rota só, com a revisão lida', async () => {
     await saveCategoryLayout('s', { categories: ['c'], channels: [{ channel_id: 'ch', category_id: 'c', position: 0 }] }, 'r1')
-    expect(request).toHaveBeenCalledWith('/servers/s/categories/layout', {
+    expect(request).toHaveBeenCalledWith('/servers/s/categories/layout?include=forum', {
       method: 'PUT',
       body: '{"categories":["c"],"channels":[{"channel_id":"ch","category_id":"c","position":0}],"revision":"r1"}'
     })

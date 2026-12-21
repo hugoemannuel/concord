@@ -85,6 +85,10 @@ describe('channelPermissionsCopy', () => {
     })
   })
 
+  it('fórum: título sem # e as permissões de fórum', () => {
+    expect(channelPermissionsCopy({ type: 'forum', name: 'ideias' })).toMatchObject({ kind: 'forum', title: 'Permissões de ideias' })
+  })
+
   it('voz: título sem # e "ver e entrar neste canal"', () => {
     const copy = channelPermissionsCopy({ type: 'voice', name: 'resenha' })
     expect(copy.kind).toBe('voice')

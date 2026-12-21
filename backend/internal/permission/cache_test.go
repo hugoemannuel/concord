@@ -60,16 +60,19 @@ func (s *countingStore) LoadSnapshot(_ context.Context, serverID string) (*Snaps
 	return snap, nil
 }
 
-func (s *countingStore) ChannelServerID(_ context.Context, channelID string) (string, error) {
+func (s *countingStore) ChannelRef(_ context.Context, channelID string) (ChannelRef, error) {
 	s.channelQs.Add(1)
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for id, snap := range s.snaps {
 		if _, ok := snap.Channels[channelID]; ok {
-			return id, nil
+			return ChannelRef{ServerID: id}, nil
+		}
+		if ref, ok := snap.Topic(channelID); ok {
+			return ref, nil
 		}
 	}
-	return "", ErrChannelNotFound
+	return ChannelRef{}, ErrChannelNotFound
 }
 
 func serverWithMember(member string) *Snapshot {

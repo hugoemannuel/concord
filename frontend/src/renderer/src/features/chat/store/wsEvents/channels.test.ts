@@ -4,7 +4,10 @@ import type { ChatWsContext } from './context'
 
 const servers = vi.hoisted(() => ({ fetchChannels: vi.fn(), receiveChannelOrder: vi.fn() }))
 const names = vi.hoisted(() => ({ invalidate: vi.fn() }))
-const nav = vi.hoisted(() => ({ navigate: vi.fn() }))
+const nav = vi.hoisted(() => ({
+  navigate: vi.fn(),
+  state: { location: { pathname: '/friends' } }
+}))
 vi.mock('../../../servers/store/serverStore', () => ({
   useServerStore: { getState: () => servers }
 }))
@@ -13,6 +16,8 @@ vi.mock('../../../servers/store/channelNameStore', () => ({
 }))
 vi.mock('../../../../app/router', () => ({ router: nav }))
 
+const { useTopicStore } = await import('../../../topics/store/topicStore')
+const { topicFixture } = await import('../../../topics/lib/topicFixture')
 const { CHANNEL_HANDLERS, channelReorderOf, withoutChannelRoom } = await import('./channels')
 
 function fakeCtx(initial: Partial<ChatState>): { ctx: ChatWsContext; state: () => ChatState } {
@@ -41,7 +46,11 @@ function fakeCtx(initial: Partial<ChatState>): { ctx: ChatWsContext; state: () =
 const send = (type: string, payload: Record<string, unknown>, ctx: ChatWsContext): void =>
   CHANNEL_HANDLERS[type](payload, ctx, { type, payload })
 
-beforeEach(() => vi.clearAllMocks())
+beforeEach(() => {
+  vi.clearAllMocks()
+  nav.state.location.pathname = '/friends'
+  useTopicStore.getState().reset()
+})
 
 describe('channelReorderOf', () => {
   it('aceita a ordem de canais de texto ou voz', () => {
@@ -51,7 +60,7 @@ describe('channelReorderOf', () => {
 
   it.each([
     ['sem servidor', { type: 'text', channel_ids: [] }],
-    ['tipo desconhecido', { server_id: 's1', type: 'forum', channel_ids: [] }],
+    ['tipo desconhecido', { server_id: 's1', type: 'topic', channel_ids: [] }],
     ['sem lista', { server_id: 's1', type: 'text' }]
   ])('recusa evento incompleto (%s)', (_, payload) => {
     expect(channelReorderOf(payload)).toBeNull()
@@ -67,7 +76,7 @@ describe('eventos de canal', () => {
     expect(servers.receiveChannelOrder).toHaveBeenCalledTimes(1)
   })
 
-  it.each(['channel:create', 'channel:update'])('%s relê os canais do servidor', (type) => {
+  it.each(['channel:create', 'channel:update', 'forum:channel:create', 'forum:channel:update'])('%s relê os canais do servidor', (type) => {
     const { ctx, state } = fakeCtx({})
     send(type, { server_id: 's1' }, ctx)
     expect(names.invalidate).toHaveBeenCalledWith('s1')
@@ -78,6 +87,7 @@ describe('eventos de canal', () => {
   })
 
   it('channel:delete do canal aberto: limpa a sala, sai dela e volta ao servidor', () => {
+    nav.state.location.pathname = '/servers/s1/channels/c1'
     const { ctx, state } = fakeCtx({
       activeRoom: 'channel:c1',
       messagesByRoom: { 'channel:c1': [], 'channel:c2': [] },
@@ -94,7 +104,24 @@ describe('eventos de canal', () => {
     expect(nav.navigate).toHaveBeenCalledWith('/servers/s1')
   })
 
+  it('channel:delete leva os tópicos dele, mesmo com um aberto em tela cheia', () => {
+    nav.state.location.pathname = '/servers/s1/channels/c1/topicos/t1'
+    useTopicStore.getState().receive(topicFixture(), topicFixture({ id: 't2', parent_id: 'c2' }))
+    const { ctx } = fakeCtx({ activeRoom: 'channel:t1' })
+    send('channel:delete', { server_id: 's1', channel_id: 'c1' }, ctx)
+    expect(ctx.dropRoom).toHaveBeenCalledWith('channel:t1')
+    expect(Object.keys(useTopicStore.getState().byId)).toEqual(['t2'])
+    expect(nav.navigate).toHaveBeenCalledWith('/servers/s1')
+  })
+
+  it('channel:delete com a pessoa fora do canal (sem sala nenhuma aberta) não a tira dali', () => {
+    const { ctx } = fakeCtx({ activeRoom: null })
+    send('channel:delete', { server_id: 's1', channel_id: 'c1' }, ctx)
+    expect(nav.navigate).not.toHaveBeenCalled()
+  })
+
   it('channel:delete de outro canal não tira a pessoa de onde está', () => {
+    nav.state.location.pathname = '/servers/s1/channels/c2'
     const { ctx, state } = fakeCtx({ activeRoom: 'channel:c2' })
     send('channel:delete', { server_id: 's1', channel_id: 'c1' }, ctx)
     expect(state().activeRoom).toBe('channel:c2')

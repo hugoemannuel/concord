@@ -83,6 +83,7 @@ const LINE_GLYPHS = [
   'FullscreenExitIcon',
   'FullscreenIcon',
   'HashIcon',
+  'ListIcon',
   'MinusIcon',
   'PaperclipIcon',
   'PlusIcon',

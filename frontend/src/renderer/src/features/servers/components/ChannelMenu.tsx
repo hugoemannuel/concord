@@ -12,6 +12,7 @@ import {
   DotsIcon,
   LockIcon,
   PencilIcon,
+  SlidersIcon,
   StarIcon,
   TrashIcon,
   UserPlusIcon
@@ -20,6 +21,7 @@ import { errorText } from '../lib/channelSidebar'
 import { channelMenuItems, type ChannelMenuItem } from '../lib/sidebarMenus'
 import { Perm } from '../lib/permissions'
 import type { ServerAccess } from '../lib/serverAccess'
+import { useForumSettingsStore } from '../../forum/store/forumSettingsStore'
 import SidebarMenuItem, { type SidebarMenuTone } from './SidebarMenuItem'
 
 /** `onHover`: só aparece com o mouse em cima (fica no lugar da contagem). */
@@ -64,6 +66,7 @@ const LOOK: Record<
     icon: <StarIcon className={`${ICON} text-warning`} />
   },
   edit: { label: 'Editar canal', icon: <PencilIcon className={ICON} /> },
+  'forum-settings': { label: 'Ajustes do fórum', icon: <SlidersIcon className={ICON} /> },
   permissions: { label: 'Permissões', icon: <LockIcon className={ICON} /> },
   delete: { label: 'Deletar canal', icon: <TrashIcon className={ICON} />, tone: 'danger' }
 }
@@ -103,6 +106,7 @@ const ChannelMenu = forwardRef<HTMLDivElement, ChannelMenuProps>(function Channe
     'move-down': () => move(index, index + 1),
     'make-primary': () => void makePrimary(serverId, channel),
     edit: () => sidebar.openEdit(channel),
+    'forum-settings': () => useForumSettingsStore.getState().edit(channel.id),
     permissions: () => sidebar.openPermissions(channel),
     delete: () => sidebar.askDelete(channel)
   }
@@ -157,6 +161,7 @@ export function ChannelMenuHost({
   const items = channelMenuItems({
     hasServer: true,
     isText: type === 'text',
+    isForum: type === 'forum',
     isSystem: Boolean(channel.is_system),
     isManaged: Boolean(channel.managed),
     isPrimary: channel.id === primaryId,

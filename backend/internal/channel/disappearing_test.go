@@ -124,6 +124,17 @@ func TestSalvarOMesmoPrazoNaoPosta(t *testing.T) {
 	}
 }
 
+// O fórum não tem chat: o aviso viraria mensagem solta, que o app antigo recebe
+// de um canal que ele nem mostra.
+func TestPrazoDoForumNaoPostaAviso(t *testing.T) {
+	store, notices := newPermStore(), &fakeNotices{}
+	store.channels["geral"].Type = TypeForum
+	noticeRequest(t, store, notices, &permPublisher{}, `{"name":"geral","disappearing_seconds":604800}`)
+	if len(notices.texts) != 0 {
+		t.Fatalf("avisos = %q", notices.texts)
+	}
+}
+
 func TestDesligarOPrazoPostaOAviso(t *testing.T) {
 	store, notices := newPermStore(), &fakeNotices{}
 	week := 604800

@@ -26,7 +26,8 @@ const EMPTY = '—'
 const yesNo = (v: unknown): string => (v ? 'Sim' : 'Não')
 const text = (v: unknown): string => (v === undefined || v === null || v === '' ? EMPTY : String(v))
 
-const CHANNEL_TYPE: Record<string, string> = { text: 'Texto', voice: 'Voz' }
+const CHANNEL_TYPE: Record<string, string> = { text: 'Texto', voice: 'Voz', forum: 'Fórum', topic: 'Tópico' }
+const POST_SORT: Record<string, string> = { activity: 'Atividade recente', created: 'Data de criação' }
 const RECURRENCE: Record<string, string> = {
   none: 'Não repete',
   daily: 'Todo dia',
@@ -105,6 +106,12 @@ const FIELDS: Record<string, { label: string; format: (v: unknown) => string }> 
   slowmode_seconds: { label: 'Modo lento', format: slowmode },
   disappearing_seconds: { label: 'Mensagens temporárias', format: disappearing },
   allow_view_once: { label: 'Visualização única', format: (v) => (v ? 'Ligada' : 'Desligada') },
+  locked: { label: 'Fechado pela moderação', format: yesNo },
+  pinned: { label: 'Fixado no topo', format: yesNo },
+  guidelines: { label: 'Diretrizes', format: text },
+  default_sort: { label: 'Ordem dos posts', format: lookup(POST_SORT) },
+  require_tag: { label: 'Etiqueta obrigatória', format: yesNo },
+  tags: { label: 'Etiquetas', format: text },
   show_in_ranking: { label: 'Nome e ícone no rank global', format: (v) => (v ? 'Visíveis' : 'Ocultos') },
   color: { label: 'Cor', format: color },
   color_style: { label: 'Estilo da cor', format: lookup(COLOR_STYLE) },

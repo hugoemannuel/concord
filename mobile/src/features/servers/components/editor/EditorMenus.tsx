@@ -5,6 +5,7 @@ import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../../shared
 import { ModalSheet } from '../../../../shared/ui/ModalSheet'
 import { useNotifySettingsStore } from '../../../notifications/store/notifySettingsStore'
 import type { Channel, ChannelCategory } from '../../api/channels'
+import { channelTitle } from '../../lib/channelNames'
 import { useChannelEditorStore } from '../../store/channelEditorStore'
 
 type Icon = keyof typeof Ionicons.glyphMap
@@ -28,15 +29,15 @@ export function ChannelMenuSheet({ serverId, channel, canManage, canManageRoles 
   const router = useRouter()
   const editable = canManage && isEditableChannel(channel)
   return (
-    <ModalSheet title={channel.type === 'voice' ? channel.name : `#${channel.name}`} onClose={close}>
+    <ModalSheet title={channelTitle(channel)} onClose={close}>
       <View accessibilityRole="menu" style={styles.list}>
-        {channel.type === 'text' ? (
+        {channel.type !== 'voice' ? (
           <Item
             icon="notifications-outline"
             label="Notificações do canal"
             onPress={() => {
               close()
-              useNotifySettingsStore.getState().openModal({ serverId, channelId: channel.id, name: channel.name })
+              useNotifySettingsStore.getState().openModal({ serverId, channelId: channel.id, name: channel.name, kind: channel.type === 'forum' ? 'forum' : undefined })
             }}
           />
         ) : null}

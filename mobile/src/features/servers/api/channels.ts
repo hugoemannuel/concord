@@ -1,7 +1,7 @@
 import { request } from '../../../shared/api/client'
 import type { ChannelOverwrite, OverwriteTarget } from '../lib/permissions'
 
-export type ChannelType = 'text' | 'voice'
+export type ChannelType = 'text' | 'voice' | 'forum'
 
 export interface Channel {
   id: string
@@ -26,8 +26,12 @@ export interface Channel {
   updated_at: string
 }
 
+// O servidor só manda os canais de fórum a quem pede (os apps antigos não os conhecem). A organização precisa do
+// mesmo parâmetro da lista: a revisão dela muda com ele.
+const WITH_FORUM = '?include=forum'
+
 export function listChannels(serverId: string): Promise<Channel[]> {
-  return request<Channel[]>(`/servers/${serverId}/channels`)
+  return request<Channel[]>(`/servers/${serverId}/channels${WITH_FORUM}`)
 }
 
 export interface ChannelCategory {
@@ -53,7 +57,7 @@ export interface ChannelLayout {
 }
 
 export function getChannelLayout(serverId: string): Promise<ChannelLayout> {
-  return request<ChannelLayout>(`/servers/${serverId}/categories`)
+  return request<ChannelLayout>(`/servers/${serverId}/categories${WITH_FORUM}`)
 }
 
 export interface CreateChannelOptions {

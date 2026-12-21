@@ -34,7 +34,7 @@ export function SearchResultItem({ result, terms, nickname, onOpen }: { result: 
     <Pressable accessibilityRole="button" accessibilityHint="Ir para a mensagem" onPress={onOpen} style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
       {result.channel_name ? (
         <View style={styles.channel}>
-          <Ionicons name="chatbox-outline" size={12} color={colors.textMuted} />
+          <Ionicons name={result.topic_parent_id ? 'chatbubbles-outline' : 'chatbox-outline'} size={12} color={colors.textMuted} />
           <Text style={styles.channelText}>{result.channel_name}</Text>
         </View>
       ) : null}

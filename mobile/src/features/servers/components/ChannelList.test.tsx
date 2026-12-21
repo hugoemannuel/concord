@@ -1,12 +1,16 @@
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import type { Channel } from '../api/channels'
+import { topicFixture } from '../../topics/lib/topicFixture'
+import { useTopicsStore } from '../../topics/store/topicsStore'
 import { ChannelList } from './ChannelList'
 import { useNotifySettingsStore } from '../../notifications/store/notifySettingsStore'
 
+const mockPush = jest.fn()
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }))
 jest.mock('react-native-safe-area-context', () => ({ ...jest.requireActual('react-native-safe-area-context'), useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
 jest.mock('../../events/api/events', () => ({ fetchEvents: jest.fn(() => Promise.resolve([])), fetchGoing: jest.fn(), sendRsvp: jest.fn(), eventBannerUrl: jest.fn() }))
 
-const ch = (id: string, name: string, type: 'text' | 'voice'): Channel => ({
+const ch = (id: string, name: string, type: Channel['type']): Channel => ({
   id,
   server_id: 's',
   name,
@@ -115,6 +119,45 @@ describe('ChannelList', () => {
     expect(onLongPressChannel).toHaveBeenCalledWith(channels[0])
     await fireEvent(screen.getByRole('button', { name: 'Categoria Jogos' }), 'longPress')
     expect(onLongPressCategory).toHaveBeenCalledWith(layout.categories[0])
+  })
+})
+
+describe('ChannelList: tópicos e fóruns', () => {
+  const fresh = (over = {}) => topicFixture({ parent_id: 't1', last_activity_at: new Date().toISOString(), ...over })
+  beforeEach(() => {
+    mockPush.mockClear()
+    useTopicsStore.getState().reset()
+    useNotifySettingsStore.getState().reset()
+  })
+
+  it('os tópicos ativos aparecem embaixo do canal; tocar abre', async () => {
+    useTopicsStore.getState().put(fresh({ id: 'a' }))
+    useTopicsStore.getState().put(fresh({ id: 'b', name: 'Velho', archived: true }))
+    await render(<ChannelList {...base} channels={channels} unreadChannels={{ a: 2 }} />)
+    expect(screen.queryByRole('button', { name: 'Tópico Velho' })).toBeNull()
+    expect(screen.getAllByLabelText('Mensagens não lidas')).toHaveLength(1)
+    await fireEvent.press(screen.getByRole('button', { name: 'Tópico Raid de sábado' }))
+    expect(mockPush.mock.calls[0][0].params.topicId).toBe('a')
+  })
+
+  it('muitos tópicos: os outros atrás do "Mais"; canal silenciado esmaece e tira o ponto', async () => {
+    Array.from({ length: 7 }, (_, i) => useTopicsStore.getState().put(fresh({ id: `x${i}`, name: `Assunto ${i}` })))
+    useNotifySettingsStore.setState({ channels: { t1: { muted: true, muted_until: null, level: 'all', suppress_everyone: false } } })
+    await render(<ChannelList {...base} channels={channels} unreadChannels={{ x0: 1 }} />)
+    expect(screen.getAllByRole('button', { name: /^Tópico Assunto \d, silenciado$/ })).toHaveLength(5)
+    expect(screen.queryByLabelText('Mensagens não lidas')).toBeNull()
+    await fireEvent.press(screen.getByRole('button', { name: 'Mais 2 tópicos' }))
+    expect(screen.getAllByRole('button', { name: /^Tópico Assunto/ })).toHaveLength(7)
+  })
+
+  it('canal de fórum entra na lista e abre como canal, sem entrar em chamada', async () => {
+    const onOpenChannel = jest.fn()
+    const onJoinVoice = jest.fn()
+    await render(<ChannelList {...base} channels={[...channels, ch('f1', 'ideias', 'forum')]} onOpenChannel={onOpenChannel} onJoinVoice={onJoinVoice} />)
+    expect(screen.getByText('Fóruns')).toBeOnTheScreen()
+    await fireEvent.press(screen.getByRole('button', { name: 'ideias' }))
+    expect(onOpenChannel).toHaveBeenCalledWith(expect.objectContaining({ id: 'f1' }))
+    expect(onJoinVoice).not.toHaveBeenCalled()
   })
 })
 

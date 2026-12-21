@@ -38,6 +38,29 @@ describe('detalhes do que mudou', () => {
     ])
   })
 
+  it('fórum e tópico: ajustes, fechado e fixado em português', () => {
+    const rows = describeChanges(
+      entry({
+        action: 'channel.update',
+        target_type: 'channel',
+        changes: [
+          { field: 'locked', after: true },
+          { field: 'default_sort', before: 'activity', after: 'created' },
+          { field: 'require_tag', after: true },
+          { field: 'tags', before: 'Dúvida', after: 'Dúvida, Aviso' },
+          { field: 'type', before: 'topic', after: 'forum' }
+        ]
+      })
+    )
+    expect(rows).toEqual([
+      { label: 'Fechado pela moderação', before: 'Não', after: 'Sim' },
+      { label: 'Ordem dos posts', before: 'Atividade recente', after: 'Data de criação' },
+      { label: 'Etiqueta obrigatória', before: 'Não', after: 'Sim' },
+      { label: 'Etiquetas', before: 'Dúvida', after: 'Dúvida, Aviso' },
+      { label: 'Tipo', before: 'Tópico', after: 'Fórum' }
+    ])
+  })
+
   it('canal editado: o modo lento em s/min/h, "Desligado" quando 0', () => {
     const rows = describeChanges(
       entry({

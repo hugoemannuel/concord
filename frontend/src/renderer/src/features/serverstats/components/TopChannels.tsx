@@ -1,9 +1,12 @@
 import type { StatChannel } from '../api/serverStats'
 import { voiceLabel } from '../lib/statsFormat'
 import { numberLabel } from '../../../shared/lib/numberLabel'
-import { HashIcon, VolumeIcon } from '../../../shared/ui/icons'
+import { ForumIcon, HashIcon, VolumeIcon } from '../../../shared/ui/icons'
 import { ScrollTable } from '../../../shared/ui/ScrollTable'
 import { StatsBlock, StatsNote } from './StatsBlock'
+
+/** O ícone de cada tipo; o que não está aqui é canal de texto. */
+const TYPE_ICONS: Record<string, typeof HashIcon> = { voice: VolumeIcon, forum: ForumIcon }
 
 /** Os canais com mais gente, entre os que quem olha pode ver. */
 export function TopChannels({ channels, minPeople }: { channels: StatChannel[]; minPeople: number }): React.JSX.Element {
@@ -12,7 +15,7 @@ export function TopChannels({ channels, minPeople }: { channels: StatChannel[]; 
       {channels.length > 0 && (
         <ScrollTable label="Canais mais usados" head={['Canal', 'Pessoas', 'Mensagens', 'Voz']}>
           {channels.map((c) => {
-            const Icon = c.type === 'voice' ? VolumeIcon : HashIcon
+            const Icon = TYPE_ICONS[c.type] ?? HashIcon
             return (
               <tr key={c.id}>
                 <th scope="row" className="px-3 py-2 font-medium">

@@ -100,7 +100,7 @@ export interface ChannelOverwrite {
   deny: number
 }
 
-export type ChannelKind = 'text' | 'voice'
+export type ChannelKind = 'text' | 'voice' | 'forum'
 
 /** Tem todos os bits de `want` (compara sem sinal). */
 export const has = (perms: number, want: number): boolean => (perms & want) >>> 0 === want >>> 0

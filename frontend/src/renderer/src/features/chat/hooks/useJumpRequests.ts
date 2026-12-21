@@ -28,7 +28,7 @@ export function useJumpRequests({
 
   useEffect(() => {
     const onEvent = (e: Event): void => {
-      const messageId = jumpEventTarget(e)
+      const messageId = jumpEventTarget(e, room)
       if (messageId) jump(messageId)
     }
     window.addEventListener('concord:jump-to-message', onEvent)

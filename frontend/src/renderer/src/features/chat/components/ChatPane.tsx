@@ -50,6 +50,8 @@ import { useReactToMessage } from '../hooks/useReactToMessage'
 import { composerDisabledReason, inRoom, messageAuthorName } from '../lib/chatPaneView'
 import { useChatWindowStore } from '../store/chatWindowStore'
 import { loadNewerInRoom } from '../store/chatRoomNavigation'
+import { focusRoom } from '../store/focusRoom'
+import { useMessageTopic } from '../../topics/hooks/useTopicFlows'
 
 const NO_MENTIONABLE: Mentionable[] = []
 
@@ -78,6 +80,8 @@ interface ChatPaneProps {
   permissions?: ChatPermissions
   /** Se falso (ex.: canais de sistema #avisos e #musica), esconde a ação de excluir mensagens. */
   canDeleteMessages?: boolean
+  /** Dá para criar tópico a partir das mensagens (canal de texto comum). */
+  canCreateTopic?: boolean
 }
 
 function ChatPane({
@@ -88,7 +92,8 @@ function ChatPane({
   canMentionEveryone = false,
   disabledReason: disabledReasonProp,
   permissions = DIRECT_CHAT_PERMISSIONS,
-  canDeleteMessages = true
+  canDeleteMessages = true,
+  canCreateTopic = false
 }: ChatPaneProps): React.JSX.Element {
   // Sem SEND_MESSAGES o campo de mensagem dá lugar ao aviso.
   const disabledReason = composerDisabledReason(disabledReasonProp, permissions)
@@ -244,6 +249,7 @@ function ChatPane({
     }
   }
 
+  const onTopic = useMessageTopic(serverId)
   // Um objeto fixo para todas as linhas: o memo delas não cai a cada render.
   const rowHandlers = useStableHandlers<MessageRowHandlers>({
     onReply: handleStartReply,
@@ -256,12 +262,17 @@ function ChatPane({
     onStartEdit: (m) => startEdit(m.id),
     onSaveEdit: (m, text) => void saveEdit(m, text),
     onCancelEdit: closeEdit,
-    onTogglePin: (m) => void handleTogglePin(m)
+    onTogglePin: (m) => void handleTogglePin(m),
+    onTopic
   })
   const rowView = { highlightedId, editingId, savingEdit }
 
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col" {...drop.zoneProps}>
+    <div
+      className="relative flex min-h-0 flex-1 flex-col"
+      onFocusCapture={() => focusRoom(room)}
+      {...drop.zoneProps}
+    >
       <DropOverlay visible={drop.dragging} />
 
       <PinnedMessageBar
@@ -290,6 +301,7 @@ function ChatPane({
                 canModerate={permissions.canModerate}
                 canDelete={canDeleteMessages}
                 canPin={isChannel && permissions.canModerate}
+                canCreateTopic={canCreateTopic}
                 handlers={rowHandlers}
               />
             ))}

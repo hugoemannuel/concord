@@ -32,6 +32,15 @@ export const MUTE_DURATIONS: { label: string; ms: number | null }[] = [
   { label: 'Até eu reativar', ms: null }
 ]
 
+export type NotifyTarget = 'server' | 'channel' | 'topic'
+
+/** Os textos do modal de notificações que mudam com o alvo. */
+export const NOTIFY_COPY: Record<NotifyTarget, { mute: string; inherits: string | null }> = {
+  server: { mute: 'Silenciar servidor', inherits: null },
+  channel: { mute: 'Silenciar canal', inherits: '"Todas as mensagens" usa a opção do servidor.' },
+  topic: { mute: 'Silenciar tópico', inherits: '"Todas as mensagens" usa a opção do canal e, depois, a do servidor.' }
+}
+
 /** ISO do fim de um mute de `ms` a partir de agora (null = até reativar). */
 export function muteUntil(ms: number | null, now: number = Date.now()): string | null {
   return ms === null ? null : new Date(now + ms).toISOString()
@@ -79,18 +88,20 @@ export interface ResolvedScope {
 }
 
 /**
- * Junta servidor e canal. Silenciar vale se um dos dois está silenciado. O
- * nível do canal manda quando não é "all"; "all" no canal herda o do servidor.
+ * Junta servidor e canal. Silenciar vale se um deles está silenciado. O nível
+ * do canal manda quando não é "all"; "all" no canal herda o do servidor. Num
+ * tópico, `channel` é o dele e `parent` o do canal pai: tópico, canal, servidor.
  */
 export function resolveScope(
   server: NotifySettings | undefined,
   channel: NotifySettings | undefined,
-  now: number
+  now: number,
+  parent?: NotifySettings
 ): ResolvedScope {
-  const channelLevel = channel?.level ?? 'all'
+  const scopes = [channel, parent, server]
   return {
-    muted: isMutedNow(server, now) || isMutedNow(channel, now),
-    level: channelLevel !== 'all' ? channelLevel : (server?.level ?? 'all'),
+    muted: scopes.some((s) => isMutedNow(s, now)),
+    level: scopes.find((s) => s && s.level !== 'all')?.level ?? 'all',
     suppressEveryone: server?.suppress_everyone ?? false,
     suppressRoles: server?.suppress_roles ?? false
   }
@@ -135,9 +146,14 @@ export interface MuteDecision {
 /**
  * O que uma mensagem de canal gera, dada a preferência. Silenciar apaga o
  * aviso e a bolinha de não lida, mas a menção ainda aparece como selo. "Nada"
- * não deixa nem isso.
+ * não deixa nem isso. `follows`: participa do tópico da mensagem, então ela
+ * avisa mesmo sem menção (como numa conversa), se o nível é "todas".
  */
-export function muteDecision(scope: ResolvedScope, kind: MentionKind): MuteDecision {
+export function muteDecision(
+  scope: ResolvedScope,
+  kind: MentionKind,
+  follows = false
+): MuteDecision {
   const mention =
     kind.direct ||
     (kind.role && !scope.suppressRoles) ||
@@ -145,5 +161,5 @@ export function muteDecision(scope: ResolvedScope, kind: MentionKind): MuteDecis
   if (scope.level === 'nothing') return { notify: false, unread: false, mention: false }
   if (scope.muted) return { notify: false, unread: false, mention }
   if (scope.level === 'mentions') return { notify: mention, unread: false, mention }
-  return { notify: mention, unread: true, mention }
+  return { notify: mention || follows, unread: true, mention }
 }

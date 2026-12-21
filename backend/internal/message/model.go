@@ -94,6 +94,8 @@ type Message struct {
 	EmbedsSuppressed bool `json:"embeds_suppressed,omitempty"`
 	// Mensagem encaminhada (forward.go): de onde ela veio; nil = mensagem comum.
 	ForwardedFrom *ForwardedFrom `json:"forwarded_from,omitempty"`
+	// Tópico aberto a partir desta mensagem (topic_card.go); nil = nenhum.
+	Topic *TopicCard `json:"topic,omitempty"`
 }
 
 type PinnedMessage struct {
@@ -109,6 +111,23 @@ type CreateEvent struct {
 	ServerID       string   `json:"server_id,omitempty"`
 	UserIDs        []string `json:"user_ids,omitempty"`
 	Message        Message  `json:"message"`
+	// Topic: a mensagem é de um tópico (preenchido por topic.WrapMessages); o
+	// hub e o push avisam só quem participa.
+	Topic *TopicDelivery `json:"-"`
+}
+
+// TopicDelivery: a quem a mensagem de um tópico interessa e o que o app precisa
+// saber do tópico para mostrá-la.
+type TopicDelivery struct {
+	ID       string
+	ParentID string
+	Name     string
+	// MemberIDs: quem participa. MentionedIDs: quem um @all, @here ou cargo
+	// marcou, participando ou não.
+	MemberIDs    []string
+	MentionedIDs []string
+	// View é o tópico como a API o devolve (topic.Topic).
+	View any
 }
 
 // UpdateEvent é o message:update (mensagem editada). Vai para as mesmas salas

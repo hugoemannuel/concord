@@ -1,5 +1,6 @@
 // Adaptado do desktop (frontend/src/renderer/src/features/servers/lib/overwriteEditor.ts). Mudou lá, mude aqui.
 import type { ServerMember } from '../api/members'
+import { channelTitle } from './channelNames'
 import { serverDisplayName } from './serverNames'
 import { findOverwrite, privateOverwrite, withTriState, type OverwriteRow, type OverwriteTargetRef } from './channelPermissions'
 import { Perm, type ChannelKind, type ChannelOverwrite } from './permissions'
@@ -96,8 +97,8 @@ export function channelPermissionsCopy(channel: { type: string; name: string }):
 } {
   const voice = channel.type === 'voice'
   return {
-    kind: voice ? 'voice' : 'text',
-    title: `Permissões de ${voice ? '' : '#'}${channel.name}`,
+    kind: channel.type as ChannelKind,
+    title: `Permissões de ${channelTitle(channel)}`,
     privateHint: `Só os cargos e membros que você liberar abaixo conseguem ver ${voice ? 'e entrar n' : ''}este canal.`
   }
 }
@@ -117,6 +118,6 @@ export function privateToggleWrites(input: {
   if (!makePrivate || alwaysSees) return writes
   // Quem torna privado sem ter acesso garantido por cargo não se tranca fora.
   const me: OverwriteTargetRef = { type: 'member', id: meId }
-  const access = kind === 'text' ? Perm.VIEW_CHANNEL : Perm.VIEW_CHANNEL | Perm.CONNECT
+  const access = kind === 'text' || kind === 'forum' ? Perm.VIEW_CHANNEL : Perm.VIEW_CHANNEL | Perm.CONNECT
   return [...writes, withTriState(findOverwrite(overwrites, me), me, access, 'allow')]
 }

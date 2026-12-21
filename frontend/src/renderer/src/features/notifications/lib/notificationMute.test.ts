@@ -248,3 +248,31 @@ describe('muteDecision', () => {
     expect(muteDecision(s, direct).notify).toBe(true)
   })
 })
+
+describe('tópico: ele, depois o canal pai, depois o servidor', () => {
+  const s = (extra: Partial<NotifySettings> = {}): NotifySettings => ({
+    ...DEFAULT_NOTIFY_SETTINGS,
+    ...extra
+  })
+  const none = { direct: false, role: false, everyone: false }
+
+  it('o nível mais perto da mensagem manda', () => {
+    const level = (topic?: NotifySettings, parent?: NotifySettings, server?: NotifySettings): string =>
+      resolveScope(server, topic, 0, parent).level
+    expect(level(s({ level: 'mentions' }), s({ level: 'nothing' }), s())).toBe('mentions')
+    expect(level(s(), s({ level: 'nothing' }), s({ level: 'mentions' }))).toBe('nothing')
+    expect(level(undefined, undefined, s({ level: 'mentions' }))).toBe('mentions')
+  })
+
+  it('canal pai silenciado silencia o tópico', () => {
+    expect(resolveScope(undefined, undefined, 0, s({ muted: true })).muted).toBe(true)
+  })
+
+  it('quem participa é avisado sem menção; "só menções" e silenciado seguram', () => {
+    const decide = (settings: NotifySettings): boolean =>
+      muteDecision(resolveScope(undefined, settings, 0), none, true).notify
+    expect(decide(s())).toBe(true)
+    expect(decide(s({ level: 'mentions' }))).toBe(false)
+    expect(decide(s({ muted: true }))).toBe(false)
+  })
+})

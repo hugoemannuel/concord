@@ -4,7 +4,7 @@
 // ":id" (id, código de convite, token de visitante...). Sem query nem hash.
 
 /** Palavras fixas das rotas depois do primeiro segmento (servers/:id/channels, dm/c). */
-const FIXED_SEGMENTS = new Set(['channels', 'c'])
+const FIXED_SEGMENTS = new Set(['channels', 'topicos', 'c'])
 
 /** Nome de tela: palavra curta em minúsculas ("servers", "forgot-password"). */
 const SCREEN_NAME = /^[a-z][a-z-]{0,31}$/

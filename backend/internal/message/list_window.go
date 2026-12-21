@@ -40,6 +40,7 @@ type messageListStore interface {
 	ListRoom(ctx context.Context, scope roomScope, params ListParams) ([]Message, error)
 	AttachPolls(ctx context.Context, messages []Message, viewerID string) error
 	AttachAttachments(ctx context.Context, messages []Message) error
+	AttachTopics(ctx context.Context, messages []Message) error
 }
 
 func parseListLimit(raw string) int {
@@ -85,11 +86,15 @@ func combineAroundMessages(older []Message, target Message, newer []Message) []M
 	return out
 }
 
-func (s *Service) listRoomMessages(ctx context.Context, scope roomScope, viewerID string, params ListParams) ([]Message, error) {
-	store := s.listStore
-	if store == nil {
-		store = s.repository
+func (s *Service) messageListStore() messageListStore {
+	if s.listStore == nil {
+		return s.repository
 	}
+	return s.listStore
+}
+
+func (s *Service) listRoomMessages(ctx context.Context, scope roomScope, viewerID string, params ListParams) ([]Message, error) {
+	store := s.messageListStore()
 	messages, err := store.ListRoom(ctx, scope, params)
 	if err != nil {
 		return nil, err
@@ -103,8 +108,14 @@ func (s *Service) listRoomMessages(ctx context.Context, scope roomScope, viewerI
 	return messages, nil
 }
 
+// ListChannelMessagesWindow: a página do canal, com o cartão do tópico que cada
+// mensagem abriu.
 func (s *Service) ListChannelMessagesWindow(ctx context.Context, channelID string, viewerID string, params ListParams) ([]Message, error) {
-	return s.listRoomMessages(ctx, channelScope(channelID), viewerID, params)
+	messages, err := s.listRoomMessages(ctx, channelScope(channelID), viewerID, params)
+	if err != nil {
+		return nil, err
+	}
+	return messages, s.messageListStore().AttachTopics(ctx, messages)
 }
 
 func (s *Service) ListConversationMessagesWindow(ctx context.Context, conversationID string, viewerID string, params ListParams) ([]Message, error) {

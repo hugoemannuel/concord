@@ -1,3 +1,4 @@
+import { topicFixture } from '../../topics/lib/topicFixture'
 import type { Message } from '../../chat/api/messages'
 import { inAppNotificationFor } from './inAppNotification'
 
@@ -80,5 +81,23 @@ describe('inAppNotificationFor (aviso com o app aberto, como o Discord)', () => 
 
   it('mensagem do sistema (Maestro) não avisa', () => {
     expect(inAppNotificationFor({ message: msg({ conversation_id: 'c1', system_kind: 'music' }) }, me, null)).toBeNull()
+  })
+
+  describe('mensagem de tópico', () => {
+    const topic = topicFixture({ joined: true, name: 'Raid' })
+    const inTopic = msg({ channel_id: 't1' })
+
+    it('quem participa é avisado sem menção; o toque abre o tópico e sabe o canal pai', () => {
+      expect(inAppNotificationFor({ message: inTopic, server_id: 's1' }, me, null, [], topic)).toEqual({
+        title: 'Ana em Raid',
+        body: 'oi',
+        data: { type: 'mention', channel_id: 't1', parent_id: 'c1', server_id: 's1', name: 'Raid', in_app: true }
+      })
+    })
+
+    it('com o tópico aberto, ou depois de sair dele, não avisa', () => {
+      expect(inAppNotificationFor({ message: inTopic }, me, { kind: 'channel', id: 't1' }, [], topic)).toBeNull()
+      expect(inAppNotificationFor({ message: inTopic }, me, null, [], { ...topic, joined: false })).toBeNull()
+    })
   })
 })

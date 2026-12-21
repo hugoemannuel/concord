@@ -1,7 +1,7 @@
 import type { Channel, ChannelLayout } from '../api/channels'
 import { channelSections } from './channelSections'
 
-const ch = (id: string, type: 'text' | 'voice', position = 0): Channel => ({
+const ch = (id: string, type: Channel['type'], position = 0): Channel => ({
   id,
   server_id: 's',
   name: id,
@@ -27,7 +27,8 @@ describe('channelSections', () => {
   })
 
   it('rótulos do desktop', () => {
-    const [text, voice] = channelSections([ch('t', 'text'), ch('v', 'voice')])
+    const [text, forum, voice] = channelSections([ch('t', 'text'), ch('v', 'voice'), ch('f', 'forum')])
+    expect(forum.title).toBe('Fóruns')
     expect(text.title).toBe('Canais de texto')
     expect(voice.title).toBe('Canais de voz')
   })

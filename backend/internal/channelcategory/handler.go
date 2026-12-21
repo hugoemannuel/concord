@@ -75,9 +75,15 @@ func (h *Handler) authorize(c *gin.Context, want int64) (*permission.Snapshot, s
 	return snap, user, true
 }
 
-func viewerOf(snap *permission.Snapshot, user string) Viewer {
+// viewerOf: o que o pedido enxerga da lista. Sem ?include=forum (os apps de antes
+// do fórum) o canal de fórum conta como invisível: não aparece e, ao gravar a
+// ordem, fica no lugar em que estava.
+func viewerOf(c *gin.Context, snap *permission.Snapshot, user string) Viewer {
+	forum := c.Query("include") == "forum"
 	return Viewer{
-		Channel:  func(channel string) bool { return snap.CanView(channel, user) },
+		Channel: func(id string) bool {
+			return snap.CanView(id, user) && (forum || snap.Channels[id].Type != permission.ChannelForum)
+		},
 		Category: func(category string) bool { return snap.CanViewCategory(category, user) },
 	}
 }
@@ -92,7 +98,7 @@ func (h *Handler) list(c *gin.Context) {
 		c.AbortWithStatus(500)
 		return
 	}
-	layout = visibleLayout(layout, viewerOf(snap, user))
+	layout = visibleLayout(layout, viewerOf(c, snap, user))
 	layout.Revision = layoutRevision(layout)
 	c.JSON(http.StatusOK, withPermissions(layout, snap))
 }

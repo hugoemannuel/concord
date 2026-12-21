@@ -41,6 +41,10 @@ describe('saveChannel', () => {
     )
   })
 
+  it('cria fórum', async () => {
+    expect(await saveChannel({ ...base, type: 'forum', name: 'ideias' }, api())).toBe('Fórum ideias criado!')
+  })
+
   it.each(['text', 'voice'] as const)('cria canal de %s já na categoria escolhida', async (type) => {
     const a = api()
     await saveChannel({ ...base, type, categoryId: 'categoria-jogos' }, a)

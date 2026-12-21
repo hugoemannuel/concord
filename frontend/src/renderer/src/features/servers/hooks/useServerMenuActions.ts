@@ -10,6 +10,7 @@ import { useEventsPanelStore } from '../../events/store/eventsPanelStore'
 import { usePublishMatchStore } from '../../salinhasEmJogo/store/publishMatchStore'
 import { openMemberProfileEditor } from '../../memberProfiles/store/profileEditorScopeStore'
 import { useUIStore } from '../../../shared/store/uiStore'
+import { channelsWithTopics } from '../../topics/store/topicStore'
 import type { ServerMenuData } from '../lib/serverAccessLoad'
 import { readServerPatch } from '../lib/markServerRead'
 import { buildServerMenuActions, type ServerMenuActions, type ServerMenuDeps } from '../lib/serverMenuActions'
@@ -28,7 +29,10 @@ const STORE_DEPS = {
   openNotify: useNotifySettingsStore.getState().openModal,
   openMemberProfile: openMemberProfileEditor,
   askNickname: useModerationStore.getState().askNickname,
-  markRead: (id: string) => useChatStore.setState((state) => readServerPatch(state, id)),
+  markRead: (id: string) => 
+    useChatStore.setState((state) =>
+      readServerPatch({ ...state, channelsByServer: channelsWithTopics(state.channelsByServer) }, id)
+    ),
   openInvite: useUIStore.getState().openServerInviteModal,
   openSettings: useServerSettingsStore.getState().openSettings,
   openCreateChannel: useChannelSidebarStore.getState().openCreate,

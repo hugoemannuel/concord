@@ -9,7 +9,7 @@ import (
 // publishMessage entrega a mensagem do canal ou da DM.
 func (h *Hub) publishMessage(data []byte, channelID *string, serverID string, conversationID *string, userIDs []string) {
 	if channelID != nil {
-		h.publishToChannel(serverID, *channelID, data)
+		h.publishToChannel(serverID, *channelID, data, nil)
 		return
 	}
 	if conversationID != nil {
@@ -32,8 +32,10 @@ func conversationRooms(conversationID string, userIDs []string) []string {
 // publishToChannel entrega uma vez por conexão: primeiro a quem está com o canal
 // aberto, depois à sala do servidor (usada para não lidas e menções) pulando
 // quem já recebeu e quem não vê o canal (canal privado não vaza). Sem
-// permissões do servidor, a sala do servidor não recebe nada.
-func (h *Hub) publishToChannel(serverID, channelID string, data []byte) {
+// permissões do servidor, a sala do servidor não recebe nada. Tópico só fala com
+// quem está com ele aberto: na sala do servidor recebe quem participa, e o que
+// está em outside (ver topic_events.go).
+func (h *Hub) publishToChannel(serverID, channelID string, data []byte, outside *topicOutside) {
 	var snap *permission.Snapshot
 	if serverID != "" {
 		snap = h.snapshot(serverID)
@@ -47,8 +49,14 @@ func (h *Hub) publishToChannel(serverID, channelID string, data []byte) {
 	if snap == nil {
 		return
 	}
+	if _, isTopic := snap.Topic(channelID); isTopic {
+		data = outside.data()
+	}
+	if data == nil {
+		return
+	}
 	for client := range h.rooms["server:"+serverID] {
-		if _, sent := opened[client]; sent || !snap.CanView(channelID, client.userID) {
+		if _, sent := opened[client]; sent || !outside.reaches(client.userID) || !snap.CanView(channelID, client.userID) {
 			continue
 		}
 		client.trySend(data)
@@ -56,6 +64,10 @@ func (h *Hub) publishToChannel(serverID, channelID string, data []byte) {
 }
 
 func (h *Hub) PublishMessageCreate(event message.CreateEvent) {
+	if event.Topic != nil {
+		h.publishTopicMessage(event)
+		return
+	}
 	h.publishMessage(wsevent.Marshal("message:create", event), event.ChannelID, event.ServerID, event.ConversationID, event.UserIDs)
 }
 

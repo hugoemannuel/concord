@@ -18,8 +18,8 @@ interface SearchSheetProps {
   /** Sala aberta agora: resultado dela só rola até a mensagem. */
   room: string
   onClose: () => void
-  /** Resultado de outro canal do servidor: abre o canal (e lá pula até a mensagem). */
-  onOpenChannel: (channelId: string, channelName: string) => void
+  /** Resultado de outro canal (ou tópico) do servidor: abre (e lá pula até a mensagem). */
+  onOpenChannel: (channelId: string, channelName: string, topicParentId?: string | null) => void
 }
 
 /** Busca de mensagens em tela cheia (DM, grupo ou servidor): filtros sugeridos como no desktop e os resultados embaixo. */
@@ -37,7 +37,7 @@ export function SearchSheet({ scope, name, room, onClose, onOpenChannel }: Searc
     if (!target) return
     useSearchStore.getState().requestJump(target, result.id)
     onClose()
-    if (target !== room && result.channel_id) onOpenChannel(result.channel_id, result.channel_name ?? '')
+    if (target !== room && result.channel_id) onOpenChannel(result.channel_id, result.channel_name ?? '', result.topic_parent_id)
   }
 
   const showMenu = bar.menuOpen && bar.items.length > 0

@@ -111,3 +111,34 @@ export function ClockIcon(props: IconProps): React.JSX.Element {
     </Icon>
   )
 }
+
+/** Tópico: um balão com as linhas da conversa. */
+export function TopicIcon(props: IconProps): React.JSX.Element {
+  return (
+    <Icon {...props}>
+      <path
+        fillRule="evenodd"
+        d="M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8.4L7 21.2a.6.6 0 0 1-1-.45V17H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm3 4a1 1 0 0 0 0 2h10a1 1 0 1 0 0-2H7zm0 4a1 1 0 1 0 0 2h6a1 1 0 1 0 0-2H7z"
+      />
+    </Icon>
+  )
+}
+
+/** Canal de fórum: dois balões, um atrás do outro. */
+export function ForumIcon(props: IconProps): React.JSX.Element {
+  return (
+    <Icon {...props}>
+      <path d="M3 2h11a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H7.6L4 16.2a.6.6 0 0 1-1-.45V13a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" />
+      <path d="M18 8h3a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2v2.75a.6.6 0 0 1-1 .45L16.4 19H11a2 2 0 0 1-2-2v-2h5a4 4 0 0 0 4-4V8z" />
+    </Icon>
+  )
+}
+
+/** Lista, para trocar de visão com a grade (LayoutGridIcon). */
+export function ListIcon(props: IconProps): React.JSX.Element {
+  return (
+    <LineIcon {...props}>
+      <path d="M4 6h16M4 12h16M4 18h16" />
+    </LineIcon>
+  )
+}

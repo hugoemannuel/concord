@@ -225,6 +225,10 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
 const groupTitled = (title: string): PermissionGroup =>
   PERMISSION_GROUPS.find((g) => g.title === title) ?? { title, permissions: [] }
 
+/** No fórum, enviar mensagens quer dizer criar post (e responder neles). */
+const inForum = (p: PermissionInfo): PermissionInfo =>
+  p.name === 'SEND_MESSAGES' ? { ...p, label: 'Criar posts', description: 'Criar posts neste fórum e responder neles.' } : p
+
 /**
  * Os grupos de permissão que valem para um tipo de canal (editor de
  * sobrescritas). O canal de voz tem chat próprio: leva também as de texto.
@@ -236,6 +240,7 @@ export function channelPermissionGroups(kind: ChannelKind | 'category'): Permiss
   }
   const text = groupTitled('Canais de texto')
   if (kind === 'text') return [general, text]
+  if (kind === 'forum') return [general, { title: 'Fórum', permissions: text.permissions.map(inForum) }]
   // A categoria vale para os dois tipos de canal dentro dela.
   if (kind === 'category') return [general, text, groupTitled('Canais de voz')]
   return [

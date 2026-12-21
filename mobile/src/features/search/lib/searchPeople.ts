@@ -15,7 +15,7 @@ export function usersFromPeople(people: readonly ConversationPerson[]): SearchUs
   return people.map((p) => ({ id: p.id, username: p.username, displayName: p.display_name || p.username, avatarUrl: p.avatar_url }))
 }
 
-/** Canais de texto do servidor como opções de in:. */
+/** Canais de texto e fóruns do servidor como opções de in: (o do canal pega os tópicos dele). */
 export function textChannels(channels: readonly Channel[]): SearchChannel[] {
-  return channels.filter((c) => c.type === 'text').map((c) => ({ id: c.id, name: c.name }))
+  return channels.filter((c) => c.type !== 'voice').map((c) => ({ id: c.id, name: c.name }))
 }

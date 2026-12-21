@@ -13,7 +13,7 @@ import Switch from '../../../shared/ui/Switch'
 import ChannelCategoryPicker from './ChannelCategoryPicker'
 import ChannelSlowmodeField from './ChannelSlowmodeField'
 import ChannelTemporaryFields from './ChannelTemporaryFields'
-import { VolumeIcon } from '../../../shared/ui/icons'
+import { ForumIcon, VolumeIcon } from '../../../shared/ui/icons'
 import { actionErrorMessage } from '../lib/permissionErrors'
 import { channelSlug } from '../lib/channelSidebar'
 import { canSubmitChannel, saveChannel, temporaryDefaults, toggleRole, type ChannelFormApi } from '../lib/channelForm'
@@ -21,7 +21,7 @@ import { canSubmitChannel, saveChannel, temporaryDefaults, toggleRole, type Chan
 const TYPE_BUTTON =
   'flex cursor-pointer items-center justify-center gap-2 rounded-lg border px-3 py-2 text-ds-md font-medium transition-colors'
 
-/** Texto ou voz (só ao criar). */
+/** Texto, voz ou fórum (só ao criar). */
 function ChannelTypePicker({
   type,
   onChange
@@ -32,7 +32,7 @@ function ChannelTypePicker({
   return (
     <div>
       <p className="mb-1 block text-ds-sm font-medium text-muted">Tipo do canal</p>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-3 gap-2">
         <button
           type="button"
           onClick={() => onChange('text')}
@@ -57,7 +57,24 @@ function ChannelTypePicker({
           <VolumeIcon className="h-4 w-4" />
           Voz
         </button>
+        <button
+          type="button"
+          onClick={() => onChange('forum')}
+          className={`${TYPE_BUTTON} ${
+            type === 'forum'
+              ? 'border-brand bg-brand/20 text-strong'
+              : 'border-subtle text-muted hover:bg-fg/5'
+          }`}
+        >
+          <ForumIcon size={16} />
+          Fórum
+        </button>
       </div>
+      {type === 'forum' && (
+        <p className="mt-2 text-ds-xs text-muted">
+          Cada assunto vira um post com título e respostas próprias, em vez de um chat só.
+        </p>
+      )}
     </div>
   )
 }
@@ -143,7 +160,7 @@ const formApi: ChannelFormApi = {
   refresh: (serverId) => void useChatStore.getState().fetchChannelsForServers([serverId])
 }
 
-/** Criar (texto ou voz, público ou privado) ou editar (nome e modo lento) um canal. */
+/** Criar (texto, voz ou fórum, público ou privado) ou editar (nome e modo lento) um canal. */
 function ChannelFormDialog({
   server,
   form

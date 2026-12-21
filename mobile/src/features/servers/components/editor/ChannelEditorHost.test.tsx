@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { useAuthStore } from '../../../auth/store/authStore'
 import { useNotifySettingsStore } from '../../../notifications/store/notifySettingsStore'
 import { useToastStore } from '../../../../shared/store/toastStore'
@@ -79,5 +79,18 @@ describe('ChannelEditorHost', () => {
     await render(<ChannelEditorHost />)
     await fireEvent.press(screen.getByRole('menuitem', { name: 'Permissões' }))
     expect(mockPush).toHaveBeenCalledWith('/servidor/s1/permissoes/canal/c1')
+  })
+
+  it('fórum: sem # no nome, com as notificações, e apagar avisa que os posts vão junto', async () => {
+    asUser('dono')
+    const forum = { ...geral, id: 'f1', name: 'ideias', type: 'forum' as const }
+    useServersStore.setState({ channelsByServer: { s1: [forum] } })
+    useChannelEditorStore.getState().open({ kind: 'channel-menu', serverId: 's1', channel: forum })
+    await render(<ChannelEditorHost />)
+    expect(screen.getByText('ideias')).toBeOnTheScreen()
+    await fireEvent.press(screen.getByRole('menuitem', { name: 'Notificações do canal' }))
+    expect(useNotifySettingsStore.getState().modal).toEqual({ serverId: 's1', channelId: 'f1', name: 'ideias', kind: 'forum' })
+    await act(async () => useChannelEditorStore.getState().open({ kind: 'delete-channel', serverId: 's1', channel: forum }))
+    expect(screen.getByText(/apagará todos os posts do fórum/)).toBeOnTheScreen()
   })
 })

@@ -12,7 +12,10 @@ const servers = vi.hoisted(() => ({
   removeMember: vi.fn()
 }))
 const toast = vi.hoisted(() => ({ error: vi.fn() }))
-const nav = vi.hoisted(() => ({ navigate: vi.fn() }))
+const nav = vi.hoisted(() => ({
+  navigate: vi.fn(),
+  state: { location: { pathname: '' } }
+}))
 vi.mock('../../../servers/store/serverStore', () => ({
   useServerStore: { getState: () => servers }
 }))
@@ -76,6 +79,17 @@ describe('reconcileAfterPermissionChange', () => {
     await reconcileAfterPermissionChange('s1', ctx)
     expect(servers.refreshServer).toHaveBeenCalledWith('s1')
     expect(state().closeRoom).toHaveBeenCalledWith('channel:c1')
+    expect(nav.navigate).toHaveBeenCalledWith('/servers/s1')
+  })
+
+  it('com um tópico em tela cheia, perder o canal pai também tira da tela', async () => {
+    nav.state.location.pathname = '/servers/s1/channels/c1/topicos/t1'
+    const { ctx, state } = fakeCtx({ activeRoom: 'channel:t1', channelsByServer: { s1: ['c1'] } })
+    vi.mocked(state().fetchChannelsForServers).mockImplementation(async () => {
+      ctx.set(() => ({ channelsByServer: { s1: [] } }))
+    })
+    await reconcileAfterPermissionChange('s1', ctx)
+    nav.state.location.pathname = ''
     expect(nav.navigate).toHaveBeenCalledWith('/servers/s1')
   })
 

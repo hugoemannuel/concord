@@ -6,7 +6,8 @@ import {
   hasReplyReference,
   messageBarActions,
   messageRowClass,
-  stickerUnavailable
+  stickerUnavailable,
+  topicEntry
 } from './messageItem'
 
 const msg = (over: Partial<Message> = {}): Message => ({
@@ -108,5 +109,17 @@ describe('canReportMessage', () => {
     expect(
       canReportMessage(msg({ author_id: '53414c49-4e48-4100-8000-000000000002' }), 'ana')
     ).toBe(false)
+  })
+})
+
+describe('topicEntry', () => {
+  const open = (): void => {}
+  const topic = { id: 't1', name: 'x', message_count: 1, last_activity_at: '', archived: false, locked: false }
+
+  it('com tópico, sempre dá para ver; sem, só cria quem pode', () => {
+    expect(topicEntry({ topic }, false, open)).toEqual({ exists: true, onOpen: open })
+    expect(topicEntry({}, true, open)).toEqual({ exists: false, onOpen: open })
+    expect(topicEntry({}, false, open)).toBeUndefined()
+    expect(topicEntry({ topic }, true, undefined)).toBeUndefined()
   })
 })

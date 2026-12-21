@@ -133,7 +133,7 @@ func (r *Repository) loadChannels(ctx context.Context, snap *Snapshot) error {
 		FROM channels c
 		LEFT JOIN channel_overwrites o ON o.channel_id = c.id
 		LEFT JOIN channel_category_layout l ON l.channel_id = c.id
-		WHERE c.server_id = $1
+		WHERE c.server_id = $1 AND c.parent_id IS NULL
 		`,
 		snap.ServerID,
 	)
@@ -164,12 +164,16 @@ func (r *Repository) loadChannels(ctx context.Context, snap *Snapshot) error {
 	return rows.Err()
 }
 
-// ChannelServerID: servidor dono do canal ("" + ErrChannelNotFound se não existe).
-func (r *Repository) ChannelServerID(ctx context.Context, channelID string) (string, error) {
-	var serverID string
-	err := r.db.QueryRow(ctx, `SELECT server_id FROM channels WHERE id = $1`, channelID).Scan(&serverID)
+// ChannelRef: servidor dono do canal e, se é tópico, o canal pai
+// (ErrChannelNotFound se não existe).
+func (r *Repository) ChannelRef(ctx context.Context, channelID string) (ChannelRef, error) {
+	var ref ChannelRef
+	err := r.db.QueryRow(ctx, `
+		SELECT c.server_id, COALESCE(c.parent_id::text, ''), COALESCE(t.locked, FALSE)
+		FROM channels c LEFT JOIN topics t ON t.channel_id = c.id
+		WHERE c.id = $1`, channelID).Scan(&ref.ServerID, &ref.ParentID, &ref.Locked)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return "", ErrChannelNotFound
+		return ChannelRef{}, ErrChannelNotFound
 	}
-	return serverID, err
+	return ref, err
 }

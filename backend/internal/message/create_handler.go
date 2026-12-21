@@ -94,10 +94,18 @@ func (h *Handler) runChannelCommand(c *gin.Context, channelID, userID string, in
 // respondCreateError: modo lento é 429 com retry_after (segundos, para cima);
 // o resto é 400.
 func respondCreateError(c *gin.Context, err error) {
-	var slow *SlowmodeError
-	if errors.As(err, &slow) {
-		c.JSON(http.StatusTooManyRequests, gin.H{"error": err.Error(), "code": "slowmode", "retry_after": retryAfterSeconds(slow.RetryAfter)})
-		return
+	if !RespondSlowmode(c, err) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 	}
-	c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+}
+
+// RespondSlowmode responde 429 se err é do modo lento e diz se respondeu (o
+// pacote topic também usa).
+func RespondSlowmode(c *gin.Context, err error) bool {
+	var slow *SlowmodeError
+	if !errors.As(err, &slow) {
+		return false
+	}
+	c.JSON(http.StatusTooManyRequests, gin.H{"error": err.Error(), "code": "slowmode", "retry_after": retryAfterSeconds(slow.RetryAfter)})
+	return true
 }

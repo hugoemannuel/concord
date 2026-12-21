@@ -114,7 +114,7 @@ func (h *SearchHandler) SearchServer(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to search messages"})
 		return
 	}
-	h.respond(c, SearchScope{ChannelIDs: SearchableChannels(snap, userID)}, filter, userID)
+	h.respond(c, serverScope(snap, userID, c.Query("topics") == "1"), filter, userID)
 }
 
 // SearchConversation busca numa DM ou grupo de que a pessoa participa.

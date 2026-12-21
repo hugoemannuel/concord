@@ -1,3 +1,5 @@
+import { topicFixture } from '../../topics/lib/topicFixture'
+import { useTopicsStore } from '../../topics/store/topicsStore'
 import { act, renderHook } from '@testing-library/react-native'
 import type { WsEvent } from '../../../shared/api/ws'
 import { useAuthStore } from '../../auth/store/authStore'
@@ -100,5 +102,19 @@ describe('useInAppNotifications', () => {
     await renderHook(() => useInAppNotifications())
     await emit('message:create', { message: dm })
     expect(presentInApp).not.toHaveBeenCalled()
+  })
+
+  it('mensagem de tópico que eu sigo avisa; com o canal pai silenciado, não', async () => {
+    useAuthStore.setState({ status: 'signedIn', user: ME })
+    useTopicsStore.getState().put(topicFixture({ joined: true }))
+    await renderHook(() => useInAppNotifications())
+    const payload = { channel_id: 't1', server_id: 's1', message: { ...dm, conversation_id: null, channel_id: 't1' } }
+    await emit('topic:message', payload)
+    expect(presentInApp).toHaveBeenCalledWith(expect.objectContaining({ title: 'Ana em Raid de sábado' }))
+    useNotifySettingsStore.setState({ channels: { c1: { muted: true, muted_until: null, level: 'all', suppress_everyone: false } } })
+    await emit('topic:message', payload)
+    expect(presentInApp).toHaveBeenCalledTimes(1)
+    useNotifySettingsStore.getState().reset()
+    useTopicsStore.getState().reset()
   })
 })

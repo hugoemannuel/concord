@@ -1,4 +1,6 @@
 import type { Message } from '../../chat/api/messages'
+import type { Topic } from '../../topics/api/topics'
+import { followsTopic } from '../../topics/lib/topicArrival'
 import type { ActiveRoom } from '../../chat/lib/unreadCounts'
 
 export interface InAppNotification {
@@ -47,6 +49,22 @@ function reachesMe(message: Message, username: string, myRoleIds: readonly strin
 
 const bodyOf = (content: string): string => (content.trim() === '' ? NO_TEXT : content.slice(0, MAX_BODY))
 
+const isOpen = (active: ActiveRoom | null, kind: ActiveRoom['kind'], id: string): boolean => active?.kind === kind && active.id === id
+
+const dmNotification = (message: Message, conversationId: string, title: string): InAppNotification => ({
+  title,
+  body: bodyOf(message.content),
+  data: { type: 'dm', conversation_id: conversationId, name: title, in_app: true }
+})
+
+/** Em tópico, como o push: o nome dele no título e o canal pai, para o voltar. */
+function channelNotification(message: Message, channelId: string, serverId: string, title: string, topic?: Topic): InAppNotification {
+  const body = bodyOf(message.content)
+  const data = { type: 'mention', channel_id: channelId, server_id: serverId, name: '', in_app: true }
+  if (!topic) return { title, body, data }
+  return { title: `${title} em ${topic.name}`, body, data: { ...data, name: topic.name, parent_id: topic.parent_id } }
+}
+
 /**
  * Com o app aberto o servidor não manda push (ele só vai para o celular com o app fechado): o próprio app avisa
  * de DM e de menção, como o Discord, fora da conversa que está aberta na tela. Devolve null quando não avisa.
@@ -56,20 +74,15 @@ export function inAppNotificationFor(
   me: { id: string; username: string },
   active: ActiveRoom | null,
   /** Os meus cargos no servidor da mensagem (myRolesStore). */
-  myRoleIds: readonly string[] = []
+  myRoleIds: readonly string[] = [],
+  /** O tópico da mensagem, se ela é de um: quem participa é avisado de tudo. */
+  topic?: Topic
 ): InAppNotification | null {
   const message = payload.message
   if (!message || message.author_id === me.id || message.system_kind) return null
   const title = message.author?.display_name || message.author?.username || 'Mensagem'
-  if (message.conversation_id) {
-    if (active?.kind === 'conversation' && active.id === message.conversation_id) return null
-    return { title, body: bodyOf(message.content), data: { type: 'dm', conversation_id: message.conversation_id, name: title, in_app: true } }
-  }
-  if (!message.channel_id || !reachesMe(message, me.username, myRoleIds)) return null
-  if (active?.kind === 'channel' && active.id === message.channel_id) return null
-  return {
-    title,
-    body: bodyOf(message.content),
-    data: { type: 'mention', channel_id: message.channel_id, server_id: payload.server_id ?? '', name: '', in_app: true }
-  }
+  if (message.conversation_id) return isOpen(active, 'conversation', message.conversation_id) ? null : dmNotification(message, message.conversation_id, title)
+  if (!message.channel_id || isOpen(active, 'channel', message.channel_id)) return null
+  if (!followsTopic(topic, message) && !reachesMe(message, me.username, myRoleIds)) return null
+  return channelNotification(message, message.channel_id, payload.server_id ?? '', title, topic)
 }

@@ -8,14 +8,16 @@ import { useChatStore } from '../../chat/store/chatStore'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useServerStore } from '../../servers/store/serverStore'
 import { listChannels, type Channel } from '../../servers/api/channels'
-import { conversationRoute, conversationTitle } from '../../chat/lib/conversations'
+import { useNow } from '../../../shared/hooks/useNow'
+import { useTopicStore } from '../../topics/store/topicStore'
 import { filterSwitcherItems, type SwitcherItem } from '../lib/quickSwitcher'
+import { switcherItems } from '../lib/quickSwitcherItems'
 
 const MAX_RESULTS = 50
 
 /**
- * "Encontre ou comece uma conversa" (Ctrl+K): amigos, DMs, servidores e canais
- * de texto. Prefixos: @ pessoas, * servidores, # canais.
+ * "Encontre ou comece uma conversa" (Ctrl+K): amigos, DMs, servidores, canais de
+ * texto, fóruns e tópicos. Prefixos: @ pessoas, * servidores, # canais.
  */
 function QuickSwitcherModal({
   open,
@@ -29,6 +31,8 @@ function QuickSwitcherModal({
   const friends = useFriendStore((s) => s.friends)
   const conversations = useChatStore((s) => s.conversations)
   const servers = useServerStore((s) => s.servers)
+  const topics = useTopicStore((s) => s.byId)
+  const now = useNow()
   const [channelsByServer, setChannelsByServer] = useState<Record<string, Channel[]>>({})
   const [query, setQuery] = useState('')
   const [index, setIndex] = useState(0)
@@ -51,63 +55,9 @@ function QuickSwitcherModal({
   }, [servers])
 
   const items = useMemo(() => {
-    const all: SwitcherItem[] = []
-    const seen = new Set<string>()
-    for (const c of conversations) {
-      const route = conversationRoute(c, meId)
-      seen.add(route)
-      all.push({
-        key: `conv:${c.id}`,
-        kind: 'person',
-        label: conversationTitle(c, meId),
-        hint:
-          c.type === 'group'
-            ? `${(c.members ?? []).length} membros`
-            : (c.other_user?.username ?? ''),
-        route,
-        avatar: c.other_user
-          ? { userId: c.other_user.id, url: c.other_user.avatar_url, decorationUrl: c.other_user.avatar_decoration_url }
-          : undefined,
-        nameStyle: c.type !== 'group' ? c.other_user?.name_style : undefined
-      })
-    }
-    for (const f of friends) {
-      const route = `/dm/${f.id}`
-      if (seen.has(route)) continue
-      all.push({
-        key: `friend:${f.id}`,
-        kind: 'person',
-        label: f.display_name || f.username,
-        hint: f.username,
-        route,
-        avatar: { userId: f.id, url: f.avatar_url, decorationUrl: f.avatar_decoration_url },
-        nameStyle: f.name_style
-      })
-    }
-    for (const s of servers) {
-      all.push({
-        key: `server:${s.id}`,
-        kind: 'server',
-        label: s.name,
-        hint: 'Servidor',
-        route: `/servers/${s.id}`,
-        iconUrl: s.icon_url
-      })
-    }
-    for (const s of servers) {
-      for (const ch of channelsByServer[s.id] ?? []) {
-        if ((ch.type ?? 'text') !== 'text') continue
-        all.push({
-          key: `channel:${ch.id}`,
-          kind: 'channel',
-          label: `#${ch.name}`,
-          hint: s.name,
-          route: `/servers/${s.id}/channels/${ch.id}`
-        })
-      }
-    }
+    const all = switcherItems({ conversations, friends, servers, channelsByServer, topics, meId, now })
     return filterSwitcherItems(all, query).slice(0, MAX_RESULTS)
-  }, [conversations, friends, servers, channelsByServer, meId, query])
+  }, [conversations, friends, servers, channelsByServer, topics, meId, now, query])
 
   const go = (item: SwitcherItem | undefined): void => {
     if (!item) return

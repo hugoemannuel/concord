@@ -31,7 +31,7 @@ func (a *app) wireChat() {
 	uploads := mustStore(a.uploadsDir, "uploads dir")
 
 	messageRepository := message.MessageRepository(a.db)
-	messageEvents := push.WrapMessages(a.hub, a.pushTap)
+	messageEvents := a.trackTopics(push.WrapMessages(a.hub, a.pushTap))
 	a.messageService = message.MessageService(messageRepository, messageEvents, a.cachedChannels(), a.conversationRepository, uploads, a.permissionService)
 	a.messageService.SetAudit(a.audit)
 	a.messageService.SetRoleSource(a.permissionService)
@@ -56,6 +56,7 @@ func (a *app) wireChat() {
 	suppressHandler := message.NewSuppressEmbedsHandler(suppressor, a.permissionService, a.roomAccess)
 	favoriteHandler := message.NewFavoriteHandler(message.NewFavoriteService(messageRepository, a.roomAccess))
 	a.wireTTS(messageRepository, slowmode)
+	a.wireTopics(slowmode, messageRepository, uploads)
 	a.wireForward(messageRepository, uploads, messageEvents, slowmode)
 	a.wirePollImages(messageRepository)
 	a.wireEmojis()

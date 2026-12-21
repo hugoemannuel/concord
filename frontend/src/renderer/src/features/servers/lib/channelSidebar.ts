@@ -33,7 +33,7 @@ export function sidebarSections(
 }
 
 /**
- * Canal de texto: todo membro abre o menu (notificações). Canal de voz: só
+ * Canal de texto e fórum: todo membro abre o menu (notificações). Canal de voz: só
  * quem gerencia canais ou as permissões dele. Cada item de moderação se
  * esconde sozinho sem a permissão.
  */
@@ -43,7 +43,7 @@ export function canOpenChannelMenu(
   canManageRolesHere: boolean,
   canInvite: boolean
 ): boolean {
-  return (channel.type ?? 'text') === 'text' || canManageChannels || canManageRolesHere || canInvite
+  return channel.type !== 'voice' || canManageChannels || canManageRolesHere || canInvite
 }
 
 /** Clique fora do menu do canal (e fora do "•••", que alterna sozinho) fecha. */
@@ -55,6 +55,11 @@ export function shouldDismissMenu(target: Element | null, menu: Element | null):
 /** Nome do canal como o servidor guarda: minúsculo e com hífen no lugar de espaço. */
 export function channelSlug(name: string): string {
   return name.trim().toLowerCase().replace(/\s+/g, '-')
+}
+
+/** Nome do canal no meio de um texto: "#geral" no de texto; voz e fórum, sem o #. */
+export function channelLabel(channel: Pick<Channel, 'name'> & { type?: string }): string {
+  return (channel.type ?? 'text') === 'text' ? `#${channel.name}` : channel.name
 }
 
 /** Mensagem do erro (ou o texto padrão, se não veio uma). */

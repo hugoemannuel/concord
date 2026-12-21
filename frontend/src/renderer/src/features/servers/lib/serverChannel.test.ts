@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { resolveServerChannel } from './serverChannel'
+import { landingPath, lastServerChannel, rememberVisited, resolveServerChannel } from './serverChannel'
 
 const ch = (
   id: string,
@@ -46,5 +46,28 @@ describe('resolveServerChannel', () => {
 
   it('servidor só com voz não tem canal de texto', () => {
     expect(resolveServerChannel('B', { id: 'B' }, [ch('v', 'B', 'voice')])).toBeNull()
+  })
+})
+
+describe('rememberVisited', () => {
+  it('guarda texto e fórum; voz e canal de outro servidor, não', () => {
+    const channels = [ch('t', 'R', 'text'), ch('f', 'R', 'forum'), ch('v', 'R', 'voice'), ch('x', 'S', 'text')]
+    rememberVisited('R', 'x', channels)
+    expect(lastServerChannel('R')).toBeNull()
+    rememberVisited('R', 't', channels)
+    rememberVisited('R', 'v', channels)
+    expect(lastServerChannel('R')).toBe('t')
+    rememberVisited('R', 'f', channels)
+    expect(lastServerChannel('R')).toBe('f')
+  })
+})
+
+describe('landingPath', () => {
+  it('o último visitado; sem histórico, o de texto; sem nenhum, fica nas boas-vindas', () => {
+    const channels = [ch('l1', 'L', 'text'), ch('l2', 'L', 'text')]
+    expect(landingPath({ id: 'L' }, channels)).toBe('/servers/L/channels/l1')
+    rememberVisited('L', 'l2', channels)
+    expect(landingPath({ id: 'L' }, channels)).toBe('/servers/L/channels/l2')
+    expect(landingPath({ id: 'M' }, [ch('v', 'M', 'voice')])).toBeNull()
   })
 })

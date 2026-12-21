@@ -27,6 +27,8 @@ import VoiceChannelRow from './VoiceChannelRow'
 import SidebarDialogs from './SidebarDialogs'
 import { CategoryPanel, type MoveChannel } from './CategoryPanel'
 import { SidebarAreaMenu } from './SidebarAreaMenu'
+import SidebarTopics from '../../topics/components/SidebarTopics'
+import { useServerTopicsSync } from '../../topics/hooks/useServerTopicsSync'
 import ServerMatchesSection from '../../salinhasEmJogo/components/ServerMatchesSection'
 
 /** O que as linhas de canal das duas seções compartilham. */
@@ -88,13 +90,15 @@ function TextChannelItem({
   list: ChannelListProps
   ch: Channel
 }): React.JSX.Element {
-  const { channelId } = useParams<{ channelId: string }>()
+  // Com um tópico aberto, o destaque é a linha dele.
+  const { channelId, topicId } = useParams<{ channelId: string; topicId: string }>()
+  // A seção é a mesma: subir e descer andam pelo grupo inteiro (ver renderChannel).
   const menu = useChannelMenuProps(list, ch, 'text')
   return (
     <TextChannelRow
       serverId={list.serverId}
       channel={ch}
-      active={ch.id === channelId}
+      active={ch.id === channelId && !topicId}
       isPrivate={list.access.isPrivate(ch.id)}
       isPrimary={ch.id === list.sections.primaryId}
       onContextMenu={menu.onContextMenu}
@@ -165,7 +169,13 @@ function ChannelLists({
         if (step) moveChannel(step)
       }
     }
-    return ch.type === 'voice' ? <VoiceChannelItem list={list} ch={ch} onJoin={onJoin} /> : <TextChannelItem list={list} ch={ch} />
+    if (ch.type === 'voice') return <VoiceChannelItem list={list} ch={ch} onJoin={onJoin} />
+    return (
+      <>
+        <TextChannelItem list={list} ch={ch} />
+        <SidebarTopics channel={ch} />
+      </>
+    )
   }
   const ready = sections.ready && (categories.layout !== null || categories.failed)
   return (
@@ -190,6 +200,7 @@ export function ServerSidebar(): React.JSX.Element {
   // A sala do servidor (eventos, menções, não lidas) é assinada pela
   // ServerRail para todos os servidores — sair desta tela não a cancela.
   useServerCallsSync(server?.id)
+  useServerTopicsSync(server?.id)
 
   return (
     <>

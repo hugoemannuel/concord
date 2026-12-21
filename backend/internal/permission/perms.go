@@ -127,6 +127,7 @@ const EveryoneName = "@everyone"
 const (
 	ChannelText  = "text"
 	ChannelVoice = "voice"
+	ChannelForum = "forum"
 )
 
 // Alvos de sobrescrita de canal.

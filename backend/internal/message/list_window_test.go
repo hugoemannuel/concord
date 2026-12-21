@@ -44,6 +44,8 @@ func (f *fakeListStore) AttachPolls(_ context.Context, _ []Message, viewerID str
 	return f.pollErr
 }
 
+func (f *fakeListStore) AttachTopics(_ context.Context, _ []Message) error { return nil }
+
 func (f *fakeListStore) AttachAttachments(_ context.Context, _ []Message) error {
 	f.attached = true
 	return f.attachErr

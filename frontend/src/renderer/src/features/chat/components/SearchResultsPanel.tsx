@@ -1,5 +1,5 @@
-import { useNavigate } from 'react-router-dom'
-import type { SearchResult, SearchScope } from '../api/search'
+import { useLocation, useNavigate } from 'react-router-dom'
+import type { SearchPage, SearchResult, SearchScope } from '../api/search'
 import ResultItem from './SearchResultItem'
 import {
   highlightTerms,
@@ -8,21 +8,67 @@ import {
   type SearchSort
 } from '../lib/messageSearch'
 import { SEARCH_PAGE_SIZE, searchScopeKey, useSearchStore } from '../store/searchStore'
+import { openSearchResult } from '../lib/searchTarget'
+import { useIsMobile } from '../../navigation/hooks/useIsMobile'
 import { useServerNicknames } from '../../servers/hooks/useServerNames'
 import { SearchIcon, XIcon } from '../../../shared/ui/icons'
 
-interface SearchResultsPanelProps {
-  scope: SearchScope
-  /** Canal aberto agora (servidor): resultado de outro canal navega até ele. */
-  currentChannelId?: string
+interface ResultsState {
+  loading: boolean
+  error: string | null
+  page: SearchPage | null
+}
+
+function resultsTitle({ loading, error, page }: ResultsState): string {
+  if (loading) return 'Buscando…'
+  if (error) return 'Busca'
+  return resultCountLabel(page?.total ?? 0, page?.total_capped ?? false)
+}
+
+/** Os resultados, ou o que há no lugar deles: erro, buscando ou nada encontrado. */
+function ResultsBody({
+  loading,
+  error,
+  page,
+  children
+}: ResultsState & { children: (result: SearchResult) => React.ReactNode }): React.JSX.Element {
+  if (error) {
+    return (
+      <p role="alert" className="px-2 py-8 text-center text-ds-sm text-secondary">
+        {error}
+      </p>
+    )
+  }
+  if (!page) return <p className="px-2 py-8 text-center text-ds-sm text-muted">Buscando mensagens…</p>
+  if (page.results.length === 0) {
+    return (
+      <div className="flex flex-col items-center px-4 py-10 text-center">
+        <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-fg/5 text-muted">
+          <SearchIcon className="h-6 w-6" />
+        </span>
+        <p className="text-ds-sm font-medium text-normal">Nenhum resultado</p>
+        <p className="mt-1 text-ds-xs text-muted">Tente outras palavras ou tire algum filtro.</p>
+      </div>
+    )
+  }
+  return (
+    <ul className={`space-y-2 ${loading ? 'opacity-60' : ''}`}>
+      {page.results.map((r) => (
+        <li key={r.id}>{children(r)}</li>
+      ))}
+    </ul>
+  )
 }
 
 /** Painel da direita com os resultados da busca do servidor/DM aberto. */
 export default function SearchResultsPanel({
-  scope,
-  currentChannelId
-}: SearchResultsPanelProps): React.JSX.Element | null {
+  scope
+}: {
+  scope: SearchScope
+}): React.JSX.Element | null {
   const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const mobile = useIsMobile()
   const activeKey = useSearchStore((s) => (s.scope ? searchScopeKey(s.scope) : null))
   const raw = useSearchStore((s) => s.raw)
   const sort = useSearchStore((s) => s.sort)
@@ -44,16 +90,9 @@ export default function SearchResultsPanel({
   const pages = Math.max(1, Math.ceil(total / SEARCH_PAGE_SIZE))
   const current = Math.floor(offset / SEARCH_PAGE_SIZE) + 1
 
-  const open = (r: SearchResult): void => {
-    if (scope.kind === 'server' && r.channel_id) {
-      if (r.channel_id !== currentChannelId) {
-        navigate(`/servers/${scope.id}/channels/${r.channel_id}`)
-      }
-      requestJump(`channel:${r.channel_id}`, r.id)
-    } else if (r.conversation_id) {
-      requestJump(`conversation:${r.conversation_id}`, r.id)
-    }
-  }
+  // No celular os resultados tomam a tela: a mensagem só aparece com eles fechados.
+  const open = (r: SearchResult): void =>
+    openSearchResult(scope, r, { pathname, navigate, requestJump, close: mobile ? close : undefined })
 
   return (
     <aside
@@ -62,11 +101,7 @@ export default function SearchResultsPanel({
     >
       <div className="flex shrink-0 items-center justify-between gap-2 border-b border-subtle px-4 py-3">
         <p className="text-ds-sm font-semibold text-strong" aria-live="polite">
-          {loading
-            ? 'Buscando…'
-            : error
-              ? 'Busca'
-              : resultCountLabel(total, page?.total_capped ?? false)}
+          {resultsTitle({ loading, error, page })}
         </p>
         <button
           type="button"
@@ -102,37 +137,17 @@ export default function SearchResultsPanel({
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto p-3">
-        {error ? (
-          <p role="alert" className="px-2 py-8 text-center text-ds-sm text-gray-300">
-            {error}
-          </p>
-        ) : loading && !page ? (
-          <p className="px-2 py-8 text-center text-ds-sm text-gray-400">Buscando mensagens…</p>
-        ) : page && page.results.length === 0 ? (
-          <div className="flex flex-col items-center px-4 py-10 text-center">
-            <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-fg/5 text-gray-400">
-              <SearchIcon className="h-6 w-6" />
-            </span>
-            <p className="text-ds-sm font-medium text-gray-200">Nenhum resultado</p>
-            <p className="mt-1 text-ds-xs text-gray-400">
-              Tente outras palavras ou tire algum filtro.
-            </p>
-          </div>
-        ) : (
-          <ul className={`space-y-2 ${loading ? 'opacity-60' : ''}`}>
-            {page?.results.map((r) => (
-              <li key={r.id}>
-                <ResultItem
-                  result={r}
-                  terms={terms}
-                  serverId={serverId}
-                  nickname={nicknames?.[r.author_id]}
-                  onOpen={() => open(r)}
-                />
-              </li>
-            ))}
-          </ul>
-        )}
+        <ResultsBody loading={loading} error={error} page={page}>
+          {(r) => (
+            <ResultItem
+              result={r}
+              terms={terms}
+              serverId={serverId}
+              nickname={nicknames?.[r.author_id]}
+              onOpen={() => open(r)}
+            />
+          )}
+        </ResultsBody>
       </div>
 
       {!error && page && pages > 1 && (

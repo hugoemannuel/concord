@@ -1,7 +1,6 @@
 // Ordem dos canais na barra lateral (dentro da seção de texto ou de voz). Puro,
 // sem React.
-
-type ChannelKind = 'text' | 'voice'
+import type { ChannelType } from '../api/channels'
 
 /** Move o item do índice `from` para `to` (nova lista; índices limitados). */
 export function moveItem<T>(list: readonly T[], from: number, to: number): T[] {
@@ -26,7 +25,7 @@ export function insertionToTarget(from: number, insertion: number): number {
  */
 export function applyChannelOrder<C extends { id: string; type?: string }>(
   channels: C[],
-  type: ChannelKind,
+  type: ChannelType,
   ids: readonly string[]
 ): C[] {
   const isType = (c: C): boolean => (c.type ?? 'text') === type

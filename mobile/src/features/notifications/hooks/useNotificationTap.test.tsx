@@ -1,9 +1,12 @@
 import { renderHook } from '@testing-library/react-native'
 import { act } from 'react'
 import { useAuthStore } from '../../auth/store/authStore'
+import { useServersStore } from '../../servers/store/serversStore'
 
 const mockPush = jest.fn()
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }))
+const mockCurrentRoute = jest.fn()
+const mockNavigation = { current: { getCurrentRoute: () => mockCurrentRoute() } }
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }), useNavigationContainerRef: () => mockNavigation }))
 
 let mockTapListener: ((d: Record<string, unknown> | undefined) => void) | null = null
 const mockUnsubscribe = jest.fn()
@@ -89,5 +92,23 @@ describe('useNotificationTap', () => {
     act(() => mockReplyListener?.(input))
     expect(mockSendQuickReply).toHaveBeenCalledWith(input)
     expect(mockPush).not.toHaveBeenCalled()
+  })
+
+  it('toque numa mensagem de tópico abre o canal pai e o tópico por cima', async () => {
+    useServersStore.setState({ channelsByServer: { s1: [{ id: 'c1', server_id: 's1', name: 'geral', type: 'text', created_by: 'u', created_at: '', updated_at: '' }] } })
+    await renderHook(() => useNotificationTap())
+    await act(async () => mockTapListener?.({ type: 'mention', channel_id: 't1', parent_id: 'c1', server_id: 's1', name: 'Raid' }))
+    expect(mockPush.mock.calls.map(([route]) => route.pathname)).toEqual(['/canal/[channelId]', '/topico/[topicId]'])
+  })
+
+  it('com o próprio tópico na frente não abre outro; coberto pelo perfil, abre', async () => {
+    await renderHook(() => useNotificationTap())
+    const data = { type: 'mention', channel_id: 't1', parent_id: 'c1', server_id: 's1', name: 'Raid' }
+    mockCurrentRoute.mockReturnValue({ name: 'topico/[topicId]', params: { topicId: 't1' } })
+    await act(async () => mockTapListener?.(data))
+    expect(mockPush).not.toHaveBeenCalled()
+    mockCurrentRoute.mockReturnValue({ name: 'perfil/[id]', params: { id: 'u1' } })
+    await act(async () => mockTapListener?.(data))
+    expect(mockPush).toHaveBeenCalledWith(expect.objectContaining({ pathname: '/topico/[topicId]' }))
   })
 })

@@ -68,28 +68,32 @@ func (r *Repository) DeleteOverwrite(ctx context.Context, channelID, targetType,
 	return err
 }
 
+// FindByID lê o canal. Num tópico, o modo lento, o prazo das mensagens e a
+// visualização única são os do canal pai.
 func (r *Repository) FindByID(ctx context.Context, id string) (*Channel, error) {
 	ch := &Channel{}
 	err := r.db.QueryRow(
 		ctx,
 		`
 		SELECT
-			id,
-			server_id,
-			name,
-			type,
-			position,
-			is_system,
-			system_kind,
-			managed,
-			slowmode_seconds,
-			disappearing_seconds,
-			allow_view_once,
-			created_by,
-			created_at,
-			updated_at
-		FROM channels
-		WHERE id = $1
+			c.id,
+			c.server_id,
+			c.name,
+			c.type,
+			c.position,
+			c.parent_id,
+			c.is_system,
+			c.system_kind,
+			c.managed,
+			COALESCE(p.slowmode_seconds, c.slowmode_seconds),
+			COALESCE(p.disappearing_seconds, c.disappearing_seconds),
+			COALESCE(p.allow_view_once, c.allow_view_once),
+			c.created_by,
+			c.created_at,
+			c.updated_at
+		FROM channels c
+		LEFT JOIN channels p ON p.id = c.parent_id
+		WHERE c.id = $1
 		`,
 		id,
 	).Scan(
@@ -98,6 +102,7 @@ func (r *Repository) FindByID(ctx context.Context, id string) (*Channel, error) 
 		&ch.Name,
 		&ch.Type,
 		&ch.Position,
+		&ch.ParentID,
 		&ch.IsSystem,
 		&ch.SystemKind,
 		&ch.Managed,
@@ -205,6 +210,7 @@ func (r *Repository) Delete(ctx context.Context, id string) error {
 	return nil
 }
 
+// ListByServerID: os canais do servidor na ordem da lista (tópico não é canal da lista).
 func (r *Repository) ListByServerID(ctx context.Context, serverID string) ([]Channel, error) {
 	rows, err := r.db.Query(
 		ctx,
@@ -225,7 +231,7 @@ func (r *Repository) ListByServerID(ctx context.Context, serverID string) ([]Cha
 			created_at,
 			updated_at
 		FROM channels
-		WHERE server_id = $1
+		WHERE server_id = $1 AND parent_id IS NULL
 		ORDER BY position, created_at, name
 		`,
 		serverID,

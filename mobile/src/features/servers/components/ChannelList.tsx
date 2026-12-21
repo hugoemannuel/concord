@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons'
+import { Fragment } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
 import { EventsButton } from '../../events/components/EventsButton'
@@ -12,6 +13,7 @@ import { channelSections } from '../lib/channelSections'
 import { IconButton } from '../../../shared/ui/IconButton'
 import { useMutedChannels } from '../../notifications/hooks/useMutedChannels'
 import { useNotifySettingsStore } from '../../notifications/store/notifySettingsStore'
+import { SidebarTopics } from '../../topics/components/SidebarTopics'
 
 interface ChannelListProps {
   /** O servidor (sem ele, não há sino de notificações). */
@@ -38,6 +40,8 @@ interface ChannelListProps {
   onLongPressCategory?: (category: ChannelCategory) => void
 }
 
+const NO_UNREAD: Record<string, number> = {}
+
 interface ChannelRowProps {
   channel: Channel
   unread: boolean
@@ -50,7 +54,13 @@ interface ChannelRowProps {
   onOpenChat?: () => void
 }
 
-/** Um canal: ícone (# ou alto-falante), nome, ponto de não lida e, nos de voz, quem está lá dentro. */
+/** # no de texto, alto-falante no de voz e balões no fórum. */
+function ChannelIcon({ type }: { type: Channel['type'] }) {
+  if (type === 'text') return <Text style={styles.hash}>#</Text>
+  return <Ionicons name={type === 'voice' ? 'volume-high' : 'chatbubbles'} size={20} color={colors.interactiveNormal} />
+}
+
+/** Um canal: ícone, nome, ponto de não lida e, nos de voz, quem está lá dentro. */
 function ChannelRow({ channel, unread, muted, members, onPress, onLongPress, onOpenChat }: ChannelRowProps) {
   return (
     <View>
@@ -61,11 +71,7 @@ function ChannelRow({ channel, unread, muted, members, onPress, onLongPress, onO
         onLongPress={onLongPress}
         style={({ pressed }) => [styles.row, muted && styles.muted, pressed && styles.pressed]}
       >
-        {channel.type === 'voice' ? (
-          <Ionicons name="volume-high" size={20} color={colors.interactiveNormal} />
-        ) : (
-          <Text style={styles.hash}>#</Text>
-        )}
+        <ChannelIcon type={channel.type} />
         <Text style={[styles.name, unread && styles.nameUnread]} numberOfLines={1}>
           {channel.name}
         </Text>
@@ -108,7 +114,7 @@ function eventRooms(channels: Channel[], onJoinVoice?: (channel: Channel) => voi
 }
 
 /** Coluna do meio: nome do servidor, os canais soltos e as categorias. */
-export function ChannelList({ serverId, serverName, onOpenMenu, channels, layout, error, unreadChannels = {}, voiceMembers = {}, onOpenChannel, onJoinVoice, onRetry, onLongPressChannel, onLongPressCategory }: ChannelListProps) {
+export function ChannelList({ serverId, serverName, onOpenMenu, channels, layout, error, unreadChannels = NO_UNREAD, voiceMembers = {}, onOpenChannel, onJoinVoice, onRetry, onLongPressChannel, onLongPressCategory }: ChannelListProps) {
   const open = (channel: Channel): void => (channel.type === 'voice' ? onJoinVoice?.(channel) : onOpenChannel(channel))
   const { serverMuted, isChannelMuted } = useMutedChannels(serverId)
 
@@ -149,16 +155,18 @@ export function ChannelList({ serverId, serverName, onOpenMenu, channels, layout
           <View key={section.key}>
             {section.title ? <SectionTitle title={section.title} category={layout?.categories.find((c) => c.id === section.key)} onLongPress={onLongPressCategory} /> : null}
             {section.channels.map((channel) => (
-              <ChannelRow
-                key={channel.id}
-                channel={channel}
-                unread={(unreadChannels[channel.id] ?? 0) > 0}
-                muted={serverMuted || isChannelMuted(channel.id)}
-                members={voiceMembers[channel.id] ?? []}
-                onPress={() => open(channel)}
-                onLongPress={onLongPressChannel ? () => onLongPressChannel(channel) : undefined}
-                onOpenChat={channel.type === 'voice' ? () => onOpenChannel(channel) : undefined}
-              />
+              <Fragment key={channel.id}>
+                <ChannelRow
+                  channel={channel}
+                  unread={(unreadChannels[channel.id] ?? 0) > 0}
+                  muted={serverMuted || isChannelMuted(channel.id)}
+                  members={voiceMembers[channel.id] ?? []}
+                  onPress={() => open(channel)}
+                  onLongPress={onLongPressChannel ? () => onLongPressChannel(channel) : undefined}
+                  onOpenChat={channel.type === 'voice' ? () => onOpenChannel(channel) : undefined}
+                />
+                <SidebarTopics channel={channel} unread={unreadChannels} isMuted={(id) => serverMuted || isChannelMuted(channel.id) || isChannelMuted(id)} />
+              </Fragment>
             ))}
           </View>
         ))}

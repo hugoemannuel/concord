@@ -7,7 +7,7 @@ import { serverDisplayName } from '../../servers/lib/serverNames'
 import { useServerMemberPaint } from '../../servers/hooks/useServerNames'
 import StyledName from '../../profile/components/StyledName'
 import Avatar from '../../../shared/ui/Avatar'
-import { HashIcon } from '../../../shared/ui/icons'
+import { HashIcon, TopicIcon } from '../../../shared/ui/icons'
 import PreviewText from './PreviewText'
 
 function formatDateTime(iso: string): string {
@@ -73,7 +73,7 @@ export default function SearchResultItem({
     >
       {result.channel_name && (
         <span className="mb-1.5 flex items-center gap-1 text-ds-xs font-semibold text-muted">
-          <HashIcon className="h-3 w-3" />
+          {result.topic_parent_id ? <TopicIcon size={12} /> : <HashIcon size={12} />}
           {result.channel_name}
         </span>
       )}

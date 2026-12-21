@@ -29,6 +29,7 @@ import { useCallTelemetry } from '../src/features/observability/hooks/useCallTel
 import { registerCallService } from '../src/features/call/lib/notifeeForeground'
 import { useNotificationTap } from '../src/features/notifications/hooks/useNotificationTap'
 import { usePushRegistration } from '../src/features/notifications/hooks/usePushRegistration'
+import { useTopicsLive } from '../src/features/topics/hooks/useTopicsLive'
 import { useResetOnSignOut } from '../src/features/servers/hooks/useResetOnSignOut'
 import { useNetworkWatcher, useRealtimeSession } from '../src/features/auth/hooks/useRealtimeSession'
 import { bindAuthSession } from '../src/features/auth/lib/bindAuthSession'
@@ -52,6 +53,8 @@ function Gate() {
   useNetworkWatcher()
   useCurrentUser()
   useResetOnSignOut()
+  // Antes das não lidas e dos avisos: eles perguntam de que canal o tópico é filho.
+  useTopicsLive()
   useUnreadLive()
   useChannelsLive()
   useInAppNotifications()

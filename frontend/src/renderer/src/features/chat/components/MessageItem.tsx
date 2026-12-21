@@ -20,7 +20,8 @@ import {
   authorFallbackName,
   hasReplyReference,
   messageBarActions,
-  messageRowClass
+  messageRowClass,
+  topicEntry
 } from '../lib/messageItem'
 import { useMessageActionsState, type MessageActionsState } from '../hooks/useMessageActionsState'
 import { useMessageFavorite } from '../../messageFavorites/hooks/useMessageFavorite'
@@ -31,6 +32,7 @@ import DisappearingNotice from '../../disappearing/components/DisappearingNotice
 import EmotePickerPopover from './EmotePickerPopover'
 import MessageActionsBar from './MessageActionsBar'
 import ReactionChips from './ReactionChips'
+import TopicCard from '../../topics/components/TopicCard'
 import ForwardedFrame from './forward/ForwardedFrame'
 import {
   BlockedMessageNotice,
@@ -70,6 +72,10 @@ export interface MessageItemProps {
   canModerate: boolean
   /** Em canais de sistema (#avisos e #musica) nenhuma mensagem pode ser excluída. */
   canDelete?: boolean
+  /** SEND_MESSAGES num canal de texto comum: dá para criar tópico da mensagem. */
+  canCreateTopic?: boolean
+  /** Cria o tópico da mensagem ou abre o que ela já tem. */
+  onTopic?: () => void
 }
 
 /** Tem texto selecionado que pega (ao menos em parte) este elemento? */
@@ -191,6 +197,7 @@ function MessageActions({
           onToggleSuperPicker={() => actions.togglePicker(null, true)}
           onReply={item.onReply}
           onForward={canForward(message) ? () => useForwardStore.getState().open(message) : undefined}
+          topic={topicEntry(message, item.canCreateTopic, item.onTopic)}
           onCopy={bar.onCopy}
           onEdit={bar.onEdit}
           canPin={item.canPin}
@@ -293,6 +300,9 @@ function MessageRow({
             onReact={(emoji) => item.onReact(emoji)}
             onOpenPicker={(anchor) => actions.togglePicker(anchor)}
           />
+          {message.topic && item.onTopic && (
+            <TopicCard topic={message.topic} onOpen={item.onTopic} />
+          )}
         </div>
 
         <MessageActions item={item} author={author} actions={actions} />

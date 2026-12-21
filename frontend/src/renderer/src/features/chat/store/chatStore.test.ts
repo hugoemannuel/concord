@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 // ─── Mocks dos módulos que o store usa ──────────────────────────────────────
 
 const ws = vi.hoisted(() => ({
+  connected: true,
   config: null as null | { onOpen?: (reconnected: boolean) => void; onEvent: (e: unknown) => void }
 }))
 vi.mock('../../../shared/api/ws', () => ({
@@ -15,7 +16,7 @@ vi.mock('../../../shared/api/ws', () => ({
     subscribe = vi.fn()
     unsubscribe = vi.fn()
     sendEvent = vi.fn()
-    isConnected = (): boolean => true
+    isConnected = (): boolean => ws.connected
   }
 }))
 const messagesApi = vi.hoisted(() => ({
@@ -98,12 +99,12 @@ beforeEach(() => {
 })
 
 describe('chatStore — reconexão (deploy)', () => {
-  it('relê só as salas abertas e só conta como não lido o que é novo', async () => {
+  it('relê só as salas abertas; as duas estão na tela, então nada nelas vira não lido', async () => {
     messagesApi.listChannelMessages.mockImplementation(async (id: string) =>
       id === 'a' ? page(msg('a1', 1, 'a')) : page(msg('b1', 1, 'b'))
     )
     await useChatStore.getState().openRoom('channel:a')
-    await useChatStore.getState().openRoom('channel:b') // a fica carregada, mas não ativa
+    await useChatStore.getState().openRoom('channel:b') // a continua na tela (tópico ao lado do canal)
 
     // Canal c nunca aberto: só recebeu uma mensagem solta pelo WS.
     ws.config!.onEvent({
@@ -128,8 +129,7 @@ describe('chatStore — reconexão (deploy)', () => {
     // Sala fechada não guarda lista (só o contador).
     expect(ids('channel:c')).toEqual([])
     expect(ids('channel:a')).toEqual(['a1', 'a2'])
-    expect(useChatStore.getState().unreadByRoom['channel:a']).toBe(1)
-    // A sala aberta não ganha não lidas.
+    expect(useChatStore.getState().unreadByRoom['channel:a']).toBe(0)
     expect(useChatStore.getState().unreadByRoom['channel:b']).toBe(0)
   })
 
@@ -149,13 +149,13 @@ describe('chatStore — reconexão (deploy)', () => {
     // A página é o histórico da sala, não mensagem nova.
     expect(useChatStore.getState().unreadByRoom['channel:a']).toBe(0)
 
-    // Da próxima vez ela já conta como carregada: só o novo é não lido.
+    // Da próxima vez ela já conta como carregada: a mensagem perdida entra na lista.
     messagesApi.listChannelMessages.mockImplementation(async (id: string) =>
       id === 'a' ? page(msg('a1', 1, 'a'), msg('a2', 2, 'a'), msg('a3', 3, 'a')) : page()
     )
     await useChatStore.getState().resyncAfterReconnect()
     expect(ids('channel:a')).toEqual(['a1', 'a2', 'a3'])
-    expect(useChatStore.getState().unreadByRoom['channel:a']).toBe(1)
+    expect(useChatStore.getState().unreadByRoom['channel:a']).toBe(0)
   })
 
   it('junta pela ordem do chat: (created_at, id), uma por id, com o que chegou pelo WS', async () => {
@@ -255,4 +255,28 @@ describe('chatStore — sala em carregamento', () => {
     expect(useChatStore.getState().loadingByRoom['channel:z']).toBe(false)
     expect(ids('channel:z')).toEqual(['z1'])
   })
+})
+
+describe('envio com o WS caído', () => {
+  it.each(['mensagem', 'enquete'])(
+    '%s que termina depois de a sala fechar não a deixa como vista: a próxima conta',
+    async (kind) => {
+      messagesApi.listConversationMessages.mockResolvedValue(page())
+      ws.connected = false
+      const store = useChatStore.getState()
+      await store.openRoom('conversation:d1')
+      const sending =
+        kind === 'mensagem'
+          ? store.sendToRoom('conversation:d1', 'oi')
+          : store.createPollInRoom('conversation:d1', {} as never)
+      store.closeRoom('conversation:d1')
+      await sending
+      ws.connected = true
+      ws.config!.onEvent({
+        type: 'message:create',
+        payload: { message: { ...msg('m1', 1, 'x'), channel_id: null, conversation_id: 'd1' } }
+      })
+      expect(useChatStore.getState().unreadByRoom['conversation:d1']).toBe(1)
+    }
+  )
 })

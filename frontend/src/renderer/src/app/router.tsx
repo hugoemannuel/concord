@@ -194,6 +194,15 @@ export const router = createRouter([
           </GuestVisitRedirect>
         )
       },
+      // Tópico (ou post de fórum) aberto ao lado do canal ou, com ?tela=cheia, no lugar dele.
+      {
+        path: 'servers/:id/channels/:channelId/topicos/:topicId',
+        element: (
+          <GuestVisitRedirect>
+            <ServerView />
+          </GuestVisitRedirect>
+        )
+      },
       // Link de visitante de quem tem conta: só a call do convite, dentro do app.
       { path: 'visitas/:serverId', element: <GuestVisitPage /> }
     ]

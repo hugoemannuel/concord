@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { onWsEvent } from '../../../shared/api/ws'
 import { useConversationsStore } from '../../chat/store/conversationsStore'
 import { useServersStore } from '../../servers/store/serversStore'
+import { useParentRoom } from '../../topics/hooks/useRoomAccess'
 import { conversationIdOfRoom, roomDisappearing, type DisappearingSeconds } from '../lib/disappearing'
 
 const NO_CHANNELS: readonly { id: string; disappearing_seconds?: number | null }[] = []
@@ -21,5 +22,6 @@ export function useRoomDisappearing(room: string, serverId?: string): Disappeari
       if (event.type === 'conversation:update' && id === conversationId) void useConversationsStore.getState().load()
     })
   }, [conversationId])
-  return roomDisappearing(room, conversations, channels)
+  // O prazo de um tópico é o do canal pai.
+  return roomDisappearing(useParentRoom(room), conversations, channels)
 }

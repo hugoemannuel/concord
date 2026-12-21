@@ -192,4 +192,10 @@ describe('MessageItem: moldura (#482)', () => {
     await render(<MessageItem item={item({}, message({ author }))} timeZone="UTC" />)
     expect(screen.getByTestId('avatar-decoration', { includeHiddenElements: true }).props.source).toEqual({ uri: 'http://localhost:8080/api/profile-media/a_d/static' })
   })
+
+  it('mensagem que abriu um tópico mostra o cartão dele', async () => {
+    const topic = { id: 't1', name: 'Raid', message_count: 2, last_activity_at: new Date().toISOString(), archived: false, locked: false }
+    await render(<MessageItem item={item({}, message({ topic }))} timeZone="UTC" />)
+    expect(screen.getByRole('button', { name: 'Tópico Raid, 2 mensagens · agora' })).toBeOnTheScreen()
+  })
 })

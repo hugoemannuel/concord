@@ -10,12 +10,14 @@ interface ServerRightPanelProps {
   channelId: string | undefined
 }
 
-/** A coluna da direita: resultados da busca, chat da call ou membros. */
-function ServerRightPanel({ right, server, channelId }: ServerRightPanelProps): React.JSX.Element {
+/** A coluna da direita: resultados da busca, chat da call ou membros (o tópico tem célula própria). */
+function ServerRightPanel({
+  right,
+  server,
+  channelId
+}: ServerRightPanelProps): React.JSX.Element {
   if (right === 'search') {
-    return (
-      <SearchResultsPanel scope={{ kind: 'server', id: server.id }} currentChannelId={channelId} />
-    )
+    return <SearchResultsPanel scope={{ kind: 'server', id: server.id }} />
   }
   if (right === 'voiceChat' && channelId) return <VoiceChatPanel channelId={channelId} />
   return <ServerMemberList server={server} />
