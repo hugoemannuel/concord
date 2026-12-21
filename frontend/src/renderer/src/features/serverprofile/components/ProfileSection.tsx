@@ -148,7 +148,7 @@ function ProfileFields({
 }): React.JSX.Element {
   return (
     <>
-      <EditorField title="Banner" hint="Aparece no topo do cartão do servidor. Escolha uma cor pronta, uma cor sua ou um degradê.">
+      <EditorField title="Banner" hint="Aparece no topo do cartão do servidor. Escolha uma cor pronta, uma cor sua, um degradê ou uma imagem, que pode ser um GIF.">
         <ArtPicker
           serverId={serverId}
           label="Banner"

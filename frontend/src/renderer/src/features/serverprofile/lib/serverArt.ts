@@ -41,14 +41,22 @@ export function findPreset(id: string): ArtPreset {
   return ART_PRESETS.find((p) => p.id === id) ?? ART_PRESETS[0]
 }
 
+/** O quadro parado fica por baixo da animada: nada pisca enquanto ela carrega. */
+function imageLayers(art: ServerArt, apiBase: string, animate: boolean): string {
+  const url = `url("${profileMediaSrc(art.image, apiBase)}")`
+  if (!art.animated) return url
+  const still = `url("${profileMediaSrc(`${art.image}/static`, apiBase)}")`
+  return animate ? `${url}, ${still}` : still
+}
+
 /**
  * O CSS do fundo: imagem > cor livre ou degradê próprio > degradê da paleta.
- * `apiBase`: o API_BASE_URL (a imagem vem da origem dele).
+ * `apiBase`: o API_BASE_URL (a imagem vem da origem dele). `animate`: a imagem que
+ * se mexe só se mexe se pedirem; senão, o quadro parado.
  */
-export function artBackground(art: ServerArt, apiBase: string): React.CSSProperties {
+export function artBackground(art: ServerArt, apiBase: string, animate = false): React.CSSProperties {
   if (SAFE_IMAGE.test(art.image)) {
-    const src = profileMediaSrc(art.image, apiBase)
-    return { backgroundImage: `url("${src}")`, backgroundSize: 'cover', backgroundPosition: 'center' }
+    return { backgroundImage: imageLayers(art, apiBase, animate), backgroundSize: 'cover', backgroundPosition: 'center' }
   }
   const fill = art.colors ? fillCss(art.colors, art.angle ?? 0) : null
   return { backgroundImage: fill ?? findPreset(art.preset).css }
