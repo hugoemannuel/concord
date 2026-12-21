@@ -46,6 +46,15 @@ type SlowmodeReader interface {
 	SlowmodeSeconds(ctx context.Context, channelID string) (int, error)
 }
 
+// ParentResolver: o canal pai de um tópico, ou o próprio canal (permission.Service).
+type ParentResolver interface {
+	ParentChannel(ctx context.Context, channelID string) string
+}
+
+// SetParents faz o tópico seguir o intervalo do canal pai. A vez de cada um
+// continua sendo por tópico, como no Discord.
+func (s *Slowmode) SetParents(parents ParentResolver) { s.parents = parents }
+
 type slowmodeKey struct {
 	channelID string
 	userID    string
@@ -56,6 +65,7 @@ type slowmodeKey struct {
 type Slowmode struct {
 	channels SlowmodeReader
 	perms    PermissionChecker
+	parents  ParentResolver
 	now      func() time.Time
 
 	mu      sync.Mutex
@@ -108,6 +118,9 @@ func (s *Slowmode) windowFor(ctx context.Context, channelID, userID string) time
 // channelSeconds: o intervalo do canal, do que já foi lido ou do banco. Erro
 // ao ler não fica guardado (vale 0 desta vez).
 func (s *Slowmode) channelSeconds(ctx context.Context, channelID string) int {
+	if s.parents != nil {
+		channelID = s.parents.ParentChannel(ctx, channelID)
+	}
 	s.mu.Lock()
 	seconds, ok := s.seconds[channelID]
 	s.mu.Unlock()

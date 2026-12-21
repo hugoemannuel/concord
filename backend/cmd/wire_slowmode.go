@@ -11,6 +11,7 @@ import (
 // comuns e o /tts. A edição do canal atualiza o intervalo guardado nele.
 func (a *app) wireSlowmode() *message.Slowmode {
 	slowmode := message.NewSlowmode(a.channelRepository, a.permissionService)
+	slowmode.SetParents(a.permissionService)
 	a.channelService.OnUpdated(func(_ context.Context, ch *channel.Channel) {
 		slowmode.SetSeconds(ch.ID, ch.SlowmodeSeconds)
 	})

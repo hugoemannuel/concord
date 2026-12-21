@@ -6,14 +6,11 @@ import (
 	"net/url"
 	"regexp"
 	"slices"
-	"sort"
 	"strconv"
 	"strings"
 	"time"
 	"unicode"
 	"unicode/utf8"
-
-	"gin-quickstart/backend/internal/permission"
 
 	"github.com/google/uuid"
 )
@@ -409,32 +406,6 @@ func ParseSearchParams(values url.Values) (SearchFilter, error) {
 	return f, nil
 }
 
-// SearchableChannels: canais de texto do servidor em que a pessoa vê o canal
-// e lê o histórico (as mesmas regras de abrir o canal). Ordenados.
-func SearchableChannels(snap *permission.Snapshot, userID string) []string {
-	if snap == nil || !snap.IsMember(userID) {
-		return nil
-	}
-	var ids []string
-	for id, ch := range snap.Channels {
-		if ch.Type != permission.ChannelText {
-			continue
-		}
-		if permission.Has(snap.Channel(id, userID), permission.ViewChannel|permission.ReadHistory) {
-			ids = append(ids, id)
-		}
-	}
-	sort.Strings(ids)
-	return ids
-}
-
-// SearchScope: onde buscar. Canais de servidor (já filtrados pelo que a
-// pessoa vê) ou uma conversa.
-type SearchScope struct {
-	ChannelIDs     []string
-	ConversationID string
-}
-
 // escapeLike escapa os curingas do LIKE (o termo é texto, não padrão).
 func escapeLike(s string) string {
 	return strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(s)
@@ -464,7 +435,7 @@ func buildSearchWhere(scope SearchScope, f SearchFilter, args *sqlArgs) string {
 	if scope.ConversationID != "" {
 		conds = append(conds, "m.conversation_id = "+args.add(scope.ConversationID)+"::uuid")
 	} else {
-		conds = append(conds, "m.channel_id = ANY("+args.add(scope.ChannelIDs)+"::uuid[])")
+		conds = append(conds, scope.channelCond(args))
 	}
 	for _, t := range f.Terms {
 		conds = append(conds, "search_normalize(m.content) LIKE '%' || search_normalize("+args.add(escapeLike(t))+"::text) || '%'")
@@ -475,7 +446,7 @@ func buildSearchWhere(scope SearchScope, f SearchFilter, args *sqlArgs) string {
 	}
 	if len(f.In) > 0 {
 		p := args.add(f.In)
-		conds = append(conds, "(m.channel_id::text = ANY("+p+"::text[]) OR lower(c.name) = ANY("+p+"::text[]))")
+		conds = append(conds, "(m.channel_id::text = ANY("+p+"::text[]) OR lower(c.name) = ANY("+p+"::text[]) OR c.parent_id::text = ANY("+p+"::text[]))")
 	}
 	conds = append(conds, hasConds(f.Has, args)...)
 	for _, name := range f.Mentions {

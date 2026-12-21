@@ -10,6 +10,8 @@ import (
 type SearchResult struct {
 	Message
 	ChannelName *string `json:"channel_name,omitempty"`
+	// TopicParentID: a mensagem é de um tópico deste canal (ChannelName é o nome dele).
+	TopicParentID *string `json:"topic_parent_id,omitempty"`
 }
 
 // SearchPage: uma página de resultados. Total para em SearchMaxResults
@@ -30,7 +32,7 @@ const searchFrom = messageFrom + `
 // some da tabela (DELETE), então nunca aparece.
 func (r *Repository) Search(ctx context.Context, scope SearchScope, f SearchFilter, viewerID string) (*SearchPage, error) {
 	page := &SearchPage{Results: []SearchResult{}, Offset: f.Offset, Limit: f.Limit}
-	if scope.ConversationID == "" && len(scope.ChannelIDs) == 0 {
+	if scope.ConversationID == "" && len(scope.ChannelIDs)+len(scope.TopicParentIDs) == 0 {
 		return page, nil
 	}
 
@@ -62,7 +64,7 @@ func (r *Repository) Search(ctx context.Context, scope SearchScope, f SearchFilt
 	limit := args.add(f.Limit)
 	offset := args.add(f.Offset)
 	rows, err := r.db.Query(ctx, `
-		SELECT `+messageColumns+`, c.name
+		SELECT `+messageColumns+`, c.name, c.parent_id::text
 		`+searchFrom+`
 		WHERE `+where+`
 		ORDER BY `+order+`
@@ -73,15 +75,15 @@ func (r *Repository) Search(ctx context.Context, scope SearchScope, f SearchFilt
 	defer rows.Close()
 
 	var messages []Message
-	var names []*string
+	var places []SearchResult
 	for rows.Next() {
-		var name *string
-		msg, err := scanMessageRow(rows, &name)
+		var place SearchResult
+		msg, err := scanMessageRow(rows, &place.ChannelName, &place.TopicParentID)
 		if err != nil {
 			return nil, err
 		}
 		messages = append(messages, msg)
-		names = append(names, name)
+		places = append(places, place)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -96,7 +98,10 @@ func (r *Repository) Search(ctx context.Context, scope SearchScope, f SearchFilt
 		return nil, err
 	}
 	for i := range messages {
-		page.Results = append(page.Results, SearchResult{Message: messages[i], ChannelName: names[i]})
+		places[i].Message = messages[i]
+	}
+	if places != nil {
+		page.Results = places
 	}
 	return page, nil
 }

@@ -94,6 +94,8 @@ type Message struct {
 	EmbedsSuppressed bool `json:"embeds_suppressed,omitempty"`
 	// Mensagem encaminhada (forward.go): de onde ela veio; nil = mensagem comum.
 	ForwardedFrom *ForwardedFrom `json:"forwarded_from,omitempty"`
+	// Tópico aberto a partir desta mensagem (topic_card.go); nil = nenhum.
+	Topic *TopicCard `json:"topic,omitempty"`
 }
 
 type PinnedMessage struct {

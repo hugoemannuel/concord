@@ -22,12 +22,13 @@ const insertMessageSQL = `
 
 // expiresAtDaSalaSQL é o prazo de uma mensagem que não é aviso de sistema,
 // conforme o modo da sala de destino: a conversa ($4) ou, sem conversa, o
-// canal ($3). Vale também para a cópia encaminhada (D14).
+// canal ($3; num tópico, o canal pai). Vale também para a cópia encaminhada (D14).
 // Pressupõe $3 = channel_id e $4 = conversation_id em todo INSERT que a usa
 // (insertMessageSQL, insertForwarded e CreateWithPoll).
 const expiresAtDaSalaSQL = `COALESCE(
 	(SELECT now() + make_interval(secs => c.disappearing_seconds) FROM conversations c WHERE c.id = $4::uuid),
-	(SELECT now() + make_interval(secs => ch.disappearing_seconds) FROM channels ch WHERE ch.id = $3::uuid))`
+	(SELECT now() + make_interval(secs => COALESCE(pai.disappearing_seconds, ch.disappearing_seconds))
+		FROM channels ch LEFT JOIN channels pai ON pai.id = ch.parent_id WHERE ch.id = $3::uuid))`
 
 // notExpired esconde a mensagem vencida: o sweeper apaga de verdade só de
 // tempos em tempos, e nesse intervalo nenhuma leitura pode devolvê-la.
