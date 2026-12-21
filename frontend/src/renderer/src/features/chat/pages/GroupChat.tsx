@@ -4,6 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useChatStore } from '../store/chatStore'
 import { useFriendStore } from '../../friends/store/friendStore'
+import { useFriendNicknames } from '../../personalNotes/hooks/useFriendNames'
 import { showToast } from '../../../shared/store/toastStore'
 import ChatPane from '../components/ChatPane'
 import GroupChatPlaceholder from '../components/GroupChatPlaceholder'
@@ -44,6 +45,7 @@ function GroupChat(): React.JSX.Element {
   const conversations = useChatStore((s) => s.conversations)
   const conversationsLoaded = useChatStore((s) => s.conversationsLoaded)
   const fetchConversations = useChatStore((s) => s.fetchConversations)
+  const nicknames = useFriendNicknames()
   const loadFriends = useFriendStore((s) => s.loadAll)
   const conv = conversations.find((c) => c.id === conversationId)
 
@@ -66,7 +68,7 @@ function GroupChat(): React.JSX.Element {
 
   if (!conv || conv.type !== 'group') return <GroupChatPlaceholder loaded={conversationsLoaded} />
 
-  const title = shortConversationTitle(conv, meId)
+  const title = shortConversationTitle(conv, meId, nicknames)
   const others = otherMembers(conv, meId)
 
   const saveName = async (): Promise<void> => {
@@ -153,6 +155,7 @@ function GroupChat(): React.JSX.Element {
                 id: m.id,
                 username: m.username,
                 displayName: m.display_name,
+                nickname: nicknames?.[m.id],
                 avatarUrl: m.avatar_url
               }))}
             />
@@ -167,7 +170,8 @@ function GroupChat(): React.JSX.Element {
             placeholder={`Conversar em ${title}`}
             mentionable={others.map((m) => ({
               username: m.username,
-              display_name: m.display_name
+              display_name: m.display_name,
+              nickname: nicknames?.[m.id]
             }))}
           />
         </div>
@@ -206,7 +210,7 @@ function GroupChat(): React.JSX.Element {
       </ConfirmModal>
       <ConfirmModal
         open={removing !== null}
-        title={removeMemberTitle(removing)}
+        title={removeMemberTitle(removing, nicknames)}
         confirmLabel="Remover"
         onClose={() => setRemoving(null)}
         onConfirm={async () => {

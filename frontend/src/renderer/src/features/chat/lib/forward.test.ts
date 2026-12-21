@@ -116,3 +116,12 @@ describe('forwardErrorMessage', () => {
     expect(forwardErrorMessage(err)).toBe('Modo lento: aguarde 30 s para mandar outra mensagem.')
   })
 })
+
+describe('destinos com o apelido que dei', () => {
+  it('a DM aparece e é achada pelo apelido', () => {
+    const dm = conv({ other_user: { id: 'ana', username: 'ana01', display_name: 'Ana' } })
+    const items = forwardDestinations([], [dm], 'me', { ana: 'Prima' })
+    expect(items[0].label).toBe('Prima')
+    expect(filterDestinations(items, 'prima')).toHaveLength(1)
+  })
+})

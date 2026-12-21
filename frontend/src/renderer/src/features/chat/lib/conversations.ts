@@ -1,12 +1,11 @@
 import type { ConversationOtherUser, ConversationSummary } from '../api/conversations'
+import { friendName, type Nicknames } from '../../personalNotes/lib/friendNames'
 import { isRecord, keepWithId } from '../../../shared/lib/listGuards'
 
 type ConversationLike = Pick<ConversationSummary, 'id' | 'type' | 'name'> & {
   members?: ConversationOtherUser[]
   other_user?: ConversationOtherUser
 }
-
-const nameOf = (u: ConversationOtherUser): string => u.display_name || u.username
 
 /** Participantes tirando você. */
 export function otherMembers(
@@ -18,17 +17,22 @@ export function otherMembers(
 
 /**
  * Nome mostrado na lista e no topo: o do grupo, ou (sem nome) os nomes dos
- * outros participantes, como no Discord. Na DM 1:1, o nome da pessoa.
+ * outros participantes, como no Discord. Na DM 1:1, o nome da pessoa. Quem tem
+ * apelido em `nicknames` (os que dei a amigos) aparece por ele.
  */
-export function conversationTitle(conv: ConversationLike, meId: string | undefined): string {
+export function conversationTitle(
+  conv: ConversationLike,
+  meId: string | undefined,
+  nicknames?: Nicknames
+): string {
   if (conv.type !== 'group') {
     const other = conv.other_user ?? otherMembers(conv, meId)[0]
-    return other ? nameOf(other) : 'Mensagem direta'
+    return other ? friendName(other, nicknames) : 'Mensagem direta'
   }
   const name = typeof conv.name === 'string' ? conv.name.trim() : ''
   if (name) return name
   const others = otherMembers(conv, meId)
-  return others.length > 0 ? others.map(nameOf).join(', ') : 'Grupo sem nome'
+  return others.length > 0 ? others.map((m) => friendName(m, nicknames)).join(', ') : 'Grupo sem nome'
 }
 
 /** Quantos nomes cabem no título curto de um grupo sem nome. */
@@ -38,10 +42,14 @@ const SHORT_TITLE_NAMES = 4
  * O título na tela do grupo: sem nome e com muita gente (até 25), os primeiros
  * e quantos faltam, para o campo de mensagem não crescer com a lista de nomes.
  */
-export function shortConversationTitle(conv: ConversationLike, meId: string | undefined): string {
+export function shortConversationTitle(
+  conv: ConversationLike,
+  meId: string | undefined,
+  nicknames?: Nicknames
+): string {
   const others = otherMembers(conv, meId)
-  if (conv.name?.trim() || others.length <= SHORT_TITLE_NAMES) return conversationTitle(conv, meId)
-  const shown = others.slice(0, SHORT_TITLE_NAMES - 1).map(nameOf).join(', ')
+  if (conv.name?.trim() || others.length <= SHORT_TITLE_NAMES) return conversationTitle(conv, meId, nicknames)
+  const shown = others.slice(0, SHORT_TITLE_NAMES - 1).map((m) => friendName(m, nicknames)).join(', ')
   return `${shown} e mais ${others.length - SHORT_TITLE_NAMES + 1}`
 }
 
@@ -77,7 +85,8 @@ export function sanitizeConversations(raw: unknown): ConversationSummary[] {
 
 /** Título do aviso para tirar alguém do grupo; vazio enquanto ninguém está escolhido. */
 export function removeMemberTitle(
-  member: { display_name?: string; username?: string } | null
+  member: { id: string; display_name?: string; username?: string } | null,
+  nicknames?: Nicknames
 ): string {
-  return member ? `Remover ${member.display_name || member.username} do grupo` : ''
+  return member ? `Remover ${friendName(member, nicknames)} do grupo` : ''
 }

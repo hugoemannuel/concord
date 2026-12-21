@@ -407,3 +407,14 @@ describe('messageAlert (quando a DM ou menção avisa)', () => {
     ).not.toBeNull()
   })
 })
+
+describe('notificação de DM com o apelido que dei', () => {
+  it('título com o apelido, também no grupo; o de outra pessoa não conta', () => {
+    expect(messageNotification(dm(), 'eu', undefined, { ana: 'Prima' })?.title).toBe('Prima')
+    expect(messageNotification(dm(), 'eu', { name: 'Galera' }, { ana: 'Prima' })?.title).toBe('Prima em Galera')
+    expect(messageNotification(dm(), 'eu', undefined, { bia: 'Bibi' })?.title).toBe('Ana')
+  })
+  it('sem autor conhecido continua "Nova mensagem"', () => {
+    expect(messageNotification(dm({ author: undefined }), 'eu')?.title).toBe('Nova mensagem')
+  })
+})

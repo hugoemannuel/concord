@@ -70,3 +70,15 @@ describe('favoriteOrigin', () => {
     expect(favoriteOrigin(groupFav)).toEqual({ kind: 'group', title: 'Grupo' })
   })
 })
+
+describe('favorita de DM com o apelido que dei', () => {
+  it('a origem mostra o apelido; sem pessoa, o texto padrão', () => {
+    const fav = {
+      message: { conversation_id: 'c1' },
+      origin: { conversation_type: 'dm', dm_user: { id: 'ana', username: 'ana', display_name: 'Ana' } }
+    } as unknown as MessageFavorite
+    expect(favoriteOrigin(fav, { ana: 'Prima' }).title).toBe('Prima')
+    expect(favoriteOrigin(fav).title).toBe('Ana')
+    expect(favoriteOrigin({ ...fav, origin: { conversation_type: 'dm' } } as MessageFavorite).title).toBe('Mensagem direta')
+  })
+})

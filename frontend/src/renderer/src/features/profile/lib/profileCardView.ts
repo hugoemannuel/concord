@@ -49,6 +49,10 @@ export interface CardViewInput {
   memberProfile?: MemberProfile
   /** Quem olha pediu para ver o perfil global: sem apelido nem perfil do servidor. */
   globalView?: boolean
+  /** O apelido que dei a este amigo. */
+  friendNickname?: string
+  /** O nome dele na lista de amigos: `target.name` pode já ser o apelido. */
+  friendName?: string
   level?: number
   online: boolean
   knownStatus?: PresenceStatus
@@ -89,7 +93,7 @@ export interface ProfileCardView extends MemberContext {
   /** Sem vínculo (aberto pelo ranking): sem o @ e sem atalhos de DM e amizade. */
   stranger: boolean
   card: CardProfile
-  /** Apelido ou nome de exibição. */
+  /** O apelido que dei, o do servidor ou o nome de exibição. */
   shownName: string
   status: PresenceStatus
   fallbackBanner: string
@@ -122,6 +126,13 @@ export function memberContextOf(input: CardViewInput): MemberContext {
   }
 }
 
+/** O nome de exibição de verdade, mesmo antes de o perfil chegar. */
+function realNameOf(input: CardViewInput, source: CardSource): string {
+  return (
+    source?.display_name || input.member?.display_name || input.friendName || input.target.name
+  )
+}
+
 export function cardProfileOf(
   input: CardViewInput,
   source: CardSource,
@@ -132,9 +143,10 @@ export function cardProfileOf(
   const { target, member } = input
   return {
     id: target.userId,
-    display_name: source?.display_name || member?.display_name || target.name,
+    display_name: realNameOf(input, source),
     name_style: source?.name_style ?? member?.name_style,
     nickname,
+    friend_nickname: input.friendNickname,
     username: stranger ? undefined : source?.username || member?.username || target.username,
     avatar_url: source ? source.avatar_url : member?.avatar_url,
     banner_url: source?.banner_url,
@@ -208,7 +220,7 @@ export function profileCardView(input: CardViewInput): ProfileCardView {
     link,
     stranger,
     card,
-    shownName: context.nickname || card.display_name,
+    shownName: input.friendNickname || context.nickname || card.display_name,
     status: cardStatusOf(input, isMe),
     fallbackBanner: `linear-gradient(135deg, ${context.role.color}, ${info.tier?.color ?? context.role.color})`,
     profileLoading: !isMe && !profile && input.profileSettled !== target.userId,

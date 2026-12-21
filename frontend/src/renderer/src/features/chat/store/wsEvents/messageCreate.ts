@@ -12,6 +12,7 @@ import { useChatWindowStore } from '../chatWindowStore'
 import { useAuthStore } from '../../../auth/store/authStore'
 import { useServerStore } from '../../../servers/store/serverStore'
 import { useFriendStore } from '../../../friends/store/friendStore'
+import { friendNicknames } from '../../../personalNotes/store/friendNicknameStore'
 import { useNotifySettingsStore } from '../../../notifications/store/notifySettingsStore'
 import { myRoleIdsIn } from '../../../servers/store/myRolesStore'
 import {
@@ -157,9 +158,11 @@ function arrivalNotification(
   const conv = a.msg.conversation_id
     ? conversations.find((c) => c.id === a.msg.conversation_id)
     : undefined
+  // Na DM e no grupo valem os apelidos que dei; em canal e tópico, os do servidor.
+  const friends = friendNicknames()
   const nicknames = a.serverId ? useServerStore.getState().nicknames?.[a.serverId] : undefined
-  const group = conv?.type === 'group' ? { name: conversationTitle(conv, me.id) } : undefined
-  const direct = messageNotification(a.msg, me.id, group)
+  const group = conv?.type === 'group' ? { name: conversationTitle(conv, me.id, friends) } : undefined
+  const direct = messageNotification(a.msg, me.id, group, friends)
   if (direct) return direct
   const mention = mentionNotification(
     a.msg,

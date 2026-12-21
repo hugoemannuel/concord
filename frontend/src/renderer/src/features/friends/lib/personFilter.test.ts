@@ -26,3 +26,12 @@ describe('filterPeople', () => {
     expect(filterPeople([ana, bia], 'bia')).toEqual([bia])
   })
 })
+
+describe('busca com o apelido que dei', () => {
+  const people = [{ id: 'a', ...ana }, { id: 'b', ...bia }]
+  it('acha pelo apelido e continua achando pelo nome de verdade', () => {
+    expect(filterPeople(people, 'prima', { a: 'Minha Prima' })).toEqual([people[0]])
+    expect(filterPeople(people, 'souza', { a: 'Minha Prima' })).toEqual([people[0]])
+    expect(filterPeople(people, 'prima')).toEqual([])
+  })
+})

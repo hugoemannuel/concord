@@ -4,7 +4,8 @@ import {
   formatMemberSince,
   isCardMenu,
   keepsCardOpen,
-  placeProfileCard
+  placeProfileCard,
+  typingIn
 } from './profileCard'
 
 const card = { width: 300, height: 360 }
@@ -77,6 +78,17 @@ describe('keepsCardOpen', () => {
   it('clique fora fecha', () => {
     expect(keepsCardOpen({ closest: () => null }, outside, outside)).toBe(false)
     expect(keepsCardOpen({}, null, undefined)).toBe(false)
+  })
+})
+
+describe('typingIn', () => {
+  const inside = { contains: () => true }
+  it('só campo de texto com foco dentro do cartão', () => {
+    expect(typingIn(inside, { tagName: 'TEXTAREA' })).toBe(true)
+    expect(typingIn(inside, { tagName: 'INPUT' })).toBe(true)
+    expect(typingIn(inside, { tagName: 'BUTTON' })).toBe(false)
+    expect(typingIn({ contains: () => false }, { tagName: 'INPUT' })).toBe(false)
+    expect(typingIn(inside, null)).toBe(false)
   })
 })
 

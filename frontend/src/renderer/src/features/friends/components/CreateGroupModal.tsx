@@ -2,7 +2,9 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Modal from '../../../shared/ui/Modal'
 import Avatar from '../../../shared/ui/Avatar'
-import StyledName from '../../profile/components/StyledName'
+import FriendNameText from '../../personalNotes/components/FriendNameText'
+import { useFriendNicknames } from '../../personalNotes/hooks/useFriendNames'
+import { friendName } from '../../personalNotes/lib/friendNames'
 import { useFriendStore } from '../store/friendStore'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useChatStore } from '../../chat/store/chatStore'
@@ -39,14 +41,15 @@ function CreateGroupModal({
   const navigate = useNavigate()
   const meId = useAuthStore((s) => s.user?.id)
   const friends = useFriendStore((s) => s.friends)
+  const nicknames = useFriendNicknames()
   const fetchConversations = useChatStore((s) => s.fetchConversations)
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
 
   const available = useMemo(
-    () => filterAvailableFriends(friends, existingIds, query),
-    [friends, existingIds, query]
+    () => filterAvailableFriends(friends, existingIds, query, nicknames),
+    [friends, existingIds, query, nicknames]
   )
 
   const slots = freeSlots(existingIds.length, selected.length)
@@ -95,13 +98,13 @@ function CreateGroupModal({
           >
             <Avatar
               userId={f.id}
-              name={f.display_name || f.username}
+              name={friendName(f, nicknames)}
               avatarUrl={f.avatar_url}
               decorationUrl={f.avatar_decoration_url}
               size={32}
             />
             <span className="min-w-0 flex-1 truncate text-sm text-strong">
-              <StyledName name={f.display_name || f.username} userId={f.id} style={f.name_style} />
+              <FriendNameText friend={f} />
               <span className="ml-1.5 text-gray-500">{f.username}</span>
             </span>
             <input

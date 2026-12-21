@@ -1,11 +1,29 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { isCardMenu, keepsCardOpen, placeProfileCard, PROFILE_CARD_WIDTH } from '../lib/profileCard'
+import {
+  isCardMenu,
+  keepsCardOpen,
+  placeProfileCard,
+  PROFILE_CARD_WIDTH,
+  typingIn
+} from '../lib/profileCard'
 import type { ProfileCardTarget } from '../store/profileCardStore'
 import { useUserMenuStore } from '../store/userMenuStore'
 
+/** A posição do cartão com a altura dele e a janela de agora. */
+function placeNow(target: ProfileCardTarget, card: HTMLElement): { left: number; top: number } {
+  const { height } = card.getBoundingClientRect()
+  return placeProfileCard(
+    target.anchor,
+    target.side,
+    { width: PROFILE_CARD_WIDTH, height },
+    { width: window.innerWidth, height: window.innerHeight }
+  )
+}
+
 /**
  * Posiciona o cartão ao lado do item clicado, dentro da janela, e fecha com
- * clique fora, Esc ou ao redimensionar. `remeasure`: o que muda a altura do
+ * clique fora, Esc ou ao redimensionar (menos digitando nele: no celular o
+ * teclado redimensiona a janela). `remeasure`: o que muda a altura do
  * cartão depois de aberto (perfil, badges, em comum, live...).
  */
 export function useProfileCardPlacement(
@@ -17,19 +35,7 @@ export function useProfileCardPlacement(
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null)
 
   useLayoutEffect(() => {
-    if (!ref.current) {
-      setPos(null)
-      return
-    }
-    const { height } = ref.current.getBoundingClientRect()
-    setPos(
-      placeProfileCard(
-        target.anchor,
-        target.side,
-        { width: PROFILE_CARD_WIDTH, height },
-        { width: window.innerWidth, height: window.innerHeight }
-      )
-    )
+    setPos(ref.current && placeNow(target, ref.current))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target, ...remeasure])
 
@@ -40,13 +46,18 @@ export function useProfileCardPlacement(
     const onKey = (e: KeyboardEvent): void => {
       if (e.key === 'Escape') close()
     }
+    const onResize = (): void => {
+      const card = ref.current
+      if (card && typingIn(card, document.activeElement)) setPos(placeNow(target, card))
+      else close()
+    }
     window.addEventListener('mousedown', onDown)
     window.addEventListener('keydown', onKey)
-    window.addEventListener('resize', close)
+    window.addEventListener('resize', onResize)
     return () => {
       window.removeEventListener('mousedown', onDown)
       window.removeEventListener('keydown', onKey)
-      window.removeEventListener('resize', close)
+      window.removeEventListener('resize', onResize)
     }
   }, [target, close])
 

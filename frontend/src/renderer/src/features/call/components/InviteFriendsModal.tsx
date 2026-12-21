@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import Modal from '../../../shared/ui/Modal'
 import Button from '../../../shared/ui/Button'
 import { useFriendStore } from '../../friends/store/friendStore'
+import { useFriendNicknameStore } from '../../personalNotes/store/friendNicknameStore'
 import { useServerStore } from '../../servers/store/serverStore'
 import { useCallInviteStore } from '../store/callInviteStore'
 import { INVITE_COPY } from '../lib/callInviteCopy'
@@ -50,6 +51,7 @@ function InviteFriendsModal({
   onClose: () => void
 }): React.JSX.Element | null {
   const friends = useFriendStore((s) => s.friends)
+  const nicknames = useFriendNicknameStore((s) => s.nicknames)
   const members = useServerStore((s) => s.currentMembers)
   const phase = useCallInviteStore((s) => s.phase)
   const results = useCallInviteStore((s) => s.results)
@@ -65,7 +67,7 @@ function InviteFriendsModal({
     <Modal open={open} title={INVITE_COPY.modalTitle} onClose={onClose}>
       {phase === 'ok' ? (
         <>
-          <InviteResultsList results={results} nameOf={(id) => nameFrom(peopleById(friends, members), id)} />
+          <InviteResultsList results={results} nameOf={(id) => nicknames[id] || nameFrom(peopleById(friends, members), id)} />
           <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Button variant="ghost" className="min-h-10" onClick={onClose}>
               {INVITE_COPY.close}

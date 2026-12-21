@@ -5,6 +5,8 @@ import {
   type ConversationSummary
 } from '../../chat/api/conversations'
 import { conversationRoute } from '../../chat/lib/conversations'
+import type { Nicknames } from '../../personalNotes/lib/friendNames'
+import { filterPeople } from './personFilter'
 
 interface PickableFriend {
   id: string
@@ -12,18 +14,18 @@ interface PickableFriend {
   display_name: string
 }
 
-/** Amigos que ainda podem entrar: fora do grupo e batendo com a busca (usuário ou nome). */
+/** Amigos que ainda podem entrar: fora do grupo e batendo com a busca (usuário, nome ou apelido que dei). */
 export function filterAvailableFriends<T extends PickableFriend>(
   friends: T[],
   existingIds: string[],
-  query: string
+  query: string,
+  nicknames?: Nicknames
 ): T[] {
-  const q = query.trim().toLowerCase()
-  return friends
-    .filter((f) => !existingIds.includes(f.id))
-    .filter(
-      (f) => !q || f.username.toLowerCase().includes(q) || f.display_name.toLowerCase().includes(q)
-    )
+  return filterPeople(
+    friends.filter((f) => !existingIds.includes(f.id)),
+    query,
+    nicknames
+  )
 }
 
 /** Vagas que sobram (até MAX_GROUP_MEMBERS pessoas, contando você). */

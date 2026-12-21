@@ -2,7 +2,7 @@ import { useId, useState } from 'react'
 import { musicAccent } from '../../../../../shared/musicApps'
 import { listeningSummary, type ListeningActivity } from '../lib/listeningActivity'
 import type { NameStyle } from '../../profile/lib/nameStyle'
-import { useUserLook } from '../../profile/store/profileStore'
+import { useFriendLook } from '../../personalNotes/hooks/useFriendNames'
 import Avatar from '../../../shared/ui/Avatar'
 import StyledName from '../../profile/components/StyledName'
 import IconButton from '../../../shared/ui/IconButton'
@@ -33,7 +33,7 @@ export function ListeningCard({
   const accent = musicAccent(listening.app) ?? '#5865f2'
   const [open, setOpen] = useState(false)
   const menuId = useId()
-  const look = useUserLook(user.id, {
+  const look = useFriendLook(user.id, {
     name: user.display_name || user.username,
     avatarUrl: user.avatar_url,
     decorationUrl: user.avatar_decoration_url
@@ -56,7 +56,7 @@ export function ListeningCard({
           />
           <div className="min-w-0 flex-1">
             <p className="truncate text-ds-sm font-medium text-muted">
-              <StyledName name={look.name} userId={user.id} style={user.name_style} />
+              <StyledName name={look.name} userId={user.id} style={look.nicknamed ? null : user.name_style} />
             </p>
             <p className="truncate text-ds-md font-bold text-strong">
               {listening.details_hidden ? `Ouvindo ${listening.app}` : listening.title}

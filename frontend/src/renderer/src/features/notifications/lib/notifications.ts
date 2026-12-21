@@ -42,15 +42,21 @@ function truncate(text: string): string {
 
 /**
  * Notificação para uma DM recebida (mensagens de canal não notificam). Em DM
- * em grupo, o título leva o nome do grupo e o clique abre o grupo.
+ * em grupo, o título leva o nome do grupo e o clique abre o grupo. `nicknames`:
+ * os apelidos que dei a amigos (o autor aparece pelo dele).
  */
 export function messageNotification(
   message: Message,
   meId: string,
-  group?: { name: string }
+  group?: { name: string },
+  nicknames?: Record<string, string>
 ): AppNotification | null {
   if (!message.conversation_id || message.author_id === meId) return null
-  const author = message.author?.display_name || message.author?.username || 'Nova mensagem'
+  const author = serverDisplayName(
+    { nickname: nicknames?.[message.author_id] },
+    message.author,
+    'Nova mensagem'
+  )
   return {
     kind: 'message',
     title: group ? `${author} em ${group.name}` : author,

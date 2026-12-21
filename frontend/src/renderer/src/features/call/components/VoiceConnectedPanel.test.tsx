@@ -52,7 +52,13 @@ vi.mock('./ScreenQualityPopover', () => ({
 }))
 
 import { renderToStaticMarkup } from 'react-dom/server'
+import { useFriendNicknameStore } from '../../personalNotes/store/friendNicknameStore'
 import VoiceConnectedPanel from './VoiceConnectedPanel'
+
+/** No render de servidor o zustand devolve o estado inicial. */
+const nicknames = (map: Record<string, string>): void => {
+  useFriendNicknameStore.getInitialState().nicknames = map
+}
 
 const html = (): string => renderToStaticMarkup(<VoiceConnectedPanel />)
 /** O botão com este aria-label (exato), inteiro. */
@@ -104,6 +110,14 @@ describe('VoiceConnectedPanel', () => {
     expect(button('Ir para a conversa: Ana Souza')).not.toBe('')
     expect(button('Trancar sala')).toBe('')
     expect(button('Mesa de Áudio')).toContain('disabled')
+  })
+
+  it('o apelido que dei ao amigo vale na chamada direta, não na de canal', () => {
+    nicknames({ ana: 'Prima' })
+    expect(html()).not.toContain('Prima')
+    Object.assign(state.call, { type: 'dm', channelId: null, serverId: null })
+    expect(button('Ir para a conversa: Prima')).not.toBe('')
+    nicknames({})
   })
 
   it('sem saber para onde ir, o nome não é botão', () => {

@@ -4,6 +4,7 @@ import { showToast } from '../../../shared/store/toastStore'
 import { forwardMessage, listForwardTargets, type ForwardTargetServer } from '../api/forward'
 import type { Message } from '../api/messages'
 import { forwardDestinations, forwardErrorMessage, type ForwardDestination } from '../lib/forward'
+import { useFriendNicknames } from '../../personalNotes/hooks/useFriendNames'
 import { useChatStore } from '../store/chatStore'
 
 export interface ForwardMessageState {
@@ -21,6 +22,7 @@ export interface ForwardMessageState {
 export function useForwardMessage(message: Message): ForwardMessageState {
   const meId = useAuthStore((s) => s.user?.id)
   const conversations = useChatStore((s) => s.conversations)
+  const nicknames = useFriendNicknames()
   const [servers, setServers] = useState<ForwardTargetServer[]>([])
   const [loadingChannels, setLoadingChannels] = useState(true)
   const [sending, setSending] = useState(false)
@@ -40,8 +42,8 @@ export function useForwardMessage(message: Message): ForwardMessageState {
   }, [])
 
   const destinations = useMemo(
-    () => forwardDestinations(servers, conversations, meId),
-    [servers, conversations, meId]
+    () => forwardDestinations(servers, conversations, meId, nicknames),
+    [servers, conversations, meId, nicknames]
   )
 
   // Enter de novo enquanto o primeiro envio está no ar não encaminha duas vezes.

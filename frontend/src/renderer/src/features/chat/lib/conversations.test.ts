@@ -112,13 +112,31 @@ describe('sanitizeConversations', () => {
 
 describe('removeMemberTitle', () => {
   it('usa o nome de exibição, ou o @ se não houver', () => {
-    expect(removeMemberTitle({ display_name: 'Ana Souza', username: 'ana' })).toBe(
+    expect(removeMemberTitle({ id: 'a', display_name: 'Ana Souza', username: 'ana' })).toBe(
       'Remover Ana Souza do grupo'
     )
-    expect(removeMemberTitle({ display_name: '', username: 'ana' })).toBe('Remover ana do grupo')
+    expect(removeMemberTitle({ id: 'a', display_name: '', username: 'ana' })).toBe('Remover ana do grupo')
   })
 
   it('sem ninguém escolhido, o título é vazio (o aviso está fechado, não mostra "undefined")', () => {
     expect(removeMemberTitle(null)).toBe('')
+  })
+})
+
+describe('com os apelidos que dei a amigos', () => {
+  const nicknames = { b: 'Bibi' }
+  it('na DM, no grupo sem nome e no aviso de remover; o nome do grupo não muda', () => {
+    const conv = { id: '1', name: '', members: [ana, bia, caio] }
+    expect(conversationTitle({ ...conv, type: 'dm', other_user: bia }, 'a', nicknames)).toBe('Bibi')
+    expect(conversationTitle({ ...conv, type: 'group' }, 'a', nicknames)).toBe('Bibi, Caio')
+    expect(conversationTitle({ ...conv, type: 'group', name: 'Galera' }, 'a', nicknames)).toBe('Galera')
+    expect(conversationTitle({ ...conv, type: 'group' }, 'a', nicknames)).toBe(
+      shortConversationTitle({ ...conv, type: 'group' }, 'a', nicknames)
+    )
+    const many = [ana, bia, caio, { ...caio, id: 'd' }, { ...caio, id: 'e' }, { ...caio, id: 'f' }]
+    expect(shortConversationTitle({ ...conv, type: 'group', members: many }, 'a', nicknames)).toBe(
+      'Bibi, Caio, Caio e mais 2'
+    )
+    expect(removeMemberTitle(bia, nicknames)).toBe('Remover Bibi do grupo')
   })
 })

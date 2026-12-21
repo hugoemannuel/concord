@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import { useServerStore } from '../../servers/store/serverStore'
+import { useDirectCallNicknames } from '../../servers/hooks/useServerNames'
 import { useCallChannelName } from '../hooks/useCallChannelName'
 import { voicePanelLabel, voicePanelRoute } from '../lib/voicePanel'
 import { useCallStore } from '../store/callStore'
@@ -13,11 +14,12 @@ export default function VoicePanelPlace(): React.JSX.Element {
   // Só a outra pessoa da DM: sem re-render a cada mudança na lista da call.
   const peerId = useCallStore((s) => s.participants[0]?.id ?? null)
   const peerName = useCallStore((s) => s.participants[0]?.display_name)
+  const nickname = useDirectCallNicknames()?.[peerId ?? '']
   const serverName = useServerStore((s) =>
     serverId ? s.servers.find((srv) => srv.id === serverId)?.name : undefined
   )
   const channelName = useCallChannelName(type === 'channel' ? serverId : null, channelId)
-  const label = voicePanelLabel({ type, channelName, serverName, peerName })
+  const label = voicePanelLabel({ type, channelName, serverName, peerName: nickname ?? peerName })
   const route = voicePanelRoute({
     type,
     serverId,

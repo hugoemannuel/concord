@@ -1,24 +1,32 @@
 import { useCallStore } from '../../call/store/callStore'
+import { useFriendNickname, useFriendNicknames } from '../../personalNotes/hooks/useFriendNames'
 import { useServerStore } from '../store/serverStore'
 import { serverMemberLook, type MemberLook, type RoleIconView } from '../lib/memberLook'
 import type { RolePaint } from '../lib/rolePaint'
+import { useFriendNicknameStore } from '../../personalNotes/store/friendNicknameStore'
 
 /**
- * Apelidos do servidor (userId -> apelido), ou undefined fora de servidor
- * (DM, grupo, amigos): aí ninguém tem apelido. Use com serverDisplayName.
+ * Os apelidos que valem aqui (userId -> apelido): os do servidor ou, fora de
+ * servidor (DM, grupo), os que dei aos meus amigos. Use com serverDisplayName.
  */
 export function useServerNicknames(
   serverId: string | null | undefined
 ): Record<string, string> | undefined {
-  return useServerStore((s) => (serverId ? s.nicknames[serverId] : undefined))
+  const server = useServerStore((s) => (serverId ? s.nicknames[serverId] : undefined))
+  const friends = useFriendNicknames()
+  return serverId ? server : friends
 }
 
-/** Apelido de uma pessoa no servidor (undefined se não tem ou fora de servidor). */
+/** O apelido de uma pessoa: o do servidor ou, fora dele, o que dei a ela (ver useServerNicknames). */
 export function useServerNickname(
   serverId: string | null | undefined,
   userId: string | null | undefined
 ): string | undefined {
-  return useServerStore((s) => (serverId && userId ? s.nicknames[serverId]?.[userId] : undefined))
+  const server = useServerStore((s) =>
+    serverId && userId ? s.nicknames[serverId]?.[userId] : undefined
+  )
+  const friend = useFriendNickname(userId)
+  return serverId ? server : friend
 }
 
 /** O que os cargos dão à pessoa no servidor aberto (undefined fora dele). */
@@ -62,10 +70,20 @@ export function useCallMemberPaint(userId: string): RolePaint | undefined {
 }
 
 /**
- * Apelidos do servidor da call em que estou (canal de voz), mesmo que eu
- * esteja olhando outro servidor. Call de DM: undefined (sem apelido).
+ * Os apelidos que dei a amigos, só numa chamada direta: vale mesmo com um
+ * servidor aberto na tela (a chamada não é dele).
+ */
+export function useDirectCallNicknames(): Record<string, string> | undefined {
+  const direct = useCallStore((s) => s.type === 'dm')
+  return useFriendNicknameStore((s) => (direct ? s.nicknames : undefined))
+}
+
+/**
+ * Os apelidos que valem na call em que estou: os do servidor dela (canal de
+ * voz), mesmo que eu esteja olhando outro, ou os de amigos na chamada direta.
  */
 export function useCallNicknames(): Record<string, string> | undefined {
   const serverId = useCallStore((s) => (s.type === 'channel' ? s.serverId : null))
-  return useServerNicknames(serverId)
+  const server = useServerStore((s) => (serverId ? s.nicknames[serverId] : undefined))
+  return useDirectCallNicknames() ?? server
 }

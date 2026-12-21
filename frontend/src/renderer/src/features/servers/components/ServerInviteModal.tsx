@@ -6,6 +6,9 @@ import TimedInviteBox from '../../invitelinks/components/TimedInviteBox'
 import { useServerStore } from '../store/serverStore'
 import { sendServerInvite } from '../lib/sendServerInvite'
 import { useFriendStore } from '../../friends/store/friendStore'
+import { filterPeople } from '../../friends/lib/personFilter'
+import { friendName } from '../../personalNotes/lib/friendNames'
+import { useFriendNicknameStore } from '../../personalNotes/store/friendNicknameStore'
 import { useUIStore } from '../../../shared/store/uiStore'
 import { showToast } from '../../../shared/store/toastStore'
 import Button from '../../../shared/ui/Button'
@@ -19,6 +22,8 @@ import type { Server } from '../api/servers'
 function ServerInviteModal({ server }: { server: Server }): React.JSX.Element {
   const currentMembers = useServerStore((s) => s.currentMembers)
   const friends = useFriendStore((s) => s.friends)
+  // Lista de amigos, não de membros: aqui vale o apelido que dei a cada um.
+  const nicknames = useFriendNicknameStore((s) => s.nicknames)
   const inviteModalOpen = useUIStore((s) => s.serverInviteModalOpen)
   const closeInviteModal = useUIStore((s) => s.closeServerInviteModal)
 
@@ -47,14 +52,7 @@ function ServerInviteModal({ server }: { server: Server }): React.JSX.Element {
 
   const memberUserIds = new Set(currentMembers.map((m) => m.user_id))
 
-  const inviteTerm = inviteFilter.trim().toLowerCase()
-  const filteredFriends = friends.filter((f) => {
-    if (!inviteTerm) return true
-    return (
-      (f.display_name ?? '').toLowerCase().includes(inviteTerm) ||
-      f.username.toLowerCase().includes(inviteTerm)
-    )
-  })
+  const filteredFriends = filterPeople(friends, inviteFilter, nicknames)
 
   return (
     <Modal
@@ -101,12 +99,12 @@ function ServerInviteModal({ server }: { server: Server }): React.JSX.Element {
                   <div className="flex items-center gap-3">
                     <Avatar
                       userId={f.id}
-                      name={f.display_name ?? f.username}
+                      name={friendName(f, nicknames)}
                       avatarUrl={f.avatar_url}
                       size={32}
                     />
                     <div className="leading-tight">
-                      <p className="text-ds-md font-medium text-strong">{f.display_name}</p>
+                      <p className="text-ds-md font-medium text-strong">{friendName(f, nicknames)}</p>
                       <p className="text-ds-xs text-muted">@{f.username}</p>
                     </div>
                   </div>

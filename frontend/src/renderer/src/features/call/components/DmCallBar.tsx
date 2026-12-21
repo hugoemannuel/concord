@@ -9,6 +9,8 @@ import {
   MicOffIcon,
   PhoneOffIcon
 } from '../../../shared/ui/icons'
+import { useDirectCallNicknames } from '../../servers/hooks/useServerNames'
+import { withServerNames } from '../../servers/lib/serverNames'
 // Avatar de quem está na chamada: o GIF segue a regra da call (ver CallAvatar).
 import Avatar from './CallAvatar'
 import StyledName from '../../profile/components/StyledName'
@@ -104,12 +106,13 @@ export default function DmCallBar({
   /** Duração da chamada ou "Chamando...". */
   statusLabel: string
 }): React.JSX.Element {
+  const [shown] = withServerNames([peer], useDirectCallNicknames())
   return (
     <div className="flex h-14 shrink-0 items-center justify-between border-b border-subtle bg-primary px-4">
       <div className="flex min-w-0 items-center gap-2.5">
         <Avatar
           userId={peer.id}
-          name={peer.display_name}
+          name={shown.display_name}
           avatarUrl={peer.avatar_url}
           decorationUrl={peer.avatar_decoration_url}
           size={32}
@@ -121,7 +124,7 @@ export default function DmCallBar({
         />
         <div className="min-w-0 leading-tight">
           <p className="truncate text-sm font-bold text-strong">
-            <StyledName name={peer.display_name} userId={peer.id} style={peer.name_style} />
+            <StyledName name={shown.display_name} userId={peer.id} style={shown.name_style} />
           </p>
           <p className="text-[11px] text-gray-400">{statusLabel}</p>
         </div>

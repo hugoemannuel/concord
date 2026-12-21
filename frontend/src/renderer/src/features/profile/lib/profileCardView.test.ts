@@ -281,3 +281,18 @@ describe('perfil do servidor no cartão', () => {
     expect(view.shownName).toBe('Bia')
   })
 })
+
+describe('apelido que dei ao amigo', () => {
+  it('é o nome do cartão, com o de verdade guardado', () => {
+    const view = profileCardView(input({ profile: profile(), friendNickname: 'Prima' }))
+    expect(view.shownName).toBe('Prima')
+    expect(view.card.friend_nickname).toBe('Prima')
+    expect(view.card.display_name).toBe('Ana')
+  })
+
+  it('antes de o perfil chegar, o nome de verdade vem da lista de amigos (o alvo já é o apelido)', () => {
+    const nicknamed = { ...target, name: 'Prima' }
+    const view = profileCardView(input({ target: nicknamed, friendNickname: 'Prima', friendName: 'Ana' }))
+    expect(view.card.display_name).toBe('Ana')
+  })
+})

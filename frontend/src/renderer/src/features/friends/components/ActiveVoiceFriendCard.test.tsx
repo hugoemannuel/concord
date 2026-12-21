@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const channel = { name: 'Geral' as string | null }
 vi.mock('../../call/hooks/useCallChannelName', () => ({ useCallChannelName: () => channel.name }))
-vi.mock('../../profile/store/profileStore', () => ({
-  useUserLook: (_id: string, fallback: { name: string }) => ({ name: fallback.name })
+vi.mock('../../personalNotes/hooks/useFriendNames', () => ({
+  useFriendLook: (_id: string, fallback: { name: string }) => ({ name: fallback.name })
 }))
 vi.mock('../../profile/components/StyledName', () => ({
   default: ({ name }: { name: string }) => <b>{name}</b>

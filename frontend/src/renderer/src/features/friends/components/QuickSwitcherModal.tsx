@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import Modal from '../../../shared/ui/Modal'
 import Avatar from '../../../shared/ui/Avatar'
 import StyledName from '../../profile/components/StyledName'
+import { useFriendNicknames } from '../../personalNotes/hooks/useFriendNames'
 import { useFriendStore } from '../store/friendStore'
 import { useChatStore } from '../../chat/store/chatStore'
 import { useAuthStore } from '../../auth/store/authStore'
@@ -31,6 +32,7 @@ function QuickSwitcherModal({
   const friends = useFriendStore((s) => s.friends)
   const conversations = useChatStore((s) => s.conversations)
   const servers = useServerStore((s) => s.servers)
+  const nicknames = useFriendNicknames()
   const topics = useTopicStore((s) => s.byId)
   const now = useNow()
   const [channelsByServer, setChannelsByServer] = useState<Record<string, Channel[]>>({})
@@ -55,9 +57,9 @@ function QuickSwitcherModal({
   }, [servers])
 
   const items = useMemo(() => {
-    const all = switcherItems({ conversations, friends, servers, channelsByServer, topics, meId, now })
+    const all = switcherItems({ conversations, friends, servers, channelsByServer, topics, meId, now, nicknames })
     return filterSwitcherItems(all, query).slice(0, MAX_RESULTS)
-  }, [conversations, friends, servers, channelsByServer, topics, meId, now, query])
+  }, [conversations, friends, servers, channelsByServer, topics, meId, now, nicknames, query])
 
   const go = (item: SwitcherItem | undefined): void => {
     if (!item) return

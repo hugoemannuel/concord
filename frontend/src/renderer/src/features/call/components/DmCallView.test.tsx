@@ -19,7 +19,13 @@ vi.mock('../../profile/components/StyledName', () => ({
 }))
 
 import { renderToStaticMarkup } from 'react-dom/server'
+import { useFriendNicknameStore } from '../../personalNotes/store/friendNicknameStore'
 import DmCallView from './DmCallView'
+
+/** No render de servidor o zustand devolve o estado inicial. */
+const nicknames = (map: Record<string, string>): void => {
+  useFriendNicknameStore.getInitialState().nicknames = map
+}
 
 const html = (): string =>
   renderToStaticMarkup(
@@ -63,6 +69,14 @@ describe('DmCallView', () => {
     expect(html()).toContain('ring-success')
     expect(html()).toContain('chat')
     expect(html()).not.toContain('palco')
+  })
+
+  it('minimizada, com o apelido que dei à pessoa', () => {
+    state.call.dmMinimized = true
+    nicknames({ ana: 'Prima' })
+    expect(html()).toContain('<b>Prima</b>')
+    expect(html()).toContain('data-avatar="Prima"')
+    nicknames({})
   })
 
   it('a barra mostra o estado do microfone, da câmera e do áudio', () => {

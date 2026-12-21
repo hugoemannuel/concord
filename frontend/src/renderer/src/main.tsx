@@ -19,6 +19,7 @@ import { startBoasVindas } from './features/boasvindas/lib/boasVindasStart'
 import { startCastigos } from './features/castigo/lib/castigoStart'
 import { startSavedProfilesSync } from './features/savedProfiles/lib/savedProfilesStart'
 import { startMemberProfilesSync } from './features/memberProfiles/lib/memberProfileStart'
+import { startPersonalNotesSync } from './features/personalNotes/lib/personalNotesStart'
 import { startSpeechReport } from './features/call/lib/speechReportStart'
 import { startPushToTalk } from './features/call/lib/pushToTalkStart'
 import { startPresenceActivity } from './features/activity/lib/presenceActivityStart'
@@ -70,6 +71,9 @@ startBoasVindas()
 // Perfis salvos: a lista acompanha as mudanças feitas em outros aparelhos.
 startSavedProfilesSync()
 startMemberProfilesSync()
+
+// Apelidos que dei a amigos e as minhas notas sobre as pessoas (personal:*).
+startPersonalNotesSync()
 
 // O jogo e a música dos outros agora (presence:activity).
 startPresenceActivity()

@@ -1,4 +1,6 @@
 import type { MessageFavorite } from '../api/messageFavorites'
+import { useFriendNickname, useFriendNicknames } from '../../personalNotes/hooks/useFriendNames'
+import { serverDisplayName } from '../../servers/lib/serverNames'
 import { favoriteOrigin, type FavoriteOriginLabel } from '../lib/favoriteTarget'
 import type { Message } from '../../chat/api/messages'
 import { formatMessageDateTime } from '../../chat/lib/messageDateTime'
@@ -44,7 +46,9 @@ function MessagePreview({ message }: { message: Message }): React.JSX.Element {
 
 /** Autor, hora e a prévia do conteúdo (texto sem Markdown, ou o tipo: enquete, anexo…). */
 function MessageSummary({ message }: { message: Message }): React.JSX.Element {
-  const name = message.author?.display_name || message.author?.username || 'Usuário'
+  // Mensagem de canal: a pessoa aparece como no servidor, sem o apelido de amigo.
+  const nickname = useFriendNickname(message.channel_id ? null : message.author_id)
+  const name = serverDisplayName({ nickname }, message.author)
   return (
     <span className="mt-1.5 flex items-start gap-2.5">
       <Avatar
@@ -112,6 +116,7 @@ export default function FavoriteItem({
   onRemove: () => void
 }): React.JSX.Element {
   const { message } = favorite
+  const nicknames = useFriendNicknames()
   if (favorite.unavailable || !message) return <UnavailableItem onRemove={onRemove} />
   return (
     <div className={`${CARD} transition hover:border-normal hover:bg-surface`}>
@@ -121,7 +126,7 @@ export default function FavoriteItem({
         title="Ir para a mensagem"
         className="focus-ring min-w-0 flex-1 cursor-pointer rounded-md p-1 text-left"
       >
-        <OriginLine origin={favoriteOrigin(favorite)} />
+        <OriginLine origin={favoriteOrigin(favorite, nicknames)} />
         <MessageSummary message={message} />
       </button>
       <RemoveButton onRemove={onRemove} />
