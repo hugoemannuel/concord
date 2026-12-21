@@ -220,7 +220,7 @@ func TestAbrirConviteDeSalaCheia(t *testing.T) {
 	ac := geralCall(svc)
 	ac.invitesLocked().sent["bia"] = invitation{inviterID: "ana", at: time.Now()}
 	rec := callRequest(t, svc, "bia", http.MethodPost, "/api/calls/"+ac.info.ID+"/invites/open", `{}`)
-	if rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), `"code":"channel_full"`) {
+	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), `"code":"channel_full"`) {
 		t.Fatalf("resposta = %d %s", rec.Code, rec.Body)
 	}
 	if !svc.InviteValid(ac.info.ID, "bia", false) {
@@ -232,7 +232,7 @@ func TestRespostaDeCanalCheio(t *testing.T) {
 	svc, _ := limitedVoice(t, 1, "bia")
 	mustEnter(t, svc, "ana")
 	rec := callRequest(t, svc, "bia", http.MethodPost, "/api/calls", `{"type":"channel","channel_id":"geral"}`)
-	if rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), `"code":"channel_full"`) || !strings.Contains(rec.Body.String(), ErrChannelFull.Error()) {
+	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), `"code":"channel_full"`) || !strings.Contains(rec.Body.String(), ErrChannelFull.Error()) {
 		t.Fatalf("resposta = %d %s", rec.Code, rec.Body)
 	}
 }

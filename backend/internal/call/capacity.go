@@ -14,8 +14,9 @@ import (
 // Passa do limite quem tem MOVE_MEMBERS no canal, quem um moderador moveu e
 // quem caiu sem querer e está voltando. Ninguém sai porque o limite diminuiu.
 
-// ErrChannelFull: o canal de voz chegou ao limite de pessoas.
-var ErrChannelFull = errors.New("esse canal está cheio")
+// ErrChannelFull: o canal de voz chegou ao limite. Com maiúscula: o app mostra o
+// texto como veio.
+var ErrChannelFull = errors.New("Esse canal está cheio")
 
 // occupancyLocked: quantas vagas estão ocupadas (visitante conta, bot não).
 func occupancyLocked(ac *activeCall) int {

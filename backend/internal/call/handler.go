@@ -94,9 +94,11 @@ func respondStart(c *gin.Context, call *Call, err error) {
 	c.JSON(http.StatusCreated, call)
 }
 
-// respondChannelFull: 409; o app antigo mostra o texto do erro.
+// respondChannelFull: 400 como os outros motivos de não entrar. O desktop antigo
+// mostra o texto; o Android antigo, o aviso genérico (409 lá é "já está em outra
+// chamada", e 423 abre o pedido para entrar).
 func respondChannelFull(c *gin.Context) {
-	c.JSON(http.StatusConflict, gin.H{"error": ErrChannelFull.Error(), "code": "channel_full"})
+	c.JSON(http.StatusBadRequest, gin.H{"error": ErrChannelFull.Error(), "code": "channel_full"})
 }
 
 // scopeServer: GET /calls/active?scope=server lista as chamadas do servidor.
