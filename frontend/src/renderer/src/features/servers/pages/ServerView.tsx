@@ -27,12 +27,12 @@ import ServerChannelContent from '../components/ServerChannelContent'
 import { ServerSearch } from '../components/ChannelHeaderParts'
 import ChannelBar from '../components/ChannelBar'
 import AgeGate from '../../agegate/components/AgeGate'
-import { useChannelGate } from '../../agegate/hooks/useChannelGate'
+import { useReadableRoom } from '../hooks/useReadableRoom'
 import ServerMembersDrawer from '../components/ServerMembersDrawer'
 import CollapsibleSearch from '../../chat/components/CollapsibleSearch'
 import TopicDialogs from '../../topics/components/TopicDialogs'
 import { TopicBar, TopicPane } from '../../topics/components/TopicView'
-import { useOpenTopic, useTopicPlace } from '../../topics/hooks/useTopicView'
+import { useOpenTopic } from '../../topics/hooks/useTopicView'
 import { useTopicFocus } from '../../topics/hooks/useTopicFocus'
 import { useTopicRedirect } from '../../topics/hooks/useTopicRedirect'
 import { canCreateTopicIn } from '../../topics/lib/topicRules'
@@ -43,8 +43,6 @@ import { canCreateTopicIn } from '../../topics/lib/topicRules'
  */
 const keepsChannel = (channel: Channel | undefined, fullTopic: boolean): boolean =>
   !fullTopic || channel?.type === 'forum'
-
-const NO_TOPIC = { topicId: undefined, place: 'none' } as const
 
 export function ServerView(): React.JSX.Element {
   const { id, channelId } = useParams<{ id: string; channelId: string }>()
@@ -62,11 +60,7 @@ export function ServerView(): React.JSX.Element {
 
   const activeChannel = channels.find((c) => c.id === channelId)
   const isVoice = activeChannel?.type === 'voice'
-  const gate = useChannelGate(activeChannel)
-  // Canal 18+ sem a idade confirmada: nada dele aparece (tópicos, fixadas, chat da call).
-  const readableId = gate === 'open' ? channelId : undefined
-  const topicPlace = useTopicPlace(id)
-  const { topicId, place } = gate === 'open' ? topicPlace : NO_TOPIC
+  const { gate, readableId, topicId, place } = useReadableRoom(id, channelId, activeChannel)
   const openTopic = useOpenTopic(topicId)
   const fullTopic = place === 'full'
   const resolving = useTopicRedirect(id, channelId)

@@ -129,6 +129,13 @@ describe('SidebarDialogs', () => {
     expect(render(<SidebarDialogs server={server} />)).not.toContain('Limite de pessoas')
   })
 
+  it.each(['text', 'voice', 'forum'] as const)('canal 18+ vale em %s, e o limite só em voz', (type) => {
+    useChannelSidebarStore.getState().openEdit({ ...voice, type, age_restricted: true })
+    const html = render(<SidebarDialogs server={server} />)
+    expect(html).toContain('Canal 18+')
+    expect(html.includes('Limite de pessoas')).toBe(type === 'voice')
+  })
+
   it('apagar canal, permissões e apagar servidor', () => {
     useChannelSidebarStore.setState({
       deleting: voice,

@@ -49,12 +49,16 @@ canal soltava o mutex entre conferir e entrar.
 
 **18+.** `channels.age_restricted` e o domínio `internal/agegate`.
 
-- `permission.Snapshot.Channel` devolve **0** num canal 18+ para quem não confirmou, inclusive
+- `permission.Snapshot.Granted` (e `Channel`, que sai dele) devolve **0** num canal 18+ para quem não confirmou, inclusive
   dono e Administrador. Todo caminho que já confere permissão fecha junto e um caminho novo
   nasce fechado. `ChannelPerms` devolve `ErrAgeRestricted`, que vira `403` com
   `code: age_restricted`.
 - `CanList`/`Listed` ignoram o aviso. São só para a lista de canais, quem está na voz e a
   administração do canal (quem marcou por engano consegue desmarcar).
+- **Tópico e post de fórum seguem o canal pai** ([ADR 0115](0115-topico-como-canal-filho.md)): a
+  permissão deles é lida do pai, então lista, título, prévia, cartão, conversa e busca com
+  tópicos fecham juntos. Fórum também pode ser 18+. O push de tópico 18+ não leva nem o título
+  dele, que é escrito por quem o criou.
 - O snapshot guarda *a partir de quando* cada pessoa pode entrar. Ele não tem prazo; assim,
   fazer 18 anos ou acabar a carência vale sem ninguém invalidar nada.
 - A declaração fica em `user_age_gate`, uma por pessoa, e se desfaz em Configurações.

@@ -175,6 +175,21 @@ describe('ServerView', () => {
       expect(html).not.toContain('data-chat-call')
     })
 
+    it('endereço de um tópico ou post: o aviso cobre os dois, sem o nome do tópico', () => {
+      useAgeGateStore.setState({ ownerId: 'ana', state: { status: 'none' }, failed: false })
+      useTopicStore.setState({ byId: { top: topicFixture({ id: 'top', parent_id: 'f1', name: 'titulo-secreto' }) } })
+      useServerStore.setState({
+        channels: [{ id: 'f1', server_id: 's1', name: 'noite', type: 'forum', age_restricted: true }] as never
+      })
+      for (const path of ['/servers/s1/channels/f1/topicos/top', '/servers/s1/channels/f1/topicos/top?tela=cheia']) {
+        const html = render(path)
+        expect(html).toContain('Este canal é para maiores de 18 anos')
+        expect(html).not.toContain('titulo-secreto')
+        expect(html).not.toContain('data-topico')
+        expect(html).not.toContain('data-topicos')
+      }
+    })
+
     it('a confirmação de outra conta não vale', () => {
       useAgeGateStore.setState({ ownerId: 'outra', state: { status: 'confirmed' }, failed: false })
       expect(render('/servers/s1/channels/v1')).not.toContain('data-conteudo')

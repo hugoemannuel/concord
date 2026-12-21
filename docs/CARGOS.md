@@ -106,6 +106,7 @@ Em **Editar canal**, quem tem *Gerenciar canais* escolhe um intervalo mínimo en
 
 Em **Criar** ou **Editar canal**, quem tem *Gerenciar canais* marca o canal como 18+ ([ADR 0111](adr/0111-limite-na-voz-e-canal-18.md)).
 
+- Vale em canal de texto, de voz e em fórum; tópicos e posts seguem o canal pai.
 - O canal continua na lista de quem o vê, com o selo 18+. Para abrir, cada pessoa declara, uma vez, que tem 18 anos ou mais. Sem isso ela não tem **nenhuma** permissão no canal, nem o dono nem o Administrador: o servidor recusa com 403 (`code: "age_restricted"`).
 - Data de nascimento cadastrada com menos de 18 anos não entra, nem confirmando. Trocar ou apagar essa data só conta depois de 30 dias.
 - Administrar o canal (editar, permissões, mover, apagar) não pede a confirmação.
