@@ -7,6 +7,8 @@ export type SearchScope = { kind: 'server'; id: string } | { kind: 'conversation
 export interface SearchResult extends Message {
   /** Nome do canal (resultados de servidor). */
   channel_name?: string | null
+  /** O canal pai, quando a mensagem é de um tópico. */
+  topic_parent_id?: string | null
 }
 
 export interface SearchPage {

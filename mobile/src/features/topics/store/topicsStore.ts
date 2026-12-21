@@ -15,6 +15,19 @@ interface TopicsState {
   reset: () => void
 }
 
+type Known = Pick<TopicsState, 'byId' | 'gone'>
+
+/** Guarda os que chegaram. Os eventos não dizem se eu sigo o tópico: o que já se sabia continua valendo. */
+function withTopics(s: Known, topics: Topic[]): Known {
+  const byId = { ...s.byId }
+  const gone = { ...s.gone }
+  for (const topic of topics) {
+    byId[topic.id] = { ...topic, joined: topic.joined ?? s.byId[topic.id]?.joined }
+    delete gone[topic.id]
+  }
+  return { byId, gone }
+}
+
 const isMissing = (err: unknown): boolean => err instanceof ApiError && err.status === 404
 
 export const useTopicsStore = create<TopicsState>()((set, get) => ({
@@ -25,7 +38,7 @@ export const useTopicsStore = create<TopicsState>()((set, get) => ({
       const topics = await listServerTopics(serverId)
       set((s) => {
         const others = Object.entries(s.byId).filter(([, t]) => t.server_id !== serverId)
-        return { byId: { ...Object.fromEntries(others), ...Object.fromEntries(topics.map((t) => [t.id, t])) } }
+        return withTopics({ byId: Object.fromEntries(others), gone: s.gone }, topics)
       })
     } catch {
       // sem rede ou sem acesso: fica o que já havia
@@ -38,8 +51,7 @@ export const useTopicsStore = create<TopicsState>()((set, get) => ({
       if (isMissing(err)) get().remove(id)
     }
   },
-  // Os eventos não dizem se eu sigo o tópico: o que já se sabia continua valendo.
-  put: (topic) => set((s) => ({ byId: { ...s.byId, [topic.id]: { ...topic, joined: topic.joined ?? s.byId[topic.id]?.joined } } })),
+  put: (topic) => set((s) => withTopics(s, [topic])),
   remove: (id) =>
     set((s) => {
       const { [id]: _removed, ...byId } = s.byId

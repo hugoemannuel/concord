@@ -53,5 +53,7 @@ describe('topicsStore', () => {
     state().remove('t1')
     expect(state().byId.t1).toBeUndefined()
     expect(state().gone.t1).toBe(true)
+    state().put(topic())
+    expect(state().gone.t1).toBeUndefined()
   })
 })

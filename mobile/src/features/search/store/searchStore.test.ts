@@ -18,7 +18,14 @@ describe('searchStore', () => {
     const params = jest.mocked(searchMessages).mock.calls[0][1]
     expect(params.get('q')).toBe('oi')
     expect(params.get('from')).toBe('ana')
+    expect(params.has('topics')).toBe(false)
     expect(useSearchStore.getState().page).toEqual(page)
+  })
+
+  it('no servidor, pede também as mensagens dos tópicos', async () => {
+    jest.mocked(searchMessages).mockResolvedValue(page)
+    await useSearchStore.getState().run({ kind: 'server', id: 's1' }, 'oi')
+    expect(jest.mocked(searchMessages).mock.lastCall?.[1].get('topics')).toBe('1')
   })
 
   it('filtro inválido não vai ao servidor; erro do servidor vira texto', async () => {

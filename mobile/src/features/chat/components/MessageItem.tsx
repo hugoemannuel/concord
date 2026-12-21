@@ -22,6 +22,7 @@ import { CallInviteCard } from '../../call/components/CallInviteCard'
 import { PollCard } from './PollCard'
 import { DisappearingNotice } from '../../disappearing/components/DisappearingNotice'
 import { ExpiryMark } from '../../disappearing/components/ExpiryMark'
+import { TopicCard } from '../../topics/components/TopicCard'
 import { ViewOnceMessage } from '../../viewOnce/components/ViewOnceMessage'
 
 interface MessageItemProps {
@@ -85,6 +86,7 @@ function MessageRow({ item, name, timeZone, onOpenProfile }: { item: GroupedMess
             </View>
           ) : null}
           <MessageBody message={message} />
+          {message.topic ? <TopicCard topic={message.topic} /> : null}
           {row && message.reactions?.length ? (
             <ReactionChips
               reactions={message.reactions}

@@ -1,13 +1,12 @@
-import { useEffect, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { KeyboardAvoidingView, Platform, StyleSheet } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { colors } from '../../../shared/theme/tokens'
+import { useActiveRoom } from '../hooks/useActiveRoom'
 import { useChatActions } from '../hooks/useChatActions'
 import { useRoomMessages, type ChatTarget } from '../hooks/useRoomMessages'
-import { useActiveRoomStore } from '../store/activeRoomStore'
-import { useConversationsStore } from '../store/conversationsStore'
-import { useUnreadStore } from '../store/unreadStore'
-import { ChatTop } from './ChatTop'
+import { TopicsButton } from '../../topics/components/TopicsButton'
+import { ChatTop, type OpenChannel, type TopicTop } from './ChatTop'
 import { useSearchJump } from '../../search/hooks/useSearchJump'
 import { Composer } from './Composer'
 import { MessageActionsLayer } from './MessageActionsLayer'
@@ -22,7 +21,7 @@ import { DisappearingButton } from '../../disappearing/components/DisappearingBu
 import { useHideExpired } from '../../disappearing/hooks/useHideExpired'
 import { useRoomDisappearing } from '../../disappearing/hooks/useRoomDisappearing'
 
-export type ChatVariant = 'channel' | 'dm' | 'group'
+export type ChatVariant = 'channel' | 'topic' | 'dm' | 'group'
 
 export interface ChatScreenProps {
   variant: ChatVariant
@@ -37,33 +36,32 @@ export interface ChatScreenProps {
   onOpenProfile?: (userId: string) => void
   /** Liga para a outra pessoa (só aparece na DM 1 a 1). */
   onCall?: () => void
-  /** Resultado da busca em outro canal do servidor: abre esse canal. */
-  onOpenChannel?: (channelId: string, name: string) => void
+  /** Resultado da busca em outro canal do servidor: abre esse canal (ou tópico). */
+  onOpenChannel?: OpenChannel
   onBack: () => void
   /** Botões a mais no cabeçalho (no grupo, os detalhes). */
   headerTools?: ReactNode
+  /** Só no tópico: o que muda no topo e em volta do campo de envio. */
+  topic?: TopicTop & { notice?: ReactNode; readOnly?: boolean }
 }
 
-const NO_PERMISSION = 'Você não tem permissão para enviar mensagens neste canal.'
+const FORBIDDEN: Partial<Record<ChatVariant, string>> = {
+  channel: 'Você não tem permissão para enviar mensagens neste canal.',
+  topic: 'Você não tem permissão para enviar mensagens neste tópico.'
+}
 
 const PRESENTATION: Record<ChatVariant, { prefix: string; label: (title: string) => string; target: ChatTarget['kind'] }> = {
   channel: { prefix: '#', label: (t) => `Mensagem para #${t}`, target: 'channel' },
+  topic: { prefix: '', label: (t) => `Mensagem em ${t}`, target: 'channel' },
   dm: { prefix: '@', label: (t) => `Mensagem para @${t}`, target: 'conversation' },
   group: { prefix: '', label: () => 'Mensagem para o grupo', target: 'conversation' }
 }
 
-/** Chat em tela cheia de um canal de texto, de uma DM ou de um grupo: cabeçalho, histórico e campo de envio. */
-export function ChatScreen({ variant, id, title, serverId, peerId, onOpenProfile, onCall, onOpenChannel, onBack, headerTools }: ChatScreenProps) {
+/** Chat em tela cheia de um canal de texto, de um tópico, de uma DM ou de um grupo: cabeçalho, histórico e campo de envio. */
+export function ChatScreen({ variant, id, title, serverId, peerId, onOpenProfile, onCall, onOpenChannel, onBack, headerTools, topic }: ChatScreenProps) {
   const { prefix, label, target } = PRESENTATION[variant]
 
-  // Chat aberto: as mensagens dele não contam como não lidas, e abrir zera o que já havia.
-  useEffect(() => {
-    useActiveRoomStore.getState().setActive({ kind: target, id })
-    if (target === 'channel') useUnreadStore.getState().clearChannel(id, serverId)
-    else useConversationsStore.getState().markRead(id)
-    return () => useActiveRoomStore.getState().setActive(null)
-  }, [target, id, serverId])
-
+  useActiveRoom(target, id, serverId)
   const { messages, status, hasMore, loadMore, send, retry, patchMessage, dropMessage } = useRoomMessages({ kind: target, id })
   const { meId, permissions, actions, listRef, rowActions, textInfo, typingNames, composer } = useChatActions({ target: { kind: target, id }, serverId, messages, send, patchMessage, dropMessage })
   // O layout do app tem paddingTop (área segura): o KeyboardAvoidingView mede a posição relativa ao pai
@@ -97,7 +95,8 @@ export function ChatScreen({ variant, id, title, serverId, peerId, onOpenProfile
         clock={clock}
         canPin={permissions.canPin}
         jumpTo={rowActions.jumpTo}
-        tools={headerTools}
+        tools={variant === 'channel' ? <TopicsButton serverId={serverId} channelId={id} canCreate={permissions.canCreateTopic} /> : headerTools}
+        topic={topic}
       />
       <MessageRowContext.Provider value={rowActions}>
         <MessageTextContext.Provider value={textInfo}>
@@ -115,14 +114,10 @@ export function ChatScreen({ variant, id, title, serverId, peerId, onOpenProfile
       </MessageRowContext.Provider>
       <TypingIndicator names={typingNames} />
       <DisappearingBanner seconds={disappearing} />
-      <Composer
-        label={label(title)}
-        room={`${target}:${id}`}
-        serverId={serverId}
-        forbiddenNotice={variant === 'channel' ? NO_PERMISSION : undefined}
-        viewOnceAllowed={viewOnceAllowed}
-        {...composer}
-      />
+      {topic?.notice}
+      {topic?.readOnly ? null : (
+        <Composer label={label(title)} room={room} serverId={serverId} forbiddenNotice={FORBIDDEN[variant]} viewOnceAllowed={viewOnceAllowed} {...composer} />
+      )}
       <MessageActionsLayer actions={actions} meId={meId} permissions={permissions} serverId={target === 'channel' ? serverId : undefined} />
     </KeyboardAvoidingView>
   )
