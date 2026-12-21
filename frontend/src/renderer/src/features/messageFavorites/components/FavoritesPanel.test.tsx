@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 
-vi.mock('../components/FavoriteItem', () => ({
+vi.mock('./FavoriteItem', () => ({
   default: (p: { favorite: { message_id: string } }) => <p>item-{p.favorite.message_id}</p>
 }))
 vi.mock('../../../shared/ui/skeleton/layouts', () => ({
@@ -9,7 +9,7 @@ vi.mock('../../../shared/ui/skeleton/layouts', () => ({
 }))
 
 import type { MessageFavorite } from '../api/messageFavorites'
-import { FavoritesBody } from './MessageFavoritesPage'
+import { FavoritesBody } from './FavoritesPanel'
 
 const noop = (): void => {}
 const body = (items: MessageFavorite[] | null, loading = false, error: string | null = null): string =>

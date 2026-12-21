@@ -1,5 +1,5 @@
 import { friendName, type Nicknames } from '../../personalNotes/lib/friendNames'
-import type { MessageFavorite } from '../api/messageFavorites'
+import type { FavoriteOrigin, MessageFavorite } from '../api/messageFavorites'
 
 /** Para onde abrir a favorita: a rota da sala e a chave da sala (pulo até a mensagem). */
 export interface FavoriteDestination {
@@ -33,9 +33,12 @@ export interface FavoriteOriginLabel {
 }
 
 /** `nicknames`: os apelidos que dei a amigos (a DM aparece pelo dele). */
-export function favoriteOrigin(fav: MessageFavorite, nicknames?: Nicknames): FavoriteOriginLabel {
-  const origin = fav.origin ?? {}
-  if (fav.message?.channel_id) {
+export function originLabel(
+  inChannel: boolean,
+  origin: FavoriteOrigin,
+  nicknames?: Nicknames
+): FavoriteOriginLabel {
+  if (inChannel) {
     return { kind: 'channel', title: origin.channel_name ?? '', detail: origin.server_name }
   }
   if (origin.conversation_type === 'group') {
@@ -43,4 +46,8 @@ export function favoriteOrigin(fav: MessageFavorite, nicknames?: Nicknames): Fav
   }
   const user = origin.dm_user
   return { kind: 'dm', title: user ? friendName(user, nicknames, 'Mensagem direta') : 'Mensagem direta' }
+}
+
+export function favoriteOrigin(fav: MessageFavorite, nicknames?: Nicknames): FavoriteOriginLabel {
+  return originLabel(Boolean(fav.message?.channel_id), fav.origin ?? {}, nicknames)
 }
