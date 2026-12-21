@@ -18,10 +18,10 @@ func RoleRepository(db *pgxpool.Pool) *Repository {
 	return &Repository{db: db}
 }
 
-const columns = `id, server_id, name, color, position, permissions, hoist, is_default, is_system, mentionable, created_at, updated_at`
+const columns = `id, server_id, name, color, color_style, color_secondary, icon_url, icon_emoji, position, permissions, hoist, is_default, is_system, mentionable, created_at, updated_at`
 
 func scan(row pgx.Row, r *Role) error {
-	return row.Scan(&r.ID, &r.ServerID, &r.Name, &r.Color, &r.Position, &r.Permissions, &r.Hoist, &r.IsDefault, &r.IsSystem, &r.Mentionable, &r.CreatedAt, &r.UpdatedAt)
+	return row.Scan(&r.ID, &r.ServerID, &r.Name, &r.Color, &r.ColorStyle, &r.ColorSecondary, &r.IconURL, &r.IconEmoji, &r.Position, &r.Permissions, &r.Hoist, &r.IsDefault, &r.IsSystem, &r.Mentionable, &r.CreatedAt, &r.UpdatedAt)
 }
 
 // List: cargos do servidor, do mais alto para o mais baixo (@everyone por último).
@@ -76,7 +76,7 @@ func (r *Repository) Create(ctx context.Context, role *Role) error {
 	err = scan(tx.QueryRow(
 		ctx,
 		`
-		INSERT INTO roles (server_id, name, color, position, permissions, hoist, mentionable)
+		INSERT INTO roles (server_id, name, color, position, permissions, hoist, mentionable, color_style, color_secondary)
 		VALUES (
 			$1,
 			$2,
@@ -84,10 +84,12 @@ func (r *Repository) Create(ctx context.Context, role *Role) error {
 			(SELECT COALESCE(MAX(position) + 1, 1) FROM roles WHERE server_id = $1 AND (is_default OR is_system)),
 			$4,
 			$5,
-			$6
+			$6,
+			$7,
+			$8
 		)
 		RETURNING `+columns,
-		role.ServerID, role.Name, role.Color, role.Permissions, role.Hoist, role.Mentionable,
+		role.ServerID, role.Name, role.Color, role.Permissions, role.Hoist, role.Mentionable, role.ColorStyle, role.ColorSecondary,
 	), role)
 	if err != nil {
 		return err
@@ -99,10 +101,10 @@ func (r *Repository) Update(ctx context.Context, role *Role) error {
 	return scan(r.db.QueryRow(
 		ctx,
 		`
-		UPDATE roles SET name = $3, color = $4, permissions = $5, hoist = $6, mentionable = $7, updated_at = NOW()
+		UPDATE roles SET name = $3, color = $4, permissions = $5, hoist = $6, mentionable = $7, color_style = $8, color_secondary = $9, updated_at = NOW()
 		WHERE id = $1 AND server_id = $2
 		RETURNING `+columns,
-		role.ID, role.ServerID, role.Name, role.Color, role.Permissions, role.Hoist, role.Mentionable,
+		role.ID, role.ServerID, role.Name, role.Color, role.Permissions, role.Hoist, role.Mentionable, role.ColorStyle, role.ColorSecondary,
 	), role)
 }
 

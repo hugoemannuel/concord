@@ -31,11 +31,15 @@ var (
 
 // Input são os campos editáveis; nil = não mexe. ClearColor tira a cor.
 type Input struct {
-	Name        *string `json:"name"`
-	Color       *int    `json:"color"`
-	ClearColor  bool    `json:"clear_color"`
-	Hoist       *bool   `json:"hoist"`
-	Permissions *int64  `json:"permissions"`
+	Name       *string `json:"name"`
+	Color      *int    `json:"color"`
+	ClearColor bool    `json:"clear_color"`
+	// ColorStyle (solid, gradient ou holographic) e a segunda cor do degradê
+	// (ADR 0112). Color sem ColorStyle é o app antigo: a cor volta a ser lisa.
+	ColorStyle     *string `json:"color_style"`
+	ColorSecondary *int    `json:"color_secondary"`
+	Hoist          *bool   `json:"hoist"`
+	Permissions    *int64  `json:"permissions"`
 	// Mentionable: qualquer pessoa pode mencionar o cargo no chat (ADR 0065).
 	Mentionable *bool `json:"mentionable"`
 }
@@ -43,7 +47,7 @@ type Input struct {
 // changesIdentity: mexe no que é fixo no @everyone (nome, cor, lista
 // separada e ser mencionável).
 func (in Input) changesIdentity() bool {
-	return in.Name != nil || in.Color != nil || in.ClearColor || in.Hoist != nil || in.Mentionable != nil
+	return in.Name != nil || in.changesColor() || in.Hoist != nil || in.Mentionable != nil
 }
 
 type RoleEvent struct {

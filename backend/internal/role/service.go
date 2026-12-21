@@ -94,14 +94,14 @@ func (s *Service) Create(ctx context.Context, serverID, actorID string, in Input
 		return nil, ErrTooManyRoles
 	}
 
-	role := &Role{ServerID: serverID, Name: "novo cargo"}
+	role := &Role{ServerID: serverID, Name: "novo cargo", ColorStyle: StyleSolid}
 	if err := apply(role, in, actorPerms); err != nil {
 		return nil, err
 	}
 	if err := s.repository.Create(ctx, role); err != nil {
 		return nil, err
 	}
-	s.recordRole(ctx, actorID, audit.RoleCreate, Role{}, *role)
+	s.recordRole(ctx, actorID, audit.RoleCreate, Role{ColorStyle: StyleSolid}, *role)
 
 	if s.publisher != nil {
 		s.publisher.PublishRoleCreate(RoleEvent{ServerID: serverID, Role: *role})
@@ -169,14 +169,8 @@ func apply(role *Role, in Input, actorPerms int64) error {
 		}
 		role.Name = name
 	}
-	if in.ClearColor {
-		role.Color = nil
-	} else if in.Color != nil {
-		if *in.Color < 0 || *in.Color > 0xFFFFFF {
-			return ErrInvalidColor
-		}
-		color := *in.Color
-		role.Color = &color
+	if err := applyColor(role, in); err != nil {
+		return err
 	}
 	if in.Hoist != nil {
 		role.Hoist = *in.Hoist
