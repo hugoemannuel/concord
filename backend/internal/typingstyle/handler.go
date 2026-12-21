@@ -62,7 +62,7 @@ func (h *Handler) Set(c *gin.Context) {
 }
 
 // refusals: erros da escolha, com o motivo que a pessoa lê.
-var refusals = []error{ErrUnknownAnimation, ErrUnknownPhrase, ErrTextTooLong, ErrTextChars, ErrTextLink, ErrTextFormat}
+var refusals = []error{ErrUnknownAnimation, ErrUnknownPhrase, ErrTextTooLong, ErrTextChars, ErrTextLink, ErrTextFormat, ErrTextOthers}
 
 func respond(c *gin.Context, style Style, err error) {
 	for _, refusal := range refusals {

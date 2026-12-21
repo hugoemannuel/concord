@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"log"
 
 	"gin-quickstart/backend/internal/memberprofile"
 	"gin-quickstart/backend/internal/message"
@@ -131,8 +132,11 @@ func (u reportUsers) FindActivePublic(ctx context.Context, userID string) (*repo
 	if err != nil {
 		return nil, err
 	}
-	data.TypingText, err = u.app.typingService.Phrase(ctx, userID)
-	return data, err
+	// Falhou só a frase: a denúncia não pode deixar de ser enviada por isso.
+	if data.TypingText, err = u.app.typingService.Phrase(ctx, userID); err != nil {
+		log.Printf("[denúncia] frase do digitando de %s: %v", userID, err)
+	}
+	return data, nil
 }
 
 func activeUserData(usr *user.User) (*report.UserData, error) {

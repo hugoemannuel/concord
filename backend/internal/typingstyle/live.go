@@ -66,17 +66,26 @@ func NewLive(src source) *Live {
 
 // Look devolve o estilo da pessoa, consultando o banco só se não o tem.
 func (l *Live) Look(ctx context.Context, userID string) (Look, error) {
+	look, err := Look{}, error(nil)
+	// Mudou algo durante a consulta (troca, bloqueio)? Lê mais uma vez.
+	for kept, tries := false, 0; !kept && err == nil && tries < 2; tries++ {
+		look, kept, err = l.load(ctx, userID)
+	}
+	return look, err
+}
+
+// load: da memória ou do banco; kept=false se algo mudou durante a consulta.
+func (l *Live) load(ctx context.Context, userID string) (look Look, kept bool, err error) {
 	look, changes, ok := l.cached(userID)
 	if ok {
-		return look, nil
+		return look, true, nil
 	}
 	stored, err := l.src.Load(ctx, userID)
 	if err != nil {
-		return Look{}, err
+		return Look{}, false, err
 	}
 	look = newLook(stored)
-	l.keep(userID, look, changes)
-	return look, nil
+	return look, l.keep(userID, look, changes), nil
 }
 
 // Forget descarta a cópia da pessoa: ela trocou o estilo, ou alguém a bloqueou
@@ -95,11 +104,11 @@ func (l *Live) cached(userID string) (Look, uint64, bool) {
 	return e.look, l.changes, ok && l.now().Before(e.expires)
 }
 
-func (l *Live) keep(userID string, look Look, changes uint64) {
+func (l *Live) keep(userID string, look Look, changes uint64) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if l.changes != changes {
-		return
+		return false
 	}
 	if _, ok := l.entries[userID]; !ok && len(l.entries) >= liveMax {
 		for id := range l.entries {
@@ -108,6 +117,7 @@ func (l *Live) keep(userID string, look Look, changes uint64) {
 		}
 	}
 	l.entries[userID] = liveEntry{look: look, expires: l.now().Add(liveTTL)}
+	return true
 }
 
 func newLook(s Stored) Look {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { TypingStyleSettings } from '../api/typingStyle'
-import { CUSTOM_PHRASE, draftFrom, draftPayload, draftPhrase, sameDraft } from './typingStyleDraft'
+import { CUSTOM_PHRASE, draftFrom, draftPayload, draftPhrase, limitText, sameDraft } from './typingStyleDraft'
 
 const settings = (over: Partial<TypingStyleSettings> = {}): TypingStyleSettings => ({
   animation: 'onda',
@@ -39,6 +39,11 @@ describe('rascunho do digitando', () => {
     expect(draftPhrase({ animation: 'onda', choice: '', text: 'x' }, phrases)).toBe('')
     expect(draftPhrase({ animation: 'onda', choice: 'textao', text: '' }, phrases)).toBe('tá escrevendo um textão')
     expect(draftPhrase({ animation: 'onda', choice: CUSTOM_PHRASE, text: '  oi ' }, phrases)).toBe('oi')
+  })
+
+  it('o limite conta caractere, não unidade: 40 emojis cabem', () => {
+    expect(limitText('🚀'.repeat(41), 40)).toBe('🚀'.repeat(40))
+    expect(limitText('oi', 40)).toBe('oi')
   })
 
   it('igual ao salvo não tem o que salvar', () => {

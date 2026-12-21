@@ -50,9 +50,24 @@ describe('ícone da bandeja', () => {
       for (const r of [one, two]) {
         const size = r.width!
         expect(pixel(r, 2, 2)).toEqual([255, 0, 0, 255]) // o ícone continua ali
-        expect(pixel(r, size * 0.75, size - 2)).toEqual([0x45, 0x42, 0xf2, 255]) // vermelho do selo
+        expect(pixel(r, Math.floor(size * 0.65), size - 2)).toEqual([0x45, 0x42, 0xf2, 255]) // vermelho do selo
       }
     }
+  })
+
+  it('o número aparece inteiro mesmo reduzido à metade (Windows a 100%)', () => {
+    const [one] = reps(trayImage(ICONS, 3, 'win32'))
+    // Cada ponto da fonte é um bloco de 2×2 alinhado: reduzir para 16 px não o borra.
+    const white: string[] = []
+    for (let y = 0; y < 32; y += 2) {
+      for (let x = 0; x < 32; x += 2) {
+        const block = [pixel(one, x, y), pixel(one, x + 1, y), pixel(one, x, y + 1), pixel(one, x + 1, y + 1)]
+        const lit = block.filter((p) => p.join() === '255,255,255,255').length
+        expect([0, 4]).toContain(lit)
+        if (lit) white.push(`${x / 2},${y / 2}`)
+      }
+    }
+    expect(white).toHaveLength(10) // o desenho do 3 na fonte 3×5
   })
 
   it('PNG que não abre: usa o ícone inteiro', () => {

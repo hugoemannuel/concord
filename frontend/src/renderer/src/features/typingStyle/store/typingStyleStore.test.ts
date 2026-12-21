@@ -44,6 +44,18 @@ describe('typingStyleStore', () => {
     expect(toast.success).toHaveBeenCalled()
   })
 
+  it('o que a pessoa mudou enquanto salvava continua na tela', async () => {
+    let answer = (_: TypingStyleSettings): void => {}
+    vi.mocked(saveTypingStyle).mockReturnValue(new Promise((resolve) => (answer = resolve)))
+    store().change({ animation: 'cafe' })
+    const saving = store().save()
+    store().change({ animation: 'onda' })
+    answer({ ...settings, animation: 'cafe' })
+    await saving
+    expect(store().saved?.animation).toBe('cafe')
+    expect(store().draft?.animation).toBe('onda')
+  })
+
   it('recusa mostra o motivo, mantém o rascunho e some ao editar', async () => {
     vi.mocked(saveTypingStyle).mockRejectedValue(new ApiError(400, 'a frase não pode ter link'))
     store().change({ choice: 'propria', text: 'golpe.com' })

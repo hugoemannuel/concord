@@ -24,7 +24,10 @@ function refusal(err: unknown): string {
   return err instanceof ApiError && err.status === 400 ? err.message : 'tente de novo daqui a pouco'
 }
 
-const adopted = (saved: TypingStyleSettings): Partial<TypingStyleState> => ({ saved, draft: draftFrom(saved) })
+/** O salvo de agora. O que a pessoa mudou enquanto salvava (o rascunho já não é `sent`) continua na tela. */
+const adopted =
+  (saved: TypingStyleSettings, sent: TypingStyleDraft | null) =>
+  (s: TypingStyleState): Partial<TypingStyleState> => ({ saved, draft: s.draft === sent ? draftFrom(saved) : s.draft })
 
 export const useTypingStyleStore = create<TypingStyleState>()((set, get) => ({
   ...EMPTY,
@@ -32,7 +35,7 @@ export const useTypingStyleStore = create<TypingStyleState>()((set, get) => ({
   load: async () => {
     set(EMPTY)
     try {
-      set(adopted(await fetchTypingStyle()))
+      set(adopted(await fetchTypingStyle(), null))
     } catch (err) {
       console.error('[typingStyle] load error:', err)
     }
@@ -45,7 +48,7 @@ export const useTypingStyleStore = create<TypingStyleState>()((set, get) => ({
     if (!draft) return
     set({ saving: true, error: null })
     try {
-      set(adopted(await saveTypingStyle(draftPayload(draft))))
+      set(adopted(await saveTypingStyle(draftPayload(draft)), draft))
       showToast('Pronto! É assim que os outros vão ver.')
     } catch (err) {
       set({ error: refusal(err) })

@@ -6,7 +6,7 @@ import Button from '../../../shared/ui/Button'
 import Input from '../../../shared/ui/Input'
 import type { TypingPhrase } from '../api/typingStyle'
 import { TYPING_ANIMATIONS } from '../lib/typingAnimations'
-import { CUSTOM_PHRASE, draftFrom, draftPhrase, sameDraft, type TypingStyleDraft } from '../lib/typingStyleDraft'
+import { CUSTOM_PHRASE, draftFrom, draftPhrase, limitText, sameDraft, type TypingStyleDraft } from '../lib/typingStyleDraft'
 import { useTypingStyleStore } from '../store/typingStyleStore'
 import TypingAnimation from './TypingAnimation'
 import TypingLine from './TypingLine'
@@ -91,10 +91,9 @@ export function TypingStyleForm(props: TypingStyleFormProps): React.JSX.Element 
             <Input
               label="Sua frase"
               value={draft.text}
-              maxLength={maxText}
               placeholder="tá digitando do sofá"
               autoComplete="off"
-              onChange={(e) => onChange({ text: e.target.value })}
+              onChange={(e) => onChange({ text: limitText(e.target.value, maxText) })}
             />
             <p className="flex justify-between gap-3 text-ds-xs text-muted">
               <span>Só texto, sem link, menção nem formatação. Seu nome aparece sempre antes.</span>

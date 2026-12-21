@@ -22,13 +22,16 @@ var (
 	ErrTextChars   = errors.New("a frase tem quebra de linha ou caractere invisível")
 	ErrTextLink    = errors.New("a frase não pode ter link")
 	ErrTextFormat  = errors.New("a frase não pode ter menção, formatação nem emoji de servidor")
+	ErrTextOthers  = errors.New("a frase não pode parecer que outra pessoa está digitando")
 )
 
 var (
 	// "://", "algo.com", "discord.gg/x" e IP. "calma... já vai" e "3.5" passam.
 	linkPattern = regexp.MustCompile(`://|[\p{L}\p{N}-]\.\p{L}{2,}|\d+\.\d+\.\d+\.\d+`)
-	// :nome: de emoji de servidor.
-	emojiPattern = regexp.MustCompile(`:\w{2,}:`)
+	// :nome: de emoji de servidor (com letra: "10:30:15" passa).
+	emojiPattern = regexp.MustCompile(`:\w*[A-Za-z_]\w*:`)
+	// "Ana" + "e Bia estão digitando" (ou ", Bia") seria igual ao aviso de duas pessoas.
+	othersPattern = regexp.MustCompile(`(?i)^[,;&+]|t[aã]o digitando`)
 )
 
 // formatChars: menção (@, #, <…>) e markdown.
@@ -40,7 +43,7 @@ func CleanText(raw string) (string, error) {
 	if strings.TrimSpace(raw) == "" {
 		return "", nil
 	}
-	if strings.ContainsFunc(raw, unicode.IsControl) || user.CheckNameChars(raw) != nil || hasStrayMark(raw) {
+	if strings.ContainsFunc(raw, notText) || user.CheckNameChars(raw) != nil || hasStrayMark(raw) {
 		return "", ErrTextChars
 	}
 	text := strings.Join(strings.Fields(raw), " ")
@@ -54,7 +57,16 @@ func CleanText(raw string) (string, error) {
 	if strings.ContainsAny(plain, formatChars) || emojiPattern.MatchString(plain) {
 		return "", ErrTextFormat
 	}
+	if othersPattern.MatchString(plain) {
+		return "", ErrTextOthers
+	}
 	return text, nil
+}
+
+// notText: controle (quebra de linha, tab), uso privado e o marcador de objeto,
+// que aparecem como nada ou como um quadrado.
+func notText(r rune) bool {
+	return unicode.IsControl(r) || unicode.Is(unicode.Co, r) || r == 0xFFFC
 }
 
 // hasStrayMark: acento sem letra antes (cobriria o nome da pessoa), acentos
@@ -82,15 +94,20 @@ func hasStrayMark(s string) bool {
 	return false
 }
 
-// foldWidth troca as formas de largura cheia ("．", "＠") pelas comuns, só para
-// conferir: visualmente são o mesmo link e a mesma menção.
+// lookalikes: outras formas do ponto, da arroba e dos sinais de formatação.
+var lookalikes = map[rune]rune{
+	'。': '.', '｡': '.', '․': '.', '﹒': '.', '﹫': '@', '﹟': '#', '﹡': '*', '﹤': '<', '﹥': '>', '﹨': '\\',
+}
+
+// foldWidth troca as formas de largura cheia ("．", "＠") e as parecidas pelas
+// comuns, só para conferir: visualmente são o mesmo link e a mesma menção.
 func foldWidth(s string) string {
 	return strings.Map(func(r rune) rune {
-		switch {
-		case r >= 0xFF01 && r <= 0xFF5E:
+		if r >= 0xFF01 && r <= 0xFF5E {
 			return r - 0xFEE0
-		case r == '。' || r == '｡':
-			return '.'
+		}
+		if plain, ok := lookalikes[r]; ok {
+			return plain
 		}
 		return r
 	}, s)

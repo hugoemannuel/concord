@@ -69,7 +69,6 @@ describe('TypingStyleForm', () => {
       error: 'a frase não pode ter link'
     })
     expect(html).toContain('Sua frase')
-    expect(html).toContain('maxLength="40"')
     expect(html).toContain('9/40')
     expect(html).toContain('a frase não pode ter link')
     expect(html).not.toMatch(/disabled=""[^>]*>(?:(?!<\/button>).)*Salvar/)

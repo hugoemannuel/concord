@@ -77,9 +77,14 @@ func TestLiveNaoGuardaOQueMudouDuranteAConsulta(t *testing.T) {
 		src.stored["ana"] = Stored{Style: Style{Animation: "cafe"}}
 		l.Forget("ana")
 	}
-	l.Look(context.Background(), "ana") // leu o antigo, mas não pode guardar
-	if look, _ := l.Look(context.Background(), "ana"); look.Animation != "cafe" {
-		t.Fatalf("ficou com o estilo velho: %+v", look)
+	// Leu o antigo, viu que mudou e leu de novo: nem usa nem guarda o velho.
+	for i := 0; i < 2; i++ {
+		if look, _ := l.Look(context.Background(), "ana"); look.Animation != "cafe" {
+			t.Fatalf("ficou com o estilo velho: %+v", look)
+		}
+	}
+	if src.loads != 2 {
+		t.Fatalf("%d consultas, quer 2", src.loads)
 	}
 }
 

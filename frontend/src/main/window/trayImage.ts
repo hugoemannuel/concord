@@ -40,9 +40,10 @@ function addScale(image: Electron.NativeImage, scaleFactor: number, path: string
   }
   const icon = nativeImage.createFromBuffer(png)
   const { width } = icon.getSize()
-  // Metade do ícone, em múltiplo de 16 (o que o badgeBitmap desenha).
-  const badge = Math.max(16, Math.floor(width / 32) * 16)
-  const buffer = stampBadge(icon.toBitmap(), width, badgeBitmap(label, badge), badge)
+  // Selo grande e fonte em pixels pares: o Windows a 100% reduz o ícone de 32
+  // para 16 px, e o número precisa continuar legível.
+  const badge = (width * 11) / 16
+  const buffer = stampBadge(icon.toBitmap(), width, badgeBitmap(label, badge, width / 16), badge)
   image.addRepresentation({ scaleFactor, width, height: width, buffer })
 }
 

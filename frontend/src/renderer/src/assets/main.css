@@ -15,9 +15,9 @@
 @import './themeFonts.css';
 /* Celular: altura visível, safe areas e animações de gaveta. */
 @import './mobile.css';
-/* Foco por teclado: utilitários focus-ring e o anel padrão dos interativos. */
+/* "Fulano está digitando…" */
 @import './typingStyle.css';
-
+/* Foco por teclado: utilitários focus-ring e o anel padrão dos interativos. */
 @import './focus.css';
 /* Telas de conta: a "porta da Salinha", com as cores da landing. */
 @import './authNight.css';

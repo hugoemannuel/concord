@@ -33,6 +33,11 @@ export function draftPhrase(draft: TypingStyleDraft, phrases: TypingPhrase[]): s
   return text || (phrases.find((p) => p.id === id)?.text ?? '')
 }
 
+/** Corta no limite contando caracteres, como o servidor (o maxLength do campo conta o emoji como dois). */
+export function limitText(text: string, max: number): string {
+  return [...text].slice(0, max).join('')
+}
+
 export function sameDraft(a: TypingStyleDraft, b: TypingStyleDraft): boolean {
   const [x, y] = [draftPayload(a), draftPayload(b)]
   return x.animation === y.animation && x.phrase_id === y.phrase_id && x.text === y.text
