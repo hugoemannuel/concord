@@ -1,0 +1,68 @@
+// O estado dos tópicos conhecidos pelo app. Puro, sem React nem store.
+import type { Topic } from '../api/topics'
+
+export type TopicMap = Record<string, Topic>
+
+/**
+ * Arquivado agora: fechado à mão ou parado além do prazo. O servidor não avisa
+ * quando o prazo vence (é conta, ver ADR 0115), então o app refaz a conta.
+ */
+export function isArchived(topic: Topic, now: number): boolean {
+  if (topic.archived) return true
+  return Date.parse(topic.last_activity_at) + topic.auto_archive_minutes * 60_000 < now
+}
+
+/** Põe por cima os que chegaram; o `joined` só muda quando vem na resposta. */
+export function mergeTopics(all: TopicMap, incoming: Topic[]): TopicMap {
+  const next = { ...all }
+  for (const topic of incoming) {
+    next[topic.id] = { ...topic, joined: topic.joined ?? all[topic.id]?.joined }
+  }
+  return next
+}
+
+export function forgetTopics(all: TopicMap, ids: string[]): TopicMap {
+  const known = ids.filter((id) => id in all)
+  if (known.length === 0) return all
+  const next = { ...all }
+  for (const id of known) delete next[id]
+  return next
+}
+
+export function topicsOfServer(all: TopicMap, serverId: string): Topic[] {
+  return Object.values(all).filter((topic) => topic.server_id === serverId)
+}
+
+export const byActivity = (a: Topic, b: Topic): number =>
+  Date.parse(b.last_activity_at) - Date.parse(a.last_activity_at)
+
+/** Quantos tópicos por canal a barra lateral mostra antes do "mais". */
+export const SIDEBAR_TOPICS = 6
+
+export interface SidebarTopicsInput {
+  parentId: string
+  /** Fórum: só os posts que a pessoa segue (o resto está na lista de posts). */
+  forum: boolean
+  now: number
+  activeId?: string
+  hasNews: (topicId: string) => boolean
+  limit?: number
+}
+
+/**
+ * Os tópicos embaixo do canal na barra lateral. O que está aberto e os que têm
+ * não lida aparecem sempre, mesmo além do limite.
+ */
+export function sidebarTopics(
+  all: TopicMap,
+  input: SidebarTopicsInput
+): { shown: Topic[]; hidden: number } {
+  const { parentId, forum, now, activeId, hasNews, limit = SIDEBAR_TOPICS } = input
+  const always = (topic: Topic): boolean => topic.id === activeId || hasNews(topic.id)
+  const listed = (topic: Topic): boolean => !isArchived(topic, now) && (!forum || topic.joined === true)
+  const mine = Object.values(all)
+    .filter((topic) => topic.parent_id === parentId && (always(topic) || listed(topic)))
+    .sort(byActivity)
+  const shown = mine.filter((topic, i) => i < limit || always(topic))
+  return { shown, hidden: mine.length - shown.length }
+}

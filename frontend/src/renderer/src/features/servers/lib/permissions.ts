@@ -119,6 +119,7 @@ export interface ChannelOverwrite {
   deny: number
 }
 
+/** Como as permissões valem no canal; o fórum é como o de texto (enviar = criar post). */
 export type ChannelKind = 'text' | 'voice'
 
 /** Tem todos os bits de `want` (compara sem sinal: o `&` do bit 31 dá negativo). */

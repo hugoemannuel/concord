@@ -98,12 +98,12 @@ beforeEach(() => {
 })
 
 describe('chatStore — reconexão (deploy)', () => {
-  it('relê só as salas abertas e só conta como não lido o que é novo', async () => {
+  it('relê só as salas abertas; as duas estão na tela, então nada nelas vira não lido', async () => {
     messagesApi.listChannelMessages.mockImplementation(async (id: string) =>
       id === 'a' ? page(msg('a1', 1, 'a')) : page(msg('b1', 1, 'b'))
     )
     await useChatStore.getState().openRoom('channel:a')
-    await useChatStore.getState().openRoom('channel:b') // a fica carregada, mas não ativa
+    await useChatStore.getState().openRoom('channel:b') // a continua na tela (tópico ao lado do canal)
 
     // Canal c nunca aberto: só recebeu uma mensagem solta pelo WS.
     ws.config!.onEvent({
@@ -128,8 +128,7 @@ describe('chatStore — reconexão (deploy)', () => {
     // Sala fechada não guarda lista (só o contador).
     expect(ids('channel:c')).toEqual([])
     expect(ids('channel:a')).toEqual(['a1', 'a2'])
-    expect(useChatStore.getState().unreadByRoom['channel:a']).toBe(1)
-    // A sala aberta não ganha não lidas.
+    expect(useChatStore.getState().unreadByRoom['channel:a']).toBe(0)
     expect(useChatStore.getState().unreadByRoom['channel:b']).toBe(0)
   })
 
@@ -149,13 +148,13 @@ describe('chatStore — reconexão (deploy)', () => {
     // A página é o histórico da sala, não mensagem nova.
     expect(useChatStore.getState().unreadByRoom['channel:a']).toBe(0)
 
-    // Da próxima vez ela já conta como carregada: só o novo é não lido.
+    // Da próxima vez ela já conta como carregada: a mensagem perdida entra na lista.
     messagesApi.listChannelMessages.mockImplementation(async (id: string) =>
       id === 'a' ? page(msg('a1', 1, 'a'), msg('a2', 2, 'a'), msg('a3', 3, 'a')) : page()
     )
     await useChatStore.getState().resyncAfterReconnect()
     expect(ids('channel:a')).toEqual(['a1', 'a2', 'a3'])
-    expect(useChatStore.getState().unreadByRoom['channel:a']).toBe(1)
+    expect(useChatStore.getState().unreadByRoom['channel:a']).toBe(0)
   })
 
   it('junta pela ordem do chat: (created_at, id), uma por id, com o que chegou pelo WS', async () => {

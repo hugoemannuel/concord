@@ -7,12 +7,16 @@ export interface RoomReadState {
   mentionsByServer: Record<string, number>
 }
 
-/** Abriu a sala: zera as não lidas e as menções dela e do servidor do canal. */
+/**
+ * Abriu a sala: zera as não lidas e as menções dela e do servidor do canal.
+ * `parentOf`: num tópico, o canal de onde ele saiu (é ele que está em channelsByServer).
+ */
 export function withRoomRead(
   state: RoomReadState,
-  room: string
+  room: string,
+  parentOf: (channelId: string) => string = (id) => id
 ): Omit<RoomReadState, 'channelsByServer'> {
-  const channelId = room.startsWith('channel:') ? room.slice('channel:'.length) : null
+  const channelId = room.startsWith('channel:') ? parentOf(room.slice('channel:'.length)) : null
   const serverId = Object.keys(state.channelsByServer).find(
     (id) => channelId !== null && state.channelsByServer[id].includes(channelId)
   )

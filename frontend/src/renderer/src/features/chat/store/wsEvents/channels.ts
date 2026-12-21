@@ -3,11 +3,14 @@ import type { ChatState, RoomKey } from '../chatStore'
 import type { Payload, WsHandler } from './context'
 import { useChannelNameStore } from '../../../servers/store/channelNameStore'
 import { useServerStore } from '../../../servers/store/serverStore'
+import { channelOnScreen } from '../../../servers/lib/serverOnScreen'
+import type { ChannelType } from '../../../servers/api/channels'
+import { useTopicStore } from '../../../topics/store/topicStore'
 import { router } from '../../../../app/router'
 
 interface ChannelReorder {
   server_id: string
-  type: 'text' | 'voice'
+  type: ChannelType
   channel_ids: string[]
   request_id?: string
 }
@@ -23,7 +26,7 @@ const refreshChannels: WsHandler = (payload, ctx) => {
 /** A nova ordem dos canais de um tipo, ou null se o evento veio incompleto. */
 export function channelReorderOf(payload: Payload): ChannelReorder | null {
   const r = payload as Partial<ChannelReorder>
-  const kindOk = r.type === 'text' || r.type === 'voice'
+  const kindOk = r.type === 'text' || r.type === 'voice' || r.type === 'forum'
   return r.server_id && kindOk && Array.isArray(r.channel_ids) ? (r as ChannelReorder) : null
 }
 
@@ -61,16 +64,21 @@ const handleDelete: WsHandler = (payload, ctx) => {
   if (serverId) useChannelNameStore.getState().invalidate(serverId)
   if (!serverId || !channelId) return
   const room = `channel:${channelId}`
+  const wasOpen = channelOnScreen(router.state?.location?.pathname) === channelId
+  const topics = useTopicStore.getState().forgetParent(channelId)
   ctx.set((state) => withoutChannelRoom(state, room, serverId))
-  ctx.dropRoom(room)
+  for (const id of [channelId, ...topics]) ctx.dropRoom(`channel:${id}`)
   useServerStore.getState().fetchChannels(serverId)
   ctx.get().fetchChannelsForServers([serverId])
-  if (ctx.get().activeRoom === null) router.navigate(`/servers/${serverId}`)
+  if (wasOpen) router.navigate(`/servers/${serverId}`)
 }
 
 export const CHANNEL_HANDLERS: Record<string, WsHandler> = {
   'channel:create': refreshChannels,
   'channel:update': refreshChannels,
   'channel:reorder': handleReorder,
-  'channel:delete': handleDelete
+  'channel:delete': handleDelete,
+  // Fórum tem evento próprio: os apps antigos ignoram (ADR 0115).
+  'forum:channel:create': refreshChannels,
+  'forum:channel:update': refreshChannels
 }

@@ -36,7 +36,7 @@ const arrival = (extra: Partial<Arrival> = {}): Arrival => ({
 
 describe('withArrivedMessage', () => {
   it('canal sem regra: soma não lida na sala e no servidor, sem menção', () => {
-    const next = withArrivedMessage(empty, arrival(), { open: false, meId: 'me' })
+    const next = withArrivedMessage(empty, arrival(), { open: false, viewing: false, meId: 'me' })
     expect(next.unreadByRoom).toEqual({ 'channel:c1': 1 })
     expect(next.unreadByServer).toEqual({ s1: 1 })
     expect(next.mentionsByRoom).toBe(empty.mentionsByRoom)
@@ -45,7 +45,7 @@ describe('withArrivedMessage', () => {
 
   it('menção num canal silenciado: só o selo de menção', () => {
     const decision = { notify: true, unread: false, mention: true }
-    const next = withArrivedMessage(empty, arrival({ decision }), { open: false, meId: 'me' })
+    const next = withArrivedMessage(empty, arrival({ decision }), { open: false, viewing: false, meId: 'me' })
     expect(next.unreadByRoom).toBe(empty.unreadByRoom)
     expect(next.unreadByServer).toBe(empty.unreadByServer)
     expect(next.mentionsByRoom).toEqual({ 'channel:c1': 1 })
@@ -53,16 +53,17 @@ describe('withArrivedMessage', () => {
   })
 
   it('sala aberta e à vista: entra na lista sem contar', () => {
-    const state = { ...empty, activeRoom: 'channel:c1' } as ChatState
+    // O tópico ao lado é a sala ativa; o canal continua na tela.
+    const state = { ...empty, activeRoom: 'channel:t1' } as ChatState
     const decision = { notify: true, unread: true, mention: true }
-    const next = withArrivedMessage(state, arrival({ decision }), { open: true, meId: 'me' })
+    const next = withArrivedMessage(state, arrival({ decision }), { open: true, viewing: true, meId: 'me' })
     expect(next.messagesByRoom).toEqual({ 'channel:c1': [msg()] })
     expect(next.unreadByRoom).toBe(state.unreadByRoom)
     expect(next.mentionsByRoom).toBe(state.mentionsByRoom)
   })
 
   it('minha mensagem não conta', () => {
-    const next = withArrivedMessage(empty, arrival(), { open: false, meId: 'ana' })
+    const next = withArrivedMessage(empty, arrival(), { open: false, viewing: false, meId: 'ana' })
     expect(next.unreadByRoom).toBe(empty.unreadByRoom)
   })
 
@@ -72,7 +73,7 @@ describe('withArrivedMessage', () => {
       room: 'conversation:d1',
       serverId: null
     })
-    const next = withArrivedMessage(empty, dm, { open: false, meId: 'me' })
+    const next = withArrivedMessage(empty, dm, { open: false, viewing: false, meId: 'me' })
     expect(next.unreadByRoom).toEqual({ 'conversation:d1': 1 })
     expect(next.unreadByServer).toBe(empty.unreadByServer)
   })

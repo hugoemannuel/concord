@@ -18,7 +18,7 @@ import {
 import { useChatWindowStore } from './chatWindowStore'
 import { placeSentMessageInRoom } from './chatRoomNavigation'
 import { withRoomRead } from '../lib/roomRead'
-import { mergeMissedMessages, newestMessage } from '../lib/missedMessages'
+import { mergeMissedMessages } from '../lib/missedMessages'
 import { IDLE_CHAT } from './chatIdle'
 import { clearDeletedReplyTarget, replacePoll, withUpdatedMessage } from '../lib/roomMessages'
 import { dispatchWsEvent } from './wsEvents/dispatch'
@@ -50,6 +50,7 @@ import {
   type PendingMessage
 } from '../lib/pendingMessages'
 import { router } from '../../../app/router'
+import { parentOf, useTopicStore } from '../../topics/store/topicStore'
 import { MESSAGE_LIMIT } from '../api/messages'
 import type { PresenceStatus } from '../../friends/lib/presenceStatus'
 
@@ -128,8 +129,9 @@ const getRoomFetch = (room: RoomKey): ((before?: string) => Promise<Message[]>) 
  * Salas com um ChatPane aberto. Só elas guardam lista de mensagens: o
  * message:create de uma sala fechada (DM pela sala user:<eu>, canal pela sala
  * do servidor) não pode criar uma lista solta que depois seria juntada à
- * página carregada ao abrir. São também as que a reconexão relê
- * (resyncAfterReconnect); `loaded` diz se o histórico já veio, para uma sala
+ * página carregada ao abrir. São também as que estão na tela (o canal e o
+ * tópico ao lado dele): mensagem nova nelas não conta como não lida; e as que
+ * a reconexão relê (resyncAfterReconnect); `loaded` diz se o histórico já veio, para uma sala
  * cuja primeira carga falhou ser carregada ali em vez de contar a página
  * inteira como não lida.
  */
@@ -313,7 +315,7 @@ export const useChatStore = create<ChatState>()((set, get) => ({
       return {
         loadingByRoom: { ...state.loadingByRoom, [room]: true },
         activeRoom: room,
-        ...withRoomRead(state, room)
+        ...withRoomRead(state, room, parentOf)
       }
     })
     if (room.startsWith('conversation:')) markReadSoon(room.slice('conversation:'.length))
@@ -341,7 +343,9 @@ export const useChatStore = create<ChatState>()((set, get) => ({
       delete next[room]
       return {
         messagesByRoom: next,
-        activeRoom: state.activeRoom === room ? null : state.activeRoom
+        // Fechou o tópico ao lado do canal: a sala ativa volta a ser a que ficou na tela.
+        activeRoom:
+          state.activeRoom === room ? ([...openRooms.keys()].at(-1) ?? null) : state.activeRoom
       }
     })
   },
@@ -486,9 +490,6 @@ export const useChatStore = create<ChatState>()((set, get) => ({
     const resyncRoom = async (room: RoomKey): Promise<void> => {
       if (useChatWindowStore.getState().isDetached(room)) return
       const loaded = openRooms.get(room)?.loaded ?? false
-      // O que já se conhecia antes da busca: o que chegar pelo WS enquanto ela
-      // roda não entra na conta das não lidas.
-      const knownBefore = newestMessage(get().messagesByRoom[room] ?? [])
       try {
         const latest = await getRoomFetch(room)()
         if (!sameSession()) return
@@ -503,21 +504,14 @@ export const useChatStore = create<ChatState>()((set, get) => ({
           return
         }
         set((state) => {
-          const { messages, added, unseen, reset } = mergeMissedMessages(
+          const { messages, added, reset } = mergeMissedMessages(
             state.messagesByRoom[room] ?? [],
-            latest,
-            knownBefore
+            latest
           )
           // Já estão na tela: um evento atrasado da mesma mensagem não notifica.
           for (const m of added) notifiedMessages.add(m.id)
-          // Só o que chegou depois da última mensagem conhecida é não lido.
-          const unread =
-            room !== state.activeRoom && unseen.length > 0
-              ? { ...state.unreadByRoom, [room]: (state.unreadByRoom[room] ?? 0) + unseen.length }
-              : state.unreadByRoom
           return {
             messagesByRoom: { ...state.messagesByRoom, [room]: messages },
-            unreadByRoom: unread,
             hasMoreByRoom: reset
               ? { ...state.hasMoreByRoom, [room]: latest.length >= MESSAGE_LIMIT }
               : state.hasMoreByRoom
@@ -603,6 +597,7 @@ export const useChatStore = create<ChatState>()((set, get) => ({
     useTypingStore.getState().reset()
     usePresenceActivityStore.getState().reset()
     useChatWindowStore.getState().reset()
+    useTopicStore.getState().reset()
     openRooms.clear()
     set(IDLE_CHAT)
   }

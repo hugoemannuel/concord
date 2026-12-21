@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mergeMissedMessages, newestMessage } from './missedMessages'
+import { mergeMissedMessages } from './missedMessages'
 
 interface Msg {
   id: string
@@ -110,33 +110,11 @@ describe('mergeMissedMessages', () => {
     expect(result.added).toEqual([])
   })
 
-  it('não lidas: só o que é mais novo que a última mensagem conhecida', () => {
-    // Sala com só a mensagem nova que chegou pelo WS: as 2 antigas da página
-    // não são "novas" para o usuário.
-    const current = [msg('nova', 5)]
-    const page = newestFirst(msg('x', 1), msg('y', 2), msg('nova', 5), msg('depois', 6))
-
-    const result = mergeMissedMessages(current, page)
-
-    expect(result.unseen.map((m) => m.id)).toEqual(['depois'])
-  })
-
-  it('não lidas contam a partir do que se conhecia quando a busca começou', () => {
-    // Antes da busca a sala tinha só "a"; enquanto buscava, "c" chegou pelo
-    // WS. "b" se perdeu na queda e é mais velha que "c", mas é não lida.
-    const before = [msg('a', 1)]
+  it('o que se perdeu na queda entra antes do que chegou pelo WS durante a busca', () => {
     const current = [msg('a', 1), msg('c', 5)]
-    const page = newestFirst(msg('a', 1), msg('b', 3))
-
-    const result = mergeMissedMessages(current, page, newestMessage(before))
-
-    expect(result.unseen.map((m) => m.id)).toEqual(['b'])
+    const result = mergeMissedMessages(current, newestFirst(msg('a', 1), msg('b', 3)))
     expect(result.messages.map((m) => m.id)).toEqual(['a', 'b', 'c'])
-  })
-
-  it('sala carregada vazia: tudo que chegou é não lido', () => {
-    const result = mergeMissedMessages([], newestFirst(msg('a', 1), msg('b', 2)))
-    expect(result.unseen.map((m) => m.id)).toEqual(['a', 'b'])
+    expect(result.added.map((m) => m.id)).toEqual(['b'])
   })
 
   it('mensagem fora da página com o mesmo horário da borda não some', () => {
@@ -178,8 +156,6 @@ describe('mergeMissedMessages pela ordem do chat (mergeMessages)', () => {
     const result = mergeMissedMessages(current, page)
 
     expect(result.messages.map((m) => m.id)).toEqual(['z', 'a', 'b'])
-    // b tem o mesmo horário de a, mas vem depois na ordem (id): é nova.
-    expect(result.unseen.map((m) => m.id)).toEqual(['b'])
   })
 
   it('lista atual fora de ordem sai em ordem e sem repetição', () => {

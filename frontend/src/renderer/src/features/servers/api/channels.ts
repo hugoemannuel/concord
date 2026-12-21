@@ -1,7 +1,8 @@
 import { request } from '../../../shared/api/client'
 import type { ChannelOverwrite, OverwriteTarget } from '../lib/permissions'
 
-export type ChannelType = 'text' | 'voice'
+/** Fórum: a tela é uma lista de posts, não um chat (docs/adr/0115). */
+export type ChannelType = 'text' | 'voice' | 'forum'
 
 // alert_*: os canais de alerta do servidor dos devs (backend internal/alert, ADR 0071).
 export type SystemChannelKind =
@@ -46,10 +47,14 @@ export interface Channel {
  */
 const sameTick = new Map<string, Promise<Channel[]>>()
 
+/**
+ * Com os fóruns (`include=forum`): sem o parâmetro o servidor os esconde, para os
+ * apps que não os conhecem. As categorias pedem igual, senão a revisão não bate.
+ */
 export function listChannels(serverId: string): Promise<Channel[]> {
   const pending = sameTick.get(serverId)
   if (pending) return pending
-  const promise = request<Channel[]>(`/servers/${serverId}/channels`)
+  const promise = request<Channel[]>(`/servers/${serverId}/channels?include=forum`)
   sameTick.set(serverId, promise)
   queueMicrotask(() => sameTick.delete(serverId))
   return promise

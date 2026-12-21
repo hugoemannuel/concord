@@ -18,6 +18,12 @@ describe('withRoomRead', () => {
     expect(next.mentionsByServer).toEqual({ s1: 0 })
   })
 
+  it('tópico: zera a sala dele e o servidor do canal pai', () => {
+    const next = withRoomRead(state, 'channel:t1', (id) => (id === 't1' ? 'c3' : id))
+    expect(next.unreadByRoom['channel:t1']).toBe(0)
+    expect(next.unreadByServer.s2).toBe(0)
+  })
+
   it('DM ou canal desconhecido: só a sala', () => {
     expect(withRoomRead(state, 'conversation:d1').unreadByServer).toBe(state.unreadByServer)
     expect(withRoomRead(state, 'channel:zz').unreadByServer).toBe(state.unreadByServer)

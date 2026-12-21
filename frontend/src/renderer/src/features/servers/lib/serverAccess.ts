@@ -11,7 +11,6 @@ import {
   has,
   highestPosition,
   rolesOfMember,
-  type ChannelKind,
   type ChannelOverwrite,
   type Role
 } from './permissions'
@@ -91,7 +90,7 @@ export function serverAccess(input: ServerAccessInput): ServerAccess {
     if (!ch || !meId || !isMember) return 0
     return computeChannel(
       perms,
-      (ch.type ?? 'text') as ChannelKind,
+      ch.type === 'voice' ? 'voice' : 'text',
       ch.overwrites ?? [],
       everyone?.id,
       meId,

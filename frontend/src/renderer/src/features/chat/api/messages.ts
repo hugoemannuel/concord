@@ -109,6 +109,16 @@ export interface ViewOnceMedia {
   recipient_count: number
 }
 
+/** O cartão do tópico que esta mensagem abriu (features/topics). */
+export interface MessageTopic {
+  id: string
+  name: string
+  message_count: number
+  last_activity_at: string
+  archived: boolean
+  locked: boolean
+}
+
 export interface Message {
   id: string
   author_id: string
@@ -156,6 +166,8 @@ export interface Message {
   pinned_at?: string | null
   /** O autor removeu as prévias de link (features/linkpreview): sem cartão. */
   embeds_suppressed?: boolean
+  /** O tópico que esta mensagem abriu; ausente = nenhum. */
+  topic?: MessageTopic | null
   /** Mensagem encaminhada (features/chat/lib/forward): de onde ela veio. */
   forwarded_from?: ForwardedFrom | null
 }

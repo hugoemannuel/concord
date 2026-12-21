@@ -10,6 +10,7 @@ import { handleRoleEvent, SERVER_HANDLERS } from './servers'
 import { PEOPLE_HANDLERS } from './people'
 import { CONVERSATION_HANDLERS } from './conversations'
 import { handleStickerEvent } from './stickers'
+import { TOPIC_HANDLERS } from '../../../topics/store/topicWsEvents'
 
 const CHAT_HANDLERS = new Map<string, WsHandler>(
   Object.entries({
@@ -18,7 +19,8 @@ const CHAT_HANDLERS = new Map<string, WsHandler>(
     ...CHANNEL_HANDLERS,
     ...SERVER_HANDLERS,
     ...PEOPLE_HANDLERS,
-    ...CONVERSATION_HANDLERS
+    ...CONVERSATION_HANDLERS,
+    ...TOPIC_HANDLERS
   })
 )
 
