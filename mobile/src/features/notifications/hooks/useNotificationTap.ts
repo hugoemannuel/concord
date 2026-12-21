@@ -1,10 +1,9 @@
-import { useRouter } from 'expo-router'
+import { useNavigationContainerRef, useRouter } from 'expo-router'
 import { useEffect } from 'react'
 import { useAuthStore } from '../../auth/store/authStore'
 import { getActiveDmCall } from '../../call/api/calls'
 import { handleCallInviteTap } from '../../call/lib/callInviteTap'
-import { useActiveRoomStore } from '../../chat/store/activeRoomStore'
-import { findServerChannel, isTopicNotification, openTopicFromNotification } from '../../topics/lib/openFromNotification'
+import { findServerChannel, isTopicNotification, openTopicFromNotification, roomOfRoute } from '../../topics/lib/openFromNotification'
 import { onNotificationTap, onQuickReply, takeLaunchTap } from '../lib/expoPush'
 import { routeForNotification } from '../lib/notificationRoute'
 import { sendQuickReply } from '../lib/quickReplySend'
@@ -12,6 +11,7 @@ import { sendQuickReply } from '../lib/quickReplySend'
 /** Toque na notificação abre a tela certa, inclusive quando foi ele que abriu o app; o Responder envia sem abrir. */
 export function useNotificationTap(): void {
   const router = useRouter()
+  const navigation = useNavigationContainerRef()
   const signedIn = useAuthStore((s) => s.status === 'signedIn')
 
   useEffect(() => {
@@ -19,7 +19,7 @@ export function useNotificationTap(): void {
     const open = (data: Record<string, unknown> | undefined): void => {
       if (data?.type === 'call_invite') return void handleCallInviteTap(data, { getActiveDmCall })
       if (data && isTopicNotification(data)) {
-        return void openTopicFromNotification(data, { push: (route) => router.push(route as never), active: () => useActiveRoomStore.getState().active, findChannel: findServerChannel })
+        return void openTopicFromNotification(data, { push: (route) => router.push(route as never), front: () => roomOfRoute(navigation.current?.getCurrentRoute()), findChannel: findServerChannel })
       }
       const route = routeForNotification(data)
       if (route) router.push(route as never)
@@ -31,5 +31,5 @@ export function useNotificationTap(): void {
       stopTap()
       stopReply()
     }
-  }, [signedIn, router])
+  }, [signedIn, router, navigation])
 }

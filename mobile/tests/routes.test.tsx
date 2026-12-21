@@ -1,4 +1,5 @@
 import { act, fireEvent, waitFor } from '@testing-library/react-native'
+import * as Notifications from 'expo-notifications'
 import { router } from 'expo-router'
 import { renderRouter, screen } from 'expo-router/testing-library'
 import { loadTokens } from '../src/features/auth/lib/secureTokens'
@@ -12,7 +13,6 @@ import { createPost, listPosts } from '../src/features/forum/api/forum'
 import { postFixture } from '../src/features/forum/lib/postFixture'
 import { useServersStore } from '../src/features/servers/store/serversStore'
 import { getTopic } from '../src/features/topics/api/topics'
-import { findServerChannel, openTopicFromNotification } from '../src/features/topics/lib/openFromNotification'
 import { topicFixture } from '../src/features/topics/lib/topicFixture'
 
 jest.mock('expo-splash-screen', () => ({
@@ -75,6 +75,11 @@ jest.mock('@react-native-community/netinfo', () => ({
 }))
 
 const channel = (id: string, name: string, type: 'text' | 'forum') => ({ id, server_id: 's1', name, type, created_by: 'x', created_at: '', updated_at: '' })
+/** Toque de verdade numa notificação: passa pelo useNotificationTap montado no app, que lê a rota da frente. */
+const tapNotification = (data: object) =>
+  act(async () =>
+    jest.mocked(Notifications.addNotificationResponseReceivedListener).mock.calls.slice(-2).forEach(([listener]) => listener({ actionIdentifier: Notifications.DEFAULT_ACTION_IDENTIFIER, notification: { request: { identifier: 'n1', content: { data } } } } as never))
+  )
 const signIn = () => useAuthStore.setState({ status: 'signedIn', accessToken: 'a', refreshToken: 'r' })
 
 // Regressão: sem sessão o app abre em "/" e precisa cair no login, não em "Unmatched Route".
@@ -116,12 +121,29 @@ describe('rotas do app', () => {
     await renderRouter('./app', { initialUrl: '/canal/c1?name=geral&serverId=s1' })
     await screen.findByLabelText('Mensagem para #geral')
     useServersStore.setState({ channelsByServer: { s1: [channel('c1', 'geral', 'text')] } })
-    await act(async () => void openTopicFromNotification({ type: 'mention', channel_id: 't1', parent_id: 'c1', server_id: 's1', name: 'Raid' }, { push: (r) => router.push(r as never), active: () => useActiveRoomStore.getState().active, findChannel: findServerChannel }))
+    await tapNotification({ type: 'mention', channel_id: 't1', parent_id: 'c1', server_id: 's1', name: 'Raid' })
     expect(await screen.findByLabelText('Mensagem em Raid de sábado')).toBeOnTheScreen()
     expect(useActiveRoomStore.getState().active).toEqual({ kind: 'channel', id: 't1' })
     await act(async () => router.back())
     expect(screen.getByLabelText('Mensagem para #geral')).toBeOnTheScreen()
     expect(useActiveRoomStore.getState().active).toEqual({ kind: 'channel', id: 'c1' })
+  })
+
+  it('tópico já aberto: o toque não empilha outro; coberto pelo perfil, abre de novo na frente', async () => {
+    jest.mocked(loadTokens).mockResolvedValueOnce({ accessToken: 'a', refreshToken: 'r' })
+    jest.mocked(getTopic).mockResolvedValue(topicFixture({ last_activity_at: new Date().toISOString() }))
+    await renderRouter('./app', { initialUrl: '/topico/t1?name=Raid&serverId=s1' })
+    await screen.findByLabelText('Mensagem em Raid de sábado')
+    useServersStore.setState({ channelsByServer: { s1: [channel('c1', 'geral', 'text')] } })
+    const data = { type: 'mention', channel_id: 't1', parent_id: 'c1', server_id: 's1', name: 'Raid' }
+    await tapNotification(data)
+    expect(router.canGoBack()).toBe(false)
+    await act(async () => router.push('/perfil/u9'))
+    await screen.findAllByText(/^zed/)
+    await tapNotification(data)
+    expect(screen).toHavePathname('/topico/t1')
+    await act(async () => router.back())
+    expect(screen).toHavePathname('/canal/c1')
   })
 
   it('notificação de um post, vinda da tela inicial: o Voltar cai na lista do fórum', async () => {
@@ -131,7 +153,7 @@ describe('rotas do app', () => {
     await renderRouter('./app', { initialUrl: '/' })
     await screen.findByRole('button', { name: 'Mensagens diretas' })
     useServersStore.setState({ channelsByServer: { s1: [channel('f1', 'ideias', 'forum')] } })
-    await act(async () => void openTopicFromNotification({ type: 'mention', channel_id: 'p1', parent_id: 'f1', server_id: 's1', name: 'Áudio falhando' }, { push: (r) => router.push(r as never), active: () => useActiveRoomStore.getState().active, findChannel: findServerChannel }))
+    await tapNotification({ type: 'mention', channel_id: 'p1', parent_id: 'f1', server_id: 's1', name: 'Áudio falhando' })
     expect(await screen.findByLabelText('Mensagem em Áudio falhando')).toBeOnTheScreen()
     await act(async () => router.back())
     expect(await screen.findByRole('button', { name: 'Post Áudio falhando, de Ana' })).toBeOnTheScreen()

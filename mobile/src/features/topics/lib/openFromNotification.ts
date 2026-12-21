@@ -1,13 +1,24 @@
-import type { ActiveRoom } from '../../chat/lib/unreadCounts'
 import type { Channel } from '../../servers/api/channels'
 import { useServersStore } from '../../servers/store/serversStore'
 import { channelRoute, topicRoute, type AppRoute } from './topicRoutes'
 
 export interface OpenTopicDeps {
   push: (route: AppRoute) => void
-  /** O chat que está na frente. */
-  active: () => ActiveRoom | null
+  /** O canal, fórum ou tópico da tela da frente (ver roomOfRoute). */
+  front: () => string | undefined
   findChannel: (serverId: string, channelId: string) => Promise<Pick<Channel, 'id' | 'name' | 'type'> | undefined>
+}
+
+const ROOM_ROUTES = /^(.*\/)?(topico\/\[topicId\]|canal\/\[channelId\]|forum\/\[channelId\](\/index)?)$/
+
+/**
+ * A sala da tela da frente, pela rota e não pelo chat ativo: com o perfil ou a chamada por cima, o chat continua
+ * montado, mas a pessoa não o está vendo.
+ */
+export function roomOfRoute(route: { name: string; params?: object } | undefined): string | undefined {
+  if (!route || !ROOM_ROUTES.test(route.name)) return undefined
+  const { topicId, channelId } = (route.params ?? {}) as { topicId?: string; channelId?: string }
+  return topicId ?? channelId
 }
 
 const text = (v: unknown): string => (typeof v === 'string' ? v : '')
@@ -19,9 +30,9 @@ export const isTopicNotification = (data: Record<string, unknown> | undefined): 
  * Toque na notificação de um tópico: abre o canal pai (ou o fórum) e, por cima, o tópico, para o voltar cair no
  * canal. Quem já está no canal só abre o tópico; quem já está no tópico fica onde está.
  */
-export async function openTopicFromNotification(data: Record<string, unknown>, { push, active, findChannel }: OpenTopicDeps): Promise<void> {
+export async function openTopicFromNotification(data: Record<string, unknown>, { push, front, findChannel }: OpenTopicDeps): Promise<void> {
   const topic = { id: text(data.channel_id), name: text(data.name), serverId: text(data.server_id), parentId: text(data.parent_id) }
-  const openId = active()?.id
+  const openId = front()
   if (!topic.id || openId === topic.id) return
   if (openId !== topic.parentId) {
     const parent = await findChannel(topic.serverId, topic.parentId)

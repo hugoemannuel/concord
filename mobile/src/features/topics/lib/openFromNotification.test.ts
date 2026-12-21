@@ -1,12 +1,11 @@
-import type { ActiveRoom } from '../../chat/lib/unreadCounts'
-import { openTopicFromNotification, type OpenTopicDeps } from './openFromNotification'
+import { openTopicFromNotification, roomOfRoute, type OpenTopicDeps } from './openFromNotification'
 
 const DATA = { type: 'mention', channel_id: 't1', parent_id: 'c1', server_id: 's1', name: 'Raid' }
 const TOPIC = { pathname: '/topico/[topicId]', params: { topicId: 't1', name: 'Raid', serverId: 's1', parentId: 'c1' } }
 
-function setup(over: Partial<OpenTopicDeps> = {}, active: ActiveRoom | null = null) {
+function setup(over: Partial<OpenTopicDeps> = {}, front?: string) {
   const push = jest.fn()
-  const deps: OpenTopicDeps = { push, active: () => active, findChannel: async () => ({ id: 'c1', name: 'geral', type: 'text' }), ...over }
+  const deps: OpenTopicDeps = { push, front: () => front, findChannel: async () => ({ id: 'c1', name: 'geral', type: 'text' }), ...over }
   return { push, open: (data: Record<string, unknown> = DATA) => openTopicFromNotification(data, deps) }
 }
 
@@ -24,10 +23,10 @@ describe('openTopicFromNotification', () => {
   })
 
   it('já no canal pai: só o tópico; já no tópico: nada', async () => {
-    const inParent = setup({}, { kind: 'channel', id: 'c1' })
+    const inParent = setup({}, 'c1')
     await inParent.open()
     expect(inParent.push.mock.calls).toEqual([[TOPIC]])
-    const inTopic = setup({}, { kind: 'channel', id: 't1' })
+    const inTopic = setup({}, 't1')
     await inTopic.open()
     expect(inTopic.push).not.toHaveBeenCalled()
   })
@@ -42,5 +41,22 @@ describe('openTopicFromNotification', () => {
     const { push, open } = setup()
     await open({ parent_id: 'c1' })
     expect(push).not.toHaveBeenCalled()
+  })
+})
+
+describe('roomOfRoute', () => {
+  it.each([
+    ['topico/[topicId]', { topicId: 't1' }, 't1'],
+    ['canal/[channelId]', { channelId: 'c1' }, 'c1'],
+    ['forum/[channelId]/index', { channelId: 'f1' }, 'f1'],
+    ['forum/[channelId]/novo', { channelId: 'f1' }, undefined],
+    ['perfil/[id]', { id: 'u1' }, undefined],
+    ['chamada', undefined, undefined]
+  ])('%s', (name, params, room) => {
+    expect(roomOfRoute({ name, params })).toBe(room)
+  })
+
+  it('sem rota ainda (app abrindo), nenhuma', () => {
+    expect(roomOfRoute(undefined)).toBeUndefined()
   })
 })
