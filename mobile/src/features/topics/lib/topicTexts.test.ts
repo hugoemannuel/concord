@@ -40,7 +40,7 @@ describe('suggestedTopicName', () => {
 describe('topicErrorMessage', () => {
   const err = (status: number, code: string, body = {}) => new ApiError(status, 'x', code, body)
   it('traduz os códigos do servidor', () => {
-    expect(topicErrorMessage(err(404, 'topic_not_found'), 'f')).toBe('Este tópico não existe mais.')
+    expect(topicErrorMessage(err(404, 'topic_not_found'), 'f')).toBe('Este tópico não existe mais ou você não tem acesso a ele.')
     expect(topicErrorMessage(err(403, 'missing_permission'), 'f')).toBe('Você não tem permissão para isso.')
     expect(topicErrorMessage(err(429, 'slowmode', { retry_after: 8 }), 'f')).toBe('Modo lento: aguarde 8 s para criar outro.')
     expect(topicErrorMessage(err(500, 'internal'), 'Falhou.')).toBe('Falhou.')

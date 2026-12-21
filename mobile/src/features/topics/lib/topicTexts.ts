@@ -40,12 +40,12 @@ export function suggestedTopicName(source: Pick<Message, 'content'> | null | und
 }
 
 const ERRORS: Record<string, string> = {
-  topic_not_found: 'Este tópico não existe mais.',
+  topic_not_found: 'Este tópico não existe mais ou você não tem acesso a ele.',
   invalid_name: `O nome precisa ter de 1 a ${MAX_TOPIC_NAME} caracteres.`,
   invalid_parent: 'Não dá para criar tópico neste canal.',
   message_not_found: 'Essa mensagem não existe mais.',
-  topic_locked: 'A moderação fechou este tópico.',
-  too_many_topics: 'Você criou muitos em pouco tempo. Espere um pouco e tente de novo.',
+  topic_locked: 'Este tópico foi fechado pela moderação.',
+  too_many_topics: 'Você criou muitos tópicos em pouco tempo. Espere um pouco e tente de novo.',
   tag_required: 'Escolha pelo menos uma etiqueta.',
   invalid_tags: 'Uma das etiquetas não existe mais neste fórum.',
   content_required: 'Escreva a mensagem ou anexe um arquivo.'

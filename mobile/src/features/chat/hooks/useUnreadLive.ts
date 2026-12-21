@@ -46,7 +46,8 @@ export function useUnreadLive(): void {
         : onWsEvent((event) => {
           const payload = event.payload as Payload
           const message = payload?.message
-          if (event.type !== 'message:create' || !message) return
+          // topic:message é a mensagem de um tópico que não está aberto: conta como a de um canal.
+          if ((event.type !== 'message:create' && event.type !== 'topic:message') || !message) return
           const me = useAuthStore.getState().user
           const active = useActiveRoomStore.getState().active
           if (message.conversation_id) {

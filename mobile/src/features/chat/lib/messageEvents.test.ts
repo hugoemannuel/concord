@@ -1,3 +1,4 @@
+import { topicFixture } from '../../topics/lib/topicFixture'
 import type { Message } from '../api/messages'
 import { applyMessageEvent } from './messageEvents'
 
@@ -68,5 +69,28 @@ describe('applyMessageEvent', () => {
     const byMe = applyMessageEvent(list, event('eu'), { kind: 'channel', id: 'c1' }, 'eu')!
     expect(byMe[0].poll?.answers[0].me_voted).toBe(true)
     expect(applyMessageEvent(list, event('eu'), { kind: 'channel', id: 'outro' }, 'eu')).toBeNull()
+  })
+
+  describe('cartão do tópico na mensagem de origem', () => {
+    const topic = topicFixture({ source_message_id: 'm1' })
+    const opened = () => applyMessageEvent([msg('m1'), msg('m2')], { type: 'topic:create', payload: { parent_id: 'c1', topic } }, channel)!
+
+    it('tópico criado: o cartão aparece; com mensagem nova, a contagem sobe; apagado, some', () => {
+      expect(opened()[0].topic).toMatchObject({ id: 't1', message_count: 3 })
+      const busier = applyMessageEvent(opened(), { type: 'topic:activity', payload: { parent_id: 'c1', topic: { ...topic, message_count: 4 } } }, channel)
+      expect(busier?.[0].topic?.message_count).toBe(4)
+      const gone = applyMessageEvent(opened(), { type: 'topic:delete', payload: { parent_id: 'c1', topic_id: 't1' } }, channel)
+      expect(gone?.[0].topic).toBeUndefined()
+    })
+
+    // O message:update não traz o tópico: editar ou fixar a mensagem de origem não pode tirar o cartão.
+    it('editar a mensagem de origem mantém o cartão', () => {
+      const edited = applyMessageEvent(opened(), { type: 'message:update', payload: { message: msg('m1', { content: 'novo' }) } }, channel)
+      expect(edited?.find((m) => m.id === 'm1')).toMatchObject({ content: 'novo', topic: { id: 't1' } })
+    })
+
+    it('tópico de outro canal não mexe nesta lista', () => {
+      expect(applyMessageEvent([msg('m1')], { type: 'topic:create', payload: { parent_id: 'c2', topic } }, channel)).toBeNull()
+    })
   })
 })

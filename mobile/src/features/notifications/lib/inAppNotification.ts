@@ -1,4 +1,6 @@
 import type { Message } from '../../chat/api/messages'
+import type { Topic } from '../../topics/api/topics'
+import { followsTopic } from '../../topics/lib/topicArrival'
 import type { ActiveRoom } from '../../chat/lib/unreadCounts'
 
 export interface InAppNotification {
@@ -56,7 +58,9 @@ export function inAppNotificationFor(
   me: { id: string; username: string },
   active: ActiveRoom | null,
   /** Os meus cargos no servidor da mensagem (myRolesStore). */
-  myRoleIds: readonly string[] = []
+  myRoleIds: readonly string[] = [],
+  /** O tópico da mensagem, se ela é de um: quem participa é avisado de tudo. */
+  topic?: Topic
 ): InAppNotification | null {
   const message = payload.message
   if (!message || message.author_id === me.id || message.system_kind) return null
@@ -65,11 +69,10 @@ export function inAppNotificationFor(
     if (active?.kind === 'conversation' && active.id === message.conversation_id) return null
     return { title, body: bodyOf(message.content), data: { type: 'dm', conversation_id: message.conversation_id, name: title, in_app: true } }
   }
-  if (!message.channel_id || !reachesMe(message, me.username, myRoleIds)) return null
+  if (!message.channel_id || !(followsTopic(topic, message) || reachesMe(message, me.username, myRoleIds))) return null
   if (active?.kind === 'channel' && active.id === message.channel_id) return null
-  return {
-    title,
-    body: bodyOf(message.content),
-    data: { type: 'mention', channel_id: message.channel_id, server_id: payload.server_id ?? '', name: '', in_app: true }
-  }
+  const data = { type: 'mention', channel_id: message.channel_id, server_id: payload.server_id ?? '', name: '', in_app: true }
+  if (!topic) return { title, body: bodyOf(message.content), data }
+  // Como o push de tópico: o nome dele no título e o canal pai, para o voltar.
+  return { title: `${title} em ${topic.name}`, body: bodyOf(message.content), data: { ...data, name: topic.name, parent_id: topic.parent_id } }
 }
