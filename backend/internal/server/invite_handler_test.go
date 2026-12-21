@@ -132,6 +132,8 @@ func TestJoinByCodeHandler(t *testing.T) {
 		"sem usuário":     {"", `{"code":"x"}`, nil, respostaHTTP{http.StatusUnauthorized, `{"error":"unauthorized"}`}},
 		"banido":          {"ana", `{"code":"x"}`, ErrBanned, respostaHTTP{http.StatusForbidden, `{"code":"banned","error":"` + ErrBanned.Error() + `"}`}},
 		"código inválido": {"ana", `{"code":"x"}`, ErrInvalidCode, respostaHTTP{http.StatusNotFound, `{"error":"` + ErrInvalidCode.Error() + `"}`}},
+		"vencido":         {"ana", `{"code":"x"}`, ErrInviteExpired, respostaHTTP{http.StatusNotFound, `"code":"invite_expired"`}},
+		"esgotado":        {"ana", `{"code":"x"}`, ErrInviteExhausted, respostaHTTP{http.StatusNotFound, `"code":"invite_exhausted"`}},
 		"falha":           {"ana", `{"code":"x"}`, errBanco, respostaHTTP{http.StatusInternalServerError, `{"error":"failed to join server"}`}},
 	}
 	for nome, caso := range casos {

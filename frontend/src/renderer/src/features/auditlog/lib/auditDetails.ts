@@ -35,6 +35,16 @@ const RECURRENCE: Record<string, string> = {
 }
 const LINK_DURATION: Record<string, string> = { '2h': '2 horas', '6h': '6 horas', '12h': '12 horas', '24h': '1 dia' }
 const COLOR_STYLE: Record<string, string> = { solid: 'Lisa', gradient: 'Degradê', holographic: 'Holográfica' }
+/** Validade do convite, em segundos (0 = nunca vence). */
+const INVITE_EXPIRY: Record<string, string> = {
+  '0': 'Nunca',
+  '1800': '30 minutos',
+  '3600': '1 hora',
+  '21600': '6 horas',
+  '43200': '12 horas',
+  '86400': '1 dia',
+  '604800': '7 dias'
+}
 const EVENT_ACTIONS: [number, string][] = [
   [1, 'Criar'],
   [2, 'Editar'],
@@ -110,6 +120,9 @@ const FIELDS: Record<string, { label: string; format: (v: unknown) => string }> 
   duration_minutes: { label: 'Duração', format: minutes },
   recurrence: { label: 'Repetição', format: (v) => (v ? lookup(RECURRENCE)(v) : EMPTY) },
   duration: { label: 'Duração do link', format: lookup(LINK_DURATION) },
+  invite_name: { label: 'Link próprio', format: (v) => (v ? `/convite/${String(v)}` : 'sem link próprio') },
+  invite_expires_in: { label: 'Vence em', format: lookup(INVITE_EXPIRY) },
+  invite_max_uses: { label: 'Limite de usos', format: (v) => (Number(v) ? String(v) : 'Sem limite') },
   can_speak: { label: 'Pode falar', format: yesNo },
   can_stream: { label: 'Câmera e tela', format: yesNo },
   event_actions: { label: 'Ações nos eventos', format: eventActions },

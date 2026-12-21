@@ -4,6 +4,7 @@ import ServerIcon from '../../../shared/ui/ServerIcon'
 import GameIcon from '../../activity/components/GameIcon'
 import { formatInviteCount } from '../../servers/lib/invitePreview'
 import type { ServerArt, ServerCard, ServerGame, ServerTrait } from '../api/serverProfile'
+import { useBannerMotion } from '../hooks/useBannerMotion'
 import { artBackground } from '../lib/serverArt'
 import { createdLabel } from '../lib/serverCardText'
 import { ServerTagPreview } from './ServerTagChip'
@@ -24,9 +25,10 @@ function CardTop({
   iconUrl?: string | null
   locked?: boolean
 }): React.JSX.Element {
+  const motion = useBannerMotion()
   return (
     <>
-      <div className="h-24 w-full" style={artBackground(art, API_BASE_URL)} aria-hidden="true" />
+      <div className="h-24 w-full" style={artBackground(art, API_BASE_URL, motion)} aria-hidden="true" />
       {locked ? (
         <div className={`flex size-16 items-center justify-center overflow-hidden rounded-xl ${CARD_ICON}`}>
           <LockIcon size={24} />

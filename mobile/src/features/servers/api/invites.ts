@@ -15,3 +15,16 @@ export interface InvitePreview {
 export function getInvitePreview(code: string, _signedIn = true): Promise<InvitePreview> {
   return request<InvitePreview>(`/invites/${encodeURIComponent(code)}/preview`)
 }
+
+/** A imagem do banner do servidor; `animated` = se mexe e tem quadro parado em `<image>/static`. */
+export interface InviteBanner {
+  image: string
+  animated?: boolean
+}
+
+/** O banner do cartão do convite; null se o servidor não tem imagem (só degradê) ou o perfil está trancado. */
+export async function getInviteBanner(code: string): Promise<InviteBanner | null> {
+  const card = await request<{ profile?: { banner?: InviteBanner } }>(`/invites/${encodeURIComponent(code)}/card`)
+  const banner = card.profile?.banner
+  return banner?.image ? banner : null
+}

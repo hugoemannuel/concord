@@ -51,6 +51,8 @@ func (f fakeGames) MemberGames(context.Context, string, int) ([]Game, error) { r
 
 type fakeMedia struct {
 	url string
+	// parado: o envio trouxe o quadro parado.
+	parado bool
 }
 
 func (f fakeMedia) UploadImage(c *gin.Context, apply user.ImageApply) {
@@ -58,7 +60,8 @@ func (f fakeMedia) UploadImage(c *gin.Context, apply user.ImageApply) {
 	apply(c.Request.Context(), "u", &url)
 }
 
-func (f fakeMedia) ServeMedia(c *gin.Context) { c.Status(http.StatusOK) }
+func (f fakeMedia) ServeMedia(c *gin.Context)       { c.Status(http.StatusOK) }
+func (f fakeMedia) ServeStaticMedia(c *gin.Context) { c.String(http.StatusOK, "parado") }
 
 type fakeChoices struct {
 	tags    map[string]Tag
@@ -121,7 +124,7 @@ func newTestAPI() *testAPI {
 	}
 	h := NewHandler(api.cards, api.perms, api.games)
 	api.engine = gin.New()
-	Routes(api.engine.Group("/api"), h, NewTagHandler(api.choices), NewImageHandler(h, api.media), auth, optional)
+	Routes(api.engine.Group("/api"), h, NewTagHandler(api.choices), NewImageHandler(h, api.media, func(string) bool { return api.media.parado }), auth, optional)
 	return api
 }
 
@@ -274,10 +277,44 @@ func TestUploadImagem(t *testing.T) {
 	if rec.Code != http.StatusCreated || !strings.Contains(rec.Body.String(), ImagePath+testServer) {
 		t.Fatalf("resposta = %d %s", rec.Code, rec.Body)
 	}
-	// GIF vem com "a_" na frente do id: o fundo não anima.
-	api.media.url = "/api/x/a_" + testServer
-	if rec := api.do("POST", "/api/servers/"+testServer+"/profile/image", ""); rec.Code != http.StatusUnsupportedMediaType {
-		t.Errorf("gif = %d", rec.Code)
+	if !strings.Contains(rec.Body.String(), `"animated":false`) {
+		t.Errorf("parada = %s", rec.Body)
+	}
+}
+
+// Só o banner anima, e só com o quadro parado junto ("a_" é como o upload marca).
+func TestUploadImagemAnimada(t *testing.T) {
+	casos := map[string]struct {
+		query  string
+		parado bool
+		status int
+	}{
+		"sem dizer para quê (app antigo)": {"", true, http.StatusUnsupportedMediaType},
+		"faixa":                           {"?use=strip", true, http.StatusUnsupportedMediaType},
+		"banner sem o quadro parado":      {"?use=banner", false, http.StatusBadRequest},
+		"banner":                          {"?use=banner", true, http.StatusCreated},
+	}
+	for nome, c := range casos {
+		t.Run(nome, func(t *testing.T) {
+			api := newTestAPI()
+			api.media.url, api.media.parado = "/api/x/a_"+testServer, c.parado
+			rec := api.do("POST", "/api/servers/"+testServer+"/profile/image"+c.query, "")
+			if rec.Code != c.status {
+				t.Fatalf("resposta = %d %s, quer %d", rec.Code, rec.Body, c.status)
+			}
+			// A URL sai sem o "a_": o app antigo não a reconheceria.
+			if c.status == http.StatusCreated && !strings.Contains(rec.Body.String(), `{"animated":true,"url":"`+ImagePath+testServer+`"}`) {
+				t.Errorf("corpo = %s", rec.Body)
+			}
+		})
+	}
+}
+
+func TestServirQuadroParado(t *testing.T) {
+	api := newTestAPI()
+	api.logged = ""
+	if rec := api.do("GET", "/api/server-profile-images/"+testServer+"/static", ""); rec.Code != http.StatusOK || rec.Body.String() != "parado" {
+		t.Errorf("quadro parado = %d %s", rec.Code, rec.Body)
 	}
 }
 

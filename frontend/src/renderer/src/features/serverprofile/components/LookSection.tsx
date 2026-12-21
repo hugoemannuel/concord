@@ -45,7 +45,7 @@ function ThemeImageField({
   onChange: (next: ServerTheme) => void
 }): React.JSX.Element {
   const fileRef = useRef<HTMLInputElement>(null)
-  const upload = useProfileImageUpload(serverId, (image) => onChange({ ...theme, image }))
+  const upload = useProfileImageUpload(serverId, 'still', ({ url }) => onChange({ ...theme, image: url }))
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">

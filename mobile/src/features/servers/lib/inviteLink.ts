@@ -2,7 +2,8 @@
 /**
  * Links de convite: https://app-salinha.bhrx.com.br/convite/<código> (abre no
  * navegador) e salinha://convite/<código> (abre o app). Puro: o processo main
- * também usa (args do protocolo salinha://).
+ * também usa (args do protocolo salinha://). No lugar do código pode vir o link
+ * próprio do servidor (/convite/turma-da-bia).
  */
 
 /** Onde o app web mora (o link de convite abre aqui). */
@@ -14,13 +15,16 @@ export const INVITE_PROTOCOL = 'salinha'
 /** Página de download do app (quando o salinha:// não abre nada). */
 export const DOWNLOAD_URL = 'https://salinha.bhrx.com.br'
 
-// Mesmo formato que o backend aceita (validInviteCode), já normalizado.
-const CODE = /^[A-Z0-9]{4,16}$/
-// Estrito de propósito: o link vem de fora (qualquer site pode abrir). Só
-// letras e números no código; nada de query, fragmento, usuário ou porta. A
-// barra final é tolerada: o Windows às vezes acrescenta.
-const DEEP_LINK = /^salinha:\/\/convite\/([A-Za-z0-9]{4,16})\/?$/i
-const WEB_PATH = /^\/convite\/([A-Za-z0-9]{4,16})\/?$/
+// Mesmo formato que o backend aceita (validInviteCode), já normalizado: o código
+// do convite ou o link próprio do servidor sem os hífens (turma-da-bia vira
+// TURMADABIA, e é assim que o servidor o acha).
+const CODE = /^[A-Z0-9]{3,25}$/
+// Estrito de propósito: o link vem de fora (qualquer site pode abrir). Só letras,
+// números e hífen entre eles; nada de query, fragmento, usuário ou porta. A barra
+// final é tolerada: o Windows às vezes acrescenta.
+const SLUG = '(?=[A-Za-z0-9-]{3,25}/?$)([A-Za-z0-9]+(?:-[A-Za-z0-9]+)*)/?$'
+const DEEP_LINK = new RegExp(`^salinha://convite/${SLUG}`, 'i')
+const WEB_PATH = new RegExp(`^/convite/${SLUG}`)
 
 /** origin: o app web de outro servidor (servidor próprio) passa o endereço dele. */
 export function inviteLink(code: string, origin: string = INVITE_WEB_ORIGIN): string {
@@ -31,7 +35,7 @@ export function inviteDeepLink(code: string): string {
   return `${INVITE_PROTOCOL}://convite/${code}`
 }
 
-/** Código como as pessoas digitam (minúsculas, espaços, hífens); null se não é código. */
+/** Código ou link próprio como as pessoas digitam (minúsculas, espaços, hífens); null se não é. */
 export function normalizeInviteCode(input: string): string | null {
   const code = input.replace(/[\s-]/g, '').toUpperCase()
   return CODE.test(code) ? code : null
@@ -41,7 +45,7 @@ export function normalizeInviteCode(input: string): string | null {
 export function parseInviteDeepLink(url: string): string | null {
   if (url.length > 64) return null
   const match = DEEP_LINK.exec(url)
-  return match ? match[1].toUpperCase() : null
+  return match ? normalizeInviteCode(match[1]) : null
 }
 
 /** O link de convite entre os args do processo (partida a frio ou segunda instância). */
@@ -68,7 +72,7 @@ export function parseInviteInput(input: string): string | null {
     }
     if (url.protocol !== 'https:' && url.protocol !== 'http:') return null
     const match = WEB_PATH.exec(url.pathname)
-    return match ? match[1].toUpperCase() : null
+    return match ? normalizeInviteCode(match[1]) : null
   }
   return normalizeInviteCode(text)
 }
@@ -106,7 +110,7 @@ export function parseOwnInviteUrl(
   }
   if (!allowed.has(url.origin)) return null
   const match = WEB_PATH.exec(url.pathname)
-  return match ? match[1].toUpperCase() : null
+  return match ? normalizeInviteCode(match[1]) : null
 }
 
 /** Código guardado em ?convite= (login e cadastro, para voltar ao convite). */

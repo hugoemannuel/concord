@@ -15,6 +15,8 @@ export interface ServerArt {
   colors?: string[]
   /** Direção do degradê em graus (0 = para cima, 180 = para baixo). */
   angle?: number
+  /** A imagem se mexe e tem quadro parado em `<image>/static` (só no banner; quem diz é o servidor). */
+  animated?: boolean
 }
 
 export interface ServerTrait {
@@ -113,9 +115,15 @@ export function updateServerProfile(serverId: string, patch: ProfilePatch): Prom
   })
 }
 
-export async function uploadServerProfileImage(serverId: string, file: Blob): Promise<string> {
-  const { url } = await uploadImage<{ url: string }>(`/servers/${serverId}/profile/image`, 'imagem', file)
-  return url
+export interface UploadedImage {
+  url: string
+  /** Ausente em servidor antigo, que só aceita imagem parada. */
+  animated?: boolean
+}
+
+/** still: o quadro parado de um banner animado (só o banner aceita). */
+export function uploadServerProfileImage(serverId: string, file: Blob, still?: Blob): Promise<UploadedImage> {
+  return uploadImage<UploadedImage>(`/servers/${serverId}/profile/image${still ? '?use=banner' : ''}`, 'imagem', file, still)
 }
 
 export async function getMemberGames(serverId: string): Promise<ServerGame[]> {

@@ -38,6 +38,8 @@ type Art struct {
 	Image  string   `json:"image"`
 	Colors []string `json:"colors,omitempty"`
 	Angle  int      `json:"angle,omitempty"`
+	// Animated: a imagem se mexe e tem quadro parado em <image>/static (só no banner).
+	Animated bool `json:"animated,omitempty"`
 }
 
 // Trait é um traço do servidor: emoji e texto curto.

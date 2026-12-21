@@ -284,6 +284,12 @@ func TestDBBannerComCores(t *testing.T) {
 		t.Fatalf("banner depois da paleta = %+v", got.Banner)
 	}
 
+	animado := Art{Image: ImagePath + gifID, Animated: true}
+	edit(animado)
+	if got, _ = f.repo.Profile(ctx, f.server); !reflect.DeepEqual(got.Banner, animado) {
+		t.Fatalf("banner animado lido = %+v", got.Banner)
+	}
+
 	// O banco também segura o limite (quem gravar sem passar pela validação).
 	if _, err := f.db.Exec(ctx, `UPDATE server_profiles SET banner_colors = ARRAY['#000000','#000000','#000000','#000000','#000000'] WHERE server_id = $1`, f.server); err == nil {
 		t.Error("o banco aceitou cinco cores")

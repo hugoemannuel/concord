@@ -2,9 +2,10 @@ import { useRef } from 'react'
 import { API_BASE_URL } from '../../../shared/lib/config'
 import Button from '../../../shared/ui/Button'
 import { CheckIcon, ImageIcon, TrashIcon } from '../../../shared/ui/icons'
-import { THEME_IMAGE_ACCEPT } from '../../appearance/lib/themeImageFile'
 import type { ServerArt } from '../api/serverProfile'
+import { useBannerMotion } from '../hooks/useBannerMotion'
 import { useProfileImageUpload } from '../hooks/useProfileImageUpload'
+import { ART_ACCEPT } from '../lib/bannerImageFile'
 import { ART_PRESETS, artBackground } from '../lib/serverArt'
 import BannerFillEditor from './BannerFillEditor'
 
@@ -21,11 +22,13 @@ export default function ArtPicker({
   label: string
   value: ServerArt
   onChange: (art: ServerArt) => void
-  /** Cor livre e degradê próprio (o banner; a faixa continua só com a paleta). */
+  /** É o banner: cor livre, degradê próprio e imagem animada (a faixa não tem nada disso). */
   custom?: boolean
 }): React.JSX.Element {
   const fileRef = useRef<HTMLInputElement>(null)
-  const upload = useProfileImageUpload(serverId, (image) => onChange({ ...value, image }))
+  const use = custom ? 'banner' : 'still'
+  const motion = useBannerMotion()
+  const upload = useProfileImageUpload(serverId, use, ({ url, animated }) => onChange({ ...value, image: url, animated }))
   return (
     <div className="flex flex-col gap-3">
       <div role="group" aria-label={`${label}: degradês`} className="grid grid-cols-4 gap-2 sm:grid-cols-6">
@@ -51,7 +54,7 @@ export default function ArtPicker({
       </div>
       {custom && <BannerFillEditor label={label} value={value} onChange={onChange} />}
       {value.image && (
-        <div className="h-20 w-full rounded-md border border-subtle" style={artBackground(value, API_BASE_URL)} aria-hidden="true" />
+        <div className="h-20 w-full rounded-md border border-subtle" style={artBackground(value, API_BASE_URL, motion)} aria-hidden="true" />
       )}
       <div className="flex flex-wrap items-center gap-2">
         <Button
@@ -68,7 +71,7 @@ export default function ArtPicker({
             variant="ghost"
             size="sm"
             icon={TrashIcon}
-            onClick={() => onChange({ ...value, image: '' })}
+            onClick={() => onChange({ ...value, image: '', animated: undefined })}
           >
             Remover imagem
           </Button>
@@ -76,7 +79,7 @@ export default function ArtPicker({
         <input
           ref={fileRef}
           type="file"
-          accept={THEME_IMAGE_ACCEPT}
+          accept={ART_ACCEPT[use]}
           hidden
           aria-label={`${label}: arquivo da imagem`}
           onChange={(e) => {

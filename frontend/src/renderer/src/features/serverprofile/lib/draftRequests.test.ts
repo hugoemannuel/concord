@@ -9,9 +9,12 @@ const api = vi.hoisted(() => ({
 }))
 vi.mock('../../../shared/store/toastStore', () => ({ showToast: { error: toastError } }))
 vi.mock('../api/serverProfile', () => api)
-vi.mock('../../appearance/lib/themeImageFile', () => ({
-  imageFileProblem: (f: { type: string }) => (f.type === 'image/png' ? null : 'Tipo ruim'),
-  shrinkImage: async (f: Blob) => f
+const still = new Blob(['parado'])
+vi.mock('./bannerImageFile', () => ({
+  prepareArtImage: async (f: File, use: string) => {
+    if (f.type === 'image/png') return { file: f }
+    return use === 'banner' ? { file: f, still } : { problem: 'Tipo ruim' }
+  }
 }))
 
 import { chooseMyTag, savePatch, uploadPicked } from './draftRequests'
@@ -33,18 +36,24 @@ describe('savePatch', () => {
 
 describe('uploadPicked', () => {
   const png = new File(['x'], 'a.png', { type: 'image/png' })
+  const gif = new File(['x'], 'a.gif', { type: 'image/gif' })
   it('envia e devolve a URL', async () => {
-    api.uploadServerProfileImage.mockResolvedValue('/api/x')
-    await expect(uploadPicked('s', png)).resolves.toBe('/api/x')
+    api.uploadServerProfileImage.mockResolvedValue({ url: '/api/x', animated: false })
+    await expect(uploadPicked('s', png, 'still')).resolves.toEqual({ url: '/api/x', animated: false })
+  })
+  it('banner animado leva o quadro parado junto', async () => {
+    api.uploadServerProfileImage.mockResolvedValue({ url: '/api/x', animated: true })
+    await expect(uploadPicked('s', gif, 'banner')).resolves.toEqual({ url: '/api/x', animated: true })
+    expect(api.uploadServerProfileImage).toHaveBeenCalledWith('s', gif, still)
   })
   it('tipo ruim nem envia', async () => {
-    await expect(uploadPicked('s', new File(['x'], 'a.gif', { type: 'image/gif' }))).resolves.toBeNull()
+    await expect(uploadPicked('s', gif, 'still')).resolves.toBeNull()
     expect(api.uploadServerProfileImage).not.toHaveBeenCalled()
     expect(toastError).toHaveBeenCalledWith('Tipo ruim')
   })
   it('falhou: avisa', async () => {
     api.uploadServerProfileImage.mockRejectedValue(new Error('fora'))
-    await expect(uploadPicked('s', png)).resolves.toBeNull()
+    await expect(uploadPicked('s', png, 'still')).resolves.toBeNull()
     expect(toastError).toHaveBeenCalled()
   })
 })

@@ -16,8 +16,12 @@ const (
 	BotAdd       Action = "bot.add"
 	BotRemove    Action = "bot.remove"
 
-	InviteCreate      Action = "invite.create"
-	InviteReset       Action = "invite.reset"
+	InviteCreate Action = "invite.create"
+	InviteReset  Action = "invite.reset"
+	// Link próprio e convite com validade (docs/adr/0114).
+	InviteName        Action = "invite.name"
+	InviteLinkCreate  Action = "invite.link.create"
+	InviteLinkDelete  Action = "invite.link.delete"
 	GuestInviteCreate Action = "guest_invite.create"
 	GuestInviteDelete Action = "guest_invite.delete"
 	GuestRemove       Action = "guest.remove"
@@ -84,7 +88,7 @@ const (
 // Actions: todas as ações conhecidas (o filtro só aceita estas).
 var Actions = []Action{
 	ServerUpdate, BotAdd, BotRemove,
-	InviteCreate, InviteReset, GuestInviteCreate, GuestInviteDelete, GuestRemove,
+	InviteCreate, InviteReset, InviteName, InviteLinkCreate, InviteLinkDelete, GuestInviteCreate, GuestInviteDelete, GuestRemove,
 	ChannelCreate, ChannelUpdate, ChannelDelete, ChannelReorder, ChannelOverwriteUpdate, ChannelOverwriteDelete, ChannelSync,
 	CategoryCreate, CategoryUpdate, CategoryDelete,
 	RoleCreate, RoleUpdate, RoleDelete, RoleReorder, MemberRoleAdd, MemberRoleRemove,

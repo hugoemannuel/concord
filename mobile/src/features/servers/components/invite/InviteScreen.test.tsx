@@ -1,18 +1,19 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { useAuthStore } from '../../../auth/store/authStore'
-import { getInvitePreview } from '../../api/invites'
+import { getInviteBanner, getInvitePreview } from '../../api/invites'
 import { joinServerByCode, listServers } from '../../api/servers'
 import { useInvitePreviewCache } from '../../store/invitePreviewCacheStore'
 import { useServersStore } from '../../store/serversStore'
 import { InviteScreen } from './InviteScreen'
 
-jest.mock('../../api/invites', () => ({ getInvitePreview: jest.fn() }))
+jest.mock('../../api/invites', () => ({ getInvitePreview: jest.fn(), getInviteBanner: jest.fn() }))
 jest.mock('../../api/servers', () => ({ joinServerByCode: jest.fn(), listServers: jest.fn().mockResolvedValue([]) }))
 
 const preview = { server_id: 's1', name: 'Sala', member_count: 1, online_count: 1 }
 
 beforeEach(() => {
   jest.clearAllMocks()
+  jest.mocked(getInviteBanner).mockResolvedValue(null)
   useInvitePreviewCache.getState().reset()
   useServersStore.setState({ servers: [] })
   useAuthStore.setState({ user: { id: 'eu', username: 'eu', display_name: 'Hugo' } as never })
@@ -50,6 +51,28 @@ describe('InviteScreen', () => {
     expect(await screen.findByText('Você já está neste servidor')).toBeOnTheScreen()
     await fireEvent.press(screen.getByRole('button', { name: 'Abrir servidor' }))
     expect(onOpen).toHaveBeenCalledWith('s1')
+  })
+
+  it('banner do servidor: o animado aparece no quadro parado; sem banner, nada', async () => {
+    jest.mocked(getInvitePreview).mockResolvedValue(preview)
+    jest.mocked(getInviteBanner).mockResolvedValue({ image: '/api/server-profile-images/x', animated: true })
+    await render(<InviteScreen code="ABCD1234" onOpen={jest.fn()} onClose={jest.fn()} />)
+    const banner = await screen.findByTestId('invite-banner', { includeHiddenElements: true })
+    expect(banner.props.source.uri).toMatch(/\/api\/server-profile-images\/x\/static$/)
+  })
+
+  it('falhou ao buscar o banner: o convite abre do mesmo jeito', async () => {
+    jest.mocked(getInvitePreview).mockResolvedValue(preview)
+    jest.mocked(getInviteBanner).mockRejectedValue(new Error('x'))
+    await render(<InviteScreen code="ABCD1234" onOpen={jest.fn()} onClose={jest.fn()} />)
+    expect(await screen.findByText('Sala')).toBeOnTheScreen()
+    expect(screen.queryByTestId('invite-banner', { includeHiddenElements: true })).toBeNull()
+  })
+
+  it('convite vencido: diz que venceu', async () => {
+    jest.mocked(getInvitePreview).mockRejectedValue(Object.assign(new Error('x'), { status: 404, code: 'invite_expired' }))
+    await render(<InviteScreen code="ZZZZ9999" onOpen={jest.fn()} onClose={jest.fn()} />)
+    expect(await screen.findByText('Este convite expirou. Peça um novo a quem te chamou.')).toBeOnTheScreen()
   })
 
   it('convite que não existe: Convite indisponível', async () => {

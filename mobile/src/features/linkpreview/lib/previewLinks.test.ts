@@ -31,6 +31,8 @@ describe('previewLinks', () => {
     expect(previewLinks('entra https://app-salinha.bhrx.com.br/convite/abcd1234 e https://b.com')).toEqual([
       'https://b.com'
     ])
+    expect(previewLinks('https://app-salinha.bhrx.com.br/convite/turma-da-bia')).toEqual([])
+    expect(previewLinks('https://exemplo.com/convite/turma-da-bia')).toHaveLength(1)
     expect(previewLinks('https://74-0-5-252.sslip.io/convite/XYZ9', ['https://74-0-5-252.sslip.io'])).toEqual([])
   })
 
