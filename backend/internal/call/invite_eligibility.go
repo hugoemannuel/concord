@@ -3,6 +3,8 @@ package call
 import (
 	"context"
 	"errors"
+
+	"gin-quickstart/backend/internal/permission"
 )
 
 // Quem pode ser convidado para a call: um amigo de quem convida ou um membro
@@ -40,10 +42,18 @@ func (s *Service) inviteeEligibility(ctx context.Context, ic inviteContext, invi
 			return InviteBlocked
 		}
 	}
-	if s.connectError(ctx, ic.channelID, inviteeID) != nil {
+	if !s.mayBeInvited(ctx, ic.channelID, inviteeID) {
 		return InviteNoAccess
 	}
 	return ""
+}
+
+// mayBeInvited: a pessoa pode entrar no canal. Faltar a confirmação de idade
+// (canal 18+) não recusa o convite: a resposta contaria a quem convida que a
+// pessoa é menor ou não confirmou. Quem barra é a entrada.
+func (s *Service) mayBeInvited(ctx context.Context, channelID, userID string) bool {
+	err := s.connectError(ctx, channelID, userID)
+	return err == nil || errors.Is(err, permission.ErrAgeRestricted)
 }
 
 func (s *Service) isFriend(ctx context.Context, a, b string) bool {

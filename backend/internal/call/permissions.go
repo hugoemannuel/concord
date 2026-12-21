@@ -14,7 +14,7 @@ var (
 	ErrCannotActOnMember = errors.New("você não pode fazer isso com alguém de cargo acima do seu")
 	ErrTargetNotInCall   = errors.New("essa pessoa não está nesta chamada")
 	ErrNotChannelCall    = errors.New("isso só vale para canais de voz de servidor")
-	ErrTargetCannotJoin  = errors.New("essa pessoa não tem permissão para entrar no canal de destino")
+	ErrTargetCannotJoin  = errors.New("não foi possível mover essa pessoa para esse canal")
 	ErrMissingPermission = permission.ErrMissingPermission
 )
 
@@ -65,6 +65,8 @@ func (s *Service) connectError(ctx context.Context, channelID, userID string) er
 	}
 	perms, err := s.channelPerms(ctx, channelID, userID)
 	switch {
+	case errors.Is(err, permission.ErrAgeRestricted):
+		return err
 	case err != nil:
 		return ErrNotMember
 	case !permission.Has(perms, permission.ViewChannel|permission.Connect):
@@ -84,7 +86,7 @@ func (s *Service) CanViewChannel(ctx context.Context, channelID, userID string) 
 	return err == nil && permission.Has(perms, permission.ViewChannel)
 }
 
-// VisibleStates tira da lista as chamadas de canais que o usuário não vê.
+// VisibleStates tira da lista as chamadas de canais que o usuário não vê nela.
 func (s *Service) VisibleStates(ctx context.Context, serverID, userID string, states []*StateResponse) []*StateResponse {
 	if s.perms == nil {
 		return []*StateResponse{}
@@ -95,7 +97,7 @@ func (s *Service) VisibleStates(ctx context.Context, serverID, userID string, st
 	}
 	visible := make([]*StateResponse, 0, len(states))
 	for _, st := range states {
-		if st.Call != nil && st.Call.ChannelID != nil && snap.CanView(*st.Call.ChannelID, userID) {
+		if st.Call != nil && st.Call.ChannelID != nil && snap.CanList(*st.Call.ChannelID, userID) {
 			visible = append(visible, st)
 		}
 	}
@@ -358,14 +360,14 @@ func (s *Service) RemoveFromServerCalls(ctx context.Context, serverID, userID st
 // ChannelPublisher é o publicador que sabe entregar só a quem vê o canal (o
 // hub). Sem ele, cai no broadcast para o servidor inteiro.
 type ChannelPublisher interface {
-	BroadcastToServerChannel(serverID, channelID string, event []byte)
+	BroadcastToServerListing(serverID, channelID string, event []byte)
 }
 
 // broadcastServer avisa a sala do servidor. Eventos de um canal de voz vão só
 // para quem vê o canal (canal privado não vaza quem está nele).
 func (s *Service) broadcastServer(serverID string, channelID *string, event []byte) {
 	if cp, ok := s.publisher.(ChannelPublisher); ok && channelID != nil {
-		cp.BroadcastToServerChannel(serverID, *channelID, event)
+		cp.BroadcastToServerListing(serverID, *channelID, event)
 		return
 	}
 	s.publisher.BroadcastToRoom("server:"+serverID, event)

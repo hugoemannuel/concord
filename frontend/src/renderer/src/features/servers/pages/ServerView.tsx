@@ -26,11 +26,13 @@ import ServerInviteModal from '../components/ServerInviteModal'
 import ServerChannelContent from '../components/ServerChannelContent'
 import { ServerSearch } from '../components/ChannelHeaderParts'
 import ChannelBar from '../components/ChannelBar'
+import AgeGate from '../../agegate/components/AgeGate'
+import { useReadableRoom } from '../hooks/useReadableRoom'
 import ServerMembersDrawer from '../components/ServerMembersDrawer'
 import CollapsibleSearch from '../../chat/components/CollapsibleSearch'
 import TopicDialogs from '../../topics/components/TopicDialogs'
 import { TopicBar, TopicPane } from '../../topics/components/TopicView'
-import { useOpenTopic, useTopicPlace } from '../../topics/hooks/useTopicView'
+import { useOpenTopic } from '../../topics/hooks/useTopicView'
 import { useTopicFocus } from '../../topics/hooks/useTopicFocus'
 import { useTopicRedirect } from '../../topics/hooks/useTopicRedirect'
 import { canCreateTopicIn } from '../../topics/lib/topicRules'
@@ -58,14 +60,14 @@ export function ServerView(): React.JSX.Element {
 
   const activeChannel = channels.find((c) => c.id === channelId)
   const isVoice = activeChannel?.type === 'voice'
-  const { topicId, place } = useTopicPlace(id)
+  const { gate, readableId, topicId, place } = useReadableRoom(id, channelId, activeChannel)
   const openTopic = useOpenTopic(topicId)
   const fullTopic = place === 'full'
   const resolving = useTopicRedirect(id, channelId)
   useTopicFocus(topicId, place)
   const { right, chatOverlay } = useServerRightColumn(
     id,
-    isVoice ? channelId : undefined,
+    isVoice ? readableId : undefined,
     place === 'panel'
   )
 
@@ -116,7 +118,7 @@ export function ServerView(): React.JSX.Element {
           <ChannelBar
             key={channelId}
             serverName={currentServer.name}
-            channelId={channelId}
+            channelId={readableId}
             channel={activeChannel}
             // Com o tópico ao lado a barra é estreita; convidar continua no menu do servidor.
             canInvite={access.can(Perm.CREATE_INVITE) && right !== 'topic'}
@@ -129,16 +131,18 @@ export function ServerView(): React.JSX.Element {
           </CollapsibleSearch>
         }
         content={
-          keepsChannel(activeChannel, fullTopic) && (
-            <ServerChannelContent
-              server={currentServer}
-              channelId={channelId}
-              channel={activeChannel}
-              permissions={chatPermissions}
-              canCreateTopic={canCreateTopicIn(activeChannel, channelPerms)}
-              resolving={resolving}
-            />
-          )
+          <AgeGate serverId={currentServer.id} view={gate}>
+            {keepsChannel(activeChannel, fullTopic) && (
+              <ServerChannelContent
+                server={currentServer}
+                channelId={channelId}
+                channel={activeChannel}
+                permissions={chatPermissions}
+                canCreateTopic={canCreateTopicIn(activeChannel, channelPerms)}
+                resolving={resolving}
+              />
+            )}
+          </AgeGate>
         }
         rightPanel={<ServerRightPanel right={right} server={currentServer} channelId={channelId} />}
         topic={topicId && <TopicPane open={openTopic} full={fullTopic} />}

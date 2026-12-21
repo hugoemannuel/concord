@@ -64,11 +64,21 @@ func (h *Hub) publishToChannel(serverID, channelID string, data []byte, outside 
 }
 
 func (h *Hub) PublishMessageCreate(event message.CreateEvent) {
+	event.AgeRestricted = h.ageRestricted(event.ServerID, event.ChannelID)
 	if event.Topic != nil {
 		h.publishTopicMessage(event)
 		return
 	}
 	h.publishMessage(wsevent.Marshal("message:create", event), event.ChannelID, event.ServerID, event.ConversationID, event.UserIDs)
+}
+
+// ageRestricted: a mensagem é de um canal 18+.
+func (h *Hub) ageRestricted(serverID string, channelID *string) bool {
+	if serverID == "" || channelID == nil {
+		return false
+	}
+	snap := h.snapshot(serverID)
+	return snap != nil && snap.IsAgeRestricted(*channelID)
 }
 
 // PublishMessageUpdate (mensagem editada) vai pelas mesmas salas do create.

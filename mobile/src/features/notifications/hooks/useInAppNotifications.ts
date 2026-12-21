@@ -32,7 +32,7 @@ export function useInAppNotifications(): void {
       }
       // Mensagem de tópico que não está aberto chega como topic:message, a quem participa ou foi marcado.
       if (event.type !== 'message:create' && event.type !== 'topic:message') return
-      const payload = event.payload as { message?: Message; server_id?: string }
+      const payload = event.payload as { message?: Message; server_id?: string; age_restricted?: boolean }
       const myRoleIds = roleIdsOf(useMyRolesStore.getState(), me.id, payload.server_id)
       const topic = payload.message && topicOfMessage(payload.message)
       const n = inAppNotificationFor(payload, me, useActiveRoomStore.getState().active, myRoleIds, topic, friendNicknames())

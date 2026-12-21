@@ -8,6 +8,7 @@ import {
   putScreenPreview,
   type CallStateResponse
 } from '../api/calls'
+import { createJoinVoiceChannel } from './joinVoiceChannel'
 import { ApiError } from '../../../shared/api/client'
 import { askScreenQuality, getAudioStream, getCameraStream, getDisplayStream } from '../lib/rtc'
 import {
@@ -1758,40 +1759,11 @@ export const useCallStore = create<CallState>()((set, get) => {
       }))
     },
 
-    joinVoiceChannel: async (channelId) => {
-      const s = get()
-      // Se a sala estiver trancada e o usuário não estiver nela, pede para entrar diretamente
-      const targetCall = s.serverCalls[channelId]?.call
-      if (targetCall?.locked && (s.status === 'idle' || s.channelId !== channelId)) {
-        s.requestJoin(channelId)
-        return
-      }
-
-      if (s.status !== 'idle') {
-        if (s.type !== 'channel') {
-          throw new Error('Você já está em uma chamada.')
-        }
-        if (s.channelId === channelId) {
-          // Já conectado: não desconecta (estilo Discord) — a UI só exibe a view.
-          return
-        }
-        // Entrar em outro canal de voz desconecta do atual.
-        s.endCall()
-      }
-      try {
-        await get().startChannelCall(channelId)
-      } catch (err) {
-        if (err instanceof CallLockedError) {
-          if (err.callId) {
-            set({ knock: { channelId, callId: err.callId, status: 'pending' } })
-            playSound('knock')
-            useChatStore.getState().sendEvent('call:knock', { call_id: err.callId })
-          }
-          return
-        }
-        throw err
-      }
-    },
+    joinVoiceChannel: createJoinVoiceChannel({
+      get,
+      set,
+      knock: (callId) => useChatStore.getState().sendEvent('call:knock', { call_id: callId })
+    }),
 
     handleWsReconnect: () => {
       // A voz falhou (ex.: sem internet) e o chat voltou: a rede voltou, tenta a voz de novo.

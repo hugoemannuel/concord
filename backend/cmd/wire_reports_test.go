@@ -8,6 +8,7 @@ import (
 
 	"gin-quickstart/backend/internal/memberprofile"
 	"gin-quickstart/backend/internal/message"
+	"gin-quickstart/backend/internal/permission"
 	"gin-quickstart/backend/internal/report"
 	"gin-quickstart/backend/internal/user"
 
@@ -83,5 +84,28 @@ func TestEvidenceLevaAFraseEAFalhaNaoImpedeADenuncia(t *testing.T) {
 	}
 	if got := evidencePhrase(ctx, fakePhrases{text: "x", err: errors.New("banco caiu")}, "u1"); got != "" {
 		t.Fatalf("na falha segue sem a frase: %q", got)
+	}
+}
+
+// Canal 18+ sem a idade confirmada: não denuncia (não lê a mensagem) nem vê a
+// evidência; sem conseguir ler as permissões, a evidência fica escondida.
+func TestReportPermsNoCanal18(t *testing.T) {
+	snap := permission.NewSnapshot("s1", "dono", permission.DefaultEveryone).WithMember("ana").WithMember("bia").
+		WithChannel("noite", permission.ChannelText).WithAgeRestricted("noite").WithAdult("bia", time.Now().Add(-time.Hour))
+	p := reportPerms{svc: permission.NewService(&permission.StaticStore{Snapshots: map[string]*permission.Snapshot{"s1": snap}})}
+	ctx := context.Background()
+	for who, want := range map[string]bool{"ana": false, "bia": true, "estranho": false} {
+		if ok, err := p.CanInChannel(ctx, "s1", "noite", who, permission.ViewChannel); err != nil || ok != want {
+			t.Errorf("%s: %v %v, quero %v", who, ok, err, want)
+		}
+	}
+	if _, err := p.CanInChannel(ctx, "s1", "sumiu", "ana", permission.ViewChannel); err == nil {
+		t.Error("canal que não existe deveria dar erro")
+	}
+	if !p.AgeBlocked(ctx, "noite", "ana") || p.AgeBlocked(ctx, "noite", "bia") || p.AgeBlocked(ctx, "sumiu", "ana") {
+		t.Error("AgeBlocked: só quem não confirmou; canal apagado não tem mais marca")
+	}
+	if ok, err := p.HasServerPerm(ctx, "s1", "ana", permission.ViewChannel); err != nil || !ok {
+		t.Errorf("HasServerPerm: %v %v", ok, err)
 	}
 }

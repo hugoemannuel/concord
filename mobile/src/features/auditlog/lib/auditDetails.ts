@@ -112,6 +112,8 @@ const FIELDS: Record<string, { label: string; format: (v: unknown) => string }> 
   tags: { label: 'Etiquetas', format: text },
   slowmode_seconds: { label: 'Modo lento', format: slowmode },
   disappearing_seconds: { label: 'Mensagens temporárias', format: disappearing },
+  user_limit: { label: 'Limite de pessoas', format: (v) => (Number(v) ? String(v) : 'Sem limite') },
+  age_restricted: { label: 'Canal 18+', format: yesNo },
   allow_view_once: { label: 'Visualização única', format: (v) => (v ? 'Ligada' : 'Desligada') },
   show_in_ranking: { label: 'Nome e ícone no rank global', format: (v) => (v ? 'Visíveis' : 'Ocultos') },
   color: { label: 'Cor', format: color },

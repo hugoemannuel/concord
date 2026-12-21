@@ -8,7 +8,20 @@ const BY_STATUS: Record<number, string> = {
   409: 'Essa pessoa já está em outra chamada.'
 }
 
+/** O motivo que o servidor manda no `code` vale mais que o status. */
+const BY_CODE: Record<string, string> = {
+  channel_full: 'Esse canal está cheio.',
+  // O balão do canal de voz abre o chat dele, que mostra o aviso de idade.
+  age_restricted: 'Este canal é para maiores de 18 anos. Abra o chat dele para confirmar sua idade.'
+}
+
+/** O texto de uma recusa com motivo conhecido (cheio, 18+), ou null: outro erro não impede de tentar. */
+export function refusalMessage(err: unknown): string | null {
+  return err instanceof ApiError ? (BY_CODE[err.code ?? ''] ?? null) : null
+}
+
 /** Texto para o aviso quando `POST /calls` (ou o token) falha. */
 export function callErrorMessage(err: unknown): string {
-  return (err instanceof ApiError && BY_STATUS[err.status]) || GENERIC
+  if (!(err instanceof ApiError)) return GENERIC
+  return refusalMessage(err) ?? BY_STATUS[err.status] ?? GENERIC
 }

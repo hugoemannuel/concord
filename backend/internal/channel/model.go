@@ -48,7 +48,11 @@ type Channel struct {
 	// Ver disappearing.go.
 	DisappearingSeconds *int `json:"disappearing_seconds"`
 	// AllowViewOnce: se o canal aceita mensagens de visualização única.
-	AllowViewOnce bool      `json:"allow_view_once"`
+	AllowViewOnce bool `json:"allow_view_once"`
+	// UserLimit: máximo de pessoas no canal de voz (0 = sem limite). Ver user_limit.go.
+	UserLimit int `json:"user_limit"`
+	// AgeRestricted: canal 18+. Fica na lista, mas só abre para quem confirmou a idade.
+	AgeRestricted bool      `json:"age_restricted"`
 	CreatedBy     string    `json:"created_by"`
 	CreatedAt     time.Time `json:"created_at"`
 	UpdatedAt     time.Time `json:"updated_at"`

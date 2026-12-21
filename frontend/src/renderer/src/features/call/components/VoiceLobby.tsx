@@ -4,14 +4,16 @@ import { useMusicStore } from '../../music/store/musicStore'
 import { MAESTRO_NAME, maestroIdentity } from '../../music/lib/music'
 import { useServerStore } from '../../servers/store/serverStore'
 import { useServerNicknames } from '../../servers/hooks/useServerNames'
+import { useChannelFull } from '../../servers/hooks/useChannelFull'
 import { serverDisplayName } from '../../servers/lib/serverNames'
 import { showToast } from '../../../shared/store/toastStore'
 import Button from '../../../shared/ui/Button'
 import { VolumeIcon } from '../../../shared/ui/icons'
 import ParticipantTile from './ParticipantTile'
 
-/** Botão "Entrar na voz" do canal (avisa se não conseguir). */
+/** Botão "Entrar na voz" do canal (avisa se não conseguir). Cheio, muda a cara mas ainda tenta: quem acabou de cair volta. */
 function JoinVoiceButton({ channelId }: { channelId: string }): React.JSX.Element {
+  const full = useChannelFull(channelId)
   const joinVoiceChannel = useCallStore((s) => s.joinVoiceChannel)
   const handleJoin = (): void => {
     joinVoiceChannel(channelId).catch((err) => {
@@ -19,8 +21,8 @@ function JoinVoiceButton({ channelId }: { channelId: string }): React.JSX.Elemen
     })
   }
   return (
-    <Button variant="success" onClick={handleJoin} className="px-6 py-2.5 font-semibold">
-      Entrar na voz
+    <Button variant={full ? 'secondary' : 'success'} onClick={handleJoin} className="px-6 py-2.5 font-semibold">
+      {full ? 'Canal cheio: tentar entrar' : 'Entrar na voz'}
     </Button>
   )
 }

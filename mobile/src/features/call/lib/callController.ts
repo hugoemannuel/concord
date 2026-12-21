@@ -10,7 +10,7 @@ import { useConnectionQualityStore } from '../store/connectionQualityStore'
 import { useScreenShareStore } from '../store/screenShareStore'
 import { useSpeakingStore } from '../store/speakingStore'
 import { useUserAudioStore } from '../store/userAudioStore'
-import { callErrorMessage } from './callErrors'
+import { callErrorMessage, refusalMessage } from './callErrors'
 import { isLockedError } from './knockFlow'
 import { useKnockStore } from '../store/knockStore'
 import { resyncCall } from './callResync'
@@ -23,6 +23,7 @@ import { effectiveAudio, type LocalControls } from './voiceState'
 export interface ControllerDeps {
   api: {
     startCall: (input: StartCallInput) => Promise<CallInfo>
+    canJoinChannel: (channelId: string) => Promise<void>
     getCallToken: (callId: string) => Promise<{ token: string }>
     endCallRequest: (callId: string) => Promise<unknown>
     getCallState: (callId: string) => Promise<CallStateResponse>
@@ -171,10 +172,22 @@ export function createCallController(deps: ControllerDeps) {
     return !(await deps.ensureMicPermission())
   }
 
+  /**
+   * Já em outra chamada: sai dela, mas só depois de o servidor dizer que a nova me aceita (canal cheio ou 18+
+   * deixaria a pessoa sem nenhuma). Devolve se dá para seguir.
+   */
+  async function leaveForChannel(channelId: string): Promise<boolean> {
+    if (session().phase === 'idle') return true
+    const refusal = await deps.api.canJoinChannel(channelId).then(() => null, refusalMessage)
+    if (refusal) notice(refusal)
+    else await leave()
+    return !refusal
+  }
+
   async function joinChannel(channel: ChannelTarget): Promise<void> {
     const s = session()
     if (isInCall(s) && s.channelId === channel.id) return
-    if (session().phase !== 'idle') await leave()
+    if (!(await leaveForChannel(channel.id))) return
     const micDenied = await askMic()
     session().begin({ callId: '', kind: 'channel', phase: 'connecting', channelId: channel.id, serverId: channel.serverId, name: channel.name, micDenied })
     try {

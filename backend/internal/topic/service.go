@@ -174,6 +174,9 @@ func (s *Service) require(ctx context.Context, serverID, channelID, userID strin
 	if err != nil {
 		return 0, err
 	}
+	if err := snap.AgeError(channelID, userID); err != nil {
+		return 0, err
+	}
 	perms := snap.Granted(channelID, userID)
 	if perms&permission.ViewChannel == 0 {
 		return 0, permission.ErrChannelNotFound
@@ -289,6 +292,9 @@ func (s *Service) visible(ctx context.Context, userID, id string) (*Topic, int64
 		return nil, 0, err
 	}
 	perms, err := s.require(ctx, t.ServerID, t.ParentID, userID, 0)
+	if errors.Is(err, permission.ErrAgeRestricted) {
+		return nil, 0, err // o canal está na lista dela: o app mostra o aviso de idade
+	}
 	if err != nil {
 		return nil, 0, ErrNotFound
 	}

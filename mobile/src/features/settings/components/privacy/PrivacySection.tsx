@@ -9,6 +9,7 @@ import { useFriendsStore } from '../../../friends/store/friendsStore'
 import { LegalFooter } from '../../../legal/components/LegalLinks'
 import { RankVisibilityToggle } from '../../../rankprivacy/components/RankVisibilityToggle'
 import { HistorySection } from '../../../messagepurge/components/HistorySection'
+import { AgeGateSettings } from '../../../agegate/components/AgeGateSettings'
 import { getPrivacy, updatePrivacy, type FriendRequestPolicy, type Privacy } from '../../../profile/api/users'
 
 const POLICIES: { id: FriendRequestPolicy; title: string; description: string }[] = [
@@ -93,6 +94,10 @@ export function PrivacySection() {
       <View style={styles.section}>
         <Text style={styles.heading}>Ranks</Text>
         <RankVisibilityToggle />
+      </View>
+      <View style={styles.section}>
+        <Text style={styles.heading}>Canais 18+</Text>
+        <AgeGateSettings />
       </View>
       <HistorySection />
       <View style={styles.section}>

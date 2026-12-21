@@ -32,7 +32,8 @@ function ChannelBar({
         <MobileNavButton />
         <ChannelTitle channel={channel} fallback={serverName} />
       </div>
-      <TopicsButton channel={channel} />
+      {/* Canal 18+ ainda fechado: sem channelId, nem os tópicos nem as fixadas aparecem. */}
+      {channelId && <TopicsButton channel={channel} />}
       <ChannelActions
         channelId={channelId}
         hasChat={hasChat(channel)}

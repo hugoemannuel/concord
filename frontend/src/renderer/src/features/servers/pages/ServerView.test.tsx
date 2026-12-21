@@ -53,6 +53,7 @@ vi.spyOn(React, 'useSyncExternalStore').mockImplementation((_subscribe, getSnaps
 )
 
 import { useAuthStore } from '../../auth/store/authStore'
+import { useAgeGateStore } from '../../agegate/store/ageGateStore'
 import { useServerStore } from '../store/serverStore'
 import { useSearchStore } from '../../chat/store/searchStore'
 import { useVoiceChatPanelStore } from '../../chat/store/voiceChatPanelStore'
@@ -155,6 +156,51 @@ describe('ServerView', () => {
     expect(html).toContain('data-coluna-direita="members"')
     expect(html).toContain('data-chat-call="v1"')
     expect(html).toContain('data-membros=""')
+  })
+
+  describe('canal 18+', () => {
+    beforeEach(() => {
+      screen(true)
+      useVoiceChatPanelStore.setState({ channelId: 'v1' })
+      useServerStore.setState({
+        channels: [{ id: 'v1', server_id: 's1', name: 'noite', type: 'voice', age_restricted: true }] as never
+      })
+    })
+
+    it('sem a idade confirmada: o aviso no lugar do canal, e nada do chat dele', () => {
+      useAgeGateStore.setState({ ownerId: 'ana', state: { status: 'none' }, failed: false })
+      const html = render('/servers/s1/channels/v1')
+      expect(html).toContain('Este canal é para maiores de 18 anos')
+      expect(html).not.toContain('data-conteudo')
+      expect(html).not.toContain('data-chat-call')
+    })
+
+    it('endereço de um tópico ou post: o aviso cobre os dois, sem o nome do tópico', () => {
+      useAgeGateStore.setState({ ownerId: 'ana', state: { status: 'none' }, failed: false })
+      useTopicStore.setState({ byId: { top: topicFixture({ id: 'top', parent_id: 'f1', name: 'titulo-secreto' }) } })
+      useServerStore.setState({
+        channels: [{ id: 'f1', server_id: 's1', name: 'noite', type: 'forum', age_restricted: true }] as never
+      })
+      for (const path of ['/servers/s1/channels/f1/topicos/top', '/servers/s1/channels/f1/topicos/top?tela=cheia']) {
+        const html = render(path)
+        expect(html).toContain('Este canal é para maiores de 18 anos')
+        expect(html).not.toContain('titulo-secreto')
+        expect(html).not.toContain('data-topico')
+        expect(html).not.toContain('data-topicos')
+      }
+    })
+
+    it('a confirmação de outra conta não vale', () => {
+      useAgeGateStore.setState({ ownerId: 'outra', state: { status: 'confirmed' }, failed: false })
+      expect(render('/servers/s1/channels/v1')).not.toContain('data-conteudo')
+    })
+
+    it('confirmada: abre como qualquer canal', () => {
+      useAgeGateStore.setState({ ownerId: 'ana', state: { status: 'confirmed' }, failed: false })
+      const html = render('/servers/s1/channels/v1')
+      expect(html).toContain('data-conteudo="v1"')
+      expect(html).toContain('data-chat-call="v1"')
+    })
   })
 
   it('chat de um canal de voz aberto, mas na tela de um canal de texto: só membros', () => {

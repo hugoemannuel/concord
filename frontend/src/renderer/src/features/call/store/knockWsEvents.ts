@@ -127,7 +127,10 @@ function onKnockDeclined({ get, set }: KnockEventDeps, payload: Payload): void {
   }, KNOCK_DECLINED_MS)
 }
 
-function onKnockError(_deps: KnockEventDeps, payload: Payload): void {
+function onKnockError({ get, set }: KnockEventDeps, payload: Payload): void {
+  // O meu pedido não entrou na fila (ex.: a sala encheu): some da lista.
+  const { knock } = get()
+  if (knock && knock.callId === payload.call_id) set({ knock: null })
   showToast.error((payload.message as string) ?? 'Não foi possível solicitar entrada.')
 }
 

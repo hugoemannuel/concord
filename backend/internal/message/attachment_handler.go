@@ -72,6 +72,8 @@ func respondRoomError(c *gin.Context, err error) {
 	switch {
 	case errors.Is(err, ErrRoomNotFound):
 		c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+	case errors.Is(err, ErrAgeRestricted):
+		respondAgeRestricted(c)
 	case errors.Is(err, ErrBotConversation):
 		c.JSON(http.StatusForbidden, gin.H{"error": err.Error(), "code": "bot_conversation"})
 	case errors.Is(err, permission.ErrRulesPending):

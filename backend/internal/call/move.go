@@ -89,7 +89,7 @@ func checkMove(actorIsModerator bool, from voiceLocation, inVoice bool, dest *ch
 // pessoa está, ver o destino, cargo mais alto igual ou maior que o do alvo
 // (sem imunidade especial do dono) e o destino deixar a pessoa entrar.
 func authorizeMove(snap *permission.Snapshot, actorID, targetID string, from voiceLocation, inVoice bool, dest *channel.Channel) error {
-	if !snap.CanView(dest.ID, actorID) {
+	if !snap.CanList(dest.ID, actorID) {
 		return ErrNotFound
 	}
 	canMove := inVoice && permission.Has(snap.Channel(from.channelID, actorID), permission.MoveMembers)

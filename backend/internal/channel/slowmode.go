@@ -26,6 +26,8 @@ type UpdateInput struct {
 	SlowmodeSeconds     *int
 	DisappearingSeconds *int  // nil = não mexe; 0 = desliga (ver disappearing.go)
 	AllowViewOnce       *bool // nil = não mexe
+	UserLimit           *int  // nil = não mexe; 0 = sem limite (ver user_limit.go)
+	AgeRestricted       *bool // nil = não mexe
 }
 
 // validate confere o pedido de edição.

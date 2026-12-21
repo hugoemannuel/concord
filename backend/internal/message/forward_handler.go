@@ -68,6 +68,8 @@ func respondForwardError(c *gin.Context, err error) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 	case errors.Is(err, ErrNotForwardable):
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error(), "code": "not_forwardable"})
+	case errors.Is(err, ErrForwardAgeRestricted):
+		c.JSON(http.StatusForbidden, gin.H{"error": err.Error(), "code": "age_restricted_origin"})
 	case errors.Is(err, ErrMessageNotFound):
 		c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
 	case errors.Is(err, ErrForwardNoSpace):

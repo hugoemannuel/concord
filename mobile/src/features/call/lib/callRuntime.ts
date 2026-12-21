@@ -3,7 +3,7 @@ import { LIVEKIT_URL } from '../../../shared/lib/config'
 import { useAuthStore } from '../../auth/store/authStore'
 import { connectionProbe } from '../../observability/lib/callTelemetryState'
 import { useVoiceControlsStore } from '../../voice/store/voiceControlsStore'
-import { endCallRequest, getCallState, getCallToken, startCall } from '../api/calls'
+import { canJoinChannel, endCallRequest, getCallState, getCallToken, startCall } from '../api/calls'
 import { createCallController } from './callController'
 import { createLiveKitMedia } from './livekitMedia'
 import { ensureCameraPermission } from './cameraPermission'
@@ -22,7 +22,7 @@ trackCallClock()
 
 /** A chamada do app, com a mídia, a API e o WebSocket reais. Um só objeto: telas e hooks falam com ele. */
 export const callController = createCallController({
-  api: connectionProbe.api({ startCall, getCallToken, endCallRequest, getCallState }),
+  api: { ...connectionProbe.api({ startCall, getCallToken, endCallRequest, getCallState }), canJoinChannel },
   media,
   ws: {
     send: (type, payload) => realtime.sendEvent(type, payload),

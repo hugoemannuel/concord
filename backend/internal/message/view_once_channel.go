@@ -62,11 +62,14 @@ func acceptsViewOnce(ch *channel.Channel) bool {
 }
 
 // channelReaders: membros do servidor com Ver canal e Ler histórico no canal,
-// ordenados.
+// ordenados. No canal 18+ entram também os que não confirmaram a idade: a lista
+// vai para quem lê a mensagem, e faltar nela contaria isso. Abrir a mídia
+// continua pedindo a confirmação (RoomAccess).
 func channelReaders(snap *permission.Snapshot, channelID string) []string {
 	var ids []string
+	room := snap.Room(channelID) // num tópico, quem lê é quem vê o canal pai
 	for userID := range snap.MemberRoles {
-		if permission.Has(snap.Channel(channelID, userID), permission.ViewChannel|permission.ReadHistory) {
+		if permission.Has(snap.Listed(room, userID), permission.ViewChannel|permission.ReadHistory) {
 			ids = append(ids, userID)
 		}
 	}

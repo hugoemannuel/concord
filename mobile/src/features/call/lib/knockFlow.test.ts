@@ -45,6 +45,16 @@ describe('quem bate na porta', () => {
     expect(useKnockStore.getState().mine).toBeNull()
   })
 
+  it('servidor recusou o pedido (sala encheu): avisa e não fica esperando', async () => {
+    useKnockStore.getState().offer(target)
+    await askToJoin()
+    fire('call:knock_error', { call_id: 'outra', message: 'x' })
+    expect(useKnockStore.getState().mine?.status).toBe('waiting')
+    fire('call:knock_error', { call_id: 'c1', message: 'Esse canal está cheio' })
+    expect(useKnockStore.getState().mine).toBeNull()
+    expect(useCallNoticeStore.getState().message).toBe('Esse canal está cheio')
+  })
+
   it('call já acabou: avisa sem pedir', async () => {
     deps.findCallId.mockResolvedValue(null)
     useKnockStore.getState().offer(target)

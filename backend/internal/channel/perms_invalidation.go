@@ -14,7 +14,7 @@ type PermissionCache interface {
 }
 
 // SetPermissionCache faz toda escrita que muda quem vê o quê (canal novo,
-// canal apagado, sobrescritas) invalidar o cache de permissões.
+// canal apagado, sobrescritas, 18+) invalidar o cache de permissões.
 func (s *Service) SetPermissionCache(cache PermissionCache) {
 	s.repository = withPermissionCache(s.repository, cache)
 }
@@ -33,6 +33,15 @@ type invalidatingStore struct {
 func (s invalidatingStore) Create(ctx context.Context, ch *Channel, overwrites []permission.Overwrite) error {
 	err := s.store.Create(ctx, ch, overwrites)
 	s.cache.InvalidateServer(ch.ServerID)
+	return err
+}
+
+// Update: só o 18+ muda quem lê o canal (o resto não está no snapshot).
+func (s invalidatingStore) Update(ctx context.Context, id string, in UpdateInput) error {
+	err := s.store.Update(ctx, id, in)
+	if in.AgeRestricted != nil {
+		s.cache.InvalidateChannel(id)
+	}
 	return err
 }
 

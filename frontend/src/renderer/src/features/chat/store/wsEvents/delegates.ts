@@ -22,6 +22,8 @@ import { useArchivedProposalStore } from '../../../proposals/store/archivedPropo
 import { useNotifySettingsStore } from '../../../notifications/store/notifySettingsStore'
 import { handleGuestWsEvent } from '../../../guests/store/guestWsEvents'
 import { useEmojiStore } from '../../../emojis/store/emojiStore'
+import { AGE_GATE_EVENT } from '../../../agegate/lib/ageGate'
+import { useAgeGateStore } from '../../../agegate/store/ageGateStore'
 import { proposalMentionNotification } from '../../../notifications/lib/notifications'
 import { showToast } from '../../../../shared/store/toastStore'
 
@@ -69,6 +71,7 @@ export const DELEGATES: Array<[Match, Delegate]> = [
   [prefix('notification-settings:'), (e) => useNotifySettingsStore.getState().handleWsEvent(e)],
   [prefix('proposal:'), (e) => useProposalStore.getState().handleWsEvent(e)],
   [prefix('guest:'), handleGuestWsEvent],
+  [is(AGE_GATE_EVENT), (e) => useAgeGateStore.getState().handleWsEvent(e)],
   [prefix('emoji:'), (e) => useEmojiStore.getState().handleWsEvent(e)]
 ]
 

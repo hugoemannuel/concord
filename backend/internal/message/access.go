@@ -123,12 +123,15 @@ func directMessageError(err error) error {
 }
 
 // channelAccess: o membro tem want no canal. Canal que não existe ou que a
-// pessoa não vê dá ErrRoomNotFound; falta de outra permissão, ErrNoRoomAccess.
+// pessoa não vê dá ErrRoomNotFound; 18+ sem confirmar a idade, ErrAgeRestricted;
+// falta de outra permissão, ErrNoRoomAccess.
 func channelAccess(ctx context.Context, perms PermissionChecker, channelID string, userID string, want int64) error {
 	got, err := perms.ChannelPerms(ctx, channelID, userID)
 	switch {
 	case errors.Is(err, permission.ErrChannelNotFound):
 		return ErrRoomNotFound
+	case errors.Is(err, permission.ErrAgeRestricted):
+		return ErrAgeRestricted
 	case err != nil:
 		return ErrNoRoomAccess
 	case got&permission.ViewChannel == 0:

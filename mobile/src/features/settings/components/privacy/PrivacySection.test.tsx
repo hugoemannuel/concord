@@ -6,6 +6,7 @@ import { blockedLabel, PrivacySection } from './PrivacySection'
 
 jest.mock('expo-secure-store')
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }))
+jest.mock('../../../agegate/components/AgeGateSettings', () => ({ AgeGateSettings: () => null }))
 jest.mock('../../../profile/api/users', () => ({ getPrivacy: jest.fn(), updatePrivacy: jest.fn() }))
 
 const base = { friend_request_policy: 'everyone' as const, allow_server_dms: true }

@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { onWsEvent } from '../../../shared/api/ws'
+import { AGE_GATE_EVENT } from '../../agegate/store/ageGateStore'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useServersStore } from '../../servers/store/serversStore'
 import { countForumPost } from '../../forum/lib/forumUnread'
@@ -27,6 +28,8 @@ export function useTopicsLive(): void {
     const offEvents = onWsEvent((event) => {
       applyTopicEvent(event)
       countForumPost(event)
+      // Confirmar a idade (ou desfazer) abre e fecha os canais 18+ de todos os servidores.
+      if (event.type === AGE_GATE_EVENT) Object.keys(useServersStore.getState().channelsByServer).forEach(loadServer)
     })
     return () => {
       offChannels()

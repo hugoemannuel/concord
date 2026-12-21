@@ -36,6 +36,19 @@ describe('inAppNotificationFor (aviso com o app aberto, como o Discord)', () => 
     expect(inAppNotificationFor({ message: msg({ ...channel, content: '@mugis' }) }, me, { kind: 'channel', id: 'ch1' })).toBeNull()
   })
 
+  it('canal 18+: avisa sem o texto', () => {
+    const n = inAppNotificationFor({ message: msg({ channel_id: 'ch1', content: '@all segredo', mention_everyone: 'all' }), age_restricted: true }, me, null)
+    expect(n?.body).toBe('Nova mensagem em um canal 18+')
+  })
+
+  it('tópico de canal 18+: nem o título do tópico aparece', () => {
+    const topic = topicFixture({ joined: true, name: 'título secreto' })
+    const n = inAppNotificationFor({ message: msg({ channel_id: topic.id, content: 'segredo' }), server_id: 's1', age_restricted: true }, me, null, [], topic)
+    expect(JSON.stringify(n)).not.toMatch(/secreto|segredo/)
+    expect(n?.title).toContain('em um canal 18+')
+    expect(n?.data.parent_id).toBe(topic.parent_id)
+  })
+
   it('@all e @everyone só avisam quando o servidor liberou (mention_everyone), não pelo texto', () => {
     const channel = { channel_id: 'ch1' }
     expect(inAppNotificationFor({ message: msg({ ...channel, content: '@all reunião' }) }, me, null)).toBeNull()

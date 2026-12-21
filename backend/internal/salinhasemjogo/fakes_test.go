@@ -362,7 +362,7 @@ func (fakeChannels) FindByID(_ context.Context, id string) (*channel.Channel, er
 	if name == "texto" || name == "geral" {
 		typ = "text"
 	}
-	return &channel.Channel{ID: id, ServerID: srv, Name: name, Type: typ}, nil
+	return &channel.Channel{ID: id, ServerID: srv, Name: name, Type: typ, AgeRestricted: name == "adulto"}, nil
 }
 
 // fakeAccess: membro não ganha acesso; banido recebe guest.ErrNotFound.

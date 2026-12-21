@@ -1,4 +1,5 @@
 // O estado dos tópicos conhecidos pelo app. Puro, sem React nem store.
+import { AGE_GATE_EVENT } from '../../agegate/lib/ageGate'
 import type { Topic } from '../api/topics'
 
 export type TopicMap = Record<string, Topic>
@@ -67,8 +68,10 @@ export const permissionsChanged = (
   event: { type: string; payload?: unknown },
   serverId: string
 ): boolean =>
-  event.type === 'server:permissions:invalidate' &&
-  (event.payload as { server_id?: string } | null)?.server_id === serverId
+  // Confirmar a idade (ou desfazer) abre e fecha os canais 18+ de todos os servidores.
+  event.type === AGE_GATE_EVENT ||
+  (event.type === 'server:permissions:invalidate' &&
+    (event.payload as { server_id?: string } | null)?.server_id === serverId)
 
 /** Há não lida ou menção na sala deste tópico? */
 export function roomHasNews(

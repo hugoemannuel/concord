@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"time"
 
+	"gin-quickstart/backend/internal/permission"
 	"gin-quickstart/backend/internal/platform/authctx"
 	"gin-quickstart/backend/internal/platform/livekit"
 
@@ -83,11 +84,26 @@ func respondStart(c *gin.Context, call *Call, err error) {
 		c.JSON(http.StatusLocked, gin.H{"error": ErrLocked.Error(), "call_id": call.ID})
 		return
 	}
+	if code := startErrorCode(err); code != "" {
+		c.JSON(mapStartError(err), gin.H{"error": err.Error(), "code": code})
+		return
+	}
 	if err != nil {
 		c.JSON(mapStartError(err), gin.H{"error": err.Error()})
 		return
 	}
 	c.JSON(http.StatusCreated, call)
+}
+
+// startErrorCode: o código dos motivos de não entrar que o app trata à parte.
+func startErrorCode(err error) string {
+	switch {
+	case errors.Is(err, ErrChannelFull):
+		return "channel_full"
+	case errors.Is(err, permission.ErrAgeRestricted):
+		return "age_restricted"
+	}
+	return ""
 }
 
 // scopeServer: GET /calls/active?scope=server lista as chamadas do servidor.
@@ -288,9 +304,12 @@ func mapStartError(err error) int {
 		errors.Is(err, ErrNotParticipant),
 		errors.Is(err, ErrBlocked),
 		errors.Is(err, ErrNotMember),
-		errors.Is(err, ErrInvalidType):
+		errors.Is(err, ErrInvalidType),
+		// Canal cheio: o desktop antigo mostra o texto e o Android antigo, o aviso
+		// genérico (409 lá é "já está em outra chamada"; 423, pedir para entrar).
+		errors.Is(err, ErrChannelFull):
 		return http.StatusBadRequest
-	case errors.Is(err, ErrNoConnect):
+	case errors.Is(err, ErrNoConnect), errors.Is(err, permission.ErrAgeRestricted):
 		return http.StatusForbidden
 	default:
 		return http.StatusInternalServerError

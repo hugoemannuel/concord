@@ -1,4 +1,5 @@
 import { ApiError } from '../../../shared/api/client'
+import { refusalMessage } from './callErrors'
 import { INVITE_COPY } from './callInviteCopy'
 
 /** O que "Abrir" usa (injetado: o teste não sobe a call nem o roteador). */
@@ -32,7 +33,8 @@ export async function openInviteAndJoin(invite: OpenableInvite, deps: OpenInvite
     await deps.open(invite.call_id)
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) return deps.invalid(invite.call_id)
-    throw err
+    const refusal = refusalMessage(err)
+    throw refusal ? new InviteOpenError(refusal) : err
   }
   await deps.join(invite)
 }
