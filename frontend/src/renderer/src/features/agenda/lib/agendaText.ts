@@ -7,7 +7,7 @@ export const MAX_REMINDERS = 100
 /** Por que a mensagem não saiu (os motivos de backend/internal/agenda/reasons.go). */
 const FAIL_TEXT: Record<string, string> = {
   room_gone: 'A conversa foi apagada ou você não tem mais acesso a ela.',
-  no_permission: 'Você não pode mais mandar mensagem nesse canal.',
+  no_permission: 'Você não pode mais mandar mensagem nesse canal ou tópico.',
   dm_closed: 'Você não pode mais mandar mensagem nessa conversa.',
   slowmode: 'O canal está em modo lento e ainda não era a sua vez.',
   reply_gone: 'A mensagem que você respondia foi apagada. Se reagendar, ela vai sem a resposta.',

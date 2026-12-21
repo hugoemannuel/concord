@@ -38,6 +38,14 @@ describe('favoriteDestination', () => {
     })
   })
 
+  it('mensagem de tópico (ou post) abre o tópico dentro do canal pai', () => {
+    const inTopic = { ...channelFav, origin: { ...channelFav.origin, topic_parent_id: 'pai' } }
+    expect(favoriteDestination(inTopic)).toEqual({
+      path: '/servers/s1/channels/pai/topicos/c1',
+      room: 'channel:c1'
+    })
+  })
+
   it('DM 1:1 abre pela outra pessoa', () => {
     expect(favoriteDestination(dmFav)).toEqual({ path: '/dm/u2', room: 'conversation:cv1' })
   })

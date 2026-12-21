@@ -96,6 +96,8 @@ describe('ForumView', () => {
     expect(html).toContain('src="/media/img"')
     expect(html).toContain('Novo post')
     expect(html).not.toContain('Ajustes do fórum')
+    // Agendar é do campo de mensagem, e no fórum não há um: só dentro do post.
+    expect(html).not.toContain('Enviar depois')
   })
 
   it('galeria: imagem em cima; imagem que não abre some', () => {
@@ -165,6 +167,7 @@ describe('criar post', () => {
     expect(html).toContain('Novo post em duvidas')
     expect(html).toContain('aria-label="Anexar arquivo"')
     expect(html).toContain('Etiquetas (até 5)')
+    expect(html).not.toContain('Enviar depois')
     expect(html).toMatch(/<button[^>]*type="submit"[^>]*disabled/)
   })
 

@@ -1,5 +1,8 @@
 import { useSearchStore } from '../../search/store/searchStore'
-import { seeReminders } from '../api/agenda'
+import { routeForNotification } from '../../notifications/lib/notificationRoute'
+import { findServerChannel, isTopicNotification, openTopicFromNotification } from '../../topics/lib/openFromNotification'
+import { seeReminders, type MessageReminder } from '../api/agenda'
+import { reminderData } from './agendaAlerts'
 
 const text = (v: unknown): string | null => (typeof v === 'string' && v !== '' ? v : null)
 
@@ -19,4 +22,16 @@ export function prepareReminderTap(data: Record<string, unknown> | undefined): v
   const room = roomOf(data)
   const messageId = text(data.message_id)
   if (room && messageId) useSearchStore.getState().requestJump(room, messageId)
+}
+
+type Push = (route: { pathname: string; params?: Record<string, string> }) => void
+
+/** Abre a mensagem de um lembrete da lista, pelo mesmo caminho do toque na notificação. */
+export async function openReminder(reminder: MessageReminder, push: Push): Promise<void> {
+  const data = reminderData(reminder)
+  prepareReminderTap(data)
+  // A lista está na frente: o tópico sempre abre com o canal dele embaixo.
+  if (isTopicNotification(data)) return openTopicFromNotification(data, { push, front: () => undefined, findChannel: findServerChannel })
+  const route = routeForNotification(data)
+  if (route) push(route)
 }

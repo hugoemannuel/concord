@@ -103,7 +103,7 @@ describe('Agendadas', () => {
     await waitFor(() => expect(server.updateScheduled).toHaveBeenCalledWith('s1', { content: 'oi, gente' }))
     await waitFor(() => expect(screen.queryByLabelText('Texto da mensagem')).toBeNull())
     await press('Enviar agora')
-    await waitFor(() => expect(toast()).toBe('Você não pode mais mandar mensagem nesse canal.'))
+    await waitFor(() => expect(toast()).toBe('Você não pode mais mandar mensagem nesse canal ou tópico.'))
   })
 
   it('saindo agora não tem ações; vazia e com erro', async () => {

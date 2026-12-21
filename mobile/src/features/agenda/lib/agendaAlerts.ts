@@ -36,7 +36,8 @@ export function reminderData(r: MessageReminder): Record<string, unknown> {
   const { message, origin } = r
   if (r.state !== 'ok' || !message || !origin) return data
   if (message.channel_id) {
-    return { ...data, message_id: message.id, channel_id: message.channel_id, server_id: origin.server_id, name: origin.channel_name }
+    const channel = { ...data, message_id: message.id, channel_id: message.channel_id, server_id: origin.server_id, name: origin.channel_name }
+    return origin.topic_parent_id ? { ...channel, parent_id: origin.topic_parent_id } : channel
   }
   return {
     ...data,

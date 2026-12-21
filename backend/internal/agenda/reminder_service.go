@@ -200,6 +200,10 @@ func addTarget(data map[string]string, m message.Message, o *message.FavoriteOri
 	}
 	if m.ChannelID != nil {
 		data["channel_id"], data["server_id"], data["name"] = *m.ChannelID, o.ServerID, o.ChannelName
+		if o.TopicParentID != "" {
+			// Como no push de menção em tópico: o app abre o canal e, por cima, o tópico.
+			data["parent_id"] = o.TopicParentID
+		}
 		return
 	}
 	data["conversation_id"], data["conversation_type"], data["name"] = orEmpty(m.ConversationID), o.ConversationType, conversationTitle(o)

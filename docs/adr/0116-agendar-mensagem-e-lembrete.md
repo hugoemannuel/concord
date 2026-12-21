@@ -52,6 +52,9 @@ partes.
 - **Lembrete guarda a referência**, como as favoritas (ADR 0061), e usa a mesma leitura
   delas, que esconde o conteúdo de sala que a pessoa não lê mais. A chave da mensagem é
   `ON DELETE SET NULL`: o aviso ainda chega e diz que ela foi apagada.
+- **Tópico e post são canais** (ADR 0115): agendar neles não tem código próprio. O fechado
+  pela moderação recusa, o arquivado reabre, e o canal de fórum não aceita agendamento. O
+  lembrete leva o canal pai (`topic_parent_id`) para o app abrir o tópico.
 - **Não perturbe adia, não apaga:** o aviso para o celular só é reservado quando a pessoa
   não está em Não perturbe. No app, o que não foi visto fica contado no atalho Favoritas.
 - **Anexo fica de fora.** Upload que não vira mensagem é apagado em 24 horas

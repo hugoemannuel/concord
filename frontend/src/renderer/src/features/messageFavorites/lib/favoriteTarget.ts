@@ -1,10 +1,17 @@
 import { friendName, type Nicknames } from '../../personalNotes/lib/friendNames'
+import { channelPath, topicPath } from '../../topics/lib/topicRoute'
 import type { FavoriteOrigin, MessageFavorite } from '../api/messageFavorites'
 
 /** Para onde abrir a favorita: a rota da sala e a chave da sala (pulo até a mensagem). */
 export interface FavoriteDestination {
   path: string
   room: string
+}
+
+/** O endereço do canal; o do tópico fica dentro do canal pai. */
+function channelRoomPath(serverId: string, channelId: string, parentId: string | undefined): string {
+  if (!parentId) return channelPath(serverId, channelId)
+  return topicPath({ server_id: serverId, parent_id: parentId, id: channelId })
 }
 
 /** A sala da favorita; null quando não há onde abrir (indisponível ou origem incompleta). */
@@ -14,7 +21,7 @@ export function favoriteDestination(fav: MessageFavorite): FavoriteDestination |
   if (message.channel_id) {
     if (!origin.server_id) return null
     return {
-      path: `/servers/${origin.server_id}/channels/${message.channel_id}`,
+      path: channelRoomPath(origin.server_id, message.channel_id, origin.topic_parent_id),
       room: `channel:${message.channel_id}`
     }
   }

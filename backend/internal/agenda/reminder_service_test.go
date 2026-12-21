@@ -121,6 +121,18 @@ func TestReminderNoticeLevaAConversa(t *testing.T) {
 	}
 }
 
+func TestReminderNoticeDeTopicoLevaOCanalPai(t *testing.T) {
+	f := canalFav()
+	if n := reminderNotice(Reminder{State: StateOK, Message: f.Message, Origin: f.Origin}); n.Data["parent_id"] != "" {
+		t.Errorf("canal comum = %+v", n.Data)
+	}
+	f.Origin.TopicParentID = "pai"
+	n := reminderNotice(Reminder{State: StateOK, Message: f.Message, Origin: f.Origin})
+	if n.Data["parent_id"] != "pai" || n.Data["channel_id"] != canal1 {
+		t.Errorf("tópico = %+v; quer o tópico e o canal pai", n.Data)
+	}
+}
+
 func TestLembreteMudarApagarVerEDisparar(t *testing.T) {
 	ctx := context.Background()
 	svc, pub, _ := lembretes(&memReminders{news: true})

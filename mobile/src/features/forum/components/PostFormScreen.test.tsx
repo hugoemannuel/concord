@@ -69,6 +69,8 @@ describe('PostFormScreen', () => {
     const { onCreated } = await open()
     await fireEvent.changeText(screen.getByLabelText('Título'), 'Foto')
     await fireEvent.press(screen.getByRole('button', { name: 'Anexar arquivo' }))
+    // O mesmo menu do chat, sem o que é só do campo de mensagem.
+    expect(screen.queryByRole('button', { name: 'Enviar depois' })).toBeNull()
     await fireEvent.press(screen.getByRole('button', { name: 'Fotos e vídeos' }))
     await waitFor(() => expect(uploadAttachment).toHaveBeenCalledWith('forum:f1', expect.objectContaining({ name: 'a.png' }), expect.anything()))
     await screen.findByText('a.png')

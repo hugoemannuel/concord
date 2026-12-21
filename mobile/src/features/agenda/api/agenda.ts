@@ -8,6 +8,8 @@ export interface MessageOrigin {
   server_id?: string
   server_name?: string
   channel_name?: string
+  /** A mensagem é de um tópico (ou post) deste canal; `channel_name` é o nome dele. */
+  topic_parent_id?: string
   conversation_type?: 'dm' | 'group'
   conversation_name?: string
   /** A outra pessoa da DM 1:1. */

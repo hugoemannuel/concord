@@ -50,7 +50,7 @@ func reasonOf(err error) string {
 
 var failTexts = map[string]string{
 	ReasonRoomGone:     "A conversa foi apagada ou você não tem mais acesso a ela.",
-	ReasonNoPermission: "Você não pode mais mandar mensagem nesse canal.",
+	ReasonNoPermission: "Você não pode mais mandar mensagem nesse canal ou tópico.",
 	ReasonDMClosed:     "Você não pode mais mandar mensagem nessa conversa.",
 	ReasonSlowmode:     "O canal está em modo lento e ainda não era a sua vez.",
 	ReasonReplyGone:    "A mensagem que você respondia foi apagada.",

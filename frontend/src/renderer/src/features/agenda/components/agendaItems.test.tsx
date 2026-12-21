@@ -125,6 +125,13 @@ describe('WhenPicker', () => {
 })
 
 describe('openReminder', () => {
+  it('mensagem de tópico leva ao tópico, dentro do canal pai', () => {
+    const navigate = vi.fn()
+    openReminder(reminder({ origin: { server_id: 'sv', channel_name: 'Raid', topic_parent_id: 'pai' } }), navigate)
+    expect(navigate).toHaveBeenCalledWith('/servers/sv/channels/pai/topicos/c1', { replace: true })
+    expect(useSearchStore.getState().pendingJump).toEqual({ room: 'channel:c1', messageId: 'm1' })
+  })
+
   it('abre a sala, pede o pulo e dá por visto; apagada, vai para a lista', () => {
     const navigate = vi.fn()
     openReminder(reminder(), navigate)
