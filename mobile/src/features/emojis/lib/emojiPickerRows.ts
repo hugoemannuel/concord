@@ -9,7 +9,8 @@ export const EMOJIS_PER_ROW = 6
  * pode ter 250 emojis.
  */
 export type EmojiPickerRow =
-  | { key: string; kind: 'notice' | 'header'; text: string }
+  | { key: string; kind: 'notice'; text: string }
+  | { key: string; kind: 'header'; text: string }
   | { key: string; kind: 'custom'; emojis: PickerEmoji[] }
   | { key: string; kind: 'base'; emojis: EmoteItem[] }
 
