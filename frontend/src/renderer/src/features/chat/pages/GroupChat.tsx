@@ -6,14 +6,12 @@ import { useChatStore } from '../store/chatStore'
 import { useFriendStore } from '../../friends/store/friendStore'
 import { useFriendNicknames } from '../../personalNotes/hooks/useFriendNames'
 import { showToast } from '../../../shared/store/toastStore'
-import GroupCallButtons from '../../call/components/GroupCallButtons'
 import GroupChatBody from '../components/GroupChatBody'
+import GroupHeaderActions from '../components/GroupHeaderActions'
 import GroupChatPlaceholder from '../components/GroupChatPlaceholder'
 import GroupMembersAside from '../components/GroupMembersAside'
-import MembersToggleButton from '../components/MembersToggleButton'
 import MessageSearchBar from '../components/MessageSearchBar'
 import CollapsibleSearch from '../components/CollapsibleSearch'
-import DisappearingButton from '../../disappearing/components/DisappearingButton'
 import MobileNavButton from '../../navigation/components/MobileNavButton'
 import SearchResultsPanel from '../components/SearchResultsPanel'
 import { useSearchStore } from '../store/searchStore'
@@ -21,7 +19,6 @@ import GroupIcon from '../../friends/components/GroupIcon'
 import CreateGroupModal from '../../friends/components/CreateGroupModal'
 import ConfirmModal from '../../friends/components/ConfirmModal'
 import ImageCropModal from '../../settings/components/ImageCropModal'
-import { UserPlusIcon } from '../../../shared/ui/icons'
 import {
   leaveGroup,
   removeGroupMember,
@@ -34,7 +31,6 @@ import { otherMembers, removeMemberTitle, shortConversationTitle } from '../lib/
 import { initialShowMembers } from '../lib/groupLayout'
 import { saveGroupName } from '../lib/groupRename'
 import { imageFileError } from '../../profile/lib/profileValidation'
-import IconButton from '../../../shared/ui/IconButton'
 
 const MAIN_BG = 'var(--bg-primary)'
 
@@ -136,19 +132,14 @@ function GroupChat(): React.JSX.Element {
           className="min-w-0 max-w-xs flex-1 rounded-md border border-transparent bg-transparent px-1.5 py-1 text-ds-md font-semibold text-strong outline-none placeholder:text-strong hover:border-black/40 focus:border-brand focus:bg-floating"
         />
         <div className="ml-auto flex shrink-0 items-center gap-1 text-muted sm:gap-3">
-          <GroupCallButtons conversationId={conv.id} />
-          <IconButton icon={UserPlusIcon} label="Adicionar amigos ao grupo" onClick={() => setAdding(true)} disabled={conv.members.length >= MAX_GROUP_MEMBERS} className="md:size-auto" />
-          <DisappearingButton conversationId={conv.id} />
-          <MembersToggleButton shown={showMembers} onToggle={() => setShowMembers((v) => !v)} />
-          <button
-            type="button"
-            onClick={() => setLeaving(true)}
-            aria-label="Sair do grupo"
-            className="cursor-pointer rounded-md px-2 py-1 text-ds-sm font-medium text-danger hover:bg-danger/10 max-md:min-h-10"
-          >
-            <span className="max-sm:hidden">Sair do grupo</span>
-            <span className="sm:hidden">Sair</span>
-          </button>
+          <GroupHeaderActions
+            conversationId={conv.id}
+            full={conv.members.length >= MAX_GROUP_MEMBERS}
+            membersShown={showMembers}
+            onToggleMembers={() => setShowMembers((v) => !v)}
+            onAdd={() => setAdding(true)}
+            onLeave={() => setLeaving(true)}
+          />
           <CollapsibleSearch>
             <MessageSearchBar
               scope={{ kind: 'conversation', id: conv.id }}

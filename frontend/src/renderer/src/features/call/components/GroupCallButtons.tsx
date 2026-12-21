@@ -18,7 +18,7 @@ function GroupCallButtons({ conversationId }: { conversationId: string }): React
         icon={PhoneOffIcon}
         label="Sair da chamada"
         variant="danger"
-        className="text-danger"
+        className="text-danger!"
         onClick={endCall}
       />
     )
@@ -34,6 +34,8 @@ function GroupCallButtons({ conversationId }: { conversationId: string }): React
       <IconButton
         icon={CameraIcon}
         label="Iniciar chamada de vídeo"
+        // No celular a câmera se liga já dentro da chamada: o nome do grupo precisa do espaço.
+        className="max-sm:hidden"
         onClick={() => void startGroupCall(conversationId, true)}
       />
     </>
