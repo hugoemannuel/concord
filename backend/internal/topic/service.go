@@ -98,9 +98,14 @@ func (s *Service) Create(ctx context.Context, userID, parentID string, in Create
 	if err := s.checkSource(ctx, userID, parentID, in.SourceMessageID); err != nil {
 		return nil, err
 	}
-	return s.CreateIn(ctx, parent, NewTopic{
+	created, err := s.CreateIn(ctx, parent, NewTopic{
 		Name: in.Name, OwnerID: userID, SourceMessageID: in.SourceMessageID, AutoArchiveMinutes: in.AutoArchiveMinutes,
 	})
+	if err != nil {
+		return nil, err
+	}
+	s.Events.PublishToChannelViewers(created.ServerID, created.ParentID, "topic:create", topicEvent(created))
+	return created, nil
 }
 
 // checkSource: a mensagem de origem existe no canal e ainda não abriu tópico.
@@ -161,8 +166,8 @@ func (s *Service) require(ctx context.Context, serverID, channelID, userID strin
 	return perms, nil
 }
 
-// CreateIn grava o tópico num canal já conferido (Parent) e avisa quem o vê. Os
-// posts de fórum nascem por aqui também.
+// CreateIn grava o tópico num canal já conferido (Parent). Os posts de fórum
+// nascem por aqui também; quem chama avisa.
 func (s *Service) CreateIn(ctx context.Context, parent *channel.Channel, n NewTopic) (*Topic, error) {
 	if err := n.normalize(parent); err != nil {
 		return nil, err
@@ -179,7 +184,6 @@ func (s *Service) CreateIn(ctx context.Context, parent *channel.Channel, n NewTo
 		s.Slowmode.Release(parent.ID, n.OwnerID, takenAt)
 		return nil, err
 	}
-	s.Events.PublishToChannelViewers(created.ServerID, created.ParentID, "topic:create", topicEvent(created))
 	return created, nil
 }
 

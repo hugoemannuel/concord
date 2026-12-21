@@ -39,7 +39,6 @@ func (a *app) wireChat() {
 	a.channelService.SetNoticePoster(a.messageService, conversation.ActorNameFrom(a.userService))
 	slowmode := a.wireSlowmode()
 	a.messageService.SetSlowmode(slowmode)
-	a.wireTopics(slowmode)
 	// Limpeza horária de arquivos sem dono (cascatas e uploads abandonados).
 	go message.NewJanitor(messageRepository, uploads).Run(a.ctx, time.Hour)
 	// Varredura por minuto das mensagens temporárias vencidas e das mídias de visualização única antigas.
@@ -57,6 +56,7 @@ func (a *app) wireChat() {
 	suppressHandler := message.NewSuppressEmbedsHandler(suppressor, a.permissionService, a.roomAccess)
 	favoriteHandler := message.NewFavoriteHandler(message.NewFavoriteService(messageRepository, a.roomAccess))
 	a.wireTTS(messageRepository, slowmode)
+	a.wireTopics(slowmode, messageRepository, uploads)
 	a.wireForward(messageRepository, uploads, messageEvents, slowmode)
 	a.wirePollImages(messageRepository)
 	a.wireEmojis()
