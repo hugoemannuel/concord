@@ -2,6 +2,8 @@ import { useNoiseSuppressionStore } from '../store/noiseSuppressionStore'
 import { useRnnoiseStatusStore } from '../store/rnnoiseStatusStore'
 import { useVoiceAudioStore } from '../store/voiceAudioStore'
 import { useVoiceModStore } from '../store/voiceModStore'
+import { usePushToTalkStore } from '../store/pushToTalkStore'
+import { pushToTalkOn } from './pushToTalk'
 
 // O processamento do microfone engasga no PC de quem fala? (telemetria,
 // docs/adr/0074): o AudioContext do microfone (RNNoise, modificador, portão)
@@ -76,6 +78,8 @@ export function currentDspState(): DspState {
     rnnoise:
       useNoiseSuppressionStore.getState().enabled && useRnnoiseStatusStore.getState().available,
     preset: useVoiceModStore.getState().preset,
-    gate: useVoiceAudioStore.getState().detectionEnabled
+    gate:
+      useVoiceAudioStore.getState().detectionEnabled &&
+      !pushToTalkOn(usePushToTalkStore.getState())
   }
 }

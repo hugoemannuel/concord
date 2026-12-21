@@ -25,7 +25,7 @@ function SensitivityMeter({ thresholdDb }: { thresholdDb: number }): React.JSX.E
     let own: MicHandle | null = null
     let frame = 0
     if (!getCallMicrophone()) {
-      void getAudioStream(inputDeviceId)
+      void getAudioStream(inputDeviceId, { alwaysOpen: true })
         .then((mic) => {
           if (stopped) mic.stop()
           else own = mic

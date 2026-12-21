@@ -10,6 +10,7 @@ import { nativeLiveApi } from './nativeLiveApi'
 import { contentProtectionApi } from './contentProtectionApi'
 import { errorReportApi } from './errorReportApi'
 import { deviceStatsApi } from './deviceStatsApi'
+import { pushToTalkApi } from './pushToTalkApi'
 
 interface ScreenSourceInfo {
   id: string
@@ -333,6 +334,7 @@ const api = {
       return () => ipcRenderer.removeListener('keybinds:status', listener)
     }
   },
+  pushToTalk: pushToTalkApi,
   overlay: overlayApi,
   contentProtection: contentProtectionApi,
   errorReport: errorReportApi,

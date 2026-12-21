@@ -2,6 +2,7 @@ import { useUIStore } from '../../../shared/store/uiStore'
 import { ChevronDownIcon, ChevronUpIcon } from '../../../shared/ui/icons'
 import VoiceControls from './VoiceControls'
 import ActivityBar from './ActivityBar'
+import PushToTalkHint from './PushToTalkHint'
 
 /**
  * Faixa dos controles da chamada embaixo do palco. Ela ocupa o próprio espaço
@@ -35,6 +36,7 @@ function CallControlsDock(): React.JSX.Element {
   return (
     <>
       <ActivityBar />
+      <PushToTalkHint />
       <div className="flex shrink-0 flex-wrap items-center justify-center gap-2 pb-4">
         <VoiceControls />
         <button

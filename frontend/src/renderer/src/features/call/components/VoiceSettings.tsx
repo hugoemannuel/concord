@@ -2,12 +2,10 @@ import { useCallStore } from '../store/callStore'
 import { useRnnoiseStatusStore } from '../store/rnnoiseStatusStore'
 import { useVoiceAudioStore } from '../store/voiceAudioStore'
 import { deviceOptions, type DeviceOption } from '../lib/audioDevices'
-import { thresholdDb } from '../lib/voiceActivity'
 import { CAN_CHOOSE_OUTPUT, useAudioDevices } from '../hooks/useAudioDevices'
 import { NoiseSuppressionSettings } from './NoiseSuppressionPopover'
-import SensitivityMeter from './SensitivityMeter'
+import VoiceInputMode from './VoiceInputMode'
 import VolumeSlider from './VolumeSlider'
-import Switch from '../../../shared/ui/Switch'
 
 function DeviceSelect({
   label,
@@ -38,7 +36,7 @@ function DeviceSelect({
   )
 }
 
-/** Seção "Voz" das configurações: microfone, saída, volumes, detecção de voz e teste. */
+/** Seção "Voz" das configurações: microfone, saída, volumes, modo de entrada e teste. */
 function VoiceSettings(): React.JSX.Element {
   const devices = useAudioDevices()
   const inputDeviceId = useCallStore((s) => s.inputDeviceId)
@@ -49,12 +47,7 @@ function VoiceSettings(): React.JSX.Element {
   const outputVolume = useVoiceAudioStore((s) => s.outputVolume)
   const setInputVolume = useVoiceAudioStore((s) => s.setInputVolume)
   const setOutputVolume = useVoiceAudioStore((s) => s.setOutputVolume)
-  const detectionEnabled = useVoiceAudioStore((s) => s.detectionEnabled)
-  const setDetectionEnabled = useVoiceAudioStore((s) => s.setDetectionEnabled)
-  const sensitivity = useVoiceAudioStore((s) => s.sensitivity)
-  const setSensitivity = useVoiceAudioStore((s) => s.setSensitivity)
   const rnnoiseAvailable = useRnnoiseStatusStore((s) => s.available)
-  const threshold = thresholdDb(sensitivity)
 
   return (
     <div className="space-y-3 rounded-xl border border-subtle bg-fg/5 p-4">
@@ -76,35 +69,7 @@ function VoiceSettings(): React.JSX.Element {
       )}
       <VolumeSlider label="Volume de saída" value={outputVolume} onChange={setOutputVolume} />
       <div className="space-y-3 border-t border-subtle pt-3">
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <p className="text-ds-sm font-medium text-strong">Detecção de voz</p>
-            <p className="text-ds-xs text-muted">
-              Envia sua voz só quando ela passa da sensibilidade.
-            </p>
-          </div>
-          <Switch
-            checked={detectionEnabled}
-            onChange={setDetectionEnabled}
-            label="Detecção de voz"
-          />
-        </div>
-        <label className="flex flex-col gap-1.5">
-          <span className="flex items-center justify-between text-ds-sm font-medium text-muted">
-            Sensibilidade
-            <span className="text-strong">{Math.round(threshold)} dB</span>
-          </span>
-          <input
-            type="range"
-            min={0}
-            max={100}
-            value={sensitivity}
-            onChange={(e) => setSensitivity(Number(e.target.value))}
-            className="w-full cursor-pointer accent-brand"
-          />
-          <span className="text-ds-xs text-muted">Mais à direita, capta vozes mais baixas.</span>
-        </label>
-        <SensitivityMeter thresholdDb={threshold} />
+        <VoiceInputMode />
         {!rnnoiseAvailable && (
           <p className="text-ds-xs text-warning">
             O volume de entrada e a detecção de voz precisam do RNNoise, que não carregou neste

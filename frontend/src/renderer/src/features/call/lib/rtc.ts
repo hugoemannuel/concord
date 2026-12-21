@@ -1,7 +1,7 @@
 // Captura de mídia local. O transporte (envio/recebimento) fica no LiveKit —
 // ver lib/livekit.ts.
 
-import { openMicrophone, type MicHandle } from './noiseSuppression'
+import { openMicrophone, type MicHandle, type MicOptions } from './noiseSuppression'
 import { pickerError, resetPickerCancel } from './screenPickerCancel'
 import {
   displayMediaOptions,
@@ -23,8 +23,8 @@ import {
 } from './screenShareQuality'
 
 /** Microfone local (com RNNoise). `deviceId` vazio = padrão do sistema. */
-export function getAudioStream(deviceId = ''): Promise<MicHandle> {
-  return openMicrophone(deviceId)
+export function getAudioStream(deviceId = '', options?: MicOptions): Promise<MicHandle> {
+  return openMicrophone(deviceId, options)
 }
 
 // Captura de tela com o som do que está sendo compartilhado. No desktop o

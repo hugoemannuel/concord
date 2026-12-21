@@ -41,6 +41,7 @@ import { registerServerDiagnostics, startServerChoice } from './server/serverSet
 import { serverArgs } from '../shared/serverConnection'
 import { setupOverlay } from './overlay/overlay'
 import { setupGlobalKeybinds } from './keybinds/globalKeybinds'
+import { setupPushToTalk } from './keybinds/pushToTalkHook'
 import { setupGames } from './activity/games'
 import { setupMusic } from './activity/music'
 import { setupAppMetrics } from './app/appMetrics'
@@ -335,6 +336,7 @@ app.whenReady().then(() => {
   registerContentProtection(() => mainWindow)
   setupOverlay(() => mainWindow)
   setupGlobalKeybinds(() => mainWindow)
+  setupPushToTalk(() => mainWindow, screenFlow !== 'portal')
   setupActivities(() => mainWindow)
   setupGames(() => mainWindow)
   setupMusic(() => mainWindow)

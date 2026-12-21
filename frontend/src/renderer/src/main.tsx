@@ -19,6 +19,7 @@ import { startCastigos } from './features/castigo/lib/castigoStart'
 import { startSavedProfilesSync } from './features/savedProfiles/lib/savedProfilesStart'
 import { startMemberProfilesSync } from './features/memberProfiles/lib/memberProfileStart'
 import { startSpeechReport } from './features/call/lib/speechReportStart'
+import { startPushToTalk } from './features/call/lib/pushToTalkStart'
 import { startPresenceActivity } from './features/activity/lib/presenceActivityStart'
 import { startServerProfile } from './features/serverprofile/lib/serverProfileStart'
 import { startTTS } from './features/tts/lib/ttsStart'
@@ -54,6 +55,9 @@ startArrivalBadges()
 
 // Aviso de fala para o servidor: 10 min sem falar na call para o XP e os badges.
 startSpeechReport()
+
+// Apertar para falar: a tecla que abre o microfone na call (docs/adr/0110).
+startPushToTalk()
 
 // Cartões de convite para a call na DM: viram "inválidos" quando a call acaba.
 startCallInvites()
