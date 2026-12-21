@@ -26,13 +26,17 @@ func (a *app) wireServerProfile() {
 
 	dir := filepath.Join(a.uploadsDir, serverprofile.ImageDir)
 	files := mustStore(dir, "server profile images dir")
-	media := user.NewProfileHandler(nil, files, mustStore(filepath.Join(dir, "static"), "server profile images dir"), a.uploadSpace)
+	static := mustStore(filepath.Join(dir, "static"), "server profile images dir")
+	media := user.NewProfileHandler(nil, files, static, a.uploadSpace)
+	stills := serverprofile.StillFiles(static)
+	service.SetStills(stills)
 	go serverprofile.NewImageJanitor(files, repo).Run(a.ctx)
+	go serverprofile.NewImageJanitor(static, repo).Run(a.ctx)
 	go serverprofile.NewGameSampler(a.hub.PlayingGames, repo).Run(a.ctx)
 
 	handler := serverprofile.NewHandler(service, a.permissionService, repo)
 	a.route(func(_ *gin.Engine, api *gin.RouterGroup) {
-		serverprofile.Routes(api, handler, serverprofile.NewTagHandler(tags), serverprofile.NewImageHandler(handler, media), a.authMiddleware, auth.OptionalAuthMiddleware(a.authService))
+		serverprofile.Routes(api, handler, serverprofile.NewTagHandler(tags), serverprofile.NewImageHandler(handler, media, stills), a.authMiddleware, auth.OptionalAuthMiddleware(a.authService))
 	})
 }
 

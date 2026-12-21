@@ -139,7 +139,7 @@ func cleanStrip(art Art) (Art, error) {
 	if len(art.Colors) > 0 {
 		return art, invalid("a faixa não aceita cor livre")
 	}
-	art.Angle = 0
+	art.Angle, art.Animated = 0, false
 	return cleanArt(art)
 }
 
