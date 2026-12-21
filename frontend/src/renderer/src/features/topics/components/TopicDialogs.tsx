@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import { showToast } from '../../../shared/store/toastStore'
+import { EditPostTagsModal } from '../../forum/components/PostTags'
 import ConfirmModal from '../../friends/components/ConfirmModal'
 import { useServerStore } from '../../servers/store/serverStore'
 import { deleteTopic, type Topic } from '../api/topics'
@@ -50,7 +51,7 @@ function DeleteTopicDialog({
 
 type EditDialog = Exclude<TopicDialog, { kind: 'create' }>
 
-function EditDialogs({ dialog, onClose }: { dialog: EditDialog; onClose: () => void }): React.JSX.Element | null {
+function EditDialogs({ dialog, onClose }: { dialog: EditDialog; onClose: () => void }): React.JSX.Element {
   const { topic } = dialog
   const forum = useServerStore((s) => s.channels.find((c) => c.id === topic.parent_id)?.type === 'forum')
   const noun = topicNoun(forum)
@@ -63,8 +64,8 @@ function EditDialogs({ dialog, onClose }: { dialog: EditDialog; onClose: () => v
       return <TopicMembersModal topic={topic} onClose={onClose} />
     case 'delete':
       return <DeleteTopicDialog topic={topic} noun={noun} onClose={onClose} />
-    default:
-      return null
+    case 'tags':
+      return <EditPostTagsModal topic={topic} onClose={onClose} />
   }
 }
 

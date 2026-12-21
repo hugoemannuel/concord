@@ -4,6 +4,7 @@ import { router } from '../../../app/router'
 import { showToast } from '../../../shared/store/toastStore'
 import type { WsHandler } from '../../chat/store/wsEvents/context'
 import { handleMessageCreate } from '../../chat/store/wsEvents/messageCreate'
+import { useForumPostsStore } from '../../forum/store/forumPostsStore'
 import type { Topic } from '../api/topics'
 import { channelPath, parseTopicPath } from '../lib/topicRoute'
 import { withoutTopicCard, withoutTopicRooms, withTopicCard } from '../lib/topicRooms'
@@ -13,6 +14,7 @@ const handleTopic: WsHandler = (payload, ctx) => {
   const topic = payload.topic as Topic | undefined
   if (!topic?.id) return
   useTopicStore.getState().receive(topic)
+  useForumPostsStore.getState().topicChanged(topic)
   ctx.set((state) => ({ messagesByRoom: withTopicCard(state.messagesByRoom, topic) }))
 }
 
@@ -33,6 +35,7 @@ const handleDelete: WsHandler = (payload, ctx) => {
   if (!topicId) return
   const wasOpen = parseTopicPath(router.state?.location?.pathname ?? '')?.topicId === topicId
   useTopicStore.getState().forget([topicId])
+  useForumPostsStore.getState().topicGone(topicId)
   ctx.set((state) => ({
     ...withoutTopicRooms(
       { ...state, messagesByRoom: withoutTopicCard(state.messagesByRoom, parentId, topicId) },

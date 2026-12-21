@@ -1,5 +1,6 @@
 import Button from '../../../shared/ui/Button'
 import { ComposerSkeleton, MessageListSkeleton } from '../../../shared/ui/skeleton/layouts'
+import { PostTagsBar } from '../../forum/components/PostTags'
 import type { OpenTopic } from '../hooks/useTopicView'
 import TopicChat from './TopicChat'
 import TopicHeader from './TopicHeader'
@@ -12,7 +13,14 @@ export function TopicBar({ open, full }: { open: OpenTopic; full: boolean }): Re
 
 /** As mensagens do tópico, o esqueleto enquanto ele não chega ou o erro com "tentar de novo". */
 export function TopicBody({ open }: { open: OpenTopic }): React.JSX.Element {
-  if (open.topic) return <TopicChat key={open.topic.id} topic={open.topic} forum={open.forum} />
+  if (open.topic) {
+    return (
+      <>
+        {open.forum && <PostTagsBar topic={open.topic} />}
+        <TopicChat key={open.topic.id} topic={open.topic} forum={open.forum} />
+      </>
+    )
+  }
   if (open.failed) {
     return (
       <div role="alert" className="m-auto flex flex-col items-center gap-3 p-6 text-center">

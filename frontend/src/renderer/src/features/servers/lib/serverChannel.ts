@@ -21,7 +21,7 @@ export function resolveServerChannel(
 ): string | null {
   const own = channels.filter((c) => c.server_id === serverId)
   if (own.length === 0) return null
-  if (lastVisitedId && own.some((c) => c.id === lastVisitedId && (c.type ?? 'text') === 'text')) {
+  if (lastVisitedId && own.some((c) => c.id === lastVisitedId && c.type !== 'voice')) {
     return lastVisitedId
   }
   return primaryChannelId(server?.id === serverId ? server : null, own)

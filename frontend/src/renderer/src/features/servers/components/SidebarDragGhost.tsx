@@ -1,6 +1,6 @@
 import { createPortal } from 'react-dom'
 import type { SidebarDrag } from '../lib/sidebarDrop'
-import { ChevronDownIcon, VolumeIcon } from '../../../shared/ui/icons'
+import { ChevronDownIcon, ForumIcon, VolumeIcon } from '../../../shared/ui/icons'
 
 const MAX_NAMES = 4
 
@@ -18,6 +18,7 @@ function CategoryContents({ names }: { names: string[] }): React.JSX.Element {
 function GhostIcon({ drag }: { drag: SidebarDrag }): React.JSX.Element {
   if (drag.kind === 'category') return <ChevronDownIcon size={16} />
   if (drag.type === 'voice') return <VolumeIcon size={16} />
+  if (drag.type === 'forum') return <ForumIcon size={16} />
   return <span className="flex w-4 justify-center text-ds-md leading-none text-faint">#</span>
 }
 

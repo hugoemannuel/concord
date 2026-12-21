@@ -80,12 +80,12 @@ export function ServerView(): React.JSX.Element {
     }
   }, [id, selectServer, fetchChannels])
 
-  // Guarda o canal de texto aberto para voltar nele ao reabrir o servidor.
+  // Guarda o canal de texto (ou fórum) aberto para voltar nele ao reabrir o servidor.
   useEffect(() => {
     setPinsOpen(false)
     if (!id || !channelId) return
     const ch = channels.find((c) => c.id === channelId && c.server_id === id)
-    if (ch && (ch.type ?? 'text') === 'text') rememberServerChannel(id, channelId)
+    if (ch && ch.type !== 'voice') rememberServerChannel(id, channelId)
   }, [id, channelId, channels])
 
   useMemberPresenceFetch(id)
@@ -126,11 +126,12 @@ export function ServerView(): React.JSX.Element {
             <TopicsButton channel={activeChannel} />
             <ChannelActions
               channelId={channelId}
-              isVoice={isVoice}
+              hasChat={!isVoice && activeChannel?.type !== 'forum'}
               pinsOpen={pinsOpen}
               onTogglePins={() => setPinsOpen((v) => !v)}
               onClosePins={() => setPinsOpen(false)}
-              canInvite={access.can(Perm.CREATE_INVITE)}
+              // Com o tópico ao lado a barra é estreita; convidar continua no menu do servidor.
+              canInvite={access.can(Perm.CREATE_INVITE) && right !== 'topic'}
               onInvite={openInviteModal}
               canModerate={chatPermissions.canModerate}
             />

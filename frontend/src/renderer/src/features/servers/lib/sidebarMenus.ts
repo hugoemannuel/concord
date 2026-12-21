@@ -2,11 +2,13 @@
 // Cada regra é uma função pequena; a ordem da tabela é a ordem do menu.
 
 export type ChannelMenuItem =
-  'invite' | 'notifications' | 'move-up' | 'move-down' | 'make-primary' | 'edit' | 'permissions' | 'delete'
+  'invite' | 'notifications' | 'move-up' | 'move-down' | 'make-primary' | 'edit' | 'forum-settings' | 'permissions' | 'delete'
 
 export interface ChannelMenuContext {
   hasServer: boolean
   isText: boolean
+  /** Canal de fórum: tem ajustes próprios (diretrizes, etiquetas, ordem). */
+  isForum?: boolean
   /** Canal fixo de sistema ("musica", "avisos"): não se edita nem apaga. */
   isSystem: boolean
   /** Canal da sala de um evento: só o evento o cria e apaga (não se edita, apaga nem vira canal principal). */
@@ -25,12 +27,13 @@ export interface ChannelMenuContext {
 const CHANNEL_RULES: [ChannelMenuItem, (c: ChannelMenuContext) => boolean][] = [
   // No topo, como no Discord; vale para texto e voz.
   ['invite', (c) => c.hasServer && c.canInvite],
-  ['notifications', (c) => c.hasServer && c.isText],
+  ['notifications', (c) => c.hasServer && (c.isText || Boolean(c.isForum))],
   // Alternativa ao arrastar (teclado/leitor de tela).
   ['move-up', (c) => c.canManageChannels && c.index > 0],
   ['move-down', (c) => c.canManageChannels && c.index >= 0 && c.index < c.sectionLength - 1],
   ['make-primary', (c) => c.canManageServer && c.isText && !c.isPrimary && !c.isManaged],
   ['edit', (c) => c.canManageChannels && !c.isSystem && !c.isManaged],
+  ['forum-settings', (c) => c.canManageChannels && Boolean(c.isForum)],
   ['permissions', (c) => c.canManageRolesHere && !c.isSystem && !c.isManaged],
   ['delete', (c) => c.canManageChannels && !c.isSystem && !c.isManaged]
 ]

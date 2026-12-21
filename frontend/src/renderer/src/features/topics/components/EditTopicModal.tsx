@@ -13,6 +13,7 @@ export function TopicChangeModal({
   topic,
   change,
   disabled = false,
+  errorText = topicErrorText,
   onClose,
   children
 }: {
@@ -21,6 +22,7 @@ export function TopicChangeModal({
   /** O que vai para o servidor ao salvar. */
   change: TopicChange
   disabled?: boolean
+  errorText?: (err: unknown, fallback: string) => string
   onClose: () => void
   children: React.ReactNode
 }): React.JSX.Element {
@@ -34,7 +36,7 @@ export function TopicChangeModal({
       useTopicStore.getState().receive(await updateTopic(topic.id, change))
       onClose()
     } catch (err) {
-      setError(topicErrorText(err, 'Não foi possível salvar.'))
+      setError(errorText(err, 'Não foi possível salvar.'))
       setSaving(false)
     }
   }

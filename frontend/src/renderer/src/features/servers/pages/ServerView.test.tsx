@@ -25,8 +25,8 @@ vi.mock('../components/ChannelHeaderParts', () => ({
   ChannelTitle: ({ channel, fallback }: { channel?: { name: string }; fallback: string }) => (
     <h1>{channel?.name ?? fallback}</h1>
   ),
-  ChannelActions: (p: { isVoice: boolean; canInvite: boolean }) => (
-    <div data-acoes={p.isVoice ? 'voz' : 'texto'} data-convida={String(p.canInvite)} />
+  ChannelActions: (p: { hasChat: boolean; canInvite: boolean }) => (
+    <div data-acoes={p.hasChat ? 'texto' : 'voz'} data-convida={String(p.canInvite)} />
   ),
   ServerSearch: () => <input data-busca="" />
 }))

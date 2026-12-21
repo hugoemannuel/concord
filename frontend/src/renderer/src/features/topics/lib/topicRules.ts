@@ -46,6 +46,16 @@ export function topicAbilities(
   return { moderate, edit: moderate || (sees && topic.owner_id === meId && !topic.locked) }
 }
 
+/** Fechado pela moderação e a pessoa não modera: o aviso no lugar do campo de mensagem. */
+export function lockedReason(
+  topic: Pick<Topic, 'locked'>,
+  canSend: boolean,
+  forum: boolean
+): string | undefined {
+  if (!topic.locked || canSend) return undefined
+  return `Este ${forum ? 'post' : 'tópico'} foi fechado pela moderação. Só ela pode escrever aqui.`
+}
+
 /** Dá para criar tópico neste canal: texto comum, para quem escreve nele. */
 export function canCreateTopicIn(
   channel: Pick<Partial<Channel>, 'type' | 'is_system'> | undefined,

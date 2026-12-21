@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Perm } from '../../servers/lib/permissions'
 import { topicFixture as topic } from './topicFixture'
-import { canCreateTopicIn, topicAbilities, topicCountLabel, topicErrorText, topicPerms } from './topicRules'
+import { canCreateTopicIn, lockedReason, topicAbilities, topicCountLabel, topicErrorText, topicPerms } from './topicRules'
 
 const MEMBER = Perm.VIEW_CHANNEL | Perm.SEND_MESSAGES | Perm.ATTACH_FILES | Perm.ADD_REACTIONS | Perm.CONNECT
 const MOD = MEMBER | Perm.MANAGE_MESSAGES
@@ -47,6 +47,15 @@ describe('canCreateTopicIn', () => {
 })
 
 describe('textos', () => {
+  it('aviso no lugar do campo só para quem não modera', () => {
+    expect(lockedReason(topic({ locked: true }), false, false)).toBe(
+      'Este tópico foi fechado pela moderação. Só ela pode escrever aqui.'
+    )
+    expect(lockedReason(topic({ locked: true }), false, true)).toContain('Este post')
+    expect(lockedReason(topic({ locked: true }), true, false)).toBeUndefined()
+    expect(lockedReason(topic(), false, false)).toBeUndefined()
+  })
+
   it('contagem no singular, no plural e com milhar', () => {
     expect(topicCountLabel(1)).toBe('1 mensagem')
     expect(topicCountLabel(0)).toBe('0 mensagens')

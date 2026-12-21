@@ -50,6 +50,7 @@ import {
   type PendingMessage
 } from '../lib/pendingMessages'
 import { router } from '../../../app/router'
+import { useForumSettingsStore } from '../../forum/store/forumSettingsStore'
 import { parentOf, useTopicStore } from '../../topics/store/topicStore'
 import { MESSAGE_LIMIT } from '../api/messages'
 import type { PresenceStatus } from '../../friends/lib/presenceStatus'
@@ -598,6 +599,7 @@ export const useChatStore = create<ChatState>()((set, get) => ({
     usePresenceActivityStore.getState().reset()
     useChatWindowStore.getState().reset()
     useTopicStore.getState().reset()
+    useForumSettingsStore.getState().reset()
     openRooms.clear()
     set(IDLE_CHAT)
   }

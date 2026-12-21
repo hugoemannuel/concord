@@ -33,6 +33,17 @@ function purgeSentence(e: AuditEntry): string {
   return `{a} apagou ${countLabel(n)} ${n === 1 ? 'própria' : 'próprias'}`
 }
 
+/** Fechar e fixar só existem em tópico: a frase diz o que a moderação fez nele. */
+function channelUpdateSentence(e: AuditEntry): string {
+  if (changeOf(e, 'locked')) {
+    return turnedOn(e, 'locked') ? '{a} fechou o tópico {t}' : '{a} reabriu o tópico {t}'
+  }
+  if (changeOf(e, 'pinned')) {
+    return turnedOn(e, 'pinned') ? '{a} fixou o tópico {t}' : '{a} desafixou o tópico {t}'
+  }
+  return '{a} editou o canal {t}'
+}
+
 const ACTIONS: Record<AuditAction, ActionInfo> = {
   'server.update': {
     label: 'Servidor atualizado',
@@ -63,8 +74,13 @@ const ACTIONS: Record<AuditAction, ActionInfo> = {
   },
   'guest.remove': { label: 'Visitante expulso', tone: 'delete', sentence: '{a} expulsou o visitante {t} de {c}' },
   'channel.create': { label: 'Canal criado', tone: 'create', sentence: '{a} criou o canal {t}' },
-  'channel.update': { label: 'Canal editado', tone: 'update', sentence: '{a} editou o canal {t}' },
-  'channel.delete': { label: 'Canal apagado', tone: 'delete', sentence: '{a} apagou o canal {t}' },
+  'channel.update': { label: 'Canal editado', tone: 'update', sentence: channelUpdateSentence },
+  'channel.delete': {
+    label: 'Canal apagado',
+    tone: 'delete',
+    sentence: (e) =>
+      changeOf(e, 'type')?.before === 'topic' ? '{a} apagou o tópico {t}' : '{a} apagou o canal {t}'
+  },
   'channel.reorder': {
     label: 'Canais reordenados',
     tone: 'update',

@@ -92,6 +92,7 @@ function TextChannelItem({
 }): React.JSX.Element {
   // Com um tópico aberto, o destaque é a linha dele.
   const { channelId, topicId } = useParams<{ channelId: string; topicId: string }>()
+  // A seção é a mesma: subir e descer andam pelo grupo inteiro (ver renderChannel).
   const menu = useChannelMenuProps(list, ch, 'text')
   return (
     <TextChannelRow

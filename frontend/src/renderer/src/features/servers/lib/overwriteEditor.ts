@@ -1,3 +1,4 @@
+import { channelLabel } from './channelSidebar'
 import type { ServerMember } from '../api/servers'
 import { serverDisplayName } from './serverNames'
 import { findOverwrite, privateOverwrite, withTriState, type OverwriteRow, type OverwriteTargetRef } from './channelPermissions'
@@ -96,7 +97,7 @@ export function channelPermissionsCopy(channel: { type: string; name: string }):
   const voice = channel.type === 'voice'
   return {
     kind: voice ? 'voice' : 'text',
-    title: `Permissões de ${voice ? '' : '#'}${channel.name}`,
+    title: `Permissões de ${channelLabel(channel)}`,
     privateHint: `Só os cargos e membros que você liberar abaixo conseguem ver ${voice ? 'e entrar n' : ''}este canal.`
   }
 }

@@ -2,6 +2,7 @@ import ChatPane from '../../chat/components/ChatPane'
 import VoiceChannelView from '../../call/components/VoiceChannelView'
 import { useServerMentionable } from '../hooks/useServerMentionable'
 import { MessageListSkeleton } from '../../../shared/ui/skeleton/layouts'
+import ForumView from '../../forum/components/ForumView'
 import type { ChatPermissions } from '../../chat/lib/chatPermissions'
 import type { Channel } from '../api/channels'
 import type { Server } from '../api/servers'
@@ -35,7 +36,7 @@ function ServerWelcome({ name }: { name: string }): React.JSX.Element {
   )
 }
 
-/** O meio da tela do servidor: a chamada (canal de voz), o chat (texto) ou as boas-vindas. */
+/** O meio da tela do servidor: a chamada (canal de voz), os posts (fórum), o chat (texto) ou as boas-vindas. */
 function ServerChannelContent({
   server,
   channelId,
@@ -47,6 +48,7 @@ function ServerChannelContent({
   const mentionable = useServerMentionable()
   if (!channelId) return <ServerWelcome name={server.name} />
   if (resolving) return <MessageListSkeleton />
+  if (channel?.type === 'forum') return <ForumView key={channelId} channel={channel} />
   if (channel?.type === 'voice') return <VoiceChannelView channelId={channelId} />
   return (
     <ChatPane

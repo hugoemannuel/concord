@@ -1,15 +1,21 @@
 import { useServerStore } from '../store/serverStore'
 import Button from '../../../shared/ui/Button'
-import { UserPlusIcon, VolumeIcon, PinIcon } from '../../../shared/ui/icons'
+import { ForumIcon, UserPlusIcon, VolumeIcon, PinIcon } from '../../../shared/ui/icons'
 import PinnedMessagesPopover from '../../chat/components/PinnedMessagesPopover'
 import PluginHeaderButtons from '../../plugins/components/PluginHeaderButtons'
 import MessageSearchBar from '../../chat/components/MessageSearchBar'
-import type { Channel } from '../api/channels'
+import type { Channel, ChannelType } from '../api/channels'
 import ChannelDisappearingMark from '../../disappearing/components/ChannelDisappearingMark'
 import type { DisappearingSeconds } from '../../disappearing/lib/disappearing'
 import type { Server } from '../api/servers'
 
-/** Ícone (# ou alto-falante) e nome do canal aberto; sem canal, o do servidor. */
+function ChannelMark({ type }: { type: ChannelType | undefined }): React.JSX.Element {
+  if (type === 'voice') return <VolumeIcon className="text-muted" />
+  if (type === 'forum') return <ForumIcon className="shrink-0 text-muted" />
+  return <span className="text-muted text-ds-lg font-bold">#</span>
+}
+
+/** Ícone (#, alto-falante ou balões) e nome do canal aberto; sem canal, o do servidor. */
 export function ChannelTitle({
   channel,
   fallback
@@ -20,11 +26,7 @@ export function ChannelTitle({
   const name = channel?.name ?? fallback
   return (
     <div className="flex min-w-0 items-center gap-2 text-secondary">
-      {channel?.type === 'voice' ? (
-        <VolumeIcon className="h-5 w-5 text-muted" />
-      ) : (
-        <span className="text-muted text-ds-lg font-bold">#</span>
-      )}
+      <ChannelMark type={channel?.type} />
       <span title={name} className="truncate text-ds-md font-semibold text-strong">
         {name}
       </span>
@@ -37,7 +39,8 @@ export function ChannelTitle({
 
 interface ChannelActionsProps {
   channelId: string | undefined
-  isVoice: boolean
+  /** O canal é um chat (voz tem o dele na chamada; fórum é uma lista de posts). */
+  hasChat: boolean
   pinsOpen: boolean
   onTogglePins: () => void
   onClosePins: () => void
@@ -50,7 +53,7 @@ interface ChannelActionsProps {
 /** Ações do canal na barra de cima: mensagens fixadas e "Convidar". */
 export function ChannelActions({
   channelId,
-  isVoice,
+  hasChat,
   pinsOpen,
   onTogglePins,
   onClosePins,
@@ -58,7 +61,7 @@ export function ChannelActions({
   onInvite,
   canModerate
 }: ChannelActionsProps): React.JSX.Element {
-  const showPins = !isVoice && Boolean(channelId)
+  const showPins = hasChat && Boolean(channelId)
   return (
     <>
       <div className="flex shrink-0 items-center gap-2">
