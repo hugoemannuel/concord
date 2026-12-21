@@ -92,6 +92,54 @@ func (r *Repository) RemoveReaction(ctx context.Context, messageID string, userI
 	return tag.RowsAffected() > 0, nil
 }
 
+// attachReactions preenche as reações das mensagens (lista vazia em quem não tem).
+func (r *Repository) attachReactions(ctx context.Context, messages []Message) error {
+	if len(messages) == 0 {
+		return nil
+	}
+	rows, err := r.reactionRows(ctx, messageIDs(messages))
+	if err != nil {
+		return err
+	}
+	fillReactions(messages, GroupReactions(rows))
+	return nil
+}
+
+func (r *Repository) reactionRows(ctx context.Context, ids []string) ([]ReactionRow, error) {
+	rows, err := r.db.Query(ctx, `
+		SELECT message_id, user_id, emoji
+		FROM message_reactions
+		WHERE message_id = ANY($1::uuid[])
+		ORDER BY created_at ASC
+	`, ids)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (ReactionRow, error) {
+		var out ReactionRow
+		err := row.Scan(&out.MessageID, &out.UserID, &out.Emoji)
+		return out, err
+	})
+}
+
+func messageIDs(messages []Message) []string {
+	ids := make([]string, len(messages))
+	for i, m := range messages {
+		ids[i] = m.ID
+	}
+	return ids
+}
+
+func fillReactions(messages []Message, grouped map[string][]ReactionSummary) {
+	for i := range messages {
+		if summaries, ok := grouped[messages[i].ID]; ok {
+			messages[i].Reactions = summaries
+		} else if messages[i].Reactions == nil {
+			messages[i].Reactions = []ReactionSummary{}
+		}
+	}
+}
+
 func GroupReactions(rows []ReactionRow) map[string][]ReactionSummary {
 	byMessage := make(map[string][]ReactionSummary)
 	indexByMessageEmoji := make(map[string]map[string]int)
