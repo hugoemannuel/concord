@@ -66,4 +66,10 @@ describe('RenameTopicSheet', () => {
     expect(editTopic).toHaveBeenCalledWith('t1', { name: 'Domingo' })
     expect(useTopicsStore.getState().byId.t1.name).toBe('Domingo')
   })
+
+  it('num post, o nome é o título', async () => {
+    await render(<RenameTopicSheet topic={topicFixture()} isPost onClose={jest.fn()} />)
+    expect(screen.getByText('Renomear post')).toBeOnTheScreen()
+    expect(screen.getByLabelText('Título').props.value).toBe('Raid de sábado')
+  })
 })

@@ -15,6 +15,8 @@ import { useTopicsStore } from '../store/topicsStore'
 
 interface NameFormProps {
   title: string
+  /** Nome do campo: no post é o título. */
+  label?: string
   submitLabel: string
   initialName: string
   onSubmit: (name: string) => Promise<void>
@@ -23,7 +25,7 @@ interface NameFormProps {
 }
 
 /** Folha com o nome do tópico: criar e renomear. O erro do envio vira aviso e a folha continua aberta. */
-function TopicNameSheet({ title, submitLabel, initialName, onSubmit, onClose, children }: NameFormProps) {
+function TopicNameSheet({ title, label = 'Nome do tópico', submitLabel, initialName, onSubmit, onClose, children }: NameFormProps) {
   const [name, setName] = useState(initialName)
   const [saving, setSaving] = useState(false)
   const submit = async (): Promise<void> => {
@@ -31,13 +33,13 @@ function TopicNameSheet({ title, submitLabel, initialName, onSubmit, onClose, ch
     try {
       await onSubmit(name.trim())
     } catch (err) {
-      showToast(topicErrorMessage(err, 'Não foi possível salvar o tópico.'), 'error')
+      showToast(topicErrorMessage(err, 'Não foi possível salvar. Tente de novo.'), 'error')
       setSaving(false)
     }
   }
   return (
     <ModalSheet title={title} onClose={saving ? undefined : onClose}>
-      <Input label="Nome do tópico" placeholder="ex.: Raid de sábado" value={name} onChangeText={setName} maxLength={MAX_TOPIC_NAME} autoFocus />
+      <Input label={label} value={name} onChangeText={setName} maxLength={MAX_TOPIC_NAME} autoFocus />
       {children}
       <View style={styles.actions}>
         <Button title="Cancelar" variant="secondary" onPress={onClose} disabled={saving} />
@@ -72,12 +74,12 @@ export function CreateTopicSheet({ channelId, source, onClose }: { channelId: st
   )
 }
 
-export function RenameTopicSheet({ topic, onClose }: { topic: Topic; onClose: () => void }) {
+export function RenameTopicSheet({ topic, isPost = false, onClose }: { topic: Topic; isPost?: boolean; onClose: () => void }) {
   const rename = async (name: string): Promise<void> => {
     useTopicsStore.getState().put(await editTopic(topic.id, { name }))
     onClose()
   }
-  return <TopicNameSheet title="Renomear tópico" submitLabel="Salvar" initialName={topic.name} onSubmit={rename} onClose={onClose} />
+  return <TopicNameSheet title={isPost ? 'Renomear post' : 'Renomear tópico'} label={isPost ? 'Título' : undefined} submitLabel="Salvar" initialName={topic.name} onSubmit={rename} onClose={onClose} />
 }
 
 const styles = StyleSheet.create({

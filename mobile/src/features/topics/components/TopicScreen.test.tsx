@@ -66,7 +66,7 @@ describe('TopicScreen', () => {
     await openOptions()
     expect(screen.queryByRole('button', { name: 'Renomear tópico' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Apagar tópico' })).toBeNull()
-    await fireEvent.press(screen.getByRole('button', { name: 'Seguir o tópico' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Seguir tópico' }))
     await waitFor(() => expect(useTopicsStore.getState().byId.t1.joined).toBe(true))
   })
 
@@ -85,7 +85,7 @@ describe('TopicScreen', () => {
 
   it('fechado pela moderação: aviso no lugar do campo; quem modera continua escrevendo', async () => {
     await open({ locked: true, archived: true })
-    expect(screen.getByText('A moderação fechou este tópico. Só ela pode escrever aqui ou reabrir.')).toBeOnTheScreen()
+    expect(screen.getByText('Este tópico foi fechado pela moderação. Só ela pode escrever aqui.')).toBeOnTheScreen()
     expect(screen.queryByLabelText('Mensagem em Raid de sábado')).toBeNull()
     await act(async () => useMyRolesStore.setState({ userId: 'bia', byServer: { s1: ['mod'] } }))
     expect(screen.getByLabelText('Mensagem em Raid de sábado')).toBeOnTheScreen()

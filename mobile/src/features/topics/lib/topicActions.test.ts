@@ -11,18 +11,18 @@ const mod = { ...author, moderate: true }
 
 describe('topicActionItems', () => {
   it('quem só lê segue ou deixa de seguir', () => {
-    expect(labels(topic(), nobody, { isPost: false, closed: false })).toEqual(['Seguir o tópico'])
-    expect(labels(topic({ joined: true }), nobody, { isPost: true, closed: false })).toEqual(['Deixar de seguir o post'])
+    expect(labels(topic(), nobody, { isPost: false, closed: false })).toEqual(['Seguir tópico'])
+    expect(labels(topic({ joined: true }), nobody, { isPost: true, closed: false })).toEqual(['Sair do post'])
   })
 
   it('quem criou renomeia e fecha; quem modera também apaga', () => {
-    expect(labels(topic({ joined: true }), author, { isPost: false, closed: false })).toEqual(['Deixar de seguir o tópico', 'Renomear tópico', 'Fechar tópico'])
-    expect(labels(topic({ joined: true }), mod, { isPost: false, closed: true })).toEqual(['Deixar de seguir o tópico', 'Renomear tópico', 'Reabrir tópico', 'Apagar tópico'])
+    expect(labels(topic({ joined: true }), author, { isPost: false, closed: false })).toEqual(['Sair do tópico', 'Renomear tópico', 'Fechar tópico'])
+    expect(labels(topic({ joined: true }), mod, { isPost: false, closed: true })).toEqual(['Sair do tópico', 'Renomear tópico', 'Reabrir tópico', 'Apagar tópico'])
   })
 
   it('no post, quem modera fixa no topo do fórum', () => {
-    expect(labels(topic(), mod, { isPost: true, closed: false })).toContain('Fixar no topo do fórum')
-    expect(labels(topic({ pinned: true }), mod, { isPost: true, closed: false })).toContain('Tirar do topo do fórum')
+    expect(labels(topic(), mod, { isPost: true, closed: false })).toContain('Fixar no topo')
+    expect(labels(topic({ pinned: true }), mod, { isPost: true, closed: false })).toContain('Desafixar do topo')
   })
 })
 

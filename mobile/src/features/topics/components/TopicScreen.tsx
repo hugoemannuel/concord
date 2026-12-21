@@ -36,7 +36,7 @@ export function TopicScreen({ topicId, name = '', serverId: serverIdHint, onOpen
         topic={{
           subtitle,
           readOnly: lockedOut,
-          notice: closed || lockedOut ? <TopicNotice lockedOut={lockedOut} /> : null,
+          notice: closed || lockedOut ? <TopicNotice lockedOut={lockedOut} isPost={isPost} /> : null,
           options: (close) => (
             <TopicOptions
               items={items}
@@ -48,10 +48,10 @@ export function TopicScreen({ topicId, name = '', serverId: serverIdHint, onOpen
           )
         }}
       />
-      {dialog === 'rename' && topic ? <RenameTopicSheet topic={topic} onClose={closeDialog} /> : null}
+      {dialog === 'rename' && topic ? <RenameTopicSheet topic={topic} isPost={isPost} onClose={closeDialog} /> : null}
       {dialog === 'delete' ? (
         <ConfirmSheet title={isPost ? 'Apagar post' : 'Apagar tópico'} confirmLabel="Apagar" onConfirm={confirmDelete} onClose={closeDialog}>
-          Todas as mensagens de {topic?.name ?? name} serão apagadas. Isso não pode ser desfeito.
+          {topic?.name ?? name} e todas as mensagens dele serão apagados. Esta ação não pode ser desfeita.
         </ConfirmSheet>
       ) : null}
     </>

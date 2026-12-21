@@ -15,10 +15,10 @@ type MaybeItem = TopicActionItem | false
 export function topicActionItems(topic: Topic, can: TopicAbilities, { isPost, closed }: { isPost: boolean; closed: boolean }): TopicActionItem[] {
   const what = isPost ? 'post' : 'tópico'
   const items: MaybeItem[] = [
-    topic.joined ? { action: 'leave', label: `Deixar de seguir o ${what}` } : { action: 'follow', label: `Seguir o ${what}` },
+    topic.joined ? { action: 'leave', label: `Sair do ${what}` } : { action: 'follow', label: `Seguir ${what}` },
     can.edit && { action: 'rename', label: `Renomear ${what}` },
     can.edit && (closed ? { action: 'reopen', label: `Reabrir ${what}` } : { action: 'close', label: `Fechar ${what}` }),
-    isPost && can.moderate && (topic.pinned ? { action: 'unpin', label: 'Tirar do topo do fórum' } : { action: 'pin', label: 'Fixar no topo do fórum' }),
+    isPost && can.moderate && (topic.pinned ? { action: 'unpin', label: 'Desafixar do topo' } : { action: 'pin', label: 'Fixar no topo' }),
     can.moderate && { action: 'delete', label: `Apagar ${what}`, danger: true }
   ]
   return items.filter((item): item is TopicActionItem => item !== false)
