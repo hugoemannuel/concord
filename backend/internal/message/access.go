@@ -81,30 +81,45 @@ func (a *ServiceRoomAccess) WriteParticipants(ctx context.Context, room Room, us
 		return nil, err
 	}
 	if conv.IsGroup() {
-		ids, err := a.conversations.ParticipantIDs(ctx, room.ConversationID)
-		if err != nil {
-			return nil, ErrNoRoomAccess
-		}
-		return ids, nil
+		return a.groupParticipants(ctx, room.ConversationID)
 	}
+	return a.directParticipants(ctx, userID, otherParticipant(conv, userID))
+}
 
-	otherUserID := conv.UserAID
-	if otherUserID == userID {
-		otherUserID = conv.UserBID
+func (a *ServiceRoomAccess) groupParticipants(ctx context.Context, conversationID string) ([]string, error) {
+	ids, err := a.conversations.ParticipantIDs(ctx, conversationID)
+	if err != nil {
+		return nil, ErrNoRoomAccess
 	}
+	return ids, nil
+}
+
+// otherParticipant: a outra pessoa da DM 1:1.
+func otherParticipant(conv *conversation.Conversation, userID string) string {
+	if conv.UserAID == userID {
+		return conv.UserBID
+	}
+	return conv.UserAID
+}
+
+// directParticipants: DM 1:1 sem bloqueio; amigos ou quem divide um servidor (se o
+// outro aceita DM de membros de servidores).
+func (a *ServiceRoomAccess) directParticipants(ctx context.Context, userID, otherUserID string) ([]string, error) {
 	// DM com bot: ele avisa, ninguém responde.
 	if bot.IsBot(otherUserID) {
 		return nil, ErrBotConversation
 	}
-	// DM 1:1: sem bloqueio; amigos ou quem divide um servidor (se o outro
-	// aceita DM de membros de servidores).
 	if err := a.friends.CanDirectMessage(ctx, userID, otherUserID); err != nil {
-		if errors.Is(err, friendship.ErrBlocked) {
-			return nil, ErrBlocked
-		}
-		return nil, ErrCannotMessage
+		return nil, directMessageError(err)
 	}
 	return []string{userID, otherUserID}, nil
+}
+
+func directMessageError(err error) error {
+	if errors.Is(err, friendship.ErrBlocked) {
+		return ErrBlocked
+	}
+	return ErrCannotMessage
 }
 
 // channelAccess: o membro tem want no canal. Canal que não existe ou que a

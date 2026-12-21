@@ -56,6 +56,21 @@ export async function advance(input: FlowInput, deps: AdvanceDeps): Promise<Adva
   return 'end'
 }
 
+export interface AdvanceMoves {
+  goTo: (index: number) => void
+  end: () => void
+  /** As boas-vindas mudaram: relê e recomeça. */
+  reread: () => void
+}
+
+/** Leva a tela para onde o passo mandou. */
+export function applyAdvance(result: Advance, moves: AdvanceMoves): void {
+  if (typeof result === 'object') return moves.goTo(result.to)
+  if (result === 'stay') return
+  moves.end()
+  if (result === 'stale') moves.reread()
+}
+
 /** Dá para voltar? Regra aceita não volta à tela, e nos canais a pessoa já terminou. */
 export function canGoBack(steps: WelcomeStep[], index: number, mode: WelcomeMode): boolean {
   if (index === 0 || steps[index]?.kind === 'channels') return false

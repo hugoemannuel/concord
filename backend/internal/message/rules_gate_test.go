@@ -8,6 +8,9 @@ import (
 	"strings"
 	"testing"
 
+	"gin-quickstart/backend/internal/bot"
+	"gin-quickstart/backend/internal/conversation"
+	"gin-quickstart/backend/internal/friendship"
 	"gin-quickstart/backend/internal/permission"
 
 	"github.com/gin-gonic/gin"
@@ -55,6 +58,31 @@ func TestQuemNaoAceitouAsRegrasNaoAgeNoCanal(t *testing.T) {
 				t.Errorf("avisados = %v, quer só a ana", refused)
 			}
 		})
+	}
+}
+
+func TestOutroParticipanteEErroDaDM(t *testing.T) {
+	conv := &conversation.Conversation{UserAID: "ana", UserBID: "bia"}
+	if otherParticipant(conv, "ana") != "bia" || otherParticipant(conv, "bia") != "ana" {
+		t.Error("otherParticipant devolve a outra pessoa")
+	}
+	if directMessageError(friendship.ErrBlocked) != ErrBlocked || directMessageError(errors.New("x")) != ErrCannotMessage {
+		t.Error("bloqueio tem erro próprio; o resto é não poder mandar DM")
+	}
+	if _, err := (&ServiceRoomAccess{}).directParticipants(context.Background(), "ana", bot.SalinhaBotID); err != ErrBotConversation {
+		t.Errorf("DM com bot = %v", err)
+	}
+}
+
+// Digitar e anexar passam pela mesma recusa.
+func TestWriteParticipantsNoCanal(t *testing.T) {
+	var refused []string
+	access := &ServiceRoomAccess{perms: gatedPerms(&refused)}
+	if err := access.CanWrite(context.Background(), Room{ChannelID: "geral"}, "ana"); !errors.Is(err, permission.ErrRulesPending) {
+		t.Errorf("sem o aceite: %v", err)
+	}
+	if err := access.CanWrite(context.Background(), Room{ChannelID: "geral"}, "bia"); err != nil {
+		t.Errorf("com o aceite: %v", err)
 	}
 }
 

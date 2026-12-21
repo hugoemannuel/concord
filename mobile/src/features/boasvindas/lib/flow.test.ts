@@ -1,6 +1,6 @@
 import type { WelcomeQuestion, WelcomeView } from '../api/boasVindas'
 import { ApiError } from '../../../shared/api/client'
-import { advance, canGoBack, commitStep } from './flow'
+import { advance, applyAdvance, canGoBack, commitStep } from './flow'
 import { stepsFor, type WelcomeMode } from './steps'
 
 const q = (id: string): WelcomeQuestion => ({ id, text: id, multiple: false, required: false, options: [{ id: 'a', text: 'A' }] })
@@ -68,6 +68,18 @@ describe('advance', () => {
     expect(await run(1, 'entry', new Error(''))).toEqual({ result: 'stay', said: ['Não foi possível salvar. Tente de novo.'] })
     expect((await run(1, 'entry', new ApiError(409, 'x', 'rules_changed'))).result).toBe('stale')
   })
+})
+
+it('applyAdvance leva a tela ao passo, ao fim ou à releitura', () => {
+  const run = (result: Parameters<typeof applyAdvance>[0]): string[] => {
+    const did: string[] = []
+    applyAdvance(result, { goTo: (i) => did.push(`passo ${i}`), end: () => did.push('fim'), reread: () => did.push('relê') })
+    return did
+  }
+  expect(run({ to: 2 })).toEqual(['passo 2'])
+  expect(run('stay')).toEqual([])
+  expect(run('end')).toEqual(['fim'])
+  expect(run('stale')).toEqual(['fim', 'relê'])
 })
 
 it('canGoBack: não volta às regras aceitas nem sai dos canais', () => {

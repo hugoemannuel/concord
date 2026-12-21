@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { showToast } from '../../../shared/store/toastStore'
 import { acceptRules, sendAnswers, type WelcomeAnswers, type WelcomeQuestion, type WelcomeView } from '../api/boasVindas'
-import { advance, canGoBack } from '../lib/flow'
+import { advance, applyAdvance, canGoBack } from '../lib/flow'
 import { finishesHere, startIndex, stepButton, stepsFor, toggleAnswer, type StepButton, type WelcomeMode, type WelcomeStep } from '../lib/steps'
 import { useBoasVindasStore } from '../store/boasVindasStore'
 
@@ -47,10 +47,11 @@ export function useWelcomeFlow(serverId: string, view: WelcomeView, mode: Welcom
     setBusy(true)
     const result = await advance({ steps, index, mode, view, answers }, deps)
     setBusy(false)
-    if (typeof result === 'object') return setIndex(result.to)
-    if (result === 'stay') return
-    onEnd()
-    if (result === 'stale') void useBoasVindasStore.getState().configChanged(serverId).catch(() => {})
+    applyAdvance(result, {
+      goTo: setIndex,
+      end: onEnd,
+      reread: () => void useBoasVindasStore.getState().configChanged(serverId).catch(() => {})
+    })
   }
 
   return {
