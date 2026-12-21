@@ -2,7 +2,7 @@ import { request } from '../../../shared/api/client'
 import type { RawCallActivity } from '../../activity/lib/activityState'
 import type { NameStyle } from '../../profile/lib/nameStyle'
 
-export type CallType = 'dm' | 'channel'
+export type CallType = 'dm' | 'channel' | 'group'
 export type CallStatus = 'ringing' | 'active' | 'ended'
 
 export interface CallInfo {
@@ -99,7 +99,7 @@ export function listActiveServerCalls(serverId: string): Promise<CallStateRespon
   )
 }
 
-/** Atende a DM que está tocando; resolve depois de o servidor registrar a entrada. */
+/** Atende a DM (ou entra na chamada do grupo); resolve depois de o servidor registrar a entrada. */
 export function acceptCall(callId: string): Promise<void> {
   return request<void>(`/calls/${callId}/accept`, { method: 'POST' })
 }

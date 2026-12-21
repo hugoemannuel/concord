@@ -1,6 +1,8 @@
-// Sons do perfil: quando alguém entra, sai ou abre live na call de canal em
-// que estou, toca o som que a pessoa escolheu no perfil; sem som (ou se não der
+// Sons do perfil: quando alguém entra, sai ou abre live na call de canal ou
+// de grupo em que estou, toca o som que a pessoa escolheu no perfil; sem som (ou se não der
 // para tocar), o som padrão do app.
+
+import { isRoomCall } from './callKind'
 
 /** O tipo de som do perfil (o backend chama de SoundKind). */
 export type ProfileSoundKind = 'entrance' | 'exit' | 'live'
@@ -88,7 +90,7 @@ export function profileSoundSrc(
 }
 
 /**
- * A outra pessoa (não eu) de um evento `type` da minha call de canal ativa, ou
+ * A outra pessoa (não eu) de um evento `type` da minha call ativa de canal ou grupo, ou
  * null quando o evento não pede som. DM tem os próprios sons no callStore.
  */
 export function otherUserOf(
@@ -97,7 +99,7 @@ export function otherUserOf(
   call: CallView,
   meId: string | undefined
 ): CallSoundUser | null {
-  if (event.type !== type || call.type !== 'channel' || call.status !== 'active') return null
+  if (event.type !== type || !isRoomCall(call.type) || call.status !== 'active') return null
   const p = event.payload as { call_id?: string; user?: CallSoundUser } | null
   const user = p?.user
   if (p?.call_id !== call.callId || !user?.id || !meId || user.id === meId) return null

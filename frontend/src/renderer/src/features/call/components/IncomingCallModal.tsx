@@ -3,12 +3,13 @@ import { useNavigate } from 'react-router-dom'
 import { useCallStore } from '../store/callStore'
 import { useFriendNicknames } from '../../personalNotes/hooks/useFriendNames'
 import { withServerNames } from '../../servers/lib/serverNames'
-import { useIncomingCallStore } from '../store/incomingCallStore'
+import { useIncomingCallStore, type IncomingCall } from '../store/incomingCallStore'
 import { playSound, stopSound } from '../lib/sounds'
 import { PhoneIcon, PhoneOffIcon } from '../../../shared/ui/icons'
 import Button from '../../../shared/ui/Button'
 // Avatar de quem está na chamada: o GIF segue a regra da call (ver CallAvatar).
 import Avatar from './CallAvatar'
+import GroupIcon from '../../friends/components/GroupIcon'
 import StyledName from '../../profile/components/StyledName'
 
 /** O toque repete enquanto a chamada toca (o som cabe no intervalo). */
@@ -39,48 +40,75 @@ function useEscapeToDecline(active: boolean, decline: () => void): void {
   }, [active, decline])
 }
 
-/** A DM que toca para mim, por cima da call em que eu estiver: atender troca de call. */
+interface CallerView {
+  picture: React.ReactNode
+  title: React.ReactNode
+  subtitle: string
+  hint: string
+  /** A conversa que abre ao atender. */
+  route: string
+}
+
+/** Quem aparece ligando: a pessoa da DM, ou o grupo com quem chamou. */
+function callerView(call: IncomingCall, nicknames: Record<string, string> | undefined): CallerView {
+  const { initiator, group } = call
+  // Quem é meu amigo aparece pelo apelido que dei (o @ embaixo diz quem é).
+  const [shown] = withServerNames([initiator], nicknames)
+  if (group && call.conversationId) {
+    return {
+      picture: <GroupIcon id={call.conversationId} iconUrl={group.iconUrl} size={80} />,
+      title: group.name,
+      subtitle: `${shown.display_name} está ligando`,
+      hint: 'Chamada em grupo…',
+      route: `/dm/c/${call.conversationId}`
+    }
+  }
+  return {
+    picture: (
+      <Avatar
+        userId={initiator.id}
+        name={shown.display_name}
+        avatarUrl={initiator.avatar_url}
+        decorationUrl={initiator.avatar_decoration_url}
+        size={80}
+        animate="always"
+      />
+    ),
+    title: (
+      <StyledName name={shown.display_name} userId={initiator.id} style={shown.name_style} />
+    ),
+    subtitle: `@${initiator.username}`,
+    hint: 'Chamada de voz…',
+    route: `/dm/${initiator.id}`
+  }
+}
+
+/** A DM ou o grupo que toca para mim, por cima da call em que eu estiver: atender troca de call. */
 function IncomingCallModal(): React.JSX.Element | null {
   const navigate = useNavigate()
-  const peer = useIncomingCallStore((s) => s.call?.initiator ?? null)
+  const call = useIncomingCallStore((s) => s.call)
   const acceptCall = useCallStore((s) => s.acceptCall)
   const declineCall = useCallStore((s) => s.declineCall)
-
   const nicknames = useFriendNicknames()
 
-  useRingtone(peer !== null)
-  useEscapeToDecline(peer !== null, declineCall)
+  useRingtone(call !== null)
+  useEscapeToDecline(call !== null, declineCall)
 
-  if (!peer) return null
-  // Quem é meu amigo aparece pelo apelido que dei (o @ embaixo diz quem é).
-  const [shown] = withServerNames([peer], nicknames)
+  if (!call) return null
+  const { picture, title, subtitle, hint, route } = callerView(call, nicknames)
 
   const handleAccept = (): void => {
-    void acceptCall().then(() => {
-      // Estilo Discord: ao aceitar, abre a view de chamada na conversa.
-      navigate(`/dm/${peer.id}`)
-    })
+    // Estilo Discord: ao aceitar, abre a view de chamada na conversa.
+    void acceptCall().then(() => navigate(route))
   }
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
       <div className="rounded-xl border border-subtle bg-modal shadow-2xl shadow-black/70 w-full max-w-sm p-8 text-center">
-        <Avatar
-          userId={peer.id}
-          name={shown.display_name}
-          avatarUrl={peer.avatar_url}
-          decorationUrl={peer.avatar_decoration_url}
-          size={80}
-          animate="always"
-          className="mx-auto mb-4"
-        />
-        <p className="text-ds-lg font-bold text-strong">
-          <StyledName name={shown.display_name} userId={peer.id} style={shown.name_style} />
-        </p>
-        <p className="mb-6 text-ds-xs text-muted">@{peer.username}</p>
-        <p className="mb-6 animate-pulse text-ds-sm font-semibold text-secondary">
-          Chamada de voz…
-        </p>
+        <div className="mb-4 flex justify-center">{picture}</div>
+        <p className="line-clamp-2 break-words text-ds-lg font-bold text-strong">{title}</p>
+        <p className="mb-6 truncate text-ds-xs text-muted">{subtitle}</p>
+        <p className="mb-6 animate-pulse text-ds-sm font-semibold text-secondary">{hint}</p>
         <div className="flex items-center justify-center gap-3">
           <Button variant="danger" onClick={declineCall} aria-label="Recusar chamada">
             <PhoneOffIcon className="h-5 w-5" />

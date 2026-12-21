@@ -1,13 +1,20 @@
 import { create } from 'zustand'
 import type { CallUserInfo } from './callStore'
 
-// A DM que está tocando para mim. Fica fora do callStore de propósito: ela toca
+// A DM ou o grupo que está tocando para mim. Fica fora do callStore de propósito: ela toca
 // por cima da call em que eu estiver (estilo Discord) e atender troca de call.
+
+export interface IncomingGroup {
+  name: string
+  iconUrl: string | null
+}
 
 export interface IncomingCall {
   callId: string
   conversationId: string | null
   initiator: CallUserInfo
+  /** O grupo que está ligando (ausente na DM). */
+  group?: IncomingGroup
 }
 
 interface IncomingCallState {

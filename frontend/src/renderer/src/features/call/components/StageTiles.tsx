@@ -10,7 +10,7 @@ import type { ScreenEntry } from '../lib/screenWatch'
 import ParticipantTile from './ParticipantTile'
 import { useGuestTagged } from '../../guests/hooks/useGuestTagged'
 
-type TileSize = 'md' | 'lg' | 'fill'
+type TileSize = 'md' | 'lg' | 'fill' | 'cell'
 
 /** Tile de outra pessoa na chamada: estado de voz, volume local e menu de contexto. */
 export function PersonTile({

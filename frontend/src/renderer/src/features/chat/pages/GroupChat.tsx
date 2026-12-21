@@ -6,7 +6,8 @@ import { useChatStore } from '../store/chatStore'
 import { useFriendStore } from '../../friends/store/friendStore'
 import { useFriendNicknames } from '../../personalNotes/hooks/useFriendNames'
 import { showToast } from '../../../shared/store/toastStore'
-import ChatPane from '../components/ChatPane'
+import GroupCallButtons from '../../call/components/GroupCallButtons'
+import GroupChatBody from '../components/GroupChatBody'
 import GroupChatPlaceholder from '../components/GroupChatPlaceholder'
 import GroupMembersAside from '../components/GroupMembersAside'
 import MembersToggleButton from '../components/MembersToggleButton'
@@ -135,6 +136,7 @@ function GroupChat(): React.JSX.Element {
           className="min-w-0 max-w-xs flex-1 rounded-md border border-transparent bg-transparent px-1.5 py-1 text-ds-md font-semibold text-strong outline-none placeholder:text-strong hover:border-black/40 focus:border-brand focus:bg-floating"
         />
         <div className="ml-auto flex shrink-0 items-center gap-1 text-muted sm:gap-3">
+          <GroupCallButtons conversationId={conv.id} />
           <IconButton icon={UserPlusIcon} label="Adicionar amigos ao grupo" onClick={() => setAdding(true)} disabled={conv.members.length >= MAX_GROUP_MEMBERS} className="md:size-auto" />
           <DisappearingButton conversationId={conv.id} />
           <MembersToggleButton shown={showMembers} onToggle={() => setShowMembers((v) => !v)} />
@@ -165,14 +167,11 @@ function GroupChat(): React.JSX.Element {
 
       <div className="relative flex min-h-0 flex-1">
         <div className="flex min-w-0 flex-1 flex-col">
-          <ChatPane
-            room={`conversation:${conv.id}`}
-            placeholder={`Conversar em ${title}`}
-            mentionable={others.map((m) => ({
-              username: m.username,
-              display_name: m.display_name,
-              nickname: nicknames?.[m.id]
-            }))}
+          <GroupChatBody
+            conversationId={conv.id}
+            title={title}
+            others={others}
+            nicknames={nicknames}
           />
         </div>
         {searchOpen && <SearchResultsPanel scope={{ kind: 'conversation', id: conv.id }} />}

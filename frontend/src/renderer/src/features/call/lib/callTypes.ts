@@ -1,7 +1,7 @@
 import type { NameStyle } from '../../profile/lib/nameStyle'
 
 export type CallStatus = 'idle' | 'outgoing' | 'active'
-export type CallKind = 'dm' | 'channel'
+export type CallKind = 'dm' | 'channel' | 'group'
 
 export interface CallUserInfo {
   id: string

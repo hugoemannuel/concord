@@ -1,4 +1,5 @@
-import { useCallStore, type CallUserInfo } from '../store/callStore'
+import type { ReactNode } from 'react'
+import { useCallStore } from '../store/callStore'
 import {
   CameraIcon,
   CameraOffIcon,
@@ -9,11 +10,6 @@ import {
   MicOffIcon,
   PhoneOffIcon
 } from '../../../shared/ui/icons'
-import { useDirectCallNicknames } from '../../servers/hooks/useServerNames'
-import { withServerNames } from '../../servers/lib/serverNames'
-// Avatar de quem está na chamada: o GIF segue a regra da call (ver CallAvatar).
-import Avatar from './CallAvatar'
-import StyledName from '../../profile/components/StyledName'
 
 /** Microfone, câmera, áudio, encerrar e expandir. */
 function BarControls(): React.JSX.Element {
@@ -96,36 +92,23 @@ function BarControls(): React.JSX.Element {
 }
 
 /** Barrinha estilo Discord: chamada direta minimizada, com o chat visível abaixo. */
-export default function DmCallBar({
-  peer,
-  speaking,
+export default function CallBarFrame({
+  lead,
+  title,
   statusLabel
 }: {
-  peer: CallUserInfo
-  speaking: boolean
+  /** A foto da pessoa ou o ícone do grupo. */
+  lead: ReactNode
+  title: ReactNode
   /** Duração da chamada ou "Chamando...". */
   statusLabel: string
 }): React.JSX.Element {
-  const [shown] = withServerNames([peer], useDirectCallNicknames())
   return (
     <div className="flex h-14 shrink-0 items-center justify-between border-b border-subtle bg-primary px-4">
       <div className="flex min-w-0 items-center gap-2.5">
-        <Avatar
-          userId={peer.id}
-          name={shown.display_name}
-          avatarUrl={peer.avatar_url}
-          decorationUrl={peer.avatar_decoration_url}
-          size={32}
-          animate="always"
-          speaking={speaking}
-          className={`rounded-full transition-shadow ${
-            speaking ? 'ring-2 ring-success' : ''
-          }`}
-        />
+        {lead}
         <div className="min-w-0 leading-tight">
-          <p className="truncate text-sm font-bold text-strong">
-            <StyledName name={shown.display_name} userId={peer.id} style={shown.name_style} />
-          </p>
+          <p className="truncate text-sm font-bold text-strong">{title}</p>
           <p className="text-[11px] text-gray-400">{statusLabel}</p>
         </div>
       </div>

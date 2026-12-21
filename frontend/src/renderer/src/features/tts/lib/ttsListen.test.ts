@@ -73,6 +73,10 @@ describe('ttsMessageToSpeak', () => {
     // Em call de canal, TTS de DM não fala.
     expect(ttsMessageToSpeak(dmEvent, channelCall)).toBeNull()
   })
+  it('grupo: na call daquele grupo', () => {
+    const call = { status: 'active', type: 'group', serverId: null, channelId: null, conversationId: 'dm1' }
+    expect(ttsMessageToSpeak(dmEvent, { ...channelCall, call })?.id).toBe('m2')
+  })
   it('TTS de canal não fala na call de DM', () => {
     const dmCall: TTSListenContext = {
       ...channelCall,

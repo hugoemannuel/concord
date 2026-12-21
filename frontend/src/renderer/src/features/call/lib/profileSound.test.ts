@@ -82,8 +82,9 @@ describe('otherUserOf', () => {
     me?: string
   ): CallSoundUser | null => otherUserOf(event, 'call:joined', call, me)
 
-  it('alguém entrando na minha call de canal ativa', () => {
+  it('alguém entrando na minha call ativa, de canal ou de grupo', () => {
     expect(of(joined({ id: 'ana' }), inCall, 'eu')).toEqual({ id: 'ana' })
+    expect(of(joined({ id: 'ana' }), { ...inCall, type: 'group' }, 'eu')).toEqual({ id: 'ana' })
   })
 
   it('ignora outros eventos, outra call, DM, call não ativa e eu mesmo', () => {

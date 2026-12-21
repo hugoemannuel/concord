@@ -14,6 +14,9 @@ vi.mock('../../profile/components/StyledName', () => ({
 }))
 vi.mock('../../activity/components/ActivityLine', () => ({ CompactActivityLine: () => <i>jogo</i> }))
 vi.mock('../../../shared/ui/Avatar', () => ({ default: () => <u data-avatar /> }))
+vi.mock('../../call/components/ConversationCallBadge', () => ({
+  default: ({ conversationId }: { conversationId: string }) => <u data-call={conversationId} />
+}))
 vi.mock('./GroupIcon', () => ({ default: () => <u data-group-icon /> }))
 vi.mock('../../profile/components/Nameplate', () => ({
   default: ({ url }: { url: string | null }) => (url ? <i data-nameplate={url} /> : null)
