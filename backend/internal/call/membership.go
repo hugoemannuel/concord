@@ -18,24 +18,23 @@ func (s *Service) Leave(ctx context.Context, callID string, userID string) error
 	if !removed {
 		return nil
 	}
+	s.persistLeave(ctx, callID, userID)
+	if userInfo, err := s.lookupUser(ctx, userID); err == nil {
+		s.publisher.BroadcastToCall(callID, marshalEvent("call:left", StateEvent{CallID: callID, User: userInfo}))
+	}
+	if remaining == 0 {
+		return s.endIfEmpty(ctx, callID)
+	}
+	return nil
+}
 
+func (s *Service) persistLeave(ctx context.Context, callID, userID string) {
+	if s.repository == nil {
+		return
+	}
 	if err := s.repository.MarkParticipantLeft(ctx, callID, userID); err != nil {
 		log.Printf("[call] persist leave %s failed: %v", userID, err)
 	}
-
-	userInfo, err := s.userInfo(ctx, userID)
-	if err == nil {
-		s.publisher.BroadcastToCall(callID, marshalEvent("call:left", StateEvent{
-			CallID: callID,
-			User:   userInfo,
-		}))
-	}
-
-	if remaining == 0 {
-		return s.End(ctx, callID)
-	}
-
-	return nil
 }
 
 // detachParticipant tira o usuário da chamada em memória (participantes,
@@ -176,11 +175,11 @@ func doorLocked(ac *activeCall, e entry, now time.Time) error {
 // finishJoin grava a entrada e avisa a chamada e o servidor (sem s.mu: vai ao banco).
 func (s *Service) finishJoin(ctx context.Context, st *seat) {
 	callID, userID := st.call.ID, st.entry.userID
-	if st.activated {
-		s.markCallActive(callID)
-	}
 	if st.saved != nil {
 		<-st.saved
+	}
+	if st.activated {
+		s.markCallActive(callID)
 	}
 	if err := s.addParticipant(ctx, &CallParticipant{CallID: callID, UserID: userID, Role: RoleMember}); err != nil {
 		log.Printf("[call] persist participant %s failed: %v", userID, err)
