@@ -137,6 +137,7 @@ O que fica mais fácil, o que fica mais difícil, o que precisa ser feito depois
 - [0108. Presentes de Natal sorteados e contados no servidor, com badge e bônus de XP](0108-presentes-de-natal-sorteados-e-contados-no-servidor.md)
 - [0109. Reset de senha pelo painel do time, com senha provisória fixa](0109-reset-de-senha-pelo-painel-com-senha-provisoria-fixa.md)
 - [0110. Fazer o apertar para falar no áudio, com a tecla vinda da janela e do hook](0110-apertar-para-falar-no-audio.md)
+- [0111. Limite de pessoas no canal de voz e canal 18+ por declaração](0111-limite-na-voz-e-canal-18.md)
 - [0112. Guardar o estilo da cor e o ícone no próprio cargo, com a cor antiga como primeira cor](0112-cor-em-degrade-e-icone-do-cargo.md)
 - [0113. Guardar a super reação na própria linha da reação e animar só pelo evento ao vivo](0113-super-reacoes.md)
 - [0114. Link próprio e convites com validade num domínio próprio, com o nome buscado sem hífen](0114-link-proprio-e-convites-com-validade.md)
