@@ -36,6 +36,7 @@ func (h *Hub) publishTopicMessage(event message.CreateEvent) {
 		event: wsevent.Marshal("topic:message", map[string]any{
 			"channel_id": event.ChannelID, "server_id": event.ServerID,
 			"message": event.Message, "topic": event.Topic.View,
+			"age_restricted": event.AgeRestricted,
 		}),
 	})
 }

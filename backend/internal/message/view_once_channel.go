@@ -67,8 +67,9 @@ func acceptsViewOnce(ch *channel.Channel) bool {
 // continua pedindo a confirmação (RoomAccess).
 func channelReaders(snap *permission.Snapshot, channelID string) []string {
 	var ids []string
+	room := snap.Room(channelID) // num tópico, quem lê é quem vê o canal pai
 	for userID := range snap.MemberRoles {
-		if permission.Has(snap.Listed(channelID, userID), permission.ViewChannel|permission.ReadHistory) {
+		if permission.Has(snap.Listed(room, userID), permission.ViewChannel|permission.ReadHistory) {
 			ids = append(ids, userID)
 		}
 	}

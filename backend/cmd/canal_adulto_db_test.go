@@ -454,3 +454,134 @@ func TestCanal18EADataDeNascimento(t *testing.T) {
 		}
 	}
 }
+
+// refused confere que quem não confirmou é recusado em todas as rotas do prefixo,
+// sem ver o segredo. ids troca os parâmetros da rota.
+func (w *adultApp) refused(who, prefix string, ids *strings.Replacer, atLeast int) {
+	w.t.Helper()
+	n := 0
+	for _, r := range w.router.Routes() {
+		if !strings.HasPrefix(r.Path, "/api"+prefix) {
+			continue
+		}
+		n++
+		got := w.call(who, r.Method, ids.Replace(strings.TrimPrefix(r.Path, "/api")), map[string]any{
+			"name": "novo nome", "title": "oi", "content": "oi", "emoji": "👍", "text": "oi", "suppressed": true,
+			"question": "?", "options": []string{"a", "b"}, "option_ids": []string{uuid.NewString()}, "closed": true,
+		})
+		if got.status < 400 || got.status >= 500 || strings.Contains(got.body, adultSecret) {
+			w.t.Errorf("%s: %s %s = %d %s", who, r.Method, r.Path, got.status, got.body)
+		}
+	}
+	if n < atLeast {
+		w.t.Fatalf("só %d rotas em %s: o prefixo mudou?", n, prefix)
+	}
+}
+
+// Tópico de canal 18+ e post de fórum 18+ são canais filhos: quem não confirmou a
+// idade não vê a lista, o título, a prévia nem a conversa, por nenhum caminho.
+func TestCanal18ValeParaTopicoEForum(t *testing.T) {
+	w := newAdultApp(t)
+	for _, who := range []string{"dono", "bia"} {
+		w.must(who, http.MethodPut, "/users/me/age-gate", nil, http.StatusOK)
+	}
+	common, adult, forum := w.channel("comum", "text", false), w.channel("adulto", "text", true), w.channel("forum-adulto", "forum", true)
+
+	origin := w.must("dono", http.MethodPost, "/channels/"+adult+"/messages", map[string]any{"content": "origem"}, http.StatusCreated).field("id")
+	topic := w.must("dono", http.MethodPost, "/channels/"+adult+"/topics", map[string]any{"name": "titulo " + adultSecret, "source_message_id": origin}, http.StatusCreated).field("id")
+	inTopic := w.must("dono", http.MethodPost, "/channels/"+topic+"/messages", map[string]any{"content": adultSecret}, http.StatusCreated).field("id")
+	posted := w.must("dono", http.MethodPost, "/forums/"+forum+"/posts", map[string]any{"title": "post " + adultSecret, "content": adultSecret}, http.StatusCreated)
+	var created struct {
+		Post struct{ ID string }
+		ID   string
+	}
+	_ = json.Unmarshal([]byte(posted.body), &created)
+	post := created.ID + created.Post.ID
+	if topic == "" || post == "" {
+		t.Fatalf("tópico %q, post %q: %s", topic, post, posted.body)
+	}
+
+	t.Run("o fórum fica na lista, com a marca", func(t *testing.T) {
+		list := w.must("ana", http.MethodGet, "/servers/"+w.server+"/channels?include=forum", nil, http.StatusOK)
+		if !strings.Contains(list.body, forum) || strings.Contains(list.body, adultSecret) {
+			t.Fatalf("lista: %s", list.body)
+		}
+	})
+
+	t.Run("todas as rotas", func(t *testing.T) {
+		w.refused("ana", "/forums/:channelId", strings.NewReplacer(":channelId", forum), 5)
+		for _, id := range []string{topic, post} {
+			w.refused("ana", "/topics/:id", strings.NewReplacer(":id", id), 6)
+			w.refused("ana", "/channels/:channelId", strings.NewReplacer(":channelId", id, ":messageId", inTopic), 15)
+		}
+		w.refused("ana", "/channels/:channelId/topics", strings.NewReplacer(":channelId", adult), 2)
+	})
+
+	t.Run("o erro diz que falta confirmar", func(t *testing.T) {
+		for _, path := range []string{"/channels/" + adult + "/topics", "/topics/" + topic, "/channels/" + topic + "/messages", "/forums/" + forum + "/posts", "/topics/" + post} {
+			if got := w.must("ana", http.MethodGet, path, nil, http.StatusForbidden); got.field("code") != "age_restricted" {
+				t.Errorf("%s: %s", path, got.body)
+			}
+			if got := w.must("bia", http.MethodGet, path, nil, http.StatusOK); !strings.Contains(got.body, adultSecret) {
+				t.Errorf("bia não viu %s: %s", path, got.body)
+			}
+		}
+	})
+
+	t.Run("barra lateral e busca com tópicos", func(t *testing.T) {
+		for _, path := range []string{"/servers/" + w.server + "/topics", "/servers/" + w.server + "/messages/search?topics=1&q=" + adultSecret} {
+			if got := w.must("ana", http.MethodGet, path, nil, http.StatusOK); strings.Contains(got.body, adultSecret) {
+				t.Errorf("ana viu %s: %s", path, got.body)
+			}
+		}
+		if got := w.must("bia", http.MethodGet, "/servers/"+w.server+"/messages/search?topics=1&q="+adultSecret, nil, http.StatusOK); !strings.Contains(got.body, inTopic) {
+			t.Errorf("bia não achou: %s", got.body)
+		}
+	})
+
+	t.Run("não sai do canal por encaminhamento", func(t *testing.T) {
+		if got := w.must("bia", http.MethodPost, "/channels/"+topic+"/messages/"+inTopic+"/forward", map[string]any{"channel_id": common}, http.StatusForbidden); got.field("code") != "age_restricted_origin" {
+			t.Errorf("encaminhar: %s", got.body)
+		}
+	})
+
+	t.Run("WebSocket", func(t *testing.T) {
+		w.must("bia", http.MethodPut, "/topics/"+topic+"/members/me", nil, http.StatusOK)
+		ana := w.listen("ana", "server:"+w.server, "channel:"+topic, "channel:"+post)
+		bia := w.listen("bia", "server:"+w.server)
+		w.must("dono", http.MethodPost, "/channels/"+topic+"/messages", map[string]any{"content": adultSecret + " @all"}, http.StatusCreated)
+		w.must("dono", http.MethodPost, "/channels/"+adult+"/topics", map[string]any{"name": "outro " + adultSecret}, http.StatusCreated)
+		w.must("dono", http.MethodPost, "/forums/"+forum+"/posts", map[string]any{"title": "outro " + adultSecret, "content": adultSecret}, http.StatusCreated)
+		w.must("dono", http.MethodPatch, "/topics/"+topic, map[string]any{"name": "renomeado " + adultSecret}, http.StatusOK)
+		if got := ana(); strings.Contains(got, adultSecret) || strings.Contains(got, "topic:") || strings.Contains(got, "forum:post") {
+			t.Errorf("ana recebeu: %s", got)
+		}
+		if got := bia(); !strings.Contains(got, `"topic:message"`) || !strings.Contains(got, `"age_restricted":true`) {
+			t.Errorf("bia não recebeu com a marca: %s", got)
+		}
+	})
+
+	t.Run("fórum que vira 18+ fecha o post aberto", func(t *testing.T) {
+		later := w.channel("forum-comum", "forum", false)
+		res := w.must("dono", http.MethodPost, "/forums/"+later+"/posts", map[string]any{"title": "aberto", "content": "oi"}, http.StatusCreated)
+		_ = json.Unmarshal([]byte(res.body), &created)
+		open := created.Post.ID
+		if open == "" {
+			open = res.field("id")
+		}
+		ana := w.listen("ana", "server:"+w.server, "channel:"+open)
+		w.must("dono", http.MethodPost, "/channels/"+open+"/messages", map[string]any{"content": "antes"}, http.StatusCreated)
+		if got := ana(); !strings.Contains(got, "antes") {
+			t.Fatalf("ana devia estar no post: %s", got)
+		}
+		w.must("dono", http.MethodPut, "/servers/"+w.server+"/channels/"+later, map[string]any{"name": "forum-comum", "age_restricted": true}, http.StatusOK)
+		w.must("dono", http.MethodPost, "/channels/"+open+"/messages", map[string]any{"content": adultSecret}, http.StatusCreated)
+		if got := ana(); strings.Contains(got, adultSecret) {
+			t.Errorf("o post aberto continuou entregando: %s", got)
+		}
+		w.must("ana", http.MethodGet, "/channels/"+open+"/messages", nil, http.StatusForbidden)
+		// E desmarcar abre de novo, sem confirmação.
+		w.must("dono", http.MethodPut, "/servers/"+w.server+"/channels/"+later, map[string]any{"name": "forum-comum", "age_restricted": false}, http.StatusOK)
+		w.must("ana", http.MethodGet, "/channels/"+open+"/messages", nil, http.StatusOK)
+	})
+}

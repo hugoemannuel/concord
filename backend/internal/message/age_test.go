@@ -85,4 +85,9 @@ func TestVisualizacaoUnicaNaoContaQuemNaoConfirmou(t *testing.T) {
 	if got := channelReaders(snap, "adulto"); !reflect.DeepEqual(got, []string{"ana", "bia"}) {
 		t.Fatalf("destinatários = %v", got)
 	}
+	// Num tópico do canal, os mesmos.
+	snap.WithTopic("t1", "adulto", false)
+	if got := channelReaders(snap, "t1"); !reflect.DeepEqual(got, []string{"ana", "bia"}) {
+		t.Fatalf("destinatários no tópico = %v", got)
+	}
 }

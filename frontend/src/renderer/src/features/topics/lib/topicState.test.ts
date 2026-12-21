@@ -61,12 +61,14 @@ describe('topicsOfServer', () => {
 })
 
 describe('permissionsChanged', () => {
-  it('só o evento de permissões deste servidor', () => {
+  it('o evento de permissões deste servidor e a confirmação de idade', () => {
     const type = 'server:permissions:invalidate'
     expect(permissionsChanged({ type, payload: { server_id: 's1' } }, 's1')).toBe(true)
     expect(permissionsChanged({ type, payload: { server_id: 's2' } }, 's1')).toBe(false)
     expect(permissionsChanged({ type: 'outro', payload: { server_id: 's1' } }, 's1')).toBe(false)
     expect(permissionsChanged({ type, payload: null }, 's1')).toBe(false)
+    // Confirmei a idade: os tópicos dos canais 18+ aparecem.
+    expect(permissionsChanged({ type: 'age_gate:update', payload: { status: 'confirmed' } }, 's1')).toBe(true)
   })
 })
 

@@ -3,9 +3,6 @@ import type { WsEvent } from '../../../shared/api/ws'
 import { useAuthStore } from '../../auth/store/authStore'
 import { confirmAgeGate, getAgeGate, undoAgeGate, type AgeGateState } from '../api/ageGate'
 
-/** Evento do servidor quando a minha situação muda (outro aparelho, data de nascimento). */
-export const AGE_GATE_EVENT = 'age_gate:update'
-
 interface AgeGateStore {
   /** De quem é o estado (trocar de conta zera). */
   ownerId: string | null

@@ -68,3 +68,28 @@ func TestChannelPermsDizQueFaltaConfirmar(t *testing.T) {
 		t.Errorf("HTTPError = %d %s %v", status, code, ok)
 	}
 }
+
+// Tópico e post são canais filhos: a trava é a do canal pai.
+func TestTopicoDeCanal18SegueOPai(t *testing.T) {
+	snap := adultSnapshot().WithTopic("t-adulto", "adulto", false).WithTopic("t-geral", "geral", false).
+		WithChannel("forum", ChannelForum).WithAgeRestricted("forum").WithTopic("post", "forum", false)
+	for _, id := range []string{"t-adulto", "post"} {
+		if snap.CanView(id, "ana") || snap.CanView(id, "dono") || !snap.CanView(id, "bia") {
+			t.Errorf("%s: devia abrir só para quem confirmou", id)
+		}
+		if !snap.IsAgeRestricted(id) || !snap.CanList(id, "ana") {
+			t.Errorf("%s: devia ser 18+ como o pai", id)
+		}
+	}
+	if snap.IsAgeRestricted("t-geral") || !snap.CanView("t-geral", "ana") {
+		t.Error("tópico de canal comum não pede idade")
+	}
+	// Criar post usa Granted: também fecha.
+	if snap.Granted("forum", "ana") != 0 || snap.Granted("forum", "bia")&SendMessages == 0 {
+		t.Error("criar post em fórum 18+ sem confirmar")
+	}
+	svc := NewService(&StaticStore{Snapshots: map[string]*Snapshot{"s1": snap}})
+	if _, err := svc.ChannelPerms(context.Background(), "post", "ana"); !errors.Is(err, ErrAgeRestricted) {
+		t.Errorf("ChannelPerms do post: %v", err)
+	}
+}

@@ -31,11 +31,11 @@ func (s *Snapshot) AgeBlocked(channelID, userID string) bool {
 
 // IsAgeRestricted: o canal é 18+. O tópico (e o post de fórum) é o que o pai é.
 func (s *Snapshot) IsAgeRestricted(channelID string) bool {
-	return s.Channels[s.room(channelID)].AgeRestricted
+	return s.Channels[s.Room(channelID)].AgeRestricted
 }
 
-// room: o canal que manda nas regras: o pai, se for um tópico conhecido.
-func (s *Snapshot) room(channelID string) string {
+// Room: o canal que manda nas regras: o pai, se for um tópico conhecido.
+func (s *Snapshot) Room(channelID string) string {
 	if ref, ok := s.Topic(channelID); ok {
 		return ref.ParentID
 	}
@@ -45,7 +45,7 @@ func (s *Snapshot) room(channelID string) string {
 // CanList: o canal aparece na lista do membro. Não quer dizer que ele leia o
 // que está dentro (isso é CanView).
 func (s *Snapshot) CanList(channelID, userID string) bool {
-	return s.Listed(s.room(channelID), userID)&ViewChannel != 0
+	return s.Listed(s.Room(channelID), userID)&ViewChannel != 0
 }
 
 // WithAgeRestricted marca o canal como 18+ no snapshot montado à mão.

@@ -22,7 +22,8 @@ import { useArchivedProposalStore } from '../../../proposals/store/archivedPropo
 import { useNotifySettingsStore } from '../../../notifications/store/notifySettingsStore'
 import { handleGuestWsEvent } from '../../../guests/store/guestWsEvents'
 import { useEmojiStore } from '../../../emojis/store/emojiStore'
-import { AGE_GATE_EVENT, useAgeGateStore } from '../../../agegate/store/ageGateStore'
+import { AGE_GATE_EVENT } from '../../../agegate/lib/ageGate'
+import { useAgeGateStore } from '../../../agegate/store/ageGateStore'
 import { proposalMentionNotification } from '../../../notifications/lib/notifications'
 import { showToast } from '../../../../shared/store/toastStore'
 

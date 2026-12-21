@@ -8,6 +8,9 @@ export const AGE_BADGE_TITLE = 'Canal para maiores de 18 anos'
 /** Código do erro do servidor quando falta confirmar a idade. */
 export const AGE_RESTRICTED_CODE = 'age_restricted'
 
+/** Evento do servidor quando a minha situação muda (outro aparelho, data de nascimento). */
+export const AGE_GATE_EVENT = 'age_gate:update'
+
 /** open: mostra o canal; loading: ainda não sei; o resto é o aviso que cobre o canal. */
 export type GateView = 'open' | 'loading' | 'ask' | 'underage' | 'waiting'
 
