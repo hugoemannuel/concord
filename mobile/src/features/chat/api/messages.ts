@@ -126,6 +126,16 @@ export interface CallInvite {
   server_name?: string
 }
 
+/** O cartão do tópico na mensagem que o abriu. */
+export interface MessageTopic {
+  id: string
+  name: string
+  message_count: number
+  last_activity_at: string
+  archived: boolean
+  locked: boolean
+}
+
 export interface Message {
   id: string
   author_id: string
@@ -164,6 +174,8 @@ export interface Message {
   pinned_at?: string | null
   /** Mensagem encaminhada: de onde ela veio (o conteúdo é o da original). */
   forwarded_from?: ForwardedFrom | null
+  /** O tópico que esta mensagem abriu (não vem no message:update). */
+  topic?: MessageTopic
 }
 
 export const MESSAGE_LIMIT = 50
