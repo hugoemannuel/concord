@@ -2,7 +2,6 @@ package role
 
 import (
 	"context"
-	"errors"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -22,11 +21,8 @@ func (r *Repository) SetIcon(ctx context.Context, serverID, roleID string, icon 
 			WHERE id = $1 AND server_id = $2
 			RETURNING `+columns, roleID, serverID, icon.URL, icon.Emoji), &updated)
 	})
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, nil, ErrRoleNotFound
-	}
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, notFound(err)
 	}
 	return &updated, old, nil
 }

@@ -102,15 +102,9 @@ describe('estilo da cor', () => {
   })
 
   it('mudar só uma das cores manda o degradê inteiro (sem o estilo, o servidor o desfaria)', () => {
-    for (const edits of [{ color: 1 }, { colorSecondary: 2 }]) {
-      const input = inputFor(gradient, edits)
-      expect(input).toEqual({
-        color_style: 'gradient',
-        color: 0x3366ff,
-        color_secondary: 0xff00aa,
-        ...('color' in edits ? { color: 1 } : { color_secondary: 2 })
-      })
-    }
+    const whole = { color_style: 'gradient', color: 0x3366ff, color_secondary: 0xff00aa }
+    expect(inputFor(gradient, { color: 1 })).toEqual({ ...whole, color: 1 })
+    expect(inputFor(gradient, { colorSecondary: 2 })).toEqual({ ...whole, color_secondary: 2 })
   })
 
   it('holográfica só manda o estilo: as cores são do preset', () => {

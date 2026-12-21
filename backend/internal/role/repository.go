@@ -64,37 +64,29 @@ func (r *Repository) CreateDefaults(ctx context.Context, serverID string) error 
 
 // Create insere o cargo logo acima dos cargos fixos (@everyone e Bots), subindo os demais.
 func (r *Repository) Create(ctx context.Context, role *Role) error {
-	tx, err := r.db.Begin(ctx)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback(ctx)
-
-	if _, err := tx.Exec(ctx, `UPDATE roles SET position = position + 1 WHERE server_id = $1 AND NOT is_default AND NOT is_system`, role.ServerID); err != nil {
-		return err
-	}
-	err = scan(tx.QueryRow(
-		ctx,
-		`
-		INSERT INTO roles (server_id, name, color, position, permissions, hoist, mentionable, color_style, color_secondary)
-		VALUES (
-			$1,
-			$2,
-			$3,
-			(SELECT COALESCE(MAX(position) + 1, 1) FROM roles WHERE server_id = $1 AND (is_default OR is_system)),
-			$4,
-			$5,
-			$6,
-			$7,
-			$8
-		)
-		RETURNING `+columns,
-		role.ServerID, role.Name, role.Color, role.Permissions, role.Hoist, role.Mentionable, role.ColorStyle, role.ColorSecondary,
-	), role)
-	if err != nil {
-		return err
-	}
-	return tx.Commit(ctx)
+	return pgx.BeginFunc(ctx, r.db, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `UPDATE roles SET position = position + 1 WHERE server_id = $1 AND NOT is_default AND NOT is_system`, role.ServerID); err != nil {
+			return err
+		}
+		return scan(tx.QueryRow(
+			ctx,
+			`
+			INSERT INTO roles (server_id, name, color, position, permissions, hoist, mentionable, color_style, color_secondary)
+			VALUES (
+				$1,
+				$2,
+				$3,
+				(SELECT COALESCE(MAX(position) + 1, 1) FROM roles WHERE server_id = $1 AND (is_default OR is_system)),
+				$4,
+				$5,
+				$6,
+				$7,
+				$8
+			)
+			RETURNING `+columns,
+			role.ServerID, role.Name, role.Color, role.Permissions, role.Hoist, role.Mentionable, role.ColorStyle, role.ColorSecondary,
+		), role)
+	})
 }
 
 func (r *Repository) Update(ctx context.Context, role *Role) error {
@@ -112,26 +104,31 @@ func (r *Repository) Update(ctx context.Context, role *Role) error {
 // sobrescritas de canal que apontavam para ele. Devolve a imagem do ícone que
 // ele tinha, para quem chama apagar o arquivo.
 func (r *Repository) Delete(ctx context.Context, serverID, roleID string) (icon *string, err error) {
-	tx, err := r.db.Begin(ctx)
-	if err != nil {
-		return nil, err
-	}
-	defer tx.Rollback(ctx)
+	err = pgx.BeginFunc(ctx, r.db, func(tx pgx.Tx) error {
+		row := tx.QueryRow(ctx, `DELETE FROM roles WHERE id = $1 AND server_id = $2 AND NOT is_default AND NOT is_system RETURNING icon_url`, roleID, serverID)
+		if err := row.Scan(&icon); err != nil {
+			return notFound(err)
+		}
+		return deleteOverwrites(ctx, tx, roleID)
+	})
+	return icon, err
+}
 
-	err = tx.QueryRow(ctx, `DELETE FROM roles WHERE id = $1 AND server_id = $2 AND NOT is_default AND NOT is_system RETURNING icon_url`, roleID, serverID).Scan(&icon)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, ErrRoleNotFound
-	}
-	if err != nil {
-		return nil, err
-	}
+// deleteOverwrites apaga as regras do cargo nos canais e nas categorias.
+func deleteOverwrites(ctx context.Context, tx pgx.Tx, roleID string) error {
 	if _, err := tx.Exec(ctx, `DELETE FROM channel_overwrites WHERE target_type = 'role' AND target_id = $1`, roleID); err != nil {
-		return nil, err
+		return err
 	}
-	if _, err := tx.Exec(ctx, `DELETE FROM category_overwrites WHERE target_type = 'role' AND target_id = $1`, roleID); err != nil {
-		return nil, err
+	_, err := tx.Exec(ctx, `DELETE FROM category_overwrites WHERE target_type = 'role' AND target_id = $1`, roleID)
+	return err
+}
+
+// notFound troca o "nenhuma linha" do pgx pelo erro do domínio.
+func notFound(err error) error {
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrRoleNotFound
 	}
-	return icon, tx.Commit(ctx)
+	return err
 }
 
 // SetPositions grava as posições novas (roleID -> posição) numa transação.
