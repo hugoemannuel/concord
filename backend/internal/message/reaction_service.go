@@ -10,11 +10,11 @@ import (
 // Pôr e tirar reações, no canal e na DM. O caminho das duas salas é um só
 // (reactor); aqui fica o que é de cada uma.
 
-func (s *Service) AddChannelReaction(ctx context.Context, channelID string, messageID string, userID string, emoji string) error {
-	if err := ValidateEmoji(emoji); err != nil {
+func (s *Service) AddChannelReaction(ctx context.Context, channelID string, messageID string, userID string, in ReactionInput) error {
+	if err := ValidateEmoji(in.Emoji); err != nil {
 		return err
 	}
-	return s.reactor().add(ctx, s.channelReaction(channelID, messageID, userID), emoji)
+	return s.reactor().add(ctx, s.channelReaction(channelID, messageID, userID), in)
 }
 
 func (s *Service) RemoveChannelReaction(ctx context.Context, channelID string, messageID string, userID string, emoji string) error {
@@ -48,14 +48,14 @@ func (s *Service) botConversation(ctx context.Context, conversationID string, us
 	return false
 }
 
-func (s *Service) AddConversationReaction(ctx context.Context, conversationID string, messageID string, userID string, emoji string) error {
-	if err := ValidateEmoji(emoji); err != nil {
+func (s *Service) AddConversationReaction(ctx context.Context, conversationID string, messageID string, userID string, in ReactionInput) error {
+	if err := ValidateEmoji(in.Emoji); err != nil {
 		return err
 	}
 	if s.botConversation(ctx, conversationID, userID) {
 		return ErrBotConversation
 	}
-	return s.reactor().add(ctx, conversationReaction(conversationID, messageID, userID), emoji)
+	return s.reactor().add(ctx, conversationReaction(conversationID, messageID, userID), in)
 }
 
 func (s *Service) RemoveConversationReaction(ctx context.Context, conversationID string, messageID string, userID string, emoji string) error {

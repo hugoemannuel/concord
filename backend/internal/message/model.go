@@ -27,13 +27,26 @@ type ReactionSummary struct {
 	Emoji   string   `json:"emoji"`
 	Count   int      `json:"count"`
 	UserIDs []string `json:"user_ids"`
+	// Quem, dentre user_ids, mandou como super reação (ADR 0113). Só vai quando
+	// há alguém: o app antigo ignora e vê a reação como normal.
+	SuperUserIDs []string `json:"super_user_ids,omitempty"`
 }
 
 type ReactionRow struct {
 	MessageID string
 	UserID    string
 	Emoji     string
+	Super     bool
 }
+
+// ReactionInput: a reação pedida. Super nil (app antigo) não mexe na forma da
+// reação que já existe: sem o campo, uma super não vira normal por acidente.
+type ReactionInput struct {
+	Emoji string `json:"emoji"`
+	Super *bool  `json:"super"`
+}
+
+func (in ReactionInput) isSuper() bool { return in.Super != nil && *in.Super }
 
 type Message struct {
 	ID             string            `json:"id"`
@@ -125,6 +138,9 @@ type ReactionEvent struct {
 	MessageID      string  `json:"message_id"`
 	UserID         string  `json:"user_id"`
 	Emoji          string  `json:"emoji"`
+	// Super: posta como super reação. Trocar de forma também sai como
+	// message:reaction:add; quem já conta a pessoa só atualiza a forma.
+	Super bool `json:"super,omitempty"`
 }
 
 type PinEvent struct {

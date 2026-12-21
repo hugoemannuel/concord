@@ -20,7 +20,7 @@ func (botRooms) RevealConversation(context.Context, string) error { return nil }
 // checagem vem antes de buscar a mensagem (o repositório nem é usado).
 func TestReactionInBotConversationIsRefused(t *testing.T) {
 	s := MessageService(nil, nil, nil, botRooms{ids: []string{"u1", bot.SalinhaBotID}}, nil, nil)
-	err := s.AddConversationReaction(context.Background(), "c1", "m1", "u1", "👍")
+	err := s.AddConversationReaction(context.Background(), "c1", "m1", "u1", ReactionInput{Emoji: "👍"})
 	if !errors.Is(err, ErrBotConversation) {
 		t.Fatalf("esperava ErrBotConversation, veio %v", err)
 	}

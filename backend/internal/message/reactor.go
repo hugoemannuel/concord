@@ -9,7 +9,7 @@ import (
 // reactionStore: o que reagir usa do banco.
 type reactionStore interface {
 	FindByID(ctx context.Context, id string) (*Message, error)
-	AddReaction(ctx context.Context, messageID string, userID string, emoji string) (bool, error)
+	AddReaction(ctx context.Context, messageID string, userID string, in ReactionInput) (bool, error)
 	RemoveReaction(ctx context.Context, messageID string, userID string, emoji string) (bool, error)
 }
 
@@ -58,20 +58,22 @@ func reactionEvent(msg *Message, userID string, emoji string) ReactionEvent {
 	}
 }
 
-func (r reactor) add(ctx context.Context, t reactionTarget, emoji string) error {
+func (r reactor) add(ctx context.Context, t reactionTarget, in ReactionInput) error {
 	msg, err := r.message(ctx, t)
 	if err != nil {
 		return err
 	}
-	if err := r.expressions.reaction(ctx, t.destination(ctx), t.messageID, t.userID, emoji); err != nil {
+	if err := r.expressions.reaction(ctx, t.destination(ctx), t.messageID, t.userID, in.Emoji); err != nil {
 		return err
 	}
-	added, err := r.store.AddReaction(ctx, t.messageID, t.userID, emoji)
+	changed, err := r.store.AddReaction(ctx, t.messageID, t.userID, in)
 	if err != nil {
 		return err
 	}
-	if added {
-		r.publisher.PublishReactionAdd(reactionEvent(msg, t.userID, emoji))
+	if changed {
+		event := reactionEvent(msg, t.userID, in.Emoji)
+		event.Super = in.isSuper()
+		r.publisher.PublishReactionAdd(event)
 	}
 	return nil
 }

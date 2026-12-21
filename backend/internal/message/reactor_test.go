@@ -22,7 +22,7 @@ func (f *fakeReactionStore) FindByID(context.Context, string) (*Message, error) 
 	return f.msg, nil
 }
 
-func (f *fakeReactionStore) AddReaction(context.Context, string, string, string) (bool, error) {
+func (f *fakeReactionStore) AddReaction(context.Context, string, string, ReactionInput) (bool, error) {
 	f.calls++
 	return f.changed, f.err
 }
@@ -67,7 +67,7 @@ func TestReactorAvisaASalaSoQuandoMuda(t *testing.T) {
 			pub := &fakeReactionPublisher{}
 			r := reactor{store: store, publisher: pub}
 
-			if err := r.add(context.Background(), channelTarget(tt.channel), "👍"); !errors.Is(err, tt.want) {
+			if err := r.add(context.Background(), channelTarget(tt.channel), ReactionInput{Emoji: "👍"}); !errors.Is(err, tt.want) {
 				t.Errorf("add: %v, quer %v", err, tt.want)
 			}
 			if err := r.remove(context.Background(), channelTarget(tt.channel), "👍"); !errors.Is(err, tt.want) {
@@ -86,7 +86,7 @@ func TestReactorRespeitaARegraDoEmoji(t *testing.T) {
 	r := reactor{store: store, publisher: &fakeReactionPublisher{}, expressions: &expressionUse{
 		guard: &fakeExpressionGuard{reactionErr: expression.ErrForbidden}, reactions: fakeReactionLookup{},
 	}}
-	err := r.add(context.Background(), channelTarget("geral"), "<:11111111-1111-4111-8111-111111111111>")
+	err := r.add(context.Background(), channelTarget("geral"), ReactionInput{Emoji: "<:11111111-1111-4111-8111-111111111111>"})
 	if !errors.Is(err, ErrExternalExpression) || store.calls != 0 {
 		t.Fatalf("err = %v, idas ao banco = %d", err, store.calls)
 	}
@@ -96,9 +96,9 @@ func TestReactorRespeitaARegraDoEmoji(t *testing.T) {
 func TestReacaoRecusaEmojiInvalidoAntesDoBanco(t *testing.T) {
 	svc, ctx := &Service{}, context.Background()
 	for name, call := range map[string]func() error{
-		"canal: pôr":      func() error { return svc.AddChannelReaction(ctx, "c", "m", "u", "a b") },
+		"canal: pôr":      func() error { return svc.AddChannelReaction(ctx, "c", "m", "u", ReactionInput{Emoji: "a b"}) },
 		"canal: tirar":    func() error { return svc.RemoveChannelReaction(ctx, "c", "m", "u", "a b") },
-		"conversa: pôr":   func() error { return svc.AddConversationReaction(ctx, "d", "m", "u", "a b") },
+		"conversa: pôr":   func() error { return svc.AddConversationReaction(ctx, "d", "m", "u", ReactionInput{Emoji: "a b"}) },
 		"conversa: tirar": func() error { return svc.RemoveConversationReaction(ctx, "d", "m", "u", "a b") },
 	} {
 		if err := call(); !errors.Is(err, ErrInvalidEmoji) {

@@ -57,25 +57,25 @@ func TestAddReactionLimitDB(t *testing.T) {
 
 	repo := MessageRepository(db)
 	for i := 0; i < MaxDistinctReactions; i++ {
-		if added, err := repo.AddReaction(ctx, msgID, ana, fmt.Sprintf("e%d", i)); err != nil || !added {
+		if added, err := repo.AddReaction(ctx, msgID, ana, ReactionInput{Emoji: fmt.Sprintf("e%d", i)}); err != nil || !added {
 			t.Fatalf("reação %d: added=%v err=%v", i+1, added, err)
 		}
 	}
 
-	if _, err := repo.AddReaction(ctx, msgID, ana, "nova"); !errors.Is(err, ErrTooManyReactions) {
+	if _, err := repo.AddReaction(ctx, msgID, ana, ReactionInput{Emoji: "nova"}); !errors.Is(err, ErrTooManyReactions) {
 		t.Fatalf("21ª reação diferente: quero ErrTooManyReactions, veio %v", err)
 	}
-	if added, err := repo.AddReaction(ctx, msgID, bia, "e3"); err != nil || !added {
+	if added, err := repo.AddReaction(ctx, msgID, bia, ReactionInput{Emoji: "e3"}); err != nil || !added {
 		t.Fatalf("emoji que já está: added=%v err=%v", added, err)
 	}
-	if added, err := repo.AddReaction(ctx, msgID, ana, "e3"); err != nil || added {
+	if added, err := repo.AddReaction(ctx, msgID, ana, ReactionInput{Emoji: "e3"}); err != nil || added {
 		t.Fatalf("a mesma reação de novo: added=%v err=%v (quero false, nil)", added, err)
 	}
 
 	if _, err := repo.RemoveReaction(ctx, msgID, ana, "e0"); err != nil {
 		t.Fatal(err)
 	}
-	if added, err := repo.AddReaction(ctx, msgID, ana, "nova"); err != nil || !added {
+	if added, err := repo.AddReaction(ctx, msgID, ana, ReactionInput{Emoji: "nova"}); err != nil || !added {
 		t.Fatalf("depois de liberar uma vaga: added=%v err=%v", added, err)
 	}
 }
