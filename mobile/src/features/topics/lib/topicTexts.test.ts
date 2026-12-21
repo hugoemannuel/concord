@@ -43,6 +43,7 @@ describe('topicErrorMessage', () => {
     expect(topicErrorMessage(err(404, 'topic_not_found'), 'f')).toBe('Este tópico não existe mais ou você não tem acesso a ele.')
     expect(topicErrorMessage(err(403, 'missing_permission'), 'f')).toBe('Você não tem permissão para isso.')
     expect(topicErrorMessage(err(429, 'slowmode', { retry_after: 8 }), 'f')).toBe('Modo lento: aguarde 8 s para criar outro.')
+    expect(topicErrorMessage(err(400, 'content_too_long'), 'f')).toBe('A mensagem passou do limite de caracteres.')
     expect(topicErrorMessage(err(500, 'internal'), 'Falhou.')).toBe('Falhou.')
     expect(topicErrorMessage(new Error('rede'), 'Falhou.')).toBe('Falhou.')
   })

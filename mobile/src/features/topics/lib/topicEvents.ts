@@ -1,6 +1,7 @@
 import type { WsEvent } from '../../../shared/api/ws'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useUnreadStore } from '../../chat/store/unreadStore'
+import type { Message } from '../../chat/api/messages'
 import type { Topic } from '../api/topics'
 import { useTopicsStore } from '../store/topicsStore'
 
@@ -9,6 +10,7 @@ interface TopicPayload {
   topic_id?: string
   topic?: Topic
   post?: Topic
+  message?: Message
 }
 
 const put = ({ topic }: TopicPayload): void => {
@@ -22,11 +24,17 @@ function putMine(topic: Topic | undefined): void {
 
 function removed({ topic_id, server_id }: TopicPayload): void {
   if (!topic_id) return
-  useTopicsStore.getState().remove(topic_id)
-  useUnreadStore.getState().clearChannel(topic_id, server_id)
+  useTopicsStore.getState().remove(topic_id, server_id)
+}
+
+/** Mensagem no tópico aberto: ele acabou de ter atividade (o aviso com a contagem só vai para quem está no canal). */
+function spoken(message: Message | undefined): void {
+  const topic = message?.channel_id ? useTopicsStore.getState().byId[message.channel_id] : undefined
+  if (message && topic) useTopicsStore.getState().put({ ...topic, last_activity_at: message.created_at })
 }
 
 const HANDLERS: Record<string, (payload: TopicPayload) => void> = {
+  'message:create': (p) => spoken(p.message),
   'topic:create': (p) => {
     put(p)
     putMine(p.topic)

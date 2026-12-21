@@ -48,7 +48,8 @@ const ERRORS: Record<string, string> = {
   too_many_topics: 'Você criou muitos tópicos em pouco tempo. Espere um pouco e tente de novo.',
   tag_required: 'Escolha pelo menos uma etiqueta.',
   invalid_tags: 'Uma das etiquetas não existe mais neste fórum.',
-  content_required: 'Escreva a mensagem ou anexe um arquivo.'
+  content_required: 'Escreva a mensagem ou anexe um arquivo.',
+  content_too_long: 'A mensagem passou do limite de caracteres.'
 }
 
 /** Mensagem em português para o erro de uma ação de tópico ou post. */

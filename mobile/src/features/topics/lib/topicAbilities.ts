@@ -2,7 +2,7 @@ import { has, Perm } from '../../servers/lib/permissions'
 import type { Topic } from '../api/topics'
 
 export interface TopicAbilities {
-  /** Renomear, fechar e reabrir. */
+  /** Renomear, fechar e reabrir: quem criou, enquanto pode escrever no canal, ou quem modera. */
   edit: boolean
   /** Apagar e fixar (MANAGE_MESSAGES no canal pai). */
   moderate: boolean
@@ -15,5 +15,6 @@ export function topicAbilities(topic: Topic | undefined, meId: string | undefine
   if (!topic) return { edit: false, moderate: false, lockedOut: false }
   const moderate = parentPerms !== null && has(parentPerms, Perm.MANAGE_MESSAGES)
   const lockedOut = topic.locked && !moderate
-  return { edit: moderate || (topic.owner_id === meId && !lockedOut), moderate, lockedOut }
+  const writes = parentPerms === null || has(parentPerms, Perm.SEND_MESSAGES)
+  return { edit: moderate || (topic.owner_id === meId && writes && !lockedOut), moderate, lockedOut }
 }

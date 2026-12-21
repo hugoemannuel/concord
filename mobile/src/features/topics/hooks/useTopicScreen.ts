@@ -24,13 +24,14 @@ export function useTopicScreen(topicId: string, serverIdHint: string | undefined
   const serverId = known?.server_id ?? serverIdHint
   const { channel, topic, perms } = useRoomAccess(serverId, topicId)
 
-  const missing = !known && !gone
+  // Busca também o que já se deu por apagado: o acesso ao canal pode ter voltado.
+  const unknown = !known
   useEffect(() => {
-    if (!missing) return
+    if (!unknown) return
     const fetch = (): void => void useTopicsStore.getState().fetchTopic(topicId)
     fetch()
     return onRealtimeReconnect(fetch)
-  }, [missing, topicId])
+  }, [unknown, topicId])
 
   const can = topicAbilities(topic, meId, perms)
   const closed = topic ? isArchivedNow(topic, now) : false

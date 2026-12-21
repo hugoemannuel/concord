@@ -11,7 +11,20 @@ describe('isArchivedNow', () => {
   })
 })
 
+describe('post fixado', () => {
+  it('não arquiva por tempo, só quando é fechado', () => {
+    const old = { auto_archive_minutes: 60, last_activity_at: '2026-01-01T00:00:00Z', pinned: true } as const
+    expect(isArchivedNow(topic(old), NOW)).toBe(false)
+    expect(isArchivedNow(topic({ ...old, archived: true }), NOW)).toBe(true)
+  })
+})
+
 describe('mergeTopics', () => {
+  it('a cópia parada não vence a que teve atividade depois', () => {
+    const live = topic({ message_count: 9, last_activity_at: '2026-12-21T12:10:00Z' })
+    expect(mergeTopics([live], [topic()])[0].message_count).toBe(9)
+  })
+
   it('o mais novo vence, sem repetir, por última atividade', () => {
     const old = topic({ id: 'a', name: 'velho', last_activity_at: '2026-12-21T10:00:00Z' })
     const fresh = topic({ id: 'a', name: 'novo', last_activity_at: '2026-12-21T12:10:00Z' })
@@ -38,6 +51,10 @@ describe('sidebarTopics', () => {
     expect(sidebarTopics(all, { id: 'c1', type: 'forum' }, {}, NOW).shown).toEqual([])
     const mine = { a: topic({ id: 'a', joined: true }) }
     expect(sidebarTopics(mine, { id: 'c1', type: 'forum' }, {}, NOW).shown).toEqual([mine.a])
+  })
+
+  it('post que não sigo, mas em que me marcaram, aparece enquanto tem não lida', () => {
+    expect(sidebarTopics(all, { id: 'c1', type: 'forum' }, { a: 1 }, NOW).shown).toEqual([all.a])
   })
 
   it('passou do limite: os que eu sigo primeiro e o resto fica escondido', () => {

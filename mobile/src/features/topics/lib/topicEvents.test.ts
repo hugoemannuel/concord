@@ -48,4 +48,12 @@ describe('applyTopicEvent', () => {
     emit('topic:update', null)
     expect(known()).toEqual({})
   })
+
+  it('mensagem no tópico aberto renova a atividade dele: não arquiva no meio da conversa', () => {
+    emit('topic:create', { topic: topic() })
+    emit('message:create', { message: { id: 'm', channel_id: 't1', created_at: '2026-12-22T09:00:00Z' } })
+    expect(known().t1.last_activity_at).toBe('2026-12-22T09:00:00Z')
+    emit('message:create', { message: { id: 'm', channel_id: 'c1', created_at: '2026-12-22T09:00:00Z' } })
+    expect(Object.keys(known())).toEqual(['t1'])
+  })
 })

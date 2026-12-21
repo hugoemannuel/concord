@@ -114,4 +114,11 @@ describe('TopicScreen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Notificações' }))
     expect(useNotifySettingsStore.getState().modal).toEqual({ serverId: 's1', channelId: 't1', name: 'Raid de sábado', kind: 'topic' })
   })
+
+  it('dado por apagado antes, mas com o acesso de volta: abre', async () => {
+    useTopicsStore.getState().remove('t1')
+    jest.mocked(getTopic).mockResolvedValue(active())
+    await render(<TopicScreen topicId="t1" serverId="s1" onBack={jest.fn()} />)
+    expect(await screen.findByLabelText('Mensagem em Raid de sábado')).toBeOnTheScreen()
+  })
 })

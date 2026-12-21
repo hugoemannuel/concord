@@ -24,4 +24,8 @@ describe('topicAbilities', () => {
     expect(topicAbilities(undefined, 'ana', MOD)).toEqual({ edit: false, moderate: false, lockedOut: false })
     expect(topicAbilities(topic(), 'ana', null)).toEqual({ edit: true, moderate: false, lockedOut: false })
   })
+
+  it('quem criou e perdeu a permissão de escrever no canal não edita mais (o servidor recusa)', () => {
+    expect(topicAbilities(topic(), 'ana', Perm.VIEW_CHANNEL).edit).toBe(false)
+  })
 })
