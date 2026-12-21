@@ -38,7 +38,10 @@ function Reminders({ onOpen }: { onOpen: (reminder: MessageReminder) => void }) 
   const [moving, setMoving] = useState<MessageReminder | null>(null)
   const { busy, move, remove } = useReminderActions()
   useEffect(() => {
-    if (unseen > 0) seeReminders().catch(() => undefined)
+    if (unseen === 0) return
+    seeReminders()
+      .then(() => useAgendaStore.getState().loadReminders())
+      .catch(() => undefined)
   }, [unseen])
 
   const pick = async (id: string, at: Date): Promise<void> => {
@@ -81,7 +84,10 @@ function Scheduled() {
   const [dialog, setDialog] = useState<{ kind: 'time' | 'edit'; item: ScheduledMessage } | null>(null)
   const actions = useScheduledActions()
   useEffect(() => {
-    if (unseen > 0) seeScheduled().catch(() => undefined)
+    if (unseen === 0) return
+    seeScheduled()
+      .then(() => useAgendaStore.getState().loadScheduled())
+      .catch(() => undefined)
   }, [unseen])
 
   const close = (): void => setDialog(null)

@@ -177,7 +177,10 @@ function ChatComposer(p: ChatComposerProps): React.JSX.Element {
                 e.target.value = ''
               }}
             />
-            <PollButton onClick={p.onOpenPoll} />
+            {/* Celular: com texto no campo, a vaga da enquete fica para o "Enviar depois". */}
+            <span className={draft.trim() ? 'contents max-md:hidden' : 'contents'}>
+              <PollButton onClick={p.onOpenPoll} />
+            </span>
             <ComposerInput
               inputRef={inputRef}
               value={draft}

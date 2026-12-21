@@ -34,7 +34,11 @@ export default function ScheduledPanel(): React.JSX.Element {
   }
 
   useEffect(() => {
-    if (unseen > 0) seeScheduled().catch(() => undefined)
+    if (unseen === 0) return
+    // Recarrega aqui também: o evento se perde se o tempo real ainda não conectou.
+    seeScheduled()
+      .then(() => useAgendaStore.getState().loadScheduled())
+      .catch(() => undefined)
   }, [unseen])
 
   return (

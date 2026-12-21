@@ -22,7 +22,11 @@ export default function RemindersPanel(): React.JSX.Element {
   const { busy, move, remove } = useReminderActions()
 
   useEffect(() => {
-    if (unseen > 0) seeReminders().catch(() => undefined)
+    if (unseen === 0) return
+    // Recarrega aqui também: o evento se perde se o tempo real ainda não conectou.
+    seeReminders()
+      .then(() => useAgendaStore.getState().loadReminders())
+      .catch(() => undefined)
   }, [unseen])
 
   const pick = async (reminder: MessageReminder, at: Date): Promise<void> => {

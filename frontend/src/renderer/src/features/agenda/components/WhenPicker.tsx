@@ -3,6 +3,7 @@ import Button from '../../../shared/ui/Button'
 import { ClockIcon } from '../../../shared/ui/icons'
 import { useNow } from '../../../shared/hooks/useNow'
 import { fromLocalInput, toLocalInput } from '../../events/lib/eventTime'
+import { ownSubmit } from '../lib/ownSubmit'
 import { whenError, whenLabel, type QuickTime } from '../lib/quickTimes'
 
 const DAY_MS = 86_400_000
@@ -31,7 +32,7 @@ export default function WhenPicker({
   const errorId = useId()
 
   const submit = (e: React.FormEvent): void => {
-    e.preventDefault()
+    ownSubmit(e)
     const iso = fromLocalInput(custom)
     const problem = whenError(iso, new Date(), maxDays)
     setError(problem)
@@ -59,7 +60,7 @@ export default function WhenPicker({
           </li>
         ))}
       </ul>
-      <form onSubmit={submit} className="flex flex-col gap-2">
+      <form noValidate onSubmit={submit} className="flex flex-col gap-2">
         <label className="flex flex-col gap-1.5 text-ds-sm font-medium text-secondary">
           Outra data e hora
           <input
