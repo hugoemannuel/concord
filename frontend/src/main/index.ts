@@ -29,9 +29,11 @@ import {
   ensureSingleInstance,
   isInCall,
   onCallStateChange,
+  refreshAppIcon,
   setupBackground,
   startHidden
 } from './window/background'
+import { appIconFiles, keepWindowIcon, loadAppIcon, registerAppIcon, windowIconOptions } from './appIcon/appIcon'
 import { watchWindowActivity } from './window/windowActivity'
 import { registerContentProtection } from './window/contentProtection'
 import { setupUpdater } from './updates/updater'
@@ -236,7 +238,7 @@ function createWindow(): void {
     title: 'Salinha',
     backgroundColor: TITLE_BAR_COLOR,
     ...titleBarOptions(process.platform),
-    ...(process.platform === 'linux' ? { icon } : {}),
+    ...windowIconOptions(),
     webPreferences: {
       ...SANDBOXED_PREFERENCES,
       preload: join(__dirname, '../preload/index.js'),
@@ -250,6 +252,7 @@ function createWindow(): void {
   mainStartup.dispatch('created')
   mainWindow.on('ready-to-show', () => mainStartup.dispatch('ready'))
   attachCloseToTray(mainWindow)
+  keepWindowIcon(mainWindow)
   watchWindowActivity(mainWindow, { inCall: isInCall, onCallStateChange })
 
   mainWindow.on('closed', () => {
@@ -309,7 +312,8 @@ app.whenReady().then(() => {
   setupPerfLog(() => mainWindow)
   // A janelinha de abertura aparece já: atualiza (se houver) antes de abrir.
   launchHidden = startHidden() || takeHiddenRelaunch()
-  const splash = openSplash(launchHidden, icon, (view) => mainStartup.splashPhase(view.phase))
+  loadAppIcon({ window: icon, small: trayIcon, large: trayIcon2x })
+  const splash = openSplash(launchHidden, appIconFiles().window, (view) => mainStartup.splashPhase(view.phase))
   // Testa os endereços do servidor enquanto o resto inicia.
   const serverChoice = startServerChoice(__CONCORD_SERVER_URLS__)
   registerServerDiagnostics(serverChoice, __CONCORD_SERVER_URLS__)
@@ -332,7 +336,8 @@ app.whenReady().then(() => {
   registerThemeHandlers(() => mainWindow)
   registerScreenAudio()
   setupNativeLive()
-  setupBackground(() => mainWindow, icon, { small: trayIcon, large: trayIcon2x })
+  setupBackground(() => mainWindow, appIconFiles)
+  registerAppIcon(() => mainWindow, refreshAppIcon)
   registerContentProtection(() => mainWindow)
   setupOverlay(() => mainWindow)
   setupGlobalKeybinds(() => mainWindow)

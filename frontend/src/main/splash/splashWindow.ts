@@ -1,4 +1,5 @@
 import { BrowserWindow, nativeImage } from 'electron'
+import { keepWindowIcon, windowIconOptions } from '../appIcon/appIcon'
 import type { StartupView } from '../updates/startupFlow'
 import { splashHtml, splashScript, wantsSkip, type SplashColors } from './splashPage'
 import type { SplashWindow } from './startupSplash'
@@ -30,7 +31,7 @@ export function createSplashWindow(opts: {
     skipTaskbar: opts.hidden,
     title: 'Salinha',
     backgroundColor: opts.colors.color,
-    ...(process.platform === 'linux' ? { icon: opts.icon } : {}),
+    ...windowIconOptions(),
     webPreferences: {
       sandbox: true,
       contextIsolation: true,
@@ -38,6 +39,8 @@ export function createSplashWindow(opts: {
       spellcheck: false
     }
   })
+
+  keepWindowIcon(win)
 
   // Página estática: não navega para lugar nenhum nem abre janelas.
   win.webContents.on('will-navigate', (event) => event.preventDefault())
