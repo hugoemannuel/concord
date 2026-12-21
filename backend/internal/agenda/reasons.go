@@ -2,6 +2,7 @@ package agenda
 
 import (
 	"errors"
+	"fmt"
 
 	"gin-quickstart/backend/internal/message"
 )
@@ -73,10 +74,13 @@ type RefusedError struct {
 func (e *RefusedError) Error() string { return "message refused: " + e.Reason }
 func (e *RefusedError) Unwrap() error { return e.Err }
 
-// refused embrulha a recusa conhecida; o erro passageiro segue como veio.
-func refused(err error) error {
-	if reason := reasonOf(err); reason != "" {
-		return &RefusedError{Reason: reason, Err: err}
+// refused embrulha a recusa conhecida; o erro passageiro vira um erro comum.
+func refused(err error) error { return refusedFor(reasonOf(err), err) }
+
+func refusedFor(reason string, err error) error {
+	if reason == "" {
+		// Sem %w: a recusa não se confirmou, e quem lê não pode tomá-la por uma.
+		return fmt.Errorf("envio não confirmado: %v", err)
 	}
-	return err
+	return &RefusedError{Reason: reason, Err: err}
 }

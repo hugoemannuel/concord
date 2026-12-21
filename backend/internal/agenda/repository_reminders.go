@@ -15,11 +15,14 @@ func scanReminder(row pgx.CollectableRow) (Reminder, error) {
 	return m, err
 }
 
-// ListReminders: os lembretes da pessoa, na ordem em que avisam.
+// ListReminders: os lembretes da pessoa, na ordem em que avisam. No
+// teto da lista, entram primeiro os pendentes e os avisos ainda não vistos.
 func (r *Repository) ListReminders(ctx context.Context, userID string) ([]Reminder, error) {
 	rows, err := r.db.Query(ctx, `
-		SELECT `+reminderColumns+` FROM message_reminders t
-		WHERE t.user_id = $1 ORDER BY t.remind_at, t.id LIMIT $2`, userID, listLimit)
+		SELECT `+reminderColumns+`
+		FROM (SELECT * FROM message_reminders WHERE user_id = $1
+			ORDER BY fired_at IS NOT NULL, seen_at IS NOT NULL, remind_at DESC LIMIT $2) t
+		ORDER BY t.remind_at, t.id`, userID, listLimit)
 	return collect(rows, err, scanReminder)
 }
 
@@ -91,7 +94,7 @@ func (r *Repository) ClaimReminderNotices(ctx context.Context, now time.Time, li
 		UPDATE message_reminders t SET pushed_at = $1
 		WHERE t.id IN (
 			SELECT t.id FROM message_reminders t
-			WHERE t.fired_at IS NOT NULL AND t.pushed_at IS NULL AND t.seen_at IS NULL AND `+notInDND+`
+			WHERE t.fired_at IS NOT NULL AND t.pushed_at IS NULL AND t.seen_at IS NULL AND `+canBeNotified+`
 			ORDER BY t.fired_at LIMIT $2 FOR UPDATE SKIP LOCKED)
 		RETURNING `+reminderColumns, now, limit)
 	return collect(rows, err, scanReminder)

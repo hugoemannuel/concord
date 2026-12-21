@@ -7,6 +7,7 @@ import { useAuthStore } from '../../auth/store/authStore'
 import { ping } from '../../chat/store/wsEvents/alerts'
 import type { AppNotification } from '../../notifications/lib/notifications'
 import { alertsToShow } from '../lib/alerts'
+import { useLiveStatus } from './useLiveStatus'
 import { useAgendaStore } from '../store/agendaStore'
 
 const TOAST_MS = 15_000
@@ -31,7 +32,7 @@ function show(notification: AppNotification, navigate: NavigateFunction): void {
 export function useAgendaSync(): void {
   const navigate = useNavigate()
   const userId = useAuthStore((s) => s.user?.id)
-  const status = useAuthStore((s) => s.user?.status)
+  const status = useLiveStatus()
   const connected = useConnectionStore((s) => s.ws.phase === 'open')
   const scheduled = useAgendaStore((s) => s.scheduled)
   const reminders = useAgendaStore((s) => s.reminders)

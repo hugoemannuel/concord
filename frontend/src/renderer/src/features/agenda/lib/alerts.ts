@@ -63,14 +63,18 @@ const failureAlert = (m: ScheduledMessage): AgendaAlert => ({
 /** Acima disso, um aviso só com a contagem. */
 const MAX_AT_ONCE = 3
 
+/** Um aviso no lugar de muitos; só com falhas, fala delas e abre as agendadas. */
 function summary(alerts: AgendaAlert[]): AgendaAlert {
+  const onlyFailures = alerts.every((a) => a.notification.route === SCHEDULED_PATH)
   return {
     key: alerts.map((a) => a.key).join(),
     notification: {
       kind: 'mention',
-      title: 'Lembretes',
-      body: `Você tem ${alerts.length} avisos para ver.`,
-      route: REMINDERS_PATH
+      title: onlyFailures ? 'Mensagens agendadas' : 'Lembretes',
+      body: onlyFailures
+        ? `${alerts.length} mensagens não foram enviadas.`
+        : `Você tem ${alerts.length} avisos para ver.`,
+      route: onlyFailures ? SCHEDULED_PATH : REMINDERS_PATH
     }
   }
 }

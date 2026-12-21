@@ -209,11 +209,21 @@ type fakeSender struct {
 	gravaECai bool
 	gravadas  map[string]int
 	existsErr error
+	// passageiro: a recusa de Send (err) não se repete em Check.
+	passageiro bool
 }
 
 func newSender() *fakeSender { return &fakeSender{gravadas: map[string]int{}} }
 
-func (f *fakeSender) Check(context.Context, message.Outgoing) error { return f.checkErr }
+func (f *fakeSender) Check(context.Context, message.Outgoing) error {
+	if f.checkErr != nil {
+		return f.checkErr
+	}
+	if f.passageiro {
+		return nil
+	}
+	return f.err
+}
 func (f *fakeSender) Send(_ context.Context, out message.Outgoing) error {
 	if f.gravaECai {
 		f.gravadas[out.ID]++

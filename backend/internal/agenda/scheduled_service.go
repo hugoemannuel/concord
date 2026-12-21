@@ -3,6 +3,7 @@ package agenda
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log"
 	"strings"
 	"time"
@@ -220,11 +221,12 @@ func (s *ScheduledService) SendNow(ctx context.Context, userID, id string) error
 		return err
 	}
 	if err := s.send(ctx, *m); err != nil {
-		if relErr := s.Store.Release(ctx, *m, reasonOf(err) == ReasonReplyGone); relErr != nil {
+		reason := s.refusal(ctx, *m, err)
+		if relErr := s.Store.Release(ctx, *m, reason == ReasonReplyGone); relErr != nil {
 			log.Printf("[agenda] devolver %s: %v", id, relErr)
 		}
 		s.changed(userID)
-		return refused(err)
+		return refusedFor(reason, err)
 	}
 	err = s.Store.Finish(ctx, id)
 	s.changed(userID)
@@ -240,10 +242,28 @@ func (s *ScheduledService) send(ctx context.Context, m Scheduled) error {
 	if err == nil {
 		return nil
 	}
-	if sent, lookErr := s.Sent.Exists(ctx, m.ID); lookErr == nil && sent {
+	sent, lookErr := s.Sent.Exists(ctx, m.ID)
+	if lookErr != nil {
+		return fmt.Errorf("conferir se a mensagem saiu: %w", lookErr)
+	}
+	if sent {
 		return nil
 	}
 	return err
+}
+
+// refusal: o motivo, se a recusa é mesmo definitiva; "" = tentar de novo. As
+// conferências de acesso respondem "sem permissão" também quando a leitura
+// falha (timeout), então uma segunda conferência precisa dar o mesmo motivo.
+func (s *ScheduledService) refusal(ctx context.Context, m Scheduled, err error) string {
+	reason := reasonOf(err)
+	if reason == "" || reason == ReasonSlowmode {
+		return reason
+	}
+	if reasonOf(s.Sender.Check(ctx, m.outgoing())) != reason {
+		return ""
+	}
+	return reason
 }
 
 // DeliverDue envia as que chegaram na hora.
@@ -280,7 +300,7 @@ func (s *ScheduledService) deliver(ctx context.Context, m Scheduled, now time.Ti
 	if err == nil {
 		return s.Store.Finish(ctx, m.ID)
 	}
-	if reason := reasonOf(err); reason != "" {
+	if reason := s.refusal(ctx, m, err); reason != "" {
 		return s.Store.Fail(ctx, m.ID, reason, now)
 	}
 	return err

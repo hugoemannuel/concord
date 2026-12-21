@@ -180,6 +180,29 @@ func TestDeliverDueErroPassageiroFicaReservada(t *testing.T) {
 	}
 }
 
+// As conferências de acesso devolvem "sem permissão" quando a leitura no banco
+// falha: recusa que não se repete não pode virar falha nem levar a resposta.
+func TestRecusaQueNaoSeRepeteTentaDeNovo(t *testing.T) {
+	for _, recusa := range []error{message.ErrNoRoomAccess, message.ErrRoomNotFound, message.ErrInvalidReply} {
+		m := agendada("a", agora)
+		m.ReplyToID = ptr(msg1)
+		c := novaCena(m)
+		c.sender.err, c.sender.passageiro = recusa, true
+		c.DeliverDue(context.Background())
+		if r := c.store.rows["a"]; r.Status != StatusSending || r.ReplyToID == nil {
+			t.Errorf("%v: linha = %+v; quer reservada, com a resposta", recusa, r)
+		}
+
+		c = novaCena(m)
+		c.sender.err, c.sender.passageiro = recusa, true
+		err := c.SendNow(context.Background(), "ana", "a")
+		var no *RefusedError
+		if err == nil || errors.As(err, &no) || c.store.rows["a"].ReplyToID == nil {
+			t.Errorf("%v: SendNow = %v, %+v; quer erro passageiro e a resposta mantida", recusa, err, c.store.rows["a"])
+		}
+	}
+}
+
 func TestSendNow(t *testing.T) {
 	amanha := agora.Add(24 * time.Hour)
 	c := novaCena(agendada("a", amanha))

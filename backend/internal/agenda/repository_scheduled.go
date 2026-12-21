@@ -23,7 +23,8 @@ func scanScheduled(row pgx.CollectableRow) (Scheduled, error) {
 	return m, err
 }
 
-// listLimit: teto da lista (os pendentes têm limite próprio; sobra para os que falharam).
+// listLimit: teto da lista. Os pendentes (que têm limite próprio, menor) sempre
+// entram; o que sobra é do mais novo para o mais antigo.
 const listLimit = 200
 
 // ListScheduled: as agendadas da pessoa, na ordem em que saem, com o nome da
@@ -34,14 +35,14 @@ func (r *Repository) ListScheduled(ctx context.Context, userID string) ([]Schedu
 			COALESCE(c.server_id::text, ''), COALESCE(s.name, ''), COALESCE(c.name, ''),
 			COALESCE(cv.type, ''), COALESCE(cv.name, ''),
 			COALESCE(ou.id::text, ''), COALESCE(ou.username, ''), COALESCE(ou.display_name, ''), ou.avatar_url
-		FROM scheduled_messages t
+		FROM (SELECT * FROM scheduled_messages WHERE user_id = $1
+			ORDER BY status = 'failed', send_at DESC LIMIT $2) t
 		LEFT JOIN channels c ON c.id = t.channel_id
 		LEFT JOIN servers s ON s.id = c.server_id
 		LEFT JOIN conversations cv ON cv.id = t.conversation_id
 		LEFT JOIN users ou ON cv.type = 'dm'
 			AND ou.id = CASE WHEN cv.user_a_id = t.user_id THEN cv.user_b_id ELSE cv.user_a_id END
-		WHERE t.user_id = $1
-		ORDER BY t.send_at, t.id LIMIT $2`, userID, listLimit)
+		ORDER BY t.send_at, t.id`, userID, listLimit)
 	return collect(rows, err, scanWithOrigin)
 }
 
@@ -117,14 +118,16 @@ func (r *Repository) DeleteScheduled(ctx context.Context, userID, id string) (bo
 
 // ClaimDue reserva as que chegaram na hora e as que ficaram reservadas desde
 // antes de expired (o servidor caiu no meio). SKIP LOCKED: dois processos nunca
-// reservam a mesma.
+// reservam a mesma. A de conta suspensa espera: se a suspensão cair tarde demais,
+// ela vira falha por atraso.
 func (r *Repository) ClaimDue(ctx context.Context, now, expired time.Time, limit int) ([]Scheduled, error) {
 	rows, err := r.db.Query(ctx, `
 		UPDATE scheduled_messages t SET status = 'sending', claimed_at = $1
 		WHERE t.id IN (
-			SELECT id FROM scheduled_messages
-			WHERE (status = 'pending' AND send_at <= $1) OR (status = 'sending' AND claimed_at <= $2)
-			ORDER BY send_at LIMIT $3 FOR UPDATE SKIP LOCKED)
+			SELECT t.id FROM scheduled_messages t
+			WHERE ((t.status = 'pending' AND t.send_at <= $1) OR (t.status = 'sending' AND t.claimed_at <= $2))
+			  AND `+notSuspended+`
+			ORDER BY t.send_at LIMIT $3 FOR UPDATE SKIP LOCKED)
 		RETURNING `+scheduledColumns, now, expired, limit)
 	return collect(rows, err, scanScheduled)
 }
@@ -172,7 +175,7 @@ func (r *Repository) ClaimFailNotices(ctx context.Context, now time.Time, limit 
 		UPDATE scheduled_messages t SET pushed_at = $1
 		WHERE t.id IN (
 			SELECT t.id FROM scheduled_messages t
-			WHERE t.status = 'failed' AND t.pushed_at IS NULL AND t.seen_at IS NULL AND `+notInDND+`
+			WHERE t.status = 'failed' AND t.pushed_at IS NULL AND t.seen_at IS NULL AND `+canBeNotified+`
 			ORDER BY t.failed_at LIMIT $2 FOR UPDATE SKIP LOCKED)
 		RETURNING `+scheduledColumns, now, limit)
 	return collect(rows, err, scanScheduled)

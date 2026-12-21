@@ -209,6 +209,50 @@ func TestEnviarAgoraNoBanco(t *testing.T) {
 	}
 }
 
+func TestContaSuspensaNaoEnviaNemRecebeAviso(t *testing.T) {
+	b, ctx, now := abrirBanco(t), context.Background(), time.Now().UTC()
+	ana := b.pessoa()
+	id := b.agendar(ana, b.canal(ana), now.Add(-time.Minute))
+	b.exec(`INSERT INTO message_reminders (id, user_id, remind_at, fired_at) VALUES ($1, $2, $3, $3)`, uuid.NewString(), ana, now)
+	for _, passo := range []struct {
+		suspensa string
+		quer     int
+	}{{"now()", 0}, {"NULL", 1}} {
+		b.exec(`UPDATE users SET suspended_at = `+passo.suspensa+` WHERE id = $1`, ana)
+		got, err := b.ClaimDue(ctx, now, now.Add(-claimTTL), 1000)
+		if err != nil || len(minhas(got, ana)) != passo.quer {
+			t.Errorf("suspended_at %s: reservadas %d, %v; quer %d", passo.suspensa, len(minhas(got, ana)), err, passo.quer)
+		}
+		avisos, err := b.ClaimReminderNotices(ctx, now, 1000)
+		n := 0
+		for _, r := range avisos {
+			if r.userID == ana {
+				n++
+			}
+		}
+		if err != nil || n != passo.quer {
+			t.Errorf("suspended_at %s: avisos %d, %v; quer %d", passo.suspensa, n, err, passo.quer)
+		}
+	}
+	if m, err := b.FindScheduled(ctx, ana, id); err != nil || m.Status != StatusSending {
+		t.Errorf("depois da suspensão = %+v, %v", m, err)
+	}
+}
+
+// Quem usa muito passa do teto da lista: os vistos antigos é que ficam de fora.
+func TestListaCheiaMantemOsPendentes(t *testing.T) {
+	b, ctx, now := abrirBanco(t), context.Background(), time.Now().UTC()
+	ana := b.pessoa()
+	b.exec(`INSERT INTO message_reminders (id, user_id, remind_at, fired_at, seen_at)
+		SELECT gen_random_uuid(), $1, $2::timestamptz - g * interval '1 hour', $2, $2 FROM generate_series(1, 210) g`, ana, now)
+	pendente := uuid.NewString()
+	b.exec(`INSERT INTO message_reminders (id, user_id, remind_at) VALUES ($1, $2, $3)`, pendente, ana, now.Add(time.Hour))
+	list, err := b.ListReminders(ctx, ana)
+	if err != nil || len(list) != listLimit || list[len(list)-1].ID != pendente {
+		t.Errorf("lista = %d, %v; quer %d com o pendente no fim", len(list), err, listLimit)
+	}
+}
+
 func TestCanalApagadoNaoLevaOTexto(t *testing.T) {
 	b, ctx := abrirBanco(t), context.Background()
 	ana := b.pessoa()

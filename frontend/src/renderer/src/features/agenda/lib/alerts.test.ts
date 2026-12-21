@@ -76,6 +76,16 @@ describe('alertsToShow', () => {
     expect(alerts[0].notification.route).toBe(REMINDERS_PATH)
     expect(keys).toHaveLength(4)
   })
+
+  it('muitas falhas sem lembrete: o aviso fala delas e abre as agendadas', () => {
+    const scheduled = ['a', 'b', 'c', 'd'].map((id) => failed({ id }))
+    const [alert] = alertsToShow({ reminders: [], scheduled }, 'online', none).alerts
+    expect(alert.notification).toMatchObject({
+      title: 'Mensagens agendadas',
+      body: '4 mensagens não foram enviadas.',
+      route: SCHEDULED_PATH
+    })
+  })
 })
 
 describe('pendingAlerts', () => {

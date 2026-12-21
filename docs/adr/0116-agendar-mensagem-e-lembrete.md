@@ -43,7 +43,11 @@ partes.
   `CreateChannelMessageWithRoles`/`CreateConversationMessage` do POST.
 - **Falha definitiva × passageira:** recusa conhecida (sem permissão, canal apagado, modo
   lento…) marca `failed` com o motivo e avisa a pessoa. Erro desconhecido (banco) deixa a
-  reserva vencer e tenta de novo, até 1 hora depois do horário.
+  reserva vencer e tenta de novo, até 1 hora depois do horário. As conferências de acesso
+  respondem "sem permissão" também quando a leitura no banco falha; por isso a recusa só
+  vale se uma segunda conferência der o mesmo motivo.
+- **Conta suspensa não envia.** No POST quem barra é a sessão; o varredor não passa por ela,
+  então a reserva pula quem está com `suspended_at`.
 - **Texto sobrevive à sala:** `channel_id` e `conversation_id` não têm chave estrangeira.
 - **Lembrete guarda a referência**, como as favoritas (ADR 0061), e usa a mesma leitura
   delas, que esconde o conteúdo de sala que a pessoa não lê mais. A chave da mensagem é
@@ -61,7 +65,11 @@ partes.
 - Queda entre gravar a mensagem e publicá-la: ela existe, mas só aparece para quem abrir a
   conversa de novo. Preferimos isso a publicar duas vezes.
 - O texto agendado fica no banco até sair. O que falhou e o lembrete visto somem 30 dias
-  depois de vistos (90 dias, se a pessoa nunca abrir a que falhou).
+  depois de vistos (90 dias, se a pessoa nunca abrir).
+- Se o servidor cai depois de gravar a mensagem e alguém a apaga antes de a reserva vencer
+  (2 minutos), ela sai de novo: não sobra id para achar.
+- Regra nova de quem pode escrever num canal tem que entrar em `ForwardRooms.CanSend` (ou no
+  service), não só no handler do POST: a agendada e o encaminhar não passam pelo handler.
 - Comando agendado interrompido no meio pode rodar de novo: comando não tem id.
 
 ## Fontes

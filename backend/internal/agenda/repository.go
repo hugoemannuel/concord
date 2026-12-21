@@ -18,17 +18,22 @@ func NewRepository(db *pgxpool.Pool) *Repository {
 	return &Repository{db: db}
 }
 
-// notInDND: a pessoa pode receber o aviso agora; em Não perturbe ele espera.
-const notInDND = `NOT EXISTS (SELECT 1 FROM users u WHERE u.id = t.user_id AND u.status = 'dnd')`
+const (
+	// canBeNotified: a pessoa pode receber o aviso agora; em Não perturbe ele espera.
+	canBeNotified = `NOT EXISTS (SELECT 1 FROM users u WHERE u.id = t.user_id AND (u.status = 'dnd' OR u.suspended_at IS NOT NULL))`
+	// notSuspended: conta suspensa não envia nada. No POST quem barra é a
+	// sessão, por onde o varredor não passa.
+	notSuspended = `NOT EXISTS (SELECT 1 FROM users u WHERE u.id = t.user_id AND u.suspended_at IS NOT NULL)`
+)
 
 const (
 	// keepSeen: quanto a mensagem que falhou e o lembrete ficam depois de vistos.
 	keepSeen = 30 * 24 * time.Hour
-	// keepUnseen: quanto a que falhou fica se a pessoa nunca abrir.
+	// keepUnseen: quanto ficam se a pessoa nunca abrir.
 	keepUnseen = 90 * 24 * time.Hour
 )
 
-// Purge apaga o que já foi visto há tempo (e o texto que falhou e ninguém abriu).
+// Purge apaga o que já foi visto há tempo (e o que ninguém abriu em três meses).
 func (r *Repository) Purge(ctx context.Context, now time.Time) error {
 	if _, err := r.db.Exec(ctx, `
 		DELETE FROM scheduled_messages
@@ -36,7 +41,8 @@ func (r *Repository) Purge(ctx context.Context, now time.Time) error {
 		now.Add(-keepSeen), now.Add(-keepUnseen)); err != nil {
 		return err
 	}
-	_, err := r.db.Exec(ctx, `DELETE FROM message_reminders WHERE seen_at < $1`, now.Add(-keepSeen))
+	_, err := r.db.Exec(ctx, `DELETE FROM message_reminders WHERE seen_at < $1 OR fired_at < $2`,
+		now.Add(-keepSeen), now.Add(-keepUnseen))
 	return err
 }
 
