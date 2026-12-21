@@ -33,7 +33,7 @@ interface Topic {
 | `POST /channels/:channelId/topics` `{name, source_message_id?, auto_archive_minutes?}` | 201 `Topic`; 409 `topic_exists` com `topic` | `SEND_MESSAGES` no canal de texto |
 | `GET /servers/:id/topics` | `{topics}` ativos dos canais que a pessoa vê; de fórum, só os que segue | membro |
 | `GET /topics/:id` | `Topic` | vê o canal pai |
-| `PATCH /topics/:id` `{name?, closed?, auto_archive_minutes?, pinned?, tag_ids?}` | `Topic` | quem criou (menos `pinned`; nada se `locked`) ou `MANAGE_MESSAGES` |
+| `PATCH /topics/:id` `{name?, closed?, auto_archive_minutes?, pinned?, tag_ids?}` | `Topic` | quem criou e ainda tem `SEND_MESSAGES` (menos `pinned`; nada se `locked`) ou `MANAGE_MESSAGES` |
 | `DELETE /topics/:id` | apaga com as mensagens | `MANAGE_MESSAGES` |
 | `GET /topics/:id/members` | `{user_ids}` (até 100) | vê |
 | `PUT` / `DELETE /topics/:id/members/me` | segue / sai; devolve `Topic` | vê |
@@ -52,7 +52,8 @@ interface Topic {
 (até 5 etiquetas por post).
 
 Mensagem de canal traz `topic?: {id, name, message_count, last_activity_at, archived, locked}`
-quando abriu um tópico.
+quando abriu um tópico. Só a lista de mensagens traz: num `message:update` o app
+mantém o cartão que já tinha.
 
 Erros (`code`): `topic_not_found` 404, `invalid_name`, `invalid_archive`,
 `invalid_parent` 400, `message_not_found` 404, `topic_locked` 403,
@@ -87,7 +88,7 @@ Push (Android): `type: "mention"`, `channel_id` = tópico, `parent_id` = canal p
 - [x] 3. Mensagens: cartão na origem, busca com `topics=1`, modo lento, prazo e visualização única do pai.
 - [x] 4. `internal/topic`: regras, rotas, acompanhamento das mensagens e push de participante.
 - [x] 5. `internal/forum`: ajustes, lista por cursor, criar post.
-- [ ] 6. Desktop/web, tópicos: store e eventos, painel ao lado, tela cheia, barra lateral, lista, cartão, menu da mensagem.
-- [ ] 7. Desktop/web, fórum: criar canal, lista de posts, criar post, ajustes, não lidas.
-- [ ] 8. Android: ver, abrir e responder tópico e post, criar post, notificação.
-- [ ] 9. Revisão, changelog, `affected-tests pr`.
+- [x] 6. Desktop/web, tópicos: store e eventos, painel ao lado, tela cheia, barra lateral, lista, cartão, menu da mensagem.
+- [x] 7. Desktop/web, fórum: criar canal, lista de posts, criar post, ajustes, não lidas.
+- [x] 8. Android: ver, abrir e responder tópico e post, criar post, notificação.
+- [x] 9. Revisão, changelog, `affected-tests pr`.
