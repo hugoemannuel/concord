@@ -17,6 +17,7 @@ import {
 } from '../api/messages'
 import { useChatWindowStore } from './chatWindowStore'
 import { placeSentMessageInRoom } from './chatRoomNavigation'
+import { withRoomRead } from '../lib/roomRead'
 import { mergeMissedMessages, newestMessage } from '../lib/missedMessages'
 import { IDLE_CHAT } from './chatIdle'
 import { clearDeletedReplyTarget, replacePoll, withUpdatedMessage } from '../lib/roomMessages'
@@ -309,25 +310,10 @@ export const useChatStore = create<ChatState>()((set, get) => ({
     const fetch = getRoomFetch(room)
     const sameSession = sessionGuard()
     set((state) => {
-      const channelId = room.startsWith('channel:') ? room.slice('channel:'.length) : null
-      let unreadByServer = state.unreadByServer
-      let mentionsByServer = state.mentionsByServer
-      if (channelId) {
-        for (const [serverId, channels] of Object.entries(state.channelsByServer)) {
-          if (channels.includes(channelId)) {
-            unreadByServer = { ...state.unreadByServer, [serverId]: 0 }
-            mentionsByServer = { ...state.mentionsByServer, [serverId]: 0 }
-            break
-          }
-        }
-      }
       return {
         loadingByRoom: { ...state.loadingByRoom, [room]: true },
         activeRoom: room,
-        unreadByRoom: { ...state.unreadByRoom, [room]: 0 },
-        unreadByServer,
-        mentionsByRoom: { ...state.mentionsByRoom, [room]: 0 },
-        mentionsByServer
+        ...withRoomRead(state, room)
       }
     })
     if (room.startsWith('conversation:')) markReadSoon(room.slice('conversation:'.length))
