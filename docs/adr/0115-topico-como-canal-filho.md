@@ -75,6 +75,11 @@ Opção 2, com o estado do tópico numa tabela ao lado.
   tópicos já criados como canais comuns até a versão nova voltar.
 - Os apps antigos não veem fórum nem tópico; quem é marcado num tópico só vê a
   menção pelo app novo (ou pelo push do Android).
+- O Android de antes dos tópicos recebe o push de quem participa e abre o tópico
+  como um canal, mas não tem o botão de sair: até atualizar, só silenciando o
+  canal pai.
+- O cadeado fica em memória (como todo o cache de permissões): vale para uma
+  instância só do backend.
 - Tópico privado e permissão própria por tópico ficam de fora.
 
 ## Fontes

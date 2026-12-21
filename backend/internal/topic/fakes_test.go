@@ -2,6 +2,7 @@ package topic
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -85,23 +86,28 @@ func (m *memStore) Create(_ context.Context, n NewTopic) (string, error) {
 	return id, nil
 }
 
-func (m *memStore) Update(_ context.Context, id string, s stored) error {
+func (m *memStore) Update(ctx context.Context, id string, s stored) (bool, error) {
 	t := m.topics[id]
+	if t.Locked && !s.Moderator {
+		return false, ErrLocked
+	}
 	if s.Name != nil {
 		t.Name = *s.Name
 	}
 	if s.Closed != nil {
-		t.Archived, t.Locked = *s.Closed, s.Locked
+		t.Archived, t.Locked = *s.Closed, *s.Closed && s.Moderator
 	}
 	if s.Pinned != nil {
 		t.Pinned = *s.Pinned
 	}
-	return m.err
+	return t.Locked, errors.Join(m.err, ctx.Err())
 }
 
-func (m *memStore) Delete(_ context.Context, id string) error {
-	delete(m.topics, id)
-	return m.err
+func (m *memStore) Delete(ctx context.Context, id string) error {
+	if ctx.Err() == nil {
+		delete(m.topics, id)
+	}
+	return errors.Join(m.err, ctx.Err())
 }
 
 func (m *memStore) Members(_ context.Context, id string, _ int) ([]string, error) {
@@ -175,6 +181,19 @@ type memSlow struct {
 func (s *memSlow) Take(context.Context, string, string) (time.Time, error) { return time.Time{}, s.err }
 func (s *memSlow) Release(string, string, time.Time)                       { s.released++ }
 
+// memTags: a etiqueta "a" existe; post sem etiqueta não pode.
+type memTags struct{}
+
+func (memTags) CheckTags(_ context.Context, _ string, ids []string) error {
+	switch {
+	case len(ids) == 0:
+		return ErrTagRequired
+	case !slices.Equal(ids, []string{"a"}):
+		return ErrInvalidTags
+	}
+	return nil
+}
+
 type memAudit struct{ events []audit.Event }
 
 func (a *memAudit) Record(_ context.Context, e audit.Event) { a.events = append(a.events, e) }
@@ -202,7 +221,7 @@ func newRig(t *testing.T) *rig {
 		WithChannel("forum", permission.ChannelForum).WithChannel("secreto", permission.ChannelText, hidden)
 	r := &rig{store: newMemStore(), events: &published{}, slow: &memSlow{}, audit: &memAudit{}, ctx: context.Background(),
 		perms: permission.NewService(&permission.StaticStore{Snapshots: map[string]*permission.Snapshot{"s1": snap}})}
-	r.Service = NewService(Deps{Store: r.store, Perms: r.perms, Channels: memChannels{}, Events: r.events, Slowmode: r.slow, Audit: r.audit})
+	r.Service = NewService(Deps{Store: r.store, Perms: r.perms, Channels: memChannels{}, Events: r.events, Slowmode: r.slow, Audit: r.audit, Tags: memTags{}})
 	return r
 }
 
@@ -210,7 +229,7 @@ func newRig(t *testing.T) *rig {
 func (r *rig) opened(t *testing.T, parentID string) *Topic {
 	t.Helper()
 	parent, _ := memChannels{}.FindByID(r.ctx, parentID)
-	created, err := r.CreateIn(r.ctx, parent, NewTopic{Name: "Sorvete", OwnerID: "ana"})
+	created, err := r.CreateIn(r.ctx, parent, NewTopic{Name: "Sorvete", OwnerID: "ana"}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

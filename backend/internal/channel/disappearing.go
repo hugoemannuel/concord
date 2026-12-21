@@ -44,11 +44,16 @@ func disappearingOf(ch *Channel) int {
 	return *ch.DisappearingSeconds
 }
 
+// announces: dá para avisar no canal. Fórum não tem chat onde o aviso caiba.
+func (s *Service) announces(ch *Channel) bool {
+	return s.noticePoster != nil && s.actorName != nil && ch.Type != TypeForum
+}
+
 // AnnounceDisappearing avisa no canal que o prazo mudou, em nome de quem editou.
 // Só fala se o valor guardado mudou de fato. Falha no aviso é só registrada: a
 // edição e o channel:update já saíram.
 func (s *Service) AnnounceDisappearing(ctx context.Context, actorID string, before, after *Channel) {
-	if s.noticePoster == nil || s.actorName == nil || disappearingOf(before) == disappearingOf(after) {
+	if !s.announces(after) || disappearingOf(before) == disappearingOf(after) {
 		return
 	}
 	name, err := s.actorName(ctx, actorID)

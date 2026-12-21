@@ -25,11 +25,13 @@ func (s SearchScope) cond(args *sqlArgs) string {
 	if s.ConversationID != "" {
 		return "m.conversation_id = " + args.add(s.ConversationID) + "::uuid"
 	}
-	cond := "m.channel_id = ANY(" + args.add(s.ChannelIDs) + "::uuid[])"
+	channels := args.add(s.ChannelIDs) + "::uuid[]"
 	if len(s.TopicParentIDs) == 0 {
-		return cond
+		return "m.channel_id = ANY(" + channels + ")"
 	}
-	return "(" + cond + " OR m.channel_id IN (SELECT id FROM channels WHERE parent_id = ANY(" + args.add(s.TopicParentIDs) + "::uuid[])))"
+	// Uma subconsulta só (e não um OR sobre messages): o banco escolhe entre ir
+	// canal por canal pelo índice ou varrer.
+	return "m.channel_id IN (SELECT id FROM channels WHERE id = ANY(" + channels + ") OR parent_id = ANY(" + args.add(s.TopicParentIDs) + "::uuid[]))"
 }
 
 // serverScope: a busca no servidor inteiro, com ou sem os tópicos.

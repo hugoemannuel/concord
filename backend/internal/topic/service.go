@@ -3,6 +3,8 @@ package topic
 import (
 	"context"
 	"errors"
+	"log"
+	"sync"
 	"time"
 
 	"gin-quickstart/backend/internal/audit"
@@ -18,7 +20,7 @@ type store interface {
 	ListByParent(ctx context.Context, viewerID, parentID string, archived bool, after *Cursor, limit int) ([]Topic, error)
 	ListActive(ctx context.Context, viewerID string, parents, forums []string, limit int) ([]Topic, error)
 	Create(ctx context.Context, n NewTopic) (string, error)
-	Update(ctx context.Context, id string, s stored) error
+	Update(ctx context.Context, id string, s stored) (locked bool, err error)
 	Delete(ctx context.Context, id string) error
 	Members(ctx context.Context, id string, limit int) ([]string, error)
 	Join(ctx context.Context, id string, userIDs ...string) ([]string, error)
@@ -56,6 +58,11 @@ type AuditRecorder interface {
 	Record(ctx context.Context, e audit.Event)
 }
 
+// TagRules confere as etiquetas de um post (forum.TagRules).
+type TagRules interface {
+	CheckTags(ctx context.Context, forumID string, tagIDs []string) error
+}
+
 // Deps junta o que o Service usa.
 type Deps struct {
 	Store    store
@@ -64,6 +71,7 @@ type Deps struct {
 	Events   Events
 	Slowmode Slowmode
 	Audit    AuditRecorder
+	Tags     TagRules
 }
 
 // Teto de tópicos (e posts) novos por pessoa, em qualquer canal.
@@ -76,6 +84,16 @@ const (
 type Service struct {
 	Deps
 	limiter *ratelimit.Limiter
+	editing sync.Mutex
+}
+
+// writeTimeout: o prazo de uma gravação que não para se o pedido cair.
+const writeTimeout = 10 * time.Second
+
+// detached: o contexto do pedido sem o cancelamento dele. Gravação em mais de um
+// passo não pode parar no meio porque a pessoa fechou o app.
+func detached(ctx context.Context) (context.Context, context.CancelFunc) {
+	return context.WithTimeout(context.WithoutCancel(ctx), writeTimeout)
 }
 
 func NewService(d Deps) *Service {
@@ -100,7 +118,7 @@ func (s *Service) Create(ctx context.Context, userID, parentID string, in Create
 	}
 	created, err := s.CreateIn(ctx, parent, NewTopic{
 		Name: in.Name, OwnerID: userID, SourceMessageID: in.SourceMessageID, AutoArchiveMinutes: in.AutoArchiveMinutes,
-	})
+	}, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -166,25 +184,52 @@ func (s *Service) require(ctx context.Context, serverID, channelID, userID strin
 	return perms, nil
 }
 
-// CreateIn grava o tópico num canal já conferido (Parent). Os posts de fórum
-// nascem por aqui também; quem chama avisa.
-func (s *Service) CreateIn(ctx context.Context, parent *channel.Channel, n NewTopic) (*Topic, error) {
+// CreateIn grava o tópico num canal já conferido (Parent) e chama fill (nil =
+// nada), que o fórum usa para a primeira mensagem do post. Se algo falha, o
+// tópico não fica e a vez do modo lento volta. Quem chama avisa.
+func (s *Service) CreateIn(ctx context.Context, parent *channel.Channel, n NewTopic, fill func(ctx context.Context, t *Topic) error) (*Topic, error) {
 	if err := n.normalize(parent); err != nil {
 		return nil, err
 	}
 	if _, ok := s.limiter.Allow(n.OwnerID); !ok {
 		return nil, ErrTooMany
 	}
+	ctx, cancel := detached(ctx)
+	defer cancel()
 	takenAt, err := s.Slowmode.Take(ctx, parent.ID, n.OwnerID)
 	if err != nil {
+		s.limiter.Undo(n.OwnerID)
 		return nil, err
 	}
-	created, err := s.save(ctx, n)
+	created, err := s.saveAndFill(ctx, n, fill)
 	if err != nil {
 		s.Slowmode.Release(parent.ID, n.OwnerID, takenAt)
+		s.limiter.Undo(n.OwnerID)
 		return nil, err
 	}
 	return created, nil
+}
+
+func (s *Service) saveAndFill(ctx context.Context, n NewTopic, fill func(ctx context.Context, t *Topic) error) (*Topic, error) {
+	created, err := s.save(ctx, n)
+	if err != nil || fill == nil {
+		return created, err
+	}
+	if err := fill(ctx, created); err != nil {
+		s.discard(ctx, created.ID)
+		return nil, err
+	}
+	return created, nil
+}
+
+// discard desfaz um tópico que ninguém viu ainda.
+func (s *Service) discard(ctx context.Context, id string) {
+	ctx, cancel := detached(ctx)
+	defer cancel()
+	if err := s.Store.Delete(ctx, id); err != nil {
+		log.Printf("[topic] desfazendo %s: %v", id, err)
+	}
+	s.Perms.ForgetTopic(id)
 }
 
 func (n *NewTopic) normalize(parent *channel.Channel) error {
@@ -214,7 +259,11 @@ func (s *Service) save(ctx context.Context, n NewTopic) (*Topic, error) {
 		return nil, err
 	}
 	s.Perms.SetTopic(id, permission.ChannelRef{ServerID: n.ServerID, ParentID: n.ParentID})
-	return s.Store.Find(ctx, n.OwnerID, id)
+	created, err := s.Store.Find(ctx, n.OwnerID, id)
+	if err != nil {
+		s.discard(ctx, id)
+	}
+	return created, err
 }
 
 type event struct {

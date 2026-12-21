@@ -35,7 +35,7 @@ func (r *Repository) Pinned(ctx context.Context, viewerID, channelID string, f F
 
 // Post: um post só, com os detalhes.
 func (r *Repository) Post(ctx context.Context, viewerID, topicID string) (*Post, error) {
-	posts, err := r.posts(ctx, viewerID, ` WHERE t.channel_id::text = $2`, []any{viewerID, topicID})
+	posts, err := r.posts(ctx, viewerID, ` WHERE t.channel_id = $2`, []any{viewerID, topicID})
 	if err == nil && len(posts) == 0 {
 		err = topic.ErrNotFound
 	}
@@ -103,7 +103,7 @@ func (r *Repository) attachDetails(ctx context.Context, posts map[string]*Post) 
 		LEFT JOIN LATERAL (
 			SELECT * FROM message_attachments ma WHERE ma.message_id = m.id AND ma.kind = 'image' AND NOT ma.view_once ORDER BY ma.position LIMIT 1
 		) a ON TRUE
-		WHERE t.channel_id::text = ANY($1)`, ids, previewRunes)
+		WHERE t.channel_id = ANY($1::uuid[])`, ids, previewRunes)
 	details, err := pgx.CollectRows(rows, scanDetail)
 	for _, d := range details {
 		post := posts[d.topicID]

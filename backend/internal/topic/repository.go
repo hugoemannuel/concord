@@ -98,7 +98,7 @@ func cursorArgs(after *Cursor) (at, id any) {
 // pessoa segue: a lista completa é a tela do fórum.
 func (r *Repository) ListActive(ctx context.Context, viewerID string, parents, forums []string, limit int) ([]Topic, error) {
 	return r.list(ctx, `
-		WHERE NOT `+channel.TopicArchivedSQL+` AND (t.parent_id::text = ANY($2) OR (t.parent_id::text = ANY($3)
+		WHERE NOT `+channel.TopicArchivedSQL+` AND (t.parent_id = ANY($2::uuid[]) OR (t.parent_id = ANY($3::uuid[])
 			AND EXISTS (SELECT 1 FROM topic_members tm WHERE tm.topic_id = t.channel_id AND tm.user_id::text = $1)))
 		ORDER BY t.last_activity_at DESC, t.channel_id DESC LIMIT $4`, viewerID, parents, forums, limit)
 }
@@ -159,27 +159,35 @@ func tagSteps(id string, tagIDs []string) []step {
 	}
 }
 
-// Update grava a mudança. Reabrir conta como atividade, para o tópico parado não
-// voltar a arquivar na mesma hora.
-func (r *Repository) Update(ctx context.Context, id string, s stored) error {
-	steps := []step{
-		{`UPDATE channels SET name = COALESCE($2, name), updated_at = now() WHERE id = $1`, []any{id, s.Name}},
-		{`UPDATE topics SET
-			auto_archive_minutes = COALESCE($2, auto_archive_minutes),
-			closed_at = CASE WHEN $3::boolean IS NULL THEN closed_at WHEN $3 THEN now() END,
-			locked = CASE WHEN $3::boolean IS NULL THEN locked ELSE $4 END,
-			last_activity_at = CASE WHEN $3 = FALSE THEN now() ELSE last_activity_at END,
-			pinned_at = CASE WHEN $5::boolean IS NULL THEN pinned_at WHEN $5 THEN COALESCE(pinned_at, now()) END
-			WHERE channel_id = $1`, []any{id, s.AutoArchiveMinutes, s.Closed, s.Locked, s.Pinned}},
-	}
+// Update grava a mudança e devolve se o tópico ficou trancado. Reabrir o
+// arquivado conta como atividade, para ele não voltar a arquivar na mesma hora.
+// Quem não modera não passa por cima de um fechamento que chegou antes (ErrLocked).
+func (r *Repository) Update(ctx context.Context, id string, s stored) (locked bool, err error) {
+	steps := []step{{`UPDATE channels SET name = COALESCE($2, name), updated_at = now() WHERE id = $1`, []any{id, s.Name}}}
 	if s.TagIDs != nil {
 		steps = append(steps, tagSteps(id, *s.TagIDs)...)
 	}
-	return pgx.BeginFunc(ctx, r.db, func(tx pgx.Tx) error {
+	err = pgx.BeginFunc(ctx, r.db, func(tx pgx.Tx) error {
+		if err := tx.QueryRow(ctx, updateStateSQL, id, s.AutoArchiveMinutes, s.Closed, s.Moderator, s.Pinned).Scan(&locked); err != nil {
+			return err
+		}
 		_, err := run(ctx, tx, steps...)
 		return err
 	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, ErrLocked
+	}
+	return locked, err
 }
+
+const updateStateSQL = `UPDATE topics t SET
+	auto_archive_minutes = COALESCE($2, t.auto_archive_minutes),
+	closed_at = CASE WHEN $3::boolean IS NULL THEN t.closed_at WHEN $3 THEN now() END,
+	locked = CASE WHEN $3::boolean IS NULL THEN t.locked ELSE $3 AND $4 END,
+	last_activity_at = CASE WHEN $3 = FALSE AND ` + channel.TopicArchivedSQL + ` THEN now() ELSE t.last_activity_at END,
+	pinned_at = CASE WHEN $5::boolean IS NULL THEN t.pinned_at WHEN $5 THEN COALESCE(t.pinned_at, now()) END
+	WHERE t.channel_id = $1 AND ($4::boolean OR NOT t.locked)
+	RETURNING t.locked`
 
 // Delete apaga o canal filho; a cascata leva mensagens, participantes e
 // etiquetas, e a limpeza horária leva os arquivos dos anexos.

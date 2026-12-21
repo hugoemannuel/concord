@@ -43,8 +43,6 @@ var httpErrors = []struct {
 	code   string
 }{
 	{ErrInvalidSettings, http.StatusBadRequest, "invalid_forum_settings"},
-	{ErrTagRequired, http.StatusBadRequest, "tag_required"},
-	{ErrInvalidTags, http.StatusBadRequest, "invalid_tags"},
 	{message.ErrContentRequired, http.StatusBadRequest, "content_required"},
 	{message.ErrContentTooLong, http.StatusBadRequest, "content_too_long"},
 	{message.ErrInvalidAttachment, http.StatusBadRequest, "invalid_attachment"},

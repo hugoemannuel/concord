@@ -130,7 +130,7 @@ func TestFecharReabrirEFixar(t *testing.T) {
 	id := r.add(r.forum, "post", nil)
 	set := func(s stored) *Topic {
 		t.Helper()
-		if err := r.Update(r.ctx, id, s); err != nil {
+		if _, err := r.Update(r.ctx, id, s); err != nil {
 			t.Fatal(err)
 		}
 		got, err := r.Find(r.ctx, r.ana, id)
@@ -140,18 +140,27 @@ func TestFecharReabrirEFixar(t *testing.T) {
 		return got
 	}
 	yes, no, name, week := true, false, "outro", 10080
-	if got := set(stored{Change: Change{Closed: &yes}, Locked: true}); !got.Archived || !got.Locked {
+	if got := set(stored{Change: Change{Closed: &yes}, Moderator: true}); !got.Archived || !got.Locked {
 		t.Errorf("fechado por moderador: %+v", got)
 	}
 	if reopened, _ := r.Touch(r.ctx, id); reopened {
 		t.Error("mensagem não reabre o trancado")
 	}
-	if got := set(stored{Change: Change{Name: &name, AutoArchiveMinutes: &week}}); !got.Locked || got.Name != "outro" || got.AutoArchiveMinutes != week {
+	if _, err := r.Update(r.ctx, id, stored{Change: Change{Closed: &yes}}); !errors.Is(err, ErrLocked) {
+		t.Errorf("quem não modera não destranca, nem na corrida: %v", err)
+	}
+	if got := set(stored{Change: Change{Name: &name, AutoArchiveMinutes: &week}, Moderator: true}); !got.Locked || got.Name != "outro" || got.AutoArchiveMinutes != week {
 		t.Errorf("mudar o nome não mexe no cadeado: %+v", got)
 	}
 	r.idle(id, "30 days")
-	if got := set(stored{Change: Change{Closed: &no}}); got.Archived || got.Locked {
-		t.Errorf("reaberto conta como atividade: %+v", got)
+	before := set(stored{Change: Change{Closed: &no}, Moderator: true})
+	if before.Archived || before.Locked {
+		t.Errorf("reaberto conta como atividade: %+v", before)
+	}
+	r.idle(id, "1 day")
+	before, _ = r.Find(r.ctx, r.ana, id)
+	if got := set(stored{Change: Change{Closed: &no}}); !got.LastActivityAt.Equal(before.LastActivityAt) {
+		t.Error("reabrir o que já está aberto não sobe o post")
 	}
 	if got := set(stored{Change: Change{Pinned: &yes}}); !got.Pinned {
 		t.Errorf("fixado: %+v", got)
@@ -229,7 +238,7 @@ func TestOrigemEtiquetasECascata(t *testing.T) {
 	if got, _ := r.Find(r.ctx, r.ana, post); !reflect.DeepEqual(got.TagIDs, []string{tag}) {
 		t.Errorf("só etiqueta do próprio fórum: %v", got.TagIDs)
 	}
-	if err := r.Update(r.ctx, post, stored{Change: Change{TagIDs: &[]string{}}}); err != nil {
+	if _, err := r.Update(r.ctx, post, stored{Change: Change{TagIDs: &[]string{}}}); err != nil {
 		t.Fatal(err)
 	}
 	if got, _ := r.Find(r.ctx, r.ana, post); len(got.TagIDs) != 0 {

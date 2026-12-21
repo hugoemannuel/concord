@@ -18,7 +18,7 @@ func (s *Service) Edit(ctx context.Context, userID, id string, change Change) (*
 		return nil, err
 	}
 	moderator := permission.Has(perms, permission.ManageMessages)
-	if err := canEdit(before, userID, moderator, change); err != nil {
+	if err := canEdit(before, userID, perms, change); err != nil {
 		return nil, err
 	}
 	if err := s.checkChange(ctx, before, &change); err != nil {
@@ -27,28 +27,42 @@ func (s *Service) Edit(ctx context.Context, userID, id string, change Change) (*
 	if change.empty() {
 		return before, nil
 	}
-	// Fechado por quem modera só reabre por quem modera.
-	locked := change.Closed != nil && *change.Closed && moderator
-	if err := s.Store.Update(ctx, id, stored{Change: change, Locked: locked}); err != nil {
+	if err := s.update(ctx, before, stored{Change: change, Moderator: moderator}); err != nil {
 		return nil, err
 	}
 	after, err := s.Store.Find(ctx, userID, id)
 	if err != nil {
 		return nil, err
 	}
-	s.Perms.SetTopic(id, permission.ChannelRef{ServerID: after.ServerID, ParentID: after.ParentID, Locked: after.Locked})
 	s.Events.PublishToChannelViewers(after.ServerID, after.ParentID, "topic:update", topicEvent(after))
 	s.recordEdit(ctx, userID, before, after)
 	return after, nil
 }
 
-// canEdit: quem modera pode tudo; quem criou, tudo menos fixar, e nada depois
-// que a moderação fechou.
-func canEdit(t *Topic, userID string, moderator bool, change Change) error {
+// update grava e leva o cadeado para o índice de permissões. Um de cada vez, para
+// a memória ficar com o que o banco decidiu por último; e sem seguir o pedido,
+// que pode cair no meio.
+func (s *Service) update(ctx context.Context, t *Topic, change stored) error {
+	ctx, cancel := detached(ctx)
+	defer cancel()
+	s.editing.Lock()
+	defer s.editing.Unlock()
+	locked, err := s.Store.Update(ctx, t.ID, change)
+	if err != nil {
+		s.Perms.ForgetTopic(t.ID) // na dúvida, a próxima checagem lê do banco
+		return err
+	}
+	s.Perms.SetTopic(t.ID, permission.ChannelRef{ServerID: t.ServerID, ParentID: t.ParentID, Locked: locked})
+	return nil
+}
+
+// canEdit: quem modera pode tudo; quem criou, tudo menos fixar, enquanto pode
+// escrever no canal e a moderação não fechou.
+func canEdit(t *Topic, userID string, perms int64, change Change) error {
 	switch {
-	case moderator:
+	case permission.Has(perms, permission.ManageMessages):
 		return nil
-	case t.OwnerID != userID || change.Pinned != nil:
+	case t.OwnerID != userID || change.Pinned != nil || !permission.Has(perms, permission.SendMessages):
 		return permission.ErrMissingPermission
 	case t.Locked:
 		return ErrLocked
@@ -78,7 +92,10 @@ func (s *Service) checkChange(ctx context.Context, t *Topic, change *Change) err
 	if parent.Type != channel.TypeForum {
 		return ErrInvalidChange
 	}
-	return nil
+	if change.TagIDs == nil {
+		return nil
+	}
+	return s.Tags.CheckTags(ctx, parent.ID, *change.TagIDs)
 }
 
 // Delete apaga o tópico e as mensagens dele. Só quem modera.
@@ -90,16 +107,6 @@ func (s *Service) Delete(ctx context.Context, userID, id string) error {
 	if !permission.Has(perms, permission.ManageMessages) {
 		return permission.ErrMissingPermission
 	}
-	if err := s.Discard(ctx, t); err != nil {
-		return err
-	}
-	s.record(ctx, audit.ChannelDelete, userID, t, []audit.Change{{Field: "type", Before: channel.TypeTopic}})
-	return nil
-}
-
-// Discard apaga o tópico sem conferir permissão: o fórum desfaz por aqui o post
-// cuja primeira mensagem não saiu.
-func (s *Service) Discard(ctx context.Context, t *Topic) error {
 	if err := s.Store.Delete(ctx, t.ID); err != nil {
 		return err
 	}
@@ -107,6 +114,7 @@ func (s *Service) Discard(ctx context.Context, t *Topic) error {
 	s.Events.PublishToChannelViewers(t.ServerID, t.ParentID, "topic:delete", map[string]string{
 		"server_id": t.ServerID, "parent_id": t.ParentID, "topic_id": t.ID,
 	})
+	s.record(ctx, audit.ChannelDelete, userID, t, []audit.Change{{Field: "type", Before: channel.TypeTopic}})
 	return nil
 }
 

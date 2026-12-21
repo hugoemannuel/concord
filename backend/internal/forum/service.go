@@ -25,8 +25,7 @@ type store interface {
 // Topics é o que o fórum usa de internal/topic.
 type Topics interface {
 	Parent(ctx context.Context, userID, parentID, chType string, want int64) (*channel.Channel, error)
-	CreateIn(ctx context.Context, parent *channel.Channel, n topic.NewTopic) (*topic.Topic, error)
-	Discard(ctx context.Context, t *topic.Topic) error
+	CreateIn(ctx context.Context, parent *channel.Channel, n topic.NewTopic, fill func(ctx context.Context, t *topic.Topic) error) (*topic.Topic, error)
 }
 
 // Messages grava a primeira mensagem do post (message.Service).
@@ -158,15 +157,18 @@ func (s *Service) Create(ctx context.Context, userID, channelID string, in NewPo
 	if err := settings.checkTags(in.TagIDs); err != nil {
 		return nil, err
 	}
-	created, err := s.Topics.CreateIn(ctx, forum, topic.NewTopic{Name: in.Title, OwnerID: userID, TagIDs: in.TagIDs})
+	created, err := s.Topics.CreateIn(ctx, forum, topic.NewTopic{Name: in.Title, OwnerID: userID, TagIDs: in.TagIDs},
+		func(ctx context.Context, t *topic.Topic) error {
+			err := s.firstMessage(ctx, userID, t, in)
+			if err != nil {
+				s.giveBack(ctx, userID, t, in.AttachmentIDs)
+			}
+			return err
+		})
 	if err != nil {
 		return nil, err
 	}
-	if err := s.firstMessage(ctx, userID, created, in); err != nil {
-		s.undo(ctx, userID, created, in.AttachmentIDs)
-		return nil, err
-	}
-	return s.announce(ctx, userID, created.ID)
+	return s.announce(context.WithoutCancel(ctx), userID, created.ID)
 }
 
 // firstMessage leva os anexos do fórum para o tópico e grava a mensagem.
@@ -187,15 +189,27 @@ func (s *Service) firstMessage(ctx context.Context, userID string, t *topic.Topi
 	return s.Store.SetFirstMessage(ctx, t.ID, msg.ID)
 }
 
-// undo devolve os anexos ao fórum (a pessoa pode tentar de novo sem reenviar) e
-// apaga o tópico.
-func (s *Service) undo(ctx context.Context, userID string, t *topic.Topic, attachmentIDs []string) {
+// giveBack devolve os anexos ao fórum antes de o tópico sumir: a pessoa tenta de
+// novo sem reenviar.
+func (s *Service) giveBack(ctx context.Context, userID string, t *topic.Topic, attachmentIDs []string) {
 	if _, err := s.Store.MoveAttachments(ctx, userID, t.ID, t.ParentID, attachmentIDs); err != nil {
 		log.Printf("[forum] devolvendo anexos do post %s: %v", t.ID, err)
 	}
-	if err := s.Topics.Discard(ctx, t); err != nil {
-		log.Printf("[forum] desfazendo o post %s: %v", t.ID, err)
+}
+
+// TagRules confere as etiquetas que alguém põe num post já criado.
+type TagRules struct {
+	Store interface {
+		Settings(ctx context.Context, channelID string) (Settings, error)
 	}
+}
+
+func (r TagRules) CheckTags(ctx context.Context, forumID string, tagIDs []string) error {
+	settings, err := r.Store.Settings(ctx, forumID)
+	if err != nil {
+		return err
+	}
+	return settings.checkTags(tagIDs)
 }
 
 // announce: o post novo conta como não lida no fórum, como mensagem nova num canal.

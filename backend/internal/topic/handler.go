@@ -58,6 +58,8 @@ var httpErrors = []struct {
 	{ErrInvalidChange, http.StatusBadRequest, "invalid_change"},
 	{ErrLocked, http.StatusForbidden, "topic_locked"},
 	{ErrTooMany, http.StatusTooManyRequests, "too_many_topics"},
+	{ErrTagRequired, http.StatusBadRequest, "tag_required"},
+	{ErrInvalidTags, http.StatusBadRequest, "invalid_tags"},
 }
 
 // RespondError traduz os erros de tópico, de permissão e do modo lento.

@@ -1,6 +1,7 @@
 package topic
 
 import (
+	"context"
 	"errors"
 	"reflect"
 	"strings"
@@ -82,7 +83,7 @@ func TestLimitesAoCriar(t *testing.T) {
 	}
 	r.slow.err = nil
 	var err error
-	for range createLimit {
+	for range createLimit + 1 {
 		_, err = r.Create(r.ctx, "ana", "geral", CreateInput{Name: "x"})
 	}
 	if !errors.Is(err, ErrTooMany) {
@@ -136,6 +137,52 @@ func TestEditarTopico(t *testing.T) {
 	}
 }
 
+// Texto do nome é texto que o canal inteiro lê: quem perdeu Enviar mensagens não
+// publica por ele, nem reabre.
+func TestQuemCriouEPerdeuAEscritaNaoEdita(t *testing.T) {
+	r := newRig(t)
+	topic := r.opened(t, "geral")
+	r.store.topics[topic.ID].OwnerID = "mudo"
+	for _, change := range []Change{{Name: ptr("recado")}, {Closed: ptr(false)}} {
+		if _, err := r.Edit(r.ctx, "mudo", topic.ID, change); !errors.Is(err, permission.ErrMissingPermission) {
+			t.Errorf("err = %v", err)
+		}
+	}
+}
+
+func TestEdicaoNaoParaSeOPedidoCai(t *testing.T) {
+	r := newRig(t)
+	topic := r.opened(t, "geral")
+	ctx, cancel := context.WithCancel(r.ctx)
+	cancel()
+	if _, err := r.Edit(ctx, "mod", topic.ID, Change{Closed: ptr(true)}); err != nil {
+		t.Fatal(err)
+	}
+	if perms, _ := r.perms.ChannelPerms(r.ctx, topic.ID, "ana"); permission.Has(perms, permission.SendMessages) {
+		t.Error("fechado no banco tem que estar fechado na memória")
+	}
+}
+
+func TestPreenchimentoQueFalhaDesfazTudo(t *testing.T) {
+	r := newRig(t)
+	parent, _ := memChannels{}.FindByID(r.ctx, "forum")
+	broken := errors.New("mensagem vazia")
+	ctx, cancel := context.WithCancel(r.ctx)
+	defer cancel()
+	for range createLimit + 5 { // tentativa que falha não conta no teto
+		_, err := r.CreateIn(ctx, parent, NewTopic{Name: "x", OwnerID: "ana"}, func(context.Context, *Topic) error {
+			cancel() // a pessoa fechou o app no meio
+			return broken
+		})
+		if !errors.Is(err, broken) {
+			t.Fatalf("err = %v", err)
+		}
+	}
+	if len(r.store.topics) != 0 || r.slow.released != createLimit+5 {
+		t.Errorf("sobraram %d tópicos, vezes devolvidas %d", len(r.store.topics), r.slow.released)
+	}
+}
+
 func TestPostDeForumFixaEEtiqueta(t *testing.T) {
 	r := newRig(t)
 	post := r.opened(t, "forum")
@@ -144,6 +191,9 @@ func TestPostDeForumFixaEEtiqueta(t *testing.T) {
 	}
 	if _, err := r.Edit(r.ctx, "ana", post.ID, Change{TagIDs: &[]string{"a"}}); err != nil {
 		t.Errorf("quem criou etiqueta: %v", err)
+	}
+	if _, err := r.Edit(r.ctx, "ana", post.ID, Change{TagIDs: &[]string{}}); !errors.Is(err, ErrTagRequired) {
+		t.Errorf("as regras do fórum valem na edição: %v", err)
 	}
 	got, err := r.Edit(r.ctx, "mod", post.ID, Change{Pinned: ptr(true)})
 	if err != nil || !got.Pinned {

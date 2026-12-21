@@ -74,18 +74,18 @@ func (m *memTopics) Parent(_ context.Context, userID, parentID, chType string, w
 	return &channel.Channel{ID: parentID, ServerID: "s1", Name: "ideias", Type: chType}, nil
 }
 
-func (m *memTopics) CreateIn(_ context.Context, parent *channel.Channel, n topic.NewTopic) (*topic.Topic, error) {
+func (m *memTopics) CreateIn(ctx context.Context, parent *channel.Channel, n topic.NewTopic, fill func(context.Context, *topic.Topic) error) (*topic.Topic, error) {
 	name, err := topic.CleanName(n.Name)
 	if err != nil {
 		return nil, err
 	}
 	m.created = append(m.created, n)
-	return &topic.Topic{ID: "post", ServerID: parent.ServerID, ParentID: parent.ID, Name: name, OwnerID: n.OwnerID}, nil
-}
-
-func (m *memTopics) Discard(context.Context, *topic.Topic) error {
-	m.discarded++
-	return nil
+	created := &topic.Topic{ID: "post", ServerID: parent.ServerID, ParentID: parent.ID, Name: name, OwnerID: n.OwnerID}
+	if err := fill(ctx, created); err != nil {
+		m.discarded++
+		return nil, err
+	}
+	return created, nil
 }
 
 type memMessages struct{ err error }
@@ -147,9 +147,9 @@ func TestCriarPost(t *testing.T) {
 		{"anexo de outra pessoa desfaz o post", "ana", NewPost{Title: "Ideia", Content: "oi", AttachmentIDs: []string{"a1", "a2"}}, false, message.ErrInvalidAttachment, 1},
 		{"sem mensagem desfaz o post", "ana", NewPost{Title: "Ideia"}, false, message.ErrContentRequired, 1},
 		{"sem título", "ana", NewPost{Content: "oi"}, false, topic.ErrInvalidName, 0},
-		{"etiqueta obrigatória", "ana", NewPost{Title: "x", Content: "oi"}, true, ErrTagRequired, 0},
-		{"etiqueta de outro fórum", "ana", NewPost{Title: "x", Content: "oi", TagIDs: []string{"nada"}}, false, ErrInvalidTags, 0},
-		{"etiquetas demais", "ana", NewPost{Title: "x", Content: "oi", TagIDs: []string{"bug", "bug", "bug", "bug", "bug", "bug"}}, false, ErrInvalidTags, 0},
+		{"etiqueta obrigatória", "ana", NewPost{Title: "x", Content: "oi"}, true, topic.ErrTagRequired, 0},
+		{"etiqueta de outro fórum", "ana", NewPost{Title: "x", Content: "oi", TagIDs: []string{"nada"}}, false, topic.ErrInvalidTags, 0},
+		{"etiquetas demais", "ana", NewPost{Title: "x", Content: "oi", TagIDs: []string{"bug", "bug", "bug", "bug", "bug", "bug"}}, false, topic.ErrInvalidTags, 0},
 		{"quem não escreve", "leitor", NewPost{Title: "x", Content: "oi"}, false, permission.ErrMissingPermission, 0},
 		{"quem não vê", "bia", NewPost{Title: "x", Content: "oi"}, false, permission.ErrChannelNotFound, 0},
 	}
@@ -207,6 +207,21 @@ func TestListaDePosts(t *testing.T) {
 	}
 	if _, err := r.List(r.ctx, "bia", "forum", Filter{Limit: 2}); !errors.Is(err, permission.ErrChannelNotFound) {
 		t.Errorf("quem não vê: %v", err)
+	}
+}
+
+func TestRegrasDeEtiquetaNaEdicao(t *testing.T) {
+	r := newRig()
+	r.store.settings.RequireTag = true
+	rules := TagRules{Store: r.store}
+	for want, ids := range map[error][]string{nil: {"bug"}, topic.ErrTagRequired: {}, topic.ErrInvalidTags: {"nada"}} {
+		if err := rules.CheckTags(r.ctx, "forum", ids); !errors.Is(err, want) {
+			t.Errorf("%v: %v, queria %v", ids, err, want)
+		}
+	}
+	r.store.err = errors.New("banco fora")
+	if err := rules.CheckTags(r.ctx, "forum", nil); err != r.store.err {
+		t.Errorf("err = %v", err)
 	}
 }
 

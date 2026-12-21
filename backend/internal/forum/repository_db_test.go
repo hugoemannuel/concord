@@ -184,7 +184,7 @@ func TestDetalhesDoPost(t *testing.T) {
 	if post, err := r.Post(r.ctx, r.ana, id); err != nil || post.Preview != "" {
 		t.Errorf("sem a primeira mensagem o post continua: %+v %v", post, err)
 	}
-	if _, err := r.Post(r.ctx, r.ana, "nada"); !errors.Is(err, topic.ErrNotFound) {
+	if _, err := r.Post(r.ctx, r.ana, uuid.NewString()); !errors.Is(err, topic.ErrNotFound) {
 		t.Errorf("post que não existe: %v", err)
 	}
 }

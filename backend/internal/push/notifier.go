@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -248,7 +249,7 @@ func (n *Notifier) channelMention(ctx context.Context, ev message.CreateEvent) {
 	}
 	var send []string
 	for _, id := range ids {
-		if allowed(settings[id], ev.ServerID, notifyRooms(ev), targets[id], n.Now()) {
+		if n.wants(settings[id], ev, id, targets[id]) {
 			send = append(send, id)
 		}
 	}
@@ -269,6 +270,14 @@ func channelPush(ev message.CreateEvent, channelName string) fcm.Message {
 		data["parent_id"] = ev.Topic.ParentID
 	}
 	return fcm.Message{Title: authorName(ev.Message) + " em " + where, Body: previewBody(ev.Message), Category: ReplyCategory, Data: data}
+}
+
+// wants: as preferências da pessoa deixam avisar. Quem ignora @all ou cargo mas
+// participa do tópico recebe a mensagem como qualquer outra dele.
+func (n *Notifier) wants(all notifysettings.All, ev message.CreateEvent, userID string, how reach) bool {
+	rooms, now := notifyRooms(ev), n.Now()
+	return allowed(all, ev.ServerID, rooms, how, now) ||
+		(ev.Topic != nil && slices.Contains(ev.Topic.MemberIDs, userID) && allowed(all, ev.ServerID, rooms, reachMember, now))
 }
 
 // notifyRooms: as salas cujas preferências valem para a mensagem.

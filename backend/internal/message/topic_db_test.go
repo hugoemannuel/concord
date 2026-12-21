@@ -116,3 +116,28 @@ func TestMensagemTemporariaNoTopicoSegueOPrazoDoCanal(t *testing.T) {
 		t.Errorf("prazo do pai: %+v, %v", got, err)
 	}
 }
+
+// A limpeza do próprio histórico apaga sem message:delete: quem desconta do
+// tópico é o próprio lote. As vencidas pelo prazo descontam pelo evento.
+func TestLimpezaDescontaDaContagemDoTopico(t *testing.T) {
+	s := newSearchDB(t)
+	topic := s.addTopic(t, s.geral, "", "Limpo", "minha", "oi")
+	for _, q := range []string{
+		`UPDATE topics SET message_count = 5 WHERE channel_id = $1`,
+		`INSERT INTO messages (id, author_id, channel_id, content, expires_at) SELECT gen_random_uuid(), author_id, channel_id, 'vencida', now() - interval '1 hour' FROM messages WHERE channel_id = $1`,
+	} {
+		if _, err := s.db.Exec(s.ctx, q, topic); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := s.db.Exec(s.ctx, `UPDATE messages SET expires_at = $2 WHERE id = $1`, s.msgs["minha"], PurgeMark); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := MessageRepository(s.db).DeleteExpired(s.ctx, time.Now(), 500); err != nil {
+		t.Fatal(err)
+	}
+	var count int
+	if err := s.db.QueryRow(s.ctx, `SELECT message_count FROM topics WHERE channel_id = $1`, topic).Scan(&count); err != nil || count != 4 {
+		t.Errorf("contagem %d, queria 4: %v", count, err)
+	}
+}

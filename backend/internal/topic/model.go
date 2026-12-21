@@ -36,6 +36,8 @@ var (
 	ErrInvalidChange  = errors.New("essa mudança só vale em post de fórum")
 	ErrLocked         = errors.New("tópico fechado pela moderação")
 	ErrTooMany        = errors.New("muitos tópicos em pouco tempo")
+	ErrTagRequired    = errors.New("escolha pelo menos uma etiqueta")
+	ErrInvalidTags    = errors.New("etiqueta não encontrada neste fórum")
 )
 
 // ExistsError: a mensagem já abriu um tópico; o app abre o que existe.
@@ -99,10 +101,11 @@ func (c Change) empty() bool {
 // forumOnly: fixar e etiquetar só existem em post de fórum.
 func (c Change) forumOnly() bool { return c.Pinned != nil || c.TagIDs != nil }
 
-// stored é a mudança já decidida, como vai para o banco. Locked acompanha Closed.
+// stored é a mudança já decidida, como vai para o banco. Fechado por quem modera
+// fica trancado.
 type stored struct {
 	Change
-	Locked bool
+	Moderator bool
 }
 
 // CleanName apara o nome e troca quebra de linha por espaço.

@@ -19,12 +19,14 @@ func (a *app) trackTopics(inner message.EventPublisher) message.EventPublisher {
 
 // wireTopics: os tópicos dos canais de texto e os canais de fórum.
 func (a *app) wireTopics(slowmode *message.Slowmode, repository *message.Repository, uploads *media.Store) {
+	forumRepository := forum.NewRepository(a.db)
 	topics := topic.NewService(topic.Deps{
 		Store: topic.NewRepository(a.db), Perms: a.permissionService, Channels: a.channelService,
 		Events: a.hub, Slowmode: slowmode, Audit: a.audit,
+		Tags: forum.TagRules{Store: forumRepository},
 	})
 	forums := forum.NewService(forum.Deps{
-		Store: forum.NewRepository(a.db), Topics: topics, Messages: a.messageService, Events: a.hub, Audit: a.audit,
+		Store: forumRepository, Topics: topics, Messages: a.messageService, Events: a.hub, Audit: a.audit,
 	})
 	access := forum.UploadAccess{RoomAccess: a.roomAccess, Topics: topics}
 	upload := message.NewAttachmentHandler(repository, uploads, a.uploadSpace, access, a.authService)

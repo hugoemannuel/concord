@@ -31,11 +31,7 @@ const (
 	SortCreated  = "created"
 )
 
-var (
-	ErrInvalidSettings = errors.New("ajustes do fórum inválidos")
-	ErrTagRequired     = errors.New("escolha pelo menos uma etiqueta")
-	ErrInvalidTags     = errors.New("etiqueta não encontrada neste fórum")
-)
+var ErrInvalidSettings = errors.New("ajustes do fórum inválidos")
 
 // Tag é uma etiqueta do fórum. Emoji: um emoji comum ou "<:id>"; vazio = sem.
 type Tag struct {
@@ -98,10 +94,10 @@ func validSort(sort string) bool { return sort == SortActivity || sort == SortCr
 // checkTags confere as etiquetas de um post contra as do fórum.
 func (s Settings) checkTags(ids []string) error {
 	if len(ids) == 0 && s.RequireTag && len(s.Tags) > 0 {
-		return ErrTagRequired
+		return topic.ErrTagRequired
 	}
 	if len(ids) > MaxPostTags {
-		return ErrInvalidTags
+		return topic.ErrInvalidTags
 	}
 	known := map[string]bool{}
 	for _, tag := range s.Tags {
@@ -109,7 +105,7 @@ func (s Settings) checkTags(ids []string) error {
 	}
 	for _, id := range ids {
 		if !known[id] {
-			return ErrInvalidTags
+			return topic.ErrInvalidTags
 		}
 	}
 	return nil

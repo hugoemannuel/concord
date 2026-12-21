@@ -21,6 +21,11 @@ func (r *Repository) DeleteExpired(ctx context.Context, now time.Time, limit int
 		), gone AS (
 			DELETE FROM messages m USING due WHERE m.id = due.id
 			RETURNING m.id, due.conversation_id, due.channel_id, due.expires_at = $3 AS purged
+		), descontadas AS (
+			-- As da limpeza não viram message:delete, que é quem desconta do tópico.
+			UPDATE topics t SET message_count = GREATEST(t.message_count - n.total, 0)
+			FROM (SELECT channel_id, count(*) AS total FROM gone WHERE purged GROUP BY channel_id) n
+			WHERE t.channel_id = n.channel_id
 		)
 		SELECT gone.id::text, COALESCE(gone.conversation_id::text, ''), COALESCE(gone.channel_id::text, ''), COALESCE(atts.ids, '{}'), gone.purged
 		FROM gone LEFT JOIN atts ON atts.message_id = gone.id

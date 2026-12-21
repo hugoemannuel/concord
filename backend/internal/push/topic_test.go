@@ -59,3 +59,15 @@ func TestPreferenciasNoTopico(t *testing.T) {
 		})
 	}
 }
+
+// "Ignorar @all" não pode render menos aviso que uma mensagem comum do tópico.
+func TestQuemIgnoraMencaoEmMassaRecebeComoParticipante(t *testing.T) {
+	r := newRig()
+	r.settings.all["u-bia"] = notifysettings.All{Servers: map[string]notifysettings.Settings{"s1": {SuppressEveryone: true}}}
+	r.settings.all["u-caio"] = r.settings.all["u-bia"]
+	all := message.MentionAll
+	ev := topicEvent()
+	ev.Message.MentionEveryone = &all
+	r.n.OnMessage(ev)
+	expectTokens(t, r, "tok-bia") // o caio não participa: segue sem o @all
+}
