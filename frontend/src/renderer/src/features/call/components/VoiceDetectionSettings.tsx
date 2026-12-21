@@ -15,15 +15,16 @@ function VoiceDetectionSettings(): React.JSX.Element {
     <>
       <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="text-ds-sm font-medium text-strong">Detecção de voz</p>
+          <p className="text-ds-sm font-medium text-strong">Usar a sensibilidade</p>
           <p className="text-ds-xs text-muted">
-            Envia sua voz só quando ela passa da sensibilidade.
+            Envia sua voz só quando ela passa da sensibilidade. Desligado, o microfone fica sempre
+            aberto.
           </p>
         </div>
         <Switch
           checked={detectionEnabled}
           onChange={setDetectionEnabled}
-          label="Detecção de voz"
+          label="Usar a sensibilidade"
         />
       </div>
       <label className="flex flex-col gap-1.5">

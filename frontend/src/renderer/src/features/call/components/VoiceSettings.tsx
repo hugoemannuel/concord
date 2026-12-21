@@ -4,7 +4,7 @@ import { useVoiceAudioStore } from '../store/voiceAudioStore'
 import { deviceOptions, type DeviceOption } from '../lib/audioDevices'
 import { CAN_CHOOSE_OUTPUT, useAudioDevices } from '../hooks/useAudioDevices'
 import { NoiseSuppressionSettings } from './NoiseSuppressionPopover'
-import VoiceDetectionSettings from './VoiceDetectionSettings'
+import VoiceInputMode from './VoiceInputMode'
 import VolumeSlider from './VolumeSlider'
 
 function DeviceSelect({
@@ -36,7 +36,7 @@ function DeviceSelect({
   )
 }
 
-/** Seção "Voz" das configurações: microfone, saída, volumes, detecção de voz e teste. */
+/** Seção "Voz" das configurações: microfone, saída, volumes, modo de entrada e teste. */
 function VoiceSettings(): React.JSX.Element {
   const devices = useAudioDevices()
   const inputDeviceId = useCallStore((s) => s.inputDeviceId)
@@ -69,7 +69,7 @@ function VoiceSettings(): React.JSX.Element {
       )}
       <VolumeSlider label="Volume de saída" value={outputVolume} onChange={setOutputVolume} />
       <div className="space-y-3 border-t border-subtle pt-3">
-        <VoiceDetectionSettings />
+        <VoiceInputMode />
         {!rnnoiseAvailable && (
           <p className="text-ds-xs text-warning">
             O volume de entrada e a detecção de voz precisam do RNNoise, que não carregou neste

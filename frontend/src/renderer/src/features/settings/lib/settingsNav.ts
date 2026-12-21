@@ -140,7 +140,20 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     id: 'voice',
     label: 'Voz e áudio',
     group: 'app',
-    keywords: ['voz', 'microfone', 'saída', 'fone', 'ruído', 'rnnoise', 'teste do microfone']
+    keywords: [
+      'voz',
+      'microfone',
+      'saída',
+      'fone',
+      'ruído',
+      'rnnoise',
+      'teste do microfone',
+      'modo de entrada',
+      'detecção de voz',
+      'apertar para falar',
+      'push to talk',
+      'ptt'
+    ]
   },
   {
     id: 'video',
