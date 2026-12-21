@@ -22,12 +22,12 @@ import {
 } from '../../../notifications/lib/notificationMute'
 import {
   deliverDesktop,
-  hideAdultContent,
   mentionNotification,
   messageAlert,
   messageNotification,
   type AppNotification
 } from '../../../notifications/lib/notifications'
+import { hideAdultContent } from '../../../notifications/lib/adultNotice'
 import { notificationPrefs } from '../../../notifications/store/notificationPrefsStore'
 import { prefsForStatus, type ChosenStatus } from '../../../friends/lib/presenceStatus'
 import { playSound } from '../../../call/lib/sounds'
