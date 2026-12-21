@@ -55,6 +55,14 @@ describe('ChannelFormSheet', () => {
     expect(useToastStore.getState().current?.text).toBe('Canal atualizado!')
   })
 
+  it('limite de pessoas: só no canal de voz', async () => {
+    await render(<ChannelFormSheet serverId="s1" editing={{ ...geral, type: 'voice', user_limit: 5 }} onClose={jest.fn()} />)
+    expect(screen.getByLabelText('Limite de pessoas').props.value).toBe('5')
+    await fireEvent.changeText(screen.getByLabelText('Limite de pessoas'), '12')
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }))
+    await waitFor(() => expect(updateChannel).toHaveBeenCalledWith('s1', 'c1', expect.objectContaining({ user_limit: 12 })))
+  })
+
   it('erro ao salvar avisa e não fecha', async () => {
     jest.mocked(createChannel).mockRejectedValueOnce(Object.assign(new Error('x'), { code: 'missing_permission' }))
     const onClose = jest.fn()

@@ -7,6 +7,8 @@ import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
 import type { VoiceRosterMember } from '../../call/lib/voiceRoster'
 import { VoiceMemberRow } from './VoiceMemberRow'
+import { VoiceCapacityBadge } from './VoiceCapacityBadge'
+import { channelRowLabel } from '../lib/channelRowLabel'
 import { UnreadDot } from '../../chat/components/UnreadBadge'
 import type { Channel, ChannelCategory, ChannelLayout } from '../api/channels'
 import { channelSections } from '../lib/channelSections'
@@ -66,7 +68,7 @@ function ChannelRow({ channel, unread, muted, members, onPress, onLongPress, onO
     <View>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={muted ? `${channel.name}, silenciado` : channel.name}
+        accessibilityLabel={channelRowLabel(channel, members.length, muted)}
         onPress={onPress}
         onLongPress={onLongPress}
         style={({ pressed }) => [styles.row, muted && styles.muted, pressed && styles.pressed]}
@@ -75,6 +77,7 @@ function ChannelRow({ channel, unread, muted, members, onPress, onLongPress, onO
         <Text style={[styles.name, unread && styles.nameUnread]} numberOfLines={1}>
           {channel.name}
         </Text>
+        {channel.type === 'voice' ? <VoiceCapacityBadge people={members.length} limit={channel.user_limit} /> : null}
         {muted ? <Ionicons name="notifications-off-outline" size={14} color={colors.interactiveMuted} /> : unread ? <UnreadDot /> : null}
         {onOpenChat ? (
           <Pressable accessibilityRole="button" accessibilityLabel={`Chat de ${channel.name}`} onPress={onOpenChat} hitSlop={8} style={styles.chat}>

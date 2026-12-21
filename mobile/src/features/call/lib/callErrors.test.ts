@@ -14,6 +14,10 @@ describe('callErrorMessage', () => {
     expect(callErrorMessage(new ApiError(409, 'busy'))).toBe('Essa pessoa já está em outra chamada.')
   })
 
+  it('canal cheio (pelo código)', () => {
+    expect(callErrorMessage(new ApiError(400, 'cheio', 'channel_full'))).toBe('Esse canal está cheio.')
+  })
+
   it('qualquer outro erro vira a mensagem genérica', () => {
     expect(callErrorMessage(new ApiError(500, 'boom'))).toBe('Não foi possível entrar na chamada. Tente de novo.')
     expect(callErrorMessage(new Error('rede'))).toBe('Não foi possível entrar na chamada. Tente de novo.')

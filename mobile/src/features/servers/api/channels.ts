@@ -19,6 +19,8 @@ export interface Channel {
   allow_view_once?: boolean
   /** Prazo das mensagens temporárias do canal em segundos (null = desativado). */
   disappearing_seconds?: number | null
+  /** Máximo de pessoas no canal de voz; 0/ausente = sem limite. */
+  user_limit?: number
   /** Sobrescritas de permissão do canal (o app calcula o que a pessoa pode, como o desktop). */
   overwrites?: ChannelOverwrite[] | null
   created_by: string
@@ -66,6 +68,8 @@ export interface CreateChannelOptions {
   /** Canal privado: só os cargos de roleIds (e quem criou) veem. */
   private?: boolean
   roleIds?: string[]
+  /** Máximo de pessoas no canal de voz (0/ausente = sem limite). */
+  userLimit?: number
 }
 
 export function createChannel(serverId: string, name: string, type: ChannelType = 'text', options: CreateChannelOptions = {}): Promise<Channel> {
@@ -75,7 +79,8 @@ export function createChannel(serverId: string, name: string, type: ChannelType 
       name,
       type,
       ...(options.categoryId ? { category_id: options.categoryId } : {}),
-      ...(options.private ? { private: true, role_ids: options.roleIds ?? [] } : {})
+      ...(options.private ? { private: true, role_ids: options.roleIds ?? [] } : {}),
+      ...(options.userLimit ? { user_limit: options.userLimit } : {})
     })
   })
 }
@@ -87,6 +92,8 @@ export interface UpdateChannelInput {
   /** 0 desliga; ausente deixa como está. */
   disappearing_seconds?: number
   allow_view_once?: boolean
+  /** 0 tira o limite; ausente deixa como está. */
+  user_limit?: number
 }
 
 export function updateChannel(serverId: string, channelId: string, input: UpdateChannelInput): Promise<Channel> {

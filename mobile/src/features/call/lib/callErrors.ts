@@ -8,7 +8,13 @@ const BY_STATUS: Record<number, string> = {
   409: 'Essa pessoa já está em outra chamada.'
 }
 
+/** O motivo que o servidor manda no `code` vale mais que o status. */
+const BY_CODE: Record<string, string> = {
+  channel_full: 'Esse canal está cheio.'
+}
+
 /** Texto para o aviso quando `POST /calls` (ou o token) falha. */
 export function callErrorMessage(err: unknown): string {
-  return (err instanceof ApiError && BY_STATUS[err.status]) || GENERIC
+  if (!(err instanceof ApiError)) return GENERIC
+  return BY_CODE[err.code ?? ''] ?? BY_STATUS[err.status] ?? GENERIC
 }
