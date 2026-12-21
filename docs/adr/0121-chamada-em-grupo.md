@@ -51,7 +51,8 @@ sobre uma chamada que existe sozinha).
   avisado e quem outra chamada já está chamando.
 - **Bloqueio**: quem bloqueou quem liga não recebe o toque, e só ela sabe. Para os outros aparece
   como quem não atende. Pode entrar (a regra do grupo para mensagens já é essa: bloqueio não
-  separa ninguém do grupo).
+  separa ninguém do grupo). O toque mudo tem conta própria no limite e não ocupa o lugar do de
+  outra pessoa: quem foi bloqueado não cala o grupo para quem o bloqueou.
 - **Quem está fora** acompanha por `call:group`, com o estado inteiro (ids de quem está dentro e
   de quem toca), enviado a cada participante do grupo a cada mudança, e por
   `GET /calls/groups` ao abrir e ao reconectar. Estado inteiro, e não diferença: evento perdido
@@ -60,14 +61,17 @@ sobre uma chamada que existe sozinha).
   `type: dm` + `conversation_type: group` + `call_id`: o Android antigo abre a conversa; o novo
   reconhece a chamada.
 - **Rotas**: `POST /calls` (`type: group`) liga ou entra na que existe; `POST /calls/:id/accept`
-  atende ou entra depois; `POST /calls/:id/ring` chama de novo; `DELETE /calls/:id` só tira quem
+  atende ou entra depois (com `?rejoin=1`, o app volta sozinho de uma queda: 409 se a pessoa foi
+  para outra chamada em outro aparelho, em vez de tirá-la de lá); `POST /calls/:id/ring` chama de novo; `DELETE /calls/:id` só tira quem
   pediu. `call:accept` e `call:decline` pelo WebSocket também valem.
 - **Sair do grupo** (ou ser removido) tira da chamada e da mídia na hora, por um gancho das
   conversas. Entrar confere de novo a participação depois de ocupar o lugar, para a remoção que
   chegou no meio. Conta excluída sai de qualquer chamada.
+- **Toque que não para**: o convite sai sob o mesmo `pubMu` dos avisos e só para quem ainda está
+  sendo chamado, e os apps têm limite próprio de 60 s.
 - **Reinício**: volta com quem estava dentro (até só quem ligou) e sem tocar para ninguém.
 - **Limite de toques** (não havia, nem na DM): 5 a cada 10 min por conversa e pessoa chamada, no
-  `platform/ratelimit`. Atender zera. Na DM, passar do limite recusa a ligação (429) antes de
+  `platform/ratelimit`. Atender zera para os dois. Na DM, passar do limite recusa a ligação (429) antes de
   tirar quem liga da chamada em que está; no grupo, a chamada abre e só não toca para ela.
 
 Dois consertos no caminho valem para todas: quem entra na hora em que o último sai não cai numa
