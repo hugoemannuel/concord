@@ -4,9 +4,12 @@ import type { Attachment } from './messages'
 
 export type { UploadOptions }
 
-/** `channel:<id>` ou `conversation:<id>` -> caminho da API (igual ao roomPath do desktop). */
+const PATHS: Record<string, string> = { channel: '/channels', conversation: '/conversations', forum: '/forums' }
+
+/** `channel:<id>`, `conversation:<id>` ou `forum:<id>` (post que ainda não existe) -> caminho da API. */
 export function roomPath(room: string): string {
-  return room.startsWith('channel:') ? `/channels/${room.slice('channel:'.length)}` : `/conversations/${room.slice('conversation:'.length)}`
+  const [kind, id] = room.split(':')
+  return `${PATHS[kind]}/${id}`
 }
 
 /** Sobe um arquivo para a sala (fica "pendente" até a mensagem ser criada com o id dele). */

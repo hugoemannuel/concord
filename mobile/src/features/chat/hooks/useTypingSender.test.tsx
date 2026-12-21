@@ -26,4 +26,11 @@ describe('useTypingSender', () => {
     await act(async () => unmount())
     expect(realtime.sendEvent).toHaveBeenLastCalledWith('typing:stop', { room: 'conversation:d1' })
   })
+
+  it('sem sala (post que ainda não existe) não avisa ninguém', async () => {
+    jest.mocked(realtime.sendEvent).mockClear()
+    const { result } = await renderHook(() => useTypingSender(null))
+    await act(async () => result.current.onDraftChange('a'))
+    expect(realtime.sendEvent).not.toHaveBeenCalled()
+  })
 })

@@ -1,4 +1,5 @@
-import { fireEvent, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, waitFor } from '@testing-library/react-native'
+import { router } from 'expo-router'
 import { renderRouter, screen } from 'expo-router/testing-library'
 import { loadTokens } from '../src/features/auth/lib/secureTokens'
 import { useAuthStore } from '../src/features/auth/store/authStore'
@@ -6,6 +7,13 @@ import { useCallSessionStore } from '../src/features/call/store/callSessionStore
 import { useIncomingCallStore } from '../src/features/call/store/incomingCallStore'
 import { startCall } from '../src/features/call/api/calls'
 import { listConversations } from '../src/features/chat/api/conversations'
+import { useActiveRoomStore } from '../src/features/chat/store/activeRoomStore'
+import { createPost, listPosts } from '../src/features/forum/api/forum'
+import { postFixture } from '../src/features/forum/lib/postFixture'
+import { useServersStore } from '../src/features/servers/store/serversStore'
+import { getTopic } from '../src/features/topics/api/topics'
+import { findServerChannel, openTopicFromNotification } from '../src/features/topics/lib/openFromNotification'
+import { topicFixture } from '../src/features/topics/lib/topicFixture'
 
 jest.mock('expo-splash-screen', () => ({
   preventAutoHideAsync: jest.fn().mockResolvedValue(true),
@@ -19,6 +27,16 @@ jest.mock('../src/features/auth/lib/secureTokens', () => ({
 jest.mock('expo-secure-store')
 jest.mock('../src/features/servers/api/servers', () => ({ listServers: jest.fn().mockResolvedValue([]) }))
 jest.mock('../src/features/servers/api/channels', () => ({ listChannels: jest.fn().mockResolvedValue([]) }))
+jest.mock('../src/features/topics/api/topics', () => ({
+  listServerTopics: jest.fn().mockResolvedValue([]),
+  listTopics: jest.fn().mockResolvedValue({ topics: [] }),
+  getTopic: jest.fn()
+}))
+jest.mock('../src/features/forum/api/forum', () => ({
+  getForumSettings: jest.fn().mockResolvedValue({ channel_id: 'f1', guidelines: '', default_sort: 'activity', require_tag: false, tags: [] }),
+  listPosts: jest.fn(),
+  createPost: jest.fn()
+}))
 jest.mock('../src/features/chat/api/messages', () => ({
   ...jest.requireActual('../src/features/chat/api/messages'),
   listChannelMessages: jest.fn().mockResolvedValue([]),
@@ -56,6 +74,7 @@ jest.mock('@react-native-community/netinfo', () => ({
   default: { addEventListener: jest.fn(() => jest.fn()) }
 }))
 
+const channel = (id: string, name: string, type: 'text' | 'forum') => ({ id, server_id: 's1', name, type, created_by: 'x', created_at: '', updated_at: '' })
 const signIn = () => useAuthStore.setState({ status: 'signedIn', accessToken: 'a', refreshToken: 'r' })
 
 // Regressão: sem sessão o app abre em "/" e precisa cair no login, não em "Unmatched Route".
@@ -89,6 +108,47 @@ describe('rotas do app', () => {
     expect(await screen.findByLabelText('Mensagem para #geral')).toBeOnTheScreen()
     expect(screen.getByRole('button', { name: 'Voltar' })).toBeOnTheScreen()
     expect(await screen.findByText('Ainda não há mensagens aqui.')).toBeOnTheScreen()
+  })
+
+  it('o tópico abre por cima do canal e o Voltar cai no canal', async () => {
+    jest.mocked(loadTokens).mockResolvedValueOnce({ accessToken: 'a', refreshToken: 'r' })
+    jest.mocked(getTopic).mockResolvedValue(topicFixture({ last_activity_at: new Date().toISOString() }))
+    await renderRouter('./app', { initialUrl: '/canal/c1?name=geral&serverId=s1' })
+    await screen.findByLabelText('Mensagem para #geral')
+    useServersStore.setState({ channelsByServer: { s1: [channel('c1', 'geral', 'text')] } })
+    await act(async () => void openTopicFromNotification({ type: 'mention', channel_id: 't1', parent_id: 'c1', server_id: 's1', name: 'Raid' }, { push: (r) => router.push(r as never), active: () => useActiveRoomStore.getState().active, findChannel: findServerChannel }))
+    expect(await screen.findByLabelText('Mensagem em Raid de sábado')).toBeOnTheScreen()
+    expect(useActiveRoomStore.getState().active).toEqual({ kind: 'channel', id: 't1' })
+    await act(async () => router.back())
+    expect(screen.getByLabelText('Mensagem para #geral')).toBeOnTheScreen()
+    expect(useActiveRoomStore.getState().active).toEqual({ kind: 'channel', id: 'c1' })
+  })
+
+  it('notificação de um post, vinda da tela inicial: o Voltar cai na lista do fórum', async () => {
+    jest.mocked(loadTokens).mockResolvedValueOnce({ accessToken: 'a', refreshToken: 'r' })
+    jest.mocked(getTopic).mockResolvedValue(postFixture({ last_activity_at: new Date().toISOString() }))
+    jest.mocked(listPosts).mockResolvedValue({ pinned: [], posts: [postFixture()] })
+    await renderRouter('./app', { initialUrl: '/' })
+    await screen.findByRole('button', { name: 'Mensagens diretas' })
+    useServersStore.setState({ channelsByServer: { s1: [channel('f1', 'ideias', 'forum')] } })
+    await act(async () => void openTopicFromNotification({ type: 'mention', channel_id: 'p1', parent_id: 'f1', server_id: 's1', name: 'Áudio falhando' }, { push: (r) => router.push(r as never), active: () => useActiveRoomStore.getState().active, findChannel: findServerChannel }))
+    expect(await screen.findByLabelText('Mensagem em Áudio falhando')).toBeOnTheScreen()
+    await act(async () => router.back())
+    expect(await screen.findByRole('button', { name: 'Post Áudio falhando, de Ana' })).toBeOnTheScreen()
+  })
+
+  it('publicar um post abre ele no lugar do formulário', async () => {
+    jest.mocked(loadTokens).mockResolvedValueOnce({ accessToken: 'a', refreshToken: 'r' })
+    jest.mocked(listPosts).mockResolvedValue({ pinned: [], posts: [] })
+    jest.mocked(createPost).mockResolvedValue(postFixture({ last_activity_at: new Date().toISOString() }))
+    await renderRouter('./app', { initialUrl: '/forum/f1?name=ideias&serverId=s1' })
+    await fireEvent.press(await screen.findByRole('button', { name: 'Novo post' }))
+    await fireEvent.changeText(await screen.findByLabelText('Título'), 'Áudio falhando')
+    await fireEvent.changeText(screen.getByLabelText('Mensagem'), 'começou hoje')
+    await fireEvent.press(screen.getByRole('button', { name: 'Publicar' }))
+    expect(await screen.findByLabelText('Mensagem em Áudio falhando')).toBeOnTheScreen()
+    await act(async () => router.back())
+    expect(await screen.findByText('Nenhum post ainda')).toBeOnTheScreen()
   })
 
   it('sessão salva: /amigos abre a tela de Amigos com as abas', async () => {
