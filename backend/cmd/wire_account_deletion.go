@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"path/filepath"
 
 	"gin-quickstart/backend/internal/accountdeletion"
@@ -60,5 +61,6 @@ func (a *app) afterAccountDeleted(userID string, e *accountdeletion.Erasure) {
 		a.hub.PublishMemberLeave(server.MemberLeaveEvent{ServerID: id, UserID: userID})
 	}
 	a.authService.ForgetSession(userID)
+	a.groupCalls.AccountDeleted(context.Background(), userID)
 	a.hub.DisconnectUser(userID)
 }

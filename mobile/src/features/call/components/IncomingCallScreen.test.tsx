@@ -37,3 +37,10 @@ describe('IncomingCallScreen: moldura (#482)', () => {
     expect(screen.getByTestId('avatar-decoration', { includeHiddenElements: true }).props.source).toEqual({ uri: 'http://localhost:8080/api/profile-media/a_d' })
   })
 })
+
+it('grupo: o nome dele e quem está ligando', async () => {
+  useIncomingCallStore.getState().ring({ callId: 'c1', conversationId: 'g1', initiator: { id: 'u1', username: 'ana', display_name: 'Ana' }, group: { name: 'Turma', iconUrl: null } })
+  await render(<IncomingCallScreen onAccept={jest.fn()} onDecline={jest.fn()} />)
+  expect(screen.getByText('Turma')).toBeOnTheScreen()
+  expect(screen.getByText('Ana está ligando para o grupo')).toBeOnTheScreen()
+})

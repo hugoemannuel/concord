@@ -1,9 +1,10 @@
 import { create } from 'zustand'
 import router from '../../../app/router'
-import { callRoute } from '../lib/callUtils'
+import { isDirectCall } from '../lib/callKind'
 import { needsLeaveConfirm, type LiveTarget } from '../lib/screenPreview'
 import { waitUntil } from '../lib/screenPreviewFlow'
 import { useCallStore } from './callStore'
+import { currentCallRoute } from './currentCallRoute'
 import { showToast } from '../../../shared/store/toastStore'
 import { errorMessage } from '../../../shared/lib/errorMessage'
 
@@ -37,13 +38,7 @@ export const useStreamJoinStore = create<StreamJoinState>()((set) => ({
 }))
 
 function openCallView(): void {
-  const s = useCallStore.getState()
-  const route = callRoute({
-    type: s.type,
-    serverId: s.serverId,
-    channelId: s.channelId,
-    peerId: s.participants[0]?.id ?? null
-  })
+  const route = currentCallRoute()
   if (route) void router.navigate(route)
 }
 
@@ -70,8 +65,8 @@ async function watchWhenReady(userId: string, channelId: string | null): Promise
 async function joinStreamChannel(channelId: string): Promise<boolean> {
   try {
     const s = useCallStore.getState()
-    // Canal de voz trocando de canal já sai sozinho; DM precisa sair antes.
-    if (s.status !== 'idle' && s.type === 'dm') s.endCall()
+    // Canal de voz trocando de canal já sai sozinho; DM e grupo precisam sair antes.
+    if (s.status !== 'idle' && isDirectCall(s.type)) s.endCall()
     await useCallStore.getState().joinVoiceChannel(channelId)
   } catch (err) {
     showToast.error(errorMessage(err, 'Falha ao entrar no canal de voz.'))

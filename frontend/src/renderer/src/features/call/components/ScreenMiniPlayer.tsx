@@ -14,7 +14,7 @@ import {
 import { miniPlayerTarget } from '../lib/screenWatch'
 import { XIcon } from '../../../shared/ui/icons'
 import VideoFill from './VideoFill'
-import { callRoute } from '../lib/callUtils'
+import { currentCallRoute } from '../store/currentCallRoute'
 
 // w-72 + aspect-video (no render; nos eventos vale o tamanho medido).
 const MINI_PLAYER_SIZE = { width: 288, height: 162 }
@@ -46,9 +46,6 @@ function ScreenMiniPlayer(): React.JSX.Element | null {
   const [viewport, setViewport] = useState(readViewport)
   const [dragging, setDragging] = useState(false)
   const status = useCallStore((s) => s.status)
-  const type = useCallStore((s) => s.type)
-  const serverId = useCallStore((s) => s.serverId)
-  const channelId = useCallStore((s) => s.channelId)
   const participants = useCallStore((s) => s.participants)
   const mediaPeers = useCallStore((s) => s.mediaPeers)
   const stageVisible = useCallStore((s) => s.stageVisible)
@@ -100,7 +97,7 @@ function ScreenMiniPlayer(): React.JSX.Element | null {
 
   const handleOpen = (): void => {
     focusWatchedScreen(id)
-    const route = callRoute({ type, serverId, channelId, peerId: participants[0]?.id ?? null })
+    const route = currentCallRoute()
     if (route) navigate(route)
   }
 

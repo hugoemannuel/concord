@@ -2,10 +2,12 @@ import { useNavigate } from 'react-router-dom'
 import { useServerStore } from '../../servers/store/serverStore'
 import { useDirectCallNicknames } from '../../servers/hooks/useServerNames'
 import { useCallChannelName } from '../hooks/useCallChannelName'
+import { useCallGroup } from '../hooks/useGroupCall'
+import { isDirectCall } from '../lib/callKind'
 import { voicePanelLabel, voicePanelRoute } from '../lib/voicePanel'
 import { useCallStore } from '../store/callStore'
 
-/** Onde é a call: "canal / servidor" ou o nome da pessoa da DM; clicar leva até lá. */
+/** Onde é a call: "canal / servidor" o nome da pessoa da DM ou o do grupo; clicar leva até lá. */
 export default function VoicePanelPlace(): React.JSX.Element {
   const navigate = useNavigate()
   const type = useCallStore((s) => s.type)
@@ -19,12 +21,20 @@ export default function VoicePanelPlace(): React.JSX.Element {
     serverId ? s.servers.find((srv) => srv.id === serverId)?.name : undefined
   )
   const channelName = useCallChannelName(type === 'channel' ? serverId : null, channelId)
-  const label = voicePanelLabel({ type, channelName, serverName, peerName: nickname ?? peerName })
+  const group = useCallGroup()
+  const label = voicePanelLabel({
+    type,
+    channelName,
+    serverName,
+    peerName: nickname ?? peerName,
+    groupName: group?.title
+  })
   const route = voicePanelRoute({
     type,
     serverId,
     channelId,
-    participants: peerId ? [{ id: peerId }] : []
+    participants: peerId ? [{ id: peerId }] : [],
+    conversationId: group?.conv.id
   })
   if (!route) {
     return (
@@ -33,7 +43,7 @@ export default function VoicePanelPlace(): React.JSX.Element {
       </p>
     )
   }
-  const goTitle = `${type === 'dm' ? 'Ir para a conversa' : 'Ir para o canal de voz'}: ${label}`
+  const goTitle = `${isDirectCall(type) ? 'Ir para a conversa' : 'Ir para o canal de voz'}: ${label}`
   return (
     <button
       type="button"

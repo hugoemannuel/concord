@@ -5,6 +5,8 @@ import (
 
 	"gin-quickstart/backend/internal/cosmetics"
 	"gin-quickstart/backend/internal/namestyle"
+
+	"github.com/jackc/pgx/v5"
 )
 
 // Participantes de uma conversa: quem é membro e os dados de cada um.
@@ -34,6 +36,20 @@ func (r *Repository) IsMember(ctx context.Context, conversationID string, userID
 		userID,
 	).Scan(&ok)
 	return ok, err
+}
+
+// MemberOf: dessas conversas, as de que userID participa.
+func (r *Repository) MemberOf(ctx context.Context, userID string, conversationIDs []string) ([]string, error) {
+	rows, err := r.db.Query(
+		ctx,
+		`SELECT conversation_id::text FROM conversation_members WHERE user_id = $1 AND conversation_id = ANY($2::uuid[])`,
+		userID,
+		conversationIDs,
+	)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[string])
 }
 
 func (r *Repository) ConversationParticipantIDs(ctx context.Context, conversationID string) ([]string, error) {

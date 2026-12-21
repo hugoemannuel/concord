@@ -7,6 +7,8 @@ import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
 import { useAuthStore } from '../../auth/store/authStore'
 import { usePresenceStore } from '../../friends/store/presenceStore'
+import { groupCallSubtitle } from '../../call/lib/groupCalls'
+import { useGroupCallStore } from '../../call/store/groupCallStore'
 import { useActivities } from '../../activity/hooks/useActivities'
 import { getOrCreateConversationWith, type ConversationPerson } from '../api/conversations'
 import {
@@ -47,6 +49,7 @@ export function DirectMessages({ onOpenConversation, onOpenFriends }: DirectMess
   const loadPresence = usePresenceStore((s) => s.load)
   const applyPresence = usePresenceStore((s) => s.apply)
   const nicknames = useFriendNicknameStore((s) => s.nicknames)
+  const groupCalls = useGroupCallStore((s) => s.calls)
   const [query, setQuery] = useState('')
   const [openFailed, setOpenFailed] = useState(false)
 
@@ -123,7 +126,7 @@ export function DirectMessages({ onOpenConversation, onOpenFriends }: DirectMess
         return (
           <ConversationRow
             title={title}
-            subtitle={conversationSubtitle(item)}
+            subtitle={groupCallSubtitle(groupCalls[item.id]) ?? conversationSubtitle(item)}
             avatarUri={item.type === 'group' ? item.icon_url : item.other_user?.avatar_url}
             decorationUrl={item.type === 'dm' ? item.other_user?.avatar_decoration_url : null}
             nameplateUrl={item.type === 'dm' ? item.other_user?.nameplate_url : null}

@@ -36,6 +36,7 @@ type store interface {
 	FindByID(ctx context.Context, id string) (*Conversation, error)
 	IsMember(ctx context.Context, conversationID string, userID string) (bool, error)
 	ConversationParticipantIDs(ctx context.Context, conversationID string) ([]string, error)
+	MemberOf(ctx context.Context, userID string, conversationIDs []string) ([]string, error)
 	Members(ctx context.Context, conversationID string) ([]OtherUser, error)
 	SetHidden(ctx context.Context, conversationID string, userID string, hidden bool) error
 	MarkRead(ctx context.Context, conversationID string, userID string, messageID string) error
@@ -52,6 +53,8 @@ type Service struct {
 	repository store
 	friends    FriendChecker
 	publisher  EventPublisher
+	// Ganchos da mudança de participantes (members_hook.go).
+	membersChanged []MembersChangedFunc
 }
 
 func ConversationService(repository *Repository) *Service {
@@ -279,6 +282,7 @@ func (s *Service) AddMembers(ctx context.Context, userID string, conversationID 
 	}
 	s.publish(EventUpdate, conversationID, current)
 	s.publish(EventCreate, conversationID, added)
+	s.notifyMembersChanged(ctx, conversationID, nil)
 	return nil
 }
 
@@ -303,6 +307,7 @@ func (s *Service) RemoveMember(ctx context.Context, actorID string, conversation
 		return err
 	}
 	s.publish(EventRemove, conversationID, []string{targetID})
+	s.notifyMembersChanged(ctx, conversationID, []string{targetID})
 
 	remaining, err := s.repository.ConversationParticipantIDs(ctx, conversationID)
 	if err != nil {

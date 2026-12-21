@@ -3,6 +3,8 @@ package call
 import (
 	"context"
 	"time"
+
+	"gin-quickstart/backend/internal/platform/ratelimit"
 )
 
 // Toque da chamada de DM: quem pode receber, limite de tempo e aviso para quem observa de fora (push).
@@ -10,6 +12,17 @@ import (
 
 // RingTimeout é quanto uma chamada de DM toca antes de terminar sem resposta.
 const RingTimeout = 45 * time.Second
+
+// ringState: o que o toque guarda no Service (sob s.mu).
+type ringState struct {
+	// offline diz quem pode ser chamado sem estar online (tem o app com push).
+	offline func(userID string) bool
+	timeout time.Duration
+	onDM    []func(DMInvite)
+	limit   *ratelimit.Limiter
+	// groups: callID -> a parte de grupo da chamada (group.go).
+	groups map[string]*groupRoom
+}
 
 // DMInvite é o convite de uma chamada de DM recém-criada, para quem observa de fora (push do app mobile).
 type DMInvite struct {
@@ -25,19 +38,19 @@ type DMInvite struct {
 func (s *Service) SetOfflineRinger(fn func(userID string) bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.offlineRinger = fn
+	s.ring.offline = fn
 }
 
 // OnDMInvite registra quem quer saber que uma chamada de DM começou a tocar.
 func (s *Service) OnDMInvite(fn func(DMInvite)) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.onDMInvite = append(s.onDMInvite, fn)
+	s.ring.onDM = append(s.ring.onDM, fn)
 }
 
 func (s *Service) notifyDMInvite(invite DMInvite) {
 	s.mu.RLock()
-	hooks := append([]func(DMInvite){}, s.onDMInvite...)
+	hooks := append([]func(DMInvite){}, s.ring.onDM...)
 	s.mu.RUnlock()
 	for _, fn := range hooks {
 		fn(invite)
@@ -50,18 +63,21 @@ func (s *Service) calleeReachable(userID string) bool {
 		return true
 	}
 	s.mu.RLock()
-	ringer := s.offlineRinger
+	ringer := s.ring.offline
 	s.mu.RUnlock()
 	return ringer != nil && ringer(userID)
 }
 
+func (r *ringState) duration() time.Duration {
+	if r.timeout <= 0 {
+		return RingTimeout
+	}
+	return r.timeout
+}
+
 // scheduleRingTimeout encerra a chamada de DM se ninguém atender a tempo.
 func (s *Service) scheduleRingTimeout(callID string) {
-	timeout := s.ringTimeout
-	if timeout <= 0 {
-		timeout = RingTimeout
-	}
-	time.AfterFunc(timeout, func() { s.expireRinging(callID) })
+	time.AfterFunc(s.ring.duration(), func() { s.expireRinging(callID) })
 }
 
 // expireRinging termina a chamada que continua tocando (atendida ou já encerrada não é tocada).

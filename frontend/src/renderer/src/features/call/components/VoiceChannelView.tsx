@@ -37,7 +37,7 @@ function VoiceChannelView({ channelId }: { channelId: string }): React.JSX.Eleme
       </div>
 
       <div className="flex flex-1 overflow-hidden">
-        <div className="flex flex-1 items-center justify-center overflow-y-auto px-4 pb-2 pt-2 sm:px-6">
+        <div className="flex flex-1 items-center-safe justify-center overflow-y-auto px-4 pb-2 pt-2 sm:px-6">
           {connectedHere ? (
             <ConnectedStage serverId={serverId} />
           ) : (

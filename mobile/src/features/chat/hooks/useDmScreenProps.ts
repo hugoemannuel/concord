@@ -4,6 +4,8 @@ import { useAuthStore } from '../../auth/store/authStore'
 import { GroupInfoButton } from '../../groupDm/components/GroupButtons'
 import { useRemovedFromGroup } from '../../groupDm/hooks/useGroupDmLive'
 import { conversationTitle } from '../lib/conversationList'
+import { GroupCallBanner } from '../../call/components/GroupCallBanner'
+import { useGroupCall } from '../../call/hooks/useGroupCalls'
 import { callController } from '../../call/lib/callRuntime'
 import { useOpenProfile } from '../../profile/hooks/useOpenProfile'
 import { useFriendNicknameStore } from '../../personalNotes/store/friendNicknameStore'
@@ -29,6 +31,12 @@ export function useDmScreenProps({ conversationId, name, type }: DmParams): Chat
   const nicknames = useFriendNicknameStore((s) => s.nicknames)
   const peerId = summary?.other_user?.id
   const title = summary ? conversationTitle(summary, myId, nicknames) : (name ?? 'conversa')
+  // Com uma chamada em andamento, ligar é entrar nela.
+  const running = useGroupCall(isGroup ? conversationId : null)
+  const callGroup = (callId = running?.callId): void => {
+    void callController.joinGroup({ id: conversationId, name: title }, callId)
+    router.push('/chamada')
+  }
   return {
     variant: isGroup ? 'group' : 'dm',
     id: conversationId,
@@ -36,9 +44,11 @@ export function useDmScreenProps({ conversationId, name, type }: DmParams): Chat
     peerId: isGroup ? undefined : peerId,
     onOpenProfile: openProfile,
     onCall: () => {
+      if (isGroup) return callGroup()
       void callController.callDm({ id: conversationId, name: title })
       router.push('/chamada')
     },
+    banner: isGroup ? createElement(GroupCallBanner, { conversationId, onJoin: callGroup, onOpen: () => router.push('/chamada') }) : undefined,
     onBack: () => router.back(),
     headerTools: isGroup ? createElement(GroupInfoButton, { conversationId, onLeft: () => router.back() }) : undefined
   }

@@ -11,21 +11,22 @@ interface IncomingCallScreenProps {
   onDecline: () => void
 }
 
-/** Chamada de DM tocando: quem está ligando e os botões de atender e recusar. */
+/** Chamada tocando: a pessoa (ou o grupo e quem ligou) e os botões de atender e recusar. */
 export function IncomingCallScreen({ onAccept, onDecline }: IncomingCallScreenProps) {
   const call = useIncomingCallStore((s) => s.call)
   const nickname = useFriendNickname(call?.initiator.id)
   if (!call) return null
-  const { initiator } = call
-  const name = nickname || initiator.display_name
+  const { initiator, group } = call
+  const caller = nickname || initiator.display_name
+  const name = group?.name ?? caller
   return (
     <SafeAreaView style={styles.screen}>
       <View style={styles.who}>
-        <Avatar name={name} uri={initiator.avatar_url} size={112} animated decorationUrl={initiator.avatar_decoration_url} />
+        <Avatar name={name} uri={group ? group.iconUrl : initiator.avatar_url} size={112} animated decorationUrl={group ? undefined : initiator.avatar_decoration_url} />
         <Text style={styles.name} numberOfLines={2}>
           {name}
         </Text>
-        <Text style={styles.hint}>Está te ligando</Text>
+        <Text style={styles.hint}>{group ? `${caller} está ligando para o grupo` : 'Está te ligando'}</Text>
       </View>
       <View style={styles.actions}>
         <View style={styles.action}>

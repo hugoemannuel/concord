@@ -1,4 +1,5 @@
 import type { CallStateResponse } from '../api/calls'
+import { isRoomCall } from './callKind'
 import type { CallKind, CallUserInfo, VoiceState } from '../store/callStore'
 
 /** O que o estado local já tinha antes de ler o servidor. */
@@ -99,6 +100,6 @@ export function syncCallState(
       ...(replace ? {} : local.voiceStates)
     },
     participants:
-      replace && local.type === 'channel' ? others : addMissing(local.participants, others)
+      replace && isRoomCall(local.type) ? others : addMissing(local.participants, others)
   }
 }

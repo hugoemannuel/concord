@@ -1,4 +1,5 @@
 import type { Message } from '../../chat/api/messages'
+import { isDirectCall } from '../../call/lib/callKind'
 
 // Quem ouve uma mensagem /tts (docs/adr/0012-tts-no-cliente.md). Quem recebeu
 // o message:create já vê o canal (ou é da DM); falta estar na call de origem
@@ -35,7 +36,7 @@ function sameCall(msg: Message, call: TTSCallView): boolean {
   if (msg.channel_id) {
     return call.type === 'channel' && !!msg.tts_voice_channel_id && msg.tts_voice_channel_id === call.channelId
   }
-  return call.type === 'dm' && !!msg.conversation_id && msg.conversation_id === call.conversationId
+  return isDirectCall(call.type) && !!msg.conversation_id && msg.conversation_id === call.conversationId
 }
 
 /** Dá para ouvir TTS agora (em call ativa, sem ensurdecer, interruptor ligado)? */

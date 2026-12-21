@@ -1,3 +1,4 @@
+import { isDirectCall } from '../../call/lib/callKind'
 import { useCallStore } from '../../call/store/callStore'
 import { useFriendNickname, useFriendNicknames } from '../../personalNotes/hooks/useFriendNames'
 import { useServerStore } from '../store/serverStore'
@@ -70,11 +71,11 @@ export function useCallMemberPaint(userId: string): RolePaint | undefined {
 }
 
 /**
- * Os apelidos que dei a amigos, só numa chamada direta: vale mesmo com um
+ * Os apelidos que dei a amigos, só numa chamada direta (DM ou grupo): vale mesmo com um
  * servidor aberto na tela (a chamada não é dele).
  */
 export function useDirectCallNicknames(): Record<string, string> | undefined {
-  const direct = useCallStore((s) => s.type === 'dm')
+  const direct = useCallStore((s) => isDirectCall(s.type))
   return useFriendNicknameStore((s) => (direct ? s.nicknames : undefined))
 }
 

@@ -191,12 +191,14 @@ function SoundboardButton(): React.JSX.Element {
 }
 
 export default function VoicePanelActions(): React.JSX.Element {
+  // Os sons são de servidor: na chamada em grupo a mesa nem aparece.
+  const group = useCallStore((s) => s.type === 'group')
   return (
     <div className="mt-2 flex gap-2">
       <CameraButton />
       <ScreenButton />
       <ActivitiesButton />
-      <SoundboardButton />
+      {!group && <SoundboardButton />}
     </div>
   )
 }

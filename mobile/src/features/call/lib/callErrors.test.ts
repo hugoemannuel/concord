@@ -1,5 +1,5 @@
 import { ApiError } from '../../../shared/api/client'
-import { callErrorMessage } from './callErrors'
+import { callErrorMessage, groupCallErrorMessage } from './callErrors'
 
 describe('callErrorMessage', () => {
   it('sala trancada (423)', () => {
@@ -25,5 +25,14 @@ describe('callErrorMessage', () => {
   it('qualquer outro erro vira a mensagem genérica', () => {
     expect(callErrorMessage(new ApiError(500, 'boom'))).toBe('Não foi possível entrar na chamada. Tente de novo.')
     expect(callErrorMessage(new Error('rede'))).toBe('Não foi possível entrar na chamada. Tente de novo.')
+  })
+})
+
+describe('groupCallErrorMessage', () => {
+  it('fala do grupo, não de canal de voz', () => {
+    expect(groupCallErrorMessage(new ApiError(403, 'x'))).toBe('Você não faz mais parte desse grupo.')
+    expect(groupCallErrorMessage(new ApiError(404, 'x'))).toBe('Essa chamada já acabou.')
+    expect(groupCallErrorMessage(new ApiError(429, 'x'))).toContain('várias vezes seguidas')
+    expect(groupCallErrorMessage(new Error('rede'))).toBe('Não foi possível entrar na chamada. Tente de novo.')
   })
 })

@@ -11,6 +11,9 @@ import (
 const (
 	TypeDM      = "dm"
 	TypeChannel = "channel"
+	// TypeGroup: conversa em grupo. Tipo próprio: o app antigo ignora o que não
+	// conhece, em vez de tratá-la como DM (ADR 0121).
+	TypeGroup = "group"
 
 	StatusRinging = "ringing"
 	StatusActive  = "active"
@@ -76,6 +79,9 @@ type InviteEvent struct {
 	ConversationID *string  `json:"conversation_id,omitempty"`
 	ChannelID      *string  `json:"channel_id,omitempty"`
 	ServerID       *string  `json:"server_id,omitempty"`
+	// O nome ("" sem nome) e o ícone do grupo que está ligando.
+	ConversationName    string  `json:"conversation_name,omitempty"`
+	ConversationIconURL *string `json:"conversation_icon_url,omitempty"`
 }
 
 type RingEvent struct {

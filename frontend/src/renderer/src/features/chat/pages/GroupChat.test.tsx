@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const state = vi.hoisted(() => ({
   conversations: [] as unknown[],
   loaded: true,
-  searchOpen: false
+  searchOpen: false,
+  inCall: false
 }))
 
 vi.mock('react-router-dom', () => ({
@@ -30,6 +31,12 @@ vi.mock('../store/searchStore', () => ({
 }))
 vi.mock('../../../shared/store/toastStore', () => ({ showToast: { error: vi.fn() } }))
 vi.mock('../components/ChatPane', () => ({ default: () => <p>chat</p> }))
+vi.mock('../../call/components/GroupCallButtons', () => ({ default: () => <p>ligar</p> }))
+vi.mock('../../call/components/GroupCallBanner', () => ({ default: () => <p>aviso</p> }))
+vi.mock('../../call/components/GroupCallView', () => ({
+  default: ({ children }: { children: React.ReactNode }) => <div data-call>{children}</div>
+}))
+vi.mock('../../call/hooks/useGroupCall', () => ({ useInGroupCall: () => state.inCall }))
 vi.mock('../components/GroupMemberRow', () => ({
   default: ({ member, canRemove }: { member: { display_name: string }; canRemove: boolean }) => (
     <li data-remove={canRemove}>{member.display_name}</li>
@@ -72,6 +79,7 @@ describe('GroupChat', () => {
     state.conversations = [group()]
     state.loaded = true
     state.searchOpen = false
+    state.inCall = false
   })
 
   it('mostra o nome do grupo, o chat e a lista de membros', () => {
@@ -81,6 +89,16 @@ describe('GroupChat', () => {
     expect(html).toContain('Membros — 3')
     expect(html).toContain('Ana')
     expect(html).toContain('Sair do grupo')
+  })
+
+  it('liga pelo topo; na chamada, ela fica por cima do chat no lugar do aviso', () => {
+    const outside = renderToStaticMarkup(<GroupChat />)
+    expect(outside).toContain('ligar')
+    expect(outside).toContain('aviso')
+    state.inCall = true
+    const inside = renderToStaticMarkup(<GroupChat />)
+    expect(inside).toContain('data-call')
+    expect(inside).not.toContain('aviso')
   })
 
   it('só o dono pode remover participantes, e nunca a si mesmo', () => {

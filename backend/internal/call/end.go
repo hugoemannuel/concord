@@ -2,6 +2,7 @@ package call
 
 import (
 	"context"
+	"errors"
 	"log"
 )
 
@@ -12,6 +13,21 @@ func (s *Service) End(ctx context.Context, callID string) error {
 	if err := s.closeCall(callID); err != nil {
 		return err
 	}
+	return s.announceEnd(ctx, callID)
+}
+
+// endIfEmpty encerra a chamada que esvaziou, a não ser que alguém tenha entrado
+// entre a saída do último e aqui: conferir e tirar da memória é um passo só.
+func (s *Service) endIfEmpty(ctx context.Context, callID string) error {
+	err := s.closeCallIf(callID, func(ac *activeCall) bool { return len(ac.participants) == 0 })
+	if errors.Is(err, errCallKept) || errors.Is(err, ErrNotFound) {
+		return nil
+	}
+	return s.announceEnd(ctx, callID)
+}
+
+// announceEnd grava o fim e avisa quem ainda está na sala da chamada.
+func (s *Service) announceEnd(ctx context.Context, callID string) error {
 
 	if s.repository != nil {
 		if err := s.repository.EndCall(ctx, callID); err != nil {
@@ -29,11 +45,22 @@ func (s *Service) End(ctx context.Context, callID string) error {
 // closeCall tira a chamada da memória. Quem ainda transmitia sai do ar no
 // servidor na hora (o selo LIVE some junto).
 func (s *Service) closeCall(callID string) error {
+	return s.closeCallIf(callID, func(*activeCall) bool { return true })
+}
+
+// errCallKept: closeCallIf não encerrou (a condição não valeu).
+var errCallKept = errors.New("a chamada continua")
+
+func (s *Service) closeCallIf(callID string, cond func(*activeCall) bool) error {
 	s.mu.Lock()
 	ac, ok := s.calls[callID]
 	if !ok {
 		s.mu.Unlock()
 		return ErrNotFound
+	}
+	if !cond(ac) {
+		s.mu.Unlock()
+		return errCallKept
 	}
 	for pid := range ac.participants {
 		delete(s.busy, pid)

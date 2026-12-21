@@ -1,12 +1,15 @@
 import { act, renderHook } from '@testing-library/react-native'
 import { useRouter } from 'expo-router'
 import { callController } from '../../call/lib/callRuntime'
+import { useGroupCallStore } from '../../call/store/groupCallStore'
 import { useFriendNicknameStore } from '../../personalNotes/store/friendNicknameStore'
 import { useConversationsStore } from '../store/conversationsStore'
 import { useDmScreenProps } from './useDmScreenProps'
 
 jest.mock('expo-router', () => ({ useRouter: jest.fn() }))
-jest.mock('../../call/lib/callRuntime', () => ({ callController: { callDm: jest.fn().mockResolvedValue(undefined) } }))
+jest.mock('../../call/lib/callRuntime', () => ({
+  callController: { callDm: jest.fn().mockResolvedValue(undefined), joinGroup: jest.fn().mockResolvedValue(undefined) }
+}))
 jest.mock('../../profile/hooks/useOpenProfile', () => ({ useOpenProfile: () => jest.fn() }))
 
 const push = jest.fn()
@@ -62,6 +65,19 @@ describe('useDmScreenProps: grupo', () => {
     const { result } = await renderHook(() => useDmScreenProps({ conversationId: 'g1', name: 'Nome antigo', type: 'group' }))
     expect(result.current.title).toBe('Galera')
     expect(result.current.headerTools).toBeTruthy()
+  })
+
+  it('ligar no grupo começa a chamada; com uma em andamento, entra nela', async () => {
+    jest.mocked(useRouter).mockReturnValue({ push, back } as never)
+    useConversationsStore.setState({ conversations: [group as never] })
+    const { result } = await renderHook(() => useDmScreenProps({ conversationId: 'g1', type: 'group' }))
+    result.current.onCall!()
+    expect(callController.joinGroup).toHaveBeenLastCalledWith({ id: 'g1', name: 'Galera' }, undefined)
+    expect(push).toHaveBeenCalledWith('/chamada')
+    await act(async () => useGroupCallStore.getState().apply({ conversation_id: 'g1', call_id: 'c1', participants: ['u1'], ringing: [] }))
+    result.current.onCall!()
+    expect(callController.joinGroup).toHaveBeenLastCalledWith({ id: 'g1', name: 'Galera' }, 'c1')
+    expect(result.current.banner).toBeTruthy()
   })
 
   it('DM 1 a 1 não tem botão de detalhes do grupo', async () => {

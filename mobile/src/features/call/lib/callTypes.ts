@@ -10,7 +10,10 @@ export interface CallUser extends CosmeticLook {
   is_bot?: boolean
 }
 
-export type CallKind = 'dm' | 'channel'
+export type CallKind = 'dm' | 'channel' | 'group'
+
+/** Canal de voz e grupo: entra e sai gente e a chamada segue. Na DM, o outro sair encerra. */
+export const isRoomCall = (kind: CallKind | null): boolean => kind === 'channel' || kind === 'group'
 
 /**
  * idle: sem chamada · ringing: tocando para mim · outgoing: eu liguei e espero atender
@@ -36,6 +39,9 @@ export interface InvitePayload {
   conversation_id?: string | null
   channel_id?: string | null
   server_id?: string | null
+  /** Só do grupo ('' = sem nome). */
+  conversation_name?: string
+  conversation_icon_url?: string | null
 }
 export interface UserPayload {
   call_id: string

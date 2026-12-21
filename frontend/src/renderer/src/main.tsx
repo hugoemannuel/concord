@@ -15,6 +15,7 @@ import { startProfileSounds } from './features/call/lib/profileSoundStart'
 import { startScreenSounds } from './features/call/lib/screenSoundsStart'
 import { startAppSounds } from './features/appsounds/lib/appSoundsStart'
 import { startArrivalBadges } from './features/call/lib/arrivalEventsStart'
+import { startGroupCalls } from './features/call/lib/groupCallsStart'
 import { startCallInvites } from './features/call/lib/callInviteStart'
 import { startBoasVindas } from './features/boasvindas/lib/boasVindasStart'
 import { startCastigos } from './features/castigo/lib/castigoStart'
@@ -68,6 +69,9 @@ startPushToTalk()
 
 // Cartões de convite para a call na DM: viram "inválidos" quando a call acaba.
 startCallInvites()
+
+// Chamadas em andamento nos meus grupos: o aviso na conversa e o toque que já acabou.
+startGroupCalls()
 
 // Castigo nas calls: os castigos do servidor e as votações da call.
 startCastigos()

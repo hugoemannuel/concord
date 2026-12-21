@@ -151,6 +151,21 @@ export function callNotification(caller: {
   }
 }
 
+/** A chamada de um grupo tocando para mim. */
+export function groupCallNotification(
+  groupName: string,
+  caller: string,
+  conversationId: string
+): AppNotification {
+  return {
+    kind: 'call',
+    title: `${caller} está ligando para ${groupName}`,
+    body: 'Chamada em grupo — clique para atender',
+    route: `/dm/c/${conversationId}`,
+    urgent: true
+  }
+}
+
 /** Alguém pediu para entrar na sala trancada em que estou (som próprio no callStore). */
 export function knockNotification(
   requester: { display_name: string; username: string },

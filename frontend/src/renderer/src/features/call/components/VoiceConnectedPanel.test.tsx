@@ -31,6 +31,9 @@ vi.mock('../../activity/store/activityStore', () => ({
 vi.mock('../../servers/store/serverStore', () => ({
   useServerStore: pick(() => ({ servers: [{ id: 's1', name: 'DEVS' }] })).use
 }))
+vi.mock('../hooks/useGroupCall', () => ({
+  useCallGroup: () => (state.call.type === 'group' ? { conv: { id: 'g1' }, title: 'Turma' } : null)
+}))
 vi.mock('../hooks/useCallConnectionView', () => ({ useCallConnectionView: () => state.view }))
 vi.mock('../hooks/useCallChannelName', () => ({
   useCallChannelName: (serverId: string | null) => (serverId ? 'Sala 1' : undefined)
@@ -110,6 +113,14 @@ describe('VoiceConnectedPanel', () => {
     expect(button('Ir para a conversa: Ana Souza')).not.toBe('')
     expect(button('Trancar sala')).toBe('')
     expect(button('Mesa de Áudio')).toContain('disabled')
+  })
+
+  it('chamada em grupo: o nome do grupo, sem trancar e sem a mesa de áudio, que é de servidor', () => {
+    Object.assign(state.call, { type: 'group', channelId: null, serverId: null })
+    expect(button('Ir para a conversa: Turma')).not.toBe('')
+    expect(button('Trancar sala')).toBe('')
+    expect(button('Mesa de Áudio')).toBe('')
+    expect(button('Ligar câmera')).not.toBe('')
   })
 
   it('o apelido que dei ao amigo vale na chamada direta, não na de canal', () => {

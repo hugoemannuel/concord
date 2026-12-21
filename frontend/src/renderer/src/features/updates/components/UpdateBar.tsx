@@ -1,3 +1,4 @@
+import type { CallKind } from '../../call/lib/callTypes'
 import { useCallStore } from '../../call/store/callStore'
 import { useUpdateStore } from '../store/updateStore'
 import Button from '../../../shared/ui/Button'
@@ -10,7 +11,7 @@ interface UpdateBarViewProps {
   error: string | null
   confirming: boolean
   inCall: boolean
-  callType: 'channel' | 'dm' | null
+  callType: CallKind | null
   onInstall(): void
   onConfirm(): void
   onCancel(): void

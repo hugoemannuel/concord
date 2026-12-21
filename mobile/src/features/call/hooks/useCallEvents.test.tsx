@@ -1,5 +1,6 @@
 import { renderHook } from '@testing-library/react-native'
 import { act } from 'react'
+import { ApiError } from '../../../shared/api/client'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useCallSessionStore } from '../store/callSessionStore'
 import { useParticipantsStore } from '../store/participantsStore'
@@ -13,14 +14,17 @@ jest.mock('../../../shared/api/ws', () => ({
     return mockOffWs
   }
 }))
+const mockSubscribe = jest.fn()
 jest.mock('../../../shared/api/realtime', () => ({
+  realtime: { subscribe: (room: string) => mockSubscribe(room) },
   onRealtimeReconnect: (l: () => void) => {
     mockReconnect = l
     return jest.fn()
   }
 }))
 const mockGetState = jest.fn()
-jest.mock('../api/calls', () => ({ getCallState: (id: string) => mockGetState(id) }))
+const mockAccept = jest.fn()
+jest.mock('../api/calls', () => ({ getCallState: (id: string) => mockGetState(id), rejoinCall: (id: string) => mockAccept(id) }))
 
 import { useCallEvents } from './useCallEvents'
 
@@ -67,6 +71,27 @@ describe('useCallEvents', () => {
     await renderHook(() => useCallEvents())
     await act(async () => mockReconnect?.())
     expect(useCallSessionStore.getState().phase).toBe('idle')
+  })
+
+  it('grupo: ao reconectar volta a se registrar; fora do grupo, fecha; servidor fora do ar, segue', async () => {
+    const inGroup = () => useCallSessionStore.getState().begin({ callId: 'c1', kind: 'group', phase: 'active', conversationId: 'g1' })
+    inGroup()
+    mockGetState.mockResolvedValue({ call: { id: 'c1', status: 'active' }, participants: [] })
+    mockAccept.mockResolvedValueOnce(undefined)
+    await renderHook(() => useCallEvents())
+    await act(async () => mockReconnect?.())
+    expect(mockAccept).toHaveBeenCalledWith('c1')
+    expect(mockSubscribe).toHaveBeenCalledWith('call:c1')
+    expect(mockGetState).toHaveBeenCalledTimes(1)
+    mockAccept.mockRejectedValueOnce(new Error('rede'))
+    await act(async () => mockReconnect?.())
+    expect(useCallSessionStore.getState().phase).toBe('active')
+    for (const status of [403, 404, 409]) {
+      inGroup()
+      mockAccept.mockRejectedValueOnce(new ApiError(status, 'x'))
+      await act(async () => mockReconnect?.())
+      expect(useCallSessionStore.getState().phase).toBe('idle')
+    }
   })
 
   it('desinscreve ao desmontar', async () => {

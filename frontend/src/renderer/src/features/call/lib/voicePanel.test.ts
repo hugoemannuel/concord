@@ -41,6 +41,12 @@ describe('voicePanelLabel', () => {
     ).toBe('Ana')
   })
 
+  it('grupo: o nome dele, não o de quem está na chamada', () => {
+    const call = { type: 'group', channelName: null, serverName: null, peerName: 'Ana' } as const
+    expect(voicePanelLabel({ ...call, groupName: 'Turma' })).toBe('Turma')
+    expect(voicePanelLabel(call)).toBe('Chamada')
+  })
+
   it('DM sem a pessoa ainda: "Chamada"', () => {
     expect(voicePanelLabel({ type: 'dm', channelName: null, serverName: null, peerName: '' })).toBe(
       'Chamada'
