@@ -1,3 +1,6 @@
+---
+destaque: true
+---
 ## Novidades
 
 - Cargos: a cor do cargo agora pode ser em degradê (duas cores) ou holográfica, de graça em todo servidor. Fica em Configurações do servidor → Cargos → Exibição.
