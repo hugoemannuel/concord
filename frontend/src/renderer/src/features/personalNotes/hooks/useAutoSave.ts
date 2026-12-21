@@ -26,7 +26,9 @@ export function useAutoSave(
 
   const commit = async (): Promise<void> => {
     if (draft === null) return
-    const onError = (err: unknown): void => showToast.error(saveErrorText(err, failedText))
+    const onError = (err: unknown): void => {
+      showToast.error(saveErrorText(err, failedText))
+    }
     const result = await submitDraft({ key, session, draft, saved, save, onError })
     // Falhou: o texto continua no campo. Digitou mais no meio: vale o novo.
     if (result === 'saved' || result === 'unchanged')
