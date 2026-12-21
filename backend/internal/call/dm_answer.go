@@ -33,7 +33,8 @@ func (s *Service) acceptCheckLocked(callID, userID string) (ac *activeCall, from
 	if !ok || ac.info.Status == StatusEnded {
 		return nil, "", false, ErrNotFound
 	}
-	if ac.info.Type == TypeDM && ac.inviteeID != userID {
+	// Só a DM se atende por aqui: no canal e no grupo a entrada confere o acesso.
+	if ac.info.Type != TypeDM || ac.inviteeID != userID {
 		return nil, "", false, ErrNotAllowed
 	}
 	if _, ok := ac.participants[userID]; ok {
@@ -75,6 +76,9 @@ func (s *Service) joinAccepted(ctx context.Context, callID string, userID string
 	ac.info.Status = StatusActive
 	s.busy[userID] = callID
 	callIDCopy := ac.info.ID
+	if ac.info.ConversationID != nil {
+		s.ring.answered(*ac.info.ConversationID, userID)
+	}
 	s.mu.Unlock()
 
 	// Primeiro quem entrou, depois o status: se o backend cair entre os dois,
@@ -107,7 +111,7 @@ func (s *Service) Decline(ctx context.Context, callID string, userID string) err
 		s.mu.Unlock()
 		return ErrNotFound
 	}
-	if ac.info.Type == TypeDM && ac.inviteeID != userID {
+	if ac.info.Type != TypeDM || ac.inviteeID != userID {
 		s.mu.Unlock()
 		return ErrNotAllowed
 	}

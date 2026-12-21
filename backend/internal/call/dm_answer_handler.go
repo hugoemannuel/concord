@@ -9,7 +9,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// Accept: POST /calls/:id/accept. O chamado atende a DM e a resposta só sai
+// Accept: POST /calls/:id/accept. O chamado atende (ou entra na chamada do grupo) e a resposta só sai
 // depois de o backend registrar a entrada: o token da mídia pedido em seguida
 // já vale (pelo call:accept do WS, o token podia chegar antes e levar 403).
 func (h *Handler) Accept(c *gin.Context) {
@@ -17,8 +17,8 @@ func (h *Handler) Accept(c *gin.Context) {
 	if !ok {
 		return
 	}
-	if err := h.service.Accept(c.Request.Context(), c.Param("id"), userID); err != nil {
-		c.JSON(mapAcceptError(err), gin.H{"error": err.Error()})
+	if err := h.accept(c.Request.Context(), c.Param("id"), userID); err != nil {
+		c.JSON(mapJoinError(err), gin.H{"error": err.Error()})
 		return
 	}
 	c.Status(http.StatusNoContent)

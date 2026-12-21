@@ -26,11 +26,16 @@ func (s *Service) leaveForSwitch(ctx context.Context, userID, fromCallID string)
 	return nil
 }
 
-// ringingForLocked (com s.mu travado): userID é o chamado de uma DM que ainda
-// toca em outra conversa (ligar de novo na mesma conversa não conta).
+// ringingForLocked (com s.mu travado): outra conversa (DM ou grupo) já está
+// tocando para userID (ligar de novo na mesma conversa não conta).
 func (s *Service) ringingForLocked(userID, conversationID string) bool {
 	for _, ac := range s.calls {
 		if ac.info.Status == StatusRinging && ac.inviteeID == userID && !isDMOf(ac, conversationID) {
+			return true
+		}
+	}
+	for _, room := range s.ring.groups {
+		if r := room.ringing[userID]; r != nil && !r.silent && room.conversationID != conversationID {
 			return true
 		}
 	}

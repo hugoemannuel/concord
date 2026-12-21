@@ -114,10 +114,22 @@ func (s *Service) StartDM(ctx context.Context, initiatorID string, conversationI
 	if err := s.checkDMCallable(ctx, initiatorID, calleeID); err != nil {
 		return nil, err
 	}
+	if s.ringLimited(conv.ID, calleeID) {
+		return nil, ErrRingLimit
+	}
 	if err := s.switchCallerForDM(ctx, initiatorID, calleeID, conv.ID); err != nil {
 		return nil, err
 	}
 	return s.createDM(ctx, conv.ID, initiatorID, calleeID)
+}
+
+// ringLimited: a DM já tocou demais para o chamado. Com a chamada já no ar, ligar
+// só volta para ela e não toca de novo. Antes de sair da call atual: a recusa não
+// pode custar a chamada em que a pessoa está.
+func (s *Service) ringLimited(conversationID, calleeID string) bool {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.findActiveByScopeLocked(TypeDM, conversationID) == nil && s.ring.limited(conversationID, calleeID)
 }
 
 // createDM reserva os dois lados e cria a chamada tocando.
@@ -141,6 +153,7 @@ func (s *Service) createDM(ctx context.Context, conversationID, initiatorID, cal
 	ac := newRingingDM(conversationID, initiatorID, calleeID, time.Now())
 	s.calls[ac.info.ID] = ac
 	s.busy[initiatorID] = ac.info.ID
+	s.ring.allow(conversationID, calleeID)
 	s.mu.Unlock()
 
 	s.persistNewDM(ctx, ac.info)

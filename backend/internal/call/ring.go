@@ -3,6 +3,8 @@ package call
 import (
 	"context"
 	"time"
+
+	"gin-quickstart/backend/internal/platform/ratelimit"
 )
 
 // Toque da chamada de DM: quem pode receber, limite de tempo e aviso para quem observa de fora (push).
@@ -17,6 +19,9 @@ type ringState struct {
 	offline func(userID string) bool
 	timeout time.Duration
 	onDM    []func(DMInvite)
+	limit   *ratelimit.Limiter
+	// groups: callID -> a parte de grupo da chamada (group.go).
+	groups map[string]*groupRoom
 }
 
 // DMInvite é o convite de uma chamada de DM recém-criada, para quem observa de fora (push do app mobile).
@@ -63,13 +68,16 @@ func (s *Service) calleeReachable(userID string) bool {
 	return ringer != nil && ringer(userID)
 }
 
+func (r *ringState) duration() time.Duration {
+	if r.timeout <= 0 {
+		return RingTimeout
+	}
+	return r.timeout
+}
+
 // scheduleRingTimeout encerra a chamada de DM se ninguém atender a tempo.
 func (s *Service) scheduleRingTimeout(callID string) {
-	timeout := s.ring.timeout
-	if timeout <= 0 {
-		timeout = RingTimeout
-	}
-	time.AfterFunc(timeout, func() { s.expireRinging(callID) })
+	time.AfterFunc(s.ring.duration(), func() { s.expireRinging(callID) })
 }
 
 // expireRinging termina a chamada que continua tocando (atendida ou já encerrada não é tocada).

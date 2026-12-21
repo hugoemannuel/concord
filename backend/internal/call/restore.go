@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"math"
 )
 
 // restoreStore é o que a subida lê do banco (trocável nos testes).
@@ -66,15 +67,13 @@ func (s *Service) RestoreActive(ctx context.Context) error {
 
 // restore monta o estado em memória e devolve as chamadas a encerrar (as que
 // só estavam tocando, ninguém atendeu antes de reiniciar, e as sem ninguém) e
-// as DMs "ringing" que voltaram como ativas (healed), para gravar no banco.
+// as "ringing" que voltaram como ativas (healed), para gravar no banco.
 func (s *Service) restore(calls []*Call, participants map[string][]CallParticipant) (toEnd, healed []string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
 	for _, c := range calls {
-		// DM atendida antes de o status ir para o banco ficou "ringing": com
-		// os dois ainda dentro, estava em andamento.
-		if c.Type == TypeDM && c.Status == StatusRinging && stillInside(participants[c.ID]) >= 2 {
+		if c.Status == StatusRinging && stillInside(participants[c.ID]) >= minToHeal(c.Type) {
 			c.Status = StatusActive
 			healed = append(healed, c.ID)
 		}
@@ -114,11 +113,27 @@ func (s *Service) restore(calls []*Call, participants map[string][]CallParticipa
 			}
 			s.screenSharers[c.ID][p.UserID] = struct{}{}
 		}
+		if c.Type == TypeGroup && c.ConversationID != nil {
+			s.ring.groups[c.ID] = newGroupRoom(*c.ConversationID)
+		}
 		for userID := range ac.participants {
 			s.busy[userID] = c.ID
 		}
 	}
 	return toEnd, healed
+}
+
+// minToHeal: com quantos dentro uma chamada que ficou "ringing" volta como ativa.
+// DM atendida antes de o status ir para o banco tem os dois. A de grupo volta com
+// quem estiver nela, até só quem ligou, e sem tocar (o toque é só da memória).
+func minToHeal(callType string) int {
+	switch callType {
+	case TypeDM:
+		return 2
+	case TypeGroup:
+		return 1
+	}
+	return math.MaxInt
 }
 
 // stillInside conta quem não saiu da chamada.

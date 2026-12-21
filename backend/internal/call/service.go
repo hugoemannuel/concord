@@ -175,6 +175,7 @@ func CallService(
 		busy:                make(map[string]string),
 		screenSharers:       make(map[string]map[string]struct{}),
 		activities:          make(map[string]*callActivity),
+		ring:                newRingState(),
 		activityCooldown:    activityCooldown,
 		disconnectGrace:     defaultDisconnectGrace,
 	}

@@ -60,8 +60,8 @@ func (s *Service) CanModerate(ctx context.Context, callID, userID string) bool {
 }
 
 // BelongsToPlace: userID ainda pertence ao lugar da chamada, mesmo fora
-// dela: no canal de voz, é membro do servidor e vê o canal; na DM, é um dos
-// dois da conversa. Vale para chamada encerrada (lida do banco quando já
+// dela: no canal de voz, é membro do servidor e vê o canal; na conversa, é um
+// dos dois da DM ou alguém do grupo. Vale para chamada encerrada (lida do banco quando já
 // saiu da memória).
 func (s *Service) BelongsToPlace(ctx context.Context, callID, userID string) bool {
 	c, ok := s.callInfo(ctx, callID)
@@ -71,7 +71,7 @@ func (s *Service) BelongsToPlace(ctx context.Context, callID, userID string) boo
 	case c.Type == TypeChannel:
 		return s.seesChannel(ctx, c, userID)
 	}
-	return s.inDM(ctx, c, userID)
+	return s.inConversation(ctx, c, userID)
 }
 
 // callInfo: a chamada da memória ou, se já saiu dela, do banco.
@@ -105,14 +105,18 @@ func (s *Service) seesChannel(ctx context.Context, c Call, userID string) bool {
 	return permission.Has(snap.Channel(*c.ChannelID, userID), permission.ViewChannel)
 }
 
-// inDM: um dos dois da conversa da DM (chamada só existe em DM 1:1).
-func (s *Service) inDM(ctx context.Context, c Call, userID string) bool {
+// inConversation: um dos dois da DM, ou alguém do grupo.
+func (s *Service) inConversation(ctx context.Context, c Call, userID string) bool {
 	if c.ConversationID == nil {
 		return false
 	}
 	conv, err := s.findConversation(ctx, *c.ConversationID)
 	if err != nil {
 		return false
+	}
+	if conv.IsGroup() {
+		ok, err := s.conversationService.IsParticipant(ctx, conv.ID, userID)
+		return err == nil && ok
 	}
 	return conv.UserAID == userID || conv.UserBID == userID
 }

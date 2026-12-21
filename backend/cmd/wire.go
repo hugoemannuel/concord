@@ -93,6 +93,7 @@ type app struct {
 	liveKitAdmin  *livekit.Admin
 	liveKitPort   string
 	callService   *call.Service
+	groupCalls    *call.Groups
 	// callAFK: o tempo de call (XP e badges) visto sem quem está 10 min sem falar.
 	callAFK *call.AFK
 	// callPresence: tira da call quem não está na sala de mídia (#374).
