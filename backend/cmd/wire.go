@@ -24,6 +24,7 @@ import (
 	"gin-quickstart/backend/internal/role"
 	"gin-quickstart/backend/internal/server"
 	"gin-quickstart/backend/internal/soundboard"
+	"gin-quickstart/backend/internal/typingstyle"
 	"gin-quickstart/backend/internal/user"
 
 	"github.com/gin-gonic/gin"
@@ -69,6 +70,9 @@ type app struct {
 	friendAccepted *friendship.AcceptHook
 	// pushTap liga os publicadores ao notificador de push (wirePush) depois que ele existe.
 	pushTap *push.Tap
+	// typingLive: o "digitando" personalizado em memória (wireTypingStyle).
+	typingLive    *typingstyle.Live
+	typingService *typingstyle.Service
 	// pushNotifier/pushRepo/pushEnabled: o que wirePushCalls usa para ligar a chamada de DM ao push.
 	pushNotifier           *push.Notifier
 	pushRepo               *push.Repository
@@ -137,6 +141,7 @@ func wire(ctx context.Context, db *pgxpool.Pool) *app {
 	a := &app{ctx: ctx, db: db, pushTap: push.NewTap()}
 	a.auditRepository = audit.NewRepository(db)
 	a.audit = audit.NewRecorder(a.auditRepository)
+	a.wireTypingStyle()
 	a.wireCore()
 	a.wireCosmetics()
 	a.wireAudit()

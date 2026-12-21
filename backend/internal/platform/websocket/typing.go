@@ -75,6 +75,8 @@ type Typing struct {
 	hub    *Hub
 	access TypingAccess
 	users  UserLookup
+	// styles: o "digitando" personalizado (WithStyles); nil = sempre o comum.
+	styles TypingStyles
 	now    func() time.Time
 
 	allowCache *ttlCache[string, typingAccessEntry] // "<user>\x00<sala>"
@@ -168,16 +170,18 @@ func (t *Typing) process(job typingJob) {
 		"room":    job.room,
 		"user_id": job.userID,
 	}
-	if job.evType == "typing" {
-		name, ok := t.name(ctx, job.userID)
-		if !ok {
-			return
-		}
-		out["display_name"] = name.display
-		out["username"] = name.username
+	rooms := typingRooms(job, entry.participants)
+	if job.evType != "typing" {
+		t.hub.BroadcastToRoomsExcept(rooms, job.userID, wsevent.Marshal(job.evType, out))
+		return
 	}
-
-	t.hub.BroadcastToRoomsExcept(typingRooms(job, entry.participants), job.userID, wsevent.Marshal(job.evType, out))
+	name, ok := t.name(ctx, job.userID)
+	if !ok {
+		return
+	}
+	out["display_name"] = name.display
+	out["username"] = name.username
+	t.broadcastTyping(rooms, job.userID, out, t.look(ctx, job.userID))
 }
 
 // roomAccess: mesma regra de quem pode escrever mensagem, guardada por pouco

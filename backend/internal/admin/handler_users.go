@@ -43,6 +43,9 @@ func (h *Handler) GrantFounder(c *gin.Context)  { h.runAction(c, (*Actions).Gran
 func (h *Handler) RevokeFounder(c *gin.Context) { h.runAction(c, (*Actions).RevokeFounder) }
 func (h *Handler) ResetPassword(c *gin.Context) { h.runAction(c, (*Actions).ResetPassword) }
 
+// ClearTypingPhrase: POST /admin/usuarios/:id/limpar-digitando.
+func (h *Handler) ClearTypingPhrase(c *gin.Context) { h.runAction(c, (*Actions).ClearTypingPhrase) }
+
 // Suspend: POST /admin/usuarios/:id/suspender {motivo?}. Corpo vazio vale.
 func (h *Handler) Suspend(c *gin.Context) {
 	var in struct {

@@ -127,7 +127,12 @@ func (u reportUsers) FindActivePublic(ctx context.Context, userID string) (*repo
 	if err := notFoundOrErr(err); err != nil {
 		return nil, err
 	}
-	return activeUserData(usr)
+	data, err := activeUserData(usr)
+	if err != nil {
+		return nil, err
+	}
+	data.TypingText, err = u.app.typingService.Phrase(ctx, userID)
+	return data, err
 }
 
 func activeUserData(usr *user.User) (*report.UserData, error) {

@@ -15,6 +15,7 @@ import (
 	"gin-quickstart/backend/internal/push"
 	"gin-quickstart/backend/internal/role"
 	"gin-quickstart/backend/internal/server"
+	"gin-quickstart/backend/internal/typingstyle"
 	"gin-quickstart/backend/internal/user"
 
 	"github.com/gin-gonic/gin"
@@ -74,7 +75,7 @@ func (a *app) wireCore() {
 	a.nicknameService = server.NicknameService(serverRepository, a.permissionService, a.hub)
 	a.nicknameService.SetAudit(a.audit)
 
-	a.friendAccepted = friendship.WithAcceptHook(push.WrapFriends(a.hub, a.pushTap))
+	a.friendAccepted = friendship.WithAcceptHook(typingstyle.WatchBlocks(push.WrapFriends(a.hub, a.pushTap), a.typingLive))
 	a.friendshipService = friendship.FriendshipService(friendship.FriendshipRepository(a.db), a.userService, a.friendAccepted)
 	friendshipHandler := friendship.FriendshipHandler(a.friendshipService)
 

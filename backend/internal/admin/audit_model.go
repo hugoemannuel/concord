@@ -15,6 +15,7 @@ const (
 	ActionFounderGrant  = "usuario.fundador_dar"
 	ActionFounderRevoke = "usuario.fundador_tirar"
 	ActionResetPassword = "usuario.resetar_senha"
+	ActionClearTyping   = "usuario.limpar_digitando"
 )
 
 // Tipos de alvo.
