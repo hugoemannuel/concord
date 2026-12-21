@@ -233,6 +233,11 @@ const { useNoiseSuppressionStore } = await import('../store/noiseSuppressionStor
 const { useRnnoiseStatusStore } = await import('../store/rnnoiseStatusStore')
 const { useVoiceAudioStore } = await import('../store/voiceAudioStore')
 const { useVoiceModStore } = await import('../store/voiceModStore')
+const { usePushToTalkStore } = await import('../store/pushToTalkStore')
+const { useTalkKeyStore } = await import('../store/talkKeyStore')
+
+/** Ganho do portão do apertar para falar (o quinto do grafo do microfone da chamada). */
+const talkGateOf = (ctx: FakeAudioContext): FakeGain => ctx.gains[4]
 
 /** [wet, dry] do último contexto criado (os dois primeiros ganhos do grafo). */
 const wetDry = (): number[] =>
@@ -377,8 +382,9 @@ describe('openMicrophone — detecção de fala, portão e volume de entrada', (
     const vad = FakeWorkletNode.instances[0]
     expect(vad.name).toBe('concord-voice-activity')
     expect(vad.ctx).toBe(ctx)
-    const inputGain = ctx.gains[2]
-    expect(inputGain.connect).toHaveBeenCalledWith(vad)
+    // Entre os dois só o portão do apertar para falar.
+    expect(ctx.gains[2].connect).toHaveBeenCalledWith(talkGateOf(ctx))
+    expect(talkGateOf(ctx).connect).toHaveBeenCalledWith(vad)
     // O que passa pelo portão é o que vai para o destino (o worklet é quem fecha o portão).
     expect(vad.connect).toHaveBeenCalledWith(ctx.destination)
     mic.stop()
@@ -403,7 +409,7 @@ describe('openMicrophone — detecção de fala, portão e volume de entrada', (
     expect(mic.stream).toBeDefined()
     // O detector continua depois do ganho de entrada.
     const ctx = fake.contexts[0] as unknown as FakeAudioContext
-    expect(ctx.gains[2].connect).toHaveBeenCalledWith(FakeWorkletNode.instances[0])
+    expect(talkGateOf(ctx).connect).toHaveBeenCalledWith(FakeWorkletNode.instances[0])
     mic.stop()
   })
 
@@ -431,7 +437,7 @@ describe('openMicrophone — detecção de fala, portão e volume de entrada', (
     expect(mic.watchSpeaking).toBeUndefined()
     expect(mic.stream).toBeDefined()
     const ctx = fake.contexts[0] as unknown as FakeAudioContext
-    expect(ctx.gains[2].connect).toHaveBeenCalledWith(ctx.destination)
+    expect(talkGateOf(ctx).connect).toHaveBeenCalledWith(ctx.destination)
     mic.stop()
   })
 
@@ -477,5 +483,73 @@ describe('openMicrophone — detecção de fala, portão e volume de entrada', (
     const mic = await openMicrophone()
     expect(mic.watchSpeaking).toBeUndefined()
     mic.stop()
+  })
+})
+
+describe('openMicrophone — apertar para falar', () => {
+  const lastContext = (): FakeAudioContext => fake.contexts.at(-1) as unknown as FakeAudioContext
+
+  beforeEach(() => {
+    fake.contexts.length = 0
+    FakeWorkletNode.instances.length = 0
+    // Sem o voice mod, para o portão ser sempre o quinto ganho.
+    fake.addModule
+      .mockReset()
+      .mockResolvedValue(undefined)
+      .mockResolvedValueOnce(undefined)
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new Error('sem voice mod'))
+    fake.getUserMedia.mockReset().mockImplementation(async () => rawStream())
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    useVoiceAudioStore.setState({ inputVolume: 1, detectionEnabled: true, sensitivity: 60 })
+    useTalkKeyStore.setState({ held: false })
+    usePushToTalkStore.setState({ mode: 'push', binding: 'V', releaseMs: 0 })
+  })
+
+  it('o microfone da chamada só passa com a tecla apertada, na mesma track', async () => {
+    const mic = await openMicrophone()
+    const stream = mic.stream
+    const gate = talkGateOf(lastContext()).gain
+    expect(gate.value).toBe(0)
+    useTalkKeyStore.setState({ held: true })
+    expect(gate.value).toBe(1)
+    useTalkKeyStore.setState({ held: false })
+    expect(gate.value).toBe(0)
+    expect(mic.stream).toBe(stream)
+    mic.stop()
+  })
+
+  it('o portão da sensibilidade desliga no modo e volta ao sair dele, no meio da chamada', async () => {
+    const mic = await openMicrophone()
+    const { postMessage } = FakeWorkletNode.instances[0].port
+    expect(postMessage).toHaveBeenLastCalledWith(expect.objectContaining({ gate: false }))
+    usePushToTalkStore.getState().setMode('voice')
+    expect(postMessage).toHaveBeenLastCalledWith(expect.objectContaining({ gate: true }))
+    expect(talkGateOf(lastContext()).gain.value).toBe(1)
+    mic.stop()
+  })
+
+  it('o teste do microfone (alwaysOpen) não passa pelo portão', async () => {
+    const mic = await openMicrophone('', { alwaysOpen: true })
+    // Sem o portão são cinco ganhos: supressão (2), entrada, medidor e monitor.
+    expect(lastContext().gains).toHaveLength(5)
+    mic.stop()
+  })
+
+  it('sem o RNNoise a chamada continua com o portão; o teste do microfone abre cru', async () => {
+    fake.addModule.mockReset().mockRejectedValue(new Error('CSP'))
+    const call = await openMicrophone()
+    const gate = lastContext().gains[0].gain
+    expect(gate.value).toBe(0)
+    useTalkKeyStore.setState({ held: true })
+    expect(gate.value).toBe(1)
+    call.stop()
+
+    const raw = rawStream()
+    fake.getUserMedia.mockResolvedValueOnce(rawStream()).mockResolvedValueOnce(raw)
+    const test = await openMicrophone('', { alwaysOpen: true })
+    expect(test.stream).toBe(raw)
+    test.stop()
+    expect(raw.getTracks()[0].stop).toHaveBeenCalled()
   })
 })

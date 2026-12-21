@@ -7,6 +7,10 @@
 //                                          │             └─ monitor (mudo, "Ouvir minha voz")
 //                                          └─ analisador (medidor, mudo)
 //
+// No microfone da chamada, o portão do apertar para falar (talkGate.ts) fica logo
+// antes da detecção: com a tecla solta ela mede silêncio, e o anel verde, o AFK e
+// o overlay acompanham.
+//
 // O RNNoise só existe com a supressão ligada e o voice mod só com uma voz
 // ativa: fora disso saem do grafo e o sinal passa direto (audioStageSwitch.ts).
 // Ligar/desligar no meio da chamada cruza os ganhos em 15 ms: a track de saída
@@ -23,12 +27,10 @@ import rnnoiseWorkletUrl from '@sapphi-red/web-noise-suppressor/rnnoiseWorklet.j
 import rnnoiseWasmDataUrl from '@sapphi-red/web-noise-suppressor/rnnoise_simd.wasm?inline'
 import { decodeDataUrl } from './dataUrl'
 import voiceActivityWorkletUrl from './voiceActivityWorklet.ts?worker&url'
-import {
-  rmsDb,
-  VOICE_ACTIVITY_PROCESSOR,
-  voiceActivityFor,
-  type VoiceActivitySettings
-} from './voiceActivity'
+import { rmsDb, VOICE_ACTIVITY_PROCESSOR } from './voiceActivity'
+import { micVoiceActivity, pushToTalkOn } from './pushToTalk'
+import { createTalkGate, gateStream, type TalkGate } from './talkGate'
+import { usePushToTalkStore } from '../store/pushToTalkStore'
 import { useNoiseSuppressionStore } from '../store/noiseSuppressionStore'
 import { useRnnoiseStatusStore } from '../store/rnnoiseStatusStore'
 import { useVoiceAudioStore, type VoiceAudioSettings } from '../store/voiceAudioStore'
@@ -75,6 +77,14 @@ export interface MicHandle {
   watchSpeaking?: (onChange: (speaking: boolean) => void) => SpeakingTap
   /** Para o microfone de verdade, o RNNoise e o AudioContext. */
   stop: () => void
+}
+
+export interface MicOptions {
+  /**
+   * Fora do apertar para falar: o teste do microfone e o medidor abrem sem a
+   * tecla. Sem isto vale o portão (o microfone de chamada nunca escapa dele).
+   */
+  alwaysOpen?: boolean
 }
 
 export interface SpeakingTap {
@@ -153,6 +163,12 @@ useVoiceAudioStore.subscribe((state, prev) => {
   active.forEach((mic) => mic.setVoiceAudio?.(state))
 })
 
+// Entrar ou sair do apertar para falar muda quem corta o som: a tecla ou a sensibilidade.
+usePushToTalkStore.subscribe((state, prev) => {
+  if (pushToTalkOn(state) === pushToTalkOn(prev)) return
+  active.forEach((mic) => mic.setVoiceAudio?.(useVoiceAudioStore.getState()))
+})
+
 useVoiceModStore.subscribe((state, prev) => {
   if (state.monitoring !== prev.monitoring) {
     active.forEach((mic) => mic.setMonitor?.(state.monitoring))
@@ -167,14 +183,28 @@ useVoiceModStore.subscribe((state, prev) => {
   }
 })
 
+/** O microfone sem o RNNoise: cru, com a supressão do Chromium se a do usuário estiver ligada. */
+async function openBrowserMic(deviceId: string, alwaysOpen: boolean): Promise<MicHandle> {
+  // A do Chromium só substitui o RNNoise ligado: desligada é sem supressão nenhuma.
+  const raw = await captureMic(deviceId, useNoiseSuppressionStore.getState().enabled)
+  const mic = alwaysOpen
+    ? { stream: raw, stop: () => raw.getTracks().forEach((t) => t.stop()) }
+    : await gateStream(raw)
+  return { ...mic, setNoiseSuppression: () => {} }
+}
+
 /**
  * Abre o microfone com o RNNoise no caminho. Se o RNNoise não carregar, libera
  * tudo o que abriu e devolve o microfone cru, com a supressão padrão do
  * Chromium se a do usuário estiver ligada — nunca pior do que sem o RNNoise.
  */
-export async function openMicrophone(deviceId = ''): Promise<MicHandle> {
+export async function openMicrophone(
+  deviceId = '',
+  { alwaysOpen = false }: MicOptions = {}
+): Promise<MicHandle> {
   const raw = await captureMic(deviceId, false)
   let ctx: AudioContext | null = null
+  let talkGate: TalkGate | null = null
   try {
     ctx = new AudioContext({ sampleRate: SAMPLE_RATE, latencyHint: 'interactive' })
     // O módulo e o WASM ficam prontos já na abertura: ligar a supressão depois
@@ -225,8 +255,10 @@ export async function openMicrophone(deviceId = ''): Promise<MicHandle> {
       : null
     // Cauda da cadeia: depois do voice mod (se carregou), alimenta detecção e monitor.
     const tail: AudioNode = mod ? mod.output : inputGain
-    if (vad) tail.connect(vad).connect(destination)
-    else tail.connect(destination)
+    talkGate = alwaysOpen ? null : createTalkGate(ctx)
+    const gated = talkGate ? tail.connect(talkGate.node) : tail
+    if (vad) gated.connect(vad).connect(destination)
+    else gated.connect(destination)
     inputGain.connect(analyser).connect(silent).connect(destination)
     // Monitor: ouvir a própria voz já alterada. Mudo até o usuário pedir.
     const monitor = ctx.createGain()
@@ -246,11 +278,9 @@ export async function openMicrophone(deviceId = ''): Promise<MicHandle> {
       inputGain.gain.cancelScheduledValues(t)
       if (instant) inputGain.gain.setValueAtTime(settings.inputVolume, t)
       else inputGain.gain.setTargetAtTime(settings.inputVolume, t, FADE_SECONDS)
-      const message: VoiceActivitySettings = {
-        config: voiceActivityFor(settings.sensitivity),
-        gate: settings.detectionEnabled
-      }
-      vad?.port.postMessage(message)
+      vad?.port.postMessage(
+        micVoiceActivity(settings, pushToTalkOn(usePushToTalkStore.getState()))
+      )
     }
     rnnoise.set(useNoiseSuppressionStore.getState().enabled)
     applyVoice(useVoiceAudioStore.getState(), true)
@@ -297,6 +327,7 @@ export async function openMicrophone(deviceId = ''): Promise<MicHandle> {
         stopped = true
         active.delete(handle)
         listeners.clear()
+        talkGate?.stop()
         mod?.destroy()
         if (active.size === 0) useVoiceModStore.getState().setMonitoring(false)
         raw.getTracks().forEach((t) => t.stop())
@@ -312,15 +343,10 @@ export async function openMicrophone(deviceId = ''): Promise<MicHandle> {
     console.error('[RNNoise] não carregou — usando a supressão do Chromium:', err)
     if (ctx) forgetMicDsp(ctx)
     void ctx?.close()
+    talkGate?.stop()
     raw.getTracks().forEach((t) => t.stop())
     useRnnoiseStatusStore.getState().setAvailable(false)
     useVoiceModStore.getState().setAvailable(false)
-    // A do Chromium só substitui o RNNoise ligado: desligada é sem supressão nenhuma.
-    const fallback = await captureMic(deviceId, useNoiseSuppressionStore.getState().enabled)
-    return {
-      stream: fallback,
-      setNoiseSuppression: () => {},
-      stop: () => fallback.getTracks().forEach((t) => t.stop())
-    }
+    return openBrowserMic(deviceId, alwaysOpen)
   }
 }
