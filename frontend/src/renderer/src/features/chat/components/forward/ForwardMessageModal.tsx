@@ -6,12 +6,11 @@ import { ForwardIcon } from '../../../../shared/ui/icons'
 import type { Message } from '../../api/messages'
 import { useForwardMessage } from '../../hooks/useForwardMessage'
 import { filterDestinations, type ForwardDestination } from '../../lib/forward'
+import { MAX_MESSAGE_CHARS } from '../../lib/messageLimit'
 import { messagePreviewParts } from '../../lib/polls'
 import { useForwardStore } from '../../store/forwardStore'
 import PreviewText from '../PreviewText'
 import ForwardDestinationList from './ForwardDestinationList'
-
-const COMMENT_MAX = 4000
 
 /** A mensagem que vai ser encaminhada, numa linha: quem escreveu e a prévia. */
 export function ForwardPreview({ message }: { message: Message }): React.JSX.Element {
@@ -54,7 +53,7 @@ function ForwardDialog({ message, onClose }: { message: Message; onClose: () => 
         />
         <Input
           value={comment}
-          maxLength={COMMENT_MAX}
+          maxLength={MAX_MESSAGE_CHARS}
           onChange={(e) => setComment(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && void submit()}
           placeholder="Adicionar um comentário (opcional)"

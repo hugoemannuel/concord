@@ -1,6 +1,7 @@
 import { useLayoutEffect } from 'react'
 import { composerKeyAction, type ComposerKeyAction } from '../../lib/composerKeys'
 import { hasFinePointer } from '../../lib/composerFocus'
+import { MAX_MESSAGE_CHARS } from '../../lib/messageLimit'
 import { suggestionFieldProps, type SuggestionMenu } from '../../../../shared/lib/suggestionNav'
 
 type KeyEvent = React.KeyboardEvent<HTMLTextAreaElement>
@@ -89,7 +90,7 @@ export default function ComposerInput(p: ComposerInputProps): React.JSX.Element 
       onBlur={p.onBlur}
       {...suggestionFieldProps(menu)}
       placeholder={p.placeholder}
-      maxLength={2000}
+      maxLength={MAX_MESSAGE_CHARS}
       className="max-h-[50dvh] min-w-0 flex-1 resize-none self-center overflow-y-auto bg-transparent text-ds-chat text-strong placeholder:text-gray-500 outline-none"
     />
   )

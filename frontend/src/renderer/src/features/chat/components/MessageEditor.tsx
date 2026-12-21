@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import { MAX_MESSAGE_CHARS } from '../lib/messageLimit'
 
 /**
  * Edição no lugar da mensagem (como no Discord): Enter salva, Esc cancela,
@@ -55,9 +56,7 @@ function MessageEditor({
         onChange={(e) => setDraft(e.target.value)}
         onKeyDown={handleKeyDown}
         rows={1}
-        // Mesmo limite do campo de envio, sem cortar mensagem mais longa
-        // que veio por outro caminho (o backend aceita até 4000).
-        maxLength={Math.max(2000, initial.length)}
+        maxLength={MAX_MESSAGE_CHARS}
         aria-label="Editar mensagem"
         disabled={saving}
         className="w-full resize-none rounded-lg border border-subtle bg-input px-3 py-2 text-ds-chat text-strong outline-none focus:border-brand/40 disabled:opacity-60"
