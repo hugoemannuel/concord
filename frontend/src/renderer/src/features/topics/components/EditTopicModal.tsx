@@ -8,8 +8,7 @@ import { useTopicStore } from '../store/topicStore'
 import { TopicArchiveField, TopicNameField } from './TopicNameField'
 
 /** Um formulário pequeno que muda uma coisa só no tópico (nome, inatividade, etiquetas). */
-export function TopicChangeModal({
-  title,
+export function TopicChangeForm({
   topic,
   change,
   disabled = false,
@@ -17,7 +16,6 @@ export function TopicChangeModal({
   onClose,
   children
 }: {
-  title: string
   topic: Topic
   /** O que vai para o servidor ao salvar. */
   change: TopicChange
@@ -41,24 +39,22 @@ export function TopicChangeModal({
     }
   }
   return (
-    <Modal open title={title} onClose={onClose}>
-      <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
-        {children}
-        {error && (
-          <p role="alert" className="text-ds-sm text-danger">
-            {error}
-          </p>
-        )}
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="ghost" onClick={onClose}>
-            Cancelar
-          </Button>
-          <Button type="submit" loading={saving} disabled={disabled}>
-            Salvar
-          </Button>
-        </div>
-      </form>
-    </Modal>
+    <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
+      {children}
+      {error && (
+        <p role="alert" className="text-ds-sm text-danger">
+          {error}
+        </p>
+      )}
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="ghost" onClick={onClose}>
+          Cancelar
+        </Button>
+        <Button type="submit" loading={saving} disabled={disabled}>
+          Salvar
+        </Button>
+      </div>
+    </form>
   )
 }
 
@@ -73,15 +69,16 @@ export function RenameTopicModal({
 }): React.JSX.Element {
   const [name, setName] = useState(topic.name)
   return (
-    <TopicChangeModal
-      title={`Renomear ${noun}`}
-      topic={topic}
-      change={{ name: name.trim() }}
-      disabled={!name.trim()}
-      onClose={onClose}
-    >
-      <TopicNameField label={noun === 'post' ? 'Título' : 'Nome do tópico'} value={name} onChange={setName} />
-    </TopicChangeModal>
+    <Modal open title={`Renomear ${noun}`} onClose={onClose}>
+      <TopicChangeForm
+        topic={topic}
+        change={{ name: name.trim() }}
+        disabled={!name.trim()}
+        onClose={onClose}
+      >
+        <TopicNameField label={noun === 'post' ? 'Título' : 'Nome do tópico'} value={name} onChange={setName} />
+      </TopicChangeForm>
+    </Modal>
   )
 }
 
@@ -94,13 +91,10 @@ export function ArchiveTopicModal({
 }): React.JSX.Element {
   const [minutes, setMinutes] = useState(topic.auto_archive_minutes)
   return (
-    <TopicChangeModal
-      title="Mudar inatividade"
-      topic={topic}
-      change={{ auto_archive_minutes: minutes }}
-      onClose={onClose}
-    >
-      <TopicArchiveField value={minutes} onChange={setMinutes} />
-    </TopicChangeModal>
+    <Modal open title="Mudar inatividade" onClose={onClose}>
+      <TopicChangeForm topic={topic} change={{ auto_archive_minutes: minutes }} onClose={onClose}>
+        <TopicArchiveField value={minutes} onChange={setMinutes} />
+      </TopicChangeForm>
+    </Modal>
   )
 }

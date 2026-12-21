@@ -4,7 +4,6 @@ import IconButton from '../../../shared/ui/IconButton'
 import Input from '../../../shared/ui/Input'
 import Modal from '../../../shared/ui/Modal'
 import SectionHeader from '../../../shared/ui/SectionHeader'
-import Spinner from '../../../shared/ui/Spinner'
 import Switch from '../../../shared/ui/Switch'
 import { PlusIcon, SmileyIcon, TrashIcon } from '../../../shared/ui/icons'
 import { showToast } from '../../../shared/store/toastStore'
@@ -22,6 +21,7 @@ import {
   type TagDraft
 } from '../lib/forumRules'
 import { useForumSettingsStore } from '../store/forumSettingsStore'
+import ForumSettingsGate from './ForumSettingsGate'
 
 /** Uma etiqueta em edição: emoji (opcional), nome e apagar. */
 function TagRow({
@@ -122,18 +122,25 @@ function TagsEditor({
 function SettingsForm({
   settings,
   serverId,
+  onReload,
   onClose
 }: {
+  /** Os de agora: mudam se outra pessoa salvar com o formulário aberto. */
   settings: ForumSettings
   serverId: string
+  onReload: () => void
   onClose: () => void
 }): React.JSX.Element {
+  const [base] = useState(settings)
   const [guidelines, setGuidelines] = useState(settings.guidelines)
   const [sort, setSort] = useState<PostSort>(settings.default_sort)
   const [requireTag, setRequireTag] = useState(settings.require_tag)
   const [tags, setTags] = useState<TagDraft[]>(() => settings.tags.map((tag) => ({ ...tag, key: tag.id })))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  // O meu próprio salvar também muda os ajustes, um instante antes de fechar.
+  const outdated = !saving && JSON.stringify(base) !== JSON.stringify(settings)
 
   const submit = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault()
@@ -200,6 +207,7 @@ function SettingsForm({
         </div>
         <Switch checked={requireTag} label="Etiqueta obrigatória" onChange={setRequireTag} />
       </div>
+      {outdated && <ChangedNotice onReload={onReload} />}
       {error && (
         <p role="alert" className="text-ds-sm text-danger">
           {error}
@@ -209,7 +217,7 @@ function SettingsForm({
         <Button type="button" variant="ghost" onClick={onClose}>
           Cancelar
         </Button>
-        <Button type="submit" loading={saving}>
+        <Button type="submit" loading={saving} disabled={outdated}>
           Salvar
         </Button>
       </div>
@@ -217,35 +225,46 @@ function SettingsForm({
   )
 }
 
+/** Outra pessoa salvou os ajustes com este formulário aberto: gravar por cima desfaria o que ela fez. */
+function ChangedNotice({ onReload }: { onReload: () => void }): React.JSX.Element {
+  return (
+    <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-warning/10 p-3">
+      <p className="min-w-0 flex-1 text-ds-sm text-normal">
+        Outra pessoa mudou os ajustes deste fórum. Carregue os novos antes de salvar; o que você
+        mudou aqui se perde.
+      </p>
+      <Button type="button" size="sm" variant="secondary" onClick={onReload}>
+        Carregar os novos
+      </Button>
+    </div>
+  )
+}
+
 /** Ajustes do fórum (quem gerencia o canal): aberto pelo menu do canal ou pela tela dele. */
-function ForumSettingsModal(): React.JSX.Element | null {
+function ForumSettingsModal({ serverId }: { serverId: string }): React.JSX.Element | null {
   const channelId = useForumSettingsStore((s) => s.editing)
-  const settings = useForumSettingsStore((s) => (s.editing ? s.byForum[s.editing] : undefined))
   const edit = useForumSettingsStore((s) => s.edit)
   const channel = useServerStore((s) => s.channels.find((c) => c.id === channelId))
-
-  useEffect(() => {
-    if (!channelId) return
-    useForumSettingsStore
-      .getState()
-      .load(channelId)
-      .catch((err: unknown) => {
-        showToast.error(forumErrorText(err, 'Não foi possível abrir os ajustes do fórum.'))
-        edit(null)
-      })
-  }, [channelId, edit])
+  /** Cada carga refaz o formulário. */
+  const [version, setVersion] = useState(0)
+  // Trocar de servidor (ou sair da tela) fecha: senão reabriria sozinho ao voltar.
+  useEffect(() => () => edit(null), [serverId, edit])
 
   if (!channel) return null
   const close = (): void => edit(null)
   return (
     <Modal open wide title={`Ajustes de ${channel.name}`} onClose={close}>
-      {settings ? (
-        <SettingsForm key={settings.channel_id} settings={settings} serverId={channel.server_id} onClose={close} />
-      ) : (
-        <div className="flex justify-center py-10 text-muted">
-          <Spinner />
-        </div>
-      )}
+      <ForumSettingsGate key={channel.id} channelId={channel.id}>
+        {(settings) => (
+          <SettingsForm
+            key={version}
+            settings={settings}
+            serverId={serverId}
+            onReload={() => setVersion((n) => n + 1)}
+            onClose={close}
+          />
+        )}
+      </ForumSettingsGate>
     </Modal>
   )
 }

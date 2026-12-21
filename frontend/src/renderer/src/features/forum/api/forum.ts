@@ -53,6 +53,8 @@ export interface NewPost {
   content: string
   attachment_ids: string[]
   tag_ids: string[]
+  /** Cargos marcados com @ no texto (o servidor confere cada um). */
+  mention_role_ids: string[]
 }
 
 export function getForum(channelId: string): Promise<ForumSettings> {

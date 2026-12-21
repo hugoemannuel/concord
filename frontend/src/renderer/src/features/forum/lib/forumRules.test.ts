@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ForumSettings } from '../api/forum'
-import { canPublish, cleanTags, forumErrorText, replyLabel, tagsOf, toggleTag } from './forumRules'
+import { canPublish, cleanTags, forumErrorText, keepTags, replyLabel, tagsOf, tagsRefused, toggleTag } from './forumRules'
 
 const settings = (extra: Partial<ForumSettings> = {}): ForumSettings => ({
   channel_id: 'f1', guidelines: '', default_sort: 'activity', require_tag: false,
@@ -29,6 +29,11 @@ describe('etiquetas', () => {
     expect(toggleTag(['a'], 'b')).toEqual(['a', 'b'])
     expect(toggleTag(['a', 'b'], 'a')).toEqual(['b'])
     expect(toggleTag(['1', '2', '3', '4', '5'], '6')).toEqual(['1', '2', '3', '4', '5'])
+  })
+
+  it('escolha de uma etiqueta que foi apagada cai', () => {
+    expect(keepTags(settings(), ['sumiu', 'b'])).toEqual(['b'])
+    expect(keepTags(undefined, ['b'])).toEqual([])
   })
 
   it('as do post na ordem do fórum; apagada não aparece', () => {
@@ -63,6 +68,12 @@ describe('textos', () => {
     expect(replyLabel(0)).toBe('Sem respostas')
     expect(replyLabel(1)).toBe('1 resposta')
     expect(replyLabel(1200)).toBe('1.200 respostas')
+  })
+
+  it('recusado por causa das etiquetas', () => {
+    expect(tagsRefused({ code: 'invalid_tags' })).toBe(true)
+    expect(tagsRefused({ code: 'slowmode' })).toBe(false)
+    expect(tagsRefused(null)).toBe(false)
   })
 
   it('erros do fórum e, sem código dele, os do tópico', () => {

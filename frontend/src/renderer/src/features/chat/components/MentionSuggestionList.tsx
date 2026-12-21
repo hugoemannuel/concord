@@ -12,13 +12,16 @@ export default function MentionSuggestionList({
   suggestions,
   highlight,
   onPick,
-  onHighlight
+  onHighlight,
+  className = 'absolute bottom-full left-4 right-4 mb-2'
 }: {
   listId: string
   suggestions: MentionSuggestion[]
   highlight: number
   onPick: (item: MentionSuggestion) => void
   onHighlight: (index: number) => void
+  /** Onde a lista fica (padrão: por cima do campo do chat). */
+  className?: string
 }): React.JSX.Element {
   return (
     <SuggestionList
@@ -29,7 +32,7 @@ export default function MentionSuggestionList({
       itemKey={(m) => `${m.kind}:${m.username}`}
       onPick={onPick}
       onHighlight={onHighlight}
-      className="absolute bottom-full left-4 right-4 mb-2"
+      className={className}
     >
       {(m) => <MentionLabel suggestion={m} />}
     </SuggestionList>

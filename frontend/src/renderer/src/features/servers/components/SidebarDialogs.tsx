@@ -65,7 +65,7 @@ function SidebarDialogs({ server }: { server: Server }): React.JSX.Element {
   return (
     <>
       <ChannelFormModal server={server} />
-      <ForumSettingsModal />
+      <ForumSettingsModal serverId={server.id} />
       {deleting && <DeleteChannelDialog key={deleting.id} server={server} channel={deleting} />}
       {deletingServer && <DeleteServerDialog server={server} onClose={closeConfirm} />}
       <ChannelPermissionsModal channel={permissionsFor} onClose={closePermissions} />

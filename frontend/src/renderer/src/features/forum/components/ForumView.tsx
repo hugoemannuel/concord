@@ -46,7 +46,7 @@ function ForumView({ channel }: { channel: Channel }): React.JSX.Element {
   const { settings, filter } = controls
   const canPost = has(perms, Perm.SEND_MESSAGES)
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+    <div data-forum-scroll="" className="flex min-h-0 flex-1 flex-col overflow-y-auto">
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-3 p-3 sm:p-4">
         <ForumToolbar
           controls={controls}

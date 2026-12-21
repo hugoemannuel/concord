@@ -12,6 +12,13 @@ vi.mock('../../call/store/callStore', () => ({ useCallStore: () => undefined }))
 vi.mock('../../chat/hooks/useMediaSrc', () => ({
   useMediaSrc: (id: string) => ({ src: `/media/${id}`, onError: () => {}, failed: id === 'quebrada' })
 }))
+// A espera pela leitura nova tem teste próprio (ForumSettingsGate.test): aqui os ajustes já chegaram.
+vi.mock('./ForumSettingsGate', () => ({
+  default: ({ channelId, children }: { channelId: string; children: (s: ForumSettings) => React.ReactNode }) => {
+    const found = useForumSettingsStore.getState().byForum[channelId]
+    return found ? children(found) : null
+  }
+}))
 vi.mock('../../../shared/ui/Modal', () => ({
   default: ({ title, children }: { title: string; children: React.ReactNode }) => (
     <section>
@@ -102,6 +109,14 @@ describe('ForumView', () => {
     expect(html).toContain('aria-label="Ver em lista"')
   })
 
+  it('atividade num post fora do que está carregado oferece atualizar', () => {
+    useForumPostsStore.setState({ missed: [], list: { pinned: [], posts: [post()], cursor: 'c' } })
+    expect(screen()).not.toContain('Atividade nova')
+    useForumPostsStore.setState({ missed: ['velho'] })
+    expect(screen()).toContain('aria-label="Atividade nova: atualizar a lista"')
+    useForumPostsStore.setState({ missed: [] })
+  })
+
   it('não lidas e menções do post que sigo', () => {
     chat.unreadByRoom = { 'channel:p1': 2 }
     useForumPostsStore.setState({ list: { pinned: [], posts: [post()] } })
@@ -180,9 +195,9 @@ describe('etiquetas do post', () => {
 
 describe('ForumSettingsModal', () => {
   it('fechado: nada; aberto: diretrizes, ordem e etiquetas', () => {
-    expect(render(<ForumSettingsModal />)).toBe('')
+    expect(render(<ForumSettingsModal serverId="s1" />)).toBe('')
     useForumSettingsStore.setState({ editing: 'f1' })
-    const html = render(<ForumSettingsModal />)
+    const html = render(<ForumSettingsModal serverId="s1" />)
     expect(html).toContain('Ajustes de duvidas')
     expect(html).toContain('Etiquetas (2/20)')
     expect(html).toContain('Trocar emoji de Dúvida')
@@ -192,6 +207,6 @@ describe('ForumSettingsModal', () => {
 
   it('ainda carregando os ajustes', () => {
     useForumSettingsStore.setState({ editing: 'f1', byForum: {} })
-    expect(render(<ForumSettingsModal />)).not.toContain('Diretrizes')
+    expect(render(<ForumSettingsModal serverId="s1" />)).not.toContain('Diretrizes')
   })
 })

@@ -1,6 +1,6 @@
 import { useNavigate, useParams } from 'react-router-dom'
 import Button from '../../../shared/ui/Button'
-import { ForumIcon } from '../../../shared/ui/icons'
+import { ForumIcon, RefreshIcon } from '../../../shared/ui/icons'
 import Spinner from '../../../shared/ui/Spinner'
 import { PinnedListSkeleton } from '../../../shared/ui/skeleton/layouts'
 import { useInfiniteSentinel } from '../../auditlog/hooks/useInfiniteSentinel'
@@ -39,6 +39,29 @@ function LoadFailed(): React.JSX.Element {
         Tentar de novo
       </Button>
     </div>
+  )
+}
+
+/** Um post que ficou fora do que está carregado teve resposta: atualizar o traz para o topo. */
+function NewActivity(): React.JSX.Element | null {
+  const some = useForumPostsStore((s) => s.missed.length > 0)
+  const loading = useForumPostsStore((s) => s.loading)
+  if (!some) return null
+  return (
+    <Button
+      size="sm"
+      variant="secondary"
+      icon={RefreshIcon}
+      loading={loading}
+      aria-label="Atividade nova: atualizar a lista"
+      className="sticky top-2 z-10 self-center rounded-full bg-floating shadow-lg pointer-coarse:min-h-10"
+      onClick={(e) => {
+        e.currentTarget.closest('[data-forum-scroll]')?.scrollTo({ top: 0 })
+        void useForumPostsStore.getState().refresh()
+      }}
+    >
+      Atividade nova
+    </Button>
   )
 }
 
@@ -102,6 +125,7 @@ function ForumPosts({
   if (total === 0) return <EmptyForum filtered={Boolean(filter.tag || filter.query)} canPost={canPost} />
   return (
     <div className="flex flex-col gap-4">
+      <NewActivity />
       <PostGroup label="Posts fixados" posts={list.pinned} settings={settings} filter={filter} />
       <PostGroup label="Posts" posts={list.posts} settings={settings} filter={filter} />
       {failed && <LoadFailed />}

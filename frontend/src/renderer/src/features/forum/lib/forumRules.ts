@@ -40,6 +40,10 @@ export function toggleTag(ids: string[], id: string): string[] {
 export const tagsOf = (settings: ForumSettings | undefined, ids: string[]): ForumTag[] =>
   (settings?.tags ?? []).filter((tag) => ids.includes(tag.id))
 
+/** Dos ids escolhidos, os que ainda existem no fórum (outra pessoa pode ter apagado a etiqueta). */
+export const keepTags = (settings: ForumSettings | undefined, ids: string[]): string[] =>
+  tagsOf(settings, ids).map((tag) => tag.id)
+
 /** Etiqueta em edição: `key` segura a linha na tela enquanto ela não tem id. */
 export interface TagDraft {
   key: string
@@ -83,6 +87,10 @@ const ERRORS: Record<string, string> = {
   invalid_forum_settings: 'Confira os ajustes: até 20 etiquetas, com nomes diferentes de até 20 caracteres.',
   too_many_topics: 'Você criou muitos posts em pouco tempo. Espere um pouco e tente de novo.'
 }
+
+/** O servidor recusou por causa das etiquetas (apagada, ou passou a ser obrigatória). */
+export const tagsRefused = (err: unknown): boolean =>
+  ['tag_required', 'invalid_tags'].includes((err as { code?: string } | null)?.code ?? '')
 
 /** Texto do erro do fórum: pelo código do servidor, senão o de tópico ou o da tela. */
 export function forumErrorText(err: unknown, fallback: string): string {

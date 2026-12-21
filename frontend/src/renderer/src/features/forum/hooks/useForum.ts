@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useConnectionStore } from '../../../shared/store/connectionStore'
+import { useConnections } from '../../../shared/hooks/useConnections'
 import { useChatStore } from '../../chat/store/chatStore'
 import { withRoomRead } from '../../chat/lib/roomRead'
 import type { ForumSettings, PostFilter, PostSort } from '../api/forum'
+import { keepTags } from '../lib/forumRules'
 import { useForumPostsStore } from '../store/forumPostsStore'
 import { useForumSettingsStore } from '../store/forumSettingsStore'
 
@@ -45,14 +46,16 @@ export interface ForumControls {
  */
 export function useForum(channelId: string): ForumControls {
   useForumRoom(channelId)
-  const connected = useConnectionStore((s) => s.ws.phase === 'open')
+  const connections = useConnections()
   const settings = useForumSettingsStore((s) => s.byForum[channelId])
   const [settingsFailed, setSettingsFailed] = useState(false)
   const [chosenSort, setSort] = useState<PostSort | null>(null)
-  const [tag, setTag] = useState('')
+  const [chosenTag, setTag] = useState('')
   const [search, setSearch] = useState('')
   const query = useSettled(search).trim()
   const sort = chosenSort ?? settings?.default_sort ?? 'activity'
+  // Etiqueta apagada com o filtro ligado: ele cai junto (não há mais botão para tirar).
+  const tag = keepTags(settings, [chosenTag])[0] ?? ''
   const filter = useMemo(() => ({ sort, tag, query }), [sort, tag, query])
   // A primeira página espera os ajustes, para não buscar numa ordem e trocar para outra.
   const ready = settings !== undefined || settingsFailed
@@ -65,11 +68,11 @@ export function useForum(channelId: string): ForumControls {
   }, [channelId])
   useEffect(() => {
     void loadSettings()
-  }, [connected, loadSettings])
+  }, [connections, loadSettings])
 
   useEffect(() => {
     if (ready) void useForumPostsStore.getState().open(channelId, filter)
-  }, [channelId, filter, ready, connected])
+  }, [channelId, filter, ready, connections])
   useEffect(() => () => useForumPostsStore.getState().close(), [channelId])
 
   return { settings, filter, search, setSearch, setSort, setTag }

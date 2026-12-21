@@ -68,4 +68,41 @@ describe('forumPostsStore', () => {
     store().topicGone('p2')
     expect(store().list.posts).toHaveLength(1)
   })
+
+  it('falhou ao reler com páginas já vistas: tentar de novo pede a primeira, não a seguinte', async () => {
+    api.listPosts.mockResolvedValueOnce(page({ next_cursor: 'c1' }))
+    await store().open('f1', ALL)
+    api.listPosts.mockRejectedValueOnce(new Error('rede'))
+    await store().open('f1', ALL)
+    expect(store()).toMatchObject({ failed: true })
+    expect(store().list.posts).toHaveLength(1)
+    api.listPosts.mockResolvedValueOnce(page())
+    await store().retry()
+    expect(api.listPosts).toHaveBeenLastCalledWith('f1', ALL, undefined)
+  })
+
+  it('post criado com a primeira página no ar não some quando ela chega', async () => {
+    let release: (value: PostPage) => void = () => {}
+    api.listPosts.mockReturnValueOnce(new Promise((resolve) => (release = resolve)))
+    const opening = store().open('f1', ALL)
+    store().postCreated('f1', post({ id: 'novo' }))
+    release(page())
+    await opening
+    expect(store().list.posts.map((p) => p.id)).toEqual(['novo', 'p1'])
+  })
+
+  it('atividade fora do que está carregado: avisa, e atualizar recomeça a lista', async () => {
+    api.listPosts.mockResolvedValueOnce(page({ next_cursor: 'c1' }))
+    await store().open('f1', ALL)
+    const old = post({ id: 'velho', last_activity_at: '2026-12-21T23:00:00Z' })
+    store().topicChanged({ ...old, parent_id: 'outro' })
+    expect(store().missed).toEqual([])
+    store().topicChanged(old)
+    store().topicChanged(old)
+    expect(store().missed).toEqual(['velho'])
+    api.listPosts.mockResolvedValueOnce(page({ posts: [old, post()] }))
+    await store().refresh()
+    expect(store().missed).toEqual([])
+    expect(store().list.posts.map((p) => p.id)).toEqual(['velho', 'p1'])
+  })
 })
