@@ -2,6 +2,8 @@ import { onWsEvent, type WsEvent } from '../../../shared/api/ws'
 import { useConnectionStore } from '../../../shared/store/connectionStore'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useFriendStore } from '../../friends/store/friendStore'
+import { hasAccount } from '../../guests/lib/guestSession'
+import { useGuestSessionStore } from '../../guests/store/guestSessionStore'
 import { useProfileCardStore } from '../../profile/store/profileCardStore'
 import { useFriendNicknameStore } from '../store/friendNicknameStore'
 import { usePersonalNoteStore } from '../store/personalNoteStore'
@@ -21,11 +23,13 @@ export function handlePersonalEvent(event: WsEvent): void {
 
 /** O visitante sem conta não tem amigos nem notas. */
 const loadNicknames = (): void => {
-  if (useAuthStore.getState().user) void useFriendNicknameStore.getState().load()
+  const { accessToken, user } = useAuthStore.getState()
+  if (user && hasAccount(accessToken, useGuestSessionStore.getState().anonymous))
+    void useFriendNicknameStore.getState().load()
 }
 
 /**
- * Mantém os apelidos de amigos em dia: a cada (re)conexão, quando a lista de
+ * Mantém os apelidos de amigos em dia: ao abrir o app, a cada (re)conexão, quando a lista de
  * amigos muda (desfazer a amizade tira o apelido; voltar traz de novo) e pelos
  * eventos dos meus outros aparelhos. Trocar de conta limpa tudo. Chamado uma
  * vez na entrada do app; devolve o "desligar".
@@ -46,7 +50,10 @@ export function startPersonalNotesSync(): () => void {
       forgetDrafts()
       // O cartão fica por cima até do login: fechado, o rascunho some da tela.
       useProfileCardStore.getState().close()
+      loadNicknames()
     })
   ]
+  // Sem esperar o WebSocket: a lista já abre com os apelidos.
+  loadNicknames()
   return () => offs.forEach((off) => off())
 }

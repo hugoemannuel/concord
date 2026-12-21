@@ -7,6 +7,8 @@ import { useConnectionStore } from '../../../shared/store/connectionStore'
 import type { User } from '../../auth/store/authStore'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useFriendStore } from '../../friends/store/friendStore'
+import { useGuestSessionStore } from '../../guests/store/guestSessionStore'
+import { useProfileCardStore } from '../../profile/store/profileCardStore'
 import { friendNicknames, useFriendNicknameStore } from '../store/friendNicknameStore'
 import { usePersonalNoteStore } from '../store/personalNoteStore'
 import { handlePersonalEvent, startPersonalNotesSync } from './personalNotesStart'
@@ -18,7 +20,7 @@ const phase = (value: string): void => {
 const friends = (...ids: string[]): void =>
   useFriendStore.setState({ friends: ids.map((id) => ({ id })) as never, loaded: true })
 const login = (id: string | null): void => {
-  useAuthStore.setState({ user: id ? ({ id } as User) : null })
+  useAuthStore.setState({ user: id ? ({ id } as User) : null, accessToken: id && 'token' })
 }
 
 let stop: () => void
@@ -35,6 +37,21 @@ beforeEach(() => {
 afterEach(() => stop())
 
 describe('startPersonalNotesSync', () => {
+  it('carrega ao abrir o app já logado e ao entrar em outra conta', () => {
+    stop()
+    stop = startPersonalNotesSync()
+    expect(load).toHaveBeenCalledTimes(1)
+    login('outra')
+    expect(load).toHaveBeenCalledTimes(2)
+  })
+
+  it('visitante sem conta não pede nada', () => {
+    useGuestSessionStore.setState({ anonymous: true })
+    phase('open')
+    expect(load).not.toHaveBeenCalled()
+    useGuestSessionStore.setState({ anonymous: false })
+  })
+
   it('carrega a cada conexão, uma vez por abertura', () => {
     phase('open')
     expect(load).toHaveBeenCalledTimes(1)
@@ -43,7 +60,7 @@ describe('startPersonalNotesSync', () => {
     expect(load).toHaveBeenCalledTimes(2)
   })
 
-  it('sem conta (visitante que saiu) não pede nada', () => {
+  it('sem login não pede nada', () => {
     login(null)
     phase('open')
     expect(load).not.toHaveBeenCalled()
@@ -58,12 +75,14 @@ describe('startPersonalNotesSync', () => {
     expect(load).toHaveBeenCalledTimes(1)
   })
 
-  it('trocar de conta limpa apelidos e notas', () => {
+  it('trocar de conta limpa apelidos, notas e o cartão com rascunho', () => {
+    useProfileCardStore.getState().open({ userId: 'ana' } as never)
     useFriendNicknameStore.getState().apply('ana', 'Prima')
     usePersonalNoteStore.getState().apply('ana', 'segredo')
     login('outra')
     expect(friendNicknames()).toEqual({})
     expect(usePersonalNoteStore.getState().notes).toEqual({})
+    expect(useProfileCardStore.getState().target).toBeNull()
   })
 })
 

@@ -35,13 +35,14 @@ function NicknameField({ userId }: { userId: string }): React.JSX.Element {
         maxLength={MAX_FRIEND_NICKNAME}
         placeholder={COPY.nicknamePlaceholder}
         autoComplete="off"
+        spellCheck={false}
         aria-invalid={!check.ok}
         onKeyDown={(e) => {
           if (e.key === 'Enter') e.currentTarget.blur()
         }}
         className={`${FIELD} h-10 sm:h-8`}
       />
-      {!check.ok && <p className="text-ds-xs text-danger">{check.error}</p>}
+      {!check.ok && <p role="alert" className="text-ds-xs text-danger">{check.error}</p>}
     </div>
   )
 }
