@@ -1,5 +1,5 @@
 import type { Message } from '../api/messages'
-import { applyReactionAdd, applyReactionRemove } from './emotes'
+import { applyReactionAdd, applyReactionRemove } from './reactions'
 
 /**
  * Lista de mensagens por sala com a reação de `userId` posta (add) ou tirada

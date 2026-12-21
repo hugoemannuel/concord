@@ -262,29 +262,6 @@ export function unpinChannelMessage(channelId: string, messageId: string): Promi
   return request<void>(`/channels/${channelId}/pins/${messageId}`, { method: 'DELETE' })
 }
 
-export function addChannelReaction(
-  channelId: string,
-  messageId: string,
-  emoji: string
-): Promise<void> {
-  return request<void>(`/channels/${channelId}/messages/${messageId}/reactions`, {
-    method: 'POST',
-    body: JSON.stringify({ emoji })
-  })
-}
-
-export function removeChannelReaction(
-  channelId: string,
-  messageId: string,
-  emoji: string
-): Promise<void> {
-  const query = new URLSearchParams({ emoji })
-  return request<void>(
-    `/channels/${channelId}/messages/${messageId}/reactions?${query.toString()}`,
-    { method: 'DELETE' }
-  )
-}
-
 export function listConversationMessages(
   conversationId: string,
   cursor?: string | MessageListQuery
@@ -332,29 +309,6 @@ export function deleteConversationMessage(
   return request<void>(`/conversations/${conversationId}/messages/${messageId}`, {
     method: 'DELETE'
   })
-}
-
-export function addConversationReaction(
-  conversationId: string,
-  messageId: string,
-  emoji: string
-): Promise<void> {
-  return request<void>(`/conversations/${conversationId}/messages/${messageId}/reactions`, {
-    method: 'POST',
-    body: JSON.stringify({ emoji })
-  })
-}
-
-export function removeConversationReaction(
-  conversationId: string,
-  messageId: string,
-  emoji: string
-): Promise<void> {
-  const query = new URLSearchParams({ emoji })
-  return request<void>(
-    `/conversations/${conversationId}/messages/${messageId}/reactions?${query.toString()}`,
-    { method: 'DELETE' }
-  )
 }
 
 /** Base da rota da sala: `/channels/:id` ou `/conversations/:id`. */

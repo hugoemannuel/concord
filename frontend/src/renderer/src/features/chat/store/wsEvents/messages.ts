@@ -8,7 +8,7 @@ import {
   replacePoll,
   withUpdatedMessage
 } from '../../lib/roomMessages'
-import { applyReactionAdd, applyReactionRemove } from '../../lib/emotes'
+import { applyReactionAdd, applyReactionRemove } from '../../lib/reactions'
 import { applyPollUpdate, type PollUpdate } from '../../lib/polls'
 import { usePinStore } from '../pinStore'
 import { useAuthStore } from '../../../auth/store/authStore'

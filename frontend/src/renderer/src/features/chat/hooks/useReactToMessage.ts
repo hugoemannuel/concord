@@ -1,5 +1,5 @@
 import type { Message } from '../api/messages'
-import { useChatStore } from '../store/chatStore'
+import { toggleReaction } from '../store/reactionActions'
 import { useReactionLimitStore } from '../store/reactionLimitStore'
 import { showToast } from '../../../shared/store/toastStore'
 import { actionErrorMessage } from '../../servers/lib/permissionErrors'
@@ -35,7 +35,6 @@ export function reactWithLimit(
  * seletor de emoji.
  */
 export function useReactToMessage(room: string): (message: Message, emoji: string) => void {
-  const toggleReaction = useChatStore((s) => s.toggleReaction)
   return (message, emoji) => {
     void reactWithLimit(message, emoji, (e) => toggleReaction(room, message.id, e))
   }
