@@ -83,10 +83,14 @@ func (s *Service) SetBirthday(ctx context.Context, userID string, b Birthday) er
 	if err := s.repository.SetBirthday(ctx, userID, b); err != nil {
 		return err
 	}
+	s.birthdayChanged(ctx, userID)
+	return nil
+}
+
+func (s *Service) birthdayChanged(ctx context.Context, userID string) {
 	for _, fn := range s.onBirthday {
 		fn(ctx, userID)
 	}
-	return nil
 }
 
 // OnBirthdayChanged registra quem quer saber que a data de nascimento de alguém

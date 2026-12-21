@@ -6,6 +6,8 @@ import (
 	"time"
 
 	"gin-quickstart/backend/internal/agegate"
+
+	"github.com/jackc/pgx/v5"
 )
 
 // Canal 18+ (ADR 0111). Quem não confirmou ter 18 anos não tem permissão
@@ -78,27 +80,22 @@ func (r *Repository) loadAdults(ctx context.Context, snap *Snapshot) error {
 	if !snap.hasAgeRestricted() {
 		return nil
 	}
-	rows, err := r.db.Query(ctx, `
+	// O erro da consulta sai pelo ForEachRow.
+	rows, _ := r.db.Query(ctx, `
 		SELECT g.user_id, u.birthday_day, u.birthday_month, u.birthday_year, g.confirmed_at, g.hold_until
 		FROM user_age_gate g
 		JOIN server_members sm ON sm.user_id = g.user_id AND sm.server_id = $1
 		JOIN users u ON u.id = g.user_id
 		WHERE g.confirmed_at IS NOT NULL`, snap.ServerID)
-	if err != nil {
-		return err
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var userID string
-		var rec agegate.Record
-		if err := rows.Scan(&userID, &rec.BirthDay, &rec.BirthMonth, &rec.BirthYear, &rec.ConfirmedAt, &rec.HoldUntil); err != nil {
-			return err
-		}
+	var userID string
+	var rec agegate.Record
+	_, err := pgx.ForEachRow(rows, []any{&userID, &rec.BirthDay, &rec.BirthMonth, &rec.BirthYear, &rec.ConfirmedAt, &rec.HoldUntil}, func() error {
 		if from, ok := rec.AllowedFrom(); ok {
 			snap.WithAdult(userID, from)
 		}
-	}
-	return rows.Err()
+		return nil
+	})
+	return err
 }
 
 func (s *Snapshot) hasAgeRestricted() bool {
