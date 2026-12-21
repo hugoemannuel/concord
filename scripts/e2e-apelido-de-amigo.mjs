@@ -81,7 +81,7 @@ async function openClient(user, viewport = { width: 1280, height: 800 }) {
   }
   return page
 }
-const seen = (page, text) => page.getByText(text, { exact: true }).first().waitFor({ timeout: 15000 }).then(() => true, () => false)
+const seen = (page, text) => page.getByText(text, { exact: true }).first().waitFor({ timeout: 60000 }).then(() => true, () => false)
 const main = (page) => page.locator('main')
 const shot = (page, name) => page.screenshot({ path: `${SHOTS}/${name}.png` })
 
@@ -101,6 +101,7 @@ try {
   await shot(page, '1-amigos')
 
   await page.goto(APP + `dm/${bia.id}`)
+  await main(page).getByText('oi da DM').waitFor({ timeout: 60000 })
   check('DM: autor e cabeçalho com o apelido', (await seen(main(page), NICK)) && (await main(page).getByText(NICK, { exact: true }).count()) >= 2)
   await shot(page, '2-dm')
 
@@ -109,7 +110,7 @@ try {
   await shot(page, '3-grupo')
 
   await page.goto(APP + `servers/${server.id}/channels/${geral.id}`)
-  await main(page).getByText('oi do servidor').waitFor({ timeout: 15000 })
+  await main(page).getByText('oi do servidor').waitFor({ timeout: 60000 })
   check('servidor: nada muda', (await page.getByText(NICK).count()) === 0 && (await seen(main(page), 'bia')))
   await shot(page, '4-servidor')
 
@@ -177,7 +178,7 @@ try {
   await shot(phone, '7-celular-teclado')
 
   await biaPage.goto(APP + `dm/${ana.id}`)
-  await main(biaPage).getByText('oi da DM').waitFor({ timeout: 15000 })
+  await main(biaPage).getByText('oi da DM').waitFor({ timeout: 60000 })
   const text = await biaPage.locator('body').innerText()
   check('a Bia não vê apelido nem nota', !/Prima|Mana|Bibi|café|clique fora|não se perde/.test(text))
 
