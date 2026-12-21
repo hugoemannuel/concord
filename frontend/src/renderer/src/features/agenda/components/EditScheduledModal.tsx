@@ -1,9 +1,7 @@
 import { useState } from 'react'
 import Button from '../../../shared/ui/Button'
 import Modal from '../../../shared/ui/Modal'
-
-/** O mesmo limite do campo de mensagem. */
-const MAX_TEXT = 2000
+import { MAX_MESSAGE_CHARS } from '../../chat/lib/messageLimit'
 
 /** Corrigir o texto de uma mensagem agendada (o horário continua o mesmo). */
 export default function EditScheduledModal({
@@ -33,7 +31,7 @@ export default function EditScheduledModal({
           aria-label="Texto da mensagem"
           className="glass-input resize-none"
           rows={5}
-          maxLength={Math.max(MAX_TEXT, content.length)}
+          maxLength={MAX_MESSAGE_CHARS}
           value={text}
           onChange={(e) => setText(e.target.value)}
         />
