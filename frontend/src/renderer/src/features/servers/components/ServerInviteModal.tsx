@@ -1,6 +1,8 @@
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { useEffect, useState } from 'react'
 import InviteCodeBox from './InviteCodeBox'
+import ServerNameLink from '../../invitelinks/components/ServerNameLink'
+import TimedInviteBox from '../../invitelinks/components/TimedInviteBox'
 import { useServerStore } from '../store/serverStore'
 import { sendServerInvite } from '../lib/sendServerInvite'
 import { useFriendStore } from '../../friends/store/friendStore'
@@ -61,7 +63,9 @@ function ServerInviteModal({ server }: { server: Server }): React.JSX.Element {
       onClose={closeInviteModal}
     >
       <div className="space-y-4">
+        <ServerNameLink serverId={server.id} />
         <InviteCodeBox serverId={server.id} />
+        <TimedInviteBox key={server.id} serverId={server.id} />
         <p className="text-ds-sm text-muted">
           Ou mande o convite na conversa com um amigo.
         </p>
