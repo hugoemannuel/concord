@@ -10,7 +10,7 @@ export function TopChannels({ channels, minPeople }: { channels: StatChannel[]; 
   return (
     <StatsBlock title="Canais mais usados">
       {channels.length > 0 && (
-        <ScrollTable head={['Canal', 'Pessoas', 'Mensagens', 'Voz']}>
+        <ScrollTable label="Canais mais usados" head={['Canal', 'Pessoas', 'Mensagens', 'Voz']}>
           {channels.map((c) => {
             const Icon = c.type === 'voice' ? VolumeIcon : HashIcon
             return (

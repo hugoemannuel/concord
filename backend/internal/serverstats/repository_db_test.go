@@ -2,6 +2,7 @@ package serverstats
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"os"
 	"reflect"
@@ -126,13 +127,16 @@ func (w *world) closing(fn func() error) {
 	}
 }
 
+// closeDay e fillDay deixam o estado logo antes do dia pedido.
 func (w *world) closeDay(day string, live bool) {
 	w.t.Helper()
+	w.exec(`UPDATE server_stats_state SET closed_through = $1`, addDays(date(day), -1))
 	w.closing(func() error { return w.repo.CloseDay(w.ctx, date(day), live) })
 }
 
 func (w *world) fillDay(day string) {
 	w.t.Helper()
+	w.exec(`UPDATE server_stats_state SET filled_from = $1`, addDays(date(day), 1))
 	w.closing(func() error { return w.repo.FillDay(w.ctx, date(day)) })
 }
 
@@ -176,8 +180,6 @@ func TestFechaODiaSoComGenteDeVerdade(t *testing.T) {
 	w.message(geral, dona, "2026-03-09T23:59:59-03:00")
 	w.message(geral, dona, "2026-03-11T00:00:00-03:00")
 
-	// Repetir o fechamento não dobra nada.
-	w.closeDay("2026-03-10", true)
 	w.closeDay("2026-03-10", true)
 
 	want := dayRow{Day: date("2026-03-10"), Members: ptr(2), Joins: 1, Messages: 4, Active: 2}
@@ -202,7 +204,9 @@ func TestMensagemEContaApagadasDepoisDeFecharNaoMudamOsTotais(t *testing.T) {
 
 	w.exec(`DELETE FROM messages WHERE id = $1`, depois)
 	w.exec(`DELETE FROM channels WHERE id = $1`, extra)
-	w.exec(`DELETE FROM users WHERE id = $1`, ana)
+	if _, err := accountdeletion.NewRepository(w.db).Erase(w.ctx, ana); err != nil {
+		t.Fatal(err)
+	}
 
 	if got := w.day(s, "2026-03-10"); got.Messages != 2 || got.Active != 2 {
 		t.Errorf("dia = %+v, quer 2 mensagens e 2 pessoas", got)
@@ -259,6 +263,8 @@ func TestGatilhoContaEntradasESaidasSemDizerDeQuem(t *testing.T) {
 
 	today := dayOf(time.Now()).Format(time.DateOnly)
 	w.closeDay(today, true)
+	// Outro processo fechando o mesmo dia não pode zerar o que já foi somado.
+	w.closing(func() error { return w.repo.CloseDay(w.ctx, date(today), true) })
 	want := dayRow{Day: date(today), Members: ptr(2), Joins: 3, Leaves: 2}
 	if got := w.day(s, today); got == nil || !reflect.DeepEqual(*got, want) {
 		t.Errorf("dia = %+v, quer %+v", got, want)
@@ -294,16 +300,17 @@ func TestQuemVoltouDepoisDeUmaSemana(t *testing.T) {
 	if n != 2 {
 		t.Errorf("voltaram = %d, quer 2", n)
 	}
-	// Com 4 entradas a tela não mostra; com 5, mostra.
+	// O piso é de pessoas: 9 entradas de 3 pessoas que ficaram não aparecem.
 	repo := NewReportRepository(w.db)
 	joined := span{date("2026-03-02"), date("2026-03-10")}
+	w.exec(`UPDATE server_stats_days SET joins = 9 WHERE server_id = $1 AND day = '2026-03-10'`, s)
 	if got, err := repo.newcomers(w.ctx, s, joined); err != nil || got != nil {
-		t.Errorf("com 4 entradas = %+v (%v), quer nada", got, err)
+		t.Errorf("com 3 pessoas = %+v (%v), quer nada", got, err)
 	}
-	w.exec(`UPDATE server_stats_days SET joins = 5 WHERE server_id = $1 AND day = '2026-03-10'`, s)
-	want := &Newcomers{From: "2026-03-02", To: "2026-03-10", Joined: 5, Returned: 2}
+	w.exec(`UPDATE server_stats_days SET stayed = 5 WHERE server_id = $1 AND day = '2026-03-10'`, s)
+	want := &Newcomers{From: "2026-03-02", To: "2026-03-10", Joined: 9, ReturnedPct: 20}
 	if got, err := repo.newcomers(w.ctx, s, joined); err != nil || !reflect.DeepEqual(got, want) {
-		t.Errorf("com 5 entradas = %+v (%v), quer %+v", got, err, want)
+		t.Errorf("com 5 pessoas = %+v (%v), quer %+v", got, err, want)
 	}
 }
 
@@ -395,6 +402,16 @@ func TestCanalEHorarioSoComCincoPessoasNoPeriodo(t *testing.T) {
 	}
 	if got.Members != 1 || len(got.Days) != 6 {
 		t.Errorf("membros = %d, dias = %d", got.Members, len(got.Days))
+	}
+	// O que sai na API não tem ninguém.
+	body, err := json.Marshal(buildReport(win, got))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, u := range people {
+		if strings.Contains(string(body), u) {
+			t.Errorf("a resposta traz a conta %s: %s", u, body)
+		}
 	}
 	if _, err := repo.Window(w.ctx, uuid.NewString(), 7); !errors.Is(err, ErrServerNotFound) {
 		t.Errorf("servidor que não existe: %v", err)

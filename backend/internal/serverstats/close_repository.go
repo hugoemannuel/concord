@@ -10,9 +10,9 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// O fechamento de um dia, numa transação. Repetir o mesmo dia dá o mesmo
-// resultado: cada passo grava o total, não soma (o tempo em voz, que só existe
-// aqui, nunca é tocado).
+// O fechamento de um dia, numa transação. Cada passo grava o total, não soma
+// (o tempo em voz, que só existe aqui, nunca é tocado), e cada dia fecha uma
+// vez: a transação começa marcando o dia e desiste se outro processo já marcou.
 
 // closeMessagesSQL lê as mensagens do dia uma vez só, pelo índice por canal:
 // marca quem participou e grava o total de cada canal. Aviso de sistema e bot
@@ -85,17 +85,17 @@ const closeDaysSQL = `
 		messages = EXCLUDED.messages, active = EXCLUDED.active`
 
 // closeReturnedSQL avalia quem entrou no dia $1 ([$2, $3)): quantos ainda são
-// membros e participaram entre $4 e $5. Só dias em que as entradas foram
+// membros e, deles, quantos participaram entre $4 e $5. Só dias em que as entradas foram
 // anotadas inteiras (depois do primeiro): antes, faltaria quem já saiu.
 const closeReturnedSQL = `
-	UPDATE server_stats_days d SET returned = LEAST(d.joins, (
-		SELECT COUNT(*) FROM server_members sm
+	UPDATE server_stats_days d SET (stayed, returned) = (
+		SELECT COUNT(*), COUNT(*) FILTER (WHERE EXISTS (SELECT 1 FROM server_stats_people p
+			WHERE p.server_id = d.server_id AND p.user_id = sm.user_id AND p.day BETWEEN $4 AND $5))
+		FROM server_members sm
 		JOIN servers s ON s.id = sm.server_id AND s.owner_id <> sm.user_id
 		JOIN users u ON u.id = sm.user_id AND NOT u.is_bot AND NOT u.is_guest
 		WHERE sm.server_id = d.server_id AND sm.joined_at >= $2 AND sm.joined_at < $3
-			AND EXISTS (SELECT 1 FROM server_stats_people p
-				WHERE p.server_id = d.server_id AND p.user_id = sm.user_id AND p.day BETWEEN $4 AND $5)
-	))
+	)
 	WHERE d.day = $1 AND d.joins > 0 AND d.day > (SELECT since FROM server_stats_state)`
 
 // State: até onde o processo já foi.
@@ -112,7 +112,8 @@ func (r *Repository) State(ctx context.Context) (state, error) {
 // CloseDay fecha um dia. live: é o de ontem, então os membros de agora são os
 // do fim dele.
 func (r *Repository) CloseDay(ctx context.Context, day time.Time, live bool) error {
-	return r.inDay(ctx, day, func(tx pgx.Tx) error {
+	mark := `UPDATE server_stats_state SET closed_through = $1 WHERE closed_through < $1`
+	return r.inDay(ctx, day, mark, func(tx pgx.Tx) error {
 		if err := writeDay(ctx, tx, day, live); err != nil {
 			return err
 		}
@@ -121,33 +122,37 @@ func (r *Repository) CloseDay(ctx context.Context, day time.Time, live bool) err
 		if _, err := tx.Exec(ctx, closeReturnedSQL, joined, start, end, addDays(joined, returnFrom), day); err != nil {
 			return err
 		}
-		if _, err := tx.Exec(ctx, `DELETE FROM server_stats_moves WHERE day <= $1`, day); err != nil {
-			return err
-		}
-		_, err := tx.Exec(ctx, `UPDATE server_stats_state SET closed_through = $1`, day)
+		_, err := tx.Exec(ctx, `DELETE FROM server_stats_moves WHERE day <= $1`, day)
 		return err
 	})
 }
 
 // FillDay preenche um dia de antes de as estatísticas existirem.
 func (r *Repository) FillDay(ctx context.Context, day time.Time) error {
-	return r.inDay(ctx, day, func(tx pgx.Tx) error {
+	mark := `UPDATE server_stats_state SET filled_from = $1 WHERE filled_from > $1`
+	return r.inDay(ctx, day, mark, func(tx pgx.Tx) error {
 		if err := writeDay(ctx, tx, day, false); err != nil {
 			return err
 		}
 		// Quem participou só serve no maior período: do mais velho fica só o total.
-		if _, err := tx.Exec(ctx, `
+		_, err := tx.Exec(ctx, `
 			DELETE FROM server_stats_people
-			WHERE day = $1 AND day <= (SELECT closed_through FROM server_stats_state) - $2::int`, day, maxDays); err != nil {
-			return err
-		}
-		_, err := tx.Exec(ctx, `UPDATE server_stats_state SET filled_from = $1`, day)
+			WHERE day = $1 AND day <= (SELECT closed_through FROM server_stats_state) - $2::int`, day, maxDays)
 		return err
 	})
 }
 
-func (r *Repository) inDay(ctx context.Context, day time.Time, fn func(pgx.Tx) error) error {
-	if err := pgx.BeginFunc(ctx, r.db, fn); err != nil {
+// inDay marca o dia no estado (mark) e roda fn na mesma transação; se o dia já
+// estava marcado, não faz nada.
+func (r *Repository) inDay(ctx context.Context, day time.Time, mark string, fn func(pgx.Tx) error) error {
+	err := pgx.BeginFunc(ctx, r.db, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, mark, day)
+		if err != nil || tag.RowsAffected() == 0 {
+			return err
+		}
+		return fn(tx)
+	})
+	if err != nil {
 		return fmt.Errorf("fechar o dia %s: %w", day.Format(time.DateOnly), err)
 	}
 	return nil
@@ -155,8 +160,16 @@ func (r *Repository) inDay(ctx context.Context, day time.Time, fn func(pgx.Tx) e
 
 func writeDay(ctx context.Context, tx pgx.Tx, day time.Time, live bool) error {
 	start, end := bounds(day)
+	// Sem isto, com muitos canais o Postgres prefere ler a tabela de mensagens
+	// inteira (com as DMs) a cada dia, em paralelo.
+	if _, err := tx.Exec(ctx, `SET LOCAL enable_seqscan = off`); err != nil {
+		return err
+	}
 	if _, err := tx.Exec(ctx, closeMessagesSQL, day, start, end, accountdeletion.DeletedUserID); err != nil {
 		return fmt.Errorf("mensagens: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `SET LOCAL enable_seqscan = on`); err != nil {
+		return err
 	}
 	if _, err := tx.Exec(ctx, closeHoursSQL, day); err != nil {
 		return fmt.Errorf("horários: %w", err)

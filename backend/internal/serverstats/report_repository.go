@@ -25,8 +25,8 @@ func (r *ReportRepository) Window(ctx context.Context, serverID string, days int
 	var st state
 	var created time.Time
 	err := r.db.QueryRow(ctx, `
-		SELECT st.since, st.closed_through, s.created_at
-		FROM servers s, server_stats_state st WHERE s.id = $1`, serverID).Scan(&st.Since, &st.ClosedThrough, &created)
+		SELECT st.since, st.closed_through, st.filled_from, s.created_at
+		FROM servers s, server_stats_state st WHERE s.id = $1`, serverID).Scan(&st.Since, &st.ClosedThrough, &st.FilledFrom, &created)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return window{}, ErrServerNotFound
 	}
@@ -76,9 +76,10 @@ func (r *ReportRepository) days(ctx context.Context, serverID string, w window) 
 func (r *ReportRepository) channels(ctx context.Context, serverID string, s span, visible []string) ([]ChannelUse, error) {
 	rows, _ := r.db.Query(ctx, `
 		WITH gente AS (
-			SELECT channel_id, COUNT(DISTINCT user_id) AS people FROM server_stats_people
-			WHERE server_id = $1 AND day BETWEEN $2 AND $3 AND channel_id = ANY($4::uuid[])
-			GROUP BY 1 HAVING COUNT(DISTINCT user_id) >= $5
+			SELECT channel_id, COUNT(*) AS people FROM (
+				SELECT DISTINCT channel_id, user_id FROM server_stats_people
+				WHERE server_id = $1 AND day BETWEEN $2 AND $3 AND channel_id = ANY($4::uuid[])
+			) p GROUP BY 1 HAVING COUNT(*) >= $5
 		), uso AS (
 			SELECT channel_id, SUM(messages) AS messages, SUM(voice_seconds) AS voice FROM server_stats_channels
 			WHERE server_id = $1 AND day BETWEEN $2 AND $3 GROUP BY 1
@@ -106,13 +107,17 @@ func (r *ReportRepository) hours(ctx context.Context, serverID string, s span) (
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[hourUse])
 }
 
+// newcomers: o piso é de pessoas (stayed), não de entradas: quem entra e sai
+// cinco vezes é uma pessoa só.
 func (r *ReportRepository) newcomers(ctx context.Context, serverID string, s span) (*Newcomers, error) {
-	n := Newcomers{From: day(s.From), To: day(s.To)}
+	var joined, stayed, returned int
 	err := r.db.QueryRow(ctx, `
-		SELECT COALESCE(SUM(joins), 0)::int, COALESCE(SUM(returned), 0)::int FROM server_stats_days
-		WHERE server_id = $1 AND day BETWEEN $2 AND $3 AND returned IS NOT NULL`, serverID, s.From, s.To).Scan(&n.Joined, &n.Returned)
-	if err != nil || n.Joined < MinPeople {
+		SELECT COALESCE(SUM(joins), 0)::int, COALESCE(SUM(stayed), 0)::int, COALESCE(SUM(returned), 0)::int
+		FROM server_stats_days
+		WHERE server_id = $1 AND day BETWEEN $2 AND $3 AND stayed IS NOT NULL`, serverID, s.From, s.To).
+		Scan(&joined, &stayed, &returned)
+	if err != nil || stayed < MinPeople {
 		return nil, err
 	}
-	return &n, nil
+	return &Newcomers{From: day(s.From), To: day(s.To), Joined: joined, ReturnedPct: tens(returned, joined)}, nil
 }

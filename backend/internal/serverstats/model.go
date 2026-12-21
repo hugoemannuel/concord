@@ -44,13 +44,14 @@ type ChannelUse struct {
 	VoiceSeconds int64  `json:"voice_seconds"`
 }
 
-// Newcomers: de quem entrou entre From e To, quantos participaram de novo
-// entre o 7º e o 13º dia.
+// Newcomers: das entradas entre From e To, que parte participou entre o 7º e o
+// 13º dia. ReturnedPct vai de 10 em 10: com o número exato, comparar a tela de
+// um dia com a do seguinte diria se uma pessoa voltou.
 type Newcomers struct {
-	From     string `json:"from"`
-	To       string `json:"to"`
-	Joined   int    `json:"joined"`
-	Returned int    `json:"returned"`
+	From        string `json:"from"`
+	To          string `json:"to"`
+	Joined      int    `json:"joined"`
+	ReturnedPct int    `json:"returned_pct"`
 }
 
 // Report é o que a tela mostra: só totais do servidor.
@@ -75,6 +76,6 @@ type Report struct {
 	// Hours: pessoas ativas em cada hora do dia (0 a 23), em média por dia; nil
 	// na hora com menos de MinPeople pessoas no período.
 	Hours []*float64 `json:"hours"`
-	// Newcomers é nil com menos de MinPeople entradas já avaliadas.
+	// Newcomers é nil com menos de MinPeople pessoas já avaliadas.
 	Newcomers *Newcomers `json:"newcomers"`
 }

@@ -81,26 +81,37 @@ export const hourBars = (hours: (number | null)[]): Bar[] =>
 export function peakLine(hours: (number | null)[]): string | null {
   const top = Math.max(...hours.map((h) => h ?? 0))
   if (top <= 0) return null
-  const people = `${numberLabel(top)} ${top === 1 ? 'pessoa ativa' : 'pessoas ativas'}`
-  return `Mais movimento às ${hours.indexOf(top)}h: ${people}, em média.`
+  const when = `Mais movimento às ${hours.indexOf(top)}h`
+  // "0,1 pessoa em média" não diz nada a ninguém.
+  if (top < 1) return `${when}.`
+  const people = `${numberLabel(top)} ${numberLabel(top) === '1' ? 'pessoa ativa' : 'pessoas ativas'}`
+  return `${when}: ${people}, em média.`
 }
 
-/** De quem entrou, quantos voltaram a participar depois da primeira semana. */
-export function newcomersLine({ from, to, joined, returned }: StatNewcomers): string {
+/** De quem entrou, quantos ainda participavam uma semana depois. */
+export function newcomersLine({ from, to, joined, returned_pct }: StatNewcomers): string {
   const when = from === to ? `em ${dayLabel(from)}` : `entre ${dayLabel(from)} e ${dayLabel(to)}`
-  const pct = Math.round((returned / joined) * 100)
-  return `Das ${joined} entradas ${when}, ${returned} (${pct}%) ${returned === 1 ? 'participou' : 'participaram'} de novo entre o 7º e o 13º dia.`
+  return `Das ${joined} entradas ${when}, cerca de ${returned_pct}% escreveram ou entraram em voz entre o 7º e o 13º dia no servidor.`
 }
+
+/** Por que ainda não dá para dizer quem ficou. */
+export const newcomersMissing = (stats: ServerStats): string =>
+  `Ainda não dá para dizer neste período. São pelo menos ${stats.min_people} pessoas, duas semanas depois de entrarem, e só conta quem entrou depois de ${dayLabel(stats.since)}.`
 
 /** Até quando vão os números e desde quando cada um conta. */
 export function countingNotes(stats: ServerStats): string[] {
   const notes = [
-    `Os números vão até ${dayLabel(stats.to)}: cada dia entra depois da meia-noite, no horário de Brasília. Bots não contam, e o tempo em voz não inclui quem ficou 10 minutos sem falar.`
+    `Membros é o total de agora. Os outros números vão até ${dayLabel(stats.to)}: cada dia entra depois da meia-noite, no horário de Brasília. Bots não contam, e o tempo em voz não inclui quem ficou 10 minutos sem falar.`,
+    'Os totais somam todos os canais do servidor, inclusive os que você não vê.'
   ]
   if (startsUncounted(stats)) {
     notes.push(
       `Voz e saídas contam desde ${dayLabel(stats.since)}. Antes disso, as entradas são só de quem ainda está no servidor, e as pessoas ativas são só as que escreveram.`
     )
+  }
+  // O passado foi montado com as mensagens que ainda existiam.
+  if (stats.messages.previous !== null && stats.joins.previous === null) {
+    notes.push(`Mensagens apagadas antes de ${dayLabel(stats.since)} não entram na conta nem na comparação.`)
   }
   return notes
 }

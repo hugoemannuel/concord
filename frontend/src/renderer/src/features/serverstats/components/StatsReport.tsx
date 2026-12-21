@@ -1,5 +1,5 @@
 import type { ServerStats } from '../api/serverStats'
-import { countingNotes, isEmptyStats, newcomersLine, statTiles } from '../lib/statsFormat'
+import { countingNotes, isEmptyStats, newcomersLine, newcomersMissing, statTiles } from '../lib/statsFormat'
 import { ChartIcon } from '../../../shared/ui/icons'
 import { StatTile } from '../../../shared/ui/StatTile'
 import { BusyHours } from './BusyHours'
@@ -40,7 +40,7 @@ export function StatsReport({ stats }: { stats: ServerStats }): React.JSX.Elemen
             <p className="text-ds-sm text-normal">
               {stats.newcomers
                 ? newcomersLine(stats.newcomers)
-                : `Aparece quando pelo menos ${stats.min_people} pessoas novas completarem duas semanas no servidor.`}
+                : newcomersMissing(stats)}
             </p>
           </StatsBlock>
         </>

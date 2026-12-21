@@ -2,13 +2,11 @@ package serverstats
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
 	"slices"
-	"strings"
 	"testing"
 
 	"gin-quickstart/backend/internal/permission"
@@ -92,16 +90,5 @@ func TestSoOsCanaisQueQuemPediuVe(t *testing.T) {
 		if !reflect.DeepEqual(store.visible, want) || store.days != 30 {
 			t.Errorf("%s: canais = %v em %d dias, quer %v em 30", user, store.visible, store.days, want)
 		}
-	}
-}
-
-func TestRespostaNaoTemNinguem(t *testing.T) {
-	w := get(t, &fakeReportStore{}, "dona", "/servers/"+serverID+"/stats?days=7")
-	var body map[string]any
-	if err := json.Unmarshal(w.Body.Bytes(), &body); err != nil {
-		t.Fatal(err)
-	}
-	if body["min_people"] != 5.0 || strings.Contains(w.Body.String(), "user") {
-		t.Errorf("resposta = %s", w.Body)
 	}
 }

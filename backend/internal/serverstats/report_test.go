@@ -6,7 +6,7 @@ import (
 )
 
 // O processo fechou até 20/12; a contagem de voz e saídas começou em 01/12.
-var closed = state{Since: date("2026-12-01"), ClosedThrough: date("2026-12-20")}
+var closed = state{Since: date("2026-12-01"), ClosedThrough: date("2026-12-20"), FilledFrom: date("2026-06-04")}
 
 func TestJanelaTerminaNoUltimoDiaFechado(t *testing.T) {
 	w := newWindow(7, closed, date("2026-01-10"))
@@ -55,6 +55,22 @@ func TestPrimeiroDiaDaContagemNaoEntraNaComparacao(t *testing.T) {
 	}
 }
 
+func TestPassadoPelaMetadeNaoEntraNaComparacao(t *testing.T) {
+	st := closed
+	st.FilledFrom = date("2026-12-10")
+	if r := buildReport(newWindow(7, st, date("2026-01-10")), reportData{}); r.Messages.Previous != nil {
+		t.Error("o período anterior ainda está sendo preenchido: não dá para comparar")
+	}
+}
+
+func TestPorcentagemDeDezEmDez(t *testing.T) {
+	for _, tt := range []struct{ part, whole, want int }{{0, 5, 0}, {5, 5, 100}, {2, 3, 70}, {1, 30, 0}, {6, 5, 100}} {
+		if got := tens(tt.part, tt.whole); got != tt.want {
+			t.Errorf("tens(%d, %d) = %d, quer %d", tt.part, tt.whole, got, tt.want)
+		}
+	}
+}
+
 func TestRelatorioSomaMediaEMembros(t *testing.T) {
 	rows := []dayRow{
 		{Day: date("2026-12-13"), Members: ptr(40), Joins: 1, Messages: 70, Active: 14, VoiceSeconds: 600},
@@ -78,7 +94,7 @@ func TestRelatorioSomaMediaEMembros(t *testing.T) {
 	if len(r.Series) != 7 || r.Series[0].Messages != 10 || r.Series[1].Messages != 0 || r.Series[6].Day != "2026-12-20" {
 		t.Errorf("série = %+v", r.Series)
 	}
-	if len(r.Hours) != 24 || r.Hours[20] != nil || *r.Hours[21] != 1.4 {
+	if len(r.Hours) != 24 || r.Hours[20] != nil || *r.Hours[21] != 10.0/7 {
 		t.Errorf("horários = %v", r.Hours)
 	}
 }

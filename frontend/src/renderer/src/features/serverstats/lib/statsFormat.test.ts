@@ -7,6 +7,7 @@ import {
   hourBars,
   isEmptyStats,
   newcomersLine,
+  newcomersMissing,
   peakLine,
   statTiles,
   voiceLabel
@@ -90,22 +91,30 @@ describe('estatísticas em texto', () => {
     ])
     expect(peakLine([null, 2, 6.5, 3])).toBe('Mais movimento às 2h: 6,5 pessoas ativas, em média.')
     expect(peakLine([null, 1])).toBe('Mais movimento às 1h: 1 pessoa ativa, em média.')
+    // Servidor pequeno: a média não chega a 1, mas a hora certa ainda aparece.
+    expect(peakLine([null, 0.06, 0.14])).toBe('Mais movimento às 2h.')
     expect(peakLine([null, null])).toBeNull()
   })
 
   it('quem voltou depois de entrar', () => {
-    expect(newcomersLine({ from: '2026-12-01', to: '2026-12-07', joined: 12, returned: 8 })).toBe(
-      'Das 12 entradas entre 01/12 e 07/12, 8 (67%) participaram de novo entre o 7º e o 13º dia.'
+    expect(newcomersLine({ from: '2026-12-01', to: '2026-12-07', joined: 12, returned_pct: 70 })).toBe(
+      'Das 12 entradas entre 01/12 e 07/12, cerca de 70% escreveram ou entraram em voz entre o 7º e o 13º dia no servidor.'
     )
-    expect(newcomersLine({ from: '2026-12-07', to: '2026-12-07', joined: 5, returned: 1 })).toBe(
-      'Das 5 entradas em 07/12, 1 (20%) participou de novo entre o 7º e o 13º dia.'
+    expect(newcomersLine({ from: '2026-12-07', to: '2026-12-07', joined: 5, returned_pct: 20 })).toBe(
+      'Das 5 entradas em 07/12, cerca de 20% escreveram ou entraram em voz entre o 7º e o 13º dia no servidor.'
     )
+    expect(newcomersMissing(stats())).toContain('só conta quem entrou depois de 01/12')
   })
 
   it('a nota de desde quando conta só aparece enquanto faz diferença', () => {
-    expect(countingNotes(stats())).toHaveLength(1)
+    expect(countingNotes(stats())).toHaveLength(2)
     // Servidor criado depois do começo da contagem: não há "antes disso".
-    expect(countingNotes(stats({ since: '2026-12-18', series: [{ ...day, voice_seconds: 0 }] }))).toHaveLength(1)
-    expect(countingNotes(stats({ since: '2026-12-18', series: [day] }))[1]).toContain('Voz e saídas contam desde 18/12.')
+    expect(countingNotes(stats({ since: '2026-12-18', series: [{ ...day, voice_seconds: 0 }] }))).toHaveLength(2)
+    expect(countingNotes(stats({ since: '2026-12-18', series: [day] }))[2]).toContain('Voz e saídas contam desde 18/12.')
+    const compared = stats({ messages: { value: 9, previous: 4 } })
+    expect(countingNotes(compared)[2]).toBe(
+      'Mensagens apagadas antes de 01/12 não entram na conta nem na comparação.'
+    )
+    expect(countingNotes({ ...compared, joins: { value: 1, previous: 1 } })).toHaveLength(2)
   })
 })

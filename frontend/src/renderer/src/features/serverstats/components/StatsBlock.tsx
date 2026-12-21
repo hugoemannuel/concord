@@ -1,3 +1,5 @@
+import { ChevronDownIcon } from '../../../shared/ui/icons'
+import { ScrollTable } from '../../../shared/ui/ScrollTable'
 import type { ReactNode } from 'react'
 
 /** Um bloco da tela de estatísticas, com título. */
@@ -15,20 +17,26 @@ export function StatsNote({ children }: { children: ReactNode }): React.JSX.Elem
 }
 
 /** Os mesmos números do gráfico, em tabela, para quem não vê (ou não quer) o desenho. */
-export function TableDetails({ summary, children }: { summary: string; children: ReactNode }): React.JSX.Element {
+export function TableDetails({
+  summary,
+  label,
+  head,
+  children
+}: {
+  summary: string
+  label: string
+  head: string[]
+  children: ReactNode
+}): React.JSX.Element {
   return (
-    <details>
-      <summary className="focus-ring flex min-h-10 w-fit cursor-pointer items-center rounded px-1 text-ds-sm font-medium text-link">
+    <details className="group">
+      <summary className="focus-ring flex min-h-10 w-fit cursor-pointer list-none items-center gap-1 rounded text-ds-sm font-medium text-link [&::-webkit-details-marker]:hidden">
+        <ChevronDownIcon size={16} className="-rotate-90 transition-transform group-open:rotate-0 motion-reduce:transition-none" />
         {summary}
       </summary>
-      <div
-        role="region"
-        aria-label={summary}
-        tabIndex={0}
-        className="focus-ring mt-1 max-h-80 overflow-y-auto rounded-lg"
-      >
+      <ScrollTable head={head} label={label} className="mt-1 max-h-80">
         {children}
-      </div>
+      </ScrollTable>
     </details>
   )
 }

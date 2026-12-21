@@ -36,7 +36,7 @@ const stats = (over: Partial<ServerStats> = {}): ServerStats => ({
     { id: 'c2', name: 'Sala', type: 'voice', people: 6, messages: 2, voice_seconds: 7200 }
   ],
   hours: Array.from({ length: 24 }, (_, h) => (h === 21 ? 4 : null)),
-  newcomers: { from: '2026-12-01', to: '2026-12-07', joined: 10, returned: 6 },
+  newcomers: { from: '2026-12-01', to: '2026-12-07', joined: 10, returned_pct: 60 },
   ...over
 })
 
@@ -64,7 +64,7 @@ describe('tela de estatísticas', () => {
     const page = html({ channels: [], hours: Array.from({ length: 24 }, () => null), newcomers: null })
     expect(page).toContain('Um horário aparece quando pelo menos 5 pessoas')
     expect(page).toContain('pelo menos 5 pessoas participaram no período')
-    expect(page).toContain('Aparece quando pelo menos 5 pessoas novas')
+    expect(page).toContain('Ainda não dá para dizer neste período')
     expect(page).not.toContain('Ver os horários em tabela')
   })
 

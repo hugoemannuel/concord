@@ -30,7 +30,8 @@ export interface StatNewcomers {
   from: string
   to: string
   joined: number
-  returned: number
+  /** De 10 em 10, para não dizer se uma pessoa em particular voltou. */
+  returned_pct: number
 }
 
 /** GET /servers/:id/stats (backend/internal/serverstats): só totais, nunca de quem. */

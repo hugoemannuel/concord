@@ -46,6 +46,8 @@ type window struct {
 	// Counted: o primeiro dia contado inteiro (o dia em que a contagem começou
 	// ficou pela metade).
 	Counted time.Time
+	// Filled: até onde o passado já foi preenchido.
+	Filled time.Time
 	// Joined: os dias de entrada avaliados em Newcomers.
 	Joined span
 }
@@ -61,6 +63,7 @@ func newWindow(days int, st state, created time.Time) window {
 		Created:  created,
 		Since:    latest(st.Since, created),
 		Counted:  latest(addDays(st.Since, 1), created),
+		Filled:   latest(st.FilledFrom, created),
 	}
 	w.Joined = span{latest(addDays(from, -returnTo), w.Counted), addDays(to, -returnTo)}
 	return w
@@ -114,7 +117,7 @@ func buildReport(w window, d reportData) Report {
 		Leaves:       total(float64(now.leaves), float64(before.leaves), counted),
 		VoiceSeconds: total(float64(now.voice), float64(before.voice), counted),
 		Active:       total(average(now.active, lived), average(before.active, w.Days), counted),
-		Messages:     total(float64(now.messages), float64(before.messages), w.comparable(w.Created)),
+		Messages:     total(float64(now.messages), float64(before.messages), w.comparable(w.Filled)),
 		Series:       series(w, d.Days),
 		Channels:     d.Channels,
 		Hours:        hours(d.Hours, lived),
@@ -149,7 +152,8 @@ func series(w window, rows []dayRow) []DayPoint {
 func hours(uses []hourUse, days int) []*float64 {
 	out := make([]*float64, 24)
 	for _, u := range uses {
-		avg := average(u.People, days)
+		// Sem arredondar: a tela compara as horas para achar a de mais movimento.
+		avg := float64(u.People) / float64(days)
 		out[u.Hour] = &avg
 	}
 	return out
@@ -158,6 +162,11 @@ func hours(uses []hourUse, days int) []*float64 {
 // average com uma casa decimal.
 func average(sum, n int) float64 {
 	return math.Round(float64(sum)/float64(n)*10) / 10
+}
+
+// tens: a porcentagem, de 10 em 10.
+func tens(part, whole int) int {
+	return int(math.Round(float64(min(part, whole))/float64(whole)*10)) * 10
 }
 
 func day(t time.Time) string { return t.Format(time.DateOnly) }

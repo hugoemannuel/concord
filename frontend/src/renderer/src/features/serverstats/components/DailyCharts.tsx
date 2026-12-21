@@ -2,7 +2,6 @@ import type { StatDay } from '../api/serverStats'
 import { dayLabel, hoursOf, voiceLabel } from '../lib/statsFormat'
 import { numberLabel } from '../../../shared/lib/numberLabel'
 import { LineChart, type ChartSeries } from '../../../shared/ui/chart/LineChart'
-import { ScrollTable } from '../../../shared/ui/ScrollTable'
 import { StatsBlock, StatsNote, TableDetails } from './StatsBlock'
 
 const voiceHours = (day: StatDay): number | null =>
@@ -52,12 +51,14 @@ export function DailyCharts({ series }: { series: StatDay[] }): React.JSX.Elemen
       ) : (
         <StatsNote>Os gráficos aparecem a partir do segundo dia.</StatsNote>
       )}
-      <TableDetails summary="Ver os dias em tabela">
-        <ScrollTable head={['Dia', 'Mensagens', 'Pessoas ativas', 'Voz', 'Entradas', 'Saídas']}>
-          {[...series].reverse().map((d) => (
-            <DayRow key={d.day} day={d} />
-          ))}
-        </ScrollTable>
+      <TableDetails
+        summary="Ver os dias em tabela"
+        label="Números de cada dia"
+        head={['Dia', 'Mensagens', 'Pessoas ativas', 'Voz', 'Entradas', 'Saídas']}
+      >
+        {[...series].reverse().map((d) => (
+          <DayRow key={d.day} day={d} />
+        ))}
       </TableDetails>
     </StatsBlock>
   )

@@ -16,8 +16,9 @@ SELECT hoje, hoje - 1, hoje FROM (SELECT (NOW() AT TIME ZONE 'America/Sao_Paulo'
 ON CONFLICT DO NOTHING;
 
 -- members: quantos eram quando o dia fechou (NULL no passado preenchido).
--- returned: dos que entraram no dia, quantos participaram entre o 7º e o 13º
--- dia depois (NULL enquanto não deu para saber).
+-- Avaliados 13 dias depois (NULL até lá): stayed, quantas das pessoas que
+-- entraram no dia ainda são membros; returned, quantas delas participaram entre
+-- o 7º e o 13º dia.
 CREATE TABLE IF NOT EXISTS server_stats_days (
     server_id UUID NOT NULL REFERENCES servers (id) ON DELETE CASCADE,
     day DATE NOT NULL,
@@ -27,6 +28,7 @@ CREATE TABLE IF NOT EXISTS server_stats_days (
     messages INT NOT NULL DEFAULT 0,
     active INT NOT NULL DEFAULT 0,
     voice_seconds BIGINT NOT NULL DEFAULT 0,
+    stayed INT,
     returned INT,
     PRIMARY KEY (server_id, day)
 );
@@ -66,9 +68,10 @@ CREATE INDEX IF NOT EXISTS idx_server_stats_people_channel ON server_stats_peopl
 
 -- Entradas (+1) e saídas (-1) do dia, sem dizer de quem: o fechamento soma e
 -- apaga. Só INSERT, para duas entradas ao mesmo tempo não esperarem uma pela
--- outra.
+-- outra, e sem FK: ela travaria o servidor, e sair dele enquanto é apagado
+-- acabaria em deadlock. O que sobra de um servidor apagado some no fechamento.
 CREATE TABLE IF NOT EXISTS server_stats_moves (
-    server_id UUID NOT NULL REFERENCES servers (id) ON DELETE CASCADE,
+    server_id UUID NOT NULL,
     day DATE NOT NULL,
     delta SMALLINT NOT NULL CHECK (delta IN (-1, 1))
 );
