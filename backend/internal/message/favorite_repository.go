@@ -25,7 +25,10 @@ var favoriteColumns = messageColumns + `,
 // favoriteFrom: a mensagem com a sala de origem. Na DM 1:1, ou é a outra
 // pessoa (a que não é quem favoritou).
 const favoriteFrom = `
-	FROM message_favorites mf
+	FROM message_favorites mf` + favoriteJoins
+
+// favoriteJoins: a mensagem e a origem de cada linha de mf (user_id, message_id).
+const favoriteJoins = `
 	JOIN messages m ON m.id = mf.message_id
 	JOIN users u ON u.id = m.author_id
 	LEFT JOIN messages rm ON rm.id = m.reply_to_id AND (rm.expires_at IS NULL OR rm.expires_at > now())
