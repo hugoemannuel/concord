@@ -58,7 +58,8 @@ func (s *Service) enterChannel(ctx context.Context, ch *channel.Channel, e entry
 	}
 
 	if opened {
-		s.saveCall(ctx, ac.info)
+		s.saveCall(ctx, st.call)
+		close(ac.saved)
 	}
 	s.finishJoin(ctx, st)
 	return ac.info, nil
@@ -88,19 +89,22 @@ func (s *Service) openChannelCallLocked(ch *channel.Channel, initiatorID string)
 			ServerID:    &ch.ServerID,
 			InitiatorID: initiatorID,
 			Status:      StatusActive,
+			// Já na memória: o aviso da entrada sai com ele (o cronômetro da lista).
+			StartedAt: time.Now(),
 		},
 		participants: make(map[string]*participantState),
+		saved:        make(chan struct{}),
 	}
 	s.calls[ac.info.ID] = ac
 	return ac
 }
 
-// saveCall grava a chamada nova (o started_at volta do banco).
-func (s *Service) saveCall(ctx context.Context, call *Call) {
+// saveCall grava a chamada nova. Recebe uma cópia: a da memória já é lida por outros.
+func (s *Service) saveCall(ctx context.Context, call Call) {
 	if s.repository == nil {
 		return
 	}
-	if err := s.repository.Create(ctx, call); err != nil {
+	if err := s.repository.Create(ctx, &call); err != nil {
 		log.Printf("[call] persist call %s failed: %v", call.ID, err)
 	}
 }

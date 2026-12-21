@@ -105,6 +105,21 @@ func (s *Service) queueKnockLocked(ac *activeCall, user UserInfo, userID string,
 	return req
 }
 
+// resendKnock devolve o pedido à tela de quem tentou aceitar com a sala cheia: o
+// app tira o cartão antes de o servidor responder.
+func (s *Service) resendKnock(callID, responderID, userID string) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	ac, ok := s.calls[callID]
+	if !ok || ac.joinRequests[userID] == nil {
+		return
+	}
+	req := ac.joinRequests[userID]
+	s.publisher.SendToUser(responderID, marshalEvent("call:knock", KnockEvent{
+		CallID: callID, ChannelID: ac.info.ChannelID, User: req.user, RequestedAt: req.requestedAt,
+	}))
+}
+
 func (s *Service) expireRequest(callID, userID string, req *joinRequest) {
 	s.mu.Lock()
 	ac, ok := s.calls[callID]

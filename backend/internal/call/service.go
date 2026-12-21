@@ -76,6 +76,7 @@ type activeCall struct {
 	info         *Call
 	participants map[string]*participantState
 	inviteeID    string
+	saved        chan struct{} // fecha quando a chamada nova está no banco (nil: já estava)
 
 	// Sala trancada (ver lock.go). Mapas criados sob demanda.
 	joinRequests map[string]*joinRequest // userID -> pedido pendente

@@ -243,3 +243,89 @@ func TestRespostaDeCanalCheio(t *testing.T) {
 		t.Fatalf("resposta = %d %s", rec.Code, rec.Body)
 	}
 }
+
+// Com a sala cheia, quem tentou aceitar recebe o pedido de volta (o app já tinha
+// tirado o cartão da tela).
+func TestAceitarComSalaCheiaDevolveOPedido(t *testing.T) {
+	svc, limit := limitedVoice(t, 3, "caio")
+	pub := &fakePublisher{}
+	svc.publisher = pub
+	mustEnter(t, svc, "ana", "vip")
+	ac := geralCall(svc)
+	ac.info.Locked = true
+	if err := svc.RequestJoin(context.Background(), ac.info.ID, "caio"); err != nil {
+		t.Fatal(err)
+	}
+	limit.Store(2)
+	if err := svc.RespondJoinRequest(context.Background(), ac.info.ID, "ana", "caio", true); !errors.Is(err, ErrChannelFull) {
+		t.Fatal(err)
+	}
+	knocks := pub.eventsOf("call:knock")
+	if len(knocks) != 2 || knocks[1].target != "user:ana" {
+		t.Fatalf("avisos = %+v", knocks)
+	}
+	svc.resendKnock(ac.info.ID, "ana", "ninguem") // sem pedido na fila: nada a devolver
+	if len(pub.eventsOf("call:knock")) != 2 {
+		t.Fatal("devolveu um pedido que não existe")
+	}
+}
+
+func TestPodeEntrarAntesDeTrocarDeCall(t *testing.T) {
+	svc, _ := limitedVoice(t, 1, "bia")
+	get := func(who, channelID string) (int, string) {
+		rec := callRequest(t, svc, who, http.MethodGet, "/api/calls/can-join?channel_id="+channelID, "")
+		return rec.Code, rec.Body.String()
+	}
+	if code, body := get("bia", "geral"); code != http.StatusNoContent {
+		t.Fatalf("canal vazio: %d %s", code, body)
+	}
+	mustEnter(t, svc, "ana")
+	if code, body := get("bia", "geral"); code != http.StatusBadRequest || !strings.Contains(body, `"channel_full"`) {
+		t.Fatalf("cheio: %d %s", code, body)
+	}
+	if code, body := get("mod", "geral"); code != http.StatusNoContent {
+		t.Fatalf("quem move membros: %d %s", code, body)
+	}
+	if code, _ := get("bia", "vip-voz"); code != http.StatusForbidden {
+		t.Fatalf("sem permissão: %d", code)
+	}
+	if svc.IsBusy("bia") {
+		t.Fatal("perguntar não pode ocupar a vaga")
+	}
+	svc.findChannel = func(context.Context, string) (*channel.Channel, error) { return nil, errors.New("sumiu") }
+	if code, _ := get("bia", "x"); code != http.StatusNotFound {
+		t.Fatalf("canal que não existe: %d", code)
+	}
+}
+
+// Regressão: o aviso da entrada de quem abre a chamada leva a hora em que ela
+// começou (o cronômetro do canal na lista conta a partir dela).
+func TestQuemAbreAChamadaAvisaAHoraDoInicio(t *testing.T) {
+	svc, _ := limitedVoice(t, 0)
+	pub := &channelPublisher{}
+	svc.publisher = pub
+	mustEnter(t, svc, "ana")
+	var p ChannelJoinedEvent
+	payloadOf(t, pub, "server:srv-1#geral", "call:channel_joined", &p)
+	if time.Since(p.Call.StartedAt) > time.Minute {
+		t.Fatalf("started_at = %v", p.Call.StartedAt)
+	}
+}
+
+// Quem entra junto com quem abriu só grava a entrada depois de a chamada existir
+// no banco (a linha dele aponta para ela).
+func TestEntradaEsperaAChamadaNoBanco(t *testing.T) {
+	svc, _ := limitedVoice(t, 0)
+	svc.publisher = &fakePublisher{}
+	written := make(chan struct{})
+	svc.addParticipant = func(context.Context, *CallParticipant) error { close(written); return nil }
+	saved := make(chan struct{})
+	go svc.finishJoin(context.Background(), &seat{call: Call{ID: "c1"}, entry: entry{userID: "bia"}, saved: saved})
+	select {
+	case <-written:
+		t.Fatal("gravou antes da chamada")
+	case <-time.After(50 * time.Millisecond):
+	}
+	close(saved)
+	<-written
+}

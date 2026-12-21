@@ -93,6 +93,9 @@ type seat struct {
 	entry     entry
 	joinedAt  time.Time
 	activated bool
+	// saved: ver activeCall. Quem entra junto com quem abriu espera a chamada
+	// existir no banco antes de gravar a entrada nela.
+	saved <-chan struct{}
 }
 
 // newEntry busca os dados de quem vai entrar (antes do lock: vai ao banco).
@@ -121,7 +124,7 @@ func (s *Service) seatLocked(ac *activeCall, e entry, now time.Time) (*seat, err
 	}
 
 	ac.participants[e.userID] = &participantState{userID: e.userID, role: RoleMember, joinedAt: now}
-	st := &seat{entry: e, joinedAt: now, activated: ac.info.Status != StatusActive}
+	st := &seat{entry: e, joinedAt: now, activated: ac.info.Status != StatusActive, saved: ac.saved}
 	ac.info.Status = StatusActive
 	s.busy[e.userID] = ac.info.ID
 	delete(ac.returning, e.userID)
@@ -146,6 +149,9 @@ func (s *Service) finishJoin(ctx context.Context, st *seat) {
 	callID, userID := st.call.ID, st.entry.userID
 	if st.activated {
 		s.markCallActive(callID)
+	}
+	if st.saved != nil {
+		<-st.saved
 	}
 	if err := s.addParticipant(ctx, &CallParticipant{CallID: callID, UserID: userID, Role: RoleMember}); err != nil {
 		log.Printf("[call] persist participant %s failed: %v", userID, err)

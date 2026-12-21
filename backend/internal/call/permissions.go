@@ -14,7 +14,7 @@ var (
 	ErrCannotActOnMember = errors.New("você não pode fazer isso com alguém de cargo acima do seu")
 	ErrTargetNotInCall   = errors.New("essa pessoa não está nesta chamada")
 	ErrNotChannelCall    = errors.New("isso só vale para canais de voz de servidor")
-	ErrTargetCannotJoin  = errors.New("essa pessoa não tem permissão para entrar no canal de destino")
+	ErrTargetCannotJoin  = errors.New("não foi possível mover essa pessoa para esse canal")
 	ErrMissingPermission = permission.ErrMissingPermission
 )
 
