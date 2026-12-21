@@ -45,6 +45,8 @@ type favoriteStore interface {
 	ListFavorites(ctx context.Context, userID string) ([]Favorite, error)
 	FindFavorite(ctx context.Context, userID, messageID string) (*Favorite, error)
 	FavoriteIDs(ctx context.Context, userID string) ([]string, error)
+	// FindWithOrigin: mensagens com a origem, favoritas ou não.
+	FindWithOrigin(ctx context.Context, userID string, messageIDs []string) ([]Favorite, error)
 	// AttachDetails põe as reações e os anexos nas mensagens.
 	AttachDetails(ctx context.Context, msgs []Message) error
 }

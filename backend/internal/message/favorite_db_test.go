@@ -106,6 +106,23 @@ func TestFavoritasNoBanco(t *testing.T) {
 		t.Errorf("favorito de outra pessoa = %v, quer ErrMessageNotFound", err)
 	}
 
+	// extra não é favorita; a origem da DM é a outra pessoa para cada um.
+	origens, err := repo.FindWithOrigin(ctx, caio, []string{extra, naDM, apagada})
+	if err != nil || len(origens) != 2 {
+		t.Fatalf("FindWithOrigin = %+v, %v; quer 2 (sem a apagada)", origens, err)
+	}
+	for _, f := range origens {
+		if f.MessageID == naDM && (f.Origin.DMUser == nil || f.Origin.DMUser.ID != ana) {
+			t.Errorf("origem da DM para o caio = %+v, quer a ana", f.Origin)
+		}
+	}
+	if ok, err := repo.Exists(ctx, naDM); err != nil || !ok {
+		t.Errorf("Exists = %v, %v", ok, err)
+	}
+	if ok, _ := repo.Exists(ctx, apagada); ok {
+		t.Error("Exists da apagada = true")
+	}
+
 	if err := repo.RemoveFavorite(ctx, ana, naDM); err != nil {
 		t.Fatalf("RemoveFavorite: %v", err)
 	}
