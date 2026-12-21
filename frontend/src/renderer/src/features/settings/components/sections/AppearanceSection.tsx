@@ -1,3 +1,4 @@
+import AppIconPicker from '../../../appIcon/components/AppIconPicker'
 import { CustomThemesSection } from '../../../appearance/components/CustomThemesSection'
 import { NatalOptions } from '../../../seasonal/components/NatalOptions'
 import ServerThemeToggle from '../../../serverprofile/components/ServerThemeToggle'
@@ -57,6 +58,8 @@ export function AppearanceSection(): React.JSX.Element {
       <CustomThemesSection />
 
       <ServerThemeToggle />
+
+      <AppIconPicker />
     </div>
   )
 }
