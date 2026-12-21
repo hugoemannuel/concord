@@ -4,6 +4,7 @@ package emoji
 
 import (
 	"errors"
+	"fmt"
 	"regexp"
 	"time"
 )
@@ -13,7 +14,7 @@ const (
 	MaxEmojiBytes int64 = 256 << 10
 
 	// MaxEmojisPerServer: limite de emojis personalizados por servidor.
-	MaxEmojisPerServer = 50
+	MaxEmojisPerServer = 250
 )
 
 // nameRe: 2 a 32 letras sem acento, números ou "_" (vira o :nome: do emoji).
@@ -26,7 +27,7 @@ var (
 	ErrCannotDeleteEmoji = errors.New("only the uploader, moderators or server owner can delete this emoji")
 	ErrInvalidName       = errors.New("O nome precisa ter de 2 a 32 letras, números ou _.")
 	ErrNameTaken         = errors.New("Já existe um emoji com esse nome neste servidor.")
-	ErrServerFull        = errors.New("Este servidor já tem 50 emojis.")
+	ErrServerFull        = fmt.Errorf("Este servidor já tem %d emojis.", MaxEmojisPerServer)
 	ErrCannotAddEmoji    = errors.New("Você não tem permissão para adicionar emojis neste servidor.")
 	ErrTooLarge          = errors.New("Arquivo grande demais (máx. 256 KB).")
 	ErrUnsupportedImage  = errors.New("Só imagens PNG, JPEG, WEBP, AVIF ou GIF.")

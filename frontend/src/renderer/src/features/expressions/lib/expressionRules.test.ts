@@ -44,14 +44,14 @@ describe('quem pode editar e apagar', () => {
 
 describe('limite por servidor', () => {
   it('conta "N de limite" de cada tipo', () => {
-    expect(expressionCountText('emoji', 3)).toBe('3 de 50 emojis')
+    expect(expressionCountText('emoji', 3)).toBe('3 de 250 emojis')
     expect(expressionCountText('sticker', 0)).toBe('0 de 60 figurinhas')
     expect(expressionCountText('sound', 12)).toBe('12 de 50 sons')
   })
 
   it('cheio no limite', () => {
-    expect(isExpressionFull('emoji', 49)).toBe(false)
-    expect(isExpressionFull('emoji', 50)).toBe(true)
+    expect(isExpressionFull('emoji', 249)).toBe(false)
+    expect(isExpressionFull('emoji', 250)).toBe(true)
     expect(isExpressionFull('sticker', 59)).toBe(false)
     expect(isExpressionFull('sticker', 60)).toBe(true)
     expect(isExpressionFull('sound', 50)).toBe(true)

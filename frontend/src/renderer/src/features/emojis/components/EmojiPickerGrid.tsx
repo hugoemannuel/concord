@@ -24,6 +24,7 @@ import { useCustomEmojis } from '../hooks/useCustomEmojis'
 import { useExternalAccess, type PickerDestination } from '../hooks/useExternalAccess'
 import CustomEmoji from './CustomEmoji'
 import { emojiPreview } from './emojiPreview'
+import GrowingItems from './GrowingItems'
 import ExpressionPicker, { PickerSection, type PickerPreview, type PickerRailEntry } from './ExpressionPicker'
 import ServerIcon from '../../../shared/ui/ServerIcon'
 
@@ -46,7 +47,8 @@ const FREQUENT_LIMIT = 18
 const FREQUENT_ID = 'emoji:frequent'
 const BASE_PREFIX = 'emoji:base:'
 
-const sectionHeight = (count: number): number => HEADER_PX + Math.ceil(count / ROW_ITEMS) * ROW_PX
+const rowsHeight = (count: number): number => Math.ceil(count / ROW_ITEMS) * ROW_PX
+const sectionHeight = (count: number): number => HEADER_PX + rowsHeight(count)
 
 type FrequentItem = { custom: Emoji } | { unicode: EmoteItem }
 
@@ -261,16 +263,16 @@ export default function EmojiPickerGrid({
           id={`emoji:${section.server.id}`}
           title={section.server.name}
           icon={<ServerIcon name={section.server.name} iconUrl={section.server.icon_url} size="xs" lazy />}
-          eager={searching || i < EAGER_SERVERS}
+          eager={i < EAGER_SERVERS}
           estimatedHeight={sectionHeight(section.items.length)}
         >
           {section.items.length === 0 ? (
             <p className="py-1 text-ds-xs text-faint">Este servidor ainda não tem emojis.</p>
           ) : (
             <div className={GRID}>
-              {section.items.map((e) => (
-                <CustomEmojiCell key={e.id} emoji={e} disabled={isDisabled(e)} onPick={pickCustom} onDelete={deletable(e)} />
-              ))}
+              <GrowingItems items={section.items} heightOf={rowsHeight}>
+                {(e) => <CustomEmojiCell emoji={e} disabled={isDisabled(e)} onPick={pickCustom} onDelete={deletable(e)} />}
+              </GrowingItems>
             </div>
           )}
         </PickerSection>

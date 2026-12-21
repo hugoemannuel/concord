@@ -182,7 +182,7 @@ describe('emojiPreview', () => {
 describe('EmojisTab', () => {
   it('no servidor aberto mostra o contador e, com permissão, o Novo emoji', () => {
     expect(renderToStaticMarkup(<EmojisTab serverId="s1" search="" onSelect={() => {}} onAdd={() => {}} />)).toContain(
-      '2 / 50 emojis'
+      '2 / 250 emojis'
     )
     expect(renderToStaticMarkup(<EmojisTab serverId="s1" search="" onSelect={() => {}} onAdd={() => {}} />)).not.toContain(
       'Novo emoji'
@@ -195,7 +195,7 @@ describe('EmojisTab', () => {
 
   it('em DM não tem contador; a lixeira aparece só no que pode apagar', () => {
     const html = renderToStaticMarkup(<EmojisTab search="" onSelect={() => {}} onAdd={() => {}} />)
-    expect(html).not.toContain('/ 50 emojis')
+    expect(html).not.toContain('/ 250 emojis')
     expect(html.match(/Excluir emoji/g)?.length).toBe(2) // title + aria-label do kkk (da ana)
     state.perms.add(String(Perm.MANAGE_EXPRESSIONS))
     const mod = renderToStaticMarkup(<EmojisTab serverId="s1" search="" onSelect={() => {}} onAdd={() => {}} />)
