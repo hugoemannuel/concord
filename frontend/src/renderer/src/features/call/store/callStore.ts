@@ -895,6 +895,44 @@ export const useCallStore = create<CallState>()((set, get) => {
       saveAudioPrefs({ inputId: '', outputId: get().outputDeviceId })
     })
 
+  /**
+   * Vai para uma chamada nova, saindo da atual se houver. O microfone abre antes de tudo:
+   * se falhar, a atual fica. `open` registra a entrada no servidor, que me tira da antiga;
+   * aqui só desliga a mídia dela. null = não deu (já avisado).
+   */
+  const switchCall = async <T>(open: () => Promise<T | null>, failed: string): Promise<T | null> => {
+    if (transitioning) return null
+    transitioning = true
+    let mic: MicHandle | null = null
+    try {
+      mic = await openMic().catch(() => null)
+      if (!mic) {
+        showToast.error('Não foi possível acessar o microfone.')
+        return null
+      }
+      const entered = await open()
+      if (entered === null) {
+        mic.stop()
+        return null
+      }
+      if (get().status !== 'idle') cleanup()
+      localMic = mic
+      return entered
+    } catch (err) {
+      mic?.stop()
+      showToast.error(err instanceof Error ? err.message : failed)
+      return null
+    } finally {
+      transitioning = false
+    }
+  }
+
+  /** Estado de quem acabou de entrar, com o que todo tipo sem servidor tem igual. */
+  const enterCall = (call: Partial<CallState> & { callId: string }): void => {
+    set({ channelId: null, streams: {}, muted: false, deafened: false, ...call })
+    useChatStore.getState().subscribeRoom(`call:${call.callId}`)
+  }
+
   /** Aplica o mute no microfone local e na sala. */
   const applyMute = (muted: boolean): void => {
     localMic?.stream.getAudioTracks().forEach((track) => {
@@ -1252,44 +1290,21 @@ export const useCallStore = create<CallState>()((set, get) => {
 
     startDMCall: async (conversationId, peer) => {
       const current = get()
-      if (transitioning || (current.status !== 'idle' && current.conversationId === conversationId))
-        return
-      transitioning = true
-      // O microfone novo abre antes de tudo: se falhar, a call atual fica.
-      let mic: MicHandle
-      try {
-        mic = await openMic()
-      } catch {
-        showToast.error('Não foi possível acessar o microfone.')
-        transitioning = false
-        return
-      }
-
-      try {
-        const call = await startCallApi({ type: 'dm', conversation_id: conversationId })
-        // O servidor já me tirou da call em que eu estava: aqui só desliga a mídia dela.
-        if (get().status !== 'idle') cleanup()
-        localMic = mic
-        set({
-          status: 'outgoing',
-          callId: call.id,
-          type: 'dm',
-          conversationId,
-          channelId: null,
-          participants: [peer],
-          isInitiator: true,
-          streams: {},
-          muted: false,
-          deafened: false,
-          startedAt: null
-        })
-        useChatStore.getState().subscribeRoom(`call:${call.id}`)
-      } catch (err) {
-        mic.stop()
-        showToast.error(err instanceof Error ? err.message : 'Não foi possível iniciar a chamada.')
-      } finally {
-        transitioning = false
-      }
+      if (current.status !== 'idle' && current.conversationId === conversationId) return
+      const call = await switchCall(
+        () => startCallApi({ type: 'dm', conversation_id: conversationId }),
+        'Não foi possível iniciar a chamada.'
+      )
+      if (!call) return
+      enterCall({
+        status: 'outgoing',
+        callId: call.id,
+        type: 'dm',
+        conversationId,
+        participants: [peer],
+        isInitiator: true,
+        startedAt: null
+      })
     },
 
     startChannelCall: async (channelId, resume, signal) => {
@@ -1361,45 +1376,25 @@ export const useCallStore = create<CallState>()((set, get) => {
 
     acceptCall: async () => {
       const incoming = useIncomingCallStore.getState().call
-      if (!incoming || transitioning) return
-      transitioning = true
-      // O microfone novo abre antes de tudo: se falhar, a call atual fica.
-      let mic: MicHandle
-      try {
-        mic = await openMic()
-      } catch {
-        showToast.error('Não foi possível acessar o microfone.')
-        transitioning = false
-        return
-      }
-
+      if (!incoming) return
       // Ativa só com a entrada registrada: antes disso o servidor recusaria o
       // mudo (call:voice), a sala da chamada e o token da mídia.
-      const accepted = await acceptIncomingDm(incoming.callId)
-      transitioning = false
-      if (!accepted) {
-        mic.stop()
-        return
-      }
+      const accepted = await switchCall(
+        async () => (await acceptIncomingDm(incoming.callId)) || null,
+        'Não foi possível entrar na chamada.'
+      )
+      if (!accepted) return
       useIncomingCallStore.getState().clear()
-      // O servidor já me tirou da call antiga: aqui só desliga a mídia dela.
-      if (get().status !== 'idle') cleanup()
-      localMic = mic
-      set({
+      enterCall({
         status: 'active',
         callId: incoming.callId,
         type: 'dm',
         conversationId: incoming.conversationId,
-        channelId: null,
         participants: [incoming.initiator],
         isInitiator: false,
-        streams: {},
-        muted: false,
-        deafened: false,
         startedAt: Date.now()
       })
       playSound('join')
-      useChatStore.getState().subscribeRoom(`call:${incoming.callId}`)
       void connectMedia(incoming.callId)
     },
 
