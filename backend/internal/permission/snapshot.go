@@ -27,6 +27,8 @@ type Snapshot struct {
 	Categories  map[string]CategoryInfo
 	// topics: os tópicos já conhecidos (topic.go); não são lidos com o snapshot.
 	topics *topicIndex
+	// Unaccepted: quem ainda não aceitou as regras do servidor (rules_gate.go).
+	Unaccepted map[string]bool
 }
 
 // NewSnapshot monta um snapshot à mão (testes e fakes): o @everyone tem id
@@ -89,9 +91,16 @@ func (s *Snapshot) IsOwner(userID string) bool {
 	return userID != "" && userID == s.OwnerID
 }
 
-// Server: permissões do membro no servidor (0 se não é membro). Roda a cada
-// checagem e por conexão no broadcast: soma os bits sem alocar.
+// Server: permissões do membro no servidor (0 se não é membro), já com a trava
+// das regras.
 func (s *Snapshot) Server(userID string) int64 {
+	base := s.ungated(userID)
+	return s.gate(userID, base, base)
+}
+
+// ungated: as permissões pelos cargos, sem a trava das regras. Roda a cada
+// checagem e por conexão no broadcast: soma os bits sem alocar.
+func (s *Snapshot) ungated(userID string) int64 {
 	roleIDs, ok := s.MemberRoles[userID]
 	if !ok {
 		return 0
@@ -126,7 +135,8 @@ func (s *Snapshot) Granted(channelID string, userID string) int64 {
 	if !ok || !s.IsMember(userID) || !s.passesCategory(ch, userID) {
 		return 0
 	}
-	return ForChannel(s.Server(userID), ch.Type, ch.Overwrites, s.Everyone.ID, userID, s.MemberRoles[userID])
+	base := s.ungated(userID)
+	return s.gate(userID, base, ForChannel(base, ch.Type, ch.Overwrites, s.Everyone.ID, userID, s.MemberRoles[userID]))
 }
 
 // CanView: atalho para VIEW_CHANNEL no canal.

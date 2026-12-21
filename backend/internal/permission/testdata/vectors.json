@@ -301,6 +301,47 @@
       "channel": {"type": "text", "overwrites": [{"target_type": "role", "target_id": "everyone", "allow": [], "deny": ["USE_EXTERNAL_EMOJIS"]}]},
       "expect_base": ["ALL"],
       "expect_channel": ["ALL"]
+    },
+    {
+      "name": "sem aceitar as regras: vê e lê, e mais nada",
+      "owner_id": "dono", "user_id": "ana", "rules_pending": true,
+      "everyone": ["VIEW_CHANNEL", "READ_MESSAGE_HISTORY", "SEND_MESSAGES", "ADD_REACTIONS", "CONNECT", "CREATE_INVITE"],
+      "roles": [{"id": "vip", "position": 1, "permissions": ["KICK_MEMBERS"]}], "member_roles": ["vip"],
+      "channel": {"type": "text", "overwrites": []},
+      "expect_base": ["VIEW_CHANNEL", "READ_MESSAGE_HISTORY"],
+      "expect_channel": ["VIEW_CHANNEL", "READ_MESSAGE_HISTORY"]
+    },
+    {
+      "name": "sem aceitar as regras: a sobrescrita do canal não devolve a escrita",
+      "owner_id": "dono", "user_id": "ana", "rules_pending": true,
+      "everyone": ["VIEW_CHANNEL"], "roles": [], "member_roles": [],
+      "channel": {"type": "voice", "overwrites": [{"target_type": "member", "target_id": "ana", "allow": ["SEND_MESSAGES", "CONNECT", "SPEAK"], "deny": []}]},
+      "expect_base": ["VIEW_CHANNEL"],
+      "expect_channel": ["VIEW_CHANNEL"]
+    },
+    {
+      "name": "sem aceitar as regras: canal privado continua escondido",
+      "owner_id": "dono", "user_id": "ana", "rules_pending": true,
+      "everyone": ["VIEW_CHANNEL", "SEND_MESSAGES"], "roles": [], "member_roles": [],
+      "channel": {"type": "text", "overwrites": [{"target_type": "role", "target_id": "everyone", "allow": [], "deny": ["VIEW_CHANNEL"]}]},
+      "expect_base": ["VIEW_CHANNEL"],
+      "expect_channel": []
+    },
+    {
+      "name": "as regras não travam o dono",
+      "owner_id": "dono", "user_id": "dono", "rules_pending": true,
+      "everyone": ["VIEW_CHANNEL"], "roles": [], "member_roles": [],
+      "channel": {"type": "text", "overwrites": []},
+      "expect_base": ["ALL"],
+      "expect_channel": ["ALL"]
+    },
+    {
+      "name": "as regras não travam o Administrador",
+      "owner_id": "dono", "user_id": "ana", "rules_pending": true,
+      "everyone": ["VIEW_CHANNEL"], "roles": [{"id": "adm", "position": 1, "permissions": ["ADMINISTRATOR"]}], "member_roles": ["adm"],
+      "channel": {"type": "text", "overwrites": []},
+      "expect_base": ["ALL"],
+      "expect_channel": ["ALL"]
     }
   ],
   "category_gate": [
