@@ -16,12 +16,14 @@ import (
 // requireChannelAccess confere se userID tem want no canal; se não tiver, já
 // responde o erro (canal que a pessoa não vê é 404).
 func requireChannelAccess(c *gin.Context, perms PermissionChecker, channelID string, userID string, want int64) bool {
-	err := channelAccess(c.Request.Context(), perms, channelID, userID, permission.ViewChannel|want)
+	err := channelWriteAccess(c.Request.Context(), perms, channelID, userID, permission.ViewChannel|want)
 	switch {
 	case err == nil:
 		return true
 	case errors.Is(err, ErrRoomNotFound):
 		c.JSON(http.StatusNotFound, gin.H{"error": "channel not found", "code": "channel_not_found"})
+	case errors.Is(err, permission.ErrRulesPending):
+		respondRulesPending(c)
 	default:
 		c.JSON(http.StatusForbidden, gin.H{"error": permission.ErrMissingPermission.Error(), "code": "missing_permission"})
 	}

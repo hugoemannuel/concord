@@ -73,6 +73,20 @@ func (s *Snapshot) require(userID string, perms, want int64) error {
 // app antigo e precisa saber o que falta.
 func (s *Service) OnRulesRefused(fn func(serverID, userID string)) { s.onRulesRefused = fn }
 
+// refuser é quem sabe dizer o motivo da recusa (o Service).
+type refuser interface {
+	ChannelRefusal(ctx context.Context, channelID, userID string) error
+}
+
+// Refusal: a recusa a mostrar quando perms (a interface pequena de quem consome)
+// diz que userID não pode algo no canal. Sem o Service por trás, a comum.
+func Refusal(ctx context.Context, perms any, channelID, userID string) error {
+	if r, ok := perms.(refuser); ok {
+		return r.ChannelRefusal(ctx, channelID, userID)
+	}
+	return ErrMissingPermission
+}
+
 // ChannelRefusal: a recusa a mostrar para quem não pode algo no canal. Erro ao
 // ler as permissões vira a recusa comum.
 func (s *Service) ChannelRefusal(ctx context.Context, channelID, userID string) error {

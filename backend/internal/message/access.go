@@ -74,7 +74,7 @@ func (a *ServiceRoomAccess) CanWrite(ctx context.Context, room Room, userID stri
 // participantes lidos na mesma consulta (canal: nil). Usado pelo "digitando".
 func (a *ServiceRoomAccess) WriteParticipants(ctx context.Context, room Room, userID string) ([]string, error) {
 	if room.ChannelID != "" {
-		return nil, channelAccess(ctx, a.perms, room.ChannelID, userID, permission.ViewChannel|permission.SendMessages|permission.AttachFiles)
+		return nil, channelWriteAccess(ctx, a.perms, room.ChannelID, userID, permission.ViewChannel|permission.SendMessages|permission.AttachFiles)
 	}
 	conv, err := a.conversationMember(ctx, room.ConversationID, userID)
 	if err != nil {

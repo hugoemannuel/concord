@@ -58,7 +58,7 @@ func (s *Service) requireConnect(ctx context.Context, channelID, userID string) 
 	case err != nil:
 		return ErrNotMember
 	case !permission.Has(perms, permission.ViewChannel|permission.Connect):
-		return ErrNoConnect
+		return connectRefusal(ctx, s.perms, channelID, userID)
 	case s.castigoBlocksJoin(ctx, channelID, userID):
 		return ErrCastigo
 	}

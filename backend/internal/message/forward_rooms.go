@@ -31,5 +31,5 @@ func (r *ForwardRooms) CanSend(ctx context.Context, target Room, userID string, 
 	if withFiles {
 		want |= permission.AttachFiles
 	}
-	return channelAccess(ctx, r.perms, target.ChannelID, userID, want)
+	return channelWriteAccess(ctx, r.perms, target.ChannelID, userID, want)
 }
