@@ -503,19 +503,26 @@ func (s *Service) detachForTest(callID, userID string) (int, error) {
 	return n, err
 }
 
-// joinForTest entra pelo joinLocked de verdade (passe da sala trancada
-// gasto como no Join) e devolve o erro.
+// joinForTest entra pelo caminho de verdade (passe da sala trancada gasto na
+// porta) e devolve o erro.
 func (s *Service) joinForTest(callID, userID string) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	ac := s.calls[callID]
-	canEnterLockedLocked(ac, userID, time.Now())
+	ctx := context.Background()
 	s.addParticipant = func(context.Context, *CallParticipant) error { return nil }
-	_, err := s.joinLocked(context.Background(), ac, userID, RoleMember)
-	return err
+	e, err := s.newEntry(ctx, userID)
+	if err != nil {
+		return err
+	}
+	s.mu.Lock()
+	st, err := s.seatLocked(s.calls[callID], e, time.Now())
+	s.mu.Unlock()
+	if err != nil || st == nil {
+		return err
+	}
+	s.finishJoin(ctx, st)
+	return nil
 }
 
-func TestJoinLockedErrorsAndIdempotence(t *testing.T) {
+func TestJoinErrorsAndIdempotence(t *testing.T) {
 	s, _ := inviteService(&fakePublisher{})
 	if err := s.joinForTest("call-1", "ana"); err != nil {
 		t.Fatalf("quem já está dentro: %v", err)
@@ -529,6 +536,7 @@ func TestJoinLockedErrorsAndIdempotence(t *testing.T) {
 	if err := s.joinForTest("call-1", "bia"); err == nil {
 		t.Fatal("falha ao buscar o usuário deveria barrar a entrada")
 	}
+	stubLookupUser(s)
 	s.calls["call-1"].info.Status = StatusEnded
 	if err := s.joinForTest("call-1", "caio"); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("call acabada: err = %v", err)

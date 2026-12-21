@@ -59,8 +59,8 @@ const voiceRoom = "server:server-1#voz"
 func TestJoinAnnouncesToWhoSeesTheChannel(t *testing.T) {
 	s, pub := voiceListRig()
 
-	if _, err := s.joinLocked(context.Background(), s.calls["call-1"], "bia", RoleMember); err != nil {
-		t.Fatalf("joinLocked: %v", err)
+	if err := s.joinForTest("call-1", "bia"); err != nil {
+		t.Fatalf("join: %v", err)
 	}
 
 	var p struct {

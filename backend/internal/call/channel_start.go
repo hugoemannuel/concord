@@ -16,27 +16,49 @@ func (s *Service) StartChannel(ctx context.Context, initiatorID string, channelI
 	return s.startChannel(ctx, initiatorID, channelID, false)
 }
 
-// startChannel entra (ou cria) a chamada do canal. bypassLock deixa passar
-// por sala trancada (moderador movendo alguém).
-func (s *Service) startChannel(ctx context.Context, initiatorID string, channelID string, bypassLock bool) (*Call, error) {
+// startChannel entra (ou cria) a chamada do canal. moved: um moderador está
+// movendo a pessoa (passa por sala trancada).
+func (s *Service) startChannel(ctx context.Context, initiatorID string, channelID string, moved bool) (*Call, error) {
 	ch, err := s.findChannel(ctx, channelID)
 	if err != nil {
 		return nil, ErrNotFound
 	}
-
 	if err := s.requireConnect(ctx, ch.ID, initiatorID); err != nil {
 		return nil, err
 	}
+	e, err := s.newEntry(ctx, initiatorID)
+	if err != nil {
+		return nil, err
+	}
+	e.bypassLock = moved
+	return s.enterChannel(ctx, ch, e)
+}
 
+// enterChannel ocupa a vaga na chamada do canal, abrindo-a se não há nenhuma.
+// Conferir a porta e entrar acontecem no mesmo s.mu: duas pessoas chegando
+// juntas nunca abrem duas chamadas nem disputam a mesma vaga.
+func (s *Service) enterChannel(ctx context.Context, ch *channel.Channel, e entry) (*Call, error) {
 	s.mu.Lock()
-	if call, busy, err := s.alreadyInCallLocked(initiatorID, channelID); busy {
+	if call, busy, err := s.alreadyInCallLocked(e.userID, ch.ID); busy {
 		s.mu.Unlock()
 		return call, err
 	}
-	if existing := s.findActiveByScopeLocked(TypeChannel, channelID); existing != nil {
-		return s.enterExistingLocked(ctx, existing, initiatorID, bypassLock)
+	ac := s.findActiveByScopeLocked(TypeChannel, ch.ID)
+	opened := ac == nil
+	if opened {
+		ac = s.openChannelCallLocked(ch, e.userID)
 	}
-	return s.openChannelCallLocked(ctx, ch, initiatorID)
+	st, err := s.seatLocked(ac, e, time.Now())
+	s.mu.Unlock()
+	if err != nil || st == nil {
+		return ac.info, err
+	}
+
+	if opened {
+		s.saveCall(ctx, ac.info)
+	}
+	s.finishJoin(ctx, st)
+	return ac.info, nil
 }
 
 // alreadyInCallLocked: quem já está numa chamada não abre outra. Na deste
@@ -53,41 +75,29 @@ func (s *Service) alreadyInCallLocked(userID, channelID string) (call *Call, bus
 	return nil, true, ErrBusy
 }
 
-// enterExistingLocked entra na chamada que já acontece no canal (sala
-// trancada só com bypassLock ou entrada liberada). Solta o lock.
-func (s *Service) enterExistingLocked(ctx context.Context, ac *activeCall, userID string, bypassLock bool) (*Call, error) {
-	if !bypassLock && !canEnterLockedLocked(ac, userID, time.Now()) {
-		s.mu.Unlock()
-		return ac.info, ErrLocked
-	}
-	s.mu.Unlock()
-	return s.joinLocked(ctx, ac, userID, RoleMember)
-}
-
-// openChannelCallLocked abre a chamada do canal com quem chegou primeiro.
-// Solta o lock.
-func (s *Service) openChannelCallLocked(ctx context.Context, ch *channel.Channel, initiatorID string) (*Call, error) {
-	call := &Call{
-		ID:          uuid.New().String(),
-		Type:        TypeChannel,
-		ChannelID:   &ch.ID,
-		ServerID:    &ch.ServerID,
-		InitiatorID: initiatorID,
-		Status:      StatusActive,
-	}
+// openChannelCallLocked cria a chamada do canal em memória (ainda sem ninguém).
+func (s *Service) openChannelCallLocked(ch *channel.Channel, initiatorID string) *activeCall {
 	ac := &activeCall{
-		info:         call,
+		info: &Call{
+			ID:          uuid.New().String(),
+			Type:        TypeChannel,
+			ChannelID:   &ch.ID,
+			ServerID:    &ch.ServerID,
+			InitiatorID: initiatorID,
+			Status:      StatusActive,
+		},
 		participants: make(map[string]*participantState),
 	}
-	s.calls[call.ID] = ac
-	s.mu.Unlock()
+	s.calls[ac.info.ID] = ac
+	return ac
+}
 
+// saveCall grava a chamada nova (o started_at volta do banco).
+func (s *Service) saveCall(ctx context.Context, call *Call) {
+	if s.repository == nil {
+		return
+	}
 	if err := s.repository.Create(ctx, call); err != nil {
 		log.Printf("[call] persist call %s failed: %v", call.ID, err)
 	}
-
-	if _, err := s.joinLocked(ctx, ac, initiatorID, RoleMember); err != nil {
-		return nil, err
-	}
-	return call, nil
 }

@@ -205,36 +205,6 @@ func CallService(
 	return s
 }
 
-func (s *Service) Join(ctx context.Context, callID string, userID string) error {
-	s.mu.Lock()
-	ac, ok := s.calls[callID]
-	if !ok || ac.info.Status == StatusEnded {
-		s.mu.Unlock()
-		return ErrNotFound
-	}
-	isChannel := ac.info.Type == TypeChannel
-	var channelID string
-	if isChannel && ac.info.ChannelID != nil {
-		channelID = *ac.info.ChannelID
-	}
-	s.mu.Unlock()
-
-	if isChannel {
-		if err := s.requireConnect(ctx, channelID, userID); err != nil {
-			return err
-		}
-	}
-
-	s.mu.Lock()
-	if isChannel && !canEnterLockedLocked(ac, userID, time.Now()) {
-		s.mu.Unlock()
-		return ErrLocked
-	}
-	_, err := s.joinLocked(ctx, ac, userID, RoleMember)
-	s.mu.Unlock()
-	return err
-}
-
 func (s *Service) Leave(ctx context.Context, callID string, userID string) error {
 	remaining, removed, err := s.detachParticipant(callID, userID)
 	if err != nil {

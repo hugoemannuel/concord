@@ -76,55 +76,81 @@ func (s *Service) detachParticipant(callID, userID string) (remaining int, remov
 	return remaining, true, nil
 }
 
-func (s *Service) joinLocked(ctx context.Context, ac *activeCall, userID string, role string) (*Call, error) {
+// entry: quem entra numa chamada e o que ele pode pular na porta.
+type entry struct {
+	userID string
+	user   UserInfo
+	// bypassLock: passa por sala trancada (moderador movendo alguém).
+	bypassLock bool
+}
+
+// seat é a vaga ocupada por quem acabou de entrar: o que falta gravar e avisar
+// depois de soltar o lock (finishJoin).
+type seat struct {
+	call      Call
+	entry     entry
+	joinedAt  time.Time
+	activated bool
+}
+
+// newEntry busca os dados de quem vai entrar (antes do lock: vai ao banco).
+func (s *Service) newEntry(ctx context.Context, userID string) (entry, error) {
+	user, err := s.lookupUser(ctx, userID)
+	if err != nil {
+		return entry{}, err
+	}
+	return entry{userID: userID, user: user}, nil
+}
+
+// seatLocked confere a porta e ocupa a vaga em memória. Devolve nil sem erro se
+// a pessoa já estava na chamada (não há o que gravar nem avisar).
+func (s *Service) seatLocked(ac *activeCall, e entry, now time.Time) (*seat, error) {
 	if ac.info.Status == StatusEnded {
 		return nil, ErrNotFound
 	}
-	if _, ok := ac.participants[userID]; ok {
-		return ac.info, nil
+	if _, in := ac.participants[e.userID]; in {
+		return nil, nil
 	}
-	if otherID, ok := s.busy[userID]; ok && otherID != ac.info.ID {
+	if otherID, busy := s.busy[e.userID]; busy && otherID != ac.info.ID {
 		return nil, ErrBusy
 	}
-
-	userInfo, err := s.lookupUser(ctx, userID)
-	if err != nil {
+	if err := doorLocked(ac, e, now); err != nil {
 		return nil, err
 	}
 
-	now := time.Now()
-	ac.participants[userID] = &participantState{
-		userID:   userID,
-		role:     role,
-		joinedAt: now,
-	}
-	if ac.info.Status != StatusActive {
-		ac.info.Status = StatusActive
-		s.markCallActive(ac.info.ID)
-	}
-	s.busy[userID] = ac.info.ID
-	s.consumeInviteLocked(ac, userID)
-	callCopy := *ac.info
+	ac.participants[e.userID] = &participantState{userID: e.userID, role: RoleMember, joinedAt: now}
+	st := &seat{entry: e, joinedAt: now, activated: ac.info.Status != StatusActive}
+	ac.info.Status = StatusActive
+	s.busy[e.userID] = ac.info.ID
+	s.consumeInviteLocked(ac, e.userID)
+	st.call = *ac.info
+	return st, nil
+}
 
-	if err := s.addParticipant(ctx, &CallParticipant{
-		CallID: ac.info.ID,
-		UserID: userID,
-		Role:   role,
-	}); err != nil {
+// doorLocked: a sala deixa e entrar agora? (sob s.mu)
+func doorLocked(ac *activeCall, e entry, now time.Time) error {
+	if !e.bypassLock && !canEnterLockedLocked(ac, e.userID, now) {
+		return ErrLocked
+	}
+	return nil
+}
+
+// finishJoin grava a entrada e avisa a chamada e o servidor (sem s.mu: vai ao banco).
+func (s *Service) finishJoin(ctx context.Context, st *seat) {
+	callID, userID := st.call.ID, st.entry.userID
+	if st.activated {
+		s.markCallActive(callID)
+	}
+	if err := s.addParticipant(ctx, &CallParticipant{CallID: callID, UserID: userID, Role: RoleMember}); err != nil {
 		log.Printf("[call] persist participant %s failed: %v", userID, err)
 	}
 
-	s.publisher.BroadcastToCall(ac.info.ID, marshalEvent("call:joined", StateEvent{
-		CallID: ac.info.ID,
-		User:   userInfo,
-	}))
-	s.announceChannelJoined(callCopy, ParticipantInfo{
-		UserInfo: userInfo,
-		CallID:   callCopy.ID,
+	s.publisher.BroadcastToCall(callID, marshalEvent("call:joined", StateEvent{CallID: callID, User: st.entry.user}))
+	s.announceChannelJoined(st.call, ParticipantInfo{
+		UserInfo: st.entry.user,
+		CallID:   callID,
 		UserID:   userID,
-		Role:     role,
-		JoinedAt: now,
+		Role:     RoleMember,
+		JoinedAt: st.joinedAt,
 	})
-
-	return ac.info, nil
 }
