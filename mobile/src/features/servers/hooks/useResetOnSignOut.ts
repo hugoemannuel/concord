@@ -13,6 +13,7 @@ import { useNotifySettingsStore } from '../../notifications/store/notifySettings
 import { useInvitePreviewCache } from '../store/invitePreviewCacheStore'
 import { useProfileCardStore } from '../../profile/store/profileCardStore'
 import { useSearchStore } from '../../search/store/searchStore'
+import { useTopicsStore } from '../../topics/store/topicsStore'
 import { useSelectedServerStore } from '../store/selectedServerStore'
 import { useServerMembersStore } from '../store/serverMembersStore'
 import { useServerRolesStore } from '../store/serverRolesStore'
@@ -40,7 +41,8 @@ export function useResetOnSignOut(): void {
     // A prévia diz se já sou membro: é da conta.
     useInvitePreviewCache.getState().reset()
     useSearchStore.getState().clearJump()
-    useActiveRoomStore.getState().setActive(null)
+    useActiveRoomStore.getState().reset()
+    useTopicsStore.getState().reset()
     useSelectedServerStore.getState().select(null)
   }, [signedOut])
 }
