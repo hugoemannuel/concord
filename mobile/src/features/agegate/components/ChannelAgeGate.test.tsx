@@ -41,6 +41,15 @@ describe('ChannelAgeGate', () => {
     await waitFor(() => expect(screen.getByText('conversa')).toBeOnTheScreen())
   })
 
+  it('aberto sem os canais do servidor: busca antes de decidir', async () => {
+    const loadChannels = jest.fn(async () => useServersStore.setState({ channelsByServer: { s1: [channel('noite', true)] } }))
+    useServersStore.setState({ channelsByServer: {}, loadChannels })
+    jest.mocked(getAgeGate).mockResolvedValue({ status: 'none' })
+    await open('noite')
+    expect(loadChannels).toHaveBeenCalledWith('s1')
+    expect(await screen.findByRole('button', { name: 'Tenho 18 anos ou mais' })).toBeOnTheScreen()
+  })
+
   it('menor de idade: diz o motivo e só deixa voltar', async () => {
     jest.mocked(getAgeGate).mockResolvedValue({ status: 'underage' })
     await open('noite')

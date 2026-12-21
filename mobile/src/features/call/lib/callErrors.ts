@@ -15,8 +15,13 @@ const BY_CODE: Record<string, string> = {
   age_restricted: 'Este canal é para maiores de 18 anos. Abra o chat dele para confirmar sua idade.'
 }
 
+/** O texto de uma recusa com motivo conhecido (cheio, 18+), ou null: outro erro não impede de tentar. */
+export function refusalMessage(err: unknown): string | null {
+  return err instanceof ApiError ? (BY_CODE[err.code ?? ''] ?? null) : null
+}
+
 /** Texto para o aviso quando `POST /calls` (ou o token) falha. */
 export function callErrorMessage(err: unknown): string {
   if (!(err instanceof ApiError)) return GENERIC
-  return BY_CODE[err.code ?? ''] ?? BY_STATUS[err.status] ?? GENERIC
+  return refusalMessage(err) ?? BY_STATUS[err.status] ?? GENERIC
 }

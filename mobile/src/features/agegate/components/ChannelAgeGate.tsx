@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { showToast } from '../../../shared/store/toastStore'
 import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
@@ -21,6 +21,11 @@ interface ChannelAgeGateProps {
 /** Cobre o canal 18+ até a pessoa confirmar a idade (uma vez, guardada no servidor). O chat nem monta antes disso. */
 export function ChannelAgeGate({ channelId, serverId, onBack, children }: ChannelAgeGateProps) {
   const restricted = useServersStore((s) => s.channelsByServer[serverId ?? '']?.find((c) => c.id === channelId)?.age_restricted === true)
+  // Aberto por uma notificação, os canais podem não ter chegado: sem eles não dá para saber se é 18+.
+  const unknown = useServersStore((s) => Boolean(serverId) && s.channelsByServer[serverId ?? ''] === undefined)
+  useEffect(() => {
+    if (unknown && serverId) void useServersStore.getState().loadChannels(serverId)
+  }, [unknown, serverId])
   const view = useChannelGate(restricted, channelId)
   const state = useAgeGateStore((s) => s.state)
   const [busy, setBusy] = useState(false)

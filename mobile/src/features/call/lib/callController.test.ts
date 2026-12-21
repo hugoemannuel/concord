@@ -66,6 +66,7 @@ function rig(over: Partial<ControllerDeps> = {}) {
   const deps: ControllerDeps = {
     api: {
       startCall: jest.fn().mockResolvedValue({ id: 'c1', type: 'channel', status: 'active' }),
+      canJoinChannel: jest.fn().mockResolvedValue(undefined),
       getCallToken: jest.fn().mockResolvedValue({ token: 'tok' }),
       endCallRequest: jest.fn().mockResolvedValue({ message: 'ok' }),
       getCallState: jest.fn().mockResolvedValue({ call: { id: 'c1', status: 'active' }, participants: [] })
@@ -196,6 +197,16 @@ describe('joinChannel', () => {
     await controller.joinChannel({ id: 'ch1', name: 'Geral', serverId: 's1' })
     await controller.joinChannel({ id: 'ch1', name: 'Geral', serverId: 's1' })
     expect(deps.api.startCall).toHaveBeenCalledTimes(1)
+  })
+
+  it('canal cheio ou 18+: avisa e continua na chamada em que estava', async () => {
+    const { controller, deps } = rig()
+    await controller.joinChannel({ id: 'v1', name: 'Geral', serverId: 's1' })
+    jest.mocked(deps.api.canJoinChannel).mockRejectedValue(new ApiError(400, 'x', 'channel_full'))
+    await controller.joinChannel({ id: 'v2', name: 'Duo', serverId: 's1' })
+    expect(useCallSessionStore.getState().channelId).toBe('v1')
+    expect(deps.ws.send).not.toHaveBeenCalledWith('call:leave', expect.anything())
+    expect(useCallNoticeStore.getState().message).toBe('Esse canal está cheio.')
   })
 
   it('entrar em outro canal sai do anterior primeiro', async () => {

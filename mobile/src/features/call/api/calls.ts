@@ -29,6 +29,9 @@ export type StartCallInput = { type: 'channel'; channel_id: string } | { type: '
 export const startCall = (input: StartCallInput): Promise<CallInfo> =>
   request<CallInfo>('/calls', { method: 'POST', body: JSON.stringify(input) })
 
+/** Eu entraria agora neste canal? Rejeita com o mesmo erro de entrar (cheio, 18+, sem permissão). */
+export const canJoinChannel = (channelId: string): Promise<void> => request<void>(`/calls/can-join?channel_id=${encodeURIComponent(channelId)}`)
+
 export const getCallToken = (callId: string): Promise<{ token: string }> =>
   request<{ token: string }>(`/calls/${encodeURIComponent(callId)}/token`, { method: 'POST' })
 

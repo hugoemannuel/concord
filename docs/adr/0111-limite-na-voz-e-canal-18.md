@@ -42,6 +42,8 @@ canal soltava o mutex entre conferir e entrar.
 - Diminuir o limite não tira ninguém, e recarregar as chamadas no reinício não confere limite.
 - Bater na porta, aceitar um pedido e abrir um convite de sala cheia são recusados; o pedido e
   o convite continuam valendo.
+- Já em outra call, o app pergunta antes (`GET /calls/can-join`) para não sair dela por um canal
+  que recusa. É só prévia: quem decide é a entrada.
 - A recusa é `400` com `code: channel_full`, e não `409`: o Android antigo traduz 409 como
   "já está em outra chamada" e 423 abre o pedido para entrar.
 
@@ -62,12 +64,21 @@ canal soltava o mutex entre conferir e entrar.
 - Mensagem de canal 18+ só é encaminhada para outro canal 18+. Push e aviso no app dizem só
   que há mensagem. Quem não confirmou não recebe push do canal.
 - Visitante não entra em canal 18+: sem conta, não há onde guardar a declaração.
-- Convidar alguém para a call não conta a quem convida que a pessoa é menor ou não confirmou.
+- Convidar alguém para a call não conta a quem convida que a pessoa é menor ou não confirmou. A
+  lista de quem podia abrir uma mídia de visualização única inclui quem não confirmou, pelo
+  mesmo motivo. Mover alguém responde "não foi possível mover", sem dizer por quê.
+- A denúncia de mensagem de canal 18+ chega ao administrador que não confirmou sem o conteúdo.
+- Partida do Salinhas em Jogo não usa canal 18+ (quem vem de outro servidor entra como visitante).
 
 ## Consequências
 
 - O limite vale para um processo só, como todo o estado das chamadas.
 - Quem cai e volta pode deixar a sala acima do limite ("6/5").
+- A recusa de mover alguém para um canal 18+ aberto a todos ainda deixa supor que falta a
+  confirmação (não que a pessoa é menor).
+- Apagado o canal 18+, as denúncias dele perdem a marca e voltam a mostrar a evidência a qualquer
+  administrador do servidor.
+- O time que cuida da fila da Salinha vê a evidência sem confirmar a idade.
 - Quem administra um canal 18+ também precisa confirmar para ler e moderar o que está nele.
 
 ### Limite legal: isto é declaração, não verificação de idade

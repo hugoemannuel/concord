@@ -66,6 +66,13 @@ export function respondToKnock(userId: string, accept: boolean): void {
   useKnockStore.getState().removeRequest(userId)
 }
 
+/** O servidor recusou o pedido (ex.: a sala encheu): não fica esperando resposta. */
+function onError(p: { call_id?: string; message?: string }): void {
+  if (!myPending(p.call_id)) return
+  useKnockStore.getState().clearMine()
+  notice(p.message ?? KNOCK_COPY.askFailed)
+}
+
 type Payload = { call_id?: string; user?: CallUser; user_id?: string; reason?: string }
 
 const myPending = (callId: string | undefined): boolean => {
@@ -101,6 +108,7 @@ function onResolved(p: Payload): void {
 export const KNOCK_HANDLERS: Record<string, (payload: never) => void> = {
   'call:knock_accepted': onAccepted as (p: never) => void,
   'call:knock_declined': onDeclined as (p: never) => void,
+  'call:knock_error': onError as (p: never) => void,
   'call:knock': onKnock as (p: never) => void,
   'call:knock_resolved': onResolved as (p: never) => void
 }
