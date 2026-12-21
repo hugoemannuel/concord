@@ -70,7 +70,8 @@ export function TimedInviteForm({ onCreate }: { onCreate: (options: InviteLinkOp
   )
 }
 
-function TimedInvitePanel({ serverId }: { serverId: string }): React.JSX.Element {
+/** O formulário, o link que acabou de sair e os meus que ainda valem. */
+export function TimedInvitePanel({ serverId }: { serverId: string }): React.JSX.Element {
   const { links, failed, now, reload, create, revoke } = useInviteLinks(serverId, true)
   // Mostrado direto, sem depender da lista: ela filtra pelo relógio do aparelho.
   const [created, setCreated] = useState<InviteLink | null>(null)

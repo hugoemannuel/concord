@@ -21,7 +21,7 @@ vi.mock('../../friends/components/ConfirmModal', () => ({ default: () => null })
 
 import InvitesSection from './InvitesSection'
 import ServerNameLink from './ServerNameLink'
-import TimedInviteBox, { TimedInviteForm } from './TimedInviteBox'
+import TimedInviteBox, { TimedInviteForm, TimedInvitePanel } from './TimedInviteBox'
 
 const link = (patch: Partial<InviteLink> = {}): InviteLink => ({
   id: 'l1',
@@ -83,6 +83,16 @@ describe('modal de convidar', () => {
     expect(renderToStaticMarkup(<ServerNameLink serverId="s1" />)).toBe('')
     state.name = { saved: { name: 'turma', changes_left: 5 }, failed: false }
     expect(renderToStaticMarkup(<ServerNameLink serverId="s1" />)).toContain('/convite/turma')
+  })
+
+  it('meus links ativos: copiar e revogar, sem dizer de quem são', () => {
+    const html = (): string => renderToStaticMarkup(<TimedInvitePanel serverId="s1" />)
+    expect(html()).not.toContain('Seus links ativos')
+    state.links = { links: [link()], failed: false }
+    expect(html()).toContain('Seus links ativos — 1')
+    expect(html()).not.toContain('Criado por')
+    state.links = { links: null, failed: true }
+    expect(html()).toContain('Não foi possível carregar os seus links ativos.')
   })
 
   it('começa fechado e o formulário tem todas as opções', () => {

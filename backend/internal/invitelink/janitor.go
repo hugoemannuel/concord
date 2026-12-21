@@ -14,13 +14,17 @@ func (s *Service) Run(ctx context.Context) {
 	ticker := time.NewTicker(janitorEvery)
 	defer ticker.Stop()
 	for {
-		if _, err := s.repo.DeleteStale(ctx, s.now().Add(-StaleGrace)); err != nil && ctx.Err() == nil {
-			log.Printf("[convites] faxina dos vencidos: %v", err)
-		}
+		s.sweep(ctx)
 		select {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
 		}
+	}
+}
+
+func (s *Service) sweep(ctx context.Context) {
+	if _, err := s.repo.DeleteStale(ctx, s.now().Add(-StaleGrace)); err != nil && ctx.Err() == nil {
+		log.Printf("[convites] faxina dos vencidos: %v", err)
 	}
 }

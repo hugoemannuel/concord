@@ -416,9 +416,7 @@ func TestVencidoEEsgotadoDizemPorQueDB(t *testing.T) {
 	}
 	m.exec(`UPDATE server_invite_links SET expires_at = expires_at - INTERVAL '8 days', last_used_at = last_used_at - INTERVAL '8 days'`)
 	vivo := m.link(Options{})
-	if _, err := m.repo.DeleteStale(m.ctx, time.Now().Add(-StaleGrace)); err != nil {
-		t.Fatal(err)
-	}
+	m.svc.sweep(m.ctx)
 	for _, code := range []string{vencido.Code, esgotado.Code} {
 		_, err := m.repo.Resolve(m.ctx, code)
 		if server.ErrInviteExpired == err || server.ErrInviteExhausted == err || !errors.Is(err, server.ErrInvalidCode) {
@@ -427,6 +425,20 @@ func TestVencidoEEsgotadoDizemPorQueDB(t *testing.T) {
 	}
 	if used, _ := m.repo.CodeInUse(m.ctx, vivo.Code); !used {
 		t.Error("a faxina levou um convite que vale")
+	}
+}
+
+// O desligamento do servidor encerra a faxina.
+func TestFaxinaParaComOContextoDB(t *testing.T) {
+	m := novoMundo(t)
+	ctx, cancel := context.WithCancel(m.ctx)
+	cancel()
+	done := make(chan struct{})
+	go func() { m.svc.Run(ctx); close(done) }()
+	select {
+	case <-done:
+	case <-time.After(10 * time.Second):
+		t.Fatal("a faxina não parou")
 	}
 }
 
