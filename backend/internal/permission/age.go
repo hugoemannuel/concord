@@ -29,6 +29,15 @@ func (s *Snapshot) AgeBlocked(channelID, userID string) bool {
 	return !confirmed || from.After(time.Now())
 }
 
+// AgeError: ErrAgeRestricted se a pessoa vê o canal na lista e só falta confirmar
+// a idade. De canal que ela não vê, nil: a recusa comum não conta que ele existe.
+func (s *Snapshot) AgeError(channelID, userID string) error {
+	if s.AgeBlocked(channelID, userID) && s.CanList(channelID, userID) {
+		return ErrAgeRestricted
+	}
+	return nil
+}
+
 // IsAgeRestricted: o canal é 18+. O tópico (e o post de fórum) é o que o pai é.
 func (s *Snapshot) IsAgeRestricted(channelID string) bool {
 	return s.Channels[s.Room(channelID)].AgeRestricted

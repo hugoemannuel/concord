@@ -116,8 +116,8 @@ func (s *Service) ChannelPerms(ctx context.Context, channelID, userID string) (i
 	if !snap.IsMember(userID) {
 		return 0, ErrNotMember
 	}
-	if snap.AgeBlocked(channelID, userID) && snap.CanList(channelID, userID) {
-		return 0, ErrAgeRestricted
+	if err := snap.AgeError(channelID, userID); err != nil {
+		return 0, err
 	}
 	return snap.Channel(channelID, userID), nil
 }
@@ -135,6 +135,9 @@ func (s *Service) Require(ctx context.Context, serverID, userID string, want int
 func (s *Service) RequireChannel(ctx context.Context, channelID, userID string, want int64) error {
 	snap, err := s.ChannelSnapshot(ctx, channelID)
 	if err != nil {
+		return err
+	}
+	if err := snap.AgeError(channelID, userID); err != nil {
 		return err
 	}
 	return snap.require(userID, snap.Channel(channelID, userID), want)

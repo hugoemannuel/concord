@@ -174,8 +174,8 @@ func (s *Service) require(ctx context.Context, serverID, channelID, userID strin
 	if err != nil {
 		return 0, err
 	}
-	if snap.AgeBlocked(channelID, userID) && snap.CanList(channelID, userID) {
-		return 0, permission.ErrAgeRestricted
+	if err := snap.AgeError(channelID, userID); err != nil {
+		return 0, err
 	}
 	perms := snap.Granted(channelID, userID)
 	if perms&permission.ViewChannel == 0 {
