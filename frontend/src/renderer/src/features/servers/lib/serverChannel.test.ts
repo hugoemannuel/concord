@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lastServerChannel, rememberVisited, resolveServerChannel } from './serverChannel'
+import { landingPath, lastServerChannel, rememberVisited, resolveServerChannel } from './serverChannel'
 
 const ch = (
   id: string,
@@ -59,5 +59,15 @@ describe('rememberVisited', () => {
     expect(lastServerChannel('R')).toBe('t')
     rememberVisited('R', 'f', channels)
     expect(lastServerChannel('R')).toBe('f')
+  })
+})
+
+describe('landingPath', () => {
+  it('o último visitado; sem histórico, o de texto; sem nenhum, fica nas boas-vindas', () => {
+    const channels = [ch('l1', 'L', 'text'), ch('l2', 'L', 'text')]
+    expect(landingPath({ id: 'L' }, channels)).toBe('/servers/L/channels/l1')
+    rememberVisited('L', 'l2', channels)
+    expect(landingPath({ id: 'L' }, channels)).toBe('/servers/L/channels/l2')
+    expect(landingPath({ id: 'M' }, [ch('v', 'M', 'voice')])).toBeNull()
   })
 })

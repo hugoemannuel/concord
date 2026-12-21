@@ -10,10 +10,10 @@ import { useServerAccess } from '../hooks/useServerAccess'
 import { useMemberPresenceFetch } from '../hooks/useMemberPresenceFetch'
 import { chatPermissionsFor } from '../../chat/lib/chatPermissions'
 import { Perm } from '../lib/permissions'
+import type { Channel } from '../api/channels'
 import {
-  lastServerChannel,
-  rememberVisited,
-  resolveServerChannel
+  landingPath,
+  rememberVisited
 } from '../lib/serverChannel'
 import ServerViewLayout, { ServerViewSkeleton } from '../components/ServerViewLayout'
 import ProfileScope from '../../memberProfiles/components/ProfileScope'
@@ -33,6 +33,13 @@ import { useOpenTopic, useTopicPlace } from '../../topics/hooks/useTopicView'
 import { useTopicFocus } from '../../topics/hooks/useTopicFocus'
 import { useTopicRedirect } from '../../topics/hooks/useTopicRedirect'
 import { canCreateTopicIn } from '../../topics/lib/topicRules'
+
+/**
+ * O fórum fica montado por trás do post em tela cheia: ao voltar, a rolagem, a busca
+ * e o filtro estão como a pessoa deixou. O chat do canal, não: escondido, contaria como visto.
+ */
+const keepsChannel = (channel: Channel | undefined, fullTopic: boolean): boolean =>
+  !fullTopic || channel?.type === 'forum'
 
 export function ServerView(): React.JSX.Element {
   const { id, channelId } = useParams<{ id: string; channelId: string }>()
@@ -95,16 +102,8 @@ export function ServerView(): React.JSX.Element {
   // O que a pessoa pode no canal aberto; o servidor confere de novo ao gravar.
   const channelPerms = channelId ? access.channelPerms(channelId) : 0
   const chatPermissions = chatPermissionsFor(channelPerms)
-  if (!channelId) {
-    // Só canais deste servidor: `channels` ainda é o do anterior até a busca voltar.
-    const target = resolveServerChannel(
-      id ?? '',
-      currentServer,
-      channels,
-      id ? lastServerChannel(id) : null
-    )
-    if (target) return <Navigate to={`/servers/${id}/channels/${target}`} replace />
-  }
+  const landing = channelId ? null : landingPath(currentServer, channels)
+  if (landing) return <Navigate to={landing} replace />
 
   return (
     <ProfileScope serverId={currentServer.id}>
@@ -128,10 +127,8 @@ export function ServerView(): React.JSX.Element {
             <ServerSearch server={currentServer} />
           </CollapsibleSearch>
         }
-        // O fórum fica montado por trás do post: ao voltar, a rolagem, a busca e o filtro
-        // estão como a pessoa deixou. O chat do canal, não: escondido, contaria como visto.
         content={
-          (!fullTopic || activeChannel?.type === 'forum') && (
+          keepsChannel(activeChannel, fullTopic) && (
             <ServerChannelContent
               server={currentServer}
               channelId={channelId}
