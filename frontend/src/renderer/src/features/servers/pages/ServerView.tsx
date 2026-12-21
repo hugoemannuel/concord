@@ -24,13 +24,13 @@ import { useServerRightColumn } from '../hooks/useServerRightColumn'
 import ServerInviteModal from '../components/ServerInviteModal'
 import ServerChannelContent from '../components/ServerChannelContent'
 import { ServerSearch } from '../components/ChannelHeaderParts'
-import ChannelArea from '../components/ChannelArea'
 import ChannelBar from '../components/ChannelBar'
 import ServerMembersDrawer from '../components/ServerMembersDrawer'
 import CollapsibleSearch from '../../chat/components/CollapsibleSearch'
 import TopicDialogs from '../../topics/components/TopicDialogs'
-import { TopicBar } from '../../topics/components/TopicView'
+import { TopicBar, TopicPane } from '../../topics/components/TopicView'
 import { useOpenTopic, useTopicPlace } from '../../topics/hooks/useTopicView'
+import { useTopicFocus } from '../../topics/hooks/useTopicFocus'
 import { useTopicRedirect } from '../../topics/hooks/useTopicRedirect'
 import { canCreateTopicIn } from '../../topics/lib/topicRules'
 
@@ -54,6 +54,7 @@ export function ServerView(): React.JSX.Element {
   const openTopic = useOpenTopic(topicId)
   const fullTopic = place === 'full'
   const resolving = useTopicRedirect(id, channelId)
+  useTopicFocus(topicId, place)
   const { right, chatOverlay } = useServerRightColumn(
     id,
     isVoice ? channelId : undefined,
@@ -127,12 +128,10 @@ export function ServerView(): React.JSX.Element {
             <ServerSearch server={currentServer} />
           </CollapsibleSearch>
         }
+        // O fórum fica montado por trás do post: ao voltar, a rolagem, a busca e o filtro
+        // estão como a pessoa deixou. O chat do canal, não: escondido, contaria como visto.
         content={
-          <ChannelArea
-            topic={openTopic}
-            fullTopic={fullTopic}
-            keepChannel={activeChannel?.type === 'forum'}
-          >
+          (!fullTopic || activeChannel?.type === 'forum') && (
             <ServerChannelContent
               server={currentServer}
               channelId={channelId}
@@ -141,16 +140,11 @@ export function ServerView(): React.JSX.Element {
               canCreateTopic={canCreateTopicIn(activeChannel, channelPerms)}
               resolving={resolving}
             />
-          </ChannelArea>
+          )
         }
-        rightPanel={
-          <ServerRightPanel
-            right={right}
-            server={currentServer}
-            channelId={channelId}
-            topic={openTopic}
-          />
-        }
+        rightPanel={<ServerRightPanel right={right} server={currentServer} channelId={channelId} />}
+        topic={topicId && <TopicPane open={openTopic} full={fullTopic} />}
+        fullTopic={fullTopic}
       >
         {/* Tela estreita: o chat da call é uma sobreposição em tela cheia. */}
         {chatOverlay && channelId && <VoiceChatPanel channelId={channelId} />}

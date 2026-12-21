@@ -10,6 +10,7 @@ function TopicCard({ topic, onOpen }: { topic: MessageTopic; onOpen: () => void 
   return (
     <button
       type="button"
+      data-topic={topic.id}
       onClick={onOpen}
       aria-label={`Abrir tópico ${topic.name}`}
       className="focus-ring mt-1 flex min-h-11 w-full max-w-md cursor-pointer items-center gap-3 rounded-lg border border-subtle bg-surface px-3 py-2 text-left transition-colors hover:border-normal"

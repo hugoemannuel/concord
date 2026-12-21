@@ -18,6 +18,7 @@ function SidebarTopicRow({ topic, active }: { topic: Topic; active: boolean }): 
     <button
       type="button"
       title={topic.name}
+      data-topic={topic.id}
       aria-current={active ? 'page' : undefined}
       onClick={() => navigate(topicPath(topic))}
       className={`focus-ring-inset flex min-h-7 w-full cursor-pointer items-center gap-1.5 rounded-md px-2 text-left text-ds-sm transition-colors pointer-coarse:min-h-10 ${tone} ${weight} ${

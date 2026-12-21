@@ -48,7 +48,7 @@ import TopicCard from './TopicCard'
 import TopicDialogs from './TopicDialogs'
 import { TopicListBody } from './TopicList'
 import TopicsButton from './TopicsButton'
-import { TopicBar, TopicBody, TopicPanel } from './TopicView'
+import { TopicBar, TopicPane } from './TopicView'
 
 const now = new Date().toISOString()
 const topic = (extra: Partial<Topic> = {}): Topic => topicFixture({ last_activity_at: now, joined: true, ...extra })
@@ -82,6 +82,7 @@ const opened = (extra: Partial<OpenTopic> = {}): OpenTopic => ({
   forum: false,
   failed: false,
   retry: () => {},
+  channelPath: '/servers/s1/channels/c1',
   ...extra
 })
 
@@ -98,7 +99,7 @@ beforeEach(() => {
 
 describe('cabeçalho e chat do tópico', () => {
   it('ao lado do canal: nome, fixadas, opções e fechar', () => {
-    const html = render(<TopicPanel open={opened()} />)
+    const html = render(<TopicPane open={opened()} full={false} />)
     expect(html).toContain('Churrasco')
     expect(html).toContain('aria-label="Opções do tópico"')
     expect(html).toContain('aria-label="Fechar painel do tópico"')
@@ -123,22 +124,25 @@ describe('cabeçalho e chat do tópico', () => {
   it('fechado pela moderação: aviso no lugar do campo; quem modera escreve', () => {
     const locked = topic({ locked: true })
     useTopicStore.getState().receive(locked)
-    expect(render(<TopicBody open={opened({ topic: locked })} />)).toContain('foi fechado pela moderação')
+    expect(render(<TopicPane open={opened({ topic: locked })} full />)).toContain('foi fechado pela moderação')
     permissions(Perm.MANAGE_MESSAGES)
-    expect(render(<TopicBody open={opened({ topic: locked })} />)).toContain('data-aviso=""')
+    expect(render(<TopicPane open={opened({ topic: locked })} full />)).toContain('data-aviso=""')
   })
 
   it('post de fórum mostra as etiquetas e fala de post', () => {
-    const html = render(<TopicBody open={opened({ forum: true })} />)
+    const html = render(<TopicPane open={opened({ forum: true })} full />)
     expect(html).toContain('data-etiquetas')
     expect(html).toContain('data-dica="Responder ao post"')
   })
 
   it('ainda buscando e sem conseguir buscar', () => {
-    expect(render(<TopicBody open={opened({ topic: undefined })} />)).toContain('Carregando tópico…')
-    const failed = render(<TopicPanel open={opened({ topic: undefined, failed: true })} />)
+    expect(render(<TopicPane open={opened({ topic: undefined })} full />)).toContain('Carregando tópico…')
+    const failed = render(<TopicPane open={opened({ topic: undefined, failed: true })} full={false} />)
     expect(failed).toContain('Não foi possível abrir o tópico.')
     expect(failed).toContain('Tentar de novo')
+    expect(failed).toContain('aria-label="Fechar painel do tópico"')
+    const bar = render(<TopicBar open={opened({ topic: undefined, failed: true })} full />)
+    expect(bar).toContain('aria-label="Voltar ao canal"')
   })
 })
 

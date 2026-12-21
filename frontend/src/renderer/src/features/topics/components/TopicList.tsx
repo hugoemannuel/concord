@@ -6,6 +6,7 @@ import { TabBar } from '../../../shared/ui/TabBar'
 import { LockIcon, PlusIcon, TopicIcon } from '../../../shared/ui/icons'
 import { PinnedListSkeleton } from '../../../shared/ui/skeleton/layouts'
 import { useDismiss } from '../../../shared/hooks/useDismiss'
+import { focusOnEscape, insideAny } from '../../../shared/lib/dismiss'
 import { useNow } from '../../../shared/hooks/useNow'
 import { activityElapsed } from '../../activity/lib/presenceActivity'
 import type { Topic, TopicListStatus } from '../api/topics'
@@ -131,7 +132,15 @@ function TopicList({
   const navigate = useNavigate()
   const ref = useRef<HTMLDivElement>(null)
   const id = useId()
-  useDismiss((target) => Boolean(ref.current?.contains(target) || anchor?.contains(target)), onClose)
+  /** Fechou pela própria lista: o foco volta ao botão que a abriu, e não ao começo da página. */
+  const closeToAnchor = (): void => {
+    onClose()
+    anchor?.focus()
+  }
+  useDismiss(
+    (target) => insideAny([ref.current, anchor], target),
+    focusOnEscape(onClose, () => anchor?.focus())
+  )
 
   const tabId = (tab: string): string => `${id}-${tab}`
   return (
@@ -150,14 +159,15 @@ function TopicList({
             icon={PlusIcon}
             className="pointer-coarse:min-h-10"
             onClick={() => {
-              onClose()
+              // O modal devolve o foco a quem o tinha: ao botão, porque a lista já fechou.
+              closeToAnchor()
               useTopicDialogStore.getState().open({ kind: 'create', channelId })
             }}
           >
             Criar
           </Button>
         )}
-        <CloseButton onClick={onClose} />
+        <CloseButton onClick={closeToAnchor} />
       </div>
       <TabBar
         tabs={TABS}

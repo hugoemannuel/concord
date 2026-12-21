@@ -32,6 +32,7 @@ function TopicsButton({ channel }: { channel: Channel | undefined }): React.JSX.
         type="button"
         onClick={() => useTopicListStore.getState().toggle(channel.id)}
         title="Tópicos"
+        data-topics-button=""
         aria-label="Tópicos"
         aria-haspopup="dialog"
         aria-expanded={open}

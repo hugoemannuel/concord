@@ -93,7 +93,7 @@ function TopicHeader({
   return (
     <div className="relative flex h-14 min-w-0 flex-1 items-center gap-1 pl-2 pr-2 sm:gap-2">
       {full ? (
-        <IconButton icon={ArrowLeftIcon} label="Voltar ao canal" onClick={back} />
+        <IconButton icon={ArrowLeftIcon} label="Voltar ao canal" data-topic-exit="" onClick={back} />
       ) : (
         <TopicIcon className="ml-2 shrink-0 text-muted" />
       )}
@@ -106,10 +106,17 @@ function TopicHeader({
           <IconButton
             icon={full ? FullscreenExitIcon : FullscreenIcon}
             label={full ? 'Abrir ao lado do canal' : 'Abrir em tela cheia'}
+            data-topic-toggle=""
             onClick={() => navigate(topicPath(topic, !full), { replace: true })}
           />
         )}
-        {!full && <CloseButton label={`Fechar painel do ${topicNoun(forum)}`} onClick={back} />}
+        {!full && (
+          <CloseButton
+            label={`Fechar painel do ${topicNoun(forum)}`}
+            data-topic-exit=""
+            onClick={back}
+          />
+        )}
       </div>
     </div>
   )

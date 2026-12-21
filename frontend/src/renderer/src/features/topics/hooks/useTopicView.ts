@@ -40,6 +40,8 @@ export interface OpenTopic {
   forum: boolean
   failed: boolean
   retry: () => void
+  /** O endereço do canal da rota, para sair do tópico. */
+  channelPath: string
 }
 
 /**
@@ -89,5 +91,11 @@ export function useOpenTopic(topicId: string | undefined): OpenTopic {
     setFailedId(null)
     setAttempt((n) => n + 1)
   }
-  return { topic, forum, failed: !topic && failedId !== null && failedId === topicId, retry }
+  return {
+    topic,
+    forum,
+    failed: !topic && failedId !== null && failedId === topicId,
+    retry,
+    channelPath: channelPath(serverId, channelId)
+  }
 }

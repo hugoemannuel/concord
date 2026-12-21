@@ -40,8 +40,9 @@ vi.mock('../../chat/components/VoiceChatPanel', () => ({
 
 vi.mock('../../topics/components/TopicView', () => ({
   TopicBar: ({ open }: { open: { topic?: { name: string } } }) => <h1>{open.topic?.name ?? 'carregando'}</h1>,
-  TopicBody: ({ open }: { open: { topic?: { id: string } } }) => <main data-topico={open.topic?.id ?? ''} />,
-  TopicPanel: ({ open }: { open: { topic?: { id: string } } }) => <aside data-topico-ao-lado={open.topic?.id ?? ''} />
+  TopicPane: ({ open, full }: { open: { topic?: { id: string } }; full: boolean }) => (
+    <section data-topico={open.topic?.id ?? ''} data-cheio={String(full)} />
+  )
 }))
 vi.mock('../../topics/components/TopicsButton', () => ({ default: () => <button data-topicos="" /> }))
 vi.mock('../../topics/components/TopicDialogs', () => ({ default: () => null }))
@@ -199,7 +200,8 @@ describe('ServerView', () => {
       const html = render(path)
       expect(html).toContain('data-coluna-direita="topic"')
       expect(html).toContain('data-conteudo="t1"')
-      expect(html).toContain('data-topico-ao-lado="top"')
+      expect(html).toContain('data-topico="top" data-cheio="false"')
+      expect(cellOf(html, 'data-topico="top"')).toContain('row-span-2')
       expect(html).not.toContain('data-membros=""')
     })
 
@@ -209,7 +211,8 @@ describe('ServerView', () => {
     ])('%s: no lugar do canal, com o cabeçalho dele', (_, wide, to) => {
       screen(wide)
       const html = render(to)
-      expect(html).toContain('data-topico="top"')
+      expect(html).toContain('data-topico="top" data-cheio="true"')
+      expect(cellOf(html, 'data-topico="top"')).toContain('row-start-2')
       expect(html).toContain('<h1>Churrasco</h1>')
       expect(html).not.toContain('data-conteudo')
       expect(html).toContain('data-membros=""')

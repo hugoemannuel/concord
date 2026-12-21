@@ -16,6 +16,10 @@ interface ServerViewLayoutProps {
   search: React.ReactNode
   content: React.ReactNode
   rightPanel: React.ReactNode
+  /** O tópico aberto, numa célula só dele (ver abaixo). */
+  topic?: React.ReactNode
+  /** O tópico está no lugar do canal, e não na coluna da direita. */
+  fullTopic?: boolean
   /** Modais e sobreposições, fora da grade. */
   children?: React.ReactNode
 }
@@ -32,6 +36,8 @@ function ServerViewLayout({
   search,
   content,
   rightPanel,
+  topic,
+  fullTopic = false,
   children
 }: ServerViewLayoutProps): React.JSX.Element {
   const c = serverLayoutClasses(right)
@@ -47,8 +53,11 @@ function ServerViewLayout({
         </div>
         <div className={c.search}>{search}</div>
       </header>
-      <div className={c.content}>{content}</div>
-      <div className={c.right}>{rightPanel}</div>
+      <div className={fullTopic ? 'hidden' : c.content}>{content}</div>
+      {right !== 'topic' && <div className={c.right}>{rightPanel}</div>}
+      {/* Célula própria: ao lado ou em tela cheia, só a classe muda. Assim o chat do
+          tópico não desmonta, e os anexos, a resposta e a edição ficam. */}
+      {topic && <div className={fullTopic ? c.content : c.right}>{topic}</div>}
       {children}
     </div>
   )

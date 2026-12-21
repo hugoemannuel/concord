@@ -100,6 +100,7 @@ function PostCard({
   return (
     <button
       type="button"
+      data-topic={post.id}
       onClick={onOpen}
       aria-current={active ? 'true' : undefined}
       className={`focus-ring flex h-full w-full cursor-pointer gap-3 rounded-lg border bg-surface p-3 text-left transition-colors hover:border-normal ${
