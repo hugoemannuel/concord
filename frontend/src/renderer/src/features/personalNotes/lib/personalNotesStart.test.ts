@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const load = vi.hoisted(() => vi.fn().mockResolvedValue([]))
+const load = vi.hoisted(() => vi.fn(async () => []))
 vi.mock('../api/personalNotes', () => ({ listFriendNicknames: load }))
 
 import { useConnectionStore } from '../../../shared/store/connectionStore'
