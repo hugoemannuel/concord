@@ -8,6 +8,7 @@ import { useChatStore } from '../../chat/store/chatStore'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useServerStore } from '../../servers/store/serverStore'
 import { listChannels, type Channel } from '../../servers/api/channels'
+import { useNow } from '../../../shared/hooks/useNow'
 import { useTopicStore } from '../../topics/store/topicStore'
 import { filterSwitcherItems, type SwitcherItem } from '../lib/quickSwitcher'
 import { switcherItems } from '../lib/quickSwitcherItems'
@@ -31,6 +32,7 @@ function QuickSwitcherModal({
   const conversations = useChatStore((s) => s.conversations)
   const servers = useServerStore((s) => s.servers)
   const topics = useTopicStore((s) => s.byId)
+  const now = useNow()
   const [channelsByServer, setChannelsByServer] = useState<Record<string, Channel[]>>({})
   const [query, setQuery] = useState('')
   const [index, setIndex] = useState(0)
@@ -53,9 +55,9 @@ function QuickSwitcherModal({
   }, [servers])
 
   const items = useMemo(() => {
-    const all = switcherItems({ conversations, friends, servers, channelsByServer, topics, meId, now: Date.now() })
+    const all = switcherItems({ conversations, friends, servers, channelsByServer, topics, meId, now })
     return filterSwitcherItems(all, query).slice(0, MAX_RESULTS)
-  }, [conversations, friends, servers, channelsByServer, topics, meId, query])
+  }, [conversations, friends, servers, channelsByServer, topics, meId, now, query])
 
   const go = (item: SwitcherItem | undefined): void => {
     if (!item) return

@@ -58,7 +58,8 @@ export function useOpenTopic(topicId: string | undefined): OpenTopic {
   const forum = useServerStore(
     (s) => s.channels.find((c) => c.id === topic?.parent_id)?.type === 'forum'
   )
-  const [failed, setFailed] = useState(false)
+  /** O tópico que não deu para buscar (outro na rota não herda o erro). */
+  const [failedId, setFailedId] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
   // Um que veio só num evento pode estar sem `joined`: a resposta da API completa.
   const complete = topic?.joined !== undefined
@@ -66,13 +67,12 @@ export function useOpenTopic(topicId: string | undefined): OpenTopic {
   useEffect(() => {
     if (!topicId || complete) return
     let left = false
-    setFailed(false)
     useTopicStore
       .getState()
       .load(topicId)
       .catch((err: unknown) => {
         if (left) return
-        if (!isGone(err)) return setFailed(true)
+        if (!isGone(err)) return setFailedId(topicId)
         showToast.error(topicErrorText({ code: 'topic_not_found' }, ''))
         navigate(channelPath(serverId, channelId), { replace: true })
       })
@@ -88,5 +88,9 @@ export function useOpenTopic(topicId: string | undefined): OpenTopic {
     navigate(topicPath({ server_id: serverId, parent_id: parentId, id: topicId ?? '' }), { replace: true })
   }, [parentId, channelId, serverId, topicId, navigate])
 
-  return { topic, forum, failed: failed && !topic, retry: () => setAttempt((n) => n + 1) }
+  const retry = (): void => {
+    setFailedId(null)
+    setAttempt((n) => n + 1)
+  }
+  return { topic, forum, failed: !topic && failedId !== null && failedId === topicId, retry }
 }

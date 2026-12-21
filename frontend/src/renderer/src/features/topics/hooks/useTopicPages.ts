@@ -38,28 +38,28 @@ async function fetchPage(
 
 /**
  * A lista de tópicos de um canal (ativos ou arquivados), página a página. Guarda
- * só os ids: cada item vem do store, já com o que os eventos mudaram.
+ * só os ids: cada item vem do store, já com o que os eventos mudaram. Trocar de
+ * canal ou de aba pede uma lista nova (quem usa troca a `key`).
  */
 export function useTopicPages(channelId: string, status: TopicListStatus): TopicPages {
   const byId = useTopicStore((s) => s.byId)
   const [state, setState] = useState<PagesState>(LOADING)
-  const seq = useRef(0)
+  const left = useRef(false)
 
   const load = useCallback(
     async (cursor?: string): Promise<void> => {
-      const mine = ++seq.current
-      setState((s) => (cursor ? { ...s, loading: true, failed: false } : LOADING))
       const page = await fetchPage(channelId, status, cursor)
-      if (mine !== seq.current) return
+      if (left.current) return
       setState((s) => (page ? withPage(s, page) : { ...s, loading: false, failed: true }))
     },
     [channelId, status]
   )
 
   useEffect(() => {
+    left.current = false
     void load()
     return () => {
-      seq.current++
+      left.current = true
     }
   }, [load])
 
@@ -69,6 +69,9 @@ export function useTopicPages(channelId: string, status: TopicListStatus): Topic
     loading,
     failed,
     hasMore: cursor !== undefined,
-    loadMore: () => void load(cursor)
+    loadMore: () => {
+      setState((s) => ({ ...s, loading: true, failed: false }))
+      void load(cursor)
+    }
   }
 }

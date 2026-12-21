@@ -9,13 +9,9 @@ import {
 } from '../../../shared/ui/icons'
 import type { PostSort } from '../api/forum'
 import type { ForumControls } from '../hooks/useForum'
+import { SORTS } from '../lib/forumRules'
 import { useForumLayoutStore } from '../store/forumLayoutStore'
 import { TagToggle } from './TagChip'
-
-export const SORTS: { value: PostSort; label: string }[] = [
-  { value: 'activity', label: 'Atividade recente' },
-  { value: 'created', label: 'Data de criação' }
-]
 
 function LayoutToggle(): React.JSX.Element {
   const layout = useForumLayoutStore((s) => s.layout)

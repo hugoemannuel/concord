@@ -15,13 +15,13 @@ import type { ForumSettings, PostSort } from '../api/forum'
 import {
   GUIDELINES_MAX,
   MAX_TAGS,
+  SORTS,
   TAG_NAME_MAX,
   cleanTags,
   forumErrorText,
   type TagDraft
 } from '../lib/forumRules'
 import { useForumSettingsStore } from '../store/forumSettingsStore'
-import { SORTS } from './ForumToolbar'
 
 /** Uma etiqueta em edição: emoji (opcional), nome e apagar. */
 function TagRow({

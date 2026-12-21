@@ -101,6 +101,19 @@ export function TopicListBody({
   )
 }
 
+/** Uma aba da lista, com a busca dela. */
+function TopicTab({
+  channelId,
+  status,
+  onOpen
+}: {
+  channelId: string
+  status: TopicListStatus
+  onOpen: (topic: Topic) => void
+}): React.JSX.Element {
+  return <TopicListBody pages={useTopicPages(channelId, status)} status={status} onOpen={onOpen} />
+}
+
 /** A lista de tópicos do canal (ativos e arquivados), com o botão de criar. */
 function TopicList({
   channelId,
@@ -118,7 +131,6 @@ function TopicList({
   const navigate = useNavigate()
   const ref = useRef<HTMLDivElement>(null)
   const id = useId()
-  const pages = useTopicPages(channelId, status)
   useDismiss((target) => Boolean(ref.current?.contains(target) || anchor?.contains(target)), onClose)
 
   const tabId = (tab: string): string => `${id}-${tab}`
@@ -161,8 +173,9 @@ function TopicList({
         aria-labelledby={tabId(status)}
         className="min-h-0 flex-1 overflow-y-auto p-3"
       >
-        <TopicListBody
-          pages={pages}
+        <TopicTab
+          key={status}
+          channelId={channelId}
           status={status}
           onOpen={(topic) => {
             onClose()

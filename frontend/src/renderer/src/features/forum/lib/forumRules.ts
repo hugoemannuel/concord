@@ -1,10 +1,15 @@
 import { topicErrorText } from '../../topics/lib/topicRules'
-import type { ForumSettings, ForumSettingsInput, ForumTag } from '../api/forum'
+import type { ForumSettings, ForumSettingsInput, ForumTag, PostSort } from '../api/forum'
 
 export const MAX_TAGS = 20
 export const MAX_POST_TAGS = 5
 export const TAG_NAME_MAX = 20
 export const GUIDELINES_MAX = 1000
+
+export const SORTS: { value: PostSort; label: string }[] = [
+  { value: 'activity', label: 'Atividade recente' },
+  { value: 'created', label: 'Data de criação' }
+]
 
 export interface PostDraft {
   title: string
