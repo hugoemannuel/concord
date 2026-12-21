@@ -69,6 +69,8 @@ Opção 2, com o estado do tópico numa tabela ao lado.
 
 - Todo SQL novo que liste `channels` de um servidor precisa de
   `parent_id IS NULL`. Hoje são a lista de canais, a de categorias e o snapshot.
+  O que soma por canal usa o pai (`COALESCE(parent_id, id)`), como as
+  estatísticas do servidor (ADR 0120).
 - `UNIQUE (server_id, name)` virou índice único só dos canais sem pai: tópicos
   podem repetir nome.
 - **Rollback**: o binário anterior funciona com o schema novo, mas listaria os
