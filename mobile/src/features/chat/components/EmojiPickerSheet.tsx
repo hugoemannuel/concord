@@ -12,11 +12,13 @@ interface EmojiPickerSheetProps {
   serverId?: string | null
   /** Emojis de outros servidores liberados (USE_EXTERNAL_EMOJIS no canal). */
   allowExternal?: boolean
+  /** false: só os emojis comuns (onde os do servidor não são aceitos). */
+  customs?: boolean
   onSelect: (emoji: string) => void
   onClose: () => void
 }
 
-export function EmojiPickerSheet({ title, serverId, allowExternal, onSelect, onClose }: EmojiPickerSheetProps) {
+export function EmojiPickerSheet({ title, serverId, allowExternal, customs = true, onSelect, onClose }: EmojiPickerSheetProps) {
   const [search, setSearch] = useState('')
   const { bottom } = useSafeAreaInsets()
   return (
@@ -43,10 +45,14 @@ export function EmojiPickerSheet({ title, serverId, allowExternal, onSelect, onC
               onClose()
               onSelect(emoji)
             }}
-            onSelectCustom={(emoji) => {
-              onClose()
-              onSelect(reactionToken(emoji.id))
-            }}
+            onSelectCustom={
+              customs
+                ? (emoji) => {
+                    onClose()
+                    onSelect(reactionToken(emoji.id))
+                  }
+                : undefined
+            }
           />
         </View>
       </View>

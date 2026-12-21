@@ -51,4 +51,12 @@ describe('useChatPermissions', () => {
     await act(async () => emitWsEvent({ type: 'server:permissions:invalidate', payload: { server_id: 'outro' } }))
     expect(listServerRoles).toHaveBeenCalledTimes(2)
   })
+
+  it('cor ou ícone de um cargo mudou: busca os cargos de novo', async () => {
+    jest.mocked(listServerRoles).mockResolvedValue([everyone])
+    await renderHook(() => useChatPermissions('s1', 'c1'))
+    await waitFor(() => expect(listServerRoles).toHaveBeenCalledTimes(1))
+    await act(async () => emitWsEvent({ type: 'role:update', payload: { server_id: 's1' } }))
+    expect(listServerRoles).toHaveBeenCalledTimes(2)
+  })
 })
