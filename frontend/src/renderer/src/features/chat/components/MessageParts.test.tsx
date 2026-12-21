@@ -12,7 +12,9 @@ vi.mock('../../../shared/ui/Avatar', () => ({
 }))
 
 import { renderToStaticMarkup } from 'react-dom/server'
-import { MessageGutter, replyPreview } from './MessageParts'
+import { MessageGutter, MessageHeader, replyPreview } from './MessageParts'
+import { rolePaint } from '../../servers/lib/rolePaint'
+import type { Role } from '../../servers/lib/permissions'
 import type { Message, ReplyPreview } from '../api/messages'
 
 describe('replyPreview', () => {
@@ -85,5 +87,38 @@ describe('MessageGutter', () => {
       <MessageGutter compact={false} message={message} name="Ana" onOpenProfile={() => {}} />
     )
     expect(html).toContain('data-decoration="/api/profile-media/d"')
+  })
+})
+
+describe('MessageHeader: cor e ícone do cargo', () => {
+  const message: Message = { id: 'm1', author_id: 'u1', content: 'oi', created_at: '2026-01-01T00:00:00Z' }
+  const gradient = { color: 0x5865f2, color_style: 'gradient', color_secondary: 0xeb459e }
+  const icon = { id: 'r1', name: 'Artistas', icon_emoji: '\u{1F3A8}' } as Role
+  const render = (props: Partial<Parameters<typeof MessageHeader>[0]>): string =>
+    renderToStaticMarkup(
+      <MessageHeader compact={false} message={message} name="Ana" onOpenProfile={() => {}} {...props} />
+    )
+
+  it('degradê no nome, com a primeira cor de reserva', () => {
+    const html = render({ paint: rolePaint(gradient) })
+    expect(html).toContain('color:#5865f2')
+    expect(html).toMatch(/class="role-paint"[^>]*>Ana/)
+  })
+
+  it('o ícone vem ao lado do nome e o leitor de tela lê o nome do cargo', () => {
+    const html = render({ iconRole: icon })
+    expect(html).toContain('aria-label="Cargo: Artistas"')
+    expect(html).toContain('\u{1F3A8}')
+  })
+
+  it('sem cargo com cor nem ícone, o nome é o de sempre', () => {
+    const html = render({})
+    expect(html).toContain('text-strong')
+    expect(html).not.toContain('role-paint')
+    expect(html).not.toContain('Cargo:')
+  })
+
+  it('na linha agrupada não há nome nem ícone', () => {
+    expect(render({ compact: true, iconRole: icon })).toBe('')
   })
 })

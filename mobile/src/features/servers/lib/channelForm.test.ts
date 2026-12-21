@@ -1,5 +1,5 @@
 import type { Channel } from '../api/channels'
-import { canSubmitChannel, saveChannel, temporaryDefaults, toggleRole, type ChannelFormApi } from './channelForm'
+import { canSubmitChannel, rulesDefaults, saveChannel, temporaryDefaults, toggleRole, type ChannelFormApi } from './channelForm'
 
 const api = (): ChannelFormApi => ({
   create: jest.fn().mockResolvedValue(undefined),
@@ -41,6 +41,10 @@ describe('saveChannel', () => {
     )
   })
 
+  it('cria fórum', async () => {
+    expect(await saveChannel({ ...base, type: 'forum', name: 'ideias' }, api())).toBe('Fórum ideias criado!')
+  })
+
   it.each(['text', 'voice'] as const)('cria canal de %s já na categoria escolhida', async (type) => {
     const a = api()
     await saveChannel({ ...base, type, categoryId: 'categoria-jogos' }, a)
@@ -74,6 +78,39 @@ describe('saveChannel', () => {
     expect(temporaryDefaults({ disappearing_seconds: null } as Channel)).toEqual({
       disappearingSeconds: 0, allowViewOnce: true
     })
+  })
+
+  it('limite de pessoas: vai só no canal de voz, e 0 tira o limite ao editar', async () => {
+    const a = api()
+    await saveChannel({ ...base, type: 'voice', userLimit: 5 }, a)
+    await saveChannel({ ...base, type: 'text', userLimit: 5 }, a)
+    await saveChannel({ ...base, type: 'voice', userLimit: 0 }, a)
+    const [voz, texto, semLimite] = jest.mocked(a.create).mock.calls.map((c) => c[3])
+    expect(voz).toHaveProperty('userLimit', 5)
+    expect(texto).not.toHaveProperty('userLimit')
+    expect(semLimite).not.toHaveProperty('userLimit')
+
+    await saveChannel({ ...base, editing: { id: 'v1', type: 'voice' } as Channel, userLimit: 0 }, a)
+    await saveChannel({ ...base, editing: { id: 'c1', type: 'text' } as Channel, userLimit: 0 }, a)
+    const [editVoz, editTexto] = jest.mocked(a.update).mock.calls.map((c) => c[2])
+    expect(editVoz.user_limit).toBe(0)
+    expect(editTexto.user_limit).toBeUndefined()
+  })
+
+  it('18+: vai ao criar só quando marcado, e ao editar vai sempre (dá para desmarcar)', async () => {
+    const a = api()
+    await saveChannel({ ...base, ageRestricted: true }, a)
+    await saveChannel({ ...base, ageRestricted: false }, a)
+    const [marcado, comum] = jest.mocked(a.create).mock.calls.map((c) => c[3])
+    expect(marcado).toHaveProperty('ageRestricted', true)
+    expect(comum).not.toHaveProperty('ageRestricted')
+    await saveChannel({ ...base, editing: { id: 'c1', type: 'text' } as Channel, ageRestricted: false }, a)
+    expect(jest.mocked(a.update).mock.calls[0][2].age_restricted).toBe(false)
+  })
+
+  it('valores iniciais das regras: os do canal, ou sem limite', () => {
+    expect(rulesDefaults({ user_limit: 7, age_restricted: true } as Channel)).toEqual({ userLimit: 7, ageRestricted: true })
+    expect(rulesDefaults(null)).toEqual({ userLimit: 0, ageRestricted: false })
   })
 
   it('erro do servidor sobe para quem chamou', async () => {

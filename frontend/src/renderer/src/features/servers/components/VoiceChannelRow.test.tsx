@@ -161,6 +161,45 @@ describe('VoiceChannelRow', () => {
     expect(html).toContain('opacity-60')
   })
 
+  describe('limite de pessoas', () => {
+    const limited = { ...channel, user_limit: 2 }
+
+    it('mostra a lotação, até com o canal vazio', () => {
+      expect(render({ channel: limited })).toContain('>0/2</span>')
+      inCall([participant('ana')])
+      const html = render({ channel: limited })
+      expect(html).toContain('>1/2</span>')
+      expect(html).toContain('title="1 de 2 pessoas"')
+      expect(html).not.toContain('Cheio')
+    })
+
+    it('canal vazio com limite: o "•••" só aparece no hover, para não cobrir a lotação', () => {
+      const renderMenuButton = (onHover: boolean): React.ReactNode => <span data-menu={onHover ? 'hover' : 'fixo'} />
+      expect(render({ channel: limited, renderMenuButton })).toContain('data-menu="hover"')
+      expect(render({ renderMenuButton })).toContain('data-menu="fixo"')
+    })
+
+    it('cheio: escrito, apagado e com a dica (não só a cor)', () => {
+      inCall([participant('ana'), participant('bia')])
+      const html = render({ channel: limited })
+      expect(html).toContain('<span>Cheio</span>2/2')
+      expect(html).toContain('title="Esse canal está cheio"')
+      expect(html).toContain('opacity-60')
+    })
+
+    it('cheio, mas quem tem Mover membros (ou já está dentro) segue podendo clicar', () => {
+      inCall([participant('ana'), participant('eu')])
+      const mod = render({
+        channel: limited,
+        access: fakeAccess(Perm.VIEW_CHANNEL | Perm.CONNECT | Perm.MOVE_MEMBERS)
+      })
+      expect(mod).toContain('title="Conectar ao canal de voz"')
+      expect(mod).toContain('<span>Cheio</span>')
+      setCall({ status: 'active', type: 'channel', channelId: 'v1' })
+      expect(render({ channel: limited })).toContain('title="Desconectar"')
+    })
+  })
+
   it('canal privado mostra o cadeado de privado', () => {
     const html = render({
       access: fakeAccess(Perm.VIEW_CHANNEL | Perm.CONNECT, { isPrivate: true })
@@ -226,7 +265,7 @@ describe('VoiceChannelRow', () => {
       const html = render({ renderMenuButton: () => <span data-menu="" /> })
       expect(html).toContain('aria-label="Convidar para a call"')
       expect(html).toContain('right-14')
-      expect(html).toContain('pr-20 sm:pr-2.5')
+      expect(html).toContain('pr-20 sm:[@media(hover:hover)]:pr-2.5')
       // O balão do chat continua ali, ao lado.
       expect(html).toContain('aria-label="Abrir chat"')
     })
@@ -236,7 +275,7 @@ describe('VoiceChannelRow', () => {
       setCall(connected)
       const html = render()
       expect(html).toContain('right-[34px]')
-      expect(html).toContain('pr-14 sm:pr-2.5')
+      expect(html).toContain('pr-14 sm:[@media(hover:hover)]:pr-2.5')
     })
 
     it('fora do canal (ou em outro canal) não aparece', () => {

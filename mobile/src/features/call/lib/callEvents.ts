@@ -1,4 +1,6 @@
 import type { WsEvent } from '../../../shared/api/ws'
+import { friendName } from '../../personalNotes/lib/friendNames'
+import { friendNicknames } from '../../personalNotes/store/friendNicknameStore'
 import { useCallNoticeStore } from '../store/callNoticeStore'
 import { useCallSessionStore } from '../store/callSessionStore'
 import { useIncomingCallStore } from '../store/incomingCallStore'
@@ -39,7 +41,7 @@ function onAccept(p: UserPayload): void {
 
 function onDecline(p: UserPayload): void {
   if (!isMine(p.call_id)) return
-  notice(`${p.user.display_name} recusou a chamada.`)
+  notice(`${friendName(p.user, friendNicknames())} recusou a chamada.`)
   endCall()
 }
 
@@ -57,7 +59,7 @@ function onLeft(p: UserPayload, meId: string | null): void {
     playSound('userLeave')
     return
   }
-  notice(`${p.user.display_name} saiu da chamada.`)
+  notice(`${friendName(p.user, friendNicknames())} saiu da chamada.`)
   endCall()
 }
 

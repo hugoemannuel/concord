@@ -10,7 +10,9 @@ import { rightColumnFor, type RightColumn } from '../lib/serverLayout'
  */
 export function useServerRightColumn(
   serverId: string | undefined,
-  voiceChannelId: string | undefined
+  voiceChannelId: string | undefined,
+  /** O tópico está ao lado do canal. */
+  topicOpen = false
 ): { right: RightColumn; chatOverlay: boolean } {
   // Com uma busca deste servidor aberta, os resultados tomam o lugar dos membros.
   const searchOpen = useSearchStore((s) => s.scope?.kind === 'server' && s.scope.id === serverId)
@@ -19,7 +21,7 @@ export function useServerRightColumn(
   )
   const wide = useMediaQuery(VOICE_CHAT_WIDE_QUERY, true)
   return {
-    right: rightColumnFor({ searchOpen, voiceChatOpen, wide }),
+    right: rightColumnFor({ searchOpen, voiceChatOpen, wide, topicOpen }),
     chatOverlay: voiceChatOpen && !wide
   }
 }

@@ -120,6 +120,22 @@ describe('SidebarDialogs', () => {
     expect(html).toContain('>Salvar<')
   })
 
+  it('limite de pessoas: no canal de voz, com o valor de agora; no de texto não', () => {
+    useChannelSidebarStore.getState().openEdit({ ...voice, user_limit: 7 })
+    const edit = render(<SidebarDialogs server={server} />)
+    expect(edit).toContain('Limite de pessoas')
+    expect(edit).toContain('value="7"')
+    useChannelSidebarStore.getState().openEdit({ ...voice, type: 'text' })
+    expect(render(<SidebarDialogs server={server} />)).not.toContain('Limite de pessoas')
+  })
+
+  it.each(['text', 'voice', 'forum'] as const)('canal 18+ vale em %s, e o limite só em voz', (type) => {
+    useChannelSidebarStore.getState().openEdit({ ...voice, type, age_restricted: true })
+    const html = render(<SidebarDialogs server={server} />)
+    expect(html).toContain('Canal 18+')
+    expect(html.includes('Limite de pessoas')).toBe(type === 'voice')
+  })
+
   it('apagar canal, permissões e apagar servidor', () => {
     useChannelSidebarStore.setState({
       deleting: voice,
@@ -128,7 +144,8 @@ describe('SidebarDialogs', () => {
     })
     const html = render(<SidebarDialogs server={server} />)
     expect(html).toContain('data-modal="Deletar canal"')
-    expect(html).toContain('#resenha')
+    expect(html).toContain('<b class="text-strong">resenha</b>')
+    expect(html).toContain('todas as mensagens')
     expect(html).toContain('data-permissoes="resenha"')
     expect(html).toContain('data-modal="Deletar servidor"')
   })

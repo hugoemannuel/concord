@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"log"
 
 	"gin-quickstart/backend/internal/memberprofile"
 	"gin-quickstart/backend/internal/message"
@@ -127,7 +128,25 @@ func (u reportUsers) FindActivePublic(ctx context.Context, userID string) (*repo
 	if err := notFoundOrErr(err); err != nil {
 		return nil, err
 	}
-	return activeUserData(usr)
+	data, err := activeUserData(usr)
+	if err != nil {
+		return nil, err
+	}
+	data.TypingText = evidencePhrase(ctx, u.app.typingService, userID)
+	return data, nil
+}
+
+// evidencePhrase: a frase do "digitando" para a evidência. Se a leitura falhar,
+// a denúncia segue sem ela: não pode deixar de ser enviada por isso.
+func evidencePhrase(ctx context.Context, phrases interface {
+	Phrase(ctx context.Context, userID string) (string, error)
+}, userID string) string {
+	phrase, err := phrases.Phrase(ctx, userID)
+	if err != nil {
+		log.Printf("[denúncia] frase do digitando de %s: %v", userID, err)
+		return ""
+	}
+	return phrase
 }
 
 func activeUserData(usr *user.User) (*report.UserData, error) {
@@ -217,13 +236,22 @@ type reportPerms struct{ svc *permission.Service }
 
 func (p reportPerms) CanInChannel(ctx context.Context, _, channelID, userID string, want int64) (bool, error) {
 	perms, err := p.svc.ChannelPerms(ctx, channelID, userID)
-	if errors.Is(err, permission.ErrNotMember) {
+	if errors.Is(err, permission.ErrNotMember) || errors.Is(err, permission.ErrAgeRestricted) {
 		return false, nil
 	}
 	if err != nil {
 		return false, err
 	}
 	return permission.Has(perms, want), nil
+}
+
+// AgeBlocked: sem conseguir ler as permissões, esconde (falha fechada).
+func (p reportPerms) AgeBlocked(ctx context.Context, channelID, userID string) bool {
+	snap, err := p.svc.ChannelSnapshot(ctx, channelID)
+	if errors.Is(err, permission.ErrChannelNotFound) {
+		return false // canal apagado: não há mais marca para conferir
+	}
+	return err != nil || snap.AgeBlocked(channelID, userID)
 }
 
 func (p reportPerms) HasServerPerm(ctx context.Context, serverID, userID string, want int64) (bool, error) {

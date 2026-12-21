@@ -74,12 +74,13 @@ func (f *fakeStore) Update(_ context.Context, role *Role) error {
 	return nil
 }
 
-func (f *fakeStore) Delete(_ context.Context, _ string, roleID string) error {
+func (f *fakeStore) Delete(_ context.Context, _ string, roleID string) (*string, error) {
+	icon := f.snap.Roles[roleID].IconURL
 	delete(f.snap.Roles, roleID)
 	for uid, ids := range f.snap.MemberRoles {
 		f.snap.MemberRoles[uid] = without(ids, roleID)
 	}
-	return nil
+	return icon, nil
 }
 
 func (f *fakeStore) SetPositions(_ context.Context, _ string, positions map[string]int) error {

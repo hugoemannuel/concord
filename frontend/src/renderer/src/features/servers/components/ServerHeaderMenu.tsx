@@ -15,6 +15,8 @@ import ServerLevelCard from '../../serverlevel/components/ServerLevelCard'
 import ServerLevelChip from '../../serverlevel/components/ServerLevelChip'
 import EventsPanelHost from '../../events/components/EventsPanelHost'
 import { useEventAccess } from '../../events/hooks/useEventAccess'
+import { useCanReviewWelcome } from '../../boasvindas/hooks/useCanReviewWelcome'
+import { useHoverActive } from '../../../shared/hooks/useHoverActive'
 import ServerStripArt, { useServerHeaderArt } from '../../serverprofile/components/ServerStripArt'
 
 /** O menu que abre no nome do servidor (os itens vêm de `lib/serverMenu`, os mesmos do menu do ícone). */
@@ -32,10 +34,11 @@ export function ServerMenuItems({
   const members = useServerStore((s) => s.currentMembers)
   // O dono pode liberar a configuração dos eventos para um cargo sem dar nenhuma outra permissão.
   const canConfigureEvents = Boolean(useEventAccess(server?.id)?.configure)
+  const canReviewWelcome = useCanReviewWelcome(server?.id)
   const data = useMemo(() => (server ? { server, members, access } : null), [server, members, access])
   const actions = useServerMenuActions(data)
   const items = serverMenuItems(
-    serverMenuContext({ access: server ? access : null, userId, canConfigureEvents })
+    serverMenuContext({ access: server ? access : null, userId, canConfigureEvents, canReviewWelcome })
   )
   return (
     <div
@@ -86,9 +89,10 @@ function ServerHeaderMenu({
   const name = server?.name ?? 'Servidor'
   const toggle = (): void => setOpen((d) => !d)
   const art = useServerHeaderArt(server?.id)
+  const hover = useHoverActive()
   return (
-    <div className="relative isolate z-20 flex h-14 shrink-0 items-center gap-1.5 px-4 border-b border-subtle shadow-xs">
-      {art && <ServerStripArt art={art} />}
+    <div {...hover.bind} className="relative isolate z-20 flex h-14 shrink-0 items-center gap-1.5 px-4 border-b border-subtle shadow-xs">
+      {art && <ServerStripArt art={art} active={hover.active} />}
       {/* O selo de nível é um botão próprio: não pode ficar dentro do botão do menu. */}
       <button
         onClick={toggle}

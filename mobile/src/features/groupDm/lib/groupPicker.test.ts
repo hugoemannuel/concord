@@ -9,9 +9,9 @@ describe('groupPicker', () => {
     expect(filterAvailableFriends(friends, [], 'julia').map((x) => x.id)).toEqual(['1'])
   })
 
-  it('vagas: até 10 pessoas contando você', () => {
-    expect(freeSlots(0, 0)).toBe(9)
-    expect(freeSlots(4, 2)).toBe(4)
+  it('vagas: até 25 pessoas contando você', () => {
+    expect(freeSlots(0, 0)).toBe(24)
+    expect(freeSlots(4, 2)).toBe(19)
   })
 
   it('sem vaga não marca mais ninguém; desmarcar sempre pode', () => {
@@ -28,4 +28,9 @@ describe('groupPicker', () => {
     expect(groupSubmitLabel(undefined, 2)).toBe('Criar grupo')
     expect(groupSubmitLabel('g', 2)).toBe('Adicionar')
   })
+})
+
+it('busca o amigo pelo apelido que dei, sem perder o nome de verdade', () => {
+  const friends = [f('1', 'ana', 'Ana Júlia'), f('2', 'bia')]
+  for (const query of ['prima', 'julia']) expect(filterAvailableFriends(friends, [], query, { 1: 'Prima' }).map((x) => x.id)).toEqual(['1'])
 })

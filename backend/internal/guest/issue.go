@@ -36,6 +36,9 @@ func (s *Service) IssuePass(ctx context.Context, in IssueInput) (string, error) 
 	if ch.ServerID != in.ServerID {
 		return "", ErrNotFound
 	}
+	if s.ageRestricted(ctx, ch.ServerID, ch.ID) {
+		return "", ErrAgeRestricted
+	}
 	now := s.now()
 	inv := &Invite{ID: uuid.NewString(), ServerID: ch.ServerID, ChannelID: ch.ID, CreatedBy: in.IssuedBy, Permissions: issuedPerms, ExpiresAt: in.ExpiresAt, CreatedAt: now}
 	if err := s.accountCanJoin(ctx, inv, in.UserID); err != nil {

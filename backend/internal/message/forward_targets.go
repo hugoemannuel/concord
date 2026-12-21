@@ -12,6 +12,8 @@ import (
 type ForwardTargetChannel struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
+	// AgeRestricted: canal 18+ (os únicos que recebem mensagem de canal 18+).
+	AgeRestricted bool `json:"age_restricted,omitempty"`
 }
 
 type ForwardTargetServer struct {
@@ -27,6 +29,8 @@ type ForwardChannelCandidate struct {
 	Name   string
 	Type   string
 	System bool
+	// AgeRestricted: canal 18+.
+	AgeRestricted bool
 }
 
 // TargetDirectory lista os servidores da pessoa e os canais de um servidor,
@@ -74,7 +78,7 @@ func (t *ForwardTargets) sendable(ctx context.Context, channels []ForwardChannel
 			continue
 		}
 		if channelAccess(ctx, t.perms, ch.ID, userID, permission.ViewChannel|permission.SendMessages) == nil {
-			out = append(out, ForwardTargetChannel{ID: ch.ID, Name: ch.Name})
+			out = append(out, ForwardTargetChannel{ID: ch.ID, Name: ch.Name, AgeRestricted: ch.AgeRestricted})
 		}
 	}
 	return out

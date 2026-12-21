@@ -11,10 +11,11 @@ import {
   has,
   highestPosition,
   rolesOfMember,
-  type ChannelKind,
   type ChannelOverwrite,
   type Role
 } from './permissions'
+import { topicPerms } from '../../topics/lib/topicRules'
+import { gateRules } from './rulesGate'
 
 /** O mínimo que o cálculo precisa de cada coisa (os tipos da API satisfazem). */
 interface AccessMember {
@@ -33,6 +34,10 @@ export interface ServerAccessInput {
   members: AccessMember[]
   roles: Role[]
   channels: AccessChannel[]
+  /** O tópico, se o id é de um: as permissões dele são as do canal pai (ADR 0115). */
+  topicOf?: (id: string) => { parent_id: string; locked: boolean } | undefined
+  /** Ainda não aceitei as regras do servidor: só leio (ADR 0119). */
+  rulesPending?: boolean
 }
 
 /**
@@ -71,7 +76,7 @@ export interface ServerAccess {
 }
 
 export function serverAccess(input: ServerAccessInput): ServerAccess {
-  const { ownerId, meId, members, roles, channels } = input
+  const { ownerId, meId, members, roles, channels, rulesPending = false } = input
   const everyone = everyoneRole(roles)
   const isOwner = !!meId && meId === ownerId
   const memberById = new Map(members.map((m) => [m.user_id, m]))
@@ -83,20 +88,27 @@ export function serverAccess(input: ServerAccessInput): ServerAccess {
   const myRoles = rolesOf(meId)
   // Como no servidor: quem não é membro não tem permissão nenhuma.
   const isMember = !!meId && memberById.has(meId)
-  const perms = isMember ? computeBase(ownerId, meId, everyone?.permissions ?? 0, myRoles) : 0
+  const base = isMember ? computeBase(ownerId, meId, everyone?.permissions ?? 0, myRoles) : 0
+  const perms = gateRules(base, base, rulesPending)
   const highest = highestPosition(myRoles)
 
-  const channelPerms = (channelId: string): number => {
+  const ownPerms = (channelId: string): number => {
     const ch = channelById.get(channelId)
     if (!ch || !meId || !isMember) return 0
-    return computeChannel(
-      perms,
-      (ch.type ?? 'text') as ChannelKind,
+    const inChannel = computeChannel(
+      base,
+      ch.type === 'voice' ? 'voice' : 'text',
       ch.overwrites ?? [],
       everyone?.id,
       meId,
       memberById.get(meId)?.role_ids ?? []
     )
+    return gateRules(base, inChannel, rulesPending)
+  }
+
+  const channelPerms = (channelId: string): number => {
+    const topic = input.topicOf?.(channelId)
+    return topic ? topicPerms(ownPerms(topic.parent_id), topic.locked) : ownPerms(channelId)
   }
 
   const highestOf = (userId: string): number => highestPosition(rolesOf(userId))

@@ -8,10 +8,13 @@ const ICONS: Record<MessageMenuAction, keyof typeof Ionicons.glyphMap> = {
   react: 'happy-outline',
   edit: 'pencil-outline',
   reply: 'arrow-undo-outline',
+  'create-topic': 'chatbubbles-outline',
+  'open-topic': 'chatbubbles-outline',
   pin: 'pin-outline',
   unpin: 'pin',
   favorite: 'star-outline',
   unfavorite: 'star',
+  remind: 'alarm-outline',
   copy: 'copy-outline',
   delete: 'trash-outline',
   report: 'flag-outline'

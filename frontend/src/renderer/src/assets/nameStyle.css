@@ -34,6 +34,31 @@
   }
 }
 
+/* Cor do cargo em degradê (servers/lib/rolePaint.ts, ADR 0112). Cada cargo traz o
+   degradê com cores que leem em fundo escuro e em fundo claro; o tema escolhe.
+   Metade do degradê fica à mostra e ele vai e volta, então a animação emenda.
+   Parado por padrão: só anda com o mouse em cima ou com foco (lista longa sem
+   custo por linha). */
+.role-paint {
+  background-image: var(--role-dark);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+[data-theme='claro'] .role-paint,
+[data-scheme='light'] .role-paint {
+  background-image: var(--role-light);
+}
+/* Por cima de vídeo o fundo é sempre escuro. */
+.on-media .role-paint {
+  background-image: var(--role-dark);
+}
+.role-paint:hover,
+:is(button, .role-paint-host):is(:hover, :focus-visible, :focus-within) .role-paint {
+  animation: name-rainbow 8s linear infinite;
+}
+
 /* Efeitos novos. Só CSS: transform/opacity quando dá (compositor), e os de
    fundo recortado no texto (degradê, fogo, brilho) mexem só a posição do fundo,
    como o arco-íris. Nada roda JS por quadro. */
@@ -269,6 +294,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .role-paint:hover,
+  :is(button, .role-paint-host):is(:hover, :focus-visible, :focus-within) .role-paint,
   .name-rainbow,
   .name-pulse,
   .name-flow,

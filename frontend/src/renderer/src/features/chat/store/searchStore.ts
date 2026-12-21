@@ -87,6 +87,8 @@ export const useSearchStore = create<SearchState>((set, get) => ({
         tzOffset: -new Date().getTimezoneOffset(),
         conversation: scope.kind === 'conversation'
       })
+      // Sem o parâmetro o servidor deixa os tópicos de fora, para os apps que não os abrem.
+      if (scope.kind === 'server') params.set('topics', '1')
       const page = await searchMessages(scope, params)
       if (id !== seq) return
       set({ page, loading: false, error: null })

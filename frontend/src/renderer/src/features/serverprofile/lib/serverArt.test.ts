@@ -13,6 +13,16 @@ describe('artBackground', () => {
     expect(css.backgroundImage).toBe('url("/api/server-profile-images/x")')
   })
 
+  it('a animada fica no quadro parado até pedirem para mexer', () => {
+    const art = { preset: '', image: '/api/server-profile-images/x', animated: true }
+    expect(artBackground(art, '/api').backgroundImage).toBe('url("/api/server-profile-images/x/static")')
+    expect(artBackground(art, 'http://host/api', true).backgroundImage).toBe(
+      'url("http://host/api/server-profile-images/x"), url("http://host/api/server-profile-images/x/static")'
+    )
+    // Imagem que não anima não tem quadro à parte.
+    expect(artBackground({ ...art, animated: false }, '/api', true).backgroundImage).toBe('url("/api/server-profile-images/x")')
+  })
+
   it('o degradê vem da paleta; desconhecido cai no padrão', () => {
     const azul = ART_PRESETS.find((p) => p.id === 'azul')
     expect(artBackground({ preset: 'azul', image: '' }, '/api').backgroundImage).toBe(azul?.css)

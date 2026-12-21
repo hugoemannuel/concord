@@ -3,8 +3,10 @@ import {
   DEFAULT_NOTIFY_SETTINGS,
   isMutedNow,
   MUTE_DURATIONS,
+  NOTIFY_COPY,
   muteUntil,
   type NotificationLevel,
+  type NotifyTarget,
   type NotifySettings
 } from '../lib/notificationMute'
 import { saveNotifySettings } from '../lib/notifySave'
@@ -13,6 +15,7 @@ import { showToast } from '../../../shared/store/toastStore'
 import Modal from '../../../shared/ui/Modal'
 import Switch from '../../../shared/ui/Switch'
 import { useNow } from '../../../shared/hooks/useNow'
+import { useTopicStore } from '../../topics/store/topicStore'
 
 const LEVELS: { value: NotificationLevel; label: string }[] = [
   { value: 'all', label: 'Todas as mensagens' },
@@ -31,10 +34,12 @@ function muteLabel(s: NotifySettings): string {
 
 function Form({
   serverId,
-  channelId
+  channelId,
+  kind
 }: {
   serverId: string
   channelId?: string
+  kind: NotifyTarget
 }): React.JSX.Element {
   const stored = useNotifySettingsStore((s) =>
     channelId ? s.channels[channelId] : s.servers[serverId]
@@ -45,7 +50,8 @@ function Form({
 
   const current = stored ?? DEFAULT_NOTIFY_SETTINGS
   const muted = isMutedNow(current, useNow())
-  const isServer = !channelId
+  const isServer = kind === 'server'
+  const copy = NOTIFY_COPY[kind]
 
   const save = async (next: NotifySettings): Promise<void> => {
     setSaving(true)
@@ -73,7 +79,7 @@ function Form({
     <div className="flex flex-col gap-5">
       <section>
         <h3 className="mb-2 text-ds-sm font-semibold text-strong">
-          {isServer ? 'Silenciar servidor' : 'Silenciar canal'}
+          {copy.mute}
         </h3>
         {muted ? (
           <div className="flex items-center justify-between gap-3 rounded-lg bg-fg/5 p-3">
@@ -132,11 +138,7 @@ function Form({
             </button>
           ))}
         </div>
-        {!isServer && (
-          <p className="mt-1 text-ds-xs text-gray-500">
-            &quot;Todas as mensagens&quot; usa a opção do servidor.
-          </p>
-        )}
+        {copy.inherits && <p className="mt-1 text-ds-xs text-muted">{copy.inherits}</p>}
       </section>
 
       {isServer && (
@@ -169,21 +171,29 @@ function Form({
   )
 }
 
-/** Silenciar e nível de aviso de um servidor ou canal (aberto pelos menus). */
+const notifyTarget = (channelId: string | undefined, topics: Record<string, unknown>): NotifyTarget => {
+  if (!channelId) return 'server'
+  return channelId in topics ? 'topic' : 'channel'
+}
+
+/** Silenciar e nível de aviso de um servidor, canal ou tópico (aberto pelos menus). */
 export default function NotifySettingsModal(): React.JSX.Element | null {
   const target = useNotifySettingsStore((s) => s.modal)
   const close = useNotifySettingsStore((s) => s.closeModal)
+  const topics = useTopicStore((s) => s.byId)
   if (!target) return null
+  const kind = notifyTarget(target.channelId, topics)
   return (
     <Modal
       open
       onClose={close}
-      title={`Notificações — ${target.channelId ? '#' : ''}${target.name}`}
+      title={`Notificações — ${kind === 'channel' ? '#' : ''}${target.name}`}
     >
       <Form
         key={target.channelId ?? target.serverId}
         serverId={target.serverId}
         channelId={target.channelId}
+        kind={kind}
       />
     </Modal>
   )

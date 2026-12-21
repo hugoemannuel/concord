@@ -247,12 +247,12 @@ func (r PresenceRouter) HandleCallMessage(userID string, evType string, payload 
 
 // leaveMissingFromMedia tira da chamada quem não está na sala de mídia, como
 // numa queda do WS: os eventos normais de saída e, se a sala estiver
-// trancada, volta sem bater na porta.
+// trancada ou cheia, volta sem bater na porta.
 func (s *Service) leaveMissingFromMedia(ctx context.Context, callID, userID string) {
 	s.mu.Lock()
 	if ac, ok := s.calls[callID]; ok {
 		if _, in := ac.participants[userID]; in {
-			admitLocked(ac, userID, time.Now().Add(rejoinTTL))
+			letBackLocked(ac, userID, time.Now().Add(rejoinTTL))
 		}
 	}
 	s.mu.Unlock()

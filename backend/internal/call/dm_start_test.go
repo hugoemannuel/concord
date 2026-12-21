@@ -173,7 +173,7 @@ func TestCreateDM(t *testing.T) {
 		if pub.eventsOf("call:invite")[0].target != "user:bia" || pub.eventsOf("call:ring")[0].target != "user:ana" {
 			t.Fatal("convite vai para o chamado e o toque para quem ligou")
 		}
-		if len(invites) != 1 || invites[0].InitiatorName != "Nome ana" || invites[0].CalleeID != "bia" {
+		if len(invites) != 1 || invites[0].InitiatorName != "Nome ana" || invites[0].InitiatorID != "ana" || invites[0].CalleeID != "bia" {
 			t.Fatalf("convite observado = %+v", invites)
 		}
 	})

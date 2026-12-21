@@ -203,7 +203,7 @@ func respondJoinByCode(c *gin.Context, err error) {
 	switch {
 	case respondBanned(c, err, err.Error()):
 	case errors.Is(err, ErrInvalidCode):
-		c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+		c.JSON(http.StatusNotFound, invalidInviteBody(err, err.Error()))
 	default:
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to join server"})
 	}

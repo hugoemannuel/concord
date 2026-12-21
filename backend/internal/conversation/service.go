@@ -9,18 +9,6 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
-var (
-	ErrNotFound       = errors.New("conversation not found")
-	ErrNotParticipant = errors.New("you are not a participant of this conversation")
-	ErrNotGroup       = errors.New("this conversation is not a group")
-	ErrIsGroup        = errors.New("not allowed in a group conversation")
-	ErrGroupFull      = errors.New("group conversations are limited to 10 members")
-	ErrGroupEmpty     = errors.New("pick at least one friend")
-	ErrNotOwner       = errors.New("only the group owner can do this")
-	ErrOnlyFriends    = errors.New("you can only add friends to a group")
-	ErrInvalidName    = errors.New("invalid group name")
-)
-
 // Eventos para os participantes (sala user:<id>); o app recarrega a lista.
 const (
 	EventCreate = "conversation:create"

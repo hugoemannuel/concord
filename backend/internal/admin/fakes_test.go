@@ -66,6 +66,7 @@ func (f *fakeOwners) Suspend(context.Context, string) (bool, error)       { retu
 func (f *fakeOwners) Reactivate(context.Context, string) (bool, error)    { return f.did("reativar") }
 func (f *fakeOwners) GrantFounder(context.Context, string) (bool, error)  { return f.did("dar") }
 func (f *fakeOwners) RevokeFounder(context.Context, string) (bool, error) { return f.did("tirar") }
+func (f *fakeOwners) ClearPhrase(context.Context, string) (bool, error)   { return f.did("digitando") }
 func (f *fakeOwners) ResetPassword(context.Context, string) error {
 	_, err := f.did("senha")
 	return err

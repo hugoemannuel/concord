@@ -49,6 +49,11 @@ describe('conversationTitle / conversationSubtitle', () => {
     expect(conversationTitle(g, 'me')).toBe('Ana, Beto')
   })
 
+  it('grupo de 25 sem nome: os três primeiros e quantos faltam', () => {
+    const g = group('g', '', Array.from({ length: 24 }, (_, i) => person(`p${i}`, `P${i}`)), T1)
+    expect(conversationTitle(g, 'me')).toBe('P0, P1, P2 e mais 21')
+  })
+
   it('subtítulo: "N membros" só no grupo', () => {
     expect(conversationSubtitle(group('g', 'DEVS', [person('a', 'A'), person('b', 'B')], T1))).toBe('3 membros')
     expect(conversationSubtitle(dm('d', person('u1', 'P'), T1))).toBeNull()
@@ -103,17 +108,17 @@ describe('filterConversations', () => {
   ]
 
   it('sem texto: tudo', () => {
-    expect(ids(filterConversations(list, '  ', 'me'))).toEqual(['a', 'b', 'g'])
+    expect(ids(filterConversations(list, '  '))).toEqual(['a', 'b', 'g'])
   })
 
   it('ignora maiúsculas e acentos', () => {
-    expect(ids(filterConversations(list, 'jose', 'me'))).toEqual(['b'])
-    expect(ids(filterConversations(list, 'KOGOS', 'me'))).toEqual(['a'])
+    expect(ids(filterConversations(list, 'jose'))).toEqual(['b'])
+    expect(ids(filterConversations(list, 'KOGOS'))).toEqual(['a'])
   })
 
   it('grupo casa pelo nome do grupo ou pelos nomes dos membros', () => {
-    expect(ids(filterConversations(list, 'devs', 'me'))).toEqual(['g'])
-    expect(ids(filterConversations(list, 'ana', 'me'))).toEqual(['g'])
+    expect(ids(filterConversations(list, 'devs'))).toEqual(['g'])
+    expect(ids(filterConversations(list, 'ana'))).toEqual(['g'])
   })
 })
 
@@ -145,5 +150,24 @@ describe('peerIds', () => {
   it('ids dos outros usuários das DMs 1 a 1 (grupo não tem bolinha)', () => {
     const list = [dm('a', person('1', 'A'), T1), group('g', 'G', [person('3', 'Z')], T1), dm('b', person('2', 'B'), T1)]
     expect(peerIds(list)).toEqual(['1', '2'])
+  })
+})
+
+describe('com os apelidos que dei a amigos', () => {
+  const ana = { ...person('u1', 'Ana Souza'), username: 'ana01' }
+  const list = [dm('d', ana, T1), group('g', '', [ana, person('u2', 'Bia')], T2)]
+  const nicknames = { u1: 'Prima' }
+
+  it('a DM e o grupo sem nome mostram o apelido', () => {
+    expect(conversationTitle(list[0], 'me', nicknames)).toBe('Prima')
+    expect(conversationTitle(list[1], 'me', nicknames)).toBe('Prima, Bia')
+    expect(conversationTitle({ ...list[0], other_user: undefined }, 'me', nicknames)).toBe('Conversa')
+  })
+
+  it('a busca acha pelo apelido e pelo nome de verdade', () => {
+    expect(ids(filterConversations(list, 'prima', nicknames))).toEqual(['d', 'g'])
+    expect(ids(filterConversations(list, 'souza', nicknames))).toEqual(['d', 'g'])
+    expect(friendsWithoutConversation([ana], [], 'prima', nicknames)).toEqual([ana])
+    expect(friendsWithoutConversation([ana], [], 'souza', nicknames)).toEqual([ana])
   })
 })

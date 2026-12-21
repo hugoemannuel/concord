@@ -30,6 +30,11 @@ describe('openInviteAndJoin', () => {
     expect(d.invalid).toHaveBeenCalledWith('c1')
     expect(d.join).not.toHaveBeenCalled()
   })
+  it('canal cheio ou 18+: diz o motivo e o convite continua valendo', async () => {
+    const d = deps({ open: jest.fn().mockRejectedValue(new ApiError(400, 'x', 'channel_full')) })
+    await expect(openInviteAndJoin(invite, d)).rejects.toThrow('Esse canal está cheio.')
+    expect(d.invalid).not.toHaveBeenCalled()
+  })
   it('outro erro sobe', async () => {
     const d = deps({ open: jest.fn().mockRejectedValue(new ApiError(500, 'x')) })
     await expect(openInviteAndJoin(invite, d)).rejects.toBeInstanceOf(ApiError)

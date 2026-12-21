@@ -9,18 +9,6 @@ export interface MemberGroup {
   members: ServerMember[]
 }
 
-/** Cargos da pessoa (sem o @everyone), do mais alto para o mais baixo. */
-const rolesOf = (roles: Role[], roleIds: string[] | undefined): Role[] => {
-  const own = new Set(roleIds ?? [])
-  return roles.filter((r) => !r.is_default && own.has(r.id)).sort((a, b) => b.position - a.position)
-}
-
-/** Cor CSS (#rrggbb) do cargo mais alto da pessoa que tem cor; sem cargo colorido, undefined. */
-export function memberColorCss(roles: Role[], roleIds: string[] | undefined): string | undefined {
-  const color = rolesOf(roles, roleIds).find((r) => r.color != null)?.color
-  return color == null || color < 0 ? undefined : `#${color.toString(16).padStart(6, '0')}`
-}
-
 /**
  * Online separados por cargo "exibido separadamente" (do mais alto; cada pessoa só no grupo do seu cargo mais alto
  * desses, o cargo de sistema por último), os demais online em "Membros" e todos os offline no fim.

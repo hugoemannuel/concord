@@ -7,7 +7,7 @@ import { SwitchRow } from '../../../shared/ui/SwitchRow'
 import { useNow } from '../../disappearing/hooks/useNow'
 import { DEFAULT_NOTIFY_SETTINGS, isMutedNow, MUTE_DURATIONS, muteUntil, type NotificationLevel, type NotifySettings } from '../lib/notificationMute'
 import { saveNotifySettings } from '../lib/notifySave'
-import { useNotifySettingsStore } from '../store/notifySettingsStore'
+import { useNotifySettingsStore, type NotifyModalTarget } from '../store/notifySettingsStore'
 
 const LEVELS: { value: NotificationLevel; label: string }[] = [
   { value: 'all', label: 'Todas as mensagens' },
@@ -35,11 +35,29 @@ function Chip({ label, disabled, onPress }: { label: string; disabled: boolean; 
   )
 }
 
-function MuteSection({ current, isServer, saving, save }: { current: NotifySettings; isServer: boolean; saving: boolean; save: (next: NotifySettings) => void }) {
+type Scope = 'server' | 'channel' | 'topic'
+
+/** O que muda no texto conforme o alvo. "Todas as mensagens" herda do de cima: no tópico, do canal dele. */
+const COPY: Record<Scope, { mute: string; inherits: string | null }> = {
+  server: { mute: 'Silenciar servidor', inherits: null },
+  channel: { mute: 'Silenciar canal', inherits: '"Todas as mensagens" usa a opção do servidor.' },
+  topic: { mute: 'Silenciar tópico', inherits: '"Todas as mensagens" usa a opção do canal.' }
+}
+
+const scopeOf = (target: NotifyModalTarget): Scope => (target.kind === 'topic' ? 'topic' : target.channelId ? 'channel' : 'server')
+
+interface SectionProps {
+  current: NotifySettings
+  scope: Scope
+  saving: boolean
+  save: (next: NotifySettings) => void
+}
+
+function MuteSection({ current, scope, saving, save }: SectionProps) {
   const muted = isMutedNow(current, useNow(30_000))
   return (
     <View style={styles.section}>
-      <Text style={styles.heading}>{isServer ? 'Silenciar servidor' : 'Silenciar canal'}</Text>
+      <Text style={styles.heading}>{COPY[scope].mute}</Text>
       {muted ? (
         <View style={styles.mutedBox}>
           <Text style={styles.mutedText}>{muteLabel(current)}</Text>
@@ -57,7 +75,8 @@ function MuteSection({ current, isServer, saving, save }: { current: NotifySetti
   )
 }
 
-function LevelSection({ current, isServer, saving, save }: { current: NotifySettings; isServer: boolean; saving: boolean; save: (next: NotifySettings) => void }) {
+function LevelSection({ current, scope, saving, save }: SectionProps) {
+  const { inherits } = COPY[scope]
   return (
     <View style={styles.section}>
       <Text style={styles.heading}>Avisos</Text>
@@ -72,28 +91,29 @@ function LevelSection({ current, isServer, saving, save }: { current: NotifySett
           )
         })}
       </View>
-      {isServer ? null : <Text style={styles.hint}>&quot;Todas as mensagens&quot; usa a opção do servidor.</Text>}
+      {inherits ? <Text style={styles.hint}>{inherits}</Text> : null}
     </View>
   )
 }
 
-function Form({ serverId, channelId }: { serverId: string; channelId?: string }) {
+function Form({ target }: { target: NotifyModalTarget }) {
+  const { serverId, channelId } = target
   const stored = useNotifySettingsStore((s) => (channelId ? s.channels[channelId] : s.servers[serverId]))
   const saveServer = useNotifySettingsStore((s) => s.saveServer)
   const saveChannel = useNotifySettingsStore((s) => s.saveChannel)
   const [saving, setSaving] = useState(false)
   const current = stored ?? DEFAULT_NOTIFY_SETTINGS
-  const isServer = !channelId
+  const scope = scopeOf(target)
   const save = (next: NotifySettings): void => {
     setSaving(true)
     void saveNotifySettings({ saveServer, saveChannel, error: (text) => showToast(text, 'error') }, serverId, channelId, next).finally(() => setSaving(false))
   }
-  const props = { current, isServer, saving, save }
+  const props = { current, scope, saving, save }
   return (
     <ScrollView style={styles.scroll} contentContainerStyle={styles.form}>
       <MuteSection {...props} />
       <LevelSection {...props} />
-      {isServer ? (
+      {scope === 'server' ? (
         <>
           <SwitchRow title="Ignorar @all e @here" description="Menções em massa não avisam nem viram selo." value={current.suppress_everyone} onChange={(v) => save({ ...current, suppress_everyone: v })} />
           <SwitchRow title="Ignorar menções de cargo" value={Boolean(current.suppress_roles)} onChange={(v) => save({ ...current, suppress_roles: v })} />
@@ -109,8 +129,8 @@ export function NotifySettingsSheet() {
   const close = useNotifySettingsStore((s) => s.closeModal)
   if (!target) return null
   return (
-    <ModalSheet title={`Notificações — ${target.channelId ? '#' : ''}${target.name}`} onClose={close}>
-      <Form key={target.channelId ?? target.serverId} serverId={target.serverId} channelId={target.channelId} />
+    <ModalSheet title={`Notificações — ${target.channelId && !target.kind ? '#' : ''}${target.name}`} onClose={close}>
+      <Form key={target.channelId ?? target.serverId} target={target} />
     </ModalSheet>
   )
 }

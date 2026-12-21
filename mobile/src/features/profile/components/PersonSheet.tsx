@@ -4,6 +4,8 @@ import { spacing } from '../../../shared/theme/tokens'
 import { MenuItem, MenuList } from '../../../shared/ui/MenuItem'
 import { ModalSheet } from '../../../shared/ui/ModalSheet'
 import { useFriendsStore } from '../../friends/store/friendsStore'
+import { friendName } from '../../personalNotes/lib/friendNames'
+import { friendNicknames } from '../../personalNotes/store/friendNicknameStore'
 import { ReportSheet } from '../../reports/components/ReportSheet'
 import type { FriendRelation } from '../lib/relationship'
 import type { ProfileData } from '../lib/profileTypes'
@@ -41,7 +43,8 @@ export function PersonSheet({ profile, serverId, relation, onCall, onClose }: Pe
     )
   }
   if (panel.kind !== 'menu') return <FriendConfirmSheet kind={panel.kind} profile={profile} onClose={onClose} />
-  const name = profile.display_name
+  // Num servidor o menu traz a moderação de lá: vale o nome de sempre.
+  const name = serverId ? profile.display_name : friendName(profile, friendNicknames())
   const blocked = relation === 'blocked'
   const closeThen = (action: () => void) => () => {
     onClose()

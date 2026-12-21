@@ -1,4 +1,6 @@
 import { ApiError } from '../../../shared/api/client'
+import { isAgeRestrictedError } from '../../agegate/lib/ageGate'
+import { FULL_CHANNEL } from '../../servers/lib/voiceChannelRow'
 import { INVITE_COPY } from './callInviteCopy'
 
 /** O que "Abrir" usa (injetado: o teste não sobe a call nem o roteador). */
@@ -39,6 +41,12 @@ export async function openInviteAndJoin(
       deps.invalid(invite.call_id)
       return
     }
+    if (isAgeRestrictedError(err) && invite.server_id) {
+      // A tela do canal mostra o aviso de idade; o convite continua valendo.
+      deps.navigate(`/servers/${invite.server_id}/channels/${invite.channel_id}`)
+      return
+    }
+    if (err instanceof ApiError && err.code === 'channel_full') throw new InviteOpenError(`${FULL_CHANNEL}.`)
     throw err
   }
   await deps.join(invite.channel_id)

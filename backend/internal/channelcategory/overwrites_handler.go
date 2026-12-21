@@ -70,11 +70,11 @@ func (h *Handler) syncChannel(c *gin.Context) {
 	}
 	channel := c.Param("channelId")
 	info, known := snap.Channels[channel]
-	if !known || !snap.CanView(channel, user) {
+	if !known || !snap.CanList(channel, user) {
 		c.AbortWithStatus(http.StatusNotFound)
 		return
 	}
-	if !permission.CanGrant(snap.Channel(channel, user), changedBits(info.Overwrites, snap.Categories[info.CategoryID].Overwrites)) {
+	if !permission.CanGrant(snap.Listed(channel, user), changedBits(info.Overwrites, snap.Categories[info.CategoryID].Overwrites)) {
 		respondError(c, ErrCannotGrant)
 		return
 	}

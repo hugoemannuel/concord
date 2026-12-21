@@ -76,4 +76,27 @@ describe('RolesSection', () => {
     expect(html).not.toMatch(/[\s"]opacity-0[\s"]/)
     expect(html).toContain('[@media(hover:hover)]:opacity-0')
   })
+
+  it('cor lisa mostra as cores prontas; degradê, as duas cores e a prévia pintada', () => {
+    expect(render()).toContain('aria-label="Cor #1abc9c"')
+    state.roles = [role({ id: 'r1', name: 'Arte', color: 1, color_style: 'gradient', color_secondary: 2 })]
+    const html = renderToStaticMarkup(<RolesSection />)
+    expect(html).toContain('aria-label="Primeira cor"')
+    expect(html).toContain('aria-label="Segunda cor"')
+    expect(html).not.toContain('aria-label="Cor #1abc9c"')
+    expect(html).toMatch(/class="role-paint"[^>]*>Arte/)
+  })
+
+  it('holográfica não tem cor para escolher', () => {
+    state.roles = [role({ id: 'r1', name: 'Arte', color: 1, color_style: 'holographic' })]
+    const html = renderToStaticMarkup(<RolesSection />)
+    expect(html).not.toContain('type="color"')
+    expect(html).toContain('role-paint')
+  })
+
+  it('só dá para tirar o ícone de quem tem', () => {
+    expect(render()).not.toContain('Tirar ícone')
+    state.roles = [role({ id: 'r1', name: 'Arte', icon_emoji: '\u{1F3A8}' })]
+    expect(renderToStaticMarkup(<RolesSection />)).toContain('Tirar ícone')
+  })
 })

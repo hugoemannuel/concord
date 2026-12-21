@@ -124,4 +124,19 @@ describe('ServerMemberList', () => {
     expect(html).toContain('data-atividade="@dono"')
     expect(html).not.toContain('>@dono</p>')
   })
+
+  it('cargo com ícone: o ícone do mais alto que tem, ao lado do nome', () => {
+    useServerStore.setState({
+      roles: [
+        { id: 'mod', name: 'Moderador', position: 2, permissions: 0, hoist: true, color: 0xff0000 },
+        { id: 'arte', name: 'Artistas', position: 1, permissions: 0, color: null, icon_emoji: '\u{1F3A8}' }
+      ] as never,
+      currentMembers: [
+        { user_id: 'ana', username: 'ana', display_name: 'Ana', role_ids: ['mod', 'arte'] }
+      ] as never
+    })
+    const html = render()
+    expect(html).toContain('aria-label="Cargo: Artistas"')
+    expect(html).toContain('color:#ff0000')
+  })
 })

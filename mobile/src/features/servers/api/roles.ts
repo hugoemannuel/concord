@@ -1,5 +1,6 @@
 import { request } from '../../../shared/api/client'
 import type { Role } from '../lib/permissions'
+import type { RoleColorStyle } from '../lib/roleLook'
 
 /** Os cargos do servidor com as permissões (para calcular o que a pessoa pode em cada canal). */
 export function listServerRoles(serverId: string): Promise<Role[]> {
@@ -14,6 +15,10 @@ export interface RoleInput {
   color?: number
   /** Tira a cor do cargo. */
   clear_color?: boolean
+  /** Sem ele, `color` deixa o cargo com a cor lisa. */
+  color_style?: RoleColorStyle
+  /** A segunda cor do degradê. */
+  color_secondary?: number
   hoist?: boolean
   /** Qualquer pessoa pode mencionar o cargo no chat. */
   mentionable?: boolean
@@ -32,6 +37,15 @@ export function updateRole(serverId: string, roleId: string, input: RoleInput): 
     method: 'PATCH',
     body: JSON.stringify(input)
   })
+}
+
+/** O emoji ao lado do nome de quem tem o cargo (a imagem só se envia no desktop). */
+export function setRoleEmoji(serverId: string, roleId: string, emoji: string): Promise<Role> {
+  return request<Role>(`/servers/${serverId}/roles/${roleId}/icon`, { method: 'PUT', body: JSON.stringify({ emoji }) })
+}
+
+export function removeRoleIcon(serverId: string, roleId: string): Promise<Role> {
+  return request<Role>(`/servers/${serverId}/roles/${roleId}/icon`, { method: 'DELETE' })
 }
 
 export function deleteRole(serverId: string, roleId: string): Promise<void> {

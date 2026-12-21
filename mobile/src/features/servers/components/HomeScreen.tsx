@@ -7,9 +7,12 @@ import { CallBar } from '../../call/components/CallBar'
 import { CallNotice } from '../../call/components/CallNotice'
 import { KnockBanner } from '../../call/components/KnockBanner'
 import { useVoiceRoster } from '../../call/hooks/useVoiceRoster'
+import { useWelcomeLoad } from '../../boasvindas/hooks/useWelcomeLoad'
+import { afterRules } from '../../boasvindas/lib/afterRules'
 import { DirectMessages, type OpenConversationArgs } from '../../chat/components/DirectMessages'
 import { railDmsOf, totalUnread } from '../../chat/lib/unreadCounts'
 import { useConversationsStore } from '../../chat/store/conversationsStore'
+import { useFriendNicknameStore } from '../../personalNotes/store/friendNicknameStore'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useUnreadStore } from '../../chat/store/unreadStore'
 import { UserPanel } from '../../profile/components/UserPanel'
@@ -53,6 +56,7 @@ export function HomeScreen({ onOpenChannel, onOpenConversation, onOpenFriends, o
   const serverId = useSelectedServerStore((s) => s.serverId)
   const select = useSelectedServerStore((s) => s.select)
   const conversations = useConversationsStore((s) => s.conversations)
+  const nicknames = useFriendNicknameStore((s) => s.nicknames)
   const dmUnread = totalUnread(conversations)
   const myId = useAuthStore((s) => s.user?.id)
   const unreadServers = useUnreadStore((s) => s.byServer)
@@ -75,6 +79,7 @@ export function HomeScreen({ onOpenChannel, onOpenConversation, onOpenFriends, o
   }, [serverId, needsChannels, loadChannels])
 
   const server = servers.find((s) => s.id === serverId)
+  useWelcomeLoad(server?.id)
   const voiceMembers = useVoiceRoster(serverId)
   const canManageChannels = useServerSettingsAccess(server ? server.id : null).can(Perm.MANAGE_CHANNELS)
   const openEditor = useChannelEditorStore((s) => s.open)
@@ -89,7 +94,7 @@ export function HomeScreen({ onOpenChannel, onOpenConversation, onOpenFriends, o
           dmUnread={dmUnread}
           unreadServers={unreadServers}
           onOpenHub={onOpenHub}
-          unreadDms={railDmsOf(conversations, myId)}
+          unreadDms={railDmsOf(conversations, myId, nicknames)}
           onOpenDm={(dm) => onOpenConversation({ id: dm.id, title: dm.title, type: dm.type })}
           onAddServer={() => setDialog('create')}
         />
@@ -112,7 +117,7 @@ export function HomeScreen({ onOpenChannel, onOpenConversation, onOpenFriends, o
               unreadChannels={unreadChannels}
               voiceMembers={voiceMembers}
               onOpenChannel={onOpenChannel}
-              onJoinVoice={onJoinVoice}
+              onJoinVoice={(channel) => afterRules(server.id, () => onJoinVoice(channel))}
               onRetry={() => void loadChannels(server.id)}
             />
           ) : (

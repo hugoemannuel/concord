@@ -1,6 +1,7 @@
 import ContextSubmenu from '../../../shared/ui/ContextSubmenu'
 import { CheckIcon, VolumeIcon } from '../../../shared/ui/icons'
-import { roleColorCss, type Role } from '../../servers/lib/permissions'
+import type { Role } from '../../servers/lib/permissions'
+import { rolePaint } from '../../servers/lib/rolePaint'
 
 /** Itens dos submenus: mais altos no toque, para o dedo acertar (40 px). */
 const submenuItem = (itemClass: string): string =>
@@ -39,7 +40,7 @@ export function RoleSubmenuItems({
             <span
               aria-hidden
               className="h-2.5 w-2.5 shrink-0 rounded-full"
-              style={{ background: roleColorCss(role.color) ?? '#99aab5' }}
+              style={{ background: rolePaint(role)?.swatch ?? '#99aab5' }}
             />
             <span className="min-w-0 flex-1 truncate">{role.name}</span>
             <span

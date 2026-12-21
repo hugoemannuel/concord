@@ -20,7 +20,16 @@ describe('useRoomTyping', () => {
     await emit(typing('channel:c1', 'b', 'Bia'))
     await emit(typing('channel:c1', 'eu', 'Eu'))
     await emit(typing('channel:c2', 'c', 'Caio'))
-    expect(result.current).toEqual(['Aninha', 'Bia'])
+    expect(result.current.names).toEqual(['Aninha', 'Bia'])
+  })
+
+  it('traz o estilo de quem digita sozinho; com mais gente vale o comum', async () => {
+    const { result } = await renderHook(() => useRoomTyping('channel:c1', 'eu'))
+    const ana = typing('channel:c1', 'a', 'Ana')
+    await emit({ ...ana, payload: { ...(ana.payload as object), style: { animation: 'cafe', phrase: 'já vai' } } })
+    expect(result.current.style).toEqual({ animation: 'cafe', phrase: 'já vai' })
+    await emit(typing('channel:c1', 'b', 'Bia'))
+    expect(result.current.style).toBeUndefined()
   })
 
   it('para ao receber typing:stop, a mensagem da pessoa ou depois de 5 s sem aviso', async () => {
@@ -28,11 +37,11 @@ describe('useRoomTyping', () => {
     await emit(typing('conversation:d1', 'a', 'Ana'))
     await emit(typing('conversation:d1', 'b', 'Bia'))
     await emit({ type: 'typing:stop', payload: { room: 'conversation:d1', user_id: 'a' } })
-    expect(result.current).toEqual(['Bia'])
+    expect(result.current.names).toEqual(['Bia'])
     await emit({ type: 'message:create', payload: { message: { conversation_id: 'd1', author_id: 'b' } } })
-    expect(result.current).toEqual([])
+    expect(result.current.names).toEqual([])
     await emit(typing('conversation:d1', 'c', 'Caio'))
     await act(async () => jest.advanceTimersByTime(TYPING_TTL_MS + 10))
-    expect(result.current).toEqual([])
+    expect(result.current.names).toEqual([])
   })
 })

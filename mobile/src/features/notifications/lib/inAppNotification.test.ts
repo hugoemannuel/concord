@@ -1,3 +1,4 @@
+import { topicFixture } from '../../topics/lib/topicFixture'
 import type { Message } from '../../chat/api/messages'
 import { inAppNotificationFor } from './inAppNotification'
 
@@ -33,6 +34,19 @@ describe('inAppNotificationFor (aviso com o app aberto, como o Discord)', () => 
     expect(inAppNotificationFor({ message: msg({ ...channel, content: '@all reunião', mention_everyone: 'all' }) }, me, null)).not.toBeNull()
     expect(inAppNotificationFor({ message: msg({ ...channel, content: 'mande para x@mugis.com' }) }, me, null)).toBeNull()
     expect(inAppNotificationFor({ message: msg({ ...channel, content: '@mugis' }) }, me, { kind: 'channel', id: 'ch1' })).toBeNull()
+  })
+
+  it('canal 18+: avisa sem o texto', () => {
+    const n = inAppNotificationFor({ message: msg({ channel_id: 'ch1', content: '@all segredo', mention_everyone: 'all' }), age_restricted: true }, me, null)
+    expect(n?.body).toBe('Nova mensagem em um canal 18+')
+  })
+
+  it('tópico de canal 18+: nem o título do tópico aparece', () => {
+    const topic = topicFixture({ joined: true, name: 'título secreto' })
+    const n = inAppNotificationFor({ message: msg({ channel_id: topic.id, content: 'segredo' }), server_id: 's1', age_restricted: true }, me, null, [], topic)
+    expect(JSON.stringify(n)).not.toMatch(/secreto|segredo/)
+    expect(n?.title).toContain('em um canal 18+')
+    expect(n?.data.parent_id).toBe(topic.parent_id)
   })
 
   it('@all e @everyone só avisam quando o servidor liberou (mention_everyone), não pelo texto', () => {
@@ -80,5 +94,37 @@ describe('inAppNotificationFor (aviso com o app aberto, como o Discord)', () => 
 
   it('mensagem do sistema (Maestro) não avisa', () => {
     expect(inAppNotificationFor({ message: msg({ conversation_id: 'c1', system_kind: 'music' }) }, me, null)).toBeNull()
+  })
+
+  describe('mensagem de tópico', () => {
+    const topic = topicFixture({ joined: true, name: 'Raid' })
+    const inTopic = msg({ channel_id: 't1' })
+
+    it('quem participa é avisado sem menção; o toque abre o tópico e sabe o canal pai', () => {
+      expect(inAppNotificationFor({ message: inTopic, server_id: 's1' }, me, null, [], topic)).toEqual({
+        title: 'Ana em Raid',
+        body: 'oi',
+        data: { type: 'mention', channel_id: 't1', parent_id: 'c1', server_id: 's1', name: 'Raid', in_app: true }
+      })
+    })
+
+    it('fica no servidor: não usa o apelido que dei a um amigo', () => {
+      expect(inAppNotificationFor({ message: inTopic, server_id: 's1' }, me, null, [], topic, { u1: 'Prima' })?.title).toBe('Ana em Raid')
+    })
+
+    it('com o tópico aberto, ou depois de sair dele, não avisa', () => {
+      expect(inAppNotificationFor({ message: inTopic }, me, { kind: 'channel', id: 't1' }, [], topic)).toBeNull()
+      expect(inAppNotificationFor({ message: inTopic }, me, null, [], { ...topic, joined: false })).toBeNull()
+    })
+  })
+})
+
+describe('aviso com o apelido que dei', () => {
+  const nicknames = { u1: 'Prima' }
+  it('na DM vale o apelido; na menção de canal, o nome de sempre', () => {
+    const dm = inAppNotificationFor({ message: msg({ conversation_id: 'c1' }) }, me, null, [], undefined, nicknames)
+    expect(dm).toMatchObject({ title: 'Prima', data: { name: 'Prima' } })
+    const mention = inAppNotificationFor({ message: msg({ channel_id: 'ch1', content: '@mugis' }), server_id: 's1' }, me, null, [], undefined, nicknames)
+    expect(mention?.title).toBe('Ana')
   })
 })

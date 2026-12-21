@@ -169,12 +169,12 @@ func TestInvitePreviewIsRateLimitedPerIP(t *testing.T) {
 }
 
 func TestValidInviteCode(t *testing.T) {
-	for _, code := range []string{"ABCD2345", "K7P2QX9M", "ABCD", "ABCDEFGHJK234567"} {
+	for _, code := range []string{"ABCD2345", "K7P2QX9M", "ABC", "ABCDEFGHJK234567", strings.Repeat("A", 25)} {
 		if !validInviteCode(code) {
 			t.Errorf("validInviteCode(%q) = false, want true", code)
 		}
 	}
-	for _, code := range []string{"", "ABC", "ABCDEFGHJK2345678", "ABCD 2345", "ABCD/2345", "abcd2345", "ÁBCD2345", "ABCD%00"} {
+	for _, code := range []string{"", "AB", strings.Repeat("A", 26), "ABCD-2345", "ABCD 2345", "ABCD/2345", "abcd2345", "ÁBCD2345", "ABCD%00"} {
 		if validInviteCode(code) {
 			t.Errorf("validInviteCode(%q) = true, want false", code)
 		}
@@ -219,7 +219,7 @@ func TestCountOnlineIgnoresBots(t *testing.T) {
 func TestServiceInvitePreviewRejectsMalformedCodeWithoutDB(t *testing.T) {
 	// Sem repositório: um código malformado não pode chegar ao banco.
 	s := &Service{}
-	for _, code := range []string{"", "x", "ABCD/../2345", "ABCDEFGHJK2345678"} {
+	for _, code := range []string{"", "x", "ABCD/../2345", strings.Repeat("A", 26)} {
 		if _, err := s.InvitePreview(context.Background(), code); !errors.Is(err, ErrInvalidCode) {
 			t.Errorf("InvitePreview(%q) err = %v, want ErrInvalidCode", code, err)
 		}
@@ -348,7 +348,7 @@ func TestPreviewCacheExpiresAndForgetsServer(t *testing.T) {
 	cache.now = func() time.Time { return now }
 
 	a := &InvitePreview{ServerID: "s1", Name: "A"}
-	cache.put("AAAA2222", a)
+	cache.put("AAAA2222", a, nil)
 	if got := cache.get("AAAA2222"); got != a {
 		t.Fatalf("get = %v, want o guardado", got)
 	}
@@ -365,8 +365,8 @@ func TestPreviewCacheExpiresAndForgetsServer(t *testing.T) {
 		t.Fatal("não expirou")
 	}
 
-	cache.put("AAAA2222", a)
-	cache.put("BBBB3333", &InvitePreview{ServerID: "s2"})
+	cache.put("AAAA2222", a, nil)
+	cache.put("BBBB3333", &InvitePreview{ServerID: "s2"}, nil)
 	cache.forgetServer("s1")
 	if cache.get("AAAA2222") != nil || cache.get("BBBB3333") == nil {
 		t.Fatal("forgetServer tem que tirar só o servidor dado")
@@ -374,10 +374,43 @@ func TestPreviewCacheExpiresAndForgetsServer(t *testing.T) {
 
 	// Cheio: não cresce além do teto.
 	for _, code := range []string{"CCCC4444", "DDDD5555", "EEEE6666", "FFFF7777"} {
-		cache.put(code, &InvitePreview{ServerID: code})
+		cache.put(code, &InvitePreview{ServerID: code}, nil)
 	}
 	if n := cache.len(); n > 3 {
 		t.Fatalf("cache com %d entradas, teto 3", n)
+	}
+}
+
+// O convite que vence antes do prazo da prévia não aparece depois de vencido.
+func TestPreviewCacheNaoPassaDoVencimento(t *testing.T) {
+	now := time.Date(2026, 12, 21, 12, 0, 0, 0, time.UTC)
+	cache := newPreviewCache(45*time.Second, 3)
+	cache.now = func() time.Time { return now }
+	soon, later := now.Add(10*time.Second), now.Add(time.Hour)
+	cache.put("AAAA2222", &InvitePreview{}, &soon)
+	cache.put("BBBB3333", &InvitePreview{}, &later)
+	now = soon
+	if cache.get("AAAA2222") != nil {
+		t.Error("a prévia passou do vencimento do convite")
+	}
+	now = now.Add(35 * time.Second)
+	if cache.get("BBBB3333") != nil {
+		t.Error("o vencimento longe não estica o prazo da prévia")
+	}
+}
+
+// Vencido e esgotado são 404, como o inválido (o app antigo mostra "inválido ou
+// expirou"), com um código que o app novo traduz.
+func TestInvitePreviewDizPorQueNaoVale(t *testing.T) {
+	for want, err := range map[string]error{`"code":"invite_expired"`: ErrInviteExpired, `"code":"invite_exhausted"`: ErrInviteExhausted} {
+		w := getPreview(previewRouter(&fakePreviewer{err: err}, ratelimit.New(10, time.Minute, 100)), "ABCD2345", "203.0.113.1")
+		if w.Code != http.StatusNotFound || !strings.Contains(w.Body.String(), want) {
+			t.Errorf("%v: %d %s, quer 404 com %s", err, w.Code, w.Body, want)
+		}
+	}
+	w := getPreview(previewRouter(&fakePreviewer{err: ErrInvalidCode}, ratelimit.New(10, time.Minute, 100)), "ABCD2345", "203.0.113.1")
+	if strings.Contains(w.Body.String(), `"code"`) {
+		t.Errorf("código que não existe: %s", w.Body)
 	}
 }
 

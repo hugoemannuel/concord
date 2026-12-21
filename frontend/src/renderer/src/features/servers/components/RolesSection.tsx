@@ -3,7 +3,8 @@ import { useServerStore } from '../store/serverStore'
 import { useServerAccess } from '../hooks/useServerAccess'
 import { showToast } from '../../../shared/store/toastStore'
 import { actionErrorMessage } from '../lib/permissionErrors'
-import { roleColorCss, type Role } from '../lib/permissions'
+import type { Role } from '../lib/permissions'
+import { rolePaint } from '../lib/rolePaint'
 import { moveRoleId } from '../lib/roleList'
 import Button from '../../../shared/ui/Button'
 import { ChevronDownIcon, ChevronUpIcon, PlusIcon } from '../../../shared/ui/icons'
@@ -92,7 +93,7 @@ function RolesSection(): React.JSX.Element {
                 <span
                   aria-hidden
                   className="h-3 w-3 shrink-0 rounded-full border border-normal"
-                  style={{ background: roleColorCss(role.color) ?? 'transparent' }}
+                  style={{ background: rolePaint(role)?.swatch ?? 'transparent' }}
                 />
                 <span className="min-w-0 flex-1 truncate">{role.name}</span>
                 {!role.is_default && (

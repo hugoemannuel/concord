@@ -1,0 +1,2 @@
+DROP TABLE IF EXISTS topic_members;
+DROP TABLE IF EXISTS topics;

@@ -1,8 +1,12 @@
 import { StyleSheet, Text } from 'react-native'
 import { colors, fontSize } from '../../../shared/theme/tokens'
 import { ConfirmSheet } from '../../../shared/ui/ConfirmSheet'
+import { ReminderSheet } from '../../agenda/components/ReminderSheet'
+import { useAgendaStore } from '../../agenda/store/agendaStore'
 import { useMessageFavoritesStore } from '../../messageFavorites/store/messageFavoritesStore'
 import { ReportSheet } from '../../reports/components/ReportSheet'
+import { CreateTopicSheet } from '../../topics/components/TopicFormSheet'
+import { useTopicMenu } from '../../topics/hooks/useTopicMenu'
 import type { MessageActions } from '../hooks/useMessageActions'
 import type { ChatPermissions } from '../lib/chatPermissions'
 import { messageMenuGroups, QUICK_REACTIONS } from '../lib/messageMenu'
@@ -18,23 +22,29 @@ interface MessageActionsLayerProps {
   serverId?: string
 }
 
-/** As folhas das ações da mensagem: o menu, o seletor de emoji para reagir, a confirmação de excluir e a denúncia. */
+/** As folhas das ações da mensagem: o menu, o seletor de emoji para reagir, a confirmação de excluir, a denúncia e o tópico novo. */
 export function MessageActionsLayer({ actions, meId, permissions, serverId }: MessageActionsLayerProps) {
   const favorites = useMessageFavoritesStore((s) => s.ids)
-  const { menuFor, pickerFor, deleting, reporting } = actions
+  const { menuFor, pickerFor, deleting, reporting, reminding } = actions
+  const hasReminder = useAgendaStore((s) => s.reminders.some((r) => r.message_id === menuFor?.id && !r.fired_at))
+  const topicMenu = useTopicMenu()
   return (
     <>
       {menuFor ? (
         <MessageActionsSheet
-          groups={messageMenuGroups(menuFor, { meId, permissions, isFavorite: Boolean(favorites[menuFor.id]) })}
+          groups={messageMenuGroups(menuFor, { meId, permissions, isFavorite: Boolean(favorites[menuFor.id]), hasReminder })}
           quickReactions={permissions.canReact ? QUICK_REACTIONS : []}
           myReactions={(menuFor.reactions ?? []).filter((r) => meId && r.user_ids.includes(meId)).map((r) => r.emoji)}
           onReact={(emoji) => actions.toggleReaction(menuFor, emoji)}
-          onAction={(action) => actions.runAction(menuFor, action)}
+          onAction={(action) => {
+            if (!topicMenu.run(menuFor, action)) actions.runAction(menuFor, action)
+          }}
           onClose={actions.closeMenu}
         />
       ) : null}
+      {topicMenu.source?.channel_id ? <CreateTopicSheet channelId={topicMenu.source.channel_id} source={topicMenu.source} onClose={topicMenu.close} /> : null}
       {pickerFor ? <EmojiPickerSheet title="Adicionar reação" serverId={serverId} allowExternal={permissions.canUseExternalEmojis} onSelect={(emoji) => actions.toggleReaction(pickerFor, emoji)} onClose={actions.closePicker} /> : null}
+      {reminding ? <ReminderSheet messageId={reminding.id} onClose={actions.closeReminder} /> : null}
       {deleting ? (
         <ConfirmSheet title="Excluir mensagem" confirmLabel="Excluir" onConfirm={actions.confirmDelete} onClose={actions.closeDelete}>
           Tem certeza que quer excluir esta mensagem? Isso não pode ser desfeito.

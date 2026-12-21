@@ -11,7 +11,9 @@ import { ModalSheet } from '../../../shared/ui/ModalSheet'
 import { STATUS_COLOR, type PresenceStatus } from '../../friends/lib/presenceStatus'
 import { usePresenceStore } from '../../friends/store/presenceStore'
 import { getServerDetail, type ServerDetail, type ServerMember } from '../api/members'
-import { groupMembers, memberColorCss } from '../lib/memberGroups'
+import { groupMembers } from '../lib/memberGroups'
+import { memberLook, type MemberLook } from '../lib/roleLook'
+import { RoleIcon } from './roles/RoleIcon'
 
 interface MembersSheetProps {
   serverId: string
@@ -21,11 +23,13 @@ interface MembersSheetProps {
 
 const nameOf = (m: ServerMember): string => m.nickname?.trim() || m.display_name || m.username || 'Usuário'
 
-function MemberRow({ member, color, status, owner, onPress }: { member: ServerMember; color?: string; status: PresenceStatus; owner: boolean; onPress: () => void }) {
+function MemberRow({ member, look, status, owner, onPress }: { member: ServerMember; look: MemberLook; status: PresenceStatus; owner: boolean; onPress: () => void }) {
   const name = nameOf(member)
   const handle = `@${member.username ?? ''}`
+  // A linha é um botão só: o nome do cargo com ícone entra no rótulo dela.
+  const label = [name, handle, look.iconRole && `Cargo: ${look.iconRole.name ?? ''}`].filter(Boolean).join(', ')
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${name}, ${handle}`} onPress={onPress} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
       <Nameplate url={member.nameplate_url} fade={colors.bgFloating} />
       <View>
         <Avatar name={name} uri={member.avatar_url} size={36} decorationUrl={member.avatar_decoration_url} />
@@ -33,9 +37,10 @@ function MemberRow({ member, color, status, owner, onPress }: { member: ServerMe
       </View>
       <View style={styles.texts}>
         <View style={styles.nameLine}>
-          <Text numberOfLines={1} style={[styles.name, color ? { color } : null]}>
+          <Text numberOfLines={1} style={[styles.name, look.color ? { color: look.color } : null]}>
             {name}
           </Text>
+          <RoleIcon role={look.iconRole} />
           {owner ? (
             <View accessibilityLabel="Dono do servidor">
               <Ionicons name="ribbon" size={14} color={colors.yellow} />
@@ -98,7 +103,7 @@ export function MembersSheet({ serverId, onClose, onOpenProfile }: MembersSheetP
             <MemberRow
               key={m.user_id}
               member={m}
-              color={memberColorCss(roles, m.role_ids)}
+              look={memberLook(roles, m.role_ids)}
               status={statusOf(m)}
               owner={m.user_id === detail?.server.owner_id}
               onPress={() => onOpenProfile(m.user_id)}

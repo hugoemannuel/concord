@@ -33,6 +33,17 @@ function purgeSentence(e: AuditEntry): string {
   return `{a} apagou ${countLabel(n)} ${n === 1 ? 'própria' : 'próprias'}`
 }
 
+/** Fechar e fixar só existem em tópico: a frase diz o que a moderação fez nele. */
+function channelUpdateSentence(e: AuditEntry): string {
+  if (changeOf(e, 'locked')) {
+    return turnedOn(e, 'locked') ? '{a} fechou o tópico {t}' : '{a} reabriu o tópico {t}'
+  }
+  if (changeOf(e, 'pinned')) {
+    return turnedOn(e, 'pinned') ? '{a} fixou o tópico {t}' : '{a} desafixou o tópico {t}'
+  }
+  return '{a} editou o canal {t}'
+}
+
 const ACTIONS: Record<AuditAction, ActionInfo> = {
   'server.update': {
     label: 'Servidor atualizado',
@@ -40,10 +51,18 @@ const ACTIONS: Record<AuditAction, ActionInfo> = {
     sentence: (e) =>
       changeOf(e, 'primary_channel') ? '{a} definiu {c} como canal principal' : '{a} atualizou o servidor'
   },
+  'boasvindas.update': { label: 'Boas-vindas alteradas', tone: 'update', sentence: '{a} mudou as boas-vindas do servidor' },
   'bot.add': { label: 'Maestro adicionado', tone: 'create', sentence: '{a} adicionou {t} ao servidor' },
   'bot.remove': { label: 'Maestro removido', tone: 'delete', sentence: '{a} removeu {t} do servidor' },
   'invite.create': { label: 'Convite enviado', tone: 'create', sentence: '{a} convidou {t}' },
   'invite.reset': { label: 'Novo link de convite', tone: 'update', sentence: '{a} gerou um novo link de convite' },
+  'invite.name': {
+    label: 'Link próprio alterado',
+    tone: 'update',
+    sentence: (e) => (changeOf(e, 'invite_name')?.after ? '{a} mudou o link próprio do servidor' : '{a} tirou o link próprio do servidor')
+  },
+  'invite.link.create': { label: 'Link com validade criado', tone: 'create', sentence: '{a} criou um link de convite com validade' },
+  'invite.link.delete': { label: 'Link com validade revogado', tone: 'delete', sentence: '{a} revogou um link de convite com validade' },
   'guest_invite.create': {
     label: 'Convite de visitante criado',
     tone: 'create',
@@ -56,8 +75,13 @@ const ACTIONS: Record<AuditAction, ActionInfo> = {
   },
   'guest.remove': { label: 'Visitante expulso', tone: 'delete', sentence: '{a} expulsou o visitante {t} de {c}' },
   'channel.create': { label: 'Canal criado', tone: 'create', sentence: '{a} criou o canal {t}' },
-  'channel.update': { label: 'Canal editado', tone: 'update', sentence: '{a} editou o canal {t}' },
-  'channel.delete': { label: 'Canal apagado', tone: 'delete', sentence: '{a} apagou o canal {t}' },
+  'channel.update': { label: 'Canal editado', tone: 'update', sentence: channelUpdateSentence },
+  'channel.delete': {
+    label: 'Canal apagado',
+    tone: 'delete',
+    sentence: (e) =>
+      changeOf(e, 'type')?.before === 'topic' ? '{a} apagou o tópico {t}' : '{a} apagou o canal {t}'
+  },
   'channel.reorder': {
     label: 'Canais reordenados',
     tone: 'update',
@@ -151,10 +175,19 @@ export const AUDIT_ACTIONS = Object.keys(ACTIONS) as AuditAction[]
 
 /** Os grupos do filtro por tipo de ação. */
 export const ACTION_GROUPS: { label: string; actions: AuditAction[] }[] = [
-  { label: 'Servidor', actions: ['server.update', 'bot.add', 'bot.remove'] },
+  { label: 'Servidor', actions: ['server.update', 'boasvindas.update', 'bot.add', 'bot.remove'] },
   {
     label: 'Convites',
-    actions: ['invite.create', 'invite.reset', 'guest_invite.create', 'guest_invite.delete', 'guest.remove']
+    actions: [
+      'invite.create',
+      'invite.reset',
+      'invite.name',
+      'invite.link.create',
+      'invite.link.delete',
+      'guest_invite.create',
+      'guest_invite.delete',
+      'guest.remove'
+    ]
   },
   {
     label: 'Canais',

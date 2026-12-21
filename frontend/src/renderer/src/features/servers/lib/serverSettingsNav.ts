@@ -13,9 +13,12 @@ export type ServerSettingsSectionId =
   | 'roles'
   | 'members'
   | 'bans'
+  | 'invites'
+  | 'welcome'
   | 'join-requests'
   | 'reports'
   | 'audit'
+  | 'stats'
   | 'events'
   | 'plugins'
   | 'ranking'
@@ -48,11 +51,17 @@ export const SERVER_SETTINGS_SECTIONS: ServerSettingsSection[] = [
   { id: 'roles', label: 'Cargos', anyOf: Perm.MANAGE_ROLES },
   { id: 'members', label: 'Membros', anyOf: MEMBER_PERMS },
   { id: 'bans', label: 'Banimentos', anyOf: Perm.BAN_MEMBERS },
+  // Link próprio e convites com validade (ADR 0114).
+  { id: 'invites', label: 'Convites', anyOf: Perm.MANAGE_SERVER },
+  // A apresentação de quem entra: mensagem, regras e perguntas (ADR 0119).
+  { id: 'welcome', label: 'Boas-vindas', anyOf: Perm.MANAGE_SERVER },
   // Quem viu o servidor no rank global e pediu para entrar (#783).
   { id: 'join-requests', label: 'Pedidos de entrada', anyOf: Perm.MANAGE_SERVER },
   // Denúncias enviadas aos administradores do servidor (#792).
   { id: 'reports', label: 'Denúncias', anyOf: Perm.ADMINISTRATOR },
   { id: 'audit', label: 'Registro de auditoria', anyOf: Perm.VIEW_AUDIT_LOG },
+  // Totais do servidor por período, nunca de quem (ADR 0120).
+  { id: 'stats', label: 'Estatísticas', anyOf: Perm.MANAGE_SERVER },
   // O dono escolhe quais cargos criam, editam e excluem eventos (vale para todos os eventos).
   { id: 'events', label: 'Eventos', anyOf: 0, eventsConfig: true },
   // Instalar e desinstalar plugins; cada membro liga os seus pela barra do canal.

@@ -15,7 +15,10 @@ export type MessageMenuAction =
   | 'unpin'
   | 'favorite'
   | 'unfavorite'
+  | 'remind'
   | 'copy'
+  | 'create-topic'
+  | 'open-topic'
   | 'delete'
   | 'report'
 
@@ -30,6 +33,8 @@ export interface MessageMenuContext {
   meId: string | undefined
   permissions: ChatPermissions
   isFavorite: boolean
+  /** Já tem lembrete marcado. */
+  hasReminder?: boolean
 }
 
 /** Só a própria mensagem comum: sistema, encaminhada (o texto é da original) e figurinha sem texto ficam de fora. */
@@ -49,20 +54,28 @@ export function canReportMessage(message: Message, meId: string | undefined): bo
   return !message.author?.is_bot && !message.author_id.startsWith('bot-')
 }
 
+/** A mensagem que já abriu um tópico leva até ele; as outras (menos as de sistema) podem abrir um. */
+function topicItem(message: Message, ctx: MessageMenuContext): MaybeItem {
+  if (message.topic) return { action: 'open-topic', label: 'Abrir tópico' }
+  return ctx.permissions.canCreateTopic && !message.system_kind && { action: 'create-topic', label: 'Criar tópico' }
+}
+
 type MaybeItem = MessageMenuItem | false
 
-/** Reagir, editar e responder; fixar, favoritar e copiar; excluir e denunciar por último, em vermelho. Grupo vazio some. */
+/** Reagir, editar e responder; fixar, favoritar, lembrar e copiar; excluir e denunciar por último, em vermelho. Grupo vazio some. */
 export function messageMenuGroups(message: Message, ctx: MessageMenuContext): MessageMenuItem[][] {
   const mine = message.author_id === ctx.meId
   const pin: MessageMenuItem = message.pinned_at ? { action: 'unpin', label: 'Desafixar mensagem' } : { action: 'pin', label: 'Fixar mensagem' }
   const favorite: MessageMenuItem = ctx.isFavorite ? { action: 'unfavorite', label: 'Remover das favoritas' } : { action: 'favorite', label: 'Favoritar' }
+  const remind: MessageMenuItem = { action: 'remind', label: ctx.hasReminder ? 'Mudar lembrete' : 'Me lembrar' }
   const groups: MaybeItem[][] = [
     [
       ctx.permissions.canReact && { action: 'react', label: 'Adicionar reação' },
       canEditMessage(message, ctx.meId) && { action: 'edit', label: 'Editar mensagem' },
-      { action: 'reply', label: 'Responder' }
+      { action: 'reply', label: 'Responder' },
+      topicItem(message, ctx)
     ],
-    [ctx.permissions.canPin && pin, favorite, Boolean(message.content.trim()) && { action: 'copy', label: 'Copiar texto' }],
+    [ctx.permissions.canPin && pin, favorite, remind, Boolean(message.content.trim()) && { action: 'copy', label: 'Copiar texto' }],
     [
       canDeleteMessage(message, ctx) && { action: 'delete', label: mine ? 'Excluir mensagem' : 'Excluir mensagem (moderação)', danger: true },
       canReportMessage(message, ctx.meId) && { action: 'report', label: 'Denunciar mensagem', danger: true }

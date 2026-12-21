@@ -39,6 +39,21 @@ describe('openInviteAndJoin', () => {
     expect(d.navigate).not.toHaveBeenCalled()
   })
 
+  it('canal cheio: diz isso e o convite continua valendo', async () => {
+    const d = deps({ open: vi.fn().mockRejectedValue(new ApiError(400, 'x', 'channel_full')) })
+    await expect(openInviteAndJoin(invite, d)).rejects.toThrow('Esse canal está cheio.')
+    expect(d.invalid).not.toHaveBeenCalled()
+    expect(d.join).not.toHaveBeenCalled()
+  })
+
+  it('canal 18+ sem a idade confirmada: abre a tela do canal, que mostra o aviso', async () => {
+    const d = deps({ open: vi.fn().mockRejectedValue(new ApiError(403, 'x', 'age_restricted')) })
+    await openInviteAndJoin(invite, d)
+    expect(d.navigate).toHaveBeenCalledWith('/servers/s1/channels/c1')
+    expect(d.join).not.toHaveBeenCalled()
+    expect(d.invalid).not.toHaveBeenCalled()
+  })
+
   it('outro erro do servidor sobe e não invalida', async () => {
     const d = deps({ open: vi.fn().mockRejectedValue(new ApiError(500, 'boom')) })
     await expect(openInviteAndJoin(invite, d)).rejects.toThrow('boom')

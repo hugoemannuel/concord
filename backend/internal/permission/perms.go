@@ -127,6 +127,7 @@ const EveryoneName = "@everyone"
 const (
 	ChannelText  = "text"
 	ChannelVoice = "voice"
+	ChannelForum = "forum"
 )
 
 // Alvos de sobrescrita de canal.
@@ -145,12 +146,16 @@ var (
 // é um deles (cada handler trata o resto).
 func HTTPError(err error) (status int, code string, ok bool) {
 	switch {
+	case errors.Is(err, ErrRulesPending):
+		return http.StatusForbidden, "rules_pending", true
 	case errors.Is(err, ErrMissingPermission):
 		return http.StatusForbidden, "missing_permission", true
 	case errors.Is(err, ErrNotMember):
 		return http.StatusForbidden, "not_member", true
 	case errors.Is(err, ErrChannelNotFound):
 		return http.StatusNotFound, "channel_not_found", true
+	case errors.Is(err, ErrAgeRestricted):
+		return http.StatusForbidden, "age_restricted", true
 	}
 	return 0, "", false
 }

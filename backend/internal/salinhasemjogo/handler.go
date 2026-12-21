@@ -158,6 +158,7 @@ var errorStatus = []struct {
 	{ErrInvalidNote, http.StatusBadRequest, "invalid_note"},
 	{ErrInvalidTime, http.StatusBadRequest, "invalid_time"},
 	{ErrInvalidChannel, http.StatusBadRequest, "invalid_channel"},
+	{ErrAgeRestricted, http.StatusBadRequest, "age_restricted"},
 	{ErrInvalidPostChannel, http.StatusBadRequest, "invalid_post_channel"},
 }
 

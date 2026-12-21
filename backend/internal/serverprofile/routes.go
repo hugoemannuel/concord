@@ -28,6 +28,7 @@ func Routes(router *gin.RouterGroup, h *Handler, tags *TagHandler, images *Image
 
 	router.GET("/invites/:id/card", limit, optionalAuth, h.GetInviteCard)
 	router.GET("/server-profile-images/:id", images.media.ServeMedia)
+	router.GET("/server-profile-images/:id/static", images.media.ServeStaticMedia)
 
 	router.POST("/server-tags/lookup", authMiddleware, tags.Lookup)
 	me := router.Group("/users/me/server-tag", authMiddleware)

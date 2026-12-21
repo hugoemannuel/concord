@@ -7,6 +7,7 @@ import {
   resolveNameStyle,
   type NameStyle
 } from '../lib/nameStyle'
+import { rolePaintFor, type RolePaint } from '../../servers/lib/rolePaint'
 import '../../../assets/nameStyle.css'
 
 /**
@@ -16,24 +17,30 @@ import '../../../assets/nameStyle.css'
  * Só para o nome de exibição: apelido de servidor não leva estilo. `style={null}`
  * diz que há apelido em uso (sem estilo, nem o do perfil ao vivo). Dentro de um
  * servidor, o estilo escolhido para lá ganha de tudo (vale também no apelido).
+ *
+ * `rolePaint` é a cor do cargo: o degradê só entra quando o estilo da pessoa não
+ * tem cor nem efeito, como a cor lisa, que o nome herda de quem está em volta.
  */
 export default function StyledName({
   name,
   userId,
   style,
+  rolePaint,
   className = ''
 }: {
   name: string
   userId?: string
   style?: Partial<NameStyle> | null
+  rolePaint?: RolePaint
   className?: string
 }): React.JSX.Element {
   const live = useProfileStore((s) => (userId ? s.profiles[userId]?.name_style : undefined))
   const scoped = useScopedMemberProfile(userId)?.name_style
   const resolved = resolveNameStyle(scoped ?? (style === null ? null : (live ?? style)))
   const css = nameStyleCss(resolved)
-  const boxStyle = { ...css.style, ...nameEndPadding(resolved) }
-  const classes = [className, css.className].filter(Boolean).join(' ') || undefined
+  const roleVars = rolePaintFor(rolePaint, resolved)
+  const boxStyle = { ...css.style, ...nameEndPadding(resolved), ...roleVars }
+  const classes = [className, css.className, roleVars && 'role-paint'].filter(Boolean).join(' ') || undefined
 
   if (css.letters) {
     // Onda: cada letra num span com atraso próprio (só CSS anima). O leitor de

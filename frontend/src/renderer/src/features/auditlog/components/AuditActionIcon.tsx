@@ -55,6 +55,7 @@ const BY_ACTION: Record<string, ComponentType<IconProps>> = {
 
 const BY_DOMAIN: Record<string, ComponentType<IconProps>> = {
   server: GearIcon,
+  boasvindas: SmileyIcon,
   bot: MusicNoteIcon,
   invite: EnvelopeIcon,
   guest_invite: EnvelopeIcon,

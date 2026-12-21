@@ -106,6 +106,19 @@ describe('frase de cada registro', () => {
     )
   })
 
+  it('tópico: fechar, fixar e apagar têm frase própria', () => {
+    const update = (field: string, after?: boolean): string =>
+      text({ action: 'channel.update', target_type: 'channel', target_name: 'Churrasco', changes: [{ field, after }] })
+    expect(update('locked', true)).toBe('@Fulano fechou o tópico Churrasco')
+    expect(update('locked')).toBe('@Fulano reabriu o tópico Churrasco')
+    expect(update('pinned', true)).toBe('@Fulano fixou o tópico Churrasco')
+    expect(update('pinned')).toBe('@Fulano desafixou o tópico Churrasco')
+    expect(update('name')).toBe('@Fulano editou o canal Churrasco')
+    expect(
+      text({ action: 'channel.delete', target_type: 'channel', target_name: 'Churrasco', changes: [{ field: 'type', before: 'topic' }] })
+    ).toBe('@Fulano apagou o tópico Churrasco')
+  })
+
   it('sem nome: conta removida, sistema e item apagado', () => {
     expect(text({ actor_name: '' })).toBe('Usuário removido expulsou @Ciclano')
     expect(text({ actor_name: '', actor_id: '', action: 'member.join' })).toBe('O sistema entrou no servidor')

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -38,6 +39,8 @@ type Directory interface {
 
 type ChannelAccess interface {
 	CanView(ctx context.Context, channelID, userID string) bool
+	// AgeRestricted: canal 18+; a notificação não leva o conteúdo.
+	AgeRestricted(ctx context.Context, channelID string) bool
 }
 
 type TokenStore interface {
@@ -60,6 +63,8 @@ type Deps struct {
 	Access    ChannelAccess
 	Tokens    TokenStore
 	Sender    Sender
+	// Nicknames: opcional; sem ele, todo mundo vê o nome de exibição.
+	Nicknames FriendNicknames
 	Run       func(func())
 	Now       func() time.Time
 }
@@ -124,6 +129,7 @@ type CallInvite struct {
 	CallID         string
 	ConversationID string
 	CalleeID       string
+	InitiatorID    string
 	InitiatorName  string
 }
 
@@ -142,12 +148,16 @@ func (n *Notifier) OnCallInvite(invite CallInvite) {
 	n.Run(func() {
 		ctx, cancel := context.WithTimeout(context.Background(), sendTimeout)
 		defer cancel()
+		if !n.pushable(invite.CalleeID) {
+			return
+		}
+		name := n.namesFor(ctx, invite.InitiatorID, invite.InitiatorName, []string{invite.CalleeID})(invite.CalleeID)
 		n.deliver(ctx, invite.CalleeID, fcm.Message{
-			Title:   invite.InitiatorName,
+			Title:   name,
 			Body:    "Está te ligando",
 			Channel: callChannel,
 			Data: map[string]string{
-				"type": "call_invite", "call_id": invite.CallID, "conversation_id": invite.ConversationID, "name": invite.InitiatorName,
+				"type": "call_invite", "call_id": invite.CallID, "conversation_id": invite.ConversationID, "name": name,
 			},
 		})
 	})
@@ -186,25 +196,32 @@ func (n *Notifier) directMessage(ctx context.Context, ev message.CreateEvent) {
 		log.Printf("[push] conversa %s: %v", conversationID, err)
 		return
 	}
-	author := authorName(ev.Message)
+	nameFor := n.namesFor(ctx, ev.Message.AuthorID, authorName(ev.Message), recipients)
+	n.deliverEach(ctx, recipients, func(userID string) fcm.Message {
+		return directMessagePush(ev.Message, conversationID, nameFor(userID), name, group)
+	})
+}
+
+// directMessagePush: a notificação de uma DM (ou grupo) com o nome do autor
+// como quem recebe o vê.
+func directMessagePush(m message.Message, conversationID, author, groupName string, group bool) fcm.Message {
 	title, header, kind := author, author, "dm"
 	if group {
-		kind, header = "group", name
+		kind, header = "group", groupName
 		if header == "" {
 			header = "Grupo"
 		}
 		title = author + " · " + header
 	}
-	msg := fcm.Message{
+	return fcm.Message{
 		Title:    title,
-		Body:     previewBody(ev.Message),
+		Body:     previewBody(m),
 		Category: ReplyCategory,
 		Data: map[string]string{
 			"type": "dm", "conversation_id": conversationID, "conversation_type": kind,
-			"name": header, "message_id": ev.Message.ID,
+			"name": header, "message_id": m.ID,
 		},
 	}
-	n.deliverAll(ctx, recipients, msg)
 }
 
 // pushableRecipients: os participantes, menos o autor, que podem receber push agora.
@@ -219,6 +236,7 @@ func (n *Notifier) pushableRecipients(userIDs []string, authorID string) []strin
 }
 
 // channelMention: mensagem comum de canal não notifica; só quem foi citado (@usuário), o cargo ou o @all.
+// Em tópico, também quem participa.
 func (n *Notifier) channelMention(ctx context.Context, ev message.CreateEvent) {
 	targets, err := n.mentionTargets(ctx, ev)
 	if err != nil {
@@ -234,14 +252,9 @@ func (n *Notifier) channelMention(ctx context.Context, ev message.CreateEvent) {
 		log.Printf("[push] canal %s: %v", channelID, err)
 		return
 	}
-	msg := fcm.Message{
-		Title:    authorName(ev.Message) + " em #" + channelName,
-		Body:     previewBody(ev.Message),
-		Category: ReplyCategory,
-		Data: map[string]string{
-			"type": "mention", "channel_id": channelID, "server_id": ev.ServerID,
-			"name": channelName, "message_id": ev.Message.ID,
-		},
+	msg := channelPush(ev, channelName)
+	if n.Access.AgeRestricted(ctx, channelID) {
+		msg = withoutAdultContent(msg, ev)
 	}
 	ids := n.reachable(ctx, channelID, targets)
 	if len(ids) == 0 {
@@ -255,11 +268,58 @@ func (n *Notifier) channelMention(ctx context.Context, ev message.CreateEvent) {
 	}
 	var send []string
 	for _, id := range ids {
-		if allowed(settings[id], ev.ServerID, channelID, targets[id], n.Now()) {
+		if n.wants(settings[id], ev, id, targets[id]) {
 			send = append(send, id)
 		}
 	}
 	n.deliverAll(ctx, send, msg)
+}
+
+// channelPush monta a notificação da mensagem de canal ou de tópico. O tipo é o
+// mesmo nos dois: o app antigo abre o tópico como abre um canal; o novo usa o
+// parent_id para voltar ao canal.
+func channelPush(ev message.CreateEvent, channelName string) fcm.Message {
+	where := "#" + channelName
+	data := map[string]string{
+		"type": "mention", "channel_id": *ev.ChannelID, "server_id": ev.ServerID,
+		"name": channelName, "message_id": ev.Message.ID,
+	}
+	if ev.Topic != nil {
+		where = channelName
+		data["parent_id"] = ev.Topic.ParentID
+	}
+	return fcm.Message{Title: authorName(ev.Message) + " em " + where, Body: previewBody(ev.Message), Category: ReplyCategory, Data: data}
+}
+
+// wants: as preferências da pessoa deixam avisar. Quem ignora @all ou cargo mas
+// participa do tópico recebe a mensagem como qualquer outra dele.
+func (n *Notifier) wants(all notifysettings.All, ev message.CreateEvent, userID string, how reach) bool {
+	rooms, now := notifyRooms(ev), n.Now()
+	return allowed(all, ev.ServerID, rooms, how, now) ||
+		(ev.Topic != nil && slices.Contains(ev.Topic.MemberIDs, userID) && allowed(all, ev.ServerID, rooms, reachMember, now))
+}
+
+// notifyRooms: as salas cujas preferências valem para a mensagem.
+func notifyRooms(ev message.CreateEvent) []string {
+	if ev.Topic != nil {
+		return []string{ev.Topic.ID, ev.Topic.ParentID}
+	}
+	return []string{*ev.ChannelID}
+}
+
+// AgeRestrictedBody: o corpo da notificação de canal 18+. Ela aparece na tela
+// bloqueada, para quem estiver perto do celular: só diz que há mensagem.
+const AgeRestrictedBody = "Nova mensagem em um canal 18+"
+
+// withoutAdultContent tira o texto da notificação de canal 18+. O título do
+// tópico ou do post também sai: ele é escrito por quem o criou.
+func withoutAdultContent(m fcm.Message, ev message.CreateEvent) fcm.Message {
+	m.Body = AgeRestrictedBody
+	if ev.Topic != nil {
+		m.Title = authorName(ev.Message) + " em um canal 18+"
+		m.Data["name"] = "Canal 18+" // o app antigo mostra no topo ao abrir
+	}
+	return m
 }
 
 // reachable: dos alvos, quem vê o canal e pode receber push agora (offline
@@ -296,8 +356,14 @@ func (n *Notifier) deliver(ctx context.Context, userID string, m fcm.Message) {
 	n.sendTo(ctx, userID, tokens, m)
 }
 
-// deliverAll: os tokens de todos numa consulta, e um envio por aparelho.
+// deliverAll manda a mesma notificação a todos.
 func (n *Notifier) deliverAll(ctx context.Context, userIDs []string, m fcm.Message) {
+	n.deliverEach(ctx, userIDs, func(string) fcm.Message { return m })
+}
+
+// deliverEach: os tokens de todos numa consulta, e um envio por aparelho com a
+// notificação de cada pessoa.
+func (n *Notifier) deliverEach(ctx context.Context, userIDs []string, messageFor func(userID string) fcm.Message) {
 	if len(userIDs) == 0 {
 		return
 	}
@@ -307,7 +373,7 @@ func (n *Notifier) deliverAll(ctx context.Context, userIDs []string, m fcm.Messa
 		return
 	}
 	for _, id := range userIDs {
-		n.sendTo(ctx, id, tokens[id], m)
+		n.sendTo(ctx, id, tokens[id], messageFor(id))
 	}
 }
 

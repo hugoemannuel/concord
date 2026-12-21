@@ -24,32 +24,38 @@ describe('canEditMessage', () => {
 describe('messageMenuGroups', () => {
   it('minha mensagem na DM: reagir, editar e responder; favoritar e copiar; excluir em vermelho', () => {
     const groups = messageMenuGroups(msg(), base)
-    expect(actions(groups)).toEqual([['react', 'edit', 'reply'], ['favorite', 'copy'], ['delete']])
+    expect(actions(groups)).toEqual([['react', 'edit', 'reply'], ['favorite', 'remind', 'copy'], ['delete']])
     expect(groups[2][0]).toEqual({ action: 'delete', label: 'Excluir mensagem', danger: true })
   })
 
   it('mensagem de outra pessoa sem moderação: sem editar nem excluir, mas com denunciar', () => {
     const groups = messageMenuGroups(msg({ author_id: 'outro' }), base)
-    expect(actions(groups)).toEqual([['react', 'reply'], ['favorite', 'copy'], ['report']])
+    expect(actions(groups)).toEqual([['react', 'reply'], ['favorite', 'remind', 'copy'], ['report']])
     expect(groups[2][0]).toEqual({ action: 'report', label: 'Denunciar mensagem', danger: true })
   })
 
   it('moderador no canal: fixar, excluir (moderação) e denunciar', () => {
-    const permissions = { canReact: true, canModerate: true, canPin: true, canDeleteOwn: true, canMentionEveryone: false, canUseExternalEmojis: true }
+    const permissions = { canReact: true, canModerate: true, canPin: true, canDeleteOwn: true, canMentionEveryone: false, canUseExternalEmojis: true, canCreateTopic: false }
     const groups = messageMenuGroups(msg({ author_id: 'outro' }), { ...base, permissions })
-    expect(actions(groups)).toEqual([['react', 'reply'], ['pin', 'favorite', 'copy'], ['delete', 'report']])
+    expect(actions(groups)).toEqual([['react', 'reply'], ['pin', 'favorite', 'remind', 'copy'], ['delete', 'report']])
     expect(groups[2][0].label).toBe('Excluir mensagem (moderação)')
   })
 
   it('fixada vira Desafixar; favorita vira Remover das favoritas', () => {
-    const permissions = { canReact: true, canModerate: false, canPin: true, canDeleteOwn: true, canMentionEveryone: false, canUseExternalEmojis: true }
+    const permissions = { canReact: true, canModerate: false, canPin: true, canDeleteOwn: true, canMentionEveryone: false, canUseExternalEmojis: true, canCreateTopic: false }
     const groups = messageMenuGroups(msg({ pinned_at: '2026-12-01T10:00:00Z' }), { ...base, permissions, isFavorite: true })
-    expect(groups[1].map((i) => i.label)).toEqual(['Desafixar mensagem', 'Remover das favoritas', 'Copiar texto'])
+    expect(groups[1].map((i) => i.label)).toEqual(['Desafixar mensagem', 'Remover das favoritas', 'Me lembrar', 'Copiar texto'])
   })
 
   it('sem texto não copia; sem permissão de reagir não reage; canal de sistema não exclui', () => {
-    const permissions = { canReact: false, canModerate: false, canPin: false, canDeleteOwn: false, canMentionEveryone: false, canUseExternalEmojis: true }
-    expect(actions(messageMenuGroups(msg({ content: '', gif_url: 'g' }), { ...base, permissions }))).toEqual([['edit', 'reply'], ['favorite']])
+    const permissions = { canReact: false, canModerate: false, canPin: false, canDeleteOwn: false, canMentionEveryone: false, canUseExternalEmojis: true, canCreateTopic: false }
+    expect(actions(messageMenuGroups(msg({ content: '', gif_url: 'g' }), { ...base, permissions }))).toEqual([['edit', 'reply'], ['favorite', 'remind']])
+  })
+
+  it('com lembrete marcado, oferece mudar', () => {
+    const labels = messageMenuGroups(msg({}), { ...base, hasReminder: true }).flat().map((i) => i.label)
+    expect(labels).toContain('Mudar lembrete')
+    expect(labels).not.toContain('Me lembrar')
   })
 
   it('as reações rápidas são as do desktop', () => {
@@ -65,5 +71,14 @@ describe('canReportMessage', () => {
     expect(canReportMessage(msg({ author_id: 'outro', system_kind: 'welcome' }), 'eu')).toBe(false)
     expect(canReportMessage(msg({ author_id: 'bot-music:c1' }), 'eu')).toBe(false)
     expect(canReportMessage(msg({ author_id: 'outro', author: { id: 'outro', username: 'b', display_name: 'Bot', is_bot: true } }), 'eu')).toBe(false)
+  })
+
+  it('tópico: criar em mensagem comum, abrir quando já existe; mensagem de sistema não cria', () => {
+    const permissions = { ...DIRECT_CHAT_PERMISSIONS, canCreateTopic: true }
+    const last = (over: Partial<Message>, p = permissions) => messageMenuGroups(msg(over), { ...base, permissions: p })[0].at(-1)
+    expect(last({})).toEqual({ action: 'create-topic', label: 'Criar tópico' })
+    const topic = { id: 't1', name: 'Raid', message_count: 1, last_activity_at: '', archived: false, locked: false }
+    expect(last({ topic }, DIRECT_CHAT_PERMISSIONS)).toEqual({ action: 'open-topic', label: 'Abrir tópico' })
+    expect(last({ system_kind: 'birthday' })?.action).toBe('reply')
   })
 })

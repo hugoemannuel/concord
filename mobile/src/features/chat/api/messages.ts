@@ -112,6 +112,8 @@ export interface ReactionSummary {
   emoji: string
   count: number
   user_ids: string[]
+  /** Quem, dentre user_ids, mandou como super reação (ausente = ninguém). */
+  super_user_ids?: string[]
 }
 
 /** Convite para a call de um canal de voz, postado na DM (o cartão com "Abrir"). */
@@ -122,6 +124,16 @@ export interface CallInvite {
   /** Nomes na hora do convite (a validade vem do estado da call). */
   channel_name?: string
   server_name?: string
+}
+
+/** O cartão do tópico na mensagem que o abriu. */
+export interface MessageTopic {
+  id: string
+  name: string
+  message_count: number
+  last_activity_at: string
+  archived: boolean
+  locked: boolean
 }
 
 export interface Message {
@@ -162,6 +174,8 @@ export interface Message {
   pinned_at?: string | null
   /** Mensagem encaminhada: de onde ela veio (o conteúdo é o da original). */
   forwarded_from?: ForwardedFrom | null
+  /** O tópico que esta mensagem abriu (não vem no message:update). */
+  topic?: MessageTopic
 }
 
 export const MESSAGE_LIMIT = 50

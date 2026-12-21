@@ -8,6 +8,7 @@ import {
   putScreenPreview,
   type CallStateResponse
 } from '../api/calls'
+import { createJoinVoiceChannel } from './joinVoiceChannel'
 import { ApiError } from '../../../shared/api/client'
 import { askScreenQuality, getAudioStream, getCameraStream, getDisplayStream } from '../lib/rtc'
 import {
@@ -61,7 +62,6 @@ import {
   type LivePayload,
   type LiveRecord
 } from '../lib/liveBadge'
-import { callNotification, notifyDesktop } from '../../notifications/lib/notifications'
 import { playSound, setSoundOutput } from '../lib/sounds'
 import { createKnockEventHandlers } from './knockWsEvents'
 import { createVoiceListEventHandlers } from './voiceListWsEvents'
@@ -79,7 +79,7 @@ import { notifyScreenShareEnded, releaseMediaStream, stopStreamTracks } from '..
 import { loadAudioPrefs, resolveDeviceId, saveAudioPrefs } from '../lib/audioDevices'
 import { useChatStore } from '../../chat/store/chatStore'
 import { useAuthStore } from '../../auth/store/authStore'
-import { callName, upsertParticipant } from './callPeople'
+import { announceDeclined, callName, notifyDirectCall, upsertParticipant } from './callPeople'
 import { showToast } from '../../../shared/store/toastStore'
 import { useConnectionStore } from '../../../shared/store/connectionStore'
 import {
@@ -943,7 +943,7 @@ export const useCallStore = create<CallState>()((set, get) => {
       // Toca mesmo comigo em outra call (estilo Discord): atender troca de call.
       const p = payload as unknown as InvitePayload
       if (p.type !== 'dm') return
-      notifyDesktop(callNotification(p.initiator))
+      notifyDirectCall(p.initiator)
       useIncomingCallStore.getState().ring({
         callId: p.call_id,
         conversationId: p.conversation_id ?? null,
@@ -979,7 +979,7 @@ export const useCallStore = create<CallState>()((set, get) => {
     'call:decline': ({ payload }) => {
       const p = payload as unknown as ResponsePayload
       if (get().callId !== p.call_id) return
-      showToast.info(`${p.user.display_name} recusou a chamada.`)
+      announceDeclined(p.user)
       cleanup()
       return
     },
@@ -1759,40 +1759,11 @@ export const useCallStore = create<CallState>()((set, get) => {
       }))
     },
 
-    joinVoiceChannel: async (channelId) => {
-      const s = get()
-      // Se a sala estiver trancada e o usuário não estiver nela, pede para entrar diretamente
-      const targetCall = s.serverCalls[channelId]?.call
-      if (targetCall?.locked && (s.status === 'idle' || s.channelId !== channelId)) {
-        s.requestJoin(channelId)
-        return
-      }
-
-      if (s.status !== 'idle') {
-        if (s.type !== 'channel') {
-          throw new Error('Você já está em uma chamada.')
-        }
-        if (s.channelId === channelId) {
-          // Já conectado: não desconecta (estilo Discord) — a UI só exibe a view.
-          return
-        }
-        // Entrar em outro canal de voz desconecta do atual.
-        s.endCall()
-      }
-      try {
-        await get().startChannelCall(channelId)
-      } catch (err) {
-        if (err instanceof CallLockedError) {
-          if (err.callId) {
-            set({ knock: { channelId, callId: err.callId, status: 'pending' } })
-            playSound('knock')
-            useChatStore.getState().sendEvent('call:knock', { call_id: err.callId })
-          }
-          return
-        }
-        throw err
-      }
-    },
+    joinVoiceChannel: createJoinVoiceChannel({
+      get,
+      set,
+      knock: (callId) => useChatStore.getState().sendEvent('call:knock', { call_id: callId })
+    }),
 
     handleWsReconnect: () => {
       // A voz falhou (ex.: sem internet) e o chat voltou: a rede voltou, tenta a voz de novo.

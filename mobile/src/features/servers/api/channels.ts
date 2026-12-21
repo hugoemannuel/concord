@@ -1,7 +1,7 @@
 import { request } from '../../../shared/api/client'
 import type { ChannelOverwrite, OverwriteTarget } from '../lib/permissions'
 
-export type ChannelType = 'text' | 'voice'
+export type ChannelType = 'text' | 'voice' | 'forum'
 
 export interface Channel {
   id: string
@@ -19,6 +19,10 @@ export interface Channel {
   allow_view_once?: boolean
   /** Prazo das mensagens temporárias do canal em segundos (null = desativado). */
   disappearing_seconds?: number | null
+  /** Máximo de pessoas no canal de voz; 0/ausente = sem limite. */
+  user_limit?: number
+  /** Canal 18+: fica na lista, mas só abre depois do aviso de idade. */
+  age_restricted?: boolean
   /** Sobrescritas de permissão do canal (o app calcula o que a pessoa pode, como o desktop). */
   overwrites?: ChannelOverwrite[] | null
   created_by: string
@@ -26,8 +30,12 @@ export interface Channel {
   updated_at: string
 }
 
+// O servidor só manda os canais de fórum a quem pede (os apps antigos não os conhecem). A organização precisa do
+// mesmo parâmetro da lista: a revisão dela muda com ele.
+const WITH_FORUM = '?include=forum'
+
 export function listChannels(serverId: string): Promise<Channel[]> {
-  return request<Channel[]>(`/servers/${serverId}/channels`)
+  return request<Channel[]>(`/servers/${serverId}/channels${WITH_FORUM}`)
 }
 
 export interface ChannelCategory {
@@ -53,7 +61,7 @@ export interface ChannelLayout {
 }
 
 export function getChannelLayout(serverId: string): Promise<ChannelLayout> {
-  return request<ChannelLayout>(`/servers/${serverId}/categories`)
+  return request<ChannelLayout>(`/servers/${serverId}/categories${WITH_FORUM}`)
 }
 
 export interface CreateChannelOptions {
@@ -62,6 +70,10 @@ export interface CreateChannelOptions {
   /** Canal privado: só os cargos de roleIds (e quem criou) veem. */
   private?: boolean
   roleIds?: string[]
+  /** Máximo de pessoas no canal de voz (0/ausente = sem limite). */
+  userLimit?: number
+  /** Canal 18+. */
+  ageRestricted?: boolean
 }
 
 export function createChannel(serverId: string, name: string, type: ChannelType = 'text', options: CreateChannelOptions = {}): Promise<Channel> {
@@ -71,7 +83,9 @@ export function createChannel(serverId: string, name: string, type: ChannelType 
       name,
       type,
       ...(options.categoryId ? { category_id: options.categoryId } : {}),
-      ...(options.private ? { private: true, role_ids: options.roleIds ?? [] } : {})
+      ...(options.private ? { private: true, role_ids: options.roleIds ?? [] } : {}),
+      ...(options.userLimit ? { user_limit: options.userLimit } : {}),
+      ...(options.ageRestricted ? { age_restricted: true } : {})
     })
   })
 }
@@ -83,6 +97,9 @@ export interface UpdateChannelInput {
   /** 0 desliga; ausente deixa como está. */
   disappearing_seconds?: number
   allow_view_once?: boolean
+  /** 0 tira o limite; ausente deixa como está. */
+  user_limit?: number
+  age_restricted?: boolean
 }
 
 export function updateChannel(serverId: string, channelId: string, input: UpdateChannelInput): Promise<Channel> {

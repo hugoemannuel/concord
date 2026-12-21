@@ -35,7 +35,7 @@ function actions(over: Partial<React.ComponentProps<typeof ChannelActions>> = {}
   return renderToStaticMarkup(
     <ChannelActions
       channelId="c1"
-      isVoice={false}
+      hasChat
       pinsOpen={false}
       onTogglePins={noop}
       onClosePins={noop}
@@ -77,7 +77,7 @@ describe('ChannelActions', () => {
   })
 
   it('sem permissão de convidar, sem o botão; canal de voz, sem fixadas', () => {
-    const html = actions({ canInvite: false, isVoice: true })
+    const html = actions({ canInvite: false, hasChat: false })
     expect(html).not.toContain('Convidar')
     expect(html).not.toContain('Mensagens fixadas')
   })

@@ -181,112 +181,20 @@ func (s *Service) SetLocked(ctx context.Context, callID, userID string, locked b
 	return nil
 }
 
-// RequestJoin registra o pedido de userID para entrar na sala trancada.
-func (s *Service) RequestJoin(ctx context.Context, callID, userID string) error {
-	s.mu.RLock()
-	ac, ok := s.calls[callID]
-	if !ok || ac.info.Status == StatusEnded || ac.info.Type != TypeChannel {
-		s.mu.RUnlock()
-		return ErrNotFound
-	}
-	var serverID string
-	if ac.info.ServerID != nil {
-		serverID = *ac.info.ServerID
-	}
-	s.mu.RUnlock()
-
-	if s.serverService != nil {
-		isMember, err := s.serverService.IsMember(ctx, serverID, userID)
-		if err != nil || !isMember {
-			return ErrNotMember
-		}
-	}
-	user, err := s.lookupUser(ctx, userID)
-	if err != nil {
-		return err
-	}
-
-	now := time.Now()
-	s.mu.Lock()
-	ac, ok = s.calls[callID]
-	if !ok || ac.info.Status == StatusEnded {
-		s.mu.Unlock()
-		return ErrNotFound
-	}
-	channelID, srvID := ac.info.ChannelID, ac.info.ServerID
-	if _, in := ac.participants[userID]; in {
-		s.mu.Unlock()
-		return nil
-	}
-	if !ac.info.Locked {
-		// Destrancou enquanto ele clicava: pode entrar direto.
-		admitLocked(ac, userID, now.Add(admitTTL))
-		s.mu.Unlock()
-		s.sendKnockAnswers(callID, channelID, srvID, nil, []knockAnswer{{userID: userID, accepted: true, reason: KnockUnlocked}})
-		return nil
-	}
-	if last, ok := ac.declinedAt[userID]; ok && now.Sub(last) < knockCooldown {
-		s.mu.Unlock()
-		return ErrKnockCooldown
-	}
-	if ac.joinRequests == nil {
-		ac.joinRequests = make(map[string]*joinRequest)
-	}
-	if existing, ok := ac.joinRequests[userID]; ok {
-		// Pedido repetido (ex.: reconectou): reavisa, sem duplicar.
-		ev := KnockEvent{CallID: callID, ChannelID: channelID, User: existing.user, RequestedAt: existing.requestedAt}
-		s.mu.Unlock()
-		s.publisher.BroadcastToCall(callID, marshalEvent("call:knock", ev))
-		return nil
-	}
-	req := &joinRequest{user: user, requestedAt: now}
-	req.timer = time.AfterFunc(knockTTL, func() { s.expireRequest(callID, userID, req) })
-	ac.joinRequests[userID] = req
-	s.mu.Unlock()
-
-	s.publisher.BroadcastToCall(callID, marshalEvent("call:knock", KnockEvent{
-		CallID: callID, ChannelID: channelID, User: user, RequestedAt: now,
-	}))
-	return nil
-}
-
-func (s *Service) expireRequest(callID, userID string, req *joinRequest) {
-	s.mu.Lock()
-	ac, ok := s.calls[callID]
-	if !ok || ac.joinRequests[userID] != req {
-		s.mu.Unlock()
-		return
-	}
-	delete(ac.joinRequests, userID)
-	channelID, serverID := ac.info.ChannelID, ac.info.ServerID
-	s.mu.Unlock()
-	s.sendKnockAnswers(callID, channelID, serverID, nil, []knockAnswer{{userID: userID, reason: KnockExpired}})
-}
-
-// CancelJoinRequest: o solicitante desistiu.
-func (s *Service) CancelJoinRequest(callID, userID string) error {
-	s.mu.Lock()
-	ac, ok := s.calls[callID]
-	if !ok {
-		s.mu.Unlock()
-		return nil
-	}
-	_, had := takeRequestLocked(ac, userID)
-	s.mu.Unlock()
-	if had {
-		s.publisher.BroadcastToCall(callID, marshalEvent("call:knock_resolved", KnockResolvedEvent{
-			CallID: callID, UserID: userID, Reason: KnockCancelled,
-		}))
-	}
-	return nil
-}
-
 // RespondJoinRequest: um participante aceita/recusa. O primeiro a responder
 // vence; respostas atrasadas são ignoradas.
 func (s *Service) RespondJoinRequest(ctx context.Context, callID, responderID, targetID string, accept bool) error {
 	by, err := s.lookupUser(ctx, responderID)
 	if err != nil {
 		return err
+	}
+
+	if accept && s.IsParticipant(callID, responderID) {
+		// Cheia, o pedido fica na fila: dá para aceitar quando abrir vaga.
+		if err := s.requireRoom(ctx, callID, targetID); err != nil {
+			s.resendKnock(callID, responderID, targetID)
+			return err
+		}
 	}
 
 	now := time.Now()

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   addTyper,
+  parseTypingStyle,
+  soloTypingStyle,
   IDLE_TYPING,
   nextTypingExpiry,
   pruneTypers,
@@ -132,6 +134,45 @@ describe('typingSegments', () => {
   it('quatro ou mais', () => {
     expect(text(['A', 'B', 'C', 'D'])).toBe('Várias pessoas estão digitando…')
     expect(text(['A', 'B', 'C', 'D', 'E'])).toBe('Várias pessoas estão digitando…')
+  })
+})
+
+describe('estilo de quem digita', () => {
+  it('lê o estilo do evento; formato estranho vira o comum', () => {
+    expect(parseTypingStyle({ animation: 'foguete', phrase: 'já vai' })).toEqual({
+      animation: 'foguete',
+      phrase: 'já vai'
+    })
+    expect(parseTypingStyle({ animation: 'onda' })).toEqual({ animation: 'onda', phrase: '' })
+    for (const raw of [undefined, null, 'onda', {}, { animation: 3 }, { phrase: 'oi' }]) {
+      expect(parseTypingStyle(raw)).toBeUndefined()
+    }
+    expect(parseTypingStyle({ animation: 'onda', phrase: 7 })).toEqual({ animation: 'onda', phrase: '' })
+  })
+
+  it('só vale com uma pessoa digitando', () => {
+    const style = { animation: 'cafe', phrase: 'oi' }
+    const one = addTyper({}, ROOM, 'ana', 'Ana', 0, style)
+    expect(soloTypingStyle(one[ROOM])).toEqual(style)
+    expect(soloTypingStyle(addTyper(one, ROOM, 'bia', 'Bia', 0)[ROOM])).toBeUndefined()
+    expect(soloTypingStyle([])).toBeUndefined()
+  })
+
+  it('a frase vem depois do nome, isolada e com reticências', () => {
+    expect(typingSegments(['Ana'], 'tá escrevendo um textão')).toEqual([
+      { text: 'Ana', bold: true },
+      { text: ' ' },
+      { text: 'tá escrevendo um textão…', phrase: true }
+    ])
+    // Já termina em pontuação: não emenda reticências.
+    for (const phrase of ['já vai!', 'calma...', 'oi?', 'pera…']) {
+      expect(typingSegments(['Ana'], phrase)[2].text).toBe(phrase)
+    }
+  })
+
+  it('sem frase, ou com mais gente, é o texto comum', () => {
+    expect(typingSegments(['Ana'], '')).toEqual(typingSegments(['Ana']))
+    expect(typingSegments(['Ana', 'Bia'], 'oi')).toEqual(typingSegments(['Ana', 'Bia']))
   })
 })
 

@@ -14,6 +14,9 @@ import { ExpressionImage } from './ExpressionImage'
 import { NameEditForm } from './NameEditForm'
 import { UploadExpressionSheet } from './UploadExpressionSheet'
 
+/** Quantas linhas aparecem de cada vez: cada uma baixa a imagem, e um servidor pode ter 250 emojis. */
+const PAGE = 50
+
 interface RowProps {
   kind: ManagedKind
   item: ManagedExpression
@@ -73,6 +76,8 @@ export function ExpressionManager({ kind, serverId, perms }: { kind: ManagedKind
   const [editingId, setEditingId] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<ManagedExpression | null>(null)
   const [adding, setAdding] = useState(false)
+  const [shown, setShown] = useState(PAGE)
+  const rest = list.items.length - shown
   const canAdd = canAddExpression(kind, perms)
   const full = isExpressionFull(kind, list.items.length)
   const remove = async (): Promise<void> => {
@@ -92,7 +97,7 @@ export function ExpressionManager({ kind, serverId, perms }: { kind: ManagedKind
       </View>
       {canAdd && full ? <Text style={styles.muted}>Limite atingido: apague um para adicionar outro.</Text> : null}
       <Body status={list.status} empty={list.items.length === 0} kind={kind} onRetry={list.retry}>
-        {list.items.map((item) => (
+        {list.items.slice(0, shown).map((item) => (
           <Row
             key={item.id}
             kind={kind}
@@ -106,6 +111,7 @@ export function ExpressionManager({ kind, serverId, perms }: { kind: ManagedKind
           />
         ))}
       </Body>
+      {rest > 0 ? <Button title={`Ver mais (${rest})`} variant="secondary" onPress={() => setShown(shown + PAGE)} /> : null}
       {adding ? <UploadExpressionSheet kind={kind} upload={list.upload} onClose={() => setAdding(false)} /> : null}
       {deleting ? (
         <ConfirmSheet title={texts.deleteTitle} confirmLabel={texts.deleteTitle} onClose={() => setDeleting(null)} onConfirm={remove}>

@@ -54,4 +54,12 @@ describe('NotifySettingsSheet', () => {
     expect(muteLabel({ muted: true, muted_until: new Date(2026, 11, 5, 9, 5).toISOString(), level: 'all', suppress_everyone: false }, now)).toBe('Silenciado até 05/12/2026 09:05.')
     expect(muteLabel({ muted: true, muted_until: null, level: 'all', suppress_everyone: false }, now)).toBe('Silenciado até você reativar.')
   })
+
+  it('tópico: sem # no nome e os textos falam dele', async () => {
+    useNotifySettingsStore.getState().openModal({ serverId: 's1', channelId: 't1', name: 'Raid', kind: 'topic' })
+    await render(<NotifySettingsSheet />)
+    expect(screen.getByText('Notificações — Raid')).toBeOnTheScreen()
+    expect(screen.getByText('Silenciar tópico')).toBeOnTheScreen()
+    expect(screen.getByText('"Todas as mensagens" usa a opção do canal.')).toBeOnTheScreen()
+  })
 })

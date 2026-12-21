@@ -33,7 +33,7 @@ export interface CategoryPrivacy {
 const path = (serverId: string): string => `/servers/${serverId}/categories`
 
 export function listCategories(serverId: string): Promise<CategoryLayout> {
-  return request(path(serverId))
+  return request(`${path(serverId)}?include=forum`)
 }
 export function createCategory(serverId: string, name: string, privacy?: CategoryPrivacy): Promise<void> {
   return request(path(serverId), { method: 'POST', body: JSON.stringify({ name, ...privacy }) })
@@ -57,5 +57,5 @@ export function syncChannelWithCategory(serverId: string, channelId: string): Pr
 }
 /** Grava a organização inteira de uma vez; 409 se a lista mudou depois de `revision`. */
 export function saveCategoryLayout(serverId: string, write: CategoryLayoutWrite, revision: string): Promise<{ revision: string }> {
-  return request(`${path(serverId)}/layout`, { method: 'PUT', body: JSON.stringify({ ...write, revision }) })
+  return request(`${path(serverId)}/layout?include=forum`, { method: 'PUT', body: JSON.stringify({ ...write, revision }) })
 }

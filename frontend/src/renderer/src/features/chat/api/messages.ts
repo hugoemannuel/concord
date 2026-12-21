@@ -23,6 +23,8 @@ export interface ReactionSummary {
   emoji: string
   count: number
   user_ids: string[]
+  /** Quem, dentre user_ids, mandou como super reação (ausente = ninguém). */
+  super_user_ids?: string[]
 }
 
 export interface PollAnswer {
@@ -107,6 +109,16 @@ export interface ViewOnceMedia {
   recipient_count: number
 }
 
+/** O cartão do tópico que esta mensagem abriu (features/topics). */
+export interface MessageTopic {
+  id: string
+  name: string
+  message_count: number
+  last_activity_at: string
+  archived: boolean
+  locked: boolean
+}
+
 export interface Message {
   id: string
   author_id: string
@@ -154,6 +166,8 @@ export interface Message {
   pinned_at?: string | null
   /** O autor removeu as prévias de link (features/linkpreview): sem cartão. */
   embeds_suppressed?: boolean
+  /** O tópico que esta mensagem abriu; ausente = nenhum. */
+  topic?: MessageTopic | null
   /** Mensagem encaminhada (features/chat/lib/forward): de onde ela veio. */
   forwarded_from?: ForwardedFrom | null
 }
@@ -262,29 +276,6 @@ export function unpinChannelMessage(channelId: string, messageId: string): Promi
   return request<void>(`/channels/${channelId}/pins/${messageId}`, { method: 'DELETE' })
 }
 
-export function addChannelReaction(
-  channelId: string,
-  messageId: string,
-  emoji: string
-): Promise<void> {
-  return request<void>(`/channels/${channelId}/messages/${messageId}/reactions`, {
-    method: 'POST',
-    body: JSON.stringify({ emoji })
-  })
-}
-
-export function removeChannelReaction(
-  channelId: string,
-  messageId: string,
-  emoji: string
-): Promise<void> {
-  const query = new URLSearchParams({ emoji })
-  return request<void>(
-    `/channels/${channelId}/messages/${messageId}/reactions?${query.toString()}`,
-    { method: 'DELETE' }
-  )
-}
-
 export function listConversationMessages(
   conversationId: string,
   cursor?: string | MessageListQuery
@@ -332,29 +323,6 @@ export function deleteConversationMessage(
   return request<void>(`/conversations/${conversationId}/messages/${messageId}`, {
     method: 'DELETE'
   })
-}
-
-export function addConversationReaction(
-  conversationId: string,
-  messageId: string,
-  emoji: string
-): Promise<void> {
-  return request<void>(`/conversations/${conversationId}/messages/${messageId}/reactions`, {
-    method: 'POST',
-    body: JSON.stringify({ emoji })
-  })
-}
-
-export function removeConversationReaction(
-  conversationId: string,
-  messageId: string,
-  emoji: string
-): Promise<void> {
-  const query = new URLSearchParams({ emoji })
-  return request<void>(
-    `/conversations/${conversationId}/messages/${messageId}/reactions?${query.toString()}`,
-    { method: 'DELETE' }
-  )
 }
 
 /** Base da rota da sala: `/channels/:id` ou `/conversations/:id`. */

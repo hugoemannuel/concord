@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-vi.mock('../../servers/hooks/useServerNames', () => ({ useServerMemberColor: () => undefined }))
+vi.mock('../../servers/hooks/useServerNames', () => ({ useServerMemberPaint: () => undefined }))
 vi.mock('../../../shared/ui/Avatar', () => ({ default: () => <i data-avatar /> }))
 
 import { renderToStaticMarkup } from 'react-dom/server'

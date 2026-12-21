@@ -13,15 +13,23 @@ import Switch from '../../../shared/ui/Switch'
 import ChannelCategoryPicker from './ChannelCategoryPicker'
 import ChannelSlowmodeField from './ChannelSlowmodeField'
 import ChannelTemporaryFields from './ChannelTemporaryFields'
-import { VolumeIcon } from '../../../shared/ui/icons'
+import ChannelRulesFields from './ChannelRulesFields'
+import { ForumIcon, VolumeIcon } from '../../../shared/ui/icons'
 import { actionErrorMessage } from '../lib/permissionErrors'
 import { channelSlug } from '../lib/channelSidebar'
-import { canSubmitChannel, saveChannel, temporaryDefaults, toggleRole, type ChannelFormApi } from '../lib/channelForm'
+import {
+  canSubmitChannel,
+  rulesDefaults,
+  saveChannel,
+  temporaryDefaults,
+  toggleRole,
+  type ChannelFormApi
+} from '../lib/channelForm'
 
 const TYPE_BUTTON =
   'flex cursor-pointer items-center justify-center gap-2 rounded-lg border px-3 py-2 text-ds-md font-medium transition-colors'
 
-/** Texto ou voz (só ao criar). */
+/** Texto, voz ou fórum (só ao criar). */
 function ChannelTypePicker({
   type,
   onChange
@@ -32,7 +40,7 @@ function ChannelTypePicker({
   return (
     <div>
       <p className="mb-1 block text-ds-sm font-medium text-muted">Tipo do canal</p>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-3 gap-2">
         <button
           type="button"
           onClick={() => onChange('text')}
@@ -57,7 +65,24 @@ function ChannelTypePicker({
           <VolumeIcon className="h-4 w-4" />
           Voz
         </button>
+        <button
+          type="button"
+          onClick={() => onChange('forum')}
+          className={`${TYPE_BUTTON} ${
+            type === 'forum'
+              ? 'border-brand bg-brand/20 text-strong'
+              : 'border-subtle text-muted hover:bg-fg/5'
+          }`}
+        >
+          <ForumIcon size={16} />
+          Fórum
+        </button>
       </div>
+      {type === 'forum' && (
+        <p className="mt-2 text-ds-xs text-muted">
+          Cada assunto vira um post com título e respostas próprias, em vez de um chat só.
+        </p>
+      )}
     </div>
   )
 }
@@ -143,7 +168,7 @@ const formApi: ChannelFormApi = {
   refresh: (serverId) => void useChatStore.getState().fetchChannelsForServers([serverId])
 }
 
-/** Criar (texto ou voz, público ou privado) ou editar (nome e modo lento) um canal. */
+/** Criar (texto, voz ou fórum, público ou privado) ou editar (nome, modo lento, limite, 18+) um canal. */
 function ChannelFormDialog({
   server,
   form
@@ -159,6 +184,7 @@ function ChannelFormDialog({
   const [categoryId, setCategoryId] = useState(form.categoryId ?? '')
   const [slowmodeSeconds, setSlowmodeSeconds] = useState(form.editing?.slowmode_seconds ?? 0)
   const [temporary, setTemporary] = useState(() => temporaryDefaults(form.editing))
+  const [rules, setRules] = useState(() => rulesDefaults(form.editing))
   const [saving, setSaving] = useState(false)
   const editing = form.editing
 
@@ -168,7 +194,7 @@ function ChannelFormDialog({
     if (!canSubmitChannel(slug, saving, server.id)) return
     setSaving(true)
     try {
-      const input = { serverId: server.id, name: slug, editing, type, private: isPrivate, roleIds, categoryId, slowmodeSeconds, ...temporary }
+      const input = { serverId: server.id, name: slug, editing, type, private: isPrivate, roleIds, categoryId, slowmodeSeconds, ...temporary, ...rules }
       const done = await saveChannel(input, formApi)
       closeForm()
       showToast.success(done)
@@ -202,6 +228,7 @@ function ChannelFormDialog({
         {editing && <ChannelSlowmodeField value={slowmodeSeconds} onChange={setSlowmodeSeconds} />}
         {editing && <ChannelTemporaryFields value={temporary} onChange={setTemporary} />}
         {!editing && <ChannelTypePicker type={type} onChange={setType} />}
+        <ChannelRulesFields type={editing?.type ?? type} value={rules} onChange={setRules} />
         {!editing && <ChannelCategoryPicker serverId={server.id} value={categoryId} onChange={setCategoryId} />}
         {!editing && (
           <PrivateChannelFields

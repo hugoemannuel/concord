@@ -25,8 +25,8 @@ vi.mock('../components/ChannelHeaderParts', () => ({
   ChannelTitle: ({ channel, fallback }: { channel?: { name: string }; fallback: string }) => (
     <h1>{channel?.name ?? fallback}</h1>
   ),
-  ChannelActions: (p: { isVoice: boolean; canInvite: boolean }) => (
-    <div data-acoes={p.isVoice ? 'voz' : 'texto'} data-convida={String(p.canInvite)} />
+  ChannelActions: (p: { hasChat: boolean; canInvite: boolean }) => (
+    <div data-acoes={p.hasChat ? 'texto' : 'voz'} data-convida={String(p.canInvite)} />
   ),
   ServerSearch: () => <input data-busca="" />
 }))
@@ -38,23 +38,36 @@ vi.mock('../../chat/components/VoiceChatPanel', () => ({
   default: ({ channelId }: { channelId: string }) => <aside data-chat-call={channelId} />
 }))
 
+vi.mock('../../topics/components/TopicView', () => ({
+  TopicBar: ({ open }: { open: { topic?: { name: string } } }) => <h1>{open.topic?.name ?? 'carregando'}</h1>,
+  TopicPane: ({ open, full }: { open: { topic?: { id: string } }; full: boolean }) => (
+    <section data-topico={open.topic?.id ?? ''} data-cheio={String(full)} />
+  )
+}))
+vi.mock('../../topics/components/TopicsButton', () => ({ default: () => <button data-topicos="" /> }))
+vi.mock('../../topics/components/TopicDialogs', () => ({ default: () => null }))
+
 // SSR lê o estado atual do zustand (mesmo truque do ImageContextMenu.test).
 vi.spyOn(React, 'useSyncExternalStore').mockImplementation((_subscribe, getSnapshot) =>
   getSnapshot()
 )
 
 import { useAuthStore } from '../../auth/store/authStore'
+import { useAgeGateStore } from '../../agegate/store/ageGateStore'
 import { useServerStore } from '../store/serverStore'
 import { useSearchStore } from '../../chat/store/searchStore'
 import { useVoiceChatPanelStore } from '../../chat/store/voiceChatPanelStore'
 import { DEFAULT_EVERYONE } from '../lib/permissions'
 import { ServerView } from './ServerView'
+import { useTopicStore } from '../../topics/store/topicStore'
+import { topicFixture } from '../../topics/lib/topicFixture'
 
 function render(path = '/servers/s1/channels/t1'): string {
   return renderToStaticMarkup(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route path="/servers/:id/channels/:channelId" element={<ServerView />} />
+        <Route path="/servers/:id/channels/:channelId/topicos/:topicId" element={<ServerView />} />
         <Route path="/servers/:id" element={<ServerView />} />
       </Routes>
     </MemoryRouter>
@@ -145,6 +158,51 @@ describe('ServerView', () => {
     expect(html).toContain('data-membros=""')
   })
 
+  describe('canal 18+', () => {
+    beforeEach(() => {
+      screen(true)
+      useVoiceChatPanelStore.setState({ channelId: 'v1' })
+      useServerStore.setState({
+        channels: [{ id: 'v1', server_id: 's1', name: 'noite', type: 'voice', age_restricted: true }] as never
+      })
+    })
+
+    it('sem a idade confirmada: o aviso no lugar do canal, e nada do chat dele', () => {
+      useAgeGateStore.setState({ ownerId: 'ana', state: { status: 'none' }, failed: false })
+      const html = render('/servers/s1/channels/v1')
+      expect(html).toContain('Este canal é para maiores de 18 anos')
+      expect(html).not.toContain('data-conteudo')
+      expect(html).not.toContain('data-chat-call')
+    })
+
+    it('endereço de um tópico ou post: o aviso cobre os dois, sem o nome do tópico', () => {
+      useAgeGateStore.setState({ ownerId: 'ana', state: { status: 'none' }, failed: false })
+      useTopicStore.setState({ byId: { top: topicFixture({ id: 'top', parent_id: 'f1', name: 'titulo-secreto' }) } })
+      useServerStore.setState({
+        channels: [{ id: 'f1', server_id: 's1', name: 'noite', type: 'forum', age_restricted: true }] as never
+      })
+      for (const path of ['/servers/s1/channels/f1/topicos/top', '/servers/s1/channels/f1/topicos/top?tela=cheia']) {
+        const html = render(path)
+        expect(html).toContain('Este canal é para maiores de 18 anos')
+        expect(html).not.toContain('titulo-secreto')
+        expect(html).not.toContain('data-topico')
+        expect(html).not.toContain('data-topicos')
+      }
+    })
+
+    it('a confirmação de outra conta não vale', () => {
+      useAgeGateStore.setState({ ownerId: 'outra', state: { status: 'confirmed' }, failed: false })
+      expect(render('/servers/s1/channels/v1')).not.toContain('data-conteudo')
+    })
+
+    it('confirmada: abre como qualquer canal', () => {
+      useAgeGateStore.setState({ ownerId: 'ana', state: { status: 'confirmed' }, failed: false })
+      const html = render('/servers/s1/channels/v1')
+      expect(html).toContain('data-conteudo="v1"')
+      expect(html).toContain('data-chat-call="v1"')
+    })
+  })
+
   it('chat de um canal de voz aberto, mas na tela de um canal de texto: só membros', () => {
     screen(true)
     useVoiceChatPanelStore.setState({ channelId: 'v1' })
@@ -175,6 +233,55 @@ describe('ServerView', () => {
     const html = render()
     expect(html).toContain('data-resultados')
     expect(html).not.toContain('data-membros=""')
+  })
+
+  describe('tópico', () => {
+    const path = '/servers/s1/channels/t1/topicos/top'
+    beforeEach(() => {
+      useTopicStore.getState().receive(topicFixture({ id: 'top', parent_id: 't1', joined: true }))
+    })
+
+    it('tela larga: ao lado do canal, no lugar dos membros', () => {
+      screen(true)
+      const html = render(path)
+      expect(html).toContain('data-coluna-direita="topic"')
+      expect(html).toContain('data-conteudo="t1"')
+      expect(html).toContain('data-topico="top" data-cheio="false"')
+      expect(cellOf(html, 'data-topico="top"')).toContain('row-span-2')
+      expect(html).not.toContain('data-membros=""')
+    })
+
+    it.each([
+      ['tela cheia', true, `${path}?tela=cheia`],
+      ['tela estreita', false, path]
+    ])('%s: no lugar do canal, com o cabeçalho dele', (_, wide, to) => {
+      screen(wide)
+      const html = render(to)
+      expect(html).toContain('data-topico="top" data-cheio="true"')
+      expect(cellOf(html, 'data-topico="top"')).toContain('row-start-2')
+      expect(html).toContain('<h1>Churrasco</h1>')
+      expect(html).not.toContain('data-conteudo')
+      expect(html).toContain('data-membros=""')
+    })
+
+    it('post em tela cheia: a lista do fórum fica montada por trás, escondida', () => {
+      screen(false)
+      useServerStore.setState({
+        channels: [{ id: 'f1', server_id: 's1', name: 'duvidas', type: 'forum' }] as never
+      })
+      useTopicStore.getState().receive(topicFixture({ id: 'post', parent_id: 'f1', joined: true }))
+      const html = render('/servers/s1/channels/f1/topicos/post')
+      expect(html).toContain('<div class="hidden"><main data-conteudo="f1"')
+      expect(html).toContain('data-topico="post"')
+    })
+
+    it('com a busca aberta o tópico vai para o lugar do canal e os resultados ficam ao lado', () => {
+      screen(true)
+      useSearchStore.setState({ scope: { kind: 'server', id: 's1' } })
+      const html = render(path)
+      expect(html).toContain('data-topico="top"')
+      expect(html).toContain('data-resultados')
+    })
   })
 
   it('sem canal e sem nenhum de texto: boas-vindas do servidor', () => {

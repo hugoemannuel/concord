@@ -2,12 +2,12 @@ import { useCallback, useEffect, useRef } from 'react'
 import { realtime } from '../../../shared/api/realtime'
 import { IDLE_TYPING, typingOnDone, typingOnInput, type TypingSender, type TypingSignal } from '../lib/typing'
 
-function sendSignal(room: string, signal: TypingSignal): void {
-  if (signal) realtime.sendEvent(signal === 'typing' ? 'typing' : 'typing:stop', { room })
+function sendSignal(room: string | null, signal: TypingSignal): void {
+  if (room && signal) realtime.sendEvent(signal === 'typing' ? 'typing' : 'typing:stop', { room })
 }
 
-/** Avisa a sala que estou digitando, como no desktop: na primeira tecla e no máximo a cada 3 s; campo vazio, envio ou sair mandam stop. */
-export function useTypingSender(room: string): { onDraftChange: (text: string) => void; onSent: () => void } {
+/** Avisa a sala que estou digitando, como no desktop: na primeira tecla e no máximo a cada 3 s; campo vazio, envio ou sair mandam stop. Sem sala (post de fórum que ainda não existe), ninguém é avisado. */
+export function useTypingSender(room: string | null): { onDraftChange: (text: string) => void; onSent: () => void } {
   const state = useRef<TypingSender>(IDLE_TYPING)
   useEffect(
     () => () => {

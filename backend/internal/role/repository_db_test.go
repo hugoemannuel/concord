@@ -47,7 +47,7 @@ func TestDeleteRemovesRulesOfTheRole(t *testing.T) {
 	exec(`INSERT INTO category_overwrites(category_id,target_type,target_id,deny) VALUES($1,'role',$2,1)`, category, everyone)
 
 	repo := RoleRepository(db)
-	if err := repo.Delete(ctx, server, vip); err != nil {
+	if _, err := repo.Delete(ctx, server, vip); err != nil {
 		t.Fatal(err)
 	}
 	var rows int
@@ -57,7 +57,7 @@ func TestDeleteRemovesRulesOfTheRole(t *testing.T) {
 	if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM category_overwrites WHERE target_id=$1`, everyone).Scan(&rows); err != nil || rows != 1 {
 		t.Fatalf("a regra de outro alvo sumiu: %d (%v)", rows, err)
 	}
-	if err := repo.Delete(ctx, server, vip); err == nil {
+	if _, err := repo.Delete(ctx, server, vip); err == nil {
 		t.Fatal("apagar de novo deveria dizer que não achou")
 	}
 }

@@ -94,9 +94,9 @@ func (s *Service) Warm(ctx context.Context) error {
 // --- consultas da chamada (call.GuestAccess) ---
 
 // GuestChannelPerms: as permissões do visitante no canal permitido.
-func (s *Service) GuestChannelPerms(_ context.Context, channelID, userID string) (int64, bool) {
+func (s *Service) GuestChannelPerms(ctx context.Context, channelID, userID string) (int64, bool) {
 	p, ok := s.active.inChannel(userID, channelID, s.now())
-	if !ok {
+	if !ok || s.ageRestricted(ctx, p.ServerID, channelID) {
 		return 0, false
 	}
 	return p.channelPerms(), true
@@ -119,7 +119,7 @@ func (s *Service) HasGuestPass(serverID, userID string) bool {
 // permitido (o anterior deixa de valer).
 func (s *Service) MoveGuest(ctx context.Context, userID, serverID, channelID string) bool {
 	p, ok := s.active.inServer(userID, serverID, s.now())
-	if !ok {
+	if !ok || s.ageRestricted(ctx, serverID, channelID) {
 		return false
 	}
 	if err := s.store.MovePass(ctx, p.ID, channelID); err != nil {
@@ -191,6 +191,9 @@ func (s *Service) openInvite(ctx context.Context, token string) (*Invite, error)
 	inv, err := s.store.InviteByHash(ctx, hashToken(token))
 	if err != nil || !inv.usable(s.now()) {
 		return nil, ErrNotFound
+	}
+	if s.ageRestricted(ctx, inv.ServerID, inv.ChannelID) {
+		return nil, ErrAgeRestricted
 	}
 	return inv, nil
 }

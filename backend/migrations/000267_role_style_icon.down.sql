@@ -1,0 +1,4 @@
+ALTER TABLE roles DROP COLUMN IF EXISTS icon_emoji;
+ALTER TABLE roles DROP COLUMN IF EXISTS icon_url;
+ALTER TABLE roles DROP COLUMN IF EXISTS color_secondary;
+ALTER TABLE roles DROP COLUMN IF EXISTS color_style;

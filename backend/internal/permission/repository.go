@@ -16,10 +16,10 @@ func PermissionRepository(db *pgxpool.Pool) *Repository {
 	return &Repository{db: db}
 }
 
-const roleColumns = `id, server_id, name, color, position, permissions, hoist, is_default, is_system, mentionable, created_at, updated_at`
+const roleColumns = `id, server_id, name, color, color_style, color_secondary, icon_url, icon_emoji, position, permissions, hoist, is_default, is_system, mentionable, created_at, updated_at`
 
 func scanRole(row pgx.Row, r *Role) error {
-	return row.Scan(&r.ID, &r.ServerID, &r.Name, &r.Color, &r.Position, &r.Permissions, &r.Hoist, &r.IsDefault, &r.IsSystem, &r.Mentionable, &r.CreatedAt, &r.UpdatedAt)
+	return row.Scan(&r.ID, &r.ServerID, &r.Name, &r.Color, &r.ColorStyle, &r.ColorSecondary, &r.IconURL, &r.IconEmoji, &r.Position, &r.Permissions, &r.Hoist, &r.IsDefault, &r.IsSystem, &r.Mentionable, &r.CreatedAt, &r.UpdatedAt)
 }
 
 // LoadSnapshot lê tudo que o cálculo de permissões do servidor precisa.
@@ -39,7 +39,7 @@ func (r *Repository) LoadSnapshot(ctx context.Context, serverID string) (*Snapsh
 		return nil, err
 	}
 
-	for _, load := range []func(context.Context, *Snapshot) error{r.loadRoles, r.loadMembers, r.loadCategories, r.loadChannels} {
+	for _, load := range []func(context.Context, *Snapshot) error{r.loadRoles, r.loadMembers, r.loadCategories, r.loadChannels, r.loadUnaccepted, r.loadAdults} {
 		if err := load(ctx, snap); err != nil {
 			return nil, err
 		}
@@ -129,11 +129,11 @@ func (r *Repository) loadChannels(ctx context.Context, snap *Snapshot) error {
 	rows, err := r.db.Query(
 		ctx,
 		`
-		SELECT c.id, c.type, COALESCE(l.category_id::text, ''), o.target_type, o.target_id::text, o.allow, o.deny
+		SELECT c.id, c.type, c.age_restricted, COALESCE(l.category_id::text, ''), o.target_type, o.target_id::text, o.allow, o.deny
 		FROM channels c
 		LEFT JOIN channel_overwrites o ON o.channel_id = c.id
 		LEFT JOIN channel_category_layout l ON l.channel_id = c.id
-		WHERE c.server_id = $1
+		WHERE c.server_id = $1 AND c.parent_id IS NULL
 		`,
 		snap.ServerID,
 	)
@@ -143,13 +143,14 @@ func (r *Repository) loadChannels(ctx context.Context, snap *Snapshot) error {
 	defer rows.Close()
 	for rows.Next() {
 		var chID, chType, categoryID string
+		var ageRestricted bool
 		var targetType, targetID *string
 		var allow, deny *int64
-		if err := rows.Scan(&chID, &chType, &categoryID, &targetType, &targetID, &allow, &deny); err != nil {
+		if err := rows.Scan(&chID, &chType, &ageRestricted, &categoryID, &targetType, &targetID, &allow, &deny); err != nil {
 			return err
 		}
 		info := snap.Channels[chID]
-		info.ID, info.Type, info.CategoryID = chID, chType, categoryID
+		info.ID, info.Type, info.CategoryID, info.AgeRestricted = chID, chType, categoryID, ageRestricted
 		if targetType != nil {
 			info.Overwrites = append(info.Overwrites, Overwrite{
 				ChannelID:  chID,
@@ -164,12 +165,16 @@ func (r *Repository) loadChannels(ctx context.Context, snap *Snapshot) error {
 	return rows.Err()
 }
 
-// ChannelServerID: servidor dono do canal ("" + ErrChannelNotFound se não existe).
-func (r *Repository) ChannelServerID(ctx context.Context, channelID string) (string, error) {
-	var serverID string
-	err := r.db.QueryRow(ctx, `SELECT server_id FROM channels WHERE id = $1`, channelID).Scan(&serverID)
+// ChannelRef: servidor dono do canal e, se é tópico, o canal pai
+// (ErrChannelNotFound se não existe).
+func (r *Repository) ChannelRef(ctx context.Context, channelID string) (ChannelRef, error) {
+	var ref ChannelRef
+	err := r.db.QueryRow(ctx, `
+		SELECT c.server_id, COALESCE(c.parent_id::text, ''), COALESCE(t.locked, FALSE)
+		FROM channels c LEFT JOIN topics t ON t.channel_id = c.id
+		WHERE c.id = $1`, channelID).Scan(&ref.ServerID, &ref.ParentID, &ref.Locked)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return "", ErrChannelNotFound
+		return ChannelRef{}, ErrChannelNotFound
 	}
-	return serverID, err
+	return ref, err
 }

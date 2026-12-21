@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react'
 import Avatar from '../../../shared/ui/Avatar'
 import { ChevronRightIcon, EnvelopeIcon, VolumeIcon } from '../../../shared/ui/icons'
+import { useFriendNickname } from '../../personalNotes/hooks/useFriendNames'
 import { useAuthStore } from '../../auth/store/authStore'
 import type { Message } from '../../chat/api/messages'
 import { useOpenCallInvite } from '../hooks/useOpenCallInvite'
@@ -37,6 +38,7 @@ function CallInviteCard({ message }: { message: Message }): React.JSX.Element | 
   const invite = message.call_invite
   const meId = useAuthStore((s) => s.user?.id)
   const isMine = message.author_id === meId
+  const nickname = useFriendNickname(message.author_id)
   const card = useMemo(
     () => ({
       callId: invite?.call_id ?? '',
@@ -55,7 +57,7 @@ function CallInviteCard({ message }: { message: Message }): React.JSX.Element | 
   if (!invite) return null
 
   const author = message.author
-  const authorName = author?.display_name || author?.username || ''
+  const authorName = nickname || author?.display_name || author?.username || ''
   const view = cardView({
     invite,
     authorName,

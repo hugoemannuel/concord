@@ -119,6 +119,18 @@ func TestUploadGIFAvatarIsAnimated(t *testing.T) {
 	}
 }
 
+// WebP animado conta como o GIF; o quadro parado não pode se mexer.
+func TestUploadWebPAnimado(t *testing.T) {
+	e := newProfileEnv(t)
+	rec := e.upload(t, "/api/users/me/avatar", map[string][]byte{"file": webpAnimado(), "static": webpData()})
+	if u := decodeUser(t, rec); u.AvatarURL == nil || !strings.HasPrefix(*u.AvatarURL, "/api/profile-media/a_") {
+		t.Fatalf("resposta = %d %s, quer o prefixo a_", rec.Code, rec.Body)
+	}
+	if e.fileCount(t, e.static) != 1 {
+		t.Fatal("o quadro parado tem que ficar guardado")
+	}
+}
+
 func TestUploadGIFWithoutStatic(t *testing.T) {
 	e := newProfileEnv(t)
 	if rec := e.upload(t, "/api/users/me/avatar", map[string][]byte{"file": gifData()}); rec.Code != http.StatusOK {
@@ -134,6 +146,7 @@ func TestUploadRejectsBadFiles(t *testing.T) {
 		"texto disfarçado": {map[string][]byte{"file": []byte("isso não é imagem nenhuma")}, http.StatusUnsupportedMediaType},
 		"vídeo":            {map[string][]byte{"file": append([]byte("\x00\x00\x00\x18ftypmp42"), make([]byte, 64)...)}, http.StatusUnsupportedMediaType},
 		"static GIF":       {map[string][]byte{"file": gifData(), "static": gifData()}, http.StatusUnsupportedMediaType},
+		"static animado":   {map[string][]byte{"file": gifData(), "static": webpAnimado()}, http.StatusUnsupportedMediaType},
 		"grande demais":    {map[string][]byte{"file": append(pngData(), make([]byte, 2048)...)}, http.StatusRequestEntityTooLarge},
 		"sem arquivo":      {map[string][]byte{"outro": pngData()}, http.StatusBadRequest},
 	}

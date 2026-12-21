@@ -55,6 +55,15 @@ describe('call:knock_declined (resposta ao meu pedido)', () => {
 })
 
 describe('call:knock_error', () => {
+  it('o meu pedido foi recusado pelo servidor: não fica em "Pedido enviado…"', () => {
+    const mine = setup(pending)
+    mine.handlers['call:knock_error']({ call_id: 'call-1', message: 'Esse canal está cheio' })
+    expect(mine.state().knock).toBeNull()
+    const other = setup(pending)
+    other.handlers['call:knock_error']({ call_id: 'outra', message: 'x' })
+    expect(other.state().knock?.status).toBe('pending')
+  })
+
   it('mostra a mensagem do servidor, ou uma padrão', () => {
     const { handlers } = setup(null)
     handlers['call:knock_error']({ message: 'Sem permissão' })

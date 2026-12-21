@@ -18,6 +18,7 @@ import ComposerAttachments from './ComposerAttachments'
 import ComposerInput from './composer/ComposerInput'
 import SlowmodeBar from './composer/SlowmodeBar'
 import MentionSuggestionList from './MentionSuggestionList'
+import ScheduleButton from '../../agenda/components/ScheduleButton'
 import SlashSuggestions from '../../music/components/SlashSuggestions'
 import DisappearingBanner from '../../disappearing/components/DisappearingBanner'
 import { useViewOnceDraft } from '../../viewOnce/hooks/useViewOnceDraft'
@@ -25,6 +26,7 @@ import { useRoomDisappearing } from '../../disappearing/hooks/useDisappearing'
 import { viewOnceAllowedIn } from '../../viewOnce/lib/viewOnce'
 import { useServerStore } from '../../servers/store/serverStore'
 import { channelIdOf } from '../lib/chatPaneView'
+import { useChannelRoom } from '../../topics/store/topicStore'
 import {
   AttachButton,
   ComposerGate,
@@ -73,12 +75,14 @@ function ChatComposer(p: ChatComposerProps): React.JSX.Element {
   const typing = useTypingSender(room)
   const [mediaPickerOpen, setMediaPickerOpen] = useRoomState(room, false)
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const channel = useServerStore((s) => s.channels.find((c) => c.id === channelIdOf(room)))
+  // Num tópico, os ajustes são os do canal pai.
+  const channelRoom = useChannelRoom(room)
+  const channel = useServerStore((s) => s.channels.find((c) => c.id === channelIdOf(channelRoom)))
   const viewOnce = useViewOnceDraft(room, p.drafts, viewOnceAllowedIn(room, channel))
   const slowmode = useSlowmode(room, permissions.bypassSlowmode)
   const roles = useChannelRoles(p.serverId)
-  const disappearing = useRoomDisappearing(room)
-  useFilePickerShortcut(fileInputRef, permissions.canAttach)
+  const disappearing = useRoomDisappearing(channelRoom)
+  useFilePickerShortcut(fileInputRef, permissions.canAttach, room)
   const { mention, slash, active, onInput } = useComposerSuggestions({
     room,
     draft,
@@ -133,7 +137,7 @@ function ChatComposer(p: ChatComposerProps): React.JSX.Element {
         authorName={p.replyAuthor}
         onCancel={() => setReplyState(null)}
       />
-      <ComposerGate disabledReason={p.disabledReason}>
+      <ComposerGate disabledReason={p.disabledReason} serverId={p.serverId}>
         <SlowmodeBar text={slowmode.text} />
         <DisappearingBanner seconds={disappearing} />
         <div className="relative">
@@ -173,7 +177,7 @@ function ChatComposer(p: ChatComposerProps): React.JSX.Element {
                 e.target.value = ''
               }}
             />
-            <PollButton onClick={p.onOpenPoll} />
+            <PollButton onClick={p.onOpenPoll} typing={draft.trim() !== ''} />
             <ComposerInput
               inputRef={inputRef}
               value={draft}
@@ -196,6 +200,23 @@ function ChatComposer(p: ChatComposerProps): React.JSX.Element {
               room={room}
               disabled={send.sendingVoice || slowmode.blocked}
               onRecorded={send.handleRecorded}
+            />
+            <ScheduleButton
+              text={draft}
+              hasFiles={p.drafts.length > 0}
+              getDraft={() => ({
+                room,
+                text: draft,
+                hasFiles: p.drafts.length > 0,
+                replyToId: replyingTo?.id ?? null,
+                mentionRoleIds: mention.roleIdsFor(draft)
+              })}
+              onScheduled={() => {
+                typing.onSent()
+                mention.reset()
+                setDraft('')
+                setReplyState(null)
+              }}
             />
             <SubmitButton
               sending={send.sending}

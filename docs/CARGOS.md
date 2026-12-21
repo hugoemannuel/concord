@@ -71,6 +71,17 @@ Padrões de um servidor novo: só o **@everyone** (ver, escrever, anexar, reagir
 - Cada pessoa pode **Ignorar menções de cargo** por servidor (Notificações do servidor), separado do "Ignorar @all e @here".
 - No celular (Android) a menção de cargo chega (push e aviso com o app aberto), mas ainda não dá para mencionar por lá. Com o app aberto, o aviso do celular ainda não olha silenciar nem "ignorar"; o push olha.
 
+## Cor e ícone
+
+Aba **Exibição** do cargo ([ADR 0112](adr/0112-cor-em-degrade-e-icone-do-cargo.md)). Mexe quem tem *Gerenciar cargos*, em cargo abaixo do seu; o @everyone não tem nenhum dos dois.
+
+- **Cor**: lisa, degradê (duas cores) ou holográfica (três cores fixas). Vale a do cargo mais alto que tem cor. O degradê só se move com o mouse em cima ou com foco, e fica parado com "reduzir movimento". As cores do degradê são ajustadas para ler no tema claro e no escuro. O estilo de nome que a pessoa escolheu para si continua ganhando da cor do cargo.
+- **Na chamada**, o nome no quadro da pessoa usa a cor quando o servidor da call é o que está aberto (os cargos dos outros não ficam na memória). A lista do canal de voz na barra lateral não usa a cor do cargo.
+- **App antigo** mostra a primeira cor. Se alguém trocar a cor por ele, o cargo volta para a cor lisa.
+- **Ícone**: uma imagem (PNG, JPEG ou WEBP, até 256 KB, quadrada, até 256 px de lado; o app corta e reduz para 64 px) ou um emoji comum. Imagem animada é recusada. Aparece ao lado do nome no chat e na lista de membros. Vale o do cargo mais alto que tem ícone, que pode não ser o da cor.
+- Trocar, tirar ou apagar o cargo apaga a imagem. Com o servidor apagado, a faxina das imagens a apaga depois.
+- No Android o nome aparece na primeira cor, sem o degradê.
+
 ## Hierarquia
 
 A posição do **cargo mais alto** de cada membro define quem manda em quem (maior = mais alto; quem só tem @everyone tem posição 0).
@@ -91,6 +102,16 @@ Em **Editar canal**, quem tem *Gerenciar canais* escolhe um intervalo mínimo en
 - Quem tem **Gerenciar mensagens** ou **Gerenciar canais** no canal fica isento (o dono e o Administrador também). Não há permissão própria: os bits acabaram (ADR 0054).
 - O servidor recusa com 429 (`code: "slowmode"`, `retry_after` em segundos); o app mostra a faixa "Modo lento" acima do campo, com a contagem. A vez de cada um fica em memória: reiniciar o backend libera uma mensagem a mais.
 
+## Canal 18+
+
+Em **Criar** ou **Editar canal**, quem tem *Gerenciar canais* marca o canal como 18+ ([ADR 0111](adr/0111-limite-na-voz-e-canal-18.md)).
+
+- Vale em canal de texto, de voz e em fórum; tópicos e posts seguem o canal pai.
+- O canal continua na lista de quem o vê, com o selo 18+. Para abrir, cada pessoa declara, uma vez, que tem 18 anos ou mais. Sem isso ela não tem **nenhuma** permissão no canal, nem o dono nem o Administrador: o servidor recusa com 403 (`code: "age_restricted"`).
+- Data de nascimento cadastrada com menos de 18 anos não entra, nem confirmando. Trocar ou apagar essa data só conta depois de 30 dias.
+- Administrar o canal (editar, permissões, mover, apagar) não pede a confirmação.
+- Mensagem de canal 18+ só é encaminhada para outro canal 18+; notificação não leva o texto; visitante não entra.
+
 ## Categorias privadas
 
 *Categoria privada* é a categoria em que o @everyone não tem **Ver canais**. Quem vê é quem foi escolhido (cargos e membros) em "Categoria privada" ao criar ou editar, ou em **Permissões da categoria**. Ver [ADR 0055](adr/0055-categorias-normais-e-privadas.md).
@@ -103,6 +124,20 @@ Em **Editar canal**, quem tem *Gerenciar canais* escolhe um intervalo mínimo en
 - Criar categoria privada exige *Gerenciar canais*. Mudar quem vê uma categoria que já existe, e sincronizar um canal, exige também *Gerenciar cargos* (mexe nas permissões dos canais), e só se mexe nos bits que o próprio ator tem.
 - Quem não vê a categoria recebe 404 em toda rota dela, mesmo com *Gerenciar canais*, e não a recebe em nenhuma lista nem evento.
 
+## Tópicos e fórum
+
+Não têm permissão própria: valem as do canal pai ([ADR 0115](adr/0115-topico-como-canal-filho.md)).
+
+- Ver o tópico = ver o canal. Criar e escrever = Enviar mensagens no canal.
+- Renomear, fechar e etiquetar: quem criou ou quem tem Gerenciar mensagens.
+  Fixar e apagar: só Gerenciar mensagens.
+- Fechado por quem tem Gerenciar mensagens, só quem tem essa permissão escreve,
+  reage ou reabre.
+- Modo lento, mensagens temporárias e visualização única são os do canal pai; a
+  vez do modo lento conta por tópico, e abrir tópico ou post gasta a do canal.
+- No canal de fórum ninguém escreve direto: Enviar mensagens quer dizer criar
+  post. Diretrizes e etiquetas: Gerenciar canais.
+
 ## Canais privados
 
 *Canal privado* é o canal em que o @everyone não tem **Ver canais**. Quem vê é quem tem um cargo (ou o próprio nome) liberado na aba **Permissões** do canal. O servidor não manda o canal, as mensagens nem os eventos de tempo real para quem não vê, e tira da sala quem perde o acesso na hora (cargo tirado, canal virou privado, expulsão).
@@ -111,6 +146,7 @@ Em **Editar canal**, quem tem *Gerenciar canais* escolhe um intervalo mínimo en
 
 - Cada canal de voz tem um **chat próprio** (como o "Text in Voice" do Discord): valem as permissões de texto do canal (*Ver canais* + *Ver histórico* para ler, *Enviar mensagens* para escrever, etc.), sem precisar de *Conectar*. O editor de permissões do canal de voz mostra esse grupo como "Chat do canal de voz".
 - Entrar exige **Conectar**; o token do LiveKit só deixa publicar o microfone com **Falar** e tela/câmera com **Transmitir**.
+- **Limite de pessoas** (1 a 99, em Criar ou Editar canal): cheio, o servidor recusa quem chega (`code: "channel_full"`). Passam do limite quem tem **Mover membros** no canal, quem um moderador moveu e quem caiu e volta em até 2 minutos. Visitante conta, bot não. Diminuir o limite não tira ninguém.
 - *Silenciar* e *Ensurdecer no servidor* tiram do LiveKit a permissão de publicar / de ouvir e valem até alguém com a permissão no canal e cargo mais alto `>=` ao do alvo (inclusive o próprio membro afetado) liberar ou a chamada acabar. Ao liberar, o LiveKit devolve a escuta sozinho e o app republica o microfone e desmuta quem só estava mudo por causa do silêncio (quem já estava mudo por escolha continua mudo).
 - Mudou um cargo ou canal no meio da chamada? Quem perdeu o acesso sai da chamada e quem perdeu falar/transmitir tem a mídia ajustada na hora.
 
@@ -140,11 +176,15 @@ Convite de visitante para uma call ([ADR 0017](adr/0017-visitante-na-call.md)).
 | Rota | Permissão |
 |---|---|
 | `GET/POST /servers/:id/roles`, `PATCH/DELETE …/roles/:roleId` (com `mentionable`), `PUT …/roles/order` | membro / Gerenciar cargos |
+| `PATCH …/roles/:roleId` com `color_style` (`solid`, `gradient`, `holographic`) e `color_secondary`; só `color` = cor lisa | Gerenciar cargos |
+| `POST …/roles/:roleId/icon` (multipart, `file`), `PUT` (`{"emoji"}`) e `DELETE` | Gerenciar cargos (cargo abaixo do seu) |
+| `GET /role-icons/:id` | pública (UUID novo a cada troca, cache imutável) |
 | `GET /users/me/server-roles` | com login: os próprios cargos em cada servidor (`{id do servidor: [ids dos cargos]}`) |
 | `POST /channels/:id/messages` com `mention_role_ids` | Enviar mensagens; cada cargo pede a permissão de mencionar ou o cargo aberto |
 | `PUT/DELETE /servers/:id/members/:userId/roles/:roleId` | Gerenciar cargos (cargo abaixo do seu; nos cargos do dono, só o dono) |
 | `PUT/DELETE /servers/:id/channels/:channelId/overwrites/:role\|member/:targetId` | Gerenciar cargos no canal |
-| `PUT /servers/:id/channels/:channelId` com `name` e `slowmode_seconds` | Gerenciar canais |
+| `PUT /servers/:id/channels/:channelId` com `name`, `slowmode_seconds`, `user_limit` e `age_restricted` | Gerenciar canais |
+| `GET/PUT/DELETE /users/me/age-gate` | com login: ver, confirmar e desfazer a própria confirmação de idade |
 | `POST /servers/:id/channels` com `private` e `role_ids` | Gerenciar canais |
 | `POST /servers/:id/categories` (com `private`, `role_ids` e `member_ids`), `PUT /categories/:id` (só o nome), `DELETE`, ordem e `PUT /categories/channels/:id` | Gerenciar canais e ver a categoria |
 | `PUT /servers/:id/categories/:id` com `private`, `PUT` e `DELETE /categories/:id/overwrites/:type/:targetId`, `POST /categories/channels/:id/sync` | Gerenciar canais + Gerenciar cargos e ver a categoria; só bits que o ator tem |

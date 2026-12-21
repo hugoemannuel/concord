@@ -15,6 +15,7 @@ export interface ChatMessageRowProps extends MessageRowListProps {
   canModerate: boolean
   canDelete: boolean
   canPin: boolean
+  canCreateTopic: boolean
   /** O mesmo objeto para todas as linhas (useStableHandlers no ChatPane). */
   handlers: MessageRowHandlers
 }

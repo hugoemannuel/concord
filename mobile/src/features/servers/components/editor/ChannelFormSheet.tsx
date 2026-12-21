@@ -9,19 +9,21 @@ import { SwitchRow } from '../../../../shared/ui/SwitchRow'
 import { DISAPPEARING_OPTIONS } from '../../../disappearing/lib/disappearing'
 import { createChannel, updateChannel, type Channel, type ChannelType } from '../../api/channels'
 import { isPrivateCategory } from '../../lib/categoryPrivacy'
-import { canSubmitChannel, saveChannel, temporaryDefaults, type ChannelFormApi, type TemporarySettings } from '../../lib/channelForm'
+import { canSubmitChannel, rulesDefaults, saveChannel, temporaryDefaults, type ChannelFormApi, type TemporarySettings } from '../../lib/channelForm'
 import { channelSlug, SLOWMODE_OPTIONS } from '../../lib/channelNames'
 import { everyoneRole } from '../../lib/permissions'
 import { actionErrorMessage } from '../../lib/permissionErrors'
 import { useServerRolesStore } from '../../store/serverRolesStore'
 import { useServersStore } from '../../store/serversStore'
+import { ChannelRulesFields } from './ChannelRulesFields'
 import { OptionList } from './OptionList'
 import { RoleChecklist } from './RoleChecklist'
 
 const NONE: never[] = []
 const TYPES = [
   { value: 'text' as const, label: '# Texto' },
-  { value: 'voice' as const, label: 'Voz' }
+  { value: 'voice' as const, label: 'Voz' },
+  { value: 'forum' as const, label: 'Fórum' }
 ]
 const DISAPPEARING = DISAPPEARING_OPTIONS.map((o) => ({ value: o.seconds ?? 0, label: o.label }))
 
@@ -95,6 +97,7 @@ export function ChannelFormSheet({ serverId, editing, categoryId, type = 'text',
   const [create, setCreate] = useState<CreateState>({ type, categoryId: categoryId ?? '', isPrivate: false, roleIds: [] })
   const [slowmode, setSlowmode] = useState(editing?.slowmode_seconds ?? 0)
   const [temporary, setTemporary] = useState(() => temporaryDefaults(editing))
+  const [rules, setRules] = useState(() => rulesDefaults(editing))
   const [saving, setSaving] = useState(false)
 
   const submit = async (): Promise<void> => {
@@ -102,7 +105,7 @@ export function ChannelFormSheet({ serverId, editing, categoryId, type = 'text',
     if (!canSubmitChannel(slug, saving, serverId)) return
     setSaving(true)
     try {
-      const input = { serverId, name: slug, editing, type: create.type, private: create.isPrivate, roleIds: create.roleIds, categoryId: create.categoryId, slowmodeSeconds: slowmode, ...temporary }
+      const input = { serverId, name: slug, editing, type: create.type, private: create.isPrivate, roleIds: create.roleIds, categoryId: create.categoryId, slowmodeSeconds: slowmode, ...temporary, ...rules }
       showToast(await saveChannel(input, formApi))
       onClose()
     } catch (err) {
@@ -120,6 +123,7 @@ export function ChannelFormSheet({ serverId, editing, categoryId, type = 'text',
         ) : (
           <CreateFields serverId={serverId} value={create} onChange={setCreate} />
         )}
+        <ChannelRulesFields type={editing?.type ?? create.type} value={rules} onChange={setRules} />
         <View style={styles.actions}>
           <Button title="Cancelar" variant="secondary" onPress={onClose} disabled={saving} />
           <Button title={saving ? 'Salvando…' : editing ? 'Salvar' : 'Criar canal'} onPress={() => void submit()} disabled={saving || !name.trim()} />

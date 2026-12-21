@@ -212,3 +212,28 @@ func TestDesfavoritarTiraDaLista(t *testing.T) {
 		t.Errorf("ids = %v, quer nenhum", ids)
 	}
 }
+
+func (s *fakeFavoriteStore) FindWithOrigin(_ context.Context, _ string, ids []string) ([]Favorite, error) {
+	out := []Favorite{}
+	for _, id := range ids {
+		if _, ok := s.messages[id]; ok {
+			out = append(out, s.favorite(id))
+		}
+	}
+	return out, nil
+}
+
+func TestPreviewEscondeSalaPerdidaEOmiteApagada(t *testing.T) {
+	store := newFakeFavoriteStore(favChannelMsg("m1", "c1"), favChannelMsg("m2", "c2"))
+	access := &readRooms{allowed: map[Room][]string{{ChannelID: "c1"}: {"ana"}}}
+	favs, err := NewFavoriteService(store, access).Preview(context.Background(), "ana", []string{"m1", "m2", "apagada"})
+	if err != nil || len(favs) != 2 {
+		t.Fatalf("Preview = %+v, %v; quer 2 (a apagada não vem)", favs, err)
+	}
+	if favs[0].Message == nil || favs[1].Message != nil || !favs[1].Unavailable {
+		t.Errorf("Preview = %+v; quer m1 visível e m2 sem conteúdo", favs)
+	}
+	if favs, err := NewFavoriteService(store, access).Preview(context.Background(), "ana", nil); err != nil || favs != nil {
+		t.Errorf("sem ids = %v, %v", favs, err)
+	}
+}

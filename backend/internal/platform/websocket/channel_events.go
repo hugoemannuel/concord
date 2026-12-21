@@ -6,12 +6,35 @@ import (
 	"gin-quickstart/backend/internal/platform/wsevent"
 )
 
+// channelEventName: o fórum tem evento próprio, que os apps de antes dele ignoram
+// (senão ele apareceria como canal de texto).
+func channelEventName(event channel.CreateEvent, action string) string {
+	if event.Channel.Type == channel.TypeForum {
+		return "forum:channel:" + action
+	}
+	return "channel:" + action
+}
+
 func (h *Hub) PublishChannelCreate(event channel.CreateEvent) {
-	h.BroadcastToServerChannel(event.ServerID, event.Channel.ID, wsevent.Marshal("channel:create", event))
+	h.BroadcastToServerListing(event.ServerID, event.Channel.ID, wsevent.Marshal(channelEventName(event, "create"), event))
 }
 
 func (h *Hub) PublishChannelUpdate(event channel.CreateEvent) {
-	h.BroadcastToServerChannel(event.ServerID, event.Channel.ID, wsevent.Marshal("channel:update", event))
+	h.BroadcastToServerListing(event.ServerID, event.Channel.ID, wsevent.Marshal(channelEventName(event, "update"), event))
+}
+
+// BroadcastToServerListing manda para a sala do servidor o que é da lista de
+// canais (o canal em si e quem está na voz dele), a quem o vê nela. O canal 18+
+// aparece na lista de quem não confirmou a idade; o que está dentro do canal vai
+// por BroadcastToServerChannel ou publishToChannel.
+func (h *Hub) BroadcastToServerListing(serverID, channelID string, event []byte) {
+	snap := h.snapshot(serverID)
+	if snap == nil {
+		return
+	}
+	h.BroadcastToRoomFiltered("server:"+serverID, event, func(userID string) bool {
+		return snap.CanList(channelID, userID)
+	})
 }
 
 func (h *Hub) PublishChannelDelete(event channel.DeleteEvent) {
@@ -45,7 +68,7 @@ func (h *Hub) PublishChannelReorder(event channel.ReorderEvent) {
 func reorderSeenBy(event channel.ReorderEvent, snap *permission.Snapshot, userID string) channel.ReorderEvent {
 	visible := make([]string, 0, len(event.ChannelIDs))
 	for _, id := range event.ChannelIDs {
-		if snap.CanView(id, userID) {
+		if snap.CanList(id, userID) {
 			visible = append(visible, id)
 		}
 	}

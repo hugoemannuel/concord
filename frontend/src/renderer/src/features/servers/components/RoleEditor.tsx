@@ -153,7 +153,9 @@ export default function RoleEditor({
       />
 
       <fieldset disabled={!manageable} className="min-w-0 border-0 p-0">
-        {activeTab === 'display' && <RoleDisplayTab role={role} draft={draft} onChange={change} />}
+        {activeTab === 'display' && (
+          <RoleDisplayTab serverId={serverId} role={role} draft={draft} onChange={change} />
+        )}
 
         {activeTab === 'permissions' && (
           <PermissionSwitches

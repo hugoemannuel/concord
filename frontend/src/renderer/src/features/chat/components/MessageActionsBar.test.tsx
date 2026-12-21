@@ -19,7 +19,7 @@ const noop = (): void => {}
 describe('MessageActionsBar', () => {
   it('barra de ícones: 3 reações rápidas, adicionar reação, responder e Mais', () => {
     const html = renderToStaticMarkup(
-      <MessageActionsBar canReact onReact={noop} onTogglePicker={noop} onReply={noop} />
+      <MessageActionsBar canReact onReact={noop} onTogglePicker={noop} onToggleSuperPicker={noop} onReply={noop} />
     )
     for (const emoji of QUICK_EMOTES.slice(0, 3)) {
       expect(html).toContain(`aria-label="Reagir com ${emoji}"`)
@@ -27,6 +27,7 @@ describe('MessageActionsBar', () => {
     expect(html).not.toContain(`Reagir com ${QUICK_EMOTES[3]}`)
     expect(html).toContain('role="separator"')
     expect(html).toContain('aria-label="Adicionar reação"')
+    expect(html).toContain('aria-label="Adicionar super reação"')
     expect(html).toContain('aria-label="Responder"')
     expect(html).toContain('title="Responder"')
     expect(html).toContain('aria-label="Mais"')
@@ -38,7 +39,7 @@ describe('MessageActionsBar', () => {
       <MessageActionsBar
         canReact
         onReact={noop}
-        onTogglePicker={noop}
+        onTogglePicker={noop} onToggleSuperPicker={noop}
         onReply={noop}
         onCopy={noop}
         onEdit={noop}
@@ -54,12 +55,21 @@ describe('MessageActionsBar', () => {
 
   it('sem permissão de reagir: só responder e Mais', () => {
     const html = renderToStaticMarkup(
-      <MessageActionsBar canReact={false} onReact={noop} onTogglePicker={noop} onReply={noop} />
+      <MessageActionsBar canReact={false} onReact={noop} onTogglePicker={noop} onToggleSuperPicker={noop} onReply={noop} />
     )
     expect(html).not.toContain('Reagir com')
     expect(html).not.toContain('Adicionar reação')
+    expect(html).not.toContain('Adicionar super reação')
     expect(html).toContain('aria-label="Responder"')
     expect(html).toContain('aria-label="Mais"')
+  })
+
+  it('sem super reação aqui (Melhorias): nem o botão nem o item do menu', () => {
+    const html = renderToStaticMarkup(
+      <MessageActionsBar canReact onReact={noop} onTogglePicker={noop} onReply={noop} />
+    )
+    expect(html).toContain('aria-label="Adicionar reação"')
+    expect(html).not.toContain('super reação')
   })
 
   it('menu aberto marca o "…" como expandido', () => {
@@ -67,7 +77,7 @@ describe('MessageActionsBar', () => {
       <MessageActionsBar
         canReact
         onReact={noop}
-        onTogglePicker={noop}
+        onTogglePicker={noop} onToggleSuperPicker={noop}
         onReply={noop}
         menuOpen
         onMenuOpenChange={noop}

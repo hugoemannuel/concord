@@ -7,17 +7,19 @@ import { Button } from '../../../../shared/ui/Button'
 import { ModalSheet } from '../../../../shared/ui/ModalSheet'
 import type { Friend } from '../../../friends/api/friends'
 import { useFriendsStore } from '../../../friends/store/friendsStore'
+import { searchableName, withFriendNicknames, type Nicknames } from '../../../personalNotes/lib/friendNames'
+import { useFriendNicknameStore } from '../../../personalNotes/store/friendNicknameStore'
 import { sendServerInvite } from '../../lib/sendServerInvite'
 import { useServerMembersStore } from '../../store/serverMembersStore'
 import { InviteLinkBox } from './InviteLinkBox'
 
 const errorText = (err: unknown, fallback: string): string => (err instanceof Error && err.message ? err.message : fallback)
 
-/** Os amigos que batem com a busca (nome ou @usuário). */
-export function filterFriends(friends: Friend[], term: string): Friend[] {
+/** Os amigos que batem com a busca (nome, @usuário ou o apelido que dei). */
+export function filterFriends(friends: Friend[], term: string, nicknames?: Nicknames): Friend[] {
   const t = term.trim().toLowerCase()
   if (!t) return friends
-  return friends.filter((f) => (f.display_name ?? '').toLowerCase().includes(t) || f.username.toLowerCase().includes(t))
+  return friends.filter((f) => searchableName(f, nicknames).toLowerCase().includes(t))
 }
 
 function FriendRow({ friend, member, sent, inviting, onInvite }: { friend: Friend; member: boolean; sent: boolean; inviting: boolean; onInvite: () => void }) {
@@ -49,7 +51,9 @@ export function InviteSheet({ serverId, serverName, onClose }: { serverId: strin
     if (useFriendsStore.getState().status === 'idle') void useFriendsStore.getState().load()
   }, [])
   const memberIds = new Set((members ?? []).map((m) => m.user_id))
-  const shown = filterFriends(friends, filter)
+  // Lista de amigos, não de membros: aqui vale o apelido que dei a cada um.
+  const nicknames = useFriendNicknameStore((s) => s.nicknames)
+  const shown = withFriendNicknames(filterFriends(friends, filter, nicknames), nicknames)
 
   const invite = async (friend: Friend): Promise<void> => {
     setInviting(friend.id)

@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import type { WsEvent } from '../../../shared/api/ws'
 import {
   addTyper,
+  parseTypingStyle,
   nextTypingExpiry,
   pruneTypers,
   removeTyper,
@@ -17,6 +18,7 @@ interface TypingPayload {
   user_id?: string
   display_name?: string
   username?: string
+  style?: unknown
 }
 
 interface TypingState {
@@ -54,7 +56,8 @@ export const useTypingStore = create<TypingState>()((set) => ({
     if (event.type === 'typing') {
       if (userId === useAuthStore.getState().user?.id) return
       const name = p.display_name || p.username || 'Alguém'
-      set((s) => ({ byRoom: addTyper(s.byRoom, room, userId, name, Date.now()) }))
+      const style = parseTypingStyle(p.style)
+      set((s) => ({ byRoom: addTyper(s.byRoom, room, userId, name, Date.now(), style) }))
     } else if (event.type === 'typing:stop') {
       set((s) => ({ byRoom: removeTyper(s.byRoom, room, userId) }))
     } else {

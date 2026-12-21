@@ -9,6 +9,10 @@ import (
 const (
 	TypeText  = "text"
 	TypeVoice = "voice"
+	// TypeForum: canal cuja tela é a lista de posts; TypeTopic: canal filho de um
+	// canal de texto ou de um fórum (post). Ver docs/adr/0115.
+	TypeForum = "forum"
+	TypeTopic = "topic"
 
 	// SystemChannelName: nome com que nasce o canal de sistema do Maestro.
 	SystemChannelName = "musica"
@@ -27,6 +31,8 @@ type Channel struct {
 	Name     string `json:"name"`
 	Type     string `json:"type"`
 	Position int    `json:"position"`
+	// ParentID: canal onde o tópico está; nil em canal comum.
+	ParentID *string `json:"parent_id,omitempty"`
 	// CategoryID: destino opcional da criação; a organização é lida na API de categorias.
 	CategoryID *string `json:"category_id,omitempty"`
 	// IsSystem: canal fixo do servidor ("musica" e "avisos"); não pode ser editado nem removido, só movido.
@@ -42,7 +48,11 @@ type Channel struct {
 	// Ver disappearing.go.
 	DisappearingSeconds *int `json:"disappearing_seconds"`
 	// AllowViewOnce: se o canal aceita mensagens de visualização única.
-	AllowViewOnce bool      `json:"allow_view_once"`
+	AllowViewOnce bool `json:"allow_view_once"`
+	// UserLimit: máximo de pessoas no canal de voz (0 = sem limite). Ver user_limit.go.
+	UserLimit int `json:"user_limit"`
+	// AgeRestricted: canal 18+. Fica na lista, mas só abre para quem confirmou a idade.
+	AgeRestricted bool      `json:"age_restricted"`
 	CreatedBy     string    `json:"created_by"`
 	CreatedAt     time.Time `json:"created_at"`
 	UpdatedAt     time.Time `json:"updated_at"`

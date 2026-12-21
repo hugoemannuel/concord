@@ -2,10 +2,12 @@ import { useCallback, useEffect, useMemo, useRef } from 'react'
 import type { FlatList } from 'react-native'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useMessageFavoritesStore } from '../../messageFavorites/store/messageFavoritesStore'
+import { friendNicknames } from '../../personalNotes/store/friendNicknameStore'
 import type { ExtraMessageData, Message } from '../api/messages'
 import type { ComposerContext } from '../components/ComposerContextBar'
 import type { GroupedMessage } from '../lib/messageGroups'
 import { messagePreview } from '../lib/messagePreview'
+import { authorNameOf } from './useAuthorName'
 import { useChatPermissions } from './useChatPermissions'
 import { useMentionDirectory } from './useMentionDirectory'
 import { useMessageTextInfo } from './useMessageTextInfo'
@@ -29,7 +31,7 @@ export function composerContext(actions: Pick<MessageActions, 'editing' | 'reply
   if (actions.editing) return { kind: 'edit', messageId: actions.editing.id }
   const reply = actions.replyTo
   if (!reply) return null
-  return { kind: 'reply', messageId: reply.id, authorName: reply.author?.display_name ?? reply.author?.username ?? 'Usuário', preview: messagePreview(reply) }
+  return { kind: 'reply', messageId: reply.id, authorName: authorNameOf(reply, friendNicknames()), preview: messagePreview(reply) }
 }
 
 /**
@@ -53,7 +55,7 @@ export function useChatActions({ target, serverId, messages, send, patchMessage,
   )
   const directory = useMentionDirectory(inChannel ? serverId : undefined, inChannel ? undefined : target.id)
   const textInfo = useMessageTextInfo(directory, inChannel ? serverId : undefined)
-  const typingNames = useRoomTyping(`${target.kind}:${target.id}`, meId, useServerNicknameOf(inChannel ? serverId : undefined))
+  const typing = useRoomTyping(`${target.kind}:${target.id}`, meId, useServerNicknameOf(inChannel ? serverId : undefined))
   const { replyTo, cancelReply, editing, cancelEdit, submitEdit } = actions
 
   // Respondendo: a mensagem vai com o reply_to_id e a barra some quando envia.
@@ -76,5 +78,5 @@ export function useChatActions({ target, serverId, messages, send, patchMessage,
     allowExternalEmojis: permissions.canUseExternalEmojis,
     onCreatePoll: polls.createPoll
   }
-  return { meId, permissions, actions, listRef, rowActions, textInfo, typingNames, composer }
+  return { meId, permissions, actions, listRef, rowActions, textInfo, typing, composer }
 }

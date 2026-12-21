@@ -5,21 +5,26 @@ import { useFriendStore } from '../../friends/store/friendStore'
 import { useUserLook } from '../../profile/store/profileStore'
 import { profileCardHandler } from '../../profile/store/profileCardStore'
 import { userMenuHandler } from '../../profile/store/userMenuStore'
-import { useServerMemberColor, useServerNickname } from '../../servers/hooks/useServerNames'
+import { useServerMemberIconRole, useServerMemberPaint, useServerNickname } from '../../servers/hooks/useServerNames'
 import { serverDisplayName } from '../../servers/lib/serverNames'
+import type { RoleIconView } from '../../servers/lib/memberLook'
+import type { RolePaint } from '../../servers/lib/rolePaint'
 import MusicMessage from '../../music/components/MusicMessage'
 import { isMaestroMessageKind } from '../../music/lib/music'
 import { messageMentionsMe, type MentionLabels } from '../lib/mentions'
 import { useRolePingsMe } from '../hooks/useRolePingsMe'
 import { canForward } from '../lib/forward'
+import type { ReactionWant } from '../lib/reactions'
 import { useForwardStore } from '../store/forwardStore'
 import {
   authorFallbackName,
   hasReplyReference,
   messageBarActions,
-  messageRowClass
+  messageRowClass,
+  topicEntry
 } from '../lib/messageItem'
 import { useMessageActionsState, type MessageActionsState } from '../hooks/useMessageActionsState'
+import { useMessageReminder } from '../../agenda/hooks/useMessageReminder'
 import { useMessageFavorite } from '../../messageFavorites/hooks/useMessageFavorite'
 import { useReportModalStore } from '../../reports/store/reportModalStore'
 import SalinhasPostMessage, { SALINHAS_POST_KIND } from '../../salinhasEmJogo/components/SalinhasPostMessage'
@@ -28,6 +33,7 @@ import DisappearingNotice from '../../disappearing/components/DisappearingNotice
 import EmotePickerPopover from './EmotePickerPopover'
 import MessageActionsBar from './MessageActionsBar'
 import ReactionChips from './ReactionChips'
+import TopicCard from '../../topics/components/TopicCard'
 import ForwardedFrame from './forward/ForwardedFrame'
 import {
   BlockedMessageNotice,
@@ -49,7 +55,7 @@ export interface MessageItemProps {
   /** Nome mostrado nos chips de menção (@nick -> apelido/nome). */
   mentionLabels?: MentionLabels
   onReply: () => void
-  onReact: (emoji: string) => void
+  onReact: (emoji: string, want?: ReactionWant) => void
   onJumpToMessage: (messageId: string) => void
   onDelete: () => void
   onVote: (answerIds: number[]) => Promise<void>
@@ -67,6 +73,10 @@ export interface MessageItemProps {
   canModerate: boolean
   /** Em canais de sistema (#avisos e #musica) nenhuma mensagem pode ser excluída. */
   canDelete?: boolean
+  /** SEND_MESSAGES num canal de texto comum: dá para criar tópico da mensagem. */
+  canCreateTopic?: boolean
+  /** Cria o tópico da mensagem ou abre o que ela já tem. */
+  onTopic?: () => void
 }
 
 /** Tem texto selecionado que pega (ao menos em parte) este elemento? */
@@ -107,7 +117,8 @@ interface MessageAuthorView {
   avatarUrl: string | null
   nickname?: string
   name: string
-  nameColor?: string
+  paint?: RolePaint
+  iconRole?: RoleIconView
   blocked: boolean
   openProfile: (e: React.MouseEvent<HTMLElement>) => void
   onMenu: ((e: React.MouseEvent) => void) | undefined
@@ -123,7 +134,8 @@ function useMessageAuthor(message: Message, serverId: string | undefined): Messa
   })
   const nickname = useServerNickname(serverId, message.author_id)
   const name = serverDisplayName({ nickname }, { display_name: look.name })
-  const nameColor = useServerMemberColor(serverId, message.author_id)
+  const paint = useServerMemberPaint(serverId, message.author_id)
+  const iconRole = useServerMemberIconRole(serverId, message.author_id)
   const blocked = useFriendStore(
     (s) => !isMine && s.blocked.some((u) => u.id === message.author_id)
   )
@@ -134,7 +146,8 @@ function useMessageAuthor(message: Message, serverId: string | undefined): Messa
     avatarUrl: look.avatarUrl,
     nickname,
     name,
-    nameColor,
+    paint,
+    iconRole,
     blocked,
     openProfile: profileCardHandler(message.author_id, name, username, 'right'),
     onMenu: userMenuHandler(message.author_id, name, me?.id, username)
@@ -153,6 +166,7 @@ function MessageActions({
 }): React.JSX.Element {
   const { message } = item
   const favorite = useMessageFavorite(message.id, actions.showBar)
+  const reminder = useMessageReminder(message.id)
   const bar = messageBarActions(
     {
       message,
@@ -180,10 +194,12 @@ function MessageActions({
       {actions.showBar && (
         <MessageActionsBar
           canReact={item.canReact}
-          onReact={item.onReact}
+          onReact={(emoji) => item.onReact(emoji, 'normal')}
           onTogglePicker={() => actions.togglePicker()}
+          onToggleSuperPicker={() => actions.togglePicker(null, true)}
           onReply={item.onReply}
           onForward={canForward(message) ? () => useForwardStore.getState().open(message) : undefined}
+          topic={topicEntry(message, item.canCreateTopic, item.onTopic)}
           onCopy={bar.onCopy}
           onEdit={bar.onEdit}
           canPin={item.canPin}
@@ -191,6 +207,8 @@ function MessageActions({
           onTogglePin={item.onTogglePin}
           isFavorite={favorite.isFavorite}
           onToggleFavorite={favorite.toggle}
+          hasReminder={reminder.hasReminder}
+          onRemind={reminder.open}
           onDelete={bar.onDelete}
           deleteTitle={bar.deleteTitle}
           onReport={bar.onReport}
@@ -202,6 +220,7 @@ function MessageActions({
         <EmotePickerPopover
           anchor={actions.pickerAnchor}
           destination={{ serverId: item.serverId, channelId: item.message.channel_id }}
+          superReaction={{ initial: actions.pickerSuper }}
           onSelect={item.onReact}
           onClose={actions.closePicker}
         />
@@ -259,7 +278,8 @@ function MessageRow({
             message={message}
             name={author.name}
             nickname={author.nickname}
-            nameColor={author.nameColor}
+            paint={author.paint}
+            iconRole={author.iconRole}
             onOpenProfile={author.openProfile}
           />
           <ForwardedFrame from={message.forwarded_from}>
@@ -281,9 +301,12 @@ function MessageRow({
             canReact={item.canReact}
             serverId={item.serverId}
             pickerAnchor={actions.pickerAnchor}
-            onReact={item.onReact}
-            onOpenPicker={actions.togglePicker}
+            onReact={(emoji) => item.onReact(emoji)}
+            onOpenPicker={(anchor) => actions.togglePicker(anchor)}
           />
+          {message.topic && item.onTopic && (
+            <TopicCard topic={message.topic} onOpen={item.onTopic} />
+          )}
         </div>
 
         <MessageActions item={item} author={author} actions={actions} />

@@ -3,7 +3,11 @@ import { useNetworkStore } from '../../../shared/store/networkStore'
 import type { SendOutcome } from '../hooks/useRoomMessages'
 import { uploadAttachment } from '../api/upload'
 import { pickDocuments, pickFromCamera, pickFromGallery } from '../lib/pickFiles'
+import { useToastStore } from '../../../shared/store/toastStore'
+import { createScheduled } from '../../agenda/api/agenda'
 import { Composer } from './Composer'
+
+jest.mock('../../agenda/api/agenda', () => ({ createScheduled: jest.fn(), listScheduled: jest.fn().mockResolvedValue([]), listReminders: jest.fn().mockResolvedValue([]) }))
 
 jest.mock('../hooks/useGifSearch', () => ({
   useGifSearch: () => ({ gifs: [{ id: 'g1', title: 'gatinho', url: 'https://g/u.gif', preview_url: 'https://g/p.gif', width: 200, height: 100 }], loading: false })
@@ -282,5 +286,39 @@ describe('Composer', () => {
     await fireEvent.press(screen.getByLabelText('Mencionar @Mods'))
     await press()
     expect(onSend).toHaveBeenCalledWith('oi @ana @mods ', { mentionRoleIds: ['r1'] })
+  })
+
+  describe('Enviar depois', () => {
+    const openSchedule = async () => {
+      await fireEvent.press(screen.getByRole('button', { name: 'Anexar arquivo' }))
+      await fireEvent.press(await screen.findByRole('button', { name: 'Enviar depois' }))
+    }
+
+    it('agenda o texto com a resposta e esvazia o campo', async () => {
+      jest.mocked(createScheduled).mockResolvedValue({} as never)
+      const onCancelContext = jest.fn()
+      await render(
+        <Composer
+          label="Mensagem para #geral"
+          room="channel:c1"
+          onSend={jest.fn()}
+          context={{ kind: 'reply', messageId: 'm9', authorName: 'Ana', preview: 'oi' }}
+          onCancelContext={onCancelContext}
+        />
+      )
+      await type(' bom dia ')
+      await openSchedule()
+      await fireEvent.press(screen.getByText('Amanhã às 9 h'))
+      await waitFor(() => expect(createScheduled).toHaveBeenCalledWith({ channel_id: 'c1', content: 'bom dia', reply_to_id: 'm9', send_at: expect.any(String) }))
+      await waitFor(() => expect(screen.getByLabelText('Mensagem para #geral').props.value).toBe(''))
+      expect(onCancelContext).toHaveBeenCalled()
+    })
+
+    it('sem texto, diz o que falta e não abre', async () => {
+      await setup(jest.fn())
+      await openSchedule()
+      expect(useToastStore.getState().current?.text).toBe('Escreva a mensagem antes de escolher quando enviar.')
+      expect(screen.queryByText('Amanhã às 9 h')).toBeNull()
+    })
   })
 })

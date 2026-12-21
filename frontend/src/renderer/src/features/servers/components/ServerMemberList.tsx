@@ -12,9 +12,10 @@ import Avatar from '../../../shared/ui/Avatar'
 import { useUserLook } from '../../profile/store/profileStore'
 import ResizeHandle from '../../../shared/ui/ResizeHandle'
 import { useResizableWidth } from '../../../shared/hooks/useResizableWidth'
-import { groupMembers, memberColor } from '../lib/memberGroups'
+import { groupMembers } from '../lib/memberGroups'
+import { memberLookMap, type RoleIconView } from '../lib/memberLook'
 import { memberRowLook } from '../lib/memberRowLook'
-import { roleColorCss } from '../lib/permissions'
+import type { RolePaint } from '../lib/rolePaint'
 import { serverDisplayName } from '../lib/serverNames'
 import { ActivityLine } from '../../activity/components/ActivityLine'
 import { useActivity, useInVoice } from '../../activity/store/presenceActivityStore'
@@ -25,6 +26,7 @@ import { useHoverActive } from '../../../shared/hooks/useHoverActive'
 import type { NameStyle } from '../../profile/lib/nameStyle'
 import type { Server } from '../api/servers'
 import OwnerCrown from './OwnerCrown'
+import RoleIcon from './RoleIcon'
 import UserServerTag from '../../serverprofile/components/ServerTagChip'
 
 interface MemberRowProps {
@@ -41,15 +43,17 @@ interface MemberRowProps {
   decorationUrl?: string | null
   colorClass: string
   nameClass: string
-  /** Cor do cargo mais alto que tem cor (CSS); sem ela vale nameClass. */
-  nameColor?: string
+  /** Cor do cargo mais alto que tem cor; sem ela vale nameClass. */
+  paint?: RolePaint
+  /** O cargo mais alto que tem ícone. */
+  iconRole?: RoleIconView
   online: boolean
   isBot?: boolean
   /** Dono do servidor: a coroa ao lado do nome. */
   isOwner?: boolean
 }
 
-// memo: as props são primitivos (e o name_style do próprio membro); presença e
+// memo: as props são primitivos (ou objetos que só mudam com o membro ou a cor e o ícone); presença e
 // atividade a linha lê dos stores, então a lista refaz só as linhas que mudaram.
 export const MemberRow = memo(function MemberRow({
   userId,
@@ -62,7 +66,8 @@ export const MemberRow = memo(function MemberRow({
   decorationUrl,
   colorClass,
   nameClass,
-  nameColor,
+  paint,
+  iconRole,
   online,
   isBot = false,
   isOwner = false
@@ -85,7 +90,7 @@ export const MemberRow = memo(function MemberRow({
       // Na lista de membros o menu abre até em você (para "Alterar apelido").
       onContextMenu={userMenuHandler(userId, name, meId, handle, { allowSelf: true })}
       onClick={profileCardHandler(userId, name, handle, 'left')}
-      className={`group relative flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1 hover:bg-fg/5 ${
+      className={`role-paint-host group relative flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1 hover:bg-fg/5 ${
         online ? '' : 'opacity-60 hover:opacity-100'
       }`}
     >
@@ -109,15 +114,17 @@ export const MemberRow = memo(function MemberRow({
         <div className="flex min-w-0 items-center gap-1.5">
           <p
             title={name}
-            style={nameColor ? { color: nameColor } : undefined}
-            className={`truncate text-ds-md font-medium ${nameColor ? '' : nameClass}`}
+            style={paint && { color: paint.color }}
+            className={`truncate text-ds-md font-medium ${paint ? '' : nameClass}`}
           >
             <StyledName
               name={name}
               userId={userId}
               style={nickname?.trim() ? null : nameStyle}
+              rolePaint={paint}
             />
           </p>
+          <RoleIcon role={iconRole} />
           {isOwner && <OwnerCrown />}
           <UserServerTag userId={userId} />
           {isBot ? (
@@ -180,6 +187,8 @@ export function ServerMemberGroups({ server }: { server: Server }): React.JSX.El
     [currentMembers, roles, presence]
   )
 
+  const looks = memberLookMap(currentMembers, roles)
+
   return (
     <>
       {memberGroups.map((group) => {
@@ -205,7 +214,8 @@ export function ServerMemberGroups({ server }: { server: Server }): React.JSX.El
                     handle={look.handle}
                     colorClass={look.colorClass}
                     nameClass={look.nameClass}
-                    nameColor={roleColorCss(memberColor(roles, m.role_ids))}
+                    paint={looks.get(m.user_id)?.paint}
+                    iconRole={looks.get(m.user_id)?.iconRole}
                     online={!offline}
                     isBot={!!m.is_bot}
                     isOwner={m.user_id === server.owner_id}

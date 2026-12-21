@@ -186,7 +186,7 @@ func TestExternoNoCanalSemPermissao(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := e.service.AddChannelReaction(e.ctx, e.canal, target.ID, e.ana, e.reaction()); !errors.Is(err, ErrExternalExpression) {
+	if err := e.service.AddChannelReaction(e.ctx, e.canal, target.ID, e.ana, ReactionInput{Emoji: e.reaction()}); !errors.Is(err, ErrExternalExpression) {
 		t.Fatalf("reação: %v", err)
 	}
 }
@@ -203,7 +203,7 @@ func TestNaoMembroDaOrigemNaoUsa(t *testing.T) {
 	if _, err := e.service.CreateConversationMessage(e.ctx, e.dm, e.bia, "", nil, nil, &e.sticker, nil, nil); !errors.Is(err, ErrExternalExpression) {
 		t.Fatalf("figurinha: %v", err)
 	}
-	if err := e.service.AddConversationReaction(e.ctx, e.dm, msg.ID, e.bia, e.reaction()); !errors.Is(err, ErrExternalExpression) {
+	if err := e.service.AddConversationReaction(e.ctx, e.dm, msg.ID, e.bia, ReactionInput{Emoji: e.reaction()}); !errors.Is(err, ErrExternalExpression) {
 		t.Fatalf("reação: %v", err)
 	}
 	if e.publicado(t, "server_emojis", e.emoji) || e.publicado(t, "server_stickers", e.sticker) {
@@ -238,13 +238,13 @@ func TestReacaoExternaAgrupa(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := e.service.AddChannelReaction(e.ctx, e.canal, target.ID, e.bia, e.reaction()); !errors.Is(err, ErrExternalExpression) {
+	if err := e.service.AddChannelReaction(e.ctx, e.canal, target.ID, e.bia, ReactionInput{Emoji: e.reaction()}); !errors.Is(err, ErrExternalExpression) {
 		t.Fatalf("Bia não pode criar: %v", err)
 	}
-	if err := e.service.AddChannelReaction(e.ctx, e.canal, target.ID, e.ana, e.reaction()); err != nil {
+	if err := e.service.AddChannelReaction(e.ctx, e.canal, target.ID, e.ana, ReactionInput{Emoji: e.reaction()}); err != nil {
 		t.Fatalf("Ana cria: %v", err)
 	}
-	if err := e.service.AddChannelReaction(e.ctx, e.canal, target.ID, e.bia, e.reaction()); err != nil {
+	if err := e.service.AddChannelReaction(e.ctx, e.canal, target.ID, e.bia, ReactionInput{Emoji: e.reaction()}); err != nil {
 		t.Fatalf("Bia se soma: %v", err)
 	}
 	var groups, total int
@@ -283,7 +283,7 @@ func TestApagadoNaOrigem(t *testing.T) {
 	if text, err := e.service.CreateConversationMessage(e.ctx, e.dm, e.ana, e.token(), nil, nil, nil, nil, nil); err != nil || text.Content != ":festa:" {
 		t.Fatalf("emoji apagado vira texto: %v %+v", err, text)
 	}
-	if err := e.service.AddConversationReaction(e.ctx, e.dm, msg.ID, e.ana, e.reaction()); !errors.Is(err, ErrInvalidEmoji) {
+	if err := e.service.AddConversationReaction(e.ctx, e.dm, msg.ID, e.ana, ReactionInput{Emoji: e.reaction()}); !errors.Is(err, ErrInvalidEmoji) {
 		t.Fatalf("reação com emoji apagado: %v", err)
 	}
 }
@@ -312,7 +312,7 @@ func TestTirarReacaoExternaSempreDa(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := e.service.AddChannelReaction(e.ctx, e.canal, target.ID, e.ana, e.reaction()); err != nil {
+	if err := e.service.AddChannelReaction(e.ctx, e.canal, target.ID, e.ana, ReactionInput{Emoji: e.reaction()}); err != nil {
 		t.Fatal(err)
 	}
 	e.tirarPermissao(t)
@@ -333,10 +333,10 @@ func TestTirarReacaoExternaSempreDa(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := e.service.AddConversationReaction(e.ctx, e.dm, dm.ID, e.ana, e.reaction()); err != nil {
+	if err := e.service.AddConversationReaction(e.ctx, e.dm, dm.ID, e.ana, ReactionInput{Emoji: e.reaction()}); err != nil {
 		t.Fatalf("pôr na DM: %v", err)
 	}
-	if err := e.service.AddConversationReaction(e.ctx, e.dm, dm.ID, e.bia, e.reaction()); err != nil {
+	if err := e.service.AddConversationReaction(e.ctx, e.dm, dm.ID, e.bia, ReactionInput{Emoji: e.reaction()}); err != nil {
 		t.Fatalf("somar-se na DM: %v", err)
 	}
 	if err := e.service.RemoveConversationReaction(e.ctx, e.dm, dm.ID, e.bia, e.reaction()); err != nil {
@@ -351,10 +351,10 @@ func TestTirarReacaoExternaSempreDa(t *testing.T) {
 	if err := e.service.RemoveConversationReaction(e.ctx, e.dm, uuid.NewString(), e.bia, "👍"); !errors.Is(err, ErrMessageNotFound) {
 		t.Fatalf("mensagem inexistente na DM: %v", err)
 	}
-	if err := e.service.AddConversationReaction(e.ctx, e.dm, uuid.NewString(), e.bia, "👍"); !errors.Is(err, ErrMessageNotFound) {
+	if err := e.service.AddConversationReaction(e.ctx, e.dm, uuid.NewString(), e.bia, ReactionInput{Emoji: "👍"}); !errors.Is(err, ErrMessageNotFound) {
 		t.Fatalf("pôr em mensagem inexistente na DM: %v", err)
 	}
-	if err := e.service.AddConversationReaction(e.ctx, e.dm, dm.ID, e.bia, "<:x>"); !errors.Is(err, ErrInvalidEmoji) {
+	if err := e.service.AddConversationReaction(e.ctx, e.dm, dm.ID, e.bia, ReactionInput{Emoji: "<:x>"}); !errors.Is(err, ErrInvalidEmoji) {
 		t.Fatalf("pôr emoji inválido na DM: %v", err)
 	}
 }

@@ -39,7 +39,7 @@ func listCategories(ctx context.Context, db querier, server string) ([]Category,
 
 func listChannels(ctx context.Context, db querier, server string) ([]Placement, error) {
 	rows, err := db.Query(ctx, `SELECT c.id::text AS channel_id, l.category_id::text AS category_id, COALESCE(l.position,c.position) AS position, (c.is_system OR c.managed) AS fixed
- FROM channels c LEFT JOIN channel_category_layout l ON l.channel_id=c.id WHERE c.server_id::text=$1 ORDER BY COALESCE(l.position,c.position), c.created_at, c.id`, server)
+ FROM channels c LEFT JOIN channel_category_layout l ON l.channel_id=c.id WHERE c.server_id::text=$1 AND c.parent_id IS NULL ORDER BY COALESCE(l.position,c.position), c.created_at, c.id`, server)
 	if err != nil {
 		return nil, err
 	}

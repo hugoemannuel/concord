@@ -109,3 +109,13 @@ export function messageBarActions(
     deleteTitle: isMine ? 'Excluir mensagem' : 'Excluir mensagem (moderação)'
   }
 }
+
+/** O item de tópico do "Mais": ver o que a mensagem tem ou, com permissão, criar. */
+export function topicEntry(
+  message: Pick<Message, 'topic'>,
+  canCreate: boolean | undefined,
+  onOpen: (() => void) | undefined
+): { exists: boolean; onOpen: () => void } | undefined {
+  const exists = Boolean(message.topic)
+  return onOpen && (exists || canCreate) ? { exists, onOpen } : undefined
+}

@@ -226,6 +226,8 @@ declare global {
       games?: GamesApi
       music?: MusicApi
       keybinds?: KeybindsApi
+      /** Apertar para falar com o app em segundo plano (docs/adr/0110). */
+      pushToTalk?: typeof import('./pushToTalkApi').pushToTalkApi
       windowTheme?: WindowThemeApi
       server?: ServerApi
       /** Só no app desktop do Linux (docs/adr/0014-voz-piper-no-linux.md). */
@@ -236,6 +238,8 @@ declare global {
       contentProtection?: { set(on: boolean): Promise<void> }
       /** Erros do main do Electron para o relatório de erros (docs/adr/0068). */
       errorReport?: ErrorReportApi
+      /** Ícone do app neste computador (docs/adr/0118). */
+      appIcon?: typeof import('./appIconApi').appIconApi
     }
   }
 }

@@ -102,4 +102,11 @@ describe('useUnreadLive', () => {
     expect(useConversationsStore.getState().conversations[0].unread_count).toBe(0)
     expect(useUnreadStore.getState().byServer).toEqual({})
   })
+
+  it('mensagem de um tópico que eu sigo (topic:message) conta como não lida dele', async () => {
+    await renderHook(() => useUnreadLive())
+    await act(async () => wsHandler({ type: 'topic:message', payload: { channel_id: 't1', server_id: 's1', message: message({ channel_id: 't1' }) } }))
+    expect(useUnreadStore.getState().byChannel.t1).toBe(1)
+    expect(useUnreadStore.getState().byServer.s1).toBe(1)
+  })
 })

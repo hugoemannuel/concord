@@ -60,6 +60,10 @@ type typingEvent struct {
 		Room        string `json:"room"`
 		UserID      string `json:"user_id"`
 		DisplayName string `json:"display_name"`
+		Style       *struct {
+			Animation string `json:"animation"`
+			Phrase    string `json:"phrase"`
+		} `json:"style"`
 	} `json:"payload"`
 }
 

@@ -95,7 +95,10 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
       'online',
       'ausente',
       'não perturbe',
-      'tag do servidor'
+      'tag do servidor',
+      'digitando',
+      'frase',
+      'animação'
     ]
   },
   {
@@ -127,20 +130,36 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
       'pedido de amizade',
       'amigos',
       'mensagem direta',
-      'dm'
+      'dm',
+      '18+',
+      'idade',
+      'maiores de 18'
     ]
   },
   {
     id: 'appearance',
     label: 'Aparência',
     group: 'app',
-    keywords: ['tema', 'cores', 'escuro', 'claro', 'modo escuro', 'amoled', 'contraste', 'sistema']
+    keywords: ['tema', 'cores', 'escuro', 'claro', 'modo escuro', 'amoled', 'contraste', 'sistema', 'ícone', 'ícone do app', 'favicon']
   },
   {
     id: 'voice',
     label: 'Voz e áudio',
     group: 'app',
-    keywords: ['voz', 'microfone', 'saída', 'fone', 'ruído', 'rnnoise', 'teste do microfone']
+    keywords: [
+      'voz',
+      'microfone',
+      'saída',
+      'fone',
+      'ruído',
+      'rnnoise',
+      'teste do microfone',
+      'modo de entrada',
+      'detecção de voz',
+      'apertar para falar',
+      'push to talk',
+      'ptt'
+    ]
   },
   {
     id: 'video',

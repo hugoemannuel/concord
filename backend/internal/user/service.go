@@ -14,6 +14,8 @@ var (
 
 type Service struct {
 	repository *Repository
+	// Chamados depois de gravar a data de nascimento (birthday.go).
+	onBirthday []func(ctx context.Context, userID string)
 }
 
 func UserService(repository *Repository) *Service {

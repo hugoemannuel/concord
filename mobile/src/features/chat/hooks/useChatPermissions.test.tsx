@@ -6,6 +6,8 @@ import { Perm } from '../../servers/lib/permissions'
 import { useMyRolesStore } from '../../servers/store/myRolesStore'
 import { useServerRolesStore } from '../../servers/store/serverRolesStore'
 import { useServersStore } from '../../servers/store/serversStore'
+import { topicFixture } from '../../topics/lib/topicFixture'
+import { useTopicsStore } from '../../topics/store/topicsStore'
 import { useChatPermissions } from './useChatPermissions'
 
 jest.mock('../../servers/api/roles', () => ({ listServerRoles: jest.fn() }))
@@ -30,7 +32,7 @@ beforeEach(() => {
 describe('useChatPermissions', () => {
   it('DM: as permissões fixas, sem buscar cargos', async () => {
     const { result } = await renderHook(() => useChatPermissions(undefined, undefined))
-    expect(result.current).toEqual({ canReact: true, canModerate: false, canPin: false, canDeleteOwn: true, canMentionEveryone: false, canUseExternalEmojis: true })
+    expect(result.current).toEqual({ canReact: true, canModerate: false, canPin: false, canDeleteOwn: true, canMentionEveryone: false, canUseExternalEmojis: true, canCreateTopic: false })
     expect(listServerRoles).not.toHaveBeenCalled()
   })
 
@@ -50,5 +52,24 @@ describe('useChatPermissions', () => {
     expect(listServerRoles).toHaveBeenCalledTimes(2)
     await act(async () => emitWsEvent({ type: 'server:permissions:invalidate', payload: { server_id: 'outro' } }))
     expect(listServerRoles).toHaveBeenCalledTimes(2)
+  })
+
+  it('cor ou ícone de um cargo mudou: busca os cargos de novo', async () => {
+    jest.mocked(listServerRoles).mockResolvedValue([everyone])
+    await renderHook(() => useChatPermissions('s1', 'c1'))
+    await waitFor(() => expect(listServerRoles).toHaveBeenCalledTimes(1))
+    await act(async () => emitWsEvent({ type: 'role:update', payload: { server_id: 's1' } }))
+    expect(listServerRoles).toHaveBeenCalledTimes(2)
+  })
+
+  it('tópico: valem as permissões do canal pai, e fechado pela moderação ninguém comum reage', async () => {
+    jest.mocked(listServerRoles).mockResolvedValue([everyone, mod])
+    useTopicsStore.getState().put(topicFixture({ locked: true }))
+    const { result } = await renderHook(() => useChatPermissions('s1', 't1'))
+    await waitFor(() => expect(result.current.canReact).toBe(false))
+    expect(result.current.canCreateTopic).toBe(false)
+    await act(async () => useMyRolesStore.setState({ userId: 'ana', byServer: { s1: ['mod'] } }))
+    expect(result.current).toMatchObject({ canReact: true, canModerate: true, canPin: true })
+    useTopicsStore.getState().reset()
   })
 })

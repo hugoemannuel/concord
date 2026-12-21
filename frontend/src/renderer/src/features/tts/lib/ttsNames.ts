@@ -7,6 +7,8 @@ export interface TTSNameSources {
   participants: { id: string; username: string; display_name: string }[]
   /** Apelidos por servidor (serverId → userId → apelido). */
   nicknames: Record<string, Record<string, string>>
+  /** Os que dei a amigos: valem na chamada direta (sem servidor). */
+  friendNicknames?: Record<string, string>
   /** Servidor aberto agora e os membros dele (só ele tem a lista carregada). */
   currentServerId: string | null | undefined
   currentMembers: { user_id: string; username?: string; display_name?: string }[]
@@ -18,7 +20,7 @@ export function ttsNames(
   serverId: string | null,
   src: TTSNameSources
 ): SpokenNames {
-  const nicknames = (serverId && src.nicknames[serverId]) || {}
+  const nicknames = (serverId ? src.nicknames[serverId] : src.friendNicknames) ?? {}
   const members = serverId && src.currentServerId === serverId ? src.currentMembers : []
   const people = [
     ...src.participants.map((p) => ({ ...p, nickname: nicknames[p.id] })),

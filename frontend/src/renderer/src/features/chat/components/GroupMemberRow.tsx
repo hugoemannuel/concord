@@ -1,6 +1,6 @@
 import { useAuthStore } from '../../auth/store/authStore'
 import { usePresenceStatus } from '../store/chatStore'
-import { useUserLook } from '../../profile/store/profileStore'
+import { useFriendLook } from '../../personalNotes/hooks/useFriendNames'
 import { profileCardHandler } from '../../profile/store/profileCardStore'
 import { userMenuHandler } from '../../profile/store/userMenuStore'
 import Avatar from '../../../shared/ui/Avatar'
@@ -24,7 +24,7 @@ function GroupMemberRow({
 }): React.JSX.Element {
   const meId = useAuthStore((s) => s.user?.id)
   const status = usePresenceStatus(member.id)
-  const look = useUserLook(member.id, {
+  const look = useFriendLook(member.id, {
     name: member.display_name || member.username,
     avatarUrl: member.avatar_url,
     nameplateUrl: member.nameplate_url,
@@ -56,7 +56,7 @@ function GroupMemberRow({
           status === 'offline' ? 'text-faint' : 'text-normal'
         }`}
       >
-        <StyledName name={look.name} userId={member.id} style={member.name_style} />
+        <StyledName name={look.name} userId={member.id} style={look.nicknamed ? null : member.name_style} />
       </span>
       {isOwner && (
         <span title="Dono do grupo" className="relative shrink-0 text-warning">

@@ -4,7 +4,7 @@ import type { ConversationSummary } from '../../chat/api/conversations'
 import { conversationRoute, conversationTitle } from '../../chat/lib/conversations'
 import { useChatStore } from '../../chat/store/chatStore'
 import GroupIcon from '../../friends/components/GroupIcon'
-import { useUserLook } from '../../profile/store/profileStore'
+import { useFriendLook, useFriendNicknames } from '../../personalNotes/hooks/useFriendNames'
 import Avatar from '../../../shared/ui/Avatar'
 import { unreadRailDms } from '../lib/railDms'
 import RailDmItem from './RailDmItem'
@@ -24,7 +24,8 @@ function RailDmEntry({
   onOpen: (conv: ConversationSummary) => void
 }): React.JSX.Element {
   const other = conv.type === 'group' ? undefined : conv.other_user
-  const name = useUserLook(other?.id, { name: conversationTitle(conv, meId) }).name
+  const nicknames = useFriendNicknames()
+  const name = useFriendLook(other?.id, { name: conversationTitle(conv, meId, nicknames) }).name
   return (
     <RailDmItem name={name} unread={unread} onOpen={() => onOpen(conv)}>
       {other ? (

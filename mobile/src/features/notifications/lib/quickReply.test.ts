@@ -2,6 +2,10 @@ import { ApiError } from '../../../shared/api/client'
 import { failureText, isRepliable, parseReplyResponse, REPLY_TEXTS, replyTarget } from './quickReply'
 
 describe('replyTarget', () => {
+  it('menção num tópico: responde no tópico, não no canal pai', () => {
+    expect(replyTarget({ type: 'mention', channel_id: 't1', parent_id: 'c1', message_id: 'm1' })).toEqual({ kind: 'channel', id: 't1', replyToId: 'm1' })
+  })
+
   it('DM e grupo respondem na conversa', () => {
     expect(replyTarget({ type: 'dm', conversation_id: 'c1', conversation_type: 'dm' })).toEqual({ kind: 'conversation', id: 'c1' })
     expect(replyTarget({ type: 'dm', conversation_id: 'g1', conversation_type: 'group' })).toEqual({ kind: 'conversation', id: 'g1' })

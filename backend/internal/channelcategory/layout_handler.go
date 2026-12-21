@@ -21,7 +21,7 @@ func (h *Handler) saveLayout(c *gin.Context) {
 		return
 	}
 	server := c.Param("id")
-	result, err := h.store.SaveLayout(c.Request.Context(), server, write, viewerOf(snap, user))
+	result, err := h.store.SaveLayout(c.Request.Context(), server, write, viewerOf(c, snap, user))
 	if err != nil {
 		respondLayoutError(c, err)
 		return

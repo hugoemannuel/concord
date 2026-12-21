@@ -7,8 +7,10 @@ import type { PeerLike } from '../lib/dmPeer'
 interface HeaderProps {
   userId: string | undefined
   other: PeerLike | undefined
-  /** Nome como a pessoa configurou (perfil ao vivo). */
+  /** O apelido que dei a ela ou o nome como ela configurou (perfil ao vivo). */
   name: string
+  /** `name` é um apelido: vai sem o estilo do nome. */
+  nicknamed: boolean
   avatarName: string
   handle: string
   status: PresenceStatus
@@ -19,6 +21,7 @@ function DmPeerHeader({
   userId,
   other,
   name,
+  nicknamed,
   avatarName,
   handle,
   status
@@ -36,7 +39,7 @@ function DmPeerHeader({
         />
         <div className="min-w-0">
           <p className="truncate text-ds-md font-semibold text-strong">
-            <StyledName name={name} userId={userId} style={other?.name_style} />
+            <StyledName name={name} userId={userId} style={nicknamed ? null : other?.name_style} />
           </p>
           {handle && <p className="truncate text-ds-xs text-muted">@{handle}</p>}
         </div>
@@ -55,7 +58,7 @@ function PeerAvatarButton({
   avatarName,
   handle,
   status
-}: HeaderProps): React.JSX.Element {
+}: Omit<HeaderProps, 'nicknamed'>): React.JSX.Element {
   return (
     <button
       type="button"

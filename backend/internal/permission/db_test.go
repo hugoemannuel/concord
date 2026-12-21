@@ -332,7 +332,7 @@ func TestDBCascades(t *testing.T) {
 	}
 
 	// Apagar o cargo tira ele da bia e a sobrescrita do canal.
-	if err := e.roleRepo.Delete(e.ctx, srv.ID, vip.ID); err != nil {
+	if _, err := e.roleRepo.Delete(e.ctx, srv.ID, vip.ID); err != nil {
 		t.Fatal(err)
 	}
 	if n := count(`SELECT COUNT(*) FROM member_roles WHERE role_id = $1`, vip.ID); n != 0 {
@@ -346,11 +346,11 @@ func TestDBCascades(t *testing.T) {
 	}
 	// O @everyone e o Bots não se apagam.
 	everyone := e.roleByName(t, srv.ID, permission.EveryoneName)
-	if err := e.roleRepo.Delete(e.ctx, srv.ID, everyone.ID); !errors.Is(err, role.ErrRoleNotFound) {
+	if _, err := e.roleRepo.Delete(e.ctx, srv.ID, everyone.ID); !errors.Is(err, role.ErrRoleNotFound) {
 		t.Errorf("apagar @everyone: err = %v", err)
 	}
 	bots := e.roleByName(t, srv.ID, permission.BotsRoleName)
-	if err := e.roleRepo.Delete(e.ctx, srv.ID, bots.ID); !errors.Is(err, role.ErrRoleNotFound) {
+	if _, err := e.roleRepo.Delete(e.ctx, srv.ID, bots.ID); !errors.Is(err, role.ErrRoleNotFound) {
 		t.Errorf("apagar Bots: err = %v", err)
 	}
 

@@ -52,21 +52,24 @@ func (s *ViewOnceService) channelRecipients(ctx context.Context, channelID, auth
 	return withoutIDs(ids, bots...), nil
 }
 
-// acceptsViewOnce: canal de texto ou voz, que não é de sistema e com a
+// acceptsViewOnce: canal de texto ou voz (ou tópico, com a regra do pai), que não é de sistema e com a
 // visualização única ligada.
 func acceptsViewOnce(ch *channel.Channel) bool {
 	if !ch.AllowViewOnce || ch.IsSystem {
 		return false
 	}
-	return ch.Type == channel.TypeText || ch.Type == channel.TypeVoice
+	return ch.Type == channel.TypeText || ch.Type == channel.TypeVoice || ch.Type == channel.TypeTopic
 }
 
 // channelReaders: membros do servidor com Ver canal e Ler histórico no canal,
-// ordenados.
+// ordenados. No canal 18+ entram também os que não confirmaram a idade: a lista
+// vai para quem lê a mensagem, e faltar nela contaria isso. Abrir a mídia
+// continua pedindo a confirmação (RoomAccess).
 func channelReaders(snap *permission.Snapshot, channelID string) []string {
 	var ids []string
+	room := snap.Room(channelID) // num tópico, quem lê é quem vê o canal pai
 	for userID := range snap.MemberRoles {
-		if permission.Has(snap.Channel(channelID, userID), permission.ViewChannel|permission.ReadHistory) {
+		if permission.Has(snap.Listed(room, userID), permission.ViewChannel|permission.ReadHistory) {
 			ids = append(ids, userID)
 		}
 	}

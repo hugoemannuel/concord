@@ -1,6 +1,8 @@
 import Avatar from '../../../shared/ui/Avatar'
 import type { Preview } from '../lib/preview'
 import PreviewText from './PreviewText'
+import StyledName from '../../profile/components/StyledName'
+import type { RolePaint } from '../../servers/lib/rolePaint'
 
 const IMAGE: Preview = { icon: 'image', text: 'Imagem' }
 
@@ -12,7 +14,7 @@ function ReplyReference({
   authorName,
   authorAvatarUrl,
   authorId,
-  authorColor,
+  authorPaint,
   preview,
   empty = IMAGE,
   onJump
@@ -21,8 +23,8 @@ function ReplyReference({
   authorName: string | null
   authorAvatarUrl?: string | null
   authorId?: string
-  /** Cor do cargo mais alto do autor no servidor (CSS). */
-  authorColor?: string
+  /** Cor do cargo mais alto do autor no servidor. */
+  authorPaint?: RolePaint
   preview: Preview
   /** O que mostrar quando a original não tem texto (só anexo). */
   empty?: Preview
@@ -45,10 +47,10 @@ function ReplyReference({
             className="shrink-0 rounded-full"
           />
           <span
-            style={authorColor ? { color: authorColor } : undefined}
-            className={`shrink-0 font-semibold ${authorColor ? '' : 'text-secondary'}`}
+            style={authorPaint && { color: authorPaint.color }}
+            className={`shrink-0 font-semibold ${authorPaint ? '' : 'text-secondary'}`}
           >
-            @{authorName}
+            <StyledName name={`@${authorName}`} style={null} rolePaint={authorPaint} />
           </span>
           <PreviewText preview={preview.text ? preview : empty} className="text-muted" />
         </button>

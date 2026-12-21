@@ -1,21 +1,21 @@
 import Input from '../../../shared/ui/Input'
 import Switch from '../../../shared/ui/Switch'
-import { parseColorCss, roleColorCss, type Role } from '../lib/permissions'
+import type { Role } from '../lib/permissions'
 import type { RoleDraft, RoleEdits } from '../lib/roleEdits'
-
-const SWATCHES = [
-  0x1abc9c, 0x2ecc71, 0x3498db, 0x9b59b6, 0xe91e63, 0xf1c40f, 0xe67e22, 0xe74c3c, 0x95a5a6, 0x607d8b
-]
+import RoleColorField from './RoleColorField'
+import RoleIconField from './RoleIconField'
 
 /**
- * Aba "Exibição" do editor de cargo: nome, cor, grupo próprio na lista de
- * membros e se qualquer pessoa pode mencionar o cargo.
+ * Aba "Exibição" do editor de cargo: nome, cor, ícone, grupo próprio na
+ * lista de membros e se qualquer pessoa pode mencionar o cargo.
  */
 export default function RoleDisplayTab({
+  serverId,
   role,
   draft,
   onChange
 }: {
+  serverId: string
   role: Role
   draft: RoleDraft
   onChange: <K extends keyof RoleEdits>(field: K, value: RoleEdits[K]) => void
@@ -30,45 +30,9 @@ export default function RoleDisplayTab({
         onChange={(e) => onChange('name', e.target.value)}
       />
 
-      <div>
-        <p className="mb-2 text-sm font-medium text-gray-300">Cor do cargo</p>
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => onChange('color', null)}
-            aria-label="Sem cor"
-            title="Sem cor"
-            className={`h-7 w-7 cursor-pointer rounded-full border text-xs text-gray-400 ${
-              draft.color === null ? 'border-[var(--text-strong)]' : 'border-normal'
-            }`}
-          >
-            ∅
-          </button>
-          {SWATCHES.map((c) => (
-            <button
-              key={c}
-              type="button"
-              onClick={() => onChange('color', c)}
-              aria-label={`Cor ${roleColorCss(c)}`}
-              className={`h-7 w-7 cursor-pointer rounded-full border-2 ${
-                draft.color === c ? 'border-[var(--text-strong)]' : 'border-transparent'
-              }`}
-              style={{ background: roleColorCss(c) }}
-            />
-          ))}
-          <input
-            type="color"
-            aria-label="Escolher outra cor"
-            value={roleColorCss(draft.color) ?? '#99aab5'}
-            onChange={(e) => onChange('color', parseColorCss(e.target.value))}
-            className="h-7 w-9 cursor-pointer rounded border border-normal bg-transparent p-0"
-          />
-        </div>
-        <p className="mt-2 text-xs text-gray-500">
-          O nome de quem tem o cargo aparece com essa cor (vale a do cargo mais alto que tem
-          cor).
-        </p>
-      </div>
+      <RoleColorField draft={draft} onChange={onChange} />
+
+      <RoleIconField serverId={serverId} role={role} />
 
       {!role.is_system && (
         <div className="flex items-center justify-between gap-4 rounded-lg border border-subtle bg-fg/3 px-4 py-3">

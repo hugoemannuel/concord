@@ -38,7 +38,7 @@ describe('GroupPickerSheet', () => {
     const onClose = jest.fn()
     await render(<GroupPickerSheet groupId="g1" existingIds={['me', '1']} onClose={onClose} />)
     expect(screen.queryByRole('checkbox', { name: 'Ana' })).toBeNull()
-    expect(screen.getByText('Você pode adicionar mais 8 amigos.')).toBeOnTheScreen()
+    expect(screen.getByText('Você pode adicionar mais 23 amigos.')).toBeOnTheScreen()
     await fireEvent.press(screen.getByRole('checkbox', { name: 'Caio' }))
     await fireEvent.press(screen.getByRole('button', { name: 'Adicionar' }))
     expect(addGroupMembers).toHaveBeenCalledWith('g1', ['3'])

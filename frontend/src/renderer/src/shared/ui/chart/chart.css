@@ -1,0 +1,11 @@
+/* Cores das séries dos gráficos (validadas com o
+   validador de paleta: azul/laranja passam em fundo escuro e claro). */
+.data-chart {
+  --viz-1: #3987e5;
+  --viz-2: #d95926;
+}
+[data-theme='claro'] .data-chart,
+[data-scheme='light'] .data-chart {
+  --viz-1: #2a78d6;
+  --viz-2: #eb6834;
+}

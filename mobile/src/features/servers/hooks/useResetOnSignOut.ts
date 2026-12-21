@@ -1,5 +1,7 @@
 import { useEffect } from 'react'
+import { useAgeGateStore } from '../../agegate/store/ageGateStore'
 import { useAuthStore } from '../../auth/store/authStore'
+import { useBoasVindasStore } from '../../boasvindas/store/boasVindasStore'
 import { useActiveRoomStore } from '../../chat/store/activeRoomStore'
 import { useConversationsStore } from '../../chat/store/conversationsStore'
 import { useUnreadStore } from '../../chat/store/unreadStore'
@@ -13,6 +15,7 @@ import { useNotifySettingsStore } from '../../notifications/store/notifySettings
 import { useInvitePreviewCache } from '../store/invitePreviewCacheStore'
 import { useProfileCardStore } from '../../profile/store/profileCardStore'
 import { useSearchStore } from '../../search/store/searchStore'
+import { useTopicsStore } from '../../topics/store/topicsStore'
 import { useSelectedServerStore } from '../store/selectedServerStore'
 import { useServerMembersStore } from '../store/serverMembersStore'
 import { useServerRolesStore } from '../store/serverRolesStore'
@@ -26,6 +29,7 @@ export function useResetOnSignOut(): void {
     useServersStore.getState().reset()
     useServerRolesStore.getState().reset()
     useServerMembersStore.getState().reset()
+    useBoasVindasStore.getState().reset()
     useMessageFavoritesStore.getState().reset()
     useLinkPreviewStore.getState().reset()
     useConversationsStore.getState().reset()
@@ -36,11 +40,13 @@ export function useResetOnSignOut(): void {
     useLevelStore.getState().reset()
     useBadgeStore.getState().reset()
     useSearchStore.getState().close()
+    useAgeGateStore.getState().reset()
     useNotifySettingsStore.getState().reset()
     // A prévia diz se já sou membro: é da conta.
     useInvitePreviewCache.getState().reset()
     useSearchStore.getState().clearJump()
-    useActiveRoomStore.getState().setActive(null)
+    useActiveRoomStore.getState().reset()
+    useTopicsStore.getState().reset()
     useSelectedServerStore.getState().select(null)
   }, [signedOut])
 }

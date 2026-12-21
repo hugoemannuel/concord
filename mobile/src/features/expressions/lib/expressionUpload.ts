@@ -3,7 +3,7 @@ import { ApiError } from '../../../shared/api/client'
 // Adaptado do desktop: emojis/lib/emojiUpload.ts e chat/lib/stickerUpload.ts (as regras e os textos aprovados do
 // envio). No app o arquivo vem da galeria (uri, tipo e tamanho), não de um File. Mudou lá, mude aqui.
 
-export const MAX_EMOJIS_PER_SERVER = 50
+export const MAX_EMOJIS_PER_SERVER = 250
 export const MAX_EMOJI_BYTES = 256 * 1024
 export const MAX_STICKER_BYTES = 1024 * 1024
 export const MAX_STICKER_NAME_LEN = 32
@@ -32,7 +32,7 @@ const SERVER_ERRORS = new Set([
   ERROR_TOO_LARGE,
   ERROR_FORMAT,
   'Já existe um emoji com esse nome neste servidor.',
-  'Este servidor já tem 50 emojis.',
+  `Este servidor já tem ${MAX_EMOJIS_PER_SERVER} emojis.`,
   'Você não tem permissão para adicionar emojis neste servidor.'
 ])
 

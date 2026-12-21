@@ -24,9 +24,12 @@ import BansSection from './BansSection'
 import ServerLevelSection from '../../serverlevel/components/ServerLevelSection'
 import EventsSettingsSection from '../../events/components/EventsSettingsSection'
 import AuditLogSection from '../../auditlog/components/AuditLogSection'
+import ServerStatsSection from '../../serverstats/components/ServerStatsSection'
 import PluginsSettingsSection from '../../plugins/components/PluginsSettingsSection'
 import RankingVisibilitySection from '../../serverranking/components/RankingVisibilitySection'
 import SalinhasEmJogoSection from '../../salinhasEmJogo/components/SalinhasEmJogoSection'
+import BoasVindasSection from '../../boasvindas/components/BoasVindasSection'
+import InvitesSection from '../../invitelinks/components/InvitesSection'
 import JoinRequestsSection from '../../joinrequests/components/JoinRequestsSection'
 import { usePendingCount } from '../../joinrequests/hooks/usePendingCount'
 import ServerReportsSection from '../../reports/components/ServerReportsSection'
@@ -48,9 +51,12 @@ const SECTION_VIEW = {
   roles: RolesSection,
   members: MembersSection,
   bans: BansSection,
+  invites: InvitesSection,
+  welcome: BoasVindasSection,
   'join-requests': JoinRequestsSection,
   reports: ServerReportsSection,
   audit: AuditLogSection,
+  stats: ServerStatsSection,
   events: EventsSettingsSection,
   plugins: PluginsSettingsSection,
   ranking: RankingVisibilitySection,

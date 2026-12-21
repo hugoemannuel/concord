@@ -244,9 +244,42 @@ describe('detalhes do que mudou', () => {
     ])
   })
 
+  it('link próprio e convite com validade', () => {
+    expect(describeChanges(entry({ action: 'invite.name', changes: [{ field: 'invite_name', before: 'turma', after: '' }] }))).toEqual([
+      { label: 'Link próprio', before: '/convite/turma', after: 'sem link próprio' }
+    ])
+    expect(
+      describeChanges(
+        entry({
+          action: 'invite.link.create',
+          changes: [
+            { field: 'invite_expires_in', after: 1800 },
+            { field: 'invite_max_uses', after: 0 }
+          ]
+        })
+      )
+    ).toEqual([
+      { label: 'Vence em', after: '30 minutos' },
+      { label: 'Limite de usos', after: 'Sem limite' }
+    ])
+  })
+
   it('campo desconhecido aparece com o nome cru', () => {
     expect(describeChanges(entry({ changes: [{ field: 'outro', before: 1, after: 2 }] }))).toEqual([
       { label: 'outro', before: '1', after: '2' }
+    ])
+  })
+
+  it('tópico e fórum: o tipo e os ajustes em português', () => {
+    const changes = [
+      { field: 'type', before: 'topic' },
+      { field: 'locked', before: false, after: true },
+      { field: 'default_sort', before: 'activity', after: 'created' }
+    ]
+    expect(describeChanges(entry({ changes }))).toEqual([
+      expect.objectContaining({ label: 'Tipo', before: 'Tópico' }),
+      { label: 'Fechado pela moderação', before: 'Não', after: 'Sim' },
+      { label: 'Ordem padrão', before: 'Atividade recente', after: 'Mais novos' }
     ])
   })
 })

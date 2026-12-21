@@ -4,11 +4,13 @@ import (
 	"context"
 	"errors"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 
 	"gin-quickstart/backend/internal/message"
 	"gin-quickstart/backend/internal/notifysettings"
+	"gin-quickstart/backend/internal/permission"
 	"gin-quickstart/backend/internal/platform/fcm"
 	"gin-quickstart/backend/internal/user"
 )
@@ -89,9 +91,42 @@ func (d fakeDir) RoleMemberIDs(_ context.Context, _ string, roleIDs []string) ([
 	return ids, nil
 }
 
-type fakeAccess struct{ deny map[string]bool }
+type fakeAccess struct {
+	deny  map[string]bool
+	adult bool
+}
 
 func (a fakeAccess) CanView(_ context.Context, _ string, userID string) bool { return !a.deny[userID] }
+func (a fakeAccess) AgeRestricted(context.Context, string) bool              { return a.adult }
+
+// Canal 18+: a notificação diz que há mensagem, sem o texto. Num tópico, nem o
+// título dele, que é de quem o criou.
+func TestNotificacaoDeCanal18NaoLevaOConteudo(t *testing.T) {
+	channelID := "c1"
+	ev := message.CreateEvent{ChannelID: &channelID, Message: message.Message{ID: "m1", Content: "segredo", Author: &message.Author{DisplayName: "Ana"}}}
+	got := withoutAdultContent(channelPush(ev, "noite"), ev)
+	if got.Body != AgeRestrictedBody || got.Title != "Ana em #noite" || got.Data["channel_id"] != channelID {
+		t.Fatalf("canal: %+v", got)
+	}
+	ev.Topic = &message.TopicDelivery{ID: "t1", ParentID: "c1"}
+	got = withoutAdultContent(channelPush(ev, "título segredo"), ev)
+	if got.Body != AgeRestrictedBody || strings.Contains(got.Title, "segredo") || strings.Contains(got.Data["name"], "segredo") {
+		t.Fatalf("tópico: %+v", got)
+	}
+}
+
+func TestViewAccessSemPermissoesEsconde(t *testing.T) {
+	snap := permission.NewSnapshot("s1", "dono", permission.DefaultEveryone).WithMember("ana").
+		WithChannel("adulto", permission.ChannelText).WithAgeRestricted("adulto").WithChannel("geral", permission.ChannelText)
+	access := ViewAccess{Perms: permission.NewService(&permission.StaticStore{Snapshots: map[string]*permission.Snapshot{"s1": snap}})}
+	ctx := context.Background()
+	if !access.AgeRestricted(ctx, "adulto") || access.AgeRestricted(ctx, "geral") || !access.AgeRestricted(ctx, "nao-existe") {
+		t.Fatal("18+ e canal que não deu para ler escondem o conteúdo; o comum não")
+	}
+	if access.CanView(ctx, "adulto", "ana") || !access.CanView(ctx, "geral", "ana") {
+		t.Fatal("quem não confirmou não recebe push do canal 18+")
+	}
+}
 
 type fakeTokens struct {
 	tokens  map[string][]string

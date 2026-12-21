@@ -1,4 +1,4 @@
-import { addMemberRole, createRole, deleteRole, removeMemberRole, reorderRoles, updateRole, type RoleInput } from '../api/roles'
+import { addMemberRole, createRole, deleteRole, removeMemberRole, removeRoleIcon, reorderRoles, setRoleEmoji, updateRole, type RoleInput } from '../api/roles'
 import { useServerMembersStore } from '../store/serverMembersStore'
 import { useServerRolesStore } from '../store/serverRolesStore'
 import type { Role } from './permissions'
@@ -17,6 +17,12 @@ export async function createServerRole(serverId: string, input: RoleInput): Prom
 
 export async function updateServerRole(serverId: string, roleId: string, input: RoleInput): Promise<void> {
   const role = await updateRole(serverId, roleId, input)
+  setRoles(serverId, upsertRole(rolesOf(serverId), role))
+}
+
+/** Troca o ícone do cargo por um emoji, ou tira (null). Vale na hora. */
+export async function setServerRoleIcon(serverId: string, roleId: string, emoji: string | null): Promise<void> {
+  const role = emoji === null ? await removeRoleIcon(serverId, roleId) : await setRoleEmoji(serverId, roleId, emoji)
   setRoles(serverId, upsertRole(rolesOf(serverId), role))
 }
 

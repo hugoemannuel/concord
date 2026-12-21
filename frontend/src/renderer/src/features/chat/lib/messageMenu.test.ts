@@ -32,6 +32,14 @@ const labels = (groups: ReturnType<typeof messageMenuGroups>): string[][] =>
   groups.map((g) => g.map((i) => i.label))
 
 describe('messageMenuGroups', () => {
+  it('tópico: criar, ver o que existe ou nada', () => {
+    const first = (topic?: 'open' | 'create'): string | undefined =>
+      messageMenuGroups({ ...all, topic })[0].at(-1)?.label
+    expect(first('create')).toBe('Criar tópico')
+    expect(first('open')).toBe('Ver tópico')
+    expect(first()).toBe('Responder')
+  })
+
   it('minha mensagem com tudo: grupos como no Discord, excluir por último e em vermelho', () => {
     const groups = messageMenuGroups(all)
     expect(labels(groups)).toEqual([
@@ -94,6 +102,12 @@ describe('messageMenuGroups', () => {
   it('mensagem favorita: oferece remover das favoritas', () => {
     const groups = messageMenuGroups({ ...all, canFavorite: true, isFavorite: true })
     expect(groups[1][1]).toMatchObject({ action: 'unfavorite', label: 'Remover das favoritas' })
+  })
+
+  it('me lembrar vem depois de favoritar; com lembrete marcado, oferece mudar', () => {
+    const groups = messageMenuGroups({ ...all, canFavorite: true, canRemind: true })
+    expect(labels(groups)[1]).toEqual(['Fixar mensagem', 'Favoritar', 'Me lembrar', 'Copiar texto'])
+    expect(labels(messageMenuGroups({ ...all, canRemind: true, hasReminder: true }))[1]).toContain('Mudar lembrete')
   })
 
   it('denunciar mensagem entra no último grupo em vermelho quando habilitado', () => {

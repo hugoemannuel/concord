@@ -7,9 +7,10 @@ import { useChatStore } from '../../chat/store/chatStore'
 import { showToast } from '../../../shared/store/toastStore'
 import Modal from '../../../shared/ui/Modal'
 import Button from '../../../shared/ui/Button'
-import { errorText } from '../lib/channelSidebar'
+import { channelLabel, errorText } from '../lib/channelSidebar'
 import ChannelPermissionsModal from './ChannelPermissionsModal'
 import ChannelFormModal from './ChannelFormModal'
+import ForumSettingsModal from '../../forum/components/ForumSettingsModal'
 import { DeleteServerDialog, LeaveServerDialog } from './ServerConfirmDialogs'
 
 function DeleteChannelDialog({
@@ -37,8 +38,9 @@ function DeleteChannelDialog({
   return (
     <Modal open title="Deletar canal" onClose={cancelDelete}>
       <p className="text-ds-md text-secondary">
-        Tem certeza que deseja deletar o canal <b className="text-strong">#{channel.name}</b>? Esta
-        ação não pode ser desfeita e apagará todas as mensagens do canal.
+        Tem certeza que deseja deletar o canal{' '}
+        <b className="text-strong">{channelLabel(channel)}</b>? Esta ação não pode ser desfeita e apagará{' '}
+        {channel.type === 'forum' ? 'todos os posts' : 'todas as mensagens'} do canal.
       </p>
       <div className="mt-4 flex justify-end gap-2">
         <Button variant="ghost" onClick={cancelDelete}>
@@ -63,6 +65,7 @@ function SidebarDialogs({ server }: { server: Server }): React.JSX.Element {
   return (
     <>
       <ChannelFormModal server={server} />
+      <ForumSettingsModal serverId={server.id} />
       {deleting && <DeleteChannelDialog key={deleting.id} server={server} channel={deleting} />}
       {deletingServer && <DeleteServerDialog server={server} onClose={closeConfirm} />}
       <ChannelPermissionsModal channel={permissionsFor} onClose={closePermissions} />

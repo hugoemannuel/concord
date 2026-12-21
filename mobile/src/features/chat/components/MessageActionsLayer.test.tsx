@@ -4,6 +4,8 @@ import type { MessageActions } from '../hooks/useMessageActions'
 import { DIRECT_CHAT_PERMISSIONS } from '../lib/chatPermissions'
 import { MessageActionsLayer } from './MessageActionsLayer'
 
+const mockPush = jest.fn()
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }))
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
 
 const msg: Message = { id: 'm1', author_id: 'eu', content: 'oi', created_at: '2026-12-01T10:00:00Z', reactions: [{ emoji: '🔥', count: 1, user_ids: ['eu'] }] }
@@ -44,5 +46,19 @@ describe('MessageActionsLayer', () => {
     expect(screen.getByText(/oi/)).toBeOnTheScreen()
     await fireEvent.press(screen.getByRole('button', { name: 'Excluir' }))
     expect(actions.confirmDelete).toHaveBeenCalled()
+  })
+
+  it('Criar tópico abre a folha com o nome sugerido; mensagem que já tem tópico oferece abri-lo', async () => {
+    const permissions = { ...DIRECT_CHAT_PERMISSIONS, canCreateTopic: true }
+    const source = { ...msg, channel_id: 'c1', content: 'bora raid?' }
+    const actions = base({ menuFor: source })
+    await render(<MessageActionsLayer actions={actions} meId="eu" permissions={permissions} />)
+    await fireEvent.press(screen.getByText('Criar tópico'))
+    expect(screen.getByLabelText('Nome do tópico').props.value).toBe('bora raid?')
+    expect(actions.runAction).not.toHaveBeenCalled()
+    const topic = { id: 't1', name: 'Raid', message_count: 1, last_activity_at: '', archived: false, locked: false }
+    await screen.rerender(<MessageActionsLayer actions={base({ menuFor: { ...source, topic } })} meId="eu" permissions={permissions} />)
+    await fireEvent.press(screen.getByText('Abrir tópico'))
+    expect(mockPush.mock.calls[0][0].params.topicId).toBe('t1')
   })
 })

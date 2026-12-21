@@ -7,7 +7,8 @@ import StyledName from '../../profile/components/StyledName'
 import Nameplate from '../../profile/components/Nameplate'
 import { useHoverActive } from '../../../shared/hooks/useHoverActive'
 import type { NameStyle } from '../../profile/lib/nameStyle'
-import { useUserLook } from '../../profile/store/profileStore'
+import { useFriendLook, useFriendNicknames } from '../../personalNotes/hooks/useFriendNames'
+import { friendName } from '../../personalNotes/lib/friendNames'
 import { useUserMenuStore } from '../../profile/store/userMenuStore'
 import Avatar from '../../../shared/ui/Avatar'
 import { XIcon } from '../../../shared/ui/icons'
@@ -43,7 +44,7 @@ function DmAvatar({
   )
 }
 
-/** Nome da conversa, já com a troca mais nova (user:update). */
+/** Nome da conversa: o apelido que dei ou o nome, já com a troca mais nova (user:update). */
 function DmName({
   userId,
   name,
@@ -53,7 +54,8 @@ function DmName({
   name: string
   style?: NameStyle
 }): React.JSX.Element {
-  return <StyledName name={useUserLook(userId, { name }).name} userId={userId} style={style} />
+  const look = useFriendLook(userId, { name })
+  return <StyledName name={look.name} userId={userId} style={look.nicknamed ? null : style} />
 }
 
 /** A faixa de quem está do outro lado da DM (grupo não tem). */
@@ -67,7 +69,7 @@ function DmNameplate({
   /** A DM é a aberta: o destaque vai por cima da faixa. */
   open: boolean
 }): React.JSX.Element | null {
-  const look = useUserLook(other.id, {
+  const look = useFriendLook(other.id, {
     name: other.display_name || other.username,
     nameplateUrl: other.nameplate_url
   })
@@ -205,7 +207,8 @@ function ConversationRow({
   const navigate = useNavigate()
   const other = conv.other_user
   const isGroup = conv.type === 'group'
-  const title = conversationTitle(conv, meId)
+  const nicknames = useFriendNicknames()
+  const title = conversationTitle(conv, meId, nicknames)
   const hover = useHoverActive()
 
   const onContextMenu = (e: React.MouseEvent): void => {
@@ -213,7 +216,7 @@ function ConversationRow({
     e.preventDefault()
     useUserMenuStore.getState().open({
       userId: other.id,
-      name: other.display_name || other.username,
+      name: friendName(other, nicknames),
       username: other.username,
       conversationId: conv.id,
       x: e.clientX,

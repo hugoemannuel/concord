@@ -3,7 +3,6 @@ import type { WsEvent } from '../../../shared/api/ws'
 import { activityLaunchUrl, findActivity, validateActivityLink } from '../../../../../shared/activities'
 import {
   activityReducer,
-  activityStarterName,
   capturedRoomToShare,
   INITIAL_ACTIVITY_STATE,
   needsJoinReport,
@@ -11,9 +10,11 @@ import {
   type ActivityState,
   type RawCallActivity
 } from '../lib/activityState'
+import { createActivityEvents } from './activityEvents'
 import { IS_WEB } from '../../../shared/lib/config'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useChatStore } from '../../chat/store/chatStore'
+import { friendNicknames } from '../../personalNotes/store/friendNicknameStore'
 import { useServerStore } from '../../servers/store/serverStore'
 import { showToast } from '../../../shared/store/toastStore'
 
@@ -278,74 +279,22 @@ export const useActivityStore = create<ActivityStoreState>()((set, get) => {
 
     hydrate: (callId, activity) => dispatch({ type: 'hydrate', callId, activity }),
 
-    handleWsEvent: (event) => {
-      const payload = (event.payload ?? {}) as Record<string, unknown>
-      switch (event.type) {
-        case 'call:activity': {
-          const before = get().shared
-          dispatch({
-            type: 'started',
-            activity: payload as unknown as RawCallActivity,
-            meId: meId()
-          })
-          const after = get().shared
-          if (autoShareInFlight && after && after.startedBy.id === meId()) {
-            autoShareInFlight = false
-            // Só a primeira sala avisa: no Krunker ela muda a cada partida.
-            if (!before?.url && after.url) {
-              showToast.info('Sala do jogo compartilhada com a chamada.')
-            }
-          }
-          // Aviso para os outros só quando a atividade é nova (não troca de link).
-          const isNew =
-            after &&
-            (!before ||
-              before.activityId !== after.activityId ||
-              before.startedBy.id !== after.startedBy.id)
-          if (isNew && after.startedBy.id !== meId()) {
-            const name = findActivity(after.activityId)?.name ?? 'uma atividade'
-            const serverId = get().callServerId
-            const who = activityStarterName(
-              after,
-              serverId ? useServerStore.getState().nicknames?.[serverId] : undefined
-            )
-            showToast.info(`${who} abriu ${name} na chamada.`)
-          }
-          return
+    handleWsEvent: createActivityEvents({
+      shared: () => get().shared,
+      pending: () => get().pending !== null,
+      dispatch,
+      meId,
+      nicknames: () => {
+        const serverId = get().callServerId
+        return serverId ? useServerStore.getState().nicknames?.[serverId] : friendNicknames()
+      },
+      autoShare: {
+        inFlight: () => autoShareInFlight,
+        settled: () => {
+          autoShareInFlight = false
         }
-        case 'call:activity:stop':
-          dispatch({
-            type: 'stopped',
-            callId: String(payload.call_id ?? ''),
-            startedBy: typeof payload.started_by === 'string' ? payload.started_by : undefined
-          })
-          return
-        case 'call:activity:players':
-          dispatch({
-            type: 'players',
-            callId: String(payload.call_id ?? ''),
-            activityId: String(payload.activity_id ?? ''),
-            players: payload.players
-          })
-          return
-        case 'call:activity:error':
-          // A sala capturada é automática: se o servidor recusar (ex.: cooldown),
-          // a próxima troca de sala tenta de novo, sem incomodar com aviso.
-          if (autoShareInFlight && !get().pending) {
-            autoShareInFlight = false
-            return
-          }
-          dispatch({ type: 'rejected' })
-          showToast.error(
-            typeof payload.message === 'string' && payload.message
-              ? payload.message
-              : 'Não foi possível abrir a atividade.'
-          )
-          return
-        default:
-          return
       }
-    }
+    })
   }
 })
 

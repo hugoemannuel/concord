@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react'
 import { usePinStore, selectPins } from '../store/pinStore'
 import { useServerStore } from '../../servers/store/serverStore'
-import { useServerMemberColor, useServerNicknames } from '../../servers/hooks/useServerNames'
+import { useServerMemberPaint, useServerNicknames } from '../../servers/hooks/useServerNames'
 import { serverDisplayName } from '../../servers/lib/serverNames'
 import { PinIcon } from '../../../shared/ui/icons'
+import StyledName from '../../profile/components/StyledName'
 import Avatar from '../../../shared/ui/Avatar'
 import type { PinnedMessage } from '../api/messages'
 import MessageAttachments from './MessageAttachments'
@@ -40,7 +41,7 @@ function PinnedMessageItem({
     pin.author,
     'Usuário'
   )
-  const authorColor = useServerMemberColor(serverId, pin.author_id)
+  const paint = useServerMemberPaint(serverId, pin.author_id)
   const pinnedByName = serverDisplayName(
     { nickname: pin.pinned_by_id ? nicknames?.[pin.pinned_by_id] : undefined },
     pin.pinned_by,
@@ -60,10 +61,10 @@ function PinnedMessageItem({
             size={24}
           />
           <span
-            style={authorColor ? { color: authorColor } : undefined}
-            className={`truncate text-ds-sm font-semibold ${authorColor ? '' : 'text-strong'}`}
+            style={paint && { color: paint.color }}
+            className={`truncate text-ds-sm font-semibold ${paint ? '' : 'text-strong'}`}
           >
-            {authorName}
+            <StyledName name={authorName} style={null} rolePaint={paint} />
           </span>
           <span className="text-ds-xs text-faint">{formatMessageDateTime(pin.created_at)}</span>
         </div>
@@ -153,7 +154,7 @@ export default function PinnedMessagesPopover({
   const handleJump = (messageId: string): void => {
     window.dispatchEvent(
       new CustomEvent('concord:jump-to-message', {
-        detail: { messageId }
+        detail: { messageId, room: `channel:${channelId}` }
       })
     )
   }
@@ -169,7 +170,7 @@ export default function PinnedMessagesPopover({
   return (
     <div
       ref={popoverRef}
-      className="absolute right-4 top-14 z-50 flex max-h-[540px] w-96 flex-col rounded-xl border border-subtle bg-accent shadow-2xl backdrop-blur-md"
+      className="absolute right-4 top-14 z-50 flex max-h-[540px] w-96 max-w-[calc(100%-2rem)] flex-col rounded-xl border border-subtle bg-accent shadow-2xl backdrop-blur-md"
     >
       {/* Header */}
       <div className="flex shrink-0 items-center justify-between border-b border-subtle px-4 py-3">

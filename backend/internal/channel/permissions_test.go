@@ -108,6 +108,12 @@ func (f *permStore) Update(_ context.Context, id string, in UpdateInput) error {
 		if in.AllowViewOnce != nil {
 			ch.AllowViewOnce = *in.AllowViewOnce
 		}
+		if in.UserLimit != nil {
+			ch.UserLimit = *in.UserLimit
+		}
+		if in.AgeRestricted != nil {
+			ch.AgeRestricted = *in.AgeRestricted
+		}
 	}
 	return nil
 }

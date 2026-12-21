@@ -6,6 +6,9 @@ export function channelSlug(name: string): string {
   return name.trim().toLowerCase().replace(/\s+/g, '-')
 }
 
+/** O nome do canal nos títulos e avisos: o # é só dos de texto. */
+export const channelTitle = (channel: { name: string; type: string }): string => (channel.type === 'text' ? `#${channel.name}` : channel.name)
+
 /** Os intervalos aceitos pelo servidor (os do Discord); 0 = desligado. */
 const SLOWMODE_VALUES = [0, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 21600]
 

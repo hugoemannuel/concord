@@ -2,6 +2,7 @@ import { FriendsIcon, PlusIcon, StarIcon } from '../../../shared/ui/icons'
 import { DmListSkeleton } from '../../../shared/ui/skeleton/layouts'
 import type { ConversationSummary } from '../../chat/api/conversations'
 import { conversationTitle } from '../../chat/lib/conversations'
+import { useFriendNicknames } from '../../personalNotes/hooks/useFriendNames'
 import ConfirmModal from './ConfirmModal'
 import ConversationRow from './ConversationRow'
 
@@ -45,15 +46,29 @@ export function FriendsNavButton({
   )
 }
 
-/** Atalho "Favoritas": a lista pessoal de mensagens favoritas. */
+/** O número vermelho de um atalho (nada com zero). */
+function NavCount({ count, label }: { count: number; label: string }): React.JSX.Element | null {
+  if (count === 0) return null
+  return (
+    <span className="rounded-full bg-danger-strong px-1.5 text-ds-xs font-bold text-white">
+      {count}
+      <span className="sr-only"> {label}</span>
+    </span>
+  )
+}
+
+/** Atalho "Favoritas": favoritas, lembretes e agendadas, com os avisos que faltam ver. */
 export function FavoritesNavButton({
   pathname,
+  alerts = 0,
   onOpen
 }: {
   pathname: string
+  /** Lembretes que avisaram e mensagens que não saíram, ainda não vistos. */
+  alerts?: number
   onOpen: () => void
 }): React.JSX.Element {
-  const active = pathname === '/favoritas'
+  const active = pathname.startsWith('/favoritas')
   return (
     <button
       type="button"
@@ -65,6 +80,7 @@ export function FavoritesNavButton({
         <StarIcon size={20} />
         Favoritas
       </span>
+      <NavCount count={alerts} label="avisos para ver" />
     </button>
   )
 }
@@ -140,10 +156,11 @@ export function LeaveGroupConfirm({
   onClose: () => void
   onConfirm: () => Promise<void>
 }): React.JSX.Element {
+  const nicknames = useFriendNicknames()
   return (
     <ConfirmModal
       open={leaving !== null}
-      title={`Sair de '${leaving ? conversationTitle(leaving, meId) : ''}'`}
+      title={`Sair de '${leaving ? conversationTitle(leaving, meId, nicknames) : ''}'`}
       confirmLabel="Sair do grupo"
       onClose={onClose}
       onConfirm={onConfirm}

@@ -23,6 +23,7 @@ func CallRoutes(router *gin.RouterGroup, handler *Handler, authMiddleware, membe
 	open := calls.Group("", memberOrGuest)
 	{
 		open.POST("", handler.Create)
+		open.GET("/can-join", handler.CanJoin)
 		open.GET("/:id/state", handler.State)
 		open.POST("/:id/token", handler.Token)
 		open.PUT("/:id/screen-preview", handler.PutScreenPreview)

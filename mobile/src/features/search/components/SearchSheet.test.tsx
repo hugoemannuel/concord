@@ -51,8 +51,18 @@ describe('SearchSheet', () => {
     await fireEvent.changeText(screen.getByLabelText('Buscar em Sala'), 'bora')
     await fireEvent(screen.getByLabelText('Buscar em Sala'), 'submitEditing')
     await fireEvent.press(await screen.findByText('jogos'))
-    await waitFor(() => expect(onOpenChannel).toHaveBeenCalledWith('c2', 'jogos'))
+    await waitFor(() => expect(onOpenChannel).toHaveBeenCalledWith('c2', 'jogos', undefined))
     expect(useSearchStore.getState().pendingJump).toEqual({ room: 'channel:c2', messageId: 'm2' })
+  })
+
+  it('resultado dentro de um tópico leva o canal pai, para abrir o tópico', async () => {
+    jest.mocked(searchMessages).mockResolvedValue({ results: [result('m3', { channel_id: 't1', channel_name: 'Raid', topic_parent_id: 'c1' })], total: 1, total_capped: false, offset: 0, limit: 25 } as never)
+    const onOpenChannel = jest.fn()
+    await render(<SearchSheet scope={{ kind: 'server', id: 's1' }} name="Sala" room="channel:c1" onClose={jest.fn()} onOpenChannel={onOpenChannel} />)
+    await fireEvent.changeText(screen.getByLabelText('Buscar em Sala'), 'bora')
+    await fireEvent(screen.getByLabelText('Buscar em Sala'), 'submitEditing')
+    await fireEvent.press(await screen.findByText('Raid'))
+    await waitFor(() => expect(onOpenChannel).toHaveBeenCalledWith('t1', 'Raid', 'c1'))
   })
 
   it('sem resultado: a mensagem do desktop', async () => {

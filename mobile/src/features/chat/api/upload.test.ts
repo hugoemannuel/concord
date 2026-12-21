@@ -6,7 +6,8 @@ jest.mock('../../../shared/api/upload', () => ({ uploadFile: jest.fn().mockResol
 const picked = { uri: 'file:///a.png', name: 'a.png', mimeType: 'image/png', size: 10 }
 
 describe('upload de anexo do chat', () => {
-  it('roomPath: canal e conversa', () => {
+  it('roomPath: canal, conversa e fórum (post que ainda não existe)', () => {
+    expect(roomPath('forum:f1')).toBe('/forums/f1')
     expect(roomPath('channel:c1')).toBe('/channels/c1')
     expect(roomPath('conversation:d1')).toBe('/conversations/d1')
   })

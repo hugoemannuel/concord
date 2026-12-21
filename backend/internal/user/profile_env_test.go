@@ -267,6 +267,9 @@ func decodeUser(t *testing.T, rec *httptest.ResponseRecorder) User {
 
 func pngData() []byte { return append([]byte("\x89PNG\r\n\x1a\n"), bytes.Repeat([]byte{1}, 100)...) }
 func gifData() []byte { return append([]byte("GIF89a"), bytes.Repeat([]byte{2}, 100)...) }
+func webpAnimado() []byte {
+	return append([]byte("RIFF\x00\x00\x00\x00WEBPVP8X\x0a\x00\x00\x00\x02"), bytes.Repeat([]byte{3}, 100)...)
+}
 func webpData() []byte {
 	return append([]byte("RIFF\x00\x00\x00\x00WEBPVP8 "), bytes.Repeat([]byte{3}, 100)...)
 }

@@ -1,4 +1,6 @@
 import type { Message, Poll } from '../api/messages'
+import type { Topic } from '../../topics/api/topics'
+import { withoutTopicCard, withTopicCard } from '../../topics/lib/sourceCard'
 import { applyPollUpdate } from './polls'
 import { mergeMessages, removeMessage } from './messageList'
 import { applyReactionAdd, applyReactionRemove } from './reactions'
@@ -21,10 +23,16 @@ type Payload = {
   conversation_id?: string | null
   user_id?: string
   emoji?: string
+  /** message:reaction:add: posta (ou trocada) como super reação. */
+  super?: boolean
   /** message:poll:update: as contagens novas e, se fui eu que votei, as minhas respostas. */
   poll?: Poll
   voter_id?: string
   voter_answer_ids?: number[] | null
+  /** topic:*: o tópico, o canal pai e (apagado) o id. */
+  topic?: Topic
+  parent_id?: string
+  topic_id?: string
 }
 
 const belongsTo = (target: EventTarget, ids: { channel_id?: string | null; conversation_id?: string | null }): boolean =>
@@ -41,15 +49,31 @@ export function withDeleted(list: Message[], id: string): Message[] {
 function reactionEvent(list: Message[], type: string, p: Payload): Message[] | null {
   if (!p.message_id || !p.user_id || !p.emoji) return null
   const { emoji, user_id } = p
-  const apply = type === 'message:reaction:add' ? applyReactionAdd : applyReactionRemove
-  return mapMessage(list, p.message_id, (m) => ({ ...m, reactions: apply(m.reactions, emoji, user_id) }))
+  const adding = type === 'message:reaction:add'
+  return mapMessage(list, p.message_id, (m) => ({
+    ...m,
+    reactions: adding ? applyReactionAdd(m.reactions, emoji, user_id, p.super === true) : applyReactionRemove(m.reactions, emoji, user_id)
+  }))
 }
 
 type Handler = (list: Message[], p: Payload, type: string, meId: string | null) => Message[] | null
 
-const HANDLERS: Record<string, { matches: (t: EventTarget, p: Payload) => boolean; apply: Handler }> = {
+interface EventHandler {
+  matches: (t: EventTarget, p: Payload) => boolean
+  apply: Handler
+}
+
+/** O message:update não traz o cartão do tópico: o que a mensagem já tinha continua. */
+const keepingTopic = (list: Message[], updated: Message): Message => ({ ...updated, topic: updated.topic ?? list.find((m) => m.id === updated.id)?.topic })
+
+const isParent = (t: EventTarget, p: Payload): boolean => t.kind === 'channel' && p.parent_id === t.id
+
+/** Tópico deste canal criado, mudado ou com mensagem nova: o cartão na mensagem de origem acompanha. */
+const TOPIC_CARD: EventHandler = { matches: isParent, apply: (l, p) => (p.topic ? withTopicCard(l, p.topic) : null) }
+
+const HANDLERS: Record<string, EventHandler> = {
   'message:create': { matches: (t, p) => Boolean(p.message && belongsTo(t, p.message)), apply: (l, p) => mergeMessages(l, [p.message!]) },
-  'message:update': { matches: (t, p) => Boolean(p.message && belongsTo(t, p.message)), apply: (l, p) => mergeMessages(l, [p.message!]) },
+  'message:update': { matches: (t, p) => Boolean(p.message && belongsTo(t, p.message)), apply: (l, p) => mergeMessages(l, [keepingTopic(l, p.message!)]) },
   'message:delete': { matches: (t, p) => Boolean(p.message_id && belongsTo(t, p)), apply: (l, p) => withDeleted(l, p.message_id!) },
   'message:reaction:add': { matches: belongsTo, apply: (l, p, type) => reactionEvent(l, type, p) },
   'message:reaction:remove': { matches: belongsTo, apply: (l, p, type) => reactionEvent(l, type, p) },
@@ -64,7 +88,11 @@ const HANDLERS: Record<string, { matches: (t: EventTarget, p: Payload) => boolea
   'channel:pin:remove': {
     matches: (t, p) => Boolean(p.message_id && belongsTo(t, p)),
     apply: (l, p) => mapMessage(l, p.message_id!, (m) => ({ ...m, pinned_at: null }))
-  }
+  },
+  'topic:create': TOPIC_CARD,
+  'topic:update': TOPIC_CARD,
+  'topic:activity': TOPIC_CARD,
+  'topic:delete': { matches: isParent, apply: (l, p) => (p.topic_id ? withoutTopicCard(l, p.topic_id) : null) }
 }
 
 /**

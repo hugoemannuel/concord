@@ -7,6 +7,8 @@ interface ChannelHeaderProps {
   name: string
   /** "#" no canal (padrão), "@" na DM 1 a 1, vazio no grupo. */
   prefix?: string
+  /** Linha menor embaixo do nome (no tópico, o canal de onde ele saiu). */
+  subtitle?: string
   onBack: () => void
   /** Na DM 1 a 1, tocar no nome abre o perfil da pessoa. Sem ele, o nome é só texto. */
   onPressName?: () => void
@@ -19,7 +21,7 @@ interface ChannelHeaderProps {
 }
 
 /** Topo do chat: voltar para a lista e o nome do canal. */
-export function ChannelHeader({ name, prefix = '#', onBack, onPressName, onCall, onOpenMembers, extra }: ChannelHeaderProps) {
+export function ChannelHeader({ name, prefix = '#', subtitle, onBack, onPressName, onCall, onOpenMembers, extra }: ChannelHeaderProps) {
   const title = (
     <Text style={styles.name} numberOfLines={1}>
       {name}
@@ -37,6 +39,11 @@ export function ChannelHeader({ name, prefix = '#', onBack, onPressName, onCall,
         ) : (
           title
         )}
+        {subtitle ? (
+          <Text style={styles.subtitle} numberOfLines={1}>
+            {subtitle}
+          </Text>
+        ) : null}
       </View>
       {extra}
       {onCall ? <IconButton icon="call" label="Iniciar chamada de voz" onPress={onCall} /> : null}
@@ -50,5 +57,6 @@ const styles = StyleSheet.create({
   hash: { color: colors.interactiveNormal, fontSize: fontSize.lg },
   nameBox: { flex: 1 },
   nameButton: { minHeight: MIN_TOUCH, justifyContent: 'center' },
-  name: { color: colors.textStrong, fontSize: fontSize.lg, fontWeight: '700' }
+  name: { color: colors.textStrong, fontSize: fontSize.lg, fontWeight: '700' },
+  subtitle: { color: colors.textMuted, fontSize: fontSize.xs }
 })

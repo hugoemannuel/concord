@@ -7,6 +7,8 @@ import { Button } from '../../../shared/ui/Button'
 import { ModalSheet } from '../../../shared/ui/ModalSheet'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useFriendsStore } from '../../friends/store/friendsStore'
+import { withFriendNicknames } from '../../personalNotes/lib/friendNames'
+import { useFriendNicknameStore } from '../../personalNotes/store/friendNicknameStore'
 import { useServerMembersStore } from '../../servers/store/serverMembersStore'
 import { sendCallInvites } from '../api/callInvites'
 import { INVITE_COPY, resultText } from '../lib/callInviteCopy'
@@ -77,6 +79,7 @@ function Results({ outcome, people, onMore }: { outcome: InviteOutcome; people: 
 function usePeople(serverId: string, term: string): { friends: Invitable[]; members: Invitable[]; all: Invitable[] } {
   const meId = useAuthStore((s) => s.user?.id)
   const friendList = useFriendsStore((s) => s.friends)
+  const nicknames = useFriendNicknameStore((s) => s.nicknames)
   const memberList = useServerMembersStore((s) => s.byServer[serverId])
   const people = useParticipantsStore((s) => s.people)
   useEffect(() => {
@@ -84,11 +87,12 @@ function usePeople(serverId: string, term: string): { friends: Invitable[]; memb
     void useServerMembersStore.getState().load(serverId)
   }, [serverId])
   return useMemo(() => {
+    const realNames = new Map(friendList.map((f) => [f.id, f.display_name]))
     const inCall = new Set(people.map((p) => p.id))
-    const friends = notInCall(friendList, inCall)
+    const friends = notInCall(withFriendNicknames(friendList, nicknames), inCall)
     const members = notInCall(serverInvitees(memberList ?? [], friendList.map((f) => f.id), meId), inCall)
-    return { friends: matchPeople(friends, term), members: matchPeople(members, term), all: [...friends, ...members] }
-  }, [people, friendList, memberList, meId, term])
+    return { friends: matchPeople(friends, term, realNames), members: matchPeople(members, term), all: [...friends, ...members] }
+  }, [people, friendList, memberList, meId, term, nicknames])
 }
 
 /** "Convidar para a call": marca amigos e membros e manda o convite na DM de cada um (vira o cartão com "Abrir"). */

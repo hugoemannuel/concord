@@ -2,10 +2,11 @@ import { useMemo } from 'react'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useChatStore } from '../../chat/store/chatStore'
 import { useFriendStore } from '../../friends/store/friendStore'
+import { useFriendNicknameStore } from '../../personalNotes/store/friendNicknameStore'
 import { useServerStore } from '../../servers/store/serverStore'
 import { useCallStore } from '../store/callStore'
 import { INVITE_COPY } from '../lib/callInviteCopy'
-import { invitableFriends, type InvitableFriend } from '../lib/inviteFriendsList'
+import { invitableFriends, withFriendNicknames, type InvitableFriend } from '../lib/inviteFriendsList'
 import { serverInvitees } from '../lib/invitePeople'
 
 export interface InviteSectionData {
@@ -28,7 +29,9 @@ export interface InviteCandidates {
  * aberto (o botão fica na linha do canal de voz dele) que não são amigos.
  */
 export function useInviteCandidates(query: string): InviteCandidates {
-  const friends = useFriendStore((s) => s.friends)
+  const realFriends = useFriendStore((s) => s.friends)
+  const nicknames = useFriendNicknameStore((s) => s.nicknames)
+  const friends = useMemo(() => withFriendNicknames(realFriends, nicknames), [realFriends, nicknames])
   const loaded = useFriendStore((s) => s.loaded)
   const members = useServerStore((s) => s.currentMembers)
   const selfId = useAuthStore((s) => s.user?.id)

@@ -6,6 +6,8 @@ import { ModalSheet } from '../../../shared/ui/ModalSheet'
 import { MessageAttachments } from '../../chat/components/MessageAttachments'
 import { MessageGif } from '../../chat/components/MessageGif'
 import { MessageSticker } from '../../chat/components/MessageSticker'
+import { useAuthorName } from '../../chat/hooks/useAuthorName'
+import { useFriendNickname } from '../../personalNotes/store/friendNicknameStore'
 import { timeLabel } from '../../chat/lib/dayLabel'
 import type { PinnedMessage } from '../api/pins'
 
@@ -18,8 +20,9 @@ function SmallButton({ label, hint, danger, onPress }: { label: string; hint: st
 }
 
 function PinnedItem({ pin, canUnpin, onJump, onUnpin }: { pin: PinnedMessage; canUnpin: boolean; onJump: () => void; onUnpin: () => void }) {
-  const author = pin.author?.display_name ?? 'Usuário'
-  const pinnedBy = pin.pinned_by?.display_name ?? 'Alguém'
+  const author = useAuthorName(pin)
+  const pinnerNickname = useFriendNickname(pin.conversation_id ? pin.pinned_by_id : undefined)
+  const pinnedBy = pinnerNickname || (pin.pinned_by?.display_name ?? 'Alguém')
   const now = new Date()
   return (
     <View style={styles.card}>

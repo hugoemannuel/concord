@@ -13,6 +13,8 @@ export interface ForwardResult {
 export interface ForwardTargetChannel {
   id: string
   name: string
+  /** Canal 18+: os únicos que recebem mensagem de canal 18+. */
+  age_restricted?: boolean
 }
 
 /** Servidor com os canais de texto em que você pode enviar. */

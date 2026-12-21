@@ -16,6 +16,11 @@ describe('rightColumnFor', () => {
     expect(rightColumnFor({ ...closed, voiceChatOpen: true, wide: false })).toBe('members')
   })
 
+  it('tópico ao lado do canal toma a coluna, menos com a busca aberta', () => {
+    expect(rightColumnFor({ ...closed, topicOpen: true })).toBe('topic')
+    expect(rightColumnFor({ ...closed, topicOpen: true, searchOpen: true })).toBe('search')
+  })
+
   it('busca aberta ganha (resultados à direita), até do chat da call', () => {
     expect(rightColumnFor({ ...closed, searchOpen: true })).toBe('search')
     expect(rightColumnFor({ ...closed, searchOpen: true, voiceChatOpen: true })).toBe('search')
@@ -44,8 +49,8 @@ describe('serverLayoutClasses', () => {
     expect(c.right).not.toContain('hidden')
   })
 
-  it('chat da call: coluna da direita de cima a baixo; a barra fica só sobre a chamada', () => {
-    const c = serverLayoutClasses('voiceChat')
+  it.each(['voiceChat', 'topic'] as const)('%s: coluna de cima a baixo; a barra fica só sobre o canal', (right) => {
+    const c = serverLayoutClasses(right)
     expect(c.header).toContain('col-start-1')
     expect(c.header).not.toContain('col-span-2')
     expect(c.search).not.toContain('contain-inline-size')

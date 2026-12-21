@@ -11,6 +11,8 @@ import { router } from '../../../../app/router'
 import { createSpreadRefresh } from '../../../servers/lib/spreadRefresh'
 import { useAuthStore } from '../../../auth/store/authStore'
 import { serverViewCache } from '../../../servers/lib/serverViewCache'
+import { channelOnScreen } from '../../../servers/lib/serverOnScreen'
+import { channelOfRoom } from '../../../topics/store/topicStore'
 
 /** O canal aberto que sumiu da lista do servidor (a pessoa perdeu o acesso), ou null. */
 export function lostChannelRoom(
@@ -31,6 +33,12 @@ async function refreshIfCurrent(serverId: string): Promise<void> {
   if (servers.currentServer?.id === serverId) await servers.refreshServer(serverId)
 }
 
+/** O canal na tela: o da rota (fórum e tópico em tela cheia não têm a sala dele aberta) ou o da sala ativa. */
+function roomOnScreen(ctx: ChatWsContext): RoomKey | null {
+  const channelId = channelOnScreen(router.state?.location?.pathname)
+  return channelId ? `channel:${channelId}` : channelOfRoom(ctx.get().activeRoom)
+}
+
 /**
  * Relê o que a pessoa vê do servidor (cargos/canais mudaram) e, se o canal
  * aberto sumiu para ela, sai dele.
@@ -42,7 +50,7 @@ export async function reconcileAfterPermissionChange(
   const before = channelsOf(ctx, serverId)
   await refreshIfCurrent(serverId)
   await ctx.get().fetchChannelsForServers([serverId])
-  const lost = lostChannelRoom(ctx.get().activeRoom, before, channelsOf(ctx, serverId))
+  const lost = lostChannelRoom(roomOnScreen(ctx), before, channelsOf(ctx, serverId))
   if (!lost) return
   ctx.get().closeRoom(lost)
   void router.navigate(`/servers/${serverId}`)

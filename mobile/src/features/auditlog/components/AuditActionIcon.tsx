@@ -30,6 +30,7 @@ const BY_ACTION: Record<string, Icon> = {
 }
 const BY_DOMAIN: Record<string, Icon> = {
   server: 'settings-outline',
+  boasvindas: 'happy-outline',
   bot: 'musical-note-outline',
   invite: 'mail-outline',
   guest_invite: 'mail-outline',

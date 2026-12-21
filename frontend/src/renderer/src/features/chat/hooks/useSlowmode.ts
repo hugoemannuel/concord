@@ -3,6 +3,7 @@ import { useServerStore } from '../../servers/store/serverStore'
 import { remainingSeconds, shouldLockAfterSend, slowmodeRetryAfter, slowmodeView } from '../lib/slowmode'
 import { useChatStore } from '../store/chatStore'
 import { useSlowmodeStore } from '../store/slowmodeStore'
+import { useChannelRoom } from '../../topics/store/topicStore'
 
 /** id do canal de `channel:<id>` (DM e grupo não têm modo lento). */
 const channelIdOf = (room: string): string | null =>
@@ -21,7 +22,8 @@ export interface Slowmode {
 
 /** Modo lento da sala para o campo de mensagem (faixa, contagem e trava). */
 export function useSlowmode(room: string, exempt: boolean): Slowmode {
-  const channelId = channelIdOf(room)
+  // O tempo do tópico é o do canal pai; a espera é contada em cada um.
+  const channelId = channelIdOf(useChannelRoom(room))
   const seconds = useServerStore(
     (s) => s.channels.find((c) => c.id === channelId)?.slowmode_seconds ?? 0
   )

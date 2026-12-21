@@ -36,7 +36,7 @@ function MicTest(): React.JSX.Element {
     let stopMic: (() => void) | null = null
     const audio = audioRef.current
 
-    void getAudioStream(inputDeviceId)
+    void getAudioStream(inputDeviceId, { alwaysOpen: true })
       .then((mic) => {
         if (cancelled) {
           mic.stop()

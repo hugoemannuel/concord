@@ -66,13 +66,13 @@ func writeChannelOrder(ctx context.Context, tx pgx.Tx, server, channel string, c
 }
 
 func prepareLayout(ctx context.Context, tx pgx.Tx, server string) error {
-	_, err := tx.Exec(ctx, `INSERT INTO channel_category_layout(channel_id,server_id,position) SELECT id,server_id,position FROM channels WHERE server_id::text=$1 ON CONFLICT(channel_id) DO NOTHING`, server)
+	_, err := tx.Exec(ctx, `INSERT INTO channel_category_layout(channel_id,server_id,position) SELECT id,server_id,position FROM channels WHERE server_id::text=$1 AND parent_id IS NULL ON CONFLICT(channel_id) DO NOTHING`, server)
 	return err
 }
 
 func validateDestination(ctx context.Context, tx pgx.Tx, server, channel string, category *string) error {
 	var exists bool
-	err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM channels WHERE server_id::text=$1 AND id::text=$2) AND ($3::text IS NULL OR EXISTS(SELECT 1 FROM channel_categories WHERE server_id::text=$1 AND id::text=$3))`, server, channel, category).Scan(&exists)
+	err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM channels WHERE server_id::text=$1 AND id::text=$2 AND parent_id IS NULL) AND ($3::text IS NULL OR EXISTS(SELECT 1 FROM channel_categories WHERE server_id::text=$1 AND id::text=$3))`, server, channel, category).Scan(&exists)
 	if err != nil {
 		return err
 	}

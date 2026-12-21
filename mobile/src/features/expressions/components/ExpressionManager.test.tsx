@@ -35,8 +35,18 @@ describe('ExpressionManager', () => {
   it('quem só adiciona: edita o próprio e não o dos outros', async () => {
     await render(<ExpressionManager kind="emoji" serverId="s1" perms={Perm.ADD_EMOJIS} />)
     expect(await screen.findByText(':gato:')).toBeOnTheScreen()
-    expect(screen.getByText('2 de 50 emojis')).toBeOnTheScreen()
+    expect(screen.getByText('2 de 250 emojis')).toBeOnTheScreen()
     expect(screen.getAllByRole('button', { name: 'Editar emoji' })).toHaveLength(1)
+  })
+
+  it('servidor cheio: mostra aos poucos, com "Ver mais"', async () => {
+    const many = Array.from({ length: 60 }, (_, i) => ({ id: `x${i}`, uploader_id: 'bia', name: `x${i}` }))
+    jest.mocked(fetchServerEmojis).mockResolvedValue(many as never)
+    await render(<ExpressionManager kind="emoji" serverId="s1" perms={0} />)
+    expect(await screen.findByText(':x0:')).toBeOnTheScreen()
+    expect(screen.queryByText(':x59:')).toBeNull()
+    await fireEvent.press(screen.getByRole('button', { name: 'Ver mais (10)' }))
+    expect(screen.getByText(':x59:')).toBeOnTheScreen()
   })
 
   it('renomear e apagar', async () => {

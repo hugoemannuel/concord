@@ -115,6 +115,7 @@ type ProfileSnapshot struct {
 	Bio           string                 `json:"bio,omitempty"`
 	StatusText    string                 `json:"status_text,omitempty"`
 	Links         []string               `json:"links,omitempty"`
+	TypingText    string                 `json:"typing_text,omitempty"`
 	ServerProfile *ServerProfileSnapshot `json:"server_profile,omitempty"`
 }
 

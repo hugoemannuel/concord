@@ -21,7 +21,7 @@ const profileMultipartOverhead = 1 << 20
 // responde ao app. Devolve a URL antiga (para apagar) e se deu certo.
 type ImageApply func(ctx context.Context, userID string, url *string) (old *string, ok bool)
 
-// UploadImage recebe "file" (png/jpeg/gif/webp) e, para GIF, "static" (o
+// UploadImage recebe "file" (png/jpeg/gif/webp) e, se ela anima, "static" (o
 // primeiro quadro, gerado pelo app) e passa a URL para apply. Qualquer erro
 // apaga o que já foi para o disco.
 func (h *ProfileHandler) UploadImage(c *gin.Context, apply ImageApply) {
@@ -120,7 +120,7 @@ func (u *profileUpload) savePart(part *multipart.Part) error {
 	return nil
 }
 
-// check confere os tipos: devolve se a imagem é animada (GIF) ou o status e
+// check confere os tipos: devolve se a imagem é animada (GIF ou WebP animado) ou o status e
 // a mensagem da recusa.
 func (u *profileUpload) check() (animated bool, status int, msg string) {
 	if !u.hasFile {
@@ -130,9 +130,10 @@ func (u *profileUpload) check() (animated bool, status int, msg string) {
 	if !ok {
 		return false, http.StatusUnsupportedMediaType, "unsupported file type"
 	}
-	animated = contentType == "image/gif"
+	animated = media.IsAnimated(u.fileHead, contentType)
 	if u.hasStatic && animated {
-		if _, ok := sniffImage(u.staticHead, profileStaticTypes); !ok {
+		staticType, ok := sniffImage(u.staticHead, profileStaticTypes)
+		if !ok || media.IsAnimated(u.staticHead, staticType) {
 			return false, http.StatusUnsupportedMediaType, "unsupported file type"
 		}
 	}

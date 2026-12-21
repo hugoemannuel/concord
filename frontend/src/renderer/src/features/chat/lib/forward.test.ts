@@ -4,6 +4,7 @@ import type { ConversationSummary } from '../api/conversations'
 import type { Message } from '../api/messages'
 import { SALINHA_BOT_USER_ID } from '../../music/lib/bots'
 import {
+  adultDestinations,
   canForward,
   filterDestinations,
   forwardDestinations,
@@ -100,6 +101,16 @@ describe('forwardDestinations', () => {
   })
 })
 
+describe('adultDestinations', () => {
+  it('de canal 18+, só os outros canais 18+ (nem DM)', () => {
+    const servers = [
+      { id: 's1', name: 'Sala', channels: [{ id: 'geral', name: 'geral' }, { id: 'noite', name: 'noite', age_restricted: true }] },
+      { id: 's2', name: 'Outra', channels: [{ id: 'papo', name: 'papo' }] }
+    ]
+    expect(adultDestinations(servers).map((d) => d.key)).toEqual(['channel:noite'])
+  })
+})
+
 describe('forwardErrorMessage', () => {
   it('traduz o erro do servidor', () => {
     expect(forwardErrorMessage(new ApiError(403, 'x', 'blocked'))).toBe('Você não pode enviar mensagens para essa pessoa.')
@@ -114,5 +125,14 @@ describe('forwardErrorMessage', () => {
   it('modo lento no destino: diz quanto falta', () => {
     const err = new ApiError(429, 'slowmode: retry after 30s', 'slowmode', { retry_after: 30 })
     expect(forwardErrorMessage(err)).toBe('Modo lento: aguarde 30 s para mandar outra mensagem.')
+  })
+})
+
+describe('destinos com o apelido que dei', () => {
+  it('a DM aparece e é achada pelo apelido', () => {
+    const dm = conv({ other_user: { id: 'ana', username: 'ana01', display_name: 'Ana' } })
+    const items = forwardDestinations([], [dm], 'me', { ana: 'Prima' })
+    expect(items[0].label).toBe('Prima')
+    for (const query of ['prima', 'ana']) expect(filterDestinations(items, query)).toHaveLength(1)
   })
 })

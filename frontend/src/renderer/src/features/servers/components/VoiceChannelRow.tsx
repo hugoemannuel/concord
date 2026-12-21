@@ -12,10 +12,13 @@ import type { ServerAccess } from '../lib/serverAccess'
 import {
   inviteCallId,
   isConnectedTo,
+  isFullForMe,
   voiceRowClass,
   voiceRowTitle,
   WRAP_NAME
 } from '../lib/voiceChannelRow'
+import { capacityTitle, voiceCapacity } from '../lib/voiceCapacity'
+import AgeBadge from '../../agegate/components/AgeBadge'
 import VoiceKnockOverlay from './VoiceKnockOverlay'
 import VoiceChannelMembers from './VoiceChannelMembers'
 import VoiceChatButton from './VoiceChatButton'
@@ -30,13 +33,16 @@ const FADE_ON_HOVER = 'transition-opacity sm:group-hover/voicech:opacity-0'
  */
 function VoiceChannelMeta({
   people,
+  limit,
   startedAt,
   badge
 }: {
   people: number
+  limit?: number
   startedAt?: string
   badge: ChannelBadge | null
 }): React.JSX.Element {
+  const { label, full } = voiceCapacity(people, limit)
   return (
     <>
       {badge && (
@@ -54,10 +60,16 @@ function VoiceChannelMeta({
           <VoiceChannelTimer startedAt={startedAt} />
         </span>
       )}
-      {people > 0 && (
+      {label && (
         <span className={`flex h-6 shrink-0 items-center ${FADE_ON_HOVER}`}>
-          <span className="rounded-full bg-fg/10 px-1.5 py-0.2 text-ds-xxs font-bold text-secondary">
-            {people}
+          <span
+            title={capacityTitle(people, limit)}
+            className={`flex items-center gap-1 rounded-full px-1.5 py-0.2 text-ds-xxs font-bold tabular-nums ${
+              full ? 'bg-warning/15 text-warning' : 'bg-fg/10 text-secondary'
+            }`}
+          >
+            {full && <span>Cheio</span>}
+            {label}
           </span>
         </span>
       )}
@@ -72,6 +84,8 @@ interface VoiceChannelButtonProps {
   people: number
   startedAt?: string
   locked: boolean
+  /** Cheio para mim (ver isFullForMe). */
+  blockedByLimit: boolean
   dropActive: boolean
   hasMenu: boolean
   /** Tem o botão "Convidar amigos" (estou conectado neste canal). */
@@ -89,6 +103,7 @@ function VoiceChannelButton({
   people,
   startedAt,
   locked,
+  blockedByLimit,
   dropActive,
   hasMenu,
   hasInvite,
@@ -98,16 +113,18 @@ function VoiceChannelButton({
 }: VoiceChannelButtonProps): React.JSX.Element {
   const canConnect = access.canInChannel(channel.id, Perm.CONNECT)
   const isPrivate = access.isPrivate(channel.id)
+  const capacity = voiceCapacity(people, channel.user_limit)
   return (
     <button
       onClick={onJoin}
       onContextMenu={onContextMenu}
-      title={voiceRowTitle(connectedHere, canConnect)}
+      title={voiceRowTitle(connectedHere, canConnect, blockedByLimit)}
       className={voiceRowClass({
         canConnect,
+        blockedByLimit,
         hasMenu,
         hasInvite,
-        hasPeople: people > 0,
+        hasCount: capacity.label !== '',
         dropActive,
         connectedHere
       })}
@@ -122,6 +139,7 @@ function VoiceChannelButton({
           primeira linha. */}
       <span title={channel.name} className={`min-w-0 flex-1 leading-6 ${WRAP_NAME}`}>
         {channel.name}
+        {channel.age_restricted && <AgeBadge className="ml-1.5 align-[1px]" />}
         {locked && (
           <span title="Sala trancada" className="ml-1.5 inline-flex align-[-1px] text-warning/90">
             <LockIcon className="h-3 w-3" />
@@ -138,7 +156,7 @@ function VoiceChannelButton({
           </span>
         )}
       </span>
-      <VoiceChannelMeta people={people} startedAt={startedAt} badge={badge} />
+      <VoiceChannelMeta people={people} limit={channel.user_limit} startedAt={startedAt} badge={badge} />
     </button>
   )
 }
@@ -166,6 +184,7 @@ function VoiceChannelRow({
   const serverId = useServerStore((s) => s.currentServer?.id)
   const entry = useCallStore((s) => s.serverCalls[channel.id])
   const connectedHere = useCallStore((s) => isConnectedTo(s, channel.id))
+  const blockedByLimit = useCallStore((s) => isFullForMe(channel, s, access))
   const inviteCall = useCallStore((s) => inviteCallId(s, channel.id))
   const participants = useVoiceParticipants(entry, serverId)
   const drop = useVoiceUserDrop(channel.id, participants)
@@ -183,6 +202,7 @@ function VoiceChannelRow({
           people={participants.length}
           startedAt={entry?.call?.started_at}
           locked={locked}
+          blockedByLimit={blockedByLimit}
           dropActive={drop.active}
           hasMenu={Boolean(renderMenuButton)}
           hasInvite={inviteCall !== null}
@@ -190,7 +210,7 @@ function VoiceChannelRow({
           onJoin={onJoin}
           onContextMenu={onContextMenu}
         />
-        {renderMenuButton?.(participants.length > 0)}
+        {renderMenuButton?.(voiceCapacity(participants.length, channel.user_limit).label !== '')}
         {menu}
         <VoiceKnockOverlay
           channelId={channel.id}

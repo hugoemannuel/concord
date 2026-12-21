@@ -1,6 +1,7 @@
 import { useAuthStore } from '../../auth/store/authStore'
 import { useChatStore } from '../../chat/store/chatStore'
 import { useServerStore } from '../../servers/store/serverStore'
+import { channelsWithTopics } from '../../topics/store/topicStore'
 import { prunePurged } from '../lib/purgeLocal'
 import type { PurgeScope } from '../lib/purgeScope'
 
@@ -21,7 +22,7 @@ export function removePurgedFromScreen(scope: PurgeScope | null): void {
     messagesByRoom: prunePurged(s.messagesByRoom, scope, {
       me,
       now: Date.now(),
-      channelsByServer: s.channelsByServer,
+      channelsByServer: channelsWithTopics(s.channelsByServer),
       systemChannels
     })
   }))

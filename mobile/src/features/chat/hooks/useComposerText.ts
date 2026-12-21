@@ -10,7 +10,8 @@ const MAX_SUGGESTIONS = 6
 const EMPTY_DIRECTORY: MentionDirectory = { people: [], labels: {}, roles: [], roleColors: {} }
 
 interface Options {
-  room: string
+  /** A sala que vê o "digitando"; null = nenhuma. */
+  room: string | null
   directory?: MentionDirectory
   canMentionEveryone?: boolean
 }

@@ -33,7 +33,9 @@ type vectorFile struct {
 		Everyone    []string     `json:"everyone"`
 		Roles       []vectorRole `json:"roles"`
 		MemberRoles []string     `json:"member_roles"`
-		Channel     struct {
+		// RulesPending: ainda não aceitou as regras do servidor (ADR 0119).
+		RulesPending bool `json:"rules_pending"`
+		Channel      struct {
 			Type       string            `json:"type"`
 			Overwrites []vectorOverwrite `json:"overwrites"`
 		} `json:"channel"`
@@ -162,6 +164,9 @@ func TestVectorsCompute(t *testing.T) {
 				snap.WithRole(r.ID, r.Position, bitsOf(t, r.Permissions))
 			}
 			snap.WithMember(tc.UserID, tc.MemberRoles...)
+			if tc.RulesPending {
+				snap.WithUnaccepted(tc.UserID)
+			}
 			var overwrites []Overwrite
 			for _, o := range tc.Channel.Overwrites {
 				overwrites = append(overwrites, Overwrite{

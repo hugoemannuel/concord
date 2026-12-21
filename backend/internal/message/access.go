@@ -74,46 +74,64 @@ func (a *ServiceRoomAccess) CanWrite(ctx context.Context, room Room, userID stri
 // participantes lidos na mesma consulta (canal: nil). Usado pelo "digitando".
 func (a *ServiceRoomAccess) WriteParticipants(ctx context.Context, room Room, userID string) ([]string, error) {
 	if room.ChannelID != "" {
-		return nil, channelAccess(ctx, a.perms, room.ChannelID, userID, permission.ViewChannel|permission.SendMessages|permission.AttachFiles)
+		return nil, channelWriteAccess(ctx, a.perms, room.ChannelID, userID, permission.ViewChannel|permission.SendMessages|permission.AttachFiles)
 	}
 	conv, err := a.conversationMember(ctx, room.ConversationID, userID)
 	if err != nil {
 		return nil, err
 	}
 	if conv.IsGroup() {
-		ids, err := a.conversations.ParticipantIDs(ctx, room.ConversationID)
-		if err != nil {
-			return nil, ErrNoRoomAccess
-		}
-		return ids, nil
+		return a.groupParticipants(ctx, room.ConversationID)
 	}
+	return a.directParticipants(ctx, userID, otherParticipant(conv, userID))
+}
 
-	otherUserID := conv.UserAID
-	if otherUserID == userID {
-		otherUserID = conv.UserBID
+func (a *ServiceRoomAccess) groupParticipants(ctx context.Context, conversationID string) ([]string, error) {
+	ids, err := a.conversations.ParticipantIDs(ctx, conversationID)
+	if err != nil {
+		return nil, ErrNoRoomAccess
 	}
+	return ids, nil
+}
+
+// otherParticipant: a outra pessoa da DM 1:1.
+func otherParticipant(conv *conversation.Conversation, userID string) string {
+	if conv.UserAID == userID {
+		return conv.UserBID
+	}
+	return conv.UserAID
+}
+
+// directParticipants: DM 1:1 sem bloqueio; amigos ou quem divide um servidor (se o
+// outro aceita DM de membros de servidores).
+func (a *ServiceRoomAccess) directParticipants(ctx context.Context, userID, otherUserID string) ([]string, error) {
 	// DM com bot: ele avisa, ninguém responde.
 	if bot.IsBot(otherUserID) {
 		return nil, ErrBotConversation
 	}
-	// DM 1:1: sem bloqueio; amigos ou quem divide um servidor (se o outro
-	// aceita DM de membros de servidores).
 	if err := a.friends.CanDirectMessage(ctx, userID, otherUserID); err != nil {
-		if errors.Is(err, friendship.ErrBlocked) {
-			return nil, ErrBlocked
-		}
-		return nil, ErrCannotMessage
+		return nil, directMessageError(err)
 	}
 	return []string{userID, otherUserID}, nil
 }
 
+func directMessageError(err error) error {
+	if errors.Is(err, friendship.ErrBlocked) {
+		return ErrBlocked
+	}
+	return ErrCannotMessage
+}
+
 // channelAccess: o membro tem want no canal. Canal que não existe ou que a
-// pessoa não vê dá ErrRoomNotFound; falta de outra permissão, ErrNoRoomAccess.
+// pessoa não vê dá ErrRoomNotFound; 18+ sem confirmar a idade, ErrAgeRestricted;
+// falta de outra permissão, ErrNoRoomAccess.
 func channelAccess(ctx context.Context, perms PermissionChecker, channelID string, userID string, want int64) error {
 	got, err := perms.ChannelPerms(ctx, channelID, userID)
 	switch {
 	case errors.Is(err, permission.ErrChannelNotFound):
 		return ErrRoomNotFound
+	case errors.Is(err, permission.ErrAgeRestricted):
+		return ErrAgeRestricted
 	case err != nil:
 		return ErrNoRoomAccess
 	case got&permission.ViewChannel == 0:

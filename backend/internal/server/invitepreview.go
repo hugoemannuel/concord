@@ -14,7 +14,6 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 )
 
 // Limite da prévia do convite (pública, sem login): por IP, em memória.
@@ -26,6 +25,8 @@ const (
 	// consegue acompanhar o "online" segundo a segundo (nem custa uma consulta
 	// por pedido). Entrar pelo código ou gerar link novo limpa na hora.
 	invitePreviewTTL = 45 * time.Second
+	minInviteCode    = 3
+	maxInviteCode    = 25
 )
 
 // InvitePreview é o que a página do link de convite mostra antes de entrar,
@@ -97,7 +98,8 @@ func (c *previewCache) get(code string) *InvitePreview {
 	return e.preview
 }
 
-func (c *previewCache) put(code string, p *InvitePreview) {
+// put guarda por ttl ou até o convite vencer (until; nil = não vence).
+func (c *previewCache) put(code string, p *InvitePreview, until *time.Time) {
 	if c == nil {
 		return
 	}
@@ -114,7 +116,11 @@ func (c *previewCache) put(code string, p *InvitePreview) {
 			c.entries = map[string]previewEntry{}
 		}
 	}
-	c.entries[code] = previewEntry{preview: p, expiresAt: now.Add(c.ttl)}
+	expiresAt := now.Add(c.ttl)
+	if until != nil && until.Before(expiresAt) {
+		expiresAt = *until
+	}
+	c.entries[code] = previewEntry{preview: p, expiresAt: expiresAt}
 }
 
 // forgetServer tira as prévias do servidor (alguém entrou, link novo).
@@ -141,10 +147,10 @@ func (c *previewCache) len() int {
 // (websocket.Hub.PresenceMap: "offline" se desconectado ou invisível).
 type PresenceLookup func(userIDs []string) map[string]string
 
-// validInviteCode: só o formato que newInviteCode gera (e um pouco de folga),
-// já normalizado. O resto nem chega ao banco.
+// validInviteCode: só o formato de um código ou de um link próprio (até 25
+// letras e números), já normalizado. O resto nem chega ao banco.
 func validInviteCode(code string) bool {
-	if len(code) < 4 || len(code) > 16 {
+	if len(code) < minInviteCode || len(code) > maxInviteCode {
 		return false
 	}
 	for _, r := range code {
@@ -175,17 +181,18 @@ func (s *Service) SetPresence(presence PresenceLookup) {
 	s.presence = presence
 }
 
-// InvitePreview: servidor do código, com membros e online. Código malformado
-// ou que não existe é ErrInvalidCode.
+// InvitePreview: servidor do código, com membros e online. Código malformado,
+// que não existe, vencido ou esgotado é ErrInvalidCode.
 func (s *Service) InvitePreview(ctx context.Context, rawCode string) (*InvitePreview, error) {
 	code := normalizeInviteCode(rawCode)
-	if !validInviteCode(code) {
-		return nil, ErrInvalidCode
-	}
 	if cached := s.previews.get(code); cached != nil {
 		return cached, nil
 	}
-	preview, memberIDs, err := s.repository.InvitePreview(ctx, code)
+	target, err := s.resolveInvite(ctx, code)
+	if err != nil {
+		return nil, err
+	}
+	preview, memberIDs, err := s.repository.InvitePreview(ctx, target.ServerID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrInvalidCode
 	}
@@ -194,7 +201,7 @@ func (s *Service) InvitePreview(ctx context.Context, rawCode string) (*InvitePre
 	}
 	preview.MemberCount = len(memberIDs)
 	preview.OnlineCount = countOnline(memberIDs, s.presence)
-	s.previews.put(code, preview)
+	s.previews.put(code, preview, target.ExpiresAt)
 	return preview, nil
 }
 
@@ -202,11 +209,13 @@ func (s *Service) InvitePreview(ctx context.Context, rawCode string) (*InvitePre
 // aleatoriedade): o link antigo para de funcionar na hora. Quem chama já
 // conferiu CREATE_INVITE.
 func (s *Service) RotateInviteCode(ctx context.Context, serverID string) (string, error) {
-	for attempt := 0; attempt < 3; attempt++ {
-		code := newInviteCode()
-		err := s.repository.SetInviteCode(ctx, serverID, code)
-		var pgErr *pgconn.PgError
-		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+	for range inviteCodeAttempts {
+		code, err := s.freeInviteCode(ctx)
+		if err != nil {
+			return "", err
+		}
+		err = s.repository.SetInviteCode(ctx, serverID, code)
+		if isUniqueViolation(err) {
 			continue // outro servidor já tem esse código (raríssimo): sorteia de novo
 		}
 		if err != nil {
@@ -218,7 +227,7 @@ func (s *Service) RotateInviteCode(ctx context.Context, serverID string) (string
 		}
 		return code, nil
 	}
-	return "", errors.New("could not generate a unique invite code")
+	return "", errNoFreeCode
 }
 
 // InvitePreview responde GET /invites/:id/preview (o :id é o código; o nome
@@ -227,7 +236,7 @@ func (h *Handler) InvitePreview(c *gin.Context) {
 	ctx := c.Request.Context()
 	preview, err := h.previews.InvitePreview(ctx, c.Param("id"))
 	if errors.Is(err, ErrInvalidCode) {
-		c.JSON(http.StatusNotFound, gin.H{"error": "convite inválido ou expirado"})
+		c.JSON(http.StatusNotFound, invalidInviteBody(err, "convite inválido ou expirado"))
 		return
 	}
 	if err != nil {

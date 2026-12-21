@@ -38,6 +38,29 @@ describe('detalhes do que mudou', () => {
     ])
   })
 
+  it('fórum e tópico: ajustes, fechado e fixado em português', () => {
+    const rows = describeChanges(
+      entry({
+        action: 'channel.update',
+        target_type: 'channel',
+        changes: [
+          { field: 'locked', after: true },
+          { field: 'default_sort', before: 'activity', after: 'created' },
+          { field: 'require_tag', after: true },
+          { field: 'tags', before: 'Dúvida', after: 'Dúvida, Aviso' },
+          { field: 'type', before: 'topic', after: 'forum' }
+        ]
+      })
+    )
+    expect(rows).toEqual([
+      { label: 'Fechado pela moderação', before: 'Não', after: 'Sim' },
+      { label: 'Ordem dos posts', before: 'Atividade recente', after: 'Data de criação' },
+      { label: 'Etiqueta obrigatória', before: 'Não', after: 'Sim' },
+      { label: 'Etiquetas', before: 'Dúvida', after: 'Dúvida, Aviso' },
+      { label: 'Tipo', before: 'Tópico', after: 'Fórum' }
+    ])
+  })
+
   it('canal editado: o modo lento em s/min/h, "Desligado" quando 0', () => {
     const rows = describeChanges(
       entry({
@@ -245,9 +268,63 @@ describe('detalhes do que mudou', () => {
     ])
   })
 
+  it('link próprio e convite com validade', () => {
+    expect(describeChanges(entry({ action: 'invite.name', changes: [{ field: 'invite_name', before: 'turma', after: '' }] }))).toEqual([
+      { label: 'Link próprio', before: '/convite/turma', after: 'sem link próprio' }
+    ])
+    expect(
+      describeChanges(
+        entry({
+          action: 'invite.link.create',
+          changes: [
+            { field: 'invite_expires_in', after: 1800 },
+            { field: 'invite_max_uses', after: 0 }
+          ]
+        })
+      )
+    ).toEqual([
+      { label: 'Vence em', after: '30 minutos' },
+      { label: 'Limite de usos', after: 'Sem limite' }
+    ])
+  })
+
   it('campo desconhecido aparece com o nome cru', () => {
     expect(describeChanges(entry({ changes: [{ field: 'outro', before: 1, after: 2 }] }))).toEqual([
       { label: 'outro', before: '1', after: '2' }
+    ])
+  })
+
+  it('cor em degradê e ícone do cargo', () => {
+    const changes = [
+      { field: 'color_style', before: 'solid', after: 'gradient' },
+      { field: 'color_secondary', after: 0xeb459e },
+      { field: 'emoji', after: '\u{1F525}' },
+      { field: 'icon', before: '/api/role-icons/x' }
+    ]
+    expect(describeChanges(entry({ action: 'role.update', changes }))).toEqual([
+      { label: 'Estilo da cor', before: 'Lisa', after: 'Degradê' },
+      { label: 'Segunda cor', before: 'sem cor', after: '#EB459E' },
+      { label: 'Emoji', before: 'sem emoji', after: '\u{1F525}' },
+      { label: 'Ícone', before: 'imagem', after: 'sem ícone' }
+    ])
+  })
+
+  it('boas-vindas: quantidades, o que mudou no texto e o novo aceite', () => {
+    const changes = [
+      { field: 'welcome_enabled', before: false, after: true },
+      { field: 'rules', before: 1, after: 2 },
+      { field: 'rules_text', after: true },
+      { field: 'questions_text', after: true },
+      { field: 'answer_roles', before: '', after: 'Jogador' },
+      { field: 'rules_again', after: true }
+    ]
+    expect(describeChanges(entry({ action: 'boasvindas.update', changes }))).toEqual([
+      { label: 'Boas-vindas', before: 'Desligadas', after: 'Ligadas' },
+      { label: 'Regras', before: '1', after: '2' },
+      { label: 'Texto das regras', after: 'mudou' },
+      { label: 'Texto das perguntas', after: 'mudou' },
+      { label: 'Cargos das respostas', before: 'nenhum', after: 'Jogador' },
+      { label: 'Novo aceite das regras', after: 'pedido' }
     ])
   })
 })

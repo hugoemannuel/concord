@@ -76,10 +76,12 @@ type activeCall struct {
 	info         *Call
 	participants map[string]*participantState
 	inviteeID    string
+	saved        chan struct{} // fecha quando a chamada nova está no banco (nil: já estava)
 
 	// Sala trancada (ver lock.go). Mapas criados sob demanda.
 	joinRequests map[string]*joinRequest // userID -> pedido pendente
 	admitted     map[string]time.Time    // userID -> até quando pode entrar sem pedir
+	returning    map[string]time.Time    // userID -> até quando volta mesmo com a sala cheia
 	declinedAt   map[string]time.Time    // userID -> última recusa (anti-spam)
 
 	// Convites de amigos (ver friend_invite.go). Criado sob demanda.
@@ -203,36 +205,6 @@ func CallService(
 		return info.DisplayName
 	}
 	return s
-}
-
-func (s *Service) Join(ctx context.Context, callID string, userID string) error {
-	s.mu.Lock()
-	ac, ok := s.calls[callID]
-	if !ok || ac.info.Status == StatusEnded {
-		s.mu.Unlock()
-		return ErrNotFound
-	}
-	isChannel := ac.info.Type == TypeChannel
-	var channelID string
-	if isChannel && ac.info.ChannelID != nil {
-		channelID = *ac.info.ChannelID
-	}
-	s.mu.Unlock()
-
-	if isChannel {
-		if err := s.requireConnect(ctx, channelID, userID); err != nil {
-			return err
-		}
-	}
-
-	s.mu.Lock()
-	if isChannel && !canEnterLockedLocked(ac, userID, time.Now()) {
-		s.mu.Unlock()
-		return ErrLocked
-	}
-	_, err := s.joinLocked(ctx, ac, userID, RoleMember)
-	s.mu.Unlock()
-	return err
 }
 
 func (s *Service) Leave(ctx context.Context, callID string, userID string) error {

@@ -6,9 +6,13 @@ import type { ExpressionKind } from '../lib/expressionRules'
 import type { ExpressionEditValues } from '../lib/expressionEdit'
 import { EXPRESSION_TEXTS, expressionDisplayName } from '../lib/expressionTexts'
 import type { LoadStatus } from '../lib/loadStatus'
+import GrowingItems from '../../emojis/components/GrowingItems'
 import ExpressionRow, { ExpressionRowActions } from './ExpressionRow'
 import { ExpressionListBody, ExpressionToolbar } from './ExpressionListParts'
 import NameEditForm from './NameEditForm'
+
+/** Altura de uma linha da lista, para reservar o lugar do que não montou. */
+const ROW_PX = 73
 
 export interface ExpressionItem {
   id: string
@@ -92,16 +96,17 @@ export default function ExpressionManager<T extends ExpressionItem>(
         empty={items.length === 0}
         onRetry={props.onRetry}
       >
-        {items.map((item) => (
-          <ExpressionRow
-            key={item.id}
-            preview={props.preview(item)}
-            name={label(item)}
-            meta={props.meta(item)}
-            actions={canManage(item) ? actionsOf(item) : null}
-            editor={editingId === item.id ? editorOf(item) : null}
-          />
-        ))}
+        <GrowingItems items={items} as="li" heightOf={(count) => count * ROW_PX}>
+          {(item) => (
+            <ExpressionRow
+              preview={props.preview(item)}
+              name={label(item)}
+              meta={props.meta(item)}
+              actions={canManage(item) ? actionsOf(item) : null}
+              editor={editingId === item.id ? editorOf(item) : null}
+            />
+          )}
+        </GrowingItems>
       </ExpressionListBody>
       {adding && props.upload(() => setAdding(false))}
       <ConfirmModal

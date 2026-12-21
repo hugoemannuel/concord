@@ -80,5 +80,21 @@ func (s *Service) SetBirthday(ctx context.Context, userID string, b Birthday) er
 	if err := ValidateBirthday(b.Day, b.Month, b.Year, time.Now()); err != nil {
 		return err
 	}
-	return s.repository.SetBirthday(ctx, userID, b)
+	if err := s.repository.SetBirthday(ctx, userID, b); err != nil {
+		return err
+	}
+	s.birthdayChanged(ctx, userID)
+	return nil
+}
+
+func (s *Service) birthdayChanged(ctx context.Context, userID string) {
+	for _, fn := range s.onBirthday {
+		fn(ctx, userID)
+	}
+}
+
+// OnBirthdayChanged registra quem quer saber que a data de nascimento de alguém
+// foi gravada (no boot): o aviso de idade dos canais 18+ depende dela.
+func (s *Service) OnBirthdayChanged(fn func(ctx context.Context, userID string)) {
+	s.onBirthday = append(s.onBirthday, fn)
 }

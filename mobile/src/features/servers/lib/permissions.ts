@@ -74,6 +74,13 @@ export interface Role {
   /** O GET /servers/:id/roles manda também o que a menção de cargo usa. */
   name?: string
   color?: number | null
+  /** 'solid', 'gradient' ou 'holographic' (ADR 0112); `color` é a primeira cor. */
+  color_style?: string
+  /** A segunda cor do degradê. */
+  color_secondary?: number | null
+  /** Ícone ao lado do nome: imagem (/api/role-icons/…) ou emoji, nunca os dois. */
+  icon_url?: string | null
+  icon_emoji?: string | null
   /** Qualquer pessoa pode mencionar (senão, só quem tem Mencionar todos). */
   mentionable?: boolean
   is_system?: boolean
@@ -93,7 +100,7 @@ export interface ChannelOverwrite {
   deny: number
 }
 
-export type ChannelKind = 'text' | 'voice'
+export type ChannelKind = 'text' | 'voice' | 'forum'
 
 /** Tem todos os bits de `want` (compara sem sinal). */
 export const has = (perms: number, want: number): boolean => (perms & want) >>> 0 === want >>> 0
@@ -272,6 +279,7 @@ const PERMISSION_ERROR_MESSAGES: Record<string, string> = {
   channel_not_found: 'Esse canal não existe ou você não tem acesso a ele.',
   invalid_target: 'Cargo ou membro não encontrado neste servidor.',
   invalid_nickname: 'Apelido inválido: até 32 caracteres, sem caracteres invisíveis ou de controle.',
+  invalid_emoji: 'Escolha um emoji só.',
   system_channel: 'Esse canal é fixo do servidor: não pode ser alterado nem ter mensagens excluídas.'
 }
 /** Mensagem em português para os códigos de erro de permissão do servidor. */

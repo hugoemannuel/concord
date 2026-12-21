@@ -15,10 +15,10 @@ import CreateGroupModal from './CreateGroupModal'
 import { hideConversation, leaveGroup, type ConversationSummary } from '../../chat/api/conversations'
 import {
   DirectMessagesList,
-  FavoritesNavButton,
   FriendsNavButton,
   LeaveGroupConfirm
 } from './FriendsSidebarSections'
+import AgendaNavButton from '../../agenda/components/AgendaNavButton'
 import { dropConversation } from '../lib/dropConversation'
 
 export function FriendsSidebar(): React.JSX.Element {
@@ -113,7 +113,7 @@ export function FriendsSidebar(): React.JSX.Element {
               navigate('/friends')
             }}
           >
-            <FavoritesNavButton pathname={location.pathname} onOpen={() => navigate('/favoritas')} />
+            <AgendaNavButton pathname={location.pathname} />
           </FriendsNavButton>
 
           <DirectMessagesList

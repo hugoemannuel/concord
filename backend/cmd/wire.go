@@ -24,6 +24,7 @@ import (
 	"gin-quickstart/backend/internal/role"
 	"gin-quickstart/backend/internal/server"
 	"gin-quickstart/backend/internal/soundboard"
+	"gin-quickstart/backend/internal/typingstyle"
 	"gin-quickstart/backend/internal/user"
 
 	"github.com/gin-gonic/gin"
@@ -69,6 +70,9 @@ type app struct {
 	friendAccepted *friendship.AcceptHook
 	// pushTap liga os publicadores ao notificador de push (wirePush) depois que ele existe.
 	pushTap *push.Tap
+	// typingLive: o "digitando" personalizado em memória (wireTypingStyle).
+	typingLive    *typingstyle.Live
+	typingService *typingstyle.Service
 	// pushNotifier/pushRepo/pushEnabled: o que wirePushCalls usa para ligar a chamada de DM ao push.
 	pushNotifier           *push.Notifier
 	pushRepo               *push.Repository
@@ -137,18 +141,23 @@ func wire(ctx context.Context, db *pgxpool.Pool) *app {
 	a := &app{ctx: ctx, db: db, pushTap: push.NewTap()}
 	a.auditRepository = audit.NewRepository(db)
 	a.audit = audit.NewRecorder(a.auditRepository)
+	a.wireTypingStyle()
 	a.wireCore()
 	a.wireCosmetics()
 	a.wireAudit()
 	a.wirePlugins()
 	a.wireChat()
 	a.wireLinkPreviews()
+	a.wireInviteLinks()
+	a.wireBoasVindas()
 	a.wireServerProfile()
+	a.wireRoleIcons()
 	a.wirePush()
 	a.wireCalls()
 	a.wirePushCalls()
 	a.wireGuests()
 	a.wireCastigos()
+	a.wireAgeGate()
 	a.wireMusic()
 	a.rankListeners = &rankprivacy.Listeners{}
 	badges := a.wireEngagement()
@@ -162,7 +171,9 @@ func wire(ctx context.Context, db *pgxpool.Pool) *app {
 	a.wireSalinhasEmJogo()
 	a.wireServerLevel()
 	a.wireServerRanking()
+	a.wireServerStats()
 	a.wireRankPrivacy()
+	a.wirePersonalNotes()
 	a.wireMusicSessions()
 	a.wireRealtime()
 	a.wireAccount()
@@ -177,5 +188,6 @@ func wire(ctx context.Context, db *pgxpool.Pool) *app {
 	a.wireCreditos()
 	// Palpites por pontos; os modos automáticos com as contas de jogo ligadas.
 	a.wirePalpites(a.wireJogos())
+	a.wireAgenda()
 	return a
 }

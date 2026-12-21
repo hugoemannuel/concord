@@ -1,6 +1,9 @@
 package permission
 
-import "sort"
+import (
+	"sort"
+	"time"
+)
 
 // ChannelInfo: o que o cálculo precisa de um canal.
 type ChannelInfo struct {
@@ -9,6 +12,8 @@ type ChannelInfo struct {
 	Overwrites []Overwrite
 	// CategoryID: categoria onde o canal está ("" = solto no topo da lista).
 	CategoryID string
+	// AgeRestricted: canal 18+ (ver age.go).
+	AgeRestricted bool
 }
 
 // Snapshot é o estado de permissões de um servidor inteiro (cargos, quem tem
@@ -25,6 +30,13 @@ type Snapshot struct {
 	MemberRoles map[string][]string
 	Channels    map[string]ChannelInfo
 	Categories  map[string]CategoryInfo
+	// topics: os tópicos já conhecidos (topic.go); não são lidos com o snapshot.
+	topics *topicIndex
+	// Unaccepted: quem ainda não aceitou as regras do servidor (rules_gate.go).
+	Unaccepted map[string]bool
+	// Adults: quem confirmou ter 18 anos -> a partir de quando vale (age.go).
+	// Vazio nos servidores sem canal 18+.
+	Adults map[string]time.Time
 }
 
 // NewSnapshot monta um snapshot à mão (testes e fakes): o @everyone tem id
@@ -87,9 +99,16 @@ func (s *Snapshot) IsOwner(userID string) bool {
 	return userID != "" && userID == s.OwnerID
 }
 
-// Server: permissões do membro no servidor (0 se não é membro). Roda a cada
-// checagem e por conexão no broadcast: soma os bits sem alocar.
+// Server: permissões do membro no servidor (0 se não é membro), já com a trava
+// das regras.
 func (s *Snapshot) Server(userID string) int64 {
+	base := s.ungated(userID)
+	return s.gate(userID, base, base)
+}
+
+// ungated: as permissões pelos cargos, sem a trava das regras. Roda a cada
+// checagem e por conexão no broadcast: soma os bits sem alocar.
+func (s *Snapshot) ungated(userID string) int64 {
 	roleIDs, ok := s.MemberRoles[userID]
 	if !ok {
 		return 0
@@ -103,17 +122,43 @@ func (s *Snapshot) Server(userID string) int64 {
 	return baseFrom(s.OwnerID, userID, s.Everyone.Permissions, rolePerms)
 }
 
-// Channel: permissões do membro no canal (0 se não é membro, se o canal não é
-// do servidor ou se o membro não vê a categoria do canal).
+// Channel: o que o membro pode no canal como sala de chat. Tópico herda do pai
+// (sem escrever, se foi fechado por moderador) e no fórum ninguém escreve.
 func (s *Snapshot) Channel(channelID string, userID string) int64 {
+	if ch, ok := s.Channels[channelID]; ok {
+		return asRoom(s.Granted(channelID, userID), ch.Type)
+	}
+	ref, ok := s.Topic(channelID)
+	if !ok {
+		return 0
+	}
+	return inTopic(s.Granted(ref.ParentID, userID), ref.Locked)
+}
+
+// Granted: o que cargos e sobrescritas dão ao membro no canal, sem olhar o tipo
+// de sala: é o que decide quem cria post num fórum. 0 se não é membro, se o canal
+// não é do servidor, se o membro não vê a categoria ou se o canal é 18+ e ele não
+// confirmou a idade (age.go): canal, tópico e post fecham juntos aqui.
+func (s *Snapshot) Granted(channelID string, userID string) int64 {
+	if s.AgeBlocked(channelID, userID) {
+		return 0
+	}
+	return s.Listed(channelID, userID)
+}
+
+// Listed: como Granted, sem olhar o aviso de idade. Só para a lista de canais e
+// para administrar o canal; nunca para o que está dentro dele.
+func (s *Snapshot) Listed(channelID string, userID string) int64 {
 	ch, ok := s.Channels[channelID]
 	if !ok || !s.IsMember(userID) || !s.passesCategory(ch, userID) {
 		return 0
 	}
-	return ForChannel(s.Server(userID), ch.Type, ch.Overwrites, s.Everyone.ID, userID, s.MemberRoles[userID])
+	base := s.ungated(userID)
+	return s.gate(userID, base, ForChannel(base, ch.Type, ch.Overwrites, s.Everyone.ID, userID, s.MemberRoles[userID]))
 }
 
-// CanView: atalho para VIEW_CHANNEL no canal.
+// CanView: o membro abre o canal e lê o que está dentro (para a lista de canais,
+// CanList).
 func (s *Snapshot) CanView(channelID string, userID string) bool {
 	return s.Channel(channelID, userID)&ViewChannel != 0
 }

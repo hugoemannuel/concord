@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { messageMenuGroups, quickReactions, type MessageMenuAction } from '../lib/messageMenu'
-import { AddReactionIcon, MoreIcon, ReplyIcon } from '../../../shared/ui/icons'
+import { AddReactionIcon, MoreIcon, ReplyIcon, SparkleIcon } from '../../../shared/ui/icons'
 import ActionMenu from '../../../shared/ui/ActionMenu'
 
 const iconButton =
@@ -10,9 +10,13 @@ interface MessageActionsBarProps {
   canReact: boolean
   onReact: (emoji: string) => void
   onTogglePicker: () => void
+  /** Abre o seletor já para super reação; ausente = aqui só há a normal (Melhorias). */
+  onToggleSuperPicker?: () => void
   onReply: () => void
   /** Abre o seletor de destino; ausente = a mensagem não pode ser encaminhada. */
   onForward?: () => void
+  /** O tópico da mensagem: abre o que ela tem ou cria um; ausente = não dá. */
+  topic?: { exists: boolean; onOpen: () => void }
   onCopy?: () => void
   onEdit?: () => void
   canPin?: boolean
@@ -21,6 +25,9 @@ interface MessageActionsBarProps {
   /** Na lista pessoal de favoritas. */
   isFavorite?: boolean
   onToggleFavorite?: () => void
+  /** Já tem lembrete marcado. */
+  hasReminder?: boolean
+  onRemind?: () => void
   onDelete?: () => void
   deleteTitle?: string
   onReport?: () => void
@@ -33,13 +40,17 @@ interface MessageActionsBarProps {
 function runMenuAction(action: MessageMenuAction, props: MessageActionsBarProps): void {
   const handlers: Record<MessageMenuAction, (() => void) | undefined> = {
     react: props.onTogglePicker,
+    superReact: props.onToggleSuperPicker,
     edit: props.onEdit,
     reply: props.onReply,
     forward: props.onForward,
+    'create-topic': props.topic?.onOpen,
+    'open-topic': props.topic?.onOpen,
     pin: props.onTogglePin,
     unpin: props.onTogglePin,
     favorite: props.onToggleFavorite,
     unfavorite: props.onToggleFavorite,
+    remind: props.onRemind,
     copy: props.onCopy,
     delete: props.onDelete,
     report: props.onReport
@@ -47,16 +58,23 @@ function runMenuAction(action: MessageMenuAction, props: MessageActionsBarProps)
   handlers[action]?.()
 }
 
+const topicItem = (topic: MessageActionsBarProps['topic']): 'open' | 'create' | undefined =>
+  topic && (topic.exists ? 'open' : 'create')
+
 /** Itens do "Mais" pelo que veio: cada ação só entra quando o handler vem. */
 function menuGroups(props: MessageActionsBarProps): ReturnType<typeof messageMenuGroups> {
   return messageMenuGroups({
     canReact: props.canReact,
+    canSuperReact: Boolean(props.onToggleSuperPicker),
     canEdit: Boolean(props.onEdit),
     canForward: Boolean(props.onForward),
+    topic: topicItem(props.topic),
     canPin: Boolean(props.canPin && props.onTogglePin),
     isPinned: Boolean(props.isPinned),
     canFavorite: Boolean(props.onToggleFavorite),
     isFavorite: Boolean(props.isFavorite),
+    canRemind: Boolean(props.onRemind),
+    hasReminder: Boolean(props.hasReminder),
     canCopy: Boolean(props.onCopy),
     canDelete: Boolean(props.onDelete),
     deleteLabel: props.deleteTitle ?? 'Excluir mensagem',
@@ -67,11 +85,12 @@ function menuGroups(props: MessageActionsBarProps): ReturnType<typeof messageMen
 /** Reações rápidas, a divisória e o "Adicionar reação" (só com permissão de reagir). */
 function ReactionButtons({
   onReact,
-  onTogglePicker
-}: {
-  onReact: (emoji: string) => void
-  onTogglePicker: () => void
-}): React.JSX.Element {
+  onTogglePicker,
+  onToggleSuperPicker
+}: Pick<
+  MessageActionsBarProps,
+  'onReact' | 'onTogglePicker' | 'onToggleSuperPicker'
+>): React.JSX.Element {
   return (
     <>
       {quickReactions().map((emoji) => (
@@ -97,13 +116,24 @@ function ReactionButtons({
       >
         <AddReactionIcon className="h-5 w-5" />
       </button>
+      {onToggleSuperPicker && (
+        <button
+          type="button"
+          onClick={() => onToggleSuperPicker()}
+          title="Adicionar super reação"
+          aria-label="Adicionar super reação"
+          className={iconButton}
+        >
+          <SparkleIcon className="h-5 w-5" />
+        </button>
+      )}
     </>
   )
 }
 
 /**
  * Barra compacta de ícones sobre a mensagem (como no Discord): 3 reações
- * rápidas, adicionar reação, responder e "Mais", que abre o menu com as
+ * rápidas, adicionar reação, adicionar super reação, responder e "Mais", que abre o menu com as
  * outras ações (editar, encaminhar, fixar, favoritar, copiar, excluir...). Cada ação do menu só
  * aparece quando o handler vem.
  */
@@ -121,7 +151,11 @@ function MessageActionsBar(props: MessageActionsBarProps): React.JSX.Element {
       className="absolute -top-4 right-4 z-20 flex items-center gap-0.5 rounded-lg border border-subtle bg-floating p-0.5 shadow-lg"
     >
       {props.canReact && (
-        <ReactionButtons onReact={props.onReact} onTogglePicker={props.onTogglePicker} />
+        <ReactionButtons
+          onReact={props.onReact}
+          onTogglePicker={props.onTogglePicker}
+          onToggleSuperPicker={props.onToggleSuperPicker}
+        />
       )}
       <button
         type="button"

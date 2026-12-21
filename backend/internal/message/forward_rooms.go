@@ -13,10 +13,11 @@ import (
 type ForwardRooms struct {
 	access RoomAccess
 	perms  PermissionChecker
+	ages   AgeRestrictedChannels
 }
 
-func NewForwardRooms(access RoomAccess, perms PermissionChecker) *ForwardRooms {
-	return &ForwardRooms{access: access, perms: perms}
+func NewForwardRooms(access RoomAccess, perms PermissionChecker, ages AgeRestrictedChannels) *ForwardRooms {
+	return &ForwardRooms{access: access, perms: perms, ages: ages}
 }
 
 func (r *ForwardRooms) CanRead(ctx context.Context, origin Room, userID string) error {
@@ -31,5 +32,5 @@ func (r *ForwardRooms) CanSend(ctx context.Context, target Room, userID string, 
 	if withFiles {
 		want |= permission.AttachFiles
 	}
-	return channelAccess(ctx, r.perms, target.ChannelID, userID, want)
+	return channelWriteAccess(ctx, r.perms, target.ChannelID, userID, want)
 }

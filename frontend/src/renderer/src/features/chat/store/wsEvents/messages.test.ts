@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Message } from '../../api/messages'
 import type { ChatState } from '../chatStore'
 import type { ChatWsContext } from './context'
+import { markOwnSuper } from '../ownSuperReactions'
+import { useSuperBurstStore } from '../superBurstStore'
 
 const pins = vi.hoisted(() => ({
   onMessageUpdate: vi.fn(),
@@ -165,6 +167,41 @@ describe('eventos de mensagem', () => {
   })
 })
 
+describe('super reação pelo WS', () => {
+  const event = { channel_id: 'c1', message_id: 'a', user_id: 'ana', emoji: '👍', super: true }
+  const bursts = (): string[] => useSuperBurstStore.getState().bursts.map((b) => b.emoji)
+
+  beforeEach(() => useSuperBurstStore.setState({ bursts: [] }))
+
+  it('acende o chip e anima uma vez: a repetida e a troca para normal não animam', () => {
+    const { ctx, state } = fakeCtx({ messagesByRoom: { 'channel:c1': [msg('a')] } })
+    send('message:reaction:add', event, ctx)
+    send('message:reaction:add', event, ctx)
+    expect(state().messagesByRoom['channel:c1'][0].reactions).toEqual([
+      { emoji: '👍', count: 1, user_ids: ['ana'], super_user_ids: ['ana'] }
+    ])
+    expect(bursts()).toEqual(['👍'])
+    send('message:reaction:add', { ...event, super: undefined }, ctx)
+    expect(state().messagesByRoom['channel:c1'][0].reactions?.[0].super_user_ids).toBeUndefined()
+    expect(bursts()).toEqual(['👍'])
+  })
+
+  it('o eco da minha, que já animou no clique, não anima; a de outro aparelho meu anima', () => {
+    const { ctx } = fakeCtx({ messagesByRoom: { 'channel:c1': [msg('a')] } })
+    markOwnSuper('a', '👍')
+    send('message:reaction:add', { ...event, user_id: 'me' }, ctx)
+    expect(bursts()).toEqual([])
+    send('message:reaction:add', { ...event, user_id: 'me', emoji: '🔥' }, ctx)
+    expect(bursts()).toEqual(['🔥'])
+  })
+
+  it('mensagem que não está carregada não anima', () => {
+    const { ctx } = fakeCtx({ messagesByRoom: { 'channel:c1': [msg('b')] } })
+    send('message:reaction:add', event, ctx)
+    expect(bursts()).toEqual([])
+  })
+})
+
 describe('reactionOf', () => {
   const ok = { message_id: 'a', user_id: 'u', emoji: '👍', conversation_id: 'd1' }
 
@@ -173,7 +210,8 @@ describe('reactionOf', () => {
       room: 'conversation:d1',
       messageId: 'a',
       userId: 'u',
-      emoji: '👍'
+      emoji: '👍',
+      isSuper: false
     })
   })
 

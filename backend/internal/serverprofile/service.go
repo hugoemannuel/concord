@@ -78,6 +78,7 @@ type Service struct {
 	resolve   InviteResolver
 	audit     AuditRecorder
 	counts    *countCache
+	stills    StillLookup
 }
 
 func NewService(store Store, publisher Publisher, presence PresenceLookup) *Service {
@@ -183,6 +184,10 @@ func (s *Service) countOnline(ids []string) int {
 // Update aplica a edição (quem chama já conferiu MANAGE_SERVER), avisa quem
 // está online e grava na auditoria.
 func (s *Service) Update(ctx context.Context, serverID, actorID string, patch Patch) (*Card, error) {
+	patch, err := s.markAnimated(patch)
+	if err != nil {
+		return nil, err
+	}
 	var change Change
 	before, after, err := s.store.Edit(ctx, serverID, func(current Profile) (Profile, bool, error) {
 		next, c, err := applyPatch(current, serverID, patch)

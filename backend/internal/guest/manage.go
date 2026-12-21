@@ -47,7 +47,7 @@ func (s *Service) channelPermsOf(ctx context.Context, ch *channel.Channel, userI
 	if err != nil || !snap.IsMember(userID) {
 		return 0, ErrNotMember
 	}
-	return snap.Channel(ch.ID, userID), nil
+	return snap.Listed(ch.ID, userID), nil
 }
 
 // requireManage: gerenciar os visitantes do canal (ver, revogar, expulsar) é de
@@ -80,6 +80,9 @@ func (s *Service) CreateInvite(ctx context.Context, actorID string, in CreateInp
 	}
 	if !permission.Has(perms, permission.InviteGuests) {
 		return nil, ErrMissingPermission
+	}
+	if s.ageRestricted(ctx, ch.ServerID, ch.ID) {
+		return nil, ErrAgeRestricted
 	}
 	if loc, in := s.calls.VoiceLocationOf(actorID); !in || loc.ChannelID != ch.ID {
 		return nil, ErrNotInCall

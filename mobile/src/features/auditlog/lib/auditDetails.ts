@@ -27,7 +27,8 @@ const EMPTY = '—'
 const yesNo = (v: unknown): string => (v ? 'Sim' : 'Não')
 const text = (v: unknown): string => (v === undefined || v === null || v === '' ? EMPTY : String(v))
 
-const CHANNEL_TYPE: Record<string, string> = { text: 'Texto', voice: 'Voz' }
+const CHANNEL_TYPE: Record<string, string> = { text: 'Texto', voice: 'Voz', forum: 'Fórum', topic: 'Tópico' }
+const FORUM_SORT: Record<string, string> = { activity: 'Atividade recente', created: 'Mais novos' }
 const RECURRENCE: Record<string, string> = {
   none: 'Não repete',
   daily: 'Todo dia',
@@ -35,6 +36,17 @@ const RECURRENCE: Record<string, string> = {
   monthly: 'Todo mês'
 }
 const LINK_DURATION: Record<string, string> = { '2h': '2 horas', '6h': '6 horas', '12h': '12 horas', '24h': '1 dia' }
+const COLOR_STYLE: Record<string, string> = { solid: 'Lisa', gradient: 'Degradê', holographic: 'Holográfica' }
+/** Validade do convite, em segundos (0 = nunca vence). */
+const INVITE_EXPIRY: Record<string, string> = {
+  '0': 'Nunca',
+  '1800': '30 minutos',
+  '3600': '1 hora',
+  '21600': '6 horas',
+  '43200': '12 horas',
+  '86400': '1 dia',
+  '604800': '7 dias'
+}
 const EVENT_ACTIONS: [number, string][] = [
   [1, 'Criar'],
   [2, 'Editar'],
@@ -92,11 +104,21 @@ const FIELDS: Record<string, { label: string; format: (v: unknown) => string }> 
   emoji: { label: 'Emoji', format: (v) => (v ? String(v) : 'sem emoji') },
   type: { label: 'Tipo', format: lookup(CHANNEL_TYPE) },
   private: { label: 'Privado', format: yesNo },
+  locked: { label: 'Fechado pela moderação', format: yesNo },
+  pinned: { label: 'Fixado no topo', format: yesNo },
+  guidelines: { label: 'Diretrizes', format: text },
+  default_sort: { label: 'Ordem padrão', format: lookup(FORUM_SORT) },
+  require_tag: { label: 'Etiqueta obrigatória', format: yesNo },
+  tags: { label: 'Etiquetas', format: text },
   slowmode_seconds: { label: 'Modo lento', format: slowmode },
   disappearing_seconds: { label: 'Mensagens temporárias', format: disappearing },
+  user_limit: { label: 'Limite de pessoas', format: (v) => (Number(v) ? String(v) : 'Sem limite') },
+  age_restricted: { label: 'Canal 18+', format: yesNo },
   allow_view_once: { label: 'Visualização única', format: (v) => (v ? 'Ligada' : 'Desligada') },
   show_in_ranking: { label: 'Nome e ícone no rank global', format: (v) => (v ? 'Visíveis' : 'Ocultos') },
   color: { label: 'Cor', format: color },
+  color_style: { label: 'Estilo da cor', format: lookup(COLOR_STYLE) },
+  color_secondary: { label: 'Segunda cor', format: color },
   hoist: { label: 'Mostrar separado', format: yesNo },
   mentionable: { label: 'Qualquer pessoa pode mencionar', format: yesNo },
   nick: { label: 'Apelido', format: (v) => (v ? String(v) : 'sem apelido') },
@@ -108,6 +130,18 @@ const FIELDS: Record<string, { label: string; format: (v: unknown) => string }> 
   duration_minutes: { label: 'Duração', format: minutes },
   recurrence: { label: 'Repetição', format: (v) => (v ? lookup(RECURRENCE)(v) : EMPTY) },
   duration: { label: 'Duração do link', format: lookup(LINK_DURATION) },
+  invite_name: { label: 'Link próprio', format: (v) => (v ? `/convite/${String(v)}` : 'sem link próprio') },
+  invite_expires_in: { label: 'Vence em', format: lookup(INVITE_EXPIRY) },
+  invite_max_uses: { label: 'Limite de usos', format: (v) => (Number(v) ? String(v) : 'Sem limite') },
+  welcome_enabled: { label: 'Boas-vindas', format: (v) => (v ? 'Ligadas' : 'Desligadas') },
+  welcome_message: { label: 'Mensagem', format: text },
+  welcome_channels: { label: 'Canais sugeridos', format: text },
+  rules: { label: 'Regras', format: text },
+  rules_text: { label: 'Texto das regras', format: () => 'mudou' },
+  rules_again: { label: 'Novo aceite das regras', format: () => 'pedido' },
+  questions: { label: 'Perguntas', format: text },
+  questions_text: { label: 'Texto das perguntas', format: () => 'mudou' },
+  answer_roles: { label: 'Cargos das respostas', format: (v) => (v ? String(v) : 'nenhum') },
   can_speak: { label: 'Pode falar', format: yesNo },
   can_stream: { label: 'Câmera e tela', format: yesNo },
   event_actions: { label: 'Ações nos eventos', format: eventActions },
@@ -126,8 +160,8 @@ const FIELDS: Record<string, { label: string; format: (v: unknown) => string }> 
   castigo_duration: { label: 'Duração', format: (v) => durationLabel(Number(v)) }
 }
 
-/** Campos que só têm o valor novo (o castigo dado), mesmo fora da criação. */
-const AFTER_ONLY = new Set(['castigo_effects', 'castigo_duration'])
+/** Campos que só têm o valor novo (o castigo dado, o texto que mudou), mesmo fora da criação. */
+const AFTER_ONLY = new Set(['castigo_effects', 'castigo_duration', 'rules_text', 'rules_again', 'questions_text'])
 
 const PERMISSION_FIELDS: Record<string, string> = { permissions: 'Permissões', allow: 'Permitido', deny: 'Negado' }
 

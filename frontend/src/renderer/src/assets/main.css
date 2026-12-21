@@ -15,6 +15,8 @@
 @import './themeFonts.css';
 /* Celular: altura visível, safe areas e animações de gaveta. */
 @import './mobile.css';
+/* "Fulano está digitando…" */
+@import './typingStyle.css';
 /* Foco por teclado: utilitários focus-ring e o anel padrão dos interativos. */
 @import './focus.css';
 /* Telas de conta: a "porta da Salinha", com as cores da landing. */
@@ -899,55 +901,6 @@
   100% {
     transform: translateY(420px) rotate(540deg);
     opacity: 0;
-  }
-}
-
-/* ===== "Fulano está digitando…" ===== */
-
-@keyframes typing-dot {
-  0%,
-  60%,
-  100% {
-    transform: translateY(0);
-    opacity: 0.45;
-  }
-  30% {
-    transform: translateY(-3px);
-    opacity: 1;
-  }
-}
-
-.typing-dots > span {
-  width: 4px;
-  height: 4px;
-  border-radius: 9999px;
-  background: currentColor;
-  animation: typing-dot 1.2s ease-in-out infinite;
-}
-
-.typing-dots > span:nth-child(2) {
-  animation-delay: 0.15s;
-}
-
-.typing-dots > span:nth-child(3) {
-  animation-delay: 0.3s;
-}
-
-@keyframes typing-dot-fade {
-  0%,
-  60%,
-  100% {
-    opacity: 0.45;
-  }
-  30% {
-    opacity: 1;
-  }
-}
-
-/* Sem pulo: os pontos só piscam. */
-@media (prefers-reduced-motion: reduce) {
-  .typing-dots > span {
-    animation-name: typing-dot-fade;
   }
 }
 

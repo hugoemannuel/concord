@@ -3,10 +3,12 @@ import { toggleReactionPicker, type ReactionPickerState } from '../lib/reactionP
 
 export interface ReactionPicker {
   open: boolean
+  /** Aberto pelo botão de super reação. */
+  isSuper: boolean
   /** Botão que abriu o seletor; null = a barra de ações (o seletor fica no canto da linha). */
   anchor: HTMLElement | null
   /** Abre pelo gatilho `anchor` (sem ele, no canto da linha) ou fecha se já aberto. */
-  toggle: (anchor?: HTMLElement | null) => void
+  toggle: (anchor?: HTMLElement | null, isSuper?: boolean) => void
   close: () => void
 }
 
@@ -15,8 +17,10 @@ export function useReactionPicker(): ReactionPicker {
   const [state, setState] = useState<ReactionPickerState<HTMLElement>>(null)
   return {
     open: state !== null,
+    isSuper: state?.isSuper ?? false,
     anchor: state?.anchor ?? null,
-    toggle: (anchor) => setState((prev) => toggleReactionPicker(prev, anchor ?? null)),
+    toggle: (anchor, isSuper) =>
+      setState((prev) => toggleReactionPicker(prev, anchor ?? null, isSuper)),
     close: () => setState(null)
   }
 }

@@ -1,8 +1,10 @@
 import { fireEvent, render, screen } from '@testing-library/react-native'
+import { useFriendNicknameStore } from '../../personalNotes/store/friendNicknameStore'
 import type { Message } from '../api/messages'
 import type { GroupedMessage } from '../lib/messageGroups'
 import { timeText } from '../lib/dayLabel'
 import { MessageItem } from './MessageItem'
+import { MessageTextContext } from './markdown/messageTextContext'
 import { MessageRowContext, type MessageRowActions } from './messageRowContext'
 
 jest.mock('../../call/api/callInvites', () => ({ fetchInviteValid: jest.fn().mockResolvedValue(true), openCallInvite: jest.fn() }))
@@ -32,6 +34,16 @@ describe('MessageItem', () => {
     expect(screen.getByText('olá, pessoal')).toBeOnTheScreen()
   })
 
+  it('o apelido que dei ao amigo aparece na DM, nunca no canal', async () => {
+    useFriendNicknameStore.setState({ nicknames: { u1: 'Prima' } })
+    const view = await render(<MessageItem item={item({}, message({ conversation_id: 'd1' }))} />)
+    expect(screen.getByText('Prima')).toBeOnTheScreen()
+    await view.rerender(<MessageItem item={item({}, message({ channel_id: 'c1' }))} />)
+    expect(screen.getByText('Ana Mobile')).toBeOnTheScreen()
+    expect(screen.queryByText('Prima')).toBeNull()
+    useFriendNicknameStore.getState().reset()
+  })
+
   it('mensagem antiga: data numérica e hora ao lado do nome', async () => {
     await render(<MessageItem item={item()} timeZone="UTC" />)
     expect(screen.getByText('28/10/2026 09:05')).toBeOnTheScreen()
@@ -43,6 +55,18 @@ describe('MessageItem', () => {
     expect(screen.getByText('Encaminhada')).toBeOnTheScreen()
     expect(screen.getByText('de Caio · #geral')).toBeOnTheScreen()
     expect(screen.getByText('olá, pessoal')).toBeOnTheScreen()
+  })
+
+  it('em canal: o nome na cor do cargo e o ícone dele ao lado', async () => {
+    const iconRole = { id: 'r', name: 'Artistas', position: 1, is_default: false, icon_emoji: '\u{1F3A8}' }
+    const info = { labels: {}, roleColors: {}, mentionsMe: () => false, looks: new Map([['u1', { color: '#5865f2', iconRole }]]) }
+    await render(
+      <MessageTextContext.Provider value={info}>
+        <MessageItem item={item()} timeZone="UTC" />
+      </MessageTextContext.Provider>
+    )
+    expect(screen.getByText('Ana Mobile')).toHaveStyle({ color: '#5865f2' })
+    expect(screen.getByLabelText('Cargo: Artistas')).toBeOnTheScreen()
   })
 
   it('continuação do bloco: só o texto', async () => {
@@ -178,5 +202,11 @@ describe('MessageItem: moldura (#482)', () => {
     const author = { id: 'u1', username: 'ana', display_name: 'Ana Mobile', avatar_decoration_url: '/api/profile-media/a_d' }
     await render(<MessageItem item={item({}, message({ author }))} timeZone="UTC" />)
     expect(screen.getByTestId('avatar-decoration', { includeHiddenElements: true }).props.source).toEqual({ uri: 'http://localhost:8080/api/profile-media/a_d/static' })
+  })
+
+  it('mensagem que abriu um tópico mostra o cartão dele', async () => {
+    const topic = { id: 't1', name: 'Raid', message_count: 2, last_activity_at: new Date().toISOString(), archived: false, locked: false }
+    await render(<MessageItem item={item({}, message({ topic }))} timeZone="UTC" />)
+    expect(screen.getByRole('button', { name: 'Tópico Raid, 2 mensagens · agora' })).toBeOnTheScreen()
   })
 })

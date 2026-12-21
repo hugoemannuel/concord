@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiError } from '../../../shared/api/client'
-import { onRealtimeReconnect, realtime } from '../../../shared/api/realtime'
+import { onRealtimeReconnect } from '../../../shared/api/realtime'
 import { onWsEvent } from '../../../shared/api/ws'
 import { useAuthStore } from '../../auth/store/authStore'
 import { markConversationRead } from '../api/conversations'
@@ -17,6 +17,7 @@ import {
 } from '../api/messages'
 import { applyMessageEvent, withDeleted } from '../lib/messageEvents'
 import { mergeMessages, oldestId } from '../lib/messageList'
+import { joinRoom } from '../lib/roomSubscriptions'
 import { sendOutcomeOf, type SendOutcome } from '../lib/sendOutcome'
 
 export type LoadStatus = 'loading' | 'ready' | 'error'
@@ -78,8 +79,7 @@ export function useRoomMessages(target: ChatTarget) {
   }, [fetchLatest, kind, id])
 
   useEffect(() => {
-    const room = key
-    realtime.subscribe(room)
+    const leaveRoom = joinRoom(key)
     const offEvents = onWsEvent((event) => {
       setMessages((current) => applyMessageEvent(current, event, { kind, id }, useAuthStore.getState().user?.id ?? null) ?? current)
       const incoming = (event.payload as EventPayload | null)?.message
@@ -89,7 +89,7 @@ export function useRoomMessages(target: ChatTarget) {
     })
     const offReconnect = onRealtimeReconnect(() => void fetchLatest(false))
     return () => {
-      realtime.unsubscribe(room)
+      leaveRoom()
       offEvents()
       offReconnect()
     }

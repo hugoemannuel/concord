@@ -1,6 +1,7 @@
 import workletUrl from './voiceActivityWorklet.ts?worker&url'
 import type { MicHandle } from './noiseSuppression'
 import { VOICE_ACTIVITY_PROCESSOR } from './voiceActivity'
+import { resumeWithTimeout } from './resumeAudio'
 
 // Liga a detecção de fala local (voiceActivity.ts) ao microfone da chamada.
 //
@@ -10,13 +11,6 @@ import { VOICE_ACTIVITY_PROCESSOR } from './voiceActivity'
 // do app, sem saída (sinkId "none"), reaproveitado entre chamadas e suspenso
 // quando ninguém está sendo observado. Nos dois casos o mudo fica com quem
 // chama (callStore).
-
-/**
- * Contexto que não sai de "suspended" (política de autoplay sem gesto, ex.:
- * web) nunca mediria nada e deixaria o anel apagado: depois disto, volta ao
- * servidor.
- */
-const RESUME_TIMEOUT_MS = 2_000
 
 export interface LocalSpeakingHandlers {
   onChange: (speaking: boolean) => void
@@ -79,19 +73,6 @@ function sharedContext(): { ctx: AudioContext; module: Promise<void> } {
     })
   }
   return shared
-}
-
-async function resumeWithTimeout(ctx: AudioContext): Promise<void> {
-  if (ctx.state === 'running') return
-  let timer: ReturnType<typeof setTimeout> | undefined
-  const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error('AudioContext suspenso')), RESUME_TIMEOUT_MS)
-  })
-  try {
-    await Promise.race([ctx.resume(), timeout])
-  } finally {
-    clearTimeout(timer)
-  }
 }
 
 function watchInSharedContext(

@@ -5,7 +5,7 @@ import { useMessageFavoritesStore } from '../../messageFavorites/store/messageFa
 import { addReaction, deleteMessage, editMessage, pinMessage, removeReaction, unpinMessage, type RoomRef } from '../api/messageActions'
 import type { Message } from '../api/messages'
 import type { MessageMenuAction } from '../lib/messageMenu'
-import { applyReactionAdd, applyReactionRemove, canAddReaction, hasReacted, isReactionLimitError, REACTION_LIMIT_TEXT } from '../lib/reactions'
+import { applyReactionAdd, applyReactionRemove, canAddReaction, hasReacted, hasSuperReacted, isReactionLimitError, REACTION_LIMIT_TEXT } from '../lib/reactions'
 
 export interface MessageActionsDeps {
   room: RoomRef
@@ -30,18 +30,24 @@ export function useMessageActions({ room, meId, patchMessage, dropMessage }: Mes
   const [editing, setEditing] = useState<Message | null>(null)
   const [deleting, setDeleting] = useState<Message | null>(null)
   const [reporting, setReporting] = useState<Message | null>(null)
+  const [reminding, setReminding] = useState<Message | null>(null)
 
   const toggleReaction = useCallback(
     (message: Message, emoji: string) => {
       if (!meId) return
       const removing = hasReacted(message.reactions, emoji, meId)
       if (!removing && !canAddReaction(message.reactions, emoji)) return showToast(REACTION_LIMIT_TEXT, 'error')
-      const apply = removing ? applyReactionRemove : applyReactionAdd
-      const undo = removing ? applyReactionAdd : applyReactionRemove
-      patchMessage(message.id, (m) => ({ ...m, reactions: apply(m.reactions, emoji, meId) }))
+      const wasSuper = hasSuperReacted(message.reactions, emoji, meId)
+      // `on`: com a minha reação (na forma que ela tinha) ou sem ela.
+      const set = (on: boolean) =>
+        patchMessage(message.id, (m) => ({
+          ...m,
+          reactions: on ? applyReactionAdd(m.reactions, emoji, meId, wasSuper) : applyReactionRemove(m.reactions, emoji, meId)
+        }))
+      set(!removing)
       const call = removing ? removeReaction(room, message.id, emoji) : addReaction(room, message.id, emoji)
       call.catch((err: unknown) => {
-        patchMessage(message.id, (m) => ({ ...m, reactions: undo(m.reactions, emoji, meId) }))
+        set(removing)
         showToast(isReactionLimitError(err) ? REACTION_LIMIT_TEXT : 'Falha ao reagir à mensagem.', 'error')
       })
     },
@@ -84,6 +90,8 @@ export function useMessageActions({ room, meId, patchMessage, dropMessage }: Mes
             .getState()
             .toggle(message.id)
             .then((error) => showToast(error ?? (action === 'favorite' ? 'Mensagem adicionada às favoritas.' : 'Mensagem removida das favoritas.'), error ? 'error' : 'info'))
+        case 'remind':
+          return setReminding(message)
         case 'copy':
           return void Clipboard.setStringAsync(message.content).then(() => showToast('Texto copiado.'))
         case 'delete':
@@ -143,6 +151,8 @@ export function useMessageActions({ room, meId, patchMessage, dropMessage }: Mes
     closeDelete: () => setDeleting(null),
     reporting,
     closeReport: () => setReporting(null),
+    reminding,
+    closeReminder: () => setReminding(null),
     toggleReaction,
     runAction,
     confirmDelete,

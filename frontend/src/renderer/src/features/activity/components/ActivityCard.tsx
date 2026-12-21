@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { gameAccent } from '../../../../../shared/gameCatalog'
 import { activityElapsed, type PresenceActivity } from '../lib/presenceActivity'
 import type { NameStyle } from '../../profile/lib/nameStyle'
-import { useUserLook } from '../../profile/store/profileStore'
+import { useFriendLook } from '../../personalNotes/hooks/useFriendNames'
 import Avatar from '../../../shared/ui/Avatar'
 import GameIcon from './GameIcon'
 import StyledName from '../../profile/components/StyledName'
@@ -31,7 +31,7 @@ export function ActivityCard({
   onClick?: () => void
 }): React.JSX.Element {
   const accent = gameAccent(activity.name) ?? '#5865f2'
-  const look = useUserLook(user.id, {
+  const look = useFriendLook(user.id, {
     name: user.display_name || user.username,
     avatarUrl: user.avatar_url,
     decorationUrl: user.avatar_decoration_url
@@ -51,7 +51,7 @@ export function ActivityCard({
       />
       <div className="min-w-0 flex-1">
         <p className="truncate text-ds-sm font-medium text-muted">
-          <StyledName name={look.name} userId={user.id} style={user.name_style} />
+          <StyledName name={look.name} userId={user.id} style={look.nicknamed ? null : user.name_style} />
         </p>
         <p className="truncate text-ds-md font-bold text-strong">{activity.name}</p>
         {!activity.hide_time && (

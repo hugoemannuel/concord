@@ -1,4 +1,6 @@
 import type { CallUserInfo } from '../store/callStore'
+import { useDirectCallNicknames } from '../../servers/hooks/useServerNames'
+import { withServerNames } from '../../servers/lib/serverNames'
 import CallAvatar from './CallAvatar'
 import { EyeIcon } from '../../../shared/ui/icons'
 
@@ -8,10 +10,11 @@ interface ScreenWatchersOverlayProps {
 }
 
 export default function ScreenWatchersOverlay({
-  watchers,
+  watchers: people,
   className = ''
 }: ScreenWatchersOverlayProps): React.JSX.Element | null {
-  if (!watchers || watchers.length === 0) return null
+  const watchers = withServerNames(people ?? [], useDirectCallNicknames())
+  if (watchers.length === 0) return null
 
   const maxVisible = 4
   const visibleWatchers = watchers.slice(0, maxVisible)

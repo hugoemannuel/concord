@@ -1,55 +1,31 @@
 import { describe, expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
 
-vi.mock('../components/FavoriteItem', () => ({
-  default: (p: { favorite: { message_id: string } }) => <p>item-{p.favorite.message_id}</p>
-}))
-vi.mock('../../../shared/ui/skeleton/layouts', () => ({
-  PinnedListSkeleton: () => <p>skeleton</p>
-}))
+vi.mock('../components/FavoritesPanel', () => ({ default: () => <p>painel-favoritas</p> }))
+vi.mock('../../agenda/components/RemindersPanel', () => ({ default: () => <p>painel-lembretes</p> }))
+vi.mock('../../agenda/components/ScheduledPanel', () => ({ default: () => <p>painel-agendadas</p> }))
 
-import type { MessageFavorite } from '../api/messageFavorites'
-import { FavoritesBody } from './MessageFavoritesPage'
+import MessageFavoritesPage from './MessageFavoritesPage'
 
-const noop = (): void => {}
-const body = (items: MessageFavorite[] | null, loading = false, error: string | null = null): string =>
+const page = (path: string): string =>
   renderToStaticMarkup(
-    <FavoritesBody
-      items={items}
-      loading={loading}
-      error={error}
-      onRetry={noop}
-      onOpen={noop}
-      onRemove={noop}
-    />
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route path="favoritas/:aba?" element={<MessageFavoritesPage />} />
+      </Routes>
+    </MemoryRouter>
   )
 
-const fav = (id: string): MessageFavorite => ({ message_id: id, favorited_at: '' })
-
-describe('FavoritesBody', () => {
-  it('carregando pela primeira vez: o esqueleto', () => {
-    expect(body(null, true)).toContain('skeleton')
-  })
-
-  it('sem favoritas: o convite a favoritar', () => {
-    expect(body([])).toContain('Nenhuma mensagem favorita ainda')
-    expect(body(null)).toContain('Nenhuma mensagem favorita ainda')
-  })
-
-  it('erro sem lista: o aviso e o tentar de novo', () => {
-    const html = body(null, false, 'Não foi possível carregar as favoritas.')
-    expect(html).toContain('role="alert"')
-    expect(html).toContain('Tentar de novo')
-  })
-
-  it('erro ao recarregar mantém a lista que já tinha', () => {
-    const html = body([fav('m1')], false, 'Não foi possível carregar as favoritas.')
-    expect(html).toContain('item-m1')
-    expect(html).not.toContain('role="alert"')
-  })
-
-  it('lista na ordem que veio', () => {
-    const html = body([fav('m1'), fav('m2')])
-    expect(html.indexOf('item-m1')).toBeLessThan(html.indexOf('item-m2'))
+describe('MessageFavoritesPage', () => {
+  it.each([
+    ['/favoritas', 'painel-favoritas'],
+    ['/favoritas/lembretes', 'painel-lembretes'],
+    ['/favoritas/agendadas', 'painel-agendadas'],
+    ['/favoritas/nao-existe', 'painel-favoritas']
+  ])('%s abre a aba certa', (path, panel) => {
+    const html = page(path)
+    expect(html).toContain(panel)
+    expect(html.match(/aria-selected="true"/g)).toHaveLength(1)
   })
 })

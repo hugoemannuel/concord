@@ -2,6 +2,7 @@ import { app, BrowserWindow, ipcMain, Menu, nativeImage, Notification, Tray } fr
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs'
 import { join } from 'path'
 import { probeTrayHost } from './trayHost'
+import { trayImage, type TrayIcons } from './trayImage'
 import { badgeBitmap, badgeDescription, badgeLabel } from './taskbarBadge'
 import { handleNotify } from './nativeNotify'
 import { fromWindow, parseBoolean, parseCallState, parseNotifyPayload } from './ipcGuard'
@@ -26,6 +27,7 @@ interface CallState {
 }
 
 let tray: Tray | null = null
+let trayIcons: () => TrayIcons & { window: string } = () => ({ window: '', small: '', large: '' })
 let trayWindow: () => BrowserWindow | null = () => null
 // "Minimizar para a bandeja ao fechar" (só Linux; no Windows é sempre assim).
 let closeToTray = true
@@ -106,7 +108,7 @@ function initAutostart(): void {
 
 /** Selo vermelho com o número de não lidas sobre o ícone da barra de tarefas. */
 function updateTaskbarBadge(win: BrowserWindow): void {
-  // Na bandeja (Windows e Linux) o número de não lidas vai na dica do ícone.
+  // Na bandeja (Windows e Linux) o número de não lidas vai no ícone e na dica.
   refreshTray()
   if (process.platform !== 'win32' || win.isDestroyed()) return
   const label = badgeLabel(unseenCount)
@@ -130,7 +132,17 @@ function showWindow(win: BrowserWindow | null): void {
   win.focus()
 }
 
-const refreshTray = (): void => rebuildTrayMenu(trayWindow)
+const refreshTray = (): void => {
+  if (tray && !tray.isDestroyed()) tray.setImage(trayImage(trayIcons(), unseenCount, process.platform))
+  rebuildTrayMenu(trayWindow)
+}
+
+/** O ícone do app mudou (Configurações → Aparência): a bandeja e o selo acompanham. */
+export function refreshAppIcon(): void {
+  const win = trayWindow()
+  if (win) updateTaskbarBadge(win)
+  else refreshTray()
+}
 
 function rebuildTrayMenu(getWindow: () => BrowserWindow | null): void {
   if (!tray || tray.isDestroyed()) return
@@ -186,31 +198,9 @@ export function startHidden(): boolean {
   return autostartSupported() && launchedHidden(process.argv)
 }
 
-/** Ícones pequenos da bandeja do Linux (PNG 32 px e 64 px para telas HiDPI). */
-export interface TrayIcons {
-  small: string
-  large: string
-}
-
-/**
- * Ícone da bandeja no Linux: o painel recebe o PNG pronto por D-Bus e o
- * redimensiona; mandar os 512 px do ícone do app ficaria serrilhado.
- */
-function linuxTrayImage(icons?: TrayIcons): Electron.NativeImage | null {
-  if (!icons) return null
+function createTray(getWindow: () => BrowserWindow | null): void {
   try {
-    const image = nativeImage.createEmpty()
-    image.addRepresentation({ scaleFactor: 1, buffer: readFileSync(icons.small) })
-    image.addRepresentation({ scaleFactor: 2, buffer: readFileSync(icons.large) })
-    return image.isEmpty() ? null : image
-  } catch {
-    return null
-  }
-}
-
-function createTray(image: Electron.NativeImage, getWindow: () => BrowserWindow | null): void {
-  try {
-    tray = new Tray(image)
+    tray = new Tray(trayImage(trayIcons(), unseenCount, process.platform))
   } catch (error) {
     // Sem bandeja: no Linux fechar a janela passa a fechar o app.
     tray = null
@@ -223,8 +213,8 @@ function createTray(image: Electron.NativeImage, getWindow: () => BrowserWindow 
 
 export function setupBackground(
   getWindow: () => BrowserWindow | null,
-  icon: string,
-  linuxIcons?: TrayIcons
+  /** Os arquivos do ícone em vigor (main/appIcon): lidos a cada uso, porque a pessoa pode trocar. */
+  icons: () => TrayIcons & { window: string }
 ): void {
   initAutostart()
 
@@ -233,12 +223,9 @@ export function setupBackground(
   })
 
   trayWindow = getWindow
+  trayIcons = icons
   closeToTray = closeToTrayEnabled(readPrefs().closeToTray)
-  if (process.platform === 'win32') {
-    createTray(nativeImage.createFromPath(icon), getWindow)
-  } else if (process.platform === 'linux') {
-    createTray(linuxTrayImage(linuxIcons) ?? nativeImage.createFromPath(icon), getWindow)
-  }
+  if (process.platform === 'win32' || process.platform === 'linux') createTray(getWindow)
 
   ipcMain.on('call:state', (event, raw: unknown) => {
     const state = parseCallState(raw)
@@ -283,7 +270,7 @@ export function setupBackground(
     if (!fromWindow(event, getWindow) || !payload) return
     handleNotify(payload, {
       window: getWindow,
-      icon,
+      icon: icons().window,
       supported: () => Notification.isSupported(),
       createToast: (options) => new Notification(options),
       open: (win, route) => {

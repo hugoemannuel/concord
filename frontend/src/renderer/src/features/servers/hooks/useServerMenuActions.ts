@@ -6,10 +6,12 @@ import { useChatStore } from '../../chat/store/chatStore'
 import { useNotifySettingsStore } from '../../notifications/store/notifySettingsStore'
 import { useServerLevelModalStore } from '../../serverlevel/store/serverLevelModalStore'
 import { useServerCardStore } from '../../serverprofile/store/serverCardStore'
+import { useBoasVindasStore } from '../../boasvindas/store/boasVindasStore'
 import { useEventsPanelStore } from '../../events/store/eventsPanelStore'
 import { usePublishMatchStore } from '../../salinhasEmJogo/store/publishMatchStore'
 import { openMemberProfileEditor } from '../../memberProfiles/store/profileEditorScopeStore'
 import { useUIStore } from '../../../shared/store/uiStore'
+import { channelsWithTopics } from '../../topics/store/topicStore'
 import type { ServerMenuData } from '../lib/serverAccessLoad'
 import { readServerPatch } from '../lib/markServerRead'
 import { buildServerMenuActions, type ServerMenuActions, type ServerMenuDeps } from '../lib/serverMenuActions'
@@ -25,10 +27,14 @@ const STORE_DEPS = {
   openLevel: (id: string) => useServerLevelModalStore.getState().open(id),
   openEvents: (id: string) => useEventsPanelStore.getState().open(id),
   openPublishMatch: (id: string) => usePublishMatchStore.getState().open(id),
+  openBoasVindas: (id: string) => useBoasVindasStore.getState().openReview(id),
   openNotify: useNotifySettingsStore.getState().openModal,
   openMemberProfile: openMemberProfileEditor,
   askNickname: useModerationStore.getState().askNickname,
-  markRead: (id: string) => useChatStore.setState((state) => readServerPatch(state, id)),
+  markRead: (id: string) => 
+    useChatStore.setState((state) =>
+      readServerPatch({ ...state, channelsByServer: channelsWithTopics(state.channelsByServer) }, id)
+    ),
   openInvite: useUIStore.getState().openServerInviteModal,
   openSettings: useServerSettingsStore.getState().openSettings,
   openCreateChannel: useChannelSidebarStore.getState().openCreate,

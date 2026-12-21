@@ -9,16 +9,20 @@ import { useCallStore } from './features/call/store/callStore'
 import { AppErrorBoundary } from './shared/ui/AppErrorScreen'
 import { useLevelStore } from './features/levels/store/levelStore'
 import { startThemeSync } from './features/settings/store/themeStore'
+import { startWebAppIcon } from './features/appIcon/lib/webFavicon'
 import { startCustomThemes } from './features/appearance/lib/customThemesStart'
 import { startProfileSounds } from './features/call/lib/profileSoundStart'
 import { startScreenSounds } from './features/call/lib/screenSoundsStart'
 import { startAppSounds } from './features/appsounds/lib/appSoundsStart'
 import { startArrivalBadges } from './features/call/lib/arrivalEventsStart'
 import { startCallInvites } from './features/call/lib/callInviteStart'
+import { startBoasVindas } from './features/boasvindas/lib/boasVindasStart'
 import { startCastigos } from './features/castigo/lib/castigoStart'
 import { startSavedProfilesSync } from './features/savedProfiles/lib/savedProfilesStart'
 import { startMemberProfilesSync } from './features/memberProfiles/lib/memberProfileStart'
+import { startPersonalNotesSync } from './features/personalNotes/lib/personalNotesStart'
 import { startSpeechReport } from './features/call/lib/speechReportStart'
+import { startPushToTalk } from './features/call/lib/pushToTalkStart'
 import { startPresenceActivity } from './features/activity/lib/presenceActivityStart'
 import { startServerProfile } from './features/serverprofile/lib/serverProfileStart'
 import { startTTS } from './features/tts/lib/ttsStart'
@@ -30,6 +34,7 @@ import { startReportsEvents } from './features/reports/lib/reportsEventsStart'
 import { startServerLevels } from './features/serverlevel/lib/serverLevelStart'
 import { startErrorReports } from './features/errorReports/lib/errorReportStart'
 import { startDeviceTelemetry } from './features/observability/lib/device/deviceTelemetryStart'
+import { IS_WEB } from './shared/lib/config'
 import { keepNativeFieldMenu } from './shared/lib/nativeFieldMenu'
 
 // Relatório de erros (docs/adr/0068): primeiro, para pegar os erros dos outros start*.
@@ -39,6 +44,9 @@ startErrorReports()
 // temas próprios primeiro, para o CSS deles existir quando o tema for aplicado).
 startCustomThemes()
 startThemeSync()
+
+// Ícone da aba escolhido em Aparência (no desktop quem troca é o main).
+if (IS_WEB) startWebAppIcon()
 
 // Sons escolhidos em Configurações → Notificações (trocam os do playSound).
 startAppSounds()
@@ -55,15 +63,22 @@ startArrivalBadges()
 // Aviso de fala para o servidor: 10 min sem falar na call para o XP e os badges.
 startSpeechReport()
 
+// Apertar para falar: a tecla que abre o microfone na call (docs/adr/0110).
+startPushToTalk()
+
 // Cartões de convite para a call na DM: viram "inválidos" quando a call acaba.
 startCallInvites()
 
 // Castigo nas calls: os castigos do servidor e as votações da call.
 startCastigos()
+startBoasVindas()
 
 // Perfis salvos: a lista acompanha as mudanças feitas em outros aparelhos.
 startSavedProfilesSync()
 startMemberProfilesSync()
+
+// Apelidos que dei a amigos e as minhas notas sobre as pessoas (personal:*).
+startPersonalNotesSync()
 
 // O jogo e a música dos outros agora (presence:activity).
 startPresenceActivity()

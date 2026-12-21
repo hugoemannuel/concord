@@ -4,8 +4,11 @@ import type { MentionLabels } from '../lib/mentions'
 import { stickerUnavailable } from '../lib/messageItem'
 import Avatar from '../../../shared/ui/Avatar'
 import StyledName from '../../profile/components/StyledName'
-import { useServerMemberColor, useServerNickname } from '../../servers/hooks/useServerNames'
+import { useServerMemberPaint, useServerNickname } from '../../servers/hooks/useServerNames'
 import { serverDisplayName } from '../../servers/lib/serverNames'
+import RoleIcon from '../../servers/components/RoleIcon'
+import type { RoleIconView } from '../../servers/lib/memberLook'
+import type { RolePaint } from '../../servers/lib/rolePaint'
 import { PinIcon } from '../../../shared/ui/icons'
 import MessageText from './MessageText'
 import { MessageClock, MessageTime } from './MessageTime'
@@ -109,7 +112,7 @@ export function MessageReplyReference({
   const replyAuthorId = originalMessage?.author_id ?? message.reply_to?.author_id
   const replyAuthor = originalMessage?.author ?? message.reply_to?.author
   const replyNickname = useServerNickname(serverId, replyAuthorId)
-  const replyAuthorColor = useServerMemberColor(serverId, replyAuthorId)
+  const replyAuthorPaint = useServerMemberPaint(serverId, replyAuthorId)
   const replyAuthorName = serverDisplayName({ nickname: replyNickname }, replyAuthor)
   const preview = replyPreview(originalMessage, message.reply_to)
 
@@ -118,7 +121,7 @@ export function MessageReplyReference({
       authorName={message.reply_to ? replyAuthorName : null}
       authorAvatarUrl={replyAuthor?.avatar_url}
       authorId={replyAuthorId}
-      authorColor={replyAuthorColor}
+      authorPaint={replyAuthorPaint}
       preview={preview}
       onJump={() => message.reply_to && onJumpToMessage(message.reply_to.id)}
     />
@@ -169,20 +172,24 @@ export function MessageGutter({
   )
 }
 
-/** Nome (com apelido e cor do cargo), hora e selos; na linha agrupada só os selos. */
+/** Nome (com apelido, cor e ícone do cargo), hora e selos; na linha agrupada só os selos. */
 export function MessageHeader({
   compact,
   message,
   name,
   nickname,
-  nameColor,
+  paint,
+  iconRole,
   onOpenProfile
 }: {
   compact: boolean
   message: Message
   name: string
   nickname?: string | null
-  nameColor?: string | null
+  /** Cor do cargo do autor no servidor. */
+  paint?: RolePaint
+  /** Cargo do autor com ícone. */
+  iconRole?: RoleIconView
   onOpenProfile: (e: React.MouseEvent<HTMLElement>) => void
 }): React.JSX.Element | null {
   if (compact) {
@@ -198,17 +205,19 @@ export function MessageHeader({
       <button
         type="button"
         onClick={onOpenProfile}
-        style={nameColor ? { color: nameColor } : undefined}
+        style={paint && { color: paint.color }}
         className={`min-w-0 cursor-pointer truncate text-left text-ds-chat font-medium hover:underline ${
-          nameColor ? '' : 'text-strong'
+          paint ? '' : 'text-strong'
         }`}
       >
         <StyledName
           name={name}
           userId={message.author_id}
           style={nickname ? null : message.author?.name_style}
+          rolePaint={paint}
         />
       </button>
+      <RoleIcon role={iconRole} className="self-center" />
       <UserServerTag userId={message.author_id} className="self-center" />
       <MessageTime
         iso={message.created_at}

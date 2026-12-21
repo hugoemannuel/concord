@@ -2,6 +2,7 @@ import { useAuthStore } from '../../../auth/store/authStore'
 import { useProfileApply } from '../../hooks/useProfileApply'
 import ProfileEditorBody from '../profile/ProfileEditorBody'
 import SavedProfilesPanel from '../../../savedProfiles/components/SavedProfilesPanel'
+import TypingStylePicker from '../../../typingStyle/components/TypingStylePicker'
 import MyServerTagPicker from '../../../serverprofile/components/MyServerTagPicker'
 import ProfileScopePicker from '../../../memberProfiles/components/ProfileScopePicker'
 import MemberProfileEditor from '../../../memberProfiles/components/MemberProfileEditor'
@@ -16,6 +17,7 @@ function GlobalProfileEditor(): React.JSX.Element {
       <SavedProfilesPanel />
       <ProfileEditorBody profile={profile} />
       <MyServerTagPicker />
+      <TypingStylePicker />
     </>
   )
 }

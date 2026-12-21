@@ -1,9 +1,11 @@
 import { Stack } from 'expo-router'
 import { View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { AgendaSync } from '../../src/features/agenda/components/AgendaSync'
 import { AnnouncementHost } from '../../src/features/announcements/components/AnnouncementHost'
 import { ApoioGate } from '../../src/features/apoio/components/ApoioGate'
 import { AppUpdateBanner } from '../../src/features/appUpdate/components/AppUpdateBanner'
+import { BoasVindasHost } from '../../src/features/boasvindas/components/BoasVindasHost'
 import { JoinRequestsSync } from '../../src/features/joinrequests/components/JoinRequestsSync'
 import { ReportsSync } from '../../src/features/reports/components/ReportsSync'
 import { BadgesModal } from '../../src/features/levels/components/BadgesModal'
@@ -35,6 +37,10 @@ export default function AppLayout() {
       {/* Pedidos de entrada em servidor do rank: lista da administração e aviso de aceito (#783). */}
       <JoinRequestsSync />
       <ReportsSync />
+      {/* Regras e perguntas de quem entra num servidor (ADR 0119). */}
+      <BoasVindasHost />
+      {/* Lembretes e mensagens agendadas (ADR 0116). */}
+      <AgendaSync />
       <ToastHost />
     </View>
   )

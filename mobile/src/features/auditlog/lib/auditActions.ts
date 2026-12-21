@@ -41,10 +41,18 @@ const ACTIONS: Record<AuditAction, ActionInfo> = {
     sentence: (e) =>
       changeOf(e, 'primary_channel') ? '{a} definiu {c} como canal principal' : '{a} atualizou o servidor'
   },
+  'boasvindas.update': { label: 'Boas-vindas alteradas', tone: 'update', sentence: '{a} mudou as boas-vindas do servidor' },
   'bot.add': { label: 'Maestro adicionado', tone: 'create', sentence: '{a} adicionou {t} ao servidor' },
   'bot.remove': { label: 'Maestro removido', tone: 'delete', sentence: '{a} removeu {t} do servidor' },
   'invite.create': { label: 'Convite enviado', tone: 'create', sentence: '{a} convidou {t}' },
   'invite.reset': { label: 'Novo link de convite', tone: 'update', sentence: '{a} gerou um novo link de convite' },
+  'invite.name': {
+    label: 'Link próprio alterado',
+    tone: 'update',
+    sentence: (e) => (changeOf(e, 'invite_name')?.after ? '{a} mudou o link próprio do servidor' : '{a} tirou o link próprio do servidor')
+  },
+  'invite.link.create': { label: 'Link com validade criado', tone: 'create', sentence: '{a} criou um link de convite com validade' },
+  'invite.link.delete': { label: 'Link com validade revogado', tone: 'delete', sentence: '{a} revogou um link de convite com validade' },
   'guest_invite.create': {
     label: 'Convite de visitante criado',
     tone: 'create',
@@ -152,10 +160,19 @@ export const AUDIT_ACTIONS = Object.keys(ACTIONS) as AuditAction[]
 
 /** Os grupos do filtro por tipo de ação. */
 export const ACTION_GROUPS: { label: string; actions: AuditAction[] }[] = [
-  { label: 'Servidor', actions: ['server.update', 'bot.add', 'bot.remove'] },
+  { label: 'Servidor', actions: ['server.update', 'boasvindas.update', 'bot.add', 'bot.remove'] },
   {
     label: 'Convites',
-    actions: ['invite.create', 'invite.reset', 'guest_invite.create', 'guest_invite.delete', 'guest.remove']
+    actions: [
+      'invite.create',
+      'invite.reset',
+      'invite.name',
+      'invite.link.create',
+      'invite.link.delete',
+      'guest_invite.create',
+      'guest_invite.delete',
+      'guest.remove'
+    ]
   },
   {
     label: 'Canais',

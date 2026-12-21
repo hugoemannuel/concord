@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { serverOnScreen } from './serverOnScreen'
+import { channelOnScreen, serverOnScreen } from './serverOnScreen'
 
 const brothers = { id: 's1', name: 'Brothers', owner_id: 'u' }
 
@@ -21,5 +21,14 @@ describe('serverOnScreen', () => {
 
   it('sem servidor no store não devolve nada', () => {
     expect(serverOnScreen('/servers/s1', null)).toBeNull()
+  })
+})
+
+describe('channelOnScreen', () => {
+  it('o canal da rota; num tópico, o canal pai; fora de canal, nada', () => {
+    expect(channelOnScreen('/servers/s1/channels/c9')).toBe('c9')
+    expect(channelOnScreen('/servers/s1/channels/c9/topicos/t1')).toBe('c9')
+    expect(channelOnScreen('/servers/s1')).toBeNull()
+    expect(channelOnScreen(undefined)).toBeNull()
   })
 })

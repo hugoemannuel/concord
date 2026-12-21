@@ -33,26 +33,24 @@ func reactionErrorResponse(err error, fallback string) (int, gin.H) {
 }
 
 // addReaction é o corpo comum de pôr reação: quem reage, o acesso à sala
-// (allowed já responde quando nega) e o {emoji}; add grava na sala certa.
+// (allowed já responde quando nega) e o {emoji, super}; add grava na sala certa.
 func (h *Handler) addReaction(
 	c *gin.Context,
 	allowed func(userID string) bool,
-	add func(ctx context.Context, userID string, emoji string) error,
+	add func(ctx context.Context, userID string, in ReactionInput) error,
 ) {
 	userID, ok := h.getUserID(c)
 	if !ok || !allowed(userID) {
 		return
 	}
 
-	var input struct {
-		Emoji string `json:"emoji"`
-	}
+	var input ReactionInput
 	if err := c.ShouldBindJSON(&input); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request"})
 		return
 	}
 
-	if err := add(c.Request.Context(), userID, input.Emoji); err != nil {
+	if err := add(c.Request.Context(), userID, input); err != nil {
 		c.JSON(reactionErrorResponse(err, "failed to add reaction"))
 		return
 	}
@@ -67,8 +65,8 @@ func (h *Handler) AddChannelReaction(c *gin.Context) {
 		func(userID string) bool {
 			return h.requireChannel(c, channelID, userID, permission.AddReactions)
 		},
-		func(ctx context.Context, userID string, emoji string) error {
-			return h.service.AddChannelReaction(ctx, channelID, messageID, userID, emoji)
+		func(ctx context.Context, userID string, in ReactionInput) error {
+			return h.service.AddChannelReaction(ctx, channelID, messageID, userID, in)
 		},
 	)
 }
@@ -80,8 +78,8 @@ func (h *Handler) AddConversationReaction(c *gin.Context) {
 		func(userID string) bool {
 			return h.isConversationParticipant(c, conversationID, userID)
 		},
-		func(ctx context.Context, userID string, emoji string) error {
-			return h.service.AddConversationReaction(ctx, conversationID, messageID, userID, emoji)
+		func(ctx context.Context, userID string, in ReactionInput) error {
+			return h.service.AddConversationReaction(ctx, conversationID, messageID, userID, in)
 		},
 	)
 }

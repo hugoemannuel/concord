@@ -17,6 +17,7 @@ import { SettingsSectionsSkeleton } from '../../../../shared/ui/skeleton/layouts
 import SectionHeader from '../../../../shared/ui/SectionHeader'
 import { PrivacyPolicyNote } from '../../../legal/components/LegalLinks'
 import RankVisibilityToggle from '../../../rankprivacy/components/RankVisibilityToggle'
+import AgeGateSettings from '../../../agegate/components/AgeGateSettings'
 import HistorySection from '../../../messagepurge/components/HistorySection'
 
 const POLICIES: { id: FriendRequestPolicy; title: string; description: string }[] = [
@@ -138,6 +139,11 @@ export function PrivacySection(): React.JSX.Element {
       <section className="border-b border-subtle pb-6">
         <SectionTitle>Ranks</SectionTitle>
         <RankVisibilityToggle />
+      </section>
+
+      <section className="border-b border-subtle pb-6">
+        <SectionTitle>Canais 18+</SectionTitle>
+        <AgeGateSettings />
       </section>
 
       <HistorySection title={<SectionTitle>Histórico</SectionTitle>} />

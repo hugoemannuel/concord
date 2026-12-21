@@ -1,10 +1,11 @@
 import { useNavigate } from 'react-router-dom'
 import type { Channel } from '../api/channels'
-import { LockIcon, StarIcon } from '../../../shared/ui/icons'
+import { ForumIcon, LockIcon, StarIcon } from '../../../shared/ui/icons'
 import { useChannelUnread } from '../hooks/useChannelBadge'
 import { channelBadge } from '../lib/channelBadge'
 import { textRowClass } from '../lib/channelSidebar'
 import { WRAP_NAME } from '../lib/voiceChannelRow'
+import AgeBadge from '../../agegate/components/AgeBadge'
 
 interface TextChannelRowProps {
   serverId: string
@@ -18,7 +19,7 @@ interface TextChannelRowProps {
   menu?: React.ReactNode
 }
 
-/** Um canal de texto na barra: nome, cadeado/estrela e o selo de não lidas/menções. */
+/** Um canal de texto ou fórum na barra: nome, cadeado/estrela e o selo de não lidas/menções. */
 function TextChannelRow({
   serverId,
   channel,
@@ -44,10 +45,13 @@ function TextChannelRow({
           dim: muted && !active && mentions === 0
         })}
       >
-        <span className="flex h-6 shrink-0 items-center text-ds-lg leading-none text-faint">#</span>
+        <span className="flex h-6 shrink-0 items-center text-ds-lg leading-none text-faint">
+          {channel.type === 'forum' ? <ForumIcon size={16} /> : '#'}
+        </span>
         {/* Nome inteiro, quebrando linha; a estrela segue o texto. */}
         <span className={`min-w-0 flex-1 leading-6 ${WRAP_NAME}`}>
           {channel.name}
+          {channel.age_restricted && <AgeBadge className="ml-1.5 align-[1px]" />}
           {isPrivate && (
             <span title="Canal privado" className="ml-1.5 inline-flex align-[-1px] text-faint">
               <LockIcon className="h-3 w-3" />

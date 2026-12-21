@@ -2,7 +2,6 @@
 // hooks só cuidarem do estado.
 
 import { showToast } from '../../../shared/store/toastStore'
-import { imageFileProblem, shrinkImage } from '../../appearance/lib/themeImageFile'
 import { actionErrorMessage } from '../../servers/lib/permissionErrors'
 import {
   applyServerTag,
@@ -11,8 +10,10 @@ import {
   uploadServerProfileImage,
   type ProfilePatch,
   type ServerCard,
-  type ServerTag
+  type ServerTag,
+  type UploadedImage
 } from '../api/serverProfile'
+import { prepareArtImage, type ArtUse } from './bannerImageFile'
 
 export async function savePatch(serverId: string, patch: ProfilePatch): Promise<ServerCard | null> {
   try {
@@ -23,15 +24,15 @@ export async function savePatch(serverId: string, patch: ProfilePatch): Promise<
   }
 }
 
-/** Confere, reduz e envia a imagem; devolve a URL (quem grava é o salvar). */
-export async function uploadPicked(serverId: string, file: File): Promise<string | null> {
-  const problem = imageFileProblem(file)
-  if (problem) {
-    showToast.error(problem)
-    return null
-  }
+/** Confere, prepara e envia a imagem; devolve a URL e se anima (quem grava é o salvar). */
+export async function uploadPicked(serverId: string, file: File, use: ArtUse): Promise<UploadedImage | null> {
   try {
-    return await uploadServerProfileImage(serverId, await shrinkImage(file))
+    const ready = await prepareArtImage(file, use)
+    if ('problem' in ready) {
+      showToast.error(ready.problem)
+      return null
+    }
+    return await uploadServerProfileImage(serverId, ready.file, ready.still)
   } catch {
     showToast.error('Não foi possível enviar a imagem. Tente de novo.')
     return null

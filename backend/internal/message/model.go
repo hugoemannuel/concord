@@ -27,13 +27,26 @@ type ReactionSummary struct {
 	Emoji   string   `json:"emoji"`
 	Count   int      `json:"count"`
 	UserIDs []string `json:"user_ids"`
+	// Quem, dentre user_ids, mandou como super reação (ADR 0113). Só vai quando
+	// há alguém: o app antigo ignora e vê a reação como normal.
+	SuperUserIDs []string `json:"super_user_ids,omitempty"`
 }
 
 type ReactionRow struct {
 	MessageID string
 	UserID    string
 	Emoji     string
+	Super     bool
 }
+
+// ReactionInput: a reação pedida. Super nil (app antigo) não mexe na forma da
+// reação que já existe: sem o campo, uma super não vira normal por acidente.
+type ReactionInput struct {
+	Emoji string `json:"emoji"`
+	Super *bool  `json:"super"`
+}
+
+func (in ReactionInput) isSuper() bool { return in.Super != nil && *in.Super }
 
 type Message struct {
 	ID             string            `json:"id"`
@@ -81,6 +94,8 @@ type Message struct {
 	EmbedsSuppressed bool `json:"embeds_suppressed,omitempty"`
 	// Mensagem encaminhada (forward.go): de onde ela veio; nil = mensagem comum.
 	ForwardedFrom *ForwardedFrom `json:"forwarded_from,omitempty"`
+	// Tópico aberto a partir desta mensagem (topic_card.go); nil = nenhum.
+	Topic *TopicCard `json:"topic,omitempty"`
 }
 
 type PinnedMessage struct {
@@ -95,7 +110,27 @@ type CreateEvent struct {
 	ConversationID *string  `json:"conversation_id,omitempty"`
 	ServerID       string   `json:"server_id,omitempty"`
 	UserIDs        []string `json:"user_ids,omitempty"`
+	// AgeRestricted: mensagem de canal 18+; o aviso no app não mostra o texto.
+	// O hub preenche ao publicar.
+	AgeRestricted bool `json:"age_restricted,omitempty"`
 	Message        Message  `json:"message"`
+	// Topic: a mensagem é de um tópico (preenchido por topic.WrapMessages); o
+	// hub e o push avisam só quem participa.
+	Topic *TopicDelivery `json:"-"`
+}
+
+// TopicDelivery: a quem a mensagem de um tópico interessa e o que o app precisa
+// saber do tópico para mostrá-la.
+type TopicDelivery struct {
+	ID       string
+	ParentID string
+	Name     string
+	// MemberIDs: quem participa. MentionedIDs: quem um @all, @here ou cargo
+	// marcou, participando ou não.
+	MemberIDs    []string
+	MentionedIDs []string
+	// View é o tópico como a API o devolve (topic.Topic).
+	View any
 }
 
 // UpdateEvent é o message:update (mensagem editada). Vai para as mesmas salas
@@ -125,6 +160,9 @@ type ReactionEvent struct {
 	MessageID      string  `json:"message_id"`
 	UserID         string  `json:"user_id"`
 	Emoji          string  `json:"emoji"`
+	// Super: posta como super reação. Trocar de forma também sai como
+	// message:reaction:add; quem já conta a pessoa só atualiza a forma.
+	Super bool `json:"super,omitempty"`
 }
 
 type PinEvent struct {

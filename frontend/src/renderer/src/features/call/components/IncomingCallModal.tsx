@@ -1,6 +1,8 @@
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useCallStore } from '../store/callStore'
+import { useFriendNicknames } from '../../personalNotes/hooks/useFriendNames'
+import { withServerNames } from '../../servers/lib/serverNames'
 import { useIncomingCallStore } from '../store/incomingCallStore'
 import { playSound, stopSound } from '../lib/sounds'
 import { PhoneIcon, PhoneOffIcon } from '../../../shared/ui/icons'
@@ -44,10 +46,14 @@ function IncomingCallModal(): React.JSX.Element | null {
   const acceptCall = useCallStore((s) => s.acceptCall)
   const declineCall = useCallStore((s) => s.declineCall)
 
+  const nicknames = useFriendNicknames()
+
   useRingtone(peer !== null)
   useEscapeToDecline(peer !== null, declineCall)
 
   if (!peer) return null
+  // Quem é meu amigo aparece pelo apelido que dei (o @ embaixo diz quem é).
+  const [shown] = withServerNames([peer], nicknames)
 
   const handleAccept = (): void => {
     void acceptCall().then(() => {
@@ -61,7 +67,7 @@ function IncomingCallModal(): React.JSX.Element | null {
       <div className="rounded-xl border border-subtle bg-modal shadow-2xl shadow-black/70 w-full max-w-sm p-8 text-center">
         <Avatar
           userId={peer.id}
-          name={peer.display_name}
+          name={shown.display_name}
           avatarUrl={peer.avatar_url}
           decorationUrl={peer.avatar_decoration_url}
           size={80}
@@ -69,7 +75,7 @@ function IncomingCallModal(): React.JSX.Element | null {
           className="mx-auto mb-4"
         />
         <p className="text-ds-lg font-bold text-strong">
-          <StyledName name={peer.display_name} userId={peer.id} style={peer.name_style} />
+          <StyledName name={shown.display_name} userId={peer.id} style={shown.name_style} />
         </p>
         <p className="mb-6 text-ds-xs text-muted">@{peer.username}</p>
         <p className="mb-6 animate-pulse text-ds-sm font-semibold text-secondary">

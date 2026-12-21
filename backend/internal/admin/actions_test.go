@@ -8,7 +8,7 @@ import (
 
 func newTestActions(target Target, owners *fakeOwners, rec *fakeRecorder) *Actions {
 	return NewActions(&fakeAccounts{target: target}, ActionOwners{
-		Emails: owners, Sessions: owners, Suspensions: owners, Founders: owners, Passwords: owners,
+		Emails: owners, Sessions: owners, Suspensions: owners, Founders: owners, Passwords: owners, TypingPhrases: owners,
 	}, rec, NewTeam([]string{"eu", "colega"}))
 }
 
@@ -27,6 +27,7 @@ func TestAcoesChamamODonoEGravamAuditoria(t *testing.T) {
 		{"dar fundador", func(a *Actions) (ActionResult, error) { return a.GrantFounder(ctx, "eu", "ana") }, "dar", ActionFounderGrant},
 		{"tirar fundador", func(a *Actions) (ActionResult, error) { return a.RevokeFounder(ctx, "eu", "ana") }, "tirar", ActionFounderRevoke},
 		{"resetar senha", func(a *Actions) (ActionResult, error) { return a.ResetPassword(ctx, "eu", "ana") }, "senha", ActionResetPassword},
+		{"limpar a frase do digitando", func(a *Actions) (ActionResult, error) { return a.ClearTypingPhrase(ctx, "eu", "ana") }, "digitando", ActionClearTyping},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

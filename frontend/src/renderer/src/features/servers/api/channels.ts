@@ -1,7 +1,8 @@
 import { request } from '../../../shared/api/client'
 import type { ChannelOverwrite, OverwriteTarget } from '../lib/permissions'
 
-export type ChannelType = 'text' | 'voice'
+/** Fórum: a tela é uma lista de posts, não um chat (docs/adr/0115). */
+export type ChannelType = 'text' | 'voice' | 'forum'
 
 // alert_*: os canais de alerta do servidor dos devs (backend internal/alert, ADR 0071).
 export type SystemChannelKind =
@@ -31,6 +32,10 @@ export interface Channel {
   disappearing_seconds?: number | null
   /** O canal aceita foto/vídeo de visualização única. */
   allow_view_once?: boolean
+  /** Máximo de pessoas no canal de voz; 0/ausente = sem limite. */
+  user_limit?: number
+  /** Canal 18+: fica na lista, mas só abre depois do aviso de idade. */
+  age_restricted?: boolean
   created_by: string
   created_at: string
   updated_at: string
@@ -46,10 +51,14 @@ export interface Channel {
  */
 const sameTick = new Map<string, Promise<Channel[]>>()
 
+/**
+ * Com os fóruns (`include=forum`): sem o parâmetro o servidor os esconde, para os
+ * apps que não os conhecem. As categorias pedem igual, senão a revisão não bate.
+ */
 export function listChannels(serverId: string): Promise<Channel[]> {
   const pending = sameTick.get(serverId)
   if (pending) return pending
-  const promise = request<Channel[]>(`/servers/${serverId}/channels`)
+  const promise = request<Channel[]>(`/servers/${serverId}/channels?include=forum`)
   sameTick.set(serverId, promise)
   queueMicrotask(() => sameTick.delete(serverId))
   return promise
@@ -61,6 +70,10 @@ export interface CreateChannelOptions {
   /** Canal privado: só os cargos de roleIds (e quem criou) veem. */
   private?: boolean
   roleIds?: string[]
+  /** Máximo de pessoas no canal de voz (0/ausente = sem limite). */
+  userLimit?: number
+  /** Canal 18+. */
+  ageRestricted?: boolean
 }
 
 export function createChannel(
@@ -75,7 +88,9 @@ export function createChannel(
       name,
       type,
       ...(options.categoryId ? { category_id: options.categoryId } : {}),
-      ...(options.private ? { private: true, role_ids: options.roleIds ?? [] } : {})
+      ...(options.private ? { private: true, role_ids: options.roleIds ?? [] } : {}),
+      ...(options.userLimit ? { user_limit: options.userLimit } : {}),
+      ...(options.ageRestricted ? { age_restricted: true } : {})
     })
   })
 }
@@ -115,6 +130,9 @@ export interface UpdateChannelInput {
   /** 0 desliga; ausente deixa como está. */
   disappearing_seconds?: number
   allow_view_once?: boolean
+  /** 0 tira o limite; ausente deixa como está. */
+  user_limit?: number
+  age_restricted?: boolean
 }
 
 export function updateChannel(

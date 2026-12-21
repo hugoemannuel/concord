@@ -1,5 +1,5 @@
 import type { Role, ServerMember } from '../api/members'
-import { groupMembers, memberColorCss } from './memberGroups'
+import { groupMembers } from './memberGroups'
 
 const role = (id: string, over: Partial<Role> = {}): Role => ({ id, name: id, color: null, position: 1, hoist: false, is_default: false, ...over })
 const member = (user_id: string, role_ids: string[] = []): ServerMember => ({ user_id, role_ids, username: user_id, display_name: user_id })
@@ -22,10 +22,5 @@ describe('groupMembers (mesma regra da web, como o Discord)', () => {
     const withBots = [...roles, role('bots', { name: 'Bots', hoist: true, is_system: true, position: 99 })]
     const groups = groupMembers({ members: [member('m', ['bots']), member('x', ['mods'])], roles: withBots, isOnline: () => true })
     expect(groups.map((g) => g.title)).toEqual(['Moderação', 'Bots'])
-  })
-
-  it('cor do nome: a do cargo mais alto que tem cor', () => {
-    expect(memberColorCss(roles, ['vip', 'cor'])).toBe('#ff0000')
-    expect(memberColorCss(roles, ['vip'])).toBeUndefined()
   })
 })

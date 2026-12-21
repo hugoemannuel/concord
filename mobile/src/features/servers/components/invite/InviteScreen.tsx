@@ -11,6 +11,7 @@ import { joinServerByCode } from '../../api/servers'
 import { inviteErrorMessage } from '../../lib/invitePreview'
 import { useInvitePreviewCache } from '../../store/invitePreviewCacheStore'
 import { useServersStore } from '../../store/serversStore'
+import { InviteBannerImage } from './InviteBannerImage'
 import { InviteCounts } from './InviteCounts'
 
 /** Entrar pelo convite: entra, recarrega a lista e abre o servidor; o erro fica na tela. */
@@ -92,6 +93,7 @@ export function InviteScreen({ code, onOpen, onClose }: { code: string; onOpen: 
   const { preview } = entry
   return (
     <View style={styles.screen}>
+      <InviteBannerImage code={code} />
       <Avatar name={preview.name} uri={preview.icon_url} size={96} square />
       <Text style={styles.text}>Você foi convidado(a) para entrar em</Text>
       <Text accessibilityRole="header" style={styles.title}>

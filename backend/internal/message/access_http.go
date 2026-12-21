@@ -16,16 +16,26 @@ import (
 // requireChannelAccess confere se userID tem want no canal; se não tiver, já
 // responde o erro (canal que a pessoa não vê é 404).
 func requireChannelAccess(c *gin.Context, perms PermissionChecker, channelID string, userID string, want int64) bool {
-	err := channelAccess(c.Request.Context(), perms, channelID, userID, permission.ViewChannel|want)
+	err := channelWriteAccess(c.Request.Context(), perms, channelID, userID, permission.ViewChannel|want)
 	switch {
 	case err == nil:
 		return true
 	case errors.Is(err, ErrRoomNotFound):
 		c.JSON(http.StatusNotFound, gin.H{"error": "channel not found", "code": "channel_not_found"})
+	case errors.Is(err, permission.ErrRulesPending):
+		respondRulesPending(c)
+	case errors.Is(err, ErrAgeRestricted):
+		respondAgeRestricted(c)
 	default:
 		c.JSON(http.StatusForbidden, gin.H{"error": permission.ErrMissingPermission.Error(), "code": "missing_permission"})
 	}
 	return false
+}
+
+// respondAgeRestricted: 403 como a falta de permissão, que o app antigo já sabe
+// mostrar; o app novo reconhece o código e abre o aviso de idade.
+func respondAgeRestricted(c *gin.Context) {
+	c.JSON(http.StatusForbidden, gin.H{"error": ErrAgeRestricted.Error(), "code": "age_restricted"})
 }
 
 // requireConversationWrite confere se userID pode escrever na DM; se não

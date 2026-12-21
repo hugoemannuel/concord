@@ -1,5 +1,5 @@
 import { request } from '../../../shared/api/client'
-import { createChannel, deleteChannel, updateChannel } from './channels'
+import { createChannel, deleteChannel, getChannelLayout, listChannels, updateChannel } from './channels'
 
 jest.mock('../../../shared/api/client', () => ({ request: jest.fn().mockResolvedValue({}) }))
 
@@ -8,6 +8,13 @@ const body = (): unknown => JSON.parse(String(jest.mocked(request).mock.calls[0]
 beforeEach(() => jest.clearAllMocks())
 
 describe('api de canais', () => {
+  it('a lista e a organização pedem os fóruns juntas', async () => {
+    await listChannels('s1')
+    expect(request).toHaveBeenLastCalledWith('/servers/s1/channels?include=forum')
+    await getChannelLayout('s1')
+    expect(request).toHaveBeenLastCalledWith('/servers/s1/categories?include=forum')
+  })
+
   it('criar público e sem categoria: só nome e tipo', async () => {
     await createChannel('s1', 'geral')
     expect(jest.mocked(request).mock.calls[0][0]).toBe('/servers/s1/channels')

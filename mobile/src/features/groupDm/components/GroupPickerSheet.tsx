@@ -9,6 +9,8 @@ import { Input } from '../../../shared/ui/Input'
 import { ModalSheet } from '../../../shared/ui/ModalSheet'
 import type { Friend } from '../../friends/api/friends'
 import { useConversationsStore } from '../../chat/store/conversationsStore'
+import { withFriendNicknames } from '../../personalNotes/lib/friendNames'
+import { useFriendNicknameStore } from '../../personalNotes/store/friendNicknameStore'
 import { addGroupMembers, createGroup, type CreatedConversation } from '../api/groups'
 import { filterAvailableFriends, freeSlots, groupSubmitLabel, slotsHint, toggleSelected } from '../lib/groupPicker'
 
@@ -39,9 +41,10 @@ function FriendRow({ friend, checked, onToggle }: { friend: Friend; checked: boo
   )
 }
 
-/** "Selecionar amigos" do desktop: com um amigo abre a DM; com mais, cria o grupo (até 10 pessoas, contando você). */
+/** "Selecionar amigos" do desktop: com um amigo abre a DM; com mais, cria o grupo (até 25 pessoas, contando você). */
 export function GroupPickerSheet({ onClose, onCreated, groupId, existingIds = [] }: GroupPickerSheetProps) {
   const friends = useConversationsStore((s) => s.friends)
+  const nicknames = useFriendNicknameStore((s) => s.nicknames)
   const loadFriends = useConversationsStore((s) => s.loadFriends)
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<string[]>([])
@@ -52,7 +55,7 @@ export function GroupPickerSheet({ onClose, onCreated, groupId, existingIds = []
     void loadFriends()
   }, [loadFriends])
 
-  const available = useMemo(() => filterAvailableFriends(friends, existingIds, query), [friends, existingIds, query])
+  const available = useMemo(() => withFriendNicknames(filterAvailableFriends(friends, existingIds, query, nicknames), nicknames), [friends, existingIds, query, nicknames])
   const slots = freeSlots(existingIds.length, selected.length)
 
   async function submit(): Promise<void> {

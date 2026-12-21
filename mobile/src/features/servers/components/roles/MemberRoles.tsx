@@ -38,7 +38,7 @@ export function MemberRoles({ serverId, userId, name, roles, memberRoleIds, assi
         const removable = canRemoveRole(editable, assignable, role.id)
         return (
           <View key={role.id} style={styles.chip}>
-            <RoleDot color={role.color} size={10} />
+            <RoleDot role={role} size={10} />
             <Text style={styles.chipText}>{role.name}</Text>
             {removable ? (
               <Pressable accessibilityRole="button" accessibilityLabel={`Tirar o cargo ${role.name} de ${name}`} hitSlop={8} onPress={() => toggle(role.id, true)}>
@@ -60,7 +60,7 @@ export function MemberRoles({ serverId, userId, name, roles, memberRoleIds, assi
               const has = !!memberRoleIds?.includes(role.id)
               return (
                 <Pressable key={role.id} accessibilityRole="checkbox" accessibilityLabel={role.name ?? 'Cargo'} accessibilityState={{ checked: has }} onPress={() => toggle(role.id, has)} style={({ pressed }) => [styles.option, pressed && styles.pressed]}>
-                  <RoleDot color={role.color} />
+                  <RoleDot role={role} />
                   <Text style={styles.optionText} numberOfLines={1}>
                     {role.name}
                   </Text>

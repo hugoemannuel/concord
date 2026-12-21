@@ -28,6 +28,8 @@ export interface NotifyModalTarget {
   channelId?: string
   /** Nome mostrado no título. */
   name: string
+  /** Fórum e tópico não levam # no nome; no tópico, os textos falam dele. */
+  kind?: 'forum' | 'topic'
 }
 
 interface NotifySettingsState {
@@ -40,8 +42,12 @@ interface NotifySettingsState {
   /** Grava (o servidor responde com a versão normalizada). */
   saveServer: (serverId: string, settings: NotifySettings) => Promise<void>
   saveChannel: (serverId: string, channelId: string, settings: NotifySettings) => Promise<void>
-  /** Servidor e canal juntos, já com os prazos conferidos agora. */
-  resolve: (serverId: string | null, channelId: string | null) => ResolvedScope
+  /** Servidor e canal (num tópico, também o canal pai) juntos, com os prazos conferidos agora. */
+  resolve: (
+    serverId: string | null,
+    channelId: string | null,
+    parentId?: string | null
+  ) => ResolvedScope
   handleWsEvent: (event: WsEvent) => void
   reset: () => void
 }
@@ -86,12 +92,13 @@ export const useNotifySettingsStore = create<NotifySettingsState>()((set, get) =
     set((s) => ({ channels: withEntry(s.channels, channelId, saved) }))
   },
 
-  resolve: (serverId, channelId) => {
+  resolve: (serverId, channelId, parentId) => {
     const { servers, channels } = get()
     return resolveScope(
       serverId ? servers[serverId] : undefined,
       channelId ? channels[channelId] : undefined,
-      Date.now()
+      Date.now(),
+      parentId ? channels[parentId] : undefined
     )
   },
 

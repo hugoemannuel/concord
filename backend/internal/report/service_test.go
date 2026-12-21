@@ -154,7 +154,11 @@ func (f *fakeMemberProfiles) FindMemberSnapshot(_ context.Context, serverID, use
 type fakePerms struct {
 	channelOK bool
 	adminOK   bool
+	// ageBlocked: quem não confirmou a idade (canal 18+).
+	ageBlocked map[string]bool
 }
+
+func (f *fakePerms) AgeBlocked(_ context.Context, _, userID string) bool { return f.ageBlocked[userID] }
 
 func (f *fakePerms) CanInChannel(_ context.Context, _, _, _ string, _ int64) (bool, error) {
 	return f.channelOK, nil
@@ -239,6 +243,7 @@ func testHarness() (*Service, *fakeStore, *fakeMessages, *fakeChannels, *fakeCon
 			DisplayName: "Bad",
 			AvatarURL:   &avatar,
 			Bio:         "bio ruim",
+			TypingText:  "frase ruim",
 			Links:       []string{"https://phish.example"},
 		},
 	}}
@@ -364,6 +369,9 @@ func TestServiceCreateProfile(t *testing.T) {
 		}
 		if snap.Profile == nil || snap.Profile.ServerProfile == nil || *snap.Profile.ServerProfile.Nickname != "Apelido" {
 			t.Fatalf("esperava server_profile no snapshot: %+v", snap.Profile)
+		}
+		if snap.Profile.TypingText != "frase ruim" {
+			t.Fatalf("a evidência leva a frase do digitando: %+v", snap.Profile)
 		}
 		if len(pub.serverCalls) != 1 {
 			t.Fatalf("esperava notificação do servidor")

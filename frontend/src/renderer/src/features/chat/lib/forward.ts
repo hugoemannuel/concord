@@ -7,6 +7,7 @@ import type { ConversationSummary } from '../api/conversations'
 import type { ForwardTarget, ForwardTargetServer } from '../api/forward'
 import type { ForwardedFrom, Message } from '../api/messages'
 import { isBotUser } from '../../music/lib/bots'
+import type { Nicknames } from '../../personalNotes/lib/friendNames'
 import { conversationTitle } from './conversations'
 import { slowmodeErrorText, slowmodeRetryAfter } from './slowmode'
 
@@ -40,32 +41,47 @@ export interface ForwardDestination {
   kind: 'channel' | 'conversation'
   label: string
   hint: string
+  /** O nome de verdade de quem aparece pelo apelido que dei: a busca acha pelos dois. */
+  realName?: string
   target: ForwardTarget
   avatar?: { userId: string; url?: string | null }
   iconUrl?: string
 }
 
-function conversationDestination(c: ConversationSummary, meId: string | undefined): ForwardDestination {
+function conversationDestination(
+  c: ConversationSummary,
+  meId: string | undefined,
+  nicknames: Nicknames | undefined
+): ForwardDestination {
   const group = c.type === 'group'
   return {
     key: `conversation:${c.id}`,
     kind: 'conversation',
-    label: conversationTitle(c, meId),
+    label: conversationTitle(c, meId, nicknames),
+    realName: conversationTitle(c, meId),
     hint: group ? 'Grupo' : (c.other_user?.username ?? ''),
     target: { conversation_id: c.id },
     avatar: !group && c.other_user ? { userId: c.other_user.id, url: c.other_user.avatar_url } : undefined
   }
 }
 
+/** Mensagem de canal 18+ só vai para outro canal 18+ (o servidor recusa o resto). */
+export function adultDestinations(servers: ForwardTargetServer[]): ForwardDestination[] {
+  const adult = servers.map((s) => ({ ...s, channels: s.channels.filter((c) => c.age_restricted) }))
+  return forwardDestinations(adult, [], undefined)
+}
+
 /** As conversas (menos a DM com bot, que é só leitura) e depois os canais de cada servidor. */
 export function forwardDestinations(
   servers: ForwardTargetServer[],
   conversations: ConversationSummary[],
-  meId: string | undefined
+  meId: string | undefined,
+  /** Os apelidos que dei a amigos. */
+  nicknames?: Nicknames
 ): ForwardDestination[] {
   const out = conversations
     .filter((c) => c.type === 'group' || !isBotUser(c.other_user?.id))
-    .map((c) => conversationDestination(c, meId))
+    .map((c) => conversationDestination(c, meId, nicknames))
   for (const s of servers) {
     for (const ch of s.channels) {
       out.push({
@@ -87,13 +103,14 @@ const fold = (s: string): string => s.normalize('NFD').replace(/\p{M}/gu, '').to
 export function filterDestinations(items: ForwardDestination[], query: string): ForwardDestination[] {
   const q = fold(query.trim())
   if (!q) return items
-  return items.filter((d) => fold(d.label).includes(q) || fold(d.hint).includes(q))
+  return items.filter((d) => [d.label, d.hint, d.realName ?? ''].some((name) => fold(name).includes(q)))
 }
 
 const ERROR_BY_CODE: Record<string, string> = {
   blocked: 'Você não pode enviar mensagens para essa pessoa.',
   bot_conversation: 'Essa conversa é só de leitura.',
-  not_forwardable: 'Essa mensagem não pode ser encaminhada.'
+  not_forwardable: 'Essa mensagem não pode ser encaminhada.',
+  age_restricted_origin: 'Mensagem de canal 18+ só pode ser encaminhada para outro canal 18+.'
 }
 
 const ERROR_BY_STATUS: Record<number, string> = {

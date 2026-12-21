@@ -11,6 +11,7 @@ import { SPOT_PLACEHOLDER } from '../../../profile/lib/cardSpots'
 import { draftFromProfile } from '../../../profile/lib/profileValidation'
 import { useProfileApply } from '../../hooks/useProfileApply'
 import { linksSummary, nameStyleSummary, textSummary, themeName } from '../../lib/profileTiles'
+import { TypingStylePicker } from '../../../typingStyle/components/TypingStylePicker'
 import { ProfileEditModal, type ProfileModalId } from './ProfileEditModal'
 
 interface MediaTilesProps {
@@ -102,6 +103,8 @@ export function ProfilesSection() {
       <Tile title="Nota" value={textSummary(draft.status_text)} empty={SPOT_PLACEHOLDER.note} onPress={open('note')} label="Editar nota" />
       <Tile title="Sobre mim" value={textSummary(draft.bio)} empty={SPOT_PLACEHOLDER.bio} onPress={open('bio')} label="Editar sobre mim" />
       <Tile title="Links" value={linksSummary(draft.links)} empty={SPOT_PLACEHOLDER.links} onPress={open('links')} label="Editar links" />
+
+      <TypingStylePicker />
 
       {modal ? <ProfileEditModal key={modal} id={modal} user={user} busy={profile.saving} onApply={profile.apply} onClose={() => setModal(null)} /> : null}
       {removing ? (

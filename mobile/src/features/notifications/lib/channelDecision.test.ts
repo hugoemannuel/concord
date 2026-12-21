@@ -1,3 +1,5 @@
+import { topicFixture } from '../../topics/lib/topicFixture'
+import { useTopicsStore } from '../../topics/store/topicsStore'
 import type { Message } from '../../chat/api/messages'
 import { useNotifySettingsStore } from '../store/notifySettingsStore'
 import { channelDecision } from './channelDecision'
@@ -22,5 +24,28 @@ describe('channelDecision', () => {
   it('canal em "Nada": nada', () => {
     useNotifySettingsStore.setState({ channels: { c1: settings({ level: 'nothing' }) } })
     expect(channelDecision(msg('oi @eu'), 's1', me)).toEqual({ notify: false, unread: false, mention: false })
+  })
+
+  describe('tópico', () => {
+    const inTopic = (content: string): Message => ({ ...msg(content), channel_id: 't1' })
+    beforeEach(() => {
+      useTopicsStore.getState().reset()
+      useTopicsStore.getState().put(topicFixture({ joined: true }))
+    })
+
+    it('quem participa é avisado de toda mensagem', () => {
+      expect(channelDecision(inTopic('oi'), 's1', me)).toEqual({ notify: true, unread: true, mention: false })
+    })
+
+    it('o canal pai silenciado silencia o tópico', () => {
+      useNotifySettingsStore.setState({ channels: { c1: settings({ muted: true }) } })
+      expect(channelDecision(inTopic('oi'), 's1', me)).toEqual({ notify: false, unread: false, mention: false })
+    })
+
+    it('o nível do tópico vale mais que o do canal pai', () => {
+      useNotifySettingsStore.setState({ channels: { c1: settings({ level: 'nothing' }), t1: settings({ level: 'mentions' }) } })
+      expect(channelDecision(inTopic('oi @eu'), 's1', me).notify).toBe(true)
+      expect(channelDecision(inTopic('oi'), 's1', me).notify).toBe(false)
+    })
   })
 })

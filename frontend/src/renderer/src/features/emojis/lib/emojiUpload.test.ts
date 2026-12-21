@@ -61,8 +61,8 @@ describe('sendEmoji', () => {
     const upload = vi.fn().mockResolvedValueOnce({})
     expect(await sendEmoji(upload, 's1', 'festa', file)).toBeNull()
     expect(upload).toHaveBeenCalledWith('s1', 'festa', file)
-    upload.mockRejectedValueOnce(new Error('Este servidor já tem 50 emojis.'))
-    expect(await sendEmoji(upload, 's1', 'festa', file)).toBe('Este servidor já tem 50 emojis.')
+    upload.mockRejectedValueOnce(new Error('Este servidor já tem 250 emojis.'))
+    expect(await sendEmoji(upload, 's1', 'festa', file)).toBe('Este servidor já tem 250 emojis.')
     upload.mockRejectedValueOnce('falhou')
     expect(await sendEmoji(upload, 's1', 'festa', file)).toBe(ERROR_GENERIC)
   })
@@ -77,6 +77,6 @@ describe('uploadErrorMessage', () => {
     expect(uploadErrorMessage(null)).toBe(ERROR_GENERIC)
   })
   it('erro aprovado do servidor passa como veio', () => {
-    expect(uploadErrorMessage(apiErr(409, 'Este servidor já tem 50 emojis.'))).toBe('Este servidor já tem 50 emojis.')
+    expect(uploadErrorMessage(apiErr(409, 'Este servidor já tem 250 emojis.'))).toBe('Este servidor já tem 250 emojis.')
   })
 })

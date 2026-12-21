@@ -1,7 +1,8 @@
-import { roleColorCss } from '../../servers/lib/permissions'
+import { paintOver, rolePaint, type ColoredRole, type RolePaint } from '../../servers/lib/rolePaint'
 import OwnerCrown from '../../servers/components/OwnerCrown'
 import type { Ink } from '../lib/profileInk'
 import { readableColor } from '../lib/readableColor'
+import StyledName from './StyledName'
 
 /** Cor de cargo sem cor definida. */
 const DEFAULT_ROLE_COLOR = '#99aab5'
@@ -13,7 +14,7 @@ interface Look {
 }
 
 interface Props extends Look {
-  roles: { id: string; name: string; color: number | null }[]
+  roles: (ColoredRole & { id: string; name: string })[]
   /**
    * Quando vem, a pessoa é o dono do servidor: a coroa abre a lista. O dono não
    * é um cargo; sem cargo nenhum, a coroa vem com "Sem cargo".
@@ -22,19 +23,20 @@ interface Props extends Look {
 }
 
 function Chip({
-  name,
-  color,
+  role,
   background,
   ink
-}: Look & { name: string; color: string }): React.JSX.Element {
-  const text = readableColor(color, background, ink)
+}: Look & { role: Props['roles'][number] }): React.JSX.Element {
+  const paint = rolePaint(role)
+  const text = readableColor(paint?.color ?? DEFAULT_ROLE_COLOR, background, ink)
+  const onCard: RolePaint | undefined = paint && { ...paint, vars: paintOver(role, background, ink) }
   return (
     <span
       className="inline-flex items-center gap-1.5 rounded-md bg-fg/5 px-2 py-0.5 text-ds-xs font-semibold"
       style={{ color: text }}
     >
-      <span className="h-2 w-2 rounded-full" style={{ background: text }} />
-      {name}
+      <span className="h-2 w-2 rounded-full" style={{ background: paint?.vars ? paint.swatch : text }} />
+      <StyledName name={role.name} style={null} rolePaint={onCard} />
     </span>
   )
 }
@@ -55,13 +57,7 @@ export default function ProfileRoleChips({
         </span>
       )}
       {roles.map((r) => (
-        <Chip
-          key={r.id}
-          name={r.name}
-          color={roleColorCss(r.color) ?? DEFAULT_ROLE_COLOR}
-          background={background}
-          ink={ink}
-        />
+        <Chip key={r.id} role={r} background={background} ink={ink} />
       ))}
     </div>
   )

@@ -46,6 +46,7 @@ function DmChat(): React.JSX.Element {
           userId={userId}
           other={peer.other}
           name={look.name}
+          nicknamed={look.nicknamed}
           avatarName={peer.name}
           handle={peer.handle}
           status={status}

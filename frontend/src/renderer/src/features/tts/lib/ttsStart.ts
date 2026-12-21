@@ -3,6 +3,7 @@ import { useAuthStore } from '../../auth/store/authStore'
 import { useCallStore } from '../../call/store/callStore'
 import { useVoiceAudioStore } from '../../call/store/voiceAudioStore'
 import type { Message } from '../../chat/api/messages'
+import { friendNicknames } from '../../personalNotes/store/friendNicknameStore'
 import { useServerStore } from '../../servers/store/serverStore'
 import { useTTSSettingsStore } from '../store/ttsSettingsStore'
 import { createWebSpeechSpeaker } from './ttsEngine'
@@ -36,6 +37,7 @@ function liveNames(msg: Message, serverId: string | null): SpokenNames {
   return ttsNames(msg.author_id, serverId, {
     participants: useCallStore.getState().participants,
     nicknames: servers.nicknames,
+    friendNicknames: friendNicknames(),
     currentServerId: servers.currentServer?.id,
     currentMembers: servers.currentMembers
   })

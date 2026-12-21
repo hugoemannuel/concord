@@ -2,15 +2,20 @@
 // Cada gatilho (o "+" ao lado dos chips e o ícone da barra de ações) abre o
 // seletor na própria âncora; sem âncora, ele fica no canto da linha.
 
-/** Seletor aberto e o botão que o abriu (null = a barra de ações, no canto da linha). */
-export type ReactionPickerState<A> = { anchor: A | null } | null
+/**
+ * Seletor aberto e o botão que o abriu (null = a barra de ações, no canto da
+ * linha). `isSuper`: abriu já para mandar super reação.
+ */
+export type ReactionPickerState<A> = { anchor: A | null; isSuper?: boolean } | null
 
-/** Abre pelo gatilho `anchor`, ou fecha se já estiver aberto. */
+/** Abre pelo gatilho `anchor`, ou fecha se já estiver aberto na mesma forma. */
 export function toggleReactionPicker<A>(
   prev: ReactionPickerState<A>,
-  anchor: A | null
+  anchor: A | null,
+  isSuper = false
 ): ReactionPickerState<A> {
-  return prev ? null : { anchor }
+  if (prev && Boolean(prev.isSuper) === isSuper) return null
+  return isSuper ? { anchor, isSuper } : { anchor }
 }
 
 /** Folga entre o botão e o seletor. */

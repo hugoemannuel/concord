@@ -32,4 +32,10 @@ describe('catálogo de permissões', () => {
       'Canais de texto'
     ])
   })
+
+  it('no fórum, enviar mensagens aparece como criar posts, sem nada de voz', () => {
+    const permissions = channelPermissionGroups('forum').flatMap((g) => g.permissions)
+    expect(permissions.find((p) => p.name === 'SEND_MESSAGES')?.label).toBe('Criar posts')
+    expect(permissions.map((p) => p.name)).not.toContain('CONNECT')
+  })
 })

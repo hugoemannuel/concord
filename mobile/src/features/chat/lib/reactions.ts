@@ -1,31 +1,58 @@
 import { ApiError } from '../../../shared/api/client'
 import type { ReactionSummary } from '../api/messages'
 
-// Cópia adaptada de applyReactionAdd/Remove do desktop (features/chat/lib/emotes): somar e tirar são idempotentes,
-// então o app aplica na hora do toque e o evento do servidor que chega depois não muda nada.
+// Cópia adaptada do desktop (features/chat/lib/reactions): somar e tirar são idempotentes, então o app aplica na hora
+// do toque e o evento do servidor que chega depois não muda nada. Cada pessoa tem uma reação por emoji, normal ou super
+// (ADR 0113): a contagem é uma só, e super_user_ids diz quem, dentre user_ids, mandou como super.
 
-export function applyReactionAdd(reactions: ReactionSummary[] | null | undefined, emoji: string, userId: string): ReactionSummary[] {
-  const current = reactions ?? []
-  const idx = current.findIndex((r) => r.emoji === emoji)
-  if (idx === -1) return [...current, { emoji, count: 1, user_ids: [userId] }]
-  const existing = current[idx]
-  if (existing.user_ids.includes(userId)) return current
-  const user_ids = [...existing.user_ids, userId]
-  return current.map((r, i) => (i === idx ? { ...r, user_ids, count: user_ids.length } : r))
-}
+type Reactions = ReactionSummary[] | null | undefined
 
-export function applyReactionRemove(reactions: ReactionSummary[] | null | undefined, emoji: string, userId: string): ReactionSummary[] {
-  const current = reactions ?? []
-  const idx = current.findIndex((r) => r.emoji === emoji)
-  if (idx === -1 || !current[idx].user_ids.includes(userId)) return current
-  const user_ids = current[idx].user_ids.filter((id) => id !== userId)
-  if (user_ids.length === 0) return current.filter((_, i) => i !== idx)
-  return current.map((r, i) => (i === idx ? { ...r, user_ids, count: user_ids.length } : r))
-}
-
-export function hasReacted(reactions: ReactionSummary[] | null | undefined, emoji: string, userId: string | undefined): boolean {
+export function hasReacted(reactions: Reactions, emoji: string, userId: string | undefined): boolean {
   if (!userId) return false
   return Boolean(reactions?.some((r) => r.emoji === emoji && r.user_ids.includes(userId)))
+}
+
+/** A pessoa mandou este emoji como super reação? */
+export function hasSuperReacted(reactions: Reactions, emoji: string, userId: string): boolean {
+  return Boolean(reactions?.some((r) => r.emoji === emoji && r.super_user_ids?.includes(userId)))
+}
+
+/** A reação com estas pessoas; sem nenhuma super, o campo nem aparece. */
+const summary = (emoji: string, userIds: string[], superIds: string[]): ReactionSummary => ({
+  emoji,
+  count: userIds.length,
+  user_ids: userIds,
+  ...(superIds.length > 0 ? { super_user_ids: superIds } : {})
+})
+
+const without = (ids: string[] | undefined, id: string): string[] => (ids ?? []).filter((x) => x !== id)
+
+/** Põe a reação, ou troca a forma (normal/super) da que a pessoa já tem. */
+export function applyReactionAdd(reactions: Reactions, emoji: string, userId: string, isSuper = false): ReactionSummary[] {
+  const current = reactions ?? []
+  const existing = current.find((r) => r.emoji === emoji)
+  const mine = isSuper ? [userId] : []
+  if (!existing) return [...current, summary(emoji, [userId], mine)]
+  const joined = existing.user_ids.includes(userId)
+  if (joined && hasSuperReacted(current, emoji, userId) === isSuper) return current
+  const next = summary(emoji, joined ? existing.user_ids : [...existing.user_ids, userId], [...without(existing.super_user_ids, userId), ...mine])
+  return current.map((r) => (r === existing ? next : r))
+}
+
+export function applyReactionRemove(reactions: Reactions, emoji: string, userId: string): ReactionSummary[] {
+  const current = reactions ?? []
+  const existing = current.find((r) => r.emoji === emoji)
+  if (!existing?.user_ids.includes(userId)) return current
+  const userIds = without(existing.user_ids, userId)
+  if (userIds.length === 0) return current.filter((r) => r !== existing)
+  const next = summary(emoji, userIds, without(existing.super_user_ids, userId))
+  return current.map((r) => (r === existing ? next : r))
+}
+
+/** "3 reações", ou "3 reações, 1 super" (texto do desktop). */
+export function reactionCountText(count: number, supers: number): string {
+  const total = `${count} ${count === 1 ? 'reação' : 'reações'}`
+  return supers > 0 ? `${total}, ${supers} super` : total
 }
 
 /** Quantos emojis diferentes uma mensagem aceita (o mesmo do servidor e do Discord). */

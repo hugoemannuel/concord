@@ -37,11 +37,11 @@ describe('filterAvailableFriends', () => {
 
 describe('freeSlots', () => {
   it('conta você quando o grupo ainda não existe', () => {
-    expect(freeSlots(0, 0)).toBe(9)
-    expect(freeSlots(0, 2)).toBe(7)
+    expect(freeSlots(0, 0)).toBe(24)
+    expect(freeSlots(0, 2)).toBe(22)
   })
   it('num grupo existente desconta quem já está', () => {
-    expect(freeSlots(4, 1)).toBe(5)
+    expect(freeSlots(4, 1)).toBe(20)
   })
 })
 
@@ -130,5 +130,16 @@ describe('submitGroupSelection', () => {
     d.addMembers = vi.fn(async () => Promise.reject('x'))
     await submitGroupSelection(d, { groupId: 'g1', selected: ['a'], meId: 'me' })
     expect(d.error).toHaveBeenCalledWith('Não foi possível criar o grupo.')
+  })
+})
+
+describe('amigos para o grupo com apelido', () => {
+  it('acha pelo apelido que dei e tira quem já está', () => {
+    const friends = [
+      { id: 'a', username: 'ana', display_name: 'Ana' },
+      { id: 'b', username: 'bia', display_name: 'Bia' }
+    ]
+    expect(filterAvailableFriends(friends, [], 'prima', { a: 'Prima' })).toEqual([friends[0]])
+    expect(filterAvailableFriends(friends, ['a'], 'prima', { a: 'Prima' })).toEqual([])
   })
 })

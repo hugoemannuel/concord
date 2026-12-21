@@ -149,6 +149,7 @@ var (
 	ErrInvalidNote        = errors.New("o recado pode ter até 200 caracteres")
 	ErrInvalidTime        = errors.New("o horário precisa ser entre daqui a 5 minutos e daqui a 7 dias")
 	ErrInvalidChannel     = errors.New("escolha um canal de voz do servidor")
+	ErrAgeRestricted      = errors.New("canal 18+ não recebe partida: ele não aceita visitantes")
 	ErrNotDuel            = errors.New("só duelos têm desafio")
 	ErrAlreadyAccepted    = errors.New("outro servidor já aceitou este desafio")
 	ErrSameServer         = errors.New("o servidor não pode desafiar a si mesmo")

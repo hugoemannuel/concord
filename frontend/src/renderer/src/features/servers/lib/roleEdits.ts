@@ -1,5 +1,6 @@
 import type { RoleInput } from '../api/roles'
 import type { Role } from './permissions'
+import { roleColorStyle, type RoleColorStyle } from './rolePaint'
 
 // O que o editor de cargo guarda e manda: só o que a pessoa mexeu. O resto
 // acompanha o cargo (se outro moderador o mudar, quem não editou aquele campo
@@ -9,6 +10,8 @@ import type { Role } from './permissions'
 export interface RoleEdits {
   name?: string
   color?: number | null
+  colorStyle?: RoleColorStyle
+  colorSecondary?: number | null
   hoist?: boolean
   mentionable?: boolean
   permissions?: number
@@ -18,6 +21,8 @@ export interface RoleEdits {
 export interface RoleDraft {
   name: string
   color: number | null
+  colorStyle: RoleColorStyle
+  colorSecondary: number | null
   hoist: boolean
   mentionable: boolean
   permissions: number
@@ -28,6 +33,8 @@ export function roleDraft(role: Role, edits: RoleEdits): RoleDraft {
     name: edits.name ?? role.name,
     // null é "sem cor" (uma edição); só undefined é "não mexeu".
     color: edits.color !== undefined ? edits.color : role.color,
+    colorStyle: edits.colorStyle ?? roleColorStyle(role),
+    colorSecondary: edits.colorSecondary ?? role.color_secondary ?? null,
     hoist: edits.hoist ?? role.hoist,
     mentionable: edits.mentionable ?? Boolean(role.mentionable),
     permissions: edits.permissions ?? role.permissions
@@ -38,16 +45,41 @@ export function roleDraft(role: Role, edits: RoleEdits): RoleDraft {
 export function roleInputFor(role: Role, draft: RoleDraft): RoleInput {
   const input: RoleInput = {}
   if (draft.name !== role.name) input.name = draft.name.trim()
-  if (draft.color !== role.color) Object.assign(input, colorInput(draft.color))
+  if (colorChanged(role, draft)) Object.assign(input, colorInput(draft))
   if (draft.hoist !== role.hoist) input.hoist = draft.hoist
   if (draft.mentionable !== Boolean(role.mentionable)) input.mentionable = draft.mentionable
   if (draft.permissions !== role.permissions) input.permissions = draft.permissions
   return input
 }
 
-/** Tirar a cor é um campo próprio no servidor. */
-function colorInput(color: number | null): RoleInput {
-  return color === null ? { clear_color: true } : { color }
+/** Só conta o que o estilo usa: a holográfica não tem cor para escolher. */
+function colorChanged(role: Role, draft: RoleDraft): boolean {
+  if (draft.colorStyle !== roleColorStyle(role)) return true
+  if (draft.colorStyle === 'holographic') return false
+  if (draft.color !== role.color) return true
+  return draft.colorStyle === 'gradient' && draft.colorSecondary !== (role.color_secondary ?? null)
+}
+
+/**
+ * A cor como o servidor espera: só `color` é a cor lisa (é o que os apps
+ * antigos mandam), o degradê vai inteiro e tirar a cor é um campo próprio.
+ */
+function colorInput({ color, colorStyle, colorSecondary }: RoleDraft): RoleInput {
+  if (colorStyle === 'holographic') return { color_style: colorStyle }
+  if (color === null) return { clear_color: true }
+  if (colorStyle === 'solid' || colorSecondary === null) return { color }
+  return { color_style: colorStyle, color, color_secondary: colorSecondary }
+}
+
+/** Cores de partida do degradê, para quem ainda não tem as duas. */
+const START_COLORS = [0x5865f2, 0xeb459e] as const
+
+/** Escolher um estilo: o degradê já nasce com as duas cores. */
+export function styleEdits(draft: RoleDraft, style: RoleColorStyle): RoleEdits {
+  if (style !== 'gradient') return { colorStyle: style }
+  const color = draft.color ?? START_COLORS[0]
+  const second = START_COLORS.find((c) => c !== color)
+  return { colorStyle: style, color, colorSecondary: draft.colorSecondary ?? second }
 }
 
 /** Há alteração a salvar? */

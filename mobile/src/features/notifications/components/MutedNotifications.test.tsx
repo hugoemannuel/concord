@@ -29,4 +29,14 @@ describe('MutedNotifications', () => {
     const rows = mutedRows({ s1: s({ muted: true, muted_until: new Date(now - 1000).toISOString() }), sx: s({ muted: true }) }, { cx: s({ muted: true }) }, servers, channels, now)
     expect(rows).toEqual([])
   })
+
+  it('fórum e tópico aparecem sem #, e o Editar sabe o que são', () => {
+    const muted = s({ muted: true })
+    const byServer = { s1: [{ id: 'f1', name: 'ideias', type: 'forum' }] }
+    const rows = mutedRows({}, { f1: muted, t1: muted }, servers, byServer, Date.now(), { t1: { name: 'Raid', server_id: 's1' } })
+    expect(rows.map((r) => [r.title, r.detail, r.target.kind])).toEqual([
+      ['ideias', 'Sala', 'forum'],
+      ['Raid', 'Sala', 'topic']
+    ])
+  })
 })

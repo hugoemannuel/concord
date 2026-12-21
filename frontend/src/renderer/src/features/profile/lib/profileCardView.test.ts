@@ -281,3 +281,33 @@ describe('perfil do servidor no cartão', () => {
     expect(view.shownName).toBe('Bia')
   })
 })
+
+describe('apelido que dei ao amigo', () => {
+  it('é o nome do cartão, com o de verdade guardado', () => {
+    const view = profileCardView(input({ profile: profile(), friendNickname: 'Prima' }))
+    expect(view.shownName).toBe('Prima')
+    expect(view.card.friend_nickname).toBe('Prima')
+    expect(view.card.display_name).toBe('Ana')
+  })
+
+  it('dá para anotar sobre os outros, não sobre mim nem sobre bot', () => {
+    expect(profileCardView(input({ profile: profile() })).annotatable).toBe(true)
+    expect(profileCardView(input({ profile: profile({ is_bot: true }) })).annotatable).toBe(false)
+    expect(profileCardView(input({ target: { ...target, userId: 'me' } })).annotatable).toBe(false)
+  })
+
+  it('nos menus, só vale fora de servidor', () => {
+    const named = { profile: profile(), friendNickname: 'Prima' }
+    expect(profileCardView(input({ ...named, pathname: '/dm/u1' })).actionName).toBe('Prima')
+    const inServer = { ...named, server, member: member({ nickname: 'Aninha' }), pathname: '/servers/s1/channels/c' }
+    expect(profileCardView(input(inServer)).actionName).toBe('Aninha')
+    expect(profileCardView(input(inServer)).shownName).toBe('Prima')
+    expect(profileCardView(input({ ...inServer, member: member() })).actionName).toBe('Ana')
+  })
+
+  it('antes de o perfil chegar, o nome de verdade vem da lista de amigos (o alvo já é o apelido)', () => {
+    const nicknamed = { ...target, name: 'Prima' }
+    const view = profileCardView(input({ target: nicknamed, friendNickname: 'Prima', friendName: 'Ana' }))
+    expect(view.card.display_name).toBe('Ana')
+  })
+})
