@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { onWsEvent } from '../../../shared/api/ws'
 import { useAuthStore } from '../../auth/store/authStore'
-import { isChosenStatus, type ChosenStatus } from '../../friends/lib/presenceStatus'
+import type { ChosenStatus } from '../../friends/lib/presenceStatus'
+import { myStatusIn } from '../lib/liveStatus'
 
 /**
  * O meu status valendo agora. O guardado no aparelho não muda quando eu troco em
@@ -16,9 +17,8 @@ export function useLiveStatus(): ChosenStatus | undefined {
   useEffect(() => {
     if (!userId) return
     return onWsEvent((event) => {
-      const payload = event.payload as { user_id?: string; status?: unknown } | null
-      if (event.type !== 'presence:update' || payload?.user_id !== userId) return
-      if (isChosenStatus(payload.status)) setLive({ saved, status: payload.status })
+      const status = myStatusIn(event, userId)
+      if (status) setLive({ saved, status })
     })
   }, [userId, saved])
 

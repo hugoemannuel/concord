@@ -3,9 +3,17 @@ import { renderToStaticMarkup } from 'react-dom/server'
 
 vi.mock('../../../shared/ui/Avatar', () => ({ default: () => <span>avatar</span> }))
 
+vi.mock('../api/agenda', () => ({ seeReminders: vi.fn().mockResolvedValue(undefined) }))
+
+import { seeReminders } from '../api/agenda'
 import type { Message } from '../../chat/api/messages'
 import type { MessageReminder, ScheduledMessage } from '../api/agenda'
-import { reminderDestination } from '../pages/ReminderRedirect'
+import { MemoryRouter } from 'react-router-dom'
+import { useSearchStore } from '../../chat/store/searchStore'
+import { openReminder, reminderDestination } from '../pages/ReminderRedirect'
+import { ClockIcon } from '../../../shared/ui/icons'
+import { PanelBody } from './PanelStates'
+import ScheduleButton from './ScheduleButton'
 import ReminderItem from './ReminderItem'
 import ScheduledItem from './ScheduledItem'
 import WhenPicker from './WhenPicker'
@@ -113,5 +121,55 @@ describe('WhenPicker', () => {
     expect(html).toContain('amanhã às 09:00')
     expect(html).toMatch(/type="datetime-local"[^>]*min="\d{4}-/)
     expect(html).toContain('Agendar')
+  })
+})
+
+describe('openReminder', () => {
+  it('abre a sala, pede o pulo e dá por visto; apagada, vai para a lista', () => {
+    const navigate = vi.fn()
+    openReminder(reminder(), navigate)
+    expect(navigate).toHaveBeenCalledWith('/servers/sv/channels/c1', { replace: true })
+    expect(useSearchStore.getState().pendingJump).toEqual({ room: 'channel:c1', messageId: 'm1' })
+    expect(seeReminders).toHaveBeenCalledWith(['r1'])
+    openReminder(reminder({ state: 'deleted', message: undefined }), navigate)
+    expect(navigate).toHaveBeenLastCalledWith('/favoritas/lembretes', { replace: true })
+  })
+})
+
+describe('PanelBody', () => {
+  const panel = (over: { loaded?: boolean; failed?: boolean; count?: number }): string =>
+    renderToStaticMarkup(
+      <PanelBody loaded failed={false} count={0} icon={ClockIcon} emptyTitle="Vazia" emptyText="Dica" {...over}>
+        <p>lista</p>
+      </PanelBody>
+    )
+
+  it('lista, vazio, carregando e erro', () => {
+    expect(panel({ count: 1, failed: true })).toContain('lista')
+    expect(panel({})).toContain('Vazia')
+    expect(panel({ loaded: false })).not.toContain('Vazia')
+    expect(panel({ loaded: false, failed: true })).toContain('Tentar de novo')
+  })
+})
+
+describe('ScheduleButton', () => {
+  const button = (text: string, hasFiles = false): string =>
+    renderToStaticMarkup(
+      <MemoryRouter>
+        <ScheduleButton
+          text={text}
+          hasFiles={hasFiles}
+          getDraft={() => ({ room: 'channel:c1', text, hasFiles, replyToId: null, mentionRoleIds: [] })}
+          onScheduled={noop}
+        />
+      </MemoryRouter>
+    )
+
+  it('só aparece com algo no campo; com arquivo, desligado e com o motivo', () => {
+    expect(button('  ')).toBe('')
+    expect(button('oi')).toContain('aria-disabled="false"')
+    const blocked = button('oi', true)
+    expect(blocked).toContain('aria-disabled="true"')
+    expect(blocked).toContain('some em 24 horas')
   })
 })

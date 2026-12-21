@@ -4,22 +4,24 @@ import type { IconProps } from '../../../shared/ui/icons'
 import { PinnedListSkeleton } from '../../../shared/ui/skeleton/layouts'
 import { useAgendaStore } from '../store/agendaStore'
 
-/** Carregando, erro, vazio ou a lista: o mesmo nos lembretes e nas agendadas. */
-export default function PanelStates({
-  count,
-  icon: Icon,
-  emptyTitle,
-  emptyText,
-  children
-}: {
+interface PanelStatesProps {
   count: number
   icon: ComponentType<IconProps>
   emptyTitle: string
   emptyText: string
   children: ReactNode
-}): React.JSX.Element {
-  const loaded = useAgendaStore((s) => s.loaded)
-  const failed = useAgendaStore((s) => s.failed)
+}
+
+/** Carregando, erro, vazio ou a lista: o mesmo nos lembretes e nas agendadas. */
+export function PanelBody({
+  loaded,
+  failed,
+  count,
+  icon: Icon,
+  emptyTitle,
+  emptyText,
+  children
+}: PanelStatesProps & { loaded: boolean; failed: boolean }): React.JSX.Element {
   if (count > 0) return <>{children}</>
   if (failed) {
     return (
@@ -41,4 +43,11 @@ export default function PanelStates({
       <p className="mt-1 max-w-sm text-ds-xs text-muted">{emptyText}</p>
     </div>
   )
+}
+
+/** PanelBody com o estado da agenda. */
+export default function PanelStates(props: PanelStatesProps): React.JSX.Element {
+  const loaded = useAgendaStore((s) => s.loaded)
+  const failed = useAgendaStore((s) => s.failed)
+  return <PanelBody loaded={loaded} failed={failed} {...props} />
 }

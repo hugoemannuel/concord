@@ -16,22 +16,29 @@ export function reminderDestination(
   return dest && { ...dest, messageId: message.id }
 }
 
-/** /lembrete/:id — abre a mensagem do lembrete; sem ela, a lista (que diz o que houve). */
+/** Abre a mensagem do lembrete e dá o aviso por visto; sem ela, a lista (que diz o que houve). */
+export function openReminder(
+  reminder: MessageReminder | undefined,
+  navigate: (path: string, options: { replace: true }) => unknown
+): void {
+  const dest = reminderDestination(reminder)
+  if (!reminder || !dest) {
+    void navigate(REMINDERS_PATH, { replace: true })
+    return
+  }
+  seeReminders([reminder.id]).catch(() => undefined)
+  void navigate(dest.path, { replace: true })
+  useSearchStore.getState().requestJump(dest.room, dest.messageId)
+}
+
+/** /lembrete/:id, o endereço dos avisos de lembrete. */
 export default function ReminderRedirect(): null {
   const { id } = useParams()
   const navigate = useNavigate()
   const ready = useAgendaStore((s) => s.loaded || s.failed)
 
   useEffect(() => {
-    if (!ready) return
-    const dest = reminderDestination(useAgendaStore.getState().reminders.find((r) => r.id === id))
-    if (!dest) {
-      void navigate(REMINDERS_PATH, { replace: true })
-      return
-    }
-    seeReminders([id ?? '']).catch(() => undefined)
-    void navigate(dest.path, { replace: true })
-    useSearchStore.getState().requestJump(dest.room, dest.messageId)
+    if (ready) openReminder(useAgendaStore.getState().reminders.find((r) => r.id === id), navigate)
   }, [ready, id, navigate])
 
   return null

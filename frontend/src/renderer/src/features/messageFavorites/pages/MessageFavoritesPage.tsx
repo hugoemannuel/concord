@@ -15,29 +15,36 @@ const TABS = [
 const PANEL_ID = 'favoritas-painel'
 const tabId = (id: string): string => `favoritas-aba-${id}`
 
+/** A aba do endereço; desconhecida ou nenhuma, as favoritas. */
+const tabOf = (id: string | undefined): (typeof TABS)[number] => TABS.find((t) => t.id === id) ?? TABS[0]
+
+/** Quantas favoritas (nada enquanto a lista não chega ou está vazia). */
+function FavoritesCount(): React.JSX.Element | null {
+  const count = useMessageFavoritesStore((s) => s.items?.length)
+  if (!count) return null
+  return (
+    <span className="rounded bg-fg/10 px-1.5 py-0.5 text-ds-xs font-medium text-secondary">{count}</span>
+  )
+}
+
 /** O que a pessoa guardou para depois: favoritas, lembretes e mensagens agendadas. */
 export default function MessageFavoritesPage(): React.JSX.Element {
   const navigate = useNavigate()
   const { aba } = useParams()
-  const tab = TABS.find((t) => t.id === aba) ?? TABS[0]
+  const tab = tabOf(aba)
   const { Panel } = tab
-  const favorites = useMessageFavoritesStore((s) => s.items?.length ?? 0)
   return (
     <div className="flex h-full w-full flex-col overflow-hidden bg-primary text-strong backdrop-blur-2xl">
       <header className="flex h-14 shrink-0 items-center gap-3 px-4">
         <StarIcon size={20} className="text-warning" />
         <h1 className="text-ds-md font-semibold">Favoritas</h1>
-        {tab.id === 'favoritas' && favorites > 0 && (
-          <span className="rounded bg-fg/10 px-1.5 py-0.5 text-ds-xs font-medium text-secondary">
-            {favorites}
-          </span>
-        )}
+        {tab.id === 'favoritas' && <FavoritesCount />}
       </header>
       <TabBar
         label="Favoritas, lembretes e agendadas"
         tabs={TABS}
         active={tab.id}
-        onSelect={(id) => void navigate(TABS.find((t) => t.id === id)?.path ?? TABS[0].path, { replace: true })}
+        onSelect={(id) => void navigate(tabOf(id).path, { replace: true })}
         panelId={PANEL_ID}
         tabId={tabId}
       />
