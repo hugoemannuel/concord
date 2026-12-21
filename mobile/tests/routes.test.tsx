@@ -63,6 +63,7 @@ jest.mock('../src/features/profile/api/users', () => ({
   getProfile: jest.fn().mockResolvedValue({ id: 'u9', username: 'zed', display_name: 'Zed' })
 }))
 jest.mock('../src/features/call/api/calls', () => ({
+  listGroupCalls: jest.fn().mockResolvedValue([]),
   listServerCalls: jest.fn().mockResolvedValue([]),
   getCallState: jest.fn(),
   startCall: jest.fn().mockResolvedValue({ id: 'cl1', status: 'ringing' })

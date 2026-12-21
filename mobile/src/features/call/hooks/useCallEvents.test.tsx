@@ -14,7 +14,9 @@ jest.mock('../../../shared/api/ws', () => ({
     return mockOffWs
   }
 }))
+const mockSubscribe = jest.fn()
 jest.mock('../../../shared/api/realtime', () => ({
+  realtime: { subscribe: (room: string) => mockSubscribe(room) },
   onRealtimeReconnect: (l: () => void) => {
     mockReconnect = l
     return jest.fn()
@@ -22,7 +24,7 @@ jest.mock('../../../shared/api/realtime', () => ({
 }))
 const mockGetState = jest.fn()
 const mockAccept = jest.fn()
-jest.mock('../api/calls', () => ({ getCallState: (id: string) => mockGetState(id), acceptCall: (id: string) => mockAccept(id) }))
+jest.mock('../api/calls', () => ({ getCallState: (id: string) => mockGetState(id), rejoinCall: (id: string) => mockAccept(id) }))
 
 import { useCallEvents } from './useCallEvents'
 
@@ -79,13 +81,17 @@ describe('useCallEvents', () => {
     await renderHook(() => useCallEvents())
     await act(async () => mockReconnect?.())
     expect(mockAccept).toHaveBeenCalledWith('c1')
+    expect(mockSubscribe).toHaveBeenCalledWith('call:c1')
     expect(mockGetState).toHaveBeenCalledTimes(1)
     mockAccept.mockRejectedValueOnce(new Error('rede'))
     await act(async () => mockReconnect?.())
     expect(useCallSessionStore.getState().phase).toBe('active')
-    mockAccept.mockRejectedValueOnce(new ApiError(403, 'x'))
-    await act(async () => mockReconnect?.())
-    expect(useCallSessionStore.getState().phase).toBe('idle')
+    for (const status of [403, 404, 409]) {
+      inGroup()
+      mockAccept.mockRejectedValueOnce(new ApiError(status, 'x'))
+      await act(async () => mockReconnect?.())
+      expect(useCallSessionStore.getState().phase).toBe('idle')
+    }
   })
 
   it('desinscreve ao desmontar', async () => {

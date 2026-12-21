@@ -1,8 +1,8 @@
 import { useEffect } from 'react'
-import { onRealtimeReconnect } from '../../../shared/api/realtime'
+import { onRealtimeReconnect, realtime } from '../../../shared/api/realtime'
 import { onWsEvent } from '../../../shared/api/ws'
 import { useAuthStore } from '../../auth/store/authStore'
-import { acceptCall, getCallState } from '../api/calls'
+import { getCallState, rejoinCall } from '../api/calls'
 import { handleCallEvent } from '../lib/callEvents'
 import { resyncCall } from '../lib/callResync'
 import { rejoinGroupCall } from '../lib/groupRejoin'
@@ -12,9 +12,11 @@ const meId = (): string | null => useAuthStore.getState().user?.id ?? null
 
 const ended = (): void => handleCallEvent({ type: 'call:ended', payload: { call_id: useCallSessionStore.getState().callId } }, meId())
 
+const subscribe = (callId: string): void => realtime.subscribe(`call:${callId}`)
+
 async function resync(): Promise<void> {
   const { kind, callId } = useCallSessionStore.getState()
-  if (kind === 'group' && callId && !(await rejoinGroupCall(callId, { acceptCall, onEnded: ended }))) return
+  if (kind === 'group' && callId && !(await rejoinGroupCall(callId, { rejoinCall, subscribe, onEnded: ended }))) return
   await resyncCall({ getState: getCallState, meId: meId(), onEnded: ended })
 }
 

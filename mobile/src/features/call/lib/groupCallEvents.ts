@@ -32,10 +32,13 @@ export function createGroupCallTracker(deps: GroupCallEventDeps): GroupCallTrack
   let events = 0
   return {
     handle: (event) => {
+      // O convite também conta: a lista pedida antes dele ainda não me tem como chamado.
+      if (event.type === 'call:group' || event.type === 'call:invite') events++
       if (event.type !== 'call:group') return
-      events++
-      deps.apply(event.payload as GroupCallPayload)
-      dropStaleRing(deps)
+      const payload = event.payload as GroupCallPayload
+      deps.apply(payload)
+      // Só a chamada que toca para o próprio toque: o convite chega antes do primeiro estado dela.
+      if (payload.call_id === deps.ringingGroupCallId()) dropStaleRing(deps)
     },
     reload: async () => {
       for (let read = 0; read < MAX_READS; read++) {

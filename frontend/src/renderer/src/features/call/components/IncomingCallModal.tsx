@@ -28,6 +28,17 @@ function useRingtone(ringing: boolean): void {
   }, [ringing])
 }
 
+/** O servidor para o toque em 45 s; se o aviso dele se perder, o app não toca para sempre. */
+const RING_LIMIT_MS = 60_000
+
+function useRingLimit(callId: string | null): void {
+  useEffect(() => {
+    if (!callId) return
+    const timer = setTimeout(() => useIncomingCallStore.getState().clear(), RING_LIMIT_MS)
+    return () => clearTimeout(timer)
+  }, [callId])
+}
+
 /** Esc recusa, como fechar qualquer modal. */
 function useEscapeToDecline(active: boolean, decline: () => void): void {
   useEffect(() => {
@@ -92,6 +103,7 @@ function IncomingCallModal(): React.JSX.Element | null {
   const nicknames = useFriendNicknames()
 
   useRingtone(call !== null)
+  useRingLimit(call?.callId ?? null)
   useEscapeToDecline(call !== null, declineCall)
 
   if (!call) return null

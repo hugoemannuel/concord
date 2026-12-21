@@ -818,7 +818,9 @@ export const useCallStore = create<CallState>()((set, get) => {
       // Idempotente: se ainda estou na chamada, nada muda no backend.
       const call = await startCallApi({ type: 'channel', channel_id: channelId })
       if (get().callId !== callId) return
-      if (call.id !== callId) {
+      // Tirado pela queda, a assinatura feita ao reconectar foi recusada: assina de novo.
+      if (call.id === callId) useChatStore.getState().subscribeRoom(`call:${callId}`)
+      else {
         // A chamada antiga acabou enquanto eu estava fora: segue na nova.
         useChatStore.getState().unsubscribeRoom(`call:${callId}`)
         useBoostStore.getState().clearCall(callId)
@@ -1177,6 +1179,7 @@ export const useCallStore = create<CallState>()((set, get) => {
     enterCall,
     connectMedia,
     loadCallState,
+    subscribe: (callId) => useChatStore.getState().subscribeRoom(`call:${callId}`),
     sendMyState: (callId) => {
       sendVoiceState()
       sendScreenState(callId)

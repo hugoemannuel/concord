@@ -104,6 +104,14 @@ export function acceptCall(callId: string): Promise<void> {
   return request<void>(`/calls/${callId}/accept`, { method: 'POST' })
 }
 
+/**
+ * O app voltou de uma queda e se registra de novo na chamada do grupo. Ao contrário do
+ * acceptCall, não me tira de outra chamada (409: estou em outra, em outro aparelho).
+ */
+export function rejoinCall(callId: string): Promise<void> {
+  return request<void>(`/calls/${callId}/accept?rejoin=1`, { method: 'POST' })
+}
+
 /** Token do LiveKit para entrar na sala de mídia da chamada (só participantes). */
 export function getCallToken(callId: string): Promise<{ token: string }> {
   return request<{ token: string }>(`/calls/${callId}/token`, { method: 'POST' })

@@ -120,6 +120,7 @@ const api = vi.hoisted(() => ({
   getCallState: vi.fn(async () => ({ call: null, participants: [] })),
   getCallToken: vi.fn(async () => ({ token: 'tok' })),
   acceptCall: vi.fn(async () => undefined),
+  rejoinCall: vi.fn(async () => undefined),
   putScreenPreview: vi.fn(async () => {})
 }))
 vi.mock('../api/calls', () => api)
@@ -2718,27 +2719,29 @@ describe('callStore — chamada em grupo', () => {
     api.acceptCall.mockRejectedValueOnce(refused(404))
     await joinGroup()
     expect(useCallStore.getState()).toMatchObject({ type: 'channel', status: 'active' })
-    expect(showToast.error).toHaveBeenCalled()
+    expect(showToast.error).toHaveBeenCalledWith('Essa chamada já acabou.')
   })
 
   it('o servidor me tirou pela queda do WS: volta a se registrar', async () => {
     await joinGroup()
-    api.acceptCall.mockClear()
+    chat.subscribeRoom.mockClear()
     ws('call:left', { call_id: 'call-g', user: { ...bia, id: 'eu' } })
     await flush()
-    expect(api.acceptCall).toHaveBeenCalledWith('call-g')
+    expect(api.rejoinCall).toHaveBeenCalledWith('call-g')
+    // A assinatura feita na reconexão foi recusada: assina de novo.
+    expect(chat.subscribeRoom).toHaveBeenCalledWith('call:call-g')
     expect(useCallStore.getState().status).toBe('active')
   })
 
-  it('ao reconectar: fora do grupo ou chamada acabada fecha; servidor fora do ar, não', async () => {
+  it('ao reconectar: fora do grupo, chamada acabada ou eu em outra (outro aparelho) fecha; servidor fora do ar, não', async () => {
     await joinGroup()
-    api.acceptCall.mockRejectedValueOnce(new Error('rede'))
+    api.rejoinCall.mockRejectedValueOnce(new Error('rede'))
     useCallStore.getState().handleWsReconnect()
     await flush()
     expect(useCallStore.getState().status).toBe('active')
-    for (const status of [403, 404]) {
+    for (const status of [403, 404, 409]) {
       if (useCallStore.getState().status === 'idle') await joinGroup()
-      api.acceptCall.mockRejectedValueOnce(refused(status))
+      api.rejoinCall.mockRejectedValueOnce(refused(status))
       useCallStore.getState().handleWsReconnect()
       await flush()
       expect(useCallStore.getState().status).toBe('idle')

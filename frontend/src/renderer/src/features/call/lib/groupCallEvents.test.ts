@@ -57,8 +57,7 @@ describe('chamadas em grupo pelo WebSocket', () => {
     expect(ringing).toBeNull()
   })
 
-  it('a chamada de outro grupo não mexe no toque', () => {
-    event()
+  it('a chamada de outro grupo não mexe no toque, nem antes do primeiro estado da que toca', () => {
     event({ conversation_id: 'g2', call_id: 'c2', ringing: [] })
     expect(ringing).toBe('c1')
   })
@@ -88,6 +87,19 @@ describe('chamadas em grupo pelo WebSocket', () => {
     await tracker.reload()
     expect(reads).toBe(2)
     expect(calls.g1.callId).toBe('c1')
+    expect(ringing).toBe('c1')
+  })
+
+  it('convite no meio da leitura: a resposta velha não apaga o toque', async () => {
+    ringing = null
+    let reads = 0
+    deps.list = vi.fn(async () => {
+      if (reads++ > 0) return [payload()]
+      tracker.handle({ type: 'call:invite', payload: { call_id: 'c1' } })
+      ringing = 'c1'
+      return []
+    })
+    await tracker.reload()
     expect(ringing).toBe('c1')
   })
 

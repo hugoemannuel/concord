@@ -1,4 +1,5 @@
 import { playOwnJoinSound } from '../lib/profileSoundOwn'
+import { groupCallError } from '../lib/groupCallError'
 import { rejoinGroupCall } from '../lib/groupRejoin'
 import { acceptCall } from '../api/calls'
 import type { CallState } from './callStore'
@@ -13,6 +14,8 @@ export interface GroupSessionDeps {
   enterCall: (call: Partial<CallState> & { callId: string }) => void
   connectMedia: (callId: string) => Promise<void>
   loadCallState: (callId: string, replace: boolean) => Promise<unknown>
+  /** Assina os eventos da chamada (assinar de novo não duplica). */
+  subscribe: (callId: string) => void
   /** Reenvia ao servidor o meu mudo e a minha transmissão. */
   sendMyState: (callId: string) => void
   /** Desliga a chamada aqui, sem avisar o servidor. */
@@ -59,7 +62,7 @@ export function createGroupSession(deps: GroupSessionDeps): GroupSession {
     enter,
     join: (conversationId, callId) => {
       const open = async (): Promise<string> => {
-        await acceptCall(callId)
+        await acceptCall(callId).catch((err) => Promise.reject(groupCallError(err)))
         return callId
       }
       return enter(conversationId, open, 'Não foi possível entrar na chamada.')
@@ -70,8 +73,9 @@ export function createGroupSession(deps: GroupSessionDeps): GroupSession {
       if (status !== 'active' || type !== 'group' || !callId) return
       const back = await rejoinGroupCall(callId)
       if (!inCall(callId) || back === 'unknown') return
-      // Acabou, ou não sou mais do grupo.
-      if (back !== 'ok') return deps.close()
+      if (back === 'gone') return deps.close()
+      // Só agora sou participante de novo: a assinatura da reconexão foi recusada.
+      deps.subscribe(callId)
       await deps.loadCallState(callId, true)
       if (inCall(callId)) deps.sendMyState(callId)
     }
