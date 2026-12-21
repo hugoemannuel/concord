@@ -3,6 +3,7 @@ import { ApiError } from '../../../shared/api/client'
 import { useToastStore } from '../../../shared/store/toastStore'
 import type { Message } from '../../chat/api/messages'
 import * as api from '../api/agenda'
+import { unseenFailures, unseenReminders } from '../lib/agendaAlerts'
 import { dateField } from '../lib/quickTimes'
 import { useAgendaStore } from '../store/agendaStore'
 import { AgendaScreen, type AgendaTab } from './AgendaScreen'
@@ -27,6 +28,9 @@ const scheduled = (over: Partial<api.ScheduledMessage> = {}): api.ScheduledMessa
 const onOpen = jest.fn()
 const show = (tab: AgendaTab, lists: { reminders?: api.MessageReminder[]; scheduled?: api.ScheduledMessage[] } = {}) => {
   useAgendaStore.setState({ reminders: [], scheduled: [], loaded: true, failed: false, ...lists })
+  // Ver os avisos recarrega a lista: o servidor devolve a mesma, já vista.
+  if (unseenReminders(lists.reminders ?? []).length) server.listReminders.mockResolvedValueOnce((lists.reminders ?? []).map((r) => ({ ...r, seen_at: 'x' })))
+  if (unseenFailures(lists.scheduled ?? []).length) server.listScheduled.mockResolvedValueOnce((lists.scheduled ?? []).map((m) => ({ ...m, seen_at: 'x' })))
   return render(<AgendaScreen initialTab={tab} onBack={jest.fn()} onOpenReminder={onOpen} />)
 }
 const press = (name: string) => fireEvent.press(screen.getByLabelText(name))
