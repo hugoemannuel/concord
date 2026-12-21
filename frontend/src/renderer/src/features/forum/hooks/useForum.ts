@@ -45,7 +45,7 @@ export interface ForumControls {
  */
 export function useForum(channelId: string): ForumControls {
   useForumRoom(channelId)
-  const phase = useConnectionStore((s) => s.ws.phase)
+  const connected = useConnectionStore((s) => s.ws.phase === 'open')
   const settings = useForumSettingsStore((s) => s.byForum[channelId])
   const [settingsFailed, setSettingsFailed] = useState(false)
   const [chosenSort, setSort] = useState<PostSort | null>(null)
@@ -64,12 +64,12 @@ export function useForum(channelId: string): ForumControls {
       .catch(() => setSettingsFailed(true))
   }, [channelId])
   useEffect(() => {
-    if (phase === 'open') void loadSettings()
-  }, [phase, loadSettings])
+    void loadSettings()
+  }, [connected, loadSettings])
 
   useEffect(() => {
-    if (ready && phase === 'open') void useForumPostsStore.getState().open(channelId, filter)
-  }, [channelId, filter, ready, phase])
+    if (ready) void useForumPostsStore.getState().open(channelId, filter)
+  }, [channelId, filter, ready, connected])
   useEffect(() => () => useForumPostsStore.getState().close(), [channelId])
 
   return { settings, filter, search, setSearch, setSort, setTag }

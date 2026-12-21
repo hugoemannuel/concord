@@ -24,11 +24,12 @@ import { useServerRightColumn } from '../hooks/useServerRightColumn'
 import ServerInviteModal from '../components/ServerInviteModal'
 import ServerChannelContent from '../components/ServerChannelContent'
 import { ServerSearch } from '../components/ChannelHeaderParts'
+import ChannelArea from '../components/ChannelArea'
 import ChannelBar from '../components/ChannelBar'
 import ServerMembersDrawer from '../components/ServerMembersDrawer'
 import CollapsibleSearch from '../../chat/components/CollapsibleSearch'
 import TopicDialogs from '../../topics/components/TopicDialogs'
-import { TopicBar, TopicBody } from '../../topics/components/TopicView'
+import { TopicBar } from '../../topics/components/TopicView'
 import { useOpenTopic, useTopicPlace } from '../../topics/hooks/useTopicView'
 import { useTopicRedirect } from '../../topics/hooks/useTopicRedirect'
 import { canCreateTopicIn } from '../../topics/lib/topicRules'
@@ -126,18 +127,22 @@ export function ServerView(): React.JSX.Element {
             <ServerSearch server={currentServer} />
           </CollapsibleSearch>
         }
-        content={fullTopic ? (
-          <TopicBody open={openTopic} />
-        ) : (
-          <ServerChannelContent
-            server={currentServer}
-            channelId={channelId}
-            channel={activeChannel}
-            permissions={chatPermissions}
-            canCreateTopic={canCreateTopicIn(activeChannel, channelPerms)}
-            resolving={resolving}
-          />
-        )}
+        content={
+          <ChannelArea
+            topic={openTopic}
+            fullTopic={fullTopic}
+            keepChannel={activeChannel?.type === 'forum'}
+          >
+            <ServerChannelContent
+              server={currentServer}
+              channelId={channelId}
+              channel={activeChannel}
+              permissions={chatPermissions}
+              canCreateTopic={canCreateTopicIn(activeChannel, channelPerms)}
+              resolving={resolving}
+            />
+          </ChannelArea>
+        }
         rightPanel={
           <ServerRightPanel
             right={right}

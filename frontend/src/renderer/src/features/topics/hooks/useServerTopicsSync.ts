@@ -9,10 +9,10 @@ import { useTopicStore } from '../store/topicStore'
  * e quando as permissões mudam (um canal que apareceu traz os tópicos dele).
  */
 export function useServerTopicsSync(serverId: string | undefined): void {
-  const phase = useConnectionStore((s) => s.ws.phase)
+  const connected = useConnectionStore((s) => s.ws.phase === 'open')
   useEffect(() => {
-    if (serverId && phase === 'open') void useTopicStore.getState().loadServer(serverId)
-  }, [serverId, phase])
+    if (serverId) void useTopicStore.getState().loadServer(serverId)
+  }, [serverId, connected])
   useEffect(
     () =>
       onWsEvent((event) => {

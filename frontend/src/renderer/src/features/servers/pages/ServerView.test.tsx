@@ -215,6 +215,17 @@ describe('ServerView', () => {
       expect(html).toContain('data-membros=""')
     })
 
+    it('post em tela cheia: a lista do fórum fica montada por trás, escondida', () => {
+      screen(false)
+      useServerStore.setState({
+        channels: [{ id: 'f1', server_id: 's1', name: 'duvidas', type: 'forum' }] as never
+      })
+      useTopicStore.getState().receive(topicFixture({ id: 'post', parent_id: 'f1', joined: true }))
+      const html = render('/servers/s1/channels/f1/topicos/post')
+      expect(html).toContain('<div class="hidden"><main data-conteudo="f1"')
+      expect(html).toContain('data-topico="post"')
+    })
+
     it('com a busca aberta o tópico vai para o lugar do canal e os resultados ficam ao lado', () => {
       screen(true)
       useSearchStore.setState({ scope: { kind: 'server', id: 's1' } })
