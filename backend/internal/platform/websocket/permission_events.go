@@ -47,7 +47,11 @@ func (h *Hub) PublishPermissionsChanged(serverID string) {
 	h.BroadcastToRoom("server:"+serverID, wsevent.Marshal("server:permissions:invalidate", map[string]string{
 		"server_id": serverID,
 	}))
+	h.runPermissionsHook(serverID)
+}
 
+// runPermissionsHook reajusta as chamadas de voz do servidor, sem segurar quem chamou.
+func (h *Hub) runPermissionsHook(serverID string) {
 	h.mu.RLock()
 	hook := h.onPermsChanged
 	h.mu.RUnlock()

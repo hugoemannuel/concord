@@ -81,6 +81,9 @@ const (
 	EventDelete Action = "event.delete"
 	EventAccess Action = "event.access"
 
+	// BoasVindasUpdate: a apresentação de quem entra mudou (docs/adr/0119).
+	BoasVindasUpdate Action = "boasvindas.update"
+
 	ReportResolve Action = "report.resolve"
 	ReportDismiss Action = "report.dismiss"
 )
@@ -97,6 +100,7 @@ var Actions = []Action{
 	MessageDelete, MessagePin, MessageUnpin, MessagePurge,
 	EmojiCreate, EmojiUpdate, EmojiDelete, StickerCreate, StickerUpdate, StickerDelete, SoundCreate, SoundUpdate, SoundDelete,
 	EventCreate, EventUpdate, EventDelete, EventAccess,
+	BoasVindasUpdate,
 	ReportResolve, ReportDismiss,
 }
 

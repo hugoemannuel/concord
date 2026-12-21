@@ -9,6 +9,7 @@ import (
 	"gin-quickstart/backend/internal/platform/database"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 )
 
 type joinRecorder struct {
@@ -128,5 +129,51 @@ func TestAcceptInviteDB(t *testing.T) {
 	}
 	if err := s.AcceptInvite(ctx, invite.ID, guest); !errors.Is(err, ErrInviteNotPending) {
 		t.Fatalf("aceitar de novo: err = %v", err)
+	}
+}
+
+// O passo da entrada roda na transação que grava o membro: se ele falha, ninguém entra.
+func TestAdmitPassoDaEntradaDB(t *testing.T) {
+	url := os.Getenv("TEST_DATABASE_URL")
+	if url == "" {
+		t.Skip("TEST_DATABASE_URL não definido")
+	}
+	ctx := context.Background()
+	db, err := database.Connect(url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	owner, serverID := uuid.NewString(), uuid.NewString()
+	for _, step := range []struct {
+		sql  string
+		args []any
+	}{
+		{`INSERT INTO users (id, username, display_name, email, password_hash) VALUES ($1, $2::text, $2::text, $2::text || '@ex.com', 'x')`, []any{owner, "u" + owner[:8]}},
+		{`INSERT INTO servers (id, name, icon_url, owner_id) VALUES ($1, 'Turma', '', $2)`, []any{serverID, owner}},
+	} {
+		if _, err := db.Exec(ctx, step.sql, step.args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Cleanup(func() {
+		db.Exec(ctx, `DELETE FROM servers WHERE id = $1`, serverID)
+		db.Exec(ctx, `DELETE FROM users WHERE id = $1`, owner)
+	})
+	s := ServerService(ServerRepository(db), nil, nil)
+	boom := errors.New("passo falhou")
+	s.SetJoinStep(func(context.Context, pgx.Tx, string, string) error { return boom })
+	if err := s.Admit(ctx, serverID, owner); !errors.Is(err, boom) {
+		t.Fatalf("Admit = %v, quer o erro do passo", err)
+	}
+	if in, _ := s.IsMember(ctx, serverID, owner); in {
+		t.Error("o passo falhou: a pessoa não devia ter entrado")
+	}
+	s.SetJoinStep(func(ctx context.Context, tx pgx.Tx, server, user string) error {
+		var n int
+		return tx.QueryRow(ctx, `SELECT 1 FROM server_members WHERE server_id = $1 AND user_id = $2`, server, user).Scan(&n)
+	})
+	if err := s.Admit(ctx, serverID, owner); err != nil {
+		t.Fatalf("o passo vê o membro já gravado: %v", err)
 	}
 }
