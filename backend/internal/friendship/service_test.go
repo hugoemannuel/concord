@@ -71,6 +71,15 @@ func (f *fakeStore) Unblock(_ context.Context, blocker, blocked string) (bool, e
 func (f *fakeStore) Blocks(_ context.Context, a, b string) (bool, bool, error) {
 	return f.blocks[[2]string{a, b}], f.blocks[[2]string{b, a}], nil
 }
+func (f *fakeStore) BlockersOf(_ context.Context, target string, ids []string) ([]string, error) {
+	out := []string{}
+	for _, id := range ids {
+		if f.blocks[[2]string{id, target}] {
+			out = append(out, id)
+		}
+	}
+	return out, nil
+}
 func (f *fakeStore) ListBlocked(context.Context, string) ([]user.User, error) { return nil, nil }
 func (f *fakeStore) MutualFriends(ctx context.Context, a, b string) ([]user.User, error) {
 	fa, _ := f.ListFriends(ctx, a)
