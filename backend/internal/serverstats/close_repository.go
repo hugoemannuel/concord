@@ -17,10 +17,11 @@ import (
 // closeMessagesSQL lê as mensagens do dia uma vez só, pelo índice por canal:
 // marca quem participou e grava o total de cada canal. Aviso de sistema e bot
 // não contam. Mensagem de conta excluída conta como mensagem, mas não como
-// pessoa (todas ficam na mesma conta).
+// pessoa (todas ficam na mesma conta). A de tópico ou post conta no canal pai:
+// tópico não existe nas estatísticas (ADR 0115).
 const closeMessagesSQL = `
 	WITH dia AS (
-		SELECT c.server_id, m.channel_id, m.author_id,
+		SELECT c.server_id, COALESCE(c.parent_id, c.id) AS channel_id, m.author_id,
 			EXTRACT(HOUR FROM m.created_at AT TIME ZONE 'America/Sao_Paulo')::int AS hour, COUNT(*) AS n
 		FROM channels c
 		JOIN messages m ON m.channel_id = c.id AND m.created_at >= $2 AND m.created_at < $3
