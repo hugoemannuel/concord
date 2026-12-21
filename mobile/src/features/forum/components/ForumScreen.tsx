@@ -100,7 +100,7 @@ export function ForumScreen({ channelId, name, serverId, onOpenPost, onNewPost, 
         renderItem={({ item }) => <PostRow post={item} tags={tags} unread={(unread[item.id] ?? 0) > 0} now={now} onPress={() => onOpenPost(item)} />}
         ListHeaderComponent={<ForumFilters sort={sort ?? 'activity'} onSort={setSort} tags={tags} tagId={tagId} onTag={setTag} onSearch={setSearch} />}
         ListEmptyComponent={<EmptyState status={status} filtered={Boolean(tagId || q)} retry={retry} />}
-        ListFooterComponent={loadingMore ? <ActivityIndicator color={colors.textMuted} /> : null}
+        ListFooterComponent={loadingMore ? <ActivityIndicator color={colors.textMuted} /> : undefined}
         onEndReached={loadMore}
         onEndReachedThreshold={0.5}
         keyboardShouldPersistTaps="handled"
