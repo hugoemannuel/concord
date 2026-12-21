@@ -80,6 +80,7 @@ type activeCall struct {
 	// Sala trancada (ver lock.go). Mapas criados sob demanda.
 	joinRequests map[string]*joinRequest // userID -> pedido pendente
 	admitted     map[string]time.Time    // userID -> até quando pode entrar sem pedir
+	returning    map[string]time.Time    // userID -> até quando volta mesmo com a sala cheia
 	declinedAt   map[string]time.Time    // userID -> última recusa (anti-spam)
 
 	// Convites de amigos (ver friend_invite.go). Criado sob demanda.

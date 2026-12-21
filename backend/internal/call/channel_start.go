@@ -17,7 +17,7 @@ func (s *Service) StartChannel(ctx context.Context, initiatorID string, channelI
 }
 
 // startChannel entra (ou cria) a chamada do canal. moved: um moderador está
-// movendo a pessoa (passa por sala trancada).
+// movendo a pessoa (passa por sala trancada e cheia).
 func (s *Service) startChannel(ctx context.Context, initiatorID string, channelID string, moved bool) (*Call, error) {
 	ch, err := s.findChannel(ctx, channelID)
 	if err != nil {
@@ -31,6 +31,9 @@ func (s *Service) startChannel(ctx context.Context, initiatorID string, channelI
 		return nil, err
 	}
 	e.bypassLock = moved
+	if !moved {
+		e.limit = s.limitFor(ctx, ch.ID, ch.UserLimit, initiatorID)
+	}
 	return s.enterChannel(ctx, ch, e)
 }
 

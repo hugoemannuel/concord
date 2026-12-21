@@ -189,6 +189,13 @@ func (s *Service) RespondJoinRequest(ctx context.Context, callID, responderID, t
 		return err
 	}
 
+	if accept && s.IsParticipant(callID, responderID) {
+		// Cheia, o pedido fica na fila: dá para aceitar quando abrir vaga.
+		if err := s.requireRoom(ctx, callID, targetID); err != nil {
+			return err
+		}
+	}
+
 	now := time.Now()
 	s.mu.Lock()
 	ac, ok := s.calls[callID]

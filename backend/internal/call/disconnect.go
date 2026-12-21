@@ -28,9 +28,7 @@ func (s *Service) leaveAllCalls(userID string) {
 	for id, ac := range s.calls {
 		if _, ok := ac.participants[userID]; ok {
 			callIDs = append(callIDs, id)
-			// Caiu sem querer (rede, atualização do app): volta sem bater na
-			// porta se a sala estiver trancada.
-			admitLocked(ac, userID, rejoinUntil)
+			letBackLocked(ac, userID, rejoinUntil)
 		}
 	}
 	s.mu.Unlock()

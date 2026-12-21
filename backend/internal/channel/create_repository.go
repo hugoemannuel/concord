@@ -19,11 +19,11 @@ func insertChannel(ctx context.Context, tx pgx.Tx, ch *Channel, overwrites []per
 
 func insertChannelRow(ctx context.Context, tx pgx.Tx, ch *Channel) error {
 	return tx.QueryRow(ctx, `
- INSERT INTO channels(id,server_id,name,type,created_by,is_system,system_kind,managed,position)
- VALUES($1,$2,$3,$4::varchar,$5,$6,$7,$8,
+ INSERT INTO channels(id,server_id,name,type,created_by,is_system,system_kind,managed,user_limit,position)
+ VALUES($1,$2,$3,$4::varchar,$5,$6,$7,$8,$9,
  (SELECT COALESCE(MAX(position)+1,0) FROM channels WHERE server_id=$2 AND type=$4::varchar))
  RETURNING id,server_id,name,type,position,is_system,system_kind,managed,created_by,created_at,updated_at`,
-		ch.ID, ch.ServerID, ch.Name, ch.Type, ch.CreatedBy, ch.IsSystem, ch.SystemKind, ch.Managed).Scan(
+		ch.ID, ch.ServerID, ch.Name, ch.Type, ch.CreatedBy, ch.IsSystem, ch.SystemKind, ch.Managed, ch.UserLimit).Scan(
 		&ch.ID, &ch.ServerID, &ch.Name, &ch.Type, &ch.Position, &ch.IsSystem, &ch.SystemKind, &ch.Managed, &ch.CreatedBy, &ch.CreatedAt, &ch.UpdatedAt)
 }
 

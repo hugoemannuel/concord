@@ -1,6 +1,7 @@
 package call
 
 import (
+	"context"
 	"errors"
 	"net/http"
 
@@ -47,12 +48,26 @@ func (h *Handler) OpenFriendInvite(c *gin.Context) {
 	if !ok {
 		return
 	}
-	admitted, err := h.service.OpenFriendInvite(c.Param("id"), userID)
+	admitted, err := h.openInvite(c.Request.Context(), c.Param("id"), userID)
+	if errors.Is(err, ErrChannelFull) {
+		respondChannelFull(c)
+		return
+	}
 	if err != nil {
 		c.JSON(mapInviteError(err), gin.H{"error": err.Error()})
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"admitted": admitted})
+}
+
+// openInvite: convite de sala cheia não abre, e continua valendo.
+func (h *Handler) openInvite(ctx context.Context, callID, userID string) (bool, error) {
+	if h.service.InviteValid(callID, userID, false) {
+		if err := h.service.requireRoom(ctx, callID, userID); err != nil {
+			return false, err
+		}
+	}
+	return h.service.OpenFriendInvite(callID, userID)
 }
 
 func mapInviteError(err error) int {

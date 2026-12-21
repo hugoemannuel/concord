@@ -82,6 +82,8 @@ type entry struct {
 	user   UserInfo
 	// bypassLock: passa por sala trancada (moderador movendo alguém).
 	bypassLock bool
+	// limit: o limite de pessoas que vale para ele (0 = nenhum; ver capacity.go).
+	limit int
 }
 
 // seat é a vaga ocupada por quem acabou de entrar: o que falta gravar e avisar
@@ -122,6 +124,7 @@ func (s *Service) seatLocked(ac *activeCall, e entry, now time.Time) (*seat, err
 	st := &seat{entry: e, joinedAt: now, activated: ac.info.Status != StatusActive}
 	ac.info.Status = StatusActive
 	s.busy[e.userID] = ac.info.ID
+	delete(ac.returning, e.userID)
 	s.consumeInviteLocked(ac, e.userID)
 	st.call = *ac.info
 	return st, nil
@@ -129,6 +132,9 @@ func (s *Service) seatLocked(ac *activeCall, e entry, now time.Time) (*seat, err
 
 // doorLocked: a sala deixa e entrar agora? (sob s.mu)
 func doorLocked(ac *activeCall, e entry, now time.Time) error {
+	if !hasRoomLocked(ac, e, now) {
+		return ErrChannelFull
+	}
 	if !e.bypassLock && !canEnterLockedLocked(ac, e.userID, now) {
 		return ErrLocked
 	}

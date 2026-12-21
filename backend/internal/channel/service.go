@@ -109,6 +109,10 @@ func (s *Service) create(ctx context.Context, ch *Channel, overwrites []permissi
 		ch.Type = TypeText
 	}
 
+	if !validUserLimit(ch.Type, ch.UserLimit) {
+		return ErrInvalidUserLimit
+	}
+
 	ch.ID = uuid.New().String()
 
 	if err := s.repository.Create(ctx, ch, overwrites); err != nil {
@@ -146,6 +150,9 @@ func (s *Service) Update(ctx context.Context, id string, in UpdateInput) (*Chann
 	}
 	if ch.IsSystem {
 		return nil, ErrSystemChannel
+	}
+	if in.UserLimit != nil && !validUserLimit(ch.Type, *in.UserLimit) {
+		return nil, ErrInvalidUserLimit
 	}
 
 	if err := s.repository.Update(ctx, id, in); err != nil {

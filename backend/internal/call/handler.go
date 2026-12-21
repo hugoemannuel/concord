@@ -83,11 +83,20 @@ func respondStart(c *gin.Context, call *Call, err error) {
 		c.JSON(http.StatusLocked, gin.H{"error": ErrLocked.Error(), "call_id": call.ID})
 		return
 	}
+	if errors.Is(err, ErrChannelFull) {
+		respondChannelFull(c)
+		return
+	}
 	if err != nil {
 		c.JSON(mapStartError(err), gin.H{"error": err.Error()})
 		return
 	}
 	c.JSON(http.StatusCreated, call)
+}
+
+// respondChannelFull: 409; o app antigo mostra o texto do erro.
+func respondChannelFull(c *gin.Context) {
+	c.JSON(http.StatusConflict, gin.H{"error": ErrChannelFull.Error(), "code": "channel_full"})
 }
 
 // scopeServer: GET /calls/active?scope=server lista as chamadas do servidor.

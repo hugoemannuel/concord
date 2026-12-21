@@ -45,6 +45,7 @@ func (h *Handler) Create(c *gin.Context) {
 		Private    bool     `json:"private"`
 		RoleIDs    []string `json:"role_ids"`
 		CategoryID *string  `json:"category_id"`
+		UserLimit  int      `json:"user_limit"`
 	}
 
 	if err := c.ShouldBindJSON(&input); err != nil {
@@ -88,10 +89,11 @@ func (h *Handler) Create(c *gin.Context) {
 		Type:       input.Type,
 		CreatedBy:  userID,
 		CategoryID: input.CategoryID,
+		UserLimit:  input.UserLimit,
 	}
 
 	if err := h.service.Create(c.Request.Context(), ch, overwrites...); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		respondUpdateError(c, err)
 		return
 	}
 	h.record(c.Request.Context(), channelEvent(audit.ChannelCreate, ch.CreatedBy, ch, createdChanges(ch, input.Private)))
@@ -202,6 +204,7 @@ func (h *Handler) Update(c *gin.Context) {
 		SlowmodeSeconds     *int   `json:"slowmode_seconds"`
 		DisappearingSeconds *int   `json:"disappearing_seconds"`
 		AllowViewOnce       *bool  `json:"allow_view_once"`
+		UserLimit           *int   `json:"user_limit"`
 	}
 
 	if err := c.ShouldBindJSON(&input); err != nil {
@@ -223,7 +226,10 @@ func (h *Handler) Update(c *gin.Context) {
 		return
 	}
 
-	updated, err := h.service.Update(c.Request.Context(), channelID, UpdateInput{Name: input.Name, SlowmodeSeconds: input.SlowmodeSeconds, DisappearingSeconds: input.DisappearingSeconds, AllowViewOnce: input.AllowViewOnce})
+	updated, err := h.service.Update(c.Request.Context(), channelID, UpdateInput{
+		Name: input.Name, SlowmodeSeconds: input.SlowmodeSeconds, DisappearingSeconds: input.DisappearingSeconds,
+		AllowViewOnce: input.AllowViewOnce, UserLimit: input.UserLimit,
+	})
 	if err != nil {
 		respondUpdateError(c, err)
 		return
@@ -235,7 +241,7 @@ func (h *Handler) Update(c *gin.Context) {
 	c.JSON(http.StatusOK, updated)
 }
 
-// respondUpdateError: canal de sistema é 403; o resto (nome, modo lento) é 400.
+// respondUpdateError: canal de sistema é 403; o resto (nome, modo lento, limite) é 400.
 func respondUpdateError(c *gin.Context, err error) {
 	switch {
 	case errors.Is(err, ErrSystemChannel):
@@ -244,6 +250,8 @@ func respondUpdateError(c *gin.Context, err error) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error(), "code": "invalid_slowmode"})
 	case errors.Is(err, ErrInvalidDisappearing):
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error(), "code": "invalid_disappearing"})
+	case errors.Is(err, ErrInvalidUserLimit):
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error(), "code": "invalid_user_limit"})
 	default:
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 	}

@@ -31,21 +31,22 @@ func channelEvent(action audit.Action, actorID string, ch *Channel, changes []au
 	}
 }
 
-// createdChanges: nome, tipo e se nasceu privado.
+// createdChanges: nome, tipo, se nasceu privado e o limite de pessoas.
 func createdChanges(ch *Channel, private bool) []audit.Change {
 	changes := []audit.Change{{Field: "name", After: ch.Name}, {Field: "type", After: ch.Type}}
 	if private {
 		changes = append(changes, audit.Change{Field: "private", After: true})
 	}
-	return changes
+	return limitChange(changes, ch)
 }
 
-// recordUpdate grava a edição do canal (nome e modo lento) (sem mudança, não grava).
+// recordUpdate grava a edição do canal (sem mudança, não grava).
 func (h *Handler) recordUpdate(ctx context.Context, actorID string, before, after *Channel) {
 	changes := audit.Diff(nil, "name", before.Name, after.Name)
 	changes = audit.Diff(changes, "slowmode_seconds", before.SlowmodeSeconds, after.SlowmodeSeconds)
 	changes = audit.DiffPtr(changes, "disappearing_seconds", before.DisappearingSeconds, after.DisappearingSeconds)
 	changes = audit.Diff(changes, "allow_view_once", before.AllowViewOnce, after.AllowViewOnce)
+	changes = audit.Diff(changes, "user_limit", before.UserLimit, after.UserLimit)
 	if len(changes) > 0 {
 		h.record(ctx, channelEvent(audit.ChannelUpdate, actorID, after, changes))
 	}

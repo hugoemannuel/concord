@@ -6,6 +6,8 @@ import (
 	"errors"
 	"testing"
 	"time"
+
+	"gin-quickstart/backend/internal/channel"
 )
 
 func lockedCallWith(pub *fakePublisher, participantIDs ...string) *Service {
@@ -14,6 +16,9 @@ func lockedCallWith(pub *fakePublisher, participantIDs ...string) *Service {
 	s.calls["call-1"].info.ChannelID = &channelID
 	s.lookupUser = func(_ context.Context, id string) (UserInfo, error) {
 		return UserInfo{ID: id, Username: id, DisplayName: id}, nil
+	}
+	s.findChannel = func(_ context.Context, id string) (*channel.Channel, error) {
+		return &channel.Channel{ID: id, ServerID: "server-1", Type: channel.TypeVoice}, nil
 	}
 	return s
 }
