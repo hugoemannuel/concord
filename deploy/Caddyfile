@@ -28,6 +28,14 @@
 # cliente reconecta quando quiser e já cai na config nova. Parar ou reiniciar
 # o Caddy ainda fecha tudo.
 
+{
+	# A VPS antiga (São Paulo) repassa quem ainda chega por ela: o IP real vem no
+	# X-Forwarded-For, que é a chave dos limites por IP do backend.
+	servers {
+		trusted_proxies static 74.0.5.252/32
+	}
+}
+
 # Sinalização do LiveKit (/rtc, /rtc/v1, /rtc/validate…) direto para o
 # LiveKit, sem passar pelo backend: reiniciar o backend não corta a
 # sinalização, e o cliente não faz o "ICE restart" que travava voz e tela por
@@ -92,6 +100,14 @@
 
 # PUBLIC_URL dos apps desktop.
 74-0-5-252.sslip.io {
+	# Este nome aponta para a VPS antiga, que tem o certificado público dele e
+	# repassa para cá pelo nome de baixo. Aqui o certificado é interno.
+	tls internal
+	import salinha_app
+}
+
+# Nome próprio desta VPS: é por ele que a VPS antiga repassa o tráfego.
+107-174-233-166.sslip.io {
 	import salinha_app
 }
 

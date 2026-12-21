@@ -1,0 +1,33 @@
+# /etc/caddy/Caddyfile da VPS ANTIGA (74.0.5.252, São Paulo): só repassa tudo
+# para a VPS nova (107.174.233.166). Existe porque os apps desktop já instalados
+# têm 74-0-5-252.sslip.io embutido. Quando desligar: docs/HOSPEDAGEM.md,
+# "VPS antiga como repasse". O Caddyfile de antes está em
+# /root/migracao/Caddyfile.antes, na própria VPS antiga.
+(repasse) {
+	reverse_proxy https://107.174.233.166 {
+		header_up Host {host}
+		stream_close_delay 12h
+		lb_try_duration 120s
+		lb_try_interval 250ms
+		transport http {
+			tls_server_name 107-174-233-166.sslip.io
+		}
+	}
+}
+
+74-0-5-252.sslip.io {
+	import repasse
+}
+
+app-salinha.bhrx.com.br {
+	import repasse
+}
+
+salinha.bhrx.com.br {
+	import repasse
+}
+
+concord.bhrx.com.br {
+	import repasse
+}
+
