@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2b2f86"/>
+      <stop offset="1" stop-color="#0a0d33"/>
+    </linearGradient>
+    <linearGradient id="beam" x1="0.85" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#fff6c2" stop-opacity=".95"/>
+      <stop offset="1" stop-color="#ffd86b" stop-opacity=".35"/>
+    </linearGradient>
+    <linearGradient id="screen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffeaa0"/>
+      <stop offset="1" stop-color="#ffcb52"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#bg)"/><circle cx="70" cy="78" r="7" fill="#fff" fill-opacity=".85"/><circle cx="150" cy="60" r="4" fill="#fff" fill-opacity=".85"/><circle cx="232" cy="88" r="5" fill="#fff" fill-opacity=".85"/><circle cx="300" cy="48" r="4" fill="#fff" fill-opacity=".85"/><circle cx="470" cy="220" r="6" fill="#fff" fill-opacity=".85"/><circle cx="456" cy="330" r="4" fill="#fff" fill-opacity=".85"/><circle cx="52" cy="250" r="5" fill="#fff" fill-opacity=".85"/><circle cx="60" cy="400" r="6" fill="#fff" fill-opacity=".85"/><circle cx="150" cy="462" r="5" fill="#fff" fill-opacity=".85"/><circle cx="260" cy="470" r="4" fill="#fff" fill-opacity=".85"/><circle cx="372" cy="456" r="7" fill="#fff" fill-opacity=".85"/><circle cx="462" cy="430" r="4" fill="#fff" fill-opacity=".85"/><circle cx="210" cy="170" r="4" fill="#fff" fill-opacity=".85"/>
+  <!-- moldura -->
+  <path d="M112 166 L360 112 Q404 103 408 148 L420 368 Q422 402 388 402 L124 402 Q96 402 96 374 L96 192 Q96 170 112 166 Z"
+        fill="none" stroke="#9fb0ff" stroke-width="24" stroke-linejoin="round"/>
+  <!-- luz -->
+  <path d="M318 112 L386 178 L346 252 L166 252 Z" fill="url(#beam)"/>
+  <!-- luminária -->
+  <path d="M388 98 C394 60 448 60 438 104 Q432 128 410 140" fill="none" stroke="#05071f" stroke-width="15" stroke-linecap="round"/>
+  <g transform="translate(352 145) rotate(45)">
+    <path d="M-50 0 A50 50 0 0 1 50 0 Z" fill="#05071f"/>
+    <ellipse cx="0" cy="0" rx="46" ry="13" fill="#fffbe3"/>
+    <circle cx="0" cy="-58" r="12" fill="#05071f"/>
+  </g>
+  <!-- monitor -->
+  <rect x="148" y="236" width="216" height="154" rx="20" fill="#05071f"/>
+  <rect x="166" y="254" width="180" height="118" rx="9" fill="url(#screen)"/>
+  <rect x="234" y="388" width="44" height="28" fill="#05071f"/>
+  <rect x="182" y="410" width="148" height="24" rx="12" fill="#05071f"/>
+</svg>
