@@ -4,6 +4,7 @@ import Friends from '../features/friends/pages/Friends'
 import ServerView from '../features/servers/pages/ServerView'
 import DmChat from '../features/chat/pages/DmChat'
 import GroupChat from '../features/chat/pages/GroupChat'
+import ReminderRedirect from '../features/agenda/pages/ReminderRedirect'
 import MessageFavoritesPage from '../features/messageFavorites/pages/MessageFavoritesPage'
 import ProposalsPage from '../features/proposals/pages/ProposalsPage'
 import Changelog from '../features/updates/pages/Changelog'
@@ -59,9 +60,11 @@ export const router = createRouter([
     children: [
       { index: true, element: <Home /> },
       { path: 'friends', element: <Friends /> },
-      // Mensagens favoritas: a lista pessoal (link na barra do Início).
+      // Aviso de um lembrete: abre a mensagem dele.
+      { path: 'lembrete/:id', element: <ReminderRedirect /> },
+      // Favoritas, lembretes e mensagens agendadas (link na barra do Início).
       {
-        path: 'favoritas',
+        path: 'favoritas/:aba?',
         element: (
           <MobileBackFrame>
             <MessageFavoritesPage />

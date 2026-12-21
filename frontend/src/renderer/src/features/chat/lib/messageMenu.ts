@@ -31,6 +31,7 @@ export type MessageMenuAction =
   | 'unpin'
   | 'favorite'
   | 'unfavorite'
+  | 'remind'
   | 'copy'
   | 'delete'
   | 'report'
@@ -57,6 +58,9 @@ export interface MessageMenuInput {
   /** Pode entrar na lista pessoal de favoritas (mensagem já enviada). */
   canFavorite?: boolean
   isFavorite?: boolean
+  /** Dá para pedir lembrete (mensagem já enviada). */
+  canRemind?: boolean
+  hasReminder?: boolean
   /** Tem texto para copiar. */
   canCopy: boolean
   canDelete: boolean
@@ -66,7 +70,7 @@ export interface MessageMenuInput {
 
 /**
  * Itens do "Mais", em grupos separados por divisória como no Discord: reagir,
- * editar, responder, encaminhar e tópico; fixar, favoritar e copiar; excluir por último, em vermelho. Só
+ * editar, responder, encaminhar e tópico; fixar, favoritar, lembrar e copiar; excluir por último, em vermelho. Só
  * entram as ações que já existem e que a pessoa pode fazer; grupo vazio some.
  */
 export function messageMenuGroups(input: MessageMenuInput): MessageMenuItem[][] {
@@ -93,6 +97,10 @@ export function messageMenuGroups(input: MessageMenuInput): MessageMenuItem[][] 
     [
       input.canPin && pin,
       Boolean(input.canFavorite) && favorite,
+      Boolean(input.canRemind) && {
+        action: 'remind',
+        label: input.hasReminder ? 'Mudar lembrete' : 'Me lembrar'
+      },
       input.canCopy && { action: 'copy', label: 'Copiar texto' }
     ],
     [

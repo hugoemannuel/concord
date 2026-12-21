@@ -18,6 +18,7 @@ import ComposerAttachments from './ComposerAttachments'
 import ComposerInput from './composer/ComposerInput'
 import SlowmodeBar from './composer/SlowmodeBar'
 import MentionSuggestionList from './MentionSuggestionList'
+import ScheduleButton from '../../agenda/components/ScheduleButton'
 import SlashSuggestions from '../../music/components/SlashSuggestions'
 import DisappearingBanner from '../../disappearing/components/DisappearingBanner'
 import { useViewOnceDraft } from '../../viewOnce/hooks/useViewOnceDraft'
@@ -199,6 +200,23 @@ function ChatComposer(p: ChatComposerProps): React.JSX.Element {
               room={room}
               disabled={send.sendingVoice || slowmode.blocked}
               onRecorded={send.handleRecorded}
+            />
+            <ScheduleButton
+              text={draft}
+              hasFiles={p.drafts.length > 0}
+              getDraft={() => ({
+                room,
+                text: draft,
+                hasFiles: p.drafts.length > 0,
+                replyToId: replyingTo?.id ?? null,
+                mentionRoleIds: mention.roleIdsFor(draft)
+              })}
+              onScheduled={() => {
+                typing.onSent()
+                mention.reset()
+                setDraft('')
+                setReplyState(null)
+              }}
             />
             <SubmitButton
               sending={send.sending}
