@@ -312,7 +312,7 @@ Numa VPS com IP público não precisa de playit, e dá para ter HTTPS de graça.
      KLIPY direto; o servidor só entrega a chave (`GET /api/gifs/config`).
      Detalhes e passo a passo: [ADR 0053](adr/0053-klipy-no-lugar-do-giphy.md).
 4. **Endereço com HTTPS sem comprar domínio:** use `<ip-com-hífens>.sslip.io`
-   (ex.: `74-0-5-252.sslip.io` aponta para `74.0.5.252`). O `/etc/caddy/Caddyfile`
+   (ex.: `107-174-233-166.sslip.io` aponta para `107.174.233.166`). O `/etc/caddy/Caddyfile`
    é o [`deploy/Caddyfile`](../deploy/Caddyfile) do repositório (veja
    [Caddyfile](#caddyfile-todos-os-endereços-da-vps)). O Caddy tira o
    certificado sozinho. Use o Caddy **2.7 ou mais novo, do repositório
@@ -347,7 +347,8 @@ O [`deploy/Caddyfile`](../deploy/Caddyfile) é a cópia versionada do
 
 | Bloco | Para quê |
 |---|---|
-| `74-0-5-252.sslip.io` | `PUBLIC_URL` dos apps desktop: `/rtc*`, `/updates/*` e o backend |
+| `107-174-233-166.sslip.io` | `PUBLIC_URL` dos apps desktop: `/rtc*`, `/updates/*` e o backend |
+| `74-0-5-252.sslip.io` | `PUBLIC_URL` antigo: chega pela VPS antiga (veja [VPS antiga como repasse](#vps-antiga-como-repasse)) |
 | `salinha.bhrx.com.br` | página de download (`/opt/concord/site`), `/updates/*` e `/cobbleverse/*` (pacote de mods e instalador do servidor de jogos Cobbleverse) |
 | `concord.bhrx.com.br` | redireciona para `salinha.bhrx.com.br` |
 | `app-salinha.bhrx.com.br` | app no navegador (`/opt/concord/web`), `/rtc*`, `/api`, `/ws`, `/updates/*`; também o endereço alternativo do app desktop |
@@ -381,6 +382,29 @@ funcionam assim, inclusive os WebSockets e o `/rtc` do app web.
   ociosas, e um POST mandado numa conexão reaproveitada daria 502.
 - O proxy `/rtc` do backend continua para o PC de casa com playit (um túnel
   TCP só, sem Caddy). Lá, reiniciar o backend ainda trava a voz por um instante.
+
+### VPS antiga como repasse
+
+Em 2026-12-21 a produção saiu de `74.0.5.252` (São Paulo) para
+`107.174.233.166` (Dallas). A VPS antiga ficou só com o Caddy, com o
+[`deploy/Caddyfile.repasse`](../deploy/Caddyfile.repasse): ela recebe quem ainda
+chega pelo IP antigo e manda para a nova. Backend, Postgres, LiveKit e backup
+estão desligados nela; o banco parado no volume do Docker é o retrato do momento
+da virada (não suba de novo: seriam dois bancos diferentes).
+
+- **IP de verdade:** o `deploy/Caddyfile` confia no `X-Forwarded-For` só de
+  `74.0.5.252` (`trusted_proxies`), e o `.env` tem
+  `TRUSTED_PROXIES=127.0.0.1,::1,74.0.5.252`. Sem os dois, todo mundo que passa
+  pelo repasse divide o mesmo limite por IP.
+- **Certificado:** o repasse fala com a nova pelo nome
+  `107-174-233-166.sslip.io`, que a nova renova sozinha.
+- **Quando desligar:** (1) o DNS de `app-salinha`, `salinha` e `concord`
+  aponta para `107.174.233.166`; (2) saiu uma versão do app desktop depois da
+  troca do `PUBLIC_URL` e quase todos atualizaram. Quem sobrar cai sozinho no
+  endereço alternativo (`app-salinha.bhrx.com.br`).
+- **Depois de desligar:** tire o `trusted_proxies`, o bloco
+  `74-0-5-252.sslip.io` e a linha `TRUSTED_PROXIES`: o IP pode passar a ser de
+  outra pessoa.
 
 ### Portas abertas na VPS
 
@@ -479,7 +503,7 @@ cp /var/cache/apt/archives/caddy_*.deb /root/ 2>/dev/null; cp -p /usr/bin/caddy 
 # confold: mantém o /etc/caddy/Caddyfile da VPS (o pacote traz um de exemplo).
 apt-get install -y -o Dpkg::Options::=--force-confold caddy   # reinicia: os WebSockets caem uma vez
 caddy version
-curl -s -o /dev/null -w '%{http_code}\n' https://74-0-5-252.sslip.io/rtc/validate   # 401
+curl -s -o /dev/null -w '%{http_code}\n' https://107-174-233-166.sslip.io/rtc/validate   # 401
 ```
 
 Mudanças do 2.6 para o 2.11 que importam aqui (o `caddy adapt` do nosso
@@ -527,7 +551,7 @@ repo público não contam no limite da API do GitHub.
 ar já tem release no GitHub), aplique o Caddyfile com ninguém em chamada:
 
 ```bash
-gh release view v$(curl -fsS https://74-0-5-252.sslip.io/updates/latest.yml | awk '/^version:/ {print $2}') -R hugoemannuel/concord
+gh release view v$(curl -fsS https://107-174-233-166.sslip.io/updates/latest.yml | awk '/^version:/ {print $2}') -R hugoemannuel/concord
 scripts/apply-caddyfile.sh --also https://app-salinha.bhrx.com.br root@IP deploy/Caddyfile
 ```
 
@@ -1133,7 +1157,7 @@ voltar), sem tocar nos arquivos delas; o `concord-ytdlp-update.service` que ele 
 ssh root@IP 'systemctl cat concord-backup.service | grep OnFailure'     # concord-alerta@%n.service
 ssh root@IP 'systemctl start concord-alerta@teste.service'              # "Aviso: o serviço teste falhou..." em #alertas
 curl -s -o /dev/null -w '%{http_code}\n' -X POST https://app-salinha.bhrx.com.br/internal/alerts/unit-failed   # 405: cai no app web, não no backend
-curl -s -o /dev/null -w '%{http_code}\n' -X POST https://74-0-5-252.sslip.io/internal/alerts/unit-failed       # 404 (de fora)
+curl -s -o /dev/null -w '%{http_code}\n' -X POST https://107-174-233-166.sslip.io/internal/alerts/unit-failed       # 404 (de fora)
 ```
 
 Desligar: apague `ALERTS_SERVER_ID` e reinicie o backend. Os canais ficam (são
