@@ -304,32 +304,6 @@ func (h *Hub) BroadcastToServerChannel(serverID, channelID string, event []byte)
 	})
 }
 
-// RevalidateServer tira das salas do servidor e dos canais quem deixou de ter
-// acesso (mudança de cargo, canal virou privado, expulsão, banimento).
-func (h *Hub) RevalidateServer(serverID string) {
-	snap := h.snapshot(serverID)
-	if snap == nil {
-		return
-	}
-	h.mu.Lock()
-	defer h.mu.Unlock()
-
-	serverRoom := "server:" + serverID
-	for client := range h.rooms[serverRoom] {
-		if !snap.IsMember(client.userID) {
-			h.removeFromRoomLocked(client, serverRoom)
-		}
-	}
-	for channelID := range snap.Channels {
-		room := "channel:" + channelID
-		for client := range h.rooms[room] {
-			if !snap.CanView(channelID, client.userID) {
-				h.removeFromRoomLocked(client, room)
-			}
-		}
-	}
-}
-
 // BroadcastToRoomsExcept entrega o evento uma vez por conexão presente em
 // qualquer das salas, pulando as conexões de exceptUserID.
 func (h *Hub) BroadcastToRoomsExcept(rooms []string, exceptUserID string, event []byte) {

@@ -25,6 +25,8 @@ type Snapshot struct {
 	MemberRoles map[string][]string
 	Channels    map[string]ChannelInfo
 	Categories  map[string]CategoryInfo
+	// topics: os tópicos já conhecidos (topic.go); não são lidos com o snapshot.
+	topics *topicIndex
 }
 
 // NewSnapshot monta um snapshot à mão (testes e fakes): o @everyone tem id
@@ -103,9 +105,23 @@ func (s *Snapshot) Server(userID string) int64 {
 	return baseFrom(s.OwnerID, userID, s.Everyone.Permissions, rolePerms)
 }
 
-// Channel: permissões do membro no canal (0 se não é membro, se o canal não é
-// do servidor ou se o membro não vê a categoria do canal).
+// Channel: o que o membro pode no canal como sala de chat. Tópico herda do pai
+// (sem escrever, se foi fechado por moderador) e no fórum ninguém escreve.
 func (s *Snapshot) Channel(channelID string, userID string) int64 {
+	if ch, ok := s.Channels[channelID]; ok {
+		return asRoom(s.Granted(channelID, userID), ch.Type)
+	}
+	ref, ok := s.Topic(channelID)
+	if !ok {
+		return 0
+	}
+	return inTopic(s.Granted(ref.ParentID, userID), ref.Locked)
+}
+
+// Granted: o que cargos e sobrescritas dão ao membro no canal, sem olhar o tipo
+// de sala: é o que decide quem cria post num fórum e quem edita permissões. 0 se
+// não é membro, se o canal não é do servidor ou se o membro não vê a categoria.
+func (s *Snapshot) Granted(channelID string, userID string) int64 {
 	ch, ok := s.Channels[channelID]
 	if !ok || !s.IsMember(userID) || !s.passesCategory(ch, userID) {
 		return 0

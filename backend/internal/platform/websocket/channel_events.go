@@ -6,12 +6,21 @@ import (
 	"gin-quickstart/backend/internal/platform/wsevent"
 )
 
+// channelEventName: o fórum tem evento próprio, que os apps de antes dele ignoram
+// (senão ele apareceria como canal de texto).
+func channelEventName(event channel.CreateEvent, action string) string {
+	if event.Channel.Type == channel.TypeForum {
+		return "forum:channel:" + action
+	}
+	return "channel:" + action
+}
+
 func (h *Hub) PublishChannelCreate(event channel.CreateEvent) {
-	h.BroadcastToServerChannel(event.ServerID, event.Channel.ID, wsevent.Marshal("channel:create", event))
+	h.BroadcastToServerChannel(event.ServerID, event.Channel.ID, wsevent.Marshal(channelEventName(event, "create"), event))
 }
 
 func (h *Hub) PublishChannelUpdate(event channel.CreateEvent) {
-	h.BroadcastToServerChannel(event.ServerID, event.Channel.ID, wsevent.Marshal("channel:update", event))
+	h.BroadcastToServerChannel(event.ServerID, event.Channel.ID, wsevent.Marshal(channelEventName(event, "update"), event))
 }
 
 func (h *Hub) PublishChannelDelete(event channel.DeleteEvent) {

@@ -56,7 +56,7 @@ func TestCreateRefusesBadRequests(t *testing.T) {
 		status     int
 	}{
 		{"corpo inválido", `{`, http.StatusBadRequest},
-		{"tipo inválido", `{"name":"x","type":"forum"}`, http.StatusBadRequest},
+		{"tipo inválido", `{"name":"x","type":"topic"}`, http.StatusBadRequest},
 		{"cargo de fora no canal privado", `{"name":"x","private":true,"role_ids":["de-fora"]}`, http.StatusBadRequest},
 		{"sem nome", `{"type":"text"}`, http.StatusBadRequest},
 	} {

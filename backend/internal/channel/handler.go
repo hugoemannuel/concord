@@ -55,8 +55,8 @@ func (h *Handler) Create(c *gin.Context) {
 	if input.Type == "" {
 		input.Type = TypeText
 	}
-	if input.Type != TypeText && input.Type != TypeVoice {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "type must be text or voice"})
+	if !creatableType(input.Type) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "type must be text, voice or forum"})
 		return
 	}
 
@@ -171,7 +171,7 @@ func (h *Handler) ListByServer(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, VisibleChannels(snap, userID, channels))
+	c.JSON(http.StatusOK, VisibleChannels(snap, userID, withoutForums(channels, WantsForum(c))))
 }
 
 // VisibleChannels filtra os canais que userID vê e preenche as sobrescritas.
@@ -349,17 +349,18 @@ func (h *Handler) requireServer(ctx context.Context, serverID string, userID str
 	return snap, nil
 }
 
-// requireChannel: o canal é deste servidor e o membro tem want nele.
+// requireChannel: o canal é deste servidor e o membro tem want nele. Tópico não
+// passa por aqui (as rotas dele são as de internal/topic).
 func (h *Handler) requireChannel(ctx context.Context, serverID, channelID, userID string, want int64) (*permission.Snapshot, *Channel, *handlerError) {
 	snap, herr := h.requireServer(ctx, serverID, userID, 0)
 	if herr != nil {
 		return nil, nil, herr
 	}
 	ch, err := h.service.FindByID(ctx, channelID)
-	if err != nil || ch.ServerID != serverID || !snap.CanView(channelID, userID) {
+	if err != nil || ch.ServerID != serverID || ch.ParentID != nil || !snap.CanView(channelID, userID) {
 		return nil, nil, &handlerError{http.StatusNotFound, "channel not found", "channel_not_found"}
 	}
-	if !permission.Has(snap.Channel(channelID, userID), want) {
+	if !permission.Has(snap.Granted(channelID, userID), want) {
 		return nil, nil, &handlerError{http.StatusForbidden, permission.ErrMissingPermission.Error(), "missing_permission"}
 	}
 	ch.Overwrites = OverwritesOf(snap, channelID)

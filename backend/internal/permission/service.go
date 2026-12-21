@@ -9,12 +9,13 @@ import (
 // store é o que o Service usa do Repository (nos testes, um fake em memória).
 type store interface {
 	LoadSnapshot(ctx context.Context, serverID string) (*Snapshot, error)
-	ChannelServerID(ctx context.Context, channelID string) (string, error)
+	ChannelRef(ctx context.Context, channelID string) (ChannelRef, error)
 }
 
 type Service struct {
-	store store
-	cache *snapshotCache
+	store  store
+	cache  *snapshotCache
+	topics *topicIndex
 }
 
 // loadTimeout limita a leitura compartilhada: ela não segue o contexto de
@@ -28,7 +29,7 @@ func PermissionService(repository *Repository) *Service {
 // NewService aceita qualquer store (o fake dos testes de outros pacotes usa
 // StaticStore).
 func NewService(s store) *Service {
-	return &Service{store: s, cache: newSnapshotCache()}
+	return &Service{store: s, cache: newSnapshotCache(), topics: &topicIndex{}}
 }
 
 // Snapshot: as permissões do servidor, do cache (só leitura: é compartilhado).
@@ -64,6 +65,9 @@ func (s *Service) lead(ctx context.Context, serverID string, load *snapshotLoad)
 	loadCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), loadTimeout)
 	defer cancel()
 	snap, err = s.store.LoadSnapshot(loadCtx, serverID)
+	if snap != nil {
+		snap.adoptTopics(s.topics)
+	}
 	finished = true
 	s.cache.finish(serverID, load, snap, err)
 	return snap, err
@@ -71,14 +75,11 @@ func (s *Service) lead(ctx context.Context, serverID string, load *snapshotLoad)
 
 // ChannelSnapshot: o snapshot do servidor do canal.
 func (s *Service) ChannelSnapshot(ctx context.Context, channelID string) (*Snapshot, error) {
-	serverID, ok := s.cache.serverOf(channelID)
-	if !ok {
-		var err error
-		if serverID, err = s.store.ChannelServerID(ctx, channelID); err != nil {
-			return nil, err
-		}
+	ref, err := s.channelRef(ctx, channelID)
+	if err != nil {
+		return nil, err
 	}
-	return s.Snapshot(ctx, serverID)
+	return s.Snapshot(ctx, ref.ServerID)
 }
 
 // InvalidateServer: cargos, membros, canais ou sobrescritas do servidor
@@ -152,11 +153,14 @@ func (f *StaticStore) LoadSnapshot(_ context.Context, serverID string) (*Snapsho
 	return snap, nil
 }
 
-func (f *StaticStore) ChannelServerID(_ context.Context, channelID string) (string, error) {
+func (f *StaticStore) ChannelRef(_ context.Context, channelID string) (ChannelRef, error) {
 	for id, snap := range f.Snapshots {
 		if _, ok := snap.Channels[channelID]; ok {
-			return id, nil
+			return ChannelRef{ServerID: id}, nil
+		}
+		if ref, ok := snap.Topic(channelID); ok {
+			return ref, nil
 		}
 	}
-	return "", ErrChannelNotFound
+	return ChannelRef{}, ErrChannelNotFound
 }

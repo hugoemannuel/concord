@@ -74,7 +74,7 @@ func (h *Handler) syncChannel(c *gin.Context) {
 		c.AbortWithStatus(http.StatusNotFound)
 		return
 	}
-	if !permission.CanGrant(snap.Channel(channel, user), changedBits(info.Overwrites, snap.Categories[info.CategoryID].Overwrites)) {
+	if !permission.CanGrant(snap.Granted(channel, user), changedBits(info.Overwrites, snap.Categories[info.CategoryID].Overwrites)) {
 		respondError(c, ErrCannotGrant)
 		return
 	}

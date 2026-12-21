@@ -22,8 +22,6 @@ func (s *Service) IsMember(ctx context.Context, serverID, userID string) (bool, 
 // ChannelServerID: o servidor do canal, pelo índice dos snapshots em cache
 // (o canal nunca muda de servidor); fora do índice, uma consulta curta.
 func (s *Service) ChannelServerID(ctx context.Context, channelID string) (string, error) {
-	if serverID, ok := s.cache.serverOf(channelID); ok {
-		return serverID, nil
-	}
-	return s.store.ChannelServerID(ctx, channelID)
+	ref, err := s.channelRef(ctx, channelID)
+	return ref.ServerID, err
 }
