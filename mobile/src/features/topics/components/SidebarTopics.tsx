@@ -16,11 +16,11 @@ interface SidebarTopicsProps {
   isMuted: (roomId: string) => boolean
 }
 
-function TopicRow({ topic, unread, muted, onPress }: { topic: Topic; unread: boolean; muted: boolean; onPress: () => void }) {
+function TopicRow({ topic, isPost, unread, muted, onPress }: { topic: Topic; isPost: boolean; unread: boolean; muted: boolean; onPress: () => void }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Tópico ${topic.name}${muted ? ', silenciado' : ''}`}
+      accessibilityLabel={`${isPost ? 'Post' : 'Tópico'} ${topic.name}${muted ? ', silenciado' : ''}`}
       onPress={onPress}
       style={({ pressed }) => [styles.row, muted && styles.muted, pressed && styles.pressed]}
     >
@@ -41,15 +41,16 @@ export function SidebarTopics({ channel, unread, isMuted }: SidebarTopicsProps) 
   const [expanded, setExpanded] = useState(false)
   const { shown, hidden } = useMemo(() => sidebarTopics(byId, channel, unread, now), [byId, channel, unread, now])
   if (shown.length === 0) return null
+  const isPost = channel.type === 'forum'
   const rows = expanded ? [...shown, ...hidden] : shown
   return (
     <View style={styles.list}>
       {rows.map((topic) => (
-        <TopicRow key={topic.id} topic={topic} unread={(unread[topic.id] ?? 0) > 0} muted={isMuted(topic.id)} onPress={() => openTopic(topic)} />
+        <TopicRow key={topic.id} topic={topic} isPost={isPost} unread={(unread[topic.id] ?? 0) > 0} muted={isMuted(topic.id)} onPress={() => openTopic(topic)} />
       ))}
       {hidden.length > 0 ? (
         <Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={() => setExpanded(!expanded)} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
-          <Text style={styles.more}>{expanded ? 'Mostrar menos' : `Mais ${hidden.length} ${channel.type === 'forum' ? 'posts' : 'tópicos'}`}</Text>
+          <Text style={styles.more}>{expanded ? 'Mostrar menos' : `Mais ${hidden.length} ${isPost ? 'posts' : 'tópicos'}`}</Text>
         </Pressable>
       ) : null}
     </View>

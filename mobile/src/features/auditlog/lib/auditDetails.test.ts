@@ -269,4 +269,17 @@ describe('detalhes do que mudou', () => {
       { label: 'outro', before: '1', after: '2' }
     ])
   })
+
+  it('tópico e fórum: o tipo e os ajustes em português', () => {
+    const changes = [
+      { field: 'type', before: 'topic' },
+      { field: 'locked', before: false, after: true },
+      { field: 'default_sort', before: 'activity', after: 'created' }
+    ]
+    expect(describeChanges(entry({ changes }))).toEqual([
+      expect.objectContaining({ label: 'Tipo', before: 'Tópico' }),
+      { label: 'Fechado pela moderação', before: 'Não', after: 'Sim' },
+      { label: 'Ordem padrão', before: 'Atividade recente', after: 'Mais novos' }
+    ])
+  })
 })

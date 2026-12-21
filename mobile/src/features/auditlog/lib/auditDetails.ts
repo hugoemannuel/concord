@@ -27,7 +27,8 @@ const EMPTY = '—'
 const yesNo = (v: unknown): string => (v ? 'Sim' : 'Não')
 const text = (v: unknown): string => (v === undefined || v === null || v === '' ? EMPTY : String(v))
 
-const CHANNEL_TYPE: Record<string, string> = { text: 'Texto', voice: 'Voz' }
+const CHANNEL_TYPE: Record<string, string> = { text: 'Texto', voice: 'Voz', forum: 'Fórum', topic: 'Tópico' }
+const FORUM_SORT: Record<string, string> = { activity: 'Atividade recente', created: 'Mais novos' }
 const RECURRENCE: Record<string, string> = {
   none: 'Não repete',
   daily: 'Todo dia',
@@ -103,6 +104,12 @@ const FIELDS: Record<string, { label: string; format: (v: unknown) => string }> 
   emoji: { label: 'Emoji', format: (v) => (v ? String(v) : 'sem emoji') },
   type: { label: 'Tipo', format: lookup(CHANNEL_TYPE) },
   private: { label: 'Privado', format: yesNo },
+  locked: { label: 'Fechado pela moderação', format: yesNo },
+  pinned: { label: 'Fixado no topo', format: yesNo },
+  guidelines: { label: 'Diretrizes', format: text },
+  default_sort: { label: 'Ordem padrão', format: lookup(FORUM_SORT) },
+  require_tag: { label: 'Etiqueta obrigatória', format: yesNo },
+  tags: { label: 'Etiquetas', format: text },
   slowmode_seconds: { label: 'Modo lento', format: slowmode },
   disappearing_seconds: { label: 'Mensagens temporárias', format: disappearing },
   allow_view_once: { label: 'Visualização única', format: (v) => (v ? 'Ligada' : 'Desligada') },

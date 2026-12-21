@@ -1,3 +1,4 @@
+import { useUnreadStore } from '../../chat/store/unreadStore'
 import { act, renderHook } from '@testing-library/react-native'
 import type { WsEvent } from '../../../shared/api/ws'
 import { useAuthStore } from '../../auth/store/authStore'
@@ -41,5 +42,12 @@ describe('useTopicsLive', () => {
     useServersStore.setState({ channelsByServer: { s1: [] } })
     await renderHook(() => useTopicsLive())
     expect(listServerTopics).not.toHaveBeenCalled()
+  })
+
+  it('post novo num fórum fechado acende o fórum', async () => {
+    await renderHook(() => useTopicsLive())
+    await act(async () => wsHandler({ type: 'forum:post', payload: { server_id: 's1', channel_id: 'f1', post: topic({ id: 'p1', owner_id: 'outra' }) } }))
+    expect(useUnreadStore.getState().byChannel.f1).toBe(1)
+    useUnreadStore.getState().reset()
   })
 })

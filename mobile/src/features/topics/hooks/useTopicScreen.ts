@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { onRealtimeReconnect } from '../../../shared/api/realtime'
 import { showToast } from '../../../shared/store/toastStore'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useNow } from '../../disappearing/hooks/useNow'
@@ -25,7 +26,10 @@ export function useTopicScreen(topicId: string, serverIdHint: string | undefined
 
   const missing = !known && !gone
   useEffect(() => {
-    if (missing) void useTopicsStore.getState().fetchTopic(topicId)
+    if (!missing) return
+    const fetch = (): void => void useTopicsStore.getState().fetchTopic(topicId)
+    fetch()
+    return onRealtimeReconnect(fetch)
   }, [missing, topicId])
 
   const can = topicAbilities(topic, meId, perms)
