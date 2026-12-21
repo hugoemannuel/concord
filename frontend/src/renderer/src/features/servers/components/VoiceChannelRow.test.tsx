@@ -173,6 +173,12 @@ describe('VoiceChannelRow', () => {
       expect(html).not.toContain('Cheio')
     })
 
+    it('canal vazio com limite: o "•••" só aparece no hover, para não cobrir a lotação', () => {
+      const renderMenuButton = (onHover: boolean): React.ReactNode => <span data-menu={onHover ? 'hover' : 'fixo'} />
+      expect(render({ channel: limited, renderMenuButton })).toContain('data-menu="hover"')
+      expect(render({ renderMenuButton })).toContain('data-menu="fixo"')
+    })
+
     it('cheio: escrito, apagado e com a dica (não só a cor)', () => {
       inCall([participant('ana'), participant('bia')])
       const html = render({ channel: limited })
@@ -259,7 +265,7 @@ describe('VoiceChannelRow', () => {
       const html = render({ renderMenuButton: () => <span data-menu="" /> })
       expect(html).toContain('aria-label="Convidar para a call"')
       expect(html).toContain('right-14')
-      expect(html).toContain('pr-20 sm:pr-2.5')
+      expect(html).toContain('pr-20 sm:[@media(hover:hover)]:pr-2.5')
       // O balão do chat continua ali, ao lado.
       expect(html).toContain('aria-label="Abrir chat"')
     })
@@ -269,7 +275,7 @@ describe('VoiceChannelRow', () => {
       setCall(connected)
       const html = render()
       expect(html).toContain('right-[34px]')
-      expect(html).toContain('pr-14 sm:pr-2.5')
+      expect(html).toContain('pr-14 sm:[@media(hover:hover)]:pr-2.5')
     })
 
     it('fora do canal (ou em outro canal) não aparece', () => {

@@ -210,7 +210,7 @@ function VoiceChannelRow({
           onJoin={onJoin}
           onContextMenu={onContextMenu}
         />
-        {renderMenuButton?.(participants.length > 0)}
+        {renderMenuButton?.(voiceCapacity(participants.length, channel.user_limit).label !== '')}
         {menu}
         <VoiceKnockOverlay
           channelId={channel.id}

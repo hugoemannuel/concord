@@ -83,6 +83,9 @@ export interface VoiceRowLook {
   hasInvite?: boolean
 }
 
+/** Sem mouse (tablet) o "•••" fica sempre à vista: a contagem só encosta na borda onde há hover. */
+const HOVER_PAD = 'sm:[@media(hover:hover)]:pr-2.5'
+
 /** Classes do botão do canal de voz. */
 export function voiceRowClass(look: VoiceRowLook): string {
   const dim = look.canConnect && !look.blockedByLimit ? '' : 'opacity-60'
@@ -91,7 +94,7 @@ export function voiceRowClass(look: VoiceRowLook): string {
   // gente no canal tomam o lugar da contagem, que some.
   // "Convidar amigos" (quem está conectado) ganha mais um botão à esquerda do balão.
   const buttons = look.hasMenu ? (look.hasInvite ? 'pr-20' : 'pr-12') : look.hasInvite ? 'pr-14' : 'pr-7'
-  const pad = `${buttons} ${look.hasCount ? 'sm:pr-2.5' : `sm:${buttons}`}`
+  const pad = `${buttons} ${look.hasCount ? HOVER_PAD : `sm:${buttons}`}`
   let tone = 'text-muted hover:bg-fg/6 hover:text-normal'
   if (look.dropActive) tone = 'bg-brand/25 text-strong ring-2 ring-brand'
   else if (look.connectedHere) tone = 'text-strong hover:bg-fg/6'

@@ -84,7 +84,7 @@ describe('voiceRowClass', () => {
   const pads = (look: VoiceRowLook): string[] =>
     voiceRowClass(look)
       .split(' ')
-      .filter((c) => /^(sm:)?pr-/.test(c))
+      .filter((c) => /^(sm:)?(\[@media\(hover:hover\)\]:)?pr-/.test(c))
 
   it('canal comum', () => {
     const cls = voiceRowClass(base)
@@ -104,14 +104,14 @@ describe('voiceRowClass', () => {
   })
 
   it('com gente, no sm os botões ficam no lugar da contagem (que some no hover)', () => {
-    expect(pads({ ...base, hasCount: true })).toEqual(['pr-7', 'sm:pr-2.5'])
-    expect(pads({ ...base, hasMenu: true, hasCount: true })).toEqual(['pr-12', 'sm:pr-2.5'])
+    expect(pads({ ...base, hasCount: true })).toEqual(['pr-7', 'sm:[@media(hover:hover)]:pr-2.5'])
+    expect(pads({ ...base, hasMenu: true, hasCount: true })).toEqual(['pr-12', 'sm:[@media(hover:hover)]:pr-2.5'])
   })
 
   it('com "Convidar amigos" o espaço da direita cresce um botão', () => {
     expect(pads({ ...base, hasInvite: true })).toEqual(['pr-14', 'sm:pr-14'])
     expect(pads({ ...base, hasMenu: true, hasInvite: true })).toEqual(['pr-20', 'sm:pr-20'])
-    expect(pads({ ...base, hasInvite: true, hasCount: true })).toEqual(['pr-14', 'sm:pr-2.5'])
+    expect(pads({ ...base, hasInvite: true, hasCount: true })).toEqual(['pr-14', 'sm:[@media(hover:hover)]:pr-2.5'])
   })
 
   it('arrastando alguém por cima ganha do conectado', () => {
