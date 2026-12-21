@@ -61,6 +61,8 @@ type Deps struct {
 	Access    ChannelAccess
 	Tokens    TokenStore
 	Sender    Sender
+	// Nicknames: opcional; sem ele, todo mundo vê o nome de exibição.
+	Nicknames FriendNicknames
 	Run       func(func())
 	Now       func() time.Time
 }
@@ -125,6 +127,7 @@ type CallInvite struct {
 	CallID         string
 	ConversationID string
 	CalleeID       string
+	InitiatorID    string
 	InitiatorName  string
 }
 
@@ -143,12 +146,16 @@ func (n *Notifier) OnCallInvite(invite CallInvite) {
 	n.Run(func() {
 		ctx, cancel := context.WithTimeout(context.Background(), sendTimeout)
 		defer cancel()
+		if !n.pushable(invite.CalleeID) {
+			return
+		}
+		name := n.namesFor(ctx, invite.InitiatorID, invite.InitiatorName, []string{invite.CalleeID})(invite.CalleeID)
 		n.deliver(ctx, invite.CalleeID, fcm.Message{
-			Title:   invite.InitiatorName,
+			Title:   name,
 			Body:    "Está te ligando",
 			Channel: callChannel,
 			Data: map[string]string{
-				"type": "call_invite", "call_id": invite.CallID, "conversation_id": invite.ConversationID, "name": invite.InitiatorName,
+				"type": "call_invite", "call_id": invite.CallID, "conversation_id": invite.ConversationID, "name": name,
 			},
 		})
 	})
@@ -187,25 +194,32 @@ func (n *Notifier) directMessage(ctx context.Context, ev message.CreateEvent) {
 		log.Printf("[push] conversa %s: %v", conversationID, err)
 		return
 	}
-	author := authorName(ev.Message)
+	nameFor := n.namesFor(ctx, ev.Message.AuthorID, authorName(ev.Message), recipients)
+	n.deliverEach(ctx, recipients, func(userID string) fcm.Message {
+		return directMessagePush(ev.Message, conversationID, nameFor(userID), name, group)
+	})
+}
+
+// directMessagePush: a notificação de uma DM (ou grupo) com o nome do autor
+// como quem recebe o vê.
+func directMessagePush(m message.Message, conversationID, author, groupName string, group bool) fcm.Message {
 	title, header, kind := author, author, "dm"
 	if group {
-		kind, header = "group", name
+		kind, header = "group", groupName
 		if header == "" {
 			header = "Grupo"
 		}
 		title = author + " · " + header
 	}
-	msg := fcm.Message{
+	return fcm.Message{
 		Title:    title,
-		Body:     previewBody(ev.Message),
+		Body:     previewBody(m),
 		Category: ReplyCategory,
 		Data: map[string]string{
 			"type": "dm", "conversation_id": conversationID, "conversation_type": kind,
-			"name": header, "message_id": ev.Message.ID,
+			"name": header, "message_id": m.ID,
 		},
 	}
-	n.deliverAll(ctx, recipients, msg)
 }
 
 // pushableRecipients: os participantes, menos o autor, que podem receber push agora.
@@ -322,8 +336,14 @@ func (n *Notifier) deliver(ctx context.Context, userID string, m fcm.Message) {
 	n.sendTo(ctx, userID, tokens, m)
 }
 
-// deliverAll: os tokens de todos numa consulta, e um envio por aparelho.
+// deliverAll manda a mesma notificação a todos.
 func (n *Notifier) deliverAll(ctx context.Context, userIDs []string, m fcm.Message) {
+	n.deliverEach(ctx, userIDs, func(string) fcm.Message { return m })
+}
+
+// deliverEach: os tokens de todos numa consulta, e um envio por aparelho com a
+// notificação de cada pessoa.
+func (n *Notifier) deliverEach(ctx context.Context, userIDs []string, messageFor func(userID string) fcm.Message) {
 	if len(userIDs) == 0 {
 		return
 	}
@@ -333,7 +353,7 @@ func (n *Notifier) deliverAll(ctx context.Context, userIDs []string, m fcm.Messa
 		return
 	}
 	for _, id := range userIDs {
-		n.sendTo(ctx, id, tokens[id], m)
+		n.sendTo(ctx, id, tokens[id], messageFor(id))
 	}
 }
 

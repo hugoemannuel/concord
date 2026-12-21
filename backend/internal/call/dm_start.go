@@ -98,7 +98,7 @@ func (s *Service) announceDM(call *Call, calleeID string, initiator, callee User
 		ConversationID: call.ConversationID,
 	}))
 	s.publisher.SendToUser(call.InitiatorID, marshalEvent("call:ring", RingEvent{CallID: call.ID, Callee: callee}))
-	s.notifyDMInvite(DMInvite{CallID: call.ID, ConversationID: *call.ConversationID, CalleeID: calleeID, InitiatorName: initiator.DisplayName})
+	s.notifyDMInvite(DMInvite{CallID: call.ID, ConversationID: *call.ConversationID, CalleeID: calleeID, InitiatorID: call.InitiatorID, InitiatorName: initiator.DisplayName})
 	s.scheduleRingTimeout(call.ID)
 }
 
