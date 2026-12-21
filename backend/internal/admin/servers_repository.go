@@ -92,7 +92,7 @@ func (r *ServersRepository) withLists(ctx context.Context, d ServerDetail) (Serv
 
 func (r *ServersRepository) channels(ctx context.Context, id string) ([]ServerChannel, error) {
 	rows, err := r.db.Query(ctx, `
-		SELECT id::text, name, type FROM channels WHERE server_id = $1::uuid
+		SELECT id::text, name, type FROM channels WHERE server_id = $1::uuid AND parent_id IS NULL
 		ORDER BY created_at, id LIMIT 500`, id)
 	if err != nil {
 		return nil, err

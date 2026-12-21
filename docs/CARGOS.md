@@ -114,6 +114,20 @@ Em **Editar canal**, quem tem *Gerenciar canais* escolhe um intervalo mínimo en
 - Criar categoria privada exige *Gerenciar canais*. Mudar quem vê uma categoria que já existe, e sincronizar um canal, exige também *Gerenciar cargos* (mexe nas permissões dos canais), e só se mexe nos bits que o próprio ator tem.
 - Quem não vê a categoria recebe 404 em toda rota dela, mesmo com *Gerenciar canais*, e não a recebe em nenhuma lista nem evento.
 
+## Tópicos e fórum
+
+Não têm permissão própria: valem as do canal pai ([ADR 0115](adr/0115-topico-como-canal-filho.md)).
+
+- Ver o tópico = ver o canal. Criar e escrever = Enviar mensagens no canal.
+- Renomear, fechar e etiquetar: quem criou ou quem tem Gerenciar mensagens.
+  Fixar e apagar: só Gerenciar mensagens.
+- Fechado por quem tem Gerenciar mensagens, só quem tem essa permissão escreve,
+  reage ou reabre.
+- Modo lento, mensagens temporárias e visualização única são os do canal pai; a
+  vez do modo lento conta por tópico, e abrir tópico ou post gasta a do canal.
+- No canal de fórum ninguém escreve direto: Enviar mensagens quer dizer criar
+  post. Diretrizes e etiquetas: Gerenciar canais.
+
 ## Canais privados
 
 *Canal privado* é o canal em que o @everyone não tem **Ver canais**. Quem vê é quem tem um cargo (ou o próprio nome) liberado na aba **Permissões** do canal. O servidor não manda o canal, as mensagens nem os eventos de tempo real para quem não vê, e tira da sala quem perde o acesso na hora (cargo tirado, canal virou privado, expulsão).
