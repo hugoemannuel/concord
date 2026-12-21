@@ -77,7 +77,7 @@ describe('bindRowHandlers', () => {
     const m = msg('m1', 'ana', 0)
     const bound = bindRowHandlers(h, m)
     bound.onReply()
-    bound.onReact('ok')
+    bound.onReact('ok', 'super')
     bound.onJumpToMessage('m0')
     bound.onDelete()
     await bound.onVote([1, 2])
@@ -89,7 +89,7 @@ describe('bindRowHandlers', () => {
     bound.onTogglePin()
 
     expect(h.onReply).toHaveBeenCalledWith(m)
-    expect(h.onReact).toHaveBeenCalledWith(m, 'ok')
+    expect(h.onReact).toHaveBeenCalledWith(m, 'ok', 'super')
     expect(h.onJumpToMessage).toHaveBeenCalledWith('m0')
     expect(h.onDelete).toHaveBeenCalledWith(m)
     expect(h.onVote).toHaveBeenCalledWith(m, [1, 2])

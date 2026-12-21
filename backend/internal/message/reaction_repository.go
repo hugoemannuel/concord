@@ -10,28 +10,29 @@ import (
 
 // Reações: pôr, tirar e agrupar por mensagem (emoji, quantos, quem).
 
-// AddReaction põe a reação; uma 21ª reação diferente volta ErrTooManyReactions
+// AddReaction põe a reação, ou troca a forma (normal/super) da que a pessoa já
+// tem com esse emoji; diz se algo mudou. Uma 21ª reação diferente volta ErrTooManyReactions
 // (MaxDistinctReactions). A linha da mensagem fica travada na transação para
 // duas reações novas ao mesmo tempo não passarem juntas do limite.
-func (r *Repository) AddReaction(ctx context.Context, messageID string, userID string, emoji string) (bool, error) {
-	var added bool
+func (r *Repository) AddReaction(ctx context.Context, messageID string, userID string, in ReactionInput) (bool, error) {
+	var changed bool
 	err := pgx.BeginFunc(ctx, r.db, func(tx pgx.Tx) error {
 		var err error
-		added, err = addReactionTx(ctx, tx, messageID, userID, emoji)
+		changed, err = addReactionTx(ctx, tx, messageID, userID, in)
 		return err
 	})
-	return added, err
+	return changed, err
 }
 
-func addReactionTx(ctx context.Context, tx pgx.Tx, messageID string, userID string, emoji string) (bool, error) {
-	distinct, present, err := lockedReactionCount(ctx, tx, messageID, emoji)
+func addReactionTx(ctx context.Context, tx pgx.Tx, messageID string, userID string, in ReactionInput) (bool, error) {
+	distinct, present, err := lockedReactionCount(ctx, tx, messageID, in.Emoji)
 	if err != nil {
 		return false, err
 	}
 	if !canAddReaction(distinct, present) {
 		return false, ErrTooManyReactions
 	}
-	return insertReaction(ctx, tx, messageID, userID, emoji)
+	return upsertReaction(ctx, tx, messageID, userID, in)
 }
 
 // lockedReactionCount trava a mensagem e conta os emojis distintos dela, e se
@@ -50,17 +51,22 @@ func lockedReactionCount(ctx context.Context, tx pgx.Tx, messageID string, emoji
 	return distinct, present, err
 }
 
-func insertReaction(ctx context.Context, tx pgx.Tx, messageID string, userID string, emoji string) (bool, error) {
+// upsertReaction: uma linha por pessoa e emoji. A outra forma pedida troca a
+// coluna; a mesma forma, ou sem forma (app antigo), não muda nada.
+func upsertReaction(ctx context.Context, tx pgx.Tx, messageID string, userID string, in ReactionInput) (bool, error) {
 	tag, err := tx.Exec(
 		ctx,
 		`
-		INSERT INTO message_reactions (message_id, user_id, emoji)
-		VALUES ($1, $2, $3)
-		ON CONFLICT (message_id, user_id, emoji) DO NOTHING
+		INSERT INTO message_reactions AS r (message_id, user_id, emoji, super)
+		VALUES ($1, $2, $3, COALESCE($4::boolean, FALSE))
+		ON CONFLICT (message_id, user_id, emoji) DO UPDATE
+		SET super = EXCLUDED.super
+		WHERE $4::boolean IS NOT NULL AND r.super <> EXCLUDED.super
 		`,
 		messageID,
 		userID,
-		emoji,
+		in.Emoji,
+		in.Super,
 	)
 	if err != nil {
 		return false, err
@@ -92,32 +98,78 @@ func (r *Repository) RemoveReaction(ctx context.Context, messageID string, userI
 	return tag.RowsAffected() > 0, nil
 }
 
-func GroupReactions(rows []ReactionRow) map[string][]ReactionSummary {
-	byMessage := make(map[string][]ReactionSummary)
-	indexByMessageEmoji := make(map[string]map[string]int)
+// attachReactions preenche as reações das mensagens (lista vazia em quem não tem).
+func (r *Repository) attachReactions(ctx context.Context, messages []Message) error {
+	if len(messages) == 0 {
+		return nil
+	}
+	rows, err := r.reactionRows(ctx, messageIDs(messages))
+	if err != nil {
+		return err
+	}
+	fillReactions(messages, GroupReactions(rows))
+	return nil
+}
 
-	for _, row := range rows {
-		emojiMap, ok := indexByMessageEmoji[row.MessageID]
-		if !ok {
-			emojiMap = make(map[string]int)
-			indexByMessageEmoji[row.MessageID] = emojiMap
-		}
+func (r *Repository) reactionRows(ctx context.Context, ids []string) ([]ReactionRow, error) {
+	rows, err := r.db.Query(ctx, `
+		SELECT message_id, user_id, emoji, super
+		FROM message_reactions
+		WHERE message_id = ANY($1::uuid[])
+		ORDER BY created_at ASC
+	`, ids)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (ReactionRow, error) {
+		var out ReactionRow
+		err := row.Scan(&out.MessageID, &out.UserID, &out.Emoji, &out.Super)
+		return out, err
+	})
+}
 
-		if idx, exists := emojiMap[row.Emoji]; exists {
-			summary := &byMessage[row.MessageID][idx]
-			if !slices.Contains(summary.UserIDs, row.UserID) {
-				summary.UserIDs = append(summary.UserIDs, row.UserID)
-				summary.Count = len(summary.UserIDs)
-			}
-		} else {
-			emojiMap[row.Emoji] = len(byMessage[row.MessageID])
-			byMessage[row.MessageID] = append(byMessage[row.MessageID], ReactionSummary{
-				Emoji:   row.Emoji,
-				Count:   1,
-				UserIDs: []string{row.UserID},
-			})
+func messageIDs(messages []Message) []string {
+	ids := make([]string, len(messages))
+	for i, m := range messages {
+		ids[i] = m.ID
+	}
+	return ids
+}
+
+func fillReactions(messages []Message, grouped map[string][]ReactionSummary) {
+	for i := range messages {
+		if summaries, ok := grouped[messages[i].ID]; ok {
+			messages[i].Reactions = summaries
+		} else if messages[i].Reactions == nil {
+			messages[i].Reactions = []ReactionSummary{}
 		}
 	}
+}
 
+// GroupReactions junta as linhas por mensagem e emoji, na ordem em que chegaram.
+func GroupReactions(rows []ReactionRow) map[string][]ReactionSummary {
+	byMessage := make(map[string][]ReactionSummary)
+	for _, row := range rows {
+		summaries := byMessage[row.MessageID]
+		i := slices.IndexFunc(summaries, func(s ReactionSummary) bool { return s.Emoji == row.Emoji })
+		if i < 0 {
+			i = len(summaries)
+			summaries = append(summaries, ReactionSummary{Emoji: row.Emoji})
+		}
+		summaries[i].include(row)
+		byMessage[row.MessageID] = summaries
+	}
 	return byMessage
+}
+
+// include soma a pessoa ao emoji, uma vez só; super é só a forma dela.
+func (s *ReactionSummary) include(row ReactionRow) {
+	if slices.Contains(s.UserIDs, row.UserID) {
+		return
+	}
+	s.UserIDs = append(s.UserIDs, row.UserID)
+	s.Count = len(s.UserIDs)
+	if row.Super {
+		s.SuperUserIDs = append(s.SuperUserIDs, row.UserID)
+	}
 }

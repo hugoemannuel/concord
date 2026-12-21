@@ -37,11 +37,11 @@ describe('filterAvailableFriends', () => {
 
 describe('freeSlots', () => {
   it('conta você quando o grupo ainda não existe', () => {
-    expect(freeSlots(0, 0)).toBe(9)
-    expect(freeSlots(0, 2)).toBe(7)
+    expect(freeSlots(0, 0)).toBe(24)
+    expect(freeSlots(0, 2)).toBe(22)
   })
   it('num grupo existente desconta quem já está', () => {
-    expect(freeSlots(4, 1)).toBe(5)
+    expect(freeSlots(4, 1)).toBe(20)
   })
 })
 

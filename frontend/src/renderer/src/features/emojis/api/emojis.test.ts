@@ -30,10 +30,10 @@ describe('api de emojis', () => {
   })
 
   it('erro do servidor passa adiante com a mensagem dele', async () => {
-    request.mockRejectedValueOnce(new ApiError(409, 'Este servidor já tem 50 emojis.'))
+    request.mockRejectedValueOnce(new ApiError(409, 'Este servidor já tem 250 emojis.'))
     await expect(uploadServerEmoji('s1', 'festa', new Blob())).rejects.toMatchObject({
       status: 409,
-      message: 'Este servidor já tem 50 emojis.'
+      message: 'Este servidor já tem 250 emojis.'
     })
   })
 })

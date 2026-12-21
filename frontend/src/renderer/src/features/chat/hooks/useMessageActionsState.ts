@@ -9,10 +9,12 @@ export interface MessageActionsState {
    */
   showBar: boolean
   pickerOpen: boolean
+  /** O seletor abriu para mandar super reação. */
+  pickerSuper: boolean
   /** Botão que abriu o seletor (o "+" dos chips); null = a barra de ações. */
   pickerAnchor: HTMLElement | null
   /** Sem `anchor`, o seletor abre no canto da linha, junto da barra de ações. */
-  togglePicker: (anchor?: HTMLElement | null) => void
+  togglePicker: (anchor?: HTMLElement | null, isSuper?: boolean) => void
   closePicker: () => void
   menuOpen: boolean
   setMenuOpen: (open: boolean) => void
@@ -77,6 +79,7 @@ export function useMessageActionsState(): MessageActionsState {
   return {
     showBar: hover || focused || picker.open || menuOpen,
     pickerOpen: picker.open,
+    pickerSuper: picker.isSuper,
     pickerAnchor: picker.anchor,
     togglePicker: picker.toggle,
     closePicker: picker.close,

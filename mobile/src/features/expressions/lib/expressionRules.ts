@@ -39,7 +39,7 @@ export function isExpressionFull(kind: ExpressionKind, count: number): boolean {
   return count >= KINDS[kind].limit
 }
 
-/** "3 de 50 emojis". */
+/** "3 de 250 emojis". */
 export function expressionCountText(kind: ExpressionKind, count: number): string {
   const { limit, plural } = KINDS[kind]
   return `${count} de ${limit} ${plural}`

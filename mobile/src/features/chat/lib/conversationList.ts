@@ -1,14 +1,16 @@
 import type { ConversationPerson, ConversationSummary } from '../api/conversations'
 import type { Message } from '../api/messages'
 
-/** Título da conversa: DM = nome do outro; grupo = nome do grupo ou os nomes dos outros membros. */
+/** Quantos nomes cabem no título de um grupo sem nome (o do desktop: shortConversationTitle). */
+const TITLE_NAMES = 4
+
+/** Título da conversa: DM = nome do outro; grupo = nome do grupo ou os nomes dos outros membros (com muitos, os primeiros). */
 export function conversationTitle(c: ConversationSummary, myId: string | undefined): string {
   if (c.type === 'dm') return c.other_user?.display_name ?? 'Conversa'
   if (c.name) return c.name
-  return c.members
-    .filter((m) => m.id !== myId)
-    .map((m) => m.display_name)
-    .join(', ')
+  const names = c.members.filter((m) => m.id !== myId).map((m) => m.display_name)
+  if (names.length <= TITLE_NAMES) return names.join(', ')
+  return `${names.slice(0, TITLE_NAMES - 1).join(', ')} e mais ${names.length - TITLE_NAMES + 1}`
 }
 
 /** "N membros" no grupo; a DM 1 a 1 não tem subtítulo. */

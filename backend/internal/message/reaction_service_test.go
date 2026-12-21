@@ -104,7 +104,7 @@ func TestReactionHandlersValidationAndPermissions(t *testing.T) {
 	}
 
 	// Invalid emoji rejected before DB
-	if err := svc.AddChannelReaction(ctx, "geral", "m1", "ana", "not an emoji with spaces"); !errors.Is(err, ErrInvalidEmoji) {
+	if err := svc.AddChannelReaction(ctx, "geral", "m1", "ana", ReactionInput{Emoji: "not an emoji with spaces"}); !errors.Is(err, ErrInvalidEmoji) {
 		t.Fatalf("expected ErrInvalidEmoji, got %v", err)
 	}
 	if err := svc.RemoveChannelReaction(ctx, "geral", "m1", "ana", ""); !errors.Is(err, ErrInvalidEmoji) {
@@ -112,7 +112,7 @@ func TestReactionHandlersValidationAndPermissions(t *testing.T) {
 	}
 
 	// Bot conversation reaction rejected with ErrBotConversation
-	if err := svc.AddConversationReaction(ctx, "dm-bot", "m1", "ana", "👍"); !errors.Is(err, ErrBotConversation) {
+	if err := svc.AddConversationReaction(ctx, "dm-bot", "m1", "ana", ReactionInput{Emoji: "👍"}); !errors.Is(err, ErrBotConversation) {
 		t.Fatalf("expected ErrBotConversation, got %v", err)
 	}
 

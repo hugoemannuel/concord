@@ -21,6 +21,8 @@ type Payload = {
   conversation_id?: string | null
   user_id?: string
   emoji?: string
+  /** message:reaction:add: posta (ou trocada) como super reação. */
+  super?: boolean
   /** message:poll:update: as contagens novas e, se fui eu que votei, as minhas respostas. */
   poll?: Poll
   voter_id?: string
@@ -41,8 +43,11 @@ export function withDeleted(list: Message[], id: string): Message[] {
 function reactionEvent(list: Message[], type: string, p: Payload): Message[] | null {
   if (!p.message_id || !p.user_id || !p.emoji) return null
   const { emoji, user_id } = p
-  const apply = type === 'message:reaction:add' ? applyReactionAdd : applyReactionRemove
-  return mapMessage(list, p.message_id, (m) => ({ ...m, reactions: apply(m.reactions, emoji, user_id) }))
+  const adding = type === 'message:reaction:add'
+  return mapMessage(list, p.message_id, (m) => ({
+    ...m,
+    reactions: adding ? applyReactionAdd(m.reactions, emoji, user_id, p.super === true) : applyReactionRemove(m.reactions, emoji, user_id)
+  }))
 }
 
 type Handler = (list: Message[], p: Payload, type: string, meId: string | null) => Message[] | null

@@ -23,6 +23,13 @@ describe('toggleReactionPicker', () => {
   it('clicar de novo no gatilho com o seletor aberto fecha', () => {
     expect(toggleReactionPicker({ anchor: 'botao-chip' }, 'botao-chip')).toBeNull()
   })
+
+  it('o botão de super reação abre na forma super, ou troca a forma do que está aberto', () => {
+    const aberto = toggleReactionPicker(null, null, true)
+    expect(aberto).toEqual({ anchor: null, isSuper: true })
+    expect(toggleReactionPicker(aberto, null, true)).toBeNull()
+    expect(toggleReactionPicker(aberto, null)).toEqual({ anchor: null })
+  })
 })
 
 describe('anchoredPickerStyle', () => {

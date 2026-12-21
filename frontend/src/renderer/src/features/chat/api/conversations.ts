@@ -5,7 +5,7 @@ import type { NameStyle } from '../../profile/lib/nameStyle'
 export type ConversationType = 'dm' | 'group'
 
 /** Máximo de pessoas numa DM em grupo (contando quem criou). */
-export const MAX_GROUP_MEMBERS = 10
+export const MAX_GROUP_MEMBERS = 25
 
 export interface Conversation {
   id: string

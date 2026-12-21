@@ -65,6 +65,15 @@ describe('useMessageActions', () => {
     expect(useToastStore.getState().current?.text).toBe('Sua reação não foi adicionada porque esta mensagem já tem reações demais.')
   })
 
+  it('tirar a minha super reação e o servidor recusar: ela volta como super', async () => {
+    jest.mocked(removeReaction).mockRejectedValue(new Error('rede'))
+    const { hook, current } = await setup()
+    const boosted = msg({ reactions: [{ emoji: '🔥', count: 1, user_ids: ['eu'], super_user_ids: ['eu'] }] })
+    await act(async () => hook.result.current.toggleReaction(boosted, '🔥'))
+    await flush()
+    expect(current().reactions).toEqual([{ emoji: '🔥', count: 1, user_ids: ['eu'], super_user_ids: ['eu'] }])
+  })
+
   it('a 21ª reação diferente nem vai ao servidor', async () => {
     const { hook } = await setup()
     const full = msg({ reactions: Array.from({ length: 20 }, (_, i) => ({ emoji: `e${i}`, count: 1, user_ids: ['x'] })) })

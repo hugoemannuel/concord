@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ChevronDownIcon } from '../../../shared/ui/icons'
 import { isCollapsed, setCollapsed } from '../lib/collapsedSections'
-import { activeSectionAt, nextCell } from '../lib/gridNav'
+import { activeSectionAt, GROW_ALL_EVENT, GROW_MARKER, markerBetween, nextCell } from '../lib/gridNav'
 import { observeOnce } from '../lib/observeOnce'
 
 // A casca do seletor de emojis e figurinhas: trilho (um ícone por servidor),
@@ -116,15 +116,34 @@ function jumpTo(box: HTMLElement | null, sectionId: string): void {
   if (box && target) box.scrollTop = target.offsetTop
 }
 
+function cellToward(box: HTMLElement, current: HTMLElement, key: string): HTMLElement | undefined {
+  const cells = [...box.querySelectorAll<HTMLElement>(CELL_SELECTOR)]
+  // Medida da tela: o emoji de servidor fica dentro de um bloco `relative`, e o offsetTop dele é sempre 0.
+  const boxes = cells.map((c) => {
+    const { left, top } = c.getBoundingClientRect()
+    return { left: Math.round(left), top: Math.round(top) }
+  })
+  return cells[nextCell(boxes, cells.indexOf(current), key)]
+}
+
+/** A célula vizinha; se o caminho passa por itens que ainda não montaram, monta e procura de novo. */
+function neighbour(box: HTMLElement, current: HTMLElement, key: string): HTMLElement | undefined {
+  const target = cellToward(box, current, key)
+  if (!target) return undefined
+  const markers = [...box.querySelectorAll<HTMLElement>(`[${GROW_MARKER}]`)]
+  const marker = markerBetween(markers, current, target)
+  if (!marker) return target
+  marker.dispatchEvent(new Event(GROW_ALL_EVENT))
+  return cellToward(box, current, key)
+}
+
 /** Setas andam entre as células, na ordem da tela. */
 function moveFocus(box: HTMLElement, event: React.KeyboardEvent): void {
   if (!ARROWS.has(event.key)) return
-  const cells = [...box.querySelectorAll<HTMLElement>(CELL_SELECTOR)]
-  const index = cells.indexOf((event.target as HTMLElement).closest<HTMLElement>(CELL_SELECTOR) as HTMLElement)
-  if (index < 0) return
+  const current = (event.target as HTMLElement).closest<HTMLElement>(CELL_SELECTOR)
+  if (!current) return
   event.preventDefault()
-  const boxes = cells.map((c) => ({ left: c.offsetLeft, top: c.offsetTop }))
-  cells[nextCell(boxes, index, event.key)]?.focus()
+  neighbour(box, current, event.key)?.focus()
 }
 
 export default function ExpressionPicker({

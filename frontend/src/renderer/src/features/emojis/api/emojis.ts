@@ -3,7 +3,7 @@ import { request } from '../../../shared/api/client'
 import type { BasePack } from '../lib/baseEmojis'
 
 export const MAX_EMOJI_BYTES = 256 * 1024
-export const MAX_EMOJIS_PER_SERVER = 50
+export const MAX_EMOJIS_PER_SERVER = 250
 export const EMOJI_ACCEPT = 'image/png,image/jpeg,image/webp,image/avif,image/gif'
 
 export interface CustomEmoji {

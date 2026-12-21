@@ -1,5 +1,5 @@
 import { errorMessage } from '../../../shared/lib/errorMessage'
-import { EMOJI_ACCEPT, MAX_EMOJI_BYTES } from '../api/emojis'
+import { EMOJI_ACCEPT, MAX_EMOJI_BYTES, MAX_EMOJIS_PER_SERVER } from '../api/emojis'
 import { normalizeSearch } from './baseEmojis'
 import { isValidEmojiName } from './emojiToken'
 
@@ -15,7 +15,7 @@ const SERVER_ERRORS = new Set([
   ERROR_TOO_LARGE,
   ERROR_FORMAT,
   'Já existe um emoji com esse nome neste servidor.',
-  'Este servidor já tem 50 emojis.',
+  `Este servidor já tem ${MAX_EMOJIS_PER_SERVER} emojis.`,
   'Você não tem permissão para adicionar emojis neste servidor.'
 ])
 

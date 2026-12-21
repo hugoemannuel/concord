@@ -28,7 +28,7 @@ interface CreateGroupModalProps {
 
 /**
  * "Selecionar amigos" do Discord: com um amigo abre a DM; com mais, cria o
- * grupo (até 10 pessoas, contando você).
+ * grupo (até 25 pessoas, contando você).
  */
 function CreateGroupModal({
   open,

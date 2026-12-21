@@ -14,6 +14,7 @@ import { isMaestroMessageKind } from '../../music/lib/music'
 import { messageMentionsMe, type MentionLabels } from '../lib/mentions'
 import { useRolePingsMe } from '../hooks/useRolePingsMe'
 import { canForward } from '../lib/forward'
+import type { ReactionWant } from '../lib/reactions'
 import { useForwardStore } from '../store/forwardStore'
 import {
   authorFallbackName,
@@ -51,7 +52,7 @@ export interface MessageItemProps {
   /** Nome mostrado nos chips de menção (@nick -> apelido/nome). */
   mentionLabels?: MentionLabels
   onReply: () => void
-  onReact: (emoji: string) => void
+  onReact: (emoji: string, want?: ReactionWant) => void
   onJumpToMessage: (messageId: string) => void
   onDelete: () => void
   onVote: (answerIds: number[]) => Promise<void>
@@ -185,8 +186,9 @@ function MessageActions({
       {actions.showBar && (
         <MessageActionsBar
           canReact={item.canReact}
-          onReact={item.onReact}
+          onReact={(emoji) => item.onReact(emoji, 'normal')}
           onTogglePicker={() => actions.togglePicker()}
+          onToggleSuperPicker={() => actions.togglePicker(null, true)}
           onReply={item.onReply}
           onForward={canForward(message) ? () => useForwardStore.getState().open(message) : undefined}
           onCopy={bar.onCopy}
@@ -207,6 +209,7 @@ function MessageActions({
         <EmotePickerPopover
           anchor={actions.pickerAnchor}
           destination={{ serverId: item.serverId, channelId: item.message.channel_id }}
+          superReaction={{ initial: actions.pickerSuper }}
           onSelect={item.onReact}
           onClose={actions.closePicker}
         />
@@ -287,8 +290,8 @@ function MessageRow({
             canReact={item.canReact}
             serverId={item.serverId}
             pickerAnchor={actions.pickerAnchor}
-            onReact={item.onReact}
-            onOpenPicker={actions.togglePicker}
+            onReact={(emoji) => item.onReact(emoji)}
+            onOpenPicker={(anchor) => actions.togglePicker(anchor)}
           />
         </div>
 

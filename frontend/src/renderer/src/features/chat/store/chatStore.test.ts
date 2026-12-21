@@ -28,12 +28,8 @@ vi.mock('../api/messages', () => ({
   listConversationMessages: messagesApi.listConversationMessages,
   sendChannelMessage: vi.fn(),
   deleteChannelMessage: vi.fn(),
-  addChannelReaction: vi.fn(),
-  removeChannelReaction: vi.fn(),
   sendConversationMessage: vi.fn(),
   deleteConversationMessage: vi.fn(),
-  addConversationReaction: vi.fn(),
-  removeConversationReaction: vi.fn(),
   createPoll: vi.fn(),
   votePoll: vi.fn(),
   endPoll: vi.fn()

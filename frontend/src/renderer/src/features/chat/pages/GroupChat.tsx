@@ -28,7 +28,7 @@ import {
   MAX_GROUP_MEMBERS,
   type ConversationOtherUser
 } from '../api/conversations'
-import { conversationTitle, otherMembers, removeMemberTitle } from '../lib/conversations'
+import { otherMembers, removeMemberTitle, shortConversationTitle } from '../lib/conversations'
 import { initialShowMembers } from '../lib/groupLayout'
 import { saveGroupName } from '../lib/groupRename'
 import { imageFileError } from '../../profile/lib/profileValidation'
@@ -66,7 +66,7 @@ function GroupChat(): React.JSX.Element {
 
   if (!conv || conv.type !== 'group') return <GroupChatPlaceholder loaded={conversationsLoaded} />
 
-  const title = conversationTitle(conv, meId)
+  const title = shortConversationTitle(conv, meId)
   const others = otherMembers(conv, meId)
 
   const saveName = async (): Promise<void> => {

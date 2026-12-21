@@ -19,6 +19,11 @@ describe('ReactionChips', () => {
     expect(screen.getByLabelText('🔥: 1 reação')).not.toBeSelected()
   })
 
+  it('diz quantas são super', async () => {
+    await render(<ReactionChips reactions={[{ ...reactions[0]!, super_user_ids: ['ana'] }]} meId="eu" canReact onToggle={jest.fn()} onAdd={jest.fn()} />)
+    expect(screen.getByLabelText('👍: 2 reações, 1 super')).toBeOnTheScreen()
+  })
+
   it('tocar no chip põe ou tira; o "+" abre os emojis', async () => {
     const onToggle = jest.fn()
     const onAdd = jest.fn()

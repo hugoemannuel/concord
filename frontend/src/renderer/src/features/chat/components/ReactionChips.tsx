@@ -2,12 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import ReactionTooltip from './ReactionTooltip'
 import { AddReactionIcon } from '../../../shared/ui/icons'
 import ReactionEmoji, { useReactionLabel } from '../../emojis/components/ReactionEmoji'
-
-export interface ReactionSummary {
-  emoji: string
-  count: number
-  user_ids: string[]
-}
+import type { ReactionSummary } from '../api/messages'
+import { reactionCountText } from '../lib/reactions'
+import './superReaction.css'
 
 /** Espera antes de abrir: não abre o popover só de passar por cima do chip. */
 const HOVER_OPEN_MS = 120
@@ -40,7 +37,8 @@ function ReactionChip({
   const meReacted = meId ? reaction.user_ids.includes(meId) : false
   // Sem permissão ainda dá para tirar a própria reação.
   const locked = !canReact && !meReacted
-  const label = `${useReactionLabel(reaction.emoji)}: ${reaction.count} ${reaction.count === 1 ? 'reação' : 'reações'}`
+  const supers = reaction.super_user_ids?.length ?? 0
+  const label = `${useReactionLabel(reaction.emoji)}: ${reactionCountText(reaction.count, supers)}`
   return (
     <button
       type="button"
@@ -49,6 +47,8 @@ function ReactionChip({
       aria-disabled={locked || undefined}
       aria-pressed={meReacted}
       aria-label={label}
+      // Onde a animação da super reação nasce (SuperReactionBursts).
+      data-reaction={reaction.emoji}
       onClick={() => {
         if (!locked) onToggle()
       }}
@@ -60,7 +60,7 @@ function ReactionChip({
         meReacted
           ? 'border-brand bg-brand/15 hover:bg-brand/25'
           : 'border-transparent bg-fg/5 hover:border-strong hover:bg-fg/10'
-      }`}
+      } ${supers > 0 ? 'super-reaction' : ''}`}
     >
       {/* Emoji (ou imagem de emoji) sempre em 20px. */}
       <span className="flex h-5 min-w-5 items-center justify-center text-ds-lg leading-none [&>img]:h-5 [&>img]:w-5 [&>img]:object-contain">
@@ -215,6 +215,7 @@ function ReactionChips({
         <ReactionTooltip
           emoji={hoveredReaction.emoji}
           userIds={hoveredReaction.user_ids}
+          superIds={hoveredReaction.super_user_ids}
           anchor={hovered.anchor}
           serverId={serverId}
           meId={meId}

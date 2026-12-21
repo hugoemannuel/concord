@@ -17,9 +17,6 @@ import {
 } from '../api/messages'
 import { useChatWindowStore } from './chatWindowStore'
 import { placeSentMessageInRoom } from './chatRoomNavigation'
-import { hasUserReacted } from '../lib/emotes'
-import { withReaction } from '../lib/reactionToggle'
-import { sendReaction } from '../api/reactions'
 import { mergeMissedMessages, newestMessage } from '../lib/missedMessages'
 import { IDLE_CHAT } from './chatIdle'
 import { clearDeletedReplyTarget, replacePoll, withUpdatedMessage } from '../lib/roomMessages'
@@ -101,7 +98,6 @@ export interface ChatState {
   deleteFromRoom: (room: RoomKey, messageId: string) => Promise<void>
   /** Edita o texto de uma mensagem sua; a lista já sai com a versão do servidor. */
   editInRoom: (room: RoomKey, messageId: string, content: string) => Promise<void>
-  toggleReaction: (room: RoomKey, messageId: string, emoji: string) => Promise<void>
   createPollInRoom: (room: RoomKey, input: CreatePollInput) => Promise<void>
   votePollInRoom: (room: RoomKey, messageId: string, answerIds: number[]) => Promise<void>
   endPollInRoom: (room: RoomKey, messageId: string) => Promise<void>
@@ -467,25 +463,6 @@ export const useChatStore = create<ChatState>()((set, get) => ({
   editInRoom: async (room, messageId, content) => {
     const updated = await editMessage(room, messageId, content)
     set((state) => withUpdatedMessage(state, room, updated))
-  },
-
-  toggleReaction: async (room, messageId, emoji) => {
-    const meId = useAuthStore.getState().user?.id
-    if (!meId) return
-    const target = (get().messagesByRoom[room] ?? []).find((m) => m.id === messageId)
-    const add = !hasUserReacted(target?.reactions, emoji, meId)
-    const apply = (adding: boolean): void =>
-      set((state) => ({
-        messagesByRoom: withReaction(state.messagesByRoom, room, messageId, emoji, meId, adding)
-      }))
-
-    apply(add)
-    try {
-      await sendReaction(room, messageId, emoji, add)
-    } catch (err) {
-      apply(!add)
-      throw err
-    }
   },
 
   createPollInRoom: async (room, input) => {

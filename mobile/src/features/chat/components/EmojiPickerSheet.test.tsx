@@ -19,6 +19,28 @@ beforeEach(() => {
 })
 
 describe('emoji personalizado nos seletores', () => {
+  it('carrega a lista e mostra o servidor atual primeiro', async () => {
+    await render(<EmojiPickerSheet title="Adicionar reação" serverId="s2" onSelect={jest.fn()} onClose={jest.fn()} />)
+    expect(useCustomEmojisStore.getState().load).toHaveBeenCalled()
+    const headers = screen.getAllByRole('header').map((h) => h.props.children)
+    expect(headers.slice(1, 3)).toEqual(['DOIS', 'UM'])
+  })
+
+  it('a busca filtra', async () => {
+    await render(<EmojiPickerSheet title="Adicionar reação" onSelect={jest.fn()} onClose={jest.fn()} />)
+    await fireEvent.changeText(screen.getByLabelText('Buscar emoji…'), 'gat')
+    expect(screen.getByRole('button', { name: ':gato:' })).toBeOnTheScreen()
+    expect(screen.queryByRole('button', { name: ':cão:' })).toBeNull()
+  })
+
+  it('servidor com 250 emojis: só monta (e baixa) os que estão perto da tela', async () => {
+    const emojis = Array.from({ length: 250 }, (_, i) => ({ id: `x${i}`, name: `x${i}`, server_id: 's1' }))
+    useCustomEmojisStore.setState({ groups: [{ server_id: 's1', server_name: 'Um', emojis }] })
+    await render(<EmojiPickerSheet title="Adicionar reação" onSelect={jest.fn()} onClose={jest.fn()} />)
+    expect(screen.getByRole('button', { name: ':x0:' })).toBeOnTheScreen()
+    expect(screen.queryByRole('button', { name: ':x249:' })).toBeNull()
+  })
+
   it('reação: vai como <:id>', async () => {
     const onSelect = jest.fn()
     await render(<EmojiPickerSheet title="Adicionar reação" onSelect={onSelect} onClose={jest.fn()} />)

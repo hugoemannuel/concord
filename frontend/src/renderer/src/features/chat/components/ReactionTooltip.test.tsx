@@ -32,7 +32,7 @@ import ReactionTooltip from './ReactionTooltip'
 
 const ID = '3f2b6c1e-8a4d-4f7e-9b1a-2c3d4e5f6a7b'
 
-function render(emoji: string, top: number): string {
+function render(emoji: string, top: number, superIds?: string[]): string {
   vi.stubGlobal('window', { innerHeight: 800, innerWidth: 1200 })
   vi.stubGlobal('document', { body: {} })
   const anchor = {
@@ -42,6 +42,7 @@ function render(emoji: string, top: number): string {
     <ReactionTooltip
       emoji={emoji}
       userIds={['ana']}
+      superIds={superIds}
       anchor={anchor}
       meId="ana"
       onClose={() => {}}
@@ -56,7 +57,14 @@ describe('ReactionTooltip', () => {
     const html = render('🔥', 400)
     expect(html).toContain('aria-label="Quem reagiu com 🔥"')
     expect(html).toContain('1 reação')
+    expect(html).not.toContain('Super')
     expect(html).toContain('bottom:') // abre acima do chip
+  })
+
+  it('diz quem mandou super reação', () => {
+    const html = render('🔥', 400, ['ana'])
+    expect(html).toContain('1 reação, 1 super')
+    expect(html).toMatch(/Ana<.*Super</s)
   })
 
   it('emoji personalizado: :nome: no rótulo; perto do topo abre para baixo', () => {

@@ -144,7 +144,7 @@ describe('gestão de um tipo de expressão', () => {
     expect(html).toContain(':festa:')
     expect(html).toContain(':kkk:')
     expect(html.match(/aria-label="Editar emoji"/g)).toHaveLength(1)
-    expect(html).toContain('2 de 50 emojis')
+    expect(html).toContain('2 de 250 emojis')
     expect(html).not.toContain('modal')
   })
 

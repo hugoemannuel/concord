@@ -13,7 +13,7 @@ const msg = (id: string, reactions: Message['reactions'] = []): Message => ({
 describe('withReaction', () => {
   it('põe a reação só na mensagem certa da sala', () => {
     const byRoom = { 'channel:a': [msg('m1'), msg('m2')], 'channel:b': [msg('m1')] }
-    const next = withReaction(byRoom, 'channel:a', 'm1', '👍', 'ana', true)
+    const next = withReaction(byRoom, 'channel:a', 'm1', '👍', 'ana', 'normal')
     expect(next['channel:a'][0].reactions).toEqual([{ emoji: '👍', count: 1, user_ids: ['ana'] }])
     expect(next['channel:a'][1]).toBe(byRoom['channel:a'][1])
     expect(next['channel:b']).toBe(byRoom['channel:b'])
@@ -21,10 +21,10 @@ describe('withReaction', () => {
 
   it('tira a reação (a última some do chip)', () => {
     const byRoom = { r: [msg('m1', [{ emoji: '👍', count: 1, user_ids: ['ana'] }])] }
-    expect(withReaction(byRoom, 'r', 'm1', '👍', 'ana', false).r[0].reactions).toEqual([])
+    expect(withReaction(byRoom, 'r', 'm1', '👍', 'ana', null).r[0].reactions).toEqual([])
   })
 
   it('sala que não está aberta fica vazia, sem quebrar', () => {
-    expect(withReaction({}, 'r', 'm1', '👍', 'ana', true).r).toEqual([])
+    expect(withReaction({}, 'r', 'm1', '👍', 'ana', 'normal').r).toEqual([])
   })
 })

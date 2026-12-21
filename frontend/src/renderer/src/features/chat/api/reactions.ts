@@ -1,23 +1,23 @@
-import {
-  addChannelReaction,
-  addConversationReaction,
-  removeChannelReaction,
-  removeConversationReaction
-} from './messages'
+import { request } from '../../../shared/api/client'
+import type { ReactionForm } from '../lib/reactions'
+import { roomPath } from './messages'
 
-/** Põe (add) ou tira a minha reação numa mensagem da sala (canal, DM ou grupo). */
+/**
+ * Deixa a minha reação numa mensagem da sala (canal, DM ou grupo) na forma
+ * pedida; null tira.
+ */
 export function sendReaction(
   room: string,
   messageId: string,
   emoji: string,
-  add: boolean
+  form: ReactionForm | null
 ): Promise<void> {
-  if (room.startsWith('channel:')) {
-    const channelId = room.slice('channel:'.length)
-    const call = add ? addChannelReaction : removeChannelReaction
-    return call(channelId, messageId, emoji)
+  const path = `${roomPath(room)}/messages/${messageId}/reactions`
+  if (form) {
+    return request<void>(path, {
+      method: 'POST',
+      body: JSON.stringify({ emoji, super: form === 'super' })
+    })
   }
-  const conversationId = room.slice('conversation:'.length)
-  const call = add ? addConversationReaction : removeConversationReaction
-  return call(conversationId, messageId, emoji)
+  return request<void>(`${path}?${new URLSearchParams({ emoji }).toString()}`, { method: 'DELETE' })
 }
