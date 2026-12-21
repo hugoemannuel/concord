@@ -20,6 +20,8 @@ export const AVATAR_OUTPUT: Size = { width: 512, height: 512 }
 export const BANNER_OUTPUT: Size = { width: 680, height: 240 }
 /** Faixa atrás do nome (6:1). */
 export const NAMEPLATE_OUTPUT: Size = { width: 600, height: 100 }
+/** Ícone do cargo: aparece com 18 px; 64 dá nitidez em tela de alta densidade. */
+export const ROLE_ICON_OUTPUT: Size = { width: 64, height: 64 }
 
 /** Menor escala que faz a imagem cobrir o quadro inteiro. */
 export function coverScale(image: Size, frame: Size): number {

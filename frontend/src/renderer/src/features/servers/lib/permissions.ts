@@ -331,6 +331,11 @@ const PERMISSION_ERROR_MESSAGES: Record<string, string> = {
   channel_not_found: 'Esse canal não existe ou você não tem acesso a ele.',
   invalid_target: 'Cargo ou membro não encontrado neste servidor.',
   invalid_nickname: 'Apelido inválido: até 32 caracteres, sem caracteres invisíveis ou de controle.',
+  invalid_emoji: 'Escolha um emoji só.',
+  unsupported_image: 'Use uma imagem PNG, JPEG ou WebP.',
+  image_too_large: 'A imagem pode ter até 256 KB.',
+  invalid_image_size: 'A imagem precisa ser quadrada, de até 256 px.',
+  no_space: 'O servidor está sem espaço agora. Tente mais tarde.',
   system_channel: 'Esse canal é fixo do servidor: não pode ser alterado nem ter mensagens excluídas.'
 }
 /** Mensagem em português para os códigos de erro de permissão do servidor. */

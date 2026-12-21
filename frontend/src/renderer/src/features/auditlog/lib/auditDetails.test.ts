@@ -250,4 +250,19 @@ describe('detalhes do que mudou', () => {
       { label: 'outro', before: '1', after: '2' }
     ])
   })
+
+  it('cor em degradê e ícone do cargo', () => {
+    const changes = [
+      { field: 'color_style', before: 'solid', after: 'gradient' },
+      { field: 'color_secondary', after: 0xeb459e },
+      { field: 'emoji', after: '\u{1F525}' },
+      { field: 'icon', before: '/api/role-icons/x' }
+    ]
+    expect(describeChanges(entry({ action: 'role.update', changes }))).toEqual([
+      { label: 'Estilo da cor', before: 'Lisa', after: 'Degradê' },
+      { label: 'Segunda cor', before: 'sem cor', after: '#EB459E' },
+      { label: 'Emoji', before: 'sem emoji', after: '\u{1F525}' },
+      { label: 'Ícone', before: 'imagem', after: 'sem ícone' }
+    ])
+  })
 })

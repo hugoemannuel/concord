@@ -34,6 +34,7 @@ const RECURRENCE: Record<string, string> = {
   monthly: 'Todo mês'
 }
 const LINK_DURATION: Record<string, string> = { '2h': '2 horas', '6h': '6 horas', '12h': '12 horas', '24h': '1 dia' }
+const COLOR_STYLE: Record<string, string> = { solid: 'Lisa', gradient: 'Degradê', holographic: 'Holográfica' }
 const EVENT_ACTIONS: [number, string][] = [
   [1, 'Criar'],
   [2, 'Editar'],
@@ -96,6 +97,8 @@ const FIELDS: Record<string, { label: string; format: (v: unknown) => string }> 
   allow_view_once: { label: 'Visualização única', format: (v) => (v ? 'Ligada' : 'Desligada') },
   show_in_ranking: { label: 'Nome e ícone no rank global', format: (v) => (v ? 'Visíveis' : 'Ocultos') },
   color: { label: 'Cor', format: color },
+  color_style: { label: 'Estilo da cor', format: lookup(COLOR_STYLE) },
+  color_secondary: { label: 'Segunda cor', format: color },
   hoist: { label: 'Mostrar separado', format: yesNo },
   mentionable: { label: 'Qualquer pessoa pode mencionar', format: yesNo },
   nick: { label: 'Apelido', format: (v) => (v ? String(v) : 'sem apelido') },

@@ -97,6 +97,13 @@ describe('contraste do degradê nos temas do app', () => {
   }
 })
 
+it('holográfica no tema claro continua colorida (os tons claros virariam cinza)', () => {
+  for (const stop of roleStops(holographic, 'light')) {
+    const { r, g, b } = parseColor(stop)!
+    expect(Math.max(r, g, b) - Math.min(r, g, b)).toBeGreaterThan(80)
+  }
+})
+
 describe('paintOver (cartão de perfil com fundo próprio)', () => {
   it('usa cores que leem no fundo do cartão, seja qual for o tema do app', () => {
     const vars = paintOver(gradient, ['#f9c9e0'], 'dark')

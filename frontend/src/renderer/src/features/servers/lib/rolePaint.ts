@@ -18,8 +18,15 @@ export interface ColoredRole {
   color_secondary?: number | null
 }
 
+/** O estilo do cargo; ausente ou desconhecido (app desatualizado) é a cor lisa. */
+export const roleColorStyle = ({ color_style }: Pick<ColoredRole, 'color_style'>): RoleColorStyle =>
+  color_style === 'gradient' || color_style === 'holographic' ? color_style : 'solid'
+
 /** As três cores do preset (backend/internal/role/color.go; um teste confere). */
 export const HOLOGRAPHIC_COLORS = [0xa9c9ff, 0xffbbec, 0xffc3a0] as const
+
+/** O mesmo matiz mais escuro: os tons claros do preset virariam cinza num fundo claro. */
+const HOLOGRAPHIC_ON_LIGHT = ['#2f62c9', '#b83280', '#a8500f']
 
 /** Degradê para fundo escuro e para fundo claro; o CSS escolhe pelo tema. */
 export type RolePaintVars = Record<'--role-dark' | '--role-light', string>
@@ -63,7 +70,9 @@ const middlesRead = (stops: string[], surfaces: string[]): boolean =>
 export function roleStops(role: ColoredRole, scheme: 'dark' | 'light'): string[] {
   const ink = THEME_INK[scheme]
   const surfaces = SURFACES[scheme]
-  let stops = roleColors(role).map((c) => legibleOn(c, surfaces, ink))
+  const onLight = scheme === 'light' && roleColorStyle(role) === 'holographic'
+  const colors = onLight ? HOLOGRAPHIC_ON_LIGHT : roleColors(role)
+  let stops = colors.map((c) => legibleOn(c, surfaces, ink))
   for (let i = 0; i < 10 && !middlesRead(stops, surfaces); i++) {
     stops = stops.map((c) => towards(c, inkColor(ink), 0.1))
   }

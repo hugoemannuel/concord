@@ -5,6 +5,7 @@ import {
   AVATAR_OUTPUT,
   BANNER_OUTPUT,
   NAMEPLATE_OUTPUT,
+  ROLE_ICON_OUTPUT,
   type Point,
   type Size
 } from '../../profile/lib/imageCrop'
@@ -12,18 +13,20 @@ import type { MediaChange } from '../../profile/lib/profileValidation'
 import { CropFooter, ZoomSlider } from './CropControls'
 import CropViewport from './CropViewport'
 
-export type ImageKind = 'avatar' | 'banner' | 'nameplate'
+export type ImageKind = 'avatar' | 'banner' | 'nameplate' | 'roleIcon'
 
 /** Quadro do recorte na tela (o banner tem a proporção do Discord, 17:6; a faixa, 6:1). */
 const FRAME: Record<ImageKind, Size> = {
   avatar: { width: 300, height: 300 },
   banner: { width: 476, height: 168 },
-  nameplate: { width: 480, height: 80 }
+  nameplate: { width: 480, height: 80 },
+  roleIcon: { width: 300, height: 300 }
 }
 const OUTPUT: Record<ImageKind, Size> = {
   avatar: AVATAR_OUTPUT,
   banner: BANNER_OUTPUT,
-  nameplate: NAMEPLATE_OUTPUT
+  nameplate: NAMEPLATE_OUTPUT,
+  roleIcon: ROLE_ICON_OUTPUT
 }
 const ORIGIN: Point = { x: 0, y: 0 }
 

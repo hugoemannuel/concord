@@ -1,5 +1,6 @@
 import { request } from '../../../shared/api/client'
 import type { Role } from '../lib/permissions'
+import type { RoleColorStyle } from '../lib/rolePaint'
 
 export type { Role }
 
@@ -10,6 +11,10 @@ export interface RoleInput {
   color?: number
   /** Tira a cor do cargo. */
   clear_color?: boolean
+  /** Sem ele, `color` deixa o cargo com a cor lisa. */
+  color_style?: RoleColorStyle
+  /** A segunda cor do degradê. */
+  color_secondary?: number
   hoist?: boolean
   /** Qualquer pessoa pode mencionar o cargo no chat. */
   mentionable?: boolean
