@@ -32,6 +32,8 @@ export interface Channel {
   disappearing_seconds?: number | null
   /** O canal aceita foto/vídeo de visualização única. */
   allow_view_once?: boolean
+  /** Máximo de pessoas no canal de voz; 0/ausente = sem limite. */
+  user_limit?: number
   created_by: string
   created_at: string
   updated_at: string
@@ -66,6 +68,8 @@ export interface CreateChannelOptions {
   /** Canal privado: só os cargos de roleIds (e quem criou) veem. */
   private?: boolean
   roleIds?: string[]
+  /** Máximo de pessoas no canal de voz (0/ausente = sem limite). */
+  userLimit?: number
 }
 
 export function createChannel(
@@ -80,7 +84,8 @@ export function createChannel(
       name,
       type,
       ...(options.categoryId ? { category_id: options.categoryId } : {}),
-      ...(options.private ? { private: true, role_ids: options.roleIds ?? [] } : {})
+      ...(options.private ? { private: true, role_ids: options.roleIds ?? [] } : {}),
+      ...(options.userLimit ? { user_limit: options.userLimit } : {})
     })
   })
 }
@@ -120,6 +125,8 @@ export interface UpdateChannelInput {
   /** 0 desliga; ausente deixa como está. */
   disappearing_seconds?: number
   allow_view_once?: boolean
+  /** 0 tira o limite; ausente deixa como está. */
+  user_limit?: number
 }
 
 export function updateChannel(

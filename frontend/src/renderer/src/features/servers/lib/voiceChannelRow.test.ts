@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   isConnectedTo,
+  isFullForMe,
   knockView,
   shownVoiceState,
   inviteCallId,
@@ -42,11 +43,32 @@ describe('knockView', () => {
   })
 })
 
+describe('isFullForMe', () => {
+  const channel = { id: 'v1', user_limit: 2 }
+  const idle = { status: 'idle', type: null, channelId: null }
+  const serverCalls = { v1: { participants: [{}, {}] } }
+  const can = (yes: boolean): { canInChannel: () => boolean } => ({ canInChannel: () => yes })
+
+  it('cheio para quem está fora e não move membros', () => {
+    expect(isFullForMe(channel, { ...idle, serverCalls }, can(false))).toBe(true)
+    expect(isFullForMe(channel, { ...idle, serverCalls }, can(true))).toBe(false)
+  })
+
+  it('não vale para quem está dentro, com vaga ou sem limite', () => {
+    const here = { status: 'active', type: 'channel', channelId: 'v1', serverCalls }
+    expect(isFullForMe(channel, here, can(false))).toBe(false)
+    expect(isFullForMe(channel, { ...idle, serverCalls: {} }, can(false))).toBe(false)
+    expect(isFullForMe({ id: 'v1' }, { ...idle, serverCalls }, can(false))).toBe(false)
+  })
+})
+
 describe('voiceRowTitle', () => {
   it('desconectar, conectar ou sem permissão', () => {
     expect(voiceRowTitle(true, true)).toBe('Desconectar')
     expect(voiceRowTitle(false, true)).toBe('Conectar ao canal de voz')
     expect(voiceRowTitle(false, false)).toMatch(/não tem permissão/)
+    expect(voiceRowTitle(false, true, true)).toBe('Esse canal está cheio')
+    expect(voiceRowTitle(true, true, true)).toBe('Desconectar')
   })
 })
 
@@ -54,7 +76,7 @@ describe('voiceRowClass', () => {
   const base: VoiceRowLook = {
     canConnect: true,
     hasMenu: false,
-    hasPeople: false,
+    hasCount: false,
     dropActive: false,
     connectedHere: false
   }
@@ -82,14 +104,14 @@ describe('voiceRowClass', () => {
   })
 
   it('com gente, no sm os botões ficam no lugar da contagem (que some no hover)', () => {
-    expect(pads({ ...base, hasPeople: true })).toEqual(['pr-7', 'sm:pr-2.5'])
-    expect(pads({ ...base, hasMenu: true, hasPeople: true })).toEqual(['pr-12', 'sm:pr-2.5'])
+    expect(pads({ ...base, hasCount: true })).toEqual(['pr-7', 'sm:pr-2.5'])
+    expect(pads({ ...base, hasMenu: true, hasCount: true })).toEqual(['pr-12', 'sm:pr-2.5'])
   })
 
   it('com "Convidar amigos" o espaço da direita cresce um botão', () => {
     expect(pads({ ...base, hasInvite: true })).toEqual(['pr-14', 'sm:pr-14'])
     expect(pads({ ...base, hasMenu: true, hasInvite: true })).toEqual(['pr-20', 'sm:pr-20'])
-    expect(pads({ ...base, hasInvite: true, hasPeople: true })).toEqual(['pr-14', 'sm:pr-2.5'])
+    expect(pads({ ...base, hasInvite: true, hasCount: true })).toEqual(['pr-14', 'sm:pr-2.5'])
   })
 
   it('arrastando alguém por cima ganha do conectado', () => {

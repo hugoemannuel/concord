@@ -1,6 +1,6 @@
 // Criar e editar canal (formulário da barra de canais). Sem React: quem chama
 // passa as ações do servidor.
-import type { Channel, ChannelType, UpdateChannelInput } from '../api/channels'
+import type { Channel, ChannelType, CreateChannelOptions, UpdateChannelInput } from '../api/channels'
 
 export interface ChannelFormInput {
   serverId: string
@@ -16,6 +16,8 @@ export interface ChannelFormInput {
   /** Prazo das mensagens temporárias ao editar (segundos; 0 = desativadas). */
   disappearingSeconds?: number
   allowViewOnce?: boolean
+  /** Limite de pessoas do canal de voz (0 = sem limite). */
+  userLimit?: number
 }
 
 export interface ChannelFormApi {
@@ -23,7 +25,7 @@ export interface ChannelFormApi {
     serverId: string,
     name: string,
     type: ChannelType,
-    opts: { private: boolean; roleIds: string[]; categoryId?: string }
+    opts: CreateChannelOptions
   ) => Promise<unknown>
   update: (serverId: string, channelId: string, input: UpdateChannelInput) => Promise<unknown>
   /** Recarrega os canais do servidor para as não lidas (chatStore). */
@@ -44,28 +46,40 @@ export function temporaryDefaults(editing: Channel | null): TemporarySettings {
   }
 }
 
+/** Limite de pessoas do canal (0 = sem limite). */
+export interface ChannelRules {
+  userLimit: number
+}
+
+/** Valores iniciais: os do canal; canal novo nasce sem limite. */
+export function rulesDefaults(editing: Channel | null): ChannelRules {
+  return { userLimit: editing?.user_limit ?? 0 }
+}
+
+/** O limite só vai no canal de voz (o servidor recusa num de texto). */
+function userLimitOf(input: ChannelFormInput): number | undefined {
+  return (input.editing?.type ?? input.type) === 'voice' ? input.userLimit : undefined
+}
+
 /** Dá para enviar: tem nome, não está salvando e há servidor aberto. */
 export function canSubmitChannel(name: string, saving: boolean, serverId: string): boolean {
   return name !== '' && !saving && serverId !== ''
 }
 
-/** Cria ou edita (nome e modo lento) o canal; devolve o aviso de sucesso. */
+/** Cria ou edita o canal; devolve o aviso de sucesso. */
 export async function saveChannel(input: ChannelFormInput, api: ChannelFormApi): Promise<string> {
   if (input.editing) {
     await api.update(input.serverId, input.editing.id, {
       name: input.name,
       slowmode_seconds: input.slowmodeSeconds,
       disappearing_seconds: input.disappearingSeconds,
-      allow_view_once: input.allowViewOnce
+      allow_view_once: input.allowViewOnce,
+      user_limit: userLimitOf(input)
     })
     api.refresh(input.serverId)
     return 'Canal atualizado!'
   }
-  await api.create(input.serverId, input.name, input.type, {
-    private: input.private,
-    roleIds: input.roleIds,
-    ...(input.categoryId ? { categoryId: input.categoryId } : {})
-  })
+  await api.create(input.serverId, input.name, input.type, createOptions(input))
   api.refresh(input.serverId)
   return CREATED[input.type](input.name)
 }
@@ -74,6 +88,17 @@ const CREATED: Record<ChannelType, (name: string) => string> = {
   text: (name) => `Canal #${name} criado!`,
   voice: (name) => `Canal de voz ${name} criado!`,
   forum: (name) => `Fórum ${name} criado!`
+}
+
+/** Só o que foi escolhido: o que está no padrão nem vai no pedido. */
+function createOptions(input: ChannelFormInput): CreateChannelOptions {
+  const userLimit = userLimitOf(input)
+  return {
+    private: input.private,
+    roleIds: input.roleIds,
+    ...(input.categoryId ? { categoryId: input.categoryId } : {}),
+    ...(userLimit ? { userLimit } : {})
+  }
 }
 
 /** Marca ou desmarca um cargo na lista de quem vê o canal privado. */

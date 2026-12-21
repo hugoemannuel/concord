@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { Channel } from '../api/channels'
-import { canSubmitChannel, saveChannel, temporaryDefaults, toggleRole, type ChannelFormApi } from './channelForm'
+import { canSubmitChannel, rulesDefaults, saveChannel, temporaryDefaults, toggleRole, type ChannelFormApi } from './channelForm'
 
 const api = (): ChannelFormApi => ({
   create: vi.fn().mockResolvedValue(undefined),
@@ -75,6 +75,28 @@ describe('saveChannel', () => {
     expect(temporaryDefaults({ disappearing_seconds: null } as Channel)).toEqual({
       disappearingSeconds: 0, allowViewOnce: true
     })
+  })
+
+  it('limite de pessoas: vai só no canal de voz, e 0 tira o limite ao editar', async () => {
+    const a = api()
+    await saveChannel({ ...base, type: 'voice', userLimit: 5 }, a)
+    await saveChannel({ ...base, type: 'text', userLimit: 5 }, a)
+    await saveChannel({ ...base, type: 'voice', userLimit: 0 }, a)
+    const [voz, texto, semLimite] = vi.mocked(a.create).mock.calls.map((c) => c[3])
+    expect(voz).toHaveProperty('userLimit', 5)
+    expect(texto).not.toHaveProperty('userLimit')
+    expect(semLimite).not.toHaveProperty('userLimit')
+
+    await saveChannel({ ...base, editing: { id: 'v1', type: 'voice' } as Channel, userLimit: 0 }, a)
+    await saveChannel({ ...base, editing: { id: 'c1', type: 'text' } as Channel, userLimit: 0 }, a)
+    const [editVoz, editTexto] = vi.mocked(a.update).mock.calls.map((c) => c[2])
+    expect(editVoz.user_limit).toBe(0)
+    expect(editTexto.user_limit).toBeUndefined()
+  })
+
+  it('valores iniciais das regras: os do canal, ou sem limite', () => {
+    expect(rulesDefaults({ user_limit: 7 } as Channel)).toEqual({ userLimit: 7 })
+    expect(rulesDefaults(null)).toEqual({ userLimit: 0 })
   })
 
   it('erro do servidor sobe para quem chamou', async () => {

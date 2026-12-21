@@ -105,6 +105,7 @@ const FIELDS: Record<string, { label: string; format: (v: unknown) => string }> 
   private: { label: 'Privado', format: yesNo },
   slowmode_seconds: { label: 'Modo lento', format: slowmode },
   disappearing_seconds: { label: 'Mensagens temporárias', format: disappearing },
+  user_limit: { label: 'Limite de pessoas', format: (v) => (Number(v) ? String(v) : 'Sem limite') },
   allow_view_once: { label: 'Visualização única', format: (v) => (v ? 'Ligada' : 'Desligada') },
   locked: { label: 'Fechado pela moderação', format: yesNo },
   pinned: { label: 'Fixado no topo', format: yesNo },

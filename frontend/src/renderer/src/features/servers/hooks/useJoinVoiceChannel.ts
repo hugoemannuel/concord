@@ -6,6 +6,7 @@ import { Perm } from '../lib/permissions'
 import { rulesPendingIn, useBoasVindasStore } from '../../boasvindas/store/boasVindasStore'
 import type { ServerAccess } from '../lib/serverAccess'
 import { errorText } from '../lib/channelSidebar'
+import { FULL_CHANNEL, isFullForMe } from '../lib/voiceChannelRow'
 
 /** Sem poder entrar: quem só não aceitou as regras vai direto a elas. */
 function refuseVoice(serverId: string | undefined): void {
@@ -29,6 +30,11 @@ export function useJoinVoiceChannel(
   return (ch) => {
     if (!access.canInChannel(ch.id, Perm.CONNECT)) {
       refuseVoice(serverId)
+      return
+    }
+    // Antes de sair da call atual: trocar por um canal cheio deixaria a pessoa sem nenhuma.
+    if (isFullForMe(ch, useCallStore.getState(), access)) {
+      showToast.error(`${FULL_CHANNEL}.`)
       return
     }
     joinVoiceChannel(ch.id)
