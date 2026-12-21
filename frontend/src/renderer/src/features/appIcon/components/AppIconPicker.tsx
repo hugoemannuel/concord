@@ -18,7 +18,7 @@ export function AppIconGrid({
     <fieldset className="min-w-0">
       <legend className="mb-1 text-ds-sm font-medium text-muted">Ícone do app</legend>
       <p className="mb-3 text-ds-sm text-muted">{appIconLimits(platform)} A escolha vale só neste aparelho.</p>
-      <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-6">
+      <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
         {APP_ICONS.map((option) => (
           <label key={option.id} className="group min-w-0 cursor-pointer text-center">
             <input
