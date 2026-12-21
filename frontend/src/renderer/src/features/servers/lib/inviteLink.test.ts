@@ -30,7 +30,7 @@ describe('normalizeInviteCode', () => {
   })
 
   it('recusa o que não pode ser um código', () => {
-    for (const bad of ['', '   ', 'abc', 'A'.repeat(17), 'K7P2/QX9M', 'K7P2QX9M?x=1', 'çãoçãoçã']) {
+    for (const bad of ['', '   ', 'ab', 'A'.repeat(26), 'K7P2/QX9M', 'K7P2QX9M?x=1', 'çãoçãoçã']) {
       expect(normalizeInviteCode(bad)).toBeNull()
     }
   })
@@ -45,13 +45,28 @@ describe('parseInviteDeepLink', () => {
     expect(parseInviteDeepLink('SALINHA://CONVITE/K7P2QX9M')).toBe('K7P2QX9M')
   })
 
+  it('link próprio: sai sem hífen e em maiúsculas, como qualquer código', () => {
+    expect(parseInviteDeepLink('salinha://convite/turma-da-bia')).toBe('TURMADABIA')
+    expect(parseInviteDeepLink('salinha://convite/abc/')).toBe('ABC')
+    expect(parseInviteDeepLink('salinha://convite/' + 'a'.repeat(25))).toBe('A'.repeat(25))
+  })
+
   it('recusa qualquer outra coisa', () => {
     for (const bad of [
       '',
       'salinha://',
       'salinha://convite/',
       'salinha://convite',
-      'salinha://convite/K7P2-QX9M',
+      'salinha://convite/-K7P2QX9M',
+      'salinha://convite/K7P2QX9M-',
+      'salinha://convite/K7P2--QX9M',
+      'salinha://convite/K7P2‐QX9M',
+      'salinha://convite/K7P2_QX9M',
+      'salinha://convite/turma-da-bia?x=1',
+      'salinha://convite/turma-da-bia/extra',
+      'salinha://convite/turma%2Dda%2Dbia',
+      'salinha://user@convite/turma-da-bia',
+      'salinha://convite/a-b',
       'salinha://convite/K7P2QX9M?x=1',
       'salinha://convite/K7P2QX9M#x',
       'salinha://convite/K7P2QX9M/extra',
@@ -65,8 +80,9 @@ describe('parseInviteDeepLink', () => {
       'https://app-salinha.bhrx.com.br/convite/K7P2QX9M',
       ' salinha://convite/K7P2QX9M',
       'salinha://convite/K7P2QX9M ',
-      'salinha://convite/' + 'A'.repeat(17),
-      'salinha://convite/ABC',
+      'salinha://convite/' + 'A'.repeat(26),
+      'salinha://convite/' + 'a-'.repeat(12) + 'bc',
+      'salinha://convite/AB',
       '--hidden'
     ]) {
       expect(parseInviteDeepLink(bad), bad).toBeNull()
@@ -107,6 +123,12 @@ describe('parseInviteInput', () => {
     expect(parseInviteInput('salinha://convite/K7P2QX9M')).toBe('K7P2QX9M')
   })
 
+  it('aceita o link próprio, colado ou digitado', () => {
+    expect(parseInviteInput('turma-da-bia')).toBe('TURMADABIA')
+    expect(parseInviteInput('https://app-salinha.bhrx.com.br/convite/turma-da-bia')).toBe('TURMADABIA')
+    expect(parseInviteInput('app-salinha.bhrx.com.br/convite/Turma-da-Bia/')).toBe('TURMADABIA')
+  })
+
   it('recusa links que não são de convite', () => {
     for (const bad of [
       '',
@@ -115,7 +137,7 @@ describe('parseInviteInput', () => {
       'https://app-salinha.bhrx.com.br/convite/',
       'https://app-salinha.bhrx.com.br/convite/K7P2/QX9M',
       'javascript:alert(1)',
-      'K7P2QX9M K7P2QX9M K7'
+      'K7P2QX9M K7P2QX9M K7P2QX9M K7'
     ]) {
       expect(parseInviteInput(bad), bad).toBeNull()
     }
@@ -150,6 +172,11 @@ describe('parseOwnInviteUrl', () => {
     ).toBe('K7P2QX9M')
   })
 
+  it('aceita o link próprio', () => {
+    expect(parseOwnInviteUrl('https://app-salinha.bhrx.com.br/convite/turma-da-bia')).toBe('TURMADABIA')
+    expect(parseOwnInviteUrl(`${sslip}/convite/turma-da-bia/`, [sslip])).toBe('TURMADABIA')
+  })
+
   it('ignora query e fragmento', () => {
     expect(parseOwnInviteUrl('https://app-salinha.bhrx.com.br/convite/K7P2QX9M?utm=x#y')).toBe(
       'K7P2QX9M'
@@ -159,6 +186,7 @@ describe('parseOwnInviteUrl', () => {
   it('recusa host que não é nosso', () => {
     for (const bad of [
       'https://exemplo.com/convite/K7P2QX9M',
+      'https://exemplo.com/convite/turma-da-bia',
       'https://app-salinha.bhrx.com.br.evil.com/convite/K7P2QX9M',
       'https://evil.com/https://app-salinha.bhrx.com.br/convite/K7P2QX9M',
       'https://xapp-salinha.bhrx.com.br/convite/K7P2QX9M',
@@ -189,9 +217,14 @@ describe('parseOwnInviteUrl', () => {
       'https://app-salinha.bhrx.com.br/',
       'https://app-salinha.bhrx.com.br/convite',
       'https://app-salinha.bhrx.com.br/convite/',
-      'https://app-salinha.bhrx.com.br/convite/ABC',
-      'https://app-salinha.bhrx.com.br/convite/' + 'A'.repeat(17),
-      'https://app-salinha.bhrx.com.br/convite/K7P2-QX9M',
+      'https://app-salinha.bhrx.com.br/convite/AB',
+      'https://app-salinha.bhrx.com.br/convite/' + 'A'.repeat(26),
+      'https://app-salinha.bhrx.com.br/convite/-turma',
+      'https://app-salinha.bhrx.com.br/convite/turma-',
+      'https://app-salinha.bhrx.com.br/convite/turma--bia',
+      'https://app-salinha.bhrx.com.br/convite/turma_bia',
+      'https://app-salinha.bhrx.com.br/convite/turma%2Dbia',
+      'https://app-salinha.bhrx.com.br/convite/família',
       'https://app-salinha.bhrx.com.br/convite/K7P2QX9M/extra',
       'https://app-salinha.bhrx.com.br/convite/%4B7P2QX9M',
       'https://app-salinha.bhrx.com.br/convite/../servers/1',

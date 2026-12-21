@@ -17,6 +17,13 @@ describe('formatInviteCount', () => {
 describe('inviteErrorMessage', () => {
   it('decide pelo status, não pelo texto do backend', () => {
     expect(inviteErrorMessage(apiError(404))).toBe('Este convite é inválido ou expirou.')
+    expect(inviteErrorMessage(apiError(404, 'outro_codigo'))).toBe('Este convite é inválido ou expirou.')
+    expect(inviteErrorMessage(apiError(404, 'invite_expired'))).toBe(
+      'Este convite expirou. Peça um novo a quem te chamou.'
+    )
+    expect(inviteErrorMessage(apiError(404, 'invite_exhausted'))).toBe(
+      'Este convite já foi usado o máximo de vezes. Peça um novo a quem te chamou.'
+    )
     expect(inviteErrorMessage(apiError(403, 'banned'))).toBe('Você foi banido deste servidor.')
     expect(inviteErrorMessage(apiError(403, 'email_not_verified'))).toBe(
       'Confirme seu e-mail para entrar no servidor.'

@@ -3,7 +3,6 @@ package server
 import (
 	"context"
 	"errors"
-	"fmt"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -16,9 +15,14 @@ import (
 // Motivos de um convite não valer mais. São ErrInvalidCode para quem só quer
 // saber se vale.
 var (
-	ErrInviteExpired   = fmt.Errorf("%w: este convite expirou", ErrInvalidCode)
-	ErrInviteExhausted = fmt.Errorf("%w: este convite já foi usado o máximo de vezes", ErrInvalidCode)
+	ErrInviteExpired   error = goneInvite("este convite expirou")
+	ErrInviteExhausted error = goneInvite("este convite já foi usado o máximo de vezes")
 )
+
+type goneInvite string
+
+func (e goneInvite) Error() string        { return string(e) }
+func (e goneInvite) Is(target error) bool { return target == ErrInvalidCode }
 
 // InviteTarget é o servidor de um código. LinkID só no convite com validade (a
 // entrada gasta um uso dele).
