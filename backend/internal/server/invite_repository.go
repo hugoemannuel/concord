@@ -265,9 +265,9 @@ func (r *Repository) FindIDByInviteCode(ctx context.Context, code string) (strin
 	return id, err
 }
 
-// InvitePreview: servidor do código e os ids dos membros (para contar e ver
-// quem está online). Sem servidor com esse código, pgx.ErrNoRows.
-func (r *Repository) InvitePreview(ctx context.Context, code string) (*InvitePreview, []string, error) {
+// InvitePreview: o que a prévia mostra do servidor e os ids dos membros (para
+// contar e ver quem está online). Servidor que não existe, pgx.ErrNoRows.
+func (r *Repository) InvitePreview(ctx context.Context, serverID string) (*InvitePreview, []string, error) {
 	p := &InvitePreview{}
 	var iconURL *string
 	var memberIDs []string
@@ -279,8 +279,8 @@ func (r *Repository) InvitePreview(ctx context.Context, code string) (*InvitePre
 			NULLIF(s.icon_url, ''),
 			COALESCE((SELECT array_agg(sm.user_id::text) FROM server_members sm WHERE sm.server_id = s.id), '{}')
 		FROM servers s
-		WHERE s.invite_code = $1`,
-		code,
+		WHERE s.id = $1`,
+		serverID,
 	).Scan(&p.ServerID, &p.Name, &iconURL, &memberIDs)
 	if err != nil {
 		return nil, nil, err

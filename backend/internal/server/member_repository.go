@@ -1,6 +1,12 @@
 package server
 
-import "context"
+import (
+	"context"
+	"errors"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+)
 
 // Entrada de membros no servidor (cadastro em server_members).
 
@@ -59,4 +65,29 @@ func (r *Repository) AddMemberIfMissing(ctx context.Context, serverID string, us
 		serverID, userID)
 	r.invalidatePerms(serverID)
 	return err
+}
+
+// AddMemberSpending grava o membro e, antes, o gasto do convite, na mesma
+// transação: se a pessoa não entra, o uso não conta. Dois pedidos juntos da mesma
+// pessoa dão uma entrada só (o outro é ErrAlreadyMember).
+func (r *Repository) AddMemberSpending(ctx context.Context, serverID, userID string, spend func(pgx.Tx) error) error {
+	err := pgx.BeginFunc(ctx, r.db, func(tx pgx.Tx) error {
+		if spend != nil {
+			if err := spend(tx); err != nil {
+				return err
+			}
+		}
+		_, err := tx.Exec(ctx, `INSERT INTO server_members (server_id, user_id, role) VALUES ($1, $2, 'member')`, serverID, userID)
+		return err
+	})
+	r.invalidatePerms(serverID)
+	if isUniqueViolation(err) {
+		return ErrAlreadyMember
+	}
+	return err
+}
+
+func isUniqueViolation(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "23505"
 }

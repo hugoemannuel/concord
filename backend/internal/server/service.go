@@ -40,6 +40,7 @@ type Service struct {
 	presence   PresenceLookup
 	previews   *previewCache
 	audit      AuditRecorder
+	links      InviteLinks
 
 	// Chamados quando o Maestro é removido de um servidor (fecha o player dele).
 	onMusicBotDisabled []func(serverID string)

@@ -2,6 +2,7 @@ package server
 
 import (
 	"crypto/rand"
+	"errors"
 	"math/big"
 	"strings"
 )
@@ -11,11 +12,23 @@ import (
 const (
 	inviteCodeLength   = 8
 	inviteCodeAlphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+	// timedInviteCodeLength: o convite com validade é mais comprido que o
+	// permanente, então um nunca sai igual ao outro.
+	timedInviteCodeLength = 10
+	// inviteCodeAttempts: sorteios antes de desistir (repetir é raríssimo).
+	inviteCodeAttempts = 3
 )
 
-func newInviteCode() string {
+var errNoFreeCode = errors.New("could not generate a unique invite code")
+
+func newInviteCode() string { return randomInviteCode(inviteCodeLength) }
+
+// NewTimedInviteCode: o código de um convite com validade.
+func NewTimedInviteCode() string { return randomInviteCode(timedInviteCodeLength) }
+
+func randomInviteCode(length int) string {
 	max := big.NewInt(int64(len(inviteCodeAlphabet)))
-	code := make([]byte, inviteCodeLength)
+	code := make([]byte, length)
 	for i := range code {
 		n, err := rand.Int(rand.Reader, max)
 		if err != nil {

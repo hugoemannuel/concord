@@ -7,6 +7,7 @@ import (
 	"gin-quickstart/backend/internal/audit"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 )
 
 // Convites do Service: o direto a um amigo e o do código do link.
@@ -80,29 +81,49 @@ func (s *Service) InviteCode(ctx context.Context, serverID string, userID string
 	if err != nil || code != "" {
 		return code, err
 	}
-	if err := s.repository.SetInviteCodeIfMissing(ctx, serverID, newInviteCode()); err != nil {
+	fresh, err := s.freeInviteCode(ctx)
+	if err != nil {
+		return "", err
+	}
+	if err := s.repository.SetInviteCodeIfMissing(ctx, serverID, fresh); err != nil {
 		return "", err
 	}
 	return s.repository.InviteCode(ctx, serverID)
 }
 
 // JoinByCode coloca o usuário no servidor do código. Já sendo membro, só
-// devolve o servidor (entrar de novo não é erro).
+// devolve o servidor (entrar de novo não é erro nem gasta uso).
 func (s *Service) JoinByCode(ctx context.Context, rawCode string, userID string) (*Server, error) {
-	code := normalizeInviteCode(rawCode)
-	if code == "" {
-		return nil, ErrInvalidCode
+	target, err := s.resolveInvite(ctx, normalizeInviteCode(rawCode))
+	if err == nil {
+		err = s.admit(ctx, target.ServerID, userID, s.spendUse(ctx, target.LinkID))
 	}
-	serverID, err := s.repository.FindIDByInviteCode(ctx, code)
-	if err != nil {
-		return nil, ErrInvalidCode
-	}
-
-	// Já sendo membro, entrar de novo não é erro.
-	if err := s.Admit(ctx, serverID, userID); err != nil && !errors.Is(err, ErrAlreadyMember) {
+	if err != nil && !s.alreadyIn(ctx, target.ServerID, userID, err) {
 		return nil, err
 	}
-	return s.repository.FindByID(ctx, serverID)
+	return s.repository.FindByID(ctx, target.ServerID)
+}
+
+// spendUse: o gasto do convite com validade (nil nos outros links).
+func (s *Service) spendUse(ctx context.Context, linkID string) func(pgx.Tx) error {
+	if linkID == "" {
+		return nil
+	}
+	return func(tx pgx.Tx) error { return s.links.Spend(ctx, tx, linkID) }
+}
+
+// alreadyIn: a entrada falhou só porque a pessoa já está no servidor. O convite
+// esgotado também cai aqui: no clique dobrado, o segundo pedido chega depois que
+// o primeiro gastou o último uso.
+func (s *Service) alreadyIn(ctx context.Context, serverID, userID string, err error) bool {
+	if errors.Is(err, ErrAlreadyMember) {
+		return true
+	}
+	if serverID == "" || !errors.Is(err, ErrInvalidCode) {
+		return false
+	}
+	member, lookupErr := s.repository.IsMember(ctx, serverID, userID)
+	return lookupErr == nil && member
 }
 
 func (s *Service) DeclineInvite(ctx context.Context, inviteID string, userID string) error {
