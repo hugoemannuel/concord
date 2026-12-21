@@ -146,3 +146,4 @@ O que fica mais fácil, o que fica mais difícil, o que precisa ser feito depois
 - [0118. Ícone do app no aparelho e "digitando" da conta, com o estilo posto pelo servidor](0118-icone-do-app-e-digitando-personalizado.md)
 - [0119. Boas-vindas guiadas, com a trava das regras dentro do cálculo de permissões](0119-boas-vindas-guiadas-do-servidor.md)
 - [0120. Estatísticas do servidor em agregados fechados uma vez por dia, com piso de 5 pessoas](0120-estatisticas-do-servidor.md)
+- [0121. Tratar a chamada em grupo como sala com toque por pessoa, num tipo próprio](0121-chamada-em-grupo.md)
