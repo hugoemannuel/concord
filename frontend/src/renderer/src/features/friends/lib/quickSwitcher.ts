@@ -7,9 +7,12 @@ export interface SwitcherItem {
   kind: SwitcherKind
   label: string
   hint: string
+  /** Outros nomes que a busca acha: o de verdade de quem aparece pelo apelido que dei. */
+  aliases?: string[]
   route: string
   avatar?: { userId: string; url?: string | null; decorationUrl?: string | null }
-  nameStyle?: NameStyle
+  /** null = aparece pelo apelido que dei, sem o estilo da pessoa. */
+  nameStyle?: NameStyle | null
   /** Ícone do servidor (kind 'server'). */
   iconUrl?: string | null
 }
@@ -29,6 +32,6 @@ export function filterSwitcherItems(items: SwitcherItem[], rawQuery: string): Sw
     if (kind && item.kind !== kind) return false
     if (!kind && !query && item.kind === 'channel') return false
     if (!query) return true
-    return item.label.toLowerCase().includes(query) || item.hint.toLowerCase().includes(query)
+    return [item.label, item.hint, ...(item.aliases ?? [])].some((name) => name.toLowerCase().includes(query))
   })
 }

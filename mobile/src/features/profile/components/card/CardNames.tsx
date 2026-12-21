@@ -11,6 +11,8 @@ interface CardNamesProps {
   nameStyle?: Partial<NameStyle> | null
   /** Apelido no servidor de onde o perfil foi aberto: em destaque, com o nome de exibição embaixo. */
   nickname?: string | null
+  /** O apelido que dei a este amigo: ganha o destaque, com o nome de verdade embaixo. */
+  friendNickname?: string
   pronouns?: string
   /** O próprio perfil: "(você)" ao lado do nome. */
   you?: boolean
@@ -21,18 +23,19 @@ interface CardNamesProps {
 }
 
 /** Nome (apelido ou o nome com o estilo), "(você)", e a linha "usuario · pronomes" com o selo BOT e as badges. */
-export function CardNames({ displayName, username, nameStyle, nickname, pronouns, you, isBot, badges, look }: CardNamesProps) {
+export function CardNames({ displayName, username, nameStyle, nickname, friendNickname, pronouns, you, isBot, badges, look }: CardNamesProps) {
   const pronounsText = pronouns?.trim()
-  const main = nickname?.trim() || displayName
+  const highlighted = friendNickname || nickname?.trim()
   return (
     <View style={styles.names}>
-      <Text numberOfLines={2} style={[styles.name, { color: nickname ? look.textColor : nameColorOf(nameStyle, look.textColor) }]}>
-        {main}
+      <Text numberOfLines={2} style={[styles.name, { color: highlighted ? look.textColor : nameColorOf(nameStyle, look.textColor) }]}>
+        {highlighted || displayName}
         {you ? <Text style={[styles.you, { color: look.mutedColor }]}> (você)</Text> : null}
       </Text>
-      {nickname ? (
+      {highlighted ? (
         <Text numberOfLines={1} style={[styles.real, { color: nameColorOf(nameStyle, look.textColor) }]}>
           {displayName}
+          {friendNickname && nickname ? <Text style={{ color: look.mutedColor }}> · {nickname} neste servidor</Text> : null}
         </Text>
       ) : null}
       <View style={styles.sub}>

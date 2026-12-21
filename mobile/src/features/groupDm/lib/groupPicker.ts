@@ -1,5 +1,7 @@
 // Cópia adaptada do desktop (frontend/src/renderer/src/features/friends/lib/groupPicker.ts): mantenha as regras iguais.
 
+import { searchableName, type Nicknames } from '../../personalNotes/lib/friendNames'
+
 /** Limite da DM em grupo, contando você (backend: conversation.MaxGroupMembers). */
 export const MAX_GROUP_MEMBERS = 25
 
@@ -15,10 +17,10 @@ const plain = (text: string): string =>
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase()
 
-/** Amigos que ainda podem entrar: fora do grupo e batendo com a busca (usuário ou nome). */
-export function filterAvailableFriends<T extends PickableFriend>(friends: T[], existingIds: string[], query: string): T[] {
+/** Amigos que ainda podem entrar: fora do grupo e batendo com a busca (usuário, nome ou o apelido que dei). */
+export function filterAvailableFriends<T extends PickableFriend>(friends: T[], existingIds: string[], query: string, nicknames?: Nicknames): T[] {
   const q = plain(query.trim())
-  return friends.filter((f) => !existingIds.includes(f.id)).filter((f) => !q || plain(f.username).includes(q) || plain(f.display_name).includes(q))
+  return friends.filter((f) => !existingIds.includes(f.id)).filter((f) => !q || plain(searchableName(f, nicknames)).includes(q))
 }
 
 /** Vagas que sobram (até MAX_GROUP_MEMBERS pessoas, contando você). */

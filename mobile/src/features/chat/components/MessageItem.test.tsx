@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native'
+import { useFriendNicknameStore } from '../../personalNotes/store/friendNicknameStore'
 import type { Message } from '../api/messages'
 import type { GroupedMessage } from '../lib/messageGroups'
 import { timeText } from '../lib/dayLabel'
@@ -31,6 +32,16 @@ describe('MessageItem', () => {
     expect(screen.getByText('Ana Mobile')).toBeOnTheScreen()
     expect(screen.getByText(timeText(created_at, 'UTC'))).toBeOnTheScreen()
     expect(screen.getByText('olá, pessoal')).toBeOnTheScreen()
+  })
+
+  it('o apelido que dei ao amigo aparece na DM, nunca no canal', async () => {
+    useFriendNicknameStore.setState({ nicknames: { u1: 'Prima' } })
+    const view = await render(<MessageItem item={item({}, message({ conversation_id: 'd1' }))} />)
+    expect(screen.getByText('Prima')).toBeOnTheScreen()
+    await view.rerender(<MessageItem item={item({}, message({ channel_id: 'c1' }))} />)
+    expect(screen.getByText('Ana Mobile')).toBeOnTheScreen()
+    expect(screen.queryByText('Prima')).toBeNull()
+    useFriendNicknameStore.getState().reset()
   })
 
   it('mensagem antiga: data numérica e hora ao lado do nome', async () => {

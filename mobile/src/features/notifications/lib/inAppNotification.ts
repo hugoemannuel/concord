@@ -1,4 +1,5 @@
 import type { Message } from '../../chat/api/messages'
+import type { Nicknames } from '../../personalNotes/lib/friendNames'
 import type { Topic } from '../../topics/api/topics'
 import { followsTopic } from '../../topics/lib/topicArrival'
 import type { ActiveRoom } from '../../chat/lib/unreadCounts'
@@ -76,12 +77,16 @@ export function inAppNotificationFor(
   /** Os meus cargos no servidor da mensagem (myRolesStore). */
   myRoleIds: readonly string[] = [],
   /** O tópico da mensagem, se ela é de um: quem participa é avisado de tudo. */
-  topic?: Topic
+  topic?: Topic,
+  /** Os apelidos que dei a amigos: valem na DM e no grupo, não em canal nem tópico. */
+  nicknames: Nicknames = {}
 ): InAppNotification | null {
   const message = payload.message
   if (!message || message.author_id === me.id || message.system_kind) return null
   const title = message.author?.display_name || message.author?.username || 'Mensagem'
-  if (message.conversation_id) return isOpen(active, 'conversation', message.conversation_id) ? null : dmNotification(message, message.conversation_id, title)
+  if (message.conversation_id) {
+    return isOpen(active, 'conversation', message.conversation_id) ? null : dmNotification(message, message.conversation_id, nicknames[message.author_id] || title)
+  }
   if (!message.channel_id || isOpen(active, 'channel', message.channel_id)) return null
   if (!followsTopic(topic, message) && !reachesMe(message, me.username, myRoleIds)) return null
   return channelNotification(message, message.channel_id, payload.server_id ?? '', title, topic)

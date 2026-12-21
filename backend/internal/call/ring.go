@@ -16,6 +16,7 @@ type DMInvite struct {
 	CallID         string
 	ConversationID string
 	CalleeID       string
+	InitiatorID    string
 	InitiatorName  string
 }
 

@@ -61,7 +61,6 @@ import {
   type LivePayload,
   type LiveRecord
 } from '../lib/liveBadge'
-import { callNotification, notifyDesktop } from '../../notifications/lib/notifications'
 import { playSound, setSoundOutput } from '../lib/sounds'
 import { createKnockEventHandlers } from './knockWsEvents'
 import { createVoiceListEventHandlers } from './voiceListWsEvents'
@@ -79,7 +78,7 @@ import { notifyScreenShareEnded, releaseMediaStream, stopStreamTracks } from '..
 import { loadAudioPrefs, resolveDeviceId, saveAudioPrefs } from '../lib/audioDevices'
 import { useChatStore } from '../../chat/store/chatStore'
 import { useAuthStore } from '../../auth/store/authStore'
-import { callName, upsertParticipant } from './callPeople'
+import { announceDeclined, callName, notifyDirectCall, upsertParticipant } from './callPeople'
 import { showToast } from '../../../shared/store/toastStore'
 import { useConnectionStore } from '../../../shared/store/connectionStore'
 import {
@@ -943,7 +942,7 @@ export const useCallStore = create<CallState>()((set, get) => {
       // Toca mesmo comigo em outra call (estilo Discord): atender troca de call.
       const p = payload as unknown as InvitePayload
       if (p.type !== 'dm') return
-      notifyDesktop(callNotification(p.initiator))
+      notifyDirectCall(p.initiator)
       useIncomingCallStore.getState().ring({
         callId: p.call_id,
         conversationId: p.conversation_id ?? null,
@@ -979,7 +978,7 @@ export const useCallStore = create<CallState>()((set, get) => {
     'call:decline': ({ payload }) => {
       const p = payload as unknown as ResponsePayload
       if (get().callId !== p.call_id) return
-      showToast.info(`${p.user.display_name} recusou a chamada.`)
+      announceDeclined(p.user)
       cleanup()
       return
     },

@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
 import { IconButton } from '../../../shared/ui/IconButton'
 import { useAuthStore } from '../../auth/store/authStore'
+import { useCallPeople } from '../hooks/useCallPeople'
 import { callGrid } from '../lib/callGrid'
 import { phaseLabel } from '../lib/callLayout'
 import { NO_VOICE, type CallUser } from '../lib/callTypes'
@@ -56,7 +57,7 @@ export function CallScreen({ onBack, onLeave, onOpenSettings, onToggleShare, onW
   const [gridHeight, setGridHeight] = useState(windowHeight * 0.55)
   const name = useCallSessionStore((s) => s.name)
   const phase = useCallSessionStore((s) => s.phase)
-  const others = useParticipantsStore((s) => s.people)
+  const others = useCallPeople()
   const voice = useParticipantsStore((s) => s.voice)
   const speaking = useSpeakingStore((s) => s.speaking)
   const me = useAuthStore((s) => s.user)

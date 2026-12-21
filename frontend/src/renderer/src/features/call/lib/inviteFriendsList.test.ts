@@ -5,7 +5,8 @@ import {
   resultLine,
   sendHeadline,
   summarizeResults,
-  toggleSelected
+  toggleSelected,
+  withFriendNicknames
 } from './inviteFriendsList'
 
 const f = (id: string, display_name: string, username = id): never =>
@@ -73,5 +74,19 @@ describe('emptyListText', () => {
     expect(emptyListText(0, 0)).toBe('Ninguém para convidar ainda.')
     expect(emptyListText(3, 0)).toBe('Todo mundo já está na call.')
     expect(emptyListText(3, 2)).toBe('Ninguém encontrado.')
+  })
+})
+
+describe('withFriendNicknames', () => {
+  it('mostra o apelido que dei e acha pelos dois nomes', () => {
+    const friends = [
+      { id: 'a', username: 'ana', display_name: 'Ana Souza' },
+      { id: 'b', username: 'bia', display_name: 'Bia' }
+    ]
+    const named = withFriendNicknames(friends, { a: 'Prima' })
+    expect(named.map((f) => f.display_name)).toEqual(['Prima', 'Bia'])
+    expect(named[1]).toBe(friends[1])
+    for (const query of ['prima', 'souza'])
+      expect(invitableFriends(named, [], query, () => false).map((f) => f.id)).toEqual(['a'])
   })
 })

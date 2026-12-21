@@ -17,6 +17,8 @@ import {
   peerIds
 } from '../lib/conversationList'
 import { useConversationsStore } from '../store/conversationsStore'
+import { friendName } from '../../personalNotes/lib/friendNames'
+import { useFriendNicknameStore } from '../../personalNotes/store/friendNicknameStore'
 import { ConversationRow } from './ConversationRow'
 import { DmSearch } from './DmSearch'
 import { CreateGroupButton } from '../../groupDm/components/GroupButtons'
@@ -43,6 +45,7 @@ export function DirectMessages({ onOpenConversation, onOpenFriends }: DirectMess
   const statuses = usePresenceStore((s) => s.statuses)
   const loadPresence = usePresenceStore((s) => s.load)
   const applyPresence = usePresenceStore((s) => s.apply)
+  const nicknames = useFriendNicknameStore((s) => s.nicknames)
   const [query, setQuery] = useState('')
   const [openFailed, setOpenFailed] = useState(false)
 
@@ -70,14 +73,14 @@ export function DirectMessages({ onOpenConversation, onOpenFriends }: DirectMess
     if (query.trim()) void loadFriends()
   }, [query, loadFriends])
 
-  const visible = filterConversations(conversations, query, myId)
-  const offered = friendsWithoutConversation(friends, conversations, query)
+  const visible = filterConversations(conversations, query, nicknames)
+  const offered = friendsWithoutConversation(friends, conversations, query, nicknames)
 
   async function openFriend(friend: ConversationPerson): Promise<void> {
     setOpenFailed(false)
     try {
       const { id } = await getOrCreateConversationWith(friend.id)
-      onOpenConversation({ id, title: friend.display_name, type: 'dm' })
+      onOpenConversation({ id, title: friendName(friend, nicknames), type: 'dm' })
     } catch {
       setOpenFailed(true)
     }
@@ -114,7 +117,7 @@ export function DirectMessages({ onOpenConversation, onOpenFriends }: DirectMess
         </View>
       }
       renderItem={({ item }) => {
-        const title = conversationTitle(item, myId)
+        const title = conversationTitle(item, myId, nicknames)
         return (
           <ConversationRow
             title={title}
@@ -136,7 +139,7 @@ export function DirectMessages({ onOpenConversation, onOpenFriends }: DirectMess
             {offered.map((friend) => (
               <ConversationRow
                 key={friend.id}
-                title={friend.display_name}
+                title={friendName(friend, nicknames)}
                 avatarUri={friend.avatar_url}
                 decorationUrl={friend.avatar_decoration_url}
                 onPress={() => void openFriend(friend)}

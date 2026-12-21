@@ -28,6 +28,7 @@ import { startErrorReports } from '../src/features/errorReports/lib/errorReportS
 import { useCallTelemetry } from '../src/features/observability/hooks/useCallTelemetry'
 import { registerCallService } from '../src/features/call/lib/notifeeForeground'
 import { useNotificationTap } from '../src/features/notifications/hooks/useNotificationTap'
+import { usePersonalNotesLive } from '../src/features/personalNotes/hooks/usePersonalNotesLive'
 import { usePushRegistration } from '../src/features/notifications/hooks/usePushRegistration'
 import { useTopicsLive } from '../src/features/topics/hooks/useTopicsLive'
 import { useResetOnSignOut } from '../src/features/servers/hooks/useResetOnSignOut'
@@ -73,6 +74,7 @@ function Gate() {
   useAppUpdate()
   useSoundboardEvents()
   useGroupDmLive()
+  usePersonalNotesLive()
 
   useEffect(() => {
     void useAuthStore.getState().restore()

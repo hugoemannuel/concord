@@ -9,6 +9,7 @@ import (
 
 	"gin-quickstart/backend/internal/call"
 	"gin-quickstart/backend/internal/notifysettings"
+	"gin-quickstart/backend/internal/personalnote"
 	"gin-quickstart/backend/internal/platform/fcm"
 	"gin-quickstart/backend/internal/push"
 )
@@ -31,6 +32,7 @@ func (a *app) wirePush() {
 	notifier := push.NewNotifier(push.Deps{
 		Presence: push.AppPresence{Mobile: a.mobileApps, Status: a.hub}, Settings: settings, Directory: repo,
 		Access: push.ViewAccess{Perms: a.permissionService}, Tokens: repo, Sender: client,
+		Nicknames: personalnote.NewRepository(a.db),
 	})
 	a.pushTap.Set(notifier)
 	a.pushNotifier, a.pushRepo, a.pushEnabled = notifier, repo, client.Enabled()
@@ -51,7 +53,8 @@ func (a *app) wirePushCalls() {
 	})
 	a.callService.OnDMInvite(func(i call.DMInvite) {
 		a.pushNotifier.OnCallInvite(push.CallInvite{
-			CallID: i.CallID, ConversationID: i.ConversationID, CalleeID: i.CalleeID, InitiatorName: i.InitiatorName,
+			CallID: i.CallID, ConversationID: i.ConversationID, CalleeID: i.CalleeID,
+			InitiatorID: i.InitiatorID, InitiatorName: i.InitiatorName,
 		})
 	})
 }

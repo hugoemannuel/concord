@@ -9,6 +9,7 @@ import type { CallInvite, Message } from '../../chat/api/messages'
 import { useOpenCallInvite } from '../hooks/useOpenCallInvite'
 import { cardView } from '../lib/callInviteCard'
 import { INVITE_COPY } from '../lib/callInviteCopy'
+import { useFriendNickname } from '../../personalNotes/store/friendNicknameStore'
 import { useInviteValidity, useInviteValidityStore } from '../store/inviteValidityStore'
 
 /** Cartão de quando a call acabou (ou o convite foi usado): sem botão. */
@@ -34,7 +35,8 @@ function ValidInvite({ message, invite, isMine }: { message: Message; invite: Ca
   useEffect(() => {
     void useInviteValidityStore.getState().ensure(card)
   }, [card])
-  const authorName = message.author?.display_name || message.author?.username || ''
+  const nickname = useFriendNickname(message.author_id)
+  const authorName = nickname || message.author?.display_name || message.author?.username || ''
   const view = cardView({ invite, authorName, isMine, validity })
   if (view.kind === 'invalid') return <InvalidInvite />
   return (

@@ -1,12 +1,22 @@
 import type { InviteResult, InviteResultStatus } from '../api/callInvites'
+import type { Nicknames } from '../../personalNotes/lib/friendNames'
 import { INVITE_COPY, resultText } from './callInviteCopy'
 
 export interface InvitableFriend {
   id: string
   username: string
   display_name: string
+  /** O nome de verdade de quem aparece pelo apelido que dei: a busca acha pelos dois. */
+  real_name?: string
   avatar_url?: string | null
   avatar_decoration_url?: string | null
+}
+
+/** Amigos com o apelido que dei no lugar do nome. */
+export function withFriendNicknames<T extends InvitableFriend>(friends: T[], nicknames: Nicknames): T[] {
+  return friends.map((f) =>
+    nicknames[f.id] ? { ...f, display_name: nicknames[f.id], real_name: f.display_name } : f
+  )
 }
 
 const norm = (text: string): string =>
@@ -28,7 +38,7 @@ export function invitableFriends(
   const label = (f: InvitableFriend): string => f.display_name || f.username
   return friends
     .filter((f) => !skip.has(f.id))
-    .filter((f) => !q || norm(label(f)).includes(q) || norm(f.username).includes(q))
+    .filter((f) => !q || norm(label(f)).includes(q) || norm(f.username).includes(q) || norm(f.real_name ?? '').includes(q))
     .sort((a, b) => {
       const byOnline = Number(isOnline(b.id)) - Number(isOnline(a.id))
       return byOnline || label(a).localeCompare(label(b), 'pt-BR')

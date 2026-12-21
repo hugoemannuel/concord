@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dmMenuTarget, dmPeer, dmSearchUsers, type PeerLike } from './dmPeer'
+import { dmMenuTarget, dmPeer, dmSearchUsers, withDmNickname, type PeerLike } from './dmPeer'
 
 const ana: PeerLike = { id: 'ana', username: 'ana', display_name: 'Ana Souza', avatar_url: 'a.png' }
 const bia: PeerLike = { id: 'bia', username: 'bia', display_name: '' }
@@ -88,5 +88,15 @@ describe('dmMenuTarget', () => {
   it('não abre menu para si mesmo nem sem pessoa na rota', () => {
     expect(dmMenuTarget('eu', 'eu', 'Eu', 'eu', null)).toBeNull()
     expect(dmMenuTarget(undefined, 'eu', 'Eu', 'eu', null)).toBeNull()
+  })
+})
+
+describe('withDmNickname', () => {
+  it('o @ da DM oferece o apelido que dei, sem trocar o nome da pessoa', () => {
+    const peer = dmPeer('ana', eu, [ana], [])
+    expect(withDmNickname(peer, undefined)).toBe(peer)
+    const named = withDmNickname(peer, 'Prima')
+    expect(named.name).toBe('Ana Souza')
+    expect(named.mentionable).toEqual([{ username: 'ana', display_name: 'Ana Souza', nickname: 'Prima' }])
   })
 })

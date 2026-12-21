@@ -12,6 +12,7 @@ import { afterRules } from '../../boasvindas/lib/afterRules'
 import { DirectMessages, type OpenConversationArgs } from '../../chat/components/DirectMessages'
 import { railDmsOf, totalUnread } from '../../chat/lib/unreadCounts'
 import { useConversationsStore } from '../../chat/store/conversationsStore'
+import { useFriendNicknameStore } from '../../personalNotes/store/friendNicknameStore'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useUnreadStore } from '../../chat/store/unreadStore'
 import { UserPanel } from '../../profile/components/UserPanel'
@@ -55,6 +56,7 @@ export function HomeScreen({ onOpenChannel, onOpenConversation, onOpenFriends, o
   const serverId = useSelectedServerStore((s) => s.serverId)
   const select = useSelectedServerStore((s) => s.select)
   const conversations = useConversationsStore((s) => s.conversations)
+  const nicknames = useFriendNicknameStore((s) => s.nicknames)
   const dmUnread = totalUnread(conversations)
   const myId = useAuthStore((s) => s.user?.id)
   const unreadServers = useUnreadStore((s) => s.byServer)
@@ -92,7 +94,7 @@ export function HomeScreen({ onOpenChannel, onOpenConversation, onOpenFriends, o
           dmUnread={dmUnread}
           unreadServers={unreadServers}
           onOpenHub={onOpenHub}
-          unreadDms={railDmsOf(conversations, myId)}
+          unreadDms={railDmsOf(conversations, myId, nicknames)}
           onOpenDm={(dm) => onOpenConversation({ id: dm.id, title: dm.title, type: dm.type })}
           onAddServer={() => setDialog('create')}
         />

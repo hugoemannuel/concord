@@ -49,6 +49,10 @@ export interface CardViewInput {
   memberProfile?: MemberProfile
   /** Quem olha pediu para ver o perfil global: sem apelido nem perfil do servidor. */
   globalView?: boolean
+  /** O apelido que dei a este amigo. */
+  friendNickname?: string
+  /** O nome dele na lista de amigos: `target.name` pode já ser o apelido. */
+  friendName?: string
   level?: number
   online: boolean
   knownStatus?: PresenceStatus
@@ -86,11 +90,18 @@ export interface ProfileCardView extends MemberContext {
   isBot: boolean
   /** Vínculo comigo: o do perfil carregado ou, antes dele, o de onde o cartão abriu. */
   link?: ProfileRelationship
+  /** Dá para ter apelido e nota sobre a pessoa: não sou eu nem um bot. */
+  annotatable: boolean
   /** Sem vínculo (aberto pelo ranking): sem o @ e sem atalhos de DM e amizade. */
   stranger: boolean
   card: CardProfile
-  /** Apelido ou nome de exibição. */
+  /** O apelido que dei, o do servidor ou o nome de exibição. */
   shownName: string
+  /**
+   * O nome nos menus e avisos que saem do cartão: com um servidor na tela, o de
+   * lá (moderação, castigo), sem o apelido que dei.
+   */
+  actionName: string
   status: PresenceStatus
   fallbackBanner: string
   /** Primeira carga do perfil: o cartão abre na hora com o que já se sabe. */
@@ -122,6 +133,13 @@ export function memberContextOf(input: CardViewInput): MemberContext {
   }
 }
 
+/** O nome de exibição de verdade, mesmo antes de o perfil chegar. */
+function realNameOf(input: CardViewInput, source: CardSource): string {
+  return (
+    source?.display_name || input.member?.display_name || input.friendName || input.target.name
+  )
+}
+
 export function cardProfileOf(
   input: CardViewInput,
   source: CardSource,
@@ -132,9 +150,10 @@ export function cardProfileOf(
   const { target, member } = input
   return {
     id: target.userId,
-    display_name: source?.display_name || member?.display_name || target.name,
+    display_name: realNameOf(input, source),
     name_style: source?.name_style ?? member?.name_style,
     nickname,
+    friend_nickname: input.friendNickname,
     username: stranger ? undefined : source?.username || member?.username || target.username,
     avatar_url: source ? source.avatar_url : member?.avatar_url,
     banner_url: source?.banner_url,
@@ -200,15 +219,19 @@ export function profileCardView(input: CardViewInput): ProfileCardView {
   const global = isMe ? me : profile
   const source = global && !input.globalView ? overlayProfile(global, input.memberProfile) : global
   const card = cardProfileOf(input, source, context.nickname, isBot, stranger)
+  const realName = context.nickname || card.display_name
+  const shownName = input.friendNickname || realName
   const info = cardInfoOf(input, source, isMe, context.inServer)
   return {
     ...context,
     isMe,
     isBot,
+    annotatable: !isMe && !isBot,
     link,
     stranger,
     card,
-    shownName: context.nickname || card.display_name,
+    shownName,
+    actionName: serverIdFromPath(input.pathname) ? realName : shownName,
     status: cardStatusOf(input, isMe),
     fallbackBanner: `linear-gradient(135deg, ${context.role.color}, ${info.tier?.color ?? context.role.color})`,
     profileLoading: !isMe && !profile && input.profileSettled !== target.userId,

@@ -13,6 +13,7 @@ import { MusicMessage } from '../../music/components/MusicMessage'
 import { RoleIcon } from '../../servers/components/roles/RoleIcon'
 import { ProfileTap } from '../../profile/components/ProfileTap'
 import { ForwardedFrame } from './ForwardedFrame'
+import { useAuthorName } from '../hooks/useAuthorName'
 import { useMessageRow } from './messageRowContext'
 import { ReactionChips } from './ReactionChips'
 import { ReplyReference } from './ReplyReference'
@@ -34,7 +35,7 @@ interface MessageItemProps {
 
 export function MessageItem({ item, timeZone, onOpenProfile }: MessageItemProps) {
   const { message, dayLabel } = item
-  const name = message.author?.display_name ?? 'Usuário'
+  const name = useAuthorName(message)
   if (isMaestroMessageKind(message.system_kind)) {
     return <MusicMessage content={message.content} createdAt={message.created_at} timeZone={timeZone} />
   }

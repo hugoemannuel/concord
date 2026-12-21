@@ -3,6 +3,7 @@ import type { ConversationSummary } from '../../chat/api/conversations'
 import type { Channel } from '../../servers/api/channels'
 import type { Server } from '../../servers/api/servers'
 import { topicFixture as topic } from '../../topics/lib/topicFixture'
+import { filterSwitcherItems } from './quickSwitcher'
 import { switcherItems, type SwitcherSources } from './quickSwitcherItems'
 
 const user = (id: string): object => ({ id, username: id, display_name: id.toUpperCase() })
@@ -48,5 +49,30 @@ describe('switcherItems', () => {
         route: '/servers/s1/channels/c1/topicos/t1'
       }
     ])
+  })
+})
+
+describe('com os apelidos que dei a amigos', () => {
+  const people = {
+    ana: { id: 'ana', username: 'ana01', display_name: 'Ana Souza', name_style: { font: 'serif' } },
+    bia: { id: 'bia', username: 'bia02', display_name: 'Beatriz' }
+  }
+  const conversations = [
+    { id: 'd1', type: 'dm', other_user: people.ana, members: [] },
+    { id: 'g1', type: 'group', name: '', members: [{ id: 'eu', username: 'eu' }, people.bia] }
+  ] as unknown as ConversationSummary[]
+  const items = switcherItems(
+    sources({ conversations, friends: [people.bia] as never, nicknames: { ana: 'Prima', bia: 'Bibi' } })
+  )
+
+  it('DM, grupo sem nome e amigo aparecem pelo apelido, sem o estilo do nome', () => {
+    expect(items.slice(0, 3).map((i) => i.label)).toEqual(['Prima', 'Bibi', 'Bibi'])
+    expect(items[0].nameStyle).toBeNull()
+  })
+
+  it('a busca acha pelo apelido, pelo nome de verdade e pelo @', () => {
+    const found = (query: string): string[] => filterSwitcherItems(items, query).map((i) => i.route)
+    for (const query of ['prima', 'souza', '@ana01']) expect(found(query)).toEqual(['/dm/ana'])
+    expect(found('beatriz')).toEqual(['/dm/c/g1', '/dm/bia'])
   })
 })

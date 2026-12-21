@@ -10,13 +10,15 @@ import { errorMessage } from '../../../shared/lib/errorMessage'
 import { ActivityLine } from '../../activity/components/ActivityLine'
 import type { PendingRequest } from '../api/friends'
 import { pendingCopy } from '../lib/pendingCopy'
+import { friendName } from '../../personalNotes/lib/friendNames'
+import { friendNicknames } from '../../personalNotes/store/friendNicknameStore'
 import { PersonRow, RowAction } from './PersonRow'
 import { usePendingActions } from '../hooks/usePendingActions'
 
 function openUserMenu(friend: PublicUser, x: number, y: number): void {
   useUserMenuStore.getState().open({
     userId: friend.id,
-    name: friend.display_name || friend.username,
+    name: friendName(friend, friendNicknames()),
     username: friend.username,
     x,
     y

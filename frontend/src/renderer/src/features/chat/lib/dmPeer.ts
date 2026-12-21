@@ -18,7 +18,7 @@ export interface DmPeer {
   /** @ sem o "@"; vazio se ainda não se sabe. */
   handle: string
   placeholder: string
-  mentionable: { username: string; display_name: string }[]
+  mentionable: { username: string; display_name: string; nickname?: string }[]
 }
 
 /** Amigos primeiro; quem não é amigo vem da lista de conversas. */
@@ -43,10 +43,17 @@ export function dmPeer(
   }
 }
 
+/** O apelido que dei à pessoa vale no @ da DM; o nome dela continua achando. */
+export function withDmNickname(peer: DmPeer, nickname: string | undefined): DmPeer {
+  if (!nickname) return peer
+  return { ...peer, mentionable: peer.mentionable.map((m) => ({ ...m, nickname })) }
+}
+
 export interface SearchUser {
   id: string
   username: string
   displayName: string
+  nickname?: string
   avatarUrl?: string | null
 }
 

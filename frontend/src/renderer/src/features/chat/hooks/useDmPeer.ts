@@ -2,15 +2,15 @@ import { useAuthStore } from '../../auth/store/authStore'
 import { useFriendStore, useRelationship } from '../../friends/store/friendStore'
 import type { PresenceStatus } from '../../friends/lib/presenceStatus'
 import { isBotUser } from '../../music/lib/bots'
-import { useUserLook } from '../../profile/store/profileStore'
+import { useFriendLook, type FriendLook } from '../../personalNotes/hooks/useFriendNames'
 import { dmAccess, type DmAccess } from '../lib/dmAccess'
-import { dmPeer, dmSearchUsers, type DmPeer, type SearchUser } from '../lib/dmPeer'
+import { dmPeer, dmSearchUsers, withDmNickname, type DmPeer, type SearchUser } from '../lib/dmPeer'
 import { useChatStore, usePresenceStatus } from '../store/chatStore'
 
 export interface DmPeerView {
   peer: DmPeer
-  /** Nome e avatar como a pessoa configurou (perfil ao vivo). */
-  look: { name: string; avatarUrl: string | null; decorationUrl?: string | null }
+  /** Nome (o apelido que dei a ela, se houver) e avatar como a pessoa configurou. */
+  look: FriendLook
   status: PresenceStatus
   online: boolean
   blocked: boolean
@@ -29,19 +29,21 @@ export function useDmPeer(userId: string | undefined): DmPeerView {
   const blocked = useRelationship(userId) === 'blocked'
   const withBot = isBotUser(userId)
   const peer = dmPeer(userId, me, friends, conversations)
-  const look = useUserLook(userId, {
+  const look = useFriendLook(userId, {
     name: peer.name,
     avatarUrl: peer.other?.avatar_url,
     decorationUrl: peer.other?.avatar_decoration_url
   })
   return {
-    peer,
+    peer: withDmNickname(peer, look.nicknamed ? look.name : undefined),
     look,
     status,
     online,
     blocked,
     withBot,
     access: dmAccess(withBot, blocked),
-    searchUsers: dmSearchUsers(me, userId, peer)
+    searchUsers: dmSearchUsers(me, userId, peer).map((u) =>
+      look.nicknamed && u.id === userId ? { ...u, nickname: look.name } : u
+    )
   }
 }

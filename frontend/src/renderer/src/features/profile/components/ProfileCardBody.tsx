@@ -26,6 +26,8 @@ export interface CardProfile {
   name_style?: NameStyle
   /** Apelido no servidor aberto: aparece em destaque, com o nome de verdade embaixo. */
   nickname?: string | null
+  /** Apelido que dei a este amigo (só eu vejo): em destaque, com o nome de verdade embaixo. */
+  friend_nickname?: string | null
   username?: string
   avatar_url?: string | null
   avatar_decoration_url?: string | null

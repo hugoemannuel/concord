@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
 import { Avatar } from '../../../shared/ui/Avatar'
 import type { Message } from '../api/messages'
+import { useAuthorName } from '../hooks/useAuthorName'
 import { messagePreview } from '../lib/messagePreview'
 
 interface ReplyReferenceProps {
@@ -13,9 +14,9 @@ interface ReplyReferenceProps {
 
 /** "Respondendo a…" acima da mensagem (como no desktop): avatar, @nome e a prévia; tocar leva até a original. */
 export function ReplyReference({ message, original, onJump }: ReplyReferenceProps) {
-  if (!message.reply_to_id) return null
   const reply = message.reply_to
-  const name = reply?.author?.display_name ?? reply?.author?.username ?? 'Usuário'
+  const name = useAuthorName(reply ? { ...reply, conversation_id: message.conversation_id } : undefined)
+  if (!message.reply_to_id) return null
   return (
     <View style={styles.row}>
       <View style={styles.spine} />

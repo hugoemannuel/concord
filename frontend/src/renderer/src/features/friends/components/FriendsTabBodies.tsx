@@ -7,6 +7,7 @@ import { useFriendStore } from '../store/friendStore'
 import { useFriendsFirstLoad } from '../hooks/useFriendsFirstLoad'
 import { useFriendsForTab } from '../hooks/useFriendsForTab'
 import { filterPeople } from '../lib/personFilter'
+import { useFriendNicknames } from '../../personalNotes/hooks/useFriendNames'
 import AddFriend from './AddFriend'
 import EmptyState from './EmptyState'
 import { BlockedRow, FriendRow, PendingRow } from './FriendRows'
@@ -42,13 +43,14 @@ function FriendsListTab({
   filterText
 }: TabBodyProps & { kind: keyof typeof LIST_COPY }): React.JSX.Element {
   const base = useFriendsForTab(kind)
+  const nicknames = useFriendNicknames()
   const firstLoad = useFriendsFirstLoad()
   const copy = LIST_COPY[kind]
   if (firstLoad) return <PersonListSkeleton actions={2} />
   if (base.length === 0)
     return <EmptyState icon={<copy.Icon className="h-10 w-10" />} text={copy.empty} />
 
-  const list = filterPeople(base, filterText)
+  const list = filterPeople(base, filterText, nicknames)
   return (
     <>
       <SectionTitle label={copy.title} count={list.length} />

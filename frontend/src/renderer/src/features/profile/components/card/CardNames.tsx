@@ -5,7 +5,7 @@ import type { CardSpot } from '../../lib/cardSpots'
 import EditableSpot from './EditableSpot'
 import UserServerTag from '../../../serverprofile/components/ServerTagChip'
 
-/** O nome em destaque: o apelido do servidor ou o nome de exibição estilizado. */
+/** O nome em destaque: o apelido que dei, o do servidor ou o nome de exibição estilizado. */
 function NameLine({
   profile,
   you
@@ -13,10 +13,11 @@ function NameLine({
   profile: CardProfile
   you: boolean
 }): React.JSX.Element {
+  const nickname = profile.friend_nickname || profile.nickname
   return (
     <p className="truncate text-ds-lg font-bold text-strong">
-      {profile.nickname ? (
-        <StyledName name={profile.nickname} userId={profile.id} style={null} />
+      {nickname ? (
+        <StyledName name={nickname} userId={profile.id} style={null} />
       ) : (
         <StyledName
           name={profile.display_name || ' '}
@@ -25,6 +26,23 @@ function NameLine({
         />
       )}
       {you && <span className="ml-1.5 text-ds-xs font-medium text-muted">(você)</span>}
+    </p>
+  )
+}
+
+/** Com apelido em destaque, quem é de verdade: o nome e, no servidor, o apelido de lá. */
+function RealName({ profile }: { profile: CardProfile }): React.JSX.Element | null {
+  const { friend_nickname: friend, nickname: server } = profile
+  if (!friend && !server) return null
+  return (
+    <p
+      className="truncate text-ds-sm font-semibold text-normal"
+      title={friend ? 'Nome de exibição' : 'Nome de exibição (fora deste servidor)'}
+    >
+      <StyledName name={profile.display_name} userId={profile.id} style={profile.name_style} />
+      {friend && server && (
+        <span className="font-normal text-muted"> · {server} neste servidor</span>
+      )}
     </p>
   )
 }
@@ -87,14 +105,7 @@ export default function CardNames({
       <EditableSpot spot="name" onEdit={onEdit}>
         <NameLine profile={profile} you={you} />
       </EditableSpot>
-      {profile.nickname && (
-        <p
-          className="truncate text-ds-sm font-semibold text-normal"
-          title="Nome de exibição (fora deste servidor)"
-        >
-          <StyledName name={profile.display_name} userId={profile.id} style={profile.name_style} />
-        </p>
-      )}
+      <RealName profile={profile} />
       <EditableSpot spot="pronouns" onEdit={onEdit}>
         <SubLine profile={profile} badges={badges} placeholder={pronounsPlaceholder} />
       </EditableSpot>

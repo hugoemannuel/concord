@@ -1,3 +1,4 @@
+import { useFriendNicknameStore } from '../../personalNotes/store/friendNicknameStore'
 import { useCallNoticeStore } from '../store/callNoticeStore'
 import { useCallSessionStore } from '../store/callSessionStore'
 import { useIncomingCallStore } from '../store/incomingCallStore'
@@ -195,5 +196,19 @@ describe('call:invite_ended', () => {
     expect(useInviteValidityStore.getState().byKey).toEqual({ 'c9:invitee:m1': 'invalid', 'c9:inviter:m2': 'valid' })
     ev('call:invite_ended', { call_id: 'c9' })
     expect(useInviteValidityStore.getState().byKey['c9:inviter:m2']).toBe('invalid')
+  })
+})
+
+describe('avisos da chamada direta com o apelido que dei', () => {
+  it('quem recusou e quem saiu aparecem pelo apelido', () => {
+    useFriendNicknameStore.setState({ nicknames: { u1: 'Prima' } })
+    const begin = () => session().begin({ callId: 'c1', kind: 'dm', phase: 'outgoing', name: 'Prima' })
+    begin()
+    ev('call:decline', { call_id: 'c1', user: ana })
+    expect(useCallNoticeStore.getState()).toMatchObject({ message: 'Prima recusou a chamada.' })
+    begin()
+    ev('call:left', { call_id: 'c1', user: ana })
+    expect(useCallNoticeStore.getState()).toMatchObject({ message: 'Prima saiu da chamada.' })
+    useFriendNicknameStore.getState().reset()
   })
 })

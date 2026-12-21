@@ -2,6 +2,7 @@ import { FriendsIcon, PlusIcon, StarIcon } from '../../../shared/ui/icons'
 import { DmListSkeleton } from '../../../shared/ui/skeleton/layouts'
 import type { ConversationSummary } from '../../chat/api/conversations'
 import { conversationTitle } from '../../chat/lib/conversations'
+import { useFriendNicknames } from '../../personalNotes/hooks/useFriendNames'
 import ConfirmModal from './ConfirmModal'
 import ConversationRow from './ConversationRow'
 
@@ -140,10 +141,11 @@ export function LeaveGroupConfirm({
   onClose: () => void
   onConfirm: () => Promise<void>
 }): React.JSX.Element {
+  const nicknames = useFriendNicknames()
   return (
     <ConfirmModal
       open={leaving !== null}
-      title={`Sair de '${leaving ? conversationTitle(leaving, meId) : ''}'`}
+      title={`Sair de '${leaving ? conversationTitle(leaving, meId, nicknames) : ''}'`}
       confirmLabel="Sair do grupo"
       onClose={onClose}
       onConfirm={onConfirm}

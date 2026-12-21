@@ -6,6 +6,7 @@ import { useRemovedFromGroup } from '../../groupDm/hooks/useGroupDmLive'
 import { conversationTitle } from '../lib/conversationList'
 import { callController } from '../../call/lib/callRuntime'
 import { useOpenProfile } from '../../profile/hooks/useOpenProfile'
+import { useFriendNicknameStore } from '../../personalNotes/store/friendNicknameStore'
 import { useConversationsStore } from '../store/conversationsStore'
 import type { ChatScreenProps } from '../components/ChatScreen'
 
@@ -24,9 +25,10 @@ export function useDmScreenProps({ conversationId, name, type }: DmParams): Chat
   useRemovedFromGroup(conversationId, isGroup, back)
   const myId = useAuthStore((s) => s.user?.id)
   const summary = useConversationsStore((s) => s.conversations.find((c) => c.id === conversationId))
-  // No grupo o nome vem da lista: renomear (aqui ou no desktop) troca o título na hora.
-  const title = isGroup && summary ? conversationTitle(summary, myId) : (name ?? 'conversa')
+  // O nome vem da lista: renomear o grupo ou trocar o apelido (aqui ou no desktop) muda o título na hora.
+  const nicknames = useFriendNicknameStore((s) => s.nicknames)
   const peerId = summary?.other_user?.id
+  const title = summary ? conversationTitle(summary, myId, nicknames) : (name ?? 'conversa')
   return {
     variant: isGroup ? 'group' : 'dm',
     id: conversationId,
