@@ -42,8 +42,9 @@ export function topicAbilities(
   parentPerms: number
 ): TopicAbilities {
   const moderate = has(parentPerms, Perm.MANAGE_MESSAGES)
-  const sees = has(parentPerms, Perm.VIEW_CHANNEL)
-  return { moderate, edit: moderate || (sees && topic.owner_id === meId && !topic.locked) }
+  // Quem criou só mexe enquanto ainda escreve no canal, como o servidor exige.
+  const writes = has(parentPerms, Perm.SEND_MESSAGES)
+  return { moderate, edit: moderate || (writes && topic.owner_id === meId && !topic.locked) }
 }
 
 /** Fechado pela moderação e a pessoa não modera: o aviso no lugar do campo de mensagem. */
@@ -55,6 +56,10 @@ export function lockedReason(
   if (!topic.locked || canSend) return undefined
   return `Este ${forum ? 'post' : 'tópico'} foi fechado pela moderação. Só ela pode escrever aqui.`
 }
+
+/** Apagado ou sem acesso (o servidor responde igual); outro erro é rede, e dá para tentar de novo. */
+export const isTopicGone = (err: unknown): boolean =>
+  (err as { status?: number } | null)?.status === 404
 
 /** Dá para criar tópico neste canal: texto comum, para quem escreve nele. */
 export function canCreateTopicIn(

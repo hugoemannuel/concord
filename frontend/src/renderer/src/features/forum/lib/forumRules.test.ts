@@ -43,6 +43,13 @@ describe('etiquetas', () => {
     })
   })
 
+  it('esvaziar o nome de uma que existe não a remove sem querer', () => {
+    expect(cleanTags([{ key: 'a', id: 'a', name: ' ', emoji: '' }])).toEqual({
+      ok: false,
+      error: 'Dê um nome à etiqueta ou use o botão de remover.'
+    })
+  })
+
   it('nome repetido (sem olhar maiúsculas) é avisado antes de ir ao servidor', () => {
     expect(cleanTags([{ key: '1', name: 'Aviso', emoji: '' }, { key: '2', name: 'aviso', emoji: '' }])).toEqual({
       ok: false,

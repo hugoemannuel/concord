@@ -14,6 +14,7 @@ const known = (): string[] => Object.keys(store().byId).sort()
 const answer = (...topics: Topic[]): void => void api.listServerTopics.mockResolvedValueOnce({ topics })
 
 beforeEach(() => {
+  vi.useFakeTimers({ now: Date.parse('2026-12-21T12:00:00Z') })
   vi.clearAllMocks()
   store().reset()
 })
@@ -34,6 +35,28 @@ describe('topicStore', () => {
     answer(topic())
     await store().loadServer('s1')
     expect(known()).toEqual(['arquivado', 't1', 'x'])
+  })
+
+  it('o que chegou por evento e não está mais na lista também sai; o criado com o pedido no ar fica', async () => {
+    store().receive(topic())
+    let release: (value: { topics: Topic[] }) => void = () => {}
+    api.listServerTopics.mockReturnValueOnce(new Promise((resolve) => (release = resolve)))
+    const loading = store().loadServer('s1')
+    store().receive(topic({ id: 'novo' }))
+    release({ topics: [] })
+    await loading
+    expect(known()).toEqual(['novo'])
+  })
+
+  it('em uso e fora da lista: relê um a um; só some o que o servidor diz que não existe', async () => {
+    store().receive(topic(), topic({ id: 'apagado' }), topic({ id: 'sem-rede' }))
+    answer()
+    api.getTopic.mockImplementation(async (id: string) => {
+      if (id === 't1') return topic({ archived: true })
+      throw Object.assign(new Error('x'), { status: id === 'apagado' ? 404 : 0 })
+    })
+    await expect(store().loadServer('s1', () => true)).resolves.toEqual(['apagado'])
+    expect(known()).toEqual(['sem-rede', 't1'])
   })
 
   it('resposta velha que chega depois da nova não vale', async () => {

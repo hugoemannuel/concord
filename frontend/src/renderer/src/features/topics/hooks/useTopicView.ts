@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ApiError } from '../../../shared/api/client'
 import { useMediaQuery } from '../../../shared/hooks/useMediaQuery'
 import { showToast } from '../../../shared/store/toastStore'
 import { useSearchStore } from '../../chat/store/searchStore'
 import { useServerStore } from '../../servers/store/serverStore'
 import type { Topic } from '../api/topics'
-import { topicErrorText } from '../lib/topicRules'
+import { isTopicGone, topicErrorText } from '../lib/topicRules'
 import {
   TOPIC_WIDE_QUERY,
   channelPath,
@@ -34,9 +33,6 @@ export function useTopicPlace(serverId: string | undefined): {
   const beside = useRoomBeside(serverId)
   return { topicId, place: topicPlace({ topicId, full: isFullTopic(query), beside }) }
 }
-
-/** Apagado ou sem acesso (o servidor responde igual); o resto é rede, e dá para tentar de novo. */
-const isGone = (err: unknown): boolean => err instanceof ApiError && err.status === 404
 
 export interface OpenTopic {
   topic: Topic | undefined
@@ -72,7 +68,8 @@ export function useOpenTopic(topicId: string | undefined): OpenTopic {
       .load(topicId)
       .catch((err: unknown) => {
         if (left) return
-        if (!isGone(err)) return setFailedId(topicId)
+        if (!isTopicGone(err)) return setFailedId(topicId)
+        useTopicStore.getState().forget([topicId])
         showToast.error(topicErrorText({ code: 'topic_not_found' }, ''))
         navigate(channelPath(serverId, channelId), { replace: true })
       })

@@ -70,10 +70,13 @@ function PanelDialogs({ serverId, categories, canManageRoles, run }: Pick<Props,
   return <CategoryDialogs key={dialog.kind + (dialog.kind === 'create' ? '' : dialog.category.id)} serverId={serverId} dialog={dialog} canManageRoles={canManageRoles} close={close} run={run} />
 }
 
-/** Bola de aviso na linha do canal que não segue a categoria dele. */
+/**
+ * Bola de aviso no canal que não segue a categoria dele. Fica na altura do nome:
+ * a linha também leva os tópicos do canal ou quem está na voz.
+ */
 function UnsyncedDot(): React.JSX.Element {
   const label = 'Permissões próprias: este canal não segue a categoria'
-  return <span title={label} role="img" aria-label={label} className="absolute left-0.5 top-1/2 h-1.5 w-1.5 -translate-y-1/2 rounded-full bg-warning" />
+  return <span title={label} role="img" aria-label={label} className="absolute left-0.5 top-4 h-1.5 w-1.5 -translate-y-1/2 rounded-full bg-warning" />
 }
 
 /** A lista sem categoria: os soltos e, arrastando sem nenhum solto, onde soltar. */

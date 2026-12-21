@@ -52,6 +52,10 @@ export interface TagDraft {
 export function cleanTags(
   drafts: TagDraft[]
 ): { ok: true; tags: ForumSettingsInput['tags'] } | { ok: false; error: string } {
+  // Sem nome, uma que já existe sairia do fórum e dos posts: para isso há o botão de remover.
+  if (drafts.some((draft) => draft.id && !draft.name.trim())) {
+    return { ok: false, error: 'Dê um nome à etiqueta ou use o botão de remover.' }
+  }
   const tags = drafts
     .map(({ id, name, emoji }) => ({ ...(id ? { id } : {}), name: name.trim(), emoji }))
     .filter((tag) => tag.name !== '')

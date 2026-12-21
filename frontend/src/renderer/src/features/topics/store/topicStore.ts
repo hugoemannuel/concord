@@ -1,7 +1,8 @@
 import { create } from 'zustand'
 import { sessionGuard } from '../../auth/lib/sessionGuard'
 import { getTopic, listServerTopics, type Topic } from '../api/topics'
-import { forgetTopics, mergeTopics, topicsOfServer, type TopicMap } from '../lib/topicState'
+import { isTopicGone } from '../lib/topicRules'
+import { activeTopicIds, forgetTopics, mergeTopics, topicsOfServer, type TopicMap } from '../lib/topicState'
 
 // Os tópicos que o app conhece: os ativos do servidor aberto, os que chegam
 // pelos eventos e os abertos por link. As mensagens deles ficam no chatStore,
@@ -9,9 +10,14 @@ import { forgetTopics, mergeTopics, topicsOfServer, type TopicMap } from '../lib
 
 interface TopicState {
   byId: TopicMap
-  /** Servidor → os ids da última lista de ativos: quem sair dela foi apagado ou arquivado. */
-  listed: Record<string, string[]>
-  loadServer: (serverId: string) => Promise<void>
+  /**
+   * Relê os ativos do servidor. O que o app achava ativo e não veio foi apagado,
+   * arquivado ou saiu do meu alcance: é esquecido. Os que `inUse` diz estar em uso
+   * são relidos um a um antes. Devolve os que o servidor disse que não existem mais.
+   */
+  loadServer: (serverId: string, inUse?: (topicId: string) => boolean) => Promise<string[]>
+  /** Busca de novo cada um; esquece e devolve os que não existem mais (sem rede, ficam). */
+  reread: (ids: string[]) => Promise<string[]>
   /** Busca um tópico só (link, notificação, arquivado). O erro sobe para quem pediu. */
   load: (id: string) => Promise<Topic>
   receive: (...topics: Topic[]) => void
@@ -27,24 +33,33 @@ const loadSeq = new Map<string, number>()
 
 export const useTopicStore = create<TopicState>()((set, get) => ({
   byId: {},
-  listed: {},
 
-  loadServer: async (serverId) => {
+  loadServer: async (serverId, inUse = () => false) => {
     const sameSession = sessionGuard()
     const seq = (loadSeq.get(serverId) ?? 0) + 1
     loadSeq.set(serverId, seq)
+    // Só o que já se conhecia ao pedir: tópico criado enquanto a resposta vem não some.
+    const before = activeTopicIds(get().byId, serverId, Date.now())
     try {
       const { topics } = await listServerTopics(serverId)
-      if (!sameSession() || loadSeq.get(serverId) !== seq) return
-      const ids = topics.map((topic) => topic.id)
-      const gone = (get().listed[serverId] ?? []).filter((id) => !ids.includes(id))
-      set((s) => ({
-        byId: mergeTopics(forgetTopics(s.byId, gone), topics),
-        listed: { ...s.listed, [serverId]: ids }
-      }))
+      if (!sameSession() || loadSeq.get(serverId) !== seq) return []
+      const listed = new Set(topics.map((topic) => topic.id))
+      const missing = before.filter((id) => !listed.has(id))
+      const idle = missing.filter((id) => !inUse(id))
+      set((s) => ({ byId: mergeTopics(forgetTopics(s.byId, idle), topics) }))
+      return await get().reread(missing.filter(inUse))
     } catch (err) {
       console.error('[topicStore] loadServer failed:', err)
+      return []
     }
+  },
+
+  reread: async (ids) => {
+    const gone = await Promise.all(
+      ids.map((id) => get().load(id).then(() => [], (err) => (isTopicGone(err) ? [id] : [])))
+    )
+    get().forget(gone.flat())
+    return gone.flat()
   },
 
   load: async (id) => {
@@ -69,7 +84,7 @@ export const useTopicStore = create<TopicState>()((set, get) => ({
     return ids
   },
 
-  reset: () => set({ byId: {}, listed: {} })
+  reset: () => set({ byId: {} })
 }))
 
 /** O canal pai, quando o id é de um tópico conhecido; senão, o próprio id. */

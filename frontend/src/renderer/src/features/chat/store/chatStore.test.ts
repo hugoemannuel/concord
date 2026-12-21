@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 // ─── Mocks dos módulos que o store usa ──────────────────────────────────────
 
 const ws = vi.hoisted(() => ({
+  connected: true,
   config: null as null | { onOpen?: (reconnected: boolean) => void; onEvent: (e: unknown) => void }
 }))
 vi.mock('../../../shared/api/ws', () => ({
@@ -15,7 +16,7 @@ vi.mock('../../../shared/api/ws', () => ({
     subscribe = vi.fn()
     unsubscribe = vi.fn()
     sendEvent = vi.fn()
-    isConnected = (): boolean => true
+    isConnected = (): boolean => ws.connected
   }
 }))
 const messagesApi = vi.hoisted(() => ({
@@ -254,4 +255,28 @@ describe('chatStore — sala em carregamento', () => {
     expect(useChatStore.getState().loadingByRoom['channel:z']).toBe(false)
     expect(ids('channel:z')).toEqual(['z1'])
   })
+})
+
+describe('envio com o WS caído', () => {
+  it.each(['mensagem', 'enquete'])(
+    '%s que termina depois de a sala fechar não a deixa como vista: a próxima conta',
+    async (kind) => {
+      messagesApi.listConversationMessages.mockResolvedValue(page())
+      ws.connected = false
+      const store = useChatStore.getState()
+      await store.openRoom('conversation:d1')
+      const sending =
+        kind === 'mensagem'
+          ? store.sendToRoom('conversation:d1', 'oi')
+          : store.createPollInRoom('conversation:d1', {} as never)
+      store.closeRoom('conversation:d1')
+      await sending
+      ws.connected = true
+      ws.config!.onEvent({
+        type: 'message:create',
+        payload: { message: { ...msg('m1', 1, 'x'), channel_id: null, conversation_id: 'd1' } }
+      })
+      expect(useChatStore.getState().unreadByRoom['conversation:d1']).toBe(1)
+    }
+  )
 })

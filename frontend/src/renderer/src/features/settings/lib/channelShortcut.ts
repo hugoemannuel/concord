@@ -3,6 +3,7 @@ import { conversationRoute } from '../../chat/lib/conversations'
 import type { Channel } from '../../servers/api/channels'
 import { nextTarget } from '../../servers/lib/navOrder'
 import { serverNavTargets, type NavTarget } from '../../topics/lib/topicNav'
+import { parseTopicPath } from '../../topics/lib/topicRoute'
 import type { TopicMap } from '../../topics/lib/topicState'
 
 export interface ChannelShortcutInput {
@@ -30,7 +31,14 @@ function places(input: ChannelShortcutInput, hasNews: (room: string) => boolean)
     }))
   }
   const { channels, topics, now } = input
-  return serverNavTargets({ serverId, channels, topics, now, hasNews: (id) => hasNews(`channel:${id}`) })
+  return serverNavTargets({
+    serverId,
+    channels,
+    topics,
+    now,
+    hasNews: (id) => hasNews(`channel:${id}`),
+    activeId: parseTopicPath(input.path)?.topicId
+  })
 }
 
 /** Para onde vai "próximo/anterior canal ou conversa" (null = lugar nenhum). */

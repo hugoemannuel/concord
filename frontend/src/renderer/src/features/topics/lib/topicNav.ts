@@ -16,8 +16,10 @@ export function serverNavTargets(input: {
   topics: TopicMap
   hasNews: (topicId: string) => boolean
   now: number
+  /** O tópico aberto entra na lista mesmo arquivado ou não seguido: é dele que se parte. */
+  activeId?: string
 }): NavTarget[] {
-  const { serverId, topics, hasNews, now } = input
+  const { serverId, topics, hasNews, now, activeId } = input
   return input.channels
     .filter((channel) => channel.server_id === serverId && channel.type !== 'voice')
     .flatMap((channel) => {
@@ -25,7 +27,8 @@ export function serverNavTargets(input: {
         parentId: channel.id,
         forum: channel.type === 'forum',
         now,
-        hasNews
+        hasNews,
+        activeId
       })
       return [
         { path: channelPath(serverId, channel.id), room: `channel:${channel.id}` },

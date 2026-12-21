@@ -211,7 +211,7 @@ describe('TopicCard', () => {
 describe('TopicDialogs', () => {
   const show = (dialog: TopicDialog | null): string => {
     useTopicDialogStore.setState({ dialog })
-    return render(<TopicDialogs />)
+    return render(<TopicDialogs serverId="s1" />)
   }
 
   it('fechado: nada', () => {

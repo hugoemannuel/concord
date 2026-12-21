@@ -26,6 +26,7 @@ describe('topicAbilities', () => {
     ['quem criou, mas a moderação fechou', 'ana', MEMBER, true, { edit: false, moderate: false }],
     ['outra pessoa', 'bia', MEMBER, false, { edit: false, moderate: false }],
     ['moderação', 'bia', MOD, true, { edit: true, moderate: true }],
+    ['quem criou e não escreve mais no canal', 'ana', Perm.VIEW_CHANNEL, false, { edit: false, moderate: false }],
     ['quem criou e perdeu o canal', 'ana', 0, false, { edit: false, moderate: false }]
   ])('%s', (_, me, perms, locked, want) => {
     expect(topicAbilities(topic({ locked }), me, perms)).toEqual(want)

@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { showToast } from '../../../shared/store/toastStore'
 import { EditPostTagsModal } from '../../forum/components/PostTags'
@@ -69,10 +70,11 @@ function EditDialogs({ dialog, onClose }: { dialog: EditDialog; onClose: () => v
   }
 }
 
-/** Os diálogos de tópico da tela do servidor. */
-function TopicDialogs(): React.JSX.Element | null {
+/** Os diálogos de tópico da tela do servidor; trocar de servidor (ou sair da tela) os fecha. */
+function TopicDialogs({ serverId }: { serverId: string }): React.JSX.Element | null {
   const dialog = useTopicDialogStore((s) => s.dialog)
   const close = useTopicDialogStore((s) => s.close)
+  useEffect(() => close, [serverId, close])
   if (!dialog) return null
   if (dialog.kind === 'create') {
     return <CreateTopicModal channelId={dialog.channelId} source={dialog.source} onClose={close} />

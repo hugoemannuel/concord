@@ -157,7 +157,7 @@ export function ServerView(): React.JSX.Element {
         <ServerThemeHost serverId={currentServer.id} />
         <ServerInviteModal server={currentServer} />
         <ServerMembersDrawer server={currentServer} />
-        <TopicDialogs />
+        <TopicDialogs serverId={currentServer.id} />
       </ServerViewLayout>
     </ProfileScope>
   )

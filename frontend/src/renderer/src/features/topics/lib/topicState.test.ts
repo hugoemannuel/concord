@@ -35,6 +35,11 @@ describe('mergeTopics', () => {
     expect(next.t1).toMatchObject({ name: 'Outro', joined: true })
   })
 
+  it('post de fórum entra só com o que é de tópico', () => {
+    const post = { ...topic(), preview: 'x', image: { id: 'i' }, author: {} } as Topic
+    expect(mergeTopics({}, [post]).t1).toEqual({ ...topic(), joined: undefined })
+  })
+
   it('joined que veio vale', () => {
     expect(mergeTopics(map(topic({ joined: true })), [topic({ joined: false })]).t1.joined).toBe(false)
   })

@@ -12,11 +12,31 @@ export function isArchived(topic: Topic, now: number): boolean {
   return Date.parse(topic.last_activity_at) + topic.auto_archive_minutes * 60_000 < now
 }
 
+/** Só os campos de tópico: um post da lista do fórum traz junto prévia, autor e imagem. */
+const asTopic = (t: Topic): Topic => ({
+  id: t.id,
+  server_id: t.server_id,
+  parent_id: t.parent_id,
+  name: t.name,
+  owner_id: t.owner_id,
+  source_message_id: t.source_message_id,
+  auto_archive_minutes: t.auto_archive_minutes,
+  archived: t.archived,
+  locked: t.locked,
+  pinned: t.pinned,
+  message_count: t.message_count,
+  member_count: t.member_count,
+  tag_ids: t.tag_ids,
+  last_activity_at: t.last_activity_at,
+  created_at: t.created_at,
+  joined: t.joined
+})
+
 /** Põe por cima os que chegaram; o `joined` só muda quando vem na resposta. */
 export function mergeTopics(all: TopicMap, incoming: Topic[]): TopicMap {
   const next = { ...all }
   for (const topic of incoming) {
-    next[topic.id] = { ...topic, joined: topic.joined ?? all[topic.id]?.joined }
+    next[topic.id] = { ...asTopic(topic), joined: topic.joined ?? all[topic.id]?.joined }
   }
   return next
 }
@@ -32,6 +52,12 @@ export function forgetTopics(all: TopicMap, ids: string[]): TopicMap {
 export function topicsOfServer(all: TopicMap, serverId: string): Topic[] {
   return Object.values(all).filter((topic) => topic.server_id === serverId)
 }
+
+/** Os que o app acha ativos no servidor agora. */
+export const activeTopicIds = (all: TopicMap, serverId: string, now: number): string[] =>
+  topicsOfServer(all, serverId)
+    .filter((topic) => !isArchived(topic, now))
+    .map((topic) => topic.id)
 
 export const byActivity = (a: Topic, b: Topic): number =>
   Date.parse(b.last_activity_at) - Date.parse(a.last_activity_at)

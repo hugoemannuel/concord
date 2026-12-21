@@ -30,6 +30,13 @@ describe('channelShortcutTarget', () => {
     expect(channelShortcutTarget(input({ dir: -1 }))).toBe('/servers/s1/channels/c2')
   })
 
+  it('de um tópico arquivado aberto, segue para o próximo canal em vez de voltar ao começo', () => {
+    const topics = { t1: topic({ archived: true }) }
+    expect(channelShortcutTarget(input({ topics, path: '/servers/s1/channels/c1/topicos/t1' }))).toBe(
+      '/servers/s1/channels/c2'
+    )
+  })
+
   it('só com não lidas: pula o resto; nada novo, não sai do lugar', () => {
     const unread = { onlyUnread: true, unreadByRoom: { 'channel:c2': 1 } }
     expect(channelShortcutTarget(input(unread))).toBe('/servers/s1/channels/c2')

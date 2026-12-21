@@ -51,6 +51,7 @@ import {
 } from '../lib/pendingMessages'
 import { router } from '../../../app/router'
 import { useForumSettingsStore } from '../../forum/store/forumSettingsStore'
+import { useTopicDialogStore } from '../../topics/store/topicDialogStore'
 import { parentOf, useTopicStore } from '../../topics/store/topicStore'
 import { MESSAGE_LIMIT } from '../api/messages'
 import type { PresenceStatus } from '../../friends/lib/presenceStatus'
@@ -220,6 +221,14 @@ const failPending = (room: RoomKey, localId: string, err: unknown): void =>
   )
 
 /**
+ * Sem o WS o eco não vem: relê a sala. Só se ela ainda está na tela: abrir uma que
+ * a pessoa já fechou a deixaria "vista" para sempre, sem contar nem avisar.
+ */
+const reloadWithoutWs = async (room: RoomKey): Promise<void> => {
+  if (!client.isConnected() && openRooms.has(room)) await useChatStore.getState().openRoom(room)
+}
+
+/**
  * Manda a mensagem e já põe a versão do servidor na sala (sem esperar o
  * evento do WS, que pode estar atrasado ou caído).
  */
@@ -246,9 +255,7 @@ const postMessage = async (
   if (msg?.id && openRooms.has(room)) {
     await placeSentMessageInRoom(room, msg)
   }
-  if (!client.isConnected()) {
-    await useChatStore.getState().openRoom(room)
-  }
+  await reloadWithoutWs(room)
   useChatStore.getState().fetchConversations()
 }
 
@@ -458,9 +465,7 @@ export const useChatStore = create<ChatState>()((set, get) => ({
 
   createPollInRoom: async (room, input) => {
     await createPoll(room, input)
-    if (!client.isConnected()) {
-      await get().openRoom(room)
-    }
+    await reloadWithoutWs(room)
     get().fetchConversations()
   },
 
@@ -599,6 +604,7 @@ export const useChatStore = create<ChatState>()((set, get) => ({
     usePresenceActivityStore.getState().reset()
     useChatWindowStore.getState().reset()
     useTopicStore.getState().reset()
+    useTopicDialogStore.getState().close()
     useForumSettingsStore.getState().reset()
     openRooms.clear()
     set(IDLE_CHAT)
