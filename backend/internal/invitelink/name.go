@@ -65,3 +65,17 @@ func onlyReserved(text string) bool {
 	}
 	return reachable[len(text)]
 }
+
+// oldCodePattern: o formato do código permanente (8 letras e números, sem 0, 1, O,
+// I e L) com um número antes de alguma letra.
+var oldCodePattern = regexp.MustCompile(`^[A-HJKMNP-Z2-9]*[2-9][A-HJKMNP-Z2-9]*[A-HJKMNP-Z][2-9]*$`)
+
+const oldCodeLength = 8
+
+// looksLikeOldCode: parece um código sorteado. Os que foram trocados antes de
+// existir a tabela de aposentados (retired_invite_codes) não estão gravados em
+// lugar nenhum, e um link antigo não pode abrir outro servidor. Número só no fim
+// passa (gamers23): quase nenhum código sai assim, e muito nome é assim.
+func looksLikeOldCode(code string) bool {
+	return len(code) == oldCodeLength && oldCodePattern.MatchString(code)
+}

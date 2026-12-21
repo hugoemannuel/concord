@@ -33,6 +33,10 @@ e da entrada; resolve o resto por uma porta pequena (`InviteLinks`).
 - **Uma busca só** para a prévia, o cartão e a entrada: código permanente, depois convite com
   validade, depois nome. O nome é recusado se a chave já é um código, e um código novo não sai
   igual a um nome. Se os dois nascessem no mesmo instante, o código ganha sempre.
+- **Código aposentado** (trocado, revogado, vencido ou de servidor apagado) não vira nome: um
+  gatilho o guarda em `retired_invite_codes`, senão os links antigos já postados abririam o
+  servidor de quem pegasse o nome. Os trocados antes disto não estão gravados; por isso o nome
+  com cara de código sorteado (8 letras e números, com número antes de letra) também é recusado.
 - **Uso gasto na transação da entrada**: quem já é membro, está banido ou falha não gasta.
 - **Vencido e esgotado** respondem 404 com `code` próprio (o app antigo mostra "inválido ou
   expirou"). Ficam 7 dias no banco para a mensagem ser clara e depois a faxina apaga.
@@ -47,6 +51,8 @@ e da entrada; resolve o resto por uma porta pequena (`InviteLinks`).
 - App antigo entra por nome de até 16 letras e números; acima disso, pela página web.
 - Nome sem hífen é mais fácil de adivinhar que um código: quem o escolhe abre a porta a quem
   souber o nome, mesmo com o perfil privado. A tela avisa.
+- `retired_invite_codes` só cresce (uma linha curta por código, sem dado de ninguém).
+- GIF com fundo transparente no banner mostra o quadro parado por trás.
 - Um servidor pode perder o nome antigo assim que troca; não há período de carência.
 
 ## Fontes

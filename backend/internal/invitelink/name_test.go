@@ -51,3 +51,16 @@ func TestCodeOfTemOFormatoDoCodigo(t *testing.T) {
 		}
 	}
 }
+
+func TestLooksLikeOldCode(t *testing.T) {
+	for code, want := range map[string]bool{
+		"VAGKG4SR": true, "K7P2QX9M": true, "2ABCDEFG": true,
+		"GAMERS23": false, "CAVERNAS": false, "23456789": false, // nomes de gente
+		"K7P2QX9": false, "K7P2QX9MA": false, // outro tamanho
+		"K7P0QX9M": false, "K7PLQX9M": false, // letras que o sorteio não usa
+	} {
+		if got := looksLikeOldCode(code); got != want {
+			t.Errorf("looksLikeOldCode(%q) = %v, quer %v", code, got, want)
+		}
+	}
+}

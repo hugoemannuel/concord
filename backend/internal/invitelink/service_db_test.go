@@ -190,7 +190,7 @@ func TestNomeECodigoNaoColidemDB(t *testing.T) {
 		}
 	}
 	// E um código novo não sai igual a um nome que já existe.
-	name := strings.ToLower(uuid.NewString()[:8])
+	name := nomeLivre("x")
 	if _, err := m.svc.SetName(m.ctx, m.turma, m.dono, name); err != nil {
 		t.Fatal(err)
 	}
@@ -204,6 +204,45 @@ func TestNomeECodigoNaoColidemDB(t *testing.T) {
 	m.exec(`UPDATE servers SET invite_code = $2 WHERE id = $1`, m.outra, CodeOf(name))
 	if p, err := m.servers.InvitePreview(m.ctx, name); err != nil || p.ServerID != m.outra {
 		t.Errorf("colisão forçada: %+v, %v", p, err)
+	}
+}
+
+// O código que já foi link de alguém não vira nome de outro servidor: os links
+// antigos já postados passariam a abrir o servidor de quem pegou.
+func TestCodigoAposentadoNaoViraNomeDB(t *testing.T) {
+	m := novoMundo(t)
+	velhos := map[string]string{}
+	// Só letras: o formato "parece um código" não pega, tem que ser a tabela.
+	letras := func(prefix string) string {
+		return prefix + strings.Map(func(r rune) rune { return 'A' + (r-'0')%7 }, uuid.NewString()[:6])
+	}
+	trocado, apagado := letras("QA"), letras("QB")
+	m.exec(`UPDATE servers SET invite_code = $2 WHERE id = $1`, m.outra, trocado)
+	if _, err := m.servers.RotateInviteCode(m.ctx, m.outra); err != nil {
+		t.Fatal(err)
+	}
+	velhos["trocado"] = trocado
+	some := m.servidor("Some")
+	m.exec(`UPDATE servers SET invite_code = $2 WHERE id = $1`, some, apagado)
+	doApagado, err := m.svc.CreateLink(m.ctx, some, m.dono, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	m.exec(`DELETE FROM servers WHERE id = $1`, some)
+	velhos["de servidor apagado"], velhos["convite de servidor apagado"] = apagado, doApagado.Code
+	revogado := m.link(Options{})
+	if err := m.svc.DeleteLink(m.ctx, m.turma, revogado.ID, m.dono, ""); err != nil {
+		t.Fatal(err)
+	}
+	velhos["revogado"] = revogado.Code
+	for motivo, code := range velhos {
+		if _, err := m.svc.SetName(m.ctx, m.turma, m.dono, strings.ToLower(code)); !errors.Is(err, ErrNameTaken) {
+			t.Errorf("%s (%s) virou nome: %v", motivo, code, err)
+		}
+	}
+	// Um nome solto não é um código: outro servidor pode ficar com ele.
+	if used, err := m.repo.CodeInUse(m.ctx, CodeOf(nomeLivre("solto"))); err != nil || used {
+		t.Errorf("nome livre: %v, %v", used, err)
 	}
 }
 
@@ -381,7 +420,8 @@ func TestVencidoEEsgotadoDizemPorQueDB(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, code := range []string{vencido.Code, esgotado.Code} {
-		if used, err := m.repo.CodeInUse(m.ctx, code); err != nil || used {
+		_, err := m.repo.Resolve(m.ctx, code)
+		if server.ErrInviteExpired == err || server.ErrInviteExhausted == err || !errors.Is(err, server.ErrInvalidCode) {
 			t.Errorf("%s ficou no banco (%v)", code, err)
 		}
 	}

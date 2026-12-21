@@ -147,11 +147,12 @@ func (r *Repository) Spend(ctx context.Context, tx pgx.Tx, linkID string) error 
 	return refusal(expired, true)
 }
 
-// CodeInUse: o código já é de um convite ou de um link próprio.
+// CodeInUse: o código já é, ou já foi, de um convite, ou é de um link próprio.
 func (r *Repository) CodeInUse(ctx context.Context, code string) (bool, error) {
 	var used bool
 	err := r.db.QueryRow(ctx, `
 		SELECT EXISTS (SELECT 1 FROM server_invite_links WHERE code = $1)
+			OR EXISTS (SELECT 1 FROM retired_invite_codes WHERE code = $1)
 			OR EXISTS (SELECT 1 FROM server_invite_names WHERE code = $1)`, code).Scan(&used)
 	return used, err
 }

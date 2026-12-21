@@ -64,13 +64,17 @@ func (r *Repository) Name(ctx context.Context, serverID string) (nameRow, error)
 }
 
 // nameTakenSQL: o código é de um convite de qualquer servidor ou do link próprio
-// de outro.
+// de outro, ou já foi um convite (o link antigo não pode abrir outro servidor).
 const nameTakenSQL = `
 	SELECT EXISTS (SELECT 1 FROM servers WHERE invite_code = $1)
 		OR EXISTS (SELECT 1 FROM server_invite_links WHERE code = $1)
+		OR EXISTS (SELECT 1 FROM retired_invite_codes WHERE code = $1)
 		OR EXISTS (SELECT 1 FROM server_invite_names WHERE code = $1 AND server_id <> $2)`
 
 func codeTaken(ctx context.Context, q queryer, serverID, code string) (bool, error) {
+	if looksLikeOldCode(code) {
+		return true, nil
+	}
 	var taken bool
 	err := q.QueryRow(ctx, nameTakenSQL, code, serverID).Scan(&taken)
 	return taken, err
