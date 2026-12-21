@@ -85,7 +85,8 @@ export function ChannelActions({
         {canInvite && (
           <Button
             variant="secondary"
-            className="flex items-center gap-1.5 px-3 py-1.5 text-ds-sm font-medium max-md:size-10 max-md:justify-center max-md:px-0"
+            // No celular estreito o nome do canal precisa do espaço; convidar está no menu do servidor.
+            className="flex items-center gap-1.5 px-3 py-1.5 text-ds-sm font-medium max-sm:hidden max-md:size-10 max-md:justify-center max-md:px-0"
             onClick={onInvite}
           >
             <UserPlusIcon className="h-4 w-4" />

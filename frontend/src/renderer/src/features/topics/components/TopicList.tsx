@@ -52,7 +52,7 @@ function TopicRow({ topic, onOpen }: { topic: Topic; onOpen: () => void }): Reac
   )
 }
 
-function TopicListBody({
+export function TopicListBody({
   pages,
   status,
   onOpen

@@ -9,13 +9,12 @@ import { useServerStore } from '../../servers/store/serverStore'
 import { useServerSettingsStore } from '../../servers/store/serverSettingsStore'
 import { useSettingsStore } from '../store/settingsStore'
 import { useUIStore } from '../../../shared/store/uiStore'
-import { conversationRoute } from '../../chat/lib/conversations'
+import { channelShortcutTarget } from '../lib/channelShortcut'
 import { bindingFromMouseButton } from '../lib/keybinds'
 import { hotkeyCandidates } from '../../../shared/lib/hotkeys/captureHotkey'
 import { isEditableElement } from '../../../shared/lib/hotkeys/editableTarget'
 import { effectiveBindings, globalBindingList, sanitizeGlobalStatus } from '../lib/keybindPrefs'
 import { nextTarget } from '../../servers/lib/navOrder'
-import { serverNavTargets } from '../../topics/lib/topicNav'
 import { useTopicStore } from '../../topics/store/topicStore'
 import {
   acceptsMainFire,
@@ -89,40 +88,18 @@ function inActiveCall(): boolean {
 export function useGlobalShortcuts(): void {
   useEffect(() => {
     const goChannel = (dir: 1 | -1, onlyUnread: boolean): void => {
-      const chat = useChatStore.getState()
-      const path = currentPath()
-      const inServer = matchPath({ path: '/servers/:id', end: false }, path)
-
-      if (inServer) {
-        const hasNews = (room: string): boolean => (chat.unreadByRoom[room] ?? 0) > 0
-        const rooms = new Map(
-          serverNavTargets({
-            serverId: inServer.params.id ?? '',
-            channels: useServerStore.getState().channels,
-            topics: useTopicStore.getState().byId,
-            hasNews: (id) => hasNews(`channel:${id}`),
-            now: Date.now()
-          }).map((target) => [target.path, target.room] as const)
-        )
-        const unread = (to: string): boolean => hasNews(rooms.get(to) ?? '')
-        const target = nextTarget([...rooms.keys()], path, dir, onlyUnread ? unread : undefined)
-        if (target) go(target)
-        return
-      }
-
-      // Fora de servidor: percorre as DMs na ordem da barra lateral.
-      const meId = useAuthStore.getState().user?.id
-      const routes = new Map(
-        chat.conversations.map((c) => [conversationRoute(c, meId), c.id] as const)
-      )
-      const target = nextTarget(
-        [...routes.keys()],
-        path,
+      const { conversations, unreadByRoom } = useChatStore.getState()
+      const target = channelShortcutTarget({
+        path: currentPath(),
         dir,
-        onlyUnread
-          ? (route) => (chat.unreadByRoom[`conversation:${routes.get(route)}`] ?? 0) > 0
-          : undefined
-      )
+        onlyUnread,
+        channels: useServerStore.getState().channels,
+        topics: useTopicStore.getState().byId,
+        conversations,
+        meId: useAuthStore.getState().user?.id,
+        unreadByRoom,
+        now: Date.now()
+      })
       if (target) go(target)
     }
 

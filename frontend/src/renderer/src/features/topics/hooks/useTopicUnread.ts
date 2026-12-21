@@ -4,6 +4,7 @@ import { resolveScope } from '../../notifications/lib/notificationMute'
 import { useNow } from '../../../shared/hooks/useNow'
 import { channelBadge, type ChannelBadge } from '../../servers/lib/channelBadge'
 import type { Topic } from '../api/topics'
+import { roomHasNews } from '../lib/topicState'
 
 /** Selo de não lidas ou menções do tópico, com o silenciar dele, do canal e do servidor. */
 export function useTopicUnread(topic: Topic): { badge: ChannelBadge | null; muted: boolean } {
@@ -19,7 +20,7 @@ export function useTopicUnread(topic: Topic): { badge: ChannelBadge | null; mute
 
 /** Tem não lida ou menção nesta sala? (sem assinar sala a sala) */
 export function useRoomNews(): (topicId: string) => boolean {
-  const unread = useChatStore((s) => s.unreadByRoom)
-  const mentions = useChatStore((s) => s.mentionsByRoom)
-  return (id) => (unread[`channel:${id}`] ?? 0) > 0 || (mentions[`channel:${id}`] ?? 0) > 0
+  const unreadByRoom = useChatStore((s) => s.unreadByRoom)
+  const mentionsByRoom = useChatStore((s) => s.mentionsByRoom)
+  return (id) => roomHasNews({ unreadByRoom, mentionsByRoom }, id)
 }

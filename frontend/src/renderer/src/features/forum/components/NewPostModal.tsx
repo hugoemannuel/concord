@@ -121,7 +121,6 @@ function NewPostModal({
 
   const submit = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault()
-    if (!ready || sending) return
     setSending(true)
     setError(null)
     try {

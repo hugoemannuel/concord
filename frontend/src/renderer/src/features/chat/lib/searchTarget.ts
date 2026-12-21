@@ -14,3 +14,21 @@ export function searchTarget(
   }
   return r.conversation_id ? { room: `conversation:${r.conversation_id}` } : null
 }
+
+/** Abre o resultado: vai à sala (se não é a da tela), pede o pulo até a mensagem e, no celular, fecha a busca. */
+export function openSearchResult(
+  scope: SearchScope,
+  r: SearchResult,
+  on: {
+    pathname: string
+    navigate: (path: string) => void
+    requestJump: (room: string, messageId: string) => void
+    close?: () => void
+  }
+): void {
+  const target = searchTarget(scope, r)
+  if (!target) return
+  if (target.path && target.path !== on.pathname) on.navigate(target.path)
+  on.requestJump(target.room, r.id)
+  on.close?.()
+}

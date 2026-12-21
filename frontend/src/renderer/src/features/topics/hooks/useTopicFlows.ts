@@ -4,7 +4,7 @@ import type { Message } from '../../chat/api/messages'
 import { useSearchStore } from '../../chat/store/searchStore'
 import { useNotifySettingsStore } from '../../notifications/store/notifySettingsStore'
 import { createTopic, followTopic, leaveTopic, updateTopic, type Topic } from '../api/topics'
-import type { TopicFlowDeps } from '../lib/topicFlows'
+import { openMessageTopic, type TopicFlowDeps } from '../lib/topicFlows'
 import { channelPath, topicPath } from '../lib/topicRoute'
 import { useTopicDialogStore } from '../store/topicDialogStore'
 import { useTopicStore } from '../store/topicStore'
@@ -33,13 +33,9 @@ export function useTopicFlows(): TopicFlowDeps & { openTopic: (topic: Topic) => 
 /** "Criar tópico" e "Ver tópico" de uma mensagem do canal. */
 export function useMessageTopic(serverId: string | undefined): (message: Message) => void {
   const navigate = useNavigate()
-  return (message) => {
-    const channelId = message.channel_id
-    if (!serverId || !channelId) return
-    if (message.topic) {
-      navigate(topicPath({ server_id: serverId, parent_id: channelId, id: message.topic.id }))
-      return
-    }
-    useTopicDialogStore.getState().open({ kind: 'create', channelId, source: message })
-  }
+  return (message) =>
+    openMessageTopic(message, serverId, {
+      navigate,
+      dialog: useTopicDialogStore.getState().open
+    })
 }

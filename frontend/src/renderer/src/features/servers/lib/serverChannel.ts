@@ -33,6 +33,12 @@ export function rememberServerChannel(serverId: string, channelId: string): void
   lastVisited.set(serverId, channelId)
 }
 
+/** Guarda o canal aberto (texto ou fórum; o de voz não) para voltar nele ao reabrir o servidor. */
+export function rememberVisited(serverId: string, channelId: string, channels: ChannelLike[]): void {
+  const channel = channels.find((c) => c.id === channelId && c.server_id === serverId)
+  if (channel && channel.type !== 'voice') rememberServerChannel(serverId, channelId)
+}
+
 export function lastServerChannel(serverId: string): string | null {
   return lastVisited.get(serverId) ?? null
 }

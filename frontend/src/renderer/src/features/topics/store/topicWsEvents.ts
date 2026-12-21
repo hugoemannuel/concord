@@ -2,6 +2,7 @@
 // docs/superpowers/plans/2026-12-21-topicos-e-forum.md).
 import { router } from '../../../app/router'
 import { showToast } from '../../../shared/store/toastStore'
+import { useAuthStore } from '../../auth/store/authStore'
 import type { WsHandler } from '../../chat/store/wsEvents/context'
 import { handleMessageCreate } from '../../chat/store/wsEvents/messageCreate'
 import { useForumPostsStore } from '../../forum/store/forumPostsStore'
@@ -9,6 +10,13 @@ import type { Topic } from '../api/topics'
 import { channelPath, parseTopicPath } from '../lib/topicRoute'
 import { withoutTopicCard, withoutTopicRooms, withTopicCard } from '../lib/topicRooms'
 import { useTopicStore } from './topicStore'
+
+/** Criei em outra janela: já participo, e o servidor só avisa quem entrou depois. */
+const handleCreate: WsHandler = (payload, ctx, event) => {
+  const topic = payload.topic as Topic | undefined
+  const mine = topic?.owner_id === useAuthStore.getState().user?.id
+  handleTopic(mine ? { ...payload, topic: { ...topic, joined: true } } : payload, ctx, event)
+}
 
 const handleTopic: WsHandler = (payload, ctx) => {
   const topic = payload.topic as Topic | undefined
@@ -50,7 +58,7 @@ const handleDelete: WsHandler = (payload, ctx) => {
 }
 
 export const TOPIC_HANDLERS: Record<string, WsHandler> = {
-  'topic:create': handleTopic,
+  'topic:create': handleCreate,
   'topic:update': handleTopic,
   'topic:activity': handleTopic,
   'topic:joined': handleTopic,

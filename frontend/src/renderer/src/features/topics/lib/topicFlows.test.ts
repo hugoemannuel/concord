@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../../../shared/api/client'
 import { topicFixture as topic } from './topicFixture'
-import { openOrCreateTopic, runTopicAction, type TopicFlowDeps } from './topicFlows'
+import type { Message } from '../../chat/api/messages'
+import { openMessageTopic, openOrCreateTopic, runTopicAction, type TopicFlowDeps } from './topicFlows'
 
 const deps = {
   api: {
@@ -81,5 +82,26 @@ describe('openOrCreateTopic', () => {
   it('outro erro sobe para o formulário', async () => {
     deps.api.create.mockRejectedValue(new ApiError(429, 'x', 'too_many_topics'))
     await expect(openOrCreateTopic('c1', { name: 'x' }, flows)).rejects.toMatchObject({ status: 429 })
+  })
+})
+
+describe('openMessageTopic', () => {
+  const on = { navigate: vi.fn(), dialog: vi.fn() }
+  const msg = (extra: Partial<Message> = {}): Message => ({ id: 'm1', channel_id: 'c1', ...extra }) as Message
+
+  it('sem tópico: abre o formulário com a mensagem de origem', () => {
+    openMessageTopic(msg(), 's1', on)
+    expect(on.dialog).toHaveBeenCalledWith({ kind: 'create', channelId: 'c1', source: msg() })
+  })
+
+  it('com tópico: vai até ele', () => {
+    const topic = { id: 't1', name: 'x', message_count: 1, last_activity_at: '', archived: false, locked: false }
+    openMessageTopic(msg({ topic }), 's1', on)
+    expect(on.navigate).toHaveBeenCalledWith('/servers/s1/channels/c1/topicos/t1')
+  })
+
+  it('DM não tem tópico', () => {
+    openMessageTopic(msg({ channel_id: null }), undefined, on)
+    expect(on.dialog).not.toHaveBeenCalled()
   })
 })

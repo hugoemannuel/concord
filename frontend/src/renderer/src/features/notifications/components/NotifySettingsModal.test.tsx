@@ -20,6 +20,9 @@ vi.mock('../../../shared/ui/Modal', () => ({
 }))
 
 import { renderToStaticMarkup } from 'react-dom/server'
+import React from 'react'
+import { topicFixture } from '../../topics/lib/topicFixture'
+import { useTopicStore } from '../../topics/store/topicStore'
 import NotifySettingsModal from './NotifySettingsModal'
 
 const settings = (over: Partial<NotifySettings>): NotifySettings => ({
@@ -57,5 +60,15 @@ describe('NotifySettingsModal', () => {
     expect(html).toContain('Reativar')
     expect(html).toContain('usa a opção do servidor')
     expect(html).not.toContain('Ignorar @all e @here')
+  })
+
+  it('tópico: sem # no nome e com os textos dele', () => {
+    useTopicStore.getState().receive(topicFixture())
+    vi.spyOn(React, 'useSyncExternalStore').mockImplementation((_subscribe, getSnapshot) => getSnapshot())
+    state.modal = { serverId: 's1', channelId: 't1', name: 'Churrasco' }
+    const html = render()
+    expect(html).toContain('Notificações — Churrasco')
+    expect(html).toContain('Silenciar tópico')
+    expect(html).toContain('usa a opção do canal')
   })
 })

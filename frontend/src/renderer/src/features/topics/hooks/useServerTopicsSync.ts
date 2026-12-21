@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { onWsEvent } from '../../../shared/api/ws'
 import { useConnectionStore } from '../../../shared/store/connectionStore'
+import { permissionsChanged } from '../lib/topicState'
 import { useTopicStore } from '../store/topicStore'
 
 /**
@@ -15,8 +16,7 @@ export function useServerTopicsSync(serverId: string | undefined): void {
   useEffect(
     () =>
       onWsEvent((event) => {
-        const changed = (event.payload as { server_id?: string } | null)?.server_id
-        if (serverId && event.type === 'server:permissions:invalidate' && changed === serverId) {
+        if (serverId && permissionsChanged(event, serverId)) {
           void useTopicStore.getState().loadServer(serverId)
         }
       }),

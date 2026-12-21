@@ -16,9 +16,12 @@ export function useEmotePickerDismiss(
 ): void {
   useDismiss(
     (target) => insideAny([ref.current, anchor], target),
-    (reason) => {
+    (reason, event) => {
       onClose()
-      if (reason === 'escape' && anchor?.isConnected) anchor.focus()
+      if (reason !== 'escape') return
+      // Dentro de um modal, o Esc é só do seletor: o modal ignora o que já foi tratado.
+      event.preventDefault()
+      if (anchor?.isConnected) anchor.focus()
     }
   )
 

@@ -85,6 +85,13 @@ describe('topic:create, topic:update e topic:activity', () => {
     }
   )
 
+  it('criado por mim em outra janela: já participo', () => {
+    send('topic:create', { topic: topic({ owner_id: 'eu' }) })
+    expect(known()?.joined).toBe(true)
+    send('topic:create', { topic: topic({ id: 't2' }) })
+    expect(known('t2')?.joined).toBeUndefined()
+  })
+
   it('evento sem tópico é ignorado', () => {
     send('topic:update', {})
     expect(useTopicStore.getState().byId).toEqual({})

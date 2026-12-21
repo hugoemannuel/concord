@@ -29,7 +29,6 @@ function CreateTopicModal({
 
   const submit = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault()
-    if (saving || !name.trim()) return
     setSaving(true)
     setError(null)
     try {

@@ -1,7 +1,9 @@
 // O que cada ação do tópico faz. Sem React: quem chama passa a API e as telas.
+import type { Message } from '../../chat/api/messages'
 import type { NewTopic, Topic, TopicChange } from '../api/topics'
 import type { TopicDialog } from '../store/topicDialogStore'
 import type { TopicMenuAction } from './topicMenu'
+import { topicPath } from './topicRoute'
 import { topicErrorText } from './topicRules'
 
 export interface TopicFlowDeps {
@@ -60,4 +62,16 @@ export async function openOrCreateTopic(
   })
   deps.receive(topic)
   return topic
+}
+
+/** O item de tópico da mensagem: abre o que ela já tem ou o formulário para criar. */
+export function openMessageTopic(
+  message: Message,
+  serverId: string | undefined,
+  on: { navigate: (path: string) => void; dialog: (dialog: TopicDialog) => void }
+): void {
+  const channelId = message.channel_id
+  if (!serverId || !channelId) return
+  if (!message.topic) return on.dialog({ kind: 'create', channelId, source: message })
+  on.navigate(topicPath({ server_id: serverId, parent_id: channelId, id: message.topic.id }))
 }

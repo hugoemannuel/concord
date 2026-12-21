@@ -1,8 +1,15 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useServerStore } from '../../servers/store/serverStore'
+import type { Topic } from '../api/topics'
 import { topicPath } from '../lib/topicRoute'
 import { useTopicStore } from '../store/topicStore'
+
+/** O tópico conhecido ou o do servidor; se o id não é de um, rejeita. */
+async function findTopic(id: string): Promise<Topic> {
+  const store = useTopicStore.getState()
+  return store.byId[id] ?? store.load(id)
+}
 
 /**
  * Link antigo ou genérico (/servers/x/channels/<id>) com o id de um tópico: vem de
@@ -26,9 +33,7 @@ export function useTopicRedirect(
   useEffect(() => {
     if (!unknown || !channelId) return
     let left = false
-    const store = useTopicStore.getState()
-    const found = store.byId[channelId]
-    void (found ? Promise.resolve(found) : store.load(channelId)).then(
+    void findTopic(channelId).then(
       (topic) => !left && navigate(topicPath(topic), { replace: true }),
       () => !left && setNotTopic(channelId)
     )

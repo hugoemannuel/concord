@@ -36,17 +36,32 @@ export function topicsOfServer(all: TopicMap, serverId: string): Topic[] {
 export const byActivity = (a: Topic, b: Topic): number =>
   Date.parse(b.last_activity_at) - Date.parse(a.last_activity_at)
 
+/** O evento diz que as permissões deste servidor mudaram? (canal que aparece traz os tópicos dele) */
+export const permissionsChanged = (
+  event: { type: string; payload?: unknown },
+  serverId: string
+): boolean =>
+  event.type === 'server:permissions:invalidate' &&
+  (event.payload as { server_id?: string } | null)?.server_id === serverId
+
+/** Há não lida ou menção na sala deste tópico? */
+export function roomHasNews(
+  counts: { unreadByRoom: Record<string, number>; mentionsByRoom: Record<string, number> },
+  topicId: string
+): boolean {
+  const room = `channel:${topicId}`
+  return (counts.unreadByRoom[room] ?? 0) + (counts.mentionsByRoom[room] ?? 0) > 0
+}
+
 /** Algum tópico do canal tem não lida ou menção? */
 export function topicNews(
   all: TopicMap,
   parentId: string,
   counts: { unreadByRoom: Record<string, number>; mentionsByRoom: Record<string, number> }
 ): boolean {
-  return Object.values(all).some((topic) => {
-    const room = `channel:${topic.id}`
-    if (topic.parent_id !== parentId) return false
-    return (counts.unreadByRoom[room] ?? 0) + (counts.mentionsByRoom[room] ?? 0) > 0
-  })
+  return Object.values(all).some(
+    (topic) => topic.parent_id === parentId && roomHasNews(counts, topic.id)
+  )
 }
 
 /** Quantos tópicos por canal a barra lateral mostra antes do "mais". */

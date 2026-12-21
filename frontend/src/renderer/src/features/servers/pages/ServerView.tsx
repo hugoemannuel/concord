@@ -1,5 +1,5 @@
 import { errorMessage } from '../../../shared/lib/errorMessage'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { Navigate, useParams } from 'react-router-dom'
 import { useServerStore } from '../store/serverStore'
 import { useMusicStore } from '../../music/store/musicStore'
@@ -12,7 +12,7 @@ import { chatPermissionsFor } from '../../chat/lib/chatPermissions'
 import { Perm } from '../lib/permissions'
 import {
   lastServerChannel,
-  rememberServerChannel,
+  rememberVisited,
   resolveServerChannel
 } from '../lib/serverChannel'
 import ServerViewLayout, { ServerViewSkeleton } from '../components/ServerViewLayout'
@@ -23,12 +23,10 @@ import VoiceChatPanel from '../../chat/components/VoiceChatPanel'
 import { useServerRightColumn } from '../hooks/useServerRightColumn'
 import ServerInviteModal from '../components/ServerInviteModal'
 import ServerChannelContent from '../components/ServerChannelContent'
-import { ChannelActions, ChannelTitle, ServerSearch } from '../components/ChannelHeaderParts'
+import { ServerSearch } from '../components/ChannelHeaderParts'
+import ChannelBar from '../components/ChannelBar'
 import ServerMembersDrawer from '../components/ServerMembersDrawer'
-import MobileNavButton from '../../navigation/components/MobileNavButton'
-import MembersDrawerButton from '../../navigation/components/MembersDrawerButton'
 import CollapsibleSearch from '../../chat/components/CollapsibleSearch'
-import TopicsButton from '../../topics/components/TopicsButton'
 import TopicDialogs from '../../topics/components/TopicDialogs'
 import { TopicBar, TopicBody } from '../../topics/components/TopicView'
 import { useOpenTopic, useTopicPlace } from '../../topics/hooks/useTopicView'
@@ -47,10 +45,8 @@ export function ServerView(): React.JSX.Element {
 
   const loadFriends = useFriendStore((s) => s.loadAll)
 
-  const openInviteModal = useUIStore((s) => s.openServerInviteModal)
   const closeInviteModal = useUIStore((s) => s.closeServerInviteModal)
 
-  const [pinsOpen, setPinsOpen] = useState(false)
   const activeChannel = channels.find((c) => c.id === channelId)
   const isVoice = activeChannel?.type === 'voice'
   const { topicId, place } = useTopicPlace(id)
@@ -82,10 +78,7 @@ export function ServerView(): React.JSX.Element {
 
   // Guarda o canal de texto (ou fórum) aberto para voltar nele ao reabrir o servidor.
   useEffect(() => {
-    setPinsOpen(false)
-    if (!id || !channelId) return
-    const ch = channels.find((c) => c.id === channelId && c.server_id === id)
-    if (ch && ch.type !== 'voice') rememberServerChannel(id, channelId)
+    if (id && channelId) rememberVisited(id, channelId, channels)
   }, [id, channelId, channels])
 
   useMemberPresenceFetch(id)
@@ -118,25 +111,15 @@ export function ServerView(): React.JSX.Element {
         bar={fullTopic ? (
           <TopicBar open={openTopic} full />
         ) : (
-          <>
-            <div className="flex min-w-0 flex-1 items-center gap-1">
-              <MobileNavButton />
-              <ChannelTitle channel={activeChannel} fallback={currentServer.name} />
-            </div>
-            <TopicsButton channel={activeChannel} />
-            <ChannelActions
-              channelId={channelId}
-              hasChat={!isVoice && activeChannel?.type !== 'forum'}
-              pinsOpen={pinsOpen}
-              onTogglePins={() => setPinsOpen((v) => !v)}
-              onClosePins={() => setPinsOpen(false)}
-              // Com o tópico ao lado a barra é estreita; convidar continua no menu do servidor.
-              canInvite={access.can(Perm.CREATE_INVITE) && right !== 'topic'}
-              onInvite={openInviteModal}
-              canModerate={chatPermissions.canModerate}
-            />
-            <MembersDrawerButton />
-          </>
+          <ChannelBar
+            key={channelId}
+            serverName={currentServer.name}
+            channelId={channelId}
+            channel={activeChannel}
+            // Com o tópico ao lado a barra é estreita; convidar continua no menu do servidor.
+            canInvite={access.can(Perm.CREATE_INVITE) && right !== 'topic'}
+            canModerate={chatPermissions.canModerate}
+          />
         )}
         search={
           <CollapsibleSearch>

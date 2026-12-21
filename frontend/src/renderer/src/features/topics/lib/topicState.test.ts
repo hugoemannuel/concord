@@ -5,6 +5,7 @@ import {
   forgetTopics,
   isArchived,
   mergeTopics,
+  permissionsChanged,
   sidebarTopics,
   topicNews,
   topicsOfServer
@@ -51,6 +52,16 @@ describe('topicsOfServer', () => {
   it('só os do servidor', () => {
     const all = map(topic(), topic({ id: 't2', server_id: 's2' }))
     expect(topicsOfServer(all, 's1').map((t) => t.id)).toEqual(['t1'])
+  })
+})
+
+describe('permissionsChanged', () => {
+  it('só o evento de permissões deste servidor', () => {
+    const type = 'server:permissions:invalidate'
+    expect(permissionsChanged({ type, payload: { server_id: 's1' } }, 's1')).toBe(true)
+    expect(permissionsChanged({ type, payload: { server_id: 's2' } }, 's1')).toBe(false)
+    expect(permissionsChanged({ type: 'outro', payload: { server_id: 's1' } }, 's1')).toBe(false)
+    expect(permissionsChanged({ type, payload: null }, 's1')).toBe(false)
   })
 })
 

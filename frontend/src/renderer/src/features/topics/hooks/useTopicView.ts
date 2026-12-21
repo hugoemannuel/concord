@@ -30,6 +30,9 @@ export function useTopicPlace(serverId: string | undefined): {
   return { topicId, place: topicPlace({ topicId, full: isFullTopic(query), wide, searchOpen }) }
 }
 
+/** Apagado ou sem acesso (o servidor responde igual); o resto é rede, e dá para tentar de novo. */
+const isGone = (err: unknown): boolean => err instanceof ApiError && err.status === 404
+
 export interface OpenTopic {
   topic: Topic | undefined
   /** É um post: o canal dele é um fórum. */
@@ -64,7 +67,7 @@ export function useOpenTopic(topicId: string | undefined): OpenTopic {
       .load(topicId)
       .catch((err: unknown) => {
         if (left) return
-        if (!(err instanceof ApiError) || err.status !== 404) return setFailed(true)
+        if (!isGone(err)) return setFailed(true)
         showToast.error(topicErrorText({ code: 'topic_not_found' }, ''))
         navigate(channelPath(serverId, channelId), { replace: true })
       })
@@ -76,9 +79,9 @@ export function useOpenTopic(topicId: string | undefined): OpenTopic {
   // Link com o canal errado: vale o do tópico.
   const parentId = topic?.parent_id
   useEffect(() => {
-    if (topic && parentId !== channelId) navigate(topicPath(topic), { replace: true })
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- só quando o canal não bate
-  }, [parentId, channelId])
+    if (!parentId || parentId === channelId) return
+    navigate(topicPath({ server_id: serverId, parent_id: parentId, id: topicId ?? '' }), { replace: true })
+  }, [parentId, channelId, serverId, topicId, navigate])
 
   return { topic, forum, failed: failed && !topic, retry: () => setAttempt((n) => n + 1) }
 }

@@ -16,9 +16,8 @@ const bump = (map: Record<string, number>, key: string): Record<string, number> 
   [key]: (map[key] ?? 0) + 1
 })
 
-/** Post novo é novidade para mim? Não se é meu, se estou vendo o fórum ou se ele está silenciado. */
-function isNews(serverId: string, channelId: string, post: Post): boolean {
-  if (post.owner_id === useAuthStore.getState().user?.id) return false
+/** Post novo é novidade para mim? Não se estou vendo o fórum ou se ele está silenciado. */
+function isNews(serverId: string, channelId: string): boolean {
   if (useForumPostsStore.getState().channelId === channelId) return false
   const scope = useNotifySettingsStore.getState().resolve(serverId, channelId)
   return muteDecision(scope, NOT_MENTIONED).unread
@@ -36,8 +35,10 @@ const handlePost: WsHandler = (payload, ctx) => {
   const channelId = payload.channel_id as string
   const serverId = payload.server_id as string
   if (!post?.id) return
-  useTopicStore.getState().receive(post)
-  if (isNews(serverId, channelId, post)) countPost(ctx, serverId, channelId)
+  // Meu, de outra janela: já participo (o servidor só avisa quem entrou depois) e não é novidade.
+  const mine = post.owner_id === useAuthStore.getState().user?.id
+  useTopicStore.getState().receive(mine ? { ...post, joined: true } : post)
+  if (!mine && isNews(serverId, channelId)) countPost(ctx, serverId, channelId)
   useForumPostsStore.getState().postCreated(channelId, post)
 }
 
