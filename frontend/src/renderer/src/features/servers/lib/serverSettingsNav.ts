@@ -17,6 +17,7 @@ export type ServerSettingsSectionId =
   | 'join-requests'
   | 'reports'
   | 'audit'
+  | 'stats'
   | 'events'
   | 'plugins'
   | 'ranking'
@@ -56,6 +57,8 @@ export const SERVER_SETTINGS_SECTIONS: ServerSettingsSection[] = [
   // Denúncias enviadas aos administradores do servidor (#792).
   { id: 'reports', label: 'Denúncias', anyOf: Perm.ADMINISTRATOR },
   { id: 'audit', label: 'Registro de auditoria', anyOf: Perm.VIEW_AUDIT_LOG },
+  // Totais do servidor por período, nunca de quem (ADR 0120).
+  { id: 'stats', label: 'Estatísticas', anyOf: Perm.MANAGE_SERVER },
   // O dono escolhe quais cargos criam, editam e excluem eventos (vale para todos os eventos).
   { id: 'events', label: 'Eventos', anyOf: 0, eventsConfig: true },
   // Instalar e desinstalar plugins; cada membro liga os seus pela barra do canal.

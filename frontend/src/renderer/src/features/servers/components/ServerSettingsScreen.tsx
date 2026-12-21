@@ -24,6 +24,7 @@ import BansSection from './BansSection'
 import ServerLevelSection from '../../serverlevel/components/ServerLevelSection'
 import EventsSettingsSection from '../../events/components/EventsSettingsSection'
 import AuditLogSection from '../../auditlog/components/AuditLogSection'
+import ServerStatsSection from '../../serverstats/components/ServerStatsSection'
 import PluginsSettingsSection from '../../plugins/components/PluginsSettingsSection'
 import RankingVisibilitySection from '../../serverranking/components/RankingVisibilitySection'
 import SalinhasEmJogoSection from '../../salinhasEmJogo/components/SalinhasEmJogoSection'
@@ -53,6 +54,7 @@ const SECTION_VIEW = {
   'join-requests': JoinRequestsSection,
   reports: ServerReportsSection,
   audit: AuditLogSection,
+  stats: ServerStatsSection,
   events: EventsSettingsSection,
   plugins: PluginsSettingsSection,
   ranking: RankingVisibilitySection,

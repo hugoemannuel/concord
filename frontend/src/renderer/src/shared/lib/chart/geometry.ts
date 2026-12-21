@@ -9,7 +9,10 @@ export function niceMax(values: (number | null)[]): number {
   return step * magnitude
 }
 
-/** Caminho SVG da série; valor null = lacuna (o LiveKit não respondeu). */
+/**
+ * Caminho SVG da série; valor null = lacuna. Um ponto sozinho entre lacunas ganha
+ * um traço de tamanho zero (h0), que a ponta redonda desenha como um pingo.
+ */
 export function chartPath(
   values: (number | null)[],
   width: number,
@@ -26,7 +29,8 @@ export function chartPath(
     }
     const x = Math.round(i * step * 10) / 10
     const y = Math.round((height - (Math.min(value, max) / max) * height) * 10) / 10
-    path += `${pen ? 'L' : 'M'}${x},${y}`
+    const alone = !pen && values[i + 1] == null
+    path += `${pen ? 'L' : 'M'}${x},${y}${alone ? 'h0' : ''}`
     pen = true
   })
   return path
