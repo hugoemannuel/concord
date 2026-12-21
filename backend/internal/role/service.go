@@ -25,11 +25,12 @@ type store interface {
 	List(ctx context.Context, serverID string) ([]Role, error)
 	Create(ctx context.Context, role *Role) error
 	Update(ctx context.Context, role *Role) error
-	Delete(ctx context.Context, serverID, roleID string) error
+	Delete(ctx context.Context, serverID, roleID string) (icon *string, err error)
 	SetPositions(ctx context.Context, serverID string, positions map[string]int) error
 	AddMemberRole(ctx context.Context, serverID, userID, roleID string) error
 	RemoveMemberRole(ctx context.Context, serverID, userID, roleID string) error
 	MemberRoleIDs(ctx context.Context, serverID, userID string) ([]string, error)
+	SetIcon(ctx context.Context, serverID, roleID string, icon Icon) (updated *Role, old *string, err error)
 }
 
 type snapshots interface {
@@ -41,6 +42,7 @@ type Service struct {
 	perms      snapshots
 	publisher  EventPublisher
 	audit      AuditRecorder
+	icons      iconFiles
 }
 
 func RoleService(repository *Repository, perms *permission.Service, publisher EventPublisher) *Service {
@@ -94,14 +96,14 @@ func (s *Service) Create(ctx context.Context, serverID, actorID string, in Input
 		return nil, ErrTooManyRoles
 	}
 
-	role := &Role{ServerID: serverID, Name: "novo cargo"}
+	role := &Role{ServerID: serverID, Name: "novo cargo", ColorStyle: StyleSolid}
 	if err := apply(role, in, actorPerms); err != nil {
 		return nil, err
 	}
 	if err := s.repository.Create(ctx, role); err != nil {
 		return nil, err
 	}
-	s.recordRole(ctx, actorID, audit.RoleCreate, Role{}, *role)
+	s.recordRole(ctx, actorID, audit.RoleCreate, Role{ColorStyle: StyleSolid}, *role)
 
 	if s.publisher != nil {
 		s.publisher.PublishRoleCreate(RoleEvent{ServerID: serverID, Role: *role})
@@ -169,14 +171,8 @@ func apply(role *Role, in Input, actorPerms int64) error {
 		}
 		role.Name = name
 	}
-	if in.ClearColor {
-		role.Color = nil
-	} else if in.Color != nil {
-		if *in.Color < 0 || *in.Color > 0xFFFFFF {
-			return ErrInvalidColor
-		}
-		color := *in.Color
-		role.Color = &color
+	if err := applyColor(role, in); err != nil {
+		return err
 	}
 	if in.Hoist != nil {
 		role.Hoist = *in.Hoist
@@ -221,9 +217,11 @@ func (s *Service) Delete(ctx context.Context, serverID, actorID, roleID string) 
 	if !snap.CanManageRole(actorID, current) {
 		return ErrRoleHierarchy
 	}
-	if err := s.repository.Delete(ctx, serverID, roleID); err != nil {
+	icon, err := s.repository.Delete(ctx, serverID, roleID)
+	if err != nil {
 		return err
 	}
+	s.removeIcon(icon)
 	s.recordRole(ctx, actorID, audit.RoleDelete, current, current)
 	if s.publisher != nil {
 		s.publisher.PublishRoleDelete(DeleteEvent{ServerID: serverID, RoleID: roleID})

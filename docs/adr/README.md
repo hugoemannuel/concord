@@ -136,3 +136,4 @@ O que fica mais fácil, o que fica mais difícil, o que precisa ser feito depois
 - [0107. Palpite automático do LoL e do TFT abre com o jogo em qualquer ponto](0107-palpite-automatico-com-o-jogo-em-qualquer-ponto.md)
 - [0108. Presentes de Natal sorteados e contados no servidor, com badge e bônus de XP](0108-presentes-de-natal-sorteados-e-contados-no-servidor.md)
 - [0109. Reset de senha pelo painel do time, com senha provisória fixa](0109-reset-de-senha-pelo-painel-com-senha-provisoria-fixa.md)
+- [0112. Guardar o estilo da cor e o ícone no próprio cargo, com a cor antiga como primeira cor](0112-cor-em-degrade-e-icone-do-cargo.md)

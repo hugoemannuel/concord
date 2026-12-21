@@ -5,8 +5,10 @@ import { useFriendStore } from '../../friends/store/friendStore'
 import { useUserLook } from '../../profile/store/profileStore'
 import { profileCardHandler } from '../../profile/store/profileCardStore'
 import { userMenuHandler } from '../../profile/store/userMenuStore'
-import { useServerMemberColor, useServerNickname } from '../../servers/hooks/useServerNames'
+import { useServerMemberIconRole, useServerMemberPaint, useServerNickname } from '../../servers/hooks/useServerNames'
 import { serverDisplayName } from '../../servers/lib/serverNames'
+import type { RoleIconView } from '../../servers/lib/memberLook'
+import type { RolePaint } from '../../servers/lib/rolePaint'
 import MusicMessage from '../../music/components/MusicMessage'
 import { isMaestroMessageKind } from '../../music/lib/music'
 import { messageMentionsMe, type MentionLabels } from '../lib/mentions'
@@ -107,7 +109,8 @@ interface MessageAuthorView {
   avatarUrl: string | null
   nickname?: string
   name: string
-  nameColor?: string
+  paint?: RolePaint
+  iconRole?: RoleIconView
   blocked: boolean
   openProfile: (e: React.MouseEvent<HTMLElement>) => void
   onMenu: ((e: React.MouseEvent) => void) | undefined
@@ -123,7 +126,8 @@ function useMessageAuthor(message: Message, serverId: string | undefined): Messa
   })
   const nickname = useServerNickname(serverId, message.author_id)
   const name = serverDisplayName({ nickname }, { display_name: look.name })
-  const nameColor = useServerMemberColor(serverId, message.author_id)
+  const paint = useServerMemberPaint(serverId, message.author_id)
+  const iconRole = useServerMemberIconRole(serverId, message.author_id)
   const blocked = useFriendStore(
     (s) => !isMine && s.blocked.some((u) => u.id === message.author_id)
   )
@@ -134,7 +138,8 @@ function useMessageAuthor(message: Message, serverId: string | undefined): Messa
     avatarUrl: look.avatarUrl,
     nickname,
     name,
-    nameColor,
+    paint,
+    iconRole,
     blocked,
     openProfile: profileCardHandler(message.author_id, name, username, 'right'),
     onMenu: userMenuHandler(message.author_id, name, me?.id, username)
@@ -259,7 +264,8 @@ function MessageRow({
             message={message}
             name={author.name}
             nickname={author.nickname}
-            nameColor={author.nameColor}
+            paint={author.paint}
+            iconRole={author.iconRole}
             onOpenProfile={author.openProfile}
           />
           <ForwardedFrame from={message.forwarded_from}>

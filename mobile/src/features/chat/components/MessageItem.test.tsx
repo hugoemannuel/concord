@@ -3,6 +3,7 @@ import type { Message } from '../api/messages'
 import type { GroupedMessage } from '../lib/messageGroups'
 import { timeText } from '../lib/dayLabel'
 import { MessageItem } from './MessageItem'
+import { MessageTextContext } from './markdown/messageTextContext'
 import { MessageRowContext, type MessageRowActions } from './messageRowContext'
 
 jest.mock('../../call/api/callInvites', () => ({ fetchInviteValid: jest.fn().mockResolvedValue(true), openCallInvite: jest.fn() }))
@@ -43,6 +44,18 @@ describe('MessageItem', () => {
     expect(screen.getByText('Encaminhada')).toBeOnTheScreen()
     expect(screen.getByText('de Caio · #geral')).toBeOnTheScreen()
     expect(screen.getByText('olá, pessoal')).toBeOnTheScreen()
+  })
+
+  it('em canal: o nome na cor do cargo e o ícone dele ao lado', async () => {
+    const iconRole = { id: 'r', name: 'Artistas', position: 1, is_default: false, icon_emoji: '\u{1F3A8}' }
+    const info = { labels: {}, roleColors: {}, mentionsMe: () => false, looks: new Map([['u1', { color: '#5865f2', iconRole }]]) }
+    await render(
+      <MessageTextContext.Provider value={info}>
+        <MessageItem item={item()} timeZone="UTC" />
+      </MessageTextContext.Provider>
+    )
+    expect(screen.getByText('Ana Mobile')).toHaveStyle({ color: '#5865f2' })
+    expect(screen.getByLabelText('Cargo: Artistas')).toBeOnTheScreen()
   })
 
   it('continuação do bloco: só o texto', async () => {

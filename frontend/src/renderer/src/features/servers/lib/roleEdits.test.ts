@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Role } from './permissions'
-import { isRoleDirty, roleDraft, roleInputFor } from './roleEdits'
+import { isRoleDirty, roleDraft, roleInputFor, styleEdits } from './roleEdits'
 
 const role: Role = {
   id: 'r1',
@@ -19,6 +19,8 @@ describe('roleDraft', () => {
     expect(roleDraft(role, {})).toEqual({
       name: 'Suporte',
       color: 0x3366ff,
+      colorStyle: 'solid',
+      colorSecondary: null,
       hoist: false,
       mentionable: false,
       permissions: 8
@@ -73,5 +75,53 @@ describe('isRoleDirty / roleInputFor', () => {
       hoist: true,
       permissions: 9
     })
+  })
+})
+
+describe('estilo da cor', () => {
+  const gradient: Role = { ...role, color_style: 'gradient', color_secondary: 0xff00aa }
+  const inputFor = (r: Role, edits: Parameters<typeof roleDraft>[1]): unknown =>
+    roleInputFor(r, roleDraft(r, edits))
+
+  it('escolher degradê já traz duas cores e manda as três informações', () => {
+    const edits = styleEdits(roleDraft(role, {}), 'gradient')
+    const input = inputFor(role, edits) as Record<string, unknown>
+    expect(input).toMatchObject({ color_style: 'gradient', color: 0x3366ff })
+    expect(input.color_secondary).toEqual(expect.any(Number))
+    expect(input.color_secondary).not.toBe(0x3366ff)
+  })
+
+  it('degradê num cargo sem cor começa com a cor padrão', () => {
+    const bare = { ...role, color: null }
+    const edits = styleEdits(roleDraft(bare, {}), 'gradient')
+    expect(edits.color).toEqual(expect.any(Number))
+  })
+
+  it('voltar para o degradê aproveita a segunda cor que o cargo já tem', () => {
+    expect(styleEdits(roleDraft(gradient, {}), 'gradient').colorSecondary).toBe(0xff00aa)
+  })
+
+  it('mudar só uma das cores manda o degradê inteiro (sem o estilo, o servidor o desfaria)', () => {
+    const whole = { color_style: 'gradient', color: 0x3366ff, color_secondary: 0xff00aa }
+    expect(inputFor(gradient, { color: 1 })).toEqual({ ...whole, color: 1 })
+    expect(inputFor(gradient, { colorSecondary: 2 })).toEqual({ ...whole, color_secondary: 2 })
+  })
+
+  it('holográfica só manda o estilo: as cores são do preset', () => {
+    expect(inputFor(role, { colorStyle: 'holographic' })).toEqual({ color_style: 'holographic' })
+  })
+
+  it('de volta à cor lisa: a cor sozinha basta', () => {
+    expect(inputFor(gradient, { colorStyle: 'solid' })).toEqual({ color: 0x3366ff })
+    expect(inputFor(gradient, { colorStyle: 'solid', color: null })).toEqual({ clear_color: true })
+  })
+
+  it('ir e voltar sem mudar nada não deixa alteração a salvar', () => {
+    expect(isRoleDirty(gradient, roleDraft(gradient, { colorStyle: 'gradient' }))).toBe(false)
+    expect(isRoleDirty(role, roleDraft(role, { colorStyle: 'solid', colorSecondary: 5 }))).toBe(false)
+  })
+
+  it('renomear um cargo em degradê não toca na cor', () => {
+    expect(inputFor(gradient, { name: 'Novo' })).toEqual({ name: 'Novo' })
   })
 })

@@ -10,6 +10,7 @@ import { dayLabelText, timeLabel } from '../lib/dayLabel'
 import type { GroupedMessage } from '../lib/messageGroups'
 import { isMaestroMessageKind } from '../../music/lib/music'
 import { MusicMessage } from '../../music/components/MusicMessage'
+import { RoleIcon } from '../../servers/components/roles/RoleIcon'
 import { ProfileTap } from '../../profile/components/ProfileTap'
 import { ForwardedFrame } from './ForwardedFrame'
 import { useMessageRow } from './messageRowContext'
@@ -78,9 +79,7 @@ function MessageRow({ item, name, timeZone, onOpenProfile }: { item: GroupedMess
         <View style={styles.body}>
           {showHeader ? (
             <View style={styles.head}>
-              <ProfileTap userId={message.author_id} label={name} onOpen={onOpenProfile}>
-                <Text style={styles.author}>{name}</Text>
-              </ProfileTap>
+              <AuthorName userId={message.author_id} name={name} onOpenProfile={onOpenProfile} />
               <Text style={styles.time}>{timeLabel(message.created_at, new Date(), timeZone)}</Text>
               <ExpiryMark expiresAt={message.expires_at} />
             </View>
@@ -98,6 +97,19 @@ function MessageRow({ item, name, timeZone, onOpenProfile }: { item: GroupedMess
         </View>
       </View>
     </Pressable>
+  )
+}
+
+/** O nome do autor, na cor do cargo e com o ícone dele quando a mensagem é de um canal. */
+function AuthorName({ userId, name, onOpenProfile }: { userId: string; name: string; onOpenProfile?: (userId: string) => void }) {
+  const look = useMessageTextInfo()?.looks?.get(userId)
+  return (
+    <>
+      <ProfileTap userId={userId} label={name} onOpen={onOpenProfile}>
+        <Text style={[styles.author, look?.color ? { color: look.color } : null]}>{name}</Text>
+      </ProfileTap>
+      <RoleIcon role={look?.iconRole} />
+    </>
   )
 }
 

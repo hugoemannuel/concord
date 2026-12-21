@@ -17,7 +17,7 @@ interface OverwriteTargetsProps {
 function TargetRow({ row, onSelect }: { row: OverwriteRow; onSelect: (ref: OverwriteTargetRef) => void }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={row.hasRules ? `${row.name}, tem regras neste canal` : row.name} onPress={() => onSelect({ type: row.type, id: row.id })} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
-      {row.type === 'role' ? <RoleDot color={row.color} /> : <Ionicons name="at" size={14} color={colors.textMuted} />}
+      {row.type === 'role' ? <RoleDot role={row} /> : <Ionicons name="at" size={14} color={colors.textMuted} />}
       <Text style={styles.name} numberOfLines={1}>
         {row.name}
       </Text>

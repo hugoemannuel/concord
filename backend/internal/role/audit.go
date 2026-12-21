@@ -38,6 +38,10 @@ func (s *Service) recordRole(ctx context.Context, actorID string, action audit.A
 func roleChanges(before, after Role) []audit.Change {
 	changes := audit.Diff(nil, "name", before.Name, after.Name)
 	changes = audit.DiffPtr(changes, "color", before.Color, after.Color)
+	changes = audit.Diff(changes, "color_style", before.ColorStyle, after.ColorStyle)
+	changes = audit.DiffPtr(changes, "color_secondary", before.ColorSecondary, after.ColorSecondary)
+	changes = audit.DiffPtr(changes, "icon", before.IconURL, after.IconURL)
+	changes = audit.DiffPtr(changes, "emoji", before.IconEmoji, after.IconEmoji)
 	changes = audit.Diff(changes, "hoist", before.Hoist, after.Hoist)
 	changes = audit.Diff(changes, "mentionable", before.Mentionable, after.Mentionable)
 	return audit.Diff(changes, "permissions", before.Permissions, after.Permissions)

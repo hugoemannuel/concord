@@ -414,7 +414,7 @@ func TestLooseChannelsShareOneOrderWithOldAppsReordering(t *testing.T) {
 func TestDeletingARoleAlsoLeavesTheCategory(t *testing.T) {
 	s := newSecurityScene(t)
 	id := s.privateCategory("Segredos")
-	if err := role.RoleRepository(s.db).Delete(s.ctx, s.server, s.vip); err != nil {
+	if _, err := role.RoleRepository(s.db).Delete(s.ctx, s.server, s.vip); err != nil {
 		t.Fatal(err)
 	}
 	s.perms.InvalidateServer(s.server)

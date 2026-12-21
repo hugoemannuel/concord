@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { useAuthStore } from '../../../auth/store/authStore'
 import { useToastStore } from '../../../../shared/store/toastStore'
-import { addMemberRole, deleteRole, updateRole } from '../../api/roles'
+import { addMemberRole, deleteRole, removeRoleIcon, setRoleEmoji, updateRole } from '../../api/roles'
 import { Perm } from '../../lib/permissions'
 import { useServerMembersStore } from '../../store/serverMembersStore'
 import { useServerRolesStore } from '../../store/serverRolesStore'
@@ -13,6 +13,8 @@ jest.mock('../../api/members', () => ({ getServerDetail: jest.fn(() => new Promi
 jest.mock('../../api/roles', () => ({
   listServerRoles: jest.fn(() => new Promise(() => {})),
   updateRole: jest.fn(),
+  setRoleEmoji: jest.fn(),
+  removeRoleIcon: jest.fn(),
   deleteRole: jest.fn().mockResolvedValue(undefined),
   addMemberRole: jest.fn().mockResolvedValue({ user_id: 'bia', role_ids: ['mods'] })
 }))
@@ -41,6 +43,37 @@ describe('RoleEditorScreen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Salvar alterações' }))
     await waitFor(() => expect(updateRole).toHaveBeenCalledWith('s1', 'mods', { name: 'Moderação', color: 0xe91e63 }))
     expect(useToastStore.getState().current?.text).toBe('Cargo salvo!')
+  })
+
+  it('degradê: escolhe as duas cores e manda o estilo junto', async () => {
+    jest.mocked(updateRole).mockResolvedValue({ ...mods, color: 0x2ecc71, color_style: 'gradient', color_secondary: 0xe91e63 })
+    await render(<RoleEditorScreen serverId="s1" roleId="mods" onBack={jest.fn()} />)
+    await fireEvent.press(screen.getByRole('radio', { name: 'Degradê' }))
+    await fireEvent.press(screen.getAllByRole('radio', { name: 'Cor #2ecc71' })[0])
+    await fireEvent.press(screen.getAllByRole('radio', { name: 'Cor #f1c40f' })[1])
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar alterações' }))
+    await waitFor(() => expect(updateRole).toHaveBeenCalledWith('s1', 'mods', { color_style: 'gradient', color: 0x2ecc71, color_secondary: 0xf1c40f }))
+  })
+
+  it('ícone: um emoji comum, na hora; e tirar', async () => {
+    jest.mocked(setRoleEmoji).mockResolvedValue({ ...mods, icon_emoji: '\u{1F525}' })
+    jest.mocked(removeRoleIcon).mockResolvedValue(mods)
+    await render(<RoleEditorScreen serverId="s1" roleId="mods" onBack={jest.fn()} />)
+    expect(screen.queryByRole('button', { name: 'Tirar ícone' })).toBeNull()
+    await fireEvent.press(screen.getByRole('button', { name: 'Escolher emoji' }))
+    await fireEvent.press(screen.getAllByText('\u{1F525}')[0])
+    await waitFor(() => expect(setRoleEmoji).toHaveBeenCalledWith('s1', 'mods', '\u{1F525}'))
+    expect(await screen.findByLabelText('Cargo: Mods')).toBeOnTheScreen()
+    await fireEvent.press(screen.getByRole('button', { name: 'Tirar ícone' }))
+    await waitFor(() => expect(removeRoleIcon).toHaveBeenCalledWith('s1', 'mods'))
+  })
+
+  it('ícone recusado: o motivo em português', async () => {
+    jest.mocked(setRoleEmoji).mockRejectedValue(Object.assign(new Error('x'), { code: 'role_hierarchy' }))
+    await render(<RoleEditorScreen serverId="s1" roleId="mods" onBack={jest.fn()} />)
+    await fireEvent.press(screen.getByRole('button', { name: 'Escolher emoji' }))
+    await fireEvent.press(screen.getAllByText('\u{1F525}')[0])
+    await waitFor(() => expect(useToastStore.getState().current?.text).toBe('Você só pode fazer isso com cargos e pessoas abaixo do seu cargo mais alto.'))
   })
 
   it('permissões: só liga o que eu tenho', async () => {

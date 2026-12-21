@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { roleColorCss, type Role } from '../lib/permissions'
+import type { Role } from '../lib/permissions'
+import { rolePaint } from '../lib/rolePaint'
 import { canRemoveRole } from '../lib/memberSettings'
 import CloseButton from '../../../shared/ui/CloseButton'
 import { CheckIcon } from '../../../shared/ui/icons'
@@ -19,12 +20,12 @@ interface Props {
   onToggle: (roleId: string, has: boolean) => void
 }
 
-function RoleDot({ color }: { color: number | null }): React.JSX.Element {
+function RoleDot({ role }: { role: Role }): React.JSX.Element {
   return (
     <span
       aria-hidden
       className="h-2.5 w-2.5 rounded-full"
-      style={{ background: roleColorCss(color) ?? DEFAULT_ROLE_COLOR }}
+      style={{ background: rolePaint(role)?.swatch ?? DEFAULT_ROLE_COLOR }}
     />
   )
 }
@@ -43,7 +44,7 @@ function OwnRoleChip({
 }): React.JSX.Element {
   return (
     <span className="inline-flex items-center gap-1.5 rounded-full border border-normal bg-fg/5 py-0.5 pl-2 pr-1 text-ds-xs text-normal">
-      <RoleDot color={role.color} />
+      <RoleDot role={role} />
       {role.name}
       {removable ? (
         <CloseButton
@@ -74,7 +75,7 @@ export function RoleOption({
       onClick={onToggle}
       className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-ds-xs font-semibold text-normal hover:bg-fg/10"
     >
-      <RoleDot color={role.color} />
+      <RoleDot role={role} />
       <span className="min-w-0 flex-1 truncate">{role.name}</span>
       {has && <CheckIcon size={16} className="text-success" />}
     </button>

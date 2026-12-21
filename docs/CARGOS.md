@@ -71,6 +71,17 @@ Padrões de um servidor novo: só o **@everyone** (ver, escrever, anexar, reagir
 - Cada pessoa pode **Ignorar menções de cargo** por servidor (Notificações do servidor), separado do "Ignorar @all e @here".
 - No celular (Android) a menção de cargo chega (push e aviso com o app aberto), mas ainda não dá para mencionar por lá. Com o app aberto, o aviso do celular ainda não olha silenciar nem "ignorar"; o push olha.
 
+## Cor e ícone
+
+Aba **Exibição** do cargo ([ADR 0112](adr/0112-cor-em-degrade-e-icone-do-cargo.md)). Mexe quem tem *Gerenciar cargos*, em cargo abaixo do seu; o @everyone não tem nenhum dos dois.
+
+- **Cor**: lisa, degradê (duas cores) ou holográfica (três cores fixas). Vale a do cargo mais alto que tem cor. O degradê só se move com o mouse em cima ou com foco, e fica parado com "reduzir movimento". As cores do degradê são ajustadas para ler no tema claro e no escuro. O estilo de nome que a pessoa escolheu para si continua ganhando da cor do cargo.
+- **Na chamada**, o nome no quadro da pessoa usa a cor quando o servidor da call é o que está aberto (os cargos dos outros não ficam na memória). A lista do canal de voz na barra lateral não usa a cor do cargo.
+- **App antigo** mostra a primeira cor. Se alguém trocar a cor por ele, o cargo volta para a cor lisa.
+- **Ícone**: uma imagem (PNG, JPEG ou WEBP, até 256 KB, quadrada, até 256 px de lado; o app corta e reduz para 64 px) ou um emoji comum. Imagem animada é recusada. Aparece ao lado do nome no chat e na lista de membros. Vale o do cargo mais alto que tem ícone, que pode não ser o da cor.
+- Trocar, tirar ou apagar o cargo apaga a imagem. Com o servidor apagado, a faxina das imagens a apaga depois.
+- No Android o nome aparece na primeira cor, sem o degradê.
+
 ## Hierarquia
 
 A posição do **cargo mais alto** de cada membro define quem manda em quem (maior = mais alto; quem só tem @everyone tem posição 0).
@@ -140,6 +151,9 @@ Convite de visitante para uma call ([ADR 0017](adr/0017-visitante-na-call.md)).
 | Rota | Permissão |
 |---|---|
 | `GET/POST /servers/:id/roles`, `PATCH/DELETE …/roles/:roleId` (com `mentionable`), `PUT …/roles/order` | membro / Gerenciar cargos |
+| `PATCH …/roles/:roleId` com `color_style` (`solid`, `gradient`, `holographic`) e `color_secondary`; só `color` = cor lisa | Gerenciar cargos |
+| `POST …/roles/:roleId/icon` (multipart, `file`), `PUT` (`{"emoji"}`) e `DELETE` | Gerenciar cargos (cargo abaixo do seu) |
+| `GET /role-icons/:id` | pública (UUID novo a cada troca, cache imutável) |
 | `GET /users/me/server-roles` | com login: os próprios cargos em cada servidor (`{id do servidor: [ids dos cargos]}`) |
 | `POST /channels/:id/messages` com `mention_role_ids` | Enviar mensagens; cada cargo pede a permissão de mencionar ou o cargo aberto |
 | `PUT/DELETE /servers/:id/members/:userId/roles/:roleId` | Gerenciar cargos (cargo abaixo do seu; nos cargos do dono, só o dono) |

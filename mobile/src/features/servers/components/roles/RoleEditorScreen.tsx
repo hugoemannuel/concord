@@ -88,7 +88,7 @@ interface TabBodyProps {
 }
 
 function TabBody({ tab, serverId, role, access, manageable, edits }: TabBodyProps) {
-  if (tab === 'display') return <RoleDisplayTab role={role} draft={edits.draft} onChange={edits.change} disabled={!manageable} />
+  if (tab === 'display') return <RoleDisplayTab serverId={serverId} role={role} draft={edits.draft} onChange={edits.change} disabled={!manageable} />
   if (tab === 'permissions') return <PermissionList value={edits.draft.permissions} onChange={(v) => edits.change('permissions', v)} canToggle={(bit) => manageable && canGrant(access.perms, bit)} />
   return <RoleMembers serverId={serverId} role={role} manageable={manageable} access={access} />
 }

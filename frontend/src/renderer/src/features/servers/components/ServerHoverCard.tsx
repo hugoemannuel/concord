@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { VolumeIcon } from '../../../shared/ui/icons'
 import type { VoiceMember } from '../../call/lib/voiceServer'
 import { voicePeopleLabel } from '../lib/serverHoverCard'
+import { useDismissOnScroll } from '../hooks/useDismissOnScroll'
 import { VoiceAvatarStack } from './VoiceAvatarStack'
 
 const GAP = 14
@@ -54,19 +55,7 @@ function ServerHoverCard({
   // Posição lida uma vez: rolar a lista ou redimensionar fecha o cartão.
   const [rect] = useState(() => anchor.getBoundingClientRect())
 
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') onClose()
-    }
-    window.addEventListener('scroll', onClose, true)
-    window.addEventListener('resize', onClose)
-    document.addEventListener('keydown', onKeyDown)
-    return () => {
-      window.removeEventListener('scroll', onClose, true)
-      window.removeEventListener('resize', onClose)
-      document.removeEventListener('keydown', onKeyDown)
-    }
-  }, [onClose])
+  useDismissOnScroll(onClose)
 
   return createPortal(
     <div

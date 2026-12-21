@@ -46,7 +46,7 @@ function RoleRow({ role, count, canUp, canDown, onOpen, onMove }: RowProps) {
   return (
     <View style={styles.row}>
       <Pressable accessibilityRole="button" accessibilityLabel={role.is_default ? name : `${name}, ${count} membros`} onPress={onOpen} style={({ pressed }) => [styles.open, pressed && styles.pressed]}>
-        <RoleDot color={role.color} />
+        <RoleDot role={role} />
         <Text style={styles.name} numberOfLines={1}>
           {name}
         </Text>

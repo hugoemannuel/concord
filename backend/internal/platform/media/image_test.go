@@ -38,6 +38,27 @@ func TestServeImageEntregaComCabecalhosSeguros(t *testing.T) {
 	}
 }
 
+func TestServeImmutableImageGuardaParaSempre(t *testing.T) {
+	s, err := NewStore(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := uuid.NewString()
+	if _, _, err := s.Save(id, strings.NewReader(tinyPNG), 1<<20); err != nil {
+		t.Fatal(err)
+	}
+	w := httptest.NewRecorder()
+	if !ServeImmutableImage(w, httptest.NewRequest(http.MethodGet, "/x", nil), s, id) {
+		t.Fatal("não entregou a imagem")
+	}
+	if got := w.Header().Get("Cache-Control"); got != "public, max-age=31536000, immutable" {
+		t.Errorf("Cache-Control = %q", got)
+	}
+	if got := w.Header().Get("X-Content-Type-Options"); got != "nosniff" {
+		t.Errorf("X-Content-Type-Options = %q", got)
+	}
+}
+
 // Só entrega o que os bytes dizem ser imagem: HTML guardado com outro nome
 // nunca sai (rodaria script na origem do app web).
 func TestServeImageRecusaOQueNaoEImagem(t *testing.T) {
