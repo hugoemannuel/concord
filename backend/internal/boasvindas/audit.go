@@ -38,7 +38,7 @@ func (s *Service) recordConfig(ctx context.Context, snap *permission.Snapshot, a
 // configChanges: regras, perguntas e canais vão por quantidade (e se o texto
 // mudou); os cargos que as respostas dão, pelo nome.
 func configChanges(snap *permission.Snapshot, before, after Config) []audit.Change {
-	changes := audit.Diff(nil, "enabled", before.Enabled, after.Enabled)
+	changes := audit.Diff(nil, "welcome_enabled", before.Enabled, after.Enabled)
 	changes = audit.Diff(changes, "welcome_message", before.Message, after.Message)
 	changes = audit.Diff(changes, "welcome_channels", len(before.ChannelIDs), len(after.ChannelIDs))
 	changes = audit.Diff(changes, "rules", len(before.Rules), len(after.Rules))

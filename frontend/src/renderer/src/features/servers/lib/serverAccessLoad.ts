@@ -1,5 +1,6 @@
 import { getServer, type Server, type ServerMember } from '../api/servers'
 import { listChannels } from '../api/channels'
+import { rulesPendingIn } from '../../boasvindas/store/boasVindasStore'
 import { serverAccess, type ServerAccess } from './serverAccess'
 import { sortRoles } from './roleList'
 
@@ -26,7 +27,8 @@ export async function loadServerMenuData(
     meId,
     members,
     roles: sortRoles(res.roles ?? []),
-    channels: Array.isArray(channels) ? channels : []
+    channels: Array.isArray(channels) ? channels : [],
+    rulesPending: rulesPendingIn(serverId)
   })
   return { server: res.server, members, access }
 }

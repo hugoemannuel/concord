@@ -136,7 +136,7 @@ function ChatComposer(p: ChatComposerProps): React.JSX.Element {
         authorName={p.replyAuthor}
         onCancel={() => setReplyState(null)}
       />
-      <ComposerGate disabledReason={p.disabledReason}>
+      <ComposerGate disabledReason={p.disabledReason} serverId={p.serverId}>
         <SlowmodeBar text={slowmode.text} />
         <DisappearingBanner seconds={disappearing} />
         <div className="relative">

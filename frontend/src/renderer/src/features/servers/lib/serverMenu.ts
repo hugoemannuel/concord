@@ -22,6 +22,7 @@ export type ServerMenuItem =
   | 'createChannel'
   | 'createCategory'
   | 'events'
+  | 'boasVindas'
   | 'moveTo'
   | 'leave'
   | 'delete'
@@ -34,6 +35,8 @@ export interface ServerMenuContext {
   /** Gerenciar canais: criar canal e categoria. */
   canManageChannels: boolean
   isOwner: boolean
+  /** O servidor tem regras ou perguntas para rever (ADR 0119). */
+  canReviewWelcome: boolean
 }
 
 const SERVER_RULES: Record<ServerMenuItem, (c: ServerMenuContext) => boolean> = {
@@ -58,6 +61,8 @@ const SERVER_RULES: Record<ServerMenuItem, (c: ServerMenuContext) => boolean> = 
   createCategory: (c) => c.canManageChannels,
   // Todo membro vê os eventos e responde; criar exige Gerenciar eventos (dentro do painel).
   events: (c) => c.hasServer,
+  // Reler as regras e trocar as respostas das boas-vindas.
+  boasVindas: (c) => c.canReviewWelcome,
   moveTo: (c) => c.hasServer,
   // O dono não sai: apaga o servidor.
   leave: (c) => !c.isOwner,
@@ -76,6 +81,7 @@ const INSIDE_ITEMS: ServerMenuItem[] = [
   'nickname',
   'memberProfile',
   'events',
+  'boasVindas',
   'notifications',
   'settings',
   'leave',
@@ -92,7 +98,7 @@ const RAIL_GROUPS: ServerMenuItem[][] = [
   ['markRead'],
   ['invite', 'publishMatch'],
   ['mute', 'notifications', 'hideMuted'],
-  ['settings', 'level', 'profile', 'nickname', 'memberProfile'],
+  ['settings', 'level', 'profile', 'nickname', 'memberProfile', 'boasVindas'],
   ['createChannel', 'createCategory', 'events'],
   ['moveTo'],
   ['leave', 'delete']
@@ -131,14 +137,16 @@ export function serverMenuContext(input: {
   access: ServerAccess | null
   userId: string | undefined
   canConfigureEvents: boolean
+  canReviewWelcome?: boolean
 }): ServerMenuContext {
-  const { access, userId, canConfigureEvents } = input
+  const { access, userId, canConfigureEvents, canReviewWelcome = false } = input
   return {
     hasServer: access !== null,
     canInvite: access?.can(Perm.CREATE_INVITE) ?? false,
     canChangeOwnNickname: Boolean(access && userId && access.canChangeNickname(userId)),
     canOpenSettings: access ? canOpenServerSettings(access.perms, access.isOwner, canConfigureEvents) : false,
     canManageChannels: access?.can(Perm.MANAGE_CHANNELS) ?? false,
-    isOwner: access?.isOwner ?? false
+    isOwner: access?.isOwner ?? false,
+    canReviewWelcome
   }
 }

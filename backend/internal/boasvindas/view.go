@@ -22,10 +22,16 @@ func viewOf(cfg Config, member *Member, snap *permission.Snapshot, userID string
 	}
 	v.Completed = member.Completed
 	v.RulesPending = snap.RulesPending(userID)
-	v.Show = v.RulesPending || !v.Completed
+	v.Show = v.RulesPending || !v.Completed && hasMore(cfg)
 	// Respostas de perguntas que saíram não voltam para a tela.
 	v.Answers = knownAnswers(cfg, member.Answers)
 	return v
+}
+
+// hasMore: sem contar o aceite, ainda há o que mostrar a quem não terminou. O dono
+// pode ter tirado as perguntas depois que a pessoa aceitou as regras.
+func hasMore(cfg Config) bool {
+	return len(cfg.Questions) > 0 || cfg.Message != "" && len(cfg.Rules) == 0
 }
 
 func questionView(q Question) QuestionView {

@@ -51,6 +51,7 @@ const ACTIONS: Record<AuditAction, ActionInfo> = {
     sentence: (e) =>
       changeOf(e, 'primary_channel') ? '{a} definiu {c} como canal principal' : '{a} atualizou o servidor'
   },
+  'boasvindas.update': { label: 'Boas-vindas alteradas', tone: 'update', sentence: '{a} mudou as boas-vindas do servidor' },
   'bot.add': { label: 'Maestro adicionado', tone: 'create', sentence: '{a} adicionou {t} ao servidor' },
   'bot.remove': { label: 'Maestro removido', tone: 'delete', sentence: '{a} removeu {t} do servidor' },
   'invite.create': { label: 'Convite enviado', tone: 'create', sentence: '{a} convidou {t}' },
@@ -174,7 +175,7 @@ export const AUDIT_ACTIONS = Object.keys(ACTIONS) as AuditAction[]
 
 /** Os grupos do filtro por tipo de ação. */
 export const ACTION_GROUPS: { label: string; actions: AuditAction[] }[] = [
-  { label: 'Servidor', actions: ['server.update', 'bot.add', 'bot.remove'] },
+  { label: 'Servidor', actions: ['server.update', 'boasvindas.update', 'bot.add', 'bot.remove'] },
   {
     label: 'Convites',
     actions: [

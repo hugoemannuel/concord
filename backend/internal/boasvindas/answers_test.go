@@ -95,6 +95,11 @@ func TestViewOf(t *testing.T) {
 	if !slices.Equal(v.ChannelIDs, []string{"geral"}) || len(v.Answers) != 1 || !slices.Equal(v.Answers["jogo"], []string{"lol"}) {
 		t.Errorf("canais %v, respostas %v", v.ChannelIDs, v.Answers)
 	}
+	noQuestions := cfg
+	noQuestions.Questions = nil
+	if v = viewOf(noQuestions, &Member{}, turma(), "ana"); v.Show {
+		t.Errorf("aceitou e o dono tirou as perguntas, nada a mostrar: %+v", v)
+	}
 	v = viewOf(cfg, &Member{Completed: true}, snap, "ana")
 	if !v.Show || !v.Completed {
 		t.Errorf("novo aceite pedido abre de novo: %+v", v)

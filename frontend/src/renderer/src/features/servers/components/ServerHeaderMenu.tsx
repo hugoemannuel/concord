@@ -15,6 +15,7 @@ import ServerLevelCard from '../../serverlevel/components/ServerLevelCard'
 import ServerLevelChip from '../../serverlevel/components/ServerLevelChip'
 import EventsPanelHost from '../../events/components/EventsPanelHost'
 import { useEventAccess } from '../../events/hooks/useEventAccess'
+import { useCanReviewWelcome } from '../../boasvindas/hooks/useCanReviewWelcome'
 import { useHoverActive } from '../../../shared/hooks/useHoverActive'
 import ServerStripArt, { useServerHeaderArt } from '../../serverprofile/components/ServerStripArt'
 
@@ -33,10 +34,11 @@ export function ServerMenuItems({
   const members = useServerStore((s) => s.currentMembers)
   // O dono pode liberar a configuração dos eventos para um cargo sem dar nenhuma outra permissão.
   const canConfigureEvents = Boolean(useEventAccess(server?.id)?.configure)
+  const canReviewWelcome = useCanReviewWelcome(server?.id)
   const data = useMemo(() => (server ? { server, members, access } : null), [server, members, access])
   const actions = useServerMenuActions(data)
   const items = serverMenuItems(
-    serverMenuContext({ access: server ? access : null, userId, canConfigureEvents })
+    serverMenuContext({ access: server ? access : null, userId, canConfigureEvents, canReviewWelcome })
   )
   return (
     <div

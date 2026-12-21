@@ -1,6 +1,7 @@
 import { Fragment } from 'react'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useEventAccess } from '../../events/hooks/useEventAccess'
+import { useCanReviewWelcome } from '../../boasvindas/hooks/useCanReviewWelcome'
 import { useNotifySettingsStore } from '../../notifications/store/notifySettingsStore'
 import { DEFAULT_NOTIFY_SETTINGS } from '../../notifications/lib/notificationMute'
 import { useNow } from '../../../shared/hooks/useNow'
@@ -176,10 +177,11 @@ export function ServerMenuBody({
   const actions = useServerMenuActions(data)
   const userId = useAuthStore((s) => s.user?.id)
   const canConfigureEvents = Boolean(useEventAccess(serverId)?.configure)
+  const canReviewWelcome = useCanReviewWelcome(serverId)
   if (!data || !actions) {
     return <p className="px-2.5 py-2 text-ds-sm text-muted">Carregando…</p>
   }
-  const context = serverMenuContext({ access: data.access, userId, canConfigureEvents })
+  const context = serverMenuContext({ access: data.access, userId, canConfigureEvents, canReviewWelcome })
   const settingsSections = settingsSectionsFor(data.access.perms, data.access.isOwner, canConfigureEvents)
   const groups = railMenuGroups(context)
   return (

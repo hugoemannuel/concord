@@ -308,4 +308,23 @@ describe('detalhes do que mudou', () => {
       { label: 'Ícone', before: 'imagem', after: 'sem ícone' }
     ])
   })
+
+  it('boas-vindas: quantidades, o que mudou no texto e o novo aceite', () => {
+    const changes = [
+      { field: 'welcome_enabled', before: false, after: true },
+      { field: 'rules', before: 1, after: 2 },
+      { field: 'rules_text', after: true },
+      { field: 'questions_text', after: true },
+      { field: 'answer_roles', before: '', after: 'Jogador' },
+      { field: 'rules_again', after: true }
+    ]
+    expect(describeChanges(entry({ action: 'boasvindas.update', changes }))).toEqual([
+      { label: 'Boas-vindas', before: 'Desligadas', after: 'Ligadas' },
+      { label: 'Regras', before: '1', after: '2' },
+      { label: 'Texto das regras', after: 'mudou' },
+      { label: 'Texto das perguntas', after: 'mudou' },
+      { label: 'Cargos das respostas', before: 'nenhum', after: 'Jogador' },
+      { label: 'Novo aceite das regras', after: 'pedido' }
+    ])
+  })
 })

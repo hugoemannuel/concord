@@ -3,6 +3,7 @@ import {
   CalendarIcon,
   CheckIcon,
   CircleSlashIcon,
+  FlagIcon,
   GearIcon,
   HashIcon,
   ImageIcon,
@@ -39,6 +40,7 @@ export const SERVER_MENU_LOOK: Record<ServerMenuItem, ServerMenuLook> = {
   createChannel: { label: 'Criar canal', icon: <HashIcon className={SMALL} /> },
   createCategory: { label: 'Criar categoria', icon: <PlusIcon className={SMALL} /> },
   events: { label: 'Eventos', icon: <CalendarIcon className={SMALL} /> },
+  boasVindas: { label: 'Regras e respostas', icon: <FlagIcon className={SMALL} /> },
   moveTo: { label: 'Mover para…' },
   leave: { label: 'Sair do servidor', icon: <TrashIcon className={SMALL} />, tone: 'danger' },
   delete: { label: 'Deletar servidor', icon: <TrashIcon className={SMALL} />, tone: 'danger' }

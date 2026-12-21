@@ -28,6 +28,7 @@ import ServerStatsSection from '../../serverstats/components/ServerStatsSection'
 import PluginsSettingsSection from '../../plugins/components/PluginsSettingsSection'
 import RankingVisibilitySection from '../../serverranking/components/RankingVisibilitySection'
 import SalinhasEmJogoSection from '../../salinhasEmJogo/components/SalinhasEmJogoSection'
+import BoasVindasSection from '../../boasvindas/components/BoasVindasSection'
 import InvitesSection from '../../invitelinks/components/InvitesSection'
 import JoinRequestsSection from '../../joinrequests/components/JoinRequestsSection'
 import { usePendingCount } from '../../joinrequests/hooks/usePendingCount'
@@ -51,6 +52,7 @@ const SECTION_VIEW = {
   members: MembersSection,
   bans: BansSection,
   invites: InvitesSection,
+  welcome: BoasVindasSection,
   'join-requests': JoinRequestsSection,
   reports: ServerReportsSection,
   audit: AuditLogSection,

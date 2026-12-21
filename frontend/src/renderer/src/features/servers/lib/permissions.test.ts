@@ -23,6 +23,7 @@ import {
   type ChannelOverwrite,
   type Role
 } from './permissions'
+import { gateRules } from './rulesGate'
 
 // Os mesmos casos rodam no backend (permission/vectors_test.go): os dois lados
 // têm que calcular igual.
@@ -43,6 +44,8 @@ interface Vectors {
     everyone: string[]
     roles: { id: string; position: number; permissions: string[] }[]
     member_roles: string[]
+    /** Ainda não aceitou as regras do servidor (ADR 0119). */
+    rules_pending?: boolean
     channel: {
       type: ChannelKind
       overwrites: {
@@ -216,7 +219,7 @@ describe('computeBase / computeChannel (casos do backend)', () => {
       ]
       const own = rolesOfMember(roles, tc.member_roles)
       const base = computeBase(tc.owner_id, tc.user_id, everyone.permissions, own)
-      expect(base).toBe(bits(tc.expect_base))
+      expect(gateRules(base, base, !!tc.rules_pending)).toBe(bits(tc.expect_base))
 
       const overwrites: ChannelOverwrite[] = tc.channel.overwrites.map((o) => ({
         target_type: o.target_type,
@@ -232,7 +235,7 @@ describe('computeBase / computeChannel (casos do backend)', () => {
         tc.user_id,
         tc.member_roles
       )
-      expect(channel).toBe(bits(tc.expect_channel))
+      expect(gateRules(base, channel, !!tc.rules_pending)).toBe(bits(tc.expect_channel))
     })
   }
 })
