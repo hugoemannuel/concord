@@ -152,7 +152,7 @@ func TestCreateDM(t *testing.T) {
 		s.lookupUser = func(_ context.Context, id string) (UserInfo, error) {
 			return UserInfo{ID: id, Username: id, DisplayName: "Nome " + id}, nil
 		}
-		s.ringTimeout = time.Hour
+		s.ring.timeout = time.Hour
 		return s, pub
 	}
 
@@ -229,7 +229,7 @@ func TestStartDM(t *testing.T) {
 		s.findConversation = func(context.Context, string) (*conversation.Conversation, error) { return conv, convErr }
 		s.lookupUser = func(_ context.Context, id string) (UserInfo, error) { return UserInfo{ID: id, DisplayName: id}, nil }
 		s.isOnline = func(string) bool { return true }
-		s.ringTimeout = time.Hour
+		s.ring.timeout = time.Hour
 		return s, pub
 	}
 

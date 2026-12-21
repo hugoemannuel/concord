@@ -9,6 +9,35 @@ import (
 // Entrar e sair de uma chamada (participantes em memória, banco e avisos).
 // Extraído do service.go.
 
+// Leave tira userID da chamada, grava e avisa; o último a sair a encerra.
+func (s *Service) Leave(ctx context.Context, callID string, userID string) error {
+	remaining, removed, err := s.detachParticipant(callID, userID)
+	if err != nil {
+		return err
+	}
+	if !removed {
+		return nil
+	}
+
+	if err := s.repository.MarkParticipantLeft(ctx, callID, userID); err != nil {
+		log.Printf("[call] persist leave %s failed: %v", userID, err)
+	}
+
+	userInfo, err := s.userInfo(ctx, userID)
+	if err == nil {
+		s.publisher.BroadcastToCall(callID, marshalEvent("call:left", StateEvent{
+			CallID: callID,
+			User:   userInfo,
+		}))
+	}
+
+	if remaining == 0 {
+		return s.End(ctx, callID)
+	}
+
+	return nil
+}
+
 // detachParticipant tira o usuário da chamada em memória (participantes,
 // ocupado, transmissão). Se ele saiu transmitindo, avisa o servidor na hora
 // para o selo LIVE sumir. removed = false se ele não estava na chamada.

@@ -11,6 +11,14 @@ import (
 // RingTimeout é quanto uma chamada de DM toca antes de terminar sem resposta.
 const RingTimeout = 45 * time.Second
 
+// ringState: o que o toque guarda no Service (sob s.mu).
+type ringState struct {
+	// offline diz quem pode ser chamado sem estar online (tem o app com push).
+	offline func(userID string) bool
+	timeout time.Duration
+	onDM    []func(DMInvite)
+}
+
 // DMInvite é o convite de uma chamada de DM recém-criada, para quem observa de fora (push do app mobile).
 type DMInvite struct {
 	CallID         string
@@ -25,19 +33,19 @@ type DMInvite struct {
 func (s *Service) SetOfflineRinger(fn func(userID string) bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.offlineRinger = fn
+	s.ring.offline = fn
 }
 
 // OnDMInvite registra quem quer saber que uma chamada de DM começou a tocar.
 func (s *Service) OnDMInvite(fn func(DMInvite)) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.onDMInvite = append(s.onDMInvite, fn)
+	s.ring.onDM = append(s.ring.onDM, fn)
 }
 
 func (s *Service) notifyDMInvite(invite DMInvite) {
 	s.mu.RLock()
-	hooks := append([]func(DMInvite){}, s.onDMInvite...)
+	hooks := append([]func(DMInvite){}, s.ring.onDM...)
 	s.mu.RUnlock()
 	for _, fn := range hooks {
 		fn(invite)
@@ -50,14 +58,14 @@ func (s *Service) calleeReachable(userID string) bool {
 		return true
 	}
 	s.mu.RLock()
-	ringer := s.offlineRinger
+	ringer := s.ring.offline
 	s.mu.RUnlock()
 	return ringer != nil && ringer(userID)
 }
 
 // scheduleRingTimeout encerra a chamada de DM se ninguém atender a tempo.
 func (s *Service) scheduleRingTimeout(callID string) {
-	timeout := s.ringTimeout
+	timeout := s.ring.timeout
 	if timeout <= 0 {
 		timeout = RingTimeout
 	}
