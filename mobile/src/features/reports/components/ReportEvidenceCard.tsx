@@ -112,6 +112,7 @@ function ProfileEvidence({ profile, sensitive }: { profile: ProfileSnapshot; sen
         <Text style={styles.mutedSmall}>@{profile.username}</Text>
       </View>
       {statusText ? <Text style={styles.mutedSmall}>Nota: {statusText}</Text> : null}
+      {profile.typing_text ? <Text style={styles.mutedSmall}>Quando digita: {profile.typing_text}</Text> : null}
       {bio ? <Text style={styles.normalBody}>{bio}</Text> : null}
       <SensitiveMediaBlock url={avatar} label="Avatar denunciado" sensitive={sensitive} />
       <SensitiveMediaBlock url={banner} label="Banner denunciado" sensitive={sensitive} />

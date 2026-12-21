@@ -55,7 +55,7 @@ export function useChatActions({ target, serverId, messages, send, patchMessage,
   )
   const directory = useMentionDirectory(inChannel ? serverId : undefined, inChannel ? undefined : target.id)
   const textInfo = useMessageTextInfo(directory, inChannel ? serverId : undefined)
-  const typingNames = useRoomTyping(`${target.kind}:${target.id}`, meId, useServerNicknameOf(inChannel ? serverId : undefined))
+  const typing = useRoomTyping(`${target.kind}:${target.id}`, meId, useServerNicknameOf(inChannel ? serverId : undefined))
   const { replyTo, cancelReply, editing, cancelEdit, submitEdit } = actions
 
   // Respondendo: a mensagem vai com o reply_to_id e a barra some quando envia.
@@ -78,5 +78,5 @@ export function useChatActions({ target, serverId, messages, send, patchMessage,
     allowExternalEmojis: permissions.canUseExternalEmojis,
     onCreatePoll: polls.createPoll
   }
-  return { meId, permissions, actions, listRef, rowActions, textInfo, typingNames, composer }
+  return { meId, permissions, actions, listRef, rowActions, textInfo, typing, composer }
 }

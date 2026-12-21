@@ -1,11 +1,13 @@
+import { useEffect } from 'react'
 import { useAuthStore } from '../../auth/store/authStore'
+import { accountName } from '../../settings/lib/settingsNav'
 import { ChipGroup, SubLabel } from '../../settings/components/profile/controls'
 import Button from '../../../shared/ui/Button'
 import Input from '../../../shared/ui/Input'
 import type { TypingPhrase } from '../api/typingStyle'
-import { useTypingStyleEditor } from '../hooks/useTypingStyleEditor'
 import { TYPING_ANIMATIONS } from '../lib/typingAnimations'
-import { CUSTOM_PHRASE, draftPhrase, type TypingStyleDraft } from '../lib/typingStyleDraft'
+import { CUSTOM_PHRASE, draftFrom, draftPhrase, sameDraft, type TypingStyleDraft } from '../lib/typingStyleDraft'
+import { useTypingStyleStore } from '../store/typingStyleStore'
 import TypingAnimation from './TypingAnimation'
 import TypingLine from './TypingLine'
 
@@ -120,20 +122,21 @@ export function TypingStyleForm(props: TypingStyleFormProps): React.JSX.Element 
 
 /** Configurações → Perfis: o "digitando" personalizado (docs/adr/0118). */
 export default function TypingStylePicker(): React.JSX.Element | null {
-  const editor = useTypingStyleEditor()
-  const name = useAuthStore((s) => s.user?.display_name || s.user?.username || '')
-  if (!editor) return null
+  const { saved, draft, saving, error, load, change, save } = useTypingStyleStore()
+  const name = useAuthStore((s) => accountName(s.user))
+  useEffect(() => void load(), [load])
+  if (!saved || !draft) return null
   return (
     <TypingStyleForm
       name={name}
-      phrases={editor.saved.phrases}
-      maxText={editor.saved.max_text}
-      draft={editor.draft}
-      dirty={editor.dirty}
-      saving={editor.saving}
-      error={editor.error}
-      onChange={editor.change}
-      onSave={() => void editor.save()}
+      phrases={saved.phrases}
+      maxText={saved.max_text}
+      draft={draft}
+      dirty={!sameDraft(draftFrom(saved), draft)}
+      saving={saving}
+      error={error}
+      onChange={change}
+      onSave={() => void save()}
     />
   )
 }
