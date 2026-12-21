@@ -5,6 +5,7 @@ import { colors } from '../../../shared/theme/tokens'
 import { useActiveRoom } from '../hooks/useActiveRoom'
 import { useChatActions } from '../hooks/useChatActions'
 import { useRoomMessages, type ChatTarget } from '../hooks/useRoomMessages'
+import { RulesGate } from '../../boasvindas/components/RulesGate'
 import { TopicsButton } from '../../topics/components/TopicsButton'
 import { ChatTop, type OpenChannel, type TopicTop } from './ChatTop'
 import { useSearchJump } from '../../search/hooks/useSearchJump'
@@ -114,10 +115,12 @@ export function ChatScreen({ variant, id, title, serverId, peerId, onOpenProfile
       </MessageRowContext.Provider>
       <TypingIndicator names={typingNames} />
       <DisappearingBanner seconds={disappearing} />
-      {topic?.notice}
-      {topic?.readOnly ? null : (
-        <Composer label={label(title)} room={room} serverId={serverId} forbiddenNotice={FORBIDDEN[variant]} viewOnceAllowed={viewOnceAllowed} {...composer} />
-      )}
+      <RulesGate serverId={serverId}>
+        {topic?.notice}
+        {topic?.readOnly ? null : (
+          <Composer label={label(title)} room={room} serverId={serverId} forbiddenNotice={FORBIDDEN[variant]} viewOnceAllowed={viewOnceAllowed} {...composer} />
+        )}
+      </RulesGate>
       <MessageActionsLayer actions={actions} meId={meId} permissions={permissions} serverId={target === 'channel' ? serverId : undefined} />
     </KeyboardAvoidingView>
   )

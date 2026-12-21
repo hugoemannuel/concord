@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { useAuthStore } from '../../../auth/store/authStore'
+import { useBoasVindasStore } from '../../../boasvindas/store/boasVindasStore'
 import { useNotifySettingsStore } from '../../../notifications/store/notifySettingsStore'
 import { deleteServer, getInviteCode, leaveServer } from '../../api/servers'
 import { useServersStore } from '../../store/serversStore'
@@ -83,5 +84,18 @@ describe('ServerMenuSheet', () => {
     await render(<ServerMenuSheet server={server} onClose={jest.fn()} />)
     expect(screen.queryByRole('menuitem', { name: 'Configurações do servidor' })).toBeNull()
     expect(screen.queryByRole('menuitem', { name: 'Alterar apelido' })).toBeNull()
+  })
+
+  it('Regras e respostas: só quando há o que rever, e abre a tela das boas-vindas', async () => {
+    useBoasVindasStore.getState().reset()
+    const { unmount } = await render(<ServerMenuSheet server={server} onClose={jest.fn()} />)
+    expect(screen.queryByRole('menuitem', { name: 'Regras e respostas' })).toBeNull()
+    await unmount()
+    useBoasVindasStore.getState().put('s1', { enabled: true, rules: ['r'], questions: [], show: false } as never)
+    const onClose = jest.fn()
+    await render(<ServerMenuSheet server={server} onClose={onClose} />)
+    await fireEvent.press(screen.getByRole('menuitem', { name: 'Regras e respostas' }))
+    expect(onClose).toHaveBeenCalled()
+    expect(useBoasVindasStore.getState().open).toEqual({ serverId: 's1', mode: 'review' })
   })
 })

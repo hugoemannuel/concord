@@ -7,6 +7,8 @@ import { CallBar } from '../../call/components/CallBar'
 import { CallNotice } from '../../call/components/CallNotice'
 import { KnockBanner } from '../../call/components/KnockBanner'
 import { useVoiceRoster } from '../../call/hooks/useVoiceRoster'
+import { useWelcomeLoad } from '../../boasvindas/hooks/useWelcomeLoad'
+import { afterRules } from '../../boasvindas/lib/afterRules'
 import { DirectMessages, type OpenConversationArgs } from '../../chat/components/DirectMessages'
 import { railDmsOf, totalUnread } from '../../chat/lib/unreadCounts'
 import { useConversationsStore } from '../../chat/store/conversationsStore'
@@ -75,6 +77,7 @@ export function HomeScreen({ onOpenChannel, onOpenConversation, onOpenFriends, o
   }, [serverId, needsChannels, loadChannels])
 
   const server = servers.find((s) => s.id === serverId)
+  useWelcomeLoad(server?.id)
   const voiceMembers = useVoiceRoster(serverId)
   const canManageChannels = useServerSettingsAccess(server ? server.id : null).can(Perm.MANAGE_CHANNELS)
   const openEditor = useChannelEditorStore((s) => s.open)
@@ -112,7 +115,7 @@ export function HomeScreen({ onOpenChannel, onOpenConversation, onOpenFriends, o
               unreadChannels={unreadChannels}
               voiceMembers={voiceMembers}
               onOpenChannel={onOpenChannel}
-              onJoinVoice={onJoinVoice}
+              onJoinVoice={(channel) => afterRules(server.id, () => onJoinVoice(channel))}
               onRetry={() => void loadChannels(server.id)}
             />
           ) : (

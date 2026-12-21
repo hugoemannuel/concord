@@ -6,6 +6,8 @@ import { colors } from '../../../../shared/theme/tokens'
 import { ConfirmSheet } from '../../../../shared/ui/ConfirmSheet'
 import { MenuItem as Item, MenuList } from '../../../../shared/ui/MenuItem'
 import { ModalSheet } from '../../../../shared/ui/ModalSheet'
+import { useCanReviewWelcome } from '../../../boasvindas/hooks/useCanReviewWelcome'
+import { useBoasVindasStore } from '../../../boasvindas/store/boasVindasStore'
 import { useNotifySettingsStore } from '../../../notifications/store/notifySettingsStore'
 import { deleteServer, leaveServer, type Server } from '../../api/servers'
 import { useServerAccess } from '../../hooks/useServerAccess'
@@ -45,6 +47,7 @@ export function ServerMenuSheet({ server, onClose }: { server: Server; onClose: 
   const meId = useAuthStore((s) => s.user?.id)
   const me = useServerMembersStore((s) => s.byServer[server.id]?.find((m) => m.user_id === meId))
   const hasSettings = appServerSections(access.perms, access.isOwner).length > 0
+  const canReviewWelcome = useCanReviewWelcome(server.id)
   const canNickname = Boolean(me && meId && access.canChangeNickname(meId))
   if (panel === 'nickname' && me) {
     const name = serverDisplayName(me, me)
@@ -78,6 +81,10 @@ export function ServerMenuSheet({ server, onClose }: { server: Server; onClose: 
     onClose()
     useNotifySettingsStore.getState().openModal({ serverId: server.id, name: server.name })
   }
+  const reviewWelcome = (): void => {
+    onClose()
+    useBoasVindasStore.getState().openReview(server.id)
+  }
   return (
     <ModalSheet title={server.name} onClose={onClose}>
       <MenuList>
@@ -85,6 +92,7 @@ export function ServerMenuSheet({ server, onClose }: { server: Server; onClose: 
         {canManageChannels ? <Item icon="add" label="Criar canal" onPress={() => openEditor({ kind: 'create-channel', serverId: server.id })} /> : null}
         {canManageChannels ? <Item icon="folder-outline" label="Criar categoria" onPress={() => openEditor({ kind: 'create-category', serverId: server.id })} /> : null}
         {canNickname ? <Item icon="pencil-outline" label="Alterar apelido" onPress={() => setPanel('nickname')} /> : null}
+        {canReviewWelcome ? <Item icon="flag-outline" label="Regras e respostas" onPress={reviewWelcome} /> : null}
         <Item icon="notifications-outline" label="Notificações do servidor" onPress={notifications} />
         {hasSettings ? <Item icon="settings-outline" label="Configurações do servidor" onPress={openSettings} /> : null}
         {isOwner ? <Item icon="trash-outline" label="Deletar servidor" tone="danger" onPress={() => setPanel('delete')} /> : <Item icon="exit-outline" label="Sair do servidor" tone="danger" onPress={() => setPanel('leave')} />}
