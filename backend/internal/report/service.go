@@ -42,6 +42,8 @@ type MemberProfileLookup interface {
 
 type PermissionChecker interface {
 	CanInChannel(ctx context.Context, serverID, channelID, userID string, want int64) (bool, error)
+	// AgeBlocked: o canal é 18+ e userID não confirmou a idade.
+	AgeBlocked(ctx context.Context, channelID, userID string) bool
 	HasServerPerm(ctx context.Context, serverID, userID string, want int64) (bool, error)
 }
 
@@ -133,7 +135,14 @@ func (s *Service) ListServer(ctx context.Context, actorID, serverID string, filt
 	if err := s.requireServerAdmin(ctx, serverID, actorID); err != nil {
 		return nil, err
 	}
-	return s.store.ListByServer(ctx, serverID, filter)
+	reports, err := s.store.ListByServer(ctx, serverID, filter)
+	if err != nil {
+		return nil, err
+	}
+	for i := range reports {
+		s.hideAdultEvidence(ctx, actorID, &reports[i])
+	}
+	return reports, nil
 }
 
 // OpenCountServer devolve o número de denúncias abertas no servidor.
@@ -167,6 +176,7 @@ func (s *Service) ResolveServer(ctx context.Context, actorID, serverID, reportID
 	if s.pub != nil {
 		s.pub.PublishServerReportsChanged(serverID)
 	}
+	s.hideAdultEvidence(ctx, actorID, updated)
 	return updated, nil
 }
 

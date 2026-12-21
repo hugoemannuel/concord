@@ -154,7 +154,11 @@ func (f *fakeMemberProfiles) FindMemberSnapshot(_ context.Context, serverID, use
 type fakePerms struct {
 	channelOK bool
 	adminOK   bool
+	// ageBlocked: quem não confirmou a idade (canal 18+).
+	ageBlocked map[string]bool
 }
+
+func (f *fakePerms) AgeBlocked(_ context.Context, _, userID string) bool { return f.ageBlocked[userID] }
 
 func (f *fakePerms) CanInChannel(_ context.Context, _, _, _ string, _ int64) (bool, error) {
 	return f.channelOK, nil
