@@ -59,13 +59,13 @@ func NewRoomSender(messages *Service, access *ForwardRooms, command func(ctx con
 	return &RoomSender{messages: messages, access: access, command: command}
 }
 
-// Check diz se a mensagem poderia sair agora, sem enviar: acesso à sala, texto
-// e a mensagem respondida.
+// Check diz se a mensagem poderia sair agora, sem enviar: texto, acesso à sala
+// e a mensagem respondida, nesta ordem.
 func (s *RoomSender) Check(ctx context.Context, out Outgoing) error {
-	if err := s.access.CanSend(ctx, out.Room, out.AuthorID, false); err != nil {
+	if err := validateContent(out.Content, false); err != nil {
 		return err
 	}
-	if err := validateContent(out.Content, false); err != nil {
+	if err := s.access.CanSend(ctx, out.Room, out.AuthorID, false); err != nil {
 		return err
 	}
 	_, err := s.messages.replyTarget(ctx, out.ReplyToID, out.Room.ChannelID, out.Room.ConversationID)

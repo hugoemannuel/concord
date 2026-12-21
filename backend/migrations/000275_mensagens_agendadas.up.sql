@@ -28,4 +28,4 @@ CREATE INDEX IF NOT EXISTS idx_scheduled_messages_user ON scheduled_messages (us
 -- servidor caiu) e os avisos de falha que ainda não foram para o celular.
 CREATE INDEX IF NOT EXISTS idx_scheduled_messages_due ON scheduled_messages (send_at) WHERE status = 'pending';
 CREATE INDEX IF NOT EXISTS idx_scheduled_messages_claimed ON scheduled_messages (claimed_at) WHERE status = 'sending';
-CREATE INDEX IF NOT EXISTS idx_scheduled_messages_failed ON scheduled_messages (failed_at) WHERE status = 'failed';
+CREATE INDEX IF NOT EXISTS idx_scheduled_messages_failed ON scheduled_messages (failed_at) WHERE status = 'failed' AND pushed_at IS NULL;

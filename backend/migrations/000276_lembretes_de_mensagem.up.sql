@@ -17,4 +17,4 @@ CREATE INDEX IF NOT EXISTS idx_message_reminders_user ON message_reminders (user
 -- O DELETE de messages acha os lembretes pela mensagem.
 CREATE INDEX IF NOT EXISTS idx_message_reminders_message ON message_reminders (message_id);
 CREATE INDEX IF NOT EXISTS idx_message_reminders_due ON message_reminders (remind_at) WHERE fired_at IS NULL;
-CREATE INDEX IF NOT EXISTS idx_message_reminders_fired ON message_reminders (fired_at) WHERE fired_at IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_message_reminders_fired ON message_reminders (fired_at) WHERE fired_at IS NOT NULL AND pushed_at IS NULL;
