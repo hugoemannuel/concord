@@ -1,6 +1,6 @@
 import type { Topic } from '../../topics/api/topics'
 import type { PostFilter } from '../api/forum'
-import { applyForumEvent, joinPages, repliesLabel, type ForumPosts } from './forumPosts'
+import { applyForumEvent, joinPages, missesPost, repliesLabel, type ForumPosts } from './forumPosts'
 import { postFixture as post } from './postFixture'
 
 const byActivity: PostFilter = { sort: 'activity' }
@@ -57,5 +57,30 @@ describe('applyForumEvent', () => {
     expect(ids(applyForumEvent(list(a, b), event('topic:delete', { parent_id: 'f1', topic_id: 'a' }), 'f1', byActivity))).toEqual([[], ['b']])
     expect(applyForumEvent(list(a), event('topic:update', { parent_id: 'f1', topic: topicOf(b) }), 'f1', byActivity)).toBeNull()
     expect(applyForumEvent(list(a), event('message:create', {}), 'f1', byActivity)).toBeNull()
+  })
+})
+
+describe('missesPost', () => {
+  const page = list(post({ id: 'a', last_activity_at: at(10) }))
+  const far = (over = {}) => event('topic:activity', { parent_id: 'f1', topic: { ...topicOf(post({ id: 'z', message_count: 5, last_activity_at: at(12) })), ...over } })
+
+  it('resposta num post de uma página que ainda não carregou', () => {
+    expect(missesPost(page, far(), 'f1', byActivity, true)).toBe(true)
+  })
+
+  it.each([
+    ['já está na lista', { id: 'a' }],
+    ['ainda vai aparecer rolando', { last_activity_at: at(8) }],
+    ['acabou de ser criado', { message_count: 1 }]
+  ])('%s: não', (_name, over) => {
+    expect(missesPost(page, far(over), 'f1', byActivity, true)).toBe(false)
+  })
+
+  it('por criação, só o fixado muda de lugar; o filtro e o fórum valem', () => {
+    const created: PostFilter = { sort: 'created' }
+    expect(missesPost(page, far(), 'f1', created, true)).toBe(false)
+    expect(missesPost(page, far({ pinned: true }), 'f1', created, true)).toBe(true)
+    expect(missesPost(page, far(), 'f1', { ...byActivity, tag: 'g9' }, true)).toBe(false)
+    expect(missesPost(page, far(), 'f2', byActivity, true)).toBe(false)
   })
 })

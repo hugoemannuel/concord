@@ -3,7 +3,7 @@ import { onRealtimeReconnect } from '../../../shared/api/realtime'
 import { onWsEvent } from '../../../shared/api/ws'
 import { joinRoom } from '../../chat/lib/roomSubscriptions'
 import { listPosts, type ForumSort, type PostFilter } from '../api/forum'
-import { applyForumEvent, joinPages, type ForumPosts } from '../lib/forumPosts'
+import { applyForumEvent, joinPages, missesPost, type ForumPosts } from '../lib/forumPosts'
 
 type ListStatus = 'loading' | 'ready' | 'error'
 
@@ -18,6 +18,10 @@ export function useForumPosts(channelId: string, sort: ForumSort | null, tag: st
   const [cursor, setCursor] = useState<string | undefined>()
   const [status, setStatus] = useState<ListStatus>('loading')
   const [loadingMore, setLoadingMore] = useState(false)
+  /** Teve atividade num post fora da parte carregada: a tela oferece reler. */
+  const [missed, setMissed] = useState(false)
+  const shown = useRef({ page, cursor })
+  shown.current = { page, cursor }
   // Só vale a resposta do último pedido: trocar o filtro no meio descarta a anterior.
   const request = useRef(0)
 
@@ -31,9 +35,11 @@ export function useForumPosts(channelId: string, sort: ForumSort | null, tag: st
         if (id !== request.current) return
         setPage({ pinned: first.pinned ?? [], posts: first.posts })
         setCursor(first.next_cursor)
+        setMissed(false)
         setStatus('ready')
       } catch {
-        if (id === request.current && !quiet) setStatus('error')
+        // Recarga que falha não apaga a lista; se ela tomou o lugar da primeira carga, ainda não há lista.
+        if (id === request.current) setStatus((s) => (s === 'loading' ? 'error' : s))
       }
     },
     [channelId, sort, tag, q]
@@ -42,6 +48,7 @@ export function useForumPosts(channelId: string, sort: ForumSort | null, tag: st
   useEffect(() => {
     setPage(EMPTY)
     setCursor(undefined)
+    setMissed(false)
     void load(false)
     return onRealtimeReconnect(() => void load(true))
   }, [load])
@@ -51,7 +58,10 @@ export function useForumPosts(channelId: string, sort: ForumSort | null, tag: st
   useEffect(() => {
     if (!sort) return
     const filter: PostFilter = { sort, tag, q }
-    return onWsEvent((event) => setPage((current) => applyForumEvent(current, event, channelId, filter) ?? current))
+    return onWsEvent((event) => {
+      if (missesPost(shown.current.page, event, channelId, filter, Boolean(shown.current.cursor))) setMissed(true)
+      setPage((current) => applyForumEvent(current, event, channelId, filter) ?? current)
+    })
   }, [channelId, sort, tag, q])
 
   const loadMore = async (): Promise<void> => {
@@ -70,5 +80,5 @@ export function useForumPosts(channelId: string, sort: ForumSort | null, tag: st
     }
   }
 
-  return { ...page, status, loadingMore, loadMore: () => void loadMore(), retry: () => void load(false) }
+  return { ...page, status, loadingMore, missed: missed && status === 'ready', refresh: () => void load(true), loadMore: () => void loadMore(), retry: () => void load(false) }
 }

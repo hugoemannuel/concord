@@ -105,4 +105,21 @@ describe('ForumScreen', () => {
     await fireEvent.press(await screen.findByRole('button', { name: 'Tentar de novo' }))
     expect(await screen.findByText('Nenhum post ainda')).toBeOnTheScreen()
   })
+
+  it('a etiqueta do filtro foi apagada no desktop: o filtro cai', async () => {
+    await render(<ForumScreen {...base} />)
+    await fireEvent.press(await screen.findByRole('radio', { name: 'Etiqueta Bug' }))
+    await waitFor(() => expect(listPosts).toHaveBeenLastCalledWith('f1', { sort: 'created', tag: 'g1', q: '' }))
+    await emit('forum:update', { server_id: 's1', settings: { ...settings, tags: [settings.tags[1]] } })
+    await waitFor(() => expect(listPosts).toHaveBeenLastCalledWith('f1', { sort: 'created', tag: undefined, q: '' }))
+  })
+
+  it('post fixado que não estava carregado: "Atividade nova" relê a lista', async () => {
+    await render(<ForumScreen {...base} />)
+    await screen.findAllByRole('button', { name: /^Post/ })
+    await emit('topic:update', { parent_id: 'f1', topic: post({ id: 'z', pinned: true, message_count: 3 }) })
+    await fireEvent.press(screen.getByRole('button', { name: 'Atividade nova: atualizar a lista' }))
+    await waitFor(() => expect(screen.queryByText('Atividade nova')).toBeNull())
+    expect(listPosts).toHaveBeenCalledTimes(2)
+  })
 })

@@ -52,6 +52,21 @@ const changed: Handler = (page, { topic, parent_id }, channelId, filter) => {
   return matches(topic, filter) ? placed(page, { ...known, ...topic, joined: topic.joined ?? known.joined }, filter.sort) : without(page, topic.id)
 }
 
+/**
+ * Um post que não está na parte carregada passou a ter lugar nela (resposta nova, ou fixado no topo): a paginação não
+ * passa mais por ele, só relendo. Post recém-criado chega à parte (forum:post).
+ */
+export function missesPost(page: ForumPosts, event: WsEvent, channelId: string, filter: PostFilter, hasMore: boolean): boolean {
+  const { topic, parent_id } = (event.payload ?? {}) as ForumPayload
+  if (!TOPIC_CHANGES.has(event.type) || !topic || parent_id !== channelId || !matches(topic, filter)) return false
+  if (topic.message_count <= 1 || [...page.pinned, ...page.posts].some((p) => p.id === topic.id)) return false
+  if (topic.pinned) return true
+  const last = page.posts.at(-1)
+  return filter.sort === 'activity' && (!hasMore || !last || Date.parse(topic.last_activity_at) > Date.parse(last.last_activity_at))
+}
+
+const TOPIC_CHANGES = new Set(['topic:update', 'topic:activity'])
+
 const HANDLERS: Record<string, Handler> = {
   'forum:post': (page, { post, channel_id }, channelId, filter) => (post && channel_id === channelId && matches(post, filter) ? placed(page, post, filter.sort) : null),
   'topic:update': changed,

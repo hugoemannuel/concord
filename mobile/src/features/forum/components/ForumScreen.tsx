@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, MAX_CONTENT_WIDTH, spacing } from '../../../shared/theme/tokens'
 import { Banner } from '../../../shared/ui/Banner'
@@ -74,15 +74,18 @@ export function ForumScreen({ channelId, name, serverId, onOpenPost, onNewPost, 
   const { channel, perms } = useRoomAccess(serverId, channelId)
   const { settings, loaded } = useForumSettings(channelId)
   const [chosenSort, setSort] = useState<ForumSort | null>(null)
-  const [tagId, setTag] = useState<string | undefined>()
+  const [chosenTag, setTag] = useState<string | undefined>()
   const [q, setSearch] = useState('')
   // A ordem padrão vem dos ajustes: espera por eles para não buscar a lista duas vezes.
   const sort = chosenSort ?? settings?.default_sort ?? (loaded ? 'activity' : null)
-  const { pinned, posts, status, loadingMore, loadMore, retry } = useForumPosts(channelId, sort, tagId, q)
+  const tags = settings?.tags ?? NO_TAGS
+  // Etiqueta apagada no desktop com o filtro ligado: não há mais como desmarcar, então o filtro cai.
+  const tagId = tags.some((t) => t.id === chosenTag) ? chosenTag : undefined
+  const list = useRef<FlatList<Post>>(null)
+  const { pinned, posts, status, loadingMore, loadMore, retry, missed, refresh } = useForumPosts(channelId, sort, tagId, q)
   const unread = useUnreadStore((s) => s.byChannel)
   const now = useNow(30_000)
   const title = channel?.name ?? name
-  const tags = settings?.tags ?? NO_TAGS
   // Sem as permissões ainda, mostra: o servidor é quem decide.
   const canPost = perms === null || has(perms, Perm.SEND_MESSAGES)
 
@@ -94,7 +97,21 @@ export function ForumScreen({ channelId, name, serverId, onOpenPost, onNewPost, 
         onBack={onBack}
         extra={<HeaderTools guidelines={settings?.guidelines} onNotifications={serverId ? () => useNotifySettingsStore.getState().openModal({ serverId, channelId, name: title, kind: 'forum' }) : undefined} />}
       />
+      {missed ? (
+        <View style={styles.news}>
+          <Button
+            title="Atividade nova"
+            label="Atividade nova: atualizar a lista"
+            variant="secondary"
+            onPress={() => {
+              list.current?.scrollToOffset({ offset: 0, animated: false })
+              refresh()
+            }}
+          />
+        </View>
+      ) : null}
       <FlatList
+        ref={list}
         data={[...pinned, ...posts]}
         keyExtractor={(post) => post.id}
         renderItem={({ item }) => <PostRow post={item} tags={tags} unread={(unread[item.id] ?? 0) > 0} now={now} onPress={() => onOpenPost(item)} />}
@@ -118,6 +135,7 @@ export function ForumScreen({ channelId, name, serverId, onOpenPost, onNewPost, 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bgPrimary },
   list: { width: '100%', maxWidth: MAX_CONTENT_WIDTH, alignSelf: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, paddingBottom: spacing.lg },
+  news: { alignItems: 'center', paddingVertical: spacing.sm },
   footer: { padding: spacing.md, borderTopWidth: 1, borderTopColor: colors.borderSubtle },
   empty: { alignItems: 'center', gap: spacing.sm, padding: spacing.xl },
   emptyTitle: { color: colors.textStrong, fontSize: fontSize.md, fontWeight: '700' },

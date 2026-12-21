@@ -67,4 +67,27 @@ describe('useForumPosts', () => {
     expect(result.current.status).toBe('ready')
     expect(result.current.posts).toHaveLength(1)
   })
+
+  it('a conexão volta com a primeira carga no ar e a recarga falha: mostra o erro, não fica carregando', async () => {
+    list.mockReturnValueOnce(new Promise(() => {}))
+    list.mockRejectedValueOnce(new Error('rede'))
+    const { result } = await setup({ sort: 'activity', q: '' })
+    expect(result.current.status).toBe('loading')
+    await act(async () => mockReconnect())
+    expect(result.current.status).toBe('error')
+  })
+
+  it('resposta num post de outra página: avisa, e reler o traz', async () => {
+    list.mockResolvedValueOnce({ posts: [post({ id: 'a' })], next_cursor: 'c2' })
+    const { result } = await setup({ sort: 'activity', q: '' })
+    await waitFor(() => expect(result.current.status).toBe('ready'))
+    expect(result.current.missed).toBe(false)
+    const far = post({ id: 'z', message_count: 5, last_activity_at: '2026-12-22T12:00:00Z' })
+    await act(async () => wsHandler({ type: 'topic:activity', payload: { parent_id: 'f1', topic: far } }))
+    expect(result.current.missed).toBe(true)
+    list.mockResolvedValueOnce({ posts: [far, post({ id: 'a' })] })
+    await act(async () => result.current.refresh())
+    expect(result.current.missed).toBe(false)
+    expect(result.current.posts.map((p) => p.id)).toEqual(['z', 'a'])
+  })
 })
