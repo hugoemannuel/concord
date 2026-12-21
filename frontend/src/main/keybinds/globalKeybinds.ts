@@ -3,9 +3,9 @@ import {
   isValidBinding,
   mouseButtonFromHook
 } from '../../renderer/src/features/settings/lib/keybinds'
-import { appendLog } from '../app/appLog'
 import { planGlobal, type Wanted } from './globalPlan'
-import { createHookMatcher, type HookKeyEvent, type HookMatcher } from './hookMatcher'
+import { createHookMatcher, type HookMatcher } from './hookMatcher'
+import { holdInputHook, releaseInputHook, type HookHandlers } from './inputHook'
 
 // Atalhos de voz que valem com o app em segundo plano (ADR 0076). Combinação
 // com Ctrl/Alt/Super: globalShortcut do Electron. Tecla sozinha ou só com Shift
@@ -18,14 +18,8 @@ import { createHookMatcher, type HookKeyEvent, type HookMatcher } from './hookMa
 const GLOBAL_IDS = new Set(['toggleMute', 'toggleDeafen'])
 
 type GlobalStatus = 'ok' | 'taken' | 'unsupported'
-type Listener = (e: never) => void
-
-interface InputHook {
-  on: (event: 'mousedown' | 'keydown' | 'keyup', listener: Listener) => void
-  off: (event: 'mousedown' | 'keydown' | 'keyup', listener: Listener) => void
-  start: () => void
-  stop: () => void
-}
+/** Dono dos eventos no hook compartilhado (inputHook.ts). */
+const HOOK_OWNER = 'keybinds'
 
 let getMain: () => BrowserWindow | null = () => null
 let wanted: Wanted[] = []
@@ -35,8 +29,6 @@ let registered: string[] = []
 /** MouseEvent.button → ação. */
 let mouseActions = new Map<number, string>()
 let keys: HookMatcher = createHookMatcher([], false)
-let hook: InputHook | null = null
-let hookRunning = false
 
 function parseWanted(raw: unknown): Wanted[] {
   if (!Array.isArray(raw)) return []
@@ -51,50 +43,13 @@ function fire(id: string | null | undefined): void {
   getMain()?.webContents.send('keybinds:fire', id)
 }
 
-const onMouseDown = (e: { button: unknown }): void => {
-  const button = typeof e.button === 'number' ? mouseButtonFromHook(e.button) : null
-  fire(button === null ? null : mouseActions.get(button))
-}
-const onKeyDown = (e: HookKeyEvent): void => fire(keys.keydown(e))
-const onKeyUp = (e: HookKeyEvent): void => keys.keyup(e)
-
-const LISTENERS: ['mousedown' | 'keydown' | 'keyup', Listener][] = [
-  ['mousedown', onMouseDown],
-  ['keydown', onKeyDown],
-  ['keyup', onKeyUp]
-]
-
-async function loadHook(): Promise<InputHook> {
-  const mod = (await import('uiohook-napi')) as unknown as { uIOhook: InputHook }
-  return mod.uIOhook
-}
-
-async function startHook(): Promise<boolean> {
-  if (hookRunning) return true
-  try {
-    hook ??= await loadHook()
-    if (quitting) return false
-    // Ouvintes só depois de ligar: um start que falha não deixa ouvinte para trás.
-    hook.start()
-    for (const [event, listener] of LISTENERS) hook.on(event, listener)
-    hookRunning = true
-    return true
-  } catch (err) {
-    appendLog('audio.log', `keybinds: hook global indisponível: ${String(err)}`)
-    return false
-  }
-}
-
-function stopHook(): void {
-  keys.reset()
-  if (!hook || !hookRunning) return
-  hookRunning = false
-  try {
-    for (const [event, listener] of LISTENERS) hook.off(event, listener)
-    hook.stop()
-  } catch {
-    // Já parado.
-  }
+const HANDLERS: HookHandlers = {
+  mousedown: (e) => {
+    const button = typeof e.button === 'number' ? mouseButtonFromHook(e.button) : null
+    fire(button === null ? null : mouseActions.get(button))
+  },
+  keydown: (e) => fire(keys.keydown(e)),
+  keyup: (e) => keys.keyup(e)
 }
 
 function releaseKeyboard(): void {
@@ -131,8 +86,8 @@ function registerAccelerators(list: { id: string; accelerator: string }[]): Reco
 async function applyHook(result: Record<string, GlobalStatus>): Promise<void> {
   for (const id of keys.unsupported) result[id] = 'unsupported'
   const ids = [...keys.ids, ...mouseActions.values()]
-  if (ids.length === 0) return stopHook()
-  const status: GlobalStatus = (await startHook()) ? 'ok' : 'unsupported'
+  if (ids.length === 0) return releaseInputHook(HOOK_OWNER)
+  const status: GlobalStatus = (await holdInputHook(HOOK_OWNER, HANDLERS)) ? 'ok' : 'unsupported'
   for (const id of ids) result[id] = status
 }
 
@@ -178,6 +133,6 @@ export function setupGlobalKeybinds(getMainWindow: () => BrowserWindow | null): 
   app.on('before-quit', () => {
     quitting = true
     releaseKeyboard()
-    stopHook()
+    releaseInputHook(HOOK_OWNER)
   })
 }
