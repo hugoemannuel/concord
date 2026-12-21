@@ -13,7 +13,7 @@ vi.hoisted(() => {
 
 import { usePushToTalkStore } from '../store/pushToTalkStore'
 import { useTalkKeyStore } from '../store/talkKeyStore'
-import { createTalkGate, gateStream, type TalkGate } from './talkGate'
+import { createTalkGate, type TalkGate } from './talkGate'
 
 /** AudioParam falso: guarda o que foi marcado e diz o alvo em vigor num instante. */
 class FakeParam {
@@ -123,56 +123,5 @@ describe('createTalkGate', () => {
     gate.stop()
     hold(true, 2)
     expect(param.at(2)).toBe(0)
-  })
-})
-
-describe('gateStream', () => {
-  it('sem o RNNoise o microfone da chamada também passa pelo portão', async () => {
-    const out = { getTracks: () => [{ stop: outStop }] }
-    const outStop = vi.fn()
-    const rawStop = vi.fn()
-    const close = vi.fn(async () => {})
-    const connected: unknown[] = []
-    const link = (next: unknown): unknown => {
-      connected.push(next)
-      return next
-    }
-    const node = { gain: param, connect: link }
-    const destination = { stream: out }
-    vi.stubGlobal(
-      'AudioContext',
-      class {
-        state = 'suspended'
-        currentTime = 1
-        resume = vi.fn(async () => {})
-        close = close
-        createGain = (): unknown => node
-        createMediaStreamSource = (): unknown => ({ connect: link })
-        createMediaStreamDestination = (): unknown => destination
-      }
-    )
-    const mic = await gateStream({ getTracks: () => [{ stop: rawStop }] } as unknown as MediaStream)
-    expect(mic.stream).toBe(out)
-    expect(connected).toEqual([node, destination])
-    expect(param.at(1)).toBe(0)
-    mic.stop()
-    expect(rawStop).toHaveBeenCalled()
-    expect(outStop).toHaveBeenCalled()
-    expect(close).toHaveBeenCalled()
-  })
-
-  it('se nem o portão abre, solta o microfone e o erro sobe', async () => {
-    const rawStop = vi.fn()
-    vi.stubGlobal(
-      'AudioContext',
-      class {
-        constructor() {
-          throw new Error('sem áudio')
-        }
-      }
-    )
-    const raw = { getTracks: () => [{ stop: rawStop }] } as unknown as MediaStream
-    await expect(gateStream(raw)).rejects.toThrow('sem áudio')
-    expect(rawStop).toHaveBeenCalled()
   })
 })

@@ -46,9 +46,17 @@ mudança. O mudo manual continua onde estava (faixa e publicação) e vence. No 
 da sensibilidade fica desligado (quem abre é a tecla) e o detector usa pelo menos a
 sensibilidade padrão: o ajuste some da tela, e um valor baixo de antes deixaria sem anel, e
 AFK, quem está falando. O microfone nasce com o portão; só o teste do microfone e o medidor
-pedem para abrir sem ele. Sem o RNNoise, a chamada usa o portão sozinho; se nem ele abrir, a
-pessoa não entra, em vez de transmitir com a tecla solta. Vale também para quem usa a
-detecção de voz, que pode trocar de modo no meio da chamada.
+pedem para abrir sem ele.
+
+**Sem AudioContext** (`trackGate.ts`): quando o RNNoise ou o próprio `AudioContext` falham, ou o
+`resume()` não responde em 2 s (computador sem saída de áudio), a chamada usa o microfone cru.
+Ninguém deixa de entrar por causa do portão. O corte vai para a faixa e para as cópias dela
+(a sala recebe uma cópia): a propriedade `enabled` da faixa passa a guardar o que o mudo
+pediu, e o navegador recebe "mudo liberado **e** portão aberto". Assim o store e o LiveKit
+continuam escrevendo em `enabled` sem saber do portão, e nem o desmudo do SDK abre o
+microfone com a tecla solta. É a opção 2 sem a disputa pelo interruptor, usada só aqui porque o
+corte é seco e o atraso ao soltar depende de um timer da página. Na detecção de voz o portão
+fica aberto; trocar para apertar para falar no meio da chamada fecha na hora.
 
 **Tecla** (`pushToTalkStart.ts`): a janela em foco e o hook somam. Apertada em qualquer um
 abre; soltar em qualquer um fecha; perder o foco só desfaz o lado da janela. Só há escuta em

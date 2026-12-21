@@ -1,7 +1,7 @@
 import { readFileSync } from 'fs'
 import { createRequire } from 'module'
 import { dirname, join } from 'path'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // ─── RNNoise de verdade (o worklet + WASM que o app carrega) ────────────────
 
@@ -549,20 +549,148 @@ describe('openMicrophone — apertar para falar', () => {
     mic.stop()
   })
 
-  it('sem o RNNoise a chamada continua com o portão; o teste do microfone abre cru', async () => {
+  it('sem o RNNoise, o teste do microfone abre cru, sem depender da tecla', async () => {
     fake.addModule.mockReset().mockRejectedValue(new Error('CSP'))
-    const call = await openMicrophone()
-    const gate = lastContext().gains[0].gain
-    expect(gate.value).toBe(0)
-    useTalkKeyStore.setState({ held: true })
-    expect(gate.value).toBe(1)
-    call.stop()
-
-    const raw = rawStream()
+    const raw = micStream()
     fake.getUserMedia.mockResolvedValueOnce(rawStream()).mockResolvedValueOnce(raw)
     const test = await openMicrophone('', { alwaysOpen: true })
     expect(test.stream).toBe(raw)
+    expect(sent(raw.track)).toBe(true)
     test.stop()
-    expect(raw.getTracks()[0].stop).toHaveBeenCalled()
+    expect(raw.track.stop).toHaveBeenCalled()
+  })
+})
+
+/** Faixa como a do navegador: `enabled` mora no protótipo, e a cópia tem o dela. */
+class FakeTrack {
+  private on = true
+  stop = vi.fn()
+  get enabled(): boolean {
+    return this.on
+  }
+  set enabled(value: boolean) {
+    this.on = value
+  }
+  clone(): FakeTrack {
+    const copy = new FakeTrack()
+    copy.on = this.on
+    return copy
+  }
+}
+/** O que o navegador transmite de verdade, por baixo de qualquer propriedade da faixa. */
+const sent = (track: FakeTrack): boolean =>
+  Object.getOwnPropertyDescriptor(FakeTrack.prototype, 'enabled')!.get!.call(track) as boolean
+
+function micStream(): {
+  track: FakeTrack
+  getTracks: () => FakeTrack[]
+  getAudioTracks: () => FakeTrack[]
+} {
+  const track = new FakeTrack()
+  return { track, getTracks: () => [track], getAudioTracks: () => [track] }
+}
+
+describe('openMicrophone — sem AudioContext ninguém fica fora da chamada', () => {
+  /** A faixa publicada na sala é uma cópia (MicPublisher). */
+  const publish = (mic: { stream: MediaStream }): FakeTrack =>
+    mic.stream.getAudioTracks()[0].clone() as unknown as FakeTrack
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.stubGlobal(
+      'AudioContext',
+      class {
+        constructor() {
+          throw new Error('sem saída de áudio')
+        }
+      }
+    )
+    fake.getUserMedia.mockReset().mockImplementation(async () => micStream())
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    useTalkKeyStore.setState({ held: false })
+    usePushToTalkStore.setState({ mode: 'voice', binding: 'V', releaseMs: 200 })
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.stubGlobal('AudioContext', FakeAudioContext)
+  })
+
+  it('detecção de voz: entra com o microfone cru, transmitindo', async () => {
+    const mic = await openMicrophone()
+    expect(sent(publish(mic))).toBe(true)
+    mic.stop()
+  })
+
+  it('apertar para falar: entra, e só transmite com a tecla (e até o fim do atraso)', async () => {
+    usePushToTalkStore.setState({ mode: 'push' })
+    const mic = await openMicrophone()
+    const track = publish(mic)
+    expect(sent(track)).toBe(false)
+    useTalkKeyStore.setState({ held: true })
+    expect(sent(track)).toBe(true)
+    useTalkKeyStore.setState({ held: false })
+    vi.advanceTimersByTime(150)
+    useTalkKeyStore.setState({ held: true })
+    vi.advanceTimersByTime(1000)
+    expect(sent(track)).toBe(true)
+    useTalkKeyStore.setState({ held: false })
+    vi.advanceTimersByTime(200)
+    expect(sent(track)).toBe(false)
+    mic.stop()
+  })
+
+  it('trocar para apertar para falar no meio da chamada corta a faixa já publicada', async () => {
+    const mic = await openMicrophone()
+    const track = publish(mic)
+    expect(sent(track)).toBe(true)
+    usePushToTalkStore.getState().setMode('push')
+    expect(sent(track)).toBe(false)
+    usePushToTalkStore.getState().setMode('voice')
+    expect(sent(track)).toBe(true)
+    mic.stop()
+  })
+
+  it('o mudo manual e a tecla não se atropelam: só transmite com os dois liberados', async () => {
+    usePushToTalkStore.setState({ mode: 'push', releaseMs: 0 })
+    const mic = await openMicrophone()
+    const track = publish(mic)
+    track.enabled = false // mudo
+    useTalkKeyStore.setState({ held: true })
+    expect(sent(track)).toBe(false)
+    useTalkKeyStore.setState({ held: false })
+    vi.advanceTimersByTime(0)
+    track.enabled = true // desmudo com a tecla solta (o SDK escreve direto na faixa)
+    expect(track.enabled).toBe(true)
+    expect(sent(track)).toBe(false)
+    useTalkKeyStore.setState({ held: true })
+    expect(sent(track)).toBe(true)
+    mic.stop()
+  })
+
+  it('depois de parado, nada volta a transmitir', async () => {
+    const mic = await openMicrophone()
+    const track = publish(mic)
+    mic.stop()
+    useTalkKeyStore.setState({ held: true })
+    track.enabled = true
+    expect(sent(track)).toBe(false)
+  })
+
+  it('resume() pendurado não prende a entrada: segue com o microfone cru', async () => {
+    vi.stubGlobal(
+      'AudioContext',
+      class extends FakeAudioContext {
+        state = 'suspended'
+        resume = (): Promise<void> => new Promise(() => {})
+      }
+    )
+    fake.addModule.mockReset().mockResolvedValue(undefined)
+    let mic: Awaited<ReturnType<typeof openMicrophone>> | undefined
+    void openMicrophone().then((m) => (mic = m))
+    await vi.advanceTimersByTimeAsync(2_000)
+    expect(mic).toBeDefined()
+    expect(sent(publish(mic!))).toBe(true)
+    expect(useRnnoiseStatusStore.getState().available).toBe(false)
+    mic!.stop()
   })
 })

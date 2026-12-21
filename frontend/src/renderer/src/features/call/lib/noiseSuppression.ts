@@ -29,7 +29,9 @@ import { decodeDataUrl } from './dataUrl'
 import voiceActivityWorkletUrl from './voiceActivityWorklet.ts?worker&url'
 import { rmsDb, VOICE_ACTIVITY_PROCESSOR } from './voiceActivity'
 import { micVoiceActivity, pushToTalkOn } from './pushToTalk'
-import { createTalkGate, gateStream, type TalkGate } from './talkGate'
+import { createTalkGate, type TalkGate } from './talkGate'
+import { gateTracks } from './trackGate'
+import { resumeWithTimeout } from './resumeAudio'
 import { usePushToTalkStore } from '../store/pushToTalkStore'
 import { useNoiseSuppressionStore } from '../store/noiseSuppressionStore'
 import { useRnnoiseStatusStore } from '../store/rnnoiseStatusStore'
@@ -183,14 +185,23 @@ useVoiceModStore.subscribe((state, prev) => {
   }
 })
 
-/** O microfone sem o RNNoise: cru, com a supressão do Chromium se a do usuário estiver ligada. */
+/**
+ * O microfone sem o RNNoise: cru, com a supressão do Chromium se a do usuário
+ * estiver ligada. O portão do apertar para falar é na faixa, sem AudioContext
+ * (ele pode ser justamente o que falhou): ninguém deixa de entrar na chamada.
+ */
 async function openBrowserMic(deviceId: string, alwaysOpen: boolean): Promise<MicHandle> {
   // A do Chromium só substitui o RNNoise ligado: desligada é sem supressão nenhuma.
-  const raw = await captureMic(deviceId, useNoiseSuppressionStore.getState().enabled)
-  const mic = alwaysOpen
-    ? { stream: raw, stop: () => raw.getTracks().forEach((t) => t.stop()) }
-    : await gateStream(raw)
-  return { ...mic, setNoiseSuppression: () => {} }
+  const stream = await captureMic(deviceId, useNoiseSuppressionStore.getState().enabled)
+  const ungate = alwaysOpen ? null : gateTracks(stream.getTracks())
+  return {
+    stream,
+    setNoiseSuppression: () => {},
+    stop: () => {
+      ungate?.()
+      stream.getTracks().forEach((t) => t.stop())
+    }
+  }
 }
 
 /**
@@ -264,7 +275,7 @@ export async function openMicrophone(
     const monitor = ctx.createGain()
     monitor.gain.value = 0
     tail.connect(monitor).connect(ctx.destination)
-    if (ctx.state === 'suspended') await ctx.resume()
+    if (ctx.state === 'suspended') await resumeWithTimeout(ctx)
 
     const listeners = new Set<(speaking: boolean) => void>()
     if (vad) {
