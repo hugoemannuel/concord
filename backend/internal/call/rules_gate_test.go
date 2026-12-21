@@ -32,3 +32,19 @@ func TestQuemNaoAceitouAsRegrasNaoEntraNaCall(t *testing.T) {
 		t.Errorf("na call ficou ana=%v vip=%v; tirados = %v", svc.IsParticipant("c1", "ana"), svc.IsParticipant("c1", "vip"), media.removed)
 	}
 }
+
+// Convidar alguém que ainda não aceitou não gasta o aviso dessa pessoa.
+func TestConviteParaACallNaoAvisaOConvidado(t *testing.T) {
+	snap := voiceSnapshot().WithUnaccepted("ana")
+	perms := permission.NewService(&permission.StaticStore{Snapshots: map[string]*permission.Snapshot{"srv-1": snap}})
+	var refused []string
+	perms.OnRulesRefused(func(_, userID string) { refused = append(refused, userID) })
+	svc, _, _ := newVoiceService(snap)
+	svc.SetPermissions(perms)
+	if err := svc.connectError(context.Background(), "geral", "ana"); err != ErrNoConnect || len(refused) != 0 {
+		t.Fatalf("connectError = %v, avisados %v", err, refused)
+	}
+	if err := svc.requireConnect(context.Background(), "geral", "ana"); err == nil || len(refused) != 1 {
+		t.Errorf("a própria pessoa tentando entrar é avisada: %v, %v", err, refused)
+	}
+}

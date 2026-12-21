@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router'
 import { useEffect } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
+import { onRealtimeReconnect } from '../../../shared/api/realtime'
 import { onWsEvent } from '../../../shared/api/ws'
 import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
 import { Button } from '../../../shared/ui/Button'
@@ -24,8 +25,9 @@ function suggested(channels: Channel[], ids: string[]): Channel[] {
 function WelcomeSheet({ server, view, mode }: { server: { id: string; name: string }; view: WelcomeView; mode: WelcomeMode }) {
   const router = useRouter()
   const close = useBoasVindasStore((s) => s.close)
-  const channels = useServersStore((s) => s.channelsByServer[server.id] ?? NONE)
-  const flow = useWelcomeFlow(server.id, view, mode, close)
+  const channels = suggested(useServersStore((s) => s.channelsByServer[server.id] ?? NONE), view.channel_ids)
+  // Só os canais que dá para mostrar: sem nenhum, o passo deles não existe.
+  const flow = useWelcomeFlow(server.id, { ...view, channel_ids: channels.map((c) => c.id) }, mode, close)
   if (!flow.step) return null
   return (
     <ModalSheet title={mode === 'review' ? 'Regras e respostas' : `Boas-vindas a ${server.name}`} onClose={flow.busy ? undefined : close}>
@@ -38,7 +40,7 @@ function WelcomeSheet({ server, view, mode }: { server: { id: string; name: stri
         step={flow.step}
         message={view.message}
         rules={view.rules}
-        channels={suggested(channels, view.channel_ids)}
+        channels={channels}
         answers={flow.answers}
         onAnswer={flow.answer}
         agreed={mode === 'review' ? null : flow.agreed}
@@ -68,10 +70,19 @@ export function BoasVindasHost() {
           configChanged: (id) => void useBoasVindasStore.getState().configChanged(id).catch(() => undefined),
           memberChanged: (id) => {
             const store = useBoasVindasStore.getState()
-            if (store.byServer[id]) void store.load(id).catch(() => undefined)
+            if (store.byServer[id]) void store.refresh(id).catch(() => undefined)
           }
         })
       ),
+    []
+  )
+  // Sem conexão os avisos se perdem: quando ela volta, relê o servidor aberto.
+  useEffect(
+    () =>
+      onRealtimeReconnect(() => {
+        const store = useBoasVindasStore.getState()
+        if (store.visited) void store.configChanged(store.visited).catch(() => undefined)
+      }),
     []
   )
   if (!open || !view || !server) return null

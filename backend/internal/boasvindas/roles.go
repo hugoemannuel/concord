@@ -57,10 +57,11 @@ func allowsPower(overwrites []permission.Overwrite, roleID string) bool {
 	return false
 }
 
-// canGive: userID poderia dar este cargo com a própria mão agora.
+// canGive: userID tem posto para dar este cargo com a própria mão. Conta o posto, sem
+// a trava das regras: quem o pôs pode estar só devendo um novo aceite.
 func (r roleRules) canGive(userID, roleID string) bool {
 	return r.snap.IsMember(userID) &&
-		permission.Has(r.snap.Server(userID), permission.ManageRoles) &&
+		permission.Has(r.snap.ByRoles(userID), permission.ManageRoles) &&
 		r.snap.CanManageRole(userID, r.snap.Roles[roleID])
 }
 
@@ -82,11 +83,14 @@ func (r roleRules) problem(roleID, setterID string) string {
 func (r roleRules) assign(cfg Config, old map[string]string, actorID string) (map[string]string, error) {
 	setters := map[string]string{}
 	for _, roleID := range cfg.roleIDs() {
-		if r.powerful(roleID) {
-			return nil, ErrRolePower
-		}
 		before, had := old[roleID]
+		powerful := r.powerful(roleID)
 		switch {
+		case powerful && had && !cfg.Enabled:
+			// Dá para desligar (ou deixar desligada) sem arrumar o cargo antes.
+			setters[roleID] = before
+		case powerful:
+			return nil, ErrRolePower
 		case had && r.canGive(before, roleID):
 			setters[roleID] = before
 		case r.canGive(actorID, roleID):

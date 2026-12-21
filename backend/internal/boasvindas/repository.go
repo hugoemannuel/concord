@@ -52,14 +52,16 @@ func (r *Repository) SaveConfig(ctx context.Context, serverID string, cfg Config
 		if err != nil {
 			return err
 		}
-		if cfg.Enabled && !old.Enabled {
-			if err := settleMembers(ctx, tx, serverID, old.RulesVersion); err != nil {
-				return err
-			}
+		if err := settleMembers(ctx, tx, serverID, old, cfg); err != nil {
+			return err
 		}
 		version := old.RulesVersion
 		if askAgain {
 			version++
+			// Quem usa um app antigo precisa do aviso de novo.
+			if _, err := tx.Exec(ctx, `UPDATE server_boas_vindas_members SET warned_at = NULL WHERE server_id = $1`, serverID); err != nil {
+				return err
+			}
 		}
 		_, err := tx.Exec(ctx, `
 			UPDATE server_boas_vindas
@@ -71,11 +73,18 @@ func (r *Repository) SaveConfig(ctx context.Context, serverID string, cfg Config
 	return old, err
 }
 
-func settleMembers(ctx context.Context, tx pgx.Tx, serverID string, version int) error {
+// settleMembers: a configuração nova passa a barrar e a de antes não barrava. Quem já
+// estava aqui participava livremente, então fica com as regras em dia; ao ligar, também
+// termina a apresentação de quem ficou no meio do caminho da última vez.
+func settleMembers(ctx context.Context, tx pgx.Tx, serverID string, old, cfg Config) error {
+	turnedOn := cfg.Enabled && !old.Enabled
+	if !turnedOn && (gates(old) || !gates(cfg)) {
+		return nil
+	}
 	_, err := tx.Exec(ctx, `
 		UPDATE server_boas_vindas_members
-		SET rules_version = $2, completed_at = COALESCE(completed_at, NOW())
-		WHERE server_id = $1 AND (rules_version < $2 OR completed_at IS NULL)`, serverID, version)
+		SET rules_version = $2, completed_at = CASE WHEN $3::boolean THEN COALESCE(completed_at, NOW()) ELSE completed_at END
+		WHERE server_id = $1`, serverID, old.RulesVersion, turnedOn)
 	return err
 }
 
@@ -96,7 +105,7 @@ func (r *Repository) Joined(ctx context.Context, tx pgx.Tx, serverID, userID str
 func (r *Repository) Member(ctx context.Context, serverID, userID string) (*Member, error) {
 	m := &Member{}
 	err := r.db.QueryRow(ctx, `
-		SELECT answers, completed_at IS NOT NULL FROM server_boas_vindas_members
+		SELECT answers, completed_at IS NOT NULL OR voluntary FROM server_boas_vindas_members
 		WHERE server_id = $1 AND user_id = $2`, serverID, userID).Scan(&m.Answers, &m.Completed)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
@@ -109,8 +118,8 @@ func (r *Repository) Member(ctx context.Context, serverID, userID string) (*Memb
 func (r *Repository) Accept(ctx context.Context, serverID, userID string, version int) (bool, error) {
 	defer r.cache.InvalidateServer(serverID)
 	tag, err := r.db.Exec(ctx, `
-		INSERT INTO server_boas_vindas_members AS m (server_id, user_id, rules_version, rules_accepted_at, completed_at)
-		SELECT b.server_id, $2, b.rules_version, NOW(), CASE WHEN jsonb_array_length(b.questions) = 0 THEN NOW() END
+		INSERT INTO server_boas_vindas_members AS m (server_id, user_id, rules_version, rules_accepted_at, completed_at, voluntary)
+		SELECT b.server_id, $2, b.rules_version, NOW(), CASE WHEN jsonb_array_length(b.questions) = 0 THEN NOW() END, TRUE
 		FROM server_boas_vindas b
 		WHERE b.server_id = $1 AND b.enabled AND b.rules_version = $3
 		ON CONFLICT (server_id, user_id) DO UPDATE

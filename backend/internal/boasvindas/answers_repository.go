@@ -35,12 +35,12 @@ func (r *Repository) SaveAnswers(ctx context.Context, serverID, userID string, a
 }
 
 // saveMemberAnswers: a linha fica presa até o fim da transação, então duas telas
-// respondendo juntas não se atropelam. Quem não tinha linha (membro antigo que abriu
-// as perguntas) entra já com as regras em dia.
+// respondendo juntas não se atropelam. Quem não tinha linha é membro antigo que abriu
+// as perguntas por vontade própria: a dele é voluntária e nunca o barra.
 func saveMemberAnswers(ctx context.Context, tx pgx.Tx, serverID, userID string, answers Answers, done bool) error {
 	_, err := tx.Exec(ctx, `
-		INSERT INTO server_boas_vindas_members AS m (server_id, user_id, rules_version, answers, completed_at)
-		SELECT b.server_id, $2, b.rules_version, $3, CASE WHEN $4::boolean THEN NOW() END
+		INSERT INTO server_boas_vindas_members AS m (server_id, user_id, rules_version, answers, completed_at, voluntary)
+		SELECT b.server_id, $2, b.rules_version, $3, CASE WHEN $4::boolean THEN NOW() END, TRUE
 		FROM server_boas_vindas b WHERE b.server_id = $1
 		ON CONFLICT (server_id, user_id) DO UPDATE
 		SET answers = EXCLUDED.answers, completed_at = COALESCE(m.completed_at, EXCLUDED.completed_at)`,

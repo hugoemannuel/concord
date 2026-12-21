@@ -206,6 +206,35 @@ func TestRegrasBarramSoQuemEntrouDepoisDB(t *testing.T) {
 	}
 }
 
+func TestRegrasQueSaemEVoltamNaoTravamQuemJaParticipavaDB(t *testing.T) {
+	b := newDBBench(t)
+	b.save(Input{Enabled: true, Message: "Oi", Rules: []string{"Respeito"}})
+	ana := b.join(false)
+	b.save(Input{Enabled: true, Message: "Oi"})
+	if !b.canWrite(ana) {
+		t.Fatal("sem regras ninguém é barrado")
+	}
+	b.save(Input{Enabled: true, Message: "Oi", Rules: []string{"Respeito"}})
+	if !b.canWrite(ana) {
+		t.Error("as regras voltaram sem pedir aceite: quem já participava continua")
+	}
+}
+
+func TestMembroAntigoQueRespondeNaoEntraNoNovoAceiteDB(t *testing.T) {
+	b := newDBBench(t)
+	ana := b.join(false)
+	in := Input{Enabled: true, Rules: []string{"Respeito"}, Questions: []Question{{Text: "Joga?", Options: []Option{{Text: "Sim"}}}}}
+	in.Questions = b.save(in).Questions
+	if _, err := b.svc.Answer(ctx, b.server, ana, Answers{in.Questions[0].ID: {in.Questions[0].Options[0].ID}}, true); err != nil {
+		t.Fatal(err)
+	}
+	in.AskAgain = true
+	b.save(in)
+	if v := b.view(ana); !b.canWrite(ana) || v.Show || len(v.Answers) != 1 {
+		t.Errorf("membro antigo que respondeu por vontade própria: %+v", v)
+	}
+}
+
 func TestPrimeirasRegrasNaoTravamQuemJaTerminouDB(t *testing.T) {
 	b := newDBBench(t)
 	b.save(Input{Enabled: true, Message: "Oi"})
@@ -300,7 +329,10 @@ func TestEventRolesEWarnDB(t *testing.T) {
 	}
 	b.save(Input{Enabled: true, Rules: []string{"r"}})
 	ana := b.join(false)
-	for i, want := range []bool{true, false} {
+	for i, want := range []bool{true, false, true} {
+		if i == 2 { // o novo aceite libera outro aviso
+			b.save(Input{Enabled: true, Rules: []string{"r2"}, AskAgain: true})
+		}
 		if first, err := b.repo.Warn(ctx, b.server, ana); err != nil || first != want {
 			t.Errorf("aviso %d = %v, %v; quer %v", i+1, first, err, want)
 		}

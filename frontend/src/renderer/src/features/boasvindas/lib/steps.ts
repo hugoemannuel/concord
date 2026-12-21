@@ -36,9 +36,12 @@ export function stepsFor(view: WelcomeView, mode: WelcomeMode): WelcomeStep[] {
   return rulesDone ? steps.filter((s) => s.kind === 'question' || s.kind === 'channels') : steps
 }
 
-/** Onde continuar: a pergunta seguinte à última respondida; sem respostas, do começo. */
+/**
+ * Onde continuar: a pergunta seguinte à última respondida; sem respostas, do começo.
+ * Com regras por aceitar também: o dono pode ter pedido novo aceite no meio das perguntas.
+ */
 export function startIndex(steps: WelcomeStep[], answers: WelcomeAnswers, mode: WelcomeMode): number {
-  if (mode === 'review') return 0
+  if (mode === 'review' || steps.some((s) => s.kind === 'rules')) return 0
   const answered = steps.map((s) => s.kind === 'question' && (answers[s.question.id]?.length ?? 0) > 0)
   const next = answered.lastIndexOf(true) + 1
   return steps[next]?.kind === 'question' ? next : Math.max(0, next - 1)

@@ -29,7 +29,7 @@ export function startBoasVindas(): () => void {
       configChanged: (id) => spread(id, () => quietly(useBoasVindasStore.getState().configChanged(id))),
       memberChanged: (id) => {
         const store = useBoasVindasStore.getState()
-        if (store.byServer[id]) quietly(store.load(id))
+        if (store.byServer[id]) quietly(store.refresh(id))
       }
     })
   )

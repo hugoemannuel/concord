@@ -3,6 +3,7 @@ import { ApiError } from '../../../shared/api/client'
 import { actionErrorMessage } from '../../servers/lib/permissionErrors'
 
 const MESSAGES: Record<string, string> = {
+  rules_pending: 'As regras mudaram enquanto você respondia. Leia e aceite de novo.',
   rules_changed: 'As regras acabaram de mudar. Leia de novo antes de aceitar.',
   welcome_disabled: 'O servidor desligou as boas-vindas.',
   welcome_answer: 'As perguntas mudaram. Abra de novo e responda.',
@@ -23,5 +24,5 @@ export function welcomeErrorMessage(err: unknown, fallback: string): string {
 
 /** O que a tela mostra ficou velho: feche e releia antes de tentar de novo. */
 export function isStaleWelcome(err: unknown): boolean {
-  return ['rules_changed', 'welcome_disabled', 'welcome_answer'].includes(codeOf(err))
+  return ['rules_changed', 'rules_pending', 'welcome_disabled', 'welcome_answer'].includes(codeOf(err))
 }

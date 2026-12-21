@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useConnectionStore } from '../../../shared/store/connectionStore'
 import Modal from '../../../shared/ui/Modal'
 import { useServerStore } from '../../servers/store/serverStore'
 import type { WelcomeView } from '../api/boasVindas'
@@ -49,15 +50,18 @@ function WelcomeModal({
   )
 }
 
-/** As boas-vindas do servidor aberto: lê ao entrar nele e abre a tela se falta algo. */
+/** As boas-vindas do servidor aberto: lê ao entrar nele (e quando a conexão volta) e abre a tela se falta algo. */
 export default function BoasVindasHost({ server }: { server: { id: string; name: string } }): React.JSX.Element | null {
   const load = useBoasVindasStore((s) => s.load)
   const open = useBoasVindasStore((s) => s.open)
   const view = useBoasVindasStore((s) => s.byServer[server.id])
+  // Sem conexão os avisos se perdem: quando ela volta, relê.
+  const lost = useConnectionStore((s) => s.ws.phase === 'lost')
   useEffect(() => {
+    if (lost) return
     // Sem resposta, o servidor continua usável: quem barra quem não aceitou é ele.
     void load(server.id).catch(() => {})
-  }, [load, server.id])
+  }, [load, server.id, lost])
   if (!view || open?.serverId !== server.id) return null
   return <WelcomeModal key={`${server.id}:${open.mode}`} server={server} view={view} mode={open.mode} />
 }

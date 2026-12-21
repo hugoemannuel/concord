@@ -49,6 +49,10 @@ func (s *Snapshot) gate(userID string, base, perms int64) int64 {
 	return perms & GatedPerms
 }
 
+// ByRoles: as permissões de userID só pelos cargos, sem a trava das regras (0 se não
+// é membro). Para conferir o posto de alguém, não o que ele pode fazer agora.
+func (s *Snapshot) ByRoles(userID string) int64 { return s.ungated(userID) }
+
 // refusal: por que userID não pode algo no servidor.
 func (s *Snapshot) refusal(userID string) error {
 	if s.RulesPending(userID) {

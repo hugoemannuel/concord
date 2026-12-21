@@ -61,6 +61,10 @@ describe('startIndex', () => {
   it('continua na pergunta seguinte à última respondida', () => {
     expect(startIndex(steps, { q1: ['a'] }, 'entry')).toBe(1)
   })
+  it('novo aceite no meio das perguntas: volta às regras, não à pergunta', () => {
+    const again = stepsFor(view(), 'entry')
+    expect(startIndex(again, { q1: ['a'] }, 'entry')).toBe(0)
+  })
   it('respondeu tudo mas não concluiu: volta à última pergunta', () => {
     expect(startIndex(steps, { q1: ['a'], q2: ['b'] }, 'entry')).toBe(1)
   })

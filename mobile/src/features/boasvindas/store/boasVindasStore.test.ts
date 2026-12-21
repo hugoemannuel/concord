@@ -22,7 +22,7 @@ const store = (): ReturnType<typeof useBoasVindasStore.getState> => useBoasVinda
 
 beforeEach(() => {
   mockGet.mockReset()
-  useBoasVindasStore.setState({ byServer: {}, open: null, dismissed: {} })
+  useBoasVindasStore.getState().reset()
 })
 
 describe('boasVindasStore', () => {
@@ -66,7 +66,7 @@ describe('boasVindasStore', () => {
     await store().configChanged('s1')
     expect(mockGet).not.toHaveBeenCalled()
     store().put('s1', view({ show: false, rules_pending: false }))
-    useBoasVindasStore.setState({ dismissed: { s1: true } })
+    useBoasVindasStore.setState({ dismissed: { s1: true }, visited: 's1' })
     await store().configChanged('s1')
     expect(store().open).toEqual({ serverId: 's1', mode: 'entry' })
   })
@@ -77,10 +77,34 @@ describe('boasVindasStore', () => {
     expect(store().dismissed).toEqual({})
   })
 
-  it('sair da conta esquece tudo', () => {
-    store().put('s1', view())
+  it('mudança num servidor que não é o aberto não abre tela por cima do outro', async () => {
+    store().put('s1', view({ show: false }))
+    useBoasVindasStore.setState({ visited: 's2' })
+    mockGet.mockResolvedValue(view())
+    await store().configChanged('s1')
+    expect(rulesPendingIn('s1')).toBe(true)
+    expect(store().open).toBeNull()
+  })
+
+  it('tela esquecida aberta noutro servidor não segura a deste', async () => {
     store().openEntry('s1')
+    mockGet.mockResolvedValue(view())
+    await store().load('s2')
+    expect(store().open?.serverId).toBe('s2')
+  })
+
+  it('quem sai e volta vê de novo; sair da conta esquece tudo', async () => {
+    mockGet.mockResolvedValue(view())
+    await store().load('s1')
+    store().close()
+    store().openEntry('s1')
+    store().forget('s1')
+    expect(store()).toMatchObject({ byServer: {}, dismissed: {}, open: null })
+    await store().load('s1')
+    expect(store().open?.serverId).toBe('s1')
+    store().forget('s2')
+    expect(store().open?.serverId).toBe('s1')
     store().reset()
-    expect(store()).toMatchObject({ byServer: {}, open: null, dismissed: {} })
+    expect(store()).toMatchObject({ byServer: {}, visited: null, open: null, dismissed: {} })
   })
 })

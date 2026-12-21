@@ -90,6 +90,23 @@ func TestAssignRespeitaAHierarquiaDeQuemSalva(t *testing.T) {
 	}
 }
 
+func TestQuemPosOCargoSoDevendoOAceiteContinuaValendo(t *testing.T) {
+	if !rules(turma().WithUnaccepted("gil")).canGive("gil", "jogador") {
+		t.Error("um novo aceite pendente não tira o posto de quem pôs o cargo")
+	}
+}
+
+func TestDaParaDesligarComCargoQueGanhouModeracao(t *testing.T) {
+	r, cfg, old := rules(turma()), withRoles("mod"), map[string]string{"mod": "dono"}
+	if got, err := r.assign(cfg, old, "edu"); err != nil || got["mod"] != "dono" {
+		t.Errorf("desligada = %v, %v", got, err)
+	}
+	cfg.Enabled = true
+	if _, err := r.assign(cfg, old, "dono"); !errors.Is(err, ErrRolePower) {
+		t.Errorf("ligada = %v, quer ErrRolePower", err)
+	}
+}
+
 func TestProblems(t *testing.T) {
 	cfg := withRoles("jogador", "mod", "alto", "ouvinte")
 	cfg.RoleSetters = map[string]string{"jogador": "gil", "mod": "dono", "alto": "gil", "ouvinte": "saiu"}

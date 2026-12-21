@@ -25,6 +25,7 @@ describe('erros', () => {
     expect(welcomeErrorMessage(changed, 'f')).toMatch(/acabaram de mudar/)
     expect(isStaleWelcome(changed)).toBe(true)
     expect(welcomeErrorMessage(new ApiError(403, 'x', 'missing_permission'), 'f')).toBe('Você não tem permissão para isso.')
+    expect(isStaleWelcome(new ApiError(403, 'x', 'rules_pending'))).toBe(true)
     expect(isStaleWelcome(new Error('rede'))).toBe(false)
   })
 })

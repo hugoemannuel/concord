@@ -43,8 +43,10 @@ O castigo (ADR 0063) barra só nas calls, no `requireConnect`. A trava passa por
 As opções em negrito.
 
 - **Aceite por versão.** A linha da pessoa guarda a versão aceita; o servidor, a atual. "Pedir novo
-  aceite" só soma um: vale para quem tem linha, nunca para quem já era membro antes.
-- **Ligar de novo não prende ninguém**: quem entrou antes e não terminou fica como resolvido.
+  aceite" só soma um: vale para quem tem linha, nunca para quem já era membro antes. O membro antigo
+  que abre as perguntas por vontade própria ganha uma linha voluntária, que não o barra.
+- **Passar a barrar não prende quem já participava**: ao ligar de novo, ou ao pôr regras num servidor
+  que não tinha, quem já estava ali fica com as regras em dia.
 - **Dono e Administrador não ficam presos**: são eles que mudam as regras.
 - **Cargos.** Uma resposta só dá cargo sem nenhuma permissão além das que todo membro tem por padrão
   (`DefaultEveryone`), contando as sobrescritas de canal e de categoria e o acesso aos eventos. É uma
@@ -55,14 +57,15 @@ As opções em negrito.
   neles; cargo que já veio de um moderador não entra na conta.
 - **App antigo.** A recusa traz o texto que explica o que falta (`code: rules_pending`). Na primeira
   recusa, o Salinha Bot manda uma DM com o link do servidor no navegador, onde a tela existe. O app
-  novo trava os controles antes, então não recebe a DM.
+  novo trava os controles antes, então só cai nisso se tentar antes de saber do novo aceite.
 - **Votar em enquete** também pede o aceite. É a única rota que muda algo no canal sem pedir
   nenhuma permissão além de ver, então é a única com uma linha própria.
 
 ## Consequências
 
 - Uma rota nova que confira permissão já respeita a trava. Uma que só confira "é membro" não: hoje,
-  confirmar presença em evento e mandar DM a outro membro continuam liberados.
+  confirmar presença em evento, mudar o próprio perfil no servidor, bater na porta de uma call trancada
+  (a entrada continua barrada) e mandar DM a outro membro continuam liberados.
 - Pedir novo aceite tira da call quem está nela e ainda não aceitou (é a mesma reavaliação de quando
   um cargo muda). A tela avisa antes de salvar.
 - Cada aceite refaz o snapshot do servidor, como uma entrada ou uma troca de cargo já fazem.

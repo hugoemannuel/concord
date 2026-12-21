@@ -27,7 +27,10 @@ export function useWelcomeFlow(serverId: string, view: WelcomeView, mode: Welcom
   const [steps] = useState(() => stepsFor(view, mode))
   const [answers, setAnswers] = useState<WelcomeAnswers>(view.answers)
   const [index, setIndex] = useState(() => startIndex(steps, view.answers, mode))
-  const [agreed, setAgreed] = useState(false)
+  // O aceite vale para o texto que estava na tela: se as regras mudam, a marca cai.
+  const shown = JSON.stringify([view.rules_version, view.rules])
+  const [agreedTo, setAgreedTo] = useState<string | null>(null)
+  const agreed = agreedTo === shown
   const [busy, setBusy] = useState(false)
   const step = steps[index]
 
@@ -55,7 +58,7 @@ export function useWelcomeFlow(serverId: string, view: WelcomeView, mode: Welcom
     total: steps.length,
     answers,
     agreed,
-    setAgreed,
+    setAgreed: (on) => setAgreedTo(on ? shown : null),
     answer: (question, optionId) => setAnswers((a) => toggleAnswer(a, question, optionId)),
     button: step ? stepButton({ step, mode, last: finishesHere(steps, index), answers, agreed }) : { label: '', disabled: true },
     busy,

@@ -1,4 +1,4 @@
-// Cópia do desktop (frontend/src/renderer/src/features/boasvindas/store/boasVindasStore.ts), com o reset de sair da conta.
+// Cópia do desktop (frontend/src/renderer/src/features/boasvindas/store/boasVindasStore.ts): mantenha os dois iguais.
 import { create } from 'zustand'
 import { getWelcome, type WelcomeView } from '../api/boasVindas'
 import type { WelcomeMode } from '../lib/steps'
@@ -6,19 +6,25 @@ import type { WelcomeMode } from '../lib/steps'
 interface BoasVindasState {
   /** serverId → o que eu vejo das boas-vindas de lá (o que o servidor mandou por último). */
   byServer: Record<string, WelcomeView>
+  /** O último servidor que abri: a tela só abre sozinha para ele. */
+  visited: string | null
   /** A tela aberta. */
   open: { serverId: string; mode: WelcomeMode } | null
   /** Servidores em que fechei a tela sem terminar: não abre sozinha de novo até reabrir o app. */
   dismissed: Record<string, boolean>
-  /** Lê do servidor e, se falta alguma coisa, abre a tela. */
+  /** Abri o servidor: lê e, se falta alguma coisa, abre a tela. */
   load: (serverId: string) => Promise<void>
+  /** Só relê, sem abrir nada. */
+  refresh: (serverId: string) => Promise<void>
   put: (serverId: string, view: WelcomeView) => void
   openEntry: (serverId: string) => void
   openReview: (serverId: string) => void
   close: () => void
   /** O dono mudou as boas-vindas: relê o que já estava na tela. */
   configChanged: (serverId: string) => Promise<void>
-  /** Saiu da conta. */
+  /** Saí do servidor: se voltar, começo de novo. */
+  forget: (serverId: string) => void
+  /** Saí da conta. */
   reset: () => void
 }
 
@@ -32,43 +38,67 @@ const nextRead = (serverId: string): number => {
   return reads
 }
 
-export const useBoasVindasStore = create<BoasVindasState>((set, get) => ({
-  byServer: {},
-  open: null,
-  dismissed: {},
+const EMPTY = { byServer: {}, visited: null, open: null, dismissed: {} }
 
-  load: async (serverId) => {
-    const read = nextRead(serverId)
-    const view = await getWelcome(serverId)
-    if (latest.get(serverId) !== read) return
-    set((s) => ({ byServer: { ...s.byServer, [serverId]: view } }))
-    if (view.show && !get().dismissed[serverId] && !get().open) get().openEntry(serverId)
-  },
+const without = <T,>(map: Record<string, T>, key: string): Record<string, T> =>
+  Object.fromEntries(Object.entries(map).filter(([k]) => k !== key))
 
-  put: (serverId, view) => {
-    nextRead(serverId)
-    set((s) => ({ byServer: { ...s.byServer, [serverId]: view } }))
-  },
-
-  openEntry: (serverId) => set({ open: { serverId, mode: 'entry' } }),
-  openReview: (serverId) =>
-    // Ainda falta alguma coisa: o caminho é o de quem está entrando.
-    set((s) => ({ open: { serverId, mode: s.byServer[serverId]?.show ? 'entry' : 'review' } })),
-
-  close: () =>
-    set((s) => (s.open ? { open: null, dismissed: { ...s.dismissed, [s.open.serverId]: true } } : {})),
-
-  configChanged: async (serverId) => {
-    if (!get().byServer[serverId]) return
-    set((s) => ({ dismissed: { ...s.dismissed, [serverId]: false } }))
-    await get().load(serverId)
-  },
-
-  reset: () => {
-    latest.clear()
-    set({ byServer: {}, open: null, dismissed: {} })
+export const useBoasVindasStore = create<BoasVindasState>((set, get) => {
+  const openIfNeeded = (serverId: string): void => {
+    const { byServer, visited, dismissed, open } = get()
+    if (visited !== serverId || dismissed[serverId] || open?.serverId === serverId) return
+    if (byServer[serverId]?.show) get().openEntry(serverId)
   }
-}))
+  return {
+    ...EMPTY,
+
+    load: async (serverId) => {
+      set({ visited: serverId })
+      await get().refresh(serverId)
+      openIfNeeded(serverId)
+    },
+
+    refresh: async (serverId) => {
+      const read = nextRead(serverId)
+      const view = await getWelcome(serverId)
+      if (latest.get(serverId) === read) set((s) => ({ byServer: { ...s.byServer, [serverId]: view } }))
+    },
+
+    put: (serverId, view) => {
+      nextRead(serverId)
+      set((s) => ({ byServer: { ...s.byServer, [serverId]: view } }))
+    },
+
+    openEntry: (serverId) => set({ open: { serverId, mode: 'entry' } }),
+    openReview: (serverId) =>
+      // Ainda falta alguma coisa: o caminho é o de quem está entrando.
+      set((s) => ({ open: { serverId, mode: s.byServer[serverId]?.show ? 'entry' : 'review' } })),
+
+    close: () =>
+      set((s) => (s.open ? { open: null, dismissed: { ...s.dismissed, [s.open.serverId]: true } } : {})),
+
+    configChanged: async (serverId) => {
+      if (!get().byServer[serverId]) return
+      set((s) => ({ dismissed: without(s.dismissed, serverId) }))
+      await get().refresh(serverId)
+      openIfNeeded(serverId)
+    },
+
+    forget: (serverId) => {
+      latest.delete(serverId)
+      set((s) => ({
+        byServer: without(s.byServer, serverId),
+        dismissed: without(s.dismissed, serverId),
+        open: s.open?.serverId === serverId ? null : s.open
+      }))
+    },
+
+    reset: () => {
+      latest.clear()
+      set(EMPTY)
+    }
+  }
+})
 
 /** Ainda não aceitei as regras deste servidor (só leio). */
 export function rulesPendingIn(serverId: string | undefined): boolean {

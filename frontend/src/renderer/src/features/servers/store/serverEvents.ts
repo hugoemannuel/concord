@@ -4,6 +4,7 @@ import { useServerStore } from './serverStore'
 import { useInviteCodeStore } from './inviteCodeStore'
 import { useServerLayoutStore } from './serverLayoutStore'
 import { useMyRolesStore } from './myRolesStore'
+import { useBoasVindasStore } from '../../boasvindas/store/boasVindasStore'
 import { useAuthStore } from '../../auth/store/authStore'
 import { normalizeInviteCode } from '../lib/inviteLink'
 
@@ -82,6 +83,7 @@ function onServerRemoved(payload: Record<string, unknown>, deps: ServerEventDeps
   const serverId = payload.server_id as string | undefined
   if (!serverId) return
   useMyRolesStore.getState().removeServer(serverId)
+  useBoasVindasStore.getState().forget(serverId)
   deps.onServerRemoved(serverId, (payload.reason as string | undefined) ?? '')
 }
 

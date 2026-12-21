@@ -50,6 +50,16 @@ func grantFor(perms int64, serverMuted, serverDeafened bool) livekit.Grant {
 // requireConnect confere VIEW + CONNECT no canal de voz. Sem permissão de
 // permissões configurada, ninguém entra (falha fechada).
 func (s *Service) requireConnect(ctx context.Context, channelID, userID string) error {
+	err := s.connectError(ctx, channelID, userID)
+	if err == ErrNoConnect {
+		return connectRefusal(ctx, s.perms, channelID, userID)
+	}
+	return err
+}
+
+// connectError é a conferência do requireConnect sem explicar a recusa à pessoa: para
+// quando é outra pessoa que pergunta (convidar alguém para a call).
+func (s *Service) connectError(ctx context.Context, channelID, userID string) error {
 	if s.perms == nil {
 		return ErrNotMember
 	}
@@ -58,7 +68,7 @@ func (s *Service) requireConnect(ctx context.Context, channelID, userID string) 
 	case err != nil:
 		return ErrNotMember
 	case !permission.Has(perms, permission.ViewChannel|permission.Connect):
-		return connectRefusal(ctx, s.perms, channelID, userID)
+		return ErrNoConnect
 	case s.castigoBlocksJoin(ctx, channelID, userID):
 		return ErrCastigo
 	}

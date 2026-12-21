@@ -18,6 +18,13 @@ jest.mock('../../../shared/api/ws', () => ({
     return () => {}
   }
 }))
+let mockReconnect: () => void = () => {}
+jest.mock('../../../shared/api/realtime', () => ({
+  onRealtimeReconnect: (fn: () => void) => {
+    mockReconnect = fn
+    return () => {}
+  }
+}))
 jest.mock('../api/boasVindas', () => ({ getWelcome: jest.fn(), acceptRules: jest.fn(), sendAnswers: jest.fn() }))
 
 const view = (over: Partial<WelcomeView> = {}): WelcomeView => ({
@@ -105,6 +112,7 @@ it('entrar em call espera o aceite', () => {
 
 it('o dono pediu novo aceite: a tela abre só com as regras', async () => {
   store().put('s1', view({ rules_pending: false, completed: true, show: false }))
+  useBoasVindasStore.setState({ visited: 's1' })
   jest.mocked(getWelcome).mockResolvedValue(view({ completed: true }))
   await render(<BoasVindasHost />)
   await act(async () => mockEmit({ type: 'boasvindas:config', payload: { server_id: 's1' } }))
@@ -113,6 +121,25 @@ it('o dono pediu novo aceite: a tela abre só com as regras', async () => {
   await act(async () => mockEmit({ type: 'boasvindas:member', payload: { server_id: 's1' } }))
   await act(async () => mockEmit({ type: 'boasvindas:member', payload: { server_id: 'outro' } }))
   expect(getWelcome).toHaveBeenCalledTimes(2)
+})
+
+it('a conexão voltou: relê o servidor aberto', async () => {
+  jest.mocked(getWelcome).mockResolvedValue(view())
+  await render(<BoasVindasHost />)
+  await act(async () => mockReconnect())
+  expect(getWelcome).not.toHaveBeenCalled()
+  store().put('s1', view({ show: false, rules_pending: false }))
+  useBoasVindasStore.setState({ visited: 's1' })
+  await act(async () => mockReconnect())
+  expect(store().open?.serverId).toBe('s1')
+})
+
+it('só canais de voz sugeridos: o passo deles não existe no celular', async () => {
+  store().put('s1', view({ message: '', rules: [], rules_pending: false, channel_ids: ['v1'] }))
+  store().openEntry('s1')
+  await render(<BoasVindasHost />)
+  expect(screen.getByText('O que você joga?')).toBeOnTheScreen()
+  expect(screen.queryByText(/Passo/)).toBeNull()
 })
 
 it('rever pelo menu: as regras só para ler', async () => {
