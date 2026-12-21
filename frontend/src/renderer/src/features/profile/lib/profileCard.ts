@@ -104,10 +104,13 @@ export function keepsCardOpen(
   return Boolean((node as ClickNode).closest?.('[data-user-context-menu]'))
 }
 
-/** O foco está num campo de texto do cartão (a nota, o apelido). */
-export function typingIn(card: Container, focused: { tagName: string } | null): boolean {
-  if (!focused || !card.contains(focused as never)) return false
-  return focused.tagName === 'INPUT' || focused.tagName === 'TEXTAREA'
+/** O campo de texto do cartão com o foco (a nota, o apelido); null se não está digitando nele. */
+export function typingIn<T extends { tagName: string }>(
+  card: Container | null,
+  focused: T | null
+): T | null {
+  if (!focused || !card?.contains(focused as never)) return null
+  return focused.tagName === 'INPUT' || focused.tagName === 'TEXTAREA' ? focused : null
 }
 
 /** O menu "Mais" aberto pelo cartão desta pessoa: fecha junto com o cartão. */

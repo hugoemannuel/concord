@@ -1,4 +1,4 @@
-import { draftSession, forgetDrafts, submitDraft, unsavedDraft, type SubmitResult } from './draftQueue'
+import { draftSession, forgetDrafts, isSettled, submitDraft, unsavedDraft, type SubmitResult } from './draftQueue'
 
 /** Um servidor que responde quando o teste manda, com o que ficou gravado. */
 function server(saved = ''): {
@@ -49,6 +49,15 @@ describe('submitDraft', () => {
     await s.answer()
     expect(await clearing).toBe('saved')
     expect(s.state.saved).toBe('')
+  })
+
+  it('campo em que nada foi digitado não grava; só salvo ou igual libera o campo', async () => {
+    const s = server('x')
+    const untouched = { key: 'note:ana', session: draftSession(), draft: null, saved: 'x', save: s.save, onError }
+    expect(await submitDraft(untouched)).toBe('unchanged')
+    expect(s.calls).toEqual([])
+    const results: SubmitResult[] = ['unchanged', 'sending', 'saved', 'failed', 'discarded']
+    expect(results.filter(isSettled)).toEqual(['unchanged', 'saved'])
   })
 
   it('voltar ao texto antigo com a gravação no ar grava de novo, em ordem', async () => {

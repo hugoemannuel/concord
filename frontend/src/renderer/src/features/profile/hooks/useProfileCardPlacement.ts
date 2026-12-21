@@ -58,11 +58,11 @@ export function useProfileCardPlacement(
     }
     const onResize = (): void => {
       const card = ref.current
-      const focused = document.activeElement
-      if (!card || !focused || !typingIn(card, focused)) return close()
+      const field = typingIn(card, document.activeElement)
+      if (!card || !field) return close()
       setPos(placeNow(target, card))
       // O cartão encolheu com a janela: o campo volta para a parte à vista.
-      focused.scrollIntoView({ block: 'nearest' })
+      field.scrollIntoView({ block: 'nearest' })
     }
     window.addEventListener('mousedown', onDown)
     window.addEventListener('keydown', onKey)

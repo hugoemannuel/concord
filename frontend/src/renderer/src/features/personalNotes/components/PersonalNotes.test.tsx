@@ -21,6 +21,10 @@ describe('PersonalNotes', () => {
     expect(html()).toContain('Só você vê.')
   })
 
+  it('no meu cartão e no de bot não aparece', () => {
+    expect(renderToStaticMarkup(<PersonalNotes userId="ana" friend hidden />)).toBe('')
+  })
+
   it('quem não é amigo só tem nota', () => {
     expect(html(false)).not.toContain('Apelido de amigo')
     expect(html(false)).toContain('</textarea>')

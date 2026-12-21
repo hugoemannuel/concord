@@ -83,12 +83,14 @@ describe('keepsCardOpen', () => {
 
 describe('typingIn', () => {
   const inside = { contains: () => true }
-  it('só campo de texto com foco dentro do cartão', () => {
-    expect(typingIn(inside, { tagName: 'TEXTAREA' })).toBe(true)
-    expect(typingIn(inside, { tagName: 'INPUT' })).toBe(true)
-    expect(typingIn(inside, { tagName: 'BUTTON' })).toBe(false)
-    expect(typingIn({ contains: () => false }, { tagName: 'INPUT' })).toBe(false)
-    expect(typingIn(inside, null)).toBe(false)
+  it('o campo de texto com foco dentro do cartão, e nada mais', () => {
+    const note = { tagName: 'TEXTAREA' }
+    expect(typingIn(inside, note)).toBe(note)
+    expect(typingIn(inside, { tagName: 'INPUT' })).not.toBeNull()
+    expect(typingIn(inside, { tagName: 'BUTTON' })).toBeNull()
+    expect(typingIn({ contains: () => false }, note)).toBeNull()
+    expect(typingIn(null, note)).toBeNull()
+    expect(typingIn(inside, null)).toBeNull()
   })
 })
 

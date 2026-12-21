@@ -42,20 +42,27 @@ export function forgetDrafts(): void {
   unsaved.clear()
 }
 
+/** O campo já pode mostrar o que está salvo (nos outros casos o texto continua nele). */
+export const isSettled = (result: SubmitResult): boolean =>
+  result === 'saved' || result === 'unchanged'
+
 const same = (a: string, b: string): boolean => a.trim() === b.trim()
 
 export interface DraftSubmit {
   key: string
   /** draftSession() de quando o campo abriu. */
   session: number
-  draft: string
+  /** null = nada foi digitado. */
+  draft: string | null
   saved: string
   save: (text: string) => Promise<void>
   onError: (err: unknown) => void
 }
 
 /** Pede a gravação do texto; compara com o que está a caminho, não só com o já salvo. */
-export async function submitDraft(o: DraftSubmit): Promise<SubmitResult> {
+export async function submitDraft({ draft, ...rest }: DraftSubmit): Promise<SubmitResult> {
+  if (draft === null) return 'unchanged'
+  const o = { ...rest, draft }
   if (o.session !== session) return 'discarded'
   const field = fields.get(o.key) ?? { tail: Promise.resolve(), latest: null }
   if (field.latest) {
@@ -68,7 +75,7 @@ export async function submitDraft(o: DraftSubmit): Promise<SubmitResult> {
   return send(o, field)
 }
 
-async function send(o: DraftSubmit, field: Field): Promise<SubmitResult> {
+async function send(o: DraftSubmit & { draft: string }, field: Field): Promise<SubmitResult> {
   const draft: Draft = { text: o.draft }
   field.latest = draft
   const run = field.tail.then(() => (o.session === session ? o.save(o.draft) : undefined))

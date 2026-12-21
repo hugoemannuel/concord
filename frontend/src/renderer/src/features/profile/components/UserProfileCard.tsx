@@ -23,6 +23,7 @@ import ProfileCardBody from './ProfileCardBody'
 import ProfileCardFrame from './ProfileCardFrame'
 import CardFooter from './card/CardFooter'
 import CardInfo from './card/CardInfo'
+import CardScroll from './card/CardScroll'
 import LiveExtras from './card/LiveExtras'
 import { profileThemeLook, resolveProfileTheme } from '../lib/profileTheme'
 import { useProfileCardData } from '../hooks/useProfileCardData'
@@ -156,9 +157,7 @@ function ProfileCardContent({ target }: { target: ProfileCardTarget }): React.JS
         style={cardPlacementStyle(pos)}
         className="z-[60] text-ds-sm text-normal shadow-2xl"
       >
-        {/* Janela baixa (ou o teclado do celular aberto): o cartão rola. No meu, o
-            menu de status abre para fora e seria cortado. */}
-        <div className={view.isMe ? undefined : 'max-h-[calc(100dvh-1.25rem)] overflow-y-auto rounded-[inherit]'}>
+        <CardScroll fixed={view.isMe}>
           <ProfileCardBody
             profile={view.card}
             surface={look.surface}
@@ -201,9 +200,12 @@ function ProfileCardContent({ target }: { target: ProfileCardTarget }): React.JS
               isServerOwner={view.isServerOwner}
               memberRoles={view.memberRoles}
             />
-            {!view.isMe && !view.isBot && (
-              <PersonalNotes key={target.userId} userId={target.userId} friend={relationship === 'friend'} />
-            )}
+            <PersonalNotes
+              key={target.userId}
+              userId={target.userId}
+              friend={relationship === 'friend'}
+              hidden={!view.annotatable}
+            />
             <CardFooter
               view={view}
               userId={target.userId}
@@ -212,7 +214,7 @@ function ProfileCardContent({ target }: { target: ProfileCardTarget }): React.JS
               onEditNickname={editNickname}
             />
           </ProfileCardBody>
-        </div>
+        </CardScroll>
       </ProfileCardFrame>
     </ProfileScope>
   )

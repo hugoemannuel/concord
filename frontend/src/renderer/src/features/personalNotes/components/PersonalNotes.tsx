@@ -99,11 +99,15 @@ function NoteField({ userId }: { userId: string }): React.JSX.Element {
 /** Apelido (só de amigo) e nota sobre a pessoa. Use com `key={userId}`: trocar de pessoa salva a anterior. */
 export default function PersonalNotes({
   userId,
-  friend
+  friend,
+  hidden = false
 }: {
   userId: string
   friend: boolean
-}): React.JSX.Element {
+  /** No meu cartão e no de bot não há o que anotar. */
+  hidden?: boolean
+}): React.JSX.Element | null {
+  if (hidden) return null
   return (
     <section className="mt-3 flex flex-col gap-2 rounded-lg bg-input p-3">
       {friend && <NicknameField userId={userId} />}

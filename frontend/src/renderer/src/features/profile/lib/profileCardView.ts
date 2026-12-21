@@ -90,6 +90,8 @@ export interface ProfileCardView extends MemberContext {
   isBot: boolean
   /** Vínculo comigo: o do perfil carregado ou, antes dele, o de onde o cartão abriu. */
   link?: ProfileRelationship
+  /** Dá para ter apelido e nota sobre a pessoa: não sou eu nem um bot. */
+  annotatable: boolean
   /** Sem vínculo (aberto pelo ranking): sem o @ e sem atalhos de DM e amizade. */
   stranger: boolean
   card: CardProfile
@@ -224,6 +226,7 @@ export function profileCardView(input: CardViewInput): ProfileCardView {
     ...context,
     isMe,
     isBot,
+    annotatable: !isMe && !isBot,
     link,
     stranger,
     card,

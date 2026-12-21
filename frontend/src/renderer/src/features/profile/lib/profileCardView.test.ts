@@ -290,6 +290,12 @@ describe('apelido que dei ao amigo', () => {
     expect(view.card.display_name).toBe('Ana')
   })
 
+  it('dá para anotar sobre os outros, não sobre mim nem sobre bot', () => {
+    expect(profileCardView(input({ profile: profile() })).annotatable).toBe(true)
+    expect(profileCardView(input({ profile: profile({ is_bot: true }) })).annotatable).toBe(false)
+    expect(profileCardView(input({ target: { ...target, userId: 'me' } })).annotatable).toBe(false)
+  })
+
   it('nos menus, só vale fora de servidor', () => {
     const named = { profile: profile(), friendNickname: 'Prima' }
     expect(profileCardView(input({ ...named, pathname: '/dm/u1' })).actionName).toBe('Prima')
