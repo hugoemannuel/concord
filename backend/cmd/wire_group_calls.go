@@ -2,6 +2,7 @@ package main
 
 import (
 	"gin-quickstart/backend/internal/call"
+	"gin-quickstart/backend/internal/friendship"
 	"gin-quickstart/backend/internal/push"
 )
 
@@ -10,7 +11,7 @@ import (
 func (a *app) wireGroupCalls() {
 	a.groupCalls = call.NewGroups(a.callService, call.GroupDeps{
 		Directory:  a.conversationService,
-		BlockersOf: a.friendshipService.BlockersOf,
+		BlockersOf: friendship.FriendshipRepository(a.db).BlockersOf,
 		Status:     a.hub.EffectiveStatus,
 	})
 	// Quem sai do grupo cai da chamada; quem entra passa a vê-la.

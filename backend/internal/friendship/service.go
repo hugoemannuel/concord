@@ -43,7 +43,6 @@ type store interface {
 	Block(ctx context.Context, blockerID string, blockedID string) error
 	Unblock(ctx context.Context, blockerID string, blockedID string) (bool, error)
 	Blocks(ctx context.Context, a string, b string) (bool, bool, error)
-	BlockersOf(ctx context.Context, targetID string, userIDs []string) ([]string, error)
 	ListBlocked(ctx context.Context, userID string) ([]user.User, error)
 	MutualFriends(ctx context.Context, a string, b string) ([]user.User, error)
 }
