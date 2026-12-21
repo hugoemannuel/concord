@@ -16,8 +16,15 @@ type SearchScope struct {
 	ConversationID string
 }
 
-// channelCond: a mensagem está num dos canais, ou num tópico deles.
-func (s SearchScope) channelCond(args *sqlArgs) string {
+func (s SearchScope) empty() bool {
+	return s.ConversationID == "" && len(s.ChannelIDs)+len(s.TopicParentIDs) == 0
+}
+
+// cond: a mensagem está na conversa, num dos canais ou num tópico deles.
+func (s SearchScope) cond(args *sqlArgs) string {
+	if s.ConversationID != "" {
+		return "m.conversation_id = " + args.add(s.ConversationID) + "::uuid"
+	}
 	cond := "m.channel_id = ANY(" + args.add(s.ChannelIDs) + "::uuid[])"
 	if len(s.TopicParentIDs) == 0 {
 		return cond

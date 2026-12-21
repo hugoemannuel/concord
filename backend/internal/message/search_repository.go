@@ -2,7 +2,10 @@ package message
 
 import (
 	"context"
+	"errors"
 	"strconv"
+
+	"github.com/jackc/pgx/v5"
 )
 
 // SearchResult é uma mensagem achada, com o nome do canal (servidor) para o
@@ -32,13 +35,27 @@ const searchFrom = messageFrom + `
 // some da tabela (DELETE), então nunca aparece.
 func (r *Repository) Search(ctx context.Context, scope SearchScope, f SearchFilter, viewerID string) (*SearchPage, error) {
 	page := &SearchPage{Results: []SearchResult{}, Offset: f.Offset, Limit: f.Limit}
-	if scope.ConversationID == "" && len(scope.ChannelIDs)+len(scope.TopicParentIDs) == 0 {
+	if scope.empty() {
 		return page, nil
 	}
+	if err := r.countSearch(ctx, scope, f, page); err != nil {
+		return nil, err
+	}
+	if f.Limit <= 0 || f.Offset >= page.Total {
+		return page, nil
+	}
+	found, err := r.searchRows(ctx, scope, f)
+	if err != nil {
+		return nil, err
+	}
+	page.Results, err = r.completeResults(ctx, found, viewerID)
+	return page, err
+}
 
-	countArgs := &sqlArgs{}
-	where := buildSearchWhere(scope, f, countArgs)
-	// Conta até o teto: COUNT(*) de tudo numa busca vaga custaria caro.
+// countSearch conta até o teto: COUNT(*) de tudo numa busca vaga custaria caro.
+func (r *Repository) countSearch(ctx context.Context, scope SearchScope, f SearchFilter, page *SearchPage) error {
+	args := &sqlArgs{}
+	where := buildSearchWhere(scope, f, args)
 	if err := r.db.QueryRow(ctx, `
 		SELECT COUNT(*) FROM (
 			SELECT 1
@@ -47,19 +64,20 @@ func (r *Repository) Search(ctx context.Context, scope SearchScope, f SearchFilt
 			LEFT JOIN channels c ON c.id = m.channel_id
 			WHERE `+where+`
 			LIMIT `+strconv.Itoa(SearchMaxResults+1)+`
-		) t`, countArgs.values...).Scan(&page.Total); err != nil {
-		return nil, err
+		) t`, args.values...).Scan(&page.Total); err != nil {
+		return err
 	}
 	if page.Total > SearchMaxResults {
 		page.Total = SearchMaxResults
 		page.TotalCapped = true
 	}
-	if f.Limit <= 0 || f.Offset >= page.Total {
-		return page, nil
-	}
+	return nil
+}
 
+// searchRows lê a página, ainda sem reações, enquetes e anexos.
+func (r *Repository) searchRows(ctx context.Context, scope SearchScope, f SearchFilter) ([]SearchResult, error) {
 	args := &sqlArgs{}
-	where = buildSearchWhere(scope, f, args)
+	where := buildSearchWhere(scope, f, args)
 	order := buildSearchOrder(f, args)
 	limit := args.add(f.Limit)
 	offset := args.add(f.Offset)
@@ -72,36 +90,27 @@ func (r *Repository) Search(ctx context.Context, scope SearchScope, f SearchFilt
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (SearchResult, error) {
+		var found SearchResult
+		var err error
+		found.Message, err = scanMessageRow(row, &found.ChannelName, &found.TopicParentID)
+		return found, err
+	})
+}
 
-	var messages []Message
-	var places []SearchResult
-	for rows.Next() {
-		var place SearchResult
-		msg, err := scanMessageRow(rows, &place.ChannelName, &place.TopicParentID)
-		if err != nil {
-			return nil, err
-		}
-		messages = append(messages, msg)
-		places = append(places, place)
+// completeResults põe reações, enquetes e anexos nos resultados.
+func (r *Repository) completeResults(ctx context.Context, results []SearchResult, viewerID string) ([]SearchResult, error) {
+	messages := make([]Message, len(results))
+	for i := range results {
+		messages[i] = results[i].Message
 	}
-	if err := rows.Err(); err != nil {
-		return nil, err
+	err := errors.Join(
+		r.attachReactions(ctx, messages),
+		r.AttachPolls(ctx, messages, viewerID),
+		r.AttachAttachments(ctx, messages),
+	)
+	for i := range results {
+		results[i].Message = messages[i]
 	}
-	if err := r.attachReactions(ctx, messages); err != nil {
-		return nil, err
-	}
-	if err := r.AttachPolls(ctx, messages, viewerID); err != nil {
-		return nil, err
-	}
-	if err := r.AttachAttachments(ctx, messages); err != nil {
-		return nil, err
-	}
-	for i := range messages {
-		places[i].Message = messages[i]
-	}
-	if places != nil {
-		page.Results = places
-	}
-	return page, nil
+	return results, err
 }

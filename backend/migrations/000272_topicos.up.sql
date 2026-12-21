@@ -22,6 +22,7 @@ CREATE INDEX IF NOT EXISTS idx_topics_first_message ON topics (first_message_id)
 -- As duas ordens da lista, com o id desempatando o cursor.
 CREATE INDEX IF NOT EXISTS idx_topics_parent_activity ON topics (parent_id, last_activity_at DESC, channel_id DESC);
 CREATE INDEX IF NOT EXISTS idx_topics_parent_created ON topics (parent_id, created_at DESC, channel_id DESC);
+CREATE INDEX IF NOT EXISTS idx_topics_pinned ON topics (parent_id, pinned_at) WHERE pinned_at IS NOT NULL;
 
 -- Quem participa do tópico: só essas pessoas recebem não lida e notificação.
 CREATE TABLE IF NOT EXISTS topic_members (

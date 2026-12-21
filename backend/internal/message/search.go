@@ -431,12 +431,7 @@ func (a *sqlArgs) add(v any) string {
 // channels c) e os argumentos. O texto e o LIKE usam search_normalize, a
 // mesma função do índice de trigramas (migration 000055).
 func buildSearchWhere(scope SearchScope, f SearchFilter, args *sqlArgs) string {
-	conds := []string{notExpired}
-	if scope.ConversationID != "" {
-		conds = append(conds, "m.conversation_id = "+args.add(scope.ConversationID)+"::uuid")
-	} else {
-		conds = append(conds, scope.channelCond(args))
-	}
+	conds := []string{notExpired, scope.cond(args)}
 	for _, t := range f.Terms {
 		conds = append(conds, "search_normalize(m.content) LIKE '%' || search_normalize("+args.add(escapeLike(t))+"::text) || '%'")
 	}
@@ -464,14 +459,20 @@ func buildSearchWhere(scope SearchScope, f SearchFilter, args *sqlArgs) string {
 	case AuthorUser:
 		conds = append(conds, "NOT u.is_bot")
 	}
-	if f.Pinned != nil {
-		pinned := "EXISTS (SELECT 1 FROM channel_pinned_messages pm WHERE pm.message_id = m.id)"
-		if !*f.Pinned {
-			pinned = "NOT " + pinned
-		}
-		conds = append(conds, pinned)
-	}
+	conds = append(conds, pinnedCond(f.Pinned)...)
 	return strings.Join(conds, "\n\t\tAND ")
+}
+
+// pinnedCond: só as fixadas, só as não fixadas, ou nenhuma condição (nil).
+func pinnedCond(pinned *bool) []string {
+	const isPinned = "EXISTS (SELECT 1 FROM channel_pinned_messages pm WHERE pm.message_id = m.id)"
+	switch {
+	case pinned == nil:
+		return nil
+	case *pinned:
+		return []string{isPinned}
+	}
+	return []string{"NOT " + isPinned}
 }
 
 // hasConds: uma condição por tipo do has:. Imagem e vídeo ignoram anexo de
