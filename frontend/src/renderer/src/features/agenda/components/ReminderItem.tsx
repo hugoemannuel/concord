@@ -1,5 +1,6 @@
 import { CARD, MessageSummary, OriginLine } from '../../messageFavorites/components/FavoriteParts'
 import { originLabel } from '../../messageFavorites/lib/favoriteTarget'
+import { useFriendNicknames } from '../../personalNotes/hooks/useFriendNames'
 import Button from '../../../shared/ui/Button'
 import IconButton from '../../../shared/ui/IconButton'
 import { LockIcon, TrashIcon } from '../../../shared/ui/icons'
@@ -41,6 +42,7 @@ export default function ReminderItem({
   onRemove: () => void
 }): React.JSX.Element {
   const { message, state } = reminder
+  const nicknames = useFriendNicknames()
   const when = reminder.fired_at
     ? `Avisou ${whenLabel(new Date(reminder.fired_at), now)}`
     : `Vai avisar ${whenLabel(new Date(reminder.remind_at), now)}`
@@ -55,7 +57,7 @@ export default function ReminderItem({
           title="Ir para a mensagem"
           className="focus-ring w-full min-w-0 cursor-pointer rounded-md p-1 text-left transition hover:bg-surface"
         >
-          <OriginLine origin={originLabel(Boolean(message.channel_id), reminder.origin ?? {})} />
+          <OriginLine origin={originLabel(Boolean(message.channel_id), reminder.origin ?? {}, nicknames)} />
           <MessageSummary message={message} />
         </button>
       )}

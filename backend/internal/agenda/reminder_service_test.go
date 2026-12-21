@@ -12,7 +12,7 @@ import (
 func lembretes(store *memReminders, found ...message.Favorite) (*ReminderService, *fakePub, *fakePush) {
 	pub, push := &fakePub{}, &fakePush{}
 	return NewReminderService(ReminderDeps{
-		Store: store, Messages: fakeMessages{found: found}, Pub: pub, Push: push,
+		Store: store, Messages: fakeMessages{found: found}, Pub: pub, Push: push, Ages: adultRooms{},
 		Now: func() time.Time { return agora },
 	}), pub, push
 }
@@ -91,6 +91,27 @@ func TestPushFiredNaoMostraOQueAPessoaNaoLe(t *testing.T) {
 				t.Errorf("aviso = %+v", n)
 			}
 		})
+	}
+}
+
+// Canal 18+ (ADR 0111): o aviso aparece na tela bloqueada, então não leva o texto
+// nem o nome do tópico, que é escrito por quem o criou.
+func TestPushFiredDeCanal18SaiSemConteudo(t *testing.T) {
+	for _, noTopico := range []bool{false, true} {
+		fav, nome := canalFav(), "geral"
+		if noTopico {
+			fav.Origin.TopicParentID, nome = "pai", "Canal 18+"
+		}
+		svc, _, push := lembretes(&memReminders{rows: []Reminder{{ID: "a", MessageID: ptr(msg1), userID: "ana"}}}, fav)
+		svc.Ages = adultRooms{canal1: true}
+		svc.PushFired(context.Background())
+		if len(push.sent) != 1 {
+			t.Fatalf("push = %+v", push.sent)
+		}
+		n := push.sent[0]
+		if n.Body != "Lembrete de uma mensagem em um canal 18+" || n.Data["channel_id"] != canal1 || n.Data["name"] != nome {
+			t.Errorf("tópico %v: aviso = %+v", noTopico, n)
+		}
 	}
 }
 

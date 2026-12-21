@@ -22,12 +22,18 @@ type reminderStore interface {
 	SeeReminders(ctx context.Context, userID string, ids []string, now time.Time) (bool, error)
 }
 
+// roomAges diz se o canal é 18+ (push.ViewAccess): o aviso dele não leva o conteúdo.
+type roomAges interface {
+	AgeRestricted(ctx context.Context, channelID string) bool
+}
+
 // ReminderDeps junta o que os lembretes usam.
 type ReminderDeps struct {
 	Store    reminderStore
 	Messages messageReader
 	Pub      publisher
 	Push     Pusher
+	Ages     roomAges
 	Now      func() time.Time
 }
 
@@ -156,12 +162,25 @@ func (s *ReminderService) PushFired(ctx context.Context) {
 			// Sem conseguir ler a mensagem, o aviso sai sem o conteúdo dela.
 			log.Printf("[agenda] ler a mensagem do lembrete %s: %v", one[0].ID, err)
 		}
-		s.Push.Push(reminderNotice(one[0]))
+		s.Push.Push(s.notice(ctx, one[0]))
 	}
 }
 
 func (s *ReminderService) changed(userID string) {
 	s.Pub.SendToUser(userID, wsevent.Marshal(RemindersEvent, nil))
+}
+
+// notice é o aviso do lembrete. De canal 18+ (ADR 0111) vai sem o texto e, em
+// tópico, sem o nome dele: aparece na tela bloqueada, para quem estiver por perto.
+func (s *ReminderService) notice(ctx context.Context, r Reminder) Notice {
+	n := reminderNotice(r)
+	if channelID := n.Data["channel_id"]; channelID != "" && s.Ages.AgeRestricted(ctx, channelID) {
+		n.Body = "Lembrete de uma mensagem em um canal 18+"
+		if n.Data["parent_id"] != "" {
+			n.Data["name"] = "Canal 18+"
+		}
+	}
+	return n
 }
 
 // reminderNotice: o conteúdo só vai se a pessoa ainda lê a mensagem.

@@ -17,7 +17,7 @@ func (a *app) wireAgenda() {
 	pusher := agendaPusher{a.pushNotifier}
 	scheduled := agenda.NewScheduledService(agenda.ScheduledDeps{
 		Store:  store,
-		Sender: message.NewRoomSender(a.messageService, message.NewForwardRooms(a.roomAccess, a.permissionService), a.messageHandler.RunCommand),
+		Sender: message.NewRoomSender(a.messageService, message.NewForwardRooms(a.roomAccess, a.permissionService, a.permissionService), a.messageHandler.RunCommand),
 		Sent:   messages,
 		Rooms:  a.roomAccess,
 		Pub:    a.hub,
@@ -25,6 +25,7 @@ func (a *app) wireAgenda() {
 	})
 	reminders := agenda.NewReminderService(agenda.ReminderDeps{
 		Store: store, Messages: message.NewFavoriteService(messages, a.roomAccess), Pub: a.hub, Push: pusher,
+		Ages: push.ViewAccess{Perms: a.permissionService},
 	})
 	go agenda.NewSweeper(scheduled, reminders, store).Run(a.ctx, agenda.SweepEvery)
 	a.route(func(_ *gin.Engine, api *gin.RouterGroup) {

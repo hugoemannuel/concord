@@ -67,7 +67,7 @@ func novaCenaTopico(t *testing.T) cenaTopico {
 	acesso := message.NewServiceRoomAccess(nil, perms, nil, nil)
 	return cenaTopico{banco: b, perms: perms, topicos: topicos, servidor: servidor, forum: forum, caio: caio,
 		ScheduledService: NewScheduledService(ScheduledDeps{
-			Store: b.Repository, Sender: message.NewRoomSender(svc, message.NewForwardRooms(acesso, perms), nil),
+			Store: b.Repository, Sender: message.NewRoomSender(svc, message.NewForwardRooms(acesso, perms, perms), nil),
 			Sent: mensagens, Rooms: acesso, Pub: &fakePub{}, Push: &fakePush{},
 		})}
 }

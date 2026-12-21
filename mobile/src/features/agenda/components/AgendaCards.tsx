@@ -3,6 +3,7 @@ import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
 import { IconButton } from '../../../shared/ui/IconButton'
 import { TextLink } from '../../../shared/ui/TextLink'
 import { stripMarkdown } from '../../chat/lib/markdown/stripMarkdown'
+import { useFriendNicknameStore } from '../../personalNotes/store/friendNicknameStore'
 import type { MessageReminder, ScheduledMessage } from '../api/agenda'
 import { originTitle, reminderBody } from '../lib/agendaAlerts'
 import { failText } from '../lib/agendaText'
@@ -20,12 +21,13 @@ interface ReminderCardProps {
 export function ReminderCard({ reminder, now, onOpen, onMove, onRemove }: ReminderCardProps) {
   const { message, origin, fired_at: firedAt } = reminder
   const open = reminder.state === 'ok' && message
+  const nicknames = useFriendNicknameStore((s) => s.nicknames)
   return (
     <View style={styles.card}>
       <Pressable accessibilityRole="button" accessibilityLabel={open ? 'Ir para a mensagem' : reminderBody(reminder)} disabled={!open} onPress={onOpen}>
-        {open ? <Text style={styles.origin}>{originTitle(Boolean(message.channel_id), origin ?? {})}</Text> : null}
+        {open ? <Text style={styles.origin}>{originTitle(Boolean(message.channel_id), origin ?? {}, nicknames)}</Text> : null}
         <Text style={styles.text} numberOfLines={4}>
-          {reminderBody(reminder)}
+          {reminderBody(reminder, nicknames)}
         </Text>
       </Pressable>
       <Text style={[styles.status, firedAt ? styles.fired : null]}>
@@ -58,10 +60,11 @@ interface ScheduledCardProps {
 /** Uma mensagem agendada: para onde vai, o texto, quando sai (ou por que não saiu) e as ações. */
 export function ScheduledCard({ item, now, busy, onReschedule, onSendNow, onEdit, onCopy, onRemove }: ScheduledCardProps) {
   const failed = item.status === 'failed'
+  const nicknames = useFriendNicknameStore((s) => s.nicknames)
   const locked = busy || item.status === 'sending'
   return (
     <View style={styles.card}>
-      <Text style={styles.origin}>{item.origin ? originTitle(Boolean(item.channel_id), item.origin) : 'Conversa indisponível'}</Text>
+      <Text style={styles.origin}>{item.origin ? originTitle(Boolean(item.channel_id), item.origin, nicknames) : 'Conversa indisponível'}</Text>
       <Text style={styles.text} numberOfLines={4}>
         {stripMarkdown(item.content)}
       </Text>

@@ -253,6 +253,11 @@ type fakePush struct{ sent []Notice }
 
 func (f *fakePush) Push(n Notice) { f.sent = append(f.sent, n) }
 
+// adultRooms: os canais 18+.
+type adultRooms map[string]bool
+
+func (r adultRooms) AgeRestricted(_ context.Context, channelID string) bool { return r[channelID] }
+
 type fakeMessages struct {
 	found []message.Favorite
 	err   error

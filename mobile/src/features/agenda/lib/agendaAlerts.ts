@@ -1,6 +1,7 @@
 import type { ChosenStatus } from '../../friends/lib/presenceStatus'
 import { messagePreview } from '../../chat/lib/messagePreview'
 import type { InAppNotification } from '../../notifications/lib/inAppNotification'
+import { friendName, type Nicknames } from '../../personalNotes/lib/friendNames'
 import type { MessageOrigin, MessageReminder, ScheduledMessage } from '../api/agenda'
 import { failText } from './agendaText'
 
@@ -16,17 +17,18 @@ export const unseenReminders = (list: MessageReminder[]): MessageReminder[] => l
 export const unseenFailures = (list: ScheduledMessage[]): ScheduledMessage[] => list.filter((m) => m.status === 'failed' && !m.seen_at)
 export const pendingAlerts = (s: AgendaLists): number => unseenReminders(s.reminders).length + unseenFailures(s.scheduled).length
 
-/** Nome da sala: "#geral · Salinha", a pessoa ou o grupo. */
-export function originTitle(inChannel: boolean, origin: MessageOrigin): string {
+/** Nome da sala: "#geral · Salinha", a pessoa (pelo apelido que dei a ela) ou o grupo. */
+export function originTitle(inChannel: boolean, origin: MessageOrigin, nicknames?: Nicknames): string {
   if (inChannel) return `#${origin.channel_name ?? ''}${origin.server_name ? ` · ${origin.server_name}` : ''}`
   if (origin.conversation_type === 'group') return origin.conversation_name || 'Grupo'
-  return origin.dm_user?.display_name || origin.dm_user?.username || 'Mensagem direta'
+  return origin.dm_user ? friendName(origin.dm_user, nicknames, 'Mensagem direta') : 'Mensagem direta'
 }
 
-export function reminderBody(r: MessageReminder): string {
+/** Em DM e grupo o autor aparece pelo apelido de amigo; em canal, pelo nome de sempre. */
+export function reminderBody(r: MessageReminder, nicknames?: Nicknames): string {
   if (r.state === 'deleted') return 'A mensagem que você pediu para lembrar foi apagada.'
   if (r.state === 'no_access' || !r.message) return 'Você não tem mais acesso à mensagem que pediu para lembrar.'
-  const author = r.message.author?.display_name || r.message.author?.username || 'Alguém'
+  const author = r.message.author ? friendName(r.message.author, r.message.channel_id ? undefined : nicknames, 'Alguém') : 'Alguém'
   return `${author}: ${messagePreview(r.message)}`
 }
 

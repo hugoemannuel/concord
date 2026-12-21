@@ -1,5 +1,6 @@
 import { CARD, OriginLine } from '../../messageFavorites/components/FavoriteParts'
 import { originLabel } from '../../messageFavorites/lib/favoriteTarget'
+import { useFriendNicknames } from '../../personalNotes/hooks/useFriendNames'
 import { stripMarkdown } from '../../chat/lib/markdown/stripMarkdown'
 import Button from '../../../shared/ui/Button'
 import IconButton from '../../../shared/ui/IconButton'
@@ -41,13 +42,14 @@ export default function ScheduledItem({
   busy: boolean
   actions: ScheduledItemActions
 }): React.JSX.Element {
+  const nicknames = useFriendNicknames()
   const failed = item.status === 'failed'
   const locked = busy || item.status === 'sending'
   return (
     <div className={`${CARD} flex-col`}>
       <div className="w-full min-w-0 px-1 pt-1">
         {item.origin ? (
-          <OriginLine origin={originLabel(Boolean(item.channel_id), item.origin)} />
+          <OriginLine origin={originLabel(Boolean(item.channel_id), item.origin, nicknames)} />
         ) : (
           <span className="text-ds-xs font-semibold text-muted">Conversa indisponível</span>
         )}

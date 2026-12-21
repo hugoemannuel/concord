@@ -1,7 +1,7 @@
 import type { Message } from '../../chat/api/messages'
 import { routeForNotification } from '../../notifications/lib/notificationRoute'
 import type { MessageReminder, ScheduledMessage } from '../api/agenda'
-import { alertsToShow, originTitle, pendingAlerts, reminderData } from './agendaAlerts'
+import { alertsToShow, originTitle, pendingAlerts, reminderBody, reminderData } from './agendaAlerts'
 
 const reminder = (over: Partial<MessageReminder> = {}): MessageReminder => ({
   id: 'r1',
@@ -56,4 +56,14 @@ it('conta os avisos que faltam ver e nomeia a sala', () => {
   expect(originTitle(true, { channel_name: 'geral', server_name: 'Salinha' })).toBe('#geral · Salinha')
   expect(originTitle(false, { conversation_type: 'group' })).toBe('Grupo')
   expect(originTitle(false, {})).toBe('Mensagem direta')
+})
+
+it('usa o apelido de amigo na DM, e nunca em canal', () => {
+  const caio = { id: 'u1', username: 'caio', display_name: 'Caio' }
+  const apelidos = { u1: 'Primo' }
+  const dm = reminder({ message: { id: 'm2', conversation_id: 'd1', content: 'oi', author: caio } as unknown as Message })
+  const canal = reminder({ message: { id: 'm1', channel_id: 'c1', content: 'oi', author: caio } as unknown as Message })
+  expect(originTitle(false, { conversation_type: 'dm', dm_user: caio }, apelidos)).toBe('Primo')
+  expect(reminderBody(dm, apelidos)).toBe('Primo: oi')
+  expect(reminderBody(canal, apelidos)).toBe('Caio: oi')
 })
