@@ -49,6 +49,11 @@ describe('conversationTitle / conversationSubtitle', () => {
     expect(conversationTitle(g, 'me')).toBe('Ana, Beto')
   })
 
+  it('grupo de 25 sem nome: os três primeiros e quantos faltam', () => {
+    const g = group('g', '', Array.from({ length: 24 }, (_, i) => person(`p${i}`, `P${i}`)), T1)
+    expect(conversationTitle(g, 'me')).toBe('P0, P1, P2 e mais 21')
+  })
+
   it('subtítulo: "N membros" só no grupo', () => {
     expect(conversationSubtitle(group('g', 'DEVS', [person('a', 'A'), person('b', 'B')], T1))).toBe('3 membros')
     expect(conversationSubtitle(dm('d', person('u1', 'P'), T1))).toBeNull()

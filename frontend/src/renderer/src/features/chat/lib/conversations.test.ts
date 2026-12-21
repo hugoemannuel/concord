@@ -4,7 +4,8 @@ import {
   conversationTitle,
   otherMembers,
   removeMemberTitle,
-  sanitizeConversations
+  sanitizeConversations,
+  shortConversationTitle
 } from './conversations'
 
 const ana = { id: 'a', username: 'ana', display_name: 'Ana' }
@@ -28,6 +29,25 @@ describe('conversationTitle', () => {
     expect(
       conversationTitle({ id: '1', type: 'group', name: '', members: [ana, bia, caio] }, 'a')
     ).toBe('bia, Caio')
+  })
+})
+
+describe('shortConversationTitle', () => {
+  const people = Array.from({ length: 25 }, (_, i) => ({ id: `p${i}`, username: `p${i}`, display_name: `P${i}` }))
+  const group = (members: typeof people, name = ''): Parameters<typeof shortConversationTitle>[0] => ({
+    id: '1',
+    type: 'group',
+    name,
+    members
+  })
+
+  it('grupo de 25 sem nome: os três primeiros e quantos faltam', () => {
+    expect(shortConversationTitle(group(people), 'p0')).toBe('P1, P2, P3 e mais 21')
+  })
+
+  it('pouca gente ou com nome: o título de sempre', () => {
+    expect(shortConversationTitle(group(people.slice(0, 5)), 'p0')).toBe('P1, P2, P3, P4')
+    expect(shortConversationTitle(group(people, 'Galera'), 'p0')).toBe('Galera')
   })
 })
 

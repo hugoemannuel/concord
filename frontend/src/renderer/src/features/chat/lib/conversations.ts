@@ -31,6 +31,20 @@ export function conversationTitle(conv: ConversationLike, meId: string | undefin
   return others.length > 0 ? others.map(nameOf).join(', ') : 'Grupo sem nome'
 }
 
+/** Quantos nomes cabem no título curto de um grupo sem nome. */
+const SHORT_TITLE_NAMES = 4
+
+/**
+ * O título na tela do grupo: sem nome e com muita gente (até 25), os primeiros
+ * e quantos faltam, para o campo de mensagem não crescer com a lista de nomes.
+ */
+export function shortConversationTitle(conv: ConversationLike, meId: string | undefined): string {
+  const others = otherMembers(conv, meId)
+  if (conv.name?.trim() || others.length <= SHORT_TITLE_NAMES) return conversationTitle(conv, meId)
+  const shown = others.slice(0, SHORT_TITLE_NAMES - 1).map(nameOf).join(', ')
+  return `${shown} e mais ${others.length - SHORT_TITLE_NAMES + 1}`
+}
+
 /** Rota da conversa: DM 1:1 pelo id da pessoa; grupo pelo id da conversa. */
 export function conversationRoute(conv: ConversationLike, meId: string | undefined): string {
   if (conv.type === 'group') return `/dm/c/${conv.id}`
