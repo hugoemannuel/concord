@@ -7,10 +7,19 @@ export const TYPING_TTL_MS = 5000
 /** Enquanto digito, mando o aviso no máximo a cada 3 s. */
 export const TYPING_SEND_INTERVAL_MS = 3000
 
+/** O "digitando" personalizado (o servidor põe no evento; docs/adr/0118). */
+export interface TypingStyle {
+  /** Id do desenho; o que o app não conhece vira os pontinhos. */
+  animation: string
+  /** Vem depois do nome; vazia = "está digitando". */
+  phrase: string
+}
+
 export interface Typer {
   userId: string
   name: string
   expiresAt: number
+  style?: TypingStyle
 }
 
 export type TypingByRoom = Record<string, Typer[]>
@@ -21,9 +30,10 @@ export function addTyper(
   room: string,
   userId: string,
   name: string,
-  now: number
+  now: number,
+  style?: TypingStyle
 ): TypingByRoom {
-  const typer: Typer = { userId, name, expiresAt: now + TYPING_TTL_MS }
+  const typer: Typer = { userId, name, expiresAt: now + TYPING_TTL_MS, style }
   const current = state[room] ?? []
   const index = current.findIndex((t) => t.userId === userId)
   const next = index === -1 ? [...current, typer] : current.map((t, i) => (i === index ? typer : t))
@@ -76,16 +86,37 @@ export function typersIn(
   return (state[room] ?? []).filter((t) => t.userId !== meId && t.expiresAt > now)
 }
 
+/** O estilo que veio no evento; sem ele (ou num formato estranho), o digitando comum. */
+export function parseTypingStyle(raw: unknown): TypingStyle | undefined {
+  const { animation, phrase } = (raw ?? {}) as Record<string, unknown>
+  if (typeof animation !== 'string') return undefined
+  return { animation, phrase: typeof phrase === 'string' ? phrase : '' }
+}
+
+/** O estilo só aparece com uma pessoa digitando; com mais, vale o texto comum. */
+export function soloTypingStyle(typers: Typer[]): TypingStyle | undefined {
+  return typers.length === 1 ? typers[0].style : undefined
+}
+
 export interface TypingSegment {
   text: string
   bold?: boolean
+  /** Frase personalizada: a tela a isola, para não trocar de lugar com o nome. */
+  phrase?: boolean
+}
+
+/** "Fulano " + a frase dele. O nome vem sempre antes, posto por nós. */
+function soloSegments(name: string, phrase: string): TypingSegment[] {
+  if (!phrase) return [{ text: name, bold: true }, { text: ' está digitando…' }]
+  const text = /[.!?…]$/.test(phrase) ? phrase : `${phrase}…`
+  return [{ text: name, bold: true }, { text: ' ' }, { text, phrase: true }]
 }
 
 /** A frase em pedaços (nomes em negrito). Vazia quando ninguém digita. */
-export function typingSegments(names: string[]): TypingSegment[] {
+export function typingSegments(names: string[], phrase = ''): TypingSegment[] {
   if (names.length === 0) return []
   if (names.length >= 4) return [{ text: 'Várias pessoas estão digitando…' }]
-  if (names.length === 1) return [{ text: names[0], bold: true }, { text: ' está digitando…' }]
+  if (names.length === 1) return soloSegments(names[0], phrase)
   const segments: TypingSegment[] = []
   names.forEach((name, i) => {
     if (i > 0) segments.push({ text: i === names.length - 1 ? ' e ' : ', ' })

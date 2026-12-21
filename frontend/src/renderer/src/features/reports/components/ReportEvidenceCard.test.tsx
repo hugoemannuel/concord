@@ -41,6 +41,16 @@ describe('ReportEvidenceCard', () => {
     expect(html).toContain('blur-md')
   })
 
+  it('mostra a frase do "digitando" quando a pessoa tem uma', () => {
+    const { profile } = baseProfileReport.evidence_snapshot
+    const report = {
+      ...baseProfileReport,
+      evidence_snapshot: { profile: { ...profile!, typing_text: 'frase ruim' } }
+    }
+    const html = renderToStaticMarkup(<ReportEvidenceCard report={report} onResolve={vi.fn()} />)
+    expect(html).toContain('Quando digita: frase ruim')
+  })
+
   it('renderiza links apenas como texto copiável e nunca como âncora clicável', () => {
     const html = renderToStaticMarkup(
       <ReportEvidenceCard

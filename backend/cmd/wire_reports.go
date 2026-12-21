@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"log"
 
 	"gin-quickstart/backend/internal/memberprofile"
 	"gin-quickstart/backend/internal/message"
@@ -127,7 +128,25 @@ func (u reportUsers) FindActivePublic(ctx context.Context, userID string) (*repo
 	if err := notFoundOrErr(err); err != nil {
 		return nil, err
 	}
-	return activeUserData(usr)
+	data, err := activeUserData(usr)
+	if err != nil {
+		return nil, err
+	}
+	data.TypingText = evidencePhrase(ctx, u.app.typingService, userID)
+	return data, nil
+}
+
+// evidencePhrase: a frase do "digitando" para a evidência. Se a leitura falhar,
+// a denúncia segue sem ela: não pode deixar de ser enviada por isso.
+func evidencePhrase(ctx context.Context, phrases interface {
+	Phrase(ctx context.Context, userID string) (string, error)
+}, userID string) string {
+	phrase, err := phrases.Phrase(ctx, userID)
+	if err != nil {
+		log.Printf("[denúncia] frase do digitando de %s: %v", userID, err)
+		return ""
+	}
+	return phrase
 }
 
 func activeUserData(usr *user.User) (*report.UserData, error) {

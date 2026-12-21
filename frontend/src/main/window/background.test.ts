@@ -7,6 +7,7 @@ const h = vi.hoisted(() => ({
     handlers: {} as Record<string, (...a: unknown[]) => unknown>,
     trayHost: true,
     trays: 0,
+    trayImages: [] as unknown[],
     loginItem: null as { openAtLogin: boolean; args: string[] } | null
   }
 }))
@@ -33,7 +34,7 @@ vi.mock('electron', () => {
       on: (ch: string, fn: (...a: unknown[]) => unknown) => (h.state.handlers[ch] = fn)
     },
     Menu: { buildFromTemplate: () => ({}) },
-    nativeImage: { createFromPath: () => ({}) },
+    nativeImage: { createFromPath: () => ({}), createFromBitmap: () => ({}) },
     Notification: class {
       static isSupported = (): boolean => true
     },
@@ -45,9 +46,13 @@ vi.mock('electron', () => {
       on = vi.fn()
       setToolTip = vi.fn()
       setContextMenu = vi.fn()
+      setImage = (image: unknown): void => void h.state.trayImages.push(image)
     }
   }
 })
+vi.mock('./trayImage', () => ({
+  trayImage: (icons: { window: string }, unseen: number) => `${icons.window}:${unseen}`
+}))
 vi.mock('./trayHost', () => ({ probeTrayHost: async () => h.state.trayHost }))
 vi.mock('fs', () => ({
   existsSync: () => true,
@@ -63,9 +68,10 @@ const realPlatform = process.platform
 const mainContents = {}
 const mainWindow = { webContents: mainContents } as unknown as import('electron').BrowserWindow
 
+let icons = { window: 'icone.png', small: '', large: '' }
 async function setup(): Promise<void> {
   const { setupBackground } = await import('./background')
-  setupBackground(() => mainWindow, 'icone.png')
+  setupBackground(() => mainWindow, () => icons)
 }
 
 const invoke = (ch: string, ...args: unknown[]): unknown =>
@@ -80,6 +86,8 @@ beforeEach(() => {
   h.state.loginItem = null
   h.state.trayHost = true
   h.state.trays = 0
+  h.state.trayImages = []
+  icons = { window: 'icone.png', small: '', large: '' }
 })
 
 afterEach(() => {
@@ -105,6 +113,26 @@ describe('Iniciar com o Windows', () => {
   it('primeira execução já vem ligada e a tela de configurações vê isso', async () => {
     await setup()
     expect(await invoke('settings:autostart')).toBe(true)
+  })
+})
+
+describe('Ícone da bandeja', () => {
+  const notify = (): unknown => invoke('notify', { title: 'Ana', body: 'oi', route: '/dm/1', toast: false })
+
+  it('ganha o número de não lidas, e a troca do ícone do app mantém o número', async () => {
+    const win = { isDestroyed: () => false, isVisible: () => true, isFocused: () => false, flashFrame: vi.fn(), setOverlayIcon: vi.fn() }
+    Object.assign(mainWindow, win)
+    await setup()
+    notify()
+    notify()
+    expect(h.state.trayImages).toEqual(['icone.png:1', 'icone.png:2'])
+    expect(win.setOverlayIcon).toHaveBeenCalledTimes(2)
+
+    icons = { ...icons, window: 'neon.png' }
+    const { refreshAppIcon } = await import('./background')
+    refreshAppIcon()
+    expect(h.state.trayImages.at(-1)).toBe('neon.png:2')
+    expect(win.setOverlayIcon).toHaveBeenLastCalledWith(expect.anything(), '2 notificações não lidas')
   })
 })
 

@@ -9,6 +9,7 @@ jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({
 jest.mock('expo-image-picker', () => ({ launchImageLibraryAsync: jest.fn() }))
 jest.mock('../../../profile/api/users', () => ({ updateProfile: jest.fn(), getProfile: jest.fn() }))
 jest.mock('../../../profile/api/profileImages', () => ({ uploadProfileImage: jest.fn(), deleteProfileImage: jest.fn() }))
+jest.mock('../../../typingStyle/api/typingStyle', () => ({ fetchTypingStyle: jest.fn(() => new Promise(() => {})), saveTypingStyle: jest.fn() }))
 jest.mock('../../../levels/api/levels', () => ({ fetchLevels: jest.fn().mockResolvedValue({}), fetchMyLevel: jest.fn() }))
 jest.mock('../../../levels/api/badges', () => ({ fetchBadges: jest.fn().mockResolvedValue({ badges: [] }) }))
 

@@ -11,6 +11,7 @@ import { contentProtectionApi } from './contentProtectionApi'
 import { errorReportApi } from './errorReportApi'
 import { deviceStatsApi } from './deviceStatsApi'
 import { pushToTalkApi } from './pushToTalkApi'
+import { appIconApi } from './appIconApi'
 
 interface ScreenSourceInfo {
   id: string
@@ -339,6 +340,7 @@ const api = {
   contentProtection: contentProtectionApi,
   errorReport: errorReportApi,
   deviceStats: deviceStatsApi,
+  appIcon: appIconApi,
   /** Voz do /tts baixada no primeiro uso: só no Linux (os outros usam a Web Speech). */
   tts: process.platform === 'linux' ? ttsApi : undefined,
   /** Live pelo motor nativo (helper concord-live): só no Linux por enquanto. */

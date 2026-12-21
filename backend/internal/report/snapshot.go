@@ -41,6 +41,8 @@ type UserData struct {
 	Bio         string
 	StatusText  string
 	Links       []string
+	// TypingText: a frase do "digitando" personalizado ("" = a padrão).
+	TypingText string
 }
 
 // MemberSnapshotData é o recorte do perfil do usuário dentro de um servidor.
@@ -93,6 +95,7 @@ func buildProfileSnapshot(u *UserData, member *MemberSnapshotData) (json.RawMess
 		Bio:         u.Bio,
 		StatusText:  u.StatusText,
 		Links:       u.Links,
+		TypingText:  u.TypingText,
 	}
 	if member != nil {
 		p.ServerProfile = &ServerProfileSnapshot{

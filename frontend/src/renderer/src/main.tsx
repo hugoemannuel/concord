@@ -9,6 +9,7 @@ import { useCallStore } from './features/call/store/callStore'
 import { AppErrorBoundary } from './shared/ui/AppErrorScreen'
 import { useLevelStore } from './features/levels/store/levelStore'
 import { startThemeSync } from './features/settings/store/themeStore'
+import { startWebAppIcon } from './features/appIcon/lib/webFavicon'
 import { startCustomThemes } from './features/appearance/lib/customThemesStart'
 import { startProfileSounds } from './features/call/lib/profileSoundStart'
 import { startScreenSounds } from './features/call/lib/screenSoundsStart'
@@ -33,6 +34,7 @@ import { startReportsEvents } from './features/reports/lib/reportsEventsStart'
 import { startServerLevels } from './features/serverlevel/lib/serverLevelStart'
 import { startErrorReports } from './features/errorReports/lib/errorReportStart'
 import { startDeviceTelemetry } from './features/observability/lib/device/deviceTelemetryStart'
+import { IS_WEB } from './shared/lib/config'
 import { keepNativeFieldMenu } from './shared/lib/nativeFieldMenu'
 
 // Relatório de erros (docs/adr/0068): primeiro, para pegar os erros dos outros start*.
@@ -42,6 +44,9 @@ startErrorReports()
 // temas próprios primeiro, para o CSS deles existir quando o tema for aplicado).
 startCustomThemes()
 startThemeSync()
+
+// Ícone da aba escolhido em Aparência (no desktop quem troca é o main).
+if (IS_WEB) startWebAppIcon()
 
 // Sons escolhidos em Configurações → Notificações (trocam os do playSound).
 startAppSounds()

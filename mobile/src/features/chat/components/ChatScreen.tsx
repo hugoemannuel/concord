@@ -64,7 +64,7 @@ export function ChatScreen({ variant, id, title, serverId, peerId, onOpenProfile
 
   useActiveRoom(target, id, serverId)
   const { messages, status, hasMore, loadMore, send, retry, patchMessage, dropMessage } = useRoomMessages({ kind: target, id })
-  const { meId, permissions, actions, listRef, rowActions, textInfo, typingNames, composer } = useChatActions({ target: { kind: target, id }, serverId, messages, send, patchMessage, dropMessage })
+  const { meId, permissions, actions, listRef, rowActions, textInfo, typing, composer } = useChatActions({ target: { kind: target, id }, serverId, messages, send, patchMessage, dropMessage })
   // O layout do app tem paddingTop (área segura): o KeyboardAvoidingView mede a posição relativa ao pai
   // e não a conta, então sem este deslocamento o campo de envio ficava atrás do teclado.
   const { top } = useSafeAreaInsets()
@@ -113,7 +113,7 @@ export function ChatScreen({ variant, id, title, serverId, peerId, onOpenProfile
           />
         </MessageTextContext.Provider>
       </MessageRowContext.Provider>
-      <TypingIndicator names={typingNames} />
+      <TypingIndicator names={typing.names} style={typing.style} />
       <DisappearingBanner seconds={disappearing} />
       <RulesGate serverId={serverId}>
         {topic?.notice}

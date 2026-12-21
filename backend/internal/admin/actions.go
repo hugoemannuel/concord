@@ -30,6 +30,11 @@ type PasswordResetter interface {
 	ResetPassword(ctx context.Context, userID string) error
 }
 
+// TypingPhraseClearer: typingstyle.Service (ADR 0118).
+type TypingPhraseClearer interface {
+	ClearPhrase(ctx context.Context, userID string) (bool, error)
+}
+
 // FounderGranter: badge.FounderGrants.
 type FounderGranter interface {
 	GrantFounder(ctx context.Context, userID string) (bool, error)
@@ -52,6 +57,8 @@ type ActionOwners struct {
 	Suspensions Suspender
 	Founders    FounderGranter
 	Passwords   PasswordResetter
+	// TypingPhrases: a frase do "digitando" personalizado.
+	TypingPhrases TypingPhraseClearer
 }
 
 // Actions: as ações sobre uma conta, com as travas e a auditoria.
@@ -125,6 +132,11 @@ func (a *Actions) ResetPassword(ctx context.Context, actorID, targetID string) (
 		run: func(ctx context.Context, id string, _ Target) (bool, error) {
 			return true, a.owners.Passwords.ResetPassword(ctx, id)
 		}})
+}
+
+// ClearTypingPhrase: a frase do "digitando" volta à padrão (a animação fica).
+func (a *Actions) ClearTypingPhrase(ctx context.Context, actorID, targetID string) (ActionResult, error) {
+	return a.do(ctx, actorID, targetID, action{name: ActionClearTyping, run: ignoreTarget(a.owners.TypingPhrases.ClearPhrase)})
 }
 
 func ignoreTarget(fn func(ctx context.Context, id string) (bool, error)) func(context.Context, string, Target) (bool, error) {

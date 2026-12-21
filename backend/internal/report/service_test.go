@@ -239,6 +239,7 @@ func testHarness() (*Service, *fakeStore, *fakeMessages, *fakeChannels, *fakeCon
 			DisplayName: "Bad",
 			AvatarURL:   &avatar,
 			Bio:         "bio ruim",
+			TypingText:  "frase ruim",
 			Links:       []string{"https://phish.example"},
 		},
 	}}
@@ -364,6 +365,9 @@ func TestServiceCreateProfile(t *testing.T) {
 		}
 		if snap.Profile == nil || snap.Profile.ServerProfile == nil || *snap.Profile.ServerProfile.Nickname != "Apelido" {
 			t.Fatalf("esperava server_profile no snapshot: %+v", snap.Profile)
+		}
+		if snap.Profile.TypingText != "frase ruim" {
+			t.Fatalf("a evidência leva a frase do digitando: %+v", snap.Profile)
 		}
 		if len(pub.serverCalls) != 1 {
 			t.Fatalf("esperava notificação do servidor")

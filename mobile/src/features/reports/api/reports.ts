@@ -55,6 +55,8 @@ export interface ProfileSnapshot {
   pronouns?: string
   bio?: string
   status_text?: string
+  /** A frase do "digitando" personalizado. */
+  typing_text?: string
   links?: string[]
   server_profile?: ServerProfileSnapshot
 }

@@ -25,6 +25,7 @@ const sensitiveProfileReport: ReportItem = {
       display_name: 'Infrator',
       avatar_url: '/api/profile-media/av1',
       bio: 'Veja https://phishing.example.com/bio',
+      typing_text: 'frase ruim',
       links: ['https://phishing.example.com/perfil']
     }
   }
@@ -64,6 +65,7 @@ describe('ReportEvidenceCard', () => {
     await render(<ReportEvidenceCard report={sensitiveProfileReport} onResolve={onResolve} />)
 
     expect(screen.getByText('Avatar ou banner explícito / gore')).toBeOnTheScreen()
+    expect(screen.getByText('Quando digita: frase ruim')).toBeOnTheScreen()
     expect(screen.getByText('Conteúdo sensível ocultado')).toBeOnTheScreen()
     expect(screen.getByLabelText('Avatar denunciado')).toHaveProp('blurRadius', 18)
 

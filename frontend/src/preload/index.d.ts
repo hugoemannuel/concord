@@ -238,6 +238,8 @@ declare global {
       contentProtection?: { set(on: boolean): Promise<void> }
       /** Erros do main do Electron para o relatório de erros (docs/adr/0068). */
       errorReport?: ErrorReportApi
+      /** Ícone do app neste computador (docs/adr/0118). */
+      appIcon?: typeof import('./appIconApi').appIconApi
     }
   }
 }

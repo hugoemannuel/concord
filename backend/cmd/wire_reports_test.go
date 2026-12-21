@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"testing"
 	"time"
@@ -65,5 +66,22 @@ func TestWireReportsMappers(t *testing.T) {
 	ms := toMemberSnapshot("s1", &nick, memberprofile.Overrides{Bio: &bio, Links: &ovLinks})
 	if *ms.Nickname != "Apelido" || *ms.Bio != "Bio srv" || len(ms.Links) != 1 {
 		t.Fatalf("toMemberSnapshot inesperado: %+v", ms)
+	}
+}
+
+type fakePhrases struct {
+	text string
+	err  error
+}
+
+func (f fakePhrases) Phrase(context.Context, string) (string, error) { return f.text, f.err }
+
+func TestEvidenceLevaAFraseEAFalhaNaoImpedeADenuncia(t *testing.T) {
+	ctx := context.Background()
+	if got := evidencePhrase(ctx, fakePhrases{text: "frase ruim"}, "u1"); got != "frase ruim" {
+		t.Fatalf("frase = %q", got)
+	}
+	if got := evidencePhrase(ctx, fakePhrases{text: "x", err: errors.New("banco caiu")}, "u1"); got != "" {
+		t.Fatalf("na falha segue sem a frase: %q", got)
 	}
 }

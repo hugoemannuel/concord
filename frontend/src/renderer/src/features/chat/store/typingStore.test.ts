@@ -37,6 +37,19 @@ describe('typingStore', () => {
     expect(names()).toEqual(['bia_user'])
   })
 
+  it('guarda o estilo que o servidor mandou e troca no aviso seguinte', () => {
+    const send = (style?: unknown): void =>
+      useTypingStore.getState().handleWsEvent({
+        type: 'typing',
+        payload: { room: ROOM, user_id: 'ana', display_name: 'Ana', style }
+      })
+    const style = (): unknown => useTypingStore.getState().byRoom[ROOM][0].style
+    send({ animation: 'onda', phrase: 'oi' })
+    expect(style()).toEqual({ animation: 'onda', phrase: 'oi' })
+    send()
+    expect(style()).toBeUndefined()
+  })
+
   it('stop e mensagem da pessoa tiram na hora', () => {
     typing('ana', 'Ana')
     typing('bia', 'Bia')

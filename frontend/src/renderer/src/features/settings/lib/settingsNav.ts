@@ -95,7 +95,10 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
       'online',
       'ausente',
       'não perturbe',
-      'tag do servidor'
+      'tag do servidor',
+      'digitando',
+      'frase',
+      'animação'
     ]
   },
   {
@@ -134,7 +137,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     id: 'appearance',
     label: 'Aparência',
     group: 'app',
-    keywords: ['tema', 'cores', 'escuro', 'claro', 'modo escuro', 'amoled', 'contraste', 'sistema']
+    keywords: ['tema', 'cores', 'escuro', 'claro', 'modo escuro', 'amoled', 'contraste', 'sistema', 'ícone', 'ícone do app', 'favicon']
   },
   {
     id: 'voice',

@@ -1,52 +1,18 @@
-import { useEffect, useRef } from 'react'
-import { Animated, StyleSheet, Text, View } from 'react-native'
-import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
-import { typingSegments } from '../lib/typing'
-
-/** Os três pontinhos pulando, como o .typing-dots do desktop. */
-function Dots() {
-  const values = useRef([0, 1, 2].map(() => new Animated.Value(0.3))).current
-  useEffect(() => {
-    const loops = values.map((v, i) =>
-      Animated.loop(
-        Animated.sequence([
-          Animated.delay(i * 150),
-          Animated.timing(v, { toValue: 1, duration: 300, useNativeDriver: true }),
-          Animated.timing(v, { toValue: 0.3, duration: 300, useNativeDriver: true }),
-          Animated.delay((2 - i) * 150)
-        ])
-      )
-    )
-    loops.forEach((l) => l.start())
-    return () => loops.forEach((l) => l.stop())
-  }, [values])
-  return (
-    <View style={styles.dots}>
-      {values.map((v, i) => (
-        <Animated.View key={i} style={[styles.dot, { opacity: v }]} />
-      ))}
-    </View>
-  )
-}
+import { StyleSheet, View } from 'react-native'
+import { spacing } from '../../../shared/theme/tokens'
+import { TypingLine } from '../../typingStyle/components/TypingLine'
+import type { TypingStyle } from '../lib/typing'
 
 /**
  * "Fulano está digitando…" logo acima do campo. Fica por cima do fim da lista (não empurra o chat), e o leitor de
- * tela anuncia quando muda.
+ * tela anuncia quando muda. `style`: a animação e a frase de quem digita sozinho.
  */
-export function TypingIndicator({ names }: { names: string[] }) {
-  const segments = typingSegments(names)
+export function TypingIndicator({ names, style }: { names: string[]; style?: TypingStyle }) {
   return (
     <View pointerEvents="none" style={styles.anchor}>
-      {segments.length > 0 ? (
+      {names.length > 0 ? (
         <View accessibilityLiveRegion="polite" style={styles.bar}>
-          <Dots />
-          <Text style={styles.text} numberOfLines={1}>
-            {segments.map((s, i) => (
-              <Text key={i} style={s.bold ? styles.bold : undefined}>
-                {s.text}
-              </Text>
-            ))}
-          </Text>
+          <TypingLine names={names} style={style} />
         </View>
       ) : null}
     </View>
@@ -66,9 +32,5 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: spacing.md,
     backgroundColor: 'rgba(26,26,30,0.92)'
-  },
-  dots: { flexDirection: 'row', gap: 3 },
-  dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: colors.textNormal },
-  text: { flex: 1, color: colors.textMuted, fontSize: fontSize.sm },
-  bold: { color: colors.textNormal, fontWeight: '600' }
+  }
 })

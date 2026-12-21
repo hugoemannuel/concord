@@ -41,9 +41,10 @@ const RED = [0x45, 0x42, 0xf2] // #f23f42 em BGR (vermelho do Discord)
 
 /**
  * Selo redondo vermelho com o número em branco, em BGRA (formato de
- * `nativeImage.createFromBitmap`). `size` deve ser múltiplo de 16.
+ * `nativeImage.createFromBitmap`). `scale`: pixels por ponto da fonte (o
+ * padrão pede `size` múltiplo de 16).
  */
-export function badgeBitmap(label: string, size = 32): Buffer {
+export function badgeBitmap(label: string, size = 32, scale = size / 16): Buffer {
   const pixels = Buffer.alloc(size * size * 4)
   const radius = size / 2
   const set = (x: number, y: number, b: number, g: number, r: number, a: number): void => {
@@ -65,7 +66,6 @@ export function badgeBitmap(label: string, size = 32): Buffer {
 
   const chars = [...label].filter((c) => GLYPHS[c])
   if (chars.length === 0) return pixels
-  const scale = size / 16
   const width = (chars.length * 4 - 1) * scale
   const left = Math.floor((size - width) / 2)
   const top = Math.floor((size - 5 * scale) / 2)
