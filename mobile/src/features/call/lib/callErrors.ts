@@ -5,7 +5,8 @@ const GENERIC = 'Não foi possível entrar na chamada. Tente de novo.'
 const BY_STATUS: Record<number, string> = {
   423: 'Sala trancada. Peça para alguém abrir.',
   403: 'Você não tem permissão para entrar nesse canal de voz.',
-  409: 'Essa pessoa já está em outra chamada.'
+  409: 'Essa pessoa já está em outra chamada.',
+  429: 'Você já ligou várias vezes seguidas. Espere alguns minutos para ligar de novo.'
 }
 
 /** O motivo que o servidor manda no `code` vale mais que o status. */
@@ -18,6 +19,16 @@ const BY_CODE: Record<string, string> = {
 /** O texto de uma recusa com motivo conhecido (cheio, 18+), ou null: outro erro não impede de tentar. */
 export function refusalMessage(err: unknown): string | null {
   return err instanceof ApiError ? (BY_CODE[err.code ?? ''] ?? null) : null
+}
+
+const GROUP_BY_STATUS: Record<number, string> = {
+  403: 'Você não faz mais parte desse grupo.',
+  404: 'Essa chamada já acabou.'
+}
+
+/** O mesmo para a chamada de um grupo. */
+export function groupCallErrorMessage(err: unknown): string {
+  return (err instanceof ApiError && GROUP_BY_STATUS[err.status]) || callErrorMessage(err)
 }
 
 /** Texto para o aviso quando `POST /calls` (ou o token) falha. */

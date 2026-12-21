@@ -28,16 +28,19 @@ export function useElapsed(startedAt: number | null): number {
   return elapsed
 }
 
-/** Rota da tela da chamada atual (canal de voz ou DM), ou null sem dados para chegar lá. */
+/** Rota da tela da chamada atual (canal de voz, DM ou grupo), ou null sem dados para chegar lá. */
 export function callRoute(call: {
   type: CallKind | null
   serverId: string | null
   channelId: string | null
   peerId: string | null
+  /** A conversa da chamada (só o grupo usa). */
+  conversationId?: string | null
 }): string | null {
   if (call.type === 'channel' && call.serverId && call.channelId) {
     return `/servers/${call.serverId}/channels/${call.channelId}`
   }
+  if (call.type === 'group' && call.conversationId) return `/dm/c/${call.conversationId}`
   if (call.type === 'dm' && call.peerId) return `/dm/${call.peerId}`
   return null
 }

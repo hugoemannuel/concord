@@ -1,4 +1,5 @@
 import type { CallStateResponse } from '../api/calls'
+import type { CallKind } from './callTypes'
 
 // Prévia da transmissão no cartão de perfil e no selo LIVE. A tela é publicada sem simulcast
 // (uma camada só, na qualidade escolhida), então assinar o vídeo para uma
@@ -55,7 +56,7 @@ export function stripDataUrl(dataUrl: string): string | null {
 export interface MyCall {
   status: 'idle' | 'ringing' | 'outgoing' | 'active'
   callId: string | null
-  type: 'dm' | 'channel' | null
+  type: CallKind | null
   channelId: string | null
   screenSharers: string[]
   availableScreens: string[]

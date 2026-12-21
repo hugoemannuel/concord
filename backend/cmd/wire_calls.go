@@ -40,6 +40,7 @@ func (a *app) wireCalls() {
 	a.callService.SetMemberChecker(a.serverService)
 	a.callService.SetPlaceSources(a.channelService, a.serverService)
 	a.callService.SetInvitePoster(callInviteDM{conversations: a.conversationService, messages: a.messageService})
+	a.wireGroupCalls()
 	// AFK: XP de voz e badges de call param depois de 10 min sem falar.
 	a.callAFK = call.NewAFK(a.callService, time.Now)
 	// Quem não está na sala de mídia não fica na lista da call (app reaberto
@@ -49,6 +50,7 @@ func (a *app) wireCalls() {
 	a.callPresence.KeepWhoIsInMedia()
 	go a.callPresence.Run(a.ctx, call.MediaSweepEvery)
 	callHandler := call.CallHandler(a.callService, a.liveKitTokens)
+	callHandler.SetGroups(a.groupCalls)
 	callHandler.SetAudit(a.audit, a.channelService)
 	// Live pelo helper nativo: o participante "tela" de quem sai da chamada sai junto.
 	a.callService.OnParticipantLeft(call.ScreenPublisherCleanup(a.liveKitAdmin))

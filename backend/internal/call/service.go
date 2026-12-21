@@ -102,12 +102,9 @@ type Service struct {
 	channelService      *channel.Service
 	userService         *user.Service
 	isOnline            func(userID string) bool
-	// Toque para quem está offline e tem push, limite de toque e observadores do convite (ring.go).
-	offlineRinger func(userID string) bool
-	ringTimeout   time.Duration
-	onDMInvite    []func(DMInvite)
-	perms         PermissionSource
-	invite        inviteDeps
+	ring                ringState // o toque (ring.go)
+	perms               PermissionSource
+	invite              inviteDeps
 	// Visitantes (convite de visitante, ver guest.go).
 	guests GuestAccess
 	// Castigos: quem não fala, não entra ou não ouve (ver castigo.go).
@@ -178,6 +175,7 @@ func CallService(
 		busy:                make(map[string]string),
 		screenSharers:       make(map[string]map[string]struct{}),
 		activities:          make(map[string]*callActivity),
+		ring:                newRingState(),
 		activityCooldown:    activityCooldown,
 		disconnectGrace:     defaultDisconnectGrace,
 	}
@@ -205,34 +203,6 @@ func CallService(
 		return info.DisplayName
 	}
 	return s
-}
-
-func (s *Service) Leave(ctx context.Context, callID string, userID string) error {
-	remaining, removed, err := s.detachParticipant(callID, userID)
-	if err != nil {
-		return err
-	}
-	if !removed {
-		return nil
-	}
-
-	if err := s.repository.MarkParticipantLeft(ctx, callID, userID); err != nil {
-		log.Printf("[call] persist leave %s failed: %v", userID, err)
-	}
-
-	userInfo, err := s.userInfo(ctx, userID)
-	if err == nil {
-		s.publisher.BroadcastToCall(callID, marshalEvent("call:left", StateEvent{
-			CallID: callID,
-			User:   userInfo,
-		}))
-	}
-
-	if remaining == 0 {
-		return s.End(ctx, callID)
-	}
-
-	return nil
 }
 
 // publishLive avisa a sala do servidor que alguém entrou/saiu do ar. Chamadas

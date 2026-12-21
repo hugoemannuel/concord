@@ -19,6 +19,7 @@ type Handler struct {
 	tokens    *livekit.TokenIssuer
 	audit     AuditRecorder
 	channels  ChannelFinder
+	groups    *Groups
 }
 
 func CallHandler(service *Service, tokens *livekit.TokenIssuer) *Handler {
@@ -39,7 +40,7 @@ type startInput struct {
 // missing devolve o erro de um pedido incompleto, ou "" se dá para começar.
 func (in startInput) missing() string {
 	switch in.Type {
-	case TypeDM:
+	case TypeDM, TypeGroup:
 		if in.ConversationID == "" {
 			return "conversation_id is required"
 		}
@@ -72,8 +73,11 @@ func (h *Handler) Create(c *gin.Context) {
 }
 
 func (h *Handler) start(ctx context.Context, userID string, in startInput) (*Call, error) {
-	if in.Type == TypeDM {
+	switch in.Type {
+	case TypeDM:
 		return h.service.StartDM(ctx, userID, in.ConversationID)
+	case TypeGroup:
+		return h.groups.Start(ctx, userID, in.ConversationID)
 	}
 	return h.service.StartChannel(ctx, userID, in.ChannelID)
 }
@@ -247,7 +251,7 @@ func (h *Handler) Delete(c *gin.Context) {
 	if !ok {
 		return
 	}
-	if err := h.service.EndByUser(c.Request.Context(), c.Param("id"), userID); err != nil {
+	if err := h.end(c.Request.Context(), c.Param("id"), userID); err != nil {
 		c.JSON(endStatus(err), gin.H{"error": err.Error()})
 		return
 	}
@@ -299,6 +303,8 @@ func mapStartError(err error) int {
 		return http.StatusNotFound
 	case errors.Is(err, ErrLocked):
 		return http.StatusLocked
+	case errors.Is(err, ErrRingLimit):
+		return http.StatusTooManyRequests
 	case errors.Is(err, ErrBusy),
 		errors.Is(err, ErrCalleeOffline),
 		errors.Is(err, ErrNotParticipant),

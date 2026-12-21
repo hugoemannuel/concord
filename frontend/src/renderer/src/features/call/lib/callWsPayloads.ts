@@ -7,6 +7,9 @@ export interface InvitePayload {
   type: string
   initiator: CallUserInfo
   conversation_id?: string | null
+  /** Só do grupo ('' = sem nome). */
+  conversation_name?: string
+  conversation_icon_url?: string | null
 }
 
 export interface RingPayload {

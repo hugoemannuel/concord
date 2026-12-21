@@ -1,3 +1,4 @@
+import ConversationCallBadge from '../../call/components/ConversationCallBadge'
 import { useNavigate } from 'react-router-dom'
 import { CompactActivityLine } from '../../activity/components/ActivityLine'
 import type { ConversationOtherUser, ConversationSummary } from '../../chat/api/conversations'
@@ -249,6 +250,7 @@ function ConversationRow({
         unread={unread}
         typing={typing}
       />
+      {isGroup && <ConversationCallBadge conversationId={conv.id} />}
       <ConversationTail unread={unread} isGroup={isGroup} onClose={() => onClose(conv)} />
     </div>
   )

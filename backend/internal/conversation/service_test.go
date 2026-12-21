@@ -3,7 +3,9 @@ package conversation
 import (
 	"context"
 	"errors"
+	"slices"
 	"sort"
+	"strings"
 	"testing"
 )
 
@@ -63,6 +65,15 @@ func (f *fakeStore) IsMember(_ context.Context, id, u string) (bool, error) {
 }
 func (f *fakeStore) ConversationParticipantIDs(_ context.Context, id string) ([]string, error) {
 	return append([]string{}, f.members[id]...), nil
+}
+func (f *fakeStore) MemberOf(_ context.Context, u string, ids []string) ([]string, error) {
+	out := []string{}
+	for _, id := range ids {
+		if _, ok := f.state[[2]string{id, u}]; ok {
+			out = append(out, id)
+		}
+	}
+	return out, nil
 }
 func (f *fakeStore) Members(_ context.Context, id string) ([]OtherUser, error) {
 	out := []OtherUser{}
@@ -313,5 +324,37 @@ func TestGroupCannotBeHidden(t *testing.T) {
 	conv, _ := s.CreateGroup(ctx, "a", []string{"b", "c"})
 	if err := s.Hide(ctx, "a", conv.ID); !errors.Is(err, ErrIsGroup) {
 		t.Errorf("fechou grupo: %v", err)
+	}
+}
+
+// Quem observa o grupo (a chamada em andamento) sabe de quem saiu, quando a
+// pessoa já não é do grupo, e de quando entra gente.
+func TestOnMembersChanged(t *testing.T) {
+	ctx := context.Background()
+	s, _, fr, _ := setup()
+	for _, u := range []string{"b", "c", "d"} {
+		fr.friends[pair("a", u)] = true
+	}
+	conv, _ := s.CreateGroup(ctx, "a", []string{"b", "c"})
+	var got []string
+	s.OnMembersChanged(func(ctx context.Context, conversationID string, removed []string) {
+		got = append(got, conversationID+":"+strings.Join(removed, ","))
+		for _, id := range removed {
+			if in, _ := s.IsParticipant(ctx, conversationID, id); in {
+				t.Errorf("%s ainda é do grupo no aviso", id)
+			}
+		}
+	})
+	if err := s.AddMembers(ctx, "a", conv.ID, []string{"d"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.RemoveMember(ctx, "a", conv.ID, "b"); err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{conv.ID + ":", conv.ID + ":b"}; !slices.Equal(got, want) {
+		t.Fatalf("avisos = %v, queria %v", got, want)
+	}
+	if ids, err := s.MemberOf(ctx, "b", []string{conv.ID}); err != nil || len(ids) != 0 {
+		t.Fatalf("MemberOf = %v %v", ids, err)
 	}
 }

@@ -3,36 +3,40 @@
 import type { CallKind, CallStatus } from '../store/callStore'
 import { callRoute } from './callUtils'
 
-/** "canal / servidor" na chamada de canal; o nome da pessoa na DM. */
+/** "canal / servidor" na chamada de canal; o nome da pessoa na DM ou o do grupo. */
 export function voicePanelLabel(call: {
   type: CallKind | null
   channelName: string | null | undefined
   serverName: string | null | undefined
   peerName: string | null | undefined
+  groupName?: string | null
 }): string {
   if (call.type === 'channel') {
     const channel = call.channelName?.trim() || 'Canal de voz'
     const server = call.serverName?.trim()
     return server ? `${channel} / ${server}` : channel
   }
-  return call.peerName?.trim() || 'Chamada'
+  const name = call.type === 'group' ? call.groupName : call.peerName
+  return name?.trim() || 'Chamada'
 }
 
 /**
  * Para onde o clique no nome leva, de qualquer tela: o canal de voz no
- * servidor da chamada (não o que está aberto) ou a DM com a pessoa.
+ * servidor da chamada (não o que está aberto), a DM com a pessoa ou o grupo.
  */
 export function voicePanelRoute(call: {
   type: CallKind | null
   serverId: string | null
   channelId: string | null
   participants: { id: string }[]
+  conversationId?: string | null
 }): string | null {
   return callRoute({
     type: call.type,
     serverId: call.serverId,
     channelId: call.channelId,
-    peerId: call.participants[0]?.id ?? null
+    peerId: call.participants[0]?.id ?? null,
+    conversationId: call.conversationId
   })
 }
 

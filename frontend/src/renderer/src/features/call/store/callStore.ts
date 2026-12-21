@@ -30,6 +30,8 @@ import {
 import type { MicHandle } from '../lib/noiseSuppression'
 import { openMicOrDefault } from '../lib/openMic'
 import { acceptIncomingDm } from '../lib/acceptIncomingDm'
+import { isRoomCall } from '../lib/callKind'
+import { withoutPerson, withScreen, withVoice } from '../lib/callRoster'
 import { CallMedia, type CallMediaHandlers, type RemoteMedia } from '../lib/livekit'
 import type {
   EndedPayload,
@@ -79,7 +81,9 @@ import { notifyScreenShareEnded, releaseMediaStream, stopStreamTracks } from '..
 import { loadAudioPrefs, resolveDeviceId, saveAudioPrefs } from '../lib/audioDevices'
 import { useChatStore } from '../../chat/store/chatStore'
 import { useAuthStore } from '../../auth/store/authStore'
-import { announceDeclined, callName, notifyDirectCall, upsertParticipant } from './callPeople'
+import { announceDeclined, callName, upsertParticipant } from './callPeople'
+import { createGroupSession, type GroupSession } from './groupCallSession'
+import { ringInvite } from './incomingInvite'
 import { showToast } from '../../../shared/store/toastStore'
 import { useConnectionStore } from '../../../shared/store/connectionStore'
 import {
@@ -417,6 +421,11 @@ function stopLocalStream(): void {
 export function getCallMicrophone(): MicHandle | null {
   return localMic
 }
+
+let groupSession: GroupSession | null = null
+
+/** A parte de grupo da chamada, para as ações de fora (groupCallActions). */
+export const getGroupSession = (): GroupSession | null => groupSession
 
 export const useCallStore = create<CallState>()((set, get) => {
   const speaking = createCallSpeaking({
@@ -809,7 +818,9 @@ export const useCallStore = create<CallState>()((set, get) => {
       // Idempotente: se ainda estou na chamada, nada muda no backend.
       const call = await startCallApi({ type: 'channel', channel_id: channelId })
       if (get().callId !== callId) return
-      if (call.id !== callId) {
+      // Tirado pela queda, a assinatura feita ao reconectar foi recusada: assina de novo.
+      if (call.id === callId) useChatStore.getState().subscribeRoom(`call:${callId}`)
+      else {
         // A chamada antiga acabou enquanto eu estava fora: segue na nova.
         useChatStore.getState().unsubscribeRoom(`call:${callId}`)
         useBoostStore.getState().clearCall(callId)
@@ -895,6 +906,44 @@ export const useCallStore = create<CallState>()((set, get) => {
       saveAudioPrefs({ inputId: '', outputId: get().outputDeviceId })
     })
 
+  /**
+   * Vai para uma chamada nova, saindo da atual se houver. O microfone abre antes de tudo:
+   * se falhar, a atual fica. `open` registra a entrada no servidor, que me tira da antiga;
+   * aqui só desliga a mídia dela. null = não deu (já avisado).
+   */
+  const switchCall = async <T>(open: () => Promise<T | null>, failed: string): Promise<T | null> => {
+    if (transitioning) return null
+    transitioning = true
+    let mic: MicHandle | null = null
+    try {
+      mic = await openMic().catch(() => null)
+      if (!mic) {
+        showToast.error('Não foi possível acessar o microfone.')
+        return null
+      }
+      const entered = await open()
+      if (entered === null) {
+        mic.stop()
+        return null
+      }
+      if (get().status !== 'idle') cleanup()
+      localMic = mic
+      return entered
+    } catch (err) {
+      mic?.stop()
+      showToast.error(err instanceof Error ? err.message : failed)
+      return null
+    } finally {
+      transitioning = false
+    }
+  }
+
+  /** Estado de quem acabou de entrar, com o que todo tipo sem servidor tem igual. */
+  const enterCall = (call: Partial<CallState> & { callId: string }): void => {
+    set({ channelId: null, streams: {}, muted: false, deafened: false, ...call })
+    useChatStore.getState().subscribeRoom(`call:${call.callId}`)
+  }
+
   /** Aplica o mute no microfone local e na sala. */
   const applyMute = (muted: boolean): void => {
     localMic?.stream.getAudioTracks().forEach((track) => {
@@ -940,15 +989,7 @@ export const useCallStore = create<CallState>()((set, get) => {
 
   const wsHandlers: Record<string, WsHandler> = {
     'call:invite': ({ payload }) => {
-      // Toca mesmo comigo em outra call (estilo Discord): atender troca de call.
-      const p = payload as unknown as InvitePayload
-      if (p.type !== 'dm') return
-      notifyDirectCall(p.initiator)
-      useIncomingCallStore.getState().ring({
-        callId: p.call_id,
-        conversationId: p.conversation_id ?? null,
-        initiator: p.initiator
-      })
+      ringInvite(payload as unknown as InvitePayload)
       return
     },
 
@@ -986,37 +1027,7 @@ export const useCallStore = create<CallState>()((set, get) => {
 
     'call:voice': ({ payload }) => {
       const p = payload as unknown as VoicePayload
-      const state = {
-        muted: p.muted,
-        deafened: p.deafened,
-        serverMuted: Boolean(p.server_muted),
-        serverDeafened: Boolean(p.server_deafened)
-      }
-      // Mesmo estado no formato da API (lista dos canais de voz do servidor).
-      const apiState = {
-        muted: p.muted,
-        deafened: p.deafened,
-        server_muted: Boolean(p.server_muted),
-        server_deafened: Boolean(p.server_deafened)
-      }
-      set((s) => {
-        // Lista dos canais de voz do servidor (inclusive de chamadas em que não estou).
-        const serverCalls = { ...s.serverCalls }
-        for (const [channelId, entry] of Object.entries(serverCalls)) {
-          if (entry.call?.id !== p.call_id) continue
-          serverCalls[channelId] = {
-            ...entry,
-            participants: entry.participants.map((q) =>
-              q.user_id === p.user_id ? { ...q, ...apiState } : q
-            )
-          }
-        }
-        return {
-          serverCalls,
-          voiceStates:
-            s.callId === p.call_id ? { ...s.voiceStates, [p.user_id]: state } : s.voiceStates
-        }
-      })
+      set((s) => withVoice(s, p))
       // Ensurdecido (ou liberado) pelo servidor: quem fala some (ou volta).
       publishSpeaking()
       return
@@ -1025,22 +1036,7 @@ export const useCallStore = create<CallState>()((set, get) => {
     'call:screen': ({ payload, meId }) => {
       const p = payload as unknown as ScreenSharePayload
       if (get().callId !== p.call_id || p.user.id === meId) return
-      set((s) => {
-        const nextWatchers = { ...s.screenWatchers }
-        if (!p.active) {
-          delete nextWatchers[p.user.id]
-        }
-        return {
-          screenSharers: p.active
-            ? Array.from(new Set([...s.screenSharers, p.user.id]))
-            : s.screenSharers.filter((id) => id !== p.user.id),
-          screenWatchers: nextWatchers,
-          // Transmissão nova começa pausada: só a que acabou perde o foco.
-          focusedScreenUserId:
-            !p.active && s.focusedScreenUserId === p.user.id ? null : s.focusedScreenUserId,
-          participants: upsertParticipant(s.participants, p.user)
-        }
-      })
+      set((s) => withScreen(s, p))
       return
     },
 
@@ -1089,7 +1085,7 @@ export const useCallStore = create<CallState>()((set, get) => {
       const p = payload as unknown as StatePayload
       if (get().callId !== p.call_id) return
       const current = get()
-      if (current.type === 'channel') {
+      if (isRoomCall(current.type)) {
         if (current.status !== 'active' || !meId || p.user.id === meId) return
         set({ participants: upsertParticipant(current.participants, p.user) })
         return
@@ -1108,23 +1104,13 @@ export const useCallStore = create<CallState>()((set, get) => {
         // Ainda estou na chamada (quem sai de propósito já limpou o callId):
         // o backend me tirou por queda do WS — volta a entrar.
         void resyncChannelCall()
+        void groupSession?.resync()
         return
       }
-      if (get().type === 'channel') {
+      if (isRoomCall(get().type)) {
         // Sem pop-up: o som (lib/profileSoundListener) e a lista já avisam.
         // A mídia do participante some sozinha quando ele sai da sala do LiveKit.
-        set((s) => {
-          const nextWatchers = { ...s.screenWatchers }
-          delete nextWatchers[p.user.id]
-          for (const [sid, list] of Object.entries(nextWatchers)) {
-            nextWatchers[sid] = list.filter((w) => w.id !== p.user.id)
-          }
-          return {
-            participants: s.participants.filter((q) => q.id !== p.user.id),
-            screenSharers: s.screenSharers.filter((id) => id !== p.user.id),
-            screenWatchers: nextWatchers
-          }
-        })
+        set((s) => withoutPerson(s, p.user.id))
         return
       }
       // Na DM a saída do outro encerra a chamada: aqui o aviso faz falta.
@@ -1186,6 +1172,20 @@ export const useCallStore = create<CallState>()((set, get) => {
       return
     }
   }
+
+  groupSession = createGroupSession({
+    get,
+    switchCall,
+    enterCall,
+    connectMedia,
+    loadCallState,
+    subscribe: (callId) => useChatStore.getState().subscribeRoom(`call:${callId}`),
+    sendMyState: (callId) => {
+      sendVoiceState()
+      sendScreenState(callId)
+    },
+    close: cleanup
+  })
 
   return {
     ...IDLE_CALL,
@@ -1252,44 +1252,21 @@ export const useCallStore = create<CallState>()((set, get) => {
 
     startDMCall: async (conversationId, peer) => {
       const current = get()
-      if (transitioning || (current.status !== 'idle' && current.conversationId === conversationId))
-        return
-      transitioning = true
-      // O microfone novo abre antes de tudo: se falhar, a call atual fica.
-      let mic: MicHandle
-      try {
-        mic = await openMic()
-      } catch {
-        showToast.error('Não foi possível acessar o microfone.')
-        transitioning = false
-        return
-      }
-
-      try {
-        const call = await startCallApi({ type: 'dm', conversation_id: conversationId })
-        // O servidor já me tirou da call em que eu estava: aqui só desliga a mídia dela.
-        if (get().status !== 'idle') cleanup()
-        localMic = mic
-        set({
-          status: 'outgoing',
-          callId: call.id,
-          type: 'dm',
-          conversationId,
-          channelId: null,
-          participants: [peer],
-          isInitiator: true,
-          streams: {},
-          muted: false,
-          deafened: false,
-          startedAt: null
-        })
-        useChatStore.getState().subscribeRoom(`call:${call.id}`)
-      } catch (err) {
-        mic.stop()
-        showToast.error(err instanceof Error ? err.message : 'Não foi possível iniciar a chamada.')
-      } finally {
-        transitioning = false
-      }
+      if (current.status !== 'idle' && current.conversationId === conversationId) return
+      const call = await switchCall(
+        () => startCallApi({ type: 'dm', conversation_id: conversationId }),
+        'Não foi possível iniciar a chamada.'
+      )
+      if (!call) return
+      enterCall({
+        status: 'outgoing',
+        callId: call.id,
+        type: 'dm',
+        conversationId,
+        participants: [peer],
+        isInitiator: true,
+        startedAt: null
+      })
     },
 
     startChannelCall: async (channelId, resume, signal) => {
@@ -1361,45 +1338,31 @@ export const useCallStore = create<CallState>()((set, get) => {
 
     acceptCall: async () => {
       const incoming = useIncomingCallStore.getState().call
-      if (!incoming || transitioning) return
-      transitioning = true
-      // O microfone novo abre antes de tudo: se falhar, a call atual fica.
-      let mic: MicHandle
-      try {
-        mic = await openMic()
-      } catch {
-        showToast.error('Não foi possível acessar o microfone.')
-        transitioning = false
+      if (!incoming) return
+      if (incoming.group && incoming.conversationId) {
+        // Some já: o call:group que confirma a entrada pode chegar antes da resposta.
+        useIncomingCallStore.getState().clear()
+        await groupSession?.join(incoming.conversationId, incoming.callId)
         return
       }
-
       // Ativa só com a entrada registrada: antes disso o servidor recusaria o
       // mudo (call:voice), a sala da chamada e o token da mídia.
-      const accepted = await acceptIncomingDm(incoming.callId)
-      transitioning = false
-      if (!accepted) {
-        mic.stop()
-        return
-      }
+      const accepted = await switchCall(
+        async () => (await acceptIncomingDm(incoming.callId)) || null,
+        'Não foi possível entrar na chamada.'
+      )
+      if (!accepted) return
       useIncomingCallStore.getState().clear()
-      // O servidor já me tirou da call antiga: aqui só desliga a mídia dela.
-      if (get().status !== 'idle') cleanup()
-      localMic = mic
-      set({
+      enterCall({
         status: 'active',
         callId: incoming.callId,
         type: 'dm',
         conversationId: incoming.conversationId,
-        channelId: null,
         participants: [incoming.initiator],
         isInitiator: false,
-        streams: {},
-        muted: false,
-        deafened: false,
         startedAt: Date.now()
       })
       playSound('join')
-      useChatStore.getState().subscribeRoom(`call:${incoming.callId}`)
       void connectMedia(incoming.callId)
     },
 
@@ -1419,7 +1382,7 @@ export const useCallStore = create<CallState>()((set, get) => {
       if (status === 'active') void playOwnLeaveSound(type, get().deafened)
       useChatStore.getState().sendEvent('call:leave', { call_id: callId })
       // Em canal, a queda de WS já dispara HandleDisconnect no servidor.
-      if (type === 'dm' && !useChatStore.getState().isWsConnected()) {
+      if (type !== 'channel' && !useChatStore.getState().isWsConnected()) {
         void endCallApi(callId).catch(() => {})
       }
       cleanup()
@@ -1769,6 +1732,7 @@ export const useCallStore = create<CallState>()((set, get) => {
       // A voz falhou (ex.: sem internet) e o chat voltou: a rede voltou, tenta a voz de novo.
       if (get().status === 'active' && get().connection.phase === 'failed') get().retryConnection()
       void resyncChannelCall()
+      void groupSession?.resync()
       void resyncDmCall()
       const { knock } = get()
       if (knock && knock.status === 'pending') {

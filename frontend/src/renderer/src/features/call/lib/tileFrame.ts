@@ -1,11 +1,15 @@
 import type { CSSProperties } from 'react'
 
-export type TileSize = 'md' | 'lg' | 'fill'
+export type TileSize = 'md' | 'lg' | 'fill' | 'cell'
 
 const GLOW = 'ring-2 ring-success shadow-[0_0_24px_rgba(35,165,90,0.25)]'
 
-/** Tamanho fixo do tile; 'fill' ocupa o contêiner (a largura vem de `tileFillStyle`). */
+/**
+ * Tamanho fixo do tile; 'fill' ocupa o contêiner (a largura vem de `tileFillStyle`) e 'cell', a
+ * célula da grade (muita gente na chamada).
+ */
 export function tileDims(size: TileSize): string {
+  if (size === 'cell') return 'h-28 w-full'
   if (size === 'fill') return 'max-h-full max-w-full'
   return size === 'lg' ? 'h-48 w-80' : 'h-28 w-44'
 }

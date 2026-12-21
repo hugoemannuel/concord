@@ -30,6 +30,17 @@ describe('useIncomingCallRoute', () => {
     expect(mockPush).toHaveBeenCalledTimes(1)
   })
 
+  it('se o aviso de que parou de tocar se perder, a tela fecha sozinha', async () => {
+    jest.useFakeTimers()
+    await renderHook(() => useIncomingCallRoute())
+    await act(async () => useIncomingCallStore.getState().ring({ callId: 'c1', conversationId: 'cv', initiator: ana }))
+    await act(async () => jest.advanceTimersByTime(50_000))
+    expect(useIncomingCallStore.getState().call).not.toBeNull()
+    await act(async () => jest.advanceTimersByTime(15_000))
+    expect(useIncomingCallStore.getState().call).toBeNull()
+    jest.useRealTimers()
+  })
+
   it('sem sessão aberta não navega', async () => {
     useAuthStore.setState({ status: 'signedOut' })
     await renderHook(() => useIncomingCallRoute())

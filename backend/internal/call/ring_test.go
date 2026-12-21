@@ -105,7 +105,7 @@ func TestExpireRinging(t *testing.T) {
 func TestScheduleRingTimeout(t *testing.T) {
 	pub := &fakePublisher{}
 	s := ringingDM(pub)
-	s.ringTimeout = 10 * time.Millisecond
+	s.ring.timeout = 10 * time.Millisecond
 	s.scheduleRingTimeout("call-1")
 	deadline := time.After(2 * time.Second)
 	for {

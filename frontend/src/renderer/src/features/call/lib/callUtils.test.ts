@@ -14,6 +14,12 @@ describe('callRoute', () => {
     )
   })
 
+  it('grupo vai para a conversa dele', () => {
+    const call = { type: 'group', serverId: null, channelId: null, peerId: 'ana' } as const
+    expect(callRoute({ ...call, conversationId: 'g1' })).toBe('/dm/c/g1')
+    expect(callRoute(call)).toBeNull()
+  })
+
   it('sem dados suficientes não há rota', () => {
     expect(callRoute({ type: 'channel', serverId: null, channelId: 'c1', peerId: null })).toBeNull()
     expect(callRoute({ type: null, serverId: null, channelId: null, peerId: null })).toBeNull()

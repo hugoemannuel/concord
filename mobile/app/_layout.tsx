@@ -9,6 +9,7 @@ import { useSoundboardEvents } from '../src/features/soundboard/hooks/useSoundbo
 import { AppUpdateHost } from '../src/features/appUpdate/components/AppUpdateHost'
 import { useAppUpdate } from '../src/features/appUpdate/hooks/useAppUpdate'
 import { useGroupDmLive } from '../src/features/groupDm/hooks/useGroupDmLive'
+import { useGroupCallsLive } from '../src/features/call/hooks/useGroupCalls'
 import { useCallEvents } from '../src/features/call/hooks/useCallEvents'
 import { useLevelEvents } from '../src/features/levels/hooks/useLevelEvents'
 import { useStartupPermissions } from '../src/features/permissions/hooks/useStartupPermissions'
@@ -65,6 +66,7 @@ function Gate() {
   useStartupPermissions()
   useNotificationTap()
   useCallEvents()
+  useGroupCallsLive()
   useMusicEvents()
   useLevelEvents()
   useCallPresence()

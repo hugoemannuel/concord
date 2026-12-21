@@ -51,6 +51,7 @@ func (a *app) wirePushCalls() {
 	a.callService.SetOfflineRinger(func(userID string) bool {
 		return a.pushRepo.HasToken(context.Background(), userID)
 	})
+	a.groupCalls.OnRing(a.pushGroupRing)
 	a.callService.OnDMInvite(func(i call.DMInvite) {
 		a.pushNotifier.OnCallInvite(push.CallInvite{
 			CallID: i.CallID, ConversationID: i.ConversationID, CalleeID: i.CalleeID,

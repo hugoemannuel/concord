@@ -1,6 +1,7 @@
 import { renderHook } from '@testing-library/react-native'
 import { act } from 'react'
 import { useAuthStore } from '../../auth/store/authStore'
+import { useIncomingCallStore } from '../../call/store/incomingCallStore'
 import { useServersStore } from '../../servers/store/serversStore'
 
 const mockPush = jest.fn()
@@ -30,7 +31,8 @@ jest.mock('../lib/quickReplySend', () => ({ sendQuickReply: (input: unknown) => 
 
 const mockHandleCallInviteTap = jest.fn().mockResolvedValue(undefined)
 jest.mock('../../call/lib/callInviteTap', () => ({ handleCallInviteTap: (d: unknown) => mockHandleCallInviteTap(d) }))
-jest.mock('../../call/api/calls', () => ({ getActiveDmCall: jest.fn() }))
+const mockGroupCalls = jest.fn()
+jest.mock('../../call/api/calls', () => ({ getActiveDmCall: jest.fn(), listGroupCalls: () => mockGroupCalls() }))
 
 jest.mock('../../agenda/api/agenda', () => ({ seeReminders: jest.fn().mockResolvedValue(undefined) }))
 
@@ -52,6 +54,15 @@ describe('useNotificationTap', () => {
       pathname: '/dm/[conversationId]',
       params: { conversationId: 'c1', name: 'Ana', type: 'dm' }
     })
+  })
+
+  it('grupo ligando: abre a conversa e, se ainda toca, a tela de atender', async () => {
+    useAuthStore.setState({ user: { id: 'me', username: 'eu', display_name: 'Eu', email: 'e@e.co' } })
+    mockGroupCalls.mockResolvedValue([{ conversation_id: 'g1', call_id: 'c1', participants: ['u1'], ringing: ['me'] }])
+    await renderHook(() => useNotificationTap())
+    await act(async () => mockTapListener?.({ type: 'dm', conversation_type: 'group', conversation_id: 'g1', name: 'Turma', call_id: 'c1', caller_id: 'u1', caller_name: 'Ana' }))
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/dm/[conversationId]', params: { conversationId: 'g1', name: 'Turma', type: 'group' } })
+    expect(useIncomingCallStore.getState().call).toMatchObject({ callId: 'c1', group: { name: 'Turma' } })
   })
 
   it('toque que abriu o app do zero também navega', async () => {

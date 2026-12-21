@@ -10,7 +10,7 @@ import { useConnectionQualityStore } from '../store/connectionQualityStore'
 import { useScreenShareStore } from '../store/screenShareStore'
 import { useSpeakingStore } from '../store/speakingStore'
 import { useUserAudioStore } from '../store/userAudioStore'
-import { callErrorMessage, refusalMessage } from './callErrors'
+import { callErrorMessage, groupCallErrorMessage, refusalMessage } from './callErrors'
 import { isLockedError } from './knockFlow'
 import { useKnockStore } from '../store/knockStore'
 import { resyncCall } from './callResync'
@@ -27,6 +27,7 @@ export interface ControllerDeps {
     getCallToken: (callId: string) => Promise<{ token: string }>
     endCallRequest: (callId: string) => Promise<unknown>
     getCallState: (callId: string) => Promise<CallStateResponse>
+    acceptCall: (callId: string) => Promise<void>
   }
   media: CallMedia
   ws: { send: (type: string, payload: unknown) => void; subscribe: (room: string) => void; unsubscribe: (room: string) => void }
@@ -225,6 +226,37 @@ export function createCallController(deps: ControllerDeps) {
     }
   }
 
+  /**
+   * Chamada de grupo: sem `callId`, liga (ou entra, se alguém ligou antes); com ele, atende ou entra na que está em
+   * andamento. Como no canal, entro já conectando, mesmo que ainda toque para os outros.
+   */
+  async function joinGroup(group: DmTarget, callId?: string): Promise<void> {
+    const before = session()
+    if (isInCall(before) && before.kind === 'group' && before.conversationId === group.id) return
+    // O servidor me tira da call antiga ao entrar; se ele recusar, a saída vai por aqui (como no callDm).
+    const previousCallId = before.phase !== 'idle' ? before.callId : ''
+    if (previousCallId) await leave(false)
+    const micDenied = await askMic()
+    session().begin({ callId: '', kind: 'group', phase: 'connecting', conversationId: group.id, name: group.name, micDenied })
+    try {
+      const id = await enterGroup(group.id, callId)
+      if (session().conversationId !== group.id) return deps.ws.send('call:leave', { call_id: id }) // desisti no meio
+      session().setCallId(id)
+      deps.ws.subscribe(`call:${id}`)
+      await Promise.all([loadRoster(), connectMedia(id)])
+    } catch (err) {
+      if (previousCallId) deps.ws.send('call:leave', { call_id: previousCallId })
+      notice(groupCallErrorMessage(err))
+      await leave()
+    }
+  }
+
+  async function enterGroup(conversationId: string, callId?: string): Promise<string> {
+    if (!callId) return (await deps.api.startCall({ type: 'group', conversation_id: conversationId })).id
+    await deps.api.acceptCall(callId)
+    return callId
+  }
+
   /** Alguém atendeu a DM que eu iniciei (fase `connecting` sem mídia ainda): conecta. */
   async function connectIfNeeded(): Promise<void> {
     const s = session()
@@ -239,6 +271,10 @@ export function createCallController(deps: ControllerDeps) {
   async function acceptIncoming(): Promise<void> {
     const incoming = useIncomingCallStore.getState().call
     if (!incoming) return
+    if (incoming.group && incoming.conversationId) {
+      useIncomingCallStore.getState().clear()
+      return joinGroup({ id: incoming.conversationId, name: incoming.group.name }, incoming.callId)
+    }
     // O aceite vai pelo WS, que entrega em ordem: sair antes deixa o servidor livre para o aceite e,
     // se o aceite falhar (a chamada acabou), não sobro de fantasma na call antiga.
     if (session().phase !== 'idle') await leave()
@@ -319,7 +355,7 @@ export function createCallController(deps: ControllerDeps) {
     store.setWatching(userId)
   }
 
-  return { joinChannel, callDm, connectIfNeeded, acceptIncoming, declineIncoming, leave, applyAudio, followMove, toggleScreenShare, watchScreen, toggleCamera, flipCamera }
+  return { joinChannel, callDm, joinGroup, connectIfNeeded, acceptIncoming, declineIncoming, leave, applyAudio, followMove, toggleScreenShare, watchScreen, toggleCamera, flipCamera }
 }
 
 export type CallController = ReturnType<typeof createCallController>

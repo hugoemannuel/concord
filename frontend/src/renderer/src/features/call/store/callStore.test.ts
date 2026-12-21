@@ -120,6 +120,7 @@ const api = vi.hoisted(() => ({
   getCallState: vi.fn(async () => ({ call: null, participants: [] })),
   getCallToken: vi.fn(async () => ({ token: 'tok' })),
   acceptCall: vi.fn(async () => undefined),
+  rejoinCall: vi.fn(async () => undefined),
   putScreenPreview: vi.fn(async () => {})
 }))
 vi.mock('../api/calls', () => api)
@@ -135,7 +136,8 @@ const chat = vi.hoisted(() => ({
   sendEvent: vi.fn(),
   subscribeRoom: vi.fn(),
   unsubscribeRoom: vi.fn(),
-  isWsConnected: () => true
+  isWsConnected: () => true,
+  conversations: []
 }))
 vi.mock('../../chat/store/chatStore', () => ({ useChatStore: { getState: () => chat } }))
 const me = vi.hoisted(() => ({
@@ -174,7 +176,7 @@ vi.mock('../lib/localSpeaking', () => ({
 const bgPipeline = vi.hoisted(() => ({ create: vi.fn() }))
 vi.mock('../lib/backgroundPipeline', () => ({ createBackgroundPipeline: bgPipeline.create }))
 
-import { CallLockedError, useCallStore } from './callStore'
+import { CallLockedError, getGroupSession, useCallStore } from './callStore'
 import { useIncomingCallStore } from './incomingCallStore'
 import { useVideoSettingsStore } from './videoSettingsStore'
 import { useVideoModalStore } from './videoModalStore'
@@ -2654,5 +2656,102 @@ describe('callStore — salas trancadas e pedidos de entrada', () => {
 
       expect(useCallStore.getState().screenWatchers['ana']).toBeUndefined()
     })
+  })
+})
+
+describe('callStore — chamada em grupo', () => {
+  const bia = { id: 'bia', username: 'bia', display_name: 'Bia' }
+  const caio = { id: 'caio', username: 'caio', display_name: 'Caio' }
+  const ws = (type: string, payload: object): void =>
+    useCallStore.getState().handleWsEvent({ type, payload } as never)
+  const refused = (status: number): Error => Object.assign(new ApiError(status, 'recusado'), { status })
+
+  async function joinGroup(): Promise<void> {
+    await getGroupSession()?.join('g1', 'call-g')
+    await flush()
+  }
+
+  it('entra ativo, conecta a mídia na hora e lê quem já está', async () => {
+    api.getCallState.mockResolvedValueOnce({
+      call: { id: 'call-g' },
+      participants: [{ user_id: 'eu' }, { user_id: 'bia', display_name: 'Bia' }]
+    } as never)
+    await joinGroup()
+    const s = useCallStore.getState()
+    expect(s).toMatchObject({ status: 'active', type: 'group', conversationId: 'g1', channelId: null })
+    expect(s.participants.map((p) => p.id)).toEqual(['bia'])
+    expect(media.connect).toHaveBeenCalled()
+    expect(chat.subscribeRoom).toHaveBeenCalledWith('call:call-g')
+  })
+
+  it('gente entra e sai e a chamada continua, até sozinho', async () => {
+    await joinGroup()
+    ws('call:joined', { call_id: 'call-g', user: bia })
+    ws('call:joined', { call_id: 'call-g', user: caio })
+    ws('call:left', { call_id: 'call-g', user: bia })
+    expect(useCallStore.getState().participants.map((p) => p.id)).toEqual(['caio'])
+    ws('call:left', { call_id: 'call-g', user: caio })
+    expect(useCallStore.getState()).toMatchObject({ status: 'active', callId: 'call-g', participants: [] })
+  })
+
+  it('o convite do grupo toca com o nome dele, e atender entra pela chamada', async () => {
+    ws('call:invite', {
+      call_id: 'call-g',
+      type: 'group',
+      conversation_id: 'g1',
+      conversation_name: 'Turma',
+      initiator: bia
+    })
+    expect(useIncomingCallStore.getState().call).toMatchObject({ group: { name: 'Turma' } })
+    // O call:group da minha entrada pode chegar antes da resposta: não é recusa.
+    api.acceptCall.mockImplementationOnce(async () => {
+      useIncomingCallStore.getState().clear()
+      return undefined
+    })
+    await useCallStore.getState().acceptCall()
+    expect(useCallStore.getState()).toMatchObject({ status: 'active', type: 'group', callId: 'call-g' })
+    expect(useIncomingCallStore.getState().call).toBeNull()
+    expect(chat.sendEvent).not.toHaveBeenCalledWith('call:leave', expect.anything())
+  })
+
+  it('atender uma chamada que acabou avisa e não me tira da atual', async () => {
+    await joinChannel()
+    api.acceptCall.mockRejectedValueOnce(refused(404))
+    await joinGroup()
+    expect(useCallStore.getState()).toMatchObject({ type: 'channel', status: 'active' })
+    expect(showToast.error).toHaveBeenCalledWith('Essa chamada já acabou.')
+  })
+
+  it('o servidor me tirou pela queda do WS: volta a se registrar', async () => {
+    await joinGroup()
+    chat.subscribeRoom.mockClear()
+    ws('call:left', { call_id: 'call-g', user: { ...bia, id: 'eu' } })
+    await flush()
+    expect(api.rejoinCall).toHaveBeenCalledWith('call-g')
+    // A assinatura feita na reconexão foi recusada: assina de novo.
+    expect(chat.subscribeRoom).toHaveBeenCalledWith('call:call-g')
+    expect(useCallStore.getState().status).toBe('active')
+  })
+
+  it('ao reconectar: fora do grupo, chamada acabada ou eu em outra (outro aparelho) fecha; servidor fora do ar, não', async () => {
+    await joinGroup()
+    api.rejoinCall.mockRejectedValueOnce(new Error('rede'))
+    useCallStore.getState().handleWsReconnect()
+    await flush()
+    expect(useCallStore.getState().status).toBe('active')
+    for (const status of [403, 404, 409]) {
+      if (useCallStore.getState().status === 'idle') await joinGroup()
+      api.rejoinCall.mockRejectedValueOnce(refused(status))
+      useCallStore.getState().handleWsReconnect()
+      await flush()
+      expect(useCallStore.getState().status).toBe('idle')
+    }
+  })
+
+  it('ligar de novo no grupo em que já estou não faz nada', async () => {
+    await joinGroup()
+    const open = vi.fn(async () => 'outra')
+    expect(await getGroupSession()?.enter('g1', open, 'falhou')).toBe(false)
+    expect(open).not.toHaveBeenCalled()
   })
 })

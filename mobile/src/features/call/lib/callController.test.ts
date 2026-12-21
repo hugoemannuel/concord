@@ -67,6 +67,7 @@ function rig(over: Partial<ControllerDeps> = {}) {
     api: {
       startCall: jest.fn().mockResolvedValue({ id: 'c1', type: 'channel', status: 'active' }),
       canJoinChannel: jest.fn().mockResolvedValue(undefined),
+      acceptCall: jest.fn().mockResolvedValue(undefined),
       getCallToken: jest.fn().mockResolvedValue({ token: 'tok' }),
       endCallRequest: jest.fn().mockResolvedValue({ message: 'ok' }),
       getCallState: jest.fn().mockResolvedValue({ call: { id: 'c1', status: 'active' }, participants: [] })

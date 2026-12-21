@@ -1,5 +1,6 @@
 import { request } from '../../../shared/api/client'
 import type { CallKind, CallUser } from '../lib/callTypes'
+import type { GroupCallPayload } from '../lib/groupCalls'
 
 export interface CallInfo {
   id: string
@@ -24,7 +25,7 @@ export interface CallStateResponse {
   participants: CallParticipantInfo[]
 }
 
-export type StartCallInput = { type: 'channel'; channel_id: string } | { type: 'dm'; conversation_id: string }
+export type StartCallInput = { type: 'channel'; channel_id: string } | { type: 'dm' | 'group'; conversation_id: string }
 
 export const startCall = (input: StartCallInput): Promise<CallInfo> =>
   request<CallInfo>('/calls', { method: 'POST', body: JSON.stringify(input) })
@@ -40,6 +41,19 @@ export const getCallState = (callId: string): Promise<CallStateResponse> =>
 
 export const endCallRequest = (callId: string): Promise<{ message: string }> =>
   request<{ message: string }>(`/calls/${encodeURIComponent(callId)}`, { method: 'DELETE' })
+
+/** Entra na chamada de um grupo: atender ou entrar depois. */
+export const acceptCall = (callId: string): Promise<void> => request<void>(`/calls/${encodeURIComponent(callId)}/accept`, { method: 'POST' })
+
+/** O app voltou de uma queda: registra de novo, sem me tirar de outra chamada (409: estou em outra, em outro aparelho). */
+export const rejoinCall = (callId: string): Promise<void> => request<void>(`/calls/${encodeURIComponent(callId)}/accept?rejoin=1`, { method: 'POST' })
+
+/** As chamadas em andamento nos meus grupos. */
+export const listGroupCalls = (): Promise<GroupCallPayload[]> => request<GroupCallPayload[]>('/calls/groups')
+
+/** Chama de novo quem não entrou na chamada do grupo; devolve quem está sendo chamado agora. */
+export const ringGroupCall = (callId: string): Promise<{ ringing: string[] }> =>
+  request<{ ringing: string[] }>(`/calls/${encodeURIComponent(callId)}/ring`, { method: 'POST' })
 
 /** A chamada tocando (ou ativa) numa DM: é como o app descobre o toque depois de abrir pelo push. */
 export const getActiveDmCall = (conversationId: string): Promise<CallStateResponse> =>
