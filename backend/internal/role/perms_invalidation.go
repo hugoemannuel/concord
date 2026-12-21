@@ -32,6 +32,12 @@ func (s invalidatingStore) Update(ctx context.Context, role *Role) error {
 	return err
 }
 
+func (s invalidatingStore) SetIcon(ctx context.Context, serverID, roleID string, icon Icon) (*Role, *string, error) {
+	updated, old, err := s.store.SetIcon(ctx, serverID, roleID, icon)
+	s.cache.InvalidateServer(serverID)
+	return updated, old, err
+}
+
 func (s invalidatingStore) Delete(ctx context.Context, serverID, roleID string) error {
 	err := s.store.Delete(ctx, serverID, roleID)
 	s.cache.InvalidateServer(serverID)

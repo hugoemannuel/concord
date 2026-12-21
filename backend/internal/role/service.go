@@ -30,6 +30,7 @@ type store interface {
 	AddMemberRole(ctx context.Context, serverID, userID, roleID string) error
 	RemoveMemberRole(ctx context.Context, serverID, userID, roleID string) error
 	MemberRoleIDs(ctx context.Context, serverID, userID string) ([]string, error)
+	SetIcon(ctx context.Context, serverID, roleID string, icon Icon) (updated *Role, old *string, err error)
 }
 
 type snapshots interface {
@@ -41,6 +42,7 @@ type Service struct {
 	perms      snapshots
 	publisher  EventPublisher
 	audit      AuditRecorder
+	icons      iconFiles
 }
 
 func RoleService(repository *Repository, perms *permission.Service, publisher EventPublisher) *Service {
@@ -218,6 +220,7 @@ func (s *Service) Delete(ctx context.Context, serverID, actorID, roleID string) 
 	if err := s.repository.Delete(ctx, serverID, roleID); err != nil {
 		return err
 	}
+	s.removeIcon(current.IconURL)
 	s.recordRole(ctx, actorID, audit.RoleDelete, current, current)
 	if s.publisher != nil {
 		s.publisher.PublishRoleDelete(DeleteEvent{ServerID: serverID, RoleID: roleID})
