@@ -7,11 +7,11 @@ export interface ChannelSection {
   channels: Channel[]
 }
 
-const TITLES: Record<ChannelType, string> = { text: 'Canais de texto', voice: 'Canais de voz' }
+const TITLES: Record<ChannelType, string> = { text: 'Canais de texto', voice: 'Canais de voz', forum: 'Fóruns' }
 
 /** Sem a organização (ainda não veio, ou falhou): por tipo, como sempre foi. */
 function sectionsByType(channels: Channel[]): ChannelSection[] {
-  return (['text', 'voice'] as const)
+  return (['text', 'forum', 'voice'] as const)
     .map((kind) => ({
       key: kind,
       title: TITLES[kind],

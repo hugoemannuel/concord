@@ -9,6 +9,9 @@ const CHANNEL_EVENTS = new Set([
   'channel:update',
   'channel:delete',
   'channel:reorder',
+  // Fórum tem eventos próprios: os apps antigos não o conhecem (apagar é channel:delete).
+  'forum:channel:create',
+  'forum:channel:update',
   'category:changed',
   // Canal ou categoria que virou privada: quem perdeu o acesso deixa de ver na hora.
   'server:permissions:invalidate'

@@ -21,7 +21,8 @@ import { RoleChecklist } from './RoleChecklist'
 const NONE: never[] = []
 const TYPES = [
   { value: 'text' as const, label: '# Texto' },
-  { value: 'voice' as const, label: 'Voz' }
+  { value: 'voice' as const, label: 'Voz' },
+  { value: 'forum' as const, label: 'Fórum' }
 ]
 const DISAPPEARING = DISAPPEARING_OPTIONS.map((o) => ({ value: o.seconds ?? 0, label: o.label }))
 

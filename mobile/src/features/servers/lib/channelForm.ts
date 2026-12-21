@@ -50,6 +50,12 @@ export function canSubmitChannel(name: string, saving: boolean, serverId: string
   return name !== '' && !saving && serverId !== ''
 }
 
+const CREATED: Record<ChannelType, (name: string) => string> = {
+  text: (name) => `Canal #${name} criado!`,
+  voice: (name) => `Canal de voz ${name} criado!`,
+  forum: (name) => `Fórum ${name} criado!`
+}
+
 /** Cria ou edita (nome e modo lento) o canal; devolve o aviso de sucesso. */
 export async function saveChannel(input: ChannelFormInput, api: ChannelFormApi): Promise<string> {
   if (input.editing) {
@@ -68,9 +74,7 @@ export async function saveChannel(input: ChannelFormInput, api: ChannelFormApi):
     ...(input.categoryId ? { categoryId: input.categoryId } : {})
   })
   api.refresh(input.serverId)
-  return input.type === 'voice'
-    ? `Canal de voz ${input.name} criado!`
-    : `Canal #${input.name} criado!`
+  return CREATED[input.type](input.name)
 }
 
 /** Marca ou desmarca um cargo na lista de quem vê o canal privado. */

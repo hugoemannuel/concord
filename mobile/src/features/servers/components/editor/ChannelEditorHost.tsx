@@ -5,6 +5,7 @@ import { ConfirmSheet } from '../../../../shared/ui/ConfirmSheet'
 import { deleteCategory } from '../../api/categories'
 import { deleteChannel } from '../../api/channels'
 import { useServerSettingsAccess } from '../../hooks/useServerSettingsAccess'
+import { channelTitle } from '../../lib/channelNames'
 import { Perm } from '../../lib/permissions'
 import { actionErrorMessage } from '../../lib/permissionErrors'
 import { useChannelEditorStore, type ChannelEditorDialog } from '../../store/channelEditorStore'
@@ -29,7 +30,7 @@ function DeleteDialogs({ dialog, close }: { dialog: ChannelEditorDialog; close: 
     const { serverId, channel } = dialog
     return (
       <ConfirmSheet title="Deletar canal" confirmLabel="Deletar canal" onClose={close} onConfirm={() => removeWith(deleteChannel(serverId, channel.id), serverId, 'Falha ao deletar canal.', 'Canal deletado!')}>
-        Tem certeza que deseja deletar o canal <Text style={styles.strong}>#{channel.name}</Text>? Esta ação não pode ser desfeita e apagará todas as mensagens do canal.
+        Tem certeza que deseja deletar o canal <Text style={styles.strong}>{channelTitle(channel)}</Text>? Esta ação não pode ser desfeita e apagará {channel.type === 'forum' ? 'todos os posts do fórum' : 'todas as mensagens do canal'}.
       </ConfirmSheet>
     )
   }

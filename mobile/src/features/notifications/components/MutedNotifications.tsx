@@ -2,6 +2,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
 import { useNow } from '../../disappearing/hooks/useNow'
 import { useServersStore } from '../../servers/store/serversStore'
+import type { Topic } from '../../topics/api/topics'
+import { useTopicsStore } from '../../topics/store/topicsStore'
 import { isActive, settingsSummary, type NotifySettings } from '../lib/notificationMute'
 import { useNotifySettingsStore, type NotifyModalTarget } from '../store/notifySettingsStore'
 
@@ -14,20 +16,31 @@ interface Row {
 }
 
 type ServerList = { id: string; name: string }[]
-type ChannelsByServer = Record<string, { id: string; name: string }[] | undefined>
+type ChannelsByServer = Record<string, { id: string; name: string; type?: string }[] | undefined>
+type Topics = Record<string, Pick<Topic, 'name' | 'server_id'>>
 
-/** As linhas da lista: servidores e canais com mute ou nível próprio (canal de servidor que não carregou fica de fora). */
-export function mutedRows(servers: Record<string, NotifySettings>, channels: Record<string, NotifySettings>, serverList: ServerList, channelsByServer: ChannelsByServer, now: number): Row[] {
+/** O canal ou o tópico da preferência: de que servidor é, o título e o alvo do Editar (null = não carregou). */
+function roomRow(id: string, channelsByServer: ChannelsByServer, topics: Topics): { title: string; target: NotifyModalTarget } | null {
+  const topic = topics[id]
+  if (topic) return { title: topic.name, target: { serverId: topic.server_id, channelId: id, name: topic.name, kind: 'topic' } }
+  for (const [serverId, channels] of Object.entries(channelsByServer)) {
+    const channel = channels?.find((c) => c.id === id)
+    if (!channel) continue
+    const forum = channel.type === 'forum'
+    return { title: `${forum ? '' : '#'}${channel.name}`, target: { serverId, channelId: id, name: channel.name, ...(forum ? { kind: 'forum' as const } : {}) } }
+  }
+  return null
+}
+
+/** As linhas da lista: servidores, canais e tópicos com mute ou nível próprio (canal de servidor que não carregou fica de fora). */
+export function mutedRows(servers: Record<string, NotifySettings>, channels: Record<string, NotifySettings>, serverList: ServerList, channelsByServer: ChannelsByServer, now: number, topics: Topics = {}): Row[] {
   const serverRows = Object.entries(servers).flatMap(([id, settings]) => {
     const name = serverList.find((s) => s.id === id)?.name
     return name && isActive(settings, now) ? [{ id, title: name, settings, target: { serverId: id, name } }] : []
   })
   const channelRows = Object.entries(channels).flatMap(([id, settings]) => {
-    const serverId = Object.keys(channelsByServer).find((sid) => channelsByServer[sid]?.some((c) => c.id === id))
-    const channel = serverId ? channelsByServer[serverId]?.find((c) => c.id === id) : undefined
-    if (!serverId || !channel || !isActive(settings, now)) return []
-    const server = serverList.find((s) => s.id === serverId)?.name
-    return [{ id, title: `#${channel.name}`, detail: server, settings, target: { serverId, channelId: id, name: channel.name } }]
+    const room = isActive(settings, now) ? roomRow(id, channelsByServer, topics) : null
+    return room ? [{ id, detail: serverList.find((s) => s.id === room.target.serverId)?.name, settings, ...room }] : []
   })
   return [...serverRows, ...channelRows]
 }
@@ -39,7 +52,8 @@ export function MutedNotifications() {
   const channels = useNotifySettingsStore((s) => s.channels)
   const serverList = useServersStore((s) => s.servers)
   const channelsByServer = useServersStore((s) => s.channelsByServer)
-  const rows = mutedRows(servers, channels, serverList, channelsByServer, now)
+  const topics = useTopicsStore((s) => s.byId)
+  const rows = mutedRows(servers, channels, serverList, channelsByServer, now, topics)
   return (
     <View style={styles.box}>
       <Text style={styles.title}>Silenciados e personalizados</Text>
