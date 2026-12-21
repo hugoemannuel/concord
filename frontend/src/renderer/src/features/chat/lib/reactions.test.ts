@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import {
   applyReactionAdd,
   applyReactionRemove,
-  hasUserReacted,
   myReactionForm,
   nextReactionForm,
   startsSuper
@@ -20,8 +19,6 @@ describe('reações da mensagem', () => {
     // Segundo usuário no mesmo emoji
     reactions = applyReactionAdd(reactions, '👍', 'u2')
     expect(reactions).toEqual([{ emoji: '👍', count: 2, user_ids: ['u1', 'u2'] }])
-    expect(hasUserReacted(reactions, '👍', 'u2')).toBe(true)
-    expect(hasUserReacted(reactions, '❤️', 'u2')).toBe(false)
   })
 
   it('remove reação de um usuário e exclui o grupo quando zera', () => {

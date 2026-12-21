@@ -43,7 +43,7 @@ function Chip({ reaction, mine, canReact, onToggle }: { reaction: ReactionSummar
       accessibilityState={{ selected: mine, disabled: locked }}
       disabled={locked}
       onPress={() => onToggle(reaction.emoji)}
-      style={({ pressed }) => [styles.chip, mine && styles.mine, supers > 0 && styles.boosted, locked && styles.locked, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.chip, supers > 0 && styles.boosted, mine && styles.mine, locked && styles.locked, pressed && styles.pressed]}
     >
       <ReactionEmoji emoji={reaction.emoji} />
       <Text style={[styles.count, mine && styles.countMine]}>{reaction.count}</Text>
@@ -65,8 +65,8 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.05)'
   },
   mine: { borderColor: colors.brand, backgroundColor: 'rgba(88,101,242,0.15)' },
-  // Super reação: o brilho do chip (no desktop, superReaction.css).
-  boosted: { borderColor: colors.textBrand, backgroundColor: 'rgba(88,101,242,0.35)', boxShadow: '0 0 8px rgba(88,101,242,0.7)' },
+  // Super reação: só luz (no desktop, superReaction.css); a borda e o fundo da minha continuam por cima.
+  boosted: { boxShadow: '0 0 8px rgba(148,168,255,0.6)' },
   locked: { opacity: 0.6 },
   pressed: { backgroundColor: 'rgba(255,255,255,0.1)' },
   count: { color: colors.textSecondary, fontSize: fontSize.sm, fontWeight: '600', fontVariant: ['tabular-nums'] },

@@ -11,6 +11,7 @@ import {
 import { applyReactionAdd, applyReactionRemove, startsSuper } from '../../lib/reactions'
 import { applyPollUpdate, type PollUpdate } from '../../lib/polls'
 import { usePinStore } from '../pinStore'
+import { isOwnSuperEcho } from '../ownSuperReactions'
 import { useSuperBurstStore } from '../superBurstStore'
 import { useAuthStore } from '../../../auth/store/authStore'
 
@@ -146,10 +147,15 @@ const setReactions = (ctx: ChatWsContext, r: ReactionEvent, change: (current: Re
     }))
   }))
 
+/** O eco da minha própria super reação, que já animou no clique. */
+const isMyEcho = (r: ReactionEvent): boolean =>
+  r.userId === useAuthStore.getState().user?.id && isOwnSuperEcho(r.messageId, r.emoji)
+
 /** A mensagem está carregada e a pessoa ainda não era super nela: estoura uma vez. */
 const isNewSuper = (state: ChatState, r: ReactionEvent): boolean => {
+  if (!r.isSuper || isMyEcho(r)) return false
   const message = state.messagesByRoom[r.room]?.find((m) => m.id === r.messageId)
-  return r.isSuper && message !== undefined && startsSuper(message.reactions, r.emoji, r.userId)
+  return message !== undefined && startsSuper(message.reactions, r.emoji, r.userId)
 }
 
 const handleReactionAdd: WsHandler = (payload, ctx) => {

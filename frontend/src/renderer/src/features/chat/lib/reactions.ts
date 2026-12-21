@@ -44,14 +44,6 @@ export function startsSuper(
   return myReactionForm(reactions, emoji, userId) !== 'super'
 }
 
-export function hasUserReacted(
-  reactions: ReactionSummary[] | undefined,
-  emoji: string,
-  userId: string
-): boolean {
-  return Boolean(userId) && myReactionForm(reactions, emoji, userId) !== null
-}
-
 /** A reação com estas pessoas; sem nenhuma super, o campo nem aparece. */
 function summary(emoji: string, userIds: string[], superIds: string[]): ReactionSummary {
   return {

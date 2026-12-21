@@ -3,12 +3,13 @@ import { sendReaction } from '../api/reactions'
 import { myReactionForm, nextReactionForm, type ReactionForm, type ReactionWant } from '../lib/reactions'
 import { withReaction } from '../lib/reactionToggle'
 import { useChatStore, type RoomKey } from './chatStore'
+import { markOwnSuper } from './ownSuperReactions'
 import { useSuperBurstStore } from './superBurstStore'
 
 /**
  * Reage como pedido (`want`): muda na tela na hora e volta ao que era se o
  * servidor recusar (o erro segue para quem chamou). A super reação já anima
- * aqui; o evento do WS que chega depois não muda nada, então não repete.
+ * aqui; o eco do WS que chega depois não repete (ownSuperReactions).
  */
 export async function react(
   room: RoomKey,
@@ -27,7 +28,10 @@ export async function react(
     }))
 
   apply(next)
-  if (next === 'super') useSuperBurstStore.getState().play(messageId, emoji)
+  if (next === 'super') {
+    markOwnSuper(messageId, emoji)
+    useSuperBurstStore.getState().play(messageId, emoji)
+  }
   try {
     await sendReaction(room, messageId, emoji, next)
   } catch (err) {

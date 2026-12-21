@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Message } from '../../api/messages'
 import type { ChatState } from '../chatStore'
 import type { ChatWsContext } from './context'
+import { markOwnSuper } from '../ownSuperReactions'
 import { useSuperBurstStore } from '../superBurstStore'
 
 const pins = vi.hoisted(() => ({
@@ -183,6 +184,15 @@ describe('super reação pelo WS', () => {
     send('message:reaction:add', { ...event, super: undefined }, ctx)
     expect(state().messagesByRoom['channel:c1'][0].reactions?.[0].super_user_ids).toBeUndefined()
     expect(bursts()).toEqual(['👍'])
+  })
+
+  it('o eco da minha, que já animou no clique, não anima; a de outro aparelho meu anima', () => {
+    const { ctx } = fakeCtx({ messagesByRoom: { 'channel:c1': [msg('a')] } })
+    markOwnSuper('a', '👍')
+    send('message:reaction:add', { ...event, user_id: 'me' }, ctx)
+    expect(bursts()).toEqual([])
+    send('message:reaction:add', { ...event, user_id: 'me', emoji: '🔥' }, ctx)
+    expect(bursts()).toEqual(['🔥'])
   })
 
   it('mensagem que não está carregada não anima', () => {

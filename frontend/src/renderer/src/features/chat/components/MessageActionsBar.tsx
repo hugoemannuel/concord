@@ -10,8 +10,8 @@ interface MessageActionsBarProps {
   canReact: boolean
   onReact: (emoji: string) => void
   onTogglePicker: () => void
-  /** Abre o seletor já para super reação. */
-  onToggleSuperPicker: () => void
+  /** Abre o seletor já para super reação; ausente = aqui só há a normal (Melhorias). */
+  onToggleSuperPicker?: () => void
   onReply: () => void
   /** Abre o seletor de destino; ausente = a mensagem não pode ser encaminhada. */
   onForward?: () => void
@@ -54,7 +54,7 @@ function runMenuAction(action: MessageMenuAction, props: MessageActionsBarProps)
 function menuGroups(props: MessageActionsBarProps): ReturnType<typeof messageMenuGroups> {
   return messageMenuGroups({
     canReact: props.canReact,
-    canSuperReact: true,
+    canSuperReact: Boolean(props.onToggleSuperPicker),
     canEdit: Boolean(props.onEdit),
     canForward: Boolean(props.onForward),
     canPin: Boolean(props.canPin && props.onTogglePin),
@@ -102,15 +102,17 @@ function ReactionButtons({
       >
         <AddReactionIcon className="h-5 w-5" />
       </button>
-      <button
-        type="button"
-        onClick={() => onToggleSuperPicker()}
-        title="Adicionar super reação"
-        aria-label="Adicionar super reação"
-        className={iconButton}
-      >
-        <SparkleIcon className="h-5 w-5" />
-      </button>
+      {onToggleSuperPicker && (
+        <button
+          type="button"
+          onClick={() => onToggleSuperPicker()}
+          title="Adicionar super reação"
+          aria-label="Adicionar super reação"
+          className={iconButton}
+        >
+          <SparkleIcon className="h-5 w-5" />
+        </button>
+      )}
     </>
   )
 }

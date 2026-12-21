@@ -64,6 +64,14 @@ describe('MessageActionsBar', () => {
     expect(html).toContain('aria-label="Mais"')
   })
 
+  it('sem super reação aqui (Melhorias): nem o botão nem o item do menu', () => {
+    const html = renderToStaticMarkup(
+      <MessageActionsBar canReact onReact={noop} onTogglePicker={noop} onReply={noop} />
+    )
+    expect(html).toContain('aria-label="Adicionar reação"')
+    expect(html).not.toContain('super reação')
+  })
+
   it('menu aberto marca o "…" como expandido', () => {
     const html = renderToStaticMarkup(
       <MessageActionsBar

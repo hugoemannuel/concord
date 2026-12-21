@@ -55,3 +55,21 @@ export function activeSectionAt(
 
 /** Marca a célula para a prévia e as setas do teclado. */
 export const previewKeyProps = (key: string): { 'data-preview-key': string } => ({ 'data-preview-key': key })
+
+interface DomNode {
+  compareDocumentPosition: (other: Node) => number
+}
+
+const FOLLOWS = 4 // Node.DOCUMENT_POSITION_FOLLOWING
+
+/** O marcador de "ainda não montou" que fica entre as duas células, se houver. */
+export function markerBetween<M extends DomNode>(markers: M[], from: DomNode, to: DomNode): M | undefined {
+  const after = (cell: DomNode, marker: M): boolean =>
+    (cell.compareDocumentPosition(marker as unknown as Node) & FOLLOWS) !== 0
+  return markers.find((marker) => after(from, marker) !== after(to, marker))
+}
+
+/** Marca o fim do que montou numa lista que cresce (GrowingItems). */
+export const GROW_MARKER = 'data-grow-marker'
+/** Pedido ao marcador: monte o resto agora. */
+export const GROW_ALL_EVENT = 'grow-all'

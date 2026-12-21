@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { activeSectionAt, nextCell } from './gridNav'
+import { activeSectionAt, markerBetween, nextCell } from './gridNav'
 
 // Duas linhas de três, e uma terceira só com uma.
 const cells = [
@@ -55,5 +55,24 @@ describe('activeSectionAt', () => {
   it('sem nenhuma no topo, ou sem seções, nada', () => {
     expect(activeSectionAt([{ id: 'a', top: 50 }], 0)).toBeNull()
     expect(activeSectionAt([], 0)).toBeNull()
+  })
+})
+
+describe('markerBetween', () => {
+  /** Nó falso na posição `at` do documento. */
+  const node = (at: number): { at: number; compareDocumentPosition: (o: Node) => number } => ({
+    at,
+    compareDocumentPosition: (o) => ((o as unknown as { at: number }).at > at ? 4 : 2)
+  })
+  const markers = [node(48), node(300)]
+
+  it('acha o que a seta pularia, nos dois sentidos', () => {
+    expect(markerBetween(markers, node(60), node(47))).toBe(markers[0])
+    expect(markerBetween(markers, node(47), node(60))).toBe(markers[0])
+  })
+
+  it('células da mesma parte montada: nenhum', () => {
+    expect(markerBetween(markers, node(10), node(20))).toBeUndefined()
+    expect(markerBetween(markers, node(60), node(70))).toBeUndefined()
   })
 })

@@ -1,22 +1,22 @@
 /* Super reação (docs/adr/0113-super-reacoes.md): o brilho do chip e o estouro ao vivo. */
 
-/* Parado de propósito: uma conversa cheia de chips não pode ficar repintando. */
+/* Só luz: a borda e o fundo do chip continuam dizendo se a reação é minha.
+   Parado de propósito: uma conversa cheia de chips não pode ficar repintando. */
 .super-reaction,
 .super-reaction-on {
   background-image: linear-gradient(
     115deg,
-    color-mix(in srgb, var(--brand) 45%, transparent),
-    color-mix(in srgb, var(--text-brand) 12%, transparent) 55%,
-    color-mix(in srgb, var(--text-brand) 38%, transparent)
+    color-mix(in srgb, var(--text-brand) 26%, transparent),
+    transparent 55%,
+    color-mix(in srgb, var(--text-brand) 18%, transparent)
   );
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--text-brand) 55%, transparent),
-    0 0 10px color-mix(in srgb, var(--brand) 65%, transparent);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--text-brand) 60%, transparent);
 }
 
 .super-burst {
   position: fixed;
-  z-index: 40;
+  /* Abaixo de jogo, miniatura da live e modais (z-40 em diante). */
+  z-index: 30;
   width: 0;
   height: 0;
   pointer-events: none;

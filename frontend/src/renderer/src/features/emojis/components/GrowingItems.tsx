@@ -1,4 +1,6 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
+import { GROW_ALL_EVENT, GROW_MARKER } from '../lib/gridNav'
 import { observeOnce } from '../lib/observeOnce'
 
 /** Quantos itens montam de cada vez. */
@@ -27,10 +29,18 @@ export default function GrowingItems<T extends { id: string }>({
   const [shown, setShown] = useState(GROW_PAGE)
   const rest = items.length - shown
 
-  useEffect(
-    () => (rest > 0 ? observeOnce(marker.current, () => setShown((n) => n + GROW_PAGE)) : undefined),
-    [rest]
-  )
+  useEffect(() => {
+    const el = marker.current
+    if (rest <= 0 || !el) return undefined
+    // As setas do teclado pedem o resto na hora (ExpressionPicker): a célula tem de existir já.
+    const growAll = (): void => flushSync(() => setShown(Infinity))
+    el.addEventListener(GROW_ALL_EVENT, growAll)
+    const stop = observeOnce(el, () => setShown((n) => n + GROW_PAGE))
+    return () => {
+      stop()
+      el.removeEventListener(GROW_ALL_EVENT, growAll)
+    }
+  }, [rest])
 
   return (
     <>
@@ -44,6 +54,7 @@ export default function GrowingItems<T extends { id: string }>({
             marker.current = el
           }}
           aria-hidden="true"
+          {...{ [GROW_MARKER]: '' }}
           className="col-span-full"
           style={{ height: heightOf(rest) }}
         />
