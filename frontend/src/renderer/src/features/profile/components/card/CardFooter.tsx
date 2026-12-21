@@ -154,7 +154,7 @@ export default function CardFooter(props: FooterProps): React.JSX.Element {
       {view.isBot ? null : (
         <CardActions
           userId={userId}
-          name={view.shownName}
+          name={view.actionName}
           displayName={view.card.display_name}
           username={view.card.username}
           relationship={view.link}

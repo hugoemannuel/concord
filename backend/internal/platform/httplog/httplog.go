@@ -7,6 +7,7 @@ package httplog
 import (
 	"fmt"
 	"net/url"
+	"regexp"
 	"strings"
 	"time"
 
@@ -55,8 +56,21 @@ func RedactQuery(path string) string {
 	return base + "?" + query.Encode()
 }
 
+// privatePeople: rotas em que o log diria quem anotou sobre quem (apelido de
+// amigo e nota particular). O id da pessoa não vai para o log.
+var privatePeople = regexp.MustCompile(`^/api/users/[^/]+/(friend-nickname|personal-note)$`)
+
+// RedactPath esconde da URL o que o log não pode guardar.
+func RedactPath(path string) string {
+	base, _, _ := strings.Cut(path, "?")
+	if m := privatePeople.FindStringSubmatch(base); m != nil {
+		return "/api/users/REDACTED/" + m[1]
+	}
+	return RedactQuery(path)
+}
+
 // Formatter é o formato padrão do gin (gin.defaultLogFormatter) com a URL
-// passada por RedactQuery.
+// passada por RedactPath.
 func Formatter(param gin.LogFormatterParams) string {
 	var statusColor, methodColor, resetColor string
 	if param.IsOutputColor() {
@@ -73,7 +87,7 @@ func Formatter(param gin.LogFormatterParams) string {
 		param.Latency,
 		param.ClientIP,
 		methodColor, param.Method, resetColor,
-		RedactQuery(param.Path),
+		RedactPath(param.Path),
 		param.ErrorMessage,
 	)
 }

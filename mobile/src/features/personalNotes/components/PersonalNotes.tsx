@@ -17,7 +17,7 @@ import { usePersonalNoteStore } from '../store/personalNoteStore'
 
 function NicknameField({ userId }: { userId: string }) {
   const saved = useFriendNicknameStore((s) => s.nicknames[userId] ?? '')
-  const field = useAutoSave(saved, (value) => useFriendNicknameStore.getState().save(userId, value), COPY.nicknameSaveFailed)
+  const field = useAutoSave(`nickname:${userId}`, saved, (value) => useFriendNicknameStore.getState().save(userId, value), COPY.nicknameSaveFailed)
   const check = normalizeNickname(field.value)
   return <Input label={COPY.nicknameLabel} placeholder={COPY.nicknamePlaceholder} maxLength={MAX_FRIEND_NICKNAME} autoCorrect={false} returnKeyType="done" error={check.ok ? null : check.error} {...field} />
 }
@@ -26,7 +26,7 @@ function NoteField({ userId }: { userId: string }) {
   const saved = usePersonalNoteStore((s) => s.notes[userId])
   const failed = usePersonalNoteStore((s) => Boolean(s.failed[userId]))
   const load = usePersonalNoteStore((s) => s.load)
-  const field = useAutoSave(saved ?? '', (value) => usePersonalNoteStore.getState().save(userId, value), COPY.noteSaveFailed)
+  const field = useAutoSave(`note:${userId}`, saved ?? '', (value) => usePersonalNoteStore.getState().save(userId, value), COPY.noteSaveFailed)
   useEffect(() => {
     void load(userId)
   }, [userId, load])

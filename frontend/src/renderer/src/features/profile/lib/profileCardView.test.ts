@@ -290,6 +290,15 @@ describe('apelido que dei ao amigo', () => {
     expect(view.card.display_name).toBe('Ana')
   })
 
+  it('nos menus, só vale fora de servidor', () => {
+    const named = { profile: profile(), friendNickname: 'Prima' }
+    expect(profileCardView(input({ ...named, pathname: '/dm/u1' })).actionName).toBe('Prima')
+    const inServer = { ...named, server, member: member({ nickname: 'Aninha' }), pathname: '/servers/s1/channels/c' }
+    expect(profileCardView(input(inServer)).actionName).toBe('Aninha')
+    expect(profileCardView(input(inServer)).shownName).toBe('Prima')
+    expect(profileCardView(input({ ...inServer, member: member() })).actionName).toBe('Ana')
+  })
+
   it('antes de o perfil chegar, o nome de verdade vem da lista de amigos (o alvo já é o apelido)', () => {
     const nicknamed = { ...target, name: 'Prima' }
     const view = profileCardView(input({ target: nicknamed, friendNickname: 'Prima', friendName: 'Ana' }))

@@ -141,6 +141,23 @@ try {
   await page.waitForTimeout(500)
   check('clicar fora salva', (await asAna(`/users/${bia.id}/personal-note`)).body.note === 'clique fora')
 
+  // Sem rede ao fechar: avisa, e o texto volta quando o cartão reabre.
+  const openCard = async () => {
+    await main(page).getByRole('button', { name: 'Perfil de Mana' }).first().click()
+    await page.waitForFunction((el) => !el.disabled, await card2.getByLabel('Nota').elementHandle())
+  }
+  await openCard()
+  await page.route('**/personal-note', (r) => (r.request().method() === 'PUT' ? r.abort() : r.continue()))
+  await card2.getByLabel('Nota').fill('não se perde')
+  await page.keyboard.press('Escape')
+  check('falha ao salvar avisa', await seen(page, 'Não foi possível salvar a nota.'))
+  await page.unroute('**/personal-note')
+  await openCard()
+  check('o texto que falhou volta no campo', (await card2.getByLabel('Nota').inputValue()) === 'não se perde')
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(500)
+  check('e é salvo ao fechar', (await asAna(`/users/${bia.id}/personal-note`)).body.note === 'não se perde')
+
   // O outro aparelho da Ana acompanha; a Bia não vê nada.
   await phone.goto(APP + `dm/${bia.id}`)
   check('outro aparelho: apelido na DM', await seen(main(phone), 'Mana'))
@@ -162,7 +179,7 @@ try {
   await biaPage.goto(APP + `dm/${ana.id}`)
   await main(biaPage).getByText('oi da DM').waitFor({ timeout: 15000 })
   const text = await biaPage.locator('body').innerText()
-  check('a Bia não vê apelido nem nota', !/Prima|Mana|Bibi|café|clique fora/.test(text))
+  check('a Bia não vê apelido nem nota', !/Prima|Mana|Bibi|café|clique fora|não se perde/.test(text))
 
   for (const width of [768, 1280]) {
     await page.setViewportSize({ width, height: 800 })

@@ -3,6 +3,7 @@ import { onRealtimeReconnect } from '../../../shared/api/realtime'
 import { onWsEvent, type WsEvent } from '../../../shared/api/ws'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useFriendsStore } from '../../friends/store/friendsStore'
+import { forgetDrafts } from '../lib/draftQueue'
 import { friendsChanged } from '../lib/friendNames'
 import { useFriendNicknameStore } from '../store/friendNicknameStore'
 import { usePersonalNoteStore } from '../store/personalNoteStore'
@@ -42,6 +43,7 @@ export function usePersonalNotesLive(): void {
       offFriends()
       useFriendNicknameStore.getState().reset()
       usePersonalNoteStore.getState().reset()
+      forgetDrafts()
     }
   }, [meId])
 }

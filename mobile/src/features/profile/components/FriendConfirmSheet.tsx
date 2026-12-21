@@ -1,6 +1,8 @@
 import { showToast } from '../../../shared/store/toastStore'
 import { ConfirmSheet } from '../../../shared/ui/ConfirmSheet'
 import { useFriendsStore } from '../../friends/store/friendsStore'
+import { friendName } from '../../personalNotes/lib/friendNames'
+import { friendNicknames } from '../../personalNotes/store/friendNicknameStore'
 import type { ProfileData } from '../lib/profileTypes'
 
 export type FriendConfirmKind = 'remove' | 'block'
@@ -13,7 +15,7 @@ export const toastIfFailed = (outcome: 'ok' | 'error'): void => {
 /** "Remover X dos amigos?" e "Bloquear X?" (os mesmos textos da aba Amigos). */
 export function FriendConfirmSheet({ kind, profile, onClose }: { kind: FriendConfirmKind; profile: ProfileData; onClose: () => void }) {
   const store = useFriendsStore.getState
-  const name = profile.display_name
+  const name = friendName(profile, friendNicknames())
   if (kind === 'remove') {
     return (
       <ConfirmSheet title="Remover amigo" confirmLabel="Confirmar" onConfirm={async () => toastIfFailed(await store().remove(profile.username))} onClose={onClose}>

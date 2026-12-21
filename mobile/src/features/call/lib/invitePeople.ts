@@ -17,11 +17,11 @@ export function serverInvitees(members: ServerMember[], friendIds: string[], sel
 /** Sem quem já está na call. */
 export const notInCall = (people: Invitable[], inCall: ReadonlySet<string>): Invitable[] => people.filter((p) => !inCall.has(p.id))
 
-/** Quem bate com a busca (nome ou @usuário). */
-export function matchPeople(people: Invitable[], term: string): Invitable[] {
+/** Quem bate com a busca (nome ou @usuário). `realNames`: o nome de verdade de quem aparece pelo apelido que dei. */
+export function matchPeople(people: Invitable[], term: string, realNames?: ReadonlyMap<string, string>): Invitable[] {
   const t = term.trim().toLowerCase()
   if (!t) return people
-  return people.filter((p) => p.display_name.toLowerCase().includes(t) || p.username.toLowerCase().includes(t))
+  return people.filter((p) => [p.display_name, p.username, realNames?.get(p.id) ?? ''].some((name) => name.toLowerCase().includes(t)))
 }
 
 /** "Selecionar todos" de uma seção: marca os que faltam ou, se já estão todos, desmarca. */

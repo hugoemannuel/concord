@@ -23,4 +23,9 @@ describe('ttsNames', () => {
     expect(names.labels).toEqual({ ana: 'Ana' })
     expect(names.authorNickname).toBeUndefined()
   })
+  it('DM: o apelido que dei ao amigo; no canal ele não vale', () => {
+    const named = { ...sources, friendNicknames: { u1: 'Prima' } }
+    expect(ttsNames('u1', null, named)).toEqual({ labels: { ana: 'Prima' }, authorNickname: 'Prima' })
+    expect(ttsNames('u1', 's1', named).authorNickname).toBe('Aninha')
+  })
 })

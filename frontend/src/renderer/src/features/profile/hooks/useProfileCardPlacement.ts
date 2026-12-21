@@ -39,6 +39,16 @@ export function useProfileCardPlacement(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target, ...remeasure])
 
+  // O que cresce depois (a nota que chega, o texto digitado) não pode empurrar os
+  // botões para fora da janela.
+  useEffect(() => {
+    const card = ref.current
+    if (!card) return
+    const observer = new ResizeObserver(() => setPos(placeNow(target, card)))
+    observer.observe(card)
+    return () => observer.disconnect()
+  }, [target])
+
   useEffect(() => {
     const onDown = (e: MouseEvent): void => {
       if (!keepsCardOpen(e.target as Node, ref.current, target.anchorEl)) close()

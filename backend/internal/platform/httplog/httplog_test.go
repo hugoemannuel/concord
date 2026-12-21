@@ -42,3 +42,23 @@ func TestFormatterNeverPrintsTheToken(t *testing.T) {
 		t.Fatalf("linha de log = %q", line)
 	}
 }
+
+// Quem anotou sobre quem não fica no log de acesso.
+func TestRedactPathEscondeAPessoaAnotada(t *testing.T) {
+	cases := map[string]string{
+		"/api/users/7f0c/personal-note":     "/api/users/REDACTED/personal-note",
+		"/api/users/7f0c/friend-nickname?x": "/api/users/REDACTED/friend-nickname",
+		"/api/users/me/friend-nicknames":    "/api/users/me/friend-nicknames",
+		"/api/users/7f0c/profile":           "/api/users/7f0c/profile",
+		"/ws?token=abc":                     "/ws?token=REDACTED",
+	}
+	for in, want := range cases {
+		if got := RedactPath(in); got != want {
+			t.Errorf("RedactPath(%q) = %q, quer %q", in, got, want)
+		}
+	}
+	line := Formatter(gin.LogFormatterParams{TimeStamp: time.Now(), StatusCode: 200, Method: "PUT", Path: "/api/users/7f0c/personal-note"})
+	if strings.Contains(line, "7f0c") {
+		t.Errorf("o id foi para o log: %s", line)
+	}
+}

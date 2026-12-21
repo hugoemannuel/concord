@@ -41,6 +41,8 @@ export interface ForwardDestination {
   kind: 'channel' | 'conversation'
   label: string
   hint: string
+  /** O nome de verdade de quem aparece pelo apelido que dei: a busca acha pelos dois. */
+  realName?: string
   target: ForwardTarget
   avatar?: { userId: string; url?: string | null }
   iconUrl?: string
@@ -56,6 +58,7 @@ function conversationDestination(
     key: `conversation:${c.id}`,
     kind: 'conversation',
     label: conversationTitle(c, meId, nicknames),
+    realName: conversationTitle(c, meId),
     hint: group ? 'Grupo' : (c.other_user?.username ?? ''),
     target: { conversation_id: c.id },
     avatar: !group && c.other_user ? { userId: c.other_user.id, url: c.other_user.avatar_url } : undefined
@@ -94,7 +97,7 @@ const fold = (s: string): string => s.normalize('NFD').replace(/\p{M}/gu, '').to
 export function filterDestinations(items: ForwardDestination[], query: string): ForwardDestination[] {
   const q = fold(query.trim())
   if (!q) return items
-  return items.filter((d) => fold(d.label).includes(q) || fold(d.hint).includes(q))
+  return items.filter((d) => [d.label, d.hint, d.realName ?? ''].some((name) => fold(name).includes(q)))
 }
 
 const ERROR_BY_CODE: Record<string, string> = {

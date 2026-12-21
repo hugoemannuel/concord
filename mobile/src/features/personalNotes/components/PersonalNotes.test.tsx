@@ -3,6 +3,7 @@ import { useToastStore } from '../../../shared/store/toastStore'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useFriendsStore } from '../../friends/store/friendsStore'
 import * as api from '../api/personalNotes'
+import { forgetDrafts } from '../lib/draftQueue'
 import { useFriendNicknameStore } from '../store/friendNicknameStore'
 import { usePersonalNoteStore } from '../store/personalNoteStore'
 import { PersonalNotes } from './PersonalNotes'
@@ -16,7 +17,8 @@ const note = () => screen.getByLabelText('Nota')
 const nickname = () => screen.getByLabelText('Apelido de amigo')
 
 beforeEach(() => {
-  jest.resetAllMocks()
+  // Só estes: resetAllMocks tiraria o AppState do mock do React Native.
+  for (const mock of [mocked.getPersonalNote, mocked.putPersonalNote, mocked.putFriendNickname]) mock.mockReset()
   mocked.getPersonalNote.mockResolvedValue({ note: 'deve um café' })
   mocked.putPersonalNote.mockImplementation(async (_id, text) => ({ note: text.trim() }))
   mocked.putFriendNickname.mockImplementation(async (_id, text) => ({ nickname: text.trim() }))
@@ -24,6 +26,7 @@ beforeEach(() => {
   useFriendsStore.setState({ friends: [ana], pending: [], blocked: [] })
   useFriendNicknameStore.getState().reset()
   usePersonalNoteStore.getState().reset()
+  forgetDrafts()
 })
 
 describe('PersonalNotes', () => {
@@ -77,6 +80,18 @@ describe('PersonalNotes', () => {
     await fireEvent(note(), 'blur')
     await waitFor(() => expect(useToastStore.getState().current?.text).toBe('Não foi possível salvar a nota.'))
     expect(note()).toHaveDisplayValue('novo')
+  })
+
+  it('falhou com a tela já fechada: ao abrir de novo o texto está lá', async () => {
+    mocked.putPersonalNote.mockRejectedValueOnce(new Error('offline'))
+    const view = await render(<PersonalNotes profile={ana} />)
+    await waitFor(() => expect(note()).toHaveDisplayValue('deve um café'))
+    await fireEvent.changeText(note(), 'texto longo')
+    await act(async () => view.unmount())
+    await render(<PersonalNotes profile={ana} />)
+    expect(note()).toHaveDisplayValue('texto longo')
+    await fireEvent(note(), 'blur')
+    await waitFor(() => expect(usePersonalNoteStore.getState().notes.ana).toBe('texto longo'))
   })
 
   it('nota que não carregou não abre campo vazio; tentar de novo traz ela', async () => {

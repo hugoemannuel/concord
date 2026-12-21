@@ -1,6 +1,7 @@
-import { renderHook } from '@testing-library/react-native'
+import { act, renderHook } from '@testing-library/react-native'
 import { useRouter } from 'expo-router'
 import { callController } from '../../call/lib/callRuntime'
+import { useFriendNicknameStore } from '../../personalNotes/store/friendNicknameStore'
 import { useConversationsStore } from '../store/conversationsStore'
 import { useDmScreenProps } from './useDmScreenProps'
 
@@ -33,7 +34,16 @@ describe('useDmScreenProps', () => {
     expect(result.current).toMatchObject({ variant: 'group', peerId: undefined })
   })
 
-  it('sem nome na URL usa "conversa"; voltar volta', async () => {
+  it('o título é o apelido que dei; tirado o apelido, volta o nome, mesmo com ele na URL', async () => {
+    useFriendNicknameStore.setState({ nicknames: { u9: 'Primo' } })
+    const { result } = await renderHook(() => useDmScreenProps({ conversationId: 'd1', name: 'Primo', type: 'dm' }))
+    expect(result.current.title).toBe('Primo')
+    await act(async () => useFriendNicknameStore.getState().reset())
+    expect(result.current.title).toBe('Zed')
+  })
+
+  it('sem nome na URL e fora da lista usa "conversa"; voltar volta', async () => {
+    useConversationsStore.setState({ conversations: [] })
     const { result } = await renderHook(() => useDmScreenProps({ conversationId: 'd1' }))
     expect(result.current.title).toBe('conversa')
     result.current.onCall!()

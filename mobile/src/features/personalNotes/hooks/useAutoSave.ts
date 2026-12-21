@@ -1,6 +1,8 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
+import { AppState } from 'react-native'
 import { showToast } from '../../../shared/store/toastStore'
-import { saveDraft, saveErrorText } from '../lib/saveDraft'
+import { draftSession, submitDraft, unsavedDraft } from '../lib/draftQueue'
+import { saveErrorText } from '../lib/saveDraft'
 
 export interface AutoSaveField {
   value: string
@@ -8,24 +10,33 @@ export interface AutoSaveField {
   onBlur: () => void
 }
 
-/** Campo que se salva sozinho ao sair dele; voltar de tela com o texto pela metade também salva. */
-export function useAutoSave(saved: string, save: (value: string) => Promise<void>, failedText: string): AutoSaveField {
+/**
+ * Campo que se salva sozinho ao sair dele; voltar de tela ou minimizar o app com o texto pela metade também salva. O
+ * que falhou ao salvar volta quando o campo reabre (`key` diz qual é o campo).
+ */
+export function useAutoSave(key: string, saved: string, save: (value: string) => Promise<void>, failedText: string): AutoSaveField {
   /** O que foi digitado e ainda não foi salvo (null = mostra o salvo). */
-  const [draft, setDraft] = useState<string | null>(null)
-  /** Sair do campo e da tela logo depois não salva duas vezes. */
-  const sending = useRef<string | null>(null)
+  const [draft, setDraft] = useState<string | null>(() => unsavedDraft(key))
+  const [session] = useState(draftSession)
 
   const commit = async (): Promise<void> => {
-    if (draft !== null && sending.current === draft) return
-    sending.current = draft
-    const result = await saveDraft(draft, saved, save, (err) => showToast(saveErrorText(err, failedText), 'error'))
-    sending.current = null
+    if (draft === null) return
+    const onError = (err: unknown): void => showToast(saveErrorText(err, failedText), 'error')
+    const result = await submitDraft({ key, session, draft, saved, save, onError })
     // Falhou: o texto continua no campo. Digitou mais no meio: vale o novo.
-    if (result !== 'failed') setDraft((current) => (current === draft ? null : current))
+    if (result === 'saved' || result === 'unchanged') setDraft((current) => (current === draft ? null : current))
   }
 
-  const saveOnClose = useEffectEvent(() => void commit())
-  useEffect(() => () => saveOnClose(), [])
+  const flush = useEffectEvent(() => void commit())
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') flush()
+    })
+    return () => {
+      sub.remove()
+      flush()
+    }
+  }, [])
 
   return { value: draft ?? saved, onChangeText: setDraft, onBlur: () => void commit() }
 }

@@ -122,6 +122,6 @@ describe('destinos com o apelido que dei', () => {
     const dm = conv({ other_user: { id: 'ana', username: 'ana01', display_name: 'Ana' } })
     const items = forwardDestinations([], [dm], 'me', { ana: 'Prima' })
     expect(items[0].label).toBe('Prima')
-    expect(filterDestinations(items, 'prima')).toHaveLength(1)
+    for (const query of ['prima', 'ana']) expect(filterDestinations(items, query)).toHaveLength(1)
   })
 })

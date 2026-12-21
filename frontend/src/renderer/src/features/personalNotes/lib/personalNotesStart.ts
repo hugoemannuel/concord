@@ -2,8 +2,10 @@ import { onWsEvent, type WsEvent } from '../../../shared/api/ws'
 import { useConnectionStore } from '../../../shared/store/connectionStore'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useFriendStore } from '../../friends/store/friendStore'
+import { useProfileCardStore } from '../../profile/store/profileCardStore'
 import { useFriendNicknameStore } from '../store/friendNicknameStore'
 import { usePersonalNoteStore } from '../store/personalNoteStore'
+import { forgetDrafts } from './draftQueue'
 import { friendsChanged } from './friendNames'
 
 /** Mudança feita em outro aparelho meu (estes eventos só vão para mim). */
@@ -41,6 +43,9 @@ export function startPersonalNotesSync(): () => void {
       if (state.user?.id === prev.user?.id) return
       useFriendNicknameStore.getState().reset()
       usePersonalNoteStore.getState().reset()
+      forgetDrafts()
+      // O cartão fica por cima até do login: fechado, o rascunho some da tela.
+      useProfileCardStore.getState().close()
     })
   ]
   return () => offs.forEach((off) => off())

@@ -189,7 +189,7 @@ function ProfileCardContent({ target }: { target: ProfileCardTarget }): React.JS
               target={target}
               stream={stream}
               joinableActivity={joinableActivity}
-              name={view.shownName}
+              name={view.actionName}
               channels={channels}
               close={close}
             />

@@ -14,6 +14,7 @@ import { createActivityEvents } from './activityEvents'
 import { IS_WEB } from '../../../shared/lib/config'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useChatStore } from '../../chat/store/chatStore'
+import { friendNicknames } from '../../personalNotes/store/friendNicknameStore'
 import { useServerStore } from '../../servers/store/serverStore'
 import { showToast } from '../../../shared/store/toastStore'
 
@@ -285,7 +286,7 @@ export const useActivityStore = create<ActivityStoreState>()((set, get) => {
       meId,
       nicknames: () => {
         const serverId = get().callServerId
-        return serverId ? useServerStore.getState().nicknames?.[serverId] : undefined
+        return serverId ? useServerStore.getState().nicknames?.[serverId] : friendNicknames()
       },
       autoShare: {
         inFlight: () => autoShareInFlight,

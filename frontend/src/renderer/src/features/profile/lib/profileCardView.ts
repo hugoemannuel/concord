@@ -95,6 +95,11 @@ export interface ProfileCardView extends MemberContext {
   card: CardProfile
   /** O apelido que dei, o do servidor ou o nome de exibição. */
   shownName: string
+  /**
+   * O nome nos menus e avisos que saem do cartão: com um servidor na tela, o de
+   * lá (moderação, castigo), sem o apelido que dei.
+   */
+  actionName: string
   status: PresenceStatus
   fallbackBanner: string
   /** Primeira carga do perfil: o cartão abre na hora com o que já se sabe. */
@@ -212,6 +217,8 @@ export function profileCardView(input: CardViewInput): ProfileCardView {
   const global = isMe ? me : profile
   const source = global && !input.globalView ? overlayProfile(global, input.memberProfile) : global
   const card = cardProfileOf(input, source, context.nickname, isBot, stranger)
+  const realName = context.nickname || card.display_name
+  const shownName = input.friendNickname || realName
   const info = cardInfoOf(input, source, isMe, context.inServer)
   return {
     ...context,
@@ -220,7 +227,8 @@ export function profileCardView(input: CardViewInput): ProfileCardView {
     link,
     stranger,
     card,
-    shownName: input.friendNickname || context.nickname || card.display_name,
+    shownName,
+    actionName: serverIdFromPath(input.pathname) ? realName : shownName,
     status: cardStatusOf(input, isMe),
     fallbackBanner: `linear-gradient(135deg, ${context.role.color}, ${info.tier?.color ?? context.role.color})`,
     profileLoading: !isMe && !profile && input.profileSettled !== target.userId,

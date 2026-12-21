@@ -18,6 +18,7 @@ function NicknameField({ userId }: { userId: string }): React.JSX.Element {
   const id = useId()
   const saved = useFriendNicknameStore((s) => s.nicknames[userId] ?? '')
   const field = useAutoSave(
+    `nickname:${userId}`,
     saved,
     (value) => useFriendNicknameStore.getState().save(userId, value),
     COPY.nicknameSaveFailed
@@ -51,6 +52,7 @@ function NoteField({ userId }: { userId: string }): React.JSX.Element {
   const failed = usePersonalNoteStore((s) => Boolean(s.failed[userId]))
   const load = usePersonalNoteStore((s) => s.load)
   const field = useAutoSave(
+    `note:${userId}`,
     saved ?? '',
     (value) => usePersonalNoteStore.getState().save(userId, value),
     COPY.noteSaveFailed
