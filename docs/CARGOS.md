@@ -76,8 +76,9 @@ Padrões de um servidor novo: só o **@everyone** (ver, escrever, anexar, reagir
 Aba **Exibição** do cargo ([ADR 0112](adr/0112-cor-em-degrade-e-icone-do-cargo.md)). Mexe quem tem *Gerenciar cargos*, em cargo abaixo do seu; o @everyone não tem nenhum dos dois.
 
 - **Cor**: lisa, degradê (duas cores) ou holográfica (três cores fixas). Vale a do cargo mais alto que tem cor. O degradê só se move com o mouse em cima ou com foco, e fica parado com "reduzir movimento". As cores do degradê são ajustadas para ler no tema claro e no escuro. O estilo de nome que a pessoa escolheu para si continua ganhando da cor do cargo.
+- **Na chamada**, o nome no quadro da pessoa usa a cor quando o servidor da call é o que está aberto (os cargos dos outros não ficam na memória). A lista do canal de voz na barra lateral não usa a cor do cargo.
 - **App antigo** mostra a primeira cor. Se alguém trocar a cor por ele, o cargo volta para a cor lisa.
-- **Ícone**: uma imagem (PNG, JPEG ou WEBP, até 256 KB, quadrada, até 256 px de lado; o app corta e reduz para 64 px) ou um emoji comum. Aparece ao lado do nome no chat e na lista de membros. Vale o do cargo mais alto que tem ícone, que pode não ser o da cor.
+- **Ícone**: uma imagem (PNG, JPEG ou WEBP, até 256 KB, quadrada, até 256 px de lado; o app corta e reduz para 64 px) ou um emoji comum. Imagem animada é recusada. Aparece ao lado do nome no chat e na lista de membros. Vale o do cargo mais alto que tem ícone, que pode não ser o da cor.
 - Trocar, tirar ou apagar o cargo apaga a imagem. Com o servidor apagado, a faxina das imagens a apaga depois.
 - No Android o nome aparece na primeira cor, sem o degradê.
 

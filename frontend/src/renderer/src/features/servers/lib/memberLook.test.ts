@@ -40,9 +40,9 @@ describe('memberLookMap', () => {
 
   it('a cor é a do cargo mais alto com cor; o ícone, a do mais alto com ícone', () => {
     expect(map.get('vipmod')?.paint?.color).toBe('#00ff00')
-    expect(map.get('vipmod')?.iconRole).toBe(vip)
-    expect(map.get('vipartista')?.iconRole).toBe(vip)
-    expect(map.get('artista')?.iconRole).toBe(artist)
+    expect(map.get('vipmod')?.iconRole?.name).toBe('VIP')
+    expect(map.get('vipartista')?.iconRole?.name).toBe('VIP')
+    expect(map.get('artista')?.iconRole?.icon_url).toBe('/api/role-icons/x')
     expect(map.get('artista')?.paint?.vars).toBeDefined()
   })
 
@@ -58,8 +58,9 @@ describe('memberLookMap', () => {
     expect(memberLookMap(members, [...roles])).not.toBe(map)
   })
 
-  it('lista nova, cargos iguais: a pintura e o cargo são os mesmos objetos (a linha não redesenha)', () => {
-    const next = memberLookMap([...members], [...roles])
+  it('cargos relidos do servidor, iguais: cor e ícone são os mesmos objetos (a linha não redesenha)', () => {
+    const next = memberLookMap([...members], structuredClone(roles))
+    expect(next.get('artista')?.paint).toBe(map.get('artista')?.paint)
     expect(next.get('vipmod')?.paint).toBe(map.get('vipmod')?.paint)
     expect(next.get('vipmod')?.iconRole).toBe(map.get('vipmod')?.iconRole)
   })

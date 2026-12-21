@@ -15,6 +15,11 @@ import {
 const RENDERER = join(__dirname, '../../..')
 const BACKEND = join(RENDERER, '../../../../backend/internal')
 
+const middle = (a: string, b: string): string => {
+  const [x, y] = [parseColor(a)!, parseColor(b)!]
+  return `rgb(${(x.r + y.r) / 2} ${(x.g + y.g) / 2} ${(x.b + y.b) / 2})`
+}
+
 const solid: ColoredRole = { color: 0xff8800 }
 const gradient: ColoredRole = {
   color: 0x5865f2,
@@ -51,7 +56,7 @@ describe('rolePaint', () => {
   it('cargo sem cor não pinta; a cor lisa vai como veio', () => {
     expect(rolePaint({ color: null })).toBeUndefined()
     expect(rolePaint(undefined)).toBeUndefined()
-    expect(rolePaint(solid)).toEqual({ color: '#ff8800', swatch: '#ff8800' })
+    expect(rolePaint(solid)).toEqual({ color: '#ff8800', onDark: '#ff8800', swatch: '#ff8800' })
   })
 
   it('o degradê vai e volta (a animação não dá salto) e a primeira cor fica de reserva', () => {
@@ -63,9 +68,15 @@ describe('rolePaint', () => {
     expect(paint?.swatch).toBe('linear-gradient(135deg, #5865f2, #eb459e)')
   })
 
-  it('o mesmo cargo devolve o mesmo objeto (as linhas da lista não redesenham)', () => {
-    expect(rolePaint(gradient)).toBe(rolePaint(gradient))
-    expect(rolePaint({ ...gradient })).not.toBe(rolePaint(gradient))
+  it('cores iguais devolvem o mesmo objeto, mesmo com o cargo relido do servidor', () => {
+    expect(rolePaint({ ...gradient })).toBe(rolePaint(gradient))
+    expect(rolePaint({ ...gradient, color_secondary: 1 })).not.toBe(rolePaint(gradient))
+  })
+
+  it('cor lisa escura ganha uma versão que lê por cima do vídeo da call', () => {
+    const paint = rolePaint({ color: 0x34495e })
+    expect(paint?.color).toBe('#34495e')
+    expect(contrastRatio(paint!.onDark, '#1a1a1a')).toBeGreaterThanOrEqual(4.5)
   })
 })
 
@@ -79,10 +90,6 @@ describe('contraste do degradê nos temas do app', () => {
     ['vermelho e verde', { color: 0xff0000, color_style: 'gradient', color_secondary: 0x00ff00 }],
     ['azul e amarelo', { color: 0x0000ff, color_style: 'gradient', color_secondary: 0xffff00 }]
   ]
-  const middle = (a: string, b: string): string => {
-    const [x, y] = [parseColor(a)!, parseColor(b)!]
-    return `rgb(${(x.r + y.r) / 2} ${(x.g + y.g) / 2} ${(x.b + y.b) / 2})`
-  }
   for (const theme of THEMES) {
     const surfaces = ['bg-primary', 'bg-members', 'bg-floating']
       .map((name) => tokens[theme.id][name])
@@ -109,6 +116,14 @@ describe('paintOver (cartão de perfil com fundo próprio)', () => {
     const vars = paintOver(gradient, ['#f9c9e0'], 'dark')
     expect(vars?.['--role-dark']).toBe(vars?.['--role-light'])
     expect(vars?.['--role-dark']).not.toContain('#eb459e')
+  })
+
+  it('o meio do degradê também lê no fundo do cartão', () => {
+    const image = paintOver(gradient, ['#1e3a5f'], 'light')!['--role-dark']
+    const [a, b] = /90deg, (#\w+), (#\w+)/.exec(image)!.slice(1)
+    const base = parseColor('#1e3a5f')!
+    const card = `rgb(${base.r * 0.7} ${base.g * 0.7} ${base.b * 0.7})`
+    expect(contrastRatio(middle(a, b), card)).toBeGreaterThanOrEqual(4.5)
   })
 
   it('perfil sem fundo segue o tema do app; cor lisa não tem degradê', () => {

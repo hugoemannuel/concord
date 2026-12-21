@@ -1,7 +1,6 @@
 import { memo, useCallback, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { hasRoleIcon } from '../lib/memberLook'
-import type { Role } from '../lib/permissions'
+import { hasRoleIcon, type RoleIconView } from '../lib/memberLook'
 import { roleTipPosition } from '../lib/roleTip'
 import { serverIconSrc } from '../lib/serverIcon'
 import { useDismissOnScroll } from '../hooks/useDismissOnScroll'
@@ -38,7 +37,7 @@ function RoleIcon({
   role,
   className = ''
 }: {
-  role: Role | undefined
+  role: RoleIconView | undefined
   className?: string
 }): React.JSX.Element | null {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)

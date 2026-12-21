@@ -7,7 +7,7 @@ import { profileCardHandler } from '../../profile/store/profileCardStore'
 import { userMenuHandler } from '../../profile/store/userMenuStore'
 import { useServerMemberIconRole, useServerMemberPaint, useServerNickname } from '../../servers/hooks/useServerNames'
 import { serverDisplayName } from '../../servers/lib/serverNames'
-import type { Role } from '../../servers/lib/permissions'
+import type { RoleIconView } from '../../servers/lib/memberLook'
 import type { RolePaint } from '../../servers/lib/rolePaint'
 import MusicMessage from '../../music/components/MusicMessage'
 import { isMaestroMessageKind } from '../../music/lib/music'
@@ -110,7 +110,7 @@ interface MessageAuthorView {
   nickname?: string
   name: string
   paint?: RolePaint
-  iconRole?: Role
+  iconRole?: RoleIconView
   blocked: boolean
   openProfile: (e: React.MouseEvent<HTMLElement>) => void
   onMenu: ((e: React.MouseEvent) => void) | undefined

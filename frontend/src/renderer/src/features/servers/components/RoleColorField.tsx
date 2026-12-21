@@ -98,7 +98,7 @@ export default function RoleColorField({
       <p className="mb-2 text-ds-sm font-medium text-secondary">Cor do cargo</p>
       <ChipGroup
         label="Estilo da cor"
-        className="mb-3 max-w-md grid-cols-3"
+        className="mb-3 max-w-md grid-cols-[repeat(auto-fit,minmax(6rem,1fr))]"
         options={STYLES}
         value={draft.colorStyle}
         onPick={(id) => pickStyle(id as RoleColorStyle)}

@@ -1,7 +1,8 @@
-import { inkColor, legibleOn, readableColor, readsOn, towards } from '../../profile/lib/readableColor'
+import { cardSurfaces, inkColor, legibleOn, readsOn, towards } from '../../profile/lib/readableColor'
 import type { Ink } from '../../profile/lib/profileInk'
 import type { NameStyle } from '../../profile/lib/nameStyle'
 import { roleColorCss } from './permissions'
+import { stableBy } from './stableBy'
 
 // Como a cor do cargo é pintada (ADR 0112): lisa, degradê de duas cores ou o
 // holográfico. Quem desenha o nome é o StyledName, com as variáveis daqui
@@ -34,6 +35,8 @@ export type RolePaintVars = Record<'--role-dark' | '--role-light', string>
 export interface RolePaint {
   /** A cor lisa (a primeira do degradê): herdada pelo que não leva degradê. */
   color: string
+  /** Essa cor puxada até ler em fundo escuro (o nome por cima do vídeo da call). */
+  onDark: string
   /** Só no degradê e no holográfico. */
   vars?: RolePaintVars
   /** Fundo da bolinha do cargo. */
@@ -64,14 +67,10 @@ const middlesRead = (stops: string[], surfaces: string[]): boolean =>
   stops.slice(1).every((stop, i) => readsOn(towards(stops[i], stop, 0.5), surfaces))
 
 /**
- * As cores do cargo legíveis no tema: cada uma sozinha e, se o meio entre duas
- * ainda não lê, todas um pouco mais perto da cor do texto.
+ * `colors` legíveis em todas as `surfaces`: cada uma sozinha e, se o meio entre
+ * duas ainda não lê, todas um pouco mais perto da cor do texto.
  */
-export function roleStops(role: ColoredRole, scheme: 'dark' | 'light'): string[] {
-  const ink = THEME_INK[scheme]
-  const surfaces = SURFACES[scheme]
-  const onLight = scheme === 'light' && roleColorStyle(role) === 'holographic'
-  const colors = onLight ? HOLOGRAPHIC_ON_LIGHT : roleColors(role)
+function legibleStops(colors: string[], surfaces: string[], ink: Ink): string[] {
   let stops = colors.map((c) => legibleOn(c, surfaces, ink))
   for (let i = 0; i < 10 && !middlesRead(stops, surfaces); i++) {
     stops = stops.map((c) => towards(c, inkColor(ink), 0.1))
@@ -79,32 +78,39 @@ export function roleStops(role: ColoredRole, scheme: 'dark' | 'light'): string[]
   return stops
 }
 
+/** As cores do cargo legíveis no tema. */
+export function roleStops(role: ColoredRole, scheme: 'dark' | 'light'): string[] {
+  const onLight = scheme === 'light' && roleColorStyle(role) === 'holographic'
+  const colors = onLight ? HOLOGRAPHIC_ON_LIGHT : roleColors(role)
+  return legibleStops(colors, SURFACES[scheme], THEME_INK[scheme])
+}
+
 /** Ida e volta: o fim emenda no começo, e a animação não dá salto. */
 const loop = (stops: string[]): string =>
   `linear-gradient(90deg, ${[...stops, ...stops.slice(0, -1).reverse()].join(', ')})`
 
-const paints = new WeakMap<ColoredRole, RolePaint>()
-
-/** A pintura do cargo (undefined = sem cor). Calculada uma vez por cargo. */
-export function rolePaint(role: ColoredRole | undefined): RolePaint | undefined {
-  if (!role) return undefined
-  const cached = paints.get(role)
-  if (cached) return cached
+function buildPaint(role: ColoredRole): RolePaint | undefined {
   const colors = roleColors(role)
   if (colors.length === 0) return undefined
-  const paint: RolePaint =
-    colors.length === 1
-      ? { color: colors[0], swatch: colors[0] }
-      : {
-          color: colors[0],
-          swatch: `linear-gradient(135deg, ${colors.join(', ')})`,
-          vars: {
-            '--role-dark': loop(roleStops(role, 'dark')),
-            '--role-light': loop(roleStops(role, 'light'))
-          }
-        }
-  paints.set(role, paint)
-  return paint
+  const dark = roleStops(role, 'dark')
+  const base = { color: colors[0], onDark: dark[0] }
+  if (colors.length === 1) return { ...base, swatch: colors[0] }
+  return {
+    ...base,
+    swatch: `linear-gradient(135deg, ${colors.join(', ')})`,
+    vars: { '--role-dark': loop(dark), '--role-light': loop(roleStops(role, 'light')) }
+  }
+}
+
+const paintOf = stableBy(buildPaint)
+
+/**
+ * A pintura do cargo (undefined = sem cor). Cores iguais devolvem o mesmo
+ * objeto: reler os cargos do servidor não redesenha a lista nem o chat.
+ */
+export function rolePaint(role: ColoredRole | undefined): RolePaint | undefined {
+  if (!role) return undefined
+  return paintOf(`${role.color}|${role.color_style}|${role.color_secondary}`, role)
 }
 
 /** O degradê sobre o fundo de um cartão de perfil (vazio = segue o tema do app). */
@@ -115,7 +121,7 @@ export function paintOver(
 ): RolePaintVars | undefined {
   const vars = rolePaint(role)?.vars
   if (!vars || background.length === 0) return vars
-  const image = loop(roleColors(role).map((c) => readableColor(c, background, ink)))
+  const image = loop(legibleStops(roleColors(role), cardSurfaces(background, ink), ink))
   return { '--role-dark': image, '--role-light': image }
 }
 

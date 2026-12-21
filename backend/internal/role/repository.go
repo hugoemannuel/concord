@@ -109,28 +109,29 @@ func (r *Repository) Update(ctx context.Context, role *Role) error {
 }
 
 // Delete apaga o cargo (member_roles vai junto pelo cascade) e as
-// sobrescritas de canal que apontavam para ele.
-func (r *Repository) Delete(ctx context.Context, serverID, roleID string) error {
+// sobrescritas de canal que apontavam para ele. Devolve a imagem do ícone que
+// ele tinha, para quem chama apagar o arquivo.
+func (r *Repository) Delete(ctx context.Context, serverID, roleID string) (icon *string, err error) {
 	tx, err := r.db.Begin(ctx)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer tx.Rollback(ctx)
 
-	tag, err := tx.Exec(ctx, `DELETE FROM roles WHERE id = $1 AND server_id = $2 AND NOT is_default AND NOT is_system`, roleID, serverID)
-	if err != nil {
-		return err
+	err = tx.QueryRow(ctx, `DELETE FROM roles WHERE id = $1 AND server_id = $2 AND NOT is_default AND NOT is_system RETURNING icon_url`, roleID, serverID).Scan(&icon)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrRoleNotFound
 	}
-	if tag.RowsAffected() == 0 {
-		return ErrRoleNotFound
+	if err != nil {
+		return nil, err
 	}
 	if _, err := tx.Exec(ctx, `DELETE FROM channel_overwrites WHERE target_type = 'role' AND target_id = $1`, roleID); err != nil {
-		return err
+		return nil, err
 	}
 	if _, err := tx.Exec(ctx, `DELETE FROM category_overwrites WHERE target_type = 'role' AND target_id = $1`, roleID); err != nil {
-		return err
+		return nil, err
 	}
-	return tx.Commit(ctx)
+	return icon, tx.Commit(ctx)
 }
 
 // SetPositions grava as posições novas (roleID -> posição) numa transação.

@@ -22,10 +22,22 @@ const (
 // webpHeader: quanto do começo do arquivo o tamanho do WEBP precisa.
 const webpHeader = 30
 
-// validIconType: PNG, JPEG ou WEBP pelos bytes (GIF não: o ícone não anima).
+// validIconType: PNG, JPEG ou WEBP parados, pelos bytes. Um ícone animado se
+// mexeria em toda linha do chat.
 func validIconType(head []byte) bool {
 	kind, contentType, ok := media.Sniff(head, "")
-	return ok && kind == media.KindImage && contentType != "image/gif"
+	return ok && kind == media.KindImage && contentType != "image/gif" && !animated(head)
+}
+
+// webpAnimation: o bit de animação do WEBP estendido.
+const webpAnimation = 0x02
+
+// animated: PNG com o bloco acTL (vem antes da imagem) ou WEBP com animação.
+func animated(head []byte) bool {
+	if bytes.HasPrefix(head, []byte("RIFF")) {
+		return len(head) > 20 && string(head[12:16]) == "VP8X" && head[20]&webpAnimation != 0
+	}
+	return bytes.HasPrefix(head, []byte("\x89PNG")) && bytes.Contains(head, []byte("acTL"))
 }
 
 // validIconSize: quadrada e de no máximo MaxIconSide.

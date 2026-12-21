@@ -112,6 +112,19 @@ func webpOf(kind string, w, h int) []byte {
 	return b
 }
 
+func animatedWebP() []byte {
+	b := webpOf("VP8X", 64, 64)
+	b[20] = 0x02
+	return b
+}
+
+// animatedPNG: o bloco acTL logo depois do IHDR (8 da assinatura + 25).
+func animatedPNG() []byte {
+	b := pngOf(64, 64)
+	chunk := append([]byte{0, 0, 0, 8}, []byte("acTL\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00")...)
+	return append(append(append([]byte{}, b[:33]...), chunk...), b[33:]...)
+}
+
 func TestUploadDoIcone(t *testing.T) {
 	cases := []struct {
 		name   string
@@ -125,6 +138,8 @@ func TestUploadDoIcone(t *testing.T) {
 		{"WEBP sem perda", webpOf("VP8L", 256, 256), http.StatusOK, ""},
 		{"WEBP estendido", webpOf("VP8X", 64, 64), http.StatusOK, ""},
 		{"GIF não", gifOf(64, 64), http.StatusUnsupportedMediaType, "unsupported_image"},
+		{"WEBP animado", animatedWebP(), http.StatusUnsupportedMediaType, "unsupported_image"},
+		{"PNG animado", animatedPNG(), http.StatusUnsupportedMediaType, "unsupported_image"},
 		{"HTML com nome de PNG", []byte("<html><script>alert(1)</script></html>"), http.StatusUnsupportedMediaType, "unsupported_image"},
 		{"não é quadrada", pngOf(64, 32), http.StatusBadRequest, "invalid_image_size"},
 		{"lado grande demais", pngOf(257, 257), http.StatusBadRequest, "invalid_image_size"},

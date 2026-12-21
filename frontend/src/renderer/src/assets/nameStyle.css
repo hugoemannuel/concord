@@ -55,7 +55,7 @@
   background-image: var(--role-dark);
 }
 .role-paint:hover,
-:is(button, .role-paint-host):is(:hover, :focus-visible) .role-paint {
+:is(button, .role-paint-host):is(:hover, :focus-visible, :focus-within) .role-paint {
   animation: name-rainbow 8s linear infinite;
 }
 
@@ -295,7 +295,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .role-paint:hover,
-  :is(button, .role-paint-host):is(:hover, :focus-visible) .role-paint,
+  :is(button, .role-paint-host):is(:hover, :focus-visible, :focus-within) .role-paint,
   .name-rainbow,
   .name-pulse,
   .name-flow,

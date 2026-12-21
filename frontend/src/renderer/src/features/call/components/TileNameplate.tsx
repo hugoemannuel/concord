@@ -36,7 +36,7 @@ export default function TileNameplate({
       )}
       <VoiceStateIcons {...voice} className="h-3 w-3" />
       <span
-        style={paint && { color: paint.color }}
+        style={paint && { color: paint.onDark }}
         className="truncate text-ds-xs font-semibold text-strong"
       >
         <StyledName

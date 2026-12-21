@@ -1,7 +1,6 @@
 import { useCallStore } from '../../call/store/callStore'
 import { useServerStore } from '../store/serverStore'
-import { serverMemberLook, type MemberLook } from '../lib/memberLook'
-import type { Role } from '../lib/permissions'
+import { serverMemberLook, type MemberLook, type RoleIconView } from '../lib/memberLook'
 import type { RolePaint } from '../lib/rolePaint'
 
 /**
@@ -52,7 +51,7 @@ export function useServerMemberPaint(
 export function useServerMemberIconRole(
   serverId: string | null | undefined,
   userId: string | null | undefined
-): Role | undefined {
+): RoleIconView | undefined {
   return useServerStore((s) => lookIn(s, serverId, userId)?.iconRole)
 }
 

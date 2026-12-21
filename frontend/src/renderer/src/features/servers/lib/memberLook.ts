@@ -1,21 +1,37 @@
 import type { GroupableMember } from './memberGroups'
 import { rolesOfMember, type Role } from './permissions'
 import { rolePaint, type RolePaint } from './rolePaint'
+import { stableBy } from './stableBy'
+
+/** O que o ícone ao lado do nome precisa do cargo. */
+export type RoleIconView = Pick<Role, 'name' | 'icon_url' | 'icon_emoji'>
 
 /** O que os cargos dão ao nome da pessoa no servidor. */
 export interface MemberLook {
   /** A cor do cargo mais alto que tem cor. */
   paint?: RolePaint
   /** O cargo mais alto que tem ícone (pode não ser o da cor). */
-  iconRole?: Role
+  iconRole?: RoleIconView
 }
 
 /** O cargo tem uma imagem ou um emoji de ícone. */
-export const hasRoleIcon = (role: Role): boolean => Boolean(role.icon_url || role.icon_emoji)
+export const hasRoleIcon = (role: RoleIconView): boolean =>
+  Boolean(role.icon_url || role.icon_emoji)
+
+const iconOf = stableBy(({ name, icon_url, icon_emoji }: RoleIconView): RoleIconView => ({
+  name,
+  icon_url,
+  icon_emoji
+}))
+
+/** O ícone do cargo; igual, devolve o mesmo objeto (a linha não redesenha). */
+function roleIconView(role: Role | undefined): RoleIconView | undefined {
+  return role && iconOf(JSON.stringify([role.name, role.icon_url, role.icon_emoji]), role)
+}
 
 function lookOf(roles: Role[], roleIds: string[] | undefined): MemberLook {
   const own = rolesOfMember(roles, roleIds)
-  return { paint: rolePaint(own.find((r) => r.color != null)), iconRole: own.find(hasRoleIcon) }
+  return { paint: rolePaint(own.find((r) => r.color != null)), iconRole: roleIconView(own.find(hasRoleIcon)) }
 }
 
 const lookMaps = new WeakMap<GroupableMember[], { roles: Role[]; map: Map<string, MemberLook> }>()

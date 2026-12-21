@@ -38,10 +38,10 @@ func (s invalidatingStore) SetIcon(ctx context.Context, serverID, roleID string,
 	return updated, old, err
 }
 
-func (s invalidatingStore) Delete(ctx context.Context, serverID, roleID string) error {
-	err := s.store.Delete(ctx, serverID, roleID)
+func (s invalidatingStore) Delete(ctx context.Context, serverID, roleID string) (*string, error) {
+	icon, err := s.store.Delete(ctx, serverID, roleID)
 	s.cache.InvalidateServer(serverID)
-	return err
+	return icon, err
 }
 
 func (s invalidatingStore) SetPositions(ctx context.Context, serverID string, positions map[string]int) error {

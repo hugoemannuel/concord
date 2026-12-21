@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log"
 	"path"
+	"slices"
 	"unicode"
 	"unicode/utf8"
 
@@ -135,11 +136,14 @@ func isFlagLetter(r rune) bool {
 	return r >= 0x1F1E6 && r <= 0x1F1FF
 }
 
-// isEmojiBase: um símbolo; ou o dígito, # ou * de um emoji de tecla.
+// isEmojiBase: um desenho; ou o dígito, # ou * de um emoji de tecla.
 func isEmojiBase(r rune, emoji string) bool {
 	if r < utf8.RuneSelf {
 		last, _ := utf8.DecodeLastRuneInString(emoji)
 		return last == keycap && (unicode.IsDigit(r) || r == '#' || r == '*')
 	}
-	return unicode.IsSymbol(r) || unicode.IsPunct(r)
+	return unicode.In(r, unicode.So, unicode.Sm) || slices.Contains(oddEmojis, r)
 }
+
+// oddEmojis: os emojis que o Unicode classifica como letra ou pontuação.
+var oddEmojis = []rune{'\u2139', '\u203c', '\u2049', '\u3030', '\u303d'}

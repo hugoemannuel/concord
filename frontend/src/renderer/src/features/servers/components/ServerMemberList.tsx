@@ -13,9 +13,8 @@ import { useUserLook } from '../../profile/store/profileStore'
 import ResizeHandle from '../../../shared/ui/ResizeHandle'
 import { useResizableWidth } from '../../../shared/hooks/useResizableWidth'
 import { groupMembers } from '../lib/memberGroups'
-import { memberLookMap } from '../lib/memberLook'
+import { memberLookMap, type RoleIconView } from '../lib/memberLook'
 import { memberRowLook } from '../lib/memberRowLook'
-import type { Role } from '../lib/permissions'
 import type { RolePaint } from '../lib/rolePaint'
 import { serverDisplayName } from '../lib/serverNames'
 import { ActivityLine } from '../../activity/components/ActivityLine'
@@ -47,14 +46,14 @@ interface MemberRowProps {
   /** Cor do cargo mais alto que tem cor; sem ela vale nameClass. */
   paint?: RolePaint
   /** O cargo mais alto que tem ícone. */
-  iconRole?: Role
+  iconRole?: RoleIconView
   online: boolean
   isBot?: boolean
   /** Dono do servidor: a coroa ao lado do nome. */
   isOwner?: boolean
 }
 
-// memo: as props são primitivos (ou objetos que só mudam com o membro ou o cargo); presença e
+// memo: as props são primitivos (ou objetos que só mudam com o membro ou a cor e o ícone); presença e
 // atividade a linha lê dos stores, então a lista refaz só as linhas que mudaram.
 export const MemberRow = memo(function MemberRow({
   userId,

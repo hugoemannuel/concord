@@ -7,7 +7,7 @@ import StyledName from '../../profile/components/StyledName'
 import { useServerMemberPaint, useServerNickname } from '../../servers/hooks/useServerNames'
 import { serverDisplayName } from '../../servers/lib/serverNames'
 import RoleIcon from '../../servers/components/RoleIcon'
-import type { Role } from '../../servers/lib/permissions'
+import type { RoleIconView } from '../../servers/lib/memberLook'
 import type { RolePaint } from '../../servers/lib/rolePaint'
 import { PinIcon } from '../../../shared/ui/icons'
 import MessageText from './MessageText'
@@ -189,7 +189,7 @@ export function MessageHeader({
   /** Cor do cargo do autor no servidor. */
   paint?: RolePaint
   /** Cargo do autor com ícone. */
-  iconRole?: Role
+  iconRole?: RoleIconView
   onOpenProfile: (e: React.MouseEvent<HTMLElement>) => void
 }): React.JSX.Element | null {
   if (compact) {

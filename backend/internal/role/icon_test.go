@@ -128,12 +128,12 @@ func TestSetIconNaAuditoria(t *testing.T) {
 }
 
 func TestValidEmoji(t *testing.T) {
-	for _, emoji := range []string{"🔥", "❤️", "👍🏽", "🇧🇷", "👨‍👩‍👧", "🏳️‍🌈", "1️⃣", "#️⃣", "🏴󠁧󠁢󠁥󠁮󠁧󠁿", "‼️", "♀️"} {
+	for _, emoji := range []string{"🔥", "❤️", "👍🏽", "🇧🇷", "👨‍👩‍👧", "🏳️‍🌈", "1️⃣", "#️⃣", "🏴󠁧󠁢󠁥󠁮󠁧󠁿", "‼️", "♀️", "ℹ️", "〰️", "↔️", "◾"} {
 		if !validEmoji(emoji) {
 			t.Errorf("recusou %q", emoji)
 		}
 	}
-	for _, text := range []string{"", "a", "1", "12", "é", "я", "🔥🔥", "🔥a", "🇧", "🇧🇷🇧🇷", "🇧🇷🔥", "<:fogo:1>", " ", "\u200d", "\ufe0f", "\xff", "👨‍👩‍👧‍👦👨‍👩‍👧‍👦"} {
+	for _, text := range []string{"", "a", "1", "12", "é", "я", "🔥🔥", "🔥a", "🇧", "🇧🇷🇧🇷", "🇧🇷🔥", "<:fogo:1>", "€", "…", "—", "“", " ", "\u200d", "\ufe0f", "\xff", "👨‍👩‍👧‍👦👨‍👩‍👧‍👦"} {
 		if validEmoji(text) {
 			t.Errorf("aceitou %q", text)
 		}

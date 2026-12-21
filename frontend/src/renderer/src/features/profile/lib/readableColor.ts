@@ -59,16 +59,14 @@ export function legibleOn(color: string, surfaces: string[], ink: Ink): string {
 }
 
 /**
- * `color` legível no fundo do cartão de perfil. `background` são as cores do
- * fundo (uma ou duas do degradê); vazio é perfil sem tema, que segue o tema do
- * app e não é mexido aqui.
+ * Os fundos de um texto no cartão de perfil. `background` são as cores do fundo
+ * (uma ou duas do degradê); vazio é perfil sem tema, que segue o tema do app.
  */
+export function cardSurfaces(background: string[], ink: Ink): string[] {
+  return background.filter((c) => parseColor(c)).map((p) => veiled(p, ink))
+}
+
+/** `color` legível no fundo do cartão de perfil (sem fundo próprio, não muda). */
 export function readableColor(color: string, background: string[], ink: Ink): string {
-  if (!parseColor(color)) return color
-  const points = background.filter((c) => parseColor(c))
-  return legibleOn(
-    color,
-    points.map((p) => veiled(p, ink)),
-    ink
-  )
+  return parseColor(color) ? legibleOn(color, cardSurfaces(background, ink), ink) : color
 }

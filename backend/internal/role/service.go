@@ -25,7 +25,7 @@ type store interface {
 	List(ctx context.Context, serverID string) ([]Role, error)
 	Create(ctx context.Context, role *Role) error
 	Update(ctx context.Context, role *Role) error
-	Delete(ctx context.Context, serverID, roleID string) error
+	Delete(ctx context.Context, serverID, roleID string) (icon *string, err error)
 	SetPositions(ctx context.Context, serverID string, positions map[string]int) error
 	AddMemberRole(ctx context.Context, serverID, userID, roleID string) error
 	RemoveMemberRole(ctx context.Context, serverID, userID, roleID string) error
@@ -217,10 +217,11 @@ func (s *Service) Delete(ctx context.Context, serverID, actorID, roleID string) 
 	if !snap.CanManageRole(actorID, current) {
 		return ErrRoleHierarchy
 	}
-	if err := s.repository.Delete(ctx, serverID, roleID); err != nil {
+	icon, err := s.repository.Delete(ctx, serverID, roleID)
+	if err != nil {
 		return err
 	}
-	s.removeIcon(current.IconURL)
+	s.removeIcon(icon)
 	s.recordRole(ctx, actorID, audit.RoleDelete, current, current)
 	if s.publisher != nil {
 		s.publisher.PublishRoleDelete(DeleteEvent{ServerID: serverID, RoleID: roleID})

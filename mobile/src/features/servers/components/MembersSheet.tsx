@@ -26,8 +26,10 @@ const nameOf = (m: ServerMember): string => m.nickname?.trim() || m.display_name
 function MemberRow({ member, look, status, owner, onPress }: { member: ServerMember; look: MemberLook; status: PresenceStatus; owner: boolean; onPress: () => void }) {
   const name = nameOf(member)
   const handle = `@${member.username ?? ''}`
+  // A linha é um botão só: o nome do cargo com ícone entra no rótulo dela.
+  const label = [name, handle, look.iconRole && `Cargo: ${look.iconRole.name ?? ''}`].filter(Boolean).join(', ')
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${name}, ${handle}`} onPress={onPress} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
       <Nameplate url={member.nameplate_url} fade={colors.bgFloating} />
       <View>
         <Avatar name={name} uri={member.avatar_url} size={36} decorationUrl={member.avatar_decoration_url} />

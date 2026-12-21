@@ -8,7 +8,7 @@ vi.mock('../../profile/components/StyledName', () => ({
 vi.mock('./ConnectionQualityBars', () => ({ default: () => <i data-quality="" /> }))
 vi.mock('./CallActivityBadge', () => ({ default: () => <i data-activity="" /> }))
 
-const paints = vi.hoisted(() => ({ u1: undefined as { color: string } | undefined }))
+const paints = vi.hoisted(() => ({ u1: undefined as { onDark: string } | undefined }))
 vi.mock('../../servers/hooks/useServerNames', () => ({ useCallMemberPaint: (id: 'u1') => paints[id] }))
 
 import TileNameplate from './TileNameplate'
@@ -40,7 +40,7 @@ describe('TileNameplate', () => {
   })
 
   it('a cor do cargo no servidor da call pinta o nome', () => {
-    paints.u1 = { color: '#e91e63' }
+    paints.u1 = { onDark: '#e91e63' }
     expect(render()).toContain('color:#e91e63')
     paints.u1 = undefined
     expect(render()).not.toContain('style=')
