@@ -195,6 +195,6 @@ const styles = StyleSheet.create({
   hash: { color: colors.interactiveNormal, fontSize: fontSize.lg, width: 20, textAlign: 'center' },
   name: { color: colors.textSecondary, fontSize: fontSize.md, flexShrink: 1 },
   nameUnread: { color: colors.textStrong, fontWeight: '700' },
-  adult: { color: colors.danger, fontSize: fontSize.xs, fontWeight: '700' },
+  adult: { color: colors.red, fontSize: fontSize.xs, fontWeight: '700' },
   error: { gap: spacing.sm, padding: spacing.sm }
 })
