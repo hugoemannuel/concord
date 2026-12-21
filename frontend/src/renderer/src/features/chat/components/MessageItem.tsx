@@ -20,7 +20,8 @@ import {
   authorFallbackName,
   hasReplyReference,
   messageBarActions,
-  messageRowClass
+  messageRowClass,
+  topicEntry
 } from '../lib/messageItem'
 import { useMessageActionsState, type MessageActionsState } from '../hooks/useMessageActionsState'
 import { useMessageFavorite } from '../../messageFavorites/hooks/useMessageFavorite'
@@ -152,12 +153,6 @@ function useMessageAuthor(message: Message, serverId: string | undefined): Messa
   }
 }
 
-/** O item de tópico do "Mais": ver o que existe ou, com permissão, criar. */
-function messageTopic(item: MessageItemProps): { exists: boolean; onOpen: () => void } | undefined {
-  const exists = Boolean(item.message.topic)
-  return item.onTopic && (exists || item.canCreateTopic) ? { exists, onOpen: item.onTopic } : undefined
-}
-
 /** Barra de ações (ao passar o mouse) e o seletor de emoji das reações. */
 function MessageActions({
   item,
@@ -202,7 +197,7 @@ function MessageActions({
           onToggleSuperPicker={() => actions.togglePicker(null, true)}
           onReply={item.onReply}
           onForward={canForward(message) ? () => useForwardStore.getState().open(message) : undefined}
-          topic={messageTopic(item)}
+          topic={topicEntry(message, item.canCreateTopic, item.onTopic)}
           onCopy={bar.onCopy}
           onEdit={bar.onEdit}
           canPin={item.canPin}
