@@ -59,6 +59,23 @@ describe('ReactionChips', () => {
     expect(html).toContain('aria-label="👍: 1 reação"')
   })
 
+  it('com ao menos uma super, o chip brilha e diz quantas são', () => {
+    const html = renderToStaticMarkup(
+      <ReactionChips
+        reactions={[{ ...reactions[0], super_user_ids: ['bia'] }, reactions[1]]}
+        meId="ana"
+        canReact
+        pickerAnchor={null}
+        onReact={() => {}}
+        onOpenPicker={() => {}}
+      />
+    )
+    const [boosted, plain] = html.split('<button').slice(1)
+    expect(boosted).toContain('super-reaction')
+    expect(boosted).toContain('aria-label="🔥: 2 reações, 1 super"')
+    expect(plain).not.toContain('super-reaction')
+  })
+
   it('botão de adicionar reação no fim, só com permissão', () => {
     expect(render()).toContain('aria-label="Adicionar reação"')
     expect(render(false)).not.toContain('aria-label="Adicionar reação"')

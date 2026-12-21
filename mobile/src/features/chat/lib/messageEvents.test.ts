@@ -34,6 +34,14 @@ describe('applyMessageEvent', () => {
     expect(removed?.[0].reactions).toEqual([])
   })
 
+  it('super reação chega marcada; a normal por cima troca a forma', () => {
+    const payload = { channel_id: 'c1', message_id: 'm1', user_id: 'u2', emoji: '🔥' }
+    const added = applyMessageEvent([msg('m1')], { type: 'message:reaction:add', payload: { ...payload, super: true } }, channel)
+    expect(added?.[0].reactions).toEqual([{ emoji: '🔥', count: 1, user_ids: ['u2'], super_user_ids: ['u2'] }])
+    const swapped = applyMessageEvent(added!, { type: 'message:reaction:add', payload }, channel)
+    expect(swapped?.[0].reactions).toEqual([{ emoji: '🔥', count: 1, user_ids: ['u2'] }])
+  })
+
   it('reação de outra sala é ignorada', () => {
     const payload = { conversation_id: 'd1', message_id: 'm1', user_id: 'u2', emoji: '🔥' }
     expect(applyMessageEvent([msg('m1')], { type: 'message:reaction:add', payload }, channel)).toBeNull()

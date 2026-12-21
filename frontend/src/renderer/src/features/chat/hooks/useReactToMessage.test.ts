@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('../store/reactionActions', () => ({ toggleReaction: vi.fn() }))
+vi.mock('../store/reactionActions', () => ({ react: vi.fn() }))
 vi.mock('../../../shared/store/toastStore', () => ({ showToast: { error: vi.fn() } }))
 
 import { ApiError } from '../../../shared/api/client'

@@ -22,6 +22,7 @@ import PalpitesGate from '../features/palpites/components/PalpitesGate'
 import UserContextMenu from '../features/profile/components/UserContextMenu'
 import ImageContextMenu from '../features/chat/components/ImageContextMenu'
 import ReactionLimitModal from '../features/chat/components/ReactionLimitModal'
+import SuperReactionBursts from '../features/chat/components/SuperReactionBursts'
 import UserProfileCard from '../features/profile/components/UserProfileCard'
 import FriendActionsHost from '../features/friends/components/FriendActionsHost'
 import SettingsScreen from '../features/settings/components/SettingsScreen'
@@ -79,6 +80,7 @@ function App(): React.JSX.Element {
       <UserContextMenu />
       <ImageContextMenu />
       <ReactionLimitModal />
+      <SuperReactionBursts />
       <FriendActionsHost />
       <SettingsScreen />
       <ThemeEditorHost />

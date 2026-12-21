@@ -21,6 +21,7 @@ export function quickReactions(
 
 export type MessageMenuAction =
   | 'react'
+  | 'superReact'
   | 'edit'
   | 'reply'
   | 'forward'
@@ -41,6 +42,8 @@ export interface MessageMenuItem {
 
 export interface MessageMenuInput {
   canReact: boolean
+  /** Aqui dá para mandar super reação (precisa de canReact). */
+  canSuperReact?: boolean
   /** Minha mensagem, editável e fora da edição. */
   canEdit: boolean
   /** Dá para encaminhar (features/chat/lib/forward). */
@@ -72,6 +75,8 @@ export function messageMenuGroups(input: MessageMenuInput): MessageMenuItem[][] 
   const groups: (MessageMenuItem | false)[][] = [
     [
       input.canReact && { action: 'react', label: 'Adicionar reação' },
+      input.canReact &&
+        Boolean(input.canSuperReact) && { action: 'superReact', label: 'Adicionar super reação' },
       input.canEdit && { action: 'edit', label: 'Editar mensagem' },
       { action: 'reply', label: 'Responder' },
       Boolean(input.canForward) && { action: 'forward', label: 'Encaminhar' }

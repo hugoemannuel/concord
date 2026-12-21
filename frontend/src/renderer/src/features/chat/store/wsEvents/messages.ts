@@ -8,9 +8,10 @@ import {
   replacePoll,
   withUpdatedMessage
 } from '../../lib/roomMessages'
-import { applyReactionAdd, applyReactionRemove } from '../../lib/reactions'
+import { applyReactionAdd, applyReactionRemove, startsSuper } from '../../lib/reactions'
 import { applyPollUpdate, type PollUpdate } from '../../lib/polls'
 import { usePinStore } from '../pinStore'
+import { useSuperBurstStore } from '../superBurstStore'
 import { useAuthStore } from '../../../auth/store/authStore'
 
 /** Desconta uma não lida (sem passar de zero). */
@@ -114,6 +115,7 @@ interface ReactionEvent {
   messageId: string
   userId: string
   emoji: string
+  isSuper: boolean
 }
 
 /** Os dados da reação, ou null se falta algum. */
@@ -125,7 +127,8 @@ export function reactionOf(payload: Payload): ReactionEvent | null {
     ),
     messageId: payload.message_id as string,
     userId: payload.user_id as string,
-    emoji: payload.emoji as string
+    emoji: payload.emoji as string,
+    isSuper: payload.super === true
   }
   if (reaction.room.endsWith(':') || !reaction.messageId || !reaction.userId || !reaction.emoji) {
     return null
@@ -133,16 +136,33 @@ export function reactionOf(payload: Payload): ReactionEvent | null {
   return reaction
 }
 
-const handleReaction: WsHandler = (payload, ctx, event) => {
-  const r = reactionOf(payload)
-  if (!r) return
-  const apply = event.type === 'message:reaction:add' ? applyReactionAdd : applyReactionRemove
+type Reactions = Message['reactions']
+
+const setReactions = (ctx: ChatWsContext, r: ReactionEvent, change: (current: Reactions) => Reactions): void =>
   ctx.set((state) => ({
     messagesByRoom: mapRoomMessage(state.messagesByRoom, r.room, r.messageId, (m) => ({
       ...m,
-      reactions: apply(m.reactions, r.emoji, r.userId)
+      reactions: change(m.reactions)
     }))
   }))
+
+/** A mensagem está carregada e a pessoa ainda não era super nela: estoura uma vez. */
+const isNewSuper = (state: ChatState, r: ReactionEvent): boolean => {
+  const message = state.messagesByRoom[r.room]?.find((m) => m.id === r.messageId)
+  return r.isSuper && message !== undefined && startsSuper(message.reactions, r.emoji, r.userId)
+}
+
+const handleReactionAdd: WsHandler = (payload, ctx) => {
+  const r = reactionOf(payload)
+  if (!r) return
+  const bursts = isNewSuper(ctx.get(), r)
+  setReactions(ctx, r, (current) => applyReactionAdd(current, r.emoji, r.userId, r.isSuper))
+  if (bursts) useSuperBurstStore.getState().play(r.messageId, r.emoji)
+}
+
+const handleReactionRemove: WsHandler = (payload, ctx) => {
+  const r = reactionOf(payload)
+  if (r) setReactions(ctx, r, (current) => applyReactionRemove(current, r.emoji, r.userId))
 }
 
 const handlePollUpdate: WsHandler = (payload, ctx) => {
@@ -165,7 +185,7 @@ export const MESSAGE_HANDLERS: Record<string, WsHandler> = {
   'message:delete': handleDelete,
   'channel:pin:add': handlePinAdd,
   'channel:pin:remove': handlePinRemove,
-  'message:reaction:add': handleReaction,
-  'message:reaction:remove': handleReaction,
+  'message:reaction:add': handleReactionAdd,
+  'message:reaction:remove': handleReactionRemove,
   'message:poll:update': handlePollUpdate
 }

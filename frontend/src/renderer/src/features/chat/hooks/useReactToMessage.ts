@@ -1,9 +1,10 @@
 import type { Message } from '../api/messages'
-import { toggleReaction } from '../store/reactionActions'
+import { react } from '../store/reactionActions'
 import { useReactionLimitStore } from '../store/reactionLimitStore'
 import { showToast } from '../../../shared/store/toastStore'
 import { actionErrorMessage } from '../../servers/lib/permissionErrors'
 import { canAddReaction, isReactionLimitError } from '../lib/reactionLimit'
+import type { ReactionWant } from '../lib/reactions'
 
 /** Falha ao reagir: o limite de reações (409 do servidor) abre o aviso; o resto vira toast. */
 function reactionFailed(err: unknown): void {
@@ -32,10 +33,12 @@ export function reactWithLimit(
 
 /**
  * Reagir numa mensagem da sala, venha do chip, da barra de ações ou do
- * seletor de emoji.
+ * seletor de emoji. `want` diz a forma (normal ou super); sem ele, põe ou tira.
  */
-export function useReactToMessage(room: string): (message: Message, emoji: string) => void {
-  return (message, emoji) => {
-    void reactWithLimit(message, emoji, (e) => toggleReaction(room, message.id, e))
+export function useReactToMessage(
+  room: string
+): (message: Message, emoji: string, want?: ReactionWant) => void {
+  return (message, emoji, want) => {
+    void reactWithLimit(message, emoji, (e) => react(room, message.id, e, want))
   }
 }

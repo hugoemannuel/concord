@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
 import type { ReactionSummary } from '../api/messages'
+import { reactionCountText } from '../lib/reactions'
 import { ReactionEmoji, useReactionLabel } from './ReactionEmoji'
 
 interface ReactionChipsProps {
@@ -11,8 +12,6 @@ interface ReactionChipsProps {
   onToggle: (emoji: string) => void
   onAdd: () => void
 }
-
-const countLabel = (n: number): string => `${n} ${n === 1 ? 'reação' : 'reações'}`
 
 /** Reações embaixo da mensagem, como no desktop: a minha em destaque; tocar põe ou tira; o "+" abre os emojis. */
 export function ReactionChips({ reactions, meId, canReact, onToggle, onAdd }: ReactionChipsProps) {
@@ -34,16 +33,17 @@ export function ReactionChips({ reactions, meId, canReact, onToggle, onAdd }: Re
 
 function Chip({ reaction, mine, canReact, onToggle }: { reaction: ReactionSummary; mine: boolean; canReact: boolean; onToggle: (emoji: string) => void }) {
   const label = useReactionLabel(reaction.emoji)
+  const supers = reaction.super_user_ids?.length ?? 0
   // Sem permissão ainda dá para tirar a própria reação.
   const locked = !canReact && !mine
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${label}: ${countLabel(reaction.count)}`}
+      accessibilityLabel={`${label}: ${reactionCountText(reaction.count, supers)}`}
       accessibilityState={{ selected: mine, disabled: locked }}
       disabled={locked}
       onPress={() => onToggle(reaction.emoji)}
-      style={({ pressed }) => [styles.chip, mine && styles.mine, locked && styles.locked, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.chip, mine && styles.mine, supers > 0 && styles.boosted, locked && styles.locked, pressed && styles.pressed]}
     >
       <ReactionEmoji emoji={reaction.emoji} />
       <Text style={[styles.count, mine && styles.countMine]}>{reaction.count}</Text>
@@ -65,6 +65,8 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.05)'
   },
   mine: { borderColor: colors.brand, backgroundColor: 'rgba(88,101,242,0.15)' },
+  // Super reação: o brilho do chip (no desktop, superReaction.css).
+  boosted: { borderColor: colors.textBrand, backgroundColor: 'rgba(88,101,242,0.35)', boxShadow: '0 0 8px rgba(88,101,242,0.7)' },
   locked: { opacity: 0.6 },
   pressed: { backgroundColor: 'rgba(255,255,255,0.1)' },
   count: { color: colors.textSecondary, fontSize: fontSize.sm, fontWeight: '600', fontVariant: ['tabular-nums'] },

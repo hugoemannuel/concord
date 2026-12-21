@@ -8,7 +8,9 @@ import { useServerStore } from '../../servers/store/serverStore'
 import { useServerNicknames } from '../../servers/hooks/useServerNames'
 import { resolveReactionPeople } from '../lib/reactionPeople'
 import { insideElement } from '../lib/insideElement'
+import { reactionCountText } from '../lib/reactions'
 import Avatar from '../../../shared/ui/Avatar'
+import { SparkleIcon } from '../../../shared/ui/icons'
 import ReactionEmoji, { ReactionOrigin, useReactionLabel } from '../../emojis/components/ReactionEmoji'
 
 const WIDTH = 240
@@ -26,6 +28,7 @@ const MIN_HEIGHT = 72
 function ReactionTooltip({
   emoji,
   userIds,
+  superIds = [],
   anchor,
   serverId,
   meId,
@@ -35,6 +38,8 @@ function ReactionTooltip({
 }: {
   emoji: string
   userIds: string[]
+  /** Quem, dentre userIds, mandou super reação. */
+  superIds?: string[]
   /** Chip que abriu o popover. */
   anchor: HTMLElement
   /** Canal de servidor: nomes com o apelido de lá. */
@@ -130,9 +135,7 @@ function ReactionTooltip({
         <span className="text-sm leading-none">
           <ReactionEmoji emoji={emoji} />
         </span>
-        <span>
-          {userIds.length} {userIds.length === 1 ? 'reação' : 'reações'}
-        </span>
+        <span>{reactionCountText(userIds.length, superIds.length)}</span>
       </div>
       <ReactionOrigin emoji={emoji} />
       <ul className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
@@ -142,6 +145,12 @@ function ReactionTooltip({
             <span className="min-w-0 truncate text-ds-sm text-gray-200">{person.name}</span>
             {person.id === meId && (
               <span className="shrink-0 text-ds-xs text-gray-500">(você)</span>
+            )}
+            {superIds.includes(person.id) && (
+              <span className="ml-auto flex shrink-0 items-center gap-1 text-ds-xs font-semibold text-brand">
+                <SparkleIcon size={12} />
+                Super
+              </span>
             )}
           </li>
         ))}

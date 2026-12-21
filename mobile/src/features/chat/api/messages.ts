@@ -112,6 +112,8 @@ export interface ReactionSummary {
   emoji: string
   count: number
   user_ids: string[]
+  /** Quem, dentre user_ids, mandou como super reação (ausente = ninguém). */
+  super_user_ids?: string[]
 }
 
 /** Convite para a call de um canal de voz, postado na DM (o cartão com "Abrir"). */

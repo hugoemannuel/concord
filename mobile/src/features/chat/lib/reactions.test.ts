@@ -1,5 +1,5 @@
 import { ApiError } from '../../../shared/api/client'
-import { applyReactionAdd, applyReactionRemove, canAddReaction, hasReacted, isReactionLimitError } from './reactions'
+import { applyReactionAdd, applyReactionRemove, canAddReaction, hasReacted, hasSuperReacted, isReactionLimitError, reactionCountText } from './reactions'
 
 describe('reações', () => {
   it('a primeira de um emoji cria o chip', () => {
@@ -38,5 +38,27 @@ describe('reações', () => {
   it('reconhece o 409 de reações demais', () => {
     expect(isReactionLimitError(new ApiError(409, 'x', 'too_many_reactions'))).toBe(true)
     expect(isReactionLimitError(new ApiError(409, 'x', 'outro'))).toBe(false)
+  })
+})
+
+describe('super reação', () => {
+  const ana = { emoji: '👍', count: 1, user_ids: ['ana'] }
+
+  it('conta uma vez só; a outra forma troca, sem somar', () => {
+    const boosted = applyReactionAdd([ana], '👍', 'ana', true)
+    expect(boosted).toEqual([{ ...ana, super_user_ids: ['ana'] }])
+    expect(hasSuperReacted(boosted, '👍', 'ana')).toBe(true)
+    expect(applyReactionAdd(boosted, '👍', 'ana', true)).toBe(boosted)
+    expect(applyReactionAdd(boosted, '👍', 'ana')).toEqual([ana])
+  })
+
+  it('tirar sai também da lista de super', () => {
+    const both = applyReactionAdd(applyReactionAdd([ana], '👍', 'ana', true), '👍', 'bia', true)
+    expect(applyReactionRemove(both, '👍', 'ana')).toEqual([{ emoji: '👍', count: 1, user_ids: ['bia'], super_user_ids: ['bia'] }])
+  })
+
+  it('texto da contagem', () => {
+    expect(reactionCountText(1, 0)).toBe('1 reação')
+    expect(reactionCountText(3, 2)).toBe('3 reações, 2 super')
   })
 })

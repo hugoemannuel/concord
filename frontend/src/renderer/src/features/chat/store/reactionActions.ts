@@ -1,28 +1,37 @@
 import { useAuthStore } from '../../auth/store/authStore'
 import { sendReaction } from '../api/reactions'
-import { hasUserReacted } from '../lib/reactions'
+import { myReactionForm, nextReactionForm, type ReactionForm, type ReactionWant } from '../lib/reactions'
 import { withReaction } from '../lib/reactionToggle'
 import { useChatStore, type RoomKey } from './chatStore'
+import { useSuperBurstStore } from './superBurstStore'
 
 /**
- * Põe ou tira a minha reação: muda na tela na hora e desfaz se o servidor
- * recusar (o erro segue para quem chamou).
+ * Reage como pedido (`want`): muda na tela na hora e volta ao que era se o
+ * servidor recusar (o erro segue para quem chamou). A super reação já anima
+ * aqui; o evento do WS que chega depois não muda nada, então não repete.
  */
-export async function toggleReaction(room: RoomKey, messageId: string, emoji: string): Promise<void> {
+export async function react(
+  room: RoomKey,
+  messageId: string,
+  emoji: string,
+  want: ReactionWant = 'toggle'
+): Promise<void> {
   const meId = useAuthStore.getState().user?.id
   if (!meId) return
   const target = (useChatStore.getState().messagesByRoom[room] ?? []).find((m) => m.id === messageId)
-  const add = !hasUserReacted(target?.reactions, emoji, meId)
-  const apply = (adding: boolean): void =>
+  const before = myReactionForm(target?.reactions, emoji, meId)
+  const next = nextReactionForm(before, want)
+  const apply = (form: ReactionForm | null): void =>
     useChatStore.setState((state) => ({
-      messagesByRoom: withReaction(state.messagesByRoom, room, messageId, emoji, meId, adding)
+      messagesByRoom: withReaction(state.messagesByRoom, room, messageId, emoji, meId, form)
     }))
 
-  apply(add)
+  apply(next)
+  if (next === 'super') useSuperBurstStore.getState().play(messageId, emoji)
   try {
-    await sendReaction(room, messageId, emoji, add)
+    await sendReaction(room, messageId, emoji, next)
   } catch (err) {
-    apply(!add)
+    apply(before)
     throw err
   }
 }

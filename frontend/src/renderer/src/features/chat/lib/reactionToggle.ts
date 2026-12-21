@@ -1,10 +1,10 @@
 import type { Message } from '../api/messages'
-import { applyReactionAdd, applyReactionRemove } from './reactions'
+import { applyReactionAdd, applyReactionRemove, type ReactionForm } from './reactions'
 
 /**
- * Lista de mensagens por sala com a reação de `userId` posta (add) ou tirada
- * na mensagem `messageId` da sala `room`. As outras salas e mensagens ficam
- * como estavam.
+ * Lista de mensagens por sala com a reação de `userId` na forma `form` (null =
+ * sem reação) na mensagem `messageId` da sala `room`. As outras salas e
+ * mensagens ficam como estavam.
  */
 export function withReaction(
   byRoom: Record<string, Message[]>,
@@ -12,13 +12,16 @@ export function withReaction(
   messageId: string,
   emoji: string,
   userId: string,
-  add: boolean
+  form: ReactionForm | null
 ): Record<string, Message[]> {
-  const apply = add ? applyReactionAdd : applyReactionRemove
+  const apply = (reactions: Message['reactions']): Message['reactions'] =>
+    form
+      ? applyReactionAdd(reactions, emoji, userId, form === 'super')
+      : applyReactionRemove(reactions, emoji, userId)
   return {
     ...byRoom,
     [room]: (byRoom[room] ?? []).map((m) =>
-      m.id === messageId ? { ...m, reactions: apply(m.reactions, emoji, userId) } : m
+      m.id === messageId ? { ...m, reactions: apply(m.reactions) } : m
     )
   }
 }
