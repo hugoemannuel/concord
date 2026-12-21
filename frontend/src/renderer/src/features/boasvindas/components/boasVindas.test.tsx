@@ -22,6 +22,7 @@ import { useBoasVindasStore } from '../store/boasVindasStore'
 import BoasVindasHost from './BoasVindasHost'
 import ChipSelect from './ChipSelect'
 import QuestionsEditor from './QuestionsEditor'
+import RulesGateNotice from './RulesGateNotice'
 import RulesEditor from './RulesEditor'
 import WelcomePreview from './WelcomePreview'
 
@@ -103,6 +104,13 @@ describe('no lugar do campo de mensagem', () => {
     expect(gate('Sem permissão')).toContain('Sem permissão')
     expect(gate(undefined)).toBe('campo')
   })
+})
+
+it('no fórum, que não tem campo de mensagem, o aviso aparece e some com o aceite', () => {
+  useBoasVindasStore.setState({ byServer: { s1: view() } })
+  expect(renderToStaticMarkup(<RulesGateNotice serverId="s1" />)).toContain('Ver as regras')
+  useBoasVindasStore.setState({ byServer: { s1: view({ rules_pending: false }) } })
+  expect(renderToStaticMarkup(<RulesGateNotice serverId="s1" />)).toBe('')
 })
 
 describe('a prévia do dono', () => {

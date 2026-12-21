@@ -3,6 +3,7 @@ import { onRealtimeReconnect } from '../../../shared/api/realtime'
 import { showToast } from '../../../shared/store/toastStore'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useNow } from '../../disappearing/hooks/useNow'
+import { afterRules } from '../../boasvindas/lib/afterRules'
 import { channelTitle } from '../../servers/lib/channelNames'
 import { deleteTopic } from '../api/topics'
 import { TOPIC_REQUESTS, topicActionItems, type TopicAction } from '../lib/topicActions'
@@ -39,9 +40,13 @@ export function useTopicScreen(topicId: string, serverIdHint: string | undefined
 
   const run = (action: TopicAction): void => {
     if (action === 'rename' || action === 'delete') return setDialog(action)
-    TOPIC_REQUESTS[action](topicId)
-      .then((changed) => useTopicsStore.getState().put(changed))
-      .catch((err: unknown) => showToast(topicErrorMessage(err, FAILED), 'error'))
+    const request = (): void =>
+      void TOPIC_REQUESTS[action](topicId)
+        .then((changed) => useTopicsStore.getState().put(changed))
+        .catch((err: unknown) => showToast(topicErrorMessage(err, FAILED), 'error'))
+    // Seguir pede só ver o canal: a trava das regras não esconde a opção.
+    if (action === 'follow' && serverId) afterRules(serverId, request)
+    else request()
   }
 
   /** Apaga depois da confirmação; a tela troca sozinha para "apagado". */

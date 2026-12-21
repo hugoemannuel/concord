@@ -4,6 +4,7 @@ const api = vi.hoisted(() => ({ getWelcome: vi.fn() }))
 vi.mock('../api/boasVindas', () => api)
 
 import type { WelcomeView } from '../api/boasVindas'
+import { afterRules } from '../lib/afterRules'
 import { rulesPendingIn, useBoasVindasStore } from './boasVindasStore'
 
 const view = (over: Partial<WelcomeView> = {}): WelcomeView => ({
@@ -70,6 +71,16 @@ describe('boasVindasStore', () => {
     useBoasVindasStore.setState({ dismissed: { s1: true }, visited: 's1' })
     await store().configChanged('s1')
     expect(store().open).toEqual({ serverId: 's1', mode: 'entry' })
+  })
+
+  it('afterRules: sem o aceite, abre as regras no lugar da ação', () => {
+    const run = vi.fn()
+    store().put('s1', view())
+    afterRules('s1', run)
+    expect(run).not.toHaveBeenCalled()
+    expect(store().open?.serverId).toBe('s1')
+    afterRules('s2', run)
+    expect(run).toHaveBeenCalledTimes(1)
   })
 
   it('sem servidor não há pendência', () => {

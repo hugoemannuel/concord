@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import Button from '../../../shared/ui/Button'
-import { CheckIcon, HashIcon, VolumeIcon } from '../../../shared/ui/icons'
+import { CheckIcon, ForumIcon, HashIcon, VolumeIcon } from '../../../shared/ui/icons'
 import type { WelcomeAnswers, WelcomeQuestion } from '../api/boasVindas'
 import type { StepButton, WelcomeStep } from '../lib/steps'
 
@@ -130,13 +130,15 @@ function Question({
   )
 }
 
+const CHANNEL_ICON: Record<string, typeof HashIcon> = { voice: VolumeIcon, forum: ForumIcon }
+
 function Channels({ channels, onChannel }: Pick<WelcomeCardProps, 'channels' | 'onChannel'>): React.JSX.Element {
   return (
     <div className="flex flex-col gap-3">
       <Heading>Por onde começar</Heading>
       <ul className="flex flex-col gap-2">
         {channels.map((c) => {
-          const Icon = c.type === 'voice' ? VolumeIcon : HashIcon
+          const Icon = CHANNEL_ICON[c.type ?? 'text'] ?? HashIcon
           return (
             <li key={c.id}>
               <button

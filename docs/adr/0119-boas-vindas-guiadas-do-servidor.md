@@ -58,8 +58,9 @@ As opções em negrito.
 - **App antigo.** A recusa traz o texto que explica o que falta (`code: rules_pending`). Na primeira
   recusa, o Salinha Bot manda uma DM com o link do servidor no navegador, onde a tela existe. O app
   novo trava os controles antes, então só cai nisso se tentar antes de saber do novo aceite.
-- **Votar em enquete** também pede o aceite. É a única rota que muda algo no canal sem pedir
-  nenhuma permissão além de ver, então é a única com uma linha própria.
+- **Votar em enquete e seguir tópico** também pedem o aceite. São as duas ações que só exigiam ver o
+  canal, então são as únicas com uma conferência própria. O resto dos tópicos e dos fóruns
+  (ADR 0115) herda a trava do canal pai.
 
 ## Consequências
 

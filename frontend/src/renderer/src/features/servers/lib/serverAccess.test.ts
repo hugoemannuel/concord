@@ -225,8 +225,13 @@ describe('sem aceitar as regras do servidor', () => {
       members: [{ user_id: 'ana' }, { user_id: 'dono' }],
       roles: [role('todos', { is_default: true, permissions: Perm.VIEW_CHANNEL | Perm.SEND_MESSAGES | Perm.CONNECT })],
       channels: [{ id: 'c', type: 'text' }],
-      rulesPending
+      rulesPending,
+      topicOf: (id) => (id === 't' ? { parent_id: 'c', locked: false } : undefined)
     })
+  it('no tópico vale o mesmo, pelo canal pai', () => {
+    expect(access('ana', true).channelPerms('t')).toBe(Perm.VIEW_CHANNEL)
+    expect(access('ana', false).canInChannel('t', Perm.SEND_MESSAGES)).toBe(true)
+  })
   it('só vê; o dono não é barrado', () => {
     expect(access('ana', true).perms).toBe(Perm.VIEW_CHANNEL)
     expect(access('ana', true).channelPerms('c')).toBe(Perm.VIEW_CHANNEL)

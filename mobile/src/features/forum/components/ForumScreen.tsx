@@ -5,6 +5,7 @@ import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
 import { IconButton } from '../../../shared/ui/IconButton'
 import { ModalSheet } from '../../../shared/ui/ModalSheet'
+import { RulesGate } from '../../boasvindas/components/RulesGate'
 import { ChannelHeader } from '../../chat/components/ChannelHeader'
 import { useActiveRoom } from '../../chat/hooks/useActiveRoom'
 import { useUnreadStore } from '../../chat/store/unreadStore'
@@ -123,11 +124,13 @@ export function ForumScreen({ channelId, name, serverId, onOpenPost, onNewPost, 
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.list}
       />
-      {canPost ? (
-        <View style={styles.footer}>
-          <Button title="Novo post" onPress={onNewPost} />
-        </View>
-      ) : null}
+      <RulesGate serverId={serverId}>
+        {canPost ? (
+          <View style={styles.footer}>
+            <Button title="Novo post" onPress={onNewPost} />
+          </View>
+        ) : null}
+      </RulesGate>
     </View>
   )
 }

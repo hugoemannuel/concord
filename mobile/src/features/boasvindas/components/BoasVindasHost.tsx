@@ -7,6 +7,7 @@ import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
 import { Button } from '../../../shared/ui/Button'
 import { ModalSheet } from '../../../shared/ui/ModalSheet'
 import type { Channel } from '../../servers/api/channels'
+import { channelRoute } from '../../topics/lib/topicRoutes'
 import { useServersStore } from '../../servers/store/serversStore'
 import type { WelcomeView } from '../api/boasVindas'
 import { useWelcomeFlow } from '../hooks/useWelcomeFlow'
@@ -47,7 +48,7 @@ function WelcomeSheet({ server, view, mode }: { server: { id: string; name: stri
         onAgree={flow.setAgreed}
         onChannel={(channel) => {
           close()
-          router.push({ pathname: '/canal/[channelId]', params: { channelId: channel.id, name: channel.name, serverId: server.id } })
+          router.push(channelRoute({ id: channel.id, name: channel.name, serverId: server.id, type: channel.type }) as never)
         }}
       />
       <View style={styles.actions}>

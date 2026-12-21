@@ -82,7 +82,7 @@ function Channels({ channels, onChannel }: Pick<WelcomeStepViewProps, 'channels'
       {channels.map((c) => (
         <Pressable key={c.id} accessibilityRole="button" accessibilityLabel={`Abrir ${c.name}`} onPress={() => onChannel(c)} style={styles.choice}>
           <Text numberOfLines={1} style={styles.choiceText}>
-            # {c.name}
+            {c.type === 'forum' ? c.name : `# ${c.name}`}
           </Text>
         </Pressable>
       ))}

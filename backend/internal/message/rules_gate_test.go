@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 
@@ -20,6 +21,7 @@ func gatedPerms(refused *[]string) *permission.Service {
 	snap := permission.NewSnapshot("s1", "dono", permission.DefaultEveryone).
 		WithMember("ana").WithUnaccepted("ana").WithMember("bia").
 		WithChannel("geral", permission.ChannelText).
+		WithTopic("topico", "geral", false).
 		WithChannel("avisos", permission.ChannelText,
 			permission.Overwrite{TargetType: permission.TargetRole, TargetID: "everyone", Deny: permission.SendMessages})
 	svc := permission.NewService(&permission.StaticStore{Snapshots: map[string]*permission.Snapshot{"s1": snap}})
@@ -43,6 +45,11 @@ func TestQuemNaoAceitouAsRegrasNaoAgeNoCanal(t *testing.T) {
 		{"editar", http.MethodPatch, "/api/channels/geral/messages/m1", `{"content":"oi"}`},
 		{"criar enquete", http.MethodPost, "/api/channels/geral/polls", `{"question":"q","answers":[{"text":"a"},{"text":"b"}]}`},
 		{"votar", http.MethodPut, "/api/channels/geral/messages/m1/poll/votes", `{"answer_ids":[1]}`},
+	}
+	// Dentro de um tópico (ou post de fórum) vale o mesmo: a permissão é a do canal pai.
+	for _, tc := range slices.Clone(cases) {
+		tc.name, tc.path = tc.name+" no tópico", strings.Replace(tc.path, "/geral/", "/topico/", 1)
+		cases = append(cases, tc)
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
