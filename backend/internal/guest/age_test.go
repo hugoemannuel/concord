@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"gin-quickstart/backend/internal/permission"
 )
@@ -56,5 +57,15 @@ func TestSemPermissoesOVisitanteNaoEntra(t *testing.T) {
 	w.svc.perms = permission.NewService(&permission.StaticStore{})
 	if !w.svc.ageRestricted(context.Background(), "srv", "sala") {
 		t.Fatal("sem saber se é 18+, falha fechada")
+	}
+}
+
+// O acesso dado pelo sistema (Salinhas em Jogo) segue a mesma regra.
+func TestSistemaNaoDaAcessoACanal18(t *testing.T) {
+	w := newWorld()
+	w.snap.WithAgeRestricted("sala")
+	_, err := w.svc.IssuePass(context.Background(), IssueInput{ServerID: "srv", ChannelID: "sala", UserID: "visita", IssuedBy: "mod", ExpiresAt: w.now.Add(time.Hour)})
+	if !errors.Is(err, ErrAgeRestricted) || len(w.store.passes) != 0 {
+		t.Fatalf("err = %v, acessos = %d", err, len(w.store.passes))
 	}
 }

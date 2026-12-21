@@ -37,6 +37,8 @@ func mapAccessErr(err error) error {
 		return ErrBanned
 	case errors.Is(err, guest.ErrNotVoiceChannel):
 		return ErrInvalidChannel
+	case errors.Is(err, guest.ErrAgeRestricted):
+		return ErrAgeRestricted
 	}
 	return err
 }

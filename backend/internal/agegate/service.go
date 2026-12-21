@@ -8,6 +8,9 @@ import (
 	"gin-quickstart/backend/internal/platform/wsevent"
 )
 
+// refreshTimeout limita a reaplicação, que não segue o contexto do pedido.
+const refreshTimeout = 10 * time.Second
+
 type store interface {
 	Load(ctx context.Context, userID string) (Record, error)
 	Confirm(ctx context.Context, userID string) error
@@ -86,6 +89,10 @@ func (s *Service) Undo(ctx context.Context, userID string) (State, error) {
 // ou trocou a data de nascimento): permissões, salas abertas, voz e os outros
 // aparelhos da pessoa.
 func (s *Service) Refresh(ctx context.Context, userID string) (State, error) {
+	// A mudança já está gravada: o app desconectar no meio não pode deixar o
+	// cache de permissões (que não tem prazo) com o acesso antigo.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), refreshTimeout)
+	defer cancel()
 	servers, err := s.store.RestrictedServers(ctx, userID)
 	if err != nil {
 		return State{}, err

@@ -124,6 +124,9 @@ func (s *Service) canPublish(ctx context.Context, userID string, in PublishInput
 	if err != nil || ch.ServerID != in.ServerID || ch.Type != channel.TypeVoice {
 		return ErrInvalidChannel
 	}
+	if ch.AgeRestricted {
+		return ErrAgeRestricted
+	}
 	if err := s.deps.Perms.RequireChannel(ctx, in.ChannelID, userID, permission.ViewChannel|permission.Connect); err != nil {
 		return mapPermErr(err)
 	}
@@ -155,6 +158,8 @@ func mapPermErr(err error) error {
 		return ErrNotMember
 	case errors.Is(err, permission.ErrMissingPermission):
 		return ErrForbidden
+	case errors.Is(err, permission.ErrAgeRestricted):
+		return ErrAgeRestricted
 	}
 	return err
 }

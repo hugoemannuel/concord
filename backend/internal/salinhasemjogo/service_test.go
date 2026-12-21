@@ -6,6 +6,9 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"gin-quickstart/backend/internal/guest"
+	"gin-quickstart/backend/internal/permission"
 )
 
 func TestPublishRules(t *testing.T) {
@@ -33,6 +36,7 @@ func TestPublishRules(t *testing.T) {
 		{"daqui a 4 min", "ana", func(p *PublishInput) { p.StartsAt = w.now.Add(4 * time.Minute) }, ErrInvalidTime},
 		{"daqui a 8 dias", "ana", func(p *PublishInput) { p.StartsAt = w.now.Add(8 * 24 * time.Hour) }, ErrInvalidTime},
 		{"canal de texto", "ana", func(p *PublishInput) { p.ChannelID = "toca:texto" }, ErrInvalidChannel},
+		{"canal 18+", "ana", func(p *PublishInput) { p.ChannelID = "toca:adulto" }, ErrAgeRestricted},
 		{"canal de outro servidor", "ana", func(p *PublishInput) { p.ChannelID = "cla:voz" }, ErrInvalidChannel},
 		{"não membro", "zeca", func(*PublishInput) {}, ErrNotMember},
 		{"servidor fora", "edu", func(p *PublishInput) { p.ServerID = "fora"; p.ChannelID = "fora:voz" }, ErrNotParticipating},
@@ -202,5 +206,16 @@ func TestWhenIsInBrasilia(t *testing.T) {
 	got := when(time.Date(2026, 12, 19, 0, 0, 0, 0, time.UTC))
 	if got != "sexta, 18/12 às 21:00" {
 		t.Fatalf("when = %q", got)
+	}
+}
+
+// O canal virou 18+ depois da partida publicada, ou falta confirmar a idade para
+// postar: a recusa tem motivo, não é erro nosso (500).
+func TestCanal18TemMotivoProprio(t *testing.T) {
+	if err := mapAccessErr(guest.ErrAgeRestricted); !errors.Is(err, ErrAgeRestricted) {
+		t.Errorf("acesso: %v", err)
+	}
+	if err := mapPermErr(permission.ErrAgeRestricted); !errors.Is(err, ErrAgeRestricted) {
+		t.Errorf("permissão: %v", err)
 	}
 }

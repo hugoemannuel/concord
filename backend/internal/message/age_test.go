@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"reflect"
 	"testing"
+	"time"
 
 	"gin-quickstart/backend/internal/permission"
 )
@@ -72,5 +74,15 @@ func TestEncaminharDeCanal18Responde403(t *testing.T) {
 	rec := postJSON(router, "/api/channels/adulto/messages/m1/forward", map[string]any{"channel_id": "geral"})
 	if rec.Code != http.StatusForbidden || len(env.store.created) != 0 {
 		t.Fatalf("resposta %d %s, gravadas %d", rec.Code, rec.Body, len(env.store.created))
+	}
+}
+
+// A lista de quem podia abrir vai para todos que leem a mensagem: quem não
+// confirmou a idade não pode faltar nela.
+func TestVisualizacaoUnicaNaoContaQuemNaoConfirmou(t *testing.T) {
+	snap := permission.NewSnapshot("s1", "dono", permission.DefaultEveryone).WithMember("ana").WithMember("bia").
+		WithChannel("adulto", permission.ChannelText).WithAgeRestricted("adulto").WithAdult("bia", time.Now().Add(-time.Hour))
+	if got := channelReaders(snap, "adulto"); !reflect.DeepEqual(got, []string{"ana", "bia"}) {
+		t.Fatalf("destinatários = %v", got)
 	}
 }

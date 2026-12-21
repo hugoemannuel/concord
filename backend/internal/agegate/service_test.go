@@ -19,6 +19,8 @@ type fakeStore struct {
 	// failServers: quantas leituras dos servidores ainda falham.
 	failServers int
 	loadErr     error
+	// canceled: alguma leitura veio com o contexto já cancelado.
+	canceled bool
 }
 
 func (f *fakeStore) Load(context.Context, string) (Record, error) { return f.rec, f.loadErr }
@@ -28,7 +30,8 @@ func (f *fakeStore) Confirm(context.Context, string) error {
 	return nil
 }
 func (f *fakeStore) Undo(context.Context, string) error { f.rec.ConfirmedAt = nil; return nil }
-func (f *fakeStore) RestrictedServers(context.Context, string) ([]string, error) {
+func (f *fakeStore) RestrictedServers(ctx context.Context, _ string) ([]string, error) {
+	f.canceled = f.canceled || ctx.Err() != nil
 	if f.failServers > 0 {
 		f.failServers--
 		return nil, errors.New("banco fora")
@@ -127,5 +130,16 @@ func TestRotas(t *testing.T) {
 				t.Errorf("%d %s", rec.Code, rec.Body)
 			}
 		})
+	}
+}
+
+// O app desconectou logo depois de desfazer: a regra é reaplicada mesmo assim.
+func TestReaplicaMesmoComOPedidoCancelado(t *testing.T) {
+	st := &fakeStore{servers: []string{"s1"}}
+	svc, e := newTestService(st)
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := svc.Refresh(ctx, "ana"); err != nil || st.canceled || len(e.log) == 0 {
+		t.Fatalf("err = %v, leu com contexto cancelado = %v, efeitos = %v", err, st.canceled, e.log)
 	}
 }
