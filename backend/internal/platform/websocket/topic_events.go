@@ -32,7 +32,7 @@ func (o *topicOutside) reaches(userID string) bool {
 // sempre; quem participa e não está recebe topic:message.
 func (h *Hub) publishTopicMessage(event message.CreateEvent) {
 	h.publishToChannel(event.ServerID, event.Topic.ID, wsevent.Marshal("message:create", event), &topicOutside{
-		members: event.Topic.MemberIDs,
+		members: slices.Concat(event.Topic.MemberIDs, event.Topic.MentionedIDs),
 		event: wsevent.Marshal("topic:message", map[string]any{
 			"channel_id": event.ChannelID, "server_id": event.ServerID,
 			"message": event.Message, "topic": event.Topic.View,

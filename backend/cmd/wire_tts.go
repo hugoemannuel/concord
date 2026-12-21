@@ -12,7 +12,7 @@ import (
 // wireTTS: mensagens /tts (docs/adr/0012-tts-no-cliente.md). Depende do
 // roomAccess montado pelo wireChat.
 func (a *app) wireTTS(messageRepository *message.Repository, slowmode *message.Slowmode) {
-	tts := message.NewTTSService(messageRepository, a.hub, a.cachedChannels(), a.conversationRepository, ttsCalls{a})
+	tts := message.NewTTSService(messageRepository, a.trackTopics(a.hub), a.cachedChannels(), a.conversationRepository, ttsCalls{a})
 	tts.SetSlowmode(slowmode)
 	handler := message.NewTTSHandler(tts, a.permissionService, a.roomAccess)
 	a.route(func(_ *gin.Engine, api *gin.RouterGroup) {

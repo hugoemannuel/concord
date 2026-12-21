@@ -219,6 +219,7 @@ func (n *Notifier) pushableRecipients(userIDs []string, authorID string) []strin
 }
 
 // channelMention: mensagem comum de canal não notifica; só quem foi citado (@usuário), o cargo ou o @all.
+// Em tópico, também quem participa.
 func (n *Notifier) channelMention(ctx context.Context, ev message.CreateEvent) {
 	targets, err := n.mentionTargets(ctx, ev)
 	if err != nil {
@@ -234,15 +235,7 @@ func (n *Notifier) channelMention(ctx context.Context, ev message.CreateEvent) {
 		log.Printf("[push] canal %s: %v", channelID, err)
 		return
 	}
-	msg := fcm.Message{
-		Title:    authorName(ev.Message) + " em #" + channelName,
-		Body:     previewBody(ev.Message),
-		Category: ReplyCategory,
-		Data: map[string]string{
-			"type": "mention", "channel_id": channelID, "server_id": ev.ServerID,
-			"name": channelName, "message_id": ev.Message.ID,
-		},
-	}
+	msg := channelPush(ev, channelName)
 	ids := n.reachable(ctx, channelID, targets)
 	if len(ids) == 0 {
 		return
@@ -255,11 +248,35 @@ func (n *Notifier) channelMention(ctx context.Context, ev message.CreateEvent) {
 	}
 	var send []string
 	for _, id := range ids {
-		if allowed(settings[id], ev.ServerID, channelID, targets[id], n.Now()) {
+		if allowed(settings[id], ev.ServerID, notifyRooms(ev), targets[id], n.Now()) {
 			send = append(send, id)
 		}
 	}
 	n.deliverAll(ctx, send, msg)
+}
+
+// channelPush monta a notificação da mensagem de canal ou de tópico. O tipo é o
+// mesmo nos dois: o app antigo abre o tópico como abre um canal; o novo usa o
+// parent_id para voltar ao canal.
+func channelPush(ev message.CreateEvent, channelName string) fcm.Message {
+	where := "#" + channelName
+	data := map[string]string{
+		"type": "mention", "channel_id": *ev.ChannelID, "server_id": ev.ServerID,
+		"name": channelName, "message_id": ev.Message.ID,
+	}
+	if ev.Topic != nil {
+		where = channelName
+		data["parent_id"] = ev.Topic.ParentID
+	}
+	return fcm.Message{Title: authorName(ev.Message) + " em " + where, Body: previewBody(ev.Message), Category: ReplyCategory, Data: data}
+}
+
+// notifyRooms: as salas cujas preferências valem para a mensagem.
+func notifyRooms(ev message.CreateEvent) []string {
+	if ev.Topic != nil {
+		return []string{ev.Topic.ID, ev.Topic.ParentID}
+	}
+	return []string{*ev.ChannelID}
 }
 
 // reachable: dos alvos, quem vê o canal e pode receber push agora (offline

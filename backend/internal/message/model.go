@@ -119,10 +119,13 @@ type CreateEvent struct {
 // TopicDelivery: a quem a mensagem de um tópico interessa e o que o app precisa
 // saber do tópico para mostrá-la.
 type TopicDelivery struct {
-	ID        string
-	ParentID  string
-	Name      string
-	MemberIDs []string
+	ID       string
+	ParentID string
+	Name     string
+	// MemberIDs: quem participa. MentionedIDs: quem um @all, @here ou cargo
+	// marcou, participando ou não.
+	MemberIDs    []string
+	MentionedIDs []string
 	// View é o tópico como a API o devolve (topic.Topic).
 	View any
 }

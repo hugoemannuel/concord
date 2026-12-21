@@ -31,7 +31,7 @@ func (a *app) wireChat() {
 	uploads := mustStore(a.uploadsDir, "uploads dir")
 
 	messageRepository := message.MessageRepository(a.db)
-	messageEvents := push.WrapMessages(a.hub, a.pushTap)
+	messageEvents := a.trackTopics(push.WrapMessages(a.hub, a.pushTap))
 	a.messageService = message.MessageService(messageRepository, messageEvents, a.cachedChannels(), a.conversationRepository, uploads, a.permissionService)
 	a.messageService.SetAudit(a.audit)
 	a.messageService.SetRoleSource(a.permissionService)
@@ -39,6 +39,7 @@ func (a *app) wireChat() {
 	a.channelService.SetNoticePoster(a.messageService, conversation.ActorNameFrom(a.userService))
 	slowmode := a.wireSlowmode()
 	a.messageService.SetSlowmode(slowmode)
+	a.wireTopics(slowmode)
 	// Limpeza horária de arquivos sem dono (cascatas e uploads abandonados).
 	go message.NewJanitor(messageRepository, uploads).Run(a.ctx, time.Hour)
 	// Varredura por minuto das mensagens temporárias vencidas e das mídias de visualização única antigas.
