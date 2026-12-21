@@ -32,6 +32,8 @@ const mockHandleCallInviteTap = jest.fn().mockResolvedValue(undefined)
 jest.mock('../../call/lib/callInviteTap', () => ({ handleCallInviteTap: (d: unknown) => mockHandleCallInviteTap(d) }))
 jest.mock('../../call/api/calls', () => ({ getActiveDmCall: jest.fn() }))
 
+jest.mock('../../agenda/api/agenda', () => ({ seeReminders: jest.fn().mockResolvedValue(undefined) }))
+
 import { useNotificationTap } from './useNotificationTap'
 
 beforeEach(() => {
@@ -99,6 +101,14 @@ describe('useNotificationTap', () => {
     await renderHook(() => useNotificationTap())
     await act(async () => mockTapListener?.({ type: 'mention', channel_id: 't1', parent_id: 'c1', server_id: 's1', name: 'Raid' }))
     expect(mockPush.mock.calls.map(([route]) => route.pathname)).toEqual(['/canal/[channelId]', '/topico/[topicId]'])
+  })
+
+  it('toque no lembrete de uma mensagem de tópico abre o tópico, não um canal com o id dele', async () => {
+    useServersStore.setState({ channelsByServer: { s1: [{ id: 'c1', server_id: 's1', name: 'geral', type: 'text', created_by: 'u', created_at: '', updated_at: '' }] } })
+    await renderHook(() => useNotificationTap())
+    await act(async () => mockTapListener?.({ type: 'reminder', reminder_id: 'r1', message_id: 'm1', channel_id: 't1', parent_id: 'c1', server_id: 's1', name: 'Raid' }))
+    expect(mockPush.mock.calls.map(([route]) => route.pathname)).toEqual(['/canal/[channelId]', '/topico/[topicId]'])
+    expect(mockPush.mock.calls[1][0].params.topicId).toBe('t1')
   })
 
   it('com o próprio tópico na frente não abre outro; coberto pelo perfil, abre', async () => {

@@ -14,6 +14,7 @@ var favoriteColumns = messageColumns + `,
 	mch.server_id,
 	sv.name,
 	mch.name,
+	mch.parent_id::text,
 	cv.type,
 	cv.name,
 	ou.id,
@@ -25,7 +26,10 @@ var favoriteColumns = messageColumns + `,
 // favoriteFrom: a mensagem com a sala de origem. Na DM 1:1, ou é a outra
 // pessoa (a que não é quem favoritou).
 const favoriteFrom = `
-	FROM message_favorites mf
+	FROM message_favorites mf` + favoriteJoins
+
+// favoriteJoins: a mensagem e a origem de cada linha de mf (user_id, message_id).
+const favoriteJoins = `
 	JOIN messages m ON m.id = mf.message_id
 	JOIN users u ON u.id = m.author_id
 	LEFT JOIN messages rm ON rm.id = m.reply_to_id AND (rm.expires_at IS NULL OR rm.expires_at > now())
@@ -118,6 +122,7 @@ func (r *Repository) AttachDetails(ctx context.Context, msgs []Message) error {
 // favoriteOriginRow: as colunas da origem, que podem vir nulas (canal ou DM).
 type favoriteOriginRow struct {
 	serverID, serverName, channelName     *string
+	topicParentID                         *string
 	convType, convName                    *string
 	dmID, dmUsername, dmDisplay, dmAvatar *string
 }
@@ -127,6 +132,7 @@ func (o favoriteOriginRow) origin() *FavoriteOrigin {
 		ServerID:         orEmpty(o.serverID),
 		ServerName:       orEmpty(o.serverName),
 		ChannelName:      orEmpty(o.channelName),
+		TopicParentID:    orEmpty(o.topicParentID),
 		ConversationType: orEmpty(o.convType),
 		ConversationName: orEmpty(o.convName),
 	}
@@ -148,7 +154,7 @@ func scanFavorite(row scannable) (Favorite, error) {
 	var o favoriteOriginRow
 	msg, err := scanMessageRow(row,
 		&fav.FavoritedAt,
-		&o.serverID, &o.serverName, &o.channelName,
+		&o.serverID, &o.serverName, &o.channelName, &o.topicParentID,
 		&o.convType, &o.convName,
 		&o.dmID, &o.dmUsername, &o.dmDisplay, &o.dmAvatar,
 	)

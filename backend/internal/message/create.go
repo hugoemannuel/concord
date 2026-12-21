@@ -3,8 +3,6 @@ package message
 import (
 	"context"
 	"strings"
-
-	"github.com/google/uuid"
 )
 
 // Criar uma mensagem (de canal ou de conversa): validar, gravar e reler para publicar.
@@ -20,7 +18,7 @@ func (s *Service) create(ctx context.Context, channelID string, conversationID s
 	}
 
 	msg := &Message{
-		ID:              uuid.New().String(),
+		ID:              newMessageID(ctx),
 		AuthorID:        authorID,
 		ChannelID:       nilIfEmpty(channelID),
 		ConversationID:  nilIfEmpty(conversationID),

@@ -104,6 +104,12 @@ describe('messageMenuGroups', () => {
     expect(groups[1][1]).toMatchObject({ action: 'unfavorite', label: 'Remover das favoritas' })
   })
 
+  it('me lembrar vem depois de favoritar; com lembrete marcado, oferece mudar', () => {
+    const groups = messageMenuGroups({ ...all, canFavorite: true, canRemind: true })
+    expect(labels(groups)[1]).toEqual(['Fixar mensagem', 'Favoritar', 'Me lembrar', 'Copiar texto'])
+    expect(labels(messageMenuGroups({ ...all, canRemind: true, hasReminder: true }))[1]).toContain('Mudar lembrete')
+  })
+
   it('denunciar mensagem entra no último grupo em vermelho quando habilitado', () => {
     const groups = messageMenuGroups({ ...all, canEdit: false, canDelete: false, canReport: true })
     expect(groups[2]).toEqual([{ action: 'report', label: 'Denunciar mensagem', danger: true }])

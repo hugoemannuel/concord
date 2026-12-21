@@ -29,9 +29,11 @@ type Favorite struct {
 // FavoriteOrigin diz de onde a mensagem é: canal (servidor e nome) ou DM
 // (o tipo, o nome do grupo ou a outra pessoa da DM 1:1).
 type FavoriteOrigin struct {
-	ServerID         string  `json:"server_id,omitempty"`
-	ServerName       string  `json:"server_name,omitempty"`
-	ChannelName      string  `json:"channel_name,omitempty"`
+	ServerID    string `json:"server_id,omitempty"`
+	ServerName  string `json:"server_name,omitempty"`
+	ChannelName string `json:"channel_name,omitempty"`
+	// TopicParentID: a mensagem é de um tópico deste canal (ChannelName é o nome dele).
+	TopicParentID    string  `json:"topic_parent_id,omitempty"`
 	ConversationType string  `json:"conversation_type,omitempty"`
 	ConversationName string  `json:"conversation_name,omitempty"`
 	DMUser           *Author `json:"dm_user,omitempty"`
@@ -45,6 +47,8 @@ type favoriteStore interface {
 	ListFavorites(ctx context.Context, userID string) ([]Favorite, error)
 	FindFavorite(ctx context.Context, userID, messageID string) (*Favorite, error)
 	FavoriteIDs(ctx context.Context, userID string) ([]string, error)
+	// FindWithOrigin: mensagens com a origem, favoritas ou não.
+	FindWithOrigin(ctx context.Context, userID string, messageIDs []string) ([]Favorite, error)
 	// AttachDetails põe as reações e os anexos nas mensagens.
 	AttachDetails(ctx context.Context, msgs []Message) error
 }

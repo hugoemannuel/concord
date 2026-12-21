@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router'
 import { View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { AgendaSync } from '../../src/features/agenda/components/AgendaSync'
 import { AnnouncementHost } from '../../src/features/announcements/components/AnnouncementHost'
 import { ApoioGate } from '../../src/features/apoio/components/ApoioGate'
 import { AppUpdateBanner } from '../../src/features/appUpdate/components/AppUpdateBanner'
@@ -38,6 +39,8 @@ export default function AppLayout() {
       <ReportsSync />
       {/* Regras e perguntas de quem entra num servidor (ADR 0119). */}
       <BoasVindasHost />
+      {/* Lembretes e mensagens agendadas (ADR 0116). */}
+      <AgendaSync />
       <ToastHost />
     </View>
   )

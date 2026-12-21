@@ -24,6 +24,7 @@ import {
   topicEntry
 } from '../lib/messageItem'
 import { useMessageActionsState, type MessageActionsState } from '../hooks/useMessageActionsState'
+import { useMessageReminder } from '../../agenda/hooks/useMessageReminder'
 import { useMessageFavorite } from '../../messageFavorites/hooks/useMessageFavorite'
 import { useReportModalStore } from '../../reports/store/reportModalStore'
 import SalinhasPostMessage, { SALINHAS_POST_KIND } from '../../salinhasEmJogo/components/SalinhasPostMessage'
@@ -165,6 +166,7 @@ function MessageActions({
 }): React.JSX.Element {
   const { message } = item
   const favorite = useMessageFavorite(message.id, actions.showBar)
+  const reminder = useMessageReminder(message.id)
   const bar = messageBarActions(
     {
       message,
@@ -205,6 +207,8 @@ function MessageActions({
           onTogglePin={item.onTogglePin}
           isFavorite={favorite.isFavorite}
           onToggleFavorite={favorite.toggle}
+          hasReminder={reminder.hasReminder}
+          onRemind={reminder.open}
           onDelete={bar.onDelete}
           deleteTitle={bar.deleteTitle}
           onReport={bar.onReport}

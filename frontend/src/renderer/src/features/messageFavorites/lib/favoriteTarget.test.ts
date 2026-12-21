@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { MessageFavorite } from '../api/messageFavorites'
 import type { Message } from '../../chat/api/messages'
-import { favoriteDestination, favoriteOrigin } from './favoriteTarget'
+import { favoriteDestination, favoriteOrigin, originLabel } from './favoriteTarget'
 
 const msg = (over: Partial<Message>): Message =>
   ({ id: 'm1', author_id: 'u1', content: 'oi', created_at: '2026-11-09T12:00:00Z', ...over }) as Message
@@ -34,6 +34,14 @@ describe('favoriteDestination', () => {
   it('canal abre o canal do servidor e pula na sala do canal', () => {
     expect(favoriteDestination(channelFav)).toEqual({
       path: '/servers/s1/channels/c1',
+      room: 'channel:c1'
+    })
+  })
+
+  it('mensagem de tópico (ou post) abre o tópico dentro do canal pai', () => {
+    const inTopic = { ...channelFav, origin: { ...channelFav.origin, topic_parent_id: 'pai' } }
+    expect(favoriteDestination(inTopic)).toEqual({
+      path: '/servers/s1/channels/pai/topicos/c1',
       room: 'channel:c1'
     })
   })
@@ -81,4 +89,10 @@ describe('favorita de DM com o apelido que dei', () => {
     expect(favoriteOrigin(fav).title).toBe('Ana')
     expect(favoriteOrigin({ ...fav, origin: { conversation_type: 'dm' } } as MessageFavorite).title).toBe('Mensagem direta')
   })
+})
+
+it('a origem de lembrete e agendada usa o apelido de amigo na DM, e o nome do canal no servidor', () => {
+  const user = { id: 'u1', username: 'caio', display_name: 'Caio' }
+  expect(originLabel(false, { conversation_type: 'dm', dm_user: user }, { u1: 'Primo' }).title).toBe('Primo')
+  expect(originLabel(true, { channel_name: 'geral', server_name: 'Salinha', dm_user: user }, { u1: 'Primo' })).toEqual({ kind: 'channel', title: 'geral', detail: 'Salinha' })
 })

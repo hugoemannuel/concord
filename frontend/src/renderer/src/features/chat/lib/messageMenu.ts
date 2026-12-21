@@ -31,6 +31,7 @@ export type MessageMenuAction =
   | 'unpin'
   | 'favorite'
   | 'unfavorite'
+  | 'remind'
   | 'copy'
   | 'delete'
   | 'report'
@@ -57,6 +58,9 @@ export interface MessageMenuInput {
   /** Pode entrar na lista pessoal de favoritas (mensagem já enviada). */
   canFavorite?: boolean
   isFavorite?: boolean
+  /** Dá para pedir lembrete (mensagem já enviada). */
+  canRemind?: boolean
+  hasReminder?: boolean
   /** Tem texto para copiar. */
   canCopy: boolean
   canDelete: boolean
@@ -64,9 +68,29 @@ export interface MessageMenuInput {
   canReport?: boolean
 }
 
+/** Guardar a mensagem: fixar no canal, favoritar, lembrar e copiar. */
+function keepItems(input: MessageMenuInput): (MessageMenuItem | false)[] {
+  const pin: MessageMenuItem = input.isPinned
+    ? { action: 'unpin', label: 'Desafixar mensagem' }
+    : { action: 'pin', label: 'Fixar mensagem' }
+  const favorite: MessageMenuItem = input.isFavorite
+    ? { action: 'unfavorite', label: 'Remover das favoritas' }
+    : { action: 'favorite', label: 'Favoritar' }
+  const remind: MessageMenuItem = {
+    action: 'remind',
+    label: input.hasReminder ? 'Mudar lembrete' : 'Me lembrar'
+  }
+  return [
+    input.canPin && pin,
+    Boolean(input.canFavorite) && favorite,
+    Boolean(input.canRemind) && remind,
+    input.canCopy && { action: 'copy', label: 'Copiar texto' }
+  ]
+}
+
 /**
  * Itens do "Mais", em grupos separados por divisória como no Discord: reagir,
- * editar, responder, encaminhar e tópico; fixar, favoritar e copiar; excluir por último, em vermelho. Só
+ * editar, responder, encaminhar e tópico; fixar, favoritar, lembrar e copiar; excluir por último, em vermelho. Só
  * entram as ações que já existem e que a pessoa pode fazer; grupo vazio some.
  */
 export function messageMenuGroups(input: MessageMenuInput): MessageMenuItem[][] {
@@ -74,12 +98,6 @@ export function messageMenuGroups(input: MessageMenuInput): MessageMenuItem[][] 
     input.topic === 'open'
       ? { action: 'open-topic', label: 'Ver tópico' }
       : { action: 'create-topic', label: 'Criar tópico' }
-  const pin: MessageMenuItem = input.isPinned
-    ? { action: 'unpin', label: 'Desafixar mensagem' }
-    : { action: 'pin', label: 'Fixar mensagem' }
-  const favorite: MessageMenuItem = input.isFavorite
-    ? { action: 'unfavorite', label: 'Remover das favoritas' }
-    : { action: 'favorite', label: 'Favoritar' }
   const groups: (MessageMenuItem | false)[][] = [
     [
       input.canReact && { action: 'react', label: 'Adicionar reação' },
@@ -90,11 +108,7 @@ export function messageMenuGroups(input: MessageMenuInput): MessageMenuItem[][] 
       Boolean(input.canForward) && { action: 'forward', label: 'Encaminhar' },
       input.topic !== undefined && topic
     ],
-    [
-      input.canPin && pin,
-      Boolean(input.canFavorite) && favorite,
-      input.canCopy && { action: 'copy', label: 'Copiar texto' }
-    ],
+    keepItems(input),
     [
       input.canDelete && { action: 'delete', label: input.deleteLabel, danger: true },
       Boolean(input.canReport) && {

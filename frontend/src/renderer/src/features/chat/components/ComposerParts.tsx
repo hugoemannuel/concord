@@ -109,10 +109,24 @@ export function AttachButton({
   )
 }
 
-/** Abre o modal de criar enquete. */
-export function PollButton({ onClick }: { onClick: () => void }): React.JSX.Element {
+/**
+ * Abre o modal de criar enquete. No celular, com texto no campo, a vaga dela
+ * fica para o "Enviar depois" (os dois juntos espremem o campo).
+ */
+export function PollButton({
+  onClick,
+  typing
+}: {
+  onClick: () => void
+  typing: boolean
+}): React.JSX.Element {
   return (
-    <IconButton icon={PollIcon} label="Criar enquete" onClick={onClick} className="max-md:p-2" />
+    <IconButton
+      icon={PollIcon}
+      label="Criar enquete"
+      onClick={onClick}
+      className={typing ? 'max-md:hidden' : 'max-md:p-2'}
+    />
   )
 }
 

@@ -25,6 +25,9 @@ interface MessageActionsBarProps {
   /** Na lista pessoal de favoritas. */
   isFavorite?: boolean
   onToggleFavorite?: () => void
+  /** Já tem lembrete marcado. */
+  hasReminder?: boolean
+  onRemind?: () => void
   onDelete?: () => void
   deleteTitle?: string
   onReport?: () => void
@@ -47,6 +50,7 @@ function runMenuAction(action: MessageMenuAction, props: MessageActionsBarProps)
     unpin: props.onTogglePin,
     favorite: props.onToggleFavorite,
     unfavorite: props.onToggleFavorite,
+    remind: props.onRemind,
     copy: props.onCopy,
     delete: props.onDelete,
     report: props.onReport
@@ -69,6 +73,8 @@ function menuGroups(props: MessageActionsBarProps): ReturnType<typeof messageMen
     isPinned: Boolean(props.isPinned),
     canFavorite: Boolean(props.onToggleFavorite),
     isFavorite: Boolean(props.isFavorite),
+    canRemind: Boolean(props.onRemind),
+    hasReminder: Boolean(props.hasReminder),
     canCopy: Boolean(props.onCopy),
     canDelete: Boolean(props.onDelete),
     deleteLabel: props.deleteTitle ?? 'Excluir mensagem',

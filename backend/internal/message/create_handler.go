@@ -1,6 +1,7 @@
 package message
 
 import (
+	"context"
 	"errors"
 	"net/http"
 
@@ -84,11 +85,17 @@ func (h *Handler) CreateChannelMessage(c *gin.Context) {
 // runChannelCommand: texto puro reconhecido como comando (ex.: Maestro) não
 // vira mensagem nem conta para o modo lento.
 func (h *Handler) runChannelCommand(c *gin.Context, channelID, userID string, input createMessageInput) bool {
-	if h.commands == nil || !input.textOnly() {
+	return input.textOnly() && h.RunCommand(c.Request.Context(), channelID, userID, input.Content)
+}
+
+// RunCommand roda o texto se for um comando do canal; true = era comando (não
+// vira mensagem). Também usado por quem envia fora do HTTP (RoomSender).
+func (h *Handler) RunCommand(ctx context.Context, channelID, userID, content string) bool {
+	if h.commands == nil {
 		return false
 	}
-	ch, err := h.channelService.FindByID(c.Request.Context(), channelID)
-	return err == nil && h.tryCommand(ch.ServerID, channelID, userID, input.Content, input.AttachmentIDs)
+	ch, err := h.channelService.FindByID(ctx, channelID)
+	return err == nil && h.tryCommand(ch.ServerID, channelID, userID, content, nil)
 }
 
 // respondCreateError: modo lento é 429 com retry_after (segundos, para cima);

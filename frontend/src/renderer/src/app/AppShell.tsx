@@ -1,3 +1,4 @@
+import AgendaHost from '../features/agenda/components/AgendaHost'
 import NotifySettingsModal from '../features/notifications/components/NotifySettingsModal'
 import ServerMenuHosts from '../features/servers/components/ServerMenuHosts'
 import { Outlet, useLocation } from 'react-router-dom'
@@ -100,6 +101,7 @@ function AppShell(): React.JSX.Element {
       <LevelUpScreen />
       <InviteConfirmModal />
       <ForwardMessageModal />
+      <AgendaHost />
       <ReportModal />
       <GuestVisitConfirmModal />
       <LevelUpMilestone />

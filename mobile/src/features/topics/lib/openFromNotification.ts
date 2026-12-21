@@ -23,8 +23,8 @@ export function roomOfRoute(route: { name: string; params?: object } | undefined
 
 const text = (v: unknown): string => (typeof v === 'string' ? v : '')
 
-/** O push de tópico traz o canal pai; o de canal comum, não. */
-export const isTopicNotification = (data: Record<string, unknown> | undefined): boolean => data?.type === 'mention' && text(data.parent_id) !== ''
+/** O push de tópico (mensagem ou lembrete) traz o canal pai; o de canal comum, não. */
+export const isTopicNotification = (data: Record<string, unknown> | undefined): boolean => (data?.type === 'mention' || data?.type === 'reminder') && text(data.parent_id) !== ''
 
 /**
  * Toque na notificação de um tópico: abre o canal pai (ou o fórum) e, por cima, o tópico, para o voltar cair no
