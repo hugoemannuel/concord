@@ -63,7 +63,7 @@ describe('Configurações › Convites', () => {
     state.name = { saved: { name: 'turma-da-bia', changes_left: 4 }, failed: false }
     state.links = { links: [link()], failed: false }
     const out = html()
-    expect(out).toContain('value="https://app-salinha.bhrx.com.br/convite/turma-da-bia"')
+    expect(out).toContain('>https://app-salinha.bhrx.com.br/convite/turma-da-bia<')
     expect(out).toContain('Tirar link próprio')
     expect(out).toContain('Criado por Ana')
     expect(out).toContain('3 de 10 usos')
