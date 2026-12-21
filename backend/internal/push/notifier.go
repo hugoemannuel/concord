@@ -207,10 +207,7 @@ func (n *Notifier) directMessage(ctx context.Context, ev message.CreateEvent) {
 func directMessagePush(m message.Message, conversationID, author, groupName string, group bool) fcm.Message {
 	title, header, kind := author, author, "dm"
 	if group {
-		kind, header = "group", groupName
-		if header == "" {
-			header = "Grupo"
-		}
+		kind, header = "group", groupTitle(groupName)
 		title = author + " · " + header
 	}
 	return fcm.Message{
