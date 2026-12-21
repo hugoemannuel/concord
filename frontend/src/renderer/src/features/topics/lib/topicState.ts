@@ -36,6 +36,19 @@ export function topicsOfServer(all: TopicMap, serverId: string): Topic[] {
 export const byActivity = (a: Topic, b: Topic): number =>
   Date.parse(b.last_activity_at) - Date.parse(a.last_activity_at)
 
+/** Algum tópico do canal tem não lida ou menção? */
+export function topicNews(
+  all: TopicMap,
+  parentId: string,
+  counts: { unreadByRoom: Record<string, number>; mentionsByRoom: Record<string, number> }
+): boolean {
+  return Object.values(all).some((topic) => {
+    const room = `channel:${topic.id}`
+    if (topic.parent_id !== parentId) return false
+    return (counts.unreadByRoom[room] ?? 0) + (counts.mentionsByRoom[room] ?? 0) > 0
+  })
+}
+
 /** Quantos tópicos por canal a barra lateral mostra antes do "mais". */
 export const SIDEBAR_TOPICS = 6
 

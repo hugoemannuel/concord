@@ -90,6 +90,15 @@ export function useChannelRoom(room: string): string {
   return parent ? ROOM + parent : room
 }
 
-/** As salas dos tópicos conhecidos de um servidor ("Marcar como lido"). */
-export const topicRoomsOf = (serverId: string): string[] =>
-  topicsOfServer(useTopicStore.getState().byId, serverId).map((topic) => ROOM + topic.id)
+/** Canais por servidor com os tópicos conhecidos junto ("Marcar como lido", limpeza de mensagens). */
+export function channelsWithTopics(
+  channelsByServer: Record<string, string[]>
+): Record<string, string[]> {
+  const { byId } = useTopicStore.getState()
+  return Object.fromEntries(
+    Object.entries(channelsByServer).map(([serverId, ids]) => [
+      serverId,
+      [...ids, ...topicsOfServer(byId, serverId).map((topic) => topic.id)]
+    ])
+  )
+}

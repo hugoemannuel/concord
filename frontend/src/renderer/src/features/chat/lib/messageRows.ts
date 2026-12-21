@@ -57,6 +57,8 @@ export interface MessageRowHandlers {
   onSaveEdit: (message: Message, draft: string) => void
   onCancelEdit: () => void
   onTogglePin: (message: Message) => void
+  /** Cria o tópico da mensagem ou abre o que ela já tem. */
+  onTopic: (message: Message) => void
 }
 
 /** As ações já com a mensagem da linha (o formato das props do MessageItem). */
@@ -72,6 +74,7 @@ export interface BoundRowHandlers {
   onSaveEdit: (draft: string) => void
   onCancelEdit: () => void
   onTogglePin: () => void
+  onTopic: () => void
 }
 
 export function bindRowHandlers(h: MessageRowHandlers, message: Message): BoundRowHandlers {
@@ -86,6 +89,7 @@ export function bindRowHandlers(h: MessageRowHandlers, message: Message): BoundR
     onStartEdit: () => h.onStartEdit(message),
     onSaveEdit: (draft) => h.onSaveEdit(message, draft),
     onCancelEdit: h.onCancelEdit,
-    onTogglePin: () => h.onTogglePin(message)
+    onTogglePin: () => h.onTogglePin(message),
+    onTopic: () => h.onTopic(message)
   }
 }

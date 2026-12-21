@@ -2,7 +2,6 @@
 // sem React.
 import type { ChannelType } from '../api/channels'
 
-
 /** Move o item do índice `from` para `to` (nova lista; índices limitados). */
 export function moveItem<T>(list: readonly T[], from: number, to: number): T[] {
   const next = [...list]

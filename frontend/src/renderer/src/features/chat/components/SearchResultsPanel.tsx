@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import type { SearchResult, SearchScope } from '../api/search'
 import ResultItem from './SearchResultItem'
 import {
@@ -8,21 +8,20 @@ import {
   type SearchSort
 } from '../lib/messageSearch'
 import { SEARCH_PAGE_SIZE, searchScopeKey, useSearchStore } from '../store/searchStore'
+import { searchTarget } from '../lib/searchTarget'
+import { useIsMobile } from '../../navigation/hooks/useIsMobile'
 import { useServerNicknames } from '../../servers/hooks/useServerNames'
 import { SearchIcon, XIcon } from '../../../shared/ui/icons'
 
-interface SearchResultsPanelProps {
-  scope: SearchScope
-  /** Canal aberto agora (servidor): resultado de outro canal navega até ele. */
-  currentChannelId?: string
-}
-
 /** Painel da direita com os resultados da busca do servidor/DM aberto. */
 export default function SearchResultsPanel({
-  scope,
-  currentChannelId
-}: SearchResultsPanelProps): React.JSX.Element | null {
+  scope
+}: {
+  scope: SearchScope
+}): React.JSX.Element | null {
   const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const mobile = useIsMobile()
   const activeKey = useSearchStore((s) => (s.scope ? searchScopeKey(s.scope) : null))
   const raw = useSearchStore((s) => s.raw)
   const sort = useSearchStore((s) => s.sort)
@@ -45,14 +44,12 @@ export default function SearchResultsPanel({
   const current = Math.floor(offset / SEARCH_PAGE_SIZE) + 1
 
   const open = (r: SearchResult): void => {
-    if (scope.kind === 'server' && r.channel_id) {
-      if (r.channel_id !== currentChannelId) {
-        navigate(`/servers/${scope.id}/channels/${r.channel_id}`)
-      }
-      requestJump(`channel:${r.channel_id}`, r.id)
-    } else if (r.conversation_id) {
-      requestJump(`conversation:${r.conversation_id}`, r.id)
-    }
+    const target = searchTarget(scope, r)
+    if (!target) return
+    if (target.path && target.path !== pathname) navigate(target.path)
+    requestJump(target.room, r.id)
+    // No celular os resultados tomam a tela: a mensagem só aparece com eles fechados.
+    if (mobile) close()
   }
 
   return (

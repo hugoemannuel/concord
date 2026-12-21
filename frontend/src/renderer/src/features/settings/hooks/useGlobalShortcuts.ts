@@ -15,6 +15,8 @@ import { hotkeyCandidates } from '../../../shared/lib/hotkeys/captureHotkey'
 import { isEditableElement } from '../../../shared/lib/hotkeys/editableTarget'
 import { effectiveBindings, globalBindingList, sanitizeGlobalStatus } from '../lib/keybindPrefs'
 import { nextTarget } from '../../servers/lib/navOrder'
+import { serverNavTargets } from '../../topics/lib/topicNav'
+import { useTopicStore } from '../../topics/store/topicStore'
 import {
   acceptsMainFire,
   canRunShortcut,
@@ -92,18 +94,19 @@ export function useGlobalShortcuts(): void {
       const inServer = matchPath({ path: '/servers/:id', end: false }, path)
 
       if (inServer) {
-        const serverId = inServer.params.id
-        const channelId = matchPath('/servers/:id/channels/:channelId', path)?.params.channelId
-        const text = useServerStore
-          .getState()
-          .channels.filter((c) => c.server_id === serverId && (c.type ?? 'text') === 'text')
-        const target = nextTarget(
-          text.map((c) => c.id),
-          channelId ?? null,
-          dir,
-          onlyUnread ? (id) => (chat.unreadByRoom[`channel:${id}`] ?? 0) > 0 : undefined
+        const hasNews = (room: string): boolean => (chat.unreadByRoom[room] ?? 0) > 0
+        const rooms = new Map(
+          serverNavTargets({
+            serverId: inServer.params.id ?? '',
+            channels: useServerStore.getState().channels,
+            topics: useTopicStore.getState().byId,
+            hasNews: (id) => hasNews(`channel:${id}`),
+            now: Date.now()
+          }).map((target) => [target.path, target.room] as const)
         )
-        if (target) go(`/servers/${serverId}/channels/${target}`)
+        const unread = (to: string): boolean => hasNews(rooms.get(to) ?? '')
+        const target = nextTarget([...rooms.keys()], path, dir, onlyUnread ? unread : undefined)
+        if (target) go(target)
         return
       }
 

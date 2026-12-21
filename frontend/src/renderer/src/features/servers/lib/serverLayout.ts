@@ -1,9 +1,9 @@
 // Layout da tela do servidor, como no Discord: a barra do canal em cima e uma
 // coluna à direita. Grade de 2 colunas (conteúdo | coluna da direita) e 2
 // linhas (barra | resto). A coluna da direita mostra os membros, os resultados
-// da busca ou o chat da call.
+// da busca, o chat da call ou o tópico aberto ao lado do canal.
 
-export type RightColumn = 'members' | 'search' | 'voiceChat'
+export type RightColumn = 'members' | 'search' | 'voiceChat' | 'topic'
 
 /**
  * O que ocupa a coluna da direita. A busca aberta ganha (a pessoa acabou de
@@ -14,8 +14,11 @@ export function rightColumnFor(s: {
   searchOpen: boolean
   voiceChatOpen: boolean
   wide: boolean
+  /** O tópico ao lado do canal (em tela estreita ou cheia ele toma o lugar do canal). */
+  topicOpen?: boolean
 }): RightColumn {
   if (s.searchOpen) return 'search'
+  if (s.topicOpen) return 'topic'
   return s.voiceChatOpen && s.wide ? 'voiceChat' : 'members'
 }
 
@@ -41,6 +44,14 @@ const FILL_BOX = '[&_div:has(>input[role=combobox])]:w-full'
 const LG_FILL_BOX = 'lg:[&_div:has(>input[role=combobox])]:w-full'
 const CONTENT = 'row-start-2 flex min-h-0 min-w-0 flex-col overflow-hidden'
 
+// A coluna vai de cima a baixo; a barra (com a busca no fim) fica só sobre o canal.
+const SIDE_CHAT: ServerLayoutClasses = {
+  header: 'col-start-1 row-start-1 flex min-w-0 border-b border-subtle relative',
+  search: 'grid shrink-0 items-center pr-4',
+  content: `col-start-1 ${CONTENT}`,
+  right: 'col-start-2 row-span-2 row-start-1 flex min-h-0'
+}
+
 const LAYOUTS: Record<RightColumn, ServerLayoutClasses> = {
   // Os membros só aparecem do lg em diante; antes disso a busca fica no fim
   // da barra, do tamanho dela, e o conteúdo usa as duas colunas.
@@ -58,14 +69,8 @@ const LAYOUTS: Record<RightColumn, ServerLayoutClasses> = {
     content: `col-start-1 ${CONTENT} max-md:hidden`,
     right: 'relative col-start-2 row-start-2 flex min-h-0 max-md:col-span-2 max-md:col-start-1'
   },
-  // O chat da call vai de cima a baixo; a barra (com a busca no fim) fica só
-  // sobre a chamada.
-  voiceChat: {
-    header: 'col-start-1 row-start-1 flex min-w-0 border-b border-subtle relative',
-    search: 'grid shrink-0 items-center pr-4',
-    content: `col-start-1 ${CONTENT}`,
-    right: 'col-start-2 row-span-2 row-start-1 flex min-h-0'
-  }
+  voiceChat: SIDE_CHAT,
+  topic: SIDE_CHAT
 }
 
 export function serverLayoutClasses(right: RightColumn): ServerLayoutClasses {

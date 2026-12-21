@@ -28,6 +28,12 @@ import ServerMembersDrawer from '../components/ServerMembersDrawer'
 import MobileNavButton from '../../navigation/components/MobileNavButton'
 import MembersDrawerButton from '../../navigation/components/MembersDrawerButton'
 import CollapsibleSearch from '../../chat/components/CollapsibleSearch'
+import TopicsButton from '../../topics/components/TopicsButton'
+import TopicDialogs from '../../topics/components/TopicDialogs'
+import { TopicBar, TopicBody } from '../../topics/components/TopicView'
+import { useOpenTopic, useTopicPlace } from '../../topics/hooks/useTopicView'
+import { useTopicRedirect } from '../../topics/hooks/useTopicRedirect'
+import { canCreateTopicIn } from '../../topics/lib/topicRules'
 
 export function ServerView(): React.JSX.Element {
   const { id, channelId } = useParams<{ id: string; channelId: string }>()
@@ -47,7 +53,15 @@ export function ServerView(): React.JSX.Element {
   const [pinsOpen, setPinsOpen] = useState(false)
   const activeChannel = channels.find((c) => c.id === channelId)
   const isVoice = activeChannel?.type === 'voice'
-  const { right, chatOverlay } = useServerRightColumn(id, isVoice ? channelId : undefined)
+  const { topicId, place } = useTopicPlace(id)
+  const openTopic = useOpenTopic(topicId)
+  const fullTopic = place === 'full'
+  const resolving = useTopicRedirect(id, channelId)
+  const { right, chatOverlay } = useServerRightColumn(
+    id,
+    isVoice ? channelId : undefined,
+    place === 'panel'
+  )
 
   useEffect(() => {
     return () => closeInviteModal()
@@ -84,7 +98,8 @@ export function ServerView(): React.JSX.Element {
   if (loading || !currentServer || currentServer.id !== id) return <ServerViewSkeleton />
 
   // O que a pessoa pode no canal aberto; o servidor confere de novo ao gravar.
-  const chatPermissions = chatPermissionsFor(channelId ? access.channelPerms(channelId) : 0)
+  const channelPerms = channelId ? access.channelPerms(channelId) : 0
+  const chatPermissions = chatPermissionsFor(channelPerms)
   if (!channelId) {
     // Só canais deste servidor: `channels` ainda é o do anterior até a busca voltar.
     const target = resolveServerChannel(
@@ -100,12 +115,15 @@ export function ServerView(): React.JSX.Element {
     <ProfileScope serverId={currentServer.id}>
       <ServerViewLayout
         right={right}
-        bar={
+        bar={fullTopic ? (
+          <TopicBar open={openTopic} full />
+        ) : (
           <>
             <div className="flex min-w-0 flex-1 items-center gap-1">
               <MobileNavButton />
               <ChannelTitle channel={activeChannel} fallback={currentServer.name} />
             </div>
+            <TopicsButton channel={activeChannel} />
             <ChannelActions
               channelId={channelId}
               isVoice={isVoice}
@@ -118,27 +136,39 @@ export function ServerView(): React.JSX.Element {
             />
             <MembersDrawerButton />
           </>
-        }
+        )}
         search={
           <CollapsibleSearch>
             <ServerSearch server={currentServer} />
           </CollapsibleSearch>
         }
-        content={
+        content={fullTopic ? (
+          <TopicBody open={openTopic} />
+        ) : (
           <ServerChannelContent
             server={currentServer}
             channelId={channelId}
             channel={activeChannel}
             permissions={chatPermissions}
+            canCreateTopic={canCreateTopicIn(activeChannel, channelPerms)}
+            resolving={resolving}
+          />
+        )}
+        rightPanel={
+          <ServerRightPanel
+            right={right}
+            server={currentServer}
+            channelId={channelId}
+            topic={openTopic}
           />
         }
-        rightPanel={<ServerRightPanel right={right} server={currentServer} channelId={channelId} />}
       >
         {/* Tela estreita: o chat da call é uma sobreposição em tela cheia. */}
         {chatOverlay && channelId && <VoiceChatPanel channelId={channelId} />}
         <ServerThemeHost serverId={currentServer.id} />
         <ServerInviteModal server={currentServer} />
         <ServerMembersDrawer server={currentServer} />
+        <TopicDialogs />
       </ServerViewLayout>
     </ProfileScope>
   )

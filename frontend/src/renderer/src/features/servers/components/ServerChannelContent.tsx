@@ -1,6 +1,7 @@
 import ChatPane from '../../chat/components/ChatPane'
 import VoiceChannelView from '../../call/components/VoiceChannelView'
 import { useServerMentionable } from '../hooks/useServerMentionable'
+import { MessageListSkeleton } from '../../../shared/ui/skeleton/layouts'
 import type { ChatPermissions } from '../../chat/lib/chatPermissions'
 import type { Channel } from '../api/channels'
 import type { Server } from '../api/servers'
@@ -10,6 +11,10 @@ interface ServerChannelContentProps {
   channelId: string | undefined
   channel: Channel | undefined
   permissions: ChatPermissions
+  /** Dá para criar tópico a partir das mensagens. */
+  canCreateTopic?: boolean
+  /** O id não é de um canal conhecido: pode ser de um tópico, e a rota já vai mudar. */
+  resolving?: boolean
 }
 
 /** Boas-vindas do servidor sem canal aberto. */
@@ -35,10 +40,13 @@ function ServerChannelContent({
   server,
   channelId,
   channel,
-  permissions
+  permissions,
+  canCreateTopic,
+  resolving
 }: ServerChannelContentProps): React.JSX.Element {
   const mentionable = useServerMentionable()
   if (!channelId) return <ServerWelcome name={server.name} />
+  if (resolving) return <MessageListSkeleton />
   if (channel?.type === 'voice') return <VoiceChannelView channelId={channelId} />
   return (
     <ChatPane
@@ -49,6 +57,7 @@ function ServerChannelContent({
       permissions={permissions}
       canDeleteMessages={!channel?.is_system}
       mentionable={mentionable}
+      canCreateTopic={canCreateTopic}
     />
   )
 }

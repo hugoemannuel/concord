@@ -4,6 +4,8 @@ import { syncChannelWithCategory, type Category, type CategoryLayout } from '../
 import { isPrivateCategory } from '../lib/categoryPrivacy'
 import { categoryStepBefore, type LayoutTree } from '../lib/channelLayoutTree'
 import { hidesChannel } from '../lib/hideMutedChannels'
+import { topicNews } from '../../topics/lib/topicState'
+import { useTopicStore } from '../../topics/store/topicStore'
 import { everyoneRole } from '../lib/permissions'
 import { applyDrop, categoryLine, channelLine, groupHighlighted, type DropTarget, type SidebarDrag } from '../lib/sidebarDrop'
 import { useCollapsedCategories } from '../hooks/useCollapsedCategories'
@@ -52,7 +54,9 @@ function useMutedFilter(userId: string, serverId: string): (channel: { id: strin
   const mentionsByRoom = useChatStore((s) => s.mentionsByRoom)
   const now = useNow()
   if (!on) return () => true
-  return (channel) => !hidesChannel(channel.id, { settings, unreadByRoom, mentionsByRoom, activeChannelId: channelId, now })
+  const input = { settings, unreadByRoom, mentionsByRoom, activeChannelId: channelId, now }
+  const topics = useTopicStore.getState().byId
+  return (channel) => !hidesChannel(channel.id, input) || topicNews(topics, channel.id, input)
 }
 
 /** Os diálogos de categoria, abertos pelo menu do servidor, da área vazia ou da categoria. */

@@ -15,6 +15,8 @@ interface MessageActionsBarProps {
   onReply: () => void
   /** Abre o seletor de destino; ausente = a mensagem não pode ser encaminhada. */
   onForward?: () => void
+  /** O tópico da mensagem: abre o que ela tem ou cria um; ausente = não dá. */
+  topic?: { exists: boolean; onOpen: () => void }
   onCopy?: () => void
   onEdit?: () => void
   canPin?: boolean
@@ -39,6 +41,8 @@ function runMenuAction(action: MessageMenuAction, props: MessageActionsBarProps)
     edit: props.onEdit,
     reply: props.onReply,
     forward: props.onForward,
+    'create-topic': props.topic?.onOpen,
+    'open-topic': props.topic?.onOpen,
     pin: props.onTogglePin,
     unpin: props.onTogglePin,
     favorite: props.onToggleFavorite,
@@ -50,6 +54,9 @@ function runMenuAction(action: MessageMenuAction, props: MessageActionsBarProps)
   handlers[action]?.()
 }
 
+const topicItem = (topic: MessageActionsBarProps['topic']): 'open' | 'create' | undefined =>
+  topic && (topic.exists ? 'open' : 'create')
+
 /** Itens do "Mais" pelo que veio: cada ação só entra quando o handler vem. */
 function menuGroups(props: MessageActionsBarProps): ReturnType<typeof messageMenuGroups> {
   return messageMenuGroups({
@@ -57,6 +64,7 @@ function menuGroups(props: MessageActionsBarProps): ReturnType<typeof messageMen
     canSuperReact: Boolean(props.onToggleSuperPicker),
     canEdit: Boolean(props.onEdit),
     canForward: Boolean(props.onForward),
+    topic: topicItem(props.topic),
     canPin: Boolean(props.canPin && props.onTogglePin),
     isPinned: Boolean(props.isPinned),
     canFavorite: Boolean(props.onToggleFavorite),

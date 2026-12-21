@@ -32,6 +32,15 @@ export const MUTE_DURATIONS: { label: string; ms: number | null }[] = [
   { label: 'Até eu reativar', ms: null }
 ]
 
+export type NotifyTarget = 'server' | 'channel' | 'topic'
+
+/** Os textos do modal de notificações que mudam com o alvo. */
+export const NOTIFY_COPY: Record<NotifyTarget, { mute: string; inherits: string | null }> = {
+  server: { mute: 'Silenciar servidor', inherits: null },
+  channel: { mute: 'Silenciar canal', inherits: '"Todas as mensagens" usa a opção do servidor.' },
+  topic: { mute: 'Silenciar tópico', inherits: '"Todas as mensagens" usa a opção do canal e, depois, a do servidor.' }
+}
+
 /** ISO do fim de um mute de `ms` a partir de agora (null = até reativar). */
 export function muteUntil(ms: number | null, now: number = Date.now()): string | null {
   return ms === null ? null : new Date(now + ms).toISOString()

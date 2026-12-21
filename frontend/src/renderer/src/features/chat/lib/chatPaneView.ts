@@ -127,9 +127,14 @@ export function readyJump(
   return pending.room === room ? pending.messageId : null
 }
 
-/** Mensagem pedida pelo evento `concord:jump-to-message` (null: sem mensagem). */
-export function jumpEventTarget(e: Event): string | null {
-  return (e as CustomEvent<{ messageId?: string } | null>).detail?.messageId || null
+/**
+ * Mensagem pedida pelo evento `concord:jump-to-message` (null: sem mensagem, ou
+ * de outra sala: com um tópico ao lado do canal há dois chats ouvindo).
+ */
+export function jumpEventTarget(e: Event, room: string): string | null {
+  const detail = (e as CustomEvent<{ messageId?: string; room?: string } | null>).detail
+  if (detail?.room && detail.room !== room) return null
+  return detail?.messageId || null
 }
 
 /** Rótulo do botão de enviar. */

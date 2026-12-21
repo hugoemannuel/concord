@@ -31,6 +31,7 @@ import DisappearingNotice from '../../disappearing/components/DisappearingNotice
 import EmotePickerPopover from './EmotePickerPopover'
 import MessageActionsBar from './MessageActionsBar'
 import ReactionChips from './ReactionChips'
+import TopicCard from '../../topics/components/TopicCard'
 import ForwardedFrame from './forward/ForwardedFrame'
 import {
   BlockedMessageNotice,
@@ -70,6 +71,10 @@ export interface MessageItemProps {
   canModerate: boolean
   /** Em canais de sistema (#avisos e #musica) nenhuma mensagem pode ser excluída. */
   canDelete?: boolean
+  /** SEND_MESSAGES num canal de texto comum: dá para criar tópico da mensagem. */
+  canCreateTopic?: boolean
+  /** Cria o tópico da mensagem ou abre o que ela já tem. */
+  onTopic?: () => void
 }
 
 /** Tem texto selecionado que pega (ao menos em parte) este elemento? */
@@ -147,6 +152,12 @@ function useMessageAuthor(message: Message, serverId: string | undefined): Messa
   }
 }
 
+/** O item de tópico do "Mais": ver o que existe ou, com permissão, criar. */
+function messageTopic(item: MessageItemProps): { exists: boolean; onOpen: () => void } | undefined {
+  const exists = Boolean(item.message.topic)
+  return item.onTopic && (exists || item.canCreateTopic) ? { exists, onOpen: item.onTopic } : undefined
+}
+
 /** Barra de ações (ao passar o mouse) e o seletor de emoji das reações. */
 function MessageActions({
   item,
@@ -191,6 +202,7 @@ function MessageActions({
           onToggleSuperPicker={() => actions.togglePicker(null, true)}
           onReply={item.onReply}
           onForward={canForward(message) ? () => useForwardStore.getState().open(message) : undefined}
+          topic={messageTopic(item)}
           onCopy={bar.onCopy}
           onEdit={bar.onEdit}
           canPin={item.canPin}
@@ -293,6 +305,9 @@ function MessageRow({
             onReact={(emoji) => item.onReact(emoji)}
             onOpenPicker={(anchor) => actions.togglePicker(anchor)}
           />
+          {message.topic && item.onTopic && (
+            <TopicCard topic={message.topic} onOpen={item.onTopic} />
+          )}
         </div>
 
         <MessageActions item={item} author={author} actions={actions} />

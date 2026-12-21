@@ -25,6 +25,7 @@ import { useRoomDisappearing } from '../../disappearing/hooks/useDisappearing'
 import { viewOnceAllowedIn } from '../../viewOnce/lib/viewOnce'
 import { useServerStore } from '../../servers/store/serverStore'
 import { channelIdOf } from '../lib/chatPaneView'
+import { useChannelRoom } from '../../topics/store/topicStore'
 import {
   AttachButton,
   ComposerGate,
@@ -73,12 +74,14 @@ function ChatComposer(p: ChatComposerProps): React.JSX.Element {
   const typing = useTypingSender(room)
   const [mediaPickerOpen, setMediaPickerOpen] = useRoomState(room, false)
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const channel = useServerStore((s) => s.channels.find((c) => c.id === channelIdOf(room)))
+  // Num tópico, os ajustes são os do canal pai.
+  const channelRoom = useChannelRoom(room)
+  const channel = useServerStore((s) => s.channels.find((c) => c.id === channelIdOf(channelRoom)))
   const viewOnce = useViewOnceDraft(room, p.drafts, viewOnceAllowedIn(room, channel))
   const slowmode = useSlowmode(room, permissions.bypassSlowmode)
   const roles = useChannelRoles(p.serverId)
-  const disappearing = useRoomDisappearing(room)
-  useFilePickerShortcut(fileInputRef, permissions.canAttach)
+  const disappearing = useRoomDisappearing(channelRoom)
+  useFilePickerShortcut(fileInputRef, permissions.canAttach, room)
   const { mention, slash, active, onInput } = useComposerSuggestions({
     room,
     draft,

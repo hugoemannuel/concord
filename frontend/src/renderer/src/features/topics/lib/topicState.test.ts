@@ -6,6 +6,7 @@ import {
   isArchived,
   mergeTopics,
   sidebarTopics,
+  topicNews,
   topicsOfServer
 } from './topicState'
 
@@ -50,6 +51,16 @@ describe('topicsOfServer', () => {
   it('só os do servidor', () => {
     const all = map(topic(), topic({ id: 't2', server_id: 's2' }))
     expect(topicsOfServer(all, 's1').map((t) => t.id)).toEqual(['t1'])
+  })
+})
+
+describe('topicNews', () => {
+  it('não lida ou menção num tópico do canal', () => {
+    const all = map(topic(), topic({ id: 't2', parent_id: 'c2' }))
+    const counts = { unreadByRoom: { 'channel:t2': 1 }, mentionsByRoom: { 'channel:t1': 0 } }
+    expect(topicNews(all, 'c1', counts)).toBe(false)
+    expect(topicNews(all, 'c2', counts)).toBe(true)
+    expect(topicNews(all, 'c1', { unreadByRoom: {}, mentionsByRoom: { 'channel:t1': 1 } })).toBe(true)
   })
 })
 

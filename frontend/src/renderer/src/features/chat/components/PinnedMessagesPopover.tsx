@@ -154,7 +154,7 @@ export default function PinnedMessagesPopover({
   const handleJump = (messageId: string): void => {
     window.dispatchEvent(
       new CustomEvent('concord:jump-to-message', {
-        detail: { messageId }
+        detail: { messageId, room: `channel:${channelId}` }
       })
     )
   }
@@ -170,7 +170,7 @@ export default function PinnedMessagesPopover({
   return (
     <div
       ref={popoverRef}
-      className="absolute right-4 top-14 z-50 flex max-h-[540px] w-96 flex-col rounded-xl border border-subtle bg-accent shadow-2xl backdrop-blur-md"
+      className="absolute right-4 top-14 z-50 flex max-h-[540px] w-96 max-w-[calc(100%-2rem)] flex-col rounded-xl border border-subtle bg-accent shadow-2xl backdrop-blur-md"
     >
       {/* Header */}
       <div className="flex shrink-0 items-center justify-between border-b border-subtle px-4 py-3">

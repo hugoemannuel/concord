@@ -3,6 +3,8 @@ import { useChannelNameStore } from '../../servers/store/channelNameStore'
 import { useNotifySettingsStore } from '../store/notifySettingsStore'
 import { useServerStore } from '../../servers/store/serverStore'
 import { useNow } from '../../../shared/hooks/useNow'
+import { mutedChannelRows } from '../../topics/lib/topicNav'
+import { useTopicStore } from '../../topics/store/topicStore'
 
 /** Configurações → Notificações: servidores e canais com mute ou nível próprio. */
 export default function MutedNotifications(): React.JSX.Element | null {
@@ -12,20 +14,19 @@ export default function MutedNotifications(): React.JSX.Element | null {
   const openModal = useNotifySettingsStore((s) => s.openModal)
   const serverList = useServerStore((s) => s.servers)
   const namesByServer = useChannelNameStore((s) => s.byServer)
+  const topics = useTopicStore((s) => s.byId)
 
   const serverRows = Object.entries(servers)
     .filter(([, s]) => isActive(s, now))
     .map(([id, s]) => ({ id, s, name: serverList.find((x) => x.id === id)?.name }))
     .filter((r): r is typeof r & { name: string } => !!r.name)
 
-  const channelRows = Object.entries(channels)
-    .filter(([, s]) => isActive(s, now))
-    .flatMap(([id, s]) => {
-      const serverId = Object.keys(namesByServer).find((sid) => namesByServer[sid]?.[id])
-      if (!serverId) return []
-      const server = serverList.find((x) => x.id === serverId)
-      return [{ id, s, serverId, name: `#${namesByServer[serverId][id]}`, server: server?.name }]
-    })
+  const active = Object.keys(channels).filter((id) => isActive(channels[id], now))
+  const channelRows = mutedChannelRows(active, namesByServer, topics).map((row) => ({
+    ...row,
+    s: channels[row.id],
+    server: serverList.find((x) => x.id === row.serverId)?.name
+  }))
 
   if (serverRows.length === 0 && channelRows.length === 0) return null
 
@@ -52,7 +53,7 @@ export default function MutedNotifications(): React.JSX.Element | null {
           <li key={r.id} className="flex items-center justify-between gap-3 rounded-lg px-2 py-1.5">
             <div className="min-w-0">
               <div className="truncate text-ds-sm text-normal">
-                {r.name}
+                {r.label}
                 {r.server && <span className="text-faint"> · {r.server}</span>}
               </div>
               <div className="text-ds-xs text-faint">{settingsSummary(r.s, now)}</div>
@@ -60,7 +61,7 @@ export default function MutedNotifications(): React.JSX.Element | null {
             <button
               type="button"
               onClick={() =>
-                openModal({ serverId: r.serverId, channelId: r.id, name: r.name.slice(1) })
+                openModal({ serverId: r.serverId, channelId: r.id, name: r.name })
               }
               className="shrink-0 cursor-pointer rounded-md bg-fg/10 px-3 py-1 text-ds-sm text-normal hover:bg-fg/20"
             >

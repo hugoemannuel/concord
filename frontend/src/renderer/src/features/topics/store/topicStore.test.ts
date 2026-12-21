@@ -8,7 +8,7 @@ vi.mock('../../auth/store/authStore', () => ({
   useAuthStore: { getState: () => ({ accessToken: 'a', user: { id: 'eu' } }) }
 }))
 
-const { channelOfRoom, parentOf, useTopicStore } = await import('./topicStore')
+const { channelOfRoom, channelsWithTopics, parentOf, useTopicStore } = await import('./topicStore')
 const store = (): ReturnType<typeof useTopicStore.getState> => useTopicStore.getState()
 const known = (): string[] => Object.keys(store().byId).sort()
 const answer = (...topics: Topic[]): void => void api.listServerTopics.mockResolvedValueOnce({ topics })
@@ -75,6 +75,13 @@ describe('topicStore', () => {
     store().receive(topic(), topic({ id: 't2' }), topic({ id: 't3', parent_id: 'c2' }))
     expect(store().forgetParent('c1')).toEqual(['t1', 't2'])
     expect(known()).toEqual(['t3'])
+  })
+})
+
+describe('channelsWithTopics', () => {
+  it('junta os tópicos conhecidos aos canais de cada servidor', () => {
+    store().receive(topic(), topic({ id: 't2', server_id: 's2' }))
+    expect(channelsWithTopics({ s1: ['c1'], s3: ['c9'] })).toEqual({ s1: ['c1', 't1'], s3: ['c9'] })
   })
 })
 

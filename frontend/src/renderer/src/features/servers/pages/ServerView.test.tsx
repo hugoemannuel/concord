@@ -38,6 +38,14 @@ vi.mock('../../chat/components/VoiceChatPanel', () => ({
   default: ({ channelId }: { channelId: string }) => <aside data-chat-call={channelId} />
 }))
 
+vi.mock('../../topics/components/TopicView', () => ({
+  TopicBar: ({ open }: { open: { topic?: { name: string } } }) => <h1>{open.topic?.name ?? 'carregando'}</h1>,
+  TopicBody: ({ open }: { open: { topic?: { id: string } } }) => <main data-topico={open.topic?.id ?? ''} />,
+  TopicPanel: ({ open }: { open: { topic?: { id: string } } }) => <aside data-topico-ao-lado={open.topic?.id ?? ''} />
+}))
+vi.mock('../../topics/components/TopicsButton', () => ({ default: () => <button data-topicos="" /> }))
+vi.mock('../../topics/components/TopicDialogs', () => ({ default: () => null }))
+
 // SSR lê o estado atual do zustand (mesmo truque do ImageContextMenu.test).
 vi.spyOn(React, 'useSyncExternalStore').mockImplementation((_subscribe, getSnapshot) =>
   getSnapshot()
@@ -49,12 +57,15 @@ import { useSearchStore } from '../../chat/store/searchStore'
 import { useVoiceChatPanelStore } from '../../chat/store/voiceChatPanelStore'
 import { DEFAULT_EVERYONE } from '../lib/permissions'
 import { ServerView } from './ServerView'
+import { useTopicStore } from '../../topics/store/topicStore'
+import { topicFixture } from '../../topics/lib/topicFixture'
 
 function render(path = '/servers/s1/channels/t1'): string {
   return renderToStaticMarkup(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route path="/servers/:id/channels/:channelId" element={<ServerView />} />
+        <Route path="/servers/:id/channels/:channelId/topicos/:topicId" element={<ServerView />} />
         <Route path="/servers/:id" element={<ServerView />} />
       </Routes>
     </MemoryRouter>
@@ -175,6 +186,42 @@ describe('ServerView', () => {
     const html = render()
     expect(html).toContain('data-resultados')
     expect(html).not.toContain('data-membros=""')
+  })
+
+  describe('tópico', () => {
+    const path = '/servers/s1/channels/t1/topicos/top'
+    beforeEach(() => {
+      useTopicStore.getState().receive(topicFixture({ id: 'top', parent_id: 't1', joined: true }))
+    })
+
+    it('tela larga: ao lado do canal, no lugar dos membros', () => {
+      screen(true)
+      const html = render(path)
+      expect(html).toContain('data-coluna-direita="topic"')
+      expect(html).toContain('data-conteudo="t1"')
+      expect(html).toContain('data-topico-ao-lado="top"')
+      expect(html).not.toContain('data-membros=""')
+    })
+
+    it.each([
+      ['tela cheia', true, `${path}?tela=cheia`],
+      ['tela estreita', false, path]
+    ])('%s: no lugar do canal, com o cabeçalho dele', (_, wide, to) => {
+      screen(wide)
+      const html = render(to)
+      expect(html).toContain('data-topico="top"')
+      expect(html).toContain('<h1>Churrasco</h1>')
+      expect(html).not.toContain('data-conteudo')
+      expect(html).toContain('data-membros=""')
+    })
+
+    it('com a busca aberta o tópico vai para o lugar do canal e os resultados ficam ao lado', () => {
+      screen(true)
+      useSearchStore.setState({ scope: { kind: 'server', id: 's1' } })
+      const html = render(path)
+      expect(html).toContain('data-topico="top"')
+      expect(html).toContain('data-resultados')
+    })
   })
 
   it('sem canal e sem nenhum de texto: boas-vindas do servidor', () => {

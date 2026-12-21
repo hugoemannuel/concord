@@ -25,6 +25,8 @@ export type MessageMenuAction =
   | 'edit'
   | 'reply'
   | 'forward'
+  | 'create-topic'
+  | 'open-topic'
   | 'pin'
   | 'unpin'
   | 'favorite'
@@ -48,6 +50,8 @@ export interface MessageMenuInput {
   canEdit: boolean
   /** Dá para encaminhar (features/chat/lib/forward). */
   canForward?: boolean
+  /** O tópico da mensagem: abrir o que ela tem ou criar um (features/topics). */
+  topic?: 'open' | 'create'
   canPin: boolean
   isPinned: boolean
   /** Pode entrar na lista pessoal de favoritas (mensagem já enviada). */
@@ -62,10 +66,14 @@ export interface MessageMenuInput {
 
 /**
  * Itens do "Mais", em grupos separados por divisória como no Discord: reagir,
- * editar, responder e encaminhar; fixar, favoritar e copiar; excluir por último, em vermelho. Só
+ * editar, responder, encaminhar e tópico; fixar, favoritar e copiar; excluir por último, em vermelho. Só
  * entram as ações que já existem e que a pessoa pode fazer; grupo vazio some.
  */
 export function messageMenuGroups(input: MessageMenuInput): MessageMenuItem[][] {
+  const topic: MessageMenuItem =
+    input.topic === 'open'
+      ? { action: 'open-topic', label: 'Ver tópico' }
+      : { action: 'create-topic', label: 'Criar tópico' }
   const pin: MessageMenuItem = input.isPinned
     ? { action: 'unpin', label: 'Desafixar mensagem' }
     : { action: 'pin', label: 'Fixar mensagem' }
@@ -79,7 +87,8 @@ export function messageMenuGroups(input: MessageMenuInput): MessageMenuItem[][] 
         Boolean(input.canSuperReact) && { action: 'superReact', label: 'Adicionar super reação' },
       input.canEdit && { action: 'edit', label: 'Editar mensagem' },
       { action: 'reply', label: 'Responder' },
-      Boolean(input.canForward) && { action: 'forward', label: 'Encaminhar' }
+      Boolean(input.canForward) && { action: 'forward', label: 'Encaminhar' },
+      input.topic !== undefined && topic
     ],
     [
       input.canPin && pin,
