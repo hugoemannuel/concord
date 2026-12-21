@@ -1,3 +1,6 @@
+---
+destaque: true
+---
 ## Novidades
 
 - Chat: super reações, de graça e sem limite. O emoji estoura na tela de quem está vendo a mensagem e o chip fica com brilho.
