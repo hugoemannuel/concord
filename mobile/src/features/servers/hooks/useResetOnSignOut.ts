@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { useAgeGateStore } from '../../agegate/store/ageGateStore'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useBoasVindasStore } from '../../boasvindas/store/boasVindasStore'
 import { useActiveRoomStore } from '../../chat/store/activeRoomStore'
@@ -39,6 +40,7 @@ export function useResetOnSignOut(): void {
     useLevelStore.getState().reset()
     useBadgeStore.getState().reset()
     useSearchStore.getState().close()
+    useAgeGateStore.getState().reset()
     useNotifySettingsStore.getState().reset()
     // A prévia diz se já sou membro: é da conta.
     useInvitePreviewCache.getState().reset()

@@ -2,7 +2,9 @@ package websocket
 
 import (
 	"reflect"
+	"strings"
 	"testing"
+	"time"
 
 	"gin-quickstart/backend/internal/message"
 )
@@ -67,6 +69,47 @@ func TestConversationMessageReachesEachConnectionOnce(t *testing.T) {
 	for _, c := range []*Client{ana, bia} {
 		if got := events(c); !reflect.DeepEqual(got, []string{"message:create"}) {
 			t.Errorf("%s recebeu %v, want uma message:create", c.userID, got)
+		}
+	}
+}
+
+// Canal 18+: quem não confirmou a idade não recebe a mensagem, nem com a sala do
+// canal pedida; quem recebe sabe que o aviso não pode mostrar o texto.
+func TestCanal18SoVaiParaQuemConfirmou(t *testing.T) {
+	snap := visibilitySnapshot().WithAgeRestricted("geral").WithAdult("vip", time.Now().Add(-time.Hour))
+	h, clients := hubWithServerMembers(snap, "dono", "vip", "ana")
+	h.Subscribe(clients["ana"], "channel:geral")
+	h.RevalidateServer("s1") // o canal acabou de virar 18+
+	for _, c := range clients {
+		events(c)
+	}
+	general := "geral"
+	h.PublishMessageCreate(message.CreateEvent{ServerID: "s1", ChannelID: &general})
+	for _, who := range []string{"dono", "ana"} {
+		if got := events(clients[who]); len(got) != 0 {
+			t.Errorf("%s recebeu %v", who, got)
+		}
+	}
+	if raw := string(<-clients["vip"].send); !strings.Contains(raw, `"age_restricted":true`) {
+		t.Errorf("vip: %s", raw)
+	}
+	// O canal em si continua na lista de todos.
+	h.BroadcastToServerListing("s1", "geral", []byte(`{"type":"channel:update"}`))
+	if got := events(clients["ana"]); !reflect.DeepEqual(got, []string{"channel:update"}) {
+		t.Errorf("lista da ana: %v", got)
+	}
+}
+
+func TestSoCanal18LevaAMarca(t *testing.T) {
+	h, _ := hubWithServerMembers(visibilitySnapshot().WithAgeRestricted("segredo"), "dono")
+	general, secret, gone := "geral", "segredo", "nao-existe"
+	for _, tt := range []struct {
+		server  string
+		channel *string
+		want    bool
+	}{{"s1", &secret, true}, {"s1", &general, false}, {"s1", &gone, false}, {"s1", nil, false}, {"", &secret, false}} {
+		if got := h.ageRestricted(tt.server, tt.channel); got != tt.want {
+			t.Errorf("ageRestricted(%q, %v) = %v", tt.server, tt.channel, got)
 		}
 	}
 }

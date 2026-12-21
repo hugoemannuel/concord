@@ -130,7 +130,10 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
       'pedido de amizade',
       'amigos',
       'mensagem direta',
-      'dm'
+      'dm',
+      '18+',
+      'idade',
+      'maiores de 18'
     ]
   },
   {

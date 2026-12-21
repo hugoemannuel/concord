@@ -10,7 +10,9 @@ const BY_STATUS: Record<number, string> = {
 
 /** O motivo que o servidor manda no `code` vale mais que o status. */
 const BY_CODE: Record<string, string> = {
-  channel_full: 'Esse canal está cheio.'
+  channel_full: 'Esse canal está cheio.',
+  // O balão do canal de voz abre o chat dele, que mostra o aviso de idade.
+  age_restricted: 'Este canal é para maiores de 18 anos. Abra o chat dele para confirmar sua idade.'
 }
 
 /** Texto para o aviso quando `POST /calls` (ou o token) falha. */

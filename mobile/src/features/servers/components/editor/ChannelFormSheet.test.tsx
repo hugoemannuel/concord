@@ -51,7 +51,7 @@ describe('ChannelFormSheet', () => {
     await fireEvent.press(screen.getByRole('radio', { name: '7 dias' }))
     await fireEvent(screen.getByLabelText('Visualização única'), 'valueChange', false)
     await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }))
-    await waitFor(() => expect(updateChannel).toHaveBeenCalledWith('s1', 'c1', { name: 'geral', slowmode_seconds: 30, disappearing_seconds: 604800, allow_view_once: false }))
+    await waitFor(() => expect(updateChannel).toHaveBeenCalledWith('s1', 'c1', { name: 'geral', slowmode_seconds: 30, disappearing_seconds: 604800, allow_view_once: false, age_restricted: false }))
     expect(useToastStore.getState().current?.text).toBe('Canal atualizado!')
   })
 
@@ -61,6 +61,19 @@ describe('ChannelFormSheet', () => {
     await fireEvent.changeText(screen.getByLabelText('Limite de pessoas'), '12')
     await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }))
     await waitFor(() => expect(updateChannel).toHaveBeenCalledWith('s1', 'c1', expect.objectContaining({ user_limit: 12 })))
+  })
+
+  it('canal 18+: marcar ao criar e desmarcar ao editar', async () => {
+    const { unmount } = await render(<ChannelFormSheet serverId="s1" editing={null} onClose={jest.fn()} />)
+    await fireEvent.changeText(screen.getByLabelText('Nome do canal'), 'noite')
+    await fireEvent(screen.getByLabelText('Canal 18+'), 'valueChange', true)
+    await fireEvent.press(screen.getByRole('button', { name: 'Criar canal' }))
+    await waitFor(() => expect(createChannel).toHaveBeenCalledWith('s1', 'noite', 'text', expect.objectContaining({ ageRestricted: true })))
+    await unmount()
+    await render(<ChannelFormSheet serverId="s1" editing={{ ...geral, age_restricted: true }} onClose={jest.fn()} />)
+    await fireEvent(screen.getByLabelText('Canal 18+'), 'valueChange', false)
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }))
+    await waitFor(() => expect(updateChannel).toHaveBeenCalledWith('s1', 'c1', expect.objectContaining({ age_restricted: false })))
   })
 
   it('erro ao salvar avisa e não fecha', async () => {

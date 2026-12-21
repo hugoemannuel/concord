@@ -16,7 +16,7 @@ import (
 
 // ErrAgeRestricted: a pessoa vê o canal na lista, mas ele é 18+ e ela não
 // confirmou. O texto é para o app antigo, que não conhece o aviso.
-var ErrAgeRestricted = errors.New("Este canal é para maiores de 18 anos. Para abrir, atualize o app e confirme sua idade.")
+var ErrAgeRestricted = errors.New("Este canal é para maiores de 18 anos. Abra o canal na versão nova do app para confirmar sua idade.")
 
 // AgeBlocked: o canal é 18+ e userID não pode entrar nele agora.
 func (s *Snapshot) AgeBlocked(channelID, userID string) bool {

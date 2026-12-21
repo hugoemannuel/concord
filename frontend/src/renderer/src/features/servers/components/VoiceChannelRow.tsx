@@ -18,6 +18,7 @@ import {
   WRAP_NAME
 } from '../lib/voiceChannelRow'
 import { capacityTitle, voiceCapacity } from '../lib/voiceCapacity'
+import AgeBadge from '../../agegate/components/AgeBadge'
 import VoiceKnockOverlay from './VoiceKnockOverlay'
 import VoiceChannelMembers from './VoiceChannelMembers'
 import VoiceChatButton from './VoiceChatButton'
@@ -138,6 +139,7 @@ function VoiceChannelButton({
           primeira linha. */}
       <span title={channel.name} className={`min-w-0 flex-1 leading-6 ${WRAP_NAME}`}>
         {channel.name}
+        {channel.age_restricted && <AgeBadge className="ml-1.5 align-[1px]" />}
         {locked && (
           <span title="Sala trancada" className="ml-1.5 inline-flex align-[-1px] text-warning/90">
             <LockIcon className="h-3 w-3" />

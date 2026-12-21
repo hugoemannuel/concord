@@ -18,6 +18,8 @@ export interface ChannelFormInput {
   allowViewOnce?: boolean
   /** Limite de pessoas do canal de voz (0 = sem limite). */
   userLimit?: number
+  /** Canal 18+. */
+  ageRestricted?: boolean
 }
 
 export interface ChannelFormApi {
@@ -46,14 +48,15 @@ export function temporaryDefaults(editing: Channel | null): TemporarySettings {
   }
 }
 
-/** Limite de pessoas do canal (0 = sem limite). */
+/** Limite de pessoas do canal (0 = sem limite) e se ele é 18+. */
 export interface ChannelRules {
   userLimit: number
+  ageRestricted: boolean
 }
 
-/** Valores iniciais: os do canal; canal novo nasce sem limite. */
+/** Valores iniciais: os do canal; canal novo nasce sem limite e aberto a todos. */
 export function rulesDefaults(editing: Channel | null): ChannelRules {
-  return { userLimit: editing?.user_limit ?? 0 }
+  return { userLimit: editing?.user_limit ?? 0, ageRestricted: editing?.age_restricted ?? false }
 }
 
 /** O limite só vai no canal de voz (o servidor recusa num de texto). */
@@ -74,7 +77,8 @@ export async function saveChannel(input: ChannelFormInput, api: ChannelFormApi):
       slowmode_seconds: input.slowmodeSeconds,
       disappearing_seconds: input.disappearingSeconds,
       allow_view_once: input.allowViewOnce,
-      user_limit: userLimitOf(input)
+      user_limit: userLimitOf(input),
+      age_restricted: input.ageRestricted
     })
     api.refresh(input.serverId)
     return 'Canal atualizado!'
@@ -97,7 +101,8 @@ function createOptions(input: ChannelFormInput): CreateChannelOptions {
     private: input.private,
     roleIds: input.roleIds,
     ...(input.categoryId ? { categoryId: input.categoryId } : {}),
-    ...(userLimit ? { userLimit } : {})
+    ...(userLimit ? { userLimit } : {}),
+    ...(input.ageRestricted ? { ageRestricted: true } : {})
   }
 }
 

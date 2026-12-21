@@ -5,6 +5,7 @@ import PinnedMessagesPopover from '../../chat/components/PinnedMessagesPopover'
 import PluginHeaderButtons from '../../plugins/components/PluginHeaderButtons'
 import MessageSearchBar from '../../chat/components/MessageSearchBar'
 import type { Channel, ChannelType } from '../api/channels'
+import AgeBadge from '../../agegate/components/AgeBadge'
 import ChannelDisappearingMark from '../../disappearing/components/ChannelDisappearingMark'
 import type { DisappearingSeconds } from '../../disappearing/lib/disappearing'
 import type { Server } from '../api/servers'
@@ -30,6 +31,7 @@ export function ChannelTitle({
       <span title={name} className="truncate text-ds-md font-semibold text-strong">
         {name}
       </span>
+      {channel?.age_restricted && <AgeBadge />}
       <ChannelDisappearingMark
         seconds={channel?.disappearing_seconds as DisappearingSeconds | null | undefined}
       />

@@ -48,6 +48,16 @@ function reachesMe(message: Message, username: string, myRoleIds: readonly strin
   return mentions(withoutRoleHandles(message), username)
 }
 
+/** Canal 18+: o aviso só diz que chegou mensagem, sem o texto nem o título do tópico (como o push). */
+function withoutAdultContent(n: InAppNotification, author: string): InAppNotification {
+  const topic = Boolean(n.data.parent_id)
+  return {
+    title: topic ? `${author} em um canal 18+` : n.title,
+    body: 'Nova mensagem em um canal 18+',
+    data: topic ? { ...n.data, name: 'Canal 18+' } : n.data
+  }
+}
+
 const bodyOf = (content: string): string => (content.trim() === '' ? NO_TEXT : content.slice(0, MAX_BODY))
 
 const isOpen = (active: ActiveRoom | null, kind: ActiveRoom['kind'], id: string): boolean => active?.kind === kind && active.id === id
@@ -71,7 +81,7 @@ function channelNotification(message: Message, channelId: string, serverId: stri
  * de DM e de menção, como o Discord, fora da conversa que está aberta na tela. Devolve null quando não avisa.
  */
 export function inAppNotificationFor(
-  payload: { message?: Message; server_id?: string },
+  payload: { message?: Message; server_id?: string; age_restricted?: boolean },
   me: { id: string; username: string },
   active: ActiveRoom | null,
   /** Os meus cargos no servidor da mensagem (myRolesStore). */
@@ -89,5 +99,6 @@ export function inAppNotificationFor(
   }
   if (!message.channel_id || isOpen(active, 'channel', message.channel_id)) return null
   if (!followsTopic(topic, message) && !reachesMe(message, me.username, myRoleIds)) return null
-  return channelNotification(message, message.channel_id, payload.server_id ?? '', title, topic)
+  const notification = channelNotification(message, message.channel_id, payload.server_id ?? '', title, topic)
+  return payload.age_restricted ? withoutAdultContent(notification, title) : notification
 }

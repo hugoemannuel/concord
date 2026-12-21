@@ -21,6 +21,8 @@ export interface Channel {
   disappearing_seconds?: number | null
   /** Máximo de pessoas no canal de voz; 0/ausente = sem limite. */
   user_limit?: number
+  /** Canal 18+: fica na lista, mas só abre depois do aviso de idade. */
+  age_restricted?: boolean
   /** Sobrescritas de permissão do canal (o app calcula o que a pessoa pode, como o desktop). */
   overwrites?: ChannelOverwrite[] | null
   created_by: string
@@ -70,6 +72,8 @@ export interface CreateChannelOptions {
   roleIds?: string[]
   /** Máximo de pessoas no canal de voz (0/ausente = sem limite). */
   userLimit?: number
+  /** Canal 18+. */
+  ageRestricted?: boolean
 }
 
 export function createChannel(serverId: string, name: string, type: ChannelType = 'text', options: CreateChannelOptions = {}): Promise<Channel> {
@@ -80,7 +84,8 @@ export function createChannel(serverId: string, name: string, type: ChannelType 
       type,
       ...(options.categoryId ? { category_id: options.categoryId } : {}),
       ...(options.private ? { private: true, role_ids: options.roleIds ?? [] } : {}),
-      ...(options.userLimit ? { user_limit: options.userLimit } : {})
+      ...(options.userLimit ? { user_limit: options.userLimit } : {}),
+      ...(options.ageRestricted ? { age_restricted: true } : {})
     })
   })
 }
@@ -94,6 +99,7 @@ export interface UpdateChannelInput {
   allow_view_once?: boolean
   /** 0 tira o limite; ausente deixa como está. */
   user_limit?: number
+  age_restricted?: boolean
 }
 
 export function updateChannel(serverId: string, channelId: string, input: UpdateChannelInput): Promise<Channel> {

@@ -22,6 +22,7 @@ import {
 } from '../../../notifications/lib/notificationMute'
 import {
   deliverDesktop,
+  hideAdultContent,
   mentionNotification,
   messageAlert,
   messageNotification,
@@ -45,6 +46,8 @@ export interface Arrival {
   serverId: string | null
   /** null = sem regra de silenciar (DM): avisa e conta como sempre. */
   decision: MuteDecision | null
+  /** Canal 18+: o aviso não mostra o texto. */
+  ageRestricted?: boolean
 }
 
 type Counts = Pick<
@@ -199,7 +202,10 @@ function deliverAlert(
 function notifyArrival(a: Arrival, ctx: ChatWsContext): void {
   const me = useAuthStore.getState().user
   if (!me || isBlocked(a.msg.author_id) || !ctx.claimNotification(a.msg.id)) return
-  const notification = arrivalNotification(a, me, ctx.get().conversations)
+  const notification = hideAdultContent(
+    arrivalNotification(a, me, ctx.get().conversations),
+    a.ageRestricted === true
+  )
   if (!notification || !(a.decision?.notify ?? true)) return
   deliverAlert(notification, me.status, isOnScreen(a.room, ctx))
 }
@@ -227,7 +233,13 @@ export function handleMessageCreate(payload: Payload, ctx: ChatWsContext): void 
   const serverId = (payload.server_id as string) || null
   useTypingStore.getState().messageArrived(room, msg.author_id)
   if (msg.channel_id) useTopicStore.getState().touch(msg.channel_id, msg.created_at)
-  const arrival: Arrival = { msg, room, serverId, decision: arrivalDecision(msg, serverId) }
+  const arrival: Arrival = {
+    msg,
+    room,
+    serverId,
+    decision: arrivalDecision(msg, serverId),
+    ageRestricted: payload.age_restricted === true
+  }
   ctx.settleEcho(room, msg)
   const meId = useAuthStore.getState().user?.id
   const detached = useChatWindowStore.getState().isDetached(room)

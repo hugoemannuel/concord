@@ -65,6 +65,12 @@ function conversationDestination(
   }
 }
 
+/** Mensagem de canal 18+ só vai para outro canal 18+ (o servidor recusa o resto). */
+export function adultDestinations(servers: ForwardTargetServer[]): ForwardDestination[] {
+  const adult = servers.map((s) => ({ ...s, channels: s.channels.filter((c) => c.age_restricted) }))
+  return forwardDestinations(adult, [], undefined)
+}
+
 /** As conversas (menos a DM com bot, que é só leitura) e depois os canais de cada servidor. */
 export function forwardDestinations(
   servers: ForwardTargetServer[],
@@ -103,7 +109,8 @@ export function filterDestinations(items: ForwardDestination[], query: string): 
 const ERROR_BY_CODE: Record<string, string> = {
   blocked: 'Você não pode enviar mensagens para essa pessoa.',
   bot_conversation: 'Essa conversa é só de leitura.',
-  not_forwardable: 'Essa mensagem não pode ser encaminhada.'
+  not_forwardable: 'Essa mensagem não pode ser encaminhada.',
+  age_restricted_origin: 'Mensagem de canal 18+ só pode ser encaminhada para outro canal 18+.'
 }
 
 const ERROR_BY_STATUS: Record<number, string> = {

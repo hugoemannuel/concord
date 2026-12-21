@@ -110,6 +110,9 @@ type CreateEvent struct {
 	ConversationID *string  `json:"conversation_id,omitempty"`
 	ServerID       string   `json:"server_id,omitempty"`
 	UserIDs        []string `json:"user_ids,omitempty"`
+	// AgeRestricted: mensagem de canal 18+; o aviso no app não mostra o texto.
+	// O hub preenche ao publicar.
+	AgeRestricted bool `json:"age_restricted,omitempty"`
 	Message        Message  `json:"message"`
 	// Topic: a mensagem é de um tópico (preenchido por topic.WrapMessages); o
 	// hub e o push avisam só quem participa.

@@ -18,6 +18,10 @@ describe('callErrorMessage', () => {
     expect(callErrorMessage(new ApiError(400, 'cheio', 'channel_full'))).toBe('Esse canal está cheio.')
   })
 
+  it('canal 18+ sem a idade confirmada: diz onde confirmar', () => {
+    expect(callErrorMessage(new ApiError(403, 'x', 'age_restricted'))).toContain('Abra o chat dele para confirmar sua idade')
+  })
+
   it('qualquer outro erro vira a mensagem genérica', () => {
     expect(callErrorMessage(new ApiError(500, 'boom'))).toBe('Não foi possível entrar na chamada. Tente de novo.')
     expect(callErrorMessage(new Error('rede'))).toBe('Não foi possível entrar na chamada. Tente de novo.')

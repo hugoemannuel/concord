@@ -94,9 +94,20 @@ describe('saveChannel', () => {
     expect(editTexto.user_limit).toBeUndefined()
   })
 
+  it('18+: vai ao criar só quando marcado, e ao editar vai sempre (dá para desmarcar)', async () => {
+    const a = api()
+    await saveChannel({ ...base, ageRestricted: true }, a)
+    await saveChannel({ ...base, ageRestricted: false }, a)
+    const [marcado, comum] = vi.mocked(a.create).mock.calls.map((c) => c[3])
+    expect(marcado).toHaveProperty('ageRestricted', true)
+    expect(comum).not.toHaveProperty('ageRestricted')
+    await saveChannel({ ...base, editing: { id: 'c1', type: 'text' } as Channel, ageRestricted: false }, a)
+    expect(vi.mocked(a.update).mock.calls[0][2].age_restricted).toBe(false)
+  })
+
   it('valores iniciais das regras: os do canal, ou sem limite', () => {
-    expect(rulesDefaults({ user_limit: 7 } as Channel)).toEqual({ userLimit: 7 })
-    expect(rulesDefaults(null)).toEqual({ userLimit: 0 })
+    expect(rulesDefaults({ user_limit: 7, age_restricted: true } as Channel)).toEqual({ userLimit: 7, ageRestricted: true })
+    expect(rulesDefaults(null)).toEqual({ userLimit: 0, ageRestricted: false })
   })
 
   it('erro do servidor sobe para quem chamou', async () => {

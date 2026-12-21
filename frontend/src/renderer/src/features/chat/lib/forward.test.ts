@@ -4,6 +4,7 @@ import type { ConversationSummary } from '../api/conversations'
 import type { Message } from '../api/messages'
 import { SALINHA_BOT_USER_ID } from '../../music/lib/bots'
 import {
+  adultDestinations,
   canForward,
   filterDestinations,
   forwardDestinations,
@@ -97,6 +98,16 @@ describe('forwardDestinations', () => {
     expect(filterDestinations(all, 'MEME').map((d) => d.key)).toEqual(['channel:c2'])
     expect(filterDestinations(all, 'sálinha').map((d) => d.key)).toEqual(['channel:c1', 'channel:c2'])
     expect(filterDestinations(all, '  ')).toHaveLength(4)
+  })
+})
+
+describe('adultDestinations', () => {
+  it('de canal 18+, só os outros canais 18+ (nem DM)', () => {
+    const servers = [
+      { id: 's1', name: 'Sala', channels: [{ id: 'geral', name: 'geral' }, { id: 'noite', name: 'noite', age_restricted: true }] },
+      { id: 's2', name: 'Outra', channels: [{ id: 'papo', name: 'papo' }] }
+    ]
+    expect(adultDestinations(servers).map((d) => d.key)).toEqual(['channel:noite'])
   })
 })
 

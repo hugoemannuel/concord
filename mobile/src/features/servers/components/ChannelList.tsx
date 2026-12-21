@@ -6,6 +6,7 @@ import { EventsButton } from '../../events/components/EventsButton'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
 import type { VoiceRosterMember } from '../../call/lib/voiceRoster'
+import { AGE_BADGE } from '../../agegate/lib/ageGate'
 import { VoiceMemberRow } from './VoiceMemberRow'
 import { VoiceCapacityBadge } from './VoiceCapacityBadge'
 import { channelRowLabel } from '../lib/channelRowLabel'
@@ -77,6 +78,7 @@ function ChannelRow({ channel, unread, muted, members, onPress, onLongPress, onO
         <Text style={[styles.name, unread && styles.nameUnread]} numberOfLines={1}>
           {channel.name}
         </Text>
+        {channel.age_restricted ? <Text style={styles.adult}>{AGE_BADGE}</Text> : null}
         {channel.type === 'voice' ? <VoiceCapacityBadge people={members.length} limit={channel.user_limit} /> : null}
         {muted ? <Ionicons name="notifications-off-outline" size={14} color={colors.interactiveMuted} /> : unread ? <UnreadDot /> : null}
         {onOpenChat ? (
@@ -193,5 +195,6 @@ const styles = StyleSheet.create({
   hash: { color: colors.interactiveNormal, fontSize: fontSize.lg, width: 20, textAlign: 'center' },
   name: { color: colors.textSecondary, fontSize: fontSize.md, flexShrink: 1 },
   nameUnread: { color: colors.textStrong, fontWeight: '700' },
+  adult: { color: colors.danger, fontSize: fontSize.xs, fontWeight: '700' },
   error: { gap: spacing.sm, padding: spacing.sm }
 })

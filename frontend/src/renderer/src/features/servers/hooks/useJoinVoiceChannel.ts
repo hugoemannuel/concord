@@ -5,6 +5,7 @@ import { showToast } from '../../../shared/store/toastStore'
 import { Perm } from '../lib/permissions'
 import { rulesPendingIn, useBoasVindasStore } from '../../boasvindas/store/boasVindasStore'
 import type { ServerAccess } from '../lib/serverAccess'
+import { useAgeGateStore } from '../../agegate/store/ageGateStore'
 import { errorText } from '../lib/channelSidebar'
 import { FULL_CHANNEL, isFullForMe } from '../lib/voiceChannelRow'
 
@@ -27,6 +28,11 @@ export function useJoinVoiceChannel(
 ): (ch: Channel) => void {
   const navigate = useNavigate()
   const joinVoiceChannel = useCallStore((s) => s.joinVoiceChannel)
+  // Canal 18+ sem a idade confirmada: só abre a tela dele, que mostra o aviso.
+  const enter = async (ch: Channel): Promise<void> => {
+    if (ch.age_restricted && !(await useAgeGateStore.getState().isAdult())) return
+    await joinVoiceChannel(ch.id)
+  }
   return (ch) => {
     if (!access.canInChannel(ch.id, Perm.CONNECT)) {
       refuseVoice(serverId)
@@ -37,7 +43,7 @@ export function useJoinVoiceChannel(
       showToast.error(`${FULL_CHANNEL}.`)
       return
     }
-    joinVoiceChannel(ch.id)
+    enter(ch)
       .then(() => {
         if (serverId) navigate(`/servers/${serverId}/channels/${ch.id}`)
       })
