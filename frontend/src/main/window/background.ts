@@ -2,6 +2,7 @@ import { app, BrowserWindow, ipcMain, Menu, nativeImage, Notification, Tray } fr
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs'
 import { join } from 'path'
 import { probeTrayHost } from './trayHost'
+import { linuxTrayImage, type TrayIcons } from './trayImage'
 import { badgeBitmap, badgeDescription, badgeLabel } from './taskbarBadge'
 import { handleNotify } from './nativeNotify'
 import { fromWindow, parseBoolean, parseCallState, parseNotifyPayload } from './ipcGuard'
@@ -184,28 +185,6 @@ export function ensureSingleInstance(
 /** Deve a janela começar escondida (aberta pelo login do Windows)? */
 export function startHidden(): boolean {
   return autostartSupported() && launchedHidden(process.argv)
-}
-
-/** Ícones pequenos da bandeja do Linux (PNG 32 px e 64 px para telas HiDPI). */
-export interface TrayIcons {
-  small: string
-  large: string
-}
-
-/**
- * Ícone da bandeja no Linux: o painel recebe o PNG pronto por D-Bus e o
- * redimensiona; mandar os 512 px do ícone do app ficaria serrilhado.
- */
-function linuxTrayImage(icons?: TrayIcons): Electron.NativeImage | null {
-  if (!icons) return null
-  try {
-    const image = nativeImage.createEmpty()
-    image.addRepresentation({ scaleFactor: 1, buffer: readFileSync(icons.small) })
-    image.addRepresentation({ scaleFactor: 2, buffer: readFileSync(icons.large) })
-    return image.isEmpty() ? null : image
-  } catch {
-    return null
-  }
 }
 
 function createTray(image: Electron.NativeImage, getWindow: () => BrowserWindow | null): void {
