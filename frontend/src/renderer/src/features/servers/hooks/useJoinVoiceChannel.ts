@@ -7,7 +7,6 @@ import { rulesPendingIn, useBoasVindasStore } from '../../boasvindas/store/boasV
 import type { ServerAccess } from '../lib/serverAccess'
 import { useAgeGateStore } from '../../agegate/store/ageGateStore'
 import { errorText } from '../lib/channelSidebar'
-import { FULL_CHANNEL, isFullForMe } from '../lib/voiceChannelRow'
 
 /** Sem poder entrar: quem só não aceitou as regras vai direto a elas. */
 function refuseVoice(serverId: string | undefined): void {
@@ -36,11 +35,6 @@ export function useJoinVoiceChannel(
   return (ch) => {
     if (!access.canInChannel(ch.id, Perm.CONNECT)) {
       refuseVoice(serverId)
-      return
-    }
-    // Antes de sair da call atual: trocar por um canal cheio deixaria a pessoa sem nenhuma.
-    if (isFullForMe(ch, useCallStore.getState(), access)) {
-      showToast.error(`${FULL_CHANNEL}.`)
       return
     }
     enter(ch)

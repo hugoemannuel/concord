@@ -54,8 +54,9 @@ export function voiceRowTitle(connectedHere: boolean, canConnect: boolean, block
 export const FULL_CHANNEL = 'Esse canal está cheio'
 
 /**
- * Cheio, eu fora dele e sem "Mover membros" (que passa do limite). Quem decide
- * é o servidor; aqui é para não sair da call atual por um canal que recusa.
+ * Cheio, eu fora dele e sem "Mover membros" (que passa do limite). É só a cara
+ * da linha e do botão: o clique continua valendo, porque o servidor deixa voltar
+ * quem acabou de cair.
  */
 export function isFullForMe(
   channel: { id: string; user_limit?: number },

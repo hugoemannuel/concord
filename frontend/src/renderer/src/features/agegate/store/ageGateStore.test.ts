@@ -10,7 +10,9 @@ vi.mock('../api/ageGate', () => ({
 import { useAuthStore } from '../../auth/store/authStore'
 import { AGE_GATE_EVENT, useAgeGateStore } from './ageGateStore'
 
-const signIn = (id: string): void => useAuthStore.setState({ user: { id } as never })
+const signIn = (id: string): void => {
+  useAuthStore.setState({ user: { id } as never })
+}
 const store = (): ReturnType<typeof useAgeGateStore.getState> => useAgeGateStore.getState()
 
 beforeEach(() => {

@@ -80,6 +80,11 @@ export function startCall(input: StartCallInput): Promise<CallInfo> {
   return request<CallInfo>('/calls', { method: 'POST', body: JSON.stringify(input) })
 }
 
+/** Eu entraria agora neste canal? Rejeita com o mesmo erro de entrar (cheio, 18+, sem permissão). */
+export function canJoinChannel(channelId: string): Promise<void> {
+  return request<void>(`/calls/can-join?channel_id=${encodeURIComponent(channelId)}`)
+}
+
 export function endCall(callId: string): Promise<{ message: string }> {
   return request<{ message: string }>(`/calls/${callId}`, { method: 'DELETE' })
 }

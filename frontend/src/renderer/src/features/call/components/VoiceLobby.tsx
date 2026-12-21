@@ -11,9 +11,9 @@ import Button from '../../../shared/ui/Button'
 import { VolumeIcon } from '../../../shared/ui/icons'
 import ParticipantTile from './ParticipantTile'
 
-/** Botão "Entrar na voz" do canal (avisa se não conseguir); parado com o canal cheio. */
+/** Botão "Entrar na voz" do canal (avisa se não conseguir). Cheio, muda a cara mas ainda tenta: quem acabou de cair volta. */
 function JoinVoiceButton({ channelId }: { channelId: string }): React.JSX.Element {
-  const blocked = useChannelFull(channelId)
+  const full = useChannelFull(channelId)
   const joinVoiceChannel = useCallStore((s) => s.joinVoiceChannel)
   const handleJoin = (): void => {
     joinVoiceChannel(channelId).catch((err) => {
@@ -21,8 +21,8 @@ function JoinVoiceButton({ channelId }: { channelId: string }): React.JSX.Elemen
     })
   }
   return (
-    <Button variant="success" onClick={handleJoin} disabled={blocked} className="px-6 py-2.5 font-semibold">
-      {blocked ? 'Canal cheio' : 'Entrar na voz'}
+    <Button variant={full ? 'secondary' : 'success'} onClick={handleJoin} className="px-6 py-2.5 font-semibold">
+      {full ? 'Canal cheio: tentar entrar' : 'Entrar na voz'}
     </Button>
   )
 }
