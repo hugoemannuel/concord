@@ -28,6 +28,7 @@ var httpErrors = []struct {
 	{ErrMissingPermission, http.StatusForbidden, "missing_permission"},
 	{ErrNotMember, http.StatusForbidden, "not_member"},
 	{ErrAccessEnded, http.StatusForbidden, "access_ended"},
+	{ErrAgeRestricted, http.StatusForbidden, "age_restricted"},
 	{ErrNotInCall, http.StatusConflict, "not_in_call"},
 	{ErrInviteFull, http.StatusConflict, "invite_full"},
 	{ErrAlreadyMember, http.StatusConflict, "already_member"},

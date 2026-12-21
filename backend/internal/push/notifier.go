@@ -39,6 +39,8 @@ type Directory interface {
 
 type ChannelAccess interface {
 	CanView(ctx context.Context, channelID, userID string) bool
+	// AgeRestricted: canal 18+; a notificação não leva o conteúdo.
+	AgeRestricted(ctx context.Context, channelID string) bool
 }
 
 type TokenStore interface {
@@ -251,6 +253,9 @@ func (n *Notifier) channelMention(ctx context.Context, ev message.CreateEvent) {
 		return
 	}
 	msg := channelPush(ev, channelName)
+	if n.Access.AgeRestricted(ctx, channelID) {
+		msg = withoutAdultContent(msg, ev)
+	}
 	ids := n.reachable(ctx, channelID, targets)
 	if len(ids) == 0 {
 		return
@@ -300,6 +305,21 @@ func notifyRooms(ev message.CreateEvent) []string {
 		return []string{ev.Topic.ID, ev.Topic.ParentID}
 	}
 	return []string{*ev.ChannelID}
+}
+
+// AgeRestrictedBody: o corpo da notificação de canal 18+. Ela aparece na tela
+// bloqueada, para quem estiver perto do celular: só diz que há mensagem.
+const AgeRestrictedBody = "Nova mensagem em um canal 18+"
+
+// withoutAdultContent tira o texto da notificação de canal 18+. O título do
+// tópico ou do post também sai: ele é escrito por quem o criou.
+func withoutAdultContent(m fcm.Message, ev message.CreateEvent) fcm.Message {
+	m.Body = AgeRestrictedBody
+	if ev.Topic != nil {
+		m.Title = authorName(ev.Message) + " em um canal 18+"
+		m.Data["name"] = "Canal 18+" // o app antigo mostra no topo ao abrir
+	}
+	return m
 }
 
 // reachable: dos alvos, quem vê o canal e pode receber push agora (offline

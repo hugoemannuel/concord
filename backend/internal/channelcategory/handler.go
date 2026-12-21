@@ -82,7 +82,7 @@ func viewerOf(c *gin.Context, snap *permission.Snapshot, user string) Viewer {
 	forum := c.Query("include") == "forum"
 	return Viewer{
 		Channel: func(id string) bool {
-			return snap.CanView(id, user) && (forum || snap.Channels[id].Type != permission.ChannelForum)
+			return snap.CanList(id, user) && (forum || snap.Channels[id].Type != permission.ChannelForum)
 		},
 		Category: func(category string) bool { return snap.CanViewCategory(category, user) },
 	}
@@ -308,7 +308,7 @@ func (h *Handler) moveChannel(c *gin.Context) {
 		return
 	}
 	channel := c.Param("channelId")
-	if !snap.CanView(channel, user) {
+	if !snap.CanList(channel, user) {
 		c.AbortWithStatus(404)
 		return
 	}
@@ -340,5 +340,5 @@ func canTarget(snap *permission.Snapshot, user string, category, before *string)
 			return false
 		}
 	}
-	return before == nil || snap.CanView(*before, user)
+	return before == nil || snap.CanList(*before, user)
 }

@@ -1,6 +1,9 @@
 package permission
 
-import "sort"
+import (
+	"sort"
+	"time"
+)
 
 // ChannelInfo: o que o cálculo precisa de um canal.
 type ChannelInfo struct {
@@ -9,6 +12,8 @@ type ChannelInfo struct {
 	Overwrites []Overwrite
 	// CategoryID: categoria onde o canal está ("" = solto no topo da lista).
 	CategoryID string
+	// AgeRestricted: canal 18+ (ver age.go).
+	AgeRestricted bool
 }
 
 // Snapshot é o estado de permissões de um servidor inteiro (cargos, quem tem
@@ -29,6 +34,9 @@ type Snapshot struct {
 	topics *topicIndex
 	// Unaccepted: quem ainda não aceitou as regras do servidor (rules_gate.go).
 	Unaccepted map[string]bool
+	// Adults: quem confirmou ter 18 anos -> a partir de quando vale (age.go).
+	// Vazio nos servidores sem canal 18+.
+	Adults map[string]time.Time
 }
 
 // NewSnapshot monta um snapshot à mão (testes e fakes): o @everyone tem id
@@ -128,9 +136,19 @@ func (s *Snapshot) Channel(channelID string, userID string) int64 {
 }
 
 // Granted: o que cargos e sobrescritas dão ao membro no canal, sem olhar o tipo
-// de sala: é o que decide quem cria post num fórum e quem edita permissões. 0 se
-// não é membro, se o canal não é do servidor ou se o membro não vê a categoria.
+// de sala: é o que decide quem cria post num fórum. 0 se não é membro, se o canal
+// não é do servidor, se o membro não vê a categoria ou se o canal é 18+ e ele não
+// confirmou a idade (age.go): canal, tópico e post fecham juntos aqui.
 func (s *Snapshot) Granted(channelID string, userID string) int64 {
+	if s.AgeBlocked(channelID, userID) {
+		return 0
+	}
+	return s.Listed(channelID, userID)
+}
+
+// Listed: como Granted, sem olhar o aviso de idade. Só para a lista de canais e
+// para administrar o canal; nunca para o que está dentro dele.
+func (s *Snapshot) Listed(channelID string, userID string) int64 {
 	ch, ok := s.Channels[channelID]
 	if !ok || !s.IsMember(userID) || !s.passesCategory(ch, userID) {
 		return 0
@@ -139,7 +157,8 @@ func (s *Snapshot) Granted(channelID string, userID string) int64 {
 	return s.gate(userID, base, ForChannel(base, ch.Type, ch.Overwrites, s.Everyone.ID, userID, s.MemberRoles[userID]))
 }
 
-// CanView: atalho para VIEW_CHANNEL no canal.
+// CanView: o membro abre o canal e lê o que está dentro (para a lista de canais,
+// CanList).
 func (s *Snapshot) CanView(channelID string, userID string) bool {
 	return s.Channel(channelID, userID)&ViewChannel != 0
 }

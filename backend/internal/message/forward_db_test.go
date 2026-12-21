@@ -95,7 +95,7 @@ func TestForwardRecusaVisualizacaoUnicaComLegendaNoBanco(t *testing.T) {
 		Store:     repo,
 		Files:     files,
 		Space:     fakeSpace{ok: true},
-		Rooms:     NewForwardRooms(fakeAccess{}, allowAll{sender}),
+		Rooms:     NewForwardRooms(fakeAccess{}, allowAll{sender}, adultRooms{}),
 		Directory: fakeForwardDirectory{},
 		Comments:  &fakeComments{},
 		Events:    NewRoomEvents(&createPublisher{}, fakeRooms{}, fakeRooms{}),

@@ -140,7 +140,7 @@ func newForwardEnv(t *testing.T, perms int64, access RoomAccess, msgs ...*Messag
 		Store:     env.store,
 		Files:     files,
 		Space:     fakeSpace{ok: true},
-		Rooms:     NewForwardRooms(access, allowAll{perms}),
+		Rooms:     NewForwardRooms(access, allowAll{perms}, adultRooms{"adulto": true, "adulto2": true}),
 		Directory: fakeForwardDirectory{},
 		Comments:  env.comments,
 		Events:    NewRoomEvents(env.pub, fakeRooms{}, fakeRooms{}),

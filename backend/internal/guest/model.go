@@ -40,6 +40,7 @@ var (
 	ErrInviteFull        = errors.New("este link já foi usado pelo número máximo de visitantes")
 	ErrAccessEnded       = errors.New("seu acesso de visitante foi encerrado")
 	ErrAlreadyMember     = errors.New("você já é membro deste servidor")
+	ErrAgeRestricted     = errors.New("canal 18+ não aceita visitante: só quem tem conta e confirmou a idade entra")
 )
 
 // Invite é o link gerado. Só o hash do token fica no banco.

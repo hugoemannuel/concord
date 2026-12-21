@@ -39,7 +39,7 @@ func (r *Repository) LoadSnapshot(ctx context.Context, serverID string) (*Snapsh
 		return nil, err
 	}
 
-	for _, load := range []func(context.Context, *Snapshot) error{r.loadRoles, r.loadMembers, r.loadCategories, r.loadChannels, r.loadUnaccepted} {
+	for _, load := range []func(context.Context, *Snapshot) error{r.loadRoles, r.loadMembers, r.loadCategories, r.loadChannels, r.loadUnaccepted, r.loadAdults} {
 		if err := load(ctx, snap); err != nil {
 			return nil, err
 		}
@@ -129,7 +129,7 @@ func (r *Repository) loadChannels(ctx context.Context, snap *Snapshot) error {
 	rows, err := r.db.Query(
 		ctx,
 		`
-		SELECT c.id, c.type, COALESCE(l.category_id::text, ''), o.target_type, o.target_id::text, o.allow, o.deny
+		SELECT c.id, c.type, c.age_restricted, COALESCE(l.category_id::text, ''), o.target_type, o.target_id::text, o.allow, o.deny
 		FROM channels c
 		LEFT JOIN channel_overwrites o ON o.channel_id = c.id
 		LEFT JOIN channel_category_layout l ON l.channel_id = c.id
@@ -143,13 +143,14 @@ func (r *Repository) loadChannels(ctx context.Context, snap *Snapshot) error {
 	defer rows.Close()
 	for rows.Next() {
 		var chID, chType, categoryID string
+		var ageRestricted bool
 		var targetType, targetID *string
 		var allow, deny *int64
-		if err := rows.Scan(&chID, &chType, &categoryID, &targetType, &targetID, &allow, &deny); err != nil {
+		if err := rows.Scan(&chID, &chType, &ageRestricted, &categoryID, &targetType, &targetID, &allow, &deny); err != nil {
 			return err
 		}
 		info := snap.Channels[chID]
-		info.ID, info.Type, info.CategoryID = chID, chType, categoryID
+		info.ID, info.Type, info.CategoryID, info.AgeRestricted = chID, chType, categoryID, ageRestricted
 		if targetType != nil {
 			info.Overwrites = append(info.Overwrites, Overwrite{
 				ChannelID:  chID,

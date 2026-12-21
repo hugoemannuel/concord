@@ -50,10 +50,12 @@ type Channel struct {
 	// AllowViewOnce: se o canal aceita mensagens de visualização única.
 	AllowViewOnce bool `json:"allow_view_once"`
 	// UserLimit: máximo de pessoas no canal de voz (0 = sem limite). Ver user_limit.go.
-	UserLimit int       `json:"user_limit"`
-	CreatedBy string    `json:"created_by"`
-	CreatedAt time.Time `json:"created_at"`
-	UpdatedAt time.Time `json:"updated_at"`
+	UserLimit int `json:"user_limit"`
+	// AgeRestricted: canal 18+. Fica na lista, mas só abre para quem confirmou a idade.
+	AgeRestricted bool      `json:"age_restricted"`
+	CreatedBy     string    `json:"created_by"`
+	CreatedAt     time.Time `json:"created_at"`
+	UpdatedAt     time.Time `json:"updated_at"`
 	// Overwrites: sobrescritas de permissão do canal (canal privado = deny de
 	// VIEW_CHANNEL no @everyone). Preenchido a partir do snapshot de permissões.
 	Overwrites []permission.Overwrite `json:"overwrites"`

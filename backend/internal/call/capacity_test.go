@@ -26,10 +26,17 @@ func limitedVoice(t *testing.T, limit int, members ...string) (*Service, *atomic
 	svc, _, _ := newVoiceService(snap)
 	current := &atomic.Int64{}
 	current.Store(int64(limit))
-	svc.findChannel = func(_ context.Context, id string) (*channel.Channel, error) {
-		return &channel.Channel{ID: id, ServerID: "srv-1", Name: id, Type: channel.TypeVoice, UserLimit: int(current.Load())}, nil
+	svc.findChannel = func(ctx context.Context, id string) (*channel.Channel, error) {
+		return capacityChannel(int(current.Load()))(ctx, id)
 	}
 	return svc, current
+}
+
+// capacityChannel: todo canal é de voz, com este limite.
+func capacityChannel(limit int) func(context.Context, string) (*channel.Channel, error) {
+	return func(_ context.Context, id string) (*channel.Channel, error) {
+		return &channel.Channel{ID: id, ServerID: "srv-1", Name: id, Type: channel.TypeVoice, UserLimit: limit}, nil
+	}
 }
 
 func mustEnter(t *testing.T, svc *Service, users ...string) {

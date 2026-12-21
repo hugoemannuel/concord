@@ -11,7 +11,7 @@ type channelPublisher struct {
 	fakePublisher
 }
 
-func (c *channelPublisher) BroadcastToServerChannel(serverID, channelID string, event []byte) {
+func (c *channelPublisher) BroadcastToServerListing(serverID, channelID string, event []byte) {
 	c.record("server:"+serverID+"#"+channelID, event)
 }
 

@@ -165,6 +165,7 @@ func (s *Service) Update(ctx context.Context, id string, in UpdateInput) (*Chann
 	}
 
 	s.notifyUpdated(ctx, updated)
+	s.publishAccessChange(ch, updated)
 	return updated, nil
 }
 

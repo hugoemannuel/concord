@@ -23,6 +23,7 @@ func (c *recordingCache) InvalidateChannel(channelID string) {
 type nopStore struct{ store }
 
 func (nopStore) Create(context.Context, *Channel, []permission.Overwrite) error { return nil }
+func (nopStore) Update(context.Context, string, UpdateInput) error              { return nil }
 func (nopStore) Delete(context.Context, string) error                           { return nil }
 func (nopStore) SetOverwrite(context.Context, string, permission.Overwrite) error {
 	return nil
@@ -30,7 +31,7 @@ func (nopStore) SetOverwrite(context.Context, string, permission.Overwrite) erro
 func (nopStore) DeleteOverwrite(context.Context, string, string, string) error { return nil }
 
 func TestChannelWritesInvalidateThePermissionCache(t *testing.T) {
-	ctx := context.Background()
+	ctx, yes := context.Background(), true
 	cases := []struct {
 		name  string
 		write func(s store) error
@@ -38,6 +39,7 @@ func TestChannelWritesInvalidateThePermissionCache(t *testing.T) {
 	}{
 		{"Create", func(s store) error { return s.Create(ctx, &Channel{ID: "c1", ServerID: "s1"}, nil) }, "server:s1"},
 		{"Delete", func(s store) error { return s.Delete(ctx, "c1") }, "channel:c1"},
+		{"Update do 18+", func(s store) error { return s.Update(ctx, "c1", UpdateInput{AgeRestricted: &yes}) }, "channel:c1"},
 		{"SetOverwrite", func(s store) error { return s.SetOverwrite(ctx, "c1", permission.Overwrite{}) }, "channel:c1"},
 		{"DeleteOverwrite", func(s store) error { return s.DeleteOverwrite(ctx, "c1", "role", "r1") }, "channel:c1"},
 	}
@@ -51,6 +53,14 @@ func TestChannelWritesInvalidateThePermissionCache(t *testing.T) {
 				t.Fatalf("invalidou %v, queria [%s]", cache.calls, tc.want)
 			}
 		})
+	}
+}
+
+// Renomear ou trocar o modo lento não muda quem vê o quê: o snapshot fica.
+func TestUpdateSemO18NaoInvalida(t *testing.T) {
+	cache := &recordingCache{}
+	if err := withPermissionCache(nopStore{}, cache).Update(context.Background(), "c1", UpdateInput{Name: "novo"}); err != nil || len(cache.calls) != 0 {
+		t.Fatalf("err = %v, invalidou %v", err, cache.calls)
 	}
 }
 

@@ -124,7 +124,7 @@ func CheckOverwrite(snap *permission.Snapshot, channelID, actorID, targetType, t
 		allow, deny = next.Allow, next.Deny
 	}
 	changed := (current.Allow ^ allow) | (current.Deny ^ deny)
-	if !permission.CanGrant(snap.Granted(channelID, actorID), changed) {
+	if !permission.CanGrant(snap.Listed(channelID, actorID), changed) {
 		return current, ErrCannotGrant
 	}
 	return current, nil

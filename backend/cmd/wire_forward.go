@@ -19,7 +19,7 @@ func (a *app) wireForward(repository *message.Repository, uploads *media.Store, 
 		Store:     repository,
 		Files:     uploads,
 		Space:     a.uploadSpace,
-		Rooms:     message.NewForwardRooms(a.roomAccess, a.permissionService),
+		Rooms:     message.NewForwardRooms(a.roomAccess, a.permissionService, a.permissionService),
 		Directory: dir,
 		Comments:  a.messageService,
 		Events:    message.NewRoomEvents(events, a.cachedChannels(), a.conversationRepository),
@@ -64,7 +64,7 @@ func (d forwardDirectory) ServerChannels(ctx context.Context, serverID string) (
 	channels, err := d.channels.ListByServerID(ctx, serverID)
 	out := make([]message.ForwardChannelCandidate, len(channels))
 	for i, ch := range channels {
-		out[i] = message.ForwardChannelCandidate{ID: ch.ID, Name: ch.Name, Type: ch.Type, System: ch.IsSystem}
+		out[i] = message.ForwardChannelCandidate{ID: ch.ID, Name: ch.Name, Type: ch.Type, System: ch.IsSystem, AgeRestricted: ch.AgeRestricted}
 	}
 	return out, err
 }

@@ -40,12 +40,13 @@ func (h *Handler) Create(c *gin.Context) {
 	serverID := c.Param("id")
 
 	var input struct {
-		Name       string   `json:"name"`
-		Type       string   `json:"type"`
-		Private    bool     `json:"private"`
-		RoleIDs    []string `json:"role_ids"`
-		CategoryID *string  `json:"category_id"`
-		UserLimit  int      `json:"user_limit"`
+		Name          string   `json:"name"`
+		Type          string   `json:"type"`
+		Private       bool     `json:"private"`
+		RoleIDs       []string `json:"role_ids"`
+		CategoryID    *string  `json:"category_id"`
+		UserLimit     int      `json:"user_limit"`
+		AgeRestricted bool     `json:"age_restricted"`
 	}
 
 	if err := c.ShouldBindJSON(&input); err != nil {
@@ -84,12 +85,13 @@ func (h *Handler) Create(c *gin.Context) {
 	}
 
 	ch := &Channel{
-		ServerID:   serverID,
-		Name:       input.Name,
-		Type:       input.Type,
-		CreatedBy:  userID,
-		CategoryID: input.CategoryID,
-		UserLimit:  input.UserLimit,
+		ServerID:      serverID,
+		Name:          input.Name,
+		Type:          input.Type,
+		CreatedBy:     userID,
+		CategoryID:    input.CategoryID,
+		UserLimit:     input.UserLimit,
+		AgeRestricted: input.AgeRestricted,
 	}
 
 	if err := h.service.Create(c.Request.Context(), ch, overwrites...); err != nil {
@@ -176,11 +178,12 @@ func (h *Handler) ListByServer(c *gin.Context) {
 	c.JSON(http.StatusOK, VisibleChannels(snap, userID, withoutForums(channels, WantsForum(c))))
 }
 
-// VisibleChannels filtra os canais que userID vê e preenche as sobrescritas.
+// VisibleChannels filtra os canais que userID vê na lista (o 18+ que ele ainda não
+// confirmou aparece) e preenche as sobrescritas.
 func VisibleChannels(snap *permission.Snapshot, userID string, channels []Channel) []Channel {
 	visible := make([]Channel, 0, len(channels))
 	for _, ch := range channels {
-		if !snap.CanView(ch.ID, userID) {
+		if !snap.CanList(ch.ID, userID) {
 			continue
 		}
 		ch.Overwrites = OverwritesOf(snap, ch.ID)
@@ -205,6 +208,7 @@ func (h *Handler) Update(c *gin.Context) {
 		DisappearingSeconds *int   `json:"disappearing_seconds"`
 		AllowViewOnce       *bool  `json:"allow_view_once"`
 		UserLimit           *int   `json:"user_limit"`
+		AgeRestricted       *bool  `json:"age_restricted"`
 	}
 
 	if err := c.ShouldBindJSON(&input); err != nil {
@@ -228,7 +232,7 @@ func (h *Handler) Update(c *gin.Context) {
 
 	updated, err := h.service.Update(c.Request.Context(), channelID, UpdateInput{
 		Name: input.Name, SlowmodeSeconds: input.SlowmodeSeconds, DisappearingSeconds: input.DisappearingSeconds,
-		AllowViewOnce: input.AllowViewOnce, UserLimit: input.UserLimit,
+		AllowViewOnce: input.AllowViewOnce, UserLimit: input.UserLimit, AgeRestricted: input.AgeRestricted,
 	})
 	if err != nil {
 		respondUpdateError(c, err)
@@ -358,17 +362,19 @@ func (h *Handler) requireServer(ctx context.Context, serverID string, userID str
 }
 
 // requireChannel: o canal é deste servidor e o membro tem want nele. Tópico não
-// passa por aqui (as rotas dele são as de internal/topic).
+// passa por aqui (as rotas dele são as de internal/topic). É para administrar o
+// canal, então vale também no 18+ sem confirmar a idade: quem marcou o canal por
+// engano consegue desmarcar.
 func (h *Handler) requireChannel(ctx context.Context, serverID, channelID, userID string, want int64) (*permission.Snapshot, *Channel, *handlerError) {
 	snap, herr := h.requireServer(ctx, serverID, userID, 0)
 	if herr != nil {
 		return nil, nil, herr
 	}
 	ch, err := h.service.FindByID(ctx, channelID)
-	if err != nil || ch.ServerID != serverID || ch.ParentID != nil || !snap.CanView(channelID, userID) {
+	if err != nil || ch.ServerID != serverID || ch.ParentID != nil || !snap.CanList(channelID, userID) {
 		return nil, nil, &handlerError{http.StatusNotFound, "channel not found", "channel_not_found"}
 	}
-	if !permission.Has(snap.Granted(channelID, userID), want) {
+	if !permission.Has(snap.Listed(channelID, userID), want) {
 		return nil, nil, &handlerError{http.StatusForbidden, permission.ErrMissingPermission.Error(), "missing_permission"}
 	}
 	ch.Overwrites = OverwritesOf(snap, channelID)

@@ -112,6 +112,9 @@ func (f *Forwarder) Forward(ctx context.Context, req ForwardRequest) (*ForwardRe
 	if err := f.rooms.CanSend(ctx, req.Target, req.UserID, len(src.Attachments) > 0); err != nil {
 		return nil, err
 	}
+	if err := f.rooms.CanLeave(ctx, req.Origin, req.Target); err != nil {
+		return nil, err
+	}
 	msg, turn, err := f.copyInTurn(ctx, req, src)
 	if err != nil {
 		return nil, err

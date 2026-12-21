@@ -49,8 +49,8 @@ func (h *Handler) OpenFriendInvite(c *gin.Context) {
 		return
 	}
 	admitted, err := h.openInvite(c.Request.Context(), c.Param("id"), userID)
-	if errors.Is(err, ErrChannelFull) {
-		respondChannelFull(c)
+	if code := startErrorCode(err); code != "" {
+		c.JSON(mapStartError(err), gin.H{"error": err.Error(), "code": code})
 		return
 	}
 	if err != nil {
@@ -60,10 +60,11 @@ func (h *Handler) OpenFriendInvite(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"admitted": admitted})
 }
 
-// openInvite: convite de sala cheia não abre, e continua valendo.
+// openInvite: convite de sala cheia, ou de canal 18+ sem a idade confirmada, não
+// abre e continua valendo.
 func (h *Handler) openInvite(ctx context.Context, callID, userID string) (bool, error) {
 	if h.service.InviteValid(callID, userID, false) {
-		if err := h.service.requireRoom(ctx, callID, userID); err != nil {
+		if err := h.service.canOpenInvite(ctx, callID, userID); err != nil {
 			return false, err
 		}
 	}

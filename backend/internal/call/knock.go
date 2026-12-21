@@ -32,9 +32,10 @@ func (s *Service) RequestJoin(ctx context.Context, callID, userID string) error 
 	return err
 }
 
-// canKnock: a chamada é de canal, a pessoa é do servidor e a sala tem vaga.
+// canKnock: a chamada é de canal, a pessoa é do servidor, confirmou
+// a idade (canal 18+) e a sala tem vaga.
 func (s *Service) canKnock(ctx context.Context, callID, userID string) error {
-	_, serverID, err := s.channelScope(callID)
+	channelID, serverID, err := s.channelScope(callID)
 	if err != nil {
 		return err
 	}
@@ -42,6 +43,9 @@ func (s *Service) canKnock(ctx context.Context, callID, userID string) error {
 		if isMember, err := s.serverService.IsMember(ctx, serverID, userID); err != nil || !isMember {
 			return ErrNotMember
 		}
+	}
+	if err := s.requireAge(ctx, channelID, userID); err != nil {
+		return err
 	}
 	return s.requireRoom(ctx, callID, userID)
 }

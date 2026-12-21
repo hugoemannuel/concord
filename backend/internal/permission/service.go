@@ -106,6 +106,8 @@ func (s *Service) ServerPerms(ctx context.Context, serverID, userID string) (int
 	return snap.Server(userID), nil
 }
 
+// ChannelPerms: as permissões do membro no canal. ErrAgeRestricted: o canal é
+// 18+ e falta confirmar a idade.
 func (s *Service) ChannelPerms(ctx context.Context, channelID, userID string) (int64, error) {
 	snap, err := s.ChannelSnapshot(ctx, channelID)
 	if err != nil {
@@ -113,6 +115,9 @@ func (s *Service) ChannelPerms(ctx context.Context, channelID, userID string) (i
 	}
 	if !snap.IsMember(userID) {
 		return 0, ErrNotMember
+	}
+	if snap.AgeBlocked(channelID, userID) && snap.CanList(channelID, userID) {
+		return 0, ErrAgeRestricted
 	}
 	return snap.Channel(channelID, userID), nil
 }

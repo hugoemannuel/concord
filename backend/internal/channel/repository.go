@@ -69,17 +69,19 @@ func (r *Repository) DeleteOverwrite(ctx context.Context, channelID, targetType,
 }
 
 // channelSelect lê um canal nas colunas de scanChannel, na ordem dele. Num tópico,
-// o modo lento, o prazo das mensagens e a visualização única são os do canal pai.
+// o modo lento, o prazo das mensagens e a visualização única e o 18+ são os do canal pai.
 const channelSelect = `SELECT c.id, c.server_id, c.name, c.type, c.position, c.parent_id, c.is_system, c.system_kind, c.managed,
 	COALESCE(p.slowmode_seconds, c.slowmode_seconds), COALESCE(p.disappearing_seconds, c.disappearing_seconds),
-	COALESCE(p.allow_view_once, c.allow_view_once), c.user_limit, c.created_by, c.created_at, c.updated_at
+	COALESCE(p.allow_view_once, c.allow_view_once), c.user_limit,
+	COALESCE(p.age_restricted, c.age_restricted), c.created_by, c.created_at, c.updated_at
 	FROM channels c LEFT JOIN channels p ON p.id = c.parent_id`
 
 func scanChannel(row pgx.Row) (Channel, error) {
 	var ch Channel
 	err := row.Scan(
 		&ch.ID, &ch.ServerID, &ch.Name, &ch.Type, &ch.Position, &ch.ParentID, &ch.IsSystem, &ch.SystemKind, &ch.Managed,
-		&ch.SlowmodeSeconds, &ch.DisappearingSeconds, &ch.AllowViewOnce, &ch.UserLimit, &ch.CreatedBy, &ch.CreatedAt, &ch.UpdatedAt,
+		&ch.SlowmodeSeconds, &ch.DisappearingSeconds, &ch.AllowViewOnce, &ch.UserLimit,
+		&ch.AgeRestricted, &ch.CreatedBy, &ch.CreatedAt, &ch.UpdatedAt,
 	)
 	return ch, err
 }
@@ -147,7 +149,8 @@ func (r *Repository) SlowmodeSeconds(ctx context.Context, channelID string) (int
 }
 
 // Update grava o nome e, se vieram, o modo lento, o prazo temporário (0 grava
-// NULL), a visualização única e o limite de pessoas (nil mantém o atual).
+// NULL), a visualização única, o limite de pessoas e o 18+ (nil
+// mantém o atual).
 func (r *Repository) Update(ctx context.Context, id string, in UpdateInput) error {
 	tag, err := r.db.Exec(
 		ctx,
@@ -156,6 +159,7 @@ func (r *Repository) Update(ctx context.Context, id string, in UpdateInput) erro
 			disappearing_seconds = CASE WHEN $4::int IS NULL THEN disappearing_seconds WHEN $4 = 0 THEN NULL ELSE $4 END,
 			allow_view_once = COALESCE($5, allow_view_once),
 			user_limit = COALESCE($6, user_limit),
+			age_restricted = COALESCE($7, age_restricted),
 			updated_at = NOW()
 		WHERE id = $2`,
 		in.Name,
@@ -164,6 +168,7 @@ func (r *Repository) Update(ctx context.Context, id string, in UpdateInput) erro
 		in.DisappearingSeconds,
 		in.AllowViewOnce,
 		in.UserLimit,
+		in.AgeRestricted,
 	)
 	if err != nil {
 		return err
