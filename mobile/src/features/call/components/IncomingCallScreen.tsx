@@ -3,6 +3,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { Button } from '../../../shared/ui/Button'
+import { useFriendNickname } from '../../personalNotes/store/friendNicknameStore'
 import { useIncomingCallStore } from '../store/incomingCallStore'
 
 interface IncomingCallScreenProps {
@@ -13,14 +14,16 @@ interface IncomingCallScreenProps {
 /** Chamada de DM tocando: quem está ligando e os botões de atender e recusar. */
 export function IncomingCallScreen({ onAccept, onDecline }: IncomingCallScreenProps) {
   const call = useIncomingCallStore((s) => s.call)
+  const nickname = useFriendNickname(call?.initiator.id)
   if (!call) return null
   const { initiator } = call
+  const name = nickname || initiator.display_name
   return (
     <SafeAreaView style={styles.screen}>
       <View style={styles.who}>
-        <Avatar name={initiator.display_name} uri={initiator.avatar_url} size={112} animated decorationUrl={initiator.avatar_decoration_url} />
+        <Avatar name={name} uri={initiator.avatar_url} size={112} animated decorationUrl={initiator.avatar_decoration_url} />
         <Text style={styles.name} numberOfLines={2}>
-          {initiator.display_name}
+          {name}
         </Text>
         <Text style={styles.hint}>Está te ligando</Text>
       </View>

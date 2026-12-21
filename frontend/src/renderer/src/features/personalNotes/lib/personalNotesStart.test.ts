@@ -17,7 +17,9 @@ const phase = (value: string): void => {
 }
 const friends = (...ids: string[]): void =>
   useFriendStore.setState({ friends: ids.map((id) => ({ id })) as never, loaded: true })
-const login = (id: string | null): void => useAuthStore.setState({ user: id ? ({ id } as User) : null })
+const login = (id: string | null): void => {
+  useAuthStore.setState({ user: id ? ({ id } as User) : null })
+}
 
 let stop: () => void
 

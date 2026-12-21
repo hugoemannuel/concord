@@ -52,6 +52,13 @@ describe('CardAvatar', () => {
 })
 
 describe('CardNames', () => {
+  it('apelido de amigo em destaque, o nome de verdade embaixo e o apelido do servidor ao lado', async () => {
+    await render(<CardNames displayName="Ana Maria" username="ana" friendNickname="Prima" nickname="Aninha" look={LOOK} />)
+    expect(screen.getByText('Prima')).toBeOnTheScreen()
+    expect(screen.getByText(/Ana Maria/)).toBeOnTheScreen()
+    expect(screen.getByText(/Aninha neste servidor/)).toBeOnTheScreen()
+  })
+
   it('nome, "(você)", usuário · pronomes e o selo BOT', async () => {
     await render(<CardNames displayName="Ana" username="ana" nameStyle={null} pronouns="ela/dela" you isBot look={LOOK} />)
     expect(screen.getByText(/Ana/)).toBeOnTheScreen()

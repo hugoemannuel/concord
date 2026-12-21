@@ -14,6 +14,7 @@ import { CardInfoBox } from './CardInfoBox'
 import { CardNames } from './CardNames'
 import { CardNote } from './CardNote'
 import { useAuthStore } from '../../../auth/store/authStore'
+import { useFriendNickname } from '../../../personalNotes/store/friendNicknameStore'
 import { hasCardInfo } from '../../lib/cardInfo'
 import { useCardInfo } from '../../hooks/useCardInfo'
 import { useServerMembersStore } from '../../../servers/store/serverMembersStore'
@@ -79,6 +80,8 @@ function CardDetails({ profile, look, serverId, preview, onOpenLink }: CardDetai
 export function ProfileCard({ profile, status, onOpenLink = openExternal, serverId, preview = false }: ProfileCardProps) {
   const isMe = useAuthStore((s) => s.user?.id === profile.id)
   const nickname = useServerMembersStore((s) => (serverId ? s.byServer[serverId]?.find((m) => m.user_id === profile.id)?.nickname : undefined))
+  const friendNickname = useFriendNickname(preview ? undefined : profile.id)
+  const shownName = friendNickname || nickname || profile.display_name
   const [size, setSize] = useState(NO_SIZE)
   const look = cardLook(profile.profile_theme)
   // O desenho do Skia precisa do tamanho real do cartão: antes de medir, valem os estilos do React Native.
@@ -92,11 +95,11 @@ export function ProfileCard({ profile, status, onOpenLink = openExternal, server
       <CardBanner url={profile.banner_url} color={profile.banner_color} />
       <View style={styles.avatar}>
         <View style={styles.avatarLeft}>
-          <CardAvatar name={nickname || profile.display_name} uri={profile.avatar_url} status={status} cutout={look.backgroundColor} decorationUrl={profile.avatar_decoration_url} />
+          <CardAvatar name={shownName} uri={profile.avatar_url} status={status} cutout={look.backgroundColor} decorationUrl={profile.avatar_decoration_url} />
           <CardNote note={profile.status_text} ink={look.ink} />
         </View>
         <View style={styles.level}>
-          <LevelBadge userId={profile.id} size="md" onPress={() => replayLevelUp(profile.id, nickname || profile.display_name)} />
+          <LevelBadge userId={profile.id} size="md" onPress={() => replayLevelUp(profile.id, shownName)} />
         </View>
       </View>
       <View style={styles.body}>
@@ -105,10 +108,11 @@ export function ProfileCard({ profile, status, onOpenLink = openExternal, server
           username={profile.username}
           nameStyle={profile.name_style}
           nickname={nickname}
+          friendNickname={friendNickname}
           pronouns={profile.pronouns}
           you={isMe}
           isBot={profile.is_bot}
-          badges={<BadgeRow userId={profile.id} name={nickname || profile.display_name} compact />}
+          badges={<BadgeRow userId={profile.id} name={shownName} compact />}
           look={look}
         />
         <CardDetails profile={profile} look={look} serverId={serverId} preview={preview} onOpenLink={onOpenLink} />

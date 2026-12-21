@@ -101,3 +101,13 @@ describe('inAppNotificationFor (aviso com o app aberto, como o Discord)', () => 
     })
   })
 })
+
+describe('aviso com o apelido que dei', () => {
+  const nicknames = { u1: 'Prima' }
+  it('na DM vale o apelido; na menção de canal, o nome de sempre', () => {
+    const dm = inAppNotificationFor({ message: msg({ conversation_id: 'c1' }) }, me, null, [], undefined, nicknames)
+    expect(dm).toMatchObject({ title: 'Prima', data: { name: 'Prima' } })
+    const mention = inAppNotificationFor({ message: msg({ channel_id: 'ch1', content: '@mugis' }), server_id: 's1' }, me, null, [], undefined, nicknames)
+    expect(mention?.title).toBe('Ana')
+  })
+})

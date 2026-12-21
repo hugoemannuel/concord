@@ -12,6 +12,8 @@ import { PresenceDot } from '../../friends/components/PresenceDot'
 import { addFailureMessage, addSuccessMessage } from '../../friends/lib/friendLists'
 import { CHOSEN_STATUS_META, presenceOfMe } from '../../friends/lib/presenceStatus'
 import { useFriendsStore } from '../../friends/store/friendsStore'
+import { friendName } from '../../personalNotes/lib/friendNames'
+import { friendNicknames } from '../../personalNotes/store/friendNicknameStore'
 import { ReportSheet } from '../../reports/components/ReportSheet'
 import { changeMyStatus } from '../lib/myStatus'
 import type { ProfileData } from '../lib/profileTypes'
@@ -88,7 +90,7 @@ function MyStatusRow() {
 async function openConversation(profile: ProfileData): Promise<{ id: string; title: string } | null> {
   try {
     const { id } = await getOrCreateConversationWith(profile.id)
-    return { id, title: profile.display_name }
+    return { id, title: friendName(profile, friendNicknames()) }
   } catch {
     showToast('Não foi possível abrir a conversa.', 'error')
     return null

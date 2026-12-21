@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import { useConversationsStore } from '../../chat/store/conversationsStore'
+import { useFriendNicknameStore } from '../../personalNotes/store/friendNicknameStore'
 import { useServerMembersStore } from '../../servers/store/serverMembersStore'
 import { useServersStore } from '../../servers/store/serversStore'
 import type { SearchScope } from '../api/search'
@@ -14,11 +15,12 @@ export function useSearchOptions(scope: SearchScope) {
   const members = useServerMembersStore((s) => (serverId ? s.byServer[serverId] : undefined) ?? NONE)
   const channels = useServersStore((s) => (serverId ? s.channelsByServer[serverId] : undefined) ?? NONE)
   const people = useConversationsStore((s) => (conversationId ? s.conversations.find((c) => c.id === conversationId)?.members : undefined) ?? NONE)
+  const nicknames = useFriendNicknameStore((s) => s.nicknames)
   useEffect(() => {
     if (serverId) void useServerMembersStore.getState().load(serverId)
   }, [serverId])
   return useMemo(
-    () => ({ users: serverId ? usersFromMembers(members) : usersFromPeople(people), channels: textChannels(channels) }),
-    [serverId, members, people, channels]
+    () => ({ users: serverId ? usersFromMembers(members) : usersFromPeople(people, nicknames), channels: textChannels(channels) }),
+    [serverId, members, people, channels, nicknames]
   )
 }

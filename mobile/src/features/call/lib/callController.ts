@@ -1,3 +1,5 @@
+import { friendName } from '../../personalNotes/lib/friendNames'
+import { friendNicknames } from '../../personalNotes/store/friendNicknameStore'
 import type { CallInfo, CallStateResponse, StartCallInput } from '../api/calls'
 import { useCallNoticeStore } from '../store/callNoticeStore'
 import { isInCall, useCallSessionStore } from '../store/callSessionStore'
@@ -234,7 +236,7 @@ export function createCallController(deps: ControllerDeps) {
       kind: 'dm',
       phase: 'connecting',
       conversationId: incoming.conversationId,
-      name: incoming.initiator.display_name,
+      name: friendName(incoming.initiator, friendNicknames()),
       micDenied
     })
     useParticipantsStore.getState().upsert(incoming.initiator)

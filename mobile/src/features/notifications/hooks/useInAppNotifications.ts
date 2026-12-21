@@ -3,6 +3,7 @@ import { onWsEvent } from '../../../shared/api/ws'
 import type { Message } from '../../chat/api/messages'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useActiveRoomStore } from '../../chat/store/activeRoomStore'
+import { friendNicknames } from '../../personalNotes/store/friendNicknameStore'
 import { presentInApp } from '../lib/expoPush'
 import { inAppNotificationFor } from '../lib/inAppNotification'
 import { channelDecision } from '../lib/channelDecision'
@@ -33,7 +34,8 @@ export function useInAppNotifications(): void {
       if (event.type !== 'message:create' && event.type !== 'topic:message') return
       const payload = event.payload as { message?: Message; server_id?: string }
       const myRoleIds = roleIdsOf(useMyRolesStore.getState(), me.id, payload.server_id)
-      const n = inAppNotificationFor(payload, me, useActiveRoomStore.getState().active, myRoleIds, payload.message && topicOfMessage(payload.message))
+      const topic = payload.message && topicOfMessage(payload.message)
+      const n = inAppNotificationFor(payload, me, useActiveRoomStore.getState().active, myRoleIds, topic, friendNicknames())
       // Menção em canal silenciado (ou que ignora @all/cargos) não avisa: a mesma regra do push no servidor.
       const silenced = n && payload.message?.channel_id && !channelDecision(payload.message, payload.server_id, me, myRoleIds).notify
       if (n && !silenced) void presentInApp(n).catch(() => {})

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
@@ -14,6 +14,8 @@ import { useFriendsStore } from '../store/friendsStore'
 import { usePresenceStore } from '../store/presenceStore'
 import { useActivities } from '../../activity/hooks/useActivities'
 import { FriendsActivity } from '../../activity/components/FriendsActivity'
+import { withFriendNicknames } from '../../personalNotes/lib/friendNames'
+import { useFriendNicknameStore } from '../../personalNotes/store/friendNicknameStore'
 import { AddFriend } from './AddFriend'
 import { FriendRow, type RowAction } from './FriendRow'
 import { FriendsTabs, type FriendsTab } from './FriendsTabs'
@@ -40,7 +42,10 @@ const EMPTY: Record<Exclude<FriendsTab, 'add'>, string> = {
 export function FriendsScreen({ onBack, onOpenConversation, onOpenProfile, initialTab = 'online' }: FriendsScreenProps) {
   useFriendsLive()
   const { top } = useSafeAreaInsets()
-  const friends = useFriendsStore((s) => s.friends)
+  const realFriends = useFriendsStore((s) => s.friends)
+  const nicknames = useFriendNicknameStore((s) => s.nicknames)
+  // Aqui todo nome é o apelido que dei; quem é de verdade aparece no perfil.
+  const friends = useMemo(() => withFriendNicknames(realFriends, nicknames), [realFriends, nicknames])
   useActivities(friends.map((f) => f.id))
   const pending = useFriendsStore((s) => s.pending)
   const blocked = useFriendsStore((s) => s.blocked)

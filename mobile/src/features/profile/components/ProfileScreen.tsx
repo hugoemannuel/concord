@@ -1,8 +1,9 @@
-import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native'
+import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native'
 import { colors, spacing } from '../../../shared/theme/tokens'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
 import { IconButton } from '../../../shared/ui/IconButton'
+import { PersonalNotes } from '../../personalNotes/components/PersonalNotes'
 import { useCardPresence } from '../hooks/useCardPresence'
 import { useProfileCard } from '../hooks/useProfileCard'
 import { ProfileCard } from './card/ProfileCard'
@@ -21,13 +22,14 @@ export function ProfileScreen({ userId, onBack, onOpenLink, serverId, onOpenConv
   const { profile, status, reload } = useProfileCard(userId)
   const presence = useCardPresence(userId)
   return (
-    <View style={styles.screen}>
+    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <View style={styles.header}>
         <IconButton icon="arrow-back" label="Voltar" onPress={onBack} />
       </View>
       {profile ? (
-        <ScrollView contentContainerStyle={styles.scroll}>
+        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           <ProfileCard profile={profile} status={presence} onOpenLink={onOpenLink} serverId={serverId} />
+          <PersonalNotes profile={profile} />
           <ProfileActions profile={profile} serverId={serverId} onOpenConversation={onOpenConversation} onCalling={onCalling} />
         </ScrollView>
       ) : status === 'error' ? (
@@ -40,7 +42,7 @@ export function ProfileScreen({ userId, onBack, onOpenLink, serverId, onOpenConv
           <ActivityIndicator testID="profile-loading" color={colors.brand} />
         </View>
       )}
-    </View>
+    </KeyboardAvoidingView>
   )
 }
 

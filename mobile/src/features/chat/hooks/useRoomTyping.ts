@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useServerMembersStore } from '../../servers/store/serverMembersStore'
+import { useFriendNicknameStore } from '../../personalNotes/store/friendNicknameStore'
 import { onWsEvent, type WsEvent } from '../../../shared/api/ws'
 import { addTyper, nextTypingExpiry, pruneTypers, removeTyper, typersIn, type TypingByRoom } from '../lib/typing'
 
@@ -27,15 +28,19 @@ function applyTypingEvent(state: TypingByRoom, event: WsEvent, meId: string | un
   return room ? removeTyper(state, room, p.message!.author_id!) : null
 }
 
-/** Apelido no servidor de quem digita (canal); fora de servidor, nenhum. */
+/** Apelido de quem digita: o do servidor (canal) ou, em DM e grupo, o que dei a um amigo. */
 export function useServerNicknameOf(serverId: string | undefined): (userId: string) => string | undefined {
   const members = useServerMembersStore((s) => (serverId ? s.byServer[serverId] : undefined))
-  return useCallback((userId: string) => members?.find((m) => m.user_id === userId)?.nickname?.trim() || undefined, [members])
+  const nicknames = useFriendNicknameStore((s) => (serverId ? undefined : s.nicknames))
+  return useCallback(
+    (userId: string) => (nicknames ? nicknames[userId] : members?.find((m) => m.user_id === userId)?.nickname?.trim() || undefined),
+    [members, nicknames]
+  )
 }
 
 /**
  * Quem está digitando na sala aberta (eventos typing/typing:stop do WS); some sozinho 5 s depois do último aviso.
- * `nicknameOf`: num canal, o apelido no servidor ganha do nome que veio no aviso.
+ * `nicknameOf`: o apelido (do servidor ou de amigo) ganha do nome que veio no aviso.
  */
 export function useRoomTyping(room: string, meId: string | undefined, nicknameOf?: (userId: string) => string | undefined): string[] {
   const [state, setState] = useState<TypingByRoom>({})

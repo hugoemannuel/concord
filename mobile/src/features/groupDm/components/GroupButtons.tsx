@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { IconButton } from '../../../shared/ui/IconButton'
 import { conversationTitle } from '../../chat/lib/conversationList'
+import { friendNicknames } from '../../personalNotes/store/friendNicknameStore'
 import { useConversationsStore } from '../../chat/store/conversationsStore'
 import type { CreatedConversation } from '../api/groups'
 import { GroupInfoSheet } from './GroupInfoSheet'
@@ -17,7 +18,7 @@ export function CreateGroupButton({ myId, onOpenConversation }: { myId: string |
   const [open, setOpen] = useState(false)
   const openCreated = ({ id, type }: CreatedConversation): void => {
     const summary = useConversationsStore.getState().conversations.find((c) => c.id === id)
-    onOpenConversation({ id, type, title: summary ? conversationTitle(summary, myId) : 'Conversa' })
+    onOpenConversation({ id, type, title: summary ? conversationTitle(summary, myId, friendNicknames()) : 'Conversa' })
   }
   return (
     <>

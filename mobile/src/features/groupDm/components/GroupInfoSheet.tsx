@@ -12,6 +12,8 @@ import { showToast } from '../../../shared/store/toastStore'
 import { useAuthStore } from '../../auth/store/authStore'
 import type { ConversationPerson } from '../../chat/api/conversations'
 import { useConversationsStore } from '../../chat/store/conversationsStore'
+import { withFriendNicknames } from '../../personalNotes/lib/friendNames'
+import { useFriendNicknameStore } from '../../personalNotes/store/friendNicknameStore'
 import { leaveGroup, removeGroupMember, renameGroup } from '../api/groups'
 import { GroupPickerSheet } from './GroupPickerSheet'
 
@@ -30,6 +32,7 @@ const reload = (): Promise<void> => useConversationsStore.getState().load()
 const attempt = (action: () => Promise<unknown>, message: string) => (): Promise<void> =>
   action().then(reload, () => showToast(message, 'error'))
 
+/** `member` já vem com o apelido que dei, se houver. */
 function MemberRow({ member, owner, onRemove }: { member: ConversationPerson; owner: boolean; onRemove?: () => void }) {
   return (
     <View style={styles.member}>
@@ -64,6 +67,7 @@ function RenameField({ id, current }: { id: string; current: string }) {
 export function GroupInfoSheet({ conversationId, onClose, onLeft }: GroupInfoSheetProps) {
   const meId = useAuthStore((s) => s.user?.id)
   const group = useConversationsStore((s) => s.conversations.find((c) => c.id === conversationId))
+  const nicknames = useFriendNicknameStore((s) => s.nicknames)
   const [step, setStep] = useState<Step>({ kind: 'info' })
   const back = () => setStep({ kind: 'info' })
   if (!group) return null
@@ -87,7 +91,7 @@ export function GroupInfoSheet({ conversationId, onClose, onLeft }: GroupInfoShe
     <ModalSheet title="Detalhes do grupo" onClose={onClose}>
       <RenameField id={group.id} current={group.name} />
       <Text style={styles.section}>Membros — {group.members.length}</Text>
-      {group.members.map((m) => (
+      {withFriendNicknames(group.members, nicknames).map((m) => (
         <MemberRow key={m.id} member={m} owner={m.id === group.owner_id} onRemove={iOwn && m.id !== meId ? () => setStep({ kind: 'remove', member: m }) : undefined} />
       ))}
       <Button title="Adicionar amigos" variant="secondary" onPress={() => setStep({ kind: 'add' })} />

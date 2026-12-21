@@ -1,3 +1,4 @@
+import type { Nicknames } from '../../personalNotes/lib/friendNames'
 import type { ConversationSummary } from '../api/conversations'
 import type { Message } from '../api/messages'
 import { conversationTitle, sortConversations } from './conversationList'
@@ -36,10 +37,10 @@ export const unreadRailDms = (conversations: ConversationSummary[]): Conversatio
   sortConversations(conversations.filter((c) => c.unread_count > 0)).slice(0, MAX_RAIL_DMS)
 
 /** O que o trilho mostra de cada DM não lida: a foto de quem mandou (no grupo, o ícone dele). */
-export const railDmsOf = (conversations: ConversationSummary[], myId: string | undefined): RailDm[] =>
+export const railDmsOf = (conversations: ConversationSummary[], myId: string | undefined, nicknames?: Nicknames): RailDm[] =>
   unreadRailDms(conversations).map((c) => ({
     id: c.id,
-    title: conversationTitle(c, myId),
+    title: conversationTitle(c, myId, nicknames),
     type: c.type,
     avatarUrl: c.type === 'dm' ? c.other_user?.avatar_url : c.icon_url,
     unread: c.unread_count
