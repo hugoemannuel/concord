@@ -5,8 +5,8 @@ import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
 import { IconButton } from '../../../shared/ui/IconButton'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useCallPeople } from '../hooks/useCallPeople'
+import { useCallStatus } from '../hooks/useCallStatus'
 import { callGrid } from '../lib/callGrid'
-import { phaseLabel } from '../lib/callLayout'
 import { NO_VOICE, type CallUser } from '../lib/callTypes'
 import { useCallSessionStore } from '../store/callSessionStore'
 import { useCameraStore } from '../store/cameraStore'
@@ -20,6 +20,7 @@ import { JoinRequests } from './JoinRequests'
 import { CallClock } from './CallClock'
 import { TileQuality } from './TileQuality'
 import { CallInviteButton } from './CallInviteButton'
+import { GroupRingButton } from './GroupRingButton'
 import { XpBar } from '../../levels/components/XpBar'
 import { useVoiceControlsStore } from '../../voice/store/voiceControlsStore'
 import { MusicPanel } from '../../music/components/MusicPanel'
@@ -49,14 +50,11 @@ interface CallScreenProps {
   renderCamera?: (userId: string) => ReactNode
 }
 
-const peopleLabel = (count: number): string => (count === 1 ? '1 pessoa na chamada' : `${count} pessoas na chamada`)
-
 /** Tela cheia da chamada, no estilo do Discord no celular: tiles grandes de quem está nela, quem fala com anel verde e a barra redonda de controles. */
 export function CallScreen({ onBack, onLeave, onOpenSettings, onToggleShare, onWatch, renderScreen, onToggleCamera, onFlipCamera, renderCamera }: CallScreenProps) {
   const { width, height: windowHeight } = useWindowDimensions()
   const [gridHeight, setGridHeight] = useState(windowHeight * 0.55)
   const name = useCallSessionStore((s) => s.name)
-  const phase = useCallSessionStore((s) => s.phase)
   const others = useCallPeople()
   const voice = useParticipantsStore((s) => s.voice)
   const speaking = useSpeakingStore((s) => s.speaking)
@@ -78,7 +76,7 @@ export function CallScreen({ onBack, onLeave, onOpenSettings, onToggleShare, onW
 
   const people: CallUser[] = me ? [{ id: me.id, username: me.username, display_name: me.display_name, avatar_url: me.avatar_url }, ...others] : others
   const grid = callGrid(width, gridHeight, people.length)
-  const status = phaseLabel(phase) || peopleLabel(people.length)
+  const status = useCallStatus(people.length)
   const onLayout = ({ nativeEvent }: LayoutChangeEvent): void => setGridHeight(nativeEvent.layout.height)
 
   return (
@@ -96,6 +94,7 @@ export function CallScreen({ onBack, onLeave, onOpenSettings, onToggleShare, onW
         </View>
         <CallChatButton />
         <CallInviteButton />
+        <GroupRingButton />
         {hasMusic && serverId ? <IconButton icon="musical-notes" label="Tocando agora" onPress={openMusic} /> : null}
       </View>
       <CallNotice onOpenSettings={onOpenSettings} />

@@ -95,13 +95,13 @@ describe('ChatScreen', () => {
     expect(onOpenProfile).toHaveBeenCalledWith('u2')
   })
 
-  it('DM 1 a 1 mostra o botão de ligar; canal e grupo não (chamada privada é só 1 a 1)', async () => {
+  it('DM e grupo mostram o botão de ligar; canal não', async () => {
     const onCall = jest.fn()
     const { rerender } = await render(<ChatScreen variant="dm" id="d1" title="Paulo" onCall={onCall} onBack={() => {}} />)
     await fireEvent.press(screen.getByRole('button', { name: 'Iniciar chamada de voz' }))
     expect(onCall).toHaveBeenCalledTimes(1)
     await rerender(<ChatScreen variant="group" id="g1" title="DEVS" onCall={onCall} onBack={() => {}} />)
-    expect(screen.queryByRole('button', { name: 'Iniciar chamada de voz' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Iniciar chamada de voz' })).toBeOnTheScreen()
     await rerender(<ChatScreen variant="channel" id="c1" title="geral" onCall={onCall} onBack={() => {}} />)
     expect(screen.queryByRole('button', { name: 'Iniciar chamada de voz' })).toBeNull()
   })

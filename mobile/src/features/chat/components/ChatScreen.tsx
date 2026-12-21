@@ -35,13 +35,15 @@ export interface ChatScreenProps {
   /** Só na DM 1 a 1: a outra pessoa (o nome do cabeçalho abre o perfil dela). */
   peerId?: string
   onOpenProfile?: (userId: string) => void
-  /** Liga para a outra pessoa (só aparece na DM 1 a 1). */
+  /** Liga para a outra pessoa ou para o grupo (canal não liga). */
   onCall?: () => void
   /** Resultado da busca em outro canal do servidor: abre esse canal (ou tópico). */
   onOpenChannel?: OpenChannel
   onBack: () => void
   /** Botões a mais no cabeçalho (no grupo, os detalhes). */
   headerTools?: ReactNode
+  /** Faixa embaixo do cabeçalho (no grupo, a chamada em andamento). */
+  banner?: ReactNode
   /** Só no tópico: o que muda no topo e em volta do campo de envio. */
   topic?: TopicTop & { notice?: ReactNode; readOnly?: boolean }
 }
@@ -59,7 +61,7 @@ const PRESENTATION: Record<ChatVariant, { prefix: string; label: (title: string)
 }
 
 /** Chat em tela cheia de um canal de texto, de um tópico, de uma DM ou de um grupo: cabeçalho, histórico e campo de envio. */
-export function ChatScreen({ variant, id, title, serverId, peerId, onOpenProfile, onCall, onOpenChannel, onBack, headerTools, topic }: ChatScreenProps) {
+export function ChatScreen({ variant, id, title, serverId, peerId, onOpenProfile, onCall, onOpenChannel, onBack, headerTools, banner, topic }: ChatScreenProps) {
   const { prefix, label, target } = PRESENTATION[variant]
 
   useActiveRoom(target, id, serverId)
@@ -90,7 +92,7 @@ export function ChatScreen({ variant, id, title, serverId, peerId, onOpenProfile
         serverId={serverId}
         onBack={onBack}
         onPressName={peerId && onOpenProfile ? () => onOpenProfile(peerId) : undefined}
-        onCall={variant === 'dm' ? onCall : undefined}
+        onCall={target === 'conversation' ? onCall : undefined}
         onOpenProfile={onOpenProfile}
         onOpenChannel={onOpenChannel}
         clock={clock}
@@ -99,6 +101,7 @@ export function ChatScreen({ variant, id, title, serverId, peerId, onOpenProfile
         tools={variant === 'channel' ? <TopicsButton serverId={serverId} channelId={id} canCreate={permissions.canCreateTopic} /> : headerTools}
         topic={topic}
       />
+      {banner}
       <MessageRowContext.Provider value={rowActions}>
         <MessageTextContext.Provider value={textInfo}>
           <MessageList

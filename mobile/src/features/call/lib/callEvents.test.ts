@@ -212,3 +212,20 @@ describe('avisos da chamada direta com o apelido que dei', () => {
     useFriendNicknameStore.getState().reset()
   })
 })
+
+describe('chamada em grupo', () => {
+  it('toca com o nome do grupo', () => {
+    ev('call:invite', { call_id: 'c9', type: 'group', initiator: ana, conversation_id: 'g1', conversation_name: 'Turma' })
+    expect(useIncomingCallStore.getState().call).toMatchObject({ callId: 'c9', group: { name: 'Turma' } })
+  })
+
+  it('gente entra e sai e eu continuo na chamada', () => {
+    session().begin({ callId: 'c1', kind: 'group', phase: 'active', conversationId: 'g1' })
+    ev('call:joined', { call_id: 'c1', user: ana })
+    ev('call:joined', { call_id: 'c1', user: bia })
+    ev('call:left', { call_id: 'c1', user: ana })
+    expect(useParticipantsStore.getState().people).toEqual([bia])
+    ev('call:left', { call_id: 'c1', user: bia })
+    expect(session().phase).toBe('active')
+  })
+})

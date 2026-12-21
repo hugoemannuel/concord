@@ -8,7 +8,8 @@ import { useInviteValidityStore } from '../store/inviteValidityStore'
 import { useParticipantsStore } from '../store/participantsStore'
 import { playSound } from './sounds/soundPlayer'
 import { KNOCK_HANDLERS } from './knockFlow'
-import type { InvitePayload, MovedPayload, UserPayload, VoicePayload } from './callTypes'
+import { isRoomCall, type InvitePayload, type MovedPayload, type UserPayload, type VoicePayload } from './callTypes'
+import { ringGroupInvite } from './groupInvite'
 
 type Handler = (payload: never, meId: string | null) => void
 
@@ -25,6 +26,7 @@ function endCall(): void {
 
 /** Toca mesmo comigo em outra call (estilo Discord): atender troca de call. */
 function onInvite(p: InvitePayload): void {
+  if (p.type === 'group') return ringGroupInvite(p)
   if (p.type !== 'dm') return
   useIncomingCallStore.getState().ring({ callId: p.call_id, conversationId: p.conversation_id ?? null, initiator: p.initiator })
 }
@@ -47,14 +49,14 @@ function onDecline(p: UserPayload): void {
 
 function onJoined(p: UserPayload, meId: string | null): void {
   if (!isMine(p.call_id) || p.user.id === meId) return
-  if (session().kind !== 'channel') return
+  if (!isRoomCall(session().kind)) return
   people().upsert(p.user)
   playSound('userJoin')
 }
 
 function onLeft(p: UserPayload, meId: string | null): void {
   if (!isMine(p.call_id) || p.user.id === meId) return
-  if (session().kind === 'channel') {
+  if (isRoomCall(session().kind)) {
     people().remove(p.user.id)
     playSound('userLeave')
     return
