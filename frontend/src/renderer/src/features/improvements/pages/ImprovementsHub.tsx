@@ -1,11 +1,10 @@
 import { useEffect } from 'react'
 import HubCard from '../../../shared/ui/HubCard'
 import HubScreen from '../../../shared/ui/HubScreen'
-import { ChangelogIcon, CrownIcon, DiamondIcon, GamepadIcon, MembersIcon } from '../../../shared/ui/icons'
+import { ChangelogIcon, CrownIcon, DiamondIcon, GamepadIcon } from '../../../shared/ui/icons'
 import { GAME_SERVERS, gameServersStat } from '../../gameservers/lib/gameServers'
 import { useProposalStore } from '../../proposals/store/proposalStore'
 import { useRankingStore } from '../../ranking/store/rankingStore'
-import { SALINHAS_PATH } from '../../salinhasEmJogo/lib/matches'
 import {
   CHANGELOG_PATH,
   GAME_SERVERS_PATH,
@@ -59,14 +58,6 @@ export function ImprovementsHubView({ proposalsStat, rankStat }: ViewProps): Rea
         description="Minecraft, Terraria e o que vier: os servidores da Salinha para jogar junto."
         stat={gameServersStat(GAME_SERVERS.length)}
         tone={{ glow: 'bg-brand', icon: 'text-brand' }}
-      />
-      <HubCard
-        to={SALINHAS_PATH}
-        icon={<MembersIcon className="size-7" />}
-        title="Salinhas em Jogo"
-        description="Complete o time com gente de outros servidores ou desafie uma salinha inteira."
-        stat={null}
-        tone={{ glow: 'bg-success', icon: 'text-success' }}
       />
     </HubScreen>
   )
