@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNow } from '../../../shared/hooks/useNow'
 import { listInviteLinks, type InviteLink, type InviteLinkOptions } from '../api/inviteLinks'
 import { newLink, revokeLink } from '../lib/inviteActions'
-import { stillActive } from '../lib/inviteOptions'
+import { mergeCreated, stillActive } from '../lib/inviteOptions'
 
 export interface InviteLinks {
   /** null enquanto carrega. */
@@ -11,7 +11,8 @@ export interface InviteLinks {
   now: number
   reload: () => void
   create: (options: InviteLinkOptions) => Promise<InviteLink | null>
-  revoke: (linkId: string) => Promise<void>
+  /** true se o convite saiu (ou já não existia). */
+  revoke: (linkId: string) => Promise<boolean>
 }
 
 /** Os convites ativos do servidor: só os meus (`mine`) ou todos (quem gerencia). */
@@ -23,7 +24,7 @@ export function useInviteLinks(serverId: string, mine: boolean): InviteLinks {
   useEffect(() => {
     let cancelled = false
     listInviteLinks(serverId, mine).then(
-      (list) => !cancelled && setLinks(list),
+      (list) => !cancelled && setLinks((local) => mergeCreated(list, local)),
       () => !cancelled && setFailed(true)
     )
     return () => {
@@ -44,7 +45,9 @@ export function useInviteLinks(serverId: string, mine: boolean): InviteLinks {
       return link
     },
     revoke: async (linkId) => {
-      if (await revokeLink(serverId, linkId)) setLinks((list) => (list ?? []).filter((l) => l.id !== linkId))
+      const gone = await revokeLink(serverId, linkId)
+      if (gone) setLinks((list) => (list ?? []).filter((l) => l.id !== linkId))
+      return gone
     }
   }
 }

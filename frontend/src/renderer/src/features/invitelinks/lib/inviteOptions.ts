@@ -47,6 +47,12 @@ export function usesLabel({ uses, max_uses }: Pick<InviteLink, 'uses' | 'max_use
   return uses === 0 ? 'Nenhum uso' : plural(uses, 'uso', 'usos')
 }
 
+/** A lista que chegou do servidor mais o que foi criado enquanto ela vinha. */
+export function mergeCreated(listed: InviteLink[], local: InviteLink[] | null): InviteLink[] {
+  const ids = new Set(listed.map((l) => l.id))
+  return [...(local ?? []).filter((l) => !ids.has(l.id)), ...listed]
+}
+
 /** O que ainda vale (a lista fica aberta e um convite pode vencer nela). */
 export function stillActive(links: InviteLink[], now: number): InviteLink[] {
   return links.filter((l) => !l.expires_at || new Date(l.expires_at).getTime() > now)

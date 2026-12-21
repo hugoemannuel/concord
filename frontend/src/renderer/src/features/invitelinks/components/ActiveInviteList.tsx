@@ -18,7 +18,7 @@ export default function ActiveInviteList({
   now: number
   /** Quem gerencia vê de quem é cada um; na lista dos meus, não precisa. */
   showCreator: boolean
-  onRevoke: (linkId: string) => Promise<void>
+  onRevoke: (linkId: string) => Promise<unknown>
 }): React.JSX.Element {
   const [revoking, setRevoking] = useState<InviteLink | null>(null)
   return (
@@ -43,7 +43,9 @@ export default function ActiveInviteList({
         open={revoking !== null}
         title="Revogar convite?"
         confirmLabel="Revogar convite"
-        onConfirm={() => (revoking ? onRevoke(revoking.id) : undefined)}
+        onConfirm={async () => {
+          if (revoking) await onRevoke(revoking.id)
+        }}
         onClose={() => setRevoking(null)}
       >
         O link para de funcionar na hora. Quem já entrou por ele continua no servidor.

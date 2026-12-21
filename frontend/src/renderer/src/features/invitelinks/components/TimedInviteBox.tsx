@@ -8,6 +8,7 @@ import { useInviteLinks } from '../hooks/useInviteLinks'
 import { DEFAULT_INVITE_OPTIONS, EXPIRY_OPTIONS, USES_OPTIONS } from '../lib/inviteOptions'
 import ActiveInviteList from './ActiveInviteList'
 import LinkField from './LinkField'
+import LoadFailed from './LoadFailed'
 
 function OptionSelect({
   label,
@@ -70,19 +71,23 @@ export function TimedInviteForm({ onCreate }: { onCreate: (options: InviteLinkOp
 }
 
 function TimedInvitePanel({ serverId }: { serverId: string }): React.JSX.Element {
-  const { links, now, create, revoke } = useInviteLinks(serverId, true)
+  const { links, failed, now, reload, create, revoke } = useInviteLinks(serverId, true)
+  // Mostrado direto, sem depender da lista: ela filtra pelo relógio do aparelho.
   const [created, setCreated] = useState<InviteLink | null>(null)
-  const shown = created && links?.find((l) => l.id === created.id)
+  const revokeAndHide = async (linkId: string): Promise<void> => {
+    if ((await revoke(linkId)) && created?.id === linkId) setCreated(null)
+  }
   return (
     <>
       <TimedInviteForm onCreate={(options) => create(options).then((link) => link && setCreated(link))} />
-      {shown && <LinkField label="Link com validade" link={appInviteLink(shown.code)} />}
+      {created && <LinkField label="Link com validade" link={appInviteLink(created.code)} />}
+      {failed && <LoadFailed text="Não foi possível carregar os seus links ativos." onRetry={reload} />}
       {links && links.length > 0 && (
         <div className="flex flex-col gap-2">
           <SectionHeader as="h4" count={links.length}>
             Seus links ativos
           </SectionHeader>
-          <ActiveInviteList links={links} now={now} showCreator={false} onRevoke={revoke} />
+          <ActiveInviteList links={links} now={now} showCreator={false} onRevoke={revokeAndHide} />
         </div>
       )}
     </>

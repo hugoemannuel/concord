@@ -1,5 +1,4 @@
 import { PersonListSkeleton } from '../../../shared/ui/skeleton/layouts'
-import Button from '../../../shared/ui/Button'
 import SectionHeader from '../../../shared/ui/SectionHeader'
 import { Skeleton } from '../../../shared/ui/skeleton/Skeleton'
 import { useServerStore } from '../../servers/store/serverStore'
@@ -7,17 +6,7 @@ import { useInviteLinks } from '../hooks/useInviteLinks'
 import { useSavedInviteName } from '../hooks/useInviteName'
 import ActiveInviteList from './ActiveInviteList'
 import InviteNameEditor from './InviteNameEditor'
-
-function LoadFailed({ text, onRetry }: { text: string; onRetry: () => void }): React.JSX.Element {
-  return (
-    <div className="flex flex-col items-start gap-3">
-      <p className="text-ds-sm text-muted">{text}</p>
-      <Button variant="ghost" onClick={onRetry}>
-        Tentar de novo
-      </Button>
-    </div>
-  )
-}
+import LoadFailed from './LoadFailed'
 
 function OwnLink({ serverId }: { serverId: string }): React.JSX.Element {
   const { saved, failed, setSaved, reload } = useSavedInviteName(serverId)

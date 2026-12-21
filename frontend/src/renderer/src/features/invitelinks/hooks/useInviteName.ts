@@ -38,23 +38,24 @@ export function useSavedInviteName(serverId: string): {
   }
 }
 
-/** A última resposta do servidor sobre o nome digitado (null = perguntando). */
-function useNameCheck(serverId: string, name: string, ask: boolean): InviteNameCheck | 'failed' | null {
-  const [answer, setAnswer] = useState<{ name: string; check: InviteNameCheck | 'failed' } | null>(null)
+/** A última resposta do servidor sobre o nome digitado (null = perguntando). `round` novo pergunta outra vez. */
+function useNameCheck(serverId: string, name: string, ask: boolean, round: number): InviteNameCheck | 'failed' | null {
+  const [answer, setAnswer] = useState<{ key: string; check: InviteNameCheck | 'failed' } | null>(null)
+  const key = `${round}:${name}`
   useEffect(() => {
     if (!ask) return
     let cancelled = false
     const timer = window.setTimeout(() => {
       void askName(serverId, name).then((check) => {
-        if (!cancelled) setAnswer({ name, check })
+        if (!cancelled) setAnswer({ key, check })
       })
     }, CHECK_DELAY_MS)
     return () => {
       cancelled = true
       window.clearTimeout(timer)
     }
-  }, [serverId, name, ask])
-  return ask && answer?.name === name ? answer.check : null
+  }, [serverId, name, ask, key])
+  return ask && answer?.key === key ? answer.check : null
 }
 
 export interface InviteNameForm {
@@ -72,15 +73,20 @@ export interface InviteNameForm {
 export function useInviteNameForm(serverId: string, saved: InviteName, onSaved: (name: InviteName) => void): InviteNameForm {
   const [draft, setDraft] = useState(saved.name)
   const [busy, setBusy] = useState(false)
+  // Salvar falhou (outro servidor pegou o nome agora): a resposta de antes não vale mais.
+  const [failures, setFailures] = useState(0)
   const now = useNow()
   const name = draft.replace(/-$/, '')
-  const check = useNameCheck(serverId, name, isInviteName(name) && name !== saved.name)
+  const check = useNameCheck(serverId, name, isInviteName(name) && name !== saved.name, failures)
 
   const run = async (action: () => Promise<InviteName | null>): Promise<void> => {
     setBusy(true)
     const next = await action()
     setBusy(false)
-    if (!next) return
+    if (!next) {
+      setFailures((n) => n + 1)
+      return
+    }
     onSaved(next)
     setDraft(next.name)
   }

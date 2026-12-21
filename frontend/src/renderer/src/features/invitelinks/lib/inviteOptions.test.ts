@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { InviteLink } from '../api/inviteLinks'
-import { DEFAULT_INVITE_OPTIONS, EXPIRY_OPTIONS, expiryLabel, stillActive, USES_OPTIONS, usesLabel } from './inviteOptions'
+import { DEFAULT_INVITE_OPTIONS, EXPIRY_OPTIONS, expiryLabel, mergeCreated, stillActive, USES_OPTIONS, usesLabel } from './inviteOptions'
 
 const NOW = Date.UTC(2026, 11, 21, 12)
 const at = (ms: number): string => new Date(NOW + ms).toISOString()
@@ -34,6 +34,13 @@ describe('usesLabel', () => {
 it('stillActive tira o que venceu com a lista aberta', () => {
   const links = [{ id: 'a', expires_at: null }, { id: 'b', expires_at: at(-1) }, { id: 'c', expires_at: at(1) }] as InviteLink[]
   expect(stillActive(links, NOW).map((l) => l.id)).toEqual(['a', 'c'])
+})
+
+it('mergeCreated não perde o link criado antes de a lista chegar', () => {
+  const [a, b] = [{ id: 'a' }, { id: 'b' }] as InviteLink[]
+  expect(mergeCreated([a], [b])).toEqual([b, a])
+  expect(mergeCreated([a, b], [b])).toEqual([a, b])
+  expect(mergeCreated([a], null)).toEqual([a])
 })
 
 it('o padrão está entre as opções', () => {

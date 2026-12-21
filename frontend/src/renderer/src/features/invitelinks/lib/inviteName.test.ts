@@ -12,6 +12,8 @@ describe('toInviteName', () => {
     ['a__b--c', 'a-b-c'],
     ['---turma', 'turma'],
     ['turma!@#/bia', 'turmabia'],
+    ['Turma & Bia', 'turma-bia'],
+    ['Jogos | BR', 'jogos-br'],
     ['turma-', 'turma-'],
     ['x'.repeat(40), 'x'.repeat(25)],
     ['🎮', '']
