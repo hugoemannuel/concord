@@ -1,5 +1,6 @@
 import { useNavigationContainerRef, useRouter } from 'expo-router'
 import { useEffect } from 'react'
+import { prepareReminderTap } from '../../agenda/lib/openReminder'
 import { useAuthStore } from '../../auth/store/authStore'
 import { getActiveDmCall } from '../../call/api/calls'
 import { handleCallInviteTap } from '../../call/lib/callInviteTap'
@@ -18,6 +19,7 @@ export function useNotificationTap(): void {
     if (!signedIn) return
     const open = (data: Record<string, unknown> | undefined): void => {
       if (data?.type === 'call_invite') return void handleCallInviteTap(data, { getActiveDmCall })
+      prepareReminderTap(data)
       if (data && isTopicNotification(data)) {
         return void openTopicFromNotification(data, { push: (route) => router.push(route as never), front: () => roomOfRoute(navigation.current?.getCurrentRoute()), findChannel: findServerChannel })
       }

@@ -14,6 +14,7 @@ const ICONS: Record<MessageMenuAction, keyof typeof Ionicons.glyphMap> = {
   unpin: 'pin',
   favorite: 'star-outline',
   unfavorite: 'star',
+  remind: 'alarm-outline',
   copy: 'copy-outline',
   delete: 'trash-outline',
   report: 'flag-outline'

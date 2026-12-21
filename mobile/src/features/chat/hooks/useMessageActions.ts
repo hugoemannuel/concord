@@ -30,6 +30,7 @@ export function useMessageActions({ room, meId, patchMessage, dropMessage }: Mes
   const [editing, setEditing] = useState<Message | null>(null)
   const [deleting, setDeleting] = useState<Message | null>(null)
   const [reporting, setReporting] = useState<Message | null>(null)
+  const [reminding, setReminding] = useState<Message | null>(null)
 
   const toggleReaction = useCallback(
     (message: Message, emoji: string) => {
@@ -89,6 +90,8 @@ export function useMessageActions({ room, meId, patchMessage, dropMessage }: Mes
             .getState()
             .toggle(message.id)
             .then((error) => showToast(error ?? (action === 'favorite' ? 'Mensagem adicionada às favoritas.' : 'Mensagem removida das favoritas.'), error ? 'error' : 'info'))
+        case 'remind':
+          return setReminding(message)
         case 'copy':
           return void Clipboard.setStringAsync(message.content).then(() => showToast('Texto copiado.'))
         case 'delete':
@@ -148,6 +151,8 @@ export function useMessageActions({ room, meId, patchMessage, dropMessage }: Mes
     closeDelete: () => setDeleting(null),
     reporting,
     closeReport: () => setReporting(null),
+    reminding,
+    closeReminder: () => setReminding(null),
     toggleReaction,
     runAction,
     confirmDelete,

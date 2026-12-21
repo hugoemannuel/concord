@@ -16,10 +16,12 @@ interface AttachMenuProps {
   onClose: () => void
   /** Criar enquete (o botão de enquete do campo, no desktop). */
   onPoll?: () => void
+  /** Escolher quando enviar o que está no campo. */
+  onSchedule?: () => void
 }
 
 /** Folha de baixo para escolher de onde vem o anexo (galeria, câmera ou arquivos). */
-export function AttachMenu({ onPicked, onClose, onPoll }: AttachMenuProps) {
+export function AttachMenu({ onPicked, onClose, onPoll, onSchedule }: AttachMenuProps) {
   const { bottom } = useSafeAreaInsets()
 
   async function choose(pick: () => Promise<PickedFile[]>): Promise<void> {
@@ -29,6 +31,11 @@ export function AttachMenu({ onPicked, onClose, onPoll }: AttachMenuProps) {
     } catch {
       // seletor indisponível ou fechado de forma anormal: nada a anexar
     }
+  }
+
+  const run = (action: () => void): void => {
+    onClose()
+    action()
   }
 
   return (
@@ -41,22 +48,20 @@ export function AttachMenu({ onPicked, onClose, onPoll }: AttachMenuProps) {
             <Text style={styles.label}>{o.label}</Text>
           </Pressable>
         ))}
-        {onPoll ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Criar enquete"
-            onPress={() => {
-              onClose()
-              onPoll()
-            }}
-            style={styles.row}
-          >
-            <Ionicons name="stats-chart" size={22} color={colors.textBrand} />
-            <Text style={styles.label}>Criar enquete</Text>
-          </Pressable>
-        ) : null}
+        {onPoll ? <ActionRow icon="stats-chart" label="Criar enquete" onPress={() => run(onPoll)} /> : null}
+        {onSchedule ? <ActionRow icon="time" label="Enviar depois" onPress={() => run(onSchedule)} /> : null}
       </View>
     </Modal>
+  )
+}
+
+/** Item do menu que não é um anexo. */
+function ActionRow({ icon, label, onPress }: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.row}>
+      <Ionicons name={icon} size={22} color={colors.textBrand} />
+      <Text style={styles.label}>{label}</Text>
+    </Pressable>
   )
 }
 

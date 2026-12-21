@@ -16,6 +16,7 @@ import type { MentionDirectory } from '../lib/mentionDirectory'
 import { MentionSuggestions } from './MentionSuggestions'
 import { ComposerSheets, type ComposerSheet } from './ComposerSheets'
 import { VoiceRecordSlot } from './VoiceRecordSlot'
+import { useScheduleDraft } from '../../agenda/hooks/useScheduleDraft'
 import { useVoiceSend } from '../hooks/useVoiceSend'
 import { useViewOnceDraft } from '../../viewOnce/hooks/useViewOnceDraft'
 import type { CreatePollInput } from '../api/messages'
@@ -79,6 +80,18 @@ export function Composer({ label, room, onSend, serverId, forbiddenNotice, conte
   const voice = useVoiceSend(room, onSend, forbiddenNotice)
   const viewOnce = useViewOnceDraft(room, drafts, viewOnceAllowed)
   const viewOnceControl = viewOnce.allowed ? { on: viewOnce.viewOnce, onToggle: viewOnce.toggle } : null
+
+  const schedule = useScheduleDraft({
+    room,
+    text,
+    hasFiles: drafts.length > 0,
+    replyToId: context?.kind === 'reply' ? context.messageId : null,
+    roleIdsFor: composerText.roleIdsFor,
+    onScheduled: () => {
+      composerText.sent()
+      onCancelContext?.()
+    }
+  })
 
   async function submit(): Promise<void> {
     if (editing && onSubmitEdit) return saveEdit(onSubmitEdit)
@@ -161,6 +174,7 @@ export function Composer({ label, room, onSend, serverId, forbiddenNotice, conte
         allowExternalEmojis={allowExternalEmojis}
         onPicked={addFiles}
         onCreatePoll={onCreatePoll}
+        schedule={schedule}
         onEmoji={(emoji) => setText((t) => t + emoji)}
         onSendExtra={(extra) => void sendExtra(extra)}
       />

@@ -23,6 +23,11 @@ export function routeForNotification(data: Record<string, unknown> | undefined):
       return dmRoute(data)
     case 'mention':
       return mentionRoute(data)
+    case 'reminder':
+      // Sem a mensagem (apagada, sem acesso), abre a lista, que diz o que houve.
+      return mentionRoute(data) ?? dmRoute(data) ?? { pathname: '/agenda' }
+    case 'scheduled_failed':
+      return { pathname: '/agenda', params: { aba: 'agendadas' } }
     case 'friend_request':
       return { pathname: '/amigos' }
     default:

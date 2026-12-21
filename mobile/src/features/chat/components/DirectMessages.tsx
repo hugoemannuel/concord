@@ -21,6 +21,7 @@ import { friendName } from '../../personalNotes/lib/friendNames'
 import { useFriendNicknameStore } from '../../personalNotes/store/friendNicknameStore'
 import { ConversationRow } from './ConversationRow'
 import { DmSearch } from './DmSearch'
+import { AgendaRow } from '../../agenda/components/AgendaRow'
 import { CreateGroupButton } from '../../groupDm/components/GroupButtons'
 
 export interface OpenConversationArgs {
@@ -108,6 +109,7 @@ export function DirectMessages({ onOpenConversation, onOpenFriends }: DirectMess
         <View>
           <DmSearch value={query} onChangeText={setQuery} />
           <ConversationRow title="Amigos" icon="people" onPress={onOpenFriends} />
+          <AgendaRow />
           <View style={styles.sectionRow}>
             <Text style={styles.section}>Mensagens diretas</Text>
             <CreateGroupButton myId={myId} onOpenConversation={onOpenConversation} />
