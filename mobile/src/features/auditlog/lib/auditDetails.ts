@@ -131,6 +131,15 @@ const FIELDS: Record<string, { label: string; format: (v: unknown) => string }> 
   invite_name: { label: 'Link próprio', format: (v) => (v ? `/convite/${String(v)}` : 'sem link próprio') },
   invite_expires_in: { label: 'Vence em', format: lookup(INVITE_EXPIRY) },
   invite_max_uses: { label: 'Limite de usos', format: (v) => (Number(v) ? String(v) : 'Sem limite') },
+  welcome_enabled: { label: 'Boas-vindas', format: (v) => (v ? 'Ligadas' : 'Desligadas') },
+  welcome_message: { label: 'Mensagem', format: text },
+  welcome_channels: { label: 'Canais sugeridos', format: text },
+  rules: { label: 'Regras', format: text },
+  rules_text: { label: 'Texto das regras', format: () => 'mudou' },
+  rules_again: { label: 'Novo aceite das regras', format: () => 'pedido' },
+  questions: { label: 'Perguntas', format: text },
+  questions_text: { label: 'Texto das perguntas', format: () => 'mudou' },
+  answer_roles: { label: 'Cargos das respostas', format: (v) => (v ? String(v) : 'nenhum') },
   can_speak: { label: 'Pode falar', format: yesNo },
   can_stream: { label: 'Câmera e tela', format: yesNo },
   event_actions: { label: 'Ações nos eventos', format: eventActions },
@@ -149,8 +158,8 @@ const FIELDS: Record<string, { label: string; format: (v: unknown) => string }> 
   castigo_duration: { label: 'Duração', format: (v) => durationLabel(Number(v)) }
 }
 
-/** Campos que só têm o valor novo (o castigo dado), mesmo fora da criação. */
-const AFTER_ONLY = new Set(['castigo_effects', 'castigo_duration'])
+/** Campos que só têm o valor novo (o castigo dado, o texto que mudou), mesmo fora da criação. */
+const AFTER_ONLY = new Set(['castigo_effects', 'castigo_duration', 'rules_text', 'rules_again', 'questions_text'])
 
 const PERMISSION_FIELDS: Record<string, string> = { permissions: 'Permissões', allow: 'Permitido', deny: 'Negado' }
 

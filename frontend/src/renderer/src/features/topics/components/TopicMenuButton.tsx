@@ -4,6 +4,7 @@ import IconButton from '../../../shared/ui/IconButton'
 import { MoreIcon } from '../../../shared/ui/icons'
 import { useNow } from '../../../shared/hooks/useNow'
 import { useAuthStore } from '../../auth/store/authStore'
+import { afterRules } from '../../boasvindas/lib/afterRules'
 import { useServerAccess } from '../../servers/hooks/useServerAccess'
 import type { Topic } from '../api/topics'
 import { useTopicFlows } from '../hooks/useTopicFlows'
@@ -41,7 +42,12 @@ function TopicMenuButton({ topic, forum }: { topic: Topic; forum: boolean }): Re
           anchor={button}
           label={label}
           groups={groups}
-          onAction={(action) => void runTopicAction(action, topic, flows)}
+          onAction={(action) => {
+            const run = (): void => void runTopicAction(action, topic, flows)
+            // Seguir pede só ver o canal: a trava das regras não esconde o item.
+            if (action === 'follow') afterRules(topic.server_id, run)
+            else run()
+          }}
           onClose={() => setOpen(false)}
         />
       )}

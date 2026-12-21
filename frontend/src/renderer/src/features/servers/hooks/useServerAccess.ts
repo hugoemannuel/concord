@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useServerStore } from '../store/serverStore'
+import { useRulesPending } from '../../boasvindas/store/boasVindasStore'
 import { serverAccess, type ServerAccess, type ServerAccessInput } from '../lib/serverAccess'
 import { useTopicStore } from '../../topics/store/topicStore'
 
@@ -17,10 +18,11 @@ export function useServerAccess(): ServerAccess {
   const members = useServerStore((s) => s.currentMembers)
   const roles = useServerStore((s) => s.roles)
   const channels = useServerStore((s) => s.channels)
+  const rulesPending = useRulesPending(useServerStore((s) => s.currentServer?.id))
   const meId = useAuthStore((s) => s.user?.id)
 
   return useMemo(
-    () => serverAccess({ ownerId, meId, members, roles, channels, topicOf }),
-    [ownerId, meId, members, roles, channels]
+    () => serverAccess({ ownerId, meId, members, roles, channels, topicOf, rulesPending }),
+    [ownerId, meId, members, roles, channels, rulesPending]
   )
 }

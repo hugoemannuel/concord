@@ -2,6 +2,7 @@ package topic
 
 import (
 	"context"
+	"errors"
 
 	"gin-quickstart/backend/internal/audit"
 	"gin-quickstart/backend/internal/channel"
@@ -15,6 +16,9 @@ import (
 func (s *Service) Edit(ctx context.Context, userID, id string, change Change) (*Topic, error) {
 	before, perms, err := s.visible(ctx, userID, id)
 	if err != nil {
+		return nil, err
+	}
+	if err := s.rulesAccepted(ctx, before, userID); err != nil {
 		return nil, err
 	}
 	moderator := permission.Has(perms, permission.ManageMessages)
@@ -146,9 +150,23 @@ func (s *Service) Members(ctx context.Context, userID, id string) ([]string, err
 	return s.Store.Members(ctx, id, MembersLimit)
 }
 
+// rulesAccepted: quem ainda não aceitou as regras do servidor só lê (ADR 0119).
+// Seguir pede só ver o canal, então confere aqui.
+func (s *Service) rulesAccepted(ctx context.Context, t *Topic, userID string) error {
+	err := permission.Refusal(ctx, s.Perms, t.ParentID, userID)
+	if errors.Is(err, permission.ErrRulesPending) {
+		return err
+	}
+	return nil
+}
+
 // Follow entra no tópico: passa a receber não lida e notificação.
 func (s *Service) Follow(ctx context.Context, userID, id string) (*Topic, error) {
-	if _, _, err := s.visible(ctx, userID, id); err != nil {
+	t, _, err := s.visible(ctx, userID, id)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.rulesAccepted(ctx, t, userID); err != nil {
 		return nil, err
 	}
 	if _, err := s.Store.Join(ctx, id, userID); err != nil {

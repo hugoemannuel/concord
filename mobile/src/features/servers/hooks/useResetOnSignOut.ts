@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { useAuthStore } from '../../auth/store/authStore'
+import { useBoasVindasStore } from '../../boasvindas/store/boasVindasStore'
 import { useActiveRoomStore } from '../../chat/store/activeRoomStore'
 import { useConversationsStore } from '../../chat/store/conversationsStore'
 import { useUnreadStore } from '../../chat/store/unreadStore'
@@ -27,6 +28,7 @@ export function useResetOnSignOut(): void {
     useServersStore.getState().reset()
     useServerRolesStore.getState().reset()
     useServerMembersStore.getState().reset()
+    useBoasVindasStore.getState().reset()
     useMessageFavoritesStore.getState().reset()
     useLinkPreviewStore.getState().reset()
     useConversationsStore.getState().reset()

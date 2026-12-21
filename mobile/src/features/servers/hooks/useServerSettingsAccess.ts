@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import { useAuthStore } from '../../auth/store/authStore'
+import { useRulesPending } from '../../boasvindas/store/boasVindasStore'
 import { serverAccess, type ServerAccess } from '../lib/serverAccess'
 import { useServerMembersStore } from '../store/serverMembersStore'
 import { useServerRolesStore } from '../store/serverRolesStore'
@@ -17,10 +18,11 @@ export function useServerSettingsAccess(serverId: string | null): ServerAccess {
   const channels = useServersStore((s) => (serverId ? s.channelsByServer[serverId] : undefined) ?? NONE)
   const members = useServerMembersStore((s) => (serverId ? s.byServer[serverId] : undefined) ?? NONE)
   const roles = useServerRolesStore((s) => (serverId ? s.byServer[serverId] : undefined) ?? NONE)
+  const rulesPending = useRulesPending(serverId ?? undefined)
   useEffect(() => {
     if (!serverId) return
     void useServerMembersStore.getState().load(serverId)
     void useServerRolesStore.getState().load(serverId)
   }, [serverId])
-  return useMemo(() => serverAccess({ ownerId, meId, members, roles, channels: channels.map((c) => ({ id: c.id, type: c.type, overwrites: c.overwrites ?? undefined })) }), [ownerId, meId, members, roles, channels])
+  return useMemo(() => serverAccess({ ownerId, meId, members, roles, channels: channels.map((c) => ({ id: c.id, type: c.type, overwrites: c.overwrites ?? undefined })), rulesPending }), [ownerId, meId, members, roles, channels, rulesPending])
 }

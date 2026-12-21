@@ -5,6 +5,7 @@ import { auditQuery, type AuditFilter } from '../lib/auditPages'
 /** Ações do registro (o mesmo catálogo de backend/internal/audit/model.go). */
 export type AuditAction =
   | 'server.update'
+  | 'boasvindas.update'
   | 'bot.add'
   | 'bot.remove'
   | 'invite.create'

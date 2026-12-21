@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import SectionHeader from '../../../shared/ui/SectionHeader'
+import RulesGateNotice from '../../boasvindas/components/RulesGateNotice'
 import type { Channel } from '../../servers/api/channels'
 import { useServerAccess } from '../../servers/hooks/useServerAccess'
 import { Perm, has } from '../../servers/lib/permissions'
@@ -55,6 +56,7 @@ function ForumView({ channel }: { channel: Channel }): React.JSX.Element {
           onNewPost={() => setWriting(true)}
           onSettings={() => useForumSettingsStore.getState().edit(channel.id)}
         />
+        <RulesGateNotice serverId={channel.server_id} />
         <Guidelines text={settings?.guidelines ?? ''} />
         <ForumPosts settings={settings} filter={filter} canPost={canPost} />
       </div>

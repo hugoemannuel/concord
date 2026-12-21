@@ -103,7 +103,7 @@ func (h *Handler) VoteChannelPoll(c *gin.Context) {
 		return
 	}
 
-	if !h.requireChannel(c, channelID, userID, 0) {
+	if !h.requireChannel(c, channelID, userID, 0) || !requireRulesAccepted(c, h.perms, channelID, userID) {
 		return
 	}
 

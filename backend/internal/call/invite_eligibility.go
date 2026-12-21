@@ -40,7 +40,7 @@ func (s *Service) inviteeEligibility(ctx context.Context, ic inviteContext, invi
 			return InviteBlocked
 		}
 	}
-	if s.requireConnect(ctx, ic.channelID, inviteeID) != nil {
+	if s.connectError(ctx, ic.channelID, inviteeID) != nil {
 		return InviteNoAccess
 	}
 	return ""

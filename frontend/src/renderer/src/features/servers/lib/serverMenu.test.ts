@@ -15,7 +15,8 @@ const member: ServerMenuContext = {
   canChangeOwnNickname: true,
   canOpenSettings: false,
   canManageChannels: false,
-  isOwner: false
+  isOwner: false,
+  canReviewWelcome: false
 }
 const owner: ServerMenuContext = {
   ...member,
@@ -64,7 +65,8 @@ describe('serverMenuItems (menu de dentro)', () => {
         canChangeOwnNickname: false,
         canOpenSettings: false,
         canManageChannels: false,
-        isOwner: false
+        isOwner: false,
+        canReviewWelcome: false
       })
     ).toEqual(['leave'])
   })
@@ -113,6 +115,14 @@ describe('railMenuGroups (menu do ícone)', () => {
     expect(groups.every((g) => g.length > 0)).toBe(true)
     expect(groups).toEqual([['nickname'], ['leave']])
   })
+})
+
+it('"Regras e respostas" aparece nos dois menus quando há o que rever', () => {
+  const withWelcome = { ...member, canReviewWelcome: true }
+  expect(serverMenuItems(withWelcome)).toContain('boasVindas')
+  expect(railMenuGroups(withWelcome).flat()).toContain('boasVindas')
+  const ctx = serverMenuContext({ access: null, userId: 'eu', canConfigureEvents: false, canReviewWelcome: true })
+  expect(ctx.canReviewWelcome).toBe(true)
 })
 
 describe('settingsSectionsFor', () => {

@@ -18,6 +18,7 @@ import {
 import ServerViewLayout, { ServerViewSkeleton } from '../components/ServerViewLayout'
 import ProfileScope from '../../memberProfiles/components/ProfileScope'
 import ServerRightPanel from '../components/ServerRightPanel'
+import BoasVindasHost from '../../boasvindas/components/BoasVindasHost'
 import ServerThemeHost from '../../serverprofile/components/ServerThemeHost'
 import VoiceChatPanel from '../../chat/components/VoiceChatPanel'
 import { useServerRightColumn } from '../hooks/useServerRightColumn'
@@ -146,6 +147,7 @@ export function ServerView(): React.JSX.Element {
         {/* Tela estreita: o chat da call é uma sobreposição em tela cheia. */}
         {chatOverlay && channelId && <VoiceChatPanel channelId={channelId} />}
         <ServerThemeHost serverId={currentServer.id} />
+        <BoasVindasHost server={currentServer} />
         <ServerInviteModal server={currentServer} />
         <ServerMembersDrawer server={currentServer} />
         <TopicDialogs serverId={currentServer.id} />

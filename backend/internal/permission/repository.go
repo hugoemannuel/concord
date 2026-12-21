@@ -39,7 +39,7 @@ func (r *Repository) LoadSnapshot(ctx context.Context, serverID string) (*Snapsh
 		return nil, err
 	}
 
-	for _, load := range []func(context.Context, *Snapshot) error{r.loadRoles, r.loadMembers, r.loadCategories, r.loadChannels} {
+	for _, load := range []func(context.Context, *Snapshot) error{r.loadRoles, r.loadMembers, r.loadCategories, r.loadChannels, r.loadUnaccepted} {
 		if err := load(ctx, snap); err != nil {
 			return nil, err
 		}

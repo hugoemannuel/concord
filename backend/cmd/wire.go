@@ -144,6 +144,7 @@ func wire(ctx context.Context, db *pgxpool.Pool) *app {
 	a.wireChat()
 	a.wireLinkPreviews()
 	a.wireInviteLinks()
+	a.wireBoasVindas()
 	a.wireServerProfile()
 	a.wireRoleIcons()
 	a.wirePush()

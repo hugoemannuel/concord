@@ -21,6 +21,8 @@ func (a UploadAccess) CanWrite(ctx context.Context, room message.Room, userID st
 	switch {
 	case err == nil:
 		return nil
+	case errors.Is(err, permission.ErrRulesPending):
+		return err // a resposta diz o que falta
 	case errors.Is(err, permission.ErrMissingPermission):
 		return message.ErrNoRoomAccess
 	}

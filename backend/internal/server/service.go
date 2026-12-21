@@ -41,6 +41,7 @@ type Service struct {
 	previews   *previewCache
 	audit      AuditRecorder
 	links      InviteLinks
+	joinStep   JoinStep
 
 	// Chamados quando o Maestro é removido de um servidor (fecha o player dele).
 	onMusicBotDisabled []func(serverID string)

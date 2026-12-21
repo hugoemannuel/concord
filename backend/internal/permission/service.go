@@ -16,6 +16,8 @@ type Service struct {
 	store  store
 	cache  *snapshotCache
 	topics *topicIndex
+	// onRulesRefused: alguém foi barrado por não ter aceitado as regras (rules_gate.go).
+	onRulesRefused func(serverID, userID string)
 }
 
 // loadTimeout limita a leitura compartilhada: ela não segue o contexto de
@@ -117,26 +119,20 @@ func (s *Service) ChannelPerms(ctx context.Context, channelID, userID string) (i
 
 // Require: o membro tem todos os bits de want no servidor.
 func (s *Service) Require(ctx context.Context, serverID, userID string, want int64) error {
-	perms, err := s.ServerPerms(ctx, serverID, userID)
+	snap, err := s.Snapshot(ctx, serverID)
 	if err != nil {
 		return err
 	}
-	if !Has(perms, want) {
-		return ErrMissingPermission
-	}
-	return nil
+	return snap.require(userID, snap.Server(userID), want)
 }
 
 // RequireChannel: o membro tem todos os bits de want no canal.
 func (s *Service) RequireChannel(ctx context.Context, channelID, userID string, want int64) error {
-	perms, err := s.ChannelPerms(ctx, channelID, userID)
+	snap, err := s.ChannelSnapshot(ctx, channelID)
 	if err != nil {
 		return err
 	}
-	if !Has(perms, want) {
-		return ErrMissingPermission
-	}
-	return nil
+	return snap.require(userID, snap.Channel(channelID, userID), want)
 }
 
 // StaticStore é um store em memória com snapshots prontos, para testes de

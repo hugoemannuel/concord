@@ -14,6 +14,7 @@ function deps(over: Partial<ServerMenuDeps> = {}): ServerMenuDeps {
     openLevel: vi.fn(),
     openEvents: vi.fn(),
     openPublishMatch: vi.fn(),
+    openBoasVindas: vi.fn(),
     openNotify: vi.fn(),
     openMemberProfile: vi.fn(),
     askNickname: vi.fn(),
@@ -51,6 +52,12 @@ describe('buildServerMenuActions: age no servidor clicado', () => {
       displayName: 'Eu',
       self: true
     })
+  })
+
+  it('regras e respostas abre no servidor clicado', () => {
+    const d = deps({ onServer: (run) => run() })
+    buildServerMenuActions(d).boasVindas()
+    expect(d.openBoasVindas).toHaveBeenCalledWith('clicado')
   })
 
   it('marcar como lido recebe o id clicado', () => {

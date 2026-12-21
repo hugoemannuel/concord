@@ -69,8 +69,9 @@ func (r *Repository) AddMemberIfMissing(ctx context.Context, serverID string, us
 
 // AddMemberSpending grava o membro e, antes, o gasto do convite, na mesma
 // transação: se a pessoa não entra, o uso não conta. Dois pedidos juntos da mesma
-// pessoa dão uma entrada só (o outro é ErrAlreadyMember).
-func (r *Repository) AddMemberSpending(ctx context.Context, serverID, userID string, spend func(pgx.Tx) error) error {
+// pessoa dão uma entrada só (o outro é ErrAlreadyMember). joined (nil = nada) roda
+// depois do membro gravado.
+func (r *Repository) AddMemberSpending(ctx context.Context, serverID, userID string, spend func(pgx.Tx) error, joined JoinStep) error {
 	err := pgx.BeginFunc(ctx, r.db, func(tx pgx.Tx) error {
 		if spend != nil {
 			if err := spend(tx); err != nil {
@@ -78,7 +79,10 @@ func (r *Repository) AddMemberSpending(ctx context.Context, serverID, userID str
 			}
 		}
 		_, err := tx.Exec(ctx, `INSERT INTO server_members (server_id, user_id, role) VALUES ($1, $2, 'member')`, serverID, userID)
-		return err
+		if err != nil || joined == nil {
+			return err
+		}
+		return joined(ctx, tx, serverID, userID)
 	})
 	r.invalidatePerms(serverID)
 	if isUniqueViolation(err) {

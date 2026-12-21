@@ -179,7 +179,7 @@ func (s *Service) require(ctx context.Context, serverID, channelID, userID strin
 		return 0, permission.ErrChannelNotFound
 	}
 	if !permission.Has(perms, want) {
-		return perms, permission.ErrMissingPermission
+		return perms, permission.Refusal(ctx, s.Perms, channelID, userID)
 	}
 	return perms, nil
 }

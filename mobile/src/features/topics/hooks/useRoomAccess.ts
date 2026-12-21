@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { onWsEvent } from '../../../shared/api/ws'
 import { useAuthStore } from '../../auth/store/authStore'
 import type { Channel } from '../../servers/api/channels'
+import { useRulesPending } from '../../boasvindas/store/boasVindasStore'
 import { channelPermsOf } from '../../servers/lib/channelAccess'
 import { roleIdsOf, useMyRolesStore } from '../../servers/store/myRolesStore'
 import { useServerRolesStore } from '../../servers/store/serverRolesStore'
@@ -42,6 +43,7 @@ export function useRoomAccess(serverId: string | undefined, roomId: string | und
   const roles = useServerRolesStore((s) => (serverId ? s.byServer[serverId] : undefined))
   const myRoleIds = useMyRolesStore((s) => roleIdsOf(s, meId, serverId))
   const ownerId = useServersStore((s) => s.servers.find((sv) => sv.id === serverId)?.owner_id)
+  const rulesPending = useRulesPending(serverId)
   const { channel, topic } = useRoomChannel(serverId, roomId)
 
   useEffect(() => {
@@ -53,5 +55,5 @@ export function useRoomAccess(serverId: string | undefined, roomId: string | und
     })
   }, [serverId, roomId])
 
-  return { channel, topic, perms: roles && channel ? channelPermsOf({ ownerId, meId, myRoleIds, roles, channel }) : null }
+  return { channel, topic, perms: roles && channel ? channelPermsOf({ ownerId, meId, myRoleIds, roles, channel, rulesPending }) : null }
 }

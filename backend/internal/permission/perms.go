@@ -146,6 +146,8 @@ var (
 // é um deles (cada handler trata o resto).
 func HTTPError(err error) (status int, code string, ok bool) {
 	switch {
+	case errors.Is(err, ErrRulesPending):
+		return http.StatusForbidden, "rules_pending", true
 	case errors.Is(err, ErrMissingPermission):
 		return http.StatusForbidden, "missing_permission", true
 	case errors.Is(err, ErrNotMember):

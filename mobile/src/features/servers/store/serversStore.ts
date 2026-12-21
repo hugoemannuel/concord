@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { useBoasVindasStore } from '../../boasvindas/store/boasVindasStore'
 import { getChannelLayout, listChannels, type Channel, type ChannelLayout } from '../api/channels'
 import { createServer, listServers, type Server } from '../api/servers'
 
@@ -70,11 +71,13 @@ export const useServersStore = create<ServersState>()((set) => ({
     set((s) => ({ servers: s.servers.some((sv) => sv.id === server.id) ? s.servers : [...s.servers, server] }))
     return server
   },
-  removeServer: (serverId) =>
+  removeServer: (serverId) => {
+    useBoasVindasStore.getState().forget(serverId)
     set((s) => {
       const { [serverId]: _channels, ...channelsByServer } = s.channelsByServer
       return { servers: s.servers.filter((sv) => sv.id !== serverId), channelsByServer }
-    }),
+    })
+  },
   replaceServer: (server) => set((s) => ({ servers: s.servers.map((sv) => (sv.id === server.id ? { ...sv, ...server } : sv)) })),
   reset: () => set(empty())
 }))

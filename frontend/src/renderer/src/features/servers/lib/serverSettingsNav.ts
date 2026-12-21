@@ -14,6 +14,7 @@ export type ServerSettingsSectionId =
   | 'members'
   | 'bans'
   | 'invites'
+  | 'welcome'
   | 'join-requests'
   | 'reports'
   | 'audit'
@@ -52,6 +53,8 @@ export const SERVER_SETTINGS_SECTIONS: ServerSettingsSection[] = [
   { id: 'bans', label: 'Banimentos', anyOf: Perm.BAN_MEMBERS },
   // Link próprio e convites com validade (ADR 0114).
   { id: 'invites', label: 'Convites', anyOf: Perm.MANAGE_SERVER },
+  // A apresentação de quem entra: mensagem, regras e perguntas (ADR 0119).
+  { id: 'welcome', label: 'Boas-vindas', anyOf: Perm.MANAGE_SERVER },
   // Quem viu o servidor no rank global e pediu para entrar (#783).
   { id: 'join-requests', label: 'Pedidos de entrada', anyOf: Perm.MANAGE_SERVER },
   // Denúncias enviadas aos administradores do servidor (#792).

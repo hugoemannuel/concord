@@ -5,6 +5,7 @@ import { setStatus } from '../api/users'
 import type { ChosenStatus } from '../../friends/lib/presenceStatus'
 import router from '../../../app/router'
 import { useAuthStore } from '../../auth/store/authStore'
+import { useBoasVindasStore } from '../../boasvindas/store/boasVindasStore'
 import { useChannelNameStore } from '../../servers/store/channelNameStore'
 import { useChatStore } from '../../chat/store/chatStore'
 import { endSessionState } from '../../auth/store/sessionEnd'
@@ -42,6 +43,7 @@ async function resetLocalSession(): Promise<void> {
   useProfileStore.getState().reset()
   useMemberProfileStore.getState().reset()
   useChannelNameStore.getState().reset()
+  useBoasVindasStore.getState().reset()
   useChatStore.getState().disconnect()
   useProfileCardStore.getState().close()
   useSettingsStore.getState().forceClose()

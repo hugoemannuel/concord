@@ -3,6 +3,8 @@ import type { Message } from '../api/messages'
 import type { ServerSticker } from '../api/stickers'
 import type { GifItem } from '../api/gifs'
 import { PaperclipIcon, PollIcon, SmileyIcon } from '../../../shared/ui/icons'
+import RulesGateBar from '../../boasvindas/components/RulesGateBar'
+import { useRulesPending } from '../../boasvindas/store/boasVindasStore'
 import UnifiedMediaPickerPopover from './UnifiedMediaPickerPopover'
 import VoiceRecordButton from './VoiceRecordButton'
 import MobileSheet from '../../../shared/ui/MobileSheet'
@@ -17,11 +19,16 @@ import IconButton from '../../../shared/ui/IconButton'
 /** Sem poder enviar (permissão, DM bloqueada), o aviso fica no lugar do campo. */
 export function ComposerGate({
   disabledReason,
+  serverId,
   children
 }: {
   disabledReason: string | undefined
+  /** Sala de servidor: sem o aceite das regras, o aviso é o delas. */
+  serverId?: string
   children: ReactNode
 }): React.JSX.Element {
+  const rulesPending = useRulesPending(serverId)
+  if (disabledReason && serverId && rulesPending) return <RulesGateBar serverId={serverId} />
   return disabledReason ? (
     <div className="rounded-xl border border-subtle bg-input px-4 py-3 text-center text-ds-sm text-muted">
       {disabledReason}
