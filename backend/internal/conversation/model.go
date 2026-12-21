@@ -11,9 +11,8 @@ const (
 	TypeDM    = "dm"
 	TypeGroup = "group"
 
-	// MaxGroupMembers é o limite da DM em grupo (como no Discord), contando
-	// quem criou.
-	MaxGroupMembers = 10
+	// MaxGroupMembers é o limite da DM em grupo, contando quem criou.
+	MaxGroupMembers = 25
 	MaxGroupName    = 100
 )
 

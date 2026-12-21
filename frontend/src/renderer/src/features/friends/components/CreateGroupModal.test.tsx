@@ -50,7 +50,7 @@ describe('CreateGroupModal', () => {
   it('novo: título, vagas, amigos (nome ou usuário) e botão desligado sem ninguém marcado', () => {
     const html = renderToStaticMarkup(<CreateGroupModal open onClose={() => {}} />)
     expect(html).toContain('Selecionar amigos')
-    expect(html).toContain('Você pode adicionar mais 9 amigos.')
+    expect(html).toContain('Você pode adicionar mais 24 amigos.')
     expect(html).toContain('<b>Ana</b>')
     expect(html).toContain('<b>bia</b>')
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Criar DM<\/button>/)
@@ -61,7 +61,7 @@ describe('CreateGroupModal', () => {
       <CreateGroupModal open groupId="g1" existingIds={['me', 'a']} onClose={() => {}} />
     )
     expect(html).toContain('Adicionar amigos ao grupo')
-    expect(html).toContain('Você pode adicionar mais 8 amigos.')
+    expect(html).toContain('Você pode adicionar mais 23 amigos.')
     expect(html).not.toContain('<b>Ana</b>')
     expect(html).toContain('>Adicionar</button>')
   })

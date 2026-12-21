@@ -26,7 +26,7 @@ export function filterAvailableFriends<T extends PickableFriend>(
     )
 }
 
-/** Vagas que sobram (até 10 pessoas, contando você). */
+/** Vagas que sobram (até MAX_GROUP_MEMBERS pessoas, contando você). */
 export const freeSlots = (existingCount: number, selectedCount: number): number =>
   MAX_GROUP_MEMBERS - Math.max(existingCount, 1) - selectedCount
 

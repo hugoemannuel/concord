@@ -3,6 +3,7 @@ package conversation
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 
 	"github.com/google/uuid"
@@ -14,7 +15,7 @@ var (
 	ErrNotParticipant = errors.New("you are not a participant of this conversation")
 	ErrNotGroup       = errors.New("this conversation is not a group")
 	ErrIsGroup        = errors.New("not allowed in a group conversation")
-	ErrGroupFull      = errors.New("group conversations are limited to 10 members")
+	ErrGroupFull      = fmt.Errorf("group conversations are limited to %d members", MaxGroupMembers)
 	ErrGroupEmpty     = errors.New("pick at least one friend")
 	ErrNotOwner       = errors.New("only the group owner can do this")
 	ErrOnlyFriends    = errors.New("you can only add friends to a group")

@@ -39,7 +39,7 @@ function FriendRow({ friend, checked, onToggle }: { friend: Friend; checked: boo
   )
 }
 
-/** "Selecionar amigos" do desktop: com um amigo abre a DM; com mais, cria o grupo (até 10 pessoas, contando você). */
+/** "Selecionar amigos" do desktop: com um amigo abre a DM; com mais, cria o grupo (até 25 pessoas, contando você). */
 export function GroupPickerSheet({ onClose, onCreated, groupId, existingIds = [] }: GroupPickerSheetProps) {
   const friends = useConversationsStore((s) => s.friends)
   const loadFriends = useConversationsStore((s) => s.loadFriends)
