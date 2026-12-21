@@ -21,13 +21,12 @@ describe('rota do tópico', () => {
 })
 
 describe('topicPlace', () => {
-  const at = { topicId: 't1', full: false, wide: true, searchOpen: false }
+  const at = { topicId: 't1', full: false, beside: true }
   it.each([
     ['sem tópico', { topicId: undefined }, 'none'],
     ['ao lado do canal', {}, 'panel'],
     ['tela cheia pedida', { full: true }, 'full'],
-    ['tela estreita', { wide: false }, 'full'],
-    ['com a busca aberta, que toma a coluna da direita', { searchOpen: true }, 'full']
+    ['sem lugar ao lado (tela estreita ou busca aberta)', { beside: false }, 'full']
   ])('%s', (_, extra, want) => {
     expect(topicPlace({ ...at, ...extra })).toBe(want)
   })

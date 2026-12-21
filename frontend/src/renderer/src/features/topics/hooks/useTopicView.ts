@@ -17,6 +17,13 @@ import {
 } from '../lib/topicRoute'
 import { useTopicStore } from '../store/topicStore'
 
+/** Cabe um tópico ao lado do canal agora? Precisa de largura e da coluna livre (a busca a ocupa). */
+export function useRoomBeside(serverId: string | undefined): boolean {
+  const wide = useMediaQuery(TOPIC_WIDE_QUERY, true)
+  const searchOpen = useSearchStore((s) => s.scope?.kind === 'server' && s.scope.id === serverId)
+  return wide && !searchOpen
+}
+
 /** O tópico da rota e onde ele aparece (coluna ao lado do canal ou no lugar dele). */
 export function useTopicPlace(serverId: string | undefined): {
   topicId: string | undefined
@@ -24,10 +31,8 @@ export function useTopicPlace(serverId: string | undefined): {
 } {
   const { topicId } = useParams<{ topicId: string }>()
   const [query] = useSearchParams()
-  // Com a busca aberta (ela toma a coluna da direita) o tópico fica no lugar do canal.
-  const wide = useMediaQuery(TOPIC_WIDE_QUERY, true)
-  const searchOpen = useSearchStore((s) => s.scope?.kind === 'server' && s.scope.id === serverId)
-  return { topicId, place: topicPlace({ topicId, full: isFullTopic(query), wide, searchOpen }) }
+  const beside = useRoomBeside(serverId)
+  return { topicId, place: topicPlace({ topicId, full: isFullTopic(query), beside }) }
 }
 
 /** Apagado ou sem acesso (o servidor responde igual); o resto é rede, e dá para tentar de novo. */

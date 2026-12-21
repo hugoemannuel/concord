@@ -72,7 +72,8 @@ describe('bindRowHandlers', () => {
       onStartEdit: vi.fn(),
       onSaveEdit: vi.fn(),
       onCancelEdit: vi.fn(),
-      onTogglePin: vi.fn()
+      onTogglePin: vi.fn(),
+      onTopic: vi.fn()
     }
     const m = msg('m1', 'ana', 0)
     const bound = bindRowHandlers(h, m)
@@ -87,6 +88,7 @@ describe('bindRowHandlers', () => {
     bound.onSaveEdit('novo')
     bound.onCancelEdit()
     bound.onTogglePin()
+    bound.onTopic()
 
     expect(h.onReply).toHaveBeenCalledWith(m)
     expect(h.onReact).toHaveBeenCalledWith(m, 'ok', 'super')
@@ -99,5 +101,6 @@ describe('bindRowHandlers', () => {
     expect(h.onSaveEdit).toHaveBeenCalledWith(m, 'novo')
     expect(h.onCancelEdit).toHaveBeenCalled()
     expect(h.onTogglePin).toHaveBeenCalledWith(m)
+    expect(h.onTopic).toHaveBeenCalledWith(m)
   })
 })

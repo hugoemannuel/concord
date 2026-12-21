@@ -191,12 +191,18 @@ describe('readyJump', () => {
 
 describe('jumpEventTarget', () => {
   it('evento concord:jump-to-message com a mensagem', () => {
-    expect(jumpEventTarget(new CustomEvent('x', { detail: { messageId: 'm1' } }))).toBe('m1')
+    expect(jumpEventTarget(new CustomEvent('x', { detail: { messageId: 'm1' } }), 'channel:c1')).toBe('m1')
+  })
+
+  it('com a sala dita, só o chat dela responde (o tópico ao lado do canal também escuta)', () => {
+    const event = new CustomEvent('x', { detail: { messageId: 'm1', room: 'channel:t1' } })
+    expect(jumpEventTarget(event, 'channel:t1')).toBe('m1')
+    expect(jumpEventTarget(event, 'channel:c1')).toBeNull()
   })
 
   it('evento sem mensagem: nada', () => {
-    expect(jumpEventTarget(new CustomEvent('x'))).toBeNull()
-    expect(jumpEventTarget(new CustomEvent('x', { detail: {} }))).toBeNull()
+    expect(jumpEventTarget(new CustomEvent('x'), 'channel:c1')).toBeNull()
+    expect(jumpEventTarget(new CustomEvent('x', { detail: {} }), 'channel:c1')).toBeNull()
   })
 })
 

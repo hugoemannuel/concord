@@ -35,10 +35,9 @@ export type TopicPlace = 'none' | 'panel' | 'full'
 export function topicPlace(s: {
   topicId: string | undefined
   full: boolean
-  wide: boolean
-  /** Os resultados da busca ocupam a coluna da direita. */
-  searchOpen: boolean
+  /** Há lugar ao lado do canal (tela larga e a coluna da direita sem a busca). */
+  beside: boolean
 }): TopicPlace {
   if (!s.topicId) return 'none'
-  return s.full || !s.wide || s.searchOpen ? 'full' : 'panel'
+  return s.full || !s.beside ? 'full' : 'panel'
 }

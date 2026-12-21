@@ -10,7 +10,6 @@ import {
   PinIcon,
   TopicIcon
 } from '../../../shared/ui/icons'
-import { useMediaQuery } from '../../../shared/hooks/useMediaQuery'
 import { useNow } from '../../../shared/hooks/useNow'
 import PinnedMessagesPopover from '../../chat/components/PinnedMessagesPopover'
 import { chatPermissionsFor } from '../../chat/lib/chatPermissions'
@@ -18,7 +17,8 @@ import { useServerAccess } from '../../servers/hooks/useServerAccess'
 import { useServerStore } from '../../servers/store/serverStore'
 import type { Topic } from '../api/topics'
 import { topicNoun } from '../lib/topicMenu'
-import { TOPIC_WIDE_QUERY, channelPath, topicPath } from '../lib/topicRoute'
+import { useRoomBeside } from '../hooks/useTopicView'
+import { channelPath, topicPath } from '../lib/topicRoute'
 import { isArchived } from '../lib/topicState'
 import TopicMenuButton from './TopicMenuButton'
 
@@ -88,7 +88,7 @@ function TopicHeader({
   full: boolean
 }): React.JSX.Element {
   const navigate = useNavigate()
-  const wide = useMediaQuery(TOPIC_WIDE_QUERY, true)
+  const beside = useRoomBeside(topic.server_id)
   const back = (): void => void navigate(channelPath(topic.server_id, topic.parent_id))
   return (
     <div className="relative flex h-14 min-w-0 flex-1 items-center gap-1 pl-2 pr-2 sm:gap-2">
@@ -102,7 +102,7 @@ function TopicHeader({
       <div className="flex shrink-0 items-center">
         <TopicPins topic={topic} />
         <TopicMenuButton topic={topic} forum={forum} />
-        {wide && (
+        {beside && (
           <IconButton
             icon={full ? FullscreenExitIcon : FullscreenIcon}
             label={full ? 'Abrir ao lado do canal' : 'Abrir em tela cheia'}
