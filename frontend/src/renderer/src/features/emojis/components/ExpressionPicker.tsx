@@ -118,7 +118,11 @@ function jumpTo(box: HTMLElement | null, sectionId: string): void {
 
 function cellToward(box: HTMLElement, current: HTMLElement, key: string): HTMLElement | undefined {
   const cells = [...box.querySelectorAll<HTMLElement>(CELL_SELECTOR)]
-  const boxes = cells.map((c) => ({ left: c.offsetLeft, top: c.offsetTop }))
+  // Medida da tela: o emoji de servidor fica dentro de um bloco `relative`, e o offsetTop dele é sempre 0.
+  const boxes = cells.map((c) => {
+    const { left, top } = c.getBoundingClientRect()
+    return { left: Math.round(left), top: Math.round(top) }
+  })
   return cells[nextCell(boxes, cells.indexOf(current), key)]
 }
 
