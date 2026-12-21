@@ -10,7 +10,14 @@ import { CallLockedError } from '../lib/callTypes'
 import type { CallState } from './callStore'
 import { createJoinVoiceChannel } from './joinVoiceChannel'
 
-function setup(over: Partial<CallState> = {}) {
+interface Rig {
+  state: CallState
+  set: ReturnType<typeof vi.fn>
+  knock: ReturnType<typeof vi.fn>
+  join: (channelId: string) => Promise<void>
+}
+
+function setup(over: Partial<CallState> = {}): Rig {
   const state = {
     status: 'idle',
     type: null,
