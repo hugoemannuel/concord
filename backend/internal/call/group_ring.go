@@ -88,6 +88,13 @@ func (g *Groups) reachable(userID string) bool {
 	return !bot.IsBot(userID) && g.Status(userID) != user.StatusDND && g.calls.calleeReachable(userID)
 }
 
+// rings: já está tocando para o alvo. O toque mudo (de quem ele bloqueou) não
+// impede o de outra pessoa do grupo, que ele precisa ouvir.
+func (room *groupRoom) rings(t ringTarget) bool {
+	r := room.ringing[t.userID]
+	return r != nil && (t.silent || !r.silent)
+}
+
 // ringLocked começa a tocar para os alvos (sob s.mu). Fica de fora quem está na
 // chamada, quem ela já está chamando, quem outra chamada está chamando e quem
 // passou do limite.
@@ -96,11 +103,11 @@ func (g *Groups) ringLocked(ac *activeCall, callerID string, targets []ringTarge
 	room := s.ring.groups[ac.info.ID]
 	batch := ringBatch{ringees: make(map[string]*groupRingee)}
 	for _, t := range targets {
-		if t.userID == callerID || ac.participants[t.userID] != nil || room.ringing[t.userID] != nil ||
-			s.ringingForLocked(t.userID, room.conversationID) {
+		if t.userID == callerID || ac.participants[t.userID] != nil || room.rings(t) ||
+			s.ringingForLocked(t.userID, room.conversationID, t.silent) {
 			continue
 		}
-		if !s.ring.allow(room.conversationID, t.userID) {
+		if !s.ring.allowGroup(room.conversationID, t) {
 			batch.limited = true
 			continue
 		}
@@ -170,20 +177,35 @@ func (g *Groups) Ring(ctx context.Context, callID, callerID string, userIDs []st
 // announceRing manda o toque a quem ouve e avisa os observadores (push). Os
 // convites saem com pubMu: nenhum call:group anterior a eles chega depois.
 func (g *Groups) announceRing(ctx context.Context, conv *conversation.Conversation, call Call, caller UserInfo, batch ringBatch) {
-	ids := batch.audible()
+	g.pubMu.Lock()
+	ids := g.stillRinging(call.ID, batch)
 	if len(ids) > 0 {
 		event := marshalEvent("call:invite", InviteEvent{
 			CallID: call.ID, Type: call.Type, Initiator: caller, ConversationID: call.ConversationID,
 			ConversationName: conv.Name, ConversationIconURL: conv.IconURL,
 		})
-		g.pubMu.Lock()
 		g.calls.sendToAll(ids, event)
-		g.pubMu.Unlock()
+	}
+	g.pubMu.Unlock()
+	if len(ids) > 0 {
 		for _, fn := range g.onRing {
 			fn(GroupRing{CallID: call.ID, ConversationID: conv.ID, GroupName: conv.Name, CallerID: caller.ID, CallerName: caller.DisplayName, UserIDs: ids})
 		}
 	}
 	g.publish(call.ID)
+}
+
+// stillRinging: de quem o lote chamou, quem ainda ouviria o toque agora. Entre
+// ocupar o lugar e avisar há idas ao banco: a pessoa pode ter saído do grupo e a
+// chamada, acabado; um convite depois do aviso do fim tocaria sem ninguém parar.
+func (g *Groups) stillRinging(callID string, batch ringBatch) []string {
+	g.calls.mu.RLock()
+	defer g.calls.mu.RUnlock()
+	room := g.calls.ring.groups[callID]
+	if room == nil || g.calls.calls[callID] == nil {
+		return nil
+	}
+	return slices.DeleteFunc(batch.audible(), func(id string) bool { return room.ringing[id] != batch.ringees[id] })
 }
 
 // Decline: para de tocar só para quem recusou. Já ter entrado (outro aparelho) ou

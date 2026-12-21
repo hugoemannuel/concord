@@ -27,15 +27,16 @@ func (s *Service) leaveForSwitch(ctx context.Context, userID, fromCallID string)
 }
 
 // ringingForLocked (com s.mu travado): outra conversa (DM ou grupo) já está
-// tocando para userID (ligar de novo na mesma conversa não conta).
-func (s *Service) ringingForLocked(userID, conversationID string) bool {
+// tocando para userID (ligar de novo na mesma conversa não conta). silentToo conta
+// o toque mudo: quem foi bloqueado não pode notar diferença ao ligar em dois grupos.
+func (s *Service) ringingForLocked(userID, conversationID string, silentToo bool) bool {
 	for _, ac := range s.calls {
 		if ac.info.Status == StatusRinging && ac.inviteeID == userID && !isDMOf(ac, conversationID) {
 			return true
 		}
 	}
 	for _, room := range s.ring.groups {
-		if r := room.ringing[userID]; r != nil && !r.silent && room.conversationID != conversationID {
+		if r := room.ringing[userID]; r != nil && (silentToo || !r.silent) && room.conversationID != conversationID {
 			return true
 		}
 	}
@@ -47,7 +48,7 @@ func (s *Service) ringingForLocked(userID, conversationID string) bool {
 // (que não é a DM desta conversa) sai dela.
 func (s *Service) switchCallerForDM(ctx context.Context, initiatorID, calleeID, conversationID string) error {
 	s.mu.RLock()
-	if s.ringingForLocked(calleeID, conversationID) {
+	if s.ringingForLocked(calleeID, conversationID, false) {
 		s.mu.RUnlock()
 		return ErrBusy
 	}

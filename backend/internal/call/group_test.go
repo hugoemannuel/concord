@@ -16,6 +16,14 @@ import (
 type fakeDirectory struct {
 	mu      sync.Mutex
 	members map[string][]string
+	err     error
+}
+
+// fail faz a consulta de participante falhar (banco fora do ar).
+func (d *fakeDirectory) fail(err error) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.err = err
 }
 
 func (d *fakeDirectory) FindByID(_ context.Context, id string) (*conversation.Conversation, error) {
@@ -37,8 +45,10 @@ func (d *fakeDirectory) ParticipantIDs(_ context.Context, id string) ([]string, 
 }
 
 func (d *fakeDirectory) IsParticipant(ctx context.Context, id, userID string) (bool, error) {
-	ids, err := d.ParticipantIDs(ctx, id)
-	return slices.Contains(ids, userID), err
+	ids, _ := d.ParticipantIDs(ctx, id)
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return slices.Contains(ids, userID), d.err
 }
 
 func (d *fakeDirectory) MemberOf(ctx context.Context, userID string, ids []string) ([]string, error) {

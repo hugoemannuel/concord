@@ -2,6 +2,8 @@ package call
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"log"
 	"sync"
 	"time"
@@ -172,8 +174,19 @@ func (s *Service) openGroupLocked(conversationID, initiatorID string, now time.T
 	return ac
 }
 
-// Join: atender ou entrar depois, enquanto houver gente dentro.
+// Join: atender ou entrar depois, enquanto houver gente dentro. Em outra chamada,
+// sai dela.
 func (g *Groups) Join(ctx context.Context, callID, userID string) error {
+	return g.join(ctx, callID, userID, g.leaveOther)
+}
+
+// Rejoin: o app voltou de uma queda e se registra de novo sozinho. A pessoa pode
+// ter ido para outra chamada em outro aparelho: aí é ErrBusy, sem tirá-la de lá.
+func (g *Groups) Rejoin(ctx context.Context, callID, userID string) error {
+	return g.join(ctx, callID, userID, func(context.Context, string, string) error { return nil })
+}
+
+func (g *Groups) join(ctx context.Context, callID, userID string, leaveOther func(ctx context.Context, userID, conversationID string) error) error {
 	conversationID := g.conversationOf(callID)
 	if conversationID == "" {
 		return ErrNotFound
@@ -185,7 +198,7 @@ func (g *Groups) Join(ctx context.Context, callID, userID string) error {
 	if err != nil {
 		return err
 	}
-	if err := g.leaveOther(ctx, userID, conversationID); err != nil {
+	if err := leaveOther(ctx, userID, conversationID); err != nil {
 		return err
 	}
 	s := g.calls
@@ -230,14 +243,19 @@ func (g *Groups) seated(ctx context.Context, conversationID, callID string, st *
 // gancho da remoção pode ter rodado antes de ele ocupar o lugar).
 func (g *Groups) stillMember(ctx context.Context, conversationID, callID, userID string) error {
 	err := g.requireMember(ctx, conversationID, userID)
-	if err != nil {
-		g.expel(context.WithoutCancel(ctx), callID, userID)
+	if !errors.Is(err, ErrNotParticipant) {
+		return nil // é do grupo, ou o banco falhou: sem saber, não tira ninguém
 	}
+	g.expel(context.WithoutCancel(ctx), callID, userID)
 	return err
 }
 
 func (g *Groups) requireMember(ctx context.Context, conversationID, userID string) error {
-	if ok, err := g.Directory.IsParticipant(ctx, conversationID, userID); err != nil || !ok {
+	ok, err := g.Directory.IsParticipant(ctx, conversationID, userID)
+	if err != nil {
+		return fmt.Errorf("participante do grupo: %w", err)
+	}
+	if !ok {
 		return ErrNotParticipant
 	}
 	return nil

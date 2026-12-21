@@ -17,7 +17,7 @@ func (h *Handler) Accept(c *gin.Context) {
 	if !ok {
 		return
 	}
-	if err := h.accept(c.Request.Context(), c.Param("id"), userID); err != nil {
+	if err := h.accept(c.Request.Context(), c.Param("id"), userID, c.Query("rejoin") == "1"); err != nil {
 		c.JSON(mapJoinError(err), gin.H{"error": err.Error()})
 		return
 	}

@@ -77,7 +77,9 @@ func (s *Service) joinAccepted(ctx context.Context, callID string, userID string
 	s.busy[userID] = callID
 	callIDCopy := ac.info.ID
 	if ac.info.ConversationID != nil {
+		// Falaram: a conta recomeça para os dois, inclusive a de quem retornou a ligação.
 		s.ring.answered(*ac.info.ConversationID, userID)
+		s.ring.answered(*ac.info.ConversationID, ac.info.InitiatorID)
 	}
 	s.mu.Unlock()
 

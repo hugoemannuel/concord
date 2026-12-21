@@ -48,8 +48,12 @@ func (h *Handler) RingGroup(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"ringing": rung})
 }
 
-// accept: atender. No grupo, vale também para entrar depois.
-func (h *Handler) accept(ctx context.Context, callID, userID string) error {
+// accept: atender. No grupo, vale também para entrar depois; rejoin é o app
+// voltando sozinho de uma queda (?rejoin=1).
+func (h *Handler) accept(ctx context.Context, callID, userID string, rejoin bool) error {
+	if h.groups.Has(callID) && rejoin {
+		return h.groups.Rejoin(ctx, callID, userID)
+	}
 	if h.groups.Has(callID) {
 		return h.groups.Join(ctx, callID, userID)
 	}

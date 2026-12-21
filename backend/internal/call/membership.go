@@ -19,9 +19,12 @@ func (s *Service) Leave(ctx context.Context, callID string, userID string) error
 		return nil
 	}
 	s.persistLeave(ctx, callID, userID)
-	if userInfo, err := s.lookupUser(ctx, userID); err == nil {
-		s.publisher.BroadcastToCall(callID, marshalEvent("call:left", StateEvent{CallID: callID, User: userInfo}))
+	userInfo, err := s.lookupUser(ctx, userID)
+	if err != nil {
+		// Conta excluída (ou banco fora): quem fica precisa tirá-la da tela do mesmo jeito.
+		userInfo = UserInfo{ID: userID}
 	}
+	s.publisher.BroadcastToCall(callID, marshalEvent("call:left", StateEvent{CallID: callID, User: userInfo}))
 	if remaining == 0 {
 		return s.endIfEmpty(ctx, callID)
 	}

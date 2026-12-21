@@ -21,7 +21,10 @@ func (g *Groups) MembersChanged(ctx context.Context, conversationID string, remo
 		if g.calls.IsParticipant(callID, userID) {
 			g.expel(ctx, callID, userID)
 		}
+		// Com pubMu: depois de um convite que já ia saindo, não antes.
+		g.pubMu.Lock()
 		g.calls.publisher.SendToUser(userID, endedState(conversationID, callID))
+		g.pubMu.Unlock()
 	}
 	g.publish(callID)
 }

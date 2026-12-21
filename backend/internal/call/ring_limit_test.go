@@ -58,3 +58,20 @@ func TestAtenderZeraOLimiteDaDM(t *testing.T) {
 		t.Fatal("atender deveria zerar")
 	}
 }
+
+// Ana ligou várias vezes sem resposta; bia retornou e ana atendeu: falaram, então
+// ana pode ligar de novo.
+func TestRetornoDaLigacaoZeraParaOsDois(t *testing.T) {
+	s, _ := answerRig()
+	conv := "cv-1"
+	s.calls["call-1"].info.ConversationID = &conv
+	for i := 0; i < maxRings; i++ {
+		s.ring.allow(conv, "ana")
+	}
+	if err := s.Accept(context.Background(), "call-1", "bia"); err != nil {
+		t.Fatal(err)
+	}
+	if s.ring.limited(conv, "ana") {
+		t.Fatal("deveria zerar também para quem ligou")
+	}
+}

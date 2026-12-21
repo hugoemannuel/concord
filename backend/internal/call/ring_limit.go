@@ -36,6 +36,15 @@ func (r *ringState) allow(conversationID, userID string) bool {
 	return ok
 }
 
+// allowGroup: o toque mudo tem conta própria. Senão, quem foi bloqueado gastaria a
+// de quem o bloqueou e o grupo inteiro ficaria sem poder chamá-lo.
+func (r *ringState) allowGroup(conversationID string, t ringTarget) bool {
+	if t.silent {
+		return r.allow("mudo:"+conversationID, t.userID)
+	}
+	return r.allow(conversationID, t.userID)
+}
+
 func (r *ringState) limited(conversationID, userID string) bool {
 	_, blocked := r.limit.Blocked(ringKey(conversationID, userID))
 	return blocked
