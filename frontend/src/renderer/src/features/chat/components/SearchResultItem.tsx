@@ -4,7 +4,8 @@ import { highlightParts } from '../lib/messageSearch'
 import { messagePreviewParts } from '../lib/polls'
 import { stripMarkdown } from '../lib/markdown/stripMarkdown'
 import { serverDisplayName } from '../../servers/lib/serverNames'
-import { useServerMemberColor } from '../../servers/hooks/useServerNames'
+import { useServerMemberPaint } from '../../servers/hooks/useServerNames'
+import StyledName from '../../profile/components/StyledName'
 import Avatar from '../../../shared/ui/Avatar'
 import { HashIcon } from '../../../shared/ui/icons'
 import PreviewText from './PreviewText'
@@ -61,7 +62,7 @@ export default function SearchResultItem({
   onOpen: () => void
 }): React.JSX.Element {
   const name = serverDisplayName({ nickname }, result.author, 'Usuário')
-  const color = useServerMemberColor(serverId, result.author_id)
+  const paint = useServerMemberPaint(serverId, result.author_id)
 
   return (
     <button
@@ -87,10 +88,10 @@ export default function SearchResultItem({
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline gap-2">
             <span
-              style={color ? { color } : undefined}
-              className={`truncate text-ds-sm font-semibold ${color ? '' : 'text-strong'}`}
+              style={paint && { color: paint.color }}
+              className={`truncate text-ds-sm font-semibold ${paint ? '' : 'text-strong'}`}
             >
-              {name}
+              <StyledName name={name} style={null} rolePaint={paint} />
             </span>
             <time dateTime={result.created_at} className="shrink-0 text-ds-xs text-faint">
               {formatDateTime(result.created_at)}

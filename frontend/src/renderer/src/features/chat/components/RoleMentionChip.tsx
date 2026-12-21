@@ -1,5 +1,7 @@
 import { memo } from 'react'
 import { useServerStore } from '../../servers/store/serverStore'
+import { rolePaint } from '../../servers/lib/rolePaint'
+import StyledName from '../../profile/components/StyledName'
 import { roleChipView } from '../lib/roleMentions'
 
 /**
@@ -18,7 +20,7 @@ function RoleMentionChip({ roleId, text }: { roleId: string; text: string }): Re
           : undefined
       }
     >
-      {label}
+      <StyledName name={label} style={null} rolePaint={rolePaint(role)} />
     </span>
   )
 }

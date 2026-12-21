@@ -1,4 +1,4 @@
-import { roleColorCss, rolesOfMember, type Role } from './permissions'
+import { rolesOfMember, type Role } from './permissions'
 
 export interface GroupableMember {
   user_id: string
@@ -20,44 +20,6 @@ export function memberColor(roles: Role[], roleIds: string[] | undefined): numbe
     if (role.color != null) return role.color
   }
   return null
-}
-
-const colorMaps = new WeakMap<GroupableMember[], { roles: Role[]; map: Map<string, string> }>()
-
-/**
- * userId -> cor CSS do cargo mais alto com cor (só quem tem cargo colorido).
- * Calculado uma vez por par (membros, cargos): cada linha do chat consulta em O(1).
- */
-export function memberColorMap(members: GroupableMember[], roles: Role[]): Map<string, string> {
-  const cached = colorMaps.get(members)
-  if (cached?.roles === roles) return cached.map
-  const map = new Map<string, string>()
-  const seen = new Set<string>()
-  for (const m of members) {
-    if (seen.has(m.user_id)) continue
-    seen.add(m.user_id)
-    const css = roleColorCss(memberColor(roles, m.role_ids))
-    if (css) map.set(m.user_id, css)
-  }
-  colorMaps.set(members, { roles, map })
-  return map
-}
-
-/**
- * Cor CSS (#rrggbb) do cargo mais alto com cor que a pessoa tem no servidor.
- * Devolve undefined fora de servidor, se o servidor não é o aberto, ou se o
- * membro não tem cargo colorido.
- */
-export function serverMemberColorCss(opts: {
-  serverId: string | null | undefined
-  currentServerId: string | null | undefined
-  userId: string | null | undefined
-  members: GroupableMember[]
-  roles: Role[]
-}): string | undefined {
-  const { serverId, currentServerId, userId, members, roles } = opts
-  if (!serverId || !userId || currentServerId !== serverId) return undefined
-  return memberColorMap(members, roles).get(userId)
 }
 
 /**

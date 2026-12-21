@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import ReplyReference from './ReplyReference'
 import { textPreview } from '../lib/preview'
+import { rolePaint } from '../../servers/lib/rolePaint'
 
 const IMAGE_WITH_ICON = /<svg[^>]*aria-hidden="true"(?:(?!<\/svg>).)*<\/svg><span[^>]*>Imagem<\/span>/
 
@@ -10,7 +11,7 @@ describe('ReplyReference', () => {
     const html = renderToStaticMarkup(
       <ReplyReference
         authorName="Armando"
-        authorColor="#e91e63"
+        authorPaint={rolePaint({ color: 0xe91e63 })}
         preview={textPreview('Olá mundo')}
         onJump={() => {}}
       />
@@ -19,11 +20,24 @@ describe('ReplyReference', () => {
     expect(html).toContain('color:#e91e63')
   })
 
-  it('usa cor padrão (text-secondary) quando authorColor não é definida', () => {
+  it('usa cor padrão (text-secondary) quando o autor não tem cargo colorido', () => {
     const html = renderToStaticMarkup(
       <ReplyReference authorName="Armando" preview={textPreview('Olá mundo')} onJump={() => {}} />
     )
-    expect(html).toContain('<span class="shrink-0 font-semibold text-secondary">@Armando</span>')
+    expect(html).toContain('<span class="shrink-0 font-semibold text-secondary"><span>@Armando</span></span>')
+  })
+
+  it('cargo em degradê pinta o nome', () => {
+    const paint = rolePaint({ color: 0xe91e63, color_style: 'gradient', color_secondary: 0x3366ff })
+    const html = renderToStaticMarkup(
+      <ReplyReference
+        authorName="Armando"
+        authorPaint={paint}
+        preview={textPreview('Olá')}
+        onJump={() => {}}
+      />
+    )
+    expect(html).toMatch(/class="role-paint"[^>]*>@Armando/)
   })
 
   it('renderiza o avatar do autor na referência com foto ou inicial', () => {

@@ -9,7 +9,10 @@ const profiles: Record<string, { name_style?: NameStyle }> = {}
 vi.mock('../store/profileStore', () => ({
   useProfileStore: (select: (s: { profiles: typeof profiles }) => unknown) => select({ profiles })
 }))
+import { rolePaint } from '../../servers/lib/rolePaint'
 import StyledName from './StyledName'
+
+const GRADIENT = rolePaint({ color: 0x5865f2, color_style: 'gradient', color_secondary: 0xeb459e })
 
 beforeEach(() => {
   for (const key of Object.keys(profiles)) delete profiles[key]
@@ -87,6 +90,36 @@ describe('StyledName', () => {
       <StyledName name="Mugis" style={{ font: 'gothic', effect: 'wave', colors: [] }} />
     )
     expect(html).toContain('padding-inline-end:0.2em')
+  })
+  it('degradê do cargo entra no nome sem estilo próprio, com a fonte da pessoa', () => {
+    const html = renderToStaticMarkup(
+      <StyledName
+        name="Mugis"
+        rolePaint={GRADIENT}
+        style={{ font: 'bit8', effect: 'solid', colors: [] }}
+      />
+    )
+    expect(html).toContain('role-paint')
+    expect(html).toContain('--role-dark')
+    expect(html).toContain('Press Start 2P')
+  })
+  it('estilo da pessoa com cor ou efeito ganha do degradê do cargo', () => {
+    for (const style of [
+      { font: 'default', effect: 'solid', colors: ['#00ffaa'] },
+      { font: 'default', effect: 'gradient', colors: ['#00ffaa', '#aa00ff'] },
+      { font: 'default', effect: 'pulse', colors: [] }
+    ]) {
+      const html = renderToStaticMarkup(
+        <StyledName name="Mugis" rolePaint={GRADIENT} style={style} />
+      )
+      expect(html).not.toContain('role-')
+    }
+  })
+  it('cor lisa do cargo é herdada, como sempre: o nome não muda', () => {
+    const html = renderToStaticMarkup(
+      <StyledName name="Mugis" rolePaint={rolePaint({ color: 0xff0000 })} />
+    )
+    expect(html).toBe('<span>Mugis</span>')
   })
   it('nome padrão continua sem espaço extra', () => {
     expect(renderToStaticMarkup(<StyledName name="Mugis" />)).not.toContain('padding')

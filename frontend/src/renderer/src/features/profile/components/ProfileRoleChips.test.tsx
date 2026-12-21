@@ -28,4 +28,13 @@ describe('ProfileRoleChips', () => {
     expect(html).not.toContain('Dono do servidor')
     expect(html).toContain('VIP')
   })
+
+  it('cargo em degradê: nome e bolinha pintados, com cores que leem no fundo do cartão', () => {
+    const role = { ...vip, color_style: 'gradient', color_secondary: 0xffff00 }
+    const plain = render({ roles: [role] })
+    expect(plain).toMatch(/class="role-paint"[^>]*>VIP/)
+    expect(plain).toContain('linear-gradient(135deg, #ff00ff, #ffff00)')
+    const pink = render({ roles: [role], background: ['#f9c9e0'], ink: 'dark' })
+    expect(/--role-dark:([^;]*)/.exec(pink)?.[1]).not.toContain('#ffff00')
+  })
 })

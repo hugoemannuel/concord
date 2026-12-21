@@ -8,6 +8,9 @@ vi.mock('../../profile/components/StyledName', () => ({
 vi.mock('./ConnectionQualityBars', () => ({ default: () => <i data-quality="" /> }))
 vi.mock('./CallActivityBadge', () => ({ default: () => <i data-activity="" /> }))
 
+const paints = vi.hoisted(() => ({ u1: undefined as { color: string } | undefined }))
+vi.mock('../../servers/hooks/useServerNames', () => ({ useCallMemberPaint: (id: 'u1') => paints[id] }))
+
 import TileNameplate from './TileNameplate'
 
 const voice = { muted: false, deafened: false, serverMuted: false, serverDeafened: false }
@@ -34,5 +37,12 @@ describe('TileNameplate', () => {
   it('silenciado por você mostra o aviso', () => {
     expect(render({ locallyMuted: true })).toContain('Silenciado por você')
     expect(render()).not.toContain('Silenciado por você')
+  })
+
+  it('a cor do cargo no servidor da call pinta o nome', () => {
+    paints.u1 = { color: '#e91e63' }
+    expect(render()).toContain('color:#e91e63')
+    paints.u1 = undefined
+    expect(render()).not.toContain('style=')
   })
 })

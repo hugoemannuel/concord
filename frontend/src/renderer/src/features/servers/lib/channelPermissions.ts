@@ -77,9 +77,24 @@ export interface OverwriteRow {
   id: string
   name: string
   color: number | null
+  /** Estilo da cor do cargo (ADR 0112). */
+  color_style?: string
+  color_secondary?: number | null
   /** Já tem regra salva neste canal. */
   hasRules?: boolean
 }
+
+const roleColorFields = ({
+  id,
+  color,
+  color_style,
+  color_secondary
+}: Role): Pick<OverwriteRow, 'id' | 'color' | 'color_style' | 'color_secondary'> => ({
+  id,
+  color,
+  color_style,
+  color_secondary
+})
 
 /**
  * Quem tem regra no canal, com nome: o @everyone primeiro, depois os cargos
@@ -95,7 +110,7 @@ export function overwriteRows(
   for (const o of overwrites ?? []) {
     if (o.target_type === 'role') {
       const role = roles.find((r) => r.id === o.target_id)
-      if (role) rows.push({ type: 'role', id: role.id, name: role.name, color: role.color })
+      if (role) rows.push({ type: 'role', name: role.name, ...roleColorFields(role) })
     } else {
       const name = memberName(o.target_id)
       if (name !== undefined) rows.push({ type: 'member', id: o.target_id, name, color: null })
@@ -130,9 +145,8 @@ export function targetRows(
     })
     .map((r) => ({
       type: 'role',
-      id: r.id,
       name: r.name,
-      color: r.color,
+      ...roleColorFields(r),
       hasRules: !!findOverwrite(overwrites, { type: 'role', id: r.id })
     }))
   const memberRows = overwriteRows(overwrites, roles, memberName)

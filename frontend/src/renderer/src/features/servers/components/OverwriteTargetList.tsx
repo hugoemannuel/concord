@@ -1,6 +1,6 @@
 import type { OverwriteRow, OverwriteTargetRef } from '../lib/channelPermissions'
 import type { MemberCandidate } from '../lib/overwriteEditor'
-import { roleColorCss } from '../lib/permissions'
+import { rolePaint } from '../lib/rolePaint'
 import Input from '../../../shared/ui/Input'
 import { AtIcon } from '../../../shared/ui/icons'
 
@@ -86,7 +86,7 @@ function TargetButton({
         <span
           aria-hidden
           className="size-2.5 shrink-0 rounded-full"
-          style={{ background: roleColorCss(row.color) ?? 'var(--text-muted)' }}
+          style={{ background: rolePaint(row)?.swatch ?? 'var(--text-muted)' }}
         />
       ) : (
         <AtIcon size={12} className="shrink-0 text-muted" />

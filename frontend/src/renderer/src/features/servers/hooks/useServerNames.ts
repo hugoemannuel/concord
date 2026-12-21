@@ -1,6 +1,8 @@
 import { useCallStore } from '../../call/store/callStore'
 import { useServerStore } from '../store/serverStore'
-import { serverMemberColorCss } from '../lib/memberGroups'
+import { serverMemberLook, type MemberLook } from '../lib/memberLook'
+import type { Role } from '../lib/permissions'
+import type { RolePaint } from '../lib/rolePaint'
 
 /**
  * Apelidos do servidor (userId -> apelido), ou undefined fora de servidor
@@ -20,23 +22,44 @@ export function useServerNickname(
   return useServerStore((s) => (serverId && userId ? s.nicknames[serverId]?.[userId] : undefined))
 }
 
-/**
- * Cor CSS (#rrggbb) do cargo mais alto com cor que a pessoa tem no servidor
- * (undefined se não tem cargo colorido ou fora de servidor).
- */
-export function useServerMemberColor(
+/** O que os cargos dão à pessoa no servidor aberto (undefined fora dele). */
+function lookIn(
+  s: ReturnType<typeof useServerStore.getState>,
   serverId: string | null | undefined,
   userId: string | null | undefined
-): string | undefined {
-  return useServerStore((s) =>
-    serverMemberColorCss({
-      serverId,
-      currentServerId: s.currentServer?.id,
-      userId,
-      members: s.currentMembers,
-      roles: s.roles
-    })
-  )
+): MemberLook | undefined {
+  return serverMemberLook({
+    serverId,
+    currentServerId: s.currentServer?.id,
+    userId,
+    members: s.currentMembers,
+    roles: s.roles
+  })
+}
+
+/**
+ * Cor do cargo mais alto com cor que a pessoa tem no servidor (undefined se
+ * não tem cargo colorido ou fora de servidor). Passe ao StyledName.
+ */
+export function useServerMemberPaint(
+  serverId: string | null | undefined,
+  userId: string | null | undefined
+): RolePaint | undefined {
+  return useServerStore((s) => lookIn(s, serverId, userId)?.paint)
+}
+
+/** O cargo mais alto com ícone que a pessoa tem no servidor. */
+export function useServerMemberIconRole(
+  serverId: string | null | undefined,
+  userId: string | null | undefined
+): Role | undefined {
+  return useServerStore((s) => lookIn(s, serverId, userId)?.iconRole)
+}
+
+/** A cor do cargo da pessoa no servidor da call em que estou (call de DM: nenhuma). */
+export function useCallMemberPaint(userId: string): RolePaint | undefined {
+  const serverId = useCallStore((s) => (s.type === 'channel' ? s.serverId : null))
+  return useServerMemberPaint(serverId, userId)
 }
 
 /**

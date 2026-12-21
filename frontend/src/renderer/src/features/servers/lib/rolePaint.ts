@@ -1,0 +1,122 @@
+import { inkColor, legibleOn, readableColor, readsOn, towards } from '../../profile/lib/readableColor'
+import type { Ink } from '../../profile/lib/profileInk'
+import type { NameStyle } from '../../profile/lib/nameStyle'
+import { roleColorCss } from './permissions'
+
+// Como a cor do cargo é pintada (ADR 0112): lisa, degradê de duas cores ou o
+// holográfico. Quem desenha o nome é o StyledName, com as variáveis daqui
+// (classe .role-paint em assets/nameStyle.css). Puro.
+
+export type RoleColorStyle = 'solid' | 'gradient' | 'holographic'
+
+/** O que a pintura precisa saber de um cargo. */
+export interface ColoredRole {
+  /** A primeira cor (a única na cor lisa). */
+  color: number | null
+  /** Ausente em servidor antigo: lisa. */
+  color_style?: string
+  color_secondary?: number | null
+}
+
+/** As três cores do preset (backend/internal/role/color.go; um teste confere). */
+export const HOLOGRAPHIC_COLORS = [0xa9c9ff, 0xffbbec, 0xffc3a0] as const
+
+/** Degradê para fundo escuro e para fundo claro; o CSS escolhe pelo tema. */
+export type RolePaintVars = Record<'--role-dark' | '--role-light', string>
+
+export interface RolePaint {
+  /** A cor lisa (a primeira do degradê): herdada pelo que não leva degradê. */
+  color: string
+  /** Só no degradê e no holográfico. */
+  vars?: RolePaintVars
+  /** Fundo da bolinha do cargo. */
+  swatch: string
+}
+
+/**
+ * Os piores fundos de um nome em cada tipo de tema: os menus do Pôr do sol e da
+ * Floresta (os escuros mais claros) e o cinza do Claro.
+ */
+const SURFACES: Record<'dark' | 'light', string[]> = {
+  dark: ['#422b25', '#20392c'],
+  light: ['#f3f3f4']
+}
+const THEME_INK: Record<'dark' | 'light', Ink> = { dark: 'light', light: 'dark' }
+
+/** As cores do cargo em CSS: nenhuma, uma (lisa), duas ou três. */
+export function roleColors(role: ColoredRole): string[] {
+  const first = roleColorCss(role.color)
+  if (!first) return []
+  if (role.color_style === 'holographic') return HOLOGRAPHIC_COLORS.map((c) => roleColorCss(c)!)
+  const second = role.color_style === 'gradient' ? roleColorCss(role.color_secondary) : undefined
+  return second ? [first, second] : [first]
+}
+
+/** O degradê também passa pelo meio de cada par de cores, que pode ler pior que as duas. */
+const middlesRead = (stops: string[], surfaces: string[]): boolean =>
+  stops.slice(1).every((stop, i) => readsOn(towards(stops[i], stop, 0.5), surfaces))
+
+/**
+ * As cores do cargo legíveis no tema: cada uma sozinha e, se o meio entre duas
+ * ainda não lê, todas um pouco mais perto da cor do texto.
+ */
+export function roleStops(role: ColoredRole, scheme: 'dark' | 'light'): string[] {
+  const ink = THEME_INK[scheme]
+  const surfaces = SURFACES[scheme]
+  let stops = roleColors(role).map((c) => legibleOn(c, surfaces, ink))
+  for (let i = 0; i < 10 && !middlesRead(stops, surfaces); i++) {
+    stops = stops.map((c) => towards(c, inkColor(ink), 0.1))
+  }
+  return stops
+}
+
+/** Ida e volta: o fim emenda no começo, e a animação não dá salto. */
+const loop = (stops: string[]): string =>
+  `linear-gradient(90deg, ${[...stops, ...stops.slice(0, -1).reverse()].join(', ')})`
+
+const paints = new WeakMap<ColoredRole, RolePaint>()
+
+/** A pintura do cargo (undefined = sem cor). Calculada uma vez por cargo. */
+export function rolePaint(role: ColoredRole | undefined): RolePaint | undefined {
+  if (!role) return undefined
+  const cached = paints.get(role)
+  if (cached) return cached
+  const colors = roleColors(role)
+  if (colors.length === 0) return undefined
+  const paint: RolePaint =
+    colors.length === 1
+      ? { color: colors[0], swatch: colors[0] }
+      : {
+          color: colors[0],
+          swatch: `linear-gradient(135deg, ${colors.join(', ')})`,
+          vars: {
+            '--role-dark': loop(roleStops(role, 'dark')),
+            '--role-light': loop(roleStops(role, 'light'))
+          }
+        }
+  paints.set(role, paint)
+  return paint
+}
+
+/** O degradê sobre o fundo de um cartão de perfil (vazio = segue o tema do app). */
+export function paintOver(
+  role: ColoredRole,
+  background: string[],
+  ink: Ink
+): RolePaintVars | undefined {
+  const vars = rolePaint(role)?.vars
+  if (!vars || background.length === 0) return vars
+  const image = loop(roleColors(role).map((c) => readableColor(c, background, ink)))
+  return { '--role-dark': image, '--role-light': image }
+}
+
+/**
+ * O degradê do cargo num nome com o estilo `style` da pessoa: só quando o
+ * estilo não traz cor nem efeito. É a precedência que a cor lisa já tem.
+ */
+export function rolePaintFor(
+  paint: RolePaint | undefined,
+  style: NameStyle
+): RolePaintVars | undefined {
+  return style.effect === 'solid' && style.colors.length === 0 ? paint?.vars : undefined
+}

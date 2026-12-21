@@ -88,6 +88,13 @@ export interface Role {
   name: string
   /** Cor RGB (0xRRGGBB) ou null (sem cor). */
   color: number | null
+  /** 'solid', 'gradient' ou 'holographic' (ADR 0112); `color` é a primeira cor. */
+  color_style?: string
+  /** A segunda cor do degradê. */
+  color_secondary?: number | null
+  /** Ícone ao lado do nome: imagem (/api/role-icons/…) ou emoji, nunca os dois. */
+  icon_url?: string | null
+  icon_emoji?: string | null
   /** Hierarquia: maior = mais alto; o @everyone é 0. */
   position: number
   permissions: number

@@ -19,14 +19,17 @@ function hex(n: number): string {
   return Math.round(n).toString(16).padStart(2, '0')
 }
 
-/** `from` puxada `amount` (0–1) na direção de `to`; ambas já validadas. */
-function towards(from: string, to: string, amount: number): string {
+/** `from` puxada `amount` (0–1) na direção de `to`; cor inválida volta como veio. */
+export function towards(from: string, to: string, amount: number): string {
   const a = parseColor(from)
   const b = parseColor(to)
   if (!a || !b) return from
   const mix = (x: number, y: number): string => hex(x + (y - x) * amount)
   return `#${mix(a.r, b.r)}${mix(a.g, b.g)}${mix(a.b, b.b)}`
 }
+
+/** A cor do texto claro ou escuro. */
+export const inkColor = (ink: Ink): string => (ink === 'dark' ? DARK_INK : LIGHT_INK)
 
 /** O fundo real do bloco: a cor do perfil com o véu por cima, opaca. */
 function veiled(point: string, ink: Ink): string {
@@ -37,17 +40,20 @@ function veiled(point: string, ink: Ink): string {
   return `rgb(${r} ${g} ${b})`
 }
 
+/** A cor tem contraste de texto com todas as `surfaces` (cores opacas)? */
+export const readsOn = (color: string, surfaces: string[]): boolean =>
+  surfaces.every((s) => contrastRatio(color, s) >= MIN_RATIO)
+
 /**
  * `color` ou, se ela não tem contraste com alguma das `surfaces` (cores
  * opacas), a mais próxima dela, na direção do texto `ink`, que tem com todas.
  */
 export function legibleOn(color: string, surfaces: string[], ink: Ink): string {
-  const reads = (c: string): boolean => surfaces.every((s) => contrastRatio(c, s) >= MIN_RATIO)
-  if (reads(color)) return color
-  const target = ink === 'dark' ? DARK_INK : LIGHT_INK
+  if (readsOn(color, surfaces)) return color
+  const target = inkColor(ink)
   for (let i = 1; i <= STEPS; i++) {
     const candidate = towards(color, target, i / STEPS)
-    if (reads(candidate)) return candidate
+    if (readsOn(candidate, surfaces)) return candidate
   }
   return target
 }
