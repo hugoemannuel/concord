@@ -88,7 +88,7 @@ beforeEach(() => {
   h.call.muted = false
   bridge.set.mockClear()
   usePushToTalkStore.setState({ mode: 'push', binding: 'V', releaseMs: 200 })
-  useTalkKeyStore.setState({ held: false, hook: null, testing: false })
+  useTalkKeyStore.setState({ held: false, open: false, hook: null, testing: false })
   useKeybindStore.setState({ recording: false })
 })
 afterEach(() => stop())
@@ -141,13 +141,37 @@ describe('startPushToTalk no navegador', () => {
     expect(held()).toBe(false)
   })
 
-  it('mutar no meio não mexe na tecla: desmutar depois de soltar segue fechado', () => {
+  it('a tela mostra aberto até o fim do atraso, e apertar de novo não a apaga', () => {
+    vi.useFakeTimers()
+    try {
+      start(false)
+      setCall({ status: 'active' })
+      const open = (): boolean => useTalkKeyStore.getState().open
+      fire('keydown')
+      expect(open()).toBe(true)
+      fire('keyup')
+      vi.advanceTimersByTime(150)
+      expect(open()).toBe(true)
+      fire('keydown')
+      vi.advanceTimersByTime(1000)
+      expect(open()).toBe(true)
+      fire('keyup')
+      vi.advanceTimersByTime(200)
+      expect(open()).toBe(false)
+      fire('keydown')
+      setCall({ status: 'idle' })
+      expect(open()).toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('o mudo mudar no meio não solta nem aperta a tecla', () => {
     start(false)
     setCall({ status: 'active' })
     fire('keydown')
     setCall({ muted: true })
     expect(held()).toBe(true)
-    expect(h.call.muted).toBe(true)
     fire('keyup')
     setCall({ muted: false })
     expect(held()).toBe(false)
@@ -225,7 +249,7 @@ describe('startPushToTalk no desktop', () => {
 
   it('resposta velha do hook não vale para a tecla nova', async () => {
     start(true)
-    let answer = (_: string): void => {}
+    let answer: (status: string) => void = () => {}
     bridge.set.mockImplementationOnce(() => new Promise<string>((r) => (answer = r)))
     setCall({ status: 'active' })
     usePushToTalkStore.getState().setBinding('F8')

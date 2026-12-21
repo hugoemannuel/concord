@@ -4,6 +4,7 @@ import {
   micVoiceActivity,
   normalizePushToTalk,
   PUSH_TO_TALK_DEFAULTS,
+  talkKeyRefusal,
   pushToTalkOn,
   wantedTalkKey
 } from './pushToTalk'
@@ -83,5 +84,16 @@ describe('wantedTalkKey', () => {
   it('gravando um atalho, ou na detecção de voz: não escuta', () => {
     expect(wantedTalkKey({ ...now, recording: true })).toBeNull()
     expect(wantedTalkKey({ ...now, prefs: { ...push, mode: 'voice' } })).toBeNull()
+  })
+})
+
+describe('talkKeyRefusal', () => {
+  it('Tab prenderia o foco da tela; no Mac, Caps Lock não avisa quando solta', () => {
+    expect(talkKeyRefusal('Tab', false)).toContain('Tab')
+    expect(talkKeyRefusal('Shift+Tab', false)).toContain('Tab')
+    expect(talkKeyRefusal('Capslock', true)).toContain('Caps Lock')
+    expect(talkKeyRefusal('Capslock', false)).toBeNull()
+    expect(talkKeyRefusal('V', true)).toBeNull()
+    expect(talkKeyRefusal('Mouse3', true)).toBeNull()
   })
 })

@@ -81,6 +81,22 @@ describe('apertar para falar no hook global', () => {
     expect(await set('V')).toBe('system')
   })
 
+  it('no Mac sem permissão não tenta de novo a cada chamada (o sistema pediria toda vez)', async () => {
+    const platform = Object.getOwnPropertyDescriptor(process, 'platform')!
+    Object.defineProperty(process, 'platform', { ...platform, value: 'darwin' })
+    try {
+      const set = await setup()
+      h.hook.startFails = true
+      expect(await set('V')).toBe('system')
+      h.hook.startFails = false
+      await set(null)
+      expect(await set('V')).toBe('system')
+      expect(h.hook.running).toBe(false)
+    } finally {
+      Object.defineProperty(process, 'platform', platform)
+    }
+  })
+
   it('no Wayland o hook nem liga (perderia o soltar da tecla): system', async () => {
     const set = await setup(false)
     expect(await set('V')).toBe('system')

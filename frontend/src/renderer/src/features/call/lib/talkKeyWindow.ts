@@ -16,6 +16,19 @@ export interface TalkKeyEvents {
   blur: () => void
 }
 
+/** Campos `<input>` onde não se escreve: neles a tecla de falar vale. */
+const NO_TEXT_INPUTS = new Set(['range', 'radio', 'checkbox', 'button', 'submit', 'color', 'file'])
+
+/**
+ * A tecla que escreve, com o foco num campo de texto, só escreve. O foco fica no
+ * controle de volume depois de arrastar, e ali ela tem que abrir o microfone.
+ */
+export function onlyTypes(binding: Binding, target: EventTarget | null): boolean {
+  if (!yieldsToTextField(binding, isEditableElement(target))) return false
+  const { tagName, type } = target as HTMLInputElement
+  return !(tagName === 'INPUT' && NO_TEXT_INPUTS.has(type))
+}
+
 type KeyMatch = 'exact' | 'extra' | null
 
 /** `extra`: a tecla do atalho com modificador a mais (falar correndo com o Shift apertado). */
@@ -43,6 +56,8 @@ function listenKeyboard(
   events: TalkKeyEvents
 ): Record<string, (e: never) => void> {
   const releasing = new Set(parseHotkey(binding)?.mods.flatMap((m) => modifierKeys(m, isMac)))
+  // No Mac o navegador não entrega o keyup de uma tecla solta com o Cmd apertado.
+  if (isMac) releasing.add('Meta')
   /** `code` da tecla que está apertada, ou null. */
   let held: string | null = null
   const release = (notify: () => void): void => {
@@ -54,7 +69,7 @@ function listenKeyboard(
     keydown: (e: KeyboardEvent) => {
       if (held === e.code) return e.preventDefault()
       const match = matchKey(binding, e, isMac)
-      if (!match || yieldsToTextField(binding, isEditableElement(e.target))) return
+      if (!match || onlyTypes(binding, e.target)) return
       if (match === 'exact') e.preventDefault()
       if (held === null) events.down()
       held = e.code

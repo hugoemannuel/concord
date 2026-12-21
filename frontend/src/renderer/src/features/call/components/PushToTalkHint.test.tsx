@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 const state = vi.hoisted(() => ({
   call: { muted: false, canSpeak: true },
   prefs: { mode: 'push', binding: 'V' as string | null, releaseMs: 200 },
-  key: { held: false }
+  key: { open: false }
 }))
 type Selector = (s: unknown) => unknown
 vi.mock('../store/callStore', () => ({ useCallStore: (sel: Selector) => sel(state.call) }))
@@ -22,7 +22,7 @@ const text = (): string =>
 beforeEach(() => {
   state.call = { muted: false, canSpeak: true }
   state.prefs = { mode: 'push', binding: 'V', releaseMs: 200 }
-  state.key = { held: false }
+  state.key = { open: false }
 })
 
 describe('PushToTalkHint', () => {
@@ -33,12 +33,12 @@ describe('PushToTalkHint', () => {
 
   it('mostra a tecla e muda quando ela é apertada', () => {
     expect(text()).toBe('Segure V para falar')
-    state.key.held = true
+    state.key.open = true
     expect(text()).toBe('Microfone aberto V')
   })
 
   it('mutado ou sem permissão de falar, apertar não abre', () => {
-    state.key.held = true
+    state.key.open = true
     state.call.muted = true
     expect(text()).toBe('Microfone mudo: V não abre')
     state.call = { muted: false, canSpeak: false }

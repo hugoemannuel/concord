@@ -65,10 +65,9 @@ export async function gateStream(
     cleanup.push(() => void ctx.close())
     const gate = createTalkGate(ctx)
     cleanup.push(gate.stop)
-    const { stream } = ctx
-      .createMediaStreamSource(raw)
-      .connect(gate.node)
-      .connect(ctx.createMediaStreamDestination())
+    const destination = ctx.createMediaStreamDestination()
+    const { stream } = destination
+    ctx.createMediaStreamSource(raw).connect(gate.node).connect(destination)
     cleanup.push(() => stream.getTracks().forEach((t) => t.stop()))
     if (ctx.state === 'suspended') await ctx.resume()
     return { stream, stop }

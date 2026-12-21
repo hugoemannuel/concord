@@ -193,7 +193,7 @@ class FakeAudioContext {
   audioWorklet = { addModule: fake.addModule }
   gains: FakeGain[] = []
   close = vi.fn(async () => {})
-  outTrack = { stop: vi.fn() }
+  outTrack = { stop: vi.fn(), enabled: true }
   constructor() {
     fake.contexts.push(this)
   }
@@ -526,6 +526,19 @@ describe('openMicrophone — apertar para falar', () => {
     usePushToTalkStore.getState().setMode('voice')
     expect(postMessage).toHaveBeenLastCalledWith(expect.objectContaining({ gate: true }))
     expect(talkGateOf(lastContext()).gain.value).toBe(1)
+    mic.stop()
+  })
+
+  it('mutado, apertar não religa a faixa: o mudo vence', async () => {
+    const mic = await openMicrophone()
+    // O mudo do callStore desliga a faixa; o portão é outra chave.
+    const { outTrack } = lastContext()
+    outTrack.enabled = false
+    useTalkKeyStore.setState({ held: true })
+    expect(outTrack.enabled).toBe(false)
+    useTalkKeyStore.setState({ held: false })
+    outTrack.enabled = true
+    expect(talkGateOf(lastContext()).gain.value).toBe(0)
     mic.stop()
   })
 

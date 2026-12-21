@@ -3,7 +3,10 @@ import { listenTalkKey, type TalkKeyEvents } from './talkKeyWindow'
 
 class FakeElement {
   isContentEditable = false
-  constructor(public tagName: string) {}
+  constructor(
+    public tagName: string,
+    public type = ''
+  ) {}
 }
 vi.stubGlobal('HTMLElement', FakeElement)
 const page = new FakeElement('BODY')
@@ -114,6 +117,24 @@ describe('listenTalkKey', () => {
     fire('keydown', key('Space', { key: ' ', metaKey: true }))
     fire('keyup', key('MetaLeft', { key: 'Meta' }))
     expect(log).toEqual(['down', 'up'])
+  })
+
+  it('no Mac, Cmd+tecla não prende aberto: o navegador não entrega o keyup dela', () => {
+    listen('C', true)
+    fire('keydown', key('KeyC', { metaKey: true }))
+    fire('keyup', key('MetaLeft', { key: 'Meta' }))
+    expect(log).toEqual(['down', 'up'])
+  })
+
+  it('com o foco num controle deslizante, rádio ou caixa de marcar, a tecla abre', () => {
+    listen('V')
+    for (const type of ['range', 'radio', 'checkbox']) {
+      fire('keydown', key('KeyV', { target: new FakeElement('INPUT', type) }))
+      fire('keyup', key('KeyV'))
+    }
+    expect(log).toEqual(['down', 'up', 'down', 'up', 'down', 'up'])
+    fire('keydown', key('KeyV', { target: new FakeElement('INPUT', 'text') }))
+    expect(log).toHaveLength(6)
   })
 
   it('soltar outra tecla não corta a fala', () => {

@@ -11,6 +11,8 @@ import { createTalkMatcher, type TalkMatcher } from './talkMatcher'
 const HOOK_OWNER = 'push-to-talk'
 
 let talk: TalkMatcher | null = null
+/** Mac sem a permissão: cada tentativa abriria o pedido do sistema de novo. */
+let denied = false
 
 /**
  * `hookAllowed` false (Wayland): o hook do X11 só vê as janelas do XWayland. A
@@ -25,10 +27,12 @@ export function setupPushToTalk(
   }
 
   const arm = async (binding: string): Promise<TalkHookStatus> => {
-    talk = hookAllowed ? createTalkMatcher(binding, process.platform === 'darwin') : null
+    const isMac = process.platform === 'darwin'
+    const allowed = hookAllowed && !denied
+    talk = allowed ? createTalkMatcher(binding, isMac) : null
     if (!talk) {
       releaseInputHook(HOOK_OWNER)
-      return hookAllowed ? 'key' : 'system'
+      return allowed ? 'key' : 'system'
     }
     const matcher = talk
     const held = await holdInputHook(HOOK_OWNER, {
@@ -37,6 +41,8 @@ export function setupPushToTalk(
       mousedown: (e) => send(matcher.mousedown(e)),
       mouseup: (e) => send(matcher.mouseup(e))
     })
+    // Tecla trocada enquanto ligava também volta false, e não é falta de permissão.
+    if (!held && isMac && talk === matcher) denied = true
     return held ? 'ok' : 'system'
   }
 

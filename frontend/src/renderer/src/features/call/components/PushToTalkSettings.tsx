@@ -3,7 +3,7 @@ import BindingCaptureButton from '../../settings/components/BindingCaptureButton
 import { effectiveBindings } from '../../settings/lib/keybindPrefs'
 import { actionForBinding, isMacPlatform } from '../../settings/lib/shortcuts'
 import { useKeybindStore } from '../../settings/store/keybindStore'
-import { RELEASE_MS_MAX, RELEASE_MS_STEP } from '../lib/pushToTalk'
+import { RELEASE_MS_MAX, RELEASE_MS_STEP, talkKeyRefusal } from '../lib/pushToTalk'
 import { talkKeyNotes } from '../lib/pushToTalkCopy'
 import { usePushToTalkStore } from '../store/pushToTalkStore'
 import { useTalkKeyStore } from '../store/talkKeyStore'
@@ -41,7 +41,9 @@ function PushToTalkSettings(): React.JSX.Element {
 
   const capture = (key: string): void => {
     const taken = actionForBinding(key, effectiveBindings(useKeybindStore.getState().overrides))
-    if (taken) setError(`Essa tecla já é o atalho de "${taken.label}". Escolha outra.`)
+    const conflict = taken && `Essa tecla já é o atalho de "${taken.label}". Escolha outra.`
+    const refusal = talkKeyRefusal(key, isMacPlatform()) ?? conflict
+    if (refusal) setError(refusal)
     else setBinding(key)
   }
   const notes = talkKeyNotes({

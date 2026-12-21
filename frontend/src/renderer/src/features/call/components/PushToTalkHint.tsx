@@ -15,9 +15,9 @@ const LINE = 'flex flex-wrap items-center justify-center gap-1.5 px-3 pb-2 text-
  */
 function PushToTalkHint(): React.JSX.Element | null {
   const prefs = usePushToTalkStore()
-  const held = useTalkKeyStore((s) => s.held)
+  const open = useTalkKeyStore((s) => s.open)
   const muted = useCallStore((s) => s.muted || !s.canSpeak)
-  const state = pushToTalkHint({ prefs, held, muted })
+  const state = pushToTalkHint({ prefs, open, muted })
   const keys = prefs.binding && (
     <HotkeyKeys labels={bindingLabels(prefs.binding, isMacPlatform())} />
   )

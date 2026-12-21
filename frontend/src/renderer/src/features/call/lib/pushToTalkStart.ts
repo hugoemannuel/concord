@@ -1,14 +1,12 @@
 import type { TalkHookStatus } from '../../../../../shared/pushToTalk'
-import { isEditableElement } from '../../../shared/lib/hotkeys/editableTarget'
 import type { Binding } from '../../settings/lib/keybinds'
-import { yieldsToTextField } from '../../settings/lib/shortcutGate'
 import { isMacPlatform } from '../../settings/lib/shortcuts'
 import { useKeybindStore } from '../../settings/store/keybindStore'
 import { useCallStore } from '../store/callStore'
 import { usePushToTalkStore } from '../store/pushToTalkStore'
 import { useTalkKeyStore } from '../store/talkKeyStore'
 import { wantedTalkKey } from './pushToTalk'
-import { listenTalkKey } from './talkKeyWindow'
+import { listenTalkKey, onlyTypes } from './talkKeyWindow'
 
 // Liga a tecla do apertar para falar (ADR 0110). Ela chega por dois caminhos: a
 // janela em foco e, no desktop, o hook global. Apertada em qualquer um vale;
@@ -17,7 +15,7 @@ import { listenTalkKey } from './talkKeyWindow'
 
 /** A tecla que escreve, com o foco num campo da janela da frente, só escreve. */
 function typingHere(binding: Binding): boolean {
-  return yieldsToTextField(binding, document.hasFocus() && isEditableElement(document.activeElement))
+  return document.hasFocus() && onlyTypes(binding, document.activeElement)
 }
 
 /** Pede a tecla ao main; sem resposta (ou com erro) vale como "o computador não deixa". */
@@ -33,11 +31,20 @@ export function startPushToTalk(): () => void {
   let armed: Binding | null | undefined
   let stopWindow = (): void => {}
   const pressed = { window: false, hook: false }
+  let closing: ReturnType<typeof setTimeout> | undefined
 
   const press = (change: Partial<typeof pressed>): void => {
     Object.assign(pressed, change)
     const held = pressed.window || pressed.hook
-    if (held !== useTalkKeyStore.getState().held) useTalkKeyStore.setState({ held })
+    if (held === useTalkKeyStore.getState().held) return
+    clearTimeout(closing)
+    // O áudio fecha sozinho, no relógio dele (talkGate); este timer é só da tela.
+    if (!held) closing = setTimeout(showClosed, usePushToTalkStore.getState().releaseMs)
+    useTalkKeyStore.setState({ held, open: true })
+  }
+  const showClosed = (): void => {
+    clearTimeout(closing)
+    if (useTalkKeyStore.getState().open) useTalkKeyStore.setState({ open: false })
   }
   const releaseAll = (): void => press({ window: false, hook: false })
 
@@ -46,6 +53,7 @@ export function startPushToTalk(): () => void {
     armed = binding
     stopWindow()
     releaseAll()
+    showClosed()
     stopWindow = binding
       ? listenTalkKey(window, binding, isMacPlatform(), {
           down: () => press({ window: true }),

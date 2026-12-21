@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { pushToTalkHint, talkKeyNotes } from './pushToTalkCopy'
 
 const prefs = { mode: 'push' as const, binding: 'V', releaseMs: 200 }
-const idle = { prefs, held: false, muted: false }
+const idle = { prefs, open: false, muted: false }
 
 describe('pushToTalkHint', () => {
   it('na detecção de voz não aparece', () => {
@@ -12,11 +12,11 @@ describe('pushToTalkHint', () => {
   it('sem tecla, avisa; com tecla, diz qual; apertada, diz que abriu', () => {
     expect(pushToTalkHint({ ...idle, prefs: { ...prefs, binding: null } })).toBe('no-key')
     expect(pushToTalkHint(idle)).toBe('idle')
-    expect(pushToTalkHint({ ...idle, held: true })).toBe('open')
+    expect(pushToTalkHint({ ...idle, open: true })).toBe('open')
   })
 
   it('o mudo vence: apertar não abre', () => {
-    expect(pushToTalkHint({ ...idle, held: true, muted: true })).toBe('muted')
+    expect(pushToTalkHint({ ...idle, open: true, muted: true })).toBe('muted')
     expect(pushToTalkHint({ ...idle, muted: true })).toBe('muted')
   })
 })

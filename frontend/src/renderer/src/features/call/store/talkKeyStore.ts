@@ -6,6 +6,8 @@ import type { TalkHookStatus } from '../../../../../shared/pushToTalk'
 
 interface TalkKeyState {
   held: boolean
+  /** Para a tela: aberto com a tecla apertada e até o fim do atraso ao soltar. */
+  open: boolean
   /** A tecla vale fora da janela? null = navegador, ou o main ainda não respondeu. */
   hook: TalkHookStatus | null
   /** Configurações → Voz aberta: escuta a tecla mesmo fora de chamada, para testar. */
@@ -14,6 +16,7 @@ interface TalkKeyState {
 
 export const useTalkKeyStore = create<TalkKeyState>()(() => ({
   held: false,
+  open: false,
   hook: null,
   testing: false
 }))

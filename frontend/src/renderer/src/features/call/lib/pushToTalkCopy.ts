@@ -10,14 +10,14 @@ export type PushToTalkHintState = 'hidden' | 'no-key' | 'muted' | 'open' | 'idle
 
 export function pushToTalkHint(view: {
   prefs: PushToTalkPrefs
-  held: boolean
+  open: boolean
   /** Mudo, ensurdecido ou sem permissão de falar: apertar não abre. */
   muted: boolean
 }): PushToTalkHintState {
   if (view.prefs.mode !== 'push') return 'hidden'
   if (!pushToTalkOn(view.prefs)) return 'no-key'
   if (view.muted) return 'muted'
-  return view.held ? 'open' : 'idle'
+  return view.open ? 'open' : 'idle'
 }
 
 export interface TalkKeyNote {

@@ -47,7 +47,8 @@ da sensibilidade fica desligado (quem abre é a tecla) e o detector usa pelo men
 sensibilidade padrão: o ajuste some da tela, e um valor baixo de antes deixaria sem anel, e
 AFK, quem está falando. O microfone nasce com o portão; só o teste do microfone e o medidor
 pedem para abrir sem ele. Sem o RNNoise, a chamada usa o portão sozinho; se nem ele abrir, a
-pessoa não entra, em vez de transmitir com a tecla solta.
+pessoa não entra, em vez de transmitir com a tecla solta. Vale também para quem usa a
+detecção de voz, que pode trocar de modo no meio da chamada.
 
 **Tecla** (`pushToTalkStart.ts`): a janela em foco e o hook somam. Apertada em qualquer um
 abre; soltar em qualquer um fecha; perder o foco só desfaz o lado da janela. Só há escuta em
@@ -69,6 +70,12 @@ A preferência fica no aparelho (`localStorage`): o teclado muda de um computado
 - Com a tela bloqueada ou o PC suspenso, o main solta a tecla. Se o Ctrl+Alt+Del ou uma janela
   de administrador engolir o keyup, o microfone fica aberto até a tecla ser apertada e solta
   de novo; a tela da chamada mostra "Microfone aberto".
+- No Mac o navegador não entrega o keyup de uma tecla solta com o Cmd apertado: soltar o Cmd
+  fecha o microfone. Sem a permissão de Acessibilidade, o app tenta o hook uma vez só por
+  abertura, para o sistema não pedir a cada chamada.
+- Tab não pode ser a tecla (prenderia a navegação pelo teclado), nem o Caps Lock no Mac. Com
+  Espaço, os botões da janela só respondem ao Enter durante a chamada.
+- Com o foco dentro de uma atividade aberta na página (iframe), o navegador não vê a tecla.
 - Modificador sozinho (só Ctrl) e botões esquerdo e direito do mouse não servem de tecla:
   limite da captura de atalhos.
 - O conflito com um atalho do app é avisado ao gravar a tecla de falar, mas não ao mudar o

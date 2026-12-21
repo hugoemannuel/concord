@@ -30,6 +30,15 @@ export function clampReleaseMs(value: unknown): number {
   return Math.min(RELEASE_MS_MAX, Math.max(0, Math.round(value)))
 }
 
+/** Por que esta tecla não serve para falar (texto para a tela), ou null. */
+export function talkKeyRefusal(binding: Binding, isMac: boolean): string | null {
+  const key = binding.split('+').at(-1)
+  if (key === 'Tab') return 'O Tab já serve para andar pela tela. Escolha outra tecla.'
+  // Lá o sistema trata o Caps Lock como liga e desliga: soltar não chega ao app.
+  if (key === 'Capslock' && isMac) return 'No Mac, o Caps Lock não serve para falar. Escolha outra tecla.'
+  return null
+}
+
 /** Valor salvo → preferências válidas. */
 export function normalizePushToTalk(raw: unknown): PushToTalkPrefs {
   const saved = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>

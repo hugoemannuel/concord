@@ -20,13 +20,17 @@ function matcher(binding: string, isMac = false): TalkMatcher {
 }
 
 describe('createTalkMatcher', () => {
-  it('avisa só quando muda: apertar (com a repetição do sistema) e soltar', () => {
+  it('apertar avisa uma vez só, com a repetição do sistema; soltar avisa', () => {
     const talk = matcher('V')
     expect(talk.keydown(key(VC.V))).toBe(true)
     expect(talk.keydown(key(VC.V))).toBeNull()
     expect(talk.keydown(key(VC.V))).toBeNull()
     expect(talk.keyup(key(VC.V))).toBe(false)
-    expect(talk.keyup(key(VC.V))).toBeNull()
+  })
+
+  it('soltar avisa sempre: a janela pode ter ficado com um apertar de antes', () => {
+    expect(matcher('V').keyup(key(VC.V))).toBe(false)
+    expect(matcher('Mouse3').mouseup({ button: 4 })).toBe(false)
   })
 
   it('no jogo, correr (Shift) ou agachar (Ctrl) não atrapalha a tecla sozinha', () => {
