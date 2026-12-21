@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 
 vi.mock('../../servers/hooks/useServerNames', () => ({
   useServerNicknames: () => undefined,
-  useServerMemberColor: () => undefined
+  useServerMemberPaint: () => undefined
 }))
 vi.mock('./MessageAttachments', () => ({ default: () => null }))
 vi.mock('./MessageSticker', () => ({ default: () => null }))
