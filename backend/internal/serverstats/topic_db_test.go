@@ -49,8 +49,11 @@ func TestMensagemDeTopicoContaNoCanalPai(t *testing.T) {
 	w.message(poucos, dona, "2026-03-10T10:30:00-03:00")
 
 	for name, run := range map[string]func(){
-		"fechamento":    func() { w.closeDay("2026-03-10", true) },
-		"preenchimento": func() { w.fillDay("2026-03-10") },
+		"fechamento": func() { w.closeDay("2026-03-10", true) },
+		"preenchimento": func() {
+			w.exec(`UPDATE server_stats_state SET closed_through = $1`, date("2026-03-20")) // dentro dos 90 dias que guardam pessoas
+			w.fillDay("2026-03-10")
+		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			w.t = t
