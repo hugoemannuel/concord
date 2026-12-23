@@ -19,7 +19,7 @@
 import { spawnSync } from 'node:child_process'
 import { appendFileSync, copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import { ANDROID_RELEASE_APK_URL, apkInfo, buildDir, buildPlan, cmakeDirProperty, ninjaSupportsLongPaths, updateManifest, versionCodeFrom } from './lib/mobileBuild.mjs'
+import { ANDROID_RELEASE_APK_URL, apkInfo, buildDir, buildPlan, cmakeDirProperty, ninjaSupportsLongPaths, syncArgs, updateManifest, versionCodeFrom } from './lib/mobileBuild.mjs'
 import { ROOT, run } from './lib/run.mjs'
 
 const mobile = path.join(ROOT, 'mobile')
@@ -31,7 +31,7 @@ const OUT = path.join(mobile, APK.out)
 function syncToShortDir(dir) {
   mkdirSync(dir, { recursive: true })
   // robocopy devolve 0-7 em sucesso (bits de "copiou algo"), 8+ em erro.
-  const copy = spawnSync('robocopy', [mobile, dir, '/MIR', '/XD', 'node_modules', 'android', '.expo', '.cmake', 'dist', '/NFL', '/NDL', '/NJH', '/NJS', '/NP'], { stdio: 'inherit' })
+  const copy = spawnSync('robocopy', syncArgs(mobile, dir), { stdio: 'inherit' })
   if ((copy.status ?? 8) >= 8) process.exit(1)
   if (run('yarn', ['install', '--frozen-lockfile'], dir) !== 0) process.exit(1)
 }

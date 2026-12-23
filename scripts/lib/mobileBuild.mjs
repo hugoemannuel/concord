@@ -1,5 +1,6 @@
 // Plano do build local do APK (scripts/mobile-build.mjs): valida o ambiente e
 // monta os argumentos de assinatura do Gradle. Só funções puras.
+import path from 'node:path'
 
 const SIGNING = [
   ['SALINHA_KEYSTORE_PATH', 'store.file'],
@@ -101,3 +102,10 @@ export function versionCodeFrom(gitCountOutput) {
 
 // Conteúdo do android.json publicado ao lado do APK: o app compara o versionCode com o dele.
 export const updateManifest = (versionCode, apkUrl) => ({ versionCode, apk: apkUrl })
+
+// Argumentos do robocopy que espelha o app na pasta curta. A pasta android gerada fica de fora pelo caminho (na
+// origem e no destino, que o /MIR limparia): pelo nome, iriam junto os módulos nativos de modules/<nome>/android.
+export function syncArgs(from, to) {
+  const generated = [path.join(from, 'android'), path.join(to, 'android')]
+  return [from, to, '/MIR', '/XD', 'node_modules', '.expo', '.cmake', 'dist', ...generated, '/NFL', '/NDL', '/NJH', '/NJS', '/NP']
+}

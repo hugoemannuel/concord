@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { ANDROID_RELEASE_APK_URL, apkInfo, buildDir, buildPlan, cmakeDirProperty, ninjaSupportsLongPaths, updateManifest, versionCodeFrom } from './mobileBuild.mjs'
+import { ANDROID_RELEASE_APK_URL, apkInfo, buildDir, buildPlan, cmakeDirProperty, ninjaSupportsLongPaths, syncArgs, updateManifest, versionCodeFrom } from './mobileBuild.mjs'
 
 const SIGNING = {
   SALINHA_KEYSTORE_PATH: 'C:/chaves/salinha.jks',
@@ -94,6 +94,15 @@ test('buildDir: Windows com caminho longo builda numa pasta curta (limite de 260
 test('buildDir: caminho já curto, ou fora do Windows, builda no próprio lugar', () => {
   assert.equal(buildDir('win32', String.raw`C:\dev\mobile`, {}), null)
   assert.equal(buildDir('linux', '/home/ana/concord-app-mobile/mobile', {}), null)
+})
+
+test('syncArgs: a cópia leva os módulos nativos do app (modules/<nome>/android) e só pula a pasta gerada', () => {
+  const args = syncArgs('C:/repo/mobile', 'D:/sb')
+  assert.deepEqual(args.slice(0, 3), ['C:/repo/mobile', 'D:/sb', '/MIR'])
+  assert.ok(!args.includes('android'), 'pelo nome, o robocopy pularia também modules/<nome>/android')
+  // Na origem não copia; no destino não apaga (o /MIR apagaria o que não existe na origem).
+  assert.ok(args.some((a) => /repo[\\/]mobile[\\/]android$/.test(a)))
+  assert.ok(args.some((a) => /sb[\\/]android$/.test(a)))
 })
 
 test('ninjaSupportsLongPaths: só do 1.12 em diante (manifesto de caminho longo)', () => {
