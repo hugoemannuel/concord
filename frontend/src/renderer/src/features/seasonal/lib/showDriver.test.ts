@@ -31,6 +31,16 @@ describe('quem dispara o trenó e os presentes', () => {
     stop()
   })
 
+  it('o trenó comum passa soltando presentes de enfeite pelo caminho', () => {
+    const { actions, stop } = setup()
+    vi.advanceTimersByTime(25_000)
+    const [fly] = actions
+    if (fly?.type !== 'fly') throw new Error('o trenó não passou')
+    expect(fly.gifts?.length).toBeGreaterThanOrEqual(1)
+    expect(fly.gifts?.every((g) => g.sleigh && g.serverId === undefined && g.delay > 0)).toBe(true)
+    stop()
+  })
+
   it('com a janela em segundo plano nada entra em cena, e a volta não reinicia a espera curta', () => {
     let playing = false
     const { actions, stop } = setup(() => playing)

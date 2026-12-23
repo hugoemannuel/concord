@@ -25,6 +25,8 @@ export interface FlybyPass {
   duration: number
   /** O Papai Noel dourado: raro, quem decide é o servidor (traz o presente dourado). */
   golden: boolean
+  /** Segundos da travessia em que o Papai Noel joga um presente (festiveShow.ts). */
+  tosses?: number[]
 }
 
 export function flybyPass(rand: Rand = Math.random): FlybyPass {

@@ -283,6 +283,117 @@
   }
 }
 
+/* ---------- O Papai Noel jogando presentes (trenó comum) ---------- */
+
+/* Na hora de cada arremesso (--toss0, --toss1) o quadro com o braço por cima
+   do ombro entra no lugar do trenó por meio segundo. */
+.natal-sleigh-toss {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  animation: natal-toss-pose 0.55s linear var(--toss0), natal-toss-pose 0.55s linear var(--toss1);
+}
+
+.natal-sleigh-track:has(.natal-sleigh-toss) .natal-sleigh:not(.natal-sleigh-toss) {
+  animation: natal-toss-rest 0.55s linear var(--toss0), natal-toss-rest 0.55s linear var(--toss1);
+}
+
+@keyframes natal-toss-pose {
+  0% { opacity: 0; }
+  10%, 82% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes natal-toss-rest {
+  0% { opacity: 1; }
+  10%, 82% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+/* O presente jogado espera escondido (e sem receber clique) até a mão do
+   Papai Noel passar por ali; sai dela num arco para trás e para cima, gira,
+   perde o embalo e cai. */
+.natal-gift[data-sleigh] {
+  /* A mão do Papai Noel no quadro treno-jogando.webp: 36% da largura do trenó
+     para trás do meio dele e 27% da altura para cima, no tamanho da passagem
+     (--scale). O trenó tem a largura do .natal-sleigh-track e a travessia é a
+     do natal-fly, em linha reta, a --f do caminho. */
+  --sw: clamp(11rem, 24vw, 21rem);
+  --track: calc(var(--f) * (100vw + 1.5 * var(--sw)) - 1.25 * var(--sw));
+  --hand: calc(0.36 * var(--sw) * var(--scale));
+  left: calc(var(--track) + var(--sw) / 2 - var(--hand) - var(--size) / 2);
+  top: calc(
+    var(--pass-top) + var(--rise) * var(--f) + var(--swoop) + 0.353 * var(--sw) * (0.5 - 0.272 * var(--scale)) -
+      var(--size) / 2
+  );
+  animation-name: natal-gift-toss;
+  animation-fill-mode: both;
+}
+
+/* Voltando da direita, o trenó vira: a traseira (e a mão) fica à direita. */
+.natal-gift[data-sleigh='rtl'] {
+  left: calc(100vw - var(--track) - var(--sw) / 2 + var(--hand) - var(--size) / 2);
+}
+
+@keyframes natal-gift-toss {
+  0% {
+    visibility: hidden;
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.55) rotate(0deg);
+  }
+  1% {
+    visibility: visible;
+    opacity: 1;
+    transform: translate3d(calc(var(--toss-x) * 0.15), -0.6vh, 0) scale(0.7) rotate(calc(var(--spin) * -0.3));
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+  }
+  5% {
+    transform: translate3d(calc(var(--toss-x) * 0.75), -6vh, 0) scale(1.08) rotate(calc(var(--spin) * -1.4));
+    animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.4);
+  }
+  10% {
+    transform: translate3d(var(--toss-x), -2vh, 0) scale(1) rotate(calc(var(--spin) * -1.8));
+    animation-timing-function: linear;
+  }
+  52% {
+    transform: translate3d(calc(var(--toss-x) + var(--sway)), 48vh, 0) rotate(calc(var(--spin) * -0.6));
+  }
+  100% {
+    visibility: visible;
+    opacity: 1;
+    transform: translate3d(var(--toss-x), calc(100vh + 90px), 0) rotate(var(--spin));
+  }
+}
+
+/* As estrelinhas que saem da mão com o presente: estouram em volta dele no
+   arremesso e somem. */
+.natal-toss-spark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  margin: -3.5px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, #fff 0%, var(--natal-gold) 45%, transparent 72%);
+  opacity: 0;
+  pointer-events: none;
+  animation: natal-toss-spark 0.75s cubic-bezier(0.15, 0.7, 0.3, 1) var(--delay) both;
+}
+
+.natal-toss-spark-0 { --sx: -38px; --sy: -30px; }
+.natal-toss-spark-1 { --sx: 30px; --sy: -36px; width: 5px; height: 5px; }
+.natal-toss-spark-2 { --sx: -46px; --sy: 6px; }
+.natal-toss-spark-3 { --sx: 40px; --sy: 10px; width: 9px; height: 9px; }
+.natal-toss-spark-4 { --sx: -14px; --sy: -48px; width: 5px; height: 5px; }
+.natal-toss-spark-5 { --sx: 12px; --sy: 36px; }
+
+@keyframes natal-toss-spark {
+  0% { opacity: 0; transform: translate3d(0, 0, 0) scale(0.3); }
+  15% { opacity: 1; transform: translate3d(calc(var(--sx) * 0.4), calc(var(--sy) * 0.4), 0) scale(1.3); }
+  100% { opacity: 0; transform: translate3d(var(--sx), var(--sy), 0) scale(0.2); }
+}
+
 @keyframes natal-gift-fall {
   0% {
     transform: translate3d(0, 0, 0) rotate(0deg);
