@@ -16,10 +16,11 @@ var tokenRe = regexp.MustCompile(`<:([A-Za-z0-9_]{2,32}):([0-9a-fA-F]{8}-[0-9a-f
 type Guard struct {
 	store  Store
 	access Access
+	packs  PackSeasons
 }
 
-func NewGuard(store Store, access Access) *Guard {
-	return &Guard{store: store, access: access}
+func NewGuard(store Store, access Access, packs PackSeasons) *Guard {
+	return &Guard{store: store, access: access, packs: packs}
 }
 
 // useCheck decide por uma mensagem só: guarda o resultado por servidor, para
@@ -132,22 +133,33 @@ func rewriteTokens(content string, allowed map[string]EmojiRef) string {
 	})
 }
 
-// CheckSticker: a figurinha pode ir neste destino? A de fora fica publicada.
+// CheckSticker: a figurinha pode ir neste destino? A de fora fica publicada. A
+// de um pacote do app é de todos: vai em qualquer lugar, na temporada dele.
 func (g *Guard) CheckSticker(ctx context.Context, dest Destination, userID, stickerID string) error {
-	serverID, err := g.store.StickerServer(ctx, stickerID)
+	ref, err := g.store.StickerByID(ctx, stickerID)
 	if err != nil {
 		return err
 	}
+	if ref.Pack != "" {
+		return g.checkPack(ref.Pack)
+	}
 	check := g.newCheck(dest, userID)
-	ok, err := check.allowed(ctx, serverID)
+	ok, err := check.allowed(ctx, ref.ServerID)
 	if err != nil {
 		return err
 	}
 	if !ok {
 		return ErrForbidden
 	}
-	if check.external(serverID) {
+	if check.external(ref.ServerID) {
 		return g.store.PublishSticker(ctx, stickerID)
+	}
+	return nil
+}
+
+func (g *Guard) checkPack(pack string) error {
+	if !g.packs.Open(pack) {
+		return ErrPackClosed
 	}
 	return nil
 }

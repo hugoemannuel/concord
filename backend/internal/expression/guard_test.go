@@ -18,7 +18,7 @@ const (
 
 type fakeStore struct {
 	emojis    map[string]EmojiRef
-	stickers  map[string]string
+	stickers  map[string]StickerRef
 	published []string
 	failOn    error
 }
@@ -36,15 +36,15 @@ func (f *fakeStore) EmojisByID(_ context.Context, ids []string) (map[string]Emoj
 	return out, nil
 }
 
-func (f *fakeStore) StickerServer(_ context.Context, id string) (string, error) {
+func (f *fakeStore) StickerByID(_ context.Context, id string) (StickerRef, error) {
 	if f.failOn != nil {
-		return "", f.failOn
+		return StickerRef{}, f.failOn
 	}
-	serverID, ok := f.stickers[id]
+	ref, ok := f.stickers[id]
 	if !ok {
-		return "", ErrUnknownSticker
+		return StickerRef{}, ErrUnknownSticker
 	}
-	return serverID, nil
+	return ref, nil
 }
 
 func (f *fakeStore) PublishEmojis(_ context.Context, ids []string) error {
@@ -70,6 +70,11 @@ func (f *fakeAccess) ChannelPerms(_ context.Context, _, _ string) (int64, error)
 	return f.perms, nil
 }
 
+// fakeSeasons: só o pacote "aberto" está na temporada.
+type fakeSeasons struct{}
+
+func (fakeSeasons) Open(pack string) bool { return pack == "aberto" }
+
 func testGuard(perms int64) (*Guard, *fakeStore) {
 	store := &fakeStore{
 		emojis: map[string]EmojiRef{
@@ -77,9 +82,12 @@ func testGuard(perms int64) (*Guard, *fakeStore) {
 			emojiFora:   {Name: "fora", ServerID: "fora"},
 			emojiEstran: {Name: "estranho", ServerID: "estranho"},
 		},
-		stickers: map[string]string{"stk-local": "aqui", "stk-fora": "fora", "stk-estranho": "estranho"},
+		stickers: map[string]StickerRef{
+			"stk-local": {ServerID: "aqui"}, "stk-fora": {ServerID: "fora"}, "stk-estranho": {ServerID: "estranho"},
+			"stk-pacote": {Pack: "aberto"}, "stk-fechado": {Pack: "fechado"},
+		},
 	}
-	return NewGuard(store, &fakeAccess{perms: perms}), store
+	return NewGuard(store, &fakeAccess{perms: perms}, fakeSeasons{}), store
 }
 
 var (
@@ -197,6 +205,9 @@ func TestCheckSticker(t *testing.T) {
 		{name: "DM membro publica", dest: naDM, sticker: "stk-fora", wantPublished: []string{"stk-fora"}},
 		{name: "DM não membro", dest: naDM, sticker: "stk-estranho", wantErr: ErrForbidden},
 		{name: "apagada", dest: naDM, sticker: "stk-sumiu", wantErr: ErrUnknownSticker},
+		{name: "pacote do app não pede a permissão", dest: noCanal, sticker: "stk-pacote"},
+		{name: "pacote do app na DM", dest: naDM, sticker: "stk-pacote"},
+		{name: "pacote fora da temporada", dest: noCanal, perms: permission.UseExternalEmojis, sticker: "stk-fechado", wantErr: ErrPackClosed},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

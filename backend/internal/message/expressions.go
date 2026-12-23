@@ -14,6 +14,7 @@ import (
 
 var (
 	ErrExternalExpression = expression.ErrForbidden
+	ErrStickerPackClosed  = expression.ErrPackClosed
 	errGuardFailed        = errors.New("failed to check emojis and stickers")
 )
 
@@ -72,6 +73,8 @@ func stickerError(err error) error {
 		return nil
 	case errors.Is(err, expression.ErrForbidden):
 		return ErrExternalExpression
+	case errors.Is(err, expression.ErrPackClosed):
+		return ErrStickerPackClosed
 	case errors.Is(err, expression.ErrUnknownSticker):
 		return ErrInvalidSticker
 	}

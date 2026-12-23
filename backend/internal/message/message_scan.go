@@ -17,13 +17,16 @@ type rowScanner interface {
 	Scan(dest ...any) error
 }
 
+// populateMedia: a figurinha de um pacote do app não tem servidor (server_id vazio).
 func populateMedia(msg *Message, stickerServerID, stickerName, stickerContentType *string, rawGifMeta []byte) {
-	if msg.StickerID != nil && stickerName != nil && stickerServerID != nil && stickerContentType != nil {
+	if msg.StickerID != nil && stickerName != nil && stickerContentType != nil {
 		msg.Sticker = &StickerPreview{
 			ID:          *msg.StickerID,
-			ServerID:    *stickerServerID,
 			Name:        *stickerName,
 			ContentType: *stickerContentType,
+		}
+		if stickerServerID != nil {
+			msg.Sticker.ServerID = *stickerServerID
 		}
 	}
 	if len(rawGifMeta) > 0 {

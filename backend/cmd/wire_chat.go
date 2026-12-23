@@ -17,7 +17,6 @@ import (
 	"gin-quickstart/backend/internal/relationship"
 	"gin-quickstart/backend/internal/server"
 	"gin-quickstart/backend/internal/soundboard"
-	"gin-quickstart/backend/internal/sticker"
 	"gin-quickstart/backend/internal/user"
 
 	"github.com/gin-gonic/gin"
@@ -72,13 +71,7 @@ func (a *app) wireChat() {
 	soundboardHandler.SetAudit(a.audit)
 	soundboardHandler.SetVisitors(appVisitors{a})
 
-	// Figurinhas (Stickers) compartilhadas por servidor
-	stickersUploads := mustStore(filepath.Join(a.uploadsDir, "stickers"), "stickers uploads dir")
-	stickerRepository := sticker.NewRepository(a.db)
-	stickerHandler := sticker.NewHandler(stickerRepository, stickersUploads, a.uploadSpace, a.permissionService, a.permissionService, a.hub)
-	stickerHandler.SetAudit(a.audit)
-	stickerFiles := sticker.NewFileHandler(stickerRepository, stickersUploads, a.permissionService, a.authService)
-	a.wireExpressions()
+	a.wireExpressions(a.wireStickers())
 
 	gifsHandler := gifs.NewHandler(gifs.Config{
 		AppKey: os.Getenv("KLIPY_API_KEY"),
@@ -123,8 +116,6 @@ func (a *app) wireChat() {
 		message.FavoriteRoutes(api, favoriteHandler, a.authMiddleware)
 		soundboard.Routes(api, soundboardHandler, a.authMiddleware)
 		soundboard.FavoriteRoutes(api, soundboard.NewFavoritesHandler(a.soundboardRepository, a.soundboardRepository, a.permissionService), a.authMiddleware)
-		sticker.Routes(api, stickerHandler, a.authMiddleware)
-		sticker.FileRoutes(api, stickerFiles)
 		gifs.Routes(api, gifsHandler, a.authMiddleware)
 		gifs.FavoriteRoutes(api, gifs.NewFavoritesHandler(gifs.NewFavoriteRepository(a.db)), a.authMiddleware)
 	})
