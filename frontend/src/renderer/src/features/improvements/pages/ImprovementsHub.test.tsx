@@ -11,7 +11,7 @@ const render = (over: Partial<Parameters<typeof ImprovementsHubView>[0]> = {}): 
   )
 
 describe('ImprovementsHubView', () => {
-  it('mostra os 5 cards, cada um levando à sua tela', () => {
+  it('mostra os 4 cards, cada um levando à sua tela', () => {
     const html = render()
     expect(html).toContain('Propostas de melhorias')
     expect(html).toContain('Novidades')
@@ -21,9 +21,13 @@ describe('ImprovementsHubView', () => {
     expect(html).toContain('href="/changelog"')
     expect(html).toContain('href="/ranking"')
     expect(html).toContain('href="/melhorias/servidores-de-jogos"')
-    expect(html).toContain('Salinhas em Jogo')
-    expect(html).toContain('href="/melhorias/salinhas-em-jogo"')
-    expect(html.match(/<a /g)).toHaveLength(5)
+    expect(html.match(/<a /g)).toHaveLength(4)
+  })
+
+  it('Salinhas em Jogo não tem card aqui (publica pelo menu do servidor, lista pela Home)', () => {
+    const html = render()
+    expect(html).not.toContain('Salinhas em Jogo')
+    expect(html).not.toContain('href="/melhorias/salinhas-em-jogo"')
   })
 
   it('o card dos servidores de jogos tem a descrição e conta os servidores', () => {
