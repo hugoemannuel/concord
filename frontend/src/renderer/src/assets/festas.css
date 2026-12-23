@@ -16,6 +16,16 @@
   animation: festa-entra 1.1s ease-out both;
 }
 
+/* Até as ilustrações chegarem, só a noite escura; depois a paisagem surge. */
+.festa-arte {
+  opacity: 0;
+  transition: opacity 0.9s ease-out;
+}
+
+.festa[data-ready] .festa-arte {
+  opacity: 1;
+}
+
 .festa[data-leaving] {
   animation: festa-sai 0.45s ease-in both;
 }

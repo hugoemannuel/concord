@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { useInBackground } from '../../../shared/store/windowActivityStore'
 import type { FestaKind } from '../lib/agenda'
+import { arteOf, loadArte } from '../lib/arte'
 import { countdownAt } from '../lib/cena/anoNovo'
 import { isTall } from '../lib/cena/enquadre'
 import type { Fase } from '../lib/cena/roteiro'
@@ -18,6 +19,8 @@ export interface CenaState {
   count: number | null
   /** Janela em pé: as ilustrações em pé. */
   tall: boolean
+  /** As ilustrações chegaram: a cena aparece e a história começa. */
+  ready: boolean
   tap: (clientX: number, clientY: number) => void
 }
 
@@ -40,8 +43,20 @@ export function useCena(
   const [fase, setFase] = useState<Fase>(countdown > 0 ? 'contagem' : 'abertura')
   const [count, setCount] = useState<number | null>(countdownAt(-countdown))
   const [tall, setTall] = useState(() => isTall({ w: window.innerWidth, h: window.innerHeight }))
+  // A virada tem hora: a contagem não espera a imagem.
+  const [ready, setReady] = useState(countdown > 0)
   const palco = useRef<Palco | null>(null)
   const { stage, canvas, sleigh } = refs
+
+  useEffect(() => {
+    let live = true
+    void loadArte(arteOf(kind, isTall({ w: window.innerWidth, h: window.innerHeight }))).then(
+      () => live && setReady(true)
+    )
+    return () => {
+      live = false
+    }
+  }, [kind])
 
   useEffect(() => {
     if (still || !stage.current || !canvas.current) return
@@ -64,9 +79,14 @@ export function useCena(
   }, [kind, countdown, year, still, stage, canvas, sleigh])
 
   useEffect(() => {
-    if (background && fase !== 'contagem') palco.current?.pause()
+    if (!ready || (background && fase !== 'contagem')) palco.current?.pause()
     else palco.current?.play()
-  }, [background, fase, kind, countdown, year, still])
+  }, [background, ready, fase, kind, countdown, year, still])
 
-  return { ...(still ? STILL : { fase, count }), tall, tap: (x, y) => palco.current?.tap(x, y) }
+  return {
+    ...(still ? STILL : { fase, count }),
+    tall,
+    ready,
+    tap: (x, y) => palco.current?.tap(x, y)
+  }
 }

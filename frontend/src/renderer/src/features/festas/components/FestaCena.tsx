@@ -1,18 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import letreiroAnoNovo from '../../../assets/festas/feliz-ano-novo.webp'
-import letreiroNatal from '../../../assets/festas/feliz-natal.webp'
-import praiaTall from '../../../assets/festas/praia-pe.webp'
-import praia from '../../../assets/festas/praia.webp'
-import vilaAcesaTall from '../../../assets/festas/vila-acesa-pe.webp'
-import vilaAcesa from '../../../assets/festas/vila-acesa.webp'
-import vilaApagadaTall from '../../../assets/festas/vila-apagada-pe.webp'
-import vilaApagada from '../../../assets/festas/vila-apagada.webp'
-import treno from '../../../assets/natal/treno-dourado.webp'
 import '../../../assets/festas.css'
 import Button from '../../../shared/ui/Button'
 import CloseButton from '../../../shared/ui/CloseButton'
 import { useCena } from '../hooks/useCena'
 import type { FestaKind } from '../lib/agenda'
+import { arteOf, type Arte } from '../lib/arte'
 import { festaTexts } from '../lib/textos'
 
 /** O tempo da saída (igual a festa-sai no festas.css). */
@@ -35,23 +27,13 @@ const prefersStill = (): boolean =>
 const usesTouch = (): boolean => window.matchMedia?.('(pointer: coarse)').matches ?? false
 
 /** A ilustração de fundo; no Natal, a vila apagada com a acesa por cima, revelada pela luz do trenó. */
-function Paisagem({ kind, tall }: { kind: FestaKind; tall: boolean }): React.JSX.Element {
-  if (kind === 'ano_novo')
-    return <img className="festa-arte" src={tall ? praiaTall : praia} alt="" draggable={false} />
+function Paisagem({ arte }: { arte: Arte }): React.JSX.Element {
   return (
     <>
-      <img
-        className="festa-arte"
-        src={tall ? vilaApagadaTall : vilaApagada}
-        alt=""
-        draggable={false}
-      />
-      <img
-        className="festa-arte festa-acesa"
-        src={tall ? vilaAcesaTall : vilaAcesa}
-        alt=""
-        draggable={false}
-      />
+      <img className="festa-arte" src={arte.fundo} alt="" draggable={false} />
+      {arte.acesa && (
+        <img className="festa-arte festa-acesa" src={arte.acesa} alt="" draggable={false} />
+      )}
     </>
   )
 }
@@ -68,7 +50,7 @@ function FestaCena({ kind, countdown, year, name, takeFocus, onClose }: Props): 
   const [still] = useState(prefersStill)
   const [touch] = useState(usesTouch)
   const [leaving, setLeaving] = useState(false)
-  const { fase, count, tall, tap } = useCena(
+  const { fase, count, tall, ready, tap } = useCena(
     kind,
     countdown,
     year,
@@ -76,6 +58,7 @@ function FestaCena({ kind, countdown, year, name, takeFocus, onClose }: Props): 
     still
   )
   const texts = festaTexts(kind, name, year)
+  const arte = arteOf(kind, tall)
 
   useEffect(() => {
     if (!leaving) return
@@ -113,17 +96,18 @@ function FestaCena({ kind, countdown, year, name, takeFocus, onClose }: Props): 
       className="festa"
       data-festa={kind}
       data-still={still || undefined}
+      data-ready={ready || undefined}
       data-leaving={leaving || undefined}
       onPointerDown={(e) => {
         if ((e.target as HTMLElement).closest('button') === null) tap(e.clientX, e.clientY)
       }}
     >
-      <Paisagem kind={kind} tall={tall} />
+      <Paisagem arte={arte} />
       {kind === 'natal' && !still && (
         <img
           ref={sleigh}
           className="festa-treno"
-          src={treno}
+          src={arte.treno}
           alt=""
           width={720}
           height={257}
@@ -138,12 +122,7 @@ function FestaCena({ kind, countdown, year, name, takeFocus, onClose }: Props): 
       )}
       {titled && (
         <div className="festa-centro">
-          <img
-            className="festa-letreiro"
-            src={kind === 'natal' ? letreiroNatal : letreiroAnoNovo}
-            alt={texts.title}
-            draggable={false}
-          />
+          <img className="festa-letreiro" src={arte.letreiro} alt={texts.title} draggable={false} />
           {fase === 'mensagem' && <p className="festa-mensagem">{texts.message}</p>}
         </div>
       )}

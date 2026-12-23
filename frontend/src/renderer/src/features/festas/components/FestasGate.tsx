@@ -5,10 +5,28 @@ import { useIncomingCallStore } from '../../call/store/incomingCallStore'
 import { hasAccount } from '../../guests/lib/guestSession'
 import { useGuestSessionStore } from '../../guests/store/guestSessionStore'
 import { useFestaSchedule, useFestasSync } from '../hooks/useFestas'
+import { arteOf, loadArte } from '../lib/arte'
+import { isTall } from '../lib/cena/enquadre'
 import { useFestasStore, type Playing } from '../store/festasStore'
 
-// A cena, as ilustrações e a música só baixam no dia.
-const FestaCena = lazy(() => import('./FestaCena'))
+/** Com quanta antecedência baixar: quem abriu o app na véspera. */
+const PRELOAD_MS = 24 * 3_600_000
+
+// A cena, as ilustrações e a música só baixam perto do dia.
+const loadCena = (): Promise<typeof import('./FestaCena')> => import('./FestaCena')
+const FestaCena = lazy(loadCena)
+
+/** Festa chegando: a cena e as ilustrações já ficam baixadas para a hora certa. */
+function usePreload(): void {
+  const pending = useFestasStore((s) => s.festas.find((f) => !f.seen))
+  const kind = pending?.kind
+  const startsAt = pending?.startsAt ?? 0
+  useEffect(() => {
+    if (!kind || startsAt - useFestasStore.getState().offset - Date.now() > PRELOAD_MS) return
+    void loadCena().catch(() => {})
+    void loadArte(arteOf(kind, isTall({ w: window.innerWidth, h: window.innerHeight })))
+  }, [kind, startsAt])
+}
 
 /** Brasília (UTC-3): o ano em que a festa começa. */
 const yearOf = (startsAt: number): string =>
@@ -65,6 +83,7 @@ function FestasGate(): React.JSX.Element | null {
   const playing = useFestasStore((s) => s.playing)
   useFestasSync(account)
   useFestaSchedule(account)
+  usePreload()
   useDevHook()
   return playing ? <Festa key={playing.festa.id} playing={playing} /> : null
 }
