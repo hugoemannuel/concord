@@ -75,8 +75,9 @@ func (a *app) wireChat() {
 	// Figurinhas (Stickers) compartilhadas por servidor
 	stickersUploads := mustStore(filepath.Join(a.uploadsDir, "stickers"), "stickers uploads dir")
 	stickerRepository := sticker.NewRepository(a.db)
-	stickerHandler := sticker.NewHandler(stickerRepository, stickersUploads, a.uploadSpace, a.permissionService, a.permissionService, a.authService, a.hub)
+	stickerHandler := sticker.NewHandler(stickerRepository, stickersUploads, a.uploadSpace, a.permissionService, a.permissionService, a.hub)
 	stickerHandler.SetAudit(a.audit)
+	stickerFiles := sticker.NewFileHandler(stickerRepository, stickersUploads, a.permissionService, a.authService)
 	a.wireExpressions()
 
 	gifsHandler := gifs.NewHandler(gifs.Config{
@@ -123,6 +124,7 @@ func (a *app) wireChat() {
 		soundboard.Routes(api, soundboardHandler, a.authMiddleware)
 		soundboard.FavoriteRoutes(api, soundboard.NewFavoritesHandler(a.soundboardRepository, a.soundboardRepository, a.permissionService), a.authMiddleware)
 		sticker.Routes(api, stickerHandler, a.authMiddleware)
+		sticker.FileRoutes(api, stickerFiles)
 		gifs.Routes(api, gifsHandler, a.authMiddleware)
 		gifs.FavoriteRoutes(api, gifs.NewFavoritesHandler(gifs.NewFavoriteRepository(a.db)), a.authMiddleware)
 	})

@@ -165,7 +165,7 @@ func buildStickerRouter(t *testing.T) (*gin.Engine, *Handler, *mockRepo, *mockPu
 		},
 	}
 	pub := &mockPublisher{}
-	h := NewHandler(repo, store, space, servers, perms, tokens, pub)
+	h := NewHandler(repo, store, space, servers, perms, pub)
 
 	r := gin.New()
 	api := r.Group("/api")
@@ -175,6 +175,7 @@ func buildStickerRouter(t *testing.T) (*gin.Engine, *Handler, *mockRepo, *mockPu
 		}
 		c.Next()
 	})
+	FileRoutes(api, NewFileHandler(repo, store, servers, tokens))
 	return r, h, repo, pub
 }
 

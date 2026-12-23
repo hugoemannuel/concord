@@ -5,7 +5,6 @@ import (
 	"errors"
 	"gin-quickstart/backend/internal/audit"
 	"log"
-	"mime"
 	"net/http"
 
 	"gin-quickstart/backend/internal/platform/authctx"
@@ -37,10 +36,6 @@ type spaceChecker interface {
 	HasRoom(incoming int64) bool
 }
 
-type mediaTokens interface {
-	VerifyMediaToken(token string) (userID string, err error)
-}
-
 type eventPublisher interface {
 	BroadcastToRoom(room string, event []byte)
 }
@@ -51,7 +46,6 @@ type Handler struct {
 	space           spaceChecker
 	servers         serverChecker
 	permissions     permissionChecker
-	tokens          mediaTokens
 	publisher       eventPublisher
 	maxPerServer    int
 	maxStickerBytes int64
@@ -64,7 +58,6 @@ func NewHandler(
 	space spaceChecker,
 	servers serverChecker,
 	permissions permissionChecker,
-	tokens mediaTokens,
 	publisher eventPublisher,
 ) *Handler {
 	return &Handler{
@@ -73,7 +66,6 @@ func NewHandler(
 		space:           space,
 		servers:         servers,
 		permissions:     permissions,
-		tokens:          tokens,
 		publisher:       publisher,
 		maxPerServer:    MaxStickersPerServer,
 		maxStickerBytes: MaxStickerBytes,
@@ -160,65 +152,4 @@ func deleteError(err error) (int, string) {
 		return http.StatusNotFound, ErrStickerNotFound.Error()
 	}
 	return http.StatusInternalServerError, "failed to delete sticker"
-}
-
-// ServeFile entrega a imagem a membros do servidor da figurinha e, se ela já foi
-// usada fora do servidor, a quem tem conta (id aleatório e token obrigatório:
-// não dá para listar os arquivos).
-func (h *Handler) ServeFile(c *gin.Context) {
-	token := c.Query("token")
-	if token == "" {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid media token"})
-		return
-	}
-	userID, err := h.tokens.VerifyMediaToken(token)
-	if err != nil {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid media token"})
-		return
-	}
-
-	ctx := c.Request.Context()
-	notFound := func() { c.JSON(http.StatusNotFound, gin.H{"error": "sticker not found"}) }
-
-	stk, err := h.repo.FindByID(ctx, c.Param("stickerId"))
-	if errors.Is(err, ErrStickerNotFound) {
-		notFound()
-		return
-	}
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to load sticker"})
-		return
-	}
-
-	visible, err := h.fileVisible(ctx, stk, userID)
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to check access"})
-		return
-	}
-	if !visible {
-		notFound()
-		return
-	}
-
-	file, err := h.store.Open(stk.ID)
-	if err != nil {
-		log.Printf("sticker %s has no file: %v", stk.ID, err)
-		notFound()
-		return
-	}
-	defer file.Close()
-
-	header := c.Writer.Header()
-	header.Set("Content-Type", stk.ContentType)
-	header.Set("X-Content-Type-Options", "nosniff")
-	header.Set("Cache-Control", "public, max-age=86400")
-	header.Set("Content-Disposition", mime.FormatMediaType("inline", map[string]string{"filename": stk.Name}))
-	http.ServeContent(c.Writer, c.Request, "", stk.CreatedAt, file)
-}
-
-func (h *Handler) fileVisible(ctx context.Context, stk *Sticker, userID string) (bool, error) {
-	if stk.PublishedAt != nil {
-		return true, nil
-	}
-	return h.servers.IsMember(ctx, stk.ServerID, userID)
 }
