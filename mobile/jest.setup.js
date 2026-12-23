@@ -28,6 +28,7 @@ jest.mock('@livekit/react-native', () => ({
   registerGlobals: jest.fn(),
   AudioSession: { startAudioSession: jest.fn().mockResolvedValue(undefined), stopAudioSession: jest.fn().mockResolvedValue(undefined) }
 }))
+jest.mock('@livekit/react-native-webrtc', () => ({ MediaStreamTrack: jest.fn() }))
 jest.mock('livekit-client', () => ({
   Room: jest.fn(),
   RoomEvent: {},

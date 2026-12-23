@@ -1,6 +1,7 @@
 import { AudioSession } from '@livekit/react-native'
 import { Track, type Room } from 'livekit-client'
 import { readCallReport, type CallStatsRoom } from './callStatsReport'
+import { screenVideoOf } from './remoteScreens'
 import type { CallStatsReader, ScreenStatsInput, StatsReport } from './callStatsSource'
 
 // A leitura do getStats() da sala para a telemetria (docs/adr/0070). Fala com o SDK, como livekitMedia.ts e
@@ -19,7 +20,7 @@ async function readLocal(room: Room): Promise<ScreenStatsInput | null> {
 }
 
 async function readRemote(room: Room, userId: string): Promise<ScreenStatsInput | null> {
-  const publication = room.remoteParticipants.get(userId)?.getTrackPublication(Track.Source.ScreenShare)
+  const publication = screenVideoOf(room.remoteParticipants.values(), userId)
   const track = publication?.track
   if (!track) return null
   return { report: (await track.getRTCStatsReport().catch(() => undefined)) ?? EMPTY(), streamState: track.streamState, requestedFps: null }

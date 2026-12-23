@@ -21,6 +21,11 @@ export interface CallMedia {
   setUserVolume(userId: string, volume: number): void
   /** Liga ou desliga a transmissão da minha tela (o sistema pede a permissão de captura); rejeita se ela for negada. */
   setScreenShareEnabled(on: boolean): Promise<void>
+  /**
+   * Leva o som do aparelho junto com a tela, por uma segunda conexão (docs/adr/0122); acaba sozinho com a transmissão.
+   * Devolve false se este aparelho não deixa capturar o som.
+   */
+  shareScreenAudio(url: string, token: string): Promise<boolean>
   /** Liga ou desliga a minha câmera; rejeita se o sistema negou ou a câmera está ocupada. */
   setCameraEnabled(on: boolean): Promise<void>
   /** Troca entre a câmera da frente e a de trás. */
