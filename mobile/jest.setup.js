@@ -42,16 +42,17 @@ jest.mock('@shopify/react-native-skia', () => require('./tests/mocks/skia'))
 // calculado uma vez e as animações vão direto ao valor final (efeito do perfil, zoom do lightbox).
 jest.mock('react-native-reanimated', () => {
   const { useRef } = require('react')
-  const { View } = require('react-native')
+  const { Text, View } = require('react-native')
   return {
     __esModule: true,
-    default: { View, createAnimatedComponent: (component) => component },
+    default: { View, Text, createAnimatedComponent: (component) => component },
     useSharedValue: (initial) => {
       const ref = useRef(null)
       if (ref.current === null) ref.current = { value: initial }
       return ref.current
     },
     useAnimatedStyle: (style) => style(),
+    useDerivedValue: (compute) => ({ value: compute() }),
     withTiming: (value) => value,
     // Usados por dentro do gesture-handler (detector e eventos dos gestos).
     isSharedValue: () => false,

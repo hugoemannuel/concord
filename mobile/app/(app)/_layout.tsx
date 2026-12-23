@@ -6,6 +6,7 @@ import { AnnouncementHost } from '../../src/features/announcements/components/An
 import { ApoioGate } from '../../src/features/apoio/components/ApoioGate'
 import { AppUpdateBanner } from '../../src/features/appUpdate/components/AppUpdateBanner'
 import { BoasVindasHost } from '../../src/features/boasvindas/components/BoasVindasHost'
+import { FestasHost } from '../../src/features/festas/components/FestasHost'
 import { JoinRequestsSync } from '../../src/features/joinrequests/components/JoinRequestsSync'
 import { ReportsSync } from '../../src/features/reports/components/ReportsSync'
 import { BadgesModal } from '../../src/features/levels/components/BadgesModal'
@@ -34,6 +35,8 @@ export default function AppLayout() {
       <ApoioGate />
       {/* Novidades que abrem uma vez por aparelho (ADR 0092). */}
       <AnnouncementHost />
+      {/* O dia de Natal e a virada do ano, em tela cheia, uma vez por conta (ADR 0123). */}
+      <FestasHost />
       {/* Pedidos de entrada em servidor do rank: lista da administração e aviso de aceito (#783). */}
       <JoinRequestsSync />
       <ReportsSync />
