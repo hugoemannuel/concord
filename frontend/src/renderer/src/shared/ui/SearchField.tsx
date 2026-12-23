@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import { SearchIcon } from '../../../shared/ui/icons'
+import { SearchIcon } from './icons'
 
 /** Campo de busca das abas (o rótulo fica para o leitor de tela). */
 export function SearchField({

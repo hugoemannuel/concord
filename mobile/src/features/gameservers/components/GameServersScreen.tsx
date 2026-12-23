@@ -30,7 +30,7 @@ export function GameServersScreen({ onBack }: { onBack: () => void }) {
           <GameServerCard key={server.id} server={server} />
         ))}
         <SuggestionBox />
-        {received ? <ReceivedSuggestions suggestions={received} /> : null}
+        {received ? <ReceivedSuggestions groups={received} /> : null}
       </ScrollView>
     </KeyboardAvoidingView>
   )

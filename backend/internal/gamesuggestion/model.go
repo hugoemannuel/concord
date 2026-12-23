@@ -33,11 +33,15 @@ type Input struct {
 	Game string `json:"game"`
 }
 
-// View é a resposta do GET: a lista e se a pessoa pode vê-la. Quem não é do
-// time recebe a lista vazia.
+// View é a resposta do GET: os jogos pedidos (agrupados), as últimas
+// sugestões (apps antigos) e se a pessoa pode vê-las. Quem não é do time
+// recebe tudo vazio.
 type View struct {
 	Suggestions []Suggestion `json:"suggestions"`
-	CanView     bool         `json:"can_view"`
+	Groups      []GameGroup  `json:"groups"`
+	// Total: quantas sugestões entraram nos grupos.
+	Total   int  `json:"total"`
+	CanView bool `json:"can_view"`
 }
 
 // normalizeGame junta os espaços (quebra de linha inclusive) e confere o limite.

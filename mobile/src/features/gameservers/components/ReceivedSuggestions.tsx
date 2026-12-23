@@ -1,20 +1,22 @@
 import { StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
-import type { GameSuggestion } from '../api/gameSuggestions'
-import { suggestionWhen } from '../lib/gameSuggestion'
+import type { GameSuggestionGroup } from '../api/gameSuggestions'
+import { groupLine, suggestersLine } from '../lib/suggestionGroups'
 
-/** Sugestões que chegaram, para o time tech: jogo, quem sugeriu e quando. */
-export function ReceivedSuggestions({ suggestions }: { suggestions: GameSuggestion[] }) {
+/** Sugestões que chegaram, para o time tech: cada jogo uma vez, do mais pedido ao menos. */
+export function ReceivedSuggestions({ groups }: { groups: GameSuggestionGroup[] }) {
   return (
     <View style={styles.section}>
       <Text accessibilityRole="header" style={styles.title}>
         Sugestões recebidas
       </Text>
-      {suggestions.length === 0 ? <Text style={styles.empty}>Nenhuma sugestão ainda.</Text> : null}
-      {suggestions.map((s) => (
-        <View key={s.id} style={styles.row}>
-          <Text style={styles.game}>{s.game}</Text>
-          <Text style={styles.meta}>{`${s.display_name || s.username} · ${suggestionWhen(s.created_at)}`}</Text>
+      {groups.length === 0 ? <Text style={styles.empty}>Nenhuma sugestão ainda.</Text> : null}
+      {groups.map((g) => (
+        <View key={g.game} style={styles.row}>
+          <Text style={styles.game}>{g.game}</Text>
+          <Text style={styles.meta}>{groupLine(g)}</Text>
+          {g.spellings.length > 0 ? <Text style={styles.meta}>{`Também escrito como: ${g.spellings.join(', ')}`}</Text> : null}
+          <Text style={styles.meta}>{`Quem pediu: ${suggestersLine(g)}`}</Text>
         </View>
       ))}
     </View>
