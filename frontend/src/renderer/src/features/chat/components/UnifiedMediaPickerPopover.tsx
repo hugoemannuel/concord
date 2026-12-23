@@ -4,6 +4,7 @@ import { useGifSearch } from '../hooks/useGifSearch'
 import { useGifFavorites } from '../hooks/useGifFavorites'
 import type { ServerSticker } from '../api/stickers'
 import { useStickerStore } from '../store/stickerStore'
+import { useStickerPackStore } from '../store/stickerPackStore'
 import { useChatStore } from '../store/chatStore'
 import { channelIdOf } from '../lib/chatPaneView'
 import StickerUploadModal from './StickerUploadModal'
@@ -51,6 +52,7 @@ export default function UnifiedMediaPickerPopover({
   const { favorites: favoriteGifs, toggle: toggleFavoriteGif } = useGifFavorites(tab === 'gifs')
 
   const loadMyStickers = useStickerStore((s) => s.loadMine)
+  const loadPacks = useStickerPackStore((s) => s.load)
   // O canal do campo é o da sala aberta: usar itens de fora vale por canal.
   const channelId = useChatStore((s) => (s.activeRoom ? channelIdOf(s.activeRoom) : null))
 
@@ -58,10 +60,11 @@ export default function UnifiedMediaPickerPopover({
 
   useMediaPickerDismiss(ref, upload !== null, onClose)
 
-  // As figurinhas de todos os servidores da pessoa, numa consulta só.
+  // As figurinhas de todos os servidores da pessoa, numa consulta só, e os pacotes do app.
   useEffect(() => {
     void loadMyStickers()
-  }, [loadMyStickers])
+    void loadPacks()
+  }, [loadMyStickers, loadPacks])
 
   return (
     <>

@@ -4,6 +4,7 @@ const state = vi.hoisted(() => ({
   perms: 0,
   viewing: 's1',
   stickers: {} as Record<string, unknown[]>,
+  packs: [] as unknown[],
   servers: [
     { id: 's1', name: 'Alfa' },
     { id: 's2', name: 'Beta' }
@@ -21,6 +22,9 @@ vi.mock('../../servers/store/serverStore', () => ({
 }))
 vi.mock('../../auth/store/authStore', () => ({
   useAuthStore: (sel: (s: { user: { id: string } }) => unknown) => sel({ user: { id: 'eu' } })
+}))
+vi.mock('../store/stickerPackStore', () => ({
+  useStickerPackStore: (sel: (s: unknown) => unknown) => sel({ packs: state.packs })
 }))
 vi.mock('../store/stickerStore', () => ({
   useStickerStore: (sel: (s: unknown) => unknown) =>
@@ -50,6 +54,7 @@ const REASON = 'Você não tem permissão para usar itens de outros servidores a
 describe('StickersTab', () => {
   beforeEach(() => {
     state.stickers = {}
+    state.packs = []
     state.perms = 0
     state.viewing = 's1'
   })
@@ -74,6 +79,34 @@ describe('StickersTab', () => {
     state.viewing = 'outro'
     expect(render()).toContain('Nova figurinha')
     state.viewing = 's1'
+  })
+
+  describe('pacote do app', () => {
+    beforeEach(() => {
+      state.packs = [{ id: 'natal', name: 'Natal', stickers: [{ ...(sticker('p', '', 'Peru fugindo') as object), uploader_id: '' }] }]
+      state.stickers = { s1: [sticker('a', 's1', 'festa')] }
+    })
+
+    it('é a primeira seção e pode ser usado sem a permissão de itens de fora', () => {
+      const html = render()
+      expect(html.indexOf('data-section-id="sticker:pack:natal"')).toBeLessThan(html.indexOf('data-section-id="sticker:s1"'))
+      expect(html).toContain('aria-label="Peru fugindo"')
+      expect(html).not.toContain('aria-disabled')
+      expect(html).not.toContain(REASON)
+    })
+
+    it('ninguém apaga, nem quem modera', () => {
+      state.perms = Perm.MANAGE_EXPRESSIONS
+      state.stickers = {}
+      expect(render()).not.toContain('Excluir figurinha')
+    })
+
+    it('a busca acha pelo nome, sem dizer que não achou nada', () => {
+      const html = render({ serverId: null, search: 'peru' })
+      expect(html).toContain('aria-label="Peru fugindo"')
+      expect(html).not.toContain('aria-label="festa"')
+      expect(html).not.toContain('Nenhuma figurinha encontrada.')
+    })
   })
 
   describe('figurinhas de outros servidores', () => {

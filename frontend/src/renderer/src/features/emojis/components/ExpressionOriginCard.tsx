@@ -6,6 +6,15 @@ import { useExpressionOrigin } from '../hooks/useExpressionOrigin'
 import { originText } from '../lib/originText'
 import type { OriginKind } from '../store/expressionOrigins'
 import ServerIcon from '../../../shared/ui/ServerIcon'
+import { SalinhaMarkIcon } from '../../../shared/ui/icons'
+import type { ExpressionOrigin } from '../api/expressions'
+
+/** O ícone do servidor de origem; a figurinha do app leva a marca da Salinha. */
+function OriginIcon({ origin }: { origin: ExpressionOrigin | undefined }): React.JSX.Element | null {
+  if (origin?.official) return <SalinhaMarkIcon size={16} className="shrink-0" />
+  if (!origin?.server_name) return null
+  return <ServerIcon name={origin.server_name} iconUrl={origin.server_icon_url} size="xs" lazy />
+}
 
 /** Ao clicar num emoji ou figurinha da mensagem: o que é e de que servidor veio. */
 export default function ExpressionOriginCard({
@@ -43,7 +52,7 @@ export default function ExpressionOriginCard({
       <div className="min-w-0">
         <p className="truncate text-ds-sm font-semibold text-strong">:{name}:</p>
         <p className="flex min-w-0 items-center gap-1 text-ds-xs text-muted">
-          {origin?.server_name && <ServerIcon name={origin.server_name} iconUrl={origin.server_icon_url} size="xs" lazy />}
+          <OriginIcon origin={origin} />
           <span className="min-w-0 truncate">{text}</span>
         </p>
       </div>
