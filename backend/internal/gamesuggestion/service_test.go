@@ -95,7 +95,7 @@ func TestViewSoOTimeTechVeALista(t *testing.T) {
 	}
 
 	v, err = s.View(context.Background(), "tech")
-	if err != nil || !v.CanView || len(v.Suggestions) != 1 || st.limit != listLimit {
+	if err != nil || !v.CanView || len(v.Suggestions) != 1 || st.limit != groupLimit {
 		t.Errorf("time tech = %+v, %v (limite %d)", v, err, st.limit)
 	}
 }
@@ -111,5 +111,38 @@ func TestViewRepassaFalhaDoBanco(t *testing.T) {
 	fora := errors.New("fora")
 	if _, err := newTestService(&fakeStore{err: fora}).View(context.Background(), "tech"); !errors.Is(err, fora) {
 		t.Errorf("err = %v", err)
+	}
+}
+
+// A lista do time vem agrupada por jogo sobre todas as sugestões (até
+// groupLimit); a lista antiga (apps antigos) continua com as listLimit últimas.
+func TestViewAgrupaTodasAsSugestoes(t *testing.T) {
+	st := &fakeStore{}
+	for i := 0; i < listLimit+5; i++ {
+		st.saved = append(st.saved, Suggestion{ID: string(rune(i)), Game: "Roblox", UserID: "u" + string(rune('a'+i%26)), CreatedAt: now})
+	}
+	v, err := newTestService(st).View(context.Background(), "tech")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st.limit != groupLimit {
+		t.Errorf("pediu %d ao banco, want %d", st.limit, groupLimit)
+	}
+	if len(v.Suggestions) != listLimit {
+		t.Errorf("lista antiga = %d, want %d", len(v.Suggestions), listLimit)
+	}
+	if len(v.Groups) != 1 || v.Groups[0].Requests != listLimit+5 || v.Groups[0].People != 26 {
+		t.Errorf("grupos = %+v", v.Groups)
+	}
+	if v.Total != listLimit+5 {
+		t.Errorf("total = %d, want %d", v.Total, listLimit+5)
+	}
+}
+
+func TestViewDeQuemNaoEDoTimeVemVazio(t *testing.T) {
+	st := &fakeStore{saved: []Suggestion{{Game: "Roblox"}}}
+	v, _ := newTestService(st).View(context.Background(), "outra")
+	if v.CanView || len(v.Suggestions) != 0 || v.Groups == nil || len(v.Groups) != 0 || st.listed {
+		t.Fatalf("view = %+v, consultou o banco = %v", v, st.listed)
 	}
 }

@@ -27,7 +27,30 @@ describe('GameServersPageView', () => {
     expect(render(view())).not.toContain('Sugestões recebidas')
   })
 
-  it('o time vê as sugestões: jogo, quem sugeriu e quando', () => {
+  it('o time vê as sugestões agrupadas por jogo', () => {
+    const html = render(
+      view({
+        can_view: true,
+        total: 3,
+        groups: [
+          {
+            game: 'Minecraft',
+            people: 2,
+            requests: 3,
+            last_at: '2026-12-11T13:05:00Z',
+            spellings: ['Mine craft'],
+            suggesters: [{ user_id: 'u1', username: 'ana', display_name: 'Ana' }]
+          }
+        ]
+      })
+    )
+    expect(html).toContain('Sugestões recebidas')
+    expect(html).toContain('3 sugestões · 1 jogo')
+    expect(html).toContain('2 pessoas')
+    expect(html).toContain('@ana')
+  })
+
+  it('servidor antigo (sem grupos): cada sugestão vira um jogo', () => {
     const html = render(
       view({
         can_view: true,
