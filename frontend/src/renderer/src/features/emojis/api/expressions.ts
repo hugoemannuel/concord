@@ -8,6 +8,8 @@ export interface ExpressionOrigin {
   server_name?: string
   server_icon_url?: string | null
   private?: boolean
+  /** É de um pacote do app (`server_name` é "Salinha"), não de um servidor. */
+  official?: boolean
 }
 
 export interface ResolvedExpression {

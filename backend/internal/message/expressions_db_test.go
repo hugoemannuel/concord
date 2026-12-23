@@ -10,6 +10,7 @@ import (
 	"gin-quickstart/backend/internal/expression"
 	"gin-quickstart/backend/internal/permission"
 	"gin-quickstart/backend/internal/platform/database"
+	"gin-quickstart/backend/internal/stickerpack"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -88,7 +89,7 @@ func newExternalDB(t *testing.T) *externalDB {
 	e.perms = permission.PermissionService(permission.PermissionRepository(db))
 	e.service = MessageService(e.repo, &fakePublisher{}, e.perms, nil, nil, e.perms)
 	store := expression.NewRepository(db)
-	e.service.SetExpressionGuard(expression.NewGuard(store, e.perms))
+	e.service.SetExpressionGuard(expression.NewGuard(store, e.perms, stickerpack.New(nil, nil)))
 	e.resolver = expression.NewResolver(store)
 	return e
 }

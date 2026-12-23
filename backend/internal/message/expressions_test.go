@@ -61,6 +61,7 @@ func TestGuardMessageTraduzErros(t *testing.T) {
 	}{
 		{name: "tudo certo", guard: &fakeExpressionGuard{}, sticker: &sticker},
 		{name: "figurinha apagada", guard: &fakeExpressionGuard{stickerErr: expression.ErrUnknownSticker}, sticker: &sticker, wantErr: ErrInvalidSticker},
+		{name: "pacote fora da temporada", guard: &fakeExpressionGuard{stickerErr: expression.ErrPackClosed}, sticker: &sticker, wantErr: ErrStickerPackClosed},
 		{name: "figurinha sem permissão", guard: &fakeExpressionGuard{stickerErr: expression.ErrForbidden}, sticker: &sticker, wantErr: ErrExternalExpression},
 		{name: "erro no texto", guard: &fakeExpressionGuard{contentErr: errors.New("banco fora")}, wantErr: errGuardFailed},
 	}

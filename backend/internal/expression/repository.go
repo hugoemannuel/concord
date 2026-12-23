@@ -51,16 +51,18 @@ func (r *Repository) EmojisByID(ctx context.Context, ids []string) (map[string]E
 	return refs, rows.Err()
 }
 
-func (r *Repository) StickerServer(ctx context.Context, id string) (string, error) {
+func (r *Repository) StickerByID(ctx context.Context, id string) (StickerRef, error) {
 	if uuid.Validate(id) != nil {
-		return "", ErrUnknownSticker
+		return StickerRef{}, ErrUnknownSticker
 	}
-	var serverID string
-	err := r.db.QueryRow(ctx, `SELECT server_id FROM server_stickers WHERE id = $1`, id).Scan(&serverID)
+	var ref StickerRef
+	err := r.db.QueryRow(ctx,
+		`SELECT COALESCE(server_id::text, ''), COALESCE(pack, '') FROM server_stickers WHERE id = $1`, id,
+	).Scan(&ref.ServerID, &ref.Pack)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return "", ErrUnknownSticker
+		return StickerRef{}, ErrUnknownSticker
 	}
-	return serverID, err
+	return ref, err
 }
 
 func (r *Repository) PublishEmojis(ctx context.Context, ids []string) error {
@@ -75,7 +77,8 @@ func (r *Repository) PublishSticker(ctx context.Context, id string) error {
 	return err
 }
 
-// OriginRow: um item que a pessoa pode conhecer e o servidor de origem dele.
+// OriginRow: um item que a pessoa pode conhecer e o servidor de origem dele
+// (vazio = é de um pacote do app).
 type OriginRow struct {
 	ID            string
 	Name          string
@@ -89,9 +92,9 @@ type OriginRow struct {
 // item já foi publicado). `table` é sempre uma das constantes abaixo.
 func visibleQuery(table string) string {
 	return `
-		SELECT x.id, x.name, s.id, s.name, s.icon_url, m.user_id IS NOT NULL
+		SELECT x.id, x.name, COALESCE(s.id::text, ''), COALESCE(s.name, ''), s.icon_url, m.user_id IS NOT NULL
 		FROM ` + table + ` x
-		JOIN servers s ON s.id = x.server_id
+		LEFT JOIN servers s ON s.id = x.server_id
 		LEFT JOIN server_members m ON m.server_id = x.server_id AND m.user_id = $2
 		WHERE x.id = ANY($1::uuid[]) AND (m.user_id IS NOT NULL OR x.published_at IS NOT NULL)`
 }

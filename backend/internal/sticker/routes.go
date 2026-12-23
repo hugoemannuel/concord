@@ -17,7 +17,9 @@ func Routes(router *gin.RouterGroup, h *Handler, authMiddleware gin.HandlerFunc)
 	mine := router.Group("/stickers")
 	mine.Use(authMiddleware)
 	mine.GET("", h.ListMine)
+}
 
-	// Sem Bearer: img tag envia o media token em ?token=.
+// FileRoutes: sem Bearer, a img tag envia o media token em ?token=.
+func FileRoutes(router *gin.RouterGroup, h *FileHandler) {
 	router.GET("/stickers/:stickerId/file", h.ServeFile)
 }

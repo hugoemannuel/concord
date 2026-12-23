@@ -51,6 +51,15 @@ func TestPopulateMedia_StickerEGif(t *testing.T) {
 	}
 }
 
+func TestPopulateMedia_StickerDePacoteNaoTemServidor(t *testing.T) {
+	id, name, ct := "s1", "Peru fugindo", "image/webp"
+	msg := &Message{StickerID: &id}
+	populateMedia(msg, nil, &name, &ct, nil)
+	if msg.Sticker == nil || msg.Sticker.ServerID != "" || msg.Sticker.Name != name {
+		t.Fatalf("figurinha de pacote devia vir preenchida: %+v", msg.Sticker)
+	}
+}
+
 func TestPopulateMedia_IgnoraGifInvalidoESemSticker(t *testing.T) {
 	msg := &Message{}
 	populateMedia(msg, nil, nil, nil, []byte(`{ruim`))

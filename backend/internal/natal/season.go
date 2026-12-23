@@ -29,7 +29,9 @@ func saoPaulo() *time.Location {
 	return loc
 }
 
-func inSeason(now time.Time) bool {
+// InSeason: a temporada está aberta neste instante? (também abre o pacote de
+// figurinhas de Natal, internal/stickerpack).
+func InSeason(now time.Time) bool {
 	return !now.Before(seasonStart) && now.Before(seasonEnd)
 }
 

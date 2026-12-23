@@ -1,14 +1,16 @@
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { useEffect, useMemo } from 'react'
-import type { ServerSticker } from '../api/stickers'
+import type { ServerSticker, StickerPack } from '../api/stickers'
+import { APP_ORIGIN, filterPacks } from '../lib/stickerPacks'
 import { useStickerStore } from '../store/stickerStore'
+import { useStickerPackStore } from '../store/stickerPackStore'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useServerStore } from '../../servers/store/serverStore'
 import { useServerAccess } from '../../servers/hooks/useServerAccess'
 import { Perm } from '../../servers/lib/permissions'
 import { showToast } from '../../../shared/store/toastStore'
-import { useStickerSrc } from '../hooks/useStickerSrc'
-import { ClockIcon, PlusIcon, TrashIcon } from '../../../shared/ui/icons'
+import StickerItem, { StickerImage } from './StickerItem'
+import { ClockIcon, PlusIcon, SalinhaMarkIcon } from '../../../shared/ui/icons'
 import ExpressionPicker, {
   PickerSection,
   type PickerPreview,
@@ -16,7 +18,6 @@ import ExpressionPicker, {
 } from '../../emojis/components/ExpressionPicker'
 import ServerIcon from '../../../shared/ui/ServerIcon'
 import {
-  EXTERNAL_REASON,
   externalNotice,
   frequentItems,
   itemPreview,
@@ -24,7 +25,6 @@ import {
   type PickerServer,
   type ServerSection
 } from '../../emojis/lib/pickerSections'
-import { previewKeyProps } from '../../emojis/lib/gridNav'
 import { useExternalAccess, type PickerDestination } from '../../emojis/hooks/useExternalAccess'
 import { rankedRecent, useRecentExpressions } from '../../emojis/store/recentExpressions'
 
@@ -38,60 +38,6 @@ const FREQUENT_ID = 'sticker:frequent'
 const NO_SERVERS: PickerServer[] = []
 
 const sectionHeight = (count: number): number => HEADER_PX + Math.max(Math.ceil(count / ROW_ITEMS), 1) * ROW_PX
-
-function StickerImage({ sticker }: { sticker: ServerSticker }): React.JSX.Element {
-  const src = useStickerSrc(sticker.id)
-  if (!src) return <div className="h-10 w-10 animate-pulse rounded bg-fg/10" />
-  return <img src={src} alt={sticker.name} loading="lazy" decoding="async" className="h-full w-full object-contain" draggable={false} />
-}
-
-function StickerItem({
-  sticker,
-  disabled,
-  canDelete,
-  onSelect,
-  onDelete
-}: {
-  sticker: ServerSticker
-  disabled: boolean
-  canDelete: boolean
-  onSelect: (stk: ServerSticker) => void
-  onDelete: (stk: ServerSticker) => void
-}): React.JSX.Element {
-  return (
-    <div className="group relative flex aspect-square items-center justify-center rounded-xl bg-fg/5 p-1 transition-colors hover:bg-fg/10">
-      <button
-        type="button"
-        title={disabled ? EXTERNAL_REASON : sticker.name}
-        aria-label={sticker.name}
-        aria-disabled={disabled || undefined}
-        onClick={() => {
-          if (!disabled) onSelect(sticker)
-        }}
-        className={`focus-ring flex h-full w-full items-center justify-center rounded-lg ${
-          disabled ? 'cursor-not-allowed opacity-40' : 'cursor-pointer'
-        }`}
-        {...previewKeyProps(sticker.id)}
-      >
-        <StickerImage sticker={sticker} />
-      </button>
-      {canDelete && (
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation()
-            onDelete(sticker)
-          }}
-          title="Excluir figurinha"
-          aria-label="Excluir figurinha"
-          className="focus-ring absolute right-1 top-1 rounded-md bg-black/80 p-1 text-danger opacity-80 hover:opacity-100 focus-visible:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-80"
-        >
-          <TrashIcon aria-hidden className="h-3 w-3" />
-        </button>
-      )}
-    </div>
-  )
-}
 
 /** Contador e "Nova figurinha" do servidor atual. */
 function ServerStickerBar({ count, canAdd, onAdd }: { count: number; canAdd: boolean; onAdd: () => void }): React.JSX.Element {
@@ -130,11 +76,37 @@ function NoStickersYet({ canAdd, onAdd }: { canAdd: boolean; onAdd: () => void }
   )
 }
 
-/** As figurinhas dos servidores da pessoa em seções, os usados com frequência e quem é quem. */
+const packSectionId = (pack: StickerPack): string => `sticker:pack:${pack.id}`
+
+/** A primeira figurinha do pacote faz o papel do ícone de servidor. */
+function PackIcon({ pack, className }: { pack: StickerPack; className: string }): React.JSX.Element {
+  return (
+    <span aria-hidden className={`flex shrink-0 items-center justify-center ${className}`}>
+      <StickerImage sticker={pack.stickers[0]} />
+    </span>
+  )
+}
+
+/** De onde vem a figurinha, no rodapé: o servidor ou, no pacote do app, a Salinha. */
+function stickerPreview(sticker: ServerSticker, servers: PickerServer[], disabled: boolean): PickerPreview {
+  const media = <StickerImage sticker={sticker} />
+  if (!sticker.server_id) {
+    return { title: sticker.name, detail: APP_ORIGIN, media, aside: <SalinhaMarkIcon size={24} className="shrink-0 text-muted" /> }
+  }
+  const server = servers.find((s) => s.id === sticker.server_id)
+  return {
+    ...itemPreview(sticker.name, server?.name, disabled),
+    media,
+    aside: server && <ServerIcon name={server.name} iconUrl={server.icon_url} lazy />
+  }
+}
+
+/** Os pacotes do app e as figurinhas dos servidores em seções, os usados com frequência e quem é quem. */
 function useStickerSections(
   serverId: string | null | undefined,
   search: string
 ): {
+  packs: StickerPack[]
   sections: ServerSection<ServerSticker>[]
   byId: Map<string, ServerSticker>
   frequent: ServerSticker[]
@@ -143,11 +115,13 @@ function useStickerSections(
   meId: string | undefined
 } {
   const stickersByServer = useStickerStore((s) => s.stickersByServer)
+  const allPacks = useStickerPackStore((s) => s.packs)
   const servers = useServerStore((s) => s.servers) ?? NO_SERVERS
   const meId = useAuthStore((s) => s.user?.id)
   const recent = useRecentExpressions((s) => s.sticker)
   useEffect(() => useRecentExpressions.getState().load(meId), [meId])
 
+  const packs = useMemo(() => filterPacks(allPacks, search), [allPacks, search])
   const sections = useMemo(
     () =>
       serverSections({
@@ -159,16 +133,16 @@ function useStickerSections(
       }),
     [servers, stickersByServer, serverId, search]
   )
-  const byId = useMemo(
-    () => new Map(Object.values(stickersByServer).flat().map((s): [string, ServerSticker] => [s.id, s])),
-    [stickersByServer]
-  )
+  const byId = useMemo(() => {
+    const all = [...allPacks.map((p) => p.stickers), ...Object.values(stickersByServer)].flat()
+    return new Map(all.map((s): [string, ServerSticker] => [s.id, s]))
+  }, [allPacks, stickersByServer])
   const frequent = useMemo(
     () => frequentItems(rankedRecent(recent), (id) => byId.get(id), [], FREQUENT_LIMIT),
     [recent, byId]
   )
   const count = serverId ? (stickersByServer[serverId]?.length ?? 0) : 0
-  return { sections, byId, frequent, servers, count, meId }
+  return { packs, sections, byId, frequent, servers, count, meId }
 }
 
 /** O que a pessoa pode fazer com as figurinhas neste destino. */
@@ -188,8 +162,8 @@ function useStickerRights({ serverId, channelId }: PickerDestination): {
 }
 
 /**
- * Aba "Figurinhas" do seletor de mídia: trilho e seções dos servidores da
- * pessoa, o atual primeiro. Figurinha de outro servidor fica desabilitada, com
+ * Aba "Figurinhas" do seletor de mídia: trilho e seções, com o pacote do app na
+ * temporada em cima e depois os servidores da pessoa, o atual primeiro. Figurinha de outro servidor fica desabilitada, com
  * o motivo, sem a permissão de usá-las aqui.
  */
 export default function StickersTab({
@@ -205,12 +179,13 @@ export default function StickersTab({
 }): React.JSX.Element {
   const deleteSticker = useStickerStore((s) => s.deleteSticker)
   const record = useRecentExpressions((s) => s.record)
-  const { sections, byId, frequent, servers, count, meId } = useStickerSections(serverId, search)
+  const { packs, sections, byId, frequent, servers, count, meId } = useStickerSections(serverId, search)
   const { allowed, canModerate, canAdd } = useStickerRights({ serverId, channelId })
   const searching = search.trim() !== ''
   const showFrequent = !searching && frequent.length > 0
 
-  const isDisabled = (s: ServerSticker): boolean => !allowed && s.server_id !== serverId
+  // A do pacote do app não é de fora: vai em qualquer lugar.
+  const isDisabled = (s: ServerSticker): boolean => !allowed && s.server_id !== '' && s.server_id !== serverId
   const pick = (s: ServerSticker): void => {
     record('sticker', s.id)
     onSelectSticker(s)
@@ -224,6 +199,7 @@ export default function StickersTab({
     s.uploader_id === meId || (s.server_id === serverId && canModerate)
 
   const rail: PickerRailEntry[] = [
+    ...packs.map((p) => ({ sectionId: packSectionId(p), label: p.name, icon: <PackIcon pack={p} className="size-8" /> })),
     ...(showFrequent ? [{ sectionId: FREQUENT_ID, label: 'Usados com frequência', icon: <ClockIcon size={20} /> }] : []),
     ...sections.map((s) => ({
       sectionId: `sticker:${s.server.id}`,
@@ -234,13 +210,7 @@ export default function StickersTab({
 
   const describe = (key: string): PickerPreview | null => {
     const sticker = byId.get(key)
-    if (!sticker) return null
-    const server = servers.find((s) => s.id === sticker.server_id)
-    return {
-      ...itemPreview(sticker.name, server?.name, isDisabled(sticker)),
-      media: <StickerImage sticker={sticker} />,
-      aside: server && <ServerIcon name={server.name} iconUrl={server.icon_url} lazy />
-    }
+    return sticker ? stickerPreview(sticker, servers, isDisabled(sticker)) : null
   }
 
   const renderItem = (s: ServerSticker): React.JSX.Element => (
@@ -255,6 +225,18 @@ export default function StickersTab({
       describe={describe}
       idleHint="Passe o mouse ou toque em uma figurinha para ver de onde ela vem."
     >
+      {packs.map((pack) => (
+        <PickerSection
+          key={pack.id}
+          id={packSectionId(pack)}
+          title={pack.name}
+          icon={<PackIcon pack={pack} className="size-5" />}
+          eager
+          estimatedHeight={sectionHeight(pack.stickers.length)}
+        >
+          <div className={GRID}>{pack.stickers.map(renderItem)}</div>
+        </PickerSection>
+      ))}
       {showFrequent && (
         <PickerSection id={FREQUENT_ID} title="Usados com frequência" icon={<ClockIcon size={12} />} eager estimatedHeight={sectionHeight(frequent.length)}>
           <div className={GRID}>{frequent.map(renderItem)}</div>
@@ -272,7 +254,7 @@ export default function StickersTab({
           {section.items.length === 0 ? <NoStickersYet canAdd={canAdd} onAdd={onAdd} /> : <div className={GRID}>{section.items.map(renderItem)}</div>}
         </PickerSection>
       ))}
-      {sections.length === 0 && (
+      {sections.length + packs.length === 0 && (
         <div className="p-4 text-center text-ds-xs text-faint">
           {searching ? 'Nenhuma figurinha encontrada.' : 'Nenhuma figurinha nos seus servidores ainda.'}
         </div>
