@@ -26,6 +26,7 @@ function rig() {
       acceptCall: jest.fn().mockResolvedValue(undefined),
       canJoinChannel: jest.fn().mockResolvedValue(undefined),
       getCallToken: jest.fn().mockResolvedValue({ token: 'tok' }),
+      getScreenToken: jest.fn().mockResolvedValue({ token: 'tok-tela' }),
       endCallRequest: jest.fn(),
       getCallState: jest.fn().mockResolvedValue({ call: { id: 'c1', status: 'active' }, participants: [{ user_id: 'u1', display_name: 'Ana' }] })
     },

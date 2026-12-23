@@ -35,6 +35,7 @@ function rig(over: Partial<ControllerDeps> = {}) {
     setListening: jest.fn(),
     setUserVolume: jest.fn(),
     setScreenShareEnabled: jest.fn().mockResolvedValue(undefined),
+    shareScreenAudio: jest.fn().mockResolvedValue(true),
     setCameraEnabled: jest.fn().mockResolvedValue(undefined),
     flipCamera: jest.fn().mockResolvedValue(undefined),
     onCameras: jest.fn((l) => {
@@ -69,6 +70,7 @@ function rig(over: Partial<ControllerDeps> = {}) {
       canJoinChannel: jest.fn().mockResolvedValue(undefined),
       acceptCall: jest.fn().mockResolvedValue(undefined),
       getCallToken: jest.fn().mockResolvedValue({ token: 'tok' }),
+      getScreenToken: jest.fn().mockResolvedValue({ token: 'tok-tela' }),
       endCallRequest: jest.fn().mockResolvedValue({ message: 'ok' }),
       getCallState: jest.fn().mockResolvedValue({ call: { id: 'c1', status: 'active' }, participants: [] })
     },
@@ -513,6 +515,45 @@ describe('transmissão de tela', () => {
     expect(deps.ws.send).toHaveBeenCalledWith('call:screen', { call_id: 'c1', active: true })
     await controller.toggleScreenShare()
     expect(deps.ws.send).toHaveBeenLastCalledWith('call:screen', { call_id: 'c1', active: false })
+  })
+
+  // Regressão: a tela ia sem som nenhum (filme mudo para quem assistia).
+  it('transmitir leva junto o som do aparelho, com a credencial da tela', async () => {
+    const { controller, deps, media } = rig()
+    await controller.joinChannel({ id: 'ch1', name: 'Geral', serverId: 's1' })
+    await controller.toggleScreenShare()
+    expect(deps.api.getScreenToken).toHaveBeenCalledWith('c1')
+    expect(media.shareScreenAudio).toHaveBeenCalledWith(deps.liveKitUrl, 'tok-tela')
+    expect(useCallNoticeStore.getState().message).toBeNull()
+  })
+
+  it('sem o som (aparelho não deixa, ou a conexão dele falhou) a tela continua e a pessoa é avisada', async () => {
+    const { controller, media } = rig()
+    await controller.joinChannel({ id: 'ch1', name: 'Geral', serverId: 's1' })
+    media.shareScreenAudio.mockResolvedValueOnce(false)
+    await controller.toggleScreenShare()
+    expect(useScreenShareStore.getState().sharing).toBe(true)
+    expect(useCallNoticeStore.getState().message).toMatch(/sem o som/)
+    await controller.toggleScreenShare()
+    useCallNoticeStore.getState().dismiss()
+    media.shareScreenAudio.mockRejectedValueOnce(new Error('sem conexão'))
+    await controller.toggleScreenShare()
+    expect(useScreenShareStore.getState().sharing).toBe(true)
+    expect(useCallNoticeStore.getState().message).toMatch(/sem o som/)
+  })
+
+  it('parou de transmitir antes de a credencial chegar: não abre o som nem avisa', async () => {
+    const { controller, deps, media } = rig()
+    await controller.joinChannel({ id: 'ch1', name: 'Geral', serverId: 's1' })
+    let answer: (value: { token: string }) => void = () => {}
+    jest.mocked(deps.api.getScreenToken).mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+    const starting = controller.toggleScreenShare()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    await controller.toggleScreenShare()
+    answer({ token: 'tarde' })
+    await starting
+    expect(media.shareScreenAudio).not.toHaveBeenCalled()
+    expect(useCallNoticeStore.getState().message).toBeNull()
   })
 
   it('transmissão que falhou não é anunciada ao servidor', async () => {
