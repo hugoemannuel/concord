@@ -59,12 +59,13 @@ export function useFestaSchedule(account: boolean): void {
     }
   }, [account])
 
+  const looking = account && settled && !playing
   useEffect(() => {
-    if (!account || !settled || playing) return
+    if (!looking) return
     return openWhenDue(
       nextFesta(festas, Date.now() + offset),
       { background, ringing, mustUpdate, typing },
       () => setLook((n) => n + 1)
     )
-  }, [account, settled, playing, festas, offset, background, ringing, mustUpdate, typing, look])
+  }, [looking, festas, offset, background, ringing, mustUpdate, typing, look])
 }

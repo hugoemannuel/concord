@@ -5,7 +5,8 @@ import CloseButton from '../../../shared/ui/CloseButton'
 import { useCena } from '../hooks/useCena'
 import type { FestaKind } from '../lib/agenda'
 import { arteOf, type Arte } from '../lib/arte'
-import { festaTexts } from '../lib/textos'
+import type { Fase } from '../lib/cena/roteiro'
+import { festaTexts, type FestaTexts } from '../lib/textos'
 
 /** O tempo da saída (igual a festa-sai no festas.css). */
 const LEAVE_MS = 450
@@ -34,6 +35,32 @@ function Paisagem({ arte }: { arte: Arte }): React.JSX.Element {
       {arte.acesa && (
         <img className="festa-arte festa-acesa" src={arte.acesa} alt="" draggable={false} />
       )}
+    </>
+  )
+}
+
+/** O letreiro e, logo depois, a mensagem; o leitor de tela ouve os dois de uma vez. */
+function Letreiro({
+  fase,
+  src,
+  texts
+}: {
+  fase: Fase
+  src: string
+  texts: FestaTexts
+}): React.JSX.Element {
+  const titled = fase === 'titulo' || fase === 'mensagem'
+  return (
+    <>
+      {titled && (
+        <div className="festa-centro">
+          <img className="festa-letreiro" src={src} alt={texts.title} draggable={false} />
+          {fase === 'mensagem' && <p className="festa-mensagem">{texts.message}</p>}
+        </div>
+      )}
+      <p className="sr-only" role="status">
+        {titled ? `${texts.title}. ${texts.message}` : ''}
+      </p>
     </>
   )
 }
@@ -86,7 +113,6 @@ function FestaCena({ kind, countdown, year, name, takeFocus, onClose }: Props): 
     return () => before?.focus?.({ preventScroll: true })
   }, [takeFocus])
 
-  const titled = fase === 'titulo' || fase === 'mensagem'
   return (
     <div
       ref={stage}
@@ -120,12 +146,7 @@ function FestaCena({ kind, countdown, year, name, takeFocus, onClose }: Props): 
           {count}
         </span>
       )}
-      {titled && (
-        <div className="festa-centro">
-          <img className="festa-letreiro" src={arte.letreiro} alt={texts.title} draggable={false} />
-          {fase === 'mensagem' && <p className="festa-mensagem">{texts.message}</p>}
-        </div>
-      )}
+      <Letreiro fase={fase} src={arte.letreiro} texts={texts} />
       {fase === 'mensagem' && (
         <div className="festa-pe">
           <Button variant="support" size="lg" onClick={() => setLeaving(true)}>
@@ -135,9 +156,6 @@ function FestaCena({ kind, countdown, year, name, takeFocus, onClose }: Props): 
         </div>
       )}
       <CloseButton className="festa-fechar" onClick={() => setLeaving(true)} />
-      <p className="sr-only" role="status">
-        {titled ? `${texts.title}. ${texts.message}` : ''}
-      </p>
     </div>
   )
 }

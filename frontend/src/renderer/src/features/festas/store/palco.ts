@@ -5,7 +5,7 @@ import { createLaco } from '../lib/cena/laco'
 import { createNatal, lightAt, sleighAt } from '../lib/cena/natal'
 import type { Fase, Roteiro } from '../lib/cena/roteiro'
 import type { CenaCtx } from '../lib/cena/types'
-import { createFestaSom } from './festaSom'
+import { createFestaSom, type FestaSom } from './festaSom'
 
 // Junta a cena com a tela: o canvas no tamanho da janela, o trenó e a luz da
 // vila (que são elementos), os sons e a contagem. Sem React.
@@ -57,8 +57,8 @@ export interface PalcoOptions {
   countdown: number
   year: string
   /** A área da festa (a janela menos a barra de título). */
-  area: HTMLElement
-  canvas: HTMLCanvasElement
+  area: HTMLElement | null
+  canvas: HTMLCanvasElement | null
   sleigh: HTMLElement | null
   onFase: (fase: Fase) => void
   onCount: (count: number | null) => void
@@ -73,24 +73,39 @@ export interface Palco {
   stop(): void
 }
 
-function createRoteiro(o: PalcoOptions, onBurst: (x: number) => void): Roteiro {
-  const options = { w: o.area.clientWidth, h: o.area.clientHeight, rand: Math.random, onBurst }
+function createRoteiro(o: PalcoOptions, area: HTMLElement, onBurst: (x: number) => void): Roteiro {
+  const options = { w: area.clientWidth, h: area.clientHeight, rand: Math.random, onBurst }
   return o.kind === 'natal'
     ? createNatal({ ...options, star: starOf })
     : createAnoNovo({ ...options, year: o.year, sea: seaOf })
 }
 
-/** Põe a festa em cena; null sem canvas 2D. */
-export function createPalco(o: PalcoOptions): Palco | null {
-  const { area, canvas } = o
-  const ctx = canvas.getContext('2d')
-  if (!ctx) return null
-  const som = createFestaSom(o.kind)
-  const roteiro = createRoteiro(o, som.burst)
-  let dpr = 1
-  let count = countdownAt(-o.countdown)
+/** Os sons com hora marcada: um tique por número da contagem e a música quando a festa começa. */
+export function soundCues(
+  som: Pick<FestaSom, 'tick' | 'music'>
+): (t: number, count: number | null) => void {
   let ticked: number | null = null
   let music = false
+  return (t, count) => {
+    if (count !== null && count !== ticked) som.tick()
+    ticked = count
+    if (t >= 0 && !music) {
+      music = true
+      som.music()
+    }
+  }
+}
+
+/** Põe a festa em cena; null sem os elementos ou sem canvas 2D. */
+export function createPalco(o: PalcoOptions): Palco | null {
+  const { area, canvas } = o
+  const ctx = canvas?.getContext('2d')
+  if (!area || !canvas || !ctx) return null
+  const som = createFestaSom(o.kind)
+  const roteiro = createRoteiro(o, area, som.burst)
+  let dpr = 1
+  let count = countdownAt(-o.countdown)
+  const cues = soundCues(som)
 
   const fit = (): void => {
     const { clientWidth: w, clientHeight: h } = area
@@ -103,14 +118,6 @@ export function createPalco(o: PalcoOptions): Palco | null {
   fit()
   const observer = new ResizeObserver(fit)
   observer.observe(area)
-
-  const sound = (t: number): void => {
-    if (count !== null && count !== ticked) som.tick()
-    ticked = count
-    if (music || t < 0) return
-    music = true
-    som.music()
-  }
 
   const laco = createLaco({
     roteiro,
@@ -128,7 +135,7 @@ export function createPalco(o: PalcoOptions): Palco | null {
       if (o.kind === 'natal') placeNatal(area, o.sleigh, t)
       const next = countdownAt(t)
       if (next !== count) o.onCount((count = next))
-      sound(t)
+      cues(t, next)
     }
   })
 

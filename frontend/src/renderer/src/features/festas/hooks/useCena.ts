@@ -27,6 +27,8 @@ export interface CenaState {
 /** Sem canvas nem relógio: a cena já pronta, para quem pediu menos movimento. */
 const STILL: Pick<CenaState, 'fase' | 'count'> = { fase: 'mensagem', count: null }
 
+const playOrPause = (palco: Palco, waits: boolean): void => (waits ? palco.pause() : palco.play())
+
 /**
  * Roda a cena no canvas e diz em que fase a tela está. Pausa com a janela em
  * segundo plano, menos na contagem: a virada tem hora. `still` (reduzir
@@ -59,7 +61,7 @@ export function useCena(
   }, [kind])
 
   useEffect(() => {
-    if (still || !stage.current || !canvas.current) return
+    if (still) return
     const created = createPalco({
       kind,
       countdown,
@@ -79,8 +81,8 @@ export function useCena(
   }, [kind, countdown, year, still, stage, canvas, sleigh])
 
   useEffect(() => {
-    if (!ready || (background && fase !== 'contagem')) palco.current?.pause()
-    else palco.current?.play()
+    const waits = !ready || (background && fase !== 'contagem')
+    if (palco.current) playOrPause(palco.current, waits)
   }, [background, ready, fase, kind, countdown, year, still])
 
   return {

@@ -32,73 +32,83 @@ export interface FestaSom {
   stop(): void
 }
 
-function volume(): number {
-  const call = useCallStore.getState()
+/** O volume dos sons do app agora (0 a 2); 0 para quem está ensurdecido. */
+export function festaVolume(
+  call: { deafened: boolean; callId: string | null },
+  volume: number
+): number {
   if (call.deafened) return 0
-  return (useAppSoundsStore.getState().settings.volume / 100) * (call.callId ? IN_CALL : 1)
+  return (volume / 100) * (call.callId ? IN_CALL : 1)
 }
 
-/** Os sons de uma festa; sem áudio no aparelho, tudo fica mudo e nada quebra. */
-export function createFestaSom(kind: FestaKind, rand: () => number = Math.random): FestaSom {
-  const context = soundContext()
-  const master = context?.createGain() ?? null
-  if (context && master) master.connect(context.destination)
-  const buffers = new Map<Name, Promise<AudioBuffer | null>>()
-  let stopped = false
-  let lastBurst = 0
+const currentVolume = (): number =>
+  festaVolume(useCallStore.getState(), useAppSoundsStore.getState().settings.volume)
 
-  const load = (name: Name): Promise<AudioBuffer | null> => {
-    const known = buffers.get(name)
+/** Uma saída só da festa: fechar abaixa tudo junto. */
+class Mixer {
+  private readonly master: GainNode
+  private readonly buffers = new Map<Name, Promise<AudioBuffer | null>>()
+  private stopped = false
+
+  constructor(private readonly context: AudioContext) {
+    this.master = context.createGain()
+    this.master.connect(context.destination)
+  }
+
+  load(name: Name): Promise<AudioBuffer | null> {
+    const known = this.buffers.get(name)
     if (known) return known
     const pending = FILES[name]()
-      .then(
-        (m) => context?.decodeAudioData(dataUrlToBytes(m.default).buffer as ArrayBuffer) ?? null
-      )
+      .then((m) => this.context.decodeAudioData(dataUrlToBytes(m.default).buffer as ArrayBuffer))
       .catch(() => null)
-    buffers.set(name, pending)
+    this.buffers.set(name, pending)
     return pending
   }
 
-  const play = async (name: Name, gain: number, rate = 1, pan = 0): Promise<void> => {
-    const level = gain * volume()
-    if (!context || !master || level <= 0) return
-    const buffer = await load(name)
-    if (!buffer || stopped) return
-    const source = context.createBufferSource()
-    const amp = context.createGain()
-    const side = context.createStereoPanner()
+  async play(name: Name, level: number, rate = 1, pan = 0): Promise<void> {
+    if (level <= 0) return
+    const buffer = await this.load(name)
+    if (!buffer || this.stopped) return
+    const source = this.context.createBufferSource()
+    const amp = this.context.createGain()
+    const side = this.context.createStereoPanner()
     source.buffer = buffer
     source.playbackRate.value = rate
     amp.gain.value = level
     side.pan.value = pan
-    source.connect(amp).connect(side).connect(master)
+    source.connect(amp).connect(side).connect(this.master)
     source.start()
   }
 
+  stop(): void {
+    this.stopped = true
+    this.master.gain.setTargetAtTime(0, this.context.currentTime, FADE_S / 3)
+    setTimeout(() => this.master.disconnect(), FADE_S * 1500)
+  }
+}
+
+const SILENT: FestaSom = { music: () => {}, burst: () => {}, tick: () => {}, stop: () => {} }
+
+/** Os sons de uma festa; sem áudio no aparelho, tudo fica mudo e nada quebra. */
+export function createFestaSom(kind: FestaKind, rand: () => number = Math.random): FestaSom {
+  const context = soundContext()
+  if (!context) return SILENT
+  const mixer = new Mixer(context)
+  let lastBurst = 0
   // Baixa junto com a cena: o primeiro estouro não pode chegar atrasado.
-  void load(kind)
-  void load('estouro')
-  if (kind === 'ano_novo') void load('tique')
+  const names: Name[] = kind === 'ano_novo' ? [kind, 'estouro', 'tique'] : [kind, 'estouro']
+  for (const name of names) void mixer.load(name)
 
   return {
-    music: () => void play(kind, MUSIC_GAIN),
+    music: () => void mixer.play(kind, MUSIC_GAIN * currentVolume()),
     burst: (x) => {
       const now = Date.now()
       if (now - lastBurst < BURST_GAP_MS) return
       lastBurst = now
-      void play(
-        'estouro',
-        BURST_GAIN[kind] * (0.7 + 0.3 * rand()),
-        0.85 + 0.35 * rand(),
-        (x - 0.5) * 1.2
-      )
+      const level = BURST_GAIN[kind] * (0.7 + 0.3 * rand()) * currentVolume()
+      void mixer.play('estouro', level, 0.85 + 0.35 * rand(), (x - 0.5) * 1.2)
     },
-    tick: () => void play('tique', TICK_GAIN),
-    stop: () => {
-      stopped = true
-      if (!context || !master) return
-      master.gain.setTargetAtTime(0, context.currentTime, FADE_S / 3)
-      setTimeout(() => master.disconnect(), FADE_S * 1500)
-    }
+    tick: () => void mixer.play('tique', TICK_GAIN * currentVolume()),
+    stop: () => mixer.stop()
   }
 }
