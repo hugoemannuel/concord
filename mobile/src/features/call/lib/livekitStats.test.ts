@@ -6,11 +6,11 @@ jest.mock('@livekit/react-native', () => ({ AudioSession: { getAudioOutputs: jes
 
 const stats = (id: string) => new Map([[id, { type: 'outbound-rtp' }]])
 
-function room(opts: { local?: object; remote?: object }): Room {
-  const publication = (pub?: object) => ({ getTrackPublication: (source: string) => (source === 'screen_share' ? pub : undefined) })
+function room(opts: { local?: object; remote?: object; remoteIdentity?: string }): Room {
+  const remote = new Map(opts.remote ? [['tela', { source: 'screen_share', ...opts.remote }]] : [])
   return {
-    localParticipant: publication(opts.local),
-    remoteParticipants: new Map([['bia', publication(opts.remote)]])
+    localParticipant: { getTrackPublication: (source: string) => (source === 'screen_share' ? opts.local : undefined) },
+    remoteParticipants: new Map([['bia', { identity: opts.remoteIdentity ?? 'bia', trackPublications: remote, getTrackPublication: () => undefined }]])
   } as unknown as Room
 }
 
@@ -36,6 +36,12 @@ describe('createLiveKitStats', () => {
     expect(await reader.readScreen('bia', false)).toMatchObject({ streamState: 'paused', requestedFps: null })
     expect(await reader.readScreen('caio', false)).toBeNull()
     expect(await createLiveKitStats(room({ remote: {} })).readScreen('bia', false)).toBeNull()
+  })
+
+  it('a tela que a pessoa publica pela segunda conexão também é dela', async () => {
+    const track = { getRTCStatsReport: async () => stats('i'), streamState: 'active' }
+    const reader = createLiveKitStats(room({ remote: { track }, remoteIdentity: 'bia:screen' }))
+    expect(await reader.readScreen('bia', false)).toMatchObject({ streamState: 'active' })
   })
 
   it('as saídas de áudio do aparelho e a voz (sem microfone: null)', async () => {

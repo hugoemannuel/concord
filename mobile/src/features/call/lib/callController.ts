@@ -25,6 +25,7 @@ export interface ControllerDeps {
     startCall: (input: StartCallInput) => Promise<CallInfo>
     canJoinChannel: (channelId: string) => Promise<void>
     getCallToken: (callId: string) => Promise<{ token: string }>
+    getScreenToken: (callId: string) => Promise<{ token: string }>
     endCallRequest: (callId: string) => Promise<unknown>
     getCallState: (callId: string) => Promise<CallStateResponse>
     acceptCall: (callId: string) => Promise<void>
@@ -309,6 +310,16 @@ export function createCallController(deps: ControllerDeps) {
     await joinChannel({ id: movedTo.channelId, name: movedTo.name, serverId })
   }
 
+  /** O som do aparelho junto com a minha tela (docs/adr/0122). Sem ele a tela continua, e a pessoa fica sabendo. */
+  async function shareSound(callId: string): Promise<void> {
+    const sharing = (): boolean => useScreenShareStore.getState().sharing && session().callId === callId
+    const sent = await deps.api
+      .getScreenToken(callId)
+      .then(({ token }) => !sharing() || deps.media.shareScreenAudio(deps.liveKitUrl, token))
+      .catch(() => false)
+    if (!sent && sharing()) notice('Sua tela está sendo transmitida sem o som do aparelho.')
+  }
+
   /** Liga ou desliga a transmissão da minha tela; sem permissão de captura, avisa e fica desligada. */
   async function toggleScreenShare(): Promise<void> {
     const store = useScreenShareStore.getState()
@@ -320,6 +331,7 @@ export function createCallController(deps: ControllerDeps) {
       const callId = session().callId
       if (callId) deps.ws.send('call:screen', { call_id: callId, active: next })
       if (next) playSound('liveStart')
+      if (next && callId) await shareSound(callId)
     } catch {
       store.setSharing(false)
       // A captura pode ter começado antes da falha (a chamada caiu no meio): desliga para não deixar o serviço de tela preso.

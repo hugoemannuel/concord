@@ -45,7 +45,7 @@ function MatchList({ tab, viewer, actions }: { tab: MatchTab; viewer: Viewer; ac
   )
 }
 
-/** Painel do Salinhas em Jogo (canvas, telas 1 e 5), no hub de Melhorias. */
+/** Painel do Salinhas em Jogo (canvas, telas 1 e 5): aberto pelo "Ver todas as partidas" da Home e da lista de canais. */
 function SalinhasEmJogo(): React.JSX.Element {
   const [tab, setTab] = useState<MatchTab>('vagas')
   const [publishing, setPublishing] = useState(false)

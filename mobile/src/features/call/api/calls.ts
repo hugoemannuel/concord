@@ -36,6 +36,10 @@ export const canJoinChannel = (channelId: string): Promise<void> => request<void
 export const getCallToken = (callId: string): Promise<{ token: string }> =>
   request<{ token: string }>(`/calls/${encodeURIComponent(callId)}/token`, { method: 'POST' })
 
+/** Credencial da segunda conexão da minha transmissão (`<userId>:screen`): só publica a tela e o som dela. */
+export const getScreenToken = (callId: string): Promise<{ token: string }> =>
+  request<{ token: string }>(`/calls/${encodeURIComponent(callId)}/screen-token`, { method: 'POST' })
+
 export const getCallState = (callId: string): Promise<CallStateResponse> =>
   request<CallStateResponse>(`/calls/${encodeURIComponent(callId)}/state`)
 

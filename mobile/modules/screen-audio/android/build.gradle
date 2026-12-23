@@ -1,0 +1,22 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.salinha.screenaudio'
+version = '1.0.0'
+
+android {
+  namespace "com.salinha.screenaudio"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+    consumerProguardFiles 'consumer-rules.pro'
+  }
+}
+
+dependencies {
+  implementation 'com.facebook.react:react-android'
+  // O WebRTC que já está no APK (docs/adr/0122): este módulo só usa a mesma biblioteca.
+  implementation project(':livekit_react-native-webrtc')
+}
