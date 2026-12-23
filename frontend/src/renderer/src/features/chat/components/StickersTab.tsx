@@ -7,8 +7,8 @@ import { useServerStore } from '../../servers/store/serverStore'
 import { useServerAccess } from '../../servers/hooks/useServerAccess'
 import { Perm } from '../../servers/lib/permissions'
 import { showToast } from '../../../shared/store/toastStore'
-import { useStickerSrc } from '../hooks/useStickerSrc'
-import { ClockIcon, PlusIcon, TrashIcon } from '../../../shared/ui/icons'
+import StickerItem, { StickerImage } from './StickerItem'
+import { ClockIcon, PlusIcon } from '../../../shared/ui/icons'
 import ExpressionPicker, {
   PickerSection,
   type PickerPreview,
@@ -16,7 +16,6 @@ import ExpressionPicker, {
 } from '../../emojis/components/ExpressionPicker'
 import ServerIcon from '../../../shared/ui/ServerIcon'
 import {
-  EXTERNAL_REASON,
   externalNotice,
   frequentItems,
   itemPreview,
@@ -24,7 +23,6 @@ import {
   type PickerServer,
   type ServerSection
 } from '../../emojis/lib/pickerSections'
-import { previewKeyProps } from '../../emojis/lib/gridNav'
 import { useExternalAccess, type PickerDestination } from '../../emojis/hooks/useExternalAccess'
 import { rankedRecent, useRecentExpressions } from '../../emojis/store/recentExpressions'
 
@@ -38,60 +36,6 @@ const FREQUENT_ID = 'sticker:frequent'
 const NO_SERVERS: PickerServer[] = []
 
 const sectionHeight = (count: number): number => HEADER_PX + Math.max(Math.ceil(count / ROW_ITEMS), 1) * ROW_PX
-
-function StickerImage({ sticker }: { sticker: ServerSticker }): React.JSX.Element {
-  const src = useStickerSrc(sticker.id)
-  if (!src) return <div className="h-10 w-10 animate-pulse rounded bg-fg/10" />
-  return <img src={src} alt={sticker.name} loading="lazy" decoding="async" className="h-full w-full object-contain" draggable={false} />
-}
-
-function StickerItem({
-  sticker,
-  disabled,
-  canDelete,
-  onSelect,
-  onDelete
-}: {
-  sticker: ServerSticker
-  disabled: boolean
-  canDelete: boolean
-  onSelect: (stk: ServerSticker) => void
-  onDelete: (stk: ServerSticker) => void
-}): React.JSX.Element {
-  return (
-    <div className="group relative flex aspect-square items-center justify-center rounded-xl bg-fg/5 p-1 transition-colors hover:bg-fg/10">
-      <button
-        type="button"
-        title={disabled ? EXTERNAL_REASON : sticker.name}
-        aria-label={sticker.name}
-        aria-disabled={disabled || undefined}
-        onClick={() => {
-          if (!disabled) onSelect(sticker)
-        }}
-        className={`focus-ring flex h-full w-full items-center justify-center rounded-lg ${
-          disabled ? 'cursor-not-allowed opacity-40' : 'cursor-pointer'
-        }`}
-        {...previewKeyProps(sticker.id)}
-      >
-        <StickerImage sticker={sticker} />
-      </button>
-      {canDelete && (
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation()
-            onDelete(sticker)
-          }}
-          title="Excluir figurinha"
-          aria-label="Excluir figurinha"
-          className="focus-ring absolute right-1 top-1 rounded-md bg-black/80 p-1 text-danger opacity-80 hover:opacity-100 focus-visible:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-80"
-        >
-          <TrashIcon aria-hidden className="h-3 w-3" />
-        </button>
-      )}
-    </div>
-  )
-}
 
 /** Contador e "Nova figurinha" do servidor atual. */
 function ServerStickerBar({ count, canAdd, onAdd }: { count: number; canAdd: boolean; onAdd: () => void }): React.JSX.Element {
