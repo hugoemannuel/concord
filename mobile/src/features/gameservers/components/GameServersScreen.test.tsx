@@ -84,13 +84,38 @@ describe('GameServersScreen', () => {
     expect(screen.queryByText('Sugestões recebidas')).toBeNull()
   })
 
-  it('o time vê as sugestões: jogo, quem sugeriu e quando', async () => {
-    list.mockResolvedValue({ suggestions: [suggestion], can_view: true })
+  it('o time vê as sugestões agrupadas por jogo: quantas pessoas, outras grafias e quem pediu', async () => {
+    list.mockResolvedValue({
+      suggestions: [suggestion],
+      groups: [
+        {
+          game: 'Minecraft',
+          people: 2,
+          requests: 2,
+          last_at: suggestion.created_at,
+          spellings: ['Mine craft'],
+          suggesters: [
+            { user_id: 'u1', username: 'ana', display_name: 'Ana' },
+            { user_id: 'u2', username: 'bia', display_name: 'Bia' }
+          ]
+        }
+      ],
+      total: 2,
+      can_view: true
+    })
     await setup()
     expect(screen.getByText('Sugestões recebidas')).toBeOnTheScreen()
-    expect(screen.getByText('Valheim')).toBeOnTheScreen()
     const when = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(suggestion.created_at))
-    expect(screen.getByText(`Ana · ${when}`)).toBeOnTheScreen()
+    expect(screen.getByText(`2 pessoas · último em ${when}`)).toBeOnTheScreen()
+    expect(screen.getByText('Também escrito como: Mine craft')).toBeOnTheScreen()
+    expect(screen.getByText('Quem pediu: Ana, Bia')).toBeOnTheScreen()
+  })
+
+  it('servidor antigo (sem grupos): cada sugestão aparece como um jogo', async () => {
+    list.mockResolvedValue({ suggestions: [suggestion], can_view: true })
+    await setup()
+    expect(screen.getByText('Valheim')).toBeOnTheScreen()
+    expect(screen.getByText('Quem pediu: Ana')).toBeOnTheScreen()
   })
 
   it('o time sem nenhuma sugestão vê o aviso de vazio', async () => {

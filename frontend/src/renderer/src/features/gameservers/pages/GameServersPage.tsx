@@ -4,7 +4,7 @@ import { GamepadIcon } from '../../../shared/ui/icons'
 import type { GameSuggestionsView } from '../api/gameSuggestions'
 import GameServerCard from '../components/GameServerCard'
 import GameSuggestionBox from '../components/GameSuggestionBox'
-import GameSuggestionsList from '../components/GameSuggestionsList'
+import GameSuggestionGroups from '../components/GameSuggestionGroups'
 import { useGameSuggestionsList } from '../hooks/useGameSuggestionsList'
 import { GAME_SERVERS } from '../lib/gameServers'
 
@@ -39,7 +39,7 @@ export function GameServersPageView({ suggestions, onCopy }: ViewProps): React.J
           {suggestions?.can_view && (
             <section className="flex flex-col gap-3">
               <SectionHeader as="h2">Sugestões recebidas</SectionHeader>
-              <GameSuggestionsList list={suggestions.suggestions} />
+              <GameSuggestionGroups view={suggestions} />
             </section>
           )}
         </div>

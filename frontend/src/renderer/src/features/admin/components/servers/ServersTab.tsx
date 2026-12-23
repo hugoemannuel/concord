@@ -4,7 +4,7 @@ import { useServerSearch } from '../../hooks/useServers'
 import { serverRowId } from '../../lib/rowIds'
 import { MasterDetail } from '../MasterDetail'
 import { PagedResults } from '../PagedResults'
-import { SearchField } from '../SearchField'
+import { SearchField } from '../../../../shared/ui/SearchField'
 import { ServerDetailPanel } from './ServerDetailPanel'
 import { ServerList } from './ServerList'
 

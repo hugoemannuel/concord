@@ -39,11 +39,13 @@ func TestHandlerSugereEOTimeVe(t *testing.T) {
 	if w := r.do("u1", http.MethodPost, `{"game":" Valheim "}`); w.Code != http.StatusCreated || !strings.Contains(w.Body.String(), `"game":"Valheim"`) {
 		t.Fatalf("POST = %d %s", w.Code, w.Body)
 	}
-	if w := r.do("u1", http.MethodGet, ""); w.Code != http.StatusOK || w.Body.String() != `{"suggestions":[],"can_view":false}` {
+	if w := r.do("u1", http.MethodGet, ""); w.Code != http.StatusOK || w.Body.String() != `{"suggestions":[],"groups":[],"total":0,"can_view":false}` {
 		t.Errorf("GET de quem não é do time = %d %s", w.Code, w.Body)
 	}
 	w := r.do("tech", http.MethodGet, "")
-	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"can_view":true`) || !strings.Contains(w.Body.String(), `"game":"Valheim"`) {
+	body := w.Body.String()
+	if w.Code != http.StatusOK || !strings.Contains(body, `"can_view":true`) || !strings.Contains(body, `"game":"Valheim"`) ||
+		!strings.Contains(body, `"groups":[{"game":"Valheim","people":1,"requests":1`) {
 		t.Errorf("GET do time = %d %s", w.Code, w.Body)
 	}
 }

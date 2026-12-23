@@ -5,8 +5,12 @@ import (
 	"time"
 )
 
-// listLimit: quantas sugestões a lista do time mostra.
-const listLimit = 200
+const (
+	// listLimit: quantas sugestões vão na lista antiga (apps de antes do agrupamento).
+	listLimit = 200
+	// groupLimit: quantas sugestões, das mais novas, entram na lista agrupada.
+	groupLimit = 5000
+)
 
 type store interface {
 	Insert(ctx context.Context, s Suggestion) error
@@ -44,14 +48,30 @@ func (s *Service) Suggest(ctx context.Context, userID, game string) (Suggestion,
 	return sug, nil
 }
 
-// View: as últimas sugestões, do mais novo ao mais antigo, só para o time.
+// View: para o time, os jogos pedidos (agrupados, group.go) e as últimas
+// sugestões, do mais novo ao mais antigo (a lista dos apps antigos).
 func (s *Service) View(ctx context.Context, userID string) (View, error) {
 	if !s.CanView(userID) {
-		return View{Suggestions: []Suggestion{}}, nil
+		return View{Suggestions: []Suggestion{}, Groups: []GameGroup{}}, nil
 	}
-	list, err := s.store.Recent(ctx, listLimit)
+	list, err := s.store.Recent(ctx, groupLimit)
+	if err != nil {
+		return View{}, err
+	}
+	return View{
+		Suggestions: firstN(list, listLimit),
+		Groups:      groupSuggestions(list),
+		Total:       len(list),
+		CanView:     true,
+	}, nil
+}
+
+func firstN(list []Suggestion, n int) []Suggestion {
+	if len(list) > n {
+		return list[:n]
+	}
 	if list == nil {
-		list = []Suggestion{}
+		return []Suggestion{}
 	}
-	return View{Suggestions: list, CanView: true}, err
+	return list
 }

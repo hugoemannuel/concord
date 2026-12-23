@@ -5,7 +5,7 @@ import { rowAfterAction, type UserActionKind } from '../../lib/userActions'
 import { userRowId } from '../../lib/rowIds'
 import { MasterDetail } from '../MasterDetail'
 import { PagedResults } from '../PagedResults'
-import { SearchField } from '../SearchField'
+import { SearchField } from '../../../../shared/ui/SearchField'
 import { UserDetailPanel } from './UserDetailPanel'
 import { UserList } from './UserList'
 
