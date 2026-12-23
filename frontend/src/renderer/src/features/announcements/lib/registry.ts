@@ -2,6 +2,7 @@ import ApoioAnnouncement from '../../apoio/components/ApoioAnnouncement'
 import CobbleverseAnnouncement from '../../gameservers/components/CobbleverseAnnouncement'
 import GameServersAnnouncement from '../../gameservers/components/GameServersAnnouncement'
 import ServerRankingAnnouncement from '../../ranking/components/ServerRankingAnnouncement'
+import RetrospectivaAnnouncement from '../../retrospectiva/components/RetrospectivaAnnouncement'
 import SalinhasEmJogoAnnouncement, { SALINHAS_ANNOUNCEMENT_ID } from '../../salinhasEmJogo/components/SalinhasEmJogoAnnouncement'
 import NatalAnnouncement from '../../seasonal/components/NatalAnnouncement'
 import { NATAL_ANNOUNCEMENT_ID } from '../../seasonal/lib/natalAnnouncement'
@@ -19,10 +20,16 @@ import type { Announcement } from './types'
  *
  * O do tema de Natal vem primeiro de propósito: o tema já chega ligado, e a
  * pessoa precisa saber disso (e poder desabilitar) antes de qualquer outra
- * novidade (ADR 0101).
+ * novidade (ADR 0101). A retrospectiva vem logo depois porque só fica aberta por
+ * alguns dias (ADR 0125); cada ano usa um id novo.
  */
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   { id: NATAL_ANNOUNCEMENT_ID, Content: NatalAnnouncement, available: (ctx) => ctx.natalOn === true },
+  {
+    id: 'retrospectiva-2026',
+    Content: RetrospectivaAnnouncement,
+    available: (ctx) => ctx.retrospectivaOpen === true
+  },
   { id: 'rank-global-servidores', Content: ServerRankingAnnouncement },
   { id: 'campanha-apoio-coracao', Content: ApoioAnnouncement, available: (ctx) => ctx.apoioOpen },
   { id: 'servidores-de-jogos', Content: GameServersAnnouncement },
