@@ -6,6 +6,7 @@ import type { GifItem } from '../api/gifs'
 import type { ServerSticker } from '../api/stickers'
 import { useGifSearch } from '../hooks/useGifSearch'
 import { useServerStickers } from '../hooks/useServerStickers'
+import { useStickerPacks } from '../hooks/useStickerPacks'
 import { EmojisTab } from './EmojisTab'
 import { messageToken } from '../../emojis/lib/customEmojiSections'
 import { GifsTab } from './GifsTab'
@@ -21,7 +22,7 @@ const TABS: { id: TabId; icon: string; label: string; placeholder: string }[] = 
 ]
 
 interface MediaPickerSheetProps {
-  /** Servidor do canal aberto (as figurinhas são do servidor); ausente na DM. */
+  /** Servidor do canal aberto (de onde saem as figurinhas do servidor); ausente na DM. */
   serverId?: string | null
   /** Emojis de outros servidores liberados (USE_EXTERNAL_EMOJIS no canal). */
   allowExternalEmojis?: boolean
@@ -38,6 +39,7 @@ export function MediaPickerSheet({ serverId, allowExternalEmojis, onSelectEmoji,
   const { bottom } = useSafeAreaInsets()
   const { gifs, loading: loadingGifs, unavailable: gifsUnavailable } = useGifSearch(tab === 'gifs', search)
   const { stickers, loading: loadingStickers } = useServerStickers(serverId, tab === 'stickers')
+  const stickerPacks = useStickerPacks(tab === 'stickers')
   const active = TABS.find((t) => t.id === tab)!
 
   const pick = <T,>(handler: (value: T) => void) => (value: T): void => {
@@ -79,7 +81,7 @@ export function MediaPickerSheet({ serverId, allowExternalEmojis, onSelectEmoji,
           {tab === 'emojis' ? <EmojisTab search={search} serverId={serverId} allowExternal={allowExternalEmojis} onSelect={pick(onSelectEmoji)} onSelectCustom={(e) => pick(onSelectEmoji)(messageToken(e))} /> : null}
           {tab === 'gifs' ? <GifsTab gifs={gifs} loading={loadingGifs} unavailable={gifsUnavailable} onSelect={pick(onSelectGif)} /> : null}
           {tab === 'stickers' ? (
-            <StickersTab serverId={serverId} stickers={stickers} loading={loadingStickers} search={search} onSelect={pick(onSelectSticker)} />
+            <StickersTab serverId={serverId} stickers={stickers} packs={stickerPacks} loading={loadingStickers} search={search} onSelect={pick(onSelectSticker)} />
           ) : null}
         </View>
         {tab === 'gifs' ? <Text style={styles.attribution}>Powered by KLIPY</Text> : null}
