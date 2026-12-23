@@ -71,7 +71,7 @@ export default function UnifiedMediaPickerPopover({
       <div
         ref={ref}
         onClick={(e) => e.stopPropagation()}
-        className="absolute bottom-14 right-2 z-40 flex h-[min(30rem,75dvh)] w-[min(28rem,calc(100vw-1rem))] flex-col rounded-xl border border-white/10 bg-floating p-3 shadow-2xl backdrop-blur-xl"
+        className="absolute bottom-14 right-2 z-40 flex h-[min(30rem,75dvh)] w-[min(28rem,calc(100vw-1rem))] flex-col rounded-xl md:max-w-[calc(100%-1rem)] border border-white/10 bg-floating p-3 shadow-2xl backdrop-blur-xl"
       >
         {/* Abas Superiores estilo WhatsApp */}
         <div className="mb-2 flex items-center justify-around border-b border-white/10 pb-2 text-ds-xs font-medium text-muted">
