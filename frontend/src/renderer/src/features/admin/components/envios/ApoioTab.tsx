@@ -6,7 +6,7 @@ import { useLoad } from '../../hooks/useLoad'
 import { DEFAULT_SORT, nextSort, visibleSupporters } from '../../lib/envios/apoio'
 import { formatBRL } from '../../../apoio/lib/apoio'
 import { LoadError, Loading } from '../LoadNotice'
-import { SearchField } from '../SearchField'
+import { SearchField } from '../../../../shared/ui/SearchField'
 import ApoioSupporters, { SortBar } from './ApoioSupporters'
 
 const day = (iso: string): string =>
