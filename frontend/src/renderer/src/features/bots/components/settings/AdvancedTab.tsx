@@ -70,6 +70,8 @@ function InteractionsPanel({ bot }: { bot: Bot }): React.JSX.Element {
         <Input
           type="url"
           inputMode="url"
+          autoComplete="off"
+          spellCheck={false}
           aria-label="Endereço dos comandos"
           placeholder="https://"
           value={url}

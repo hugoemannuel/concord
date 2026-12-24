@@ -21,6 +21,7 @@ export default function CodeBlock({
         <IconButton icon={CopyIcon} label={`Copiar ${title}`} onClick={() => void copyText(code)} />
       </figcaption>
       <pre
+        translate="no"
         tabIndex={0}
         aria-label={title}
         className="focus-ring-inset max-h-72 overflow-auto px-3 py-2.5 font-mono text-ds-xs leading-relaxed text-normal"

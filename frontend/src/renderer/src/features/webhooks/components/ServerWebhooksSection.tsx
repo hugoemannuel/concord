@@ -41,6 +41,7 @@ function CreateWebhook({
       <Input
         label="Nome"
         placeholder="ex.: Avisos do GitHub"
+        autoComplete="off"
         value={name}
         maxLength={MAX_WEBHOOK_NAME}
         onChange={(e) => setName(e.target.value)}
