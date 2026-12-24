@@ -4,7 +4,7 @@ import { SalinhaMarkIcon } from '../../../shared/ui/icons'
 /** Cartão no meio da tela, fora da casca do app; rola inteiro quando não cabe. */
 export function AuthorizeFrame({ children }: { children: React.ReactNode }): React.JSX.Element {
   return (
-    <div className="h-full overflow-y-auto bg-tertiary">
+    <div className="h-full overflow-y-auto bg-tertiary pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
       <div className="flex min-h-full items-center justify-center p-3 sm:p-6">
         <main className="w-full max-w-md rounded-xl border border-subtle bg-modal p-4 shadow-2xl shadow-black/40 sm:p-6">
           <p className="mb-4 flex items-center gap-2 text-ds-sm font-semibold text-secondary">
@@ -30,7 +30,7 @@ export function AuthorizeMessage({
 }): React.JSX.Element {
   return (
     <div role={role}>
-      <h1 className="break-words text-ds-lg font-semibold text-strong">{title}</h1>
+      <h1 className="text-balance break-words text-ds-lg font-semibold text-strong">{title}</h1>
       <p className="mt-2 break-words text-ds-sm leading-relaxed text-secondary">{children}</p>
     </div>
   )

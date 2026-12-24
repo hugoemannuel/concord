@@ -6,7 +6,10 @@ import { copyText } from '../../../shared/lib/clipboard'
 export default function CopyBlock({ text }: { text: string }): React.JSX.Element {
   return (
     <div className="mt-2 rounded-lg bg-input p-3">
-      <pre className="whitespace-pre-wrap break-all font-mono text-ds-sm text-strong select-all">
+      <pre
+        translate="no"
+        className="whitespace-pre-wrap break-all font-mono text-ds-sm text-strong select-all"
+      >
         {text}
       </pre>
       <Button
