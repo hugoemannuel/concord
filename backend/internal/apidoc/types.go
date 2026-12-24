@@ -38,7 +38,7 @@ var renamed = map[string]string{
 	"message.Author": "Autor", "message.Message": "Mensagem", "message.Attachment": "Anexo", "message.Poll": "Enquete",
 	"channel.Channel": "Canal", "permission.Role": "Cargo", "server.Server": "Servidor", "server.ServerMember": "Membro",
 	"botapp.Bot": "Bot", "botapp.PublicBot": "BotPublico", "botapp.BotServer": "ServidorDoBot", "botapp.Installed": "Instalacao",
-	"webhook.Webhook": "Webhook", "interaction.Event": "Interacao",
+	"webhook.Webhook": "Webhook", "botrules.Report": "ConferenciaDasRegras", "richmessage.Problem": "Problema", "interaction.Event": "Interacao",
 	"richmessage.Embed": "Embed", "richmessage.Row": "Linha", "richmessage.Component": "Componente",
 	"richmessage.Option": "OpcaoDaLista", "richmessage.Author": "AutorDoEmbed", "richmessage.Footer": "RodapeDoEmbed", "richmessage.Media": "ImagemDoEmbed", "richmessage.Field": "CampoDoEmbed",
 	"botcommand.Command": "Comando", "botcommand.Option": "OpcaoDoComando", "botcommand.Choice": "Escolha",

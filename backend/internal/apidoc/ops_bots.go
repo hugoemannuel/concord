@@ -5,6 +5,7 @@ import (
 
 	"gin-quickstart/backend/internal/botapp"
 	"gin-quickstart/backend/internal/botcommand"
+	"gin-quickstart/backend/internal/botrules"
 	"gin-quickstart/backend/internal/interaction"
 	"gin-quickstart/backend/internal/message"
 	"gin-quickstart/backend/internal/webhook"
@@ -14,6 +15,7 @@ var (
 	imageFile  = []field{file("file", "PNG, JPEG, WebP ou GIF.").must(), file("static", "O quadro parado, quando file é um GIF.")}
 	ownProfile = []field{text("name", "Nome que aparece.").max(32), text("description", "O que o bot faz.").max(400), text("bio", "").max(190), text("accent_color", "#rrggbb.")}
 	commands   = object{"type": "array", "maxItems": botcommand.MaxCommands, "items": ref("NovoComando")}
+	ruleList   = list("rules", "O formato está em https://salinha.bhrx.com.br/dev/regras.schema.json.", object{"type": "object"}).max(botrules.MaxRules).must()
 	permBits   = integer("permissions", "Soma dos bits de permissão.")
 )
 
@@ -30,24 +32,27 @@ var botOps = map[string]op{
 	"GET /api/bots/@me/gateway": {fields: []field{text("url", "Endereço do WebSocket, sem o ticket.").must(), text("ticket", "").must(), integer("expires_in", "Segundos.").must()},
 		note: "Conecte em url + \"?ticket=\" + ticket. O ticket vale uma vez, por 30 segundos. Até 10 por minuto."},
 
-	"GET /api/bots":                       {answer: []botapp.Bot{}},
-	"POST /api/bots":                      {body: []field{text("name", "").max(32).must(), text("username", "O @; sem ele, sai do nome.").max(32), text("description", "").max(400)}, fields: []field{refers("bot", "Bot").must()}, status: http.StatusCreated, note: "Até 10 bots por conta. Pede e-mail confirmado."},
-	"GET /api/bots/directory":             {query: []field{text("q", "Parte do nome ou da descrição.")}, answer: []botapp.PublicBot{}},
-	"GET /api/bots/:botId":                {answer: botapp.PublicBot{}, note: "O dono recebe a ficha completa (Bot)."},
-	"GET /api/bots/:botId/servers":        {answer: []botapp.Target{}, note: "permissions é o máximo que você pode dar ao bot em cada servidor."},
-	"PATCH /api/bots/:botId":              {body: append(ownProfile[:len(ownProfile):len(ownProfile)], oneOf("visibility", "", "private", "public"), flag("reads_messages", "Pede para ler as mensagens dos canais."), integer("default_permissions", "Sugeridas a quem instala."), text("interactions_url", "Endereço https que recebe as interações; \"\" tira.")), answer: botapp.Bot{}},
-	"DELETE /api/bots/:botId":             {},
-	"GET /api/bots/:botId/commands":       {answer: []botcommand.Command{}},
-	"PUT /api/bots/:botId/commands":       {bodyIs: commands, answer: []botcommand.Command{}, note: "Troca a lista inteira; [] tira todos."},
-	"POST /api/bots/:botId/avatar":        {file: imageFile, answer: botapp.Bot{}},
-	"DELETE /api/bots/:botId/avatar":      {answer: botapp.Bot{}},
-	"POST /api/bots/:botId/banner":        {file: imageFile, answer: botapp.Bot{}},
-	"DELETE /api/bots/:botId/banner":      {answer: botapp.Bot{}},
-	"POST /api/bots/:botId/listing":       {answer: botapp.Bot{}, note: "O bot precisa ser público e ter descrição. O time da Salinha confere."},
-	"DELETE /api/bots/:botId/listing":     {answer: botapp.Bot{}},
-	"GET /api/servers/:id/bots":           {answer: []botapp.Installed{}},
-	"PUT /api/servers/:id/bots/:botId":    {body: []field{permBits.must(), flag("reads_messages", "O aceite de quem instala para o bot ler as mensagens. Sem ele, o bot não lê neste servidor. Com token de API, pede também mensagens.ler.")}, answer: botapp.Installed{}, note: "Pede Gerenciar servidor. As permissões não passam das de quem instala. Até 25 bots por servidor."},
-	"DELETE /api/servers/:id/bots/:botId": {},
+	"GET /api/bots":                        {answer: []botapp.Bot{}},
+	"POST /api/bots":                       {body: []field{text("name", "").max(32).must(), text("username", "O @; sem ele, sai do nome.").max(32), text("description", "").max(400)}, fields: []field{refers("bot", "Bot").must()}, status: http.StatusCreated, note: "Até 10 bots por conta. Pede e-mail confirmado."},
+	"GET /api/bots/directory":              {query: []field{text("q", "Parte do nome ou da descrição.")}, answer: []botapp.PublicBot{}},
+	"GET /api/bots/:botId":                 {answer: botapp.PublicBot{}, note: "O dono recebe a ficha completa (Bot)."},
+	"GET /api/bots/:botId/servers":         {answer: []botapp.Target{}, note: "permissions é o máximo que você pode dar ao bot em cada servidor."},
+	"PATCH /api/bots/:botId":               {body: append(ownProfile[:len(ownProfile):len(ownProfile)], oneOf("visibility", "", "private", "public"), flag("reads_messages", "Pede para ler as mensagens dos canais."), integer("default_permissions", "Sugeridas a quem instala."), text("interactions_url", "Endereço https que recebe as interações; \"\" tira.")), answer: botapp.Bot{}},
+	"DELETE /api/bots/:botId":              {},
+	"GET /api/bots/:botId/commands":        {answer: []botcommand.Command{}},
+	"PUT /api/bots/:botId/commands":        {bodyIs: commands, answer: []botcommand.Command{}, note: "Troca a lista inteira; [] tira todos."},
+	"GET /api/bots/:botId/rules":           {fields: []field{ruleList}, note: "status traz a última vez que a regra rodou e o motivo da última falha."},
+	"PUT /api/bots/:botId/rules":           {body: []field{ruleList}, fields: []field{ruleList}, note: "Troca a lista inteira. Mande o id das regras que continuam. Erro: invalid_rules, com errors."},
+	"POST /api/bots/:botId/rules/validate": {body: []field{ruleList}, answer: botrules.Report{}, note: "Não salva nada."},
+	"POST /api/bots/:botId/avatar":         {file: imageFile, answer: botapp.Bot{}},
+	"DELETE /api/bots/:botId/avatar":       {answer: botapp.Bot{}},
+	"POST /api/bots/:botId/banner":         {file: imageFile, answer: botapp.Bot{}},
+	"DELETE /api/bots/:botId/banner":       {answer: botapp.Bot{}},
+	"POST /api/bots/:botId/listing":        {answer: botapp.Bot{}, note: "O bot precisa ser público e ter descrição. O time da Salinha confere."},
+	"DELETE /api/bots/:botId/listing":      {answer: botapp.Bot{}},
+	"GET /api/servers/:id/bots":            {answer: []botapp.Installed{}},
+	"PUT /api/servers/:id/bots/:botId":     {body: []field{permBits.must(), flag("reads_messages", "O aceite de quem instala para o bot ler as mensagens. Sem ele, o bot não lê neste servidor. Com token de API, pede também mensagens.ler.")}, answer: botapp.Installed{}, note: "Pede Gerenciar servidor. As permissões não passam das de quem instala. Até 25 bots por servidor."},
+	"DELETE /api/servers/:id/bots/:botId":  {},
 }
 
 var webhookOps = map[string]op{

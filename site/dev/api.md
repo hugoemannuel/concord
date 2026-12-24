@@ -238,6 +238,14 @@ Todo erro é um JSON com `error`, para gente, e quase sempre `code`, para o prog
   - devolve 200: `Bot`
 - `DELETE /api/bots/{botId}/listing` (pessoa (bots.gerenciar)): Tira um bot seu da vitrine.
   - devolve 200: `Bot`
+- `GET /api/bots/{botId}/rules` (pessoa (bots.gerenciar)): Lista as regras de um bot sem código seu. status traz a última vez que a regra rodou e o motivo da última falha.
+  - devolve 200: `{ rules: object[] }`
+- `PUT /api/bots/{botId}/rules` (pessoa (bots.gerenciar)): Troca a lista inteira de regras de um bot seu. Troca a lista inteira. Mande o id das regras que continuam. Erro: invalid_rules, com errors.
+  - corpo: `{ rules: object[] /* até 50. O formato está em https://salinha.bhrx.com.br/dev/regras.schema.json. */ }`
+  - devolve 200: `{ rules: object[] }`
+- `POST /api/bots/{botId}/rules/validate` (pessoa (bots.gerenciar)): Confere regras sem salvar e diz o que corrigir. Não salva nada.
+  - corpo: `{ rules: object[] /* até 50. O formato está em https://salinha.bhrx.com.br/dev/regras.schema.json. */ }`
+  - devolve 200: `ConferenciaDasRegras`
 - `GET /api/bots/{botId}/servers` (pessoa (servidores.gerenciar)): Lista os servidores em que você pode pôr um bot. permissions é o máximo que você pode dar ao bot em cada servidor.
   - devolve 200: `Target[]`
 - `GET /api/servers/{id}/bots` (pessoa (servidores.gerenciar)): Lista os bots de um servidor.
@@ -721,6 +729,7 @@ Todo erro é um JSON com `error`, para gente, e quase sempre `code`, para o prog
 - `ComandoUsado`: `{ name: string, options: { [chave]: any } }`
 - `Componente`: `{ custom_id?: string, disabled?: boolean, emoji?: string, label?: string, max_values?: integer | null, min_values?: integer | null, options?: OpcaoDaLista[], placeholder?: string, style?: integer, type: integer, url?: string }`
 - `ComponenteUsado`: `{ custom_id: string, kind: string, values: string[] }`
+- `ConferenciaDasRegras`: `{ errors: Problema[], valid: boolean, warnings: Problema[] }`
 - `Conversation`: `{ created_at: string, disappearing_seconds: integer | null, icon_url?: string | null, id: string, name: string, owner_id?: string | null, type: string, updated_at: string, user_a_id?: string, user_b_id?: string }`
 - `Creator`: `{ display_name: string, id: string }`
 - `Detail`: `{ created_at: string, disappearing_seconds: integer | null, icon_url?: string | null, id: string, members: OtherUser[], name: string, owner_id?: string | null, type: string, updated_at: string, user_a_id?: string, user_b_id?: string }`
@@ -785,6 +794,7 @@ Todo erro é um JSON com `error`, para gente, e quase sempre `code`, para o prog
 - `Plugin`: `{ author_id: string, author_username: string, created_at: string, description: string, icon: string, id: string, link_enabled: boolean, live_version: integer, name: string, panel_url: string, permissions: string[], review_note: string | null, review_version: integer | null, source: string, status: string, updated_at: string, version: integer }`
 - `PollAnswer`: `{ answer_id: integer, count: integer, emoji?: string | null, image_url?: string | null, me_voted: boolean, text: string }`
 - `Post`: `{ archived: boolean, author: Autor | null, auto_archive_minutes: integer, created_at: string, id: string, image: Anexo | null, joined?: boolean | null, last_activity_at: string, locked: boolean, member_count: integer, message_count: integer, name: string, owner_id: string, parent_id: string, pinned: boolean, preview: string, server_id: string, source_message_id: string | null, tag_ids: string[] }`
+- `Problema`: `{ message: string, path: string }`
 - `Profile`: `{ banner: Art, description: string, games: Game[], private: boolean, strip: Art, tag: Tag | null, theme: FundoDoServidor, traits: Trait[] }`
 - `ProfileLink`: `{ url: string }`
 - `PublicBadge`: `{ category: string, description: string, name: string, rarity: string, tier: integer, tier_name: string, tiers: PublicTier[], unit: string, unlocked_at: string, value?: integer }`

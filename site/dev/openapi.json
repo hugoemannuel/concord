@@ -1051,6 +1051,31 @@
     ],
     "type": "object"
    },
+   "ConferenciaDasRegras": {
+    "properties": {
+     "errors": {
+      "items": {
+       "$ref": "#/components/schemas/Problema"
+      },
+      "type": "array"
+     },
+     "valid": {
+      "type": "boolean"
+     },
+     "warnings": {
+      "items": {
+       "$ref": "#/components/schemas/Problema"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "valid",
+     "errors",
+     "warnings"
+    ],
+    "type": "object"
+   },
    "Conversation": {
     "properties": {
      "created_at": {
@@ -4205,6 +4230,21 @@
      "author",
      "preview",
      "image"
+    ],
+    "type": "object"
+   },
+   "Problema": {
+    "properties": {
+     "message": {
+      "type": "string"
+     },
+     "path": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "path",
+     "message"
     ],
     "type": "object"
    },
@@ -7436,6 +7476,220 @@
      }
     ],
     "summary": "Pede para um bot seu entrar na vitrine",
+    "tags": [
+     "Bots"
+    ]
+   }
+  },
+  "/api/bots/{botId}/rules": {
+   "get": {
+    "description": "status traz a última vez que a regra rodou e o motivo da última falha.",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "botId",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "rules": {
+           "description": "O formato está em https://salinha.bhrx.com.br/dev/regras.schema.json.",
+           "items": {
+            "type": "object"
+           },
+           "maxItems": 50,
+           "type": "array"
+          }
+         },
+         "required": [
+          "rules"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "Deu certo."
+     },
+     "default": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erro"
+        }
+       }
+      },
+      "description": "Erro: error (texto para gente) e code (para o programa)."
+     }
+    },
+    "security": [
+     {
+      "pessoa": [
+       "bots.gerenciar"
+      ]
+     }
+    ],
+    "summary": "Lista as regras de um bot sem código seu",
+    "tags": [
+     "Bots"
+    ]
+   },
+   "put": {
+    "description": "Troca a lista inteira. Mande o id das regras que continuam. Erro: invalid_rules, com errors.",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "botId",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "rules": {
+          "description": "O formato está em https://salinha.bhrx.com.br/dev/regras.schema.json.",
+          "items": {
+           "type": "object"
+          },
+          "maxItems": 50,
+          "type": "array"
+         }
+        },
+        "required": [
+         "rules"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "properties": {
+          "rules": {
+           "description": "O formato está em https://salinha.bhrx.com.br/dev/regras.schema.json.",
+           "items": {
+            "type": "object"
+           },
+           "maxItems": 50,
+           "type": "array"
+          }
+         },
+         "required": [
+          "rules"
+         ],
+         "type": "object"
+        }
+       }
+      },
+      "description": "Deu certo."
+     },
+     "default": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erro"
+        }
+       }
+      },
+      "description": "Erro: error (texto para gente) e code (para o programa)."
+     }
+    },
+    "security": [
+     {
+      "pessoa": [
+       "bots.gerenciar"
+      ]
+     }
+    ],
+    "summary": "Troca a lista inteira de regras de um bot seu",
+    "tags": [
+     "Bots"
+    ]
+   }
+  },
+  "/api/bots/{botId}/rules/validate": {
+   "post": {
+    "description": "Não salva nada.",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "botId",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "properties": {
+         "rules": {
+          "description": "O formato está em https://salinha.bhrx.com.br/dev/regras.schema.json.",
+          "items": {
+           "type": "object"
+          },
+          "maxItems": 50,
+          "type": "array"
+         }
+        },
+        "required": [
+         "rules"
+        ],
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ConferenciaDasRegras"
+        }
+       }
+      },
+      "description": "Deu certo."
+     },
+     "default": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Erro"
+        }
+       }
+      },
+      "description": "Erro: error (texto para gente) e code (para o programa)."
+     }
+    },
+    "security": [
+     {
+      "pessoa": [
+       "bots.gerenciar"
+      ]
+     }
+    ],
+    "summary": "Confere regras sem salvar e diz o que corrigir",
     "tags": [
      "Bots"
     ]
