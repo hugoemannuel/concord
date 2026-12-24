@@ -37,7 +37,7 @@ var channelTools = []tool{
 	{name: "criar_categoria", title: "Criar categoria", desc: "Cria uma categoria de canais.", effect: writes,
 		params: []param{serverID, text("name", "").max(100).must(), flag("private", "Só quem está em role_ids e user_ids vê."), ids("role_ids", ""), ids("user_ids", "")},
 		routes: []string{"GET " + categories, "POST " + categories}, run: createCategory},
-	{name: "editar_categoria", title: "Editar categoria", desc: "Muda o nome ou quem vê uma categoria. private refaz a lista de quem vê: mande role_ids e user_ids completos.", effect: writes,
+	{name: "editar_categoria", title: "Editar categoria", desc: "Muda o nome ou quem vê uma categoria. private refaz a lista de quem vê: mande role_ids e user_ids completos.", effect: destroys,
 		params: []param{serverID, id("category_id", "").must(), text("name", "").max(100), flag("private", ""), ids("role_ids", ""), ids("user_ids", "")},
 		routes: []string{"GET " + categories, "PUT " + aCategory}, run: editCategory, shape: done},
 	{name: "mover_categoria", title: "Mover categoria", desc: "Sobe ou desce uma categoria uma posição.", effect: writes, params: []param{serverID, id("category_id", "").must(), oneOf("direction", "", "up", "down").must()},
@@ -45,7 +45,7 @@ var channelTools = []tool{
 	{name: "apagar_categoria", title: "Apagar categoria", desc: "Apaga uma categoria. Os canais dela ficam, soltos no fim da lista.", effect: destroys, params: []param{serverID, id("category_id", "").must()}, routes: []string{"DELETE " + aCategory}, shape: done},
 	{name: "ver_permissoes", title: "Ver permissões de um canal", desc: "Mostra as regras próprias de um canal ou categoria, por cargo e por pessoa. O que não aparece é herdado dos cargos.",
 		params: []param{serverID, id("channel_id", ""), id("category_id", "")}, routes: []string{"GET " + serverChannels, "GET " + categories}, run: viewRules},
-	{name: "mudar_permissoes", title: "Mudar permissões de um canal", desc: "Libera, nega ou volta a herdar permissões de um cargo ou de uma pessoa num canal ou categoria. O resto da regra fica como está. O @everyone é um cargo (is_default em ver_servidor).", effect: writes,
+	{name: "mudar_permissoes", title: "Mudar permissões de um canal", desc: "Libera, nega ou volta a herdar permissões de um cargo ou de uma pessoa num canal ou categoria. O resto da regra fica como está. O @everyone é um cargo (is_default em ver_servidor).", effect: destroys,
 		params: []param{serverID, id("channel_id", ""), id("category_id", ""), id("role_id", ""), id("user_id", ""), list("allow", "Libera.", schema{"type": "string", "enum": enumOf(permissionNames)}), permissionList("deny", "Nega."), permissionList("inherit", "Volta a herdar.")},
 		routes: []string{"GET " + serverChannels, "GET " + categories, "PUT " + aChannel + "/overwrites/{type}/{target_id}", "DELETE " + aChannel + "/overwrites/{type}/{target_id}",
 			"PUT " + aCategory + "/overwrites/{type}/{target_id}", "DELETE " + aCategory + "/overwrites/{type}/{target_id}"},
@@ -59,10 +59,22 @@ func channelName(name string) string {
 	return strings.Join(strings.Fields(strings.ToLower(name)), "-")
 }
 
+// needsPrivate: escolher quem vê sem dizer private criaria um lugar aberto a
+// todos, e a pessoa acharia que é fechado.
+func needsPrivate(a args) error {
+	if (a.has("role_ids") || a.has("user_ids")) && !a.flag("private") {
+		return errors.New("role_ids e user_ids só valem com private: true; mande os dois, ou tire a lista para deixar aberto")
+	}
+	return nil
+}
+
 func createChannel(ctx context.Context, c *caller, a args) (any, error) {
 	name := channelName(a.str("name"))
 	if name == "" {
 		return nil, errors.New("name: o canal precisa de um nome")
+	}
+	if err := needsPrivate(a); err != nil {
+		return nil, err
 	}
 	body := a.only("type", "category_id", "private", "role_ids", "user_limit", "age_restricted")
 	body["name"] = name
@@ -137,6 +149,9 @@ func moveChannel(ctx context.Context, c *caller, a args) (any, error) {
 
 // createCategory acha o id pela diferença: a rota não o devolve.
 func createCategory(ctx context.Context, c *caller, a args) (any, error) {
+	if err := needsPrivate(a); err != nil {
+		return nil, err
+	}
 	before, err := c.get(ctx, categories, a, forums())
 	if err != nil {
 		return nil, err
@@ -165,6 +180,12 @@ func categoryBody(a args) map[string]any {
 }
 
 func editCategory(ctx context.Context, c *caller, a args) (any, error) {
+	if err := needsPrivate(a); err != nil {
+		return nil, err
+	}
+	if a.flag("private") && !a.has("role_ids") && !a.has("user_ids") {
+		return nil, errors.New("private refaz a lista de quem vê: mande role_ids e user_ids com todos (os de agora estão em ver_permissoes)")
+	}
 	body := categoryBody(a)
 	if !a.has("name") {
 		layout, err := c.get(ctx, categories, a, forums())
@@ -223,14 +244,23 @@ func changeRules(ctx context.Context, c *caller, a args) (any, error) {
 	if a.has("user_id") {
 		target = a.plus("type", "member").plus("target_id", a["user_id"])
 	}
+	return putRule(ctx, c, target, rules, change{on, off, inherit})
+}
+
+// change: os bits que passam a liberar, a negar e a herdar.
+type change struct{ on, off, inherit int64 }
+
+// putRule grava a regra de um alvo a partir das que o canal tem agora.
+func putRule(ctx context.Context, c *caller, target args, rules any, ch change) (any, error) {
 	allow, deny := overwriteOf(rules, target.str("target_id"))
-	allow = allow&^(off|inherit) | on
-	deny = deny&^(on|inherit) | off
+	allow = allow&^(ch.off|ch.inherit) | ch.on
+	deny = deny&^(ch.on|ch.inherit) | ch.off
 	route := aChannel
-	if a.has("category_id") {
+	if target.has("category_id") {
 		route = aCategory
 	}
 	route += "/overwrites/{type}/{target_id}"
+	var err error
 	if allow|deny == 0 {
 		_, err = c.api(ctx, "DELETE "+route, target, nil, nil)
 	} else {

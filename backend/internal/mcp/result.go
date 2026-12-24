@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"log"
 	"strings"
+
+	"gin-quickstart/backend/internal/apicredential"
 )
 
 // maxResult: tamanho do texto de uma resposta. Acima disso, sai o fim da lista.
@@ -54,45 +56,68 @@ func success(value any, did effect) content {
 	return content{blocks: []map[string]any{textBlock(thirdParty + "<dados>\n" + fit(value) + "\n</dados>")}}
 }
 
-// fit corta o fim da maior lista até caber.
+// fit corta até caber: o fim da maior lista ou, sem lista, o fim do maior texto.
 func fit(value any) string {
+	if l, ok := value.([]any); ok && len(compact(l)) > maxResult {
+		value = map[string]any{"itens": l}
+	}
 	out := compact(value)
+	m := obj(value)
+	totals := map[string]int{}
 	for len(out) > maxResult {
-		shorter, ok := halve(value)
+		shorter, ok := halve(m, totals)
 		if !ok {
 			return compact(map[string]any{"cortado": "a resposta é grande demais; peça menos itens ou um item só"})
 		}
-		value = shorter
-		out = compact(value)
+		m = shorter
+		out = compact(m)
 	}
 	return out
 }
 
-func halve(value any) (any, bool) {
-	if l, ok := value.([]any); ok {
-		if len(l) < 2 {
-			return nil, false
+// halve corta a maior lista, ou o maior texto, pela metade. totals guarda
+// quantos itens havia antes do primeiro corte.
+func halve(m map[string]any, totals map[string]int) (map[string]any, bool) {
+	name := longest(m, func(v any) int { return len(items(v)) })
+	if l := items(m[name]); len(l) > 1 {
+		if totals[name] == 0 {
+			totals[name] = len(l)
 		}
-		return map[string]any{"itens": l[:len(l)/2], "cortado": cutNote(len(l)/2, len(l))}, true
+		out := args(m).plus(name, l[:len(l)/2])
+		out["cortado"] = fmt.Sprintf("só %d de %d itens couberam; use limit ou filtros para ver o resto", len(l)/2, totals[name])
+		return out, true
 	}
-	m, _ := value.(map[string]any)
-	longest := ""
-	for name, v := range m {
-		if n := len(items(v)); n > 1 && n > len(items(m[longest])) {
-			longest = name
-		}
+	name = longest(m, func(v any) int { s, _ := v.(string); return len(s) })
+	if letters := []rune(str(m, name)); len(letters) > 1 {
+		out := args(m).plus(name, string(letters[:len(letters)/2]))
+		out["cortado"] = "o texto de " + name + " não coube inteiro: este é só o começo"
+		return out, true
 	}
-	if longest == "" {
-		return nil, false
-	}
-	l := items(m[longest])
-	out := map[string]any(args(m).plus(longest, l[:len(l)/2]))
-	out["cortado"] = cutNote(len(l)/2, len(l))
-	return out, true
+	return nil, false
 }
 
-func cutNote(shown, total int) string {
-	return fmt.Sprintf("só %d de %d itens couberam; use limit ou filtros para ver o resto", shown, total)
+// longest acha o campo com o maior valor, pela medida dada.
+func longest(m map[string]any, size func(any) int) string {
+	best := ""
+	for _, name := range sortedKeys(m) {
+		if name != "cortado" && size(m[name]) > size(m[best]) {
+			best = name
+		}
+	}
+	return best
+}
+
+// prefix são os primeiros itens que cabem numa resposta. As ferramentas com
+// página usam isto antes de dizer por onde continuar: senão o corte do fim
+// esconderia itens que a página seguinte não traria.
+func prefix(list []any) []any {
+	size := 0
+	for i, item := range list {
+		if size += len(compact(prune(item))) + 1; size > maxResult-2000 && i > 0 {
+			return list[:i]
+		}
+	}
+	return list
 }
 
 // hints: o que fazer depois de cada recusa que a IA consegue contornar.
@@ -138,6 +163,8 @@ func explain(name string, err error) content {
 	switch {
 	case errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):
 		return failure("Demorou demais e parou no meio. Veja o que já foi feito antes de repetir.")
+	case errors.Is(err, apicredential.ErrInvalid):
+		return failure("A pessoa desligou o seu acesso. Pare aqui e diga a ela o que já foi feito.")
 	case !errors.As(err, &refusal):
 		return failure(err.Error())
 	case refusal.Status >= 500 && refusal.Status != 507:

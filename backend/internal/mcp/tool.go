@@ -20,7 +20,8 @@ type effect int
 const (
 	reads effect = iota
 	writes
-	// destroys: apaga, expulsa, bane ou desfaz algo que não volta igual.
+	// destroys: apaga, expulsa, bane, troca uma lista inteira ou muda quem vê o
+	// quê: o programa deve confirmar com a pessoa.
 	destroys
 )
 
@@ -190,7 +191,8 @@ func (t tool) decode(raw map[string]any) (args, error) {
 		raw = map[string]any{}
 	}
 	s := t.schema()
-	value, _ := s.coerce(raw).(map[string]any)
+	// Alguns programas mandam null em todo campo opcional: null é "não mandei".
+	value, _ := s.coerce(withoutNulls(raw)).(map[string]any)
 	if problems := s.check("", value); len(problems) > 0 {
 		return nil, errors.New("Corrija os argumentos:\n- " + strings.Join(problems, "\n- "))
 	}

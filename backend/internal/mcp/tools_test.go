@@ -82,7 +82,7 @@ func checkParams(t *testing.T, tl tool) {
 // checkEffect: o que apaga, expulsa ou bane avisa; o que só lê não muda nada.
 func checkEffect(t *testing.T, tl tool) {
 	t.Helper()
-	danger := regexp.MustCompile(`^(apagar|expulsar|banir|desfazer|bloquear|sair|cancelar_evento|limpar|remover|desinstalar)`)
+	danger := regexp.MustCompile(`^(apagar|expulsar|banir|desfazer|bloquear|sair|cancelar_evento|limpar|remover|desinstalar|trocar|configurar|salvar_regras|mudar_permissoes|copiar_permissoes|tirar_previas|encerrar|editar_(grupo|evento|categoria)$)`)
 	if danger.MatchString(tl.name) && tl.effect != destroys {
 		t.Errorf("%s apaga ou expulsa e não leva destructiveHint", tl.name)
 	}
@@ -138,6 +138,30 @@ func TestEsquemaDizOQueCorrigir(t *testing.T) {
 	}
 }
 
+func TestNumeroForaDoJSON(t *testing.T) {
+	tl := tool{params: []param{integer("n", "")}}
+	for _, bad := range []any{"Inf", "NaN", 1e19, "-Inf"} {
+		if _, err := tl.decode(map[string]any{"n": bad}); err == nil {
+			t.Errorf("%v passou", bad)
+		}
+	}
+	if got := toQuery(args{"before": 1234567.0, "ids": []any{"a", 2.0}}).Encode(); got != "before=1234567&ids=a&ids=2" {
+		t.Errorf("query = %s", got)
+	}
+}
+
+// null é "não mandei": nenhuma rota que troca tudo pode recebê-lo.
+func TestNuloNaoChegaAFerramenta(t *testing.T) {
+	tl := tool{params: []param{text("bio", ""), list("tags", "", objectSchema(text("name", ""), text("emoji", ""))), id("server_id", "").must()}}
+	a, err := tl.decode(map[string]any{"server_id": anID, "bio": nil, "tags": []any{nil, map[string]any{"name": "x", "emoji": nil}}})
+	if err != nil || compact(map[string]any(a)) != `{"server_id":"`+anID+`","tags":[{"name":"x"}]}` {
+		t.Errorf("decode = %v, %v", compact(map[string]any(a)), err)
+	}
+	if _, err := tl.decode(map[string]any{"server_id": nil}); err == nil {
+		t.Error("obrigatório nulo passou")
+	}
+}
+
 func TestPodaERecorte(t *testing.T) {
 	got := prune(map[string]any{"id": "1", "avatar_url": "x", "vazio": "", "nulo": nil, "zero": 0.0, "falso": false, "lista": []any{}, "dentro": map[string]any{"nada": nil},
 		"created_at": "2026-12-23T10:00:00.123456Z", "um": 1.0})
@@ -154,8 +178,14 @@ func TestPodaERecorte(t *testing.T) {
 			t.Errorf("%s: %d bytes, %.80s", name, len(out), out)
 		}
 	}
-	if out := fit(map[string]any{"texto": strings.Repeat("a", maxResult+1)}); !strings.Contains(out, "grande demais") {
-		t.Errorf("sem lista para cortar: %.80s", out)
+	if out := fit(map[string]any{"texto": strings.Repeat("é<", maxResult/2)}); len(out) > maxResult || !strings.Contains(out, "não coube inteiro") || !json.Valid([]byte(out)) {
+		t.Errorf("texto comprido: %d bytes, %.80s", len(out), out)
+	}
+	if out := fit(strings.Repeat("a", maxResult+1)); !strings.Contains(out, "grande demais") {
+		t.Errorf("sem o que cortar: %.80s", out)
+	}
+	if out := fit(map[string]any{"messages": long}); !strings.Contains(out, "de 2000 itens") {
+		t.Errorf("o aviso perdeu o total: %.120s", out)
 	}
 }
 

@@ -162,6 +162,9 @@ func (s *Service) issue(ctx context.Context, issued Issued, scopes []string, ref
 		Kind: authctx.OAuth, UserID: issued.UserID, ClientID: issued.ClientID, GrantID: issued.ID,
 		Name: issued.ClientName, Scopes: scopes, ExpiresAt: &expires,
 	})
+	if errors.Is(err, apicredential.ErrInvalid) {
+		return Tokens{}, errGrant
+	}
 	if err != nil {
 		return Tokens{}, err
 	}

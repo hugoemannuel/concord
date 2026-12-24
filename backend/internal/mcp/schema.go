@@ -179,9 +179,12 @@ func (s schema) checkString(path string, v any) []string {
 	return s.checkEnum(path, str)
 }
 
+// maxNumber: o maior inteiro que o JSON leva sem perder (2^53).
+const maxNumber = 1 << 53
+
 func (s schema) checkNumber(path string, v any) []string {
 	n, ok := v.(float64)
-	if !ok || (s["type"] == "integer" && n != math.Trunc(n)) {
+	if !ok || math.IsNaN(n) || math.Abs(n) > maxNumber || (s["type"] == "integer" && n != math.Trunc(n)) {
 		return []string{path + ": precisa ser um número"}
 	}
 	if low, ok := s["minimum"].(int); ok && n < float64(low) {

@@ -84,7 +84,7 @@ var messageTools = []tool{
 		routes: []string{"PUT " + roomChannel + "/pins/{message_id}", "DELETE " + roomChannel + "/pins/{message_id}"}, run: toggle("unpin"), shape: done,
 	},
 	{
-		name: "tirar_previas", title: "Tirar prévias de link", desc: "Tira as prévias de link de uma mensagem da própria pessoa. Não dá para voltar.", effect: writes,
+		name: "tirar_previas", title: "Tirar prévias de link", desc: "Tira as prévias de link de uma mensagem da própria pessoa. Não dá para voltar.", effect: destroys,
 		params: []param{inChannel, inConversation, messageID}, routes: inRoom("POST", "/messages/{message_id}/suppress-embeds"), shape: done,
 	},
 	{
@@ -104,12 +104,12 @@ var messageTools = []tool{
 		routes: inRoom("PUT", "/messages/{message_id}/poll/votes"), shape: one(shapePoll),
 	},
 	{
-		name: "encerrar_enquete", title: "Encerrar enquete", desc: "Encerra uma enquete da pessoa. Não reabre.", effect: writes,
+		name: "encerrar_enquete", title: "Encerrar enquete", desc: "Encerra uma enquete da pessoa. Não reabre.", effect: destroys,
 		params: []param{inChannel, inConversation, messageID}, routes: inRoom("POST", "/messages/{message_id}/poll/end"), shape: one(shapePoll),
 	},
 	{
 		name: "listar_conversas", title: "Listar conversas", desc: "Lista as DMs e os grupos, do mais recente ao mais antigo, com as não lidas.",
-		params: []param{integer("limit", "Padrão 25.").min(1).max(100), integer("offset", "").min(0)}, routes: []string{"GET /api/conversations"}, run: listConversations,
+		params: []param{integer("limit", "Padrão 25.").min(1).max(100), integer("offset", "").min(0).max(100000)}, routes: []string{"GET /api/conversations"}, run: listConversations,
 	},
 	{
 		name: "marcar_como_lida", title: "Marcar conversa como lida", desc: "Marca uma conversa como lida, inteira ou até uma mensagem.", effect: writes,
@@ -118,10 +118,10 @@ var messageTools = []tool{
 	{
 		name: "criar_grupo", title: "Criar grupo", desc: "Cria uma conversa em grupo com amigos (até 25 pessoas).", effect: writes,
 		params: []param{ids("user_ids", "Pelo menos 2 amigos.").max(24).must(), text("name", "").max(100)},
-		routes: []string{"POST /api/conversations/group", "PUT " + roomConversation}, run: createGroup, shape: one(keep("id", "name", "type")),
+		routes: []string{"POST /api/conversations/group", "PUT " + roomConversation}, run: createGroup,
 	},
 	{
-		name: "editar_grupo", title: "Editar grupo", desc: "Muda o nome ou a imagem de um grupo e põe ou tira gente.", effect: writes,
+		name: "editar_grupo", title: "Editar grupo", desc: "Muda o nome ou a imagem de um grupo e põe ou tira gente.", effect: destroys,
 		params: []param{inConversation.must(), text("name", "").max(100), imageParam("image_url", ""), flag("remove_image", ""), ids("add_user_ids", "Só amigos."), ids("remove_user_ids", "Só o dono tira.")},
 		routes: []string{"GET " + roomConversation, "PUT " + roomConversation, "POST " + roomConversation + "/icon", "DELETE " + roomConversation + "/icon", "POST " + roomConversation + "/members", "DELETE " + roomConversation + "/members/{user_id}"},
 		run:    editGroup,
@@ -151,11 +151,13 @@ func readMessages(ctx context.Context, c *caller, a args) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	out := map[string]any{"messages": each(shapeMessage)(value)}
-	if n := len(items(value)); n == limit {
-		out["mais"] = "para continuar, before=" + str(obj(items(value)[n-1]), "id")
+	all := items(value)
+	shown := prefix(items(each(shapeMessage)(all)))
+	out := map[string]any{"messages": shown}
+	if n := len(shown); n > 0 && (n < len(all) || n == limit) {
+		out["mais"] = "para continuar, before=" + str(obj(all[n-1]), "id")
 	}
-	if len(items(value)) == 0 {
+	if len(all) == 0 {
 		out["aviso"] = "nada aqui (ou a pessoa não pode ver o histórico deste canal)"
 	}
 	return out, nil
@@ -175,18 +177,21 @@ func searchMessages(ctx context.Context, c *caller, a args) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return under(shapeMessage, "results")(value), nil
+	out := obj(under(shapeMessage, "results")(value))
+	results := items(out["results"])
+	shown := prefix(results)
+	out["results"] = shown
+	if next := a.number("offset", 0) + len(shown); next < int(number(out["total"])) {
+		out["mais"] = "para continuar, offset=" + itoa(next)
+	}
+	return out, nil
 }
 
 // attach sobe as imagens na sala e devolve os ids. route é a rota de anexos dela.
 func attach(ctx context.Context, c *caller, a args, route string) ([]any, error) {
 	var uploaded []any
 	for _, raw := range a.strs("image_urls") {
-		img, err := c.image(ctx, raw)
-		if err != nil {
-			return nil, err
-		}
-		value, err := c.upload(ctx, route, a, nil, img, nil)
+		value, err := c.sendImage(ctx, raw, func(img image) (any, error) { return c.upload(ctx, route, a, nil, img, nil) })
 		if err != nil {
 			return nil, err
 		}
@@ -269,10 +274,7 @@ func toggle(undo string) func(context.Context, *caller, args) (any, error) {
 	}
 }
 
-const (
-	maxPicture  = 3 << 20
-	maxTextFile = 40000
-)
+const maxPicture = 3 << 20
 
 // openAttachment mostra o anexo sem entregar à IA o endereço dele: o token de
 // mídia abriria todos os anexos que a pessoa vê.
@@ -293,7 +295,7 @@ func openAttachment(ctx context.Context, c *caller, a args) (any, error) {
 	case strings.HasPrefix(kind, "image/") && len(data) <= maxPicture:
 		return media{kind: kind, data: base64.StdEncoding.EncodeToString(data), info: map[string]any{"attachment_id": a.str("attachment_id")}}, nil
 	case utf8.Valid(data) && !strings.HasPrefix(kind, "image/"):
-		return map[string]any{"tipo": kind, "texto": excerpt(string(data), maxTextFile)}, nil
+		return map[string]any{"tipo": kind, "texto": string(data)}, nil
 	}
 	return nil, errors.New("só dá para abrir por aqui imagem de até 3 MB e arquivo de texto (este é " + kind + ")")
 }
@@ -311,7 +313,9 @@ func page(all []any, a args, shape func(map[string]any) any) map[string]any {
 	offset, limit := a.number("offset", 0), a.number("limit", 25)
 	start := min(offset, len(all))
 	end := min(start+limit, len(all))
-	out := map[string]any{"itens": each(shape)(all[start:end]), "total": len(all)}
+	shown := prefix(items(each(shape)(all[start:end])))
+	end = start + len(shown)
+	out := map[string]any{"itens": shown, "total": len(all)}
 	if end < len(all) {
 		out["mais"] = "para continuar, offset=" + itoa(end)
 	}
@@ -340,10 +344,17 @@ func createGroup(ctx context.Context, c *caller, a args) (any, error) {
 		return nil, errors.New("um grupo precisa de pelo menos 2 amigos; com uma pessoa só, use mandar_dm")
 	}
 	group, err := c.api(ctx, "POST /api/conversations/group", a, nil, a.only("user_ids"))
-	if err != nil || !a.has("name") {
-		return group, err
+	if err != nil {
+		return nil, err
 	}
-	return c.api(ctx, "PUT "+roomConversation, args{"conversation_id": obj(group)["id"]}, nil, a.only("name"))
+	out := args(obj(group)).only("id", "type")
+	steps := newSteps()
+	if a.has("name") {
+		steps.do("nome", func() (any, error) {
+			return c.api(ctx, "PUT "+roomConversation, args{"conversation_id": out["id"]}, nil, a.only("name"))
+		})
+	}
+	return steps.with(out), nil
 }
 
 func editGroup(ctx context.Context, c *caller, a args) (any, error) {

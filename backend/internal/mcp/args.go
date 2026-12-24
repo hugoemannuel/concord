@@ -5,6 +5,7 @@ import (
 	"maps"
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 )
 
@@ -77,6 +78,30 @@ func (a args) plus(name string, value any) args {
 	return out
 }
 
+// withoutNulls tira os nulos, também de dentro de listas e objetos. Sem isso, um
+// null chegaria às rotas que trocam tudo e apagaria o que a pessoa tinha.
+func withoutNulls(v any) any {
+	switch value := v.(type) {
+	case map[string]any:
+		out := map[string]any{}
+		for k, item := range value {
+			if item != nil {
+				out[k] = withoutNulls(item)
+			}
+		}
+		return out
+	case []any:
+		out := make([]any, 0, len(value))
+		for _, item := range value {
+			if item != nil {
+				out = append(out, withoutNulls(item))
+			}
+		}
+		return out
+	}
+	return v
+}
+
 func str[M ~map[string]any](m M, name string) string { s, _ := m[name].(string); return s }
 
 func obj(v any) map[string]any { m, _ := v.(map[string]any); return m }
@@ -111,13 +136,21 @@ func toQuery(a args) url.Values {
 		case nil:
 		case []any:
 			for _, item := range v {
-				query.Add(name, fmt.Sprint(item))
+				query.Add(name, plain(item))
 			}
 		default:
-			query.Set(name, fmt.Sprint(v))
+			query.Set(name, plain(v))
 		}
 	}
 	return query
+}
+
+// plain escreve o valor na URL; número grande não vira 1.2e+06.
+func plain(v any) string {
+	if n, ok := v.(float64); ok {
+		return strconv.FormatFloat(n, 'f', -1, 64)
+	}
+	return fmt.Sprint(v)
 }
 
 // normalized iguala o caminho daqui ({server_id}) e o do gin (:id).

@@ -31,7 +31,7 @@ func PublicRoutes(router gin.IRouter, h *Handler) {
 	programs.GET("/authorize", limit(60, time.Minute), h.Authorize)
 	programs.POST("/token", limit(60, time.Minute), h.Token)
 	programs.POST("/revoke", limit(60, time.Minute), h.Revoke)
-	programs.POST("/register", limit(20, time.Hour), h.Register)
+	programs.POST("/register", limit(60, time.Hour), h.Register)
 }
 
 // PersonRoutes: a tela de autorizar e as ligações. Só a sessão do app: nenhuma

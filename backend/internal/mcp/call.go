@@ -24,7 +24,7 @@ const (
 	maxAPIResponse = 8 << 20
 	// Limite de pedidos: espera curta a ferramenta faz sozinha, até este total.
 	maxSingleWait = 6 * time.Second
-	maxTotalWait  = 25 * time.Second
+	maxTotalWait  = 60 * time.Second
 )
 
 // caller faz os pedidos de uma chamada de ferramenta, sempre como a pessoa: a
@@ -36,6 +36,10 @@ type caller struct {
 	// base: o endereço público, para os que a pessoa vai copiar.
 	base string
 	cred apicredential.Credential
+	// current confere a credencial de novo antes de cada pedido (do cache): quem
+	// desliga a IA no meio de uma ferramenta comprida a para ali.
+	current func(context.Context) (apicredential.Credential, error)
+	turns   *turns
 	// origin é o pedido que chegou pela rede: o endereço de quem chama vai junto.
 	origin *http.Request
 	sleep  func(context.Context, time.Duration) error
@@ -194,7 +198,11 @@ func (c *caller) raw(ctx context.Context, method, path string, query url.Values,
 	if len(query) > 0 {
 		target += "?" + query.Encode()
 	}
-	req, err := http.NewRequestWithContext(apiaccess.WithPrincipal(ctx, c.cred), method, target, bytes.NewReader(body))
+	cred, err := c.current(ctx)
+	if err != nil {
+		return 0, nil, nil, err
+	}
+	req, err := http.NewRequestWithContext(apiaccess.WithPrincipal(ctx, cred), method, target, bytes.NewReader(body))
 	if err != nil {
 		return 0, nil, nil, err
 	}

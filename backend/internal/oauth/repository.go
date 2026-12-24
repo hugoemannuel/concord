@@ -25,8 +25,14 @@ func (r *Repository) FindClient(ctx context.Context, id string) (Client, error) 
 	return c, err
 }
 
-// InsertClient guarda o registro, até MaxClients.
+// InsertClient guarda o registro, até MaxClients. Cheio, sai o mais antigo que
+// ninguém autorizou: quem registra em massa só derruba os próprios registros.
 func (r *Repository) InsertClient(ctx context.Context, c Client) error {
+	if _, err := r.db.Exec(ctx, `
+		DELETE FROM oauth_clients WHERE (SELECT count(*) FROM oauth_clients) >= $1 AND id = (
+			SELECT id FROM oauth_clients WHERE last_used_at IS NULL ORDER BY created_at LIMIT 1)`, MaxClients); err != nil {
+		return err
+	}
 	tag, err := r.db.Exec(ctx, `
 		INSERT INTO oauth_clients (id, name, redirect_uris)
 		SELECT $1, $2, $3 WHERE (SELECT count(*) FROM oauth_clients) < $4`, c.ID, c.Name, c.RedirectURIs, MaxClients)
@@ -54,6 +60,13 @@ func (r *Repository) SaveCode(ctx context.Context, hash []byte, c Code) error {
 // accountOK: a conta ainda vale e não encerrou as sessões depois do "sim".
 const accountOK = `u.active AND u.suspended_at IS NULL AND NOT u.is_guest AND NOT u.is_bot AND u.token_version = `
 
+// lockGrant trava a ligação antes do código ou da renovação que aponta para ela:
+// é a ordem do DELETE (desligar), e na outra os dois se travariam.
+func lockGrant(ctx context.Context, tx pgx.Tx, find string, hash []byte) error {
+	_, err := tx.Exec(ctx, `SELECT 1 FROM oauth_grants WHERE id = (`+find+`) FOR UPDATE`, hash)
+	return err
+}
+
 // RedeemCode troca o código por uma ligação nova, numa transação: dois pedidos
 // juntos não trocam o mesmo código. accept confere o resto do pedido; se recusar,
 // o código continua valendo para o dono dele. Código já trocado derruba a ligação
@@ -69,6 +82,9 @@ func (r *Repository) RedeemCode(ctx context.Context, hash []byte, accept func(Co
 			grantID *string
 			valid   bool
 		)
+		if err := lockGrant(ctx, tx, `SELECT grant_id FROM oauth_codes WHERE code_hash = $1`, hash); err != nil {
+			return err
+		}
 		err := tx.QueryRow(ctx, `
 			SELECT c.user_id::text, c.client_id, c.client_name, c.scopes, c.resource, c.session_version, c.redirect_uri, c.code_challenge,
 			       c.used_at IS NOT NULL, c.grant_id::text, c.expires_at > now() AND `+accountOK+`c.session_version
@@ -145,6 +161,9 @@ func (r *Repository) RotateRefresh(ctx context.Context, hash []byte, accept func
 	)
 	err := pgx.BeginFunc(ctx, r.db, func(tx pgx.Tx) error {
 		var valid bool
+		if err := lockGrant(ctx, tx, `SELECT grant_id FROM oauth_refresh_tokens WHERE token_hash = $1`, hash); err != nil {
+			return err
+		}
 		err := tx.QueryRow(ctx, `
 			SELECT g.id::text, g.user_id::text, g.client_id, g.client_name, g.scopes, g.resource, g.session_version,
 			       r.used_at IS NOT NULL, r.expires_at > now() AND `+accountOK+`g.session_version
@@ -235,7 +254,7 @@ const (
 	// spentTTL: a renovação gasta fica para denunciar o reuso.
 	spentTTL = 30 * 24 * time.Hour
 	// Registro que ninguém autorizou, e o que ficou sem ligação nenhuma.
-	unusedClientTTL = 7 * 24 * time.Hour
+	unusedClientTTL = 24 * time.Hour
 	idleClientTTL   = 90 * 24 * time.Hour
 )
 

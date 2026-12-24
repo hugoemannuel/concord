@@ -10,7 +10,7 @@ CREATE TABLE oauth_clients (
     -- Última vez que alguém autorizou (nulo = nunca): a faxina apaga os parados.
     last_used_at TIMESTAMPTZ NULL
 );
-CREATE INDEX idx_oauth_clients_idle ON oauth_clients ((COALESCE(last_used_at, created_at)));
+CREATE INDEX idx_oauth_clients_unused ON oauth_clients (created_at) WHERE last_used_at IS NULL;
 
 -- Uma ligação autorizada: a família de tokens. Apagar derruba tudo dela.
 CREATE TABLE oauth_grants (

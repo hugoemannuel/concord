@@ -63,7 +63,9 @@ func buildServer(ctx context.Context, c *caller, a args) (any, error) {
 		return nil, err
 	}
 	if err := b.load(); err != nil {
-		return nil, err
+		// O servidor já existe: sem o id, a IA criaria outro ao repetir.
+		b.steps.fail("ler o servidor (repita com server_id)", err)
+		return b.steps.with(map[string]any{"server": server}), nil
 	}
 	b.dress(a)
 	b.addRoles(a.objects("roles"))
@@ -200,6 +202,11 @@ func (b *builder) addCategory(category args) {
 		return
 	}
 	id := b.categories[key(name)]
+	if id != "" && len(only) > 0 {
+		// Os canais nasceriam com as permissões da que existe, talvez abertos.
+		b.steps.fail("categoria "+name, errors.New("já existe uma com esse nome, e não dá para garantir que só esses cargos a veem; nenhum canal dela foi criado. Use outro nome, ou acerte com editar_categoria e repita sem only_roles"))
+		return
+	}
 	if id == "" {
 		created := b.steps.do("categoria "+name, func() (any, error) {
 			body := args{"server_id": b.at["server_id"], "name": name}
@@ -261,18 +268,20 @@ func (b *builder) reuse(name, id, categoryID string, channel args) {
 	}
 }
 
-// readOnly: ninguém escreve, fora quem modera.
+// readOnly: ninguém escreve, fora quem modera. Quem modera ganha a regra antes de
+// fechar para todos: se parar no meio, o canal não fica mudo.
 func (b *builder) readOnly(name, id string) {
-	at := b.at.plus("channel_id", id)
+	at := b.at.plus("channel_id", id).plus("type", "role")
 	b.steps.do("só leitura em "+name, func() (any, error) {
-		if _, err := changeRules(b.ctx, b.c, at.plus("role_id", b.everyone).plus("deny", []any{"SEND_MESSAGES"})); err != nil {
+		rules, err := rulesOf(b.ctx, b.c, at)
+		if err != nil {
 			return nil, err
 		}
 		for _, role := range b.moderators {
-			if _, err := changeRules(b.ctx, b.c, at.plus("role_id", role).plus("allow", []any{"SEND_MESSAGES"})); err != nil {
+			if _, err := putRule(b.ctx, b.c, at.plus("target_id", role), rules, change{on: permission.SendMessages}); err != nil {
 				return nil, err
 			}
 		}
-		return nil, nil
+		return putRule(b.ctx, b.c, at.plus("target_id", b.everyone), rules, change{off: permission.SendMessages})
 	})
 }

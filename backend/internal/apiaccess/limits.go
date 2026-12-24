@@ -8,7 +8,8 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// Limites por credencial.
+// Limites por conta: o bot tem uma credencial só, e a pessoa soma todos os
+// tokens dela (renovar o acesso ou criar outro token não dá um limite novo).
 const (
 	perSecond       = 20
 	perMinute       = 600
@@ -36,17 +37,17 @@ func (l *limits) setClock(now func() time.Time) {
 }
 
 // take conta o pedido; false = passou do limite, e quanto falta para liberar.
-func (l *limits) take(c *gin.Context, credentialID string, route Route) (time.Duration, bool) {
-	if retry, ok := l.second.Allow(credentialID); !ok {
+func (l *limits) take(c *gin.Context, userID string, route Route) (time.Duration, bool) {
+	if retry, ok := l.second.Allow(userID); !ok {
 		return retry, false
 	}
-	if retry, ok := l.minute.Allow(credentialID); !ok {
+	if retry, ok := l.minute.Allow(userID); !ok {
 		return retry, false
 	}
 	if !route.Sends {
 		return 0, true
 	}
-	return l.sends.Allow(credentialID + "|" + room(c))
+	return l.sends.Allow(userID + "|" + room(c))
 }
 
 // room é o canal ou a conversa da rota de envio.

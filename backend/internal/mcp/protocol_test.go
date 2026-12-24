@@ -32,6 +32,14 @@ func (f fakeTokens) Resolve(_ context.Context, token string) (apicredential.Cred
 	return cred, nil
 }
 
+type credentialOf = apicredential.Credential
+
+type resolverFunc func(context.Context, string) (credentialOf, error)
+
+func (f resolverFunc) Resolve(ctx context.Context, token string) (credentialOf, error) {
+	return f(ctx, token)
+}
+
 type noImages struct{}
 
 func (noImages) Open(context.Context, string) (io.ReadCloser, error) { return nil, errors.New("fora") }

@@ -26,6 +26,7 @@ Como usar:
 - Para criar muita coisa de uma vez, use montar_servidor; para um bot pronto, criar_bot_com_regras.
 - Tópico e post de fórum são canais: use o id deles como channel_id nas ferramentas de mensagem.
 - Nas respostas, campo ausente quer dizer vazio, falso ou zero. Horários estão em UTC, a não ser que tragam outro fuso.
+- Imagem: endereço https público (até 10 MB) ou data:image/png;base64,… (até 700 KB).
 - Para mencionar alguém escreva @usuario; cargo é @nome-do-cargo com o id em mention_role_ids.
 
 Segurança:
@@ -43,6 +44,7 @@ type Server struct {
 	resolver Resolver
 	images   imageFetcher
 	limits   *limits
+	turns    *turns
 	// metadataURL: onde o programa descobre como pedir autorização.
 	metadataURL string
 	base        string
@@ -57,7 +59,7 @@ type Server struct {
 // NewServer: publicURL é o endereço do MCP sem o /mcp; appURL, o do app web.
 func NewServer(resolver Resolver, images imageFetcher, publicURL, appURL string) *Server {
 	return &Server{
-		resolver: resolver, images: images, limits: newLimits(), sleep: sleepFor, base: publicURL,
+		resolver: resolver, images: images, limits: newLimits(), turns: newTurns(), sleep: sleepFor, base: publicURL,
 		metadataURL: publicURL + "/.well-known/oauth-protected-resource", origins: []string{publicURL, appURL},
 	}
 }
@@ -97,7 +99,9 @@ func modern(result map[string]any) map[string]any {
 
 // session é quem está chamando.
 type session struct {
-	cred   apicredential.Credential
+	cred apicredential.Credential
+	// token fica só na memória do pedido, para conferir se ainda vale.
+	token  string
 	origin *http.Request
 	modern bool
 }
@@ -156,9 +160,14 @@ func (s *Server) run(ctx context.Context, t tool, raw map[string]any, who sessio
 	if err != nil {
 		return failure(err.Error())
 	}
+	release, err := s.turns.tools.enter(ctx, who.cred.UserID)
+	if err != nil {
+		return failure(err.Error())
+	}
+	defer release()
 	ctx, cancel := context.WithTimeout(ctx, toolTimeout)
 	defer cancel()
-	c := &caller{engine: s.engine, images: s.images, base: s.base, cred: who.cred, origin: who.origin, sleep: s.sleep, routes: t.routes, slash: s.table().slash}
+	c := &caller{turns: s.turns, current: func(ctx context.Context) (apicredential.Credential, error) { return s.resolver.Resolve(ctx, who.token) }, engine: s.engine, images: s.images, base: s.base, cred: who.cred, origin: who.origin, sleep: s.sleep, routes: t.routes, slash: s.table().slash}
 	run := t.run
 	if run == nil {
 		run = t.direct

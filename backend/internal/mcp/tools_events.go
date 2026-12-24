@@ -26,7 +26,7 @@ var eventTools = []tool{
 		params: append([]param{serverID, text("title", "").max(100).must(), text("starts_at", "Com fuso: 2026-12-31T20:00:00-03:00.").must()}, eventParams...),
 		routes: []string{"POST " + serverEvents, "POST " + serverEvents + "/banner"}, run: createEvent, shape: one(shapeEvent),
 		example: `{"server_id":"…","title":"Noite de jogos","starts_at":"2026-12-31T20:00:00-03:00","duration_minutes":120}`},
-	{name: "editar_evento", title: "Editar evento", desc: "Muda um evento. Só mexe no que você mandar. Mudar o horário apaga as respostas de quem ia.", effect: writes,
+	{name: "editar_evento", title: "Editar evento", desc: "Muda um evento. Só mexe no que você mandar. Mudar o horário apaga as respostas de quem ia.", effect: destroys,
 		params: append([]param{serverID, eventID, text("title", "").max(100), text("starts_at", "Com fuso.")}, eventParams...),
 		routes: []string{"GET " + serverEvents, "PATCH " + anEvent, "POST " + serverEvents + "/banner"}, run: editEvent, shape: one(shapeEvent)},
 	{name: "cancelar_evento", title: "Cancelar evento", desc: "Cancela o evento e todas as repetições dele. Não tem volta.", effect: destroys, params: []param{serverID, eventID}, routes: []string{"DELETE " + anEvent}, shape: done},
@@ -60,11 +60,9 @@ func eventBanner(ctx context.Context, c *caller, a args, body map[string]any) er
 	if !a.has("banner_url") {
 		return nil
 	}
-	img, err := c.image(ctx, a.str("banner_url"))
-	if err != nil {
-		return err
-	}
-	uploaded, err := c.upload(ctx, "POST "+serverEvents+"/banner", a, nil, img, nil)
+	uploaded, err := c.sendImage(ctx, a.str("banner_url"), func(img image) (any, error) {
+		return c.upload(ctx, "POST "+serverEvents+"/banner", a, nil, img, nil)
+	})
 	body["banner_id"] = obj(uploaded)["banner_id"]
 	return err
 }

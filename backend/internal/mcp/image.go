@@ -35,6 +35,21 @@ func imageParam(name, desc string) param {
 	return text(name, strings.TrimSpace(desc+" https ou data:image/png;base64,…"))
 }
 
+// sendImage busca a imagem e a entrega a use, com uma vaga na mão do começo ao
+// fim: são até 10 MB na memória por imagem, numa máquina pequena.
+func (c *caller) sendImage(ctx context.Context, raw string, use func(image) (any, error)) (any, error) {
+	release, err := c.turns.image(ctx, c.cred.UserID)
+	if err != nil {
+		return nil, err
+	}
+	defer release()
+	img, err := c.image(ctx, raw)
+	if err != nil {
+		return nil, err
+	}
+	return use(img)
+}
+
 // image busca a imagem que a pessoa apontou. O tipo sai dos bytes: a rota que
 // recebe confere de novo.
 func (c *caller) image(ctx context.Context, raw string) (image, error) {

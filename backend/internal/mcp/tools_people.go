@@ -143,7 +143,7 @@ func setDecoration(ctx context.Context, c *caller, a args) (any, error) {
 
 var friendTools = []tool{
 	{name: "listar_amigos", title: "Listar amigos", desc: "Lista os amigos, os pedidos de amizade ou os bloqueados.",
-		params: []param{oneOf("which", "Padrão friends.", "friends", "pending", "blocked"), text("q", "Só quem tem isto no nome."), integer("limit", "Padrão 25.").min(1).max(100), integer("offset", "").min(0)},
+		params: []param{oneOf("which", "Padrão friends.", "friends", "pending", "blocked"), text("q", "Só quem tem isto no nome."), integer("limit", "Padrão 25.").min(1).max(100), integer("offset", "").min(0).max(100000)},
 		routes: []string{"GET /api/friends", "GET /api/friends/pending", "GET /api/friends/blocked"}, run: listFriends},
 	{name: "buscar_pessoas", title: "Buscar pessoas", desc: "Acha contas pelo @ (não pelo nome de exibição). Até 20.", params: []param{text("username", "O @ ou parte dele.").must()},
 		routes: []string{"GET /api/users/search"}, shape: each(shapeUser)},

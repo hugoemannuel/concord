@@ -27,7 +27,7 @@ var inviteTools = []tool{
 		routes: []string{"POST " + aServer + "/invite-links"}, shape: one(shapeInviteLink), example: `{"server_id":"…","expires_in":86400,"max_uses":10}`},
 	{name: "apagar_link_de_convite", title: "Apagar link de convite", desc: "Apaga um link de convite; ele para na hora.", effect: destroys, params: []param{serverID, id("link_id", "").must()}, routes: []string{"DELETE " + aServer + "/invite-links/{link_id}"}, shape: done},
 	{name: "trocar_codigo_de_convite", title: "Trocar código de convite", desc: "Troca o código permanente do servidor. O antigo para de valer e não volta.", effect: destroys, params: []param{serverID}, routes: []string{"POST " + aServer + "/invite-code/reset"}},
-	{name: "nome_do_convite", title: "Nome do link de convite", desc: "Escolhe o nome do link (/convite/turma-da-bia) ou tira. Até 5 trocas por dia. Pede Gerenciar servidor.", effect: writes,
+	{name: "nome_do_convite", title: "Nome do link de convite", desc: "Escolhe o nome do link (/convite/turma-da-bia) ou tira. Até 5 trocas por dia. Pede Gerenciar servidor.", effect: destroys,
 		params: []param{serverID, text("name", "3 a 25 letras minúsculas, números e hífen.").max(25), flag("remove", "")},
 		routes: []string{"GET " + aServer + "/invite-name/check", "PUT " + aServer + "/invite-name", "DELETE " + aServer + "/invite-name"}, run: nameInvite},
 	{name: "ver_pedidos_de_entrada", title: "Ver pedidos de entrada", desc: "Lista quem pediu para entrar no servidor. Pede Gerenciar servidor.", params: []param{serverID}, routes: []string{"GET " + aServer + "/join-requests"},

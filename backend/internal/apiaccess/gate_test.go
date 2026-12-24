@@ -192,6 +192,26 @@ func TestLimitePorCredencial(t *testing.T) {
 	}
 }
 
+// Renovar o acesso de um programa ou criar outro token não zera o limite.
+func TestLimiteSomaOsTokensDaPessoa(t *testing.T) {
+	scopes := []string{apicredential.ScopeMessagesSend}
+	second := "sp_outro-token-da-mesma-pessoa"
+	resolver := defaultResolver()
+	resolver.creds[personToken] = apicredential.Credential{ID: "a", Kind: authctx.Personal, UserID: "u1", Scopes: scopes}
+	resolver.creds[second] = apicredential.Credential{ID: "b", Kind: authctx.Personal, UserID: "u1", Scopes: scopes}
+	r, gate := testRouter(t, resolver)
+	now := time.Unix(1_900_000_000, 0)
+	gate.limits.setClock(func() time.Time { return now })
+	last := 0
+	for i := range sendsPerChannel + 1 {
+		token := []string{personToken, second}[i%2]
+		last, _, _ = do(r, context.Background(), "POST", "/api/channels/c1/messages", "Bearer "+token)
+	}
+	if last != 429 {
+		t.Errorf("dois tokens da mesma pessoa passaram do limite: %d", last)
+	}
+}
+
 func TestLimitePorSegundoEPorMinuto(t *testing.T) {
 	r, gate := testRouter(t, defaultResolver())
 	now := time.Unix(1_900_000_000, 0)

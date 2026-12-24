@@ -32,7 +32,7 @@ var topicTools = []tool{
 	{name: "criar_post", title: "Criar post no fórum", desc: "Publica um post num fórum. O id que volta é o channel_id das respostas.", effect: writes,
 		params: []param{inChannel.must(), text("title", "").max(100).must(), text("content", "").max(4000), ids("tag_ids", "").max(5), messageParams[2], text("gif_url", "https."), ids("mention_role_ids", "")},
 		routes: []string{"POST " + aForum + "/posts", "POST " + aForum + "/attachments"}, run: createPost, shape: one(shapeTopic)},
-	{name: "configurar_forum", title: "Configurar fórum", desc: "Muda as orientações, a ordem e as etiquetas de um fórum. Só mexe no que você mandar; tags troca a lista (repita os id das que ficam). Pede Gerenciar canais.", effect: writes,
+	{name: "configurar_forum", title: "Configurar fórum", desc: "Muda as orientações, a ordem e as etiquetas de um fórum. Só mexe no que você mandar; tags troca a lista (repita os id das que ficam). Pede Gerenciar canais.", effect: destroys,
 		params: []param{inChannel.must(), text("guidelines", "").max(1000), oneOf("default_sort", "", "activity", "created"), flag("require_tag", ""), list("tags", "", objectSchema(id("id", ""), text("name", "").max(20).must(), text("emoji", ""))).max(20)},
 		routes: []string{"GET " + aForum, "PUT " + aForum}, run: editForum},
 }

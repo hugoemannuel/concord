@@ -20,7 +20,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// Limites do próprio /mcp, por credencial. Os pedidos que cada ferramenta faz
+// Limites do próprio /mcp, por pessoa. Os pedidos que cada ferramenta faz
 // contam de novo, nos limites da API.
 const (
 	perSecond   = 20
@@ -70,9 +70,7 @@ func (s *Server) handle(c *gin.Context) {
 	if !ok {
 		return
 	}
-	if retry, ok := s.limits.take(cred.ID); !ok {
-		c.Header("Retry-After", ratelimit.RetryAfterSeconds(retry))
-		c.JSON(http.StatusTooManyRequests, fail(request{}, 0, codeInvalidRequest, "muitos pedidos, espere um pouco").body)
+	if !s.allow(c, cred, 1) {
 		return
 	}
 	if c.ContentType() != "application/json" {
@@ -84,7 +82,7 @@ func (s *Server) handle(c *gin.Context) {
 		c.JSON(http.StatusRequestEntityTooLarge, fail(request{}, 0, codeInvalidRequest, "o corpo é grande demais").body)
 		return
 	}
-	who := session{cred: cred, origin: c.Request}
+	who := session{cred: cred, token: bearer(c), origin: c.Request}
 	if bytes.HasPrefix(bytes.TrimSpace(body), []byte("[")) {
 		s.handleBatch(c, body, who)
 		return
@@ -95,6 +93,28 @@ func (s *Server) handle(c *gin.Context) {
 		return
 	}
 	write(c, s.process(c, req, who))
+}
+
+// allow conta n pedidos da pessoa: renovar o acesso ou criar outro token não dá
+// um limite novo. false = já respondeu 429.
+func (s *Server) allow(c *gin.Context, cred apicredential.Credential, n int) bool {
+	for range n {
+		if retry, ok := s.limits.take(cred.UserID); !ok {
+			c.Header("Retry-After", ratelimit.RetryAfterSeconds(retry))
+			c.JSON(http.StatusTooManyRequests, fail(request{}, 0, codeInvalidRequest, "muitos pedidos, espere um pouco").body)
+			return false
+		}
+	}
+	return true
+}
+
+// bearer lê o token do cabeçalho ("" se não é Bearer nem Bot).
+func bearer(c *gin.Context) string {
+	scheme, token, _ := strings.Cut(c.GetHeader("Authorization"), " ")
+	if !strings.EqualFold(scheme, "Bearer") && !strings.EqualFold(scheme, "Bot") {
+		return ""
+	}
+	return strings.TrimSpace(token)
 }
 
 // process confere a forma do pedido, na era dele, e atende. nil = nada a dizer.
@@ -141,6 +161,10 @@ func (s *Server) handleBatch(c *gin.Context, body []byte, who session) {
 		c.JSON(http.StatusBadRequest, fail(request{}, 0, codeInvalidRequest, "Invalid Request").body)
 		return
 	}
+	// Cada item conta; o primeiro já contou na entrada.
+	if !s.allow(c, who.cred, len(batch)-1) {
+		return
+	}
 	var out []response
 	for _, req := range batch {
 		if r := s.process(c, req, who); r != nil {
@@ -157,10 +181,9 @@ func (s *Server) handleBatch(c *gin.Context, body []byte, who session) {
 // authenticate lê o token. Sem ele, ou com um que não vale, 401 com o caminho
 // para pedir autorização (RFC 9728).
 func (s *Server) authenticate(c *gin.Context) (apicredential.Credential, bool) {
-	scheme, token, _ := strings.Cut(c.GetHeader("Authorization"), " ")
-	token = strings.TrimSpace(token)
+	token := bearer(c)
 	kind, known := apicredential.KindOf(token)
-	if !strings.EqualFold(scheme, "Bearer") || !known || kind == authctx.Bot {
+	if !known || kind == authctx.Bot {
 		problem := ""
 		if token != "" {
 			problem = "invalid_token"

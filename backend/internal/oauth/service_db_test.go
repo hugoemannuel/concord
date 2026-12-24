@@ -6,6 +6,8 @@ import (
 	"net/url"
 	"os"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -373,7 +375,7 @@ func TestDBRegistroDinamico(t *testing.T) {
 	if _, err := w.svc.Token(ctx, exchange); err != nil {
 		t.Fatal(err)
 	}
-	for name, uris := range map[string][]string{"sem volta": nil, "javascript": {"javascript:alert(1)"}, "http de fora": {"https://ok.com/cb", "http://ex.com/cb"}, "demais": make([]string, 21)} {
+	for name, uris := range map[string][]string{"sem volta": nil, "javascript": {"javascript:alert(1)"}, "http de fora": {"https://ok.com/cb", "http://ex.com/cb"}, "demais": make([]string, 21), "grandes": {"https://ex.com/" + strings.Repeat("a", 2000), "https://ex.com/" + strings.Repeat("b", 2000), "https://ex.com/" + strings.Repeat("c", 200)}} {
 		if _, err := w.svc.Register(ctx, Registration{RedirectURIs: uris}); codeOf(err) != "invalid_redirect_uri" {
 			t.Errorf("%s: %v", name, err)
 		}
@@ -407,6 +409,76 @@ func TestDBFalhaAoEmitir(t *testing.T) {
 	}
 }
 
+// Desligar e renovar ao mesmo tempo: nenhum dos dois falha por se travarem.
+func TestDBDesligarERenovarJuntos(t *testing.T) {
+	w := newWorld(t)
+	for range 25 {
+		tokens := w.connect()
+		issued, err := NewRepository(w.db).FindGrantByToken(context.Background(), hashSecret(tokens.RefreshToken))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var wg sync.WaitGroup
+		wg.Go(func() {
+			if _, err := w.refresh(tokens.RefreshToken); err != nil && codeOf(err) != "invalid_grant" {
+				t.Errorf("renovar: %v", err)
+			}
+		})
+		wg.Go(func() {
+			if err := w.svc.Disconnect(context.Background(), w.user, issued.ID); err != nil {
+				t.Errorf("desligar: %v", err)
+			}
+		})
+		wg.Wait()
+	}
+}
+
+// Dois pedidos juntos com o mesmo código: só um troca, e a ligação cai.
+func TestDBMesmoCodigoAoMesmoTempo(t *testing.T) {
+	w := newWorld(t)
+	code := w.approve(goodRequest())
+	var worked atomic.Int32
+	var wg sync.WaitGroup
+	for range 8 {
+		wg.Go(func() {
+			if _, err := w.svc.Token(context.Background(), exchangeOf(code)); err == nil {
+				worked.Add(1)
+			}
+		})
+	}
+	wg.Wait()
+	if worked.Load() > 1 {
+		t.Errorf("%d trocas com um código", worked.Load())
+	}
+	if list, _ := w.svc.Connections(context.Background(), w.user); len(list) != 0 {
+		t.Errorf("ligações = %d depois do reuso", len(list))
+	}
+}
+
+// A senha muda entre conferir a renovação e gravar o acesso: ele não nasce.
+type raceCredentials struct {
+	*apicredential.Service
+	before func()
+}
+
+func (r raceCredentials) Issue(ctx context.Context, in apicredential.New) (string, apicredential.Credential, error) {
+	r.before()
+	return r.Service.Issue(ctx, in)
+}
+
+func TestDBSenhaTrocadaNoMeioDaRenovacao(t *testing.T) {
+	w := newWorld(t)
+	tokens := w.connect()
+	w.svc.credentials = raceCredentials{w.creds, func() { w.exec(`UPDATE users SET token_version = token_version + 1 WHERE id = $1`, w.user) }}
+	if _, err := w.refresh(tokens.RefreshToken); codeOf(err) != "invalid_grant" {
+		t.Errorf("renovação = %v", err)
+	}
+	var alive int
+	if err := w.db.QueryRow(context.Background(), `SELECT count(*) FROM api_credentials c JOIN users u ON u.id = c.user_id WHERE u.id = $1 AND c.session_version = u.token_version`, w.user).Scan(&alive); err != nil || alive != 0 {
+		t.Errorf("acessos vivos = %d, %v", alive, err)
+	}
+}
+
 func TestDBFaxina(t *testing.T) {
 	w := newWorld(t)
 	ctx := context.Background()
@@ -426,7 +498,7 @@ func TestDBFaxina(t *testing.T) {
 		}
 	}
 	t.Cleanup(func() { w.exec(`DELETE FROM oauth_clients WHERE id = $1`, fresh.ID) })
-	w.exec(`UPDATE oauth_clients SET created_at = now() - interval '8 days' WHERE id = $1`, old.ID)
+	w.exec(`UPDATE oauth_clients SET created_at = now() - interval '25 hours' WHERE id = $1`, old.ID)
 	cleaned, cancel := context.WithTimeout(ctx, 300*time.Millisecond)
 	defer cancel()
 	w.svc.RunCleanup(cleaned, time.Hour)

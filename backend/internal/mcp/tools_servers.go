@@ -41,10 +41,15 @@ var serverTools = []tool{
 	{name: "ver_auditoria", title: "Ver registro de auditoria", desc: "Mostra quem fez o quê no servidor. Pede Ver registro de auditoria. Página seguinte: before = next_before.",
 		params: []param{serverID, id("actor_id", "Só o que esta pessoa fez."), text("action", "Ex.: member.ban, channel.delete, role.update."), integer("before", "").min(0), integer("limit", "Padrão 25.").min(1).max(100)},
 		routes: []string{"GET " + aServer + "/audit-log"}, run: func(ctx context.Context, c *caller, a args) (any, error) {
-			return c.get(ctx, aServer+"/audit-log", a, toQuery(a.without("server_id").plus("limit", a.number("limit", 25))))
+			log, err := c.get(ctx, aServer+"/audit-log", a, toQuery(a.without("server_id").plus("limit", a.number("limit", 25))))
+			if entries := items(log["entries"]); len(prefix(entries)) < len(entries) {
+				log["entries"] = prefix(entries)
+				log["next_before"] = obj(entries[len(prefix(entries))-1])["id"]
+			}
+			return log, err
 		}},
 	{name: "ver_boas_vindas", title: "Ver boas-vindas", desc: "Mostra a mensagem, as regras e as perguntas de entrada do servidor.", params: []param{serverID}, routes: []string{"GET " + welcome}},
-	{name: "configurar_boas_vindas", title: "Configurar boas-vindas", desc: "Muda a tela de entrada do servidor. Só mexe no que você mandar; rules e questions trocam a lista inteira (repita os id das perguntas que ficam).", effect: writes,
+	{name: "configurar_boas_vindas", title: "Configurar boas-vindas", desc: "Muda a tela de entrada do servidor. Só mexe no que você mandar; rules e questions trocam a lista inteira (repita os id das perguntas que ficam).", effect: destroys,
 		params: []param{serverID, flag("enabled", ""), text("message", "").max(1000), ids("channel_ids", "Canais recomendados.").max(5), list("rules", "Uma regra por item.", schema{"type": "string", "maxLength": 300}).max(16),
 			list("questions", "", objectSchema(id("id", ""), text("text", "").max(150).must(), flag("multiple", ""), flag("required", ""),
 				list("options", "", objectSchema(id("id", ""), text("text", "").max(80).must(), ids("role_ids", "Cargos que a resposta dá.").max(5))).max(10).must())).max(5),
@@ -163,11 +168,9 @@ func editCard(ctx context.Context, c *caller, a args) (any, error) {
 		body["banner"] = map[string]any{"colors": a["banner_colors"], "angle": a.number("banner_angle", 0)}
 	}
 	if a.has("banner_image_url") {
-		img, err := c.image(ctx, a.str("banner_image_url"))
-		if err != nil {
-			return nil, err
-		}
-		uploaded, err := c.upload(ctx, "POST "+aServer+"/profile/image", a, url.Values{"use": {"banner"}}, img, nil)
+		uploaded, err := c.sendImage(ctx, a.str("banner_image_url"), func(img image) (any, error) {
+			return c.upload(ctx, "POST "+aServer+"/profile/image", a, url.Values{"use": {"banner"}}, img, nil)
+		})
 		if err != nil {
 			return nil, err
 		}

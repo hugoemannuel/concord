@@ -55,12 +55,10 @@ func createExpression(ctx context.Context, c *caller, a args) (any, error) {
 	if a.str("kind") == "sticker" {
 		route = serverStickers
 	}
-	img, err := c.image(ctx, a.str("image_url"))
-	if err != nil {
-		return nil, err
-	}
-	if a.str("kind") == "sticker" && img.contentType == "image/jpeg" {
-		return nil, errors.New("figurinha não pode ser jpg; use png, webp ou gif")
-	}
-	return c.upload(ctx, "POST "+route, a, nil, img, map[string]string{"name": a.str("name")})
+	return c.sendImage(ctx, a.str("image_url"), func(img image) (any, error) {
+		if a.str("kind") == "sticker" && img.contentType == "image/jpeg" {
+			return nil, errors.New("figurinha não pode ser jpg; use png, webp ou gif")
+		}
+		return c.upload(ctx, "POST "+route, a, nil, img, map[string]string{"name": a.str("name")})
+	})
 }

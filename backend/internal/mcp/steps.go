@@ -67,11 +67,7 @@ func (s *steps) image(ctx context.Context, c *caller, a args, route, field, remo
 		s.do("tirou "+label, func() (any, error) { return c.api(ctx, "DELETE "+route, a, nil, nil) })
 	case a.has(field):
 		s.do(label, func() (any, error) {
-			img, err := c.image(ctx, a.str(field))
-			if err != nil {
-				return nil, err
-			}
-			return c.upload(ctx, "POST "+route, a, query, img, nil)
+			return c.sendImage(ctx, a.str(field), func(img image) (any, error) { return c.upload(ctx, "POST "+route, a, query, img, nil) })
 		})
 	}
 }

@@ -4,7 +4,11 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 )
+
+// maxAllURIs: o registro é aberto a qualquer um, e o banco é pequeno.
+const maxAllURIs = 4 << 10
 
 // Registration é o pedido de registro dinâmico (RFC 7591). O resto dos campos
 // é ignorado: todo programa daqui é público, com PKCE.
@@ -17,6 +21,9 @@ type Registration struct {
 func (s *Service) Register(ctx context.Context, in Registration) (Client, error) {
 	if n := len(in.RedirectURIs); n == 0 || n > maxRedirectURIs {
 		return Client{}, &TokenError{Code: "invalid_redirect_uri", Message: "mande de 1 a 20 redirect_uris"}
+	}
+	if len(strings.Join(in.RedirectURIs, "")) > maxAllURIs {
+		return Client{}, &TokenError{Code: "invalid_redirect_uri", Message: "redirect_uris grandes demais"}
 	}
 	for _, uri := range in.RedirectURIs {
 		if checkRedirectURI(uri) != nil {

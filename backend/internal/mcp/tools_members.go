@@ -13,7 +13,7 @@ var userID = id("user_id", "").must()
 
 var memberTools = []tool{
 	{name: "listar_membros", title: "Listar membros", desc: "Lista os membros de um servidor, com cargos e status. Filtre por nome ou cargo.",
-		params: []param{serverID, text("q", "Parte do nome, do @ ou do apelido."), id("role_id", "Só quem tem este cargo."), integer("limit", "Padrão 25.").min(1).max(100), integer("offset", "").min(0)},
+		params: []param{serverID, text("q", "Parte do nome, do @ ou do apelido."), id("role_id", "Só quem tem este cargo."), integer("limit", "Padrão 25.").min(1).max(100), integer("offset", "").min(0).max(100000)},
 		routes: []string{"GET " + aServer, "GET /api/presence"}, run: listMembers},
 	{name: "quem_esta_online", title: "Ver quem está online", desc: "Diz o status de até 100 pessoas pelos ids.", params: []param{ids("user_ids", "").max(100).must()}, routes: []string{"GET /api/presence"},
 		run: func(ctx context.Context, c *caller, a args) (any, error) {
@@ -21,7 +21,7 @@ var memberTools = []tool{
 		}},
 	{name: "mudar_apelido", title: "Mudar apelido", desc: "Muda o apelido de um membro (ou da própria pessoa) no servidor. Vazio tira.", effect: writes,
 		params: []param{serverID, userID, text("nickname", "").max(32).must()}, routes: []string{"PUT " + aMember + "/nickname"}},
-	{name: "mudar_cargos_do_membro", title: "Dar ou tirar cargos", desc: "Dá e tira cargos de um membro. Pede Gerenciar cargos.", effect: writes,
+	{name: "mudar_cargos_do_membro", title: "Dar ou tirar cargos", desc: "Dá e tira cargos de um membro. Pede Gerenciar cargos.", effect: destroys,
 		params: []param{serverID, userID, ids("add_role_ids", "").max(20), ids("remove_role_ids", "").max(20)},
 		routes: []string{"PUT " + aMember + "/roles/{role_id}", "DELETE " + aMember + "/roles/{role_id}"}, run: changeRoles, example: `{"server_id":"…","user_id":"…","add_role_ids":["…"]}`},
 	{name: "expulsar_membro", title: "Expulsar membro", desc: "Tira alguém do servidor; a pessoa pode voltar com um convite. Pede Expulsar membros.", effect: destroys, params: []param{serverID, userID}, routes: []string{"DELETE " + aMember}, shape: done},
