@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type ComponentRef } from 'react'
 import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
 import { Avatar } from '../../../shared/ui/Avatar'
@@ -34,7 +34,7 @@ function Header({ form, onClose }: { form: CommandForm; onClose: () => void }) {
 
 /** Um campo por opção. A lista de pessoas encolhe este espaço: o campo com o cursor rola para o topo e continua à vista. */
 function Fields({ form, controls }: { form: CommandForm; controls: CommandFormControls }) {
-  const scroll = useRef<ScrollView>(null)
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null)
   const tops = useRef<Record<string, number>>({})
   const { current, picker } = controls
   const listOpen = picker !== null
