@@ -301,6 +301,12 @@ export class Bot {
     await this.api('DELETE', `/servers/${serverId}/members/${userId}/roles/${roleId}`)
   }
 
+  /** A pessoa no servidor (username, display_name, nickname, role_ids...), ou null se ela não está lá. */
+  async member(serverId, userId) {
+    const { members } = await this.api('GET', `/servers/${serverId}`)
+    return members.find((m) => m.user_id === userId) ?? null
+  }
+
   /** Qualquer rota da API: bot.api('GET', '/servers/ID/channels'). Espera a vez no 429. */
   api(method, path, body) {
     const queue = queueOf(method, path)

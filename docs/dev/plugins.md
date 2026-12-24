@@ -6,7 +6,7 @@ Um plugin é uma página que abre num painel dentro do canal: uma enquete, um pl
 
 1. Abra **Configurações → Plugins → Criar plugin**.
 2. Escolha **Criar com IA** (diga o que quer, copie o texto, cole a resposta), comece de um modelo ou cole o seu HTML.
-3. Veja a prévia ao lado, marque o que o plugin pede e salve.
+3. Veja a prévia ao lado, confira o que o plugin pede (o app já marca o que acha no código) e salve.
 4. **Testar num canal** liga o plugin só para você. **Instalar** põe num servidor que você gerencia, e cada membro decide se liga, pelo quebra-cabeça na barra do canal.
 
 Editar é salvar uma versão nova, e as 10 últimas ficam guardadas. Para outras pessoas instalarem, ligue **Quem tem o link pode instalar** ou peça para entrar na vitrine, que o time da Salinha confere antes. Fora da vitrine, o plugin aparece com o selo **Não verificado**.

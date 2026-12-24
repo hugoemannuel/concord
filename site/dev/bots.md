@@ -71,7 +71,7 @@ await bot.send(canalId, { content: 'O placar', attachment_ids: [foto.id] })
 O primeiro argumento de `send` é o id de um canal, um evento ou uma mensagem: `bot.send(e, 'oi')` manda no mesmo lugar do evento. `edit`, `react` e `delete` recebem a mensagem inteira, não só o id.
 
 - **Mencionar:** escreva `@nome_de_usuario` no `content` (é o `username`, não o nome que aparece). Dentro de um cartão a menção não avisa ninguém. `@all` e cargos só avisam com `allowed_mentions: { parse: ['users', 'roles', 'everyone'] }` e com a permissão **Mencionar @all, @here e cargos**.
-- **Formatação:** `**negrito**`, `*itálico*`, `~~riscado~~`, `||spoiler||`, `` `código` ``, listas, `> citação` e títulos com `#`. Bots e webhooks também usam `[texto](https://endereço)`.
+- **Formatação:** `**negrito**`, `*itálico*`, `~~riscado~~`, `||spoiler||`, `` `código` ``, blocos com três crases, listas, `> citação` e títulos com `#`. Bots e webhooks também usam `[texto](https://endereço)`.
 - **Data no fuso certo:** `<t:1766512800:F>` vira a data por extenso, no horário de Brasília.
 
 ### Cartões (embeds)
@@ -108,18 +108,21 @@ Precisa ter ao menos um destes: `title`, `description`, `fields`, `author`, `foo
 | `bot.edit(msg, mudança)`, `bot.delete(msg)`, `bot.react(msg, emoji)`, `bot.unreact(msg, emoji)` | Mexe numa mensagem |
 | `bot.upload(lugar, nome, dados)` | Envia um arquivo de até 25 MB |
 | `bot.addRole(servidorId, pessoaId, cargoId)`, `bot.removeRole(...)` | Dá ou tira um cargo |
+| `bot.member(servidorId, pessoaId)` | A pessoa no servidor: `username`, `display_name`, `nickname`, `role_ids`, `is_bot`. `null` se ela não está lá |
 | `bot.api(método, caminho, corpo?)` | Qualquer rota da [referência](https://salinha.bhrx.com.br/dev/api/): `bot.api('GET', '/servers/ID/channels')` |
 | `bot.me`, `bot.servers` | A ficha do bot e os servidores, depois de conectar |
 
 Também saem do arquivo: `button`, `link`, `row` e `select` (montam os botões), `PERMISSIONS`, `hasPermission` e `SalinhaError`. Com TypeScript, ou para o editor completar sozinho, baixe também o [salinha.d.ts](https://salinha.bhrx.com.br/dev/salinha.d.ts).
 
-**Erros:** a API recusou? A chamada lança um `SalinhaError` com `message` (em português), `code`, `status` e `errors` (campo a campo). No 429 o SDK espera e tenta de novo sozinho; se a espera passar de 30 segundos, ele lança o erro com `retryAfter`.
+**Erros:** a API recusou? A chamada lança um `SalinhaError` com `message` (em português), `code`, `status` e `errors` (campo a campo). No 429 o SDK espera e tenta de novo sozinho; se a espera passar de 30 segundos, ele lança o erro com `retryAfter`. Um erro dentro de um comando ou evento não derruba o bot: vai para o terminal, e quem usou o comando lê "Algo deu errado. Tente de novo.".
 
 **Dados:** o SDK não guarda nada. Se o bot precisa lembrar de algo depois de reiniciar, grave num arquivo, como fazem os [exemplos](https://salinha.bhrx.com.br/dev/exemplos/).
 
 ## Permissões
 
-O bot só faz o que o cargo dele deixa. O cargo nasce junto com o bot, **no fim da lista**: para dar um cargo a alguém ou moderar pessoas, arraste o cargo do bot para cima em **Configurações do servidor → Cargos**. Canal privado, só com acesso dado ao cargo do bot.
+O bot só faz o que o cargo dele deixa. Você marca as permissões na aba **Acesso**, em **O que ele pede**, antes de adicionar o bot; depois, em **Configurações do servidor → Bots**. Ver canais, Enviar mensagens, Enviar arquivos, Adicionar reações, Ver histórico e Usar emojis de outros servidores já vêm marcadas.
+
+O cargo nasce junto com o bot, **no fim da lista**: para dar um cargo a alguém ou moderar pessoas, arraste o cargo do bot para cima em **Configurações do servidor → Cargos**. Canal privado, só com acesso dado ao cargo do bot.
 
 | No app | Na API | Número |
 |---|---|---|

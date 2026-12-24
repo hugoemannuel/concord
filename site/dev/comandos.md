@@ -36,6 +36,15 @@ O SDK registra os comandos ao ligar, e a lista nova troca a antiga. No app, um c
 
 `string`, `integer` e `number` aceitam `choices`, com até 25 escolhas prontas: `choices: [{ name: 'Azul', value: 'azul' }]`. Opção que a pessoa não preencheu não vem em `i.options`.
 
+Para chegar do id de uma pessoa ao nome dela, use `bot.member`:
+
+```js
+bot.command('abraco', 'Abraça alguém', [{ name: 'quem', description: 'Quem recebe', type: 'user', required: true }], async (i) => {
+  const pessoa = await bot.member(i.server_id, i.options.quem)
+  return i.reply(`${i.user.display_name} abraçou @${pessoa.username}!`)
+})
+```
+
 ## Responder
 
 | Chamada | Faz |
@@ -59,7 +68,7 @@ bot.command('clima', 'Mostra o tempo', async (i) => {
 })
 ```
 
-**Em `i` também vem:** `i.user` (`id`, `username`, `display_name`), `i.server_id`, `i.channel_id`, `i.member` (cargos e permissões; `null` no privado), `i.can('MANAGE_MESSAGES')` (a pessoa pode?) e `i.message` (a mensagem do botão).
+**Em `i` também vem:** `i.user` (`id`, `username`, `display_name`), `i.server_id`, `i.channel_id`, `i.member` (cargos e permissões; `null` no privado), `i.can('MANAGE_MESSAGES')` (a pessoa pode? O dono e quem é Administrador podem tudo; no privado é sempre `false`) e `i.message` (a mensagem do botão).
 
 > **Confira quem usou.** O app mostra o comando a todos que podem escrever no canal. Se ele é só da moderação, comece com `if (!i.can('MANAGE_MESSAGES')) return i.reply({ content: 'Só a moderação usa.', ephemeral: true })`.
 

@@ -5,20 +5,18 @@
 //
 // O bot precisa LER AS MENSAGENS: ligue isso na ficha dele (Configurações → Bots e API) e aceite
 // ao adicionar o bot ao servidor. Permissões: Ver canais, Enviar mensagens e Gerenciar mensagens.
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { Bot, hasPermission } from './salinha.js'
 
 const bot = new Bot({ token: process.env.SALINHA_TOKEN, url: process.env.SALINHA_URL })
 
 const FILE = 'palavras.json'
-const blocked = load()
+const blocked = existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : {}
 
-function load() {
-  try {
-    return JSON.parse(readFileSync(FILE, 'utf8'))
-  } catch {
-    return {}
-  }
+/** Grava num arquivo ao lado e troca: se o computador desligar no meio, o anterior continua inteiro. */
+function save() {
+  writeFileSync(`${FILE}.novo`, JSON.stringify(blocked, null, 2))
+  renameSync(`${FILE}.novo`, FILE)
 }
 
 /** Sem maiúsculas nem acentos: "Spóiler" e "spoiler" são a mesma palavra. */
@@ -44,7 +42,7 @@ bot.command('palavras', 'Cuida das palavras proibidas', OPTIONS, async (i) => {
   if (i.options.acao === 'bloquear') words.add(word)
   else words.delete(word)
   blocked[i.server_id] = [...words]
-  writeFileSync(FILE, JSON.stringify(blocked, null, 2))
+  save()
   await secret(i.options.acao === 'bloquear' ? `"${word}" agora é apagada.` : `"${word}" está liberada.`)
 })
 

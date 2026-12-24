@@ -1,6 +1,6 @@
 # Exemplos prontos
 
-Cinco programas inteiros para copiar. Cada um é um arquivo que funciona do jeito que está: ele roda num servidor de verdade a cada mudança da Salinha.
+Cinco programas inteiros para copiar, e um bot em Python. Cada um é um arquivo que funciona do jeito que está: ele roda num servidor de verdade a cada mudança da Salinha.
 
 Para os bots, siga os [três passos](https://salinha.bhrx.com.br/dev/#com-codigo) e troque o conteúdo do `bot.mjs` pelo do exemplo. Tudo é configurado por comando dentro da Salinha, sem procurar id nenhum.
 
@@ -16,21 +16,19 @@ Recebe quem entra e entrega um cargo por botão. Baixe: [boas-vindas.mjs](https:
 //
 // Permissões do bot: Ver canais, Enviar mensagens e, para o cargo, Gerenciar cargos.
 // O cargo do bot precisa ficar acima do cargo que ele entrega.
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { Bot, button, row } from './salinha.js'
 
 const bot = new Bot({ token: process.env.SALINHA_TOKEN, url: process.env.SALINHA_URL })
 
 // O que cada servidor escolheu fica neste arquivo, para não se perder ao reiniciar.
 const FILE = 'boas-vindas.json'
-const choices = load()
+const choices = existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : {}
 
-function load() {
-  try {
-    return JSON.parse(readFileSync(FILE, 'utf8'))
-  } catch {
-    return {}
-  }
+/** Grava num arquivo ao lado e troca: se o computador desligar no meio, o anterior continua inteiro. */
+function save() {
+  writeFileSync(`${FILE}.novo`, JSON.stringify(choices, null, 2))
+  renameSync(`${FILE}.novo`, FILE)
 }
 
 const OPTIONS = [
@@ -45,7 +43,7 @@ bot.command('boas-vindas', 'Escolhe onde e como receber quem entra', OPTIONS, as
     return secret('Ainda não posso dar esse cargo. Em Configurações do servidor → Cargos, arraste o meu cargo para cima dele e use o comando de novo.')
   }
   choices[i.server_id] = { channel: i.options.canal, role: i.options.cargo }
-  writeFileSync(FILE, JSON.stringify(choices, null, 2))
+  save()
   await secret('Pronto! Quem entrar agora vai ser recebido.')
 })
 
@@ -85,24 +83,20 @@ Um voto por pessoa, com o placar mudando na mensagem. Baixe: [enquete.mjs](https
 //   /enquete pergunta:Que jogo hoje? opcoes:Minecraft, Valorant, Filme
 //
 // Permissões do bot: Ver canais e Enviar mensagens.
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { Bot, button, row } from './salinha.js'
 
 const bot = new Bot({ token: process.env.SALINHA_TOKEN, url: process.env.SALINHA_URL })
 
 // Os votos ficam num arquivo: a enquete continua valendo se o bot reiniciar.
 const FILE = 'enquetes.json'
-const polls = load()
+const polls = existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : {}
 
-function load() {
-  try {
-    return JSON.parse(readFileSync(FILE, 'utf8'))
-  } catch {
-    return {}
-  }
+/** Grava num arquivo ao lado e troca: se o computador desligar no meio, o anterior continua inteiro. */
+function save() {
+  writeFileSync(`${FILE}.novo`, JSON.stringify(polls, null, 2))
+  renameSync(`${FILE}.novo`, FILE)
 }
-
-const save = () => writeFileSync(FILE, JSON.stringify(polls))
 
 const OPTIONS = [
   { name: 'pergunta', description: 'O que perguntar', type: 'string', required: true, max: 200 },
@@ -165,20 +159,18 @@ Apaga palavras proibidas e convites de fora, e avisa a pessoa. Precisa [ler as m
 //
 // O bot precisa LER AS MENSAGENS: ligue isso na ficha dele (Configurações → Bots e API) e aceite
 // ao adicionar o bot ao servidor. Permissões: Ver canais, Enviar mensagens e Gerenciar mensagens.
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { Bot, hasPermission } from './salinha.js'
 
 const bot = new Bot({ token: process.env.SALINHA_TOKEN, url: process.env.SALINHA_URL })
 
 const FILE = 'palavras.json'
-const blocked = load()
+const blocked = existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : {}
 
-function load() {
-  try {
-    return JSON.parse(readFileSync(FILE, 'utf8'))
-  } catch {
-    return {}
-  }
+/** Grava num arquivo ao lado e troca: se o computador desligar no meio, o anterior continua inteiro. */
+function save() {
+  writeFileSync(`${FILE}.novo`, JSON.stringify(blocked, null, 2))
+  renameSync(`${FILE}.novo`, FILE)
 }
 
 /** Sem maiúsculas nem acentos: "Spóiler" e "spoiler" são a mesma palavra. */
@@ -204,7 +196,7 @@ bot.command('palavras', 'Cuida das palavras proibidas', OPTIONS, async (i) => {
   if (i.options.acao === 'bloquear') words.add(word)
   else words.delete(word)
   blocked[i.server_id] = [...words]
-  writeFileSync(FILE, JSON.stringify(blocked, null, 2))
+  save()
   await secret(i.options.acao === 'bloquear' ? `"${word}" agora é apagada.` : `"${word}" está liberada.`)
 })
 
@@ -245,23 +237,19 @@ bot.start()
 //   /lembrete quando:10m texto:tirar o bolo do forno
 //
 // Permissões do bot: Ver canais e Enviar mensagens.
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { Bot } from './salinha.js'
 
 const bot = new Bot({ token: process.env.SALINHA_TOKEN, url: process.env.SALINHA_URL })
 
 const FILE = 'lembretes.json'
-let reminders = load()
+let reminders = existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : []
 
-function load() {
-  try {
-    return JSON.parse(readFileSync(FILE, 'utf8'))
-  } catch {
-    return []
-  }
+/** Grava num arquivo ao lado e troca: se o computador desligar no meio, o anterior continua inteiro. */
+function save() {
+  writeFileSync(`${FILE}.novo`, JSON.stringify(reminders, null, 2))
+  renameSync(`${FILE}.novo`, FILE)
 }
-
-const save = () => writeFileSync(FILE, JSON.stringify(reminders, null, 2))
 
 const UNITS = { s: 1000, m: 60_000, h: 3_600_000, d: 86_400_000 }
 const LONGEST = 30 * UNITS.d

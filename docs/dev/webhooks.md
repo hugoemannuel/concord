@@ -49,9 +49,11 @@ Em Python, sem instalar nada:
 import json, os, urllib.request
 
 corpo = json.dumps({"content": "Backup terminou"}).encode()
-cabecalhos = {"Content-Type": "application/json", "User-Agent": "meu-script"}
+cabecalhos = {"Content-Type": "application/json"}
 urllib.request.urlopen(urllib.request.Request(os.environ["SALINHA_WEBHOOK"], corpo, cabecalhos))
 ```
+
+Os dois leem o endereço da variável `SALINHA_WEBHOOK`. No Linux e no Mac: `export SALINHA_WEBHOOK="ENDEREÇO"` antes de rodar, ou uma linha `SALINHA_WEBHOOK=ENDEREÇO` no topo do `crontab -e`. No Windows: `setx SALINHA_WEBHOOK "ENDEREÇO"`, e abra outro terminal.
 
 | Campo | Para quê |
 |---|---|

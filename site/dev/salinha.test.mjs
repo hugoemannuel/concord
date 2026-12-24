@@ -178,6 +178,13 @@ test('dm abre a conversa e manda nela; react e delete aceitam a mensagem inteira
   assert.equal(`${s.pedidos.at(-1).method} ${s.pedidos.at(-1).url}`, 'DELETE https://x/api/conversations/d1/messages/m1')
 })
 
+test('member acha a pessoa no servidor', async (t) => {
+  const s = salinha(t, () => json({ server: {}, roles: [], members: [{ user_id: 'u1', username: 'ana' }] }))
+  assert.equal((await s.bot.member('s1', 'u1')).username, 'ana')
+  assert.equal(await s.bot.member('s1', 'u9'), null)
+  assert.equal(s.pedidos[0].url, 'https://x/api/servers/s1')
+})
+
 test('429: espera o que o servidor pede e tenta de novo, na ordem', async (t) => {
   let cheio = 2
   const s = salinha(t, (p) => (p.method === 'POST' && cheio-- > 0 ? json({ error: 'espere', code: 'rate_limited', retry_after: 0.01 }, 429) : null))

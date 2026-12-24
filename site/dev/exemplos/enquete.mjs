@@ -3,24 +3,20 @@
 //   /enquete pergunta:Que jogo hoje? opcoes:Minecraft, Valorant, Filme
 //
 // Permissões do bot: Ver canais e Enviar mensagens.
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { Bot, button, row } from './salinha.js'
 
 const bot = new Bot({ token: process.env.SALINHA_TOKEN, url: process.env.SALINHA_URL })
 
 // Os votos ficam num arquivo: a enquete continua valendo se o bot reiniciar.
 const FILE = 'enquetes.json'
-const polls = load()
+const polls = existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : {}
 
-function load() {
-  try {
-    return JSON.parse(readFileSync(FILE, 'utf8'))
-  } catch {
-    return {}
-  }
+/** Grava num arquivo ao lado e troca: se o computador desligar no meio, o anterior continua inteiro. */
+function save() {
+  writeFileSync(`${FILE}.novo`, JSON.stringify(polls, null, 2))
+  renameSync(`${FILE}.novo`, FILE)
 }
-
-const save = () => writeFileSync(FILE, JSON.stringify(polls))
 
 const OPTIONS = [
   { name: 'pergunta', description: 'O que perguntar', type: 'string', required: true, max: 200 },

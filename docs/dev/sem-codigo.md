@@ -6,7 +6,7 @@ Você diz "quando isto acontecer, faça aquilo" e a Salinha faz. Não há progra
 
 1. Abra **Configurações → Bots e API** e toque em **Criar bot**.
 2. Em **Começar**, escolha o servidor em que ele vai ficar.
-3. Escolha **Sem código** e monte a primeira regra. Se preferir, escolha **Com IA**, diga o que quer e cole a resposta.
+3. Escolha **Sem código** e monte a primeira regra. Se preferir, escolha **Com IA**, diga o que quer, leve o texto à sua IA e cole a resposta dela em **Sem código**.
 4. Salve. A regra já vale.
 
 O bot só faz o que o cargo dele deixa. Se uma regra não funciona, a ficha dela mostra o motivo da última falha.
@@ -58,7 +58,7 @@ As regras são uma lista em JSON, que dá para copiar, guardar e colar em outro 
 ]
 ```
 
-Até 50 regras por bot, cada uma com um gatilho e de 1 a 5 ações, feitas na ordem. O formato completo, para o editor ou a IA conferir, está em [regras.schema.json](/dev/regras.schema.json). Campo desconhecido é erro.
+Até 50 regras por bot, cada uma com um gatilho e de 1 a 5 ações, feitas na ordem. A resposta (`reply` ou `random_reply`) sai por último, e só se as outras deram certo: "Cargo dado!" nunca mente. Se algo falha num comando ou botão, a pessoa é avisada. O formato completo, para o editor ou a IA conferir, está em [regras.schema.json](/dev/regras.schema.json). Campo desconhecido é erro.
 
 `ID-DO-CANAL` e `ID-DO-CARGO` são UUIDs, não nomes. O texto pronto do app (**Com IA**) já leva os ids do seu servidor, e no editor você escolhe pelo nome.
 
@@ -74,7 +74,7 @@ Até 50 regras por bot, cada uma com um gatilho e de 1 a 5 ações, feitas na or
 | `button` | Alguém toca num botão que o bot mandou | `custom_id`, igual ao do botão |
 | `schedule` | De tempos em tempos | `every_minutes` (de 5 a 10080), ou `daily_at` ("HH:MM", horário de Brasília) com `weekdays` se quiser (0 é domingo, 6 é sábado) |
 
-- `message` não liga para maiúsculas nem acentos, e `contains` acha a palavra inteira: "oi" não acha "foi". Ele só funciona se o bot puder **ler as mensagens**: ligue na aba **Acesso** e aceite ao adicionar o bot.
+- `message` não liga para maiúsculas nem acentos, e `contains` acha a palavra ou a frase inteira: "bom dia" é achado em "Bom dia, gente!", e "oi" não acha "foi". Ele só funciona se o bot puder **ler as mensagens**: ligue na aba **Acesso** e aceite ao adicionar o bot.
 - Cada comando e cada `custom_id` aparece em uma regra só.
 - Bots e webhooks não disparam regra.
 
@@ -95,6 +95,8 @@ Até 50 regras por bot, cada uma com um gatilho e de 1 a 5 ações, feitas na or
 - `embeds` segue o formato dos [cartões](/dev/bots/#cartoes-embeds). `components` aceita botões, mas não listas. Todo botão com `custom_id` precisa de uma regra com o gatilho `button`.
 
 ## Condições
+
+Todas são opcionais, e `conditions` também.
 
 | Campo | Faz |
 |---|---|
@@ -119,7 +121,7 @@ Valem nos textos das mensagens, dos cartões e das respostas sorteadas.
 | `{numero:1-100}` | Um número sorteado |
 | `{contador:NOME}` | Soma 1 e mostra o total. Cada servidor tem o seu |
 
-Outra palavra entre chaves é erro. O que as pessoas escrevem nunca avisa ninguém, nem com `@all` no meio.
+Outra palavra entre chaves é erro. O que as pessoas escrevem nunca avisa ninguém. Já `@all` ou `@cargo` escritos **na regra** avisam, se o bot tiver a permissão **Mencionar @all, @here e cargos**.
 
 ## Limites
 

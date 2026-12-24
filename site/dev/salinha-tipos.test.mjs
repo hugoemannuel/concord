@@ -44,7 +44,7 @@ test('os exemplos passam no TypeScript', { skip: !existsSync(typescript) && 'rod
   try {
     cpSync(path.join(here, 'exemplos'), dir, { recursive: true })
     for (const file of ['salinha.js', 'salinha.d.ts']) cpSync(path.join(here, file), path.join(dir, file))
-    writeFileSync(path.join(dir, 'node.d.ts'), 'declare module "node:fs" { export function readFileSync(p: string, e: string): string; export function writeFileSync(p: string, d: string): void }\ndeclare module "node:http" { export function createServer(fn: (req: any, res: any) => unknown): { listen(port: number, fn: () => void): void } }\ndeclare const process: { env: Record<string, string | undefined> }\ndeclare const Buffer: any\n')
+    writeFileSync(path.join(dir, 'node.d.ts'), 'declare module "node:fs" { export function readFileSync(p: string, e: string): string; export function existsSync(p: string): boolean; export function renameSync(a: string, b: string): void; export function writeFileSync(p: string, d: string): void }\ndeclare module "node:http" { export function createServer(fn: (req: any, res: any) => unknown): { listen(port: number, fn: () => void): void } }\ndeclare const process: { env: Record<string, string | undefined> }\ndeclare const Buffer: any\n')
     const files = readdirSync(dir).filter((f) => f.endsWith('.mjs') || f === 'node.d.ts').map((f) => path.join(dir, f))
     const program = ts.createProgram(files, {
       allowJs: true, checkJs: true, noEmit: true, strict: false, target: ts.ScriptTarget.ES2023, module: ts.ModuleKind.NodeNext, moduleResolution: ts.ModuleResolutionKind.NodeNext,

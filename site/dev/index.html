@@ -46,7 +46,7 @@
 <div class="aviso"><p><strong>Nunca cole o token do bot na conversa com a IA.</strong> Ela não precisa dele. O token vai só no arquivo <code>.env</code>, no seu computador.</p></div>
 <h2 id="com-codigo"><a class="ancora" href="#com-codigo">Com código</a></h2>
 <p>Você precisa do <a href="https://nodejs.org/pt">Node 22 ou mais novo</a> e de um bot criado em <strong>Configurações → Bots e API</strong>, já adicionado ao seu servidor.</p>
-<ol><li>Crie uma pasta e baixe nela o <a href="/dev/salinha.js">salinha.js</a>.</li><li>Salve estes dois arquivos na mesma pasta:</li></ol>
+<ol><li>Crie uma pasta e baixe nela o <a href="/dev/salinha.js">salinha.js</a> (botão direito, <strong>Salvar link como</strong>).</li><li>Salve estes dois arquivos na mesma pasta, com estes nomes exatos (<code>.env</code> começa com ponto e não tem <code>.txt</code> no fim):</li></ol>
 <div class="codigo"><span class="arquivo">bot.mjs</span><button type="button" class="copiar" data-copiar>Copiar</button><pre tabindex="0"><code class="lang-js">import { Bot } from './salinha.js'
 
 const bot = new Bot({ token: process.env.SALINHA_TOKEN, url: process.env.SALINHA_URL })
@@ -57,7 +57,7 @@ bot.command('ola', 'Diz oi', (i) =&gt; i.reply(`Oi, ${i.user.display_name}!`))
 bot.start()</code></pre></div>
 <div class="codigo"><span class="arquivo">.env</span><button type="button" class="copiar" data-copiar>Copiar</button><pre tabindex="0"><code class="lang-texto">SALINHA_TOKEN=cole-o-token-aqui
 SALINHA_URL=https://app-salinha.bhrx.com.br</code></pre></div>
-<ol start="3"><li>No terminal, dentro da pasta, ligue o bot:</li></ol>
+<ol start="3"><li>Abra o terminal nessa pasta (no Windows, escreva <code>cmd</code> na barra de endereço da pasta e aperte Enter) e ligue o bot:</li></ol>
 <div class="codigo"><button type="button" class="copiar" data-copiar>Copiar</button><pre tabindex="0"><code class="lang-sh">node --env-file=.env bot.mjs</code></pre></div>
 <p>Apareceu &quot;está no ar&quot;? Escreva <code>/ola</code> num canal. O bot funciona enquanto esse programa estiver rodando.</p>
 <h2 id="qual-ferramenta-usar"><a class="ancora" href="#qual-ferramenta-usar">Qual ferramenta usar</a></h2>

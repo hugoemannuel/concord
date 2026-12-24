@@ -223,5 +223,5 @@ test('bot por HTTP: responde ao ping assinado e recusa a assinatura errada', asy
 
 test('todo exemplo está testado', () => {
   const source = readFileSync(import.meta.filename, 'utf8')
-  for (const file of readdirSync(path.join(DEV, 'exemplos')).filter((f) => !f.endsWith('.yml'))) assert.ok(source.includes(file), `${file} sem teste`)
+  for (const file of readdirSync(path.join(DEV, 'exemplos')).filter((f) => /\.(mjs|py)$/.test(f))) assert.ok(source.includes(file), `${file} sem teste`)
 })

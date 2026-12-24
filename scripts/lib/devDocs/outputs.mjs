@@ -56,12 +56,12 @@ ${lines.join('\n')}
 function fullText(known, loaded, api) {
   const forAi = { ...known, referencia: { md: `Aqui estão as rotas que um bot (ou quem tem o endereço) chama. As que só servem a token pessoal e de OAuth estão em ${SITE}/dev/api.md.\n\n${referenceForAi(api)}` } }
   const head = expand(read('docs/dev/para-ia.md'), forAi).map((p) => p.md).join('\n')
-  const order = ['sem-codigo', 'bots', 'comandos', 'exemplos', 'webhooks', 'plugins', 'mcp', 'api']
+  const order = ['', 'sem-codigo', 'bots', 'comandos', 'exemplos', 'webhooks', 'plugins', 'mcp', 'api']
   const pages = order.map((slug) => (slug === 'api'
     ? absolute(expand(read('docs/dev/api.md'), forAi).map((p) => p.md).join('\n'))
     : loaded.find(({ page }) => page.slug === slug).md))
   const types = `# Tipos do SDK (salinha.d.ts)\n\n\`\`\`ts\n${read('site/dev/salinha.d.ts').trimEnd()}\n\`\`\``
-  return `${[absolute(head), ...[...pages.slice(0, 3), types, ...pages.slice(3)].map(lower)].map((s) => s.trim()).join('\n\n')}\n`
+  return `${[absolute(head), ...[...pages.slice(0, 4), types, ...pages.slice(4)].map(lower)].map((s) => s.trim()).join('\n\n')}\n`
 }
 
 export async function outputs() {

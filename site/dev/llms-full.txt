@@ -6,10 +6,12 @@ A Salinha é um app de conversa em português, parecido com o Discord: servidore
 
 Quem pede quase sempre não programa. Escolha o caminho mais simples que resolve, nesta ordem:
 
-1. **Regras** (bot sem código): boas-vindas, comando com resposta pronta, cargo por botão, sorteio, contador, mensagem com hora marcada, resposta a uma palavra. Devolva **só a lista JSON**, num bloco `json`. A pessoa cola em Configurações → Bots e API → o bot → Começar → Sem código.
-2. **Webhook**: outro serviço ou script só precisa avisar num canal. Se for o GitHub, basta o endereço com `/github` no fim, sem código.
-3. **Plugin**: uma tela dentro do canal, em que as pessoas clicam e veem algo mudar. Devolva **só o arquivo HTML**, num bloco `html`. A pessoa cola em Configurações → Plugins → Criar plugin.
+1. **Regras** (bot sem código): boas-vindas, comando com resposta pronta, cargo por botão, sorteio, contador, mensagem com hora marcada, resposta a uma palavra. Devolva a lista JSON num bloco `json`. A pessoa cola em Configurações → Bots e API → o bot → Começar → Sem código.
+2. **Webhook**: outro serviço ou script só precisa avisar num canal. Se for o GitHub, basta o endereço com `/github` no fim, sem código. Num script, devolva o arquivo inteiro num bloco. Se a pessoa já tem o script e você não o viu, devolva uma função pronta para colar nele e diga onde chamar. O endereço vem da variável de ambiente `SALINHA_WEBHOOK`; explique como criá-la no sistema dela.
+3. **Plugin**: uma tela dentro do canal, em que as pessoas clicam e veem algo mudar. Devolva o arquivo HTML inteiro num bloco `html`. A pessoa cola em Configurações → Plugins → Criar plugin.
 4. **Bot com código**: quando precisa de memória por pessoa, de outro site, de cálculo ou de conversa em vários passos. Devolva **um arquivo só**, `bot.mjs`, num bloco `js`, com o SDK `salinha.js`, e depois os passos para ligar, em linguagem simples.
+
+Um bloco de código só, com tudo, e depois dele poucas linhas: o que ligar, quais permissões e o que mais a pessoa precisa saber. O app acha o bloco sozinho quando ela cola a resposta inteira. Se o pedido diz para responder só com o bloco, obedeça.
 
 Regras que valem sempre:
 
@@ -19,7 +21,90 @@ Regras que valem sempre:
 - Diga as permissões de que o bot precisa, pelo nome que aparece no app. Se ele dá cargos, avise que o cargo do bot precisa ficar acima do cargo que ele entrega. Se ele lê mensagens comuns (sem menção nem comando), avise que é preciso ligar "Ler todas as mensagens".
 - Use só o que está escrito aqui. Se algo não existe na Salinha, diga, e ofereça o mais parecido.
 
-Para ligar um bot com código, a pessoa precisa de quatro coisas na mesma pasta: o [salinha.js](https://salinha.bhrx.com.br/dev/salinha.js) baixado, o `bot.mjs`, o `.env` e o Node 22 ou mais novo. O comando é `node --env-file=.env bot.mjs`.
+O passo a passo para ligar um bot com código está em **Com código**, logo abaixo: copie-o na resposta.
+
+## Crie para a Salinha
+
+Um bot que recebe quem chega, um aviso do GitHub no canal, uma enquete no painel do lado. Escolha como você quer começar.
+
+#### [Não sei programar](https://salinha.bhrx.com.br/dev/sem-codigo/)
+Monte um bot com regras prontas, como "quando alguém entrar, mande isto". Ele fica ligado sempre, sem nada no seu computador.
+#### [Quero que a IA faça](https://salinha.bhrx.com.br/dev/#com-a-sua-ia)
+Diga o que quer em português. O Claude, o ChatGPT ou outra IA escreve, e você só cola.
+#### [Sei programar](https://salinha.bhrx.com.br/dev/#com-codigo)
+Um arquivo de SDK, sem instalar nada. Bot no ar em três passos.
+
+### Com a sua IA
+
+1. Na Salinha, abra **Configurações → Bots e API** e crie o bot. Só precisa de um nome.
+2. Em **Começar**, escolha **Com IA** e escreva o que ele deve fazer. Exemplo: "dê boas-vindas em #geral e responda /regras com as regras".
+3. Toque em **Copiar e abrir o Claude** (ou o ChatGPT) e cole. O texto já leva o que a IA precisa saber, com os ids dos canais do seu servidor.
+4. Cole a resposta onde o app pedir. Pronto.
+
+Para um **plugin**, que é um painel dentro do canal, o caminho é o mesmo em **Configurações → Plugins → Criar com IA**.
+
+Quer pedir por fora do app? Dê à sua IA este endereço, que tem a documentação inteira em um arquivo só:
+
+```texto
+https://salinha.bhrx.com.br/dev/llms-full.txt
+```
+
+> **Nunca cole o token do bot na conversa com a IA.** Ela não precisa dele. O token vai só no arquivo `.env`, no seu computador.
+
+### Com código
+
+Você precisa do [Node 22 ou mais novo](https://nodejs.org/pt) e de um bot criado em **Configurações → Bots e API**, já adicionado ao seu servidor.
+
+1. Crie uma pasta e baixe nela o [salinha.js](https://salinha.bhrx.com.br/dev/salinha.js) (botão direito, **Salvar link como**).
+2. Salve estes dois arquivos na mesma pasta, com estes nomes exatos (`.env` começa com ponto e não tem `.txt` no fim):
+
+```js bot.mjs
+import { Bot } from './salinha.js'
+
+const bot = new Bot({ token: process.env.SALINHA_TOKEN, url: process.env.SALINHA_URL })
+
+// Escreva /ola num canal do servidor e ele responde.
+bot.command('ola', 'Diz oi', (i) => i.reply(`Oi, ${i.user.display_name}!`))
+
+bot.start()
+```
+
+```texto .env
+SALINHA_TOKEN=cole-o-token-aqui
+SALINHA_URL=https://app-salinha.bhrx.com.br
+```
+
+3. Abra o terminal nessa pasta (no Windows, escreva `cmd` na barra de endereço da pasta e aperte Enter) e ligue o bot:
+
+```sh
+node --env-file=.env bot.mjs
+```
+
+Apareceu "está no ar"? Escreva `/ola` num canal. O bot funciona enquanto esse programa estiver rodando.
+
+### Qual ferramenta usar
+
+| Você quer | Use |
+|---|---|
+| Boas-vindas, respostas prontas, cargo por botão, aviso com hora marcada | [Bot sem código](https://salinha.bhrx.com.br/dev/sem-codigo/) |
+| Consultar outro site, guardar dados, jogos, regras do seu jeito | [Bot com código](https://salinha.bhrx.com.br/dev/bots/) |
+| Só mandar avisos para um canal (GitHub, Grafana, um script) | [Webhook](https://salinha.bhrx.com.br/dev/webhooks/) |
+| Uma tela dentro do canal: enquete, placar, cronômetro | [Plugin](https://salinha.bhrx.com.br/dev/plugins/) |
+| Que a sua IA use a Salinha por você | [MCP](https://salinha.bhrx.com.br/dev/mcp/) |
+
+### Limites
+
+| O quê | Quanto |
+|---|---|
+| Bots por conta | 10 |
+| Bots por servidor | 25 |
+| Pedidos à API | 20 por segundo e 600 por minuto, por bot ou pessoa |
+| Mensagens | 5 a cada 5 segundos em cada canal |
+| Mensagens por webhook | 5 a cada 2 segundos e 30 por minuto |
+| Texto da mensagem | 4.000 letras |
+| Plugins por conta | 10, de até 512 KB cada |
+
+Criar bot e plugin pede o e-mail confirmado.
 
 ## Bot sem código
 
@@ -29,7 +114,7 @@ Você diz "quando isto acontecer, faça aquilo" e a Salinha faz. Não há progra
 
 1. Abra **Configurações → Bots e API** e toque em **Criar bot**.
 2. Em **Começar**, escolha o servidor em que ele vai ficar.
-3. Escolha **Sem código** e monte a primeira regra. Se preferir, escolha **Com IA**, diga o que quer e cole a resposta.
+3. Escolha **Sem código** e monte a primeira regra. Se preferir, escolha **Com IA**, diga o que quer, leve o texto à sua IA e cole a resposta dela em **Sem código**.
 4. Salve. A regra já vale.
 
 O bot só faz o que o cargo dele deixa. Se uma regra não funciona, a ficha dela mostra o motivo da última falha.
@@ -81,7 +166,7 @@ As regras são uma lista em JSON, que dá para copiar, guardar e colar em outro 
 ]
 ```
 
-Até 50 regras por bot, cada uma com um gatilho e de 1 a 5 ações, feitas na ordem. O formato completo, para o editor ou a IA conferir, está em [regras.schema.json](https://salinha.bhrx.com.br/dev/regras.schema.json). Campo desconhecido é erro.
+Até 50 regras por bot, cada uma com um gatilho e de 1 a 5 ações, feitas na ordem. A resposta (`reply` ou `random_reply`) sai por último, e só se as outras deram certo: "Cargo dado!" nunca mente. Se algo falha num comando ou botão, a pessoa é avisada. O formato completo, para o editor ou a IA conferir, está em [regras.schema.json](https://salinha.bhrx.com.br/dev/regras.schema.json). Campo desconhecido é erro.
 
 `ID-DO-CANAL` e `ID-DO-CARGO` são UUIDs, não nomes. O texto pronto do app (**Com IA**) já leva os ids do seu servidor, e no editor você escolhe pelo nome.
 
@@ -97,7 +182,7 @@ Até 50 regras por bot, cada uma com um gatilho e de 1 a 5 ações, feitas na or
 | `button` | Alguém toca num botão que o bot mandou | `custom_id`, igual ao do botão |
 | `schedule` | De tempos em tempos | `every_minutes` (de 5 a 10080), ou `daily_at` ("HH:MM", horário de Brasília) com `weekdays` se quiser (0 é domingo, 6 é sábado) |
 
-- `message` não liga para maiúsculas nem acentos, e `contains` acha a palavra inteira: "oi" não acha "foi". Ele só funciona se o bot puder **ler as mensagens**: ligue na aba **Acesso** e aceite ao adicionar o bot.
+- `message` não liga para maiúsculas nem acentos, e `contains` acha a palavra ou a frase inteira: "bom dia" é achado em "Bom dia, gente!", e "oi" não acha "foi". Ele só funciona se o bot puder **ler as mensagens**: ligue na aba **Acesso** e aceite ao adicionar o bot.
 - Cada comando e cada `custom_id` aparece em uma regra só.
 - Bots e webhooks não disparam regra.
 
@@ -118,6 +203,8 @@ Até 50 regras por bot, cada uma com um gatilho e de 1 a 5 ações, feitas na or
 - `embeds` segue o formato dos [cartões](https://salinha.bhrx.com.br/dev/bots/#cartoes-embeds). `components` aceita botões, mas não listas. Todo botão com `custom_id` precisa de uma regra com o gatilho `button`.
 
 ### Condições
+
+Todas são opcionais, e `conditions` também.
 
 | Campo | Faz |
 |---|---|
@@ -142,7 +229,7 @@ Valem nos textos das mensagens, dos cartões e das respostas sorteadas.
 | `{numero:1-100}` | Um número sorteado |
 | `{contador:NOME}` | Soma 1 e mostra o total. Cada servidor tem o seu |
 
-Outra palavra entre chaves é erro. O que as pessoas escrevem nunca avisa ninguém, nem com `@all` no meio.
+Outra palavra entre chaves é erro. O que as pessoas escrevem nunca avisa ninguém. Já `@all` ou `@cargo` escritos **na regra** avisam, se o bot tiver a permissão **Mencionar @all, @here e cargos**.
 
 ### Limites
 
@@ -231,7 +318,7 @@ await bot.send(canalId, { content: 'O placar', attachment_ids: [foto.id] })
 O primeiro argumento de `send` é o id de um canal, um evento ou uma mensagem: `bot.send(e, 'oi')` manda no mesmo lugar do evento. `edit`, `react` e `delete` recebem a mensagem inteira, não só o id.
 
 - **Mencionar:** escreva `@nome_de_usuario` no `content` (é o `username`, não o nome que aparece). Dentro de um cartão a menção não avisa ninguém. `@all` e cargos só avisam com `allowed_mentions: { parse: ['users', 'roles', 'everyone'] }` e com a permissão **Mencionar @all, @here e cargos**.
-- **Formatação:** `**negrito**`, `*itálico*`, `~~riscado~~`, `||spoiler||`, `` `código` ``, listas, `> citação` e títulos com `#`. Bots e webhooks também usam `[texto](https://endereço)`.
+- **Formatação:** `**negrito**`, `*itálico*`, `~~riscado~~`, `||spoiler||`, `` `código` ``, blocos com três crases, listas, `> citação` e títulos com `#`. Bots e webhooks também usam `[texto](https://endereço)`.
 - **Data no fuso certo:** `<t:1766512800:F>` vira a data por extenso, no horário de Brasília.
 
 #### Cartões (embeds)
@@ -268,18 +355,21 @@ Precisa ter ao menos um destes: `title`, `description`, `fields`, `author`, `foo
 | `bot.edit(msg, mudança)`, `bot.delete(msg)`, `bot.react(msg, emoji)`, `bot.unreact(msg, emoji)` | Mexe numa mensagem |
 | `bot.upload(lugar, nome, dados)` | Envia um arquivo de até 25 MB |
 | `bot.addRole(servidorId, pessoaId, cargoId)`, `bot.removeRole(...)` | Dá ou tira um cargo |
+| `bot.member(servidorId, pessoaId)` | A pessoa no servidor: `username`, `display_name`, `nickname`, `role_ids`, `is_bot`. `null` se ela não está lá |
 | `bot.api(método, caminho, corpo?)` | Qualquer rota da [referência](https://salinha.bhrx.com.br/dev/api/): `bot.api('GET', '/servers/ID/channels')` |
 | `bot.me`, `bot.servers` | A ficha do bot e os servidores, depois de conectar |
 
 Também saem do arquivo: `button`, `link`, `row` e `select` (montam os botões), `PERMISSIONS`, `hasPermission` e `SalinhaError`. Com TypeScript, ou para o editor completar sozinho, baixe também o [salinha.d.ts](https://salinha.bhrx.com.br/dev/salinha.d.ts).
 
-**Erros:** a API recusou? A chamada lança um `SalinhaError` com `message` (em português), `code`, `status` e `errors` (campo a campo). No 429 o SDK espera e tenta de novo sozinho; se a espera passar de 30 segundos, ele lança o erro com `retryAfter`.
+**Erros:** a API recusou? A chamada lança um `SalinhaError` com `message` (em português), `code`, `status` e `errors` (campo a campo). No 429 o SDK espera e tenta de novo sozinho; se a espera passar de 30 segundos, ele lança o erro com `retryAfter`. Um erro dentro de um comando ou evento não derruba o bot: vai para o terminal, e quem usou o comando lê "Algo deu errado. Tente de novo.".
 
 **Dados:** o SDK não guarda nada. Se o bot precisa lembrar de algo depois de reiniciar, grave num arquivo, como fazem os [exemplos](https://salinha.bhrx.com.br/dev/exemplos/).
 
 ### Permissões
 
-O bot só faz o que o cargo dele deixa. O cargo nasce junto com o bot, **no fim da lista**: para dar um cargo a alguém ou moderar pessoas, arraste o cargo do bot para cima em **Configurações do servidor → Cargos**. Canal privado, só com acesso dado ao cargo do bot.
+O bot só faz o que o cargo dele deixa. Você marca as permissões na aba **Acesso**, em **O que ele pede**, antes de adicionar o bot; depois, em **Configurações do servidor → Bots**. Ver canais, Enviar mensagens, Enviar arquivos, Adicionar reações, Ver histórico e Usar emojis de outros servidores já vêm marcadas.
+
+O cargo nasce junto com o bot, **no fim da lista**: para dar um cargo a alguém ou moderar pessoas, arraste o cargo do bot para cima em **Configurações do servidor → Cargos**. Canal privado, só com acesso dado ao cargo do bot.
 
 | No app | Na API | Número |
 |---|---|---|
@@ -394,6 +484,15 @@ O SDK registra os comandos ao ligar, e a lista nova troca a antiga. No app, um c
 
 `string`, `integer` e `number` aceitam `choices`, com até 25 escolhas prontas: `choices: [{ name: 'Azul', value: 'azul' }]`. Opção que a pessoa não preencheu não vem em `i.options`.
 
+Para chegar do id de uma pessoa ao nome dela, use `bot.member`:
+
+```js
+bot.command('abraco', 'Abraça alguém', [{ name: 'quem', description: 'Quem recebe', type: 'user', required: true }], async (i) => {
+  const pessoa = await bot.member(i.server_id, i.options.quem)
+  return i.reply(`${i.user.display_name} abraçou @${pessoa.username}!`)
+})
+```
+
 ### Responder
 
 | Chamada | Faz |
@@ -417,7 +516,7 @@ bot.command('clima', 'Mostra o tempo', async (i) => {
 })
 ```
 
-**Em `i` também vem:** `i.user` (`id`, `username`, `display_name`), `i.server_id`, `i.channel_id`, `i.member` (cargos e permissões; `null` no privado), `i.can('MANAGE_MESSAGES')` (a pessoa pode?) e `i.message` (a mensagem do botão).
+**Em `i` também vem:** `i.user` (`id`, `username`, `display_name`), `i.server_id`, `i.channel_id`, `i.member` (cargos e permissões; `null` no privado), `i.can('MANAGE_MESSAGES')` (a pessoa pode? O dono e quem é Administrador podem tudo; no privado é sempre `false`) e `i.message` (a mensagem do botão).
 
 > **Confira quem usou.** O app mostra o comando a todos que podem escrever no canal. Se ele é só da moderação, comece com `if (!i.can('MANAGE_MESSAGES')) return i.reply({ content: 'Só a moderação usa.', ephemeral: true })`.
 
@@ -853,6 +952,7 @@ export class Bot {
   upload(place: Place, filename: string, data: Blob | Uint8Array | string): Promise<Attachment>
   addRole(serverId: string, userId: string, roleId: string): Promise<void>
   removeRole(serverId: string, userId: string, roleId: string): Promise<void>
+  member(serverId: string, userId: string): Promise<Member | null>
   api(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown): Promise<any>
 }
 
@@ -880,7 +980,7 @@ export function select(customId: string, options: (string | SelectOption)[], con
 
 ## Exemplos prontos
 
-Cinco programas inteiros para copiar. Cada um é um arquivo que funciona do jeito que está: ele roda num servidor de verdade a cada mudança da Salinha.
+Cinco programas inteiros para copiar, e um bot em Python. Cada um é um arquivo que funciona do jeito que está: ele roda num servidor de verdade a cada mudança da Salinha.
 
 Para os bots, siga os [três passos](https://salinha.bhrx.com.br/dev/#com-codigo) e troque o conteúdo do `bot.mjs` pelo do exemplo. Tudo é configurado por comando dentro da Salinha, sem procurar id nenhum.
 
@@ -896,21 +996,19 @@ Recebe quem entra e entrega um cargo por botão. Baixe: [boas-vindas.mjs](https:
 //
 // Permissões do bot: Ver canais, Enviar mensagens e, para o cargo, Gerenciar cargos.
 // O cargo do bot precisa ficar acima do cargo que ele entrega.
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { Bot, button, row } from './salinha.js'
 
 const bot = new Bot({ token: process.env.SALINHA_TOKEN, url: process.env.SALINHA_URL })
 
 // O que cada servidor escolheu fica neste arquivo, para não se perder ao reiniciar.
 const FILE = 'boas-vindas.json'
-const choices = load()
+const choices = existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : {}
 
-function load() {
-  try {
-    return JSON.parse(readFileSync(FILE, 'utf8'))
-  } catch {
-    return {}
-  }
+/** Grava num arquivo ao lado e troca: se o computador desligar no meio, o anterior continua inteiro. */
+function save() {
+  writeFileSync(`${FILE}.novo`, JSON.stringify(choices, null, 2))
+  renameSync(`${FILE}.novo`, FILE)
 }
 
 const OPTIONS = [
@@ -925,7 +1023,7 @@ bot.command('boas-vindas', 'Escolhe onde e como receber quem entra', OPTIONS, as
     return secret('Ainda não posso dar esse cargo. Em Configurações do servidor → Cargos, arraste o meu cargo para cima dele e use o comando de novo.')
   }
   choices[i.server_id] = { channel: i.options.canal, role: i.options.cargo }
-  writeFileSync(FILE, JSON.stringify(choices, null, 2))
+  save()
   await secret('Pronto! Quem entrar agora vai ser recebido.')
 })
 
@@ -965,24 +1063,20 @@ Um voto por pessoa, com o placar mudando na mensagem. Baixe: [enquete.mjs](https
 //   /enquete pergunta:Que jogo hoje? opcoes:Minecraft, Valorant, Filme
 //
 // Permissões do bot: Ver canais e Enviar mensagens.
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { Bot, button, row } from './salinha.js'
 
 const bot = new Bot({ token: process.env.SALINHA_TOKEN, url: process.env.SALINHA_URL })
 
 // Os votos ficam num arquivo: a enquete continua valendo se o bot reiniciar.
 const FILE = 'enquetes.json'
-const polls = load()
+const polls = existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : {}
 
-function load() {
-  try {
-    return JSON.parse(readFileSync(FILE, 'utf8'))
-  } catch {
-    return {}
-  }
+/** Grava num arquivo ao lado e troca: se o computador desligar no meio, o anterior continua inteiro. */
+function save() {
+  writeFileSync(`${FILE}.novo`, JSON.stringify(polls, null, 2))
+  renameSync(`${FILE}.novo`, FILE)
 }
-
-const save = () => writeFileSync(FILE, JSON.stringify(polls))
 
 const OPTIONS = [
   { name: 'pergunta', description: 'O que perguntar', type: 'string', required: true, max: 200 },
@@ -1045,20 +1139,18 @@ Apaga palavras proibidas e convites de fora, e avisa a pessoa. Precisa [ler as m
 //
 // O bot precisa LER AS MENSAGENS: ligue isso na ficha dele (Configurações → Bots e API) e aceite
 // ao adicionar o bot ao servidor. Permissões: Ver canais, Enviar mensagens e Gerenciar mensagens.
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { Bot, hasPermission } from './salinha.js'
 
 const bot = new Bot({ token: process.env.SALINHA_TOKEN, url: process.env.SALINHA_URL })
 
 const FILE = 'palavras.json'
-const blocked = load()
+const blocked = existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : {}
 
-function load() {
-  try {
-    return JSON.parse(readFileSync(FILE, 'utf8'))
-  } catch {
-    return {}
-  }
+/** Grava num arquivo ao lado e troca: se o computador desligar no meio, o anterior continua inteiro. */
+function save() {
+  writeFileSync(`${FILE}.novo`, JSON.stringify(blocked, null, 2))
+  renameSync(`${FILE}.novo`, FILE)
 }
 
 /** Sem maiúsculas nem acentos: "Spóiler" e "spoiler" são a mesma palavra. */
@@ -1084,7 +1176,7 @@ bot.command('palavras', 'Cuida das palavras proibidas', OPTIONS, async (i) => {
   if (i.options.acao === 'bloquear') words.add(word)
   else words.delete(word)
   blocked[i.server_id] = [...words]
-  writeFileSync(FILE, JSON.stringify(blocked, null, 2))
+  save()
   await secret(i.options.acao === 'bloquear' ? `"${word}" agora é apagada.` : `"${word}" está liberada.`)
 })
 
@@ -1125,23 +1217,19 @@ bot.start()
 //   /lembrete quando:10m texto:tirar o bolo do forno
 //
 // Permissões do bot: Ver canais e Enviar mensagens.
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { Bot } from './salinha.js'
 
 const bot = new Bot({ token: process.env.SALINHA_TOKEN, url: process.env.SALINHA_URL })
 
 const FILE = 'lembretes.json'
-let reminders = load()
+let reminders = existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : []
 
-function load() {
-  try {
-    return JSON.parse(readFileSync(FILE, 'utf8'))
-  } catch {
-    return []
-  }
+/** Grava num arquivo ao lado e troca: se o computador desligar no meio, o anterior continua inteiro. */
+function save() {
+  writeFileSync(`${FILE}.novo`, JSON.stringify(reminders, null, 2))
+  renameSync(`${FILE}.novo`, FILE)
 }
-
-const save = () => writeFileSync(FILE, JSON.stringify(reminders, null, 2))
 
 const UNITS = { s: 1000, m: 60_000, h: 3_600_000, d: 86_400_000 }
 const LONGEST = 30 * UNITS.d
@@ -1426,9 +1514,11 @@ Em Python, sem instalar nada:
 import json, os, urllib.request
 
 corpo = json.dumps({"content": "Backup terminou"}).encode()
-cabecalhos = {"Content-Type": "application/json", "User-Agent": "meu-script"}
+cabecalhos = {"Content-Type": "application/json"}
 urllib.request.urlopen(urllib.request.Request(os.environ["SALINHA_WEBHOOK"], corpo, cabecalhos))
 ```
+
+Os dois leem o endereço da variável `SALINHA_WEBHOOK`. No Linux e no Mac: `export SALINHA_WEBHOOK="ENDEREÇO"` antes de rodar, ou uma linha `SALINHA_WEBHOOK=ENDEREÇO` no topo do `crontab -e`. No Windows: `setx SALINHA_WEBHOOK "ENDEREÇO"`, e abra outro terminal.
 
 | Campo | Para quê |
 |---|---|
@@ -1465,7 +1555,7 @@ Um plugin é uma página que abre num painel dentro do canal: uma enquete, um pl
 
 1. Abra **Configurações → Plugins → Criar plugin**.
 2. Escolha **Criar com IA** (diga o que quer, copie o texto, cole a resposta), comece de um modelo ou cole o seu HTML.
-3. Veja a prévia ao lado, marque o que o plugin pede e salve.
+3. Veja a prévia ao lado, confira o que o plugin pede (o app já marca o que acha no código) e salve.
 4. **Testar num canal** liga o plugin só para você. **Instalar** põe num servidor que você gerencia, e cada membro decide se liga, pelo quebra-cabeça na barra do canal.
 
 Editar é salvar uma versão nova, e as 10 últimas ficam guardadas. Para outras pessoas instalarem, ligue **Quem tem o link pode instalar** ou peça para entrar na vitrine, que o time da Salinha confere antes. Fora da vitrine, o plugin aparece com o selo **Não verificado**.
@@ -1556,8 +1646,8 @@ Tudo que pede algo ao app devolve uma Promise. Quando falha, o erro tem `codigo`
 - await salinha.armazenamento.ler(chave): o valor guardado, ou null.
 - await salinha.armazenamento.gravar(chave, valor): guarda qualquer valor que vire JSON.
 - await salinha.armazenamento.apagar(chave).
-- await salinha.armazenamento.mudar(chave, (atual) => novo): lê, muda e grava sem perder o que outra pessoa gravou ao mesmo tempo. Use SEMPRE esta quando várias pessoas mudam o mesmo valor (votos, listas, placar). `atual` é null na primeira vez.
-- const parar = salinha.armazenamento.aoMudar(chave, fn): chama fn(valor) quando qualquer pessoa muda a chave. É assim que todos veem a mesma coisa ao vivo.
+- await salinha.armazenamento.mudar(chave, (atual) => novo): lê, muda e grava sem perder o que outra pessoa gravou ao mesmo tempo. Use SEMPRE esta quando várias pessoas mudam o mesmo valor (votos, listas, placar). `atual` é null na primeira vez. Devolve o valor novo. A função pode rodar mais de uma vez: só calcule nela.
+- const parar = salinha.armazenamento.aoMudar(chave, fn): chama fn(valor) quando qualquer pessoa muda a chave, inclusive você; não chama ao começar, então leia uma vez antes. É assim que todos veem a mesma coisa ao vivo.
 - await salinha.aviso(texto, tipo): aviso rápido no app; tipo é "info", "sucesso" ou "erro".
 - await salinha.tamanho({ largura, altura }): muda o tamanho do painel, em px (de 280 por 200 a 720 por 760).
 
@@ -1565,7 +1655,7 @@ Sobre o armazenamento:
 - O valor é do servidor inteiro: todos os que usam o plugin ali leem e mudam. Para algo só da pessoa, passe { de: "pessoa" } no fim: ler(chave, { de: "pessoa" }), gravar(chave, valor, { de: "pessoa" }), mudar(chave, fn, { de: "pessoa" }), aoMudar(chave, fn, { de: "pessoa" }), apagar(chave, { de: "pessoa" }).
 - Para algo de um canal, ponha o id do canal na chave: "placar." + canal.id.
 - A chave tem até 64 letras sem acento, números, ponto, hífen, dois-pontos ou sublinhado. Cada valor vai até 64 KB.
-- Qualquer membro pode mudar o que é do servidor: não guarde segredo ali.
+- Qualquer membro pode mudar o que é do servidor: não guarde segredo ali. "Cada um só apaga o seu" vale na tela (compare o id da pessoa), não como tranca.
 
 #### Visual
 

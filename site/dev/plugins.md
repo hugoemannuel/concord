@@ -6,7 +6,7 @@ Um plugin é uma página que abre num painel dentro do canal: uma enquete, um pl
 
 1. Abra **Configurações → Plugins → Criar plugin**.
 2. Escolha **Criar com IA** (diga o que quer, copie o texto, cole a resposta), comece de um modelo ou cole o seu HTML.
-3. Veja a prévia ao lado, marque o que o plugin pede e salve.
+3. Veja a prévia ao lado, confira o que o plugin pede (o app já marca o que acha no código) e salve.
 4. **Testar num canal** liga o plugin só para você. **Instalar** põe num servidor que você gerencia, e cada membro decide se liga, pelo quebra-cabeça na barra do canal.
 
 Editar é salvar uma versão nova, e as 10 últimas ficam guardadas. Para outras pessoas instalarem, ligue **Quem tem o link pode instalar** ou peça para entrar na vitrine, que o time da Salinha confere antes. Fora da vitrine, o plugin aparece com o selo **Não verificado**.
@@ -97,8 +97,8 @@ Tudo que pede algo ao app devolve uma Promise. Quando falha, o erro tem `codigo`
 - await salinha.armazenamento.ler(chave): o valor guardado, ou null.
 - await salinha.armazenamento.gravar(chave, valor): guarda qualquer valor que vire JSON.
 - await salinha.armazenamento.apagar(chave).
-- await salinha.armazenamento.mudar(chave, (atual) => novo): lê, muda e grava sem perder o que outra pessoa gravou ao mesmo tempo. Use SEMPRE esta quando várias pessoas mudam o mesmo valor (votos, listas, placar). `atual` é null na primeira vez.
-- const parar = salinha.armazenamento.aoMudar(chave, fn): chama fn(valor) quando qualquer pessoa muda a chave. É assim que todos veem a mesma coisa ao vivo.
+- await salinha.armazenamento.mudar(chave, (atual) => novo): lê, muda e grava sem perder o que outra pessoa gravou ao mesmo tempo. Use SEMPRE esta quando várias pessoas mudam o mesmo valor (votos, listas, placar). `atual` é null na primeira vez. Devolve o valor novo. A função pode rodar mais de uma vez: só calcule nela.
+- const parar = salinha.armazenamento.aoMudar(chave, fn): chama fn(valor) quando qualquer pessoa muda a chave, inclusive você; não chama ao começar, então leia uma vez antes. É assim que todos veem a mesma coisa ao vivo.
 - await salinha.aviso(texto, tipo): aviso rápido no app; tipo é "info", "sucesso" ou "erro".
 - await salinha.tamanho({ largura, altura }): muda o tamanho do painel, em px (de 280 por 200 a 720 por 760).
 
@@ -106,7 +106,7 @@ Sobre o armazenamento:
 - O valor é do servidor inteiro: todos os que usam o plugin ali leem e mudam. Para algo só da pessoa, passe { de: "pessoa" } no fim: ler(chave, { de: "pessoa" }), gravar(chave, valor, { de: "pessoa" }), mudar(chave, fn, { de: "pessoa" }), aoMudar(chave, fn, { de: "pessoa" }), apagar(chave, { de: "pessoa" }).
 - Para algo de um canal, ponha o id do canal na chave: "placar." + canal.id.
 - A chave tem até 64 letras sem acento, números, ponto, hífen, dois-pontos ou sublinhado. Cada valor vai até 64 KB.
-- Qualquer membro pode mudar o que é do servidor: não guarde segredo ali.
+- Qualquer membro pode mudar o que é do servidor: não guarde segredo ali. "Cada um só apaga o seu" vale na tela (compare o id da pessoa), não como tranca.
 
 ### Visual
 

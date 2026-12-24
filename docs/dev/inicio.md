@@ -32,8 +32,8 @@ https://salinha.bhrx.com.br/dev/llms-full.txt
 
 Você precisa do [Node 22 ou mais novo](https://nodejs.org/pt) e de um bot criado em **Configurações → Bots e API**, já adicionado ao seu servidor.
 
-1. Crie uma pasta e baixe nela o [salinha.js](/dev/salinha.js).
-2. Salve estes dois arquivos na mesma pasta:
+1. Crie uma pasta e baixe nela o [salinha.js](/dev/salinha.js) (botão direito, **Salvar link como**).
+2. Salve estes dois arquivos na mesma pasta, com estes nomes exatos (`.env` começa com ponto e não tem `.txt` no fim):
 
 ```js bot.mjs
 import { Bot } from './salinha.js'
@@ -51,7 +51,7 @@ SALINHA_TOKEN=cole-o-token-aqui
 SALINHA_URL=https://app-salinha.bhrx.com.br
 ```
 
-3. No terminal, dentro da pasta, ligue o bot:
+3. Abra o terminal nessa pasta (no Windows, escreva `cmd` na barra de endereço da pasta e aperte Enter) e ligue o bot:
 
 ```sh
 node --env-file=.env bot.mjs

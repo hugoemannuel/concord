@@ -283,6 +283,7 @@ export class Bot {
   upload(place: Place, filename: string, data: Blob | Uint8Array | string): Promise<Attachment>
   addRole(serverId: string, userId: string, roleId: string): Promise<void>
   removeRole(serverId: string, userId: string, roleId: string): Promise<void>
+  member(serverId: string, userId: string): Promise<Member | null>
   api(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown): Promise<any>
 }
 

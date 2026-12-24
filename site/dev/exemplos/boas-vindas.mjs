@@ -5,21 +5,19 @@
 //
 // Permissões do bot: Ver canais, Enviar mensagens e, para o cargo, Gerenciar cargos.
 // O cargo do bot precisa ficar acima do cargo que ele entrega.
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { Bot, button, row } from './salinha.js'
 
 const bot = new Bot({ token: process.env.SALINHA_TOKEN, url: process.env.SALINHA_URL })
 
 // O que cada servidor escolheu fica neste arquivo, para não se perder ao reiniciar.
 const FILE = 'boas-vindas.json'
-const choices = load()
+const choices = existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : {}
 
-function load() {
-  try {
-    return JSON.parse(readFileSync(FILE, 'utf8'))
-  } catch {
-    return {}
-  }
+/** Grava num arquivo ao lado e troca: se o computador desligar no meio, o anterior continua inteiro. */
+function save() {
+  writeFileSync(`${FILE}.novo`, JSON.stringify(choices, null, 2))
+  renameSync(`${FILE}.novo`, FILE)
 }
 
 const OPTIONS = [
@@ -34,7 +32,7 @@ bot.command('boas-vindas', 'Escolhe onde e como receber quem entra', OPTIONS, as
     return secret('Ainda não posso dar esse cargo. Em Configurações do servidor → Cargos, arraste o meu cargo para cima dele e use o comando de novo.')
   }
   choices[i.server_id] = { channel: i.options.canal, role: i.options.cargo }
-  writeFileSync(FILE, JSON.stringify(choices, null, 2))
+  save()
   await secret('Pronto! Quem entrar agora vai ser recebido.')
 })
 

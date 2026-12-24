@@ -3,23 +3,19 @@
 //   /lembrete quando:10m texto:tirar o bolo do forno
 //
 // Permissões do bot: Ver canais e Enviar mensagens.
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { Bot } from './salinha.js'
 
 const bot = new Bot({ token: process.env.SALINHA_TOKEN, url: process.env.SALINHA_URL })
 
 const FILE = 'lembretes.json'
-let reminders = load()
+let reminders = existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : []
 
-function load() {
-  try {
-    return JSON.parse(readFileSync(FILE, 'utf8'))
-  } catch {
-    return []
-  }
+/** Grava num arquivo ao lado e troca: se o computador desligar no meio, o anterior continua inteiro. */
+function save() {
+  writeFileSync(`${FILE}.novo`, JSON.stringify(reminders, null, 2))
+  renameSync(`${FILE}.novo`, FILE)
 }
-
-const save = () => writeFileSync(FILE, JSON.stringify(reminders, null, 2))
 
 const UNITS = { s: 1000, m: 60_000, h: 3_600_000, d: 86_400_000 }
 const LONGEST = 30 * UNITS.d
