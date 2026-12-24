@@ -93,7 +93,9 @@ export default function BotSelectList({
   }, [listId, active])
   useDismiss((target) => insideAny([panelRef.current, anchor], target), onClose, {
     event: 'pointerdown',
-    escape: false
+    escape: false,
+    // Na folha quem fecha é o fundo, no clique: some só depois do toque, que não cai no botão de baixo.
+    enabled: !sheet
   })
 
   const finish = (values: string[]): void => {
@@ -126,7 +128,7 @@ export default function BotSelectList({
 
   return createPortal(
     <>
-      {sheet && <div aria-hidden="true" className="fixed inset-0 z-50 bg-black/50" />}
+      {sheet && <div aria-hidden="true" onClick={onClose} className="fixed inset-0 z-50 bg-black/50" />}
       <div
         ref={panelRef}
         onKeyDown={onPanelKey}

@@ -1,6 +1,6 @@
 import Button from '../../../shared/ui/Button'
 import { ExternalLinkIcon } from '../../../shared/ui/icons'
-import type { ButtonView, LinkView } from '../lib/componentView'
+import { emojiName, type ButtonView, type LinkView } from '../lib/componentView'
 import ComponentEmojiMark from './ComponentEmojiMark'
 
 const VARIANT = { 1: 'primary', 2: 'secondary', 3: 'success', 4: 'danger' } as const
@@ -24,11 +24,12 @@ export function BotButton({
       variant={VARIANT[view.style]}
       loading={waiting}
       disabled={view.disabled}
+      aria-label={emojiName(view)}
       onClick={onPress}
       className={SHAPE}
     >
       {!waiting && <ComponentEmojiMark emoji={view.emoji} />}
-      <span className="min-w-0">{view.label}</span>
+      {view.label && <span className="min-w-0">{view.label}</span>}
     </Button>
   )
 }
@@ -38,7 +39,7 @@ export function BotLink({ view }: { view: LinkView }): React.JSX.Element {
   const content = (
     <>
       <ComponentEmojiMark emoji={view.emoji} />
-      <span className="min-w-0">{view.label}</span>
+      {view.label && <span className="min-w-0">{view.label}</span>}
       <ExternalLinkIcon size={16} className="shrink-0" />
     </>
   )
@@ -55,6 +56,7 @@ export function BotLink({ view }: { view: LinkView }): React.JSX.Element {
       target="_blank"
       rel="noopener noreferrer"
       title={new URL(view.href).host}
+      aria-label={emojiName(view)}
       className={`focus-ring inline-flex min-h-10 items-center justify-center gap-2 rounded-md bg-fg/10 px-4 text-ds-sm font-medium text-strong transition-colors hover:bg-fg/15 ${SHAPE}`}
     >
       {content}

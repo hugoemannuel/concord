@@ -56,6 +56,27 @@ describe('commandFormStore', () => {
     expect(form()).toMatchObject({ sending: false, error: 'Sem permissão', draft: { lados: { text: '6' } } })
   })
 
+  it('recusa de uma opção que o formulário não tem vira o erro geral', async () => {
+    store.getState().change(ROOM, 'lados', { text: '6' })
+    api.sendInteraction.mockRejectedValueOnce(new ApiError(400, 'Falta a cor', 'invalid_option', { option: 'cor' }))
+    expect(await store.getState().submit(ROOM)).toBeNull()
+    expect(form()).toMatchObject({ error: 'Falta a cor', errors: {} })
+  })
+
+  it('o fim de um envio antigo não mexe no comando aberto depois', async () => {
+    const other = { ...command, name: 'outro' }
+    for (const end of ['certo', 'erro']) {
+      store.getState().open(ROOM, bot, command)
+      store.getState().change(ROOM, 'lados', { text: '6' })
+      if (end === 'erro') api.sendInteraction.mockRejectedValueOnce(new ApiError(403, 'Não'))
+      const sent = store.getState().submit(ROOM)
+      store.getState().close(ROOM)
+      store.getState().open(ROOM, bot, other)
+      await sent
+      expect(form(), end).toMatchObject({ command: { name: 'outro' }, error: null, sending: false })
+    }
+  })
+
   it('não manda duas vezes, e fechar no meio não reabre', async () => {
     store.getState().change(ROOM, 'lados', { text: '6' })
     const first = store.getState().submit(ROOM)

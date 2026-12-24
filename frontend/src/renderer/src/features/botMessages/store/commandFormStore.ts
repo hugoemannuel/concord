@@ -6,6 +6,8 @@ import { useInteractionStore } from './interactionStore'
 
 /** Um comando de bot sendo preenchido no lugar do campo de mensagem. */
 export interface CommandForm {
+  /** Muda a cada abertura: o fim de um envio antigo não mexe no formulário novo. */
+  id: number
   bot: BotIdentity
   command: BotCommand
   draft: FormDraft
@@ -30,13 +32,28 @@ interface CommandFormState {
 const firstError = (form: CommandForm, errors: Record<string, string>): string | null =>
   form.command.options?.find((o) => errors[o.name])?.name ?? null
 
+let nextId = 0
+
 export const useCommandFormStore = create<CommandFormState>((set, get) => {
-  /** Só mexe no formulário que ainda está aberto na sala. */
-  const patch = (room: string, change: Partial<CommandForm>): void =>
+  /** Troca o formulário da sala, só se ainda é o mesmo; `null` fecha. */
+  const patch = (room: string, id: number, change: Partial<CommandForm> | null): void =>
     set((s) => {
       const form = s.byRoom[room]
-      return form ? { byRoom: { ...s.byRoom, [room]: { ...form, ...change } } } : s
+      if (form?.id !== id) return s
+      return { byRoom: { ...s.byRoom, [room]: change ? { ...form, ...change } : undefined } }
     })
+
+  /** O envio foi recusado: o motivo vai para o campo, se ele está na tela. */
+  const refuse = (room: string, form: CommandForm, err: unknown): string | null => {
+    const field = invalidField(err)
+    const shown = field && form.command.options?.some((o) => o.name === field.name) ? field : null
+    patch(room, form.id, {
+      sending: false,
+      errors: shown ? { [shown.name]: shown.message } : {},
+      error: shown ? null : sendErrorText(err)
+    })
+    return shown?.name ?? null
+  }
 
   return {
     byRoom: {},
@@ -45,7 +62,7 @@ export const useCommandFormStore = create<CommandFormState>((set, get) => {
       set((s) => ({
         byRoom: {
           ...s.byRoom,
-          [room]: { bot, command, draft: {}, errors: {}, error: null, sending: false }
+          [room]: { id: nextId++, bot, command, draft: {}, errors: {}, error: null, sending: false }
         }
       })),
 
@@ -53,7 +70,7 @@ export const useCommandFormStore = create<CommandFormState>((set, get) => {
       const form = get().byRoom[room]
       if (!form) return
       const errors = Object.fromEntries(Object.entries(form.errors).filter(([name]) => name !== option))
-      patch(room, { draft: { ...form.draft, [option]: value }, errors })
+      patch(room, form.id, { draft: { ...form.draft, [option]: value }, errors })
     },
 
     submit: async (room) => {
@@ -63,10 +80,10 @@ export const useCommandFormStore = create<CommandFormState>((set, get) => {
       const errors = formErrors(options, form.draft)
       const wrong = firstError(form, errors)
       if (wrong) {
-        patch(room, { errors, error: null })
+        patch(room, form.id, { errors, error: null })
         return wrong
       }
-      patch(room, { sending: true, errors: {}, error: null })
+      patch(room, form.id, { sending: true, errors: {}, error: null })
       try {
         await useInteractionStore.getState().runCommand({
           room,
@@ -74,16 +91,10 @@ export const useCommandFormStore = create<CommandFormState>((set, get) => {
           command: form.command.name,
           options: formValues(options, form.draft)
         })
-        get().close(room)
+        patch(room, form.id, null)
         return null
       } catch (err) {
-        const field = invalidField(err)
-        patch(room, {
-          sending: false,
-          errors: field ? { [field.name]: field.message } : {},
-          error: field ? null : sendErrorText(err)
-        })
-        return field?.name ?? null
+        return refuse(room, form, err)
       }
     },
 

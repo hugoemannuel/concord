@@ -3,6 +3,7 @@
 import { splitCustomEmojis, type CustomEmojiRef } from '../../emojis/lib/emojiToken'
 import { safeHref } from '../../chat/lib/linkify'
 import { isRecord } from '../../../shared/lib/listGuards'
+import { textOf } from './text'
 import type {
   ActionRow,
   ButtonComponent,
@@ -55,15 +56,21 @@ export function emojiText(emoji: ComponentEmoji | null | undefined): EmojiView |
     const custom = splitCustomEmojis(emoji).find((p) => p.emoji)?.emoji
     return custom ? { custom } : emoji ? { text: emoji } : null
   }
-  if (!emoji?.name) return null
-  return emoji.id ? { custom: { id: emoji.id, name: emoji.name } } : { text: emoji.name }
+  const name = textOf(emoji?.name)
+  if (!name) return null
+  const id = textOf(emoji?.id)
+  return id ? { custom: { id, name } } : { text: name }
 }
 
+/** Nome para o leitor de tela de um botão que só tem emoji; undefined quando há rótulo. */
+export const emojiName = (view: { label: string; emoji: EmojiView | null }): string | undefined =>
+  view.label ? undefined : (view.emoji?.custom?.name ?? view.emoji?.text)
+
 function linkView(b: ButtonComponent): LinkView {
-  const href = safeHref(b.url ?? '')
+  const href = safeHref(textOf(b.url))
   return {
     kind: 'link',
-    label: b.label ?? '',
+    label: textOf(b.label),
     emoji: emojiText(b.emoji),
     href,
     disabled: Boolean(b.disabled) || !href
@@ -75,13 +82,13 @@ const buttonStyle = (style: number): ButtonView['style'] =>
 
 function buttonView(b: ButtonComponent): ButtonView | LinkView | null {
   if (b.style === LINK_STYLE) return linkView(b)
-  if (!b.custom_id) return null
+  if (!textOf(b.custom_id)) return null
   return {
     kind: 'button',
     style: buttonStyle(b.style),
-    label: b.label ?? '',
+    label: textOf(b.label),
     emoji: emojiText(b.emoji),
-    customId: b.custom_id,
+    customId: textOf(b.custom_id),
     disabled: Boolean(b.disabled)
   }
 }
@@ -90,14 +97,15 @@ const clamp = (n: number, min: number, max: number): number => Math.min(Math.max
 
 function selectView(s: SelectComponent): SelectView | null {
   const options = (Array.isArray(s.options) ? s.options : [])
-    .filter((o) => isRecord(o) && Boolean(o.label))
+    .filter((o) => isRecord(o) && Boolean(textOf(o.label) && textOf(o.value)))
     .slice(0, MAX_OPTIONS)
-  if (!s.custom_id || options.length === 0) return null
+    .map((o) => ({ ...o, description: textOf(o.description) }))
+  if (!textOf(s.custom_id) || options.length === 0) return null
   const max = clamp(s.max_values ?? 1, 1, options.length)
   return {
     kind: 'select',
     customId: s.custom_id,
-    placeholder: s.placeholder || (max > 1 ? 'Escolha as opções' : 'Escolha uma opção'),
+    placeholder: textOf(s.placeholder) || (max > 1 ? 'Escolha as opções' : 'Escolha uma opção'),
     min: clamp(s.min_values ?? 1, 0, max),
     max,
     options,

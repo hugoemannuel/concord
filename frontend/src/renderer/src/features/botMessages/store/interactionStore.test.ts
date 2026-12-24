@@ -88,6 +88,17 @@ describe('interactionStore', () => {
     expect(pending(KEY)).toBeUndefined()
   })
 
+  it('adiou e respondeu antes do POST voltar: valem os dois, na ordem', async () => {
+    let answer: (v: { interaction_id: string }) => void = () => {}
+    api.sendInteraction.mockReturnValue(new Promise((r) => (answer = r)))
+    const sent = store.getState().runCommand(command)
+    event('deferred', { interaction_id: 'i9' })
+    event('update', { interaction_id: 'i9' })
+    answer({ interaction_id: 'i9' })
+    await sent
+    expect(store.getState().pending).toEqual([])
+  })
+
   it('efêmera: entra na sala, muda, sai pelo bot ou pela pessoa', async () => {
     await store.getState().runCommand(command)
     event('reply', { interaction_id: 'i1', channel_id: 'c1', message: reply('e1') })
@@ -178,6 +189,36 @@ describe('interactionStore', () => {
       await store.getState().submitModal({ nome: 'Ana' })
       event('failed', { interaction_id: 'i2', reason: 'timeout' })
       expect(store.getState().modal).toMatchObject({ status: 'idle', error: NO_ANSWER })
+    })
+
+    it('o bot adiou: o modal sai da frente e a espera vai para o fim da conversa', async () => {
+      await open()
+      api.sendInteraction.mockResolvedValue({ interaction_id: 'i2' })
+      await store.getState().submitModal({ nome: 'Ana' })
+      event('deferred', { interaction_id: 'i2' })
+      expect(store.getState().modal).toBeNull()
+      expect(store.getState().pending).toMatchObject([{ kind: 'command', status: 'deferred', label: 'Conte mais' }])
+      event('update', { interaction_id: 'i2' })
+      expect(store.getState().pending).toEqual([])
+    })
+
+    it('recusa de um campo que não está no modal vira o erro geral', async () => {
+      await open()
+      api.sendInteraction.mockRejectedValue(new ApiError(400, 'Falta idade', 'invalid_option', { field: 'idade' }))
+      await store.getState().submitModal({ nome: 'A' })
+      expect(store.getState().modal).toMatchObject({ error: 'Falta idade', fieldErrors: {} })
+    })
+
+    it('recusa atrasada do modal fechado não suja o seguinte', async () => {
+      await open()
+      let refuse: (e: Error) => void = () => {}
+      api.sendInteraction.mockReturnValue(new Promise((_, r) => (refuse = r)))
+      const sent = store.getState().submitModal({ nome: 'A' })
+      store.getState().closeModal()
+      event('modal', { interaction_id: 'i7', channel_id: 'c1', bot, custom_id: 'x', title: 'Outro', fields: [{ id: 'a', label: 'A' }] })
+      refuse(new ApiError(500, 'x'))
+      await sent
+      expect(store.getState().modal).toMatchObject({ title: 'Outro', status: 'idle', error: null })
     })
 
     it('campo recusado: o erro vai para o campo', async () => {

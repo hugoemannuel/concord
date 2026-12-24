@@ -33,18 +33,36 @@ export function pickerKind(o: CommandOption): PickerKind | null {
 
 const isNumeric = (o: CommandOption): boolean => o.type === 'integer' || o.type === 'number'
 
-/** "1,5" e "1.5"; o que não é número decimal comum vira NaN. */
-function parseNumber(text: string): number {
-  const t = text.trim().replace(',', '.')
-  return /^-?(\d+\.?\d*|\.\d+)$/.test(t) ? Number(t) : NaN
+const THOUSANDS = /^-?\d{1,3}(\.\d{3})+$/
+const DECIMAL = /^-?(\d+\.?\d*|\.\d+)$/
+
+/** Inteiro, com ou sem ponto de milhar ("1.000"); o resto vira NaN. */
+function parseInteger(text: string): number {
+  const t = text.trim()
+  return /^-?\d+$/.test(t) || THOUSANDS.test(t) ? Number(t.replaceAll('.', '')) : NaN
 }
+
+/** "1,5", "1.5" e "1.500,50"; o que não é número decimal comum vira NaN. */
+function parseDecimal(text: string): number {
+  const [whole, ...cents] = text.trim().split(',')
+  const t = [cents.length && THOUSANDS.test(whole) ? whole.replaceAll('.', '') : whole, ...cents].join('.')
+  return DECIMAL.test(t) ? Number(t) : NaN
+}
+
+const parseNumber = (o: CommandOption, text: string): number =>
+  o.type === 'integer' ? parseInteger(text) : parseDecimal(text)
 
 const isEmpty = (d: FieldDraft): boolean => d.value === undefined && d.text.trim() === ''
 
 function numberError(o: CommandOption, text: string): string | null {
-  const n = parseNumber(text)
-  if (o.type === 'integer' && !Number.isInteger(n)) return 'Digite um número inteiro.'
-  if (!Number.isFinite(n)) return 'Digite um número.'
+  // "1.500" num número com casas: mil e quinhentos ou um e meio?
+  if (o.type === 'number' && THOUSANDS.test(text.trim())) return 'Escreva o número sem ponto de milhar.'
+  const n = parseNumber(o, text)
+  if (!Number.isFinite(n)) return o.type === 'integer' ? 'Digite um número inteiro.' : 'Digite um número.'
+  return rangeError(o, n)
+}
+
+function rangeError(o: CommandOption, n: number): string | null {
   if (o.min != null && n < o.min) return `O menor valor é ${o.min}.`
   return o.max != null && n > o.max ? `O maior valor é ${o.max}.` : null
 }
@@ -73,7 +91,7 @@ export function formErrors(options: CommandOption[], draft: FormDraft): Record<s
 }
 
 const valueOf = (o: CommandOption, d: FieldDraft): OptionValue =>
-  d.value ?? (isNumeric(o) ? parseNumber(d.text) : d.text.trim())
+  d.value ?? (isNumeric(o) ? parseNumber(o, d.text) : d.text.trim())
 
 /** O corpo da API; opção em branco não vai. */
 export function formValues(options: CommandOption[], draft: FormDraft): Record<string, OptionValue> {
@@ -119,16 +137,26 @@ export function inputMode(o: CommandOption): 'text' | 'numeric' | 'decimal' {
 export function nextField(options: CommandOption[], draft: FormDraft, current: string): string | null {
   const blank = (o: CommandOption): boolean => isEmpty(draft[o.name] ?? EMPTY)
   const after = options.slice(options.findIndex((o) => o.name === current) + 1).find(blank)
-  return (after ?? options.find((o) => o.required && blank(o)))?.name ?? null
+  const next = (after ?? options.find((o) => o.required && blank(o)))?.name
+  return next === undefined || next === current ? null : next
 }
 
 const plain = (s: string): string => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 
-/** Itens da lista do campo, por qualquer parte do nome ou do @; quem começa com o texto vem antes. */
+/** 0: é o nome inteiro; 1: começa com o texto; 2: tem o texto no meio; -1: não tem. */
+function matchRank(names: string[], q: string): number {
+  if (names.includes(q)) return 0
+  if (names.some((n) => n.startsWith(q))) return 1
+  return names.some((n) => n.includes(q)) ? 2 : -1
+}
+
+/** Itens da lista do campo, por qualquer parte do nome ou do @ (o "@" ou "#" digitado não conta). */
 export function pickerItems(items: PickItem[], query: string): PickItem[] {
-  const q = plain(query.trim())
-  const names = (i: PickItem): string[] => [i.label, i.detail ?? ''].map(plain)
-  const starts = (i: PickItem): boolean => names(i).some((n) => n.startsWith(q))
-  const found = items.filter((i) => names(i).some((n) => n.includes(q)))
-  return [...found.filter(starts), ...found.filter((i) => !starts(i))].slice(0, MAX_ITEMS)
+  const q = plain(query.trim().replace(/^[@#]/, ''))
+  return items
+    .map((item) => ({ item, rank: matchRank([item.label, item.detail ?? ''].map(plain), q) }))
+    .filter((m) => m.rank >= 0)
+    .sort((a, b) => (q ? a.rank - b.rank : 0))
+    .slice(0, MAX_ITEMS)
+    .map((m) => m.item)
 }

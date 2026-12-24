@@ -96,9 +96,9 @@ export function commandMenuView(
   commands: MenuCommand[],
   state: CommandMenuState
 ): { items: MenuCommand[]; highlight: number } {
-  if (!/^\/\S*$/.test(input) || state.dismissed === input) return { items: [], highlight: -1 }
-  const query = plain(input.slice(1))
-  const items = search(query, commands)
+  if (state.dismissed === input) return { items: [], highlight: -1 }
+  const query = plain(input.slice(1)).trim()
+  const items = /^\/\S*$/.test(input) ? search(query, commands) : typedBotCommands(input, commands)
   const chosen = state.choice?.input === input ? state.choice.index : null
   return { items, highlight: chosen ?? defaultHighlight(query, items) }
 }
@@ -107,10 +107,16 @@ export function commandMenuView(
 export const startsGroup = (items: MenuCommand[], index: number): boolean =>
   items[index - 1]?.group.id !== items[index].group.id
 
-/** "/comando " digitado inteiro: o comando de bot a preencher, se for um só. */
-export function typedBotCommand(input: string, commands: MenuCommand[]): MenuCommand | null {
+/** "/comando " digitado inteiro: os bots que o têm. Vazio se é um comando nosso, que vai como texto. */
+function typedBotCommands(input: string, commands: MenuCommand[]): MenuCommand[] {
   const typed = /^\/(\S+)\s$/.exec(input)
-  if (!typed) return null
+  if (!typed) return []
   const exact = commands.filter((c) => namesOf(c).includes(plain(typed[1])))
-  return exact.length === 1 && exact[0].bot ? exact[0] : null
+  return exact.every((c) => c.bot) ? exact : []
+}
+
+/** O comando de bot a preencher logo que se digita "/comando ", se for um só. */
+export function typedBotCommand(input: string, commands: MenuCommand[]): MenuCommand | null {
+  const exact = typedBotCommands(input, commands)
+  return exact.length === 1 ? exact[0] : null
 }

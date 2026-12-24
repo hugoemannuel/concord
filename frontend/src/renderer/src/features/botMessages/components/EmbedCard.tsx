@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react'
 import SafeLink from '../../chat/components/markdown/SafeLink'
+import { hostLabel, labelTrust } from '../../chat/lib/markdown/linkLabel'
 import { MessageTime } from '../../chat/components/MessageTime'
 import type { EmbedView } from '../lib/embedView'
 import type { EmbedField } from '../lib/types'
@@ -8,14 +8,15 @@ import EmbedText from './EmbedText'
 
 const LINK = 'text-link hover:underline focus-ring rounded'
 
-/** Texto que é link quando o embed trouxe um endereço válido. */
-function MaybeLink({ href, children }: { href: string | null; children: ReactNode }): React.JSX.Element {
-  return href ? (
+/** Título ou autor: link quando o embed trouxe um endereço válido e o texto não finge ser outro. */
+function MaybeLink({ href, text }: { href: string | null; text: string }): React.JSX.Element {
+  const trust = href ? labelTrust(text, href) : 'fake'
+  if (!href || trust === 'fake') return <>{text}</>
+  return (
     <SafeLink href={href} className={LINK}>
-      {children}
+      {text}
+      {trust === 'show-host' && hostLabel(href)}
     </SafeLink>
-  ) : (
-    <>{children}</>
   )
 }
 
@@ -30,7 +31,7 @@ function EmbedAuthor({ author }: { author: EmbedView['author'] }): React.JSX.Ele
     <div className="flex min-w-0 items-center gap-2 text-ds-sm font-semibold text-strong">
       <SmallIcon src={author.iconUrl} />
       <span className="min-w-0 break-words">
-        <MaybeLink href={author.href}>{author.name}</MaybeLink>
+        <MaybeLink href={author.href} text={author.name} />
       </span>
     </div>
   )
@@ -84,7 +85,7 @@ export default function EmbedCard({ view }: { view: EmbedView }): React.JSX.Elem
           <EmbedAuthor author={view.author} />
           {view.title && (
             <p className="break-words text-ds-md font-semibold text-strong">
-              <MaybeLink href={view.href}>{view.title}</MaybeLink>
+              <MaybeLink href={view.href} text={view.title} />
             </p>
           )}
           {view.description && <EmbedText text={view.description} />}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { componentRows, emojiText, nextSelection, selectReady } from './componentView'
+import { componentRows, emojiName, emojiText, type ButtonView, nextSelection, selectReady } from './componentView'
 import type { SelectOption } from './types'
 
 const button = (over = {}): object => ({ type: 2, style: 1, label: 'Ok', custom_id: 'ok', ...over })
@@ -50,6 +50,22 @@ describe('componentRows', () => {
     expect(rows({ type: 99 }, button({ custom_id: undefined }), null as never)).toEqual([])
     expect(componentRows([null, { type: 1 }, 'x'] as never)).toEqual([])
     expect(componentRows(undefined)).toEqual([])
+  })
+
+  it('texto que não é texto não derruba a tela', () => {
+    const [[b, s]] = rows(
+      button({ label: { a: 1 }, emoji: { name: 3 } }),
+      select({ placeholder: 9, options: [{ label: 'A', value: 'a', description: {} }, { label: 1, value: 2 }] })
+    )
+    expect(b).toMatchObject({ label: '', emoji: null })
+    expect(s).toMatchObject({ placeholder: 'Escolha uma opção', options: [{ label: 'A', description: '' }] })
+  })
+
+  it('botão só com emoji tem nome para o leitor de tela', () => {
+    const view = (over: object): string | undefined => emojiName(rows(button(over))[0][0] as ButtonView)
+    expect(view({ label: '', emoji: '➡️' })).toBe('➡️')
+    expect(view({ label: '', emoji: { id: 'x', name: 'gato' } })).toBe('gato')
+    expect(view({ label: 'Ir', emoji: '➡️' })).toBeUndefined()
   })
 
   it('no máximo 5 fileiras de 5', () => {

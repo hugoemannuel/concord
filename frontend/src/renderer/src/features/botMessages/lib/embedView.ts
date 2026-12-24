@@ -3,6 +3,7 @@
 // a segunda trava, e o que faz um servidor mais novo não derrubar a tela.
 import { safeHref } from '../../chat/lib/linkify'
 import { isRecord } from '../../../shared/lib/listGuards'
+import { textOf } from './text'
 import type { Embed, EmbedField, EmbedImage } from './types'
 
 const MAX_EMBEDS = 10
@@ -54,7 +55,6 @@ export interface EmbedView {
   rows: EmbedField[][]
 }
 
-const textOf = (value: unknown): string => (typeof value === 'string' ? value : '')
 const hrefOf = (value: unknown): string | null => safeHref(textOf(value))
 
 function imageView(image: EmbedImage | null | undefined, apiBase: string): EmbedImageView | null {

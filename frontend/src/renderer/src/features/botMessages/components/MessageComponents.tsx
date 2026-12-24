@@ -49,6 +49,14 @@ function ComponentErrors({ messageId }: { messageId: string }): React.JSX.Elemen
   )
 }
 
+/** Muda quando o bot troca as opções ou o padrão da lista: ela recomeça com o que ele mandou. */
+const viewKey = (view: ComponentView, index: number): string => {
+  if (view.kind === 'link') return String(index)
+  return view.kind === 'button'
+    ? view.customId
+    : JSON.stringify([view.customId, view.max, view.options.map((o) => o.value), view.initial])
+}
+
 /** Botões e listas de uma mensagem de bot. */
 export default function MessageComponents({
   message,
@@ -72,7 +80,7 @@ export default function MessageComponents({
       {rows.map((row, i) => (
         <div key={i} className="flex min-w-0 flex-wrap gap-2">
           {row.map((view, j) => (
-            <Component key={view.kind === 'link' ? j : view.customId} view={view} target={target} />
+            <Component key={viewKey(view, j)} view={view} target={target} />
           ))}
         </div>
       ))}

@@ -44,7 +44,7 @@ export function useCommandMenu(o: Options): CommandMenu {
   const bots = useCommandStore((s) => s.byRoom[room] ?? NO_BOTS)
   const [state, setState] = useRoomState(room, COMMAND_MENU_IDLE)
   const commands = useMemo(
-    () => [...botMenuCommands(bots), ...builtinMenuCommands(builtins)],
+    () => [...builtinMenuCommands(builtins), ...botMenuCommands(bots)],
     [bots, builtins]
   )
   const typing = draft.startsWith('/')

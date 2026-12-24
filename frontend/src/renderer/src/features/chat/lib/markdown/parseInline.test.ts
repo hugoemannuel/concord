@@ -133,6 +133,22 @@ describe('link com rótulo (só em mensagem de bot e webhook)', () => {
   it('rótulo que finge ser outro endereço fica à vista', () => {
     expect(link('[https://banco.com](https://mau.com)').some((n) => n.type === 'link')).toBe(false)
     expect(link('[www.banco.com](https://mau.com)').some((n) => n.type === 'link')).toBe(false)
+    // Escapes e marcas não disfarçam.
+    expect(link('[https\\://banco.com](https://mau.com)').some((n) => n.type === 'link')).toBe(false)
+    expect(link('[ht**tps://ban**co.com](https://mau.com)').some((n) => n.type === 'link')).toBe(false)
+  })
+
+  it('rótulo com cara de site mostra o site de verdade ao lado', () => {
+    expect(link('[banco.com/login](https://mau.com)')).toEqual([
+      {
+        type: 'link',
+        href: 'https://mau.com',
+        children: [
+          { type: 'text', text: 'banco.com/login' },
+          { type: 'text', text: ' (mau.com)' }
+        ]
+      }
+    ])
   })
 
   it('em mensagem de pessoa continua como estava', () => {

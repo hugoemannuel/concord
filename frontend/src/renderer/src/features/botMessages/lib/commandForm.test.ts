@@ -44,6 +44,9 @@ describe('formErrors', () => {
     const num = opt({ name: 'a', type: 'number' })
     expect(errorOf(num, '1,5')).toBeUndefined()
     expect(errorOf(num, '-0.5')).toBeUndefined()
+    // "1.500" pode ser mil e quinhentos ou um e meio: a pessoa diz qual.
+    expect(errorOf(num, '1.500')).toBe('Escreva o número sem ponto de milhar.')
+    expect(errorOf(int, '1,000')).toBe('Digite um número inteiro.')
     for (const bad of ['1.2.3', 'Infinity', '0x10', '1e999', '--1']) {
       expect(errorOf(num, bad), bad).toBe('Digite um número.')
     }
@@ -91,6 +94,18 @@ describe('formValues', () => {
   })
 })
 
+describe('ponto de milhar', () => {
+  it('no inteiro vale; mil não vira um', () => {
+    const o = [opt({ name: 'n', type: 'integer' })]
+    expect(formValues(o, { n: { text: '1.000' } })).toEqual({ n: 1000 })
+    expect(formValues(o, { n: { text: '-12.345.678' } })).toEqual({ n: -12345678 })
+    expect(formErrors(o, { n: { text: '1.00' } })).toEqual({ n: 'Digite um número inteiro.' })
+  })
+  it('com a vírgula não há dúvida', () => {
+    expect(formValues([opt({ name: 'n', type: 'number' })], { n: { text: '1.500,50' } })).toEqual({ n: 1500.5 })
+  })
+})
+
 describe('ajuda e teclado', () => {
   it('o tipo e os limites em palavras', () => {
     expect(optionHint(opt({ name: 'a' }))).toBe('Texto')
@@ -112,7 +127,8 @@ describe('ajuda e teclado', () => {
   it('Enter vai para o próximo campo que falta; sem nenhum, manda', () => {
     const options = [opt({ name: 'a', required: true }), opt({ name: 'b' }), opt({ name: 'c', required: true })]
     expect(nextField(options, { a: { text: 'x' } }, 'a')).toBe('b')
-    expect(nextField(options, { a: { text: 'x' } }, 'c')).toBe('c')
+    // O próprio campo é o que falta: manda, e o erro aparece nele.
+    expect(nextField(options, { a: { text: 'x' } }, 'c')).toBeNull()
     expect(nextField(options, { c: { text: 'x' } }, 'c')).toBe('a')
     expect(nextField(options, { a: { text: 'x' }, c: { text: 'y' } }, 'c')).toBeNull()
   })
@@ -132,6 +148,8 @@ describe('listas', () => {
     const items = [item('Mariana', 'mari'), item('Ána', 'aninha'), item('Bia', 'ana_b')]
     expect(pickerItems(items, 'ana').map((i) => i.label)).toEqual(['Ána', 'Bia', 'Mariana'])
     expect(pickerItems(items, '')).toHaveLength(3)
+    expect(pickerItems(items, '@aninha').map((i) => i.label)).toEqual(['Ána'])
+    expect(pickerItems([item('Ana Paula'), item('Ana')], 'ana')[0].label).toBe('Ana')
     expect(pickerItems(Array.from({ length: 40 }, (_, i) => item(`x${i}`)), 'x')).toHaveLength(25)
   })
 })

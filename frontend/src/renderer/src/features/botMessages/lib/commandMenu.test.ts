@@ -28,7 +28,7 @@ const forca: CommandBot = {
   display_name: 'Forca',
   commands: [{ name: 'enrolar', description: 'Enrola' }, { name: 'forca', description: 'Começa' }]
 }
-const all = [...botMenuCommands([dado, forca]), ...builtinMenuCommands([...MUSIC_COMMANDS, TTS_SUGGESTION])]
+const all = [...builtinMenuCommands([...MUSIC_COMMANDS, TTS_SUGGESTION]), ...botMenuCommands([dado, forca])]
 const view = (input: string, state: CommandMenuState = COMMAND_MENU_IDLE): { names: string[]; highlight: number } => {
   const { items, highlight } = commandMenuView(input, all, state)
   return { names: items.map((i) => `${i.group.name}${i.command}`), highlight }
@@ -38,8 +38,8 @@ describe('commandMenuView', () => {
   it('só "/": todos, agrupados por bot', () => {
     const { names, highlight } = view('/')
     expect(names).toEqual([
-      'Dado/rolar', 'Dado/skip', 'Forca/enrolar', 'Forca/forca',
-      'Maestro/play', 'Maestro/skip', 'Maestro/fila', 'Maestro/help', 'Salinha/tts'
+      'Maestro/play', 'Maestro/skip', 'Maestro/fila', 'Maestro/help', 'Salinha/tts',
+      'Dado/rolar', 'Dado/skip', 'Forca/enrolar', 'Forca/forca'
     ])
     expect(highlight).toBe(0)
   })
@@ -69,6 +69,23 @@ describe('commandMenuView', () => {
     expect(view('/rolar')).toEqual({ names: ['Dado/rolar', 'Forca/enrolar'], highlight: 0 })
   })
 
+  it('no empate, o Maestro vem antes do bot', () => {
+    const placar = { ...dado, commands: [{ name: 'placar', description: '' }] }
+    const { items, highlight } = commandMenuView(
+      '/pl', [...builtinMenuCommands(MUSIC_COMMANDS), ...botMenuCommands([placar])], COMMAND_MENU_IDLE
+    )
+    expect(items[highlight].command).toBe('/play')
+  })
+
+  it('"/comando " de bot continua à mostra: é onde se escolhe de qual bot, e não vai como texto', () => {
+    const two = botMenuCommands([dado, { ...dado, id: 'b3', display_name: 'Outro' }])
+    const { items, highlight } = commandMenuView('/rolar ', two, COMMAND_MENU_IDLE)
+    expect(items.map((i) => i.group.name)).toEqual(['Dado', 'Outro'])
+    expect(highlight).toBe(0)
+    expect(view('/skip ').names).toEqual([])
+    expect(view('/rolar agora').names).toEqual([])
+  })
+
   it('texto comum, comando com texto depois e nada encontrado: lista fechada', () => {
     for (const input of ['oi', '/play queen', '/zzz', '']) {
       expect(view(input)).toEqual({ names: [], highlight: -1 })
@@ -88,7 +105,7 @@ describe('startsGroup', () => {
   it('título só no primeiro de cada bot', () => {
     const { items } = commandMenuView('/', all, COMMAND_MENU_IDLE)
     expect(items.map((_, i) => startsGroup(items, i))).toEqual([
-      true, false, true, false, true, false, false, false, true
+      true, false, false, false, true, true, false, true, false
     ])
   })
 })

@@ -1,5 +1,6 @@
 import { ESCAPABLE, findRun, runLength } from './backticks'
 import { safeHref } from '../linkify'
+import { hostLabel, inlineText, labelTrust } from './linkLabel'
 import type { MdInline, MdStyle } from './types'
 
 // Trechos de uma linha (regras do Discord): **negrito**, *itálico*/_itálico_,
@@ -16,8 +17,6 @@ const URL_START = /https?:\/\/|www\./iy
 const URL_STOP = /[\s<]/
 /** `[rótulo](endereço)`; o endereço pode ter um par de parênteses. Rótulo curto: a busca é limitada. */
 const LABELED_LINK = /\[([^[\]\n]{1,300})\]\((https?:\/\/[^\s()<>]*(?:\([^\s()<>]*\)[^\s()<>]*)*)\)/iy
-/** Rótulo com cara de endereço esconderia para onde o link vai. */
-const LOOKS_LIKE_URL = /https?:\/\/|www\./i
 const AUTOLINK = /<(https?:\/\/[^\s<>]+)>/y
 
 const isSpace = (c: string | undefined): boolean => c === undefined || SPACE.test(c)
@@ -145,9 +144,13 @@ const tryLabeledLink: Rule = (c, i) => {
   if (!c.links || c.s[i] !== '[') return null
   LABELED_LINK.lastIndex = i
   const m = LABELED_LINK.exec(c.s)
-  const href = m && !LOOKS_LIKE_URL.test(m[1]) ? safeHref(m[2]) : null
+  const href = m && safeHref(m[2])
   if (!m || !href) return null
-  c.out.node({ type: 'link', href, children: parseInline(m[1], c.depth + 1) })
+  const children = parseInline(m[1], c.depth + 1)
+  const trust = labelTrust(inlineText(children), href)
+  if (trust === 'fake') return null
+  if (trust === 'show-host') children.push({ type: 'text', text: hostLabel(href) })
+  c.out.node({ type: 'link', href, children })
   return i + m[0].length
 }
 

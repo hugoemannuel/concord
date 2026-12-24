@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import Button from '../../../shared/ui/Button'
 import Modal from '../../../shared/ui/Modal'
 import { describedBy } from '../lib/fieldIds'
@@ -48,12 +48,20 @@ function ModalForm({ modal }: { modal: OpenModal }): React.JSX.Element {
   const [missing, setMissing] = useState<Record<string, string>>({})
   const errors = { ...modal.fieldErrors, ...missing }
 
+  const focusField = (id: string): void =>
+    formRef.current?.querySelector<HTMLElement>(`[name="${CSS.escape(id)}"]`)?.focus()
+  // O servidor recusou um campo: o foco vai para ele, e o leitor de tela lê o motivo.
+  useEffect(() => {
+    const [refused] = Object.keys(modal.fieldErrors)
+    if (refused) focusField(refused)
+  }, [modal.fieldErrors])
+
   const submit = (e: React.FormEvent): void => {
     e.preventDefault()
     const found = modalErrors(modal.fields, values)
     setMissing(found)
     const first = modal.fields.find((f) => found[f.id])
-    if (first) formRef.current?.querySelector<HTMLElement>(`[name="${CSS.escape(first.id)}"]`)?.focus()
+    if (first) focusField(first.id)
     else void submitModal(Object.fromEntries(modal.fields.map((f) => [f.id, values[f.id] ?? ''])))
   }
 

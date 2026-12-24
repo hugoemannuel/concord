@@ -19,6 +19,7 @@ const inputProps = ({ id, option, error }: FieldProps): React.InputHTMLAttribute
   id,
   'data-option': option.name,
   autoComplete: 'off',
+  spellCheck: option.type === 'string' && !option.choices?.length,
   'aria-required': option.required || undefined,
   'aria-invalid': error ? true : undefined,
   'aria-describedby': describedBy(id, { error, help: optionHint(option) }),
@@ -41,10 +42,10 @@ function TextInput(p: FieldProps): React.JSX.Element {
 }
 
 const PLACEHOLDER = {
-  choice: 'Escolha na lista',
-  user: 'Procure uma pessoa',
-  channel: 'Procure um canal',
-  role: 'Procure um cargo'
+  choice: 'Escolha na lista…',
+  user: 'Procure uma pessoa…',
+  channel: 'Procure um canal…',
+  role: 'Procure um cargo…'
 } as const
 
 /** Combobox: o foco fica no campo e a lista abre por cima do formulário. */

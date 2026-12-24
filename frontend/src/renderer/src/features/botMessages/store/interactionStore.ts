@@ -78,6 +78,9 @@ interface InteractionState {
 export const componentKey = (messageId: string, customId: string): string => `${messageId}:${customId}`
 const modalKey = (interactionId: string): string => `modal:${interactionId}`
 
+const isOpen = (modal: OpenModal | null, key: string): boolean =>
+  modal !== null && modalKey(modal.interactionId) === key
+
 let nextRun = 0
 const timers = new Map<string, ReturnType<typeof setTimeout>>()
 let early: InteractionEvent[] = []
@@ -99,13 +102,13 @@ export const useInteractionStore = create<InteractionState>((set, get) => {
     set((s) => ({ pending: s.pending.map((p) => (p.key === key ? { ...p, ...change } : p)) }))
 
   /** Modal que falhou volta a aceitar o envio, com o que a pessoa escreveu. */
-  const failModal = (error: string | null, fieldErrors: Record<string, string> = {}): void =>
-    set((s) => ({ modal: s.modal && { ...s.modal, status: 'idle', error, fieldErrors } }))
+  const failModal = (key: string, error: string | null, fieldErrors: Record<string, string> = {}): void =>
+    set((s) => (isOpen(s.modal, key) ? { modal: { ...s.modal!, status: 'idle', error, fieldErrors } } : s))
 
   const fail = (p: PendingInteraction, error: string): void => {
     if (p.kind === 'modal') {
       drop(p.key)
-      failModal(error)
+      failModal(p.key, error)
       return
     }
     stopTimer(p.key)
@@ -125,15 +128,22 @@ export const useInteractionStore = create<InteractionState>((set, get) => {
 
   const finish = (p: PendingInteraction): void => {
     drop(p.key)
-    if (p.kind === 'modal') set({ modal: null })
+    set((s) => (isOpen(s.modal, p.key) ? { modal: null } : s))
+  }
+
+  /** O bot vai demorar: o modal sai da frente e a espera continua no fim da conversa. */
+  const defer = (p: PendingInteraction): void => {
+    const { modal } = get()
+    const moved = isOpen(modal, p.key) ? { kind: 'command' as const, label: modal!.title } : {}
+    patch(p.key, { status: 'deferred', ...moved })
+    giveUpIn(p.key, DEFERRED_MS)
+    if (moved.kind) set({ modal: null })
   }
 
   /** O que o evento muda na espera de quem usou. */
   const settle = (event: InteractionEvent, p: PendingInteraction): void => {
     if (event.kind === 'failed') return fail(p, failureText(event.reason))
-    if (event.kind !== 'deferred') return finish(p)
-    patch(p.key, { status: 'deferred' })
-    giveUpIn(p.key, DEFERRED_MS)
+    return event.kind === 'deferred' ? defer(p) : finish(p)
   }
 
   const settleById = (event: InteractionEvent): void => {
@@ -142,14 +152,14 @@ export const useInteractionStore = create<InteractionState>((set, get) => {
     else early = [...early, event].slice(-EARLY_MAX)
   }
 
-  /** O POST respondeu com o id: vale o evento que chegou antes, ou começa o prazo. */
+  /** O POST respondeu com o id: começa o prazo, e valem os eventos que chegaram antes, na ordem. */
   const identify = (key: string, id: string): void => {
     patch(key, { id })
-    const event = early.find((e) => e.id === id)
-    const p = get().pending.find((x) => x.key === key)
+    if (!get().pending.some((p) => p.key === key)) return
+    giveUpIn(key, NO_EVENT_MS)
+    const arrived = early.filter((e) => e.id === id)
     early = early.filter((e) => e.id !== id)
-    if (event && p) settle(event, p)
-    else if (p) giveUpIn(key, NO_EVENT_MS)
+    arrived.forEach(settleById)
   }
 
   const send = async (p: Omit<PendingInteraction, 'status' | 'error' | 'id'>): Promise<void> => {
@@ -249,8 +259,9 @@ export const useInteractionStore = create<InteractionState>((set, get) => {
       } catch (err) {
         drop(key)
         const field = invalidField(err)
-        if (field) failModal(null, { [field.name]: field.message })
-        else failModal(sendErrorText(err))
+        if (field && modal.fields.some((f) => f.id === field.name)) {
+          failModal(key, null, { [field.name]: field.message })
+        } else failModal(key, sendErrorText(err))
       }
     },
 
