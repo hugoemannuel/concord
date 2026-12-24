@@ -45,7 +45,8 @@ function withoutRoleHandles(message: Message): string {
 function reachesMe(message: Message, username: string, myRoleIds: readonly string[]): boolean {
   if (message.mention_everyone === 'all') return true
   if (message.mention_roles?.some((r) => myRoleIds.includes(r.id))) return true
-  return mentions(withoutRoleHandles(message), username)
+  // O bot pediu para não avisar ninguém (allowed_mentions): o "@nick" do texto não chama.
+  return !message.suppress_mentions && mentions(withoutRoleHandles(message), username)
 }
 
 /** Canal 18+: o aviso só diz que chegou mensagem, sem o texto nem o título do tópico (como o push). */

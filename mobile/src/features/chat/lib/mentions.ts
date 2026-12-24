@@ -141,13 +141,14 @@ export function everyonePingsMe(
  */
 /**
  * O texto da mensagem cita @username? Na encaminhada não: quem a original
- * citava não é avisado de novo (o backend também não pinga).
+ * citava não é avisado de novo (o backend também não pinga). Nem quando o bot
+ * pediu para não avisar ninguém (suppress_mentions).
  */
 export function textMentionsUser(
-  message: Pick<Message, 'content' | 'forwarded_from' | 'mention_roles'>,
+  message: Pick<Message, 'content' | 'forwarded_from' | 'mention_roles' | 'suppress_mentions'>,
   username: string
 ): boolean {
-  if (message.forwarded_from) return false
+  if (message.forwarded_from || message.suppress_mentions) return false
   // O "@handle" de um cargo pingado é o cargo, não a pessoa de mesmo nick.
   return mentionsUser(withoutRoleMentions(message.content, message.mention_roles), username)
 }
@@ -167,7 +168,7 @@ export function rolePingsMe(
 export function messageMentionsMe(
   message: Pick<
     Message,
-    'author_id' | 'content' | 'mention_everyone' | 'forwarded_from' | 'mention_roles'
+    'author_id' | 'content' | 'mention_everyone' | 'forwarded_from' | 'mention_roles' | 'suppress_mentions'
   > & {
     reply_to?: { author_id: string } | null
   },
