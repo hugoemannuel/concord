@@ -3,6 +3,7 @@ import Button from '../../../../shared/ui/Button'
 import { ArrowLeftIcon, ChevronRightIcon } from '../../../../shared/ui/icons'
 import SectionHeader from '../../../../shared/ui/SectionHeader'
 import type { PluginSourceCode } from '../../lib/ai/source'
+import DevDocsLink from '../../../bots/components/DevDocsLink'
 import { pluginIcon } from '../../lib/pluginIcon'
 import { PLUGIN_TEMPLATES } from '../../lib/templates/templates'
 import { EMPTY_SOURCE, usePluginEditorStore } from '../../store/pluginEditorStore'
@@ -60,6 +61,7 @@ export default function CreatePlugin({ onCancel }: { onCancel?: () => void }): R
         <Button variant="secondary" onClick={() => edit(EMPTY_SOURCE)}>
           Abrir o editor vazio
         </Button>
+        <DevDocsLink page="plugins">Ver o que um plugin pode fazer</DevDocsLink>
       </section>
     </div>
   )

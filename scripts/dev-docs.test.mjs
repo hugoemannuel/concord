@@ -102,5 +102,7 @@ test('os endereços que o app usa existem', () => {
   const links = readFileSync(path.join(ROOT, 'frontend/src/renderer/src/features/bots/lib/devLinks.ts'), 'utf8')
   const files = [...links.matchAll(/`\$\{DEV_DOCS_URL\}\/([^`]+)`/g)].map((m) => m[1])
   assert.ok(files.includes('llms-full.txt') && files.includes('salinha.js'))
-  for (const file of files) assert.ok(existsSync(path.join(DEV, file)), file)
+  const pages = [.../DevPage = ([^\n]+)/.exec(links)[1].matchAll(/'([\w-]+)'/g)].map((m) => m[1])
+  assert.ok(pages.length)
+  for (const file of [...files.filter((f) => !f.includes('$')), ...pages]) assert.ok(existsSync(path.join(DEV, file)), file)
 })

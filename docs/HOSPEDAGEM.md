@@ -907,6 +907,12 @@ o download da outra plataforma. O deploy guarda só a versão atual: o instalado
 página e o `/updates/` direto do disco; `concord.bhrx.com.br` redireciona para
 ele. Os dois estão atrás do proxy do Cloudflare (nuvem laranja).
 
+**Documentação de desenvolvedores:** `site/dev/` (em `/dev`) é gerada e commitada; o deploy só copia. O texto
+fica em `docs/dev/*.md`. Mudou o texto, um exemplo ou uma rota: `go run ./cmd openapi > ../site/dev/openapi.json`
+(em `backend/`, só se a rota ou os campos mudaram) e `node scripts/dev-docs.mjs`. Dois testes reprovam o que
+ficou velho, e `scripts/dev-exemplos.test.mjs` roda os exemplos contra um backend local (`TEST_DATABASE_URL`;
+o de Python também pede `PYTHON_WEBSOCKETS`, um Python com o pacote `websockets`).
+
 **App no navegador:** a mesma Salinha, sem instalar, em
 `https://app-salinha.bhrx.com.br`. Usa as mesmas contas e o mesmo backend; o
 navegador fala com o backend na mesma origem (API em `/api`, chat em `/ws`,
