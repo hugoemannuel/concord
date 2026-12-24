@@ -113,6 +113,8 @@ var beyond = map[string]struct{ list, path string }{
 	"{usuario} no horário":        {`[` + ruleJSON(`{"type":"schedule","every_minutes":5}`, greet) + `]`, "rules[0].actions[0].content"},
 	"variável errada no embed":    {`[` + ruleJSON(join, `{"type":"dm","embeds":[{"title":"a","fields":[{"name":"{x}","value":"b"}]}]}`) + `]`, "rules[0].actions[0].embeds[0].fields[0].name"},
 	"variável errada no sorteio":  {`[` + ruleJSON(button, `{"type":"random_reply","options":["a","{x}"]}`) + `]`, "rules[0].actions[0].options[1]"},
+	"canal em member_join":        {`[{"trigger":` + join + `,"conditions":{"channel_ids":["` + aChannel + `"]},"actions":[` + greet + `]}]`, "rules[0].conditions.channel_ids"},
+	"cargo em member_leave":       {`[{"trigger":{"type":"member_leave"},"conditions":{"role_ids":["` + aRole + `"]},"actions":[` + greet + `]}]`, "rules[0].conditions.role_ids"},
 	"comando repetido":            {`[` + ruleJSON(command, reply) + `,` + ruleJSON(command, reply) + `]`, "rules[1].trigger.name"},
 	"botão repetido":              {`[` + ruleJSON(button, reply) + `,` + ruleJSON(button, reply) + `]`, "rules[1].trigger.custom_id"},
 	"id repetido":                 {`[{"id":"` + aRole + `","trigger":` + join + `,"actions":[` + greet + `]},{"id":"` + aRole + `","trigger":` + join + `,"actions":[` + greet + `]}]`, "rules[1].id"},

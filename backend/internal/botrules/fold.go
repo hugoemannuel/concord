@@ -25,9 +25,8 @@ func fold(s string) string {
 	return accents.Replace(strings.Join(strings.Fields(s), " "))
 }
 
-// matches diz se a mensagem dispara o gatilho. want já vem de fold.
+// matches diz se a mensagem dispara o gatilho. want e text já vêm de fold.
 func matches(kind, want, text string) bool {
-	text = fold(text)
 	switch kind {
 	case MatchEquals:
 		return text == want

@@ -21,7 +21,7 @@ func TestTextoDaMensagem(t *testing.T) {
 		{MatchStartsWith, "!regra", "!regras", false},
 		{MatchStartsWith, "oi", "ah, oi", false},
 	} {
-		if got := matches(tt.kind, fold(tt.want), tt.text); got != tt.ok {
+		if got := matches(tt.kind, fold(tt.want), fold(tt.text)); got != tt.ok {
 			t.Errorf("%s %q em %q = %v", tt.kind, tt.want, tt.text, got)
 		}
 	}

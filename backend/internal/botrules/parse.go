@@ -109,7 +109,7 @@ func (r *reader) rule(n richmessage.Node) Rule {
 		rule.Enabled = enabled.Boolean()
 	}
 	rule.Trigger = r.trigger(n.Get("trigger"))
-	rule.Conditions = readConditions(n.Get("conditions"))
+	rule.Conditions = readConditions(n.Get("conditions"), rule.Trigger.Type)
 	rule.Actions = readActions(n.Get("actions"), rule.Trigger)
 	return rule
 }
@@ -171,7 +171,10 @@ func requiredID(n richmessage.Node, what string) string {
 	return readID(n, what)
 }
 
-func readConditions(n richmessage.Node) Conditions {
+// withoutPlace: gatilhos que não acontecem num canal nem têm quem já tenha cargo.
+var withoutPlace = []string{OnMemberJoin, OnMemberLeave, OnSchedule}
+
+func readConditions(n richmessage.Node, trigger string) Conditions {
 	c := Conditions{ChannelIDs: []string{}, RoleIDs: []string{}}
 	if n.Missing() || !n.Object() {
 		return c
@@ -179,6 +182,14 @@ func readConditions(n richmessage.Node) Conditions {
 	only(n, "conditions", "channel_ids", "role_ids", "cooldown_seconds")
 	c.ChannelIDs = readIDs(n.Get("channel_ids"), "um canal")
 	c.RoleIDs = readIDs(n.Get("role_ids"), "um cargo")
+	if slices.Contains(withoutPlace, trigger) {
+		if len(c.ChannelIDs) > 0 {
+			n.Get("channel_ids").Fail("não vale em %s, que não acontece num canal; onde o bot escreve vai em channel_id da ação", trigger)
+		}
+		if len(c.RoleIDs) > 0 {
+			n.Get("role_ids").Fail("não vale em %s, que não tem cargo para conferir", trigger)
+		}
+	}
 	if seconds := n.Get("cooldown_seconds").Integer(0, MaxCooldown); seconds != nil {
 		c.CooldownSeconds = *seconds
 	}
