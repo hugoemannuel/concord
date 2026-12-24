@@ -158,7 +158,7 @@ export default function BotSelectList({
         {many && (
           <div className="flex items-center justify-between gap-2 border-t border-subtle p-2">
             <span className="text-ds-xs text-muted" role="status">
-              {selected.length} de até {view.max}
+              {selected.length} de {view.max}
             </span>
             <Button
               type="button"

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { embedColor, embedViews, fieldRows, ownImageUrl } from './embedView'
 import type { Embed } from './types'
 
@@ -20,9 +20,15 @@ describe('embedColor', () => {
 })
 
 describe('ownImageUrl', () => {
+  afterEach(() => vi.unstubAllGlobals())
   it('só a imagem do próprio servidor, completa ou a partir de /api', () => {
     expect(ownImageUrl('/api/embed-images/a1', API)).toBe('https://salinha.test/api/embed-images/a1')
     expect(ownImageUrl('https://salinha.test/api/x', API)).toBe('https://salinha.test/api/x')
+  })
+  it('no app web a API é relativa à página', () => {
+    vi.stubGlobal('location', { href: 'https://web.test/servers/1' })
+    expect(ownImageUrl('/api/embed-images/a1', '/api')).toBe('https://web.test/api/embed-images/a1')
+    expect(ownImageUrl('https://evil.test/a.png', '/api')).toBeNull()
   })
   it('outra origem, outro esquema e lixo: nada (não vaza o IP de quem lê)', () => {
     for (const bad of [

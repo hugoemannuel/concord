@@ -82,6 +82,8 @@ export interface RichMessageFields {
   interaction?: MessageInteraction | null
   /** O autor não mandou texto: `content` é só a reserva para app antigo. */
   content_is_fallback?: boolean
+  /** O "@nick" do texto não avisa ninguém (allowed_mentions). */
+  suppress_mentions?: boolean
 }
 
 export type OptionType = 'string' | 'integer' | 'number' | 'boolean' | 'user' | 'channel' | 'role'

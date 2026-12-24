@@ -26,7 +26,8 @@ export function embedColor(color: Embed['color']): string | null {
 export function ownImageUrl(url: string | null | undefined, apiBase: string): string | null {
   if (typeof url !== 'string' || !url) return null
   try {
-    const base = new URL(apiBase)
+    // No app web a base é "/api", relativa à página.
+    const base = new URL(apiBase, globalThis.location?.href)
     const target = new URL(url, base)
     return target.origin === base.origin ? target.href : null
   } catch {

@@ -6,7 +6,7 @@ import ComponentEmojiMark from './ComponentEmojiMark'
 const VARIANT = { 1: 'primary', 2: 'secondary', 3: 'success', 4: 'danger' } as const
 
 /** 40 px no toque, 32 com mouse; rótulo comprido quebra em vez de estourar a tela. */
-const SHAPE = 'max-w-full py-1 text-ds-sm break-words max-md:min-h-10 pointer-coarse:min-h-10'
+const SHAPE = 'max-w-full py-1 break-words sm:pointer-fine:min-h-8'
 
 /** Botão de bot (estilos 1 a 4). Esperando a resposta, mostra a rodinha e trava o clique. */
 export function BotButton({
@@ -21,7 +21,6 @@ export function BotButton({
   return (
     <Button
       type="button"
-      size="sm"
       variant={VARIANT[view.style]}
       loading={waiting}
       disabled={view.disabled}
@@ -45,7 +44,7 @@ export function BotLink({ view }: { view: LinkView }): React.JSX.Element {
   )
   if (view.disabled || !view.href) {
     return (
-      <Button type="button" size="sm" variant="secondary" disabled className={SHAPE}>
+      <Button type="button" variant="secondary" disabled className={SHAPE}>
         {content}
       </Button>
     )
@@ -56,7 +55,7 @@ export function BotLink({ view }: { view: LinkView }): React.JSX.Element {
       target="_blank"
       rel="noopener noreferrer"
       title={new URL(view.href).host}
-      className={`focus-ring inline-flex min-h-8 items-center justify-center gap-2 rounded-md bg-fg/10 px-3 font-medium text-strong transition-colors hover:bg-fg/15 ${SHAPE}`}
+      className={`focus-ring inline-flex min-h-10 items-center justify-center gap-2 rounded-md bg-fg/10 px-4 text-ds-sm font-medium text-strong transition-colors hover:bg-fg/15 ${SHAPE}`}
     >
       {content}
     </a>
