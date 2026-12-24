@@ -1,5 +1,7 @@
 import { create } from 'zustand'
+import { useAuthStore } from '../../auth/store/authStore'
 import { fetchPendingCounts } from '../api/joinRequests'
+import { useDismissedPendingStore } from './dismissedPendingStore'
 
 /** Quantos pedidos de entrada esperam em cada servidor que eu gerencio (selos fora das configurações). */
 interface PendingCountsState {
@@ -16,7 +18,9 @@ export const usePendingCountsStore = create<PendingCountsState>((set) => ({
     const turn = ++latest
     try {
       const counts = await fetchPendingCounts()
-      if (turn === latest) set({ counts })
+      if (turn !== latest) return
+      useDismissedPendingStore.getState().settle(useAuthStore.getState().user?.id ?? '', counts)
+      set({ counts })
     } catch {
       // Servidor antigo sem a rota, ou sem rede: fica como estava.
     }
