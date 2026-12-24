@@ -58,8 +58,9 @@ SEU-ENDERECO {
 	import salinha_updates
 
 	# API (inclui os arquivos do chat), WebSocket do chat e o /healthz, que o
-	# app desktop e o scripts/apply-caddyfile.sh conferem.
-	@backend path /api /api/* /ws /healthz
+	# app desktop e o scripts/apply-caddyfile.sh conferem. /mcp, /oauth/* e
+	# /.well-known/oauth-*: a ligação com IAs (docs/adr/0135).
+	@backend path /api /api/* /ws /healthz /mcp /oauth/* /.well-known/oauth-*
 	handle @backend {
 		import salinha_backend
 	}
