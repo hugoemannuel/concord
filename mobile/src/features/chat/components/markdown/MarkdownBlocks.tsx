@@ -14,7 +14,7 @@ function ListBlock({ list, opts, nested = false }: { list: MdList; opts: RichTex
         <View key={i}>
           <View style={styles.item}>
             <Text style={styles.marker}>{list.ordered ? `${list.start + i}.` : nested ? '◦' : '•'}</Text>
-            <Text style={[styles.text, styles.itemText]}>
+            <Text style={[styles.text, styles.itemText, opts.textStyle]}>
               <MarkdownInline nodes={item.children} opts={opts} />
             </Text>
           </View>
@@ -71,7 +71,7 @@ function Block({ block, opts, suffix }: { block: MdBlock; opts: RichTextOptions;
       )
     case 'paragraph':
       return (
-        <Text style={styles.text}>
+        <Text style={[styles.text, opts.textStyle]}>
           <MarkdownInline nodes={block.children} opts={opts} />
           {suffix}
         </Text>

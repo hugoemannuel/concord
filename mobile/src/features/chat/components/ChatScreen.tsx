@@ -5,6 +5,7 @@ import { colors } from '../../../shared/theme/tokens'
 import { useActiveRoom } from '../hooks/useActiveRoom'
 import { useChatActions } from '../hooks/useChatActions'
 import { useRoomMessages, type ChatTarget } from '../hooks/useRoomMessages'
+import { CommandGate } from '../../botMessages/components/CommandGate'
 import { RulesGate } from '../../boasvindas/components/RulesGate'
 import { TopicsButton } from '../../topics/components/TopicsButton'
 import { ChatTop, type OpenChannel, type TopicTop } from './ChatTop'
@@ -112,7 +113,7 @@ export function ChatScreen({ variant, id, title, serverId, peerId, onOpenProfile
             onLoadMore={() => void loadMore()}
             onRetry={() => void retry()}
             onOpenProfile={onOpenProfile}
-            maestro={target === 'channel' ? { room: `channel:${id}`, serverId: serverId ?? null } : undefined}
+            tail={{ room, serverId: serverId ?? null }}
           />
         </MessageTextContext.Provider>
       </MessageRowContext.Provider>
@@ -121,7 +122,9 @@ export function ChatScreen({ variant, id, title, serverId, peerId, onOpenProfile
       <RulesGate serverId={serverId}>
         {topic?.notice}
         {topic?.readOnly ? null : (
-          <Composer label={label(title)} room={room} serverId={serverId} forbiddenNotice={FORBIDDEN[variant]} viewOnceAllowed={viewOnceAllowed} {...composer} />
+          <CommandGate room={room} serverId={serverId}>
+            <Composer label={label(title)} room={room} serverId={serverId} forbiddenNotice={FORBIDDEN[variant]} viewOnceAllowed={viewOnceAllowed} {...composer} />
+          </CommandGate>
         )}
       </RulesGate>
       <MessageActionsLayer actions={actions} meId={meId} permissions={permissions} serverId={target === 'channel' ? serverId : undefined} />

@@ -1,5 +1,7 @@
 import { StyleSheet, Text } from 'react-native'
 import { colors, fontSize } from '../../../shared/theme/tokens'
+import { RichContent } from '../../botMessages/components/RichContent'
+import { withShownContent } from '../../botMessages/lib/richMessage'
 import { CallInviteCard } from '../../call/components/CallInviteCard'
 import { MessageEmbeds } from '../../linkpreview/components/MessageEmbeds'
 import { MessageInviteEmbeds } from '../../servers/components/invite/MessageInviteEmbeds'
@@ -14,8 +16,10 @@ import { useMessageRow } from './messageRowContext'
 import { MessageSticker } from './MessageSticker'
 import { PollCard } from './PollCard'
 
-/** O conteúdo: texto (com "editada"), figurinha, GIF e anexos, dentro do selo de encaminhada quando for. */
-export function MessageContent({ message }: { message: Message }) {
+/** O conteúdo: texto (com "editada"), figurinha, GIF, anexos e os cartões e botões de bot, dentro do selo de encaminhada quando for. */
+export function MessageContent({ message: received }: { message: Message }) {
+  // A reserva para app antigo repete o cartão do bot: aqui ela some.
+  const message = withShownContent(received)
   const text = useMessageTextInfo()
   const row = useMessageRow()
   return (
@@ -31,6 +35,7 @@ export function MessageContent({ message }: { message: Message }) {
       <MessageMedia message={message} />
       <MessageEmbeds message={message} onRemove={row && row.meId === message.author_id ? row.removeEmbeds : undefined} />
       {message.content ? <MessageInviteEmbeds content={message.content} authorId={message.author_id} /> : null}
+      <RichContent message={message} />
       <MessagePoll message={message} />
       <CallInviteCard message={message} />
     </ForwardedFrame>

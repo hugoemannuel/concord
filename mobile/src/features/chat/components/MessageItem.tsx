@@ -2,15 +2,16 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { useMessageTextInfo } from './markdown/messageTextContext'
-import { dayLabelText, timeLabel } from '../lib/dayLabel'
+import { dayLabelText } from '../lib/dayLabel'
 import type { GroupedMessage } from '../lib/messageGroups'
 import { isMaestroMessageKind } from '../../music/lib/music'
 import { MusicMessage } from '../../music/components/MusicMessage'
-import { RoleIcon } from '../../servers/components/roles/RoleIcon'
 import { ProfileTap } from '../../profile/components/ProfileTap'
 import { useAuthorName } from '../hooks/useAuthorName'
 import { useMessageRow } from './messageRowContext'
+import { InteractionLine } from '../../botMessages/components/InteractionLine'
 import { MessageContent } from './MessageContent'
+import { MessageHeader, personIdOf } from './MessageHeader'
 import { ReactionChips } from './ReactionChips'
 import { ReplyReference } from './ReplyReference'
 import { DisappearingNotice } from '../../disappearing/components/DisappearingNotice'
@@ -58,11 +59,12 @@ function MessageRow({ item, name, timeZone, onOpenProfile }: { item: GroupedMess
       accessibilityHint={row ? 'Toque duas vezes e segure para ver as ações da mensagem' : undefined}
       style={({ pressed }) => [showHeader && styles.withHeader, mentioned && styles.mentioned, (pressed || highlighted) && styles.highlight]}
     >
+      <InteractionLine interaction={message.interaction} onOpenProfile={onOpenProfile} />
       {row ? <ReplyReference message={message} original={message.reply_to ? row.findMessage(message.reply_to.id) : undefined} onJump={row.jumpTo} /> : null}
       <View style={styles.row}>
         <View style={styles.gutter}>
           {showHeader ? (
-            <ProfileTap userId={message.author_id} label={name} onOpen={onOpenProfile}>
+            <ProfileTap userId={personIdOf(message)} label={name} onOpen={onOpenProfile}>
               <Avatar name={name} uri={message.author?.avatar_url} size={40} decorationUrl={message.author?.avatar_decoration_url} />
             </ProfileTap>
           ) : (
@@ -70,13 +72,7 @@ function MessageRow({ item, name, timeZone, onOpenProfile }: { item: GroupedMess
           )}
         </View>
         <View style={styles.body}>
-          {showHeader ? (
-            <View style={styles.head}>
-              <AuthorName userId={message.author_id} name={name} onOpenProfile={onOpenProfile} />
-              <Text style={styles.time}>{timeLabel(message.created_at, new Date(), timeZone)}</Text>
-              <ExpiryMark expiresAt={message.expires_at} />
-            </View>
-          ) : null}
+          {showHeader ? <MessageHeader message={message} name={name} timeZone={timeZone} onOpenProfile={onOpenProfile} /> : null}
           <MessageContent message={message} />
           {message.topic ? <TopicCard topic={message.topic} /> : null}
           {row && message.reactions?.length ? (
@@ -94,19 +90,6 @@ function MessageRow({ item, name, timeZone, onOpenProfile }: { item: GroupedMess
   )
 }
 
-/** O nome do autor, na cor do cargo e com o ícone dele quando a mensagem é de um canal. */
-function AuthorName({ userId, name, onOpenProfile }: { userId: string; name: string; onOpenProfile?: (userId: string) => void }) {
-  const look = useMessageTextInfo()?.looks?.get(userId)
-  return (
-    <>
-      <ProfileTap userId={userId} label={name} onOpen={onOpenProfile}>
-        <Text style={[styles.author, look?.color ? { color: look.color } : null]}>{name}</Text>
-      </ProfileTap>
-      <RoleIcon role={look?.iconRole} />
-    </>
-  )
-}
-
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', paddingHorizontal: spacing.md, paddingVertical: 1 },
   withHeader: { marginTop: spacing.md },
@@ -116,9 +99,6 @@ const styles = StyleSheet.create({
   mentioned: { borderLeftWidth: 2, borderLeftColor: colors.yellow, backgroundColor: 'rgba(240,178,50,0.1)' },
   gutter: { width: 40, marginRight: spacing.md, alignItems: 'center', paddingTop: 4 },
   body: { flex: 1 },
-  head: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  author: { color: colors.textStrong, fontSize: fontSize.md, fontWeight: '700' },
-  time: { color: colors.textFaint, fontSize: fontSize.xs },
   day: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, marginTop: spacing.lg },
   line: { flex: 1, height: 1, backgroundColor: colors.borderSubtle },
   dayText: { color: colors.textMuted, fontSize: fontSize.xs, fontWeight: '600' }

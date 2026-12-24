@@ -1,0 +1,47 @@
+import { StyleSheet, Text, View } from 'react-native'
+import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
+import { AuthorTag } from '../../botMessages/components/AuthorTag'
+import { authorTag } from '../../botMessages/lib/richMessage'
+import { ExpiryMark } from '../../disappearing/components/ExpiryMark'
+import { ProfileTap } from '../../profile/components/ProfileTap'
+import { RoleIcon } from '../../servers/components/roles/RoleIcon'
+import type { Message } from '../api/messages'
+import { timeLabel } from '../lib/dayLabel'
+import { useMessageTextInfo } from './markdown/messageTextContext'
+
+/** De quem é o perfil que o nome e a foto abrem: webhook não tem perfil. */
+export const personIdOf = (message: Message): string | undefined => (message.webhook_id ? undefined : message.author_id)
+
+interface MessageHeaderProps {
+  message: Message
+  name: string
+  timeZone?: string
+  onOpenProfile?: (userId: string) => void
+}
+
+/** Nome (na cor do cargo e com o ícone dele, em canal), selo de bot ou webhook, hora e o relógio de quem expira. */
+export function MessageHeader({ message, name, timeZone, onOpenProfile }: MessageHeaderProps) {
+  const personId = personIdOf(message)
+  const looks = useMessageTextInfo()?.looks
+  const look = personId ? looks?.get(personId) : undefined
+  return (
+    <View style={styles.head}>
+      <View style={styles.name}>
+        <ProfileTap userId={personId} label={name} onOpen={onOpenProfile}>
+          <Text style={[styles.author, look?.color ? { color: look.color } : null]}>{name}</Text>
+        </ProfileTap>
+      </View>
+      <AuthorTag tag={authorTag(message)} />
+      <RoleIcon role={look?.iconRole} />
+      <Text style={styles.time}>{timeLabel(message.created_at, new Date(), timeZone)}</Text>
+      <ExpiryMark expiresAt={message.expires_at} />
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  head: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  name: { flexShrink: 1 },
+  author: { color: colors.textStrong, fontSize: fontSize.md, fontWeight: '700' },
+  time: { color: colors.textFaint, fontSize: fontSize.xs }
+})

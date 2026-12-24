@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react'
+import type { StyleProp, TextStyle } from 'react-native'
 import type { MentionEveryone, RoleMention } from '../../api/messages'
 import type { MentionLabels } from '../../lib/mentions'
 
@@ -11,6 +12,10 @@ export interface RichTextOptions {
   mentionLabels?: MentionLabels
   /** Cor de cada cargo (id -> "#rrggbb"), para o chip de @cargo. */
   roleColors?: Record<string, string | undefined>
+  /** Dentro do rótulo de um link: sem outro link nem menção. */
+  plain?: boolean
+  /** Letra dos parágrafos e das listas, quando não é a da mensagem (cartão de bot). */
+  textStyle?: StyleProp<TextStyle>
 }
 
 /** Dentro de um spoiler fechado o texto some: links, chips e emojis viram texto escondido. */
