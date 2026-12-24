@@ -42,9 +42,11 @@ type Credential struct {
 
 // New é o pedido de emissão. ExpiresAt nil = não vence.
 type New struct {
-	Kind      authctx.Kind
-	UserID    string
-	ClientID  string
+	Kind     authctx.Kind
+	UserID   string
+	ClientID string
+	// GrantID: a autorização que deu origem ao token (OAuth); apagá-la apaga o token.
+	GrantID   string
 	Name      string
 	Scopes    []string
 	ExpiresAt *time.Time

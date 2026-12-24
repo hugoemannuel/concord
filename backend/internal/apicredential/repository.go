@@ -73,10 +73,10 @@ func (r *Repository) Insert(ctx context.Context, in New, hash []byte) (Credentia
 			return err
 		}
 		rows, err := tx.Query(ctx, `
-			INSERT INTO api_credentials AS c (kind, user_id, client_id, name, scopes, token_hash, session_version, expires_at)
-			VALUES ($1, $2, NULLIF($3, ''), $4, $5, $6, $7, $8)
+			INSERT INTO api_credentials AS c (kind, user_id, client_id, name, scopes, token_hash, session_version, expires_at, grant_id)
+			VALUES ($1, $2, NULLIF($3, ''), $4, $5, $6, $7, $8, NULLIF($9, '')::uuid)
 			RETURNING `+credentialColumns,
-			string(in.Kind), in.UserID, in.ClientID, in.Name, in.Scopes, hash, version, in.ExpiresAt)
+			string(in.Kind), in.UserID, in.ClientID, in.Name, in.Scopes, hash, version, in.ExpiresAt, in.GrantID)
 		if err != nil {
 			return err
 		}
