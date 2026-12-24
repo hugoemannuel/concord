@@ -24,16 +24,19 @@ function MessageText({
   content,
   everyone,
   mentionRoles,
-  mentionLabels
+  mentionLabels,
+  labeledLinks = false
 }: {
   content: string
   everyone: MentionEveryone | null
   /** Cargos que a mensagem pingou (mention_roles): viram chip de cargo. */
   mentionRoles?: readonly RoleMention[] | null
   mentionLabels?: MentionLabels
+  /** Aceita `[rótulo](endereço)`: só em texto de bot e webhook. */
+  labeledLinks?: boolean
 }): React.JSX.Element {
   // Analisa o texto só quando ele muda (hover e reações re-renderizam a linha).
-  const blocks = useMemo(() => parseBlocks(content), [content])
+  const blocks = useMemo(() => parseBlocks(content, { links: labeledLinks }), [content, labeledLinks])
   // Só emojis personalizados e nenhuma formatação: grandes, como no Discord.
   const emojiSize = useMemo(() => {
     const plain = plainText(blocks)
@@ -49,11 +52,10 @@ function MessageText({
   )
 }
 
+/** Props que mudam o texto; os nomes das menções são comparados um a um. */
+const TEXT_PROPS = ['content', 'everyone', 'labeledLinks', 'mentionRoles'] as const
+
 export default memo(
   MessageText,
-  (a, b) =>
-    a.content === b.content &&
-    a.everyone === b.everyone &&
-    a.mentionRoles === b.mentionRoles &&
-    sameLabels(a.mentionLabels, b.mentionLabels)
+  (a, b) => TEXT_PROPS.every((k) => a[k] === b[k]) && sameLabels(a.mentionLabels, b.mentionLabels)
 )

@@ -48,6 +48,7 @@ describe('stickerUnavailable', () => {
     expect(stickerUnavailable(msg())).toBe(false)
     expect(stickerUnavailable(msg({ content: '', gif_url: 'https://g' }))).toBe(false)
     expect(stickerUnavailable(msg({ content: '', system_kind: 'birthday' }))).toBe(false)
+    expect(stickerUnavailable(msg({ content: '', embeds: [{ title: 'x' }] }))).toBe(false)
   })
 
   it('figurinha que não veio, ou mensagem vazia: aviso', () => {

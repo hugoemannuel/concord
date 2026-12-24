@@ -29,6 +29,24 @@ describe('isGroupedWithPrevious', () => {
     ).toBe(false)
   })
 
+  it('mesmo webhook com outro nome quebra; com o mesmo nome agrupa', () => {
+    const hook = (id: string, min: number, name: string): Message =>
+      msg(id, at(12, min), {
+        webhook_id: 'w',
+        author: { id: 'a', username: 'w', display_name: name }
+      })
+    expect(isGroupedWithPrevious(hook('2', 1, 'Alerta'), hook('1', 0, 'Deploy'))).toBe(false)
+    expect(isGroupedWithPrevious(hook('2', 1, 'Deploy'), hook('1', 0, 'Deploy'))).toBe(true)
+  })
+
+  it('resposta a um comando abre grupo, e a próxima se junta a ela', () => {
+    const reply = msg('2', at(12, 1), {
+      interaction: { user: { id: 'u', username: 'u', display_name: 'U' }, command: 'ola' }
+    })
+    expect(isGroupedWithPrevious(reply, msg('1', at(12, 0)))).toBe(false)
+    expect(isGroupedWithPrevious(msg('3', at(12, 2)), reply)).toBe(true)
+  })
+
   it('quebra com outro canal ou conversa', () => {
     expect(
       isGroupedWithPrevious(msg('2', at(12, 1), { channel_id: 'c2' }), msg('1', at(12, 0)))

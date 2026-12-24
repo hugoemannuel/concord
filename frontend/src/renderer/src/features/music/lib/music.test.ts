@@ -12,8 +12,6 @@ import {
   MAESTRO_USER_ID,
   MAESTRO_HOWTO,
   maestroIdentity,
-  slashSuggestions,
-  MUSIC_COMMANDS,
   splitBold,
   stepGain,
   videoSyncAction,
@@ -32,31 +30,6 @@ const item = (id: string, user: string): MusicItem => ({
   requested_by: { id: user, username: user, display_name: user },
   has_video: false,
   video_ready: false
-})
-
-describe('slashSuggestions', () => {
-  it('lista os comandos ao digitar /', () => {
-    expect(slashSuggestions('/').map((s) => s.command)).toEqual([
-      '/play',
-      '/skip',
-      '/fila',
-      '/help'
-    ])
-  })
-  it('filtra pelo começo, incluindo aliases', () => {
-    expect(slashSuggestions('/pu').map((s) => s.command)).toEqual(['/skip'])
-    expect(slashSuggestions('/fi').map((s) => s.command)).toEqual(['/fila'])
-  })
-  it('lista os comandos que receber (ex.: /tts junto, ou só ele na DM)', () => {
-    const tts = { command: '/tts', aliases: [], usage: '/tts <mensagem>', description: 'Lê' }
-    expect(slashSuggestions('/t', [tts]).map((s) => s.command)).toEqual(['/tts'])
-    expect(slashSuggestions('/', [...MUSIC_COMMANDS, tts])).toHaveLength(5)
-    expect(slashSuggestions('/', [])).toEqual([])
-  })
-  it('some depois do espaço ou sem barra', () => {
-    expect(slashSuggestions('/play queen')).toEqual([])
-    expect(slashSuggestions('oi')).toEqual([])
-  })
 })
 
 describe('MAESTRO_HOWTO', () => {

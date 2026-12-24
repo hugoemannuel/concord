@@ -89,6 +89,7 @@ const LINE_GLYPHS = [
   'PlusIcon',
   'ReplyIcon',
   'ForwardIcon',
+  'ExternalLinkIcon',
   'SlashIcon',
   'UndoIcon',
   'RedoIcon',
