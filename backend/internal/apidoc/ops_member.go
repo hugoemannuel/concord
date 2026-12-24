@@ -44,5 +44,5 @@ var memberOps = map[string]op{
 	"POST /api/servers/:id/castigos":                        {body: punishBody, answer: castigo.Castigo{}, note: punishRule + belowYou + " Soma ao castigo que a pessoa já tem: em cada efeito fica o prazo mais longo."},
 	"DELETE /api/servers/:id/castigos/:userId":              {fields: okAnswer, note: "Tira todos os efeitos de uma vez. " + punishRule + belowYou},
 	"GET /api/users/me/server-roles":                        {answer: map[string][]string{}, note: "O id de cada servidor com os ids dos seus cargos nele. Servidor em que você não tem cargo não aparece."},
-	"GET /api/presence":                                     {query: []field{text("ids", "Ids das pessoas, separados por vírgula.").must()}, answer: map[string]string{}, note: "O id de cada pessoa com online, idle, dnd ou offline. Quem está invisível aparece como offline."},
+	"GET /api/presence":                                     {query: []field{text("ids", "Ids das pessoas, separados por vírgula.").must()}, answer: map[string]string{}, note: "O id de cada pessoa com online, idle, dnd ou offline. Quem está invisível aparece como offline, e também quem não tem amizade, servidor nem grupo em comum com quem pergunta."},
 }

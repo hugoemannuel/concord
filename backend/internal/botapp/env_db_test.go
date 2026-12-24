@@ -35,9 +35,10 @@ func (e *events) PublishMemberRemoved(server.MemberRemovedEvent) { e.add("member
 
 type profileEvents struct{}
 
-func (profileEvents) PublishUserUpdate(user.PublicProfile) {}
-func (profileEvents) EffectiveStatus(string) string        { return "offline" }
-func (profileEvents) SetUserStatus(userID, status string)  {}
+func (profileEvents) PublishUserUpdate(user.PublicProfile)             {}
+func (profileEvents) StatusFor(context.Context, string, string) string { return "offline" }
+func (profileEvents) EffectiveStatus(string) string                    { return "offline" }
+func (profileEvents) SetUserStatus(userID, status string)              {}
 
 type auditLog struct{ actions []audit.Action }
 

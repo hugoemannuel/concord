@@ -31,6 +31,7 @@ type Hub struct {
 	// Atividade (jogo e música) por usuário; só memória (activity.go).
 	rich         richPresence
 	audience     AudienceProvider
+	viewers      PresenceAudience // quem vê o status (presence_audience.go)
 	onDisconnect func(userID string)
 	// Desligando (deploy): quem cai não "saiu", então nem presença offline
 	// nem saída da chamada — o processo novo recarrega tudo.
@@ -192,14 +193,6 @@ func (h *Hub) ShuttingDown() bool {
 	h.mu.RLock()
 	defer h.mu.RUnlock()
 	return h.shuttingDown
-}
-
-// PublishUserUpdate manda o perfil novo (nome, avatar, banner, bio...) para
-// todo mundo, como a presença.
-func (h *Hub) PublishUserUpdate(profile user.PublicProfile) {
-	h.BroadcastAll(wsevent.Marshal("user:update", map[string]interface{}{
-		"user": profile,
-	}))
 }
 
 func (h *Hub) Subscribe(client *Client, room string) {

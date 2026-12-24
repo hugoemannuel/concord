@@ -13178,7 +13178,7 @@
   },
   "/api/presence": {
    "get": {
-    "description": "O id de cada pessoa com online, idle, dnd ou offline. Quem está invisível aparece como offline.",
+    "description": "O id de cada pessoa com online, idle, dnd ou offline. Quem está invisível aparece como offline, e também quem não tem amizade, servidor nem grupo em comum com quem pergunta.",
     "parameters": [
      {
       "in": "query",

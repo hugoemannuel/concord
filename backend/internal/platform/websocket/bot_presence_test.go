@@ -10,6 +10,7 @@ import (
 
 func TestPresencaDoBotSegueAConexaoDoGateway(t *testing.T) {
 	h := NewHub()
+	h.SetPresenceAudience(fakeViewers{"bot": {"ana"}}) // dividem servidor
 	ana := newTestClient(h, "ana")
 	h.Register(ana)
 	drain(t, ana)
@@ -34,6 +35,7 @@ func TestPresencaDoBotSegueAConexaoDoGateway(t *testing.T) {
 
 func TestPresencaDoBotInvisivelENoReinicio(t *testing.T) {
 	h := NewHub()
+	h.SetPresenceAudience(fakeViewers{"bot": {"ana"}}) // dividem servidor
 	ana := newTestClient(h, "ana")
 	h.Register(ana)
 	drain(t, ana)
