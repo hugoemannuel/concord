@@ -95,17 +95,37 @@ export function MediaPicker({
   )
 }
 
-/** Anexar arquivo (só com ATTACH_FILES). */
-export function AttachButton({
+/** Anexar arquivo (o botão só com ATTACH_FILES) e o seletor de arquivos que ele abre. */
+export function AttachField({
   show,
-  onClick
+  inputRef,
+  onFiles
 }: {
   show: boolean
-  onClick: () => void
-}): React.JSX.Element | null {
-  if (!show) return null
+  inputRef: React.RefObject<HTMLInputElement | null>
+  onFiles: (files: File[]) => void
+}): React.JSX.Element {
   return (
-    <IconButton icon={PaperclipIcon} label="Anexar arquivo" onClick={onClick} className="max-md:p-2" />
+    <>
+      {show && (
+        <IconButton
+          icon={PaperclipIcon}
+          label="Anexar arquivo"
+          onClick={() => inputRef.current?.click()}
+          className="max-md:p-2"
+        />
+      )}
+      <input
+        ref={inputRef}
+        type="file"
+        multiple
+        hidden
+        onChange={(e) => {
+          onFiles(Array.from(e.target.files ?? []))
+          e.target.value = ''
+        }}
+      />
+    </>
   )
 }
 

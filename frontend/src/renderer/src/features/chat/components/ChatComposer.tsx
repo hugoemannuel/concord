@@ -28,7 +28,7 @@ import { useServerStore } from '../../servers/store/serverStore'
 import { channelIdOf } from '../lib/chatPaneView'
 import { useChannelRoom } from '../../topics/store/topicStore'
 import {
-  AttachButton,
+  AttachField,
   ComposerGate,
   MediaPicker,
   MediaPickerButton,
@@ -163,20 +163,7 @@ function ChatComposer(p: ChatComposerProps): React.JSX.Element {
               onPick={slash.pick}
               onHighlight={slash.setHighlight}
             />
-            <AttachButton
-              show={permissions.canAttach}
-              onClick={() => fileInputRef.current?.click()}
-            />
-            <input
-              ref={fileInputRef}
-              type="file"
-              multiple
-              hidden
-              onChange={(e) => {
-                p.addFiles(Array.from(e.target.files ?? []))
-                e.target.value = ''
-              }}
-            />
+            <AttachField show={permissions.canAttach} inputRef={fileInputRef} onFiles={p.addFiles} />
             <PollButton onClick={p.onOpenPoll} typing={draft.trim() !== ''} />
             <ComposerInput
               inputRef={inputRef}

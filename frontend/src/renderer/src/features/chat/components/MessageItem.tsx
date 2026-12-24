@@ -1,14 +1,5 @@
 import { memo, useState } from 'react'
 import type { Message } from '../api/messages'
-import { useAuthStore } from '../../auth/store/authStore'
-import { useFriendStore } from '../../friends/store/friendStore'
-import { useUserLook } from '../../profile/store/profileStore'
-import { profileCardHandler } from '../../profile/store/profileCardStore'
-import { userMenuHandler } from '../../profile/store/userMenuStore'
-import { useServerMemberIconRole, useServerMemberPaint, useServerNickname } from '../../servers/hooks/useServerNames'
-import { serverDisplayName } from '../../servers/lib/serverNames'
-import type { RoleIconView } from '../../servers/lib/memberLook'
-import type { RolePaint } from '../../servers/lib/rolePaint'
 import MusicMessage from '../../music/components/MusicMessage'
 import { isMaestroMessageKind } from '../../music/lib/music'
 import { messageMentionsMe, type MentionLabels } from '../lib/mentions'
@@ -17,13 +8,13 @@ import { canForward } from '../lib/forward'
 import type { ReactionWant } from '../lib/reactions'
 import { useForwardStore } from '../store/forwardStore'
 import {
-  authorFallbackName,
   hasReplyReference,
   messageBarActions,
   messageRowClass,
   topicEntry
 } from '../lib/messageItem'
 import { useMessageActionsState, type MessageActionsState } from '../hooks/useMessageActionsState'
+import { useMessageAuthor, type MessageAuthorView } from '../hooks/useMessageAuthor'
 import { useMessageReminder } from '../../agenda/hooks/useMessageReminder'
 import { useMessageFavorite } from '../../messageFavorites/hooks/useMessageFavorite'
 import { useReportModalStore } from '../../reports/store/reportModalStore'
@@ -35,13 +26,9 @@ import MessageActionsBar from './MessageActionsBar'
 import ReactionChips from './ReactionChips'
 import TopicCard from '../../topics/components/TopicCard'
 import ForwardedFrame from './forward/ForwardedFrame'
-import {
-  BlockedMessageNotice,
-  MessageContent,
-  MessageGutter,
-  MessageHeader,
-  MessageReplyReference
-} from './MessageParts'
+import MessageContent from './MessageContent'
+import MessageHeader from './MessageHeader'
+import { BlockedMessageNotice, MessageGutter, MessageReplyReference } from './MessageParts'
 
 export interface MessageItemProps {
   /** Continuação de uma sequência do mesmo autor: só o texto, sem avatar e nome. */
@@ -108,49 +95,6 @@ function rowContextMenu(
   const authorMenu = authorContextMenu(onAuthorMenu)
   return (e) => {
     if (!actions.touchMenu(e)) authorMenu(e)
-  }
-}
-
-interface MessageAuthorView {
-  me: ReturnType<typeof useAuthStore.getState>['user']
-  isMine: boolean
-  avatarUrl: string | null
-  nickname?: string
-  name: string
-  paint?: RolePaint
-  iconRole?: RoleIconView
-  blocked: boolean
-  openProfile: (e: React.MouseEvent<HTMLElement>) => void
-  onMenu: ((e: React.MouseEvent) => void) | undefined
-}
-
-/** Autor da mensagem: nome (apelido no servidor), cor, avatar e os atalhos de perfil. */
-function useMessageAuthor(message: Message, serverId: string | undefined): MessageAuthorView {
-  const me = useAuthStore((s) => s.user)
-  const isMine = message.author_id === me?.id
-  const look = useUserLook(message.author_id, {
-    name: authorFallbackName(message, me),
-    avatarUrl: message.author?.avatar_url
-  })
-  const nickname = useServerNickname(serverId, message.author_id)
-  const name = serverDisplayName({ nickname }, { display_name: look.name })
-  const paint = useServerMemberPaint(serverId, message.author_id)
-  const iconRole = useServerMemberIconRole(serverId, message.author_id)
-  const blocked = useFriendStore(
-    (s) => !isMine && s.blocked.some((u) => u.id === message.author_id)
-  )
-  const username = message.author?.username
-  return {
-    me,
-    isMine,
-    avatarUrl: look.avatarUrl,
-    nickname,
-    name,
-    paint,
-    iconRole,
-    blocked,
-    openProfile: profileCardHandler(message.author_id, name, username, 'right'),
-    onMenu: userMenuHandler(message.author_id, name, me?.id, username)
   }
 }
 

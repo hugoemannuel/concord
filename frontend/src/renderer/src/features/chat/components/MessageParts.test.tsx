@@ -12,7 +12,8 @@ vi.mock('../../../shared/ui/Avatar', () => ({
 }))
 
 import { renderToStaticMarkup } from 'react-dom/server'
-import { MessageGutter, MessageHeader, replyPreview } from './MessageParts'
+import MessageHeader from './MessageHeader'
+import { MessageGutter, replyPreview } from './MessageParts'
 import { rolePaint } from '../../servers/lib/rolePaint'
 import type { Role } from '../../servers/lib/permissions'
 import type { Message, ReplyPreview } from '../api/messages'
