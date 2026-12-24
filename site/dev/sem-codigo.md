@@ -60,7 +60,7 @@ As regras são uma lista em JSON. **Copiar as regras** leva a lista para guardar
 
 Até 50 regras por bot, cada uma com um gatilho e de 1 a 5 ações, feitas na ordem. A resposta (`reply` ou `random_reply`) sai por último, e só se as outras deram certo: "Cargo dado!" nunca mente. Se algo falha num comando ou botão, a pessoa é avisada. O formato completo, para o editor ou a IA conferir, está em [regras.schema.json](https://salinha.bhrx.com.br/dev/regras.schema.json). Campo desconhecido é erro.
 
-`channel_id` e `role_id` são UUIDs, não nomes. O texto pronto do app (**Com IA**) já leva os do seu servidor. Os do exemplo (`00000000-0000-4000-8000-000000000001` e `00000000-0000-4000-8000-000000000002`) são de mentira: depois de colar, abra cada regra e escolha o canal e o cargo pelo nome.
+`channel_id` e `role_id` são UUIDs, não nomes. O texto pronto do app (**Com IA**) já leva os do seu servidor. Os do exemplo (`00000000-0000-4000-8000-000000000001` e `00000000-0000-4000-8000-000000000002`) são de mentira: cole, salve no bot e depois abra cada regra e escolha o canal e o cargo pelo nome. Até lá, a regra não faz nada.
 
 ## Gatilhos
 
@@ -92,6 +92,7 @@ Até 50 regras por bot, cada uma com um gatilho e de 1 a 5 ações, feitas na or
 
 - No máximo uma resposta (`reply` ou `random_reply`) por regra.
 - `ephemeral: true` (só a pessoa vê) vale em `command` e `button`.
+- Botão ou comando que só mexe em cargo não precisa de `reply`: o bot diz sozinho, só para a pessoa, "Agora você tem o cargo X" ou "Você não tem mais o cargo X". Dar um cargo a quem já o tem não é erro.
 - `embeds` segue o formato dos [cartões](https://salinha.bhrx.com.br/dev/bots/#cartoes-embeds). `components` aceita botões, mas não listas. Todo botão com `custom_id` precisa de uma regra com o gatilho `button`.
 
 ## Condições
@@ -110,13 +111,13 @@ Valem nos textos das mensagens, dos cartões e das respostas sorteadas.
 
 | Escreva | Vira |
 |---|---|
-| `{usuario}` | A menção a quem disparou |
-| `{usuario.nome}` | O nome dela, sem avisar |
+| `{usuario}` | A menção a quem disparou (menos em `schedule`) |
+| `{usuario.nome}` | O nome dela, sem avisar (vale até para quem saiu; menos em `schedule`) |
 | `{servidor}`, `{servidor.membros}` | O nome do servidor e quantas pessoas ele tem |
 | `{canal}` | O canal |
 | `{mensagem}` | O que a pessoa escreveu (em `message` e `mention`) |
 | `{opcao.NOME}` | O que ela preencheu no comando |
-| `{membro.aleatorio}` | Uma pessoa sorteada que vê o canal |
+| `{membro.aleatorio}` | A menção a uma pessoa sorteada que vê o canal (nunca um bot) |
 | `{aleatorio:cara\|coroa}` | Um dos textos |
 | `{numero:1-100}` | Um número sorteado |
 | `{contador:NOME}` | Soma 1 e mostra o total. Cada servidor tem o seu |

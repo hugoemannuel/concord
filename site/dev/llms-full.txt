@@ -11,7 +11,7 @@ Quem pede quase sempre não programa. Escolha o caminho mais simples que resolve
 3. **Plugin**: uma tela dentro do canal, em que as pessoas clicam e veem algo mudar. Devolva o arquivo HTML inteiro num bloco `html`. A pessoa cola em Configurações → Plugins → Criar plugin.
 4. **Bot com código**: quando precisa de memória por pessoa, de outro site, de cálculo ou de conversa em vários passos. Devolva **um arquivo só**, `bot.mjs`, num bloco `js`, com o SDK `salinha.js`, e depois os passos para ligar, em linguagem simples.
 
-Um bloco de código só, com tudo, e depois dele poucas linhas: o que ligar, quais permissões e o que mais a pessoa precisa saber. O app acha o bloco sozinho quando ela cola a resposta inteira. Se o pedido diz para responder só com o bloco, obedeça.
+Comece pelo bloco com o código inteiro, num só, e depois dele poucas linhas: o que ligar, quais permissões e o que mais a pessoa precisa saber. O app acha o bloco sozinho quando ela cola a resposta inteira. Se o pedido diz para responder só com o bloco, obedeça.
 
 Regras que valem sempre:
 
@@ -21,7 +21,7 @@ Regras que valem sempre:
 - Diga as permissões de que o bot precisa, pelo nome que aparece no app. Se ele dá cargos, avise que o cargo do bot precisa ficar acima do cargo que ele entrega. Se ele lê mensagens comuns (sem menção nem comando), avise que é preciso ligar "Ler todas as mensagens".
 - Use só o que está escrito aqui. Se algo não existe na Salinha, diga, e ofereça o mais parecido.
 
-O passo a passo para ligar um bot com código está em **Com código**, logo abaixo: copie-o na resposta.
+O passo a passo para ligar um bot com código está em **Com código**, logo abaixo: copie-o na resposta, com o `.env` e o comando em blocos próprios.
 
 ## Crie para a Salinha
 
@@ -168,7 +168,7 @@ As regras são uma lista em JSON. **Copiar as regras** leva a lista para guardar
 
 Até 50 regras por bot, cada uma com um gatilho e de 1 a 5 ações, feitas na ordem. A resposta (`reply` ou `random_reply`) sai por último, e só se as outras deram certo: "Cargo dado!" nunca mente. Se algo falha num comando ou botão, a pessoa é avisada. O formato completo, para o editor ou a IA conferir, está em [regras.schema.json](https://salinha.bhrx.com.br/dev/regras.schema.json). Campo desconhecido é erro.
 
-`channel_id` e `role_id` são UUIDs, não nomes. O texto pronto do app (**Com IA**) já leva os do seu servidor. Os do exemplo (`00000000-0000-4000-8000-000000000001` e `00000000-0000-4000-8000-000000000002`) são de mentira: depois de colar, abra cada regra e escolha o canal e o cargo pelo nome.
+`channel_id` e `role_id` são UUIDs, não nomes. O texto pronto do app (**Com IA**) já leva os do seu servidor. Os do exemplo (`00000000-0000-4000-8000-000000000001` e `00000000-0000-4000-8000-000000000002`) são de mentira: cole, salve no bot e depois abra cada regra e escolha o canal e o cargo pelo nome. Até lá, a regra não faz nada.
 
 ### Gatilhos
 
@@ -200,6 +200,7 @@ Até 50 regras por bot, cada uma com um gatilho e de 1 a 5 ações, feitas na or
 
 - No máximo uma resposta (`reply` ou `random_reply`) por regra.
 - `ephemeral: true` (só a pessoa vê) vale em `command` e `button`.
+- Botão ou comando que só mexe em cargo não precisa de `reply`: o bot diz sozinho, só para a pessoa, "Agora você tem o cargo X" ou "Você não tem mais o cargo X". Dar um cargo a quem já o tem não é erro.
 - `embeds` segue o formato dos [cartões](https://salinha.bhrx.com.br/dev/bots/#cartoes-embeds). `components` aceita botões, mas não listas. Todo botão com `custom_id` precisa de uma regra com o gatilho `button`.
 
 ### Condições
@@ -218,13 +219,13 @@ Valem nos textos das mensagens, dos cartões e das respostas sorteadas.
 
 | Escreva | Vira |
 |---|---|
-| `{usuario}` | A menção a quem disparou |
-| `{usuario.nome}` | O nome dela, sem avisar |
+| `{usuario}` | A menção a quem disparou (menos em `schedule`) |
+| `{usuario.nome}` | O nome dela, sem avisar (vale até para quem saiu; menos em `schedule`) |
 | `{servidor}`, `{servidor.membros}` | O nome do servidor e quantas pessoas ele tem |
 | `{canal}` | O canal |
 | `{mensagem}` | O que a pessoa escreveu (em `message` e `mention`) |
 | `{opcao.NOME}` | O que ela preencheu no comando |
-| `{membro.aleatorio}` | Uma pessoa sorteada que vê o canal |
+| `{membro.aleatorio}` | A menção a uma pessoa sorteada que vê o canal (nunca um bot) |
 | `{aleatorio:cara\|coroa}` | Um dos textos |
 | `{numero:1-100}` | Um número sorteado |
 | `{contador:NOME}` | Soma 1 e mostra o total. Cada servidor tem o seu |
@@ -919,9 +920,9 @@ export interface Interaction {
   param: string
   readonly answered: boolean
   can(permission: keyof typeof PERMISSIONS): boolean
-  reply(message: Answer): Promise<Message | null>
+  reply(message: Answer): Promise<Message>
   defer(options?: { ephemeral?: boolean }): Promise<void>
-  update(message: Answer): Promise<Message | null>
+  update(message: Answer): Promise<Message>
   deferUpdate(): Promise<void>
   modal(form: Modal): Promise<void>
   edit(message: Answer): Promise<Message>
@@ -1607,7 +1608,7 @@ Um contador do canal, que todo mundo vê mudar ao mesmo tempo:
 
 O texto abaixo é o mesmo que o app entrega à IA em **Criar com IA**. Ele diz o formato do arquivo, o que o objeto `salinha` oferece, as permissões e os limites.
 
-Você vai escrever um plugin para a Salinha, um app de conversa parecido com o Discord. O plugin é UMA página HTML que abre num painel pequeno dentro de um canal. Responda só com o código completo, num único bloco ```html, sem explicação antes ou depois.
+O plugin é UMA página HTML que abre num painel pequeno dentro de um canal.
 
 #### Formato
 
@@ -1628,7 +1629,7 @@ Depois vem a página inteira, começando em <!doctype html>, com <html lang="pt-
 
 #### O ambiente
 
-- A página roda isolada (iframe com sandbox): localStorage, sessionStorage, cookies, IndexedDB e window.parent NÃO funcionam, e alert, confirm e prompt não abrem. Para guardar algo, use salinha.armazenamento. Para perguntar algo, desenhe na própria página.
+- A página roda isolada (iframe com sandbox): localStorage, sessionStorage, cookies, IndexedDB e window.parent NÃO funcionam, e alert, confirm e prompt não abrem. Para guardar algo, use salinha.armazenamento. Para perguntar algo, desenhe na própria página. Formulário funciona, com preventDefault no envio.
 - Não há internet, a não ser com a permissão "internet". Sem ela, nada de CDN, fontes de fora, imagens de fora nem fetch: escreva tudo em HTML, CSS e JavaScript puro. Imagem, só em SVG no próprio HTML ou em data:.
 - O objeto global `salinha` já existe. Não inclua nenhum <script src> para ele.
 - O painel abre com 360 por 480 px e, no celular, ocupa a largura da tela. A página tem de funcionar de 280 a 720 px de largura, com toque e teclado.
@@ -1636,12 +1637,12 @@ Depois vem a página inteira, começando em <!doctype html>, com <html lang="pt-
 
 #### O objeto salinha
 
-Tudo que pede algo ao app devolve uma Promise. Quando falha, o erro tem `codigo`: "sem_permissao", "limite", "parametro_invalido", "recusado", "conflito", "cheio", "falhou" ou "fora_da_salinha". Trate os erros e mostre um recado curto na página.
+Tudo que pede algo ao app devolve uma Promise. Quando falha, o erro tem `codigo`: "sem_permissao", "limite", "parametro_invalido", "recusado", "conflito", "cheio", "falhou" ou "fora_da_salinha". O `message` dele já vem em português: mostre-o na página.
 
 - await salinha.pronto: espera o app responder. As outras chamadas já esperam sozinhas.
 - await salinha.contexto(): { servidor: { id, nome }, canal: { id, nome }, pessoa: { id, nome } }.
 - salinha.tema: { modo: "claro" ou "escuro", cores }. salinha.aoMudarTema(fn) avisa quando muda.
-- await salinha.mensagens.enviar(texto): manda uma mensagem no canal em nome da pessoa. O app mostra o texto e pergunta antes; se ela não quiser, o erro é "recusado". Chame só depois de um clique dela, no máximo 5 por minuto.
+- await salinha.mensagens.enviar(texto): manda uma mensagem no canal em nome da pessoa. O app mostra o texto e pergunta antes; se ela não quiser, o erro é "recusado". Chame só depois de um clique dela, no máximo 5 por minuto. Até 4.000 letras, com a formatação do chat (**negrito**, listas).
 - const parar = salinha.mensagens.aoReceber(fn): chama fn({ id, texto, criadaEm, autor: { id, nome } }) a cada mensagem nova do canal, enquanto o painel estiver aberto. Não há como ler as antigas.
 - await salinha.armazenamento.ler(chave): o valor guardado, ou null.
 - await salinha.armazenamento.gravar(chave, valor): guarda qualquer valor que vire JSON.
@@ -1653,7 +1654,7 @@ Tudo que pede algo ao app devolve uma Promise. Quando falha, o erro tem `codigo`
 
 Sobre o armazenamento:
 - O valor é do servidor inteiro: todos os que usam o plugin ali leem e mudam. Para algo só da pessoa, passe { de: "pessoa" } no fim: ler(chave, { de: "pessoa" }), gravar(chave, valor, { de: "pessoa" }), mudar(chave, fn, { de: "pessoa" }), aoMudar(chave, fn, { de: "pessoa" }), apagar(chave, { de: "pessoa" }).
-- Para algo de um canal, ponha o id do canal na chave: "placar." + canal.id.
+- Para algo de um canal só, ponha o id do canal na chave: "placar." + canal.id. Sem ele, todos os canais do servidor dividem o mesmo valor.
 - A chave tem até 64 letras sem acento, números, ponto, hífen, dois-pontos ou sublinhado. Cada valor vai até 64 KB.
 - Qualquer membro pode mudar o que é do servidor: não guarde segredo ali. "Cada um só apaga o seu" vale na tela (compare o id da pessoa), não como tranca.
 

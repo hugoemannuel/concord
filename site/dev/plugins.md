@@ -58,7 +58,7 @@ Um contador do canal, que todo mundo vê mudar ao mesmo tempo:
 
 O texto abaixo é o mesmo que o app entrega à IA em **Criar com IA**. Ele diz o formato do arquivo, o que o objeto `salinha` oferece, as permissões e os limites.
 
-Você vai escrever um plugin para a Salinha, um app de conversa parecido com o Discord. O plugin é UMA página HTML que abre num painel pequeno dentro de um canal. Responda só com o código completo, num único bloco ```html, sem explicação antes ou depois.
+O plugin é UMA página HTML que abre num painel pequeno dentro de um canal.
 
 ### Formato
 
@@ -79,7 +79,7 @@ Depois vem a página inteira, começando em <!doctype html>, com <html lang="pt-
 
 ### O ambiente
 
-- A página roda isolada (iframe com sandbox): localStorage, sessionStorage, cookies, IndexedDB e window.parent NÃO funcionam, e alert, confirm e prompt não abrem. Para guardar algo, use salinha.armazenamento. Para perguntar algo, desenhe na própria página.
+- A página roda isolada (iframe com sandbox): localStorage, sessionStorage, cookies, IndexedDB e window.parent NÃO funcionam, e alert, confirm e prompt não abrem. Para guardar algo, use salinha.armazenamento. Para perguntar algo, desenhe na própria página. Formulário funciona, com preventDefault no envio.
 - Não há internet, a não ser com a permissão "internet". Sem ela, nada de CDN, fontes de fora, imagens de fora nem fetch: escreva tudo em HTML, CSS e JavaScript puro. Imagem, só em SVG no próprio HTML ou em data:.
 - O objeto global `salinha` já existe. Não inclua nenhum <script src> para ele.
 - O painel abre com 360 por 480 px e, no celular, ocupa a largura da tela. A página tem de funcionar de 280 a 720 px de largura, com toque e teclado.
@@ -87,12 +87,12 @@ Depois vem a página inteira, começando em <!doctype html>, com <html lang="pt-
 
 ### O objeto salinha
 
-Tudo que pede algo ao app devolve uma Promise. Quando falha, o erro tem `codigo`: "sem_permissao", "limite", "parametro_invalido", "recusado", "conflito", "cheio", "falhou" ou "fora_da_salinha". Trate os erros e mostre um recado curto na página.
+Tudo que pede algo ao app devolve uma Promise. Quando falha, o erro tem `codigo`: "sem_permissao", "limite", "parametro_invalido", "recusado", "conflito", "cheio", "falhou" ou "fora_da_salinha". O `message` dele já vem em português: mostre-o na página.
 
 - await salinha.pronto: espera o app responder. As outras chamadas já esperam sozinhas.
 - await salinha.contexto(): { servidor: { id, nome }, canal: { id, nome }, pessoa: { id, nome } }.
 - salinha.tema: { modo: "claro" ou "escuro", cores }. salinha.aoMudarTema(fn) avisa quando muda.
-- await salinha.mensagens.enviar(texto): manda uma mensagem no canal em nome da pessoa. O app mostra o texto e pergunta antes; se ela não quiser, o erro é "recusado". Chame só depois de um clique dela, no máximo 5 por minuto.
+- await salinha.mensagens.enviar(texto): manda uma mensagem no canal em nome da pessoa. O app mostra o texto e pergunta antes; se ela não quiser, o erro é "recusado". Chame só depois de um clique dela, no máximo 5 por minuto. Até 4.000 letras, com a formatação do chat (**negrito**, listas).
 - const parar = salinha.mensagens.aoReceber(fn): chama fn({ id, texto, criadaEm, autor: { id, nome } }) a cada mensagem nova do canal, enquanto o painel estiver aberto. Não há como ler as antigas.
 - await salinha.armazenamento.ler(chave): o valor guardado, ou null.
 - await salinha.armazenamento.gravar(chave, valor): guarda qualquer valor que vire JSON.
@@ -104,7 +104,7 @@ Tudo que pede algo ao app devolve uma Promise. Quando falha, o erro tem `codigo`
 
 Sobre o armazenamento:
 - O valor é do servidor inteiro: todos os que usam o plugin ali leem e mudam. Para algo só da pessoa, passe { de: "pessoa" } no fim: ler(chave, { de: "pessoa" }), gravar(chave, valor, { de: "pessoa" }), mudar(chave, fn, { de: "pessoa" }), aoMudar(chave, fn, { de: "pessoa" }), apagar(chave, { de: "pessoa" }).
-- Para algo de um canal, ponha o id do canal na chave: "placar." + canal.id.
+- Para algo de um canal só, ponha o id do canal na chave: "placar." + canal.id. Sem ele, todos os canais do servidor dividem o mesmo valor.
 - A chave tem até 64 letras sem acento, números, ponto, hífen, dois-pontos ou sublinhado. Cada valor vai até 64 KB.
 - Qualquer membro pode mudar o que é do servidor: não guarde segredo ali. "Cada um só apaga o seu" vale na tela (compare o id da pessoa), não como tranca.
 

@@ -250,9 +250,9 @@ export interface Interaction {
   param: string
   readonly answered: boolean
   can(permission: keyof typeof PERMISSIONS): boolean
-  reply(message: Answer): Promise<Message | null>
+  reply(message: Answer): Promise<Message>
   defer(options?: { ephemeral?: boolean }): Promise<void>
-  update(message: Answer): Promise<Message | null>
+  update(message: Answer): Promise<Message>
   deferUpdate(): Promise<void>
   modal(form: Modal): Promise<void>
   edit(message: Answer): Promise<Message>
