@@ -18,6 +18,8 @@ export type ServerSettingsSectionId =
   | 'reports'
   | 'audit'
   | 'events'
+  | 'bots'
+  | 'webhooks'
   | 'plugins'
   | 'ranking'
   | 'level'
@@ -54,6 +56,10 @@ export const SERVER_SETTINGS_SECTIONS: ServerSettingsSection[] = [
   { id: 'audit', label: 'Registro de auditoria', anyOf: Perm.VIEW_AUDIT_LOG },
   // O dono escolhe quais cargos criam, editam e excluem eventos (vale para todos os eventos).
   { id: 'events', label: 'Eventos', anyOf: 0, eventsConfig: true },
+  // Bots da comunidade: pôr, tirar e o que cada um pode.
+  { id: 'bots', label: 'Bots', anyOf: Perm.MANAGE_SERVER },
+  // Endereços que mandam mensagem num canal, sem login.
+  { id: 'webhooks', label: 'Webhooks', anyOf: Perm.MANAGE_SERVER },
   // Instalar e desinstalar plugins; cada membro liga os seus pela barra do canal.
   { id: 'plugins', label: 'Plugins', anyOf: Perm.MANAGE_SERVER },
   // Mostrar ou ocultar nome e ícone no rank global de servidores.

@@ -13,6 +13,9 @@ import { RolesSection } from '../roles/RolesSection'
 import { JoinRequestsSection } from '../../../joinrequests/components/JoinRequestsSection'
 import { ServerReportsSection } from '../../../reports/components/ServerReportsSection'
 import { AuditLogSection } from '../../../auditlog/components/AuditLogSection'
+import { ServerBotsSection } from '../../../bots/components/server/ServerBotsSection'
+import { ServerPluginsNote } from '../../../plugins/components/PluginNotes'
+import { ServerWebhooksSection } from '../../../webhooks/components/ServerWebhooksSection'
 import { ExpressionManager } from '../../../expressions/components/ExpressionManager'
 import { RankingVisibilitySection } from '../../../serverranking/components/RankingVisibilitySection'
 import { useServersStore } from '../../store/serversStore'
@@ -38,6 +41,9 @@ const CONTENT: Partial<Record<ServerSettingsSectionId, (props: SectionProps) => 
   'join-requests': ({ serverId }) => <JoinRequestsSection serverId={serverId} />,
   reports: ({ serverId }) => <ServerReportsSection serverId={serverId} />,
   audit: ({ serverId }) => <AuditLogSection serverId={serverId} />,
+  bots: ({ serverId, access }) => <ServerBotsSection serverId={serverId} perms={access.perms} />,
+  webhooks: ({ serverId }) => <ServerWebhooksSection serverId={serverId} />,
+  plugins: () => <ServerPluginsNote />,
   ranking: ({ serverId }) => <RankingSection serverId={serverId} />
 }
 

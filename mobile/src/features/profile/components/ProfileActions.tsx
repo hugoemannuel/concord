@@ -12,6 +12,7 @@ import { PresenceDot } from '../../friends/components/PresenceDot'
 import { addFailureMessage, addSuccessMessage } from '../../friends/lib/friendLists'
 import { CHOSEN_STATUS_META, presenceOfMe } from '../../friends/lib/presenceStatus'
 import { useFriendsStore } from '../../friends/store/friendsStore'
+import { isSystemBot } from '../../music/lib/bots'
 import { friendName } from '../../personalNotes/lib/friendNames'
 import { friendNicknames } from '../../personalNotes/store/friendNicknameStore'
 import { ReportSheet } from '../../reports/components/ReportSheet'
@@ -38,14 +39,15 @@ interface ProfileActionsProps extends ProfileNavigation {
 export function ProfileActions({ profile, serverId, onOpenConversation, onCalling }: ProfileActionsProps) {
   const isMe = useAuthStore((s) => s.user?.id === profile.id)
   if (isMe) return <MyStatusRow />
+  // Maestro e Salinha Bot: ninguém fala com eles nem os denuncia.
+  if (isSystemBot(profile.id)) return null
   if (isStranger(profile.relationship)) return <StrangerActions profile={profile} serverId={serverId} />
   return <OtherActions profile={profile} serverId={serverId} onOpenConversation={onOpenConversation} onCalling={onCalling} />
 }
 
-/** Pessoa sem vínculo (ex.: rank global): apenas denunciar perfil, salvo bots. */
+/** Pessoa ou bot sem vínculo (ex.: rank global): apenas denunciar perfil. */
 function StrangerActions({ profile, serverId }: { profile: ProfileData; serverId?: string }) {
   const [reporting, setReporting] = useState(false)
-  if (profile.is_bot) return null
   return (
     <View style={styles.row}>
       <View style={styles.grow}>
@@ -104,7 +106,8 @@ function OtherActions({ profile, serverId, onOpenConversation, onCalling }: Prof
   useEffect(() => {
     if (useFriendsStore.getState().status === 'idle') void useFriendsStore.getState().load()
   }, [])
-  const friend = friendButtonOf(relation, Boolean(profile.username))
+  // Bot não tem amizade.
+  const friend = friendButtonOf(relation, Boolean(profile.username) && !profile.is_bot)
 
   const message = async (): Promise<void> => {
     const conversation = await openConversation(profile)

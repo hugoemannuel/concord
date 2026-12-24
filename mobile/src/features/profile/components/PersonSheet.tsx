@@ -59,14 +59,12 @@ export function PersonSheet({ profile, serverId, relation, onCall, onClose }: Pe
             <MenuItem icon="lock-open-outline" label="Desbloquear" onPress={closeThen(unblock)} />
           ) : (
             <>
-              <MenuItem icon="call-outline" label="Ligar" onPress={closeThen(onCall)} />
+              {profile.is_bot ? null : <MenuItem icon="call-outline" label="Ligar" onPress={closeThen(onCall)} />}
               {relation === 'friend' ? <MenuItem icon="person-remove-outline" label="Remover amigo" tone="danger" onPress={() => setPanel({ kind: 'remove' })} /> : null}
               <MenuItem icon="ban-outline" label="Bloquear" tone="danger" onPress={() => setPanel({ kind: 'block' })} />
             </>
           )}
-          {!profile.is_bot ? (
-            <MenuItem icon="flag-outline" label="Denunciar perfil" tone="danger" onPress={() => setPanel({ kind: 'report' })} />
-          ) : null}
+          <MenuItem icon="flag-outline" label="Denunciar perfil" tone="danger" onPress={() => setPanel({ kind: 'report' })} />
         </MenuList>
         {serverId ? <PersonServerSection serverId={serverId} profile={profile} onAsk={(p) => setPanel({ kind: 'server', panel: p })} onDone={onClose} /> : null}
       </View>

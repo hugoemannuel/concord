@@ -6,6 +6,8 @@ import { findSection, type SettingsSectionId } from '../lib/settingsNav'
 import { MyAccountSection } from './account/MyAccountSection'
 import { ProfilesSection } from './profile/ProfilesSection'
 import { PrivacySection } from './privacy/PrivacySection'
+import { BotsSection } from '../../bots/components/settings/BotsSection'
+import { UserPluginsNote } from '../../plugins/components/PluginNotes'
 import { CreditosSection } from '../../creditos/components/CreditosSection'
 import { GameAccountsSection } from '../../riot/components/GameAccountsSection'
 import { AppSettingsSection } from '../../appUpdate/components/AppSettingsSection'
@@ -19,6 +21,8 @@ const CONTENT: Record<SettingsSectionId, ComponentType> = {
   games: GameAccountsSection,
   profiles: ProfilesSection,
   privacy: PrivacySection,
+  plugins: UserPluginsNote,
+  bots: BotsSection,
   voice: VoiceSettingsSection,
   notifications: MutedNotifications,
   app: AppSettingsSection
