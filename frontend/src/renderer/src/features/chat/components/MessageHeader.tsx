@@ -7,6 +7,8 @@ import type { RolePaint } from '../../servers/lib/rolePaint'
 import UserServerTag from '../../serverprofile/components/ServerTagChip'
 import TTSBadge from '../../tts/components/TTSBadge'
 import ExpiryMark from '../../disappearing/components/ExpiryMark'
+import AuthorTag from '../../botMessages/components/AuthorTag'
+import { authorTag } from '../../botMessages/lib/richMessage'
 import { PinIcon } from '../../../shared/ui/icons'
 import { MessageTime } from './MessageTime'
 
@@ -57,7 +59,8 @@ export default function MessageHeader({
   paint?: RolePaint
   /** Cargo do autor com ícone. */
   iconRole?: RoleIconView
-  onOpenProfile: (e: React.MouseEvent<HTMLElement>) => void
+  /** Sem ele (webhook, que não tem perfil), o nome não é clicável. */
+  onOpenProfile?: (e: React.MouseEvent<HTMLElement>) => void
 }): React.JSX.Element | null {
   if (compact) {
     return message.tts || message.edited_at || message.pinned_at || message.expires_at ? (
@@ -72,8 +75,9 @@ export default function MessageHeader({
       <button
         type="button"
         onClick={onOpenProfile}
+        disabled={!onOpenProfile}
         style={paint && { color: paint.color }}
-        className={`min-w-0 cursor-pointer truncate text-left text-ds-chat font-medium hover:underline ${
+        className={`min-w-0 truncate text-left text-ds-chat font-medium enabled:cursor-pointer enabled:hover:underline ${
           paint ? '' : 'text-strong'
         }`}
       >
@@ -84,6 +88,7 @@ export default function MessageHeader({
           rolePaint={paint}
         />
       </button>
+      <AuthorTag tag={authorTag(message)} />
       <RoleIcon role={iconRole} className="self-center" />
       <UserServerTag userId={message.author_id} className="self-center" />
       <MessageTime

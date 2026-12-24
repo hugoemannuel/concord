@@ -52,7 +52,7 @@ export const useCommandFormStore = create<CommandFormState>((set, get) => {
     change: (room, option, value) => {
       const form = get().byRoom[room]
       if (!form) return
-      const { [option]: _fixed, ...errors } = form.errors
+      const errors = Object.fromEntries(Object.entries(form.errors).filter(([name]) => name !== option))
       patch(room, { draft: { ...form.draft, [option]: value }, errors })
     },
 

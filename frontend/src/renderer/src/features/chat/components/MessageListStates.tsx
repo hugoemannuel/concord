@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { MessageListSkeleton } from '../../../shared/ui/skeleton/layouts'
 import MusicEphemeralList from '../../music/components/MusicEphemeralList'
+import BotReplies from '../../botMessages/components/BotReplies'
 import PendingMessages from './PendingMessages'
 
 /**
@@ -27,7 +28,7 @@ export function EmptyRoomNotice({ empty }: { empty: boolean }): React.JSX.Elemen
   )
 }
 
-/** Fim da lista: as minhas "enviando…", as respostas do Maestro e a marca do fim. */
+/** Fim da lista: as minhas "enviando…", as respostas dos bots e do Maestro e a marca do fim. */
 export function MessageListTail({
   room,
   serverId,
@@ -40,6 +41,7 @@ export function MessageListTail({
   return (
     <>
       <PendingMessages room={room} />
+      <BotReplies room={room} />
       <MusicEphemeralList room={room} serverId={serverId ?? null} />
       <div ref={bottomRef} />
     </>

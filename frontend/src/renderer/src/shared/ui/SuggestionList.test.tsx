@@ -40,6 +40,26 @@ describe('SuggestionList', () => {
     expect(out).toMatch(new RegExp(`id="${optionId('cmd', 1)}"[^>]*aria-selected="true"`))
   })
 
+  it('lista agrupada: o título não é uma opção', () => {
+    const out = renderToStaticMarkup(
+      <SuggestionList
+        id="cmd"
+        label="Comandos"
+        items={['/a', '/b']}
+        highlight={0}
+        itemKey={(item) => item}
+        onPick={noop}
+        onHighlight={noop}
+        header={(_, i) => i === 0 && <b>Bot</b>}
+      >
+        {(item) => <span>{item}</span>}
+      </SuggestionList>
+    )
+    expect(out.match(/role="option"/g)).toHaveLength(2)
+    expect(out.match(/role="presentation"/g)).toHaveLength(1)
+    expect(out).toContain('<li role="presentation"><b>Bot</b></li>')
+  })
+
   it('sem itens, não desenha nada', () => {
     expect(render([], -1)).toBe('')
   })

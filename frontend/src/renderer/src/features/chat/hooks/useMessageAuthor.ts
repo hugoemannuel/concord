@@ -19,7 +19,8 @@ export interface MessageAuthorView {
   paint?: RolePaint
   iconRole?: RoleIconView
   blocked: boolean
-  openProfile: (e: React.MouseEvent<HTMLElement>) => void
+  /** Webhook não tem perfil nem menu de pessoa. */
+  openProfile: ((e: React.MouseEvent<HTMLElement>) => void) | undefined
   onMenu: ((e: React.MouseEvent) => void) | undefined
 }
 
@@ -27,14 +28,16 @@ export interface MessageAuthorView {
 export function useMessageAuthor(message: Message, serverId: string | undefined): MessageAuthorView {
   const me = useAuthStore((s) => s.user)
   const isMine = message.author_id === me?.id
-  const look = useUserLook(message.author_id, {
+  // O webhook pode trocar nome e foto a cada mensagem: valem os dela, não os do perfil.
+  const personId = message.webhook_id ? undefined : message.author_id
+  const look = useUserLook(personId, {
     name: authorFallbackName(message, me),
     avatarUrl: message.author?.avatar_url
   })
-  const nickname = useServerNickname(serverId, message.author_id)
+  const nickname = useServerNickname(serverId, personId)
   const name = serverDisplayName({ nickname }, { display_name: look.name })
-  const paint = useServerMemberPaint(serverId, message.author_id)
-  const iconRole = useServerMemberIconRole(serverId, message.author_id)
+  const paint = useServerMemberPaint(serverId, personId)
+  const iconRole = useServerMemberIconRole(serverId, personId)
   const blocked = useFriendStore(
     (s) => !isMine && s.blocked.some((u) => u.id === message.author_id)
   )
@@ -48,7 +51,7 @@ export function useMessageAuthor(message: Message, serverId: string | undefined)
     paint,
     iconRole,
     blocked,
-    openProfile: profileCardHandler(message.author_id, name, username, 'right'),
-    onMenu: userMenuHandler(message.author_id, name, me?.id, username)
+    openProfile: personId ? profileCardHandler(personId, name, username, 'right') : undefined,
+    onMenu: personId ? userMenuHandler(personId, name, me?.id, username) : undefined
   }
 }

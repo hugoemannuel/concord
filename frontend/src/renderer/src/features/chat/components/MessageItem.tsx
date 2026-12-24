@@ -19,6 +19,7 @@ import { useMessageReminder } from '../../agenda/hooks/useMessageReminder'
 import { useMessageFavorite } from '../../messageFavorites/hooks/useMessageFavorite'
 import { useReportModalStore } from '../../reports/store/reportModalStore'
 import SalinhasPostMessage, { SALINHAS_POST_KIND } from '../../salinhasEmJogo/components/SalinhasPostMessage'
+import InteractionLine from '../../botMessages/components/InteractionLine'
 import SystemMessage from './SystemMessage'
 import DisappearingNotice from '../../disappearing/components/DisappearingNotice'
 import EmotePickerPopover from './EmotePickerPopover'
@@ -206,6 +207,8 @@ function MessageRow({
           onJumpToMessage={item.onJumpToMessage}
         />
       )}
+
+      <InteractionLine interaction={message.interaction} serverId={item.serverId} />
 
       <div className="flex gap-3">
         <MessageGutter

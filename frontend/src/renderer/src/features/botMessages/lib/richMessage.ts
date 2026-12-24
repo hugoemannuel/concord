@@ -28,6 +28,18 @@ export function shownContent(message: Pick<Message, 'content' | 'content_is_fall
   return message.content_is_fallback ? '' : message.content
 }
 
+const shown = new WeakMap<Message, Message>()
+
+/** A mensagem com o texto que aparece; o mesmo objeto a cada render (as linhas são memoizadas). */
+export function withShownContent(message: Message): Message {
+  if (!message.content_is_fallback) return message
+  const known = shown.get(message)
+  if (known) return known
+  const view = { ...message, content: '' }
+  shown.set(message, view)
+  return view
+}
+
 export function hasRichContent(message: Pick<Message, 'embeds' | 'components'>): boolean {
   return Boolean(message.embeds?.length || message.components?.length)
 }

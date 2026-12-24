@@ -7,6 +7,8 @@ import NameVoteInviteEmbed from '../../namevote/components/NameVoteInviteEmbed'
 import MatchInviteEmbed from '../../salinhasEmJogo/components/MatchInviteEmbed'
 import MessageEmbeds from '../../linkpreview/components/MessageEmbeds'
 import ViewOnceMessage from '../../viewOnce/components/ViewOnceMessage'
+import RichContent from '../../botMessages/components/RichContent'
+import { withShownContent } from '../../botMessages/lib/richMessage'
 import MessageText from './MessageText'
 import MessageEditor from './MessageEditor'
 import MessageAttachments from './MessageAttachments'
@@ -30,7 +32,7 @@ function MessageStickerSlot({ message }: { message: Message }): React.JSX.Elemen
 
 /** Texto (ou o editor), cartão de convite, figurinha, GIF, anexos, prévias de link e enquete. */
 export default function MessageContent({
-  message,
+  message: received,
   mentionLabels,
   isEditing,
   savingEdit,
@@ -51,6 +53,7 @@ export default function MessageContent({
   onVote: (answerIds: number[]) => Promise<void>
   onEndPoll: () => Promise<void>
 }): React.JSX.Element {
+  const message = withShownContent(received)
   return (
     <>
       {isEditing ? (
@@ -84,6 +87,7 @@ export default function MessageContent({
       ) : null}
       {message.view_once && <ViewOnceMessage message={message} />}
       <MessageEmbeds message={message} />
+      <RichContent message={message} />
       {message.poll && (
         <PollCard poll={message.poll} isAuthor={canEndPoll} onVote={onVote} onEnd={onEndPoll} />
       )}

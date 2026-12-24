@@ -90,7 +90,8 @@ export function MessageGutter({
   name: string
   avatarUrl?: string | null
   active?: boolean
-  onOpenProfile: (e: React.MouseEvent<HTMLElement>) => void
+  /** Sem ele (webhook, que não tem perfil), a foto não é clicável. */
+  onOpenProfile?: (e: React.MouseEvent<HTMLElement>) => void
 }): React.JSX.Element {
   if (compact) {
     // Mesma largura do avatar; a hora aparece ao passar o mouse.
@@ -105,11 +106,13 @@ export function MessageGutter({
     <button
       type="button"
       onClick={onOpenProfile}
-      aria-label={`Perfil de ${name}`}
-      className="h-10 shrink-0 cursor-pointer self-start rounded-full"
+      disabled={!onOpenProfile}
+      aria-label={onOpenProfile ? `Perfil de ${name}` : name}
+      className="h-10 shrink-0 self-start rounded-full enabled:cursor-pointer"
     >
       <Avatar
-        userId={message.author_id}
+        // A foto do webhook é a da mensagem, não a do perfil.
+        userId={message.webhook_id ? undefined : message.author_id}
         name={name}
         avatarUrl={avatarUrl}
         decorationUrl={message.author?.avatar_decoration_url}

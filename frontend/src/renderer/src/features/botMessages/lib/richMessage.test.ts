@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Message } from '../../chat/api/messages'
-import { authorTag, hasRichContent, sameAuthorLook, shownContent } from './richMessage'
+import { authorTag, hasRichContent, sameAuthorLook, shownContent, withShownContent } from './richMessage'
 
 const msg = (over: Partial<Message> = {}): Message => ({
   id: 'm',
@@ -39,6 +39,11 @@ describe('conteúdo', () => {
   it('o texto de reserva não aparece', () => {
     expect(shownContent(msg({ content: 'Título', content_is_fallback: true }))).toBe('')
     expect(shownContent(msg())).toBe('oi')
+    const m = msg({ content: 'Título', content_is_fallback: true })
+    expect(withShownContent(m).content).toBe('')
+    expect(withShownContent(m)).toBe(withShownContent(m))
+    const plain = msg()
+    expect(withShownContent(plain)).toBe(plain)
   })
   it('sabe quando há embed ou botão', () => {
     expect(hasRichContent(msg())).toBe(false)

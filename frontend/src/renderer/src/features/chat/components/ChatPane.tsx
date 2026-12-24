@@ -4,7 +4,7 @@ import { useChatStore } from '../store/chatStore'
 import type { Message } from '../api/messages'
 import { showToast } from '../../../shared/store/toastStore'
 import { useStableHandlers } from '../../../shared/hooks/useStableHandlers'
-import { useMusicStore } from '../../music/store/musicStore'
+import { useTailReplies } from '../hooks/useTailReplies'
 import { useServerNicknames } from '../../servers/hooks/useServerNames'
 import { lastEditableMessage } from '../lib/messageEdit'
 import { messageRowProps, type MessageRowHandlers } from '../lib/messageRows'
@@ -142,7 +142,7 @@ function ChatPane({
   const nicknames = useServerNicknames(serverId)
   const labels = useMentionLabels(mentionable, messages, nicknames)
 
-  const ephemeralCount = useMusicStore((s) => s.ephemeral.length)
+  const ephemeralCount = useTailReplies()
   const detached = useChatWindowStore((s) => Boolean(s.detachedByRoom[room]))
   const detachedMissedCount = useChatWindowStore((s) => s.missedByRoom[room] ?? 0)
   // As pendentes ("enviando…") contam: a própria mensagem aparece embaixo.
