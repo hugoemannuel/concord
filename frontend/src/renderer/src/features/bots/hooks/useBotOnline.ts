@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { getProfile } from '../../profile/api/users'
+import { fetchBotOnline } from '../lib/botOnline'
 
 const CHECK_MS = 4000
 
@@ -13,12 +13,9 @@ export function useBotOnline(botId: string): boolean {
     let stopped = false
     const check = async (): Promise<void> => {
       if (document.hidden) return
-      const status = await getProfile(botId).then(
-        (p) => p.status,
-        () => null
-      )
+      const now = await fetchBotOnline(botId)
       // Falha de rede não apaga o que já se sabia.
-      if (!stopped && status) setOnline(status !== 'offline')
+      if (!stopped) setOnline((before) => now ?? before)
     }
     void check()
     const timer = setInterval(() => void check(), CHECK_MS)
