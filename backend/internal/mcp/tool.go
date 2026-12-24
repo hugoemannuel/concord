@@ -163,7 +163,7 @@ func newCatalog(all []tool, registered gin.RoutesInfo) *catalog {
 			}
 			scopes = append(scopes, r.Scope)
 			// Rota que devolve mensagem pede também o escopo de ler.
-			if r.Reads {
+			if r.Shows {
 				scopes = append(scopes, apicredential.ScopeMessagesRead)
 			}
 		}
