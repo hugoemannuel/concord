@@ -60,12 +60,19 @@ export type BridgeEvent = 'mensagem' | 'armazenamento' | 'tema'
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 
 /**
- * O "estou pronto" da página: da janela deste iframe e de origem opaca ("null").
- * Página com origem própria não está no nosso sandbox, e fica sem resposta.
+ * O que a janela do iframe diz fora da porta: "pronto" (a página carregou o SDK) ou
+ * "saiu" (a moldura viu a página tentar sair do lugar). Só vale desta janela e da
+ * origem esperada: "null" na página de fora, que o sandbox deixa sem origem, ou o
+ * servidor na moldura da Salinha (backend/internal/plugin/shell.go).
  */
-export function isHello(e: Pick<MessageEvent, 'source' | 'origin' | 'data'>, frame: unknown): boolean {
-  if (!frame || e.source !== frame || e.origin !== 'null') return false
-  return isRecord(e.data) && e.data.salinha === PROTOCOL && e.data.tipo === 'pronto'
+export function parseFrameNote(
+  e: Pick<MessageEvent, 'source' | 'origin' | 'data'>,
+  frame: unknown,
+  origin: string
+): 'pronto' | 'saiu' | null {
+  if (!frame || e.source !== frame || e.origin !== origin) return null
+  if (!isRecord(e.data) || e.data.salinha !== PROTOCOL) return null
+  return e.data.tipo === 'pronto' || e.data.tipo === 'saiu' ? e.data.tipo : null
 }
 
 /** Um pedido desta instância, com os campos no lugar; senão, null (e sem resposta). */

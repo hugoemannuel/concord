@@ -32,10 +32,15 @@ entrega um `MessagePort`.
 
 **Opção 1**, com o aperto de mão que entrega um `MessagePort`.
 
-- **Página**: `GET /api/plugin-pages/:id`, sempre com `sandbox` sem `allow-same-origin`. Pedida para uma
-  aba inteira (`Sec-Fetch-Dest: document`), responde um aviso no lugar da página: o endereço seria o da
-  Salinha, o melhor disfarce para um login falso. Rascunho e revisão abrem por uma prévia em memória (10
-  min, uma por pessoa), nunca pela rota pública.
+- **Página**: em `GET /api/plugin-pages/:id/conteudo`, sempre com `sandbox` sem `allow-same-origin`. Pedida
+  para uma aba inteira (`Sec-Fetch-Dest: document`), responde um aviso no lugar da página: o endereço seria
+  o da Salinha, o melhor disfarce para um login falso. Rascunho e revisão abrem por uma prévia em memória,
+  nunca pela rota pública.
+- **Moldura**: o app abre `GET /api/plugin-pages/:id`, uma página nossa com um iframe dentro, o do autor. O
+  `frame-src 'self'` dela vale também quando é a própria página do autor que navega: sem isso, ela levaria o
+  iframe (e a conversa com o app) para um site de fora com rede. Um plugin também não abre a página de outro:
+  o conteúdo só sai para a moldura (`Sec-Fetch-Site: same-origin`). A moldura conta as cargas e avisa o app,
+  que fecha o painel.
 - **Sem rede por padrão** (`connect-src 'none'`, sem janelas nem formulários para fora). Só a permissão
   `internet` libera. Assim o plugin que lê mensagens não tem, de fábrica, para onde mandá-las, e quem
   abre não entrega o IP.
@@ -44,11 +49,12 @@ entrega um `MessagePort`.
   a decisão leva o número da versão, e o servidor recusa se ela mudou no meio.
 - **"Não verificado"**: o autor instala o que é seu em servidor que gerencia; com o link ligado, qualquer
   pessoa instala no dela. O selo aparece no menu, no painel e ao ligar. O time tira do ar
-  (`status = removed`) para todos na hora: a página sai com `no-store` e os servidores são avisados.
+  (`status = removed`) para todos na hora: a página sai com `no-store` e os servidores são avisados. Quando
+  um plugin sai da vitrine, quem o tinha ligado volta a decidir, já com o selo.
 - **SDK** (`site/dev/salinha-plugin.js`, embutido na página hospedada): só pede. A ponte
-  (`features/plugins/lib/bridge/`) atende o primeiro "pronto" da janela daquele iframe, de origem `null`,
-  e entrega a porta e a instância. A porta morre com o documento: página para onde o iframe for levado
-  não herda a conversa. Cada método está numa tabela com permissão, limite de taxa e validação.
+  (`features/plugins/lib/bridge/`) atende o primeiro "pronto" da janela daquele iframe, da origem esperada
+  (a moldura no servidor; `null` na página de fora), e entrega a porta e a instância. A moldura só repassa o
+  que vem da página de dentro com origem `null`. A porta morre com o documento. Cada método está numa tabela com permissão, limite de taxa e validação.
 - **Consentimento** ao ligar, e de novo se a versão pedir mais. Mandar mensagem mostra o texto e pergunta;
   "sempre permitir" vale por conta, aparelho e versão, e nunca para `@all`.
 - **App antigo** só recebe os plugins por URL (`?hosted=1` traz os outros): ele não sabe mostrar o selo.
@@ -59,13 +65,13 @@ entrega um `MessagePort`.
 - O isolamento depende do cabeçalho: `page_test.go` confere todos os caminhos da rota, e o
   `X-Frame-Options: DENY` do Caddy sai só dela (`scripts/caddyfile-plugins.test.mjs`). O deploy não envia
   o Caddyfile: sem aplicá-lo na VPS, o painel fica em branco no app web.
-- **Risco que fica**: a página pode levar o próprio iframe a outro endereço com dados na URL (nenhuma CSP
-  impede), e há canais como DNS. O app percebe a segunda carga, fecha e avisa. Por isso o texto do
-  consentimento não promete que o plugin sem internet nunca vaza nada.
+- **Risco que fica**: canais que nenhuma CSP fecha, como DNS e WebRTC. Num http fora do localhost (servidor
+  próprio sem certificado) o navegador não manda o `Sec-Fetch-Site`, e a trava entre plugins não vale. Por
+  isso o texto do consentimento não promete que o plugin sem internet nunca vaza nada.
 - O que é guardado para o servidor pode ser mudado por qualquer membro com o plugin ligado: bom para
   brincadeira e organização, não para nada que precise ser à prova de trapaça.
 - Limites: 10 plugins por conta, 512 KB por página, 10 versões; armazenamento de 64 KB por chave, 1 MB por
-  servidor, 128 KB por pessoa e 20 MB por plugin.
+  servidor, 128 KB por pessoa e 50 MB somados nos servidores de um mesmo dono.
 - Plugin por URL segue como antes (cadastro pela API, aprovação obrigatória), agora com revisão pela tela.
 - O app Android continua sem plugins.
 

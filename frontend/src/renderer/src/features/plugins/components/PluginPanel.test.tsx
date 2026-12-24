@@ -9,7 +9,7 @@ const session = { createHost: () => ({}) as never, subscribe: () => noop }
 
 function body(status: PanelState['status'], plugin = testPlugin()): string {
   return renderToStaticMarkup(
-    <PluginPanelBody plugin={plugin} session={session} state={{ attempt: 0, status }} onLoad={noop} onRetry={noop} />
+    <PluginPanelBody plugin={plugin} session={session} state={{ attempt: 0, status }} onLoad={noop} onLeft={noop} onRetry={noop} />
   )
 }
 
@@ -25,12 +25,13 @@ describe('PluginPanelBody', () => {
     expect(html).not.toContain(' allow=')
   })
 
-  it('guardado na Salinha: página do servidor e sandbox sem janelas nem origem', () => {
+  it('guardado na Salinha: abre a moldura do servidor, que não leva a janela do app', () => {
     const html = body('loading', testHosted())
-    expect(html).toContain('sandbox="allow-scripts allow-forms"')
     expect(html).toContain('/plugin-pages/a?v=1"')
-    expect(body('loading', testHosted({ permissions: ['internet'] }))).toContain('allow-popups')
-    expect(html + body('loading')).not.toContain('allow-same-origin')
+    expect(html).not.toContain('top-navigation')
+    // Só a moldura, que é nossa, tem origem; a página de fora nunca.
+    expect(html).toContain('allow-same-origin')
+    expect(body('loading')).not.toContain('allow-same-origin')
   })
 
   it('a página foi para outro endereço: o iframe sai e a pessoa decide', () => {

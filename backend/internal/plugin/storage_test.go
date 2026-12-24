@@ -107,7 +107,7 @@ func TestCheckWrite(t *testing.T) {
 		{"pessoa cheia", usage{scopeBytes: MaxMemberBytes - 100}, true, nil, ErrStorageFull},
 		{"o mesmo tanto cabe no servidor", usage{scopeBytes: MaxMemberBytes - 100}, false, nil, nil},
 		{"chaves demais", usage{scopeKeys: MaxKeys}, false, nil, ErrStorageFull},
-		{"plugin cheio", usage{pluginBytes: MaxPluginBytes}, false, nil, ErrStorageFull},
+		{"dono com a cota cheia", usage{ownerBytes: MaxOwnerBytes}, false, nil, ErrStorageFull},
 	}
 	for _, c := range casos {
 		t.Run(c.nome, func(t *testing.T) {

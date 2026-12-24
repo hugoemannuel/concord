@@ -37,7 +37,7 @@ const open: Bridge[] = []
 const tick = (ms = 5): Promise<void> => new Promise((r) => setTimeout(r, ms))
 
 /** Uma página de plugin de mentira, do outro lado de um MessageChannel de verdade. */
-function page(permissions: PluginPermission[], host = fakeHost()): Page {
+function page(permissions: PluginPermission[], host = fakeHost(), origin = 'null', onLeft?: () => void): Page {
   const listeners = new Set<(e: unknown) => void>()
   const got: { msg: StartMessage; alvo: string; port: MessagePort }[] = []
   const heard: Record<string, unknown>[] = []
@@ -49,6 +49,8 @@ function page(permissions: PluginPermission[], host = fakeHost()): Page {
   }
   const bridge = createBridge({
     frame: () => frame as unknown as Window,
+    origin,
+    onLeft,
     permissions,
     theme: () => theme,
     host,
@@ -95,6 +97,19 @@ describe('aperto de mão', () => {
     p.hello()
     expect(p.starts()).toBe(1)
     expect(p.start()?.permissoes).toEqual([])
+  })
+
+  it('guardado na Salinha: só a moldura do servidor fala, e ela conta quando a página sai', () => {
+    const onLeft = vi.fn()
+    const p = page([], fakeHost(), 'https://srv.test', onLeft)
+    p.hello()
+    p.hello({ data: { salinha: 1, tipo: 'saiu' } })
+    expect(p.starts()).toBe(0)
+    expect(onLeft).not.toHaveBeenCalled()
+    p.hello({ origin: 'https://srv.test' })
+    expect(p.starts()).toBe(1)
+    p.hello({ origin: 'https://srv.test', data: { salinha: 1, tipo: 'saiu' } })
+    expect(onLeft).toHaveBeenCalledTimes(1)
   })
 
   it('o segundo "pronto" (o iframe foi para outra página) não ganha conversa', () => {

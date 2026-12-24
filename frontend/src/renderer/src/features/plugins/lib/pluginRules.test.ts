@@ -32,15 +32,15 @@ describe('permissões', () => {
 })
 
 describe('iframe', () => {
-  it('nunca pede allow-same-origin nem navegação da janela do app', () => {
-    for (const p of [testPlugin(), testHosted(), testHosted({ permissions: [...PLUGIN_PERMISSIONS] })]) {
-      expect(pluginFrame(p).sandbox).not.toMatch(/same-origin|top-navigation/)
-    }
+  it('página de fora sem origem; a moldura com a do servidor; nenhuma leva a janela do app', () => {
+    expect(pluginFrame(testPlugin())).toMatchObject({ origin: 'null', sandbox: expect.not.stringContaining('same-origin') })
+    expect(pluginFrame(testHosted()).origin).toMatch(/^https?:\/\//)
+    for (const p of [testPlugin(), testHosted()]) expect(pluginFrame(p).sandbox).not.toContain('top-navigation')
   })
 
   it('a prévia e a página do servidor saem da API em uso', () => {
     expect(apiUrl('/api/plugin-pages/x')).toMatch(/\/api\/plugin-pages\/x$/)
-    expect(hostedFrame('/api/plugin-pages/preview?token=t', []).src).toMatch(/\/api\/plugin-pages\/preview\?token=t$/)
+    expect(hostedFrame('/api/plugin-pages/preview?token=t').src).toMatch(/\/api\/plugin-pages\/preview\?token=t$/)
   })
 })
 

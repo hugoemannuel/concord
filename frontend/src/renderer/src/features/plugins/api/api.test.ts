@@ -51,7 +51,7 @@ describe('rotas', () => {
     ['desistir', () => authoring.cancelListing('p1'), ['/plugins/p1/listing', 'DELETE', undefined]],
     ['versões', () => authoring.fetchVersions('p1'), ['/plugins/p1/versions', undefined, undefined]],
     ['versão', () => authoring.fetchVersion('p1', 2), ['/plugins/p1/versions/2', undefined, undefined]],
-    ['prévia', () => authoring.createPreview(source), ['/plugins/preview', 'POST', { html: '<p>', permissions: ['avisos'] }]],
+    ['prévia', () => authoring.createPreview(source), ['/plugins/preview', 'POST', { html: '<p>', permissions: ['avisos'], test: false }]],
     ['revisar', () => review.reviewPlugin('p1', { status: 'approved', version: 2 }), ['/plugins/p1/review', 'PATCH', { status: 'approved', version: 2 }]],
     ['buscar', () => (h.request.mockResolvedValue([]), review.searchPlugins('a&b')), ['/plugins/review/search?q=a%26b', undefined, undefined]],
     ['resolver', () => review.resolvePluginReports('p1'), ['/plugins/p1/reports/resolve', 'POST', undefined]],

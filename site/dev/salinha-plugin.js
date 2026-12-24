@@ -176,7 +176,8 @@
     aoMudar: function (chave, fn, opcoes) {
       var de = escopo(opcoes)
       return ouvir('armazenamento', function (d) {
-        if (d.chave !== chave || d.de !== de) return
+        // '*': o app voltou de uma queda e pode ter perdido mudanças.
+        if (d.chave !== '*' && (d.chave !== chave || d.de !== de)) return
         armazenamento.ler(chave, { de: de }).then(fn, function (e) {
           console.error(e)
         })

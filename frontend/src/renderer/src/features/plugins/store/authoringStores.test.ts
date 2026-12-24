@@ -118,7 +118,7 @@ describe('testar num canal', () => {
     api.fetchVersion.mockResolvedValue({ html: '<p>2</p>', permissions: ['avisos'] })
     api.createPreview.mockResolvedValue('/api/plugin-pages/preview?token=t')
     await usePluginTestStore.getState().start(testHosted({ status: 'approved', version: 2 }))
-    expect(api.createPreview).toHaveBeenCalledWith({ html: '<p>2</p>', permissions: ['avisos'] })
+    expect(api.createPreview).toHaveBeenCalledWith({ html: '<p>2</p>', permissions: ['avisos'] }, true)
     expect(usePluginTestStore.getState().testing).toMatchObject({
       panel_url: '/api/plugin-pages/preview?token=t',
       granted: ['avisos']
@@ -141,6 +141,13 @@ describe('fila do time', () => {
     expect(usePluginReviewStore.getState().pending).toEqual([])
     await usePluginReviewStore.getState().load()
     expect(usePluginReviewStore.getState().failed).toBe(true)
+  })
+
+  it('decisão recusada também recarrega: o cartão mostra a versão nova', async () => {
+    review.reviewPlugin.mockRejectedValue(new Error('version_changed'))
+    review.fetchReviewQueue.mockResolvedValue({ pending: [testHosted({ review_version: 9 })], reports: [] })
+    await expect(usePluginReviewStore.getState().decide('a', { status: 'approved', version: 1 })).rejects.toThrow()
+    expect(usePluginReviewStore.getState().pending?.[0].review_version).toBe(9)
   })
 
   it.each([

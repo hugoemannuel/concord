@@ -6,6 +6,7 @@ import type { Plugin } from '../../api/plugins'
 import { useAction } from '../../hooks/useAction'
 import { orToast } from '../../lib/pluginErrors'
 import { usePluginEditorStore } from '../../store/pluginEditorStore'
+import ConfirmModal from './ConfirmModal'
 
 const DATE = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
 
@@ -15,9 +16,11 @@ function versionMark(plugin: Plugin, version: number): string {
 }
 
 /** As versões guardadas. Abrir uma antiga e salvar a põe no ar de novo, como a mais nova. */
-export default function VersionsPanel({ plugin }: { plugin: Plugin }): React.JSX.Element {
+export default function VersionsPanel({ plugin, dirty }: { plugin: Plugin; dirty: boolean }): React.JSX.Element {
   const [versions, setVersions] = useState<PluginVersion[]>([])
+  const [leaving, setLeaving] = useState<number | null>(null)
   const { busy, run } = useAction()
+  const open = (version: number): Promise<void> => usePluginEditorStore.getState().openPlugin(plugin, version)
 
   useEffect(() => {
     let current = true
@@ -49,13 +52,22 @@ export default function VersionsPanel({ plugin }: { plugin: Plugin }): React.JSX
               size="sm"
               variant="ghost"
               disabled={busy}
-              onClick={() => run(() => usePluginEditorStore.getState().openPlugin(plugin, v.version))}
+              onClick={() => (dirty ? setLeaving(v.version) : run(() => open(v.version)))}
             >
               Abrir
             </Button>
           </li>
         ))}
       </ul>
+      {leaving !== null && (
+        <ConfirmModal
+          title={`Abrir a versão ${leaving}?`}
+          text="O que você mudou e não salvou vai ser perdido."
+          confirm="Abrir assim mesmo"
+          onConfirm={() => open(leaving)}
+          onClose={() => setLeaving(null)}
+        />
+      )}
     </section>
   )
 }

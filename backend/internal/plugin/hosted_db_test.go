@@ -7,6 +7,9 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
+
+	"github.com/jackc/pgx/v5"
 )
 
 func (p *pluginDB) hosted(t *testing.T, author string, perms ...string) Plugin {
@@ -209,39 +212,131 @@ func TestStorageRoundTripAndIsolation(t *testing.T) {
 	ler := func(id, user string, personal bool) string {
 		e, err := p.repo.ReadEntry(p.ctx, Slot{PluginID: id, ServerID: s.srv, UserID: user, Key: "k", Personal: personal})
 		p.must(t, err)
-		return fmt.Sprintf("%s@%d", e.Value, e.Version)
-	}
-	for i, value := range []string{`1`, `{"é":"\u0000"}`} {
-		if v, err := p.write(s.srv, s.b, pl.ID, "k", value, false, nil); err != nil || v != int64(i+1) {
-			t.Fatalf("gravar %s: %d %v", value, v, err)
+		if (e.Version == 0) != (string(e.Value) == "null") {
+			t.Fatalf("versão %d para %s", e.Version, e.Value)
 		}
+		return string(e.Value)
 	}
-	_, err := p.write(s.srv, s.b, pl.ID, "k", `"meu"`, true, nil)
+	v1, err := p.write(s.srv, s.b, pl.ID, "k", `1`, false, nil)
+	p.must(t, err)
+	if v2, err := p.write(s.srv, s.b, pl.ID, "k", `{"é":"\u0000"}`, false, &v1); err != nil || v2 != v1+1 {
+		t.Fatalf("gravar por cima: %d %v", v2, err)
+	}
+	_, err = p.write(s.srv, s.b, pl.ID, "k", `"meu"`, true, nil)
 	p.must(t, err)
 	casos := map[string][2]string{
-		"do servidor, por outra pessoa": {ler(pl.ID, s.c, false), `{"é":"\u0000"}@2`},
-		"da pessoa":                     {ler(pl.ID, s.b, true), `"meu"@1`},
-		"da outra pessoa, vazio":        {ler(pl.ID, s.c, true), `null@0`},
-		"de outro plugin, vazio":        {ler(outro.ID, s.b, false), `null@0`},
+		"do servidor, por outra pessoa": {ler(pl.ID, s.c, false), `{"é":"\u0000"}`},
+		"da pessoa":                     {ler(pl.ID, s.b, true), `"meu"`},
+		"da outra pessoa, vazio":        {ler(pl.ID, s.c, true), `null`},
+		"de outro plugin, vazio":        {ler(outro.ID, s.b, false), `null`},
 	}
 	for nome, c := range casos {
 		if c[0] != c[1] {
 			t.Errorf("%s: %s, quer %s", nome, c[0], c[1])
 		}
 	}
-	velha := int64(1)
-	if _, err := p.write(s.srv, s.c, pl.ID, "k", `3`, false, &velha); !errors.Is(err, ErrStorageConflict) {
+	if _, err := p.write(s.srv, s.c, pl.ID, "k", `3`, false, &v1); !errors.Is(err, ErrStorageConflict) {
 		t.Fatalf("gravou por cima sem saber: %v", err)
 	}
 	// Sair do servidor leva o que é da pessoa; desinstalar, tudo.
 	_, err = p.db.Exec(p.ctx, `DELETE FROM server_members WHERE server_id = $1 AND user_id = $2`, s.srv, s.b)
 	p.must(t, err)
-	if ler(pl.ID, s.b, true) != "null@0" || ler(pl.ID, s.c, false) == "null@0" {
+	if ler(pl.ID, s.b, true) != "null" || ler(pl.ID, s.c, false) == "null" {
 		t.Fatal("sair deveria apagar só o que é da pessoa")
 	}
 	p.must(t, p.repo.Uninstall(p.ctx, s.srv, pl.ID))
-	if ler(pl.ID, s.c, false) != "null@0" {
+	if ler(pl.ID, s.c, false) != "null" {
 		t.Fatal("desinstalar deveria apagar os dados")
+	}
+}
+
+// Apagar e gravar de novo não volta o número: quem leu o valor antigo não grava
+// por cima do novo.
+func TestStorageVersionNeverRepeats(t *testing.T) {
+	p := newPluginDB(t)
+	s := p.scene(t)
+	pl := p.hosted(t, s.a, PermStorage)
+	velha, err := p.write(s.srv, s.b, pl.ID, "k", `1`, false, nil)
+	p.must(t, err)
+	p.must(t, p.repo.DeleteEntry(p.ctx, Slot{PluginID: pl.ID, ServerID: s.srv, UserID: s.b, Key: "k"}))
+	time.Sleep(2 * time.Millisecond)
+	_, err = p.write(s.srv, s.b, pl.ID, "k", `2`, false, nil)
+	p.must(t, err)
+	if _, err := p.write(s.srv, s.b, pl.ID, "k", `3`, false, &velha); !errors.Is(err, ErrStorageConflict) {
+		t.Fatalf("a versão antiga ainda valia: %v", err)
+	}
+}
+
+// Ler e gravar usam índice: a tabela é de todos os plugins juntos.
+func TestStorageQueriesUseIndexes(t *testing.T) {
+	p := newPluginDB(t)
+	s := p.scene(t)
+	tx, err := p.db.Begin(p.ctx)
+	p.must(t, err)
+	defer func() { _ = tx.Rollback(p.ctx) }()
+	_, err = tx.Exec(p.ctx, `SET LOCAL enable_seqscan = off`)
+	p.must(t, err)
+	for personal, index := range map[bool]string{false: "plugin_storage_server_key", true: "plugin_storage_member_key"} {
+		slot := Slot{PluginID: s.pl.ID, ServerID: s.srv, UserID: s.b, Key: "k", Personal: personal}
+		for _, extra := range []string{"", " AND key = $4"} {
+			args := slot.args()
+			if extra == "" {
+				args = args[:3]
+			}
+			rows, err := tx.Query(p.ctx, `EXPLAIN SELECT value FROM plugin_storage WHERE `+slot.where()+extra, args...)
+			p.must(t, err)
+			plan, err := pgx.CollectRows(rows, pgx.RowTo[string])
+			p.must(t, err)
+			if !strings.Contains(strings.Join(plan, "\n"), index) {
+				t.Errorf("pessoal=%v%s sem o índice %s:\n%s", personal, extra, index, strings.Join(plan, "\n"))
+			}
+		}
+	}
+}
+
+// Encher os próprios servidores não tira espaço dos de outra pessoa.
+func TestStorageOwnerQuotaIsolatesServers(t *testing.T) {
+	p := newPluginDB(t)
+	s := p.scene(t)
+	pl := p.hosted(t, s.a, PermStorage)
+	_, err := p.db.Exec(p.ctx, `INSERT INTO plugin_storage (plugin_id, server_id, key, value, size, version) VALUES ($1, $2, 'cheio', '1', $3, 1)`,
+		pl.ID, p.server(t, s.a), MaxOwnerBytes)
+	p.must(t, err)
+	if _, err := p.write(s.srv, s.b, pl.ID, "k", `1`, false, nil); !errors.Is(err, ErrStorageFull) {
+		t.Fatalf("outro servidor do mesmo dono: %v", err)
+	}
+	if _, err := p.write(p.server(t, p.user(t)), s.b, pl.ID, "k", `1`, false, nil); err != nil {
+		t.Fatalf("servidor de outra pessoa: %v", err)
+	}
+}
+
+// Fora da vitrine, quem tinha ligado confiando no time decide de novo.
+func TestLeavingShowcaseAsksAgain(t *testing.T) {
+	p := newPluginDB(t)
+	s := p.scene(t)
+	pl := p.hosted(t, p.user(t), PermContext)
+	p.must(t, p.repo.RequestListing(p.ctx, pl.ID))
+	_, err := p.review(pl.ID, StatusApproved, nil, s.a)
+	p.must(t, err)
+	p.must(t, p.repo.Install(p.ctx, s.srv, pl.ID, s.a))
+	ligado := func() bool {
+		list, err := p.repo.ListServer(p.ctx, s.srv, s.b, true)
+		p.must(t, err)
+		return len(list) == 2 && list[1].Enabled
+	}
+	p.must(t, p.repo.SetEnabled(p.ctx, s.srv, s.b, pl.ID, Choice{Enabled: true, Permissions: []string{PermContext}}))
+	p.publish(t, pl.ID, "nova")
+	p.must(t, p.repo.RequestListing(p.ctx, pl.ID))
+	motivo := "estranho"
+	_, err = p.review(pl.ID, StatusRejected, &motivo, s.a)
+	p.must(t, err)
+	if !ligado() {
+		t.Fatal("recusar só a atualização não desliga ninguém")
+	}
+	_, err = p.review(pl.ID, StatusRejected, &motivo, s.a)
+	p.must(t, err)
+	if ligado() {
+		t.Fatal("saiu da vitrine e continuou ligado sem novo aceite")
 	}
 }
 

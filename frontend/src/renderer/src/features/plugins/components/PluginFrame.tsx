@@ -17,6 +17,8 @@ interface PluginFrameProps {
   /** Liga os eventos do app ao plugin; devolve o "desligar". */
   subscribe?: (emit: EmitToPlugin) => () => void
   onLoad?: () => void
+  /** A página tentou ir para outro endereço. */
+  onLeft?: () => void
 }
 
 /**
@@ -29,10 +31,12 @@ export default function PluginFrame(props: PluginFrameProps): React.JSX.Element 
   const options = useRef(props)
 
   useEffect(() => {
-    const { permissions, createHost, subscribe } = options.current
+    const { permissions, createHost, subscribe, onLeft } = options.current
     const emit: EmitToPlugin = (event, data) => bridge.emit(event, data)
     const bridge = createBridge({
       frame: () => ref.current?.contentWindow ?? null,
+      origin: options.current.spec.origin,
+      onLeft,
       permissions,
       theme: readPluginTheme,
       host: createHost(emit)

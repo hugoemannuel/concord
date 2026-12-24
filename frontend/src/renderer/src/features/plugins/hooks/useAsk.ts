@@ -8,7 +8,10 @@ export interface Ask<T> {
   answer: (yes: boolean) => void
 }
 
-/** Uma pergunta de sim ou não por vez. Outra pergunta ou sair da tela vale "não". */
+/**
+ * Uma pergunta de sim ou não por vez. Com uma na tela, outra já nasce "não": trocar
+ * o texto debaixo do dedo faria a pessoa aceitar o que não leu. Sair da tela, idem.
+ */
 export function useAsk<T>(): Ask<T> {
   const [question, setQuestion] = useState<T | null>(null)
   const pending = useRef<((yes: boolean) => void) | null>(null)
@@ -20,14 +23,20 @@ export function useAsk<T>(): Ask<T> {
   }, [])
 
   const ask = useCallback((next: T): Promise<boolean> => {
-    pending.current?.(false)
+    if (pending.current) return Promise.resolve(false)
     setQuestion(next)
     return new Promise((resolve) => {
       pending.current = resolve
     })
   }, [])
 
-  useEffect(() => () => pending.current?.(false), [])
+  useEffect(
+    () => () => {
+      pending.current?.(false)
+      pending.current = null
+    },
+    []
+  )
 
   return { question, ask, answer }
 }

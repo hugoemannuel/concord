@@ -2,8 +2,8 @@ import type { PluginPermission } from '../permissions'
 import { BRIDGE_METHODS, type PluginHost } from './methods'
 import {
   BridgeError,
-  isHello,
   parseCall,
+  parseFrameNote,
   PROTOCOL,
   type BridgeCall,
   type BridgeEvent,
@@ -25,6 +25,10 @@ const EVENT_PERMISSION: Record<BridgeEvent, PluginPermission | null> = {
 export interface BridgeOptions {
   /** A janela do iframe agora (null antes de montar). */
   frame: () => Window | null
+  /** De onde vêm as mensagens dessa janela (ver parseFrameNote). */
+  origin: string
+  /** A página tentou sair do lugar dela. */
+  onLeft?: () => void
   permissions: PluginPermission[]
   theme: () => PluginTheme
   host: PluginHost
@@ -51,8 +55,9 @@ const publicError = (err: unknown): BridgeError => (err instanceof BridgeError ?
 /**
  * A ponta do app na conversa com a página de um plugin. O primeiro "pronto" da
  * janela do iframe recebe uma porta (MessagePort) e a instância; dali em diante
- * tudo passa pela porta, que morre com o documento: se o iframe for levado a
- * outra página, ela não herda a conversa, e um segundo "pronto" não é atendido.
+ * tudo passa pela porta, que morre com o documento, e um segundo "pronto" não é
+ * atendido. Quem impede a página de levar o iframe para um site de fora antes
+ * disso é a moldura (frame-src 'self').
  */
 export function createBridge(opts: BridgeOptions): Bridge {
   const target = opts.target ?? window
@@ -75,13 +80,12 @@ export function createBridge(opts: BridgeOptions): Bridge {
     }
   }
 
-  const onHello = (e: MessageEvent): void => {
-    const frame = opts.frame()
-    if (port || !isHello(e, frame)) return
+  const start = (frame: Window | null): void => {
+    if (port) return
     const channel = new MessageChannel()
     port = channel.port1
     port.onmessage = (event) => void onCall(event)
-    const start: StartMessage = {
+    const message: StartMessage = {
       salinha: PROTOCOL,
       tipo: 'inicio',
       instancia: instance,
@@ -89,10 +93,17 @@ export function createBridge(opts: BridgeOptions): Bridge {
       permissoes: opts.permissions
     }
     // Origem opaca não tem nome para pôr no alvo: '*' é o único que chega.
-    frame?.postMessage(start, '*', [channel.port2])
+    frame?.postMessage(message, '*', [channel.port2])
   }
 
-  target.addEventListener('message', onHello as EventListener)
+  const onNote = (e: MessageEvent): void => {
+    const frame = opts.frame()
+    const note = parseFrameNote(e, frame, opts.origin)
+    if (note === 'pronto') start(frame)
+    if (note === 'saiu') opts.onLeft?.()
+  }
+
+  target.addEventListener('message', onNote as EventListener)
 
   return {
     emit(event, data) {
@@ -101,7 +112,7 @@ export function createBridge(opts: BridgeOptions): Bridge {
       reply({ evento: event, dados: data })
     },
     dispose() {
-      target.removeEventListener('message', onHello as EventListener)
+      target.removeEventListener('message', onNote as EventListener)
       port?.close()
       port = null
     }

@@ -8,7 +8,8 @@ import (
 )
 
 const (
-	previewTTL = 10 * time.Minute
+	// previewTTL conta da última vez que a página abriu.
+	previewTTL = 15 * time.Minute
 	// maxPreviews segura a memória: 40 × 512 KB, no pior caso, são 20 MB.
 	maxPreviews = 40
 )
@@ -26,7 +27,7 @@ type preview struct {
 }
 
 // Previews guarda em memória a página que alguém está editando ou revisando, sem
-// publicar nada. Uma por pessoa: a nova toma o lugar da anterior.
+// publicar nada. Uma por dono: a nova toma o lugar da anterior.
 type Previews struct {
 	mu    sync.Mutex
 	pages map[string]preview
@@ -60,7 +61,7 @@ func (p *Previews) Put(owner string, page Page) (string, error) {
 	return token, nil
 }
 
-// makeRoom tira a prévia anterior da pessoa e as vencidas; cheio, a que vence antes.
+// makeRoom tira a prévia anterior do dono e as vencidas; cheio, a que vence antes.
 func (p *Previews) makeRoom(owner string) {
 	oldest, now := "", p.now()
 	for token, v := range p.pages {
@@ -85,5 +86,7 @@ func (p *Previews) Get(token string) (Page, error) {
 	if !ok || !p.now().Before(v.expires) {
 		return Page{}, ErrNotFound
 	}
+	v.expires = p.now().Add(previewTTL)
+	p.pages[token] = v
 	return v.page, nil
 }

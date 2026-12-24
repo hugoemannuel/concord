@@ -49,11 +49,17 @@ export const fetchVersions = (pluginId: string): Promise<PluginVersion[]> => req
 export const fetchVersion = (pluginId: string, version: number): Promise<PluginVersion & { html: string }> =>
   request(`/plugins/${pluginId}/versions/${version}`)
 
-/** Guarda a página por alguns minutos, sem publicar; devolve o caminho para o iframe. */
-export async function createPreview(page: Pick<PluginSourceCode, 'html' | 'permissions'>): Promise<string> {
+/**
+ * Guarda a página por alguns minutos, sem publicar; devolve o caminho para o iframe.
+ * A do teste num canal (`test`) tem um lugar próprio: o editor não a derruba.
+ */
+export async function createPreview(
+  page: Pick<PluginSourceCode, 'html' | 'permissions'>,
+  test = false
+): Promise<string> {
   const { path } = await request<{ path: string }>('/plugins/preview', {
     ...UPLOAD,
-    body: JSON.stringify({ html: page.html, permissions: page.permissions })
+    body: JSON.stringify({ html: page.html, permissions: page.permissions, test })
   })
   return path
 }

@@ -17,9 +17,11 @@ func perUser(n int, window time.Duration, message string) gin.HandlerFunc {
 
 func Routes(router *gin.RouterGroup, h *Handler, authMiddleware, requireVerified gin.HandlerFunc) {
 	// Sem login: quem abre é o iframe. Limite por IP, folgado para uma casa inteira.
-	pages := router.Group("/plugin-pages", ratelimit.ByIP(ratelimit.New(300, time.Minute, limitKeys), "muitas páginas de plugin, espere um pouco"))
-	pages.GET("/preview", h.PreviewPage)
-	pages.GET("/:id", h.LivePage)
+	pages := router.Group("/plugin-pages", ratelimit.ByIP(ratelimit.New(600, time.Minute, limitKeys), "muitas páginas de plugin, espere um pouco"))
+	pages.GET("/preview", h.PreviewShell)
+	pages.GET("/preview/conteudo", h.PreviewPage)
+	pages.GET("/:id", h.Shell)
+	pages.GET("/:id/conteudo", h.LivePage)
 
 	write := perUser(60, time.Hour, "muitas mudanças em plugins, espere um pouco")
 	plugins := router.Group("/plugins", authMiddleware)

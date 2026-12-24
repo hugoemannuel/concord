@@ -1,4 +1,5 @@
 import { onWsEvent, type WsEvent } from '../../../shared/api/ws'
+import { onReconnected } from './onReconnected'
 import type { Message } from '../../chat/api/messages'
 import { useFriendStore } from '../../friends/store/friendStore'
 import { useServerStore } from '../../servers/store/serverStore'
@@ -50,10 +51,16 @@ export function subscribePlugin(
     isBlocked,
     nameOf: (m) => nameInServer(serverId, m.author_id, authorName(m))
   })
-  return onWsEvent((e) => {
+  const stopEvents = onWsEvent((e) => {
     const message = messageOf(e)
     if (message) emit('mensagem', message)
     const change = storageChange(e, pluginId, serverId)
     if (change) emit('armazenamento', change)
   })
+  // O que mudou durante a queda não chegou: o SDK relê o que está ouvindo.
+  const stopReconnect = onReconnected(() => emit('armazenamento', { chave: '*' }))
+  return () => {
+    stopEvents()
+    stopReconnect()
+  }
 }

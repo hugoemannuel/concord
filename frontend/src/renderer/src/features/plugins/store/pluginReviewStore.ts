@@ -31,9 +31,12 @@ export const usePluginReviewStore = create<PluginReviewState>((set, get) => ({
     }
   },
   async decide(pluginId, decision) {
-    const plugin = await reviewPlugin(pluginId, decision)
-    await get().load()
-    return plugin
+    try {
+      return await reviewPlugin(pluginId, decision)
+    } finally {
+      // Também na recusa: se o autor mandou outra versão no meio, o cartão a mostra.
+      await get().load()
+    }
   },
   async resolveReports(pluginId) {
     await resolvePluginReports(pluginId)

@@ -25,6 +25,7 @@ interface BodyProps {
   state: PanelState
   session: Pick<PluginSession, 'createHost' | 'subscribe'>
   onLoad: () => void
+  onLeft: () => void
   onRetry: () => void
 }
 
@@ -34,7 +35,7 @@ const PROBLEM = {
 } as const
 
 /** Linha de autoria, iframe isolado e o aviso de falha. */
-export function PluginPanelBody({ plugin, state, session, onLoad, onRetry }: BodyProps): React.JSX.Element {
+export function PluginPanelBody({ plugin, state, session, onLoad, onLeft, onRetry }: BodyProps): React.JSX.Element {
   const problem = state.status === 'failed' || state.status === 'left' ? PROBLEM[state.status] : null
   return (
     <>
@@ -51,6 +52,7 @@ export function PluginPanelBody({ plugin, state, session, onLoad, onRetry }: Bod
             createHost={session.createHost}
             subscribe={session.subscribe}
             onLoad={onLoad}
+            onLeft={onLeft}
           />
         )}
         {problem && (
@@ -162,8 +164,8 @@ export default function PluginPanel({
             plugin={plugin}
             state={state}
             session={session}
-            // A página de fora (url) pode navegar à vontade; a nossa, não.
-            onLoad={() => dispatch(plugin.source === 'hosted' ? 'reloaded' : 'loaded')}
+            onLoad={() => dispatch('loaded')}
+            onLeft={() => dispatch('left')}
             onRetry={() => dispatch('retry')}
           />
         </div>

@@ -58,7 +58,7 @@ function LivePreview({ path, permissions }: { path: string; permissions: PluginP
       <div style={size} className="mx-auto max-w-full overflow-hidden rounded-xl border border-normal">
         <PluginFrame
           title="Prévia do plugin"
-          spec={hostedFrame(path, permissions)}
+          spec={hostedFrame(path)}
           permissions={permissions}
           createHost={createHost}
         />

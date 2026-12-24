@@ -119,6 +119,10 @@ test('aoMudar lê o valor novo só da chave e do escopo pedidos', async (t) => {
   await volta()
   await volta()
   assert.deepEqual(vistos, [7])
+  p.evento('armazenamento', { chave: '*' })
+  await volta()
+  await volta()
+  assert.deepEqual(vistos, [7, 7], 'depois de uma queda, relê')
 })
 
 test('incluir o SDK duas vezes não refaz o objeto', () => {

@@ -125,7 +125,7 @@ export default function PluginEditor(): React.JSX.Element | null {
       <TeamNote plugin={plugin} />
       <Workbench draft={draft} plugin={plugin} />
       {plugin && <SharePanel plugin={plugin} dirty={dirty} />}
-      {plugin && <VersionsPanel plugin={plugin} />}
+      {plugin && <VersionsPanel plugin={plugin} dirty={dirty} />}
     </div>
   )
 }

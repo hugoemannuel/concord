@@ -27,6 +27,7 @@ func (s *Pages) Live(ctx context.Context, pluginID string) (Page, error) {
 
 func (s *Pages) Preview(token string) (Page, error) { return s.previews.Get(token) }
 
-func (s *Pages) PutPreview(userID string, page Page) (string, error) {
-	return s.previews.Put(userID, page)
+// PutPreview guarda uma prévia por owner (a pessoa, e a pessoa testando).
+func (s *Pages) PutPreview(owner string, page Page) (string, error) {
+	return s.previews.Put(owner, page)
 }

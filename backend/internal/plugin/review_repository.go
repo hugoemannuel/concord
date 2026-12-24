@@ -26,6 +26,13 @@ func (r *Repository) SetReview(ctx context.Context, cur Plugin, d Decision, revi
 		if tag.RowsAffected() == 0 {
 			return ErrVersionChanged
 		}
+		// Saiu da vitrine: quem ligou confiando no time volta a decidir, agora com o
+		// aviso de não verificado. Senão o autor publicaria direto para eles.
+		if cur.Source == SourceHosted && cur.Status == StatusApproved && status != StatusApproved {
+			if _, err := tx.Exec(ctx, `DELETE FROM member_plugins WHERE plugin_id = $1`, cur.ID); err != nil {
+				return fmt.Errorf("plugin: desligar dos membros: %w", err)
+			}
+		}
 		if d.Status == StatusApproved && cur.ReviewVersion != nil {
 			return goLive(ctx, tx, cur.ID, *cur.ReviewVersion)
 		}

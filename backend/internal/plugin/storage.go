@@ -15,9 +15,10 @@ const (
 	MaxValueBytes  = 64 << 10
 	MaxServerBytes = 1 << 20
 	MaxMemberBytes = 128 << 10
-	// MaxPluginBytes soma tudo que um plugin guarda em todos os servidores.
-	MaxPluginBytes = 20 << 20
-	MaxKeys        = 500
+	// MaxOwnerBytes soma todos os plugins em todos os servidores de um dono. Um
+	// teto por plugin deixaria uma pessoa só travar o plugin para todo mundo.
+	MaxOwnerBytes = 50 << 20
+	MaxKeys       = 500
 )
 
 var (

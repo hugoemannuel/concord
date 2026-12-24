@@ -16,7 +16,7 @@ interface PluginTestState {
 async function latestVersion(plugin: Plugin): Promise<Pick<Plugin, 'panel_url' | 'permissions'>> {
   if (plugin.version === plugin.live_version) return plugin
   const { html, permissions } = await fetchVersion(plugin.id, plugin.version)
-  return { panel_url: await createPreview({ html, permissions }), permissions }
+  return { panel_url: await createPreview({ html, permissions }, true), permissions }
 }
 
 export const usePluginTestStore = create<PluginTestState>((set) => ({

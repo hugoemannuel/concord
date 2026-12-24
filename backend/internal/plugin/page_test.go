@@ -35,8 +35,24 @@ func directives(t *testing.T, w *httptest.ResponseRecorder) map[string]string {
 	return out
 }
 
-// A página de qualquer pessoa nunca roda com a origem do app: em todo caminho
-// (no ar, fora do ar, prévia, aba) a resposta tem sandbox sem allow-same-origin.
+const content = "/plugin-pages/" + plgID + "/conteudo"
+
+func commonHeaders(t *testing.T, w *httptest.ResponseRecorder) map[string]string {
+	t.Helper()
+	csp := directives(t, w)
+	if csp["frame-ancestors"] != "'self' file: http://localhost:*" || csp["base-uri"] != "'none'" {
+		t.Fatalf("csp: %v", csp)
+	}
+	for h, want := range map[string]string{"X-Content-Type-Options": "nosniff", "Cache-Control": "no-store", "X-Frame-Options": "", "Referrer-Policy": "no-referrer"} {
+		if got := w.Header().Get(h); got != want {
+			t.Errorf("%s = %q, quer %q", h, got, want)
+		}
+	}
+	return csp
+}
+
+// A página de qualquer pessoa nunca roda com a origem do app: em todo caminho em
+// que ela (ou um aviso no lugar dela) sai, a resposta tem sandbox sem allow-same-origin.
 func TestPageNeverRunsOnAppOrigin(t *testing.T) {
 	st := &fakeStore{page: Page{HTML: "<p>oi</p>"}}
 	withNet := &fakeStore{page: Page{HTML: "<p>oi</p>", Permissions: []string{PermInternet}}}
@@ -46,43 +62,87 @@ func TestPageNeverRunsOnAppOrigin(t *testing.T) {
 		w      *httptest.ResponseRecorder
 		status int
 	}{
-		{"no iframe", open(newRouter(st, nil), "/plugin-pages/"+plgID, "iframe"), 200},
-		{"sem Sec-Fetch-Dest", open(newRouter(st, nil), "/plugin-pages/"+plgID, ""), 200},
-		{"com internet", open(newRouter(withNet, nil), "/plugin-pages/"+plgID, "iframe"), 200},
-		{"aberta numa aba", open(newRouter(st, nil), "/plugin-pages/"+plgID, "document"), 403},
-		{"fora do ar", open(newRouter(gone, nil), "/plugin-pages/"+plgID, "iframe"), 404},
-		{"id inválido", open(newRouter(st, nil), "/plugin-pages/x", "iframe"), 404},
-		{"prévia vencida", open(newRouter(st, nil), "/plugin-pages/preview?token=x", "iframe"), 404},
-		{"prévia numa aba", open(newRouter(st, nil), "/plugin-pages/preview?token=x", "document"), 403},
+		{"na moldura", open(newRouter(st, nil), content, "iframe"), 200},
+		{"sem Sec-Fetch-Dest", open(newRouter(st, nil), content, ""), 200},
+		{"com internet", open(newRouter(withNet, nil), content, "iframe"), 200},
+		{"aberta numa aba", open(newRouter(st, nil), content, "document"), 403},
+		{"fora do ar", open(newRouter(gone, nil), content, "iframe"), 404},
+		{"id inválido", open(newRouter(st, nil), "/plugin-pages/x/conteudo", "iframe"), 404},
+		{"prévia vencida", open(newRouter(st, nil), "/plugin-pages/preview/conteudo?token=x", "iframe"), 404},
+		{"prévia numa aba", open(newRouter(st, nil), "/plugin-pages/preview/conteudo?token=x", "document"), 403},
+		{"moldura numa aba", open(newRouter(st, nil), "/plugin-pages/"+plgID, "document"), 403},
+		{"moldura de id inválido", open(newRouter(st, nil), "/plugin-pages/x", "iframe"), 404},
+		{"moldura de prévia sem código", open(newRouter(st, nil), `/plugin-pages/preview?token="><script>`, "iframe"), 404},
 	}
 	for _, c := range casos {
 		t.Run(c.nome, func(t *testing.T) {
 			if c.w.Code != c.status {
 				t.Fatalf("status %d", c.w.Code)
 			}
-			csp := directives(t, c.w)
-			sandbox, ok := csp["sandbox"]
+			sandbox, ok := commonHeaders(t, c.w)["sandbox"]
 			if !ok || strings.Contains(sandbox, "allow-same-origin") {
 				t.Fatalf("sandbox = %q (existe: %v)", sandbox, ok)
 			}
 			if strings.Contains(sandbox, "allow-scripts") && strings.Contains(sandbox, "allow-top-navigation") {
 				t.Fatalf("página com script não pode levar a janela do app: %q", sandbox)
 			}
-			if csp["frame-ancestors"] != "'self' file: http://localhost:*" || csp["base-uri"] != "'none'" {
-				t.Fatalf("csp: %v", csp)
-			}
-			for h, want := range map[string]string{"X-Content-Type-Options": "nosniff", "Cache-Control": "no-store", "X-Frame-Options": "", "Referrer-Policy": "no-referrer"} {
-				if got := c.w.Header().Get(h); got != want {
-					t.Errorf("%s = %q, quer %q", h, got, want)
-				}
-			}
 		})
+	}
+}
+
+// A moldura é nossa: nada do autor nela, só o nosso script roda, e o iframe de
+// dentro não consegue abrir endereço de fora.
+func TestShellHoldsThePageInside(t *testing.T) {
+	r := newRouter(&fakeStore{page: Page{HTML: "<p>do autor</p>"}}, nil)
+	token := strings.Repeat("a", 43)
+	for path, src := range map[string]string{
+		"/plugin-pages/" + plgID + "?v=3":      "/api/plugin-pages/" + plgID + "/conteudo",
+		"/plugin-pages/preview?token=" + token: "/api/plugin-pages/preview/conteudo?token=" + token,
+	} {
+		w := open(r, path, "iframe")
+		csp := commonHeaders(t, w)
+		quer := map[string]string{
+			"default-src": "'none'", "frame-src": "'self'", "form-action": "'none'",
+			"script-src": "'sha256-" + scriptHash(shellScript) + "'",
+		}
+		for d, want := range quer {
+			if csp[d] != want {
+				t.Errorf("%s: %s = %q, quer %q", path, d, csp[d], want)
+			}
+		}
+		body := w.Body.String()
+		if w.Code != 200 || strings.Contains(body, "do autor") || !strings.Contains(body, `src="`+src+`"`) {
+			t.Errorf("%s: %d %s", path, w.Code, body)
+		}
+		if !strings.Contains(body, `sandbox="allow-scripts allow-forms `) || strings.Contains(body, "allow-same-origin") {
+			t.Errorf("%s: iframe de dentro sem sandbox: %s", path, body)
+		}
+	}
+	if strings.Contains(shellScript, "</script") {
+		t.Error("o script da moldura fecharia a própria tag")
+	}
+}
+
+// Um plugin sem internet não troca a página dele por outra de plugin, que poderia ter.
+func TestPageOnlyOpensInsideTheShell(t *testing.T) {
+	r := newRouter(&fakeStore{page: Page{HTML: "<p>oi</p>"}}, nil)
+	for site, status := range map[string]int{"same-origin": 200, "": 200, "cross-site": 403, "same-site": 403, "none": 403} {
+		w := httptest.NewRecorder()
+		req := httptest.NewRequest(http.MethodGet, content, nil)
+		req.Header.Set("Sec-Fetch-Dest", "iframe")
+		if site != "" {
+			req.Header.Set("Sec-Fetch-Site", site)
+		}
+		r.ServeHTTP(w, req)
+		if w.Code != status {
+			t.Errorf("Sec-Fetch-Site %q: %d, quer %d", site, w.Code, status)
+		}
 	}
 }
 
 // Sem a permissão internet, a página não fala com ninguém nem abre janelas.
 func TestPageOfflineByDefault(t *testing.T) {
-	csp := directives(t, open(newRouter(&fakeStore{page: Page{HTML: "x", Permissions: []string{PermReadMessages}}}, nil), "/plugin-pages/"+plgID, "iframe"))
+	csp := directives(t, open(newRouter(&fakeStore{page: Page{HTML: "x", Permissions: []string{PermReadMessages}}}, nil), content, "iframe"))
 	quer := map[string]string{
 		"default-src": "'none'", "connect-src": "'none'", "form-action": "'none'", "img-src": "data: blob:",
 		"script-src": "'unsafe-inline'", "sandbox": "allow-scripts allow-forms",
@@ -92,14 +152,14 @@ func TestPageOfflineByDefault(t *testing.T) {
 			t.Errorf("%s = %q, quer %q", d, csp[d], want)
 		}
 	}
-	csp = directives(t, open(newRouter(&fakeStore{page: Page{HTML: "x", Permissions: []string{PermInternet}}}, nil), "/plugin-pages/"+plgID, "iframe"))
+	csp = directives(t, open(newRouter(&fakeStore{page: Page{HTML: "x", Permissions: []string{PermInternet}}}, nil), content, "iframe"))
 	if csp["connect-src"] != "https: wss:" || !strings.Contains(csp["sandbox"], "allow-popups") {
 		t.Errorf("com internet: %v", csp)
 	}
 }
 
 func TestAuthorPageIsNotServedInTab(t *testing.T) {
-	w := open(newRouter(&fakeStore{page: Page{HTML: "<h1>Entre com sua senha</h1>"}}, nil), "/plugin-pages/"+plgID, "document")
+	w := open(newRouter(&fakeStore{page: Page{HTML: "<h1>Entre com sua senha</h1>"}}, nil), content, "document")
 	if strings.Contains(w.Body.String(), "Entre com sua senha") || strings.Contains(w.Body.String(), "<script") {
 		t.Fatal("a página do autor saiu numa aba com o endereço da Salinha")
 	}
@@ -162,7 +222,14 @@ func TestPreviews(t *testing.T) {
 	if got, err := p.Get(a2); err != nil || got.HTML != "2" {
 		t.Fatalf("%v %v", got, err)
 	}
-	now = now.Add(previewTTL)
+	now = now.Add(previewTTL - time.Second)
+	if _, err := p.Get(a2); err != nil {
+		t.Fatal("abrir deveria renovar o prazo")
+	}
+	now = now.Add(2 * time.Second)
+	if _, err := p.Get(a2); err != nil {
+		t.Fatal("renovada, ainda valia")
+	}
 	if _, err := p.Get(b); err == nil {
 		t.Fatal("prévia vencida abriu")
 	}
@@ -188,6 +255,7 @@ func TestPreviewRoundTrip(t *testing.T) {
 		t.Fatalf("%d %s", w.Code, w.Body)
 	}
 	path := strings.Split(strings.Split(w.Body.String(), `"path":"/api`)[1], `"`)[0]
+	path = strings.Replace(path, "/preview?", "/preview/conteudo?", 1)
 	if got := open(r, path, "iframe"); got.Code != 200 || !strings.Contains(got.Body.String(), "<p>rascunho</p>") {
 		t.Fatalf("%d %.100s", got.Code, got.Body)
 	}
