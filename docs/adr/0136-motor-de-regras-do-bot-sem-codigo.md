@@ -43,10 +43,11 @@ Quem não programa precisa de um bot que dê boas-vindas, responda e dê cargos.
 - As mensagens saem pelo `message.RichSender`, os cargos pelo `role.Service` e a reação pelo `message.Service`, sempre com o
   id do bot como autor: nenhuma regra de permissão é repetida nem contornada.
 - Os eventos vão para uma fila por servidor em poucas goroutines: uma regra lenta atrasa só quem divide a fila com ela.
-- A primeira ação que falha encerra a regra. Se a culpa é da regra (canal apagado, falta de permissão), o motivo em
+- As ações rodam na ordem, com a resposta por último ("Cargo dado!" só sai se o cargo foi dado). A primeira que falha encerra a regra. Se a culpa é da regra (canal apagado, falta de permissão), o motivo em
   português fica nela; se é da pessoa (DM fechada), não.
 - O esquema JSON é um arquivo do pacote, servido sem login. Um teste passa os mesmos exemplos no esquema e no validador e
   exige a mesma resposta.
+- Só ficam em memória as regras de bots que estão em algum servidor. Cada bot tem até 10 regras de horário.
 - Limites em memória: 60 ações por minuto por bot e servidor, espera entre usos por regra e 5 DMs por minuto por pessoa.
 
 ## Consequências

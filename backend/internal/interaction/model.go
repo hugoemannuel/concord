@@ -154,6 +154,8 @@ type Data struct {
 	Components      json.RawMessage `json:"components,omitempty"`
 	AllowedMentions json.RawMessage `json:"allowed_mentions,omitempty"`
 	Ephemeral       bool            `json:"ephemeral,omitempty"`
+	// MentionRoleIDs: só do motor sem código (message.RichPost).
+	MentionRoleIDs []string `json:"-"`
 
 	CustomID string          `json:"custom_id,omitempty"`
 	Title    string          `json:"title,omitempty"`

@@ -49,14 +49,12 @@ func parseTemplate(s string) ([]piece, error) { return parsePieces(s, 0) }
 
 func parsePieces(s string, depth int) ([]piece, error) {
 	var out []piece
+	ends := closings(s)
 	literal := 0
 	for i := 0; i < len(s); i++ {
-		if s[i] != '{' {
+		end, opens := ends[i]
+		if !opens {
 			continue
-		}
-		end := closing(s, i)
-		if end < 0 {
-			break
 		}
 		p, ok, err := parseVar(s[i+1:end], depth)
 		if err != nil {
@@ -77,20 +75,20 @@ func parsePieces(s string, depth int) ([]piece, error) {
 	return out, nil
 }
 
-// closing acha a chave que fecha a de s[open]; -1 se não fecha.
-func closing(s string, open int) int {
-	depth := 0
-	for i := open; i < len(s); i++ {
-		switch s[i] {
-		case '{':
-			depth++
-		case '}':
-			if depth--; depth == 0 {
-				return i
-			}
+// closings: a posição de cada chave aberta e a da que a fecha, numa passada só.
+func closings(s string) map[int]int {
+	ends := map[int]int{}
+	var open []int
+	for i := 0; i < len(s); i++ {
+		switch {
+		case s[i] == '{':
+			open = append(open, i)
+		case s[i] == '}' && len(open) > 0:
+			ends[open[len(open)-1]] = i
+			open = open[:len(open)-1]
 		}
 	}
-	return -1
+	return ends
 }
 
 var (

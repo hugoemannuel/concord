@@ -23,11 +23,11 @@ var (
 // run roda uma regra que o barramento ou a agenda disparou.
 func (e *Engine) run(ctx context.Context, rule *liveRule, occ *occurrence) {
 	if err := e.admit(ctx, rule, occ); err != nil {
-		e.settleRefusal(rule, err)
+		e.settleRefusal(rule, occ.botID, err)
 		return
 	}
 	x := e.execution(occ, chatReply{e})
-	e.settle(rule, x.perform(ctx, rule.Actions))
+	e.settle(rule, occ.botID, x.perform(ctx, rule.Actions))
 }
 
 // admit diz se a regra vale para esta ocorrência e gasta a espera entre usos.
@@ -169,28 +169,32 @@ func (e *Engine) spend(actions []Action, occ *occurrence) error {
 }
 
 // settleRefusal: a regra que nem começou só fica marcada se a culpa é dela.
-func (e *Engine) settleRefusal(rule *liveRule, err error) {
+func (e *Engine) settleRefusal(rule *liveRule, botID string, err error) {
 	var f *fault
 	if errors.As(explain(err), &f) {
-		e.mark(rule, f.reason)
+		e.mark(rule, botID, f.reason)
 	}
 }
 
 // settle grava na ficha como a regra se saiu.
-func (e *Engine) settle(rule *liveRule, err error) {
+func (e *Engine) settle(rule *liveRule, botID string, err error) {
 	var f *fault
 	switch {
 	case err == nil:
-		e.mark(rule, "")
+		e.mark(rule, botID, "")
 	case errors.As(err, &f):
-		e.mark(rule, f.reason)
+		e.mark(rule, botID, f.reason)
 	}
 }
 
 // markEvery: com o mesmo resultado, a ficha não é regravada antes disso.
 const markEvery = time.Minute
 
-func (e *Engine) mark(rule *liveRule, reason string) {
+func (e *Engine) mark(rule *liveRule, botID, reason string) {
+	// Mudou enquanto rodava: o que aconteceu é da regra de antes.
+	if current := e.index.rule(botID, rule.Trigger.Type, rule.ID); current != nil && current != rule {
+		return
+	}
 	now := e.now()
 	rule.mu.Lock()
 	fresh := rule.reason == reason && now.Sub(rule.marked) < markEvery

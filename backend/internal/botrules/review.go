@@ -29,6 +29,31 @@ func review(rules []Rule, readsMessages bool) []richmessage.Problem {
 	return warnings
 }
 
+// counterNames: os contadores que os textos das regras usam.
+func counterNames(rules []Rule) []string {
+	seen := map[string]bool{}
+	names := []string{}
+	add := func(text string) {
+		pieces, _ := parseTemplate(text)
+		walk(pieces, func(p piece) {
+			if p.name == varCounter && !seen[p.arg] {
+				seen[p.arg] = true
+				names = append(names, p.arg)
+			}
+		})
+	}
+	for _, r := range rules {
+		for _, a := range r.Actions {
+			add(a.Content)
+			add(richmessage.PlainText(a.Embeds))
+			for _, option := range a.Options {
+				add(option)
+			}
+		}
+	}
+	return names
+}
+
 func customIDs(rows []richmessage.Row) []string {
 	var ids []string
 	for _, row := range rows {

@@ -49,12 +49,12 @@ func (e *Engine) Interact(ctx context.Context, botID string, ev interaction.Even
 		occ.options = e.optionTexts(ctx, rule.Trigger.Options, ev)
 	}
 	if err := e.admit(ctx, rule, occ); err != nil {
-		e.settleRefusal(rule, err)
+		e.settleRefusal(rule, botID, err)
 		return nil, out.tell(ctx, apology(explain(err)))
 	}
 	x := e.execution(occ, out)
 	err := x.perform(ctx, rule.Actions)
-	e.settle(rule, err)
+	e.settle(rule, botID, err)
 	switch {
 	case err != nil && !out.done:
 		return nil, out.tell(ctx, apology(err))

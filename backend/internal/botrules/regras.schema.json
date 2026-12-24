@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Regras de um bot sem código da Salinha",
-  "description": "Uma lista de regras: quando o gatilho (trigger) acontece e as condições (conditions) deixam, o bot faz as ações (actions), na ordem. Variáveis nos textos: {usuario} (menciona quem disparou), {usuario.nome}, {servidor}, {servidor.membros}, {canal}, {mensagem} (só em message e mention), {membro.aleatorio}, {opcao.NOME} (opção do comando), {contador:NOME} (soma 1 e mostra), {numero:1-100} e {aleatorio:a|b|c}. Outra palavra entre chaves é erro.",
+  "description": "Uma lista de regras: quando o gatilho (trigger) acontece e as condições (conditions) deixam, o bot faz as ações (actions), na ordem, com a resposta por último, e para na primeira que falhar. No máximo 10 regras de schedule. Variáveis nos textos: {usuario} (menciona quem disparou), {usuario.nome}, {servidor}, {servidor.membros}, {canal}, {mensagem} (só em message e mention), {membro.aleatorio}, {opcao.NOME} (opção do comando), {contador:NOME} (soma 1 e mostra), {numero:1-100} e {aleatorio:a|b|c}. Outra palavra entre chaves é erro.",
   "type": "array",
   "maxItems": 50,
   "items": {

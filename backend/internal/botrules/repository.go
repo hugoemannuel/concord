@@ -35,9 +35,11 @@ func (r *Repository) List(ctx context.Context, botID string) ([]Rule, error) {
 	return rules, err
 }
 
-// running: só o que o motor roda: regra ligada, de bot e dono ativos.
+// running: só o que o motor roda: regra ligada, de bot e dono ativos, em algum
+// servidor (a DM com um bot também pede um servidor em comum).
 const running = ` FROM bot_rules r JOIN bots b ON b.user_id = r.bot_id JOIN users u ON u.id = b.user_id JOIN users o ON o.id = b.owner_id
-	WHERE r.enabled AND u.suspended_at IS NULL AND o.suspended_at IS NULL AND o.active`
+	WHERE r.enabled AND u.suspended_at IS NULL AND o.suspended_at IS NULL AND o.active
+	AND EXISTS (SELECT 1 FROM bot_installs i WHERE i.bot_id = r.bot_id)`
 
 // Running são as regras em vigor, por bot; botID vazio traz as de todos.
 func (r *Repository) Running(ctx context.Context, botID string) (map[string][]Rule, error) {
@@ -60,6 +62,7 @@ func (r *Repository) Running(ctx context.Context, botID string) (map[string][]Ru
 
 // Replace troca a lista do bot. next dá o horário da regra de horário; a que não
 // mudou de gatilho e continua ligada mantém o que tinha.
+// Contador que nenhuma regra usa mais sai junto.
 func (r *Repository) Replace(ctx context.Context, botID string, rules []Rule, next func(t Trigger) *time.Time) error {
 	return pgx.BeginFunc(ctx, r.db, func(tx pgx.Tx) error {
 		var found bool
@@ -76,6 +79,9 @@ func (r *Repository) Replace(ctx context.Context, botID string, rules []Rule, ne
 			ids[i] = rule.ID
 		}
 		if _, err := tx.Exec(ctx, `DELETE FROM bot_rules WHERE bot_id = $1 AND id <> ALL($2::uuid[])`, botID, ids); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `DELETE FROM bot_rule_counters WHERE bot_id = $1 AND name <> ALL($2)`, botID, counterNames(rules)); err != nil {
 			return err
 		}
 		for i, rule := range rules {
@@ -107,9 +113,9 @@ func upsert(ctx context.Context, tx pgx.Tx, botID string, position int, rule Rul
 
 const sameRule = `(r.trigger, r.conditions, r.actions, r.enabled) = (EXCLUDED.trigger, EXCLUDED.conditions, EXCLUDED.actions, EXCLUDED.enabled)`
 
-// OwnIDs: destes ids, os de regras do bot (os outros viram regras novas).
-func (r *Repository) OwnIDs(ctx context.Context, botID string, ids []string) ([]string, error) {
-	rows, err := r.db.Query(ctx, `SELECT id::text FROM bot_rules WHERE bot_id = $1 AND id = ANY($2::uuid[])`, botID, ids)
+// ForeignIDs: destes ids, os de regras de outros bots.
+func (r *Repository) ForeignIDs(ctx context.Context, botID string, ids []string) ([]string, error) {
+	rows, err := r.db.Query(ctx, `SELECT id::text FROM bot_rules WHERE bot_id <> $1 AND id = ANY($2::uuid[])`, botID, ids)
 	if err != nil {
 		return nil, err
 	}

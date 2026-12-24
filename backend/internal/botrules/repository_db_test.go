@@ -63,6 +63,15 @@ func (e *dbEnv) bot() string {
 	return id
 }
 
+// install põe o bot num servidor: só esses rodam.
+func (e *dbEnv) install(bot string) {
+	e.t.Helper()
+	server := uuid.NewString()
+	e.exec(`INSERT INTO servers (id, name, owner_id) VALUES ($1, 'Turma', $2)`, server, e.owner)
+	e.exec(`INSERT INTO server_members (server_id, user_id, role) VALUES ($1, $2, 'member')`, server, bot)
+	e.exec(`INSERT INTO bot_installs (server_id, bot_id) VALUES ($1, $2)`, server, bot)
+}
+
 func (e *dbEnv) save(bot string, next *time.Time, rules ...Rule) {
 	e.t.Helper()
 	if err := e.repo.Replace(context.Background(), bot, rules, func(Trigger) *time.Time { return next }); err != nil {
@@ -102,6 +111,10 @@ func TestDBGravaETrocaALista(t *testing.T) {
 		t.Errorf("estado = %+v", s)
 	}
 	// Só as ligadas rodam; trocar o nome e a ordem mantém o estado, mudar a regra limpa.
+	if running, _ := e.repo.Running(ctx, bot); len(running) != 0 {
+		t.Error("rodou fora de qualquer servidor")
+	}
+	e.install(bot)
 	running, _ := e.repo.Running(ctx, bot)
 	all, err := e.repo.Running(ctx, "")
 	if err != nil || len(running[bot]) != 1 || len(all[bot]) != 1 {
@@ -122,8 +135,12 @@ func TestDBGravaETrocaALista(t *testing.T) {
 	if got, _ := e.repo.List(ctx, other); len(got) != 0 {
 		t.Errorf("o outro bot tomou a regra: %+v", got)
 	}
-	if ids, err := e.repo.OwnIDs(ctx, other, []string{rules[1].ID}); err != nil || len(ids) != 0 {
-		t.Errorf("OwnIDs = %v, %v", ids, err)
+	ids := []string{rules[1].ID, uuid.NewString()}
+	if foreign, err := e.repo.ForeignIDs(ctx, other, ids); err != nil || len(foreign) != 1 {
+		t.Errorf("ForeignIDs = %v, %v", foreign, err)
+	}
+	if foreign, _ := e.repo.ForeignIDs(ctx, bot, ids); len(foreign) != 0 {
+		t.Errorf("as do próprio bot = %v", foreign)
 	}
 	if err := e.repo.Replace(ctx, uuid.NewString(), nil, nil); !errors.Is(err, ErrBotGone) {
 		t.Errorf("bot apagado: %v", err)
@@ -139,6 +156,7 @@ func TestDBAgendaReservaUmaVezSo(t *testing.T) {
 	e := newDBEnv(t)
 	ctx := context.Background()
 	bot := e.bot()
+	e.install(bot)
 	now := time.Now().Truncate(time.Second)
 	past, later := now.Add(-time.Minute), now.Add(time.Hour)
 	rules := parsed(t, `[`+ruleJSON(`{"type":"schedule","every_minutes":60}`, say(aChannel, "a"))+`]`)
@@ -218,6 +236,12 @@ func TestDBContadoresENomes(t *testing.T) {
 	}
 	if n, err := e.repo.Count(ctx, bot, server, "dias"); err != nil || n != 3 {
 		t.Errorf("no limite, o que existe continua: %d, %v", n, err)
+	}
+	// Salvar tira o contador que nenhuma regra usa mais.
+	e.save(bot, nil, parsed(t, `[`+ruleJSON(join, `{"type":"dm","embeds":[{"title":"{contador:dias}"}]}`, say(aChannel, "{aleatorio:a|{contador:n1}}"))+`]`)...)
+	var left int
+	if err := e.db.QueryRow(ctx, `SELECT count(*) FROM bot_rule_counters WHERE bot_id = $1 AND server_id = $2`, bot, server).Scan(&left); err != nil || left != 2 {
+		t.Errorf("sobraram %d contadores, %v", left, err)
 	}
 	for want, find := range map[string]func() (string, error){
 		"Turma": func() (string, error) { return e.repo.ServerName(ctx, server) },

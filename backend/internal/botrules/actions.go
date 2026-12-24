@@ -2,6 +2,7 @@ package botrules
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math/rand/v2"
 	"slices"
@@ -24,7 +25,7 @@ type execution struct {
 }
 
 func (e *Engine) execution(occ *occurrence, out replier) *execution {
-	return &execution{values: &values{Engine: e, occ: occ, counters: map[string]string{}}, out: out}
+	return &execution{values: &values{Engine: e, occ: occ, known: map[string]string{}}, out: out}
 }
 
 // inOrder põe a resposta por último: "Cargo dado!" só sai se o cargo foi dado.
@@ -163,8 +164,14 @@ type chatReply struct{ e *Engine }
 
 func (c chatReply) reply(ctx context.Context, occ *occurrence, b body, _ bool) error {
 	p := b.post(occ.room(), occ.botID)
-	if occ.messageID != "" {
-		p.ReplyToID = &occ.messageID
+	if occ.messageID == "" {
+		return c.e.publish(ctx, p)
 	}
-	return c.e.publish(ctx, p)
+	p.ReplyToID = &occ.messageID
+	err := c.e.publish(ctx, p)
+	if errors.Is(err, message.ErrInvalidReply) { // a própria regra a apagou
+		p.ReplyToID = nil
+		return c.e.publish(ctx, p)
+	}
+	return err
 }

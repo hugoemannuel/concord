@@ -50,6 +50,9 @@ type env struct {
 	online   map[string]int
 	posts    []message.RichPost
 	answers  []interaction.Callback
+	deleted  map[string]bool
+	// lookups: consultas por nome e por pessoa.
+	lookups int
 	// fail: erro de cada serviço ("dm", "send:<canal>", "respond", "role", "react", "delete", "store").
 	fail map[string]error
 }
@@ -59,10 +62,15 @@ func botID(id string) *string { return &id }
 func newEnv(t *testing.T, rules ...string) *env {
 	t.Helper()
 	everyone := permission.ViewChannel | permission.SendMessages | permission.AddReactions
-	e := &env{t: t, now: time.Date(2026, 12, 24, 13, 0, 0, 0, time.UTC), marks: map[string]string{}, counters: map[string]int64{}, rules: map[string][]Rule{}, online: map[string]int{}, fail: map[string]error{}}
+	e := &env{t: t, now: time.Date(2026, 12, 24, 13, 0, 0, 0, time.UTC), marks: map[string]string{}, counters: map[string]int64{}, rules: map[string][]Rule{}, online: map[string]int{}, deleted: map[string]bool{}, fail: map[string]error{}}
 	e.snap = permission.NewSnapshot(sala, "dono", everyone).WithRole(vip, 1, 0).WithRole("bot", 5, permission.ManageRoles).WithRole(staff, 9, 0).
 		WithMember("dono").WithMember("ana", vip).WithMember("bia").WithMember(theBot, "bot").
 		WithChannel(general, "text").WithChannel(secret, "text", permission.Overwrite{TargetType: "role", TargetID: "everyone", Deny: permission.ViewChannel}).WithTopic(topic, general, false)
+	for id, name := range map[string]string{vip: "Bia", staff: "Suporte Geral"} {
+		named := e.snap.Roles[id]
+		named.Name = name
+		e.snap.Roles[id] = named
+	}
 	own := e.snap.Roles["bot"]
 	own.BotID = botID(theBot)
 	e.snap.Roles["bot"] = own
@@ -167,9 +175,9 @@ func (s fakeStore) Mark(_ context.Context, ruleID, reason string, _ time.Time) e
 	return nil
 }
 
-func (s fakeStore) ClaimDue(_ context.Context, now time.Time, _ int, next func(t Trigger) *time.Time) ([]Due, error) {
-	due := s.due
-	s.due = nil
+func (s fakeStore) ClaimDue(_ context.Context, now time.Time, limit int, next func(t Trigger) *time.Time) ([]Due, error) {
+	due := s.due[:min(len(s.due), limit)]
+	s.due = s.due[len(due):]
 	for i, d := range due {
 		if next(d.Rule.Trigger).Before(now) {
 			s.t.Error("o próximo horário já passou")
@@ -192,6 +200,7 @@ func (s fakeStore) Counter(_ context.Context, _, serverID, name string) (int64, 
 
 func (s fakeStore) ServerName(context.Context, string) (string, error) { return "Sala @all", nil }
 func (s fakeStore) ChannelName(_ context.Context, id string) (string, error) {
+	s.lookups++
 	return map[string]string{general: "geral", topic: "assunto", foreign: "fora"}[id], s.fail["name"]
 }
 func (s fakeStore) RoleServer(_ context.Context, id string) (string, error) {
@@ -207,6 +216,9 @@ func (s fakeSender) Publish(_ context.Context, p message.RichPost) (*message.Mes
 	}
 	if p.AuthorID != theBot {
 		s.t.Errorf("publicou como %s", p.AuthorID)
+	}
+	if p.ReplyToID != nil && s.deleted[*p.ReplyToID] {
+		return nil, message.ErrInvalidReply
 	}
 	line := room + ": " + p.Content
 	if p.ReplyToID != nil {
@@ -233,6 +245,7 @@ func (m fakeMessages) AddConversationReaction(_ context.Context, conversationID,
 	return m.act("react", who+" reage "+in.Emoji+" no privado")
 }
 func (m fakeMessages) DeleteChannelMessage(_ context.Context, channelID, messageID, who string) error {
+	m.deleted[messageID] = true
 	return m.act("delete", who+" apaga "+messageID)
 }
 
@@ -279,6 +292,7 @@ func (p fakePeople) FindMemberByUserID(_ context.Context, serverID, userID strin
 type fakeUsers struct{ *env }
 
 func (u fakeUsers) FindByID(_ context.Context, id string) (*user.User, error) {
+	u.lookups++
 	if id == "sumiu" {
 		return nil, errors.New("não achei")
 	}

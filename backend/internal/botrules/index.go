@@ -65,6 +65,18 @@ func (i *index) of(botID string) *botRules {
 	return i.bots[botID]
 }
 
+// rule acha uma regra em vigor pelo id; nil se não há.
+func (i *index) rule(botID, trigger, id string) *liveRule {
+	if rules := i.of(botID); rules != nil {
+		for _, rule := range rules.byTrigger[trigger] {
+			if rule.ID == id {
+				return rule
+			}
+		}
+	}
+	return nil
+}
+
 // set troca as regras de um bot; sem nenhuma, ele sai.
 func (i *index) set(botID string, rules []Rule) {
 	i.mu.Lock()

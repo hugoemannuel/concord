@@ -10,17 +10,29 @@ import (
 )
 
 func TestQuemAMensagemPodeAvisar(t *testing.T) {
-	for template, want := range map[string]richmessage.Mentions{
-		"oi":                     {Users: true},
-		"@all acorda":            {Users: true, Everyone: true, Roles: true},
-		"@Moderadores, ajuda":    {Users: true, Roles: true},
-		"@{opcao.x}":             {Users: true},
-		"@Mod{opcao.x} e @Mod":   {Users: true},
-		"@here com {opcao.nome}": {Users: true, Everyone: true, Roles: true},
+	e := newEnv(t)
+	x := e.engine.execution(&occurrence{serverID: sala}, nil)
+	for template, want := range map[string]struct {
+		everyone bool
+		roles    string
+	}{
+		"oi":                                     {false, ""},
+		"@all acorda":                            {true, ""},
+		"@{opcao.x}":                             {false, ""},
+		"@a{opcao.x}ll":                          {false, ""},
+		"@here com {opcao.nome}":                 {true, ""},
+		"{aleatorio:@all|oi}":                    {true, ""},
+		"@suporte-geral, {usuario} pediu ajuda":  {false, staff},
+		"{usuario} e {membro.aleatorio}, venham": {false, ""}, // a pessoa se chama como o cargo Bia
 	} {
-		if got := mentionsOf(template); got != want {
-			t.Errorf("%q = %+v", template, got)
+		m, ids := x.mentions(context.Background(), template)
+		if !m.Users || m.Everyone != want.everyone || m.Roles != (want.roles != "") || strings.Join(ids, ",") != want.roles {
+			t.Errorf("%q = %+v %v", template, m, ids)
 		}
+	}
+	// Sem servidor (no privado), nada de cargo.
+	if m, _ := e.engine.execution(&occurrence{}, nil).mentions(context.Background(), "@suporte-geral"); m.Roles {
+		t.Error("cargo no privado")
 	}
 }
 

@@ -67,6 +67,42 @@ func TestRespostaAutomatica(t *testing.T) {
 	want(t, e.deliver(botevent.MessageCreate, "", "", "dm-ana", true, botevent.MessageData{Message: message.Message{ID: "m2", AuthorID: "ana", Content: "bom dia"}}), "dm-ana em m2: fala")
 }
 
+func TestApagaEResponde(t *testing.T) {
+	e := newEnv(t, ruleJSON(hears, `{"type":"reply","content":"sem isso aqui"}`, `{"type":"delete_message"}`))
+	want(t, e.say("ana", general, "oi"), "robo apaga m1\n"+general+": sem isso aqui")
+}
+
+// Um texto cheio de variáveis não vira uma consulta por variável, e o sorteado é o
+// mesmo na mensagem inteira.
+func TestVariavelRepetidaSeResolveUmaVez(t *testing.T) {
+	many := strings.Repeat("{canal}{membro.aleatorio} ", 100)
+	e := newEnv(t, ruleJSON(join, say(general, many), say(general, many)))
+	got := e.join("bia", sala)
+	if e.lookups > 5 {
+		t.Errorf("%d consultas", e.lookups)
+	}
+	words := map[string]bool{}
+	for _, w := range strings.Fields(got) {
+		words[strings.TrimPrefix(w, general+":")] = true
+	}
+	delete(words, "")
+	if len(words) != 1 {
+		t.Errorf("valores diferentes: %v", words)
+	}
+}
+
+// A execução que começou antes de a regra mudar não marca a regra nova.
+func TestFalhaVelhaNaoMarcaARegraNova(t *testing.T) {
+	e := newEnv(t, ruleJSON(join, say(gone, "x")))
+	old := e.engine.index.of(theBot).byTrigger[OnMemberJoin][0]
+	e.load(ruleJSON(join, say(general, "x")))
+	e.fail["send:"+gone] = message.ErrRoomNotFound
+	e.engine.run(context.Background(), old, &occurrence{botID: theBot, serverID: sala, userID: "bia"})
+	if len(e.marks) != 0 {
+		t.Errorf("ficha = %v", e.marks)
+	}
+}
+
 func TestReacaoDaCargo(t *testing.T) {
 	e := newEnv(t, ruleJSON(`{"type":"reaction","emoji":"❤️","message_id":"`+aChannel+`"}`, `{"type":"add_role","role_id":"`+vip+`"}`))
 	react := func(typ, who, id, emoji string) string {
@@ -103,9 +139,9 @@ func TestComandoEBotao(t *testing.T) {
 		ruleJSON(`{"type":"button","custom_id":"vazio"}`, `{"type":"random_reply","options":["{usuario.nome}"]}`),
 	)
 	want(t, e.use(used("ola", map[string]any{"quem": "bia", "onde": general, "cargo": vip, "nota": 1.5, "sim": true, "texto": "@all {usuario}", "cor": "azul"}), "ana", general),
-		"só para você reply: @bia #geral "+vip+" 1.5 sim @\u200ball {usuario} Azul[]")
-	want(t, e.use(pressed("quero"), "bia", general), "robo: cargo de bia = true\nsó para você reply: Agora você tem o cargo **"+vip+"**.")
-	want(t, e.use(pressed("quero"), "bia", general), "robo: cargo de bia = false\nsó para você reply: Você não tem mais o cargo **"+vip+"**.")
+		"só para você reply: @bia #geral Bia 1.5 sim @\u200ball {usuario} Azul[]")
+	want(t, e.use(pressed("quero"), "bia", general), "robo: cargo de bia = true\nsó para você reply: Agora você tem o cargo **Bia**.")
+	want(t, e.use(pressed("quero"), "bia", general), "robo: cargo de bia = false\nsó para você reply: Você não tem mais o cargo **Bia**.")
 	want(t, e.use(pressed("nada"), "bia", general), general+": clicou\ndefer_update")
 	want(t, e.use(used("quieto", nil), "bia", general), general+": foi\nsó para você reply: Pronto.")
 	want(t, e.use(pressed("vazio"), "bia", general), "reply: BIA")
@@ -244,6 +280,14 @@ func TestHorario(t *testing.T) {
 	e.drain()
 	if !strings.Contains(e.marks["z"], "canal não existe") {
 		t.Errorf("ficha = %v", e.marks)
+	}
+	// Mais do que cabe numa leva: a rodada continua até acabar.
+	for i := range claimLimit + 5 {
+		e.due = append(e.due, Due{BotID: "b" + itoa(i), Rule: Rule{ID: "z", Trigger: Trigger{Type: OnSchedule, EveryMinutes: 5}}})
+	}
+	e.engine.tick(context.Background())
+	if len(e.due) != 0 {
+		t.Errorf("sobraram %d", len(e.due))
 	}
 	e.fail["store"] = errors.New("banco fora")
 	e.engine.tick(context.Background())

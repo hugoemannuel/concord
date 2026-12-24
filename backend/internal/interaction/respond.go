@@ -145,7 +145,7 @@ func (s *Service) publish(ctx context.Context, sess *session, c content) (*Messa
 	}
 	post := message.RichPost{
 		Room: sess.room, AuthorID: sess.botID, Content: orZero(c.text), Embeds: orZero(c.embeds), Components: orZero(c.components),
-		Mentions: mentions, NoSlowmode: true,
+		Mentions: mentions, MentionRoleIDs: c.roleIDs, NoSlowmode: true,
 	}
 	if sess.command != "" {
 		u := sess.user

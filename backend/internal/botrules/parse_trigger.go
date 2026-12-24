@@ -52,6 +52,9 @@ func (r *reader) trigger(n richmessage.Node) Trigger {
 		once(r.buttons, n.Get("custom_id"), t.CustomID, "já existe outra regra para este botão")
 	case OnSchedule:
 		readSchedule(n, &t)
+		if r.schedules++; r.schedules == MaxSchedules+1 {
+			n.Get("type").Fail("cada bot tem no máximo %d regras de horário", MaxSchedules)
+		}
 	}
 	return t
 }

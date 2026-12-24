@@ -70,10 +70,16 @@ type InstallDeps struct {
 }
 
 // Installer põe e tira bots dos servidores.
-type Installer struct{ InstallDeps }
+type Installer struct {
+	InstallDeps
+	onInstalled func(botID string)
+}
+
+// OnInstalled roda depois que um bot entra num servidor. Só no boot.
+func (i *Installer) OnInstalled(fn func(botID string)) { i.onInstalled = fn }
 
 func NewInstaller(deps InstallDeps) *Installer {
-	i := &Installer{deps}
+	i := &Installer{InstallDeps: deps, onInstalled: func(string) {}}
 	deps.Bots.leaving = i.leaving
 	return i
 }
@@ -181,6 +187,7 @@ func (i *Installer) admit(ctx context.Context, snap *permission.Snapshot, actorI
 	})
 	i.Events.PublishRoleCreate(role.RoleEvent{ServerID: snap.ServerID, Role: created})
 	i.Events.PublishMemberJoin(server.MemberJoinEvent{ServerID: snap.ServerID, Member: *member})
+	i.onInstalled(bot.ID)
 	i.Events.PublishPermissionsChanged(snap.ServerID)
 	return nil
 }

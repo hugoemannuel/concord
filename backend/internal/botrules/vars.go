@@ -14,14 +14,15 @@ import (
 // maxValue: quanto de um texto de pessoa entra no lugar de uma variável.
 const maxValue = 1000
 
-// values resolve as variáveis de uma ocorrência. Um contador soma uma vez só por
-// vez que a regra roda, mesmo repetido no texto.
+// values resolve as variáveis de uma ocorrência. Cada uma tem um valor só por vez
+// que a regra roda, mesmo repetida: o contador soma uma vez, o sorteado é o mesmo na
+// mensagem inteira, e um texto cheio de variáveis não vira mil consultas.
 type values struct {
 	*Engine
 	occ *occurrence
 	// peek: "Testar agora" mostra o próximo número sem gravar.
-	peek     bool
-	counters map[string]string
+	peek  bool
+	known map[string]string
 }
 
 // fill monta um texto. channelID é onde a mensagem vai sair.
@@ -30,7 +31,19 @@ func (v *values) fill(ctx context.Context, text, channelID string) string {
 	if err != nil {
 		return text // já passou pela validação; uma regra antiga sai como está
 	}
-	return expand(pieces, func(p piece) string { return v.value(ctx, p, channelID) })
+	return expand(pieces, func(p piece) string {
+		// O canal da mensagem muda o que {canal} e {membro.aleatorio} valem.
+		key := p.name + "|" + p.arg + "|" + channelID
+		if p.name == varCounter {
+			key = p.name + "|" + p.arg
+		}
+		value, ok := v.known[key]
+		if !ok {
+			value = v.value(ctx, p, channelID)
+			v.known[key] = value
+		}
+		return value
+	})
 }
 
 func (v *values) value(ctx context.Context, p piece, channelID string) string {
@@ -79,9 +92,6 @@ func (v *values) lookup(ctx context.Context, find func(ctx context.Context, id s
 }
 
 func (v *values) counter(ctx context.Context, name string) string {
-	if known, ok := v.counters[name]; ok {
-		return known
-	}
 	count := v.Store.Count
 	if v.peek {
 		count = func(ctx context.Context, botID, serverID, name string) (int64, error) {
@@ -93,8 +103,7 @@ func (v *values) counter(ctx context.Context, name string) string {
 	if err != nil {
 		log.Printf("[botrules] contador %q de %s: %v", name, v.occ.botID, err)
 	}
-	v.counters[name] = strconv.FormatInt(n, 10)
-	return v.counters[name]
+	return strconv.FormatInt(n, 10)
 }
 
 // channel: onde aconteceu ou, sem canal (alguém entrou, horário), onde a mensagem sai.

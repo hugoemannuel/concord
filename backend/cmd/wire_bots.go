@@ -23,6 +23,8 @@ func (a *app) wireBots() {
 		Bots: a.bots, Store: repository, Perms: a.permissionService, Members: a.serverService, Remover: a.moderationService,
 		Roles: a.roleRepository, Events: a.hub, Audit: a.audit,
 	})
+	// O bot sem código começa a rodar quando entra no primeiro servidor.
+	installer.OnInstalled(func(botID string) { a.botRules.Installed(botID) })
 	// Expulso, banido ou saiu: o cargo do bot sai junto.
 	a.moderationService.OnRemoved(installer.MemberRemoved)
 	// O bot não vira "Maestro" pelo apelido.
