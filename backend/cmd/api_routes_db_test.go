@@ -9,6 +9,7 @@ import (
 
 	"gin-quickstart/backend/internal/apiaccess"
 	"gin-quickstart/backend/internal/apicredential"
+	"gin-quickstart/backend/internal/apidoc"
 	"gin-quickstart/backend/internal/platform/authctx"
 
 	"github.com/google/uuid"
@@ -48,6 +49,11 @@ func TestDBTabelaDaAPIBateComORoteador(t *testing.T) {
 		}
 		if neverOpen.MatchString(r.Path) {
 			t.Errorf("a tabela abre %s %s, que nunca pode abrir", r.Method, r.Path)
+		}
+	}
+	for _, r := range apidoc.OpenRoutes() {
+		if !registered[r] {
+			t.Errorf("a referência tem %s, que não existe no roteador", r)
 		}
 	}
 }

@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<!-- Gerado por scripts/dev-docs.mjs a partir de docs/dev/bots.md. Mude lá. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bots com código · Salinha para desenvolvedores</title>
+<meta name="description" content="Criar, eventos, mensagens, cartões, permissões, o SDK e o protocolo sem ele.">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="Bots com código · Salinha para desenvolvedores">
+<meta property="og:description" content="Criar, eventos, mensagens, cartões, permissões, o SDK e o protocolo sem ele.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://salinha.bhrx.com.br/icon-512.png">
+<link rel="canonical" href="https://salinha.bhrx.com.br/dev/bots/">
+<link rel="alternate" type="text/markdown" href="/dev/bots.md">
+<link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&display=swap">
+<link rel="stylesheet" href="/dev/dev.css">
+<script>try{var t=localStorage.getItem('salinha-dev-tema');if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
+<script type="module" src="/dev/dev.js"></script>
+</head>
+<body>
+<a class="pular" href="#conteudo">Ir para o conteúdo</a>
+<header class="topo">
+<a class="logo" href="/" aria-label="Salinha, página inicial"><img src="/favicon.svg?v=3" width="30" height="30" alt=""><span>salinha</span></a>
+<a class="secao" href="/dev/">Desenvolvedores</a>
+<div class="busca" role="search"><input type="search" id="busca" placeholder="Buscar" aria-label="Buscar na documentação" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="achados" aria-autocomplete="list"><ul id="achados" role="listbox" aria-label="Resultados" hidden></ul></div>
+<button type="button" class="tema" data-tema-botao aria-label="Trocar entre claro e escuro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button>
+</header>
+<div class="corpo">
+<nav class="menu" aria-label="Documentação"><details><summary><span>Bots com código</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><ul><li><a href="/dev/">Começo rápido</a></li><li><a href="/dev/sem-codigo/">Bot sem código</a></li><li><a href="/dev/bots/" aria-current="page">Bots com código</a></li><li><a href="/dev/comandos/">Comandos e botões</a></li><li><a href="/dev/exemplos/">Exemplos</a></li><li><a href="/dev/webhooks/">Webhooks</a></li><li><a href="/dev/plugins/">Plugins</a></li><li><a href="/dev/mcp/">MCP</a></li><li><a href="/dev/api/">Referência da API</a></li></ul></details></nav>
+<main id="conteudo" tabindex="-1">
+<div class="ferramentas"><button type="button" class="ia" data-copiar-ia="/dev/bots.md"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg><span>Copiar para a IA</span></button><a href="/dev/bots.md">Ver em texto</a></div>
+<article>
+<h1>Bots com código</h1>
+<p>Um bot é uma conta com o selo BOT, controlada por um programa seu. Ele recebe eventos por uma conexão aberta e age pela API. O SDK <a href="/dev/salinha.js">salinha.js</a> cuida da conexão, da ordem dos envios e dos limites.</p>
+<h2 id="criar-e-adicionar-ao-servidor"><a class="ancora" href="#criar-e-adicionar-ao-servidor">Criar e adicionar ao servidor</a></h2>
+<ol><li>Em <strong>Configurações → Bots e API</strong>, toque em <strong>Criar bot</strong> e dê um nome.</li><li>Copie o <strong>token</strong> (começa com <code>sb_</code>). Ele aparece uma vez só. Perdeu? Gere outro na aba <strong>Avançado</strong>; o antigo para na hora.</li><li>Em <strong>Começar</strong>, escolha o servidor. Você precisa da permissão <strong>Gerenciar servidor</strong>, e o bot nunca recebe uma permissão que você não tem.</li></ol>
+<p>Para outras pessoas adicionarem, ligue <strong>Bot público</strong> na aba <strong>Acesso</strong> e mande o link que aparece ali.</p>
+<div class="aviso"><p><strong>O bot é seu, e o token é a senha dele.</strong> Guarde no arquivo <code>.env</code>, nunca no código, no GitHub ou numa conversa.</p></div>
+<h2 id="o-que-o-bot-recebe"><a class="ancora" href="#o-que-o-bot-recebe">O que o bot recebe</a></h2>
+<p>Por padrão ele recebe os comandos, os cliques nos botões dele, as mensagens que o mencionam ou respondem a ele e o que escrevem no privado dele. Para receber <strong>todas as mensagens</strong> dos canais que enxerga (moderação, por exemplo), são dois passos:</p>
+<ol><li>O dono do bot liga <strong>Ler todas as mensagens</strong> na aba <strong>Acesso</strong>.</li><li>Quem adiciona o bot aceita <strong>Deixar ler as mensagens</strong> naquele servidor. Quem já tinha o bot aceita em <strong>Configurações do servidor → Bots</strong>.</li></ol>
+<p>Sem os dois, ler o canal pela API responde 403 <code>reads_messages_off</code>. O bot nunca recebe o que não veria no app, nem as próprias mensagens.</p>
+<h2 id="eventos"><a class="ancora" href="#eventos">Eventos</a></h2>
+<div class="codigo"><button type="button" class="copiar" data-copiar>Copiar</button><pre tabindex="0"><code class="lang-js">bot.on('member.join', (e) =&gt; bot.send('ID-DO-CANAL', `Boas-vindas, @${e.user.username}!`))
+
+bot.on('message.create', (e) =&gt; {
+  if (e.user.is_bot) return
+  if (e.message.content.includes('bom dia')) return e.reply('Bom dia!')
+})</code></pre></div>
+<div class="tabela" tabindex="0" role="region" aria-label="Tabela"><table><thead><tr><th>Evento</th><th>Quando</th><th>O que vem em <code>e</code></th></tr></thead><tbody><tr><td><code>ready</code></td><td>Conectou</td><td><code>bot</code>, <code>servers</code></td></tr><tr><td><code>message.create</code>, <code>message.update</code></td><td>Mensagem nova ou editada</td><td><code>message</code>, <code>user</code>, <code>channel_id</code> ou <code>conversation_id</code>, <code>server_id</code>, <code>reply()</code></td></tr><tr><td><code>message.delete</code></td><td>Mensagem apagada</td><td><code>message_id</code></td></tr><tr><td><code>reaction.add</code>, <code>reaction.remove</code></td><td>Reação posta ou tirada</td><td><code>message_id</code>, <code>user_id</code>, <code>emoji</code></td></tr><tr><td><code>member.join</code>, <code>member.update</code></td><td>Entrou, ou mudou de apelido ou cargo</td><td><code>member</code>, <code>user</code>, <code>server_id</code></td></tr><tr><td><code>member.leave</code></td><td>Saiu do servidor</td><td><code>user_id</code>, <code>server_id</code></td></tr><tr><td><code>channel.create</code>, <code>channel.update</code>, <code>channel.delete</code></td><td>Canal</td><td><code>channel</code> ou <code>channel_id</code></td></tr><tr><td><code>role.create</code>, <code>role.update</code>, <code>role.delete</code></td><td>Cargo</td><td><code>role</code> ou <code>role_id</code></td></tr><tr><td><code>server.join</code>, <code>server.update</code>, <code>server.leave</code></td><td>O bot entrou, o servidor mudou, o bot saiu</td><td><code>server</code> ou <code>server_id</code></td></tr><tr><td><code>interaction.create</code></td><td>Comando, botão, lista ou modal</td><td>veja <a href="/dev/comandos/">Comandos e botões</a></td></tr></tbody></table></div>
+<p>No SDK, <code>e.user</code> é quem fez aquilo. Em <code>reaction.*</code> e <code>member.leave</code> ele traz só o <code>id</code>.</p>
+<div class="aviso"><p><strong>Evite laços:</strong> ignore mensagens de bots (<code>if (e.user.is_bot) return</code>), senão dois bots podem conversar para sempre.</p></div>
+<h2 id="mandar-mensagens"><a class="ancora" href="#mandar-mensagens">Mandar mensagens</a></h2>
+<div class="codigo"><button type="button" class="copiar" data-copiar>Copiar</button><pre tabindex="0"><code class="lang-js">await bot.send(canalId, 'Oi!')
+
+const m = await bot.send(canalId, {
+  content: 'Resultado do jogo',
+  embeds: [{ title: 'Time A 2 x 1 Time B', description: 'Gol aos 45.', color: '#2da44e' }]
+})
+await bot.edit(m, 'Corrigindo: foi 2 a 2')
+await bot.react(m, '⚽')
+await bot.delete(m)
+
+await bot.dm(pessoaId, 'Oi, no privado!')
+
+const foto = await bot.upload(canalId, 'placar.png', dadosDaImagem)
+await bot.send(canalId, { content: 'O placar', attachment_ids: [foto.id] })</code></pre></div>
+<p>O primeiro argumento de <code>send</code> é o id de um canal, um evento ou uma mensagem: <code>bot.send(e, 'oi')</code> manda no mesmo lugar do evento. <code>edit</code>, <code>react</code> e <code>delete</code> recebem a mensagem inteira, não só o id.</p>
+<ul><li><strong>Mencionar:</strong> escreva <code>@nome_de_usuario</code> no <code>content</code> (é o <code>username</code>, não o nome que aparece). Dentro de um cartão a menção não avisa ninguém. <code>@all</code> e cargos só avisam com <code>allowed_mentions: { parse: ['users', 'roles', 'everyone'] }</code> e com a permissão <strong>Mencionar @all, @here e cargos</strong>.</li><li><strong>Formatação:</strong> <code>**negrito**</code>, <code>*itálico*</code>, <code>~~riscado~~</code>, <code>||spoiler||</code>, `<code> </code>código<code> </code><code>, blocos com três crases, listas, </code>&gt; citação<code> e títulos com </code>#<code>. Bots e webhooks também usam </code><a href="https://endereço">texto</a>`.</li><li><strong>Data no fuso certo:</strong> <code>&lt;t:1766512800:F&gt;</code> vira a data por extenso, no horário de Brasília.</li></ul>
+<h3 id="cartoes-embeds"><a class="ancora" href="#cartoes-embeds">Cartões (embeds)</a></h3>
+<p>O formato é o do Discord. Até 10 por mensagem e 6.000 letras somadas.</p>
+<div class="codigo"><button type="button" class="copiar" data-copiar>Copiar</button><pre tabindex="0"><code class="lang-json">{
+  &quot;title&quot;: &quot;Até 256 letras&quot;,
+  &quot;description&quot;: &quot;Até 4.096 letras&quot;,
+  &quot;url&quot;: &quot;https://exemplo.com&quot;,
+  &quot;color&quot;: &quot;#5865f2&quot;,
+  &quot;timestamp&quot;: &quot;2026-12-24T18:30:00Z&quot;,
+  &quot;author&quot;: { &quot;name&quot;: &quot;Quem&quot;, &quot;url&quot;: &quot;https://exemplo.com&quot;, &quot;icon_url&quot;: &quot;https://exemplo.com/a.png&quot; },
+  &quot;thumbnail&quot;: { &quot;url&quot;: &quot;https://exemplo.com/pequena.png&quot; },
+  &quot;image&quot;: { &quot;url&quot;: &quot;https://exemplo.com/grande.png&quot; },
+  &quot;fields&quot;: [{ &quot;name&quot;: &quot;Campo&quot;, &quot;value&quot;: &quot;Valor&quot;, &quot;inline&quot;: true }],
+  &quot;footer&quot;: { &quot;text&quot;: &quot;Rodapé&quot; }
+}</code></pre></div>
+<p>Precisa ter ao menos um destes: <code>title</code>, <code>description</code>, <code>fields</code>, <code>author</code>, <code>footer</code>, <code>image</code> ou <code>thumbnail</code>. As imagens são copiadas pela Salinha: quem lê não acessa o site de fora.</p>
+<h2 id="o-sdk-inteiro"><a class="ancora" href="#o-sdk-inteiro">O SDK inteiro</a></h2>
+<div class="tabela" tabindex="0" role="region" aria-label="Tabela"><table><thead><tr><th>Chamada</th><th>Faz</th></tr></thead><tbody><tr><td><code>new Bot({ token, url })</code></td><td>Prepara o bot. <code>url</code> é o endereço da Salinha; sem ele, vale o oficial</td></tr><tr><td><code>bot.command(nome, descrição, opções?, função)</code></td><td>Cria um comando com barra</td></tr><tr><td><code>bot.button(id, função)</code>, <code>bot.select(id, função)</code>, <code>bot.modal(id, função)</code></td><td>Cuida de um botão, de uma lista ou de um modal. O id pode terminar em <code>*</code></td></tr><tr><td><code>bot.on(evento, função)</code></td><td>Ouve um evento</td></tr><tr><td><code>bot.start()</code>, <code>bot.stop()</code></td><td>Liga (e reconecta sozinho) e desliga</td></tr><tr><td><code>bot.send(lugar, mensagem)</code>, <code>bot.dm(pessoaId, mensagem)</code></td><td>Manda. Devolve a mensagem</td></tr><tr><td><code>bot.edit(msg, mudança)</code>, <code>bot.delete(msg)</code>, <code>bot.react(msg, emoji)</code>, <code>bot.unreact(msg, emoji)</code></td><td>Mexe numa mensagem</td></tr><tr><td><code>bot.upload(lugar, nome, dados)</code></td><td>Envia um arquivo de até 25 MB</td></tr><tr><td><code>bot.addRole(servidorId, pessoaId, cargoId)</code>, <code>bot.removeRole(...)</code></td><td>Dá ou tira um cargo</td></tr><tr><td><code>bot.member(servidorId, pessoaId)</code></td><td>A pessoa no servidor: <code>username</code>, <code>display_name</code>, <code>nickname</code>, <code>role_ids</code>, <code>is_bot</code>. <code>null</code> se ela não está lá</td></tr><tr><td><code>bot.api(método, caminho, corpo?)</code></td><td>Qualquer rota da <a href="/dev/api/">referência</a>: <code>bot.api('GET', '/servers/ID/channels')</code></td></tr><tr><td><code>bot.me</code>, <code>bot.servers</code></td><td>A ficha do bot e os servidores, depois de conectar</td></tr></tbody></table></div>
+<p>Também saem do arquivo: <code>button</code>, <code>link</code>, <code>row</code> e <code>select</code> (montam os botões), <code>PERMISSIONS</code>, <code>hasPermission</code> e <code>SalinhaError</code>. Com TypeScript, ou para o editor completar sozinho, baixe também o <a href="/dev/salinha.d.ts">salinha.d.ts</a>.</p>
+<p><strong>Erros:</strong> a API recusou? A chamada lança um <code>SalinhaError</code> com <code>message</code> (em português), <code>code</code>, <code>status</code> e <code>errors</code> (campo a campo). No 429 o SDK espera e tenta de novo sozinho; se a espera passar de 30 segundos, ele lança o erro com <code>retryAfter</code>. Um erro dentro de um comando ou evento não derruba o bot: vai para o terminal, e quem usou o comando lê &quot;Algo deu errado. Tente de novo.&quot;.</p>
+<p><strong>Dados:</strong> o SDK não guarda nada. Se o bot precisa lembrar de algo depois de reiniciar, grave num arquivo, como fazem os <a href="/dev/exemplos/">exemplos</a>.</p>
+<h2 id="permissoes"><a class="ancora" href="#permissoes">Permissões</a></h2>
+<p>O bot só faz o que o cargo dele deixa. Você marca as permissões na aba <strong>Acesso</strong>, em <strong>O que ele pede</strong>, antes de adicionar o bot; depois, em <strong>Configurações do servidor → Bots</strong>. Ver canais, Enviar mensagens, Enviar arquivos, Adicionar reações, Ver histórico e Usar emojis de outros servidores já vêm marcadas.</p>
+<p>O cargo nasce junto com o bot, <strong>no fim da lista</strong>: para dar um cargo a alguém ou moderar pessoas, arraste o cargo do bot para cima em <strong>Configurações do servidor → Cargos</strong>. Canal privado, só com acesso dado ao cargo do bot.</p>
+<div class="tabela" tabindex="0" role="region" aria-label="Tabela"><table><thead><tr><th>No app</th><th>Na API</th><th>Número</th></tr></thead><tbody><tr><td>Administrador</td><td><code>ADMINISTRATOR</code></td><td>128</td></tr><tr><td>Ver canais</td><td><code>VIEW_CHANNEL</code></td><td>1</td></tr><tr><td>Gerenciar canais</td><td><code>MANAGE_CHANNELS</code></td><td>2</td></tr><tr><td>Gerenciar cargos</td><td><code>MANAGE_ROLES</code></td><td>4</td></tr><tr><td>Gerenciar servidor</td><td><code>MANAGE_SERVER</code></td><td>8</td></tr><tr><td>Ver registro de auditoria</td><td><code>VIEW_AUDIT_LOG</code></td><td>16384</td></tr><tr><td>Criar convite</td><td><code>CREATE_INVITE</code></td><td>16</td></tr><tr><td>Gerenciar mesa de áudio</td><td><code>MANAGE_EXPRESSIONS</code></td><td>8388608</td></tr><tr><td>Adicionar sons</td><td><code>ADD_SOUNDS</code></td><td>268435456</td></tr><tr><td>Adicionar figurinhas</td><td><code>ADD_STICKERS</code></td><td>536870912</td></tr><tr><td>Adicionar emojis</td><td><code>ADD_EMOJIS</code></td><td>32768</td></tr><tr><td>Expulsar membros</td><td><code>KICK_MEMBERS</code></td><td>32</td></tr><tr><td>Banir membros</td><td><code>BAN_MEMBERS</code></td><td>64</td></tr><tr><td>Alterar apelido</td><td><code>CHANGE_NICKNAME</code></td><td>67108864</td></tr><tr><td>Gerenciar apelidos</td><td><code>MANAGE_NICKNAMES</code></td><td>134217728</td></tr><tr><td>Enviar mensagens</td><td><code>SEND_MESSAGES</code></td><td>256</td></tr><tr><td>Enviar arquivos</td><td><code>ATTACH_FILES</code></td><td>512</td></tr><tr><td>Adicionar reações</td><td><code>ADD_REACTIONS</code></td><td>1024</td></tr><tr><td>Usar emojis e figurinhas de outros servidores</td><td><code>USE_EXTERNAL_EMOJIS</code></td><td>2147483648</td></tr><tr><td>Mencionar @all, @here e cargos</td><td><code>MENTION_EVERYONE</code></td><td>2048</td></tr><tr><td>Enviar mensagens TTS</td><td><code>SEND_TTS_MESSAGES</code></td><td>1073741824</td></tr><tr><td>Gerenciar mensagens</td><td><code>MANAGE_MESSAGES</code></td><td>4096</td></tr><tr><td>Ver histórico</td><td><code>READ_MESSAGE_HISTORY</code></td><td>8192</td></tr><tr><td>Conectar</td><td><code>CONNECT</code></td><td>65536</td></tr><tr><td>Falar</td><td><code>SPEAK</code></td><td>131072</td></tr><tr><td>Transmitir</td><td><code>STREAM</code></td><td>262144</td></tr><tr><td>Usar mesa de áudio</td><td><code>USE_SOUNDBOARD</code></td><td>4194304</td></tr><tr><td>Silenciar membros</td><td><code>MUTE_MEMBERS</code></td><td>524288</td></tr><tr><td>Ensurdecer membros</td><td><code>DEAFEN_MEMBERS</code></td><td>1048576</td></tr><tr><td>Mover membros</td><td><code>MOVE_MEMBERS</code></td><td>2097152</td></tr><tr><td>Desconectar membros</td><td><code>DISCONNECT_MEMBERS</code></td><td>16777216</td></tr><tr><td>Convidar visitantes</td><td><code>INVITE_GUESTS</code></td><td>33554432</td></tr></tbody></table></div>
+<p>Para juntar permissões pela API, some os números: ver canais e enviar mensagens é 1 + 256 = 257.</p>
+<h2 id="deixar-ligado"><a class="ancora" href="#deixar-ligado">Deixar ligado</a></h2>
+<p>O bot fica no ar enquanto o programa roda. Para não depender do seu computador ligado, use uma máquina que fica sempre ligada (um computador velho, um Raspberry Pi, um servidor alugado) e um gerenciador que reinicia o programa se ele cair. No Linux, com systemd:</p>
+<div class="codigo"><span class="arquivo">/etc/systemd/system/meu-bot.service</span><button type="button" class="copiar" data-copiar>Copiar</button><pre tabindex="0"><code class="lang-ini">[Unit]
+After=network-online.target
+
+[Service]
+WorkingDirectory=/home/eu/meu-bot
+ExecStart=/usr/bin/node --env-file=.env bot.mjs
+Restart=always
+
+[Install]
+WantedBy=multi-user.target</code></pre></div>
+<p>Depois: <code>sudo systemctl enable --now meu-bot</code>. Se o bot cabe em regras, prefira o <a href="/dev/sem-codigo/">bot sem código</a>: quem o mantém ligado é a Salinha.</p>
+<h2 id="em-outra-linguagem-sem-o-sdk"><a class="ancora" href="#em-outra-linguagem-sem-o-sdk">Em outra linguagem, sem o SDK</a></h2>
+<p>O protocolo é pequeno, e o <a href="/dev/exemplos/#o-mesmo-em-python">exemplo em Python</a> o implementa inteiro.</p>
+<ol><li><code>GET /api/bots/@me/gateway</code>, com o cabeçalho <code>Authorization: Bot SEU_TOKEN</code>, devolve <code>{ url, ticket, expires_in }</code>. O ticket vale uma vez, por 30 segundos.</li><li>Abra um WebSocket em <code>url + &quot;?ticket=&quot; + ticket</code>. O primeiro quadro é <code>{&quot;type&quot;:&quot;ready&quot;,&quot;data&quot;:{bot,servers}}</code>.</li><li>Os eventos chegam como <code>{&quot;type&quot;:&quot;message.create&quot;,&quot;data&quot;:{…},&quot;seq&quot;:1}</code>. <code>seq</code> conta a partir de 1 a cada conexão; um buraco nele quer dizer evento perdido, que não volta.</li><li>A cada 30 segundos chega <code>{&quot;type&quot;:&quot;ping&quot;}</code>. Responda <code>{&quot;type&quot;:&quot;pong&quot;}</code>. Após 75 segundos sem resposta, a conexão fecha.</li><li>Caiu? Peça outro ticket e conecte de novo, esperando cada vez mais entre as tentativas. São até 10 conexões por minuto e 2 ao mesmo tempo.</li></ol>
+<div class="tabela" tabindex="0" role="region" aria-label="Tabela"><table><thead><tr><th>Código de fechamento</th><th>Quer dizer</th><th>O que fazer</th></tr></thead><tbody><tr><td>4001</td><td>O token não vale mais</td><td>Parar. Precisa de um token novo</td></tr><tr><td>4002</td><td>O bot já tem 2 conexões</td><td>Fechar a outra ou esperar</td></tr><tr><td>4003</td><td>Não respondeu aos pings</td><td>Reconectar</td></tr><tr><td>4004</td><td>Mandou quadros demais</td><td>Mandar só ping e pong</td></tr><tr><td>1012</td><td>A Salinha está reiniciando</td><td>Reconectar logo</td></tr><tr><td>1013</td><td>Problema passageiro</td><td>Tentar de novo</td></tr></tbody></table></div>
+</article>
+<nav class="vizinhas" aria-label="Outras páginas"><a href="/dev/sem-codigo/"><small>Anterior</small>Bot sem código</a><a href="/dev/comandos/"><small>Próxima</small>Comandos e botões</a></nav>
+</main>
+<nav class="indice" aria-label="Nesta página"><p>Nesta página</p><ul><li><a href="#criar-e-adicionar-ao-servidor">Criar e adicionar ao servidor</a></li><li><a href="#o-que-o-bot-recebe">O que o bot recebe</a></li><li><a href="#eventos">Eventos</a></li><li><a href="#mandar-mensagens">Mandar mensagens</a></li><li><a href="#o-sdk-inteiro">O SDK inteiro</a></li><li><a href="#permissoes">Permissões</a></li><li><a href="#deixar-ligado">Deixar ligado</a></li><li><a href="#em-outra-linguagem-sem-o-sdk">Em outra linguagem, sem o SDK</a></li></ul></nav>
+</div>
+<footer class="pe"><p>Para a sua IA: <a href="/dev/llms-full.txt">a documentação inteira em um arquivo</a>. Achou um erro? <a href="https://github.com/hugoemannuel/concord/issues">Conte no GitHub</a>.</p><p><a href="/privacidade.html">Privacidade</a> <a href="/termos.html">Termos de uso</a></p></footer>
+<div id="recado" role="status" class="recado" hidden></div>
+</body>
+</html>

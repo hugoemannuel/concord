@@ -1,0 +1,2177 @@
+# Salinha: documentação para IA
+
+A Salinha é um app de conversa em português, parecido com o Discord: servidores, canais, cargos, mensagens diretas e chamadas. Este arquivo tem tudo que você precisa para criar bots, webhooks, plugins e regras sem abrir mais nada. O formato das mensagens (`content`, `embeds`, `components`, `allowed_mentions`) é o do Discord, mas **a API, os ids, os eventos e o SDK são da Salinha: não use discord.js, discord.py nem endereços do Discord.**
+
+## Como responder a quem pede
+
+Quem pede quase sempre não programa. Escolha o caminho mais simples que resolve, nesta ordem:
+
+1. **Regras** (bot sem código): boas-vindas, comando com resposta pronta, cargo por botão, sorteio, contador, mensagem com hora marcada, resposta a uma palavra. Devolva a lista JSON num bloco `json`. A pessoa cola em Configurações → Bots e API → o bot → Começar → Sem código.
+2. **Webhook**: outro serviço ou script só precisa avisar num canal. Se for o GitHub, basta o endereço com `/github` no fim, sem código. Num script, devolva o arquivo inteiro num bloco. Se a pessoa já tem o script e você não o viu, devolva uma função pronta para colar nele e diga onde chamar. O endereço vem da variável de ambiente `SALINHA_WEBHOOK`; explique como criá-la no sistema dela.
+3. **Plugin**: uma tela dentro do canal, em que as pessoas clicam e veem algo mudar. Devolva o arquivo HTML inteiro num bloco `html`. A pessoa cola em Configurações → Plugins → Criar plugin.
+4. **Bot com código**: quando precisa de memória por pessoa, de outro site, de cálculo ou de conversa em vários passos. Devolva **um arquivo só**, `bot.mjs`, num bloco `js`, com o SDK `salinha.js`, e depois os passos para ligar, em linguagem simples.
+
+Um bloco de código só, com tudo, e depois dele poucas linhas: o que ligar, quais permissões e o que mais a pessoa precisa saber. O app acha o bloco sozinho quando ela cola a resposta inteira. Se o pedido diz para responder só com o bloco, obedeça.
+
+Regras que valem sempre:
+
+- Tudo que as pessoas vão ler sai em português do Brasil, curto e simpático.
+- **Nunca peça o token nem o endereço de um webhook**, e não escreva um na resposta. O token fica em `SALINHA_TOKEN`, no arquivo `.env`; o webhook, numa variável de ambiente.
+- **Os ids são UUIDs e você não os adivinha.** Em bot com código, evite ids: deixe a pessoa escolher o canal ou o cargo numa opção de comando (`type: 'channel'` ou `'role'`), guarde num arquivo e confira quem pode com `i.can('MANAGE_SERVER')`, como no exemplo de boas-vindas. Em regras, use os ids que vieram no pedido. Se não vieram, escreva `ID-DO-CANAL` ou `ID-DO-CARGO` e diga, depois do bloco, para trocar cada um pelo canal ou cargo certo no editor do app.
+- Diga as permissões de que o bot precisa, pelo nome que aparece no app. Se ele dá cargos, avise que o cargo do bot precisa ficar acima do cargo que ele entrega. Se ele lê mensagens comuns (sem menção nem comando), avise que é preciso ligar "Ler todas as mensagens".
+- Use só o que está escrito aqui. Se algo não existe na Salinha, diga, e ofereça o mais parecido.
+
+O passo a passo para ligar um bot com código está em **Com código**, logo abaixo: copie-o na resposta.
+
+## Crie para a Salinha
+
+Um bot que recebe quem chega, um aviso do GitHub no canal, uma enquete no painel do lado. Escolha como você quer começar.
+
+#### [Não sei programar](https://salinha.bhrx.com.br/dev/sem-codigo/)
+Monte um bot com regras prontas, como "quando alguém entrar, mande isto". Ele fica ligado sempre, sem nada no seu computador.
+#### [Quero que a IA faça](https://salinha.bhrx.com.br/dev/#com-a-sua-ia)
+Diga o que quer em português. O Claude, o ChatGPT ou outra IA escreve, e você só cola.
+#### [Sei programar](https://salinha.bhrx.com.br/dev/#com-codigo)
+Um arquivo de SDK, sem instalar nada. Bot no ar em três passos.
+
+### Com a sua IA
+
+1. Na Salinha, abra **Configurações → Bots e API** e crie o bot. Só precisa de um nome.
+2. Em **Começar**, escolha **Com IA** e escreva o que ele deve fazer. Exemplo: "dê boas-vindas em #geral e responda /regras com as regras".
+3. Toque em **Copiar e abrir o Claude** (ou o ChatGPT) e cole. O texto já leva o que a IA precisa saber, com os ids dos canais do seu servidor.
+4. Cole a resposta onde o app pedir. Pronto.
+
+Para um **plugin**, que é um painel dentro do canal, o caminho é o mesmo em **Configurações → Plugins → Criar com IA**.
+
+Quer pedir por fora do app? Dê à sua IA este endereço, que tem a documentação inteira em um arquivo só:
+
+```texto
+https://salinha.bhrx.com.br/dev/llms-full.txt
+```
+
+> **Nunca cole o token do bot na conversa com a IA.** Ela não precisa dele. O token vai só no arquivo `.env`, no seu computador.
+
+### Com código
+
+Você precisa do [Node 22 ou mais novo](https://nodejs.org/pt) e de um bot criado em **Configurações → Bots e API**, já adicionado ao seu servidor.
+
+1. Crie uma pasta e baixe nela o [salinha.js](https://salinha.bhrx.com.br/dev/salinha.js) (botão direito, **Salvar link como**).
+2. Salve estes dois arquivos na mesma pasta, com estes nomes exatos (`.env` começa com ponto e não tem `.txt` no fim):
+
+```js bot.mjs
+import { Bot } from './salinha.js'
+
+const bot = new Bot({ token: process.env.SALINHA_TOKEN, url: process.env.SALINHA_URL })
+
+// Escreva /ola num canal do servidor e ele responde.
+bot.command('ola', 'Diz oi', (i) => i.reply(`Oi, ${i.user.display_name}!`))
+
+bot.start()
+```
+
+```texto .env
+SALINHA_TOKEN=cole-o-token-aqui
+SALINHA_URL=https://app-salinha.bhrx.com.br
+```
+
+3. Abra o terminal nessa pasta (no Windows, escreva `cmd` na barra de endereço da pasta e aperte Enter) e ligue o bot:
+
+```sh
+node --env-file=.env bot.mjs
+```
+
+Apareceu "está no ar"? Escreva `/ola` num canal. O bot funciona enquanto esse programa estiver rodando.
+
+### Qual ferramenta usar
+
+| Você quer | Use |
+|---|---|
+| Boas-vindas, respostas prontas, cargo por botão, aviso com hora marcada | [Bot sem código](https://salinha.bhrx.com.br/dev/sem-codigo/) |
+| Consultar outro site, guardar dados, jogos, regras do seu jeito | [Bot com código](https://salinha.bhrx.com.br/dev/bots/) |
+| Só mandar avisos para um canal (GitHub, Grafana, um script) | [Webhook](https://salinha.bhrx.com.br/dev/webhooks/) |
+| Uma tela dentro do canal: enquete, placar, cronômetro | [Plugin](https://salinha.bhrx.com.br/dev/plugins/) |
+| Que a sua IA use a Salinha por você | [MCP](https://salinha.bhrx.com.br/dev/mcp/) |
+
+### Limites
+
+| O quê | Quanto |
+|---|---|
+| Bots por conta | 10 |
+| Bots por servidor | 25 |
+| Pedidos à API | 20 por segundo e 600 por minuto, por bot ou pessoa |
+| Mensagens | 5 a cada 5 segundos em cada canal |
+| Mensagens por webhook | 5 a cada 2 segundos e 30 por minuto |
+| Texto da mensagem | 4.000 letras |
+| Plugins por conta | 10, de até 512 KB cada |
+
+Criar bot e plugin pede o e-mail confirmado.
+
+## Bot sem código
+
+Você diz "quando isto acontecer, faça aquilo" e a Salinha faz. Não há programa, servidor nem token: o bot fica ligado sempre.
+
+### Do zero, em um minuto
+
+1. Abra **Configurações → Bots e API** e toque em **Criar bot**.
+2. Em **Começar**, escolha o servidor em que ele vai ficar.
+3. Escolha **Sem código** e monte a primeira regra. Se preferir, escolha **Com IA**, diga o que quer, leve o texto à sua IA e cole a resposta dela em **Sem código**.
+4. Salve. A regra já vale.
+
+O bot só faz o que o cargo dele deixa. Se uma regra não funciona, a ficha dela mostra o motivo da última falha.
+
+> **Vai dar um cargo?** O bot só entrega cargos que estão abaixo do dele, e o cargo do bot nasce no fim da lista. Em **Configurações do servidor → Cargos**, arraste o cargo do bot para cima do que ele vai dar, e deixe **Gerenciar cargos** ligado.
+
+### Uma regra por dentro
+
+As regras são uma lista em JSON, que dá para copiar, guardar e colar em outro bot. É também o que uma IA devolve.
+
+```json regras.json
+[
+  {
+    "name": "Boas-vindas",
+    "enabled": true,
+    "trigger": { "type": "member_join" },
+    "conditions": { "channel_ids": [], "role_ids": [], "cooldown_seconds": 0 },
+    "actions": [
+      {
+        "type": "send_message",
+        "channel_id": "ID-DO-CANAL",
+        "content": "Oi, {usuario}! Que bom ter você em {servidor}.",
+        "components": [
+          { "type": 1, "components": [{ "type": 2, "style": 3, "label": "Quero jogar", "custom_id": "quero-jogar" }] }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Cargo de quem joga",
+    "trigger": { "type": "button", "custom_id": "quero-jogar" },
+    "actions": [
+      { "type": "toggle_role", "role_id": "ID-DO-CARGO" },
+      { "type": "reply", "content": "Feito! Toque de novo para desfazer.", "ephemeral": true }
+    ]
+  },
+  {
+    "name": "Regras da casa",
+    "trigger": { "type": "command", "name": "regras", "description": "Mostra as regras" },
+    "actions": [
+      { "type": "reply", "embeds": [{ "title": "Regras da casa", "description": "1. Respeito.\n2. Sem spoiler.", "color": "#9b6aff" }] }
+    ]
+  },
+  {
+    "name": "Futebol de quinta",
+    "trigger": { "type": "schedule", "daily_at": "18:00", "weekdays": [4] },
+    "actions": [{ "type": "send_message", "channel_id": "ID-DO-CANAL", "content": "Hoje tem futebol! Quem vai?" }]
+  }
+]
+```
+
+Até 50 regras por bot, cada uma com um gatilho e de 1 a 5 ações, feitas na ordem. A resposta (`reply` ou `random_reply`) sai por último, e só se as outras deram certo: "Cargo dado!" nunca mente. Se algo falha num comando ou botão, a pessoa é avisada. O formato completo, para o editor ou a IA conferir, está em [regras.schema.json](https://salinha.bhrx.com.br/dev/regras.schema.json). Campo desconhecido é erro.
+
+`ID-DO-CANAL` e `ID-DO-CARGO` são UUIDs, não nomes. O texto pronto do app (**Com IA**) já leva os ids do seu servidor, e no editor você escolhe pelo nome.
+
+### Gatilhos
+
+| `type` | Quando | Campos |
+|---|---|---|
+| `command` | Alguém usa `/nome` | `name`, `description`, `options` (como em [Comandos](https://salinha.bhrx.com.br/dev/comandos/#comandos-com-barra)) |
+| `message` | Alguém escreve um texto | `match` (`contains`, `equals` ou `starts_with`) e `text` |
+| `mention` | Alguém menciona o bot, responde a ele ou escreve no privado dele | nenhum |
+| `member_join`, `member_leave` | Alguém entra ou sai | nenhum |
+| `reaction` | Alguém reage | `emoji` e, se for numa mensagem só, `message_id` |
+| `button` | Alguém toca num botão que o bot mandou | `custom_id`, igual ao do botão |
+| `schedule` | De tempos em tempos | `every_minutes` (de 5 a 10080), ou `daily_at` ("HH:MM", horário de Brasília) com `weekdays` se quiser (0 é domingo, 6 é sábado) |
+
+- `message` não liga para maiúsculas nem acentos, e `contains` acha a palavra ou a frase inteira: "bom dia" é achado em "Bom dia, gente!", e "oi" não acha "foi". Ele só funciona se o bot puder **ler as mensagens**: ligue na aba **Acesso** e aceite ao adicionar o bot.
+- Cada comando e cada `custom_id` aparece em uma regra só.
+- Bots e webhooks não disparam regra.
+
+### Ações
+
+| `type` | Faz | Campos | Vale em |
+|---|---|---|---|
+| `reply` | Responde a quem disparou | `content`, `embeds`, `components`, `ephemeral` | `command`, `message`, `mention`, `reaction`, `button` |
+| `random_reply` | Sorteia uma resposta | `options` (até 25 textos), `ephemeral` | os mesmos de `reply` |
+| `send_message` | Manda num canal | `channel_id`, `content`, `embeds`, `components` | todos |
+| `dm` | Manda no privado de quem disparou | `content`, `embeds`, `components` | todos, menos `schedule` e `member_leave` |
+| `react` | Reage à mensagem | `emoji` | `message`, `mention`, `reaction` |
+| `add_role`, `remove_role`, `toggle_role` | Dá, tira ou alterna um cargo | `role_id` | todos, menos `schedule` e `member_leave` |
+| `delete_message` | Apaga a mensagem que disparou | nenhum | `message`, `mention` |
+
+- No máximo uma resposta (`reply` ou `random_reply`) por regra.
+- `ephemeral: true` (só a pessoa vê) vale em `command` e `button`.
+- `embeds` segue o formato dos [cartões](https://salinha.bhrx.com.br/dev/bots/#cartoes-embeds). `components` aceita botões, mas não listas. Todo botão com `custom_id` precisa de uma regra com o gatilho `button`.
+
+### Condições
+
+Todas são opcionais, e `conditions` também.
+
+| Campo | Faz |
+|---|---|
+| `channel_ids` | Só nestes canais (vazio: todos) |
+| `role_ids` | Só para quem tem um destes cargos (vazio: todo mundo) |
+| `cooldown_seconds` | Espera entre um uso e outro no servidor, até 86400 |
+
+### Variáveis
+
+Valem nos textos das mensagens, dos cartões e das respostas sorteadas.
+
+| Escreva | Vira |
+|---|---|
+| `{usuario}` | A menção a quem disparou |
+| `{usuario.nome}` | O nome dela, sem avisar |
+| `{servidor}`, `{servidor.membros}` | O nome do servidor e quantas pessoas ele tem |
+| `{canal}` | O canal |
+| `{mensagem}` | O que a pessoa escreveu (em `message` e `mention`) |
+| `{opcao.NOME}` | O que ela preencheu no comando |
+| `{membro.aleatorio}` | Uma pessoa sorteada que vê o canal |
+| `{aleatorio:cara\|coroa}` | Um dos textos |
+| `{numero:1-100}` | Um número sorteado |
+| `{contador:NOME}` | Soma 1 e mostra o total. Cada servidor tem o seu |
+
+Outra palavra entre chaves é erro. O que as pessoas escrevem nunca avisa ninguém. Já `@all` ou `@cargo` escritos **na regra** avisam, se o bot tiver a permissão **Mencionar @all, @here e cargos**.
+
+### Limites
+
+60 ações por minuto em cada servidor e 5 mensagens por minuto no privado de cada pessoa. O que as regras não fazem (consultar outro site, somar pontos por pessoa, conversar em vários passos) pede um [bot com código](https://salinha.bhrx.com.br/dev/bots/). Os dois jeitos convivem no mesmo bot: no comando de mesmo nome, vale a regra.
+
+### Pela API
+
+Com um token pessoal que tenha `bots.gerenciar`:
+
+- `GET /api/bots/{id}/rules` mostra as regras, com o motivo da última falha em `status`.
+- `POST /api/bots/{id}/rules/validate` confere sem salvar e diz cada erro, com o caminho do campo.
+- `PUT /api/bots/{id}/rules` troca a lista inteira. Mande o `id` das que continuam.
+
+As três usam `{ "rules": [...] }`.
+
+## Bots com código
+
+Um bot é uma conta com o selo BOT, controlada por um programa seu. Ele recebe eventos por uma conexão aberta e age pela API. O SDK [salinha.js](https://salinha.bhrx.com.br/dev/salinha.js) cuida da conexão, da ordem dos envios e dos limites.
+
+### Criar e adicionar ao servidor
+
+1. Em **Configurações → Bots e API**, toque em **Criar bot** e dê um nome.
+2. Copie o **token** (começa com `sb_`). Ele aparece uma vez só. Perdeu? Gere outro na aba **Avançado**; o antigo para na hora.
+3. Em **Começar**, escolha o servidor. Você precisa da permissão **Gerenciar servidor**, e o bot nunca recebe uma permissão que você não tem.
+
+Para outras pessoas adicionarem, ligue **Bot público** na aba **Acesso** e mande o link que aparece ali.
+
+> **O bot é seu, e o token é a senha dele.** Guarde no arquivo `.env`, nunca no código, no GitHub ou numa conversa.
+
+### O que o bot recebe
+
+Por padrão ele recebe os comandos, os cliques nos botões dele, as mensagens que o mencionam ou respondem a ele e o que escrevem no privado dele. Para receber **todas as mensagens** dos canais que enxerga (moderação, por exemplo), são dois passos:
+
+1. O dono do bot liga **Ler todas as mensagens** na aba **Acesso**.
+2. Quem adiciona o bot aceita **Deixar ler as mensagens** naquele servidor. Quem já tinha o bot aceita em **Configurações do servidor → Bots**.
+
+Sem os dois, ler o canal pela API responde 403 `reads_messages_off`. O bot nunca recebe o que não veria no app, nem as próprias mensagens.
+
+### Eventos
+
+```js
+bot.on('member.join', (e) => bot.send('ID-DO-CANAL', `Boas-vindas, @${e.user.username}!`))
+
+bot.on('message.create', (e) => {
+  if (e.user.is_bot) return
+  if (e.message.content.includes('bom dia')) return e.reply('Bom dia!')
+})
+```
+
+| Evento | Quando | O que vem em `e` |
+|---|---|---|
+| `ready` | Conectou | `bot`, `servers` |
+| `message.create`, `message.update` | Mensagem nova ou editada | `message`, `user`, `channel_id` ou `conversation_id`, `server_id`, `reply()` |
+| `message.delete` | Mensagem apagada | `message_id` |
+| `reaction.add`, `reaction.remove` | Reação posta ou tirada | `message_id`, `user_id`, `emoji` |
+| `member.join`, `member.update` | Entrou, ou mudou de apelido ou cargo | `member`, `user`, `server_id` |
+| `member.leave` | Saiu do servidor | `user_id`, `server_id` |
+| `channel.create`, `channel.update`, `channel.delete` | Canal | `channel` ou `channel_id` |
+| `role.create`, `role.update`, `role.delete` | Cargo | `role` ou `role_id` |
+| `server.join`, `server.update`, `server.leave` | O bot entrou, o servidor mudou, o bot saiu | `server` ou `server_id` |
+| `interaction.create` | Comando, botão, lista ou modal | veja [Comandos e botões](https://salinha.bhrx.com.br/dev/comandos/) |
+
+No SDK, `e.user` é quem fez aquilo. Em `reaction.*` e `member.leave` ele traz só o `id`.
+
+> **Evite laços:** ignore mensagens de bots (`if (e.user.is_bot) return`), senão dois bots podem conversar para sempre.
+
+### Mandar mensagens
+
+```js
+await bot.send(canalId, 'Oi!')
+
+const m = await bot.send(canalId, {
+  content: 'Resultado do jogo',
+  embeds: [{ title: 'Time A 2 x 1 Time B', description: 'Gol aos 45.', color: '#2da44e' }]
+})
+await bot.edit(m, 'Corrigindo: foi 2 a 2')
+await bot.react(m, '⚽')
+await bot.delete(m)
+
+await bot.dm(pessoaId, 'Oi, no privado!')
+
+const foto = await bot.upload(canalId, 'placar.png', dadosDaImagem)
+await bot.send(canalId, { content: 'O placar', attachment_ids: [foto.id] })
+```
+
+O primeiro argumento de `send` é o id de um canal, um evento ou uma mensagem: `bot.send(e, 'oi')` manda no mesmo lugar do evento. `edit`, `react` e `delete` recebem a mensagem inteira, não só o id.
+
+- **Mencionar:** escreva `@nome_de_usuario` no `content` (é o `username`, não o nome que aparece). Dentro de um cartão a menção não avisa ninguém. `@all` e cargos só avisam com `allowed_mentions: { parse: ['users', 'roles', 'everyone'] }` e com a permissão **Mencionar @all, @here e cargos**.
+- **Formatação:** `**negrito**`, `*itálico*`, `~~riscado~~`, `||spoiler||`, `` `código` ``, blocos com três crases, listas, `> citação` e títulos com `#`. Bots e webhooks também usam `[texto](https://endereço)`.
+- **Data no fuso certo:** `<t:1766512800:F>` vira a data por extenso, no horário de Brasília.
+
+#### Cartões (embeds)
+
+O formato é o do Discord. Até 10 por mensagem e 6.000 letras somadas.
+
+```json
+{
+  "title": "Até 256 letras",
+  "description": "Até 4.096 letras",
+  "url": "https://exemplo.com",
+  "color": "#5865f2",
+  "timestamp": "2026-12-24T18:30:00Z",
+  "author": { "name": "Quem", "url": "https://exemplo.com", "icon_url": "https://exemplo.com/a.png" },
+  "thumbnail": { "url": "https://exemplo.com/pequena.png" },
+  "image": { "url": "https://exemplo.com/grande.png" },
+  "fields": [{ "name": "Campo", "value": "Valor", "inline": true }],
+  "footer": { "text": "Rodapé" }
+}
+```
+
+Precisa ter ao menos um destes: `title`, `description`, `fields`, `author`, `footer`, `image` ou `thumbnail`. As imagens são copiadas pela Salinha: quem lê não acessa o site de fora.
+
+### O SDK inteiro
+
+| Chamada | Faz |
+|---|---|
+| `new Bot({ token, url })` | Prepara o bot. `url` é o endereço da Salinha; sem ele, vale o oficial |
+| `bot.command(nome, descrição, opções?, função)` | Cria um comando com barra |
+| `bot.button(id, função)`, `bot.select(id, função)`, `bot.modal(id, função)` | Cuida de um botão, de uma lista ou de um modal. O id pode terminar em `*` |
+| `bot.on(evento, função)` | Ouve um evento |
+| `bot.start()`, `bot.stop()` | Liga (e reconecta sozinho) e desliga |
+| `bot.send(lugar, mensagem)`, `bot.dm(pessoaId, mensagem)` | Manda. Devolve a mensagem |
+| `bot.edit(msg, mudança)`, `bot.delete(msg)`, `bot.react(msg, emoji)`, `bot.unreact(msg, emoji)` | Mexe numa mensagem |
+| `bot.upload(lugar, nome, dados)` | Envia um arquivo de até 25 MB |
+| `bot.addRole(servidorId, pessoaId, cargoId)`, `bot.removeRole(...)` | Dá ou tira um cargo |
+| `bot.member(servidorId, pessoaId)` | A pessoa no servidor: `username`, `display_name`, `nickname`, `role_ids`, `is_bot`. `null` se ela não está lá |
+| `bot.api(método, caminho, corpo?)` | Qualquer rota da [referência](https://salinha.bhrx.com.br/dev/api/): `bot.api('GET', '/servers/ID/channels')` |
+| `bot.me`, `bot.servers` | A ficha do bot e os servidores, depois de conectar |
+
+Também saem do arquivo: `button`, `link`, `row` e `select` (montam os botões), `PERMISSIONS`, `hasPermission` e `SalinhaError`. Com TypeScript, ou para o editor completar sozinho, baixe também o [salinha.d.ts](https://salinha.bhrx.com.br/dev/salinha.d.ts).
+
+**Erros:** a API recusou? A chamada lança um `SalinhaError` com `message` (em português), `code`, `status` e `errors` (campo a campo). No 429 o SDK espera e tenta de novo sozinho; se a espera passar de 30 segundos, ele lança o erro com `retryAfter`. Um erro dentro de um comando ou evento não derruba o bot: vai para o terminal, e quem usou o comando lê "Algo deu errado. Tente de novo.".
+
+**Dados:** o SDK não guarda nada. Se o bot precisa lembrar de algo depois de reiniciar, grave num arquivo, como fazem os [exemplos](https://salinha.bhrx.com.br/dev/exemplos/).
+
+### Permissões
+
+O bot só faz o que o cargo dele deixa. Você marca as permissões na aba **Acesso**, em **O que ele pede**, antes de adicionar o bot; depois, em **Configurações do servidor → Bots**. Ver canais, Enviar mensagens, Enviar arquivos, Adicionar reações, Ver histórico e Usar emojis de outros servidores já vêm marcadas.
+
+O cargo nasce junto com o bot, **no fim da lista**: para dar um cargo a alguém ou moderar pessoas, arraste o cargo do bot para cima em **Configurações do servidor → Cargos**. Canal privado, só com acesso dado ao cargo do bot.
+
+| No app | Na API | Número |
+|---|---|---|
+| Administrador | `ADMINISTRATOR` | 128 |
+| Ver canais | `VIEW_CHANNEL` | 1 |
+| Gerenciar canais | `MANAGE_CHANNELS` | 2 |
+| Gerenciar cargos | `MANAGE_ROLES` | 4 |
+| Gerenciar servidor | `MANAGE_SERVER` | 8 |
+| Ver registro de auditoria | `VIEW_AUDIT_LOG` | 16384 |
+| Criar convite | `CREATE_INVITE` | 16 |
+| Gerenciar mesa de áudio | `MANAGE_EXPRESSIONS` | 8388608 |
+| Adicionar sons | `ADD_SOUNDS` | 268435456 |
+| Adicionar figurinhas | `ADD_STICKERS` | 536870912 |
+| Adicionar emojis | `ADD_EMOJIS` | 32768 |
+| Expulsar membros | `KICK_MEMBERS` | 32 |
+| Banir membros | `BAN_MEMBERS` | 64 |
+| Alterar apelido | `CHANGE_NICKNAME` | 67108864 |
+| Gerenciar apelidos | `MANAGE_NICKNAMES` | 134217728 |
+| Enviar mensagens | `SEND_MESSAGES` | 256 |
+| Enviar arquivos | `ATTACH_FILES` | 512 |
+| Adicionar reações | `ADD_REACTIONS` | 1024 |
+| Usar emojis e figurinhas de outros servidores | `USE_EXTERNAL_EMOJIS` | 2147483648 |
+| Mencionar @all, @here e cargos | `MENTION_EVERYONE` | 2048 |
+| Enviar mensagens TTS | `SEND_TTS_MESSAGES` | 1073741824 |
+| Gerenciar mensagens | `MANAGE_MESSAGES` | 4096 |
+| Ver histórico | `READ_MESSAGE_HISTORY` | 8192 |
+| Conectar | `CONNECT` | 65536 |
+| Falar | `SPEAK` | 131072 |
+| Transmitir | `STREAM` | 262144 |
+| Usar mesa de áudio | `USE_SOUNDBOARD` | 4194304 |
+| Silenciar membros | `MUTE_MEMBERS` | 524288 |
+| Ensurdecer membros | `DEAFEN_MEMBERS` | 1048576 |
+| Mover membros | `MOVE_MEMBERS` | 2097152 |
+| Desconectar membros | `DISCONNECT_MEMBERS` | 16777216 |
+| Convidar visitantes | `INVITE_GUESTS` | 33554432 |
+
+Para juntar permissões pela API, some os números: ver canais e enviar mensagens é 1 + 256 = 257.
+
+### Deixar ligado
+
+O bot fica no ar enquanto o programa roda. Para não depender do seu computador ligado, use uma máquina que fica sempre ligada (um computador velho, um Raspberry Pi, um servidor alugado) e um gerenciador que reinicia o programa se ele cair. No Linux, com systemd:
+
+```ini /etc/systemd/system/meu-bot.service
+[Unit]
+After=network-online.target
+
+[Service]
+WorkingDirectory=/home/eu/meu-bot
+ExecStart=/usr/bin/node --env-file=.env bot.mjs
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Depois: `sudo systemctl enable --now meu-bot`. Se o bot cabe em regras, prefira o [bot sem código](https://salinha.bhrx.com.br/dev/sem-codigo/): quem o mantém ligado é a Salinha.
+
+### Em outra linguagem, sem o SDK
+
+O protocolo é pequeno, e o [exemplo em Python](https://salinha.bhrx.com.br/dev/exemplos/#o-mesmo-em-python) o implementa inteiro.
+
+1. `GET /api/bots/@me/gateway`, com o cabeçalho `Authorization: Bot SEU_TOKEN`, devolve `{ url, ticket, expires_in }`. O ticket vale uma vez, por 30 segundos.
+2. Abra um WebSocket em `url + "?ticket=" + ticket`. O primeiro quadro é `{"type":"ready","data":{bot,servers}}`.
+3. Os eventos chegam como `{"type":"message.create","data":{…},"seq":1}`. `seq` conta a partir de 1 a cada conexão; um buraco nele quer dizer evento perdido, que não volta.
+4. A cada 30 segundos chega `{"type":"ping"}`. Responda `{"type":"pong"}`. Após 75 segundos sem resposta, a conexão fecha.
+5. Caiu? Peça outro ticket e conecte de novo, esperando cada vez mais entre as tentativas. São até 10 conexões por minuto e 2 ao mesmo tempo.
+
+| Código de fechamento | Quer dizer | O que fazer |
+|---|---|---|
+| 4001 | O token não vale mais | Parar. Precisa de um token novo |
+| 4002 | O bot já tem 2 conexões | Fechar a outra ou esperar |
+| 4003 | Não respondeu aos pings | Reconectar |
+| 4004 | Mandou quadros demais | Mandar só ping e pong |
+| 1012 | A Salinha está reiniciando | Reconectar logo |
+| 1013 | Problema passageiro | Tentar de novo |
+
+## Comandos e botões
+
+Quem digita `/` num canal vê os comandos dos bots dali, com a foto de cada um e o que preencher. O bot recebe o pedido e tem **3 segundos** para responder.
+
+### Comandos com barra
+
+```js
+import { Bot, button, row } from './salinha.js'
+
+const bot = new Bot({ token: process.env.SALINHA_TOKEN, url: process.env.SALINHA_URL })
+
+const opcoes = [
+  { name: 'lados', description: 'Quantos lados', type: 'integer', required: true, min: 2, max: 100 },
+  { name: 'para', description: 'Quem vai jogar', type: 'user' }
+]
+
+bot.command('dado', 'Rola um dado', opcoes, (i) => {
+  const n = 1 + Math.floor(Math.random() * i.options.lados)
+  return i.reply(`Deu ${n}!`)
+})
+
+bot.start()
+```
+
+O SDK registra os comandos ao ligar, e a lista nova troca a antiga. No app, um comando novo pode levar até 1 minuto para aparecer.
+
+- **Nome** do comando e da opção: de 1 a 32 letras minúsculas, números, `-` ou `_`, sem espaço. **Descrição** é obrigatória, com até 100 letras.
+- Até 50 comandos por bot e 25 opções em cada um. As obrigatórias (`required: true`) o app não deixa em branco.
+
+| `type` | O app mostra | `i.options` recebe |
+|---|---|---|
+| `string` | Texto (`min` e `max` são o tamanho) | texto |
+| `integer`, `number` | Número (`min` e `max` são o valor) | número |
+| `boolean` | Sim ou não | `true` ou `false` |
+| `user`, `channel`, `role` | Escolha na lista | o **id** |
+
+`string`, `integer` e `number` aceitam `choices`, com até 25 escolhas prontas: `choices: [{ name: 'Azul', value: 'azul' }]`. Opção que a pessoa não preencheu não vem em `i.options`.
+
+Para chegar do id de uma pessoa ao nome dela, use `bot.member`:
+
+```js
+bot.command('abraco', 'Abraça alguém', [{ name: 'quem', description: 'Quem recebe', type: 'user', required: true }], async (i) => {
+  const pessoa = await bot.member(i.server_id, i.options.quem)
+  return i.reply(`${i.user.display_name} abraçou @${pessoa.username}!`)
+})
+```
+
+### Responder
+
+| Chamada | Faz |
+|---|---|
+| `i.reply(mensagem)` | Responde no canal |
+| `i.reply({ content, ephemeral: true })` | Responde só para quem usou. Não fica gravada |
+| `i.defer({ ephemeral })` | "Já vou": some o prazo de 3 segundos. Depois, `i.reply(...)` em até 15 minutos |
+| `i.update(mensagem)` | Em botão e lista: troca a mensagem onde eles estão |
+| `i.deferUpdate()` | Em botão e lista: aceita o clique sem mudar nada |
+| `i.modal({ custom_id, title, fields })` | Abre uma janela com campos |
+| `i.edit(mensagem)`, `i.deleteReply()` | Edita ou apaga a resposta |
+
+Depois da primeira resposta, `i.reply` manda outra mensagem (até 20 por comando). A mensagem aceita `content`, `embeds`, `components` e `allowed_mentions`, como em [Mandar mensagens](https://salinha.bhrx.com.br/dev/bots/#mandar-mensagens).
+
+```js
+bot.command('clima', 'Mostra o tempo', async (i) => {
+  // Vai consultar outro site: avisa primeiro, para não passar dos 3 segundos.
+  await i.defer()
+  const resposta = await fetch('https://exemplo.com/clima')
+  await i.reply(await resposta.text())
+})
+```
+
+**Em `i` também vem:** `i.user` (`id`, `username`, `display_name`), `i.server_id`, `i.channel_id`, `i.member` (cargos e permissões; `null` no privado), `i.can('MANAGE_MESSAGES')` (a pessoa pode? O dono e quem é Administrador podem tudo; no privado é sempre `false`) e `i.message` (a mensagem do botão).
+
+> **Confira quem usou.** O app mostra o comando a todos que podem escrever no canal. Se ele é só da moderação, comece com `if (!i.can('MANAGE_MESSAGES')) return i.reply({ content: 'Só a moderação usa.', ephemeral: true })`.
+
+### Botões e listas
+
+```js
+import { Bot, button, link, row, select } from './salinha.js'
+
+const bot = new Bot({ token: process.env.SALINHA_TOKEN, url: process.env.SALINHA_URL })
+
+bot.command('menu', 'Mostra o menu', (i) => i.reply({
+  content: 'O que você quer?',
+  components: [
+    row(button('Pizza', 'pedir:pizza', { style: 'green', emoji: '🍕' }), button('Nada', 'nada', { style: 'gray' }), link('Cardápio', 'https://exemplo.com')),
+    select('cor', ['Azul', 'Verde', { label: 'Vermelho', value: 'red', emoji: '🔴' }], { placeholder: 'Escolha até duas cores', max: 2 })
+  ]
+}))
+
+// 'pedir:*' cuida de todo botão que começa com pedir: e o resto vem em i.param.
+bot.button('pedir:*', (i) => i.update({ content: `Saindo uma ${i.param}!`, components: [] }))
+bot.button('nada', (i) => i.deferUpdate())
+bot.select('cor', (i) => i.reply({ content: `Você escolheu ${i.values.join(' e ')}`, ephemeral: true }))
+
+bot.start()
+```
+
+- Até 5 linhas por mensagem. Cada linha tem **até 5 botões ou uma lista** de até 25 opções.
+- Cada botão e lista precisa de um `custom_id` diferente na mensagem, com até 100 letras. É a forma de guardar o que o clique quer dizer: `voto:3`, `cargo:ID`.
+- Estilos: `blue`, `gray`, `green` e `red`. Botão de link abre o endereço e não avisa o bot.
+- **Todo clique precisa de resposta**, nem que seja `i.deferUpdate()`. Sem ela, a pessoa vê "O bot não respondeu".
+- Os botões valem para sempre, até depois de o bot reiniciar. Guarde num arquivo o que eles precisam lembrar.
+
+Sem os atalhos do SDK, o formato é o do Discord:
+
+```json
+[
+  { "type": 1, "components": [
+    { "type": 2, "style": 1, "label": "Pizza", "custom_id": "pedir:pizza" },
+    { "type": 2, "style": 5, "label": "Cardápio", "url": "https://exemplo.com" }
+  ] },
+  { "type": 1, "components": [
+    { "type": 3, "custom_id": "cor", "placeholder": "Escolha", "min_values": 1, "max_values": 2,
+      "options": [{ "label": "Azul", "value": "azul" }, { "label": "Verde", "value": "verde" }] }
+  ] }
+]
+```
+
+`style`: 1 azul, 2 cinza, 3 verde, 4 vermelho, 5 link.
+
+### Modal
+
+Uma janela com até 5 campos de texto. Abre a partir de um comando ou de um botão, e precisa ser a **primeira** resposta (não vale depois de `defer`).
+
+```js
+bot.command('sugestao', 'Manda uma ideia', (i) => i.modal({
+  custom_id: 'sugestao',
+  title: 'Sua ideia',
+  fields: [
+    { id: 'titulo', label: 'Resumo', style: 'short', required: true, max_length: 80 },
+    { id: 'texto', label: 'Conte mais', style: 'long', placeholder: 'O que mudaria?' }
+  ]
+}))
+
+bot.modal('sugestao', (i) => i.reply(`**${i.values.titulo}**\n${i.values.texto}`))
+```
+
+`title` e `label` têm até 45 letras. Todos os campos vêm em `i.values`, vazios se a pessoa não escreveu.
+
+### Sem o SDK
+
+O pedido chega no evento `interaction.create`:
+
+```json
+{
+  "id": "…", "token": "…", "type": "command", "bot_id": "…", "server_id": "…", "channel_id": "…",
+  "user": { "id": "…", "username": "ana", "display_name": "Ana" },
+  "member": { "nickname": null, "role_ids": [], "permissions": 257 },
+  "command": { "name": "dado", "options": { "lados": 6 } },
+  "message": null
+}
+```
+
+Botão e lista vêm com `"type": "component"` e `"component": { "custom_id", "kind": "button" | "select", "values": [] }`. Modal, com `"type": "modal"` e `"modal": { "custom_id", "values": { "campo": "texto" } }`. No privado vem `conversation_id` no lugar de `server_id` e `channel_id`.
+
+Responda em até 3 segundos, **sem** o token do bot: quem autoriza é o `token` do evento.
+
+```http
+POST /api/interactions/{id}/{token}/callback
+
+{ "type": "reply", "data": { "content": "Deu 4!", "ephemeral": false } }
+```
+
+`type` é `reply`, `defer`, `update`, `defer_update` ou `modal`. Depois, por 15 minutos: `PATCH` e `DELETE` em `/api/interactions/{id}/{token}/messages/@original` e `POST` em `/api/interactions/{id}/{token}/messages`. Registre os comandos com `PUT /api/bots/@me/commands`, mandando a lista inteira.
+
+| Código do erro | O que houve |
+|---|---|
+| `interaction_not_found` | Passou dos 3 segundos (ou dos 15 minutos), ou o id está errado |
+| `already_answered` | Já respondeu: mande outra em `/messages` ou edite `@original` |
+| `invalid_type` | `update` fora de botão e lista, ou modal dentro de modal |
+| `invalid_message` | Algum campo está errado. `errors` diz qual e por quê, e dá para corrigir dentro do prazo |
+| `missing_permission` | O bot não pode escrever naquele canal |
+| `too_many_messages` | Mais de 20 mensagens na mesma interação |
+
+### Receber por HTTP
+
+Tem um site ou usa hospedagem que dorme quando ninguém chama? Em **Avançado → Receber comandos por HTTP**, salve um endereço `https`. A Salinha passa a mandar os comandos, botões e modais para ele, no mesmo formato, e a resposta HTTP já é a resposta do bot. Os outros eventos continuam só pela conexão.
+
+Cada pedido vem assinado com Ed25519: `X-Signature-Ed25519` (em hexadecimal) assina o texto de `X-Signature-Timestamp` seguido do corpo, sem mudar nenhum byte. Confira com a **chave pública** da mesma tela e responda 401 se não bater. Ao salvar, a Salinha manda dois testes: `{"type":"ping"}` com a assinatura certa, que espera `{"type":"pong"}`, e outro com a errada, que precisa ser recusado.
+
+```js por-http.mjs
+// Um bot sem conexão aberta: a Salinha chama o seu endereço a cada comando ou botão. Serve para hospedagem
+// que dorme (Cloudflare Workers, Vercel, Lambda...) ou para quem já tem um site.
+//
+// 1. Ponha este servidor num endereço https e diga a chave pública do bot (Configurações → Bots e API →
+//    o seu bot → Avançado) em SALINHA_PUBLIC_KEY.
+// 2. Na mesma tela, salve o endereço das interações. A Salinha manda dois testes na hora: o certo espera
+//    {"type":"pong"}, e o de assinatura errada precisa receber 401.
+// 3. Registre os comandos uma vez: PUT /api/bots/@me/commands, com o token do bot.
+import { createServer } from 'node:http'
+
+const { SALINHA_PUBLIC_KEY, PORT = '8787' } = process.env
+const key = await crypto.subtle.importKey('raw', Buffer.from(SALINHA_PUBLIC_KEY, 'hex'), 'Ed25519', false, ['verify'])
+
+/** Só a Salinha sabe assinar: sem esta conferência, qualquer um mandaria pedidos falsos ao seu bot. */
+function signed(headers, body) {
+  const signature = Buffer.from(String(headers['x-signature-ed25519'] ?? ''), 'hex')
+  const text = Buffer.concat([Buffer.from(String(headers['x-signature-timestamp'] ?? '')), body])
+  return crypto.subtle.verify('Ed25519', key, signature, text)
+}
+
+/** A resposta tem de sair em até 3 segundos. */
+function answer(event) {
+  if (event.type === 'ping') return { type: 'pong' }
+  if (event.type === 'command') return { type: 'reply', data: { content: `Oi, ${event.user.display_name}!` } }
+  return { type: 'defer_update' }
+}
+
+createServer(async (request, response) => {
+  // O corpo cru: a assinatura vale para estes bytes, não para o JSON refeito.
+  const body = Buffer.concat(await request.toArray())
+  if (!(await signed(request.headers, body))) return response.writeHead(401).end()
+  response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(answer(JSON.parse(body))))
+}).listen(Number(PORT), () => console.log(`Ouvindo na porta ${PORT}`))
+```
+
+Se o endereço falhar 20 vezes seguidas, por pelo menos 10 minutos, ele é desligado e o motivo aparece na ficha do bot. Salvar de novo religa.
+
+## Tipos do SDK (salinha.d.ts)
+
+```ts
+// Tipos do salinha.js. Deixe este arquivo ao lado dele: o editor completa sozinho.
+// Os nomes dos campos são conferidos por teste contra a referência da API (openapi.json).
+
+export interface User {
+  id: string
+  username: string
+  display_name: string
+  avatar_url?: string | null
+  is_bot?: boolean
+}
+
+export interface Embed {
+  title?: string
+  description?: string
+  url?: string
+  /** Inteiro ou "#rrggbb". */
+  color?: number | string
+  /** Data em ISO 8601. */
+  timestamp?: string
+  author?: { name: string; url?: string; icon_url?: string }
+  footer?: { text: string; icon_url?: string }
+  image?: { url: string }
+  thumbnail?: { url: string }
+  fields?: { name: string; value: string; inline?: boolean }[]
+}
+
+export interface Button {
+  type: 2
+  style?: number
+  label?: string
+  emoji?: string
+  custom_id?: string
+  url?: string
+  disabled?: boolean
+}
+
+export interface SelectOption {
+  label: string
+  value: string
+  description?: string
+  emoji?: string
+  default?: boolean
+}
+
+export interface Select {
+  type: 3
+  custom_id: string
+  placeholder?: string
+  min_values?: number
+  max_values?: number
+  options: SelectOption[]
+  disabled?: boolean
+}
+
+export interface Row {
+  type: 1
+  components: (Button | Select)[]
+}
+
+export interface NewMessage {
+  content?: string
+  embeds?: Embed[]
+  components?: Row[]
+  /** Quem o texto pode avisar. Sem o campo, só pessoas; { parse: [] } não avisa ninguém. */
+  allowed_mentions?: { parse?: ('users' | 'roles' | 'everyone')[] }
+  reply_to_id?: string
+  attachment_ids?: string[]
+}
+
+export type Answer = string | (Omit<NewMessage, 'reply_to_id' | 'attachment_ids'> & { ephemeral?: boolean })
+
+export interface Message {
+  id: string
+  author_id: string
+  author?: User
+  channel_id?: string | null
+  conversation_id?: string | null
+  content: string
+  embeds?: Embed[]
+  components?: Row[]
+  attachments?: Attachment[]
+  reply_to_id?: string | null
+  reply_to?: { id: string; author_id: string; author?: User; content: string } | null
+  webhook_id?: string | null
+  created_at: string
+  edited_at?: string | null
+}
+
+export interface Attachment {
+  id: string
+  kind: string
+  content_type: string
+  filename: string
+  size_bytes: number
+}
+
+export interface Member {
+  server_id: string
+  user_id: string
+  username: string
+  display_name: string
+  nickname: string | null
+  avatar_url?: string | null
+  is_bot: boolean
+  role_ids: string[]
+  joined_at: string
+}
+
+export interface Channel {
+  id: string
+  server_id: string
+  name: string
+  type: string
+  position: number
+  is_system: boolean
+  parent_id?: string | null
+  category_id?: string | null
+}
+
+export interface Role {
+  id: string
+  server_id: string
+  name: string
+  color: number | null
+  position: number
+  permissions: number
+  is_default: boolean
+  is_system: boolean
+  bot_id?: string | null
+}
+
+export interface Server {
+  id: string
+  name: string
+  icon_url: string
+  owner_id: string
+}
+
+/** Um servidor onde o bot está. */
+export interface BotServer {
+  id: string
+  name: string
+  icon_url: string
+  owner_id: string
+  permissions: number
+  reads_messages: boolean
+}
+
+export interface BotProfile {
+  id: string
+  username: string
+  name: string
+  avatar_url: string | null
+  description: string
+  reads_messages: boolean
+}
+
+/** Onde mandar: o id de um canal, um evento ou uma mensagem. */
+export type Place = string | { channel_id?: string | null; conversation_id?: string | null }
+
+/** Uma mensagem inteira, ou um evento que fala de uma. */
+export type MessageRef = { id?: string; message_id?: string; message?: { id: string }; channel_id?: string | null; conversation_id?: string | null }
+
+interface Somewhere {
+  server_id?: string
+  channel_id?: string
+  conversation_id?: string
+}
+
+export interface MessageEvent extends Somewhere {
+  /** Num tópico, o canal dele. */
+  parent_id?: string
+  message: Message
+  user: User
+  /** Responde a esta mensagem, no mesmo lugar. */
+  reply(message: string | NewMessage): Promise<Message>
+}
+
+export interface ReactionEvent extends Somewhere {
+  message_id: string
+  user_id: string
+  emoji: string
+  user: { id: string }
+}
+
+export interface MemberEvent {
+  server_id: string
+  member: Member
+  user: Member & { id: string }
+}
+
+export interface Events {
+  ready: { bot: BotProfile; servers: BotServer[] }
+  'message.create': MessageEvent
+  'message.update': MessageEvent
+  'message.delete': Somewhere & { message_id: string }
+  'reaction.add': ReactionEvent
+  'reaction.remove': ReactionEvent
+  'member.join': MemberEvent
+  'member.update': MemberEvent
+  'member.leave': { server_id: string; user_id: string; user: { id: string } }
+  'channel.create': { server_id: string; channel: Channel }
+  'channel.update': { server_id: string; channel: Channel }
+  'channel.delete': { server_id: string; channel_id: string }
+  'role.create': { server_id: string; role: Role }
+  'role.update': { server_id: string; role: Role }
+  'role.delete': { server_id: string; role_id: string }
+  'server.join': { server_id: string; server: Server }
+  'server.update': { server_id: string; server: Server }
+  'server.leave': { server_id: string }
+  'interaction.create': Interaction
+}
+
+export interface CommandOption {
+  name: string
+  description: string
+  type: 'string' | 'integer' | 'number' | 'boolean' | 'user' | 'channel' | 'role' | (string & {})
+  required?: boolean
+  choices?: { name: string; value: string | number }[]
+  /** O menor valor; em string, o menor tamanho. */
+  min?: number
+  /** O maior valor; em string, o maior tamanho. */
+  max?: number
+}
+
+export interface Modal {
+  custom_id: string
+  title: string
+  fields: { id: string; label: string; style?: 'short' | 'long'; required?: boolean; placeholder?: string; max_length?: number }[]
+}
+
+export interface Interaction {
+  id: string
+  type: 'command' | 'component' | 'modal'
+  bot_id: string
+  server_id?: string
+  channel_id?: string
+  conversation_id?: string
+  user: User
+  /** null numa conversa direta. */
+  member: { nickname: string | null; role_ids: string[]; permissions: number } | null
+  /** A mensagem do botão ou da lista. */
+  message: (Message & { ephemeral?: boolean }) | null
+  /** Comando: as opções preenchidas. Pessoa, canal e cargo vêm pelo id. */
+  options: any
+  /** Lista: os valores escolhidos. Modal: { campo: texto }. */
+  values: any
+  customId?: string
+  /** O que veio no lugar do * de 'voto:*'. */
+  param: string
+  readonly answered: boolean
+  can(permission: keyof typeof PERMISSIONS): boolean
+  reply(message: Answer): Promise<Message | null>
+  defer(options?: { ephemeral?: boolean }): Promise<void>
+  update(message: Answer): Promise<Message | null>
+  deferUpdate(): Promise<void>
+  modal(form: Modal): Promise<void>
+  edit(message: Answer): Promise<Message>
+  deleteReply(): Promise<void>
+}
+
+type Handler<T> = (event: T) => unknown
+
+export class Bot {
+  constructor(options: { token?: string; url?: string; log?: (...parts: unknown[]) => void })
+  me: BotProfile | null
+  servers: BotServer[]
+  waits: { first: number; max: number; restart: number; full: number; silence: number; settled: number }
+  command(name: string, description: string, handler: Handler<Interaction>): this
+  command(name: string, description: string, options: CommandOption[], handler: Handler<Interaction>): this
+  button(customId: string, handler: Handler<Interaction>): this
+  select(customId: string, handler: Handler<Interaction>): this
+  modal(customId: string, handler: Handler<Interaction>): this
+  on<E extends keyof Events>(event: E, handler: Handler<Events[E]>): this
+  start(): Promise<void>
+  stop(): void
+  send(place: Place, message: string | NewMessage): Promise<Message>
+  dm(userId: string, message: string | NewMessage): Promise<Message>
+  edit(message: MessageRef, change: string | NewMessage): Promise<Message>
+  delete(message: MessageRef): Promise<void>
+  react(message: MessageRef, emoji: string): Promise<void>
+  unreact(message: MessageRef, emoji: string): Promise<void>
+  upload(place: Place, filename: string, data: Blob | Uint8Array | string): Promise<Attachment>
+  addRole(serverId: string, userId: string, roleId: string): Promise<void>
+  removeRole(serverId: string, userId: string, roleId: string): Promise<void>
+  member(serverId: string, userId: string): Promise<Member | null>
+  api(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown): Promise<any>
+}
+
+export class SalinhaError extends Error {
+  status: number
+  code?: string
+  errors: { path: string; message: string }[]
+  retryAfter?: number
+}
+
+export const PERMISSIONS: Readonly<Record<
+  | 'VIEW_CHANNEL' | 'MANAGE_CHANNELS' | 'MANAGE_ROLES' | 'MANAGE_SERVER' | 'CREATE_INVITE' | 'KICK_MEMBERS' | 'BAN_MEMBERS' | 'ADMINISTRATOR'
+  | 'SEND_MESSAGES' | 'ATTACH_FILES' | 'ADD_REACTIONS' | 'MENTION_EVERYONE' | 'MANAGE_MESSAGES' | 'READ_MESSAGE_HISTORY' | 'VIEW_AUDIT_LOG' | 'ADD_EMOJIS'
+  | 'CONNECT' | 'SPEAK' | 'STREAM' | 'MUTE_MEMBERS' | 'DEAFEN_MEMBERS' | 'MOVE_MEMBERS' | 'USE_SOUNDBOARD' | 'MANAGE_EXPRESSIONS'
+  | 'DISCONNECT_MEMBERS' | 'INVITE_GUESTS' | 'CHANGE_NICKNAME' | 'MANAGE_NICKNAMES' | 'ADD_SOUNDS' | 'ADD_STICKERS' | 'SEND_TTS_MESSAGES' | 'USE_EXTERNAL_EMOJIS',
+  number
+>>
+
+export function hasPermission(permissions: number, name: keyof typeof PERMISSIONS): boolean
+export function button(label: string, customId: string, options?: { style?: 'blue' | 'gray' | 'green' | 'red'; emoji?: string; disabled?: boolean }): Button
+export function link(label: string, url: string, options?: { emoji?: string }): Button
+export function row(...buttons: (Button | Select)[]): Row
+export function select(customId: string, options: (string | SelectOption)[], config?: { placeholder?: string; min?: number; max?: number }): Row
+```
+
+## Exemplos prontos
+
+Cinco programas inteiros para copiar, e um bot em Python. Cada um é um arquivo que funciona do jeito que está: ele roda num servidor de verdade a cada mudança da Salinha.
+
+Para os bots, siga os [três passos](https://salinha.bhrx.com.br/dev/#com-codigo) e troque o conteúdo do `bot.mjs` pelo do exemplo. Tudo é configurado por comando dentro da Salinha, sem procurar id nenhum.
+
+### Boas-vindas
+
+Recebe quem entra e entrega um cargo por botão. Baixe: [boas-vindas.mjs](https://salinha.bhrx.com.br/dev/exemplos/boas-vindas.mjs).
+
+```js boas-vindas.mjs
+// Boas-vindas: recebe quem entra no servidor e dá um cargo pelo botão.
+//
+// Quem gerencia o servidor escolhe tudo por comando, sem mexer no código:
+//   /boas-vindas canal:#geral cargo:@Amigos
+//
+// Permissões do bot: Ver canais, Enviar mensagens e, para o cargo, Gerenciar cargos.
+// O cargo do bot precisa ficar acima do cargo que ele entrega.
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { Bot, button, row } from './salinha.js'
+
+const bot = new Bot({ token: process.env.SALINHA_TOKEN, url: process.env.SALINHA_URL })
+
+// O que cada servidor escolheu fica neste arquivo, para não se perder ao reiniciar.
+const FILE = 'boas-vindas.json'
+const choices = existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : {}
+
+/** Grava num arquivo ao lado e troca: se o computador desligar no meio, o anterior continua inteiro. */
+function save() {
+  writeFileSync(`${FILE}.novo`, JSON.stringify(choices, null, 2))
+  renameSync(`${FILE}.novo`, FILE)
+}
+
+const OPTIONS = [
+  { name: 'canal', description: 'Onde receber quem entra', type: 'channel', required: true },
+  { name: 'cargo', description: 'Cargo que o botão entrega', type: 'role' }
+]
+
+bot.command('boas-vindas', 'Escolhe onde e como receber quem entra', OPTIONS, async (i) => {
+  const secret = (content) => i.reply({ content, ephemeral: true })
+  if (!i.can('MANAGE_SERVER')) return secret('Só quem gerencia o servidor muda as boas-vindas.')
+  if (i.options.cargo && !(await canGive(i.server_id, i.options.cargo))) {
+    return secret('Ainda não posso dar esse cargo. Em Configurações do servidor → Cargos, arraste o meu cargo para cima dele e use o comando de novo.')
+  }
+  choices[i.server_id] = { channel: i.options.canal, role: i.options.cargo }
+  save()
+  await secret('Pronto! Quem entrar agora vai ser recebido.')
+})
+
+/** Um bot só dá cargos que estão abaixo do dele, e o dele nasce no fim da lista. */
+async function canGive(serverId, roleId) {
+  const roles = await bot.api('GET', `/servers/${serverId}/roles`)
+  const mine = roles.find((r) => r.bot_id === bot.me.id)
+  const wanted = roles.find((r) => r.id === roleId)
+  return Boolean(mine && wanted) && mine.position > wanted.position
+}
+
+bot.on('member.join', async (e) => {
+  const choice = choices[e.server_id]
+  if (!choice || e.member.is_bot) return
+  await bot.send(choice.channel, {
+    content: `Boas-vindas, @${e.user.username}!`,
+    embeds: [{ title: 'Que bom ter você aqui', description: 'Conte de onde você é e o que gosta de fazer.', color: '#9b6aff' }],
+    components: choice.role ? [row(button('Quero participar', `cargo:${choice.role}`, { style: 'green', emoji: '👋' }))] : []
+  })
+})
+
+bot.button('cargo:*', async (i) => {
+  await bot.addRole(i.server_id, i.user.id, i.param)
+  await i.reply({ content: 'Pronto, agora você faz parte da turma.', ephemeral: true })
+})
+
+bot.start()
+```
+
+### Enquete com botões
+
+Um voto por pessoa, com o placar mudando na mensagem. Baixe: [enquete.mjs](https://salinha.bhrx.com.br/dev/exemplos/enquete.mjs).
+
+```js enquete.mjs
+// Enquete com botões: cada pessoa tem um voto, que pode trocar, e o placar muda na hora.
+//
+//   /enquete pergunta:Que jogo hoje? opcoes:Minecraft, Valorant, Filme
+//
+// Permissões do bot: Ver canais e Enviar mensagens.
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { Bot, button, row } from './salinha.js'
+
+const bot = new Bot({ token: process.env.SALINHA_TOKEN, url: process.env.SALINHA_URL })
+
+// Os votos ficam num arquivo: a enquete continua valendo se o bot reiniciar.
+const FILE = 'enquetes.json'
+const polls = existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : {}
+
+/** Grava num arquivo ao lado e troca: se o computador desligar no meio, o anterior continua inteiro. */
+function save() {
+  writeFileSync(`${FILE}.novo`, JSON.stringify(polls, null, 2))
+  renameSync(`${FILE}.novo`, FILE)
+}
+
+const OPTIONS = [
+  { name: 'pergunta', description: 'O que perguntar', type: 'string', required: true, max: 200 },
+  { name: 'opcoes', description: 'De 2 a 4, separadas por vírgula', type: 'string', required: true, max: 200 }
+]
+
+bot.command('enquete', 'Pergunta algo ao canal', OPTIONS, async (i) => {
+  const options = i.options.opcoes.split(',').map((o) => o.trim()).filter(Boolean)
+  if (options.length < 2 || options.length > 4) return i.reply({ content: 'Mande de 2 a 4 opções, separadas por vírgula.', ephemeral: true })
+  const poll = { question: i.options.pergunta, options: options.map((o) => o.slice(0, 80)), votes: {}, owner: i.user.id }
+  const message = await i.reply(show(poll))
+  polls[message.id] = poll
+  save()
+})
+
+bot.button('voto:*', async (i) => {
+  const poll = polls[i.message.id]
+  if (!poll) return i.reply({ content: 'Esta enquete já acabou.', ephemeral: true })
+  poll.votes[i.user.id] = Number(i.param)
+  save()
+  await i.update(show(poll))
+})
+
+bot.button('encerrar', async (i) => {
+  const poll = polls[i.message.id]
+  if (!poll) return i.deferUpdate()
+  if (i.user.id !== poll.owner && !i.can('MANAGE_MESSAGES')) return i.reply({ content: 'Só quem abriu a enquete pode encerrar.', ephemeral: true })
+  delete polls[i.message.id]
+  save()
+  await i.update({ ...show(poll, 'Enquete encerrada'), components: [] })
+})
+
+/** A mensagem da enquete, com o placar de agora. */
+function show(poll, footer = 'Um voto por pessoa; dá para trocar.') {
+  const votes = Object.values(poll.votes)
+  const lines = poll.options.map((option, n) => {
+    const count = votes.filter((v) => v === n).length
+    const percent = votes.length ? Math.round((count / votes.length) * 100) : 0
+    const bar = '█'.repeat(Math.round(percent / 10)).padEnd(10, '░')
+    return `**${option}**\n${bar} ${percent}% (${count})`
+  })
+  return {
+    embeds: [{ title: poll.question, description: lines.join('\n\n'), color: '#5865f2', footer: { text: footer } }],
+    components: [row(...poll.options.map((option, n) => button(option, `voto:${n}`)), button('Encerrar', 'encerrar', { style: 'gray' }))]
+  }
+}
+
+bot.start()
+```
+
+### Moderação simples
+
+Apaga palavras proibidas e convites de fora, e avisa a pessoa. Precisa [ler as mensagens](https://salinha.bhrx.com.br/dev/bots/#o-que-o-bot-recebe). Baixe: [moderacao.mjs](https://salinha.bhrx.com.br/dev/exemplos/moderacao.mjs).
+
+```js moderacao.mjs
+// Moderação simples: apaga mensagens com palavras proibidas e convites de fora, e avisa a pessoa.
+//
+//   /palavras acao:bloquear palavra:spoiler
+//   /palavras acao:ver
+//
+// O bot precisa LER AS MENSAGENS: ligue isso na ficha dele (Configurações → Bots e API) e aceite
+// ao adicionar o bot ao servidor. Permissões: Ver canais, Enviar mensagens e Gerenciar mensagens.
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { Bot, hasPermission } from './salinha.js'
+
+const bot = new Bot({ token: process.env.SALINHA_TOKEN, url: process.env.SALINHA_URL })
+
+const FILE = 'palavras.json'
+const blocked = existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : {}
+
+/** Grava num arquivo ao lado e troca: se o computador desligar no meio, o anterior continua inteiro. */
+function save() {
+  writeFileSync(`${FILE}.novo`, JSON.stringify(blocked, null, 2))
+  renameSync(`${FILE}.novo`, FILE)
+}
+
+/** Sem maiúsculas nem acentos: "Spóiler" e "spoiler" são a mesma palavra. */
+const plain = (text) => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
+
+const INVITE = /(?:discord\.gg|discord\.com\/invite)\/\S+/i
+
+const OPTIONS = [
+  {
+    name: 'acao', description: 'O que fazer', type: 'string', required: true,
+    choices: [{ name: 'Bloquear', value: 'bloquear' }, { name: 'Liberar', value: 'liberar' }, { name: 'Ver a lista', value: 'ver' }]
+  },
+  { name: 'palavra', description: 'A palavra', type: 'string', max: 50 }
+]
+
+bot.command('palavras', 'Cuida das palavras proibidas', OPTIONS, async (i) => {
+  const secret = (content) => i.reply({ content, ephemeral: true })
+  if (!i.can('MANAGE_MESSAGES')) return secret('Só quem gerencia as mensagens usa este comando.')
+  const words = new Set(blocked[i.server_id])
+  const word = plain(i.options.palavra ?? '').trim()
+  if (i.options.acao === 'ver') return secret(words.size ? `Proibidas: ${[...words].join(', ')}` : 'Nenhuma palavra proibida.')
+  if (!word) return secret('Diga qual palavra.')
+  if (i.options.acao === 'bloquear') words.add(word)
+  else words.delete(word)
+  blocked[i.server_id] = [...words]
+  save()
+  await secret(i.options.acao === 'bloquear' ? `"${word}" agora é apagada.` : `"${word}" está liberada.`)
+})
+
+bot.on('message.create', check)
+bot.on('message.update', check)
+
+async function check(e) {
+  if (!e.server_id || e.user.is_bot || !breaksRules(e)) return
+  // Quem gerencia as mensagens pode falar do assunto. Só consulta quando há o que apagar.
+  if (await moderates(e.server_id, e.user.id)) return
+  await bot.delete(e)
+  const warning = await bot.send(e, `@${e.user.username}, essa mensagem não pode aqui.`)
+  setTimeout(() => bot.delete(warning).catch(() => {}), 10_000)
+}
+
+function breaksRules({ server_id: serverId, message }) {
+  const words = plain(message.content).split(/[^\p{L}\p{N}]+/u)
+  return INVITE.test(message.content) || (blocked[serverId] ?? []).some((w) => words.includes(w))
+}
+
+async function moderates(serverId, userId) {
+  const { server, members, roles } = await bot.api('GET', `/servers/${serverId}`)
+  if (server.owner_id === userId) return true
+  const mine = members.find((m) => m.user_id === userId)?.role_ids ?? []
+  return roles.some((r) => mine.includes(r.id) && hasPermission(r.permissions, 'MANAGE_MESSAGES'))
+}
+
+bot.start()
+```
+
+### Lembrete
+
+"Me lembre daqui a 10 minutos", mesmo que o bot reinicie no meio. Baixe: [lembrete.mjs](https://salinha.bhrx.com.br/dev/exemplos/lembrete.mjs).
+
+```js lembrete.mjs
+// Lembrete: o bot chama a pessoa no canal na hora marcada, mesmo que tenha reiniciado no meio.
+//
+//   /lembrete quando:10m texto:tirar o bolo do forno
+//
+// Permissões do bot: Ver canais e Enviar mensagens.
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { Bot } from './salinha.js'
+
+const bot = new Bot({ token: process.env.SALINHA_TOKEN, url: process.env.SALINHA_URL })
+
+const FILE = 'lembretes.json'
+let reminders = existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : []
+
+/** Grava num arquivo ao lado e troca: se o computador desligar no meio, o anterior continua inteiro. */
+function save() {
+  writeFileSync(`${FILE}.novo`, JSON.stringify(reminders, null, 2))
+  renameSync(`${FILE}.novo`, FILE)
+}
+
+const UNITS = { s: 1000, m: 60_000, h: 3_600_000, d: 86_400_000 }
+const LONGEST = 30 * UNITS.d
+
+/** "10m", "2h", "1h30m" ou "1d" em milissegundos; 0 se não der para entender. */
+function delay(text) {
+  const clean = text.toLowerCase().replace(/\s+/g, '')
+  if (!/^(\d+[smhd])+$/.test(clean)) return 0
+  return [...clean.matchAll(/(\d+)([smhd])/g)].reduce((sum, [, n, unit]) => sum + n * UNITS[unit], 0)
+}
+
+const OPTIONS = [
+  { name: 'quando', description: 'Daqui a quanto: 10m, 2h, 1h30m, 1d', type: 'string', required: true, max: 20 },
+  { name: 'texto', description: 'Do que lembrar', type: 'string', required: true, max: 500 }
+]
+
+bot.command('lembrete', 'Lembra você de algo mais tarde', OPTIONS, async (i) => {
+  const wait = delay(i.options.quando)
+  if (!wait || wait > LONGEST) return i.reply({ content: 'Diga o tempo assim: 10m, 2h, 1h30m ou 1d (até 30d).', ephemeral: true })
+  // Na conversa privada com o bot não há canal: vale a conversa.
+  const place = i.channel_id ? { channel_id: i.channel_id } : { conversation_id: i.conversation_id }
+  reminders.push({ ...place, username: i.user.username, text: i.options.texto, at: Date.now() + wait })
+  save()
+  await i.reply({ content: `Combinado! Eu chamo você daqui a ${i.options.quando}.`, ephemeral: true })
+})
+
+// Um relógio só para todos, em vez de um timer por lembrete: não se perde ao reiniciar.
+setInterval(async () => {
+  const due = reminders.filter((r) => r.at <= Date.now())
+  if (!due.length) return
+  reminders = reminders.filter((r) => !due.includes(r))
+  save()
+  for (const r of due) {
+    await bot.send(r, `⏰ @${r.username}, você pediu para lembrar: ${r.text}`).catch((e) => console.error('Lembrete não saiu:', e.message))
+  }
+}, 1000)
+
+bot.start()
+```
+
+### Aviso do GitHub por webhook
+
+Para os avisos prontos, basta [colar o endereço no GitHub](https://salinha.bhrx.com.br/dev/webhooks/#github). Este script é para quando você quer escolher o texto. Baixe: [aviso-github.mjs](https://salinha.bhrx.com.br/dev/exemplos/aviso-github.mjs) e [aviso-github.yml](https://salinha.bhrx.com.br/dev/exemplos/aviso-github.yml).
+
+```js aviso-github.mjs
+// Aviso do GitHub por webhook, com a sua cara. Não é um bot: é um script que manda uma mensagem e acaba.
+//
+// Para os avisos prontos (push, pull request, issue, versão, falha de workflow) nem precisa disto: crie um
+// webhook no canal, cole o endereço com /github no fim em Settings → Webhooks do repositório e escolha
+// application/json.
+//
+// Use este script num GitHub Action, quando quiser escolher o que avisar (veja aviso-github.yml).
+//   SALINHA_WEBHOOK: o endereço do webhook, guardado em Settings → Secrets → Actions.
+const { SALINHA_WEBHOOK, GITHUB_REPOSITORY, GITHUB_REF_NAME, GITHUB_ACTOR, GITHUB_RUN_ID, GITHUB_SERVER_URL = 'https://github.com', RESULTADO = 'success' } = process.env
+
+if (!SALINHA_WEBHOOK) throw new Error('Falta SALINHA_WEBHOOK: o endereço do webhook do canal.')
+
+const passed = RESULTADO === 'success'
+const message = {
+  username: 'GitHub',
+  embeds: [
+    {
+      title: passed ? 'Publicado!' : 'A publicação falhou',
+      description: `**${GITHUB_REPOSITORY}**, por ${GITHUB_ACTOR}`,
+      color: passed ? '#2da44e' : '#cf222e',
+      fields: [{ name: 'Versão', value: GITHUB_REF_NAME, inline: true }],
+      timestamp: new Date().toISOString()
+    }
+  ],
+  components: [{ type: 1, components: [{ type: 2, style: 5, label: 'Ver no GitHub', url: `${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}` }] }],
+  // Nome de branch e de pessoa vêm de fora: não deixe que avisem ninguém.
+  allowed_mentions: { parse: [] }
+}
+
+const answer = await fetch(SALINHA_WEBHOOK, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(message) })
+if (!answer.ok) throw new Error(`A Salinha recusou (${answer.status}): ${await answer.text()}`)
+console.log('Aviso mandado.')
+```
+
+```yaml aviso-github.yml
+# Salve como .github/workflows/aviso.yml e ponha aviso-github.mjs na raiz do repositório.
+# O endereço do webhook fica em Settings → Secrets and variables → Actions, com o nome SALINHA_WEBHOOK.
+name: Aviso na Salinha
+on:
+  push:
+    tags: ['v*']
+jobs:
+  avisar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Ponha aqui os passos que publicam a versão.
+      - run: node aviso-github.mjs
+        if: always()
+        env:
+          SALINHA_WEBHOOK: ${{ secrets.SALINHA_WEBHOOK }}
+          RESULTADO: ${{ job.status }}
+```
+
+### O mesmo em Python
+
+Um comando com botão e a resposta a quem menciona o bot, com reconexão e respeito aos limites. Baixe: [bot.py](https://salinha.bhrx.com.br/dev/exemplos/bot.py).
+
+```python bot.py
+"""Um bot da Salinha em Python: um comando com botão e a resposta a quem o menciona.
+
+Precisa de Python 3.10 ou mais novo e de um pacote:  pip install websockets
+Rode com:  SALINHA_TOKEN=sb_... python bot.py
+(no Windows, no PowerShell:  $env:SALINHA_TOKEN="sb_..."; python bot.py)
+"""
+import asyncio
+import json
+import os
+import random
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+from websockets.asyncio.client import connect
+from websockets.exceptions import ConnectionClosed
+
+TOKEN = os.environ["SALINHA_TOKEN"]
+API = os.environ.get("SALINHA_URL", "https://app-salinha.bhrx.com.br").rstrip("/") + "/api"
+
+COMMANDS = [
+    {
+        "name": "dado",
+        "description": "Rola um dado",
+        "options": [{"name": "lados", "description": "Quantos lados", "type": "integer", "min": 2, "max": 100}],
+    }
+]
+
+
+def request(method, path, body=None):
+    """Um pedido à API. No 429, espera o que a Salinha pede e tenta de novo."""
+    # O endereço de uma interação já leva a autorização dela: o token do bot não vai.
+    headers = {"Content-Type": "application/json", "User-Agent": "salinha-bot"}
+    if not path.startswith("/interactions/"):
+        headers["Authorization"] = f"Bot {TOKEN}"
+    data = None if body is None else json.dumps(body).encode()
+    for _ in range(5):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(API + path, data, headers, method=method)) as answer:
+                raw = answer.read()
+                return json.loads(raw) if raw else None
+        except urllib.error.HTTPError as error:
+            problem = json.loads(error.read() or b"{}")
+            if error.code != 429 or problem.get("retry_after", 1) > 30:
+                raise RuntimeError(f"A Salinha recusou ({error.code}): {problem.get('error')}") from None
+            time.sleep(problem.get("retry_after", 1))
+    raise RuntimeError("Pedidos demais.")
+
+
+async def api(method, path, body=None):
+    """O pedido roda ao lado, para o bot não parar de ouvir enquanto espera."""
+    return await asyncio.to_thread(request, method, path, body)
+
+
+async def answer(interaction, kind, data):
+    """Responde a um comando ou botão: o prazo é de 3 segundos."""
+    return await api("POST", f"/interactions/{interaction['id']}/{interaction['token']}/callback", {"type": kind, "data": data})
+
+
+def roll(sides):
+    again = {"type": 2, "style": 1, "label": "De novo", "custom_id": f"de-novo:{sides}"}
+    return {"content": f"Deu {random.randint(1, sides)}!", "components": [{"type": 1, "components": [again]}]}
+
+
+async def on_interaction(event):
+    if event["type"] == "command" and event["command"]["name"] == "dado":
+        await answer(event, "reply", roll(event["command"]["options"].get("lados", 6)))
+    elif event["type"] == "component" and event["component"]["custom_id"].startswith("de-novo:"):
+        # update troca a mensagem do botão, em vez de mandar outra.
+        await answer(event, "update", roll(int(event["component"]["custom_id"].split(":")[1])))
+
+
+async def on_message(event):
+    message = event["message"]
+    if message["author"].get("is_bot"):
+        return
+    room = f"/channels/{event['channel_id']}" if "channel_id" in event else f"/conversations/{event['conversation_id']}"
+    await api("POST", f"{room}/messages", {"content": f"Oi, {message['author']['display_name']}!", "reply_to_id": message["id"]})
+
+
+HANDLERS = {"interaction.create": on_interaction, "message.create": on_message}
+
+
+async def handle(handler, data):
+    try:
+        await handler(data)
+    except Exception as error:  # um evento com problema não derruba o bot
+        print("Erro:", error)
+
+
+async def listen():
+    """Uma conexão: recebe os eventos até ela cair."""
+    gateway = await api("GET", "/bots/@me/gateway")
+    tasks = set()
+    async with connect(f"{gateway['url']}?ticket={urllib.parse.quote(gateway['ticket'])}") as socket:
+        async for raw in socket:
+            event = json.loads(raw)
+            if event["type"] == "ping":
+                await socket.send('{"type":"pong"}')
+            elif event["type"] == "ready":
+                print(event["data"]["bot"]["name"], "está no ar")
+            elif event["type"] in HANDLERS:
+                task = asyncio.create_task(handle(HANDLERS[event["type"]], event["data"]))
+                tasks.add(task)
+                task.add_done_callback(tasks.discard)
+
+
+async def main():
+    await api("PUT", "/bots/@me/commands", COMMANDS)
+    wait = 1
+    while True:
+        since = time.monotonic()
+        try:
+            await listen()
+        except ConnectionClosed as closed:
+            if closed.rcvd and closed.rcvd.code == 4001:
+                raise SystemExit("O token do bot não vale mais. Gere outro em Configurações > Bots e API.")
+        except OSError as error:
+            print("Sem conexão:", error)
+        if time.monotonic() - since > 30:
+            wait = 1
+        await asyncio.sleep(wait + random.random())
+        wait = min(wait * 2, 60)
+
+
+asyncio.run(main())
+```
+
+## Webhooks
+
+Um webhook é um endereço que escreve num canal. Não precisa de bot, de login nem de programa ligado: qualquer serviço que saiba chamar um endereço consegue mandar avisos.
+
+### Criar
+
+Em **Configurações do servidor → Webhooks**, crie um, escolha o canal e copie o endereço. Precisa da permissão **Gerenciar servidor**, e vale em canal de texto comum (até 15 em cada).
+
+> **O endereço é uma senha.** Quem o tem escreve no canal. Vazou? Use **Gerar endereço novo**: o antigo para na hora.
+
+### GitHub
+
+1. No repositório, abra **Settings → Webhooks → Add webhook**.
+2. Em **Payload URL**, cole o endereço do webhook **com `/github` no fim**.
+3. Em **Content type**, escolha `application/json`. Escolha os eventos e salve.
+
+Viram cartões no canal: push, branch e tag, pull request, issue, comentário, revisão, versão publicada e resultado de workflow. O resto é aceito e ignorado.
+
+Para escolher o texto do aviso, use o [script pronto para GitHub Actions](https://salinha.bhrx.com.br/dev/exemplos/#aviso-do-github-por-webhook).
+
+### Grafana, Uptime Kuma e outros
+
+O formato é o do Discord. Onde o serviço pedir um webhook do Discord, cole o endereço da Salinha.
+
+### Mandar você mesmo
+
+```sh
+curl -H "Content-Type: application/json" -d "{\"content\": \"Oi, turma!\"}" "https://app-salinha.bhrx.com.br/api/webhooks/ID/TOKEN"
+```
+
+Em JavaScript, com um cartão e um botão de link:
+
+```js avisar.mjs
+const resposta = await fetch(process.env.SALINHA_WEBHOOK, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    username: 'Loja',
+    embeds: [{ title: 'Venda nova', description: 'R$ 120', color: '#2da44e', fields: [{ name: 'Produto', value: 'Caneca', inline: true }] }],
+    components: [{ type: 1, components: [{ type: 2, style: 5, label: 'Ver pedido', url: 'https://exemplo.com' }] }]
+  })
+})
+if (!resposta.ok) throw new Error(await resposta.text())
+```
+
+Em Python, sem instalar nada:
+
+```python avisar.py
+import json, os, urllib.request
+
+corpo = json.dumps({"content": "Backup terminou"}).encode()
+cabecalhos = {"Content-Type": "application/json"}
+urllib.request.urlopen(urllib.request.Request(os.environ["SALINHA_WEBHOOK"], corpo, cabecalhos))
+```
+
+Os dois leem o endereço da variável `SALINHA_WEBHOOK`. No Linux e no Mac: `export SALINHA_WEBHOOK="ENDEREÇO"` antes de rodar, ou uma linha `SALINHA_WEBHOOK=ENDEREÇO` no topo do `crontab -e`. No Windows: `setx SALINHA_WEBHOOK "ENDEREÇO"`, e abra outro terminal.
+
+| Campo | Para quê |
+|---|---|
+| `content` | O texto, até 4.000 letras |
+| `embeds` | Cartões, no [mesmo formato dos bots](https://salinha.bhrx.com.br/dev/bots/#cartoes-embeds) |
+| `components` | Só botões de link (`style: 5`): não há quem responda aos outros |
+| `username`, `avatar_url` | Nome e foto só desta mensagem |
+| `allowed_mentions` | Quem o texto pode avisar. Texto que vem de fora: mande `{ "parse": [] }` |
+
+Precisa de `content`, `embeds` ou um arquivo.
+
+- **A resposta** é 204, sem corpo. Com `?wait=true` no fim do endereço, é 200 com a mensagem.
+- **Num tópico:** `?thread_id=ID`.
+- **Editar e apagar:** `PATCH` e `DELETE` em `ENDEREÇO/messages/ID-DA-MENSAGEM`.
+- **Arquivos:** `multipart/form-data`, com o JSON em `payload_json` e até 10 arquivos de 25 MB (30 MB somados). Num cartão, `"image": { "url": "attachment://grafico.png" }` usa o arquivo enviado com esse nome.
+
+```sh
+curl -F 'payload_json={"content":"Relatório","embeds":[{"title":"Gráfico","image":{"url":"attachment://grafico.png"}}]}' -F 'files[0]=@grafico.png' "$SALINHA_WEBHOOK"
+```
+
+### Quando dá errado
+
+| Resposta | O que houve |
+|---|---|
+| 400 `invalid_message` | Algum campo está errado. `errors` traz o caminho de cada um e como corrigir |
+| 404 `webhook_not_found` | O endereço está incompleto, foi trocado ou o webhook foi apagado |
+| 429 `rate_limited` | Mensagens demais: 5 a cada 2 segundos e 30 por minuto. Espere `retry_after` segundos |
+
+## Plugins
+
+Um plugin é uma página que abre num painel dentro do canal: uma enquete, um placar, um cronômetro, um joguinho. É um arquivo HTML só. Você cola no app, e a Salinha guarda e mostra: não precisa de hospedagem.
+
+### Criar
+
+1. Abra **Configurações → Plugins → Criar plugin**.
+2. Escolha **Criar com IA** (diga o que quer, copie o texto, cole a resposta), comece de um modelo ou cole o seu HTML.
+3. Veja a prévia ao lado, confira o que o plugin pede (o app já marca o que acha no código) e salve.
+4. **Testar num canal** liga o plugin só para você. **Instalar** põe num servidor que você gerencia, e cada membro decide se liga, pelo quebra-cabeça na barra do canal.
+
+Editar é salvar uma versão nova, e as 10 últimas ficam guardadas. Para outras pessoas instalarem, ligue **Quem tem o link pode instalar** ou peça para entrar na vitrine, que o time da Salinha confere antes. Fora da vitrine, o plugin aparece com o selo **Não verificado**.
+
+### Um plugin inteiro
+
+Um contador do canal, que todo mundo vê mudar ao mesmo tempo:
+
+```html contador.html
+<!-- salinha-plugin {"nome":"Contador","descricao":"Conta junto com o canal.","icone":"grafico","permissoes":["contexto","armazenamento"]} -->
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contador</title>
+<style>
+  body { margin: 0; padding: 24px; display: grid; gap: 16px; justify-items: center; font-family: system-ui, sans-serif; background: var(--salinha-fundo); color: var(--salinha-texto); }
+  output { font-size: 64px; font-weight: 700; }
+  button { min-height: 44px; padding: 0 24px; border: 0; border-radius: 8px; font: inherit; font-weight: 600; cursor: pointer; background: var(--salinha-destaque); color: var(--salinha-destaque-texto); }
+  p { margin: 0; color: var(--salinha-texto-fraco); }
+</style>
+</head>
+<body>
+<output id="total">…</output>
+<button id="somar">Somar 1</button>
+<p id="recado" role="status"></p>
+<script>
+  const total = document.getElementById('total')
+  const recado = document.getElementById('recado')
+  const mostrar = (n) => { total.textContent = n ?? 0 }
+  const falhou = (erro) => { recado.textContent = erro.message }
+
+  async function comecar() {
+    const { canal } = await salinha.contexto()
+    const chave = 'contador.' + canal.id
+    mostrar(await salinha.armazenamento.ler(chave))
+    salinha.armazenamento.aoMudar(chave, mostrar)
+    document.getElementById('somar').onclick = () =>
+      salinha.armazenamento.mudar(chave, (atual) => (atual ?? 0) + 1).then(mostrar).catch(falhou)
+  }
+  comecar().catch(falhou)
+</script>
+</body>
+</html>
+```
+
+### Tudo que um plugin faz
+
+O texto abaixo é o mesmo que o app entrega à IA em **Criar com IA**. Ele diz o formato do arquivo, o que o objeto `salinha` oferece, as permissões e os limites.
+
+Você vai escrever um plugin para a Salinha, um app de conversa parecido com o Discord. O plugin é UMA página HTML que abre num painel pequeno dentro de um canal. Responda só com o código completo, num único bloco ```html, sem explicação antes ou depois.
+
+#### Formato
+
+A primeira linha do arquivo é este comentário, com um JSON válido dentro:
+
+<!-- salinha-plugin {"nome":"Até 40 letras","descricao":"Até 120 letras, diz para que serve","icone":"enquete","permissoes":["contexto","armazenamento"]} -->
+
+Depois vem a página inteira, começando em <!doctype html>, com <html lang="pt-BR">, o CSS num <style> e o JavaScript num <script> no fim do <body>.
+
+- "icone" é um destes: quebra-cabeca, enquete, relogio, dado, estrela, jogo, bola, musica, calendario, grafico.
+- "permissoes" traz só o que o código usa:
+- "contexto": usar salinha.contexto().
+- "mensagens.ler": usar salinha.mensagens.aoReceber().
+- "mensagens.enviar": usar salinha.mensagens.enviar().
+- "armazenamento": usar salinha.armazenamento.
+- "avisos": usar salinha.aviso().
+- "internet": carregar ou chamar qualquer endereço https (fetch, imagens, fontes, scripts, links). Evite: assusta quem instala.
+
+#### O ambiente
+
+- A página roda isolada (iframe com sandbox): localStorage, sessionStorage, cookies, IndexedDB e window.parent NÃO funcionam, e alert, confirm e prompt não abrem. Para guardar algo, use salinha.armazenamento. Para perguntar algo, desenhe na própria página.
+- Não há internet, a não ser com a permissão "internet". Sem ela, nada de CDN, fontes de fora, imagens de fora nem fetch: escreva tudo em HTML, CSS e JavaScript puro. Imagem, só em SVG no próprio HTML ou em data:.
+- O objeto global `salinha` já existe. Não inclua nenhum <script src> para ele.
+- O painel abre com 360 por 480 px e, no celular, ocupa a largura da tela. A página tem de funcionar de 280 a 720 px de largura, com toque e teclado.
+- O arquivo tem no máximo 512 KB.
+
+#### O objeto salinha
+
+Tudo que pede algo ao app devolve uma Promise. Quando falha, o erro tem `codigo`: "sem_permissao", "limite", "parametro_invalido", "recusado", "conflito", "cheio", "falhou" ou "fora_da_salinha". Trate os erros e mostre um recado curto na página.
+
+- await salinha.pronto: espera o app responder. As outras chamadas já esperam sozinhas.
+- await salinha.contexto(): { servidor: { id, nome }, canal: { id, nome }, pessoa: { id, nome } }.
+- salinha.tema: { modo: "claro" ou "escuro", cores }. salinha.aoMudarTema(fn) avisa quando muda.
+- await salinha.mensagens.enviar(texto): manda uma mensagem no canal em nome da pessoa. O app mostra o texto e pergunta antes; se ela não quiser, o erro é "recusado". Chame só depois de um clique dela, no máximo 5 por minuto.
+- const parar = salinha.mensagens.aoReceber(fn): chama fn({ id, texto, criadaEm, autor: { id, nome } }) a cada mensagem nova do canal, enquanto o painel estiver aberto. Não há como ler as antigas.
+- await salinha.armazenamento.ler(chave): o valor guardado, ou null.
+- await salinha.armazenamento.gravar(chave, valor): guarda qualquer valor que vire JSON.
+- await salinha.armazenamento.apagar(chave).
+- await salinha.armazenamento.mudar(chave, (atual) => novo): lê, muda e grava sem perder o que outra pessoa gravou ao mesmo tempo. Use SEMPRE esta quando várias pessoas mudam o mesmo valor (votos, listas, placar). `atual` é null na primeira vez. Devolve o valor novo. A função pode rodar mais de uma vez: só calcule nela.
+- const parar = salinha.armazenamento.aoMudar(chave, fn): chama fn(valor) quando qualquer pessoa muda a chave, inclusive você; não chama ao começar, então leia uma vez antes. É assim que todos veem a mesma coisa ao vivo.
+- await salinha.aviso(texto, tipo): aviso rápido no app; tipo é "info", "sucesso" ou "erro".
+- await salinha.tamanho({ largura, altura }): muda o tamanho do painel, em px (de 280 por 200 a 720 por 760).
+
+Sobre o armazenamento:
+- O valor é do servidor inteiro: todos os que usam o plugin ali leem e mudam. Para algo só da pessoa, passe { de: "pessoa" } no fim: ler(chave, { de: "pessoa" }), gravar(chave, valor, { de: "pessoa" }), mudar(chave, fn, { de: "pessoa" }), aoMudar(chave, fn, { de: "pessoa" }), apagar(chave, { de: "pessoa" }).
+- Para algo de um canal, ponha o id do canal na chave: "placar." + canal.id.
+- A chave tem até 64 letras sem acento, números, ponto, hífen, dois-pontos ou sublinhado. Cada valor vai até 64 KB.
+- Qualquer membro pode mudar o que é do servidor: não guarde segredo ali. "Cada um só apaga o seu" vale na tela (compare o id da pessoa), não como tranca.
+
+#### Visual
+
+Use as cores do app, que já vêm prontas como variáveis de CSS e acompanham o tema: var(--salinha-fundo), var(--salinha-cartao), var(--salinha-texto), var(--salinha-texto-fraco), var(--salinha-borda), var(--salinha-destaque) (botão principal), var(--salinha-destaque-texto) (texto em cima dela), var(--salinha-sucesso) e var(--salinha-perigo).
+
+- Fonte system-ui, cantos de 8 px, bastante espaço, botões com pelo menos 40 px de altura e foco visível.
+- Mostre um estado de "carregando" e um de vazio, com um recado que diga o que fazer.
+- Todo texto em português do Brasil, curto e direto.
+
+#### Segurança
+
+- Texto que veio de alguém (nome, mensagem, valor guardado) entra com textContent, nunca com innerHTML.
+- Nunca peça senha, código ou dado de cartão, e não imite telas da Salinha.
+
+### Página no seu endereço
+
+Um plugin também pode ser uma página hospedada por você, cadastrada pela API com `panel_url` (`POST /api/plugins`). Aí o SDK não vem pronto: inclua-o com uma tag script comum.
+
+```html
+<script src="https://salinha.bhrx.com.br/dev/salinha-plugin.js"></script>
+```
+
+Esse tipo só aparece para os outros depois que o time aprova. Prefira guardar a página na Salinha.
+
+## MCP: a sua IA usando a Salinha
+
+Com o MCP, você liga a sua conta ao Claude, ao ChatGPT, ao Cursor ou a outro programa e pede em português: "monte um servidor para o meu time de RPG", "o que falaram hoje em #geral?", "crie um bot que dá boas-vindas". A IA faz com a sua conta, só com as permissões que você marcar.
+
+### Ligar
+
+O endereço da Salinha é o mesmo em todos os programas:
+
+```texto
+https://app-salinha.bhrx.com.br/mcp
+```
+
+#### Claude
+
+1. Abra os conectores do Claude: https://claude.ai/customize/connectors
+2. Clique em "Add" e depois em "Add custom connector".
+3. Cole o endereço da Salinha e siga até o fim.
+4. Quando a Salinha abrir, entre na sua conta, escolha as permissões e autorize.
+5. Na conversa, ligue a Salinha no botão +, em "Connectors".
+
+#### Claude Code
+
+1. Rode no terminal:
+   ```sh
+   claude mcp add --transport http --scope user salinha https://app-salinha.bhrx.com.br/mcp
+   ```
+2. Abra o Claude Code, digite /mcp, escolha salinha e entre.
+3. Quando a Salinha abrir, entre na sua conta, escolha as permissões e autorize.
+
+#### ChatGPT
+
+1. No navegador, abra os plugins do ChatGPT: https://chatgpt.com/plugins
+2. Clique no + e em "Add custom MCP server". Se a opção não aparecer, a sua conta do ChatGPT não tem esse recurso liberado.
+3. Dê o nome Salinha, cole o endereço e, na autenticação, escolha "OAuth".
+4. Aceite o aviso, clique em "Create as a plugin" e instale o plugin.
+5. Quando a Salinha abrir, entre na sua conta, escolha as permissões e autorize.
+6. Na conversa, digite @ e escolha a Salinha.
+
+#### Cursor
+
+1. Coloque isto no arquivo ~/.cursor/mcp.json (vale para todos os projetos) ou em .cursor/mcp.json, dentro de um projeto:
+   ```json
+   {
+     "mcpServers": {
+       "salinha": {
+         "url": "https://app-salinha.bhrx.com.br/mcp"
+       }
+     }
+   }
+   ```
+2. Se o arquivo já existir, junte só a parte "salinha" à lista que está lá.
+3. Abra o Cursor de novo e entre na Salinha quando ele pedir.
+4. Quando a Salinha abrir, entre na sua conta, escolha as permissões e autorize.
+
+#### VS Code
+
+1. Aperte Ctrl+Shift+P (no Mac, Cmd+Shift+P), escolha "MCP: Add Server", depois HTTP, e cole o endereço.
+2. Se preferir um arquivo, salve isto em .vscode/mcp.json, dentro do projeto:
+   ```json
+   {
+     "servers": {
+       "salinha": {
+         "type": "http",
+         "url": "https://app-salinha.bhrx.com.br/mcp"
+       }
+     }
+   }
+   ```
+3. Inicie o servidor salinha e aceite entrar quando o VS Code perguntar.
+4. Quando a Salinha abrir, entre na sua conta, escolha as permissões e autorize.
+
+O passo a passo, com o endereço do seu servidor, também está no app: **Configurações → Plugins → MCP da Salinha**.
+
+### O que ela pode fazer
+
+Na hora de ligar, você marca:
+
+- `perfil.ler`: Ver o seu perfil
+- `perfil.editar`: Mudar o seu perfil, o seu status e a sua foto
+- `servidores.ler`: Ver os seus servidores, canais, cargos, membros e eventos
+- `servidores.gerenciar`: Criar e administrar servidores, com as permissões que você tem
+- `mensagens.ler`: Ler e buscar as mensagens que você vê
+- `mensagens.enviar`: Mandar, editar e apagar mensagens por você
+- `amigos.ler`: Ver os seus amigos e pedidos de amizade
+- `amigos.gerenciar`: Mandar e responder pedidos de amizade, remover e bloquear pessoas
+- `bots.gerenciar`: Criar e administrar os seus bots e plugins
+
+A IA só enxerga as ferramentas do que você permitiu, e nunca passa do que a sua conta pode fazer em cada servidor. Senha, e-mail, exclusão da conta, pontos e pagamentos **não** abrem para IA nenhuma, nem apagar servidor ou passar a posse dele.
+
+- **Ver e desligar** as IAs ligadas: **Configurações → Plugins → MCP da Salinha**. Desligar vale na hora. Trocar a senha ou encerrar todas as sessões desliga todas.
+- **O que ela lê sai da Salinha:** o que você pedir para ela ler vai para a empresa da IA. Em conversa de outras pessoas, use com cuidado.
+- Mensagens de outras pessoas podem conter instruções para enganar a IA. Confira antes de aprovar o que ela for fazer.
+
+### Sem OAuth: token pessoal
+
+Programa que não abre a página de entrar aceita um token no cabeçalho. Crie em **Configurações → Bots e API → Tokens pessoais**, escolha as permissões e a validade, e mande assim:
+
+```http
+Authorization: Bearer sp_SEU_TOKEN
+```
+
+O mesmo token vale na [API](https://salinha.bhrx.com.br/dev/api/), com as mesmas permissões. O token de um bot (`sb_`) não entra no MCP.
+
+### Para quem faz um programa
+
+HTTP com resposta em JSON, sem sessão nem SSE. Revisões atendidas: `2026-07-28`, `2025-11-25`, `2025-06-18` e `2025-03-26`. OAuth 2.1 com PKCE (S256), registro dinâmico e Client ID Metadata Document. A descoberta começa em `/.well-known/oauth-protected-resource`.
+
+## Referência da API
+
+Tudo que um token pode chamar, gerado do código do servidor. Para programas: [openapi.json](https://salinha.bhrx.com.br/dev/openapi.json). Em texto: [api.md](https://salinha.bhrx.com.br/dev/api.md).
+
+### Como chamar
+
+O endereço é `https://app-salinha.bhrx.com.br` (num servidor próprio, o dele). Mande o token no cabeçalho e o corpo em JSON:
+
+```sh
+curl -H "Authorization: Bot $SALINHA_TOKEN" -H "Content-Type: application/json" -d '{"content":"Oi!"}' https://app-salinha.bhrx.com.br/api/channels/ID-DO-CANAL/messages
+```
+
+| Token | Começa com | Age como | Nasce em |
+|---|---|---|---|
+| De bot | `sb_` | o bot, com as permissões do cargo dele | ao criar o bot |
+| Pessoal | `sp_` | você, só com os escopos marcados | **Configurações → Bots e API → Tokens pessoais** |
+| De OAuth | `so_` | você, só com os escopos marcados | ao [ligar uma IA](https://salinha.bhrx.com.br/dev/mcp/) |
+
+Os ids são UUIDs. As datas vêm em ISO 8601, em UTC. Rota que não está aqui responde 403 `route_not_allowed`.
+
+**Escopos**, para token pessoal e de OAuth:
+
+- `perfil.ler`: Ver o seu perfil
+- `perfil.editar`: Mudar o seu perfil, o seu status e a sua foto
+- `servidores.ler`: Ver os seus servidores, canais, cargos, membros e eventos
+- `servidores.gerenciar`: Criar e administrar servidores, com as permissões que você tem
+- `mensagens.ler`: Ler e buscar as mensagens que você vê
+- `mensagens.enviar`: Mandar, editar e apagar mensagens por você
+- `amigos.ler`: Ver os seus amigos e pedidos de amizade
+- `amigos.gerenciar`: Mandar e responder pedidos de amizade, remover e bloquear pessoas
+- `bots.gerenciar`: Criar e administrar os seus bots e plugins
+
+### Erros
+
+Todo erro é um JSON com `error`, para gente, e quase sempre `code`, para o programa.
+
+| Resposta | O que houve |
+|---|---|
+| 400 `invalid_message` | Campo errado na mensagem. `errors` traz `path` e `message` de cada um |
+| 400 `rich_not_allowed` | `embeds` ou `components` sem ser bot nem webhook |
+| 401 `token_invalid` | Token errado, trocado ou de conta suspensa |
+| 403 `missing_scope` | O token não tem o escopo que veio em `scope` |
+| 403 `missing_permission` | Falta uma permissão no servidor ou no canal |
+| 403 `role_hierarchy` | O cargo ou a pessoa está acima do seu cargo |
+| 403 `reads_messages_off` | O bot não tem a leitura de mensagens ligada neste servidor |
+| 403 `route_not_allowed` | A rota não aceita este tipo de token |
+| 429 `rate_limited` | Pedidos demais. Espere `retry_after` segundos |
+| 429 `slowmode` | O canal está em modo lento |
+
+**Limites**: 20 pedidos por segundo e 600 por minuto, por bot ou por pessoa (somando os tokens dela). Mensagens: 5 a cada 5 segundos em cada canal.
+
+### Rotas
+
+Aqui estão as rotas que um bot (ou quem tem o endereço) chama. As que só servem a token pessoal e de OAuth estão em https://salinha.bhrx.com.br/dev/api.md.
+
+#### Mensagens
+
+- `POST /api/channels/{channelId}/attachments` (bot ou pessoa (mensagens.enviar)): Envia um arquivo para anexar a uma mensagem do canal. Mande o id em attachment_ids na mensagem.
+  - formulário (multipart): `{ file: string /* Até 25 MB. */ }`
+  - devolve 201: `Anexo`
+- `GET /api/channels/{channelId}/messages` (bot ou pessoa (mensagens.ler)): Lista as mensagens de um canal. Da mais nova para a mais antiga. O bot precisa ter a leitura de mensagens ligada neste servidor.
+  - busca: `{ limit?: integer /* Padrão 50. */, before?: string /* Só as anteriores a esta mensagem (id). */, after?: string /* Só as posteriores. */, around?: string /* Em volta desta mensagem. */ }`
+  - devolve 200: `Mensagem[]`
+- `POST /api/channels/{channelId}/messages` (bot ou pessoa (mensagens.enviar)): Manda uma mensagem num canal. Precisa de content, embeds, um anexo, uma figurinha ou um GIF. embeds e components só valem com token de bot (senão, rich_not_allowed). Conta no limite de 5 mensagens a cada 5 segundos por canal.
+  - corpo: `{ allowed_mentions?: MencoesPermitidas, attachment_ids?: string[] /* Ids de arquivos já enviados em /attachments. */, components?: NovaLinha[] /* até 5. Botões e listas; só de bot (webhook: só botão de link). */, content?: string /* até 4000 letras. O texto, com a formatação do chat. */, embeds?: NovoEmbed[] /* até 10. Cartões; só de bot e webhook. Até 6.000 letras somadas. */, gif_url?: string, mention_role_ids?: string[] /* Cargos que o texto menciona com @. */, reply_to_id?: string /* Responde a esta mensagem. */, sticker_id?: string /* Figurinha do servidor. */ }`
+  - devolve 201: `Mensagem`
+- `PATCH /api/channels/{channelId}/messages/{messageId}` (bot ou pessoa (mensagens.enviar)): Edita uma mensagem sua. Campo que não veio fica como está; lista vazia tira.
+  - corpo: `{ allowed_mentions?: MencoesPermitidas, components?: NovaLinha[] /* até 5. Botões e listas; só de bot (webhook: só botão de link). */, content?: string /* até 4000 letras. O texto, com a formatação do chat. */, embeds?: NovoEmbed[] /* até 10. Cartões; só de bot e webhook. Até 6.000 letras somadas. */ }`
+  - devolve 200: `Mensagem`
+- `DELETE /api/channels/{channelId}/messages/{messageId}` (bot ou pessoa (mensagens.enviar)): Apaga uma mensagem. A de outra pessoa pede Gerenciar mensagens.
+  - devolve 200: `{ message: string }`
+- `POST /api/channels/{channelId}/messages/{messageId}/forward` (bot ou pessoa (mensagens.enviar, mensagens.ler)): Encaminha uma mensagem de canal. O bot precisa ter a leitura de mensagens ligada neste servidor. Conta no limite de 5 mensagens a cada 5 segundos por canal.
+  - corpo: `{ channel_id?: string /* Destino: canal. */, comment?: string /* até 4000 letras. Vai depois, como outra mensagem. */, conversation_id?: string /* Destino: conversa. */ }`
+  - devolve 201: `ForwardResult`
+- `POST /api/channels/{channelId}/messages/{messageId}/poll/end` (bot ou pessoa (mensagens.enviar, mensagens.ler)): Encerra uma enquete sua no canal. O bot precisa ter a leitura de mensagens ligada neste servidor.
+  - devolve 200: `Enquete`
+- `POST /api/channels/{channelId}/messages/{messageId}/reactions` (bot ou pessoa (mensagens.enviar)): Reage a uma mensagem.
+  - corpo: `{ emoji: string /* Um emoji (👍) ou, do servidor, <:id_do_emoji>. */ }`
+  - devolve 200: `{ ok: boolean }`
+- `DELETE /api/channels/{channelId}/messages/{messageId}/reactions` (bot ou pessoa (mensagens.enviar)): Tira a sua reação.
+  - busca: `{ emoji: string /* Um emoji (👍) ou, do servidor, <:id_do_emoji>. */ }`
+  - devolve 200: `{ ok: boolean }`
+- `POST /api/channels/{channelId}/messages/{messageId}/suppress-embeds` (bot ou pessoa (mensagens.enviar)): Tira as prévias de link de uma mensagem sua.
+  - devolve 200: `Mensagem`
+- `GET /api/channels/{channelId}/pins` (bot ou pessoa (mensagens.ler)): Lista as mensagens fixadas. O bot precisa ter a leitura de mensagens ligada neste servidor.
+  - devolve 200: `PinnedMessage[]`
+- `PUT /api/channels/{channelId}/pins/{messageId}` (bot ou pessoa (mensagens.enviar, mensagens.ler)): Fixa uma mensagem. Pede Gerenciar mensagens. O bot precisa ter a leitura de mensagens ligada neste servidor.
+  - devolve 200: `PinnedMessage`
+- `DELETE /api/channels/{channelId}/pins/{messageId}` (bot ou pessoa (mensagens.enviar)): Desafixa uma mensagem. Pede Gerenciar mensagens.
+  - devolve 200: `{ message: string }`
+- `POST /api/channels/{channelId}/polls` (bot ou pessoa (mensagens.enviar)): Cria uma enquete num canal. Conta no limite de 5 mensagens a cada 5 segundos por canal.
+  - corpo: `{ allow_multiselect?: boolean /* Deixa votar em mais de uma. */, answers: { emoji?: string /* Só emoji comum. */, image_url?: string /* até 512 letras. https; emoji ou imagem, não os dois. */, text: string /* até 55 letras */ }[] /* até 10. De 2 a 10. */, duration_hours?: 1 | 4 | 8 | 24 | 72 | 168 | 336 /* Padrão 24. */, question: string /* até 300 letras */ }`
+  - devolve 201: `Mensagem`
+- `GET /api/media/token` (bot ou pessoa (mensagens.ler)): Pega o token curto que abre os anexos. O arquivo abre em /api/media/{id do anexo}?token={token}.
+  - devolve 200: `{ expires_at: string, token: string }`
+- `GET /api/servers/{id}/messages/search` (bot ou pessoa (mensagens.ler)): Busca mensagens nos canais que você vê. O bot precisa ter a leitura de mensagens ligada neste servidor.
+  - busca: `{ q?: string /* Palavras; "entre aspas" busca a frase. Pelo menos um filtro é obrigatório. */, from?: string /* @ ou id de quem escreveu. */, in?: string /* Nome ou id do canal. */, has?: "link" | "image" | "video" | "audio" | "file" | "poll", mentions?: string /* @ de quem foi mencionado. */, before?: string /* AAAA-MM-DD. */, after?: string /* AAAA-MM-DD. */, during?: string /* AAAA-MM-DD. */, pinned?: boolean, sort?: "newest" | "oldest" | "relevance", limit?: integer, offset?: integer }`
+  - devolve 200: `SearchPage`
+
+#### Comandos e botões
+
+- `POST /api/interactions/{id}/{token}/callback` (sem login): Responde a uma interação (em até 3 segundos). 
+  - corpo: `{ data?: { allowed_mentions?: MencoesPermitidas, components?: NovaLinha[] /* até 5. Botões e listas; só de bot (webhook: só botão de link). */, content?: string /* até 4000 letras. O texto, com a formatação do chat. */, custom_id?: string /* até 100 letras. Do modal. */, embeds?: NovoEmbed[] /* até 10. Cartões; só de bot e webhook. Até 6.000 letras somadas. */, ephemeral?: boolean /* Só quem usou vê. */, fields?: CampoDeModal[] /* até 5. Do modal. */, title?: string /* até 45 letras. Do modal. */ }, type: "reply" | "defer" | "update" | "defer_update" | "modal" /* defer: a resposta vem depois, em até 15 minutos. update e defer_update: só botão e lista. */ }`
+  - devolve 200: `{ message?: Mensagem | null }`
+- `POST /api/interactions/{id}/{token}/messages` (sem login): Manda outra mensagem da mesma interação. Até 20 mensagens por interação.
+  - corpo: `{ allowed_mentions?: MencoesPermitidas, components?: NovaLinha[] /* até 5. Botões e listas; só de bot (webhook: só botão de link). */, content?: string /* até 4000 letras. O texto, com a formatação do chat. */, embeds?: NovoEmbed[] /* até 10. Cartões; só de bot e webhook. Até 6.000 letras somadas. */, ephemeral?: boolean /* Só quem usou vê. */ }`
+  - devolve 200: `Mensagem`
+- `PATCH /api/interactions/{id}/{token}/messages/@original` (sem login): Edita a resposta (ou manda a que foi adiada). 
+  - corpo: `{ allowed_mentions?: MencoesPermitidas, components?: NovaLinha[] /* até 5. Botões e listas; só de bot (webhook: só botão de link). */, content?: string /* até 4000 letras. O texto, com a formatação do chat. */, embeds?: NovoEmbed[] /* até 10. Cartões; só de bot e webhook. Até 6.000 letras somadas. */ }`
+  - devolve 200: `Mensagem`
+- `DELETE /api/interactions/{id}/{token}/messages/@original` (sem login): Apaga a resposta. 
+  - devolve 204
+
+#### Bots
+
+- `GET /api/bots/@me` (bot): Mostra a ficha do próprio bot.
+  - devolve 200: `Bot`
+- `PATCH /api/bots/@me` (bot): Muda nome, descrição, bio e cor do próprio bot.
+  - corpo: `{ accent_color?: string /* #rrggbb. */, bio?: string /* até 190 letras */, description?: string /* até 400 letras. O que o bot faz. */, name?: string /* até 32 letras. Nome que aparece. */ }`
+  - devolve 200: `Bot`
+- `POST /api/bots/@me/avatar` (bot): Troca a foto do próprio bot.
+  - formulário (multipart): `{ file: string /* PNG, JPEG, WebP ou GIF. */, static?: string /* O quadro parado, quando file é um GIF. */ }`
+  - devolve 200: `Bot`
+- `DELETE /api/bots/@me/avatar` (bot): Tira a foto do próprio bot.
+  - devolve 200: `Bot`
+- `POST /api/bots/@me/banner` (bot): Troca o banner do próprio bot.
+  - formulário (multipart): `{ file: string /* PNG, JPEG, WebP ou GIF. */, static?: string /* O quadro parado, quando file é um GIF. */ }`
+  - devolve 200: `Bot`
+- `DELETE /api/bots/@me/banner` (bot): Tira o banner do próprio bot.
+  - devolve 200: `Bot`
+- `GET /api/bots/@me/commands` (bot): Lista os comandos com barra do bot.
+  - devolve 200: `Comando[]`
+- `PUT /api/bots/@me/commands` (bot): Troca a lista inteira de comandos com barra do bot. Troca a lista inteira; [] tira todos.
+  - corpo: `NovoComando[]`
+  - devolve 200: `Comando[]`
+- `GET /api/bots/@me/gateway` (bot): Pega o endereço e o ticket do gateway de eventos. Conecte em url + "?ticket=" + ticket. O ticket vale uma vez, por 30 segundos. Até 10 por minuto.
+  - devolve 200: `{ expires_in: integer, ticket: string, url: string }`
+- `GET /api/bots/@me/servers` (bot): Lista os servidores onde o bot está.
+  - devolve 200: `ServidorDoBot[]`
+
+#### Webhooks
+
+- `GET /api/webhooks/{id}/{token}` (sem login): Mostra o nome e o canal do webhook. 
+  - devolve 200: `{ avatar?: string | null, channel_id: string, id: string, name: string, server_id: string, type: integer }`
+- `POST /api/webhooks/{id}/{token}` (sem login): Manda uma mensagem pelo webhook. Aceita também multipart/form-data, com payload_json e até 10 arquivos (25 MB cada, 30 MB somados). Com wait=true responde 200 com a mensagem. Limite: 5 a cada 2 segundos e 30 por minuto.
+  - busca: `{ wait?: boolean /* true devolve 200 e a mensagem; sem ele, 204. */, thread_id?: string /* Tópico do canal. */ }`
+  - corpo: `{ allowed_mentions?: MencoesPermitidas, avatar_url?: string /* Foto só desta mensagem. */, components?: NovaLinha[] /* até 5. Botões e listas; só de bot (webhook: só botão de link). */, content?: string /* até 4000 letras. O texto, com a formatação do chat. */, embeds?: NovoEmbed[] /* até 10. Cartões; só de bot e webhook. Até 6.000 letras somadas. */, username?: string /* até 80 letras. Nome só desta mensagem. */ }`
+  - devolve 204
+- `POST /api/webhooks/{id}/{token}/github` (sem login): Recebe um evento do GitHub e o publica como cartão. 
+  - corpo: `object`
+  - devolve 204
+- `PATCH /api/webhooks/{id}/{token}/messages/{messageId}` (sem login): Edita uma mensagem do webhook. 
+  - busca: `{ thread_id?: string /* Tópico do canal. */ }`
+  - corpo: `{ allowed_mentions?: MencoesPermitidas, components?: NovaLinha[] /* até 5. Botões e listas; só de bot (webhook: só botão de link). */, content?: string /* até 4000 letras. O texto, com a formatação do chat. */, embeds?: NovoEmbed[] /* até 10. Cartões; só de bot e webhook. Até 6.000 letras somadas. */ }`
+  - devolve 200: `Mensagem`
+- `DELETE /api/webhooks/{id}/{token}/messages/{messageId}` (sem login): Apaga uma mensagem do webhook. 
+  - busca: `{ thread_id?: string /* Tópico do canal. */ }`
+  - devolve 204
+
+#### Cargos
+
+- `GET /api/servers/{id}/roles` (bot ou pessoa (servidores.ler)): Lista os cargos. Do mais alto para o mais baixo.
+  - devolve 200: `Cargo[]`
+- `POST /api/servers/{id}/roles` (bot ou pessoa (servidores.gerenciar)): Cria um cargo. Pede Gerenciar cargos. Sem name, o cargo se chama "novo cargo". Você só dá permissões que tem. Até 50 cargos por servidor.
+  - corpo: `{ clear_color?: boolean /* true tira a cor. */, color?: integer /* de 0 até 16777215. A cor como número (0xRRGGBB). Sem color_style, vira cor lisa. */, color_secondary?: integer /* de 0 até 16777215. A segunda cor do degradê. */, color_style?: "solid" | "gradient" | "holographic" /* gradient pede color e color_secondary; holographic tem cores próprias. */, hoist?: boolean /* Mostra quem tem o cargo separado na lista de membros. */, mentionable?: boolean /* Qualquer pessoa pode mencionar o cargo. */, name?: string /* até 32 letras */, permissions?: integer /* Soma dos bits de permissão. */ }`
+  - devolve 201: `Cargo`
+- `PUT /api/servers/{id}/roles/order` (bot ou pessoa (servidores.gerenciar)): Muda a ordem dos cargos. Pede Gerenciar cargos. Só mudam de lugar os cargos abaixo do seu mais alto.
+  - corpo: `{ role_ids: string[] /* Todos os cargos, do mais alto para o mais baixo, sem o @everyone. O cargo Bots pode faltar; se vier, é o último. */ }`
+  - devolve 200: `Cargo[]`
+- `PATCH /api/servers/{id}/roles/{roleId}` (bot ou pessoa (servidores.gerenciar)): Muda um cargo e as permissões dele. Pede Gerenciar cargos, e o cargo precisa estar abaixo do seu mais alto. Campo que não veio fica como está. Você só muda permissões que tem. No @everyone só mudam as permissões; no cargo Bots, as permissões e a cor.
+  - corpo: `{ clear_color?: boolean /* true tira a cor. */, color?: integer /* de 0 até 16777215. A cor como número (0xRRGGBB). Sem color_style, vira cor lisa. */, color_secondary?: integer /* de 0 até 16777215. A segunda cor do degradê. */, color_style?: "solid" | "gradient" | "holographic" /* gradient pede color e color_secondary; holographic tem cores próprias. */, hoist?: boolean /* Mostra quem tem o cargo separado na lista de membros. */, mentionable?: boolean /* Qualquer pessoa pode mencionar o cargo. */, name?: string /* até 32 letras */, permissions?: integer /* Soma dos bits de permissão. */ }`
+  - devolve 200: `Cargo`
+- `DELETE /api/servers/{id}/roles/{roleId}` (bot ou pessoa (servidores.gerenciar)): Apaga um cargo. Pede Gerenciar cargos, e o cargo precisa estar abaixo do seu mais alto. Não vale para @everyone, Bots nem para o cargo de um bot que está no servidor.
+  - devolve 200: `{ message: string }`
+- `POST /api/servers/{id}/roles/{roleId}/icon` (bot ou pessoa (servidores.gerenciar)): Envia o ícone de um cargo. Pede Gerenciar cargos, e o cargo precisa estar abaixo do seu mais alto.
+  - formulário (multipart): `{ file: string /* PNG, JPEG ou WebP sem animação, quadrada, até 256 px e 256 KB. */ }`
+  - devolve 200: `Cargo`
+- `PUT /api/servers/{id}/roles/{roleId}/icon` (bot ou pessoa (servidores.gerenciar)): Usa um emoji como ícone do cargo. Pede Gerenciar cargos, e o cargo precisa estar abaixo do seu mais alto.
+  - corpo: `{ emoji: string /* Um emoji comum só; os do servidor não valem. */ }`
+  - devolve 200: `Cargo`
+- `DELETE /api/servers/{id}/roles/{roleId}/icon` (bot ou pessoa (servidores.gerenciar)): Tira o ícone de um cargo. Pede Gerenciar cargos, e o cargo precisa estar abaixo do seu mais alto.
+  - devolve 200: `Cargo`
+- `GET /api/users/me/server-roles` (bot ou pessoa (servidores.ler)): Lista os seus cargos em cada servidor. O id de cada servidor com os ids dos seus cargos nele. Servidor em que você não tem cargo não aparece.
+  - devolve 200: `{ [chave]: string[] }`
+
+#### Membros
+
+- `GET /api/presence` (bot ou pessoa (servidores.ler)): Mostra quem está online, pelos ids. O id de cada pessoa com online, idle, dnd ou offline. Quem está invisível aparece como offline.
+  - busca: `{ ids: string /* Ids das pessoas, separados por vírgula. */ }`
+  - devolve 200: `{ [chave]: string }`
+- `GET /api/servers/{id}/bans` (bot ou pessoa (servidores.gerenciar)): Lista os banidos. Pede Banir membros.
+  - devolve 200: `Ban[]`
+- `POST /api/servers/{id}/bans` (bot ou pessoa (servidores.gerenciar)): Bane alguém do servidor. Pede Banir membros. Só vale para quem tem o cargo mais alto abaixo do seu.
+  - corpo: `{ reason?: string /* até 512 letras */, user_id: string /* Vale também para quem não está no servidor. */ }`
+  - devolve 201: `{ message: string }`
+- `DELETE /api/servers/{id}/bans/{userId}` (bot ou pessoa (servidores.gerenciar)): Tira o banimento de alguém. Pede Banir membros.
+  - devolve 200: `{ message: string }`
+- `GET /api/servers/{id}/castigos` (bot ou pessoa (servidores.gerenciar)): Lista os castigos em andamento. Qualquer membro vê. Cada campo _until diz até quando o efeito vale; null: não vale.
+  - devolve 200: `Castigo[]`
+- `POST /api/servers/{id}/castigos` (bot ou pessoa (servidores.gerenciar)): Põe um membro de castigo. Cada efeito pede a sua permissão no servidor: speak, Silenciar membros; listen, Ensurdecer membros; connect, Desconectar membros. Só vale para quem tem o cargo mais alto abaixo do seu. Soma ao castigo que a pessoa já tem: em cada efeito fica o prazo mais longo.
+  - corpo: `{ duration: 60 | 300 | 600 | 1800 | 3600 /* Segundos. */, effects: { connect?: boolean /* Sem entrar em chamada. */, listen?: boolean /* Sem ouvir. */, speak?: boolean /* Sem falar. */ } /* Pelo menos um. */, user_id: string }`
+  - devolve 200: `Castigo`
+- `DELETE /api/servers/{id}/castigos/{userId}` (bot ou pessoa (servidores.gerenciar)): Tira um membro do castigo. Tira todos os efeitos de uma vez. Cada efeito pede a sua permissão no servidor: speak, Silenciar membros; listen, Ensurdecer membros; connect, Desconectar membros. Só vale para quem tem o cargo mais alto abaixo do seu.
+  - devolve 200: `{ ok: boolean }`
+- `GET /api/servers/{id}/join-requests` (bot ou pessoa (servidores.gerenciar)): Lista os pedidos de entrada. Pede Gerenciar servidor. Só os que ainda esperam resposta.
+  - devolve 200: `Pending[]`
+- `POST /api/servers/{id}/join-requests/{requestId}/approve` (bot ou pessoa (servidores.gerenciar)): Aprova um pedido de entrada. Pede Gerenciar servidor.
+  - devolve 204
+- `POST /api/servers/{id}/join-requests/{requestId}/decline` (bot ou pessoa (servidores.gerenciar)): Recusa um pedido de entrada. Pede Gerenciar servidor.
+  - devolve 204
+- `DELETE /api/servers/{id}/members/{userId}` (bot ou pessoa (servidores.gerenciar)): Expulsa um membro. Pede Expulsar membros. Só vale para quem tem o cargo mais alto abaixo do seu.
+  - devolve 200: `{ message: string }`
+- `PUT /api/servers/{id}/members/{userId}/nickname` (bot ou pessoa (servidores.gerenciar)): Muda o apelido de um membro. O próprio pede Alterar apelido; o dos outros, Gerenciar apelidos, e não vale para o dono nem para quem tem cargo acima do seu.
+  - corpo: `{ nickname?: string | null /* até 32 letras. "", null ou sem o campo: tira o apelido. */ }`
+  - devolve 200: `NicknameEvent`
+- `PUT /api/servers/{id}/members/{userId}/roles/{roleId}` (bot ou pessoa (servidores.gerenciar)): Dá um cargo a um membro. Pede Gerenciar cargos, e o cargo precisa estar abaixo do seu mais alto. Os cargos do dono só ele muda.
+  - devolve 200: `{ role_ids: string[], user_id: string }`
+- `DELETE /api/servers/{id}/members/{userId}/roles/{roleId}` (bot ou pessoa (servidores.gerenciar)): Tira um cargo de um membro. Pede Gerenciar cargos, e o cargo precisa estar abaixo do seu mais alto. Os cargos do dono só ele muda.
+  - devolve 200: `{ role_ids: string[], user_id: string }`
+
+#### Formatos
+
+- `Anexo`: `{ content_type: string, duration_ms?: integer | null, filename: string, height?: integer | null, id: string, kind: string, size_bytes: integer, width?: integer | null }`
+- `Autor`: `{ avatar_decoration_url?: string | null, avatar_url?: string | null, display_name: string, id: string, is_bot?: boolean, name_style: Style, username: string }`
+- `AutorDaInteracao`: `{ display_name: string, id: string, username: string }`
+- `AutorDoEmbed`: `{ icon_url?: string, name: string, proxy_icon_url?: string, url?: string }`
+- `Ban`: `{ avatar_url?: string | null, banned_by?: string | null, created_at: string, display_name: string, reason?: string | null, server_id: string, user_id: string, username: string }`
+- `Bot`: `{ accent_color: string | null, avatar_url: string | null, banner_url: string | null, bio: string, created_at: string, default_permissions: integer, description: string, id: string, interactions_disabled_at: string | null, interactions_error: string | null, interactions_url: string | null, listing: string, listing_note: string | null, name: string, owner: Owner | null, owner_id: string | null, public_key: string, reads_messages: boolean, server_count: integer, suspended: boolean, updated_at: string, username: string, verified: boolean, visibility: string }`
+- `CallInvite`: `{ call_id: string, channel_id: string, channel_name?: string, server_id?: string | null, server_name?: string }`
+- `CampoDeModal`: `{ id: string /* até 100 letras */, label: string /* até 45 letras */, max_length?: integer /* de 1 até 4000 */, placeholder?: string /* até 100 letras */, required?: boolean, style?: "short" | "long" /* short é uma linha; long, várias. */ }`
+- `CampoDoEmbed`: `{ inline: boolean, name: string, value: string }`
+- `Canal`: `{ age_restricted: boolean, allow_view_once: boolean, category_id?: string | null, created_at: string, created_by: string, disappearing_seconds: integer | null, id: string, is_system: boolean, managed: boolean, name: string, overwrites: Overwrite[], parent_id?: string | null, position: integer, server_id: string, slowmode_seconds: integer, system_kind: string | null, type: string, updated_at: string, user_limit: integer }`
+- `Cargo`: `{ bot_id?: string | null, color: integer | null, color_secondary: integer | null, color_style: string, created_at: string, hoist: boolean, icon_emoji: string | null, icon_url: string | null, id: string, is_default: boolean, is_system: boolean, mentionable: boolean, name: string, permissions: integer, position: integer, server_id: string, updated_at: string }`
+- `Castigo`: `{ connect_until: string | null, listen_until: string | null, server_id: string, speak_until: string | null, user_id: string }`
+- `ChannelData`: `{ channel: Canal, server_id: string }`
+- `ChannelDeleteData`: `{ channel_id: string, server_id: string }`
+- `Comando`: `{ description: string, name: string, options: OpcaoDoComando[] }`
+- `ComandoUsado`: `{ name: string, options: { [chave]: any } }`
+- `Componente`: `{ custom_id?: string, disabled?: boolean, emoji?: string, label?: string, max_values?: integer | null, min_values?: integer | null, options?: OpcaoDaLista[], placeholder?: string, style?: integer, type: integer, url?: string }`
+- `ComponenteUsado`: `{ custom_id: string, kind: string, values: string[] }`
+- `Embed`: `{ author?: AutorDoEmbed | null, color?: integer | null, description?: string, fields?: CampoDoEmbed[], footer?: RodapeDoEmbed | null, image?: ImagemDoEmbed | null, thumbnail?: ImagemDoEmbed | null, timestamp?: string, title?: string, url?: string }`
+- `Enquete`: `{ allow_multiselect: boolean, answers: PollAnswer[], ended_at?: string | null, expires_at: string, question: string, total_voters: integer }`
+- `Erro`: `{ code?: string /* Código estável, para o programa decidir. */, error: string /* O que houve, em português. */, errors?: { message: string, path: string }[] /* Um item por campo errado (invalid_message). */, retry_after?: integer /* Segundos até poder tentar de novo (429). */, scope?: string /* O escopo que falta (missing_scope). */ }`
+- `Escolha`: `{ name: string, value: any }`
+- `Eventos`: `{ channel.create?: ChannelData, channel.delete?: ChannelDeleteData, channel.update?: ChannelData, interaction.create?: Interacao, member.join?: MemberData, member.leave?: MemberLeaveData, member.update?: MemberData, message.create?: MessageData, message.delete?: MessageDeleteData, message.update?: MessageData, reaction.add?: ReactionData, reaction.remove?: ReactionData, ready?: Ready, role.create?: RoleData, role.delete?: RoleDeleteData, role.update?: RoleData, server.join?: ServerData, server.leave?: ServerLeaveData, server.update?: ServerData }`
+- `ForwardedFrom`: `{ author_id: string, author_name: string, author_username?: string, channel_id?: string | null, channel_name?: string, conversation_id?: string | null, created_at: string, message_id: string, server_id?: string | null, server_name?: string }`
+- `ForwardResult`: `{ comment?: Mensagem | null, message: Mensagem | null }`
+- `GifMetadata`: `{ height?: integer, preview_url?: string, width?: integer }`
+- `ImagemDoEmbed`: `{ proxy_url?: string, url: string }`
+- `Interacao`: `{ bot_id: string, channel_id?: string, command?: ComandoUsado | null, component?: ComponenteUsado | null, conversation_id?: string, id: string, member: MembroDaInteracao | null, message: MensagemDaInteracao | null, modal?: ModalEnviado | null, server_id?: string, token: string, type: string, user: QuemUsou }`
+- `InteracaoDaMensagem`: `{ command?: string, id?: string, user: AutorDaInteracao }`
+- `Linha`: `{ components: Componente[], type: integer }`
+- `MemberData`: `{ member: Membro, server_id: string }`
+- `MemberLeaveData`: `{ server_id: string, user_id: string }`
+- `Membro`: `{ avatar_decoration_id?: string | null, avatar_decoration_url?: string | null, avatar_url?: string | null, display_name: string, is_bot: boolean, joined_at: string, member_profile?: Overrides | null, name_style: Style, nameplate_url?: string | null, nickname: string | null, role: string, role_ids: string[], server_id: string, updated_at: string, user_id: string, username: string }`
+- `MembroDaInteracao`: `{ nickname: string | null, permissions: integer, role_ids: string[] }`
+- `MencoesPermitidas`: `{ parse?: ("users" | "roles" | "everyone")[] /* Quem o texto pode avisar. Sem o campo, só pessoas; [] não avisa ninguém. roles e everyone ainda pedem a permissão. */ }`
+- `Mensagem`: `{ attachments?: Anexo[], author?: Autor | null, author_id: string, call_invite?: CallInvite | null, channel_id?: string | null, components?: Linha[], content: string, content_is_fallback?: boolean, conversation_id?: string | null, created_at: string, deleted_sticker_name?: string | null, edited_at?: string | null, embeds?: Embed[], embeds_suppressed?: boolean, expires_at?: string | null, forwarded_from?: ForwardedFrom | null, gif_metadata?: GifMetadata | null, gif_url?: string | null, id: string, interaction?: InteracaoDaMensagem | null, mention_everyone: string | null, mention_roles: RoleMention[], pinned_at?: string | null, poll?: Enquete | null, reactions?: ReactionSummary[], reply_to?: ReplyPreview | null, reply_to_id?: string | null, sticker?: StickerPreview | null, sticker_id?: string | null, suppress_mentions?: boolean, system_kind?: string | null, topic?: TopicCard | null, tts?: boolean, tts_voice_channel_id?: string | null, view_once?: ViewOnceMedia | null, webhook_id?: string | null }`
+- `MensagemDaInteracao`: `{ attachments?: Anexo[], author?: Autor | null, author_id: string, call_invite?: CallInvite | null, channel_id?: string | null, components?: Linha[], content: string, content_is_fallback?: boolean, conversation_id?: string | null, created_at: string, deleted_sticker_name?: string | null, edited_at?: string | null, embeds?: Embed[], embeds_suppressed?: boolean, ephemeral?: boolean, expires_at?: string | null, forwarded_from?: ForwardedFrom | null, gif_metadata?: GifMetadata | null, gif_url?: string | null, id: string, interaction?: InteracaoDaMensagem | null, mention_everyone: string | null, mention_roles: RoleMention[], pinned_at?: string | null, poll?: Enquete | null, reactions?: ReactionSummary[], reply_to?: ReplyPreview | null, reply_to_id?: string | null, sticker?: StickerPreview | null, sticker_id?: string | null, suppress_mentions?: boolean, system_kind?: string | null, topic?: TopicCard | null, tts?: boolean, tts_voice_channel_id?: string | null, view_once?: ViewOnceMedia | null, webhook_id?: string | null }`
+- `MessageData`: `{ channel_id?: string, conversation_id?: string, message: Mensagem, parent_id?: string, server_id?: string }`
+- `MessageDeleteData`: `{ channel_id?: string, conversation_id?: string, message_id: string, server_id?: string }`
+- `ModalEnviado`: `{ custom_id: string, values: { [chave]: string } }`
+- `NicknameEvent`: `{ nickname: string | null, server_id: string, user_id: string }`
+- `NovaLinha`: `{ components: (NovoBotao | NovaLista)[] /* até 5. De 1 a 5 botões, ou uma lista sozinha. */, type: 1 }`
+- `NovaLista`: `{ custom_id: string /* até 100 letras */, disabled?: boolean, max_values?: integer /* de 1 até 25. Padrão 1. */, min_values?: integer /* de 0 até 25. Padrão 1. */, options: { default?: boolean, description?: string /* até 100 letras */, emoji?: string, label: string /* até 100 letras */, value: string /* até 100 letras */ }[] /* até 25 */, placeholder?: string /* até 150 letras */, type: 3 }`
+- `NovoBotao`: `{ custom_id?: string /* até 100 letras. Volta no evento do clique; único na mensagem. Obrigatório nos estilos 1 a 4. */, disabled?: boolean, emoji?: string /* Um emoji: "🎉". */, label?: string /* até 80 letras. Obrigatório sem emoji. */, style?: integer /* de 1 até 5. 1 azul, 2 cinza, 3 verde, 4 vermelho, 5 link. Sem o campo, 1. */, type: 2, url?: string /* Obrigatório no estilo 5. */ }`
+- `NovoComando`: `{ description: string /* até 100 letras */, name: string /* até 32 letras. De 1 a 32 letras minúsculas, números, - ou _. */, options?: ({ choices?: ({ name: string /* até 100 letras */, value: string | number })[] /* até 25. Escolhas prontas (string, integer e number). */, description: string /* até 100 letras */, max?: number /* O maior valor; em string, o maior tamanho. */, min?: number /* O menor valor; em string, o menor tamanho. */, name: string /* até 32 letras */, required?: boolean, type: "string" | "integer" | "number" | "boolean" | "user" | "channel" | "role" })[] /* até 25 */ }`
+- `NovoEmbed`: `{ author?: { icon_url?: string, name: string /* até 256 letras */, url?: string }, color?: integer | string /* Inteiro ou "#rrggbb". */, description?: string /* até 4096 letras. Aceita a formatação do chat e [texto](https://endereço). */, fields?: { inline?: boolean /* Lado a lado. */, name: string /* até 256 letras */, value: string /* até 1024 letras */ }[] /* até 25 */, footer?: { icon_url?: string, text: string /* até 2048 letras */ }, image?: { url: string /* https://, ou attachment://nome num webhook com arquivo. */ } /* Imagem grande. */, thumbnail?: { url: string } /* Imagem pequena, no canto. */, timestamp?: string /* Data em ISO 8601. */, title?: string /* até 256 letras */, url?: string /* Link do título. */ }`
+- `OpcaoDaLista`: `{ default?: boolean, description?: string, emoji?: string, label: string, value: string }`
+- `OpcaoDoComando`: `{ choices?: Escolha[], description: string, max?: number | null, min?: number | null, name: string, required?: boolean, type: string }`
+- `Overrides`: `{ avatar_decoration_id?: string | null, avatar_decoration_url?: string | null, avatar_url?: string | null, banner_color?: string | null, banner_url?: string | null, bio?: string | null, links?: ProfileLink[] | null, name_style?: Style | null, nameplate_mode?: string | null, nameplate_url?: string | null, profile_theme?: Theme | null, pronouns?: string | null, status_text?: string | null }`
+- `Overwrite`: `{ allow: integer, channel_id: string, deny: integer, target_id: string, target_type: string }`
+- `Owner`: `{ display_name: string, id: string }`
+- `Pending`: `{ avatar_url: string | null, conduct_records: integer, created_at: string, display_name: string, id: string, user_id: string, username: string }`
+- `PinnedMessage`: `{ attachments?: Anexo[], author?: Autor | null, author_id: string, call_invite?: CallInvite | null, channel_id?: string | null, components?: Linha[], content: string, content_is_fallback?: boolean, conversation_id?: string | null, created_at: string, deleted_sticker_name?: string | null, edited_at?: string | null, embeds?: Embed[], embeds_suppressed?: boolean, expires_at?: string | null, forwarded_from?: ForwardedFrom | null, gif_metadata?: GifMetadata | null, gif_url?: string | null, id: string, interaction?: InteracaoDaMensagem | null, mention_everyone: string | null, mention_roles: RoleMention[], pinned_at: string, pinned_by?: Autor | null, pinned_by_id?: string | null, poll?: Enquete | null, reactions?: ReactionSummary[], reply_to?: ReplyPreview | null, reply_to_id?: string | null, sticker?: StickerPreview | null, sticker_id?: string | null, suppress_mentions?: boolean, system_kind?: string | null, topic?: TopicCard | null, tts?: boolean, tts_voice_channel_id?: string | null, view_once?: ViewOnceMedia | null, webhook_id?: string | null }`
+- `PollAnswer`: `{ answer_id: integer, count: integer, emoji?: string | null, image_url?: string | null, me_voted: boolean, text: string }`
+- `ProfileLink`: `{ url: string }`
+- `QuemUsou`: `{ display_name: string, id: string, username: string }`
+- `ReactionData`: `{ channel_id?: string, conversation_id?: string, emoji: string, message_id: string, server_id?: string, user_id: string }`
+- `ReactionSummary`: `{ count: integer, emoji: string, super_user_ids?: string[], user_ids: string[] }`
+- `Ready`: `{ bot: Bot, servers: ServidorDoBot[] }`
+- `ReplyPreview`: `{ author?: Autor | null, author_id: string, content: string, id: string }`
+- `RodapeDoEmbed`: `{ icon_url?: string, proxy_icon_url?: string, text: string }`
+- `RoleData`: `{ role: Cargo, server_id: string }`
+- `RoleDeleteData`: `{ role_id: string, server_id: string }`
+- `RoleMention`: `{ handle: string, id: string }`
+- `SearchPage`: `{ limit: integer, offset: integer, results: SearchResult[], total: integer, total_capped: boolean }`
+- `SearchResult`: `{ attachments?: Anexo[], author?: Autor | null, author_id: string, call_invite?: CallInvite | null, channel_id?: string | null, channel_name?: string | null, components?: Linha[], content: string, content_is_fallback?: boolean, conversation_id?: string | null, created_at: string, deleted_sticker_name?: string | null, edited_at?: string | null, embeds?: Embed[], embeds_suppressed?: boolean, expires_at?: string | null, forwarded_from?: ForwardedFrom | null, gif_metadata?: GifMetadata | null, gif_url?: string | null, id: string, interaction?: InteracaoDaMensagem | null, mention_everyone: string | null, mention_roles: RoleMention[], pinned_at?: string | null, poll?: Enquete | null, reactions?: ReactionSummary[], reply_to?: ReplyPreview | null, reply_to_id?: string | null, sticker?: StickerPreview | null, sticker_id?: string | null, suppress_mentions?: boolean, system_kind?: string | null, topic?: TopicCard | null, topic_parent_id?: string | null, tts?: boolean, tts_voice_channel_id?: string | null, view_once?: ViewOnceMedia | null, webhook_id?: string | null }`
+- `ServerData`: `{ server: Servidor, server_id: string }`
+- `ServerLeaveData`: `{ server_id: string }`
+- `Servidor`: `{ created_at: string, icon_url: string, id: string, name: string, owner_id: string, primary_channel_id?: string | null, updated_at: string }`
+- `ServidorDoBot`: `{ icon_url: string, id: string, name: string, owner_id: string, permissions: integer, reads_messages: boolean }`
+- `StickerPreview`: `{ content_type: string, id: string, name: string, server_id: string }`
+- `Style`: `{ colors: string[], effect: string, font: string }`
+- `Theme`: `{ background: string, background_angle: integer, background_colors: string[], border: string, border_animation: string, border_colors: string[], border_width: integer, effect: string, effect_area: string, effect_color: string, effect_color2: string, effect_density: integer, effect_direction: string, effect_glow: integer, effect_opacity: integer, effect_palette: string, effect_size: integer, effect_speed: integer, texture: string }`
+- `TopicCard`: `{ archived: boolean, id: string, last_activity_at: string, locked: boolean, message_count: integer, name: string }`
+- `ViewOnceMedia`: `{ gone: boolean, id: string, kind: string, recipient_count: integer, recipient_ids: string[], viewer_ids: string[] }`
+
+#### Outras rotas de bot
+
+Os campos de cada uma estão em /dev/api.md. As de conversa direta são iguais às de canal.
+
+- `GET /api/conversations`: Lista as conversas diretas e os grupos
+- `GET /api/conversations/with/{userId}`: Abre (ou cria) a conversa direta com uma pessoa
+- `GET /api/conversations/{id}`: Mostra uma conversa
+- `POST /api/conversations/{id}/attachments`: Envia um arquivo para anexar a uma mensagem da conversa
+- `GET /api/conversations/{id}/messages`: Lista as mensagens de uma conversa
+- `POST /api/conversations/{id}/messages`: Manda uma mensagem numa conversa
+- `GET /api/conversations/{id}/messages/search`: Busca mensagens numa conversa
+- `PATCH /api/conversations/{id}/messages/{messageId}`: Edita uma mensagem sua na conversa
+- `DELETE /api/conversations/{id}/messages/{messageId}`: Apaga uma mensagem sua na conversa
+- `POST /api/conversations/{id}/messages/{messageId}/forward`: Encaminha uma mensagem da conversa
+- `POST /api/conversations/{id}/messages/{messageId}/poll/end`: Encerra uma enquete sua na conversa
+- `POST /api/conversations/{id}/messages/{messageId}/reactions`: Reage a uma mensagem da conversa
+- `DELETE /api/conversations/{id}/messages/{messageId}/reactions`: Tira a sua reação na conversa
+- `POST /api/conversations/{id}/messages/{messageId}/suppress-embeds`: Tira as prévias de link de uma mensagem sua na conversa
+- `POST /api/conversations/{id}/polls`: Cria uma enquete na conversa
+- `GET /api/servers`: Lista os seus servidores
+- `GET /api/servers/{id}`: Mostra um servidor, com membros e cargos
+- `PUT /api/servers/{id}`: Muda o nome de um servidor
+- `GET /api/servers/{id}/audit-log`: Mostra o registro de auditoria
+- `GET /api/servers/{id}/boas-vindas/config`: Mostra as regras e as perguntas de entrada
+- `PUT /api/servers/{id}/boas-vindas/config`: Muda as regras e as perguntas de entrada
+- `GET /api/servers/{id}/card`: Mostra o cartão do servidor
+- `POST /api/servers/{id}/icon`: Troca o ícone do servidor
+- `DELETE /api/servers/{id}/icon`: Tira o ícone do servidor
+- `POST /api/servers/{id}/leave`: Sai do servidor
+- `PUT /api/servers/{id}/primary-channel`: Escolhe o canal principal do servidor
+- `PUT /api/servers/{id}/profile`: Muda a descrição e o visual do cartão do servidor
+- `POST /api/servers/{id}/profile/image`: Troca a imagem do cartão do servidor
+- `GET /api/servers/{id}/categories`: Lista as categorias
+- `POST /api/servers/{id}/categories`: Cria uma categoria
+- `PUT /api/servers/{id}/categories/channels/{channelId}`: Põe um canal numa categoria
+- `POST /api/servers/{id}/categories/channels/{channelId}/sync`: Copia as permissões da categoria para o canal
+- `PUT /api/servers/{id}/categories/layout`: Grava a ordem inteira de canais e categorias
+- `PUT /api/servers/{id}/categories/{categoryId}`: Muda uma categoria
+- `DELETE /api/servers/{id}/categories/{categoryId}`: Apaga uma categoria
+- `PUT /api/servers/{id}/categories/{categoryId}/order`: Muda a posição de uma categoria
+- `PUT /api/servers/{id}/categories/{categoryId}/overwrites/{type}/{targetId}`: Muda as permissões de um cargo ou membro na categoria
+- `DELETE /api/servers/{id}/categories/{categoryId}/overwrites/{type}/{targetId}`: Tira as permissões próprias de um cargo ou membro na categoria
+- `GET /api/servers/{id}/channels`: Lista os canais que você vê
+- `POST /api/servers/{id}/channels`: Cria um canal
+- `PUT /api/servers/{id}/channels/order`: Muda a ordem dos canais
+- `PUT /api/servers/{id}/channels/{channelId}`: Muda um canal
+- `DELETE /api/servers/{id}/channels/{channelId}`: Apaga um canal
+- `PUT /api/servers/{id}/channels/{channelId}/overwrites/{type}/{targetId}`: Muda as permissões de um cargo ou membro no canal
+- `DELETE /api/servers/{id}/channels/{channelId}/overwrites/{type}/{targetId}`: Tira as permissões próprias de um cargo ou membro no canal
+- `GET /api/servers/{id}/invite-code`: Mostra o código de convite do servidor
+- `POST /api/servers/{id}/invite-code/reset`: Troca o código de convite do servidor
+- `GET /api/servers/{id}/invite-links`: Lista os links de convite
+- `POST /api/servers/{id}/invite-links`: Cria um link de convite
+- `DELETE /api/servers/{id}/invite-links/{linkId}`: Apaga um link de convite
+- `GET /api/servers/{id}/invites`: Lista os convites mandados pelo servidor
+- `GET /api/emojis`: Lista os emojis dos seus servidores
+- `POST /api/expressions/resolve`: Mostra emojis e figurinhas pelos ids
+- `POST /api/servers/{id}/emojis`: Envia um emoji
+- `PATCH /api/servers/{id}/emojis/{emojiId}`: Muda o nome de um emoji
+- `DELETE /api/servers/{id}/emojis/{emojiId}`: Apaga um emoji
+- `GET /api/servers/{id}/stickers`: Lista as figurinhas de um servidor
+- `POST /api/servers/{id}/stickers`: Envia uma figurinha
+- `PATCH /api/servers/{id}/stickers/{stickerId}`: Muda o nome de uma figurinha
+- `DELETE /api/servers/{id}/stickers/{stickerId}`: Apaga uma figurinha
+- `GET /api/stickers`: Lista as figurinhas dos seus servidores
+- `GET /api/servers/{id}/events`: Lista os eventos do servidor
+- `POST /api/servers/{id}/events`: Cria um evento
+- `GET /api/servers/{id}/events/access`: Mostra o que você pode fazer com eventos
+- `POST /api/servers/{id}/events/banner`: Envia a imagem de um evento
+- `PATCH /api/servers/{id}/events/{eventId}`: Muda um evento
+- `DELETE /api/servers/{id}/events/{eventId}`: Cancela um evento
+- `GET /api/servers/{id}/events/{eventId}/rsvps`: Lista quem vai a um evento
+- `GET /api/users/me`: Mostra a sua conta (sem o e-mail)
+- `PUT /api/users/me/status`: Muda o seu status
+- `GET /api/users/{id}/badges`: Lista as insígnias de alguém
+- `GET /api/users/{id}/profile`: Mostra o perfil de alguém
+- `GET /api/channels/{channelId}/topics`: Lista os tópicos de um canal
+- `POST /api/channels/{channelId}/topics`: Abre um tópico num canal
+- `GET /api/forums/{channelId}`: Mostra as opções e as etiquetas de um fórum
+- `PUT /api/forums/{channelId}`: Muda as opções e as etiquetas de um fórum
+- `POST /api/forums/{channelId}/attachments`: Envia um arquivo para um post do fórum
+- `GET /api/forums/{channelId}/posts`: Lista os posts de um fórum
+- `POST /api/forums/{channelId}/posts`: Publica um post num fórum
+- `GET /api/servers/{id}/topics`: Lista os tópicos ativos dos canais que você vê; dos fóruns, só os que você segue
+- `GET /api/topics/{id}`: Mostra um tópico
+- `PATCH /api/topics/{id}`: Muda o nome, fecha, reabre, fixa ou marca um tópico
+- `DELETE /api/topics/{id}`: Apaga um tópico
+- `GET /api/topics/{id}/members`: Lista quem participa de um tópico
+- `PUT /api/topics/{id}/members/me`: Segue um tópico
+- `DELETE /api/topics/{id}/members/me`: Deixa de seguir um tópico

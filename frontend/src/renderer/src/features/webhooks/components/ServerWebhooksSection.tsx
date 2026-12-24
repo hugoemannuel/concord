@@ -3,6 +3,7 @@ import Avatar from '../../../shared/ui/Avatar'
 import Button from '../../../shared/ui/Button'
 import { ChevronDownIcon, ChevronUpIcon, PlusIcon } from '../../../shared/ui/icons'
 import Input from '../../../shared/ui/Input'
+import DevDocsLink from '../../bots/components/DevDocsLink'
 import LoadGate from '../../bots/components/LoadGate'
 import { useLoad } from '../../bots/hooks/useLoad'
 import type { Channel } from '../../servers/api/channels'
@@ -185,6 +186,7 @@ export default function ServerWebhooksSection(): React.JSX.Element | null {
         Um webhook é um endereço que deixa outros sites e programas escreverem num canal: avisos do GitHub, da loja, do
         servidor de jogo. Quem usa o endereço não precisa de conta.
       </p>
+      <DevDocsLink page="webhooks">Ver como usar</DevDocsLink>
       <LoadGate state={webhooks} failedText="Não foi possível carregar os webhooks.">
         {(list) => (
           <WebhookList

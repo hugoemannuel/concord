@@ -8,7 +8,7 @@ const row = (...components) => ({ type: 1, components })
 const button = (label, custom_id) => ({ type: 2, label, custom_id })
 
 /** O app de alguém: guarda os eventos interaction:* e espera pelo que interessa. */
-async function connectApp(s, person) {
+export async function connectApp(s, person) {
   const { ticket } = await s.api('/ws/ticket', { token: person.token, method: 'POST' })
   const socket = new WebSocket(`${s.base.replace(/^http/, 'ws').replace(/\/api$/, '')}/ws?ticket=${encodeURIComponent(ticket)}`)
   const events = []

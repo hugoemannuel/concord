@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"errors"
-	"fmt"
 	"log"
 	"net"
 	"net/http"
@@ -32,12 +31,8 @@ const (
 )
 
 func main() {
-	// `concord-server capabilities`: o que este binário sabe fazer, sem tocar
-	// em banco nem porta. O deploy procura a marca no arquivo (sem executá-lo)
-	// para não instalar, com o socket do systemd ativo, um binário que não sabe
-	// usá-lo.
-	if isSubcommand(os.Args, "capabilities") {
-		fmt.Println(lifecycle.SocketActivationCapability)
+	if done, err := offline(os.Args, os.Stdout); done {
+		must(err, "")
 		return
 	}
 

@@ -31,6 +31,11 @@ test('cada grupo de download tem o seu "Outras opções" logo depois da fileira'
   }
 })
 
+test('o menu e o rodapé levam à documentação de desenvolvedores', () => {
+  assert.equal([...html.matchAll(/href="dev\/"/g)].length, 2)
+  assert.ok(existsSync(new URL('../dev/index.html', import.meta.url)))
+})
+
 test('links legais, app no navegador e arquivos da página existem', () => {
   assert.match(html, /href="privacidade.html"/)
   assert.match(html, /href="termos.html"/)

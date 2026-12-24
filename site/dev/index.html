@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<!-- Gerado por scripts/dev-docs.mjs a partir de docs/dev/inicio.md. Mude lá. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Salinha para desenvolvedores</title>
+<meta name="description" content="Os três jeitos de criar, qual ferramenta usar e os limites.">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="Salinha para desenvolvedores">
+<meta property="og:description" content="Os três jeitos de criar, qual ferramenta usar e os limites.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://salinha.bhrx.com.br/icon-512.png">
+<link rel="canonical" href="https://salinha.bhrx.com.br/dev/">
+<link rel="alternate" type="text/markdown" href="/dev/inicio.md">
+<link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&display=swap">
+<link rel="stylesheet" href="/dev/dev.css">
+<script>try{var t=localStorage.getItem('salinha-dev-tema');if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
+<script type="module" src="/dev/dev.js"></script>
+</head>
+<body>
+<a class="pular" href="#conteudo">Ir para o conteúdo</a>
+<header class="topo">
+<a class="logo" href="/" aria-label="Salinha, página inicial"><img src="/favicon.svg?v=3" width="30" height="30" alt=""><span>salinha</span></a>
+<a class="secao" href="/dev/">Desenvolvedores</a>
+<div class="busca" role="search"><input type="search" id="busca" placeholder="Buscar" aria-label="Buscar na documentação" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="achados" aria-autocomplete="list"><ul id="achados" role="listbox" aria-label="Resultados" hidden></ul></div>
+<button type="button" class="tema" data-tema-botao aria-label="Trocar entre claro e escuro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button>
+</header>
+<div class="corpo">
+<nav class="menu" aria-label="Documentação"><details><summary><span>Começo rápido</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><ul><li><a href="/dev/" aria-current="page">Começo rápido</a></li><li><a href="/dev/sem-codigo/">Bot sem código</a></li><li><a href="/dev/bots/">Bots com código</a></li><li><a href="/dev/comandos/">Comandos e botões</a></li><li><a href="/dev/exemplos/">Exemplos</a></li><li><a href="/dev/webhooks/">Webhooks</a></li><li><a href="/dev/plugins/">Plugins</a></li><li><a href="/dev/mcp/">MCP</a></li><li><a href="/dev/api/">Referência da API</a></li></ul></details></nav>
+<main id="conteudo" tabindex="-1">
+<div class="ferramentas"><button type="button" class="ia" data-copiar-ia="/dev/inicio.md"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg><span>Copiar para a IA</span></button><a href="/dev/inicio.md">Ver em texto</a></div>
+<article>
+<h1>Crie para a Salinha</h1>
+<p>Um bot que recebe quem chega, um aviso do GitHub no canal, uma enquete no painel do lado. Escolha como você quer começar.</p>
+<div class="caminhos"><a class="cartao" href="/dev/sem-codigo/"><strong>Não sei programar</strong><p>Monte um bot com regras prontas, como &quot;quando alguém entrar, mande isto&quot;. Ele fica ligado sempre, sem nada no seu computador.</p></a><a class="cartao" href="#com-a-sua-ia"><strong>Quero que a IA faça</strong><p>Diga o que quer em português. O Claude, o ChatGPT ou outra IA escreve, e você só cola.</p></a><a class="cartao" href="#com-codigo"><strong>Sei programar</strong><p>Um arquivo de SDK, sem instalar nada. Bot no ar em três passos.</p></a></div>
+<h2 id="com-a-sua-ia"><a class="ancora" href="#com-a-sua-ia">Com a sua IA</a></h2>
+<ol><li>Na Salinha, abra <strong>Configurações → Bots e API</strong> e crie o bot. Só precisa de um nome.</li><li>Em <strong>Começar</strong>, escolha <strong>Com IA</strong> e escreva o que ele deve fazer. Exemplo: &quot;dê boas-vindas em #geral e responda /regras com as regras&quot;.</li><li>Toque em <strong>Copiar e abrir o Claude</strong> (ou o ChatGPT) e cole. O texto já leva o que a IA precisa saber, com os ids dos canais do seu servidor.</li><li>Cole a resposta onde o app pedir. Pronto.</li></ol>
+<p>Para um <strong>plugin</strong>, que é um painel dentro do canal, o caminho é o mesmo em <strong>Configurações → Plugins → Criar com IA</strong>.</p>
+<p>Quer pedir por fora do app? Dê à sua IA este endereço, que tem a documentação inteira em um arquivo só:</p>
+<div class="codigo"><button type="button" class="copiar" data-copiar>Copiar</button><pre tabindex="0"><code class="lang-texto">https://salinha.bhrx.com.br/dev/llms-full.txt</code></pre></div>
+<div class="aviso"><p><strong>Nunca cole o token do bot na conversa com a IA.</strong> Ela não precisa dele. O token vai só no arquivo <code>.env</code>, no seu computador.</p></div>
+<h2 id="com-codigo"><a class="ancora" href="#com-codigo">Com código</a></h2>
+<p>Você precisa do <a href="https://nodejs.org/pt">Node 22 ou mais novo</a> e de um bot criado em <strong>Configurações → Bots e API</strong>, já adicionado ao seu servidor.</p>
+<ol><li>Crie uma pasta e baixe nela o <a href="/dev/salinha.js">salinha.js</a> (botão direito, <strong>Salvar link como</strong>).</li><li>Salve estes dois arquivos na mesma pasta, com estes nomes exatos (<code>.env</code> começa com ponto e não tem <code>.txt</code> no fim):</li></ol>
+<div class="codigo"><span class="arquivo">bot.mjs</span><button type="button" class="copiar" data-copiar>Copiar</button><pre tabindex="0"><code class="lang-js">import { Bot } from './salinha.js'
+
+const bot = new Bot({ token: process.env.SALINHA_TOKEN, url: process.env.SALINHA_URL })
+
+// Escreva /ola num canal do servidor e ele responde.
+bot.command('ola', 'Diz oi', (i) =&gt; i.reply(`Oi, ${i.user.display_name}!`))
+
+bot.start()</code></pre></div>
+<div class="codigo"><span class="arquivo">.env</span><button type="button" class="copiar" data-copiar>Copiar</button><pre tabindex="0"><code class="lang-texto">SALINHA_TOKEN=cole-o-token-aqui
+SALINHA_URL=https://app-salinha.bhrx.com.br</code></pre></div>
+<ol start="3"><li>Abra o terminal nessa pasta (no Windows, escreva <code>cmd</code> na barra de endereço da pasta e aperte Enter) e ligue o bot:</li></ol>
+<div class="codigo"><button type="button" class="copiar" data-copiar>Copiar</button><pre tabindex="0"><code class="lang-sh">node --env-file=.env bot.mjs</code></pre></div>
+<p>Apareceu &quot;está no ar&quot;? Escreva <code>/ola</code> num canal. O bot funciona enquanto esse programa estiver rodando.</p>
+<h2 id="qual-ferramenta-usar"><a class="ancora" href="#qual-ferramenta-usar">Qual ferramenta usar</a></h2>
+<div class="tabela" tabindex="0" role="region" aria-label="Tabela"><table><thead><tr><th>Você quer</th><th>Use</th></tr></thead><tbody><tr><td>Boas-vindas, respostas prontas, cargo por botão, aviso com hora marcada</td><td><a href="/dev/sem-codigo/">Bot sem código</a></td></tr><tr><td>Consultar outro site, guardar dados, jogos, regras do seu jeito</td><td><a href="/dev/bots/">Bot com código</a></td></tr><tr><td>Só mandar avisos para um canal (GitHub, Grafana, um script)</td><td><a href="/dev/webhooks/">Webhook</a></td></tr><tr><td>Uma tela dentro do canal: enquete, placar, cronômetro</td><td><a href="/dev/plugins/">Plugin</a></td></tr><tr><td>Que a sua IA use a Salinha por você</td><td><a href="/dev/mcp/">MCP</a></td></tr></tbody></table></div>
+<h2 id="limites"><a class="ancora" href="#limites">Limites</a></h2>
+<div class="tabela" tabindex="0" role="region" aria-label="Tabela"><table><thead><tr><th>O quê</th><th>Quanto</th></tr></thead><tbody><tr><td>Bots por conta</td><td>10</td></tr><tr><td>Bots por servidor</td><td>25</td></tr><tr><td>Pedidos à API</td><td>20 por segundo e 600 por minuto, por bot ou pessoa</td></tr><tr><td>Mensagens</td><td>5 a cada 5 segundos em cada canal</td></tr><tr><td>Mensagens por webhook</td><td>5 a cada 2 segundos e 30 por minuto</td></tr><tr><td>Texto da mensagem</td><td>4.000 letras</td></tr><tr><td>Plugins por conta</td><td>10, de até 512 KB cada</td></tr></tbody></table></div>
+<p>Criar bot e plugin pede o e-mail confirmado.</p>
+</article>
+<nav class="vizinhas" aria-label="Outras páginas"><span></span><a href="/dev/sem-codigo/"><small>Próxima</small>Bot sem código</a></nav>
+</main>
+<nav class="indice" aria-label="Nesta página"><p>Nesta página</p><ul><li><a href="#com-a-sua-ia">Com a sua IA</a></li><li><a href="#com-codigo">Com código</a></li><li><a href="#qual-ferramenta-usar">Qual ferramenta usar</a></li><li><a href="#limites">Limites</a></li></ul></nav>
+</div>
+<footer class="pe"><p>Para a sua IA: <a href="/dev/llms-full.txt">a documentação inteira em um arquivo</a>. Achou um erro? <a href="https://github.com/hugoemannuel/concord/issues">Conte no GitHub</a>.</p><p><a href="/privacidade.html">Privacidade</a> <a href="/termos.html">Termos de uso</a></p></footer>
+<div id="recado" role="status" class="recado" hidden></div>
+</body>
+</html>

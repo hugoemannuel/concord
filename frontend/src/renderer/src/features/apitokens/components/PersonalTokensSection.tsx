@@ -3,6 +3,7 @@ import Button from '../../../shared/ui/Button'
 import SectionHeader from '../../../shared/ui/SectionHeader'
 import Spinner from '../../../shared/ui/Spinner'
 import { useNow } from '../../../shared/hooks/useNow'
+import DevDocsLink from '../../bots/components/DevDocsLink'
 import { useTokensStore } from '../store/tokensStore'
 import CreateToken from './CreateToken'
 import TokenList from './TokenList'
@@ -49,6 +50,7 @@ export default function PersonalTokensSection(): React.JSX.Element {
           Um token deixa um programa seu usar a Salinha pela sua conta, só com as permissões que
           você marcar.
         </p>
+        <DevDocsLink page="api">Ver a referência da API</DevDocsLink>
       </div>
       <Tokens />
     </section>

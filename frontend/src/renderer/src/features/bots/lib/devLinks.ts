@@ -8,6 +8,11 @@ export const DEV_DOCS_URL = `${DOWNLOAD_URL}/dev`
 export const LLMS_URL = `${DEV_DOCS_URL}/llms-full.txt`
 export const SDK_URL = `${DEV_DOCS_URL}/salinha.js`
 
+/** As páginas da documentação que o app abre (scripts/dev-docs.test.mjs confere que existem). */
+export type DevPage = 'webhooks' | 'plugins' | 'api'
+
+export const devPageUrl = (page: DevPage): string => `${DEV_DOCS_URL}/${page}/`
+
 /** No navegador a API é relativa ("/api"): vale a origem da página. */
 export function originOfApi(apiBase: string, pageOrigin: string | undefined): string {
   return /^https?:/.test(apiBase) ? new URL(apiBase).origin : (pageOrigin ?? '')
