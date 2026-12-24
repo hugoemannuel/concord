@@ -1293,8 +1293,9 @@ setInterval(async () => {
       await bot.send(r, `⏰ @${r.username}, você pediu para lembrar: ${r.text}`)
     } catch (e) {
       console.error('Lembrete não saiu:', e.message)
-      // Sem internet: fica na lista e tenta de novo. Recusado (canal apagado, por exemplo): desiste.
-      if (!(e instanceof SalinhaError)) break
+      // Recusado (canal apagado, por exemplo): desiste. Sem internet ou com a Salinha fora: tenta de novo.
+      const refused = e instanceof SalinhaError && e.status < 500 && e.status !== 429
+      if (!refused) break
     }
     reminders = reminders.filter((other) => other !== r)
     save()

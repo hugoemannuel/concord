@@ -89,6 +89,7 @@ test('exemplos da documentação', { skip: !database && 'defina TEST_DATABASE_UR
     let stop = await start()
     t.after(async () => {
       await stop()
+      if (!t.passed) console.log(`O que ${file} escreveu:\n${output}`)
       await api(`/bots/${bot.id}`, { token: ana.token, method: 'DELETE' })
       assert.doesNotMatch(output, /Erro em|Error/, output)
       assert.ok(!output.includes(token), 'o token apareceu no terminal')
