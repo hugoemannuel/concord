@@ -37,7 +37,9 @@ type world struct {
 	edits     []message.RichEdit
 	disabled  []string
 	sendErr   error
-	http      func(headers map[string]string, body []byte) (int, []byte, error)
+	// quote: a mensagem que as do bot respondem.
+	quote *message.ReplyPreview
+	http  func(headers map[string]string, body []byte) (int, []byte, error)
 
 	toBot []Event
 	toApp []appLog
@@ -135,6 +137,9 @@ func (w *world) Edit(_ context.Context, e message.RichEdit) (*message.Message, e
 		return nil, message.ErrMessageNotFound
 	}
 	w.edits = append(w.edits, e)
+	if msg.ReplyTo == nil && w.quote != nil {
+		msg.ReplyTo = w.quote
+	}
 	if e.Content != nil {
 		msg.Content = *e.Content
 	}

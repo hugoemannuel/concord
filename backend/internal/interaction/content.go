@@ -3,6 +3,7 @@ package interaction
 import (
 	"bytes"
 	"encoding/json"
+	"strings"
 
 	"gin-quickstart/backend/internal/richmessage"
 )
@@ -17,7 +18,11 @@ type content struct {
 
 // content valida os campos de mensagem; o erro junta os de todos.
 func (d Data) content() (content, error) {
-	c := content{text: d.Content}
+	c := content{}
+	if d.Content != nil {
+		text := strings.ReplaceAll(*d.Content, "\x00", "") // o Postgres não guarda o NUL
+		c.text = &text
+	}
 	embeds, embedsErr := richmessage.ParseEmbeds(d.Embeds)
 	components, componentsErr := richmessage.ParseComponents(d.Components, false)
 	mentions, mentionsErr := richmessage.ParseMentions(d.AllowedMentions)

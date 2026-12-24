@@ -45,8 +45,10 @@ A pessoa usa um comando, um botão, uma lista ou um modal; o bot responde. Forç
 - Quem usa precisa ver a sala e poder escrever nela. O bot precisa vê-la; a resposta pública passa pelas permissões dele, e
   a efêmera só pede que ele ainda esteja lá. Botão e escolhas são conferidos contra a mensagem de verdade.
 - O endereço HTTP é conferido ao salvar: responde ao `ping` e **recusa uma assinatura errada**. As chamadas usam o
-  `SafeClient`, só https, sem redirecionamento, 3 s e até 1 MB. Falhou 20 vezes seguidas: desliga, e o motivo aparece na
-  ficha. A conta fica em memória; salvar o endereço de novo religa.
+  `SafeClient`, só https, sem redirecionamento, 3 s e até 1 MB. Falhou 20 vezes seguidas, por pelo menos 10 minutos: desliga, e o
+  motivo aparece na ficha. Sem o tempo, uma pessoa repetindo um comando que quebra o bot o desligaria para todos. A conta fica em memória; salvar o endereço de novo religa.
+- Mensagens públicas: 20 a cada 10 s por bot e sala, somando as interações de todos. Efêmeras: 32 MB no total e 4 MB por
+  bot.
 - A resposta de um botão cita a mensagem dele em vez de mostrar "usou /comando".
 
 ## Consequências

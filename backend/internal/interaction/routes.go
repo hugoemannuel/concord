@@ -26,7 +26,7 @@ func Routes(router *gin.RouterGroup, h *Handler, authMiddleware gin.HandlerFunc)
 
 	// Do bot: sem login, com o token da própria interação no caminho (o httplog não
 	// o grava).
-	bot := router.Group("/interactions/:id/:token")
+	bot := router.Group("/interactions/:id/:token", hideToken)
 	bot.POST("/callback", h.Callback)
 	bot.POST("/messages", h.FollowUp)
 	bot.PATCH("/messages/@original", h.EditOriginal)

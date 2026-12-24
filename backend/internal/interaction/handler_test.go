@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"net/http/httputil"
 	"strings"
 	"testing"
 
@@ -110,4 +111,16 @@ func TestRespondBotErros(t *testing.T) {
 			t.Errorf("%v = %s", err, rec.Body)
 		}
 	}
+}
+
+func TestOTokenSaiDoPedido(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	r.POST("/api/interactions/:id/:token/callback", hideToken, func(c *gin.Context) {
+		dump, _ := httputil.DumpRequest(c.Request, false)
+		if strings.Contains(string(dump)+c.Param("token"), "SEGREDO") || c.GetString(tokenKey) != "SEGREDO" {
+			t.Errorf("pedido = %s", dump)
+		}
+	})
+	r.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("POST", "/api/interactions/i1/SEGREDO/callback", nil))
 }

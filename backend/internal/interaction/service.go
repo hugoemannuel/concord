@@ -117,10 +117,12 @@ type Service struct {
 }
 
 func NewService(ctx context.Context, deps Deps) *Service {
+	ephemerals := newBounded[*ephemeral](maxEphemerals, maxEphemeralBytes, Lifetime)
+	ephemerals.maxPerGroup = maxBotEphemeralBytes
 	return &Service{
 		Deps: deps, ctx: ctx, calls: newHTTPCalls(), writes: newWriteLimits(),
 		sessions:   newBounded[*session](maxSessions, maxSessions, Lifetime),
-		ephemerals: newBounded[*ephemeral](maxEphemerals, maxEphemeralBytes, Lifetime),
+		ephemerals: ephemerals,
 	}
 }
 

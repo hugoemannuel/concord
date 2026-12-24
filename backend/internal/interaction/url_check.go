@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/ed25519"
 	"encoding/json"
+	"errors"
 	"time"
 
 	"gin-quickstart/backend/internal/botapp"
@@ -48,10 +49,20 @@ func (c *URLChecker) Check(ctx context.Context, bot botapp.Bot, url string) erro
 	if !isPong(answer) {
 		return refused(`O endereço respondeu ao ping, mas não com {"type":"pong"}.`)
 	}
-	if _, err := c.ping(ctx, url, sign(forgedKey(), body, now), body); err == nil {
+	_, err = c.ping(ctx, url, sign(forgedKey(), body, now), body)
+	return forgeryRefused(err)
+}
+
+// forgeryRefused: nil se o pedido com a assinatura errada foi recusado (4xx).
+func forgeryRefused(err error) error {
+	var fault *endpointError
+	switch {
+	case err == nil:
 		return refused("O endereço aceitou um pedido com a assinatura errada. Confira a assinatura de cada pedido com a chave pública do bot e responda 401 quando ela não bater.")
+	case errors.As(err, &fault) && fault.status >= 400 && fault.status < 500:
+		return nil
 	}
-	return nil
+	return refused("O endereço precisa responder 401 a um pedido com a assinatura errada, mas " + err.Error() + ".")
 }
 
 func refused(reason string) error { return &botapp.URLCheckError{Reason: reason} }

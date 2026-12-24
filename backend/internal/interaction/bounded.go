@@ -10,37 +10,63 @@ import (
 // quanto tempo desde o último put. Acima deles sai o mais antigo.
 type bounded[V any] struct {
 	max, maxBytes int
-	ttl           time.Duration
+	// maxPerGroup: bytes de um grupo só (um bot não ocupa o lugar dos outros).
+	maxPerGroup int
+	ttl         time.Duration
 
 	mu    sync.Mutex
 	items map[string]*list.Element
 	order *list.List // do mais antigo para o mais novo
 	bytes int
+	// groups: bytes de cada grupo.
+	groups map[string]int
 }
 
 type boundedItem[V any] struct {
 	key     string
+	group   string
 	value   V
 	size    int
 	expires time.Time
 }
 
 func newBounded[V any](max, maxBytes int, ttl time.Duration) *bounded[V] {
-	return &bounded[V]{max: max, maxBytes: maxBytes, ttl: ttl, items: map[string]*list.Element{}, order: list.New()}
+	return &bounded[V]{max: max, maxBytes: maxBytes, maxPerGroup: maxBytes, ttl: ttl, items: map[string]*list.Element{}, order: list.New(), groups: map[string]int{}}
 }
 
 // put grava (ou troca) e devolve o que saiu para caber.
 func (b *bounded[V]) put(key string, value V, size int) (evicted []V) {
+	return b.putIn("", key, value, size)
+}
+
+// putIn é o put de um valor de um grupo.
+func (b *bounded[V]) putIn(group, key string, value V, size int) (evicted []V) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	b.drop(b.items[key])
-	b.items[key] = b.order.PushBack(&boundedItem[V]{key: key, value: value, size: size, expires: time.Now().Add(b.ttl)})
+	b.items[key] = b.order.PushBack(&boundedItem[V]{key: key, group: group, value: value, size: size, expires: time.Now().Add(b.ttl)})
 	b.bytes += size
+	b.groups[group] += size
+	evict := func(e *list.Element) {
+		evicted = append(evicted, e.Value.(*boundedItem[V]).value)
+		b.drop(e)
+	}
+	for b.groups[group] > b.maxPerGroup {
+		evict(b.oldestOf(group))
+	}
 	for front := b.order.Front(); front != nil && b.excess(front); front = b.order.Front() {
-		evicted = append(evicted, front.Value.(*boundedItem[V]).value)
-		b.drop(front)
+		evict(front)
 	}
 	return evicted
+}
+
+func (b *bounded[V]) oldestOf(group string) *list.Element {
+	for e := b.order.Front(); e != nil; e = e.Next() {
+		if e.Value.(*boundedItem[V]).group == group {
+			return e
+		}
+	}
+	return nil
 }
 
 func (b *bounded[V]) excess(front *list.Element) bool {
@@ -54,6 +80,9 @@ func (b *bounded[V]) drop(e *list.Element) {
 	item := b.order.Remove(e).(*boundedItem[V])
 	delete(b.items, item.key)
 	b.bytes -= item.size
+	if b.groups[item.group] -= item.size; b.groups[item.group] == 0 {
+		delete(b.groups, item.group)
+	}
 }
 
 func (b *bounded[V]) get(key string) (value V, ok bool) {

@@ -118,6 +118,7 @@ func TestEnderecoQueFalha20VezesSeguidasEDesligado(t *testing.T) {
 		})
 		fail := func(n int) {
 			for range n {
+				time.Sleep(time.Minute)
 				w.use()
 			}
 		}

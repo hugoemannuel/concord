@@ -4,6 +4,7 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"net/url"
 	"strconv"
 
 	"gin-quickstart/backend/internal/botcommand"
@@ -86,6 +87,24 @@ func respondOpenError(c *gin.Context, err error) {
 	}
 }
 
+// tokenKey: onde hideToken deixa o token para as rotas.
+const tokenKey = "interactionToken"
+
+// hideToken tira o token do pedido antes de qualquer outra coisa: um panic mais
+// adiante não tem como mostrá-lo no log. (O log de pedidos usa httplog.)
+func hideToken(c *gin.Context) {
+	c.Set(tokenKey, c.Param("token"))
+	hidden := "/api/interactions/" + c.Param("id") + "/REDACTED"
+	for i := range c.Params {
+		if c.Params[i].Key == "token" {
+			c.Params[i].Value = "REDACTED"
+		}
+	}
+	c.Request.URL = &url.URL{Path: hidden}
+	c.Request.RequestURI = hidden
+	c.Next()
+}
+
 // Callback: POST /interactions/:id/:token/callback, a primeira resposta do bot. O
 // token da interação é a autorização: só o bot dela o recebeu.
 func (h *Handler) Callback(c *gin.Context) {
@@ -93,7 +112,7 @@ func (h *Handler) Callback(c *gin.Context) {
 	if !bindBot(c, &cb) {
 		return
 	}
-	msg, err := h.interactions.Respond(c.Request.Context(), c.Param("id"), c.Param("token"), cb)
+	msg, err := h.interactions.Respond(c.Request.Context(), c.Param("id"), c.GetString(tokenKey), cb)
 	respondBot(c, gin.H{"message": msg}, err)
 }
 
@@ -103,13 +122,13 @@ func (h *Handler) EditOriginal(c *gin.Context) {
 	if !bindBot(c, &d) {
 		return
 	}
-	msg, err := h.interactions.EditOriginal(c.Request.Context(), c.Param("id"), c.Param("token"), d)
+	msg, err := h.interactions.EditOriginal(c.Request.Context(), c.Param("id"), c.GetString(tokenKey), d)
 	respondBot(c, msg, err)
 }
 
 // DeleteOriginal: DELETE /interactions/:id/:token/messages/@original.
 func (h *Handler) DeleteOriginal(c *gin.Context) {
-	if err := h.interactions.DeleteOriginal(c.Request.Context(), c.Param("id"), c.Param("token")); err != nil {
+	if err := h.interactions.DeleteOriginal(c.Request.Context(), c.Param("id"), c.GetString(tokenKey)); err != nil {
 		respondBot(c, nil, err)
 		return
 	}
@@ -122,7 +141,7 @@ func (h *Handler) FollowUp(c *gin.Context) {
 	if !bindBot(c, &d) {
 		return
 	}
-	msg, err := h.interactions.FollowUp(c.Request.Context(), c.Param("id"), c.Param("token"), d)
+	msg, err := h.interactions.FollowUp(c.Request.Context(), c.Param("id"), c.GetString(tokenKey), d)
 	respondBot(c, msg, err)
 }
 

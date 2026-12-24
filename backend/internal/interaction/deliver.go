@@ -40,7 +40,7 @@ func (s *Service) runEngine(sess *session, ev Event) {
 	}
 	if err != nil {
 		log.Printf("[interaction] regras de %s: %v", sess.botID, err)
-		s.finish(sess, reasonUnavailable)
+		s.undelivered(sess, reasonUnavailable)
 	}
 }
 
@@ -66,15 +66,17 @@ func (s *Service) callEndpoint(sess *session, target botapp.InteractionTarget, e
 	}
 	defer s.calls.release(sess.botID)
 	err := s.exchange(sess, target, ev)
-	s.countResult(endpoint{sess.botID, target.URL}, err)
 	if err == nil {
+		s.calls.worked(sess.botID)
 		return
 	}
 	reason := reasonUnavailable
 	if err.Error() == lateReason {
 		reason = reasonTimeout
 	}
-	s.finish(sess, reason)
+	if !s.undelivered(sess, reason) {
+		s.countFailure(sess.botID, target.URL, err)
+	}
 }
 
 func (s *Service) exchange(sess *session, target botapp.InteractionTarget, ev Event) error {
@@ -95,23 +97,17 @@ func (s *Service) exchange(sess *session, target botapp.InteractionTarget, ev Ev
 	return s.accept(sess, cb)
 }
 
-// countResult conta as falhas que são do endereço (a recusa por falta de permissão
+// countFailure conta as falhas que são do endereço (a recusa por falta de permissão
 // no canal, por exemplo, não é) e desliga o que falha sem parar.
-func (s *Service) countResult(e endpoint, err error) {
+func (s *Service) countFailure(botID, url string, err error) {
 	reason := endpointFault(err)
-	if reason == "" {
-		if err == nil {
-			s.calls.worked(e)
-		}
-		return
-	}
-	if s.ctx.Err() != nil || !s.calls.failed(e) {
+	if reason == "" || s.ctx.Err() != nil || !s.calls.failed(botID, url) {
 		return
 	}
 	ctx, cancel := context.WithTimeout(s.ctx, answerWork)
 	defer cancel()
-	if err := s.Bots.DisableInteractions(ctx, e.botID, e.url, cut(reason, maxReason)); err != nil {
-		log.Printf("[interaction] desligar o endereço de %s: %v", e.botID, err)
+	if err := s.Bots.DisableInteractions(ctx, botID, url, cut(reason, maxReason)); err != nil {
+		log.Printf("[interaction] desligar o endereço de %s: %v", botID, err)
 	}
 }
 

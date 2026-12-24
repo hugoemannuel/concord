@@ -94,6 +94,21 @@ func (s *Service) finish(sess *session, reason string) {
 	s.closeLocked(sess, reason)
 }
 
+// undelivered encerra a interação que a entrega não conseguiu levar. true = o bot já
+// tinha respondido pela API: ela continua valendo, e a entrega não falhou.
+func (s *Service) undelivered(sess *session, reason string) (answeredAnyway bool) {
+	if s.ctx.Err() != nil {
+		reason = reasonRestarted // foi o servidor que parou, não o bot
+	}
+	sess.mu.Lock()
+	defer sess.mu.Unlock()
+	if sess.state == deferred || sess.state == answered {
+		return true
+	}
+	s.closeLocked(sess, reason)
+	return false
+}
+
 func (s *Service) closeLocked(sess *session, reason string) {
 	if sess.state.waiting() {
 		s.tell(sess, "failed", appEvent{Reason: reason})

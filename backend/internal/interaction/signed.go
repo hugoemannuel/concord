@@ -33,7 +33,10 @@ func sign(key ed25519.PrivateKey, body []byte, now time.Time) map[string]string 
 }
 
 // endpointError é uma falha do endereço do bot, no texto que o dono lê na ficha.
-type endpointError struct{ reason string }
+type endpointError struct {
+	reason string
+	status int // 0 = não chegou a responder
+}
 
 func (e *endpointError) Error() string { return e.reason }
 
@@ -42,11 +45,11 @@ func post(ctx context.Context, client Poster, url string, headers map[string]str
 	status, answer, err := client.PostJSON(ctx, url, headers, body, maxAnswerBytes)
 	switch {
 	case err != nil:
-		return nil, &endpointError{explain(err)}
+		return nil, &endpointError{reason: explain(err)}
 	case status >= 300 && status < 400:
-		return nil, &endpointError{fmt.Sprintf("respondeu com um redirecionamento (%d)", status)}
+		return nil, &endpointError{fmt.Sprintf("respondeu com um redirecionamento (%d)", status), status}
 	case status < 200 || status > 299:
-		return nil, &endpointError{fmt.Sprintf("respondeu com o código %d", status)}
+		return nil, &endpointError{fmt.Sprintf("respondeu com o código %d", status), status}
 	}
 	return answer, nil
 }
@@ -73,7 +76,7 @@ func readCallback(answer []byte) (*Callback, error) {
 	}
 	var cb Callback
 	if err := json.Unmarshal(answer, &cb); err != nil {
-		return nil, &endpointError{"respondeu algo que não é o JSON de uma resposta"}
+		return nil, &endpointError{reason: "respondeu algo que não é o JSON de uma resposta"}
 	}
 	return &cb, nil
 }

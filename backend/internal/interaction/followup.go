@@ -12,11 +12,22 @@ import (
 // Depois da primeira resposta: por 15 minutos o bot edita ou apaga a @original e
 // manda outras mensagens.
 
-// writeLimits: quantas vezes por interação, para um bot em laço não encher a sala.
-type writeLimits struct{ perSession *ratelimit.Limiter }
+// publicPerWindow: mensagens públicas de um bot numa sala a cada publicWindow,
+// somando as interações de todos. Mais folgado que o da API (5 a cada 5 s), porque
+// cada uma nasce do uso de alguém.
+const (
+	publicPerWindow = 20
+	publicWindow    = 10 * time.Second
+)
+
+// writeLimits: por interação, para um bot em laço, e por bot e sala.
+type writeLimits struct{ perSession, public *ratelimit.Limiter }
 
 func newWriteLimits() *writeLimits {
-	return &writeLimits{ratelimit.New(5, 5*time.Second, maxSessions)}
+	return &writeLimits{
+		perSession: ratelimit.New(5, 5*time.Second, maxSessions),
+		public:     ratelimit.New(publicPerWindow, publicWindow, maxSessions),
+	}
 }
 
 // LimitError: escreveu demais; RetryAfter diz quanto esperar.

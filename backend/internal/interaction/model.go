@@ -27,6 +27,8 @@ const (
 	maxSessions       = 10_000
 	maxEphemerals     = 10_000
 	maxEphemeralBytes = 32 << 20
+	// maxBotEphemeralBytes: o que as efêmeras de um bot só ocupam.
+	maxBotEphemeralBytes = 4 << 20
 )
 
 // Tipos de interação (contrato público).

@@ -153,15 +153,20 @@ func (s *Service) publish(ctx context.Context, sess *session, c content) (*Messa
 	} else if sess.source != nil && !sess.source.ephemeral {
 		post.ReplyToID = &sess.source.id
 	}
+	place := sess.botID + "|" + sess.room.ChannelID + sess.room.ConversationID
+	if wait, ok := s.writes.public.Allow(place); !ok {
+		return nil, &LimitError{wait}
+	}
 	msg, err := s.Sender.Publish(ctx, post)
 	if errors.Is(err, message.ErrInvalidReply) { // a mensagem do botão já foi apagada
 		post.ReplyToID = nil
 		msg, err = s.Sender.Publish(ctx, post)
 	}
 	if err != nil {
+		s.writes.public.Undo(place)
 		return nil, err
 	}
-	return &Message{Message: *msg}, nil
+	return &Message{Message: forBot(*msg)}, nil
 }
 
 // edit troca uma mensagem do bot; o que não veio fica como está.
@@ -176,5 +181,5 @@ func (s *Service) edit(ctx context.Context, sess *session, ref messageRef, c con
 	if err != nil {
 		return nil, err
 	}
-	return &Message{Message: *msg}, nil
+	return &Message{Message: forBot(*msg)}, nil
 }

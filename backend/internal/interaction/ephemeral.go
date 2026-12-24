@@ -18,6 +18,7 @@ import (
 // botões dela funcionarem e para o bot poder trocá-la.
 
 type ephemeral struct {
+	botID  string
 	userID string
 	room   message.Room
 	msg    message.Message
@@ -47,7 +48,7 @@ func (s *Service) sendEphemeral(ctx context.Context, sess *session, c content) (
 	if err := s.fill(ctx, sess.owner, &msg, c); err != nil {
 		return nil, err
 	}
-	s.keep(&ephemeral{userID: sess.user.ID, room: sess.room, msg: msg})
+	s.keep(&ephemeral{botID: sess.botID, userID: sess.user.ID, room: sess.room, msg: msg})
 	out := &Message{Message: msg, Ephemeral: true}
 	s.tell(sess, "reply", appEvent{Message: out})
 	return out, nil
@@ -75,7 +76,7 @@ func (s *Service) editEphemeral(ctx context.Context, sess *session, id string, c
 
 func (s *Service) keep(e *ephemeral) {
 	raw, _ := json.Marshal(e.msg)
-	s.ephemerals.put(e.msg.ID, e, len(raw))
+	s.ephemerals.putIn(e.botID, e.msg.ID, e, len(raw))
 }
 
 // fill põe na mensagem o que veio, com as regras de uma mensagem gravada: tamanho,
@@ -86,7 +87,7 @@ func (s *Service) fill(ctx context.Context, owner string, msg *message.Message, 
 		text = ""
 	}
 	if c.text != nil {
-		text = strings.ReplaceAll(*c.text, "\x00", "")
+		text = *c.text
 	}
 	if size := utf8.RuneCountInString(text); size > message.MaxMessageLength {
 		return richmessage.Invalid("content", fmt.Sprintf("tem %d letras; o máximo é %d", size, message.MaxMessageLength))
