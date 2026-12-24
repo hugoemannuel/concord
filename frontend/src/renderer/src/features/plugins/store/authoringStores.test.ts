@@ -16,7 +16,9 @@ import { testHosted } from '../lib/pluginFixture'
 import { useMyPluginsStore } from './myPluginsStore'
 import { editorDirty, EMPTY_SOURCE, usePluginEditorStore } from './pluginEditorStore'
 import { reviewStat, usePluginReviewStore } from './pluginReviewStore'
+import { usePluginsStore } from './pluginsStore'
 import { usePluginTestStore } from './pluginTestStore'
+import { resetPlugins } from './resetPlugins'
 
 const source = { ...EMPTY_SOURCE, name: 'Bolão', description: 'd', html: '<p>oi</p>' }
 const editor = usePluginEditorStore.getState
@@ -147,4 +149,18 @@ describe('fila do time', () => {
     [[testHosted()], 1, '1 esperando, 1 denúncia'],
     [[testHosted(), testHosted()], 2, '2 esperando, 2 denúncias']
   ])('card da área do time', (pending, reports, text) => expect(reviewStat(pending, reports)).toBe(text))
+})
+
+it('sair da conta não deixa nada para a próxima', async () => {
+  editor().openNew(source)
+  await usePluginTestStore.getState().start(testHosted())
+  useMyPluginsStore.setState({ plugins: [testHosted()] })
+  usePluginsStore.setState({ byServer: { s1: [testHosted()] }, catalog: [testHosted()] })
+  usePluginReviewStore.setState({ pending: [testHosted()] })
+  resetPlugins()
+  expect(editor().draft).toBeNull()
+  expect(usePluginTestStore.getState().testing).toBeNull()
+  expect(useMyPluginsStore.getState().plugins).toBeNull()
+  expect(usePluginsStore.getState()).toMatchObject({ byServer: {}, catalog: null })
+  expect(usePluginReviewStore.getState().pending).toBeNull()
 })

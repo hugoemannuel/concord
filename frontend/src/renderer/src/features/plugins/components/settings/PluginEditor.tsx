@@ -82,7 +82,7 @@ function TeamNote({ plugin }: { plugin: Plugin | null }): React.JSX.Element | nu
   )
 }
 
-/** O código e a ficha de um lado, a página funcionando do outro. */
+/** O código e a ficha de um lado, a página funcionando do outro (em cima, na tela estreita). */
 function Workbench({ draft, plugin }: { draft: PluginSourceCode; plugin: Plugin | null }): React.JSX.Element {
   const change = usePluginEditorStore((s) => s.change)
   const [asking, setAsking] = useState(false)
@@ -107,7 +107,7 @@ function Workbench({ draft, plugin }: { draft: PluginSourceCode; plugin: Plugin 
           ))}
         <EditorFields draft={draft} onChange={change} readOnly={plugin?.status === 'removed'} />
       </div>
-      <div className="min-w-0 lg:sticky lg:top-6 lg:self-start">
+      <div className="min-w-0 max-lg:order-first lg:sticky lg:top-6 lg:self-start">
         <PluginPreview source={draft} />
       </div>
     </div>
