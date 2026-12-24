@@ -10,6 +10,7 @@ import type { Plugin } from '../api/plugins'
 import ReportsList from '../components/review/ReportsList'
 import ReviewCard from '../components/review/ReviewCard'
 import SearchAllPlugins from '../components/review/SearchAllPlugins'
+import { TOUCH_BUTTONS } from '../lib/touchButtons'
 import { usePluginReviewStore } from '../store/pluginReviewStore'
 
 function Queue({ pending }: { pending: Plugin[] }): React.JSX.Element {
@@ -36,7 +37,7 @@ function PluginReviewView(): React.JSX.Element {
         <h1 className="text-ds-md font-bold text-strong">Plugins</h1>
       </header>
       <main className="flex-1 overflow-y-auto p-4 sm:p-6">
-        <div className="mx-auto flex max-w-4xl flex-col gap-8">
+        <div className={`mx-auto flex max-w-4xl flex-col gap-8 ${TOUCH_BUTTONS}`}>
           {failed && (
             <div className="flex flex-col items-start gap-3">
               <p className="text-ds-sm text-muted">Não foi possível carregar a fila.</p>

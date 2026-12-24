@@ -87,13 +87,12 @@ function PanelHeader({ plugin, pinned, onPin, onReport, onClose }: HeaderProps):
       <span className="ml-auto flex shrink-0 items-center">
         <IconButton
           icon={PinIcon}
-          size="sm"
           className={`max-md:hidden ${pinned ? 'text-brand' : ''}`}
           label={pinned ? 'Soltar o painel' : 'Manter o painel aberto'}
           aria-pressed={pinned}
           onClick={onPin}
         />
-        {onReport && <IconButton icon={FlagIcon} size="sm" label="Denunciar plugin" onClick={onReport} />}
+        {onReport && <IconButton icon={FlagIcon} label="Denunciar plugin" onClick={onReport} />}
         <CloseButton onClick={onClose} />
       </span>
     </div>

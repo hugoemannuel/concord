@@ -5,6 +5,7 @@ import ServerIcon from '../../../shared/ui/ServerIcon'
 import { PersonListSkeleton } from '../../../shared/ui/skeleton/layouts'
 import { fetchInstallTargets, type InstallTarget, type Plugin } from '../api/plugins'
 import { useAction } from '../hooks/useAction'
+import { TOUCH_BUTTONS } from '../lib/touchButtons'
 import { usePluginsStore } from '../store/pluginsStore'
 import PermissionList from './PermissionList'
 import { UnverifiedNotice } from './UnverifiedBadge'
@@ -80,7 +81,7 @@ function Targets({ plugin }: { plugin: Plugin }): React.JSX.Element {
 /** O que o plugin pede e em quais servidores a pessoa pode instalar. */
 export default function InstallPlugin({ plugin }: { plugin: Plugin }): React.JSX.Element {
   return (
-    <div className="flex flex-col gap-5">
+    <div className={`flex flex-col gap-5 ${TOUCH_BUTTONS}`}>
       <UnverifiedNotice plugin={plugin} />
       <section className="flex flex-col gap-3">
         <SectionHeader as="h3">O que ele vai poder fazer</SectionHeader>
