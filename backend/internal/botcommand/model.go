@@ -80,7 +80,7 @@ type Bot struct {
 }
 
 // ErrNotFound: o bot não tem este comando, saiu do servidor ou não vê o canal.
-var ErrNotFound = errors.New("este comando não existe mais")
+var ErrNotFound = errors.New("Este comando não existe mais.")
 
 // merge junta as listas de duas origens; no mesmo nome vale a primeira.
 func merge(first, second []Command) []Command {

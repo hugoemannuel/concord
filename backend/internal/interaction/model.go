@@ -69,7 +69,6 @@ var (
 	ErrComponentNotFound = errors.New("Este botão não existe mais.")
 	ErrComponentDisabled = errors.New("Este botão está desligado.")
 	ErrExpired           = errors.New("Esta resposta venceu. Use o comando de novo.")
-	ErrRestarting        = errors.New("O servidor está reiniciando. Tente de novo em instantes.")
 )
 
 // InvalidValue é uma opção do comando, um campo do modal ou a escolha de uma lista
