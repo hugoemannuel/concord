@@ -170,7 +170,7 @@ func (s *Server) run(ctx context.Context, t tool, raw map[string]any, who sessio
 	if t.shape != nil && value != nil {
 		value = t.shape(value)
 	}
-	return success(value)
+	return success(value, t.effect)
 }
 
 // MissingRoutes: o que a tabela usa e este roteador (ou a API pública) não tem.

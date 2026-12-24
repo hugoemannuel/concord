@@ -242,7 +242,7 @@ func TestQuemEntra(t *testing.T) {
 		"sem token": {"", `Bearer scope="perfil.ler `}, "inventado": {"sp_nada", `Bearer error="invalid_token", scope=`}, "token do app": {"eyJhbGci.x.y", `error="invalid_token"`}, "token de bot": {"sb_robo", `error="invalid_token"`},
 	} {
 		status, header, _ := h.post(call{token: tc.token, body: ping})
-		if got := header.Get("WWW-Authenticate"); status != 401 || !strings.HasPrefix(got, "Bearer ") || !strings.Contains(got, tc.want) || !strings.Contains(got, `resource_metadata="https://app.ex.com/.well-known/oauth-protected-resource"`) {
+		if got := header.Get("WWW-Authenticate"); status != 401 || !strings.HasPrefix(got, "Bearer ") || !strings.Contains(got, tc.want) || !strings.Contains(got, `resource_metadata="https://app.ex.com/.well-known/oauth-protected-resource/mcp"`) {
 			t.Errorf("%s = %d %s", name, status, got)
 		}
 	}

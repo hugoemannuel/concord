@@ -187,16 +187,18 @@ func (s *Server) unauthorized(c *gin.Context, problem string) {
 	for i, scope := range apicredential.Scopes {
 		ids[i] = scope.ID
 	}
-	c.Header("WWW-Authenticate", s.challengeHeader(problem, ids))
+	c.Header("WWW-Authenticate", s.challengeHeader(c, problem, ids))
 	c.JSON(http.StatusUnauthorized, fail(request{}, 0, codeInvalidRequest, "ligue a conta da Salinha para continuar").body)
 }
 
-func (s *Server) challengeHeader(problem string, scopes []string) string {
+// challengeHeader aponta os metadados do endereço que foi chamado: o programa
+// confere se o resource deles é o que ele usou.
+func (s *Server) challengeHeader(c *gin.Context, problem string, scopes []string) string {
 	parts := []string{}
 	if problem != "" {
 		parts = append(parts, `error="`+problem+`"`)
 	}
-	parts = append(parts, `scope="`+strings.Join(scopes, " ")+`"`, `resource_metadata="`+s.metadataURL+`"`)
+	parts = append(parts, `scope="`+strings.Join(scopes, " ")+`"`, `resource_metadata="`+s.metadataURL+c.FullPath()+`"`)
 	return "Bearer " + strings.Join(parts, ", ")
 }
 
@@ -211,7 +213,7 @@ func (s *Server) challenge(c *gin.Context, req request, cred apicredential.Crede
 	if len(lacking) == 0 {
 		return nil
 	}
-	c.Header("WWW-Authenticate", s.challengeHeader("insufficient_scope", ordered(slices.Concat(cred.Scopes, lacking))))
+	c.Header("WWW-Authenticate", s.challengeHeader(c, "insufficient_scope", ordered(slices.Concat(cred.Scopes, lacking))))
 	return fail(req, http.StatusForbidden, codeInvalidRequest, "Falta permissão: "+strings.Join(lacking, ", "))
 }
 

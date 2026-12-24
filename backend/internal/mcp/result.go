@@ -36,17 +36,20 @@ type media struct {
 	info any
 }
 
+// emptyText: a resposta sem nada para mostrar.
+var emptyText = map[effect]string{reads: "Nada encontrado.", writes: "Pronto.", destroys: "Pronto."}
+
 // success monta a resposta. Tudo que a API devolve pode ter texto de outra
 // pessoa: sai marcado.
-func success(value any) content {
+func success(value any, did effect) content {
 	if m, ok := value.(media); ok {
-		c := success(m.info)
+		c := success(m.info, did)
 		c.blocks = append(c.blocks, map[string]any{"type": "image", "data": m.data, "mimeType": m.kind})
 		return c
 	}
 	value = prune(value)
 	if value == nil {
-		return content{blocks: []map[string]any{textBlock("Pronto.")}}
+		return content{blocks: []map[string]any{textBlock(emptyText[did])}}
 	}
 	return content{blocks: []map[string]any{textBlock(thirdParty + "<dados>\n" + fit(value) + "\n</dados>")}}
 }

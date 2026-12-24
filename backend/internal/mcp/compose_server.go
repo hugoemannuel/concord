@@ -23,7 +23,7 @@ var buildChannel = objectSchema(append([]param{text("name", "").max(100).must(),
 
 var composeTools = []tool{{
 	name: "montar_servidor", title: "Montar servidor inteiro",
-	desc:   "Cria um servidor já com cargos, categorias e canais, ou acrescenta tudo isso a um que existe (server_id). O que já existe com o mesmo nome é aproveitado. Diz o que deu certo e o que não deu.",
+	desc:   "Cria um servidor já com cargos, categorias e canais, ou acrescenta tudo isso a um que existe (server_id). O que já existe com o mesmo nome é aproveitado: o servidor novo nasce com geral, avisos e musica (os dois últimos são do sistema e não mudam; para um canal de avisos seu, use outro nome). Diz o que deu certo e o que não deu.",
 	effect: writes,
 	params: []param{
 		id("server_id", "Sem ele, cria um servidor novo."), text("name", "Nome do servidor novo.").max(100), text("description", "Descrição no cartão.").max(300), imageParam("icon_url", ""),
@@ -34,7 +34,7 @@ var composeTools = []tool{{
 	routes: []string{"POST /api/servers", "GET " + aServer, "GET " + serverRoles, "POST " + serverRoles, "GET " + categories, "POST " + categories, "GET " + serverChannels, "POST " + serverChannels, "PUT " + aChannel,
 		"PUT " + placeChannel, "PUT " + aChannel + "/overwrites/{type}/{target_id}", "DELETE " + aChannel + "/overwrites/{type}/{target_id}", "PUT " + aServer + "/profile", "POST " + aServer + "/icon", "DELETE " + aServer + "/icon"},
 	run: buildServer,
-	example: `{"name":"Clube do Livro","roles":[{"name":"Curadoria","color":"#8e44ad","permissions":["MANAGE_MESSAGES"]}],"categories":[{"name":"Leituras","channels":[{"name":"avisos","read_only":true},{"name":"conversa"},{"name":"encontro","type":"voice"}]},` +
+	example: `{"name":"Clube do Livro","roles":[{"name":"Curadoria","color":"#8e44ad","permissions":["MANAGE_MESSAGES"]}],"categories":[{"name":"Leituras","channels":[{"name":"anuncios","read_only":true},{"name":"conversa"},{"name":"encontro","type":"voice"}]},` +
 		`{"name":"Equipe","only_roles":["Curadoria"],"channels":[{"name":"planejamento"}]}]}`,
 }}
 
@@ -257,7 +257,7 @@ func (b *builder) reuse(name, id, categoryID string, channel args) {
 	}
 	b.made["channels"] = append(b.made["channels"], map[string]any{"id": id, "name": name, "ja_existia": true})
 	if channel.has("only_roles") || channel.flag("read_only") {
-		b.steps.fail("permissões de "+name, errors.New("o canal já existia e ficou com as que tinha; use mudar_permissoes"))
+		b.steps.fail("permissões de "+name, errors.New("o canal já existia e ficou com as que tinha. Mude com mudar_permissoes ou, se for avisos ou musica (do sistema), crie outro com outro nome"))
 	}
 }
 
