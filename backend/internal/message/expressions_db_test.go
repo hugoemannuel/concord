@@ -297,7 +297,7 @@ func TestEdicaoPassaPelaRegra(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	edited, err := e.service.EditChannelMessage(e.ctx, e.canal, msg.ID, e.ana, "oi "+e.token())
+	edited, err := e.service.Edit(e.ctx, MessageEdit{Room: Room{ChannelID: e.canal}, MessageID: msg.ID, AuthorID: e.ana, Content: new("oi " + e.token())})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -36,48 +36,76 @@ func editedMentionEveryone(original *string, content string) *string {
 	return &kept
 }
 
-// editMessage edita o texto de uma mensagem que está em room. Mensagem de
-// outra sala é ErrMessageNotFound; de outra pessoa, ErrNotEditAuthor.
-// Devolve changed=false (sem gravar) quando o texto é o mesmo.
-func (s *Service) editMessage(ctx context.Context, channelID string, conversationID string, messageID string, userID string, content string) (msg *Message, changed bool, err error) {
-	current, err := s.editTarget(ctx, channelID, conversationID, messageID, userID)
-	if err != nil {
-		return nil, false, err
-	}
-	content, err = s.editedContent(ctx, current, channelID, userID, content)
-	if err != nil {
-		return nil, false, err
-	}
+// MessageEdit é a edição de uma mensagem do próprio autor, na sala dela.
+type MessageEdit struct {
+	Room      Room
+	MessageID string
+	AuthorID  string
+	Content   *string
+}
 
-	if content != current.Content {
-		if err := s.edits.UpdateContent(ctx, ContentUpdate{
-			ID: messageID, AuthorID: userID, Content: content,
-			MentionEveryone: editedMentionEveryone(current.MentionEveryone, content),
-			MentionRoles:    editedMentionRoles(current.MentionRoles, content),
-		}); err != nil {
-			return nil, false, err
-		}
-		changed = true
+// Edit troca o texto da mensagem e avisa as mesmas salas do message:create.
+// Mensagem de outra sala é ErrMessageNotFound; de outra pessoa,
+// ErrNotEditAuthor. Com o mesmo texto não grava nem avisa. Diferente da mensagem
+// nova, não reabre a DM para quem fechou.
+func (s *Service) Edit(ctx context.Context, e MessageEdit) (*Message, error) {
+	current, err := s.editTarget(ctx, e)
+	if err != nil {
+		return nil, err
 	}
+	content, err := s.editedContent(ctx, current, e)
+	if err != nil {
+		return nil, err
+	}
+	if content == current.Content {
+		return s.reloadEdited(ctx, e.MessageID)
+	}
+	if err := s.edits.UpdateContent(ctx, ContentUpdate{
+		ID: e.MessageID, AuthorID: e.AuthorID, Content: content,
+		MentionEveryone: editedMentionEveryone(current.MentionEveryone, content),
+		MentionRoles:    editedMentionRoles(current.MentionRoles, content),
+	}); err != nil {
+		return nil, err
+	}
+	msg, err := s.reloadEdited(ctx, e.MessageID)
+	if err != nil {
+		return nil, err
+	}
+	s.publishUpdate(ctx, msg)
+	return msg, nil
+}
 
+// reloadEdited relê a mensagem, com os anexos.
+func (s *Service) reloadEdited(ctx context.Context, messageID string) (*Message, error) {
 	full, err := s.edits.FindByID(ctx, messageID)
 	if err != nil {
-		return nil, false, err
+		return nil, err
 	}
 	page := []Message{*full}
 	if err := s.edits.AttachAttachments(ctx, page); err != nil {
-		return nil, false, err
+		return nil, err
 	}
-	return &page[0], changed, nil
+	return &page[0], nil
+}
+
+func (s *Service) publishUpdate(ctx context.Context, msg *Message) {
+	event := UpdateEvent{ChannelID: msg.ChannelID, ConversationID: msg.ConversationID, Message: *msg}
+	switch {
+	case msg.ChannelID != nil && s.channelResolver != nil:
+		event.ServerID, _ = s.channelResolver.ChannelServerID(ctx, *msg.ChannelID)
+	case msg.ConversationID != nil && s.convResolver != nil:
+		event.UserIDs, _ = s.convResolver.ConversationParticipantIDs(ctx, *msg.ConversationID)
+	}
+	s.publisher.PublishMessageUpdate(event)
 }
 
 // editTarget: a mensagem que está na sala, é da pessoa e pode ser editada.
-func (s *Service) editTarget(ctx context.Context, channelID, conversationID, messageID, userID string) (*Message, error) {
-	current, err := s.edits.FindByID(ctx, messageID)
-	if err != nil || !SameRoomTarget(current, channelID, conversationID) {
+func (s *Service) editTarget(ctx context.Context, e MessageEdit) (*Message, error) {
+	current, err := s.edits.FindByID(ctx, e.MessageID)
+	if err != nil || !SameRoomTarget(current, e.Room.ChannelID, e.Room.ConversationID) {
 		return nil, ErrMessageNotFound
 	}
-	if current.AuthorID != userID {
+	if current.AuthorID != e.AuthorID {
 		return nil, ErrNotEditAuthor
 	}
 	if err := s.checkEditable(ctx, current); err != nil {
@@ -88,16 +116,16 @@ func (s *Service) editTarget(ctx context.Context, channelID, conversationID, mes
 
 // editedContent confere o texto novo e o devolve como pode sair: editar passa
 // pela mesma regra de emojis de enviar.
-func (s *Service) editedContent(ctx context.Context, current *Message, channelID, userID, content string) (string, error) {
+func (s *Service) editedContent(ctx context.Context, current *Message, e MessageEdit) (string, error) {
 	attachmentIDs, err := s.edits.MessageAttachmentIDs(ctx, current.ID)
 	if err != nil {
 		return "", err
 	}
 	hasMedia := len(attachmentIDs) > 0 || current.StickerID != nil || current.GifURL != nil
-	if err := validateContent(content, hasMedia); err != nil {
+	if err := validateContent(*e.Content, hasMedia); err != nil {
 		return "", err
 	}
-	return s.expressions.message(ctx, s.editDestination(ctx, channelID), userID, content, nil)
+	return s.expressions.message(ctx, s.editDestination(ctx, e.Room.ChannelID), e.AuthorID, *e.Content, nil)
 }
 
 // editDestination: o destino da mensagem editada (sem canal, é DM ou grupo).
@@ -122,44 +150,4 @@ func (s *Service) checkEditable(ctx context.Context, current *Message) error {
 		return ErrNotEditable
 	}
 	return nil
-}
-
-// EditChannelMessage troca o texto de uma mensagem do autor no canal e avisa
-// as mesmas salas do message:create.
-func (s *Service) EditChannelMessage(ctx context.Context, channelID string, messageID string, userID string, content string) (*Message, error) {
-	msg, changed, err := s.editMessage(ctx, channelID, "", messageID, userID, content)
-	if err != nil || !changed {
-		return msg, err
-	}
-
-	serverID := ""
-	if s.channelResolver != nil {
-		serverID, _ = s.channelResolver.ChannelServerID(ctx, channelID)
-	}
-	s.publisher.PublishMessageUpdate(UpdateEvent{
-		ChannelID: msg.ChannelID,
-		ServerID:  serverID,
-		Message:   *msg,
-	})
-	return msg, nil
-}
-
-// EditConversationMessage troca o texto de uma mensagem do autor na DM.
-// Diferente da mensagem nova, não reabre a DM para quem fechou.
-func (s *Service) EditConversationMessage(ctx context.Context, conversationID string, messageID string, userID string, content string) (*Message, error) {
-	msg, changed, err := s.editMessage(ctx, "", conversationID, messageID, userID, content)
-	if err != nil || !changed {
-		return msg, err
-	}
-
-	var userIDs []string
-	if s.convResolver != nil {
-		userIDs, _ = s.convResolver.ConversationParticipantIDs(ctx, conversationID)
-	}
-	s.publisher.PublishMessageUpdate(UpdateEvent{
-		ConversationID: msg.ConversationID,
-		UserIDs:        userIDs,
-		Message:        *msg,
-	})
-	return msg, nil
 }

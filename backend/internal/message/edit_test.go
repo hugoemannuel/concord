@@ -121,14 +121,14 @@ func TestEditChannelMessageOnlyAuthor(t *testing.T) {
 	s, store, pub := editEnv(channelMsg("m1", "ana", "oi"))
 	ctx := context.Background()
 
-	if _, err := s.EditChannelMessage(ctx, "geral", "m1", "bia", "hackeado"); !errors.Is(err, ErrNotEditAuthor) {
+	if _, err := s.Edit(ctx, MessageEdit{Room: Room{ChannelID: "geral"}, MessageID: "m1", AuthorID: "bia", Content: new("hackeado")}); !errors.Is(err, ErrNotEditAuthor) {
 		t.Fatalf("outra pessoa editando: err = %v, want ErrNotEditAuthor", err)
 	}
 	if store.updates != 0 || len(pub.updates) != 0 {
 		t.Fatal("edição negada não grava nem publica")
 	}
 
-	msg, err := s.EditChannelMessage(ctx, "geral", "m1", "ana", "oi, gente")
+	msg, err := s.Edit(ctx, MessageEdit{Room: Room{ChannelID: "geral"}, MessageID: "m1", AuthorID: "ana", Content: new("oi, gente")})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -141,16 +141,16 @@ func TestEditMessageInOtherRoomIsNotFound(t *testing.T) {
 	s, _, _ := editEnv(channelMsg("m1", "ana", "oi"), convMsg("d1", "ana", "oi"))
 	ctx := context.Background()
 
-	if _, err := s.EditChannelMessage(ctx, "outro", "m1", "ana", "x"); !errors.Is(err, ErrMessageNotFound) {
+	if _, err := s.Edit(ctx, MessageEdit{Room: Room{ChannelID: "outro"}, MessageID: "m1", AuthorID: "ana", Content: new("x")}); !errors.Is(err, ErrMessageNotFound) {
 		t.Fatalf("canal errado: err = %v", err)
 	}
-	if _, err := s.EditChannelMessage(ctx, "geral", "d1", "ana", "x"); !errors.Is(err, ErrMessageNotFound) {
+	if _, err := s.Edit(ctx, MessageEdit{Room: Room{ChannelID: "geral"}, MessageID: "d1", AuthorID: "ana", Content: new("x")}); !errors.Is(err, ErrMessageNotFound) {
 		t.Fatalf("mensagem de DM pela rota do canal: err = %v", err)
 	}
-	if _, err := s.EditConversationMessage(ctx, "dm1", "m1", "ana", "x"); !errors.Is(err, ErrMessageNotFound) {
+	if _, err := s.Edit(ctx, MessageEdit{Room: Room{ConversationID: "dm1"}, MessageID: "m1", AuthorID: "ana", Content: new("x")}); !errors.Is(err, ErrMessageNotFound) {
 		t.Fatalf("mensagem de canal pela rota da DM: err = %v", err)
 	}
-	if _, err := s.EditConversationMessage(ctx, "dm1", "nada", "ana", "x"); !errors.Is(err, ErrMessageNotFound) {
+	if _, err := s.Edit(ctx, MessageEdit{Room: Room{ConversationID: "dm1"}, MessageID: "nada", AuthorID: "ana", Content: new("x")}); !errors.Is(err, ErrMessageNotFound) {
 		t.Fatalf("mensagem inexistente: err = %v", err)
 	}
 }
@@ -159,10 +159,10 @@ func TestEditConversationMessageOnlyAuthor(t *testing.T) {
 	s, _, pub := editEnv(convMsg("d1", "ana", "oi"))
 	ctx := context.Background()
 
-	if _, err := s.EditConversationMessage(ctx, "dm1", "d1", "bia", "x"); !errors.Is(err, ErrNotEditAuthor) {
+	if _, err := s.Edit(ctx, MessageEdit{Room: Room{ConversationID: "dm1"}, MessageID: "d1", AuthorID: "bia", Content: new("x")}); !errors.Is(err, ErrNotEditAuthor) {
 		t.Fatalf("err = %v, want ErrNotEditAuthor", err)
 	}
-	if _, err := s.EditConversationMessage(ctx, "dm1", "d1", "ana", "oi!"); err != nil {
+	if _, err := s.Edit(ctx, MessageEdit{Room: Room{ConversationID: "dm1"}, MessageID: "d1", AuthorID: "ana", Content: new("oi!")}); err != nil {
 		t.Fatal(err)
 	}
 	if len(pub.updates) != 1 {
@@ -176,20 +176,20 @@ func TestEditValidatesContentLikeCreate(t *testing.T) {
 	store.attachments["f1"] = []string{"a1"}
 	ctx := context.Background()
 
-	if _, err := s.EditChannelMessage(ctx, "geral", "m1", "ana", ""); !errors.Is(err, ErrContentRequired) {
+	if _, err := s.Edit(ctx, MessageEdit{Room: Room{ChannelID: "geral"}, MessageID: "m1", AuthorID: "ana", Content: new("")}); !errors.Is(err, ErrContentRequired) {
 		t.Fatalf("texto vazio sem anexo: err = %v", err)
 	}
-	if _, err := s.EditChannelMessage(ctx, "geral", "m1", "ana", "  \n "); !errors.Is(err, ErrContentRequired) {
+	if _, err := s.Edit(ctx, MessageEdit{Room: Room{ChannelID: "geral"}, MessageID: "m1", AuthorID: "ana", Content: new("  \n ")}); !errors.Is(err, ErrContentRequired) {
 		t.Fatalf("só espaços sem anexo: err = %v", err)
 	}
-	if _, err := s.EditChannelMessage(ctx, "geral", "m1", "ana", strings.Repeat("é", MaxMessageLength+1)); !errors.Is(err, ErrContentTooLong) {
+	if _, err := s.Edit(ctx, MessageEdit{Room: Room{ChannelID: "geral"}, MessageID: "m1", AuthorID: "ana", Content: new(strings.Repeat("é", MaxMessageLength+1))}); !errors.Is(err, ErrContentTooLong) {
 		t.Fatalf("texto longo demais: err = %v", err)
 	}
-	if _, err := s.EditChannelMessage(ctx, "geral", "m1", "ana", strings.Repeat("é", MaxMessageLength)); err != nil {
+	if _, err := s.Edit(ctx, MessageEdit{Room: Room{ChannelID: "geral"}, MessageID: "m1", AuthorID: "ana", Content: new(strings.Repeat("é", MaxMessageLength))}); err != nil {
 		t.Fatalf("no limite (conta caracteres, não bytes): err = %v", err)
 	}
 
-	msg, err := s.EditChannelMessage(ctx, "geral", "f1", "ana", "")
+	msg, err := s.Edit(ctx, MessageEdit{Room: Room{ChannelID: "geral"}, MessageID: "f1", AuthorID: "ana", Content: new("")})
 	if err != nil {
 		t.Fatalf("mensagem com anexo pode ficar sem texto: err = %v", err)
 	}
@@ -200,7 +200,7 @@ func TestEditValidatesContentLikeCreate(t *testing.T) {
 	withGif := channelMsg("g1", "ana", "olha esse gif")
 	withGif.GifURL = strPtr("https://media.giphy.com/media/test/giphy.gif")
 	store.msgs["g1"] = withGif
-	gifEdited, err := s.EditChannelMessage(ctx, "geral", "g1", "ana", "")
+	gifEdited, err := s.Edit(ctx, MessageEdit{Room: Room{ChannelID: "geral"}, MessageID: "g1", AuthorID: "ana", Content: new("")})
 	if err != nil {
 		t.Fatalf("mensagem com GIF pode ficar sem texto: err = %v", err)
 	}
@@ -228,10 +228,10 @@ func TestEditRejectsSystemAndPollMessages(t *testing.T) {
 	store.polls["p1"] = true
 	ctx := context.Background()
 
-	if _, err := s.EditChannelMessage(ctx, "geral", "sys", "ana", "x"); !errors.Is(err, ErrNotEditable) {
+	if _, err := s.Edit(ctx, MessageEdit{Room: Room{ChannelID: "geral"}, MessageID: "sys", AuthorID: "ana", Content: new("x")}); !errors.Is(err, ErrNotEditable) {
 		t.Fatalf("mensagem do sistema: err = %v", err)
 	}
-	if _, err := s.EditChannelMessage(ctx, "geral", "p1", "ana", "x"); !errors.Is(err, ErrNotEditable) {
+	if _, err := s.Edit(ctx, MessageEdit{Room: Room{ChannelID: "geral"}, MessageID: "p1", AuthorID: "ana", Content: new("x")}); !errors.Is(err, ErrNotEditable) {
 		t.Fatalf("enquete: err = %v", err)
 	}
 }
@@ -242,7 +242,7 @@ func TestEditRejectsForwardedMessage(t *testing.T) {
 	fwd.ForwardedFrom = &ForwardedFrom{MessageID: "m0", AuthorID: "bia"}
 	s, store, _ := editEnv(fwd)
 
-	if _, err := s.EditChannelMessage(context.Background(), "geral", "f1", "ana", "outro"); !errors.Is(err, ErrNotEditable) {
+	if _, err := s.Edit(context.Background(), MessageEdit{Room: Room{ChannelID: "geral"}, MessageID: "f1", AuthorID: "ana", Content: new("outro")}); !errors.Is(err, ErrNotEditable) {
 		t.Fatalf("err = %v, want ErrNotEditable", err)
 	}
 	if store.updates != 0 {
@@ -254,10 +254,10 @@ func TestEditBroadcastsToSameRoomsAsCreate(t *testing.T) {
 	s, _, pub := editEnv(channelMsg("m1", "ana", "oi"), convMsg("d1", "ana", "oi"))
 	ctx := context.Background()
 
-	if _, err := s.EditChannelMessage(ctx, "geral", "m1", "ana", "oi!"); err != nil {
+	if _, err := s.Edit(ctx, MessageEdit{Room: Room{ChannelID: "geral"}, MessageID: "m1", AuthorID: "ana", Content: new("oi!")}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.EditConversationMessage(ctx, "dm1", "d1", "ana", "oi!"); err != nil {
+	if _, err := s.Edit(ctx, MessageEdit{Room: Room{ConversationID: "dm1"}, MessageID: "d1", AuthorID: "ana", Content: new("oi!")}); err != nil {
 		t.Fatal(err)
 	}
 	if len(pub.updates) != 2 {
@@ -276,7 +276,7 @@ func TestEditBroadcastsToSameRoomsAsCreate(t *testing.T) {
 
 func TestEditWithSameContentChangesNothing(t *testing.T) {
 	s, store, pub := editEnv(channelMsg("m1", "ana", "oi"))
-	msg, err := s.EditChannelMessage(context.Background(), "geral", "m1", "ana", "oi")
+	msg, err := s.Edit(context.Background(), MessageEdit{Room: Room{ChannelID: "geral"}, MessageID: "m1", AuthorID: "ana", Content: new("oi")})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -328,13 +328,13 @@ func TestEditChannelMessageStoresMentionDecision(t *testing.T) {
 	s, store, pub := editEnv(original, channelMsg("m2", "ana", "oi"))
 	ctx := context.Background()
 
-	if _, err := s.EditChannelMessage(ctx, "geral", "m1", "ana", "bora"); err != nil {
+	if _, err := s.Edit(ctx, MessageEdit{Room: Room{ChannelID: "geral"}, MessageID: "m1", AuthorID: "ana", Content: new("bora")}); err != nil {
 		t.Fatal(err)
 	}
 	if store.msgs["m1"].MentionEveryone != nil || pub.updates[0].Message.MentionEveryone != nil {
 		t.Fatal("tirou o @all: mention_everyone vira null")
 	}
-	if _, err := s.EditChannelMessage(ctx, "geral", "m2", "ana", "@all oi"); err != nil {
+	if _, err := s.Edit(ctx, MessageEdit{Room: Room{ChannelID: "geral"}, MessageID: "m2", AuthorID: "ana", Content: new("@all oi")}); err != nil {
 		t.Fatal(err)
 	}
 	if store.msgs["m2"].MentionEveryone != nil {
