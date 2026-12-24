@@ -1,5 +1,5 @@
 /*
- * SDK de bots da Salinha: um arquivo, Node 22 ou mais novo, sem instalar nada.
+ * SDK de bots da Salinha: um arquivo, Node 22.7 ou mais novo, sem instalar nada.
  *
  *   import { Bot } from './salinha.js'
  *   const bot = new Bot({ token: process.env.SALINHA_TOKEN, url: process.env.SALINHA_URL })
@@ -104,6 +104,8 @@ const asMessage = (m) => (typeof m === 'string' ? { content: m } : m)
 class Interaction {
   #bot
   #state = 'new'
+  // A primeira resposta ainda a caminho: quem não usa await não pode atropelar.
+  #sending = null
 
   constructor(bot, data) {
     this.#bot = bot
@@ -119,7 +121,12 @@ class Interaction {
 
   /** Já respondeu (ou avisou que vai demorar)? */
   get answered() {
-    return this.#state !== 'new'
+    return this.#state !== 'new' || this.#sending !== null
+  }
+
+  /** A pessoa ainda está esperando? */
+  get waiting() {
+    return this.#state !== 'answered' && this.#sending === null
   }
 
   /** A pessoa tem esta permissão neste canal? Numa DM, não. */
@@ -129,6 +136,7 @@ class Interaction {
 
   /** Responde. Depois de defer(), preenche a resposta adiada; depois de respondido, manda outra mensagem. */
   async reply(message) {
+    await this.#sending
     if (this.#state === 'deferred') return this.edit(message)
     if (this.#state === 'answered') return this.#call('POST', 'messages', asMessage(message))
     return this.#callback('reply', asMessage(message))
@@ -141,6 +149,7 @@ class Interaction {
 
   /** Botão ou lista: troca a mensagem onde ele está. */
   async update(message) {
+    await this.#sending
     if (this.answered) return this.edit(message)
     return this.#callback('update', asMessage(message))
   }
@@ -168,8 +177,10 @@ class Interaction {
   }
 
   async #callback(type, data, next = 'answered') {
-    const answer = await this.#call('POST', 'callback', clean({ type, data }))
-    this.#state = next
+    const call = this.#call('POST', 'callback', clean({ type, data }))
+    this.#sending = call.then(() => { this.#state = next }, () => {}).then(() => { this.#sending = null })
+    const answer = await call
+    await this.#sending
     return answer?.message ?? null
   }
 
@@ -191,8 +202,10 @@ export class Bot {
   #running = false
   #failures = 0
   #lastSeq = 0
-  /** Quanto espera para reconectar, em milissegundos. */
-  waits = { first: 1000, max: 60_000, restart: 1000, full: 30_000, silence: 75_000, settled: 30_000 }
+  // Um erro que o código do bot não tratou (faltou um await) não derruba o bot.
+  #loose = (e) => this.#log('Erro que ninguém tratou (falta um await ou um return?):', e?.stack ?? e)
+  /** Esperas, em milissegundos: reconectar, pedir de novo e desistir de um pedido. */
+  waits = { first: 1000, max: 60_000, restart: 1000, full: 30_000, silence: 75_000, settled: 30_000, retry: 1000, request: 30_000 }
   /** A ficha do bot e os servidores dele, depois de conectar. */
   me = null
   servers = []
@@ -239,17 +252,27 @@ export class Bot {
   async start() {
     this.#running = true
     const commands = [...this.#commands.values()].map(({ name, description, options }) => ({ name, description, options }))
-    try {
-      if (commands.length) await this.api('PUT', '/bots/@me/commands', commands)
-      await this.#connect()
-    } catch (e) {
-      this.#running = false
-      throw e.code === 'token_invalid' ? new Error(TOKEN_REFUSED) : e
+    while (this.#running) {
+      try {
+        if (commands.length) await this.api('PUT', '/bots/@me/commands', commands)
+        await this.#connect()
+        break
+      } catch (e) {
+        if (!passing(e)) {
+          this.#running = false
+          throw e.code === 'token_invalid' ? new Error(TOKEN_REFUSED) : e
+        }
+        const wait = this.#wait(0)
+        this.#log(`Sem conexão com a Salinha (${e.message}). Tentando de novo em ${Math.ceil(wait / 1000)} s.`)
+        await sleep(wait)
+      }
     }
+    if (this.#running && !process.listeners('unhandledRejection').includes(this.#loose)) process.on('unhandledRejection', this.#loose)
   }
 
   stop() {
     this.#running = false
+    process.off('unhandledRejection', this.#loose)
     for (const timer of this.#timers) clearTimeout(timer)
     this.#timers.clear()
     this.#socket?.close()
@@ -317,14 +340,15 @@ export class Bot {
       if (this.#queues.get(queue) === done) this.#queues.delete(queue)
     })
     this.#queues.set(queue, done)
-    return turn
+    // Outra promessa: a de cima já foi tratada pela fila, e um erro sumiria.
+    return turn.then((answer) => answer)
   }
 
   async #request(method, path, body) {
     for (let attempt = 1; ; attempt++) {
       const answer = await this.#fetch(method, path, body).catch((e) => ({ failure: e, status: 0 }))
       if (answer.ok) return answer.status === 204 ? null : answer.json()
-      const wait = await retryIn(method, answer, attempt)
+      const wait = await retryIn(method, answer, attempt, this.waits.retry)
       if (wait === null) throw answer.failure ?? new SalinhaError(`${method} ${hideToken(path)}`, answer.status, await answer.body$)
       await sleep(wait)
     }
@@ -337,7 +361,9 @@ export class Bot {
       Authorization: path.startsWith('/interactions/') ? undefined : `Bot ${this.#token}`,
       'Content-Type': body === undefined || form ? undefined : 'application/json'
     })
-    const res = await fetch(`${this.#base}/api${path}`, { method, headers, body: form || body === undefined ? body : JSON.stringify(body) })
+    // Sem prazo, um pedido que nunca volta prenderia a fila do canal. Arquivo demora mais.
+    const signal = AbortSignal.timeout(this.waits.request * (form ? 10 : 1))
+    const res = await fetch(`${this.#base}/api${path}`, { method, headers, signal, body: form || body === undefined ? body : JSON.stringify(body) })
     if (!res.ok) res.body$ = res.json().catch(() => null)
     return res
   }
@@ -385,7 +411,8 @@ export class Bot {
       this.#receive(frame)
     })
     socket.addEventListener('close', ({ code }) => lost(code))
-    socket.addEventListener('error', () => {})
+    // Em algumas versões do Node 22, a conexão recusada só avisa por aqui.
+    socket.addEventListener('error', () => lost(0))
     alive()
   }
 
@@ -473,9 +500,9 @@ export class Bot {
       return
     }
     const fine = await this.#run(name, () => handler(i))
-    if (i.answered) return
+    if (fine && i.answered) return
     if (fine) return this.#log(`${name} terminou sem responder: use i.reply(...) com await, ou devolva a promessa.`)
-    await i.reply({ content: 'Algo deu errado. Tente de novo.', ephemeral: true }).catch(() => {})
+    if (i.waiting) await i.reply({ content: 'Algo deu errado. Tente de novo.', ephemeral: true }).catch(() => {})
   }
 
   #handlerOf(i) {
@@ -490,6 +517,9 @@ export class Bot {
     return { name, handler: handlers.get(pattern) }
   }
 }
+
+/** Falha que passa sozinha: rede fora ou servidor reiniciando. Recusa da API não passa. */
+const passing = (e) => e.message !== TOKEN_REFUSED && (!(e instanceof SalinhaError) || e.status >= 500 || e.status === 429)
 
 /** O caminho do canal ou da conversa. */
 function room(place) {
@@ -519,7 +549,7 @@ const queueOf = (method, path) => (method === 'POST' ? SENDS.exec(path)?.[1] : u
 const hideToken = (path) => path.replace(/^(\/interactions\/[^/]+)\/[^/]+/, '$1/…')
 
 /** Milissegundos até tentar de novo, ou null se não adianta. */
-async function retryIn(method, answer, attempt) {
+async function retryIn(method, answer, attempt, step) {
   if (attempt >= TRIES) return null
   if (answer.status === 429) {
     const seconds = (await answer.body$)?.retry_after ?? Number(answer.headers.get('Retry-After') ?? 1)
@@ -527,5 +557,5 @@ async function retryIn(method, answer, attempt) {
   }
   // Rede fora ou servidor reiniciando: repetir um POST poderia mandar duas vezes.
   const down = answer.failure || answer.status === 502 || answer.status === 503 || answer.status === 504
-  return down && method !== 'POST' ? 500 * 2 ** attempt : null
+  return down && method !== 'POST' ? step * 2 ** (attempt - 1) : null
 }

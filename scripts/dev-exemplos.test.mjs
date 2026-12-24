@@ -8,8 +8,10 @@ import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { generateKeyPairSync, sign } from 'node:crypto'
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { connect } from 'node:net'
 import path from 'node:path'
 import test from 'node:test'
+import { pathToFileURL } from 'node:url'
 import { connectApp } from './lib/bot-fumaca-comandos.mjs'
 import { freePort, startBackend } from './lib/devBackend.mjs'
 import { createE2E } from './lib/e2e.mjs'
@@ -33,7 +35,7 @@ const until = async (what, get, ms = 8000) => {
 test('exemplos da documentação', { skip: !database && 'defina TEST_DATABASE_URL', timeout: 180_000 }, async (t) => {
   const backend = await startBackend(database)
   t.after(backend.stop)
-  const { api, request, makeUser } = createE2E({ api: `${backend.origin}/api`, readLog: backend.readLog })
+  const { api, makeUser } = createE2E({ api: `${backend.origin}/api`, readLog: backend.readLog })
   const ana = await makeUser('Ana')
   const bia = await makeUser('Bia')
   const server = await api('/servers', { token: ana.token, method: 'POST', body: { name: 'Turma' } })
@@ -114,6 +116,11 @@ test('exemplos da documentação', { skip: !database && 'defina TEST_DATABASE_UR
     assert.match((await command(ana, 'boas-vindas', { canal: channel.id, cargo: role.id })).content, /arraste o meu cargo/)
     await liftBot(bot.id)
     assert.match((await command(ana, 'boas-vindas', { canal: channel.id, cargo: role.id })).content, /Pronto/)
+    // Quem gerencia o servidor mas não os cargos não usa o bot para subir de cargo.
+    const helper = await api(`/servers/${server.id}/roles`, { token: ana.token, method: 'POST', body: { name: 'Ajudante', permissions: P.MANAGE_SERVER } })
+    await api(`/servers/${server.id}/members/${bia.id}/roles/${helper.id}`, { token: ana.token, method: 'PUT' })
+    assert.match((await command(bia, 'boas-vindas', { canal: channel.id, cargo: role.id })).content, /cargo abaixo do seu/)
+    await api(`/servers/${server.id}/members/${bia.id}/roles/${helper.id}`, { token: ana.token, method: 'DELETE' })
     await restart()
     const caio = await makeUser('Caio')
     await join(caio)
@@ -226,9 +233,18 @@ test('exemplos da documentação', { skip: !database && 'defina TEST_DATABASE_UR
     await find('a resposta do comando', (m) => m.author_id === bot.id && m.embeds?.[0].title === 'Regras da casa')
   })
 
-  await t.test('token trocado: o bot sai com um recado claro', async () => {
-    const answer = await request('/bots/@me', { token: 'sb_naoexiste' })
-    assert.equal(answer.body.code, 'token_invalid')
+  await t.test('token trocado com o bot ligado: ele sai com um recado claro', async () => {
+    const { bot, token } = await api('/bots', { token: ana.token, method: 'POST', body: { name: 'Trocado' } })
+    const script = `import { Bot } from ${JSON.stringify(pathToFileURL(path.join(DEV, 'salinha.js')).href)}; new Bot({ token: process.env.T, url: process.env.U }).start()`
+    const live = spawn('node', ['--input-type=module', '-e', script], { env: { PATH: process.env.PATH, T: token, U: backend.origin } })
+    let output = ''
+    for (const stream of [live.stdout, live.stderr]) stream.on('data', (chunk) => { output += chunk })
+    const gone = new Promise((resolve) => live.once('exit', resolve))
+    await until('o bot no ar', () => output.includes('está no ar'))
+    await api(`/bots/${bot.id}/token`, { token: ana.token, method: 'POST' })
+    assert.equal(await gone, 1)
+    assert.match(output, /O token do bot não vale mais/)
+    assert.ok(!output.includes(token))
   })
 })
 
@@ -249,6 +265,9 @@ test('bot por HTTP: responde ao ping assinado e recusa a assinatura errada', asy
   assert.deepEqual(await (await call({ type: 'ping' })).json(), { type: 'pong' })
   assert.equal((await call({ type: 'ping' }, generateKeyPairSync('ed25519').privateKey)).status, 401)
   assert.equal((await fetch(`http://127.0.0.1:${port}`, { method: 'POST', body: '{"type":"ping"}' })).status, 401)
+  // Um pedido cortado no meio não derruba o servidor.
+  const cut = connect(port, '127.0.0.1', () => cut.end('POST / HTTP/1.1\r\nHost: x\r\nContent-Length: 99\r\n\r\nmeio', () => cut.destroy()))
+  await new Promise((resolve) => cut.once('close', resolve))
   assert.equal((await (await call({ type: 'command', user: { display_name: 'Ana' } })).json()).data.content, 'Oi, Ana!')
 })
 

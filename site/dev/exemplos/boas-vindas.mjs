@@ -28,20 +28,24 @@ const OPTIONS = [
 bot.command('boas-vindas', 'Escolhe onde e como receber quem entra', OPTIONS, async (i) => {
   const secret = (content) => i.reply({ content, ephemeral: true })
   if (!i.can('MANAGE_SERVER')) return secret('Só quem gerencia o servidor muda as boas-vindas.')
-  if (i.options.cargo && !(await canGive(i.server_id, i.options.cargo))) {
-    return secret('Ainda não posso dar esse cargo. Em Configurações do servidor → Cargos, arraste o meu cargo para cima dele e use o comando de novo.')
-  }
+  const problem = i.options.cargo && (await roleProblem(i))
+  if (problem) return secret(problem)
   choices[i.server_id] = { channel: i.options.canal, role: i.options.cargo }
   save()
   await secret('Pronto! Quem entrar agora vai ser recebido.')
 })
 
-/** Um bot só dá cargos que estão abaixo do dele, e o dele nasce no fim da lista. */
-async function canGive(serverId, roleId) {
-  const roles = await bot.api('GET', `/servers/${serverId}/roles`)
-  const mine = roles.find((r) => r.bot_id === bot.me.id)
-  const wanted = roles.find((r) => r.id === roleId)
-  return Boolean(mine && wanted) && mine.position > wanted.position
+/** Por que o botão não pode entregar este cargo; vazio se pode. */
+async function roleProblem(i) {
+  const { server, roles } = await bot.api('GET', `/servers/${i.server_id}`)
+  const wanted = roles.find((r) => r.id === i.options.cargo)
+  const highest = (mine) => Math.max(0, ...roles.filter(mine).map((r) => r.position))
+  // Sem isto, alguém usaria o bot para ganhar um cargo que não pode dar.
+  const allowed = i.can('MANAGE_ROLES') && (server.owner_id === i.user.id || highest((r) => i.member.role_ids.includes(r.id)) > wanted.position)
+  if (!allowed) return 'Você só pode escolher um cargo abaixo do seu, e precisa da permissão Gerenciar cargos.'
+  // Um bot só dá cargos que estão abaixo do dele, e o dele nasce no fim da lista.
+  if (highest((r) => r.bot_id === bot.me.id) > wanted.position) return ''
+  return 'Ainda não posso dar esse cargo. Em Configurações do servidor → Cargos, arraste o meu cargo para cima dele e use o comando de novo.'
 }
 
 bot.on('member.join', async (e) => {

@@ -41,7 +41,12 @@ def request(method, path, body=None):
                 raw = answer.read()
                 return json.loads(raw) if raw else None
         except urllib.error.HTTPError as error:
-            problem = json.loads(error.read() or b"{}")
+            try:
+                problem = json.loads(error.read())
+            except ValueError:  # servidor reiniciando: a resposta não é JSON
+                problem = {}
+            if error.code == 401:
+                raise SystemExit("O token do bot não vale. Gere outro em Configurações > Bots e API.") from None
             if error.code != 429 or problem.get("retry_after", 1) > 30:
                 raise RuntimeError(f"A Salinha recusou ({error.code}): {problem.get('error')}") from None
             time.sleep(problem.get("retry_after", 1))
@@ -107,16 +112,19 @@ async def listen():
 
 
 async def main():
-    await api("PUT", "/bots/@me/commands", COMMANDS)
+    registered = False
     wait = 1
     while True:
         since = time.monotonic()
         try:
+            if not registered:
+                await api("PUT", "/bots/@me/commands", COMMANDS)
+                registered = True
             await listen()
         except ConnectionClosed as closed:
             if closed.rcvd and closed.rcvd.code == 4001:
                 raise SystemExit("O token do bot não vale mais. Gere outro em Configurações > Bots e API.")
-        except OSError as error:
+        except Exception as error:  # rede fora ou Salinha reiniciando: tenta de novo
             print("Sem conexão:", error)
         if time.monotonic() - since > 30:
             wait = 1

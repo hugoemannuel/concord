@@ -1,6 +1,7 @@
 // O SDK do bot contra uma Salinha de mentira: fetch e WebSocket trocados. O bot de
 // verdade contra o backend é testado em scripts/dev-exemplos.test.mjs.
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { Bot, PERMISSIONS, SalinhaError, button, link, row, select } from './salinha.js'
@@ -28,7 +29,7 @@ function salinha(t, responder = () => null) {
   const antes = { fetch: globalThis.fetch, WebSocket: globalThis.WebSocket }
   globalThis.WebSocket = Socket
   globalThis.fetch = async (url, init) => {
-    const pedido = { url: String(url), method: init.method, headers: init.headers, body: typeof init.body === 'string' ? JSON.parse(init.body) : init.body }
+    const pedido = { url: String(url), method: init.method, headers: init.headers, signal: init.signal, body: typeof init.body === 'string' ? JSON.parse(init.body) : init.body }
     pedidos.push(pedido)
     const resposta = await responder(pedido, pedidos.length)
     if (resposta) return resposta
@@ -36,7 +37,7 @@ function salinha(t, responder = () => null) {
     return json({ id: 'm1', channel_id: 'c1', content: 'ok' })
   }
   const bot = new Bot({ token: 'sb_segredo', url: 'https://x/', log: (...a) => linhas.push(a.join(' ')) })
-  bot.waits = { first: 5, max: 20, restart: 5, full: 5, silence: 60, settled: 1000 }
+  Object.assign(bot.waits, { first: 5, max: 20, restart: 5, full: 5, silence: 60, settled: 1000 })
   t.after(() => {
     bot.stop()
     Object.assign(globalThis, antes)
@@ -135,6 +136,50 @@ test('erro num comando não derruba o bot e avisa só quem usou', async (t) => {
   await volta()
   assert.equal(s.pedidos.at(-1).body.data.ephemeral, true)
   assert.match(s.linhas.join('\n'), /quebra.*ops/s)
+})
+
+test('erro depois de defer também chega a quem usou', async (t) => {
+  const s = salinha(t)
+  s.bot.command('lento', 'Demora', async (i) => {
+    await i.defer()
+    throw new Error('ops')
+  })
+  await s.entrar()
+  s.evento('interaction.create', comando('lento'))
+  await volta(20)
+  assert.match(`${s.pedidos.at(-1).method} ${s.pedidos.at(-1).url}`, /^PATCH .*@original$/)
+  assert.match(s.pedidos.at(-1).body.content, /Algo deu errado/)
+})
+
+test('sem await: a recusa vai para o terminal, com o bot de pé, e a resposta em voo conta como resposta', () => {
+  // Num processo à parte: o node:test trata toda rejeição solta como falha do teste.
+  const script = `
+    import { Bot } from ${JSON.stringify(new URL('./salinha.js', import.meta.url).href)}
+    let socket
+    globalThis.WebSocket = class extends EventTarget { constructor() { super(); socket = this } send() {} close() {} }
+    globalThis.fetch = async (url, { method }) => method === 'POST'
+      ? new Response('{"error":"não pode","code":"missing_permission"}', { status: 403 })
+      : new Response('{"url":"wss://x","ticket":"t"}')
+    const quadro = (type, data) => socket.dispatchEvent(new MessageEvent('message', { data: JSON.stringify({ type, data }) }))
+    const bot = new Bot({ token: 'sb_x', url: 'https://x' })
+    bot.command('solto', 'Sem return', (i) => { i.reply('x') })
+    bot.on('message.create', (e) => { e.reply('x') })
+    bot.on('reaction.add', (e) => { bot.react(e, '👍') })
+    const pronto = bot.start()
+    while (!socket) await new Promise((r) => setTimeout(r, 1))
+    quadro('ready', { bot: { name: 'B' }, servers: [] })
+    await pronto
+    quadro('interaction.create', { id: 'i1', token: 'tk', type: 'command', user: {}, command: { name: 'solto', options: {} } })
+    quadro('message.create', { channel_id: 'c1', message: { id: 'm7', channel_id: 'c1', author: { id: 'u2' } } })
+    quadro('reaction.add', { channel_id: 'c1', message_id: 'm7', user_id: 'u2', emoji: '👍' })
+    await new Promise((r) => setTimeout(r, 50))
+    console.log('de pé')
+    process.exit(0)`
+  const { status, stdout, stderr } = spawnSync('node', ['--input-type=module', '-e', script], { encoding: 'utf8' })
+  assert.equal(status, 0, stderr)
+  assert.equal(stdout.match(/: não pode/g)?.length, 3, stdout)
+  assert.match(stdout, /de pé/)
+  assert.doesNotMatch(stdout, /sem responder/)
 })
 
 test('comando que termina sem responder é avisado no terminal', async (t) => {
@@ -240,6 +285,37 @@ test('conexão muda: sem ping do servidor, troca de socket', async (t) => {
   await volta(120)
   assert.ok(s.sockets.length >= 2)
   assert.equal(s.sockets[0].fechou, true)
+})
+
+test('conexão recusada que só avisa com error (Node 22 antigo): tenta de novo', async (t) => {
+  const s = salinha(t)
+  s.bot.start().catch(() => {})
+  while (!s.sockets.length) await volta(1)
+  s.sockets[0].dispatchEvent(new Event('error'))
+  await volta(45)
+  assert.ok(s.sockets.length >= 2)
+})
+
+test('Salinha fora do ar ao ligar: avisa e insiste em vez de desistir', async (t) => {
+  let fora = 2
+  const s = salinha(t, (p) => {
+    if (p.url.endsWith('/gateway') && fora-- > 0) throw new TypeError('fetch failed')
+  })
+  s.bot.waits.retry = 1
+  await s.entrar()
+  assert.equal(s.bot.me.name, 'Fumacinha')
+})
+
+test('pedido sem resposta não prende os seguintes', async (t) => {
+  let preso = true
+  const s = salinha(t, async (p) => {
+    if (!preso) return null
+    preso = false
+    await new Promise((_, recusar) => p.signal.addEventListener('abort', () => recusar(p.signal.reason)))
+  })
+  s.bot.waits.request = 20
+  const [um, dois] = await Promise.allSettled([s.bot.send('c1', 'um'), s.bot.send('c1', 'dois')])
+  assert.deepEqual([um.status, dois.status], ['rejected', 'fulfilled'])
 })
 
 test('stop não reconecta', async (t) => {
