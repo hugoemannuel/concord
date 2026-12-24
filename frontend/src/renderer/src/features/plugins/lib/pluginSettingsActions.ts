@@ -1,7 +1,7 @@
-import { showToast } from '../../../shared/store/toastStore'
-import { permissionError } from '../../servers/lib/permissions'
 import type { Plugin, ServerPlugin } from '../api/plugins'
 import { usePluginsStore } from '../store/pluginsStore'
+import { orToast } from './pluginErrors'
+import type { PluginPermission } from './permissions'
 
 /**
  * As fichas aprovadas que ainda não estão instaladas (catálogo ainda não carregado = nada).
@@ -12,31 +12,18 @@ export function availablePlugins(catalog: Plugin[] | null, installed: ServerPlug
   return (catalog ?? []).filter((p) => p.status === 'approved' && !ids.has(p.id))
 }
 
-const FALLBACK = 'Não foi possível concluir a ação.'
-
-/** Só texto do app: a mensagem de permissão do código, ou o genérico; nunca a do backend. */
-function errorText(err: unknown): string {
-  const code = (err as { code?: unknown } | null)?.code
-  return permissionError(typeof code === 'string' ? code : undefined, FALLBACK)
-}
-
-/** Roda a ação do store; se falhar, mostra o erro em vez de estourar. */
-async function run(action: () => Promise<void>): Promise<void> {
-  try {
-    await action()
-  } catch (err) {
-    showToast.error(errorText(err))
-  }
-}
-
 export const installAction = (serverId: string, pluginId: string): Promise<void> =>
-  run(() => usePluginsStore.getState().install(serverId, pluginId))
+  orToast(() => usePluginsStore.getState().install(serverId, pluginId))
 
 export const uninstallAction = (serverId: string, pluginId: string): Promise<void> =>
-  run(() => usePluginsStore.getState().uninstall(serverId, pluginId))
+  orToast(() => usePluginsStore.getState().uninstall(serverId, pluginId))
 
-export const toggleAction = (serverId: string, pluginId: string, enabled: boolean): Promise<void> =>
-  run(() => usePluginsStore.getState().toggle(serverId, pluginId, enabled))
+export const toggleAction = (
+  serverId: string,
+  pluginId: string,
+  enabled: boolean,
+  permissions?: PluginPermission[]
+): Promise<void> => orToast(() => usePluginsStore.getState().toggle(serverId, pluginId, enabled, permissions))
 
 /**
  * Roda `fn` só se o plugin não tem pedido em andamento: marca em `held`, avisa quem

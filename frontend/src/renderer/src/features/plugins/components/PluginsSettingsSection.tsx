@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useServerStore } from '../../servers/store/serverStore'
 import { useServerAccess } from '../../servers/hooks/useServerAccess'
 import { Perm } from '../../servers/lib/permissions'
@@ -12,6 +12,9 @@ import {
 } from '../lib/pluginSettingsActions'
 import { usePluginsStore } from '../store/pluginsStore'
 import { usePluginBusy, type PluginBusy } from '../hooks/usePluginBusy'
+import { useSettingsStore } from '../../settings/store/settingsStore'
+import ConfirmModal from './settings/ConfirmModal'
+import UnverifiedBadge from './UnverifiedBadge'
 
 const NO_PLUGINS: ServerPlugin[] = []
 
@@ -19,7 +22,10 @@ function Row({ plugin, children }: { plugin: Plugin; children: React.ReactNode }
   return (
     <li className="flex items-center gap-3 rounded-lg border border-subtle px-3 py-2">
       <div className="min-w-0 flex-1">
-        <p className="truncate text-ds-sm font-semibold text-strong">{plugin.name}</p>
+        <p className="flex min-w-0 items-center gap-2 text-ds-sm font-semibold text-strong">
+          <span className="truncate">{plugin.name}</span>
+          <UnverifiedBadge plugin={plugin} />
+        </p>
         <p className="truncate text-ds-xs text-muted">{plugin.description}</p>
       </div>
       {children}
@@ -36,6 +42,10 @@ function InstalledRow({
   plugin: ServerPlugin
   busy: PluginBusy
 }): React.JSX.Element {
+  const [asking, setAsking] = useState(false)
+  const uninstall = (): Promise<void> => busy.exclusive(plugin.id, () => uninstallAction(serverId, plugin.id))
+  // Quem guarda dados pergunta antes: desinstalar apaga o que está guardado.
+  const keepsData = plugin.permissions.includes('armazenamento')
   return (
     <Row plugin={plugin}>
       <Button
@@ -43,10 +53,19 @@ function InstalledRow({
         size="sm"
         className="shrink-0 whitespace-nowrap"
         disabled={busy.ids.has(plugin.id)}
-        onClick={() => void busy.exclusive(plugin.id, () => uninstallAction(serverId, plugin.id))}
+        onClick={() => (keepsData ? setAsking(true) : void uninstall())}
       >
         Desinstalar
       </Button>
+      {asking && (
+        <ConfirmModal
+          title={`Desinstalar ${plugin.name}?`}
+          text="O que o plugin guardou neste servidor vai ser apagado. Não dá para desfazer."
+          confirm="Desinstalar"
+          onConfirm={uninstall}
+          onClose={() => setAsking(false)}
+        />
+      )}
     </Row>
   )
 }
@@ -139,6 +158,13 @@ export default function PluginsSettingsSection(): React.JSX.Element | null {
         </p>
       </section>
       <AvailableList serverId={serverId} list={availablePlugins(catalog, list)} busy={busy} />
+      <section className="flex flex-col items-start gap-2">
+        <SectionHeader as="h2">Não achou o que queria?</SectionHeader>
+        <p className="text-ds-sm text-secondary">Crie o seu, com ou sem saber programar, e instale aqui na hora.</p>
+        <Button variant="secondary" size="sm" onClick={() => useSettingsStore.getState().openSettings('plugins')}>
+          Criar um plugin
+        </Button>
+      </section>
     </div>
   )
 }

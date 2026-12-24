@@ -2,6 +2,8 @@ import type { ServerPlugin } from '../api/plugins'
 import Switch from '../../../shared/ui/Switch'
 import type { PluginBusy } from '../hooks/usePluginBusy'
 import { menuToggle } from '../lib/pluginSettingsActions'
+import { needsConsent } from '../lib/permissions'
+import UnverifiedBadge from './UnverifiedBadge'
 
 const NAME = 'min-w-0 truncate text-left text-ds-sm font-semibold text-strong'
 
@@ -34,13 +36,20 @@ export default function PluginMenu({
   serverId,
   plugins,
   busy,
-  onOpen
+  onOpen,
+  onEnable
 }: {
   serverId: string
   plugins: ServerPlugin[]
   busy: PluginBusy
   onOpen: (p: ServerPlugin) => void
+  /** Ligar um plugin que precisa da resposta da pessoa antes. */
+  onEnable: (p: ServerPlugin) => void
 }): React.JSX.Element {
+  const toggle = (p: ServerPlugin, on: boolean): void => {
+    if (on && needsConsent(p)) onEnable(p)
+    else void menuToggle(busy.exclusive, serverId, p.id, on)
+  }
   return (
     <div
       role="dialog"
@@ -50,14 +59,17 @@ export default function PluginMenu({
       {plugins.map((p) => (
         <div key={p.id} className="flex min-h-10 items-center gap-3 rounded-md px-3 py-2">
           <div className="flex min-w-0 flex-1 flex-col">
-            <PluginName plugin={p} onOpen={onOpen} />
+            <span className="flex min-w-0 items-center gap-2">
+              <PluginName plugin={p} onOpen={onOpen} />
+              <UnverifiedBadge plugin={p} />
+            </span>
             <p className="truncate text-ds-xs text-muted">{p.description}</p>
           </div>
           <Switch
             checked={p.enabled}
             label={p.name}
             disabled={busy.ids.has(p.id)}
-            onChange={(on) => void menuToggle(busy.exclusive, serverId, p.id, on)}
+            onChange={(on) => toggle(p, on)}
           />
         </div>
       ))}

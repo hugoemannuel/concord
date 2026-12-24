@@ -11,7 +11,9 @@ vi.mock('../../../shared/api/ws', () => ({
   }
 }))
 vi.mock('../api/plugins', () => ({}))
+vi.mock('../api/authoring', () => ({}))
 
+import { useMyPluginsStore } from '../store/myPluginsStore'
 import { usePluginsStore } from '../store/pluginsStore'
 import { startPluginsEvents } from './pluginsEventsStart'
 
@@ -33,5 +35,16 @@ describe('startPluginsEvents', () => {
     h.listener?.({ type: 'plugins:changed', payload: { server_id: 's2' } })
     h.listener?.({ type: 'message:create', payload: { server_id: 's1' } })
     expect(h.load).not.toHaveBeenCalled()
+  })
+
+  it('o time decidiu: recarrega os meus plugins, só se já estavam na tela', () => {
+    const load = vi.fn()
+    startPluginsEvents()
+    useMyPluginsStore.setState({ plugins: null, load })
+    h.listener?.({ type: 'plugins:reviewed', payload: { plugin_id: 'a' } })
+    expect(load).not.toHaveBeenCalled()
+    useMyPluginsStore.setState({ plugins: [] })
+    h.listener?.({ type: 'plugins:reviewed', payload: { plugin_id: 'a' } })
+    expect(load).toHaveBeenCalledTimes(1)
   })
 })

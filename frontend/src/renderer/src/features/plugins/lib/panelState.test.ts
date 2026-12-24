@@ -12,6 +12,13 @@ describe('panelReducer', () => {
     expect(panelReducer({ attempt: 0, status: 'loaded' }, 'timeout').status).toBe('loaded')
   })
 
+  it('a página guardada na Salinha carregou duas vezes: saiu do lugar dela', () => {
+    const first = panelReducer({ attempt: 0, status: 'loading' }, 'reloaded')
+    expect(first.status).toBe('loaded')
+    expect(panelReducer(first, 'reloaded').status).toBe('left')
+    expect(panelReducer({ attempt: 0, status: 'failed' }, 'reloaded').status).toBe('loaded')
+  })
+
   it('tentar de novo volta a carregar e incrementa a key', () => {
     expect(panelReducer({ attempt: 0, status: 'failed' }, 'retry')).toEqual({
       attempt: 1,

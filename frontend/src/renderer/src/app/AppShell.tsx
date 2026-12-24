@@ -33,6 +33,7 @@ import ShortcutsModal from '../features/settings/components/ShortcutsModal'
 import { useGlobalShortcuts } from '../features/settings/hooks/useGlobalShortcuts'
 import { useInviteLinkClicks } from '../features/servers/hooks/useInviteLinkClicks'
 import { useGuestLinkClicks } from '../features/guests/hooks/useGuestLinkClicks'
+import { usePluginLinkClicks } from '../features/plugins/hooks/usePluginLinkClicks'
 import { useGuestVisitsSync } from '../features/guests/hooks/useGuestVisitsSync'
 import GuestVisitSidebar from '../features/guests/components/GuestVisitSidebar'
 import GuestVisitConfirmModal from '../features/guests/components/GuestVisitConfirmModal'
@@ -61,6 +62,7 @@ function AppShell(): React.JSX.Element {
   useGlobalShortcuts()
   useInviteLinkClicks()
   useGuestLinkClicks()
+  usePluginLinkClicks()
   const quickSwitcherOpen = useUIStore((s) => s.quickSwitcherOpen)
   const setQuickSwitcherOpen = useUIStore((s) => s.setQuickSwitcherOpen)
   const location = useLocation()

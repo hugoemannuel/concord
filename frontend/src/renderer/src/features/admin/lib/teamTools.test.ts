@@ -6,7 +6,8 @@ describe('ferramentas do time', () => {
     expect(TEAM_SHORTCUTS.map((s) => s.to)).toEqual([
       '/observabilidade',
       '/proposals',
-      '/melhorias/servidores-de-jogos'
+      '/melhorias/servidores-de-jogos',
+      '/time/plugins'
     ])
   })
   it('o que é só pela API diz o método e a rota', () => {

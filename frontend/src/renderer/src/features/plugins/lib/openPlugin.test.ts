@@ -1,17 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { ServerPlugin } from '../api/plugins'
+import { testPlugin } from './pluginFixture'
 import { findOpenPlugin, pruneOpen } from './openPlugin'
 
-const p = (id: string, enabled = true): ServerPlugin => ({
-  id,
-  name: id,
-  description: 'd',
-  panel_url: 'https://x.test',
-  icon: 'quebra-cabeca',
-  author_username: 'mugis',
-  status: 'approved',
-  enabled
-})
+const p = (id: string, enabled = true): ServerPlugin => testPlugin({ id, name: id, description: 'd', enabled })
 
 describe('findOpenPlugin', () => {
   const open = { serverId: 's1', pluginId: 'a' }

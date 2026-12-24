@@ -15,20 +15,14 @@ import { useServerStore } from '../../servers/store/serverStore'
 import { Perm } from '../../servers/lib/permissions'
 import { usePluginsStore } from '../store/pluginsStore'
 import type { Plugin, PluginStatus, ServerPlugin } from '../api/plugins'
+import { testHosted, testPlugin } from '../lib/pluginFixture'
 import { ApiError } from '../../../shared/api/client'
 import { availablePlugins, installAction, runExclusive, toggleAction, uninstallAction } from '../lib/pluginSettingsActions'
 import PluginsSettingsSection from './PluginsSettingsSection'
 
-const plugin = (id: string, status: PluginStatus = 'approved'): Plugin => ({
-  id,
-  name: `Plugin ${id}`,
-  description: `desc ${id}`,
-  panel_url: 'https://x.test',
-  icon: 'quebra-cabeca',
-  author_username: 'mugis',
-  status
-})
-const installed = (id: string, enabled = true): ServerPlugin => ({ ...plugin(id), enabled })
+const plugin = (id: string, status: PluginStatus = 'approved'): Plugin =>
+  testPlugin({ id, name: `Plugin ${id}`, description: `desc ${id}`, status })
+const installed = (id: string, enabled = true): ServerPlugin => testPlugin({ ...plugin(id), enabled })
 
 function setup(opts: { perms?: number; isOwner?: boolean; list?: ServerPlugin[]; catalog?: Plugin[] }): string {
   access.perms = opts.perms ?? 0
@@ -60,6 +54,12 @@ describe('PluginsSettingsSection', () => {
 
   it('membro sem Gerenciar servidor: nada (liga os plugins pela barra do canal)', () => {
     expect(setup({ list: [installed('a')], catalog: [plugin('b')] })).toBe('')
+  })
+
+  it('instalado sem aprovação leva o selo; e há um caminho para criar', () => {
+    const html = setup({ perms: Perm.MANAGE_SERVER, list: [testHosted()] })
+    expect(html).toContain('Não verificado')
+    expect(html).toContain('Criar um plugin')
   })
 
   it('vazio: mostra o texto do vazio', () => {
@@ -94,7 +94,7 @@ describe('ações', () => {
     await toggleAction('s1', 'a', false)
     expect(install).toHaveBeenCalledWith('s1', 'a')
     expect(uninstall).toHaveBeenCalledWith('s1', 'a')
-    expect(toggle).toHaveBeenCalledWith('s1', 'a', false)
+    expect(toggle).toHaveBeenCalledWith('s1', 'a', false, undefined)
     expect(toast.error).not.toHaveBeenCalled()
   })
 

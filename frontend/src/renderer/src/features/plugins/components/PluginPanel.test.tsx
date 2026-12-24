@@ -1,23 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
-import type { ServerPlugin } from '../api/plugins'
+import { testHosted, testPlugin } from '../lib/pluginFixture'
+import type { PanelState } from '../lib/panelState'
 import { PluginPanelBody } from './PluginPanel'
 
-const plugin: ServerPlugin = {
-  id: 'a',
-  name: 'Placar',
-  description: 'd',
-  panel_url: 'https://placar.test/painel',
-  icon: 'quebra-cabeca',
-  author_username: 'mugis',
-  status: 'approved',
-  enabled: true
-}
 const noop = (): void => {}
+const session = { createHost: () => ({}) as never, subscribe: () => noop }
 
-function body(status: 'loading' | 'loaded' | 'failed'): string {
+function body(status: PanelState['status'], plugin = testPlugin()): string {
   return renderToStaticMarkup(
-    <PluginPanelBody plugin={plugin} state={{ attempt: 0, status }} onLoad={noop} onRetry={noop} />
+    <PluginPanelBody plugin={plugin} session={session} state={{ attempt: 0, status }} onLoad={noop} onRetry={noop} />
   )
 }
 
@@ -31,6 +23,21 @@ describe('PluginPanelBody', () => {
     expect(html).toMatch(/referrerpolicy="no-referrer"/i)
     expect(html).toContain('title="Placar"')
     expect(html).not.toContain(' allow=')
+  })
+
+  it('guardado na Salinha: página do servidor e sandbox sem janelas nem origem', () => {
+    const html = body('loading', testHosted())
+    expect(html).toContain('sandbox="allow-scripts allow-forms"')
+    expect(html).toContain('/plugin-pages/a?v=1"')
+    expect(body('loading', testHosted({ permissions: ['internet'] }))).toContain('allow-popups')
+    expect(html + body('loading')).not.toContain('allow-same-origin')
+  })
+
+  it('a página foi para outro endereço: o iframe sai e a pessoa decide', () => {
+    const html = body('left', testHosted())
+    expect(html).not.toContain('<iframe')
+    expect(html).toContain('O plugin tentou abrir outra página no lugar dele.')
+    expect(html).toContain('Abrir de novo')
   })
 
   it('mostra a linha de autoria', () => {
