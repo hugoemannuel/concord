@@ -12,6 +12,7 @@ import { errorReportApi } from './errorReportApi'
 import { deviceStatsApi } from './deviceStatsApi'
 import { pushToTalkApi } from './pushToTalkApi'
 import { appIconApi } from './appIconApi'
+import { authorizeLinksApi } from './authorizeLinksApi'
 
 interface ScreenSourceInfo {
   id: string
@@ -250,6 +251,7 @@ const api = {
       return () => ipcRenderer.removeListener('invite:open', listener)
     }
   },
+  authorizeLinks: authorizeLinksApi,
   games: {
     /** Liga/desliga a detecção de jogos (Em atividade). Só Windows. */
     watch(enabled: boolean): void {
