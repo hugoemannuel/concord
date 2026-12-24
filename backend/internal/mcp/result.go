@@ -134,6 +134,7 @@ var hints = map[string]string{
 	"slowmode":           "O canal está em modo lento.",
 	"rate_limited":       "Espere e tente de novo.",
 	"rich_not_allowed":   "Só bot e webhook mandam embeds e botões; a pessoa manda só texto, anexo, figurinha e GIF.",
+	"managed_role":       "É o cargo próprio de um bot: mude com instalar_bot ou tire com remover_bot.",
 	"system_channel":     "É um canal do sistema: não dá para mexer nele.",
 	"layout_conflict":    "Alguém mexeu na ordem ao mesmo tempo; leia de novo e refaça.",
 	"event_in_past":      "O horário precisa ser no futuro, com fuso (ex.: 2026-12-31T20:00:00-03:00).",

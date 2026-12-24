@@ -68,7 +68,7 @@ func newHarness(t *testing.T) *harness {
 	}
 	h := &harness{t: t, engine: gin.New(), server: NewServer(tokens, noImages{}, "https://app.ex.com", "https://app.ex.com")}
 	h.server.sleep = func(_ context.Context, d time.Duration) error { h.slept += d; return nil }
-	gate := apiaccess.NewGate(tokens)
+	gate := apiaccess.NewGate(tokens, nil)
 	api := h.engine.Group("/api", func(c *gin.Context) {
 		if handled, ok := gate.Admit(c); !handled || !ok {
 			if !c.Writer.Written() {
