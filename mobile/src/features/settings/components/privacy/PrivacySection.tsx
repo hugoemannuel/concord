@@ -2,7 +2,7 @@ import { router } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native'
 import { showToast } from '../../../../shared/store/toastStore'
-import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../../shared/theme/tokens'
+import { colors, fontSize, MIN_TOUCH, radius, spacing, veil } from '../../../../shared/theme/tokens'
 import { Button } from '../../../../shared/ui/Button'
 import { SwitchRow } from '../../../../shared/ui/SwitchRow'
 import { useFriendsStore } from '../../../friends/store/friendsStore'
@@ -119,7 +119,7 @@ const styles = StyleSheet.create({
   section: { gap: spacing.sm },
   heading: { color: colors.textMuted, fontSize: fontSize.sm, fontWeight: '600' },
   option: { minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.bgSurface },
-  optionOn: { backgroundColor: 'rgba(255,255,255,0.1)' },
+  optionOn: { backgroundColor: veil(0.1) },
   radio: { width: 18, height: 18, borderRadius: 9, borderWidth: 2, borderColor: colors.interactiveMuted },
   radioOn: { borderColor: colors.brand, borderWidth: 6 },
   texts: { flex: 1, minWidth: 0 },

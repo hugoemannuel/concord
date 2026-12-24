@@ -1,5 +1,6 @@
 import { request } from '../../../shared/api/client'
 import type { CosmeticLook } from '../../../shared/lib/cosmetics'
+import { withMemberProfile, type MemberProfile } from '../../memberProfiles/lib/memberProfile'
 import type { NameStyle } from '../../profile/lib/nameStyle'
 import type { Server } from './servers'
 
@@ -36,6 +37,8 @@ export interface ServerMember extends CosmeticLook {
   is_bot?: boolean
   /** Apelido neste servidor (ganha do nome de exibição). */
   nickname?: string | null
+  /** O que a pessoa mudou no perfil só neste servidor (ADR 0051). */
+  member_profile?: MemberProfile | null
   /** Quando entrou no servidor (o "Membro desde · neste servidor" do cartão). */
   joined_at?: string
 }
@@ -47,6 +50,7 @@ export interface ServerDetail {
 }
 
 /** O servidor com os membros e os cargos (o mesmo GET /servers/:id da web). */
-export function getServerDetail(serverId: string): Promise<ServerDetail> {
-  return request<ServerDetail>(`/servers/${encodeURIComponent(serverId)}`)
+export async function getServerDetail(serverId: string): Promise<ServerDetail> {
+  const detail = await request<ServerDetail>(`/servers/${encodeURIComponent(serverId)}`)
+  return { ...detail, members: (detail.members ?? []).map(withMemberProfile) }
 }

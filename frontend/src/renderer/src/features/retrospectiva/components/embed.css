@@ -1,0 +1,21 @@
+/* O CSS da Retrospectiva no app Android: só os utilitários que as telas usam, e não o app inteiro. */
+@import 'tailwindcss' source(none);
+@import '../../../assets/typography.css';
+@import '../../../assets/theme.css';
+@import '../../../assets/focus.css';
+@source './**/*.tsx';
+@source '../../../shared/ui/{Button,IconButton,CloseButton,ToastContainer}.tsx';
+
+html,
+body {
+  margin: 0;
+  background: #1b0a4f;
+  -webkit-tap-highlight-color: transparent;
+}
+/* A barra de status e a de gestos cobrem as pontas: o app diz quanto. */
+:root {
+  --titlebar-height: var(--app-top, 0px);
+}
+.rt {
+  bottom: var(--app-bottom, 0px);
+}

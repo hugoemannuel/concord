@@ -4,7 +4,7 @@ import type { InvitePreview } from '../../api/invites'
 import { formatInviteCount } from '../../lib/invitePreview'
 
 /** "● 3 online  ● 12 membros" do convite. */
-export function InviteCounts({ preview, center = false }: { preview: InvitePreview; center?: boolean }) {
+export function InviteCounts({ preview, center = false }: { preview: Pick<InvitePreview, 'online_count' | 'member_count'>; center?: boolean }) {
   return (
     <View style={[styles.row, center && styles.center]}>
       <View style={styles.count}>

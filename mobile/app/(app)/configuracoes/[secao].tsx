@@ -4,10 +4,10 @@ import { SettingsSectionScreen } from '../../../src/features/settings/components
 
 export default function SettingsSectionRoute() {
   const router = useRouter()
-  const { secao } = useLocalSearchParams<{ secao: string }>()
+  const { secao, servidor } = useLocalSearchParams<{ secao: string; servidor?: string }>()
   return (
     <EffectsFocusProvider>
-      <SettingsSectionScreen id={secao} onBack={() => router.back()} />
+      <SettingsSectionScreen id={secao} serverId={servidor} onBack={() => router.back()} />
     </EffectsFocusProvider>
   )
 }

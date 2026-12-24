@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons'
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
-import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
+import { colors, fontSize, radius, spacing, veil } from '../../../shared/theme/tokens'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { sectionTitle, type MenuItem } from '../hooks/useSearchBar'
 import type { FilterOption } from '../lib/searchSuggestions'
@@ -80,7 +80,7 @@ export function SearchSuggestionList({ items, onChoose }: { items: MenuItem[]; o
 const styles = StyleSheet.create({
   section: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.xs, color: colors.textMuted, fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
   item: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginHorizontal: spacing.sm, paddingHorizontal: spacing.sm, borderRadius: radius.md },
-  pressed: { backgroundColor: 'rgba(255,255,255,0.05)' },
+  pressed: { backgroundColor: veil(0.05) },
   texts: { flex: 1, minWidth: 0 },
   title: { color: colors.textStrong, fontSize: fontSize.sm, fontWeight: '500' },
   hint: { color: colors.textMuted, fontSize: fontSize.xs }

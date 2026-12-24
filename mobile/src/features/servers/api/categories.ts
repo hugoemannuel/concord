@@ -1,8 +1,9 @@
 import { request } from '../../../shared/api/client'
+import type { ChannelLayout, ChannelPlacement } from './channels'
 import type { ChannelOverwrite, OverwriteTarget } from '../lib/permissions'
 
 // Adaptado do desktop (frontend/src/renderer/src/features/servers/api/categories.ts): só o que o app usa
-// (criar, editar e excluir). Mudou lá, mude aqui.
+// (criar, editar, excluir e organizar). Mudou lá, mude aqui.
 
 export interface Category {
   id: string
@@ -10,6 +11,13 @@ export interface Category {
   position: number
   /** Quem vê a categoria (só chega para quem já a enxerga). */
   overwrites?: ChannelOverwrite[]
+}
+
+export type { ChannelPlacement } from './channels'
+export type CategoryLayout = ChannelLayout
+export interface CategoryLayoutWrite {
+  categories: string[]
+  channels: ChannelPlacement[]
 }
 
 /** A opção "Categoria privada" e quem foi escolhido nela. */
@@ -40,4 +48,8 @@ export function deleteCategoryOverwrite(serverId: string, id: string, type: Over
 /** O canal volta a seguir a categoria e perde as regras próprias. */
 export function syncChannelWithCategory(serverId: string, channelId: string): Promise<void> {
   return request(`${path(serverId)}/channels/${channelId}/sync`, { method: 'POST' })
+}
+/** Grava a organização inteira de uma vez; 409 se a lista mudou depois de `revision`. */
+export function saveCategoryLayout(serverId: string, write: CategoryLayoutWrite, revision: string): Promise<{ revision: string }> {
+  return request(`${path(serverId)}/layout?include=forum`, { method: 'PUT', body: JSON.stringify({ ...write, revision }) })
 }

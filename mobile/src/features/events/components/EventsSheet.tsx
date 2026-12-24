@@ -7,9 +7,14 @@ import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
 import { ModalSheet } from '../../../shared/ui/ModalSheet'
 import type { ServerEvent } from '../api/events'
-import { formatWhen, goingText, recurrenceLabel } from '../lib/eventText'
+import { useEventAccess } from '../hooks/useEventAccess'
+import { goingText } from '../lib/eventText'
+import { formatWhen } from '../lib/eventTime'
+import { recurrenceLabel } from '../lib/recurrence'
 import { useEventsStore } from '../store/eventsStore'
+import { EventAdminActions } from './EventAdminActions'
 import { EventDetail } from './EventDetail'
+import { EventForm } from './EventForm'
 
 interface EventsSheetProps {
   serverId: string
@@ -36,11 +41,13 @@ function EventRow({ event, onPress }: { event: ServerEvent; onPress: () => void 
 
 type Load = 'loading' | 'ready' | 'error'
 
-/** Eventos do servidor: a lista e, ao tocar, o detalhe (criar e editar ficam no app do computador). */
+/** Eventos do servidor: a lista e, ao tocar, o detalhe (com o formulário de criar e editar para quem pode). */
 export function EventsSheet({ serverId, onClose, roomNameOf, onJoinRoom }: EventsSheetProps) {
   const events = useEventsStore((s) => s.byServer[serverId])
   const [status, setStatus] = useState<Load>('loading')
   const [openId, setOpenId] = useState<string | null>(null)
+  const [editing, setEditing] = useState<ServerEvent | 'new' | null>(null)
+  const access = useEventAccess(serverId)
 
   const load = (): void => {
     setStatus('loading')
@@ -53,16 +60,31 @@ export function EventsSheet({ serverId, onClose, roomNameOf, onJoinRoom }: Event
   useEffect(() => onWsEvent((event) => useEventsStore.getState().applyWsEvent(event)), [])
 
   const open = events?.find((e) => e.id === openId) ?? null
+  if (editing) {
+    return (
+      <EventForm
+        serverId={serverId}
+        event={editing === 'new' ? undefined : editing}
+        onClose={() => setEditing(null)}
+        onSaved={(saved) => {
+          setOpenId(saved.id)
+          setEditing(null)
+        }}
+      />
+    )
+  }
   if (open) {
     return (
       <ModalSheet title="Evento" onClose={onClose}>
         <Button title="Voltar à lista" variant="secondary" onPress={() => setOpenId(null)} />
         <EventDetail event={open} roomName={open.voice_channel_id ? roomNameOf(open.voice_channel_id) : null} onJoinRoom={onJoinRoom} />
+        <EventAdminActions event={open} access={access} onEdit={() => setEditing(open)} />
       </ModalSheet>
     )
   }
   return (
     <ModalSheet title="Eventos" onClose={onClose}>
+      {access?.create ? <Button title="Criar evento" variant="contrast" onPress={() => setEditing('new')} /> : null}
       {status === 'error' && !events ? (
         <>
           <Banner message="Não foi possível carregar os eventos." />

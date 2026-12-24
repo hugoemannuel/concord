@@ -11,8 +11,11 @@ import { TopicsButton } from '../../topics/components/TopicsButton'
 import { ChatTop, type OpenChannel, type TopicTop } from './ChatTop'
 import { useSearchJump } from '../../search/hooks/useSearchJump'
 import { Composer } from './Composer'
+import { useSuperBursts } from '../hooks/useSuperBursts'
+import { SuperReactionBursts } from './SuperReactionBursts'
 import { MessageActionsLayer } from './MessageActionsLayer'
 import { MessageList } from './MessageList'
+import { ServerBackdrop } from '../../serverprofile/components/ServerBackdrop'
 import { MessageRowContext } from './messageRowContext'
 import { MessageTextContext } from './markdown/messageTextContext'
 import { TypingIndicator } from './TypingIndicator'
@@ -68,6 +71,7 @@ export function ChatScreen({ variant, id, title, serverId, peerId, onOpenProfile
   useActiveRoom(target, id, serverId)
   const { messages, status, hasMore, loadMore, send, retry, patchMessage, dropMessage } = useRoomMessages({ kind: target, id })
   const { meId, permissions, actions, listRef, rowActions, textInfo, typing, composer } = useChatActions({ target: { kind: target, id }, serverId, messages, send, patchMessage, dropMessage })
+  useSuperBursts({ kind: target, id }, messages)
   // O layout do app tem paddingTop (área segura): o KeyboardAvoidingView mede a posição relativa ao pai
   // e não a conta, então sem este deslocamento o campo de envio ficava atrás do teclado.
   const { top } = useSafeAreaInsets()
@@ -85,6 +89,7 @@ export function ChatScreen({ variant, id, title, serverId, peerId, onOpenProfile
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       keyboardVerticalOffset={top}
     >
+      <ServerBackdrop serverId={serverId} />
       <ChatTop
         kind={target}
         id={id}
@@ -127,6 +132,7 @@ export function ChatScreen({ variant, id, title, serverId, peerId, onOpenProfile
           </CommandGate>
         )}
       </RulesGate>
+      <SuperReactionBursts />
       <MessageActionsLayer actions={actions} meId={meId} permissions={permissions} serverId={target === 'channel' ? serverId : undefined} />
     </KeyboardAvoidingView>
   )

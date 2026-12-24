@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons'
 import { StyleSheet, Text, View } from 'react-native'
-import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
+import { colors, fontSize, radius, spacing, veil } from '../../../shared/theme/tokens'
 import { Button } from '../../../shared/ui/Button'
 import { ModalSheet } from '../../../shared/ui/ModalSheet'
 import type { AnnouncementContentProps } from '../../announcements/lib/types'
@@ -55,8 +55,8 @@ export function ServerRankingAnnouncement({ onClose, onOpen }: AnnouncementConte
 const styles = StyleSheet.create({
   art: { height: 112, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: spacing.sm, borderRadius: radius.lg, backgroundColor: colors.bgPrimary },
   center: { alignItems: 'center', gap: spacing.xs },
-  step: { width: 56, alignItems: 'center', justifyContent: 'center', borderTopLeftRadius: 8, borderTopRightRadius: 8, backgroundColor: 'rgba(255,255,255,0.08)' },
-  first: { width: 64, height: 56, backgroundColor: 'rgba(255,255,255,0.14)' },
+  step: { width: 56, alignItems: 'center', justifyContent: 'center', borderTopLeftRadius: 8, borderTopRightRadius: 8, backgroundColor: veil(0.08) },
+  first: { width: 64, height: 56, backgroundColor: veil(0.14) },
   stepText: { color: colors.textSecondary, fontSize: fontSize.md, fontWeight: '800' },
   title: { color: colors.textStrong, fontSize: fontSize.lg, fontWeight: '700' },
   body: { color: colors.textSecondary, fontSize: fontSize.sm, lineHeight: 20 },

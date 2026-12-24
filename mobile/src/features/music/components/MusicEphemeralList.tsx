@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native'
 import { ApiError } from '../../../shared/api/client'
-import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
+import { colors, fontSize, MIN_TOUCH, radius, spacing, veil } from '../../../shared/theme/tokens'
 import { pickSearchResult } from '../api/music'
 import { formatDuration, MAESTRO_NAME, T14_DISMISS, T14_LABEL, T16_TITLE } from '../lib/music'
 import { useMusicStore, type MusicEphemeral } from '../store/musicStore'
@@ -99,16 +99,16 @@ export function MusicEphemeralList({ room, serverId }: { room: string; serverId:
 }
 
 const styles = StyleSheet.create({
-  card: { flexDirection: 'row', gap: spacing.md, marginHorizontal: spacing.sm, marginVertical: spacing.xs, paddingHorizontal: spacing.md, paddingVertical: 10, borderRadius: 8, borderWidth: 1, borderColor: colors.borderSubtle, backgroundColor: 'rgba(255,255,255,0.03)' },
+  card: { flexDirection: 'row', gap: spacing.md, marginHorizontal: spacing.sm, marginVertical: spacing.xs, paddingHorizontal: spacing.md, paddingVertical: 10, borderRadius: 8, borderWidth: 1, borderColor: colors.borderSubtle, backgroundColor: veil(0.03) },
   body: { flex: 1 },
   head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: spacing.xs },
-  name: { color: '#ddd6fe', fontSize: fontSize.sm, fontWeight: '600', marginRight: spacing.xs },
+  name: { color: colors.textBrand, fontSize: fontSize.sm, fontWeight: '600', marginRight: spacing.xs },
   label: { color: colors.textFaint, fontSize: 10 },
   dismiss: { color: colors.textLink, fontSize: 10 },
   title: { color: colors.textNormal, fontSize: fontSize.sm },
   error: { color: colors.textDanger, fontSize: fontSize.xs },
   results: { marginTop: spacing.sm, gap: spacing.xs },
-  result: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: MIN_TOUCH, padding: 6, borderRadius: 6, borderWidth: 1, borderColor: colors.borderSubtle, backgroundColor: 'rgba(255,255,255,0.05)' },
+  result: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: MIN_TOUCH, padding: 6, borderRadius: 6, borderWidth: 1, borderColor: colors.borderSubtle, backgroundColor: veil(0.05) },
   resultOff: { opacity: 0.4 },
   thumb: { width: 64, height: 36, borderRadius: 4 },
   resultText: { flex: 1 },

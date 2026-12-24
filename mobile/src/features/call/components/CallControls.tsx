@@ -89,7 +89,7 @@ const styles = StyleSheet.create({
   button: { width: SIZE, height: SIZE, borderRadius: SIZE / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bgAccent },
   compact: { width: COMPACT, height: COMPACT, borderRadius: COMPACT / 2 },
   barCompact: { gap: spacing.xs, marginHorizontal: spacing.sm },
-  active: { backgroundColor: colors.white },
+  active: { backgroundColor: colors.textStrong },
   hangup: { backgroundColor: colors.redStrong, borderRadius: radius.pill },
   hangupIcon: { transform: [{ rotate: '135deg' }] },
   pressed: { opacity: 0.75 }

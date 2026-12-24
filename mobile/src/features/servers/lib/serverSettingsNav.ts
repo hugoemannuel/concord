@@ -14,14 +14,18 @@ export type ServerSettingsSectionId =
   | 'roles'
   | 'members'
   | 'bans'
+  | 'invites'
+  | 'welcome'
   | 'join-requests'
   | 'reports'
   | 'audit'
+  | 'stats'
   | 'events'
   | 'bots'
   | 'webhooks'
   | 'plugins'
   | 'ranking'
+  | 'salinhas-em-jogo'
   | 'level'
 
 export interface ServerSettingsSection {
@@ -41,7 +45,7 @@ const MEMBER_PERMS = Perm.MANAGE_ROLES | Perm.KICK_MEMBERS | Perm.BAN_MEMBERS | 
 export const SERVER_SETTINGS_SECTIONS: ServerSettingsSection[] = [
   { id: 'overview', label: 'Perfil do servidor', anyOf: Perm.MANAGE_SERVER },
   { id: 'tag', label: 'Tag do servidor', anyOf: Perm.MANAGE_SERVER },
-  { id: 'look', label: 'Faixa e fundo', anyOf: Perm.MANAGE_SERVER },
+  { id: 'look', label: 'Fundo', anyOf: Perm.MANAGE_SERVER },
   // Emojis, figurinhas e sons juntos, como no Discord: quem envia vê a lista
   // (edita e apaga os seus); com Gerenciar expressões, os de todos.
   { id: 'emojis', label: 'Emojis', anyOf: Perm.ADD_EMOJIS | Perm.MANAGE_EXPRESSIONS },
@@ -50,10 +54,17 @@ export const SERVER_SETTINGS_SECTIONS: ServerSettingsSection[] = [
   { id: 'roles', label: 'Cargos', anyOf: Perm.MANAGE_ROLES },
   { id: 'members', label: 'Membros', anyOf: MEMBER_PERMS },
   { id: 'bans', label: 'Banimentos', anyOf: Perm.BAN_MEMBERS },
+  // Link próprio e convites com validade (ADR 0114).
+  { id: 'invites', label: 'Convites', anyOf: Perm.MANAGE_SERVER },
+  // A apresentação de quem entra: mensagem, regras e perguntas (ADR 0119).
+  { id: 'welcome', label: 'Boas-vindas', anyOf: Perm.MANAGE_SERVER },
   // Quem viu o servidor no rank global e pediu para entrar (#783).
   { id: 'join-requests', label: 'Pedidos de entrada', anyOf: Perm.MANAGE_SERVER },
+  // Denúncias enviadas aos administradores do servidor (#792).
   { id: 'reports', label: 'Denúncias', anyOf: Perm.ADMINISTRATOR },
   { id: 'audit', label: 'Registro de auditoria', anyOf: Perm.VIEW_AUDIT_LOG },
+  // Totais do servidor por período, nunca de quem (ADR 0120).
+  { id: 'stats', label: 'Estatísticas', anyOf: Perm.MANAGE_SERVER },
   // O dono escolhe quais cargos criam, editam e excluem eventos (vale para todos os eventos).
   { id: 'events', label: 'Eventos', anyOf: 0, eventsConfig: true },
   // Bots da comunidade: pôr, tirar e o que cada um pode.
@@ -64,6 +75,8 @@ export const SERVER_SETTINGS_SECTIONS: ServerSettingsSection[] = [
   { id: 'plugins', label: 'Plugins', anyOf: Perm.MANAGE_SERVER },
   // Mostrar ou ocultar nome e ícone no rank global de servidores.
   { id: 'ranking', label: 'Rank global', anyOf: Perm.MANAGE_SERVER },
+  // Participar ou não das vagas e duelos entre servidores (#829).
+  { id: 'salinhas-em-jogo', label: 'Salinhas em Jogo', anyOf: Perm.MANAGE_SERVER },
   // Só leitura, por último (não vira a seção padrão): aparece para quem abre
   // qualquer outra; os membros veem o mesmo detalhamento pelo menu do servidor.
   { id: 'level', label: 'Nível', anyOf: Perm.MANAGE_SERVER | MEMBER_PERMS }

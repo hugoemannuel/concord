@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { showToast } from '../../../../shared/store/toastStore'
-import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../../shared/theme/tokens'
+import { colors, fontSize, MIN_TOUCH, radius, spacing, veil } from '../../../../shared/theme/tokens'
 import { ModalSheet } from '../../../../shared/ui/ModalSheet'
 import { canRemoveRole } from '../../lib/memberSettings'
 import { actionErrorMessage } from '../../lib/permissionErrors'
@@ -77,7 +77,7 @@ export function MemberRoles({ serverId, userId, name, roles, memberRoleIds, assi
 
 const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, paddingLeft: 36 + spacing.md },
-  chip: { minHeight: 28, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing.sm, borderRadius: radius.md, backgroundColor: 'rgba(255,255,255,0.06)' },
+  chip: { minHeight: 28, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing.sm, borderRadius: radius.md, backgroundColor: veil(0.06) },
   chipText: { color: colors.textNormal, fontSize: fontSize.xs, fontWeight: '500' },
   add: { minWidth: 32, justifyContent: 'center' },
   pressed: { opacity: 0.75 },

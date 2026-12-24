@@ -8,6 +8,13 @@ export interface CosmeticLook {
   avatar_decoration_url?: string | null
 }
 
+/** De onde vem a faixa: desligada, o banner ou uma imagem própria. */
+export const NAMEPLATE_MODES = ['off', 'banner', 'custom'] as const
+export type NameplateMode = (typeof NAMEPLATE_MODES)[number]
+
+/** Valor desconhecido (servidor mais novo) conta como desligada. */
+export const resolveNameplateMode = (raw: string | null | undefined): NameplateMode => NAMEPLATE_MODES.find((m) => m === raw) ?? 'off'
+
 /** A moldura é maior que o avatar, como a decoração do Discord. */
 export const DECORATION_SCALE = 1.25
 

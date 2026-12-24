@@ -1,3 +1,5 @@
+import { useServerProfiles } from '../../memberProfiles/hooks/useServerProfiles'
+import { withServerLook } from '../../memberProfiles/lib/memberProfile'
 import { useState, type ReactNode } from 'react'
 import { FlatList, StyleSheet, Text, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -74,7 +76,9 @@ export function CallScreen({ onBack, onLeave, onOpenSettings, onToggleShare, onW
   const [audioFor, setAudioFor] = useState<CallUser | null>(null)
   const soundboard = useSoundboardSheet()
 
-  const people: CallUser[] = me ? [{ id: me.id, username: me.username, display_name: me.display_name, avatar_url: me.avatar_url }, ...others] : others
+  const everyone: CallUser[] = me ? [{ id: me.id, username: me.username, display_name: me.display_name, avatar_url: me.avatar_url }, ...others] : others
+  const profiles = useServerProfiles(serverId)
+  const people = everyone.map((p) => withServerLook(p, profiles[p.id]))
   const grid = callGrid(width, gridHeight, people.length)
   const status = useCallStatus(people.length)
   const onLayout = ({ nativeEvent }: LayoutChangeEvent): void => setGridHeight(nativeEvent.layout.height)

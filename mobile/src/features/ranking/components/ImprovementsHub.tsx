@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useEffect } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
-import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
+import { colors, fontSize, radius, spacing, veil } from '../../../shared/theme/tokens'
 import { IconButton } from '../../../shared/ui/IconButton'
 import { PathIcon } from '../../../shared/ui/PathIcon'
 import { CROWN_PATHS, DIAMOND_PATHS, GAMEPAD_PATHS, SPARKLE_PATHS } from '../../../shared/ui/icons/hubIcons'
@@ -96,7 +96,7 @@ const styles = StyleSheet.create({
   intro: { color: colors.textMuted, fontSize: fontSize.sm },
   card: { minHeight: 176, gap: spacing.md, padding: spacing.xl, overflow: 'hidden', borderRadius: 16, borderWidth: 1, borderColor: colors.borderSubtle, backgroundColor: colors.bgSurface },
   glow: { position: 'absolute', top: -40, right: -40, width: 160, height: 160, borderRadius: 80, opacity: 0.18 },
-  iconBox: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: radius.lg, backgroundColor: 'rgba(255,255,255,0.05)' },
+  iconBox: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: radius.lg, backgroundColor: veil(0.05) },
   texts: { flex: 1, gap: spacing.xs },
   cardTitle: { color: colors.textStrong, fontSize: fontSize.lg, fontWeight: '700' },
   cardText: { color: colors.textMuted, fontSize: fontSize.sm },

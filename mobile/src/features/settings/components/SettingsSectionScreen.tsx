@@ -4,6 +4,7 @@ import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
 import { IconButton } from '../../../shared/ui/IconButton'
 import { KeyboardScreen } from '../../../shared/ui/KeyboardScreen'
 import { findSection, type SettingsSectionId } from '../lib/settingsNav'
+import { AppearanceSection } from '../../appearance/components/AppearanceSection'
 import { MyAccountSection } from './account/MyAccountSection'
 import { ProfilesSection } from './profile/ProfilesSection'
 import { PrivacySection } from './privacy/PrivacySection'
@@ -12,11 +13,11 @@ import { UserPluginsNote } from '../../plugins/components/PluginNotes'
 import { CreditosSection } from '../../creditos/components/CreditosSection'
 import { GameAccountsSection } from '../../riot/components/GameAccountsSection'
 import { AppSettingsSection } from '../../appUpdate/components/AppSettingsSection'
-import { MutedNotifications } from '../../notifications/components/MutedNotifications'
+import { NotificationsSection } from '../../notifications/components/NotificationsSection'
 import { VoiceSettingsSection } from '../../voice/components/VoiceSettingsSection'
 
 /** O que cada seção mostra (seção nova = uma linha aqui e no settingsNav). */
-const CONTENT: Record<SettingsSectionId, ComponentType> = {
+const CONTENT: Record<SettingsSectionId, ComponentType<{ initialServerId?: string }>> = {
   account: MyAccountSection,
   creditos: CreditosSection,
   games: GameAccountsSection,
@@ -24,13 +25,14 @@ const CONTENT: Record<SettingsSectionId, ComponentType> = {
   privacy: PrivacySection,
   plugins: UserPluginsNote,
   bots: BotsSection,
+  appearance: AppearanceSection,
   voice: VoiceSettingsSection,
-  notifications: MutedNotifications,
+  notifications: NotificationsSection,
   app: AppSettingsSection
 }
 
 /** Uma seção das Configurações em tela cheia, com o voltar para a lista (como no Discord mobile). */
-export function SettingsSectionScreen({ id, onBack }: { id: string | undefined; onBack: () => void }) {
+export function SettingsSectionScreen({ id, serverId, onBack }: { id: string | undefined; /** Perfis: começa no perfil deste servidor. */ serverId?: string; onBack: () => void }) {
   const section = findSection(id)
   const Content = section && CONTENT[section.id]
   return (
@@ -42,7 +44,7 @@ export function SettingsSectionScreen({ id, onBack }: { id: string | undefined; 
         </Text>
       </View>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        {Content ? <Content /> : null}
+        {Content ? <Content initialServerId={serverId} /> : null}
         {section ? null : <Text style={styles.empty}>Seção não encontrada.</Text>}
       </ScrollView>
     </KeyboardScreen>

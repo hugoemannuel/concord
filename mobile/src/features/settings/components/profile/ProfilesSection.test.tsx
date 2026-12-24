@@ -3,10 +3,13 @@ import * as ImagePicker from 'expo-image-picker'
 import { useAuthStore } from '../../../auth/store/authStore'
 import { deleteProfileImage, uploadProfileImage } from '../../../profile/api/profileImages'
 import { updateProfile } from '../../../profile/api/users'
+import { setDecoration } from '../../../profile/api/cosmetics'
+import { DECORATION_PRESETS } from '../../../profile/lib/decorationCatalog'
 import { ProfilesSection } from './ProfilesSection'
 
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
 jest.mock('expo-image-picker', () => ({ launchImageLibraryAsync: jest.fn() }))
+jest.mock('../../../profile/api/cosmetics', () => ({ setDecoration: jest.fn(), setNameplateMode: jest.fn() }))
 jest.mock('../../../profile/api/users', () => ({ updateProfile: jest.fn(), getProfile: jest.fn() }))
 jest.mock('../../../profile/api/profileImages', () => ({ uploadProfileImage: jest.fn(), deleteProfileImage: jest.fn() }))
 jest.mock('../../../typingStyle/api/typingStyle', () => ({ fetchTypingStyle: jest.fn(() => new Promise(() => {})), saveTypingStyle: jest.fn() }))
@@ -39,6 +42,21 @@ describe('ProfilesSection', () => {
     await apply()
     await waitFor(() => expect(useAuthStore.getState().user?.pronouns).toBe('ela/dela'))
     expect(updateProfile).toHaveBeenCalledWith(expect.objectContaining({ pronouns: 'ela/dela', display_name: 'Ana', bio: 'Oi' }))
+  })
+
+  it('moldura: aplica a escolhida e "nenhuma" tira a do perfil', async () => {
+    const preset = DECORATION_PRESETS[0]
+    jest.mocked(setDecoration).mockImplementation(async (id) => ({ ...user, avatar_decoration_id: id }) as never)
+    await render(<ProfilesSection />)
+    await tile('Mudar moldura de avatar')
+    await fireEvent.changeText(screen.getByLabelText('Buscar moldura'), preset.name)
+    await fireEvent.press(screen.getByRole('radio', { name: preset.name }))
+    await apply()
+    await waitFor(() => expect(useAuthStore.getState().user?.avatar_decoration_id).toBe(preset.id))
+    await tile('Mudar moldura de avatar')
+    await fireEvent.press(screen.getByRole('radio', { name: 'Nenhum' }))
+    await apply()
+    await waitFor(() => expect(setDecoration).toHaveBeenLastCalledWith(null))
   })
 
   it('sobre mim acima do limite bloqueia o Aplicar e mostra o erro', async () => {

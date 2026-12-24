@@ -10,7 +10,9 @@ jest.mock('../../../shared/api/ws', () => ({
     return () => {}
   }
 }))
-jest.mock('../api/joinRequests', () => ({}))
+jest.mock('../../../shared/api/realtime', () => ({ onRealtimeReconnect: () => () => {} }))
+const mockCounts = jest.fn()
+jest.mock('../api/joinRequests', () => ({ fetchPendingCounts: () => mockCounts() }))
 jest.mock('../../../shared/store/toastStore', () => ({ showToast: (...a: unknown[]) => mockToast(...a) }))
 jest.mock('../../servers/store/serversStore', () => ({
   useServersStore: { getState: () => ({ load: mockLoadServers, servers: mockState.servers }) }
@@ -25,6 +27,7 @@ beforeEach(() => {
   jest.clearAllMocks()
   mockState.servers = []
   mockLoad.mockResolvedValue(undefined)
+  mockCounts.mockResolvedValue({})
   useJoinRequestsStore.setState({ pending: { s1: [] }, load: mockLoad })
   renderHook(() => useJoinRequestsSync())
 })
@@ -34,6 +37,8 @@ describe('useJoinRequestsSync (app)', () => {
     mockListener?.({ type: 'server:join_requests', payload: { server_id: 's1' } })
     mockListener?.({ type: 'server:join_requests', payload: { server_id: 's2' } })
     expect(mockLoad).toHaveBeenCalledTimes(1)
+    // Os selos: uma leitura ao abrir o app e uma a cada mudança.
+    expect(mockCounts).toHaveBeenCalledTimes(3)
     expect(mockLoad).toHaveBeenCalledWith('s1')
   })
 

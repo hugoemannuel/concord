@@ -45,6 +45,9 @@ export const SOUNDS = {
   unlock: [tone(784, 0, 0.05), tone(1047, 0.06, 0.07)],
   knock: [tone(392, 0, 0.06), tone(392, 0.12, 0.06), tone(523, 0.26, 0.12)],
   message: [tone(784, 0, 0.08), tone(1047, 0.09, 0.12)],
+  // Chamada recebida e versão nova: no Android quem toca é a notificação; aqui completam os pacotes de sons.
+  ring: [tone(440, 0, 0.9, 0.08), tone(480, 0, 0.9, 0.08)],
+  update: [tone(784, 0, 0.09), tone(988, 0.1, 0.09), tone(1319, 0.2, 0.2)],
   mention: [tone(988, 0, 0.12), tone(1319, 0.13, 0.22)],
   liveStart: [sweep(440, 880, 0, 0.12), tone(1175, 0.13, 0.07), tone(1568, 0.21, 0.18)],
   liveEnd: [tone(1568, 0, 0.07), tone(1175, 0.08, 0.07), sweep(880, 440, 0.16, 0.16)],

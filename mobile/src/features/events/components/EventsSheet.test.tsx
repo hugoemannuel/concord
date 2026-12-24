@@ -27,6 +27,11 @@ const ev = (extra = {}) => ({
   recurrence: 'none' as const,
   going_count: 0,
   my_rsvp: null,
+  text_channel_id: null,
+  recurrence_until: null,
+  recurrence_count: null,
+  reminder_offsets: [10, 5],
+  created_by: null,
   ...extra
 })
 

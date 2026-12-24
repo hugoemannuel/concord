@@ -19,11 +19,13 @@ interface CardNamesProps {
   isBot?: boolean
   /** A fileira de badges, ao lado do usuário (como no desktop). */
   badges?: ReactNode
+  /** A tag de servidor que a pessoa usa. */
+  tag?: ReactNode
   look: CardLook
 }
 
 /** Nome (apelido ou o nome com o estilo), "(você)", e a linha "usuario · pronomes" com o selo BOT e as badges. */
-export function CardNames({ displayName, username, nameStyle, nickname, friendNickname, pronouns, you, isBot, badges, look }: CardNamesProps) {
+export function CardNames({ displayName, username, nameStyle, nickname, friendNickname, pronouns, you, isBot, badges, tag, look }: CardNamesProps) {
   const pronounsText = pronouns?.trim()
   const highlighted = friendNickname || nickname?.trim()
   return (
@@ -47,6 +49,7 @@ export function CardNames({ displayName, username, nameStyle, nickname, friendNi
           </Text>
         ) : null}
         {isBot ? <Text style={styles.bot}>BOT</Text> : null}
+        {tag}
         {badges}
       </View>
     </View>

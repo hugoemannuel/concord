@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
-import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../../shared/theme/tokens'
+import { colors, fontSize, MIN_TOUCH, radius, spacing, veil } from '../../../../shared/theme/tokens'
 import { maskEmail } from '../../../auth/lib/account'
 
 /** Uma linha de Minha conta: rótulo, valor e (se der para mudar) o "Editar". */
@@ -40,7 +40,7 @@ const styles = StyleSheet.create({
   texts: { flex: 1, gap: 2 },
   label: { color: colors.textMuted, fontSize: fontSize.sm, fontWeight: '500' },
   value: { color: colors.textStrong, fontSize: fontSize.md },
-  edit: { minHeight: MIN_TOUCH, justifyContent: 'center', paddingHorizontal: spacing.lg, borderRadius: radius.md, backgroundColor: 'rgba(255,255,255,0.1)' },
+  edit: { minHeight: MIN_TOUCH, justifyContent: 'center', paddingHorizontal: spacing.lg, borderRadius: radius.md, backgroundColor: veil(0.1) },
   editText: { color: colors.textStrong, fontSize: fontSize.sm, fontWeight: '500' },
   link: { color: colors.textLink }
 })

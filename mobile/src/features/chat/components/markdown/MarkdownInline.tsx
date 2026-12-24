@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Platform, StyleSheet, Text, type TextStyle } from 'react-native'
-import { colors } from '../../../../shared/theme/tokens'
+import { colors, isLightTheme, veil } from '../../../../shared/theme/tokens'
 import type { MdInline } from '../../lib/markdown/types'
 import { LinkText } from './LinkText'
 import { RichTextParts } from './RichTextParts'
@@ -78,9 +78,11 @@ export function MarkdownInline({ nodes, opts }: { nodes: MdInline[]; opts: RichT
   )
 }
 
+const SPOILER = isLightTheme ? '#c9cad1' : '#3b3b41'
+
 const styles = StyleSheet.create({
   code: { fontFamily: MONO, fontSize: 14, color: colors.textNormal, backgroundColor: colors.bgTertiary },
   // Fechado: fundo e letra da mesma cor (o texto continua lá, para o tamanho da linha não pular ao abrir).
-  spoiler: { backgroundColor: '#3b3b41', color: '#3b3b41' },
-  spoilerShown: { backgroundColor: 'rgba(255,255,255,0.1)' }
+  spoiler: { backgroundColor: SPOILER, color: SPOILER },
+  spoilerShown: { backgroundColor: veil(0.1) }
 })

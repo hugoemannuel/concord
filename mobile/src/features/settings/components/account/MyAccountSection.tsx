@@ -19,7 +19,7 @@ import { CredentialModal } from './CredentialModal'
 import { LegalFooter } from '../../../legal/components/LegalLinks'
 import { AccountSessionActions } from './AccountSessionActions'
 
-type AccountModal = 'name' | 'username' | 'email' | 'birthday'
+type AccountModal = 'name' | 'username' | 'email' | 'password' | 'birthday'
 
 /** Nome de exibição: salva na hora (o estilo do nome fica em Perfis). */
 function NameModal({ user, onClose, onSaved }: { user: User; onClose: () => void; onSaved: (message: string) => void }) {
@@ -53,6 +53,26 @@ function NameModal({ user, onClose, onSaved }: { user: User; onClose: () => void
   )
 }
 
+interface AccountModalsProps {
+  user: User
+  modal: AccountModal | null
+  birthday: ReturnType<typeof useBirthday>
+  onClose: () => void
+  onSaved: (message: string) => void
+}
+
+/** O modal da linha que a pessoa tocou. */
+function AccountModals({ user, modal, birthday, onClose, onSaved }: AccountModalsProps) {
+  if (modal === 'name') return <NameModal user={user} onClose={onClose} onSaved={onSaved} />
+  if (modal === 'password') return <CredentialModal kind="password" current="" onClose={onClose} />
+  if (modal === 'username' || modal === 'email') {
+    const locked = modal === 'username' ? usernameLock(user.username_change_available_at) : null
+    return <CredentialModal key={modal} kind={modal} current={user[modal]} locked={locked} onClose={onClose} onSaved={onSaved} />
+  }
+  if (modal === 'birthday' && birthday.birthday) return <BirthdayEditModal initial={birthday.birthday} onSave={birthday.save} onClose={onClose} onSaved={onSaved} />
+  return null
+}
+
 /**
  * Configurações → Minha conta, como no Discord: o cartão do perfil e os dados da conta. Cada linha que dá
  * para mudar tem um "Editar" que abre o modal dela e salva na hora (o @ e o e-mail pedem a senha atual).
@@ -66,7 +86,6 @@ export function MyAccountSection() {
   if (!user) return null
 
   const since = formatMemberSince(user.created_at)
-  const close = (): void => setModal(null)
   const edit = (target: AccountModal) => () => setModal(target)
   return (
     <View style={styles.section}>
@@ -80,16 +99,13 @@ export function MyAccountSection() {
         <AccountRow label="Nome de exibição" value={user.display_name || user.username} onEdit={edit('name')} />
         <AccountRow label="Nome de usuário" value={user.username} onEdit={edit('username')} />
         <AccountRow label="E-mail" value={<MaskedEmail email={user.email} />} onEdit={edit('email')} />
+        <AccountRow label="Senha" value="••••••••" onEdit={edit('password')} />
         <AccountRow label="Aniversário" value={birthday.birthday ? formatBirthday(birthday.birthday) : 'Carregando…'} onEdit={birthday.birthday ? edit('birthday') : undefined} />
         {since ? <AccountRow label="Membro desde" value={since} /> : null}
       </View>
       <AccountSessionActions />
       <LegalFooter />
-      {modal === 'name' ? <NameModal user={user} onClose={close} onSaved={setSaved} /> : null}
-      {modal === 'username' || modal === 'email' ? (
-        <CredentialModal key={modal} kind={modal} current={user[modal]} locked={modal === 'username' ? usernameLock(user.username_change_available_at) : null} onClose={close} onSaved={setSaved} />
-      ) : null}
-      {modal === 'birthday' && birthday.birthday ? <BirthdayEditModal initial={birthday.birthday} onSave={birthday.save} onClose={close} onSaved={setSaved} /> : null}
+      <AccountModals user={user} modal={modal} birthday={birthday} onClose={() => setModal(null)} onSaved={setSaved} />
     </View>
   )
 }

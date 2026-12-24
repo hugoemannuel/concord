@@ -1,13 +1,16 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useEffect, useState, type ReactNode } from 'react'
-import { Image, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import { showToast } from '../../../shared/store/toastStore'
 import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
 import { Button } from '../../../shared/ui/Button'
-import { ensureMediaToken } from '../../chat/store/mediaToken'
-import { eventBannerUrl, fetchGoing, type EventGoing, type ServerEvent } from '../api/events'
-import { durationLabel, endTimeLabel, formatWhen, goingText, nextRsvp, recurrenceLabel, roomText } from '../lib/eventText'
+import { fetchGoing, type EventGoing, type ServerEvent } from '../api/events'
+import { durationLabel } from '../lib/duration'
+import { goingText, nextRsvp, roomText } from '../lib/eventText'
+import { endTimeLabel, formatWhen } from '../lib/eventTime'
+import { recurrenceLabel } from '../lib/recurrence'
 import { useEventsStore } from '../store/eventsStore'
+import { EventBanner } from './EventBanner'
 
 function Fact({ icon, children }: { icon: keyof typeof Ionicons.glyphMap; children: ReactNode }) {
   return (
@@ -16,21 +19,6 @@ function Fact({ icon, children }: { icon: keyof typeof Ionicons.glyphMap; childr
       <Text style={styles.factText}>{children}</Text>
     </View>
   )
-}
-
-function Banner({ bannerId }: { bannerId: string | null }) {
-  const [src, setSrc] = useState<string | null>(null)
-  useEffect(() => {
-    if (!bannerId) return
-    let alive = true
-    ensureMediaToken()
-      .then((token) => alive && setSrc(eventBannerUrl(bannerId, token)))
-      .catch(() => undefined)
-    return () => {
-      alive = false
-    }
-  }, [bannerId])
-  return src ? <Image source={{ uri: src }} style={styles.banner} resizeMode="cover" accessibilityIgnoresInvertColors /> : null
 }
 
 function Rsvp({ event }: { event: ServerEvent }) {
@@ -84,7 +72,7 @@ export function EventDetail({ event, roomName, onJoinRoom }: { event: ServerEven
   const room = event.voice_channel_id
   return (
     <View style={styles.detail}>
-      <Banner bannerId={event.banner_id} />
+      <EventBanner bannerId={event.banner_id} />
       <Text accessibilityRole="header" style={styles.title}>
         {event.title}
       </Text>
@@ -104,7 +92,6 @@ export function EventDetail({ event, roomName, onJoinRoom }: { event: ServerEven
 
 const styles = StyleSheet.create({
   detail: { gap: spacing.sm },
-  banner: { width: '100%', aspectRatio: 16 / 9, borderRadius: radius.lg, backgroundColor: colors.bgAccent },
   title: { color: colors.textStrong, fontSize: fontSize.lg, fontWeight: '700' },
   muted: { color: colors.textMuted, fontSize: fontSize.sm },
   fact: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },

@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons'
 import type { ReactNode } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
-import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
+import { legible } from '../../../shared/theme/legible'
+import { colors, fontSize, MIN_TOUCH, radius, spacing, veil } from '../../../shared/theme/tokens'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { LevelPill } from '../../levels/components/LevelBadge'
 import type { MyServerRank, ServerRanking, ServerRankingEntry } from '../api/serverRanking'
@@ -68,7 +69,7 @@ function Podium({ slot, onOpen }: { slot: ServerPodiumSlot; onOpen: OnOpen }) {
         <Text style={styles.xp}>{membersText(entry.member_count)}</Text>
       </View>
       <View style={[styles.step, { height: look.step }]}>
-        <Text style={[styles.stepText, { color: look.color }]}>{positionLabel(place)}</Text>
+        <Text style={[styles.stepText, { color: legible(look.color) }]}>{positionLabel(place)}</Text>
       </View>
     </Tappable>
   )
@@ -162,7 +163,7 @@ const styles = StyleSheet.create({
   hiddenName: { color: colors.textSecondary, fontStyle: 'italic' },
   hiddenIcon: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bgAccent },
   xp: { color: colors.textMuted, fontSize: fontSize.xs },
-  step: { alignItems: 'center', justifyContent: 'center', borderTopLeftRadius: 8, borderTopRightRadius: 8, backgroundColor: 'rgba(255,255,255,0.05)' },
+  step: { alignItems: 'center', justifyContent: 'center', borderTopLeftRadius: 8, borderTopRightRadius: 8, backgroundColor: veil(0.05) },
   stepText: { fontSize: fontSize.xl, fontWeight: '900' },
   row: { minHeight: MIN_TOUCH + 4, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.md, borderRadius: radius.md },
   pressed: { opacity: 0.7 },
@@ -174,6 +175,6 @@ const styles = StyleSheet.create({
   myBar: { gap: spacing.xs, paddingHorizontal: spacing.lg, paddingVertical: spacing.md, borderTopWidth: 1, borderTopColor: colors.borderSubtle, backgroundColor: colors.bgSecondary },
   myTitle: { color: colors.textMuted, fontSize: fontSize.xs, fontWeight: '700' },
   myList: { gap: spacing.sm },
-  myChip: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingVertical: 4, paddingLeft: 4, paddingRight: spacing.md, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.05)' },
+  myChip: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingVertical: 4, paddingLeft: 4, paddingRight: spacing.md, borderRadius: 999, backgroundColor: veil(0.05) },
   myText: { color: colors.textStrong, fontSize: fontSize.sm }
 })

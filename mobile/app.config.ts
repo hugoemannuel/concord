@@ -15,7 +15,8 @@ const config: ExpoConfig = {
   scheme: 'salinha',
   version: '0.1.0',
   orientation: 'portrait',
-  userInterfaceStyle: 'dark',
+  // O tema é escolhido no app (ADR 0134); "seguir o sistema" precisa ler o modo do aparelho.
+  userInterfaceStyle: 'automatic',
   icon: './assets/icon.png',
   android: {
     package: 'com.salinha.app',

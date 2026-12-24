@@ -1,8 +1,8 @@
 // Seções da tela de Configurações no celular: lista de seções que abre uma seção por vez, como no Discord
 // mobile e na versão web em tela pequena. Porte do settingsNav do desktop, só com o que vale no celular
-// (atalhos, aparência e vídeo/fundo de câmera ficam no desktop; "Aplicativo" aqui é a versão e a atualização do APK).
+// (atalhos e vídeo/fundo de câmera ficam no desktop; "Aplicativo" aqui é a versão e a atualização do APK).
 
-export type SettingsSectionId = 'account' | 'creditos' | 'games' | 'profiles' | 'privacy' | 'plugins' | 'bots' | 'voice' | 'notifications' | 'app'
+export type SettingsSectionId = 'account' | 'creditos' | 'games' | 'profiles' | 'privacy' | 'plugins' | 'bots' | 'appearance' | 'voice' | 'notifications' | 'app'
 
 export interface SettingsSection {
   id: SettingsSectionId
@@ -23,6 +23,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
   { id: 'privacy', label: 'Privacidade e segurança', group: 'user' },
   { id: 'plugins', label: 'Plugins', group: 'user' },
   { id: 'bots', label: 'Bots e API', group: 'user' },
+  { id: 'appearance', label: 'Aparência', group: 'app' },
   { id: 'voice', label: 'Voz e áudio', group: 'app' },
   { id: 'notifications', label: 'Notificações', group: 'app' },
   { id: 'app', label: 'Aplicativo', group: 'app' }

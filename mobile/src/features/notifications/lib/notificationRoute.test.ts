@@ -21,7 +21,7 @@ describe('routeForNotification', () => {
   })
 
   it('pedido de amizade abre a tela de amigos', () => {
-    expect(routeForNotification({ type: 'friend_request', username: 'ana' })).toEqual({ pathname: '/amigos' })
+    expect(routeForNotification({ type: 'friend_request', username: 'ana' })).toEqual({ pathname: '/amigos', params: { aba: 'pendentes' } })
   })
 
   it('dados incompletos ou desconhecidos não navegam', () => {

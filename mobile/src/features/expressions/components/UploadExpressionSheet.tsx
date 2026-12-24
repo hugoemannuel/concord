@@ -6,7 +6,7 @@ import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
 import { Button } from '../../../shared/ui/Button'
 import { Input } from '../../../shared/ui/Input'
 import { ModalSheet } from '../../../shared/ui/ModalSheet'
-import type { ManagedKind } from '../hooks/useServerExpressions'
+import type { ExpressionImageKind as ManagedKind } from './ExpressionImage'
 import { emojiFileError, emojiNameError, emojiNameFromFile, ERROR_FORMAT, stickerFileError, stickerFormError, stickerNameFromFile, uploadErrorMessage, type PickedImage } from '../lib/expressionUpload'
 
 // Os textos dos dois formulários do desktop (EmojiUploadModal e StickerUploadModal).

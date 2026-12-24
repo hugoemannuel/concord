@@ -17,7 +17,7 @@ function PhotoStage({ src, onClose }: { src: string; onClose: () => void }) {
       <View accessibilityViewIsModal accessibilityLabel="Visualização única" style={styles.stage}>
         <Image testID="visualizacao-unica" source={{ uri: src }} style={styles.photo} resizeMode="contain" />
         <View style={[styles.close, { top: insets.top + 8, right: insets.right + 8 }]}>
-          <IconButton icon="close" label="Fechar" onPress={onClose} />
+          <IconButton icon="close" label="Fechar" onMedia onPress={onClose} />
         </View>
       </View>
     </Modal>

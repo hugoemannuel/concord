@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
-import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
+import { colors, fontSize, MIN_TOUCH, radius, spacing, veil } from '../../../shared/theme/tokens'
 import { Button } from '../../../shared/ui/Button'
 import { Input } from '../../../shared/ui/Input'
 import { BadgeIcon } from '../../levels/components/BadgeIcon'
@@ -95,7 +95,7 @@ const styles = StyleSheet.create({
   title: { color: colors.textStrong, fontSize: fontSize.lg, fontWeight: '700', textAlign: 'center' },
   text: { color: colors.textMuted, fontSize: fontSize.sm, textAlign: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  chip: { flexGrow: 1, flexBasis: '30%', minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, borderWidth: 1, borderColor: colors.borderSubtle, backgroundColor: 'rgba(255,255,255,0.05)' },
+  chip: { flexGrow: 1, flexBasis: '30%', minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, borderWidth: 1, borderColor: colors.borderSubtle, backgroundColor: veil(0.05) },
   chipOn: { borderColor: colors.yellow, backgroundColor: 'rgba(240,178,50,0.15)' },
   down: { opacity: 0.7 },
   chipText: { color: colors.textNormal, fontSize: fontSize.sm, fontWeight: '600' },

@@ -1,17 +1,20 @@
 import { useState } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
-import { colors, fontSize, spacing } from '../../../../shared/theme/tokens'
+import { StyleSheet, Text, View, type TextInputProps } from 'react-native'
+import { colors, fontSize, spacing, veil } from '../../../../shared/theme/tokens'
 import { Button } from '../../../../shared/ui/Button'
 import { Input } from '../../../../shared/ui/Input'
 import { ModalSheet } from '../../../../shared/ui/ModalSheet'
 import { submitAccountChange, type AccountField } from '../../../auth/lib/accountChange'
 import { changeMyEmail, changeMyUsername } from '../../../auth/store/accountActions'
+import { changeMyPassword } from '../../lib/changeMyPassword'
 
 interface CredentialConfig {
   title: string
   label: string
   hint: string
-  email: boolean
+  input: Pick<TextInputProps, 'keyboardType' | 'autoComplete' | 'secureTextEntry'>
+  /** O aviso depois de salvar. A senha não tem: a pessoa sai da conta, e quem avisa é a tela de login. */
+  success?: string
   send: (value: string, password: string) => Promise<void>
 }
 
@@ -21,15 +24,24 @@ const CREDENTIALS: Record<AccountField, CredentialConfig> = {
     title: 'Mudar o nome de usuário',
     label: 'Nome de usuário',
     hint: 'De 3 a 32 caracteres: letras, números ou _. É o seu @ no app e serve para entrar. Dá para trocar uma vez a cada 7 dias.',
-    email: false,
+    input: { autoComplete: 'username' },
+    success: 'Nome de usuário trocado!',
     send: changeMyUsername
   },
   email: {
     title: 'Mudar o e-mail',
     label: 'E-mail',
     hint: 'Vamos mandar um link de confirmação para o novo endereço.',
-    email: true,
+    input: { keyboardType: 'email-address', autoComplete: 'email' },
+    success: 'E-mail trocado! Confira a caixa de entrada para confirmar.',
     send: changeMyEmail
+  },
+  password: {
+    title: 'Trocar a senha',
+    label: 'Senha nova',
+    hint: 'Pelo menos 8 caracteres. Ao trocar, você sai de todos os aparelhos e entra de novo com a senha nova.',
+    input: { secureTextEntry: true, autoComplete: 'new-password' },
+    send: changeMyPassword
   }
 }
 
@@ -43,12 +55,7 @@ interface CredentialModalProps {
   onSaved?: (message: string) => void
 }
 
-const SUCCESS: Record<AccountField, string> = {
-  username: 'Nome de usuário trocado!',
-  email: 'E-mail trocado! Confira a caixa de entrada para confirmar.'
-}
-
-/** Troca o @ ou o e-mail: o valor novo e a senha atual (exigida pelo servidor). */
+/** Troca o @, o e-mail ou a senha: o valor novo e a senha atual (exigida pelo servidor). */
 export function CredentialModal({ kind, current, locked = null, onClose, onSaved }: CredentialModalProps) {
   const config = CREDENTIALS[kind]
   const [value, setValue] = useState(current)
@@ -62,7 +69,7 @@ export function CredentialModal({ kind, current, locked = null, onClose, onSaved
     setBusy(false)
     setError(failure)
     if (!failure) {
-      onSaved?.(SUCCESS[kind])
+      if (config.success) onSaved?.(config.success)
       onClose()
     }
   }
@@ -76,8 +83,7 @@ export function CredentialModal({ kind, current, locked = null, onClose, onSaved
         editable={!locked}
         autoCapitalize="none"
         autoCorrect={false}
-        keyboardType={config.email ? 'email-address' : 'default'}
-        autoComplete={config.email ? 'email' : 'username'}
+        {...config.input}
       />
       <Text style={styles.hint}>{config.hint}</Text>
       <Input label="Senha atual" value={password} onChangeText={setPassword} editable={!locked} secureTextEntry autoCapitalize="none" autoComplete="current-password" />
@@ -101,7 +107,7 @@ export function CredentialModal({ kind, current, locked = null, onClose, onSaved
 
 const styles = StyleSheet.create({
   hint: { color: colors.textMuted, fontSize: fontSize.xs, marginTop: -spacing.sm },
-  locked: { color: colors.textStrong, fontSize: fontSize.sm, padding: spacing.md, borderRadius: 6, backgroundColor: 'rgba(255,255,255,0.05)' },
+  locked: { color: colors.textStrong, fontSize: fontSize.sm, padding: spacing.md, borderRadius: 6, backgroundColor: veil(0.05) },
   error: { color: colors.textDanger, fontSize: fontSize.sm },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: spacing.sm }
 })

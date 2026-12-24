@@ -12,6 +12,7 @@ import type { ChatPermissions } from '../lib/chatPermissions'
 import { messageMenuGroups, QUICK_REACTIONS } from '../lib/messageMenu'
 import { messagePreview } from '../lib/messagePreview'
 import { EmojiPickerSheet } from './EmojiPickerSheet'
+import { ForwardSheet } from './ForwardSheet'
 import { MessageActionsSheet } from './MessageActionsSheet'
 
 interface MessageActionsLayerProps {
@@ -43,7 +44,8 @@ export function MessageActionsLayer({ actions, meId, permissions, serverId }: Me
         />
       ) : null}
       {topicMenu.source?.channel_id ? <CreateTopicSheet channelId={topicMenu.source.channel_id} source={topicMenu.source} onClose={topicMenu.close} /> : null}
-      {pickerFor ? <EmojiPickerSheet title="Adicionar reação" serverId={serverId} allowExternal={permissions.canUseExternalEmojis} onSelect={(emoji) => actions.toggleReaction(pickerFor, emoji)} onClose={actions.closePicker} /> : null}
+      {pickerFor ? <EmojiPickerSheet title="Adicionar reação" serverId={serverId} allowExternal={permissions.canUseExternalEmojis} superReaction={{ initial: actions.pickerSuper }} onSelect={(emoji, form) => actions.toggleReaction(pickerFor, emoji, form)} onClose={actions.closePicker} /> : null}
+      {actions.forwarding ? <ForwardSheet message={actions.forwarding} onClose={actions.closeForward} /> : null}
       {reminding ? <ReminderSheet messageId={reminding.id} onClose={actions.closeReminder} /> : null}
       {deleting ? (
         <ConfirmSheet title="Excluir mensagem" confirmLabel="Excluir" onConfirm={actions.confirmDelete} onClose={actions.closeDelete}>

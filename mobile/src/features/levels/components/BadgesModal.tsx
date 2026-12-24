@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
+import { colors, fontSize, MIN_TOUCH, radius, spacing, veil } from '../../../shared/theme/tokens'
 import { IconButton } from '../../../shared/ui/IconButton'
 import type { Badge } from '../api/badges'
 import { badgeLabel, selectedBadge, visibleBadges } from '../lib/badges'
@@ -80,10 +80,10 @@ const styles = StyleSheet.create({
   content: { gap: spacing.lg, paddingBottom: spacing.md },
   empty: { color: colors.textMuted, fontSize: fontSize.sm },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  cell: { width: MIN_TOUCH + 12, height: MIN_TOUCH + 12, alignItems: 'center', justifyContent: 'center', borderRadius: radius.lg, borderWidth: 1, borderColor: 'transparent', backgroundColor: 'rgba(255,255,255,0.05)' },
+  cell: { width: MIN_TOUCH + 12, height: MIN_TOUCH + 12, alignItems: 'center', justifyContent: 'center', borderRadius: radius.lg, borderWidth: 1, borderColor: 'transparent', backgroundColor: veil(0.05) },
   cellOn: { borderColor: colors.brand, backgroundColor: 'rgba(88,101,242,0.15)' },
-  hidden: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: radius.lg, backgroundColor: 'rgba(255,255,255,0.04)' },
-  hiddenIcon: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: 'rgba(255,255,255,0.08)' },
+  hidden: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: radius.lg, backgroundColor: veil(0.04) },
+  hiddenIcon: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: veil(0.08) },
   hiddenMark: { color: colors.textMuted, fontSize: fontSize.lg, fontWeight: '800' },
   hiddenTexts: { flex: 1, gap: 2 },
   hiddenTitle: { color: colors.textStrong, fontSize: fontSize.sm, fontWeight: '700' },

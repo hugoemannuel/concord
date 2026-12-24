@@ -17,6 +17,26 @@ export function hasSuperReacted(reactions: Reactions, emoji: string, userId: str
   return Boolean(reactions?.some((r) => r.emoji === emoji && r.super_user_ids?.includes(userId)))
 }
 
+/** Uma reação normal ou super. */
+export type ReactionForm = 'normal' | 'super'
+/** O que a pessoa pediu: uma forma (no seletor) ou só pôr e tirar (no chip). */
+export type ReactionWant = ReactionForm | 'toggle'
+
+/** Como a pessoa reagiu com este emoji (null = não reagiu). */
+export function myReactionForm(reactions: Reactions, emoji: string, userId: string): ReactionForm | null {
+  if (!hasReacted(reactions, emoji, userId)) return null
+  return hasSuperReacted(reactions, emoji, userId) ? 'super' : 'normal'
+}
+
+/** Pedir a forma que já tenho tira a reação; a outra forma troca. */
+export function nextReactionForm(current: ReactionForm | null, want: ReactionWant): ReactionForm | null {
+  if (want === 'toggle') return current ? null : 'normal'
+  return want === current ? null : want
+}
+
+/** A super reação desta pessoa é nova? (a repetida do servidor não anima de novo) */
+export const startsSuper = (reactions: Reactions, emoji: string, userId: string): boolean => myReactionForm(reactions, emoji, userId) !== 'super'
+
 /** A reação com estas pessoas; sem nenhuma super, o campo nem aparece. */
 const summary = (emoji: string, userIds: string[], superIds: string[]): ReactionSummary => ({
   emoji,
