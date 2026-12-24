@@ -30,7 +30,7 @@ type Topics interface {
 
 // Messages grava a primeira mensagem do post (message.Service).
 type Messages interface {
-	CreateChannelMessageWithRoles(ctx context.Context, channelID string, authorID string, content string, replyToID *string, attachmentIDs []string, stickerID *string, gifURL *string, gifMetadata *message.GifMetadata, mentionRoleIDs []string) (*message.Message, error)
+	Post(ctx context.Context, n message.NewMessage) (*message.Message, error)
 }
 
 // Events entrega os eventos a quem vê o fórum (websocket.Hub).
@@ -182,7 +182,10 @@ func (s *Service) firstMessage(ctx context.Context, userID string, t *topic.Topi
 			return message.ErrInvalidAttachment
 		}
 	}
-	msg, err := s.Messages.CreateChannelMessageWithRoles(ctx, t.ID, userID, in.Content, nil, in.AttachmentIDs, in.StickerID, in.GifURL, in.GifMetadata, in.MentionRoleIDs)
+	msg, err := s.Messages.Post(ctx, message.NewMessage{
+		Room: message.Room{ChannelID: t.ID}, AuthorID: userID, Content: in.Content, AttachmentIDs: in.AttachmentIDs,
+		StickerID: in.StickerID, GifURL: in.GifURL, GifMetadata: in.GifMetadata, MentionRoleIDs: in.MentionRoleIDs,
+	})
 	if err != nil {
 		return err
 	}

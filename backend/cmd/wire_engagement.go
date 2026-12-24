@@ -94,6 +94,6 @@ func (n salinhaBotNotifier) Notify(ctx context.Context, userID, text string) err
 	if err != nil {
 		return err
 	}
-	_, err = n.messages.CreateConversationMessage(ctx, conv.ID, bot.SalinhaBotID, text, nil, nil, nil, nil, nil)
+	_, err = n.messages.Post(ctx, message.NewMessage{Room: message.Room{ConversationID: conv.ID}, AuthorID: bot.SalinhaBotID, Content: text})
 	return err
 }

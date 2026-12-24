@@ -9,6 +9,7 @@ import (
 	"gin-quickstart/backend/internal/message"
 	"gin-quickstart/backend/internal/permission"
 	"gin-quickstart/backend/internal/report"
+	"gin-quickstart/backend/internal/richmessage"
 	"gin-quickstart/backend/internal/server"
 	"gin-quickstart/backend/internal/user"
 
@@ -74,7 +75,7 @@ func toMessageData(msg *message.Message, attachments []report.AttachmentSnapshot
 		AuthorID:       msg.AuthorID,
 		ChannelID:      msg.ChannelID,
 		ConversationID: msg.ConversationID,
-		Content:        msg.Content,
+		Content:        reportedText(msg),
 		SystemKind:     msg.SystemKind,
 		Attachments:    attachments,
 		GifURL:         msg.GifURL,
@@ -93,6 +94,19 @@ func toMessageData(msg *message.Message, attachments []report.AttachmentSnapshot
 		out.PollQuestion = &msg.Poll.Question
 	}
 	return out
+}
+
+// reportedText: o texto que a denúncia guarda. O embed de um bot também é texto que
+// a pessoa leu.
+func reportedText(msg *message.Message) string {
+	embeds := richmessage.PlainText(msg.Embeds)
+	switch {
+	case embeds == "":
+		return msg.Content
+	case msg.Content == "" || msg.ContentIsFallback:
+		return embeds
+	}
+	return msg.Content + "\n" + embeds
 }
 
 func (m reportMessages) loadAttachments(ctx context.Context, messageID string) ([]report.AttachmentSnapshot, error) {

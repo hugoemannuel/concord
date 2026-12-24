@@ -90,8 +90,8 @@ func (m *memTopics) CreateIn(ctx context.Context, parent *channel.Channel, n top
 
 type memMessages struct{ err error }
 
-func (m *memMessages) CreateChannelMessageWithRoles(_ context.Context, _ string, _ string, content string, _ *string, _ []string, _ *string, _ *string, _ *message.GifMetadata, _ []string) (*message.Message, error) {
-	if content == "" {
+func (m *memMessages) Post(_ context.Context, n message.NewMessage) (*message.Message, error) {
+	if n.Content == "" {
 		return nil, message.ErrContentRequired
 	}
 	return &message.Message{ID: "m1"}, m.err

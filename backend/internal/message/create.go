@@ -5,40 +5,37 @@ import (
 	"strings"
 )
 
-// Criar uma mensagem (de canal ou de conversa): validar, gravar e reler para publicar.
+// Criar uma mensagem já validada (new_message.go): gravar e reler para publicar.
 
-func (s *Service) create(ctx context.Context, channelID string, conversationID string, authorID string, content string, replyToID *string, attachmentIDs []string, mention massMention, stickerID *string, gifURL *string, gifMetadata *GifMetadata) (*Message, error) {
-	hasMedia := len(attachmentIDs) > 0 || stickerID != nil || gifURL != nil
-	if err := validateNewMessageWithMedia(content, attachmentIDs, hasMedia); err != nil {
-		return nil, err
-	}
-	normalizedReplyID, err := s.replyTarget(ctx, replyToID, channelID, conversationID)
+func (s *Service) create(ctx context.Context, n NewMessage, mention massMention) (*Message, error) {
+	replyToID, err := s.replyTarget(ctx, n.ReplyToID, n.Room.ChannelID, n.Room.ConversationID)
 	if err != nil {
 		return nil, err
 	}
-
+	content, rich := s.rich.localize(ctx, n.AuthorID, n.RichContent).rich().withFallback(n.Content)
 	msg := &Message{
 		ID:              newMessageID(ctx),
-		AuthorID:        authorID,
-		ChannelID:       nilIfEmpty(channelID),
-		ConversationID:  nilIfEmpty(conversationID),
-		ReplyToID:       normalizedReplyID,
+		AuthorID:        n.AuthorID,
+		ChannelID:       nilIfEmpty(n.Room.ChannelID),
+		ConversationID:  nilIfEmpty(n.Room.ConversationID),
+		ReplyToID:       replyToID,
 		Content:         content,
 		MentionEveryone: mention.Everyone,
 		MentionRoles:    mention.Roles,
-		StickerID:       stickerID,
-		GifURL:          gifURL,
-		GifMetadata:     gifMetadata,
+		StickerID:       n.StickerID,
+		GifURL:          n.GifURL,
+		GifMetadata:     n.GifMetadata,
+		Rich:            rich,
 	}
-	if len(attachmentIDs) == 0 {
+	if len(n.AttachmentIDs) == 0 {
 		err = s.repository.Create(ctx, msg)
 	} else {
-		err = s.repository.CreateWithAttachments(ctx, msg, attachmentIDs)
+		err = s.repository.CreateWithAttachments(ctx, msg, n.AttachmentIDs)
 	}
 	if err != nil {
 		return nil, err
 	}
-	return s.reloadNew(ctx, msg.ID, len(attachmentIDs) > 0)
+	return s.reloadNew(ctx, msg.ID, len(n.AttachmentIDs) > 0)
 }
 
 // replyTarget confere que a mensagem respondida é da mesma sala e devolve o
@@ -84,61 +81,3 @@ func nilIfEmpty(s string) *string {
 
 // SetSlowmode liga o modo lento dos canais (no boot; o mesmo do /tts).
 func (s *Service) SetSlowmode(gate *Slowmode) { s.slowmode = gate }
-
-func (s *Service) CreateChannelMessage(ctx context.Context, channelID string, authorID string, content string, replyToID *string, attachmentIDs []string, stickerID *string, gifURL *string, gifMetadata *GifMetadata) (*Message, error) {
-	return s.CreateChannelMessageWithRoles(ctx, channelID, authorID, content, replyToID, attachmentIDs, stickerID, gifURL, gifMetadata, nil)
-}
-
-// CreateChannelMessageWithRoles é a mensagem de canal em que o app marcou
-// cargos: mentionRoleIDs são os ids escolhidos na lista do "@" (ADR 0065). O
-// que não puder pingar é ignorado; a mensagem sai do mesmo jeito.
-func (s *Service) CreateChannelMessageWithRoles(ctx context.Context, channelID string, authorID string, content string, replyToID *string, attachmentIDs []string, stickerID *string, gifURL *string, gifMetadata *GifMetadata, mentionRoleIDs []string) (*Message, error) {
-	var err error
-	stickerID, gifURL, err = normalizeMediaPointers(stickerID, gifURL)
-	if err != nil {
-		return nil, err
-	}
-	hasMedia := len(attachmentIDs) > 0 || stickerID != nil || gifURL != nil
-	if err := validateNewMessageWithMedia(content, attachmentIDs, hasMedia); err != nil {
-		return nil, err
-	}
-	takenAt, err := s.slowmode.Take(ctx, channelID, authorID)
-	if err != nil {
-		return nil, err
-	}
-	msg, err := s.postToChannel(ctx, channelID, authorID, content, replyToID, attachmentIDs, stickerID, gifURL, gifMetadata, mentionRoleIDs)
-	if err != nil {
-		// Mensagem que não saiu não gasta a vez do modo lento.
-		s.slowmode.Release(channelID, authorID, takenAt)
-		return nil, err
-	}
-	return msg, nil
-}
-
-// postToChannel grava a mensagem já validada e publica o message:create.
-func (s *Service) postToChannel(ctx context.Context, channelID string, authorID string, content string, replyToID *string, attachmentIDs []string, stickerID *string, gifURL *string, gifMetadata *GifMetadata, mentionRoleIDs []string) (*Message, error) {
-	dest := s.channelDestination(ctx, channelID)
-	serverID := dest.ServerID
-	content, err := s.expressions.message(ctx, dest, authorID, content, stickerID)
-	if err != nil {
-		return nil, err
-	}
-
-	mention := s.resolveMassMention(ctx, serverID, channelID, authorID, content, mentionRoleIDs)
-	msg, err := s.create(ctx, channelID, "", authorID, content, replyToID, attachmentIDs, mention, stickerID, gifURL, gifMetadata)
-	if err != nil {
-		// Mensagem que não saiu não gasta a vez do anti-spam.
-		if mention.pings() {
-			s.mentionLimiter.Release(authorID, channelID)
-		}
-		return nil, err
-	}
-
-	s.publisher.PublishMessageCreate(CreateEvent{
-		ChannelID: msg.ChannelID,
-		ServerID:  serverID,
-		Message:   *msg,
-	})
-
-	return msg, nil
-}

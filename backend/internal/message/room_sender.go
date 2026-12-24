@@ -39,8 +39,7 @@ func newMessageID(ctx context.Context) string {
 // roomWriter é o que o RoomSender usa do Service.
 type roomWriter interface {
 	replyTarget(ctx context.Context, replyToID *string, channelID, conversationID string) (*string, error)
-	CreateChannelMessageWithRoles(ctx context.Context, channelID string, authorID string, content string, replyToID *string, attachmentIDs []string, stickerID *string, gifURL *string, gifMetadata *GifMetadata, mentionRoleIDs []string) (*Message, error)
-	CreateConversationMessage(ctx context.Context, conversationID string, authorID string, content string, replyToID *string, attachmentIDs []string, stickerID *string, gifURL *string, gifMetadata *GifMetadata) (*Message, error)
+	Post(ctx context.Context, n NewMessage) (*Message, error)
 }
 
 // sendAccess: quem pode mandar mensagem na sala (ForwardRooms).
@@ -78,13 +77,9 @@ func (s *RoomSender) Send(ctx context.Context, out Outgoing) error {
 		return err
 	}
 	ctx = WithMessageID(ctx, out.ID)
-	if out.Room.ChannelID == "" {
-		_, err := s.messages.CreateConversationMessage(ctx, out.Room.ConversationID, out.AuthorID, out.Content, out.ReplyToID, nil, nil, nil, nil)
-		return err
-	}
-	if s.command != nil && s.command(ctx, out.Room.ChannelID, out.AuthorID, out.Content) {
+	if out.Room.ChannelID != "" && s.command != nil && s.command(ctx, out.Room.ChannelID, out.AuthorID, out.Content) {
 		return nil
 	}
-	_, err := s.messages.CreateChannelMessageWithRoles(ctx, out.Room.ChannelID, out.AuthorID, out.Content, out.ReplyToID, nil, nil, nil, nil, out.MentionRoleIDs)
+	_, err := s.messages.Post(ctx, NewMessage{Room: out.Room, AuthorID: out.AuthorID, Content: out.Content, ReplyToID: out.ReplyToID, MentionRoleIDs: out.MentionRoleIDs})
 	return err
 }
