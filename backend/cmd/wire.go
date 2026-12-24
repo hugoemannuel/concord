@@ -4,6 +4,7 @@ import (
 	"context"
 	"log"
 
+	"gin-quickstart/backend/internal/apicredential"
 	"gin-quickstart/backend/internal/audit"
 	"gin-quickstart/backend/internal/auth"
 	"gin-quickstart/backend/internal/call"
@@ -49,6 +50,8 @@ type app struct {
 	// memberOrGuest: rotas da call, que o visitante sem conta também usa.
 	memberOrGuest   gin.HandlerFunc
 	requireVerified gin.HandlerFunc
+	// apiCredentials: tokens da API pública (wireAPI).
+	apiCredentials *apicredential.Service
 
 	userRepository *user.Repository
 	userService    *user.Service

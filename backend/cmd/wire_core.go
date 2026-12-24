@@ -36,6 +36,7 @@ func (a *app) wireCore() {
 	go auth.RunRefreshCleanup(a.ctx, a.authRepository, auth.RefreshCleanupInterval)
 	a.authMiddleware = auth.AuthMiddleware(a.authService)
 	a.memberOrGuest = auth.MemberOrGuestMiddleware(a.authService)
+	a.wireAPI()
 
 	a.userRepository = user.UserRepository(a.db)
 	a.userService = user.UserService(a.userRepository)

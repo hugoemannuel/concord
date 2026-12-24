@@ -37,8 +37,16 @@ func refuseGuest(c *gin.Context) {
 	c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "visitantes só têm acesso à call", "code": "guest_forbidden"})
 }
 
+// AuthMiddleware: a sessão do app ou, com a porta da API ligada
+// (SetAPIGate), um token de bot, pessoal ou de OAuth nas rotas abertas a ele.
 func AuthMiddleware(service *Service) gin.HandlerFunc {
 	return func(c *gin.Context) {
+		if handled, ok := service.admitAPI(c); handled {
+			if ok {
+				c.Next()
+			}
+			return
+		}
 		claims := bearerClaims(c, service)
 		switch {
 		case claims == nil:

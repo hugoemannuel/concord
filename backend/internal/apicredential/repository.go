@@ -1,0 +1,134 @@
+package apicredential
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"gin-quickstart/backend/internal/platform/authctx"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+type Repository struct{ db *pgxpool.Pool }
+
+func NewRepository(db *pgxpool.Pool) *Repository { return &Repository{db: db} }
+
+const credentialColumns = `c.id::text, c.kind, c.user_id::text, c.client_id, c.name, c.scopes, c.created_at, c.last_used_at, c.expires_at`
+
+func scanCredential(row pgx.CollectableRow) (Credential, error) {
+	var c Credential
+	err := row.Scan(&c.ID, &c.Kind, &c.UserID, &c.ClientID, &c.Name, &c.Scopes, &c.CreatedAt, &c.LastUsedAt, &c.ExpiresAt)
+	return c, err
+}
+
+// live: a credencial ainda vale para a conta. Encerrar todas as sessões
+// (token_version) derruba a pessoal e a de OAuth; a do bot não.
+const live = `(c.expires_at IS NULL OR c.expires_at > now())
+	AND (c.kind = 'bot' OR c.session_version = u.token_version)`
+
+// FindByHash devolve a credencial viva de uma conta ativa e não suspensa;
+// ErrInvalid se não há.
+func (r *Repository) FindByHash(ctx context.Context, hash []byte) (Credential, error) {
+	rows, err := r.db.Query(ctx, `
+		SELECT `+credentialColumns+`
+		FROM api_credentials c JOIN users u ON u.id = c.user_id
+		WHERE c.token_hash = $1 AND u.active AND u.suspended_at IS NULL AND NOT u.is_guest
+		AND u.is_bot = (c.kind = 'bot') AND `+live, hash)
+	if err != nil {
+		return Credential{}, fmt.Errorf("ler credencial: %w", err)
+	}
+	c, err := pgx.CollectExactlyOneRow(rows, scanCredential)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Credential{}, ErrInvalid
+	}
+	return c, err
+}
+
+// Insert grava a credencial. Na do bot, apaga a anterior na mesma transação; na
+// pessoal, recusa com ErrTooMany acima de MaxPersonal.
+func (r *Repository) Insert(ctx context.Context, in New, hash []byte) (Credential, error) {
+	var created Credential
+	err := pgx.BeginFunc(ctx, r.db, func(tx pgx.Tx) error {
+		// Trava a conta: dois pedidos juntos não passam do limite nem dão dois tokens ao bot.
+		var version int
+		if err := tx.QueryRow(ctx, `SELECT token_version FROM users WHERE id = $1 FOR UPDATE`, in.UserID).Scan(&version); err != nil {
+			return err
+		}
+		if err := makeRoom(ctx, tx, in); err != nil {
+			return err
+		}
+		rows, err := tx.Query(ctx, `
+			INSERT INTO api_credentials AS c (kind, user_id, client_id, name, scopes, token_hash, session_version, expires_at)
+			VALUES ($1, $2, NULLIF($3, ''), $4, $5, $6, $7, $8)
+			RETURNING `+credentialColumns,
+			string(in.Kind), in.UserID, in.ClientID, in.Name, in.Scopes, hash, version, in.ExpiresAt)
+		if err != nil {
+			return err
+		}
+		created, err = pgx.CollectExactlyOneRow(rows, scanCredential)
+		return err
+	})
+	return created, err
+}
+
+func makeRoom(ctx context.Context, tx pgx.Tx, in New) error {
+	switch in.Kind {
+	case authctx.Bot:
+		_, err := tx.Exec(ctx, `DELETE FROM api_credentials WHERE user_id = $1 AND kind = 'bot'`, in.UserID)
+		return err
+	case authctx.Personal:
+		var n int
+		err := tx.QueryRow(ctx, `
+			SELECT count(*) FROM api_credentials c JOIN users u ON u.id = c.user_id
+			WHERE c.user_id = $1 AND c.kind = 'personal' AND `+live, in.UserID).Scan(&n)
+		if err == nil && n >= MaxPersonal {
+			return ErrTooMany
+		}
+		return err
+	}
+	return nil
+}
+
+// List: as credenciais vivas da pessoa, da mais nova para a mais antiga.
+func (r *Repository) List(ctx context.Context, userID string, kind authctx.Kind) ([]Credential, error) {
+	rows, err := r.db.Query(ctx, `
+		SELECT `+credentialColumns+`
+		FROM api_credentials c JOIN users u ON u.id = c.user_id
+		WHERE c.user_id = $1 AND c.kind = $2 AND `+live+`
+		ORDER BY c.created_at DESC LIMIT 200`, userID, string(kind))
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, scanCredential)
+}
+
+// Delete apaga uma credencial da pessoa; false = não é dela ou não existe.
+func (r *Repository) Delete(ctx context.Context, userID, id string) (bool, error) {
+	tag, err := r.db.Exec(ctx, `DELETE FROM api_credentials WHERE user_id = $1 AND id::text = $2`, userID, id)
+	return tag.RowsAffected() > 0, err
+}
+
+// DeleteClient apaga o acesso que a pessoa deu a um programa (OAuth).
+func (r *Repository) DeleteClient(ctx context.Context, userID, clientID string) (bool, error) {
+	tag, err := r.db.Exec(ctx, `DELETE FROM api_credentials WHERE user_id = $1 AND kind = 'oauth' AND client_id = $2`, userID, clientID)
+	return tag.RowsAffected() > 0, err
+}
+
+// Touch grava o último uso, no máximo uma vez por every.
+func (r *Repository) Touch(ctx context.Context, id string, every time.Duration) error {
+	_, err := r.db.Exec(ctx, `
+		UPDATE api_credentials SET last_used_at = now()
+		WHERE id = $1 AND (last_used_at IS NULL OR last_used_at <= now() - make_interval(secs => $2))`, id, every.Seconds())
+	return err
+}
+
+// DeleteDead apaga as que não voltam a valer: vencidas e as de sessões encerradas.
+func (r *Repository) DeleteDead(ctx context.Context) (int64, error) {
+	tag, err := r.db.Exec(ctx, `
+		DELETE FROM api_credentials c USING users u
+		WHERE u.id = c.user_id AND NOT (`+live+`)`)
+	return tag.RowsAffected(), err
+}

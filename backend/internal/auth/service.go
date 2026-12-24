@@ -26,6 +26,8 @@ type Service struct {
 	// versions confere a versão da sessão; nil = sem conferência (testes).
 	versions  *VersionCache
 	onRevoked []func(userID string)
+	// apiGate: a porta das credenciais de API (api_gate.go); nil = só sessão.
+	apiGate APIGate
 }
 
 // NewService monta o serviço com o segredo dos tokens (SecretFromEnv).
