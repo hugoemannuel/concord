@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<!-- Gerado por scripts/dev-docs.mjs a partir de docs/dev/sem-codigo.md. Mude lá. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bot sem código · Salinha para desenvolvedores</title>
+<meta name="description" content="Regras em JSON: gatilhos, ações, condições e variáveis.">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="Bot sem código · Salinha para desenvolvedores">
+<meta property="og:description" content="Regras em JSON: gatilhos, ações, condições e variáveis.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://salinha.bhrx.com.br/icon-512.png">
+<link rel="canonical" href="https://salinha.bhrx.com.br/dev/sem-codigo/">
+<link rel="alternate" type="text/markdown" href="/dev/sem-codigo.md">
+<link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&display=swap">
+<link rel="stylesheet" href="/dev/dev.css">
+<script>try{var t=localStorage.getItem('salinha-dev-tema');if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
+<script type="module" src="/dev/dev.js"></script>
+</head>
+<body>
+<a class="pular" href="#conteudo">Ir para o conteúdo</a>
+<header class="topo">
+<a class="logo" href="/" aria-label="Salinha, página inicial"><img src="/favicon.svg?v=3" width="30" height="30" alt=""><span>salinha</span></a>
+<a class="secao" href="/dev/">Desenvolvedores</a>
+<div class="busca" role="search"><input type="search" id="busca" placeholder="Buscar" aria-label="Buscar na documentação" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="achados" aria-autocomplete="list"><ul id="achados" role="listbox" aria-label="Resultados" hidden></ul></div>
+<button type="button" class="tema" data-tema-botao aria-label="Trocar entre claro e escuro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button>
+</header>
+<div class="corpo">
+<nav class="menu" aria-label="Documentação"><details><summary><span>Bot sem código</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><ul><li><a href="/dev/">Começo rápido</a></li><li><a href="/dev/sem-codigo/" aria-current="page">Bot sem código</a></li><li><a href="/dev/bots/">Bots com código</a></li><li><a href="/dev/comandos/">Comandos e botões</a></li><li><a href="/dev/exemplos/">Exemplos</a></li><li><a href="/dev/webhooks/">Webhooks</a></li><li><a href="/dev/plugins/">Plugins</a></li><li><a href="/dev/mcp/">MCP</a></li><li><a href="/dev/api/">Referência da API</a></li></ul></details></nav>
+<main id="conteudo" tabindex="-1">
+<div class="ferramentas"><button type="button" class="ia" data-copiar-ia="/dev/sem-codigo.md"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg><span>Copiar para a IA</span></button><a href="/dev/sem-codigo.md">Ver em texto</a></div>
+<article>
+<h1>Bot sem código</h1>
+<p>Você diz &quot;quando isto acontecer, faça aquilo&quot; e a Salinha faz. Não há programa, servidor nem token: o bot fica ligado sempre.</p>
+<h2 id="do-zero-em-um-minuto"><a class="ancora" href="#do-zero-em-um-minuto">Do zero, em um minuto</a></h2>
+<ol><li>Abra <strong>Configurações → Bots e API</strong> e toque em <strong>Criar bot</strong>.</li><li>Em <strong>Começar</strong>, escolha o servidor em que ele vai ficar.</li><li>Escolha <strong>Sem código</strong> e monte a primeira regra. Se preferir, escolha <strong>Com IA</strong>, diga o que quer e cole a resposta.</li><li>Salve. A regra já vale.</li></ol>
+<p>O bot só faz o que o cargo dele deixa. Se uma regra não funciona, a ficha dela mostra o motivo da última falha.</p>
+<div class="aviso"><p><strong>Vai dar um cargo?</strong> O bot só entrega cargos que estão abaixo do dele, e o cargo do bot nasce no fim da lista. Em <strong>Configurações do servidor → Cargos</strong>, arraste o cargo do bot para cima do que ele vai dar, e deixe <strong>Gerenciar cargos</strong> ligado.</p></div>
+<h2 id="uma-regra-por-dentro"><a class="ancora" href="#uma-regra-por-dentro">Uma regra por dentro</a></h2>
+<p>As regras são uma lista em JSON, que dá para copiar, guardar e colar em outro bot. É também o que uma IA devolve.</p>
+<div class="codigo"><span class="arquivo">regras.json</span><button type="button" class="copiar" data-copiar>Copiar</button><pre tabindex="0"><code class="lang-json">[
+  {
+    &quot;name&quot;: &quot;Boas-vindas&quot;,
+    &quot;enabled&quot;: true,
+    &quot;trigger&quot;: { &quot;type&quot;: &quot;member_join&quot; },
+    &quot;conditions&quot;: { &quot;channel_ids&quot;: [], &quot;role_ids&quot;: [], &quot;cooldown_seconds&quot;: 0 },
+    &quot;actions&quot;: [
+      {
+        &quot;type&quot;: &quot;send_message&quot;,
+        &quot;channel_id&quot;: &quot;ID-DO-CANAL&quot;,
+        &quot;content&quot;: &quot;Oi, {usuario}! Que bom ter você em {servidor}.&quot;,
+        &quot;components&quot;: [
+          { &quot;type&quot;: 1, &quot;components&quot;: [{ &quot;type&quot;: 2, &quot;style&quot;: 3, &quot;label&quot;: &quot;Quero jogar&quot;, &quot;custom_id&quot;: &quot;quero-jogar&quot; }] }
+        ]
+      }
+    ]
+  },
+  {
+    &quot;name&quot;: &quot;Cargo de quem joga&quot;,
+    &quot;trigger&quot;: { &quot;type&quot;: &quot;button&quot;, &quot;custom_id&quot;: &quot;quero-jogar&quot; },
+    &quot;actions&quot;: [
+      { &quot;type&quot;: &quot;toggle_role&quot;, &quot;role_id&quot;: &quot;ID-DO-CARGO&quot; },
+      { &quot;type&quot;: &quot;reply&quot;, &quot;content&quot;: &quot;Feito! Toque de novo para desfazer.&quot;, &quot;ephemeral&quot;: true }
+    ]
+  },
+  {
+    &quot;name&quot;: &quot;Regras da casa&quot;,
+    &quot;trigger&quot;: { &quot;type&quot;: &quot;command&quot;, &quot;name&quot;: &quot;regras&quot;, &quot;description&quot;: &quot;Mostra as regras&quot; },
+    &quot;actions&quot;: [
+      { &quot;type&quot;: &quot;reply&quot;, &quot;embeds&quot;: [{ &quot;title&quot;: &quot;Regras da casa&quot;, &quot;description&quot;: &quot;1. Respeito.\n2. Sem spoiler.&quot;, &quot;color&quot;: &quot;#9b6aff&quot; }] }
+    ]
+  },
+  {
+    &quot;name&quot;: &quot;Futebol de quinta&quot;,
+    &quot;trigger&quot;: { &quot;type&quot;: &quot;schedule&quot;, &quot;daily_at&quot;: &quot;18:00&quot;, &quot;weekdays&quot;: [4] },
+    &quot;actions&quot;: [{ &quot;type&quot;: &quot;send_message&quot;, &quot;channel_id&quot;: &quot;ID-DO-CANAL&quot;, &quot;content&quot;: &quot;Hoje tem futebol! Quem vai?&quot; }]
+  }
+]</code></pre></div>
+<p>Até 50 regras por bot, cada uma com um gatilho e de 1 a 5 ações, feitas na ordem. O formato completo, para o editor ou a IA conferir, está em <a href="/dev/regras.schema.json">regras.schema.json</a>. Campo desconhecido é erro.</p>
+<p><code>ID-DO-CANAL</code> e <code>ID-DO-CARGO</code> são UUIDs, não nomes. O texto pronto do app (<strong>Com IA</strong>) já leva os ids do seu servidor, e no editor você escolhe pelo nome.</p>
+<h2 id="gatilhos"><a class="ancora" href="#gatilhos">Gatilhos</a></h2>
+<div class="tabela" tabindex="0" role="region" aria-label="Tabela"><table><thead><tr><th><code>type</code></th><th>Quando</th><th>Campos</th></tr></thead><tbody><tr><td><code>command</code></td><td>Alguém usa <code>/nome</code></td><td><code>name</code>, <code>description</code>, <code>options</code> (como em <a href="/dev/comandos/#comandos-com-barra">Comandos</a>)</td></tr><tr><td><code>message</code></td><td>Alguém escreve um texto</td><td><code>match</code> (<code>contains</code>, <code>equals</code> ou <code>starts_with</code>) e <code>text</code></td></tr><tr><td><code>mention</code></td><td>Alguém menciona o bot, responde a ele ou escreve no privado dele</td><td>nenhum</td></tr><tr><td><code>member_join</code>, <code>member_leave</code></td><td>Alguém entra ou sai</td><td>nenhum</td></tr><tr><td><code>reaction</code></td><td>Alguém reage</td><td><code>emoji</code> e, se for numa mensagem só, <code>message_id</code></td></tr><tr><td><code>button</code></td><td>Alguém toca num botão que o bot mandou</td><td><code>custom_id</code>, igual ao do botão</td></tr><tr><td><code>schedule</code></td><td>De tempos em tempos</td><td><code>every_minutes</code> (de 5 a 10080), ou <code>daily_at</code> (&quot;HH:MM&quot;, horário de Brasília) com <code>weekdays</code> se quiser (0 é domingo, 6 é sábado)</td></tr></tbody></table></div>
+<ul><li><code>message</code> não liga para maiúsculas nem acentos, e <code>contains</code> acha a palavra inteira: &quot;oi&quot; não acha &quot;foi&quot;. Ele só funciona se o bot puder <strong>ler as mensagens</strong>: ligue na aba <strong>Acesso</strong> e aceite ao adicionar o bot.</li><li>Cada comando e cada <code>custom_id</code> aparece em uma regra só.</li><li>Bots e webhooks não disparam regra.</li></ul>
+<h2 id="acoes"><a class="ancora" href="#acoes">Ações</a></h2>
+<div class="tabela" tabindex="0" role="region" aria-label="Tabela"><table><thead><tr><th><code>type</code></th><th>Faz</th><th>Campos</th><th>Vale em</th></tr></thead><tbody><tr><td><code>reply</code></td><td>Responde a quem disparou</td><td><code>content</code>, <code>embeds</code>, <code>components</code>, <code>ephemeral</code></td><td><code>command</code>, <code>message</code>, <code>mention</code>, <code>reaction</code>, <code>button</code></td></tr><tr><td><code>random_reply</code></td><td>Sorteia uma resposta</td><td><code>options</code> (até 25 textos), <code>ephemeral</code></td><td>os mesmos de <code>reply</code></td></tr><tr><td><code>send_message</code></td><td>Manda num canal</td><td><code>channel_id</code>, <code>content</code>, <code>embeds</code>, <code>components</code></td><td>todos</td></tr><tr><td><code>dm</code></td><td>Manda no privado de quem disparou</td><td><code>content</code>, <code>embeds</code>, <code>components</code></td><td>todos, menos <code>schedule</code> e <code>member_leave</code></td></tr><tr><td><code>react</code></td><td>Reage à mensagem</td><td><code>emoji</code></td><td><code>message</code>, <code>mention</code>, <code>reaction</code></td></tr><tr><td><code>add_role</code>, <code>remove_role</code>, <code>toggle_role</code></td><td>Dá, tira ou alterna um cargo</td><td><code>role_id</code></td><td>todos, menos <code>schedule</code> e <code>member_leave</code></td></tr><tr><td><code>delete_message</code></td><td>Apaga a mensagem que disparou</td><td>nenhum</td><td><code>message</code>, <code>mention</code></td></tr></tbody></table></div>
+<ul><li>No máximo uma resposta (<code>reply</code> ou <code>random_reply</code>) por regra.</li><li><code>ephemeral: true</code> (só a pessoa vê) vale em <code>command</code> e <code>button</code>.</li><li><code>embeds</code> segue o formato dos <a href="/dev/bots/#cartoes-embeds">cartões</a>. <code>components</code> aceita botões, mas não listas. Todo botão com <code>custom_id</code> precisa de uma regra com o gatilho <code>button</code>.</li></ul>
+<h2 id="condicoes"><a class="ancora" href="#condicoes">Condições</a></h2>
+<div class="tabela" tabindex="0" role="region" aria-label="Tabela"><table><thead><tr><th>Campo</th><th>Faz</th></tr></thead><tbody><tr><td><code>channel_ids</code></td><td>Só nestes canais (vazio: todos)</td></tr><tr><td><code>role_ids</code></td><td>Só para quem tem um destes cargos (vazio: todo mundo)</td></tr><tr><td><code>cooldown_seconds</code></td><td>Espera entre um uso e outro no servidor, até 86400</td></tr></tbody></table></div>
+<h2 id="variaveis"><a class="ancora" href="#variaveis">Variáveis</a></h2>
+<p>Valem nos textos das mensagens, dos cartões e das respostas sorteadas.</p>
+<div class="tabela" tabindex="0" role="region" aria-label="Tabela"><table><thead><tr><th>Escreva</th><th>Vira</th></tr></thead><tbody><tr><td><code>{usuario}</code></td><td>A menção a quem disparou</td></tr><tr><td><code>{usuario.nome}</code></td><td>O nome dela, sem avisar</td></tr><tr><td><code>{servidor}</code>, <code>{servidor.membros}</code></td><td>O nome do servidor e quantas pessoas ele tem</td></tr><tr><td><code>{canal}</code></td><td>O canal</td></tr><tr><td><code>{mensagem}</code></td><td>O que a pessoa escreveu (em <code>message</code> e <code>mention</code>)</td></tr><tr><td><code>{opcao.NOME}</code></td><td>O que ela preencheu no comando</td></tr><tr><td><code>{membro.aleatorio}</code></td><td>Uma pessoa sorteada que vê o canal</td></tr><tr><td><code>{aleatorio:cara|coroa}</code></td><td>Um dos textos</td></tr><tr><td><code>{numero:1-100}</code></td><td>Um número sorteado</td></tr><tr><td><code>{contador:NOME}</code></td><td>Soma 1 e mostra o total. Cada servidor tem o seu</td></tr></tbody></table></div>
+<p>Outra palavra entre chaves é erro. O que as pessoas escrevem nunca avisa ninguém, nem com <code>@all</code> no meio.</p>
+<h2 id="limites"><a class="ancora" href="#limites">Limites</a></h2>
+<p>60 ações por minuto em cada servidor e 5 mensagens por minuto no privado de cada pessoa. O que as regras não fazem (consultar outro site, somar pontos por pessoa, conversar em vários passos) pede um <a href="/dev/bots/">bot com código</a>. Os dois jeitos convivem no mesmo bot: no comando de mesmo nome, vale a regra.</p>
+<h2 id="pela-api"><a class="ancora" href="#pela-api">Pela API</a></h2>
+<p>Com um token pessoal que tenha <code>bots.gerenciar</code>:</p>
+<ul><li><code>GET /api/bots/{id}/rules</code> mostra as regras, com o motivo da última falha em <code>status</code>.</li><li><code>POST /api/bots/{id}/rules/validate</code> confere sem salvar e diz cada erro, com o caminho do campo.</li><li><code>PUT /api/bots/{id}/rules</code> troca a lista inteira. Mande o <code>id</code> das que continuam.</li></ul>
+<p>As três usam <code>{ &quot;rules&quot;: [...] }</code>.</p>
+</article>
+<nav class="vizinhas" aria-label="Outras páginas"><a href="/dev/"><small>Anterior</small>Começo rápido</a><a href="/dev/bots/"><small>Próxima</small>Bots com código</a></nav>
+</main>
+<nav class="indice" aria-label="Nesta página"><p>Nesta página</p><ul><li><a href="#do-zero-em-um-minuto">Do zero, em um minuto</a></li><li><a href="#uma-regra-por-dentro">Uma regra por dentro</a></li><li><a href="#gatilhos">Gatilhos</a></li><li><a href="#acoes">Ações</a></li><li><a href="#condicoes">Condições</a></li><li><a href="#variaveis">Variáveis</a></li><li><a href="#limites">Limites</a></li><li><a href="#pela-api">Pela API</a></li></ul></nav>
+</div>
+<footer class="pe"><p>Para a sua IA: <a href="/dev/llms-full.txt">a documentação inteira em um arquivo</a>. Achou um erro? <a href="https://github.com/hugoemannuel/concord/issues">Conte no GitHub</a>.</p><p><a href="/privacidade.html">Privacidade</a> <a href="/termos.html">Termos de uso</a></p></footer>
+<div id="recado" role="status" class="recado" hidden></div>
+</body>
+</html>

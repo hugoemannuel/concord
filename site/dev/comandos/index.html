@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<!-- Gerado por scripts/dev-docs.mjs a partir de docs/dev/comandos.md. Mude lá. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comandos e botões · Salinha para desenvolvedores</title>
+<meta name="description" content="Comandos com barra, botões, listas, modais e respostas por HTTP.">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="Comandos e botões · Salinha para desenvolvedores">
+<meta property="og:description" content="Comandos com barra, botões, listas, modais e respostas por HTTP.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://salinha.bhrx.com.br/icon-512.png">
+<link rel="canonical" href="https://salinha.bhrx.com.br/dev/comandos/">
+<link rel="alternate" type="text/markdown" href="/dev/comandos.md">
+<link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&display=swap">
+<link rel="stylesheet" href="/dev/dev.css">
+<script>try{var t=localStorage.getItem('salinha-dev-tema');if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
+<script type="module" src="/dev/dev.js"></script>
+</head>
+<body>
+<a class="pular" href="#conteudo">Ir para o conteúdo</a>
+<header class="topo">
+<a class="logo" href="/" aria-label="Salinha, página inicial"><img src="/favicon.svg?v=3" width="30" height="30" alt=""><span>salinha</span></a>
+<a class="secao" href="/dev/">Desenvolvedores</a>
+<div class="busca" role="search"><input type="search" id="busca" placeholder="Buscar" aria-label="Buscar na documentação" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="achados" aria-autocomplete="list"><ul id="achados" role="listbox" aria-label="Resultados" hidden></ul></div>
+<button type="button" class="tema" data-tema-botao aria-label="Trocar entre claro e escuro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button>
+</header>
+<div class="corpo">
+<nav class="menu" aria-label="Documentação"><details><summary><span>Comandos e botões</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><ul><li><a href="/dev/">Começo rápido</a></li><li><a href="/dev/sem-codigo/">Bot sem código</a></li><li><a href="/dev/bots/">Bots com código</a></li><li><a href="/dev/comandos/" aria-current="page">Comandos e botões</a></li><li><a href="/dev/exemplos/">Exemplos</a></li><li><a href="/dev/webhooks/">Webhooks</a></li><li><a href="/dev/plugins/">Plugins</a></li><li><a href="/dev/mcp/">MCP</a></li><li><a href="/dev/api/">Referência da API</a></li></ul></details></nav>
+<main id="conteudo" tabindex="-1">
+<div class="ferramentas"><button type="button" class="ia" data-copiar-ia="/dev/comandos.md"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg><span>Copiar para a IA</span></button><a href="/dev/comandos.md">Ver em texto</a></div>
+<article>
+<h1>Comandos e botões</h1>
+<p>Quem digita <code>/</code> num canal vê os comandos dos bots dali, com a foto de cada um e o que preencher. O bot recebe o pedido e tem <strong>3 segundos</strong> para responder.</p>
+<h2 id="comandos-com-barra"><a class="ancora" href="#comandos-com-barra">Comandos com barra</a></h2>
+<div class="codigo"><button type="button" class="copiar" data-copiar>Copiar</button><pre tabindex="0"><code class="lang-js">import { Bot, button, row } from './salinha.js'
+
+const bot = new Bot({ token: process.env.SALINHA_TOKEN, url: process.env.SALINHA_URL })
+
+const opcoes = [
+  { name: 'lados', description: 'Quantos lados', type: 'integer', required: true, min: 2, max: 100 },
+  { name: 'para', description: 'Quem vai jogar', type: 'user' }
+]
+
+bot.command('dado', 'Rola um dado', opcoes, (i) =&gt; {
+  const n = 1 + Math.floor(Math.random() * i.options.lados)
+  return i.reply(`Deu ${n}!`)
+})
+
+bot.start()</code></pre></div>
+<p>O SDK registra os comandos ao ligar, e a lista nova troca a antiga. No app, um comando novo pode levar até 1 minuto para aparecer.</p>
+<ul><li><strong>Nome</strong> do comando e da opção: de 1 a 32 letras minúsculas, números, <code>-</code> ou <code>_</code>, sem espaço. <strong>Descrição</strong> é obrigatória, com até 100 letras.</li><li>Até 50 comandos por bot e 25 opções em cada um. As obrigatórias (<code>required: true</code>) o app não deixa em branco.</li></ul>
+<div class="tabela" tabindex="0" role="region" aria-label="Tabela"><table><thead><tr><th><code>type</code></th><th>O app mostra</th><th><code>i.options</code> recebe</th></tr></thead><tbody><tr><td><code>string</code></td><td>Texto (<code>min</code> e <code>max</code> são o tamanho)</td><td>texto</td></tr><tr><td><code>integer</code>, <code>number</code></td><td>Número (<code>min</code> e <code>max</code> são o valor)</td><td>número</td></tr><tr><td><code>boolean</code></td><td>Sim ou não</td><td><code>true</code> ou <code>false</code></td></tr><tr><td><code>user</code>, <code>channel</code>, <code>role</code></td><td>Escolha na lista</td><td>o <strong>id</strong></td></tr></tbody></table></div>
+<p><code>string</code>, <code>integer</code> e <code>number</code> aceitam <code>choices</code>, com até 25 escolhas prontas: <code>choices: [{ name: 'Azul', value: 'azul' }]</code>. Opção que a pessoa não preencheu não vem em <code>i.options</code>.</p>
+<h2 id="responder"><a class="ancora" href="#responder">Responder</a></h2>
+<div class="tabela" tabindex="0" role="region" aria-label="Tabela"><table><thead><tr><th>Chamada</th><th>Faz</th></tr></thead><tbody><tr><td><code>i.reply(mensagem)</code></td><td>Responde no canal</td></tr><tr><td><code>i.reply({ content, ephemeral: true })</code></td><td>Responde só para quem usou. Não fica gravada</td></tr><tr><td><code>i.defer({ ephemeral })</code></td><td>&quot;Já vou&quot;: some o prazo de 3 segundos. Depois, <code>i.reply(...)</code> em até 15 minutos</td></tr><tr><td><code>i.update(mensagem)</code></td><td>Em botão e lista: troca a mensagem onde eles estão</td></tr><tr><td><code>i.deferUpdate()</code></td><td>Em botão e lista: aceita o clique sem mudar nada</td></tr><tr><td><code>i.modal({ custom_id, title, fields })</code></td><td>Abre uma janela com campos</td></tr><tr><td><code>i.edit(mensagem)</code>, <code>i.deleteReply()</code></td><td>Edita ou apaga a resposta</td></tr></tbody></table></div>
+<p>Depois da primeira resposta, <code>i.reply</code> manda outra mensagem (até 20 por comando). A mensagem aceita <code>content</code>, <code>embeds</code>, <code>components</code> e <code>allowed_mentions</code>, como em <a href="/dev/bots/#mandar-mensagens">Mandar mensagens</a>.</p>
+<div class="codigo"><button type="button" class="copiar" data-copiar>Copiar</button><pre tabindex="0"><code class="lang-js">bot.command('clima', 'Mostra o tempo', async (i) =&gt; {
+  // Vai consultar outro site: avisa primeiro, para não passar dos 3 segundos.
+  await i.defer()
+  const resposta = await fetch('https://exemplo.com/clima')
+  await i.reply(await resposta.text())
+})</code></pre></div>
+<p><strong>Em <code>i</code> também vem:</strong> <code>i.user</code> (<code>id</code>, <code>username</code>, <code>display_name</code>), <code>i.server_id</code>, <code>i.channel_id</code>, <code>i.member</code> (cargos e permissões; <code>null</code> no privado), <code>i.can('MANAGE_MESSAGES')</code> (a pessoa pode?) e <code>i.message</code> (a mensagem do botão).</p>
+<div class="aviso"><p><strong>Confira quem usou.</strong> O app mostra o comando a todos que podem escrever no canal. Se ele é só da moderação, comece com <code>if (!i.can('MANAGE_MESSAGES')) return i.reply({ content: 'Só a moderação usa.', ephemeral: true })</code>.</p></div>
+<h2 id="botoes-e-listas"><a class="ancora" href="#botoes-e-listas">Botões e listas</a></h2>
+<div class="codigo"><button type="button" class="copiar" data-copiar>Copiar</button><pre tabindex="0"><code class="lang-js">import { Bot, button, link, row, select } from './salinha.js'
+
+const bot = new Bot({ token: process.env.SALINHA_TOKEN, url: process.env.SALINHA_URL })
+
+bot.command('menu', 'Mostra o menu', (i) =&gt; i.reply({
+  content: 'O que você quer?',
+  components: [
+    row(button('Pizza', 'pedir:pizza', { style: 'green', emoji: '🍕' }), button('Nada', 'nada', { style: 'gray' }), link('Cardápio', 'https://exemplo.com')),
+    select('cor', ['Azul', 'Verde', { label: 'Vermelho', value: 'red', emoji: '🔴' }], { placeholder: 'Escolha até duas cores', max: 2 })
+  ]
+}))
+
+// 'pedir:*' cuida de todo botão que começa com pedir: e o resto vem em i.param.
+bot.button('pedir:*', (i) =&gt; i.update({ content: `Saindo uma ${i.param}!`, components: [] }))
+bot.button('nada', (i) =&gt; i.deferUpdate())
+bot.select('cor', (i) =&gt; i.reply({ content: `Você escolheu ${i.values.join(' e ')}`, ephemeral: true }))
+
+bot.start()</code></pre></div>
+<ul><li>Até 5 linhas por mensagem. Cada linha tem <strong>até 5 botões ou uma lista</strong> de até 25 opções.</li><li>Cada botão e lista precisa de um <code>custom_id</code> diferente na mensagem, com até 100 letras. É a forma de guardar o que o clique quer dizer: <code>voto:3</code>, <code>cargo:ID</code>.</li><li>Estilos: <code>blue</code>, <code>gray</code>, <code>green</code> e <code>red</code>. Botão de link abre o endereço e não avisa o bot.</li><li><strong>Todo clique precisa de resposta</strong>, nem que seja <code>i.deferUpdate()</code>. Sem ela, a pessoa vê &quot;O bot não respondeu&quot;.</li><li>Os botões valem para sempre, até depois de o bot reiniciar. Guarde num arquivo o que eles precisam lembrar.</li></ul>
+<p>Sem os atalhos do SDK, o formato é o do Discord:</p>
+<div class="codigo"><button type="button" class="copiar" data-copiar>Copiar</button><pre tabindex="0"><code class="lang-json">[
+  { &quot;type&quot;: 1, &quot;components&quot;: [
+    { &quot;type&quot;: 2, &quot;style&quot;: 1, &quot;label&quot;: &quot;Pizza&quot;, &quot;custom_id&quot;: &quot;pedir:pizza&quot; },
+    { &quot;type&quot;: 2, &quot;style&quot;: 5, &quot;label&quot;: &quot;Cardápio&quot;, &quot;url&quot;: &quot;https://exemplo.com&quot; }
+  ] },
+  { &quot;type&quot;: 1, &quot;components&quot;: [
+    { &quot;type&quot;: 3, &quot;custom_id&quot;: &quot;cor&quot;, &quot;placeholder&quot;: &quot;Escolha&quot;, &quot;min_values&quot;: 1, &quot;max_values&quot;: 2,
+      &quot;options&quot;: [{ &quot;label&quot;: &quot;Azul&quot;, &quot;value&quot;: &quot;azul&quot; }, { &quot;label&quot;: &quot;Verde&quot;, &quot;value&quot;: &quot;verde&quot; }] }
+  ] }
+]</code></pre></div>
+<p><code>style</code>: 1 azul, 2 cinza, 3 verde, 4 vermelho, 5 link.</p>
+<h2 id="modal"><a class="ancora" href="#modal">Modal</a></h2>
+<p>Uma janela com até 5 campos de texto. Abre a partir de um comando ou de um botão, e precisa ser a <strong>primeira</strong> resposta (não vale depois de <code>defer</code>).</p>
+<div class="codigo"><button type="button" class="copiar" data-copiar>Copiar</button><pre tabindex="0"><code class="lang-js">bot.command('sugestao', 'Manda uma ideia', (i) =&gt; i.modal({
+  custom_id: 'sugestao',
+  title: 'Sua ideia',
+  fields: [
+    { id: 'titulo', label: 'Resumo', style: 'short', required: true, max_length: 80 },
+    { id: 'texto', label: 'Conte mais', style: 'long', placeholder: 'O que mudaria?' }
+  ]
+}))
+
+bot.modal('sugestao', (i) =&gt; i.reply(`**${i.values.titulo}**\n${i.values.texto}`))</code></pre></div>
+<p><code>title</code> e <code>label</code> têm até 45 letras. Todos os campos vêm em <code>i.values</code>, vazios se a pessoa não escreveu.</p>
+<h2 id="sem-o-sdk"><a class="ancora" href="#sem-o-sdk">Sem o SDK</a></h2>
+<p>O pedido chega no evento <code>interaction.create</code>:</p>
+<div class="codigo"><button type="button" class="copiar" data-copiar>Copiar</button><pre tabindex="0"><code class="lang-json">{
+  &quot;id&quot;: &quot;…&quot;, &quot;token&quot;: &quot;…&quot;, &quot;type&quot;: &quot;command&quot;, &quot;bot_id&quot;: &quot;…&quot;, &quot;server_id&quot;: &quot;…&quot;, &quot;channel_id&quot;: &quot;…&quot;,
+  &quot;user&quot;: { &quot;id&quot;: &quot;…&quot;, &quot;username&quot;: &quot;ana&quot;, &quot;display_name&quot;: &quot;Ana&quot; },
+  &quot;member&quot;: { &quot;nickname&quot;: null, &quot;role_ids&quot;: [], &quot;permissions&quot;: 257 },
+  &quot;command&quot;: { &quot;name&quot;: &quot;dado&quot;, &quot;options&quot;: { &quot;lados&quot;: 6 } },
+  &quot;message&quot;: null
+}</code></pre></div>
+<p>Botão e lista vêm com <code>&quot;type&quot;: &quot;component&quot;</code> e <code>&quot;component&quot;: { &quot;custom_id&quot;, &quot;kind&quot;: &quot;button&quot; | &quot;select&quot;, &quot;values&quot;: [] }</code>. Modal, com <code>&quot;type&quot;: &quot;modal&quot;</code> e <code>&quot;modal&quot;: { &quot;custom_id&quot;, &quot;values&quot;: { &quot;campo&quot;: &quot;texto&quot; } }</code>. No privado vem <code>conversation_id</code> no lugar de <code>server_id</code> e <code>channel_id</code>.</p>
+<p>Responda em até 3 segundos, <strong>sem</strong> o token do bot: quem autoriza é o <code>token</code> do evento.</p>
+<div class="codigo"><button type="button" class="copiar" data-copiar>Copiar</button><pre tabindex="0"><code class="lang-http">POST /api/interactions/{id}/{token}/callback
+
+{ &quot;type&quot;: &quot;reply&quot;, &quot;data&quot;: { &quot;content&quot;: &quot;Deu 4!&quot;, &quot;ephemeral&quot;: false } }</code></pre></div>
+<p><code>type</code> é <code>reply</code>, <code>defer</code>, <code>update</code>, <code>defer_update</code> ou <code>modal</code>. Depois, por 15 minutos: <code>PATCH</code> e <code>DELETE</code> em <code>/api/interactions/{id}/{token}/messages/@original</code> e <code>POST</code> em <code>/api/interactions/{id}/{token}/messages</code>. Registre os comandos com <code>PUT /api/bots/@me/commands</code>, mandando a lista inteira.</p>
+<div class="tabela" tabindex="0" role="region" aria-label="Tabela"><table><thead><tr><th>Código do erro</th><th>O que houve</th></tr></thead><tbody><tr><td><code>interaction_not_found</code></td><td>Passou dos 3 segundos (ou dos 15 minutos), ou o id está errado</td></tr><tr><td><code>already_answered</code></td><td>Já respondeu: mande outra em <code>/messages</code> ou edite <code>@original</code></td></tr><tr><td><code>invalid_type</code></td><td><code>update</code> fora de botão e lista, ou modal dentro de modal</td></tr><tr><td><code>invalid_message</code></td><td>Algum campo está errado. <code>errors</code> diz qual e por quê, e dá para corrigir dentro do prazo</td></tr><tr><td><code>missing_permission</code></td><td>O bot não pode escrever naquele canal</td></tr><tr><td><code>too_many_messages</code></td><td>Mais de 20 mensagens na mesma interação</td></tr></tbody></table></div>
+<h2 id="receber-por-http"><a class="ancora" href="#receber-por-http">Receber por HTTP</a></h2>
+<p>Tem um site ou usa hospedagem que dorme quando ninguém chama? Em <strong>Avançado → Receber comandos por HTTP</strong>, salve um endereço <code>https</code>. A Salinha passa a mandar os comandos, botões e modais para ele, no mesmo formato, e a resposta HTTP já é a resposta do bot. Os outros eventos continuam só pela conexão.</p>
+<p>Cada pedido vem assinado com Ed25519: <code>X-Signature-Ed25519</code> (em hexadecimal) assina o texto de <code>X-Signature-Timestamp</code> seguido do corpo, sem mudar nenhum byte. Confira com a <strong>chave pública</strong> da mesma tela e responda 401 se não bater. Ao salvar, a Salinha manda dois testes: <code>{&quot;type&quot;:&quot;ping&quot;}</code> com a assinatura certa, que espera <code>{&quot;type&quot;:&quot;pong&quot;}</code>, e outro com a errada, que precisa ser recusado.</p>
+<div class="codigo"><span class="arquivo">por-http.mjs</span><button type="button" class="copiar" data-copiar>Copiar</button><pre tabindex="0"><code class="lang-js">// Um bot sem conexão aberta: a Salinha chama o seu endereço a cada comando ou botão. Serve para hospedagem
+// que dorme (Cloudflare Workers, Vercel, Lambda...) ou para quem já tem um site.
+//
+// 1. Ponha este servidor num endereço https e diga a chave pública do bot (Configurações → Bots e API →
+//    o seu bot → Avançado) em SALINHA_PUBLIC_KEY.
+// 2. Na mesma tela, salve o endereço das interações. A Salinha manda dois testes na hora: o certo espera
+//    {&quot;type&quot;:&quot;pong&quot;}, e o de assinatura errada precisa receber 401.
+// 3. Registre os comandos uma vez: PUT /api/bots/@me/commands, com o token do bot.
+import { createServer } from 'node:http'
+
+const { SALINHA_PUBLIC_KEY, PORT = '8787' } = process.env
+const key = await crypto.subtle.importKey('raw', Buffer.from(SALINHA_PUBLIC_KEY, 'hex'), 'Ed25519', false, ['verify'])
+
+/** Só a Salinha sabe assinar: sem esta conferência, qualquer um mandaria pedidos falsos ao seu bot. */
+function signed(headers, body) {
+  const signature = Buffer.from(String(headers['x-signature-ed25519'] ?? ''), 'hex')
+  const text = Buffer.concat([Buffer.from(String(headers['x-signature-timestamp'] ?? '')), body])
+  return crypto.subtle.verify('Ed25519', key, signature, text)
+}
+
+/** A resposta tem de sair em até 3 segundos. */
+function answer(event) {
+  if (event.type === 'ping') return { type: 'pong' }
+  if (event.type === 'command') return { type: 'reply', data: { content: `Oi, ${event.user.display_name}!` } }
+  return { type: 'defer_update' }
+}
+
+createServer(async (request, response) =&gt; {
+  // O corpo cru: a assinatura vale para estes bytes, não para o JSON refeito.
+  const body = Buffer.concat(await request.toArray())
+  if (!(await signed(request.headers, body))) return response.writeHead(401).end()
+  response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(answer(JSON.parse(body))))
+}).listen(Number(PORT), () =&gt; console.log(`Ouvindo na porta ${PORT}`))</code></pre></div>
+<p>Se o endereço falhar 20 vezes seguidas, por pelo menos 10 minutos, ele é desligado e o motivo aparece na ficha do bot. Salvar de novo religa.</p>
+</article>
+<nav class="vizinhas" aria-label="Outras páginas"><a href="/dev/bots/"><small>Anterior</small>Bots com código</a><a href="/dev/exemplos/"><small>Próxima</small>Exemplos</a></nav>
+</main>
+<nav class="indice" aria-label="Nesta página"><p>Nesta página</p><ul><li><a href="#comandos-com-barra">Comandos com barra</a></li><li><a href="#responder">Responder</a></li><li><a href="#botoes-e-listas">Botões e listas</a></li><li><a href="#modal">Modal</a></li><li><a href="#sem-o-sdk">Sem o SDK</a></li><li><a href="#receber-por-http">Receber por HTTP</a></li></ul></nav>
+</div>
+<footer class="pe"><p>Para a sua IA: <a href="/dev/llms-full.txt">a documentação inteira em um arquivo</a>. Achou um erro? <a href="https://github.com/hugoemannuel/concord/issues">Conte no GitHub</a>.</p><p><a href="/privacidade.html">Privacidade</a> <a href="/termos.html">Termos de uso</a></p></footer>
+<div id="recado" role="status" class="recado" hidden></div>
+</body>
+</html>

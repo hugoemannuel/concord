@@ -1,0 +1,823 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Regras de um bot sem código da Salinha",
+  "description": "Uma lista de regras: quando o gatilho (trigger) acontece e as condições (conditions) deixam, o bot faz as ações (actions), na ordem. Variáveis nos textos: {usuario} (menciona quem disparou), {usuario.nome}, {servidor}, {servidor.membros}, {canal}, {mensagem} (só em message e mention), {membro.aleatorio}, {opcao.NOME} (opção do comando), {contador:NOME} (soma 1 e mostra), {numero:1-100} e {aleatorio:a|b|c}. Outra palavra entre chaves é erro.",
+  "type": "array",
+  "maxItems": 50,
+  "items": {
+    "$ref": "#/$defs/rule"
+  },
+  "$defs": {
+    "rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "trigger",
+        "actions"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id",
+          "description": "Só em regra que já existe: mantém o estado dela."
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Para a pessoa se achar na lista."
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "Sem o campo, ligada."
+        },
+        "trigger": {
+          "$ref": "#/$defs/trigger"
+        },
+        "conditions": {
+          "$ref": "#/$defs/conditions"
+        },
+        "actions": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 5,
+          "items": {
+            "$ref": "#/$defs/action"
+          },
+          "description": "No máximo uma resposta (reply ou random_reply) por regra."
+        },
+        "status": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "Vem do servidor; ignorado ao salvar."
+        }
+      }
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+    },
+    "emoji": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 39,
+      "pattern": "^\\S+$",
+      "description": "Um emoji (🎉) ou o do servidor no formato <:id>."
+    },
+    "trigger": {
+      "oneOf": [
+        {
+          "description": "Alguém usa /name.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "name",
+            "description"
+          ],
+          "properties": {
+            "type": {
+              "const": "command"
+            },
+            "name": {
+              "type": "string",
+              "pattern": "^[-_\\p{Ll}\\p{Lo}\\p{M}\\p{N}]{1,32}$",
+              "description": "Minúsculas, sem espaço nem barra. Um por regra."
+            },
+            "description": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "description": "O que ele faz; aparece no menu."
+            },
+            "options": {
+              "type": "array",
+              "maxItems": 25,
+              "items": {
+                "$ref": "#/$defs/option"
+              }
+            }
+          }
+        },
+        {
+          "description": "Alguém escreve um texto. O bot precisa poder ler as mensagens. Maiúsculas e acentos não contam.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "match",
+            "text"
+          ],
+          "properties": {
+            "type": {
+              "const": "message"
+            },
+            "match": {
+              "enum": [
+                "contains",
+                "equals",
+                "starts_with"
+              ],
+              "description": "contains acha a palavra ou frase inteira."
+            },
+            "text": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        },
+        {
+          "description": "Alguém menciona o bot, responde a ele ou escreve no privado dele.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "const": "mention"
+            }
+          }
+        },
+        {
+          "description": "Alguém entra no servidor.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "const": "member_join"
+            }
+          }
+        },
+        {
+          "description": "Alguém sai do servidor. Só vale send_message.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "const": "member_leave"
+            }
+          }
+        },
+        {
+          "description": "Alguém reage com este emoji.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "emoji"
+          ],
+          "properties": {
+            "type": {
+              "const": "reaction"
+            },
+            "emoji": {
+              "$ref": "#/$defs/emoji"
+            },
+            "message_id": {
+              "$ref": "#/$defs/id",
+              "description": "Só nesta mensagem."
+            }
+          }
+        },
+        {
+          "description": "Alguém toca num botão que o bot mandou, com este custom_id.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "custom_id"
+          ],
+          "properties": {
+            "type": {
+              "const": "button"
+            },
+            "custom_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "description": "O mesmo do botão. Um por regra."
+            }
+          }
+        },
+        {
+          "description": "De tempos em tempos. Só vale send_message.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "every_minutes"
+          ],
+          "properties": {
+            "type": {
+              "const": "schedule"
+            },
+            "every_minutes": {
+              "type": "integer",
+              "minimum": 5,
+              "maximum": 10080
+            }
+          }
+        },
+        {
+          "description": "Todo dia, ou só nos dias de weekdays, nesta hora de Brasília. Só vale send_message.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "daily_at"
+          ],
+          "properties": {
+            "type": {
+              "const": "schedule"
+            },
+            "daily_at": {
+              "type": "string",
+              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+              "description": "HH:MM"
+            },
+            "weekdays": {
+              "type": "array",
+              "maxItems": 7,
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 6
+              },
+              "description": "0 = domingo a 6 = sábado."
+            }
+          }
+        }
+      ]
+    },
+    "option": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "name",
+        "description",
+        "type"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[-_\\p{Ll}\\p{Lo}\\p{M}\\p{N}]{1,32}$"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "type": {
+          "enum": [
+            "string",
+            "integer",
+            "number",
+            "boolean",
+            "user",
+            "channel",
+            "role"
+          ]
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "choices": {
+          "type": "array",
+          "maxItems": 25,
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "value"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "value": {
+                "type": [
+                  "string",
+                  "number"
+                ]
+              }
+            }
+          },
+          "description": "Escolhas prontas; só em string, integer e number."
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        }
+      }
+    },
+    "conditions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "channel_ids": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "description": "Só nestes canais (e nos tópicos deles). Vazio: todos."
+        },
+        "role_ids": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "description": "Só para quem tem um destes cargos. Vazio: todo mundo."
+        },
+        "cooldown_seconds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 86400,
+          "description": "Espera entre um uso e outro no servidor."
+        }
+      }
+    },
+    "action": {
+      "oneOf": [
+        {
+          "description": "Responde a quem disparou. Vale em command, message, mention, reaction e button.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "const": "reply"
+            },
+            "content": {
+              "type": "string",
+              "maxLength": 4000,
+              "description": "O texto, com variáveis."
+            },
+            "embeds": {
+              "$ref": "#/$defs/embeds"
+            },
+            "components": {
+              "$ref": "#/$defs/components"
+            },
+            "ephemeral": {
+              "type": "boolean",
+              "description": "true: só quem usou vê. Só em command e button."
+            }
+          },
+          "anyOf": [
+            {
+              "required": [
+                "content"
+              ],
+              "properties": {
+                "content": {
+                  "minLength": 1
+                }
+              }
+            },
+            {
+              "required": [
+                "embeds"
+              ],
+              "properties": {
+                "embeds": {
+                  "minItems": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "description": "Responde com um dos textos, por sorteio. Vale onde vale reply.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "options"
+          ],
+          "properties": {
+            "type": {
+              "const": "random_reply"
+            },
+            "options": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 25,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              }
+            },
+            "ephemeral": {
+              "type": "boolean",
+              "description": "true: só quem usou vê. Só em command e button."
+            }
+          }
+        },
+        {
+          "description": "Manda uma mensagem num canal. Vale em todos os gatilhos.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "channel_id"
+          ],
+          "properties": {
+            "type": {
+              "const": "send_message"
+            },
+            "channel_id": {
+              "$ref": "#/$defs/id"
+            },
+            "content": {
+              "type": "string",
+              "maxLength": 4000,
+              "description": "O texto, com variáveis."
+            },
+            "embeds": {
+              "$ref": "#/$defs/embeds"
+            },
+            "components": {
+              "$ref": "#/$defs/components"
+            }
+          },
+          "anyOf": [
+            {
+              "required": [
+                "content"
+              ],
+              "properties": {
+                "content": {
+                  "minLength": 1
+                }
+              }
+            },
+            {
+              "required": [
+                "embeds"
+              ],
+              "properties": {
+                "embeds": {
+                  "minItems": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "description": "Manda no privado de quem disparou. Não vale em schedule nem member_leave.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "const": "dm"
+            },
+            "content": {
+              "type": "string",
+              "maxLength": 4000,
+              "description": "O texto, com variáveis."
+            },
+            "embeds": {
+              "$ref": "#/$defs/embeds"
+            },
+            "components": {
+              "$ref": "#/$defs/components"
+            }
+          },
+          "anyOf": [
+            {
+              "required": [
+                "content"
+              ],
+              "properties": {
+                "content": {
+                  "minLength": 1
+                }
+              }
+            },
+            {
+              "required": [
+                "embeds"
+              ],
+              "properties": {
+                "embeds": {
+                  "minItems": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "description": "Reage à mensagem. Vale em message, mention e reaction.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "emoji"
+          ],
+          "properties": {
+            "type": {
+              "const": "react"
+            },
+            "emoji": {
+              "$ref": "#/$defs/emoji"
+            }
+          }
+        },
+        {
+          "description": "Dá um cargo a quem disparou. Não vale em schedule nem member_leave.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "role_id"
+          ],
+          "properties": {
+            "type": {
+              "const": "add_role"
+            },
+            "role_id": {
+              "$ref": "#/$defs/id",
+              "description": "O id do cargo. Precisa ficar abaixo do cargo do bot."
+            }
+          }
+        },
+        {
+          "description": "Tira um cargo de quem disparou. Não vale em schedule nem member_leave.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "role_id"
+          ],
+          "properties": {
+            "type": {
+              "const": "remove_role"
+            },
+            "role_id": {
+              "$ref": "#/$defs/id",
+              "description": "O id do cargo. Precisa ficar abaixo do cargo do bot."
+            }
+          }
+        },
+        {
+          "description": "Dá o cargo, ou tira de quem já tem. Bom para botão.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "role_id"
+          ],
+          "properties": {
+            "type": {
+              "const": "toggle_role"
+            },
+            "role_id": {
+              "$ref": "#/$defs/id",
+              "description": "O id do cargo. Precisa ficar abaixo do cargo do bot."
+            }
+          }
+        },
+        {
+          "description": "Apaga a mensagem que disparou. Vale em message e mention.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "const": "delete_message"
+            }
+          }
+        }
+      ]
+    },
+    "embeds": {
+      "type": "array",
+      "maxItems": 10,
+      "description": "Cartões, no formato do Discord. As variáveis valem em title, description, author.name, footer.text e fields.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 4096
+          },
+          "url": {
+            "type": "string"
+          },
+          "color": {
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Inteiro ou #rrggbb."
+          },
+          "image": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string"
+              }
+            }
+          },
+          "thumbnail": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string"
+              }
+            }
+          },
+          "author": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 256
+              }
+            }
+          },
+          "footer": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string",
+                "maxLength": 2048
+              }
+            }
+          },
+          "fields": {
+            "type": "array",
+            "maxItems": 25,
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "value"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                "value": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1024
+                },
+                "inline": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "components": {
+      "type": "array",
+      "maxItems": 5,
+      "description": "Linhas de botões. O custom_id de cada botão precisa de uma regra com o gatilho button.",
+      "items": {
+        "type": "object",
+        "required": [
+          "type",
+          "components"
+        ],
+        "properties": {
+          "type": {
+            "const": 1
+          },
+          "components": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 5,
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "description": "Botão.",
+                  "required": [
+                    "type",
+                    "custom_id"
+                  ],
+                  "properties": {
+                    "type": {
+                      "const": 2
+                    },
+                    "style": {
+                      "enum": [
+                        1,
+                        2,
+                        3,
+                        4
+                      ],
+                      "description": "1 azul, 2 cinza, 3 verde, 4 vermelho."
+                    },
+                    "label": {
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "emoji": {
+                      "type": "string"
+                    },
+                    "custom_id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 100
+                    },
+                    "disabled": {
+                      "type": "boolean"
+                    }
+                  },
+                  "anyOf": [
+                    {
+                      "required": [
+                        "label"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "emoji"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "object",
+                  "description": "Botão de link.",
+                  "required": [
+                    "type",
+                    "style",
+                    "url"
+                  ],
+                  "properties": {
+                    "type": {
+                      "const": 2
+                    },
+                    "style": {
+                      "const": 5
+                    },
+                    "label": {
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "emoji": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string",
+                      "pattern": "^https?://"
+                    },
+                    "disabled": {
+                      "type": "boolean"
+                    }
+                  },
+                  "anyOf": [
+                    {
+                      "required": [
+                        "label"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "emoji"
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}
