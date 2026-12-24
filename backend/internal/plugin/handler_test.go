@@ -30,7 +30,7 @@ func newRouter(st store, perr error) *gin.Engine {
 
 func newRouterAs(st store, perr error, userID string) *gin.Engine {
 	gin.SetMode(gin.TestMode)
-	svc := NewService(st, fakePerms{err: perr}, &fakePub{}, []string{"tech"})
+	svc := services(st, fakePerms{err: perr}, &fakePub{})
 	r := gin.New()
 	pass := func(c *gin.Context) { c.Set("userID", userID); c.Next() }
 	Routes(r.Group("/"), NewHandler(svc), pass, func(c *gin.Context) { c.Next() })

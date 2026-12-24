@@ -9,8 +9,13 @@ import (
 // wirePlugins: catálogo de plugins da comunidade, instalação por servidor e
 // escolha de cada membro. O time que aprova vem de TECH_TEAM_USER_IDS.
 func (a *app) wirePlugins() {
-	service := plugin.NewService(plugin.NewRepository(a.db), a.permissionService, a.hub, envList("TECH_TEAM_USER_IDS"))
-	handler := plugin.NewHandler(service)
+	repository := plugin.NewRepository(a.db)
+	team := plugin.NewTeam(envList("TECH_TEAM_USER_IDS"))
+	handler := plugin.NewHandler(plugin.Services{
+		Catalog:  plugin.NewCatalog(repository, team),
+		Reviews:  plugin.NewReviews(repository, a.hub, team),
+		Installs: plugin.NewInstalls(repository, a.permissionService, a.hub),
+	})
 
 	a.route(func(_ *gin.Engine, api *gin.RouterGroup) {
 		plugin.Routes(api, handler, a.authMiddleware, a.requireVerified)
