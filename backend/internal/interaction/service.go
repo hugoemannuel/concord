@@ -21,8 +21,9 @@ type Commands interface {
 	Sees(ctx context.Context, room message.Room, botID string) bool
 }
 
-// Rooms: quem escreve numa sala (message.ForwardRooms).
+// Rooms: quem lê e quem escreve numa sala (message.ForwardRooms).
 type Rooms interface {
+	CanRead(ctx context.Context, room message.Room, userID string) error
 	CanSend(ctx context.Context, room message.Room, userID string, withFiles bool) error
 }
 

@@ -42,7 +42,8 @@ A pessoa usa um comando, um botão, uma lista ou um modal; o bot responde. Forç
   pessoa vê em cada sala. `internal/interaction` é uma máquina de estados pequena: à espera, adiada, respondida, encerrada.
 - Entrega, nesta ordem: `Engine` (motor sem código), endereço HTTP e gateway. A resposta é o mesmo `Callback` nos três.
 - **Toda interação termina com um evento no app**: resposta, troca, modal ou `failed` com o motivo.
-- Quem usa precisa ver a sala e poder escrever nela. O bot precisa vê-la; a resposta pública passa pelas permissões dele, e
+- Comando pede ver a sala e poder escrever nela. Botão, lista e modal pedem só ver: o botão de cargo ou de "aceito" costuma
+  ficar num canal em que ninguém escreve. Quem ainda não aceitou as regras do servidor (ADR 0119) não usa nenhum dos dois. O bot precisa vê-la; a resposta pública passa pelas permissões dele, e
   a efêmera só pede que ele ainda esteja lá. Botão e escolhas são conferidos contra a mensagem de verdade.
 - O endereço HTTP é conferido ao salvar: responde ao `ping` e **recusa uma assinatura errada**. As chamadas usam o
   `SafeClient`, só https, sem redirecionamento, 3 s e até 1 MB. Falhou 20 vezes seguidas, por pelo menos 10 minutos: desliga, e o
