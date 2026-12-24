@@ -20,7 +20,7 @@ export default function PluginsUserSection(): React.JSX.Element {
   if (editing) return <PluginEditor />
   return (
     <div className="flex flex-col gap-6">
-      <p className="text-ds-sm text-secondary">
+      <p className="text-ds-sm text-secondary md:pr-16">
         Plugins são painéis que abrem dentro de um canal: uma enquete, um placar, um joguinho. Qualquer pessoa pode
         criar o seu, com ou sem saber programar.
       </p>

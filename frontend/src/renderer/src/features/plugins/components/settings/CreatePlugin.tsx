@@ -49,7 +49,7 @@ export default function CreatePlugin({ onCancel }: { onCancel?: () => void }): R
     <div className="flex flex-col gap-8">
       {onCancel && (
         <Button variant="ghost" size="sm" icon={ArrowLeftIcon} className="self-start" onClick={onCancel}>
-          Meus plugins
+          Voltar
         </Button>
       )}
       <CreateWithAi request={request} onRequest={setRequest} onSource={edit} />

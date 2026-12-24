@@ -135,8 +135,8 @@ func TestEmbeddedSDKMatchesSite(t *testing.T) {
 	if string(site) != sdk {
 		t.Fatal("copie site/dev/salinha-plugin.js para internal/plugin/sdk/")
 	}
-	semComentario := sdk[strings.Index(sdk, "*/"):]
-	if strings.Contains(semComentario, "</script") || strings.Contains(sdk, "<!--") {
+	// Até num comentário: o navegador fecha a <script> no primeiro "</script" que achar.
+	if strings.Contains(strings.ToLower(sdk), "</script") || strings.Contains(sdk, "<!--") {
 		t.Fatal("o SDK quebraria a tag <script>")
 	}
 }

@@ -2,11 +2,13 @@
  * SDK de plugins da Salinha. Cria o objeto global `salinha`.
  *
  * Plugin guardado na Salinha: já vem na página, não inclua nada.
- * Página no seu endereço: <script src="https://salinha.bhrx.com.br/dev/salinha-plugin.js"></script>
+ * Página no seu endereço: inclua com uma tag script comum (sem type="module") apontando para
+ * https://salinha.bhrx.com.br/dev/salinha-plugin.js
  *
  * O SDK só pede; quem decide é o app, conforme as permissões do plugin e o que
  * a pessoa aceitou. Cópia servida pelo backend: internal/plugin/sdk (um teste
- * confere que as duas são iguais).
+ * confere que as duas são iguais). Aqui não pode aparecer a tag de fechar script,
+ * nem em comentário: a cópia vai embutida na página e seria cortada nela.
  */
 (function () {
   'use strict'

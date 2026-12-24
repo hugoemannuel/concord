@@ -35,7 +35,7 @@ ${permissionList}
 - A página roda isolada (iframe com sandbox): localStorage, sessionStorage, cookies, IndexedDB e window.parent NÃO funcionam, e alert, confirm e prompt não abrem. Para guardar algo, use salinha.armazenamento. Para perguntar algo, desenhe na própria página.
 - Não há internet, a não ser com a permissão "internet". Sem ela, nada de CDN, fontes de fora, imagens de fora nem fetch: escreva tudo em HTML, CSS e JavaScript puro. Imagem, só em SVG no próprio HTML ou em data:.
 - O objeto global \`salinha\` já existe. Não inclua nenhum <script src> para ele.
-- O painel abre com 360 × 480 px e, no celular, ocupa a largura da tela. A página tem de funcionar de 280 a 720 px de largura, com toque e teclado.
+- O painel abre com 360 por 480 px e, no celular, ocupa a largura da tela. A página tem de funcionar de 280 a 720 px de largura, com toque e teclado.
 - O arquivo tem no máximo 512 KB.
 
 ## O objeto salinha
@@ -53,7 +53,7 @@ Tudo que pede algo ao app devolve uma Promise. Quando falha, o erro tem \`codigo
 - await salinha.armazenamento.mudar(chave, (atual) => novo): lê, muda e grava sem perder o que outra pessoa gravou ao mesmo tempo. Use SEMPRE esta quando várias pessoas mudam o mesmo valor (votos, listas, placar). \`atual\` é null na primeira vez.
 - const parar = salinha.armazenamento.aoMudar(chave, fn): chama fn(valor) quando qualquer pessoa muda a chave. É assim que todos veem a mesma coisa ao vivo.
 - await salinha.aviso(texto, tipo): aviso rápido no app; tipo é "info", "sucesso" ou "erro".
-- await salinha.tamanho({ largura, altura }): muda o tamanho do painel, em px (de 280 × 200 a 720 × 760).
+- await salinha.tamanho({ largura, altura }): muda o tamanho do painel, em px (de 280 por 200 a 720 por 760).
 
 Sobre o armazenamento:
 - O valor é do servidor inteiro: todos os que usam o plugin ali leem e mudam. Para algo só da pessoa, passe { de: "pessoa" } no fim: ler(chave, { de: "pessoa" }), gravar(chave, valor, { de: "pessoa" }), mudar(chave, fn, { de: "pessoa" }), aoMudar(chave, fn, { de: "pessoa" }), apagar(chave, { de: "pessoa" }).

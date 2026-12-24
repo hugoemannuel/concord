@@ -30,9 +30,9 @@ function EditorBar({ plugin, dirty }: { plugin: Plugin | null; dirty: boolean })
   const { busy, run } = useAction()
   const locked = plugin?.status === 'removed'
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2 md:pr-16">
       <Button variant="ghost" size="sm" icon={ArrowLeftIcon} onClick={() => (dirty ? setLeaving(true) : close())}>
-        Meus plugins
+        Voltar
       </Button>
       {plugin && <StatusBadge plugin={plugin} />}
       <span className="ml-auto flex flex-wrap gap-2">

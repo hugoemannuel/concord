@@ -41,7 +41,7 @@ export function PluginPanelBody({ plugin, state, session, onLoad, onRetry }: Bod
       <p className="shrink-0 px-4 py-2 text-ds-xs text-muted">
         Plugin de @{plugin.author_username} · conteúdo de fora da Salinha
       </p>
-      <div className="relative min-h-0 flex-1">
+      <div className="relative min-h-0 flex-1 overflow-hidden rounded-b-xl">
         {state.status !== 'left' && (
           <PluginFrame
             key={state.attempt}
