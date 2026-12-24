@@ -44,7 +44,7 @@ var botTools = []tool{
 	{name: "pedir_vitrine_do_bot", title: "Pôr bot na vitrine", desc: "Pede ao time para mostrar o bot na vitrine, ou tira.", effect: writes, params: []param{botID, flag("remove", "")}, routes: []string{"POST " + aBot + "/listing", "DELETE " + aBot + "/listing"}, run: toggle("remove"), shape: done},
 	{name: "onde_instalar_bot", title: "Ver onde dá para instalar", desc: "Lista os servidores em que a pessoa pode pôr este bot, se ele já está lá e as permissões que ela pode dar.", params: []param{botID},
 		routes: []string{"GET " + aBot + "/servers"}, shape: each(shapeTarget)},
-	{name: "ver_comandos_do_bot", title: "Ver comandos do bot", desc: "Lista os comandos com barra de um bot da pessoa.", params: []param{botID}, routes: []string{"GET " + aBot + "/commands"}},
+	{name: "ver_comandos_do_bot", title: "Ver comandos do bot", desc: "Lista os comandos com barra de um bot da pessoa.", params: []param{botID}, routes: []string{"GET " + aBot + "/commands"}, shape: asWhole},
 	{name: "salvar_comandos_do_bot", title: "Salvar comandos do bot", desc: "Troca a lista inteira de comandos com barra de um bot com código. Num bot sem código, os comandos saem das regras. type da opção: string, integer, number, boolean, user, channel ou role.", effect: destroys,
 		params: []param{botID, list("commands", "", objectSchema(text("name", "Minúsculas, sem espaço.").must(), text("description", "").max(100).must(), list("options", `{"name","description","type","required"?,"choices"?:[{"name","value"}],"min"?,"max"?}`, schema{"type": "object"}).max(25))).max(50).must()},
 		routes: []string{"PUT " + aBot + "/commands"}, run: func(ctx context.Context, c *caller, a args) (any, error) {
@@ -76,6 +76,9 @@ func shapeBots(v any) any {
 	}
 	return under(shapeBot, "bots")(v)
 }
+
+// savedRules: a IA acabou de mandar as regras; basta saber quais ficaram.
+func savedRules(v any) any { return under(keep("id", "name", "enabled"), "rules")(v) }
 
 // newBot nunca mostra o token: ele ficaria na conversa com a IA.
 func newBot(v any) any {

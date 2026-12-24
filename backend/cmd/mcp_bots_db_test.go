@@ -103,3 +103,31 @@ func TestDBPluginsPelaIA(t *testing.T) {
 	ia.ok("desinstalar_plugin", map[string]any{"server_id": w.server, "plugin_id": plugin})
 	ia.ok("apagar_plugin", map[string]any{"plugin_id": plugin})
 }
+
+func TestDBRegrasDeBotPelaIA(t *testing.T) {
+	w := newMCPApp(t)
+	ia, channel := w.ai("dono"), w.channel("entrada", "text", false)
+	rule := func(name string, enabled bool) map[string]any {
+		return map[string]any{"name": name, "enabled": enabled, "trigger": map[string]any{"type": "member_join"},
+			"actions": []any{map[string]any{"type": "send_message", "channel_id": channel, "content": "Oi, {usuario}!"}}}
+	}
+	made := ia.ok("criar_bot_com_regras", map[string]any{"name": "Porteiro", "server_id": w.server, "rules": []any{rule("Boas-vindas", true)}, "avatar_url": onePixel})
+	bot := idOf(made)
+	contains(t, "instalado", ia.ok("listar_bots_do_servidor", map[string]any{"server_id": w.server}), "Porteiro", "SEND_MESSAGES")
+
+	// Ler e gravar de volta não liga a regra que estava desligada.
+	ia.ok("salvar_regras_do_bot", map[string]any{"bot_id": bot, "rules": []any{rule("Boas-vindas", true), rule("Desligada", false)}})
+	read := ia.ok("ver_regras_do_bot", map[string]any{"bot_id": bot})
+	ia.ok("salvar_regras_do_bot", map[string]any{"bot_id": bot, "rules": read["rules"]})
+	again, _ := ia.ok("ver_regras_do_bot", map[string]any{"bot_id": bot})["rules"].([]any)
+	if len(again) != 2 || again[0].(map[string]any)["enabled"] != true || again[1].(map[string]any)["enabled"] != false {
+		t.Errorf("depois de ler e gravar = %v", again)
+	}
+
+	bad := []any{map[string]any{"name": "x", "trigger": map[string]any{"type": "quando"}, "actions": []any{}}}
+	ia.refused("salvar_regras_do_bot", map[string]any{"bot_id": bot, "rules": bad}, "trigger")
+	if text, _ := ia.call("conferir_regras_do_bot", map[string]any{"bot_id": bot, "rules": bad}); !strings.Contains(text, "trigger") {
+		t.Errorf("conferir = %s", text)
+	}
+	w.ai("ana").refused("ver_regras_do_bot", map[string]any{"bot_id": bot}, "Não deu")
+}

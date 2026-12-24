@@ -59,7 +59,7 @@ func success(value any, did effect) content {
 	return content{blocks: []map[string]any{textBlock(thirdParty + "<dados>\n" + fit(value) + "\n</dados>")}}
 }
 
-// whole é uma resposta que a IA lê e manda de volta (as regras de um bot): sai sem
+// whole é uma resposta que a IA lê e manda de volta (as regras e os comandos de um bot): sai sem
 // enxugar nem cortar. Um falso que some, ou o fim da lista que não coube, voltaria
 // ligado ou apagado.
 type whole struct{ value any }
@@ -67,7 +67,7 @@ type whole struct{ value any }
 func (w whole) content() content {
 	raw := compact(w.value)
 	if len(raw) > maxResult {
-		return failure("As regras são grandes demais para ler por aqui sem cortar. Não salve por cima: peça à pessoa para mudar no app, em Configurações, Bots e API.")
+		return failure("A lista é grande demais para ler por aqui sem cortar. Não salve por cima: peça à pessoa para mudar no app, em Configurações, Bots e API.")
 	}
 	return content{blocks: []map[string]any{textBlock(thirdParty + "<dados>\n" + raw + "\n</dados>")}}
 }

@@ -94,17 +94,12 @@ func contains(t *testing.T, what string, v any, wants ...string) {
 
 func idOf(v any) string { m, _ := v.(map[string]any); s, _ := m["id"].(string); return s }
 
-// TestDBFerramentasSemRota mostra as rotas do contrato que ainda não existem. Só
-// podem faltar as das tarefas irmãs.
+// TestDBFerramentasSemRota: toda rota da tabela existe e está aberta. Ferramenta
+// sem rota some da lista sem avisar ninguém; é aqui que isso aparece.
 func TestDBFerramentasSemRota(t *testing.T) {
 	w := newMCPApp(t)
 	for _, route := range mcp.MissingRoutes(w.router.Routes()) {
-		_, path, _ := strings.Cut(route, " ")
-		if !strings.Contains(path, "/bots") && !strings.Contains(path, "/webhooks") && !strings.Contains(path, "/plugins") {
-			t.Errorf("a tabela usa %s, que não existe ou não está aberta", route)
-			continue
-		}
-		t.Logf("ainda falta: %s", route)
+		t.Errorf("a tabela usa %s, que não existe ou não está aberta", route)
 	}
 }
 
