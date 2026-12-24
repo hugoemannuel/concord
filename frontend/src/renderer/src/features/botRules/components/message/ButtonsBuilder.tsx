@@ -11,15 +11,15 @@ import TextField from '../fields/TextField'
 import Field from '../fields/Field'
 
 const STYLES: { style: RuleButton['style']; name: string; color: string }[] = [
-  { style: 1, name: 'Azul', color: 'bg-brand' },
-  { style: 2, name: 'Cinza', color: 'bg-fg/20' },
+  { style: 1, name: 'Principal', color: 'bg-brand' },
+  { style: 2, name: 'Neutro', color: 'bg-fg/20' },
   { style: 3, name: 'Verde', color: 'bg-success-strong' },
   { style: 4, name: 'Vermelho', color: 'bg-danger-strong' }
 ]
 
 const LINK = 5
 
-/** Azul, cinza, verde ou vermelho. */
+/** A cor do tema, neutra, verde ou vermelha. */
 function StylePicker({ value, onPick }: { value: number; onPick: (style: RuleButton['style']) => void }): React.JSX.Element {
   return (
     <div role="group" aria-label="Cor do botão" className="flex flex-wrap gap-2">

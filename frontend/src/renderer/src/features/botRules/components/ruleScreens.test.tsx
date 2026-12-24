@@ -167,6 +167,13 @@ describe('formulário', () => {
     expect(form(handler)).toContain('ainda não tem botões')
   })
 
+  it('mostra o que uma IA pôs e o editor não monta', () => {
+    const choices = [{ name: 'Azul', value: 'a' }, { name: 'Verde', value: 'v' }]
+    const command: Trigger = { type: 'command', name: 'cor', description: 'x', options: [{ name: 'qual', description: 'x', type: 'string', choices }] }
+    expect(form(rule({ trigger: command, actions: [{ type: 'reply', content: 'x' }] }))).toContain('A pessoa escolhe entre: Azul ou Verde.')
+    expect(form(rule({ trigger: { type: 'reaction', emoji: '👍', message_id: 'm1' }, actions: [{ type: 'dm', content: 'x' }] }))).toContain('Valer em todas')
+  })
+
   it('horário: dias marcados ou intervalo que uma IA escolheu', () => {
     expect(form(rule({ trigger: { type: 'schedule', daily_at: '18:00', weekdays: [4] } }))).toContain('Toda quinta às 18:00')
     expect(form(rule({ trigger: { type: 'schedule', every_minutes: 45 } }))).toContain('45 minutos')

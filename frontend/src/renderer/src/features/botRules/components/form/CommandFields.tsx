@@ -4,6 +4,7 @@ import { PlusIcon, TrashIcon } from '../../../../shared/ui/icons'
 import type { CommandOption, OptionType } from '../../../botMessages/lib/types'
 import type { Trigger } from '../../api/rules'
 import { commandName } from '../../lib/draft'
+import { joinWords } from '../../lib/phrase'
 import type { FieldErrors } from '../../lib/problems'
 import Field from '../fields/Field'
 import TextField from '../fields/TextField'
@@ -80,6 +81,11 @@ function OptionEditor({
         error={errors[`${at}.description`]}
         onChange={(description) => onChange({ ...option, description })}
       />
+      {option.choices?.length ? (
+        <p className="min-w-0 break-words text-ds-xs text-muted">
+          A pessoa escolhe entre: {joinWords(option.choices.map((c) => c.name), 'ou')}.
+        </p>
+      ) : null}
       <label className="flex min-h-10 cursor-pointer items-center gap-2 text-ds-sm text-normal">
         <input
           type="checkbox"

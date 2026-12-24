@@ -1,3 +1,4 @@
+import Button from '../../../../shared/ui/Button'
 import type { BotRule, MatchKind, Trigger } from '../../api/rules'
 import { buttonName, buttonsIn } from '../../lib/phrase'
 import type { FieldErrors } from '../../lib/problems'
@@ -99,13 +100,23 @@ export default function TriggerFields(props: TriggerProps): React.JSX.Element | 
       return <ScheduleFields trigger={trigger} errors={errors} onChange={onChange} />
     case 'reaction':
       return (
-        <EmojiField
-          label="Emoji"
-          value={trigger.emoji ?? ''}
-          serverId={serverId}
-          error={errors.emoji}
-          onChange={(emoji) => onChange({ ...trigger, emoji })}
-        />
+        <>
+          <EmojiField
+            label="Emoji"
+            value={trigger.emoji ?? ''}
+            serverId={serverId}
+            error={errors.emoji}
+            onChange={(emoji) => onChange({ ...trigger, emoji })}
+          />
+          {trigger.message_id && (
+            <div className="flex flex-wrap items-center gap-2 text-ds-sm text-muted">
+              <span className="min-w-0">Vale só numa mensagem escolhida por quem escreveu a regra.</span>
+              <Button variant="ghost" size="sm" className="max-sm:min-h-10" onClick={() => onChange({ ...trigger, message_id: undefined })}>
+                Valer em todas
+              </Button>
+            </div>
+          )}
+        </>
       )
     default:
       return null
