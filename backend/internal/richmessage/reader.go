@@ -137,7 +137,8 @@ func (n node) list(max int) []node {
 }
 
 // text: texto aparado de até max letras. Número e verdadeiro/falso viram texto,
-// como no Discord. O NUL sai: o Postgres não o guarda.
+// como no Discord. O NUL sai: o Postgres não o guarda. A marca de data do Discord
+// vira a data escrita (timestamp.go).
 func (n node) text(max int) string {
 	var s string
 	switch v := n.value.(type) {
@@ -153,7 +154,7 @@ func (n node) text(max int) string {
 		n.fail("precisa ser um texto, veio %s", kindOf(v))
 		return ""
 	}
-	s = strings.TrimSpace(strings.ReplaceAll(s, "\x00", ""))
+	s = readableTimes(strings.TrimSpace(strings.ReplaceAll(s, "\x00", "")))
 	if size := utf8.RuneCountInString(s); size > max {
 		n.fail("tem %d letras; o máximo é %d", size, max)
 		return ""
@@ -235,4 +236,19 @@ func kindOf(v any) string {
 		return "uma lista"
 	}
 	return "um objeto"
+}
+
+// ParseText lê um texto solto do corpo (content, username), com o mesmo jeito de
+// dizer o que está errado. Ausente ou null: "".
+func ParseText(raw json.RawMessage, path string, max int) (string, error) {
+	n, report := root(raw, path)
+	s := n.text(max)
+	return s, report.err()
+}
+
+// ParseLink é o ParseText de um endereço http(s).
+func ParseLink(raw json.RawMessage, path string) (string, error) {
+	n, report := root(raw, path)
+	s := n.link()
+	return s, report.err()
 }

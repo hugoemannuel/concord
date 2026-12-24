@@ -61,6 +61,10 @@ export type AuditAction =
   | 'event.update'
   | 'event.delete'
   | 'event.access'
+  | 'webhook.create'
+  | 'webhook.update'
+  | 'webhook.token'
+  | 'webhook.delete'
   | 'report.resolve'
   | 'report.dismiss'
 

@@ -42,6 +42,7 @@ const BY_DOMAIN: Record<string, Icon> = {
   sticker: 'image-outline',
   sound: 'musical-notes-outline',
   event: 'calendar-outline',
+  webhook: 'link-outline',
   report: 'flag-outline'
 }
 const TONE: Record<ActionTone, { bg: string; fg: string }> = {

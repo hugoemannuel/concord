@@ -62,3 +62,30 @@ func TestRedactPathEscondeAPessoaAnotada(t *testing.T) {
 		t.Errorf("o id foi para o log: %s", line)
 	}
 }
+
+// O token do webhook (e o da resposta a um comando) vai no caminho: nunca no log.
+func TestRedactPathEscondeOTokenDoCaminho(t *testing.T) {
+	cases := map[string]string{
+		"/api/webhooks/id1/SEGREDO":                        "/api/webhooks/id1/REDACTED",
+		"/api/webhooks/id1/SEGREDO/":                       "/api/webhooks/id1/REDACTED/",
+		"/api/webhooks/id1/SEGREDO?wait=true&thread_id=t1": "/api/webhooks/id1/REDACTED?wait=true&thread_id=t1",
+		"/api/webhooks/id1/SEGREDO/github":                 "/api/webhooks/id1/REDACTED/github",
+		"/api/webhooks/id1/SEGREDO/messages/m1":            "/api/webhooks/id1/REDACTED/messages/m1",
+		"//api//webhooks/id1/SEGREDO/slack":                "//api//webhooks/id1/REDACTED/slack",
+		"/api/interactions/id1/SEGREDO/callback":           "/api/interactions/id1/REDACTED/callback",
+		"/api/interactions/id1/SEGREDO/messages/@original": "/api/interactions/id1/REDACTED/messages/@original",
+		"/api/webhooks/id1":                                "/api/webhooks/id1",
+		"/api/webhooks/id1/token":                          "/api/webhooks/id1/token",
+		"/api/webhooks/id1/avatar":                         "/api/webhooks/id1/avatar",
+		"/api/servers/s1/webhooks":                         "/api/servers/s1/webhooks",
+	}
+	for in, want := range cases {
+		if got := RedactPath(in); got != want {
+			t.Errorf("RedactPath(%q) = %q, quer %q", in, got, want)
+		}
+	}
+	line := Formatter(gin.LogFormatterParams{TimeStamp: time.Now(), StatusCode: 204, Method: "POST", Path: "/api/webhooks/id1/SEGREDO?wait=true"})
+	if strings.Contains(line, "SEGREDO") {
+		t.Errorf("o token foi para o log: %s", line)
+	}
+}

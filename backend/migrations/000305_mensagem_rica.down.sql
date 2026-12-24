@@ -1,6 +1,5 @@
 DROP TABLE IF EXISTS message_external_images;
 DROP TABLE IF EXISTS external_images;
-DROP INDEX IF EXISTS idx_messages_interaction_user;
 ALTER TABLE messages
     DROP COLUMN IF EXISTS embeds,
     DROP COLUMN IF EXISTS components,

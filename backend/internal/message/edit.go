@@ -3,6 +3,7 @@ package message
 import (
 	"context"
 	"errors"
+	"maps"
 
 	"gin-quickstart/backend/internal/expression"
 	"gin-quickstart/backend/internal/richmessage"
@@ -67,6 +68,13 @@ func (s *Service) Edit(ctx context.Context, e MessageEdit) (*Message, error) {
 	if err != nil {
 		return nil, err
 	}
+	if e.Embeds != nil {
+		// Baixar imagem demora: relê depois, para não gravar por cima de outra edição.
+		e.Embeds = s.editedEmbeds(ctx, current, e)
+		if current, err = s.editTarget(ctx, e); err != nil {
+			return nil, err
+		}
+	}
 	content, rich, err := s.editedMessage(ctx, current, e)
 	if err != nil {
 		return nil, err
@@ -130,14 +138,14 @@ func (s *Service) editTarget(ctx context.Context, e MessageEdit) (*Message, erro
 
 // editedMessage: o texto e a parte rica depois da edição, já conferidos.
 func (s *Service) editedMessage(ctx context.Context, current *Message, e MessageEdit) (string, Rich, error) {
-	rich := s.editedRich(ctx, current, e)
+	rich := e.richAfter(current)
 	content := e.contentAfter(current)
 	hasMedia, err := s.keepsMedia(ctx, current)
 	if err != nil {
 		return "", rich, err
 	}
 	if err := validateContent(content, hasMedia || len(rich.Embeds) > 0); err != nil {
-		return "", rich, RichContent{Mentions: e.Mentions}.explain(err, content)
+		return "", rich, explain(err, content, current.Author != nil && current.Author.IsBot)
 	}
 	// Editar passa pela mesma regra de emojis de enviar.
 	content, err = s.expressions.message(ctx, s.editDestination(ctx, e.Room.ChannelID), e.AuthorID, content, nil)
@@ -160,11 +168,21 @@ func (e MessageEdit) contentAfter(current *Message) string {
 	return current.Content
 }
 
-// editedRich: os embeds e botões depois da edição.
-func (s *Service) editedRich(ctx context.Context, current *Message, e MessageEdit) Rich {
+// editedEmbeds: os embeds novos com as imagens guardadas. As que a mensagem já tinha
+// são aproveitadas, inclusive a que veio como arquivo do envio.
+func (s *Service) editedEmbeds(ctx context.Context, current *Message, e MessageEdit) *[]richmessage.Embed {
+	images := richmessage.Proxies(current.Embeds)
+	maps.Copy(images, e.Images)
+	owner := s.imageOwner(ctx, e.Room, e.AuthorID)
+	embeds := s.rich.localize(ctx, owner, RichContent{Embeds: *e.Embeds, Images: images}).Embeds
+	return &embeds
+}
+
+// richAfter: os embeds e botões depois da edição.
+func (e MessageEdit) richAfter(current *Message) Rich {
 	rich := current.Rich
 	if e.Embeds != nil {
-		rich.Embeds = s.rich.localize(ctx, e.AuthorID, RichContent{Embeds: *e.Embeds, Images: e.Images}).Embeds
+		rich.Embeds = *e.Embeds
 	}
 	if e.Components != nil {
 		rich.Components = *e.Components

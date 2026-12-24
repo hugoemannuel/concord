@@ -305,6 +305,9 @@ Numa VPS com IP público não precisa de playit, e dá para ter HTTPS de graça.
    - `UPLOADS_DIR` (opcional; padrão `uploads`, que vira `/opt/concord/uploads`
      porque o serviço roda com `WorkingDirectory=/opt/concord`): fotos, vídeos
      e áudios do chat;
+   - `EXTERNAL_IMAGES_MAX_MB` (opcional; padrão 2048): teto das cópias das
+     imagens de fora usadas por bots e webhooks (`external-images`, dentro de
+     `UPLOADS_DIR`). Cada servidor da Salinha usa até 10% disso.
    - `UPLOADS_MIN_FREE_GB` (opcional; padrão 5): abaixo desse espaço livre no
      disco o servidor recusa uploads novos.
    - `KLIPY_API_KEY` (opcional): chave da aba de GIFs (partner.klipy.com →

@@ -38,6 +38,7 @@ type RichSender struct {
 type richWriter interface {
 	Post(ctx context.Context, n NewMessage) (*Message, error)
 	Edit(ctx context.Context, e MessageEdit) (*Message, error)
+	deleteOwn(ctx context.Context, room Room, messageID, authorID string) error
 }
 
 func NewRichSender(messages *Service, access *ForwardRooms, images ImageProxy) *RichSender {
@@ -118,9 +119,16 @@ func (s *RichSender) Edit(ctx context.Context, e RichEdit) (*Message, error) {
 	})
 }
 
+// Delete apaga uma mensagem do próprio autor, no canal ou na DM, e avisa a sala. A de outro
+// autor, ou de outra sala, é ErrMessageNotFound.
+func (s *RichSender) Delete(ctx context.Context, room Room, messageID, authorID string) error {
+	return s.messages.deleteOwn(ctx, room, messageID, authorID)
+}
+
 // LocalizeEmbeds devolve os embeds com as imagens de fora já trocadas pelas
 // cópias, para quem mostra um embed sem gravar mensagem (a resposta efêmera). As
-// cópias que nenhuma mensagem usa somem em algumas horas.
-func (s *RichSender) LocalizeEmbeds(ctx context.Context, authorID string, embeds []richmessage.Embed) []richmessage.Embed {
-	return richSupport{images: s.images}.localize(ctx, authorID, RichContent{Embeds: embeds}).Embeds
+// cópias que nenhuma mensagem usa somem em algumas horas. ownerID é de quem é o
+// espaço: o servidor ou, numa DM, o bot.
+func (s *RichSender) LocalizeEmbeds(ctx context.Context, ownerID string, embeds []richmessage.Embed) []richmessage.Embed {
+	return richSupport{images: s.images}.localize(ctx, ownerID, RichContent{Embeds: embeds}).Embeds
 }

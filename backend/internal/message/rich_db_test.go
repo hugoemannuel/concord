@@ -23,10 +23,15 @@ import (
 type fakeImages struct {
 	copies map[string]string
 	owner  string
+	// during roda no meio do download.
+	during func()
 }
 
 func (f *fakeImages) Localize(_ context.Context, owner string, urls []string) map[string]string {
 	f.owner = owner
+	if f.during != nil {
+		f.during()
+	}
 	out := map[string]string{}
 	for _, raw := range urls {
 		if f.copies[raw] != "" {
@@ -115,7 +120,7 @@ func TestDBRichBotMandaEmbedEBotao(t *testing.T) {
 		t.Errorf("mensagem = %+v", msg)
 	}
 	embed := msg.Embeds[0]
-	if embed.Image.ProxyURL != e.images.copies["https://ok/a.png"] || embed.Thumbnail != nil || e.images.owner != e.bot {
+	if embed.Image.ProxyURL != e.images.copies["https://ok/a.png"] || embed.Thumbnail != nil || e.images.owner != e.destino {
 		t.Errorf("imagens = %+v, dono %s", embed, e.images.owner)
 	}
 	if msg.Components[0].Components[0].CustomID != "ver" || e.links(msg.ID) != 1 {
@@ -317,5 +322,17 @@ func TestDBRichBotNaoRodaComando(t *testing.T) {
 	}
 	if e.service.isBotCommand(e.ctx, e.ana, "/play x") || e.service.isBotCommand(e.ctx, e.bot, "oi") {
 		t.Error("barrou o que não devia")
+	}
+}
+
+// Regressão: baixar a imagem leva segundos, e a edição que esperava por ela gravava
+// de volta o texto que outra edição já tinha trocado.
+func TestDBRichEdicaoLentaNaoDesfazAOutra(t *testing.T) {
+	e := newRichEnv(t)
+	msg := e.post(`{"content":"antes","embeds":[{"title":"x"}]}`)
+	e.images.during = func() { e.exec(`UPDATE messages SET content = 'depois' WHERE id = $1`, msg.ID) }
+	code, edited, raw := e.call(http.MethodPatch, "/"+msg.ID, `{"embeds":[{"title":"y","image":{"url":"https://ok/a.png"}}]}`)
+	if code != http.StatusOK || edited.Content != "depois" || edited.Embeds[0].Title != "y" {
+		t.Errorf("edição = %d %s", code, raw)
 	}
 }

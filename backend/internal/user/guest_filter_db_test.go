@@ -62,3 +62,32 @@ func TestGuestUsersAreHiddenFromSearchAndFriendLookup(t *testing.T) {
 		t.Fatalf("conta comum continua achável: %v", err)
 	}
 }
+
+// O usuário escondido de um webhook não aparece na busca de pessoas.
+func TestDBWebhookForaDaBuscaDePessoas(t *testing.T) {
+	url := os.Getenv("TEST_DATABASE_URL")
+	if url == "" {
+		t.Skip("TEST_DATABASE_URL não definido")
+	}
+	db, err := database.Connect(url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	ctx := context.Background()
+	id := uuid.NewString()
+	name := "webhook-" + id[:8]
+	if _, err := db.Exec(ctx, `INSERT INTO users (id, username, display_name, email, password_hash, is_bot, bot_kind) VALUES ($1, $2, 'Avisos', $3, '!', TRUE, 'webhook')`, id, name, id+"@ex.com"); err != nil {
+		t.Fatal(err)
+	}
+	defer db.Exec(ctx, `DELETE FROM users WHERE id = $1`, id)
+
+	repo := UserRepository(db)
+	if found, err := repo.SearchByUsername(ctx, name, uuid.NewString()); err != nil || len(found) != 0 {
+		t.Errorf("busca = %+v, %v", found, err)
+	}
+	// O pedido de amizade e o perfil o reconhecem como automático.
+	if u, err := repo.FindByUsernameFold(ctx, name); err != nil || !u.IsBot || !u.Public("offline").IsBot {
+		t.Errorf("conta = %+v, %v", u, err)
+	}
+}
