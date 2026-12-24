@@ -12,6 +12,7 @@ var botRoutes = []Route{
 	onlyBot("GET", "/api/bots/@me", "Mostra a ficha do próprio bot"),
 	onlyBot("PATCH", "/api/bots/@me", "Muda nome, descrição, bio e cor do próprio bot"),
 	onlyBot("GET", "/api/bots/@me/servers", "Lista os servidores onde o bot está"),
+	onlyBot("GET", "/api/bots/@me/gateway", "Pega o endereço e o ticket do gateway de eventos"),
 
 	person("GET", "/api/bots", cred.ScopeBotsManage, "Lista os seus bots"),
 	person("POST", "/api/bots", cred.ScopeBotsManage, "Cria um bot (o token fica para gerar no app)"),

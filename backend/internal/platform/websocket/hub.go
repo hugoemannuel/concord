@@ -25,6 +25,7 @@ type Hub struct {
 	clients      map[*Client]struct{}
 	rooms        map[string]map[*Client]struct{}
 	presence     map[string]int
+	bots         map[string]int    // conexões dos bots no gateway (bot_presence.go)
 	statuses     map[string]string // status escolhido (online, idle, dnd, invisible)
 	statusLookup StatusLookup
 	// Atividade (jogo e música) por usuário; só memória (activity.go).
@@ -54,6 +55,7 @@ func NewHub() *Hub {
 		clients:  make(map[*Client]struct{}),
 		rooms:    make(map[string]map[*Client]struct{}),
 		presence: make(map[string]int),
+		bots:     make(map[string]int),
 		statuses: make(map[string]string),
 		rich:     newRichPresence(),
 	}
@@ -99,16 +101,7 @@ func (h *Hub) Register(client *Client) bool {
 	if !wasOffline {
 		return true
 	}
-	status := user.StatusOnline
-	if lookup != nil {
-		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-		if stored, err := lookup(ctx, client.userID); err == nil {
-			status = stored
-		} else {
-			log.Printf("[ws] status lookup for %s: %v", client.userID, err)
-		}
-		cancel()
-	}
+	status := chosenStatus(lookup, client.userID)
 	h.mu.Lock()
 	h.statuses[client.userID] = status
 	h.mu.Unlock()

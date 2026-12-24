@@ -2,7 +2,9 @@ package message
 
 import (
 	"net/http/httptest"
+	"slices"
 	"testing"
+	"time"
 
 	"gin-quickstart/backend/internal/platform/authctx"
 
@@ -41,5 +43,30 @@ func TestBotSemLeituraNaoVeOTextoQueRespondeu(t *testing.T) {
 	}
 	if msg := (&Message{ChannelID: &channel}); forCaller(nil, msg) != msg {
 		t.Error("sem resposta, nada a tirar")
+	}
+}
+
+func TestListaParaBotSemTemporariaNemVisualizacaoUnica(t *testing.T) {
+	channel, conversation, soon := "c1", "d1", time.Now().Add(time.Hour)
+	list := []Message{
+		{ID: "comum", ChannelID: &channel},
+		{ID: "temporaria", ChannelID: &channel, ExpiresAt: &soon},
+		{ID: "unica", ChannelID: &channel, ViewOnce: &ViewOnceMedia{}},
+		{ID: "temporaria-dm", ConversationID: &conversation, ExpiresAt: &soon},
+		{ID: "unica-dm", ConversationID: &conversation, ViewOnce: &ViewOnceMedia{}},
+	}
+	ids := func(kind authctx.Kind) (got []string) {
+		c, _ := gin.CreateTestContext(httptest.NewRecorder())
+		authctx.SetCredential(c, authctx.Credential{Kind: kind, ReadsMessages: true})
+		for _, m := range listForCaller(c, list, func(m Message) Message { return m }) {
+			got = append(got, m.ID)
+		}
+		return got
+	}
+	if got := ids(authctx.Bot); !slices.Equal(got, []string{"comum", "temporaria-dm"}) {
+		t.Errorf("bot vê %v", got)
+	}
+	if got := ids(authctx.Personal); len(got) != len(list) {
+		t.Errorf("a pessoa vê %v", got)
 	}
 }

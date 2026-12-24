@@ -32,6 +32,8 @@ func (f *fakeStore) FindByHash(_ context.Context, hash []byte) (Credential, erro
 	return c, nil
 }
 
+func (f *fakeStore) Alive(context.Context, string) (bool, error) { return true, nil }
+
 func (f *fakeStore) Insert(_ context.Context, in New, hash []byte) (Credential, error) {
 	if in.Kind == authctx.Bot {
 		for k, c := range f.creds {

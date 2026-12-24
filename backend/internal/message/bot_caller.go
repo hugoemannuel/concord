@@ -21,3 +21,19 @@ func forCaller(c *gin.Context, msg *Message) *Message {
 	seen.ReplyTo = &preview
 	return &seen
 }
+
+// listForCaller tira da lista o que nunca vai a um bot: a mídia de visualização
+// única e, num canal, a mensagem temporária (guardada fora do prazo, ela não
+// seria temporária). Mesma regra dos eventos (botevent). Os outros veem tudo.
+func listForCaller[T any](c *gin.Context, items []T, message func(T) Message) []T {
+	if !authctx.IsBot(c) {
+		return items
+	}
+	seen := make([]T, 0, len(items))
+	for _, item := range items {
+		if m := message(item); m.ViewOnce == nil && (m.ChannelID == nil || m.ExpiresAt == nil) {
+			seen = append(seen, item)
+		}
+	}
+	return seen
+}

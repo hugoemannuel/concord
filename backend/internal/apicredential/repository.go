@@ -29,16 +29,26 @@ func scanCredential(row pgx.CollectableRow) (Credential, error) {
 const live = `(c.expires_at IS NULL OR c.expires_at > now())
 	AND (c.kind = 'bot' OR c.session_version = u.token_version)`
 
-// FindByHash devolve a credencial viva de uma conta ativa e não suspensa (a do
-// bot depende também do dono); ErrInvalid se não há.
+// usable: a conta da credencial está ativa e não suspensa (a do bot depende
+// também do dono) e a credencial ainda vale.
+const usable = `
+	FROM api_credentials c JOIN users u ON u.id = c.user_id
+	LEFT JOIN bots b ON b.user_id = c.user_id LEFT JOIN users o ON o.id = b.owner_id
+	WHERE u.active AND u.suspended_at IS NULL AND NOT u.is_guest
+	AND CASE WHEN c.kind = 'bot' THEN u.is_bot AND o.active AND o.suspended_at IS NULL ELSE NOT u.is_bot END
+	AND ` + live
+
+// Alive: a credencial com este id ainda vale.
+func (r *Repository) Alive(ctx context.Context, id string) (bool, error) {
+	var alive bool
+	err := r.db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 `+usable+` AND c.id::text = $1)`, id).Scan(&alive)
+	return alive, err
+}
+
+// FindByHash devolve a credencial que ainda vale (usable); ErrInvalid se não há.
 func (r *Repository) FindByHash(ctx context.Context, hash []byte) (Credential, error) {
 	rows, err := r.db.Query(ctx, `
-		SELECT `+credentialColumns+`
-		FROM api_credentials c JOIN users u ON u.id = c.user_id
-		LEFT JOIN bots b ON b.user_id = c.user_id LEFT JOIN users o ON o.id = b.owner_id
-		WHERE c.token_hash = $1 AND u.active AND u.suspended_at IS NULL AND NOT u.is_guest
-		AND CASE WHEN c.kind = 'bot' THEN u.is_bot AND o.active AND o.suspended_at IS NULL ELSE NOT u.is_bot END
-		AND `+live, hash)
+SELECT `+credentialColumns+usable+` AND c.token_hash = $1`, hash)
 	if err != nil {
 		return Credential{}, fmt.Errorf("ler credencial: %w", err)
 	}

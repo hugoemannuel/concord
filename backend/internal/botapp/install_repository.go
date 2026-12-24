@@ -83,3 +83,18 @@ func (r *Repository) Reads(ctx context.Context, botID, serverID string) (bool, e
 	}
 	return reads, err
 }
+
+// AllInstalls: servidor -> bots, para o barramento de eventos.
+func (r *Repository) AllInstalls(ctx context.Context) (map[string][]string, error) {
+	rows, err := r.db.Query(ctx, `SELECT server_id::text, bot_id::text FROM bot_installs ORDER BY created_at`)
+	if err != nil {
+		return nil, err
+	}
+	installs := map[string][]string{}
+	var serverID, botID string
+	_, err = pgx.ForEachRow(rows, []any{&serverID, &botID}, func() error {
+		installs[serverID] = append(installs[serverID], botID)
+		return nil
+	})
+	return installs, err
+}

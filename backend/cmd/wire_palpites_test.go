@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"gin-quickstart/backend/internal/botevent"
 	"gin-quickstart/backend/internal/call"
 	"gin-quickstart/backend/internal/platform/database"
 	"gin-quickstart/backend/internal/platform/websocket"
@@ -57,7 +58,7 @@ func TestWirePalpitesSemChaveDaRiot(t *testing.T) {
 	t.Setenv("TECH_TEAM_USER_IDS", "outro-id, "+team)
 
 	gin.SetMode(gin.TestMode)
-	hub := websocket.NewHub()
+	hub := botevent.NewPublisher(websocket.NewHub(), botevent.NewBus())
 	auth := func(c *gin.Context) { c.Set("userID", c.GetHeader("X-User")); c.Next() }
 	a := &app{ctx: ctx, db: db, hub: hub, authMiddleware: auth, memberOrGuest: auth,
 		callService: call.CallService(nil, hub, nil, nil, nil, nil, nil)}

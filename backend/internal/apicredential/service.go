@@ -12,6 +12,7 @@ import (
 
 type store interface {
 	FindByHash(ctx context.Context, hash []byte) (Credential, error)
+	Alive(ctx context.Context, id string) (bool, error)
 	Insert(ctx context.Context, in New, hash []byte) (Credential, error)
 	List(ctx context.Context, userID string, kind authctx.Kind) ([]Credential, error)
 	Delete(ctx context.Context, userID, id string) (bool, error)
@@ -92,6 +93,10 @@ func (s *Service) Resolve(ctx context.Context, token string) (Credential, error)
 	s.cache.put(key, cred, s.now(), forgets)
 	return cred, nil
 }
+
+// Alive confere no banco, sem cache, se a credencial ainda vale (abrir uma
+// conexão que vai durar horas).
+func (s *Service) Alive(ctx context.Context, id string) (bool, error) { return s.store.Alive(ctx, id) }
 
 // touch grava o último uso. Falhar não derruba o pedido.
 func (s *Service) touch(ctx context.Context, cred Credential) {
