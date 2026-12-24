@@ -164,7 +164,8 @@ export default function PluginPanel({
             state={state}
             session={session}
             onLoad={() => dispatch('loaded')}
-            onLeft={() => dispatch('left')}
+            // A página de fora (url) navega à vontade: o endereço é do autor.
+            onLeft={() => plugin.source === 'hosted' && dispatch('left')}
             onRetry={() => dispatch('retry')}
           />
         </div>

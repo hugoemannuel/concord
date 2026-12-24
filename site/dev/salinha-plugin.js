@@ -187,6 +187,11 @@
 
   aplicarTema(TEMA_PADRAO)
 
+  // Um link sem querer, um formulário: o app fecha o painel em vez de ficar em branco.
+  window.addEventListener('pagehide', function () {
+    window.parent.postMessage({ salinha: PROTOCOLO, tipo: 'saiu' }, '*')
+  })
+
   window.salinha = Object.freeze({
     pronto: pronto,
     get tema() {

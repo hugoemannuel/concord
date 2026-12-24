@@ -14,11 +14,12 @@ function abrir(responder = () => ({ ok: true, resultado: null })) {
   const estilos = {}
   const chamados = []
   const pedidos = []
+  let sair
   const canal = new MessageChannel()
   const parent = { postMessage: (m, alvo) => chamados.push([m, alvo]) }
   const window = {
     parent,
-    addEventListener: (_, fn) => ouvintes.add(fn),
+    addEventListener: (tipo, fn) => (tipo === 'pagehide' ? (sair = fn) : ouvintes.add(fn)),
     removeEventListener: (_, fn) => ouvintes.delete(fn)
   }
   const document = { documentElement: { style: { setProperty: (n, v) => (estilos[n] = v) } } }
@@ -36,6 +37,7 @@ function abrir(responder = () => ({ ok: true, resultado: null })) {
     mandar({ source, ports: [canal.port2], data: { salinha: 1, tipo: 'inicio', instancia: 'i1', tema: TEMA, permissoes: ['contexto'] } })
   return {
     salinha: window.salinha, window, chamados, pedidos, estilos, erros, iniciar,
+    sair: () => sair(),
     evento: (evento, dados, instancia = 'i1') => canal.port1.postMessage({ instancia, evento, dados }),
     fim: () => { canal.port1.close(); canal.port2.close() }
   }
@@ -123,6 +125,13 @@ test('aoMudar lê o valor novo só da chave e do escopo pedidos', async (t) => {
   await volta()
   await volta()
   assert.deepEqual(vistos, [7, 7], 'depois de uma queda, relê')
+})
+
+test('saindo da página, conta para o app', (t) => {
+  const p = abrir()
+  t.after(p.fim)
+  p.sair()
+  assert.deepEqual(JSON.parse(JSON.stringify(p.chamados.at(-1)[0])), { salinha: 1, tipo: 'saiu' })
 })
 
 test('incluir o SDK duas vezes não refaz o objeto', () => {
