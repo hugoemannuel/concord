@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
-import { BackHandler, Text } from 'react-native'
+import { BackHandler, Dimensions, Keyboard, Text } from 'react-native'
 import { useNetworkStore } from '../../../shared/store/networkStore'
 import { Composer } from '../../chat/components/Composer'
 import { useServerMembersStore } from '../../servers/store/serverMembersStore'
@@ -11,6 +11,7 @@ import { useCommandStore } from '../store/commandStore'
 import { useInteractionStore } from '../store/interactionStore'
 import { BotModal } from './BotModal'
 import { CommandGate } from './CommandGate'
+import { keyboardOf } from './OptionField'
 
 jest.mock('../api/interactions', () => ({ sendInteraction: jest.fn(), listRoomCommands: jest.fn() }))
 jest.mock('expo-router', () => ({ useIsFocused: () => true, useRouter: () => ({}), router: { push: jest.fn() } }))
@@ -155,6 +156,57 @@ describe('preencher as opções', () => {
     expect(await screen.findByText('Comando não existe mais')).toBeOnTheScreen()
   })
 
+  it('erro num campo de lista já com o cursor: a lista abre de novo; fechar o teclado a fecha', async () => {
+    let hide: () => void = () => {}
+    jest.spyOn(Keyboard, 'addListener').mockImplementation((name, handler) => {
+      if (name === 'keyboardDidHide') hide = handler as () => void
+      return { remove: jest.fn() } as never
+    })
+    await setup('s1')
+    await act(() => useCommandFormStore.getState().open(ROOM, dado, { name: 'dar', description: '', options: [{ name: 'quem', description: '', type: 'user', required: true }] }))
+    await press('Usar comando')
+    expect(screen.getByText('Preencha este campo.')).toBeOnTheScreen()
+    expect(screen.getByRole('button', { name: 'Ana, @ana' })).toBeOnTheScreen()
+    await act(() => hide())
+    expect(screen.queryByRole('button', { name: 'Ana, @ana' })).toBeNull()
+  })
+
+  it('tela baixa com a lista aberta: o botão dá lugar a ela', async () => {
+    jest.spyOn(Dimensions, 'get').mockReturnValue({ width: 360, height: 640, scale: 2, fontScale: 1 })
+    await open()
+    expect(screen.getByRole('button', { name: 'Usar comando' })).toBeOnTheScreen()
+    await fireEvent(screen.getByLabelText('quem'), 'focus')
+    expect(screen.queryByRole('button', { name: 'Usar comando' })).toBeNull()
+    await press('Ana, @ana')
+    expect(screen.getByRole('button', { name: 'Usar comando' })).toBeOnTheScreen()
+    jest.mocked(Dimensions.get).mockRestore()
+  })
+
+  it('número sem mínimo pode ser negativo: o teclado tem o "-"', () => {
+    const number = (over: object) => ({ name: 'n', description: '', type: 'integer' as const, ...over })
+    expect(keyboardOf(number({ min: 0 }))).toBe('number-pad')
+    expect(keyboardOf(number({}))).toBe('numeric')
+    expect(keyboardOf(number({ min: -5 }))).toBe('numeric')
+    expect(keyboardOf(number({ type: 'number' }))).toBe('numeric')
+    expect(keyboardOf(number({ type: 'string' }))).toBe('default')
+  })
+
+  it('responder ou editar com o formulário aberto: o campo de mensagem volta', async () => {
+    const gate = (replying?: string) => (
+      <CommandGate room={ROOM} replying={replying}>
+        <Text>campo</Text>
+      </CommandGate>
+    )
+    const view = await render(gate())
+    await act(() => useCommandFormStore.getState().open(ROOM, dado, dado.commands[1]))
+    expect(screen.getByRole('button', { name: 'Usar comando' })).toBeOnTheScreen()
+    await view.rerender(gate('edit:m1'))
+    expect(screen.queryByRole('button', { name: 'Usar comando' })).toBeNull()
+    // Já respondendo, dá para usar um comando.
+    await act(() => useCommandFormStore.getState().open(ROOM, dado, dado.commands[1]))
+    expect(screen.getByRole('button', { name: 'Usar comando' })).toBeOnTheScreen()
+  })
+
   it('o voltar do Android fecha o formulário; o campo de mensagem guardou o que tinha', async () => {
     let back: () => boolean | null | undefined = () => false
     jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_, handler) => {
@@ -175,8 +227,12 @@ describe('modal de um bot', () => {
     { id: 'nome', label: 'Seu nome', required: true, max_length: 20 },
     { id: 'texto', label: 'Conte mais', style: 'long' as const }
   ]
-  const openModal = () =>
-    act(() => useInteractionStore.getState().handleWsEvent({ type: 'interaction:modal', payload: { interaction_id: 'i9', channel_id: 'c1', bot: dado, custom_id: 'form', title: 'Inscrição', fields } }))
+  const openModal = async () => {
+    // Só abre no aparelho que usou o comando.
+    send.mockResolvedValueOnce({ interaction_id: 'i9' })
+    await act(() => useInteractionStore.getState().runCommand({ room: ROOM, bot: dado, command: 'ping', options: {} }))
+    await act(() => useInteractionStore.getState().handleWsEvent({ type: 'interaction:modal', payload: { interaction_id: 'i9', channel_id: 'c1', bot: dado, custom_id: 'form', title: 'Inscrição', fields } }))
+  }
 
   it('cobra o obrigatório, manda os campos e fecha quando o bot responde', async () => {
     await render(
@@ -205,7 +261,7 @@ describe('modal de um bot', () => {
     await press('Enviar')
     expect(await screen.findByText('Nome repetido')).toBeOnTheScreen()
     expect(screen.getByLabelText('Seu nome, obrigatório').props.value).toBe('Ana')
-    await press('Fechar')
+    await press('Voltar')
     expect(screen.queryByText('Inscrição')).toBeNull()
   })
 })

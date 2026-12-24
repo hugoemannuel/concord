@@ -10,7 +10,7 @@ import { CopyBox } from '../CopyBox'
 import { Panel } from '../Panel'
 
 /** O token recém-criado: a única vez em que ele aparece. */
-export function NewToken({ botId }: { botId: string }) {
+function NewToken({ botId }: { botId: string }) {
   const token = useMyBotsStore((s) => s.tokens[botId])
   if (!token) return null
   return (
@@ -26,7 +26,7 @@ export function NewToken({ botId }: { botId: string }) {
   )
 }
 
-/** Trocar o token: o antigo para de valer na hora. */
+/** O token recém-criado, se houver, e trocar por outro: o antigo para de valer na hora. */
 export function BotTokenPanel({ bot }: { bot: Bot }) {
   const [asking, setAsking] = useState(false)
   const rotate = async (): Promise<void> => {
@@ -34,6 +34,7 @@ export function BotTokenPanel({ bot }: { bot: Bot }) {
   }
   return (
     <Panel title="Token" hint="A senha que um programa usa para entrar como o bot. Bot sem código não precisa dela.">
+      <NewToken botId={bot.id} />
       <Button title="Gerar novo token" variant="secondary" onPress={() => setAsking(true)} />
       {asking ? (
         <ConfirmSheet title="Gerar novo token" confirmLabel="Gerar novo" onClose={() => setAsking(false)} onConfirm={rotate}>

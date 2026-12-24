@@ -132,6 +132,16 @@ describe('bots do servidor', () => {
     expect(await screen.findByText('Nenhum bot neste servidor ainda.')).toBeOnTheScreen()
   })
 
+  it('recusa ao salvar aparece na própria folha', async () => {
+    api.listInstalledBots.mockResolvedValue([installed()])
+    api.installBot.mockRejectedValueOnce(new ApiError(403, 'x', 'role_hierarchy'))
+    await render(<ServerBotsSection serverId="s1" perms={ALL_PERMISSIONS} />)
+    await screen.findByText('Ver canais, Enviar mensagens')
+    await press('Permissões de Dado')
+    await press('Salvar')
+    expect(await screen.findByText(/O cargo do bot está acima do seu/)).toBeOnTheScreen()
+  })
+
   it('pelo link: abre a confirmação com este servidor; link errado avisa', async () => {
     api.listInstalledBots.mockResolvedValue([])
     await render(<ServerBotsSection serverId="s1" perms={ALL_PERMISSIONS} />)

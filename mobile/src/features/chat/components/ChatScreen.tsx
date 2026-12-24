@@ -122,7 +122,7 @@ export function ChatScreen({ variant, id, title, serverId, peerId, onOpenProfile
       <RulesGate serverId={serverId}>
         {topic?.notice}
         {topic?.readOnly ? null : (
-          <CommandGate room={room} serverId={serverId}>
+          <CommandGate room={room} serverId={serverId} replying={composer.context ? `${composer.context.kind}:${composer.context.messageId}` : undefined}>
             <Composer label={label(title)} room={room} serverId={serverId} forbiddenNotice={FORBIDDEN[variant]} viewOnceAllowed={viewOnceAllowed} {...composer} />
           </CommandGate>
         )}

@@ -183,6 +183,22 @@ describe('interactionStore', () => {
       expect(store.getState().modal).toBeNull()
     })
 
+    it('usado em outro aparelho da conta: não abre aqui', () => {
+      event('modal', { interaction_id: 'i9', channel_id: 'c1', bot, custom_id: 'form', title: 'x', fields: [{ id: 'a', label: 'A' }] })
+      expect(store.getState().modal).toBeNull()
+    })
+
+    it('chegou antes de o pedido terminar: abre quando ele termina', async () => {
+      let answer: (r: { interaction_id: string }) => void = () => {}
+      api.sendInteraction.mockReturnValue(new Promise((r) => (answer = r)))
+      const sent = store.getState().pressComponent(click)
+      event('modal', { interaction_id: 'i1', channel_id: 'c1', bot, custom_id: 'form', title: 'Cedo', fields: [{ id: 'a', label: 'A' }] })
+      expect(store.getState().modal).toBeNull()
+      answer({ interaction_id: 'i1' })
+      await sent
+      expect(store.getState().modal).toMatchObject({ title: 'Cedo' })
+    })
+
     it('o bot não respondeu: o modal fica, com o que a pessoa escreveu', async () => {
       await open()
       api.sendInteraction.mockResolvedValue({ interaction_id: 'i2' })
@@ -215,6 +231,8 @@ describe('interactionStore', () => {
       api.sendInteraction.mockReturnValue(new Promise((_, r) => (refuse = r)))
       const sent = store.getState().submitModal({ nome: 'A' })
       store.getState().closeModal()
+      api.sendInteraction.mockResolvedValue({ interaction_id: 'i7' })
+      await store.getState().pressComponent({ ...click, customId: 'outro' })
       event('modal', { interaction_id: 'i7', channel_id: 'c1', bot, custom_id: 'x', title: 'Outro', fields: [{ id: 'a', label: 'A' }] })
       refuse(new ApiError(500, 'x'))
       await sent

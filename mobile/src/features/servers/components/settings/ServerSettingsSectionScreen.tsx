@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, spacing } from '../../../../shared/theme/tokens'
 import { IconButton } from '../../../../shared/ui/IconButton'
+import { KeyboardScreen } from '../../../../shared/ui/KeyboardScreen'
 import { useServerSettingsAccess } from '../../hooks/useServerSettingsAccess'
 import { findAppServerSection } from '../../lib/appServerSettings'
 import type { ServerAccess } from '../../lib/serverAccess'
@@ -53,7 +54,7 @@ export function ServerSettingsSectionScreen({ serverId, id, onBack }: { serverId
   const section = findAppServerSection(access.perms, access.isOwner, id)
   const render = section && CONTENT[section.id]
   return (
-    <View style={styles.screen}>
+    <KeyboardScreen style={styles.screen}>
       <View style={styles.header}>
         <IconButton icon="arrow-back" label="Voltar" onPress={onBack} />
         <Text accessibilityRole="header" style={styles.title}>
@@ -64,7 +65,7 @@ export function ServerSettingsSectionScreen({ serverId, id, onBack }: { serverId
         {render?.({ serverId, access })}
         {section ? null : <Text style={styles.empty}>Você não tem acesso a esta seção.</Text>}
       </ScrollView>
-    </View>
+    </KeyboardScreen>
   )
 }
 

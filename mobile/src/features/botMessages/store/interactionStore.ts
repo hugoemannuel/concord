@@ -144,7 +144,10 @@ export const useInteractionStore = create<InteractionState>((set, get) => {
   /** O que o evento muda na espera de quem usou. */
   const settle = (event: InteractionEvent, p: PendingInteraction): void => {
     if (event.kind === 'failed') return fail(p, failureText(event.reason))
-    return event.kind === 'deferred' ? defer(p) : finish(p)
+    if (event.kind === 'deferred') return defer(p)
+    finish(p)
+    // O evento chega a todos os aparelhos da conta; só este tem a espera, então só ele abre.
+    if (event.kind === 'modal') set({ modal: { ...event.request, status: 'idle', error: null, fieldErrors: {} } })
   }
 
   const settleById = (event: InteractionEvent): void => {
@@ -285,10 +288,6 @@ export const useInteractionStore = create<InteractionState>((set, get) => {
       const event = readInteractionEvent(raw)
       if (!event) return
       settleById(event)
-      if (event.kind === 'modal') {
-        set({ modal: { ...event.request, status: 'idle', error: null, fieldErrors: {} } })
-        return
-      }
       APPLY[event.kind]?.(event as never)
     },
 

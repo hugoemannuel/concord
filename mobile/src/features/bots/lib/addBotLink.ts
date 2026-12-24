@@ -32,8 +32,11 @@ export function botIdFromLink(href: string, serverUrl: string): string | null {
   return ours ? idFromPath(url.pathname) : null
 }
 
-/** O que a pessoa colou: o link inteiro ou só o id. */
+/** salinha://bots/<id>/adicionar: o endereço que abre o app. */
+const DEEP_LINK = new RegExp(`^salinha:/(/bots/${UUID}/adicionar)/?$`, 'i')
+
+/** O que a pessoa colou: o link inteiro (o da web ou o que abre o app) ou só o id. */
 export function botIdFromInput(text: string): string | null {
   const raw = text.trim()
-  return parseBotId(raw) ?? idFromPath(parseUrl(raw)?.pathname ?? '')
+  return parseBotId(raw) ?? idFromPath(DEEP_LINK.exec(raw)?.[1] ?? parseUrl(raw)?.pathname ?? '')
 }

@@ -32,6 +32,12 @@ describe('useDmScreenProps', () => {
     expect(push).toHaveBeenCalledWith('/chamada')
   })
 
+  it('DM com um bot: sem ligar', async () => {
+    useConversationsStore.setState({ conversations: [{ ...conversation, other_user: { ...peer, is_bot: true } } as never] })
+    const { result } = await renderHook(() => useDmScreenProps({ conversationId: 'd1', type: 'dm' }))
+    expect(result.current.onCall).toBeUndefined()
+  })
+
   it('grupo: variante de grupo e sem a outra pessoa', async () => {
     const { result } = await renderHook(() => useDmScreenProps({ conversationId: 'd1', name: 'DEVS', type: 'group' }))
     expect(result.current).toMatchObject({ variant: 'group', peerId: undefined })

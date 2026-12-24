@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { useInteractionStore } from '../../botMessages/store/interactionStore'
 import { useMusicStore } from '../../music/store/musicStore'
 import type { Message } from '../api/messages'
 import { MessageList } from './MessageList'
@@ -33,6 +34,18 @@ describe('MessageList: respostas do Maestro', () => {
 })
 
 describe('MessageList', () => {
+  it('usou um comando ou o bot respondeu só para mim: a conversa desce até lá; dispensar não mexe', async () => {
+    const scrollToOffset = jest.fn()
+    const listRef = { current: null as never }
+    await render(<MessageList {...base} messages={[msg('a', 1)]} status="ready" tail={{ room: 'channel:c1', serverId: 's1' }} listRef={listRef} />)
+    Object.assign(listRef.current, { scrollToOffset })
+    const reply = { room: 'channel:c1', interactionId: 'i', message: msg('e', 2) }
+    await act(() => useInteractionStore.setState({ replies: [reply] }))
+    expect(scrollToOffset).toHaveBeenCalledTimes(1)
+    await act(() => useInteractionStore.setState({ replies: [] }))
+    expect(scrollToOffset).toHaveBeenCalledTimes(1)
+  })
+
   it('carregando: mostra o aviso', async () => {
     await render(<MessageList {...base} messages={[]} status="loading" />)
     expect(screen.getByText('Carregando mensagens…')).toBeOnTheScreen()

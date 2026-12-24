@@ -13,7 +13,7 @@ import { ComputerNote } from '../ComputerNote'
 import { LoadGate } from '../LoadGate'
 import { BotAccessPanel } from './BotAccessPanel'
 import { BotProfilePanel } from './BotProfilePanel'
-import { BotTokenPanel, NewToken } from './BotTokenPanel'
+import { BotTokenPanel } from './BotTokenPanel'
 
 function DeleteBot({ bot, onDeleted }: { bot: Bot; onDeleted: () => void }) {
   const [asking, setAsking] = useState(false)
@@ -45,6 +45,8 @@ interface MyBotScreenProps {
 export function MyBotScreen({ botId, onBack, onAdd }: MyBotScreenProps) {
   const { bots, failed, load } = useMyBotsStore()
   const bot = bots?.find((b) => b.id === botId) ?? null
+  // Acabou de criar: o token, que só aparece agora, vem no topo. Depois, ele fica junto do botão que gera outro.
+  const [justCreated] = useState(() => Boolean(useMyBotsStore.getState().tokens[botId]))
   useEffect(() => {
     if (!useMyBotsStore.getState().bots) void load()
     // Saiu da ficha: o token recém-criado não fica na memória.
@@ -61,11 +63,11 @@ export function MyBotScreen({ botId, onBack, onAdd }: MyBotScreenProps) {
               <BotStatusChip bot={b} />
             </BotHeading>
             {b.suspended ? <Banner message="O time da Salinha parou este bot. Ele não se conecta nem aparece para os outros." /> : null}
-            <NewToken botId={b.id} />
+            {justCreated ? <BotTokenPanel bot={b} /> : null}
             <ComputerNote>Para dizer o que ele faz (regras, IA ou código), mudar o banner ou pedir a vitrine, abra este bot no computador ou na web, em Configurações, Bots e API:</ComputerNote>
             <BotProfilePanel bot={b} />
             <BotAccessPanel bot={b} onAdd={onAdd} />
-            <BotTokenPanel bot={b} />
+            {justCreated ? null : <BotTokenPanel bot={b} />}
             <DeleteBot bot={b} onDeleted={onBack} />
           </>
         )}

@@ -7,6 +7,7 @@ import type { Message } from '../api/messages'
 import type { LoadStatus } from '../hooks/useRoomMessages'
 import { groupMessages, type GroupedMessage } from '../lib/messageGroups'
 import { BotReplies } from '../../botMessages/components/BotReplies'
+import { useTailScroll } from '../../botMessages/hooks/useTailScroll'
 import { MusicEphemeralList } from '../../music/components/MusicEphemeralList'
 import { MessageItem } from './MessageItem'
 
@@ -26,6 +27,7 @@ interface MessageListProps {
 
 /** Histórico do canal: lista invertida (a mais nova embaixo), pagina ao rolar para cima. */
 export function MessageList({ messages, status, hasMore, onLoadMore, onRetry, onOpenProfile, tail, listRef }: MessageListProps) {
+  useTailScroll(tail?.room, listRef)
   // Os estados vazios ficam fora da FlatList: dentro de uma lista invertida eles saem de cabeça para baixo.
   if (status === 'loading' && messages.length === 0) return <Centered text="Carregando mensagens…" />
   if (status === 'error' && messages.length === 0) {
