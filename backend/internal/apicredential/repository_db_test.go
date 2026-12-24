@@ -45,6 +45,10 @@ func newUser(t *testing.T, db *pgxpool.Pool, isBot bool) string {
 	exec(t, db, `INSERT INTO users (id, username, display_name, email, password_hash, is_bot)
 		VALUES ($1, $2::text, $2::text, $2::text || '@ex.com', 'x', $3)`, id, "c"+id[:12], isBot)
 	t.Cleanup(func() { db.Exec(context.Background(), `DELETE FROM users WHERE id = $1`, id) })
+	if isBot {
+		exec(t, db, `INSERT INTO bots (user_id, owner_id, public_key, private_key)
+			VALUES ($1, $2, decode(repeat('00', 32), 'hex'), decode(repeat('00', 64), 'hex'))`, id, newUser(t, db, false))
+	}
 	return id
 }
 
@@ -102,6 +106,33 @@ func TestDBBotTemUmTokenSo(t *testing.T) {
 	s.Forget(id)
 	if _, err := s.Resolve(ctx, token); !errors.Is(err, ErrInvalid) {
 		t.Errorf("conta que não é bot: %v", err)
+	}
+}
+
+func TestDBBotParaComODono(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+	s := NewService(NewRepository(db))
+	id := newUser(t, db, true)
+	token, _, err := s.Issue(ctx, New{Kind: authctx.Bot, UserID: id})
+	if err != nil {
+		t.Fatal(err)
+	}
+	owner := `(SELECT owner_id FROM bots WHERE user_id = $1)`
+	for _, tt := range []struct {
+		sql  string
+		want error
+	}{
+		{`UPDATE users SET token_version = token_version + 1 WHERE id = ` + owner, nil}, // só saiu dos aparelhos
+		{`UPDATE users SET suspended_at = now() WHERE id = ` + owner, ErrInvalid},
+		{`UPDATE users SET suspended_at = NULL WHERE id = ` + owner, nil},
+		{`UPDATE bots SET owner_id = NULL WHERE user_id = $1`, ErrInvalid},
+	} {
+		exec(t, db, tt.sql, id)
+		s.Forget(id)
+		if _, err := s.Resolve(ctx, token); !errors.Is(err, tt.want) {
+			t.Errorf("%s: %v; quer %v", tt.sql, err, tt.want)
+		}
 	}
 }
 

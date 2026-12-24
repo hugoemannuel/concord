@@ -25,7 +25,8 @@ type Credential struct {
 	// ClientID: programa que recebeu o acesso (OAuth).
 	ClientID string
 	Scopes   []string
-	// ReadsMessages: o bot pode ler as mensagens dos canais que enxerga.
+	// ReadsMessages: quem chama pode ler as mensagens do servidor desta rota. O
+	// bot, só se pediu e quem o instalou aceitou.
 	ReadsMessages bool
 }
 
@@ -40,7 +41,7 @@ func CredentialOf(c *gin.Context) Credential {
 	if cred, ok := v.(Credential); ok {
 		return cred
 	}
-	return Credential{Kind: Session}
+	return Credential{Kind: Session, ReadsMessages: true}
 }
 
 // IsSession: o pedido veio do app, com a sessão da pessoa.

@@ -105,7 +105,7 @@ func (s *Service) SendRequest(ctx context.Context, requesterID string, addressee
 		return "", ErrUserNotFound
 	}
 
-	if bot.IsBot(addressee.ID) {
+	if addressee.IsBot || bot.IsBot(addressee.ID) {
 		return "", ErrBotUser
 	}
 

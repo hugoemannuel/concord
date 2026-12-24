@@ -21,6 +21,7 @@ func (a *app) wireAccountDeletion(passwords *auth.AccountHandler) {
 	deletion := accountdeletion.NewService(accountdeletion.NewRepository(a.db))
 	a.setDeletionFiles(deletion)
 	deletion.OnDeleted(a.afterAccountDeleted)
+	a.accountDeletion = deletion
 
 	serverRepository := server.ServerRepository(a.db)
 	serverRepository.SetPermissionCache(a.permissionService)

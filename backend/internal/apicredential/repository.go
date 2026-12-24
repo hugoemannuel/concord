@@ -29,14 +29,16 @@ func scanCredential(row pgx.CollectableRow) (Credential, error) {
 const live = `(c.expires_at IS NULL OR c.expires_at > now())
 	AND (c.kind = 'bot' OR c.session_version = u.token_version)`
 
-// FindByHash devolve a credencial viva de uma conta ativa e não suspensa;
-// ErrInvalid se não há.
+// FindByHash devolve a credencial viva de uma conta ativa e não suspensa (a do
+// bot depende também do dono); ErrInvalid se não há.
 func (r *Repository) FindByHash(ctx context.Context, hash []byte) (Credential, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT `+credentialColumns+`
 		FROM api_credentials c JOIN users u ON u.id = c.user_id
+		LEFT JOIN bots b ON b.user_id = c.user_id LEFT JOIN users o ON o.id = b.owner_id
 		WHERE c.token_hash = $1 AND u.active AND u.suspended_at IS NULL AND NOT u.is_guest
-		AND u.is_bot = (c.kind = 'bot') AND `+live, hash)
+		AND CASE WHEN c.kind = 'bot' THEN u.is_bot AND o.active AND o.suspended_at IS NULL ELSE NOT u.is_bot END
+		AND `+live, hash)
 	if err != nil {
 		return Credential{}, fmt.Errorf("ler credencial: %w", err)
 	}

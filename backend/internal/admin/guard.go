@@ -10,9 +10,11 @@ const maxReasonLen = 200
 
 // Target: o que as travas precisam saber da conta-alvo.
 type Target struct {
-	IsBot    bool
-	Removed  bool
-	Verified bool
+	IsBot bool
+	// CommunityBot: bot de alguém. O time suspende e reativa; o resto não vale.
+	CommunityBot bool
+	Removed      bool
+	Verified     bool
 }
 
 // checkTarget: as travas de toda ação sobre uma conta. Bot e o "Usuário

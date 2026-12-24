@@ -97,5 +97,5 @@ func (h *Handler) edit(c *gin.Context, e MessageEdit, rich richInput) {
 		respondEditError(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, msg)
+	c.JSON(http.StatusOK, forCaller(c, msg))
 }

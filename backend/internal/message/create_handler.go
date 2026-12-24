@@ -92,7 +92,7 @@ func (h *Handler) post(c *gin.Context, n NewMessage, rich richInput) {
 		respondCreateError(c, err)
 		return
 	}
-	c.JSON(http.StatusCreated, msg)
+	c.JSON(http.StatusCreated, forCaller(c, msg))
 }
 
 // runChannelCommand: texto puro reconhecido como comando (ex.: Maestro) não

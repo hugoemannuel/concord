@@ -4,9 +4,11 @@ import (
 	"context"
 	"log"
 
+	"gin-quickstart/backend/internal/accountdeletion"
 	"gin-quickstart/backend/internal/apicredential"
 	"gin-quickstart/backend/internal/audit"
 	"gin-quickstart/backend/internal/auth"
+	"gin-quickstart/backend/internal/botapp"
 	"gin-quickstart/backend/internal/call"
 	"gin-quickstart/backend/internal/channel"
 	"gin-quickstart/backend/internal/conversation"
@@ -53,6 +55,11 @@ type app struct {
 	requireVerified gin.HandlerFunc
 	// apiCredentials: tokens da API pública (wireAPI).
 	apiCredentials *apicredential.Service
+	// bots e botAccess: os bots da comunidade e o que cada um lê (wireBots).
+	bots      *botapp.Service
+	botAccess *botapp.Access
+	// accountDeletion apaga uma conta (ou o usuário de um bot) com tudo o que é dela.
+	accountDeletion *accountdeletion.Service
 
 	userRepository *user.Repository
 	userService    *user.Service
@@ -186,6 +193,7 @@ func wire(ctx context.Context, db *pgxpool.Pool) *app {
 	a.wireMusicSessions()
 	a.wireRealtime()
 	a.wireAccount()
+	a.wireBots()
 	a.wireUpdates()
 	a.wireLiveObs()
 	a.wireServerObs()
