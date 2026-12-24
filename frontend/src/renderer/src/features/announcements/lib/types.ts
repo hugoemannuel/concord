@@ -13,6 +13,8 @@ export interface AnnouncementContext {
   apoioOpen: boolean
   /** O tema de Natal está ligado pela temporada, por cima do tema da pessoa. */
   natalOn: boolean
+  /** A retrospectiva do ano abriu para todos (ADR 0125). */
+  retrospectivaOpen?: boolean
 }
 
 export interface Announcement {

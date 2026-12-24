@@ -93,6 +93,8 @@ func (r *Repository) ListByServer(ctx context.Context, serverID string) ([]Stick
 	return stickers, rows.Err()
 }
 
+// FindByID: só figurinha de servidor; a de um pacote do app (internal/stickerpack)
+// ninguém edita nem apaga, e o arquivo dela sai do binário.
 func (r *Repository) FindByID(ctx context.Context, id string) (*Sticker, error) {
 	if _, err := uuid.Parse(id); err != nil {
 		return nil, ErrStickerNotFound
@@ -113,7 +115,7 @@ func (r *Repository) FindByID(ctx context.Context, id string) (*Sticker, error) 
 			s.published_at
 		FROM server_stickers s
 		LEFT JOIN users u ON u.id = s.uploader_id
-		WHERE s.id = $1
+		WHERE s.id = $1 AND s.server_id IS NOT NULL
 		`,
 		id,
 	).Scan(

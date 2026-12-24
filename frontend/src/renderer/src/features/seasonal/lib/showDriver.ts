@@ -9,6 +9,7 @@ import type { ShowAction } from './festiveShow'
 import { createTicker } from './festiveTicker'
 import { flybyDelay, flybyPass, goldenPass } from './flyby'
 import { giftDelay, giftsFrom, giftWave, goldenDrop, type Gift, type GiftSpec } from './giftDrop'
+import { sleighWave } from './sleighDrop'
 import type { WavePlan } from './wavePlan'
 
 export interface ShowDeps {
@@ -66,7 +67,10 @@ export function startShow({ dispatch, canPlay, rand = Math.random, requestWave }
   const sleigh = createTicker({
     nextDelay: (first) => flybyDelay(first, rand),
     onTick: () => {
-      if (canPlay()) dispatch({ type: 'fly', pass: flybyPass(rand) })
+      if (!canPlay()) return
+      // O Papai Noel joga uns presentes de enfeite pelo caminho.
+      const pass = flybyPass(rand)
+      dispatch({ type: 'fly', pass, gifts: numbered(sleighWave(pass, rand, nextGiftId)) })
     }
   })
   const gifts = createTicker({

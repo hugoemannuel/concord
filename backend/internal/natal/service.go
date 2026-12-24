@@ -73,7 +73,7 @@ func (s *Service) Status(ctx context.Context, userID string) (Status, error) {
 	earned := total >= s.goal
 	return Status{
 		Total: total,
-		Open:  inSeason(now),
+		Open:  InSeason(now),
 		Boost: Boost{Percent: BonusPercent, Earned: earned, Active: earned && isChristmas(now)},
 	}, nil
 }
@@ -130,7 +130,7 @@ func (s *Service) requireOpen(ctx context.Context, userID string) error {
 	if err := s.requireEligible(ctx, userID); err != nil {
 		return err
 	}
-	if !inSeason(s.now()) {
+	if !InSeason(s.now()) {
 		return ErrClosed
 	}
 	return nil

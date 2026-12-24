@@ -4,6 +4,7 @@ import { useGifSearch } from '../hooks/useGifSearch'
 import { useGifFavorites } from '../hooks/useGifFavorites'
 import type { ServerSticker } from '../api/stickers'
 import { useStickerStore } from '../store/stickerStore'
+import { useStickerPackStore } from '../store/stickerPackStore'
 import { useChatStore } from '../store/chatStore'
 import { channelIdOf } from '../lib/chatPaneView'
 import StickerUploadModal from './StickerUploadModal'
@@ -51,6 +52,7 @@ export default function UnifiedMediaPickerPopover({
   const { favorites: favoriteGifs, toggle: toggleFavoriteGif } = useGifFavorites(tab === 'gifs')
 
   const loadMyStickers = useStickerStore((s) => s.loadMine)
+  const loadPacks = useStickerPackStore((s) => s.load)
   // O canal do campo é o da sala aberta: usar itens de fora vale por canal.
   const channelId = useChatStore((s) => (s.activeRoom ? channelIdOf(s.activeRoom) : null))
 
@@ -58,17 +60,18 @@ export default function UnifiedMediaPickerPopover({
 
   useMediaPickerDismiss(ref, upload !== null, onClose)
 
-  // As figurinhas de todos os servidores da pessoa, numa consulta só.
+  // As figurinhas de todos os servidores da pessoa, numa consulta só, e os pacotes do app.
   useEffect(() => {
     void loadMyStickers()
-  }, [loadMyStickers])
+    void loadPacks()
+  }, [loadMyStickers, loadPacks])
 
   return (
     <>
       <div
         ref={ref}
         onClick={(e) => e.stopPropagation()}
-        className="absolute bottom-14 right-2 z-40 flex h-[min(30rem,75dvh)] w-[min(28rem,calc(100vw-1rem))] flex-col rounded-xl border border-white/10 bg-floating p-3 shadow-2xl backdrop-blur-xl"
+        className="absolute bottom-14 right-2 z-40 flex h-[min(30rem,75dvh)] w-[min(28rem,calc(100vw-1rem))] flex-col rounded-xl md:max-w-[calc(100%-1rem)] border border-white/10 bg-floating p-3 shadow-2xl backdrop-blur-xl"
       >
         {/* Abas Superiores estilo WhatsApp */}
         <div className="mb-2 flex items-center justify-around border-b border-white/10 pb-2 text-ds-xs font-medium text-muted">

@@ -3,6 +3,7 @@ import { router } from '../../../app/router'
 import { useAuthStore } from '../../auth/store/authStore'
 import { hasAccount } from '../../guests/lib/guestSession'
 import { useGuestSessionStore } from '../../guests/store/guestSessionStore'
+import { isWatching, useRetrospectivaStore } from '../../retrospectiva/store/retrospectivaStore'
 import { useAnnouncementContext } from '../hooks/useAnnouncementContext'
 import { useAvisosSync } from '../hooks/useAvisosSync'
 import { useSeenAnnouncements } from '../hooks/useSeenAnnouncements'
@@ -20,6 +21,7 @@ import AvisoAnnouncement from './AvisoAnnouncement'
  */
 function PendingAnnouncement({ fallback }: { fallback?: ReactNode }): React.JSX.Element | null {
   const typing = useTyping()
+  const watching = useRetrospectivaStore(isWatching)
   const [seen, markSeen] = useSeenAnnouncements()
   const aviso = nextAviso(useAvisosStore((s) => s.list), seen, new Date())
   const announcement = nextAnnouncement(ANNOUNCEMENTS, seen, useAnnouncementContext())
@@ -37,6 +39,8 @@ function PendingAnnouncement({ fallback }: { fallback?: ReactNode }): React.JSX.
     }
   }
 
+  // A retrospectiva ocupa a tela toda: o próximo espera ela fechar.
+  if (watching) return null
   if (aviso) {
     // Chegou no meio de uma mensagem: espera a pessoa parar de digitar.
     return typing ? null : <AvisoAnnouncement key={aviso.id} aviso={aviso} {...handlers(avisoSeenId(aviso.id))} />

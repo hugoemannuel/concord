@@ -1,7 +1,8 @@
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
-import type { ServerSticker } from '../api/stickers'
+import type { ServerSticker, StickerPack } from '../api/stickers'
 import { useStickerSrc } from '../hooks/useStickerSrc'
+import { filterPacks, filterStickers } from '../lib/stickerPacks'
 
 function StickerThumb({ sticker, onSelect }: { sticker: ServerSticker; onSelect: (sticker: ServerSticker) => void }) {
   const { src } = useStickerSrc(sticker.id)
@@ -12,29 +13,61 @@ function StickerThumb({ sticker, onSelect }: { sticker: ServerSticker; onSelect:
   )
 }
 
+function StickerGrid({ stickers, onSelect }: { stickers: ServerSticker[]; onSelect: (sticker: ServerSticker) => void }) {
+  return (
+    <View style={styles.grid}>
+      {stickers.map((s) => (
+        <StickerThumb key={s.id} sticker={s} onSelect={onSelect} />
+      ))}
+    </View>
+  )
+}
+
 interface StickersTabProps {
   serverId?: string | null
   stickers: ServerSticker[]
+  /** Pacotes do app na temporada: valem em qualquer conversa. */
+  packs: StickerPack[]
   loading: boolean
   search: string
   onSelect: (sticker: ServerSticker) => void
 }
 
-/** Aba "Figurinhas" do seletor: as figurinhas do servidor, 3 por linha, filtradas pela busca. */
-export function StickersTab({ serverId, stickers, loading, search, onSelect }: StickersTabProps) {
-  if (!serverId) return <Message text="Figurinhas ficam disponíveis em canais de servidores." />
-  if (loading) return <Message text="Carregando figurinhas…" />
-  if (stickers.length === 0) return <Message text="Nenhuma figurinha no servidor ainda." />
-  const q = search.trim().toLowerCase()
-  const shown = q ? stickers.filter((s) => s.name.toLowerCase().includes(q)) : stickers
+/** Por que não há figurinhas do servidor para mostrar (null = há). */
+function serverNotice({ serverId, stickers, loading }: Pick<StickersTabProps, 'serverId' | 'stickers' | 'loading'>): string | null {
+  if (!serverId) return 'Figurinhas ficam disponíveis em canais de servidores.'
+  if (loading) return 'Carregando figurinhas…'
+  return stickers.length === 0 ? 'Nenhuma figurinha no servidor ainda.' : null
+}
+
+/** Aba "Figurinhas" do seletor: os pacotes do app e as figurinhas do servidor, 3 por linha, filtrados pela busca. */
+export function StickersTab({ serverId, stickers, packs, loading, search, onSelect }: StickersTabProps) {
+  const shownPacks = filterPacks(packs, search)
+  const shown = filterStickers(stickers, search)
+  const notice = serverNotice({ serverId, stickers, loading })
+  if (shownPacks.length === 0 && notice) return <Message text={notice} />
+  if (shownPacks.length + shown.length === 0) return <Message text="Nenhuma figurinha encontrada." />
   return (
-    <View style={styles.fill}>
-      <Text style={styles.count}>{stickers.length} / 60 figurinhas</Text>
-      <ScrollView contentContainerStyle={styles.grid} keyboardShouldPersistTaps="handled">
-        {shown.map((s) => (
-          <StickerThumb key={s.id} sticker={s} onSelect={onSelect} />
-        ))}
-      </ScrollView>
+    <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      {shownPacks.map((pack) => (
+        <View key={pack.id} style={styles.section}>
+          <Text accessibilityRole="header" style={styles.title}>
+            {pack.name.toUpperCase()}
+          </Text>
+          <StickerGrid stickers={pack.stickers} onSelect={onSelect} />
+        </View>
+      ))}
+      {serverId ? <ServerSection notice={notice} total={stickers.length} shown={shown} onSelect={onSelect} /> : null}
+    </ScrollView>
+  )
+}
+
+function ServerSection({ notice, total, shown, onSelect }: { notice: string | null; total: number; shown: ServerSticker[]; onSelect: (sticker: ServerSticker) => void }) {
+  if (notice) return <Text style={[styles.emptyText, styles.notice]}>{notice}</Text>
+  return (
+    <View style={styles.section}>
+      <Text style={styles.count}>{total} / 60 figurinhas</Text>
+      <StickerGrid stickers={shown} onSelect={onSelect} />
     </View>
   )
 }
@@ -48,7 +81,11 @@ function Message({ text }: { text: string }) {
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1, gap: spacing.sm },
+  content: { gap: spacing.lg },
+  section: { gap: spacing.sm },
+  // O mesmo título de seção da aba de emojis.
+  title: { color: colors.textSecondary, fontSize: 10, fontWeight: '700', letterSpacing: 1 },
+  notice: { padding: spacing.md },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.lg },
   emptyText: { color: colors.textFaint, fontSize: fontSize.xs, textAlign: 'center' },
   count: { color: colors.textMuted, fontSize: 11 },

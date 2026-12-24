@@ -48,6 +48,7 @@ var httpErrors = []struct {
 	{message.ErrInvalidAttachment, http.StatusBadRequest, "invalid_attachment"},
 	{message.ErrTooManyAttachments, http.StatusBadRequest, "too_many_attachments"},
 	{message.ErrInvalidSticker, http.StatusBadRequest, "invalid_sticker"},
+	{message.ErrStickerPackClosed, http.StatusBadRequest, "sticker_pack_closed"},
 	{message.ErrInvalidGifURL, http.StatusBadRequest, "invalid_gif"},
 }
 

@@ -1,0 +1,594 @@
+/* Retrospectiva: lives, reações, conquistas, começo, título e cartão. */
+
+/* --- Lives: o cinema --- */
+.rt-lives {
+  position: absolute;
+  inset: 0;
+}
+.rt-projecao {
+  position: absolute;
+  inset: 0;
+  background: #c4365a;
+  clip-path: polygon(47% 100%, 53% 100%, 92% 24cqh, 8% 24cqh);
+  animation: rt-acende 1.1s linear both;
+}
+/* A tela do cinema: torta como a moldura do logo. */
+.rt-telao {
+  position: absolute;
+  inset: 17cqh 6cqw auto;
+  height: 38cqh;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1.5cqh;
+  padding: 0 7cqw;
+  background: var(--creme);
+  color: var(--noite);
+  clip-path: polygon(0 5%, 100% 0, 98% 100%, 1.5% 96%);
+  animation: rt-acende 1.1s linear both;
+}
+.rt-telao .rt-numero {
+  --larg: 66cqw;
+  --alt: 17cqh;
+}
+.rt-aovivo {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.35em 0.8em;
+  border-radius: 0.3em;
+  background: #c8203f;
+  color: var(--creme);
+  font-size: clamp(0.85rem, 2.4cqmin, 1.4rem);
+  font-weight: 700;
+}
+.rt-aovivo::before {
+  content: '';
+  width: 0.6em;
+  height: 0.6em;
+  border-radius: 9999px;
+  background: currentColor;
+  animation: rt-pisca 1.2s steps(2, jump-none) infinite alternate;
+}
+@keyframes rt-pisca {
+  to {
+    opacity: 0.25;
+  }
+}
+.rt-lives .rt-texto {
+  position: absolute;
+  inset: 58cqh 7cqw auto;
+}
+/* A plateia de costas: cabeça e ombros. */
+.rt-plateia {
+  position: absolute;
+  right: -4cqw;
+  bottom: 0;
+  left: -4cqw;
+  display: flex;
+  justify-content: space-between;
+}
+.rt-plateia i {
+  position: relative;
+  flex: 1;
+  height: 15cqh;
+  animation: rt-cabeca 2.8s ease-in-out infinite alternate;
+  animation-delay: calc(var(--i) * -0.7s);
+}
+.rt-plateia i::before,
+.rt-plateia i::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  background: var(--noite);
+  translate: -50% 0;
+}
+.rt-plateia i::before {
+  top: 0;
+  height: 8cqh;
+  aspect-ratio: 0.9;
+  border-radius: 9999px;
+}
+.rt-plateia i::after {
+  top: 6.8cqh;
+  bottom: -3cqh;
+  width: 118%;
+  border-radius: 40% 40% 0 0 / 60% 60% 0 0;
+}
+.rt-plateia i:nth-child(even) {
+  top: 2.5cqh;
+}
+.rt-plateia i:nth-child(even)::before,
+.rt-plateia i:nth-child(even)::after {
+  background: #2c1273;
+}
+@keyframes rt-cabeca {
+  to {
+    translate: 0 1cqh;
+  }
+}
+@container tela (max-aspect-ratio: 11/10) {
+  .rt-plateia i:nth-child(n + 7) {
+    display: none;
+  }
+}
+@container tela (min-aspect-ratio: 11/10) {
+  .rt-telao {
+    inset: 15cqh 20cqw auto;
+    height: 46cqh;
+    align-items: center;
+  }
+  .rt-telao .rt-bloco {
+    align-items: center;
+  }
+  .rt-telao .rt-numero {
+    --larg: 44cqw;
+    --alt: 24cqh;
+  }
+  .rt-projecao {
+    clip-path: polygon(48% 100%, 52% 100%, 79% 24cqh, 21% 24cqh);
+  }
+  .rt-lives .rt-texto {
+    inset: 65cqh 0 auto;
+    align-items: center;
+    text-align: center;
+  }
+  .rt-lives .rt-frase {
+    max-width: 46ch;
+  }
+}
+
+/* --- Reações: o emoji preferido sobe como balão, longe do texto --- */
+.rt-baloes {
+  position: absolute;
+  inset: 0 0 0 58cqw;
+}
+.rt-reacoes {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.rt-baloes i {
+  position: absolute;
+  bottom: -20cqmin;
+  left: calc(var(--x) * 1%);
+  font-size: calc(var(--t) * 1cqmin);
+  font-style: normal;
+  line-height: 1;
+  translate: -50% 0;
+  animation: rt-flutua calc(var(--d) * 1s) linear infinite;
+  animation-delay: calc(var(--a) * 1s);
+}
+@keyframes rt-flutua {
+  from {
+    transform: translateY(0) rotate(-9deg);
+  }
+  50% {
+    transform: translateY(calc(-50cqh - 20cqmin)) rotate(9deg);
+  }
+  to {
+    transform: translateY(calc(-100cqh - 40cqmin)) rotate(-9deg);
+  }
+}
+.rt-baloes img,
+.rt-emoji img {
+  width: 1em;
+  height: 1em;
+}
+.rt-favorito {
+  position: absolute;
+  top: 14cqh;
+  left: 50%;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: 1.5cqh;
+  width: 86cqw;
+  text-align: center;
+  translate: -50% 0;
+}
+.rt-emoji {
+  display: grid;
+  place-items: center;
+  width: min(62cqw, 32cqh);
+  aspect-ratio: 1;
+  border-radius: 9999px;
+  background: var(--amarelo);
+  font-size: min(36cqw, 19cqh);
+  line-height: 1;
+  animation: rt-pula 0.8s 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.5) both;
+}
+@keyframes rt-pula {
+  from {
+    scale: 0;
+    rotate: -30deg;
+  }
+}
+.rt-favorito .rt-nota {
+  padding: 0.15em 0.5em;
+  border-radius: 0.3em;
+  background: var(--fundo);
+}
+.rt-reacoes .rt-texto {
+  position: absolute;
+  inset: auto 7cqw 7cqh;
+}
+.rt-reacoes .rt-numero {
+  --alt: 17cqh;
+}
+@container tela (min-aspect-ratio: 11/10) {
+  .rt-baloes {
+    left: 50cqw;
+  }
+  .rt-favorito {
+    top: 50%;
+    left: 73cqw;
+    width: 44cqw;
+    translate: -50% -50%;
+  }
+  .rt-emoji {
+    width: min(36cqw, 58cqh);
+    font-size: min(21cqw, 34cqh);
+  }
+  .rt-reacoes .rt-texto {
+    inset: 0 52cqw 0 6cqw;
+    justify-content: center;
+  }
+  .rt-reacoes .rt-numero {
+    --larg: 40cqw;
+    --alt: 36cqh;
+  }
+}
+
+/* --- Conquistas: a prateleira --- */
+.rt-conquistas {
+  position: absolute;
+  inset: 0;
+}
+.rt-estante {
+  --lw: 30cqmin;
+  --ly: 17cqh;
+  position: absolute;
+  inset: 0;
+}
+.rt-estante::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #3a6fe6;
+  clip-path: polygon(calc(50% - 12cqmin) 17cqh, calc(50% + 12cqmin) 17cqh, 92% 56cqh, 8% 56cqh);
+  animation: rt-acende 1.1s linear both;
+}
+.rt-prateleira {
+  position: absolute;
+  top: 24cqh;
+  right: 8%;
+  left: 8%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 4cqmin;
+  height: 32cqh;
+}
+/* A tábua e as duas mãos-francesas. */
+.rt-prateleira::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  right: -3cqmin;
+  left: -3cqmin;
+  height: 5.4cqmin;
+  background:
+    linear-gradient(var(--coral) 0 0) 0 0 / 100% 2.6cqmin no-repeat,
+    linear-gradient(var(--noite) 0 0) 14% 100% / 3cqmin 2.8cqmin no-repeat,
+    linear-gradient(var(--noite) 0 0) 86% 100% / 3cqmin 2.8cqmin no-repeat;
+}
+.rt-badge {
+  width: min(44cqw, 27cqh);
+  aspect-ratio: 1;
+  object-fit: contain;
+  animation: rt-pousa 0.8s 0.5s cubic-bezier(0.3, 0, 0.5, 1.3) both;
+}
+.rt-placa {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  width: min(27cqw, 17cqh);
+  aspect-ratio: 0.86;
+  border: 1.6cqmin solid var(--violeta);
+  background: var(--creme);
+  color: var(--noite);
+  font: 400 min(11cqw, 7cqh) / 1 'Chango', var(--font-sans);
+  rotate: 3deg;
+  animation: rt-pousa 0.8s 0.75s cubic-bezier(0.3, 0, 0.5, 1.3) both;
+}
+.rt-placa small {
+  font: 600 min(4.2cqw, 2.6cqh) / 1.2 var(--font-sans);
+}
+@keyframes rt-pousa {
+  from {
+    translate: 0 -60cqh;
+  }
+}
+.rt-conquistas .rt-titulo {
+  font-size: clamp(1.4rem, 7.2cqmin, 5rem);
+}
+.rt-conquistas .rt-texto {
+  position: absolute;
+  inset: 64cqh 7cqw auto;
+}
+@container tela (min-aspect-ratio: 11/10) {
+  .rt-estante {
+    right: 48cqw;
+  }
+  .rt-estante::before {
+    clip-path: polygon(calc(50% - 12cqmin) 17cqh, calc(50% + 12cqmin) 17cqh, 100% 100%, 0 100%);
+  }
+  .rt-prateleira {
+    top: 32cqh;
+    right: 11%;
+    left: 11%;
+    height: 40cqh;
+  }
+  .rt-badge {
+    width: min(24cqw, 38cqh);
+  }
+  .rt-placa {
+    width: min(14cqw, 21cqh);
+    font-size: min(6cqw, 9cqh);
+  }
+  .rt-placa small {
+    font-size: min(2cqw, 3cqh);
+  }
+  .rt-conquistas .rt-texto {
+    inset: 0 6cqw 0 56cqw;
+    justify-content: center;
+  }
+}
+
+/* --- Começo: as molduras vazias --- */
+.rt-comeco {
+  position: absolute;
+  inset: 0;
+}
+.rt-molduras {
+  --lw: 28cqmin;
+  --ly: 16cqh;
+  position: absolute;
+  inset: 0;
+}
+.rt-molduras::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #ffe08f;
+  clip-path: polygon(calc(50% - 11cqmin) 16cqh, calc(50% + 11cqmin) 16cqh, 100% 62cqh, 0 62cqh);
+  animation: rt-acende 1.1s linear both;
+}
+.rt-molduras i {
+  position: absolute;
+  border: 2.4cqmin solid var(--violeta);
+  background: var(--creme);
+  animation: rt-pendura 0.9s cubic-bezier(0.3, 0.6, 0.4, 1.4) both;
+}
+.rt-molduras i:nth-of-type(1) {
+  top: 27cqh;
+  left: 9%;
+  width: 40%;
+  height: 28cqh;
+  rotate: -4deg;
+  animation-delay: 0.5s;
+}
+.rt-molduras i:nth-of-type(2) {
+  top: 24cqh;
+  right: 9%;
+  width: 33%;
+  height: 14cqh;
+  border-color: var(--coral);
+  rotate: 3deg;
+  animation-delay: 0.7s;
+}
+.rt-molduras i:nth-of-type(3) {
+  top: 42cqh;
+  right: 13%;
+  width: 26%;
+  height: 15cqh;
+  border-color: var(--noite);
+  rotate: -2deg;
+  animation-delay: 0.9s;
+}
+@keyframes rt-pendura {
+  from {
+    opacity: 0;
+    scale: 0.6;
+    rotate: 14deg;
+  }
+}
+.rt-comeco .rt-texto {
+  position: absolute;
+  inset: 65cqh 7cqw auto;
+}
+@container tela (min-aspect-ratio: 11/10) {
+  .rt-molduras {
+    right: 48cqw;
+  }
+  .rt-molduras::before {
+    clip-path: polygon(calc(50% - 11cqmin) 16cqh, calc(50% + 11cqmin) 16cqh, 100% 100%, 0 100%);
+  }
+  .rt-molduras i {
+    translate: 0 8cqh;
+  }
+  .rt-comeco .rt-titulo {
+    font-size: clamp(1.4rem, 6.4cqmin, 4.6rem);
+  }
+  .rt-comeco .rt-texto {
+    inset: 0 6cqw 0 56cqw;
+    justify-content: center;
+  }
+}
+
+/* --- Título do ano --- */
+.rt-titulo-ano {
+  --lw: 48cqmin;
+  --ly: 16cqh;
+  --pe: 64%;
+  position: absolute;
+  inset: 0;
+  background: var(--fundo);
+  color: var(--tinta);
+}
+.rt-anuncio {
+  position: absolute;
+  inset: 20.5cqh 6cqw auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.6cqh;
+  align-items: center;
+  text-align: center;
+}
+.rt-anuncio .rt-titulo {
+  font-size: min(12.4cqw, 8cqh);
+  line-height: 0.98;
+}
+.rt-anuncio .rt-titulo[data-longo] {
+  font-size: min(10.2cqw, 8cqh);
+}
+.rt-anuncio .rt-frase {
+  max-width: 25ch;
+}
+.rt-bicho {
+  position: absolute;
+  z-index: 2;
+  bottom: 3cqh;
+  left: 50%;
+  width: 82cqw;
+  height: 45cqh;
+  object-fit: contain;
+  object-position: 50% 100%;
+  translate: -50% 0;
+  transform-origin: 50% 100%;
+  animation:
+    rt-surge 0.9s 0.9s cubic-bezier(0.3, 0, 0.4, 1.3) both,
+    rt-respira 3.2s 1.9s ease-in-out infinite alternate;
+}
+@keyframes rt-surge {
+  from {
+    translate: -50% 110%;
+  }
+}
+@keyframes rt-respira {
+  to {
+    transform: scale(1.015, 0.98);
+  }
+}
+@container tela (min-aspect-ratio: 11/10) {
+  .rt-titulo-ano .rt-camada,
+  .rt-titulo-ano .rt-luminaria {
+    --lx: 74%;
+    --pe: 27%;
+    --lw: 25cqmin;
+  }
+  .rt-anuncio {
+    inset: 0 50cqw 0 6cqw;
+    align-items: flex-start;
+    justify-content: center;
+    text-align: left;
+  }
+  .rt-anuncio .rt-titulo {
+    font-size: min(6.6cqw, 13cqh);
+  }
+  .rt-anuncio .rt-titulo[data-longo] {
+    font-size: min(5.6cqw, 12cqh);
+  }
+  .rt-bicho {
+    bottom: 5cqh;
+    left: 74cqw;
+    width: 44cqw;
+    height: 70cqh;
+  }
+}
+
+/* --- Cartão para levar --- */
+[data-tela='cartao'] {
+  --fundo: var(--lilas);
+  --tinta: var(--noite);
+}
+.rt-cartao {
+  position: absolute;
+  inset: calc(5.25rem + env(safe-area-inset-top)) 6cqw max(1.25rem, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2.4cqh;
+  cursor: default;
+}
+.rt-imagem {
+  flex: 1;
+  min-height: 0;
+  max-width: 100%;
+  aspect-ratio: 9 / 16;
+  border-radius: 2cqmin;
+  opacity: 0;
+  rotate: -2deg;
+}
+.rt-imagem[data-pronta] {
+  opacity: 1;
+  animation: rt-entrega 0.9s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+}
+@keyframes rt-entrega {
+  from {
+    translate: 0 110cqh;
+    rotate: 16deg;
+  }
+}
+.rt-cartao .rt-texto {
+  gap: 1.4cqh;
+  align-items: center;
+  text-align: center;
+}
+.rt-cartao .rt-titulo {
+  font-size: clamp(1.25rem, 5.6cqmin, 4.4rem);
+}
+.rt-cartao .rt-frase {
+  max-width: 38ch;
+  font-size: clamp(0.9rem, 1.3cqmin + 0.6rem, 1.6rem);
+}
+.rt-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  --fg: var(--noite);
+  --text-normal: var(--noite);
+  --border-subtle: color-mix(in srgb, var(--noite) 40%, transparent);
+  --border-normal: var(--noite);
+}
+.rt-acoes button {
+  padding-inline: 1.1rem;
+}
+.rt-acoes .btn-lamp {
+  background: var(--amarelo);
+}
+@container tela (min-aspect-ratio: 11/10) {
+  .rt-cartao {
+    inset: 10cqh 6cqw 6cqh;
+    flex-direction: row;
+    justify-content: center;
+    gap: 7cqw;
+  }
+  .rt-imagem {
+    flex: none;
+    height: 100%;
+    max-width: 44cqw;
+  }
+  .rt-cartao .rt-texto {
+    gap: 2.6cqh;
+    align-items: flex-start;
+    max-width: 40cqw;
+    text-align: left;
+  }
+  .rt-acoes {
+    justify-content: flex-start;
+  }
+}

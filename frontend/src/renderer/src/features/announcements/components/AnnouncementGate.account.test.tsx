@@ -7,7 +7,8 @@ const h = vi.hoisted(() => ({
   accessToken: 'token' as string | null,
   anonymous: false,
   list: [] as unknown[],
-  typing: false
+  typing: false,
+  watching: false
 }))
 vi.mock('../../../app/router', () => ({ router: { navigate: vi.fn() } }))
 vi.mock('../../auth/store/authStore', () => ({
@@ -20,6 +21,10 @@ vi.mock('../store/avisosStore', () => ({ useAvisosStore: (pick: (s: unknown) => 
 vi.mock('../hooks/useAvisosSync', () => ({ useAvisosSync: vi.fn() }))
 vi.mock('../hooks/useTyping', () => ({ useTyping: () => h.typing }))
 vi.mock('../hooks/useAnnouncementContext', () => ({ useAnnouncementContext: () => ({ apoioOpen: false }) }))
+vi.mock('../../retrospectiva/store/retrospectivaStore', async (original) => ({
+  ...(await original<object>()),
+  useRetrospectivaStore: (pick: (s: unknown) => unknown) => pick({ year: 2026, story: null, loading: h.watching })
+}))
 vi.mock('../../../shared/ui/Modal', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }))
 
 import AnnouncementGate from './AnnouncementGate'
@@ -37,7 +42,7 @@ const aviso = {
 const render = (): string => renderToStaticMarkup(<AnnouncementGate fallback={<p>votação</p>} />)
 
 describe('AnnouncementGate', () => {
-  beforeEach(() => Object.assign(h, { accessToken: 'token', anonymous: false, list: [aviso], typing: false }))
+  beforeEach(() => Object.assign(h, { accessToken: 'token', anonymous: false, list: [aviso], typing: false, watching: false }))
 
   it('o aviso do time passa na frente dos anúncios do app', () => {
     expect(render()).toContain('Manutenção hoje')
@@ -51,6 +56,11 @@ describe('AnnouncementGate', () => {
 
   it('digitando, espera', () => {
     h.typing = true
+    expect(render()).toBe('')
+  })
+
+  it('com a retrospectiva na tela (ou abrindo), espera ela fechar', () => {
+    h.watching = true
     expect(render()).toBe('')
   })
 

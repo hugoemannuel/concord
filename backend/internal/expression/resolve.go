@@ -14,6 +14,14 @@ type Origin struct {
 	ServerName    string  `json:"server_name,omitempty"`
 	ServerIconURL *string `json:"server_icon_url,omitempty"`
 	Private       bool    `json:"private,omitempty"`
+	// Official: é de um pacote do app, não de um servidor.
+	Official bool `json:"official,omitempty"`
+}
+
+// appOrigin: a origem das figurinhas de pacote. O nome vai em server_name, que
+// os apps já instalados mostram.
+func appOrigin() *Origin {
+	return &Origin{ServerName: "Salinha", Official: true}
 }
 
 // Resolved: o que quem recebeu a mensagem pode saber de um emoji ou figurinha.
@@ -75,7 +83,7 @@ func (r *Resolver) Resolve(ctx context.Context, viewerID string, emojiIDs, stick
 func (r *Resolver) privateServers(ctx context.Context, rows []OriginRow) map[string]bool {
 	var ids []string
 	for _, row := range rows {
-		if !row.Member {
+		if !row.Member && row.ServerID != "" {
 			ids = append(ids, row.ServerID)
 		}
 	}
@@ -100,6 +108,9 @@ func withOrigins(rows []OriginRow, private map[string]bool) []Resolved {
 }
 
 func originFor(row OriginRow, private map[string]bool) *Origin {
+	if row.ServerID == "" {
+		return appOrigin()
+	}
 	if !row.Member && private[row.ServerID] {
 		return &Origin{Private: true}
 	}

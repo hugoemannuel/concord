@@ -28,6 +28,18 @@ export function fetchMyStickers(): Promise<ServerStickers[]> {
   return request<ServerStickers[]>('/stickers')
 }
 
+/** Um pacote de figurinhas do app: não é de servidor (`server_id` vem vazio) e qualquer conta usa. */
+export interface StickerPack {
+  id: string
+  name: string
+  stickers: ServerSticker[]
+}
+
+/** Os pacotes do app na temporada (fora dela, lista vazia). */
+export function fetchStickerPacks(): Promise<StickerPack[]> {
+  return request<StickerPack[]>('/stickers/packs')
+}
+
 export function deleteServerSticker(serverId: string, stickerId: string): Promise<void> {
   return request<void>(`/servers/${encodeURIComponent(serverId)}/stickers/${encodeURIComponent(stickerId)}`, {
     method: 'DELETE'

@@ -69,7 +69,7 @@ func TestSeasonAndChristmas(t *testing.T) {
 		{"25/12 02:00 UTC", time.Date(2026, 12, 25, 2, 0, 0, 0, time.UTC), true, false},
 	}
 	for _, c := range cases {
-		if got := inSeason(c.at); got != c.open {
+		if got := InSeason(c.at); got != c.open {
 			t.Errorf("%s: inSeason = %v", c.nome, got)
 		}
 		if got := isChristmas(c.at); got != c.natal25 {

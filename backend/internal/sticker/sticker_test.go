@@ -165,7 +165,7 @@ func buildStickerRouter(t *testing.T) (*gin.Engine, *Handler, *mockRepo, *mockPu
 		},
 	}
 	pub := &mockPublisher{}
-	h := NewHandler(repo, store, space, servers, perms, tokens, pub)
+	h := NewHandler(repo, store, space, servers, perms, pub)
 
 	r := gin.New()
 	api := r.Group("/api")
@@ -175,6 +175,7 @@ func buildStickerRouter(t *testing.T) (*gin.Engine, *Handler, *mockRepo, *mockPu
 		}
 		c.Next()
 	})
+	FileRoutes(api, NewFileHandler(repo, store, servers, tokens, fakePacks{}))
 	return r, h, repo, pub
 }
 
@@ -434,5 +435,33 @@ func TestListMine(t *testing.T) {
 	var groups []ServerStickers
 	if err := json.Unmarshal(rec.Body.Bytes(), &groups); err != nil || len(groups) != 1 || groups[0].Stickers[0].Name != "gato" {
 		t.Fatalf("%v %s", err, rec.Body.String())
+	}
+}
+
+type fakePacks map[string][]byte
+
+func (f fakePacks) PackFile(id string) (Sticker, []byte, bool) {
+	data, ok := f[id]
+	return Sticker{ID: id, Name: "Peru fugindo", ContentType: "image/webp"}, data, ok
+}
+
+// A figurinha do app sai do binário para qualquer conta, ainda com o media token.
+func TestArquivoDePacoteSaiDoBinario(t *testing.T) {
+	files := NewFileHandler(newMockRepo(), nil, nil, &mockTokens{users: map[string]string{"tok": "ana"}}, fakePacks{"p1": []byte("webp!")})
+	r := gin.New()
+	FileRoutes(r.Group("/api"), files)
+	get := func(path string) *httptest.ResponseRecorder {
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+		return rec
+	}
+	if rec := get("/api/stickers/p1/file?token=tok"); rec.Code != http.StatusOK || rec.Body.String() != "webp!" || rec.Header().Get("Content-Type") != "image/webp" {
+		t.Errorf("pacote: %d %q %v", rec.Code, rec.Body, rec.Header())
+	}
+	if rec := get("/api/stickers/p1/file?token=x"); rec.Code != http.StatusUnauthorized {
+		t.Errorf("sem token bom: %d", rec.Code)
+	}
+	if rec := get("/api/stickers/p2/file?token=tok"); rec.Code != http.StatusNotFound {
+		t.Errorf("desconhecida: %d", rec.Code)
 	}
 }

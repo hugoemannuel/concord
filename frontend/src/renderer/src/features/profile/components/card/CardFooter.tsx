@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react'
 import { CHOSEN_STATUSES, STATUS_META, type PresenceStatus } from '../../../friends/lib/presenceStatus'
 import ReportProfileButton from '../../../reports/components/ReportProfileButton'
+import { useRetrospectivaStore } from '../../../retrospectiva/store/retrospectivaStore'
 import { useThemeStore } from '../../../settings/store/themeStore'
 import StatusIcon from '../../../../shared/ui/StatusIcon'
-import { AtIcon, ChevronRightIcon, PencilIcon } from '../../../../shared/ui/icons'
+import { AtIcon, ChevronRightIcon, PencilIcon, SparkleIcon } from '../../../../shared/ui/icons'
 import type { ProfileCardView } from '../../lib/profileCardView'
 import { CARD_BG } from '../../lib/profileTheme'
 import { changeMyStatus } from '../../store/meActions'
@@ -121,8 +122,20 @@ interface FooterProps {
   onEditNickname: () => void
 }
 
-/** No próprio cartão: editar perfil, apelido e status. */
-function MeMenu({ view, onEditProfile, onEditNickname }: FooterProps): React.JSX.Element {
+/** A retrospectiva do ano, só enquanto está aberta (ADR 0125). */
+function RetrospectivaButton({ close }: { close: () => void }): React.JSX.Element | null {
+  const available = useRetrospectivaStore((s) => s.available)
+  const year = useRetrospectivaStore((s) => s.year)
+  if (!available) return null
+  const watch = (): void => {
+    close()
+    void useRetrospectivaStore.getState().show()
+  }
+  return <MenuButton icon={<SparkleIcon size={16} />} label={`Retrospectiva ${year}`} onClick={watch} />
+}
+
+/** No próprio cartão: editar perfil, apelido, retrospectiva e status. */
+function MeMenu({ view, close, onEditProfile, onEditNickname }: FooterProps): React.JSX.Element {
   return (
     <div className="mt-3 rounded-lg bg-input p-1.5">
       <MenuButton
@@ -131,6 +144,7 @@ function MeMenu({ view, onEditProfile, onEditNickname }: FooterProps): React.JSX
         onClick={onEditProfile}
       />
       {view.canNickname && <NicknameButton onClick={onEditNickname} />}
+      <RetrospectivaButton close={close} />
       <div className="mx-2 my-1 h-px bg-fg/10" />
       <StatusMenu status={view.status} />
     </div>

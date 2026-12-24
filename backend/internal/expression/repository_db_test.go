@@ -61,7 +61,7 @@ func TestRepository(t *testing.T) {
 		if err != nil || len(names) != 0 {
 			t.Fatalf("%v %v", err, names)
 		}
-		if _, err := repo.StickerServer(ctx, "nem-uuid"); !errors.Is(err, ErrUnknownSticker) {
+		if _, err := repo.StickerByID(ctx, "nem-uuid"); !errors.Is(err, ErrUnknownSticker) {
 			t.Fatalf("%v", err)
 		}
 	})
@@ -71,10 +71,10 @@ func TestRepository(t *testing.T) {
 		if err != nil || len(refs) != 1 || refs[emoji] != (EmojiRef{Name: "festa", ServerID: alfa}) {
 			t.Fatalf("%v %+v", err, refs)
 		}
-		if got, err := repo.StickerServer(ctx, sticker); err != nil || got != alfa {
-			t.Fatalf("%v %q", err, got)
+		if got, err := repo.StickerByID(ctx, sticker); err != nil || got != (StickerRef{ServerID: alfa}) {
+			t.Fatalf("%v %+v", err, got)
 		}
-		if _, err := repo.StickerServer(ctx, uuid.NewString()); !errors.Is(err, ErrUnknownSticker) {
+		if _, err := repo.StickerByID(ctx, uuid.NewString()); !errors.Is(err, ErrUnknownSticker) {
 			t.Fatalf("%v", err)
 		}
 	})
@@ -136,6 +136,19 @@ func TestRepository(t *testing.T) {
 		private, err := repo.PrivateServers(ctx, []string{alfa, uuid.NewString()})
 		if err != nil || len(private) != 1 || !private[alfa] {
 			t.Fatalf("%v %v", err, private)
+		}
+	})
+
+	t.Run("pacote do app: sem servidor, todo mundo vê", func(t *testing.T) {
+		id := uuid.NewString()
+		exec(`INSERT INTO server_stickers (id, pack, name, file_id, content_type, size_bytes, published_at) VALUES ($1, 'teste', 'neve', $1, 'image/webp', 10, NOW())`, id)
+		t.Cleanup(func() { db.Exec(ctx, `DELETE FROM server_stickers WHERE id = $1`, id) })
+		if got, err := repo.StickerByID(ctx, id); err != nil || got != (StickerRef{Pack: "teste"}) {
+			t.Fatalf("%v %+v", err, got)
+		}
+		rows, err := repo.VisibleStickers(ctx, []string{id}, bia)
+		if err != nil || len(rows) != 1 || rows[0].Name != "neve" || rows[0].ServerID != "" || rows[0].Member {
+			t.Fatalf("%v %+v", err, rows)
 		}
 	})
 

@@ -21,6 +21,22 @@ describe('o que está passando na tela (trenó, presentes, fogos)', () => {
     expect(run(flying, { type: 'flyEnd' }).pass).toBeNull()
   })
 
+  it('o trenó traz os presentes que vai soltar, e o Papai Noel joga cada um na hora dele', () => {
+    const tossed = (id: number, delay: number): Gift => ({ ...gift(id), delay, fromTop: 20, sleigh: true })
+    const flying = run(EMPTY_SHOW, { type: 'fly', pass, gifts: [tossed(0, 3), tossed(1, 5.5)] })
+    expect(flying.pass).toEqual({ ...pass, tosses: [3, 5.5] })
+    expect(flying.gifts.map((g) => g.id)).toEqual([0, 1])
+    // Com um trenó ainda na tela, o outro não entra e os presentes dele também não.
+    expect(run(flying, { type: 'fly', pass, gifts: [tossed(2, 4)] })).toBe(flying)
+    // A leva avulsa entra mesmo com os presentes do trenó caindo.
+    const both = run(flying, { type: 'wave', gifts: [gift(3)] })
+    expect(both.gifts.map((g) => g.id)).toEqual([0, 1, 3])
+    // Presentes do trenó anterior ainda caindo: o próximo passa sem jogar nada.
+    const next = run(flying, { type: 'flyEnd' }, { type: 'fly', pass, gifts: [tossed(4, 4)] })
+    expect(next.pass).toEqual(pass)
+    expect(next.gifts.map((g) => g.id)).toEqual([0, 1])
+  })
+
   it('uma leva nova só entra quando os presentes da anterior já saíram', () => {
     const first = run(EMPTY_SHOW, { type: 'wave', gifts: [gift(0), gift(1)] })
     expect(first.gifts.map((g) => g.id)).toEqual([0, 1])

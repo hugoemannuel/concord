@@ -108,6 +108,22 @@ func TestResolveApagadoDevolveONome(t *testing.T) {
 	}
 }
 
+// A figurinha de pacote não é de servidor nenhum: a origem é o app, mesmo se a
+// consulta dos privados falhar, e o id vazio não vai a essa consulta.
+func TestResolvePacoteDoAppVemDaSalinha(t *testing.T) {
+	store := &fakeOrigins{stickers: []OriginRow{{ID: "stk", Name: "Peru fugindo"}}, privateErr: errors.New("banco fora")}
+	set, err := NewResolver(store).Resolve(context.Background(), "ana", nil, []string{"stk"})
+	if err != nil || len(set.Stickers) != 1 {
+		t.Fatalf("%v %+v", err, set)
+	}
+	if o := set.Stickers[0].Origin; o.ServerName != "Salinha" || !o.Official || o.Private || o.ServerIconURL != nil {
+		t.Errorf("origem = %+v", o)
+	}
+	if len(store.askedIDs) != 0 {
+		t.Errorf("perguntou %q", store.askedIDs)
+	}
+}
+
 func TestResolveNaoPerguntaPrivadoDoProprioServidor(t *testing.T) {
 	store := &fakeOrigins{emojis: []OriginRow{{ID: "meu", Name: "a", ServerID: "s-meu", ServerName: "Meu", Member: true}}}
 	if _, err := NewResolver(store).Resolve(context.Background(), "ana", []string{"meu"}, nil); err != nil {
