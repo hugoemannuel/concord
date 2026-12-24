@@ -1,9 +1,10 @@
+import { useEffect, useRef } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { Button } from '../../../shared/ui/Button'
 import { IconButton } from '../../../shared/ui/IconButton'
-import { useCommandForm } from '../hooks/useCommandForm'
+import { useCommandForm, type CommandFormControls } from '../hooks/useCommandForm'
 import type { CommandForm } from '../store/commandFormStore'
 import { OptionField } from './OptionField'
 import { OptionPickerList } from './OptionPickerList'
@@ -30,6 +31,29 @@ function Header({ form, onClose }: { form: CommandForm; onClose: () => void }) {
   )
 }
 
+/** Um campo por opção. A lista de pessoas encolhe este espaço: o campo com o cursor rola para o topo e continua à vista. */
+function Fields({ form, controls }: { form: CommandForm; controls: CommandFormControls }) {
+  const scroll = useRef<ScrollView>(null)
+  const tops = useRef<Record<string, number>>({})
+  const { focused, picker } = controls
+  const listOpen = picker !== null
+  useEffect(() => {
+    if (!focused) return
+    // No próximo quadro, com a lista já aberta (ou fechada) e o espaço novo medido.
+    const frame = requestAnimationFrame(() => scroll.current?.scrollTo({ y: tops.current[focused] ?? 0, animated: true }))
+    return () => cancelAnimationFrame(frame)
+  }, [focused, listOpen])
+  return (
+    <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" style={styles.fields} contentContainerStyle={styles.fieldsContent}>
+      {controls.options.map((option) => (
+        <View key={option.name} onLayout={(e) => (tops.current[option.name] = e.nativeEvent.layout.y)}>
+          <OptionField option={option} value={form.draft[option.name] ?? EMPTY} error={form.errors[option.name]} controls={controls} />
+        </View>
+      ))}
+    </ScrollView>
+  )
+}
+
 /**
  * Preenchimento de um comando de bot, no lugar do campo de mensagem: um campo por opção. "Próximo" no teclado vai ao
  * que falta e, no fim, manda; o voltar do Android fecha.
@@ -40,13 +64,7 @@ export function CommandFormCard({ room, serverId, form }: { room: string; server
     <View style={styles.card}>
       <Header form={form} onClose={controls.close} />
       <OptionPickerList picker={controls.picker} onPick={controls.pick} />
-      {controls.options.length > 0 ? (
-        <ScrollView keyboardShouldPersistTaps="handled" style={styles.fields} contentContainerStyle={styles.fieldsContent}>
-          {controls.options.map((option) => (
-            <OptionField key={option.name} option={option} value={form.draft[option.name] ?? EMPTY} error={form.errors[option.name]} controls={controls} />
-          ))}
-        </ScrollView>
-      ) : null}
+      {controls.options.length > 0 ? <Fields form={form} controls={controls} /> : null}
       {form.error ? (
         <Text accessibilityRole="alert" style={styles.error}>
           {form.error}
@@ -65,7 +83,7 @@ const styles = StyleSheet.create({
   title: { color: colors.textStrong, fontSize: fontSize.md, fontWeight: '700' },
   bot: { color: colors.textMuted, fontSize: fontSize.xs, fontWeight: '400' },
   description: { color: colors.textMuted, fontSize: fontSize.xs },
-  fields: { flexGrow: 0, flexShrink: 1, maxHeight: 280 },
+  fields: { flexGrow: 0, flexShrink: 1, minHeight: 112, maxHeight: 280 },
   fieldsContent: { gap: spacing.md },
   error: { color: colors.textDanger, fontSize: fontSize.sm }
 })

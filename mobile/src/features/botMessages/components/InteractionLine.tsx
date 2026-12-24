@@ -34,6 +34,7 @@ const styles = StyleSheet.create({
   spine: { width: 22, height: 10, marginTop: 8, borderLeftWidth: 2, borderTopWidth: 2, borderTopLeftRadius: 6, borderColor: colors.interactiveMuted },
   name: { flexShrink: 1 },
   person: { color: colors.textSecondary, fontSize: fontSize.sm, fontWeight: '600' },
-  used: { flexShrink: 1, color: colors.textMuted, fontSize: fontSize.sm },
+  // O comando aparece inteiro: quem corta é o nome.
+  used: { maxWidth: '60%', color: colors.textMuted, fontSize: fontSize.sm },
   command: { color: colors.textBrand, fontWeight: '500' }
 })
