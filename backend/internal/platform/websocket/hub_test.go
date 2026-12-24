@@ -41,8 +41,10 @@ func drain(t *testing.T, c *Client) []presenceEvent {
 	}
 }
 
+// hubWithStatuses: "a" e "b" se conhecem.
 func hubWithStatuses(statuses map[string]string) *Hub {
 	h := NewHub()
+	h.SetPresenceAudience(fakeViewers{"a": {"b"}, "b": {"a"}})
 	h.SetStatusLookup(func(_ context.Context, id string) (string, error) {
 		if s, ok := statuses[id]; ok {
 			return s, nil

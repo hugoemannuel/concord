@@ -53,7 +53,9 @@ func (a *app) wireCore() {
 	a.mobileApps = websocket.NewMobileApps()
 	a.hub.SetStatusLookup(a.userRepository.GetStatus)
 	// Público da atividade com cache curto: troca de música/jogo não consulta o banco toda vez.
-	a.hub.SetAudience(websocket.NewCachedAudience(websocket.NewSQLAudience(a.db)))
+	audience := websocket.NewSQLAudience(a.db)
+	a.hub.SetAudience(websocket.NewCachedAudience(audience))
+	a.hub.SetPresenceAudience(audience)
 
 	// Permissões (cargos, @everyone, sobrescritas por canal)
 	a.permissionService = permission.PermissionService(permission.PermissionRepository(a.db))
