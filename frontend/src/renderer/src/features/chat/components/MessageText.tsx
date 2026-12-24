@@ -52,12 +52,10 @@ function MessageText({
   )
 }
 
+/** Props que mudam o texto; os nomes das menções são comparados um a um. */
+const TEXT_PROPS = ['content', 'everyone', 'labeledLinks', 'mentionRoles'] as const
+
 export default memo(
   MessageText,
-  (a, b) =>
-    a.content === b.content &&
-    a.everyone === b.everyone &&
-    a.labeledLinks === b.labeledLinks &&
-    a.mentionRoles === b.mentionRoles &&
-    sameLabels(a.mentionLabels, b.mentionLabels)
+  (a, b) => TEXT_PROPS.every((k) => a[k] === b[k]) && sameLabels(a.mentionLabels, b.mentionLabels)
 )
