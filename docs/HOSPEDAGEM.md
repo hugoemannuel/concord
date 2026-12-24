@@ -354,7 +354,7 @@ O [`deploy/Caddyfile`](../deploy/Caddyfile) é a cópia versionada do
 | `74-0-5-252.sslip.io` | `PUBLIC_URL` antigo: chega pela VPS antiga (veja [VPS antiga como repasse](#vps-antiga-como-repasse)) |
 | `salinha.bhrx.com.br` | página de download (`/opt/concord/site`), `/updates/*` e `/cobbleverse/*` (pacote de mods e instalador do servidor de jogos Cobbleverse) |
 | `concord.bhrx.com.br` | redireciona para `salinha.bhrx.com.br` |
-| `app-salinha.bhrx.com.br` | app no navegador (`/opt/concord/web`), `/rtc*`, `/api`, `/ws`, `/updates/*`; também o endereço alternativo do app desktop |
+| `app-salinha.bhrx.com.br` | app no navegador (`/opt/concord/web`), `/rtc*`, `/api`, `/ws`, `/mcp`, `/oauth/*`, `/.well-known/oauth-*`, `/updates/*`; também o endereço alternativo do app desktop |
 
 Os dois `bhrx.com.br` estão atrás do proxy do Cloudflare (nuvem laranja) e
 funcionam assim, inclusive os WebSockets e o `/rtc` do app web.
@@ -377,6 +377,11 @@ funcionam assim, inclusive os WebSockets e o `/rtc` do app web.
   (`/opt/concord/updates`); os instaladores, `.blockmap` e `.sig`
   (`Salinha-<versão>-…`) respondem `302` para a GitHub Release da versão
   (veja [Atualizações pelo GitHub Releases](#atualizações-do-app-pelo-github-releases)).
+- **`/mcp`, `/oauth/*` e `/.well-known/oauth-*`** vão para o backend: é por eles que
+  uma IA se liga à conta de alguém ([ADR 0135](adr/0135-mcp-e-oauth-dentro-do-monolito.md)).
+  O endereço que os programas recebem é o `APP_URL`; `MCP_PUBLIC_URL` só muda isso
+  quando o backend atende noutro endereço (no dev). Conferir depois de aplicar:
+  `curl https://app-salinha.bhrx.com.br/.well-known/oauth-protected-resource`.
 - **Sem health check ativo:** com o socket do systemd, a porta do backend não
   fecha no reinício; o Caddy conecta na hora e a requisição espera na fila até
   o processo novo atender. `lb_try_duration 15s` só entra com o backend parado

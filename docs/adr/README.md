@@ -154,3 +154,4 @@ O que fica mais fácil, o que fica mais difícil, o que precisa ser feito depois
 - [0132. Mensagem rica no formato do Discord, com reserva gravada no texto, e webhook como usuário escondido](0132-mensagens-ricas-e-webhooks.md)
 - [0133. Guardar a página do plugin na Salinha, em origem opaca, com um SDK por mensagens](0133-plugins-com-pagina-hospedada-e-sdk.md)
 - [0134. Interações de bot em memória, com um token por interação e a resposta igual nos três caminhos de entrega](0134-comandos-e-interacoes-dos-bots.md)
+- [0135. Servidor MCP e OAuth 2.1 dentro do monólito, chamando a própria API por dentro](0135-mcp-e-oauth-dentro-do-monolito.md)

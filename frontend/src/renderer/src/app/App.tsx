@@ -17,6 +17,7 @@ import ReleaseGate from '../features/updates/components/ReleaseGate'
 import AnnouncementGate from '../features/announcements/components/AnnouncementGate'
 import NameVoteGate from '../features/namevote/components/NameVoteGate'
 import ApoioGate from '../features/apoio/components/ApoioGate'
+import QuietWhileAuthorizing from '../features/oauth/components/QuietWhileAuthorizing'
 import FestasGate from '../features/festas/components/FestasGate'
 import CreditosGate from '../features/creditos/components/CreditosGate'
 import PalpitesGate from '../features/palpites/components/PalpitesGate'
@@ -89,9 +90,17 @@ function App(): React.JSX.Element {
       <ModerationHost />
       <StreamJoinHost />
       {/* Atualização obrigatória (desktop) e novidades (desktop e web); sem nada disso, os anúncios e a votação do nome. */}
-      <ReleaseGate idle={<AnnouncementGate fallback={<NameVoteGate />} />} />
+      <ReleaseGate
+        idle={
+          <QuietWhileAuthorizing>
+            <AnnouncementGate fallback={<NameVoteGate />} />
+          </QuietWhileAuthorizing>
+        }
+      />
       {/* O dia de Natal e a virada do ano, em tela cheia, uma vez por conta. */}
-      <FestasGate />
+      <QuietWhileAuthorizing>
+        <FestasGate />
+      </QuietWhileAuthorizing>
       {/* Campanha de apoio por Pix (ícone dourado na barra lateral). */}
       <ApoioGate />
       {/* Saldo de créditos e avisos do WS; não desenha nada. */}

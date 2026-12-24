@@ -1,11 +1,12 @@
 import { app, BrowserWindow, ipcMain } from 'electron'
 import { resolve } from 'path'
 import { INVITE_PROTOCOL } from '../../renderer/src/features/servers/lib/inviteLink'
+import { offerAuthorizeArgs, offerAuthorizeUrl, setupAuthorizeLink } from './authorizeLink'
 import { PendingInvite } from './inviteDeepLink'
 
-// Links salinha://convite/<código>: o site abre o app no convite. Só o
-// convite passa (inviteLink.parseInviteDeepLink); qualquer outro salinha://
-// é ignorado.
+// Links salinha://convite/<código>: o site abre o app no convite. Além dele só
+// passa o salinha://autorizar?… (authorizeLink.ts); qualquer outro salinha:// é
+// ignorado.
 
 const pending = new PendingInvite()
 
@@ -39,6 +40,7 @@ export function handleInviteArgs(
   getWindow: () => BrowserWindow | null
 ): void {
   if (pending.offerArgs(argv)) notify(getWindow)
+  else offerAuthorizeArgs(argv, getWindow)
 }
 
 /**
@@ -62,12 +64,14 @@ export function handleInviteUrl(url: string, getWindow: () => BrowserWindow | nu
 /** Chamar antes do whenReady: guarda o convite da partida a frio. */
 export function setupInviteProtocol(getWindow: () => BrowserWindow | null): void {
   registerProtocol()
-  pending.offerArgs(process.argv)
+  handleInviteArgs(process.argv, getWindow)
+  setupAuthorizeLink(getWindow)
 
   // macOS entrega o link por evento, não por args.
   app.on('open-url', (event, url) => {
     event.preventDefault()
     if (pending.offerUrl(url)) notify(getWindow)
+    else offerAuthorizeUrl(url, getWindow)
   })
 
   ipcMain.handle('invite:take-pending', () => pending.take())

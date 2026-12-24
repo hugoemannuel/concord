@@ -220,5 +220,6 @@ func wire(ctx context.Context, db *pgxpool.Pool) *app {
 	// Palpites por pontos; os modos automáticos com as contas de jogo ligadas.
 	a.wirePalpites(a.wireJogos())
 	a.wireAgenda()
+	a.wireMCP()
 	return a
 }

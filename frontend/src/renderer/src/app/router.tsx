@@ -35,6 +35,7 @@ import GuestLanding from '../features/guests/pages/GuestLanding'
 import GuestSessionGate from '../features/guests/components/GuestSessionGate'
 import GuestVisitPage from '../features/guests/pages/GuestVisitPage'
 import GuestVisitRedirect from '../features/guests/components/GuestVisitRedirect'
+import AuthorizePage from '../features/oauth/pages/AuthorizePage'
 import RequireAuth from '../features/auth/components/RequireAuth'
 import RedirectIfAuthed from '../features/auth/components/RedirectIfAuthed'
 import AppShell from './AppShell'
@@ -272,6 +273,16 @@ export const router = createRouter([
     // confirmação dentro do app.
     path: '/visitante/:token',
     element: <GuestLanding />,
+    errorElement: <RouteErrorScreen />
+  },
+  // Um programa (Claude, Cursor...) pede para usar a conta: a página cuida do login.
+  {
+    path: '/autorizar',
+    element: (
+      <GuestSessionGate>
+        <AuthorizePage />
+      </GuestSessionGate>
+    ),
     errorElement: <RouteErrorScreen />
   },
   {

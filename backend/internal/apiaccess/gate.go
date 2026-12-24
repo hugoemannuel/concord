@@ -47,7 +47,7 @@ func (g *Gate) Admit(c *gin.Context) (handled, ok bool) {
 		c.AbortWithStatusJSON(http.StatusForbidden, refusal)
 		return true, false
 	}
-	if !g.withinLimits(c, cred.ID, route) {
+	if !g.withinLimits(c, cred.UserID, route) {
 		return true, false
 	}
 	caller := cred.Context()

@@ -21,6 +21,8 @@ var secretParams = []string{"token", "ticket", "access_token"}
 // do caminho → parâmetros).
 var privateParams = map[string][]string{
 	"/api/admin/": {"q"},
+	// O pedido de autorização de um programa: o que amarra a resposta a ele.
+	"/oauth/": {"state", "code_challenge"},
 }
 
 // hiddenParams: o que esconder na query de um caminho.

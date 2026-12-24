@@ -72,11 +72,14 @@ func (r *Repository) Insert(ctx context.Context, in New, hash []byte) (Credentia
 		if err := makeRoom(ctx, tx, in); err != nil {
 			return err
 		}
+		if err := checkGrant(ctx, tx, in, version); err != nil {
+			return err
+		}
 		rows, err := tx.Query(ctx, `
-			INSERT INTO api_credentials AS c (kind, user_id, client_id, name, scopes, token_hash, session_version, expires_at)
-			VALUES ($1, $2, NULLIF($3, ''), $4, $5, $6, $7, $8)
+			INSERT INTO api_credentials AS c (kind, user_id, client_id, name, scopes, token_hash, session_version, expires_at, grant_id)
+			VALUES ($1, $2, NULLIF($3, ''), $4, $5, $6, $7, $8, NULLIF($9, '')::uuid)
 			RETURNING `+credentialColumns,
-			string(in.Kind), in.UserID, in.ClientID, in.Name, in.Scopes, hash, version, in.ExpiresAt)
+			string(in.Kind), in.UserID, in.ClientID, in.Name, in.Scopes, hash, version, in.ExpiresAt, in.GrantID)
 		if err != nil {
 			return err
 		}
@@ -102,6 +105,20 @@ func makeRoom(ctx context.Context, tx pgx.Tx, in New) error {
 		return err
 	}
 	return nil
+}
+
+// checkGrant: a autorização ainda existe e é da sessão de agora. Quem trocou a
+// senha entre a renovação e este ponto não ganha um acesso novo sem querer.
+func checkGrant(ctx context.Context, tx pgx.Tx, in New, version int) error {
+	if in.GrantID == "" {
+		return nil
+	}
+	var valid bool
+	err := tx.QueryRow(ctx, `SELECT session_version = $3 FROM oauth_grants WHERE id = $1 AND user_id = $2 FOR KEY SHARE`, in.GrantID, in.UserID, version).Scan(&valid)
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && !valid) {
+		return ErrInvalid
+	}
+	return err
 }
 
 // List: as credenciais vivas da pessoa, da mais nova para a mais antiga.

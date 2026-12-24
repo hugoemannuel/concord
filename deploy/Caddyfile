@@ -172,8 +172,9 @@ app-salinha.bhrx.com.br {
 	import salinha_updates
 
 	# Backend: API (inclui os arquivos do chat em /api/media) e WebSocket do
-	# chat. O reverse_proxy repassa o upgrade de WS.
-	@backend path /api /api/* /ws
+	# chat. O reverse_proxy repassa o upgrade de WS. /mcp, /oauth/* e
+	# /.well-known/oauth-*: a ligação com IAs (docs/adr/0135).
+	@backend path /api /api/* /ws /mcp /oauth/* /.well-known/oauth-*
 	handle @backend {
 		import salinha_backend
 	}

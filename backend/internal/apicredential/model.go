@@ -16,8 +16,8 @@ var (
 	ErrInvalid = errors.New("token inválido")
 	// ErrNotFound: a pessoa não tem essa credencial.
 	ErrNotFound     = errors.New("token não encontrado")
-	ErrInvalidScope = errors.New("escopo desconhecido")
-	ErrNoScopes     = errors.New("escolha pelo menos um escopo")
+	ErrInvalidScope = errors.New("permissão desconhecida")
+	ErrNoScopes     = errors.New("escolha pelo menos uma permissão")
 	ErrInvalidName  = errors.New("o nome precisa ter de 1 a 64 caracteres")
 	ErrInvalidKind  = errors.New("tipo de credencial desconhecido")
 	ErrExpired      = errors.New("a validade precisa ser no futuro")
@@ -42,9 +42,11 @@ type Credential struct {
 
 // New é o pedido de emissão. ExpiresAt nil = não vence.
 type New struct {
-	Kind      authctx.Kind
-	UserID    string
-	ClientID  string
+	Kind     authctx.Kind
+	UserID   string
+	ClientID string
+	// GrantID: a autorização que deu origem ao token (OAuth); apagá-la apaga o token.
+	GrantID   string
 	Name      string
 	Scopes    []string
 	ExpiresAt *time.Time
