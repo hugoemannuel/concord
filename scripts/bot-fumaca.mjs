@@ -7,9 +7,17 @@
 //   HOST=127.0.0.1 PORT=8080 go run ./cmd > backend.log 2>&1
 //   API=http://127.0.0.1:8080/api BACKEND_LOG=backend.log node scripts/bot-fumaca.mjs
 //
+// O caminho HTTP assinado precisa de um certificado local e de o backend confiar
+// nele e no endereço (só em teste; sem isto a parte é pulada):
+//   openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 1 \
+//     -subj /CN=bot -addext subjectAltName=IP:127.0.0.1 -keyout bot.key -out bot.crt
+//   backend:  SSL_CERT_FILE=bot.crt INTERACTIONS_TEST_ADDR=127.0.0.1:9911
+//   roteiro:  BOT_CERT=bot.crt BOT_KEY=bot.key INTERACTIONS_TEST_ADDR=127.0.0.1:9911
+//
 // As outras partes (comandos, webhooks, motor sem código) podem importar
 // startSmoke() e partir do bot já instalado e conectado.
 import { pathToFileURL } from 'node:url'
+import { comandos, httpAssinado } from './lib/bot-fumaca-comandos.mjs'
 import { createE2E } from './lib/e2e.mjs'
 
 const VIEW = 1, SEND = 1 << 8, HISTORY = 1 << 13
@@ -66,7 +74,7 @@ export async function startSmoke({ api: base = process.env.API ?? 'http://127.0.
   await install({ permissions, reads_messages: readsMessages })
   const gateway = await connectBot(api, token)
   const say = (who, content, extra = {}) => api(`/channels/${channel.id}/messages`, { token: who.token ?? who, method: 'POST', body: { content, ...extra } })
-  return { api, request, owner, member, server, channel, bot, token, gateway, install, permissions, say }
+  return { base, api, request, owner, member, server, channel, bot, token, gateway, install, permissions, say }
 }
 
 function createChecks() {
@@ -143,7 +151,7 @@ async function recusas(s, check) {
 async function main() {
   const { check, failed } = createChecks()
   const smoke = await startSmoke()
-  for (const step of [conversa, leitura, eventos, recusas]) await step(smoke, check)
+  for (const step of [conversa, leitura, eventos, comandos, httpAssinado, recusas]) await step(smoke, check)
   await smoke.api(`/servers/${smoke.server.id}`, { token: smoke.owner.token, method: 'DELETE' })
   console.log(failed() ? `\n${failed()} verificação(ões) falharam` : '\nTudo certo com os bots')
   process.exit(failed() ? 1 : 0)
