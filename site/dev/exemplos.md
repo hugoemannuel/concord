@@ -1,6 +1,6 @@
 # Exemplos prontos
 
-Cinco programas inteiros para copiar, e um bot em Python. Cada um é um arquivo que funciona do jeito que está: ele roda num servidor de verdade a cada mudança da Salinha.
+Cinco programas inteiros para copiar, e um bot em Python. Cada um é um arquivo só, que funciona do jeito que está: foi testado num servidor de verdade.
 
 Para os bots, siga os [três passos](https://salinha.bhrx.com.br/dev/#com-codigo) e troque o conteúdo do `bot.mjs` pelo do exemplo. Tudo é configurado por comando dentro da Salinha, sem procurar id nenhum.
 
@@ -39,20 +39,24 @@ const OPTIONS = [
 bot.command('boas-vindas', 'Escolhe onde e como receber quem entra', OPTIONS, async (i) => {
   const secret = (content) => i.reply({ content, ephemeral: true })
   if (!i.can('MANAGE_SERVER')) return secret('Só quem gerencia o servidor muda as boas-vindas.')
-  if (i.options.cargo && !(await canGive(i.server_id, i.options.cargo))) {
-    return secret('Ainda não posso dar esse cargo. Em Configurações do servidor → Cargos, arraste o meu cargo para cima dele e use o comando de novo.')
-  }
+  const problem = i.options.cargo && (await roleProblem(i))
+  if (problem) return secret(problem)
   choices[i.server_id] = { channel: i.options.canal, role: i.options.cargo }
   save()
   await secret('Pronto! Quem entrar agora vai ser recebido.')
 })
 
-/** Um bot só dá cargos que estão abaixo do dele, e o dele nasce no fim da lista. */
-async function canGive(serverId, roleId) {
-  const roles = await bot.api('GET', `/servers/${serverId}/roles`)
-  const mine = roles.find((r) => r.bot_id === bot.me.id)
-  const wanted = roles.find((r) => r.id === roleId)
-  return Boolean(mine && wanted) && mine.position > wanted.position
+/** Por que o botão não pode entregar este cargo; vazio se pode. */
+async function roleProblem(i) {
+  const { server, roles } = await bot.api('GET', `/servers/${i.server_id}`)
+  const wanted = roles.find((r) => r.id === i.options.cargo)
+  const highest = (mine) => Math.max(0, ...roles.filter(mine).map((r) => r.position))
+  // Sem isto, alguém usaria o bot para ganhar um cargo que não pode dar.
+  const allowed = i.can('MANAGE_ROLES') && (server.owner_id === i.user.id || highest((r) => i.member.role_ids.includes(r.id)) > wanted.position)
+  if (!allowed) return 'Você só pode escolher um cargo abaixo do seu, e precisa da permissão Gerenciar cargos.'
+  // Um bot só dá cargos que estão abaixo do dele, e o dele nasce no fim da lista.
+  if (highest((r) => r.bot_id === bot.me.id) > wanted.position) return ''
+  return 'Ainda não posso dar esse cargo. Em Configurações do servidor → Cargos, arraste o meu cargo para cima dele e use o comando de novo.'
 }
 
 bot.on('member.join', async (e) => {
@@ -238,7 +242,7 @@ bot.start()
 //
 // Permissões do bot: Ver canais e Enviar mensagens.
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
-import { Bot } from './salinha.js'
+import { Bot, SalinhaError } from './salinha.js'
 
 const bot = new Bot({ token: process.env.SALINHA_TOKEN, url: process.env.SALINHA_URL })
 
@@ -277,14 +281,22 @@ bot.command('lembrete', 'Lembra você de algo mais tarde', OPTIONS, async (i) =>
 })
 
 // Um relógio só para todos, em vez de um timer por lembrete: não se perde ao reiniciar.
+let sending = false
 setInterval(async () => {
-  const due = reminders.filter((r) => r.at <= Date.now())
-  if (!due.length) return
-  reminders = reminders.filter((r) => !due.includes(r))
-  save()
-  for (const r of due) {
-    await bot.send(r, `⏰ @${r.username}, você pediu para lembrar: ${r.text}`).catch((e) => console.error('Lembrete não saiu:', e.message))
+  if (sending) return
+  sending = true
+  for (const r of reminders.filter((r) => r.at <= Date.now())) {
+    try {
+      await bot.send(r, `⏰ @${r.username}, você pediu para lembrar: ${r.text}`)
+    } catch (e) {
+      console.error('Lembrete não saiu:', e.message)
+      // Sem internet: fica na lista e tenta de novo. Recusado (canal apagado, por exemplo): desiste.
+      if (!(e instanceof SalinhaError)) break
+    }
+    reminders = reminders.filter((other) => other !== r)
+    save()
   }
+  sending = false
 }, 1000)
 
 bot.start()
@@ -397,7 +409,12 @@ def request(method, path, body=None):
                 raw = answer.read()
                 return json.loads(raw) if raw else None
         except urllib.error.HTTPError as error:
-            problem = json.loads(error.read() or b"{}")
+            try:
+                problem = json.loads(error.read())
+            except ValueError:  # servidor reiniciando: a resposta não é JSON
+                problem = {}
+            if error.code == 401:
+                raise SystemExit("O token do bot não vale. Gere outro em Configurações > Bots e API.") from None
             if error.code != 429 or problem.get("retry_after", 1) > 30:
                 raise RuntimeError(f"A Salinha recusou ({error.code}): {problem.get('error')}") from None
             time.sleep(problem.get("retry_after", 1))
@@ -463,16 +480,19 @@ async def listen():
 
 
 async def main():
-    await api("PUT", "/bots/@me/commands", COMMANDS)
+    registered = False
     wait = 1
     while True:
         since = time.monotonic()
         try:
+            if not registered:
+                await api("PUT", "/bots/@me/commands", COMMANDS)
+                registered = True
             await listen()
         except ConnectionClosed as closed:
             if closed.rcvd and closed.rcvd.code == 4001:
                 raise SystemExit("O token do bot não vale mais. Gere outro em Configurações > Bots e API.")
-        except OSError as error:
+        except Exception as error:  # rede fora ou Salinha reiniciando: tenta de novo
             print("Sem conexão:", error)
         if time.monotonic() - since > 30:
             wait = 1

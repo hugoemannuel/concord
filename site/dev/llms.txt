@@ -18,7 +18,7 @@ Para fazer qualquer coisa de uma vez, leia só este: [llms-full.txt](https://sal
 
 ## Arquivos
 
-- [salinha.js](https://salinha.bhrx.com.br/dev/salinha.js): o SDK do bot, em um arquivo, para Node 22 ou mais novo
+- [salinha.js](https://salinha.bhrx.com.br/dev/salinha.js): o SDK do bot, em um arquivo, para Node 22.7 ou mais novo
 - [salinha.d.ts](https://salinha.bhrx.com.br/dev/salinha.d.ts): os tipos do SDK
 - [salinha-plugin.js](https://salinha.bhrx.com.br/dev/salinha-plugin.js): o SDK dos plugins em página própria (na página guardada na Salinha ele já vem)
 - [regras.schema.json](https://salinha.bhrx.com.br/dev/regras.schema.json): o formato das regras do bot sem código

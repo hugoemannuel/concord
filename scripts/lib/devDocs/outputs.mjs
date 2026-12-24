@@ -5,7 +5,7 @@ import { referenceForAi } from './reference.mjs'
 import { directives, expand, read, readApi } from './sources.mjs'
 import { renderPage } from './template.mjs'
 
-const RULES_SCHEMA = '../bots-semcodigo/backend/internal/botrules/regras.schema.json'
+const RULES_SCHEMA = 'backend/internal/botrules/regras.schema.json'
 
 /** Endereço completo: quem lê o texto fora do site também chega. */
 const absolute = (md) => md.replace(/\]\((\/[^)]*)\)/g, `](${SITE}$1)`).replace(/\]\((#[^)]*)\)/g, `](${SITE}/dev/$1)`)
@@ -44,7 +44,7 @@ ${lines.join('\n')}
 
 ## Arquivos
 
-- [salinha.js](${SITE}/dev/salinha.js): o SDK do bot, em um arquivo, para Node 22 ou mais novo
+- [salinha.js](${SITE}/dev/salinha.js): o SDK do bot, em um arquivo, para Node 22.7 ou mais novo
 - [salinha.d.ts](${SITE}/dev/salinha.d.ts): os tipos do SDK
 - [salinha-plugin.js](${SITE}/dev/salinha-plugin.js): o SDK dos plugins em página própria (na página guardada na Salinha ele já vem)
 - [regras.schema.json](${SITE}/dev/regras.schema.json): o formato das regras do bot sem código

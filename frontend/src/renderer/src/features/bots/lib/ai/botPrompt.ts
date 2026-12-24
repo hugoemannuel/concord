@@ -38,7 +38,7 @@ Responda só com uma lista JSON de regras, num único bloco \`\`\`json, sem expl
     "enabled": true,
     "trigger": { "type": "member_join" },
     "conditions": { "channel_ids": [], "role_ids": [], "cooldown_seconds": 0 },
-    "actions": [{ "type": "send_message", "channel_id": "ID-DO-CANAL", "content": "Oi, {usuario}! Que bom ter você aqui." }]
+    "actions": [{ "type": "send_message", "channel_id": "00000000-0000-4000-8000-000000000001", "content": "Oi, {usuario}! Que bom ter você aqui." }]
   }
 ]
 \`\`\`
@@ -75,7 +75,7 @@ const codeFormat = (apiUrl: string): string => `## Como responder
 
 Responda com um único arquivo, bot.mjs, num bloco \`\`\`js, e depois, em poucas linhas simples, como rodar no computador de quem não programa.
 
-- Node 22 ou mais novo, sem instalar nenhum pacote.
+- Node 22.7 ou mais novo, sem instalar nenhum pacote.
 - Use o SDK que fica ao lado do arquivo: import { Bot } from './salinha.js'
 - O token vem de process.env.SALINHA_TOKEN e o endereço, de process.env.SALINHA_URL (${apiUrl}). Rodar: node --env-file=.env bot.mjs
 

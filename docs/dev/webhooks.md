@@ -68,7 +68,7 @@ Precisa de `content`, `embeds` ou um arquivo.
 - **A resposta** é 204, sem corpo. Com `?wait=true` no fim do endereço, é 200 com a mensagem.
 - **Num tópico:** `?thread_id=ID`.
 - **Editar e apagar:** `PATCH` e `DELETE` em `ENDEREÇO/messages/ID-DA-MENSAGEM`.
-- **Arquivos:** `multipart/form-data`, com o JSON em `payload_json` e até 10 arquivos de 25 MB (30 MB somados). Num cartão, `"image": { "url": "attachment://grafico.png" }` usa o arquivo enviado com esse nome.
+- **Arquivos:** `multipart/form-data`, com o JSON em `payload_json` e até 10 arquivos de 25 MB (30 MB somados), 60 envios com arquivo por hora. Num cartão, `"image": { "url": "attachment://grafico.png" }` usa o arquivo enviado com esse nome.
 
 ```sh
 curl -F 'payload_json={"content":"Relatório","embeds":[{"title":"Gráfico","image":{"url":"attachment://grafico.png"}}]}' -F 'files[0]=@grafico.png' "$SALINHA_WEBHOOK"

@@ -16,7 +16,7 @@ curl -H "Authorization: Bot $SALINHA_TOKEN" -H "Content-Type: application/json" 
 | Pessoal | `sp_` | você, só com os escopos marcados | **Configurações → Bots e API → Tokens pessoais** |
 | De OAuth | `so_` | você, só com os escopos marcados | ao [ligar uma IA](https://salinha.bhrx.com.br/dev/mcp/) |
 
-Os ids são UUIDs. As datas vêm em ISO 8601, em UTC. Rota que não está aqui responde 403 `route_not_allowed`.
+Os ids são UUIDs. As datas vêm em ISO 8601, em UTC. Rota do app que não está aqui responde 403 `route_not_allowed`.
 
 **Escopos**, para token pessoal e de OAuth:
 
@@ -32,7 +32,7 @@ Os ids são UUIDs. As datas vêm em ISO 8601, em UTC. Rota que não está aqui r
 
 ## Erros
 
-Todo erro é um JSON com `error`, para gente, e quase sempre `code`, para o programa.
+Quase todo erro é um JSON com `error`, um texto para gente (alguns ainda em inglês), e `code`, para o programa. Decida pelo status e pelo `code`; umas poucas rotas respondem sem corpo.
 
 | Resposta | O que houve |
 |---|---|
@@ -59,7 +59,7 @@ Todo erro é um JSON com `error`, para gente, e quase sempre `code`, para o prog
 - `GET /api/channels/{channelId}/messages` (bot ou pessoa (mensagens.ler)): Lista as mensagens de um canal. Da mais nova para a mais antiga. O bot precisa ter a leitura de mensagens ligada neste servidor.
   - busca: `{ limit?: integer /* Padrão 50. */, before?: string /* Só as anteriores a esta mensagem (id). */, after?: string /* Só as posteriores. */, around?: string /* Em volta desta mensagem. */ }`
   - devolve 200: `Mensagem[]`
-- `POST /api/channels/{channelId}/messages` (bot ou pessoa (mensagens.enviar)): Manda uma mensagem num canal. Precisa de content, embeds, um anexo, uma figurinha ou um GIF. embeds e components só valem com token de bot (senão, rich_not_allowed). Conta no limite de 5 mensagens a cada 5 segundos por canal.
+- `POST /api/channels/{channelId}/messages` (bot ou pessoa (mensagens.enviar)): Manda uma mensagem num canal. Precisa de content, embeds, um anexo, uma figurinha ou um GIF. embeds e components só valem com token de bot (senão, rich_not_allowed). Com token de pessoa, um texto que é comando do app (/play) roda o comando e responde 202. Conta no limite de 5 mensagens a cada 5 segundos por canal.
   - corpo: `{ allowed_mentions?: MencoesPermitidas, attachment_ids?: string[] /* Ids de arquivos já enviados em /attachments. */, components?: NovaLinha[] /* até 5. Botões e listas; só de bot (webhook: só botão de link). */, content?: string /* até 4000 letras. O texto, com a formatação do chat. */, embeds?: NovoEmbed[] /* até 10. Cartões; só de bot e webhook. Até 6.000 letras somadas. */, gif_url?: string, mention_role_ids?: string[] /* Cargos que o texto menciona com @. */, reply_to_id?: string /* Responde a esta mensagem. */, sticker_id?: string /* Figurinha do servidor. */ }`
   - devolve 201: `Mensagem`
 - `PATCH /api/channels/{channelId}/messages/{messageId}` (bot ou pessoa (mensagens.enviar)): Edita uma mensagem sua. Campo que não veio fica como está; lista vazia tira.
@@ -238,6 +238,14 @@ Todo erro é um JSON com `error`, para gente, e quase sempre `code`, para o prog
   - devolve 200: `Bot`
 - `DELETE /api/bots/{botId}/listing` (pessoa (bots.gerenciar)): Tira um bot seu da vitrine.
   - devolve 200: `Bot`
+- `GET /api/bots/{botId}/rules` (pessoa (bots.gerenciar)): Lista as regras de um bot sem código seu. status traz a última vez que a regra rodou e o motivo da última falha.
+  - devolve 200: `{ rules: object[] }`
+- `PUT /api/bots/{botId}/rules` (pessoa (bots.gerenciar)): Troca a lista inteira de regras de um bot seu. Troca a lista inteira. Mande o id das regras que continuam. Erro: invalid_rules, com errors.
+  - corpo: `{ rules: object[] /* até 50. O formato está em https://salinha.bhrx.com.br/dev/regras.schema.json. */ }`
+  - devolve 200: `{ rules: object[] }`
+- `POST /api/bots/{botId}/rules/validate` (pessoa (bots.gerenciar)): Confere regras sem salvar e diz o que corrigir. Não salva nada.
+  - corpo: `{ rules: object[] /* até 50. O formato está em https://salinha.bhrx.com.br/dev/regras.schema.json. */ }`
+  - devolve 200: `ConferenciaDasRegras`
 - `GET /api/bots/{botId}/servers` (pessoa (servidores.gerenciar)): Lista os servidores em que você pode pôr um bot. permissions é o máximo que você pode dar ao bot em cada servidor.
   - devolve 200: `Target[]`
 - `GET /api/servers/{id}/bots` (pessoa (servidores.gerenciar)): Lista os bots de um servidor.
@@ -721,6 +729,7 @@ Todo erro é um JSON com `error`, para gente, e quase sempre `code`, para o prog
 - `ComandoUsado`: `{ name: string, options: { [chave]: any } }`
 - `Componente`: `{ custom_id?: string, disabled?: boolean, emoji?: string, label?: string, max_values?: integer | null, min_values?: integer | null, options?: OpcaoDaLista[], placeholder?: string, style?: integer, type: integer, url?: string }`
 - `ComponenteUsado`: `{ custom_id: string, kind: string, values: string[] }`
+- `ConferenciaDasRegras`: `{ errors: Problema[], valid: boolean, warnings: Problema[] }`
 - `Conversation`: `{ created_at: string, disappearing_seconds: integer | null, icon_url?: string | null, id: string, name: string, owner_id?: string | null, type: string, updated_at: string, user_a_id?: string, user_b_id?: string }`
 - `Creator`: `{ display_name: string, id: string }`
 - `Detail`: `{ created_at: string, disappearing_seconds: integer | null, icon_url?: string | null, id: string, members: OtherUser[], name: string, owner_id?: string | null, type: string, updated_at: string, user_a_id?: string, user_b_id?: string }`
@@ -728,7 +737,7 @@ Todo erro é um JSON com `error`, para gente, e quase sempre `code`, para o prog
 - `Emoji`: `{ content_type: string, created_at: string, id: string, name: string, server_id: string, size_bytes: integer, uploader_id: string }`
 - `Enquete`: `{ allow_multiselect: boolean, answers: PollAnswer[], ended_at?: string | null, expires_at: string, question: string, total_voters: integer }`
 - `Entry`: `{ action: string, actor_avatar_url: string | null, actor_id: string, actor_name: string, changes: Change[], channel_id: string, channel_name: string, created_at: string, id: integer, reason: string, target_id: string, target_name: string, target_type: string }`
-- `Erro`: `{ code?: string /* Código estável, para o programa decidir. */, error: string /* O que houve, em português. */, errors?: { message: string, path: string }[] /* Um item por campo errado (invalid_message). */, retry_after?: integer /* Segundos até poder tentar de novo (429). */, scope?: string /* O escopo que falta (missing_scope). */ }`
+- `Erro`: `{ code?: string /* Código estável, para o programa decidir. */, error: string /* O que houve, para gente ler. */, errors?: { message: string, path: string }[] /* Um item por campo errado (invalid_message). */, retry_after?: integer /* Segundos até poder tentar de novo (429). */, scope?: string /* O escopo que falta (missing_scope). */ }`
 - `Escolha`: `{ name: string, value: any }`
 - `EtiquetaDoForum`: `{ emoji: string, id: string, name: string }`
 - `Event`: `{ banner_id: string | null, canceled_at?: string | null, created_at: string, created_by: string | null, description: string, duration_minutes: integer, finished_at?: string | null, game_name: string | null, going_count: integer, id: string, my_rsvp: boolean | null, next_start_at: string, occurrences_done: integer, recurrence: string, recurrence_count: integer | null, recurrence_until: string | null, reminder_offsets: integer[], scope: string, server_id: string, starts_at: string, text_channel_id: string | null, title: string, voice_channel_id: string | null }`
@@ -785,6 +794,7 @@ Todo erro é um JSON com `error`, para gente, e quase sempre `code`, para o prog
 - `Plugin`: `{ author_id: string, author_username: string, created_at: string, description: string, icon: string, id: string, link_enabled: boolean, live_version: integer, name: string, panel_url: string, permissions: string[], review_note: string | null, review_version: integer | null, source: string, status: string, updated_at: string, version: integer }`
 - `PollAnswer`: `{ answer_id: integer, count: integer, emoji?: string | null, image_url?: string | null, me_voted: boolean, text: string }`
 - `Post`: `{ archived: boolean, author: Autor | null, auto_archive_minutes: integer, created_at: string, id: string, image: Anexo | null, joined?: boolean | null, last_activity_at: string, locked: boolean, member_count: integer, message_count: integer, name: string, owner_id: string, parent_id: string, pinned: boolean, preview: string, server_id: string, source_message_id: string | null, tag_ids: string[] }`
+- `Problema`: `{ message: string, path: string }`
 - `Profile`: `{ banner: Art, description: string, games: Game[], private: boolean, strip: Art, tag: Tag | null, theme: FundoDoServidor, traits: Trait[] }`
 - `ProfileLink`: `{ url: string }`
 - `PublicBadge`: `{ category: string, description: string, name: string, rarity: string, tier: integer, tier_name: string, tiers: PublicTier[], unit: string, unlocked_at: string, value?: integer }`

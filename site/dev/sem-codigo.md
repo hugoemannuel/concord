@@ -6,8 +6,8 @@ Você diz "quando isto acontecer, faça aquilo" e a Salinha faz. Não há progra
 
 1. Abra **Configurações → Bots e API** e toque em **Criar bot**.
 2. Em **Começar**, escolha o servidor em que ele vai ficar.
-3. Escolha **Sem código** e monte a primeira regra. Se preferir, escolha **Com IA**, diga o que quer, leve o texto à sua IA e cole a resposta dela em **Sem código**.
-4. Salve. A regra já vale.
+3. Escolha **Sem código** e monte a primeira regra. Se preferir, escolha **Com IA**, diga o que quer, leve o texto à sua IA e cole a resposta dela em **Sem código → Colar da IA**. Antes de salvar, o app mostra em frases o que vai mudar.
+4. Salve. A regra já vale. Os **Modelos prontos** dão uma regra feita para você só ajustar.
 
 O bot só faz o que o cargo dele deixa. Se uma regra não funciona, a ficha dela mostra o motivo da última falha.
 
@@ -15,7 +15,7 @@ O bot só faz o que o cargo dele deixa. Se uma regra não funciona, a ficha dela
 
 ## Uma regra por dentro
 
-As regras são uma lista em JSON, que dá para copiar, guardar e colar em outro bot. É também o que uma IA devolve.
+As regras são uma lista em JSON. **Copiar as regras** leva a lista para guardar ou para outro bot, e **Colar da IA** a recebe. É também o que uma IA devolve.
 
 ```json regras.json
 [
@@ -27,7 +27,7 @@ As regras são uma lista em JSON, que dá para copiar, guardar e colar em outro 
     "actions": [
       {
         "type": "send_message",
-        "channel_id": "ID-DO-CANAL",
+        "channel_id": "00000000-0000-4000-8000-000000000001",
         "content": "Oi, {usuario}! Que bom ter você em {servidor}.",
         "components": [
           { "type": 1, "components": [{ "type": 2, "style": 3, "label": "Quero jogar", "custom_id": "quero-jogar" }] }
@@ -39,7 +39,7 @@ As regras são uma lista em JSON, que dá para copiar, guardar e colar em outro 
     "name": "Cargo de quem joga",
     "trigger": { "type": "button", "custom_id": "quero-jogar" },
     "actions": [
-      { "type": "toggle_role", "role_id": "ID-DO-CARGO" },
+      { "type": "toggle_role", "role_id": "00000000-0000-4000-8000-000000000002" },
       { "type": "reply", "content": "Feito! Toque de novo para desfazer.", "ephemeral": true }
     ]
   },
@@ -53,14 +53,14 @@ As regras são uma lista em JSON, que dá para copiar, guardar e colar em outro 
   {
     "name": "Futebol de quinta",
     "trigger": { "type": "schedule", "daily_at": "18:00", "weekdays": [4] },
-    "actions": [{ "type": "send_message", "channel_id": "ID-DO-CANAL", "content": "Hoje tem futebol! Quem vai?" }]
+    "actions": [{ "type": "send_message", "channel_id": "00000000-0000-4000-8000-000000000001", "content": "Hoje tem futebol! Quem vai?" }]
   }
 ]
 ```
 
 Até 50 regras por bot, cada uma com um gatilho e de 1 a 5 ações, feitas na ordem. A resposta (`reply` ou `random_reply`) sai por último, e só se as outras deram certo: "Cargo dado!" nunca mente. Se algo falha num comando ou botão, a pessoa é avisada. O formato completo, para o editor ou a IA conferir, está em [regras.schema.json](https://salinha.bhrx.com.br/dev/regras.schema.json). Campo desconhecido é erro.
 
-`ID-DO-CANAL` e `ID-DO-CARGO` são UUIDs, não nomes. O texto pronto do app (**Com IA**) já leva os ids do seu servidor, e no editor você escolhe pelo nome.
+`channel_id` e `role_id` são UUIDs, não nomes. O texto pronto do app (**Com IA**) já leva os do seu servidor. Os do exemplo (`00000000-0000-4000-8000-000000000001` e `00000000-0000-4000-8000-000000000002`) são de mentira: cole, salve no bot e depois abra cada regra e escolha o canal e o cargo pelo nome. Até lá, a regra não faz nada.
 
 ## Gatilhos
 
@@ -92,17 +92,18 @@ Até 50 regras por bot, cada uma com um gatilho e de 1 a 5 ações, feitas na or
 
 - No máximo uma resposta (`reply` ou `random_reply`) por regra.
 - `ephemeral: true` (só a pessoa vê) vale em `command` e `button`.
+- Botão ou comando que só mexe em cargo não precisa de `reply`: o bot diz sozinho, só para a pessoa, "Agora você tem o cargo X" ou "Você não tem mais o cargo X". Dar um cargo a quem já o tem não é erro.
 - `embeds` segue o formato dos [cartões](https://salinha.bhrx.com.br/dev/bots/#cartoes-embeds). `components` aceita botões, mas não listas. Todo botão com `custom_id` precisa de uma regra com o gatilho `button`.
 
 ## Condições
 
 Todas são opcionais, e `conditions` também.
 
-| Campo | Faz |
-|---|---|
-| `channel_ids` | Só nestes canais (vazio: todos) |
-| `role_ids` | Só para quem tem um destes cargos (vazio: todo mundo) |
-| `cooldown_seconds` | Espera entre um uso e outro no servidor, até 86400 |
+| Campo | Faz | Não vale em |
+|---|---|---|
+| `channel_ids` | Só nestes canais (vazio: todos) | `member_join`, `member_leave`, `schedule` |
+| `role_ids` | Só para quem tem um destes cargos (vazio: todo mundo) | `member_join`, `member_leave`, `schedule` |
+| `cooldown_seconds` | Espera entre um uso e outro no servidor, até 86400 | |
 
 ## Variáveis
 
@@ -110,13 +111,13 @@ Valem nos textos das mensagens, dos cartões e das respostas sorteadas.
 
 | Escreva | Vira |
 |---|---|
-| `{usuario}` | A menção a quem disparou |
-| `{usuario.nome}` | O nome dela, sem avisar |
+| `{usuario}` | A menção a quem disparou (menos em `schedule`) |
+| `{usuario.nome}` | O nome dela, sem avisar (vale até para quem saiu; menos em `schedule`) |
 | `{servidor}`, `{servidor.membros}` | O nome do servidor e quantas pessoas ele tem |
 | `{canal}` | O canal |
 | `{mensagem}` | O que a pessoa escreveu (em `message` e `mention`) |
 | `{opcao.NOME}` | O que ela preencheu no comando |
-| `{membro.aleatorio}` | Uma pessoa sorteada que vê o canal |
+| `{membro.aleatorio}` | A menção a uma pessoa sorteada que vê o canal (nunca um bot) |
 | `{aleatorio:cara\|coroa}` | Um dos textos |
 | `{numero:1-100}` | Um número sorteado |
 | `{contador:NOME}` | Soma 1 e mostra o total. Cada servidor tem o seu |
@@ -135,4 +136,4 @@ Com um token pessoal que tenha `bots.gerenciar`:
 - `POST /api/bots/{id}/rules/validate` confere sem salvar e diz cada erro, com o caminho do campo.
 - `PUT /api/bots/{id}/rules` troca a lista inteira. Mande o `id` das que continuam.
 
-As três usam `{ "rules": [...] }`.
+As três recebem ou devolvem `{ "rules": [...] }`; `validate` responde `{ "valid", "errors", "warnings" }`.

@@ -36,7 +36,7 @@ bot.on('message.create', (e) => {
 |---|---|---|
 | `ready` | Conectou | `bot`, `servers` |
 | `message.create`, `message.update` | Mensagem nova ou editada | `message`, `user`, `channel_id` ou `conversation_id`, `server_id`, `reply()` |
-| `message.delete` | Mensagem apagada | `message_id` |
+| `message.delete` | Mensagem apagada (em canal, só se o bot lê as mensagens) | `message_id` |
 | `reaction.add`, `reaction.remove` | Reação posta ou tirada | `message_id`, `user_id`, `emoji` |
 | `member.join`, `member.update` | Entrou, ou mudou de apelido ou cargo | `member`, `user`, `server_id` |
 | `member.leave` | Saiu do servidor | `user_id`, `server_id` |
@@ -72,7 +72,7 @@ O primeiro argumento de `send` é o id de um canal, um evento ou uma mensagem: `
 
 - **Mencionar:** escreva `@nome_de_usuario` no `content` (é o `username`, não o nome que aparece). Dentro de um cartão a menção não avisa ninguém. `@all` e cargos só avisam com `allowed_mentions: { parse: ['users', 'roles', 'everyone'] }` e com a permissão **Mencionar @all, @here e cargos**.
 - **Formatação:** `**negrito**`, `*itálico*`, `~~riscado~~`, `||spoiler||`, `` `código` ``, blocos com três crases, listas, `> citação` e títulos com `#`. Bots e webhooks também usam `[texto](https://endereço)`.
-- **Data no fuso certo:** `<t:1766512800:F>` vira a data por extenso, no horário de Brasília.
+- **Data no fuso certo:** num cartão, `<t:1766512800:F>` vira `23/12/2025 15:00`, no horário de Brasília. No `content` de um bot, escreva a data você mesmo.
 
 ### Cartões (embeds)
 
@@ -114,7 +114,7 @@ Precisa ter ao menos um destes: `title`, `description`, `fields`, `author`, `foo
 
 Também saem do arquivo: `button`, `link`, `row` e `select` (montam os botões), `PERMISSIONS`, `hasPermission` e `SalinhaError`. Com TypeScript, ou para o editor completar sozinho, baixe também o [salinha.d.ts](/dev/salinha.d.ts).
 
-**Erros:** a API recusou? A chamada lança um `SalinhaError` com `message` (em português), `code`, `status` e `errors` (campo a campo). No 429 o SDK espera e tenta de novo sozinho; se a espera passar de 30 segundos, ele lança o erro com `retryAfter`. Um erro dentro de um comando ou evento não derruba o bot: vai para o terminal, e quem usou o comando lê "Algo deu errado. Tente de novo.".
+**Erros:** a API recusou? A chamada lança um `SalinhaError` com `message` (quase sempre em português), `code`, `status` e `errors` (campo a campo). No 429 o SDK espera e tenta de novo sozinho; se a espera passar de 30 segundos, ele lança o erro com `retryAfter`. Um erro dentro de um comando ou evento não derruba o bot: vai para o terminal, e quem usou o comando lê "Algo deu errado. Tente de novo.". Use `await` ou `return` nas chamadas, para uma esperar a outra.
 
 **Dados:** o SDK não guarda nada. Se o bot precisa lembrar de algo depois de reiniciar, grave num arquivo, como fazem os [exemplos](/dev/exemplos/).
 
@@ -137,6 +137,7 @@ O bot fica no ar enquanto o programa roda. Para não depender do seu computador 
 After=network-online.target
 
 [Service]
+User=eu
 WorkingDirectory=/home/eu/meu-bot
 ExecStart=/usr/bin/node --env-file=.env bot.mjs
 Restart=always

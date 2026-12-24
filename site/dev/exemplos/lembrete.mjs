@@ -4,7 +4,7 @@
 //
 // Permissões do bot: Ver canais e Enviar mensagens.
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
-import { Bot } from './salinha.js'
+import { Bot, SalinhaError } from './salinha.js'
 
 const bot = new Bot({ token: process.env.SALINHA_TOKEN, url: process.env.SALINHA_URL })
 
@@ -43,14 +43,22 @@ bot.command('lembrete', 'Lembra você de algo mais tarde', OPTIONS, async (i) =>
 })
 
 // Um relógio só para todos, em vez de um timer por lembrete: não se perde ao reiniciar.
+let sending = false
 setInterval(async () => {
-  const due = reminders.filter((r) => r.at <= Date.now())
-  if (!due.length) return
-  reminders = reminders.filter((r) => !due.includes(r))
-  save()
-  for (const r of due) {
-    await bot.send(r, `⏰ @${r.username}, você pediu para lembrar: ${r.text}`).catch((e) => console.error('Lembrete não saiu:', e.message))
+  if (sending) return
+  sending = true
+  for (const r of reminders.filter((r) => r.at <= Date.now())) {
+    try {
+      await bot.send(r, `⏰ @${r.username}, você pediu para lembrar: ${r.text}`)
+    } catch (e) {
+      console.error('Lembrete não saiu:', e.message)
+      // Sem internet: fica na lista e tenta de novo. Recusado (canal apagado, por exemplo): desiste.
+      if (!(e instanceof SalinhaError)) break
+    }
+    reminders = reminders.filter((other) => other !== r)
+    save()
   }
+  sending = false
 }, 1000)
 
 bot.start()

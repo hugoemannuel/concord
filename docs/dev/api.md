@@ -16,7 +16,7 @@ curl -H "Authorization: Bot $SALINHA_TOKEN" -H "Content-Type: application/json" 
 | Pessoal | `sp_` | você, só com os escopos marcados | **Configurações → Bots e API → Tokens pessoais** |
 | De OAuth | `so_` | você, só com os escopos marcados | ao [ligar uma IA](/dev/mcp/) |
 
-Os ids são UUIDs. As datas vêm em ISO 8601, em UTC. Rota que não está aqui responde 403 `route_not_allowed`.
+Os ids são UUIDs. As datas vêm em ISO 8601, em UTC. Rota do app que não está aqui responde 403 `route_not_allowed`.
 
 **Escopos**, para token pessoal e de OAuth:
 
@@ -24,7 +24,7 @@ Os ids são UUIDs. As datas vêm em ISO 8601, em UTC. Rota que não está aqui r
 
 ## Erros
 
-Todo erro é um JSON com `error`, para gente, e quase sempre `code`, para o programa.
+Quase todo erro é um JSON com `error`, um texto para gente (alguns ainda em inglês), e `code`, para o programa. Decida pelo status e pelo `code`; umas poucas rotas respondem sem corpo.
 
 | Resposta | O que houve |
 |---|---|

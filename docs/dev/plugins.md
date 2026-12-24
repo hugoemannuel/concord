@@ -62,10 +62,10 @@ O texto abaixo é o mesmo que o app entrega à IA em **Criar com IA**. Ele diz o
 
 ## Página no seu endereço
 
-Um plugin também pode ser uma página hospedada por você, cadastrada pela API com `panel_url` (`POST /api/plugins`). Aí o SDK não vem pronto: inclua-o com uma tag script comum.
+Um plugin também pode ser uma página `https` hospedada por você, cadastrada pela API com `panel_url` (`POST /api/plugins`). Ele só pode ser instalado, até por você, depois que o time da Salinha aprova, e **não ganha permissão nenhuma**: não sabe quem abriu, não guarda dados na Salinha e não manda mensagem. Do objeto `salinha`, só funcionam `tema` e `tamanho`, com o SDK incluído por você:
 
 ```html
 <script src="https://salinha.bhrx.com.br/dev/salinha-plugin.js"></script>
 ```
 
-Esse tipo só aparece para os outros depois que o time aprova. Prefira guardar a página na Salinha.
+Para todo o resto, guarde a página na Salinha.

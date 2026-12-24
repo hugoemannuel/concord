@@ -18,7 +18,7 @@ Um arquivo de SDK, sem instalar nada. Bot no ar em três passos.
 3. Toque em **Copiar e abrir o Claude** (ou o ChatGPT) e cole. O texto já leva o que a IA precisa saber, com os ids dos canais do seu servidor.
 4. Cole a resposta onde o app pedir. Pronto.
 
-Para um **plugin**, que é um painel dentro do canal, o caminho é o mesmo em **Configurações → Plugins → Criar com IA**.
+Para um **plugin**, que é um painel dentro do canal, o caminho é o mesmo em **Configurações → Plugins → Criar plugin → Criar com IA**.
 
 Quer pedir por fora do app? Dê à sua IA este endereço, que tem a documentação inteira em um arquivo só:
 
@@ -30,7 +30,7 @@ https://salinha.bhrx.com.br/dev/llms-full.txt
 
 ## Com código
 
-Você precisa do [Node 22 ou mais novo](https://nodejs.org/pt) e de um bot criado em **Configurações → Bots e API**, já adicionado ao seu servidor.
+Você precisa do [Node](https://nodejs.org/pt) 22.7 ou mais novo (a versão recomendada no site serve) e de um bot criado em **Configurações → Bots e API**, já adicionado ao seu servidor.
 
 1. Crie uma pasta e baixe nela o [salinha.js](/dev/salinha.js) (botão direito, **Salvar link como**).
 2. Salve estes dois arquivos na mesma pasta, com estes nomes exatos (`.env` começa com ponto e não tem `.txt` no fim):

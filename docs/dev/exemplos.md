@@ -1,6 +1,6 @@
 # Exemplos prontos
 
-Cinco programas inteiros para copiar, e um bot em Python. Cada um é um arquivo que funciona do jeito que está: ele roda num servidor de verdade a cada mudança da Salinha.
+Cinco programas inteiros para copiar, e um bot em Python. Cada um é um arquivo só, que funciona do jeito que está: foi testado num servidor de verdade.
 
 Para os bots, siga os [três passos](/dev/#com-codigo) e troque o conteúdo do `bot.mjs` pelo do exemplo. Tudo é configurado por comando dentro da Salinha, sem procurar id nenhum.
 

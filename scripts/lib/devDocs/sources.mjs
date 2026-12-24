@@ -54,7 +54,11 @@ function mcpGuides({ setupGuides }) {
 
 /** As regras que o app manda para a IA; o pedido da pessoa fica de fora, e os títulos descem um nível. */
 function pluginText({ buildAiPrompt }) {
-  return buildAiPrompt('').split('\n\n## O que o plugin deve fazer')[0].replace(/^## /gm, '### ')
+  const rules = buildAiPrompt('').split('\n\n## O que o plugin deve fazer')[0]
+  // Aqui não é um pedido: o jeito de responder está em docs/dev/para-ia.md.
+  const text = rules.replace(/Você vai escrever um plugin para a Salinha[^.]*\. | Responda só com o código[^\n]*/g, '')
+  if (text.length === rules.length || /Responda só/.test(text)) throw new Error('o começo de plugins/lib/ai/prompt.ts mudou: ajuste pluginText')
+  return text.replace(/^## /gm, '### ')
 }
 
 /** { nome: { md, html? } } de cada {{diretiva}}. */

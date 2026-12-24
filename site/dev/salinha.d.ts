@@ -249,10 +249,11 @@ export interface Interaction {
   /** O que veio no lugar do * de 'voto:*'. */
   param: string
   readonly answered: boolean
+  readonly waiting: boolean
   can(permission: keyof typeof PERMISSIONS): boolean
-  reply(message: Answer): Promise<Message | null>
+  reply(message: Answer): Promise<Message>
   defer(options?: { ephemeral?: boolean }): Promise<void>
-  update(message: Answer): Promise<Message | null>
+  update(message: Answer): Promise<Message>
   deferUpdate(): Promise<void>
   modal(form: Modal): Promise<void>
   edit(message: Answer): Promise<Message>
@@ -265,7 +266,7 @@ export class Bot {
   constructor(options: { token?: string; url?: string; log?: (...parts: unknown[]) => void })
   me: BotProfile | null
   servers: BotServer[]
-  waits: { first: number; max: number; restart: number; full: number; silence: number; settled: number }
+  waits: { first: number; max: number; restart: number; full: number; silence: number; settled: number; retry: number; request: number }
   command(name: string, description: string, handler: Handler<Interaction>): this
   command(name: string, description: string, options: CommandOption[], handler: Handler<Interaction>): this
   button(customId: string, handler: Handler<Interaction>): this
