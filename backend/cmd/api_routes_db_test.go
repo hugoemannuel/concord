@@ -21,7 +21,7 @@ import (
 // as que já existem e para as que nascerem com o mesmo caminho.
 var neverOpen = regexp.MustCompile(`^/(api/(` + strings.Join([]string{
 	`auth/`, `admin/`, `creditos`, `palpites`, `apoio`, `natal/`, `calls`, `guest`, `comunicados`, `avisos`,
-	`obs/`, `push/`, `ws/`, `reports`, `salinha/reports`, `servers/:id/reports`, `servers/:id/conduta`,
+	`obs/`, `push/`, `ws/`, `reports`, `salinha/reports`, `moderation-notices`, `servers/:id/reports`, `servers/:id/conduta`,
 	`tokens`, `oauth`, `mcp`, `bots/:botId/token`,
 	`users/me/(password|email|username|delete|message-purge|saved-profiles)`,
 	`servers/:id/owner$`, `attachments/:id/open`, `changelog/`, `xp-events`,

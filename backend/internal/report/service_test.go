@@ -76,6 +76,11 @@ func (f *fakeStore) CountOpenSalinha(_ context.Context) (int, error) {
 	return f.openSal, nil
 }
 
+func (f *fakeStore) Reopen(_ context.Context, id string) error {
+	f.byID[id].Status = StatusOpen
+	return nil
+}
+
 func (f *fakeStore) Resolve(_ context.Context, id string, status Status, actorID, note string) (*Report, error) {
 	if f.resolveErr != nil {
 		return nil, f.resolveErr

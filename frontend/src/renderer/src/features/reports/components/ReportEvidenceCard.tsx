@@ -7,16 +7,9 @@ import { profileMediaSrc } from '../../profile/lib/profileMedia'
 import type {
   MessageSnapshot,
   ProfileSnapshot,
-  ReportItem,
-  ReportStatus
+  ReportItem
 } from '../api/reports'
-import { categoryLabel, isSensitiveCategory, REPORT_MAX_DETAILS } from '../lib/reportMeta'
-
-const STATUS_META: Record<ReportStatus, { label: string; badge: string }> = {
-  open: { label: 'Em aberto', badge: 'bg-warning/15 text-warning' },
-  resolved: { label: 'Resolvida', badge: 'bg-success/15 text-success' },
-  dismissed: { label: 'Arquivada', badge: 'bg-fg/10 text-muted' }
-}
+import { categoryLabel, isSensitiveCategory, REPORT_MAX_DETAILS, reportBadge } from '../lib/reportMeta'
 
 function SensitiveImage({
   url,
@@ -160,9 +153,11 @@ function ProfileEvidence({
 
 function ResolveControls({
   busy,
+  resolveLabel,
   onResolve
 }: {
   busy: boolean
+  resolveLabel: string
   onResolve: (action: 'resolved' | 'dismissed', note: string) => Promise<void>
 }): React.JSX.Element {
   const [note, setNote] = useState('')
@@ -188,7 +183,7 @@ function ResolveControls({
           loading={busy}
           onClick={() => void onResolve('resolved', note)}
         >
-          Resolver
+          {resolveLabel}
         </Button>
       </div>
     </div>
@@ -201,6 +196,9 @@ export interface ReportEvidenceCardProps {
   onResolve: (action: 'resolved' | 'dismissed', note: string) => Promise<void>
   onJumpToMessage?: () => void
   onDeleteMessage?: () => void
+  resolveLabel?: string
+  /** Ações a mais, entre a evidência e a resolução (a moderação da Salinha). */
+  children?: React.ReactNode
 }
 
 function ReportEvidenceCard({
@@ -208,10 +206,12 @@ function ReportEvidenceCard({
   busy = false,
   onResolve,
   onJumpToMessage,
-  onDeleteMessage
+  onDeleteMessage,
+  resolveLabel = 'Resolver',
+  children
 }: ReportEvidenceCardProps): React.JSX.Element {
   const sensitive = isSensitiveCategory(report.category)
-  const st = STATUS_META[report.status]
+  const st = reportBadge(report)
   const when = new Date(report.created_at).toLocaleString('pt-BR', {
     dateStyle: 'short',
     timeStyle: 'short'
@@ -263,8 +263,10 @@ function ReportEvidenceCard({
         </div>
       )}
 
+      {children}
+
       {report.status === 'open' ? (
-        <ResolveControls busy={busy} onResolve={onResolve} />
+        <ResolveControls busy={busy} resolveLabel={resolveLabel} onResolve={onResolve} />
       ) : (
         report.resolution_note && (
           <p className="border-t border-subtle pt-2 text-ds-xs text-muted">

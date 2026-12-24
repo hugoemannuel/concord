@@ -21,6 +21,7 @@ import (
 	"gin-quickstart/backend/internal/guest"
 	"gin-quickstart/backend/internal/interaction"
 	"gin-quickstart/backend/internal/message"
+	"gin-quickstart/backend/internal/moderacao"
 	"gin-quickstart/backend/internal/music"
 	"gin-quickstart/backend/internal/permission"
 	"gin-quickstart/backend/internal/platform/bodylimit"
@@ -74,6 +75,8 @@ type app struct {
 	botRules *botrules.Engine
 	// accountDeletion apaga uma conta (ou o usuário de um bot) com tudo o que é dela.
 	accountDeletion *accountdeletion.Service
+	// moderacao: avisos e punições a partir de uma denúncia (wireModeracao).
+	moderacao *moderacao.Service
 
 	userRepository *user.Repository
 	userService    *user.Service

@@ -31,7 +31,10 @@ func suspendTx(ctx context.Context, tx pgx.Tx, userID string) (bool, error) {
 
 // Unsuspend tira a suspensão. true = mudou (estava suspensa).
 func (r *Repository) Unsuspend(ctx context.Context, userID string) (bool, error) {
+	// A punição que nasceu de uma denúncia (ADR 0132) acaba junto: senão a
+	// próxima suspensão mostraria o motivo e o prazo da antiga.
 	tag, err := r.db.Exec(ctx, `
+		WITH lifted AS (UPDATE account_punishments SET lifted_at = NOW() WHERE user_id = $1 AND lifted_at IS NULL)
 		UPDATE users SET suspended_at = NULL, updated_at = NOW()
 		WHERE id = $1 AND suspended_at IS NOT NULL`, userID)
 	if err != nil {

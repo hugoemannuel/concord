@@ -6,6 +6,7 @@ import type { AuthResponse, LoginInput, RegisterInput } from '../api/auth'
 import type { RegisterValues } from './authForms'
 import type { User } from '../store/authStore'
 import { emailActionErrorMessage, isConnectionError, loginErrorMessage, registerErrorMessage, statusOf } from './loginError'
+import { punishmentFrom, punishmentMessage } from './punishment'
 import { loginIdentifierError } from './loginIdentifier'
 
 export interface LoginFieldErrors {
@@ -55,6 +56,12 @@ const failure = (err: unknown, message: (e: unknown) => string): { kind: 'error'
   offline: isConnectionError(err)
 })
 
+/** Suspensa ou banida: o motivo e o prazo no lugar da frase geral. */
+function loginMessage(err: unknown): string {
+  const punishment = punishmentFrom(err)
+  return punishment ? punishmentMessage(punishment) : loginErrorMessage(err)
+}
+
 export async function runLogin(deps: AuthDeps, input: LoginInput): Promise<LoginOutcome> {
   try {
     await enter(deps, await deps.login(input))
@@ -62,7 +69,7 @@ export async function runLogin(deps: AuthDeps, input: LoginInput): Promise<Login
   } catch (err) {
     // Como no Discord: 401 não diz qual dos dois está errado.
     if (statusOf(err) === 401) return { kind: 'invalid' }
-    return failure(err, loginErrorMessage)
+    return failure(err, loginMessage)
   }
 }
 

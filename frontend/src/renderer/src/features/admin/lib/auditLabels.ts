@@ -12,6 +12,12 @@ const ACTIONS: Record<string, string> = {
   'usuario.reativar': 'reativou',
   'usuario.fundador_dar': 'deu o Fundador',
   'usuario.fundador_tirar': 'tirou o Fundador',
+  'denuncia.aviso': 'avisou (denúncia)',
+  'denuncia.limpeza': 'limpou o perfil (denúncia)',
+  'denuncia.suspensao': 'suspendeu (denúncia)',
+  'denuncia.banimento': 'baniu (denúncia)',
+  'denuncia.reativacao': 'reativou (denúncia)',
+  'denuncia.reabertura': 'reabriu a denúncia',
   'comunicado.testar': 'mandou um comunicado só para si',
   'comunicado.enviar': 'mandou um comunicado'
 }

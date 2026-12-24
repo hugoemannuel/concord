@@ -4,6 +4,7 @@ import { stickerUnavailable } from '../lib/messageItem'
 import CallInviteCard from '../../call/components/CallInviteCard'
 import MessageInviteEmbeds from '../../servers/components/ServerInviteEmbed'
 import NameVoteInviteEmbed from '../../namevote/components/NameVoteInviteEmbed'
+import NoticeEmbed from '../../moderacao/components/NoticeEmbed'
 import MatchInviteEmbed from '../../salinhasEmJogo/components/MatchInviteEmbed'
 import MessageEmbeds from '../../linkpreview/components/MessageEmbeds'
 import ViewOnceMessage from '../../viewOnce/components/ViewOnceMessage'
@@ -81,6 +82,7 @@ export default function MessageContent({
       )}
       {message.content && <NameVoteInviteEmbed content={message.content} authorId={message.author_id} />}
       <MatchInviteEmbed content={message.content} authorId={message.author_id} />
+      <NoticeEmbed content={message.content} authorId={message.author_id} />
       <MessageStickerSlot message={message} />
       {message.gif_url && <MessageGif gifUrl={message.gif_url} metadata={message.gif_metadata} />}
       {message.attachments?.length ? (

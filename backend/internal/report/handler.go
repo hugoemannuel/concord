@@ -178,7 +178,7 @@ func parseStatusQuery(s string) (Status, bool) {
 		return "", true
 	}
 	st := Status(s)
-	return st, st == StatusOpen || st == StatusResolved || st == StatusDismissed
+	return st, st == StatusOpen || st == StatusWaiting || st == StatusResolved || st == StatusDismissed
 }
 
 func parseTargetQuery(t string) (TargetType, bool) {

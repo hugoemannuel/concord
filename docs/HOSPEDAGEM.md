@@ -1307,8 +1307,8 @@ Abas:
 
 **Suspensão:** grava `users.suspended_at` (migration 000252) e encerra as
 sessões na hora. Enquanto suspensa, o login responde "conta suspensa" (403,
-depois da senha certa) e nenhum token da conta vale. O motivo fica só na
-auditoria. Plano B (sem o painel; os tokens antigos caem em até 1 minuto e o
+depois da senha certa) e nenhum token da conta vale. O motivo da
+suspensão feita pelo painel fica só na auditoria. Plano B (sem o painel; os tokens antigos caem em até 1 minuto e o
 WebSocket aberto só cai quando a pessoa reconectar):
 ```sql
 UPDATE users SET suspended_at = NOW(), token_version = token_version + 1 WHERE lower(username) = lower('fulano');
@@ -1316,7 +1316,16 @@ DELETE FROM refresh_tokens WHERE user_id = (SELECT id FROM users WHERE lower(use
 DELETE FROM push_tokens WHERE user_id = (SELECT id FROM users WHERE lower(username) = lower('fulano'));
 -- reativar:
 UPDATE users SET suspended_at = NULL WHERE lower(username) = lower('fulano');
+UPDATE account_punishments SET lifted_at = NOW() WHERE lifted_at IS NULL AND user_id = (SELECT id FROM users WHERE lower(username) = lower('fulano'));
 ```
+
+**Pela denúncia** ([ADR 0132](adr/0132-aviso-e-punicao-pela-denuncia.md)): em Time →
+Denúncias dá para avisar a pessoa (DM do Salinha Bot, com prazo para ela se
+explicar), tirar itens do perfil, suspender com prazo e banir. Usa a mesma trava
+`suspended_at`; o motivo, o prazo e o destino dos servidores ficam em
+`account_punishments` e aparecem no login. A suspensão com prazo volta sozinha em
+até 1 minuto. O banimento manda um e-mail (o SMTP da confirmação de e-mail), só
+para endereço confirmado. "Reativar" no painel também encerra a punição.
 
 Limites da suspensão: quem já estava numa chamada com um app modificado pode
 continuar na sala de voz até o token do LiveKit vencer (até 6 h; o app normal sai
