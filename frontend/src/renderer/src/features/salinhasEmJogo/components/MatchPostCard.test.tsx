@@ -1,12 +1,16 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { MatchView } from '../api/salinhas'
 import { duelo, noActions, seat, vagas } from '../lib/fixtures.test-utils'
 import type { PostAction } from '../lib/postAction'
 import MatchPostCardView from './MatchPostCard'
 
-const render = (match: MatchView, action: PostAction): string =>
-  renderToStaticMarkup(<MatchPostCardView match={match} action={action} actions={noActions()} onShowTeams={() => {}} />)
+vi.mock('../../friends/components/ConfirmModal', () => ({ default: () => null }))
+
+const render = (match: MatchView, action: PostAction, canRemove = false): string =>
+  renderToStaticMarkup(
+    <MatchPostCardView match={match} action={action} actions={noActions()} canRemove={canRemove} onShowTeams={() => {}} />
+  )
 
 describe('MatchPostCardView', () => {
   it('vagas: o time, as vagas abertas e "Tô dentro"', () => {
@@ -40,6 +44,11 @@ describe('MatchPostCardView', () => {
     expect(html).toContain('Clã')
     expect(html).toContain('Você está no time')
     expect(html).toContain('Entrar na call')
+  })
+
+  it('"Remover partida" no próprio post para quem pode remover; os outros não veem', () => {
+    expect(render(vagas(), { kind: 'mine' }, true)).toContain('Remover partida')
+    expect(render(vagas(), { kind: 'join', label: 'Pegar a vaga' })).not.toContain('Remover partida')
   })
 
   it('quem não gerencia espera; partida fechada', () => {
