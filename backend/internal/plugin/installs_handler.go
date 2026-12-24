@@ -8,7 +8,7 @@ import (
 
 // ListServer: GET /servers/:id/plugins
 func (h *Handler) ListServer(c *gin.Context) {
-	list, err := h.Installs.ServerPlugins(c.Request.Context(), c.Param("id"), c.GetString("userID"))
+	list, err := h.Installs.ServerPlugins(c.Request.Context(), c.Param("id"), c.GetString("userID"), wantsHosted(c))
 	respond(c, http.StatusOK, list, err)
 }
 
@@ -26,13 +26,10 @@ func (h *Handler) Uninstall(c *gin.Context) {
 
 // SetEnabled: PUT /servers/:id/plugins/:pluginId/me
 func (h *Handler) SetEnabled(c *gin.Context) {
-	var body struct {
-		Enabled bool `json:"enabled"`
-	}
-	if err := c.ShouldBindJSON(&body); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "corpo da requisição inválido", "code": "invalid_body"})
+	var body Choice
+	if !bind(c, &body) {
 		return
 	}
-	err := h.Installs.SetEnabled(c.Request.Context(), c.Param("id"), c.GetString("userID"), c.Param("pluginId"), body.Enabled)
+	err := h.Installs.SetEnabled(c.Request.Context(), c.Param("id"), c.GetString("userID"), c.Param("pluginId"), body)
 	respondEmpty(c, err)
 }

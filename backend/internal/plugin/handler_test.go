@@ -19,8 +19,8 @@ type enabledStore struct {
 	on bool
 }
 
-func (e *enabledStore) SetEnabled(_ context.Context, _, _, _ string, on bool) error {
-	e.on = on
+func (e *enabledStore) SetEnabled(_ context.Context, _, _, _ string, c Choice) error {
+	e.on = c.Enabled
 	return nil
 }
 
@@ -102,7 +102,7 @@ func wantError(t *testing.T, w *httptest.ResponseRecorder, status int, code stri
 
 type failingStore struct{ fakeStore }
 
-func (f *failingStore) ListServer(context.Context, string, string) ([]ServerPlugin, error) {
+func (f *failingStore) ListServer(context.Context, string, string, bool) ([]ServerPlugin, error) {
 	return nil, errors.New("db fora")
 }
 

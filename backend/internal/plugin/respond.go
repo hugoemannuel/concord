@@ -41,6 +41,22 @@ var errCodes = []struct {
 	{ErrNotFound, http.StatusNotFound, "not_found"},
 	{ErrNoteRequired, http.StatusBadRequest, "note_required"},
 	{ErrInvalidNote, http.StatusBadRequest, "invalid_note"},
+	{ErrInvalidHTML, http.StatusBadRequest, "invalid_html"},
+	{ErrInvalidPermission, http.StatusBadRequest, "invalid_permission"},
+	{ErrInvalidSource, http.StatusBadRequest, "invalid_source"},
+	{ErrPluginLimit, http.StatusConflict, "plugin_limit"},
+	{ErrNotHosted, http.StatusConflict, "not_hosted"},
+	{ErrRemoved, http.StatusConflict, "removed"},
+	{ErrVersionChanged, http.StatusConflict, "version_changed"},
+	{ErrInvalidKey, http.StatusBadRequest, "invalid_key"},
+	{ErrInvalidValue, http.StatusBadRequest, "invalid_value"},
+	{ErrValueTooLarge, http.StatusRequestEntityTooLarge, "value_too_large"},
+	{ErrStorageFull, http.StatusRequestEntityTooLarge, "storage_full"},
+	{ErrStorageConflict, http.StatusConflict, "storage_conflict"},
+	{ErrStorageDenied, http.StatusForbidden, "storage_denied"},
+	{ErrInvalidReport, http.StatusBadRequest, "invalid_report"},
+	{ErrOwnPlugin, http.StatusBadRequest, "own_plugin"},
+	{ErrAlreadyReported, http.StatusConflict, "already_reported"},
 }
 
 // respondError segue o formato do repo: {"error": mensagem, "code": código}; no 500, sem detalhe.

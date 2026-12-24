@@ -11,56 +11,6 @@ import (
 	"gin-quickstart/backend/internal/permission"
 )
 
-type fakeStore struct {
-	plugin      Plugin
-	servers     []string
-	serversErr  error
-	calls       int
-	includeAll  bool
-	created     bool
-	draft       Draft
-	getErr      error
-	uninstalled bool
-}
-
-func (f *fakeStore) Create(_ context.Context, _ string, d Draft) (Plugin, error) {
-	f.draft = d
-	f.calls++
-	f.created = true
-	return f.plugin, nil
-}
-func (f *fakeStore) Get(_ context.Context, _ string) (Plugin, error) {
-	f.calls++
-	return f.plugin, f.getErr
-}
-func (f *fakeStore) List(_ context.Context, includeAll bool) ([]Plugin, error) {
-	f.calls++
-	f.includeAll = includeAll
-	return nil, nil
-}
-func (f *fakeStore) SetReview(_ context.Context, _ string, st Status, _ *string, _ string) (Plugin, error) {
-	f.calls++
-	f.plugin.Status = st
-	return f.plugin, nil
-}
-func (f *fakeStore) Install(context.Context, string, string, string) error { f.calls++; return nil }
-func (f *fakeStore) Uninstall(context.Context, string, string) error {
-	f.calls++
-	f.uninstalled = true
-	return nil
-}
-func (f *fakeStore) ListServer(context.Context, string, string) ([]ServerPlugin, error) {
-	f.calls++
-	return nil, nil
-}
-func (f *fakeStore) SetEnabled(context.Context, string, string, string, bool) error {
-	f.calls++
-	return nil
-}
-func (f *fakeStore) ServersWith(context.Context, string) ([]string, error) {
-	return f.servers, f.serversErr
-}
-
 type fakePerms struct {
 	err  error
 	want *int64
@@ -94,18 +44,6 @@ func (p *fakePub) names() []string {
 	return n
 }
 
-// store reúne o que as partes do pacote pedem, para os testes usarem um fake só.
-type store interface {
-	catalogStore
-	reviewStore
-	installStore
-}
-
-func services(st store, perms PermissionChecker, pub Publisher) Services {
-	team := NewTeam([]string{"tech"})
-	return Services{Catalog: NewCatalog(st, team), Reviews: NewReviews(st, pub, team), Installs: NewInstalls(st, perms, pub)}
-}
-
 func newSvc(st *fakeStore, perr error) (Services, *fakePub) {
 	pub := &fakePub{}
 	return services(st, fakePerms{err: perr}, pub), pub
@@ -114,7 +52,7 @@ func newSvc(st *fakeStore, perr error) (Services, *fakePub) {
 func TestReviewOnlyTech(t *testing.T) {
 	st := &fakeStore{}
 	svc, _ := newSvc(st, nil)
-	if _, err := svc.Reviews.Review(context.Background(), "u1", "22222222-2222-4222-8222-222222222222", StatusApproved, nil); !errors.Is(err, ErrForbidden) {
+	if _, err := svc.Reviews.Review(context.Background(), "u1", "22222222-2222-4222-8222-222222222222", Decision{Status: StatusApproved}); !errors.Is(err, ErrForbidden) {
 		t.Fatalf("esperava ErrForbidden, veio %v", err)
 	}
 	if st.calls != 0 {
@@ -125,18 +63,18 @@ func TestReviewOnlyTech(t *testing.T) {
 func TestReviewInvalidTransition(t *testing.T) {
 	st := &fakeStore{plugin: Plugin{Status: StatusApproved}}
 	svc, _ := newSvc(st, nil)
-	if _, err := svc.Reviews.Review(context.Background(), "tech", "22222222-2222-4222-8222-222222222222", StatusApproved, nil); !errors.Is(err, ErrInvalidTransition) {
+	if _, err := svc.Reviews.Review(context.Background(), "tech", "22222222-2222-4222-8222-222222222222", Decision{Status: StatusApproved}); !errors.Is(err, ErrInvalidTransition) {
 		t.Fatalf("esperava ErrInvalidTransition, veio %v", err)
 	}
 }
 
 func TestReviewBroadcastsToInstalledServers(t *testing.T) {
-	st := &fakeStore{plugin: Plugin{Status: StatusPending}, servers: []string{"11111111-1111-4111-8111-111111111111", "s2"}}
+	st := &fakeStore{plugin: Plugin{AuthorID: "autor", Status: StatusPending}, servers: []string{"11111111-1111-4111-8111-111111111111", "s2"}}
 	svc, pub := newSvc(st, nil)
-	if _, err := svc.Reviews.Review(context.Background(), "tech", "22222222-2222-4222-8222-222222222222", StatusApproved, nil); err != nil {
+	if _, err := svc.Reviews.Review(context.Background(), "tech", "22222222-2222-4222-8222-222222222222", Decision{Status: StatusApproved}); err != nil {
 		t.Fatal(err)
 	}
-	if got := pub.names(); !reflect.DeepEqual(got, []string{"server:11111111-1111-4111-8111-111111111111", "server:s2"}) {
+	if got := pub.names(); !reflect.DeepEqual(got, []string{"server:11111111-1111-4111-8111-111111111111", "server:s2", "user:autor"}) {
 		t.Fatalf("salas: %v", got)
 	}
 	want := `{"payload":{"server_id":"11111111-1111-4111-8111-111111111111"},"type":"plugins:changed"}`
@@ -162,14 +100,14 @@ func TestInstallRejectsNotApproved(t *testing.T) {
 }
 
 func TestReviewSavedWhenListingServersFails(t *testing.T) {
-	st := &fakeStore{plugin: Plugin{Status: StatusPending}, serversErr: errors.New("db fora")}
+	st := &fakeStore{plugin: Plugin{AuthorID: "autor", Status: StatusPending}, serversErr: errors.New("db fora")}
 	svc, pub := newSvc(st, nil)
-	p, err := svc.Reviews.Review(context.Background(), "tech", "22222222-2222-4222-8222-222222222222", StatusApproved, nil)
+	p, err := svc.Reviews.Review(context.Background(), "tech", "22222222-2222-4222-8222-222222222222", Decision{Status: StatusApproved})
 	if err != nil || p.Status != StatusApproved {
 		t.Fatalf("p=%v err=%v", p, err)
 	}
-	if len(pub.names()) != 0 {
-		t.Fatalf("não deveria transmitir: %v", pub.names())
+	if got := pub.names(); !reflect.DeepEqual(got, []string{"user:autor"}) {
+		t.Fatalf("só o autor deveria saber: %v", got)
 	}
 }
 
@@ -209,33 +147,33 @@ func TestInvalidIDs(t *testing.T) {
 	if err := svc.Installs.Uninstall(ctx, "11111111-1111-4111-8111-111111111111", "u1", "x"); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("uninstall plugin: %v", err)
 	}
-	if err := svc.Installs.SetEnabled(ctx, "11111111-1111-4111-8111-111111111111", "u1", "x", true); !errors.Is(err, ErrNotFound) {
+	if err := svc.Installs.SetEnabled(ctx, "11111111-1111-4111-8111-111111111111", "u1", "x", Choice{Enabled: true}); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("setenabled plugin: %v", err)
 	}
-	if _, err := svc.Reviews.Review(ctx, "tech", "x", StatusApproved, nil); !errors.Is(err, ErrNotFound) {
+	if _, err := svc.Reviews.Review(ctx, "tech", "x", Decision{Status: StatusApproved}); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("review plugin: %v", err)
 	}
 	if err := svc.Installs.Install(ctx, "x", "u1", "22222222-2222-4222-8222-222222222222"); !errors.Is(err, permission.ErrNotMember) {
 		t.Fatalf("install server: %v", err)
 	}
-	if _, err := svc.Installs.ServerPlugins(ctx, "x", "u1"); !errors.Is(err, permission.ErrNotMember) {
+	if _, err := svc.Installs.ServerPlugins(ctx, "x", "u1", true); !errors.Is(err, permission.ErrNotMember) {
 		t.Fatalf("list server: %v", err)
 	}
-	if err := svc.Installs.SetEnabled(ctx, "x", "u1", "22222222-2222-4222-8222-222222222222", true); !errors.Is(err, permission.ErrNotMember) {
+	if err := svc.Installs.SetEnabled(ctx, "x", "u1", "22222222-2222-4222-8222-222222222222", Choice{Enabled: true}); !errors.Is(err, permission.ErrNotMember) {
 		t.Fatalf("setenabled server: %v", err)
 	}
 }
 
 func TestServerPluginsNonMember(t *testing.T) {
 	svc, _ := newSvc(&fakeStore{}, permission.ErrNotMember)
-	if _, err := svc.Installs.ServerPlugins(context.Background(), "11111111-1111-4111-8111-111111111111", "u1"); !errors.Is(err, permission.ErrNotMember) {
+	if _, err := svc.Installs.ServerPlugins(context.Background(), "11111111-1111-4111-8111-111111111111", "u1", true); !errors.Is(err, permission.ErrNotMember) {
 		t.Fatalf("veio %v", err)
 	}
 }
 
 func TestServerPluginsNeverNil(t *testing.T) {
 	svc, _ := newSvc(&fakeStore{}, nil)
-	got, err := svc.Installs.ServerPlugins(context.Background(), "11111111-1111-4111-8111-111111111111", "u1")
+	got, err := svc.Installs.ServerPlugins(context.Background(), "11111111-1111-4111-8111-111111111111", "u1", true)
 	if err != nil || got == nil {
 		t.Fatalf("got=%v err=%v", got, err)
 	}
@@ -243,7 +181,7 @@ func TestServerPluginsNeverNil(t *testing.T) {
 
 func TestSetEnabledBroadcastsToUserOnly(t *testing.T) {
 	svc, pub := newSvc(&fakeStore{}, nil)
-	if err := svc.Installs.SetEnabled(context.Background(), "11111111-1111-4111-8111-111111111111", "u1", "22222222-2222-4222-8222-222222222222", true); err != nil {
+	if err := svc.Installs.SetEnabled(context.Background(), "11111111-1111-4111-8111-111111111111", "u1", "22222222-2222-4222-8222-222222222222", Choice{Enabled: true}); err != nil {
 		t.Fatal(err)
 	}
 	if !reflect.DeepEqual(pub.names(), []string{"user:u1"}) {
@@ -254,19 +192,19 @@ func TestSetEnabledBroadcastsToUserOnly(t *testing.T) {
 func TestCatalogTechSeesAll(t *testing.T) {
 	st := &fakeStore{}
 	svc, _ := newSvc(st, nil)
-	got, err := svc.Catalog.List(context.Background(), "tech")
-	if err != nil || got == nil || !st.includeAll {
-		t.Fatalf("tech: got=%v err=%v includeAll=%v", got, err, st.includeAll)
+	got, err := svc.Catalog.List(context.Background(), "tech", false)
+	if err != nil || got == nil || !st.filter.All {
+		t.Fatalf("tech: got=%v err=%v includeAll=%v", got, err, st.filter.All)
 	}
-	if _, err := svc.Catalog.List(context.Background(), "u1"); err != nil || st.includeAll {
-		t.Fatalf("outros: err=%v includeAll=%v", err, st.includeAll)
+	if _, err := svc.Catalog.List(context.Background(), "u1", false); err != nil || st.filter.All {
+		t.Fatalf("outros: err=%v includeAll=%v", err, st.filter.All)
 	}
 }
 
 func TestCreateValidates(t *testing.T) {
 	st := &fakeStore{}
 	svc, _ := newSvc(st, nil)
-	_, err := svc.Catalog.Create(context.Background(), "u1", Draft{Name: "a", Description: "b", PanelURL: "http://x.com"})
+	_, err := svc.Authoring.Create(context.Background(), "u1", Draft{Name: "a", Description: "b", PanelURL: "http://x.com"})
 	if !errors.Is(err, ErrInvalidURL) || st.calls != 0 {
 		t.Fatalf("err=%v calls=%d", err, st.calls)
 	}
@@ -305,7 +243,7 @@ func TestReviewWithdrawRequiresNote(t *testing.T) {
 		t.Run(c.nome, func(t *testing.T) {
 			st := &fakeStore{plugin: Plugin{Status: c.de}}
 			svc, _ := newSvc(st, nil)
-			_, err := svc.Reviews.Review(context.Background(), "tech", "22222222-2222-4222-8222-222222222222", c.para, c.note)
+			_, err := svc.Reviews.Review(context.Background(), "tech", "22222222-2222-4222-8222-222222222222", Decision{Status: c.para, Note: c.note})
 			if !errors.Is(err, c.erro) {
 				t.Fatalf("erro = %v, esperado %v", err, c.erro)
 			}

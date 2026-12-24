@@ -42,13 +42,13 @@ func TestValidateDraftNameAndDescription(t *testing.T) {
 		erro      error
 		nomeSaida string
 	}{
-		{"nome com espacos", Draft{"  Placar  ", "d", "https://x.com", ""}, nil, "Placar"},
-		{"nome vazio", Draft{"  ", "d", "https://x.com", ""}, ErrInvalidName, ""},
-		{"nome 41 runas", Draft{strings.Repeat("é", 41), "d", "https://x.com", ""}, ErrInvalidName, ""},
-		{"nome 40 runas", Draft{strings.Repeat("é", 40), "d", "https://x.com", ""}, nil, strings.Repeat("é", 40)},
-		{"descricao 121 runas", Draft{"P", strings.Repeat("é", 121), "https://x.com", ""}, ErrInvalidDescription, ""},
-		{"descricao 120 runas", Draft{"P", strings.Repeat("é", 120), "https://x.com", ""}, nil, "P"},
-		{"descricao vazia", Draft{"P", " ", "https://x.com", ""}, ErrInvalidDescription, ""},
+		{"nome com espacos", Draft{Name: "  Placar  ", Description: "d", PanelURL: "https://x.com"}, nil, "Placar"},
+		{"nome vazio", Draft{Name: "  ", Description: "d", PanelURL: "https://x.com"}, ErrInvalidName, ""},
+		{"nome 41 runas", Draft{Name: strings.Repeat("é", 41), Description: "d", PanelURL: "https://x.com"}, ErrInvalidName, ""},
+		{"nome 40 runas", Draft{Name: strings.Repeat("é", 40), Description: "d", PanelURL: "https://x.com"}, nil, strings.Repeat("é", 40)},
+		{"descricao 121 runas", Draft{Name: "P", Description: strings.Repeat("é", 121), PanelURL: "https://x.com"}, ErrInvalidDescription, ""},
+		{"descricao 120 runas", Draft{Name: "P", Description: strings.Repeat("é", 120), PanelURL: "https://x.com"}, nil, "P"},
+		{"descricao vazia", Draft{Name: "P", Description: " ", PanelURL: "https://x.com"}, ErrInvalidDescription, ""},
 	}
 	for _, c := range casos {
 		t.Run(c.nome, func(t *testing.T) {
