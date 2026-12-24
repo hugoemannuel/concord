@@ -123,7 +123,7 @@ export default function ImportPanel({
               onPick={(id) => setMode(id as ImportMode)}
             />
           )}
-          <Changes changes={plan.changes} rules={plan.rules} places={places} />
+          <Changes changes={plan.changes} rules={[...plan.rules, ...rules]} places={places} />
           {checked.warnings.map((w) => (
             <p key={w.path + w.message} className="rounded-lg bg-warning/10 px-3 py-2 text-ds-sm text-warning">
               {w.message[0].toUpperCase() + w.message.slice(1)}.

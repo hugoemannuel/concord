@@ -4,6 +4,7 @@ import ActionMenu, { type ActionMenuItem } from '../../../../shared/ui/ActionMen
 import { AlertCircleIcon, MoreIcon } from '../../../../shared/ui/icons'
 import Switch from '../../../../shared/ui/Switch'
 import type { BotRule } from '../../api/rules'
+import { triggerPhrase } from '../../lib/phrase'
 import type { Places } from '../../lib/places'
 import RulePhrase from './RulePhrase'
 
@@ -34,7 +35,7 @@ export default function RuleRow({
   onAction: (action: RuleRowAction) => void
 }): React.JSX.Element {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
-  const name = rule.name || 'esta regra'
+  const name = rule.name || triggerPhrase(rule.trigger, rules)
   const error = rule.enabled ? rule.status?.last_error : null
   return (
     <li className={`flex min-w-0 flex-col gap-2 rounded-lg border bg-fg/3 p-2 ${error ? 'border-danger/50' : 'border-subtle'}`}>
@@ -49,7 +50,10 @@ export default function RuleRow({
           <RulePhrase rule={rule} rules={rules} places={places} />
           {rule.name && <span className="min-w-0 max-w-full truncate text-ds-xs text-muted">{rule.name}</span>}
         </button>
-        <Switch checked={rule.enabled} disabled={busy} onChange={onToggle} label={`Ligar ${name}`} />
+        {/* O interruptor tem 24 px de altura; a área de toque, 40. */}
+        <span className="flex [&>button]:before:absolute [&>button]:before:inset-x-0 [&>button]:before:-inset-y-2 [&>button]:before:content-['']">
+          <Switch checked={rule.enabled} disabled={busy} onChange={onToggle} label={`Ligar: ${name}`} />
+        </span>
         <IconButton
           icon={MoreIcon}
           label={`Mais ações de ${name}`}

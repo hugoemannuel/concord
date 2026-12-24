@@ -96,7 +96,7 @@ describe('lista de regras', () => {
     expect(out).toContain('Quando alguém entrar')
     expect(out).toContain('mande uma mensagem em #geral')
     expect(out.match(/Falhou da última vez/g)).toHaveLength(1)
-    expect(out).toContain('aria-label="Ligar Porta"')
+    expect(out).toContain('aria-label="Ligar: Porta"')
     expect(out).toContain('Copiar as regras')
   })
 

@@ -1,5 +1,5 @@
 import type { BotRule, MatchKind, Trigger } from '../../api/rules'
-import { buttonsIn } from '../../lib/phrase'
+import { buttonName, buttonsIn } from '../../lib/phrase'
 import type { FieldErrors } from '../../lib/problems'
 import EmojiField from '../fields/EmojiField'
 import Field from '../fields/Field'
@@ -73,10 +73,10 @@ function ButtonField({ trigger, rules, errors, onChange }: TriggerProps): React.
           onChange={(e) => onChange({ ...trigger, custom_id: e.target.value })}
           className="glass-input"
         >
-          {!known && <option value={trigger.custom_id}>{trigger.custom_id || 'Escolha um botão'}</option>}
+          {!known && <option value={trigger.custom_id}>{trigger.custom_id ? 'Um botão que não existe mais' : 'Escolha um botão'}</option>}
           {buttons.map((b) => (
             <option key={b.custom_id} value={b.custom_id}>
-              {b.label || b.emoji || b.custom_id}
+              {buttonName(rules, b.custom_id)}
             </option>
           ))}
         </select>

@@ -9,10 +9,15 @@ export const MAX_RULES = 50
 
 export const NO_CONDITIONS = { channel_ids: [], role_ids: [], cooldown_seconds: 0 }
 
+const OWN_ID = 'botao-'
+
+/** O id foi inventado pelo app (o de uma IA costuma dizer o que o botão faz). */
+export const isOwnButtonId = (id: string): boolean => id.startsWith(OWN_ID)
+
 /** Um custom_id que não se repete; a pessoa nunca o vê. */
 export function newButtonId(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(6))
-  return `botao-${Array.from(bytes, (b) => b.toString(36).padStart(2, '0')).join('')}`
+  return `${OWN_ID}${Array.from(bytes, (b) => b.toString(36).padStart(2, '0')).join('')}`
 }
 
 // design-allow: emoji sugerido para a reação (conteúdo)

@@ -70,6 +70,12 @@ describe('botões', () => {
     expect(buttonName([], 'solto')).toBe('solto')
   })
 
+  it('o botão que sumiu não mostra o id inventado', () => {
+    expect(triggerPhrase({ type: 'button', custom_id: 'botao-0a1b' }, [])).toBe('Quando alguém tocar num botão que não existe mais')
+    expect(triggerPhrase({ type: 'button', custom_id: '' }, [])).toBe('Quando alguém tocar num botão')
+    expect(triggerPhrase({ type: 'button', custom_id: 'quero' }, [])).toBe('Quando alguém tocar no botão “quero”')
+  })
+
   it('acha os que não fazem nada', () => {
     expect(orphanButtons([message, handler, message]).map((b) => b.custom_id)).toEqual(['b2'])
   })

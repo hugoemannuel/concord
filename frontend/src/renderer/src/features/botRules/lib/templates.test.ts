@@ -1,3 +1,5 @@
+import { readFileSync, writeFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { orphanButtons } from './phrase'
 import { PLACES, rule } from './ruleFixture'
@@ -27,5 +29,18 @@ describe('modelos', () => {
   it('o aviso diz o comando do modelo', () => {
     const rules = find('cargo-por-botao').build({ channelId: '', roleId: 'r1' }, [rule()])
     expect(find('cargo-por-botao').after!(rules)).toBe('Escreva /cargos no canal em que o botão vai ficar.')
+  })
+
+  // backend/internal/botrules/models_test.go passa este arquivo no validador: modelo que
+  // o servidor recusaria não entra. Mudou um modelo? UPDATE_MODELS=1 regrava.
+  it('são os mesmos que o servidor confere', () => {
+    const file = resolve(__dirname, '../../../../../../../backend/internal/botrules/testdata/modelos.json')
+    const id = '3f2c8a50-6f0e-4a57-9d0b-6a1f0d5e7c11'
+    const rules = TEMPLATES.flatMap((t) => t.build({ channelId: id, roleId: id }, []))
+    const text = `${JSON.stringify(rules, null, 2).replace(/botao-[0-9a-z]+/g, 'botao-exemplo')}\n`
+    if (process.env.UPDATE_MODELS) {
+      writeFileSync(file, text)
+    }
+    expect(readFileSync(file, 'utf8').replaceAll('\r\n', '\n')).toBe(text)
   })
 })

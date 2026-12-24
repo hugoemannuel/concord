@@ -1,4 +1,5 @@
 import type { BotRule, RuleAction, RuleButton, Trigger, TriggerType } from '../api/rules'
+import { isOwnButtonId } from './draft'
 import { channelLabel, roleLabel, type Places } from './places'
 
 // Uma regra em português: "Quando alguém entrar" e "mande uma mensagem em #geral".
@@ -36,6 +37,13 @@ const MATCH_TEXT = {
 export const emojiWord = (emoji: string | undefined): string =>
   !emoji ? 'um emoji' : emoji.startsWith('<:') ? 'um emoji do servidor' : emoji
 
+/** O id que o app inventa não diz nada a ninguém: sem o botão, fala que ele sumiu. */
+function buttonText({ custom_id = '' }: Trigger, rules: BotRule[]): string {
+  const lost = !custom_id || (isOwnButtonId(custom_id) && !buttonsIn(rules).some((b) => b.custom_id === custom_id))
+  if (lost) return custom_id ? 'Quando alguém tocar num botão que não existe mais' : 'Quando alguém tocar num botão'
+  return `Quando alguém tocar no botão “${buttonName(rules, custom_id)}”`
+}
+
 const TRIGGER_TEXT: Record<TriggerType, (t: Trigger, rules: BotRule[]) => string> = {
   command: (t) => `Quando alguém usar /${t.name || 'comando'}`,
   message: (t) => MATCH_TEXT[t.match ?? 'contains'](t.text || '…'),
@@ -43,7 +51,7 @@ const TRIGGER_TEXT: Record<TriggerType, (t: Trigger, rules: BotRule[]) => string
   member_join: () => 'Quando alguém entrar',
   member_leave: () => 'Quando alguém sair',
   reaction: (t) => `Quando alguém reagir com ${emojiWord(t.emoji)}`,
-  button: (t, rules) => `Quando alguém tocar no botão “${buttonName(rules, t.custom_id)}”`,
+  button: buttonText,
   schedule: scheduleText
 }
 
