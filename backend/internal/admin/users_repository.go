@@ -70,8 +70,8 @@ func (r *UsersRepository) Account(ctx context.Context, id string) (UserDetail, e
 func (r *UsersRepository) Target(ctx context.Context, id string) (Target, error) {
 	var t Target
 	err := r.db.QueryRow(ctx, `
-		SELECT is_bot, NOT active, email_verified_at IS NOT NULL
-		FROM users WHERE id = $1::uuid AND NOT is_guest`, id).Scan(&t.IsBot, &t.Removed, &t.Verified)
+		SELECT is_bot, bot_kind IS NOT NULL AND bot_kind = 'app', NOT active, email_verified_at IS NOT NULL
+		FROM users WHERE id = $1::uuid AND NOT is_guest`, id).Scan(&t.IsBot, &t.CommunityBot, &t.Removed, &t.Verified)
 	return t, notFound(err)
 }
 

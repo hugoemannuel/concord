@@ -105,7 +105,7 @@ func (s *Service) SendRequest(ctx context.Context, requesterID string, addressee
 		return "", ErrUserNotFound
 	}
 
-	if bot.IsBot(addressee.ID) {
+	if addressee.IsBot || bot.IsBot(addressee.ID) {
 		return "", ErrBotUser
 	}
 
@@ -437,49 +437,4 @@ func (s *Service) AreFriends(ctx context.Context, userID1 string, userID2 string
 		return false, nil
 	}
 	return friendship.Status == "accepted", nil
-}
-
-// IsBlockedEither: algum dos dois bloqueou o outro.
-func (s *Service) IsBlockedEither(ctx context.Context, a string, b string) (bool, error) {
-	aBlocksB, bBlocksA, err := s.repository.Blocks(ctx, a, b)
-	if err != nil {
-		return false, err
-	}
-	return aBlocksB || bBlocksA, nil
-}
-
-// CanDirectMessage é a regra da DM 1:1: ninguém bloqueado; amigos sempre;
-// sem amizade, só quem divide um servidor e se o destinatário permite DM de
-// membros de servidores.
-func (s *Service) CanDirectMessage(ctx context.Context, fromID string, toID string) error {
-	if bot.IsBot(toID) || bot.IsBot(fromID) {
-		return ErrBotUser
-	}
-	blocked, err := s.IsBlockedEither(ctx, fromID, toID)
-	if err != nil {
-		return err
-	}
-	if blocked {
-		return ErrBlocked
-	}
-
-	if friends, _ := s.AreFriends(ctx, fromID, toID); friends {
-		return nil
-	}
-
-	if s.servers == nil {
-		return ErrCannotMessage
-	}
-	to, err := s.userService.FindByID(ctx, toID)
-	if err != nil {
-		return ErrUserNotFound
-	}
-	if !to.AllowServerDMs {
-		return ErrCannotMessage
-	}
-	shares, err := s.servers.SharesServer(ctx, fromID, toID)
-	if err != nil || !shares {
-		return ErrCannotMessage
-	}
-	return nil
 }

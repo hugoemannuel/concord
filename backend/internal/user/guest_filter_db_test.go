@@ -40,7 +40,17 @@ func TestGuestUsersAreHiddenFromSearchAndFriendLookup(t *testing.T) {
 		defer db.Exec(ctx, `DELETE FROM users WHERE id = $1`, u.id)
 	}
 
+	// O bot da comunidade também não: o caminho dele é a vitrine.
+	botID := uuid.NewString()
+	if _, err := db.Exec(ctx, `INSERT INTO users (id, username, display_name, email, password_hash, is_bot, bot_kind) VALUES ($1, $2::text, $2::text, $2::text, 'x', TRUE, 'app')`, botID, "bot_"+suffix); err != nil {
+		t.Fatal(err)
+	}
+	defer db.Exec(ctx, `DELETE FROM users WHERE id = $1`, botID)
+
 	repo := UserRepository(db)
+	if u, err := repo.FindByID(ctx, botID); err != nil || !u.IsBot || !u.Public("offline").IsBot {
+		t.Fatalf("o perfil do bot não diz que é bot: %+v, %v", u, err)
+	}
 	found, err := repo.SearchByUsername(ctx, suffix, uuid.NewString())
 	if err != nil || len(found) != 1 || found[0].ID != member {
 		t.Fatalf("busca = %+v, %v; want só o membro", found, err)

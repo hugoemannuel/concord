@@ -44,7 +44,7 @@ func (r Route) reading() Route { r.Reads = true; return r }
 func (r Route) sending() Route { r.Sends = true; return r }
 
 // routes é a tabela inteira. Área nova: um arquivo com a lista dela e uma linha aqui.
-var routes = slices.Concat(messageRoutes, conversationRoutes, topicRoutes, serverRoutes, memberRoutes, channelRoutes, roleRoutes, eventRoutes, expressionRoutes, profileRoutes, friendRoutes)
+var routes = slices.Concat(messageRoutes, conversationRoutes, topicRoutes, serverRoutes, memberRoutes, channelRoutes, roleRoutes, eventRoutes, expressionRoutes, profileRoutes, friendRoutes, botRoutes)
 
 // Routes devolve uma cópia da tabela (documentação e testes).
 func Routes() []Route { return slices.Clone(routes) }

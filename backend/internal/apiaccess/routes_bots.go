@@ -1,0 +1,32 @@
+package apiaccess
+
+import cred "gin-quickstart/backend/internal/apicredential"
+
+// onlyBot: só o token do próprio bot.
+func onlyBot(method, path, summary string) Route {
+	return Route{Method: method, Path: path, Bot: true, Summary: summary}
+}
+
+// Trocar o token do bot e revisar a vitrine só com a sessão do app.
+var botRoutes = []Route{
+	onlyBot("GET", "/api/bots/@me", "Mostra a ficha do próprio bot"),
+	onlyBot("PATCH", "/api/bots/@me", "Muda nome, descrição, bio e cor do próprio bot"),
+	onlyBot("GET", "/api/bots/@me/servers", "Lista os servidores onde o bot está"),
+
+	person("GET", "/api/bots", cred.ScopeBotsManage, "Lista os seus bots"),
+	person("POST", "/api/bots", cred.ScopeBotsManage, "Cria um bot (o token fica para gerar no app)"),
+	person("GET", "/api/bots/directory", cred.ScopeServersRead, "Lista os bots da vitrine"),
+	person("GET", "/api/bots/:botId", cred.ScopeServersRead, "Mostra um bot seu ou um bot público"),
+	person("PATCH", "/api/bots/:botId", cred.ScopeBotsManage, "Muda um bot seu"),
+	person("DELETE", "/api/bots/:botId", cred.ScopeBotsManage, "Apaga um bot seu"),
+	person("POST", "/api/bots/:botId/avatar", cred.ScopeBotsManage, "Troca a foto de um bot seu"),
+	person("DELETE", "/api/bots/:botId/avatar", cred.ScopeBotsManage, "Tira a foto de um bot seu"),
+	person("POST", "/api/bots/:botId/banner", cred.ScopeBotsManage, "Troca o banner de um bot seu"),
+	person("DELETE", "/api/bots/:botId/banner", cred.ScopeBotsManage, "Tira o banner de um bot seu"),
+	person("POST", "/api/bots/:botId/listing", cred.ScopeBotsManage, "Pede para um bot seu entrar na vitrine"),
+	person("DELETE", "/api/bots/:botId/listing", cred.ScopeBotsManage, "Tira um bot seu da vitrine"),
+
+	person("GET", "/api/servers/:id/bots", cred.ScopeServersManage, "Lista os bots de um servidor"),
+	person("PUT", "/api/servers/:id/bots/:botId", cred.ScopeServersManage, "Põe um bot no servidor ou muda o que ele pode"),
+	person("DELETE", "/api/servers/:id/bots/:botId", cred.ScopeServersManage, "Tira um bot do servidor"),
+}

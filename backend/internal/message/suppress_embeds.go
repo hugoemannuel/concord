@@ -117,7 +117,7 @@ func (h *SuppressEmbedsHandler) suppress(c *gin.Context, room Room, userID strin
 	msg, err := h.s.Suppress(c.Request.Context(), room, c.Param("messageId"), userID)
 	switch {
 	case err == nil:
-		c.JSON(http.StatusOK, msg)
+		c.JSON(http.StatusOK, forCaller(c, msg))
 	case errors.Is(err, ErrNotSuppressAuthor):
 		c.JSON(http.StatusForbidden, gin.H{"error": err.Error(), "code": "not_author"})
 	case errors.Is(err, ErrMessageNotFound):

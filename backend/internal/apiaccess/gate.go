@@ -23,11 +23,12 @@ type Resolver interface {
 // Gate é a porta das credenciais de API dentro do middleware de auth.
 type Gate struct {
 	resolver Resolver
+	reader   BotReader
 	limits   *limits
 }
 
-func NewGate(resolver Resolver) *Gate {
-	return &Gate{resolver: resolver, limits: newLimits()}
+func NewGate(resolver Resolver, reader BotReader) *Gate {
+	return &Gate{resolver: resolver, reader: reader, limits: newLimits()}
 }
 
 // Admit cuida do pedido que veio com credencial de API. handled false = não é
@@ -46,16 +47,30 @@ func (g *Gate) Admit(c *gin.Context) (handled, ok bool) {
 		c.AbortWithStatusJSON(http.StatusForbidden, refusal)
 		return true, false
 	}
-	if retry, allowed := g.limits.take(c, cred.ID, route); !allowed {
-		seconds := ratelimit.RetryAfterSeconds(retry)
-		c.Header("Retry-After", seconds)
-		n, _ := strconv.Atoi(seconds)
-		c.AbortWithStatusJSON(http.StatusTooManyRequests, gin.H{"error": "muitos pedidos, espere um pouco", "code": "rate_limited", "retry_after": n})
+	if !g.withinLimits(c, cred.ID, route) {
+		return true, false
+	}
+	caller := cred.Context()
+	caller.ReadsMessages = g.reads(c, cred, route.Path)
+	if !allowReading(c, route, caller.ReadsMessages) {
 		return true, false
 	}
 	c.Set(authctx.UserIDKey, cred.UserID)
-	authctx.SetCredential(c, cred.Context())
+	authctx.SetCredential(c, caller)
 	return true, true
+}
+
+// withinLimits conta o pedido; passou do limite, responde 429.
+func (g *Gate) withinLimits(c *gin.Context, credentialID string, route Route) bool {
+	retry, allowed := g.limits.take(c, credentialID, route)
+	if allowed {
+		return true
+	}
+	seconds := ratelimit.RetryAfterSeconds(retry)
+	c.Header("Retry-After", seconds)
+	n, _ := strconv.Atoi(seconds)
+	c.AbortWithStatusJSON(http.StatusTooManyRequests, gin.H{"error": "muitos pedidos, espere um pouco", "code": "rate_limited", "retry_after": n})
+	return false
 }
 
 // credential: a do contexto (chamada por dentro) ou a do cabeçalho Authorization.

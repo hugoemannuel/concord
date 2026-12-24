@@ -50,12 +50,12 @@ var conversationRoutes = []Route{
 	both("GET", "/api/conversations/:id/messages/search", cred.ScopeMessagesRead, "Busca mensagens numa conversa"),
 }
 
-// O cartão do tópico mostra o texto da mensagem que o abriu: listar é ler.
+// O tópico só tem nome e contagem; a lista de posts do fórum traz o texto de cada um.
 var topicRoutes = []Route{
-	both("GET", "/api/servers/:id/topics", cred.ScopeMessagesRead, "Lista os tópicos ativos do servidor que você segue").reading(),
-	both("GET", "/api/channels/:channelId/topics", cred.ScopeMessagesRead, "Lista os tópicos de um canal").reading(),
+	both("GET", "/api/servers/:id/topics", cred.ScopeMessagesRead, "Lista os tópicos ativos do servidor que você segue"),
+	both("GET", "/api/channels/:channelId/topics", cred.ScopeMessagesRead, "Lista os tópicos de um canal"),
 	both("POST", "/api/channels/:channelId/topics", cred.ScopeMessagesSend, "Abre um tópico num canal").sending(),
-	both("GET", "/api/topics/:id", cred.ScopeMessagesRead, "Mostra um tópico").reading(),
+	both("GET", "/api/topics/:id", cred.ScopeMessagesRead, "Mostra um tópico"),
 	both("PATCH", "/api/topics/:id", cred.ScopeMessagesSend, "Muda o nome, fecha, reabre, fixa ou marca um tópico"),
 	both("DELETE", "/api/topics/:id", cred.ScopeMessagesSend, "Apaga um tópico"),
 	both("GET", "/api/topics/:id/members", cred.ScopeMessagesRead, "Lista quem participa de um tópico"),

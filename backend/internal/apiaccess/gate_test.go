@@ -31,6 +31,18 @@ func (f fakeResolver) Resolve(_ context.Context, token string) (apicredential.Cr
 	return apicredential.Credential{}, apicredential.ErrInvalid
 }
 
+// fakeReader: os servidores e canais que o bot lê.
+type fakeReader map[string]bool
+
+func (f fakeReader) ReadsServer(_ context.Context, _, id string) (bool, error) { return f[id], nil }
+
+func (f fakeReader) ReadsChannel(_ context.Context, _, id string) (bool, error) {
+	if id == "erro" {
+		return true, errors.New("banco fora")
+	}
+	return f[id], nil
+}
+
 const (
 	botToken    = "sb_bot"
 	personToken = "sp_pessoa"
@@ -40,7 +52,7 @@ const (
 func testRouter(t *testing.T, resolver Resolver) (*gin.Engine, *Gate) {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
-	gate := NewGate(resolver)
+	gate := NewGate(resolver, fakeReader{"s-le": true, "c-le": true})
 	now := time.Unix(1_800_000_000, 0)
 	gate.limits.setClock(func() time.Time { return now })
 	r := gin.New()
@@ -52,12 +64,15 @@ func testRouter(t *testing.T, resolver Resolver) (*gin.Engine, *Gate) {
 	})
 	ok := func(c *gin.Context) {
 		cred := authctx.CredentialOf(c)
-		c.JSON(http.StatusOK, gin.H{"user": c.GetString("userID"), "kind": cred.Kind, "client": cred.ClientID})
+		c.JSON(http.StatusOK, gin.H{"user": c.GetString("userID"), "kind": cred.Kind, "client": cred.ClientID, "reads": cred.ReadsMessages})
 	}
 	r.POST("/api/channels/:channelId/messages", ok)
 	r.GET("/api/friends", ok)
 	r.PUT("/api/users/me/password", ok)
 	r.GET("/api/servers/:id", ok)
+	r.GET("/api/channels/:channelId/messages", ok)
+	r.GET("/api/servers/:id/messages/search", ok)
+	r.GET("/api/topics/:id", ok)
 	return r, gate
 }
 
@@ -202,5 +217,27 @@ func TestLimitePorSegundoEPorMinuto(t *testing.T) {
 	}
 	if get() != 429 {
 		t.Error("passou de 600 por minuto")
+	}
+}
+
+func TestBotSoLeMensagensOndeFoiAceito(t *testing.T) {
+	r, _ := testRouter(t, defaultResolver())
+	for path, want := range map[string]int{
+		"/api/channels/c-le/messages": 200, "/api/channels/c1/messages": 403, "/api/channels/erro/messages": 403,
+		"/api/servers/s-le/messages/search": 200, "/api/servers/s1/messages/search": 403,
+	} {
+		status, body, _ := do(r, context.Background(), "GET", path, "Bot "+botToken)
+		if status != want || (want == 403 && body["code"] != "reads_messages_off") {
+			t.Errorf("%s = %d %v; quer %d", path, status, body, want)
+		}
+	}
+	// Quem atende sabe se o bot lê ali (tópico, envio num canal).
+	for path, want := range map[string]bool{"/api/topics/c-le": true, "/api/topics/c1": false} {
+		if _, body, _ := do(r, context.Background(), "GET", path, "Bot "+botToken); body["reads"] != want {
+			t.Errorf("%s: reads = %v; quer %v", path, body["reads"], want)
+		}
+	}
+	if _, body, _ := do(r, context.Background(), "POST", "/api/channels/c1/messages", "Bearer "+personToken); body["reads"] != true {
+		t.Errorf("a pessoa lê o que as permissões dela deixam: %v", body)
 	}
 }
