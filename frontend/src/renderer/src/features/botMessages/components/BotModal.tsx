@@ -29,7 +29,7 @@ function ModalInput({
     autoComplete: 'off',
     'aria-required': field.required || undefined,
     'aria-invalid': error ? true : undefined,
-    'aria-describedby': describedBy(id, error),
+    'aria-describedby': describedBy(id, { error }),
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => onChange(e.target.value)
   }
   return field.style === 'long' ? (

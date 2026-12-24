@@ -106,7 +106,7 @@ describe('modal de bot', () => {
     })
     const html = renderToStaticMarkup(<BotsHost />)
     expect(html).toContain('Conte mais')
-    expect(html).toMatch(/<input[^>]*name="nome"[^>]*maxLength="20"/)
+    expect(html).toMatch(/<input[^>]*maxLength="20"[^>]*name="nome"/)
     expect(html).toMatch(/<textarea[^>]*name="texto"/)
     expect(html).toContain('Muito curto')
     expect(html).toContain('O bot não respondeu.')

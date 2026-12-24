@@ -21,7 +21,7 @@ const inputProps = ({ id, option, error }: FieldProps): React.InputHTMLAttribute
   autoComplete: 'off',
   'aria-required': option.required || undefined,
   'aria-invalid': error ? true : undefined,
-  'aria-describedby': describedBy(id, error),
+  'aria-describedby': describedBy(id, { error, help: optionHint(option) }),
   className: 'glass-input'
 })
 
@@ -78,7 +78,7 @@ function BooleanInput({ id, option, value, error, controls }: FieldProps): React
     <div
       role="group"
       aria-labelledby={`${id}-rotulo`}
-      aria-describedby={describedBy(id, error)}
+      aria-describedby={describedBy(id, { error, help: optionHint(option) })}
       className="flex gap-2"
     >
       {[true, false].map((answer) => {
