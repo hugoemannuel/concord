@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native'
-import { spacing } from '../../../shared/theme/tokens'
+import { colors, spacing } from '../../../shared/theme/tokens'
 import { TypingLine } from '../../typingStyle/components/TypingLine'
 import type { TypingStyle } from '../lib/typing'
 
@@ -31,6 +31,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     paddingHorizontal: spacing.md,
-    backgroundColor: 'rgba(26,26,30,0.92)'
+    backgroundColor: colors.bgPrimary
   }
 })

@@ -49,6 +49,11 @@ export function getOrCreateConversationWith(userId: string): Promise<{ id: strin
   return request<{ id: string }>(`/conversations/with/${userId}`)
 }
 
+/** Fecha a DM: some da lista até chegar mensagem nova (o histórico fica). */
+export function hideConversation(id: string): Promise<void> {
+  return request<void>(`/conversations/${id}/hide`, { method: 'POST' })
+}
+
 export function markConversationRead(id: string, messageId?: string): Promise<void> {
   return request<void>(`/conversations/${id}/read`, {
     method: 'POST',

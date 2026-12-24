@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { useAppUpdateStore } from '../../appUpdate/store/appUpdateStore'
 import { useAvisosSync } from '../hooks/useAvisosSync'
 import { useKeyboardVisible } from '../hooks/useKeyboardVisible'
+import { announcesRetro, isWatching, useRetrospectivaStore } from '../../retrospectiva/store/retrospectivaStore'
 import { avisoSeenId, nextAviso } from '../lib/avisos'
 import { canShowAnnouncement } from '../lib/canShowAnnouncement'
 import { nextAnnouncement } from '../lib/nextAnnouncement'
@@ -39,7 +40,10 @@ export function AnnouncementHost() {
   const free = useAppUpdateStore((s) => canShowAnnouncement(s.status, s.offer !== null))
   const avisos = useAvisosStore((s) => s.list)
   const [seen, mark] = useSeen()
-  if (!seen || !free) return null
+  const retrospectivaOpen = useRetrospectivaStore(announcesRetro)
+  // A retrospectiva ocupa a tela toda: o próximo espera ela fechar.
+  const watching = useRetrospectivaStore(isWatching)
+  if (!seen || !free || watching) return null
 
   const handlers = (id: string) => ({
     onClose: () => mark(id),
@@ -52,7 +56,7 @@ export function AnnouncementHost() {
   const aviso = nextAviso(avisos, seen, new Date())
   if (aviso) return typing ? null : <AvisoAnnouncement key={aviso.id} aviso={aviso} {...handlers(avisoSeenId(aviso.id))} />
 
-  const announcement = nextAnnouncement(ANNOUNCEMENTS, seen)
+  const announcement = nextAnnouncement(ANNOUNCEMENTS, seen, { retrospectivaOpen })
   if (!announcement) return null
   const { Content } = announcement
   return <Content {...handlers(announcement.id)} />

@@ -1,5 +1,5 @@
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
-import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
+import { colors, fontSize, radius, spacing, veil } from '../../../shared/theme/tokens'
 import type { ServerSticker, StickerPack } from '../api/stickers'
 import { useStickerSrc } from '../hooks/useStickerSrc'
 import { filterPacks, filterStickers } from '../lib/stickerPacks'
@@ -90,7 +90,7 @@ const styles = StyleSheet.create({
   emptyText: { color: colors.textFaint, fontSize: fontSize.xs, textAlign: 'center' },
   count: { color: colors.textMuted, fontSize: 11 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  cell: { width: '31%', aspectRatio: 1, alignItems: 'center', justifyContent: 'center', borderRadius: radius.lg, backgroundColor: 'rgba(255,255,255,0.05)', padding: 4 },
+  cell: { width: '31%', aspectRatio: 1, alignItems: 'center', justifyContent: 'center', borderRadius: radius.lg, backgroundColor: veil(0.05), padding: 4 },
   image: { width: '100%', height: '100%' },
-  loading: { width: 40, height: 40, borderRadius: radius.sm, backgroundColor: 'rgba(255,255,255,0.1)' }
+  loading: { width: 40, height: 40, borderRadius: radius.sm, backgroundColor: veil(0.1) }
 })

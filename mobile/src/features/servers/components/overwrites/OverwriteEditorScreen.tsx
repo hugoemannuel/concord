@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { colors, fontSize, radius, spacing } from '../../../../shared/theme/tokens'
+import { colors, fontSize, radius, spacing, veil } from '../../../../shared/theme/tokens'
 import { Button } from '../../../../shared/ui/Button'
 import { IconButton } from '../../../../shared/ui/IconButton'
 import { SwitchRow } from '../../../../shared/ui/SwitchRow'
@@ -91,6 +91,6 @@ const styles = StyleSheet.create({
   title: { color: colors.textStrong, fontSize: fontSize.lg, fontWeight: '700' },
   subtitle: { color: colors.textMuted, fontSize: fontSize.xs },
   content: { padding: spacing.lg, gap: spacing.lg, paddingBottom: spacing.xxl * 2 },
-  privateBox: { padding: spacing.md, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.borderSubtle, backgroundColor: 'rgba(255,255,255,0.03)' },
+  privateBox: { padding: spacing.md, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.borderSubtle, backgroundColor: veil(0.03) },
   footer: { flexDirection: 'row', justifyContent: 'flex-end', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.md, borderTopWidth: 1, borderTopColor: colors.borderSubtle, backgroundColor: colors.bgFloating }
 })

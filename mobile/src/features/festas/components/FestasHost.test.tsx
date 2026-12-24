@@ -5,6 +5,7 @@ import { useAuthStore } from '../../auth/store/authStore'
 import { useIncomingCallStore } from '../../call/store/incomingCallStore'
 import type { Festa } from '../lib/agenda'
 import type { LacoOptions } from '../lib/cena/laco'
+import { useRetrospectivaStore } from '../../retrospectiva/store/retrospectivaStore'
 import { useFestasStore } from '../store/festasStore'
 import { artRect, FestaCena } from './FestaCena'
 import { FestasHost } from './FestasHost'
@@ -67,6 +68,15 @@ describe('FestasHost', () => {
     expect(await screen.findByLabelText('Fechar')).toBeOnTheScreen()
     await act(async () => useIncomingCallStore.setState({ call: { callId: 'c', conversationId: null, initiator: {} as never } }))
     expect(screen.queryByLabelText('Fechar')).toBeNull()
+  })
+
+  it('espera a pessoa fechar a Retrospectiva', async () => {
+    useRetrospectivaStore.setState({ story: {} as never })
+    await render(<FestasHost />)
+    await act(async () => {})
+    expect(mockMark).not.toHaveBeenCalled()
+    await act(async () => useRetrospectivaStore.getState().hide())
+    expect(await screen.findByLabelText('Feliz Natal')).toBeOnTheScreen()
   })
 
   it('com movimento, começa só com a cena: o letreiro vem depois', async () => {

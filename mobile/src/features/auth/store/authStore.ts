@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import type { ChosenStatus } from '../../friends/lib/presenceStatus'
 import type { Tokens } from '../../../shared/lib/authRefresh'
-import type { CosmeticLook } from '../../../shared/lib/cosmetics'
+import type { CosmeticLook, NameplateMode } from '../../../shared/lib/cosmetics'
 import type { ProfileAppearance } from '../../profile/lib/profileTypes'
 import { clearTokens, loadTokens, saveTokens } from '../lib/secureTokens'
 
@@ -19,6 +19,10 @@ export interface User extends ProfileAppearance, CosmeticLook {
   username_change_available_at?: string | null
   /** O status que a pessoa escolheu (online, ausente, não perturbe, invisível). */
   status?: ChosenStatus
+  nameplate_mode?: NameplateMode
+  /** A imagem própria da faixa, guardada mesmo com outro modo ligado. */
+  nameplate_custom_url?: string | null
+  avatar_decoration_id?: string | null
 }
 
 export type AuthStatus = 'loading' | 'signedIn' | 'signedOut'

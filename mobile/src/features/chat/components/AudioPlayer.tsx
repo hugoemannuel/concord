@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons'
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native'
-import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
+import { colors, fontSize, MIN_TOUCH, radius, spacing, veil } from '../../../shared/theme/tokens'
 import type { Attachment } from '../api/messages'
 import { useInlineAudio } from '../hooks/useInlineAudio'
 import { formatDuration, playableDuration } from '../lib/attachments'
@@ -38,10 +38,10 @@ export function AudioPlayer({ attachment }: { attachment: Attachment }) {
 
 const styles = StyleSheet.create({
   wrap: { maxWidth: 360 },
-  card: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: MIN_TOUCH + 4, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.md, borderWidth: 1, borderColor: colors.borderSubtle, backgroundColor: 'rgba(255,255,255,0.05)' },
+  card: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: MIN_TOUCH + 4, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.md, borderWidth: 1, borderColor: colors.borderSubtle, backgroundColor: veil(0.05) },
   play: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.brand },
   off: { opacity: 0.4 },
-  track: { flex: 1, height: 6, borderRadius: 3, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.1)' },
+  track: { flex: 1, height: 6, borderRadius: 3, overflow: 'hidden', backgroundColor: veil(0.1) },
   fill: { height: '100%', borderRadius: 3, backgroundColor: colors.textBrand },
   time: { color: colors.textSecondary, fontSize: fontSize.xs, fontVariant: ['tabular-nums'] },
   name: { marginTop: 2, color: colors.textFaint, fontSize: 11 }

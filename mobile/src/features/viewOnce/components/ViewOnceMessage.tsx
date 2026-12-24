@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
-import { colors, fontSize, MIN_TOUCH, spacing } from '../../../shared/theme/tokens'
+import { colors, fontSize, MIN_TOUCH, spacing, veil } from '../../../shared/theme/tokens'
 import { useAuthStore } from '../../auth/store/authStore'
 import type { Message, ViewOnceMedia } from '../../chat/api/messages'
 import { mediaKey, outcomeState, pillLabel, shownPillState, type LocalPill, type PillState } from '../lib/viewOnce'
@@ -49,8 +49,8 @@ export function ViewOnceMessage({ message }: { message: Message }) {
 }
 
 const styles = StyleSheet.create({
-  pill: { alignSelf: 'flex-start', maxWidth: '100%', minHeight: MIN_TOUCH - 4, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.xs, paddingHorizontal: spacing.lg, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.05)' },
-  pressed: { backgroundColor: 'rgba(255,255,255,0.1)' },
+  pill: { alignSelf: 'flex-start', maxWidth: '100%', minHeight: MIN_TOUCH - 4, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.xs, paddingHorizontal: spacing.lg, borderRadius: 999, backgroundColor: veil(0.05) },
+  pressed: { backgroundColor: veil(0.1) },
   muted: { flexShrink: 1, color: colors.textMuted, fontSize: fontSize.sm },
   strong: { flexShrink: 1, color: colors.textStrong, fontSize: fontSize.sm, fontWeight: '600' }
 })

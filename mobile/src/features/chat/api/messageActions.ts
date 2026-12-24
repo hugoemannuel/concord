@@ -18,8 +18,8 @@ export function deleteMessage(room: RoomRef, messageId: string): Promise<void> {
   return request<void>(`${roomPath(room)}/messages/${messageId}`, { method: 'DELETE' })
 }
 
-export function addReaction(room: RoomRef, messageId: string, emoji: string): Promise<void> {
-  return request<void>(`${roomPath(room)}/messages/${messageId}/reactions`, { method: 'POST', body: JSON.stringify({ emoji }) })
+export function addReaction(room: RoomRef, messageId: string, emoji: string, isSuper: boolean): Promise<void> {
+  return request<void>(`${roomPath(room)}/messages/${messageId}/reactions`, { method: 'POST', body: JSON.stringify({ emoji, super: isSuper }) })
 }
 
 export function removeReaction(room: RoomRef, messageId: string, emoji: string): Promise<void> {

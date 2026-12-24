@@ -8,7 +8,6 @@ import { IconButton } from '../../../shared/ui/IconButton'
 import { getOrCreateConversationWith } from '../../chat/api/conversations'
 import type { OpenConversationArgs } from '../../chat/components/DirectMessages'
 import type { Friend } from '../api/friends'
-import { useFriendsLive } from '../hooks/useFriendsLive'
 import { onlineFriends, sortByName, splitPending } from '../lib/friendLists'
 import { useFriendsStore } from '../store/friendsStore'
 import { usePresenceStore } from '../store/presenceStore'
@@ -40,7 +39,8 @@ const EMPTY: Record<Exclude<FriendsTab, 'add'>, string> = {
 
 /** Tela de Amigos: Online, Todos, Pendentes, Bloqueados e Adicionar, com as ações de cada lista. */
 export function FriendsScreen({ onBack, onOpenConversation, onOpenProfile, initialTab = 'online' }: FriendsScreenProps) {
-  useFriendsLive()
+  // Ao vivo quem cuida é o useFriendsLive (sempre ligado); abrir a tela relê, para garantir.
+  useEffect(() => void useFriendsStore.getState().load(), [])
   const { top } = useSafeAreaInsets()
   const realFriends = useFriendsStore((s) => s.friends)
   const nicknames = useFriendNicknameStore((s) => s.nicknames)

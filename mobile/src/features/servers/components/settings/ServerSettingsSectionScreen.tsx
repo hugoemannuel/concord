@@ -19,6 +19,15 @@ import { ServerPluginsNote } from '../../../plugins/components/PluginNotes'
 import { ServerWebhooksSection } from '../../../webhooks/components/ServerWebhooksSection'
 import { ExpressionManager } from '../../../expressions/components/ExpressionManager'
 import { RankingVisibilitySection } from '../../../serverranking/components/RankingVisibilitySection'
+import { SalinhasEmJogoSection } from '../../../salinhasEmJogo/components/SalinhasEmJogoSection'
+import { WelcomeSection } from '../../../boasvindas/components/config/WelcomeSection'
+import { EventsSettingsSection } from '../../../events/components/EventsSettingsSection'
+import { useEventAccess } from '../../../events/hooks/useEventAccess'
+import { InvitesSection } from '../../../invitelinks/components/InvitesSection'
+import { ServerLevelDetails } from '../../../serverlevel/components/ServerLevelDetails'
+import { LookSection } from '../../../serverprofile/components/LookSection'
+import { TagSection } from '../../../serverprofile/components/TagSection'
+import { ServerStatsSection } from '../../../serverstats/components/ServerStatsSection'
 import { useServersStore } from '../../store/serversStore'
 
 function RankingSection({ serverId }: { serverId: string }) {
@@ -34,6 +43,14 @@ interface SectionProps {
 /** O que cada seção mostra (seção nova = uma linha aqui e no appServerSettings). */
 const CONTENT: Partial<Record<ServerSettingsSectionId, (props: SectionProps) => ReactNode>> = {
   overview: ({ serverId }) => <OverviewSection serverId={serverId} />,
+  tag: ({ serverId }) => <TagSection serverId={serverId} />,
+  look: ({ serverId }) => <LookSection serverId={serverId} />,
+  level: ({ serverId }) => <ServerLevelDetails serverId={serverId} />,
+  invites: ({ serverId }) => <InvitesSection serverId={serverId} />,
+  welcome: ({ serverId, access }) => <WelcomeSection serverId={serverId} access={access} />,
+  events: ({ serverId }) => <EventsSettingsSection serverId={serverId} />,
+  sounds: ({ serverId, access }) => <ExpressionManager kind="sound" serverId={serverId} perms={access.perms} />,
+  stats: ({ serverId }) => <ServerStatsSection serverId={serverId} />,
   emojis: ({ serverId, access }) => <ExpressionManager kind="emoji" serverId={serverId} perms={access.perms} />,
   stickers: ({ serverId, access }) => <ExpressionManager kind="sticker" serverId={serverId} perms={access.perms} />,
   roles: ({ serverId, access }) => <RolesSection serverId={serverId} access={access} />,
@@ -45,13 +62,14 @@ const CONTENT: Partial<Record<ServerSettingsSectionId, (props: SectionProps) => 
   bots: ({ serverId, access }) => <ServerBotsSection serverId={serverId} perms={access.perms} />,
   webhooks: ({ serverId }) => <ServerWebhooksSection serverId={serverId} />,
   plugins: () => <ServerPluginsNote />,
-  ranking: ({ serverId }) => <RankingSection serverId={serverId} />
+  ranking: ({ serverId }) => <RankingSection serverId={serverId} />,
+  'salinhas-em-jogo': ({ serverId }) => <SalinhasEmJogoSection serverId={serverId} />
 }
 
 /** Uma seção das configurações do servidor em tela cheia. Sem permissão (ou perdeu), avisa em vez de abrir. */
 export function ServerSettingsSectionScreen({ serverId, id, onBack }: { serverId: string; id: string | undefined; onBack: () => void }) {
   const access = useServerSettingsAccess(serverId)
-  const section = findAppServerSection(access.perms, access.isOwner, id)
+  const section = findAppServerSection(access.perms, access.isOwner, id, useEventAccess(serverId)?.configure)
   const render = section && CONTENT[section.id]
   return (
     <KeyboardScreen style={styles.screen}>

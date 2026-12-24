@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useState } from 'react'
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
-import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../../shared/theme/tokens'
+import { colors, fontSize, MIN_TOUCH, radius, spacing, veil } from '../../../../shared/theme/tokens'
 import { Avatar } from '../../../../shared/ui/Avatar'
 import { useAuthStore } from '../../../auth/store/authStore'
 import type { ServerMember } from '../../api/members'
@@ -14,6 +14,8 @@ import { BanSheet } from '../moderation/BanSheet'
 import { KickSheet } from '../moderation/KickSheet'
 import type { ModerationTarget, NicknameTarget } from '../moderation/moderationTarget'
 import { NicknameSheet } from '../moderation/NicknameSheet'
+import { TransferOwnershipSheet } from '../moderation/TransferOwnershipSheet'
+import { canTransferTo } from '../../lib/ownershipTransfer'
 import { MemberRoles } from '../roles/MemberRoles'
 import { Perm, type Role } from '../../lib/permissions'
 import { assignableRoles } from '../../lib/roleList'
@@ -21,7 +23,8 @@ import { useServerRolesStore } from '../../store/serverRolesStore'
 
 const NONE: ServerMember[] = []
 const NO_ROLES: Role[] = []
-type Dialog = { kind: 'kick' | 'ban'; target: ModerationTarget } | { kind: 'nickname'; target: NicknameTarget } | null
+type Ask = 'kick' | 'ban' | 'nickname' | 'transfer'
+type Dialog = { kind: 'kick' | 'ban' | 'transfer'; target: ModerationTarget } | { kind: 'nickname'; target: NicknameTarget } | null
 
 // Nome no servidor (apelido, senão o de exibição); a busca acha pelos três.
 const nameOf = (m: ServerMember): string => serverDisplayName(m, m)
@@ -39,16 +42,18 @@ interface RowProps {
   member: ServerMember
   isOwner: boolean
   access: MemberRowAccess
-  onAsk: (kind: 'kick' | 'ban' | 'nickname') => void
+  /** Só o dono, em outra pessoa que não é bot. */
+  canTransfer: boolean
+  onAsk: (kind: Ask) => void
   serverId: string
   roles: Role[]
   assignable: Role[]
 }
 
 /** Uma linha: avatar, nome (com a coroa do dono), o @ e Apelido/Expulsar/Banir, cada um só para quem pode. */
-function MemberRow({ member, isOwner, access, onAsk, serverId, roles, assignable }: RowProps) {
+function MemberRow({ member, isOwner, access, canTransfer, onAsk, serverId, roles, assignable }: RowProps) {
   const name = nameOf(member)
-  const hasActions = access.nickname || access.kick || access.ban
+  const hasActions = access.nickname || access.kick || access.ban || canTransfer
   return (
     <View style={styles.row}>
       <View style={styles.identity}>
@@ -67,6 +72,7 @@ function MemberRow({ member, isOwner, access, onAsk, serverId, roles, assignable
       {hasActions ? (
         <View style={styles.actions}>
           {access.nickname ? <RowButton text="Apelido" label={`Apelido de ${name}`} onPress={() => onAsk('nickname')} /> : null}
+          {canTransfer ? <RowButton text="Transferir posse" label={`Transferir posse para ${name}`} onPress={() => onAsk('transfer')} /> : null}
           {access.kick ? <RowButton text="Expulsar" label={`Expulsar ${name}`} onPress={() => onAsk('kick')} /> : null}
           {access.ban ? <RowButton text="Banir" label={`Banir ${name}`} danger onPress={() => onAsk('ban')} /> : null}
         </View>
@@ -79,6 +85,7 @@ function ModerationDialog({ dialog, onClose }: { dialog: Dialog; onClose: () => 
   if (!dialog) return null
   if (dialog.kind === 'kick') return <KickSheet target={dialog.target} onClose={onClose} />
   if (dialog.kind === 'ban') return <BanSheet target={dialog.target} onClose={onClose} />
+  if (dialog.kind === 'transfer') return <TransferOwnershipSheet target={dialog.target} onClose={onClose} />
   return dialog.kind === 'nickname' ? <NicknameSheet target={dialog.target} onClose={onClose} /> : null
 }
 
@@ -94,7 +101,7 @@ export function MembersSection({ serverId, access }: { serverId: string; access:
   const term = query.trim().toLowerCase()
   const shown = members.filter((m) => memberMatches(m, term))
 
-  const ask = (m: ServerMember, kind: 'kick' | 'ban' | 'nickname'): void => {
+  const ask = (m: ServerMember, kind: Ask): void => {
     const target = { serverId, userId: m.user_id, name: nameOf(m) }
     if (kind === 'nickname') setDialog({ kind, target: { ...target, ...nicknameNames(m, target.name), self: m.user_id === meId } })
     else setDialog({ kind, target })
@@ -106,7 +113,7 @@ export function MembersSection({ serverId, access }: { serverId: string; access:
       <Text style={styles.count}>Membros — {shown.length}</Text>
       <View style={styles.list}>
         {shown.map((m) => (
-          <MemberRow key={m.user_id} member={m} isOwner={m.user_id === ownerId} access={memberRowAccess(access, m.user_id)} onAsk={(kind) => ask(m, kind)} serverId={serverId} roles={roles} assignable={assignable} />
+          <MemberRow key={m.user_id} member={m} isOwner={m.user_id === ownerId} access={memberRowAccess(access, m.user_id)} canTransfer={canTransferTo({ viewerIsOwner: access.isOwner, meId, member: m })} onAsk={(kind) => ask(m, kind)} serverId={serverId} roles={roles} assignable={assignable} />
         ))}
         {shown.length === 0 ? <Text style={styles.empty}>Ninguém encontrado.</Text> : null}
       </View>
@@ -127,7 +134,7 @@ const styles = StyleSheet.create({
   name: { flexShrink: 1, color: colors.textStrong, fontSize: fontSize.sm, fontWeight: '600' },
   username: { color: colors.textMuted, fontSize: fontSize.xs },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, paddingLeft: 36 + spacing.md },
-  action: { minHeight: 36, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radius.md, backgroundColor: 'rgba(255,255,255,0.08)' },
+  action: { minHeight: 36, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radius.md, backgroundColor: veil(0.08) },
   danger: { backgroundColor: colors.redStrong },
   pressed: { opacity: 0.75 },
   actionText: { color: colors.textNormal, fontSize: fontSize.sm, fontWeight: '500' },

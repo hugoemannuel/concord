@@ -18,7 +18,7 @@ describe('OverviewSection', () => {
   it('renomear salva e troca na lista', async () => {
     jest.mocked(updateServer).mockResolvedValue({ ...server, name: 'Salão' })
     await render(<OverviewSection serverId="s1" />)
-    expect(screen.getByRole('button', { name: 'Salvar' })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Salvar' })).toBeNull()
     await fireEvent.changeText(screen.getByLabelText('Nome do servidor'), ' Salão ')
     await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }))
     await waitFor(() => expect(useServersStore.getState().servers[0].name).toBe('Salão'))

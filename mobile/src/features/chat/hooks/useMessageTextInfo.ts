@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useAuthStore } from '../../auth/store/authStore'
+import { useServerProfiles } from '../../memberProfiles/hooks/useServerProfiles'
 import { useMemberLooks } from '../../servers/hooks/useMemberLooks'
 import { roleIdsOf, useMyRolesStore } from '../../servers/store/myRolesStore'
 import type { Message } from '../api/messages'
@@ -14,5 +15,6 @@ export function useMessageTextInfo(directory: MentionDirectory, serverId: string
   const myRoleIds = useMyRolesStore(useShallow((s) => roleIdsOf(s, me?.id, serverId)))
   const mentionsMe = useCallback((message: Message) => messageMentionsMe(message, me, myRoleIds), [me, myRoleIds])
   const looks = useMemberLooks(serverId)
-  return useMemo(() => ({ labels: directory.labels, roleColors: directory.roleColors, looks, mentionsMe }), [directory.labels, directory.roleColors, looks, mentionsMe])
+  const profiles = useServerProfiles(serverId)
+  return useMemo(() => ({ labels: directory.labels, roleColors: directory.roleColors, looks, profiles, mentionsMe }), [directory.labels, directory.roleColors, looks, profiles, mentionsMe])
 }

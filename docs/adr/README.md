@@ -158,3 +158,5 @@ O que fica mais fácil, o que fica mais difícil, o que precisa ser feito depois
 - [0130. Servidor MCP e OAuth 2.1 dentro do monólito, chamando a própria API por dentro](0130-mcp-e-oauth-dentro-do-monolito.md)
 - [0131. Rodar o bot sem código com regras gatilho, condição e ação em memória, e a agenda reservada no Postgres](0131-motor-de-regras-do-bot-sem-codigo.md)
 - [0132. Avisar, suspender e banir a partir da denúncia, com `users.suspended_at` como única trava](0132-aviso-e-punicao-pela-denuncia.md)
+- [0133. Retrospectiva no app Android com as telas do desktop num WebView](0133-retrospectiva-no-app-via-webview.md)
+- [0134. Temas no app Android: as cores são lidas na abertura e trocar reinicia o app](0134-temas-no-app-com-reinicio.md)

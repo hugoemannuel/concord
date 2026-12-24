@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router'
 import { memo, useEffect, useMemo } from 'react'
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
 import { API_BASE_URL } from '../../../../shared/lib/config'
-import { colors, fontSize, radius, spacing } from '../../../../shared/theme/tokens'
+import { colors, fontSize, radius, spacing, veil } from '../../../../shared/theme/tokens'
 import { Avatar } from '../../../../shared/ui/Avatar'
 import { Button } from '../../../../shared/ui/Button'
 import { useAuthStore } from '../../../auth/store/authStore'
@@ -90,7 +90,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   texts: { flex: 1, minWidth: 0, gap: 2 },
   name: { color: colors.textStrong, fontSize: fontSize.md, fontWeight: '700' },
-  badIcon: { width: 48, height: 48, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.05)' },
+  badIcon: { width: 48, height: 48, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center', backgroundColor: veil(0.05) },
   bad: { color: colors.textDanger, fontSize: fontSize.sm, fontWeight: '700' },
   hint: { color: colors.textMuted, fontSize: fontSize.xs }
 })

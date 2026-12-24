@@ -35,7 +35,7 @@ type Payload = {
   topic_id?: string
 }
 
-const belongsTo = (target: EventTarget, ids: { channel_id?: string | null; conversation_id?: string | null }): boolean =>
+export const belongsTo = (target: EventTarget, ids: { channel_id?: string | null; conversation_id?: string | null }): boolean =>
   (target.kind === 'channel' ? ids.channel_id : ids.conversation_id) === target.id
 
 const mapMessage = (list: Message[], id: string, change: (m: Message) => Message): Message[] =>

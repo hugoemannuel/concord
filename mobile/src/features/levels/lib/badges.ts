@@ -1,4 +1,4 @@
-import type { Badge, BadgeRarity, BadgeUnit } from '../api/badges'
+import type { Badge, BadgeRarity, BadgeUnit, BadgeUnlockEvent } from '../api/badges'
 
 /**
  * Badges do perfil: textos e ordem. O catálogo (nomes, limites, raridade)
@@ -297,4 +297,9 @@ export function selectedBadge<T extends { category?: string }>(
 ): Badge | undefined {
   const wanted = picked?.target === target ? picked.category : target.category
   return visible.find((b) => b.category === wanted) ?? visible[0]
+}
+
+/** Quantos badges (categorias) o aviso de desbloqueio tem, não tiers. */
+export function unlockCount(unlocks: BadgeUnlockEvent['unlocks']): number {
+  return new Set(unlocks.map((u) => u.category)).size
 }

@@ -6,8 +6,10 @@ import type { MessageMenuAction, MessageMenuItem } from '../lib/messageMenu'
 
 const ICONS: Record<MessageMenuAction, keyof typeof Ionicons.glyphMap> = {
   react: 'happy-outline',
+  'super-react': 'sparkles-outline',
   edit: 'pencil-outline',
   reply: 'arrow-undo-outline',
+  forward: 'arrow-redo-outline',
   'create-topic': 'chatbubbles-outline',
   'open-topic': 'chatbubbles-outline',
   pin: 'pin-outline',

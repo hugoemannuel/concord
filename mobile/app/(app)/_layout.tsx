@@ -9,11 +9,16 @@ import { BotsHost } from '../../src/features/botMessages/components/BotsHost'
 import { BoasVindasHost } from '../../src/features/boasvindas/components/BoasVindasHost'
 import { FestasHost } from '../../src/features/festas/components/FestasHost'
 import { JoinRequestsSync } from '../../src/features/joinrequests/components/JoinRequestsSync'
+import { RetrospectivaHost } from '../../src/features/retrospectiva/components/RetrospectivaHost'
+import { PublishMatchHost } from '../../src/features/salinhasEmJogo/components/PublishMatchHost'
 import { ReportsSync } from '../../src/features/reports/components/ReportsSync'
+import { EmailVerifyBanner } from '../../src/features/auth/components/EmailVerifyBanner'
+import { BadgeUnlockToast } from '../../src/features/levels/components/BadgeUnlockToast'
 import { BadgesModal } from '../../src/features/levels/components/BadgesModal'
 import { BoostBanner } from '../../src/features/levels/components/BoostBanner'
 import { LevelSceneOverlay } from '../../src/features/levels/components/LevelSceneOverlay'
 import { LevelUpBanner } from '../../src/features/levels/components/LevelUpBanner'
+import { ServerProfileHost } from '../../src/features/serverprofile/components/ServerProfileHost'
 import { XpEventBanner } from '../../src/features/xpEvents/components/XpEventBanner'
 import { colors } from '../../src/shared/theme/tokens'
 import { OfflineBanner } from '../../src/shared/ui/OfflineBanner'
@@ -26,10 +31,12 @@ export default function AppLayout() {
     <View style={{ flex: 1, backgroundColor: colors.bgApp, paddingTop: insets.top, paddingBottom: insets.bottom }}>
       <OfflineBanner />
       <AppUpdateBanner />
+      <EmailVerifyBanner />
       <XpEventBanner />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bgPrimary } }} />
       <LevelSceneOverlay />
       <LevelUpBanner />
+      <BadgeUnlockToast />
       <BoostBanner />
       <BadgesModal />
       {/* Campanha de apoio por Pix (coração dourado no trilho). */}
@@ -38,6 +45,8 @@ export default function AppLayout() {
       <AnnouncementHost />
       {/* O dia de Natal e a virada do ano, em tela cheia, uma vez por conta (ADR 0123). */}
       <FestasHost />
+      {/* A Retrospectiva do ano, em tela cheia, enquanto está aberta (ADR 0125). */}
+      <RetrospectivaHost />
       {/* Pedidos de entrada em servidor do rank: lista da administração e aviso de aceito (#783). */}
       <JoinRequestsSync />
       <ReportsSync />
@@ -47,6 +56,10 @@ export default function AppLayout() {
       <BotsHost />
       {/* Lembretes e mensagens agendadas (ADR 0116). */}
       <AgendaSync />
+      {/* Publicar partida do Salinhas em Jogo, aberta de qualquer tela (#829). */}
+      <PublishMatchHost />
+      {/* Cartão, tag e nível dos servidores em tempo real. */}
+      <ServerProfileHost />
       <ToastHost />
     </View>
   )

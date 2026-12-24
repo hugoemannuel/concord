@@ -17,6 +17,7 @@ import { useAuthStore } from '../../../auth/store/authStore'
 import { useFriendNickname } from '../../../personalNotes/store/friendNicknameStore'
 import { hasCardInfo } from '../../lib/cardInfo'
 import { useCardInfo } from '../../hooks/useCardInfo'
+import { UserServerTag } from '../../../serverprofile/components/ServerTagChip'
 import { useServerMembersStore } from '../../../servers/store/serverMembersStore'
 import { BadgeRow } from '../../../levels/components/BadgeRow'
 import { LevelBadge } from '../../../levels/components/LevelBadge'
@@ -115,6 +116,7 @@ export function ProfileCard({ profile, status, onOpenLink = openExternal, server
           you={isMe}
           isBot={profile.is_bot}
           badges={<BadgeRow userId={profile.id} name={shownName} compact />}
+          tag={<UserServerTag userId={profile.is_bot ? undefined : profile.id} />}
           look={look}
         />
         <CardDetails profile={profile} look={look} serverId={serverId} preview={preview} onOpenLink={onOpenLink} />

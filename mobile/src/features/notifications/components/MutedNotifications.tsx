@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native'
-import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
+import { colors, fontSize, radius, spacing, veil } from '../../../shared/theme/tokens'
 import { useNow } from '../../disappearing/hooks/useNow'
 import { useServersStore } from '../../servers/store/serversStore'
 import type { Topic } from '../../topics/api/topics'
@@ -77,7 +77,7 @@ export function MutedNotifications() {
 }
 
 const styles = StyleSheet.create({
-  box: { gap: spacing.sm, padding: spacing.lg, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.borderSubtle, backgroundColor: 'rgba(255,255,255,0.05)' },
+  box: { gap: spacing.sm, padding: spacing.lg, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.borderSubtle, backgroundColor: veil(0.05) },
   title: { color: colors.textStrong, fontSize: fontSize.sm, fontWeight: '700' },
   empty: { color: colors.textMuted, fontSize: fontSize.sm },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.xs },
@@ -85,7 +85,7 @@ const styles = StyleSheet.create({
   name: { color: colors.textNormal, fontSize: fontSize.sm },
   faint: { color: colors.textFaint },
   summary: { color: colors.textFaint, fontSize: fontSize.xs },
-  edit: { minHeight: 36, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radius.md, backgroundColor: 'rgba(255,255,255,0.1)' },
-  pressed: { backgroundColor: 'rgba(255,255,255,0.2)' },
+  edit: { minHeight: 36, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radius.md, backgroundColor: veil(0.1) },
+  pressed: { backgroundColor: veil(0.2) },
   editText: { color: colors.textNormal, fontSize: fontSize.sm }
 })

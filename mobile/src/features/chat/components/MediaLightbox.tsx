@@ -49,7 +49,7 @@ export function MediaLightbox({ src, label, onClose, width, height }: MediaLight
           </View>
         </GestureDetector>
         <View style={styles.close}>
-          <IconButton icon="close" label="Fechar" onPress={onClose} />
+          <IconButton icon="close" label="Fechar" onMedia onPress={onClose} />
         </View>
         <ZoomBar scale={zoom.level} onZoomOut={() => zoom.zoomBy(1 / ZOOM_STEP)} onZoomIn={() => zoom.zoomBy(ZOOM_STEP)} />
       </GestureHandlerRootView>

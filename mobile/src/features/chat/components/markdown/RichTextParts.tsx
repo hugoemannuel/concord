@@ -1,5 +1,5 @@
 import { StyleSheet, Text } from 'react-native'
-import { colors } from '../../../../shared/theme/tokens'
+import { colors, veil } from '../../../../shared/theme/tokens'
 import { messageParts, type RichPart } from '../../lib/linkify'
 import { mentionChipText } from '../../lib/mentions'
 import { InlineEmoji } from '../MessageText'
@@ -35,5 +35,5 @@ export function RichTextParts({ text, opts }: { text: string; opts: RichTextOpti
 
 const styles = StyleSheet.create({
   mention: { color: colors.textBrand, backgroundColor: 'rgba(88,101,242,0.3)', fontWeight: '500', borderRadius: 3 },
-  role: { color: colors.textStrong, backgroundColor: 'rgba(255,255,255,0.1)', fontWeight: '500', borderRadius: 3 }
+  role: { color: colors.textStrong, backgroundColor: veil(0.1), fontWeight: '500', borderRadius: 3 }
 })

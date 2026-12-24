@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import type { WsEvent } from '../../../shared/api/ws'
-import { fetchEvents, sendRsvp, type ServerEvent } from '../api/events'
+import { cancelEvent, createEvent, fetchEvents, sendRsvp, updateEvent, type EventInput, type ServerEvent } from '../api/events'
+import { applyRsvp, removeEvent, setGoingCount, upsertEvent } from '../lib/eventList'
 
 // Eventos dos servidores já abertos no app. Lista sempre na ordem da ocorrência mais próxima, como o backend manda.
 
@@ -13,18 +14,12 @@ interface WsPayload {
 interface EventsState {
   byServer: Record<string, ServerEvent[]>
   load: (serverId: string) => Promise<void>
+  create: (serverId: string, input: EventInput) => Promise<ServerEvent>
+  update: (serverId: string, eventId: string, input: EventInput) => Promise<ServerEvent>
+  cancel: (serverId: string, eventId: string) => Promise<void>
   /** Otimista; se o servidor recusar, volta como estava e lança. */
   respond: (serverId: string, eventId: string, going: boolean | null) => Promise<void>
   applyWsEvent: (event: WsEvent) => void
-}
-
-const byNextStart = (a: ServerEvent, b: ServerEvent): number => Date.parse(a.next_start_at) - Date.parse(b.next_start_at) || a.id.localeCompare(b.id)
-
-const mapEvent = (list: ServerEvent[], id: string, change: (e: ServerEvent) => ServerEvent): ServerEvent[] => list.map((e) => (e.id === id ? change(e) : e))
-
-function withRsvp(e: ServerEvent, going: boolean | null): ServerEvent {
-  const delta = (going === true ? 1 : 0) - (e.my_rsvp === true ? 1 : 0)
-  return { ...e, my_rsvp: going, going_count: Math.max(0, e.going_count + delta) }
 }
 
 export const useEventsStore = create<EventsState>()((set, get) => {
@@ -32,13 +27,13 @@ export const useEventsStore = create<EventsState>()((set, get) => {
     set((s) => (s.byServer[serverId] ? { byServer: { ...s.byServer, [serverId]: change(s.byServer[serverId]) } } : s))
 
   const handlers: Record<string, (p: WsPayload & Partial<ServerEvent>) => void> = {
-    'event:create': (p) => edit(p.server_id ?? '', (l) => [...l.filter((e) => e.id !== p.id), p as ServerEvent].sort(byNextStart)),
+    'event:create': (p) => edit(p.server_id ?? '', (l) => upsertEvent(l, p as ServerEvent)),
     'event:update': (p) => {
       if (p.server_id && get().byServer[p.server_id]) void get().load(p.server_id).catch(() => undefined)
     },
-    'event:delete': (p) => edit(p.server_id ?? '', (l) => l.filter((e) => e.id !== p.event_id)),
+    'event:delete': (p) => edit(p.server_id ?? '', (l) => removeEvent(l, p.event_id ?? '')),
     'event:rsvp': (p) => {
-      if (p.event_id && typeof p.going_count === 'number') edit(p.server_id ?? '', (l) => mapEvent(l, p.event_id!, (e) => ({ ...e, going_count: p.going_count! })))
+      if (p.event_id && typeof p.going_count === 'number') edit(p.server_id ?? '', (l) => setGoingCount(l, p.event_id!, p.going_count!))
     }
   }
 
@@ -48,9 +43,26 @@ export const useEventsStore = create<EventsState>()((set, get) => {
       const events = await fetchEvents(serverId)
       set((s) => ({ byServer: { ...s.byServer, [serverId]: events } }))
     },
+    create: async (serverId, input) => {
+      const created = await createEvent(serverId, input)
+      edit(serverId, (l) => upsertEvent(l, created))
+      return created
+    },
+
+    update: async (serverId, eventId, input) => {
+      const updated = await updateEvent(serverId, eventId, input)
+      edit(serverId, (l) => upsertEvent(l, updated))
+      return updated
+    },
+
+    cancel: async (serverId, eventId) => {
+      await cancelEvent(serverId, eventId)
+      edit(serverId, (l) => removeEvent(l, eventId))
+    },
+
     respond: async (serverId, eventId, going) => {
       const before = get().byServer[serverId] ?? []
-      edit(serverId, (l) => mapEvent(l, eventId, (e) => withRsvp(e, going)))
+      edit(serverId, (l) => applyRsvp(l, eventId, going))
       try {
         await sendRsvp(serverId, eventId, going)
       } catch (err) {

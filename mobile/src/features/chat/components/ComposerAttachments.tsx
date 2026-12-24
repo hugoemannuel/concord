@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons'
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
-import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
+import { colors, darkColors, fontSize, radius, spacing, veil } from '../../../shared/theme/tokens'
 import { formatBytes, type DraftAttachment } from '../lib/attachments'
 
 /** Ligar a visualização única do único anexo (só aparece quando a sala e o anexo permitem). */
@@ -12,7 +12,7 @@ export interface ViewOnceControl {
 function ViewOnceToggle({ on, onToggle }: ViewOnceControl) {
   return (
     <Pressable accessibilityRole="switch" accessibilityLabel="Visualização única" accessibilityState={{ checked: on }} onPress={onToggle} hitSlop={6} style={[styles.eye, on && styles.eyeOn]}>
-      <Ionicons name={on ? 'eye' : 'eye-outline'} size={16} color={on ? colors.white : colors.textNormal} />
+      <Ionicons name={on ? 'eye' : 'eye-outline'} size={16} color={on ? colors.white : darkColors.textNormal} />
     </Pressable>
   )
 }
@@ -61,15 +61,15 @@ const styles = StyleSheet.create({
   row: { gap: spacing.sm, paddingBottom: spacing.xs },
   card: { width: 140, gap: 2, padding: spacing.sm, borderRadius: radius.md, borderWidth: 1, borderColor: colors.borderSubtle, backgroundColor: colors.bgInput },
   cardError: { borderColor: 'rgba(239,68,68,0.5)' },
-  preview: { height: 72, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderRadius: 6, backgroundColor: 'rgba(255,255,255,0.05)' },
+  preview: { height: 72, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderRadius: 6, backgroundColor: veil(0.05) },
   fill: { width: '100%', height: '100%' },
   name: { color: colors.textNormal, fontSize: fontSize.xs },
   size: { color: colors.textFaint, fontSize: 10 },
-  bar: { height: 4, borderRadius: 2, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.1)' },
+  bar: { height: 4, borderRadius: 2, overflow: 'hidden', backgroundColor: veil(0.1) },
   barFill: { height: '100%', backgroundColor: '#a78bfa' },
   error: { color: colors.textDanger, fontSize: 10 },
   remove: { position: 'absolute', top: 4, right: 4, width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.7)' },
-  removeText: { color: colors.textNormal, fontSize: 16, lineHeight: 18 },
+  removeText: { color: darkColors.textNormal, fontSize: 16, lineHeight: 18 },
   eye: { position: 'absolute', top: 4, left: 4, width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.7)' },
   eyeOn: { backgroundColor: colors.brand },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 4 },

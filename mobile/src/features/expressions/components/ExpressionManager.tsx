@@ -7,15 +7,25 @@ import { Button } from '../../../shared/ui/Button'
 import { ConfirmSheet } from '../../../shared/ui/ConfirmSheet'
 import { IconButton } from '../../../shared/ui/IconButton'
 import { actionErrorMessage } from '../../servers/lib/permissionErrors'
-import { useServerExpressions, type ManagedExpression, type ManagedKind } from '../hooks/useServerExpressions'
+import { useServerExpressions, type ManagedExpression, type ManagedKind, type NewExpression } from '../hooks/useServerExpressions'
 import { canAddExpression, canManageExpression, expressionCountText, isExpressionFull } from '../lib/expressionRules'
-import { EXPRESSION_TEXTS, expressionDisplayName, uploaderMeta } from '../lib/expressionTexts'
+import { EXPRESSION_TEXTS, expressionDisplayName, soundMeta, uploaderMeta } from '../lib/expressionTexts'
 import { ExpressionImage } from './ExpressionImage'
 import { NameEditForm } from './NameEditForm'
+import { SoundEmoji } from '../../soundboard/components/SoundEmoji'
+import type { UploadFile } from '../../../shared/api/upload'
+import type { ExpressionEditValues } from '../lib/expressionEdit'
+import { UploadSoundSheet } from './UploadSoundSheet'
 import { UploadExpressionSheet } from './UploadExpressionSheet'
 
 /** Quantas linhas aparecem de cada vez: cada uma baixa a imagem, e um servidor pode ter 250 emojis. */
 const PAGE = 50
+
+/** O que vai embaixo do nome: quem enviou e, nos sons, a duração. */
+function metaOf(kind: ManagedKind, item: ManagedExpression): string | undefined {
+  if (kind === 'sound') return soundMeta(item.duration_ms ?? 0, item.uploader_name)
+  return kind === 'sticker' ? uploaderMeta(item.uploader_name) : undefined
+}
 
 interface RowProps {
   kind: ManagedKind
@@ -25,16 +35,22 @@ interface RowProps {
   onEdit: () => void
   onDelete: () => void
   onDone: () => void
-  rename: (name: string) => Promise<void>
+  save: (values: ExpressionEditValues) => Promise<void>
 }
 
-function Row({ kind, item, manageable, editing, onEdit, onDelete, onDone, rename }: RowProps) {
+function Row({ kind, item, manageable, editing, onEdit, onDelete, onDone, save }: RowProps) {
   const texts = EXPRESSION_TEXTS[kind]
-  const meta = kind === 'sticker' ? uploaderMeta(item.uploader_name) : undefined
+  const meta = metaOf(kind, item)
   return (
     <View style={styles.row}>
       <View style={styles.line}>
-        <ExpressionImage kind={kind} id={item.id} size={kind === 'emoji' ? 40 : 56} />
+        {kind === 'sound' ? (
+          <View style={styles.sound}>
+            <SoundEmoji emoji={item.emoji} size={22} />
+          </View>
+        ) : (
+          <ExpressionImage kind={kind} id={item.id} size={kind === 'emoji' ? 40 : 56} />
+        )}
         <View style={styles.texts}>
           <Text style={styles.name} numberOfLines={1}>
             {expressionDisplayName(kind, item.name)}
@@ -48,7 +64,7 @@ function Row({ kind, item, manageable, editing, onEdit, onDelete, onDone, rename
           </>
         ) : null}
       </View>
-      {editing ? <NameEditForm kind={kind} initialName={item.name} failMessage={texts.editFail} save={rename} onDone={onDone} /> : null}
+      {editing ? <NameEditForm kind={kind} initialName={item.name} initialEmoji={kind === 'sound' ? (item.emoji ?? '') : undefined} failMessage={texts.editFail} save={save} onDone={onDone} /> : null}
     </View>
   )
 }
@@ -68,7 +84,12 @@ function Body({ status, empty, kind, onRetry, children }: { status: string; empt
   return <View style={styles.list}>{children}</View>
 }
 
-/** A gestão de emojis ou figurinhas do servidor: lista com prévia, envio, renomear e apagar com confirmação. */
+function UploadSheet({ kind, upload, onClose }: { kind: ManagedKind; upload: (input: NewExpression, file: UploadFile) => Promise<void>; onClose: () => void }) {
+  if (kind === 'sound') return <UploadSoundSheet upload={upload} onClose={onClose} />
+  return <UploadExpressionSheet kind={kind} upload={(name, file) => upload({ name }, file)} onClose={onClose} />
+}
+
+/** A gestão de emojis, figurinhas ou sons do servidor: lista com prévia, envio, renomear e apagar com confirmação. */
 export function ExpressionManager({ kind, serverId, perms }: { kind: ManagedKind; serverId: string; perms: number }) {
   const texts = EXPRESSION_TEXTS[kind]
   const meId = useAuthStore((s) => s.user?.id)
@@ -107,12 +128,12 @@ export function ExpressionManager({ kind, serverId, perms }: { kind: ManagedKind
             onEdit={() => setEditingId(item.id)}
             onDelete={() => setDeleting(item)}
             onDone={() => setEditingId(null)}
-            rename={(name) => list.rename(item.id, name)}
+            save={(values) => list.edit(item.id, values)}
           />
         ))}
       </Body>
       {rest > 0 ? <Button title={`Ver mais (${rest})`} variant="secondary" onPress={() => setShown(shown + PAGE)} /> : null}
-      {adding ? <UploadExpressionSheet kind={kind} upload={list.upload} onClose={() => setAdding(false)} /> : null}
+      {adding ? <UploadSheet kind={kind} upload={list.upload} onClose={() => setAdding(false)} /> : null}
       {deleting ? (
         <ConfirmSheet title={texts.deleteTitle} confirmLabel={texts.deleteTitle} onClose={() => setDeleting(null)} onConfirm={remove}>
           {texts.deleteBody(expressionDisplayName(kind, deleting.name))}
@@ -131,6 +152,7 @@ const styles = StyleSheet.create({
   list: { borderRadius: radius.lg, borderWidth: 1, borderColor: colors.borderSubtle, overflow: 'hidden' },
   row: { gap: spacing.sm, padding: spacing.md, borderBottomWidth: 1, borderBottomColor: colors.borderSubtle },
   line: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  sound: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: colors.bgAccent },
   texts: { flex: 1, minWidth: 0 },
   name: { color: colors.textStrong, fontSize: fontSize.sm, fontWeight: '600' },
   meta: { color: colors.textMuted, fontSize: fontSize.xs },

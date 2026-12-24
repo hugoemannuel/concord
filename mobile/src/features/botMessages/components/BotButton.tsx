@@ -19,7 +19,7 @@ export function BotButton({ view, waiting, onPress }: { view: ButtonView; waitin
       onPress={onPress}
       style={({ pressed }) => [styles.button, { backgroundColor: BACKGROUND[view.style] }, pressed && styles.pressed, inactive && styles.inactive]}
     >
-      {waiting ? <ActivityIndicator size="small" color={colors.white} /> : <ComponentEmojiMark emoji={view.emoji} />}
+      {waiting ? <ActivityIndicator size="small" color={colors.textStrong} /> : <ComponentEmojiMark emoji={view.emoji} />}
       {view.label ? <Text style={styles.label}>{view.label}</Text> : null}
     </Pressable>
   )
@@ -50,7 +50,7 @@ const styles = StyleSheet.create({
   // Rótulo comprido quebra a linha em vez de estourar a tela.
   button: { maxWidth: '100%', minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.xs, borderRadius: radius.md },
   link: { backgroundColor: colors.bgAccent },
-  label: { flexShrink: 1, color: colors.white, fontSize: fontSize.sm, fontWeight: '600' },
+  label: { flexShrink: 1, color: colors.textStrong, fontSize: fontSize.sm, fontWeight: '600' },
   pressed: { opacity: 0.8 },
   inactive: { opacity: 0.5 }
 })

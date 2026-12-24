@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import { ApiError } from '../../../../shared/api/client'
-import { changeEmail, changeUsername, deleteAccount, logoutAll } from '../../../auth/api/account'
+import { changeEmail, changePassword, changeUsername, deleteAccount, logoutAll } from '../../../auth/api/account'
 import { leaveDevice } from '../../lib/leaveDevice'
 import { useAuthStore } from '../../../auth/store/authStore'
 import { getBirthday, setBirthday } from '../../../profile/api/birthdays'
@@ -9,7 +9,7 @@ import { MyAccountSection } from './MyAccountSection'
 import { SettingsSectionScreen } from '../SettingsSectionScreen'
 
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
-jest.mock('../../../auth/api/account', () => ({ changeUsername: jest.fn(), changeEmail: jest.fn(), deleteAccount: jest.fn(), logoutAll: jest.fn() }))
+jest.mock('../../../auth/api/account', () => ({ changeUsername: jest.fn(), changeEmail: jest.fn(), changePassword: jest.fn(), deleteAccount: jest.fn(), logoutAll: jest.fn() }))
 jest.mock('../../lib/leaveDevice', () => ({ leaveDevice: jest.fn() }))
 jest.mock('../../../profile/api/birthdays', () => ({ getBirthday: jest.fn(), setBirthday: jest.fn() }))
 jest.mock('../../../profile/api/users', () => ({ updateProfile: jest.fn(), getProfile: jest.fn() }))
@@ -48,6 +48,32 @@ describe('MyAccountSection', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }))
     expect(await screen.findByText('Nome salvo!')).toBeOnTheScreen()
     expect(useAuthStore.getState().user?.display_name).toBe('Ana Maria')
+  })
+
+  it('senha: confere, troca e sai da conta com o aviso na tela de login', async () => {
+    jest.mocked(changePassword).mockResolvedValue(undefined)
+    await render(<MyAccountSection />)
+    await edit('senha')
+    await fireEvent.changeText(screen.getByLabelText('Senha nova'), 'segredo-novo')
+    await fireEvent.changeText(screen.getByLabelText('Senha atual'), 'segredo-novo')
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }))
+    expect(await screen.findByText('A senha nova precisa ser diferente da atual.')).toBeOnTheScreen()
+    await fireEvent.changeText(screen.getByLabelText('Senha atual'), 'antiga')
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }))
+    await waitFor(() => expect(leaveDevice).toHaveBeenCalled())
+    expect(changePassword).toHaveBeenCalledWith('antiga', 'segredo-novo')
+    expect(useAuthStore.getState().notice).toBe('Senha trocada! Entre de novo com a senha nova.')
+  })
+
+  it('senha: se o servidor recusar, continua na conta', async () => {
+    jest.mocked(changePassword).mockRejectedValue(new ApiError(403, 'x', 'wrong_password'))
+    await render(<MyAccountSection />)
+    await edit('senha')
+    await fireEvent.changeText(screen.getByLabelText('Senha nova'), 'segredo-novo')
+    await fireEvent.changeText(screen.getByLabelText('Senha atual'), 'errada')
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }))
+    expect(await screen.findByText('Senha incorreta.')).toBeOnTheScreen()
+    expect(leaveDevice).not.toHaveBeenCalled()
   })
 
   it('nome de exibição: falha do servidor mostra o aviso', async () => {

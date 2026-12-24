@@ -1,9 +1,13 @@
+import { useState } from 'react'
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native'
 import { colors, spacing } from '../../../shared/theme/tokens'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
 import { IconButton } from '../../../shared/ui/IconButton'
 import { BotCardExtras } from '../../bots/components/card/BotCardExtras'
+import { CardProfileNotice } from '../../memberProfiles/components/CardProfileNotice'
+import { useServerProfiles } from '../../memberProfiles/hooks/useServerProfiles'
+import { overlayProfile } from '../../memberProfiles/lib/memberProfile'
 import { PersonalNotes } from '../../personalNotes/components/PersonalNotes'
 import { useCardPresence } from '../hooks/useCardPresence'
 import { useProfileCard } from '../hooks/useProfileCard'
@@ -23,6 +27,8 @@ interface ProfileScreenProps extends ProfileNavigation {
 export function ProfileScreen({ userId, onBack, onOpenLink, serverId, onOpenConversation, onCalling }: ProfileScreenProps) {
   const { profile, status, reload } = useProfileCard(userId)
   const presence = useCardPresence(userId)
+  const own = useServerProfiles(serverId)[userId]
+  const [showGlobal, setShowGlobal] = useState(false)
   return (
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <View style={styles.header}>
@@ -30,7 +36,8 @@ export function ProfileScreen({ userId, onBack, onOpenLink, serverId, onOpenConv
       </View>
       {profile ? (
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-          <ProfileCard profile={profile} status={presence} onOpenLink={onOpenLink} serverId={serverId} />
+          {own ? <CardProfileNotice showingGlobal={showGlobal} onToggle={() => setShowGlobal((g) => !g)} /> : null}
+          <ProfileCard profile={showGlobal ? profile : overlayProfile(profile, own)} status={presence} onOpenLink={onOpenLink} serverId={own && showGlobal ? undefined : serverId} />
           {isCommunityBot(profile) ? <BotCardExtras botId={profile.id} serverId={serverId} /> : null}
           <PersonalNotes profile={profile} />
           <ProfileActions profile={profile} serverId={serverId} onOpenConversation={onOpenConversation} onCalling={onCalling} />

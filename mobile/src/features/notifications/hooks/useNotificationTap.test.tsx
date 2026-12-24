@@ -68,7 +68,7 @@ describe('useNotificationTap', () => {
   it('toque que abriu o app do zero também navega', async () => {
     mockTakeLaunchTap.mockResolvedValue({ type: 'friend_request', username: 'ana' })
     await renderHook(() => useNotificationTap())
-    expect(mockPush).toHaveBeenCalledWith({ pathname: '/amigos' })
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/amigos', params: { aba: 'pendentes' } })
   })
 
   it('toque na chamada recebida consulta o servidor em vez de navegar', async () => {

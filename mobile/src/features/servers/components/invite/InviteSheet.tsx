@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { StyleSheet, Text, TextInput, View } from 'react-native'
 import { showToast } from '../../../../shared/store/toastStore'
-import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../../shared/theme/tokens'
+import { colors, fontSize, MIN_TOUCH, radius, spacing, veil } from '../../../../shared/theme/tokens'
 import { Avatar } from '../../../../shared/ui/Avatar'
 import { Button } from '../../../../shared/ui/Button'
 import { ModalSheet } from '../../../../shared/ui/ModalSheet'
@@ -9,6 +9,7 @@ import type { Friend } from '../../../friends/api/friends'
 import { useFriendsStore } from '../../../friends/store/friendsStore'
 import { searchableName, withFriendNicknames, type Nicknames } from '../../../personalNotes/lib/friendNames'
 import { useFriendNicknameStore } from '../../../personalNotes/store/friendNicknameStore'
+import { ServerNameLink, TimedInviteBox } from '../../../invitelinks/components/TimedInviteBox'
 import { sendServerInvite } from '../../lib/sendServerInvite'
 import { useServerMembersStore } from '../../store/serverMembersStore'
 import { InviteLinkBox } from './InviteLinkBox'
@@ -72,6 +73,8 @@ export function InviteSheet({ serverId, serverName, onClose }: { serverId: strin
     <ModalSheet title={`Convidar amigos para ${serverName}`} onClose={onClose}>
       <View style={styles.body}>
         <InviteLinkBox serverId={serverId} />
+        <ServerNameLink serverId={serverId} />
+        <TimedInviteBox serverId={serverId} />
         <Text style={styles.muted}>Ou mande o convite na conversa com um amigo.</Text>
         <TextInput accessibilityLabel="Buscar amigo por nome" placeholder="Buscar amigo por nome" placeholderTextColor={colors.textFaint} value={filter} onChangeText={setFilter} style={styles.search} />
         {friends.length === 0 ? (
@@ -91,7 +94,7 @@ const styles = StyleSheet.create({
   muted: { color: colors.textMuted, fontSize: fontSize.sm },
   search: { minHeight: MIN_TOUCH, paddingHorizontal: spacing.md, borderRadius: radius.md, backgroundColor: colors.bgInput, color: colors.textNormal, fontSize: fontSize.md },
   empty: { color: colors.textFaint, fontSize: fontSize.xs, fontStyle: 'italic', textAlign: 'center', paddingVertical: spacing.lg },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.sm, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.borderSubtle, backgroundColor: 'rgba(255,255,255,0.03)' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.sm, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.borderSubtle, backgroundColor: veil(0.03) },
   names: { flex: 1, minWidth: 0 },
   name: { color: colors.textStrong, fontSize: fontSize.md, fontWeight: '500' },
   faint: { color: colors.textFaint, fontSize: fontSize.xs },

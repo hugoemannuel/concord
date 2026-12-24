@@ -1,11 +1,14 @@
 import { fireEvent, render, screen } from '@testing-library/react-native'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useConversationsStore } from '../../chat/store/conversationsStore'
-import { leaveGroup, removeGroupMember, renameGroup } from '../api/groups'
+import { useToastStore } from '../../../shared/store/toastStore'
+import { pickProfileImage } from '../../profile/lib/pickProfileImage'
+import { leaveGroup, removeGroupMember, renameGroup, uploadGroupIcon } from '../api/groups'
 import { GroupInfoSheet } from './GroupInfoSheet'
 
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
-jest.mock('../api/groups', () => ({ renameGroup: jest.fn(() => Promise.resolve()), removeGroupMember: jest.fn(() => Promise.resolve()), leaveGroup: jest.fn(() => Promise.resolve()), addGroupMembers: jest.fn() }))
+jest.mock('../api/groups', () => ({ renameGroup: jest.fn(() => Promise.resolve()), removeGroupMember: jest.fn(() => Promise.resolve()), leaveGroup: jest.fn(() => Promise.resolve()), addGroupMembers: jest.fn(), uploadGroupIcon: jest.fn(() => Promise.resolve()) }))
+jest.mock('../../profile/lib/pickProfileImage', () => ({ pickProfileImage: jest.fn() }))
 
 const person = (id: string, display_name: string) => ({ id, username: display_name.toLowerCase(), display_name })
 const mockReload = jest.fn(() => Promise.resolve())
@@ -41,6 +44,19 @@ describe('GroupInfoSheet', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Salvar nome' }))
     expect(renameGroup).toHaveBeenCalledWith('g1', 'Galera')
     expect(mockReload).toHaveBeenCalled()
+  })
+
+  it('trocar a foto: escolhe na galeria, envia e relê; imagem que não serve só avisa', async () => {
+    setGroup('u1')
+    const file = { uri: 'file://f.png', name: 'f.png', mimeType: 'image/png' }
+    jest.mocked(pickProfileImage).mockResolvedValueOnce({ file }).mockResolvedValueOnce({ error: 'Imagem grande demais.' })
+    await render(<GroupInfoSheet conversationId="g1" onClose={jest.fn()} onLeft={jest.fn()} />)
+    await fireEvent.press(screen.getByRole('button', { name: 'Trocar ícone do grupo' }))
+    expect(uploadGroupIcon).toHaveBeenCalledWith('g1', file)
+    expect(mockReload).toHaveBeenCalled()
+    await fireEvent.press(screen.getByRole('button', { name: 'Trocar ícone do grupo' }))
+    expect(uploadGroupIcon).toHaveBeenCalledTimes(1)
+    expect(useToastStore.getState().current?.text).toBe('Imagem grande demais.')
   })
 
   it('o dono remove alguém, depois de confirmar', async () => {

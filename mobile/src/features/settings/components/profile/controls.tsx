@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
-import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../../shared/theme/tokens'
+import { colors, fontSize, MIN_TOUCH, radius, spacing, veil } from '../../../../shared/theme/tokens'
 
 /** Bloco do editor com título (e explicação) e o conteúdo embaixo. */
 export function EditorSection({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
@@ -117,7 +117,7 @@ const styles = StyleSheet.create({
   description: { color: colors.textMuted, fontSize: fontSize.xs },
   subLabel: { color: colors.textSecondary, fontSize: 11, fontWeight: '700', textTransform: 'uppercase' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
-  chip: { minHeight: MIN_TOUCH, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.borderSubtle, backgroundColor: 'rgba(255,255,255,0.05)' },
+  chip: { minHeight: MIN_TOUCH, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.borderSubtle, backgroundColor: veil(0.05) },
   chipOn: { borderColor: colors.brand, backgroundColor: 'rgba(88,101,242,0.15)' },
   chipText: { color: colors.textStrong, fontSize: fontSize.sm },
   colorField: { gap: spacing.sm },
@@ -127,11 +127,11 @@ const styles = StyleSheet.create({
   palette: { gap: spacing.sm },
   paletteGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   paletteItem: { width: MIN_TOUCH - 4, height: MIN_TOUCH - 4, borderRadius: radius.md, borderWidth: 1, borderColor: colors.borderNormal },
-  paletteOn: { borderWidth: 2, borderColor: colors.white },
+  paletteOn: { borderWidth: 2, borderColor: colors.textStrong },
   hex: { minHeight: MIN_TOUCH, borderRadius: radius.md, borderWidth: 1, borderColor: colors.borderNormal, backgroundColor: colors.bgInput, color: colors.textNormal, fontSize: fontSize.md, paddingHorizontal: spacing.md },
   range: { gap: spacing.xs },
   rangeRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  step: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: 'rgba(255,255,255,0.1)' },
+  step: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: veil(0.1) },
   stepOff: { opacity: 0.4 },
   stepText: { color: colors.textStrong, fontSize: fontSize.lg, fontWeight: '700' },
   rangeValue: { flex: 1, color: colors.textNormal, fontSize: fontSize.sm, textAlign: 'center' }

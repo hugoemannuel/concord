@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { useState } from 'react'
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import { showToast } from '../../../../shared/store/toastStore'
-import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../../shared/theme/tokens'
+import { colors, fontSize, MIN_TOUCH, radius, spacing, veil } from '../../../../shared/theme/tokens'
 import { Button } from '../../../../shared/ui/Button'
 import { Input } from '../../../../shared/ui/Input'
 import { ModalSheet } from '../../../../shared/ui/ModalSheet'
@@ -130,7 +130,7 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.75 },
   text: { color: colors.textNormal, fontSize: fontSize.md },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
-  chip: { minHeight: 32, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.sm, borderRadius: radius.md, backgroundColor: 'rgba(255,255,255,0.08)' },
+  chip: { minHeight: 32, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.sm, borderRadius: radius.md, backgroundColor: veil(0.08) },
   chipText: { color: colors.textNormal, fontSize: fontSize.sm },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: spacing.sm }
 })

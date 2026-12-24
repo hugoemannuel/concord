@@ -7,8 +7,16 @@ export interface AnnouncementContentProps {
   onOpen(route: string): void
 }
 
+/** O estado do app que as condições dos anúncios leem. */
+export interface AnnouncementContext {
+  /** A Retrospectiva do ano está aberta para todos (ADR 0125). */
+  retrospectivaOpen: boolean
+}
+
 export interface Announcement {
   /** Estável e único: é o que fica gravado como visto. Nunca reaproveite um id. */
   id: string
   Content: ComponentType<AnnouncementContentProps>
+  /** Só aparece enquanto valer; sem ela, sempre. */
+  available?: (ctx: AnnouncementContext) => boolean
 }

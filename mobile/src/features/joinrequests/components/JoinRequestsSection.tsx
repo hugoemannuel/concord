@@ -4,6 +4,7 @@ import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
 import type { PendingJoinRequest } from '../api/joinRequests'
 import { acceptRequest, refuseRequest } from '../lib/joinRequestDecisions'
 import { useJoinRequestsStore } from '../store/joinRequestsStore'
+import { useOpenProfile } from '../../profile/hooks/useOpenProfile'
 import { JoinRequestRow } from './JoinRequestRow'
 
 /** Carrega a lista ao abrir e de novo a cada "Tentar de novo". */
@@ -24,6 +25,7 @@ function usePendingList(serverId: string) {
 /** Configurações › Pedidos de entrada (cópia adaptada do desktop): quem viu o servidor no rank e pediu para entrar. */
 export function JoinRequestsSection({ serverId }: { serverId: string }) {
   const { requests, failed, retry } = usePendingList(serverId)
+  const openProfile = useOpenProfile()
   const [busyId, setBusyId] = useState<string | null>(null)
   const answer = async (fn: typeof acceptRequest, r: PendingJoinRequest): Promise<void> => {
     setBusyId(r.id)
@@ -50,7 +52,7 @@ export function JoinRequestsSection({ serverId }: { serverId: string }) {
       ) : (
         <View style={styles.list}>
           {requests.map((r) => (
-            <JoinRequestRow key={r.id} request={r} busy={busyId === r.id} now={now} onAccept={() => void answer(acceptRequest, r)} onRefuse={() => void answer(refuseRequest, r)} />
+            <JoinRequestRow key={r.id} request={r} busy={busyId === r.id} now={now} onAccept={() => void answer(acceptRequest, r)} onRefuse={() => void answer(refuseRequest, r)} onOpenProfile={() => openProfile(r.user_id)} />
           ))}
         </View>
       )}

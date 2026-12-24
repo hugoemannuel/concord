@@ -24,6 +24,8 @@ export interface ProfileData extends ProfileAppearance {
   username: string
   display_name: string
   is_bot?: boolean
+  /** Faixa atrás do nome nas listas (cosmético). */
+  nameplate_url?: string | null
   /** Moldura animada por cima da foto (cosmético). */
   avatar_decoration_url?: string | null
   /** Quando criou a conta (o "Membro desde · na Salinha" do cartão). */

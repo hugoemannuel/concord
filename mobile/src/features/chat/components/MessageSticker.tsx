@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Image, StyleSheet, Text, View } from 'react-native'
-import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
+import { colors, fontSize, radius, spacing, veil } from '../../../shared/theme/tokens'
 import type { MessageSticker as Sticker } from '../api/messages'
 import { useStickerSrc } from '../hooks/useStickerSrc'
 
@@ -17,6 +17,6 @@ export function MessageSticker({ sticker }: { sticker: Sticker }) {
 
 const styles = StyleSheet.create({
   box: { width: 144, height: 144, marginVertical: spacing.xs },
-  loading: { borderRadius: radius.md, backgroundColor: 'rgba(255,255,255,0.05)' },
+  loading: { borderRadius: radius.md, backgroundColor: veil(0.05) },
   failedText: { color: colors.textMuted, fontSize: fontSize.md, lineHeight: 22 }
 })

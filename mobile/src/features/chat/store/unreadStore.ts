@@ -9,6 +9,8 @@ interface UnreadState {
   add: (channelId: string, serverId: string | null | undefined) => void
   /** Abriu o canal: zera e desconta do servidor. */
   clearChannel: (channelId: string, serverId: string | null | undefined) => void
+  /** Perdeu o servidor: a bolinha dele some. */
+  forgetServer: (serverId: string) => void
   reset: () => void
 }
 
@@ -36,5 +38,6 @@ export const useUnreadStore = create<UnreadState>()((set) => ({
         byServer: !serverId ? s.byServer : left > 0 ? { ...s.byServer, [serverId]: left } : without(s.byServer, serverId)
       }
     }),
+  forgetServer: (serverId) => set((s) => ({ byServer: without(s.byServer, serverId) })),
   reset: () => set({ byChannel: {}, byServer: {} })
 }))

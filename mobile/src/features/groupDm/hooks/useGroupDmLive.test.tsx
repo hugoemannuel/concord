@@ -26,8 +26,15 @@ describe('useGroupDmLive', () => {
     await emit('conversation:create')
     await emit('conversation:update')
     await emit('conversation:remove')
-    await emit('conversation:read')
     expect(load).toHaveBeenCalledTimes(3)
+  })
+
+  it('conversa lida em outro aparelho: zera a não lida sem reler a lista', async () => {
+    useConversationsStore.setState({ conversations: [{ id: 'g1', unread_count: 4 }, { id: 'g2', unread_count: 1 }] as never })
+    await renderHook(() => useGroupDmLive())
+    await emit('conversation:read')
+    expect(useConversationsStore.getState().conversations.map((c) => c.unread_count)).toEqual([0, 1])
+    expect(load).not.toHaveBeenCalled()
   })
 })
 

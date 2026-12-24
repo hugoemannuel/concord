@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useCallback, useEffect, useState } from 'react'
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native'
+import { legible } from '../../../shared/theme/legible'
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { Nameplate } from '../../../shared/ui/Nameplate'
@@ -10,6 +11,7 @@ import { Button } from '../../../shared/ui/Button'
 import { ModalSheet } from '../../../shared/ui/ModalSheet'
 import { STATUS_COLOR, type PresenceStatus } from '../../friends/lib/presenceStatus'
 import { usePresenceStore } from '../../friends/store/presenceStore'
+import { UserServerTag } from '../../serverprofile/components/ServerTagChip'
 import { getServerDetail, type ServerDetail, type ServerMember } from '../api/members'
 import { groupMembers } from '../lib/memberGroups'
 import { memberLook, type MemberLook } from '../lib/roleLook'
@@ -37,9 +39,10 @@ function MemberRow({ member, look, status, owner, onPress }: { member: ServerMem
       </View>
       <View style={styles.texts}>
         <View style={styles.nameLine}>
-          <Text numberOfLines={1} style={[styles.name, look.color ? { color: look.color } : null]}>
+          <Text numberOfLines={1} style={[styles.name, look.color ? { color: legible(look.color) } : null]}>
             {name}
           </Text>
+          <UserServerTag userId={member.is_bot ? undefined : member.user_id} still />
           <RoleIcon role={look.iconRole} />
           {owner ? (
             <View accessibilityLabel="Dono do servidor">

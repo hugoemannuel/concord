@@ -1,4 +1,7 @@
-import { createSoundPlayer, type SoundHandle } from './soundPlayer'
+import { SOUNDS, type SoundName } from './soundNotes'
+import { createSoundPlayer, type SoundHandle, type SoundSource } from './soundPlayer'
+
+const notes = (name: SoundName, gain = 1): SoundSource => ({ key: name, notes: SOUNDS[name], gain })
 
 const handle = (): jest.Mocked<SoundHandle> => ({ seekTo: jest.fn(), play: jest.fn() })
 
@@ -7,8 +10,8 @@ describe('createSoundPlayer', () => {
     const player = handle()
     const make = jest.fn().mockReturnValue(player)
     const play = createSoundPlayer(make)
-    play('mute')
-    play('mute')
+    play(notes('mute'))
+    play(notes('mute'))
     expect(make).toHaveBeenCalledTimes(1)
     expect(make).toHaveBeenCalledWith(expect.stringMatching(/^data:audio\/wav;base64,/))
     expect(player.seekTo).toHaveBeenCalledWith(0)
@@ -18,15 +21,30 @@ describe('createSoundPlayer', () => {
   it('cada som tem o seu player', () => {
     const make = jest.fn().mockImplementation(handle)
     const play = createSoundPlayer(make)
-    play('mute')
-    play('unmute')
+    play(notes('mute'))
+    play(notes('unmute'))
     expect(make).toHaveBeenCalledTimes(2)
+  })
+
+  it('áudio próprio toca do endereço, no volume escolhido (até 100%)', () => {
+    const player = handle()
+    const make = jest.fn().mockReturnValue(player)
+    createSoundPlayer(make)({ key: 'meu', uri: 'https://s/som', gain: 1.5 })
+    expect(make).toHaveBeenCalledWith('https://s/som')
+    expect(player.volume).toBe(1)
+  })
+
+  it('volume acima ou abaixo do normal muda as notas sintetizadas', () => {
+    const make = jest.fn().mockImplementation(handle)
+    createSoundPlayer(make)(notes('mute'))
+    createSoundPlayer(make)(notes('mute', 0.5))
+    expect(make.mock.calls[0][0]).not.toBe(make.mock.calls[1][0])
   })
 
   it('falha do áudio não lança', () => {
     const play = createSoundPlayer(() => {
       throw new Error('sem áudio')
     })
-    expect(() => play('join')).not.toThrow()
+    expect(() => play(notes('join'))).not.toThrow()
   })
 })

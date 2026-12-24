@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native'
 import { Keyboard, Linking } from 'react-native'
 import { useAppUpdateStore } from '../../appUpdate/store/appUpdateStore'
 import type { Aviso } from '../api/avisos'
+import { useRetrospectivaStore } from '../../retrospectiva/store/retrospectivaStore'
 import { useAvisosStore } from '../store/avisosStore'
 import { AnnouncementHost } from './AnnouncementHost'
 
@@ -23,6 +24,7 @@ beforeEach(() => {
   mockMark.mockResolvedValue(undefined)
   mockFetchAvisos.mockResolvedValue([])
   useAppUpdateStore.setState({ status: 'idle', offer: null })
+  useRetrospectivaStore.setState(useRetrospectivaStore.getInitialState(), true)
 })
 
 describe('AnnouncementHost', () => {
@@ -34,6 +36,17 @@ describe('AnnouncementHost', () => {
     expect(screen.queryByText('Abrir configurações')).toBeNull()
     await act(async () => fireEvent.press(screen.getByText('Entendi')))
     expect(mockMark).toHaveBeenCalledWith('rank-global-servidores')
+    expect(screen.queryByText('Chegou o rank global de servidores')).toBeNull()
+  })
+
+  it('retrospectiva aberta: vem antes dos outros; Ver a minha grava e abre, e o próximo espera', async () => {
+    const show = jest.fn(async () => useRetrospectivaStore.setState({ loading: true }))
+    useRetrospectivaStore.setState({ available: true, preview: false, year: 2026, show })
+    await render(<AnnouncementHost />)
+    expect(await screen.findByText('A sua retrospectiva está pronta')).toBeOnTheScreen()
+    await act(async () => fireEvent.press(screen.getByText('Ver a minha')))
+    expect(show).toHaveBeenCalled()
+    expect(mockMark).toHaveBeenCalledWith('retrospectiva-2026')
     expect(screen.queryByText('Chegou o rank global de servidores')).toBeNull()
   })
 

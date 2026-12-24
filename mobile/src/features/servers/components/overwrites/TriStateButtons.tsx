@@ -1,11 +1,11 @@
 import { Ionicons } from '@expo/vector-icons'
 import { Pressable, StyleSheet, View } from 'react-native'
-import { colors, radius } from '../../../../shared/theme/tokens'
+import { colors, radius, veil } from '../../../../shared/theme/tokens'
 import type { TriState } from '../../lib/channelPermissions'
 
 const STATES: { id: TriState; label: string; icon: keyof typeof Ionicons.glyphMap; active: string }[] = [
   { id: 'deny', label: 'Negar', icon: 'close', active: colors.redStrong },
-  { id: 'inherit', label: 'Herdar do servidor', icon: 'remove', active: 'rgba(255,255,255,0.25)' },
+  { id: 'inherit', label: 'Herdar do servidor', icon: 'remove', active: veil(0.25) },
   { id: 'allow', label: 'Permitir', icon: 'checkmark', active: colors.greenStrong }
 ]
 
@@ -25,7 +25,7 @@ export function TriStateButtons({ label, state, disabled, onChange }: { label: s
             onPress={() => onChange(s.id)}
             style={[styles.button, on && { backgroundColor: s.active }]}
           >
-            <Ionicons name={s.icon} size={18} color={on ? colors.white : colors.interactiveNormal} />
+            <Ionicons name={s.icon} size={18} color={on ? (s.id === 'inherit' ? colors.textStrong : colors.white) : colors.interactiveNormal} />
           </Pressable>
         )
       })}

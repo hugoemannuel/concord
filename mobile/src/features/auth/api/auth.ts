@@ -37,6 +37,11 @@ export const forgotPassword = (email: string): Promise<void> =>
 
 export const logout = (): Promise<void> => request('/auth/logout', { method: 'POST' })
 
+/** Reenvia o e-mail de confirmação; sent=false quando já estava confirmado. */
+export function resendVerification(): Promise<{ sent: boolean }> {
+  return request<{ sent: boolean }>('/auth/resend-verification', { method: 'POST' })
+}
+
 let meInflight: Promise<User> | null = null
 
 /** /users/me; chamadas simultâneas (login + boot) compartilham a mesma requisição. */

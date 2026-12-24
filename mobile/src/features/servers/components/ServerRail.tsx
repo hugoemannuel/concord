@@ -1,13 +1,13 @@
 import { Ionicons } from '@expo/vector-icons'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { colors, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
-import { Avatar } from '../../../shared/ui/Avatar'
 import { PathIcon } from '../../../shared/ui/PathIcon'
 import { DIAMOND_PATHS } from '../../../shared/ui/icons/hubIcons'
-import { UnreadBadge, UnreadDot } from '../../chat/components/UnreadBadge'
+import { UnreadBadge } from '../../chat/components/UnreadBadge'
 import type { Server } from '../api/servers'
 import type { RailDm } from '../../chat/lib/unreadCounts'
 import { RailDms } from './RailDms'
+import { RailServers } from './rail/RailServers'
 import { ApoioRailButton } from '../../apoio/components/ApoioRailButton'
 
 interface ServerRailProps {
@@ -60,23 +60,7 @@ export function ServerRail({ servers, selectedId, onSelect, dmUnread = 0, unread
         </Pressable>
       ) : null}
       <ApoioRailButton />
-      {servers.map((server) => (
-        <Pressable
-          key={server.id}
-          accessibilityRole="button"
-          accessibilityLabel={server.name}
-          accessibilityState={{ selected: selectedId === server.id }}
-          onPress={() => onSelect(server.id)}
-          style={styles.item}
-        >
-          <Avatar name={server.name} uri={server.icon_url} size={SIZE} square animated />
-          {(unreadServers[server.id] ?? 0) > 0 ? (
-            <View style={styles.dot}>
-              <UnreadDot />
-            </View>
-          ) : null}
-        </Pressable>
-      ))}
+      <RailServers servers={servers} selectedId={selectedId} onSelect={onSelect} unreadServers={unreadServers} />
       {onAddServer ? (
         <Pressable accessibilityRole="button" accessibilityLabel="Adicionar um servidor" onPress={onAddServer} style={({ pressed }) => [styles.item, styles.add, pressed && styles.addPressed]}>
           <Ionicons name="add" size={26} color={addColor} />
@@ -96,6 +80,5 @@ const styles = StyleSheet.create({
   add: { backgroundColor: colors.bgAccent },
   addPressed: { backgroundColor: colors.greenStrong },
   badge: { position: 'absolute', right: -6, bottom: -6 },
-  dot: { position: 'absolute', left: -10, top: SIZE / 2 - 4 },
   divider: { width: 32, height: 2, borderRadius: 1, backgroundColor: colors.borderSubtle }
 })

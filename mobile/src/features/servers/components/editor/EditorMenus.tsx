@@ -6,6 +6,7 @@ import { ModalSheet } from '../../../../shared/ui/ModalSheet'
 import { useNotifySettingsStore } from '../../../notifications/store/notifySettingsStore'
 import type { Channel, ChannelCategory } from '../../api/channels'
 import { channelTitle } from '../../lib/channelNames'
+import { CategoryMoveItems, ChannelCategoryField, ChannelMoveItems } from './MoveItems'
 import { useChannelEditorStore } from '../../store/channelEditorStore'
 
 type Icon = keyof typeof Ionicons.glyphMap
@@ -41,6 +42,7 @@ export function ChannelMenuSheet({ serverId, channel, canManage, canManageRoles 
             }}
           />
         ) : null}
+        {canManage ? <ChannelMoveItems serverId={serverId} channelId={channel.id} /> : null}
         {editable ? <Item icon="pencil-outline" label="Editar canal" onPress={() => open({ kind: 'edit-channel', serverId, channel })} /> : null}
         {canManageRoles && isEditableChannel(channel) ? (
           <Item
@@ -54,6 +56,7 @@ export function ChannelMenuSheet({ serverId, channel, canManage, canManageRoles 
         ) : null}
         {editable ? <Item icon="trash-outline" label="Deletar canal" danger onPress={() => open({ kind: 'delete-channel', serverId, channel })} /> : null}
       </View>
+      {canManage ? <ChannelCategoryField serverId={serverId} channelId={channel.id} /> : null}
     </ModalSheet>
   )
 }
@@ -66,6 +69,7 @@ export function CategoryMenuSheet({ serverId, category, canManageRoles }: { serv
     <ModalSheet title={category.name} onClose={close}>
       <View accessibilityRole="menu" style={styles.list}>
         <Item icon="add" label="Criar canal" onPress={() => open({ kind: 'create-channel', serverId, categoryId: category.id })} />
+        <CategoryMoveItems serverId={serverId} categoryId={category.id} />
         <Item icon="pencil-outline" label="Editar categoria" onPress={() => open({ kind: 'edit-category', serverId, category })} />
         {canManageRoles ? (
           <Item

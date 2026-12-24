@@ -24,20 +24,20 @@ describe('canEditMessage', () => {
 describe('messageMenuGroups', () => {
   it('minha mensagem na DM: reagir, editar e responder; favoritar e copiar; excluir em vermelho', () => {
     const groups = messageMenuGroups(msg(), base)
-    expect(actions(groups)).toEqual([['react', 'edit', 'reply'], ['favorite', 'remind', 'copy'], ['delete']])
+    expect(actions(groups)).toEqual([['react', 'super-react', 'edit', 'reply', 'forward'], ['favorite', 'remind', 'copy'], ['delete']])
     expect(groups[2][0]).toEqual({ action: 'delete', label: 'Excluir mensagem', danger: true })
   })
 
   it('mensagem de outra pessoa sem moderação: sem editar nem excluir, mas com denunciar', () => {
     const groups = messageMenuGroups(msg({ author_id: 'outro' }), base)
-    expect(actions(groups)).toEqual([['react', 'reply'], ['favorite', 'remind', 'copy'], ['report']])
+    expect(actions(groups)).toEqual([['react', 'super-react', 'reply', 'forward'], ['favorite', 'remind', 'copy'], ['report']])
     expect(groups[2][0]).toEqual({ action: 'report', label: 'Denunciar mensagem', danger: true })
   })
 
   it('moderador no canal: fixar, excluir (moderação) e denunciar', () => {
     const permissions = { canReact: true, canModerate: true, canPin: true, canDeleteOwn: true, canMentionEveryone: false, canUseExternalEmojis: true, canCreateTopic: false }
     const groups = messageMenuGroups(msg({ author_id: 'outro' }), { ...base, permissions })
-    expect(actions(groups)).toEqual([['react', 'reply'], ['pin', 'favorite', 'remind', 'copy'], ['delete', 'report']])
+    expect(actions(groups)).toEqual([['react', 'super-react', 'reply', 'forward'], ['pin', 'favorite', 'remind', 'copy'], ['delete', 'report']])
     expect(groups[2][0].label).toBe('Excluir mensagem (moderação)')
   })
 
@@ -49,7 +49,7 @@ describe('messageMenuGroups', () => {
 
   it('sem texto não copia; sem permissão de reagir não reage; canal de sistema não exclui', () => {
     const permissions = { canReact: false, canModerate: false, canPin: false, canDeleteOwn: false, canMentionEveryone: false, canUseExternalEmojis: true, canCreateTopic: false }
-    expect(actions(messageMenuGroups(msg({ content: '', gif_url: 'g' }), { ...base, permissions }))).toEqual([['edit', 'reply'], ['favorite', 'remind']])
+    expect(actions(messageMenuGroups(msg({ content: '', gif_url: 'g' }), { ...base, permissions }))).toEqual([['edit', 'reply', 'forward'], ['favorite', 'remind']])
   })
 
   it('mensagem de bot só com cartão: a reserva para app antigo não se copia', () => {

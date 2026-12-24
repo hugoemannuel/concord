@@ -1,5 +1,5 @@
 import { Image, Pressable, StyleSheet, View } from 'react-native'
-import { MIN_TOUCH, radius } from '../../../shared/theme/tokens'
+import { MIN_TOUCH, radius, veil } from '../../../shared/theme/tokens'
 import { useEmojiImage } from '../../chat/components/MessageText'
 import type { PickerEmoji } from '../lib/customEmojiSections'
 
@@ -16,5 +16,5 @@ export function CustomEmojiCell({ emoji, onSelect }: { emoji: PickerEmoji; onSel
 const styles = StyleSheet.create({
   cell: { width: '16.66%', height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md },
   image: { width: 28, height: 28 },
-  loading: { width: 24, height: 24, borderRadius: radius.sm, backgroundColor: 'rgba(255,255,255,0.1)' }
+  loading: { width: 24, height: 24, borderRadius: radius.sm, backgroundColor: veil(0.1) }
 })
