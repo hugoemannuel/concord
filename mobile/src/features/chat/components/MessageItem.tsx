@@ -1,10 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
 import { Avatar } from '../../../shared/ui/Avatar'
-import { MessageAttachments } from './MessageAttachments'
-import { MessageGif } from './MessageGif'
-import { MessageSticker } from './MessageSticker'
-import { RichMessageText } from './markdown/RichMessageText'
 import { useMessageTextInfo } from './markdown/messageTextContext'
 import { dayLabelText, timeLabel } from '../lib/dayLabel'
 import type { GroupedMessage } from '../lib/messageGroups'
@@ -12,19 +8,14 @@ import { isMaestroMessageKind } from '../../music/lib/music'
 import { MusicMessage } from '../../music/components/MusicMessage'
 import { RoleIcon } from '../../servers/components/roles/RoleIcon'
 import { ProfileTap } from '../../profile/components/ProfileTap'
-import { ForwardedFrame } from './ForwardedFrame'
 import { useAuthorName } from '../hooks/useAuthorName'
 import { useMessageRow } from './messageRowContext'
+import { MessageContent } from './MessageContent'
 import { ReactionChips } from './ReactionChips'
 import { ReplyReference } from './ReplyReference'
-import { MessageEmbeds } from '../../linkpreview/components/MessageEmbeds'
-import { MessageInviteEmbeds } from '../../servers/components/invite/MessageInviteEmbeds'
-import { CallInviteCard } from '../../call/components/CallInviteCard'
-import { PollCard } from './PollCard'
 import { DisappearingNotice } from '../../disappearing/components/DisappearingNotice'
 import { ExpiryMark } from '../../disappearing/components/ExpiryMark'
 import { TopicCard } from '../../topics/components/TopicCard'
-import { ViewOnceMessage } from '../../viewOnce/components/ViewOnceMessage'
 
 interface MessageItemProps {
   item: GroupedMessage
@@ -86,7 +77,7 @@ function MessageRow({ item, name, timeZone, onOpenProfile }: { item: GroupedMess
               <ExpiryMark expiresAt={message.expires_at} />
             </View>
           ) : null}
-          <MessageBody message={message} />
+          <MessageContent message={message} />
           {message.topic ? <TopicCard topic={message.topic} /> : null}
           {row && message.reactions?.length ? (
             <ReactionChips
@@ -116,56 +107,6 @@ function AuthorName({ userId, name, onOpenProfile }: { userId: string; name: str
   )
 }
 
-/** O conteúdo: texto (com "editada"), figurinha, GIF e anexos, dentro do selo de encaminhada quando for. */
-function MessageBody({ message }: { message: GroupedMessage['message'] }) {
-  const text = useMessageTextInfo()
-  const row = useMessageRow()
-  return (
-    <ForwardedFrame from={message.forwarded_from}>
-      {message.content.trim() && !message.call_invite ? (
-        <RichMessageText
-          message={message}
-          labels={text?.labels}
-          roleColors={text?.roleColors}
-          suffix={message.edited_at ? <Text style={styles.edited}> (editada)</Text> : undefined}
-        />
-      ) : null}
-      <MessageMedia message={message} />
-      <MessageEmbeds message={message} onRemove={row && row.meId === message.author_id ? row.removeEmbeds : undefined} />
-      {message.content ? <MessageInviteEmbeds content={message.content} authorId={message.author_id} /> : null}
-      <MessagePoll message={message} />
-      <CallInviteCard message={message} />
-    </ForwardedFrame>
-  )
-}
-
-/** Figurinha, GIF, anexos e a visualização única. */
-function MessageMedia({ message }: { message: GroupedMessage['message'] }) {
-  return (
-    <>
-      {message.sticker ? <MessageSticker sticker={message.sticker} /> : null}
-      {message.deleted_sticker_name ? <Text style={styles.deletedSticker}>:{message.deleted_sticker_name}:</Text> : null}
-      {message.gif_url ? <MessageGif gifUrl={message.gif_url} metadata={message.gif_metadata} /> : null}
-      {message.attachments?.length ? <MessageAttachments attachments={message.attachments} /> : null}
-      {message.view_once ? <ViewOnceMessage message={message} /> : null}
-    </>
-  )
-}
-
-/** A enquete: autor ou moderação podem encerrar. */
-function MessagePoll({ message }: { message: GroupedMessage['message'] }) {
-  const row = useMessageRow()
-  if (!message.poll || !row) return null
-  return (
-    <PollCard
-      poll={message.poll}
-      canEnd={row.meId === message.author_id || row.canModerate}
-      onVote={(ids) => row.votePoll(message, ids)}
-      onEnd={() => row.endPoll(message)}
-    />
-  )
-}
-
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', paddingHorizontal: spacing.md, paddingVertical: 1 },
   withHeader: { marginTop: spacing.md },
@@ -178,8 +119,6 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   author: { color: colors.textStrong, fontSize: fontSize.md, fontWeight: '700' },
   time: { color: colors.textFaint, fontSize: fontSize.xs },
-  deletedSticker: { color: colors.textMuted, fontSize: fontSize.md, lineHeight: 22 },
-  edited: { color: colors.textFaint, fontSize: fontSize.xs },
   day: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, marginTop: spacing.lg },
   line: { flex: 1, height: 1, backgroundColor: colors.borderSubtle },
   dayText: { color: colors.textMuted, fontSize: fontSize.xs, fontWeight: '600' }

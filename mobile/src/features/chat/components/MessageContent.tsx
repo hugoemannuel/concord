@@ -1,0 +1,70 @@
+import { StyleSheet, Text } from 'react-native'
+import { colors, fontSize } from '../../../shared/theme/tokens'
+import { CallInviteCard } from '../../call/components/CallInviteCard'
+import { MessageEmbeds } from '../../linkpreview/components/MessageEmbeds'
+import { MessageInviteEmbeds } from '../../servers/components/invite/MessageInviteEmbeds'
+import { ViewOnceMessage } from '../../viewOnce/components/ViewOnceMessage'
+import type { Message } from '../api/messages'
+import { ForwardedFrame } from './ForwardedFrame'
+import { useMessageTextInfo } from './markdown/messageTextContext'
+import { RichMessageText } from './markdown/RichMessageText'
+import { MessageAttachments } from './MessageAttachments'
+import { MessageGif } from './MessageGif'
+import { useMessageRow } from './messageRowContext'
+import { MessageSticker } from './MessageSticker'
+import { PollCard } from './PollCard'
+
+/** O conteúdo: texto (com "editada"), figurinha, GIF e anexos, dentro do selo de encaminhada quando for. */
+export function MessageContent({ message }: { message: Message }) {
+  const text = useMessageTextInfo()
+  const row = useMessageRow()
+  return (
+    <ForwardedFrame from={message.forwarded_from}>
+      {message.content.trim() && !message.call_invite ? (
+        <RichMessageText
+          message={message}
+          labels={text?.labels}
+          roleColors={text?.roleColors}
+          suffix={message.edited_at ? <Text style={styles.edited}> (editada)</Text> : undefined}
+        />
+      ) : null}
+      <MessageMedia message={message} />
+      <MessageEmbeds message={message} onRemove={row && row.meId === message.author_id ? row.removeEmbeds : undefined} />
+      {message.content ? <MessageInviteEmbeds content={message.content} authorId={message.author_id} /> : null}
+      <MessagePoll message={message} />
+      <CallInviteCard message={message} />
+    </ForwardedFrame>
+  )
+}
+
+/** Figurinha, GIF, anexos e a visualização única. */
+function MessageMedia({ message }: { message: Message }) {
+  return (
+    <>
+      {message.sticker ? <MessageSticker sticker={message.sticker} /> : null}
+      {message.deleted_sticker_name ? <Text style={styles.deletedSticker}>:{message.deleted_sticker_name}:</Text> : null}
+      {message.gif_url ? <MessageGif gifUrl={message.gif_url} metadata={message.gif_metadata} /> : null}
+      {message.attachments?.length ? <MessageAttachments attachments={message.attachments} /> : null}
+      {message.view_once ? <ViewOnceMessage message={message} /> : null}
+    </>
+  )
+}
+
+/** A enquete: autor ou moderação podem encerrar. */
+function MessagePoll({ message }: { message: Message }) {
+  const row = useMessageRow()
+  if (!message.poll || !row) return null
+  return (
+    <PollCard
+      poll={message.poll}
+      canEnd={row.meId === message.author_id || row.canModerate}
+      onVote={(ids) => row.votePoll(message, ids)}
+      onEnd={() => row.endPoll(message)}
+    />
+  )
+}
+
+const styles = StyleSheet.create({
+  deletedSticker: { color: colors.textMuted, fontSize: fontSize.md, lineHeight: 22 },
+  edited: { color: colors.textFaint, fontSize: fontSize.xs }
+})
