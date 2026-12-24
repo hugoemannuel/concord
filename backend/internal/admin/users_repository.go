@@ -9,7 +9,7 @@ import (
 )
 
 // UsersRepository: consultas das contas para o painel (só leitura; ADR 0097).
-// Visitantes de call e o "Usuário removido" ficam fora da busca.
+// Visitantes de call, webhooks e o "Usuário removido" ficam fora da busca.
 type UsersRepository struct {
 	db *pgxpool.Pool
 }
@@ -33,7 +33,7 @@ func (r *UsersRepository) Search(ctx context.Context, s search, page int) ([]Use
 		SELECT u.id::text, u.username, u.display_name, COALESCE(u.avatar_url, ''), u.created_at,
 			u.email_verified_at IS NOT NULL, u.suspended_at IS NOT NULL, u.is_bot
 		FROM users u
-		WHERE NOT u.is_guest AND u.active AND `+userFilter[s.kind]+`
+		WHERE NOT u.is_guest AND u.bot_kind IS DISTINCT FROM 'webhook' AND u.active AND `+userFilter[s.kind]+`
 		ORDER BY u.created_at DESC, u.id
 		LIMIT $2 OFFSET $3`, s.arg, PageSize+1, (page-1)*PageSize)
 	if err != nil {

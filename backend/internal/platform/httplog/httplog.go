@@ -1,7 +1,8 @@
 // Package httplog é o log de pedidos do gin sem segredos na URL: o token de
 // mídia (?token= em /api/media), o do WebSocket (?ticket= e o ?token= legado) e o do LiveKit
 // (?access_token= em /rtc) viram REDACTED. O mesmo vale para o texto das buscas do
-// painel do time (?q= em /api/admin), que pode ser o e-mail de alguém.
+// painel do time (?q= em /api/admin), que pode ser o e-mail de alguém, e para o token
+// que vai no próprio caminho (webhook e resposta a comando).
 package httplog
 
 import (
@@ -60,8 +61,24 @@ func RedactQuery(path string) string {
 // amigo e nota particular). O id da pessoa não vai para o log.
 var privatePeople = regexp.MustCompile(`^/api/users/[^/]+/(friend-nickname|personal-note)$`)
 
+// pathSecrets: rotas em que o segredo é um pedaço do caminho, porque quem chama não
+// manda cabeçalho: /api/webhooks/<id>/<token> e /api/interactions/<id>/<token>.
+var pathSecrets = regexp.MustCompile(`^(/+api/+(?:webhooks|interactions)/+[^/]+/+)([^/?]+)`)
+
+// managed: o que vem depois do id nas rotas com login, que não é segredo.
+var managed = map[string]bool{"token": true, "avatar": true}
+
+func redactSecret(path string) string {
+	m := pathSecrets.FindStringSubmatch(path)
+	if m == nil || managed[m[2]] {
+		return path
+	}
+	return m[1] + "REDACTED" + path[len(m[0]):]
+}
+
 // RedactPath esconde da URL o que o log não pode guardar.
 func RedactPath(path string) string {
+	path = redactSecret(path)
 	base, _, _ := strings.Cut(path, "?")
 	if m := privatePeople.FindStringSubmatch(base); m != nil {
 		return "/api/users/REDACTED/" + m[1]

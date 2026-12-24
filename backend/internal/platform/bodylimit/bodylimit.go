@@ -44,6 +44,8 @@ func APIConfig() Config {
 			"POST /api/users/me/live-sound",
 			"POST /api/users/me/app-sounds/:event",
 			"PUT /api/changelog/:version",
+			// Um push grande do GitHub passa de 1 MB; a rota corta em 5 MB.
+			"POST /api/webhooks/:id/:token/github",
 		},
 	}
 }

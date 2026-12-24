@@ -38,6 +38,7 @@ type RichSender struct {
 type richWriter interface {
 	Post(ctx context.Context, n NewMessage) (*Message, error)
 	Edit(ctx context.Context, e MessageEdit) (*Message, error)
+	deleteOwn(ctx context.Context, room Room, messageID, authorID string) error
 }
 
 func NewRichSender(messages *Service, access *ForwardRooms, images ImageProxy) *RichSender {
@@ -116,6 +117,12 @@ func (s *RichSender) Edit(ctx context.Context, e RichEdit) (*Message, error) {
 		Room: e.Room, MessageID: e.MessageID, AuthorID: e.AuthorID,
 		Content: e.Content, Embeds: e.Embeds, Components: e.Components, Images: e.Images, Mentions: e.Mentions,
 	})
+}
+
+// Delete apaga uma mensagem de canal do próprio autor e avisa a sala. A de outro
+// autor, ou de outra sala, é ErrMessageNotFound.
+func (s *RichSender) Delete(ctx context.Context, room Room, messageID, authorID string) error {
+	return s.messages.deleteOwn(ctx, room, messageID, authorID)
 }
 
 // LocalizeEmbeds devolve os embeds com as imagens de fora já trocadas pelas

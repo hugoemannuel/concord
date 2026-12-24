@@ -279,3 +279,33 @@ func TestAttachmentNameEJoin(t *testing.T) {
 		t.Error("erro de outro tipo passa direto")
 	}
 }
+
+func TestParseTextELink(t *testing.T) {
+	if s, err := ParseText(json.RawMessage(`" oi "`), "content", 5); s != "oi" || err != nil {
+		t.Errorf("%q, %v", s, err)
+	}
+	if s, err := ParseText(nil, "content", 5); s != "" || err != nil {
+		t.Errorf("ausente: %q, %v", s, err)
+	}
+	if _, err := ParseText(json.RawMessage(`["x"]`), "content", 5); problems(t, err) != "content: precisa ser um texto, veio uma lista" {
+		t.Errorf("lista: %v", err)
+	}
+	if _, err := ParseLink(json.RawMessage(`"ftp://x"`), "avatar_url"); !strings.HasPrefix(problems(t, err), "avatar_url: precisa ser um endereço") {
+		t.Errorf("link: %v", err)
+	}
+	if s, err := ParseLink(json.RawMessage(`"https://ex.com/a"`), "avatar_url"); s != "https://ex.com/a" || err != nil {
+		t.Errorf("%q, %v", s, err)
+	}
+}
+
+// O Uptime Kuma manda a hora da queda como <t:unix:F>.
+func TestMarcaDeDataDoDiscordViraTexto(t *testing.T) {
+	for in, want := range map[string]string{
+		`"caiu <t:1766512800:F>"`: "caiu 23/12/2025 15:00",
+		`"<t:0> <t:x> <time>"`:    "31/12/1969 21:00 <t:x> <time>",
+	} {
+		if got, err := ParseText(json.RawMessage(in), "content", 100); got != want || err != nil {
+			t.Errorf("%s: %q, %v", in, got, err)
+		}
+	}
+}
