@@ -97,6 +97,12 @@ test('exemplos da documentação', { skip: !database && 'defina TEST_DATABASE_UR
     }
     return { bot, dir, restart, command: (who, name, options = {}) => use(who, { type: 'command', bot_id: bot.id, command: name, options }) }
   }
+  /** Arrasta o cargo do bot para o topo da lista, como a pessoa faz no app. */
+  async function liftBot(botId) {
+    const roles = (await api(`/servers/${server.id}/roles`, { token: ana.token })).filter((r) => !r.is_default && !r.is_system)
+    const order = [...roles.filter((r) => r.bot_id === botId), ...roles.filter((r) => r.bot_id !== botId)]
+    await api(`/servers/${server.id}/roles/order`, { token: ana.token, method: 'PUT', body: { role_ids: order.map((r) => r.id) } })
+  }
   const press = (who, message, customId) => use(who, { type: 'component', message_id: message.id, custom_id: customId })
 
   await t.test('boas-vindas', async (t) => {
@@ -106,9 +112,7 @@ test('exemplos da documentação', { skip: !database && 'defina TEST_DATABASE_UR
     assert.match(refused.content, /Só quem gerencia/)
     // O cargo do bot nasce no fim da lista: o exemplo explica o que fazer.
     assert.match((await command(ana, 'boas-vindas', { canal: channel.id, cargo: role.id })).content, /arraste o meu cargo/)
-    const roles = await api(`/servers/${server.id}/roles`, { token: ana.token })
-    const movable = roles.filter((r) => !r.is_default && !r.is_system).map((r) => r.id).filter((id) => id !== roles.find((r) => r.bot_id === bot.id).id)
-    await api(`/servers/${server.id}/roles/order`, { token: ana.token, method: 'PUT', body: { role_ids: [roles.find((r) => r.bot_id === bot.id).id, ...movable] } })
+    await liftBot(bot.id)
     assert.match((await command(ana, 'boas-vindas', { canal: channel.id, cargo: role.id })).content, /Pronto/)
     await restart()
     const caio = await makeUser('Caio')
@@ -193,6 +197,30 @@ test('exemplos da documentação', { skip: !database && 'defina TEST_DATABASE_UR
     assert.match((await find('o dado', (m) => m.author_id === bot.id)).content, /^Deu [1-6]!$/)
     await say(bia, `@${bot.username} oi`)
     await find('a resposta à menção', (m) => m.author_id === bot.id && m.content === `Oi, ${bia.display_name}!`)
+  })
+
+  await t.test('as regras da página do bot sem código', async (t) => {
+    const page = readFileSync(path.join(ROOT, 'docs/dev/sem-codigo.md'), 'utf8')
+    const role = await api(`/servers/${server.id}/roles`, { token: ana.token, method: 'POST', body: { name: 'Jogador', permissions: 0 } })
+    const rules = JSON.parse(/```json regras\.json\r?\n([\s\S]*?)```/.exec(page)[1].replaceAll('ID-DO-CANAL', channel.id).replaceAll('ID-DO-CARGO', role.id))
+    const { bot } = await api('/bots', { token: ana.token, method: 'POST', body: { name: 'Bot de regras' } })
+    t.after(() => api(`/bots/${bot.id}`, { token: ana.token, method: 'DELETE' }))
+    await api(`/servers/${server.id}/bots/${bot.id}`, { token: ana.token, method: 'PUT', body: { permissions: P.VIEW_CHANNEL + P.SEND_MESSAGES + P.MANAGE_ROLES } })
+    await liftBot(bot.id)
+    const report = await api(`/bots/${bot.id}/rules/validate`, { token: ana.token, method: 'POST', body: { rules } })
+    assert.deepEqual([report.valid, report.errors], [true, []])
+    await api(`/bots/${bot.id}/rules`, { token: ana.token, method: 'PUT', body: { rules } })
+    const duda = await makeUser('Duda')
+    await join(duda)
+    const hello = await find('boas-vindas das regras', (m) => m.author_id === bot.id)
+    assert.match(hello.content, new RegExp(`^Oi, @${duda.username}! Que bom ter você em Turma`))
+    const wears = async () => (await api(`/servers/${server.id}`, { token: ana.token })).members.find((m) => m.user_id === duda.id).role_ids.includes(role.id)
+    assert.match((await press(duda, hello, 'quero-jogar')).content, /^Feito!/)
+    assert.equal(await wears(), true)
+    await press(duda, hello, 'quero-jogar')
+    assert.equal(await wears(), false)
+    await use(duda, { type: 'command', bot_id: bot.id, command: 'regras', options: {} })
+    await find('a resposta do comando', (m) => m.author_id === bot.id && m.embeds?.[0].title === 'Regras da casa')
   })
 
   await t.test('token trocado: o bot sai com um recado claro', async () => {
