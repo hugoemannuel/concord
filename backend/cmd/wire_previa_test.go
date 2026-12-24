@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"gin-quickstart/backend/internal/botevent"
 	"gin-quickstart/backend/internal/call"
 	"gin-quickstart/backend/internal/friendship"
 	"gin-quickstart/backend/internal/platform/websocket"
@@ -55,7 +56,7 @@ func TestWireCreditosEmPreviaDoTime(t *testing.T) {
 	}
 
 	gin.SetMode(gin.TestMode)
-	a := &app{ctx: ctx, db: db, hub: websocket.NewHub(), authMiddleware: headerAuth}
+	a := &app{ctx: ctx, db: db, hub: botevent.NewPublisher(websocket.NewHub(), botevent.NewBus()), authMiddleware: headerAuth}
 	a.friendshipService = friendship.FriendshipService(friendship.FriendshipRepository(db), nil, nil)
 	a.wireCreditos()
 	hit := previaRouter(a)
@@ -94,7 +95,7 @@ func TestWirePalpitesERiotEmPreviaDoTime(t *testing.T) {
 	t.Setenv("TECH_TEAM_USER_IDS", team)
 
 	gin.SetMode(gin.TestMode)
-	hub := websocket.NewHub()
+	hub := botevent.NewPublisher(websocket.NewHub(), botevent.NewBus())
 	a := &app{ctx: ctx, db: db, hub: hub, authMiddleware: headerAuth, memberOrGuest: headerAuth,
 		callService: call.CallService(nil, hub, nil, nil, nil, nil, nil)}
 	a.wirePalpites(a.wireRiot())

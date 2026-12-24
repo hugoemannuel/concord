@@ -16,9 +16,9 @@ import (
 // wireRealtime: endpoint do WebSocket, presença e digitação.
 func (a *app) wireRealtime() {
 	// "Fulano está digitando…": mesma regra de escrita das mensagens.
-	typing := websocket.NewTyping(a.hub, a.roomAccess, a.userService.FindByID).WithStyles(a.typingLive)
+	typing := websocket.NewTyping(a.hub.Hub, a.roomAccess, a.userService.FindByID).WithStyles(a.typingLive)
 	connAuth := websocket.NewConnectAuth(a.authService)
-	wsHandler := websocket.WsHandler(a.hub, connAuth, a.permissionService, a.permissionService, a.conversationService, a.callPresence.Router(a.callAFK.Router(a.groupCalls.Router(a.callService))), typing).WithMobileApps(a.mobileApps)
+	wsHandler := websocket.WsHandler(a.hub.Hub, connAuth, a.permissionService, a.permissionService, a.conversationService, a.callPresence.Router(a.callAFK.Router(a.groupCalls.Router(a.callService))), typing).WithMobileApps(a.mobileApps)
 	a.hub.SetDisconnectHandler(a.callService.HandleDisconnect)
 
 	a.route(func(router *gin.Engine, api *gin.RouterGroup) {

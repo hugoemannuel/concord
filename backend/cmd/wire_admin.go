@@ -17,7 +17,7 @@ import (
 // provisória (auth), badge Fundador (badge), frase do digitando (typingstyle). Tudo que o time faz fica em admin_audit_log.
 func (a *app) wireAdmin() {
 	team := admin.NewTeam(envList("TECH_TEAM_USER_IDS"))
-	live := adminLive{hub: a.hub, calls: a.callService}
+	live := adminLive{hub: a.hub.Hub, calls: a.callService}
 	users := admin.NewUsersRepository(a.db)
 	owners := admin.ActionOwners{
 		Emails:      a.userService,

@@ -87,6 +87,7 @@ func (h *SearchHandler) respond(c *gin.Context, scope SearchScope, filter Search
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to search messages"})
 		return
 	}
+	page.Results = listForCaller(c, page.Results, func(r SearchResult) Message { return r.Message })
 	c.JSON(http.StatusOK, page)
 }
 

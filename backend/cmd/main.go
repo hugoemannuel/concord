@@ -73,7 +73,7 @@ func main() {
 		// e os clientes reconectam com o código 1012.
 		wsCtx, cancel := context.WithTimeout(ctx, wsCloseTimeout)
 		defer cancel()
-		a.hub.Shutdown(wsCtx)
+		a.closeSockets(wsCtx)
 	})
 	// Os badges gravam o último minuto e as maratonas em andamento (o ctx já
 	// foi cancelado pelo SIGTERM); o db.Close do defer vem depois.

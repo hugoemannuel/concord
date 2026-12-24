@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"gin-quickstart/backend/internal/botevent"
 	"gin-quickstart/backend/internal/creditos"
 	"gin-quickstart/backend/internal/friendship"
 	"gin-quickstart/backend/internal/platform/database"
@@ -110,7 +111,7 @@ func TestWireCreditosEnvioEntreAmigos(t *testing.T) {
 	}
 
 	gin.SetMode(gin.TestMode)
-	app := &app{ctx: ctx, db: db, hub: websocket.NewHub(), authMiddleware: func(c *gin.Context) { c.Set("userID", a); c.Next() }}
+	app := &app{ctx: ctx, db: db, hub: botevent.NewPublisher(websocket.NewHub(), botevent.NewBus()), authMiddleware: func(c *gin.Context) { c.Set("userID", a); c.Next() }}
 	app.friendshipService = friendship.FriendshipService(friendship.FriendshipRepository(db), nil, nil)
 	app.wireCreditos()
 	router := gin.New()
