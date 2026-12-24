@@ -76,6 +76,11 @@ func respondError(c *gin.Context, err error) {
 		c.JSON(status, gin.H{"error": err.Error(), "code": code})
 		return
 	}
+	var refused *URLCheckError
+	if errors.As(err, &refused) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": refused.Reason, "code": "interactions_url_failed"})
+		return
+	}
 	for _, e := range errStatus {
 		if errors.Is(err, e.err) {
 			c.JSON(e.status, gin.H{"error": e.err.Error(), "code": e.code})

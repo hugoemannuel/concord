@@ -12,6 +12,8 @@ var botRoutes = []Route{
 	onlyBot("GET", "/api/bots/@me", "Mostra a ficha do próprio bot"),
 	onlyBot("PATCH", "/api/bots/@me", "Muda nome, descrição, bio e cor do próprio bot"),
 	onlyBot("GET", "/api/bots/@me/servers", "Lista os servidores onde o bot está"),
+	onlyBot("GET", "/api/bots/@me/commands", "Lista os comandos com barra do bot"),
+	onlyBot("PUT", "/api/bots/@me/commands", "Troca a lista inteira de comandos com barra do bot"),
 	onlyBot("GET", "/api/bots/@me/gateway", "Pega o endereço e o ticket do gateway de eventos"),
 
 	person("GET", "/api/bots", cred.ScopeBotsManage, "Lista os seus bots"),
@@ -20,6 +22,8 @@ var botRoutes = []Route{
 	person("GET", "/api/bots/:botId", cred.ScopeServersRead, "Mostra um bot seu ou um bot público"),
 	person("PATCH", "/api/bots/:botId", cred.ScopeBotsManage, "Muda um bot seu"),
 	person("DELETE", "/api/bots/:botId", cred.ScopeBotsManage, "Apaga um bot seu"),
+	person("GET", "/api/bots/:botId/commands", cred.ScopeBotsManage, "Lista os comandos com barra de um bot seu"),
+	person("PUT", "/api/bots/:botId/commands", cred.ScopeBotsManage, "Troca a lista inteira de comandos de um bot seu"),
 	person("POST", "/api/bots/:botId/avatar", cred.ScopeBotsManage, "Troca a foto de um bot seu"),
 	person("DELETE", "/api/bots/:botId/avatar", cred.ScopeBotsManage, "Tira a foto de um bot seu"),
 	person("POST", "/api/bots/:botId/banner", cred.ScopeBotsManage, "Troca o banner de um bot seu"),

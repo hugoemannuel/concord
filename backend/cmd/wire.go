@@ -9,6 +9,7 @@ import (
 	"gin-quickstart/backend/internal/audit"
 	"gin-quickstart/backend/internal/auth"
 	"gin-quickstart/backend/internal/botapp"
+	"gin-quickstart/backend/internal/botcommand"
 	"gin-quickstart/backend/internal/botevent"
 	"gin-quickstart/backend/internal/botgateway"
 	"gin-quickstart/backend/internal/call"
@@ -17,6 +18,7 @@ import (
 	"gin-quickstart/backend/internal/externalimage"
 	"gin-quickstart/backend/internal/friendship"
 	"gin-quickstart/backend/internal/guest"
+	"gin-quickstart/backend/internal/interaction"
 	"gin-quickstart/backend/internal/message"
 	"gin-quickstart/backend/internal/music"
 	"gin-quickstart/backend/internal/permission"
@@ -64,6 +66,9 @@ type app struct {
 	botAccess *botapp.Access
 	// botGateway: o WebSocket dos bots.
 	botGateway *botgateway.Gateway
+	// botCommands e interactions: comandos com barra e botões dos bots (wireBotCommands).
+	botCommands  *botcommand.Service
+	interactions *interaction.Service
 	// accountDeletion apaga uma conta (ou o usuário de um bot) com tudo o que é dela.
 	accountDeletion *accountdeletion.Service
 
@@ -202,6 +207,7 @@ func wire(ctx context.Context, db *pgxpool.Pool) *app {
 	a.wireAccount()
 	a.wireBots()
 	a.wireBotEvents()
+	a.wireBotCommands()
 	a.wireUpdates()
 	a.wireLiveObs()
 	a.wireServerObs()
