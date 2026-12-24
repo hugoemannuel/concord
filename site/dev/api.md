@@ -780,7 +780,7 @@ Quase todo erro é um JSON com `error`, um texto para gente (alguns ainda em ing
 - `OpcaoDoComando`: `{ choices?: Escolha[], description: string, max?: number | null, min?: number | null, name: string, required?: boolean, type: string }`
 - `Option`: `{ id: string, role_ids: string[], text: string }`
 - `Origin`: `{ official?: boolean, private?: boolean, server_icon_url?: string | null, server_name?: string }`
-- `OtherUser`: `{ avatar_decoration_id?: string | null, avatar_decoration_url?: string | null, avatar_url?: string | null, display_name: string, id: string, name_style: Style, nameplate_url?: string | null, username: string }`
+- `OtherUser`: `{ avatar_decoration_id?: string | null, avatar_decoration_url?: string | null, avatar_url?: string | null, display_name: string, id: string, is_bot?: boolean, name_style: Style, nameplate_url?: string | null, username: string }`
 - `Overrides`: `{ avatar_decoration_id?: string | null, avatar_decoration_url?: string | null, avatar_url?: string | null, banner_color?: string | null, banner_url?: string | null, bio?: string | null, links?: ProfileLink[] | null, name_style?: Style | null, nameplate_mode?: string | null, nameplate_url?: string | null, profile_theme?: Theme | null, pronouns?: string | null, status_text?: string | null }`
 - `Overwrite`: `{ allow: integer, channel_id: string, deny: integer, target_id: string, target_type: string }`
 - `Owner`: `{ display_name: string, id: string }`

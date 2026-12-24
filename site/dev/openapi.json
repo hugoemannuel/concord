@@ -3402,6 +3402,9 @@
      "id": {
       "type": "string"
      },
+     "is_bot": {
+      "type": "boolean"
+     },
      "name_style": {
       "$ref": "#/components/schemas/Style"
      },
