@@ -90,8 +90,12 @@ func fill(template string, a args) (path string, used []string, err error) {
 	path = placeholder.ReplaceAllStringFunc(template, func(slot string) string {
 		name := slot[1 : len(slot)-1]
 		value := a.str(name)
-		if value == "" {
+		switch {
+		case value == "":
 			err = fmt.Errorf("falta %s", name)
+		case value == "." || value == ".." || strings.ContainsAny(value, "/\\?#"):
+			// Senão o argumento escolheria outra rota.
+			err = fmt.Errorf("%s: valor inválido", name)
 		}
 		used = append(used, name)
 		return url.PathEscape(value)

@@ -22,7 +22,7 @@ var (
 
 const ruleHelp = `Cada regra: {"name","trigger","conditions"?,"actions"}. trigger.type: command (name, description, options), message (match contains|equals|starts_with, text), mention, member_join, member_leave, reaction (emoji), button (custom_id), schedule (every_minutes ou daily_at "HH:MM"). actions (até 5) type: reply, send_message (channel_id), dm, react, add_role, remove_role, toggle_role (role_id), delete_message, random_reply (options). Textos aceitam {usuario}, {usuario.nome}, {servidor}, {canal}, {opcao.NOME}, {numero:1-100}, {aleatorio:a|b}.`
 
-const ruleExample = `{"rules":[{"name":"Boas-vindas","trigger":{"type":"member_join"},"actions":[{"type":"send_message","channel_id":"7f0c0000-0000-4000-8000-000000000001","content":"Oi, {usuario}!"}]}]}`
+const ruleExample = `{"rules":[{"name":"Boas-vindas","trigger":{"type":"member_join"},"actions":[{"type":"send_message","channel_id":"…","content":"Oi, {usuario}!"}]}]}`
 
 var botTools = []tool{
 	{name: "listar_bots", title: "Listar os meus bots", desc: "Lista os bots da pessoa.", routes: []string{"GET /api/bots"}, shape: each(shapeBot)},
@@ -52,7 +52,7 @@ var botTools = []tool{
 	{name: "criar_bot_com_regras", title: "Criar bot pronto", desc: "Cria um bot sem código, salva as regras e o instala num servidor, tudo de uma vez. O formato das regras está em conferir_regras_do_bot.", effect: writes,
 		params: []param{text("name", "").max(32).must(), text("description", "").max(400), imageParam("avatar_url", ""), rules.must(), id("server_id", "Onde instalar."), permissionList("permissions", "Padrão: ver canais, mandar mensagem, reagir e ver histórico."), flag("reads_messages", "Preciso para regras que reagem a mensagens comuns; pergunte à pessoa antes.")},
 		routes: []string{"POST /api/bots", "PATCH " + aBot, "PUT " + botRules, "PUT " + installedBot, "POST " + aBot + "/avatar", "DELETE " + aBot + "/avatar"}, run: createReadyBot,
-		example: `{"name":"Recepção","server_id":"7f0c0000-0000-4000-8000-000000000002",` + ruleExample[1:]},
+		example: `{"name":"Recepção","server_id":"…",` + ruleExample[1:]},
 }
 
 func shapeBot(m map[string]any) any {

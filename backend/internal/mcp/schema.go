@@ -2,6 +2,7 @@ package mcp
 
 import (
 	"fmt"
+	"maps"
 	"math"
 	"regexp"
 	"slices"
@@ -11,8 +12,44 @@ import (
 )
 
 // schema é um JSON Schema (só o pedaço que as ferramentas usam). É o que a IA
-// lê e o que confere os argumentos: uma fonte só.
+// lê e o que confere os argumentos: uma fonte só. Chave que começa com "_" vale
+// na conferência e não vai para a IA, que paga por letra.
 type schema map[string]any
+
+// public é o esquema sem as chaves internas.
+func (s schema) public() schema {
+	out := schema{}
+	for k, v := range s {
+		if strings.HasPrefix(k, "_") {
+			continue
+		}
+		if inner, ok := v.(schema); ok {
+			v = inner.public()
+		}
+		out[k] = v
+	}
+	return out
+}
+
+// hidden esconde da IA uma regra comprida que ela já leu em outra ferramenta.
+func (s schema) hidden(keys ...string) schema {
+	out := schema{}
+	for k, v := range s {
+		if slices.Contains(keys, k) {
+			k = "_" + k
+		}
+		out[k] = v
+	}
+	return out
+}
+
+// rule lê uma regra, escondida ou não.
+func (s schema) rule(key string) any {
+	if v, ok := s[key]; ok {
+		return v
+	}
+	return s["_"+key]
+}
 
 // param é um argumento de uma ferramenta.
 type param struct {
@@ -27,14 +64,13 @@ func (p param) must() param    { p.required = true; return p }
 func (p param) inQuery() param { p.query = true; return p }
 
 // with acrescenta uma regra ao esquema.
-func (p param) with(key string, value any) param {
-	s := schema{}
-	for k, v := range p.schema {
-		s[k] = v
-	}
-	s[key] = value
-	p.schema = s
-	return p
+func (p param) with(key string, value any) param { p.schema = p.schema.with(key, value); return p }
+
+func (s schema) with(key string, value any) schema {
+	out := schema{}
+	maps.Copy(out, s)
+	out[key] = value
+	return out
 }
 
 func (p param) max(n int) param {
@@ -62,7 +98,7 @@ func integer(name, desc string) param { return typed(name, "integer", desc) }
 func flag(name, desc string) param    { return typed(name, "boolean", desc) }
 
 // id é um UUID da Salinha.
-func id(name, desc string) param { return text(name, desc).with("format", "uuid") }
+func id(name, desc string) param { return text(name, desc).with("_format", "uuid") }
 
 func oneOf(name, desc string, options ...any) param {
 	kind := "string"
@@ -77,7 +113,7 @@ func list(name, desc string, items schema) param {
 }
 
 func ids(name, desc string) param {
-	return list(name, desc, schema{"type": "string", "format": "uuid"})
+	return list(name, desc, schema{"type": "string", "_format": "uuid"})
 }
 
 func texts(name, desc string) param { return list(name, desc, schema{"type": "string"}) }
@@ -101,7 +137,7 @@ func objectSchema(fields ...param) schema {
 			required = append(required, f.name)
 		}
 	}
-	s := schema{"type": "object", "properties": properties, "additionalProperties": false}
+	s := schema{"type": "object", "properties": properties, "_closed": true}
 	if len(required) > 0 {
 		s["required"] = required
 	}
@@ -134,7 +170,7 @@ func (s schema) checkString(path string, v any) []string {
 	if !ok {
 		return []string{path + ": precisa ser um texto"}
 	}
-	if s["format"] == "uuid" && !uuidFormat.MatchString(str) {
+	if s["_format"] == "uuid" && !uuidFormat.MatchString(str) {
 		return []string{path + ": precisa ser o id (UUID), não o nome; pegue-o numa ferramenta que lista"}
 	}
 	if limit, ok := s["maxLength"].(int); ok && utf8.RuneCountInString(str) > limit {
@@ -158,7 +194,7 @@ func (s schema) checkNumber(path string, v any) []string {
 }
 
 func (s schema) checkEnum(path string, v any) []string {
-	options, ok := s["enum"].([]any)
+	options, ok := s.rule("enum").([]any)
 	if !ok || slices.Contains(options, v) {
 		return nil
 	}
@@ -190,12 +226,12 @@ func (s schema) checkObject(path string, v any) []string {
 	if !ok {
 		return []string{path + ": precisa ser um objeto"}
 	}
-	properties, closed := s["properties"].(schema)
+	properties, closed := s.rule("properties").(schema)
 	if !closed {
 		return nil
 	}
 	var problems []string
-	required, _ := s["required"].([]string)
+	required, _ := s.rule("required").([]string)
 	for _, name := range required {
 		if fields[name] == nil {
 			problems = append(problems, "falta "+join(path, name))
@@ -242,7 +278,7 @@ func (s schema) coerce(v any) any {
 			}
 		}
 	case map[string]any:
-		if properties, ok := s["properties"].(schema); ok {
+		if properties, ok := s.rule("properties").(schema); ok {
 			for name, field := range properties {
 				if v, present := value[name]; present {
 					value[name] = field.(schema).coerce(v)

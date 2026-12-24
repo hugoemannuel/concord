@@ -29,7 +29,7 @@ var composeTools = []tool{{
 		id("server_id", "Sem ele, cria um servidor novo."), text("name", "Nome do servidor novo.").max(100), text("description", "Descrição no cartão.").max(300), imageParam("icon_url", ""),
 		list("roles", "Do mais alto ao mais baixo.", objectSchema(append(append([]param{text("name", "").max(32).must()}, roleLook...), permissionList("permissions", ""))...)).max(maxBuildRoles),
 		list("categories", "", objectSchema(text("name", "").max(100).must(), texts("only_roles", "Privada: só estes cargos veem (pelo nome)."), list("channels", "", buildChannel))).max(maxBuildCategories),
-		list("channels", "Canais sem categoria.", buildChannel).max(maxBuildChannels),
+		list("channels", "Canais sem categoria, no mesmo formato.", buildChannel.hidden("properties", "required")).max(maxBuildChannels),
 	},
 	routes: []string{"POST /api/servers", "GET " + aServer, "GET " + serverRoles, "POST " + serverRoles, "GET " + categories, "POST " + categories, "GET " + serverChannels, "POST " + serverChannels, "PUT " + aChannel,
 		"PUT " + placeChannel, "PUT " + aChannel + "/overwrites/{type}/{target_id}", "DELETE " + aChannel + "/overwrites/{type}/{target_id}", "PUT " + aServer + "/profile", "POST " + aServer + "/icon", "DELETE " + aServer + "/icon"},

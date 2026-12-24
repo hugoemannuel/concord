@@ -23,7 +23,7 @@ import (
 // Limites do próprio /mcp, por credencial. Os pedidos que cada ferramenta faz
 // contam de novo, nos limites da API.
 const (
-	perSecond   = 10
+	perSecond   = 20
 	perMinute   = 300
 	limiterKeys = 20000
 	// maxBatch: a revisão 2025-03-26 aceita vários pedidos num corpo só.

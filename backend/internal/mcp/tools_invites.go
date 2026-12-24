@@ -24,7 +24,7 @@ var inviteTools = []tool{
 		routes: []string{"GET " + aServer + "/invite-code", "GET " + aServer + "/invite-name", "GET " + aServer + "/invite-links", "GET " + aServer + "/invites"}, run: viewInvites},
 	{name: "criar_link_de_convite", title: "Criar link de convite", desc: "Cria um link de convite. Sem validade nem limite, ele vale para sempre: prefira pôr os dois.", effect: writes,
 		params: []param{serverID, oneOf("expires_in", "Segundos; 0 nunca vence.", 0, 1800, 3600, 21600, 43200, 86400, 604800).must(), oneOf("max_uses", "0 é sem limite.", 0, 1, 5, 10, 25, 50, 100)},
-		routes: []string{"POST " + aServer + "/invite-links"}, shape: one(shapeInviteLink), example: `{"server_id":"7f0c0000-0000-4000-8000-000000000001","expires_in":86400,"max_uses":10}`},
+		routes: []string{"POST " + aServer + "/invite-links"}, shape: one(shapeInviteLink), example: `{"server_id":"…","expires_in":86400,"max_uses":10}`},
 	{name: "apagar_link_de_convite", title: "Apagar link de convite", desc: "Apaga um link de convite; ele para na hora.", effect: destroys, params: []param{serverID, id("link_id", "").must()}, routes: []string{"DELETE " + aServer + "/invite-links/{link_id}"}, shape: done},
 	{name: "trocar_codigo_de_convite", title: "Trocar código de convite", desc: "Troca o código permanente do servidor. O antigo para de valer e não volta.", effect: destroys, params: []param{serverID}, routes: []string{"POST " + aServer + "/invite-code/reset"}},
 	{name: "nome_do_convite", title: "Nome do link de convite", desc: "Escolhe o nome do link (/convite/turma-da-bia) ou tira. Até 5 trocas por dia. Pede Gerenciar servidor.", effect: writes,

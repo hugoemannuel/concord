@@ -25,7 +25,7 @@ var eventTools = []tool{
 	{name: "criar_evento", title: "Criar evento", desc: "Marca um evento. Na hora, o servidor cria a sala sozinho. Só o dono, ou cargo que ele liberou.", effect: writes,
 		params: append([]param{serverID, text("title", "").max(100).must(), text("starts_at", "Com fuso: 2026-12-31T20:00:00-03:00.").must()}, eventParams...),
 		routes: []string{"POST " + serverEvents, "POST " + serverEvents + "/banner"}, run: createEvent, shape: one(shapeEvent),
-		example: `{"server_id":"7f0c0000-0000-4000-8000-000000000001","title":"Noite de jogos","starts_at":"2026-12-31T20:00:00-03:00","duration_minutes":120}`},
+		example: `{"server_id":"…","title":"Noite de jogos","starts_at":"2026-12-31T20:00:00-03:00","duration_minutes":120}`},
 	{name: "editar_evento", title: "Editar evento", desc: "Muda um evento. Só mexe no que você mandar. Mudar o horário apaga as respostas de quem ia.", effect: writes,
 		params: append([]param{serverID, eventID, text("title", "").max(100), text("starts_at", "Com fuso.")}, eventParams...),
 		routes: []string{"GET " + serverEvents, "PATCH " + anEvent, "POST " + serverEvents + "/banner"}, run: editEvent, shape: one(shapeEvent)},

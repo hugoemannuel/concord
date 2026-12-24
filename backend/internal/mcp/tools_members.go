@@ -23,7 +23,7 @@ var memberTools = []tool{
 		params: []param{serverID, userID, text("nickname", "").max(32).must()}, routes: []string{"PUT " + aMember + "/nickname"}},
 	{name: "mudar_cargos_do_membro", title: "Dar ou tirar cargos", desc: "Dá e tira cargos de um membro. Pede Gerenciar cargos.", effect: writes,
 		params: []param{serverID, userID, ids("add_role_ids", "").max(20), ids("remove_role_ids", "").max(20)},
-		routes: []string{"PUT " + aMember + "/roles/{role_id}", "DELETE " + aMember + "/roles/{role_id}"}, run: changeRoles, example: `{"server_id":"7f0c0000-0000-4000-8000-000000000001","user_id":"7f0c0000-0000-4000-8000-000000000002","add_role_ids":["7f0c0000-0000-4000-8000-000000000003"]}`},
+		routes: []string{"PUT " + aMember + "/roles/{role_id}", "DELETE " + aMember + "/roles/{role_id}"}, run: changeRoles, example: `{"server_id":"…","user_id":"…","add_role_ids":["…"]}`},
 	{name: "expulsar_membro", title: "Expulsar membro", desc: "Tira alguém do servidor; a pessoa pode voltar com um convite. Pede Expulsar membros.", effect: destroys, params: []param{serverID, userID}, routes: []string{"DELETE " + aMember}, shape: done},
 	{name: "banir_membro", title: "Banir", desc: "Bane alguém do servidor, sem prazo. Não apaga as mensagens. Pede Banir membros.", effect: destroys, params: []param{serverID, userID, text("reason", "").max(512)}, routes: []string{"POST " + aServer + "/bans"},
 		run: func(ctx context.Context, c *caller, a args) (any, error) {

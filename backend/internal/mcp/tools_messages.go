@@ -32,7 +32,7 @@ var messageTools = []tool{
 		name: "ler_mensagens", title: "Ler mensagens", desc: "Lê as mensagens de um canal, tópico ou conversa, da mais nova para a mais antiga. Página seguinte: before = id da última.",
 		params: []param{inChannel, inConversation, integer("limit", "Padrão 25.").min(1).max(100), id("before", "Só as anteriores a esta mensagem."),
 			id("after", "Só as posteriores a esta mensagem."), id("around", "Em volta desta mensagem.")},
-		routes: inRoom("GET", "/messages"), run: readMessages, example: `{"channel_id":"7f0c0000-0000-4000-8000-000000000001","limit":20}`,
+		routes: inRoom("GET", "/messages"), run: readMessages, example: `{"channel_id":"…","limit":20}`,
 	},
 	{
 		name: "buscar_mensagens", title: "Buscar mensagens", desc: "Busca num servidor inteiro ou numa conversa, por texto e filtros. Mande pelo menos um filtro.",
@@ -41,13 +41,13 @@ var messageTools = []tool{
 			text("before", "AAAA-MM-DD."), text("after", "AAAA-MM-DD."), text("during", "AAAA-MM-DD."), flag("pinned", ""),
 			oneOf("sort", "", "newest", "oldest", "relevance"), integer("limit", "Padrão 25.").min(1).max(50), integer("offset", "").min(0).max(1000)},
 		routes: []string{"GET /api/servers/{server_id}/messages/search", "GET " + roomConversation + "/messages/search"},
-		run:    searchMessages, example: `{"server_id":"7f0c0000-0000-4000-8000-000000000001","q":"reunião","from":"ana"}`,
+		run:    searchMessages, example: `{"server_id":"…","q":"reunião","from":"ana"}`,
 	},
 	{
 		name: "mandar_mensagem", title: "Mandar mensagem", desc: "Manda uma mensagem como a pessoa, num canal, tópico ou conversa.", effect: writes,
 		params: append([]param{inChannel, inConversation}, messageParams...),
 		routes: append(inRoom("POST", "/messages"), inRoom("POST", "/attachments")...),
-		run:    sendMessage, shape: sent, example: `{"channel_id":"7f0c0000-0000-4000-8000-000000000001","content":"Oi, gente!"}`,
+		run:    sendMessage, shape: sent, example: `{"channel_id":"…","content":"Oi, gente!"}`,
 	},
 	{
 		name: "mandar_dm", title: "Mandar mensagem direta", desc: "Manda uma DM para uma pessoa (abre a conversa se precisar). Só para amigos ou quem divide um servidor.", effect: writes,
@@ -96,7 +96,7 @@ var messageTools = []tool{
 		params: []param{inChannel, inConversation, text("question", "").max(300).must(),
 			list("answers", "De 2 a 10.", objectSchema(text("text", "").max(55).must(), text("emoji", "Só emoji comum."), text("image_url", "https."))).max(10).must(),
 			oneOf("duration_hours", "Padrão 24.", 1, 4, 8, 24, 72, 168, 336), flag("allow_multiselect", "")},
-		routes: inRoom("POST", "/polls"), shape: sent, example: `{"channel_id":"7f0c0000-0000-4000-8000-000000000001","question":"Jogamos hoje?","answers":[{"text":"Sim"},{"text":"Não"}]}`,
+		routes: inRoom("POST", "/polls"), shape: sent, example: `{"channel_id":"…","question":"Jogamos hoje?","answers":[{"text":"Sim"},{"text":"Não"}]}`,
 	},
 	{
 		name: "votar_enquete", title: "Votar numa enquete", desc: "Vota numa enquete, trocando o voto anterior. Lista vazia tira o voto.", effect: writes,

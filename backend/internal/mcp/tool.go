@@ -36,7 +36,8 @@ type tool struct {
 	// routes: "MÉTODO /caminho/{argumento}". Sem run, a primeira cujos argumentos
 	// vieram é a chamada.
 	routes []string
-	// example: argumentos de exemplo, em JSON. Vai na descrição e o teste confere.
+	// example: argumentos de exemplo, em JSON, com … no lugar dos ids. Vai na
+	// descrição e o teste confere.
 	example string
 	run     func(ctx context.Context, c *caller, a args) (any, error)
 	// shape enxuga a resposta da API.
@@ -102,10 +103,11 @@ func (t tool) describe() map[string]any {
 	if t.example != "" {
 		desc += " Ex.: " + t.example
 	}
-	return map[string]any{
-		"name": t.name, "title": t.title, "description": desc, "inputSchema": t.schema(),
-		"annotations": map[string]any{"readOnlyHint": t.effect == reads, "destructiveHint": t.effect == destroys},
+	hints := map[string]any{"readOnlyHint": true}
+	if t.effect != reads {
+		hints = map[string]any{"destructiveHint": t.effect == destroys}
 	}
+	return map[string]any{"name": t.name, "title": t.title, "description": desc, "inputSchema": t.schema().public(), "annotations": hints}
 }
 
 // catalog é a tabela pronta para este roteador.

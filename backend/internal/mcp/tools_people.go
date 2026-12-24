@@ -29,8 +29,11 @@ var (
 		oneOf("texture", "", enumOf(profiletheme.Textures)...), integer("effect_size", "").min(1).max(100),
 		oneOf("effect_direction", "", enumOf(profiletheme.EffectDirections)...), integer("effect_opacity", "").min(1).max(100),
 		oneOf("effect_palette", "", enumOf(profiletheme.EffectPalettes)...), text("effect_color2", ""), oneOf("effect_area", "", enumOf(profiletheme.EffectAreas)...), integer("effect_glow", "").min(0).max(100))
+	// sameStyle e sameTheme: o mesmo formato, sem repetir as listas.
+	sameStyle   = param{name: "name_style", schema: nameStyle.schema.hidden("properties", "required").with("description", "Como em editar_perfil.")}
+	sameTheme   = param{name: "profile_theme", schema: profileTheme.schema.hidden("properties", "required").with("description", "Como em editar_perfil.")}
 	aboutParams = []param{text("pronouns", "").max(40), text("bio", "Sobre mim.").max(190), text("status_text", "A nota no balão do perfil.").max(128),
-		text("banner_color", "#rrggbb; vazio tira."), texts("links", "Endereços http(s).").max(5), nameStyle, profileTheme}
+		text("banner_color", "#rrggbb; vazio tira."), texts("links", "Endereços http(s).").max(5)}
 )
 
 func enumOf(names []string) []any {
@@ -48,7 +51,7 @@ var profileTools = []tool{
 	{name: "ver_insignias", title: "Ver insígnias", desc: "Lista as insígnias de uma pessoa.", params: []param{id("user_id", "").must()}, routes: []string{"GET /api/users/{user_id}/badges"},
 		shape: under(keep("name", "description", "tier", "tier_name", "rarity", "value", "next_threshold", "next_tier_name"), "badges")},
 	{name: "editar_perfil", title: "Editar o meu perfil", desc: "Muda o perfil da pessoa. Só mexe no que você mandar; texto vazio apaga o campo.", effect: writes,
-		params: append([]param{text("display_name", "").max(32)}, aboutParams...), routes: []string{"GET /api/users/me", "PUT " + myProfile}, run: editProfile, shape: one(shapeProfile),
+		params: slices.Concat([]param{text("display_name", "").max(32)}, aboutParams, []param{nameStyle, profileTheme}), routes: []string{"GET /api/users/me", "PUT " + myProfile}, run: editProfile, shape: one(shapeProfile),
 		example: `{"bio":"Jogo à noite.","name_style":{"font":"retro","effect":"gradient","colors":["#ff5500","#ffcc00"]}}`},
 	{name: "mudar_status", title: "Mudar o status", desc: "Muda o status da pessoa. A nota escrita é status_text, em editar_perfil.", effect: writes,
 		params: []param{oneOf("status", "", "online", "idle", "dnd", "invisible").must()}, routes: []string{"PUT /api/users/me/status"}, shape: done},
@@ -61,7 +64,7 @@ var profileTools = []tool{
 		params: []param{oneOf("mode", "custom usa a imagem mandada em mudar_imagem_do_perfil.", "off", "banner", "custom").must()}, routes: []string{"PUT /api/users/me/nameplate-mode"}, shape: done},
 	{name: "ver_perfil_no_servidor", title: "Ver o meu perfil num servidor", desc: "Mostra o que a pessoa trocou no perfil dela só naquele servidor.", params: []param{id("server_id", "").must()}, routes: []string{"GET " + serverProfile}},
 	{name: "editar_perfil_no_servidor", title: "Editar o meu perfil num servidor", desc: "Muda o perfil da pessoa só naquele servidor. Só mexe no que você mandar.", effect: writes,
-		params: append(append([]param{id("server_id", "").must()}, aboutParams...), oneOf("nameplate_mode", "", "off", "banner", "custom"), text("avatar_decoration_id", "Moldura; none tira só aqui."),
+		params: append(slices.Concat([]param{id("server_id", "").must()}, aboutParams, []param{sameStyle, sameTheme}), oneOf("nameplate_mode", "", "off", "banner", "custom"), text("avatar_decoration_id", "Moldura; none tira só aqui."),
 			list("reset", "Campos que voltam a ser os do perfil comum.", schema{"type": "string", "enum": enumOf([]string{"pronouns", "bio", "status_text", "banner_color", "links", "name_style", "profile_theme", "nameplate_mode", "avatar_decoration_id"})})),
 		routes: []string{"PATCH " + serverProfile}, run: editServerProfile},
 	{name: "limpar_perfil_no_servidor", title: "Voltar ao perfil comum num servidor", desc: "Apaga tudo o que a pessoa trocou no perfil dela naquele servidor, inclusive as imagens.", effect: destroys,

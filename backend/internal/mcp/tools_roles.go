@@ -20,7 +20,7 @@ var roleLook = []param{
 var roleTools = []tool{
 	{name: "criar_cargo", title: "Criar cargo", desc: "Cria um cargo. As permissões somam às do @everyone. Pede Gerenciar cargos.", effect: writes,
 		params: append(append([]param{serverID, text("name", "").max(32).must()}, roleLook...), permissionList("permissions", "")),
-		routes: []string{"POST " + serverRoles}, run: createRole, shape: one(shapeRole), example: `{"server_id":"7f0c0000-0000-4000-8000-000000000001","name":"Moderação","color":"#e74c3c","hoist":true,"permissions":["KICK_MEMBERS","MANAGE_MESSAGES"]}`},
+		routes: []string{"POST " + serverRoles}, run: createRole, shape: one(shapeRole), example: `{"server_id":"…","name":"Moderação","color":"#e74c3c","hoist":true,"permissions":["KICK_MEMBERS","MANAGE_MESSAGES"]}`},
 	{name: "editar_cargo", title: "Editar cargo", desc: "Muda um cargo. Só mexe no que você mandar; permissões entram e saem por nome.", effect: writes,
 		params: append(append([]param{serverID, roleID, text("name", "").max(32)}, roleLook...), flag("remove_color", ""), permissionList("add_permissions", ""), permissionList("remove_permissions", "")),
 		routes: []string{"GET " + serverRoles, "PATCH " + aRole}, run: editRole, shape: one(shapeRole)},

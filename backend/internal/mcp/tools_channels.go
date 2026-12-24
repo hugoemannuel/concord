@@ -27,7 +27,7 @@ var channelSettings = []param{
 var channelTools = []tool{
 	{name: "criar_canal", title: "Criar canal", desc: "Cria um canal de texto, voz ou fórum. Pede Gerenciar canais.", effect: writes,
 		params: append([]param{serverID, text("name", "").max(100).must(), oneOf("type", "Padrão text.", "text", "voice", "forum"), id("category_id", ""), flag("private", "Só quem está em role_ids vê."), ids("role_ids", "")}, channelSettings...),
-		routes: []string{"POST " + serverChannels, "PUT " + aChannel}, run: createChannel, example: `{"server_id":"7f0c0000-0000-4000-8000-000000000001","name":"avisos","type":"text"}`},
+		routes: []string{"POST " + serverChannels, "PUT " + aChannel}, run: createChannel, example: `{"server_id":"…","name":"avisos","type":"text"}`},
 	{name: "editar_canal", title: "Editar canal", desc: "Muda o nome ou os ajustes de um canal. Só mexe no que você mandar. Pede Gerenciar canais.", effect: writes,
 		params: append([]param{serverID, inChannel.must(), text("name", "").max(100)}, channelSettings...), routes: []string{"GET " + serverChannels, "PUT " + aChannel}, run: editChannel},
 	{name: "apagar_canal", title: "Apagar canal", desc: "Apaga um canal com todas as mensagens, anexos e tópicos. Não tem volta.", effect: destroys, params: []param{serverID, inChannel.must()}, routes: []string{"DELETE " + aChannel}, shape: done},
@@ -46,10 +46,10 @@ var channelTools = []tool{
 	{name: "ver_permissoes", title: "Ver permissões de um canal", desc: "Mostra as regras próprias de um canal ou categoria, por cargo e por pessoa. O que não aparece é herdado dos cargos.",
 		params: []param{serverID, id("channel_id", ""), id("category_id", "")}, routes: []string{"GET " + serverChannels, "GET " + categories}, run: viewRules},
 	{name: "mudar_permissoes", title: "Mudar permissões de um canal", desc: "Libera, nega ou volta a herdar permissões de um cargo ou de uma pessoa num canal ou categoria. O resto da regra fica como está. O @everyone é um cargo (is_default em ver_servidor).", effect: writes,
-		params: []param{serverID, id("channel_id", ""), id("category_id", ""), id("role_id", ""), id("user_id", ""), permissionList("allow", "Libera."), permissionList("deny", "Nega."), permissionList("inherit", "Volta a herdar.")},
+		params: []param{serverID, id("channel_id", ""), id("category_id", ""), id("role_id", ""), id("user_id", ""), list("allow", "Libera.", schema{"type": "string", "enum": enumOf(permissionNames)}), permissionList("deny", "Nega."), permissionList("inherit", "Volta a herdar.")},
 		routes: []string{"GET " + serverChannels, "GET " + categories, "PUT " + aChannel + "/overwrites/{type}/{target_id}", "DELETE " + aChannel + "/overwrites/{type}/{target_id}",
 			"PUT " + aCategory + "/overwrites/{type}/{target_id}", "DELETE " + aCategory + "/overwrites/{type}/{target_id}"},
-		run: changeRules, example: `{"server_id":"7f0c0000-0000-4000-8000-000000000001","channel_id":"7f0c0000-0000-4000-8000-000000000002","role_id":"7f0c0000-0000-4000-8000-000000000003","deny":["SEND_MESSAGES"]}`},
+		run: changeRules, example: `{"server_id":"…","channel_id":"…","role_id":"…","deny":["SEND_MESSAGES"]}`},
 	{name: "copiar_permissoes_da_categoria", title: "Copiar permissões da categoria", desc: "Troca todas as regras do canal pelas da categoria dele. Pode abrir um canal privado.", effect: destroys, params: []param{serverID, inChannel.must()},
 		routes: []string{"POST " + placeChannel + "/sync"}, shape: done},
 }

@@ -13,8 +13,9 @@ import (
 
 var permissionNames = sortedKeys(permission.Names)
 
+// permissionList: os nomes só aparecem inteiros em mudar_permissoes.
 func permissionList(name, desc string) param {
-	return list(name, desc, schema{"type": "string", "enum": enumOf(permissionNames)})
+	return list(name, strings.TrimSpace(desc+" Nomes como em mudar_permissoes."), schema{"type": "string", "_enum": enumOf(permissionNames)})
 }
 
 // bits soma as permissões de uma lista de nomes (já conferidos pelo esquema).

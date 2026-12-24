@@ -32,7 +32,7 @@ type image struct {
 
 // imageParam: como a IA manda uma imagem para qualquer ferramenta.
 func imageParam(name, desc string) param {
-	return text(name, strings.TrimSpace(desc+" Endereço https da imagem, ou data:image/png;base64,…"))
+	return text(name, strings.TrimSpace(desc+" https ou data:image/png;base64,…"))
 }
 
 // image busca a imagem que a pessoa apontou. O tipo sai dos bytes: a rota que
