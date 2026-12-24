@@ -2,7 +2,7 @@
 
 - Status: aceito
 - Data: 2026-12-24
-- Relacionado: [0031](0031-previa-de-links.md) (cliente contra SSRF), [0065](0065-mencao-de-cargo.md), [0062](0062-encaminhar-mensagens.md)
+- Relacionado: [0060](0060-x-net-html-na-previa-de-links.md) (cliente contra SSRF), [0065](0065-mencao-de-cargo-pelo-nome.md), [0062](0062-encaminhar-mensagens.md)
 
 ## Contexto
 
