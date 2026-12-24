@@ -41,6 +41,12 @@ type media struct {
 // emptyText: a resposta sem nada para mostrar.
 var emptyText = map[effect]string{reads: "Nada encontrado.", writes: "Pronto.", destroys: "Pronto."}
 
+// verbatim sai inteiro, com o que é falso e zero: é o que a IA lê para mandar de
+// volta, e uma regra desligada não pode voltar ligada.
+type verbatim struct{ value any }
+
+func asIs(v any) any { return verbatim{v} }
+
 // success monta a resposta. Tudo que a API devolve pode ter texto de outra
 // pessoa: sai marcado.
 func success(value any, did effect) content {
@@ -49,7 +55,11 @@ func success(value any, did effect) content {
 		c.blocks = append(c.blocks, map[string]any{"type": "image", "data": m.data, "mimeType": m.kind})
 		return c
 	}
-	value = prune(value)
+	if whole, ok := value.(verbatim); ok {
+		value = whole.value
+	} else {
+		value = prune(value)
+	}
 	if value == nil {
 		return content{blocks: []map[string]any{textBlock(emptyText[did])}}
 	}
