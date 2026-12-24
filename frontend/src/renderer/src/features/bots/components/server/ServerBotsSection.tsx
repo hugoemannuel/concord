@@ -48,7 +48,7 @@ function InstalledList({
 }: {
   serverId: string
   list: InstalledBot[]
-  onChange: (list: InstalledBot[]) => void
+  onChange: (next: (list: InstalledBot[]) => InstalledBot[]) => void
 }): React.JSX.Element {
   if (list.length === 0) {
     return (
@@ -64,8 +64,8 @@ function InstalledList({
           key={item.bot.id}
           serverId={serverId}
           item={item}
-          onSaved={(next) => onChange(list.map((i) => (i.bot.id === next.bot.id ? next : i)))}
-          onRemoved={(id) => onChange(list.filter((i) => i.bot.id !== id))}
+          onSaved={(saved) => onChange((now) => now.map((i) => (i.bot.id === saved.bot.id ? saved : i)))}
+          onRemoved={(id) => onChange((now) => now.filter((i) => i.bot.id !== id))}
         />
       ))}
     </ul>
@@ -94,7 +94,7 @@ export default function ServerBotsSection(): React.JSX.Element | null {
       <section className="flex flex-col gap-3">
         <SectionHeader as="h2">Neste servidor</SectionHeader>
         <LoadGate state={installed} failedText="Não foi possível carregar os bots deste servidor.">
-          {(list) => <InstalledList serverId={serverId} list={list} onChange={installed.setData} />}
+          {(list) => <InstalledList serverId={serverId} list={list} onChange={installed.change} />}
         </LoadGate>
       </section>
       <section className="flex flex-col gap-3">

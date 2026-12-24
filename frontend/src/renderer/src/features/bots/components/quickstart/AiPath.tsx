@@ -46,8 +46,7 @@ function AfterStep({ format, onPath }: { format: BotPromptFormat; onPath: (path:
 }
 
 /** Com IA: a pessoa pede, copia o texto pronto e cola na IA dela. */
-export default function AiPath({ bot, target, onPath }: PathProps): React.JSX.Element {
-  const [request, setRequest] = useState('')
+export default function AiPath({ bot, target, request, onRequest, onPath }: PathProps): React.JSX.Element {
   const [format, setFormat] = useState<BotPromptFormat>('regras')
   const server = usePromptServer(target?.id ?? null)
   const prompt = buildBotPrompt({ bot, request, format, server, apiUrl: apiOrigin(), llmsUrl: LLMS_URL })
@@ -60,7 +59,7 @@ export default function AiPath({ bot, target, onPath }: PathProps): React.JSX.El
       <Step n={1} title="Diga o que o bot deve fazer">
         <textarea
           value={request}
-          onChange={(e) => setRequest(e.target.value)}
+          onChange={(e) => onRequest(e.target.value)}
           rows={4}
           aria-label="O que o bot deve fazer"
           placeholder="ex.: dê boas-vindas em #geral, responda /regras com as regras e lembre do futebol toda quinta às 18h."

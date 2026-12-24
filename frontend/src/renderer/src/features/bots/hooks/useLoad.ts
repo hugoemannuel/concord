@@ -4,8 +4,8 @@ export interface Loaded<T> {
   data: T | null
   failed: boolean
   reload: () => void
-  /** Troca o que está na tela sem buscar de novo (depois de salvar). */
-  setData: (data: T) => void
+  /** Muda o que está na tela sem buscar de novo, a partir do que está lá agora. */
+  change: (next: (now: T) => T) => void
 }
 
 /**
@@ -40,7 +40,12 @@ export function useLoad<T>(key: string | null, load: () => Promise<T>): Loaded<T
     }
   }, [reload])
 
-  const setData = useCallback((data: T): void => setState({ key, data, failed: false }), [key])
+  // Trocou de assunto enquanto salvava: a mudança era do anterior.
+  const change = useCallback(
+    (next: (now: T) => T): void =>
+      setState((s) => (s.key === key && s.data !== null ? { ...s, data: next(s.data) } : s)),
+    [key]
+  )
   const fresh = state.key === key
-  return { data: fresh ? state.data : null, failed: fresh && state.failed, reload, setData }
+  return { data: fresh ? state.data : null, failed: fresh && state.failed, reload, change }
 }

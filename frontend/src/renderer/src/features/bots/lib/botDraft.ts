@@ -70,14 +70,27 @@ export interface SaveBotApi {
   removeImage: (botId: string, kind: BotImage) => Promise<Bot>
 }
 
-/** Salva o que mudou, um pedido de cada vez, e devolve a ficha mais nova. */
-export async function saveDraft(bot: Bot, draft: BotDraft, api: SaveBotApi): Promise<Bot> {
+/**
+ * Salva o que mudou, um pedido de cada vez, e devolve a ficha mais nova. `onStep`
+ * recebe a ficha a cada pedido: se o próximo falhar, o que já valeu fica na tela.
+ */
+export async function saveDraft(
+  bot: Bot,
+  draft: BotDraft,
+  api: SaveBotApi,
+  onStep: (bot: Bot) => void
+): Promise<Bot> {
   const patch = patchOf(bot, draft)
-  let saved = Object.keys(patch).length > 0 ? await api.update(bot.id, patch) : bot
+  let saved = bot
+  const keep = (next: Bot): void => {
+    saved = next
+    onStep(next)
+  }
+  if (Object.keys(patch).length > 0) keep(await api.update(bot.id, patch))
   for (const kind of ['avatar', 'banner'] as const) {
     const change = draft[kind]
-    if (change.kind === 'set') saved = await api.upload(bot.id, kind, change.file, change.staticFrame)
-    if (change.kind === 'remove') saved = await api.removeImage(bot.id, kind)
+    if (change.kind === 'set') keep(await api.upload(bot.id, kind, change.file, change.staticFrame))
+    if (change.kind === 'remove') keep(await api.removeImage(bot.id, kind))
   }
   return saved
 }

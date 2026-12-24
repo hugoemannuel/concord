@@ -66,8 +66,8 @@ export default function BotDetail({ botId }: { botId: string }): React.JSX.Eleme
   }, [load])
   // Apagado (aqui ou em outro aparelho): volta para a lista.
   useEffect(() => {
-    if (missing) close()
-  }, [missing, close])
+    if (missing) useBotsPageStore.getState().leave()
+  }, [missing])
 
   return (
     <div className="flex min-w-0 flex-col gap-4">

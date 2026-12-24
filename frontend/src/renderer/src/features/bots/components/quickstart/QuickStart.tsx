@@ -73,6 +73,7 @@ function PathCards({ active, onPick }: { active: PathId; onPick: (id: PathId) =>
 export default function QuickStart({ bot }: { bot: Bot }): React.JSX.Element {
   const token = useMyBotsStore((s) => s.tokens[bot.id])
   const targets = useInstallTargets(bot.id)
+  const [request, setRequest] = useState('')
   const [picked, setPicked] = useState<string | null>(null)
   const [path, setPath] = useState<PathId>(RulesEditor ? 'regras' : 'ia')
   const target = chosenTarget(targets.data, picked)
@@ -85,7 +86,7 @@ export default function QuickStart({ bot }: { bot: Bot }): React.JSX.Element {
       <Panel title="O que ele vai fazer" hint="Três jeitos de montar. Dá para trocar quando quiser.">
         <PathCards active={path} onPick={setPath} />
         <div className="min-w-0 border-t border-subtle pt-4">
-          <View bot={bot} target={target} onPath={setPath} />
+          <View bot={bot} target={target} request={request} onRequest={setRequest} onPath={setPath} />
         </div>
       </Panel>
       {token && <TokenBox token={token} />}

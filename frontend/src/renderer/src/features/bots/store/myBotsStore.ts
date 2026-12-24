@@ -21,30 +21,41 @@ interface MyBotsState {
 
 const EMPTY = { bots: null, failed: false, tokens: {} }
 
+/** Sobe a cada mudança na lista: a resposta de um `load` mais velho é descartada. */
+let version = 0
+
 export const useMyBotsStore = create<MyBotsState>()((set) => ({
   ...EMPTY,
 
   load: async () => {
     set({ failed: false })
-    const account = useAuthStore.getState().user?.id
+    const mine = ++version
     try {
       const bots = await listMyBots()
-      if (useAuthStore.getState().user?.id === account) set({ bots })
+      if (mine === version) set({ bots })
     } catch {
-      set({ failed: true })
+      if (mine === version) set({ failed: true })
     }
   },
 
   create: async (name) => {
+    const account = useAuthStore.getState().user?.id
     const { bot, token } = await createBot(name.trim())
+    // Saiu da conta enquanto criava: o bot e o token são da anterior.
+    if (useAuthStore.getState().user?.id !== account) return bot
+    version++
     set((s) => ({ bots: [...(s.bots ?? []), bot], tokens: { ...s.tokens, [bot.id]: token } }))
     return bot
   },
 
-  replace: (bot) => set((s) => ({ bots: s.bots?.map((b) => (b.id === bot.id ? bot : b)) ?? null })),
+  replace: (bot) => {
+    version++
+    set((s) => ({ bots: s.bots?.map((b) => (b.id === bot.id ? bot : b)) ?? null }))
+  },
 
   remove: async (botId) => {
     await deleteBot(botId)
+    version++
     set((s) => ({ bots: s.bots?.filter((b) => b.id !== botId) ?? null }))
   },
 
@@ -53,7 +64,10 @@ export const useMyBotsStore = create<MyBotsState>()((set) => ({
   forgetToken: (botId) =>
     set((s) => ({ tokens: Object.fromEntries(Object.entries(s.tokens).filter(([id]) => id !== botId)) })),
 
-  reset: () => set(EMPTY)
+  reset: () => {
+    version++
+    set(EMPTY)
+  }
 }))
 
 // Trocou de conta: os bots e os tokens da anterior não ficam na memória.

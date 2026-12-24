@@ -47,5 +47,6 @@ describe('servidor já marcado', () => {
     expect(firstTarget(list, 'a')).toBeNull()
     expect(firstTarget(list, null)).toBeNull()
     expect(firstTarget(list.slice(0, 2), null)).toBe('b')
+    expect(firstTarget(list.slice(0, 2), 'a')).toBeNull()
   })
 })

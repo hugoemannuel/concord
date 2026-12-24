@@ -87,7 +87,7 @@ describe('adicionar a um servidor', () => {
 })
 
 describe('começo rápido', () => {
-  const path = { bot: fullBot(), target: target(), onPath: noop }
+  const path = { bot: fullBot(), target: target(), request: '', onRequest: noop, onPath: noop }
 
   it('o servidor: o escolhido, o primeiro com o bot ou o primeiro da lista', () => {
     const list = [target({ id: 'a' }), target({ id: 'b', installed: true })]
@@ -98,7 +98,7 @@ describe('começo rápido', () => {
   })
 
   it('oferece adicionar aqui, ou diz que já está', () => {
-    const state = (data: InstallTarget[]): Loaded<InstallTarget[]> => ({ data, failed: false, reload: noop, setData: noop })
+    const state = (data: InstallTarget[]): Loaded<InstallTarget[]> => ({ data, failed: false, reload: noop, change: noop })
     const chooser = (data: InstallTarget[], bot = fullBot()): string =>
       html(<ServerChooser bot={bot} targets={state(data)} target={data[0] ?? null} onPick={noop} />)
     expect(chooser([target()])).toContain('Adicionar aqui')

@@ -90,7 +90,9 @@ function Done({ bot, target }: { bot: PublicBot; target: InstallTarget }): React
         <b>{bot.name}</b> já está em <b>{target.name}</b>.
       </p>
       <div className="flex w-full flex-col gap-2 sm:flex-row sm:justify-center">
-        <Button onClick={goToServer}>Ir para o servidor</Button>
+        <Button autoFocus onClick={goToServer}>
+          Ir para o servidor
+        </Button>
         <Button variant="ghost" onClick={close}>
           Fechar
         </Button>

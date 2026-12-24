@@ -1,10 +1,11 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { showToast } from '../../../../shared/store/toastStore'
 import Input from '../../../../shared/ui/Input'
 import { MAX_BIO, MAX_DISPLAY_NAME } from '../../../profile/lib/profileValidation'
 import ProfileEditorLayout, { EditorField, UnsavedBar } from '../../../serverprofile/components/ProfileEditorLayout'
 import BannerColorField from '../../../settings/components/profile/BannerColorField'
 import { deleteBotImage, updateBot, uploadBotImage, type Bot } from '../../api/bots'
+import { useSettingsStore } from '../../../settings/store/settingsStore'
 import { useBusy } from '../../hooks/useBusy'
 import { draftErrors, draftOf, isDirty, MAX_BOT_DESCRIPTION, saveDraft, type BotDraft } from '../../lib/botDraft'
 import { useMyBotsStore } from '../../store/myBotsStore'
@@ -52,17 +53,31 @@ function LongField({
   )
 }
 
+/** Com mudanças por salvar, sair da tela é travado, e a tentativa vira um aviso. */
+function useUnsavedGuard(dirty: boolean): void {
+  const blockedAt = useSettingsStore((s) => s.blockedAt)
+  const [seen] = useState(blockedAt)
+  useEffect(() => {
+    useSettingsStore.getState().setDirty(dirty)
+    return () => useSettingsStore.getState().setDirty(false)
+  }, [dirty])
+  useEffect(() => {
+    if (blockedAt !== seen) showToast.error('Salve ou redefina as mudanças antes de sair.')
+  }, [blockedAt, seen])
+}
+
 /** O que os outros veem do bot, com a prévia do cartão ao lado. */
 export default function BotProfileTab({ bot }: { bot: Bot }): React.JSX.Element {
   const [draft, setDraft] = useState(() => draftOf(bot))
   const { busy, run } = useBusy()
   const errors = draftErrors(draft)
+  const dirty = isDirty(bot, draft)
+  useUnsavedGuard(dirty)
   const change = (patch: Partial<BotDraft>): void => setDraft((d) => ({ ...d, ...patch }))
 
   const save = (): void =>
     void run(async () => {
-      const saved = await saveDraft(bot, draft, SAVE_API)
-      useMyBotsStore.getState().replace(saved)
+      const saved = await saveDraft(bot, draft, SAVE_API, useMyBotsStore.getState().replace)
       setDraft(draftOf(saved))
       showToast.success('Perfil do bot salvo.')
     })
@@ -72,7 +87,7 @@ export default function BotProfileTab({ bot }: { bot: Bot }): React.JSX.Element 
       previewLabel="Como os outros veem"
       preview={<BotPreview bot={bot} draft={draft} />}
       bar={
-        isDirty(bot, draft) && (
+        dirty && (
           <UnsavedBar
             saving={busy}
             canSave={Object.keys(errors).length === 0}

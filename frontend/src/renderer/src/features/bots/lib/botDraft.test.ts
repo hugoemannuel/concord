@@ -40,16 +40,25 @@ describe('salvar', () => {
       avatar: { kind: 'set', file, previewUrl: 'blob:x', animated: false },
       banner: { kind: 'remove' }
     })
-    const saved = await saveDraft(bot, next, calls)
+    const saved = await saveDraft(bot, next, calls, vi.fn())
     expect(calls.update).toHaveBeenCalledWith(bot.id, { name: 'Novo' })
     expect(calls.upload).toHaveBeenCalledWith(bot.id, 'avatar', file, undefined)
     expect(calls.removeImage).toHaveBeenCalledWith(bot.id, 'banner')
     expect(saved.name).toBe('sem banner')
   })
 
+  it('a foto falhou: o nome que já valeu fica', async () => {
+    const calls = api()
+    calls.upload.mockRejectedValue(new Error('x'))
+    const onStep = vi.fn()
+    const next = draft({ name: 'Novo', avatar: { kind: 'set', file, previewUrl: 'blob:x', animated: false } })
+    await expect(saveDraft(bot, next, calls, onStep)).rejects.toThrow()
+    expect(onStep.mock.calls.map(([b]) => b.name)).toEqual(['texto'])
+  })
+
   it('sem mudança, nenhum pedido', async () => {
     const calls = api()
-    expect(await saveDraft(bot, draft(), calls)).toBe(bot)
+    expect(await saveDraft(bot, draft(), calls, vi.fn())).toBe(bot)
     for (const fn of Object.values(calls)) expect(fn).not.toHaveBeenCalled()
   })
 })

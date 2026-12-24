@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
+import { showToast } from '../../../shared/store/toastStore'
 import Button from '../../../shared/ui/Button'
 import { useAuthStore } from '../../auth/store/authStore'
 import { InviteBackdrop } from '../../servers/components/InviteServerInfo'
@@ -15,6 +16,7 @@ export default function AddBotLanding(): React.JSX.Element {
   const loggedIn = useAuthStore((s) => Boolean(s.accessToken))
   useEffect(() => {
     if (botId) useAddBotStore.getState().open(botId)
+    else showToast.error('Este link de bot não vale.')
   }, [botId])
   if (!botId || loggedIn) return <Navigate to="/" replace />
   return <SignInCard />

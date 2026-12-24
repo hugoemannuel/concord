@@ -119,7 +119,7 @@ function WebhookList({
   focus: string | null
   clearFocus: () => void
   channels: Channel[]
-  onChange: (list: Webhook[]) => void
+  onChange: (next: (list: Webhook[]) => Webhook[]) => void
 }): React.JSX.Element {
   const [openId, setOpenId] = useState<string | null>(null)
   const shown = focus ? list.filter((w) => w.channel_id === focus) : list
@@ -132,7 +132,7 @@ function WebhookList({
         channels={webhookChannels(channels)}
         channelId={focus}
         onCreated={(w) => {
-          onChange([...list, w])
+          onChange((now) => [...now, w])
           setOpenId(w.id)
           // Criado noutro canal: sem o filtro, para ele aparecer.
           if (focus !== w.channel_id) clearFocus()
@@ -159,8 +159,8 @@ function WebhookList({
               open={openId === w.id}
               onToggle={() => setOpenId(openId === w.id ? null : w.id)}
               allChannels={channels}
-              onSaved={(next) => onChange(list.map((i) => (i.id === next.id ? next : i)))}
-              onDeleted={(id) => onChange(list.filter((i) => i.id !== id))}
+              onSaved={(saved) => onChange((now) => now.map((i) => (i.id === saved.id ? saved : i)))}
+              onDeleted={(id) => onChange((now) => now.filter((i) => i.id !== id))}
             />
           ))}
         </ul>
@@ -191,7 +191,7 @@ export default function ServerWebhooksSection(): React.JSX.Element | null {
             channels={channels}
             focus={focus}
             clearFocus={() => setFocus(null)}
-            onChange={webhooks.setData}
+            onChange={webhooks.change}
           />
         )}
       </LoadGate>

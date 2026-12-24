@@ -10,7 +10,7 @@ vi.stubGlobal('sessionStorage', {
 })
 
 import { useAuthStore, type User } from '../../auth/store/authStore'
-import { createBot, deleteBot, listMyBots } from '../api/bots'
+import { createBot, deleteBot, listMyBots, type Bot } from '../api/bots'
 import { BOT_ID, fullBot } from '../lib/botFixture'
 import { useSettingsStore } from '../../settings/store/settingsStore'
 import { useAddBotStore } from './addBotStore'
@@ -54,6 +54,30 @@ describe('meus bots', () => {
     await useMyBotsStore.getState().remove(BOT_ID)
     expect(deleteBot).toHaveBeenCalledWith(BOT_ID)
     expect(useMyBotsStore.getState().bots).toEqual([])
+  })
+
+  it('a lista pedida antes de criar não apaga o bot novo nem o token', async () => {
+    let answer: (bots: Bot[]) => void = () => undefined
+    vi.mocked(listMyBots).mockReturnValue(new Promise((done) => (answer = done)))
+    vi.mocked(createBot).mockResolvedValue({ bot: fullBot(), token: 'sb_x' })
+    const loading = useMyBotsStore.getState().load()
+    await useMyBotsStore.getState().create('Novo')
+    answer([])
+    await loading
+    expect(useMyBotsStore.getState().bots).toHaveLength(1)
+    expect(useMyBotsStore.getState().tokens[BOT_ID]).toBe('sb_x')
+  })
+
+  it('com o perfil por salvar, não troca de aba nem sai da ficha', () => {
+    useBotsPageStore.getState().openBot(BOT_ID, 'perfil')
+    useSettingsStore.setState({ dirty: true, blockedAt: 0 })
+    useBotsPageStore.getState().setTab('acesso')
+    useBotsPageStore.getState().close()
+    expect(useBotsPageStore.getState()).toMatchObject({ botId: BOT_ID, tab: 'perfil' })
+    expect(useSettingsStore.getState().blockedAt).toBeGreaterThan(0)
+    useSettingsStore.setState({ dirty: false })
+    useBotsPageStore.getState().close()
+    expect(useBotsPageStore.getState().botId).toBeNull()
   })
 
   it('falhou: avisa e deixa tentar de novo', async () => {
