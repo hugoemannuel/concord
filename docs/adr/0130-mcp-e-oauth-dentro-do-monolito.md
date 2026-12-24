@@ -1,4 +1,4 @@
-# 0135. Servidor MCP e OAuth 2.1 dentro do monólito, chamando a própria API por dentro
+# 0130. Servidor MCP e OAuth 2.1 dentro do monólito, chamando a própria API por dentro
 
 - Status: aceito
 - Data: 2026-12-23

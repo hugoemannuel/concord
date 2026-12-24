@@ -1,4 +1,4 @@
-// O MCP e o OAuth (docs/adr/0135) são do backend, mas ficam fora do /api: sem
+// O MCP e o OAuth (docs/adr/0130) são do backend, mas ficam fora do /api: sem
 // estes caminhos no Caddy, a IA receberia o index.html do app.
 import test from 'node:test'
 import assert from 'node:assert/strict'

@@ -1,6 +1,6 @@
 // Package mcp é o servidor MCP da Salinha: a pessoa liga a conta a uma IA e faz
 // por ela o que faz no app. Cada ferramenta vira um ou mais pedidos à própria
-// API, por dentro do processo, com a credencial da pessoa (ADR 0135).
+// API, por dentro do processo, com a credencial da pessoa (ADR 0130).
 package mcp
 
 import (

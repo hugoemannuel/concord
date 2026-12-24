@@ -378,7 +378,7 @@ funcionam assim, inclusive os WebSockets e o `/rtc` do app web.
   (`Salinha-<versão>-…`) respondem `302` para a GitHub Release da versão
   (veja [Atualizações pelo GitHub Releases](#atualizações-do-app-pelo-github-releases)).
 - **`/mcp`, `/oauth/*` e `/.well-known/oauth-*`** vão para o backend: é por eles que
-  uma IA se liga à conta de alguém ([ADR 0135](adr/0135-mcp-e-oauth-dentro-do-monolito.md)).
+  uma IA se liga à conta de alguém ([ADR 0130](adr/0130-mcp-e-oauth-dentro-do-monolito.md)).
   O endereço que os programas recebem é o `APP_URL`; `MCP_PUBLIC_URL` só muda isso
   quando o backend atende noutro endereço (no dev). Conferir depois de aplicar:
   `curl https://app-salinha.bhrx.com.br/.well-known/oauth-protected-resource`.
@@ -2016,7 +2016,7 @@ O teste de ponta a ponta fica em `scripts/e2e-music.mjs` (backend com
 ## Plugins criados pelo app
 
 A página de um plugin criado em Configurações → Plugins fica no banco e sai do backend em
-`/api/plugin-pages/:id`, isolada por CSP ([ADR 0133](adr/0133-plugins-com-pagina-hospedada-e-sdk.md)).
+`/api/plugin-pages/:id`, isolada por CSP ([ADR 0128](adr/0128-plugins-com-pagina-hospedada-e-sdk.md)).
 
 - **Aplique o Caddyfile na VPS**: o `X-Frame-Options: DENY` do app web não pode valer nessa rota, e o deploy
   não envia o Caddyfile. Rode `scripts/apply-caddyfile.sh --also https://app-salinha.bhrx.com.br root@IP deploy/Caddyfile` com ninguém em chamada.

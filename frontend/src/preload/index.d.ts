@@ -222,7 +222,7 @@ declare global {
       screenShare?: ScreenShareApi
       overlay?: OverlayApi
       inviteLinks?: InviteLinksApi
-      /** Pedido de um programa para usar a conta (docs/adr/0135). */
+      /** Pedido de um programa para usar a conta (docs/adr/0130). */
       authorizeLinks?: typeof import('./authorizeLinksApi').authorizeLinksApi
       activities?: ActivitiesApi
       games?: GamesApi

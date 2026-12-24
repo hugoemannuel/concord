@@ -1,4 +1,4 @@
-# 0132. Mensagem rica no formato do Discord, com reserva gravada no texto, e webhook como usuário escondido
+# 0127. Mensagem rica no formato do Discord, com reserva gravada no texto, e webhook como usuário escondido
 
 - Status: aceito
 - Data: 2026-12-24

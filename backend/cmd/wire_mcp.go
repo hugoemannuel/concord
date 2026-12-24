@@ -19,7 +19,7 @@ func oauthConfig() oauth.Config {
 	return oauth.Config{AppURL: appURL, Issuer: strings.TrimRight(envOr("MCP_PUBLIC_URL", appURL), "/")}
 }
 
-// wireMCP: tokens pessoais, programas ligados à conta e o servidor MCP (ADR 0135).
+// wireMCP: tokens pessoais, programas ligados à conta e o servidor MCP (ADR 0130).
 func (a *app) wireMCP() {
 	cfg, internet := oauthConfig(), linkpreview.NewSafeClient()
 	service := oauth.NewService(cfg, oauth.NewRepository(a.db), a.apiCredentials, internet)

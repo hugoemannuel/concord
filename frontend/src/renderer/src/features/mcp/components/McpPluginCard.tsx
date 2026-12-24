@@ -89,7 +89,7 @@ export function McpPluginCardView({
   )
 }
 
-/** Plugin oficial "MCP da Salinha" (docs/adr/0135): o conteúdo do cartão, sem props. */
+/** Plugin oficial "MCP da Salinha" (docs/adr/0130): o conteúdo do cartão, sem props. */
 export default function McpPluginCard(): React.JSX.Element {
   const { status, mcpUrl, connections, load, refresh, disconnect } = useConnectionsStore()
   const now = useNow()

@@ -1,8 +1,8 @@
-# 0134. Interações de bot em memória, com um token por interação e a resposta igual nos três caminhos de entrega
+# 0129. Interações de bot em memória, com um token por interação e a resposta igual nos três caminhos de entrega
 
 - Status: aceito
 - Data: 2026-12-24
-- Relacionado: [0131](0131-api-publica-bots-e-gateway.md) (API, bots e gateway), [0132](0132-mensagens-ricas-e-webhooks.md) (mensagens ricas)
+- Relacionado: [0126](0126-api-publica-bots-e-gateway.md) (API, bots e gateway), [0127](0127-mensagens-ricas-e-webhooks.md) (mensagens ricas)
 
 ## Contexto
 

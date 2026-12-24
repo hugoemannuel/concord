@@ -60,7 +60,7 @@ function SignedIn({ request }: { request: AuthorizeRequest }): React.JSX.Element
 
 /**
  * /autorizar?…: um programa (Claude, Cursor...) pede para usar a conta
- * (docs/adr/0135). Fica fora da casca do app e cuida do próprio login, para
+ * (docs/adr/0130). Fica fora da casca do app e cuida do próprio login, para
  * voltar ao pedido depois de entrar.
  */
 export default function AuthorizePage(): React.JSX.Element {

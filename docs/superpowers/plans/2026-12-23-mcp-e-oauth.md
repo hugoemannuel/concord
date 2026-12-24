@@ -1,6 +1,6 @@
 # Plano: OAuth, tokens pessoais e servidor MCP
 
-Contrato: sessão 28 (bots, API, webhooks, plugins e MCP). Arquitetura: [ADR 0135](../../adr/0135-mcp-e-oauth-dentro-do-monolito.md).
+Contrato: sessão 28 (bots, API, webhooks, plugins e MCP). Arquitetura: [ADR 0130](../../adr/0130-mcp-e-oauth-dentro-do-monolito.md).
 
 ## Backend
 

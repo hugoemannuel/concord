@@ -1,6 +1,6 @@
 import { request } from '../../../shared/api/client'
 
-/** Backend: internal/oauth (docs/adr/0135). Uma IA (ou programa) ligada à conta. */
+/** Backend: internal/oauth (docs/adr/0130). Uma IA (ou programa) ligada à conta. */
 export interface Connection {
   id: string
   client_name: string

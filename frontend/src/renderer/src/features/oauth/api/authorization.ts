@@ -1,7 +1,7 @@
 import { request } from '../../../shared/api/client'
 import type { AuthorizeRequest } from '../lib/authorizeRequest'
 
-/** Backend: internal/oauth (docs/adr/0135). O pedido de um programa para usar a conta. */
+/** Backend: internal/oauth (docs/adr/0130). O pedido de um programa para usar a conta. */
 export interface Permission {
   id: string
   summary: string

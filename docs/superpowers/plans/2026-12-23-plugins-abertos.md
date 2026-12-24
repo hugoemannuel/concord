@@ -1,7 +1,7 @@
 # Plugins abertos a todos: plano
 
 - Data: 2026-12-23
-- ADR: [0133](../../adr/0133-plugins-com-pagina-hospedada-e-sdk.md) (substitui partes do 0056)
+- ADR: [0128](../../adr/0128-plugins-com-pagina-hospedada-e-sdk.md) (substitui partes do 0056)
 - Pedido: qualquer pessoa cria um plugin (à mão ou com IA), usa na hora e pede para entrar na
   vitrine; o time revisa pela tela.
 

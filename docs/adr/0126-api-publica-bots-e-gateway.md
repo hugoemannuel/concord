@@ -1,9 +1,9 @@
-# 0131. Abrir a API por uma tabela que nega por padrão e levar os eventos aos bots por um barramento em memória
+# 0126. Abrir a API por uma tabela que nega por padrão e levar os eventos aos bots por um barramento em memória
 
 - Status: aceito
 - Data: 2026-12-23
 - Relacionado: [0036](0036-registro-de-auditoria.md), [0039](0039-revogacao-de-sessao.md),
-  [0046](0046-ticket-do-websocket.md), [0054](0054-emojis-de-outros-servidores.md), [0132](0132-mensagens-ricas-e-webhooks.md)
+  [0046](0046-ticket-do-websocket.md), [0054](0054-emojis-de-outros-servidores.md), [0127](0127-mensagens-ricas-e-webhooks.md)
 
 ## Contexto
 

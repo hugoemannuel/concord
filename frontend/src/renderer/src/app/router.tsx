@@ -95,7 +95,7 @@ export const router = createRouter([
           </TeamBackFrame>
         )
       },
-      // Revisão dos plugins: a fila da vitrine, as denúncias e a busca (docs/adr/0133).
+      // Revisão dos plugins: a fila da vitrine, as denúncias e a busca (docs/adr/0128).
       {
         path: 'time/plugins',
         element: (

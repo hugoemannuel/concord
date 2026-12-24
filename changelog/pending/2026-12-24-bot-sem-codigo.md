@@ -1,3 +1,6 @@
+---
+destaque: true
+---
 ## Novidades
 
 - Bots: agora dá para montar um bot sem programar. Escolha o que dispara ("quando alguém entrar") e o que ele faz ("mande uma mensagem em #geral"), e o bot fica ligado sempre.

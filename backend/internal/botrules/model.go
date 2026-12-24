@@ -2,7 +2,7 @@
 // aquilo" que o próprio servidor roda. O modelo e a leitura estão em model.go e
 // parse*.go; as variáveis dos textos, em template.go e vars.go; o motor, que ouve
 // o barramento e responde às interações, em engine.go, run.go e actions.go; a
-// agenda, em schedule.go e scheduler.go (ADR 0136).
+// agenda, em schedule.go e scheduler.go (ADR 0131).
 //
 // O motor age sempre com as permissões do bot, nunca com as de quem escreveu a
 // regra, e nenhum bot ou webhook dispara regra.

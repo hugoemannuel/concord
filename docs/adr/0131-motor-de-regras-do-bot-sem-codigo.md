@@ -1,8 +1,8 @@
-# 0136. Rodar o bot sem código com regras gatilho, condição e ação em memória, e a agenda reservada no Postgres
+# 0131. Rodar o bot sem código com regras gatilho, condição e ação em memória, e a agenda reservada no Postgres
 
 - Status: aceito
 - Data: 2026-12-24
-- Relacionado: [0116](0116-agendar-mensagem-e-lembrete.md) (varredor), [0131](0131-api-publica-bots-e-gateway.md) (barramento), [0134](0134-comandos-e-interacoes-dos-bots.md) (interações)
+- Relacionado: [0116](0116-agendar-mensagem-e-lembrete.md) (varredor), [0126](0126-api-publica-bots-e-gateway.md) (barramento), [0129](0129-comandos-e-interacoes-dos-bots.md) (interações)
 
 ## Contexto
 
