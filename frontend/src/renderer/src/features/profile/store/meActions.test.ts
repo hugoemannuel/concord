@@ -90,6 +90,14 @@ describe('logoutAndReset', () => {
     expect(calls).toContain('drafts.clear')
   })
 
+  it('volta para o login; quem trocou de conta no meio de algo leva o caminho de volta', async () => {
+    const { default: router } = await import('../../../app/router')
+    await logoutAndReset()
+    expect(router.navigate).toHaveBeenLastCalledWith('/login')
+    await logoutAndReset('/login?voltar=x')
+    expect(router.navigate).toHaveBeenLastCalledWith('/login?voltar=x')
+  })
+
   it('limpa a sessão local mesmo se o servidor recusar o logout', async () => {
     const { logout } = await import('../../auth/api/auth')
     vi.mocked(logout).mockRejectedValueOnce(new Error('offline'))

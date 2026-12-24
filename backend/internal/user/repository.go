@@ -58,6 +58,7 @@ const userColumns = `
 	active,
 	email_verified_at,
 	username_changed_at,
+	is_bot,
 	created_at,
 	updated_at
 `
@@ -99,6 +100,7 @@ func scanUser(row pgx.Row) (*User, error) {
 		&user.Active,
 		&user.EmailVerifiedAt,
 		&user.UsernameChangedAt,
+		&user.IsBot,
 		&user.CreatedAt,
 		&user.UpdatedAt,
 	)
@@ -243,7 +245,7 @@ var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
 // SearchByUsername busca por trecho do username. Não traz o e-mail: o
 // resultado é de outras pessoas. Visitantes de call (usuários efêmeros, ver
 // docs/adr/0017-visitante-na-call.md) e o "Usuário removido" (active = false,
-// ADR 0038) não aparecem.
+// ADR 0038) não aparecem, nem os bots da comunidade (o caminho deles é a vitrine).
 func (r *Repository) SearchByUsername(ctx context.Context, query string, excludeUserID string) ([]User, error) {
 	rows, err := r.db.Query(
 		ctx,
@@ -263,6 +265,7 @@ func (r *Repository) SearchByUsername(ctx context.Context, query string, exclude
 		AND id <> $2
 		AND NOT is_guest
 		AND active
+		AND bot_kind IS NULL
 		AND NOT EXISTS (
 			SELECT 1 FROM user_blocks b
 			WHERE (b.blocker_id = $2 AND b.blocked_id = users.id)

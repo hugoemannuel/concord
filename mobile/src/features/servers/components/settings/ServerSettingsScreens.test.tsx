@@ -7,6 +7,7 @@ import { useServersStore } from '../../store/serversStore'
 import { ServerSettingsHome } from './ServerSettingsHome'
 import { ServerSettingsSectionScreen } from './ServerSettingsSectionScreen'
 
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
 jest.mock('../../api/members', () => ({ getServerDetail: jest.fn(() => new Promise(() => {})) }))
 jest.mock('../../api/roles', () => ({ listServerRoles: jest.fn(() => new Promise(() => {})) }))
 jest.mock('../../api/servers', () => ({ listBans: jest.fn().mockResolvedValue([]) }))

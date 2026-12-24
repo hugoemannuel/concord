@@ -32,17 +32,17 @@ func TestPacoteDeNatalValeParaTodosSoNaTemporada(t *testing.T) {
 	aberta := true
 	figurinha := e.natalAte(t, &aberta)
 
-	noCanal, err := e.service.CreateChannelMessage(e.ctx, e.canal, e.bia, "", nil, nil, &figurinha, nil, nil)
+	noCanal, err := e.service.Post(e.ctx, NewMessage{Room: Room{ChannelID: e.canal}, AuthorID: e.bia, StickerID: &figurinha})
 	if err != nil {
 		t.Fatalf("no canal, sem a permissão de itens de fora: %v", err)
 	}
-	naDM, err := e.service.CreateConversationMessage(e.ctx, e.dm, e.bia, "", nil, nil, &figurinha, nil, nil)
+	naDM, err := e.service.Post(e.ctx, NewMessage{Room: Room{ConversationID: e.dm}, AuthorID: e.bia, StickerID: &figurinha})
 	if err != nil {
 		t.Fatalf("na DM: %v", err)
 	}
 
 	aberta = false
-	if _, err := e.service.CreateChannelMessage(e.ctx, e.canal, e.ana, "", nil, nil, &figurinha, nil, nil); !errors.Is(err, ErrStickerPackClosed) {
+	if _, err := e.service.Post(e.ctx, NewMessage{Room: Room{ChannelID: e.canal}, AuthorID: e.ana, StickerID: &figurinha}); !errors.Is(err, ErrStickerPackClosed) {
 		t.Fatalf("fora da temporada: %v", err)
 	}
 	for _, id := range []string{noCanal.ID, naDM.ID} {

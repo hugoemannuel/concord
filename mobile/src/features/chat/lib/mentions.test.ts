@@ -241,6 +241,8 @@ describe('messageMentionsMe', () => {
 
   it('@nick, resposta minha e @all/@here liberados destacam a linha', () => {
     expect(messageMentionsMe(msg({ content: 'oi @fulano' }), me)).toBe(true)
+    // O bot pediu para não avisar ninguém (allowed_mentions).
+    expect(messageMentionsMe(msg({ content: 'oi @fulano', suppress_mentions: true }), me)).toBe(false)
     expect(messageMentionsMe(msg({ reply_to: { author_id: 'eu' } }), me)).toBe(true)
     expect(messageMentionsMe(msg({ content: '@all', mention_everyone: 'all' }), me)).toBe(true)
     expect(messageMentionsMe(msg({ content: '@here', mention_everyone: 'here' }), me)).toBe(true)

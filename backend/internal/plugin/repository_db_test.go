@@ -62,17 +62,36 @@ func (p *pluginDB) member(t *testing.T, serverID, userID string) {
 
 func (p *pluginDB) plugin(t *testing.T, author, name string, approve bool) Plugin {
 	t.Helper()
-	pl, err := p.repo.Create(p.ctx, author, Draft{Name: name, Description: "desc", PanelURL: "https://ex.com/p"})
+	pl, err := p.repo.Create(p.ctx, author, valid(t, Draft{Name: name, Description: "desc", PanelURL: "https://ex.com/p"}), 100)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if approve {
-		if pl, err = p.repo.SetReview(p.ctx, pl.ID, StatusApproved, nil, author); err != nil {
+		if pl, err = p.review(pl.ID, StatusApproved, nil, author); err != nil {
 			t.Fatal(err)
 		}
 	}
 	t.Cleanup(func() { _, _ = p.db.Exec(p.ctx, `DELETE FROM plugins WHERE id = $1`, pl.ID) })
 	return pl
+}
+
+// valid passa a ficha pela validação, como o service faz antes de gravar.
+func valid(t *testing.T, d Draft) Draft {
+	t.Helper()
+	d, err := ValidateDraft(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return d
+}
+
+// review decide sobre a ficha como ela está agora, na versão pedida.
+func (p *pluginDB) review(id string, status Status, note *string, reviewer string) (Plugin, error) {
+	cur, err := p.repo.Get(p.ctx, id)
+	if err != nil {
+		return Plugin{}, err
+	}
+	return p.repo.SetReview(p.ctx, cur, Decision{Status: status, Note: note, Version: cur.ReviewVersion}, reviewer)
 }
 
 // cenário: dono A, membros B e C, servidor com um plugin aprovado instalado.
@@ -97,7 +116,7 @@ func (p *pluginDB) scene(t *testing.T) scene {
 
 func enabledOf(t *testing.T, p *pluginDB, srv, user string) (int, bool) {
 	t.Helper()
-	got, err := p.repo.ListServer(p.ctx, srv, user)
+	got, err := p.repo.ListServer(p.ctx, srv, user, true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -122,14 +141,14 @@ func TestRepositoryCatalogShowsOnlyApproved(t *testing.T) {
 	ok := p.plugin(t, a, "Aprovado", true)
 	pend := p.plugin(t, a, "Pendente", false)
 
-	pub, err := p.repo.List(p.ctx, false)
+	pub, err := p.repo.List(p.ctx, ListFilter{})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if findPlugin(pub, ok.ID) == nil || findPlugin(pub, pend.ID) != nil {
 		t.Fatalf("catálogo público errado: %+v", pub)
 	}
-	all, err := p.repo.List(p.ctx, true)
+	all, err := p.repo.List(p.ctx, ListFilter{All: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -147,7 +166,7 @@ func TestRepositoryEnableNeedsInstalledApproved(t *testing.T) {
 	p.member(t, srv, b)
 	pl := p.plugin(t, a, "X", true)
 
-	if err := p.repo.SetEnabled(p.ctx, srv, b, pl.ID, true); err != nil {
+	if err := p.repo.SetEnabled(p.ctx, srv, b, pl.ID, Choice{Enabled: true}); err != nil {
 		t.Fatal(err)
 	}
 	if n, _ := enabledOf(t, p, srv, b); n != 0 {
@@ -162,7 +181,7 @@ func TestRepositoryEnableNeedsInstalledApproved(t *testing.T) {
 	if n, on := enabledOf(t, p, srv, b); n != 1 || on {
 		t.Fatalf("ligar sem instalar não deve ter efeito: n=%d on=%v", n, on)
 	}
-	if err := p.repo.SetEnabled(p.ctx, srv, b, pl.ID, true); err != nil {
+	if err := p.repo.SetEnabled(p.ctx, srv, b, pl.ID, Choice{Enabled: true}); err != nil {
 		t.Fatal(err)
 	}
 	if _, on := enabledOf(t, p, srv, b); !on {
@@ -171,7 +190,7 @@ func TestRepositoryEnableNeedsInstalledApproved(t *testing.T) {
 	if _, on := enabledOf(t, p, srv, a); on {
 		t.Fatal("A não ligou")
 	}
-	if err := p.repo.SetEnabled(p.ctx, srv, b, pl.ID, false); err != nil {
+	if err := p.repo.SetEnabled(p.ctx, srv, b, pl.ID, Choice{Enabled: false}); err != nil {
 		t.Fatal(err)
 	}
 	if _, on := enabledOf(t, p, srv, b); on {
@@ -182,7 +201,7 @@ func TestRepositoryEnableNeedsInstalledApproved(t *testing.T) {
 func TestRepositoryUninstallClearsChoices(t *testing.T) {
 	p := newPluginDB(t)
 	s := p.scene(t)
-	if err := p.repo.SetEnabled(p.ctx, s.srv, s.b, s.pl.ID, true); err != nil {
+	if err := p.repo.SetEnabled(p.ctx, s.srv, s.b, s.pl.ID, Choice{Enabled: true}); err != nil {
 		t.Fatal(err)
 	}
 	if err := p.repo.Uninstall(p.ctx, s.srv, s.pl.ID); err != nil {
@@ -199,17 +218,17 @@ func TestRepositoryUninstallClearsChoices(t *testing.T) {
 func TestRepositoryWithdrawHidesAndReapproveRestores(t *testing.T) {
 	p := newPluginDB(t)
 	s := p.scene(t)
-	if err := p.repo.SetEnabled(p.ctx, s.srv, s.b, s.pl.ID, true); err != nil {
+	if err := p.repo.SetEnabled(p.ctx, s.srv, s.b, s.pl.ID, Choice{Enabled: true}); err != nil {
 		t.Fatal(err)
 	}
 	note := "fora do padrão"
-	if _, err := p.repo.SetReview(p.ctx, s.pl.ID, StatusRejected, &note, s.a); err != nil {
+	if _, err := p.review(s.pl.ID, StatusRejected, &note, s.a); err != nil {
 		t.Fatal(err)
 	}
 	if n, _ := enabledOf(t, p, s.srv, s.b); n != 0 {
 		t.Fatal("rejeitado deveria sumir do servidor")
 	}
-	got, err := p.repo.SetReview(p.ctx, s.pl.ID, StatusApproved, nil, s.a)
+	got, err := p.review(s.pl.ID, StatusApproved, nil, s.a)
 	if err != nil || got.Status != StatusApproved {
 		t.Fatalf("reaprovar: %+v %v", got, err)
 	}
@@ -221,7 +240,7 @@ func TestRepositoryWithdrawHidesAndReapproveRestores(t *testing.T) {
 func TestRepositoryLeavingServerClearsChoices(t *testing.T) {
 	p := newPluginDB(t)
 	s := p.scene(t)
-	if err := p.repo.SetEnabled(p.ctx, s.srv, s.b, s.pl.ID, true); err != nil {
+	if err := p.repo.SetEnabled(p.ctx, s.srv, s.b, s.pl.ID, Choice{Enabled: true}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := p.db.Exec(p.ctx, `DELETE FROM server_members WHERE server_id = $1 AND user_id = $2`, s.srv, s.b); err != nil {
@@ -256,18 +275,18 @@ func TestIconRoundTrip(t *testing.T) {
 	if padrao.Icon != IconPuzzle {
 		t.Fatalf("icon padrão = %q", padrao.Icon)
 	}
-	bola, err := p.repo.Create(p.ctx, author, Draft{Name: "Bola", Description: "d", PanelURL: "https://ex.com/b", Icon: IconBall})
+	bola, err := p.repo.Create(p.ctx, author, valid(t, Draft{Name: "Bola", Description: "d", PanelURL: "https://ex.com/b", Icon: IconBall}), 100)
 	if err != nil || bola.Icon != IconBall {
 		t.Fatalf("create: %v %q", err, bola.Icon)
 	}
 	t.Cleanup(func() { _, _ = p.db.Exec(p.ctx, `DELETE FROM plugins WHERE id = $1`, bola.ID) })
-	if bola, err = p.repo.SetReview(p.ctx, bola.ID, StatusApproved, nil, author); err != nil || bola.Icon != IconBall {
+	if bola, err = p.review(bola.ID, StatusApproved, nil, author); err != nil || bola.Icon != IconBall {
 		t.Fatalf("review: %v %q", err, bola.Icon)
 	}
 	if err := p.repo.Install(p.ctx, srv, bola.ID, author); err != nil {
 		t.Fatal(err)
 	}
-	got, err := p.repo.ListServer(p.ctx, srv, author)
+	got, err := p.repo.ListServer(p.ctx, srv, author, true)
 	if err != nil || len(got) != 1 || got[0].Icon != IconBall {
 		t.Fatalf("list server: %v %+v", err, got)
 	}

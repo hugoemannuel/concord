@@ -23,6 +23,8 @@ type Role struct {
 	Hoist       bool    `json:"hoist"`
 	IsDefault   bool    `json:"is_default"`
 	IsSystem    bool    `json:"is_system"`
+	// BotID: cargo próprio de um bot instalado (ninguém mais o recebe).
+	BotID *string `json:"bot_id,omitempty"`
 	// Mentionable: qualquer pessoa pode mencionar este cargo no chat (ADR 0065).
 	Mentionable bool      `json:"mentionable"`
 	CreatedAt   time.Time `json:"created_at"`

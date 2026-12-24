@@ -70,22 +70,22 @@ func TestStickerAndGifValidationInService(t *testing.T) {
 	}
 
 	stkID := "stk-apagada"
-	if _, err := svc.CreateChannelMessage(ctx, "geral", "ana", "", nil, nil, &stkID, nil, nil); !errors.Is(err, ErrInvalidSticker) {
+	if _, err := svc.Post(ctx, NewMessage{Room: Room{ChannelID: "geral"}, AuthorID: "ana", StickerID: &stkID}); !errors.Is(err, ErrInvalidSticker) {
 		t.Fatalf("expected ErrInvalidSticker when sticker does not exist, got %v", err)
 	}
-	if _, err := svc.CreateConversationMessage(ctx, "dm1", "ana", "", nil, nil, &stkID, nil, nil); !errors.Is(err, ErrInvalidSticker) {
+	if _, err := svc.Post(ctx, NewMessage{Room: Room{ConversationID: "dm1"}, AuthorID: "ana", StickerID: &stkID}); !errors.Is(err, ErrInvalidSticker) {
 		t.Fatalf("expected ErrInvalidSticker in conversation, got %v", err)
 	}
 
 	// Empty content with empty gif_url string pointer is rejected as ErrContentRequired
 	emptyStr := "  "
-	if _, err := svc.CreateChannelMessage(ctx, "geral", "ana", "", nil, nil, nil, &emptyStr, nil); !errors.Is(err, ErrContentRequired) {
+	if _, err := svc.Post(ctx, NewMessage{Room: Room{ChannelID: "geral"}, AuthorID: "ana", GifURL: &emptyStr}); !errors.Is(err, ErrContentRequired) {
 		t.Fatalf("expected ErrContentRequired when gif_url is whitespace and content is empty, got %v", err)
 	}
 
 	// Invalid gif_url scheme is rejected as ErrInvalidGifURL
 	badURL := "ftp://bad.example/file.gif"
-	if _, err := svc.CreateConversationMessage(ctx, "dm1", "ana", "olha", nil, nil, nil, &badURL, nil); !errors.Is(err, ErrInvalidGifURL) {
+	if _, err := svc.Post(ctx, NewMessage{Room: Room{ConversationID: "dm1"}, AuthorID: "ana", Content: "olha", GifURL: &badURL}); !errors.Is(err, ErrInvalidGifURL) {
 		t.Fatalf("expected ErrInvalidGifURL, got %v", err)
 	}
 }

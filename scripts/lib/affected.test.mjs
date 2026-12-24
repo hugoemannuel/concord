@@ -27,6 +27,13 @@ test('dependents: fecho reverso, inclusive dependência de teste', () => {
   assert.deepEqual(dependents(graph, ['m/a']), ['m/a', 'm/b', 'm/c'])
 })
 
+test('classify: fonte das páginas de /dev chama o teste delas; exemplo e SDK, o que roda os exemplos', () => {
+  assert.deepEqual(classify(['docs/dev/bots.md']).scripts, ['scripts/dev-docs.mjs'])
+  assert.deepEqual(classify(['frontend/src/renderer/src/features/plugins/lib/ai/prompt.ts']).scripts, ['scripts/dev-docs.mjs'])
+  assert.deepEqual(classify(['site/dev/salinha.js']).scripts, ['site/dev/salinha.js', 'scripts/dev-docs.mjs', 'scripts/dev-exemplos.test.mjs'])
+  assert.deepEqual(classify(['backend/internal/webhook/use.go']).scripts, ['scripts/dev-exemplos.test.mjs'])
+})
+
 test('scriptTests: acha o .test.mjs vizinho e mantém testes alterados', () => {
   const exists = (f) => ['scripts/a.test.mjs', 'scripts/lib/b.test.mjs'].includes(f)
   assert.deepEqual(scriptTests(['scripts/a.mjs', 'scripts/sem-teste.mjs', 'scripts/lib/b.test.mjs'], exists), ['scripts/a.test.mjs', 'scripts/lib/b.test.mjs'])

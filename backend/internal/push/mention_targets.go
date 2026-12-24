@@ -93,7 +93,7 @@ type Mentions struct {
 }
 
 func (m Mentions) MentionedUserIDs(ctx context.Context, serverID string, msg message.Message) ([]string, error) {
-	if msg.ForwardedFrom != nil {
+	if msg.ForwardedFrom != nil || msg.SuppressMentions {
 		return nil, nil
 	}
 	names := MentionedUsernames(message.StripRoleMentions(msg.Content, msg.MentionRoles))

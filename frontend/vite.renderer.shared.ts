@@ -3,7 +3,7 @@ import { basename, join, resolve } from 'path'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import type { Plugin, UserConfig } from 'vite'
-import { fillCsp } from './src/renderer/src/shared/lib/serverUrl'
+import { fillCsp, type CspSources } from './src/renderer/src/shared/lib/serverUrl'
 import { buildVersion } from './src/renderer/src/shared/lib/appVersion'
 
 // O que o renderer tem igual no app desktop (electron.vite.config.ts) e no
@@ -11,10 +11,10 @@ import { buildVersion } from './src/renderer/src/shared/lib/appVersion'
 // dois builds acompanham.
 
 /** Preenche a CSP do index.html com o que o build libera de rede e mídia. */
-export function cspPlugin(connectSrc: string, mediaSrc: string, extra?: string): Plugin {
+export function cspPlugin(sources: CspSources): Plugin {
   return {
     name: 'concord-connect-src',
-    transformIndexHtml: (html: string): string => fillCsp(html, { connectSrc, mediaSrc, extra })
+    transformIndexHtml: (html: string): string => fillCsp(html, sources)
   }
 }
 

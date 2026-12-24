@@ -37,7 +37,7 @@ func TestEditRejectsCallInviteMessages(t *testing.T) {
 	invite := convMsg("inv", "ana", CallInviteContent)
 	invite.CallInvite = &CallInvite{CallID: "c1", ChannelID: "ch"}
 	s, _, _ := editEnv(invite)
-	if _, err := s.EditConversationMessage(context.Background(), "dm1", "inv", "ana", "x"); !errors.Is(err, ErrNotEditable) {
+	if _, err := s.Edit(context.Background(), MessageEdit{Room: Room{ConversationID: "dm1"}, MessageID: "inv", AuthorID: "ana", Content: new("x")}); !errors.Is(err, ErrNotEditable) {
 		t.Fatalf("convite: err = %v", err)
 	}
 }

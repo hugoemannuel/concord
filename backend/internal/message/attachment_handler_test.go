@@ -56,6 +56,10 @@ func (s fakeSpace) HasRoom(int64) bool { return s.ok }
 
 type fakeTokens struct{}
 
+func (fakeTokens) GenerateAPIMediaToken(userID, credentialID string) (string, time.Time, error) {
+	return "api:" + credentialID, time.Now(), nil
+}
+
 func (fakeTokens) GenerateMediaToken(userID string) (string, time.Time, error) {
 	return "bom", time.Now().Add(time.Hour), nil
 }

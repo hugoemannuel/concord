@@ -168,6 +168,17 @@ describe('limpeza de mensagens em lote', () => {
   })
 })
 
+describe('webhooks', () => {
+  it('criar, editar, trocar o endereço e apagar têm frase com o nome e o canal', () => {
+    const webhook = { target_type: 'webhook', target_name: 'Avisos', channel_id: 'c1', channel_name: 'geral' }
+    expect(text({ ...webhook, action: 'webhook.create' })).toBe('@Fulano criou o webhook Avisos em geral')
+    expect(text({ ...webhook, action: 'webhook.update' })).toBe('@Fulano editou o webhook Avisos em geral')
+    expect(text({ ...webhook, action: 'webhook.token' })).toBe('@Fulano gerou um endereço novo para o webhook Avisos')
+    expect(text({ ...webhook, action: 'webhook.delete' })).toBe('@Fulano apagou o webhook Avisos de geral')
+    expect(ACTION_GROUPS.find((g) => g.label === 'Webhooks')?.actions).toHaveLength(4)
+  })
+})
+
 describe('resolução e arquivamento de denúncias', () => {
   it('resolve e arquiva têm rótulo, tom, grupo e frase própria', () => {
     expect(text({ action: 'report.resolve', target_type: 'report' })).toBe('@Fulano resolveu uma denúncia contra Ciclano')

@@ -1,28 +1,13 @@
-import { Linking, StyleSheet, Text } from 'react-native'
+import { StyleSheet, Text } from 'react-native'
 import { colors } from '../../../../shared/theme/tokens'
 import { messageParts, type RichPart } from '../../lib/linkify'
 import { mentionChipText } from '../../lib/mentions'
 import { InlineEmoji } from '../MessageText'
+import { LinkText } from './LinkText'
 import { useSpoilerHidden, type RichTextOptions } from './richTextOptions'
 
-/** Host de verdade do link (o leitor de tela diz para onde vai). */
-function hostOf(href: string): string {
-  try {
-    return new URL(href).host
-  } catch {
-    return href
-  }
-}
-
 function Part({ part, opts }: { part: RichPart; opts: RichTextOptions }) {
-  if (part.href) {
-    const href = part.href
-    return (
-      <Text accessibilityRole="link" accessibilityHint={`Abre ${hostOf(href)} no navegador`} style={styles.link} onPress={() => void Linking.openURL(href).catch(() => {})}>
-        {part.text}
-      </Text>
-    )
-  }
+  if (part.href) return <LinkText href={part.href}>{part.text}</LinkText>
   if (part.emoji) return <InlineEmoji id={part.emoji.id} name={part.emoji.name} />
   if (part.role) {
     const color = opts.roleColors?.[part.role]
@@ -49,7 +34,6 @@ export function RichTextParts({ text, opts }: { text: string; opts: RichTextOpti
 }
 
 const styles = StyleSheet.create({
-  link: { color: colors.textLink },
   mention: { color: colors.textBrand, backgroundColor: 'rgba(88,101,242,0.3)', fontWeight: '500', borderRadius: 3 },
   role: { color: colors.textStrong, backgroundColor: 'rgba(255,255,255,0.1)', fontWeight: '500', borderRadius: 3 }
 })

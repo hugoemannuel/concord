@@ -1,17 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { MAX_HEADER_ICONS, headerPlugins } from './headerPlugins'
 import type { ServerPlugin } from '../api/plugins'
+import { testPlugin } from './pluginFixture'
 
-const p = (id: string, enabled: boolean): ServerPlugin => ({
-  id,
-  name: id,
-  description: '',
-  panel_url: 'https://x.test',
-  icon: 'quebra-cabeca',
-  author_username: 'a',
-  status: 'approved',
-  enabled
-})
+const p = (id: string, enabled: boolean): ServerPlugin => testPlugin({ id, name: id, description: '', enabled })
 
 describe('headerPlugins', () => {
   it('no máximo 2 ícones na barra', () => {

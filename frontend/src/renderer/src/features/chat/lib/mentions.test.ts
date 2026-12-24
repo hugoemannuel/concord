@@ -238,6 +238,8 @@ describe('messageMentionsMe', () => {
   it('encaminhada não destaca quem a original citava', () => {
     const forwarded_from = { message_id: 'm0', author_id: 'bia', author_name: 'Bia', created_at: '' }
     expect(messageMentionsMe(msg({ content: 'oi @fulano', forwarded_from }), me)).toBe(false)
+    // allowed_mentions do bot: o nome aparece, mas não avisa.
+    expect(messageMentionsMe(msg({ content: 'oi @fulano', suppress_mentions: true }), me)).toBe(false)
   })
 
   it('@nick, resposta minha e @all/@here liberados destacam a linha', () => {

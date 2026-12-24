@@ -1,0 +1,1 @@
+{"content":"","embeds":[{"title":"[FIRING:1] InstanceDown (node critical)","description":"**Alerts Firing:**\nLabels:\n - alertname = InstanceDown\n - severity = critical\nSource: http://prometheus:9090/graph\n","color":10038562}]}

@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"gin-quickstart/backend/internal/botevent"
 	"gin-quickstart/backend/internal/call"
 	"gin-quickstart/backend/internal/palpite"
 	"gin-quickstart/backend/internal/platform/database"
@@ -60,7 +61,7 @@ func TestWireJogosComODota(t *testing.T) {
 	for _, flag := range []string{"", "1"} {
 		t.Setenv("OPENDOTA_LIGADO", flag)
 		gin.SetMode(gin.TestMode)
-		hub := websocket.NewHub()
+		hub := botevent.NewPublisher(websocket.NewHub(), botevent.NewBus())
 		auth := func(c *gin.Context) { c.Set("userID", c.GetHeader("X-User")); c.Next() }
 		a := &app{ctx: ctx, db: db, hub: hub, authMiddleware: auth, memberOrGuest: auth,
 			callService: call.CallService(nil, hub, nil, nil, nil, nil, nil)}

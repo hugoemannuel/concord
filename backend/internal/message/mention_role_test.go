@@ -143,14 +143,14 @@ func TestResolveMassMentionWithRoles(t *testing.T) {
 	ctx := context.Background()
 
 	t.Run("membro comum pinga o cargo aberto, mas não o fechado nem o @all", func(t *testing.T) {
-		got := newService(roles).resolveMassMention(ctx, "srv", "ch1", "membro", "@all @suporte @equipe-de-suporte", []string{"suporte", "equipe"})
+		got := newService(roles).resolveMassMention(ctx, "srv", NewMessage{Room: Room{ChannelID: "ch1"}, AuthorID: "membro", Content: "@all @suporte @equipe-de-suporte", MentionRoleIDs: []string{"suporte", "equipe"}})
 		if got.Everyone != nil || !reflect.DeepEqual(got.Roles, []RoleMention{{ID: "suporte", Handle: "suporte"}}) {
 			t.Fatalf("got %+v", got)
 		}
 	})
 
 	t.Run("quem tem a permissão pinga @all e qualquer cargo na mesma mensagem", func(t *testing.T) {
-		got := newService(roles).resolveMassMention(ctx, "srv", "ch1", "mod", "@all @equipe-de-suporte", []string{"equipe"})
+		got := newService(roles).resolveMassMention(ctx, "srv", NewMessage{Room: Room{ChannelID: "ch1"}, AuthorID: "mod", Content: "@all @equipe-de-suporte", MentionRoleIDs: []string{"equipe"}})
 		if got.Everyone == nil || *got.Everyone != MentionAll || len(got.Roles) != 1 || got.Roles[0].ID != "equipe" {
 			t.Fatalf("got %+v", got)
 		}
@@ -158,47 +158,47 @@ func TestResolveMassMentionWithRoles(t *testing.T) {
 
 	t.Run("anti-spam é um só para @all, @here e cargos", func(t *testing.T) {
 		s := newService(roles)
-		if got := s.resolveMassMention(ctx, "srv", "ch1", "mod", "@all", nil); got.Everyone == nil {
+		if got := s.resolveMassMention(ctx, "srv", NewMessage{Room: Room{ChannelID: "ch1"}, AuthorID: "mod", Content: "@all"}); got.Everyone == nil {
 			t.Fatal("o primeiro devia pingar")
 		}
 		clock.now = clock.now.Add(5 * time.Second)
-		if got := s.resolveMassMention(ctx, "srv", "ch1", "mod", "@suporte", []string{"suporte"}); got.pings() {
+		if got := s.resolveMassMention(ctx, "srv", NewMessage{Room: Room{ChannelID: "ch1"}, AuthorID: "mod", Content: "@suporte", MentionRoleIDs: []string{"suporte"}}); got.pings() {
 			t.Fatalf("cargo dentro dos 30s do @all pingou: %+v", got)
 		}
 		clock.now = clock.now.Add(30 * time.Second)
-		if got := s.resolveMassMention(ctx, "srv", "ch1", "mod", "@suporte", []string{"suporte"}); len(got.Roles) != 1 {
+		if got := s.resolveMassMention(ctx, "srv", NewMessage{Room: Room{ChannelID: "ch1"}, AuthorID: "mod", Content: "@suporte", MentionRoleIDs: []string{"suporte"}}); len(got.Roles) != 1 {
 			t.Fatal("depois dos 30s devia pingar")
 		}
 	})
 
 	t.Run("cargo que não pinga não gasta a vez", func(t *testing.T) {
 		s := newService(roles)
-		s.resolveMassMention(ctx, "srv", "ch1", "membro", "@equipe-de-suporte", []string{"equipe"})
-		if got := s.resolveMassMention(ctx, "srv", "ch1", "membro", "@suporte", []string{"suporte"}); len(got.Roles) != 1 {
+		s.resolveMassMention(ctx, "srv", NewMessage{Room: Room{ChannelID: "ch1"}, AuthorID: "membro", Content: "@equipe-de-suporte", MentionRoleIDs: []string{"equipe"}})
+		if got := s.resolveMassMention(ctx, "srv", NewMessage{Room: Room{ChannelID: "ch1"}, AuthorID: "membro", Content: "@suporte", MentionRoleIDs: []string{"suporte"}}); len(got.Roles) != 1 {
 			t.Fatal("a tentativa recusada gastou a vez do anti-spam")
 		}
 	})
 
 	t.Run("sem ids não lê os cargos", func(t *testing.T) {
 		calls := 0
-		newService(fakeRoleSource{roles: testRoles(), calls: &calls}).resolveMassMention(ctx, "srv", "ch1", "mod", "@all @suporte", nil)
+		newService(fakeRoleSource{roles: testRoles(), calls: &calls}).resolveMassMention(ctx, "srv", NewMessage{Room: Room{ChannelID: "ch1"}, AuthorID: "mod", Content: "@all @suporte"})
 		if calls != 0 {
 			t.Fatalf("leu os cargos %d vez(es) sem id nenhum", calls)
 		}
 	})
 
 	t.Run("falha ao ler os cargos: o @all sai, o cargo não", func(t *testing.T) {
-		got := newService(fakeRoleSource{err: errors.New("db fora")}).resolveMassMention(ctx, "srv", "ch1", "mod", "@all @suporte", []string{"suporte"})
+		got := newService(fakeRoleSource{err: errors.New("db fora")}).resolveMassMention(ctx, "srv", NewMessage{Room: Room{ChannelID: "ch1"}, AuthorID: "mod", Content: "@all @suporte", MentionRoleIDs: []string{"suporte"}})
 		if got.Everyone == nil || len(got.Roles) != 0 {
 			t.Fatalf("got %+v", got)
 		}
 	})
 
 	t.Run("sem fonte de cargos ou em DM, cargo é texto", func(t *testing.T) {
-		if got := newService(nil).resolveMassMention(ctx, "srv", "ch1", "mod", "@suporte", []string{"suporte"}); got.pings() {
+		if got := newService(nil).resolveMassMention(ctx, "srv", NewMessage{Room: Room{ChannelID: "ch1"}, AuthorID: "mod", Content: "@suporte", MentionRoleIDs: []string{"suporte"}}); got.pings() {
 			t.Fatalf("sem fonte: %+v", got)
 		}
-		if got := newService(roles).resolveMassMention(ctx, "", "", "mod", "@suporte", []string{"suporte"}); got.pings() {
+		if got := newService(roles).resolveMassMention(ctx, "", NewMessage{Room: Room{ChannelID: ""}, AuthorID: "mod", Content: "@suporte", MentionRoleIDs: []string{"suporte"}}); got.pings() {
 			t.Fatalf("em DM: %+v", got)
 		}
 	})

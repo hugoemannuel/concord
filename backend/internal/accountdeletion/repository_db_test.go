@@ -174,6 +174,9 @@ func TestDBEraseApagaContaEPassaMensagensParaUsuarioRemovido(t *testing.T) {
 	f.message(other, "", dm)
 	grp := f.group(me, other)
 	groupMsg := f.message(me, "", grp)
+	// Resposta de um bot a um comando que eu usei.
+	answer := f.message(other, ch, "")
+	f.exec(`UPDATE messages SET interaction = jsonb_build_object('command', 'ola', 'user', jsonb_build_object('id', $2::text, 'display_name', 'Eu')) WHERE id = $1`, answer, me)
 
 	got, err := NewRepository(db).Erase(context.Background(), me)
 	if err != nil {
@@ -195,6 +198,7 @@ func TestDBEraseApagaContaEPassaMensagensParaUsuarioRemovido(t *testing.T) {
 		{"canal, criado pelo Usuário removido", `SELECT 1 FROM channels WHERE id = $1 AND created_by = $2`, []any{ch, DeletedUserID}, true},
 		{"sobrescrita do membro", `SELECT 1 FROM channel_overwrites WHERE target_id = $1`, []any{me}, false},
 		{"emoji que enviei", `SELECT 1 FROM server_emojis WHERE id = $1`, []any{emoji}, false},
+		{"quem usou o comando, sem o meu nome", `SELECT 1 FROM messages WHERE id = $1 AND interaction -> 'user' ->> 'id' = $2 AND interaction::text NOT LIKE '%Eu%' AND interaction ->> 'command' = 'ola'`, []any{answer, DeletedUserID}, true},
 		{"conversa a dois", `SELECT 1 FROM conversations WHERE id = $1`, []any{dm}, false},
 		{"grupo", `SELECT 1 FROM conversations WHERE id = $1`, []any{grp}, true},
 		{"mensagem no grupo, do Usuário removido", `SELECT 1 FROM messages WHERE id = $1 AND author_id = $2`, []any{groupMsg, DeletedUserID}, true},

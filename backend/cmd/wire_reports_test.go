@@ -10,6 +10,7 @@ import (
 	"gin-quickstart/backend/internal/message"
 	"gin-quickstart/backend/internal/permission"
 	"gin-quickstart/backend/internal/report"
+	"gin-quickstart/backend/internal/richmessage"
 	"gin-quickstart/backend/internal/user"
 
 	"github.com/jackc/pgx/v5"
@@ -107,5 +108,25 @@ func TestReportPermsNoCanal18(t *testing.T) {
 	}
 	if ok, err := p.HasServerPerm(ctx, "s1", "ana", permission.ViewChannel); err != nil || !ok {
 		t.Errorf("HasServerPerm: %v %v", ok, err)
+	}
+}
+
+// A denúncia guarda também o que o embed de um bot dizia.
+func TestReportedText(t *testing.T) {
+	embeds := message.Rich{Embeds: []richmessage.Embed{{Title: "Ganhe", Fields: []richmessage.Field{{Name: "a", Value: "b"}}}}}
+	fallback := embeds
+	fallback.ContentIsFallback = true
+	cases := []struct {
+		msg  message.Message
+		want string
+	}{
+		{message.Message{Content: "oi"}, "oi"},
+		{message.Message{Content: "oi", Rich: embeds}, "oi\nGanhe\na\nb"},
+		{message.Message{Content: "Ganhe", Rich: fallback}, "Ganhe\na\nb"},
+	}
+	for _, c := range cases {
+		if got := reportedText(&c.msg); got != c.want {
+			t.Errorf("reportedText = %q, quer %q", got, c.want)
+		}
 	}
 }

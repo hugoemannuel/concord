@@ -33,6 +33,8 @@ type spaceChecker interface{ HasRoom(incoming int64) bool }
 
 type MediaTokens interface {
 	GenerateMediaToken(userID string) (string, time.Time, error)
+	// GenerateAPIMediaToken: o de um token de API, que cai junto com ele.
+	GenerateAPIMediaToken(userID, credentialID string) (string, time.Time, error)
 	VerifyMediaToken(token string) (userID string, err error)
 	VerifyViewOnceToken(token, attachmentID string) (userID string, err error)
 }
@@ -191,12 +193,19 @@ func (h *AttachmentHandler) MediaToken(c *gin.Context) {
 	if !ok {
 		return
 	}
-	token, expiresAt, err := h.tokens.GenerateMediaToken(userID)
+	token, expiresAt, err := h.mediaToken(c, userID)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to create media token"})
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"token": token, "expires_at": expiresAt.UTC().Format(time.RFC3339)})
+}
+
+func (h *AttachmentHandler) mediaToken(c *gin.Context, userID string) (string, time.Time, error) {
+	if cred := authctx.CredentialOf(c); cred.Kind != authctx.Session {
+		return h.tokens.GenerateAPIMediaToken(userID, cred.ID)
+	}
+	return h.tokens.GenerateMediaToken(userID)
 }
 
 // errViewOnceUnavailable: mídia de visualização única sem o token dela ou já

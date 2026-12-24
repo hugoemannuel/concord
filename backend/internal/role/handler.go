@@ -32,6 +32,7 @@ var errorCodes = []struct {
 	{ErrCannotGrant, http.StatusForbidden, "cannot_grant"},
 	{ErrEveryoneRole, http.StatusBadRequest, "everyone_role"},
 	{ErrBotRole, http.StatusForbidden, "bot_role"},
+	{ErrManagedRole, http.StatusForbidden, "managed_role"},
 	{ErrTooManyRoles, http.StatusBadRequest, "too_many_roles"},
 	{ErrInvalidName, http.StatusBadRequest, "invalid"},
 	{ErrInvalidColor, http.StatusBadRequest, "invalid"},

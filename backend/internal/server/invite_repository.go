@@ -277,7 +277,8 @@ func (r *Repository) InvitePreview(ctx context.Context, serverID string) (*Invit
 			s.id,
 			s.name,
 			NULLIF(s.icon_url, ''),
-			COALESCE((SELECT array_agg(sm.user_id::text) FROM server_members sm WHERE sm.server_id = s.id), '{}')
+			COALESCE((SELECT array_agg(sm.user_id::text) FROM server_members sm JOIN users u ON u.id = sm.user_id AND u.bot_kind IS NULL
+				WHERE sm.server_id = s.id), '{}')
 		FROM servers s
 		WHERE s.id = $1`,
 		serverID,

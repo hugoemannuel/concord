@@ -65,7 +65,12 @@ export function applyMessageUpdate(existing: Message[], updated: Message): Messa
     attachments: updated.attachments ?? current.attachments,
     sticker: updated.sticker ?? current.sticker,
     gif_metadata: updated.gif_metadata ?? current.gif_metadata,
-    reply_to: updated.reply_to ?? current.reply_to
+    reply_to: updated.reply_to ?? current.reply_to,
+    // Estes vêm sempre na cópia: ausente quer dizer que o bot tirou.
+    embeds: updated.embeds,
+    components: updated.components,
+    content_is_fallback: updated.content_is_fallback,
+    suppress_mentions: updated.suppress_mentions
   }
   const withReplies = existing.map((m) =>
     m.reply_to?.id === updated.id

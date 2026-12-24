@@ -21,6 +21,7 @@ func (a *app) wireAccountDeletion(passwords *auth.AccountHandler) {
 	deletion := accountdeletion.NewService(accountdeletion.NewRepository(a.db))
 	a.setDeletionFiles(deletion)
 	deletion.OnDeleted(a.afterAccountDeleted)
+	a.accountDeletion = deletion
 
 	serverRepository := server.ServerRepository(a.db)
 	serverRepository.SetPermissionCache(a.permissionService)
@@ -61,6 +62,7 @@ func (a *app) afterAccountDeleted(userID string, e *accountdeletion.Erasure) {
 		a.hub.PublishMemberLeave(server.MemberLeaveEvent{ServerID: id, UserID: userID})
 	}
 	a.authService.ForgetSession(userID)
+	a.apiCredentials.Forget(userID)
 	a.groupCalls.AccountDeleted(context.Background(), userID)
 	a.hub.DisconnectUser(userID)
 }

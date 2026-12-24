@@ -1,6 +1,7 @@
 package message
 
 import (
+	"cmp"
 	"context"
 	"log"
 	"strings"
@@ -193,17 +194,18 @@ func (m massMention) pings() bool { return m.Everyone != nil || len(m.Roles) > 0
 // (MENTION_EVERYONE no canal), e os cargos pedidos pelo app que passam na
 // validação (mention_role.go). Tudo dentro de um anti-spam só; fora dele, ou
 // sem nada a pingar, a mensagem sai igual, só não pinga.
-func (s *Service) resolveMassMention(ctx context.Context, serverID string, channelID string, authorID string, content string, roleIDs []string) massMention {
-	kind := DetectEveryoneMention(content)
+func (s *Service) resolveMassMention(ctx context.Context, serverID string, n NewMessage) massMention {
+	kind, roleIDs := s.allowedMassMention(ctx, serverID, n)
 	if kind == "" && len(roleIDs) == 0 {
 		return massMention{}
 	}
+	channelID, mentioner := n.Room.ChannelID, cmp.Or(n.MentionAs, n.AuthorID)
 	if serverID == "" || channelID == "" || s.perms == nil {
 		return massMention{}
 	}
-	perms, err := s.perms.ChannelPerms(ctx, channelID, authorID)
+	perms, err := s.perms.ChannelPerms(ctx, channelID, mentioner)
 	if err != nil {
-		log.Printf("mention_everyone: failed to check permissions of %s in %s: %v", authorID, channelID, err)
+		log.Printf("mention_everyone: failed to check permissions of %s in %s: %v", mentioner, channelID, err)
 		return massMention{}
 	}
 	canMentionAny := permission.Has(perms, permission.MentionEveryone)
@@ -211,8 +213,8 @@ func (s *Service) resolveMassMention(ctx context.Context, serverID string, chann
 	if kind != "" && canMentionAny {
 		mention.Everyone = &kind
 	}
-	mention.Roles = s.requestedRoleMentions(ctx, serverID, content, roleIDs, canMentionAny)
-	if !mention.pings() || !s.mentionLimiter.Allow(authorID, channelID) {
+	mention.Roles = s.requestedRoleMentions(ctx, serverID, n.Content, roleIDs, canMentionAny)
+	if !mention.pings() || !s.mentionLimiter.Allow(n.AuthorID, channelID) {
 		return massMention{}
 	}
 	return mention

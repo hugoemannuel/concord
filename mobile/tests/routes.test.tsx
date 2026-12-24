@@ -70,6 +70,7 @@ jest.mock('../src/features/call/api/calls', () => ({
 }))
 // O pedido do microfone é a janela nativa do Android (vem antes de começar a chamada).
 jest.mock('../src/features/call/lib/micPermission', () => ({ ensureMicPermission: jest.fn().mockResolvedValue(true) }))
+jest.mock('../src/features/bots/api/bots', () => ({ getBot: jest.fn().mockRejectedValue(new Error('fora')) }))
 jest.mock('@react-native-community/netinfo', () => ({
   __esModule: true,
   default: { addEventListener: jest.fn(() => jest.fn()) }
@@ -114,6 +115,13 @@ describe('rotas do app', () => {
     expect(await screen.findByLabelText('Mensagem para #geral')).toBeOnTheScreen()
     expect(screen.getByRole('button', { name: 'Voltar' })).toBeOnTheScreen()
     expect(await screen.findByText('Ainda não há mensagens aqui.')).toBeOnTheScreen()
+  })
+
+  it('o link de um bot abre a confirmação; sem a ficha dele, diz e oferece tentar de novo', async () => {
+    jest.mocked(loadTokens).mockResolvedValueOnce({ accessToken: 'a', refreshToken: 'r' })
+    await renderRouter('./app', { initialUrl: '/bots/11111111-2222-4333-8444-555555555555/adicionar' })
+    expect(await screen.findByText('Adicionar bot')).toBeOnTheScreen()
+    expect(await screen.findByText(/Este bot não existe mais/)).toBeOnTheScreen()
   })
 
   it('o tópico abre por cima do canal e o Voltar cai no canal', async () => {

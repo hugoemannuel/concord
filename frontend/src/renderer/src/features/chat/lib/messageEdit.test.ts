@@ -25,6 +25,22 @@ function msg(id: string, n: number, extra: Partial<Message> = {}): Message {
 const ids = (list: Message[]): string[] => list.map((m) => m.id)
 
 describe('applyMessageUpdate', () => {
+  it('o bot tira botões e embeds, e o texto novo aparece no lugar da reserva', () => {
+    const old = {
+      id: 'm1', author_id: 'b', content: 'Título', created_at: '2026-12-23T10:00:00Z', content_is_fallback: true,
+      suppress_mentions: true, embeds: [{ title: 'Título' }], components: [{ type: 1, components: [] }]
+    } as Message
+    const [now] = applyMessageUpdate(
+      [old],
+      { id: 'm1', author_id: 'b', content: 'Pronto!', created_at: old.created_at, edited_at: '2026-12-23T10:01:00Z' }
+    )
+    expect(now).toMatchObject({ content: 'Pronto!' })
+    expect(now.embeds).toBeUndefined()
+    expect(now.components).toBeUndefined()
+    expect(now.content_is_fallback).toBeUndefined()
+    expect(now.suppress_mentions).toBeUndefined()
+  })
+
   it('troca o texto e mantém a posição pelo created_at', () => {
     const list = [msg('a', 1), msg('b', 2), msg('c', 3)]
     const next = applyMessageUpdate(list, {

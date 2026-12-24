@@ -54,6 +54,7 @@ func (a *app) wireChat() {
 	suppressor := message.NewEmbedSuppressor(messageRepository, messageEvents, a.cachedChannels(), a.conversationRepository)
 	suppressHandler := message.NewSuppressEmbedsHandler(suppressor, a.permissionService, a.roomAccess)
 	favoriteHandler := message.NewFavoriteHandler(message.NewFavoriteService(messageRepository, a.roomAccess))
+	a.wireRichMessages(messageRepository)
 	a.wireTTS(messageRepository, slowmode)
 	a.wireTopics(slowmode, messageRepository, uploads)
 	a.wireForward(messageRepository, uploads, messageEvents, slowmode)

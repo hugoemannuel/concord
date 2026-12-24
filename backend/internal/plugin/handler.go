@@ -1,130 +1,123 @@
 package plugin
 
 import (
-	"errors"
-	"log"
 	"net/http"
-
-	"gin-quickstart/backend/internal/permission"
+	"strconv"
 
 	"github.com/gin-gonic/gin"
 )
 
-type Handler struct {
-	service *Service
+// Services são as responsabilidades que as rotas usam.
+type Services struct {
+	Catalog   *Catalog
+	Authoring *Authoring
+	Reviews   *Reviews
+	Reports   *Reports
+	Installs  *Installs
+	Storage   *Storage
+	Pages     *Pages
 }
 
-func NewHandler(s *Service) *Handler {
-	return &Handler{service: s}
+type Handler struct {
+	Services
 }
+
+func NewHandler(s Services) *Handler {
+	return &Handler{Services: s}
+}
+
+// bind lê o corpo JSON; inválido ou grande demais, responde 400 e devolve false.
+func bind(c *gin.Context, body any) bool {
+	if err := c.ShouldBindJSON(body); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "corpo da requisição inválido", "code": "invalid_body"})
+		return false
+	}
+	return true
+}
+
+// wantsHosted: o app que sabe mostrar plugin hospedado (?hosted=1).
+func wantsHosted(c *gin.Context) bool { return c.Query("hosted") == "1" }
 
 // List: GET /plugins
 func (h *Handler) List(c *gin.Context) {
-	list, err := h.service.Catalog(c.Request.Context(), c.GetString("userID"))
+	list, err := h.Catalog.List(c.Request.Context(), c.GetString("userID"), wantsHosted(c))
 	respond(c, http.StatusOK, list, err)
+}
+
+// Mine: GET /plugins/mine
+func (h *Handler) Mine(c *gin.Context) {
+	list, err := h.Catalog.Mine(c.Request.Context(), c.GetString("userID"))
+	respond(c, http.StatusOK, list, err)
+}
+
+// Get: GET /plugins/:pluginId
+func (h *Handler) Get(c *gin.Context) {
+	p, err := h.Catalog.Get(c.Request.Context(), c.GetString("userID"), c.Param("pluginId"))
+	respond(c, http.StatusOK, p, err)
 }
 
 // Create: POST /plugins
 func (h *Handler) Create(c *gin.Context) {
 	var d Draft
-	if err := c.ShouldBindJSON(&d); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "corpo da requisição inválido", "code": "invalid_body"})
+	if !bind(c, &d) {
 		return
 	}
-	p, err := h.service.Create(c.Request.Context(), c.GetString("userID"), d)
+	p, err := h.Authoring.Create(c.Request.Context(), c.GetString("userID"), d)
 	respond(c, http.StatusCreated, p, err)
 }
 
-// Review: PATCH /plugins/:pluginId/review
-func (h *Handler) Review(c *gin.Context) {
+// Update: PATCH /plugins/:pluginId
+func (h *Handler) Update(c *gin.Context) {
 	var body struct {
-		Status Status  `json:"status"`
-		Note   *string `json:"note"`
+		LinkEnabled *bool `json:"link_enabled" binding:"required"`
 	}
-	if err := c.ShouldBindJSON(&body); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "corpo da requisição inválido", "code": "invalid_body"})
+	if !bind(c, &body) {
 		return
 	}
-	p, err := h.service.Review(c.Request.Context(), c.GetString("userID"), c.Param("pluginId"), body.Status, body.Note)
+	p, err := h.Authoring.SetLink(c.Request.Context(), c.GetString("userID"), c.Param("pluginId"), *body.LinkEnabled)
 	respond(c, http.StatusOK, p, err)
 }
 
-// ListServer: GET /servers/:id/plugins
-func (h *Handler) ListServer(c *gin.Context) {
-	list, err := h.service.ServerPlugins(c.Request.Context(), c.Param("id"), c.GetString("userID"))
+// Delete: DELETE /plugins/:pluginId
+func (h *Handler) Delete(c *gin.Context) {
+	respondEmpty(c, h.Authoring.Delete(c.Request.Context(), c.GetString("userID"), c.Param("pluginId")))
+}
+
+// Publish: POST /plugins/:pluginId/versions
+func (h *Handler) Publish(c *gin.Context) {
+	var d Draft
+	if !bind(c, &d) {
+		return
+	}
+	p, err := h.Authoring.Publish(c.Request.Context(), c.GetString("userID"), c.Param("pluginId"), d)
+	respond(c, http.StatusCreated, p, err)
+}
+
+// ListVersions: GET /plugins/:pluginId/versions
+func (h *Handler) ListVersions(c *gin.Context) {
+	list, err := h.Authoring.Versions(c.Request.Context(), c.GetString("userID"), c.Param("pluginId"))
 	respond(c, http.StatusOK, list, err)
 }
 
-// Install: PUT /servers/:id/plugins/:pluginId
-func (h *Handler) Install(c *gin.Context) {
-	err := h.service.Install(c.Request.Context(), c.Param("id"), c.GetString("userID"), c.Param("pluginId"))
-	respondEmpty(c, err)
-}
-
-// Uninstall: DELETE /servers/:id/plugins/:pluginId
-func (h *Handler) Uninstall(c *gin.Context) {
-	err := h.service.Uninstall(c.Request.Context(), c.Param("id"), c.GetString("userID"), c.Param("pluginId"))
-	respondEmpty(c, err)
-}
-
-// SetEnabled: PUT /servers/:id/plugins/:pluginId/me
-func (h *Handler) SetEnabled(c *gin.Context) {
-	var body struct {
-		Enabled bool `json:"enabled"`
-	}
-	if err := c.ShouldBindJSON(&body); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "corpo da requisição inválido", "code": "invalid_body"})
-		return
-	}
-	err := h.service.SetEnabled(c.Request.Context(), c.Param("id"), c.GetString("userID"), c.Param("pluginId"), body.Enabled)
-	respondEmpty(c, err)
-}
-
-func respond(c *gin.Context, status int, body any, err error) {
+// GetVersion: GET /plugins/:pluginId/versions/:version
+func (h *Handler) GetVersion(c *gin.Context) {
+	n, err := strconv.ParseInt(c.Param("version"), 10, 32)
 	if err != nil {
-		respondError(c, err)
+		respondError(c, ErrNotFound)
 		return
 	}
-	c.JSON(status, body)
+	v, err := h.Authoring.Version(c.Request.Context(), c.GetString("userID"), c.Param("pluginId"), int(n))
+	respond(c, http.StatusOK, v, err)
 }
 
-func respondEmpty(c *gin.Context, err error) {
-	if err != nil {
-		respondError(c, err)
-		return
-	}
-	c.Status(http.StatusNoContent)
+// RequestListing: POST /plugins/:pluginId/listing
+func (h *Handler) RequestListing(c *gin.Context) {
+	p, err := h.Authoring.RequestListing(c.Request.Context(), c.GetString("userID"), c.Param("pluginId"))
+	respond(c, http.StatusOK, p, err)
 }
 
-var errCodes = []struct {
-	err    error
-	status int
-	code   string
-}{
-	{ErrForbidden, http.StatusForbidden, "forbidden"},
-	{ErrInvalidName, http.StatusBadRequest, "invalid_name"},
-	{ErrInvalidDescription, http.StatusBadRequest, "invalid_description"},
-	{ErrInvalidURL, http.StatusBadRequest, "invalid_url"},
-	{ErrInvalidIcon, http.StatusBadRequest, "invalid_icon"},
-	{ErrInvalidTransition, http.StatusBadRequest, "invalid_transition"},
-	{ErrNotApproved, http.StatusBadRequest, "not_approved"},
-	{ErrNotFound, http.StatusNotFound, "not_found"},
-	{ErrNoteRequired, http.StatusBadRequest, "note_required"},
-	{ErrInvalidNote, http.StatusBadRequest, "invalid_note"},
-}
-
-// respondError segue o formato do repo: {"error": mensagem, "code": código}; no 500, sem detalhe.
-func respondError(c *gin.Context, err error) {
-	if status, code, ok := permission.HTTPError(err); ok {
-		c.JSON(status, gin.H{"error": err.Error(), "code": code})
-		return
-	}
-	for _, e := range errCodes {
-		if errors.Is(err, e.err) {
-			c.JSON(e.status, gin.H{"error": err.Error(), "code": e.code})
-			return
-		}
-	}
-	log.Printf("plugin: %v", err)
-	c.JSON(http.StatusInternalServerError, gin.H{"error": "internal error", "code": "internal"})
+// CancelListing: DELETE /plugins/:pluginId/listing
+func (h *Handler) CancelListing(c *gin.Context) {
+	p, err := h.Authoring.CancelListing(c.Request.Context(), c.GetString("userID"), c.Param("pluginId"))
+	respond(c, http.StatusOK, p, err)
 }

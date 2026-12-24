@@ -1,3 +1,4 @@
+import { sameAuthorLook } from '../../botMessages/lib/richMessage'
 import type { Message } from '../api/messages'
 
 /** Mensagens da mesma pessoa a menos de 5 min uma da outra formam um bloco. */
@@ -19,20 +20,20 @@ export function dayKey(iso: string, timeZone?: string): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
 
+/** Resposta (a mensagem ou a comando) sempre abre bloco: a linha dela vai em cima do nome, como no desktop e no Discord. */
+const isReply = (m: Message): boolean => Boolean(m.reply_to_id || m.reply_to || m.interaction)
+
+/** A mesma pessoa, com a mesma cara (webhook troca de nome e foto), em até 5 min. */
+const follows = (message: Message, older: Message): boolean =>
+  older.author_id === message.author_id && sameAuthorLook(older, message) && Date.parse(message.created_at) - Date.parse(older.created_at) <= GROUP_WINDOW_MS
+
 /** Recebe e devolve da mais nova para a mais antiga; o "anterior" é o próximo item. */
 export function groupMessages(messages: Message[], timeZone?: string): GroupedMessage[] {
   return messages.map((message, i) => {
     const older = messages[i + 1]
     const day = dayKey(message.created_at, timeZone)
     const newDay = !older || dayKey(older.created_at, timeZone) !== day
-    // Resposta sempre abre bloco (a citação vai em cima do nome), como no desktop e no Discord.
-    const sameBlock =
-      !!older &&
-      !newDay &&
-      !message.reply_to_id &&
-      !message.reply_to &&
-      older.author_id === message.author_id &&
-      Date.parse(message.created_at) - Date.parse(older.created_at) <= GROUP_WINDOW_MS
+    const sameBlock = !!older && !newDay && !isReply(message) && follows(message, older)
     return { message, showHeader: !sameBlock, dayLabel: newDay ? day : null }
   })
 }

@@ -37,13 +37,22 @@ func (h *Handler) Update(c *gin.Context) {
 	}
 	ctx, serverID := c.Request.Context(), c.Param("id")
 	before, _ := h.settings.FindByID(ctx, serverID)
-	updated, err := h.settings.Update(ctx, serverID, input.Name, input.IconURL)
+	updated, err := h.settings.Update(ctx, serverID, input.Name, iconFromApp(c, input.IconURL))
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 	h.recordServerUpdate(ctx, c.GetString("userID"), before, updated)
 	c.JSON(http.StatusOK, updated)
+}
+
+// iconFromApp: a URL livre do ícone é só dos apps antigos. Por um token de API, uma
+// imagem de fora mostraria a quem é dela o IP de cada membro: lá, só por upload.
+func iconFromApp(c *gin.Context, url *string) *string {
+	if authctx.IsSession(c) {
+		return url
+	}
+	return nil
 }
 
 // SetPrimaryChannel: dono ou moderador escolhe o canal principal.

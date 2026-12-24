@@ -63,7 +63,7 @@ func grantRoles(ctx context.Context, tx pgx.Tx, serverID, userID string, roleIDs
 	added, err := collect(ctx, tx, `
 		INSERT INTO member_roles (server_id, user_id, role_id)
 		SELECT r.server_id, $2, r.id FROM roles r
-		WHERE r.server_id = $1 AND r.id = ANY($3::uuid[]) AND NOT r.is_default AND NOT r.is_system
+		WHERE r.server_id = $1 AND r.id = ANY($3::uuid[]) AND NOT r.is_default AND NOT r.is_system AND r.bot_id IS NULL
 			AND r.permissions & ~$4::bigint = 0
 		ON CONFLICT DO NOTHING
 		RETURNING role_id::text`, serverID, userID, roleIDs, memberPerms)

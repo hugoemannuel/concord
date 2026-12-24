@@ -160,3 +160,25 @@ func TestResetarSenhaQueFalhaNaoGravaAuditoria(t *testing.T) {
 		t.Fatal("gravou auditoria de reset que falhou")
 	}
 }
+
+// O time suspende e reativa o bot da comunidade; o resto (e os bots do sistema), não.
+func TestBotDaComunidadeSoSuspendeEReativa(t *testing.T) {
+	ctx := context.Background()
+	community := Target{IsBot: true, CommunityBot: true}
+	for name, tt := range map[string]struct {
+		target Target
+		run    func(a *Actions) (ActionResult, error)
+		want   error
+	}{
+		"suspender":            {community, func(a *Actions) (ActionResult, error) { return a.Suspend(ctx, "eu", "bot", "spam") }, nil},
+		"reativar":             {community, func(a *Actions) (ActionResult, error) { return a.Reactivate(ctx, "eu", "bot") }, nil},
+		"resetar a senha":      {community, func(a *Actions) (ActionResult, error) { return a.ResetPassword(ctx, "eu", "bot") }, ErrBot},
+		"dar fundador":         {community, func(a *Actions) (ActionResult, error) { return a.GrantFounder(ctx, "eu", "bot") }, ErrBot},
+		"suspender o Maestro":  {Target{IsBot: true}, func(a *Actions) (ActionResult, error) { return a.Suspend(ctx, "eu", "bot", "") }, ErrBot},
+		"suspender já apagado": {Target{IsBot: true, CommunityBot: true, Removed: true}, func(a *Actions) (ActionResult, error) { return a.Suspend(ctx, "eu", "bot", "") }, ErrRemoved},
+	} {
+		if _, err := tt.run(newTestActions(tt.target, &fakeOwners{changed: true}, &fakeRecorder{})); !errors.Is(err, tt.want) {
+			t.Errorf("%s: %v; quer %v", name, err, tt.want)
+		}
+	}
+}

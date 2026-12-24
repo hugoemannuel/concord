@@ -1,21 +1,40 @@
+import type { ComponentType } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
 import { IconButton } from '../../../shared/ui/IconButton'
-import { findSection } from '../lib/settingsNav'
+import { KeyboardScreen } from '../../../shared/ui/KeyboardScreen'
+import { findSection, type SettingsSectionId } from '../lib/settingsNav'
 import { MyAccountSection } from './account/MyAccountSection'
 import { ProfilesSection } from './profile/ProfilesSection'
 import { PrivacySection } from './privacy/PrivacySection'
+import { BotsSection } from '../../bots/components/settings/BotsSection'
+import { UserPluginsNote } from '../../plugins/components/PluginNotes'
 import { CreditosSection } from '../../creditos/components/CreditosSection'
 import { GameAccountsSection } from '../../riot/components/GameAccountsSection'
 import { AppSettingsSection } from '../../appUpdate/components/AppSettingsSection'
 import { MutedNotifications } from '../../notifications/components/MutedNotifications'
 import { VoiceSettingsSection } from '../../voice/components/VoiceSettingsSection'
 
+/** O que cada seção mostra (seção nova = uma linha aqui e no settingsNav). */
+const CONTENT: Record<SettingsSectionId, ComponentType> = {
+  account: MyAccountSection,
+  creditos: CreditosSection,
+  games: GameAccountsSection,
+  profiles: ProfilesSection,
+  privacy: PrivacySection,
+  plugins: UserPluginsNote,
+  bots: BotsSection,
+  voice: VoiceSettingsSection,
+  notifications: MutedNotifications,
+  app: AppSettingsSection
+}
+
 /** Uma seção das Configurações em tela cheia, com o voltar para a lista (como no Discord mobile). */
 export function SettingsSectionScreen({ id, onBack }: { id: string | undefined; onBack: () => void }) {
   const section = findSection(id)
+  const Content = section && CONTENT[section.id]
   return (
-    <View style={styles.screen}>
+    <KeyboardScreen style={styles.screen}>
       <View style={styles.header}>
         <IconButton icon="arrow-back" label="Voltar" onPress={onBack} />
         <Text accessibilityRole="header" style={styles.title}>
@@ -23,17 +42,10 @@ export function SettingsSectionScreen({ id, onBack }: { id: string | undefined; 
         </Text>
       </View>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        {section?.id === 'account' ? <MyAccountSection /> : null}
-        {section?.id === 'creditos' ? <CreditosSection /> : null}
-        {section?.id === 'games' ? <GameAccountsSection /> : null}
-        {section?.id === 'profiles' ? <ProfilesSection /> : null}
-        {section?.id === 'privacy' ? <PrivacySection /> : null}
-        {section?.id === 'voice' ? <VoiceSettingsSection /> : null}
-        {section?.id === 'notifications' ? <MutedNotifications /> : null}
-        {section?.id === 'app' ? <AppSettingsSection /> : null}
+        {Content ? <Content /> : null}
         {section ? null : <Text style={styles.empty}>Seção não encontrada.</Text>}
       </ScrollView>
-    </View>
+    </KeyboardScreen>
   )
 }
 

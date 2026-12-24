@@ -305,6 +305,9 @@ Numa VPS com IP público não precisa de playit, e dá para ter HTTPS de graça.
    - `UPLOADS_DIR` (opcional; padrão `uploads`, que vira `/opt/concord/uploads`
      porque o serviço roda com `WorkingDirectory=/opt/concord`): fotos, vídeos
      e áudios do chat;
+   - `EXTERNAL_IMAGES_MAX_MB` (opcional; padrão 2048): teto das cópias das
+     imagens de fora usadas por bots e webhooks (`external-images`, dentro de
+     `UPLOADS_DIR`). Cada servidor da Salinha usa até 10% disso.
    - `UPLOADS_MIN_FREE_GB` (opcional; padrão 5): abaixo desse espaço livre no
      disco o servidor recusa uploads novos.
    - `KLIPY_API_KEY` (opcional): chave da aba de GIFs (partner.klipy.com →
@@ -351,7 +354,7 @@ O [`deploy/Caddyfile`](../deploy/Caddyfile) é a cópia versionada do
 | `74-0-5-252.sslip.io` | `PUBLIC_URL` antigo: chega pela VPS antiga (veja [VPS antiga como repasse](#vps-antiga-como-repasse)) |
 | `salinha.bhrx.com.br` | página de download (`/opt/concord/site`), `/updates/*` e `/cobbleverse/*` (pacote de mods e instalador do servidor de jogos Cobbleverse) |
 | `concord.bhrx.com.br` | redireciona para `salinha.bhrx.com.br` |
-| `app-salinha.bhrx.com.br` | app no navegador (`/opt/concord/web`), `/rtc*`, `/api`, `/ws`, `/updates/*`; também o endereço alternativo do app desktop |
+| `app-salinha.bhrx.com.br` | app no navegador (`/opt/concord/web`), `/rtc*`, `/api`, `/ws`, `/mcp`, `/oauth/*`, `/.well-known/oauth-*`, `/updates/*`; também o endereço alternativo do app desktop |
 
 Os dois `bhrx.com.br` estão atrás do proxy do Cloudflare (nuvem laranja) e
 funcionam assim, inclusive os WebSockets e o `/rtc` do app web.
@@ -374,6 +377,11 @@ funcionam assim, inclusive os WebSockets e o `/rtc` do app web.
   (`/opt/concord/updates`); os instaladores, `.blockmap` e `.sig`
   (`Salinha-<versão>-…`) respondem `302` para a GitHub Release da versão
   (veja [Atualizações pelo GitHub Releases](#atualizações-do-app-pelo-github-releases)).
+- **`/mcp`, `/oauth/*` e `/.well-known/oauth-*`** vão para o backend: é por eles que
+  uma IA se liga à conta de alguém ([ADR 0130](adr/0130-mcp-e-oauth-dentro-do-monolito.md)).
+  O endereço que os programas recebem é o `APP_URL`; `MCP_PUBLIC_URL` só muda isso
+  quando o backend atende noutro endereço (no dev). Conferir depois de aplicar:
+  `curl https://app-salinha.bhrx.com.br/.well-known/oauth-protected-resource`.
 - **Sem health check ativo:** com o socket do systemd, a porta do backend não
   fecha no reinício; o Caddy conecta na hora e a requisição espera na fila até
   o processo novo atender. `lb_try_duration 15s` só entra com o backend parado
@@ -898,6 +906,12 @@ o download da outra plataforma. O deploy guarda só a versão atual: o instalado
 `.blockmap` e o `.sig` que os manifests citam; o resto é apagado. No Caddyfile, `salinha.bhrx.com.br` serve a
 página e o `/updates/` direto do disco; `concord.bhrx.com.br` redireciona para
 ele. Os dois estão atrás do proxy do Cloudflare (nuvem laranja).
+
+**Documentação de desenvolvedores:** `site/dev/` (em `/dev`) é gerada e commitada; o deploy só copia. O texto
+fica em `docs/dev/*.md`. Mudou o texto, um exemplo ou uma rota: `go run ./cmd openapi > ../site/dev/openapi.json`
+(em `backend/`, só se a rota ou os campos mudaram) e `node scripts/dev-docs.mjs`. Dois testes reprovam o que
+ficou velho, e `scripts/dev-exemplos.test.mjs` roda os exemplos contra um backend local (`TEST_DATABASE_URL`;
+o de Python também pede `PYTHON_WEBSOCKETS`, um Python com o pacote `websockets`).
 
 **App no navegador:** a mesma Salinha, sem instalar, em
 `https://app-salinha.bhrx.com.br`. Usa as mesmas contas e o mesmo backend; o
@@ -1999,6 +2013,20 @@ Se o YouTube marcar o IP do servidor como bot, o yt-dlp precisa de um PO token:
 O teste de ponta a ponta fica em `scripts/e2e-music.mjs` (backend com
 `MUSIC_TEST_SOURCE=1 MUSIC_IDLE_TIMEOUT=5s`).
 
+## Plugins criados pelo app
+
+A página de um plugin criado em Configurações → Plugins fica no banco e sai do backend em
+`/api/plugin-pages/:id`, isolada por CSP ([ADR 0128](adr/0128-plugins-com-pagina-hospedada-e-sdk.md)).
+
+- **Aplique o Caddyfile na VPS**: o `X-Frame-Options: DENY` do app web não pode valer nessa rota, e o deploy
+  não envia o Caddyfile. Rode `scripts/apply-caddyfile.sh --also https://app-salinha.bhrx.com.br root@IP deploy/Caddyfile` com ninguém em chamada.
+  Sem isso o painel desses plugins fica em branco no navegador (no desktop funciona).
+- Confira: `curl -sD- -o /dev/null https://app-salinha.bhrx.com.br/api/plugin-pages/preview` não pode trazer
+  `X-Frame-Options`, e `curl -sI https://app-salinha.bhrx.com.br/` tem de trazer.
+- Quem revisa e tira do ar é `TECH_TEAM_USER_IDS`, em Área do time → Plugins.
+- `site/dev/salinha-plugin.js` é o SDK; o backend leva uma cópia em `internal/plugin/sdk/`. Mudou um, copie
+  para o outro (o teste `TestEmbeddedSDKMatchesSite` confere).
+
 ## Plugin oficial Placar ao vivo
 
 Jogos do Atlético-MG e do Cruzeiro, ao vivo, numa página estática do `site/`. Depende da base de plugins
@@ -2013,8 +2041,8 @@ Jogos do Atlético-MG e do Cruzeiro, ao vivo, numa página estática do `site/`.
   vivo` e `Jogos do Atlético-MG e do Cruzeiro, ao vivo`), `panel_url` apontando para essa página e
   `"icon": "bola"` (o botão na barra vira a bola de futebol; sem o campo, fica o quebra-cabeça). Exemplo:
   `{"name":"Placar ao vivo","description":"Jogos do Atlético-MG e do Cruzeiro, ao vivo","panel_url":"https://salinha.bhrx.com.br/plugins/placar/","icon":"bola"}`.
-- Depois, alguém de `TECH_TEAM_USER_IDS` aprova: `PATCH /api/plugins/:id/review` com
-  `{"status":"approved"}`.
+- Depois, alguém de `TECH_TEAM_USER_IDS` aprova em Área do time → Plugins (ou `PATCH /api/plugins/:id/review`
+  com `{"status":"approved"}`).
 - Os dados vêm da API pública da ESPN, chamada pelo navegador ([ADR 0057](adr/0057-placar-com-a-api-publica-da-espn.md)).
 - Plugin com `<script type="module">` precisa de `Access-Control-Allow-Origin` nos arquivos: o iframe isolado tem origem opaca. O `deploy/Caddyfile` (e o `.modelo`) mandam `Access-Control-Allow-Origin *` em `/plugins/*`, depois de aplicado na VPS (passo acima).
 

@@ -54,18 +54,26 @@ func scanMessages(rows rowScanner) ([]Message, error) {
 	return messages, nil
 }
 
-// scanMessageRow lê uma linha de messageColumns; extra recebe as colunas
-// que vierem depois delas.
-func scanMessageRow(row scannable, extra ...any) (Message, error) {
-	var msg Message
-	var replyID, replyAuthorID, replyUsername, replyDisplayName, replyContent *string
-	var replyAvatarURL, replyDecorationURL *string
-	var replyStyle namestyle.Style
-	var stickerServerID, stickerName, stickerContentType *string
-	var rawGifMeta, rawCallInvite, rawForwarded, rawMentionRoles []byte
+// messageRow são as colunas de messageColumns que precisam de tradução.
+type messageRow struct {
+	msg Message
 
+	replyID, replyAuthorID, replyUsername, replyDisplayName, replyContent *string
+	replyAvatarURL, replyDecorationURL                                    *string
+	replyStyle                                                            namestyle.Style
+	replyIsBot, replyFleeting                                             *bool
+
+	stickerServerID, stickerName, stickerContentType *string
+
+	gifMeta, callInvite, forwarded, mentionRoles []byte
+	embeds, components, interaction              []byte
+}
+
+// dest: onde cada coluna de messageColumns cai, na ordem.
+func (r *messageRow) dest() []any {
+	msg := &r.msg
 	msg.Author = &Author{}
-	dest := []any{
+	return []any{
 		&msg.ID,
 		&msg.AuthorID,
 		&msg.Author.Username,
@@ -79,56 +87,83 @@ func scanMessageRow(row scannable, extra ...any) (Message, error) {
 		&msg.Content,
 		&msg.SystemKind,
 		&msg.MentionEveryone,
-		&rawMentionRoles,
+		&r.mentionRoles,
 		&msg.CreatedAt,
 		&msg.EditedAt,
-		&replyID,
-		&replyAuthorID,
-		&replyUsername,
-		&replyDisplayName,
-		&replyAvatarURL,
-		&replyStyle,
-		&replyDecorationURL,
-		&replyContent,
+		&r.replyID,
+		&r.replyAuthorID,
+		&r.replyUsername,
+		&r.replyDisplayName,
+		&r.replyAvatarURL,
+		&r.replyStyle,
+		&r.replyDecorationURL,
+		&r.replyContent,
+		&r.replyFleeting,
+		&msg.Author.IsBot,
+		&r.replyIsBot,
+		&msg.WebhookID,
+		&r.embeds,
+		&r.components,
+		&r.interaction,
+		&msg.ContentIsFallback,
+		&msg.SuppressMentions,
 		&msg.StickerID,
-		&stickerServerID,
-		&stickerName,
-		&stickerContentType,
+		&r.stickerServerID,
+		&r.stickerName,
+		&r.stickerContentType,
 		&msg.DeletedStickerName,
 		&msg.GifURL,
-		&rawGifMeta,
-		&rawForwarded,
+		&r.gifMeta,
+		&r.forwarded,
 		&msg.TTS,
 		&msg.TTSVoiceChannelID,
-		&rawCallInvite,
+		&r.callInvite,
 		&msg.EmbedsSuppressed,
 		&msg.ExpiresAt,
 	}
-	if err := row.Scan(append(dest, extra...)...); err != nil {
+}
+
+// message monta a mensagem depois do Scan.
+func (r *messageRow) message() Message {
+	msg := &r.msg
+	msg.Author.ID = msg.AuthorID
+	msg.ReplyTo = r.reply()
+	populateMedia(msg, r.stickerServerID, r.stickerName, r.stickerContentType, r.gifMeta)
+	msg.CallInvite = parseCallInvite(r.callInvite)
+	msg.ForwardedFrom = parseForwardedFrom(r.forwarded)
+	msg.MentionRoles = parseMentionRoles(r.mentionRoles)
+	msg.Rich.parse(r.embeds, r.components, r.interaction)
+	return *msg
+}
+
+// reply: a prévia da mensagem respondida (nil se não há ou ela sumiu).
+func (r *messageRow) reply() *ReplyPreview {
+	if r.replyID == nil || r.replyAuthorID == nil {
+		return nil
+	}
+	return &ReplyPreview{
+		ID:       *r.replyID,
+		AuthorID: *r.replyAuthorID,
+		Author: &Author{
+			ID:                  *r.replyAuthorID,
+			Username:            orEmpty(r.replyUsername),
+			DisplayName:         orEmpty(r.replyDisplayName),
+			AvatarURL:           r.replyAvatarURL,
+			NameStyle:           r.replyStyle,
+			AvatarDecorationURL: r.replyDecorationURL,
+			IsBot:               r.replyIsBot != nil && *r.replyIsBot,
+		},
+		Content:  orEmpty(r.replyContent),
+		Fleeting: r.replyFleeting != nil && *r.replyFleeting,
+	}
+}
+
+// scanMessageRow lê uma linha de messageColumns; extra recebe as colunas
+// que vierem depois delas.
+func scanMessageRow(row scannable, extra ...any) (Message, error) {
+	var r messageRow
+	if err := row.Scan(append(r.dest(), extra...)...); err != nil {
 		return Message{}, err
 	}
-	msg.Author.ID = msg.AuthorID
-
-	if replyID != nil && replyAuthorID != nil && replyUsername != nil && replyDisplayName != nil && replyContent != nil {
-		msg.ReplyTo = &ReplyPreview{
-			ID:       *replyID,
-			AuthorID: *replyAuthorID,
-			Author: &Author{
-				ID:          *replyAuthorID,
-				Username:    *replyUsername,
-				DisplayName: *replyDisplayName,
-				AvatarURL:   replyAvatarURL,
-				NameStyle:   replyStyle,
-
-				AvatarDecorationURL: replyDecorationURL,
-			},
-			Content: *replyContent,
-		}
-	}
-
-	populateMedia(&msg, stickerServerID, stickerName, stickerContentType, rawGifMeta)
-	msg.CallInvite = parseCallInvite(rawCallInvite)
-	msg.ForwardedFrom = parseForwardedFrom(rawForwarded)
-	msg.MentionRoles = parseMentionRoles(rawMentionRoles)
-	return msg, nil
+	return r.message(), nil
 }

@@ -14,7 +14,8 @@ export interface DmPeerView {
   status: PresenceStatus
   online: boolean
   blocked: boolean
-  withBot: boolean
+  /** Os bots nunca atendem chamada: nem os da Salinha, nem os da comunidade. */
+  callable: boolean
   access: DmAccess
   searchUsers: SearchUser[]
 }
@@ -40,7 +41,7 @@ export function useDmPeer(userId: string | undefined): DmPeerView {
     status,
     online,
     blocked,
-    withBot,
+    callable: !withBot && !peer.other?.is_bot,
     access: dmAccess(withBot, blocked),
     searchUsers: dmSearchUsers(me, userId, peer).map((u) =>
       look.nicknamed && u.id === userId ? { ...u, nickname: look.name } : u

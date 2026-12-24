@@ -1,13 +1,10 @@
-import * as ImagePicker from 'expo-image-picker'
 import { useCallback, useState } from 'react'
 import { commitMe } from '../../auth/store/accountActions'
 import { useAuthStore } from '../../auth/store/authStore'
 import { deleteProfileImage, uploadProfileImage, type ProfileImageKind } from '../../profile/api/profileImages'
-import { imageFileError, type ProfileFields } from '../../profile/lib/profileValidation'
+import { pickProfileImage } from '../../profile/lib/pickProfileImage'
+import type { ProfileFields } from '../../profile/lib/profileValidation'
 import { saveMyProfileFields } from '../../profile/store/myProfileActions'
-
-// Proporção do recorte do seletor do sistema (o desktop tem um recorte próprio; o do GIF animado fica para depois).
-const ASPECT: Record<ProfileImageKind, [number, number]> = { avatar: [1, 1], banner: [3, 1] }
 
 const FAILED = 'Não foi possível salvar o perfil.'
 const messageOf = (err: unknown): string => (err instanceof Error && err.message ? err.message : FAILED)
@@ -38,13 +35,10 @@ export function useProfileApply() {
 
   const pickImage = useCallback(
     async (kind: ProfileImageKind): Promise<string | null> => {
-      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: ASPECT[kind], quality: 1 })
-      const asset = result.canceled ? undefined : result.assets[0]
-      if (!asset) return null
-      const file = { uri: asset.uri, name: asset.fileName ?? `${kind}.jpg`, mimeType: asset.mimeType ?? 'image/jpeg' }
-      const invalid = imageFileError({ type: file.mimeType, size: asset.fileSize ?? 0 })
-      if (invalid) return invalid
-      return run(async () => commitMe(await uploadProfileImage(kind, file, setProgress)))
+      const picked = await pickProfileImage(kind)
+      if (!picked) return null
+      if ('error' in picked) return picked.error
+      return run(async () => commitMe(await uploadProfileImage(kind, picked.file, setProgress)))
     },
     [run]
   )

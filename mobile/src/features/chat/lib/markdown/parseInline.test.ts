@@ -1,4 +1,3 @@
-// Cópia do desktop (frontend/src/renderer/src/features/chat/lib/markdown): mantenha os dois iguais.
 import { parseInline } from './parseInline'
 import type { MdInline } from './types'
 
@@ -93,5 +92,71 @@ describe('parseInline', () => {
     expect(performance.now() - start).toBeLessThan(500)
     const deep = '||'.repeat(200) + 'x' + '||'.repeat(200)
     expect(() => parseInline(deep)).not.toThrow()
+  })
+})
+
+describe('link com rótulo (só em mensagem de bot e webhook)', () => {
+  const link = (s: string): MdInline[] => parseInline(s, 0, true)
+
+  it('[texto](endereço) vira link, com formatação no rótulo', () => {
+    expect(link('veja [o **guia**](https://a.com/x) já')).toEqual([
+      { type: 'text', text: 'veja ' },
+      {
+        type: 'link',
+        href: 'https://a.com/x',
+        children: [
+          { type: 'text', text: 'o ' },
+          { type: 'bold', children: [{ type: 'text', text: 'guia' }] }
+        ]
+      },
+      { type: 'text', text: ' já' }
+    ])
+  })
+
+  it('parênteses dentro do endereço fazem parte dele', () => {
+    expect(link('[rio](https://pt.wikipedia.org/wiki/Rio_(cidade))')).toEqual([
+      {
+        type: 'link',
+        href: 'https://pt.wikipedia.org/wiki/Rio_(cidade)',
+        children: [{ type: 'text', text: 'rio' }]
+      }
+    ])
+  })
+
+  it('endereço que não pode abrir fica como texto', () => {
+    for (const s of ['[x](javascript:alert(1))', '[x](https://bom.com@mau.com)', '[x](data:text/html,a)']) {
+      expect(link(s).some((n) => n.type === 'link')).toBe(false)
+    }
+  })
+
+  it('rótulo que finge ser outro endereço fica à vista', () => {
+    expect(link('[https://banco.com](https://mau.com)').some((n) => n.type === 'link')).toBe(false)
+    expect(link('[www.banco.com](https://mau.com)').some((n) => n.type === 'link')).toBe(false)
+    // Escapes e marcas não disfarçam.
+    expect(link('[https\\://banco.com](https://mau.com)').some((n) => n.type === 'link')).toBe(false)
+    expect(link('[ht**tps://ban**co.com](https://mau.com)').some((n) => n.type === 'link')).toBe(false)
+  })
+
+  it('rótulo com cara de site mostra o site de verdade ao lado', () => {
+    expect(link('[banco.com/login](https://mau.com)')).toEqual([
+      {
+        type: 'link',
+        href: 'https://mau.com',
+        children: [
+          { type: 'text', text: 'banco.com/login' },
+          { type: 'text', text: ' (mau.com)' }
+        ]
+      }
+    ])
+  })
+
+  it('em mensagem de pessoa continua como estava', () => {
+    expect(parseInline('[x](https://a.com)').some((n) => n.type === 'link')).toBe(false)
+  })
+
+  it('muitos colchetes abertos não travam', () => {
+    const started = performance.now()
+    link('['.repeat(4000) + ']('.repeat(1000))
+    expect(performance.now() - started).toBeLessThan(500)
   })
 })

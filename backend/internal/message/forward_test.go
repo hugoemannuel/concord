@@ -93,12 +93,8 @@ type fakeComments struct {
 	err  error
 }
 
-func (c *fakeComments) CreateChannelMessage(_ context.Context, channelID, authorID, content string, _ *string, _ []string, _ *string, _ *string, _ *GifMetadata) (*Message, error) {
-	return c.record(Message{ID: "comentario", ChannelID: &channelID, AuthorID: authorID, Content: content})
-}
-
-func (c *fakeComments) CreateConversationMessage(_ context.Context, conversationID, authorID, content string, _ *string, _ []string, _ *string, _ *string, _ *GifMetadata) (*Message, error) {
-	return c.record(Message{ID: "comentario", ConversationID: &conversationID, AuthorID: authorID, Content: content})
+func (c *fakeComments) Post(_ context.Context, n NewMessage) (*Message, error) {
+	return c.record(Message{ID: "comentario", ChannelID: nilIfEmpty(n.Room.ChannelID), ConversationID: nilIfEmpty(n.Room.ConversationID), AuthorID: n.AuthorID, Content: n.Content})
 }
 
 func (c *fakeComments) record(m Message) (*Message, error) {

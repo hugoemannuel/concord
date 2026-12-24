@@ -41,7 +41,7 @@ func (h *Handler) GetMe(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, foundUser.Self())
+	c.JSON(http.StatusOK, ownAccount(c, foundUser))
 }
 
 func (h *Handler) SearchUsers(c *gin.Context) {

@@ -19,7 +19,8 @@ import ComposerInput from './composer/ComposerInput'
 import SlowmodeBar from './composer/SlowmodeBar'
 import MentionSuggestionList from './MentionSuggestionList'
 import ScheduleButton from '../../agenda/components/ScheduleButton'
-import SlashSuggestions from '../../music/components/SlashSuggestions'
+import CommandGate from '../../botMessages/components/CommandGate'
+import CommandMenu from '../../botMessages/components/CommandMenu'
 import DisappearingBanner from '../../disappearing/components/DisappearingBanner'
 import { useViewOnceDraft } from '../../viewOnce/hooks/useViewOnceDraft'
 import { useRoomDisappearing } from '../../disappearing/hooks/useDisappearing'
@@ -28,7 +29,7 @@ import { useServerStore } from '../../servers/store/serverStore'
 import { channelIdOf } from '../lib/chatPaneView'
 import { useChannelRoom } from '../../topics/store/topicStore'
 import {
-  AttachButton,
+  AttachField,
   ComposerGate,
   MediaPicker,
   MediaPickerButton,
@@ -140,91 +141,80 @@ function ChatComposer(p: ChatComposerProps): React.JSX.Element {
       <ComposerGate disabledReason={p.disabledReason} serverId={p.serverId}>
         <SlowmodeBar text={slowmode.text} />
         <DisappearingBanner seconds={disappearing} />
-        <div className="relative">
-          <MediaPicker
-            open={mediaPickerOpen}
-            serverId={p.serverId}
-            onSelectEmoji={(emoji) => {
-              setDraft((d) => d + emoji)
-              inputRef.current?.focus()
-            }}
-            onSelectGif={handleSendGif}
-            onSelectSticker={handleSendSticker}
-            onClose={() => setMediaPickerOpen(false)}
-          />
-          <form
-            onSubmit={send.handleSubmit}
-            className="relative flex items-end gap-2 rounded-xl border border-subtle bg-input px-3 py-2 backdrop-blur-xl focus-within:border-violet-500/40 max-md:gap-0.5 max-md:px-1 max-md:py-1"
-          >
-            <SlashSuggestions
-              listId={slash.listId}
-              items={slash.items}
-              highlight={slash.highlight}
-              onPick={slash.pick}
-              onHighlight={slash.setHighlight}
-            />
-            <AttachButton
-              show={permissions.canAttach}
-              onClick={() => fileInputRef.current?.click()}
-            />
-            <input
-              ref={fileInputRef}
-              type="file"
-              multiple
-              hidden
-              onChange={(e) => {
-                p.addFiles(Array.from(e.target.files ?? []))
-                e.target.value = ''
+        <CommandGate room={room} serverId={p.serverId} inputRef={inputRef}>
+          <div className="relative">
+            <MediaPicker
+              open={mediaPickerOpen}
+              serverId={p.serverId}
+              onSelectEmoji={(emoji) => {
+                setDraft((d) => d + emoji)
+                inputRef.current?.focus()
               }}
+              onSelectGif={handleSendGif}
+              onSelectSticker={handleSendSticker}
+              onClose={() => setMediaPickerOpen(false)}
             />
-            <PollButton onClick={p.onOpenPoll} typing={draft.trim() !== ''} />
-            <ComposerInput
-              inputRef={inputRef}
-              value={draft}
-              placeholder={composerPlaceholder(replyingTo !== null, p.replyAuthor, p.placeholder)}
-              menu={active}
-              replying={replyingTo !== null}
-              onChange={(text, caret) => {
-                setDraft(text)
-                typing.onDraftChange(text)
-                onInput(text, caret)
-              }}
-              onPaste={p.onPaste}
-              onBlur={mention.close}
-              onEditLast={p.onEditLast}
-              onCancelReply={() => setReplyState(null)}
-            />
-            <MediaPickerButton onClick={() => setMediaPickerOpen((v) => !v)} />
-            <VoiceButton
-              show={permissions.canAttach}
-              room={room}
-              disabled={send.sendingVoice || slowmode.blocked}
-              onRecorded={send.handleRecorded}
-            />
-            <ScheduleButton
-              text={draft}
-              hasFiles={p.drafts.length > 0}
-              getDraft={() => ({
-                room,
-                text: draft,
-                hasFiles: p.drafts.length > 0,
-                replyToId: replyingTo?.id ?? null,
-                mentionRoleIds: mention.roleIdsFor(draft)
-              })}
-              onScheduled={() => {
-                typing.onSent()
-                mention.reset()
-                setDraft('')
-                setReplyState(null)
-              }}
-            />
-            <SubmitButton
-              sending={send.sending}
-              submittable={send.submittable}
-              uploading={send.uploading}
-            />
-          </form>
-        </div>
+            <form
+              onSubmit={send.handleSubmit}
+              className="relative flex items-end gap-2 rounded-xl border border-subtle bg-input px-3 py-2 backdrop-blur-xl focus-within:border-violet-500/40 max-md:gap-0.5 max-md:px-1 max-md:py-1"
+            >
+              <CommandMenu
+                listId={slash.listId}
+                items={slash.items}
+                highlight={slash.highlight}
+                onPick={slash.pick}
+                onHighlight={slash.setHighlight}
+              />
+              <AttachField show={permissions.canAttach} inputRef={fileInputRef} onFiles={p.addFiles} />
+              <PollButton onClick={p.onOpenPoll} typing={draft.trim() !== ''} />
+              <ComposerInput
+                inputRef={inputRef}
+                value={draft}
+                placeholder={composerPlaceholder(replyingTo !== null, p.replyAuthor, p.placeholder)}
+                menu={active}
+                replying={replyingTo !== null}
+                onChange={(text, caret) => {
+                  setDraft(text)
+                  typing.onDraftChange(text)
+                  onInput(text, caret)
+                }}
+                onPaste={p.onPaste}
+                onBlur={mention.close}
+                onEditLast={p.onEditLast}
+                onCancelReply={() => setReplyState(null)}
+              />
+              <MediaPickerButton onClick={() => setMediaPickerOpen((v) => !v)} />
+              <VoiceButton
+                show={permissions.canAttach}
+                room={room}
+                disabled={send.sendingVoice || slowmode.blocked}
+                onRecorded={send.handleRecorded}
+              />
+              <ScheduleButton
+                text={draft}
+                hasFiles={p.drafts.length > 0}
+                getDraft={() => ({
+                  room,
+                  text: draft,
+                  hasFiles: p.drafts.length > 0,
+                  replyToId: replyingTo?.id ?? null,
+                  mentionRoleIds: mention.roleIdsFor(draft)
+                })}
+                onScheduled={() => {
+                  typing.onSent()
+                  mention.reset()
+                  setDraft('')
+                  setReplyState(null)
+                }}
+              />
+              <SubmitButton
+                sending={send.sending}
+                submittable={send.submittable}
+                uploading={send.uploading}
+              />
+            </form>
+          </div>
+        </CommandGate>
       </ComposerGate>
     </>
   )

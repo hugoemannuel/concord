@@ -4,14 +4,12 @@ import (
 	"context"
 	"errors"
 
-	"gin-quickstart/backend/internal/bot"
 	"gin-quickstart/backend/internal/user"
-
-	"github.com/jackc/pgx/v5/pgconn"
 )
 
 var (
-	ErrBotUser = errors.New("o Maestro é um bot e não aceita amizade nem mensagens")
+	ErrBotUser            = errors.New("este bot não recebe mensagens")
+	ErrBotFriend          = errors.New("bots não aceitam pedido de amizade")
 	ErrUserNotFound       = errors.New("user not found")
 	ErrCannotAddSelf      = errors.New("cannot send friend request to yourself")
 	ErrAlreadyFriends     = errors.New("you are already friends with this user")
@@ -86,108 +84,6 @@ func newService(repository store, users userLookup, publisher EventPublisher) *S
 func (s *Service) SetServers(servers ServerLookup, mutual MutualServersFunc) {
 	s.servers = servers
 	s.mutualServers = mutual
-}
-
-// SendRequest manda pedido pelo username (sem diferenciar maiúsculas). Se a
-// outra pessoa já tinha mandado pedido, aceita na hora e devolve
-// RequestAccepted.
-func (s *Service) SendRequest(ctx context.Context, requesterID string, addresseeUsername string) (string, error) {
-	if requesterID == "" {
-		return "", errors.New("requester_id is required")
-	}
-
-	if addresseeUsername == "" {
-		return "", errors.New("username is required")
-	}
-
-	addressee, err := s.userService.FindByUsernameFold(ctx, addresseeUsername)
-	if err != nil {
-		return "", ErrUserNotFound
-	}
-
-	if bot.IsBot(addressee.ID) {
-		return "", ErrBotUser
-	}
-
-	if requesterID == addressee.ID {
-		return "", ErrCannotAddSelf
-	}
-
-	iBlock, theyBlock, err := s.repository.Blocks(ctx, requesterID, addressee.ID)
-	if err != nil {
-		return "", err
-	}
-	if iBlock {
-		return "", ErrYouBlocked
-	}
-	if theyBlock {
-		return "", ErrRequestNotAllowed
-	}
-
-	existing, _ := s.repository.Find(ctx, requesterID, addressee.ID)
-	if existing != nil {
-		if existing.Status == "accepted" {
-			return "", ErrAlreadyFriends
-		}
-		if existing.RequesterID == requesterID {
-			return "", ErrFriendshipExists
-		}
-		// Pedido cruzado: a outra pessoa já tinha pedido.
-		if err := s.AcceptRequest(ctx, requesterID, addressee.Username); err != nil {
-			return "", err
-		}
-		return RequestAccepted, nil
-	}
-
-	if err := s.checkRequestPolicy(ctx, requesterID, addressee); err != nil {
-		return "", err
-	}
-
-	if err := s.repository.Create(ctx, requesterID, addressee.ID); err != nil {
-		var pgErr *pgconn.PgError
-		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
-			return "", ErrFriendshipExists
-		}
-		return "", err
-	}
-
-	if s.publisher != nil {
-		if requester, err := s.userService.FindByID(ctx, requesterID); err == nil {
-			s.publisher.PublishFriendRequest(addressee.ID, requester)
-		}
-	}
-
-	return RequestSent, nil
-}
-
-// checkRequestPolicy aplica "quem pode me mandar pedido de amizade" de quem
-// recebe.
-func (s *Service) checkRequestPolicy(ctx context.Context, requesterID string, addressee *user.User) error {
-	switch addressee.FriendRequestPolicy {
-	case "", user.FriendPolicyEveryone:
-		return nil
-	case user.FriendPolicyNobody:
-		return ErrRequestNotAllowed
-	}
-
-	mutual, err := s.repository.MutualFriends(ctx, requesterID, addressee.ID)
-	if err != nil {
-		return err
-	}
-	if len(mutual) > 0 {
-		return nil
-	}
-
-	if addressee.FriendRequestPolicy == user.FriendPolicyMutualServers && s.servers != nil {
-		shares, err := s.servers.SharesServer(ctx, requesterID, addressee.ID)
-		if err != nil {
-			return err
-		}
-		if shares {
-			return nil
-		}
-	}
-	return ErrRequestNotAllowed
 }
 
 func (s *Service) AcceptRequest(ctx context.Context, addresseeID string, requesterUsername string) error {
@@ -437,49 +333,4 @@ func (s *Service) AreFriends(ctx context.Context, userID1 string, userID2 string
 		return false, nil
 	}
 	return friendship.Status == "accepted", nil
-}
-
-// IsBlockedEither: algum dos dois bloqueou o outro.
-func (s *Service) IsBlockedEither(ctx context.Context, a string, b string) (bool, error) {
-	aBlocksB, bBlocksA, err := s.repository.Blocks(ctx, a, b)
-	if err != nil {
-		return false, err
-	}
-	return aBlocksB || bBlocksA, nil
-}
-
-// CanDirectMessage é a regra da DM 1:1: ninguém bloqueado; amigos sempre;
-// sem amizade, só quem divide um servidor e se o destinatário permite DM de
-// membros de servidores.
-func (s *Service) CanDirectMessage(ctx context.Context, fromID string, toID string) error {
-	if bot.IsBot(toID) || bot.IsBot(fromID) {
-		return ErrBotUser
-	}
-	blocked, err := s.IsBlockedEither(ctx, fromID, toID)
-	if err != nil {
-		return err
-	}
-	if blocked {
-		return ErrBlocked
-	}
-
-	if friends, _ := s.AreFriends(ctx, fromID, toID); friends {
-		return nil
-	}
-
-	if s.servers == nil {
-		return ErrCannotMessage
-	}
-	to, err := s.userService.FindByID(ctx, toID)
-	if err != nil {
-		return ErrUserNotFound
-	}
-	if !to.AllowServerDMs {
-		return ErrCannotMessage
-	}
-	shares, err := s.servers.SharesServer(ctx, fromID, toID)
-	if err != nil || !shares {
-		return ErrCannotMessage
-	}
-	return nil
 }

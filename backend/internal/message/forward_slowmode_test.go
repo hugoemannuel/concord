@@ -16,11 +16,11 @@ type gatedComments struct {
 	gate *Slowmode
 }
 
-func (c *gatedComments) CreateChannelMessage(ctx context.Context, channelID, authorID, content string, _ *string, _ []string, _ *string, _ *string, _ *GifMetadata) (*Message, error) {
-	if _, err := c.gate.Take(ctx, channelID, authorID); err != nil {
+func (c *gatedComments) Post(ctx context.Context, n NewMessage) (*Message, error) {
+	if _, err := c.gate.Take(ctx, n.Room.ChannelID, n.AuthorID); err != nil {
 		return nil, err
 	}
-	return c.record(Message{ID: "comentario", ChannelID: &channelID, AuthorID: authorID, Content: content})
+	return c.fakeComments.Post(ctx, n)
 }
 
 func toSlowChannel(messageID string) ForwardRequest {

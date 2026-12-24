@@ -9,6 +9,8 @@ export interface ConversationPerson extends CosmeticLook {
   username: string
   display_name: string
   avatar_url?: string | null
+  /** Bot não atende chamada. */
+  is_bot?: boolean
 }
 
 export interface ConversationLastMessage {

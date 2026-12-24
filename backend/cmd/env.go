@@ -3,6 +3,7 @@ package main
 import (
 	"log"
 	"os"
+	"strconv"
 	"strings"
 
 	"github.com/joho/godotenv"
@@ -30,6 +31,16 @@ func envOr(key, fallback string) string {
 		return v
 	}
 	return fallback
+}
+
+// envMegabytes lê um tamanho em MB (inteiro positivo) e o devolve em bytes.
+func envMegabytes(key string, fallback int64) int64 {
+	mb, err := strconv.ParseInt(envOr(key, strconv.FormatInt(fallback, 10)), 10, 32)
+	if err != nil || mb <= 0 {
+		log.Printf("%s inválido; usando %d MB", key, fallback)
+		mb = fallback
+	}
+	return mb << 20
 }
 
 // envList lê uma lista separada por vírgula, sem itens vazios.

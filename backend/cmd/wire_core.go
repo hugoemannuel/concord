@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"gin-quickstart/backend/internal/auth"
+	"gin-quickstart/backend/internal/botevent"
 	"gin-quickstart/backend/internal/channel"
 	"gin-quickstart/backend/internal/channelcategory"
 	"gin-quickstart/backend/internal/conversation"
@@ -36,6 +37,7 @@ func (a *app) wireCore() {
 	go auth.RunRefreshCleanup(a.ctx, a.authRepository, auth.RefreshCleanupInterval)
 	a.authMiddleware = auth.AuthMiddleware(a.authService)
 	a.memberOrGuest = auth.MemberOrGuestMiddleware(a.authService)
+	a.wireAPI()
 
 	a.userRepository = user.UserRepository(a.db)
 	a.userService = user.UserService(a.userRepository)
@@ -44,7 +46,8 @@ func (a *app) wireCore() {
 	a.requireVerified = auth.RequireVerified(a.userRepository.IsVerified)
 
 	// WebSocket hub (criado antes dos serviços que publicam eventos)
-	a.hub = websocket.NewHub()
+	a.bus = botevent.NewBus()
+	a.hub = botevent.NewPublisher(websocket.NewHub(), a.bus)
 	// Saiu de todos os dispositivos / redefiniu a senha: os WS abertos caem.
 	a.authService.OnSessionsRevoked(a.hub.DisconnectUser)
 	a.mobileApps = websocket.NewMobileApps()

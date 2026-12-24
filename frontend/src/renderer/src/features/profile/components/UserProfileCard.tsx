@@ -166,11 +166,13 @@ function ProfileCardContent({ target }: { target: ProfileCardTarget }): React.JS
             fallbackBanner={view.fallbackBanner}
             avatarFallbackClassName={view.role.avatar}
             badge={
-              <LevelBadge
-                userId={target.userId}
-                size="md"
-                onClick={() => replayLevelUp(target.userId, view.card.display_name)}
-              />
+              !view.isBot && (
+                <LevelBadge
+                  userId={target.userId}
+                  size="md"
+                  onClick={() => replayLevelUp(target.userId, view.card.display_name)}
+                />
+              )
             }
             badges={
               <BadgeRow

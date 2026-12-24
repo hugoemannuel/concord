@@ -79,8 +79,10 @@ type action struct {
 	name        string
 	destructive bool
 	noTeam      bool
-	reason      string
-	run         func(ctx context.Context, id string, t Target) (bool, error)
+	// bots: vale também para o bot da comunidade.
+	bots   bool
+	reason string
+	run    func(ctx context.Context, id string, t Target) (bool, error)
 }
 
 func (a *Actions) ConfirmEmail(ctx context.Context, actorID, targetID string) (ActionResult, error) {
@@ -107,12 +109,12 @@ func (a *Actions) Suspend(ctx context.Context, actorID, targetID, reason string)
 	if err != nil {
 		return ActionResult{}, err
 	}
-	return a.do(ctx, actorID, targetID, action{name: ActionSuspend, destructive: true, reason: reason,
+	return a.do(ctx, actorID, targetID, action{name: ActionSuspend, destructive: true, bots: true, reason: reason,
 		run: ignoreTarget(a.owners.Suspensions.Suspend)})
 }
 
 func (a *Actions) Reactivate(ctx context.Context, actorID, targetID string) (ActionResult, error) {
-	return a.do(ctx, actorID, targetID, action{name: ActionReactivate, run: ignoreTarget(a.owners.Suspensions.Reactivate)})
+	return a.do(ctx, actorID, targetID, action{name: ActionReactivate, bots: true, run: ignoreTarget(a.owners.Suspensions.Reactivate)})
 }
 
 func (a *Actions) GrantFounder(ctx context.Context, actorID, targetID string) (ActionResult, error) {
@@ -148,6 +150,9 @@ func (a *Actions) do(ctx context.Context, actorID, targetID string, act action) 
 	t, err := a.targets.Target(ctx, targetID)
 	if err != nil {
 		return ActionResult{}, err
+	}
+	if act.bots && t.CommunityBot {
+		t.IsBot = false
 	}
 	if err := checkTarget(t, actorID == targetID, act.destructive); err != nil {
 		return ActionResult{}, err

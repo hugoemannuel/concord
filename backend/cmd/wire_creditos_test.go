@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"gin-quickstart/backend/internal/botevent"
 	"gin-quickstart/backend/internal/platform/database"
 	"gin-quickstart/backend/internal/platform/websocket"
 
@@ -45,7 +46,7 @@ func TestWireCreditosSemChavesFicaDesligado(t *testing.T) {
 	t.Cleanup(func() { db.Exec(context.Background(), `DELETE FROM users WHERE id = $1`, userID) })
 
 	gin.SetMode(gin.TestMode)
-	a := &app{ctx: ctx, db: db, hub: websocket.NewHub(), authMiddleware: func(c *gin.Context) { c.Set("userID", userID); c.Next() }}
+	a := &app{ctx: ctx, db: db, hub: botevent.NewPublisher(websocket.NewHub(), botevent.NewBus()), authMiddleware: func(c *gin.Context) { c.Set("userID", userID); c.Next() }}
 	a.wireCreditos()
 	router := gin.New()
 	a.registerRoutes(router)

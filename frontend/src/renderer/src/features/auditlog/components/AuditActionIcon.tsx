@@ -67,6 +67,7 @@ const BY_DOMAIN: Record<string, ComponentType<IconProps>> = {
   sticker: StickerIcon,
   sound: SoundboardIcon,
   event: CalendarIcon,
+  webhook: HashIcon,
   report: FlagIcon
 }
 

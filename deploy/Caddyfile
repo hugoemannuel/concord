@@ -156,9 +156,13 @@ app-salinha.bhrx.com.br {
 	header {
 		Strict-Transport-Security "max-age=31536000"
 		X-Content-Type-Options nosniff
-		X-Frame-Options DENY
 		Referrer-Policy strict-origin-when-cross-origin
 	}
+	# Ninguém mostra o app num iframe. A exceção é a página de um plugin guardado
+	# na Salinha: ela abre dentro do app, e o backend diz quem pode mostrá-la
+	# (frame-ancestors, com CSP sandbox; docs/adr/0128).
+	@fora_de_iframe not path /api/plugin-pages/*
+	header @fora_de_iframe X-Frame-Options DENY
 
 	# Chamadas: sinalização direto no LiveKit (antes do @backend).
 	import salinha_rtc
@@ -168,8 +172,9 @@ app-salinha.bhrx.com.br {
 	import salinha_updates
 
 	# Backend: API (inclui os arquivos do chat em /api/media) e WebSocket do
-	# chat. O reverse_proxy repassa o upgrade de WS.
-	@backend path /api /api/* /ws
+	# chat. O reverse_proxy repassa o upgrade de WS. /mcp, /oauth/* e
+	# /.well-known/oauth-*: a ligação com IAs (docs/adr/0130).
+	@backend path /api /api/* /ws /mcp /oauth/* /.well-known/oauth-*
 	handle @backend {
 		import salinha_backend
 	}

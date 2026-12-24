@@ -19,13 +19,13 @@ func (h *Hub) broadcastPresence(userID, status string) {
 	}))
 }
 
-// effectiveStatusLocked: precisa de h.mu (leitura). Os bots não têm websocket,
-// mas estão sempre online.
+// effectiveStatusLocked: precisa de h.mu (leitura). Os bots do sistema não têm
+// websocket, mas estão sempre online; os da comunidade, quando conectados ao gateway.
 func (h *Hub) effectiveStatusLocked(userID string) string {
 	if bot.IsBot(userID) {
 		return user.StatusOnline
 	}
-	connected := h.presence[userID] > 0
+	connected := h.presence[userID] > 0 || h.bots[userID] > 0
 	status, ok := h.statuses[userID]
 	if !ok {
 		status = user.StatusOnline

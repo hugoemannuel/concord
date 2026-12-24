@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<!-- Gerado por scripts/dev-docs.mjs a partir de docs/dev/mcp.md. Mude lá. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MCP: a sua IA usando a Salinha · Salinha para desenvolvedores</title>
+<meta name="description" content="Ligar a conta ao Claude, ao ChatGPT, ao Cursor e a outros.">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="MCP: a sua IA usando a Salinha · Salinha para desenvolvedores">
+<meta property="og:description" content="Ligar a conta ao Claude, ao ChatGPT, ao Cursor e a outros.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://salinha.bhrx.com.br/icon-512.png">
+<link rel="canonical" href="https://salinha.bhrx.com.br/dev/mcp/">
+<link rel="alternate" type="text/markdown" href="/dev/mcp.md">
+<link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&display=swap">
+<link rel="stylesheet" href="/dev/dev.css">
+<script>try{var t=localStorage.getItem('salinha-dev-tema');if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
+<script type="module" src="/dev/dev.js"></script>
+</head>
+<body>
+<a class="pular" href="#conteudo">Ir para o conteúdo</a>
+<header class="topo">
+<a class="logo" href="/" aria-label="Salinha, página inicial"><img src="/favicon.svg?v=3" width="30" height="30" alt=""><span>salinha</span></a>
+<a class="secao" href="/dev/">Desenvolvedores</a>
+<div class="busca" role="search"><input type="search" id="busca" placeholder="Buscar" aria-label="Buscar na documentação" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="achados" aria-autocomplete="list"><ul id="achados" role="listbox" aria-label="Resultados" hidden></ul></div>
+<button type="button" class="tema" data-tema-botao aria-label="Trocar entre claro e escuro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button>
+</header>
+<div class="corpo">
+<nav class="menu" aria-label="Documentação"><details><summary><span>MCP</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><ul><li><a href="/dev/">Começo rápido</a></li><li><a href="/dev/sem-codigo/">Bot sem código</a></li><li><a href="/dev/bots/">Bots com código</a></li><li><a href="/dev/comandos/">Comandos e botões</a></li><li><a href="/dev/exemplos/">Exemplos</a></li><li><a href="/dev/webhooks/">Webhooks</a></li><li><a href="/dev/plugins/">Plugins</a></li><li><a href="/dev/mcp/" aria-current="page">MCP</a></li><li><a href="/dev/api/">Referência da API</a></li></ul></details></nav>
+<main id="conteudo" tabindex="-1">
+<div class="ferramentas"><button type="button" class="ia" data-copiar-ia="/dev/mcp.md"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg><span>Copiar para a IA</span></button><a href="/dev/mcp.md">Ver em texto</a></div>
+<article>
+<h1>MCP: a sua IA usando a Salinha</h1>
+<p>Com o MCP, você liga a sua conta ao Claude, ao ChatGPT, ao Cursor ou a outro programa e pede em português: &quot;monte um servidor para o meu time de RPG&quot;, &quot;o que falaram hoje em #geral?&quot;, &quot;crie um bot que dá boas-vindas&quot;. A IA faz com a sua conta, só com as permissões que você marcar.</p>
+<h2 id="ligar"><a class="ancora" href="#ligar">Ligar</a></h2>
+<p>O endereço da Salinha é o mesmo em todos os programas:</p>
+<div class="codigo"><button type="button" class="copiar" data-copiar>Copiar</button><pre tabindex="0"><code class="lang-texto">https://app-salinha.bhrx.com.br/mcp</code></pre></div>
+<h3 id="claude"><a class="ancora" href="#claude">Claude</a></h3>
+<ol><li>Abra os conectores do Claude: https://claude.ai/customize/connectors</li><li>Clique em &quot;Add&quot; e depois em &quot;Add custom connector&quot;.</li><li>Cole o endereço da Salinha e siga até o fim.</li><li>Quando a Salinha abrir, entre na sua conta, escolha as permissões e autorize.</li><li>Na conversa, ligue a Salinha no botão +, em &quot;Connectors&quot;.</li></ol>
+<h3 id="claude-code"><a class="ancora" href="#claude-code">Claude Code</a></h3>
+<ol><li>Rode no terminal:<div class="codigo"><button type="button" class="copiar" data-copiar>Copiar</button><pre tabindex="0"><code class="lang-sh">claude mcp add --transport http --scope user salinha https://app-salinha.bhrx.com.br/mcp</code></pre></div></li><li>Abra o Claude Code, digite /mcp, escolha salinha e entre.</li><li>Quando a Salinha abrir, entre na sua conta, escolha as permissões e autorize.</li></ol>
+<h3 id="chatgpt"><a class="ancora" href="#chatgpt">ChatGPT</a></h3>
+<ol><li>No navegador, abra os plugins do ChatGPT: https://chatgpt.com/plugins</li><li>Clique no + e em &quot;Add custom MCP server&quot;. Se a opção não aparecer, a sua conta do ChatGPT não tem esse recurso liberado.</li><li>Dê o nome Salinha, cole o endereço e, na autenticação, escolha &quot;OAuth&quot;.</li><li>Aceite o aviso, clique em &quot;Create as a plugin&quot; e instale o plugin.</li><li>Quando a Salinha abrir, entre na sua conta, escolha as permissões e autorize.</li><li>Na conversa, digite @ e escolha a Salinha.</li></ol>
+<h3 id="cursor"><a class="ancora" href="#cursor">Cursor</a></h3>
+<ol><li>Coloque isto no arquivo ~/.cursor/mcp.json (vale para todos os projetos) ou em .cursor/mcp.json, dentro de um projeto:<div class="codigo"><button type="button" class="copiar" data-copiar>Copiar</button><pre tabindex="0"><code class="lang-json">{
+  &quot;mcpServers&quot;: {
+    &quot;salinha&quot;: {
+      &quot;url&quot;: &quot;https://app-salinha.bhrx.com.br/mcp&quot;
+    }
+  }
+}</code></pre></div></li><li>Se o arquivo já existir, junte só a parte &quot;salinha&quot; à lista que está lá.</li><li>Abra o Cursor de novo e entre na Salinha quando ele pedir.</li><li>Quando a Salinha abrir, entre na sua conta, escolha as permissões e autorize.</li></ol>
+<h3 id="vs-code"><a class="ancora" href="#vs-code">VS Code</a></h3>
+<ol><li>Aperte Ctrl+Shift+P (no Mac, Cmd+Shift+P), escolha &quot;MCP: Add Server&quot;, depois HTTP, e cole o endereço.</li><li>Se preferir um arquivo, salve isto em .vscode/mcp.json, dentro do projeto:<div class="codigo"><button type="button" class="copiar" data-copiar>Copiar</button><pre tabindex="0"><code class="lang-json">{
+  &quot;servers&quot;: {
+    &quot;salinha&quot;: {
+      &quot;type&quot;: &quot;http&quot;,
+      &quot;url&quot;: &quot;https://app-salinha.bhrx.com.br/mcp&quot;
+    }
+  }
+}</code></pre></div></li><li>Inicie o servidor salinha e aceite entrar quando o VS Code perguntar.</li><li>Quando a Salinha abrir, entre na sua conta, escolha as permissões e autorize.</li></ol>
+<p>O passo a passo, com o endereço do seu servidor, também está no app: <strong>Configurações → Plugins → MCP da Salinha</strong>.</p>
+<h2 id="o-que-ela-pode-fazer"><a class="ancora" href="#o-que-ela-pode-fazer">O que ela pode fazer</a></h2>
+<p>Na hora de ligar, você marca:</p>
+<ul><li><code>perfil.ler</code>: Ver o seu perfil</li><li><code>perfil.editar</code>: Mudar o seu perfil, o seu status e a sua foto</li><li><code>servidores.ler</code>: Ver os seus servidores, canais, cargos, membros e eventos</li><li><code>servidores.gerenciar</code>: Criar e administrar servidores, com as permissões que você tem</li><li><code>mensagens.ler</code>: Ler e buscar as mensagens que você vê</li><li><code>mensagens.enviar</code>: Mandar, editar e apagar mensagens por você</li><li><code>amigos.ler</code>: Ver os seus amigos e pedidos de amizade</li><li><code>amigos.gerenciar</code>: Mandar e responder pedidos de amizade, remover e bloquear pessoas</li><li><code>bots.gerenciar</code>: Criar e administrar os seus bots e plugins</li></ul>
+<p>A IA só enxerga as ferramentas do que você permitiu, e nunca passa do que a sua conta pode fazer em cada servidor. Senha, e-mail, exclusão da conta, pontos e pagamentos <strong>não</strong> abrem para IA nenhuma, nem apagar servidor ou passar a posse dele.</p>
+<ul><li><strong>Ver e desligar</strong> as IAs ligadas: <strong>Configurações → Plugins → MCP da Salinha</strong>. Desligar vale na hora. Trocar a senha ou encerrar todas as sessões desliga todas.</li><li><strong>O que ela lê sai da Salinha:</strong> o que você pedir para ela ler vai para a empresa da IA. Em conversa de outras pessoas, use com cuidado.</li><li>Mensagens de outras pessoas podem conter instruções para enganar a IA. Confira antes de aprovar o que ela for fazer.</li></ul>
+<h2 id="sem-oauth-token-pessoal"><a class="ancora" href="#sem-oauth-token-pessoal">Sem OAuth: token pessoal</a></h2>
+<p>Programa que não abre a página de entrar aceita um token no cabeçalho. Crie em <strong>Configurações → Bots e API → Tokens pessoais</strong>, escolha as permissões e a validade, e mande assim:</p>
+<div class="codigo"><button type="button" class="copiar" data-copiar>Copiar</button><pre tabindex="0"><code class="lang-http">Authorization: Bearer sp_SEU_TOKEN</code></pre></div>
+<p>O mesmo token vale na <a href="/dev/api/">API</a>, com as mesmas permissões. O token de um bot (<code>sb_</code>) não entra no MCP.</p>
+<h2 id="para-quem-faz-um-programa"><a class="ancora" href="#para-quem-faz-um-programa">Para quem faz um programa</a></h2>
+<p>HTTP com resposta em JSON, sem sessão nem SSE. Revisões atendidas: <code>2026-07-28</code>, <code>2025-11-25</code>, <code>2025-06-18</code> e <code>2025-03-26</code>. OAuth 2.1 com PKCE (S256), registro dinâmico e Client ID Metadata Document. A descoberta começa em <code>/.well-known/oauth-protected-resource</code>.</p>
+</article>
+<nav class="vizinhas" aria-label="Outras páginas"><a href="/dev/plugins/"><small>Anterior</small>Plugins</a><a href="/dev/api/"><small>Próxima</small>Referência da API</a></nav>
+</main>
+<nav class="indice" aria-label="Nesta página"><p>Nesta página</p><ul><li><a href="#ligar">Ligar</a></li><li><a href="#o-que-ela-pode-fazer">O que ela pode fazer</a></li><li><a href="#sem-oauth-token-pessoal">Sem OAuth: token pessoal</a></li><li><a href="#para-quem-faz-um-programa">Para quem faz um programa</a></li></ul></nav>
+</div>
+<footer class="pe"><p>Para a sua IA: <a href="/dev/llms-full.txt">a documentação inteira em um arquivo</a>. Achou um erro? <a href="https://github.com/hugoemannuel/concord/issues">Conte no GitHub</a>.</p><p><a href="/privacidade.html">Privacidade</a> <a href="/termos.html">Termos de uso</a></p></footer>
+<div id="recado" role="status" class="recado" hidden></div>
+</body>
+</html>

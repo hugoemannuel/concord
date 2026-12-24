@@ -160,6 +160,8 @@ var reassignSQL = []string{
 	`DELETE FROM conversations WHERE type = 'dm' AND (user_a_id = $1 OR user_b_id = $1)`,
 	`DELETE FROM message_attachments WHERE uploader_id = $1 AND message_id IS NULL`,
 	`UPDATE messages SET author_id = '` + DeletedUserID + `' WHERE author_id = $1`,
+	`UPDATE messages SET interaction = jsonb_set(interaction, '{user}', '{"id": "` + DeletedUserID + `", "username": "", "display_name": "Usuário removido"}')
+		WHERE interaction IS NOT NULL AND interaction -> 'user' ->> 'id' = $1::text`,
 	`UPDATE message_attachments SET uploader_id = '` + DeletedUserID + `' WHERE uploader_id = $1`,
 	`UPDATE channels SET created_by = '` + DeletedUserID + `' WHERE created_by = $1`,
 	`DELETE FROM channel_overwrites WHERE target_type = 'member' AND target_id = $1`,

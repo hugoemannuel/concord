@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react'
 import { CHOSEN_STATUSES, STATUS_META, type PresenceStatus } from '../../../friends/lib/presenceStatus'
+import BotCardExtras from '../../../bots/components/card/BotCardExtras'
+import { isBotUser } from '../../../music/lib/bots'
 import ReportProfileButton from '../../../reports/components/ReportProfileButton'
 import { useRetrospectivaStore } from '../../../retrospectiva/store/retrospectivaStore'
 import { useThemeStore } from '../../../settings/store/themeStore'
@@ -163,14 +165,18 @@ function NicknameRow({ view, onEditNickname }: FooterProps): React.JSX.Element |
 export default function CardFooter(props: FooterProps): React.JSX.Element {
   const { view, userId, close } = props
   if (view.isMe) return <MeMenu {...props} />
+  // Maestro e Salinha Bot: ninguém fala com eles nem os denuncia.
+  const systemBot = isBotUser(userId)
   return (
     <>
-      {view.isBot ? null : (
+      {!systemBot && view.isBot && <BotCardExtras botId={userId} close={close} />}
+      {!systemBot && (
         <CardActions
           userId={userId}
           name={view.actionName}
           displayName={view.card.display_name}
-          username={view.card.username}
+          // Bot não tem amizade: sem o @, não há "Adicionar amigo".
+          username={view.isBot ? undefined : view.card.username}
           relationship={view.link}
           onClose={close}
         />
@@ -182,7 +188,7 @@ export default function CardFooter(props: FooterProps): React.JSX.Element {
         username={view.card.username}
         avatarUrl={view.card.avatar_url}
         inServer={view.inServer}
-        hidden={view.isBot}
+        hidden={systemBot}
         onOpen={close}
       />
     </>

@@ -4,6 +4,7 @@
  * quais ações da barra valem para quem está vendo.
  */
 import type { Message } from '../api/messages'
+import { hasRichContent } from '../../botMessages/lib/richMessage'
 import { isBotUser } from '../../music/lib/bots'
 import { canEditMessage } from './messageEdit'
 
@@ -38,6 +39,7 @@ export function stickerUnavailable(message: Message): boolean {
       !message.gif_url &&
       !message.attachments?.length &&
       !message.poll &&
+      !hasRichContent(message) &&
       !message.system_kind)
   )
 }

@@ -18,10 +18,10 @@ func RoleRepository(db *pgxpool.Pool) *Repository {
 	return &Repository{db: db}
 }
 
-const columns = `id, server_id, name, color, color_style, color_secondary, icon_url, icon_emoji, position, permissions, hoist, is_default, is_system, mentionable, created_at, updated_at`
+const columns = `id, server_id, name, color, color_style, color_secondary, icon_url, icon_emoji, position, permissions, hoist, is_default, is_system, bot_id::text, mentionable, created_at, updated_at`
 
 func scan(row pgx.Row, r *Role) error {
-	return row.Scan(&r.ID, &r.ServerID, &r.Name, &r.Color, &r.ColorStyle, &r.ColorSecondary, &r.IconURL, &r.IconEmoji, &r.Position, &r.Permissions, &r.Hoist, &r.IsDefault, &r.IsSystem, &r.Mentionable, &r.CreatedAt, &r.UpdatedAt)
+	return row.Scan(&r.ID, &r.ServerID, &r.Name, &r.Color, &r.ColorStyle, &r.ColorSecondary, &r.IconURL, &r.IconEmoji, &r.Position, &r.Permissions, &r.Hoist, &r.IsDefault, &r.IsSystem, &r.BotID, &r.Mentionable, &r.CreatedAt, &r.UpdatedAt)
 }
 
 // List: cargos do servidor, do mais alto para o mais baixo (@everyone por último).
@@ -64,29 +64,32 @@ func (r *Repository) CreateDefaults(ctx context.Context, serverID string) error 
 
 // Create insere o cargo logo acima dos cargos fixos (@everyone e Bots), subindo os demais.
 func (r *Repository) Create(ctx context.Context, role *Role) error {
-	return pgx.BeginFunc(ctx, r.db, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, `UPDATE roles SET position = position + 1 WHERE server_id = $1 AND NOT is_default AND NOT is_system`, role.ServerID); err != nil {
-			return err
-		}
-		return scan(tx.QueryRow(
-			ctx,
-			`
-			INSERT INTO roles (server_id, name, color, position, permissions, hoist, mentionable, color_style, color_secondary)
-			VALUES (
-				$1,
-				$2,
-				$3,
-				(SELECT COALESCE(MAX(position) + 1, 1) FROM roles WHERE server_id = $1 AND (is_default OR is_system)),
-				$4,
-				$5,
-				$6,
-				$7,
-				$8
-			)
-			RETURNING `+columns,
-			role.ServerID, role.Name, role.Color, role.Permissions, role.Hoist, role.Mentionable, role.ColorStyle, role.ColorSecondary,
-		), role)
-	})
+	return pgx.BeginFunc(ctx, r.db, func(tx pgx.Tx) error { return insertRole(ctx, tx, role) })
+}
+
+func insertRole(ctx context.Context, tx pgx.Tx, role *Role) error {
+	if _, err := tx.Exec(ctx, `UPDATE roles SET position = position + 1 WHERE server_id = $1 AND NOT is_default AND NOT is_system`, role.ServerID); err != nil {
+		return err
+	}
+	return scan(tx.QueryRow(
+		ctx,
+		`
+		INSERT INTO roles (server_id, name, color, position, permissions, hoist, mentionable, color_style, color_secondary, bot_id)
+		VALUES (
+			$1,
+			$2,
+			$3,
+			(SELECT COALESCE(MAX(position) + 1, 1) FROM roles WHERE server_id = $1 AND (is_default OR is_system)),
+			$4,
+			$5,
+			$6,
+			$7,
+			$8,
+			$9
+		)
+		RETURNING `+columns,
+		role.ServerID, role.Name, role.Color, role.Permissions, role.Hoist, role.Mentionable, role.ColorStyle, role.ColorSecondary, role.BotID,
+	), role)
 }
 
 func (r *Repository) Update(ctx context.Context, role *Role) error {

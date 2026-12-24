@@ -10,6 +10,7 @@ import {
 import { useReleaseGateStore } from '../../../updates/store/releaseGateStore'
 import { useSoundboardStore } from '../../../call/store/soundboardStore'
 import { useMusicStore } from '../../../music/store/musicStore'
+import { useInteractionStore } from '../../../botMessages/store/interactionStore'
 import { useActivityStore } from '../../../activity/store/activityStore'
 import { useCallStore } from '../../../call/store/callStore'
 import { useTypingStore } from '../typingStore'
@@ -56,6 +57,7 @@ export const DELEGATES: Array<[Match, Delegate]> = [
     (e) => useSoundboardStore.getState().handleWsEvent(e)
   ],
   [prefix('music:'), (e) => useMusicStore.getState().handleWsEvent(e)],
+  [prefix('interaction:'), (e) => useInteractionStore.getState().handleWsEvent(e)],
   [prefix('call:activity'), (e) => useActivityStore.getState().handleWsEvent(e)],
   [prefix('call:'), (e) => useCallStore.getState().handleWsEvent(e)],
   [is('typing', 'typing:stop'), (e) => useTypingStore.getState().handleWsEvent(e)],

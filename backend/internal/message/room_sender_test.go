@@ -18,13 +18,13 @@ func (f *fakeRoomWriter) replyTarget(_ context.Context, id *string, _, _ string)
 	return id, f.reply
 }
 
-func (f *fakeRoomWriter) CreateChannelMessageWithRoles(ctx context.Context, channelID, _, _ string, _ *string, _ []string, _, _ *string, _ *GifMetadata, roles []string) (*Message, error) {
-	f.ids, f.rooms, f.roles = append(f.ids, newMessageID(ctx)), append(f.rooms, "canal:"+channelID), roles
-	return &Message{}, f.err
-}
-
-func (f *fakeRoomWriter) CreateConversationMessage(ctx context.Context, conversationID, _, _ string, _ *string, _ []string, _, _ *string, _ *GifMetadata) (*Message, error) {
-	f.ids, f.rooms = append(f.ids, newMessageID(ctx)), append(f.rooms, "conversa:"+conversationID)
+func (f *fakeRoomWriter) Post(ctx context.Context, n NewMessage) (*Message, error) {
+	f.ids = append(f.ids, newMessageID(ctx))
+	if n.Room.ChannelID == "" {
+		f.rooms = append(f.rooms, "conversa:"+n.Room.ConversationID)
+		return &Message{}, f.err
+	}
+	f.rooms, f.roles = append(f.rooms, "canal:"+n.Room.ChannelID), n.MentionRoleIDs
 	return &Message{}, f.err
 }
 

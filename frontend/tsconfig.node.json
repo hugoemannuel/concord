@@ -11,6 +11,7 @@
     "src/renderer/src/features/overlay/lib/overlayState.ts",
     "src/renderer/src/features/overlay/lib/overlayLayout.ts",
     "src/renderer/src/features/overlay/lib/overlayShortcut.ts",
+    "src/renderer/src/features/oauth/lib/authorizeRequest.ts",
     "src/renderer/src/features/servers/lib/inviteLink.ts"
   ],
   "compilerOptions": {

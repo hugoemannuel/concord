@@ -192,6 +192,17 @@ export function ForwardIcon(props: IconProps): React.JSX.Element {
   )
 }
 
+/** Seta saindo da caixa: abre fora do app. */
+export function ExternalLinkIcon(props: IconProps): React.JSX.Element {
+  return (
+    <LineIcon {...props}>
+      <path d="M14 4h6v6" />
+      <path d="M20 4 11 13" />
+      <path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4" />
+    </LineIcon>
+  )
+}
+
 /** Carinha (seletor de emoji). */
 export function SmileyIcon(props: IconProps): React.JSX.Element {
   return (

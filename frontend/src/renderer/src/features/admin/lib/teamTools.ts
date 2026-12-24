@@ -18,6 +18,11 @@ export const TEAM_SHORTCUTS: TeamShortcut[] = [
     label: 'Servidores de jogos',
     description: 'Os servidores de jogos e as sugestões de jogos.',
     to: '/melhorias/servidores-de-jogos'
+  },
+  {
+    label: 'Revisão de plugins',
+    description: 'Os pedidos para a vitrine, as denúncias e tirar do ar.',
+    to: '/time/plugins'
   }
 ]
 
@@ -27,6 +32,5 @@ export interface ApiOnlyTool {
 }
 
 export const API_ONLY_TOOLS: ApiOnlyTool[] = [
-  { label: 'Eventos de XP', routes: ['POST /api/xp-events', 'DELETE /api/xp-events/active'] },
-  { label: 'Revisão de plugins', routes: ['PATCH /api/plugins/:pluginId/review'] }
+  { label: 'Eventos de XP', routes: ['POST /api/xp-events', 'DELETE /api/xp-events/active'] }
 ]

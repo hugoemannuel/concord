@@ -47,6 +47,8 @@ type User struct {
 	FriendRequestPolicy string `json:"-"`
 	AllowServerDMs      bool   `json:"-"`
 	Active              bool   `json:"-"`
+	// IsBot: usuário de um bot (do sistema, da comunidade ou de webhook).
+	IsBot bool `json:"is_bot,omitempty"`
 	// EmailVerifiedAt: nulo = e-mail não confirmado. Só a própria pessoa vê
 	// (SelfUser.EmailVerified).
 	EmailVerifiedAt *time.Time `json:"-"`
@@ -130,7 +132,7 @@ type PublicProfile struct {
 	StatusText  string        `json:"status_text"`
 	Links       []ProfileLink `json:"links"`
 	Status      string        `json:"status"`
-	// IsBot: o Maestro. Aparece com o selo BOT e sempre online.
+	// IsBot: aparece com o selo BOT.
 	IsBot     bool            `json:"is_bot"`
 	NameStyle namestyle.Style `json:"name_style"`
 	// Relationship: vínculo de quem pediu o cartão com a pessoa (sem vínculo,
@@ -159,6 +161,7 @@ func (u *User) Public(status string) PublicProfile {
 		StatusText:   u.StatusText,
 		Links:        links,
 		Status:       status,
+		IsBot:        u.IsBot,
 		NameStyle:    u.NameStyle,
 		ProfileTheme: u.ProfileTheme,
 		Look:         u.Look,

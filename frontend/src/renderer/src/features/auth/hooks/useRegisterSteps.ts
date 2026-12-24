@@ -57,9 +57,9 @@ export interface RegisterSteps {
 
 /**
  * Estado do cadastro em passos: valida cada passo, cria a conta no fim (a luz
- * pisca) e só entra quando a pessoa aperta "Abrir a Salinha".
+ * pisca) e só entra quando a pessoa aperta "Abrir a Salinha" (e aí vai para returnTo).
  */
-export function useRegisterSteps(inviteCode: string | null): RegisterSteps {
+export function useRegisterSteps(inviteCode: string | null, returnTo: string): RegisterSteps {
   const navigate = useNavigate()
   const { flicker, play } = useFlicker()
   const { shake, trigger } = useShake()
@@ -113,7 +113,7 @@ export function useRegisterSteps(inviteCode: string | null): RegisterSteps {
   const enter = async (tokens: AuthResponse): Promise<void> => {
     setLoading(true)
     await enterAccount(registerDeps(), tokens, inviteCode)
-    void navigate('/')
+    void navigate(returnTo, { replace: true })
   }
 
   return {

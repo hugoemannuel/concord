@@ -52,6 +52,7 @@ func (h *ForwardHandler) forward(c *gin.Context, origin Room) {
 		UserID:    userID,
 		Target:    Room{ChannelID: input.ChannelID, ConversationID: input.ConversationID},
 		Comment:   input.Comment,
+		ByBot:     authctx.IsBot(c),
 	})
 	if err != nil {
 		respondForwardError(c, err)

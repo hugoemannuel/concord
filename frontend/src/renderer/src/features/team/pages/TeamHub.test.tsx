@@ -22,22 +22,27 @@ const page = (): string =>
 describe('TeamHubView', () => {
   const html = renderToStaticMarkup(
     <MemoryRouter>
-      <TeamHubView reportsStat="2 em aberto" />
+      <TeamHubView reportsStat="2 em aberto" pluginsStat="3 esperando" botsStat="1 esperando" />
     </MemoryRouter>
   )
 
-  it('mostra os 3 cards do time, cada um levando à sua tela', () => {
+  it('mostra os cards do time, cada um levando à sua tela', () => {
     expect(html).toContain('Painel do time')
     expect(html).toContain('href="/admin"')
     expect(html).toContain('Denúncias')
     expect(html).toContain('href="/time/denuncias"')
+    expect(html).toContain('Plugins')
+    expect(html).toContain('href="/time/plugins"')
+    expect(html).toContain('href="/time/bots"')
+    expect(html).toContain('1 esperando')
     expect(html).toContain('Observabilidade')
     expect(html).toContain('href="/observabilidade"')
-    expect(html.match(/<a /g)).toHaveLength(3)
+    expect(html.match(/<a /g)).toHaveLength(5)
   })
 
   it('o card de denúncias mostra quantas estão em aberto', () => {
     expect(html).toContain('2 em aberto')
+    expect(html).toContain('1 esperando')
   })
 })
 

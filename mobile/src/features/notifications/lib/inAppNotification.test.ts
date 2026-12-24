@@ -23,6 +23,11 @@ describe('inAppNotificationFor (aviso com o app aberto, como o Discord)', () => 
     expect(inAppNotificationFor({ message: msg({ conversation_id: 'c1', author_id: 'me' }) }, me, null)).toBeNull()
   })
 
+  it('bot que pediu para não avisar ninguém: o @meu_nome do texto não chama', () => {
+    const quiet = msg({ channel_id: 'ch1', content: 'olha @Mugis!', suppress_mentions: true })
+    expect(inAppNotificationFor({ message: quiet, server_id: 's1' }, me, null)).toBeNull()
+  })
+
   it('canal: só quando me citam (@meu_nome ou @all), mesma regra do push', () => {
     const channel = { channel_id: 'ch1' }
     expect(inAppNotificationFor({ message: msg({ ...channel, content: 'bom dia' }), server_id: 's1' }, me, null)).toBeNull()
