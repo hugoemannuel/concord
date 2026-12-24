@@ -15,7 +15,7 @@ var messageRoutes = []Route{
 	person("PUT", "/api/channels/:channelId/messages/:messageId/poll/votes", cred.ScopeMessagesSend, "Vota numa enquete do canal"),
 	both("POST", "/api/channels/:channelId/messages/:messageId/poll/end", cred.ScopeMessagesSend, "Encerra uma enquete sua no canal"),
 	both("GET", "/api/channels/:channelId/pins", cred.ScopeMessagesRead, "Lista as mensagens fixadas").reading(),
-	both("PUT", "/api/channels/:channelId/pins/:messageId", cred.ScopeMessagesSend, "Fixa uma mensagem"),
+	both("PUT", "/api/channels/:channelId/pins/:messageId", cred.ScopeMessagesSend, "Fixa uma mensagem").reading(),
 	both("DELETE", "/api/channels/:channelId/pins/:messageId", cred.ScopeMessagesSend, "Desafixa uma mensagem"),
 	both("POST", "/api/channels/:channelId/attachments", cred.ScopeMessagesSend, "Envia um arquivo para anexar a uma mensagem do canal"),
 	both("GET", "/api/servers/:id/messages/search", cred.ScopeMessagesRead, "Busca mensagens nos canais que você vê").reading(),
