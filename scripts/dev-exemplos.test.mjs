@@ -6,11 +6,12 @@
 // Sem TEST_DATABASE_URL o teste pula, como os de banco do backend.
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { generateKeyPairSync, sign } from 'node:crypto'
+import { copyFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
 import { connectApp } from './lib/bot-fumaca-comandos.mjs'
-import { startBackend } from './lib/devBackend.mjs'
+import { freePort, startBackend } from './lib/devBackend.mjs'
 import { createE2E } from './lib/e2e.mjs'
 import { ROOT } from './lib/run.mjs'
 import { PERMISSIONS as P } from '../site/dev/salinha.js'
@@ -200,10 +201,27 @@ test('exemplos da documentação', { skip: !database && 'defina TEST_DATABASE_UR
   })
 })
 
+test('bot por HTTP: responde ao ping assinado e recusa a assinatura errada', async (t) => {
+  const { publicKey, privateKey } = generateKeyPairSync('ed25519')
+  const port = await freePort()
+  const child = spawn('node', [path.join(DEV, 'exemplos/por-http.mjs')], {
+    env: { PATH: process.env.PATH, PORT: String(port), SALINHA_PUBLIC_KEY: publicKey.export({ format: 'der', type: 'spki' }).subarray(-32).toString('hex') }
+  })
+  t.after(() => child.kill())
+  await new Promise((resolve) => child.stdout.once('data', resolve))
+  const call = (event, key = privateKey) => {
+    const body = JSON.stringify(event)
+    const at = String(Math.floor(Date.now() / 1000))
+    const headers = { 'X-Signature-Timestamp': at, 'X-Signature-Ed25519': sign(null, Buffer.from(at + body), key).toString('hex') }
+    return fetch(`http://127.0.0.1:${port}`, { method: 'POST', headers, body })
+  }
+  assert.deepEqual(await (await call({ type: 'ping' })).json(), { type: 'pong' })
+  assert.equal((await call({ type: 'ping' }, generateKeyPairSync('ed25519').privateKey)).status, 401)
+  assert.equal((await fetch(`http://127.0.0.1:${port}`, { method: 'POST', body: '{"type":"ping"}' })).status, 401)
+  assert.equal((await (await call({ type: 'command', user: { display_name: 'Ana' } })).json()).data.content, 'Oi, Ana!')
+})
+
 test('todo exemplo está testado', () => {
   const source = readFileSync(import.meta.filename, 'utf8')
-  for (const file of ['boas-vindas.mjs', 'enquete.mjs', 'moderacao.mjs', 'lembrete.mjs', 'aviso-github.mjs', 'bot.py']) {
-    assert.ok(source.includes(file))
-    readFileSync(path.join(DEV, 'exemplos', file))
-  }
+  for (const file of readdirSync(path.join(DEV, 'exemplos')).filter((f) => !f.endsWith('.yml'))) assert.ok(source.includes(file), `${file} sem teste`)
 })
