@@ -25,6 +25,10 @@ test('lista numerada com parágrafo, código e lista dentro', () => {
   assert.match(html, /<p>fim<\/p>$/)
 })
 
+test('lista que continua depois de um bloco segue a conta', () => {
+  assert.match(toHtml('1. a\n2. b\n\n```sh\nx\n```\n\n3. c'), /<ol><li>a<\/li><li>b<\/li><\/ol>[\s\S]*<ol start="3"><li>c/)
+})
+
 test('tabela, aviso e cartões', () => {
   assert.match(toHtml('| A | B |\n|---|---|\n| `x\\|y` | 2 |'), /<th>A<\/th>.*<td><code>x\|y<\/code><\/td><td>2<\/td>/)
   assert.match(toHtml('> **Atenção:** cuidado\n> aqui'), /<div class="aviso"><p><strong>Atenção:<\/strong> cuidado aqui<\/p><\/div>/)

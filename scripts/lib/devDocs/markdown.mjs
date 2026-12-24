@@ -45,14 +45,17 @@ function codeBlock([, lang, title], lines) {
 
 /** Lista, com um nível de lista ou de código dentro de cada item. */
 function list(lines) {
-  const tag = ITEM.exec(lines[0])[2] ? 'ol' : 'ul'
+  const first = ITEM.exec(lines[0])[2]
+  const tag = first ? 'ol' : 'ul'
+  // A lista que continua depois de um bloco de código segue a conta.
+  const start = first > 1 ? ` start="${first}"` : ''
   const items = []
   for (const line of lines) {
     const item = ITEM.exec(line)
     if (item && item[1] === '') items.push([item[3], []])
     else items.at(-1)[1].push(line.replace(/^ {2,3}/, ''))
   }
-  return `<${tag}>${items.map(([text, inner]) => `<li>${inline(text)}${inner.length ? blocks(inner) : ''}</li>`).join('')}</${tag}>`
+  return `<${tag}${start}>${items.map(([text, inner]) => `<li>${inline(text)}${inner.length ? blocks(inner) : ''}</li>`).join('')}</${tag}>`
 }
 
 /** Um pedaço por vez: cada regra devolve o HTML e a linha seguinte. */

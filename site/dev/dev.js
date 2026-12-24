@@ -2,14 +2,17 @@
 
 const plain = (text) => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
 
+/** Singular e plural acham o mesmo: botão, botões; lista, listas. */
+const stem = (text) => plain(text).replace(/oes\b/g, 'ao').replace(/([a-z]{3})s\b/g, '$1')
+
 /** As seções que têm todas as palavras; título vale mais que texto. */
 export function search(index, query, max = 8) {
-  const words = plain(query).split(/\s+/).filter(Boolean)
+  const words = stem(query).split(/\s+/).filter(Boolean)
   if (!words.length) return []
   const score = (item) => {
-    const title = plain(item.t)
-    const page = plain(item.p)
-    const body = plain(item.x)
+    const title = stem(item.t)
+    const page = stem(item.p)
+    const body = stem(item.x)
     let total = title === words.join(' ') ? 20 : 0
     for (const word of words) {
       const points = (title.includes(word) ? 10 : 0) + (page.includes(word) ? 4 : 0) + (body.includes(word) ? 1 : 0)

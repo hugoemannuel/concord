@@ -88,6 +88,7 @@ test('diretiva: junta o texto e separa o que tem HTML próprio', () => {
 test('busca: sem acento, todas as palavras, título na frente', () => {
   const index = JSON.parse(read('busca.json'))
   assert.equal(search(index, 'botoes listas')[0].t, 'Botões e listas')
+  assert.equal(search(index, 'botao')[0].p, 'Comandos e botões')
   assert.equal(search(index, 'GitHub')[0].u, '/dev/webhooks/#github')
   assert.deepEqual(search(index, 'xilofone quântico'), [])
   assert.deepEqual(search(index, '  '), [])
