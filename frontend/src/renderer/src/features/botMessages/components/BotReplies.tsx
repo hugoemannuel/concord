@@ -27,7 +27,7 @@ function EphemeralMessage({ reply }: { reply: EphemeralReply }): React.JSX.Eleme
           <span className="min-w-0 truncate text-ds-chat font-medium text-strong">{name}</span>
           <AuthorTag tag="BOT" />
         </div>
-        {text && <MessageText content={text} everyone={null} />}
+        {text && <MessageText content={text} everyone={null} labeledLinks />}
         <RichContent message={message} room={room} interactionId={interactionId} />
         <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-ds-xs text-muted">
           <EyeIcon size={12} />

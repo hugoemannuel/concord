@@ -8,7 +8,7 @@ import MatchInviteEmbed from '../../salinhasEmJogo/components/MatchInviteEmbed'
 import MessageEmbeds from '../../linkpreview/components/MessageEmbeds'
 import ViewOnceMessage from '../../viewOnce/components/ViewOnceMessage'
 import RichContent from '../../botMessages/components/RichContent'
-import { withShownContent } from '../../botMessages/lib/richMessage'
+import { authorTag, withShownContent } from '../../botMessages/lib/richMessage'
 import MessageText from './MessageText'
 import MessageEditor from './MessageEditor'
 import MessageAttachments from './MessageAttachments'
@@ -71,6 +71,7 @@ export default function MessageContent({
             everyone={message.mention_everyone ?? null}
             mentionRoles={message.mention_roles}
             mentionLabels={mentionLabels}
+            labeledLinks={authorTag(message) !== null}
           />
         )
       )}

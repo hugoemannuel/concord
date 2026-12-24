@@ -101,6 +101,12 @@ describe('mensagem de bot na conversa', () => {
     expect(html).toContain('Rodapé')
   })
 
+  it('texto de bot aceita [rótulo](link); o de pessoa, não', () => {
+    const content = 'veja [as regras](https://a.com)'
+    expect(row(msg({ content }))).toMatch(/<a href="https:\/\/a.com"[^>]*>as regras<\/a>/)
+    expect(row(msg({ content, author: { id: 'u', username: 'u', display_name: 'U' } }))).toContain('[as regras](')
+  })
+
   it('HTML no embed é texto, e imagem de fora não é carregada', () => {
     const html = row(
       msg({
