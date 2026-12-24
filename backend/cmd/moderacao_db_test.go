@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"strings"
 	"sync"
@@ -109,6 +110,66 @@ func TestDBModeracaoAvisoEExplicacao(t *testing.T) {
 	if used, err := report.NewRepository(w.db).MediaInUse(context.Background(), "/uploads/profiles/prova.png"); err != nil || !used {
 		t.Fatalf("a prova da denúncia seria apagada (%v)", err)
 	}
+}
+
+// O time vê se a pessoa abriu o aviso: pelo cartão (com a hora) ou, no app sem
+// o cartão, por ter lido a DM do Salinha Bot.
+func TestDBModeracaoAvisoVisto(t *testing.T) {
+	w := newModeracaoWorld(t)
+	notice := func() (id string) {
+		w.act("notices", map[string]any{"rule": "violencia", "days": 3, "text": "Troque."}, http.StatusNoContent)
+		if err := w.db.QueryRow(context.Background(), `SELECT id FROM report_notices WHERE report_id = $1 ORDER BY created_at DESC LIMIT 1`, w.report).Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	// O histórico, só com o que interessa: visto e se tem a hora, por aviso.
+	seen := func() string {
+		var c struct {
+			Events []struct {
+				Seen   *bool      `json:"seen"`
+				SeenAt *time.Time `json:"seen_at"`
+			} `json:"events"`
+		}
+		body := w.must("time", http.MethodGet, "/salinha/reports/"+w.report+"/case", nil, http.StatusOK).body
+		if err := json.Unmarshal([]byte(body), &c); err != nil {
+			t.Fatal(err)
+		}
+		out := ""
+		for _, e := range c.Events {
+			switch {
+			case e.Seen == nil:
+				out += "nada "
+			case e.SeenAt != nil:
+				out += "hora "
+			case *e.Seen:
+				out += "sim "
+			default:
+				out += "não "
+			}
+		}
+		return strings.TrimSpace(out)
+	}
+	want := func(step, history string) {
+		t.Helper()
+		if got := seen(); got != history {
+			t.Fatalf("%s: histórico = %q, quero %q", step, got, history)
+		}
+	}
+
+	notice() // a DM do bot nasce agora: criar a conversa não conta como leitura
+	want("recém-enviado", "não")
+	w.exec(`UPDATE conversation_members SET last_read_at = (SELECT max(created_at) FROM messages m WHERE m.conversation_id = conversation_members.conversation_id) WHERE user_id = $1`, w.ids["ana"])
+	want("leu a DM", "sim")
+
+	second := notice()
+	want("segundo aviso", "sim não")
+	w.must("bia", http.MethodGet, "/moderation-notices/"+second, nil, http.StatusNotFound)
+	want("outra conta tentou abrir", "sim não")
+	w.must("ana", http.MethodGet, "/moderation-notices/"+second, nil, http.StatusOK)
+	want("abriu o cartão", "sim hora")
+	w.act("clean", map[string]any{"items": []string{"bio"}}, http.StatusNoContent)
+	want("outra ação não tem visto", "sim hora nada")
 }
 
 // A denúncia do perfil de um servidor limpa também o perfil de lá.

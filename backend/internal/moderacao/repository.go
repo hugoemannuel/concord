@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 
+	"gin-quickstart/backend/internal/bot"
+
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -73,6 +75,15 @@ func (r *Repository) Explain(ctx context.Context, id, text string) (bool, error)
 	return tag.RowsAffected() == 1, nil
 }
 
+// MarkSeen guarda a primeira vez que a pessoa abriu o aviso. false: já tinha.
+func (r *Repository) MarkSeen(ctx context.Context, id string) (bool, error) {
+	tag, err := r.db.Exec(ctx, `UPDATE report_notices SET seen_at = now() WHERE id = $1 AND seen_at IS NULL`, id)
+	if err != nil {
+		return false, err
+	}
+	return tag.RowsAffected() == 1, nil
+}
+
 func (r *Repository) HasNotice(ctx context.Context, reportID string) (bool, error) {
 	var has bool
 	err := r.db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM report_notices WHERE report_id = $1)`, reportID).Scan(&has)
@@ -94,11 +105,27 @@ func (r *Repository) AddEvent(ctx context.Context, reportID, actorID, kind strin
 	return nil
 }
 
+// noticeSeenSQL: o aviso que gerou o evento "aviso" (o último gravado antes dele)
+// e se a pessoa já o viu. Sem a hora do cartão (app antigo, aviso anterior a
+// ela), vale ter lido a DM do Salinha Bot até a mensagem do aviso.
+const noticeSeenSQL = `
+	SELECT n.seen_at, n.seen_at IS NOT NULL OR n.explained_at IS NOT NULL OR EXISTS (
+		SELECT 1 FROM conversation_members cm
+		JOIN messages m ON m.conversation_id = cm.conversation_id
+		WHERE cm.user_id = n.user_id AND m.author_id = $2
+			AND m.created_at BETWEEN n.created_at AND e.created_at
+			AND cm.last_read_at >= m.created_at
+	) AS seen
+	FROM report_notices n
+	WHERE n.report_id = e.report_id AND n.created_at <= e.created_at
+	ORDER BY n.created_at DESC LIMIT 1`
+
 func (r *Repository) Events(ctx context.Context, reportID string) ([]Event, error) {
 	rows, err := r.db.Query(ctx, `
-		SELECT e.id, e.kind, u.display_name, e.detail, e.created_at
+		SELECT e.id, e.kind, u.display_name, e.detail, e.created_at, v.seen, v.seen_at
 		FROM report_events e LEFT JOIN users u ON u.id = e.actor_id
-		WHERE e.report_id = $1 ORDER BY e.id`, reportID)
+		LEFT JOIN LATERAL (`+noticeSeenSQL+`) v ON e.kind = '`+EventNotice+`'
+		WHERE e.report_id = $1 ORDER BY e.id`, reportID, bot.SalinhaBotID)
 	if err != nil {
 		return nil, fmt.Errorf("ler o histórico da denúncia: %w", err)
 	}

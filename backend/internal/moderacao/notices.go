@@ -3,6 +3,7 @@ package moderacao
 import (
 	"context"
 	"fmt"
+	"log"
 	"time"
 )
 
@@ -55,13 +56,26 @@ func (s *Service) Notify(ctx context.Context, actorID, reportID, origin string, 
 	return nil
 }
 
-// Notice: o aviso para a própria pessoa.
+// Notice: o aviso para a própria pessoa. Abrir pela primeira vez conta como visto.
 func (s *Service) Notice(ctx context.Context, userID, id string) (NoticeView, error) {
 	n, err := s.Store.FindNotice(ctx, id, userID)
 	if err != nil {
 		return NoticeView{}, err
 	}
+	s.markSeen(ctx, id)
 	return n.view(), nil
+}
+
+// markSeen: a falha só vai para o log, a pessoa não pode ficar sem ler o aviso.
+func (s *Service) markSeen(ctx context.Context, id string) {
+	first, err := s.Store.MarkSeen(ctx, id)
+	if err != nil {
+		log.Printf("[moderacao] ERRO marcar o aviso %s como visto: %v", id, err)
+		return
+	}
+	if first {
+		s.Reports.Changed()
+	}
 }
 
 // Explain guarda a explicação da pessoa: uma por aviso, enquanto a denúncia

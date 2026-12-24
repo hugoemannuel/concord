@@ -38,6 +38,16 @@ const LINES: Record<string, Describe> = {
   reabertura: (who) => ({ text: `${who} reabriu a denúncia.` })
 }
 
+export const when = (iso: string): string =>
+  new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
+
+/** Se a pessoa já viu o aviso; null quando o evento não é um aviso. */
+export function seenText({ seen, seen_at }: Pick<CaseEvent, 'seen' | 'seen_at'>): string | null {
+  if (seen == null) return null
+  if (!seen) return 'Ainda não abriu'
+  return seen_at ? `Visto em ${when(seen_at)}` : 'Visto'
+}
+
 /** Uma linha do histórico; ação que o app ainda não conhece aparece crua. */
 export function historyLine(e: CaseEvent): HistoryLine {
   const describe = LINES[e.kind]
