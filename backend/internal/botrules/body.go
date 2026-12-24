@@ -3,7 +3,6 @@ package botrules
 import (
 	"context"
 	"encoding/json"
-	"regexp"
 	"strings"
 	"unicode/utf8"
 
@@ -18,6 +17,8 @@ type body struct {
 	embeds     []richmessage.Embed
 	components []richmessage.Row
 	mentions   richmessage.Mentions
+	// roleIDs: os cargos escritos na regra, os únicos que a mensagem pode avisar.
+	roleIDs []string
 }
 
 // Limites de cada campo do embed (os do richmessage): a variável pode passar deles.
@@ -31,7 +32,8 @@ const (
 
 func (v *values) body(ctx context.Context, a Action, channelID string) body {
 	fill := func(text string, max int) string { return cut(v.fill(ctx, text, channelID), max) }
-	b := body{content: fill(a.Content, maxContent), components: a.Components, mentions: mentionsOf(a.Content)}
+	b := body{content: fill(a.Content, maxContent), components: a.Components}
+	b.mentions, b.roleIDs = v.mentions(ctx, a.Content)
 	for _, e := range a.Embeds {
 		b.embeds = append(b.embeds, fillEmbed(e, fill))
 	}
@@ -104,22 +106,55 @@ func embedTexts(embeds []richmessage.Embed) []*string {
 	return append(append(descriptions, values...), rest...)
 }
 
-// joined: "@" grudado numa variável; o que ela traz poderia formar uma menção.
-var joined = regexp.MustCompile(`@[^\s@]*\{`)
-
-// mentionsOf: quem a mensagem pode avisar. Pessoas, sempre. @all e cargo, só se
-// estão escritos na própria regra (e ainda pedem a permissão do bot): o texto que
-// vem de fora não os traz.
-func mentionsOf(template string) richmessage.Mentions {
+// mentions diz quem a mensagem pode avisar. Pessoas, sempre. @all e cargo, só se
+// estão escritos na própria regra (e ainda pedem a permissão do bot): um nome ou um
+// texto que vem de fora não avisa ninguém a mais, nem quem se chama como um cargo.
+func (v *values) mentions(ctx context.Context, template string) (richmessage.Mentions, []string) {
 	m := richmessage.DefaultMentions()
-	m.Everyone = message.DetectEveryoneMention(template) != ""
-	m.Roles = strings.Contains(template, "@") && !joined.MatchString(template)
-	return m
+	written := literal(template)
+	m.Everyone = message.DetectEveryoneMention(written) != ""
+	if !strings.Contains(written, "@") {
+		return m, nil
+	}
+	var ids []string
+	if snap := v.snapshot(ctx); snap != nil {
+		for id, role := range snap.Roles {
+			if message.MentionsWord(written, message.RoleHandle(role.Name)) {
+				ids = append(ids, id)
+			}
+		}
+	}
+	m.Roles = len(ids) > 0
+	return m, ids
+}
+
+// literal é o que está escrito na regra, com um espaço no lugar de cada variável.
+func literal(template string) string {
+	pieces, err := parseTemplate(template)
+	if err != nil {
+		return ""
+	}
+	return literalOf(pieces)
+}
+
+func literalOf(pieces []piece) string {
+	var b strings.Builder
+	for _, p := range pieces {
+		if p.name == "" {
+			b.WriteString(p.text)
+			continue
+		}
+		for _, choice := range p.choices {
+			b.WriteString(" " + literalOf(choice))
+		}
+		b.WriteString(" ")
+	}
+	return b.String()
 }
 
 func (b body) post(room message.Room, botID string) message.RichPost {
 	return message.RichPost{
-		Room: room, AuthorID: botID, Content: b.content, Embeds: b.embeds, Components: b.components, Mentions: b.mentions,
+		Room: room, AuthorID: botID, Content: b.content, Embeds: b.embeds, Components: b.components, Mentions: b.mentions, MentionRoleIDs: b.roleIDs,
 		// O motor tem o próprio limite, como a resposta a comando.
 		NoSlowmode: true,
 	}
@@ -136,7 +171,7 @@ func (b body) callback(ephemeral bool) interaction.Callback {
 			parse = append(parse, kind.name)
 		}
 	}
-	d := interaction.Data{Content: &b.content, Ephemeral: ephemeral, AllowedMentions: encode(map[string]any{"parse": parse})}
+	d := interaction.Data{Content: &b.content, Ephemeral: ephemeral, MentionRoleIDs: b.roleIDs, AllowedMentions: encode(map[string]any{"parse": parse})}
 	if len(b.embeds) > 0 {
 		d.Embeds = encode(b.embeds)
 	}

@@ -56,6 +56,7 @@ export function saveErrorText(err: unknown): string {
   if (problems.length > 0) return problems.map(friendly).join(' ')
   const { code, status } = (err ?? {}) as { code?: unknown; status?: unknown }
   if (code === 'not_in_server') return 'O bot e você precisam estar neste servidor, e você precisa ver o canal.'
+  if (code === 'bot_suspended') return 'O time da Salinha parou este bot.'
   if (code === 'too_large') return 'As regras juntas ficaram grandes demais. Encurte os textos.'
   if (code === 'bot_not_found') return 'Este bot não existe mais.'
   return status === 429 ? 'Você fez isso muitas vezes seguidas. Espere um pouco.' : 'Não deu certo agora. Tente de novo.'

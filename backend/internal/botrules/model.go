@@ -19,6 +19,8 @@ import (
 const (
 	MaxRules   = 50
 	MaxActions = 5
+	// MaxSchedules: regras de horário por bot (a agenda é uma só para todos).
+	MaxSchedules = 10
 	// MaxCooldown e MaxEveryMinutes: um dia e uma semana.
 	MaxCooldown     = 24 * 60 * 60
 	MinEveryMinutes = 5
@@ -140,6 +142,8 @@ type Status struct {
 var (
 	// ErrBotGone: o bot foi apagado enquanto a regra era salva.
 	ErrBotGone = errors.New("bot não encontrado")
+	// ErrSuspended: o bot ou o dono dele está suspenso.
+	ErrSuspended = errors.New("Este bot está suspenso.")
 	// ErrNotThere: quem testa ou o bot não está no servidor escolhido.
 	ErrNotThere = errors.New("O bot e você precisam estar no servidor escolhido.")
 )

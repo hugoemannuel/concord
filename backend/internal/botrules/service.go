@@ -20,7 +20,7 @@ func itoa(n int) string { return strconv.Itoa(n) }
 // ruleStore grava e lista as regras (Repository).
 type ruleStore interface {
 	List(ctx context.Context, botID string) ([]Rule, error)
-	OwnIDs(ctx context.Context, botID string, ids []string) ([]string, error)
+	ForeignIDs(ctx context.Context, botID string, ids []string) ([]string, error)
 	Replace(ctx context.Context, botID string, rules []Rule, next func(t Trigger) *time.Time) error
 }
 
@@ -65,8 +65,9 @@ func (s *Service) Save(ctx context.Context, botID string, raw json.RawMessage) (
 	return s.store.List(ctx, botID)
 }
 
-// keepIDs: só o id de uma regra deste bot continua; o resto (regra importada de
-// outro bot, ou nova) ganha um.
+// keepIDs: a regra sem id, ou com o de uma regra de outro bot (importada), ganha um
+// novo. O id que ninguém usa fica: quem salva pode criá-lo e, se a resposta se
+// perder, mandar de novo sem duplicar a regra.
 func (s *Service) keepIDs(ctx context.Context, botID string, rules []Rule) error {
 	ids := []string{}
 	for _, r := range rules {
@@ -74,12 +75,12 @@ func (s *Service) keepIDs(ctx context.Context, botID string, rules []Rule) error
 			ids = append(ids, r.ID)
 		}
 	}
-	own, err := s.store.OwnIDs(ctx, botID, ids)
+	foreign, err := s.store.ForeignIDs(ctx, botID, ids)
 	if err != nil {
 		return err
 	}
 	for i := range rules {
-		if !slices.Contains(own, rules[i].ID) {
+		if rules[i].ID == "" || slices.Contains(foreign, rules[i].ID) {
 			rules[i].ID = uuid.NewString()
 		}
 	}

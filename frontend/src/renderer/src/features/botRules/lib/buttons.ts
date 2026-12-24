@@ -20,8 +20,7 @@ export const buttonsOf = (rows: RuleRow[]): PlacedButton[] =>
  * As linhas de volta, mantendo quantos havia em cada uma (as que uma IA montou não
  * se desfazem quando a pessoa muda um texto).
  */
-export function rowsOf(items: (PlacedButton | RuleButton)[], before: RuleRow[]): RuleRow[] {
-  const buttons = items.map((i) => ('button' in i ? i.button : i))
+export function rowsOf(buttons: RuleButton[], before: RuleRow[]): RuleRow[] {
   if (buttons.length !== buttonsOf(before).length) return packed(buttons)
   let at = 0
   return before.map((row) => ({ type: 1, components: buttons.slice(at, (at += row.components.length)) }))
@@ -40,3 +39,11 @@ export function addButton(rows: RuleRow[]): RuleRow[] {
   if (!last || last.components.length >= PER_ROW) return [...rows, { type: 1, components: [button] }]
   return [...rows.slice(0, -1), { ...last, components: [...last.components, button] }]
 }
+
+export const LINK = 5
+
+/** Trocar entre "abre um site" e "o bot faz algo" guarda o outro lado: dá para voltar atrás. */
+export const withTarget = (button: RuleButton, target: string): RuleButton =>
+  target === 'link'
+    ? { ...button, style: LINK, url: button.url ?? 'https://' }
+    : { ...button, style: 1, custom_id: button.custom_id ?? newButtonId() }

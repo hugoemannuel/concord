@@ -1,33 +1,23 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { showToast } from '../../../shared/store/toastStore'
 import type { Bot } from '../../bots/api/bots'
 import LoadGate from '../../bots/components/LoadGate'
 import type { RulesEditorProps } from '../../bots/lib/rulesEditorSlot'
 import { useMyBotsStore } from '../../bots/store/myBotsStore'
-import { validateRules, type BotRule, type Trigger } from '../api/rules'
+import { validateRules, type BotRule } from '../api/rules'
 import { useBotPlace } from '../hooks/useBotPlace'
 import { useRules, type RulesOfBot } from '../hooks/useRules'
-import { putRule } from '../lib/draft'
-import { errorsOfRule, problemsOf, saveErrorText, type FieldErrors } from '../lib/problems'
-import { planImport } from '../lib/ruleDiff'
-import ImportPanel from './ai/ImportPanel'
-import RuleForm from './form/RuleForm'
-import NewRule from './list/NewRule'
-import RuleList from './list/RuleList'
-
-type View =
-  | { kind: 'list' }
-  | { kind: 'new'; trigger: Trigger | null }
-  | { kind: 'edit'; rule: BotRule }
-  | { kind: 'import' }
+import { newRuleId, putRule, putRules } from '../lib/draft'
+import { errorsOfRule, saveErrorText, type FieldErrors } from '../lib/problems'
+import { planImport, type ImportMode } from '../lib/ruleDiff'
+import { submitRule, type Refused } from '../lib/submitRule'
+import type { RuleTemplate } from '../lib/templates'
+import EditorScreen, { type FormState, type View } from './EditorScreen'
 
 const LIST: View = { kind: 'list' }
 
-interface SaveRule {
-  errors: FieldErrors
-  refusals: number
-  saving: boolean
-  submit: (rule: BotRule) => Promise<void>
+interface SaveRule extends FormState {
+  submit: (rule: BotRule, isNew: boolean) => Promise<void>
   recheck: (rule: BotRule) => void
   clear: () => void
 }
@@ -37,37 +27,37 @@ function useSaveRule(botId: string, { data, save }: RulesOfBot, onSaved: () => v
   const [errors, setErrors] = useState<FieldErrors>({})
   const [refusals, setRefusals] = useState(0)
   const [saving, setSaving] = useState(false)
+  const checks = useRef(0)
   const recheck = useCallback(
     (rule: BotRule): void => {
       const next = putRule(data ?? [], rule)
+      const mine = ++checks.current
       // Sem resposta, os erros de antes ficam: salvar confere de novo.
       validateRules(botId, next.rules).then(
-        (report) => setErrors(errorsOfRule(report.errors, next.index)),
+        // Só a última conferência vale: as respostas podem voltar fora de ordem.
+        (report) => mine === checks.current && setErrors(errorsOfRule(report.errors, next.index)),
         () => undefined
       )
     },
     [botId, data]
   )
-  const submit = async (rule: BotRule): Promise<void> => {
-    let at = 0
+  const finish = (isNew: boolean): void => {
+    setErrors({})
+    showToast.success(isNew ? 'Regra criada. O bot já está fazendo isto.' : 'Regra salva.')
+    onSaved()
+  }
+  const refuse = (refused: Refused): void => {
+    setErrors(refused.errors)
+    setRefusals((n) => n + 1)
+    if (refused.notice) showToast.error(refused.notice)
+  }
+  const submit = async (rule: BotRule, isNew: boolean): Promise<void> => {
+    checks.current++
     setSaving(true)
-    try {
-      await save((now) => {
-        const next = putRule(now, rule)
-        at = next.index
-        return next.rules
-      })
-      setErrors({})
-      showToast.success(rule.id ? 'Regra salva.' : 'Regra criada. O bot já está fazendo isto.')
-      onSaved()
-    } catch (err) {
-      const found = errorsOfRule(problemsOf(err), at)
-      setErrors(found)
-      setRefusals((n) => n + 1)
-      if (Object.keys(found).length === 0) showToast.error(saveErrorText(err))
-    } finally {
-      setSaving(false)
-    }
+    const refused = await submitRule(save, rule)
+    setSaving(false)
+    if (refused) refuse(refused)
+    else finish(isNew)
   }
   return { errors, refusals, saving, submit, recheck, clear: () => setErrors({}) }
 }
@@ -95,64 +85,42 @@ function Editor({ bot, serverId }: { bot: Bot; serverId: string | null }): React
   }
   const edit = (rule: BotRule): void => {
     clear()
-    setView({ kind: 'edit', rule })
+    setView({ kind: 'edit', rule: { ...rule, id: rule.id ?? newRuleId() }, isNew: !rule.id })
+  }
+
+  const importRules = async (mode: ImportMode, incoming: BotRule[]): Promise<void> => {
+    await rules.save((now) => planImport(now, incoming, mode).rules)
+    showToast.success('Regras salvas. O bot já está usando.')
+    toList()
+  }
+  const addTemplate = async (template: RuleTemplate, built: BotRule[]): Promise<void> => {
+    if (!(await change((now) => putRules(now, built)))) return
+    showToast.success(template.after?.(built) ?? 'Pronto. O bot já está fazendo isto.')
   }
 
   return (
     <LoadGate state={rules} failedText="Não foi possível carregar as regras.">
-      {(list) => {
-        if (view.kind === 'new') {
-          return <NewRule start={view.trigger} rules={list} places={place.places} onReady={edit} onClose={toList} />
-        }
-        if (view.kind === 'edit') {
-          return (
-            <RuleForm
-              bot={bot}
-              initial={view.rule}
-              rules={list.filter((r) => r.id !== view.rule.id)}
-              place={place}
-              errors={form.errors}
-              refusals={form.refusals}
-              saving={form.saving}
-              onSave={(rule) => void submit(rule)}
-              onRecheck={form.recheck}
-              onClose={toList}
-            />
-          )
-        }
-        if (view.kind === 'import') {
-          return (
-            <ImportPanel
-              botId={bot.id}
-              rules={list}
-              places={place.places}
-              onClose={toList}
-              onSave={async (mode, incoming) => {
-                await rules.save((now) => planImport(now, incoming, mode).rules)
-                showToast.success('Regras salvas. O bot já está usando.')
-                toList()
-              }}
-            />
-          )
-        }
-        return (
-          <RuleList
-            rules={list}
-            place={place}
-            busy={busy}
-            onNew={(trigger) => setView({ kind: 'new', trigger })}
-            onEdit={edit}
-            onImport={() => setView({ kind: 'import' })}
-            onToggle={(rule) => void change((now) => now.map((r) => (r.id === rule.id ? { ...r, enabled: !rule.enabled } : r)))}
-            onDelete={async (rule) => void (await change((now) => now.filter((r) => r.id !== rule.id)))}
-            onUseTemplate={async (template, built) => {
-              if (await change((now) => [...now, ...built])) {
-                showToast.success(template.after?.(built) ?? 'Pronto. O bot já está fazendo isto.')
-              }
-            }}
-          />
-        )
-      }}
+      {(list) => (
+        <EditorScreen
+          bot={bot}
+          view={view}
+          rules={list}
+          place={place}
+          busy={busy}
+          form={form}
+          onSubmit={(rule, isNew) => void submit(rule, isNew)}
+          onImported={importRules}
+          onClose={toList}
+          onNew={(trigger) => setView({ kind: 'new', trigger })}
+          onEdit={edit}
+          onImport={() => setView({ kind: 'import' })}
+          onToggle={(rule) =>
+            void change((now) => now.map((r) => (r.id === rule.id ? { ...r, enabled: !rule.enabled } : r)))
+          }
+          onDelete={async (rule) => void (await change((now) => now.filter((r) => r.id !== rule.id)))}
+          onUseTemplate={addTemplate}
+        />
+      )}
     </LoadGate>
   )
 }

@@ -151,10 +151,38 @@ func TestDBBotSemCodigoNoAppInteiro(t *testing.T) {
 func TestDBBotSemCodigoParaComOBot(t *testing.T) {
 	w := newAdultApp(t)
 	botID := w.newBot("ana", "Porteiro", nil)
-	w.saves(botID, m{"trigger": m{"type": "mention"}, "actions": []m{{"type": "reply", "content": "oi"}}})
-	if !w.app.botRules.Wants(botID) {
-		t.Fatal("as regras não estão em vigor")
+	mention := m{"id": "0b9a1c5e-6f0e-4a57-9d0b-6a1f0d5e7c11", "trigger": m{"type": "mention"}, "actions": []m{{"type": "reply", "content": "oi"}}}
+	// O id criado por quem salva fica: repetir o pedido não duplica a regra.
+	w.saves(botID, mention)
+	if body := w.saves(botID, mention); strings.Count(body, `"trigger"`) != 1 || !strings.Contains(body, "0b9a1c5e") {
+		t.Errorf("salvar de novo = %s", body)
 	}
+	if w.app.botRules.Wants(botID) {
+		t.Error("roda sem estar em servidor nenhum")
+	}
+	w.installBot("dono", botID, permission.SendMessages, false)
+	if !w.app.botRules.Wants(botID) {
+		t.Fatal("as regras não começaram ao instalar")
+	}
+	// Só o bot suspenso (pelo time): para, e o teste também não o faz agir.
+	try := m{"rule": mention, "server_id": w.server}
+	if _, err := w.db.Exec(context.Background(), `INSERT INTO server_members (server_id, user_id, role) VALUES ($1, $2, 'member') ON CONFLICT DO NOTHING`, w.server, w.ids["ana"]); err != nil {
+		t.Fatal(err)
+	}
+	w.must("ana", http.MethodPost, "/bots/"+botID+"/rules/test", try, http.StatusOK)
+	suspend := func(id, at string) {
+		if _, err := w.db.Exec(context.Background(), `UPDATE users SET suspended_at = `+at+` WHERE id = $1`, id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	suspend(botID, "now()")
+	w.app.apiCredentials.Forget(botID)
+	if w.app.botRules.Wants(botID) {
+		t.Error("o bot suspenso ainda roda")
+	}
+	w.refuse("ana", http.MethodPost, "/bots/"+botID+"/rules/test", try, http.StatusForbidden, "bot_suspended")
+	suspend(botID, "NULL")
+	w.app.botRules.Installed(botID)
 	if _, err := w.db.Exec(context.Background(), `UPDATE users SET suspended_at = now() WHERE id = $1`, w.ids["ana"]); err != nil {
 		t.Fatal(err)
 	}

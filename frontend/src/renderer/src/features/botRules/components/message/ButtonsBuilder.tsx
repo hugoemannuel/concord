@@ -3,8 +3,7 @@ import Button from '../../../../shared/ui/Button'
 import IconButton from '../../../../shared/ui/IconButton'
 import { PlusIcon, SmileyIcon, TrashIcon } from '../../../../shared/ui/icons'
 import type { RuleButton, RuleRow } from '../../api/rules'
-import { newButtonId } from '../../lib/draft'
-import { addButton, buttonsOf, MAX_BUTTONS, rowsOf } from '../../lib/buttons'
+import { addButton, buttonsOf, LINK, MAX_BUTTONS, rowsOf, withTarget } from '../../lib/buttons'
 import type { FieldErrors } from '../../lib/problems'
 import EmojiPanel from '../fields/EmojiPanel'
 import TextField from '../fields/TextField'
@@ -16,8 +15,6 @@ const STYLES: { style: RuleButton['style']; name: string; color: string }[] = [
   { style: 3, name: 'Verde', color: 'bg-success-strong' },
   { style: 4, name: 'Vermelho', color: 'bg-danger-strong' }
 ]
-
-const LINK = 5
 
 /** A cor do tema, neutra, verde ou vermelha. */
 function StylePicker({ value, onPick }: { value: number; onPick: (style: RuleButton['style']) => void }): React.JSX.Element {
@@ -51,12 +48,6 @@ function ButtonTarget({
   onChange: (button: RuleButton) => void
 }): React.JSX.Element {
   const isLink = button.style === LINK
-  const pick = (kind: string): void =>
-    onChange(
-      kind === 'link'
-        ? { ...button, style: LINK, custom_id: undefined, url: button.url ?? 'https://' }
-        : { ...button, style: 1, url: undefined, custom_id: newButtonId() }
-    )
   return (
     <>
       <Field
@@ -64,7 +55,7 @@ function ButtonTarget({
         hint={isLink ? undefined : 'Depois de salvar, você escolhe o que o bot faz quando tocarem.'}
       >
         {(ids) => (
-          <select {...ids} value={isLink ? 'link' : 'regra'} onChange={(e) => pick(e.target.value)} className="glass-input">
+          <select {...ids} value={isLink ? 'link' : 'regra'} onChange={(e) => onChange(withTarget(button, e.target.value))} className="glass-input">
             <option value="regra">O bot faz alguma coisa</option>
             <option value="link">Abre um site</option>
           </select>
@@ -160,14 +151,16 @@ export default function ButtonsBuilder({
   onChange: (rows: RuleRow[]) => void
 }): React.JSX.Element {
   const buttons = buttonsOf(rows)
-  const put = (at: number, next: RuleButton | null): void =>
-    onChange(rowsOf(buttons.flatMap((b, i) => (i !== at ? [b] : next ? [next] : [])), rows))
+  const put = (at: number, next: RuleButton | null): void => {
+    const changed = buttons.map((b, i) => (i === at ? next : b.button)).filter((b) => b !== null)
+    onChange(rowsOf(changed, rows))
+  }
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <ul className="flex flex-col gap-3">
         {buttons.map((b, i) => (
           <ButtonEditor
-            key={b.button.custom_id ?? `link-${i}`}
+            key={i}
             button={b.button}
             index={i}
             serverId={serverId}

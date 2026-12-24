@@ -88,6 +88,7 @@ func Commands(rules []Rule) []botcommand.Command {
 // reader acusa o que se repete entre as regras de uma lista.
 type reader struct {
 	ids, commands, buttons map[string]bool
+	schedules              int
 }
 
 func newReader() *reader {
@@ -209,8 +210,8 @@ func readIDs(n richmessage.Node, what string) []string {
 // checkText confere as variáveis de um texto da regra.
 func checkText(n richmessage.Node, trigger Trigger) {
 	text, ok := n.Value().(string)
-	if !ok {
-		return
+	if !ok || len(text) > 4*maxDescription {
+		return // o tamanho já foi acusado
 	}
 	pieces, err := parseTemplate(text)
 	if err != nil {

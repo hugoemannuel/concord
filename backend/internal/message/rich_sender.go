@@ -60,6 +60,9 @@ type RichPost struct {
 	// Mentions: quem o texto pode avisar. O valor zero não avisa ninguém; o padrão
 	// da API é richmessage.DefaultMentions().
 	Mentions richmessage.Mentions
+	// MentionRoleIDs: com Mentions.Roles, só estes cargos (vazio = qualquer um que
+	// esteja no texto). É para quem junta ao texto o que veio de outra pessoa.
+	MentionRoleIDs []string
 	// MentionAs: de quem é a permissão de @all e de cargo ("" = do autor).
 	MentionAs string
 	// Persona: nome e foto só desta mensagem (webhook).
@@ -83,7 +86,7 @@ func (s *RichSender) Publish(ctx context.Context, p RichPost) (*Message, error) 
 	}
 	return s.messages.Post(ctx, NewMessage{
 		Room: p.Room, AuthorID: p.AuthorID, Content: p.Content, ReplyToID: p.ReplyToID, AttachmentIDs: p.AttachmentIDs,
-		NoSlowmode: p.NoSlowmode,
+		NoSlowmode: p.NoSlowmode, MentionRoleIDs: p.MentionRoleIDs,
 		RichContent: RichContent{
 			Embeds: p.Embeds, Components: p.Components, Images: p.Images, Persona: p.Persona,
 			Interaction: p.Interaction, Mentions: &p.Mentions, MentionAs: p.MentionAs,

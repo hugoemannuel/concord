@@ -76,6 +76,11 @@ describe('botões', () => {
     expect(triggerPhrase({ type: 'button', custom_id: 'quero' }, [])).toBe('Quando alguém tocar no botão “quero”')
   })
 
+  it('o de link não dispara regra, mesmo guardando o id de antes', () => {
+    const link = rule({ actions: [{ type: 'dm', content: 'x', components: [{ type: 1, components: [{ type: 2, style: 5, url: 'https://a.com', custom_id: 'b9' }] }] }] })
+    expect(orphanButtons([link])).toEqual([])
+  })
+
   it('acha os que não fazem nada', () => {
     expect(orphanButtons([message, handler, message]).map((b) => b.custom_id)).toEqual(['b2'])
   })

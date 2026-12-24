@@ -14,11 +14,12 @@ type content struct {
 	embeds     *[]richmessage.Embed
 	components *[]richmessage.Row
 	mentions   *richmessage.Mentions
+	roleIDs    []string
 }
 
 // content valida os campos de mensagem; o erro junta os de todos.
 func (d Data) content() (content, error) {
-	c := content{}
+	c := content{roleIDs: d.MentionRoleIDs}
 	if d.Content != nil {
 		text := strings.ReplaceAll(*d.Content, "\x00", "") // o Postgres não guarda o NUL
 		c.text = &text

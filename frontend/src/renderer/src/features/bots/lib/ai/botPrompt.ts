@@ -43,7 +43,7 @@ Responda só com uma lista JSON de regras, num único bloco \`\`\`json, sem expl
 ]
 \`\`\`
 
-Cada regra tem um gatilho ("trigger") e de 1 a 5 ações ("actions"). São até 50 regras.
+Cada regra tem um gatilho ("trigger") e de 1 a 5 ações ("actions"). São até 50 regras, no máximo 10 delas de "schedule".
 
 Gatilhos:
 - "command": alguém usa /nome. Campos: name (minúsculas, sem espaço), description, options (lista de { name, description, type, required }; type é string, integer, number, boolean, user, channel ou role).

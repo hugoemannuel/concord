@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { BotRule } from '../api/rules'
-import { planImport } from './ruleDiff'
+import { planImport, withIds } from './ruleDiff'
 import { rule } from './ruleFixture'
 
 const command = (name: string, content: string, id?: string): BotRule =>
@@ -11,8 +11,8 @@ describe('importar', () => {
   const now = [rule({ id: 'a', name: 'Oi' }), command('regras', 'velha', 'r'), button]
 
   it('juntar: mantém as de antes, troca a do mesmo comando e soma a nova', () => {
-    const plan = planImport(now, [command('regras', 'nova'), command('gol', 'x', 'de-outro-bot')], 'add')
-    expect(plan.rules.map((r) => r.id)).toEqual(['a', 'r', 'b', undefined])
+    const plan = planImport(now, [command('regras', 'nova'), command('gol', 'x', 'nova')], 'add')
+    expect(plan.rules.map((r) => r.id)).toEqual(['a', 'r', 'b', 'nova'])
     expect(plan.rules[1].actions[0].content).toBe('nova')
     expect(plan.changes.map((c) => c.kind)).toEqual(['changed', 'new'])
   })
@@ -22,6 +22,12 @@ describe('importar', () => {
     const plan = planImport(now, [same, { ...button, id: undefined, enabled: false }], 'replace')
     expect(plan.changes.map((c) => c.kind)).toEqual(['same', 'changed', 'removed'])
     expect(plan.rules.map((r) => r.id)).toEqual(['a', 'b'])
+  })
+
+  it('só mantém o id das regras deste bot', () => {
+    const [own, other] = withIds([rule({ id: 'a' }), rule({ id: 'de-outro' })], now)
+    expect(own.id).toBe('a')
+    expect(other.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
   })
 
   it('regras sem nome não se confundem', () => {

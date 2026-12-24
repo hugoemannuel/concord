@@ -11,16 +11,19 @@ vi.spyOn(React, 'useSyncExternalStore').mockImplementation((_subscribe, getSnaps
 
 import { Perm } from '../../servers/lib/permissions'
 import { fullBot } from '../../bots/lib/botFixture'
+import { useMyBotsStore } from '../../bots/store/myBotsStore'
 import type { BotRule, RuleAction, Trigger } from '../api/rules'
 import type { BotPlace } from '../hooks/useBotPlace'
 import { ACTIONS, TRIGGERS } from '../lib/catalog'
 import { newAction, newRule, newTrigger } from '../lib/draft'
 import { PLACES, rule } from '../lib/ruleFixture'
 import { TEMPLATES } from '../lib/templates'
+import EditorScreen, { type View } from './EditorScreen'
 import ImportPanel from './ai/ImportPanel'
 import RuleForm from './form/RuleForm'
 import NewRule from './list/NewRule'
 import RuleList from './list/RuleList'
+import RulesEditor from './RulesEditor'
 import TemplateSetup from './list/TemplateSetup'
 import MessagePreview from './message/MessagePreview'
 
@@ -52,11 +55,12 @@ const list = (rules: BotRule[], over: Partial<BotPlace> = {}): string =>
     />
   )
 
-const form = (initial: BotRule, over: { rules?: BotRule[]; errors?: Record<string, string>; place?: BotPlace } = {}): string =>
+const form = (initial: BotRule, over: { isNew?: boolean; rules?: BotRule[]; errors?: Record<string, string>; place?: BotPlace } = {}): string =>
   html(
     <RuleForm
       bot={bot}
       initial={initial}
+      isNew={over.isNew ?? !initial.id}
       rules={over.rules ?? []}
       place={over.place ?? place()}
       errors={over.errors ?? {}}
@@ -167,6 +171,23 @@ describe('formulário', () => {
     expect(form(handler)).toContain('ainda não tem botões')
   })
 
+  it('montador: cartão com campos e botões, e o que ele não monta', () => {
+    const embeds = [
+      { title: 'T', color: 0xff0000, author: { name: 'Bia' }, image: { url: 'x' }, footer: { text: 'f' }, fields: [{ name: 'a', value: 'b' }] },
+      { description: 'só texto' }
+    ]
+    const out = form(rule({ actions: [{ ...withButton, embeds }] }), {
+      errors: { 'actions[0].embeds[0].image.url': 'Endereço ruim.', 'actions[0].components[0].components[1].url': 'Outro ruim.' }
+    })
+    expect(out).toContain('Tirar o campo 1')
+    expect(out).toContain('Este cartão tem mais partes')
+    expect(out).toContain('Endereço ruim.')
+    expect(out).toContain('Outro ruim.')
+    expect(out).toContain('Tirar o emoji')
+    expect(out).toContain('Endereço do site')
+    expect(out).toContain('Imagem, rodapé e campos')
+  })
+
   it('mostra o que uma IA pôs e o editor não monta', () => {
     const choices = [{ name: 'Azul', value: 'a' }, { name: 'Verde', value: 'v' }]
     const command: Trigger = { type: 'command', name: 'cor', description: 'x', options: [{ name: 'qual', description: 'x', type: 'string', choices }] }
@@ -198,6 +219,45 @@ describe('formulário', () => {
   it('sem servidor, diz como testar', () => {
     expect(form(rule(), { place: place({ places: null, installed: false }) })).toContain('Adicione o bot a um servidor')
   })
+})
+
+describe('o editor inteiro', () => {
+  it('começa carregando as regras; bot que não é da pessoa não abre nada', () => {
+    useMyBotsStore.setState({ bots: [bot] })
+    expect(html(<RulesEditor botId={bot.id} serverId="s1" />)).toContain('Carregando')
+    expect(html(<RulesEditor botId={bot.id} serverId={null} />)).toContain('Carregando')
+    expect(html(<RulesEditor botId="outro" serverId={null} />)).toBe('')
+  })
+})
+
+describe('telas do editor', () => {
+  const screen = (view: View): string =>
+    html(
+      <EditorScreen
+        bot={bot}
+        view={view}
+        rules={[rule({ id: 'a' })]}
+        place={place()}
+        busy={false}
+        form={{ errors: {}, refusals: 0, saving: false, recheck: noop }}
+        onSubmit={noop}
+        onImported={later}
+        onClose={noop}
+        onNew={noop}
+        onEdit={noop}
+        onImport={noop}
+        onToggle={noop}
+        onDelete={later}
+        onUseTemplate={later}
+      />
+    )
+  it.each<[View, string]>([
+    [{ kind: 'list' }, 'Nova regra'],
+    [{ kind: 'new', trigger: null }, 'Quando…'],
+    [{ kind: 'edit', rule: rule({ id: 'a' }), isNew: false }, 'Salvar regra'],
+    [{ kind: 'edit', rule: rule({ id: 'n' }), isNew: true }, 'Criar regra'],
+    [{ kind: 'import' }, 'Resposta da IA']
+  ])('%o', (view, text) => expect(screen(view)).toContain(text))
 })
 
 describe('prévia e importação', () => {

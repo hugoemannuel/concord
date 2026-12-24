@@ -7,7 +7,7 @@ import { validateRules, type BotRule, type RuleProblem } from '../../api/rules'
 import { completeRule, correctionRequest, rulesIn } from '../../lib/aiAnswer'
 import type { Places } from '../../lib/places'
 import { saveErrorText } from '../../lib/problems'
-import { planImport, type ImportMode, type RuleChange } from '../../lib/ruleDiff'
+import { planImport, withIds, type ImportMode, type RuleChange } from '../../lib/ruleDiff'
 import RulePhrase from '../list/RulePhrase'
 
 const KIND: Record<RuleChange['kind'], { label: string; color: string }> = {
@@ -102,7 +102,7 @@ export default function ImportPanel({
         return
       }
       const report = await validateRules(botId, found)
-      if (report.valid) setChecked({ incoming: found.map(completeRule), warnings: report.warnings })
+      if (report.valid) setChecked({ incoming: withIds(found.map(completeRule), rules), warnings: report.warnings })
       else setProblems(report.errors)
     })
 

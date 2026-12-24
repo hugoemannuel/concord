@@ -67,6 +67,19 @@ export function withTrigger(rule: BotRule, trigger: Trigger): BotRule {
   return { ...rule, trigger, conditions, actions: kept }
 }
 
+/** Um UUID para a regra nova: salvar de novo (a resposta se perdeu) não a duplica. */
+export function newRuleId(): string {
+  const b = crypto.getRandomValues(new Uint8Array(16))
+  b[6] = (b[6] & 0x0f) | 0x40
+  b[8] = (b[8] & 0x3f) | 0x80
+  const hex = Array.from(b, (n) => n.toString(16).padStart(2, '0')).join('')
+  return hex.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5')
+}
+
+/** As regras com estas trocadas ou no fim. */
+export const putRules = (rules: BotRule[], incoming: BotRule[]): BotRule[] =>
+  incoming.reduce((list, r) => putRule(list, r).rules, rules)
+
 /** A lista com esta regra trocada (pelo id) ou no fim, e em que lugar ela ficou. */
 export function putRule(rules: BotRule[], rule: BotRule): { rules: BotRule[]; index: number } {
   const at = rule.id ? rules.findIndex((r) => r.id === rule.id) : -1

@@ -127,6 +127,9 @@ func (s *Service) allowedMassMention(ctx context.Context, serverID string, n New
 	if !n.Mentions.Roles || !strings.Contains(n.Content, "@") {
 		return kind, nil
 	}
+	if len(n.MentionRoleIDs) > 0 {
+		return kind, n.MentionRoleIDs
+	}
 	return kind, s.allRoleIDs(ctx, serverID)
 }
 

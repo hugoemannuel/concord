@@ -47,6 +47,8 @@ func respondError(c *gin.Context, err error) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": invalid.Error(), "code": "invalid_rules", "errors": invalid.Problems})
 	case errors.Is(err, botapp.ErrNotFound), errors.Is(err, ErrBotGone):
 		c.JSON(http.StatusNotFound, gin.H{"error": botapp.ErrNotFound.Error(), "code": "bot_not_found"})
+	case errors.Is(err, ErrSuspended):
+		c.JSON(http.StatusForbidden, gin.H{"error": err.Error(), "code": "bot_suspended"})
 	case errors.Is(err, ErrNotThere):
 		c.JSON(http.StatusForbidden, gin.H{"error": err.Error(), "code": "not_in_server"})
 	default:
@@ -123,6 +125,10 @@ func (h *Handler) Test(c *gin.Context) {
 	if !ok {
 		return
 	}
+	if bot.Suspended {
+		respondError(c, ErrSuspended)
+		return
+	}
 	var in Try
 	if err := c.ShouldBindJSON(&in); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Pedido inválido.", "code": "invalid_body"})
@@ -144,8 +150,9 @@ func GetSchema(c *gin.Context) {
 
 // Salvar relê as regras do bot e testar manda mensagem: por pessoa, por minuto.
 const (
-	savesPerMinute = 30
-	triesPerMinute = 10
+	savesPerMinute  = 30
+	triesPerMinute  = 10
+	checksPerMinute = 60
 )
 
 func Routes(router *gin.RouterGroup, h *Handler, authMiddleware gin.HandlerFunc) {
@@ -156,6 +163,6 @@ func Routes(router *gin.RouterGroup, h *Handler, authMiddleware gin.HandlerFunc)
 	rules := router.Group("/bots/:botId/rules", authMiddleware)
 	rules.GET("", h.Get)
 	rules.PUT("", limit(savesPerMinute), h.Put)
-	rules.POST("/validate", h.Validate)
+	rules.POST("/validate", limit(checksPerMinute), h.Validate)
 	rules.POST("/test", limit(triesPerMinute), h.Test)
 }

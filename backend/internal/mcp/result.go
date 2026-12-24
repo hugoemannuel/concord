@@ -49,11 +49,38 @@ func success(value any, did effect) content {
 		c.blocks = append(c.blocks, map[string]any{"type": "image", "data": m.data, "mimeType": m.kind})
 		return c
 	}
+	if w, ok := value.(whole); ok {
+		return w.content()
+	}
 	value = prune(value)
 	if value == nil {
 		return content{blocks: []map[string]any{textBlock(emptyText[did])}}
 	}
 	return content{blocks: []map[string]any{textBlock(thirdParty + "<dados>\n" + fit(value) + "\n</dados>")}}
+}
+
+// whole é uma resposta que a IA lê e manda de volta (as regras de um bot): sai sem
+// enxugar nem cortar. Um falso que some, ou o fim da lista que não coube, voltaria
+// ligado ou apagado.
+type whole struct{ value any }
+
+func (w whole) content() content {
+	raw := compact(w.value)
+	if len(raw) > maxResult {
+		return failure("As regras são grandes demais para ler por aqui sem cortar. Não salve por cima: peça à pessoa para mudar no app, em Configurações, Bots e API.")
+	}
+	return content{blocks: []map[string]any{textBlock(thirdParty + "<dados>\n" + raw + "\n</dados>")}}
+}
+
+// asWhole marca a resposta inteira da API; savedRules, a de quem já mandou a lista:
+// se não couber, basta dizer quantas ficaram.
+func asWhole(v any) any { return whole{v} }
+
+func savedRules(v any) any {
+	if len(compact(v)) > maxResult {
+		return map[string]any{"salvas": len(items(obj(v)["rules"]))}
+	}
+	return whole{v}
 }
 
 // fit corta até caber: o fim da maior lista ou, sem lista, o fim do maior texto.

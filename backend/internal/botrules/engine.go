@@ -137,6 +137,15 @@ func (e *Engine) Revoked(userID string) {
 	}
 }
 
+// Installed: o bot entrou num servidor; se era o primeiro, as regras começam agora.
+func (e *Engine) Installed(botID string) {
+	ctx, cancel := context.WithTimeout(context.Background(), runTimeout)
+	defer cancel()
+	if err := e.Reload(ctx, botID); err != nil {
+		log.Printf("[botrules] ler as regras de %s: %v", botID, err)
+	}
+}
+
 // syncPresence acerta quem aparece online com quem tem regra em vigor agora.
 func (e *Engine) syncPresence(botIDs []string) {
 	e.presence.Lock()

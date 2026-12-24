@@ -118,6 +118,7 @@ var beyond = map[string]struct{ list, path string }{
 	"comando repetido":            {`[` + ruleJSON(command, reply) + `,` + ruleJSON(command, reply) + `]`, "rules[1].trigger.name"},
 	"botão repetido":              {`[` + ruleJSON(button, reply) + `,` + ruleJSON(button, reply) + `]`, "rules[1].trigger.custom_id"},
 	"id repetido":                 {`[{"id":"` + aRole + `","trigger":` + join + `,"actions":[` + greet + `]},{"id":"` + aRole + `","trigger":` + join + `,"actions":[` + greet + `]}]`, "rules[1].id"},
+	"horários demais":             {`[` + strings.Repeat(ruleJSON(`{"type":"schedule","every_minutes":5}`, say(aChannel, "a"))+",", MaxSchedules) + ruleJSON(`{"type":"schedule","every_minutes":5}`, say(aChannel, "a")) + `]`, "rules[10].trigger.type"},
 	"texto só de espaços":         {`[` + ruleJSON(button, `{"type":"reply","content":"  "}`) + `]`, "rules[0].actions[0].content"},
 	"gatilho invisível":           {`[` + ruleJSON(`{"type":"message","match":"contains","text":"\u200b"}`, reply) + `]`, "rules[0].trigger.text"},
 }
