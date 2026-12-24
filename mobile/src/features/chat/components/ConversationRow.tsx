@@ -25,6 +25,8 @@ interface ConversationRowProps {
   /** Atalho (ex.: "Amigos"): mostra este ícone no lugar do avatar com a inicial. */
   icon?: keyof typeof Ionicons.glyphMap
   onPress: () => void
+  /** Segurar: as opções da conversa. */
+  onLongPress?: () => void
 }
 
 function Subtitle({ text }: { text?: string | null }) {
@@ -36,12 +38,14 @@ function Subtitle({ text }: { text?: string | null }) {
   )
 }
 
-export function ConversationRow({ title, subtitle, avatarUri, decorationUrl, nameplateUrl, activityUserId, presence = 'none', unread = 0, icon, onPress }: ConversationRowProps) {
+export function ConversationRow({ title, subtitle, avatarUri, decorationUrl, nameplateUrl, activityUserId, presence = 'none', unread = 0, icon, onPress, onLongPress }: ConversationRowProps) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={title}
+      accessibilityHint={onLongPress ? 'Toque duas vezes e segure para ver as opções' : undefined}
       onPress={onPress}
+      onLongPress={onLongPress}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
       <Nameplate url={nameplateUrl} fade={colors.bgPrimary} />

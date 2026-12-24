@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
+import { colors, fontSize, MIN_TOUCH, radius, spacing, veil } from '../../../shared/theme/tokens'
 import { IconButton } from '../../../shared/ui/IconButton'
 import { useAuthStore } from '../../auth/store/authStore'
 import { removeQueueItem, skipMusic, type MusicItem, type MusicState } from '../api/music'
@@ -124,17 +124,17 @@ const styles = StyleSheet.create({
   now: { gap: spacing.sm },
   nowTitle: { color: colors.textStrong, fontSize: fontSize.md, fontWeight: '600' },
   meta: { color: colors.textMuted, fontSize: fontSize.xs },
-  bar: { height: 4, borderRadius: 2, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.1)' },
+  bar: { height: 4, borderRadius: 2, overflow: 'hidden', backgroundColor: veil(0.1) },
   barFill: { height: '100%', backgroundColor: '#a78bfa' },
   times: { flexDirection: 'row', justifyContent: 'space-between' },
   time: { color: colors.textFaint, fontSize: 10 },
-  button: { minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: 'rgba(255,255,255,0.1)', paddingHorizontal: spacing.md },
+  button: { minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: veil(0.1), paddingHorizontal: spacing.md },
   buttonOff: { opacity: 0.5 },
   buttonText: { color: colors.textStrong, fontSize: fontSize.sm, fontWeight: '600' },
   empty: { color: colors.textFaint, fontSize: fontSize.sm },
   queue: { gap: spacing.xs },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingLeft: spacing.sm, borderRadius: 4, minHeight: MIN_TOUCH },
-  rowMine: { backgroundColor: 'rgba(255,255,255,0.05)' },
+  rowMine: { backgroundColor: veil(0.05) },
   index: { width: 16, color: colors.textFaint, fontSize: fontSize.xs },
   rowText: { flex: 1 },
   rowTitle: { color: colors.textStrong, fontSize: fontSize.sm },

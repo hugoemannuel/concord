@@ -45,7 +45,7 @@ describe('emoji personalizado nos seletores', () => {
     const onSelect = jest.fn()
     await render(<EmojiPickerSheet title="Adicionar reação" onSelect={onSelect} onClose={jest.fn()} />)
     await fireEvent.press(screen.getByRole('button', { name: ':gato:' }))
-    expect(onSelect).toHaveBeenCalledWith('<:e1>')
+    expect(onSelect).toHaveBeenCalledWith('<:e1>', 'normal')
   })
 
   it('mensagem: vai como <:nome:id>', async () => {

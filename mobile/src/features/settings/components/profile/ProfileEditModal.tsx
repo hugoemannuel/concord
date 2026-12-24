@@ -41,13 +41,14 @@ interface FieldsProps {
   id: ProfileModalId
   value: ProfileDraft
   errors: ReturnType<typeof patchErrors>
+  nameLocked?: boolean
   onChange: (patch: DraftPatch) => void
 }
 
-function NameFields({ value, errors, onChange }: Omit<FieldsProps, 'id'>) {
+function NameFields({ value, errors, nameLocked, onChange }: Omit<FieldsProps, 'id'>) {
   return (
     <>
-      <Input label="Nome de exibição" value={value.display_name} onChangeText={(display_name) => onChange({ display_name })} error={errors.display_name} />
+      <Input editable={!nameLocked} label="Nome de exibição" value={value.display_name} onChangeText={(display_name) => onChange({ display_name })} error={errors.display_name} />
       <Text style={styles.counter}>
         {charCount(value.display_name)}/{MAX_DISPLAY_NAME}
       </Text>
@@ -58,10 +59,10 @@ function NameFields({ value, errors, onChange }: Omit<FieldsProps, 'id'>) {
 }
 
 /** O editor do campo escolhido. */
-function Fields({ id, value, errors, onChange }: FieldsProps): ReactNode {
+function Fields({ id, value, errors, nameLocked, onChange }: FieldsProps): ReactNode {
   switch (id) {
     case 'name':
-      return <NameFields value={value} errors={errors} onChange={onChange} />
+      return <NameFields value={value} errors={errors} nameLocked={nameLocked} onChange={onChange} />
     case 'pronouns':
       return <PronounsField value={value.pronouns} error={errors.pronouns} onChange={(pronouns) => onChange({ pronouns })} />
     case 'note':
@@ -81,6 +82,8 @@ interface ProfileEditModalProps {
   id: ProfileModalId
   user: User
   busy: boolean
+  /** Num servidor sem permissão de mudar o apelido: só o estilo do nome muda. */
+  nameLocked?: boolean
   /** Devolve a mensagem de erro do servidor (null = salvou). */
   onApply: (patch: DraftPatch) => Promise<string | null>
   onClose: () => void
@@ -90,7 +93,7 @@ interface ProfileEditModalProps {
  * Edita um campo do cartão com a prévia ao vivo no topo (no celular a prévia vem antes dos controles, como
  * no desktop). "Aplicar" já salva; "Cancelar" e o X descartam.
  */
-export function ProfileEditModal({ id, user, busy, onApply, onClose }: ProfileEditModalProps) {
+export function ProfileEditModal({ id, user, busy, nameLocked, onApply, onClose }: ProfileEditModalProps) {
   const saved = draftFromProfile(user)
   const [patch, setPatch] = useState<DraftPatch>({})
   const [failure, setFailure] = useState<string | null>(null)
@@ -108,7 +111,7 @@ export function ProfileEditModal({ id, user, busy, onApply, onClose }: ProfileEd
       <View accessibilityLabel="Prévia" style={styles.preview}>
         <ProfileCard profile={previewProfile(user, draft)} preview />
       </View>
-      <Fields id={id} value={draft} errors={errors} onChange={(next) => setPatch((p) => ({ ...p, ...next }))} />
+      <Fields id={id} value={draft} errors={errors} nameLocked={nameLocked} onChange={(next) => setPatch((p) => ({ ...p, ...next }))} />
       {failure ? (
         <Text accessibilityRole="alert" style={styles.error}>
           {failure}

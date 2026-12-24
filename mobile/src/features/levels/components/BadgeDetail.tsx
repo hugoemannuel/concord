@@ -2,7 +2,8 @@ import { Ionicons } from '@expo/vector-icons'
 import { Canvas, Circle, LinearGradient, RadialGradient, RoundedRect, vec } from '@shopify/react-native-skia'
 import { useState } from 'react'
 import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native'
-import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
+import { legible } from '../../../shared/theme/legible'
+import { colors, fontSize, radius, spacing, veil } from '../../../shared/theme/tokens'
 import type { Badge } from '../api/badges'
 import { formatThreshold, formatUnlockDate, progressPercent, publicStatText, rarityMeta, remainingText, statText } from '../lib/badges'
 import { BadgeIcon } from './BadgeIcon'
@@ -43,7 +44,7 @@ function RarityChip({ badge }: { badge: Badge }) {
         </Canvas>
       ) : null}
       <Ionicons name={mythic ? 'sparkles' : 'chevron-up'} size={12} color={mythic ? '#1e1b4b' : meta.color} />
-      <Text style={[styles.chipText, { color: mythic ? '#1e1b4b' : meta.color }]}>{meta.label.toUpperCase()}</Text>
+      <Text style={[styles.chipText, { color: mythic ? '#1e1b4b' : legible(meta.color) }]}>{meta.label.toUpperCase()}</Text>
     </View>
   )
 }
@@ -96,7 +97,7 @@ export function BadgeDetail({ badge, self, ownerName }: { badge: Badge; self: bo
         <BadgeIcon category={badge.category} tier={badge.tier} rarity={badge.rarity} size={HERO} value={badge.value} />
       </View>
       {title !== badge.name ? <Text style={styles.name}>{badge.name}</Text> : null}
-      <Text accessibilityRole="header" style={[styles.title, { color: mythic ? MYTHIC[2] : colors.textStrong }]}>
+      <Text accessibilityRole="header" style={[styles.title, { color: mythic ? legible(MYTHIC[2]) : colors.textStrong }]}>
         {title.toUpperCase()}
       </Text>
       <View style={styles.meta}>
@@ -129,10 +130,10 @@ const styles = StyleSheet.create({
   chipText: { fontSize: fontSize.xs, fontWeight: '800', letterSpacing: 0.5 },
   box: { alignSelf: 'stretch', marginTop: spacing.lg, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.bgInput },
   description: { color: colors.textNormal, fontSize: fontSize.sm, lineHeight: 20 },
-  divider: { height: 1, marginVertical: spacing.lg, backgroundColor: 'rgba(255,255,255,0.1)' },
+  divider: { height: 1, marginVertical: spacing.lg, backgroundColor: veil(0.1) },
   boxTitle: { color: colors.textStrong, fontSize: fontSize.sm, fontWeight: '700' },
   progress: { gap: spacing.xs, marginBottom: spacing.md },
-  bar: { height: 6, borderRadius: 3, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.1)' },
+  bar: { height: 6, borderRadius: 3, overflow: 'hidden', backgroundColor: veil(0.1) },
   barFill: { height: '100%' },
   remaining: { color: colors.textMuted, fontSize: fontSize.xs },
   ladder: { marginTop: spacing.md, flexDirection: 'row', flexWrap: 'wrap', rowGap: spacing.lg },

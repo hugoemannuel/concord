@@ -40,8 +40,8 @@ const styles = StyleSheet.create({
   card: { flexDirection: 'row', gap: spacing.md, marginHorizontal: spacing.sm, marginVertical: spacing.xs, paddingHorizontal: spacing.md, paddingVertical: 10, borderRadius: 8, borderWidth: 1, borderColor: 'rgba(167,139,250,0.2)', backgroundColor: 'rgba(139,92,246,0.1)' },
   body: { flex: 1 },
   head: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
-  name: { color: '#ddd6fe', fontSize: fontSize.sm, fontWeight: '600' },
-  tag: { color: '#ddd6fe', fontSize: 9, fontWeight: '700', letterSpacing: 0.5, backgroundColor: 'rgba(167,139,250,0.2)', paddingHorizontal: 4, borderRadius: 4, overflow: 'hidden' },
+  name: { color: colors.textBrand, fontSize: fontSize.sm, fontWeight: '600' },
+  tag: { color: colors.textBrand, fontSize: 9, fontWeight: '700', letterSpacing: 0.5, backgroundColor: 'rgba(167,139,250,0.2)', paddingHorizontal: 4, borderRadius: 4, overflow: 'hidden' },
   time: { color: colors.textFaint, fontSize: 10 },
   text: { color: colors.textNormal, fontSize: fontSize.sm, lineHeight: 20 },
   bold: { color: colors.textStrong, fontWeight: '700' }

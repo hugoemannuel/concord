@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { showToast } from '../../../../shared/store/toastStore'
-import { colors, fontSize, radius, spacing } from '../../../../shared/theme/tokens'
+import { colors, fontSize, radius, spacing, veil } from '../../../../shared/theme/tokens'
 import { Button } from '../../../../shared/ui/Button'
 import { ConfirmSheet } from '../../../../shared/ui/ConfirmSheet'
 import { IconButton } from '../../../../shared/ui/IconButton'
@@ -161,7 +161,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.sm },
   title: { flex: 1, color: colors.textStrong, fontSize: fontSize.lg, fontWeight: '700' },
   content: { padding: spacing.lg, gap: spacing.lg, paddingBottom: spacing.xxl * 3 },
-  notice: { padding: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.borderSubtle, backgroundColor: 'rgba(255,255,255,0.04)', color: colors.textSecondary, fontSize: fontSize.xs },
+  notice: { padding: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.borderSubtle, backgroundColor: veil(0.04), color: colors.textSecondary, fontSize: fontSize.xs },
   warning: { borderColor: 'rgba(245,158,11,0.3)', backgroundColor: 'rgba(245,158,11,0.1)', color: colors.textWarning },
   strong: { color: colors.textStrong, fontWeight: '700' },
   tabs: { flexDirection: 'row', gap: spacing.xs, borderBottomWidth: 1, borderBottomColor: colors.borderSubtle },

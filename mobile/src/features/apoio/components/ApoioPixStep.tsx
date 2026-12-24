@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons'
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native'
-import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
+import { colors, fontSize, MIN_TOUCH, radius, spacing, veil } from '../../../shared/theme/tokens'
 import type { ApoioCharge } from '../api/apoio'
 import { formatBRL } from '../lib/apoio'
 
@@ -43,9 +43,9 @@ const styles = StyleSheet.create({
   copy: { alignSelf: 'stretch', minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, borderRadius: radius.md, backgroundColor: colors.brand },
   copyText: { color: colors.white, fontSize: fontSize.md, fontWeight: '600' },
   down: { opacity: 0.7 },
-  code: { alignSelf: 'stretch', borderRadius: radius.md, backgroundColor: 'rgba(255,255,255,0.05)', paddingHorizontal: spacing.md, paddingVertical: spacing.sm, color: colors.textMuted, fontSize: fontSize.xs, fontFamily: 'monospace' },
+  code: { alignSelf: 'stretch', borderRadius: radius.md, backgroundColor: veil(0.05), paddingHorizontal: spacing.md, paddingVertical: spacing.sm, color: colors.textMuted, fontSize: fontSize.xs, fontFamily: 'monospace' },
   qr: { width: 200, height: 200, borderRadius: radius.md, backgroundColor: colors.white },
-  waiting: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderRadius: radius.pill, backgroundColor: 'rgba(255,255,255,0.07)', paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
+  waiting: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderRadius: radius.pill, backgroundColor: veil(0.07), paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.yellow },
   waitingText: { color: colors.textNormal, fontSize: fontSize.xs, fontWeight: '600' },
   small: { color: colors.textMuted, fontSize: fontSize.xs, textAlign: 'center' }

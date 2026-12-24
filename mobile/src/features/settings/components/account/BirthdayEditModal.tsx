@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
-import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../../shared/theme/tokens'
+import { colors, fontSize, MIN_TOUCH, radius, spacing, veil } from '../../../../shared/theme/tokens'
 import { Button } from '../../../../shared/ui/Button'
 import { Input } from '../../../../shared/ui/Input'
 import { ModalSheet } from '../../../../shared/ui/ModalSheet'
@@ -115,7 +115,7 @@ const styles = StyleSheet.create({
   select: { minHeight: MIN_TOUCH, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.borderNormal, backgroundColor: colors.bgInput },
   selectText: { color: colors.textNormal, fontSize: fontSize.md },
   months: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
-  month: { minHeight: MIN_TOUCH, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radius.md, backgroundColor: 'rgba(255,255,255,0.06)' },
+  month: { minHeight: MIN_TOUCH, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radius.md, backgroundColor: veil(0.06) },
   monthOn: { backgroundColor: colors.brand },
   monthText: { color: colors.textNormal, fontSize: fontSize.sm },
   warn: { color: colors.textWarning, fontSize: fontSize.xs },

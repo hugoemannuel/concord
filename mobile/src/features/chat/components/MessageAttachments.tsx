@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native'
-import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
+import { colors, fontSize, radius, spacing, veil } from '../../../shared/theme/tokens'
 import type { Attachment } from '../api/messages'
 import { useMediaSrc } from '../hooks/useMediaSrc'
 import { fitMedia, splitAttachments } from '../lib/attachments'
@@ -70,7 +70,7 @@ export function MessageAttachments({ attachments }: { attachments: Attachment[] 
 const styles = StyleSheet.create({
   list: { marginTop: spacing.xs, gap: spacing.sm },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  media: { maxWidth: '100%', borderRadius: radius.md, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.05)', alignItems: 'center', justifyContent: 'center' },
+  media: { maxWidth: '100%', borderRadius: radius.md, overflow: 'hidden', backgroundColor: veil(0.05), alignItems: 'center', justifyContent: 'center' },
   fill: { width: '100%', height: '100%' },
   failed: { color: colors.textMuted, fontSize: fontSize.xs, textAlign: 'center', padding: spacing.sm }
 })

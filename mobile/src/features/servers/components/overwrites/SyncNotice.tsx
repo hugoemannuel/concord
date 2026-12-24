@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { showToast } from '../../../../shared/store/toastStore'
-import { colors, fontSize, radius, spacing } from '../../../../shared/theme/tokens'
+import { colors, fontSize, radius, spacing, veil } from '../../../../shared/theme/tokens'
 import { Button } from '../../../../shared/ui/Button'
 import { syncChannelWithCategory } from '../../api/categories'
 import { actionErrorMessage } from '../../lib/permissionErrors'
@@ -48,7 +48,7 @@ export function SyncNotice({ serverId, channelId, canSync }: { serverId: string;
 }
 
 const styles = StyleSheet.create({
-  box: { gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.borderSubtle, backgroundColor: 'rgba(255,255,255,0.03)', color: colors.textMuted, fontSize: fontSize.sm },
+  box: { gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.borderSubtle, backgroundColor: veil(0.03), color: colors.textMuted, fontSize: fontSize.sm },
   warning: { borderColor: 'rgba(252,181,41,0.4)', backgroundColor: 'rgba(252,181,41,0.1)' },
   text: { color: colors.textNormal, fontSize: fontSize.sm },
   strong: { color: colors.textStrong, fontWeight: '700' },

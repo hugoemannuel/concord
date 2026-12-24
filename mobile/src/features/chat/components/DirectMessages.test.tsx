@@ -1,15 +1,18 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 import type { WsEvent } from '../../../shared/api/ws'
+import { useToastStore } from '../../../shared/store/toastStore'
+import { useFriendsStore } from '../../friends/store/friendsStore'
 import { useAuthStore } from '../../auth/store/authStore'
 import { listFriends } from '../../friends/api/friends'
 import { fetchPresence } from '../../friends/api/presence'
 import { usePresenceStore } from '../../friends/store/presenceStore'
-import { getOrCreateConversationWith, listConversations, type ConversationPerson, type ConversationSummary } from '../api/conversations'
+import { getOrCreateConversationWith, hideConversation, listConversations, type ConversationPerson, type ConversationSummary } from '../api/conversations'
 import { useConversationsStore } from '../store/conversationsStore'
 import { DirectMessages } from './DirectMessages'
 import { fetchActivities } from '../../activity/api/activities'
 
 jest.mock('expo-secure-store')
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }))
 jest.mock('../api/conversations')
 jest.mock('../../friends/api/friends')
 jest.mock('../../friends/api/presence')
@@ -22,6 +25,7 @@ jest.mock('../../../shared/api/realtime', () => ({ onRealtimeReconnect: jest.fn(
 const list = jest.mocked(listConversations)
 const friends = jest.mocked(listFriends)
 const presence = jest.mocked(fetchPresence)
+const hide = jest.mocked(hideConversation)
 const open = jest.mocked(getOrCreateConversationWith)
 
 const person = (id: string, name: string): ConversationPerson => ({ id, username: id, display_name: name })
@@ -55,12 +59,45 @@ describe('DirectMessages', () => {
 
   beforeEach(() => {
     jest.clearAllMocks()
+    useFriendsStore.setState({ pending: [] })
     useConversationsStore.setState(useConversationsStore.getInitialState(), true)
     usePresenceStore.setState(usePresenceStore.getInitialState(), true)
     useAuthStore.setState({ user: { id: 'me', username: 'eu', display_name: 'Eu', email: 'e@x.co' } })
     list.mockResolvedValue([dm('d1', person('u1', 'Paulo Kogos'), T1), group('g1', 'DEVS do SALINHA', T2)])
     friends.mockResolvedValue([person('f1', 'Maria José'), person('u1', 'Paulo Kogos')])
     presence.mockResolvedValue({ u1: 'online' })
+  })
+
+  it('segurar uma DM oferece fechá-la; ela some da lista', async () => {
+    hide.mockResolvedValue(undefined)
+    await setup()
+    await fireEvent(await screen.findByRole('button', { name: 'Paulo Kogos' }), 'longPress')
+    list.mockResolvedValue([group('g1', 'DEVS do SALINHA', T2)])
+    await fireEvent.press(screen.getByRole('menuitem', { name: 'Fechar DM' }))
+    expect(hide).toHaveBeenCalledWith('d1')
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Paulo Kogos' })).toBeNull())
+  })
+
+  it('falhou ao fechar: avisa e a DM continua', async () => {
+    hide.mockRejectedValue(new Error('rede'))
+    await setup()
+    await fireEvent(await screen.findByRole('button', { name: 'Paulo Kogos' }), 'longPress')
+    await fireEvent.press(screen.getByRole('menuitem', { name: 'Fechar DM' }))
+    await waitFor(() => expect(useToastStore.getState().current?.text).toBe('Não foi possível fechar a DM.'))
+    expect(screen.getByRole('button', { name: 'Paulo Kogos' })).toBeOnTheScreen()
+  })
+
+  it('segurar um grupo abre os detalhes dele', async () => {
+    await setup()
+    await fireEvent(await screen.findByRole('button', { name: 'DEVS do SALINHA' }), 'longPress')
+    expect(screen.getByText('Detalhes do grupo')).toBeOnTheScreen()
+  })
+
+  it('pedidos de amizade à espera aparecem no atalho Amigos', async () => {
+    useFriendsStore.setState({ pending: [{ direction: 'incoming' }, { direction: 'outgoing' }] as never })
+    await setup()
+    expect(await screen.findByLabelText('1 mensagem não lida')).toBeOnTheScreen()
+
   })
 
   it('mostra as conversas: DM pelo nome do outro e grupo com "N membros"', async () => {
@@ -159,6 +196,7 @@ describe('DirectMessages', () => {
 describe('DirectMessages: faixa e moldura (#482)', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    useFriendsStore.setState({ pending: [] })
     useConversationsStore.setState(useConversationsStore.getInitialState(), true)
     usePresenceStore.setState(usePresenceStore.getInitialState(), true)
     useAuthStore.setState({ user: { id: 'me', username: 'eu', display_name: 'Eu', email: 'e@x.co' } })
@@ -181,6 +219,7 @@ jest.mock('../../activity/api/activities', () => ({ fetchActivities: jest.fn(() 
 describe('DirectMessages: atividade', () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    useFriendsStore.setState({ pending: [] })
     useConversationsStore.setState(useConversationsStore.getInitialState(), true)
     usePresenceStore.setState(usePresenceStore.getInitialState(), true)
     useAuthStore.setState({ user: { id: 'me', username: 'eu', display_name: 'Eu', email: 'e@x.co' } })

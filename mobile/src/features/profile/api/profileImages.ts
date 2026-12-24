@@ -3,6 +3,8 @@ import { uploadFile, type UploadFile } from '../../../shared/api/upload'
 import type { User } from '../../auth/store/authStore'
 
 export type ProfileImageKind = 'avatar' | 'banner'
+/** O que se envia para o perfil: as fotos e a imagem própria da faixa. */
+export type ProfileMediaKind = ProfileImageKind | 'nameplate'
 
 /** O que cada recusa de imagem quer dizer (foto de perfil, de bot e de webhook: a mesma regra). */
 export const PROFILE_IMAGE_ERRORS: Record<number, string> = {
@@ -12,11 +14,11 @@ export const PROFILE_IMAGE_ERRORS: Record<number, string> = {
 }
 
 /** Sobe o avatar ou o banner; devolve a conta atualizada. */
-export function uploadProfileImage(kind: ProfileImageKind, file: UploadFile, onProgress?: (fraction: number) => void): Promise<User> {
+export function uploadProfileImage(kind: ProfileMediaKind, file: UploadFile, onProgress?: (fraction: number) => void): Promise<User> {
   return uploadFile<User>(`/users/me/${kind}`, file, {}, { onProgress }, PROFILE_IMAGE_ERRORS)
 }
 
 /** Tira o avatar/banner (volta à inicial do nome / à cor do banner). */
-export function deleteProfileImage(kind: ProfileImageKind): Promise<User> {
+export function deleteProfileImage(kind: ProfileMediaKind): Promise<User> {
   return request<User>(`/users/me/${kind}`, { method: 'DELETE' })
 }

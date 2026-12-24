@@ -42,3 +42,6 @@ yarn-error.*
 
 # saída do Gradle dos módulos nativos do app
 /modules/*/android/build/
+
+# Relatório de cobertura (jest --coverage, scripts/crap.mjs)
+coverage/

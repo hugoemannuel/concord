@@ -16,6 +16,10 @@ import { channelSections } from '../lib/channelSections'
 import { IconButton } from '../../../shared/ui/IconButton'
 import { useMutedChannels } from '../../notifications/hooks/useMutedChannels'
 import { useNotifySettingsStore } from '../../notifications/store/notifySettingsStore'
+import { ServerBackdrop } from '../../serverprofile/components/ServerBackdrop'
+import { ServerHeaderArt } from '../../serverprofile/components/ServerHeaderArt'
+import { PendingRequestsRow } from '../../joinrequests/components/PendingRequestsRow'
+import { ServerMatchesSection } from '../../salinhasEmJogo/components/ServerMatchesSection'
 import { SidebarTopics } from '../../topics/components/SidebarTopics'
 
 interface ChannelListProps {
@@ -125,7 +129,9 @@ export function ChannelList({ serverId, serverName, onOpenMenu, channels, layout
 
   return (
     <View style={styles.container}>
+      <ServerBackdrop serverId={serverId} />
       <View style={styles.header}>
+        {serverId ? <ServerHeaderArt serverId={serverId} fade={colors.bgPrimary} /> : null}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`${serverName}, menu do servidor`}
@@ -156,6 +162,8 @@ export function ChannelList({ serverId, serverName, onOpenMenu, channels, layout
             <Button title="Tentar de novo" onPress={onRetry} variant="secondary" />
           </View>
         ) : null}
+        {serverId ? <PendingRequestsRow serverId={serverId} /> : null}
+        {serverId ? <ServerMatchesSection serverId={serverId} /> : null}
         {channelSections(channels, layout).map((section) => (
           <View key={section.key}>
             {section.title ? <SectionTitle title={section.title} category={layout?.categories.find((c) => c.id === section.key)} onLongPress={onLongPressCategory} /> : null}
@@ -182,7 +190,7 @@ export function ChannelList({ serverId, serverName, onOpenMenu, channels, layout
 
 const styles = StyleSheet.create({
   chat: { minWidth: 32, minHeight: 32, alignItems: 'center', justifyContent: 'center' },
-  container: { flex: 1, backgroundColor: colors.bgPrimary, borderTopLeftRadius: radius.lg },
+  container: { flex: 1, backgroundColor: colors.bgPrimary, borderTopLeftRadius: radius.lg, overflow: 'hidden' },
   header: { flexDirection: 'row', alignItems: 'center', paddingRight: spacing.xs },
   serverButton: { flex: 1, minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, margin: spacing.xs, paddingHorizontal: spacing.md, borderRadius: radius.md },
   server: { flexShrink: 1, color: colors.textStrong, fontSize: fontSize.lg, fontWeight: '700', paddingVertical: spacing.md },

@@ -6,6 +6,11 @@ import { spacing } from '../../../../shared/theme/tokens'
 import { Avatar } from '../../../../shared/ui/Avatar'
 import { Button } from '../../../../shared/ui/Button'
 import { Input } from '../../../../shared/ui/Input'
+import { SettingsBlock } from '../../../../shared/ui/SettingsBlock'
+import { UnsavedBar } from '../../../../shared/ui/UnsavedBar'
+import { ServerCardView } from '../../../serverprofile/components/ServerCardView'
+import { ServerProfileFields } from '../../../serverprofile/components/ServerProfileFields'
+import { useProfileDraft } from '../../../serverprofile/hooks/useProfileDraft'
 import { removeServerIcon, updateServer, uploadServerIcon, type Server } from '../../api/servers'
 import { actionErrorMessage } from '../../lib/permissionErrors'
 import { useServersStore } from '../../store/serversStore'
@@ -50,9 +55,10 @@ function IconField({ server, busy, run }: { server: Server; busy: boolean; run: 
   )
 }
 
-/** "Perfil do servidor" no app: nome e ícone (a descrição, a arte e o cartão ficam no desktop por ora). */
+/** "Perfil do servidor": nome, ícone e o cartão que os outros veem (banner, traços, descrição e jogos). */
 export function OverviewSection({ serverId }: { serverId: string }) {
   const server = useServersStore((s) => s.servers.find((sv) => sv.id === serverId))
+  const form = useProfileDraft(serverId)
   const [name, setName] = useState(server?.name ?? '')
   const [busy, setBusy] = useState(false)
   if (!server) return null
@@ -61,18 +67,32 @@ export function OverviewSection({ serverId }: { serverId: string }) {
     void fn().finally(() => setBusy(false))
   }
   const trimmed = name.trim()
-  const dirty = trimmed.length > 0 && trimmed !== server.name
+  const renamed = trimmed !== server.name
+  const save = async (): Promise<void> => {
+    if (renamed && !(await saveWith(() => updateServer(server.id, { name: trimmed }), 'Não foi possível salvar.', 'Servidor atualizado.'))) return
+    if (form.dirty && (await form.save())) showToast('Servidor atualizado.')
+  }
+  const reset = (): void => {
+    setName(server.name)
+    form.reset()
+  }
   return (
     <View style={styles.form}>
+      {form.preview ? (
+        <SettingsBlock title="Como aparece para os outros">
+          <ServerCardView card={{ ...form.preview, name: trimmed || server.name, icon_url: server.icon_url }} />
+        </SettingsBlock>
+      ) : null}
       <IconField server={server} busy={busy} run={run} />
       <Input label="Nome do servidor" value={name} onChangeText={setName} maxLength={MAX_SERVER_NAME} />
-      <Button title={busy ? 'Salvando…' : 'Salvar'} onPress={() => run(() => saveWith(() => updateServer(server.id, { name: trimmed }), 'Não foi possível salvar.', 'Servidor atualizado.'))} disabled={!dirty || busy} />
+      {form.draft ? <ServerProfileFields serverId={serverId} draft={form.draft} onChange={form.change} /> : null}
+      {renamed || form.dirty ? <UnsavedBar saving={busy || form.saving} problem={trimmed ? null : 'Escreva um nome para o servidor.'} onReset={reset} onSave={() => run(save)} /> : null}
     </View>
   )
 }
 
 const styles = StyleSheet.create({
-  form: { gap: spacing.lg },
+  form: { gap: spacing.xl },
   icon: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
   iconActions: { flex: 1, gap: spacing.sm }
 })

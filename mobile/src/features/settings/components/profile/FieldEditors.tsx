@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
-import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../../shared/theme/tokens'
+import { colors, fontSize, MIN_TOUCH, radius, spacing, veil } from '../../../../shared/theme/tokens'
 import { IconButton } from '../../../../shared/ui/IconButton'
 import { MAX_LINKS } from '../../../profile/lib/profileLinks'
 import { charCount, MAX_BIO, MAX_PRONOUNS, MAX_STATUS_TEXT } from '../../../profile/lib/profileValidation'
@@ -124,7 +124,7 @@ const styles = StyleSheet.create({
   error: { color: colors.textDanger, fontSize: fontSize.xs },
   linkRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   linkInput: { flex: 1 },
-  add: { minHeight: MIN_TOUCH, alignSelf: 'flex-start', justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radius.md, backgroundColor: 'rgba(255,255,255,0.1)' },
+  add: { minHeight: MIN_TOUCH, alignSelf: 'flex-start', justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radius.md, backgroundColor: veil(0.1) },
   addOff: { opacity: 0.4 },
   addText: { color: colors.textStrong, fontSize: fontSize.sm, fontWeight: '500' },
   reset: { minHeight: MIN_TOUCH, justifyContent: 'center', alignSelf: 'flex-start' },

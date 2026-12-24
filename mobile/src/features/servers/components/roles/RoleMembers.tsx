@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useState } from 'react'
 import { showToast } from '../../../../shared/store/toastStore'
-import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../../shared/theme/tokens'
+import { colors, fontSize, MIN_TOUCH, radius, spacing, veil } from '../../../../shared/theme/tokens'
 import { Avatar } from '../../../../shared/ui/Avatar'
 import type { ServerMember } from '../../api/members'
 import { actionErrorMessage } from '../../lib/permissionErrors'
@@ -83,7 +83,7 @@ const styles = StyleSheet.create({
   box: { borderRadius: radius.lg, overflow: 'hidden' },
   line: { minHeight: MIN_TOUCH + 4, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.sm },
   name: { flex: 1, color: colors.textNormal, fontSize: fontSize.md },
-  action: { minHeight: 36, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radius.md, backgroundColor: 'rgba(255,255,255,0.08)' },
+  action: { minHeight: 36, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radius.md, backgroundColor: veil(0.08) },
   pressed: { opacity: 0.75 },
   actionText: { color: colors.textNormal, fontSize: fontSize.sm, fontWeight: '500' },
   empty: { color: colors.textFaint, fontSize: fontSize.sm, paddingVertical: spacing.sm }

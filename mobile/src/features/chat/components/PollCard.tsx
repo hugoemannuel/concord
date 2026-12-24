@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native'
 import { API_BASE_URL } from '../../../shared/lib/config'
 import { showToast } from '../../../shared/store/toastStore'
-import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
+import { colors, fontSize, MIN_TOUCH, radius, spacing, veil } from '../../../shared/theme/tokens'
 import { Button } from '../../../shared/ui/Button'
 import { useNow } from '../../disappearing/hooks/useNow'
 import type { Poll, PollAnswer } from '../api/messages'
@@ -173,7 +173,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.borderSubtle,
-    backgroundColor: 'rgba(255,255,255,0.04)'
+    backgroundColor: veil(0.04)
   },
   rowSelected: { borderColor: colors.brand, backgroundColor: 'rgba(88,101,242,0.15)' },
   rowMine: { borderColor: 'rgba(88,101,242,0.6)' },

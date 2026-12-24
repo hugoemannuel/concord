@@ -2,7 +2,7 @@ import * as Clipboard from 'expo-clipboard'
 import { useEffect, useState } from 'react'
 import { Pressable, Share, StyleSheet, Text, View } from 'react-native'
 import { showToast } from '../../../../shared/store/toastStore'
-import { colors, fontSize, radius, spacing } from '../../../../shared/theme/tokens'
+import { colors, fontSize, radius, spacing, veil } from '../../../../shared/theme/tokens'
 import { Button } from '../../../../shared/ui/Button'
 import { ConfirmSheet } from '../../../../shared/ui/ConfirmSheet'
 import { getInviteCode, rotateInviteCode } from '../../api/servers'
@@ -82,7 +82,7 @@ export function InviteLinkBox({ serverId }: { serverId: string }) {
 }
 
 const styles = StyleSheet.create({
-  box: { gap: spacing.sm, padding: spacing.lg, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.borderSubtle, backgroundColor: 'rgba(255,255,255,0.05)' },
+  box: { gap: spacing.sm, padding: spacing.lg, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.borderSubtle, backgroundColor: veil(0.05) },
   label: { color: colors.textMuted, fontSize: fontSize.sm, fontWeight: '500' },
   link: { color: colors.textStrong, fontSize: fontSize.sm, fontFamily: 'monospace', paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.md, backgroundColor: colors.bgInput },
   actions: { flexDirection: 'row', gap: spacing.sm },

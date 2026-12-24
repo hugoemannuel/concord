@@ -24,8 +24,8 @@ describe('ações da mensagem (mesmas rotas do desktop)', () => {
   })
 
   it('reage com POST e tira com DELETE e o emoji na query', async () => {
-    await addReaction(channel, 'm1', '👍')
-    expect(request).toHaveBeenCalledWith('/channels/c1/messages/m1/reactions', { method: 'POST', body: JSON.stringify({ emoji: '👍' }) })
+    await addReaction(channel, 'm1', '👍', true)
+    expect(request).toHaveBeenCalledWith('/channels/c1/messages/m1/reactions', { method: 'POST', body: JSON.stringify({ emoji: '👍', super: true }) })
     await removeReaction(dm, 'm1', ':gato:')
     expect(request).toHaveBeenCalledWith('/conversations/d1/messages/m1/reactions?emoji=%3Agato%3A', { method: 'DELETE' })
   })

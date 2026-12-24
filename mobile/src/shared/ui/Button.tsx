@@ -24,7 +24,7 @@ const BACKGROUND: Record<Variant, string> = {
 
 const TEXT: Record<Variant, string> = {
   primary: colors.white,
-  secondary: colors.white,
+  secondary: colors.textStrong,
   danger: colors.white,
   contrast: colors.bgTertiary
 }

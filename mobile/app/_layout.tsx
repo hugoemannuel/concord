@@ -31,12 +31,18 @@ import { registerCallService } from '../src/features/call/lib/notifeeForeground'
 import { useNotificationTap } from '../src/features/notifications/hooks/useNotificationTap'
 import { usePersonalNotesLive } from '../src/features/personalNotes/hooks/usePersonalNotesLive'
 import { usePushRegistration } from '../src/features/notifications/hooks/usePushRegistration'
+import { useThemeSync } from '../src/features/appearance/hooks/useThemeSync'
+import { useAppSounds } from '../src/features/appsounds/hooks/useAppSounds'
 import { useTopicsLive } from '../src/features/topics/hooks/useTopicsLive'
+import { useFriendsLive } from '../src/features/friends/hooks/useFriendsLive'
+import { useUserUpdates } from '../src/features/profile/hooks/useUserUpdates'
+import { useServersLive } from '../src/features/servers/hooks/useServersLive'
+import { useSalinhasEvents } from '../src/features/salinhasEmJogo/hooks/useSalinhasEvents'
 import { useResetOnSignOut } from '../src/features/servers/hooks/useResetOnSignOut'
 import { useNetworkWatcher, useRealtimeSession } from '../src/features/auth/hooks/useRealtimeSession'
 import { bindAuthSession } from '../src/features/auth/lib/bindAuthSession'
 import { useAuthStore } from '../src/features/auth/store/authStore'
-import { colors } from '../src/shared/theme/tokens'
+import { colors, isLightTheme } from '../src/shared/theme/tokens'
 import { ErrorBoundary } from '../src/shared/ui/ErrorBoundary'
 
 // A tarefa do serviço em primeiro plano da chamada precisa estar registrada antes de ele ser ligado (ADR 0028).
@@ -76,7 +82,13 @@ function Gate() {
   useAppUpdate()
   useSoundboardEvents()
   useGroupDmLive()
+  useServersLive()
+  useSalinhasEvents()
+  useFriendsLive()
+  useUserUpdates()
   usePersonalNotesLive()
+  useThemeSync()
+  useAppSounds()
 
   useEffect(() => {
     void useAuthStore.getState().restore()
@@ -110,7 +122,7 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.bgApp }}>
       <SafeAreaProvider>
-        <StatusBar style="light" />
+        <StatusBar style={isLightTheme ? 'dark' : 'light'} />
         <ErrorReportBridge />
         <ErrorBoundary>
           <Gate />

@@ -10,11 +10,13 @@ import { Input } from '../../../shared/ui/Input'
 import { ModalSheet } from '../../../shared/ui/ModalSheet'
 import { showToast } from '../../../shared/store/toastStore'
 import { useAuthStore } from '../../auth/store/authStore'
-import type { ConversationPerson } from '../../chat/api/conversations'
+import { ApiError } from '../../../shared/api/client'
+import { pickProfileImage } from '../../profile/lib/pickProfileImage'
+import type { ConversationPerson, ConversationSummary } from '../../chat/api/conversations'
 import { useConversationsStore } from '../../chat/store/conversationsStore'
 import { withFriendNicknames } from '../../personalNotes/lib/friendNames'
 import { useFriendNicknameStore } from '../../personalNotes/store/friendNicknameStore'
-import { leaveGroup, removeGroupMember, renameGroup } from '../api/groups'
+import { leaveGroup, removeGroupMember, renameGroup, uploadGroupIcon } from '../api/groups'
 import { GroupPickerSheet } from './GroupPickerSheet'
 
 interface GroupInfoSheetProps {
@@ -43,6 +45,25 @@ function MemberRow({ member, owner, onRemove }: { member: ConversationPerson; ow
       </Text>
       {owner ? <Text style={styles.owner}>Dono</Text> : null}
       {onRemove ? <IconButton icon="person-remove" label={`Remover ${member.display_name} do grupo`} onPress={onRemove} /> : null}
+    </View>
+  )
+}
+
+/** A foto do grupo: tocar escolhe outra na galeria, com recorte quadrado. */
+function GroupIconField({ group }: { group: ConversationSummary }) {
+  const [busy, setBusy] = useState(false)
+  async function change(): Promise<void> {
+    const picked = await pickProfileImage('avatar')
+    if (!picked) return
+    if ('error' in picked) return showToast(picked.error, 'error')
+    setBusy(true)
+    await uploadGroupIcon(group.id, picked.file).then(reload, (err: unknown) => showToast(err instanceof ApiError && err.message ? err.message : 'Não foi possível trocar o ícone.', 'error'))
+    setBusy(false)
+  }
+  return (
+    <View style={styles.icon}>
+      <Avatar name={group.name || 'Grupo'} uri={group.icon_url} size={64} />
+      <Button title="Trocar ícone" label="Trocar ícone do grupo" variant="secondary" onPress={() => void change()} loading={busy} />
     </View>
   )
 }
@@ -89,6 +110,7 @@ export function GroupInfoSheet({ conversationId, onClose, onLeft }: GroupInfoShe
 
   return (
     <ModalSheet title="Detalhes do grupo" onClose={onClose}>
+      <GroupIconField group={group} />
       <RenameField id={group.id} current={group.name} />
       <Text style={styles.section}>Membros — {group.members.length}</Text>
       {withFriendNicknames(group.members, nicknames).map((m) => (
@@ -101,6 +123,7 @@ export function GroupInfoSheet({ conversationId, onClose, onLeft }: GroupInfoShe
 }
 
 const styles = StyleSheet.create({
+  icon: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
   rename: { gap: spacing.sm },
   section: { color: colors.textMuted, fontSize: fontSize.xs, fontWeight: '700', textTransform: 'uppercase' },
   member: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: MIN_TOUCH, overflow: 'hidden', borderRadius: radius.md },

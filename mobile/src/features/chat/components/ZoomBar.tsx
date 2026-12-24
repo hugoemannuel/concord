@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons'
 import { Pressable, StyleSheet, View } from 'react-native'
-import { colors, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
+import { darkColors, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
 import { zoomLimit } from '../lib/imageZoom'
 
 interface ZoomBarProps {
@@ -15,10 +15,10 @@ export function ZoomBar({ scale, onZoomOut, onZoomIn }: ZoomBarProps) {
   return (
     <View style={styles.bar}>
       <BarButton label="Diminuir zoom" disabled={limit === 'min'} onPress={onZoomOut}>
-        <Ionicons name="remove" size={22} color={colors.textNormal} />
+        <Ionicons name="remove" size={22} color={darkColors.textNormal} />
       </BarButton>
       <BarButton label="Aumentar zoom" disabled={limit === 'max'} onPress={onZoomIn}>
-        <Ionicons name="add" size={22} color={colors.textNormal} />
+        <Ionicons name="add" size={22} color={darkColors.textNormal} />
       </BarButton>
     </View>
   )

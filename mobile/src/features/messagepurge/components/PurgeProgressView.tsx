@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native'
-import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
+import { colors, fontSize, spacing, veil } from '../../../shared/theme/tokens'
 import { Button } from '../../../shared/ui/Button'
 import type { PurgeProgress } from '../api/messagePurge'
 import { progressText } from '../lib/purgeScope'
@@ -24,7 +24,7 @@ export function PurgeProgressView({ progress, notice, onClose }: { progress: Pur
 const styles = StyleSheet.create({
   body: { gap: spacing.md },
   title: { color: colors.textStrong, fontSize: fontSize.md, fontWeight: '600' },
-  track: { height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.1)' },
+  track: { height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: veil(0.1) },
   bar: { height: '100%', backgroundColor: colors.textStrong },
   muted: { color: colors.textMuted, fontSize: fontSize.sm }
 })

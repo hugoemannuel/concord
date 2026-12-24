@@ -4,6 +4,7 @@ import { ApiError } from '../../../shared/api/client'
 import { useToastStore } from '../../../shared/store/toastStore'
 import { addReaction, deleteMessage, editMessage, pinMessage, removeReaction } from '../api/messageActions'
 import type { Message } from '../api/messages'
+import { useSuperBurstStore } from '../store/superBurstStore'
 import { useMessageActions } from './useMessageActions'
 
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn().mockResolvedValue(true) }))
@@ -45,7 +46,29 @@ describe('useMessageActions', () => {
     const { hook, current } = await setup()
     await act(async () => hook.result.current.toggleReaction(msg(), '🔥'))
     expect(current().reactions).toEqual([{ emoji: '🔥', count: 1, user_ids: ['eu'] }])
-    expect(addReaction).toHaveBeenCalledWith({ kind: 'channel', id: 'c1' }, 'm1', '🔥')
+    expect(addReaction).toHaveBeenCalledWith({ kind: 'channel', id: 'c1' }, 'm1', '🔥', false)
+  })
+
+  it('super reação: marca como super, estoura na hora e avisa o servidor', async () => {
+    jest.mocked(addReaction).mockResolvedValue(undefined)
+    useSuperBurstStore.setState({ bursts: [] })
+    const { hook, current } = await setup()
+    const mine = msg({ reactions: [{ emoji: '🔥', count: 1, user_ids: ['eu'] }] })
+    await act(async () => hook.result.current.toggleReaction(mine, '🔥', 'super'))
+    expect(addReaction).toHaveBeenCalledWith({ kind: 'channel', id: 'c1' }, 'm1', '🔥', true)
+    expect(current().reactions?.[0].super_user_ids).toEqual(['eu'])
+    expect(useSuperBurstStore.getState().bursts).toHaveLength(1)
+  })
+
+  it('"Adicionar super reação" abre o seletor já em super; "Encaminhar" guarda a mensagem', async () => {
+    const { hook } = await setup()
+    await act(async () => hook.result.current.runAction(msg(), 'super-react'))
+    expect(hook.result.current.pickerFor?.id).toBe('m1')
+    expect(hook.result.current.pickerSuper).toBe(true)
+    await act(async () => hook.result.current.openPicker(msg()))
+    expect(hook.result.current.pickerSuper).toBe(false)
+    await act(async () => hook.result.current.runAction(msg(), 'forward'))
+    expect(hook.result.current.forwarding?.id).toBe('m1')
   })
 
   it('tocar de novo na minha reação tira', async () => {

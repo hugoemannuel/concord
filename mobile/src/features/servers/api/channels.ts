@@ -58,6 +58,8 @@ export interface ChannelPlacement {
 export interface ChannelLayout {
   categories: ChannelCategory[]
   channels: ChannelPlacement[]
+  /** Identifica a lista lida: volta na gravação para o servidor recusar se ela mudou. */
+  revision?: string
 }
 
 export function getChannelLayout(serverId: string): Promise<ChannelLayout> {

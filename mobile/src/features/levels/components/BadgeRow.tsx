@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
-import { colors, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
+import { colors, MIN_TOUCH, radius, spacing, veil } from '../../../shared/theme/tokens'
 import { badgeLabel, profileBadgeRow } from '../lib/badges'
 import { useBadgeStore } from '../store/badgeStore'
 import { BadgeIcon } from './BadgeIcon'
@@ -55,7 +55,7 @@ export function BadgeRow({ userId, name, max = 6, compact = false }: BadgeRowPro
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignSelf: 'flex-start', flexWrap: 'wrap', alignItems: 'center', gap: 2, paddingHorizontal: spacing.xs, borderRadius: radius.md, borderWidth: 1, borderColor: colors.borderSubtle, backgroundColor: colors.bgInput },
   item: { minWidth: MIN_TOUCH, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
-  rowCompact: { gap: 4, paddingHorizontal: 6, paddingVertical: 3, borderRadius: radius.md, borderColor: 'rgba(255,255,255,0.12)', backgroundColor: 'rgba(255,255,255,0.10)' },
+  rowCompact: { gap: 4, paddingHorizontal: 6, paddingVertical: 3, borderRadius: radius.md, borderColor: veil(0.12), backgroundColor: veil(0.10) },
   itemCompact: { minWidth: 26, minHeight: 26, alignItems: 'center', justifyContent: 'center' },
   more: { color: colors.textSecondary, fontSize: 12, fontWeight: '600' }
 })

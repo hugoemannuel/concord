@@ -1,11 +1,12 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native'
-import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
+import { colors, fontSize, spacing, veil } from '../../../shared/theme/tokens'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { useMessageTextInfo } from './markdown/messageTextContext'
 import { dayLabelText } from '../lib/dayLabel'
 import type { GroupedMessage } from '../lib/messageGroups'
 import { isMaestroMessageKind } from '../../music/lib/music'
 import { MusicMessage } from '../../music/components/MusicMessage'
+import { withServerLook } from '../../memberProfiles/lib/memberProfile'
 import { ProfileTap } from '../../profile/components/ProfileTap'
 import { useAuthorName } from '../hooks/useAuthorName'
 import { useMessageRow } from './messageRowContext'
@@ -51,6 +52,7 @@ function MessageRow({ item, name, timeZone, onOpenProfile }: { item: GroupedMess
   const row = useMessageRow()
   const text = useMessageTextInfo()
   const highlighted = row?.highlightedId === message.id
+  const author = withServerLook<{ avatar_url?: string | null; avatar_decoration_url?: string | null }>(message.author ?? {}, text?.profiles?.[personIdOf(message) ?? ''])
   const mentioned = Boolean(text?.mentionsMe(message))
   return (
     <Pressable
@@ -65,7 +67,7 @@ function MessageRow({ item, name, timeZone, onOpenProfile }: { item: GroupedMess
         <View style={styles.gutter}>
           {showHeader ? (
             <ProfileTap userId={personIdOf(message)} label={name} onOpen={onOpenProfile}>
-              <Avatar name={name} uri={message.author?.avatar_url} size={40} decorationUrl={message.author?.avatar_decoration_url} />
+              <Avatar name={name} uri={author.avatar_url} size={40} decorationUrl={author.avatar_decoration_url} />
             </ProfileTap>
           ) : (
             <ExpiryMark expiresAt={message.expires_at} />
@@ -77,6 +79,7 @@ function MessageRow({ item, name, timeZone, onOpenProfile }: { item: GroupedMess
           {message.topic ? <TopicCard topic={message.topic} /> : null}
           {row && message.reactions?.length ? (
             <ReactionChips
+              messageId={message.id}
               reactions={message.reactions}
               meId={row.meId}
               canReact={row.canReact}
@@ -94,7 +97,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', paddingHorizontal: spacing.md, paddingVertical: 1 },
   withHeader: { marginTop: spacing.md },
   // Em destaque (segurando, menu aberto, respondendo, editando): o fundo do hover do desktop.
-  highlight: { backgroundColor: 'rgba(255,255,255,0.04)' },
+  highlight: { backgroundColor: veil(0.04) },
   // Mencionou você (@nick, resposta, @all, cargo): a faixa amarela do desktop.
   mentioned: { borderLeftWidth: 2, borderLeftColor: colors.yellow, backgroundColor: 'rgba(240,178,50,0.1)' },
   gutter: { width: 40, marginRight: spacing.md, alignItems: 'center', paddingTop: 4 },

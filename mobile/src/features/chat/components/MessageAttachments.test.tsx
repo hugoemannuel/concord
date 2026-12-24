@@ -18,6 +18,7 @@ jest.mock('expo-video', () => ({
     return <View testID={props.testID as string} accessibilityLabel={(props.player as { src: string }).src} />
   }
 }))
+jest.mock('expo-secure-store', () => ({ getItem: () => null }))
 jest.mock('expo', () => ({ useEvent: () => ({ status: mockStatus }) }))
 jest.mock('../store/mediaToken', () => ({ ensureMediaToken: jest.fn().mockResolvedValue('tk'), invalidateMediaToken: jest.fn() }))
 

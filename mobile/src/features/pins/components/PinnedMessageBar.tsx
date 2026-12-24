@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
-import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
+import { colors, fontSize, radius, spacing, veil } from '../../../shared/theme/tokens'
 import { messagePreview } from '../../chat/lib/messagePreview'
 import type { PinnedMessage } from '../api/pins'
 import { morePinsLabel } from '../lib/pins'
@@ -39,6 +39,6 @@ const styles = StyleSheet.create({
   icon: { width: 24, height: 24, borderRadius: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(240,178,50,0.15)' },
   text: { flex: 1, color: colors.textSecondary, fontSize: fontSize.xs },
   author: { color: colors.textStrong, fontWeight: '700' },
-  more: { minHeight: 32, justifyContent: 'center', paddingHorizontal: spacing.sm, borderRadius: radius.sm, backgroundColor: 'rgba(255,255,255,0.05)' },
+  more: { minHeight: 32, justifyContent: 'center', paddingHorizontal: spacing.sm, borderRadius: radius.sm, backgroundColor: veil(0.05) },
   moreText: { color: colors.textMuted, fontSize: 11, fontWeight: '600' }
 })

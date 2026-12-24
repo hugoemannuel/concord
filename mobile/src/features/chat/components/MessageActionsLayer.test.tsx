@@ -37,7 +37,18 @@ describe('MessageActionsLayer', () => {
     await render(<MessageActionsLayer actions={actions} meId="eu" permissions={DIRECT_CHAT_PERMISSIONS} />)
     expect(screen.getByText('Adicionar reação')).toBeOnTheScreen()
     await fireEvent.press(screen.getByLabelText('Joinha'))
-    expect(actions.toggleReaction).toHaveBeenCalledWith(msg, '👍')
+    expect(actions.toggleReaction).toHaveBeenCalledWith(msg, '👍', 'normal')
+  })
+
+  it('seletor aberto para super reação: já vem ligado, e dá para desligar', async () => {
+    const actions = base({ pickerFor: msg, pickerSuper: true })
+    await render(<MessageActionsLayer actions={actions} meId="eu" permissions={DIRECT_CHAT_PERMISSIONS} />)
+    expect(screen.getByRole('button', { name: 'Super reação' })).toBeSelected()
+    await fireEvent.press(screen.getByLabelText('Joinha'))
+    expect(actions.toggleReaction).toHaveBeenLastCalledWith(msg, '👍', 'super')
+    await fireEvent.press(screen.getByRole('button', { name: 'Super reação' }))
+    await fireEvent.press(screen.getByLabelText('Joinha'))
+    expect(actions.toggleReaction).toHaveBeenLastCalledWith(msg, '👍', 'normal')
   })
 
   it('confirmação de excluir mostra a prévia', async () => {

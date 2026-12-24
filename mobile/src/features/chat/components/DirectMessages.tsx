@@ -6,11 +6,12 @@ import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
 import { useAuthStore } from '../../auth/store/authStore'
+import { useFriendsStore } from '../../friends/store/friendsStore'
 import { usePresenceStore } from '../../friends/store/presenceStore'
 import { groupCallSubtitle } from '../../call/lib/groupCalls'
 import { useGroupCallStore } from '../../call/store/groupCallStore'
 import { useActivities } from '../../activity/hooks/useActivities'
-import { getOrCreateConversationWith, type ConversationPerson } from '../api/conversations'
+import { getOrCreateConversationWith, type ConversationPerson, type ConversationSummary } from '../api/conversations'
 import {
   conversationSubtitle,
   conversationTitle,
@@ -21,9 +22,11 @@ import {
 import { useConversationsStore } from '../store/conversationsStore'
 import { friendName } from '../../personalNotes/lib/friendNames'
 import { useFriendNicknameStore } from '../../personalNotes/store/friendNicknameStore'
+import { ConversationMenuSheet } from './ConversationMenuSheet'
 import { ConversationRow } from './ConversationRow'
 import { DmSearch } from './DmSearch'
 import { AgendaRow } from '../../agenda/components/AgendaRow'
+import { SalinhasRow } from '../../salinhasEmJogo/components/SalinhasRow'
 import { CreateGroupButton } from '../../groupDm/components/GroupButtons'
 
 export interface OpenConversationArgs {
@@ -50,7 +53,11 @@ export function DirectMessages({ onOpenConversation, onOpenFriends }: DirectMess
   const applyPresence = usePresenceStore((s) => s.apply)
   const nicknames = useFriendNicknameStore((s) => s.nicknames)
   const groupCalls = useGroupCallStore((s) => s.calls)
+  /** Pedidos de amizade que esperam a minha resposta. */
+  const requests = useFriendsStore((s) => s.pending.filter((p) => p.direction === 'incoming').length)
   const [query, setQuery] = useState('')
+  /** A conversa segurada (o menu dela aberto). */
+  const [menu, setMenu] = useState<{ conversation: ConversationSummary; title: string } | null>(null)
   const [openFailed, setOpenFailed] = useState(false)
 
   useEffect(() => {
@@ -103,58 +110,63 @@ export function DirectMessages({ onOpenConversation, onOpenFriends }: DirectMess
   const nothingFound = !!query.trim() && visible.length === 0 && offered.length === 0
 
   return (
-    <FlatList
-      style={styles.list}
-      data={visible}
-      keyExtractor={(c) => c.id}
-      keyboardShouldPersistTaps="handled"
-      ListHeaderComponent={
-        <View>
-          <DmSearch value={query} onChangeText={setQuery} />
-          <ConversationRow title="Amigos" icon="people" onPress={onOpenFriends} />
-          <AgendaRow />
-          <View style={styles.sectionRow}>
-            <Text style={styles.section}>Mensagens diretas</Text>
-            <CreateGroupButton myId={myId} onOpenConversation={onOpenConversation} />
-          </View>
-          {empty ? <Text style={styles.note}>Você ainda não tem conversas.</Text> : null}
-          {nothingFound ? <Text style={styles.note}>Nada encontrado.</Text> : null}
-        </View>
-      }
-      renderItem={({ item }) => {
-        const title = conversationTitle(item, myId, nicknames)
-        return (
-          <ConversationRow
-            title={title}
-            subtitle={groupCallSubtitle(groupCalls[item.id]) ?? conversationSubtitle(item)}
-            avatarUri={item.type === 'group' ? item.icon_url : item.other_user?.avatar_url}
-            decorationUrl={item.type === 'dm' ? item.other_user?.avatar_decoration_url : null}
-            nameplateUrl={item.type === 'dm' ? item.other_user?.nameplate_url : null}
-            activityUserId={item.type === 'dm' ? item.other_user?.id : undefined}
-            presence={item.type === 'dm' && item.other_user ? (statuses[item.other_user.id] ?? 'offline') : 'none'}
-            unread={item.unread_count}
-            onPress={() => onOpenConversation({ id: item.id, title, type: item.type })}
-          />
-        )
-      }}
-      ListFooterComponent={
-        offered.length > 0 || openFailed ? (
+    <>
+      <FlatList
+        style={styles.list}
+        data={visible}
+        keyExtractor={(c) => c.id}
+        keyboardShouldPersistTaps="handled"
+        ListHeaderComponent={
           <View>
-            {offered.length > 0 ? <Text style={styles.section}>Amigos</Text> : null}
-            {offered.map((friend) => (
-              <ConversationRow
-                key={friend.id}
-                title={friendName(friend, nicknames)}
-                avatarUri={friend.avatar_url}
-                decorationUrl={friend.avatar_decoration_url}
-                onPress={() => void openFriend(friend)}
-              />
-            ))}
-            {openFailed ? <Banner message="Não foi possível abrir a conversa." /> : null}
+            <DmSearch value={query} onChangeText={setQuery} />
+            <ConversationRow title="Amigos" icon="people" unread={requests} onPress={onOpenFriends} />
+            <AgendaRow />
+            <SalinhasRow />
+            <View style={styles.sectionRow}>
+              <Text style={styles.section}>Mensagens diretas</Text>
+              <CreateGroupButton myId={myId} onOpenConversation={onOpenConversation} />
+            </View>
+            {empty ? <Text style={styles.note}>Você ainda não tem conversas.</Text> : null}
+            {nothingFound ? <Text style={styles.note}>Nada encontrado.</Text> : null}
           </View>
-        ) : undefined
-      }
-    />
+        }
+        renderItem={({ item }) => {
+          const title = conversationTitle(item, myId, nicknames)
+          return (
+            <ConversationRow
+              title={title}
+              subtitle={groupCallSubtitle(groupCalls[item.id]) ?? conversationSubtitle(item)}
+              avatarUri={item.type === 'group' ? item.icon_url : item.other_user?.avatar_url}
+              decorationUrl={item.type === 'dm' ? item.other_user?.avatar_decoration_url : null}
+              nameplateUrl={item.type === 'dm' ? item.other_user?.nameplate_url : null}
+              activityUserId={item.type === 'dm' ? item.other_user?.id : undefined}
+              presence={item.type === 'dm' && item.other_user ? (statuses[item.other_user.id] ?? 'offline') : 'none'}
+              unread={item.unread_count}
+              onPress={() => onOpenConversation({ id: item.id, title, type: item.type })}
+              onLongPress={() => setMenu({ conversation: item, title })}
+            />
+          )
+        }}
+        ListFooterComponent={
+          offered.length > 0 || openFailed ? (
+            <View>
+              {offered.length > 0 ? <Text style={styles.section}>Amigos</Text> : null}
+              {offered.map((friend) => (
+                <ConversationRow
+                  key={friend.id}
+                  title={friendName(friend, nicknames)}
+                  avatarUri={friend.avatar_url}
+                  decorationUrl={friend.avatar_decoration_url}
+                  onPress={() => void openFriend(friend)}
+                />
+              ))}
+              {openFailed ? <Banner message="Não foi possível abrir a conversa." /> : null}
+            </View>
+          ) : undefined
+        }
+      />
+      {menu ? <ConversationMenuSheet {...menu} onClose={() => setMenu(null)} /> : null}
+    </>
   )
 }
 

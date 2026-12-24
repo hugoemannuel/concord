@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useEffect, useMemo } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
+import { colors, fontSize, radius, spacing, veil } from '../../../shared/theme/tokens'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { Button } from '../../../shared/ui/Button'
 import { useAuthStore } from '../../auth/store/authStore'
@@ -67,7 +67,7 @@ export function CallInviteCard({ message }: { message: Message }) {
 const styles = StyleSheet.create({
   card: { marginTop: spacing.xs, maxWidth: 360, gap: spacing.md, padding: spacing.md, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.borderSubtle, backgroundColor: colors.bgSurface },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  badge: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.05)' },
+  badge: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: veil(0.05) },
   texts: { flex: 1, minWidth: 0 },
   invalidTitle: { color: colors.textDanger, fontSize: fontSize.sm, fontWeight: '600' },
   hint: { color: colors.textMuted, fontSize: fontSize.xs },

@@ -1,11 +1,14 @@
 import { Ionicons } from '@expo/vector-icons'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
-import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
+import { colors, fontSize, radius, spacing, veil } from '../../../shared/theme/tokens'
 import type { ReactionSummary } from '../api/messages'
+import { useBurstOrigin } from '../hooks/useBurstOrigin'
 import { reactionCountText } from '../lib/reactions'
 import { ReactionEmoji, useReactionLabel } from './ReactionEmoji'
 
 interface ReactionChipsProps {
+  /** De qual mensagem são: a animação da super reação nasce do chip dela. */
+  messageId?: string
   reactions: ReactionSummary[]
   meId: string | undefined
   canReact: boolean
@@ -14,12 +17,12 @@ interface ReactionChipsProps {
 }
 
 /** Reações embaixo da mensagem, como no desktop: a minha em destaque; tocar põe ou tira; o "+" abre os emojis. */
-export function ReactionChips({ reactions, meId, canReact, onToggle, onAdd }: ReactionChipsProps) {
+export function ReactionChips({ messageId, reactions, meId, canReact, onToggle, onAdd }: ReactionChipsProps) {
   if (reactions.length === 0) return null
   return (
     <View style={styles.row}>
       {reactions.map((r) => (
-        <Chip key={r.emoji} reaction={r} mine={Boolean(meId && r.user_ids.includes(meId))} canReact={canReact} onToggle={onToggle} />
+        <Chip key={r.emoji} messageId={messageId} reaction={r} mine={Boolean(meId && r.user_ids.includes(meId))} canReact={canReact} onToggle={onToggle} />
       ))}
       {canReact ? (
         <Pressable accessibilityRole="button" accessibilityLabel="Adicionar reação" onPress={onAdd} style={({ pressed }) => [styles.chip, styles.add, pressed && styles.pressed]}>
@@ -31,13 +34,15 @@ export function ReactionChips({ reactions, meId, canReact, onToggle, onAdd }: Re
   )
 }
 
-function Chip({ reaction, mine, canReact, onToggle }: { reaction: ReactionSummary; mine: boolean; canReact: boolean; onToggle: (emoji: string) => void }) {
+function Chip({ messageId, reaction, mine, canReact, onToggle }: { messageId?: string; reaction: ReactionSummary; mine: boolean; canReact: boolean; onToggle: (emoji: string) => void }) {
   const label = useReactionLabel(reaction.emoji)
+  const ref = useBurstOrigin(messageId, reaction.emoji)
   const supers = reaction.super_user_ids?.length ?? 0
   // Sem permissão ainda dá para tirar a própria reação.
   const locked = !canReact && !mine
   return (
     <Pressable
+      ref={ref}
       accessibilityRole="button"
       accessibilityLabel={`${label}: ${reactionCountText(reaction.count, supers)}`}
       accessibilityState={{ selected: mine, disabled: locked }}
@@ -62,13 +67,13 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: 'transparent',
-    backgroundColor: 'rgba(255,255,255,0.05)'
+    backgroundColor: veil(0.05)
   },
   mine: { borderColor: colors.brand, backgroundColor: 'rgba(88,101,242,0.15)' },
   // Super reação: só luz (no desktop, superReaction.css); a borda e o fundo da minha continuam por cima.
   boosted: { boxShadow: '0 0 8px rgba(148,168,255,0.6)' },
   locked: { opacity: 0.6 },
-  pressed: { backgroundColor: 'rgba(255,255,255,0.1)' },
+  pressed: { backgroundColor: veil(0.1) },
   count: { color: colors.textSecondary, fontSize: fontSize.sm, fontWeight: '600', fontVariant: ['tabular-nums'] },
   countMine: { color: colors.textBrand },
   add: { paddingHorizontal: spacing.sm, gap: 2 },

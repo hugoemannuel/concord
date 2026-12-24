@@ -5,8 +5,10 @@ import { useBoasVindasStore } from '../../boasvindas/store/boasVindasStore'
 import { useActiveRoomStore } from '../../chat/store/activeRoomStore'
 import { useConversationsStore } from '../../chat/store/conversationsStore'
 import { useUnreadStore } from '../../chat/store/unreadStore'
+import { resetEventAccessStore } from '../../events/store/eventAccessStore'
 import { useFriendsStore } from '../../friends/store/friendsStore'
 import { usePresenceStore } from '../../friends/store/presenceStore'
+import { usePendingCountsStore } from '../../joinrequests/store/pendingCountsStore'
 import { useBadgeStore } from '../../levels/store/badgeStore'
 import { useLevelStore } from '../../levels/store/levelStore'
 import { useLinkPreviewStore } from '../../linkpreview/store/linkPreviewStore'
@@ -14,9 +16,16 @@ import { useMessageFavoritesStore } from '../../messageFavorites/store/messageFa
 import { useNotifySettingsStore } from '../../notifications/store/notifySettingsStore'
 import { useInvitePreviewCache } from '../store/invitePreviewCacheStore'
 import { useProfileCardStore } from '../../profile/store/profileCardStore'
+import { useSalinhasStore } from '../../salinhasEmJogo/store/salinhasStore'
+import { useCustomThemesStore } from '../../appearance/store/customThemesStore'
+import { useSavedProfilesStore } from '../../savedProfiles/store/savedProfilesStore'
 import { useSearchStore } from '../../search/store/searchStore'
+import { useServerLevelStore } from '../../serverlevel/store/serverLevelStore'
+import { resetServerProfileRequests } from '../../serverprofile/store/serverProfileStore'
+import { useServerTagStore } from '../../serverprofile/store/serverTagStore'
 import { useTopicsStore } from '../../topics/store/topicsStore'
 import { useSelectedServerStore } from '../store/selectedServerStore'
+import { useServerLayoutStore } from '../store/serverLayoutStore'
 import { useServerMembersStore } from '../store/serverMembersStore'
 import { useServerRolesStore } from '../store/serverRolesStore'
 import { useServersStore } from '../store/serversStore'
@@ -27,6 +36,15 @@ export function useResetOnSignOut(): void {
   useEffect(() => {
     if (!signedOut) return
     useServersStore.getState().reset()
+    useSalinhasStore.getState().reset()
+    usePendingCountsStore.getState().reset()
+    useServerLevelStore.getState().reset()
+    useSavedProfilesStore.getState().reset()
+    useCustomThemesStore.getState().reset()
+    useServerTagStore.getState().reset()
+    resetServerProfileRequests()
+    useServerLayoutStore.getState().reset()
+    resetEventAccessStore()
     useServerRolesStore.getState().reset()
     useServerMembersStore.getState().reset()
     useBoasVindasStore.getState().reset()

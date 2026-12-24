@@ -1,7 +1,9 @@
-// Tokens do tema Discord Escuro da Salinha, espelho de
-// frontend/src/renderer/src/assets/theme.css. Use sempre estes, nunca hex solto.
+// Tokens de cor da Salinha, espelho de frontend/src/renderer/src/assets/theme.css. Use sempre estes, nunca hex
+// solto. O tema escolhido é lido uma vez, aqui, antes de qualquer tela montar: trocar reinicia o app (ADR 0134).
+import { savedTheme } from './savedTheme'
 
-export const colors = {
+/** O tema Escuro, o padrão. Também é o das telas que ficam sempre escuras (mídia em tela cheia). */
+export const darkColors = {
   bgApp: '#121214',
   bgTertiary: '#121214',
   bgSecondary: '#121214',
@@ -35,6 +37,20 @@ export const colors = {
   yellow: '#f0b232',
   white: '#ffffff'
 } as const
+
+export type ColorName = keyof typeof darkColors
+export type Colors = Record<ColorName, string>
+
+const saved = savedTheme()
+
+/** As cores do tema em uso. */
+export const colors: Colors = { ...darkColors, ...saved?.colors }
+
+/** O tema em uso é claro? (barra de status, véus) */
+export const isLightTheme = saved?.scheme === 'light'
+
+/** Véu neutro por cima do fundo (hover, trilhas, fichas): branco nos temas escuros, preto nos claros. */
+export const veil = (alpha: number): string => (isLightTheme ? `rgba(0, 0, 0, ${alpha})` : `rgba(255, 255, 255, ${alpha})`)
 
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const
 

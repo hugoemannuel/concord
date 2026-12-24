@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
+import { colors, fontSize, MIN_TOUCH, radius, spacing, veil } from '../../../shared/theme/tokens'
 import type { GifItem } from '../api/gifs'
 import type { ServerSticker } from '../api/stickers'
+import { useGifFavorites } from '../hooks/useGifFavorites'
 import { useGifSearch } from '../hooks/useGifSearch'
 import { useServerStickers } from '../hooks/useServerStickers'
 import { useStickerPacks } from '../hooks/useStickerPacks'
@@ -38,6 +39,7 @@ export function MediaPickerSheet({ serverId, allowExternalEmojis, onSelectEmoji,
   const [search, setSearch] = useState('')
   const { bottom } = useSafeAreaInsets()
   const { gifs, loading: loadingGifs, unavailable: gifsUnavailable } = useGifSearch(tab === 'gifs', search)
+  const favoriteGifs = useGifFavorites(tab === 'gifs')
   const { stickers, loading: loadingStickers } = useServerStickers(serverId, tab === 'stickers')
   const stickerPacks = useStickerPacks(tab === 'stickers')
   const active = TABS.find((t) => t.id === tab)!
@@ -79,7 +81,7 @@ export function MediaPickerSheet({ serverId, allowExternalEmojis, onSelectEmoji,
         />
         <View style={styles.content}>
           {tab === 'emojis' ? <EmojisTab search={search} serverId={serverId} allowExternal={allowExternalEmojis} onSelect={pick(onSelectEmoji)} onSelectCustom={(e) => pick(onSelectEmoji)(messageToken(e))} /> : null}
-          {tab === 'gifs' ? <GifsTab gifs={gifs} loading={loadingGifs} unavailable={gifsUnavailable} onSelect={pick(onSelectGif)} /> : null}
+          {tab === 'gifs' ? <GifsTab gifs={gifs} loading={loadingGifs} unavailable={gifsUnavailable} favorites={favoriteGifs.favorites} searching={search.trim() !== ''} onSelect={pick(onSelectGif)} onToggleFavorite={(gif) => void favoriteGifs.toggle(gif)} /> : null}
           {tab === 'stickers' ? (
             <StickersTab serverId={serverId} stickers={stickers} packs={stickerPacks} loading={loadingStickers} search={search} onSelect={pick(onSelectSticker)} />
           ) : null}
@@ -92,13 +94,13 @@ export function MediaPickerSheet({ serverId, allowExternalEmojis, onSelectEmoji,
 
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)' },
-  sheet: { height: '65%', maxHeight: 448, backgroundColor: '#14161a', borderTopLeftRadius: 16, borderTopRightRadius: 16, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', padding: spacing.md, gap: spacing.sm },
-  tabs: { flexDirection: 'row', justifyContent: 'space-around', borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.1)', paddingBottom: spacing.sm },
+  sheet: { height: '65%', maxHeight: 448, backgroundColor: colors.bgFloating, borderTopLeftRadius: 16, borderTopRightRadius: 16, borderWidth: 1, borderColor: veil(0.1), padding: spacing.md, gap: spacing.sm },
+  tabs: { flexDirection: 'row', justifyContent: 'space-around', borderBottomWidth: 1, borderBottomColor: veil(0.1), paddingBottom: spacing.sm },
   tab: { minHeight: MIN_TOUCH, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radius.md },
-  tabOn: { backgroundColor: 'rgba(255,255,255,0.1)' },
+  tabOn: { backgroundColor: veil(0.1) },
   tabText: { color: colors.textMuted, fontSize: fontSize.sm, fontWeight: '500' },
-  tabTextOn: { color: colors.white, fontWeight: '600' },
-  search: { minHeight: MIN_TOUCH, borderRadius: radius.md, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', backgroundColor: 'rgba(0,0,0,0.4)', color: colors.white, fontSize: fontSize.sm, paddingHorizontal: spacing.md },
+  tabTextOn: { color: colors.textStrong, fontWeight: '600' },
+  search: { minHeight: MIN_TOUCH, borderRadius: radius.md, borderWidth: 1, borderColor: veil(0.1), backgroundColor: colors.bgInput, color: colors.textStrong, fontSize: fontSize.sm, paddingHorizontal: spacing.md },
   content: { flex: 1 },
   attribution: { color: colors.textFaint, fontSize: 10, textAlign: 'center', letterSpacing: 1 }
 })

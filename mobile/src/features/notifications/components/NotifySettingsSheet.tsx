@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { showToast } from '../../../shared/store/toastStore'
-import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
+import { colors, fontSize, MIN_TOUCH, radius, spacing, veil } from '../../../shared/theme/tokens'
 import { ModalSheet } from '../../../shared/ui/ModalSheet'
 import { SwitchRow } from '../../../shared/ui/SwitchRow'
 import { useNow } from '../../disappearing/hooks/useNow'
@@ -141,11 +141,11 @@ const styles = StyleSheet.create({
   section: { gap: spacing.sm },
   heading: { color: colors.textStrong, fontSize: fontSize.sm, fontWeight: '700' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  chip: { minHeight: 40, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radius.md, backgroundColor: 'rgba(255,255,255,0.1)' },
-  chipPressed: { backgroundColor: 'rgba(255,255,255,0.2)' },
+  chip: { minHeight: 40, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radius.md, backgroundColor: veil(0.1) },
+  chipPressed: { backgroundColor: veil(0.2) },
   chipText: { color: colors.textNormal, fontSize: fontSize.sm, fontWeight: '500' },
   off: { opacity: 0.5 },
-  mutedBox: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md, padding: spacing.md, borderRadius: radius.lg, backgroundColor: 'rgba(255,255,255,0.05)' },
+  mutedBox: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md, padding: spacing.md, borderRadius: radius.lg, backgroundColor: veil(0.05) },
   mutedText: { flex: 1, color: colors.textSecondary, fontSize: fontSize.sm },
   hint: { color: colors.textFaint, fontSize: fontSize.xs },
   radioRow: { minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.sm, borderRadius: radius.md },

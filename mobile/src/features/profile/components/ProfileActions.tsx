@@ -19,6 +19,7 @@ import { ReportSheet } from '../../reports/components/ReportSheet'
 import { changeMyStatus } from '../lib/myStatus'
 import type { ProfileData } from '../lib/profileTypes'
 import { friendButtonOf, isStranger, relationOf } from '../lib/relationship'
+import { RetrospectivaRow } from '../../retrospectiva/components/RetrospectivaRow'
 import { PersonSheet } from './PersonSheet'
 import { StatusSheet } from './StatusSheet'
 
@@ -38,7 +39,13 @@ interface ProfileActionsProps extends ProfileNavigation {
 /** Embaixo do cartão: o meu status no meu perfil; mensagem, amizade e "Mais" no dos outros (CardActions do desktop). */
 export function ProfileActions({ profile, serverId, onOpenConversation, onCalling }: ProfileActionsProps) {
   const isMe = useAuthStore((s) => s.user?.id === profile.id)
-  if (isMe) return <MyStatusRow />
+  if (isMe)
+    return (
+      <>
+        <RetrospectivaRow />
+        <MyStatusRow />
+      </>
+    )
   // Maestro e Salinha Bot: ninguém fala com eles nem os denuncia.
   if (isSystemBot(profile.id)) return null
   if (isStranger(profile.relationship)) return <StrangerActions profile={profile} serverId={serverId} />

@@ -1,4 +1,4 @@
-import { colors } from '../../../shared/theme/tokens'
+import { colors, isLightTheme } from '../../../shared/theme/tokens'
 import { canvasScene } from './effects'
 import type { EffectParams } from './effects/types'
 import { DARK_INK, LIGHT_INK, pickInk, type Ink } from './profileInk'
@@ -72,7 +72,7 @@ function backgroundPalette(theme: ProfileTheme): string[] {
 }
 
 function inkOf(palette: string[]): Pick<CardLook, 'ink' | 'textColor' | 'mutedColor'> {
-  if (palette.length === 0) return { ink: 'light', textColor: colors.textStrong, mutedColor: colors.textMuted }
+  if (palette.length === 0) return { ink: isLightTheme ? 'dark' : 'light', textColor: colors.textStrong, mutedColor: colors.textMuted }
   return pickInk(palette) === 'dark'
     ? { ink: 'dark', textColor: DARK_INK, mutedColor: 'rgba(30, 31, 34, 0.7)' }
     : { ink: 'light', textColor: LIGHT_INK, mutedColor: 'rgba(255, 255, 255, 0.7)' }

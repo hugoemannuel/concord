@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons'
 import type { ReactNode } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
+import { colors, fontSize, radius, spacing, veil } from '../../../shared/theme/tokens'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { AuthorTag } from '../../botMessages/components/AuthorTag'
 import type { Bot, PublicBot } from '../api/bots'
@@ -63,5 +63,5 @@ const styles = StyleSheet.create({
   line: { color: colors.textMuted, fontSize: fontSize.xs },
   verified: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   verifiedText: { color: colors.textPositive, fontSize: fontSize.xs, fontWeight: '600' },
-  chip: { paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: radius.md, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.08)', fontSize: fontSize.xs, fontWeight: '600' }
+  chip: { paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: radius.md, overflow: 'hidden', backgroundColor: veil(0.08), fontSize: fontSize.xs, fontWeight: '600' }
 })

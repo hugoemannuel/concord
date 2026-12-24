@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../../shared/theme/tokens'
 import { IconButton } from '../../../../shared/ui/IconButton'
 import { useServerSettingsAccess } from '../../hooks/useServerSettingsAccess'
+import { useEventAccess } from '../../../events/hooks/useEventAccess'
 import { appServerSections } from '../../lib/appServerSettings'
 import { usePendingCount } from '../../../joinrequests/hooks/usePendingCount'
 import { useServerReportsCount } from '../../../reports/hooks/useServerReportsCount'
@@ -19,7 +20,7 @@ interface ServerSettingsHomeProps {
 export function ServerSettingsHome({ serverId, onBack, onOpenSection }: ServerSettingsHomeProps) {
   const name = useServersStore((s) => s.servers.find((sv) => sv.id === serverId)?.name)
   const access = useServerSettingsAccess(serverId)
-  const sections = appServerSections(access.perms, access.isOwner)
+  const sections = appServerSections(access.perms, access.isOwner, useEventAccess(serverId)?.configure)
   const pending = usePendingCount(serverId, sections.some((s) => s.id === 'join-requests'))
   const reports = useServerReportsCount(serverId, sections.some((s) => s.id === 'reports'))
   const badge = (id: ServerSettingsSectionId): number => {

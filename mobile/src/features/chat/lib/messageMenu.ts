@@ -2,6 +2,7 @@ import { shownContent } from '../../botMessages/lib/richMessage'
 import { isSystemBot } from '../../music/lib/bots'
 import type { Message } from '../api/messages'
 import type { ChatPermissions } from './chatPermissions'
+import { canForward } from './forwardDestinations'
 
 // Cópia adaptada de features/chat/lib/messageMenu e messageEdit do desktop: os itens do menu da mensagem (no
 // celular, a folha que sobe ao segurar o dedo), em grupos como no Discord, só com o que a pessoa pode fazer.
@@ -11,8 +12,10 @@ export const QUICK_REACTIONS = ['👍', '❤️', '😂', '🔥'] as const
 
 export type MessageMenuAction =
   | 'react'
+  | 'super-react'
   | 'edit'
   | 'reply'
+  | 'forward'
   | 'pin'
   | 'unpin'
   | 'favorite'
@@ -64,7 +67,7 @@ function topicItem(message: Message, ctx: MessageMenuContext): MaybeItem {
 
 type MaybeItem = MessageMenuItem | false
 
-/** Reagir, editar e responder; fixar, favoritar, lembrar e copiar; excluir e denunciar por último, em vermelho. Grupo vazio some. */
+/** Reagir, editar, responder e encaminhar; fixar, favoritar, lembrar e copiar; excluir e denunciar por último, em vermelho. Grupo vazio some. */
 export function messageMenuGroups(message: Message, ctx: MessageMenuContext): MessageMenuItem[][] {
   const mine = message.author_id === ctx.meId
   const pin: MessageMenuItem = message.pinned_at ? { action: 'unpin', label: 'Desafixar mensagem' } : { action: 'pin', label: 'Fixar mensagem' }
@@ -73,8 +76,10 @@ export function messageMenuGroups(message: Message, ctx: MessageMenuContext): Me
   const groups: MaybeItem[][] = [
     [
       ctx.permissions.canReact && { action: 'react', label: 'Adicionar reação' },
+      ctx.permissions.canReact && { action: 'super-react', label: 'Adicionar super reação' },
       canEditMessage(message, ctx.meId) && { action: 'edit', label: 'Editar mensagem' },
       { action: 'reply', label: 'Responder' },
+      canForward(message) && { action: 'forward', label: 'Encaminhar' },
       topicItem(message, ctx)
     ],
     [ctx.permissions.canPin && pin, favorite, remind, Boolean(shownContent(message).trim()) && { action: 'copy', label: 'Copiar texto' }],

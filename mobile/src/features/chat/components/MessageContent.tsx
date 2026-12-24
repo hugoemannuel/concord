@@ -6,6 +6,8 @@ import { CallInviteCard } from '../../call/components/CallInviteCard'
 import { MessageEmbeds } from '../../linkpreview/components/MessageEmbeds'
 import { MessageInviteEmbeds } from '../../servers/components/invite/MessageInviteEmbeds'
 import { NoticeEmbed } from '../../moderacao/components/NoticeEmbed'
+import { MatchInviteEmbed } from '../../salinhasEmJogo/components/MatchInviteEmbed'
+import { SALINHAS_POST_KIND, SalinhasPost } from '../../salinhasEmJogo/components/SalinhasPost'
 import { ViewOnceMessage } from '../../viewOnce/components/ViewOnceMessage'
 import type { Message } from '../api/messages'
 import { ForwardedFrame } from './ForwardedFrame'
@@ -23,6 +25,7 @@ export function MessageContent({ message: received }: { message: Message }) {
   const message = withShownContent(received)
   const text = useMessageTextInfo()
   const row = useMessageRow()
+  if (message.system_kind === SALINHAS_POST_KIND) return <SalinhasPost message={message} />
   return (
     <ForwardedFrame from={message.forwarded_from}>
       {message.content.trim() && !message.call_invite ? (
@@ -37,6 +40,7 @@ export function MessageContent({ message: received }: { message: Message }) {
       <MessageEmbeds message={message} onRemove={row && row.meId === message.author_id ? row.removeEmbeds : undefined} />
       {message.content ? <MessageInviteEmbeds content={message.content} authorId={message.author_id} /> : null}
       {message.content ? <NoticeEmbed content={message.content} authorId={message.author_id} /> : null}
+      {message.content ? <MatchInviteEmbed content={message.content} authorId={message.author_id} /> : null}
       <RichContent message={message} />
       <MessagePoll message={message} />
       <CallInviteCard message={message} />

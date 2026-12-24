@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons'
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
-import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
+import { colors, fontSize, radius, spacing, veil } from '../../../shared/theme/tokens'
 import type { SearchResult } from '../api/search'
 import type { SearchSort } from '../lib/messageSearch'
 import { highlightTerms, resultCountLabel, SORT_LABELS } from '../lib/searchResults'
@@ -119,7 +119,7 @@ const styles = StyleSheet.create({
   dim: { opacity: 0.6 },
   center: { alignItems: 'center', paddingHorizontal: spacing.lg, paddingVertical: spacing.xxl, gap: spacing.sm },
   message: { paddingHorizontal: spacing.lg, paddingVertical: spacing.xl, textAlign: 'center', color: colors.textSecondary, fontSize: fontSize.sm },
-  emptyIcon: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.05)' },
+  emptyIcon: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: veil(0.05) },
   emptyTitle: { color: colors.textNormal, fontSize: fontSize.sm, fontWeight: '600' },
   emptyHint: { color: colors.textMuted, fontSize: fontSize.xs, textAlign: 'center' },
   pager: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: spacing.sm },

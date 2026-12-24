@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons'
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
-import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
+import { colors, fontSize, radius, spacing, veil } from '../../../shared/theme/tokens'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { ModalSheet } from '../../../shared/ui/ModalSheet'
 import { MessageAttachments } from '../../chat/components/MessageAttachments'
@@ -97,7 +97,7 @@ const styles = StyleSheet.create({
   author: { flexShrink: 1, color: colors.textStrong, fontSize: fontSize.sm, fontWeight: '600' },
   time: { color: colors.textFaint, fontSize: fontSize.xs },
   actions: { marginLeft: 'auto', flexDirection: 'row', gap: spacing.xs },
-  small: { minHeight: 32, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radius.sm, backgroundColor: 'rgba(255,255,255,0.05)' },
+  small: { minHeight: 32, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radius.sm, backgroundColor: veil(0.05) },
   smallBrand: { backgroundColor: colors.brand },
   smallDanger: { backgroundColor: 'rgba(218,62,68,0.2)' },
   smallText: { color: colors.textSecondary, fontSize: fontSize.xs, fontWeight: '600' },
@@ -107,7 +107,7 @@ const styles = StyleSheet.create({
   footerText: { flexShrink: 1, color: colors.textFaint, fontSize: 11 },
   footerStrong: { color: colors.textMuted, fontWeight: '700' },
   empty: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xl, paddingHorizontal: spacing.lg },
-  emptyIcon: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.05)' },
+  emptyIcon: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: veil(0.05) },
   emptyTitle: { color: colors.textNormal, fontSize: fontSize.sm, fontWeight: '600', textAlign: 'center' },
   emptyHint: { color: colors.textMuted, fontSize: fontSize.xs, textAlign: 'center' }
 })

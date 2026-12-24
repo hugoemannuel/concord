@@ -74,7 +74,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
-    color: colors.white,
+    color: colors.textStrong,
     fontSize: fontSize.xs,
     fontWeight: '700',
     letterSpacing: 2,

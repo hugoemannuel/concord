@@ -2,10 +2,10 @@ import * as Clipboard from 'expo-clipboard'
 import { useCallback, useState } from 'react'
 import { showToast } from '../../../shared/store/toastStore'
 import { useMessageFavoritesStore } from '../../messageFavorites/store/messageFavoritesStore'
-import { addReaction, deleteMessage, editMessage, pinMessage, removeReaction, unpinMessage, type RoomRef } from '../api/messageActions'
+import { deleteMessage, editMessage, pinMessage, unpinMessage, type RoomRef } from '../api/messageActions'
 import type { Message } from '../api/messages'
 import type { MessageMenuAction } from '../lib/messageMenu'
-import { applyReactionAdd, applyReactionRemove, canAddReaction, hasReacted, hasSuperReacted, isReactionLimitError, REACTION_LIMIT_TEXT } from '../lib/reactions'
+import { useReactionToggle } from './useReactionToggle'
 
 export interface MessageActionsDeps {
   room: RoomRef
@@ -25,34 +25,16 @@ export type EditOutcome = 'ok' | 'empty' | 'failed'
  */
 export function useMessageActions({ room, meId, patchMessage, dropMessage }: MessageActionsDeps) {
   const [menuFor, setMenuFor] = useState<Message | null>(null)
-  const [pickerFor, setPickerFor] = useState<Message | null>(null)
+  const [picker, setPicker] = useState<{ message: Message; isSuper: boolean } | null>(null)
   const [replyTo, setReplyTo] = useState<Message | null>(null)
   const [editing, setEditing] = useState<Message | null>(null)
   const [deleting, setDeleting] = useState<Message | null>(null)
   const [reporting, setReporting] = useState<Message | null>(null)
   const [reminding, setReminding] = useState<Message | null>(null)
+  const [forwarding, setForwarding] = useState<Message | null>(null)
+  const openPicker = useCallback((message: Message) => setPicker({ message, isSuper: false }), [])
 
-  const toggleReaction = useCallback(
-    (message: Message, emoji: string) => {
-      if (!meId) return
-      const removing = hasReacted(message.reactions, emoji, meId)
-      if (!removing && !canAddReaction(message.reactions, emoji)) return showToast(REACTION_LIMIT_TEXT, 'error')
-      const wasSuper = hasSuperReacted(message.reactions, emoji, meId)
-      // `on`: com a minha reação (na forma que ela tinha) ou sem ela.
-      const set = (on: boolean) =>
-        patchMessage(message.id, (m) => ({
-          ...m,
-          reactions: on ? applyReactionAdd(m.reactions, emoji, meId, wasSuper) : applyReactionRemove(m.reactions, emoji, meId)
-        }))
-      set(!removing)
-      const call = removing ? removeReaction(room, message.id, emoji) : addReaction(room, message.id, emoji)
-      call.catch((err: unknown) => {
-        set(removing)
-        showToast(isReactionLimitError(err) ? REACTION_LIMIT_TEXT : 'Falha ao reagir à mensagem.', 'error')
-      })
-    },
-    [room, meId, patchMessage]
-  )
+  const toggleReaction = useReactionToggle({ room, meId, patchMessage })
 
   const togglePin = useCallback(
     (message: Message) => {
@@ -74,7 +56,11 @@ export function useMessageActions({ room, meId, patchMessage, dropMessage }: Mes
     (message: Message, action: MessageMenuAction) => {
       switch (action) {
         case 'react':
-          return setPickerFor(message)
+          return openPicker(message)
+        case 'super-react':
+          return setPicker({ message, isSuper: true })
+        case 'forward':
+          return setForwarding(message)
         case 'reply':
           setEditing(null)
           return setReplyTo(message)
@@ -100,7 +86,7 @@ export function useMessageActions({ room, meId, patchMessage, dropMessage }: Mes
           return setReporting(message)
       }
     },
-    [togglePin]
+    [togglePin, openPicker]
   )
 
   /** Exclui depois do "Excluir" da confirmação. */
@@ -140,9 +126,13 @@ export function useMessageActions({ room, meId, patchMessage, dropMessage }: Mes
     menuFor,
     openMenu: setMenuFor,
     closeMenu: () => setMenuFor(null),
-    pickerFor,
-    openPicker: setPickerFor,
-    closePicker: () => setPickerFor(null),
+    pickerFor: picker?.message ?? null,
+    /** O seletor abriu para mandar super reação. */
+    pickerSuper: picker?.isSuper ?? false,
+    openPicker,
+    closePicker: () => setPicker(null),
+    forwarding,
+    closeForward: () => setForwarding(null),
     replyTo,
     cancelReply: () => setReplyTo(null),
     editing,

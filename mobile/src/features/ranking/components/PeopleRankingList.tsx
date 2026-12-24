@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons'
 import type { ReactNode } from 'react'
 import { ActivityIndicator, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native'
-import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
+import { legible } from '../../../shared/theme/legible'
+import { colors, fontSize, MIN_TOUCH, radius, spacing, veil } from '../../../shared/theme/tokens'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { Button } from '../../../shared/ui/Button'
 import { LevelPill } from '../../levels/components/LevelBadge'
@@ -64,7 +65,7 @@ function Podium({ slot, onOpenProfile }: { slot: PodiumSlot; onOpenProfile: (id:
         <Text style={styles.xp}>{formatXp(entry.xp)}</Text>
       </PersonTap>
       <View style={[styles.step, { height: look.step }]}>
-        <Text style={[styles.stepText, { color: look.color }]}>{positionLabel(place)}</Text>
+        <Text style={[styles.stepText, { color: legible(look.color) }]}>{positionLabel(place)}</Text>
       </View>
     </View>
   )
@@ -161,7 +162,7 @@ const styles = StyleSheet.create({
   ring: { borderRadius: 999, borderWidth: 2, padding: 2 },
   podiumName: { fontSize: fontSize.sm, fontWeight: '600', maxWidth: '100%' },
   xp: { color: colors.textMuted, fontSize: fontSize.xs },
-  step: { alignItems: 'center', justifyContent: 'center', borderTopLeftRadius: 8, borderTopRightRadius: 8, backgroundColor: 'rgba(255,255,255,0.05)' },
+  step: { alignItems: 'center', justifyContent: 'center', borderTopLeftRadius: 8, borderTopRightRadius: 8, backgroundColor: veil(0.05) },
   stepText: { fontSize: fontSize.xl, fontWeight: '900' },
   row: { minHeight: MIN_TOUCH + 4, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.md, borderRadius: radius.md },
   rowMe: { backgroundColor: 'rgba(139,92,246,0.1)' },

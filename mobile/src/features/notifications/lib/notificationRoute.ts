@@ -29,7 +29,7 @@ export function routeForNotification(data: Record<string, unknown> | undefined):
     case 'scheduled_failed':
       return { pathname: '/agenda', params: { aba: 'agendadas' } }
     case 'friend_request':
-      return { pathname: '/amigos' }
+      return { pathname: '/amigos', params: { aba: 'pendentes' } }
     default:
       return null
   }

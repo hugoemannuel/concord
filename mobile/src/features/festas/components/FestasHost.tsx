@@ -6,6 +6,7 @@ import { useAppUpdateStore } from '../../appUpdate/store/appUpdateStore'
 import { useAuthStore } from '../../auth/store/authStore'
 import { useIncomingCallStore } from '../../call/store/incomingCallStore'
 import { useAppActive } from '../../profile/hooks/pauseSignals'
+import { isWatching, useRetrospectivaStore } from '../../retrospectiva/store/retrospectivaStore'
 import { nextFesta } from '../lib/agenda'
 import { openWhenDue } from '../store/festaAbertura'
 import { useFestasStore } from '../store/festasStore'
@@ -34,7 +35,10 @@ export function FestasHost() {
   useFestasSync()
   const { festas, offset, playing } = useFestasStore()
   const background = !useAppActive()
-  const typing = useKeyboardVisible()
+  // No meio de uma mensagem ou da Retrospectiva: espera (a contagem da virada tem hora e não espera).
+  const keyboard = useKeyboardVisible()
+  const watching = useRetrospectivaStore(isWatching)
+  const typing = keyboard || watching
   const ringing = useIncomingCallStore((s) => s.call !== null)
   const mustUpdate = !useAppUpdateStore((s) => canShowAnnouncement(s.status, s.offer !== null))
   const name = useAuthStore((s) => s.user?.display_name || s.user?.username || '')

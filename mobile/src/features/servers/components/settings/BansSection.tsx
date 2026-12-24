@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native'
 import { showToast } from '../../../../shared/store/toastStore'
-import { colors, fontSize, radius, spacing } from '../../../../shared/theme/tokens'
+import { colors, fontSize, radius, spacing, veil } from '../../../../shared/theme/tokens'
 import { Avatar } from '../../../../shared/ui/Avatar'
 import { listBans, unbanMember, type ServerBan } from '../../api/servers'
 import { actionErrorMessage } from '../../lib/permissionErrors'
@@ -91,7 +91,7 @@ const styles = StyleSheet.create({
   texts: { flex: 1, minWidth: 0 },
   name: { color: colors.textStrong, fontSize: fontSize.sm, fontWeight: '600' },
   reason: { color: colors.textMuted, fontSize: fontSize.xs },
-  action: { minHeight: 36, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radius.md, backgroundColor: 'rgba(255,255,255,0.08)' },
+  action: { minHeight: 36, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radius.md, backgroundColor: veil(0.08) },
   pressed: { opacity: 0.75 },
   actionText: { color: colors.textNormal, fontSize: fontSize.sm, fontWeight: '500' }
 })

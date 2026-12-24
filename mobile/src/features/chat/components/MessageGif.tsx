@@ -1,12 +1,23 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Image, StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
 import type { GifMetadata } from '../api/messages'
+import { useGifFavorites } from '../hooks/useGifFavorites'
 import { fitGif } from '../lib/attachments'
+import { gifFromMessage } from '../lib/gifFavorites'
+import { GifFavoriteButton } from './GifFavoriteButton'
 
 interface MessageGifProps {
   gifUrl: string
   metadata?: GifMetadata | null
+}
+
+/** A estrela no canto do GIF; URL sem id conhecido não dá para favoritar. */
+function FavoriteStar({ gifUrl, metadata }: MessageGifProps) {
+  const gif = useMemo(() => gifFromMessage(gifUrl, metadata), [gifUrl, metadata])
+  const { favorites, toggle } = useGifFavorites(gif !== null)
+  if (!gif) return null
+  return <GifFavoriteButton gif={gif} favorite={favorites.some((f) => f.id === gif.id)} onToggle={(g) => void toggle(g)} />
 }
 
 /** GIF: caixa na proporção, selo "GIF" no canto e aviso se não carregar (igual ao desktop). */
@@ -26,6 +37,7 @@ export function MessageGif({ gifUrl, metadata }: MessageGifProps) {
       <View style={styles.badge} pointerEvents="none">
         <Text style={styles.badgeText}>GIF</Text>
       </View>
+      <FavoriteStar gifUrl={gifUrl} metadata={metadata} />
     </View>
   )
 }
