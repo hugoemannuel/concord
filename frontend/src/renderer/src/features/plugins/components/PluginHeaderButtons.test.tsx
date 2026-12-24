@@ -9,18 +9,11 @@ vi.spyOn(React, 'useSyncExternalStore').mockImplementation((_subscribe, getSnaps
 import { useServerStore } from '../../servers/store/serverStore'
 import { usePluginsStore } from '../store/pluginsStore'
 import type { ServerPlugin } from '../api/plugins'
+import { testHosted, testPlugin } from '../lib/pluginFixture'
+import { usePluginTestStore } from '../store/pluginTestStore'
 import PluginHeaderButtons from './PluginHeaderButtons'
 
-const p = (id: string, enabled = true): ServerPlugin => ({
-  id,
-  name: `Plugin ${id}`,
-  description: 'd',
-  panel_url: 'https://x.test',
-  icon: 'quebra-cabeca',
-  author_username: 'mugis',
-  status: 'approved',
-  enabled
-})
+const p = (id: string, enabled = true): ServerPlugin => testPlugin({ id, name: `Plugin ${id}`, description: 'd', enabled })
 
 function setup(list: ServerPlugin[]): string {
   useServerStore.setState({ currentServer: { id: 's1' } as never })
@@ -31,7 +24,10 @@ function setup(list: ServerPlugin[]): string {
 const BOLA = 'M12 8.3L15.52'
 
 describe('PluginHeaderButtons', () => {
-  beforeEach(() => usePluginsStore.setState({ byServer: {} }))
+  beforeEach(() => {
+    usePluginsStore.setState({ byServer: {} })
+    usePluginTestStore.setState({ testing: null })
+  })
 
   it('nenhum plugin instalado: nenhum botão', () => {
     expect(setup([])).not.toContain('<button')
@@ -65,5 +61,17 @@ describe('PluginHeaderButtons', () => {
   it('o botão Plugins é sempre o quebra-cabeça, nunca a bola', () => {
     const bola = { ...p('a', false), icon: 'bola' as const }
     expect(setup([bola])).not.toContain(BOLA)
+  })
+
+  it('testando o próprio plugin: o painel abre no canal, mesmo sem nada instalado', () => {
+    useServerStore.setState({ currentServer: { id: 's1' } as never, channels: [] })
+    usePluginTestStore.setState({ testing: testHosted({ name: 'Meu bolão' }) })
+    const html = renderToStaticMarkup(<PluginHeaderButtons channelId="c1" />)
+    expect(html).toContain('title="Meu bolão"')
+    expect(html).toContain('Não verificado')
+    expect(html).not.toContain('Denunciar plugin')
+    expect(html).not.toContain('aria-label="Plugins"')
+    // Sem canal de texto aberto não há onde mostrar.
+    expect(renderToStaticMarkup(<PluginHeaderButtons />)).not.toContain('<iframe')
   })
 })

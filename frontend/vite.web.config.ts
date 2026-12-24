@@ -3,7 +3,8 @@ import { defineConfig, type Plugin, type ProxyOptions } from 'vite'
 import {
   buildWebConnectSrc,
   buildWebMediaSrc,
-  WEB_EXTRA_CSP
+  WEB_EXTRA_CSP,
+  WEB_FRAME_SRC
 } from './src/renderer/src/shared/lib/serverUrl'
 import { appVersionDefine, cspPlugin, rendererShared, SOURCEMAP_BUILD } from './vite.renderer.shared'
 
@@ -48,7 +49,12 @@ const webHeadPlugin: Plugin = {
 
 export default defineConfig({
   ...rendererShared(
-    cspPlugin(buildWebConnectSrc(publicUrl), buildWebMediaSrc(), WEB_EXTRA_CSP),
+    cspPlugin({
+      connectSrc: buildWebConnectSrc(publicUrl),
+      mediaSrc: buildWebMediaSrc(),
+      frameSrc: WEB_FRAME_SRC,
+      extra: WEB_EXTRA_CSP
+    }),
     webHeadPlugin
   ),
   root: resolve('src/renderer'),

@@ -88,6 +88,10 @@ describe('filterSections', () => {
     }
   })
 
+  it('"Plugins" acha a vitrine e a IA', () => {
+    for (const q of ['plugin', 'vitrine', 'chatgpt', 'cronometro']) expect(ids(q)).toEqual(['plugins'])
+  })
+
   it('sem resultado volta vazio', () => {
     expect(ids('xyzzy')).toEqual([])
   })
@@ -114,7 +118,8 @@ describe('currentSettingsSection', () => {
 })
 
 describe('settingsContentWidth', () => {
-  it('Perfis é mais largo; o resto, a coluna de sempre', () => {
+  it('Perfis e Plugins são mais largos; o resto, a coluna de sempre', () => {
+    expect(settingsContentWidth('plugins')).toBe('max-w-[1080px]')
     expect(settingsContentWidth('profiles')).toBe('max-w-[1080px]')
     expect(settingsContentWidth('account')).toBe('max-w-[740px]')
   })

@@ -2002,6 +2002,20 @@ Se o YouTube marcar o IP do servidor como bot, o yt-dlp precisa de um PO token:
 O teste de ponta a ponta fica em `scripts/e2e-music.mjs` (backend com
 `MUSIC_TEST_SOURCE=1 MUSIC_IDLE_TIMEOUT=5s`).
 
+## Plugins criados pelo app
+
+A página de um plugin criado em Configurações → Plugins fica no banco e sai do backend em
+`/api/plugin-pages/:id`, isolada por CSP ([ADR 0133](adr/0133-plugins-com-pagina-hospedada-e-sdk.md)).
+
+- **Aplique o Caddyfile na VPS**: o `X-Frame-Options: DENY` do app web não pode valer nessa rota, e o deploy
+  não envia o Caddyfile. Rode `scripts/apply-caddyfile.sh --also https://app-salinha.bhrx.com.br root@IP deploy/Caddyfile` com ninguém em chamada.
+  Sem isso o painel desses plugins fica em branco no navegador (no desktop funciona).
+- Confira: `curl -sD- -o /dev/null https://app-salinha.bhrx.com.br/api/plugin-pages/preview` não pode trazer
+  `X-Frame-Options`, e `curl -sI https://app-salinha.bhrx.com.br/` tem de trazer.
+- Quem revisa e tira do ar é `TECH_TEAM_USER_IDS`, em Área do time → Plugins.
+- `site/dev/salinha-plugin.js` é o SDK; o backend leva uma cópia em `internal/plugin/sdk/`. Mudou um, copie
+  para o outro (o teste `TestEmbeddedSDKMatchesSite` confere).
+
 ## Plugin oficial Placar ao vivo
 
 Jogos do Atlético-MG e do Cruzeiro, ao vivo, numa página estática do `site/`. Depende da base de plugins
@@ -2016,8 +2030,8 @@ Jogos do Atlético-MG e do Cruzeiro, ao vivo, numa página estática do `site/`.
   vivo` e `Jogos do Atlético-MG e do Cruzeiro, ao vivo`), `panel_url` apontando para essa página e
   `"icon": "bola"` (o botão na barra vira a bola de futebol; sem o campo, fica o quebra-cabeça). Exemplo:
   `{"name":"Placar ao vivo","description":"Jogos do Atlético-MG e do Cruzeiro, ao vivo","panel_url":"https://salinha.bhrx.com.br/plugins/placar/","icon":"bola"}`.
-- Depois, alguém de `TECH_TEAM_USER_IDS` aprova: `PATCH /api/plugins/:id/review` com
-  `{"status":"approved"}`.
+- Depois, alguém de `TECH_TEAM_USER_IDS` aprova em Área do time → Plugins (ou `PATCH /api/plugins/:id/review`
+  com `{"status":"approved"}`).
 - Os dados vêm da API pública da ESPN, chamada pelo navegador ([ADR 0057](adr/0057-placar-com-a-api-publica-da-espn.md)).
 - Plugin com `<script type="module">` precisa de `Access-Control-Allow-Origin` nos arquivos: o iframe isolado tem origem opaca. O `deploy/Caddyfile` (e o `.modelo`) mandam `Access-Control-Allow-Origin *` em `/plugins/*`, depois de aplicado na VPS (passo acima).
 

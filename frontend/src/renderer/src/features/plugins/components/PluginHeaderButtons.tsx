@@ -1,36 +1,63 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { useServerStore } from '../../servers/store/serverStore'
-import { usePluginsStore } from '../store/pluginsStore'
+import { useEffect, useRef, useState } from 'react'
 import { headerPlugins } from '../lib/headerPlugins'
-import { findOpenPlugin, pruneOpen, type OpenPlugin } from '../lib/openPlugin'
 import { attachDismiss, focusOnEscape } from '../../../shared/lib/dismiss'
 import type { ServerPlugin } from '../api/plugins'
 import IconButton from '../../../shared/ui/IconButton'
 import { PuzzleIcon } from '../../../shared/ui/icons'
+import { useHeaderPlugins, type HeaderPlugins } from '../hooks/useHeaderPlugins'
 import { pluginIcon } from '../lib/pluginIcon'
-import PluginPanel from './PluginPanel'
+import ConsentModal from './ConsentModal'
+import OpenPluginPanel from './OpenPluginPanel'
 import PluginMenu from './PluginMenu'
 import { usePluginBusy } from '../hooks/usePluginBusy'
 
-const NONE: ServerPlugin[] = []
+/** O ícone de um plugin ligado (ou em teste): abre e fecha o painel dele. */
+function PluginIconButton({ plugin, header }: { plugin: ServerPlugin; header: HeaderPlugins }): React.JSX.Element {
+  const open = header.current?.id === plugin.id
+  return (
+    <IconButton
+      icon={pluginIcon(plugin.icon)}
+      label={plugin.name}
+      variant="filled"
+      className="max-md:size-10"
+      aria-expanded={open}
+      onClick={(e) => (open ? header.close() : void header.open(plugin, e.currentTarget))}
+    />
+  )
+}
+
+/** O painel aberto e a pergunta de permissão, por cima da barra. */
+function HeaderPluginLayers({ header, channelId }: { header: HeaderPlugins; channelId?: string }): React.JSX.Element {
+  const { current, serverId, testing, asking } = header
+  return (
+    <>
+      {current && serverId && channelId && (
+        <OpenPluginPanel
+          // Outro canal, outra versão ou outro endereço: página nova, com o contexto certo.
+          key={`${channelId} ${current.id} ${current.panel_url}`}
+          plugin={current}
+          place={{ serverId, channelId }}
+          testing={testing !== null}
+          onClose={header.close}
+          anchorRef={header.anchor}
+        />
+      )}
+      {asking && <ConsentModal plugin={asking} onAnswer={header.answer} />}
+    </>
+  )
+}
 
 /**
  * Barra do canal: o quebra-cabeça (com plugin instalado) abre o menu de liga/desliga,
- * e os plugins ligados ganham o próprio ícone ao lado (até MAX_HEADER_ICONS).
+ * e os plugins ligados ganham o próprio ícone ao lado (até MAX_HEADER_ICONS). O autor
+ * testando um plugin vê o painel dele no canal em que estiver, mesmo sem instalar.
  */
-export default function PluginHeaderButtons(): React.JSX.Element | null {
-  const serverId = useServerStore((s) => s.currentServer?.id)
-  const list = usePluginsStore((s) => (serverId ? s.byServer[serverId] : undefined)) ?? NONE
-  const load = usePluginsStore((s) => s.load)
-  const [open, setOpen] = useState<OpenPlugin | null>(null)
+export default function PluginHeaderButtons({ channelId }: { channelId?: string }): React.JSX.Element | null {
+  const header = useHeaderPlugins()
+  const { serverId, list, testing, anchor } = header
   const [menuOpen, setMenuOpen] = useState(false)
   const busy = usePluginBusy()
-  const anchor = useRef<HTMLElement | null>(null)
   const wrap = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    if (serverId) void load(serverId).catch(() => undefined)
-  }, [serverId, load])
 
   useEffect(() => {
     if (!menuOpen) return undefined
@@ -42,7 +69,7 @@ export default function PluginHeaderButtons(): React.JSX.Element | null {
         () => anchor.current?.focus()
       )
     )
-  }, [menuOpen])
+  }, [menuOpen, anchor])
 
   // Último plugin desinstalado com o menu aberto: o menu não volta sozinho depois.
   const installed = list.length > 0
@@ -50,57 +77,43 @@ export default function PluginHeaderButtons(): React.JSX.Element | null {
     if (!installed) setMenuOpen(false)
   }, [installed])
 
-  const icons = headerPlugins(list)
-  const current = findOpenPlugin(open, serverId, list)
-  const kept = pruneOpen(open, serverId, list)
-
-  useEffect(() => {
-    if (kept !== open) setOpen(kept)
-  }, [kept, open])
-
-  const close = useCallback(() => {
-    setOpen(null)
-    anchor.current?.focus()
-  }, [])
-
-  function openPlugin(p: ServerPlugin, trigger: HTMLElement | null): void {
-    if (!serverId) return
-    anchor.current = trigger ?? anchor.current
-    setMenuOpen(false)
-    setOpen({ serverId, pluginId: p.id })
-  }
-
-  if (!serverId || list.length === 0) return null
+  if (!serverId || (!installed && !testing)) return null
 
   return (
     <div ref={wrap} className="flex items-center gap-2">
-      <IconButton
-        icon={PuzzleIcon}
-        label="Plugins"
-        variant="filled"
-        className="max-md:size-10"
-        aria-haspopup="dialog"
-        aria-expanded={menuOpen}
-        onClick={(e) => {
-          anchor.current = e.currentTarget
-          setMenuOpen((v) => !v)
-        }}
-      />
-      {icons.map((p) => (
+      {installed && (
         <IconButton
-          key={p.id}
-          icon={pluginIcon(p.icon)}
-          label={p.name}
+          icon={PuzzleIcon}
+          label="Plugins"
           variant="filled"
           className="max-md:size-10"
-          aria-expanded={current?.id === p.id}
-          onClick={(e) => (current?.id === p.id ? close() : openPlugin(p, e.currentTarget))}
+          aria-haspopup="dialog"
+          aria-expanded={menuOpen}
+          onClick={(e) => {
+            anchor.current = e.currentTarget
+            setMenuOpen((v) => !v)
+          }}
         />
+      )}
+      {headerPlugins(list).map((p) => (
+        <PluginIconButton key={p.id} plugin={p} header={header} />
       ))}
       {menuOpen && (
-        <PluginMenu serverId={serverId} plugins={list} busy={busy} onOpen={(p) => openPlugin(p, anchor.current)} />
+        <PluginMenu
+          serverId={serverId}
+          plugins={list}
+          busy={busy}
+          onOpen={(p) => {
+            setMenuOpen(false)
+            void header.open(p, anchor.current)
+          }}
+          onEnable={(p) => {
+            setMenuOpen(false)
+            void header.enable(p)
+          }}
+        />
       )}
-      {current && <PluginPanel plugin={current} onClose={close} anchorRef={anchor} />}
+      <HeaderPluginLayers header={header} channelId={channelId} />
     </div>
   )
 }

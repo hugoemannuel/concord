@@ -1,17 +1,12 @@
-// Package plugin guarda os plugins da comunidade: painéis de terceiros
-// exibidos em iframe isolado, aprovados pelo time antes de poderem ser instalados.
+// Package plugin guarda os plugins da comunidade: páginas de qualquer pessoa
+// mostradas num iframe isolado. A página fica na Salinha (hosted) ou no endereço
+// do autor (url); a vitrine só mostra o que o time aprovou.
 package plugin
 
 import (
 	"errors"
-	"net/url"
-	"strings"
 	"time"
-	"unicode/utf8"
 )
-
-// EventChanged avisa os clientes que a lista de plugins mudou.
-const EventChanged = "plugins:changed"
 
 const (
 	maxNameRunes = 40
@@ -31,21 +26,32 @@ var (
 	ErrForbidden          = errors.New("sem permissão para esta ação com o plugin")
 	ErrNoteRequired       = errors.New("retirar um plugin aprovado exige um motivo")
 	ErrInvalidNote        = errors.New("o motivo deve ter até 500 caracteres")
+	ErrInvalidHTML        = errors.New("a página do plugin deve ter de 1 letra a 512 KB, sem caracteres nulos")
+	ErrInvalidPermission  = errors.New("permissão de plugin desconhecida")
+	ErrInvalidSource      = errors.New("a origem do plugin deve ser url ou hosted")
+	ErrPluginLimit        = errors.New("você já tem 10 plugins; apague um para criar outro")
+	ErrNotHosted          = errors.New("este plugin fica no endereço do autor e não pode ser editado por aqui")
+	ErrRemoved            = errors.New("este plugin foi tirado do ar pelo time da Salinha")
+	ErrVersionChanged     = errors.New("o autor mudou a versão em revisão; abra a nova antes de decidir")
 )
 
-// Ícones permitidos na ficha: lista fixa de SVGs do app (nunca uma URL do autor,
-// que vazaria o IP de quem vê o botão; docs/adr/0056).
+type Source string
+
 const (
-	IconPuzzle = "quebra-cabeca"
-	IconBall   = "bola"
+	SourceURL    Source = "url"
+	SourceHosted Source = "hosted"
 )
 
 type Status string
 
 const (
+	// StatusDraft: rascunho, usado pelo autor sem pedir a vitrine.
+	StatusDraft    Status = "draft"
 	StatusPending  Status = "pending"
 	StatusApproved Status = "approved"
 	StatusRejected Status = "rejected"
+	// StatusRemoved: o time tirou do ar para todos.
+	StatusRemoved Status = "removed"
 )
 
 type Plugin struct {
@@ -61,96 +67,44 @@ type Plugin struct {
 	ReviewedBy     *string   `json:"-"`
 	CreatedAt      time.Time `json:"created_at"`
 	UpdatedAt      time.Time `json:"updated_at"`
+	Source         Source    `json:"source"`
+	// Version é a última que o autor publicou; LiveVersion, a que os servidores usam.
+	Version     int `json:"version"`
+	LiveVersion int `json:"live_version"`
+	// ReviewVersion: a versão que espera o time (nulo = nenhuma).
+	ReviewVersion *int     `json:"review_version"`
+	Permissions   []string `json:"permissions"`
+	LinkEnabled   bool     `json:"link_enabled"`
+	// AuthorSuspended: conta suspensa; o que não foi aprovado sai do ar.
+	AuthorSuspended bool `json:"-"`
 }
 
-// ServerPlugin é um plugin visto por um servidor, com o estado de instalação.
+// Live diz se o plugin funciona nos servidores: aprovado, ou hospedado e não
+// tirado do ar. O de URL sem aprovação nunca funciona, como sempre foi.
+// A mesma regra está em SQL no liveSQL (repository.go).
+func (p Plugin) Live() bool {
+	if p.Status == StatusApproved {
+		return true
+	}
+	return p.Source == SourceHosted && p.Status != StatusRemoved && !p.AuthorSuspended
+}
+
+// ForOthers tira da ficha o que é conversa entre o autor e o time.
+func (p Plugin) ForOthers() Plugin {
+	p.ReviewNote, p.ReviewVersion = nil, nil
+	return p
+}
+
+// ServerPlugin é um plugin visto por um servidor, com a escolha de quem pediu.
 type ServerPlugin struct {
 	Plugin
 	Enabled bool `json:"enabled"`
+	// Granted são as permissões que a pessoa aceitou ao ligar.
+	Granted []string `json:"granted"`
 }
 
-// Draft é o que o autor envia ao cadastrar ou editar um plugin.
-type Draft struct {
-	Name        string `json:"name"`
-	Description string `json:"description"`
-	PanelURL    string `json:"panel_url"`
-	Icon        string `json:"icon"` // vazio = padrão (quebra-cabeça)
-}
-
-var transitions = map[Status][]Status{
-	StatusPending:  {StatusApproved, StatusRejected},
-	StatusApproved: {StatusRejected},
-	StatusRejected: {StatusApproved},
-}
-
-// CanTransition diz se o time pode mover o plugin de from para to.
-func CanTransition(from, to Status) bool {
-	for _, s := range transitions[from] {
-		if s == to {
-			return true
-		}
-	}
-	return false
-}
-
-// ValidateNote: o motivo tem até 500 caracteres e é obrigatório ao retirar (approved → rejected).
-func ValidateNote(from, to Status, note *string) error {
-	if note != nil && utf8.RuneCountInString(*note) > maxNoteRunes {
-		return ErrInvalidNote
-	}
-	withdraw := from == StatusApproved && to == StatusRejected
-	if withdraw && (note == nil || strings.TrimSpace(*note) == "") {
-		return ErrNoteRequired
-	}
-	return nil
-}
-
-// ValidateDraft aparia os campos, valida limites e normaliza a URL.
-func ValidateDraft(d Draft) (Draft, error) {
-	d.Name = strings.TrimSpace(d.Name)
-	d.Description = strings.TrimSpace(d.Description)
-	d.PanelURL = strings.TrimSpace(d.PanelURL)
-	if !runesBetween(d.Name, maxNameRunes) {
-		return Draft{}, ErrInvalidName
-	}
-	if !runesBetween(d.Description, maxDescRunes) {
-		return Draft{}, ErrInvalidDescription
-	}
-	panel, err := normalizePanelURL(d.PanelURL)
-	if err != nil {
-		return Draft{}, err
-	}
-	d.PanelURL = panel
-	icon, err := normalizeIcon(d.Icon)
-	if err != nil {
-		return Draft{}, err
-	}
-	d.Icon = icon
-	return d, nil
-}
-
-func normalizeIcon(icon string) (string, error) {
-	switch icon {
-	case "":
-		return IconPuzzle, nil
-	case IconPuzzle, IconBall:
-		return icon, nil
-	}
-	return "", ErrInvalidIcon
-}
-
-func runesBetween(s string, max int) bool {
-	n := utf8.RuneCountInString(s)
-	return n >= 1 && n <= max
-}
-
-func normalizePanelURL(raw string) (string, error) {
-	if raw == "" || len(raw) > maxURLLen {
-		return "", ErrInvalidURL
-	}
-	u, err := url.Parse(raw)
-	if err != nil || u.Scheme != "https" || u.Host == "" || u.Hostname() == "" {
-		return "", ErrInvalidURL
-	}
-	return u.String(), nil
+// OpenTo diz se a pessoa pode instalar o plugin: no ar e dela, da vitrine ou com
+// o link ligado.
+func (p Plugin) OpenTo(userID string) bool {
+	return p.Live() && (p.Status == StatusApproved || p.LinkEnabled || p.AuthorID == userID)
 }

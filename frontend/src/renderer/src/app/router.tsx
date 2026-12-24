@@ -12,6 +12,8 @@ import HubBackFrame from '../features/improvements/components/HubBackFrame'
 import ImprovementsHub from '../features/improvements/pages/ImprovementsHub'
 import GameServersPage from '../features/gameservers/pages/GameServersPage'
 import SalinhaReportsPage from '../features/reports/pages/SalinhaReportsPage'
+import PluginLinkPage from '../features/plugins/pages/PluginLinkPage'
+import PluginReviewPage from '../features/plugins/pages/PluginReviewPage'
 import Ranking from '../features/ranking/pages/Ranking'
 import MatchLinkRedirect from '../features/salinhasEmJogo/pages/MatchLinkRedirect'
 import MatchPage from '../features/salinhasEmJogo/pages/MatchPage'
@@ -88,6 +90,24 @@ export const router = createRouter([
           <TeamBackFrame>
             <SalinhaReportsPage />
           </TeamBackFrame>
+        )
+      },
+      // Revisão dos plugins: a fila da vitrine, as denúncias e a busca (docs/adr/0133).
+      {
+        path: 'time/plugins',
+        element: (
+          <TeamBackFrame>
+            <PluginReviewPage />
+          </TeamBackFrame>
+        )
+      },
+      // Link de um plugin: o que ele é e onde instalar.
+      {
+        path: 'plugins/:pluginId',
+        element: (
+          <MobileBackFrame>
+            <PluginLinkPage />
+          </MobileBackFrame>
         )
       },
       // Painel de observabilidade em abas (/observabilidade/<aba>), só devs

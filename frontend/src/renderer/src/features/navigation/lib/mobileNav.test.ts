@@ -60,7 +60,9 @@ describe('initialPanel', () => {
     ['/time', 'content'],
     ['/time/denuncias', 'content'],
     // Mensagens favoritas: tela própria, com o voltar para a lista.
-    ['/favoritas', 'content']
+    ['/favoritas', 'content'],
+    // Link de um plugin: a tela dele.
+    ['/plugins/0b0f5f0c-7f3c-4c7d-9b0a-0123456789ab', 'content']
   ] as const)('abrir em %s mostra %s', (path, panel) => {
     expect(initialPanel(path)).toBe(panel)
   })

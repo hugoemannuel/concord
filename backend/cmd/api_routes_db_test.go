@@ -79,9 +79,9 @@ func TestDBRotaForaDaTabelaRecusaQualquerToken(t *testing.T) {
 }
 
 // publicRoutes não olham quem chama (arquivos por id impossível de adivinhar,
-// login, prévia de convite, webhooks com segredo próprio). Rota nova sem login
+// login, prévia de convite, página de plugin no iframe, webhooks com segredo próprio). Rota nova sem login
 // entra aqui de propósito, por quem a criou.
-var publicRoutes = regexp.MustCompile(`^/api/(auth/|app-sounds/|app-theme-images/|avisos/imagens/|bot-media/|decorations/|emojis/|entrance-sounds/|exit-sounds/|live-sounds/|event-banners/|external-images/|guest-invites/:id|interactions/:id/:token|invites/:id/(card|preview)|link-previews/image/|media/:|poll-images/|profile-media/|proposal(-comment)?-media/:|role-icons/|server-profile-images/|soundboard/:|stickers/:|changelog|apoio/webhook/|creditos/webhook/|webhooks/:id/:token)`)
+var publicRoutes = regexp.MustCompile(`^/api/(apoio/webhook/|app-sounds/|app-theme-images/|auth/|avisos/imagens/|bot-media/|changelog|creditos/webhook/|decorations/|emojis/|entrance-sounds/|event-banners/|exit-sounds/|external-images/|guest-invites/:id|interactions/:id/:token|invites/:id/(card|preview)|link-previews/image/|live-sounds/|media/:|plugin-pages/|poll-images/|profile-media/|proposal(-comment)?-media/:|role-icons/|server-profile-images/|soundboard/:|stickers/:|webhooks/:id/:token)`)
 
 func (w *adultApp) issue(in apicredential.New) string {
 	w.t.Helper()

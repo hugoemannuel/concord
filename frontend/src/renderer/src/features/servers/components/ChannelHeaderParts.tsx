@@ -83,7 +83,7 @@ export function ChannelActions({
             <PinIcon className="h-4 w-4" />
           </button>
         )}
-        {showPins && <PluginHeaderButtons />}
+        {showPins && <PluginHeaderButtons channelId={channelId} />}
         {canInvite && (
           <Button
             variant="secondary"

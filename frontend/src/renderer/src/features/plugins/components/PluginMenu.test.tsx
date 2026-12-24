@@ -1,24 +1,16 @@
 import { describe, expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { ServerPlugin } from '../api/plugins'
+import { testHosted, testPlugin } from '../lib/pluginFixture'
 import { usePluginsStore } from '../store/pluginsStore'
 import { menuToggle, runExclusive } from '../lib/pluginSettingsActions'
 import PluginMenu from './PluginMenu'
 
-const p = (id: string, enabled = true): ServerPlugin => ({
-  id,
-  name: `Plugin ${id}`,
-  description: `Descrição ${id}`,
-  panel_url: 'https://x.test',
-  icon: 'quebra-cabeca',
-  author_username: 'mugis',
-  status: 'approved',
-  enabled
-})
+const p = (id: string, enabled = true): ServerPlugin => testPlugin({ id, name: `Plugin ${id}`, description: `Descrição ${id}`, enabled })
 
 const idle = { ids: new Set<string>(), exclusive: async () => undefined }
 const render = (plugins: ServerPlugin[], busy = idle): string =>
-  renderToStaticMarkup(<PluginMenu serverId="s1" plugins={plugins} busy={busy} onOpen={() => {}} />)
+  renderToStaticMarkup(<PluginMenu serverId="s1" plugins={plugins} busy={busy} onOpen={() => {}} onEnable={() => {}} />)
 
 describe('PluginMenu', () => {
   it('uma linha por plugin instalado, ligado ou não, com nome, descrição e interruptor', () => {
@@ -31,6 +23,11 @@ describe('PluginMenu', () => {
     expect(html).toContain('Descrição b')
     expect(html).toContain('role="switch" aria-checked="true" aria-label="Plugin a"')
     expect(html).toContain('role="switch" aria-checked="false" aria-label="Plugin b"')
+  })
+
+  it('o que o time não conferiu leva o selo', () => {
+    expect(render([testHosted()])).toContain('Não verificado')
+    expect(render([testHosted({ status: 'approved' }), p('b')])).not.toContain('Não verificado')
   })
 
   it('o nome abre o painel só do plugin ligado', () => {
@@ -66,6 +63,6 @@ describe('menuToggle', () => {
     finish()
     await first
     expect(toggle).toHaveBeenCalledTimes(1)
-    expect(toggle).toHaveBeenCalledWith('s1', 'a', true)
+    expect(toggle).toHaveBeenCalledWith('s1', 'a', true, undefined)
   })
 })

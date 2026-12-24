@@ -9,18 +9,10 @@ const api = vi.hoisted(() => ({
 }))
 vi.mock('../api/plugins', () => api)
 
+import { testPlugin } from '../lib/pluginFixture'
 import { usePluginsStore } from './pluginsStore'
 
-const plugin = (id: string, enabled: boolean) => ({
-  id,
-  name: id,
-  description: '',
-  panel_url: 'https://x.test',
-  icon: 'quebra-cabeca' as const,
-  author_username: 'a',
-  status: 'approved' as const,
-  enabled
-})
+const plugin = (id: string, enabled: boolean) => testPlugin({ id, name: id, enabled })
 
 describe('pluginsStore', () => {
   beforeEach(() => {
@@ -46,7 +38,15 @@ describe('pluginsStore', () => {
     api.setPluginEnabled.mockResolvedValueOnce(undefined)
     await usePluginsStore.getState().toggle('s1', 'a', true)
     expect(usePluginsStore.getState().byServer['s1'][0].enabled).toBe(true)
-    expect(api.setPluginEnabled).toHaveBeenCalledWith('s1', 'a', true)
+    expect(api.setPluginEnabled).toHaveBeenCalledWith('s1', 'a', true, undefined)
+  })
+
+  it('toggle guarda o que a pessoa aceitou', async () => {
+    usePluginsStore.setState({ byServer: { s1: [plugin('a', false)] } })
+    api.setPluginEnabled.mockResolvedValueOnce(undefined)
+    await usePluginsStore.getState().toggle('s1', 'a', true, ['contexto'])
+    expect(usePluginsStore.getState().byServer['s1'][0].granted).toEqual(['contexto'])
+    expect(api.setPluginEnabled).toHaveBeenCalledWith('s1', 'a', true, ['contexto'])
   })
 
   it('toggle falhando relê do servidor e rejeita', async () => {

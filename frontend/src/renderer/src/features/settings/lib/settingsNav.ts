@@ -8,6 +8,7 @@ export type SettingsSectionId =
   | 'profiles'
   | 'activity'
   | 'privacy'
+  | 'plugins'
   | 'appearance'
   | 'voice'
   | 'video'
@@ -137,6 +138,12 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     ]
   },
   {
+    id: 'plugins',
+    label: 'Plugins',
+    group: 'user',
+    keywords: ['criar plugin', 'meus plugins', 'vitrine', 'inteligência artificial', 'claude', 'chatgpt', 'html', 'enquete rápida', 'cronômetro', 'sorteio']
+  },
+  {
     id: 'appearance',
     label: 'Aparência',
     group: 'app',
@@ -258,11 +265,11 @@ export function currentSettingsSection(
 }
 
 /**
- * Largura da coluna do conteúdo: Perfis tem editor + prévia lado a lado e
- * precisa de mais espaço; o resto fica na coluna estreita de leitura.
+ * Largura da coluna do conteúdo: Perfis e Plugins têm editor + prévia lado a
+ * lado e precisam de mais espaço; o resto fica na coluna estreita de leitura.
  */
 export function settingsContentWidth(id: SettingsSectionId): string {
-  return id === 'profiles' ? 'max-w-[1080px]' : 'max-w-[740px]'
+  return id === 'profiles' || id === 'plugins' ? 'max-w-[1080px]' : 'max-w-[740px]'
 }
 
 /**

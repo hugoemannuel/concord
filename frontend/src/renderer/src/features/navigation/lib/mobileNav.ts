@@ -34,13 +34,14 @@ export function sectionKind(path: string): string {
 }
 
 // Rotas que são uma conversa/tela própria (não só "a lista daquele lugar"). A
-// visita de visitante só tem a call: abre direto nela. As favoritas são uma
-// tela sem lista.
+// visita de visitante só tem a call: abre direto nela. As favoritas e o link de
+// um plugin são telas sem lista.
 const CONTENT_PATHS = [
   /^\/servers\/[^/]+\/channels\//,
   /^\/dm\//,
   /^\/visitas\//,
-  /^\/favoritas/
+  /^\/favoritas/,
+  /^\/plugins\//
 ]
 
 // A aba do diamante (Melhorias, Propostas, Novidades, Rank global) não tem lista

@@ -116,16 +116,36 @@ export function buildWebMediaSrc(): string {
 
 /**
  * Diretivas que só o build web acrescenta à CSP (o desktop fica como está).
- * O frame-src (plugins e atividades, sempre https) já vem no index.html, nos dois apps.
  */
 export const WEB_EXTRA_CSP = "base-uri 'self'"
+
+/**
+ * `frame-src`: atividades e plugins de fora são sempre https; a página de um
+ * plugin guardado na Salinha vem do servidor do app, que no dev e num servidor
+ * próprio sem certificado é http.
+ */
+export function buildFrameSrc(serverUrl: string | undefined, fallbacks: string[] = []): string {
+  const origins = [normalize(serverUrl).origin, ...fallbacks.map((f) => new URL(f).origin)]
+  return ['https:', ...origins.filter((o) => !o.startsWith('https:'))].join(' ')
+}
+
+/** `frame-src` do build web: a página do plugin sai da mesma origem do app. */
+export const WEB_FRAME_SRC = "https: 'self'"
+
+export interface CspSources {
+  connectSrc: string
+  mediaSrc: string
+  frameSrc: string
+  extra?: string
+}
 
 /** Preenche os marcadores da CSP do index.html; `extra` vem depois do connect-src. */
 export function fillCsp(
   html: string,
-  { connectSrc, mediaSrc, extra }: { connectSrc: string; mediaSrc: string; extra?: string }
+  { connectSrc, mediaSrc, frameSrc, extra }: CspSources
 ): string {
   return html
     .replace('%CONCORD_CONNECT_SRC%', extra ? `${connectSrc}; ${extra}` : connectSrc)
     .replaceAll('%CONCORD_MEDIA_SRC%', mediaSrc)
+    .replace('%CONCORD_FRAME_SRC%', frameSrc)
 }

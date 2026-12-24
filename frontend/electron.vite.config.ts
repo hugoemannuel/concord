@@ -2,6 +2,7 @@ import { resolve } from 'path'
 import { defineConfig } from 'electron-vite'
 import {
   buildConnectSrc,
+  buildFrameSrc,
   buildMediaSrc,
   serverCandidates
 } from './src/renderer/src/shared/lib/serverUrl'
@@ -15,11 +16,12 @@ const servers = serverCandidates(
 )
 
 // A CSP do renderer precisa liberar o servidor embutido no build e os
-// alternativos (API, WebSocket e os arquivos de mídia do chat).
-const connectSrcPlugin = cspPlugin(
-  buildConnectSrc(process.env.VITE_SERVER_URL, servers.slice(1)),
-  buildMediaSrc(process.env.VITE_SERVER_URL, servers.slice(1))
-)
+// alternativos (API, WebSocket, os arquivos de mídia do chat e as páginas de plugin).
+const connectSrcPlugin = cspPlugin({
+  connectSrc: buildConnectSrc(process.env.VITE_SERVER_URL, servers.slice(1)),
+  mediaSrc: buildMediaSrc(process.env.VITE_SERVER_URL, servers.slice(1)),
+  frameSrc: buildFrameSrc(process.env.VITE_SERVER_URL, servers.slice(1))
+})
 
 // Atualizações: servidas pelo próprio servidor e assinadas pelo dono.
 const serverUrl = process.env.VITE_SERVER_URL?.trim()

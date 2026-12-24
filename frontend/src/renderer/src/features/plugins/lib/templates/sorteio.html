@@ -1,0 +1,176 @@
+<!-- salinha-plugin {"nome":"Sorteio","descricao":"Junte os nomes, sorteie na hora e mostre quem ganhou.","icone":"dado","permissoes":["contexto","mensagens.ler","mensagens.enviar","armazenamento"]} -->
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>Sorteio</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 16px; background: var(--salinha-fundo); color: var(--salinha-texto); font: 15px/1.45 system-ui, sans-serif; }
+    h1 { margin: 0 0 12px; font-size: 18px; overflow-wrap: anywhere; }
+    p { margin: 0; }
+    button, input { font: inherit; min-height: 40px; border-radius: 8px; }
+    button { padding: 0 14px; border: 1px solid var(--salinha-borda); background: var(--salinha-cartao); color: var(--salinha-texto); cursor: pointer; }
+    button:hover:not(:disabled) { border-color: var(--salinha-destaque); }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    button.principal { border-color: transparent; background: var(--salinha-destaque); color: var(--salinha-destaque-texto); font-weight: 600; }
+    input { width: 100%; padding: 0 12px; border: 1px solid var(--salinha-borda); background: var(--salinha-cartao); color: var(--salinha-texto); }
+    :focus-visible { outline: 2px solid var(--salinha-destaque); outline-offset: 2px; }
+    [hidden] { display: none !important; }
+    .fraco { color: var(--salinha-texto-fraco); font-size: 13px; }
+    .erro { min-height: 20px; margin-top: 10px; color: var(--salinha-perigo); font-size: 13px; }
+    .linha { display: flex; gap: 8px; }
+    .linha > * { flex: 1; min-width: 0; }
+    .pilha { display: grid; gap: 10px; }
+    ul { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+    li { display: flex; align-items: center; max-width: 100%; padding-left: 12px; border: 1px solid var(--salinha-borda); border-radius: 20px; background: var(--salinha-cartao); }
+    li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    li button { min-width: 40px; padding: 0; border: 0; border-radius: 20px; background: none; color: var(--salinha-texto-fraco); font-size: 18px; }
+    #palco { display: grid; place-items: center; min-height: 112px; padding: 16px; border: 1px solid var(--salinha-borda); border-radius: 12px; background: var(--salinha-cartao); text-align: center; }
+    #ganhador { max-width: 100%; font-size: 26px; font-weight: 700; overflow-wrap: anywhere; }
+    #ganhador.saiu { color: var(--salinha-sucesso); }
+    label { display: flex; align-items: center; gap: 10px; min-height: 40px; cursor: pointer; }
+    input[type="checkbox"] { width: 20px; min-height: 20px; accent-color: var(--salinha-destaque); }
+  </style>
+</head>
+<body>
+  <div class="pilha">
+    <div id="palco">
+      <div>
+        <p id="ganhador" aria-live="assertive">Quem vai ser?</p>
+        <p id="detalhe" class="fraco"></p>
+      </div>
+    </div>
+    <div class="linha">
+      <button type="button" id="sortear" class="principal" disabled>Sortear</button>
+      <button type="button" id="contar" disabled>Mandar no canal</button>
+    </div>
+    <form id="novo" class="linha">
+      <input id="nome" maxlength="40" placeholder="Nome para o sorteio" aria-label="Nome para o sorteio">
+      <button style="flex: 0 0 auto">Pôr</button>
+    </form>
+    <label><input type="checkbox" id="ouvir"> <span>Quem escrever <b>eu</b> no canal entra</span></label>
+    <ul id="lista" aria-label="Quem está no sorteio"></ul>
+    <p id="vazio" class="fraco">Ninguém ainda. Ponha um nome ou peça para escreverem "eu" no canal.</p>
+    <button type="button" id="limpar" hidden>Tirar todos</button>
+  </div>
+  <p id="erro" class="erro" role="alert"></p>
+
+  <script>
+    const $ = (id) => document.getElementById(id)
+    let chave
+    let nomes = []
+    let ganhador = null
+    let girando = false
+    let parar = null
+
+    function item(nome) {
+      const li = document.createElement('li')
+      const texto = document.createElement('span')
+      const tirar = document.createElement('button')
+      texto.textContent = nome
+      tirar.type = 'button'
+      tirar.textContent = '×'
+      tirar.setAttribute('aria-label', `Tirar ${nome}`)
+      tirar.onclick = () => mudar((lista) => lista.filter((n) => n !== nome))
+      li.append(texto, tirar)
+      return li
+    }
+
+    function mostrar(valor) {
+      nomes = valor?.nomes ?? []
+      $('lista').replaceChildren(...nomes.map(item))
+      $('vazio').hidden = nomes.length > 0
+      $('limpar').hidden = nomes.length === 0
+      $('sortear').disabled = girando || nomes.length < 2
+      if (!girando) revelar(valor?.ultimo ?? null)
+    }
+
+    function revelar(ultimo) {
+      ganhador = ultimo
+      $('ganhador').textContent = ultimo ? ultimo.nome : 'Quem vai ser?'
+      $('ganhador').classList.toggle('saiu', Boolean(ultimo))
+      $('detalhe').textContent = ultimo ? `Entre ${ultimo.entre} nomes` : ''
+      $('contar').disabled = !ultimo
+    }
+
+    async function tentar(fazer) {
+      $('erro').textContent = ''
+      try {
+        await fazer()
+      } catch (e) {
+        if (e.codigo !== 'recusado') $('erro').textContent = e.message
+      }
+    }
+
+    const mudar = (fn) =>
+      tentar(async () => {
+        mostrar(
+          await salinha.armazenamento.mudar(chave, (atual) => ({ ...atual, nomes: fn(atual?.nomes ?? []).slice(0, 200) }))
+        )
+      })
+    const entrar = (nome) => mudar((lista) => (lista.includes(nome) ? lista : [...lista, nome]))
+
+    // Sorteio justo: descarta a sobra que daria mais chance aos primeiros.
+    function sortearIndice(n) {
+      const teto = Math.floor(2 ** 32 / n) * n
+      const v = new Uint32Array(1)
+      do crypto.getRandomValues(v)
+      while (v[0] >= teto)
+      return v[0] % n
+    }
+
+    async function girar(lista) {
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+      $('ganhador').classList.remove('saiu')
+      $('ganhador').setAttribute('aria-live', 'off')
+      for (let i = 0; i < 18; i++) {
+        $('ganhador').textContent = lista[i % lista.length]
+        await new Promise((r) => setTimeout(r, 40 + i * i))
+      }
+      $('ganhador').setAttribute('aria-live', 'assertive')
+    }
+
+    $('sortear').onclick = () =>
+      tentar(async () => {
+        const lista = [...nomes]
+        const ultimo = { nome: lista[sortearIndice(lista.length)], entre: lista.length }
+        girando = true
+        $('sortear').disabled = $('contar').disabled = true
+        try {
+          await girar(lista)
+          await salinha.armazenamento.mudar(chave, (atual) => ({ nomes: [], ...atual, ultimo }))
+        } finally {
+          girando = false
+          $('sortear').disabled = nomes.length < 2
+          revelar(ultimo)
+        }
+      })
+    $('contar').onclick = () =>
+      tentar(() => salinha.mensagens.enviar(`Sorteio entre ${ganhador.entre} nomes: **${ganhador.nome}** ganhou!`))
+    $('limpar').onclick = () => mudar(() => [])
+    $('novo').onsubmit = (e) => {
+      e.preventDefault()
+      const nome = $('nome').value.trim()
+      $('nome').value = ''
+      if (nome) entrar(nome)
+    }
+    $('ouvir').onchange = (e) => {
+      parar?.()
+      parar = null
+      if (e.target.checked) {
+        parar = salinha.mensagens.aoReceber((m) => {
+          if (/^eu[!.]*$/i.test(m.texto.trim())) entrar(m.autor.nome)
+        })
+      }
+    }
+
+    void tentar(async () => {
+      const { canal } = await salinha.contexto()
+      chave = `sorteio.${canal.id}`
+      salinha.armazenamento.aoMudar(chave, mostrar)
+      mostrar(await salinha.armazenamento.ler(chave))
+    })
+  </script>
+</body>
+</html>
