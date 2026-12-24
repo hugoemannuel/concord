@@ -67,7 +67,7 @@ export function HomeMatchesView({
                 <Button variant="secondary" size="sm" icon={MembersIcon} onClick={() => onShowTeams(m)}>
                   Ver os times
                 </Button>
-                <MatchManage match={m} me={viewer.userId} actions={actions} />
+                <MatchManage match={m} viewer={viewer} actions={actions} />
               </div>
             </article>
           ))}

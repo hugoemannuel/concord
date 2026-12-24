@@ -7,9 +7,12 @@ const ID = '6f1c1b7e-8a5e-4a51-9f2a-111111111111'
 const state = { byId: { [ID]: vagas({ id: ID }) }, loadOne: vi.fn(async () => {}) }
 vi.mock('../store/salinhasStore', () => ({ useSalinhasStore: (pick: (s: typeof state) => unknown) => pick(state) }))
 vi.mock('../hooks/useMatchActions', () => ({ useMatchActions: () => noActions() }))
+// Quem vê o post: Caio é só membro da Toca; o teste do admin troca o manages.
+const viewer = { userId: 'caio', serverIds: ['toca'], manages: [] as string[] }
 vi.mock('../hooks/usePostViewer', () => ({
-  usePostViewer: () => ({ viewer: { userId: 'caio', serverIds: ['toca'] }, serverName: () => 'Toca' })
+  usePostViewer: () => ({ viewer, serverName: () => 'Toca' })
 }))
+vi.mock('../../friends/components/ConfirmModal', () => ({ default: () => null }))
 vi.mock('../../chat/components/MessageText', () => ({
   default: ({ content, everyone }: { content: string; everyone: string | null }) => (
     <p data-everyone={everyone ?? ''}>{content}</p>
@@ -37,6 +40,16 @@ describe('SalinhasPostMessage', () => {
     expect(html).not.toContain('https://salinha.app')
     expect(html).toContain('border-warning')
     expect(html).toContain('Tô dentro')
+    expect(html).not.toContain('Remover partida')
+  })
+
+  it('quem gerencia o servidor que publicou remove a partida pelo post', () => {
+    viewer.manages = ['toca']
+    try {
+      expect(renderToStaticMarkup(<SalinhasPostMessage message={msg()} />)).toContain('Remover partida')
+    } finally {
+      viewer.manages = []
+    }
   })
 
   it('convite a outro servidor: sem @all e sem destaque', () => {

@@ -5,6 +5,7 @@ import type { MatchActions } from '../hooks/useMatchActions'
 import { freeSeats, startsLabel } from '../lib/matches'
 import type { PostAction } from '../lib/postAction'
 import { namesLine, teamColumn, type TeamColumn } from '../lib/team'
+import { ManageButton } from './MatchManage'
 
 function SideBox({ col, tone }: { col: TeamColumn; tone: 'a' | 'b' }): React.JSX.Element {
   if (!col.server) {
@@ -83,11 +84,14 @@ export function MatchPostCardView({
   match,
   action,
   actions,
+  canRemove,
   onShowTeams
 }: {
   match: MatchView
   action: PostAction
   actions: MatchActions
+  /** Quem publicou ou gerencia o servidor que publicou remove pelo próprio post. */
+  canRemove: boolean
   onShowTeams: () => void
 }): React.JSX.Element {
   const a = teamColumn(match, 'a', null)
@@ -109,9 +113,12 @@ export function MatchPostCardView({
       </div>
       {match.note && <p className="text-ds-sm text-secondary">{match.note}</p>}
       <PostButton match={match} action={action} actions={actions} />
-      <Button variant="ghost" icon={MembersIcon} className="self-start" onClick={onShowTeams}>
-        Ver os times
-      </Button>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Button variant="ghost" icon={MembersIcon} onClick={onShowTeams}>
+          Ver os times
+        </Button>
+        {canRemove && <ManageButton kind="cancel" match={match} actions={actions} quiet />}
+      </div>
     </article>
   )
 }

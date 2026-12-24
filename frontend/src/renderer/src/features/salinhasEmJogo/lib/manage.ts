@@ -1,13 +1,27 @@
 import type { MatchView } from '../api/salinhas'
-import { isCaptain, mySeat } from './matches'
+import { isCaptain, mySeat, type Viewer } from './matches'
 
 export type ManageKind = 'cancel' | 'undo' | 'release'
 
-/** O que a pessoa pode desfazer na partida: cancelar, desfazer o aceite ou sair. */
-export function manageKind(match: MatchView, me: string | null): ManageKind | null {
+/**
+ * Pode remover a partida aberta: quem publicou ou quem gerencia o servidor que
+ * publicou (spec, Cancelamento; o backend confere de novo).
+ */
+export function canCancel(match: MatchView, viewer: Viewer): boolean {
+  if (match.status !== 'open') return false
+  return match.created_by === viewer.userId || Boolean(viewer.manages?.includes(match.server.id))
+}
+
+/**
+ * O que a pessoa pode desfazer na partida: cancelar, desfazer o aceite ou sair.
+ * Quem tem lugar e não publicou cuida do próprio lugar; quem só gerencia o
+ * servidor que publicou cancela.
+ */
+export function manageKind(match: MatchView, viewer: Viewer): ManageKind | null {
+  const me = viewer.userId
   if (match.created_by === me) return 'cancel'
-  if (!mySeat(match, me)) return null
-  return isCaptain(match, me) ? 'undo' : 'release'
+  if (mySeat(match, me)) return isCaptain(match, me) ? 'undo' : 'release'
+  return canCancel(match, viewer) ? 'cancel' : null
 }
 
 export const MANAGE_TEXT: Record<ManageKind, { label: string; title: string; body: string }> = {
