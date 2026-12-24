@@ -1,0 +1,60 @@
+// Lembrete: o bot chama a pessoa no canal na hora marcada, mesmo que tenha reiniciado no meio.
+//
+//   /lembrete quando:10m texto:tirar o bolo do forno
+//
+// Permissões do bot: Ver canais e Enviar mensagens.
+import { readFileSync, writeFileSync } from 'node:fs'
+import { Bot } from './salinha.js'
+
+const bot = new Bot({ token: process.env.SALINHA_TOKEN, url: process.env.SALINHA_URL })
+
+const FILE = 'lembretes.json'
+let reminders = load()
+
+function load() {
+  try {
+    return JSON.parse(readFileSync(FILE, 'utf8'))
+  } catch {
+    return []
+  }
+}
+
+const save = () => writeFileSync(FILE, JSON.stringify(reminders, null, 2))
+
+const UNITS = { s: 1000, m: 60_000, h: 3_600_000, d: 86_400_000 }
+const LONGEST = 30 * UNITS.d
+
+/** "10m", "2h", "1h30m" ou "1d" em milissegundos; 0 se não der para entender. */
+function delay(text) {
+  const clean = text.toLowerCase().replace(/\s+/g, '')
+  if (!/^(\d+[smhd])+$/.test(clean)) return 0
+  return [...clean.matchAll(/(\d+)([smhd])/g)].reduce((sum, [, n, unit]) => sum + n * UNITS[unit], 0)
+}
+
+const OPTIONS = [
+  { name: 'quando', description: 'Daqui a quanto: 10m, 2h, 1h30m, 1d', type: 'string', required: true, max: 20 },
+  { name: 'texto', description: 'Do que lembrar', type: 'string', required: true, max: 500 }
+]
+
+bot.command('lembrete', 'Lembra você de algo mais tarde', OPTIONS, async (i) => {
+  const wait = delay(i.options.quando)
+  if (!wait || wait > LONGEST) return i.reply({ content: 'Diga o tempo assim: 10m, 2h, 1h30m ou 1d (até 30d).', ephemeral: true })
+  // Na conversa privada com o bot não há canal: vale a conversa.
+  const place = i.channel_id ? { channel_id: i.channel_id } : { conversation_id: i.conversation_id }
+  reminders.push({ ...place, username: i.user.username, text: i.options.texto, at: Date.now() + wait })
+  save()
+  await i.reply({ content: `Combinado! Eu chamo você daqui a ${i.options.quando}.`, ephemeral: true })
+})
+
+// Um relógio só para todos, em vez de um timer por lembrete: não se perde ao reiniciar.
+setInterval(async () => {
+  const due = reminders.filter((r) => r.at <= Date.now())
+  if (!due.length) return
+  reminders = reminders.filter((r) => !due.includes(r))
+  save()
+  for (const r of due) {
+    await bot.send(r, `⏰ @${r.username}, você pediu para lembrar: ${r.text}`).catch((e) => console.error('Lembrete não saiu:', e.message))
+  }
+}, 1000)
+
+bot.start()
