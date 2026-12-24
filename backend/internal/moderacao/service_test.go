@@ -32,6 +32,9 @@ type mundo struct {
 	deletes    []string
 	cleaned    []string
 	mails      []string
+	seen       int
+	seenErr    error
+	changed    int
 }
 
 func novoMundo() *mundo {
@@ -61,6 +64,10 @@ func (m *mundo) Explain(_ context.Context, id, text string) (bool, error) {
 	n.Explanation, n.ExplainedAt = text, &agora
 	m.notices[id] = n
 	return true, nil
+}
+func (m *mundo) MarkSeen(_ context.Context, id string) (bool, error) {
+	m.seen++
+	return m.seen == 1, m.seenErr
 }
 func (m *mundo) HasNotice(context.Context, string) (bool, error) { return len(m.notices) > 0, nil }
 func (m *mundo) AddEvent(_ context.Context, _, _, kind string, _ any) error {
@@ -118,7 +125,7 @@ func (f filaFake) Reopen(context.Context, string, string) error {
 	f.m.report.Open = true
 	return nil
 }
-func (f filaFake) Changed() {}
+func (f filaFake) Changed() { f.m.changed++ }
 
 type contasFake struct{ m *mundo }
 
@@ -172,6 +179,35 @@ func TestAvisoInvalido(t *testing.T) {
 		{Rule: "odio", Days: 3, Text: strings.Repeat("á", 501)}, {Rule: "odio", Days: 3, Text: "x", Items: []string{"senha"}},
 	} {
 		quer(t, novoMundo().service().Notify(ctx, "time", "den", "", in), ErrInvalid)
+	}
+}
+
+func TestAbrirOAvisoRegistraAVistaEAvisaOTimeUmaVez(t *testing.T) {
+	m := novoMundo()
+	m.notices["a"] = Notice{ID: "a", UserID: "ana", Open: true, Latest: true}
+	s := m.service()
+	_, err := s.Notice(ctx, "outra", "a")
+	quer(t, err, ErrNotFound)
+	if m.seen != 0 {
+		t.Fatal("outra conta marcou o aviso como visto")
+	}
+	for range 2 {
+		_, err = s.Notice(ctx, "ana", "a")
+		quer(t, err, nil)
+	}
+	if m.changed != 1 {
+		t.Fatalf("fila avisada %d vezes, quero 1", m.changed)
+	}
+}
+
+func TestFalhaAoRegistrarAVistaNaoEscondeOAviso(t *testing.T) {
+	m := novoMundo()
+	m.notices["a"] = Notice{ID: "a", UserID: "ana"}
+	m.seenErr = errors.New("banco fora")
+	_, err := m.service().Notice(ctx, "ana", "a")
+	quer(t, err, nil)
+	if m.changed != 0 {
+		t.Fatal("avisou o time de uma vista que não foi gravada")
 	}
 }
 

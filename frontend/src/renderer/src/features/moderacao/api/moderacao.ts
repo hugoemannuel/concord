@@ -11,6 +11,9 @@ export interface CaseEvent {
   actor_name: string | null
   detail: Record<string, unknown> | null
   created_at: string
+  /** Só nos avisos: a pessoa já viu? Sem `seen_at`, só se sabe que ela leu a DM. */
+  seen?: boolean | null
+  seen_at?: string | null
 }
 
 export interface OwnerCandidate {
