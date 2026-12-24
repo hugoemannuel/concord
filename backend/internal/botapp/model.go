@@ -56,14 +56,18 @@ var (
 // Bot é a ficha completa, como o dono e o próprio bot veem.
 type Bot struct {
 	PublicBot
-	OwnerID         *string   `json:"owner_id"`
-	Visibility      string    `json:"visibility"`
-	Listing         string    `json:"listing"`
-	ListingNote     *string   `json:"listing_note"`
-	InteractionsURL *string   `json:"interactions_url"`
-	PublicKey       HexKey    `json:"public_key"`
-	Suspended       bool      `json:"suspended"`
-	UpdatedAt       time.Time `json:"updated_at"`
+	OwnerID         *string `json:"owner_id"`
+	Visibility      string  `json:"visibility"`
+	Listing         string  `json:"listing"`
+	ListingNote     *string `json:"listing_note"`
+	InteractionsURL *string `json:"interactions_url"`
+	// InteractionsDisabledAt: o endereço falhou demais e foi desligado;
+	// InteractionsError é a última falha. Salvar o endereço de novo religa.
+	InteractionsDisabledAt *time.Time `json:"interactions_disabled_at"`
+	InteractionsError      *string    `json:"interactions_error"`
+	PublicKey              HexKey     `json:"public_key"`
+	Suspended              bool       `json:"suspended"`
+	UpdatedAt              time.Time  `json:"updated_at"`
 }
 
 // PublicBot é o que qualquer pessoa vê de um bot público.
