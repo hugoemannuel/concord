@@ -13,7 +13,8 @@ vi.mock('../../../app/router', () => ({
 
 import QuietWhileAuthorizing from './QuietWhileAuthorizing'
 
-const html = (): string => renderToStaticMarkup(<QuietWhileAuthorizing>anúncio</QuietWhileAuthorizing>)
+const html = (): string =>
+  renderToStaticMarkup(<QuietWhileAuthorizing>anúncio</QuietWhileAuthorizing>)
 
 describe('QuietWhileAuthorizing', () => {
   beforeEach(() => {
