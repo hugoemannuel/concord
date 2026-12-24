@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const h = vi.hoisted(() => ({
   listener: null as ((e: { type: string; payload: unknown }) => void) | null,
   load: vi.fn(),
+  loadCounts: vi.fn(),
   fetchServers: vi.fn(),
   success: vi.fn(),
   servers: [] as { id: string; name: string }[]
@@ -20,6 +21,7 @@ vi.mock('../../servers/store/serverStore', () => ({
 }))
 
 import { useJoinRequestsStore } from '../store/joinRequestsStore'
+import { usePendingCountsStore } from '../store/pendingCountsStore'
 import { startJoinRequestsEvents } from './joinRequestsEventsStart'
 
 describe('startJoinRequestsEvents', () => {
@@ -29,6 +31,8 @@ describe('startJoinRequestsEvents', () => {
     h.success.mockReset()
     h.servers = []
     useJoinRequestsStore.setState({ pending: { s1: [] }, load: h.load })
+    h.loadCounts.mockReset()
+    usePendingCountsStore.setState({ load: h.loadCounts })
     startJoinRequestsEvents()
   })
 
@@ -37,9 +41,10 @@ describe('startJoinRequestsEvents', () => {
     expect(h.load).toHaveBeenCalledWith('s1')
   })
 
-  it('server:join_requests de servidor que não abri: ignora', () => {
+  it('server:join_requests de servidor que não abri: relê só a contagem', () => {
     h.listener?.({ type: 'server:join_requests', payload: { server_id: 's2' } })
     expect(h.load).not.toHaveBeenCalled()
+    expect(h.loadCounts).toHaveBeenCalledOnce()
   })
 
   it('aprovado: recarrega os servidores e avisa com o nome', async () => {

@@ -10,8 +10,9 @@ export type SettingsMobileEvent =
   | { type: 'pickCurrent' }
   | { type: 'back' }
 
-export function settingsMobileStart(key: string | undefined): SettingsMobileState {
-  return { view: 'list', key }
+/** `direct`: quem abriu já pediu a seção (um atalho), então não passa pela lista. */
+export function settingsMobileStart(key: string | undefined, direct = false): SettingsMobileState {
+  return { view: direct ? 'detail' : 'list', key }
 }
 
 export function settingsMobileView(

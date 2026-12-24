@@ -17,6 +17,7 @@ type store interface {
 	Create(ctx context.Context, serverID, userID string) (*Request, error)
 	Cancel(ctx context.Context, serverID, userID string) (bool, error)
 	ListPending(ctx context.Context, serverID string) ([]Pending, error)
+	CountPending(ctx context.Context, userID string) (map[string]int, error)
 	FindByID(ctx context.Context, id string) (*Request, error)
 	Resolve(ctx context.Context, id, status, actorID string) (bool, error)
 	Decline(ctx context.Context, id, actorID string) error

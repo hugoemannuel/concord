@@ -1,13 +1,12 @@
 import { useId, useState } from 'react'
-import { VolumeIcon } from '../../../shared/ui/icons'
 import ServerIcon from '../../../shared/ui/ServerIcon'
 import type { VoiceMember } from '../../call/lib/voiceServer'
-import { badgeText, voiceBadgeLabel } from '../lib/serverRailBadge'
 import type { RailDropZone } from '../lib/serverRailDrop'
 import type { ServerRailView } from '../lib/serverRailView'
 import type { MenuPoint } from '../lib/menuPoint'
 import { useRailMenuTrigger } from '../hooks/useRailMenuTrigger'
 import ServerHoverCard from './ServerHoverCard'
+import ServerRailBadges from './ServerRailBadges'
 
 const NO_PEOPLE: VoiceMember[] = []
 
@@ -65,7 +64,6 @@ function ServerRailItem({
   // Botão sob o mouse/foco: some o cartão ao sair, desfocar ou rolar a lista.
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const cardId = useId()
-  const voiceLabel = voiceBadgeLabel(view.voice === 'mine')
   const menu = useRailMenuTrigger(onContextMenu)
 
   return (
@@ -101,21 +99,7 @@ function ServerRailItem({
       >
         <ServerIcon name={name} iconUrl={iconUrl} size="fill" fallbackClassName="" pinned />
       </button>
-      {view.badge > 0 && (
-        <span className="absolute -bottom-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-ds-xxs font-bold text-white shadow-md">
-          {badgeText(view.badge)}
-        </span>
-      )}
-      {view.voice && (
-        <span
-          aria-label={voiceLabel}
-          className={`absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full border-[3px] border-[var(--bg-app)] shadow-md ${
-            view.voice === 'mine' ? 'bg-success text-white' : 'bg-accent text-success'
-          }`}
-        >
-          <VolumeIcon className="h-3 w-3" />
-        </span>
-      )}
+      <ServerRailBadges view={view} />
       {anchor && (
         <ServerHoverCard
           id={cardId}

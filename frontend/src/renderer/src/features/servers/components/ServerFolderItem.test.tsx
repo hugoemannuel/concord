@@ -9,7 +9,7 @@ const SERVERS: Server[] = [
   { id: 's2', name: 'Beta', icon_url: 'https://x/b.png', owner_id: 'u1', created_at: '', updated_at: '' }
 ]
 
-const quiet: ServerRailView = { dimmed: false, badge: 0, voice: null }
+const quiet: ServerRailView = { dimmed: false, badge: 0, voice: null, requests: 0 }
 const noop = (): void => {}
 
 describe('ServerFolderItem', () => {
@@ -20,7 +20,7 @@ describe('ServerFolderItem', () => {
         servers={SERVERS}
         collapsed={true}
         anyActive={false}
-        view={{ dimmed: false, badge: 7, voice: 'active' }}
+        view={{ dimmed: false, badge: 7, voice: 'active', requests: 0 }}
         onToggle={noop}
         onContextMenu={noop}
       >

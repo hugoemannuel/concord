@@ -2,6 +2,7 @@ import { onWsEvent } from '../../../shared/api/ws'
 import { showToast } from '../../../shared/store/toastStore'
 import { useServerStore } from '../../servers/store/serverStore'
 import { useJoinRequestsStore } from '../store/joinRequestsStore'
+import { usePendingCountsStore } from '../store/pendingCountsStore'
 
 interface Payload {
   server_id?: string
@@ -16,14 +17,15 @@ async function onApproved(serverId: string): Promise<void> {
 }
 
 /**
- * server:join_requests (a lista da administração mudou) relê só os servidores já
- * abertos; join_request:resolved avisa quem pediu.
+ * server:join_requests (a lista da administração mudou) relê a contagem dos selos e
+ * a lista dos servidores já abertos; join_request:resolved avisa quem pediu.
  */
 export function startJoinRequestsEvents(): () => void {
   return onWsEvent((event) => {
     const p = (event.payload ?? {}) as Payload
     if (!p.server_id) return
     if (event.type === 'server:join_requests') {
+      void usePendingCountsStore.getState().load()
       const { pending, load } = useJoinRequestsStore.getState()
       if (p.server_id in pending) void load(p.server_id).catch(() => {})
     } else if (event.type === 'join_request:resolved' && p.approved) {

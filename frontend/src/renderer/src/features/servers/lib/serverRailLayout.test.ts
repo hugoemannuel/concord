@@ -149,21 +149,21 @@ describe('folderRailView', () => {
     expect(
       folderRailView(
         [
-          { dimmed: false, badge: 3, voice: 'active' },
-          { dimmed: true, badge: 5, voice: 'mine' }
+          { dimmed: false, badge: 3, voice: 'active', requests: 1 },
+          { dimmed: true, badge: 5, voice: 'mine', requests: 2 }
         ],
         false
       )
-    ).toEqual({ dimmed: false, badge: 8, voice: 'mine' })
+    ).toEqual({ dimmed: false, badge: 8, voice: 'mine', requests: 3 })
 
     expect(
       folderRailView(
         [
-          { dimmed: true, badge: 0, voice: null },
-          { dimmed: true, badge: 0, voice: null }
+          { dimmed: true, badge: 0, voice: null, requests: 0 },
+          { dimmed: true, badge: 0, voice: null, requests: 0 }
         ],
         false
       )
-    ).toEqual({ dimmed: true, badge: 0, voice: null })
+    ).toEqual({ dimmed: true, badge: 0, voice: null, requests: 0 })
   })
 })
