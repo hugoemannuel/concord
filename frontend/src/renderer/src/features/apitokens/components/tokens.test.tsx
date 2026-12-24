@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { PersonalToken } from '../api/tokens'
+import CreateToken, { CreateTokenButton, TokenDialogBody } from './CreateToken'
 import NewToken from './NewToken'
 import TokenForm from './TokenForm'
 import TokenList from './TokenList'
@@ -65,5 +66,37 @@ describe('NewToken', () => {
     expect(html).toContain('Copiar')
     expect(html).toContain('Ele não aparece de novo.')
     expect(html).toContain('Quem tiver este token age pela sua conta')
+  })
+})
+
+describe('CreateToken', () => {
+  const button = (count: number): string =>
+    renderToStaticMarkup(<CreateTokenButton count={count} max={25} onClick={() => {}} />)
+  const body = (token: string | null): string =>
+    renderToStaticMarkup(
+      <TokenDialogBody
+        token={token}
+        permissions={[]}
+        onCreate={async () => null}
+        onClose={() => {}}
+      />
+    )
+
+  it('no limite, trava o botão e diz o que fazer', () => {
+    expect(button(24)).not.toContain('disabled=""')
+    expect(button(25)).toContain('disabled=""')
+    expect(button(25)).toContain('Você já tem 25 tokens, o máximo.')
+  })
+
+  it('primeiro o formulário, depois o token', () => {
+    expect(body(null)).toContain('Validade')
+    expect(body('sp_segredo')).toContain('sp_segredo')
+    expect(body('sp_segredo')).not.toContain('Validade')
+  })
+
+  it('começa fechado', () => {
+    const html = renderToStaticMarkup(<CreateToken />)
+    expect(html).toContain('Criar token')
+    expect(html).not.toContain('Validade')
   })
 })

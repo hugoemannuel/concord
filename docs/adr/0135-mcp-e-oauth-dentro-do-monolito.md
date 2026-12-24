@@ -45,6 +45,10 @@ Opção 3 com (c).
   curta de esquemas conhecidos ou um com ponto (RFC 8252).
 - **Conteúdo de terceiros** sai dentro de uma marca com aviso; o JSON escapa `<`, então o texto não
   consegue fechar a marca. Ferramenta que apaga, expulsa ou bane leva `destructiveHint`.
+- **Limite por conta**, e não por token: cada renovação daria um limite novo. No `/mcp`, poucas chamadas
+  ao mesmo tempo por pessoa e uma imagem por vez (até 10 MB na memória).
+- **Ligar um plugin para si fica fora da API**: aceitar o que ele pode ler é ato da pessoa no app, e um
+  texto malicioso faria a IA aceitar por ela.
 
 ## Consequências
 

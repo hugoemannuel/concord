@@ -95,6 +95,8 @@ describe('Configurações → Plugins', () => {
     for (const text of ['Criar com IA', 'Copiar e abrir o Claude', 'Copiar e abrir o ChatGPT', 'Enquete rápida', 'Cronômetro do grupo', 'Sorteio', 'Abrir o editor vazio']) {
       expect(out).toContain(text)
     }
+    // O MCP da Salinha é embutido: aparece mesmo para quem não tem plugin.
+    expect(out).toContain('MCP da Salinha')
   })
 
   it('com plugins: a lista, o recado do time e o que dá para fazer em cada um', () => {
