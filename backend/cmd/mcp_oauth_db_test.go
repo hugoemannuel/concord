@@ -25,7 +25,7 @@ func newMCPApp(t *testing.T) *adultApp {
 	t.Setenv("APP_URL", mcpBase)
 	t.Setenv("MCP_PUBLIC_URL", "")
 	w := newAdultApp(t)
-	t.Cleanup(func() { _, _ = w.db.Exec(context.Background(), `DELETE FROM oauth_clients`) })
+	t.Cleanup(func() { _, _ = w.db.Exec(context.Background(), `DELETE FROM oauth_clients WHERE name = 'IA de teste'`) })
 	return w
 }
 
