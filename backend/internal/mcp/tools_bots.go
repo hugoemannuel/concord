@@ -42,6 +42,14 @@ var botTools = []tool{
 		}},
 	{name: "apagar_bot", title: "Apagar bot", desc: "Apaga um bot da pessoa e o tira de todos os servidores. Não tem volta.", effect: destroys, params: []param{botID}, routes: []string{"DELETE " + aBot}, shape: done},
 	{name: "pedir_vitrine_do_bot", title: "Pôr bot na vitrine", desc: "Pede ao time para mostrar o bot na vitrine, ou tira.", effect: writes, params: []param{botID, flag("remove", "")}, routes: []string{"POST " + aBot + "/listing", "DELETE " + aBot + "/listing"}, run: toggle("remove"), shape: done},
+	{name: "onde_instalar_bot", title: "Ver onde dá para instalar", desc: "Lista os servidores em que a pessoa pode pôr este bot, se ele já está lá e as permissões que ela pode dar.", params: []param{botID},
+		routes: []string{"GET " + aBot + "/servers"}, shape: each(shapeTarget)},
+	{name: "ver_comandos_do_bot", title: "Ver comandos do bot", desc: "Lista os comandos com barra de um bot da pessoa.", params: []param{botID}, routes: []string{"GET " + aBot + "/commands"}},
+	{name: "salvar_comandos_do_bot", title: "Salvar comandos do bot", desc: "Troca a lista inteira de comandos com barra de um bot com código. Num bot sem código, os comandos saem das regras. type da opção: string, integer, number, boolean, user, channel ou role.", effect: destroys,
+		params: []param{botID, list("commands", "", objectSchema(text("name", "Minúsculas, sem espaço.").must(), text("description", "").max(100).must(), list("options", `{"name","description","type","required"?,"choices"?:[{"name","value"}],"min"?,"max"?}`, schema{"type": "object"}).max(25))).max(50).must()},
+		routes: []string{"PUT " + aBot + "/commands"}, run: func(ctx context.Context, c *caller, a args) (any, error) {
+			return c.api(ctx, "PUT "+aBot+"/commands", a, nil, a["commands"])
+		}, example: `{"bot_id":"…","commands":[{"name":"dado","description":"Rola um dado","options":[{"name":"lados","description":"Quantos lados","type":"integer","min":2,"max":100}]}]}`},
 	{name: "ver_regras_do_bot", title: "Ver regras do bot", desc: "Mostra as regras de um bot sem código.", params: []param{botID}, routes: []string{"GET " + botRules}},
 	{name: "conferir_regras_do_bot", title: "Conferir regras", desc: "Confere as regras sem salvar e devolve o que corrigir. " + ruleHelp, params: []param{botID, rules.must()}, routes: []string{"POST " + botRules + "/validate"}},
 	{name: "salvar_regras_do_bot", title: "Salvar regras do bot", desc: "Troca as regras de um bot sem código. Leia as atuais antes (ver_regras_do_bot) e repita as que ficam. O formato está em conferir_regras_do_bot.", effect: destroys, params: []param{botID, rules.must()}, routes: []string{"PUT " + botRules}},
@@ -76,6 +84,13 @@ func newBot(v any) any {
 		m = inner
 	}
 	return shapeBot(m)
+}
+
+// shapeTarget: um servidor em que dá para instalar; permissions é o teto.
+func shapeTarget(m map[string]any) any {
+	out := args(m).only("id", "name", "installed")
+	out["permissions"] = namesOf(m["permissions"])
+	return out
 }
 
 func shapeInstalled(m map[string]any) any {

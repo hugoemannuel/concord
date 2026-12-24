@@ -1,14 +1,16 @@
 import { useState, type ComponentType } from 'react'
 import { TabBar } from '../../../../shared/ui/TabBar'
+import PersonalTokensSection from '../../../apitokens/components/PersonalTokensSection'
 import { useBotsPageStore } from '../../store/botsPageStore'
 import BotDirectory from '../directory/BotDirectory'
 import BotDetail from './BotDetail'
 import MyBotsTab from './MyBotsTab'
 
-// Aba nova (ex.: os tokens pessoais da API) = uma linha aqui.
+// Aba nova = uma linha aqui.
 const TABS: { id: string; label: string; View: ComponentType }[] = [
   { id: 'meus', label: 'Meus bots', View: MyBotsTab },
-  { id: 'vitrine', label: 'Vitrine', View: BotDirectory }
+  { id: 'vitrine', label: 'Vitrine', View: BotDirectory },
+  { id: 'tokens', label: 'Tokens pessoais', View: PersonalTokensSection }
 ]
 const PANEL_ID = 'bots-painel'
 const tabId = (id: string): string => `bots-aba-${id}`

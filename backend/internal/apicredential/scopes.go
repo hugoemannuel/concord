@@ -35,7 +35,7 @@ var Scopes = []Scope{
 	{ScopeMessagesSend, "Mandar, editar e apagar mensagens por você"},
 	{ScopeFriendsRead, "Ver os seus amigos e pedidos de amizade"},
 	{ScopeFriendsManage, "Mandar e responder pedidos de amizade, remover e bloquear pessoas"},
-	{ScopeBotsManage, "Criar e administrar os seus bots"},
+	{ScopeBotsManage, "Criar e administrar os seus bots e plugins"},
 }
 
 // ValidScope diz se o escopo existe.

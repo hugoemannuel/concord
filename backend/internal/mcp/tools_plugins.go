@@ -15,7 +15,7 @@ var (
 	pluginID     = id("plugin_id", "").must()
 	pluginGrants = []any{"contexto", "mensagens.ler", "mensagens.enviar", "armazenamento", "avisos", "internet"}
 	pluginPage   = []param{
-		text("name", "").max(60).must(), text("description", "").max(200).must(),
+		text("name", "").max(40).must(), text("description", "").max(120).must(),
 		text("html", "A página inteira, num arquivo só, com CSS e JS dentro (até 512 KB). O objeto global salinha tem contexto(), tema, mensagens.enviar(), mensagens.aoReceber(), armazenamento.ler/gravar(), aviso() e tamanho().").must(),
 		list("permissions", "O que a página usa. Sem internet, ela roda sem rede.", schema{"type": "string", "enum": pluginGrants}),
 		oneOf("icon", "", "quebra-cabeca", "bola", "enquete", "relogio", "dado", "estrela", "musica", "jogo", "calendario", "grafico"),
@@ -31,11 +31,12 @@ var pluginTools = []tool{
 	{name: "link_do_plugin", title: "Link do plugin", desc: "Liga ou desliga o link que deixa outras pessoas verem e instalarem o plugin.", effect: writes, params: []param{pluginID, flag("link_enabled", "").must()}, routes: []string{"PATCH " + aPlugin}, shape: done},
 	{name: "apagar_plugin", title: "Apagar plugin", desc: "Apaga um plugin da pessoa e o tira de todos os servidores.", effect: destroys, params: []param{pluginID}, routes: []string{"DELETE " + aPlugin}, shape: done},
 	{name: "pedir_vitrine_do_plugin", title: "Pôr plugin na vitrine", desc: "Pede ao time para mostrar o plugin na vitrine, ou desiste.", effect: writes, params: []param{pluginID, flag("remove", "")}, routes: []string{"POST " + aPlugin + "/listing", "DELETE " + aPlugin + "/listing"}, run: toggle("remove"), shape: done},
-	{name: "instalar_plugin", title: "Instalar plugin", desc: "Deixa um plugin disponível num servidor; cada membro liga o seu. Pede Gerenciar servidor.", effect: writes, params: []param{serverID, pluginID}, routes: []string{"PUT " + installedPlugin}, shape: done},
+	{name: "instalar_plugin", title: "Instalar plugin", desc: "Deixa um plugin disponível num servidor; cada membro liga o seu no app, onde vê o que ele pede. Pede Gerenciar servidor.", effect: writes, params: []param{serverID, pluginID}, routes: []string{"PUT " + installedPlugin}, shape: done},
 	{name: "desinstalar_plugin", title: "Desinstalar plugin", desc: "Tira um plugin de um servidor.", effect: destroys, params: []param{serverID, pluginID}, routes: []string{"DELETE " + installedPlugin}, shape: done},
-	{name: "ligar_plugin", title: "Ligar plugin para mim", desc: "Liga ou desliga, só para a pessoa, um plugin instalado no servidor. Ligar aceita as permissões listadas: confirme com ela.", effect: writes,
-		params: []param{serverID, pluginID, flag("enabled", "").must(), list("permissions", "As que a pessoa aceita.", schema{"type": "string", "enum": pluginGrants})}, routes: []string{"PUT " + installedPlugin + "/me"}, shape: done},
 }
+
+// Ligar um plugin para si aceita o que ele pode ler: é escolha da pessoa, na tela
+// do app, e a rota fica fora da API.
 
 func shapePlugin(m map[string]any) any {
 	return args(m).only("id", "name", "description", "author_username", "status", "source", "version", "live_version", "permissions", "link_enabled", "enabled", "granted", "review_note")

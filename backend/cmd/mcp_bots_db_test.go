@@ -17,13 +17,23 @@ func TestDBBotsPelaIA(t *testing.T) {
 	contains(t, "meus bots", ia.ok("listar_bots", nil), "Recepcao")
 	contains(t, "editar", ia.ok("editar_bot", map[string]any{"bot_id": bot, "bio": "Oi!", "accent_color": "#112233", "default_permissions": []any{"SEND_MESSAGES"}}), "Oi!", `["SEND_MESSAGES"]`)
 	ia.ok("imagem_do_bot", map[string]any{"bot_id": bot, "which": "avatar", "image_url": onePixel})
+	if text, _ := ia.call("onde_instalar_bot", map[string]any{"bot_id": bot}); !strings.Contains(text, server) || !strings.Contains(text, "MANAGE_SERVER") {
+		t.Errorf("onde instalar = %s", text)
+	}
 	installed := ia.ok("instalar_bot", map[string]any{"server_id": server, "bot_id": bot, "permissions": []any{"VIEW_CHANNEL", "SEND_MESSAGES"}})
 	contains(t, "instalado", installed, "VIEW_CHANNEL", bot)
 	contains(t, "no servidor", ia.ok("listar_bots_do_servidor", map[string]any{"server_id": server}), "Recepcao")
 	ia.ok("vitrine_de_bots", map[string]any{"q": "x"})
 	contains(t, "membros", ia.ok("listar_membros", map[string]any{"server_id": server, "q": "recepcao"}), `"is_bot":true`)
 
+	ia.ok("salvar_comandos_do_bot", map[string]any{"bot_id": bot, "commands": []any{map[string]any{"name": "dado", "description": "Rola um dado"}}})
+	if text, _ := ia.call("ver_comandos_do_bot", map[string]any{"bot_id": bot}); !strings.Contains(text, `"dado"`) {
+		t.Errorf("comandos = %s", text)
+	}
+	ia.refused("salvar_comandos_do_bot", map[string]any{"bot_id": bot, "commands": []any{map[string]any{"name": "Com Espaço", "description": "x"}}}, "Não deu")
+
 	ana := w.ai("ana")
+	ana.refused("salvar_comandos_do_bot", map[string]any{"bot_id": bot, "commands": []any{}}, "Não deu")
 	ana.refused("ver_bot", map[string]any{"bot_id": "00000000-0000-4000-8000-000000000000"}, "Não deu")
 	ana.refused("editar_bot", map[string]any{"bot_id": bot, "bio": "x"}, "Não deu")
 	ana.refused("apagar_bot", map[string]any{"bot_id": bot}, "Não deu")
@@ -64,4 +74,32 @@ func TestDBWebhooksPelaIA(t *testing.T) {
 	w.ai("ana").refused("listar_webhooks", map[string]any{"server_id": w.server}, "Não deu")
 	w.ai("ana").refused("criar_webhook", map[string]any{"channel_id": channel, "name": "x"}, "Não deu")
 	ia.ok("apagar_webhook", map[string]any{"webhook_id": idOf(hook)})
+}
+
+func TestDBPluginsPelaIA(t *testing.T) {
+	w := newMCPApp(t)
+	ia, page := w.ai("dono"), "<!doctype html><h1>Placar</h1>"
+	plugin := idOf(ia.ok("criar_plugin", map[string]any{"name": "Placar", "description": "Mostra o placar", "html": page, "permissions": []any{"contexto"}}))
+	if text, _ := ia.call("listar_plugins", nil); !strings.Contains(text, "Placar") {
+		t.Errorf("meus = %s", text)
+	}
+	ia.ok("atualizar_plugin", map[string]any{"plugin_id": plugin, "name": "Placar 2", "description": "Mostra o placar", "html": page + "<p>v2</p>"})
+	contains(t, "ficha", ia.ok("ver_plugin", map[string]any{"plugin_id": plugin}), "Placar 2", `"versions"`)
+	contains(t, "código", ia.ok("ver_plugin", map[string]any{"plugin_id": plugin, "version": "2"}), "v2")
+	ia.ok("instalar_plugin", map[string]any{"server_id": w.server, "plugin_id": plugin})
+	if text, _ := w.ai("ana").call("listar_plugins", map[string]any{"which": "server", "server_id": w.server}); !strings.Contains(text, "Placar") {
+		t.Errorf("no servidor = %s", text)
+	}
+	ana := w.ai("ana")
+	ana.refused("atualizar_plugin", map[string]any{"plugin_id": plugin, "name": "x", "description": "x", "html": page}, "Não deu")
+	ana.refused("apagar_plugin", map[string]any{"plugin_id": plugin}, "Não deu")
+	ana.refused("desinstalar_plugin", map[string]any{"server_id": w.server, "plugin_id": plugin}, "Não deu")
+	// Aceitar o que o plugin lê é da pessoa, no app: nenhum token chega lá.
+	w.tokens["ia"] = ana.token
+	w.must("ia", http.MethodPut, "/servers/"+w.server+"/plugins/"+plugin+"/me", map[string]any{"enabled": true, "permissions": []string{"contexto"}}, http.StatusForbidden)
+
+	ia.ok("link_do_plugin", map[string]any{"plugin_id": plugin, "link_enabled": true})
+	ia.ok("pedir_vitrine_do_plugin", map[string]any{"plugin_id": plugin})
+	ia.ok("desinstalar_plugin", map[string]any{"server_id": w.server, "plugin_id": plugin})
+	ia.ok("apagar_plugin", map[string]any{"plugin_id": plugin})
 }
