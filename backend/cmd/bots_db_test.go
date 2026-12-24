@@ -172,6 +172,15 @@ func TestDBBotNaoVeMensagemPassageira(t *testing.T) {
 		t.Errorf("trocou a foto e segue aprovado: %s", r.body)
 	}
 
+	// Ícone de fora, só pelo app antigo: por um token, o IP dos membros iria junto.
+	w.tokens["dona-ia"] = w.issue(apicredential.New{Kind: authctx.Personal, UserID: w.ids["dono"], Name: "ia", Scopes: []string{apicredential.ScopeServersManage}})
+	icon := map[string]any{"name": "Sala", "icon_url": "https://espia.ex.com/x.png"}
+	for _, r := range []reply{w.must("dona-ia", http.MethodPut, "/servers/"+w.server, icon, http.StatusOK), w.must("dona-ia", http.MethodPost, "/servers", icon, http.StatusCreated)} {
+		if strings.Contains(r.body, "espia") {
+			t.Errorf("ícone de fora por token: %s", r.body)
+		}
+	}
+
 	// Um programa sem o escopo de ler não põe um bot que lê; o token de mídia cai com o token.
 	w.tokens["ia"] = w.issue(apicredential.New{Kind: authctx.OAuth, UserID: w.ids["dono"], ClientID: "x", Name: "ia", Scopes: []string{apicredential.ScopeServersManage}})
 	body := map[string]any{"permissions": permission.SendMessages, "reads_messages": true}
