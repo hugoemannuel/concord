@@ -27,7 +27,8 @@ export default function ReviewCard({ plugin }: { plugin: Plugin }): React.JSX.El
         <StatusBadge plugin={plugin} />
       </PluginHeading>
       <p className="break-all text-ds-sm text-secondary">{versionText(plugin)}</p>
-      <PermissionList permissions={plugin.permissions} />
+      {/* Aberta, a versão mostra a lista dela, que pode ser outra. */}
+      {!open && <PermissionList permissions={plugin.permissions} />}
       {plugin.review_note && <p className="break-words text-ds-xs text-muted">Último recado: {plugin.review_note}</p>}
       <Button variant="secondary" size="sm" className="self-start" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
         {open ? 'Fechar a página' : 'Ver a página e o código'}
