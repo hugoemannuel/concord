@@ -254,8 +254,8 @@ func TestWithProxies(t *testing.T) {
 	if embeds[0].Author.ProxyIconURL != "" || embeds[0].Thumbnail == nil {
 		t.Error("mexeu no original")
 	}
-	if urls := ProxyURLs(got); len(urls) != 2 {
-		t.Errorf("cópias = %v", urls)
+	if copies := Proxies(got); len(copies) != 1 || copies["https://a/1"] != "/api/x/1" {
+		t.Errorf("cópias = %v", copies)
 	}
 	if text := PlainText(got); text != "x\nt\nf\nhttps://a/2\n"+imageOnly {
 		t.Errorf("texto = %q", text)

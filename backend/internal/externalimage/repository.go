@@ -25,9 +25,15 @@ func (r *Repository) Reuse(ctx context.Context, sourceHash []byte, since time.Ti
 	return id, err
 }
 
-func (r *Repository) Add(ctx context.Context, id string, sourceHash []byte, size int64) error {
-	_, err := r.db.Exec(ctx, `INSERT INTO external_images (id, source_hash, size_bytes) VALUES ($1, $2, $3)`, id, sourceHash, size)
+func (r *Repository) Add(ctx context.Context, id, owner string, sourceHash []byte, size int64) error {
+	_, err := r.db.Exec(ctx, `INSERT INTO external_images (id, owner_id, source_hash, size_bytes) VALUES ($1, $2, $3, $4)`, id, owner, sourceHash, size)
 	return err
+}
+
+func (r *Repository) OwnerBytes(ctx context.Context, owner string) (int64, error) {
+	var total int64
+	err := r.db.QueryRow(ctx, `SELECT COALESCE(SUM(size_bytes), 0)::bigint FROM external_images WHERE owner_id = $1`, owner).Scan(&total)
+	return total, err
 }
 
 func (r *Repository) TotalBytes(ctx context.Context) (int64, error) {
@@ -45,14 +51,29 @@ func (r *Repository) DropUnused(ctx context.Context, before time.Time, limit int
 		RETURNING id::text`, before, limit)
 }
 
-// DropOldest tira as que estão há mais tempo sem uso até somar excess bytes. A
-// mensagem que a usava fica sem a imagem.
+// DropOverQuota tira, de cada dono acima de quota bytes, as que estão há mais tempo
+// sem uso. As mensagens antigas dele ficam sem a imagem.
+func (r *Repository) DropOverQuota(ctx context.Context, before time.Time, quota int64) ([]string, error) {
+	return r.ids(ctx, `
+		DELETE FROM external_images WHERE used_at < $1 AND id IN (
+			SELECT id FROM (
+				SELECT id, SUM(size_bytes) OVER (PARTITION BY owner_id ORDER BY used_at DESC, id) AS kept
+				FROM external_images
+			) t WHERE kept > $2)
+		RETURNING id::text`, before, quota)
+}
+
+// DropOldest tira as que estão há mais tempo sem uso até somar excess bytes,
+// começando pelo dono que mais ocupa.
 func (r *Repository) DropOldest(ctx context.Context, before time.Time, excess int64) ([]string, error) {
 	return r.ids(ctx, `
 		DELETE FROM external_images WHERE used_at < $1 AND id IN (
 			SELECT id FROM (
-				SELECT id, SUM(size_bytes) OVER (ORDER BY used_at, id) - size_bytes AS freed
-				FROM external_images WHERE used_at < $1
+				SELECT id, SUM(size_bytes) OVER (ORDER BY owner_bytes DESC, owner_id, used_at, id) - size_bytes AS freed
+				FROM (
+					SELECT id, owner_id, used_at, size_bytes, SUM(size_bytes) OVER (PARTITION BY owner_id) AS owner_bytes
+					FROM external_images
+				) o WHERE used_at < $1
 			) t WHERE freed < $2)
 		RETURNING id::text`, before, excess)
 }

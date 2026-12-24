@@ -62,6 +62,19 @@ func (r richSupport) isBot(ctx context.Context, userID string) (bool, error) {
 	return len(found) > 0, err
 }
 
+// imageOwner: de quem é o espaço das imagens da mensagem: o servidor ou, numa DM, o
+// autor.
+func (s *Service) imageOwner(ctx context.Context, room Room, authorID string) string {
+	if room.ChannelID == "" || s.channelResolver == nil {
+		return authorID
+	}
+	serverID, err := s.channelResolver.ChannelServerID(ctx, room.ChannelID)
+	if err != nil || serverID == "" {
+		return authorID
+	}
+	return serverID
+}
+
 // localize troca as imagens de fora pelas cópias guardadas no servidor.
 func (r richSupport) localize(ctx context.Context, owner string, c RichContent) RichContent {
 	copies := map[string]string{}
@@ -141,9 +154,9 @@ func (s *Service) allRoleIDs(ctx context.Context, serverID string) []string {
 
 // explain traduz os erros de conteúdo para quem escreve um bot: o campo e o que
 // corrigir. Para uma pessoa, o erro de sempre.
-func (c RichContent) explain(err error, content string) error {
+func explain(err error, content string, isBot bool) error {
 	switch {
-	case err == nil || c.Mentions == nil:
+	case err == nil || !isBot:
 		return err
 	case errors.Is(err, ErrContentRequired):
 		return richmessage.Invalid("content", "escreva um texto ou mande ao menos um embed")

@@ -51,14 +51,17 @@ dependência. Escolhido um leitor pequeno (`richmessage/reader.go`) que anda no 
   consulta, então o app antigo mostra certo.
 - Embed não menciona ninguém: a reserva leva um espaço invisível depois do `@`, porque o app antigo procura `@nick` no
   texto. `allowed_mentions` sem `users` grava `suppress_mentions`.
-- Cópia de imagem: 5 MB cada, 2 GB no total (`EXTERNAL_IMAGES_MAX_MB`), 60 downloads por minuto por autor, 6 ao mesmo
-  tempo, 5 s por mensagem. O mesmo endereço é reusado por 24 h, e o que falhou não é tentado de novo por 5 min. Falhou:
-  o embed sai sem a imagem. A faxina apaga o que nenhuma mensagem usa e, acima do teto, o que está há mais tempo sem uso.
+- Cópia de imagem: 5 MB cada, 2 GB no total (`EXTERNAL_IMAGES_MAX_MB`) e 10% disso por dono (o servidor ou, na DM, o
+  bot), 60 downloads por minuto por dono, 6 ao mesmo tempo, 5 s por mensagem. Cada dono tem as suas cópias: um servidor
+  não apaga a imagem do outro nem marca o endereço dele como falho. O mesmo endereço é reusado por 24 h, e o que o site
+  recusou não é tentado de novo por 5 min. Falhou: o embed sai sem a imagem. A faxina apaga o que nenhuma mensagem usa,
+  traz cada dono para a cota e, acima do teto, começa por quem mais ocupa.
 - Webhook: o token fica em texto no banco porque o endereço completo aparece para quem gerencia (como no Discord). Só dá
   para mandar mensagem num canal com ele. A comparação é em tempo constante, a resposta é a mesma para id e token
   errados, e o log do servidor grava `REDACTED`.
 - `@all` e cargo no webhook valem pela permissão de quem o criou, conferida a cada mensagem: quem perdeu o cargo não
-  continua avisando todo mundo por um webhook antigo.
+  continua avisando todo mundo por um webhook antigo. O outro lado: quem gerencia o servidor vê o endereço dos webhooks
+  dos colegas e, por um criado por quem pode, avisa todo mundo. É assim também no Discord.
 - Mensagem de webhook não passa pelo modo lento (tem limite próprio) nem é lida como comando; a de bot também não vira
   comando.
 

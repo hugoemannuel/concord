@@ -24,7 +24,7 @@ const (
 	perMinute   = 30
 	// Envios com arquivo por webhook: o disco é pequeno.
 	filesPerHour = 60
-	// Endereços errados por IP: além disso o IP espera, sem ir ao banco.
+	// Endereços errados por IP: além disso a resposta é 429.
 	wrongPerMinute = 30
 	limiterKeys    = 10000
 	// maxGitHub: um push grande passa de 1 MB.
@@ -80,17 +80,9 @@ func tooMany(c *gin.Context, retry time.Duration) {
 // open confere o endereço (e o limite dele) antes de ler o corpo. Já responde a
 // recusa.
 func (h *UseHandler) open(c *gin.Context) (*Webhook, bool) {
-	ip := ratelimit.IPKey(c.ClientIP())
-	if retry, blocked := h.wrong.Blocked(ip); blocked {
-		tooMany(c, retry)
-		return nil, false
-	}
 	w, err := h.user.Open(c.Request.Context(), c.Param("id"), c.GetString(tokenKey))
 	if err != nil {
-		if errors.Is(err, ErrNotFound) {
-			h.wrong.Hit(ip)
-		}
-		fail(c, err)
+		h.refuse(c, err)
 		return nil, false
 	}
 	for _, limiter := range []*ratelimit.Limiter{h.bursts, h.minute} {
@@ -100,6 +92,18 @@ func (h *UseHandler) open(c *gin.Context) (*Webhook, bool) {
 		}
 	}
 	return w, true
+}
+
+// refuse: endereço errado. Só quem erra espera: o GitHub e o Grafana saem por IPs
+// divididos, e um webhook apagado não pode calar os outros do mesmo IP.
+func (h *UseHandler) refuse(c *gin.Context, err error) {
+	if errors.Is(err, ErrNotFound) {
+		if retry, ok := h.wrong.Allow(ratelimit.IPKey(c.ClientIP())); !ok {
+			tooMany(c, retry)
+			return
+		}
+	}
+	fail(c, err)
 }
 
 // openRoom: o webhook e a sala (o canal ou o tópico de ?thread_id=).
@@ -161,7 +165,7 @@ func (h *UseHandler) readPayload(c *gin.Context, w *Webhook, room message.Room) 
 			tooMany(c, retry)
 			return Payload{}, false
 		}
-		p, err = h.intake.readMultipart(c.Writer, c.Request, room, w.ID)
+		p, err = h.intake.readMultipart(c.Writer, c.Request, room, w)
 	} else {
 		p, err = readJSON(c)
 	}

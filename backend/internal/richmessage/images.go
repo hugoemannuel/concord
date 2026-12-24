@@ -93,25 +93,25 @@ func proxiedIcon(raw string, proxies map[string]string) (url, proxy string) {
 	return raw, proxies[raw]
 }
 
-// ProxyURLs: as cópias que os embeds usam (para saber quais ainda servem).
-func ProxyURLs(embeds []Embed) []string {
-	var out []string
-	add := func(url string) {
-		if url != "" {
-			out = append(out, url)
+// Proxies: endereço original -> cópia de cada imagem que os embeds já têm guardada.
+func Proxies(embeds []Embed) map[string]string {
+	out := map[string]string{}
+	add := func(raw, proxy string) {
+		if raw != "" && proxy != "" {
+			out[raw] = proxy
 		}
 	}
 	for _, e := range embeds {
 		for _, m := range []*Media{e.Image, e.Thumbnail} {
 			if m != nil {
-				add(m.ProxyURL)
+				add(m.URL, m.ProxyURL)
 			}
 		}
 		if e.Author != nil {
-			add(e.Author.ProxyIconURL)
+			add(e.Author.IconURL, e.Author.ProxyIconURL)
 		}
 		if e.Footer != nil {
-			add(e.Footer.ProxyIconURL)
+			add(e.Footer.IconURL, e.Footer.ProxyIconURL)
 		}
 	}
 	return out

@@ -28,7 +28,7 @@ func (s *Service) DeleteChannelMessage(ctx context.Context, channelID string, me
 	return nil
 }
 
-// deleteOwn apaga a mensagem do canal se ela é do autor, sem olhar as permissões
+// deleteOwn apaga a mensagem da sala se ela é do autor, sem olhar as permissões
 // dele (o webhook não é membro do servidor).
 func (s *Service) deleteOwn(ctx context.Context, room Room, messageID, authorID string) error {
 	msg, err := s.messageInRoom(ctx, room, messageID)
@@ -37,6 +37,9 @@ func (s *Service) deleteOwn(ctx context.Context, room Room, messageID, authorID 
 	}
 	if msg.AuthorID != authorID {
 		return ErrMessageNotFound
+	}
+	if msg.ChannelID == nil {
+		return s.deleteFromConversation(ctx, msg)
 	}
 	_, err = s.deleteFromChannel(ctx, msg)
 	return err
@@ -69,14 +72,18 @@ func (s *Service) DeleteConversationMessage(ctx context.Context, conversationID 
 	if msg.AuthorID != userID {
 		return ErrNotAuthor
 	}
-	if err := s.deleteWithFiles(ctx, messageID); err != nil {
+	return s.deleteFromConversation(ctx, msg)
+}
+
+func (s *Service) deleteFromConversation(ctx context.Context, msg *Message) error {
+	if err := s.deleteWithFiles(ctx, msg.ID); err != nil {
 		return err
 	}
 	var userIDs []string
 	if s.convResolver != nil {
-		userIDs, _ = s.convResolver.ConversationParticipantIDs(ctx, conversationID)
+		userIDs, _ = s.convResolver.ConversationParticipantIDs(ctx, *msg.ConversationID)
 	}
-	s.publisher.PublishMessageDelete(DeleteEvent{ConversationID: msg.ConversationID, UserIDs: userIDs, MessageID: messageID})
+	s.publisher.PublishMessageDelete(DeleteEvent{ConversationID: msg.ConversationID, UserIDs: userIDs, MessageID: msg.ID})
 	return nil
 }
 

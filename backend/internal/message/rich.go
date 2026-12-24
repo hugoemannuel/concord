@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"log"
+	"maps"
+	"slices"
 
 	"gin-quickstart/backend/internal/externalimage"
 	"gin-quickstart/backend/internal/richmessage"
@@ -93,7 +95,8 @@ func (r *Rich) parse(embeds, components, interaction []byte) {
 
 // imageIDs: as cópias de imagens de fora que a mensagem usa.
 func (r Rich) imageIDs() []string {
-	return externalimage.IDs(append(richmessage.ProxyURLs(r.Embeds), r.Persona.AvatarURL))
+	copies := slices.Collect(maps.Values(richmessage.Proxies(r.Embeds)))
+	return externalimage.IDs(append(copies, r.Persona.AvatarURL))
 }
 
 // execer é o pool ou uma transação.

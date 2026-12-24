@@ -64,7 +64,7 @@ func (m *memIndex) Reuse(_ context.Context, hash []byte, since time.Time) (strin
 	return "", m.err
 }
 
-func (m *memIndex) Add(_ context.Context, id string, hash []byte, size int64) error {
+func (m *memIndex) Add(_ context.Context, id, _ string, hash []byte, size int64) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if m.err != nil {
@@ -76,10 +76,18 @@ func (m *memIndex) Add(_ context.Context, id string, hash []byte, size int64) er
 
 func (m *memIndex) TotalBytes(context.Context) (int64, error) {
 	var total int64
+	m.mu.Lock()
+	defer m.mu.Unlock()
 	for _, row := range m.rows {
 		total += row.size
 	}
 	return total, m.err
+}
+
+func (m *memIndex) OwnerBytes(ctx context.Context, _ string) (int64, error) { return m.TotalBytes(ctx) }
+
+func (m *memIndex) DropOverQuota(context.Context, time.Time, int64) ([]string, error) {
+	return nil, m.err
 }
 
 func (m *memIndex) DropUnused(_ context.Context, before time.Time, _ int) ([]string, error) {
@@ -169,6 +177,10 @@ func TestLocalizeNaoRepeteDownload(t *testing.T) {
 	if r.fetch.calls != 2 || first[urls[0]] != second[urls[0]] {
 		t.Errorf("downloads = %d, cópias %v e %v", r.fetch.calls, first, second)
 	}
+	// Cada dono tem a sua cópia: a cota de um não apaga a imagem do outro.
+	if other := r.Localize(context.Background(), "outro", urls); other[urls[0]] == first[urls[0]] {
+		t.Error("dois donos dividem a mesma cópia")
+	}
 }
 
 func TestLocalizeRespeitaOsLimites(t *testing.T) {
@@ -181,6 +193,11 @@ func TestLocalizeRespeitaOsLimites(t *testing.T) {
 	r.maxTotal = maxBytes - 1
 	if got := r.Localize(context.Background(), "bot", []string{"https://ex.com/a.png"}); len(got) != 0 {
 		t.Errorf("pasta cheia, guardou %v", got)
+	}
+	r = newRig(t)
+	r.ownerQuota = maxBytes - 1
+	if got := r.Localize(context.Background(), "bot", []string{"https://ex.com/a.png"}); len(got) != 0 {
+		t.Errorf("autor na cota, guardou %v", got)
 	}
 	r = newRig(t)
 	for range perOwner {
@@ -209,7 +226,7 @@ func TestLocalizeComOBancoForaNaoDeixaArquivo(t *testing.T) {
 	if got := r.Localize(context.Background(), "bot", []string{"https://ex.com/a.png"}); len(got) != 0 || r.files(t) != 0 {
 		t.Errorf("guardou %v", got)
 	}
-	if got := r.Adopt(context.Background(), bytes.NewReader(png)); got != "" || r.files(t) != 0 {
+	if got := r.Adopt(context.Background(), "bot", bytes.NewReader(png)); got != "" || r.files(t) != 0 {
 		t.Errorf("adotou %q", got)
 	}
 }
@@ -224,18 +241,25 @@ func TestLocalizeSemVagaDesiste(t *testing.T) {
 	if got := r.Localize(ctx, "bot", []string{"https://ex.com/a.png"}); len(got) != 0 || r.fetch.calls != 0 {
 		t.Errorf("guardou %v", got)
 	}
+	// Não foi o site que falhou: a próxima mensagem tenta de novo.
+	for range maxDownloads {
+		<-r.slots
+	}
+	if got := r.Localize(context.Background(), "bot", []string{"https://ex.com/a.png"}); len(got) != 1 {
+		t.Error("o endereço bom ficou marcado como falho")
+	}
 }
 
 func TestAdopt(t *testing.T) {
 	r := newRig(t)
-	if got := r.Adopt(context.Background(), bytes.NewReader(png)); !strings.HasPrefix(got, Path) {
+	if got := r.Adopt(context.Background(), "bot", bytes.NewReader(png)); !strings.HasPrefix(got, Path) {
 		t.Errorf("cópia = %q", got)
 	}
-	if got := r.Adopt(context.Background(), strings.NewReader("texto")); got != "" {
+	if got := r.Adopt(context.Background(), "bot", strings.NewReader("texto")); got != "" {
 		t.Errorf("texto virou imagem: %q", got)
 	}
 	r.space = room(false)
-	if got := r.Adopt(context.Background(), bytes.NewReader(png)); got != "" {
+	if got := r.Adopt(context.Background(), "bot", bytes.NewReader(png)); got != "" {
 		t.Errorf("sem espaço: %q", got)
 	}
 }

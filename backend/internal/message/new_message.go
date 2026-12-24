@@ -43,7 +43,7 @@ func (s *Service) Post(ctx context.Context, n NewMessage) (*Message, error) {
 	if err := n.normalize(); err != nil {
 		return nil, err
 	}
-	if err := n.explain(n.validate(), n.Content); err != nil {
+	if err := explain(n.validate(), n.Content, n.Mentions != nil); err != nil {
 		return nil, err
 	}
 	if n.Room.ChannelID == "" {

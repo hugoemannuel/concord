@@ -6,8 +6,9 @@ import (
 	"time"
 )
 
-// Faxina: apaga a cópia que nenhuma mensagem usa mais e, passando do teto da
-// pasta, as que estão há mais tempo sem uso.
+// Faxina: apaga a cópia que nenhuma mensagem usa mais, traz para dentro da cota o
+// dono que passou dela e, se a pasta ainda estiver acima do teto, tira as que estão
+// há mais tempo sem uso, começando por quem mais ocupa.
 
 const (
 	sweepEvery = time.Hour
@@ -40,6 +41,12 @@ func (s *Store) Sweep(ctx context.Context) (int, error) {
 	before := s.now().Add(-grace)
 	dropped, err := s.index.DropUnused(ctx, before, sweepBatch)
 	removed := s.removeAll(dropped)
+	if err != nil {
+		return removed, err
+	}
+	// Com folga (90%), para o dono não ficar sem imagem nova até a próxima faxina.
+	over, err := s.index.DropOverQuota(ctx, before, s.ownerQuota/10*9)
+	removed += s.removeAll(over)
 	if err != nil {
 		return removed, err
 	}

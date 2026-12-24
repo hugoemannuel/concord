@@ -12,7 +12,7 @@ func (s *Service) create(ctx context.Context, n NewMessage, mention massMention)
 	if err != nil {
 		return nil, err
 	}
-	content, rich := s.rich.localize(ctx, n.AuthorID, n.RichContent).rich().withFallback(n.Content)
+	content, rich := s.rich.localize(ctx, s.imageOwner(ctx, n.Room, n.AuthorID), n.RichContent).rich().withFallback(n.Content)
 	msg := &Message{
 		ID:              newMessageID(ctx),
 		AuthorID:        n.AuthorID,

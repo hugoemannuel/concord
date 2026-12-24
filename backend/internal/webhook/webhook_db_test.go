@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"mime/multipart"
 	"net/http"
@@ -415,11 +416,24 @@ func TestDBWebhookRecusaOErrado(t *testing.T) {
 		e.expect(e.json(http.MethodPost, w.Path, c.body), c.status, c.want)
 	}
 
-	// Errar o endereço muitas vezes faz o IP esperar, sem ir ao banco.
+	// Errar o endereço muitas vezes faz o IP esperar.
 	for range wrongPerMinute {
 		e.json(http.MethodPost, "/api/webhooks/"+w.ID+"/errado", `{}`)
 	}
-	e.expect(e.json(http.MethodPost, w.Path, `{"content":"oi"}`), http.StatusTooManyRequests, "rate_limited")
+	e.expect(e.json(http.MethodPost, "/api/webhooks/"+w.ID+"/errado", `{}`), http.StatusTooManyRequests, "rate_limited")
+	// O endereço certo continua valendo: o GitHub e o Grafana saem por IPs divididos.
+	e.expect(e.json(http.MethodPost, w.Path, `{"content":"oi"}`), http.StatusNoContent, "")
+}
+
+// Esvaziar a mensagem é erro de quem mandou, com o campo, e não falha nossa.
+func TestDBWebhookEdicaoQueEsvazia(t *testing.T) {
+	e := newEnv(t)
+	w := e.create(e.canal, "Avisos")
+	e.free()
+	for body, edit := range map[string]string{`{"embeds":[{"title":"x"}]}`: `{"embeds":[]}`, `{"content":"x"}`: `{"content":""}`} {
+		msg := decode[message.Message](t, e.json(http.MethodPost, w.Path+"?wait=true", body))
+		e.expect(e.json(http.MethodPatch, w.Path+"/messages/"+msg.ID, edit), http.StatusBadRequest, `"path":"content"`)
+	}
 }
 
 func TestDBWebhookLimiteDeEnvio(t *testing.T) {
@@ -575,6 +589,13 @@ func TestDBWebhookArquivos(t *testing.T) {
 		t.Errorf("%d arquivos guardados, quer 2", before)
 	}
 
+	// Reenviar na edição o embed recebido não perde a imagem.
+	embeds, _ := json.Marshal(map[string]any{"embeds": msg.Embeds})
+	edited := decode[message.Message](t, e.call(http.MethodPatch, w.Path+"/messages/"+msg.ID, "application/json", embeds))
+	if len(edited.Embeds) != 1 || edited.Embeds[0].Image == nil || edited.Embeds[0].Image.ProxyURL != msg.Embeds[0].Image.ProxyURL {
+		t.Errorf("editada = %+v", edited)
+	}
+
 	// Recusado: nada fica no disco nem pendente no banco.
 	many := map[string][]byte{}
 	for i := range 11 {
@@ -638,5 +659,23 @@ func TestHideTokenLimpaOPedido(t *testing.T) {
 	router.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodPost, "/api/webhooks/id/SEGREDO/github?wait=true", nil))
 	if seen == "" || strings.Contains(seen, "SEGREDO") {
 		t.Errorf("pedido = %q", seen)
+	}
+}
+
+// Regressão: cada campo do formulário ia para a memória, até ~1 GB num pedido de
+// 30 MB. Agora só os conhecidos entram, e o texto todo tem teto.
+func TestFormularioNaoGuardaCampoDesconhecido(t *testing.T) {
+	f := form{fields: map[string]json.RawMessage{}, text: maxJSON}
+	read := func(fields map[string]string) (Payload, error) {
+		contentType, body := multipartForm(t, fields, nil)
+		boundary := strings.TrimPrefix(contentType, "multipart/form-data; boundary=")
+		return f.read(context.Background(), multipart.NewReader(bytes.NewReader(body), boundary))
+	}
+	big := strings.Repeat("\x01", maxJSON)
+	if p, err := read(map[string]string{"content": "oi", "lixo1": big, "lixo2": big}); err != nil || *p.Content != "oi" || len(f.fields) != 1 {
+		t.Errorf("campos = %d, %v", len(f.fields), err)
+	}
+	if _, err := read(map[string]string{"content": big, "username": "a"}); !errors.Is(err, media.ErrTooLarge) {
+		t.Errorf("texto acima do teto: %v", err)
 	}
 }

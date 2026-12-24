@@ -19,7 +19,7 @@ import (
 const (
 	// maxUpload: o multipart inteiro (o maior arquivo é de media.MaxFileBytes).
 	maxUpload = 30 << 20
-	// maxJSON: payload_json e cada campo de texto do formulário.
+	// maxJSON: o corpo JSON ou, num formulário, todo o texto somado.
 	maxJSON = 1 << 20
 )
 
@@ -32,7 +32,7 @@ type Files interface {
 
 // Images guarda a imagem de um "attachment://nome" (externalimage.Store).
 type Images interface {
-	Adopt(ctx context.Context, r io.Reader) string
+	Adopt(ctx context.Context, owner string, r io.Reader) string
 }
 
 // Intake lê o corpo de um envio: JSON ou multipart com arquivos.
@@ -44,18 +44,18 @@ type Intake struct {
 
 // readMultipart lê payload_json (ou os campos soltos, como o Discord aceita) e
 // guarda os arquivos. Com erro, nada fica no disco.
-func (in Intake) readMultipart(w http.ResponseWriter, r *http.Request, room message.Room, authorID string) (Payload, error) {
+func (in Intake) readMultipart(w http.ResponseWriter, r *http.Request, room message.Room, hook *Webhook) (Payload, error) {
 	reader, err := media.OpenUpload(w, r, in.Space, media.UploadSpec{Limit: maxUpload, Room: maxUpload, Cap: true})
 	if err != nil {
 		return Payload{}, err
 	}
-	f := form{intake: in, room: room, authorID: authorID, fields: map[string]json.RawMessage{}}
+	f := form{intake: in, room: room, authorID: hook.ID, fields: map[string]json.RawMessage{}, text: maxJSON}
 	p, err := f.read(r.Context(), reader)
 	if err != nil {
-		in.Files.Discard(r.Context(), authorID, Payload{Files: f.files}.fileIDs())
+		in.Files.Discard(r.Context(), hook.ID, Payload{Files: f.files}.fileIDs())
 		return Payload{}, err
 	}
-	return in.adoptImages(r.Context(), authorID, p), nil
+	return in.adoptImages(r.Context(), hook, p), nil
 }
 
 // form acumula as partes de um multipart.
@@ -66,7 +66,13 @@ type form struct {
 	fields   map[string]json.RawMessage
 	payload  []byte
 	files    []message.Attachment
+	// text: quanto texto ainda cabe. Sem o teto, dezenas de campos de 1 MB iam todos
+	// para a memória.
+	text int64
 }
+
+// textFields: os campos soltos que o Discord aceita no lugar do payload_json.
+var textFields = map[string]bool{"payload_json": true, "content": true, "username": true, "avatar_url": true}
 
 func (f *form) read(ctx context.Context, reader *multipart.Reader) (Payload, error) {
 	for {
@@ -96,9 +102,16 @@ func (f *form) add(ctx context.Context, part *multipart.Part) error {
 	if part.FileName() != "" && part.FormName() != "payload_json" {
 		return f.addFile(ctx, part)
 	}
-	value, err := io.ReadAll(io.LimitReader(part, maxJSON))
+	if !textFields[part.FormName()] {
+		_, err := io.Copy(io.Discard, part)
+		return badFormOrNil(err)
+	}
+	value, err := io.ReadAll(io.LimitReader(part, f.text+1))
 	if err != nil {
 		return badForm(err)
+	}
+	if f.text -= int64(len(value)); f.text < 0 {
+		return media.ErrTooLarge
 	}
 	if part.FormName() == "payload_json" {
 		f.payload = value
@@ -120,6 +133,13 @@ func (f *form) addFile(ctx context.Context, part *multipart.Part) error {
 	return nil
 }
 
+func badFormOrNil(err error) error {
+	if err == nil {
+		return nil
+	}
+	return badForm(err)
+}
+
 // badForm: o corpo cortado ou grande demais é erro de quem mandou.
 func badForm(err error) error {
 	var maxBytes *http.MaxBytesError
@@ -134,7 +154,7 @@ func badForm(err error) error {
 
 // adoptImages: o arquivo que um embed usa como "attachment://nome" vira a imagem
 // dele e sai da lista de anexos, como no Discord.
-func (in Intake) adoptImages(ctx context.Context, authorID string, p Payload) Payload {
+func (in Intake) adoptImages(ctx context.Context, hook *Webhook, p Payload) Payload {
 	byName := map[string]int{}
 	for i, f := range p.Files {
 		byName[f.Filename] = i
@@ -147,22 +167,22 @@ func (in Intake) adoptImages(ctx context.Context, authorID string, p Payload) Pa
 		if !ok || !found {
 			continue
 		}
-		if copied := in.adopt(ctx, p.Files[i].ID); copied != "" {
+		if copied := in.adopt(ctx, hook.ServerID, p.Files[i].ID); copied != "" {
 			p.Images[raw] = copied
 			used[p.Files[i].ID] = true
 		}
 	}
-	p.Files = in.dropUsed(ctx, authorID, p.Files, used)
+	p.Files = in.dropUsed(ctx, hook.ID, p.Files, used)
 	return p
 }
 
-func (in Intake) adopt(ctx context.Context, fileID string) string {
+func (in Intake) adopt(ctx context.Context, owner, fileID string) string {
 	f, err := in.Files.Open(fileID)
 	if err != nil {
 		return ""
 	}
 	defer f.Close()
-	return in.Images.Adopt(ctx, f)
+	return in.Images.Adopt(ctx, owner, f)
 }
 
 func (in Intake) dropUsed(ctx context.Context, authorID string, files []message.Attachment, used map[string]bool) []message.Attachment {
