@@ -2,6 +2,7 @@ import { useState, type ComponentType } from 'react'
 import { ListIcon, SparkleIcon, WrenchIcon, type IconProps } from '../../../../shared/ui/icons'
 import type { Bot } from '../../api/bots'
 import { useInstallTargets } from '../../hooks/useInstallTargets'
+import { RulesEditor } from '../../lib/rulesEditorSlot'
 import { useMyBotsStore } from '../../store/myBotsStore'
 import Panel from '../Panel'
 import TokenBox from '../TokenBox'
@@ -72,7 +73,7 @@ export default function QuickStart({ bot }: { bot: Bot }): React.JSX.Element {
   const token = useMyBotsStore((s) => s.tokens[bot.id])
   const targets = useInstallTargets(bot.id)
   const [picked, setPicked] = useState<string | null>(null)
-  const [path, setPath] = useState<PathId>('regras')
+  const [path, setPath] = useState<PathId>(RulesEditor ? 'regras' : 'ia')
   const target = chosenTarget(targets.data, picked)
   const { View } = PATHS.find((p) => p.id === path) ?? PATHS[0]
   return (

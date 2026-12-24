@@ -12,6 +12,7 @@ vi.stubGlobal('sessionStorage', {
 import { useAuthStore } from '../../auth/store/authStore'
 import { createBot, deleteBot, listMyBots } from '../api/bots'
 import { BOT_ID, fullBot } from '../lib/botFixture'
+import { useSettingsStore } from '../../settings/store/settingsStore'
 import { useAddBotStore } from './addBotStore'
 import { useBotsPageStore } from './botsPageStore'
 import { useMyBotsStore } from './myBotsStore'
@@ -34,6 +35,15 @@ describe('meus bots', () => {
     useBotsPageStore.getState().close()
     expect(useMyBotsStore.getState().tokens).toEqual({})
     expect(useBotsPageStore.getState().botId).toBeNull()
+  })
+
+  it('fechar as Configurações com a ficha aberta também esquece o token', () => {
+    useSettingsStore.setState({ open: true })
+    useMyBotsStore.getState().keepToken(BOT_ID, 'sb_x')
+    useBotsPageStore.getState().openBot(BOT_ID, 'avancado')
+    useSettingsStore.getState().forceClose()
+    expect(useMyBotsStore.getState().tokens).toEqual({})
+    expect(useBotsPageStore.getState()).toMatchObject({ botId: null, tab: 'comecar' })
   })
 
   it('salvar troca a ficha e apagar tira da lista', async () => {

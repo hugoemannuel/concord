@@ -69,7 +69,7 @@ export function BotCardView({
         <Commands commands={commands} />
       </div>
       {addable && (
-        <Button size="sm" icon={PlusIcon} className="w-full max-sm:min-h-10" onClick={onAdd}>
+        <Button size="sm" variant="secondary" icon={PlusIcon} className="w-full max-sm:min-h-10" onClick={onAdd}>
           Adicionar ao servidor
         </Button>
       )}

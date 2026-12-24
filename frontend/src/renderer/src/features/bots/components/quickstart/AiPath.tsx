@@ -61,7 +61,7 @@ export default function AiPath({ bot, target, onPath }: PathProps): React.JSX.El
         <textarea
           value={request}
           onChange={(e) => setRequest(e.target.value)}
-          rows={3}
+          rows={4}
           aria-label="O que o bot deve fazer"
           placeholder="ex.: dê boas-vindas em #geral, responda /regras com as regras e lembre do futebol toda quinta às 18h."
           className="glass-input resize-y"

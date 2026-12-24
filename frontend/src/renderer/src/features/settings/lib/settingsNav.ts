@@ -264,14 +264,14 @@ export function currentSettingsSection(
   return sections.find((s) => s.id === id) ?? sections[0]
 }
 
-const WIDE_SECTIONS = new Set<SettingsSectionId>(['profiles', 'bots'])
-
 /**
  * Largura da coluna do conteúdo: Perfis e Bots têm editor + prévia lado a lado e
- * precisam de mais espaço; o resto fica na coluna estreita de leitura.
+ * precisam de mais espaço (Bots, sem encostar no botão de fechar); o resto fica
+ * na coluna estreita de leitura.
  */
 export function settingsContentWidth(id: SettingsSectionId): string {
-  return WIDE_SECTIONS.has(id) ? 'max-w-[1080px]' : 'max-w-[740px]'
+  if (id === 'profiles') return 'max-w-[1080px]'
+  return id === 'bots' ? 'max-w-[900px]' : 'max-w-[740px]'
 }
 
 /**

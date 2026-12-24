@@ -63,9 +63,7 @@ export default function BotDetail({ botId }: { botId: string }): React.JSX.Eleme
 
   useEffect(() => {
     if (!useMyBotsStore.getState().bots) void load()
-    // Fechou as Configurações com a ficha aberta: o token não fica guardado.
-    return () => useMyBotsStore.getState().forgetToken(botId)
-  }, [botId, load])
+  }, [load])
   // Apagado (aqui ou em outro aparelho): volta para a lista.
   useEffect(() => {
     if (missing) close()

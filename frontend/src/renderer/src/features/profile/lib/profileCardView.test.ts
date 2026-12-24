@@ -293,6 +293,8 @@ describe('apelido que dei ao amigo', () => {
   it('dá para anotar sobre os outros, não sobre mim nem sobre bot', () => {
     expect(profileCardView(input({ profile: profile() })).annotatable).toBe(true)
     expect(profileCardView(input({ profile: profile({ is_bot: true }) })).annotatable).toBe(false)
+    // Nem nível: bot não ganha XP.
+    expect(profileCardView(input({ profile: profile({ is_bot: true }), level: 7 })).info.tier).toBeNull()
     expect(profileCardView(input({ target: { ...target, userId: 'me' } })).annotatable).toBe(false)
   })
 

@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { useSettingsStore } from '../../settings/store/settingsStore'
 import { useMyBotsStore } from './myBotsStore'
 
 export type BotTab = 'comecar' | 'perfil' | 'acesso' | 'avancado'
@@ -24,3 +25,9 @@ export const useBotsPageStore = create<BotsPageState>()((set, get) => ({
     set({ botId: null, tab: 'comecar' })
   }
 }))
+
+// Fechou as Configurações com a ficha aberta: a próxima visita começa na lista,
+// e o token não fica guardado.
+useSettingsStore.subscribe((now, before) => {
+  if (before.open && !now.open) useBotsPageStore.getState().close()
+})

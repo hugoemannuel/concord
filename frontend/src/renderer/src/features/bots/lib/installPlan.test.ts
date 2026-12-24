@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Perm } from '../../servers/lib/permissions'
 import { publicBot } from './botFixture'
+import { DEFAULT_BOT_PERMISSIONS } from './botPermissions'
 import { firstTarget, installPlan } from './installPlan'
 
 const TALK = Perm.VIEW_CHANNEL | Perm.SEND_MESSAGES
@@ -21,11 +22,16 @@ describe('o que vai ser aceito ao instalar', () => {
     expect(installPlan(publicBot(), target(), 0, true).input.reads_messages).toBe(false)
   })
 
-  it('tirar Administrador tira tudo que vinha com ele', () => {
+  it('tirar Administrador deixa o bot com o básico para conversar, e dá para voltar atrás', () => {
     const bot = publicBot({ default_permissions: Perm.ADMINISTRATOR })
     const admin = target({ permissions: Perm.ADMINISTRATOR })
-    expect(installPlan(bot, admin, 0, false).input.permissions).toBe(Perm.ADMINISTRATOR)
-    expect(installPlan(bot, admin, Perm.ADMINISTRATOR, false).input.permissions).toBe(0)
+    const on = installPlan(bot, admin, 0, false)
+    expect(on.input.permissions & Perm.ADMINISTRATOR).toBeTruthy()
+    expect(on.offered.map((l) => l.name)).toEqual(['ADMINISTRATOR'])
+    const off = installPlan(bot, admin, Perm.ADMINISTRATOR, false)
+    expect(off.input.permissions).toBe(DEFAULT_BOT_PERMISSIONS)
+    expect(off.offered[0].name).toBe('ADMINISTRATOR')
+    expect(off.offered.length).toBeGreaterThan(3)
   })
 
   it('sem servidor escolhido não há plano', () => {
