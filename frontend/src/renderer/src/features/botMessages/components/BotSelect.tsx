@@ -36,9 +36,10 @@ export default function BotSelect({
         aria-expanded={anchor !== null}
         aria-busy={waiting || undefined}
         aria-label={text ? `${view.placeholder}: ${text}` : view.placeholder}
-        disabled={view.disabled || waiting}
-        onClick={(e) => setAnchor(anchor ? null : e.currentTarget)}
-        className="focus-ring flex min-h-10 w-full max-w-[25rem] cursor-pointer items-center gap-2 rounded-md border border-normal bg-input px-3 py-1.5 text-left text-ds-sm transition-colors hover:border-strong disabled:cursor-not-allowed disabled:opacity-50"
+        aria-disabled={waiting || undefined}
+        disabled={view.disabled}
+        onClick={(e) => setAnchor(anchor || waiting ? null : e.currentTarget)}
+        className="focus-ring flex min-h-10 w-full max-w-[25rem] cursor-pointer items-center gap-2 rounded-md border border-normal bg-input px-3 py-1.5 text-left text-ds-sm transition-colors hover:border-strong disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-progress aria-disabled:opacity-50"
       >
         <span className={`min-w-0 flex-1 truncate ${text ? 'text-strong' : 'text-muted'}`}>
           {text || view.placeholder}

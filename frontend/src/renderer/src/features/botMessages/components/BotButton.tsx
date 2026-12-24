@@ -1,4 +1,5 @@
 import Button from '../../../shared/ui/Button'
+import Spinner from '../../../shared/ui/Spinner'
 import { ExternalLinkIcon } from '../../../shared/ui/icons'
 import { emojiName, type ButtonView, type LinkView } from '../lib/componentView'
 import ComponentEmojiMark from './ComponentEmojiMark'
@@ -8,7 +9,10 @@ const VARIANT = { 1: 'primary', 2: 'secondary', 3: 'success', 4: 'danger' } as c
 /** 40 px no toque, 32 com mouse; rótulo comprido quebra em vez de estourar a tela. */
 const SHAPE = 'max-w-full py-1 break-words sm:pointer-fine:min-h-8'
 
-/** Botão de bot (estilos 1 a 4). Esperando a resposta, mostra a rodinha e trava o clique. */
+/**
+ * Botão de bot (estilos 1 a 4). Esperando a resposta, mostra a rodinha; não vira
+ * `disabled` porque o foco do teclado se perderia (o store ignora o segundo clique).
+ */
 export function BotButton({
   view,
   waiting,
@@ -22,14 +26,15 @@ export function BotButton({
     <Button
       type="button"
       variant={VARIANT[view.style]}
-      loading={waiting}
+      aria-disabled={waiting || undefined}
       disabled={view.disabled}
       aria-label={emojiName(view)}
       onClick={onPress}
-      className={SHAPE}
+      className={`${SHAPE} aria-disabled:cursor-progress aria-disabled:opacity-50`}
     >
-      {!waiting && <ComponentEmojiMark emoji={view.emoji} />}
+      {waiting ? <Spinner /> : <ComponentEmojiMark emoji={view.emoji} />}
       {view.label && <span className="min-w-0">{view.label}</span>}
+      {waiting && <span className="sr-only">Esperando o bot…</span>}
     </Button>
   )
 }

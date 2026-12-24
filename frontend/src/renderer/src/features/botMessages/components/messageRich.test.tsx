@@ -138,18 +138,20 @@ describe('mensagem de bot na conversa', () => {
     expect(html).toContain('aria-haspopup="listbox"')
   })
 
-  it('esperando o bot: o botão mostra a rodinha e trava; sem resposta, o aviso embaixo', async () => {
+  it('esperando o bot: o botão mostra a rodinha sem perder o foco do teclado; sem resposta, o aviso embaixo', async () => {
     const message = msg({ content: 'x', components: components(button) })
     void useInteractionStore
       .getState()
       .pressComponent({ room: 'channel:c1', bot: { id: 'b1', display_name: 'Dado' }, messageId: 'm1', customId: 'rolar' })
-    expect(row(message)).toMatch(/<button[^>]*disabled=""[^>]*aria-busy="true"/)
+    const waiting = /<button[^>]*aria-disabled="true"[^>]*>/.exec(row(message))?.[0]
+    expect(row(message)).toContain('Esperando o bot…')
+    expect(waiting).not.toContain('disabled=""')
     useInteractionStore.setState((s) => ({
       pending: s.pending.map((p) => ({ ...p, status: 'failed', error: 'O bot não respondeu.' }))
     }))
     const failed = row(message)
     expect(failed).toContain('O bot não respondeu.')
-    expect(failed).not.toContain('aria-busy="true"')
+    expect(failed).not.toContain('Esperando o bot…')
   })
 
   it('"Fulano usou /comando" acima da resposta', () => {

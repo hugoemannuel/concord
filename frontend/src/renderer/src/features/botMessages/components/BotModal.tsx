@@ -50,6 +50,15 @@ function ModalForm({ modal }: { modal: OpenModal }): React.JSX.Element {
 
   const focusField = (id: string): void =>
     formRef.current?.querySelector<HTMLElement>(`[name="${CSS.escape(id)}"]`)?.focus()
+  // Abriu: o cursor vai para o primeiro campo (sem isto, Enter apertaria o X). O
+  // Modal guardaria este campo como o foco anterior, então quem o devolve é aqui.
+  useEffect(() => {
+    const before = document.activeElement
+    formRef.current?.querySelector<HTMLElement>('[name]')?.focus()
+    return () => {
+      if (before instanceof HTMLElement) before.focus()
+    }
+  }, [])
   // O servidor recusou um campo: o foco vai para ele, e o leitor de tela lê o motivo.
   useEffect(() => {
     const [refused] = Object.keys(modal.fieldErrors)
