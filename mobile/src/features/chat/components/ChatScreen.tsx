@@ -8,7 +8,6 @@ import { useRoomMessages, type ChatTarget } from '../hooks/useRoomMessages'
 import { CommandGate } from '../../botMessages/components/CommandGate'
 import { RulesGate } from '../../boasvindas/components/RulesGate'
 import { TopicsButton } from '../../topics/components/TopicsButton'
-import type { Message } from '../api/messages'
 import { ChatTop, type OpenChannel, type TopicTop } from './ChatTop'
 import { useSearchJump } from '../../search/hooks/useSearchJump'
 import { Composer } from './Composer'
@@ -62,9 +61,6 @@ const PRESENTATION: Record<ChatVariant, { prefix: string; label: (title: string)
   group: { prefix: '', label: () => 'Mensagem para o grupo', target: 'conversation' }
 }
 
-/** A outra pessoa da DM é um bot? (Ele não atende chamada.) Só as mensagens dele dizem. */
-const isBotPeer = (messages: Message[], peerId?: string): boolean => messages.some((m) => m.author_id === peerId && m.author?.is_bot)
-
 /** Chat em tela cheia de um canal de texto, de um tópico, de uma DM ou de um grupo: cabeçalho, histórico e campo de envio. */
 export function ChatScreen({ variant, id, title, serverId, peerId, onOpenProfile, onCall, onOpenChannel, onBack, headerTools, banner, topic }: ChatScreenProps) {
   const { prefix, label, target } = PRESENTATION[variant]
@@ -97,7 +93,7 @@ export function ChatScreen({ variant, id, title, serverId, peerId, onOpenProfile
         serverId={serverId}
         onBack={onBack}
         onPressName={peerId && onOpenProfile ? () => onOpenProfile(peerId) : undefined}
-        onCall={target === 'conversation' && !isBotPeer(messages, peerId) ? onCall : undefined}
+        onCall={target === 'conversation' ? onCall : undefined}
         onOpenProfile={onOpenProfile}
         onOpenChannel={onOpenChannel}
         clock={clock}

@@ -1,5 +1,4 @@
-// Cópia do desktop (frontend/src/renderer/src/features/botMessages/store/interactionStore.ts)
-// com uma diferença: o modal só abre no aparelho em que a pessoa usou o comando ou o botão.
+// Cópia do desktop (frontend/src/renderer/src/features/botMessages/store/interactionStore.ts): mantenha os dois iguais.
 import { create } from 'zustand'
 import type { WsEvent } from '../../../shared/api/ws'
 import type { Message } from '../../chat/api/messages'

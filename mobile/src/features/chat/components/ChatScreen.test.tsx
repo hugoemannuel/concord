@@ -20,11 +20,10 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 48, bottom: 24, left: 0, right: 0 })
 }))
 const mockUseRoomMessages = jest.fn()
-let mockMessages: object[] = []
 jest.mock('../hooks/useRoomMessages', () => ({
   useRoomMessages: (target: unknown) => {
     mockUseRoomMessages(target)
-    return { messages: mockMessages, status: 'ready', hasMore: false, loadMore: jest.fn(), send: jest.fn(), retry: jest.fn() }
+    return { messages: [], status: 'ready', hasMore: false, loadMore: jest.fn(), send: jest.fn(), retry: jest.fn() }
   }
 }))
 
@@ -94,13 +93,6 @@ describe('ChatScreen', () => {
     await render(<ChatScreen variant="dm" id="d1" title="Paulo" peerId="u2" onOpenProfile={onOpenProfile} onBack={() => {}} />)
     await fireEvent.press(screen.getByRole('button', { name: 'Paulo' }))
     expect(onOpenProfile).toHaveBeenCalledWith('u2')
-  })
-
-  it('DM com um bot: sem ligar (ele não atende)', async () => {
-    mockMessages = [{ id: 'm1', author_id: 'b1', author: { id: 'b1', username: 'dado', display_name: 'Dado', is_bot: true }, conversation_id: 'd1', content: 'oi', created_at: '2026-12-23T10:00:00Z' }]
-    await render(<ChatScreen variant="dm" id="d1" title="Dado" peerId="b1" onCall={jest.fn()} onBack={() => {}} />)
-    expect(screen.queryByRole('button', { name: 'Iniciar chamada de voz' })).toBeNull()
-    mockMessages = []
   })
 
   it('DM e grupo mostram o botão de ligar; canal não', async () => {
