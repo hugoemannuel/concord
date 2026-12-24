@@ -213,6 +213,10 @@ type Event struct {
 	ActorName *string         `json:"actor_name"`
 	Detail    json.RawMessage `json:"detail"`
 	CreatedAt time.Time       `json:"created_at"`
+	// Seen: a pessoa já viu o aviso (nulo: o evento não é um aviso). SeenAt: a
+	// primeira vez que o cartão abriu; nulo se só se sabe que ela leu a DM.
+	Seen   *bool      `json:"seen"`
+	SeenAt *time.Time `json:"seen_at"`
 }
 
 type Candidate struct {

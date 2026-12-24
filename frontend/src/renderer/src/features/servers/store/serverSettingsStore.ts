@@ -6,6 +6,8 @@ import type { ServerSettingsSectionId } from '../lib/serverSettingsNav'
 interface ServerSettingsState {
   open: boolean
   section: ServerSettingsSectionId
+  /** Abriram por um atalho desta seção (no celular, pula a lista). */
+  direct: boolean
   openSettings: (section?: ServerSettingsSectionId) => void
   goTo: (section: ServerSettingsSectionId) => void
   close: () => void
@@ -14,7 +16,9 @@ interface ServerSettingsState {
 export const useServerSettingsStore = create<ServerSettingsState>()((set) => ({
   open: false,
   section: 'overview',
-  openSettings: (section = 'overview') => set({ open: true, section }),
+  direct: false,
+  openSettings: (section) =>
+    set({ open: true, section: section ?? 'overview', direct: section !== undefined }),
   goTo: (section) => set({ section }),
   close: () => set({ open: false })
 }))

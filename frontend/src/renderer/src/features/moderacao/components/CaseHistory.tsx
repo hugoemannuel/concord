@@ -1,11 +1,9 @@
 import type { CaseEvent } from '../api/moderacao'
-import { historyLine } from '../lib/history'
-
-const when = (iso: string): string =>
-  new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
+import { historyLine, seenText, when } from '../lib/history'
 
 function HistoryRow({ event }: { event: CaseEvent }): React.JSX.Element {
   const line = historyLine(event)
+  const seen = seenText(event)
   return (
     <li className="flex min-w-0 flex-col gap-1 border-l-2 border-normal pl-3">
       <p className="break-words text-ds-sm text-normal">
@@ -16,6 +14,7 @@ function HistoryRow({ event }: { event: CaseEvent }): React.JSX.Element {
           {line.quote}
         </blockquote>
       )}
+      {seen && <p className="text-ds-xs text-muted">{seen}</p>}
       {line.extra?.map((text) => (
         <p key={text} className="break-words text-ds-xs text-muted">
           {text}

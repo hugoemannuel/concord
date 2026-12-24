@@ -267,6 +267,7 @@ export function folderRailView(
   return {
     dimmed: !anyActive && allDimmed,
     badge,
-    voice: resolveFolderVoice(views)
+    voice: resolveFolderVoice(views),
+    requests: views.reduce((sum, v) => sum + v.requests, 0)
   }
 }

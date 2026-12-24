@@ -38,7 +38,7 @@ function GuestVisitsRail(): React.JSX.Element | null {
               name={GUEST_COPY.railLabel(visit.server_name)}
               iconUrl={visit.server_icon_url}
               isActive={location.pathname === path}
-              view={{ dimmed: false, badge: 0, voice: visit.server_id === voiceSrvId ? 'mine' : null }}
+              view={{ dimmed: false, badge: 0, voice: visit.server_id === voiceSrvId ? 'mine' : null, requests: 0 }}
               onOpen={() => navigate(path)}
               onContextMenu={noop}
             />

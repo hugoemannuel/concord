@@ -16,6 +16,7 @@ const (
 
 func Routes(router *gin.RouterGroup, h *Handler, authMiddleware, requireVerified gin.HandlerFunc) {
 	limiter := ratelimit.New(requestsPerHour, time.Hour, requestsMaxKeys)
+	router.GET("/join-requests/counts", authMiddleware, h.Counts)
 	servers := router.Group("/servers")
 	servers.Use(authMiddleware)
 	servers.GET("/:id/join-request", h.Status)

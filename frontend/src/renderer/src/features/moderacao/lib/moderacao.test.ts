@@ -4,7 +4,7 @@ import type { ReportItem } from '../../reports/api/reports'
 import type { OwnedServer } from '../api/moderacao'
 import { banError, banInput, membersLabel, withChoice, type BanDraft } from './banForm'
 import { moderacaoError } from './errors'
-import { historyLine } from './history'
+import { historyLine, seenText, when } from './history'
 import { noticeIdFromLink, noticeIdInMessage } from './noticeLink'
 import { readyText, reportedItems, textAfterRule } from './rules'
 
@@ -94,6 +94,20 @@ describe('historyLine', () => {
     ])
     expect(line('banimento').extra).toEqual([])
     expect(line('limpeza').text).toContain('removeu')
+  })
+})
+
+describe('seenText', () => {
+  it('diz se a pessoa viu o aviso, com a hora quando há', () => {
+    const at = '2026-12-24T18:02:00Z'
+    expect(seenText({ seen: true, seen_at: at })).toBe(`Visto em ${when(at)}`)
+    expect(seenText({ seen: true, seen_at: null })).toBe('Visto')
+    expect(seenText({ seen: false })).toBe('Ainda não abriu')
+  })
+
+  it('fica calado no que não é aviso e com servidor antigo', () => {
+    expect(seenText({ seen: null })).toBeNull()
+    expect(seenText({})).toBeNull()
   })
 })
 

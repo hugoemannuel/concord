@@ -5,7 +5,7 @@ const base = { muted: false, isActive: false, mentions: 0, unread: 0, inMyCall: 
 
 describe('serverRailView', () => {
   it('servidor quieto: sem selo, sem opacidade, sem voz', () => {
-    expect(serverRailView(base)).toEqual({ dimmed: false, badge: 0, voice: null })
+    expect(serverRailView(base)).toEqual({ dimmed: false, badge: 0, voice: null, requests: 0 })
   })
 
   it('contagem ainda não carregada vale zero', () => {
@@ -21,6 +21,11 @@ describe('serverRailView', () => {
     expect(serverRailView({ ...base, muted: true }).dimmed).toBe(true)
     expect(serverRailView({ ...base, muted: true, isActive: true }).dimmed).toBe(false)
     expect(serverRailView({ ...base, muted: true, mentions: 2 }).dimmed).toBe(false)
+  })
+
+  it('pedido de entrada aparece até com o servidor silenciado', () => {
+    const view = serverRailView({ ...base, muted: true, requests: 2 })
+    expect([view.requests, view.dimmed]).toEqual([2, false])
   })
 
   it('selo de voz: minha call ganha de call alheia', () => {

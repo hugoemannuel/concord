@@ -1,13 +1,13 @@
 import { useId, useState } from 'react'
-import { Icon, VolumeIcon, type IconProps } from '../../../shared/ui/icons'
+import { Icon, type IconProps } from '../../../shared/ui/icons'
 import ServerIcon from '../../../shared/ui/ServerIcon'
 import type { Server } from '../api/servers'
-import { badgeText, voiceBadgeLabel } from '../lib/serverRailBadge'
 import type { RailDropZone } from '../lib/serverRailDrop'
 import type { ServerRailView } from '../lib/serverRailView'
 import type { MenuPoint } from '../lib/menuPoint'
 import { useRailMenuTrigger } from '../hooks/useRailMenuTrigger'
 import ServerHoverCard from './ServerHoverCard'
+import ServerRailBadges from './ServerRailBadges'
 import { RailDropIndicator } from './ServerRailItem'
 
 export function FolderGlyph(props: IconProps): React.JSX.Element {
@@ -50,29 +50,6 @@ function MiniServerGrid({ servers }: { servers: Server[] }): React.JSX.Element {
         />
       ))}
     </span>
-  )
-}
-
-function FolderBadges({ view }: { view: ServerRailView }): React.JSX.Element {
-  const voiceLabel = voiceBadgeLabel(view.voice === 'mine')
-  return (
-    <>
-      {view.badge > 0 && (
-        <span className="absolute -bottom-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-ds-xxs font-bold text-white shadow-md">
-          {badgeText(view.badge)}
-        </span>
-      )}
-      {view.voice && (
-        <span
-          aria-label={voiceLabel}
-          className={`absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full border-[3px] border-[var(--bg-app)] shadow-md ${
-            view.voice === 'mine' ? 'bg-success text-white' : 'bg-accent text-success'
-          }`}
-        >
-          <VolumeIcon className="h-3 w-3" />
-        </span>
-      )}
-    </>
   )
 }
 
@@ -150,7 +127,7 @@ function ServerFolderItem({
           >
             {collapsed ? <MiniServerGrid servers={servers} /> : <FolderGlyph size={24} />}
           </button>
-          {collapsed && <FolderBadges view={view} />}
+          {collapsed && <ServerRailBadges view={view} />}
         </div>
         {!collapsed && <div className="flex flex-col items-center gap-2">{children}</div>}
       </div>

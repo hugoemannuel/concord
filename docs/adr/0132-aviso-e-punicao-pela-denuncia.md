@@ -47,6 +47,8 @@ ouvi-la e punir. Forças:
 - O status da denúncia não ganha valores: `waiting` é um filtro (aberta, avisada, no prazo e sem resposta).
 - Punir fecha a denúncia **antes** de mexer na conta: com dois do time ao mesmo tempo, só um pune. Se a punição falhar, a
   denúncia volta para a fila.
+- O histórico diz ao time se a pessoa viu o aviso: `seen_at` é a primeira vez que o cartão carregou para ela. Sem essa hora
+  (app sem o cartão, aviso mais antigo), vale ter lido a DM do Salinha Bot até a mensagem do aviso, e a tela mostra só "Visto".
 - No banimento, tudo é conferido antes. Depois de banir, os servidores são tratados um a um, e o que falhar fica como estava e
   aparece no histórico.
 - O login de conta punida leva motivo, prazo e destino dos servidores, só depois da senha certa.

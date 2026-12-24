@@ -40,6 +40,11 @@ export function fetchPendingRequests(serverId: string): Promise<PendingJoinReque
   return request<PendingJoinRequest[]>(list(serverId))
 }
 
+/** {servidor: pedidos esperando}, só dos servidores que eu gerencio. */
+export function fetchPendingCounts(): Promise<Record<string, number>> {
+  return request<Record<string, number>>('/join-requests/counts')
+}
+
 export function approveJoinRequest(serverId: string, requestId: string): Promise<void> {
   return request<void>(`${list(serverId)}/${requestId}/approve`, { method: 'POST' })
 }

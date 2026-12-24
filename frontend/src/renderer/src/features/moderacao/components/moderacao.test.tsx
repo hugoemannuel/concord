@@ -59,6 +59,14 @@ describe('histórico', () => {
   })
 })
 
+it('o histórico mostra o visto só no aviso', () => {
+  const base = { actor_name: 'Lia', detail: { days: 3 }, created_at: '2026-12-24T12:00:00Z' }
+  const html = renderToStaticMarkup(
+    <CaseHistory events={[{ ...base, id: 1, kind: 'aviso', seen: false }, { ...base, id: 2, kind: 'reabertura', seen: null }]} />
+  )
+  expect(html.match(/Ainda não abriu/g)).toHaveLength(1)
+})
+
 describe('cartão do aviso', () => {
   const notice: NoticeView = {
     id: 'n1',

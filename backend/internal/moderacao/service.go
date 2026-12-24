@@ -14,6 +14,7 @@ type store interface {
 	FindNotice(ctx context.Context, id, userID string) (Notice, error)
 	Explain(ctx context.Context, id, text string) (bool, error)
 	HasNotice(ctx context.Context, reportID string) (bool, error)
+	MarkSeen(ctx context.Context, id string) (bool, error)
 	AddEvent(ctx context.Context, reportID, actorID, kind string, detail any) error
 	Events(ctx context.Context, reportID string) ([]Event, error)
 	Active(ctx context.Context, userID string) (*Punishment, error)

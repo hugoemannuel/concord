@@ -57,6 +57,13 @@ func TestRepositoryDB(t *testing.T) {
 	if err != nil || len(list) != 1 || list[0].UserID != guest || list[0].ID != first.ID {
 		t.Fatalf("pendentes = %+v, %v", list, err)
 	}
+	if counts, err := r.CountPending(ctx, owner); err != nil || len(counts) != 0 {
+		t.Fatalf("contagem de quem não é membro = %v, %v", counts, err)
+	}
+	exec(`INSERT INTO server_members (server_id, user_id, role) VALUES ($1, $2, 'owner')`, serverID, owner)
+	if counts, err := r.CountPending(ctx, owner); err != nil || counts[serverID] != 1 {
+		t.Fatalf("contagem = %v, %v; quer 1", counts, err)
+	}
 
 	if ok, err := r.Cancel(ctx, serverID, guest); err != nil || !ok {
 		t.Fatalf("cancelar = %v, %v", ok, err)
