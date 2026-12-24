@@ -290,8 +290,9 @@ func TestStartRodaAsFilas(t *testing.T) {
 		t.Fatal("ninguém rodou a regra")
 	}
 	cancel()
-	e.fail["store"] = errors.New("banco fora")
-	if e.engine.Start(ctx) == nil {
+	broken := newEnv(t)
+	broken.fail["store"] = errors.New("banco fora")
+	if broken.engine.Start(ctx) == nil {
 		t.Error("começou sem as regras")
 	}
 }
