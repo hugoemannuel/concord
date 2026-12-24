@@ -77,9 +77,6 @@ func shapeBots(v any) any {
 	return under(shapeBot, "bots")(v)
 }
 
-// savedRules: a IA acabou de mandar as regras; basta saber quais ficaram.
-func savedRules(v any) any { return under(keep("id", "name", "enabled"), "rules")(v) }
-
 // newBot nunca mostra o token: ele ficaria na conversa com a IA.
 func newBot(v any) any {
 	m := obj(v)
