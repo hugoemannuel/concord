@@ -1,5 +1,6 @@
 import { request } from '../../../shared/api/client'
 import type { CosmeticLook } from '../../../shared/lib/cosmetics'
+import type { RichMessageFields } from '../../botMessages/lib/types'
 
 // Porte enxuto do api/messages do desktop: só o que o chat de texto usa nesta fatia.
 export interface MessageAuthor extends CosmeticLook {
@@ -136,7 +137,8 @@ export interface MessageTopic {
   locked: boolean
 }
 
-export interface Message {
+/** `RichMessageFields`: embeds, botões e o que mais só mensagem de bot ou webhook tem. */
+export interface Message extends RichMessageFields {
   id: string
   author_id: string
   author?: MessageAuthor
@@ -179,6 +181,12 @@ export interface Message {
 }
 
 export const MESSAGE_LIMIT = 50
+
+/** "channel:<id>" ou "conversation:<id>" → o começo das rotas da sala. */
+export function roomPath(room: string): string {
+  const [kind, id] = room.split(':')
+  return kind === 'channel' ? `/channels/${id}` : `/conversations/${id}`
+}
 
 export function listChannelMessages(channelId: string, before?: string): Promise<Message[]> {
   const query = new URLSearchParams({ limit: String(MESSAGE_LIMIT) })

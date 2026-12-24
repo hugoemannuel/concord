@@ -1,4 +1,3 @@
-// Cópia do desktop (frontend/src/renderer/src/features/chat/lib/markdown): mantenha os dois iguais.
 import { parseBlocks } from './parseBlocks'
 import type { MdBlock, MdInline } from './types'
 
@@ -145,5 +144,14 @@ describe('parseBlocks', () => {
       'code',
       'subtext'
     ])
+  })
+})
+
+describe('link com rótulo nos blocos', () => {
+  it('vale em parágrafo, lista, título e citação quando ligado', () => {
+    for (const text of ['[a](https://a.com)', '- [a](https://a.com)', '# [a](https://a.com)', '-# [a](https://a.com)', '> [a](https://a.com)', '>>> [a](https://a.com)']) {
+      expect(JSON.stringify(parseBlocks(text, { links: true }))).toContain('"type":"link"')
+      expect(JSON.stringify(parseBlocks(text))).not.toContain('"type":"link"')
+    }
   })
 })

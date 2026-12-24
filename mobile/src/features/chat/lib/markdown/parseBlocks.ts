@@ -1,6 +1,6 @@
 // Cópia do desktop (frontend/src/renderer/src/features/chat/lib/markdown): mantenha os dois iguais.
 import { parseInline } from './parseInline'
-import type { MdBlock, MdList } from './types'
+import type { MdBlock, MdInline, MdList } from './types'
 
 // Blocos da mensagem (regras do Discord), sempre no começo da linha: bloco de
 // código, citação (> e >>>), títulos (# a ###), listas, subtexto (-#) e
@@ -18,7 +18,16 @@ interface Cursor {
   i: number
   /** Dentro de citação não há outra citação (como no Discord). */
   inQuote: boolean
+  /** Aceita `[rótulo](endereço)` (mensagem de bot e webhook). */
+  links: boolean
 }
+
+export interface ParseOptions {
+  inQuote?: boolean
+  links?: boolean
+}
+
+const inline = (c: Cursor, text: string): MdInline[] => parseInline(text, 0, c.links)
 
 const current = (c: Cursor): string => c.lines[c.i]
 
@@ -60,14 +69,14 @@ function takeQuote(c: Cursor): MdBlock {
   if (line.startsWith('>>> ')) {
     const rest = [line.slice(4), ...c.lines.slice(c.i + 1)].join('\n')
     c.i = c.lines.length
-    return { type: 'quote', children: parseBlocks(rest, true) }
+    return { type: 'quote', children: parseBlocks(rest, { inQuote: true, links: c.links }) }
   }
   const inner: string[] = []
   while (c.i < c.lines.length && current(c).startsWith('> ')) {
     inner.push(current(c).slice(2))
     c.i++
   }
-  return { type: 'quote', children: parseBlocks(inner.join('\n'), true) }
+  return { type: 'quote', children: parseBlocks(inner.join('\n'), { inQuote: true, links: c.links }) }
 }
 
 const newList = (marker: string): MdList => {
@@ -82,7 +91,7 @@ function takeList(c: Cursor): MdList {
     const m = LIST_ITEM.exec(current(c))
     if (!m) break
     const [, indent, marker, text] = m
-    const item = { children: parseInline(text), nested: null }
+    const item = { children: inline(c, text), nested: null }
     const parent = list.items[list.items.length - 1]
     if (indent.length >= 2 && parent) {
       parent.nested ??= newList(marker)
@@ -105,7 +114,7 @@ function takeParagraph(c: Cursor): MdBlock {
     lines.push(current(c))
     c.i++
   }
-  return { type: 'paragraph', children: parseInline(lines.join('\n')) }
+  return { type: 'paragraph', children: inline(c, lines.join('\n')) }
 }
 
 function takeLine(c: Cursor, regex: RegExp, build: (m: RegExpExecArray) => MdBlock): MdBlock | null {
@@ -125,17 +134,17 @@ function takeBlock(c: Cursor): MdBlock {
     takeLine(c, HEADING, (m) => ({
       type: 'heading',
       level: m[1].length as 1 | 2 | 3,
-      children: parseInline(m[2])
+      children: inline(c, m[2])
     })) ??
-    takeLine(c, SUBTEXT, (m) => ({ type: 'subtext', children: parseInline(m[1]) })) ??
+    takeLine(c, SUBTEXT, (m) => ({ type: 'subtext', children: inline(c, m[1]) })) ??
     takeParagraph(c)
   )
 }
 
 /** Texto da mensagem → blocos. */
-export function parseBlocks(text: string, inQuote = false): MdBlock[] {
+export function parseBlocks(text: string, { inQuote = false, links = false }: ParseOptions = {}): MdBlock[] {
   if (!text) return []
-  const c: Cursor = { lines: text.split('\n'), i: 0, inQuote }
+  const c: Cursor = { lines: text.split('\n'), i: 0, inQuote, links }
   const blocks: MdBlock[] = []
   while (c.i < c.lines.length) blocks.push(takeBlock(c))
   return blocks
