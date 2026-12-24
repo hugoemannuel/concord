@@ -1,10 +1,10 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { showToast } from '../../../shared/store/toastStore'
 import type { Bot } from '../../bots/api/bots'
 import LoadGate from '../../bots/components/LoadGate'
 import type { RulesEditorProps } from '../../bots/lib/rulesEditorSlot'
 import { useMyBotsStore } from '../../bots/store/myBotsStore'
-import type { BotRule, Trigger } from '../api/rules'
+import { validateRules, type BotRule, type Trigger } from '../api/rules'
 import { useBotPlace } from '../hooks/useBotPlace'
 import { useRules, type RulesOfBot } from '../hooks/useRules'
 import { putRule } from '../lib/draft'
@@ -23,15 +23,31 @@ type View =
 
 const LIST: View = { kind: 'list' }
 
-/** Salva uma regra e guarda os erros dos campos dela. */
-function useSaveRule(save: RulesOfBot['save'], onSaved: () => void): {
+interface SaveRule {
   errors: FieldErrors
+  refusals: number
   saving: boolean
   submit: (rule: BotRule) => Promise<void>
+  recheck: (rule: BotRule) => void
   clear: () => void
-} {
+}
+
+/** Salva uma regra e guarda os erros dos campos dela. */
+function useSaveRule(botId: string, { data, save }: RulesOfBot, onSaved: () => void): SaveRule {
   const [errors, setErrors] = useState<FieldErrors>({})
+  const [refusals, setRefusals] = useState(0)
   const [saving, setSaving] = useState(false)
+  const recheck = useCallback(
+    (rule: BotRule): void => {
+      const next = putRule(data ?? [], rule)
+      // Sem resposta, os erros de antes ficam: salvar confere de novo.
+      validateRules(botId, next.rules).then(
+        (report) => setErrors(errorsOfRule(report.errors, next.index)),
+        () => undefined
+      )
+    },
+    [botId, data]
+  )
   const submit = async (rule: BotRule): Promise<void> => {
     let at = 0
     setSaving(true)
@@ -47,12 +63,13 @@ function useSaveRule(save: RulesOfBot['save'], onSaved: () => void): {
     } catch (err) {
       const found = errorsOfRule(problemsOf(err), at)
       setErrors(found)
+      setRefusals((n) => n + 1)
       if (Object.keys(found).length === 0) showToast.error(saveErrorText(err))
     } finally {
       setSaving(false)
     }
   }
-  return { errors, saving, submit, clear: () => setErrors({}) }
+  return { errors, refusals, saving, submit, recheck, clear: () => setErrors({}) }
 }
 
 function Editor({ bot, serverId }: { bot: Bot; serverId: string | null }): React.JSX.Element {
@@ -61,7 +78,7 @@ function Editor({ bot, serverId }: { bot: Bot; serverId: string | null }): React
   const [view, setView] = useState<View>(LIST)
   const [busy, setBusy] = useState(false)
   const toList = (): void => setView(LIST)
-  const { errors, saving, submit, clear } = useSaveRule(rules.save, toList)
+  const { submit, clear, ...form } = useSaveRule(bot.id, rules, toList)
 
   /** Muda a lista por fora do formulário; a falha vira aviso. */
   const change = async (edit: (now: BotRule[]) => BotRule[]): Promise<boolean> => {
@@ -94,9 +111,11 @@ function Editor({ bot, serverId }: { bot: Bot; serverId: string | null }): React
               initial={view.rule}
               rules={list.filter((r) => r.id !== view.rule.id)}
               place={place}
-              errors={errors}
-              saving={saving}
+              errors={form.errors}
+              refusals={form.refusals}
+              saving={form.saving}
               onSave={(rule) => void submit(rule)}
+              onRecheck={form.recheck}
               onClose={toList}
             />
           )

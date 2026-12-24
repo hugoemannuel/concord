@@ -62,6 +62,7 @@ const form = (initial: BotRule, over: { rules?: BotRule[]; errors?: Record<strin
       errors={over.errors ?? {}}
       saving={false}
       onSave={noop}
+      onRecheck={noop}
       onClose={noop}
     />
   )

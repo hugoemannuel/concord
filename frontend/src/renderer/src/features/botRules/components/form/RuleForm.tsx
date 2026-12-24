@@ -63,13 +63,28 @@ function usePreviewContext(place: BotPlace, rule: BotRule): PreviewContext {
   return useMemo(() => ({ username, displayName, serverName, channelName }), [username, displayName, serverName, channelName])
 }
 
-/** Leva o foco ao primeiro campo com erro depois de uma recusa. */
-function useFocusFirstError(errors: FieldErrors): React.RefObject<HTMLFormElement | null> {
-  const ref = useRef<HTMLFormElement>(null)
+/** Leva o foco ao primeiro campo com erro depois de cada recusa (não a cada correção). */
+function useFocusFirstError(refusals: number): React.RefObject<HTMLDivElement | null> {
+  const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    if (Object.keys(errors).length > 0) ref.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
-  }, [errors])
+    if (refusals > 0) ref.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+  }, [refusals])
   return ref
+}
+
+const RECHECK_MS = 500
+
+/** Com erros na tela, confere de novo quando a pessoa para de mexer. */
+function useRecheck(rule: BotRule, hasErrors: boolean, onRecheck: (rule: BotRule) => void): void {
+  const seen = useRef(rule)
+  useEffect(() => {
+    if (!hasErrors || seen.current === rule) return
+    const timer = setTimeout(() => {
+      seen.current = rule
+      onRecheck(rule)
+    }, RECHECK_MS)
+    return () => clearTimeout(timer)
+  }, [rule, hasErrors, onRecheck])
 }
 
 /** Uma regra aberta: quando, o que o bot faz, limites, prévia e teste. */
@@ -79,8 +94,10 @@ export default function RuleForm({
   rules,
   place,
   errors,
+  refusals = 0,
   saving,
   onSave,
+  onRecheck,
   onClose
 }: {
   bot: Bot
@@ -89,14 +106,19 @@ export default function RuleForm({
   rules: BotRule[]
   place: BotPlace
   errors: FieldErrors
+  /** Quantas vezes o servidor já recusou: cada uma leva o foco ao campo. */
+  refusals?: number
   saving: boolean
   onSave: (rule: BotRule) => void
+  /** Confere sem salvar, para o erro sumir quando a pessoa corrige. Referência estável. */
+  onRecheck: (rule: BotRule) => void
   onClose: () => void
 }): React.JSX.Element {
   const [rule, setRule] = useState(initial)
   const dirty = !initial.id || rule !== initial
   useUnsavedGuard(dirty)
-  const ref = useFocusFirstError(errors)
+  const ref = useFocusFirstError(refusals)
+  useRecheck(rule, Object.keys(errors).length > 0, onRecheck)
   const context = usePreviewContext(place, rule)
   const { places } = place
   const putAction = (at: number, next: RuleAction | null): void =>
@@ -104,16 +126,9 @@ export default function RuleForm({
   const messages = [...new Set(Object.values(errors))]
 
   return (
-    <form
-      ref={ref}
-      noValidate
-      onSubmit={(e) => {
-        e.preventDefault()
-        onSave(rule)
-      }}
-      className="flex min-w-0 flex-col gap-6"
-    >
-      <Button variant="ghost" size="sm" icon={ArrowLeftIcon} className="self-start max-sm:min-h-10" onClick={onClose} type="button">
+    // Sem <form>: Enter num campo do meio não pode salvar a regra pela metade.
+    <div ref={ref} className="flex min-w-0 flex-col gap-6">
+      <Button variant="ghost" size="sm" icon={ArrowLeftIcon} className="self-start max-sm:min-h-10" onClick={onClose}>
         {dirty ? 'Descartar e voltar' : 'Voltar às regras'}
       </Button>
       <Part title={triggerPhrase(rule.trigger, [...rules, rule])}>
@@ -192,14 +207,14 @@ export default function RuleForm({
           </p>
         )}
         <div className="flex flex-wrap gap-2">
-          <Button type="submit" loading={saving} disabled={!dirty}>
+          <Button loading={saving} disabled={!dirty} onClick={() => onSave(rule)}>
             {initial.id ? 'Salvar regra' : 'Criar regra'}
           </Button>
-          <Button type="button" variant="ghost" onClick={onClose}>
+          <Button variant="ghost" onClick={onClose}>
             Cancelar
           </Button>
         </div>
       </div>
-    </form>
+    </div>
   )
 }
