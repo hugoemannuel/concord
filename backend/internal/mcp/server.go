@@ -151,7 +151,7 @@ func (s *Server) call(ctx context.Context, req request, who session) *reply {
 	return succeed(req, out)
 }
 
-// run confere os argumentos, faz e enxuga.
+// run confere a permissão e os argumentos, espera a vez e faz.
 func (s *Server) run(ctx context.Context, t tool, raw map[string]any, who session) content {
 	if lacking := s.table().lacking(t.name, who.cred); len(lacking) > 0 {
 		return failure("Falta permissão: " + strings.Join(lacking, ", ") + ". " + hints["missing_scope"])
@@ -167,19 +167,11 @@ func (s *Server) run(ctx context.Context, t tool, raw map[string]any, who sessio
 	defer release()
 	ctx, cancel := context.WithTimeout(ctx, toolTimeout)
 	defer cancel()
-	c := &caller{turns: s.turns, current: func(ctx context.Context) (apicredential.Credential, error) { return s.resolver.Resolve(ctx, who.token) }, engine: s.engine, images: s.images, base: s.base, cred: who.cred, origin: who.origin, sleep: s.sleep, routes: t.routes, slash: s.table().slash}
-	run := t.run
-	if run == nil {
-		run = t.direct
+	c := &caller{
+		engine: s.engine, images: s.images, base: s.base, cred: who.cred, turns: s.turns, origin: who.origin, sleep: s.sleep, routes: t.routes, slash: s.table().slash,
+		current: func(ctx context.Context) (apicredential.Credential, error) { return s.resolver.Resolve(ctx, who.token) },
 	}
-	value, err := run(ctx, c, a)
-	if err != nil {
-		return explain(t.name, err)
-	}
-	if t.shape != nil && value != nil {
-		value = t.shape(value)
-	}
-	return success(value, t.effect)
+	return t.perform(ctx, c, a)
 }
 
 // MissingRoutes: o que a tabela usa e este roteador (ou a API pública) não tem.

@@ -47,6 +47,22 @@ type tool struct {
 
 func (t tool) schema() schema { return objectSchema(t.params...) }
 
+// perform faz e enxuga.
+func (t tool) perform(ctx context.Context, c *caller, a args) content {
+	run := t.run
+	if run == nil {
+		run = t.direct
+	}
+	value, err := run(ctx, c, a)
+	if err != nil {
+		return explain(t.name, err)
+	}
+	if t.shape != nil && value != nil {
+		value = t.shape(value)
+	}
+	return success(value, t.effect)
+}
+
 // direct faz o pedido da ferramenta sem run.
 func (t tool) direct(ctx context.Context, c *caller, a args) (any, error) {
 	route, err := t.pick(a)
