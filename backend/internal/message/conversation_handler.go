@@ -42,7 +42,10 @@ func (h *Handler) CreateConversationMessage(c *gin.Context) {
 		return
 	}
 
-	msg, err := h.service.CreateConversationMessage(c.Request.Context(), conversationID, userID, input.Content, input.ReplyToID, input.AttachmentIDs, input.StickerID, input.GifURL, input.GifMetadata)
+	msg, err := h.service.Post(c.Request.Context(), NewMessage{
+		Room: Room{ConversationID: conversationID}, AuthorID: userID, Content: input.Content, ReplyToID: input.ReplyToID, AttachmentIDs: input.AttachmentIDs,
+		StickerID: input.StickerID, GifURL: input.GifURL, GifMetadata: input.GifMetadata,
+	})
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return

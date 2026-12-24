@@ -73,7 +73,10 @@ func (h *Handler) CreateChannelMessage(c *gin.Context) {
 		return
 	}
 
-	msg, err := h.service.CreateChannelMessageWithRoles(c.Request.Context(), channelID, userID, input.Content, input.ReplyToID, input.AttachmentIDs, input.StickerID, input.GifURL, input.GifMetadata, input.MentionRoleIDs)
+	msg, err := h.service.Post(c.Request.Context(), NewMessage{
+		Room: Room{ChannelID: channelID}, AuthorID: userID, Content: input.Content, ReplyToID: input.ReplyToID, AttachmentIDs: input.AttachmentIDs,
+		StickerID: input.StickerID, GifURL: input.GifURL, GifMetadata: input.GifMetadata, MentionRoleIDs: input.MentionRoleIDs,
+	})
 	if err != nil {
 		respondCreateError(c, err)
 		return

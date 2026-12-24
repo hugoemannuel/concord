@@ -251,32 +251,6 @@ func (r *Repository) ListByConversation(ctx context.Context, conversationID stri
 	return messages, nil
 }
 
-// UpdateContent troca o texto (e o mention_everyone e o mention_roles) de uma
-// mensagem do autor e marca edited_at. Mensagem de outro autor (ou que sumiu) não muda e
-// dá ErrMessageNotFound.
-func (r *Repository) UpdateContent(ctx context.Context, id string, authorID string, content string, mentionEveryone *string, mentionRoles []RoleMention) error {
-	tag, err := r.db.Exec(
-		ctx,
-		`
-		UPDATE messages
-		SET content = $3, mention_everyone = $4, mention_roles = $5, edited_at = NOW()
-		WHERE id = $1 AND author_id = $2
-		`,
-		id,
-		authorID,
-		content,
-		mentionEveryone,
-		mentionRolesJSON(mentionRoles),
-	)
-	if err != nil {
-		return err
-	}
-	if tag.RowsAffected() == 0 {
-		return ErrMessageNotFound
-	}
-	return nil
-}
-
 func (r *Repository) Delete(ctx context.Context, id string) error {
 	_, err := r.db.Exec(
 		ctx,

@@ -193,7 +193,8 @@ func (m massMention) pings() bool { return m.Everyone != nil || len(m.Roles) > 0
 // (MENTION_EVERYONE no canal), e os cargos pedidos pelo app que passam na
 // validação (mention_role.go). Tudo dentro de um anti-spam só; fora dele, ou
 // sem nada a pingar, a mensagem sai igual, só não pinga.
-func (s *Service) resolveMassMention(ctx context.Context, serverID string, channelID string, authorID string, content string, roleIDs []string) massMention {
+func (s *Service) resolveMassMention(ctx context.Context, serverID string, n NewMessage) massMention {
+	channelID, authorID, content, roleIDs := n.Room.ChannelID, n.AuthorID, n.Content, n.MentionRoleIDs
 	kind := DetectEveryoneMention(content)
 	if kind == "" && len(roleIDs) == 0 {
 		return massMention{}

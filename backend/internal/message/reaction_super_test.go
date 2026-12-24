@@ -52,7 +52,7 @@ func TestSuperReacaoDB(t *testing.T) {
 	e := newExternalDB(t)
 	pub := &superRecorder{}
 	e.service.publisher = pub
-	msg, err := e.service.CreateChannelMessage(e.ctx, e.canal, e.ana, "oi", nil, nil, nil, nil, nil)
+	msg, err := e.service.Post(e.ctx, NewMessage{Room: Room{ChannelID: e.canal}, AuthorID: e.ana, Content: "oi"})
 	if err != nil {
 		t.Fatal(err)
 	}

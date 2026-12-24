@@ -49,16 +49,16 @@ func (s *fakeEditStore) HasPoll(_ context.Context, id string) (bool, error) {
 	return s.polls[id], nil
 }
 
-func (s *fakeEditStore) UpdateContent(_ context.Context, id string, authorID string, content string, mentionEveryone *string, mentionRoles []RoleMention) error {
-	m, ok := s.msgs[id]
-	if !ok || m.AuthorID != authorID {
+func (s *fakeEditStore) UpdateContent(_ context.Context, u ContentUpdate) error {
+	m, ok := s.msgs[u.ID]
+	if !ok || m.AuthorID != u.AuthorID {
 		return ErrMessageNotFound
 	}
 	s.updates++
 	now := time.Date(2026, 10, 25, 15, 0, 0, 0, time.UTC)
-	m.Content = content
-	m.MentionEveryone = mentionEveryone
-	m.MentionRoles = mentionRoles
+	m.Content = u.Content
+	m.MentionEveryone = u.MentionEveryone
+	m.MentionRoles = u.MentionRoles
 	m.EditedAt = &now
 	return nil
 }

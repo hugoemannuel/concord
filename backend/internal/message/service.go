@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"gin-quickstart/backend/internal/audit"
-	"gin-quickstart/backend/internal/expression"
 	"gin-quickstart/backend/internal/permission"
 	"log"
 	"strings"
@@ -119,44 +118,6 @@ func normalizeMediaPointers(stickerID *string, gifURL *string) (*string, *string
 		}
 	}
 	return stickerID, gifURL, nil
-}
-
-func (s *Service) CreateConversationMessage(ctx context.Context, conversationID string, authorID string, content string, replyToID *string, attachmentIDs []string, stickerID *string, gifURL *string, gifMetadata *GifMetadata) (*Message, error) {
-	var err error
-	stickerID, gifURL, err = normalizeMediaPointers(stickerID, gifURL)
-	if err != nil {
-		return nil, err
-	}
-	hasMedia := len(attachmentIDs) > 0 || stickerID != nil || gifURL != nil
-	if err := validateNewMessageWithMedia(content, attachmentIDs, hasMedia); err != nil {
-		return nil, err
-	}
-	content, err = s.expressions.message(ctx, expression.Destination{}, authorID, content, stickerID)
-	if err != nil {
-		return nil, err
-	}
-	// Em DM @all/@here é texto puro.
-	msg, err := s.create(ctx, "", conversationID, authorID, content, replyToID, attachmentIDs, massMention{}, stickerID, gifURL, gifMetadata)
-	if err != nil {
-		return nil, err
-	}
-
-	var userIDs []string
-	if s.convResolver != nil {
-		// Mensagem nova reabre a DM para quem tinha fechado (como no Discord).
-		if err := s.convResolver.RevealConversation(ctx, conversationID); err != nil {
-			log.Printf("[message] reveal conversation %s: %v", conversationID, err)
-		}
-		userIDs, _ = s.convResolver.ConversationParticipantIDs(ctx, conversationID)
-	}
-
-	s.publisher.PublishMessageCreate(CreateEvent{
-		ConversationID: msg.ConversationID,
-		UserIDs:        userIDs,
-		Message:        *msg,
-	})
-
-	return msg, nil
 }
 
 func (s *Service) ListChannelMessages(ctx context.Context, channelID string, viewerID string, limit int, before string) ([]Message, error) {

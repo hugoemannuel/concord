@@ -92,7 +92,7 @@ func TestDBQueriesPerHotOperation(t *testing.T) {
 	}
 
 	send := func() error {
-		_, err := svc.CreateChannelMessage(ctx, ch.ID, userID, "olá", nil, nil, nil, nil, nil)
+		_, err := svc.Post(ctx, message.NewMessage{Room: message.Room{ChannelID: ch.ID}, AuthorID: userID, Content: "olá"})
 		return err
 	}
 	_ = cost(send) // aquece
@@ -106,7 +106,7 @@ func TestDBQueriesPerHotOperation(t *testing.T) {
 	if _, err := db.Exec(ctx, `INSERT INTO message_attachments (id, uploader_id, channel_id, kind, content_type, filename, size_bytes) VALUES ($1, $2, $3, 'image', 'image/png', 'a.png', 10)`, attachmentID, userID, ch.ID); err != nil {
 		t.Fatal(err)
 	}
-	withFile, err := svc.CreateChannelMessage(ctx, ch.ID, userID, "foto", nil, []string{attachmentID}, nil, nil, nil)
+	withFile, err := svc.Post(ctx, message.NewMessage{Room: message.Room{ChannelID: ch.ID}, AuthorID: userID, Content: "foto", AttachmentIDs: []string{attachmentID}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -115,12 +115,12 @@ func TestDBQueriesPerHotOperation(t *testing.T) {
 	}
 
 	// Respostas: só à mensagem da mesma sala; espaços e id vazio não contam.
-	target, err := svc.CreateChannelMessage(ctx, ch.ID, userID, "alvo", nil, nil, nil, nil, nil)
+	target, err := svc.Post(ctx, message.NewMessage{Room: message.Room{ChannelID: ch.ID}, AuthorID: userID, Content: "alvo"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	reply := func(id string) (*message.Message, error) {
-		return svc.CreateChannelMessage(ctx, ch.ID, userID, "resposta", &id, nil, nil, nil, nil)
+		return svc.Post(ctx, message.NewMessage{Room: message.Room{ChannelID: ch.ID}, AuthorID: userID, Content: "resposta", ReplyToID: &id})
 	}
 	if m, err := reply("  " + target.ID + " "); err != nil || m.ReplyToID == nil || *m.ReplyToID != target.ID {
 		t.Errorf("resposta com espaços: %+v, %v", m, err)
@@ -135,7 +135,7 @@ func TestDBQueriesPerHotOperation(t *testing.T) {
 	if err := channels.Create(ctx, otherChannel); err != nil {
 		t.Fatal(err)
 	}
-	foreign, err := svc.CreateChannelMessage(ctx, otherChannel.ID, userID, "de outro canal", nil, nil, nil, nil, nil)
+	foreign, err := svc.Post(ctx, message.NewMessage{Room: message.Room{ChannelID: otherChannel.ID}, AuthorID: userID, Content: "de outro canal"})
 	if err != nil {
 		t.Fatal(err)
 	}

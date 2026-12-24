@@ -83,13 +83,13 @@ func TestMentionRolesDB(t *testing.T) {
 		t.Fatalf("na listagem: %v", byID)
 	}
 
-	if err := repo.UpdateContent(ctx, pinga.ID, author, "só o @suporte", nil, roles[:1]); err != nil {
+	if err := repo.UpdateContent(ctx, ContentUpdate{ID: pinga.ID, AuthorID: author, Content: "só o @suporte", MentionRoles: roles[:1]}); err != nil {
 		t.Fatal(err)
 	}
 	if got := rolesOf(pinga.ID); !reflect.DeepEqual(got, roles[:1]) {
 		t.Fatalf("depois de tirar um: got %v", got)
 	}
-	if err := repo.UpdateContent(ctx, pinga.ID, author, "nenhum", nil, nil); err != nil {
+	if err := repo.UpdateContent(ctx, ContentUpdate{ID: pinga.ID, AuthorID: author, Content: "nenhum"}); err != nil {
 		t.Fatal(err)
 	}
 	if got := rolesOf(pinga.ID); got != nil {

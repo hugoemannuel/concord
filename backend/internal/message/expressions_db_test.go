@@ -124,7 +124,7 @@ func TestExternoNoCanalComPermissaoPublicaEQuemRecebeResolve(t *testing.T) {
 		t.Fatalf("antes de usar, Bia não pode conhecer o emoji: %v %+v", err, before.Emojis)
 	}
 
-	msg, err := e.service.CreateChannelMessage(e.ctx, e.canal, e.ana, "oi "+e.token(), nil, nil, nil, nil, nil)
+	msg, err := e.service.Post(e.ctx, NewMessage{Room: Room{ChannelID: e.canal}, AuthorID: e.ana, Content: "oi " + e.token()})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -147,7 +147,7 @@ func TestServidorPrivadoNaoVazaParaQuemRecebe(t *testing.T) {
 	if _, err := e.db.Exec(e.ctx, `INSERT INTO server_profiles (server_id, private) VALUES ($1, TRUE)`, e.origem); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := e.service.CreateChannelMessage(e.ctx, e.canal, e.ana, e.token(), nil, nil, nil, nil, nil); err != nil {
+	if _, err := e.service.Post(e.ctx, NewMessage{Room: Room{ChannelID: e.canal}, AuthorID: e.ana, Content: e.token()}); err != nil {
 		t.Fatal(err)
 	}
 	outsider, err := e.resolver.Resolve(e.ctx, e.bia, []string{e.emoji}, nil)
@@ -167,7 +167,7 @@ func TestExternoNoCanalSemPermissao(t *testing.T) {
 	e := newExternalDB(t)
 	e.tirarPermissao(t)
 
-	msg, err := e.service.CreateChannelMessage(e.ctx, e.canal, e.ana, "oi "+e.token(), nil, nil, nil, nil, nil)
+	msg, err := e.service.Post(e.ctx, NewMessage{Room: Room{ChannelID: e.canal}, AuthorID: e.ana, Content: "oi " + e.token()})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -177,13 +177,13 @@ func TestExternoNoCanalSemPermissao(t *testing.T) {
 	if e.publicado(t, "server_emojis", e.emoji) {
 		t.Fatal("uso recusado não pode publicar")
 	}
-	if _, err := e.service.CreateChannelMessage(e.ctx, e.canal, e.ana, "", nil, nil, &e.sticker, nil, nil); !errors.Is(err, ErrExternalExpression) {
+	if _, err := e.service.Post(e.ctx, NewMessage{Room: Room{ChannelID: e.canal}, AuthorID: e.ana, StickerID: &e.sticker}); !errors.Is(err, ErrExternalExpression) {
 		t.Fatalf("figurinha: %v", err)
 	}
 	if e.publicado(t, "server_stickers", e.sticker) {
 		t.Fatal("figurinha recusada não pode publicar")
 	}
-	target, err := e.service.CreateChannelMessage(e.ctx, e.canal, e.bia, "alvo", nil, nil, nil, nil, nil)
+	target, err := e.service.Post(e.ctx, NewMessage{Room: Room{ChannelID: e.canal}, AuthorID: e.bia, Content: "alvo"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -194,14 +194,14 @@ func TestExternoNoCanalSemPermissao(t *testing.T) {
 
 func TestNaoMembroDaOrigemNaoUsa(t *testing.T) {
 	e := newExternalDB(t)
-	msg, err := e.service.CreateConversationMessage(e.ctx, e.dm, e.bia, e.token(), nil, nil, nil, nil, nil)
+	msg, err := e.service.Post(e.ctx, NewMessage{Room: Room{ConversationID: e.dm}, AuthorID: e.bia, Content: e.token()})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if msg.Content != ":festa:" {
 		t.Fatalf("não membro: %q", msg.Content)
 	}
-	if _, err := e.service.CreateConversationMessage(e.ctx, e.dm, e.bia, "", nil, nil, &e.sticker, nil, nil); !errors.Is(err, ErrExternalExpression) {
+	if _, err := e.service.Post(e.ctx, NewMessage{Room: Room{ConversationID: e.dm}, AuthorID: e.bia, StickerID: &e.sticker}); !errors.Is(err, ErrExternalExpression) {
 		t.Fatalf("figurinha: %v", err)
 	}
 	if err := e.service.AddConversationReaction(e.ctx, e.dm, msg.ID, e.bia, ReactionInput{Emoji: e.reaction()}); !errors.Is(err, ErrExternalExpression) {
@@ -214,7 +214,7 @@ func TestNaoMembroDaOrigemNaoUsa(t *testing.T) {
 
 func TestNaDMBastaSerMembro(t *testing.T) {
 	e := newExternalDB(t)
-	msg, err := e.service.CreateConversationMessage(e.ctx, e.dm, e.ana, "", nil, nil, &e.sticker, nil, nil)
+	msg, err := e.service.Post(e.ctx, NewMessage{Room: Room{ConversationID: e.dm}, AuthorID: e.ana, StickerID: &e.sticker})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -225,7 +225,7 @@ func TestNaDMBastaSerMembro(t *testing.T) {
 	if err != nil || found.Sticker == nil || found.Sticker.Name != "gato" {
 		t.Fatalf("mensagem lida: %v %+v", err, found)
 	}
-	text, err := e.service.CreateConversationMessage(e.ctx, e.dm, e.ana, e.token(), nil, nil, nil, nil, nil)
+	text, err := e.service.Post(e.ctx, NewMessage{Room: Room{ConversationID: e.dm}, AuthorID: e.ana, Content: e.token()})
 	if err != nil || text.Content != e.token() {
 		t.Fatalf("texto na DM: %v %+v", err, text)
 	}
@@ -235,7 +235,7 @@ func TestNaDMBastaSerMembro(t *testing.T) {
 // mesmo token, mesmo que não pudesse criá-la.
 func TestReacaoExternaAgrupa(t *testing.T) {
 	e := newExternalDB(t)
-	target, err := e.service.CreateChannelMessage(e.ctx, e.canal, e.bia, "alvo", nil, nil, nil, nil, nil)
+	target, err := e.service.Post(e.ctx, NewMessage{Room: Room{ChannelID: e.canal}, AuthorID: e.bia, Content: "alvo"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -259,7 +259,7 @@ func TestReacaoExternaAgrupa(t *testing.T) {
 
 func TestApagadoNaOrigem(t *testing.T) {
 	e := newExternalDB(t)
-	msg, err := e.service.CreateConversationMessage(e.ctx, e.dm, e.ana, "", nil, nil, &e.sticker, nil, nil)
+	msg, err := e.service.Post(e.ctx, NewMessage{Room: Room{ConversationID: e.dm}, AuthorID: e.ana, StickerID: &e.sticker})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -281,7 +281,7 @@ func TestApagadoNaOrigem(t *testing.T) {
 	if err != nil || len(set.Emojis) != 1 || !set.Emojis[0].Deleted || set.Emojis[0].Name != "festa" {
 		t.Fatalf("emoji apagado devia deixar o nome: %v %+v", err, set.Emojis)
 	}
-	if text, err := e.service.CreateConversationMessage(e.ctx, e.dm, e.ana, e.token(), nil, nil, nil, nil, nil); err != nil || text.Content != ":festa:" {
+	if text, err := e.service.Post(e.ctx, NewMessage{Room: Room{ConversationID: e.dm}, AuthorID: e.ana, Content: e.token()}); err != nil || text.Content != ":festa:" {
 		t.Fatalf("emoji apagado vira texto: %v %+v", err, text)
 	}
 	if err := e.service.AddConversationReaction(e.ctx, e.dm, msg.ID, e.ana, ReactionInput{Emoji: e.reaction()}); !errors.Is(err, ErrInvalidEmoji) {
@@ -293,7 +293,7 @@ func TestApagadoNaOrigem(t *testing.T) {
 func TestEdicaoPassaPelaRegra(t *testing.T) {
 	e := newExternalDB(t)
 	e.tirarPermissao(t)
-	msg, err := e.service.CreateChannelMessage(e.ctx, e.canal, e.ana, "oi", nil, nil, nil, nil, nil)
+	msg, err := e.service.Post(e.ctx, NewMessage{Room: Room{ChannelID: e.canal}, AuthorID: e.ana, Content: "oi"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -309,7 +309,7 @@ func TestEdicaoPassaPelaRegra(t *testing.T) {
 // Tirar reação não passa pela regra: quem perdeu o acesso à origem ainda tira a sua.
 func TestTirarReacaoExternaSempreDa(t *testing.T) {
 	e := newExternalDB(t)
-	target, err := e.service.CreateChannelMessage(e.ctx, e.canal, e.bia, "alvo", nil, nil, nil, nil, nil)
+	target, err := e.service.Post(e.ctx, NewMessage{Room: Room{ChannelID: e.canal}, AuthorID: e.bia, Content: "alvo"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -330,7 +330,7 @@ func TestTirarReacaoExternaSempreDa(t *testing.T) {
 		t.Fatalf("reação que não está: %v", err)
 	}
 
-	dm, err := e.service.CreateConversationMessage(e.ctx, e.dm, e.ana, "alvo", nil, nil, nil, nil, nil)
+	dm, err := e.service.Post(e.ctx, NewMessage{Room: Room{ConversationID: e.dm}, AuthorID: e.ana, Content: "alvo"})
 	if err != nil {
 		t.Fatal(err)
 	}
