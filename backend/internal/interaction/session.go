@@ -29,6 +29,8 @@ type session struct {
 	botID     string
 	user      User
 	room      message.Room
+	// owner: de quem é o espaço das imagens de fora: o servidor ou, na DM, o bot.
+	owner string
 	// command: o comando que começou ("" num botão).
 	command string
 	// source: a mensagem do botão (também no modal aberto por ele).

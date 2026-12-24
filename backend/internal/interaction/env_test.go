@@ -150,7 +150,10 @@ func (w *world) Delete(_ context.Context, _ message.Room, messageID, authorID st
 	delete(w.messages, messageID)
 	return nil
 }
-func (w *world) LocalizeEmbeds(_ context.Context, _ string, embeds []richmessage.Embed) []richmessage.Embed {
+func (w *world) LocalizeEmbeds(_ context.Context, owner string, embeds []richmessage.Embed) []richmessage.Embed {
+	if owner != "s1" {
+		w.t.Errorf("imagens na conta de %q, quer o servidor", owner)
+	}
 	proxies := map[string]string{}
 	for _, url := range richmessage.ImageURLs(embeds) {
 		proxies[url] = "/api/external-images/x"

@@ -44,7 +44,7 @@ func (s *Service) sendEphemeral(ctx context.Context, sess *session, c content) (
 	} else {
 		msg.ConversationID = &sess.room.ConversationID
 	}
-	if err := s.fill(ctx, &msg, c); err != nil {
+	if err := s.fill(ctx, sess.owner, &msg, c); err != nil {
 		return nil, err
 	}
 	s.keep(&ephemeral{userID: sess.user.ID, room: sess.room, msg: msg})
@@ -62,7 +62,7 @@ func (s *Service) editEphemeral(ctx context.Context, sess *session, id string, c
 		return nil, message.ErrMessageNotFound
 	}
 	edited := *e
-	if err := s.fill(ctx, &edited.msg, c); err != nil {
+	if err := s.fill(ctx, sess.owner, &edited.msg, c); err != nil {
 		return nil, err
 	}
 	now := time.Now().UTC()
@@ -80,7 +80,7 @@ func (s *Service) keep(e *ephemeral) {
 
 // fill põe na mensagem o que veio, com as regras de uma mensagem gravada: tamanho,
 // alguma coisa para mostrar e imagens de fora só pela cópia do servidor.
-func (s *Service) fill(ctx context.Context, msg *message.Message, c content) error {
+func (s *Service) fill(ctx context.Context, owner string, msg *message.Message, c content) error {
 	text := msg.Content
 	if msg.ContentIsFallback {
 		text = ""
@@ -99,7 +99,7 @@ func (s *Service) fill(ctx context.Context, msg *message.Message, c content) err
 		return richmessage.Invalid("content", "escreva um texto ou mande ao menos um embed")
 	}
 	if c.embeds != nil {
-		embeds = s.Sender.LocalizeEmbeds(ctx, msg.AuthorID, embeds)
+		embeds = s.Sender.LocalizeEmbeds(ctx, owner, embeds)
 	}
 	if c.components != nil {
 		msg.Components = *c.components

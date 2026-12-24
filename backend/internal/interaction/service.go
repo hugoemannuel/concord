@@ -54,7 +54,7 @@ type Sender interface {
 	Publish(ctx context.Context, p message.RichPost) (*message.Message, error)
 	Edit(ctx context.Context, e message.RichEdit) (*message.Message, error)
 	Delete(ctx context.Context, room message.Room, messageID, authorID string) error
-	LocalizeEmbeds(ctx context.Context, authorID string, embeds []richmessage.Embed) []richmessage.Embed
+	LocalizeEmbeds(ctx context.Context, ownerID string, embeds []richmessage.Embed) []richmessage.Embed
 }
 
 // Bots: para onde vai a interação de cada bot (botapp.Repository).

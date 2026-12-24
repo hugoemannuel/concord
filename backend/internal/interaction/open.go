@@ -53,7 +53,10 @@ func (s *Service) Open(ctx context.Context, room message.Room, userID string, in
 	if err := s.describe(ctx, room, userID, &ev); err != nil {
 		return Opened{}, err
 	}
-	sess.user, sess.room = ev.User, room
+	sess.user, sess.room, sess.owner = ev.User, room, sess.botID
+	if ev.ServerID != "" {
+		sess.owner = ev.ServerID
+	}
 	s.start(sess)
 	ev.ID, ev.Token, ev.Type, ev.BotID = sess.id, sess.token, in.Type, sess.botID
 	return Opened{ID: sess.id, Deliver: func() { s.deliver(sess, target, ev) }}, nil

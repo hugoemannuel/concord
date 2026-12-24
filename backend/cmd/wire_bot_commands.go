@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"log"
 	"net/netip"
 	"os"
@@ -28,7 +27,7 @@ func (a *app) wireBotCommands() {
 	a.interactions = interaction.NewService(a.ctx, interaction.Deps{
 		Commands: a.botCommands, Rooms: rooms, Perms: a.permissionService, Conversations: a.conversationRepository,
 		Members: server.ServerRepository(a.db), Users: a.userService, Messages: message.MessageRepository(a.db),
-		Sender: botMessages{a.richSender, a.messageService}, Bots: bots, Apps: a.hub, Gateway: a.botGateway, Bus: a.bus, HTTP: client,
+		Sender: a.richSender, Bots: bots, Apps: a.hub, Gateway: a.botGateway, Bus: a.bus, HTTP: client,
 	})
 	a.bots.SetURLCheck(interaction.NewURLChecker(bots, client).Check)
 	// Token trocado, bot apagado ou suspenso: as interações em aberto caem junto.
@@ -53,19 +52,6 @@ func interactionsClient(testAddr string) *linkpreview.SafeClient {
 	must(err, "INTERACTIONS_TEST_ADDR")
 	log.Printf("[interaction] INTERACTIONS_TEST_ADDR libera %s: só para testes", local)
 	return linkpreview.NewSafeClientWithLocal(local)
-}
-
-// botMessages publica, edita e apaga em nome de um bot.
-type botMessages struct {
-	*message.RichSender
-	messages *message.Service
-}
-
-func (m botMessages) Delete(ctx context.Context, room message.Room, messageID, authorID string) error {
-	if room.ChannelID != "" {
-		return m.messages.DeleteChannelMessage(ctx, room.ChannelID, messageID, authorID)
-	}
-	return m.messages.DeleteConversationMessage(ctx, room.ConversationID, messageID, authorID)
 }
 
 // restartNotice: quanto se espera o aviso de reinício sair pelos WebSockets.
