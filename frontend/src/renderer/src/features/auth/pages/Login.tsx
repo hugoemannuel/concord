@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import AuthLayout from '../components/AuthLayout'
 import { AuthBanner, AuthField, AuthTitle } from '../components/AuthParts'
+import PunishmentNotice from '../components/PunishmentNotice'
 import InviteCard from '../components/InviteCard'
 import Button from '../../../shared/ui/Button'
 import { login } from '../api/auth'
@@ -12,7 +13,6 @@ import {
   noticeFromState,
   runLogin,
   type LoginDeps,
-  type LoginFailure,
   type LoginOutcome
 } from '../lib/loginFlow'
 import { AUTH_NOTES, lampLevel } from '../lib/authScene'
@@ -40,7 +40,7 @@ const loginDeps = (flicker: () => Promise<void>): LoginDeps => ({
   openInvite: (code) => useInviteLinkStore.getState().open(code)
 })
 
-type LoginError = { kind: 'invalid' } | ({ kind: 'error' } & LoginFailure)
+type LoginError = Exclude<LoginOutcome, { kind: 'ok' }>
 
 /** Aviso de erro do login; sem conexão, com os detalhes (versão, endereço, erro real). */
 export function LoginErrorBanner({
@@ -50,6 +50,7 @@ export function LoginErrorBanner({
 }): React.JSX.Element | null {
   if (!error) return null
   if (error.kind === 'invalid') return <AuthBanner tone="error">{INVALID_LOGIN}</AuthBanner>
+  if (error.kind === 'punished') return <PunishmentNotice punishment={error.punishment} />
   return (
     <AuthBanner tone="error">
       <p>{error.message}</p>

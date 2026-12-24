@@ -20,6 +20,7 @@ type profileRepo interface {
 	SetExitSound(ctx context.Context, id string, url *string) (*User, *string, error)
 	SetLiveSound(ctx context.Context, id string, url *string) (*User, *string, error)
 	SetStatus(ctx context.Context, id string, status string) (*User, error)
+	ClearTexts(ctx context.Context, id string, bio, status bool) (*User, error)
 	SetNameplate(ctx context.Context, id string, url *string) (*User, *string, error)
 	SetDecorationID(ctx context.Context, id string, presetID *string) (*User, error)
 	SetNameplateMode(ctx context.Context, id string, mode string) (*User, error)
@@ -41,6 +42,8 @@ type ProfileService struct {
 	repo   profileRepo
 	events ProfileEvents
 	links  linkResolver
+	// banned: o perfil de quem o time baniu some para os outros (nulo: ninguém).
+	banned func(ctx context.Context, userID string) (bool, error)
 }
 
 func NewProfileService(repo profileRepo, events ProfileEvents, links linkResolver) *ProfileService {
@@ -70,6 +73,9 @@ func (s *ProfileService) Profile(ctx context.Context, viewerID, userID string) (
 	}
 	if viewerID == userID {
 		return forViewer(u.Public(u.Status), relationship.Self), nil
+	}
+	if err := s.visible(ctx, userID); err != nil {
+		return PublicProfile{}, err
 	}
 	kind, err := s.links.Between(ctx, viewerID, userID)
 	if err != nil {

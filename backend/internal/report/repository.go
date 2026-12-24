@@ -33,7 +33,8 @@ SELECT
 	r.server_id, NULLIF(s.name, ''),
 	r.channel_id, NULLIF(c.name, ''),
 	r.conversation_id, r.message_id,
-	r.evidence_snapshot, r.resolution_note, r.resolved_by, NULLIF(res.display_name, ''), r.resolved_at, r.created_at
+	r.evidence_snapshot, r.resolution_note, r.resolved_by, NULLIF(res.display_name, ''), r.resolved_at, r.created_at,
+	` + noticeStateSQL + `, ` + punishmentSQL + `, ` + historySQL + `
 FROM reports r
 LEFT JOIN users rep ON rep.id = r.reporter_id
 LEFT JOIN users tgt ON tgt.id = r.reported_user_id
@@ -51,6 +52,7 @@ func scanReport(row pgx.Row) (*Report, error) {
 		&r.ChannelID, &r.ChannelName,
 		&r.ConversationID, &r.MessageID,
 		&r.EvidenceSnapshot, &r.ResolutionNote, &r.ResolvedBy, &r.ResolverName, &r.ResolvedAt, &r.CreatedAt,
+		&r.NoticeState, &r.Punishment, &r.HasHistory,
 	)
 	if err != nil {
 		return nil, err
@@ -109,8 +111,10 @@ func (r *Repository) ListSalinha(ctx context.Context, filter ListFilter) ([]Repo
 func buildQueueQuery(baseCond string, args []any, filter ListFilter) (string, []any) {
 	conds := []string{baseCond}
 	if filter.Status != "" {
-		args = append(args, filter.Status)
-		conds = append(conds, fmt.Sprintf("r.status = $%d", len(args)))
+		if filter.Status != StatusOpen && filter.Status != StatusWaiting {
+			args = append(args, filter.Status)
+		}
+		conds = append(conds, statusCond(filter.Status, len(args)))
 	}
 	if filter.TargetType != "" {
 		args = append(args, filter.TargetType)
@@ -165,7 +169,7 @@ func (r *Repository) CountOpenByServer(ctx context.Context, serverID string) (in
 // CountOpenSalinha conta denúncias abertas destinadas à administração da Salinha.
 func (r *Repository) CountOpenSalinha(ctx context.Context) (int, error) {
 	var count int
-	err := r.db.QueryRow(ctx, `SELECT count(*) FROM reports WHERE destination = 'salinha' AND status = 'open'`).Scan(&count)
+	err := r.db.QueryRow(ctx, `SELECT count(*) FROM reports r WHERE destination = 'salinha' AND status = 'open' AND NOT `+waitingSQL).Scan(&count)
 	if err != nil {
 		return 0, fmt.Errorf("contar denúncias da Salinha: %w", err)
 	}

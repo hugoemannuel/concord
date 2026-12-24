@@ -16,6 +16,7 @@ type store interface {
 	CountOpenByServer(ctx context.Context, serverID string) (int, error)
 	CountOpenSalinha(ctx context.Context) (int, error)
 	Resolve(ctx context.Context, id string, status Status, actorID, note string) (*Report, error)
+	Reopen(ctx context.Context, id string) error
 }
 
 type MessageLookup interface {
@@ -68,6 +69,7 @@ type Service struct {
 	pub            Publisher
 	tech           map[string]bool
 	techIDs        []string
+	onResolved     func(ctx context.Context, rep *Report)
 }
 
 func NewService(
@@ -202,27 +204,11 @@ func (s *Service) ListSalinha(ctx context.Context, actorID string, filter ListFi
 
 // ResolveSalinha finaliza uma denúncia destinada à Salinha.
 func (s *Service) ResolveSalinha(ctx context.Context, actorID, reportID string, in ResolveInput) (*Report, error) {
-	if !s.tech[actorID] {
-		return nil, ErrForbidden
+	updated, err := s.CloseSalinha(ctx, actorID, reportID, in)
+	if err == nil && s.onResolved != nil {
+		s.onResolved(ctx, updated)
 	}
-	if err := in.Validate(); err != nil {
-		return nil, err
-	}
-	existing, err := s.store.FindByID(ctx, reportID)
-	if err != nil {
-		return nil, err
-	}
-	if existing.Destination != DestSalinha {
-		return nil, ErrNotFound
-	}
-	updated, err := s.store.Resolve(ctx, reportID, in.Action, actorID, in.Note)
-	if err != nil {
-		return nil, err
-	}
-	if s.pub != nil && len(s.techIDs) > 0 {
-		s.pub.PublishSalinhaReportsChanged(s.techIDs)
-	}
-	return updated, nil
+	return updated, err
 }
 
 func (s *Service) requireServerAdmin(ctx context.Context, serverID, actorID string) error {

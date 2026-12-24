@@ -5,6 +5,7 @@ import { withShownContent } from '../../botMessages/lib/richMessage'
 import { CallInviteCard } from '../../call/components/CallInviteCard'
 import { MessageEmbeds } from '../../linkpreview/components/MessageEmbeds'
 import { MessageInviteEmbeds } from '../../servers/components/invite/MessageInviteEmbeds'
+import { NoticeEmbed } from '../../moderacao/components/NoticeEmbed'
 import { ViewOnceMessage } from '../../viewOnce/components/ViewOnceMessage'
 import type { Message } from '../api/messages'
 import { ForwardedFrame } from './ForwardedFrame'
@@ -35,6 +36,7 @@ export function MessageContent({ message: received }: { message: Message }) {
       <MessageMedia message={message} />
       <MessageEmbeds message={message} onRemove={row && row.meId === message.author_id ? row.removeEmbeds : undefined} />
       {message.content ? <MessageInviteEmbeds content={message.content} authorId={message.author_id} /> : null}
+      {message.content ? <NoticeEmbed content={message.content} authorId={message.author_id} /> : null}
       <RichContent message={message} />
       <MessagePoll message={message} />
       <CallInviteCard message={message} />

@@ -35,6 +35,19 @@ func TestResetPasswordLifetime(t *testing.T) {
 	}
 }
 
+func TestAccountBannedSemBotao(t *testing.T) {
+	m, err := AccountBanned("a@b.co", "Ana", "Alusão a <assassinos>", "Servidor apagado: Sala.")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(m.HTML, "<a href") || strings.Contains(m.HTML, "<assassinos>") {
+		t.Fatal("e-mail sem link não tem botão, e o motivo vai escapado")
+	}
+	if !strings.Contains(m.Text, "Alusão a <assassinos>") || !strings.Contains(m.Text, "Servidor apagado: Sala.") {
+		t.Fatalf("motivo ou servidores ausentes: %s", m.Text)
+	}
+}
+
 // MAILER_PREVIEW_DIR=dir go test ./internal/mailer -run Preview grava os HTMLs
 // para abrir no navegador.
 func TestPreview(t *testing.T) {
@@ -44,7 +57,8 @@ func TestPreview(t *testing.T) {
 	}
 	v, _ := VerifyEmail("a@b.co", "Hugo", "https://salinha.app", "abc123", 24*time.Hour)
 	r, _ := ResetPassword("a@b.co", "Hugo", "https://salinha.app", "abc123", time.Hour)
-	for name, m := range map[string]Message{"verify.html": v, "reset.html": r} {
+	b, _ := AccountBanned("a@b.co", "Ana", "Fotos com alusão a assassinos.", "Servidor passado para outra pessoa: Sala da Ana.")
+	for name, m := range map[string]Message{"verify.html": v, "reset.html": r, "ban.html": b} {
 		if err := os.WriteFile(dir+"/"+name, []byte(m.HTML), 0o644); err != nil {
 			t.Fatal(err)
 		}

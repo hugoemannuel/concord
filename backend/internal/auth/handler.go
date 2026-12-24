@@ -53,6 +53,8 @@ type Handler struct {
 	// emails e limits ficam nulos até WithEmail (testes antigos não os usam).
 	emails *EmailService
 	limits *emailLimits
+	// punishments: motivo e prazo da suspensão no login (nulo: só o código).
+	punishments punishmentReader
 }
 
 // Cadastros por IP por hora: cada um custa um bcrypt, e o 409 conjunto
@@ -289,7 +291,7 @@ func (h *Handler) Login(c *gin.Context) {
 func (h *Handler) respondTokens(c *gin.Context, status int, userID string) {
 	accessToken, err := h.service.GenerateAccessToken(c.Request.Context(), userID)
 	if errors.Is(err, ErrAccountSuspended) {
-		c.JSON(http.StatusForbidden, gin.H{"error": "conta suspensa", "code": "account_suspended"})
+		h.respondSuspended(c, userID)
 		return
 	}
 	if err != nil {

@@ -3,6 +3,7 @@
 import type { AuthResponse, LoginInput } from '../api/auth'
 import type { User } from '../store/authStore'
 import { loginIdentifierError } from './loginIdentifier'
+import { punishmentFrom, type Punishment } from './punishment'
 import { isConnectionError, loginErrorMessage, statusOf } from './loginError'
 
 export interface LoginFieldErrors {
@@ -27,7 +28,7 @@ export interface LoginFailure {
   offline: boolean
 }
 
-export type LoginOutcome = { kind: 'ok' } | { kind: 'invalid' } | ({ kind: 'error' } & LoginFailure)
+export type LoginOutcome = { kind: 'ok' } | { kind: 'invalid' } | { kind: 'punished'; punishment: Punishment } | ({ kind: 'error' } & LoginFailure)
 
 export interface LoginDeps {
   login(input: LoginInput): Promise<AuthResponse>
@@ -51,6 +52,8 @@ export async function runLogin(
   } catch (err) {
     // Como no Discord: 401 não diz qual dos dois está errado.
     if (statusOf(err) === 401) return { kind: 'invalid' }
+    const punishment = punishmentFrom(err)
+    if (punishment) return { kind: 'punished', punishment }
     return { kind: 'error', message: loginErrorMessage(err), offline: isConnectionError(err) }
   }
 }

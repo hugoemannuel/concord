@@ -139,6 +139,20 @@ func (r *fakeProfileRepo) SetLiveSound(_ context.Context, id string, url *string
 	return r.swap(id, &u.LiveSoundURL, url)
 }
 
+func (r *fakeProfileRepo) ClearTexts(_ context.Context, id string, bio, status bool) (*User, error) {
+	u, err := r.find(id)
+	if err != nil {
+		return nil, err
+	}
+	if bio {
+		u.Bio = ""
+	}
+	if status {
+		u.StatusText = ""
+	}
+	return u, nil
+}
+
 func (r *fakeProfileRepo) SetStatus(_ context.Context, id string, status string) (*User, error) {
 	u, err := r.find(id)
 	if err != nil {

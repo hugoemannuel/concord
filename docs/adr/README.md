@@ -157,3 +157,4 @@ O que fica mais fácil, o que fica mais difícil, o que precisa ser feito depois
 - [0129. Interações de bot em memória, com um token por interação e a resposta igual nos três caminhos de entrega](0129-comandos-e-interacoes-dos-bots.md)
 - [0130. Servidor MCP e OAuth 2.1 dentro do monólito, chamando a própria API por dentro](0130-mcp-e-oauth-dentro-do-monolito.md)
 - [0131. Rodar o bot sem código com regras gatilho, condição e ação em memória, e a agenda reservada no Postgres](0131-motor-de-regras-do-bot-sem-codigo.md)
+- [0132. Avisar, suspender e banir a partir da denúncia, com `users.suspended_at` como única trava](0132-aviso-e-punicao-pela-denuncia.md)

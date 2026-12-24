@@ -1,5 +1,5 @@
 import { ApiError } from '../../../shared/api/client'
-import type { ReportDestination, ReportTargetType } from '../api/reports'
+import type { ReportDestination, ReportItem, ReportStatus, ReportTargetType } from '../api/reports'
 
 export const REPORT_MAX_DETAILS = 500
 
@@ -55,6 +55,39 @@ export interface ProfileReportTarget {
 }
 
 export type ReportModalTarget = MessageReportTarget | ProfileReportTarget
+
+interface ReportBadge {
+  label: string
+  badge: string
+}
+
+const NEUTRAL = 'bg-fg/10 text-muted'
+const ATTENTION = 'bg-warning/15 text-warning'
+const DANGER = 'bg-danger/15 text-danger'
+
+const STATUS_BADGE: Record<ReportStatus, ReportBadge> = {
+  open: { label: 'Em aberto', badge: ATTENTION },
+  resolved: { label: 'Resolvida', badge: 'bg-success/15 text-success' },
+  dismissed: { label: 'Arquivada', badge: NEUTRAL }
+}
+
+const NOTICE_BADGE: Record<NonNullable<ReportItem['notice_state']>, ReportBadge> = {
+  waiting: { label: 'Aguardando resposta', badge: NEUTRAL },
+  replied: { label: 'Explicação recebida', badge: ATTENTION },
+  expired: { label: 'Prazo vencido', badge: DANGER }
+}
+
+const PUNISHMENT_BADGE: Record<NonNullable<ReportItem['punishment']>, ReportBadge> = {
+  suspensao: { label: 'Conta suspensa', badge: DANGER },
+  banimento: { label: 'Conta banida', badge: DANGER }
+}
+
+/** O selo da denúncia: a punição valendo, o aviso em andamento ou o status. */
+export function reportBadge(report: ReportItem): ReportBadge {
+  if (report.punishment) return PUNISHMENT_BADGE[report.punishment]
+  if (report.status === 'open' && report.notice_state) return NOTICE_BADGE[report.notice_state]
+  return STATUS_BADGE[report.status]
+}
 
 const SENSITIVE_CATEGORIES = new Set(['explicit_avatar', 'explicit_content'])
 

@@ -3,6 +3,8 @@ import { request } from '../../../shared/api/client'
 export type ReportTargetType = 'message' | 'profile'
 export type ReportDestination = 'server' | 'salinha'
 export type ReportStatus = 'open' | 'resolved' | 'dismissed'
+/** Os filtros da fila: "waiting" é a aberta em que a pessoa foi avisada e ainda tem prazo. */
+export type ReportStatusFilter = ReportStatus | 'waiting'
 
 export interface AttachmentSnapshot {
   id: string
@@ -90,6 +92,11 @@ export interface ReportItem {
   resolver_name?: string | null
   resolved_at?: string | null
   created_at: string
+  /** O aviso do time à pessoa (ADR 0132). */
+  notice_state?: 'waiting' | 'replied' | 'expired'
+  /** A punição valendo que nasceu desta denúncia. */
+  punishment?: 'suspensao' | 'banimento'
+  has_history?: boolean
 }
 
 export interface CreateReportInput {
@@ -103,7 +110,7 @@ export interface CreateReportInput {
 }
 
 export interface ReportFilter {
-  status?: ReportStatus
+  status?: ReportStatusFilter
   target_type?: ReportTargetType
   limit?: number
 }

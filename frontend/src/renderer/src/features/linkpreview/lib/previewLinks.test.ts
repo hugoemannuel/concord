@@ -47,4 +47,8 @@ describe('previewLinks', () => {
   it('o link da votação do nome já tem o cartão dele', () => {
     expect(previewLinks('https://s.exemplo/votacao-nome https://site.com')).toEqual(['https://site.com'])
   })
+
+  it('o aviso do time já tem o cartão dele', () => {
+    expect(previewLinks('https://s.exemplo/aviso/11111111-1111-4111-8111-111111111111 https://site.com')).toEqual(['https://site.com'])
+  })
 })

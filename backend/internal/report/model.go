@@ -28,6 +28,8 @@ const (
 	StatusOpen      Status = "open"
 	StatusResolved  Status = "resolved"
 	StatusDismissed Status = "dismissed"
+	// StatusWaiting só existe no filtro: aberta, avisada e dentro do prazo.
+	StatusWaiting Status = "waiting"
 )
 
 const MaxTextLength = 500
@@ -149,6 +151,11 @@ type Report struct {
 	ResolverName     *string         `json:"resolver_name,omitempty"`
 	ResolvedAt       *time.Time      `json:"resolved_at,omitempty"`
 	CreatedAt        time.Time       `json:"created_at"`
+	// NoticeState: "", waiting, replied ou expired. Punishment: "", suspensao ou banimento.
+	NoticeState string `json:"notice_state,omitempty"`
+	Punishment  string `json:"punishment,omitempty"`
+	// HasHistory: o time já agiu nela (a tela busca o histórico).
+	HasHistory bool `json:"has_history,omitempty"`
 }
 
 type SalinhaSummary struct {

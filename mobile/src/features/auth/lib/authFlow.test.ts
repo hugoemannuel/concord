@@ -58,6 +58,23 @@ describe('runLogin', () => {
     expect(d.signIn).not.toHaveBeenCalled()
   })
 
+  it('conta banida: título, motivo e o destino dos servidores', async () => {
+    const punishment = {
+      kind: 'banimento',
+      reason: 'Violência',
+      ends_at: null,
+      servers: [{ server_id: 's', name: 'Sala', action: 'passar', new_owner: 'Bia' }]
+    }
+    const err = Object.assign(httpError(403), { body: { punishment } })
+    const out = await runLogin(deps({ login: jest.fn().mockRejectedValue(err) }), LOGIN)
+    expect(out).toMatchObject({ kind: 'error', message: expect.stringContaining('Sua conta foi banida') })
+    expect(out).toMatchObject({ message: expect.stringContaining('Motivo: Violência\n\nSeus servidores:\nSala: passou para Bia') })
+    const suspended = Object.assign(httpError(403), { body: { punishment: { ...punishment, kind: 'suspensao', servers: [] } } })
+    expect(await runLogin(deps({ login: jest.fn().mockRejectedValue(suspended) }), LOGIN)).toMatchObject({
+      message: 'Sua conta está suspensa\nEla fica suspensa até o time liberar.\n\nMotivo: Violência'
+    })
+  })
+
   it('sem conexão: mensagem e a marca de "offline"', async () => {
     const d = deps({ login: jest.fn().mockRejectedValue(new TypeError('Network request failed')) })
     expect(await runLogin(d, LOGIN)).toEqual({ kind: 'error', message: 'Sem conexão com o servidor.', offline: true })
