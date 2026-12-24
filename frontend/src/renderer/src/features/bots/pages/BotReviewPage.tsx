@@ -104,7 +104,7 @@ function ReviewCard({ bot, tab, onDone }: { bot: Bot | PublicBot; tab: Tab; onDo
               Aprovar
             </Button>
           )}
-          <Button size="sm" variant="ghost" className="text-danger" onClick={() => setRejecting(true)}>
+          <Button size="sm" variant="ghost" className="text-danger!" onClick={() => setRejecting(true)}>
             {rejectLabel}
           </Button>
           <Button size="sm" variant="ghost" onClick={profileCardHandler(bot.id, bot.name, bot.username, 'right')}>
