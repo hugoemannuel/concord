@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { RuleButton, RuleRow } from '../api/rules'
-import { addButton, buttonsOf, rowsOf } from './buttons'
+import { addButton, buttonsOf, rowsOf, withTarget } from './buttons'
 
 const button = (label: string): RuleButton => ({ type: 2, style: 1, label, custom_id: label })
 const row = (...labels: string[]): RuleRow => ({ type: 1, components: labels.map(button) })
@@ -24,5 +24,12 @@ describe('botões da mensagem', () => {
     let rows: RuleRow[] = []
     for (let i = 0; i < 6; i++) rows = addButton(rows)
     expect(rows.map((r) => r.components.length)).toEqual([5, 1])
+  })
+  it('virar link e voltar mantém o botão ligado à regra dele', () => {
+    const link = withTarget(button('a'), 'link')
+    expect(link).toMatchObject({ style: 5, url: 'https://', custom_id: 'a' })
+    expect(withTarget({ ...link, url: 'https://x.com' }, 'link').url).toBe('https://x.com')
+    expect(withTarget(link, 'regra')).toMatchObject({ style: 1, custom_id: 'a' })
+    expect(withTarget({ type: 2, style: 5 }, 'regra').custom_id).toMatch(/^botao-/)
   })
 })

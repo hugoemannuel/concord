@@ -39,3 +39,11 @@ export function addButton(rows: RuleRow[]): RuleRow[] {
   if (!last || last.components.length >= PER_ROW) return [...rows, { type: 1, components: [button] }]
   return [...rows.slice(0, -1), { ...last, components: [...last.components, button] }]
 }
+
+export const LINK = 5
+
+/** Trocar entre "abre um site" e "o bot faz algo" guarda o outro lado: dá para voltar atrás. */
+export const withTarget = (button: RuleButton, target: string): RuleButton =>
+  target === 'link'
+    ? { ...button, style: LINK, url: button.url ?? 'https://' }
+    : { ...button, style: 1, custom_id: button.custom_id ?? newButtonId() }

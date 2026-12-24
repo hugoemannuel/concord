@@ -6,7 +6,8 @@ import { listChannels } from '../../servers/api/channels'
 import { reorderRoles } from '../../servers/api/roles'
 import { getServer } from '../../servers/api/servers'
 import type { BotRule } from '../api/rules'
-import { neededPermissions, raisedOrder, type BotAccess, type NeedId } from '../lib/needs'
+import { fixNeed } from '../lib/fixNeed'
+import type { BotAccess, NeedId } from '../lib/needs'
 import { placesOf, type Places } from '../lib/places'
 
 export interface BotPlace {
@@ -35,36 +36,17 @@ async function load(serverId: string, botId: string): Promise<{ places: Places; 
 export function useBotPlace(bot: Bot, serverId: string | null): BotPlace {
   // Instalou agora: os cargos e as permissões mudaram.
   const version = useAddBotStore((s) => s.version)
-  const { data, reload } = useLoad(serverId && `${serverId}:${version}`, () => load(serverId ?? '', bot.id))
-  const has = data?.has ?? null
-  const places = data?.places ?? null
-
-  const grant = async (reads: boolean, permissions: number): Promise<void> => {
-    const asks = (bot.default_permissions | permissions) >>> 0
-    if ((reads && !bot.reads_messages) || asks !== bot.default_permissions) {
-      useMyBotsStore
-        .getState()
-        .replace(await updateBot(bot.id, { reads_messages: reads || bot.reads_messages, default_permissions: asks }))
-    }
-    if (serverId && has) {
-      await installBot(serverId, bot.id, {
-        permissions: (has.permissions | permissions) >>> 0,
-        reads_messages: reads || has.reads
-      })
-    }
-  }
-
+  const id = serverId ?? ''
+  const { data, reload } = useLoad(serverId && `${id}:${version}`, () => load(id, bot.id))
+  const { places, has } = data ?? { places: null, has: null }
+  const access = { asks: { reads: bot.reads_messages, permissions: bot.default_permissions }, has }
   const fix: BotPlace['fix'] = async (need, rules) => {
-    if (need === 'reads') await grant(true, 0)
-    if (need === 'permissions') await grant(false, neededPermissions(rules))
-    if (need === 'order' && places) await reorderRoles(places.serverId, raisedOrder(rules, places))
+    await fixNeed(need, rules, { access, places }, {
+      update: async (patch) => useMyBotsStore.getState().replace(await updateBot(bot.id, patch)),
+      install: (input) => installBot(id, bot.id, input),
+      reorder: (roleIds) => reorderRoles(id, roleIds)
+    })
     reload()
   }
-
-  return {
-    places,
-    access: { asks: { reads: bot.reads_messages, permissions: bot.default_permissions }, has },
-    installed: has !== null,
-    fix
-  }
+  return { places, access, installed: has !== null, fix }
 }

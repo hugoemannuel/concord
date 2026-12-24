@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError } from '../../../shared/api/client'
-import { errorsOfRule, errorsUnder, problemsOf } from './problems'
+import { errorsOfRule, errorsUnder, problemsOf, saveErrorText } from './problems'
 
 const refused = new ApiError(400, 'x', 'invalid_rules', {
   errors: [
@@ -30,4 +30,12 @@ describe('erros nos campos', () => {
     expect(problemsOf(new ApiError(500, 'x'))).toEqual([])
     expect(problemsOf(new Error('x'))).toEqual([])
   })
+  it.each([
+    [new ApiError(403, 'x', 'not_in_server'), 'precisam estar neste servidor'],
+    [new ApiError(403, 'x', 'bot_suspended'), 'parou este bot'],
+    [new ApiError(413, 'x', 'too_large'), 'grandes demais'],
+    [new ApiError(404, 'x', 'bot_not_found'), 'não existe mais'],
+    [new ApiError(429, 'x'), 'muitas vezes'],
+    [undefined, 'Tente de novo']
+  ])('diz o que houve: %s', (err, text) => expect(saveErrorText(err)).toContain(text))
 })
