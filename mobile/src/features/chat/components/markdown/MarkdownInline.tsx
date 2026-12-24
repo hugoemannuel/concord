@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Platform, StyleSheet, Text, type TextStyle } from 'react-native'
 import { colors } from '../../../../shared/theme/tokens'
 import type { MdInline } from '../../lib/markdown/types'
+import { LinkText } from './LinkText'
 import { RichTextParts } from './RichTextParts'
 import { SpoilerHidden, useSpoilerHidden, type RichTextOptions } from './richTextOptions'
 
@@ -39,14 +40,22 @@ function Spoiler({ nodes, opts }: { nodes: MdInline[]; opts: RichTextOptions }) 
   )
 }
 
+/** `[rótulo](endereço)`: um link só, sem outro dentro; em spoiler fechado, só o texto escondido. */
+function LabeledLink({ href, nodes, opts }: { href: string; nodes: MdInline[]; opts: RichTextOptions }) {
+  const label = <MarkdownInline nodes={nodes} opts={{ ...opts, plain: true }} />
+  return useSpoilerHidden() ? label : <LinkText href={href}>{label}</LinkText>
+}
+
 function InlineNode({ node, opts }: { node: MdInline; opts: RichTextOptions }) {
   switch (node.type) {
     case 'text':
     case 'autolink':
-      return <RichTextParts text={node.text} opts={opts} />
+      return opts.plain ? <>{node.text}</> : <RichTextParts text={node.text} opts={opts} />
     case 'code':
       // Literal: nada de link, menção ou emoji dentro.
       return <Text style={styles.code}>{node.text}</Text>
+    case 'link':
+      return <LabeledLink href={node.href} nodes={node.children} opts={opts} />
     case 'spoiler':
       return <Spoiler nodes={node.children} opts={opts} />
     default:

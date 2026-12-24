@@ -7,6 +7,7 @@ import type { ServerMember } from '../../api/members'
 import { actionErrorMessage } from '../../lib/permissionErrors'
 import type { Role } from '../../lib/permissions'
 import { toggleMemberRole } from '../../lib/roleActions'
+import { isManagedRole } from '../../lib/roleList'
 import type { ServerAccess } from '../../lib/serverAccess'
 import { serverDisplayName } from '../../lib/serverNames'
 import { useServerMembersStore } from '../../store/serverMembersStore'
@@ -35,7 +36,7 @@ function MemberLine({ member, action, label, onPress }: { member: ServerMember; 
 export function RoleMembers({ serverId, role, manageable, access }: { serverId: string; role: Role; manageable: boolean; access: ServerAccess }) {
   const members = useServerMembersStore((s) => s.byServer[serverId] ?? NONE)
   const [query, setQuery] = useState('')
-  const editable = manageable && !role.is_system
+  const editable = manageable && !isManagedRole(role)
   const withRole = members.filter((m) => m.role_ids?.includes(role.id))
   const term = query.trim().toLowerCase()
   // Os cargos do dono só o próprio dono mexe.

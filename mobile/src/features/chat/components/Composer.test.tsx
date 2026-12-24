@@ -43,14 +43,14 @@ describe('Composer', () => {
   it('canal de servidor: digitar "/" sugere os comandos do Maestro e tocar completa', async () => {
     await render(<Composer label="Mensagem para #geral" room="channel:c1" serverId="sv" onSend={jest.fn()} />)
     await type('/pl')
-    await fireEvent.press(screen.getByRole('button', { name: '/play <link ou nome>' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Maestro: /play <link ou nome>' }))
     expect(screen.getByLabelText('Mensagem para #geral').props.value).toBe('/play ')
   })
 
   it('DM (sem servidor): não sugere comandos do Maestro', async () => {
     await setup(jest.fn())
     await type('/pl')
-    expect(screen.queryByRole('button', { name: '/play <link ou nome>' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Maestro: /play <link ou nome>' })).toBeNull()
   })
 
   const attach = async (label: string) => {

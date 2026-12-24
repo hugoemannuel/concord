@@ -63,7 +63,9 @@ interface CardDetailsProps {
 
 /** Abaixo do nome: o que a pessoa está jogando e ouvindo, Sobre mim, links e "membro desde". */
 function CardDetails({ profile, look, serverId, preview, onOpenLink }: CardDetailsProps) {
-  const info = useCardInfo(profile.id, serverId, profile.created_at)
+  const known = useCardInfo(profile.id, serverId, profile.created_at)
+  // Bot não ganha XP: sem nível no cartão.
+  const info = profile.is_bot ? { ...known, level: null, tier: null } : known
   const bio = profile.bio?.trim() ?? ''
   const links = profile.links ?? []
   return (
@@ -99,7 +101,7 @@ export function ProfileCard({ profile, status, onOpenLink = openExternal, server
           <CardNote note={profile.status_text} ink={look.ink} />
         </View>
         <View style={styles.level}>
-          <LevelBadge userId={profile.id} size="md" onPress={() => replayLevelUp(profile.id, shownName)} />
+          {profile.is_bot ? null : <LevelBadge userId={profile.id} size="md" onPress={() => replayLevelUp(profile.id, shownName)} />}
         </View>
       </View>
       <View style={styles.body}>

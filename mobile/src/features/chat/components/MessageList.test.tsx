@@ -18,10 +18,10 @@ describe('MessageList: respostas do Maestro', () => {
   beforeEach(() => useMusicStore.setState({ ephemeral: [] }))
 
   it('no fim da lista (e também com o canal vazio) aparecem as respostas só minhas', async () => {
-    await render(<MessageList {...base} messages={[msg('a', 1)]} status="ready" maestro={{ room: 'channel:c1', serverId: 's1' }} />)
+    await render(<MessageList {...base} messages={[msg('a', 1)]} status="ready" tail={{ room: 'channel:c1', serverId: 's1' }} />)
     await reply('Nada tocando')
     expect(screen.getByText('Nada tocando')).toBeOnTheScreen()
-    await render(<MessageList {...base} messages={[]} status="ready" maestro={{ room: 'channel:c1', serverId: 's1' }} />)
+    await render(<MessageList {...base} messages={[]} status="ready" tail={{ room: 'channel:c1', serverId: 's1' }} />)
     expect(screen.getAllByText('Nada tocando').length).toBeGreaterThan(0)
   })
 

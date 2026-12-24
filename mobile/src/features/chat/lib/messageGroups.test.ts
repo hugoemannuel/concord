@@ -56,6 +56,18 @@ describe('groupMessages', () => {
     expect(items[1].dayLabel).toBe('2026-10-28')
   })
 
+  it('resposta a um comando abre bloco (a linha "usou /comando" vai em cima do nome)', () => {
+    const interaction = { user: { id: 'u', username: 'ana', display_name: 'Ana' }, command: 'rolar' }
+    const items = groupMessages([{ ...msg('2', 'b', '2026-10-28T10:01:00Z'), interaction }, msg('1', 'b', '2026-10-28T10:00:00Z')])
+    expect(items.map((i) => i.showHeader)).toEqual([true, true])
+  })
+
+  it('webhook com outro nome na mesma hora abre bloco; com o mesmo, junta', () => {
+    const hook = (id: string, name: string, iso: string): Message => ({ ...msg(id, 'w', iso), webhook_id: 'w', author: { id: 'w', username: 'w', display_name: name } })
+    const items = groupMessages([hook('3', 'Deploy', '2026-10-28T10:02:00Z'), hook('2', 'GitHub', '2026-10-28T10:01:00Z'), hook('1', 'GitHub', '2026-10-28T10:00:00Z')])
+    expect(items.map((i) => i.showHeader)).toEqual([true, false, true])
+  })
+
   it('lista vazia', () => {
     expect(groupMessages([])).toEqual([])
   })

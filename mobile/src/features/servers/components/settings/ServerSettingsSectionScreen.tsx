@@ -1,8 +1,11 @@
+import type { ReactNode } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, spacing } from '../../../../shared/theme/tokens'
 import { IconButton } from '../../../../shared/ui/IconButton'
 import { useServerSettingsAccess } from '../../hooks/useServerSettingsAccess'
 import { findAppServerSection } from '../../lib/appServerSettings'
+import type { ServerAccess } from '../../lib/serverAccess'
+import type { ServerSettingsSectionId } from '../../lib/serverSettingsNav'
 import { BansSection } from './BansSection'
 import { MembersSection } from './MembersSection'
 import { OverviewSection } from './OverviewSection'
@@ -10,6 +13,9 @@ import { RolesSection } from '../roles/RolesSection'
 import { JoinRequestsSection } from '../../../joinrequests/components/JoinRequestsSection'
 import { ServerReportsSection } from '../../../reports/components/ServerReportsSection'
 import { AuditLogSection } from '../../../auditlog/components/AuditLogSection'
+import { ServerBotsSection } from '../../../bots/components/server/ServerBotsSection'
+import { ServerPluginsNote } from '../../../plugins/components/PluginNotes'
+import { ServerWebhooksSection } from '../../../webhooks/components/ServerWebhooksSection'
 import { ExpressionManager } from '../../../expressions/components/ExpressionManager'
 import { RankingVisibilitySection } from '../../../serverranking/components/RankingVisibilitySection'
 import { useServersStore } from '../../store/serversStore'
@@ -19,10 +25,33 @@ function RankingSection({ serverId }: { serverId: string }) {
   return server ? <RankingVisibilitySection server={server} /> : null
 }
 
+interface SectionProps {
+  serverId: string
+  access: ServerAccess
+}
+
+/** O que cada seção mostra (seção nova = uma linha aqui e no appServerSettings). */
+const CONTENT: Partial<Record<ServerSettingsSectionId, (props: SectionProps) => ReactNode>> = {
+  overview: ({ serverId }) => <OverviewSection serverId={serverId} />,
+  emojis: ({ serverId, access }) => <ExpressionManager kind="emoji" serverId={serverId} perms={access.perms} />,
+  stickers: ({ serverId, access }) => <ExpressionManager kind="sticker" serverId={serverId} perms={access.perms} />,
+  roles: ({ serverId, access }) => <RolesSection serverId={serverId} access={access} />,
+  members: ({ serverId, access }) => <MembersSection serverId={serverId} access={access} />,
+  bans: ({ serverId }) => <BansSection serverId={serverId} />,
+  'join-requests': ({ serverId }) => <JoinRequestsSection serverId={serverId} />,
+  reports: ({ serverId }) => <ServerReportsSection serverId={serverId} />,
+  audit: ({ serverId }) => <AuditLogSection serverId={serverId} />,
+  bots: ({ serverId, access }) => <ServerBotsSection serverId={serverId} perms={access.perms} />,
+  webhooks: ({ serverId }) => <ServerWebhooksSection serverId={serverId} />,
+  plugins: () => <ServerPluginsNote />,
+  ranking: ({ serverId }) => <RankingSection serverId={serverId} />
+}
+
 /** Uma seção das configurações do servidor em tela cheia. Sem permissão (ou perdeu), avisa em vez de abrir. */
 export function ServerSettingsSectionScreen({ serverId, id, onBack }: { serverId: string; id: string | undefined; onBack: () => void }) {
   const access = useServerSettingsAccess(serverId)
   const section = findAppServerSection(access.perms, access.isOwner, id)
+  const render = section && CONTENT[section.id]
   return (
     <View style={styles.screen}>
       <View style={styles.header}>
@@ -32,16 +61,7 @@ export function ServerSettingsSectionScreen({ serverId, id, onBack }: { serverId
         </Text>
       </View>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        {section?.id === 'overview' ? <OverviewSection serverId={serverId} /> : null}
-        {section?.id === 'emojis' ? <ExpressionManager kind="emoji" serverId={serverId} perms={access.perms} /> : null}
-        {section?.id === 'stickers' ? <ExpressionManager kind="sticker" serverId={serverId} perms={access.perms} /> : null}
-        {section?.id === 'roles' ? <RolesSection serverId={serverId} access={access} /> : null}
-        {section?.id === 'members' ? <MembersSection serverId={serverId} access={access} /> : null}
-        {section?.id === 'bans' ? <BansSection serverId={serverId} /> : null}
-        {section?.id === 'join-requests' ? <JoinRequestsSection serverId={serverId} /> : null}
-        {section?.id === 'reports' ? <ServerReportsSection serverId={serverId} /> : null}
-        {section?.id === 'audit' ? <AuditLogSection serverId={serverId} /> : null}
-        {section?.id === 'ranking' ? <RankingSection serverId={serverId} /> : null}
+        {render?.({ serverId, access })}
         {section ? null : <Text style={styles.empty}>Você não tem acesso a esta seção.</Text>}
       </ScrollView>
     </View>

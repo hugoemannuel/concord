@@ -1,5 +1,5 @@
 import type { MusicItem } from '../api/music'
-import { canSwap, formatDuration, isMaestroMessageKind, slashSuggestions, splitBold, isMaestroIdentity } from './music'
+import { canSwap, formatDuration, isMaestroMessageKind, splitBold, isMaestroIdentity } from './music'
 
 const item = (id: string, by: string): MusicItem => ({
   id,
@@ -18,15 +18,6 @@ describe('lib do Maestro', () => {
     expect(formatDuration(65_000)).toBe('1:05')
     expect(formatDuration(3_725_000)).toBe('1:02:05')
     expect(formatDuration(0)).toBe('0:00')
-  })
-
-  it('slashSuggestions: só com "/" e antes do primeiro espaço; casa nome ou apelido', () => {
-    expect(slashSuggestions('oi')).toEqual([])
-    expect(slashSuggestions('/play algo')).toEqual([])
-    expect(slashSuggestions('/pl').map((s) => s.command)).toEqual(['/play'])
-    expect(slashSuggestions('/p').map((s) => s.command)).toEqual(['/play', '/skip']) // /pular é apelido do /skip
-    expect(slashSuggestions('/aj').map((s) => s.command)).toEqual(['/help'])
-    expect(slashSuggestions('/').length).toBe(4)
   })
 
   it('splitBold alterna negrito e descarta vazios', () => {

@@ -1,3 +1,5 @@
+import { shownContent } from '../../botMessages/lib/richMessage'
+import { isSystemBot } from '../../music/lib/bots'
 import type { Message } from '../api/messages'
 import type { ChatPermissions } from './chatPermissions'
 
@@ -48,10 +50,10 @@ export function canDeleteMessage(message: Message, ctx: MessageMenuContext): boo
   return message.author_id === ctx.meId ? ctx.permissions.canDeleteOwn : ctx.permissions.canModerate
 }
 
-/** Pode denunciar: mensagem comum de outro usuário (nunca própria, bot ou sistema). */
+/** Pode denunciar: mensagem comum de outra pessoa ou de bot da comunidade (nunca própria, de sistema ou dos nossos bots). */
 export function canReportMessage(message: Message, meId: string | undefined): boolean {
   if (!meId || message.author_id === meId || message.system_kind) return false
-  return !message.author?.is_bot && !message.author_id.startsWith('bot-')
+  return !isSystemBot(message.author_id) && !message.author_id.startsWith('bot-')
 }
 
 /** A mensagem que já abriu um tópico leva até ele; as outras (menos as de sistema) podem abrir um. */
@@ -75,7 +77,7 @@ export function messageMenuGroups(message: Message, ctx: MessageMenuContext): Me
       { action: 'reply', label: 'Responder' },
       topicItem(message, ctx)
     ],
-    [ctx.permissions.canPin && pin, favorite, remind, Boolean(message.content.trim()) && { action: 'copy', label: 'Copiar texto' }],
+    [ctx.permissions.canPin && pin, favorite, remind, Boolean(shownContent(message).trim()) && { action: 'copy', label: 'Copiar texto' }],
     [
       canDeleteMessage(message, ctx) && { action: 'delete', label: mine ? 'Excluir mensagem' : 'Excluir mensagem (moderação)', danger: true },
       canReportMessage(message, ctx.meId) && { action: 'report', label: 'Denunciar mensagem', danger: true }

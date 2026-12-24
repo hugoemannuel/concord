@@ -11,6 +11,7 @@ import { useServerSettingsAccess } from '../../hooks/useServerSettingsAccess'
 import { actionErrorMessage } from '../../lib/permissionErrors'
 import { canGrant, Perm, type Role } from '../../lib/permissions'
 import { deleteServerRole } from '../../lib/roleActions'
+import { isManagedRole } from '../../lib/roleList'
 import type { ServerAccess } from '../../lib/serverAccess'
 import { useServerRolesStore } from '../../store/serverRolesStore'
 import { PermissionList } from './PermissionList'
@@ -42,6 +43,11 @@ function Notices({ role, manageable }: { role: Role; manageable: boolean }) {
   return (
     <>
       {manageable ? null : <Text style={[styles.notice, styles.warning]}>Este cargo está acima do seu: você pode ver, mas não editar.</Text>}
+      {role.bot_id ? (
+        <Text style={styles.notice}>
+          Este cargo é do bot <Text style={styles.strong}>{role.name}</Text>: ninguém mais o recebe, e ele sai junto com o bot. Para tirar o bot, vá em Bots.
+        </Text>
+      ) : null}
       {role.is_system ? (
         <Text style={styles.notice}>
           O cargo <Text style={styles.strong}>{role.name}</Text> é fixo do servidor e exclusivo para bots: fica sempre abaixo dos demais cargos e não pode ser apagado nem atribuído a outros usuários.
@@ -66,7 +72,7 @@ function UnsavedBar({ saving, canSave, onSave, onReset }: { saving: boolean; can
 
 function EditorHeader({ role, manageable, onBack, onDelete }: { role: Role; manageable: boolean; onBack: () => void; onDelete: () => void }) {
   const title = role.is_default ? 'Permissões padrão (@everyone)' : `Editar cargo — ${role.name ?? ''}`
-  const deletable = !role.is_default && !role.is_system && manageable
+  const deletable = !role.is_default && !isManagedRole(role) && manageable
   return (
     <View style={styles.header}>
       <IconButton icon="arrow-back" label="Voltar" onPress={onBack} />

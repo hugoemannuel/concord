@@ -60,6 +60,8 @@ describe('PersonSheet', () => {
     expect(await screen.findByText('Denunciar perfil')).toBeOnTheScreen()
 
     await render(<PersonSheet profile={{ ...bia, is_bot: true }} relation="none" onCall={jest.fn()} onClose={jest.fn()} />)
-    expect(screen.queryByRole('menuitem', { name: 'Denunciar perfil' })).toBeNull()
+    // Bot da comunidade: dá para denunciar, mas não para ligar.
+    expect(screen.getByRole('menuitem', { name: 'Denunciar perfil' })).toBeOnTheScreen()
+    expect(screen.queryByRole('menuitem', { name: 'Ligar' })).toBeNull()
   })
 })

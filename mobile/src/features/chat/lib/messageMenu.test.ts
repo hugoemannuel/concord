@@ -52,6 +52,11 @@ describe('messageMenuGroups', () => {
     expect(actions(messageMenuGroups(msg({ content: '', gif_url: 'g' }), { ...base, permissions }))).toEqual([['edit', 'reply'], ['favorite', 'remind']])
   })
 
+  it('mensagem de bot só com cartão: a reserva para app antigo não se copia', () => {
+    const groups = messageMenuGroups(msg({ author_id: 'b1', content: 'Título', content_is_fallback: true }), base)
+    expect(actions(groups)[1]).toEqual(['favorite', 'remind'])
+  })
+
   it('com lembrete marcado, oferece mudar', () => {
     const labels = messageMenuGroups(msg({}), { ...base, hasReminder: true }).flat().map((i) => i.label)
     expect(labels).toContain('Mudar lembrete')
@@ -64,13 +69,15 @@ describe('messageMenuGroups', () => {
 })
 
 describe('canReportMessage', () => {
-  it('permite denunciar apenas mensagem de outro usuário real (não própria, bot ou sistema)', () => {
+  it('denuncia mensagem de outra pessoa ou de bot da comunidade (não própria, de sistema nem dos nossos bots)', () => {
     expect(canReportMessage(msg({ author_id: 'outro' }), 'eu')).toBe(true)
     expect(canReportMessage(msg({ author_id: 'eu' }), 'eu')).toBe(false)
     expect(canReportMessage(msg({ author_id: 'outro' }), undefined)).toBe(false)
     expect(canReportMessage(msg({ author_id: 'outro', system_kind: 'welcome' }), 'eu')).toBe(false)
     expect(canReportMessage(msg({ author_id: 'bot-music:c1' }), 'eu')).toBe(false)
-    expect(canReportMessage(msg({ author_id: 'outro', author: { id: 'outro', username: 'b', display_name: 'Bot', is_bot: true } }), 'eu')).toBe(false)
+    expect(canReportMessage(msg({ author_id: 'b1', author: { id: 'b1', username: 'b', display_name: 'Bot', is_bot: true } }), 'eu')).toBe(true)
+    expect(canReportMessage(msg({ author_id: '53414c49-4e48-4100-8000-000000000002' }), 'eu')).toBe(false)
+    expect(canReportMessage(msg({ author_id: '4d414553-5452-4f00-8000-000000000001' }), 'eu')).toBe(false)
   })
 
   it('tópico: criar em mensagem comum, abrir quando já existe; mensagem de sistema não cria', () => {
