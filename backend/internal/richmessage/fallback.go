@@ -27,7 +27,7 @@ func Fallback(embeds []Embed) string {
 	if text == "" {
 		return imageOnly
 	}
-	return cut(muteMentions(text), maxFallback)
+	return cut(muteMentions(maskedLink.ReplaceAllString(text, "$1")), maxFallback)
 }
 
 // PlainText é tudo que se lê nos embeds (a prova de uma denúncia).
@@ -38,6 +38,10 @@ func PlainText(embeds []Embed) string {
 	}
 	return joinLines(parts...)
 }
+
+// maskedLink: "[texto](https://...)". O markdown do chat não tem esse formato: na
+// reserva fica só o texto.
+var maskedLink = regexp.MustCompile(`\[([^\[\]]+)\]\(https?://[^\s()]+\)`)
 
 func joinLines(parts ...string) string {
 	var kept []string

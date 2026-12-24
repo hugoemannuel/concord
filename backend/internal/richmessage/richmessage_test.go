@@ -222,6 +222,7 @@ func TestFallback(t *testing.T) {
 		{"título e descrição", []Embed{{Title: "Deploy", Description: "no ar"}, {Title: "outro"}}, "Deploy\nno ar"},
 		{"só campos", []Embed{{Fields: []Field{{Name: "CPU", Value: "93%"}}}}, "CPU\n93%"},
 		{"só imagem", []Embed{{Image: &Media{URL: "https://ex.com/a.png"}}}, "🖼️ Imagem"},
+		{"link com texto", []Embed{{Description: "[`abc`](https://ex.com/c?a=1) arruma [x]"}}, "`abc` arruma [x]"},
 		{"não menciona", []Embed{{Title: "@all e (@ana)", Description: "a@b.com x.com/@all"}}, "@\u200ball e (@\u200bana)\na@b.com x.com/@all"},
 	}
 	for _, c := range cases {
