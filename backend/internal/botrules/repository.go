@@ -168,8 +168,8 @@ const maxCounters = 100
 func (r *Repository) Count(ctx context.Context, botID, serverID, name string) (value int64, err error) {
 	err = r.db.QueryRow(ctx, `
 		INSERT INTO bot_rule_counters AS c (bot_id, server_id, name, value)
-		SELECT $1::uuid, NULLIF($2, '')::uuid, $3, 1
-		WHERE (SELECT count(*) FROM bot_rule_counters WHERE bot_id = $1::uuid AND server_id IS NOT DISTINCT FROM NULLIF($2, '')::uuid AND name <> $3) < $4
+		SELECT $1::uuid, NULLIF($2, '')::uuid, $3::varchar, 1
+		WHERE (SELECT count(*) FROM bot_rule_counters WHERE bot_id = $1::uuid AND server_id IS NOT DISTINCT FROM NULLIF($2, '')::uuid AND name <> $3::varchar) < $4
 		ON CONFLICT (bot_id, server_id, name) DO UPDATE SET value = c.value + 1 RETURNING value`, botID, serverID, name, maxCounters).Scan(&value)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return 0, errors.New("contadores demais neste servidor")
