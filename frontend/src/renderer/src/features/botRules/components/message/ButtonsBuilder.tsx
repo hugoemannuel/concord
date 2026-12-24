@@ -54,8 +54,8 @@ function ButtonTarget({
   const pick = (kind: string): void =>
     onChange(
       kind === 'link'
-        ? { ...button, style: LINK, custom_id: undefined, url: button.url ?? 'https://' }
-        : { ...button, style: 1, url: undefined, custom_id: newButtonId() }
+        ? { ...button, style: LINK, url: button.url ?? 'https://' }
+        : { ...button, style: 1, custom_id: button.custom_id ?? newButtonId() }
     )
   return (
     <>
@@ -160,14 +160,16 @@ export default function ButtonsBuilder({
   onChange: (rows: RuleRow[]) => void
 }): React.JSX.Element {
   const buttons = buttonsOf(rows)
-  const put = (at: number, next: RuleButton | null): void =>
-    onChange(rowsOf(buttons.flatMap((b, i) => (i !== at ? [b] : next ? [next] : [])), rows))
+  const put = (at: number, next: RuleButton | null): void => {
+    const changed = buttons.map((b, i) => (i === at ? next : b.button)).filter((b) => b !== null)
+    onChange(rowsOf(changed, rows))
+  }
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <ul className="flex flex-col gap-3">
         {buttons.map((b, i) => (
           <ButtonEditor
-            key={b.button.custom_id ?? `link-${i}`}
+            key={i}
             button={b.button}
             index={i}
             serverId={serverId}

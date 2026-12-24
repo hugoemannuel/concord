@@ -17,7 +17,7 @@ describe('botões da mensagem', () => {
   it('mudar um texto não desfaz as linhas; tirar um reagrupa', () => {
     const rows = [row('a'), row('b', 'c')]
     expect(shape(rowsOf([button('x'), button('b'), button('c')], rows))).toBe('x|bc')
-    expect(shape(rowsOf(buttonsOf(rows).slice(1), rows))).toBe('bc')
+    expect(shape(rowsOf(buttonsOf(rows).slice(1).map((b) => b.button), rows))).toBe('bc')
     expect(rowsOf([], rows)).toEqual([])
   })
   it('o sexto botão vai para outra linha', () => {

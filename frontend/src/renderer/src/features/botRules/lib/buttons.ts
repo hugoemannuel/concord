@@ -20,8 +20,7 @@ export const buttonsOf = (rows: RuleRow[]): PlacedButton[] =>
  * As linhas de volta, mantendo quantos havia em cada uma (as que uma IA montou não
  * se desfazem quando a pessoa muda um texto).
  */
-export function rowsOf(items: (PlacedButton | RuleButton)[], before: RuleRow[]): RuleRow[] {
-  const buttons = items.map((i) => ('button' in i ? i.button : i))
+export function rowsOf(buttons: RuleButton[], before: RuleRow[]): RuleRow[] {
   if (buttons.length !== buttonsOf(before).length) return packed(buttons)
   let at = 0
   return before.map((row) => ({ type: 1, components: buttons.slice(at, (at += row.components.length)) }))

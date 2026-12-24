@@ -1,4 +1,5 @@
 import type { BotRule } from '../api/rules'
+import { newRuleId } from './draft'
 
 // O que muda no bot ao importar regras, para a pessoa ver antes de salvar.
 
@@ -39,11 +40,15 @@ function sameRule(a: BotRule, b: BotRule): boolean {
   return a.name !== '' && a.name === b.name
 }
 
+/** Id novo para o que não é deste bot: tentar salvar de novo não duplica a regra. */
+export const withIds = (incoming: BotRule[], current: BotRule[]): BotRule[] =>
+  incoming.map((r) => (current.some((old) => old.id === r.id) ? r : { ...r, id: newRuleId() }))
+
 export function planImport(current: BotRule[], incoming: BotRule[], mode: ImportMode): ImportPlan {
   const left = [...current]
   const fresh = incoming.map((rule): RuleChange => {
     const at = left.findIndex((old) => sameRule(old, rule))
-    if (at < 0) return { kind: 'new', rule: { ...rule, id: undefined } }
+    if (at < 0) return { kind: 'new', rule }
     const [old] = left.splice(at, 1)
     return { kind: essence(old) === essence(rule) ? 'same' : 'changed', rule: { ...rule, id: old.id } }
   })

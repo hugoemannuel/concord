@@ -80,7 +80,8 @@ export function buttonsIn(rules: BotRule[]): RuleButton[] {
     .flatMap((r) => r.actions)
     .flatMap((a) => a.components ?? [])
     .flatMap((row) => row.components)
-    .filter((b) => Boolean(b.custom_id))
+    // O de link pode guardar o custom_id de antes, para a pessoa voltar atrás.
+    .filter((b) => b.style !== 5 && Boolean(b.custom_id))
 }
 
 export function buttonName(rules: BotRule[], customId: string | undefined): string {

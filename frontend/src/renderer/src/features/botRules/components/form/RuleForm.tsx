@@ -91,6 +91,7 @@ function useRecheck(rule: BotRule, hasErrors: boolean, onRecheck: (rule: BotRule
 export default function RuleForm({
   bot,
   initial,
+  isNew,
   rules,
   place,
   errors,
@@ -102,6 +103,8 @@ export default function RuleForm({
 }: {
   bot: Bot
   initial: BotRule
+  /** Ainda não está no bot. */
+  isNew: boolean
   /** As outras regras do bot. */
   rules: BotRule[]
   place: BotPlace
@@ -115,19 +118,30 @@ export default function RuleForm({
   onClose: () => void
 }): React.JSX.Element {
   const [rule, setRule] = useState(initial)
-  const dirty = !initial.id || rule !== initial
+  const dirty = isNew || rule !== initial
   useUnsavedGuard(dirty)
   const ref = useFocusFirstError(refusals)
   useRecheck(rule, Object.keys(errors).length > 0, onRecheck)
   const context = usePreviewContext(place, rule)
   const { places } = place
+  // O que cada gatilho tinha: escolher outro por engano e voltar não perde nada.
+  const drafts = useRef<Partial<Record<TriggerType, BotRule>>>({})
+  const pickTrigger = (type: TriggerType): void => {
+    drafts.current[rule.trigger.type] = rule
+    const before = drafts.current[type]
+    const next = before
+      ? { ...rule, trigger: before.trigger, conditions: before.conditions, actions: before.actions }
+      : withTrigger(rule, newTrigger(type, rules))
+    setRule(next.actions.length ? next : { ...next, actions: [newAction(actionsFor(type)[0].type, places)] })
+  }
   const putAction = (at: number, next: RuleAction | null): void =>
     setRule((r) => ({ ...r, actions: r.actions.flatMap((a, i) => (i !== at ? [a] : next ? [next] : [])) }))
   const messages = [...new Set(Object.values(errors))]
 
   return (
     // Sem <form>: Enter num campo do meio não pode salvar a regra pela metade.
-    <div ref={ref} className="flex min-w-0 flex-col gap-6">
+    // Enquanto salva, nada muda: o que se digitasse agora se perderia.
+    <div ref={ref} inert={saving} className="flex min-w-0 flex-col gap-6">
       <Button variant="ghost" size="sm" icon={ArrowLeftIcon} className="self-start max-sm:min-h-10" onClick={onClose}>
         {dirty ? 'Descartar e voltar' : 'Voltar às regras'}
       </Button>
@@ -137,13 +151,7 @@ export default function RuleForm({
             <select
               {...ids}
               value={rule.trigger.type}
-              onChange={(e) => {
-                const type = e.target.value as TriggerType
-                setRule((r) => {
-                  const next = withTrigger(r, newTrigger(type, rules))
-                  return next.actions.length ? next : { ...next, actions: [newAction(actionsFor(type)[0].type, places)] }
-                })
-              }}
+              onChange={(e) => pickTrigger(e.target.value as TriggerType)}
               className="glass-input"
             >
               {TRIGGERS.map((t) => (
@@ -208,7 +216,7 @@ export default function RuleForm({
         )}
         <div className="flex flex-wrap gap-2">
           <Button loading={saving} disabled={!dirty} onClick={() => onSave(rule)}>
-            {initial.id ? 'Salvar regra' : 'Criar regra'}
+            {isNew ? 'Criar regra' : 'Salvar regra'}
           </Button>
           <Button variant="ghost" onClick={onClose}>
             Cancelar

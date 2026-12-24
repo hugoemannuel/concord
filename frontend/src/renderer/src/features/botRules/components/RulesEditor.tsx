@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { showToast } from '../../../shared/store/toastStore'
 import type { Bot } from '../../bots/api/bots'
 import LoadGate from '../../bots/components/LoadGate'
@@ -7,7 +7,7 @@ import { useMyBotsStore } from '../../bots/store/myBotsStore'
 import { validateRules, type BotRule, type Trigger } from '../api/rules'
 import { useBotPlace } from '../hooks/useBotPlace'
 import { useRules, type RulesOfBot } from '../hooks/useRules'
-import { putRule } from '../lib/draft'
+import { newRuleId, putRule, putRules } from '../lib/draft'
 import { errorsOfRule, problemsOf, saveErrorText, type FieldErrors } from '../lib/problems'
 import { planImport } from '../lib/ruleDiff'
 import ImportPanel from './ai/ImportPanel'
@@ -18,7 +18,7 @@ import RuleList from './list/RuleList'
 type View =
   | { kind: 'list' }
   | { kind: 'new'; trigger: Trigger | null }
-  | { kind: 'edit'; rule: BotRule }
+  | { kind: 'edit'; rule: BotRule; isNew: boolean }
   | { kind: 'import' }
 
 const LIST: View = { kind: 'list' }
@@ -27,7 +27,7 @@ interface SaveRule {
   errors: FieldErrors
   refusals: number
   saving: boolean
-  submit: (rule: BotRule) => Promise<void>
+  submit: (rule: BotRule, isNew: boolean) => Promise<void>
   recheck: (rule: BotRule) => void
   clear: () => void
 }
@@ -37,18 +37,22 @@ function useSaveRule(botId: string, { data, save }: RulesOfBot, onSaved: () => v
   const [errors, setErrors] = useState<FieldErrors>({})
   const [refusals, setRefusals] = useState(0)
   const [saving, setSaving] = useState(false)
+  const checks = useRef(0)
   const recheck = useCallback(
     (rule: BotRule): void => {
       const next = putRule(data ?? [], rule)
+      const mine = ++checks.current
       // Sem resposta, os erros de antes ficam: salvar confere de novo.
       validateRules(botId, next.rules).then(
-        (report) => setErrors(errorsOfRule(report.errors, next.index)),
+        // Só a última conferência vale: as respostas podem voltar fora de ordem.
+        (report) => mine === checks.current && setErrors(errorsOfRule(report.errors, next.index)),
         () => undefined
       )
     },
     [botId, data]
   )
-  const submit = async (rule: BotRule): Promise<void> => {
+  const submit = async (rule: BotRule, isNew: boolean): Promise<void> => {
+    checks.current++
     let at = 0
     setSaving(true)
     try {
@@ -58,7 +62,7 @@ function useSaveRule(botId: string, { data, save }: RulesOfBot, onSaved: () => v
         return next.rules
       })
       setErrors({})
-      showToast.success(rule.id ? 'Regra salva.' : 'Regra criada. O bot já está fazendo isto.')
+      showToast.success(isNew ? 'Regra criada. O bot já está fazendo isto.' : 'Regra salva.')
       onSaved()
     } catch (err) {
       const found = errorsOfRule(problemsOf(err), at)
@@ -95,7 +99,7 @@ function Editor({ bot, serverId }: { bot: Bot; serverId: string | null }): React
   }
   const edit = (rule: BotRule): void => {
     clear()
-    setView({ kind: 'edit', rule })
+    setView({ kind: 'edit', rule: { ...rule, id: rule.id ?? newRuleId() }, isNew: !rule.id })
   }
 
   return (
@@ -109,12 +113,13 @@ function Editor({ bot, serverId }: { bot: Bot; serverId: string | null }): React
             <RuleForm
               bot={bot}
               initial={view.rule}
+              isNew={view.isNew}
               rules={list.filter((r) => r.id !== view.rule.id)}
               place={place}
               errors={form.errors}
               refusals={form.refusals}
               saving={form.saving}
-              onSave={(rule) => void submit(rule)}
+              onSave={(rule) => void submit(rule, view.isNew)}
               onRecheck={form.recheck}
               onClose={toList}
             />
@@ -146,7 +151,7 @@ function Editor({ bot, serverId }: { bot: Bot; serverId: string | null }): React
             onToggle={(rule) => void change((now) => now.map((r) => (r.id === rule.id ? { ...r, enabled: !rule.enabled } : r)))}
             onDelete={async (rule) => void (await change((now) => now.filter((r) => r.id !== rule.id)))}
             onUseTemplate={async (template, built) => {
-              if (await change((now) => [...now, ...built])) {
+              if (await change((now) => putRules(now, built))) {
                 showToast.success(template.after?.(built) ?? 'Pronto. O bot já está fazendo isto.')
               }
             }}

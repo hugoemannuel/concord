@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import Button from '../../../../shared/ui/Button'
 import { useBusy } from '../../../bots/hooks/useBusy'
 import type { BotRule } from '../../api/rules'
+import { newRuleId } from '../../lib/draft'
 import type { Places } from '../../lib/places'
 import { defaultChoice, missingFor, type RuleTemplate } from '../../lib/templates'
 import PlaceSelect from '../fields/PlaceSelect'
@@ -27,7 +28,11 @@ export default function TemplateSetup({
   const [choice, setChoice] = useState(() => defaultChoice(template, places))
   const { busy, run } = useBusy()
   const missing = missingFor(template, choice)
-  const built = template.build(choice, rules)
+  // Os ids nascem uma vez por escolha: tentar de novo não duplica as regras.
+  const built = useMemo(
+    () => template.build(choice, rules).map((r) => ({ ...r, id: newRuleId() })),
+    [template, choice, rules]
+  )
   return (
     <div className="flex min-w-0 flex-col gap-4 rounded-lg border border-brand bg-brand/10 p-3 sm:p-4">
       <h3 className="text-ds-md font-semibold text-strong">{template.title}</h3>
@@ -62,7 +67,7 @@ export default function TemplateSetup({
           Usar este modelo
         </Button>
         {built.length === 1 && (
-          <Button variant="secondary" disabled={busy || Boolean(missing)} onClick={() => onEdit(built[0])}>
+          <Button variant="secondary" disabled={busy || Boolean(missing)} onClick={() => onEdit({ ...built[0], id: undefined })}>
             Mudar antes
           </Button>
         )}

@@ -124,6 +124,9 @@ export default function EmbedBuilder({
           Tirar o cartão
         </Button>
       </div>
+      {(embed.author || embed.thumbnail || embed.url || embed.timestamp) && (
+        <p className="text-ds-xs text-muted">Este cartão tem mais partes (autor, miniatura, link ou data), que ficam como estão.</p>
+      )}
       {more && (
         <>
           <TextField

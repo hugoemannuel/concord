@@ -52,11 +52,12 @@ const list = (rules: BotRule[], over: Partial<BotPlace> = {}): string =>
     />
   )
 
-const form = (initial: BotRule, over: { rules?: BotRule[]; errors?: Record<string, string>; place?: BotPlace } = {}): string =>
+const form = (initial: BotRule, over: { isNew?: boolean; rules?: BotRule[]; errors?: Record<string, string>; place?: BotPlace } = {}): string =>
   html(
     <RuleForm
       bot={bot}
       initial={initial}
+      isNew={over.isNew ?? !initial.id}
       rules={over.rules ?? []}
       place={over.place ?? place()}
       errors={over.errors ?? {}}
