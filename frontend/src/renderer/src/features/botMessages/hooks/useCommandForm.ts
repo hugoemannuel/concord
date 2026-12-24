@@ -1,7 +1,14 @@
 import { useId, useRef, useState } from 'react'
-import { stepHighlight, suggestionKeyAction } from '../../../shared/lib/suggestionNav'
 import { nextField, type FieldDraft, type PickItem } from '../lib/commandForm'
-import { itemsOf, openPicker, pickerView, type OpenPicker, type PickerView } from '../lib/optionPicker'
+import {
+  itemsOf,
+  movePicker,
+  openPicker,
+  pickerKeyAction,
+  pickerView,
+  type OpenPicker,
+  type PickerView
+} from '../lib/optionPicker'
 import { exactItem } from '../lib/optionSources'
 import type { CommandOption } from '../lib/types'
 import { useCommandFormStore, type CommandForm } from '../store/commandFormStore'
@@ -69,6 +76,10 @@ export function useCommandForm(
     else focus('[type="submit"]')
   }
 
+  const pickHighlighted = (): void => {
+    if (picker) pick(picker.items[picker.highlight])
+  }
+
   const advance = (option: CommandOption): void => {
     const next = nextOf(option)
     if (next) focusField(next)
@@ -81,24 +92,12 @@ export function useCommandForm(
     advance(option)
   }
 
-  const step = (option: CommandOption, by: 1 | -1): void => {
-    const view = picker ?? pickerView(openPicker(option.name, ''), options, sources)
-    if (!view) return
-    setOpen({
-      name: option.name,
-      query: open?.query ?? '',
-      highlight: stepHighlight(view.highlight, by, view.items.length)
-    })
-  }
-
   const onPickerKey = (e: React.KeyboardEvent, option: CommandOption): void => {
-    const highlighted = picker !== null && picker.highlight >= 0
-    const action = suggestionKeyAction(e, highlighted)
-    // O Esc é do formulário (onFormKey).
-    if (action === null || action === 'close') return onTextKey(e, option)
+    const action = pickerKeyAction(e, picker)
+    if (action === null) return onTextKey(e, option)
     e.preventDefault()
-    if (action === 'pick' && picker) pick(picker.items[picker.highlight])
-    else step(option, e.key === 'ArrowDown' ? 1 : -1)
+    if (action === 'pick') pickHighlighted()
+    else setOpen(movePicker(open, option, sources, action))
   }
 
   return {

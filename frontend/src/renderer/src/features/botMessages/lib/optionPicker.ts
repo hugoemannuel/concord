@@ -1,4 +1,5 @@
 // A lista aberta por um campo do formulário de comando (uma por vez).
+import { stepHighlight, suggestionKeyAction, type SuggestionKey } from '../../../shared/lib/suggestionNav'
 import { pickerItems, pickerKind, type PickerKind, type PickItem } from './commandForm'
 import { choiceItems } from './optionSources'
 import type { CommandOption } from './types'
@@ -44,4 +45,23 @@ export function pickerView(
   const items = pickerItems(itemsOf(option, sources), open.query)
   const first = open.query.trim() && items.length > 0 ? 0 : -1
   return { option, kind, items, highlight: open.highlight ?? first }
+}
+
+/** Tecla no campo de lista: escolher o destaque, andar por ela, ou null (a tecla é do campo; o Esc, do formulário). */
+export function pickerKeyAction(e: SuggestionKey, view: PickerView | null): 'pick' | 1 | -1 | null {
+  const action = suggestionKeyAction(e, view !== null && view.highlight >= 0)
+  if (action === 'step') return e.key === 'ArrowDown' ? 1 : -1
+  return action === 'pick' ? 'pick' : null
+}
+
+/** A lista com o destaque um item adiante; fechada, abre já no primeiro (ou no último). */
+export function movePicker(
+  open: OpenPicker | null,
+  option: CommandOption,
+  sources: PickSources,
+  by: 1 | -1
+): OpenPicker | null {
+  const from = open ?? openPicker(option.name, '')
+  const view = pickerView(from, [option], sources)
+  return view && { ...from, highlight: stepHighlight(view.highlight, by, view.items.length) }
 }

@@ -22,10 +22,15 @@ import type { BotCommand } from '../lib/types'
 import { useCommandFormStore } from '../store/commandFormStore'
 import { useInteractionStore } from '../store/interactionStore'
 import BotsHost from './BotsHost'
+import { componentRows, type SelectView } from '../lib/componentView'
+import type { CommandFormControls } from '../hooks/useCommandForm'
+import BotSelectList from './BotSelectList'
 import CommandGate from './CommandGate'
 import CommandMenu from './CommandMenu'
+import OptionPickerList from './OptionPickerList'
 
 vi.stubGlobal('document', { body: null })
+vi.stubGlobal('window', { innerWidth: 1280, innerHeight: 800 })
 const ROOM = 'channel:c1'
 const bot = { id: 'b1', display_name: 'Dado' }
 const command: BotCommand = {
@@ -111,5 +116,63 @@ describe('modal de bot', () => {
     expect(html).toContain('Muito curto')
     expect(html).toContain('O bot não respondeu.')
     expect(html).toContain('Nunca escreva senhas')
+  })
+})
+
+describe('OptionPickerList', () => {
+  const list = (kind: string, item: object | null): string =>
+    renderToStaticMarkup(
+      <OptionPickerList
+        controls={
+          { listId: 'l', picker: { kind, option: { name: 'quem' }, items: item ? [item] : [], highlight: 0 } } as unknown as CommandFormControls
+        }
+      />
+    )
+
+  it('pessoa com o @, canal, cargo com a cor e escolha', () => {
+    expect(list('user', { value: 'u', label: 'Ana', detail: 'ana' })).toContain('@ana')
+    expect(list('channel', { value: 'c', label: 'geral' })).toContain('<svg')
+    expect(list('role', { value: 'r', label: 'Mod', color: '#ff0000' })).toContain('background:#ff0000')
+    expect(list('role', { value: 'r', label: 'Mod' })).toContain('background:transparent')
+    expect(list('choice', { value: 1, label: 'Azul' })).not.toContain('<svg')
+  })
+
+  it('nada encontrado: avisa em vez de sumir', () => {
+    expect(list('user', null)).toContain('Nada encontrado')
+    expect(renderToStaticMarkup(<OptionPickerList controls={{ picker: null } as CommandFormControls} />)).toBe('')
+  })
+})
+
+describe('BotSelectList', () => {
+  const view = (max: number): SelectView =>
+    componentRows([
+      {
+        type: 1,
+        components: [
+          {
+            type: 3, custom_id: 's', max_values: max, placeholder: 'Cores',
+            options: [{ label: 'Azul', value: 'a', description: 'Calma' }, { label: 'Verde', value: 'g' }]
+          }
+        ]
+      }
+    ])[0][0] as SelectView
+  const anchor = { getBoundingClientRect: () => ({ top: 0, bottom: 40, left: 0, right: 300, width: 300 }) } as HTMLElement
+  const html = (max: number, selected: string[]): string =>
+    renderToStaticMarkup(
+      <BotSelectList view={view(max)} selected={selected} anchor={anchor} onConfirm={() => {}} onClose={() => {}} />
+    )
+
+  it('uma escolha: sem botão de confirmar', () => {
+    const out = html(1, ['g'])
+    expect(out).toContain('aria-label="Cores"')
+    expect(out).toContain('Calma')
+    expect(out.match(/aria-selected="true"/g)).toHaveLength(1)
+    expect(out).not.toContain('Confirmar')
+  })
+
+  it('várias: conta, e só confirma com o mínimo', () => {
+    expect(html(2, ['a'])).toContain('1 de 2')
+    expect(html(2, ['a'])).toContain('aria-multiselectable="true"')
+    expect(html(2, [])).toMatch(/<button[^>]*disabled=""[^>]*>(?:(?!<\/button>).)*Confirmar/)
   })
 })

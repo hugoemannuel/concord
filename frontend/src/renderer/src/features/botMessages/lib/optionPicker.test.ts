@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { openPicker, pickerView } from './optionPicker'
+import { movePicker, openPicker, pickerKeyAction, pickerView } from './optionPicker'
 import type { CommandOption } from './types'
 
 const people = [
@@ -33,5 +33,30 @@ describe('lista do campo', () => {
     expect(pickerView(null, [quem], sources)).toBeNull()
     expect(pickerView(openPicker('x', ''), [quem], sources)).toBeNull()
     expect(pickerView(openPicker('t', ''), [{ name: 't', description: '', type: 'string' }], sources)).toBeNull()
+  })
+})
+
+describe('teclado da lista', () => {
+  const key = (k: string): Parameters<typeof pickerKeyAction>[0] => ({
+    key: k, altKey: false, ctrlKey: false, metaKey: false
+  })
+  const view = pickerView(openPicker('quem', 'bi'), [quem], sources)
+  const noHighlight = pickerView(openPicker('quem', ''), [quem], sources)
+
+  it('setas andam; Enter e Tab só escolhem com destaque; Esc fica para o formulário', () => {
+    expect(pickerKeyAction(key('ArrowDown'), view)).toBe(1)
+    expect(pickerKeyAction(key('ArrowUp'), null)).toBe(-1)
+    expect(pickerKeyAction(key('Enter'), view)).toBe('pick')
+    expect(pickerKeyAction(key('Enter'), noHighlight)).toBeNull()
+    expect(pickerKeyAction(key('Tab'), null)).toBeNull()
+    expect(pickerKeyAction(key('Escape'), view)).toBeNull()
+    expect(pickerKeyAction(key('a'), view)).toBeNull()
+  })
+
+  it('anda dando a volta, e a seta abre a lista fechada', () => {
+    expect(movePicker(null, quem, sources, 1)).toEqual({ name: 'quem', query: '', highlight: 0 })
+    expect(movePicker(null, quem, sources, -1)?.highlight).toBe(1)
+    expect(movePicker({ name: 'quem', query: '', highlight: 1 }, quem, sources, 1)?.highlight).toBe(0)
+    expect(movePicker(null, { name: 't', description: '', type: 'string' }, sources, 1)).toBeNull()
   })
 })

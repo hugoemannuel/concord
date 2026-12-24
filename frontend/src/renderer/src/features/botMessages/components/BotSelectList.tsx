@@ -108,7 +108,7 @@ export default function BotSelectList({
   }
   const onListKey = (e: React.KeyboardEvent): void => {
     const action = selectKeyAction(e.key, active, view.options.length)
-    if (action === null || action === 'close') return
+    if (action === null) return
     e.preventDefault()
     if (action === 'pick') pick(active)
     else setActive(action)
