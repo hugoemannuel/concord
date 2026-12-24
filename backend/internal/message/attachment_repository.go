@@ -2,7 +2,6 @@ package message
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"time"
 
@@ -110,30 +109,10 @@ func (r *Repository) CreateWithAttachments(ctx context.Context, msg *Message, at
 	}
 	defer tx.Rollback(ctx)
 
-	var gifMetaBytes []byte
-	if msg.GifMetadata != nil {
-		gifMetaBytes, _ = json.Marshal(msg.GifMetadata)
+	if err := insertMessage(ctx, tx, msg); err != nil {
+		return err
 	}
-
-	if _, err := tx.Exec(
-		ctx,
-		insertMessageSQL,
-		msg.ID,
-		msg.AuthorID,
-		msg.ChannelID,
-		msg.ConversationID,
-		msg.ReplyToID,
-		msg.Content,
-		nil, // system_kind: mensagem com anexo nunca é aviso de sistema
-		msg.MentionEveryone,
-		msg.StickerID,
-		msg.GifURL,
-		gifMetaBytes,
-		nil,   // call_invite
-		false, // tts
-		nil,   // tts_voice_channel_id
-		mentionRolesJSON(msg.MentionRoles),
-	); err != nil {
+	if err := linkImages(ctx, tx, msg.ID, msg.Rich); err != nil {
 		return err
 	}
 

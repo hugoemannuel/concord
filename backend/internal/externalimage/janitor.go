@@ -56,17 +56,21 @@ func (s *Store) Sweep(ctx context.Context) (int, error) {
 // esbarra nele de novo) e acerta o tamanho em memória.
 func (s *Store) trim(ctx context.Context, before time.Time) (int, error) {
 	total, err := s.index.TotalBytes(ctx)
-	if err != nil || total <= s.maxTotal {
-		s.used.Store(total)
+	if err != nil {
 		return 0, err
+	}
+	s.used.Store(total)
+	if total <= s.maxTotal {
+		return 0, nil
 	}
 	oldest, err := s.index.DropOldest(ctx, before, total-s.maxTotal/10*9)
 	removed := s.removeAll(oldest)
 	if err != nil {
 		return removed, err
 	}
-	total, err = s.index.TotalBytes(ctx)
-	s.used.Store(total)
+	if total, err = s.index.TotalBytes(ctx); err == nil {
+		s.used.Store(total)
+	}
 	return removed, err
 }
 

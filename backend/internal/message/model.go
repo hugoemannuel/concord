@@ -7,13 +7,15 @@ import (
 )
 
 type Author struct {
-	ID          string  `json:"id"`
-	Username    string  `json:"username"`
-	DisplayName string  `json:"display_name"`
-	AvatarURL   *string `json:"avatar_url,omitempty"`
+	ID          string          `json:"id"`
+	Username    string          `json:"username"`
+	DisplayName string          `json:"display_name"`
+	AvatarURL   *string         `json:"avatar_url,omitempty"`
 	NameStyle   namestyle.Style `json:"name_style"`
 	// AvatarDecorationURL: a moldura do avatar (#482).
 	AvatarDecorationURL *string `json:"avatar_decoration_url,omitempty"`
+	// IsBot: bot ou webhook (o selo ao lado do nome).
+	IsBot bool `json:"is_bot,omitempty"`
 }
 
 type ReplyPreview struct {
@@ -62,26 +64,26 @@ type Message struct {
 	SystemKind *string `json:"system_kind,omitempty"`
 	// "all"/"here" quando a mensagem pinga o canal (só dono/moderador, com
 	// anti-spam); nil = não pinga ninguém, mesmo com "@all" no texto.
-	MentionEveryone *string      `json:"mention_everyone"`
+	MentionEveryone *string `json:"mention_everyone"`
 	// Cargos que a mensagem pinga, com o handle escrito no texto (ADR 0065);
 	// nil = nenhum, mesmo com "@cargo" no texto.
-	MentionRoles []RoleMention `json:"mention_roles"`
-	Poll            *Poll        `json:"poll,omitempty"`
-	Attachments     []Attachment    `json:"attachments,omitempty"`
-	StickerID       *string         `json:"sticker_id,omitempty"`
-	Sticker         *StickerPreview `json:"sticker,omitempty"`
+	MentionRoles []RoleMention   `json:"mention_roles"`
+	Poll         *Poll           `json:"poll,omitempty"`
+	Attachments  []Attachment    `json:"attachments,omitempty"`
+	StickerID    *string         `json:"sticker_id,omitempty"`
+	Sticker      *StickerPreview `json:"sticker,omitempty"`
 	// Figurinha apagada na origem: o nome, para mostrar :nome: (ADR 0054).
-	DeletedStickerName *string `json:"deleted_sticker_name,omitempty"`
-	GifURL          *string         `json:"gif_url,omitempty"`
-	GifMetadata     *GifMetadata    `json:"gif_metadata,omitempty"`
+	DeletedStickerName *string      `json:"deleted_sticker_name,omitempty"`
+	GifURL             *string      `json:"gif_url,omitempty"`
+	GifMetadata        *GifMetadata `json:"gif_metadata,omitempty"`
 	// Convite para a call de um canal de voz (cartão na DM); nil = mensagem comum.
 	CallInvite *CallInvite `json:"call_invite,omitempty"`
 	// Mensagem /tts: o app de quem está em call lê o texto em voz (tts.go).
-	TTS             bool         `json:"tts,omitempty"`
+	TTS bool `json:"tts,omitempty"`
 	// Canal de voz cuja call ouve a TTS (tts.go); nil em DM e em TTS antiga:
 	// ninguém ouve em canal sem ele.
-	TTSVoiceChannelID *string `json:"tts_voice_channel_id,omitempty"`
-	CreatedAt       time.Time    `json:"created_at"`
+	TTSVoiceChannelID *string   `json:"tts_voice_channel_id,omitempty"`
+	CreatedAt         time.Time `json:"created_at"`
 	// Quando a mensagem some (conversa com prazo); nil = não expira.
 	ExpiresAt *time.Time `json:"expires_at,omitempty"`
 	// Mídia de visualização única (view_once.go); nil = mensagem comum.
@@ -96,6 +98,8 @@ type Message struct {
 	ForwardedFrom *ForwardedFrom `json:"forwarded_from,omitempty"`
 	// Tópico aberto a partir desta mensagem (topic_card.go); nil = nenhum.
 	Topic *TopicCard `json:"topic,omitempty"`
+	// Rich: embeds, botões e autoria de bot e webhook (rich.go).
+	Rich
 }
 
 type PinnedMessage struct {
@@ -112,8 +116,8 @@ type CreateEvent struct {
 	UserIDs        []string `json:"user_ids,omitempty"`
 	// AgeRestricted: mensagem de canal 18+; o aviso no app não mostra o texto.
 	// O hub preenche ao publicar.
-	AgeRestricted bool `json:"age_restricted,omitempty"`
-	Message        Message  `json:"message"`
+	AgeRestricted bool    `json:"age_restricted,omitempty"`
+	Message       Message `json:"message"`
 	// Topic: a mensagem é de um tópico (preenchido por topic.WrapMessages); o
 	// hub e o push avisam só quem participa.
 	Topic *TopicDelivery `json:"-"`

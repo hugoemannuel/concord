@@ -2,7 +2,6 @@ package message
 
 import (
 	"context"
-	"encoding/json"
 
 	"gin-quickstart/backend/internal/memberprofile"
 
@@ -20,12 +19,14 @@ func MessageRepository(db *pgxpool.Pool) *Repository {
 	}
 }
 
+// messageColumns: o nome e a foto que o webhook pediu na mensagem vêm no lugar dos
+// do autor, então o app antigo também os mostra.
 var messageColumns = `
 	m.id,
 	m.author_id,
 	u.username,
-	u.display_name,
-	` + memberprofile.AvatarExpr("smp", "u") + `,
+	COALESCE(m.author_name, u.display_name),
+	COALESCE(m.author_avatar_url, ` + memberprofile.AvatarExpr("smp", "u") + `),
 	` + memberprofile.NameStyleExpr("smp", "u") + `,
 	` + memberprofile.DecorationExpr("smp", "u") + `,
 	m.channel_id,
@@ -40,11 +41,19 @@ var messageColumns = `
 	rm.id,
 	rm.author_id,
 	ru.username,
-	ru.display_name,
-	` + memberprofile.AvatarExpr("rsmp", "ru") + `,
+	COALESCE(rm.author_name, ru.display_name),
+	COALESCE(rm.author_avatar_url, ` + memberprofile.AvatarExpr("rsmp", "ru") + `),
 	` + memberprofile.NameStyleExpr("rsmp", "ru") + `,
 	` + memberprofile.DecorationExpr("rsmp", "ru") + `,
 	rm.content,
+	u.is_bot,
+	ru.is_bot,
+	CASE WHEN u.bot_kind = 'webhook' THEN m.author_id END,
+	m.embeds,
+	m.components,
+	m.interaction,
+	m.content_is_fallback,
+	m.suppress_mentions,
 	m.sticker_id,
 	stk.server_id,
 	stk.name,
@@ -78,37 +87,15 @@ const messageFrom = `
 ` + messageProfileJoins
 
 func (r *Repository) Create(ctx context.Context, msg *Message) error {
-	var gifMetaBytes []byte
-	if msg.GifMetadata != nil {
-		gifMetaBytes, _ = json.Marshal(msg.GifMetadata)
+	if len(msg.Rich.imageIDs()) == 0 {
+		return insertMessage(ctx, r.db, msg)
 	}
-	return r.db.QueryRow(
-		ctx,
-		insertMessageSQL,
-		msg.ID,
-		msg.AuthorID,
-		msg.ChannelID,
-		msg.ConversationID,
-		msg.ReplyToID,
-		msg.Content,
-		msg.SystemKind,
-		msg.MentionEveryone,
-		msg.StickerID,
-		msg.GifURL,
-		gifMetaBytes,
-		callInviteBytes(msg.CallInvite),
-		msg.TTS,
-		msg.TTSVoiceChannelID,
-		mentionRolesJSON(msg.MentionRoles),
-	).Scan(
-		&msg.ID,
-		&msg.AuthorID,
-		&msg.ChannelID,
-		&msg.ConversationID,
-		&msg.ReplyToID,
-		&msg.Content,
-		&msg.CreatedAt,
-	)
+	return pgx.BeginFunc(ctx, r.db, func(tx pgx.Tx) error {
+		if err := insertMessage(ctx, tx, msg); err != nil {
+			return err
+		}
+		return linkImages(ctx, tx, msg.ID, msg.Rich)
+	})
 }
 
 func (r *Repository) FindByID(ctx context.Context, id string) (*Message, error) {
