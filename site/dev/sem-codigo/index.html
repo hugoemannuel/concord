@@ -38,11 +38,11 @@
 <h1>Bot sem código</h1>
 <p>Você diz &quot;quando isto acontecer, faça aquilo&quot; e a Salinha faz. Não há programa, servidor nem token: o bot fica ligado sempre.</p>
 <h2 id="do-zero-em-um-minuto"><a class="ancora" href="#do-zero-em-um-minuto">Do zero, em um minuto</a></h2>
-<ol><li>Abra <strong>Configurações → Bots e API</strong> e toque em <strong>Criar bot</strong>.</li><li>Em <strong>Começar</strong>, escolha o servidor em que ele vai ficar.</li><li>Escolha <strong>Sem código</strong> e monte a primeira regra. Se preferir, escolha <strong>Com IA</strong>, diga o que quer, leve o texto à sua IA e cole a resposta dela em <strong>Sem código</strong>.</li><li>Salve. A regra já vale.</li></ol>
+<ol><li>Abra <strong>Configurações → Bots e API</strong> e toque em <strong>Criar bot</strong>.</li><li>Em <strong>Começar</strong>, escolha o servidor em que ele vai ficar.</li><li>Escolha <strong>Sem código</strong> e monte a primeira regra. Se preferir, escolha <strong>Com IA</strong>, diga o que quer, leve o texto à sua IA e cole a resposta dela em <strong>Sem código → Colar da IA</strong>. Antes de salvar, o app mostra em frases o que vai mudar.</li><li>Salve. A regra já vale. Os <strong>Modelos prontos</strong> dão uma regra feita para você só ajustar.</li></ol>
 <p>O bot só faz o que o cargo dele deixa. Se uma regra não funciona, a ficha dela mostra o motivo da última falha.</p>
 <div class="aviso"><p><strong>Vai dar um cargo?</strong> O bot só entrega cargos que estão abaixo do dele, e o cargo do bot nasce no fim da lista. Em <strong>Configurações do servidor → Cargos</strong>, arraste o cargo do bot para cima do que ele vai dar, e deixe <strong>Gerenciar cargos</strong> ligado.</p></div>
 <h2 id="uma-regra-por-dentro"><a class="ancora" href="#uma-regra-por-dentro">Uma regra por dentro</a></h2>
-<p>As regras são uma lista em JSON, que dá para copiar, guardar e colar em outro bot. É também o que uma IA devolve.</p>
+<p>As regras são uma lista em JSON. <strong>Copiar as regras</strong> leva a lista para guardar ou para outro bot, e <strong>Colar da IA</strong> a recebe. É também o que uma IA devolve.</p>
 <div class="codigo"><span class="arquivo">regras.json</span><button type="button" class="copiar" data-copiar>Copiar</button><pre tabindex="0"><code class="lang-json">[
   {
     &quot;name&quot;: &quot;Boas-vindas&quot;,
@@ -52,7 +52,7 @@
     &quot;actions&quot;: [
       {
         &quot;type&quot;: &quot;send_message&quot;,
-        &quot;channel_id&quot;: &quot;ID-DO-CANAL&quot;,
+        &quot;channel_id&quot;: &quot;00000000-0000-4000-8000-000000000001&quot;,
         &quot;content&quot;: &quot;Oi, {usuario}! Que bom ter você em {servidor}.&quot;,
         &quot;components&quot;: [
           { &quot;type&quot;: 1, &quot;components&quot;: [{ &quot;type&quot;: 2, &quot;style&quot;: 3, &quot;label&quot;: &quot;Quero jogar&quot;, &quot;custom_id&quot;: &quot;quero-jogar&quot; }] }
@@ -64,7 +64,7 @@
     &quot;name&quot;: &quot;Cargo de quem joga&quot;,
     &quot;trigger&quot;: { &quot;type&quot;: &quot;button&quot;, &quot;custom_id&quot;: &quot;quero-jogar&quot; },
     &quot;actions&quot;: [
-      { &quot;type&quot;: &quot;toggle_role&quot;, &quot;role_id&quot;: &quot;ID-DO-CARGO&quot; },
+      { &quot;type&quot;: &quot;toggle_role&quot;, &quot;role_id&quot;: &quot;00000000-0000-4000-8000-000000000002&quot; },
       { &quot;type&quot;: &quot;reply&quot;, &quot;content&quot;: &quot;Feito! Toque de novo para desfazer.&quot;, &quot;ephemeral&quot;: true }
     ]
   },
@@ -78,11 +78,11 @@
   {
     &quot;name&quot;: &quot;Futebol de quinta&quot;,
     &quot;trigger&quot;: { &quot;type&quot;: &quot;schedule&quot;, &quot;daily_at&quot;: &quot;18:00&quot;, &quot;weekdays&quot;: [4] },
-    &quot;actions&quot;: [{ &quot;type&quot;: &quot;send_message&quot;, &quot;channel_id&quot;: &quot;ID-DO-CANAL&quot;, &quot;content&quot;: &quot;Hoje tem futebol! Quem vai?&quot; }]
+    &quot;actions&quot;: [{ &quot;type&quot;: &quot;send_message&quot;, &quot;channel_id&quot;: &quot;00000000-0000-4000-8000-000000000001&quot;, &quot;content&quot;: &quot;Hoje tem futebol! Quem vai?&quot; }]
   }
 ]</code></pre></div>
 <p>Até 50 regras por bot, cada uma com um gatilho e de 1 a 5 ações, feitas na ordem. A resposta (<code>reply</code> ou <code>random_reply</code>) sai por último, e só se as outras deram certo: &quot;Cargo dado!&quot; nunca mente. Se algo falha num comando ou botão, a pessoa é avisada. O formato completo, para o editor ou a IA conferir, está em <a href="/dev/regras.schema.json">regras.schema.json</a>. Campo desconhecido é erro.</p>
-<p><code>ID-DO-CANAL</code> e <code>ID-DO-CARGO</code> são UUIDs, não nomes. O texto pronto do app (<strong>Com IA</strong>) já leva os ids do seu servidor, e no editor você escolhe pelo nome.</p>
+<p><code>channel_id</code> e <code>role_id</code> são UUIDs, não nomes. O texto pronto do app (<strong>Com IA</strong>) já leva os do seu servidor. Os do exemplo (<code>00000000-0000-4000-8000-000000000001</code> e <code>00000000-0000-4000-8000-000000000002</code>) são de mentira: depois de colar, abra cada regra e escolha o canal e o cargo pelo nome.</p>
 <h2 id="gatilhos"><a class="ancora" href="#gatilhos">Gatilhos</a></h2>
 <div class="tabela" tabindex="0" role="region" aria-label="Tabela"><table><thead><tr><th><code>type</code></th><th>Quando</th><th>Campos</th></tr></thead><tbody><tr><td><code>command</code></td><td>Alguém usa <code>/nome</code></td><td><code>name</code>, <code>description</code>, <code>options</code> (como em <a href="/dev/comandos/#comandos-com-barra">Comandos</a>)</td></tr><tr><td><code>message</code></td><td>Alguém escreve um texto</td><td><code>match</code> (<code>contains</code>, <code>equals</code> ou <code>starts_with</code>) e <code>text</code></td></tr><tr><td><code>mention</code></td><td>Alguém menciona o bot, responde a ele ou escreve no privado dele</td><td>nenhum</td></tr><tr><td><code>member_join</code>, <code>member_leave</code></td><td>Alguém entra ou sai</td><td>nenhum</td></tr><tr><td><code>reaction</code></td><td>Alguém reage</td><td><code>emoji</code> e, se for numa mensagem só, <code>message_id</code></td></tr><tr><td><code>button</code></td><td>Alguém toca num botão que o bot mandou</td><td><code>custom_id</code>, igual ao do botão</td></tr><tr><td><code>schedule</code></td><td>De tempos em tempos</td><td><code>every_minutes</code> (de 5 a 10080), ou <code>daily_at</code> (&quot;HH:MM&quot;, horário de Brasília) com <code>weekdays</code> se quiser (0 é domingo, 6 é sábado)</td></tr></tbody></table></div>
 <ul><li><code>message</code> não liga para maiúsculas nem acentos, e <code>contains</code> acha a palavra ou a frase inteira: &quot;bom dia&quot; é achado em &quot;Bom dia, gente!&quot;, e &quot;oi&quot; não acha &quot;foi&quot;. Ele só funciona se o bot puder <strong>ler as mensagens</strong>: ligue na aba <strong>Acesso</strong> e aceite ao adicionar o bot.</li><li>Cada comando e cada <code>custom_id</code> aparece em uma regra só.</li><li>Bots e webhooks não disparam regra.</li></ul>

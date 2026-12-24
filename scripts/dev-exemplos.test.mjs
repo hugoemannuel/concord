@@ -202,13 +202,16 @@ test('exemplos da documentação', { skip: !database && 'defina TEST_DATABASE_UR
   await t.test('as regras da página do bot sem código', async (t) => {
     const page = readFileSync(path.join(ROOT, 'docs/dev/sem-codigo.md'), 'utf8')
     const role = await api(`/servers/${server.id}/roles`, { token: ana.token, method: 'POST', body: { name: 'Jogador', permissions: 0 } })
-    const rules = JSON.parse(/```json regras\.json\r?\n([\s\S]*?)```/.exec(page)[1].replaceAll('ID-DO-CANAL', channel.id).replaceAll('ID-DO-CARGO', role.id))
+    const pasted = JSON.parse(/```json regras\.json\r?\n([\s\S]*?)```/.exec(page)[1])
     const { bot } = await api('/bots', { token: ana.token, method: 'POST', body: { name: 'Bot de regras' } })
     t.after(() => api(`/bots/${bot.id}`, { token: ana.token, method: 'DELETE' }))
     await api(`/servers/${server.id}/bots/${bot.id}`, { token: ana.token, method: 'PUT', body: { permissions: P.VIEW_CHANNEL + P.SEND_MESSAGES + P.MANAGE_ROLES } })
     await liftBot(bot.id)
-    const report = await api(`/bots/${bot.id}/rules/validate`, { token: ana.token, method: 'POST', body: { rules } })
+    // Com os ids de mentira da página a colagem é aceita; depois a pessoa escolhe o canal e o cargo.
+    const report = await api(`/bots/${bot.id}/rules/validate`, { token: ana.token, method: 'POST', body: { rules: pasted } })
     assert.deepEqual([report.valid, report.errors], [true, []])
+    await api(`/bots/${bot.id}/rules`, { token: ana.token, method: 'PUT', body: { rules: pasted } })
+    const rules = JSON.parse(JSON.stringify(pasted).replaceAll('00000000-0000-4000-8000-000000000001', channel.id).replaceAll('00000000-0000-4000-8000-000000000002', role.id))
     await api(`/bots/${bot.id}/rules`, { token: ana.token, method: 'PUT', body: { rules } })
     const duda = await makeUser('Duda')
     await join(duda)

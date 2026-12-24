@@ -6,8 +6,8 @@ Você diz "quando isto acontecer, faça aquilo" e a Salinha faz. Não há progra
 
 1. Abra **Configurações → Bots e API** e toque em **Criar bot**.
 2. Em **Começar**, escolha o servidor em que ele vai ficar.
-3. Escolha **Sem código** e monte a primeira regra. Se preferir, escolha **Com IA**, diga o que quer, leve o texto à sua IA e cole a resposta dela em **Sem código**.
-4. Salve. A regra já vale.
+3. Escolha **Sem código** e monte a primeira regra. Se preferir, escolha **Com IA**, diga o que quer, leve o texto à sua IA e cole a resposta dela em **Sem código → Colar da IA**. Antes de salvar, o app mostra em frases o que vai mudar.
+4. Salve. A regra já vale. Os **Modelos prontos** dão uma regra feita para você só ajustar.
 
 O bot só faz o que o cargo dele deixa. Se uma regra não funciona, a ficha dela mostra o motivo da última falha.
 
@@ -15,7 +15,7 @@ O bot só faz o que o cargo dele deixa. Se uma regra não funciona, a ficha dela
 
 ## Uma regra por dentro
 
-As regras são uma lista em JSON, que dá para copiar, guardar e colar em outro bot. É também o que uma IA devolve.
+As regras são uma lista em JSON. **Copiar as regras** leva a lista para guardar ou para outro bot, e **Colar da IA** a recebe. É também o que uma IA devolve.
 
 ```json regras.json
 [
@@ -27,7 +27,7 @@ As regras são uma lista em JSON, que dá para copiar, guardar e colar em outro 
     "actions": [
       {
         "type": "send_message",
-        "channel_id": "ID-DO-CANAL",
+        "channel_id": "00000000-0000-4000-8000-000000000001",
         "content": "Oi, {usuario}! Que bom ter você em {servidor}.",
         "components": [
           { "type": 1, "components": [{ "type": 2, "style": 3, "label": "Quero jogar", "custom_id": "quero-jogar" }] }
@@ -39,7 +39,7 @@ As regras são uma lista em JSON, que dá para copiar, guardar e colar em outro 
     "name": "Cargo de quem joga",
     "trigger": { "type": "button", "custom_id": "quero-jogar" },
     "actions": [
-      { "type": "toggle_role", "role_id": "ID-DO-CARGO" },
+      { "type": "toggle_role", "role_id": "00000000-0000-4000-8000-000000000002" },
       { "type": "reply", "content": "Feito! Toque de novo para desfazer.", "ephemeral": true }
     ]
   },
@@ -53,14 +53,14 @@ As regras são uma lista em JSON, que dá para copiar, guardar e colar em outro 
   {
     "name": "Futebol de quinta",
     "trigger": { "type": "schedule", "daily_at": "18:00", "weekdays": [4] },
-    "actions": [{ "type": "send_message", "channel_id": "ID-DO-CANAL", "content": "Hoje tem futebol! Quem vai?" }]
+    "actions": [{ "type": "send_message", "channel_id": "00000000-0000-4000-8000-000000000001", "content": "Hoje tem futebol! Quem vai?" }]
   }
 ]
 ```
 
 Até 50 regras por bot, cada uma com um gatilho e de 1 a 5 ações, feitas na ordem. A resposta (`reply` ou `random_reply`) sai por último, e só se as outras deram certo: "Cargo dado!" nunca mente. Se algo falha num comando ou botão, a pessoa é avisada. O formato completo, para o editor ou a IA conferir, está em [regras.schema.json](https://salinha.bhrx.com.br/dev/regras.schema.json). Campo desconhecido é erro.
 
-`ID-DO-CANAL` e `ID-DO-CARGO` são UUIDs, não nomes. O texto pronto do app (**Com IA**) já leva os ids do seu servidor, e no editor você escolhe pelo nome.
+`channel_id` e `role_id` são UUIDs, não nomes. O texto pronto do app (**Com IA**) já leva os do seu servidor. Os do exemplo (`00000000-0000-4000-8000-000000000001` e `00000000-0000-4000-8000-000000000002`) são de mentira: depois de colar, abra cada regra e escolha o canal e o cargo pelo nome.
 
 ## Gatilhos
 
