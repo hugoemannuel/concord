@@ -33,10 +33,9 @@ type Opened struct {
 	Deliver func()
 }
 
-// Open confere quem pode o quê e abre a interação. Quem usa precisa ver a sala e
-// poder escrever nela; o bot precisa estar nela.
+// Open confere quem pode o quê e abre a interação. O bot precisa estar na sala.
 func (s *Service) Open(ctx context.Context, room message.Room, userID string, in Input) (Opened, error) {
-	if err := s.Rooms.CanSend(ctx, room, userID, false); err != nil {
+	if err := s.allowed(ctx, room, userID, in.Type); err != nil {
 		return Opened{}, err
 	}
 	sess, ev, err := s.use(ctx, room, userID, in)
@@ -60,6 +59,22 @@ func (s *Service) Open(ctx context.Context, room message.Room, userID string, in
 	s.start(sess)
 	ev.ID, ev.Token, ev.Type, ev.BotID = sess.id, sess.token, in.Type, sess.botID
 	return Opened{ID: sess.id, Deliver: func() { s.deliver(sess, target, ev) }}, nil
+}
+
+// allowed: comando pede ver a sala e escrever nela. Botão, lista e modal pedem só
+// ver (o de cargo costuma ficar num canal em que ninguém escreve), menos de quem
+// ainda não aceitou as regras do servidor, que também não reage nem vota.
+func (s *Service) allowed(ctx context.Context, room message.Room, userID, typ string) error {
+	if typ == TypeCommand {
+		return s.Rooms.CanSend(ctx, room, userID, false)
+	}
+	if err := s.Rooms.CanRead(ctx, room, userID); err != nil || room.ChannelID == "" {
+		return err
+	}
+	if err := permission.Refusal(ctx, s.Perms, room.ChannelID, userID); errors.Is(err, permission.ErrRulesPending) {
+		return err
+	}
+	return nil
 }
 
 // use lê a parte de cada tipo: de que bot é e o que a pessoa fez.

@@ -47,7 +47,7 @@ func TestRotasDoApp(t *testing.T) {
 		{"opção errada", "dono", `{"type":"command","bot_id":"robo","command":"ola","options":{"nome":3}}`, 400, `{"code":"invalid_option","error":"Escreva um texto.","option":"nome"}`},
 		{"comando que sumiu", "dono", `{"type":"command","bot_id":"robo","command":"x"}`, 404, `{"code":"command_not_found","error":"Este comando não existe mais."}`},
 		{"efêmera vencida", "dono", `{"type":"component","message_id":"x","interaction_id":"y"}`, 410, `"code":"interaction_expired"`},
-		{"quem não escreve", "bia", `{"type":"command"}`, 403, `"code":"missing_permission"`},
+		{"quem não escreve", "bia", `{"type":"command","bot_id":"robo","command":"ola"}`, 403, `"code":"missing_permission"`},
 		{"quem não vê", "estranho", `{"type":"command"}`, 404, `"code":"channel_not_found"`},
 	}
 	for _, tt := range tests {

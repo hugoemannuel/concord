@@ -78,6 +78,12 @@ func (w *world) Sees(ctx context.Context, room message.Room, botID string) bool 
 	perms, err := w.perms.ChannelPerms(ctx, room.ChannelID, botID)
 	return err == nil && perms&permission.ViewChannel != 0
 }
+func (w *world) CanRead(_ context.Context, _ message.Room, userID string) error {
+	if userID == "estranho" {
+		return message.ErrRoomNotFound
+	}
+	return nil
+}
 func (w *world) CanSend(_ context.Context, room message.Room, userID string, _ bool) error {
 	switch {
 	case userID == "estranho":

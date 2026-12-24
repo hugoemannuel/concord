@@ -10,6 +10,7 @@ import (
 
 	"gin-quickstart/backend/internal/botapp"
 	"gin-quickstart/backend/internal/message"
+	"gin-quickstart/backend/internal/permission"
 )
 
 // O bot que não lê as mensagens do servidor não descobre, pela resposta do
@@ -152,5 +153,22 @@ func TestAssinaturaErradaPrecisaDeUmaRecusaDeVerdade(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), "responder 401") {
 			t.Errorf("%s: %v", name, err)
 		}
+	}
+}
+
+// Canal em que ninguém escreve (regras, cargos): quem só lê aperta o botão e manda o
+// modal dele.
+func TestQuemSoLeUsaBotaoEModal(t *testing.T) {
+	w := newWorld(t)
+	w.reply(w.ola(), Reply, `{"content":"Regras",`+buttons+`}`)
+	press := Input{Type: TypeComponent, MessageID: "m1", CustomID: "mais"}
+	ev := w.open("bia", press)
+	w.reply(ev, OpenModal, `{"custom_id":"f","title":"T","fields":[{"id":"a","label":"A"}]}`)
+	w.open("bia", Input{Type: TypeModal, InteractionID: ev.ID, CustomID: "f", Values: []byte(`{}`)})
+
+	// Sem aceitar as regras do servidor, vê e lê, e mais nada: como reagir e votar.
+	w.snap.WithUnaccepted("bia")
+	if _, err := w.Open(context.Background(), geral, "bia", press); !errors.Is(err, permission.ErrRulesPending) {
+		t.Errorf("sem aceitar as regras: %v", err)
 	}
 }

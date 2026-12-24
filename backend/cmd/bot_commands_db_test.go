@@ -260,3 +260,39 @@ func TestDBEnderecoDasInteracoes(t *testing.T) {
 		t.Error("pessoa não é bot")
 	}
 }
+
+// Botão pede só ver o canal (o de cargo num canal em que ninguém escreve); comando
+// pede escrever. De castigo, que é das calls, a pessoa reage e aperta botão.
+func TestDBBotaoParaQuemSoLe(t *testing.T) {
+	w := newAdultApp(t)
+	open, secret := w.channel("regras", "text", false), w.channel("segredo", "text", false)
+	botID := w.newBot("dono", "Ajudante", nil)
+	w.must("Ajudante", http.MethodPut, "/bots/@me/commands", []any{map[string]any{"name": "ola", "description": "Diz oi"}}, http.StatusOK)
+	w.installBot("dono", botID, permission.ViewChannel|permission.SendMessages, false)
+	button := []any{map[string]any{"type": 1, "components": []any{map[string]any{"type": 2, "label": "Aceito", "custom_id": "aceito"}}}}
+	post := func(channelID string) string {
+		return w.must("Ajudante", http.MethodPost, "/channels/"+channelID+"/messages", map[string]any{"content": "Regras", "components": button}, http.StatusCreated).field("id")
+	}
+	inOpen, inSecret := post(open), post(secret)
+	deny := func(channelID string, perms int64) {
+		w.must("dono", http.MethodPut, "/servers/"+w.server+"/channels/"+channelID+"/overwrites/role/"+w.everyone(), map[string]any{"allow": 0, "deny": perms}, http.StatusOK)
+	}
+	deny(open, permission.SendMessages)
+	deny(secret, permission.ViewChannel)
+	w.must("dono", http.MethodPost, "/servers/"+w.server+"/castigos", map[string]any{"user_id": w.ids["ana"], "effects": map[string]any{"speak": true}, "duration": 300}, http.StatusOK)
+
+	press := func(messageID string) map[string]any {
+		return map[string]any{"type": "component", "message_id": messageID, "custom_id": "aceito"}
+	}
+	use := map[string]any{"type": "command", "bot_id": botID, "command": "ola"}
+	next := w.gateway("Ajudante")
+	w.must("ana", http.MethodPost, "/channels/"+open+"/messages/"+inOpen+"/reactions", map[string]any{"emoji": "👍"}, http.StatusOK)
+	w.must("ana", http.MethodPost, "/channels/"+open+"/interactions", press(inOpen), http.StatusAccepted)
+	if ev := next(); ev.User.ID != w.ids["ana"] || ev.Component.CustomID != "aceito" {
+		t.Errorf("evento = %+v", ev)
+	}
+	w.refuse("ana", http.MethodPost, "/channels/"+open+"/interactions", use, http.StatusForbidden, "missing_permission")
+	for _, body := range []any{press(inSecret), use} {
+		w.refuse("ana", http.MethodPost, "/channels/"+secret+"/interactions", body, http.StatusNotFound, "channel_not_found")
+	}
+}
