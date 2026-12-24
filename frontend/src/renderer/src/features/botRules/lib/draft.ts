@@ -15,13 +15,16 @@ export function newButtonId(): string {
   return `botao-${Array.from(bytes, (b) => b.toString(36).padStart(2, '0')).join('')}`
 }
 
+// design-allow: emoji sugerido para a reação (conteúdo)
+const SUGGESTED_EMOJI = '👍'
+
 const NEW_TRIGGER: Record<TriggerType, Trigger> = {
   command: { type: 'command', name: '', description: '' },
   message: { type: 'message', match: 'contains', text: '' },
   mention: { type: 'mention' },
   member_join: { type: 'member_join' },
   member_leave: { type: 'member_leave' },
-  reaction: { type: 'reaction', emoji: '👍' },
+  reaction: { type: 'reaction', emoji: SUGGESTED_EMOJI },
   button: { type: 'button', custom_id: '' },
   schedule: { type: 'schedule', daily_at: '09:00' }
 }
@@ -38,7 +41,7 @@ export function newAction(type: ActionType, places: Places | null): RuleAction {
   if (type === 'send_message') return { type, channel_id: places?.channels[0]?.id ?? '', content: '' }
   if (ROLE_ACTIONS.includes(type)) return { type, role_id: places?.roles[0]?.id ?? '' }
   if (type === 'random_reply') return { type, options: ['', ''] }
-  if (type === 'react') return { type, emoji: '👍' }
+  if (type === 'react') return { type, emoji: SUGGESTED_EMOJI }
   return type === 'delete_message' ? { type } : { type, content: '' }
 }
 

@@ -12,9 +12,11 @@ export const PLACES: Places = {
     { id: 'c3', name: 'regras' }
   ],
   roles: [
-    { id: 'r1', name: 'Vip', color: '#ff0000' },
-    { id: 'r2', name: 'Jogador' }
-  ]
+    { id: 'r1', name: 'Vip', position: 4, color: '#ff0000' },
+    { id: 'r2', name: 'Jogador', position: 1 }
+  ],
+  botRole: { id: 'rb', position: 2 },
+  roleOrder: ['r1', 'outro', 'rb', 'r2']
 }
 
 export const rule = (over: Partial<BotRule> = {}): BotRule => ({

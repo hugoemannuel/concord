@@ -144,6 +144,7 @@ export const TEMPLATES: RuleTemplate[] = [
           description: 'Sorteia alguém do servidor',
           options: [{ name: 'premio', description: 'O que a pessoa ganha', type: 'string', required: true, max: 200 }]
         },
+        // design-allow: emoji no texto da mensagem (conteúdo)
         actions: [{ type: 'reply', content: '🎉 {membro.aleatorio} ganhou **{opcao.premio}**!' }]
       }
     ]
