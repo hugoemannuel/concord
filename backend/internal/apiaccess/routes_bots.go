@@ -20,6 +20,7 @@ var botRoutes = []Route{
 	person("POST", "/api/bots", cred.ScopeBotsManage, "Cria um bot (o token fica para gerar no app)"),
 	person("GET", "/api/bots/directory", cred.ScopeServersRead, "Lista os bots da vitrine"),
 	person("GET", "/api/bots/:botId", cred.ScopeServersRead, "Mostra um bot seu ou um bot público"),
+	person("GET", "/api/bots/:botId/servers", cred.ScopeServersManage, "Lista os servidores em que você pode pôr um bot"),
 	person("PATCH", "/api/bots/:botId", cred.ScopeBotsManage, "Muda um bot seu"),
 	person("DELETE", "/api/bots/:botId", cred.ScopeBotsManage, "Apaga um bot seu"),
 	person("GET", "/api/bots/:botId/commands", cred.ScopeBotsManage, "Lista os comandos com barra de um bot seu"),

@@ -4,6 +4,7 @@ import { useServerAccess } from '../hooks/useServerAccess'
 import { showToast } from '../../../shared/store/toastStore'
 import { actionErrorMessage } from '../lib/permissionErrors'
 import type { Role } from '../lib/permissions'
+import { isManagedRole } from '../lib/roleList'
 import { serverDisplayName } from '../lib/serverNames'
 import Avatar from '../../../shared/ui/Avatar'
 import Button from '../../../shared/ui/Button'
@@ -44,7 +45,7 @@ function RoleMembers({
 
   return (
     <div className="space-y-6">
-      {manageable && !role.is_system && (
+      {manageable && !isManagedRole(role) && (
         <div>
           <Input
             label="Adicionar membros"
@@ -97,7 +98,7 @@ function RoleMembers({
                   <Avatar userId={m.user_id} name={nameOf(m)} avatarUrl={m.avatar_url} decorationUrl={m.avatar_decoration_url} size={24} />
                   <span className="truncate text-ds-sm text-strong">{nameOf(m)}</span>
                 </span>
-                {manageable && !role.is_system && access.canEditRolesOf(m.user_id) && (
+                {manageable && !isManagedRole(role) && access.canEditRolesOf(m.user_id) && (
                   <button
                     type="button"
                     onClick={() => void run(() => removeMemberRole(serverId, m.user_id, role.id))}

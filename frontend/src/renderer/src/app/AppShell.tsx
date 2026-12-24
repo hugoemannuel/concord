@@ -28,6 +28,7 @@ import BadgesModal from '../features/levels/components/BadgesModal'
 import BadgeUnlockToast from '../features/levels/components/BadgeUnlockToast'
 import ForwardMessageModal from '../features/chat/components/forward/ForwardMessageModal'
 import BotsHost from '../features/botMessages/components/BotsHost'
+import AddBotHost from '../features/bots/components/add/AddBotHost'
 import ReportModal from '../features/reports/components/ReportModal'
 import QuickSwitcherModal from '../features/friends/components/QuickSwitcherModal'
 import ShortcutsModal from '../features/settings/components/ShortcutsModal'
@@ -107,6 +108,7 @@ function AppShell(): React.JSX.Element {
       <AgendaHost />
       <ReportModal />
       <BotsHost />
+      <AddBotHost />
       <GuestVisitConfirmModal />
       <LevelUpMilestone />
       <ServerLevelUpOverlay />

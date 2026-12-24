@@ -57,7 +57,6 @@ var (
 type Bot struct {
 	PublicBot
 	OwnerID         *string `json:"owner_id"`
-	Visibility      string  `json:"visibility"`
 	Listing         string  `json:"listing"`
 	ListingNote     *string `json:"listing_note"`
 	InteractionsURL *string `json:"interactions_url"`
@@ -80,12 +79,29 @@ type PublicBot struct {
 	AccentColor *string `json:"accent_color"`
 	Bio         string  `json:"bio"`
 	Description string  `json:"description"`
+	// Owner: quem responde pelo bot; nil se a conta foi apagada.
+	Owner      *Owner `json:"owner"`
+	Visibility string `json:"visibility"`
 	// ReadsMessages: pede para ler as mensagens dos canais que enxerga.
 	ReadsMessages      bool      `json:"reads_messages"`
 	DefaultPermissions int64     `json:"default_permissions"`
 	Verified           bool      `json:"verified"`
 	ServerCount        int       `json:"server_count"`
 	CreatedAt          time.Time `json:"created_at"`
+}
+
+// Owner é o dono como os outros o veem.
+type Owner struct {
+	ID          string `json:"id"`
+	DisplayName string `json:"display_name"`
+}
+
+// ownerOf: nil sem dono.
+func ownerOf(id, name *string) *Owner {
+	if id == nil || name == nil {
+		return nil
+	}
+	return &Owner{ID: *id, DisplayName: *name}
 }
 
 // HexKey sai em hexadecimal no JSON (como a chave pública do Discord).

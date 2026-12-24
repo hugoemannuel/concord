@@ -31,9 +31,12 @@ func insertInstall(ctx context.Context, tx pgx.Tx, serverID, botID, actorID stri
 	return err
 }
 
-// SetInstall grava o aceite novo de um bot que já está no servidor.
+// SetInstall grava o aceite novo de um bot que já está no servidor. Quem instalou
+// continua o mesmo.
 func (r *Repository) SetInstall(ctx context.Context, serverID, botID, actorID string, reads bool) error {
-	_, err := r.db.Exec(ctx, upsertInstall, serverID, botID, actorID, reads)
+	_, err := r.db.Exec(ctx, `
+		INSERT INTO bot_installs (server_id, bot_id, installed_by, reads_messages) VALUES ($1, $2, $3, $4)
+		ON CONFLICT (server_id, bot_id) DO UPDATE SET reads_messages = EXCLUDED.reads_messages`, serverID, botID, actorID, reads)
 	return err
 }
 
@@ -42,8 +45,9 @@ func (r *Repository) Installed(ctx context.Context, serverID string) ([]Installe
 	rows, err := r.db.Query(ctx, `
 		SELECT i.bot_id::text, u.username, u.display_name, u.avatar_url, u.banner_url, u.banner_color, u.bio,
 			b.description, b.reads_messages, b.default_permissions, b.listing = 'approved', b.created_at,
+			b.visibility, o.id::text, o.display_name,
 			r.id::text, COALESCE(r.permissions, 0), i.reads_messages AND b.reads_messages, i.installed_by::text, i.created_at
-		FROM bot_installs i JOIN bots b ON b.user_id = i.bot_id JOIN users u ON u.id = i.bot_id
+		FROM bot_installs i JOIN bots b ON b.user_id = i.bot_id JOIN users u ON u.id = i.bot_id LEFT JOIN users o ON o.id = b.owner_id
 		LEFT JOIN roles r ON r.server_id = i.server_id AND r.bot_id = i.bot_id
 		WHERE i.server_id = $1 ORDER BY i.created_at LIMIT $2`, serverID, MaxPerServer)
 	if err != nil {
@@ -51,10 +55,13 @@ func (r *Repository) Installed(ctx context.Context, serverID string) ([]Installe
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (Installed, error) {
 		var i Installed
+		var ownerID, ownerName *string
 		b := &i.Bot
 		err := row.Scan(&b.ID, &b.Username, &b.Name, &b.AvatarURL, &b.BannerURL, &b.AccentColor, &b.Bio,
 			&b.Description, &b.ReadsMessages, &b.DefaultPermissions, &b.Verified, &b.CreatedAt,
+			&b.Visibility, &ownerID, &ownerName,
 			&i.RoleID, &i.Permissions, &i.ReadsMessages, &i.InstalledBy, &i.InstalledAt)
+		b.Owner = ownerOf(ownerID, ownerName)
 		return i, err
 	})
 }

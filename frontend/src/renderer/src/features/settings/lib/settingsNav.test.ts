@@ -89,7 +89,9 @@ describe('filterSections', () => {
   })
 
   it('"Plugins" acha a vitrine e a IA', () => {
-    for (const q of ['plugin', 'vitrine', 'chatgpt', 'cronometro']) expect(ids(q)).toEqual(['plugins'])
+    for (const q of ['plugin', 'chatgpt', 'cronometro']) expect(ids(q)).toEqual(['plugins'])
+    // Bots também têm vitrine.
+    expect(ids('vitrine').sort()).toEqual(['bots', 'plugins'])
   })
 
   it('sem resultado volta vazio', () => {

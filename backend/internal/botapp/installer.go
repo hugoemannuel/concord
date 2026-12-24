@@ -16,6 +16,7 @@ import (
 type installStore interface {
 	SetInstall(ctx context.Context, serverID, botID, actorID string, reads bool) error
 	Installed(ctx context.Context, serverID string) ([]Installed, error)
+	MemberServers(ctx context.Context, userID, botID string) ([]Target, error)
 	Servers(ctx context.Context, botID string) ([]BotServer, error)
 }
 
@@ -114,7 +115,7 @@ func (i *Installer) Install(ctx context.Context, serverID, actorID, botID string
 	if err != nil {
 		return nil, err
 	}
-	bot, err := i.installable(ctx, actorID, botID)
+	bot, err := i.wanted(ctx, snap, actorID, botID)
 	if err != nil {
 		return nil, err
 	}
@@ -130,6 +131,15 @@ func (i *Installer) Install(ctx context.Context, serverID, actorID, botID string
 	}
 	i.Bots.Access.Forget(bot.ID)
 	return i.installed(ctx, serverID, bot.ID)
+}
+
+// wanted: o bot que já está no servidor, seja de quem for (quem gerencia muda o
+// que ele pode e o que ele lê), ou um que a pessoa pode pôr.
+func (i *Installer) wanted(ctx context.Context, snap *permission.Snapshot, actorID, botID string) (Bot, error) {
+	if snap.IsMember(botID) {
+		return i.Bots.find(ctx, botID)
+	}
+	return i.installable(ctx, actorID, botID)
 }
 
 // installable: público, ou privado do próprio dono; suspenso não entra.

@@ -102,7 +102,8 @@ function StandardUserMenu({
 
       <StandardUserDMSection
         target={target}
-        username={username}
+        // Bot não tem amizade: sem o @, o menu não oferece o pedido.
+        username={member?.is_bot ? undefined : username}
         relationship={relationship}
         callIdle={callIdle}
         itemClass={itemClass}

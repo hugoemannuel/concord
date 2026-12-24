@@ -30,6 +30,7 @@ func Routes(router *gin.RouterGroup, h *Handler, authMiddleware, requireVerified
 	bots.GET("/:botId", h.Get)
 	bots.PATCH("/:botId", h.Update)
 	bots.DELETE("/:botId", h.Delete)
+	bots.GET("/:botId/servers", h.Targets)
 	bots.POST("/:botId/token", h.NewToken)
 	bots.POST("/:botId/avatar", h.UploadImage(Avatar))
 	bots.DELETE("/:botId/avatar", h.DeleteImage(Avatar))

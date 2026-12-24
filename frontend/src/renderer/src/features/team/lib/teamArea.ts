@@ -10,6 +10,8 @@ export const TEAM_PATH = '/time'
 export const TEAM_REPORTS_PATH = '/time/denuncias'
 /** Fila da vitrine de plugins e denúncias de plugins. */
 export const TEAM_PLUGINS_PATH = '/time/plugins'
+/** Bots que pediram para entrar na vitrine. */
+export const TEAM_BOTS_PATH = '/time/bots'
 
 const TEAM_PATHS = [TEAM_PATH, ADMIN_PATH, PANEL_PATH]
 

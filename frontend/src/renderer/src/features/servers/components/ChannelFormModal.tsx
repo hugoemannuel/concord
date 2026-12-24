@@ -14,6 +14,7 @@ import ChannelCategoryPicker from './ChannelCategoryPicker'
 import ChannelSlowmodeField from './ChannelSlowmodeField'
 import ChannelTemporaryFields from './ChannelTemporaryFields'
 import ChannelRulesFields from './ChannelRulesFields'
+import ChannelWebhooksLink from '../../webhooks/components/ChannelWebhooksLink'
 import { ForumIcon, VolumeIcon } from '../../../shared/ui/icons'
 import { actionErrorMessage } from '../lib/permissionErrors'
 import { channelSlug } from '../lib/channelSidebar'
@@ -229,6 +230,7 @@ function ChannelFormDialog({
         {editing && <ChannelTemporaryFields value={temporary} onChange={setTemporary} />}
         {!editing && <ChannelTypePicker type={type} onChange={setType} />}
         <ChannelRulesFields type={editing?.type ?? type} value={rules} onChange={setRules} />
+        {editing && <ChannelWebhooksLink channel={editing} onOpen={closeForm} />}
         {!editing && <ChannelCategoryPicker serverId={server.id} value={categoryId} onChange={setCategoryId} />}
         {!editing && (
           <PrivateChannelFields
