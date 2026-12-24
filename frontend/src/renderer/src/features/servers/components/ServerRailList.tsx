@@ -6,6 +6,7 @@ import { useServersVoiceActivity } from '../../call/hooks/useServersVoiceActivit
 import { voiceServerId, type VoiceMember } from '../../call/lib/voiceServer'
 import { useCallStore } from '../../call/store/callStore'
 import { useChatStore } from '../../chat/store/chatStore'
+import { usePendingCountsStore } from '../../joinrequests/store/pendingCountsStore'
 import { isMutedNow, type NotifySettings } from '../../notifications/lib/notificationMute'
 import { useNotifySettingsStore } from '../../notifications/store/notifySettingsStore'
 import type { Server } from '../api/servers'
@@ -30,6 +31,7 @@ interface RailItemEnv {
   voiceActivity: Map<string, VoiceMember[]>
   unreadByServer: Record<string, number>
   mentionsByServer: Record<string, number>
+  requestsByServer: Record<string, number>
   notifyServers: Record<string, NotifySettings>
   now: number
   drag: ServerRailDrag
@@ -46,7 +48,8 @@ function buildServerView(srv: Server, env: RailItemEnv): { isActive: boolean; vi
     mentions: env.mentionsByServer[srv.id],
     unread: env.unreadByServer[srv.id],
     inMyCall: srv.id === env.voiceSrvId,
-    hasCall: people !== undefined
+    hasCall: people !== undefined,
+    requests: env.requestsByServer[srv.id]
   })
   return { isActive, view, people }
 }
@@ -122,6 +125,7 @@ function ServerRailList(): React.JSX.Element {
   const voiceActivity = useServersVoiceActivity(servers.map((srv) => srv.id))
   const unreadByServer = useChatStore((s) => s.unreadByServer)
   const mentionsByServer = useChatStore((s) => s.mentionsByServer)
+  const requestsByServer = usePendingCountsStore((s) => s.counts)
   const notifyServers = useNotifySettingsStore((s) => s.servers)
   const now = useNow()
 
@@ -135,6 +139,7 @@ function ServerRailList(): React.JSX.Element {
     voiceActivity,
     unreadByServer,
     mentionsByServer,
+    requestsByServer,
     notifyServers,
     now,
     drag,

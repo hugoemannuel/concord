@@ -20,6 +20,7 @@ describe('JoinRequestList', () => {
     expect(html).toContain('Aceitar')
     expect(html).toContain('Recusar')
     expect(html).not.toContain('bg-brand')
+    expect(html).toContain('aria-label="Ver perfil de Bia"')
   })
 
   it('quem tem registro de má conduta mostra o histórico sozinho', () => {

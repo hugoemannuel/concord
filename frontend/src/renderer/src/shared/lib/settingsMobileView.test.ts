@@ -14,6 +14,12 @@ describe('settingsMobileView', () => {
     expect(start).toEqual({ view: 'list', key: 'account' })
   })
 
+  it('por um atalho, abre direto na seção, e voltar leva à lista', () => {
+    const direct = settingsMobileStart('join-requests', true)
+    expect(direct.view).toBe('detail')
+    expect(settingsMobileView(direct, { type: 'back' }).view).toBe('list')
+  })
+
   it('escolher outra seção abre o detalhe dela', () => {
     expect(settingsMobileView(start, { type: 'section', key: 'privacy' })).toEqual({
       view: 'detail',

@@ -3,6 +3,7 @@ import { useServerStore } from '../store/serverStore'
 import { useServerLayoutStore } from '../store/serverLayoutStore'
 import { useMyRolesStore } from '../store/myRolesStore'
 import { useProposalStore } from '../../proposals/store/proposalStore'
+import { usePendingCountsStore } from '../../joinrequests/store/pendingCountsStore'
 import { useChatStore } from '../../chat/store/chatStore'
 
 // Carrega o que a barra lateral mostra (servidores, layout, propostas, canais)
@@ -40,6 +41,11 @@ export function useServerRailSync(): void {
   useEffect(() => {
     void fetchMyRoles()
   }, [servers, fetchMyRoles])
+
+  // Pedidos de entrada esperando nos servidores que eu gerencio (selo no ícone).
+  useEffect(() => {
+    void usePendingCountsStore.getState().load()
+  }, [servers])
 
   useEffect(() => {
     const ids = servers.map((s) => s.id)

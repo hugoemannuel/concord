@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import ServerRailItem from './ServerRailItem'
 import type { ServerRailView } from '../lib/serverRailView'
 
-const quiet: ServerRailView = { dimmed: false, badge: 0, voice: null }
+const quiet: ServerRailView = { dimmed: false, badge: 0, voice: null, requests: 0 }
 const noop = (): void => {}
 
 function render(view: ServerRailView, extra: { iconUrl?: string | null; isActive?: boolean } = {}) {
@@ -33,7 +33,7 @@ describe('ServerRailItem', () => {
   })
 
   it('selo de não lidas, apagado e ativo', () => {
-    const html = render({ dimmed: true, badge: 120, voice: null }, { isActive: true })
+    const html = render({ dimmed: true, badge: 120, voice: null, requests: 0 }, { isActive: true })
     expect(html).toContain('99+')
     expect(html).toContain('opacity-50')
     expect(html).toContain('bg-brand text-white')

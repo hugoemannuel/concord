@@ -18,6 +18,8 @@ interface SettingsShellProps {
    * da lista para a seção.
    */
   sectionKey?: string
+  /** Aberta por um atalho da seção: no celular, já começa nela em vez da lista. */
+  startInSection?: boolean
   title: string
   titleClassName: string
   /** Largura máxima da coluna do conteúdo (ex.: `max-w-[740px]`). */
@@ -38,6 +40,7 @@ function SettingsShell({
   ariaLabel,
   nav,
   sectionKey,
+  startInSection = false,
   title,
   titleClassName,
   contentClassName,
@@ -46,7 +49,9 @@ function SettingsShell({
   overlay,
   children
 }: SettingsShellProps): React.JSX.Element {
-  const [mobile, dispatch] = useReducer(settingsMobileView, sectionKey, settingsMobileStart)
+  const [mobile, dispatch] = useReducer(settingsMobileView, sectionKey, (key) =>
+    settingsMobileStart(key, startInSection)
+  )
   // Trocou de seção pela lista: no celular, abre a seção.
   if (mobile.key !== sectionKey) dispatch({ type: 'section', key: sectionKey })
   const columns = settingsShellClasses(mobile.view)

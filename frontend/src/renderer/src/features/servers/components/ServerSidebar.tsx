@@ -29,6 +29,7 @@ import { CategoryPanel, type MoveChannel } from './CategoryPanel'
 import { SidebarAreaMenu } from './SidebarAreaMenu'
 import SidebarTopics from '../../topics/components/SidebarTopics'
 import { useServerTopicsSync } from '../../topics/hooks/useServerTopicsSync'
+import PendingRequestsRow from '../../joinrequests/components/PendingRequestsRow'
 import ServerMatchesSection from '../../salinhasEmJogo/components/ServerMatchesSection'
 
 /** O que as linhas de canal das duas seções compartilham. */
@@ -212,6 +213,7 @@ export function ServerSidebar(): React.JSX.Element {
         >
           <ResizeHandle {...sidebar.handleProps} />
           <ServerHeaderMenu server={server} access={access} />
+          {server && <PendingRequestsRow serverId={server.id} />}
           <ChannelLists server={server} access={access} />
           {/* "Voz conectada" na chamada + a barra do usuário (igual em todas as telas) */}
           <SidebarFooter />

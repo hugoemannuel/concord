@@ -4,6 +4,7 @@ import { useServerSettingsStore } from '../store/serverSettingsStore'
 import { useServerStore } from '../store/serverStore'
 import { useChatStore } from '../../chat/store/chatStore'
 import { useServerAccess } from '../hooks/useServerAccess'
+import { useProfileCardStore } from '../../profile/store/profileCardStore'
 import { escClosesSettings } from '../../settings/lib/settingsNav'
 import { modalStack } from '../../../shared/lib/modalStack'
 import { showToast } from '../../../shared/store/toastStore'
@@ -87,6 +88,7 @@ function ServerSettingsScreen(): React.JSX.Element | null {
 
 function ServerSettingsContent(): React.JSX.Element | null {
   const wanted = useServerSettingsStore((s) => s.section)
+  const direct = useServerSettingsStore((s) => s.direct)
   const goTo = useServerSettingsStore((s) => s.goTo)
   const close = useServerSettingsStore((s) => s.close)
   const server = useServerStore((s) => s.currentServer)
@@ -103,8 +105,9 @@ function ServerSettingsContent(): React.JSX.Element | null {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
-      // Esc num modal por cima (permissões, confirmação) fecha só ele.
-      if (escClosesSettings(e, modalStack.hasOpen())) close()
+      // Esc num modal ou num cartão de perfil por cima fecha só ele.
+      const cardOpen = useProfileCardStore.getState().target !== null
+      if (escClosesSettings(e, modalStack.hasOpen() || cardOpen)) close()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -130,6 +133,7 @@ function ServerSettingsContent(): React.JSX.Element | null {
     <SettingsShell
       ariaLabel="Configurações do servidor"
       sectionKey={current}
+      startInSection={direct}
       title={label}
       titleClassName="text-ds-lg font-bold text-strong"
       contentClassName="max-w-[960px]"
