@@ -194,6 +194,10 @@ func (t tool) decode(raw map[string]any) (args, error) {
 	if problems := s.check("", value); len(problems) > 0 {
 		return nil, errors.New("Corrija os argumentos:\n- " + strings.Join(problems, "\n- "))
 	}
+	// As rotas querem o @ sem o "@".
+	if name, ok := value["username"].(string); ok {
+		value["username"] = strings.TrimPrefix(strings.TrimSpace(name), "@")
+	}
 	return value, nil
 }
 

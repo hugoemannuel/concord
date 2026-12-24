@@ -172,3 +172,8 @@ func (s *Server) run(ctx context.Context, t tool, raw map[string]any, who sessio
 	}
 	return success(value)
 }
+
+// MissingRoutes: o que a tabela usa e este roteador (ou a API pública) não tem.
+func MissingRoutes(registered gin.RoutesInfo) []string {
+	return newCatalog(allTools(), registered).missing
+}
