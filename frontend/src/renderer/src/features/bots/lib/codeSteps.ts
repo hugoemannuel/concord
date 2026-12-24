@@ -28,3 +28,9 @@ bot.command('ola', 'Diz oi', (i) => i.reply(\`Oi, \${i.user.display_name}!\`))
 bot.start()
 `
 }
+
+/** O próximo passo depois que o bot liga: usar o comando ou, antes, pô-lo no servidor. */
+export function onlineHint(target: { name: string; installed: boolean } | null): string {
+  if (target?.installed) return `Escreva /ola num canal de ${target.name}.`
+  return 'Agora adicione o bot a um servidor, no começo desta página, e escreva /ola num canal dele.'
+}

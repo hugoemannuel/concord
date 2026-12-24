@@ -30,6 +30,9 @@ function AddByLink({ serverId }: { serverId: string }): React.JSX.Element {
       <Input
         label="Link do bot"
         placeholder="https://…/bots/…/adicionar"
+        inputMode="url"
+        autoComplete="off"
+        spellCheck={false}
         value={text}
         error={wrong ? 'Não é um link de bot.' : null}
         onChange={(e) => setText(e.target.value)}

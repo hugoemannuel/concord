@@ -1,5 +1,5 @@
 import { apiOrigin, DEV_DOCS_URL, SDK_URL } from '../../lib/devLinks'
-import { envFile, hideToken, RUN_COMMAND, sampleCode } from '../../lib/codeSteps'
+import { envFile, hideToken, onlineHint, RUN_COMMAND, sampleCode } from '../../lib/codeSteps'
 import { useMyBotsStore } from '../../store/myBotsStore'
 import CodeBlock from '../CodeBlock'
 import BotOnlineSign from './BotOnlineSign'
@@ -12,7 +12,6 @@ const LINK = 'text-link hover:underline'
 export default function CodePath({ bot, target }: PathProps): React.JSX.Element {
   const token = useMyBotsStore((s) => s.tokens[bot.id]) ?? null
   const env = envFile(token, apiOrigin())
-  const where = target ? `Escreva /ola num canal de ${target.name}.` : 'Escreva /ola num canal em que ele está.'
   return (
     <div className="flex flex-col gap-5">
       <ol className="flex flex-col gap-5">
@@ -42,7 +41,7 @@ export default function CodePath({ bot, target }: PathProps): React.JSX.Element 
           <CodeBlock title="Terminal, dentro da pasta" code={RUN_COMMAND} />
         </Step>
       </ol>
-      <BotOnlineSign botId={bot.id} hint={where} />
+      <BotOnlineSign botId={bot.id} hint={onlineHint(target)} />
       <p className="text-ds-sm text-muted">
         Botões, listas, formulários e eventos estão na{' '}
         <a href={DEV_DOCS_URL} target="_blank" rel="noopener noreferrer" className={LINK}>

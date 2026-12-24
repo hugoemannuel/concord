@@ -7,6 +7,7 @@ import { usePromptServer } from '../../hooks/usePromptServer'
 import { AI_SITES, type AiSite } from '../../lib/ai/aiSites'
 import { buildBotPrompt, type BotPromptFormat } from '../../lib/ai/botPrompt'
 import { apiOrigin, LLMS_URL } from '../../lib/devLinks'
+import Fold from '../Fold'
 import type { PathId, PathProps } from './paths'
 import Step from './Step'
 
@@ -90,18 +91,15 @@ export default function AiPath({ bot, target, request, onRequest, onPath }: Path
           {server && `, com os nomes dos canais abertos e dos cargos de ${server.name}`}. O token não vai. Serve em
           qualquer IA.
         </p>
-        <details className="min-w-0 text-ds-xs">
-          <summary className="focus-ring min-h-10 cursor-pointer content-center rounded text-link hover:underline">
-            Ver o texto
-          </summary>
+        <Fold title="Ver o texto">
           <pre
             tabIndex={0}
             aria-label="Texto para a IA"
-            className="focus-ring-inset max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-input p-3 font-mono text-normal"
+            className="focus-ring-inset max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-input p-3 font-mono text-ds-xs text-normal"
           >
             {prompt}
           </pre>
-        </details>
+        </Fold>
       </Step>
       <AfterStep format={format} onPath={onPath} />
     </ol>

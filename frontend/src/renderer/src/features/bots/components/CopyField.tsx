@@ -18,7 +18,7 @@ export default function CopyField({
 }): React.JSX.Element {
   return (
     <div role="group" aria-label={label} className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
-      <code className="min-w-0 flex-1 select-all break-all rounded bg-input px-3 py-2.5 font-mono text-ds-xs text-normal">
+      <code translate="no" className="min-w-0 flex-1 select-all break-all rounded bg-input px-3 py-2.5 font-mono text-ds-xs text-normal">
         {shown}
       </code>
       <Button variant="secondary" icon={CopyIcon} className="shrink-0" onClick={() => void copyText(value)}>

@@ -165,6 +165,16 @@ describe('a ficha', () => {
     )
   })
 
+  it('avançado: avisa quando o endereço HTTP foi desligado', () => {
+    const bot = fullBot({
+      interactions_url: 'https://x.test',
+      interactions_disabled_at: '2026-12-23T12:00:00Z',
+      interactions_error: 'O endereço não respondeu.'
+    })
+    expect(html(<AdvancedTab bot={bot} />)).toContain('foi desligado. O endereço não respondeu.')
+    expect(html(<AdvancedTab bot={fullBot()} />)).not.toContain('foi desligado')
+  })
+
   it('avançado: o token só aparece logo depois de criado', () => {
     expect(html(<AdvancedTab bot={fullBot()} />)).not.toContain('Guarde o token')
     useMyBotsStore.setState({ tokens: { [BOT_ID]: 'sb_x' } })

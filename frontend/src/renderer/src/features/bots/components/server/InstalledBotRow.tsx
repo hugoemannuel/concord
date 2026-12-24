@@ -45,7 +45,7 @@ export default function InstalledBotRow({
           <Button size="sm" variant="secondary" className="max-sm:min-h-10" onClick={() => setOpen('permissoes')}>
             Permissões
           </Button>
-          <Button size="sm" variant="ghost" className="text-danger max-sm:min-h-10" onClick={() => setOpen('tirar')}>
+          <Button size="sm" variant="ghost" className="text-danger! max-sm:min-h-10" onClick={() => setOpen('tirar')}>
             Tirar
           </Button>
         </div>

@@ -25,6 +25,7 @@ function Commands({ commands }: { commands: CardCommand[] }): React.JSX.Element 
           <li
             key={c.name}
             title={c.description}
+            translate="no"
             className="max-w-full truncate rounded bg-fg/10 px-1.5 py-0.5 font-mono text-ds-xs text-normal"
           >
             /{c.name}

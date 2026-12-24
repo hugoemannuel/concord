@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { envFile, hideToken, RUN_COMMAND, sampleCode } from './codeSteps'
+import { envFile, hideToken, onlineHint, RUN_COMMAND, sampleCode } from './codeSteps'
 
 describe('passos com código', () => {
   it('o .env leva o token e o endereço deste servidor', () => {
@@ -10,6 +10,11 @@ describe('passos com código', () => {
   it('na tela o token aparece escondido', () => {
     expect(hideToken('SALINHA_TOKEN=sb_abcdef\n', 'sb_abcdef')).toBe('SALINHA_TOKEN=sb_••••••••\n')
     expect(hideToken('nada', null)).toBe('nada')
+  })
+
+  it('ligou: manda usar o comando só onde o bot já está', () => {
+    expect(onlineHint({ name: 'Turma', installed: true })).toBe('Escreva /ola num canal de Turma.')
+    for (const t of [null, { name: 'Turma', installed: false }]) expect(onlineHint(t)).toContain('adicione o bot')
   })
 
   it('o código nunca leva o token e escapa o nome do bot', () => {

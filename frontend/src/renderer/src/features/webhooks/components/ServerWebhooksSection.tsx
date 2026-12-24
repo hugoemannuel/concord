@@ -36,11 +36,12 @@ function CreateWebhook({
   return (
     <form
       onSubmit={(e) => void submit(e)}
-      className="grid gap-3 rounded-xl border border-subtle bg-surface p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
+      className="grid gap-3 rounded-xl border border-subtle bg-surface p-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto] lg:items-end"
     >
       <Input
         label="Nome"
         placeholder="ex.: Avisos do GitHub"
+        autoComplete="off"
         value={name}
         maxLength={MAX_WEBHOOK_NAME}
         onChange={(e) => setName(e.target.value)}

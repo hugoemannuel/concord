@@ -133,7 +133,7 @@ function DeleteWebhook({ webhook, onDeleted }: Pick<WebhookEditorProps, 'webhook
   const [asking, setAsking] = useState(false)
   return (
     <>
-      <Button variant="ghost" className="self-start text-danger" onClick={() => setAsking(true)}>
+      <Button variant="ghost" className="self-start text-danger!" onClick={() => setAsking(true)}>
         Apagar webhook
       </Button>
       <ConfirmModal
