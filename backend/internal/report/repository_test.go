@@ -27,7 +27,7 @@ func TestRepositoryHelpers(t *testing.T) {
 	}
 
 	q, args := buildQueueQuery("r.destination = 'server' AND r.server_id = $1", []any{"s1"}, ListFilter{
-		Status:     StatusOpen,
+		Status:     StatusResolved,
 		TargetType: TargetMessage,
 		Limit:      10,
 	})
@@ -36,5 +36,13 @@ func TestRepositoryHelpers(t *testing.T) {
 	}
 	if len(args) != 4 || args[3] != 10 {
 		t.Fatalf("args inesperados: %+v", args)
+	}
+
+	// Aberta e aguardando resposta não usam argumento: os números seguintes não pulam.
+	for _, st := range []Status{StatusOpen, StatusWaiting} {
+		q, args = buildQueueQuery("r.destination = 'salinha'", nil, ListFilter{Status: st, TargetType: TargetMessage, Limit: 10})
+		if !strings.Contains(q, "r.target_type = $1") || !strings.Contains(q, "LIMIT $2") || len(args) != 2 {
+			t.Fatalf("query de %s inesperada: %s %+v", st, q, args)
+		}
 	}
 }

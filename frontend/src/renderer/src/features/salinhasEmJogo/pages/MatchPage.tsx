@@ -8,7 +8,7 @@ import MatchManage from '../components/MatchManage'
 import MatchMeta from '../components/MatchMeta'
 import SeatList from '../components/SeatList'
 import { useMatchActions, type MatchActions } from '../hooks/useMatchActions'
-import { useViewer } from '../hooks/useViewer'
+import { usePostViewer } from '../hooks/usePostViewer'
 import { SALINHAS_PATH, filledCount, freeLabel, freeSeats, seatsOf, type Viewer } from '../lib/matches'
 import { useSalinhasStore } from '../store/salinhasStore'
 
@@ -71,7 +71,7 @@ export function MatchDetail({
               <Sides match={match} me={viewer.userId} />
               {match.status === 'open' && (
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end [&>*]:sm:min-w-56">
-                  <MatchManage match={match} me={viewer.userId} actions={actions} />
+                  <MatchManage match={match} viewer={viewer} actions={actions} />
                   <MatchAction match={match} viewer={viewer} actions={actions} inDetail />
                 </div>
               )}
@@ -89,7 +89,8 @@ function MatchPage(): React.JSX.Element {
   const match = useSalinhasStore((s) => s.byId[id])
   const missing = useSalinhasStore((s) => Boolean(s.missing[id]))
   const loadOne = useSalinhasStore((s) => s.loadOne)
-  const viewer = useViewer()
+  // Com Gerenciar servidor no servidor aberto: aceitar o desafio ou remover a partida dele.
+  const { viewer } = usePostViewer()
   const actions = useMatchActions()
   useEffect(() => {
     void loadOne(id)

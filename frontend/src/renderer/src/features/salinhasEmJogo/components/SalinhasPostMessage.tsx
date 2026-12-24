@@ -6,6 +6,7 @@ import { MessageTime } from '../../chat/components/MessageTime'
 import { SALINHA_BOT_USER_ID } from '../../music/lib/bots'
 import { useMatchActions } from '../hooks/useMatchActions'
 import { usePostViewer } from '../hooks/usePostViewer'
+import { canCancel } from '../lib/manage'
 import { matchIdInMessage, postText } from '../lib/matchLink'
 import { postAction } from '../lib/postAction'
 import { useSalinhasStore } from '../store/salinhasStore'
@@ -31,6 +32,7 @@ function PostCard({ id }: { id: string }): React.JSX.Element | null {
         match={match}
         action={postAction(match, viewer, serverName)}
         actions={actions}
+        canRemove={canCancel(match, viewer)}
         onShowTeams={() => setShowTeams(true)}
       />
       {showTeams && <TeamsModal match={match} me={viewer.userId} actions={actions} onClose={() => setShowTeams(false)} />}

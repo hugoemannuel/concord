@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { guestIdsOf } from './guestRoster'
+import { guestIdsOf, isGuestOf } from './guestRoster'
 import type { CallParticipant } from '../../call/api/calls'
 
 const p = (user_id: string, guest_of?: string): CallParticipant => ({
@@ -20,5 +20,20 @@ describe('visitantes da call', () => {
 
   it('DM não tem visitante', () => {
     expect(guestIdsOf({ call: null, participants: [p('b', 'srv')] })).toEqual([])
+  })
+})
+
+describe('selo Visitante na lista do canal de voz', () => {
+  it('visitante deste servidor leva o selo', () => {
+    expect(isGuestOf(p('ana', 'meu'), 'meu')).toBe(true)
+  })
+
+  it('com vaga numa partida de outro servidor, no próprio servidor não é visitante', () => {
+    expect(isGuestOf(p('hugo', 'game-kingdom'), 'meu')).toBe(false)
+  })
+
+  it('membro comum ou servidor desconhecido: sem selo', () => {
+    expect(isGuestOf(p('ana'), 'meu')).toBe(false)
+    expect(isGuestOf(p('ana', 'meu'), undefined)).toBe(false)
   })
 })

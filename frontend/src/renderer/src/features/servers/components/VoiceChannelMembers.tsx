@@ -14,6 +14,7 @@ import { userMenuHandler } from '../../profile/store/userMenuStore'
 import { profileCardHandler } from '../../profile/store/profileCardStore'
 import StyledName from '../../profile/components/StyledName'
 import GuestBadge from '../../guests/components/GuestBadge'
+import { isGuestOf } from '../../guests/lib/guestRoster'
 // Na lista do canal de voz o GIF anima sempre, como na chamada (ver CallAvatar).
 import Avatar from '../../call/components/CallAvatar'
 import MaestroAvatar from '../../music/components/MaestroAvatar'
@@ -51,6 +52,8 @@ function VoiceParticipantBadges({
   const mutedByMe = useUserAudioStore((s) => s.settings[p.user_id]?.muted ?? false)
   const selfMuted = useCallStore((s) => s.muted)
   const selfDeafened = useCallStore((s) => s.deafened)
+  // A lista é a do servidor aberto: visitante de outro servidor não leva o selo aqui.
+  const guestHere = useServerStore((s) => isGuestOf(p, s.currentServer?.id))
   const state = shownVoiceState(p, isMe && connectedHere, {
     muted: selfMuted,
     deafened: selfDeafened
@@ -61,7 +64,7 @@ function VoiceParticipantBadges({
       {/* Atividade da chamada: só sabemos de quem joga na nossa. */}
       {connectedHere && <CallActivityBadge userId={p.user_id} arrival={false} />}
       <GameBadge userId={p.user_id} />
-      {p.guest_of && <GuestBadge />}
+      {guestHere && <GuestBadge />}
       {live && (
         <LiveBadgeWithPreview
           userId={p.user_id}

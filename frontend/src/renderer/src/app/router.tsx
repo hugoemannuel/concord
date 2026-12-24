@@ -24,6 +24,7 @@ import LiveObservability from '../features/observability/pages/LiveObservability
 import AdminPage from '../features/admin/pages/AdminPage'
 import { adminTabPath } from '../features/admin/lib/adminRoute'
 import TeamBackFrame from '../features/team/components/TeamBackFrame'
+import NoticePage from '../features/moderacao/pages/NoticePage'
 import { TEAM_REPORTS_PATH } from '../features/team/lib/teamArea'
 import TeamHub from '../features/team/pages/TeamHub'
 import Login from '../features/auth/pages/Login'
@@ -184,6 +185,15 @@ export const router = createRouter([
       },
       // O link da partida na DM do Salinha Bot.
       { path: 'salinhas/:id', element: <MatchLinkRedirect /> },
+      // O link do aviso do time na DM do Salinha Bot (docs/adr/0132).
+      {
+        path: 'aviso/:id',
+        element: (
+          <MobileBackFrame>
+            <NoticePage />
+          </MobileBackFrame>
+        )
+      },
       // As denúncias foram para a área do time; o endereço antigo leva para lá.
       { path: 'melhorias/denuncias', element: <Navigate to={TEAM_REPORTS_PATH} replace /> },
       {

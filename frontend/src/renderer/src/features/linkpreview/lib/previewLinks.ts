@@ -1,5 +1,6 @@
 import { linkify } from '../../chat/lib/linkify'
 import { stripCode } from '../../chat/lib/markdown/stripCode'
+import { noticeIdFromLink } from '../../moderacao/lib/noticeLink'
 import { isNameVoteLink } from '../../namevote/lib/inviteLink'
 import { parseOwnInviteUrl } from '../../servers/lib/inviteLink'
 
@@ -14,6 +15,10 @@ function withoutSuppressed(content: string): string {
   return stripCode(content).replace(BRACKETED, ' ')
 }
 
+/** Links que já viram um cartão próprio na conversa. */
+const hasOwnCard = (href: string, serverOrigins: readonly (string | undefined)[]): boolean =>
+  Boolean(parseOwnInviteUrl(href, serverOrigins)) || isNameVoteLink(href) || noticeIdFromLink(href) !== null
+
 /**
  * Os links da mensagem que ganham cartão: até MAX_PREVIEWS, na ordem, sem
  * repetir, fora de código e de <url>, e sem os convites nossos (esses já têm
@@ -26,7 +31,7 @@ export function previewLinks(
   const links: string[] = []
   for (const part of linkify(withoutSuppressed(content))) {
     const href = part.href
-    if (!href || links.includes(href) || parseOwnInviteUrl(href, serverOrigins) || isNameVoteLink(href)) continue
+    if (!href || links.includes(href) || hasOwnCard(href, serverOrigins)) continue
     links.push(href)
     if (links.length === MAX_PREVIEWS) break
   }

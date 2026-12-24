@@ -266,6 +266,7 @@ func (r *Repository) SearchByUsername(ctx context.Context, query string, exclude
 		AND NOT is_guest
 		AND active
 		AND bot_kind IS NULL
+		AND NOT EXISTS (SELECT 1 FROM account_punishments p WHERE p.user_id = users.id AND p.kind = 'banimento' AND p.lifted_at IS NULL)
 		AND NOT EXISTS (
 			SELECT 1 FROM user_blocks b
 			WHERE (b.blocker_id = $2 AND b.blocked_id = users.id)

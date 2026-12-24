@@ -29,7 +29,8 @@ type content struct {
 	Name      string
 	Intro     string
 	Button    string
-	URL       string
+	// URL vazia: e-mail sem botão (só avisa).
+	URL     string
 	Expires   string
 	Note      string
 	// IconSrc é typed (template.URL) porque o html/template barra o esquema cid:.
@@ -42,8 +43,11 @@ func render(c content, to string) (Message, error) {
 	if err := baseTemplate.Execute(&html, c); err != nil {
 		return Message{}, err
 	}
-	text := fmt.Sprintf("Olá, %s!\n\n%s\n\n%s: %s\n\n%s\n\n%s\n",
-		c.Name, c.Intro, c.Button, c.URL, c.Expires, c.Note)
+	text := fmt.Sprintf("Olá, %s!\n\n%s\n\n", c.Name, c.Intro)
+	if c.URL != "" {
+		text += c.Button + ": " + c.URL + "\n\n"
+	}
+	text += c.Expires + "\n\n" + c.Note + "\n"
 	return Message{
 		To: to, Subject: c.Subject, HTML: html.String(), Text: text,
 		Inline: []Inline{{CID: iconCID, ContentType: "image/png", Data: iconPNG}},

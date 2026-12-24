@@ -5,6 +5,7 @@ import (
 	"log"
 
 	"gin-quickstart/backend/internal/memberprofile"
+	"gin-quickstart/backend/internal/report"
 	"gin-quickstart/backend/internal/savedprofile"
 	"gin-quickstart/backend/internal/server"
 	"gin-quickstart/backend/internal/user"
@@ -35,7 +36,7 @@ func (e memberProfileEvents) PublishMemberProfile(ctx context.Context, serverID,
 // servidor entra junto dos perfis salvos em "quem ainda usa este arquivo?".
 func (a *app) wireMemberProfiles(saved *savedprofile.Repository) {
 	repository := memberprofile.NewRepository(a.db)
-	a.profileHandler.SetMediaKeeper(user.MediaKeepers{saved, repository})
+	a.profileHandler.SetMediaKeeper(user.MediaKeepers{saved, repository, report.NewRepository(a.db)})
 	events := memberProfileEvents{members: server.ServerRepository(a.db), publisher: a.hub}
 	service := memberprofile.NewService(repository, a.permissionService, events, a.profileHandler)
 	go service.RunMediaSweep(a.ctx, memberprofile.SweepInterval)
