@@ -23,7 +23,6 @@ import LoadGate from './LoadGate'
 import { OnlineSign } from './quickstart/BotOnlineSign'
 import AiPath from './quickstart/AiPath'
 import CodePath from './quickstart/CodePath'
-import NoCodePath from './quickstart/NoCodePath'
 import ServerChooser from './quickstart/ServerChooser'
 import AccessTab from './settings/AccessTab'
 import AdvancedTab from './settings/AdvancedTab'
@@ -122,10 +121,6 @@ describe('começo rápido', () => {
     expect(out).toContain('Copiar e abrir o Claude')
     expect(out).toContain('Copiar e abrir o ChatGPT')
     expect(out).toContain('Cole a resposta nas regras do bot')
-  })
-
-  it('sem código: enquanto o editor não chega, aponta os outros caminhos', () => {
-    expect(html(<NoCodePath {...path} />)).toContain('crie com IA ou com código')
   })
 
   it('o sinal muda quando o bot liga', () => {

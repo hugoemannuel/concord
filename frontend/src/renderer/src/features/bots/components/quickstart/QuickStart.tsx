@@ -3,7 +3,7 @@ import { ListIcon, SparkleIcon, WrenchIcon, type IconProps } from '../../../../s
 import type { Bot } from '../../api/bots'
 import { useInstallTargets } from '../../hooks/useInstallTargets'
 import { chosenTarget } from '../../lib/installPlan'
-import { RulesEditor } from '../../lib/rulesEditorSlot'
+import { blocked } from '../../store/botsPageStore'
 import { useMyBotsStore } from '../../store/myBotsStore'
 import Panel from '../Panel'
 import TokenBox from '../TokenBox'
@@ -75,8 +75,12 @@ export default function QuickStart({ bot }: { bot: Bot }): React.JSX.Element {
   const targets = useInstallTargets(bot.id)
   const [request, setRequest] = useState('')
   const [picked, setPicked] = useState<string | null>(null)
-  const [path, setPath] = useState<PathId>(RulesEditor ? 'regras' : 'ia')
+  const [path, setPath] = useState<PathId>('regras')
   const target = chosenTarget(targets.data, picked)
+  // Com uma regra por salvar, não troca: o editor avisa.
+  const goTo = (id: PathId): void => {
+    if (id !== path && !blocked()) setPath(id)
+  }
   const { View } = PATHS.find((p) => p.id === path) ?? PATHS[0]
   return (
     <div className="flex flex-col gap-4">
@@ -84,9 +88,9 @@ export default function QuickStart({ bot }: { bot: Bot }): React.JSX.Element {
         <ServerChooser bot={bot} targets={targets} target={target} onPick={setPicked} />
       </Panel>
       <Panel title="O que ele vai fazer" hint="Três jeitos de montar. Dá para trocar quando quiser.">
-        <PathCards active={path} onPick={setPath} />
+        <PathCards active={path} onPick={goTo} />
         <div className="min-w-0 border-t border-subtle pt-4">
-          <View bot={bot} target={target} request={request} onRequest={setRequest} onPath={setPath} />
+          <View bot={bot} target={target} request={request} onRequest={setRequest} onPath={goTo} />
         </div>
       </Panel>
       {token && <TokenBox token={token} />}

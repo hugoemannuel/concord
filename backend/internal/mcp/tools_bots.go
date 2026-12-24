@@ -20,7 +20,7 @@ var (
 	rules = list("rules", "Troca a lista inteira.", schema{"type": "object"}).max(50)
 )
 
-const ruleHelp = `Cada regra: {"name","trigger","conditions"?,"actions"}. trigger.type: command (name, description, options), message (match contains|equals|starts_with, text), mention, member_join, member_leave, reaction (emoji), button (custom_id), schedule (every_minutes ou daily_at "HH:MM"). actions (até 5) type: reply, send_message (channel_id), dm, react, add_role, remove_role, toggle_role (role_id), delete_message, random_reply (options). Textos aceitam {usuario}, {usuario.nome}, {servidor}, {canal}, {opcao.NOME}, {numero:1-100}, {aleatorio:a|b}.`
+const ruleHelp = `Cada regra: {"name","trigger","conditions"?,"actions"}. trigger.type: command (name, description, options), message (match contains|equals|starts_with, text), mention, member_join, member_leave, reaction (emoji), button (custom_id), schedule (every_minutes, ou daily_at "HH:MM" e weekdays 0-6). conditions: channel_ids, role_ids, cooldown_seconds. actions (até 5) type: reply e random_reply (options) só onde alguém usou ou escreveu algo, uma por regra; send_message (channel_id); dm; react (emoji); add_role, remove_role, toggle_role (role_id); delete_message. Textos aceitam {usuario}, {usuario.nome}, {servidor}, {servidor.membros}, {canal}, {mensagem}, {opcao.NOME}, {contador:NOME}, {membro.aleatorio}, {numero:1-100}, {aleatorio:a|b}.`
 
 const ruleExample = `{"rules":[{"name":"Boas-vindas","trigger":{"type":"member_join"},"actions":[{"type":"send_message","channel_id":"…","content":"Oi, {usuario}!"}]}]}`
 

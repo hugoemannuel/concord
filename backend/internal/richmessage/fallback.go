@@ -63,6 +63,10 @@ func cut(s string, max int) string {
 // mention: "@palavra" que abre uma menção (a regra de message.opensToken).
 var mention = regexp.MustCompile("(^|[\\s(\\[{,;:!?\"'<*~“‘«])@([\\p{L}\\p{N}_])")
 
+// MuteMentions tira a força das menções de um texto que veio de uma pessoa e vai
+// sair em nome de um bot: continua legível e não avisa ninguém.
+func MuteMentions(s string) string { return strings.ReplaceAll(s, "@", "@\u200b") }
+
 // muteMentions põe um espaço invisível depois do "@": embed não menciona
 // ninguém, e o app antigo procura "@nick" no texto para tocar o aviso.
 func muteMentions(s string) string {

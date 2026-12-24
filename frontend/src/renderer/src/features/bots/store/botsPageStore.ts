@@ -17,8 +17,8 @@ interface BotsPageState {
   leave: () => void
 }
 
-/** Perfil do bot por salvar: marca a tentativa, e o editor avisa. */
-function blocked(): boolean {
+/** Perfil ou regra por salvar: marca a tentativa, e o editor avisa. */
+export function blocked(): boolean {
   if (!useSettingsStore.getState().dirty) return false
   useSettingsStore.setState({ blockedAt: Date.now() })
   return true

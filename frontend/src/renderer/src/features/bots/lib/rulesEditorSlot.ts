@@ -1,4 +1,4 @@
-import type { ComponentType } from 'react'
+import { lazy } from 'react'
 
 /** O que o editor de regras (bot sem código) recebe do começo rápido. */
 export interface RulesEditorProps {
@@ -7,9 +7,5 @@ export interface RulesEditorProps {
   serverId: string | null
 }
 
-/**
- * Encaixe do editor de regras (tarefa semcodigo): troque por
- * `lazy(() => import('../../botRules/components/RulesEditor'))` ou pelo componente.
- * Enquanto é null, o caminho "Sem código" avisa que ele ainda não chegou.
- */
-export const RulesEditor: ComponentType<RulesEditorProps> | null = null
+/** O editor de regras, baixado só quando alguém abre o caminho "Sem código". */
+export const RulesEditor = lazy(() => import('../../botRules/components/RulesEditor'))

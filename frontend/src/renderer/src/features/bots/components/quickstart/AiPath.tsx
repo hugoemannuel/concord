@@ -3,7 +3,9 @@ import { copyText } from '../../../../shared/lib/clipboard'
 import Button from '../../../../shared/ui/Button'
 import { CopyIcon } from '../../../../shared/ui/icons'
 import { ChipGroup } from '../../../settings/components/profile/controls'
+import { useLoad } from '../../hooks/useLoad'
 import { usePromptServer } from '../../hooks/usePromptServer'
+import { getRulesSchema } from '../../../botRules/api/rules'
 import { AI_SITES, type AiSite } from '../../lib/ai/aiSites'
 import { buildBotPrompt, type BotPromptFormat } from '../../lib/ai/botPrompt'
 import { apiOrigin, LLMS_URL } from '../../lib/devLinks'
@@ -26,7 +28,9 @@ function AfterStep({ format, onPath }: { format: BotPromptFormat; onPath: (path:
   if (format === 'regras') {
     return (
       <Step n={3} title="Cole a resposta nas regras do bot">
-        <p className="text-ds-sm text-muted">Abra as regras e cole a resposta inteira da IA.</p>
+        <p className="text-ds-sm text-muted">
+          Abra as regras, toque em Colar da IA e cole a resposta inteira. Antes de salvar, você vê em frases o que vai mudar.
+        </p>
         <Button variant="secondary" className="self-start" onClick={() => onPath('regras')}>
           Abrir as regras
         </Button>
@@ -50,7 +54,8 @@ function AfterStep({ format, onPath }: { format: BotPromptFormat; onPath: (path:
 export default function AiPath({ bot, target, request, onRequest, onPath }: PathProps): React.JSX.Element {
   const [format, setFormat] = useState<BotPromptFormat>('regras')
   const server = usePromptServer(target?.id ?? null)
-  const prompt = buildBotPrompt({ bot, request, format, server, apiUrl: apiOrigin(), llmsUrl: LLMS_URL })
+  const { data: schema } = useLoad('esquema', getRulesSchema)
+  const prompt = buildBotPrompt({ bot, request, format, server, schema, apiUrl: apiOrigin(), llmsUrl: LLMS_URL })
   const copyAndOpen = async (site: AiSite): Promise<void> => {
     if (await copyText(prompt)) window.open(site.url, '_blank', 'noopener')
   }
