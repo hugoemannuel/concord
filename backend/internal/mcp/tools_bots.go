@@ -50,9 +50,9 @@ var botTools = []tool{
 		routes: []string{"PUT " + aBot + "/commands"}, run: func(ctx context.Context, c *caller, a args) (any, error) {
 			return c.api(ctx, "PUT "+aBot+"/commands", a, nil, a["commands"])
 		}, example: `{"bot_id":"…","commands":[{"name":"dado","description":"Rola um dado","options":[{"name":"lados","description":"Quantos lados","type":"integer","min":2,"max":100}]}]}`},
-	{name: "ver_regras_do_bot", title: "Ver regras do bot", desc: "Mostra as regras de um bot sem código.", params: []param{botID}, routes: []string{"GET " + botRules}},
-	{name: "conferir_regras_do_bot", title: "Conferir regras", desc: "Confere as regras sem salvar e devolve o que corrigir. " + ruleHelp, params: []param{botID, rules.must()}, routes: []string{"POST " + botRules + "/validate"}},
-	{name: "salvar_regras_do_bot", title: "Salvar regras do bot", desc: "Troca as regras de um bot sem código. Leia as atuais antes (ver_regras_do_bot) e repita as que ficam. O formato está em conferir_regras_do_bot.", effect: destroys, params: []param{botID, rules.must()}, routes: []string{"PUT " + botRules}},
+	{name: "ver_regras_do_bot", title: "Ver regras do bot", desc: "Mostra as regras de um bot sem código.", params: []param{botID}, routes: []string{"GET " + botRules}, shape: asWhole},
+	{name: "conferir_regras_do_bot", title: "Conferir regras", desc: "Confere as regras sem salvar e devolve o que corrigir. " + ruleHelp, params: []param{botID, rules.must()}, routes: []string{"POST " + botRules + "/validate"}, shape: asWhole},
+	{name: "salvar_regras_do_bot", title: "Salvar regras do bot", desc: "Troca as regras de um bot sem código. Leia as atuais antes (ver_regras_do_bot) e repita as que ficam. O formato está em conferir_regras_do_bot.", effect: destroys, params: []param{botID, rules.must()}, routes: []string{"PUT " + botRules}, shape: savedRules},
 	{name: "listar_bots_do_servidor", title: "Listar bots do servidor", desc: "Lista os bots instalados num servidor e o que cada um pode.", params: []param{serverID}, routes: []string{"GET " + serverBots}, shape: each(shapeInstalled)},
 	{name: "instalar_bot", title: "Instalar bot", desc: "Põe um bot num servidor, ou muda o que ele pode lá. As permissões não passam das da pessoa. Pede Gerenciar servidor.", effect: writes,
 		params: []param{serverID, botID, permissionList("permissions", "").must(), flag("reads_messages", "Deixa o bot ler as mensagens dos canais que enxerga; pergunte à pessoa antes.")}, routes: []string{"PUT " + installedBot}, run: installBot, shape: one(shapeInstalled)},

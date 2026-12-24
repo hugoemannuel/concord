@@ -58,7 +58,7 @@ As regras são uma lista em JSON, que dá para copiar, guardar e colar em outro 
 ]
 ```
 
-Até 50 regras por bot, cada uma com um gatilho e de 1 a 5 ações, feitas na ordem. A resposta (`reply` ou `random_reply`) sai por último, e só se as outras deram certo: "Cargo dado!" nunca mente. Se algo falha num comando ou botão, a pessoa é avisada. O formato completo, para o editor ou a IA conferir, está em [regras.schema.json](/dev/regras.schema.json). Campo desconhecido é erro.
+Até 50 regras por bot (10 delas de `schedule`), cada uma com um gatilho e de 1 a 5 ações, feitas na ordem. A resposta (`reply` ou `random_reply`) sai por último, e só se as outras deram certo: "Cargo dado!" nunca mente. Se algo falha num comando ou botão, a pessoa é avisada. O formato completo, para o editor ou a IA conferir, está em [regras.schema.json](/dev/regras.schema.json). Campo desconhecido é erro.
 
 `ID-DO-CANAL` e `ID-DO-CARGO` são UUIDs, não nomes. O texto pronto do app (**Com IA**) já leva os ids do seu servidor, e no editor você escolhe pelo nome.
 

@@ -5,7 +5,7 @@ import { referenceForAi } from './reference.mjs'
 import { directives, expand, read, readApi } from './sources.mjs'
 import { renderPage } from './template.mjs'
 
-const RULES_SCHEMA = '../bots-semcodigo/backend/internal/botrules/regras.schema.json'
+const RULES_SCHEMA = 'backend/internal/botrules/regras.schema.json'
 
 /** Endereço completo: quem lê o texto fora do site também chega. */
 const absolute = (md) => md.replace(/\]\((\/[^)]*)\)/g, `](${SITE}$1)`).replace(/\]\((#[^)]*)\)/g, `](${SITE}/dev/$1)`)
