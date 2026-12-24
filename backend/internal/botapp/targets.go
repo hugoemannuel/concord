@@ -2,6 +2,7 @@ package botapp
 
 import (
 	"context"
+	"errors"
 
 	"gin-quickstart/backend/internal/permission"
 )
@@ -32,6 +33,9 @@ func (i *Installer) Targets(ctx context.Context, userID, botID string) ([]Target
 	out := []Target{}
 	for _, t := range servers {
 		snap, err := i.Perms.Snapshot(ctx, t.ID)
+		if errors.Is(err, permission.ErrNotMember) {
+			continue // apagado entre a lista e agora
+		}
 		if err != nil {
 			return nil, err
 		}

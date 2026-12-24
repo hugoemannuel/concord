@@ -75,3 +75,35 @@ func TestDBFichaParaQuemDivideServidor(t *testing.T) {
 		t.Errorf("dono suspenso: %v", err)
 	}
 }
+
+// Quem gerencia o servidor manda no bot que já está lá, mesmo privado e de outra
+// pessoa: muda o que ele pode e desliga a leitura. "Quem instalou" não muda.
+func TestDBMudarBotPrivadoDeOutraPessoa(t *testing.T) {
+	e := newEnv(t)
+	ctx := context.Background()
+	manager := e.user("gerente")
+	serverID := e.server(e.owner, manager)
+	e.giveRole(serverID, e.owner, manager, permission.Administrator)
+	bot, _ := e.bot(e.owner, "Leitor", false)
+	bot, err := e.bots.Update(ctx, bot, Patch{ReadsMessages: ptr(true)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.installer.Install(ctx, serverID, manager, bot.ID, Install{}); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("pôr o privado de outra pessoa: %v", err)
+	}
+	// O cargo do bot nasce abaixo do de quem gerencia.
+	if _, err := e.installer.Install(ctx, serverID, e.owner, bot.ID, Install{Permissions: permission.ViewChannel, ReadsMessages: true}); err != nil {
+		t.Fatal(err)
+	}
+	item, err := e.installer.Install(ctx, serverID, manager, bot.ID, Install{Permissions: permission.ViewChannel})
+	if err != nil || item.ReadsMessages {
+		t.Fatalf("desligar a leitura = %+v, %v", item, err)
+	}
+	if item.InstalledBy == nil || *item.InstalledBy != e.owner {
+		t.Errorf("quem instalou virou %v", item.InstalledBy)
+	}
+	if reads, err := e.bots.Access.Reads(ctx, bot.ID, serverID); err != nil || reads {
+		t.Errorf("ainda lê: %v, %v", reads, err)
+	}
+}

@@ -31,9 +31,12 @@ func insertInstall(ctx context.Context, tx pgx.Tx, serverID, botID, actorID stri
 	return err
 }
 
-// SetInstall grava o aceite novo de um bot que já está no servidor.
+// SetInstall grava o aceite novo de um bot que já está no servidor. Quem instalou
+// continua o mesmo.
 func (r *Repository) SetInstall(ctx context.Context, serverID, botID, actorID string, reads bool) error {
-	_, err := r.db.Exec(ctx, upsertInstall, serverID, botID, actorID, reads)
+	_, err := r.db.Exec(ctx, `
+		INSERT INTO bot_installs (server_id, bot_id, installed_by, reads_messages) VALUES ($1, $2, $3, $4)
+		ON CONFLICT (server_id, bot_id) DO UPDATE SET reads_messages = EXCLUDED.reads_messages`, serverID, botID, actorID, reads)
 	return err
 }
 

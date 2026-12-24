@@ -3,6 +3,7 @@ package botapp
 import (
 	"context"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -25,9 +26,12 @@ func (r *Repository) MemberServers(ctx context.Context, userID, botID string) ([
 
 // SharesServer: a pessoa está em algum servidor com este bot.
 func (r *Repository) SharesServer(ctx context.Context, userID, botID string) (bool, error) {
+	if uuid.Validate(userID) != nil {
+		return false, nil
+	}
 	var shares bool
 	err := r.db.QueryRow(ctx, `
 		SELECT EXISTS (SELECT 1 FROM bot_installs i JOIN server_members m ON m.server_id = i.server_id
-			WHERE i.bot_id = $2 AND m.user_id::text = $1)`, userID, botID).Scan(&shares)
+			WHERE i.bot_id = $2 AND m.user_id = $1)`, userID, botID).Scan(&shares)
 	return shares, err
 }
