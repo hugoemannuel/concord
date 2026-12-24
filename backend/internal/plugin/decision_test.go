@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"testing"
+
+	"gin-quickstart/backend/internal/permission"
 )
 
 func TestCheckDecisionHosted(t *testing.T) {
@@ -122,5 +124,16 @@ func TestInstallHosted(t *testing.T) {
 				t.Fatalf("avisou: %v", pub.names())
 			}
 		})
+	}
+}
+
+// Só entram os servidores em que a pessoa pode instalar.
+func TestTargetsNeedManageServer(t *testing.T) {
+	st := &fakeStore{targets: []Target{{ID: srvID, Name: "Turma"}}}
+	for perr, quer := range map[error]int{nil: 1, permission.ErrMissingPermission: 0} {
+		svc, _ := newSvc(st, perr)
+		if got, err := svc.Installs.Targets(context.Background(), "u1", plgID); err != nil || got == nil || len(got) != quer {
+			t.Errorf("%v: %v %v", perr, got, err)
+		}
 	}
 }

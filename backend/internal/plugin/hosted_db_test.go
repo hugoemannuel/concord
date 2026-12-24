@@ -389,3 +389,14 @@ func TestTeamQueueAndSearch(t *testing.T) {
 		t.Fatalf("apagado: %v", err)
 	}
 }
+
+func TestMemberServersTellsInstalled(t *testing.T) {
+	p := newPluginDB(t)
+	s := p.scene(t)
+	for user, quer := range map[string]int{s.b: 1, p.user(t): 0} {
+		got, err := p.repo.MemberServers(p.ctx, user, s.pl.ID)
+		if err != nil || len(got) != quer || (quer == 1 && !got[0].Installed) {
+			t.Errorf("%+v %v", got, err)
+		}
+	}
+}

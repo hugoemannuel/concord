@@ -87,3 +87,16 @@ func (r *Repository) SetEnabled(ctx context.Context, serverID, userID, pluginID 
 			SET permissions = CASE WHEN $4::text[] IS NULL THEN member_plugins.permissions ELSE EXCLUDED.permissions END`,
 		serverID, userID, pluginID, c.Permissions)
 }
+
+// MemberServers: os servidores da pessoa e se cada um já tem o plugin.
+func (r *Repository) MemberServers(ctx context.Context, userID, pluginID string) ([]Target, error) {
+	rows, err := r.db.Query(ctx, `
+		SELECT s.id::text, s.name, s.icon_url,
+			EXISTS (SELECT 1 FROM server_plugins sp WHERE sp.server_id = s.id AND sp.plugin_id = $2)
+		FROM server_members sm JOIN servers s ON s.id = sm.server_id
+		WHERE sm.user_id = $1 ORDER BY lower(s.name), s.id LIMIT $3`, userID, pluginID, maxListed)
+	if err != nil {
+		return nil, fmt.Errorf("plugin: servidores da pessoa: %w", err)
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[Target])
+}

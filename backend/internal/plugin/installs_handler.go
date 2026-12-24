@@ -12,6 +12,12 @@ func (h *Handler) ListServer(c *gin.Context) {
 	respond(c, http.StatusOK, list, err)
 }
 
+// Targets: GET /plugins/:pluginId/servers
+func (h *Handler) Targets(c *gin.Context) {
+	list, err := h.Installs.Targets(c.Request.Context(), c.GetString("userID"), c.Param("pluginId"))
+	respond(c, http.StatusOK, list, err)
+}
+
 // Install: PUT /servers/:id/plugins/:pluginId
 func (h *Handler) Install(c *gin.Context) {
 	err := h.Installs.Install(c.Request.Context(), c.Param("id"), c.GetString("userID"), c.Param("pluginId"))

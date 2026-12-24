@@ -26,6 +26,7 @@ func services(st store, perms PermissionChecker, pub Publisher) Services {
 type fakeStore struct {
 	plugin      Plugin
 	servers     []string
+	targets     []Target
 	serversErr  error
 	calls       int
 	filter      ListFilter
@@ -81,6 +82,9 @@ func (f *fakeStore) ListServer(context.Context, string, string, bool) ([]ServerP
 func (f *fakeStore) SetEnabled(context.Context, string, string, string, Choice) error {
 	f.calls++
 	return nil
+}
+func (f *fakeStore) MemberServers(context.Context, string, string) ([]Target, error) {
+	return f.targets, nil
 }
 func (f *fakeStore) ServersWith(context.Context, string) ([]string, error) {
 	return f.servers, f.serversErr

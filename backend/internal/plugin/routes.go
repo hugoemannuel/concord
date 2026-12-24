@@ -32,6 +32,7 @@ func Routes(router *gin.RouterGroup, h *Handler, authMiddleware, requireVerified
 	plugins.GET("/:pluginId", h.Get)
 	plugins.PATCH("/:pluginId", requireVerified, h.Update)
 	plugins.DELETE("/:pluginId", h.Delete)
+	plugins.GET("/:pluginId/servers", h.Targets)
 	plugins.GET("/:pluginId/versions", h.ListVersions)
 	plugins.POST("/:pluginId/versions", requireVerified, write, h.Publish)
 	plugins.GET("/:pluginId/versions/:version", h.GetVersion)

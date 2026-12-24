@@ -18,6 +18,7 @@ type installStore interface {
 	Uninstall(ctx context.Context, serverID, pluginID string) error
 	ListServer(ctx context.Context, serverID, userID string, hosted bool) ([]ServerPlugin, error)
 	SetEnabled(ctx context.Context, serverID, userID, pluginID string, c Choice) error
+	MemberServers(ctx context.Context, userID, pluginID string) ([]Target, error)
 }
 
 // Installs é a instalação por servidor e a escolha de cada membro.
@@ -48,6 +49,32 @@ func (s *Installs) ServerPlugins(ctx context.Context, serverID, userID string, h
 	for _, p := range list {
 		p.Plugin = p.ForOthers()
 		out = append(out, p)
+	}
+	return out, nil
+}
+
+// Target é um servidor em que a pessoa pode instalar o plugin.
+type Target struct {
+	ID        string  `json:"id"`
+	Name      string  `json:"name"`
+	IconURL   *string `json:"icon_url"`
+	Installed bool    `json:"installed"`
+}
+
+// Targets: os servidores que a pessoa gerencia, com o aviso de já instalado.
+func (s *Installs) Targets(ctx context.Context, userID, pluginID string) ([]Target, error) {
+	if err := checkPluginID(pluginID); err != nil {
+		return nil, err
+	}
+	servers, err := s.store.MemberServers(ctx, userID, pluginID)
+	if err != nil {
+		return nil, err
+	}
+	out := []Target{}
+	for _, t := range servers {
+		if s.perms.Require(ctx, t.ID, userID, permission.ManageServer) == nil {
+			out = append(out, t)
+		}
 	}
 	return out, nil
 }
