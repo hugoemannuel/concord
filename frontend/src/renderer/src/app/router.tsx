@@ -12,6 +12,8 @@ import HubBackFrame from '../features/improvements/components/HubBackFrame'
 import ImprovementsHub from '../features/improvements/pages/ImprovementsHub'
 import GameServersPage from '../features/gameservers/pages/GameServersPage'
 import SalinhaReportsPage from '../features/reports/pages/SalinhaReportsPage'
+import AddBotLanding from '../features/bots/pages/AddBotLanding'
+import BotReviewPage from '../features/bots/pages/BotReviewPage'
 import Ranking from '../features/ranking/pages/Ranking'
 import MatchLinkRedirect from '../features/salinhasEmJogo/pages/MatchLinkRedirect'
 import MatchPage from '../features/salinhasEmJogo/pages/MatchPage'
@@ -87,6 +89,15 @@ export const router = createRouter([
         element: (
           <TeamBackFrame>
             <SalinhaReportsPage />
+          </TeamBackFrame>
+        )
+      },
+      // Bots que pediram para entrar na vitrine.
+      {
+        path: 'time/bots',
+        element: (
+          <TeamBackFrame>
+            <BotReviewPage />
           </TeamBackFrame>
         )
       },
@@ -245,6 +256,13 @@ export const router = createRouter([
     // Link de convite: abre sem login (o cartão mostra o servidor antes).
     path: '/convite/:code',
     element: <InviteLanding />,
+    errorElement: <RouteErrorScreen />
+  },
+  {
+    // Link para pôr um bot num servidor: sem conta, pede para entrar; com conta,
+    // a confirmação abre dentro do app.
+    path: '/bots/:id/adicionar',
+    element: <AddBotLanding />,
     errorElement: <RouteErrorScreen />
   },
   {

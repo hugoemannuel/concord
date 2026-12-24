@@ -8,6 +8,7 @@ export type SettingsSectionId =
   | 'profiles'
   | 'activity'
   | 'privacy'
+  | 'bots'
   | 'appearance'
   | 'voice'
   | 'video'
@@ -137,6 +138,12 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     ]
   },
   {
+    id: 'bots',
+    label: 'Bots e API',
+    group: 'user',
+    keywords: ['bot', 'bots', 'api', 'token', 'comando', 'automação', 'sdk', 'desenvolvedor', 'programar', 'ia', 'vitrine']
+  },
+  {
     id: 'appearance',
     label: 'Aparência',
     group: 'app',
@@ -257,12 +264,14 @@ export function currentSettingsSection(
   return sections.find((s) => s.id === id) ?? sections[0]
 }
 
+const WIDE_SECTIONS = new Set<SettingsSectionId>(['profiles', 'bots'])
+
 /**
- * Largura da coluna do conteúdo: Perfis tem editor + prévia lado a lado e
- * precisa de mais espaço; o resto fica na coluna estreita de leitura.
+ * Largura da coluna do conteúdo: Perfis e Bots têm editor + prévia lado a lado e
+ * precisam de mais espaço; o resto fica na coluna estreita de leitura.
  */
 export function settingsContentWidth(id: SettingsSectionId): string {
-  return id === 'profiles' ? 'max-w-[1080px]' : 'max-w-[740px]'
+  return WIDE_SECTIONS.has(id) ? 'max-w-[1080px]' : 'max-w-[740px]'
 }
 
 /**

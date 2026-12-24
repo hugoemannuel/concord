@@ -8,6 +8,8 @@ import { PANEL_PATH } from '../../observability/lib/panelRoute'
 export const TEAM_PATH = '/time'
 /** Denúncias enviadas para a equipe da Salinha. */
 export const TEAM_REPORTS_PATH = '/time/denuncias'
+/** Bots que pediram para entrar na vitrine. */
+export const TEAM_BOTS_PATH = '/time/bots'
 
 const TEAM_PATHS = [TEAM_PATH, ADMIN_PATH, PANEL_PATH]
 

@@ -39,6 +39,8 @@ import { useEventAccess } from '../../events/hooks/useEventAccess'
 import EmojisSection from '../../expressions/components/EmojisSection'
 import StickersSection from '../../expressions/components/StickersSection'
 import SoundsSection from '../../expressions/components/SoundsSection'
+import ServerBotsSection from '../../bots/components/server/ServerBotsSection'
+import ServerWebhooksSection from '../../webhooks/components/ServerWebhooksSection'
 
 const SECTION_VIEW = {
   overview: ProfileSection,
@@ -58,6 +60,8 @@ const SECTION_VIEW = {
   audit: AuditLogSection,
   stats: ServerStatsSection,
   events: EventsSettingsSection,
+  bots: ServerBotsSection,
+  webhooks: ServerWebhooksSection,
   plugins: PluginsSettingsSection,
   ranking: RankingVisibilitySection,
   'salinhas-em-jogo': SalinhasEmJogoSection
