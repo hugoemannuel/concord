@@ -90,7 +90,8 @@ function hasHost(link: string): boolean {
   return /[\p{L}\p{N}]/u.test(authority) && !authority.startsWith('.')
 }
 
-function hrefFor(link: string): string | null {
+/** O endereço que o link abre, ou null se não é um link que possa abrir. */
+export function safeHref(link: string): string | null {
   const href = /^www\./i.test(link) ? `https://${link}` : link
   if (!hasHost(link) || /^www\.?$/i.test(link)) return null
   return isSafeExternalUrl(href) ? href : null
@@ -126,7 +127,7 @@ export function linkify(text: string): LinkPart[] {
     if (end - start > MAX_LINK_LENGTH) continue
 
     const link = trimTrailing(text.slice(start, end))
-    const href = link.length > match[0].length ? hrefFor(link) : null
+    const href = link.length > match[0].length ? safeHref(link) : null
     if (!href) continue
 
     pushText(text.slice(last, start))

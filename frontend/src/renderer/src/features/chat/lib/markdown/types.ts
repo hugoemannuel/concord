@@ -10,6 +10,8 @@ export type MdInline =
   | { type: 'code'; text: string }
   /** `<https://…>`: link sem os sinais e sem prévia. */
   | { type: 'autolink'; text: string }
+  /** `[texto](https://…)`: só em mensagem de bot e webhook. */
+  | { type: 'link'; href: string; children: MdInline[] }
   | { type: MdStyle; children: MdInline[] }
 
 export interface MdListItem {

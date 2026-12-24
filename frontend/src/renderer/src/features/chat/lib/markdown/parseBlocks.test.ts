@@ -147,3 +147,12 @@ describe('parseBlocks', () => {
     ])
   })
 })
+
+describe('link com rótulo nos blocos', () => {
+  it('vale em parágrafo, lista, título e citação quando ligado', () => {
+    for (const text of ['[a](https://a.com)', '- [a](https://a.com)', '# [a](https://a.com)', '-# [a](https://a.com)', '> [a](https://a.com)', '>>> [a](https://a.com)']) {
+      expect(JSON.stringify(parseBlocks(text, { links: true })), text).toContain('"type":"link"')
+      expect(JSON.stringify(parseBlocks(text)), text).not.toContain('"type":"link"')
+    }
+  })
+})
