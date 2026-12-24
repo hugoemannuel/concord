@@ -142,16 +142,7 @@ func (h *Handler) PinChannelMessage(c *gin.Context) {
 
 	pinned, err := h.service.PinChannelMessage(c.Request.Context(), channelID, messageID, userID)
 	if err != nil {
-		switch {
-		case errors.Is(err, ErrPinLimitReached):
-			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error(), "code": "pin_limit_reached"})
-		case errors.Is(err, ErrMessageNotFound):
-			c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
-		case errors.Is(err, permission.ErrMissingPermission):
-			c.JSON(http.StatusForbidden, gin.H{"error": err.Error(), "code": "missing_permission"})
-		default:
-			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-		}
+		respondPinError(c, err)
 		return
 	}
 
