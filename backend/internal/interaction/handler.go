@@ -147,6 +147,7 @@ var botErrors = []errorRow{
 	{message.ErrRoomNotFound, http.StatusForbidden, "missing_permission"},
 	{message.ErrNoRoomAccess, http.StatusForbidden, "missing_permission"},
 	{message.ErrAgeRestricted, http.StatusForbidden, "missing_permission"},
+	{message.ErrSystemChannelDelete, http.StatusForbidden, "missing_permission"},
 	{permission.ErrMissingPermission, http.StatusForbidden, "missing_permission"},
 	{message.ErrBlocked, http.StatusForbidden, "cannot_message"},
 	{message.ErrCannotMessage, http.StatusForbidden, "cannot_message"},

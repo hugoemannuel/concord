@@ -36,6 +36,7 @@ func (a *app) wireBotEvents() {
 
 // closeSockets fecha os WebSockets dos apps e dos bots com o aviso de reinício.
 func (a *app) closeSockets(ctx context.Context) {
+	a.stopInteractions()
 	var wg sync.WaitGroup
 	wg.Go(func() { a.hub.Shutdown(ctx) })
 	wg.Go(func() { a.botGateway.Shutdown(ctx) })
