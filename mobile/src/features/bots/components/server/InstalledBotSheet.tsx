@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { StyleSheet, Text } from 'react-native'
 import { showToast } from '../../../../shared/store/toastStore'
 import { colors, fontSize } from '../../../../shared/theme/tokens'
+import { Banner } from '../../../../shared/ui/Banner'
 import { Button } from '../../../../shared/ui/Button'
 import { ModalSheet } from '../../../../shared/ui/ModalSheet'
 import { SwitchRow } from '../../../../shared/ui/SwitchRow'
@@ -9,6 +10,7 @@ import { PermissionList } from '../../../servers/components/roles/PermissionList
 import { canGrant } from '../../../servers/lib/permissions'
 import { installBot, type InstalledBot } from '../../api/bots'
 import { useBusy } from '../../hooks/useBusy'
+import { botErrorText } from '../../lib/botErrors'
 
 interface InstalledBotSheetProps {
   serverId: string
@@ -23,7 +25,18 @@ interface InstalledBotSheetProps {
 export function InstalledBotSheet({ serverId, item, perms, onSaved, onClose }: InstalledBotSheetProps) {
   const [value, setValue] = useState(item.permissions)
   const [reads, setReads] = useState(item.reads_messages)
-  const { busy, run } = useBusy()
+  const [error, setError] = useState<string | null>(null)
+  // O aviso do rodapé ficaria atrás da folha: o erro aparece nela.
+  const { busy, run } = useBusy(async (action) => {
+    try {
+      setError(null)
+      await action()
+      return true
+    } catch (err) {
+      setError(botErrorText(err))
+      return false
+    }
+  })
   const save = (): void =>
     void run(async () => {
       onSaved(await installBot(serverId, item.bot.id, { permissions: value, reads_messages: reads }))
@@ -43,6 +56,7 @@ export function InstalledBotSheet({ serverId, item, perms, onSaved, onClose }: I
         <Text style={styles.muted}>Este bot não lê as mensagens do servidor: recebe só os comandos e as mensagens que o mencionam.</Text>
       )}
       <PermissionList value={value} onChange={setValue} canToggle={(bit) => canGrant(perms, bit)} />
+      {error ? <Banner message={error} /> : null}
       <Button title="Salvar" loading={busy} onPress={save} />
     </ModalSheet>
   )

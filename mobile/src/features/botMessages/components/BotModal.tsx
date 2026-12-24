@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { StyleSheet, Text, TextInput } from 'react-native'
+import { BackHandler, Keyboard, StyleSheet, Text, TextInput, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { colors, fontSize } from '../../../shared/theme/tokens'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
-import { ModalSheet } from '../../../shared/ui/ModalSheet'
+import { BotScreenFrame } from '../../bots/components/BotScreenFrame'
 import { useFieldRefs, type FieldRefs } from '../hooks/useFieldRefs'
 import { modalErrors, modalMaxLength } from '../lib/modalForm'
 import type { ModalField } from '../lib/types'
@@ -87,15 +88,36 @@ function ModalForm({ modal }: { modal: OpenModal }) {
   )
 }
 
-/** O modal que um bot abriu. */
+/**
+ * O modal que um bot abriu, em tela cheia por cima do app. Não usa o Modal do Android: a janela dele não encolhe com o
+ * teclado, e o campo ficaria atrás.
+ */
 export function BotModal() {
   const modal = useInteractionStore((s) => s.modal)
+  const insets = useSafeAreaInsets()
+  const open = modal !== null
+  const close = useInteractionStore.getState().closeModal
+  useEffect(() => {
+    if (!open) return
+    // O campo de mensagem ficou por baixo: o teclado dele não fica aberto.
+    Keyboard.dismiss()
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      close()
+      return true
+    })
+    return () => sub.remove()
+  }, [open, close])
   if (!modal) return null
   return (
-    <ModalSheet title={modal.title || modal.bot.display_name} onClose={useInteractionStore.getState().closeModal}>
-      <ModalForm key={modal.interactionId} modal={modal} />
-    </ModalSheet>
+    <View accessibilityViewIsModal style={[styles.overlay, { top: insets.top, bottom: insets.bottom }]}>
+      <BotScreenFrame title={modal.title || modal.bot.display_name} onBack={close}>
+        <ModalForm key={modal.interactionId} modal={modal} />
+      </BotScreenFrame>
+    </View>
   )
 }
 
-const styles = StyleSheet.create({ note: { color: colors.textMuted, fontSize: fontSize.xs } })
+const styles = StyleSheet.create({
+  overlay: { position: 'absolute', left: 0, right: 0 },
+  note: { color: colors.textMuted, fontSize: fontSize.xs }
+})

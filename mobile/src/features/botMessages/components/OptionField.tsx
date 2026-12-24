@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, TextInput, View, type KeyboardTypeOptions } from 'react-native'
 import { colors, fontSize, MIN_TOUCH, radius, spacing } from '../../../shared/theme/tokens'
 import type { CommandFormControls } from '../hooks/useCommandForm'
-import { inputMode, optionHint, pickerKind, type FieldDraft } from '../lib/commandForm'
+import { optionHint, pickerKind, type FieldDraft } from '../lib/commandForm'
 import type { CommandOption } from '../lib/types'
 import { FieldShell, fieldName, inputStyles } from './FieldShell'
 
@@ -12,7 +12,12 @@ interface OptionFieldProps {
   controls: CommandFormControls
 }
 
-const KEYBOARD: Record<ReturnType<typeof inputMode>, KeyboardTypeOptions> = { text: 'default', numeric: 'number-pad', decimal: 'decimal-pad' }
+/** Sem mínimo declarado o número pode ser negativo: aí vai o teclado que tem o "-". */
+export function keyboardOf(option: CommandOption): KeyboardTypeOptions {
+  if (pickerKind(option) || (option.type !== 'integer' && option.type !== 'number')) return 'default'
+  return option.type === 'integer' && (option.min ?? -1) >= 0 ? 'number-pad' : 'numeric'
+}
+
 const PLACEHOLDER = { choice: 'Escolha na lista…', user: 'Procure uma pessoa…', channel: 'Procure um canal…', role: 'Procure um cargo…' } as const
 
 /** Texto, número ou a busca de uma lista (pessoa, canal, cargo, escolha). */
@@ -27,7 +32,7 @@ function TextField({ option, value, error, controls }: OptionFieldProps) {
       value={value.text}
       placeholder={kind ? PLACEHOLDER[kind] : undefined}
       placeholderTextColor={colors.textFaint}
-      keyboardType={KEYBOARD[inputMode(option)]}
+      keyboardType={keyboardOf(option)}
       autoCorrect={plainText}
       autoCapitalize={plainText ? 'sentences' : 'none'}
       returnKeyType="next"
@@ -35,6 +40,8 @@ function TextField({ option, value, error, controls }: OptionFieldProps) {
       submitBehavior="submit"
       onChangeText={(text) => controls.type(option, text)}
       onFocus={() => controls.onFocus(option)}
+      // Já com o cursor e a lista fechada: tocar de novo a reabre.
+      onPressIn={() => controls.onFocus(option)}
       onSubmitEditing={() => controls.onNext(option)}
       style={[inputStyles.input, error ? inputStyles.wrong : null]}
     />

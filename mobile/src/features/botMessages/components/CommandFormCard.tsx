@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import { colors, fontSize, radius, spacing } from '../../../shared/theme/tokens'
 import { Avatar } from '../../../shared/ui/Avatar'
 import { Button } from '../../../shared/ui/Button'
@@ -10,6 +10,7 @@ import { OptionField } from './OptionField'
 import { OptionPickerList } from './OptionPickerList'
 
 const EMPTY = { text: '' }
+const SHORT_SCREEN = 720
 
 function Header({ form, onClose }: { form: CommandForm; onClose: () => void }) {
   const { bot, command } = form
@@ -35,14 +36,14 @@ function Header({ form, onClose }: { form: CommandForm; onClose: () => void }) {
 function Fields({ form, controls }: { form: CommandForm; controls: CommandFormControls }) {
   const scroll = useRef<ScrollView>(null)
   const tops = useRef<Record<string, number>>({})
-  const { focused, picker } = controls
+  const { current, picker } = controls
   const listOpen = picker !== null
   useEffect(() => {
-    if (!focused) return
+    if (!current) return
     // No próximo quadro, com a lista já aberta (ou fechada) e o espaço novo medido.
-    const frame = requestAnimationFrame(() => scroll.current?.scrollTo({ y: tops.current[focused] ?? 0, animated: true }))
+    const frame = requestAnimationFrame(() => scroll.current?.scrollTo({ y: tops.current[current.name] ?? 0, animated: true }))
     return () => cancelAnimationFrame(frame)
-  }, [focused, listOpen])
+  }, [current, listOpen])
   return (
     <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" style={styles.fields} contentContainerStyle={styles.fieldsContent}>
       {controls.options.map((option) => (
@@ -60,6 +61,8 @@ function Fields({ form, controls }: { form: CommandForm; controls: CommandFormCo
  */
 export function CommandFormCard({ room, serverId, form }: { room: string; serverId?: string; form: CommandForm }) {
   const controls = useCommandForm(room, serverId, form)
+  // Tela baixa com a lista aberta: o botão volta quando a pessoa escolhe ou fecha o teclado.
+  const cramped = useWindowDimensions().height < SHORT_SCREEN && controls.picker !== null
   return (
     <View style={styles.card}>
       <Header form={form} onClose={controls.close} />
@@ -70,7 +73,7 @@ export function CommandFormCard({ room, serverId, form }: { room: string; server
           {form.error}
         </Text>
       ) : null}
-      <Button title="Usar comando" loading={form.sending} onPress={() => void controls.submit()} />
+      {cramped ? null : <Button title="Usar comando" loading={form.sending} onPress={() => void controls.submit()} />}
     </View>
   )
 }
@@ -83,7 +86,7 @@ const styles = StyleSheet.create({
   title: { color: colors.textStrong, fontSize: fontSize.md, fontWeight: '700' },
   bot: { color: colors.textMuted, fontSize: fontSize.xs, fontWeight: '400' },
   description: { color: colors.textMuted, fontSize: fontSize.xs },
-  fields: { flexGrow: 0, flexShrink: 1, minHeight: 112, maxHeight: 280 },
+  fields: { flexGrow: 0, flexShrink: 1, minHeight: 76, maxHeight: 280 },
   fieldsContent: { gap: spacing.md },
   error: { color: colors.textDanger, fontSize: fontSize.sm }
 })

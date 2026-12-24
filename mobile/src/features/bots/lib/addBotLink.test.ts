@@ -26,6 +26,8 @@ describe('link de adicionar bot', () => {
   it('aceita o link colado ou só o id', () => {
     expect(botIdFromInput(` ${addBotLink(ID)} `)).toBe(ID)
     expect(botIdFromInput(ID.toUpperCase())).toBe(ID)
+    expect(botIdFromInput(`salinha://bots/${ID}/adicionar`)).toBe(ID)
+    expect(botIdFromInput(`outro://bots/${ID}/adicionar`)).toBeNull()
     expect(botIdFromInput('oi')).toBeNull()
     expect(botIdFromInput('')).toBeNull()
     expect(parseBotId(undefined)).toBeNull()

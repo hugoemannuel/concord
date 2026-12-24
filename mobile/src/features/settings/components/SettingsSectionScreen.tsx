@@ -2,6 +2,7 @@ import type { ComponentType } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { colors, fontSize, spacing } from '../../../shared/theme/tokens'
 import { IconButton } from '../../../shared/ui/IconButton'
+import { KeyboardScreen } from '../../../shared/ui/KeyboardScreen'
 import { findSection, type SettingsSectionId } from '../lib/settingsNav'
 import { MyAccountSection } from './account/MyAccountSection'
 import { ProfilesSection } from './profile/ProfilesSection'
@@ -33,7 +34,7 @@ export function SettingsSectionScreen({ id, onBack }: { id: string | undefined; 
   const section = findSection(id)
   const Content = section && CONTENT[section.id]
   return (
-    <View style={styles.screen}>
+    <KeyboardScreen style={styles.screen}>
       <View style={styles.header}>
         <IconButton icon="arrow-back" label="Voltar" onPress={onBack} />
         <Text accessibilityRole="header" style={styles.title}>
@@ -44,7 +45,7 @@ export function SettingsSectionScreen({ id, onBack }: { id: string | undefined; 
         {Content ? <Content /> : null}
         {section ? null : <Text style={styles.empty}>Seção não encontrada.</Text>}
       </ScrollView>
-    </View>
+    </KeyboardScreen>
   )
 }
 

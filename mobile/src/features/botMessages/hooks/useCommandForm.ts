@@ -14,8 +14,8 @@ const NO_OPTIONS: CommandOption[] = []
 export interface CommandFormControls {
   options: CommandOption[]
   refs: FieldRefs
-  /** O campo com o cursor: ele fica à vista quando a lista abre. */
-  focused: string | null
+  /** O campo da vez (com o cursor ou com erro): ele rola para a vista. Objeto novo a cada vez, para rolar de novo. */
+  current: { name: string } | null
   /** A lista aberta agora, se houver. */
   picker: PickerView | null
   change: (option: CommandOption, value: FieldDraft) => void
@@ -35,7 +35,7 @@ export function useCommandForm(room: string, serverId: string | undefined, form:
   const options = form.command.options ?? NO_OPTIONS
   const refs = useFieldRefs()
   const [open, setOpen] = useState<OpenPicker | null>(null)
-  const [focused, setFocused] = useState<string | null>(null)
+  const [current, setCurrent] = useState<{ name: string } | null>(null)
   const sources = useOptionItems(room, serverId)
   const picker = pickerView(open, options, sources)
   const store = useCommandFormStore.getState()
@@ -56,10 +56,22 @@ export function useCommandForm(room: string, serverId: string | undefined, form:
     return () => sub.remove()
   }, [room, onScreen])
 
+  // Fechou o teclado: a lista sai da frente dos campos.
+  useEffect(() => {
+    const sub = Keyboard.addListener('keyboardDidHide', () => setOpen(null))
+    return () => sub.remove()
+  }, [])
+
   const change = (option: CommandOption, value: FieldDraft): void => store.change(room, option.name, value)
-  /** O próximo campo em branco. Sim ou não não tem cursor: o teclado fecha e ele fica à vista. */
+  /** Entra no campo: ele fica à vista e, se for de lista, ela abre. */
+  const enter = (name: string): void => {
+    const option = options.find((o) => o.name === name)
+    setCurrent({ name })
+    setOpen(option && pickerKind(option) ? { name, query: '' } : null)
+  }
+  /** Vai ao campo. Quem já tem o cursor não avisa de novo que o recebeu; e sim ou não não tem cursor: o teclado fecha. */
   const goTo = (name: string): void => {
-    setOpen(null)
+    enter(name)
     if (!refs.focus(name)) Keyboard.dismiss()
   }
   const nextOf = (option: CommandOption): string | null => nextField(options, useCommandFormStore.getState().byRoom[room]?.draft ?? {}, option.name)
@@ -73,7 +85,7 @@ export function useCommandForm(room: string, serverId: string | undefined, form:
   return {
     options,
     refs,
-    focused,
+    current,
     picker,
     change,
     type: (option, text) => {
@@ -81,10 +93,7 @@ export function useCommandForm(room: string, serverId: string | undefined, form:
       change(option, { text, value: exactItem(itemsOf(option, sources), text)?.value })
       setOpen({ name: option.name, query: text })
     },
-    onFocus: (option) => {
-      setFocused(option.name)
-      setOpen(pickerKind(option) ? { name: option.name, query: '' } : null)
-    },
+    onFocus: (option) => enter(option.name),
     pick: (item) => {
       if (!picker) return
       change(picker.option, { text: item.label, value: item.value })
