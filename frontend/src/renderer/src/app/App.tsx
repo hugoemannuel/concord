@@ -19,6 +19,7 @@ import NameVoteGate from '../features/namevote/components/NameVoteGate'
 import ApoioGate from '../features/apoio/components/ApoioGate'
 import QuietWhileAuthorizing from '../features/oauth/components/QuietWhileAuthorizing'
 import FestasGate from '../features/festas/components/FestasGate'
+import RetrospectivaGate from '../features/retrospectiva/components/RetrospectivaGate'
 import CreditosGate from '../features/creditos/components/CreditosGate'
 import PalpitesGate from '../features/palpites/components/PalpitesGate'
 import UserContextMenu from '../features/profile/components/UserContextMenu'
@@ -103,6 +104,8 @@ function App(): React.JSX.Element {
       </QuietWhileAuthorizing>
       {/* Campanha de apoio por Pix (ícone dourado na barra lateral). */}
       <ApoioGate />
+      {/* Retrospectiva do ano: pergunta se está aberta e a mostra em tela cheia. */}
+      <RetrospectivaGate />
       {/* Saldo de créditos e avisos do WS; não desenha nada. */}
       <CreditosGate />
       {/* Palpites da call e avisos do WS; não desenha nada. */}
