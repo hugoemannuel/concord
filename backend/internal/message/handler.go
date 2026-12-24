@@ -68,7 +68,7 @@ func (h *Handler) ListChannelMessages(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, listForCaller(c, messages, func(m Message) Message { return m }))
+	c.JSON(http.StatusOK, listForCaller(c, messages, func(m *Message) *Message { return m }))
 }
 
 func (h *Handler) DeleteChannelMessage(c *gin.Context) {
@@ -125,7 +125,7 @@ func (h *Handler) ListChannelPins(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, listForCaller(c, pins, func(p PinnedMessage) Message { return p.Message }))
+	c.JSON(http.StatusOK, listForCaller(c, pins, pinnedMessage))
 }
 
 func (h *Handler) PinChannelMessage(c *gin.Context) {
@@ -155,7 +155,7 @@ func (h *Handler) PinChannelMessage(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, pinned)
+	c.JSON(http.StatusOK, listForCaller(c, []PinnedMessage{*pinned}, pinnedMessage)[0])
 }
 
 func (h *Handler) UnpinChannelMessage(c *gin.Context) {
@@ -206,7 +206,7 @@ func (h *Handler) ListConversationMessages(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, listForCaller(c, messages, func(m Message) Message { return m }))
+	c.JSON(http.StatusOK, listForCaller(c, messages, func(m *Message) *Message { return m }))
 }
 
 func (h *Handler) DeleteConversationMessage(c *gin.Context) {

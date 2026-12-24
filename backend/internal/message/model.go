@@ -23,6 +23,9 @@ type ReplyPreview struct {
 	AuthorID string  `json:"author_id"`
 	Author   *Author `json:"author,omitempty"`
 	Content  string  `json:"content"`
+	// Fleeting: a mensagem citada é temporária (num canal) ou de visualização
+	// única. O texto dela não vai a bot (bot_caller.go e botevent).
+	Fleeting bool `json:"-"`
 }
 
 type ReactionSummary struct {

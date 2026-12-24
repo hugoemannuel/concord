@@ -61,7 +61,19 @@ func buildSearchWhere(scope SearchScope, f SearchFilter, args *sqlArgs) string {
 		conds = append(conds, "NOT u.is_bot")
 	}
 	conds = append(conds, pinnedCond(f.Pinned)...)
+	conds = append(conds, lastingCond(f.Lasting)...)
 	return strings.Join(conds, "\n\t\tAND ")
+}
+
+// lastingCond: sem as passageiras (temporária de canal e visualização única).
+func lastingCond(lasting bool) []string {
+	if !lasting {
+		return nil
+	}
+	return []string{
+		"(m.channel_id IS NULL OR m.expires_at IS NULL)",
+		"NOT EXISTS (SELECT 1 FROM message_attachments va WHERE va.message_id = m.id AND va.view_once)",
+	}
 }
 
 // pinnedCond: só as fixadas, só as não fixadas, ou nenhuma condição (nil).

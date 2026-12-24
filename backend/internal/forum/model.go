@@ -119,6 +119,17 @@ type Post struct {
 	Preview string `json:"preview"`
 	// Image: a primeira imagem da primeira mensagem.
 	Image *message.Attachment `json:"image"`
+	// Fleeting: a primeira mensagem é temporária; o texto dela não vai a bot.
+	Fleeting bool `json:"-"`
+}
+
+// forBot tira o começo da mensagem temporária.
+func forBot(posts []Post) {
+	for i := range posts {
+		if posts[i].Fleeting {
+			posts[i].Preview, posts[i].Image = "", nil
+		}
+	}
 }
 
 // Page é uma página da lista. Pinned só vem na primeira.

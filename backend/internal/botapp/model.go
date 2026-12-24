@@ -112,6 +112,7 @@ type BotServer struct {
 	OwnerID       string `json:"owner_id"`
 	Permissions   int64  `json:"permissions"`
 	ReadsMessages bool   `json:"reads_messages"`
+	roleID        string
 }
 
 // Create é o pedido de bot novo.

@@ -64,6 +64,13 @@ type Nicknames struct {
 	perms     snapshots
 	publisher NicknamePublisher
 	audit     AuditRecorder
+	// allowed recusa um apelido (ex.: o bot que imita o Maestro); nil = todos valem.
+	allowed func(ctx context.Context, userID, nickname string) error
+}
+
+// SetNameCheck liga a conferência do apelido (no boot).
+func (n *Nicknames) SetNameCheck(fn func(ctx context.Context, userID, nickname string) error) {
+	n.allowed = fn
 }
 
 func NicknameService(repository *Repository, perms *permission.Service, publisher NicknamePublisher) *Nicknames {
@@ -104,6 +111,9 @@ func (n *Nicknames) Set(ctx context.Context, serverID, actorID, targetID, raw st
 	if err != nil {
 		return nil, err
 	}
+	if err := n.checkName(ctx, targetID, nick); err != nil {
+		return nil, err
+	}
 	before := n.previousNickname(ctx, serverID, actorID, targetID)
 	found, err := n.store.SetNickname(ctx, serverID, targetID, nick)
 	if err != nil {
@@ -117,4 +127,11 @@ func (n *Nicknames) Set(ctx context.Context, serverID, actorID, targetID, raw st
 		n.publisher.PublishMemberNickname(NicknameEvent{ServerID: serverID, UserID: targetID, Nickname: nick})
 	}
 	return nick, nil
+}
+
+func (n *Nicknames) checkName(ctx context.Context, userID string, nick *string) error {
+	if n.allowed == nil || nick == nil {
+		return nil
+	}
+	return n.allowed(ctx, userID, *nick)
 }

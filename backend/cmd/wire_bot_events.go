@@ -28,6 +28,9 @@ func (a *app) wireBotEvents() {
 		Conversations: a.conversationRepository, Members: server.ServerRepository(a.db), Servers: a.serverService,
 	}), "não foi possível carregar os bots instalados")
 
+	// Depois de tudo ligado: apagar um bot avisa o gateway e o barramento.
+	go a.bots.DeleteOrphans(a.ctx)
+
 	handler := botgateway.NewHandler(a.botGateway, os.Getenv("API_PUBLIC_URL"))
 	a.route(func(_ *gin.Engine, api *gin.RouterGroup) {
 		botgateway.Routes(api, handler, a.authMiddleware, botapp.OnlyBot)

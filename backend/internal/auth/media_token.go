@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"context"
 	"errors"
 	"time"
 
@@ -15,12 +16,23 @@ const MediaTokenTTL = time.Hour
 var ErrNotMediaToken = errors.New("token is not a media token")
 
 func (s *Service) GenerateMediaToken(userID string) (string, time.Time, error) {
+	return s.mediaToken(userID, "")
+}
+
+// GenerateAPIMediaToken: o token de mídia pedido com uma credencial de API. Vale
+// enquanto ela valer (conferida a cada arquivo, em VerifyMediaToken).
+func (s *Service) GenerateAPIMediaToken(userID, credentialID string) (string, time.Time, error) {
+	return s.mediaToken(userID, credentialID)
+}
+
+func (s *Service) mediaToken(userID, credentialID string) (string, time.Time, error) {
 	now := time.Now()
 	expiresAt := now.Add(MediaTokenTTL)
 	claims := Claims{
 		UserID: userID,
 		Type:   "media",
 		RegisteredClaims: jwt.RegisteredClaims{
+			Subject:   credentialID,
 			ExpiresAt: jwt.NewNumericDate(expiresAt),
 			IssuedAt:  jwt.NewNumericDate(now),
 		},
@@ -42,5 +54,24 @@ func (s *Service) VerifyMediaToken(token string) (string, error) {
 	if claims.Type != "media" {
 		return "", ErrNotMediaToken
 	}
+	if claims.Subject != "" && !s.credentialAlive(claims.Subject) {
+		return "", ErrNotMediaToken
+	}
 	return claims.UserID, nil
+}
+
+// SetCredentialCheck liga a conferência das credenciais de API (no boot).
+func (s *Service) SetCredentialCheck(alive func(ctx context.Context, id string) (bool, error)) {
+	s.apiAlive = alive
+}
+
+// credentialAlive: sem conseguir conferir, não vale.
+func (s *Service) credentialAlive(id string) bool {
+	if s.apiAlive == nil {
+		return false
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	alive, err := s.apiAlive(ctx, id)
+	return err == nil && alive
 }

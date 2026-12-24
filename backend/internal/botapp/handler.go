@@ -6,6 +6,7 @@ import (
 	"log"
 	"net/http"
 
+	"gin-quickstart/backend/internal/apicredential"
 	"gin-quickstart/backend/internal/permission"
 	"gin-quickstart/backend/internal/platform/authctx"
 	"gin-quickstart/backend/internal/server"
@@ -161,10 +162,13 @@ func (h *Handler) NewToken(c *gin.Context) {
 	respond(c, http.StatusOK, gin.H{"token": token}, err)
 }
 
-// UploadImage: POST /bots/:botId/avatar|banner.
-func (h *Handler) UploadImage(kind ImageKind) gin.HandlerFunc {
+// target diz de que bot é o pedido: o do caminho (owned) ou o próprio (self).
+type target func(c *gin.Context) (Bot, bool)
+
+// uploadImage: POST /bots/:botId/avatar|banner e /bots/@me/avatar|banner.
+func (h *Handler) uploadImage(of target, kind ImageKind) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		bot, ok := h.owned(c)
+		bot, ok := of(c)
 		if !ok {
 			return
 		}
@@ -176,10 +180,10 @@ func (h *Handler) UploadImage(kind ImageKind) gin.HandlerFunc {
 	}
 }
 
-// DeleteImage: DELETE /bots/:botId/avatar|banner.
-func (h *Handler) DeleteImage(kind ImageKind) gin.HandlerFunc {
+// deleteImage: DELETE dos mesmos caminhos.
+func (h *Handler) deleteImage(of target, kind ImageKind) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		bot, ok := h.owned(c)
+		bot, ok := of(c)
 		if !ok {
 			return
 		}
@@ -241,6 +245,11 @@ func (h *Handler) Installed(c *gin.Context) {
 func (h *Handler) Install(c *gin.Context) {
 	var in Install
 	if !bind(c, &in) {
+		return
+	}
+	// Aceitar que o bot leia é deixar ler: o token precisa desse escopo.
+	if cred := authctx.CredentialOf(c); in.ReadsMessages && cred.Kind != authctx.Session && !cred.Has(apicredential.ScopeMessagesRead) {
+		c.JSON(http.StatusForbidden, gin.H{"error": "falta o escopo " + apicredential.ScopeMessagesRead, "code": "missing_scope", "scope": apicredential.ScopeMessagesRead})
 		return
 	}
 	item, err := h.install.Install(c.Request.Context(), c.Param("id"), c.GetString(authctx.UserIDKey), c.Param("botId"), in)

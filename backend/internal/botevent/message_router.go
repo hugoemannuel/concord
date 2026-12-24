@@ -52,16 +52,24 @@ func (ev messageEvent) data(typ string, msg message.Message) Event {
 
 // directMessage: na DM, todo bot participante recebe.
 func (r *router) directMessage(typ string, ev messageEvent) {
-	event := ev.data(typ, ev.msg)
-	event.Addressed = true
+	full, blind := ev.data(typ, ev.msg), ev.data(typ, withoutQuote(ev.msg))
 	for _, id := range ev.userIDs {
-		if id != ev.msg.AuthorID && r.bus.wants(id) {
-			r.bus.SendTo(id, event)
+		if id == ev.msg.AuthorID || !r.bus.wants(id) {
+			continue
 		}
+		event := full
+		if hidesQuote(ev.msg, id, true) {
+			event = blind
+		}
+		event.Addressed = true
+		r.bus.SendTo(id, event)
 	}
 }
 
 func (r *router) channelMessage(ctx context.Context, typ string, ev messageEvent) {
+	if parent := r.Perms.ParentChannel(ctx, *ev.channelID); parent != *ev.channelID {
+		ev.parentID = parent
+	}
 	bots := slices.DeleteFunc(r.bots(ev.serverID), func(id string) bool { return id == ev.msg.AuthorID })
 	if len(bots) == 0 {
 		return
@@ -77,7 +85,7 @@ func (r *router) channelMessage(ctx context.Context, typ string, ev messageEvent
 			continue
 		}
 		event := full
-		if !reads && !repliesTo(ev.msg, botID) {
+		if hidesQuote(ev.msg, botID, reads) {
 			event = blind
 		}
 		event.Addressed = isAddressed
@@ -89,7 +97,13 @@ func repliesTo(msg message.Message, userID string) bool {
 	return msg.ReplyTo != nil && msg.ReplyTo.AuthorID == userID
 }
 
-// withoutQuote tira o texto da mensagem respondida: quem a escreveu não falou com o bot.
+// hidesQuote: a mensagem citada não vai a este bot. Não é dele, e ele não lê o
+// servidor ou ela é passageira (temporária, visualização única).
+func hidesQuote(msg message.Message, botID string, reads bool) bool {
+	return msg.ReplyTo != nil && !repliesTo(msg, botID) && (!reads || msg.ReplyTo.Fleeting)
+}
+
+// withoutQuote tira o texto da mensagem respondida.
 func withoutQuote(msg message.Message) message.Message {
 	if msg.ReplyTo == nil {
 		return msg

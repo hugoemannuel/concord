@@ -1,12 +1,15 @@
 package botapp
 
 import (
+	"context"
+	"errors"
 	"net/url"
 	"regexp"
 	"strings"
 	"unicode"
 	"unicode/utf8"
 
+	"gin-quickstart/backend/internal/server"
 	"gin-quickstart/backend/internal/user"
 )
 
@@ -153,4 +156,22 @@ func cleanURL(raw string) (*string, error) {
 	}
 	clean := u.String()
 	return &clean, nil
+}
+
+// CheckNickname: o apelido de um bot num servidor segue a regra do nome dele. O de
+// uma pessoa não passa por aqui.
+func (s *Service) CheckNickname(ctx context.Context, userID, nickname string) error {
+	if _, err := s.Store.Get(ctx, userID); errors.Is(err, ErrNotFound) {
+		return nil
+	} else if err != nil {
+		return err
+	}
+	team, err := s.Store.Names(ctx, s.Team)
+	if err != nil {
+		return err
+	}
+	if imitates(nickname, team) {
+		return server.ErrReservedNickname
+	}
+	return nil
 }

@@ -66,12 +66,14 @@ type Gateway struct {
 }
 
 // timing: trocável nos testes.
-type timing struct{ ping, silence time.Duration }
+// recheck: de quanto em quanto tempo a conexão aberta confere a credencial, para
+// o caso de um aviso de que ela caiu ter se perdido.
+type timing struct{ ping, silence, recheck time.Duration }
 
 func New(creds Credentials, bots Bots, presence Presence) *Gateway {
 	return &Gateway{
 		creds: creds, bots: bots, presence: presence, tickets: newTickets(),
-		timing: timing{ping: 30 * time.Second, silence: 75 * time.Second},
+		timing: timing{ping: 30 * time.Second, silence: 75 * time.Second, recheck: 5 * time.Minute},
 		conns:  map[string][]*conn{},
 	}
 }
@@ -197,7 +199,25 @@ func (g *Gateway) run(parent context.Context, ws *websocket.Conn, t ticket) {
 	g.presence.BotConnected(t.botID)
 	defer g.presence.BotDisconnected(t.botID)
 	go c.write(ctx, ready, g.timing.ping)
+	go g.recheck(ctx, c, t.credentialID)
 	c.read(ctx, g.timing.silence)
+}
+
+// recheck fecha a conexão se a credencial deixou de valer. Banco fora não derruba.
+func (g *Gateway) recheck(ctx context.Context, c *conn, credentialID string) {
+	ticker := time.NewTicker(g.timing.recheck)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			if alive, err := g.creds.Alive(ctx, credentialID); err == nil && !alive {
+				c.close(CloseTokenInvalid)
+				return
+			}
+		}
+	}
 }
 
 // ready confere a credencial de novo, já registrado: se ela cair entre o ticket e

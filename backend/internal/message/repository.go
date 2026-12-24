@@ -46,6 +46,9 @@ var messageColumns = `
 	` + memberprofile.NameStyleExpr("rsmp", "ru") + `,
 	` + memberprofile.DecorationExpr("rsmp", "ru") + `,
 	rm.content,
+	CASE WHEN rm.id IS NULL THEN FALSE
+		WHEN rm.channel_id IS NOT NULL AND rm.expires_at IS NOT NULL THEN TRUE
+		ELSE (SELECT bool_or(ra.view_once) FROM message_attachments ra WHERE ra.message_id = rm.id) END,
 	u.is_bot,
 	ru.is_bot,
 	CASE WHEN u.bot_kind = 'webhook' THEN m.author_id END,

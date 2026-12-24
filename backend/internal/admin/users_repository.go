@@ -58,11 +58,11 @@ func (r *UsersRepository) Account(ctx context.Context, id string) (UserDetail, e
 	var d UserDetail
 	err := r.db.QueryRow(ctx, `
 		SELECT u.id::text, u.username, u.display_name, COALESCE(u.avatar_url, ''), u.email, u.email_verified_at,
-			u.created_at, u.suspended_at, NOT u.active, u.is_bot,
+			u.created_at, u.suspended_at, NOT u.active, u.is_bot, COALESCE(u.bot_kind = 'app', FALSE),
 			EXISTS (SELECT 1 FROM dev_badge_users d WHERE d.user_id = u.id)
 		FROM users u WHERE u.id = $1::uuid AND NOT u.is_guest`, id).
 		Scan(&d.ID, &d.Username, &d.DisplayName, &d.AvatarURL, &d.Email, &d.EmailVerifiedAt,
-			&d.CreatedAt, &d.SuspendedAt, &d.Removed, &d.IsBot, &d.Founder)
+			&d.CreatedAt, &d.SuspendedAt, &d.Removed, &d.IsBot, &d.CommunityBot, &d.Founder)
 	return d, notFound(err)
 }
 
@@ -70,7 +70,7 @@ func (r *UsersRepository) Account(ctx context.Context, id string) (UserDetail, e
 func (r *UsersRepository) Target(ctx context.Context, id string) (Target, error) {
 	var t Target
 	err := r.db.QueryRow(ctx, `
-		SELECT is_bot, bot_kind IS NOT NULL AND bot_kind = 'app', NOT active, email_verified_at IS NOT NULL
+		SELECT is_bot, COALESCE(bot_kind = 'app', FALSE), NOT active, email_verified_at IS NOT NULL
 		FROM users WHERE id = $1::uuid AND NOT is_guest`, id).Scan(&t.IsBot, &t.CommunityBot, &t.Removed, &t.Verified)
 	return t, notFound(err)
 }

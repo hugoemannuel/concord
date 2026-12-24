@@ -43,9 +43,28 @@ func (r *Repository) CreateForBot(ctx context.Context, tx pgx.Tx, serverID, botI
 	return created, err
 }
 
-// DeleteForBot apaga o cargo do bot no servidor; "" se não havia.
+// RestoreForBot recria o cargo de um bot que está no servidor sem ele.
+func (r *Repository) RestoreForBot(ctx context.Context, serverID, botID, name string, perms int64) (created Role, err error) {
+	err = pgx.BeginFunc(ctx, r.db, func(tx pgx.Tx) error {
+		created, err = r.CreateForBot(ctx, tx, serverID, botID, name, perms)
+		return err
+	})
+	return created, err
+}
+
+// DropOverwrites apaga as regras de um cargo que já saiu do banco.
+func (r *Repository) DropOverwrites(ctx context.Context, roleID string) error {
+	return pgx.BeginFunc(ctx, r.db, func(tx pgx.Tx) error { return deleteOverwrites(ctx, tx, roleID) })
+}
+
+// DeleteForBot apaga o cargo de um bot que saiu do servidor; "" se não havia ou se
+// ele já voltou (instalado de novo enquanto a saída era tratada).
 func (r *Repository) DeleteForBot(ctx context.Context, serverID, botID string) (roleID string, err error) {
 	err = pgx.BeginFunc(ctx, r.db, func(tx pgx.Tx) error {
+		var member bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM server_members WHERE server_id = $1 AND user_id = $2)`, serverID, botID).Scan(&member); err != nil || member {
+			return err
+		}
 		roleID, err = deleteBotRole(ctx, tx, serverID, botID)
 		return err
 	})

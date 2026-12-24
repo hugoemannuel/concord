@@ -112,8 +112,17 @@ func decide(cred apicredential.Credential, route Route, open bool) gin.H {
 	switch {
 	case !open, cred.Kind == authctx.Bot && !route.Bot, cred.Kind != authctx.Bot && route.Scope == "":
 		return gin.H{"error": "esta rota não aceita token de API", "code": "route_not_allowed"}
-	case cred.Kind != authctx.Bot && !cred.Context().Has(route.Scope):
-		return gin.H{"error": "falta o escopo " + route.Scope, "code": "missing_scope", "scope": route.Scope}
+	case cred.Kind == authctx.Bot:
+		return nil
+	case !cred.Context().Has(route.Scope):
+		return MissingScope(route.Scope)
+	case route.Shows && !cred.Context().Has(apicredential.ScopeMessagesRead):
+		return MissingScope(apicredential.ScopeMessagesRead)
 	}
 	return nil
+}
+
+// MissingScope é o corpo do 403 de quem não tem o escopo.
+func MissingScope(scope string) gin.H {
+	return gin.H{"error": "falta o escopo " + scope, "code": "missing_scope", "scope": scope}
 }

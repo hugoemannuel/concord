@@ -14,6 +14,7 @@ func (a *app) wireAPI() {
 	a.apiCredentials = apicredential.NewService(apicredential.NewRepository(a.db))
 	a.botAccess = botapp.NewAccess(botapp.NewRepository(a.db))
 	a.authService.SetAPIGate(apiaccess.NewGate(a.apiCredentials, botReader{a}))
+	a.authService.SetCredentialCheck(a.apiCredentials.Alive)
 	// Suspendeu, encerrou as sessões ou trocou a senha: vale para os tokens na hora.
 	a.authService.OnSessionsRevoked(a.apiCredentials.Forget)
 	go a.apiCredentials.RunCleanup(a.ctx, apicredential.CleanupInterval)

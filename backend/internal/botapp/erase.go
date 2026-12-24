@@ -15,14 +15,18 @@ func (s *Service) erase(ctx context.Context, botID string) error {
 		return nil
 	}
 	defer s.erasing.Delete(botID)
-	if s.beforeErase != nil {
-		s.beforeErase(ctx, botID)
+	left := func() {}
+	if s.leaving != nil {
+		left = s.leaving(ctx, botID)
 	}
-	if err := s.Eraser.Delete(ctx, botID); err != nil {
-		return err
-	}
+	err := s.Eraser.Delete(ctx, botID)
+	// Mesmo se falhar: na dúvida, o token é conferido de novo e as conexões caem.
 	s.Tokens.Forget(botID)
 	s.Access.Forget(botID)
+	if err != nil {
+		return err
+	}
+	left()
 	return nil
 }
 

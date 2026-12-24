@@ -25,11 +25,12 @@ func (a *app) wireBots() {
 	})
 	// Expulso, banido ou saiu: o cargo do bot sai junto.
 	a.moderationService.OnRemoved(installer.MemberRemoved)
+	// O bot não vira "Maestro" pelo apelido.
+	a.nicknameService.SetNameCheck(a.bots.CheckNickname)
 	// Suspender o dono para os bots dele na hora.
 	a.authService.OnSessionsRevoked(func(userID string) { a.bots.OwnerRevoked(context.Background(), userID) })
-	// Excluiu a conta: os bots dela saem junto (e, no boot, os que sobraram).
+	// Excluiu a conta: os bots dela saem junto (e, no boot, os que sobraram: wireBotEvents).
 	a.accountDeletion.OnDeleted(func(userID string, _ *accountdeletion.Erasure) { a.bots.AccountDeleted(context.Background(), userID) })
-	go a.bots.DeleteOrphans(a.ctx)
 
 	handler := botapp.NewHandler(a.bots, botapp.NewListings(a.bots, repository), installer, a.profileHandler)
 	a.route(func(_ *gin.Engine, api *gin.RouterGroup) {

@@ -73,8 +73,9 @@ type Service struct {
 	// checkURL confere o endereço das interações antes de gravar (ex.: o ping);
 	// nil = só o formato.
 	checkURL func(ctx context.Context, bot Bot, url string) error
-	// beforeErase roda antes de apagar o bot (os cargos dele nos servidores).
-	beforeErase func(ctx context.Context, botID string)
+	// leaving olha os servidores do bot antes de ele ser apagado e devolve o que
+	// fazer depois (avisar que os cargos dele saíram).
+	leaving func(ctx context.Context, botID string) (left func())
 	// erasing: bots sendo apagados agora (a exclusão deles também avisa AccountDeleted).
 	erasing sync.Map
 }

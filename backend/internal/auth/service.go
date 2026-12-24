@@ -28,6 +28,8 @@ type Service struct {
 	onRevoked []func(userID string)
 	// apiGate: a porta das credenciais de API (api_gate.go); nil = só sessão.
 	apiGate APIGate
+	// apiAlive confere a credencial de um token de mídia da API (media_token.go).
+	apiAlive func(ctx context.Context, id string) (bool, error)
 }
 
 // NewService monta o serviço com o segredo dos tokens (SecretFromEnv).

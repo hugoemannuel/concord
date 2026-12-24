@@ -17,6 +17,15 @@ func OnlyBot(c *gin.Context) {
 	}
 }
 
+// self: o bot dono do token (senão já respondeu).
+func (h *Handler) self(c *gin.Context) (Bot, bool) {
+	bot, err := h.bots.Self(c.Request.Context(), c.GetString(authctx.UserIDKey))
+	if err != nil {
+		respondError(c, err)
+	}
+	return bot, err == nil
+}
+
 // Me: GET /bots/@me.
 func (h *Handler) Me(c *gin.Context) {
 	bot, err := h.bots.Self(c.Request.Context(), c.GetString(authctx.UserIDKey))
@@ -35,9 +44,8 @@ func (h *Handler) UpdateMe(c *gin.Context) {
 	if !bind(c, &in) {
 		return
 	}
-	bot, err := h.bots.Self(c.Request.Context(), c.GetString(authctx.UserIDKey))
-	if err != nil {
-		respondError(c, err)
+	bot, ok := h.self(c)
+	if !ok {
 		return
 	}
 	updated, err := h.bots.Update(c.Request.Context(), bot, Patch{Name: in.Name, Description: in.Description, Bio: in.Bio, AccentColor: in.AccentColor})

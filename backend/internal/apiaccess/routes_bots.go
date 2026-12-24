@@ -11,6 +11,10 @@ func onlyBot(method, path, summary string) Route {
 var botRoutes = []Route{
 	onlyBot("GET", "/api/bots/@me", "Mostra a ficha do próprio bot"),
 	onlyBot("PATCH", "/api/bots/@me", "Muda nome, descrição, bio e cor do próprio bot"),
+	onlyBot("POST", "/api/bots/@me/avatar", "Troca a foto do próprio bot"),
+	onlyBot("DELETE", "/api/bots/@me/avatar", "Tira a foto do próprio bot"),
+	onlyBot("POST", "/api/bots/@me/banner", "Troca o banner do próprio bot"),
+	onlyBot("DELETE", "/api/bots/@me/banner", "Tira o banner do próprio bot"),
 	onlyBot("GET", "/api/bots/@me/servers", "Lista os servidores onde o bot está"),
 	onlyBot("GET", "/api/bots/@me/gateway", "Pega o endereço e o ticket do gateway de eventos"),
 

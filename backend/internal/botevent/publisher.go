@@ -24,9 +24,6 @@ func NewPublisher(hub *websocket.Hub, bus *Bus) *Publisher { return &Publisher{H
 func (p *Publisher) PublishMessageCreate(ev message.CreateEvent) {
 	p.Hub.PublishMessageCreate(ev)
 	e := messageEvent{serverID: ev.ServerID, channelID: ev.ChannelID, conversationID: ev.ConversationID, userIDs: ev.UserIDs, msg: ev.Message}
-	if ev.Topic != nil {
-		e.parentID = ev.Topic.ParentID
-	}
 	p.bus.post(func(ctx context.Context, r *router) { r.message(ctx, MessageCreate, e) })
 }
 

@@ -183,6 +183,8 @@ func ParseSearchText(raw string) SearchQuery {
 
 // SearchFilter é a busca validada, pronta para o SQL.
 type SearchFilter struct {
+	// Lasting: sem as mensagens passageiras (busca de um bot).
+	Lasting bool
 	// Terms: todos precisam aparecer no texto (sem acento nem maiúsculas).
 	Terms []string
 	// From/In: ids ou nomes em minúsculas; vale qualquer um deles.

@@ -94,7 +94,7 @@ func (r *Repository) attachDetails(ctx context.Context, posts map[string]*Post) 
 	}
 	rows, _ := r.db.Query(ctx, `
 		SELECT c.id::text, u.id::text, u.username, u.display_name, `+memberprofile.AvatarExpr("smp", "u")+`, `+memberprofile.NameStyleExpr("smp", "u")+`,
-			COALESCE(LEFT(m.content, $2), ''), a.id::text, COALESCE(a.kind, ''), COALESCE(a.content_type, ''), COALESCE(a.filename, ''), COALESCE(a.size_bytes, 0), a.width, a.height
+			COALESCE(LEFT(m.content, $2), ''), m.expires_at IS NOT NULL, a.id::text, COALESCE(a.kind, ''), COALESCE(a.content_type, ''), COALESCE(a.filename, ''), COALESCE(a.size_bytes, 0), a.width, a.height
 		FROM topics t
 		JOIN channels c ON c.id = t.channel_id
 		JOIN users u ON u.id = c.created_by
@@ -107,16 +107,17 @@ func (r *Repository) attachDetails(ctx context.Context, posts map[string]*Post) 
 	details, err := pgx.CollectRows(rows, scanDetail)
 	for _, d := range details {
 		post := posts[d.topicID]
-		post.Author, post.Preview, post.Image = &d.author, d.preview, d.image
+		post.Author, post.Preview, post.Image, post.Fleeting = &d.author, d.preview, d.image, d.fleeting
 	}
 	return err
 }
 
 type detail struct {
-	topicID string
-	author  message.Author
-	preview string
-	image   *message.Attachment
+	topicID  string
+	author   message.Author
+	preview  string
+	fleeting bool
+	image    *message.Attachment
 }
 
 func scanDetail(row pgx.CollectableRow) (*detail, error) {
@@ -124,7 +125,7 @@ func scanDetail(row pgx.CollectableRow) (*detail, error) {
 	var imageID *string
 	var image message.Attachment
 	err := row.Scan(&d.topicID, &d.author.ID, &d.author.Username, &d.author.DisplayName, &d.author.AvatarURL, &d.author.NameStyle,
-		&d.preview, &imageID, &image.Kind, &image.ContentType, &image.Filename, &image.SizeBytes, &image.Width, &image.Height)
+		&d.preview, &d.fleeting, &imageID, &image.Kind, &image.ContentType, &image.Filename, &image.SizeBytes, &image.Width, &image.Height)
 	if imageID != nil {
 		image.ID = *imageID
 		d.image = &image

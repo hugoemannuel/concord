@@ -38,6 +38,8 @@ type Remover interface {
 // Roles cuida do cargo próprio do bot (role.Repository).
 type Roles interface {
 	CreateForBot(ctx context.Context, tx pgx.Tx, serverID, botID, name string, perms int64) (role.Role, error)
+	RestoreForBot(ctx context.Context, serverID, botID, name string, perms int64) (role.Role, error)
+	DropOverwrites(ctx context.Context, roleID string) error
 	DeleteForBot(ctx context.Context, serverID, botID string) (string, error)
 	Update(ctx context.Context, r *role.Role) error
 }
@@ -71,7 +73,7 @@ type Installer struct{ InstallDeps }
 
 func NewInstaller(deps InstallDeps) *Installer {
 	i := &Installer{deps}
-	deps.Bots.beforeErase = i.beforeErase
+	deps.Bots.leaving = i.leaving
 	return i
 }
 
@@ -174,35 +176,58 @@ func (i *Installer) admit(ctx context.Context, snap *permission.Snapshot, actorI
 }
 
 // reinstall: o bot já está no servidor. Mexer nas permissões segue a regra de
-// editar cargo: só bits que a pessoa tem, num cargo abaixo do dela.
+// editar cargo: só bits que a pessoa tem, num cargo abaixo do dela. Se o cargo
+// sumiu, nasce outro.
 func (i *Installer) reinstall(ctx context.Context, snap *permission.Snapshot, actorID string, bot Bot, in Install) error {
-	current, ok := roleOf(snap, bot.ID)
-	if ok && current.Permissions != in.Permissions {
-		if !snap.CanManageRole(actorID, current) {
-			return ErrRoleHierarchy
-		}
-		if !permission.CanGrant(snap.Server(actorID), current.Permissions^in.Permissions) {
-			return ErrCannotGrant
-		}
-	}
-	if err := i.Store.SetInstall(ctx, snap.ServerID, bot.ID, actorID, in.ReadsMessages); err != nil {
+	current, exists := roleOf(snap, bot.ID)
+	changes := !exists || current.Permissions != in.Permissions
+	if err := checkPermissionChange(snap, actorID, current, in.Permissions, changes && exists); err != nil {
 		return err
 	}
-	if !ok || current.Permissions == in.Permissions {
-		return nil
+	if err := i.Store.SetInstall(ctx, snap.ServerID, bot.ID, actorID, in.ReadsMessages); err != nil || !changes {
+		return err
 	}
+	if !exists {
+		return i.restoreRole(ctx, snap.ServerID, bot, in.Permissions)
+	}
+	return i.changePermissions(ctx, snap.ServerID, actorID, current, in.Permissions)
+}
+
+// checkPermissionChange: current é o cargo do bot (sem nenhuma permissão, se sumiu).
+func checkPermissionChange(snap *permission.Snapshot, actorID string, current role.Role, next int64, editsRole bool) error {
+	if editsRole && !snap.CanManageRole(actorID, current) {
+		return ErrRoleHierarchy
+	}
+	if !permission.CanGrant(snap.Server(actorID), current.Permissions^next) {
+		return ErrCannotGrant
+	}
+	return nil
+}
+
+func (i *Installer) restoreRole(ctx context.Context, serverID string, bot Bot, perms int64) error {
+	created, err := i.Roles.RestoreForBot(ctx, serverID, bot.ID, bot.Name, perms)
+	if err != nil {
+		return err
+	}
+	i.Perms.InvalidateServer(serverID)
+	i.Events.PublishRoleCreate(role.RoleEvent{ServerID: serverID, Role: created})
+	i.Events.PublishPermissionsChanged(serverID)
+	return nil
+}
+
+func (i *Installer) changePermissions(ctx context.Context, serverID, actorID string, current role.Role, perms int64) error {
 	before := current.Permissions
-	current.Permissions = in.Permissions
+	current.Permissions = perms
 	if err := i.Roles.Update(ctx, &current); err != nil {
 		return err
 	}
-	i.Perms.InvalidateServer(snap.ServerID)
+	i.Perms.InvalidateServer(serverID)
 	i.Audit.Record(ctx, audit.Event{
-		ServerID: snap.ServerID, ActorID: actorID, Action: audit.RoleUpdate, TargetType: audit.TargetRole, TargetID: current.ID, TargetName: current.Name,
-		Changes: audit.Diff(nil, "permissions", before, current.Permissions),
+		ServerID: serverID, ActorID: actorID, Action: audit.RoleUpdate, TargetType: audit.TargetRole, TargetID: current.ID, TargetName: current.Name,
+		Changes: audit.Diff(nil, "permissions", before, perms),
 	})
-	i.Events.PublishRoleUpdate(role.RoleEvent{ServerID: snap.ServerID, Role: current})
-	i.Events.PublishPermissionsChanged(snap.ServerID)
+	i.Events.PublishRoleUpdate(role.RoleEvent{ServerID: serverID, Role: current})
+	i.Events.PublishPermissionsChanged(serverID)
 	return nil
 }
 
@@ -251,17 +276,29 @@ func (i *Installer) MemberRemoved(ctx context.Context, serverID, userID string) 
 		return
 	}
 	i.Bots.Access.Forget(userID)
-	i.Perms.InvalidateServer(serverID)
-	i.Events.PublishRoleDelete(role.DeleteEvent{ServerID: serverID, RoleID: roleID})
+	i.roleGone(ctx, serverID, roleID)
 }
 
-// beforeErase tira os cargos do bot de cada servidor, para os apps saberem.
-func (i *Installer) beforeErase(ctx context.Context, botID string) {
+// leaving: os cargos somem do banco com o bot; os apps e o cache precisam saber.
+func (i *Installer) leaving(ctx context.Context, botID string) (left func()) {
 	servers, err := i.Store.Servers(ctx, botID)
 	if err != nil {
 		log.Printf("[botapp] servidores de %s: %v", botID, err)
 	}
-	for _, s := range servers {
-		i.MemberRemoved(ctx, s.ID, botID)
+	return func() {
+		for _, s := range servers {
+			if s.roleID != "" {
+				i.roleGone(ctx, s.ID, s.roleID)
+			}
+		}
 	}
+}
+
+// roleGone limpa o que apontava para o cargo e avisa o servidor.
+func (i *Installer) roleGone(ctx context.Context, serverID, roleID string) {
+	if err := i.Roles.DropOverwrites(ctx, roleID); err != nil {
+		log.Printf("[botapp] permissões do cargo %s nos canais: %v", roleID, err)
+	}
+	i.Perms.InvalidateServer(serverID)
+	i.Events.PublishRoleDelete(role.DeleteEvent{ServerID: serverID, RoleID: roleID})
 }

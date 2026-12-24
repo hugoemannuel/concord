@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"errors"
 	"context"
 	"testing"
 	"time"
@@ -45,5 +46,30 @@ func TestAccessTokenCheckRejectsMediaToken(t *testing.T) {
 	}
 	if claims.Type != "media" {
 		t.Fatalf("Type = %q, want media (o middleware só aceita access)", claims.Type)
+	}
+}
+
+// O token de mídia da API cai junto com a credencial que o pediu.
+func TestTokenDeMidiaDaAPISegueACredencial(t *testing.T) {
+	s := NewService(nil, []byte("segredo-de-teste-com-32-bytes-ok"))
+	token, _, err := s.GenerateAPIMediaToken("u1", "c1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.VerifyMediaToken(token); err == nil {
+		t.Error("sem ter como conferir, não vale")
+	}
+	alive, dbErr := true, error(nil)
+	s.SetCredentialCheck(func(_ context.Context, id string) (bool, error) { return alive && id == "c1", dbErr })
+	if id, err := s.VerifyMediaToken(token); err != nil || id != "u1" {
+		t.Errorf("credencial viva = %q, %v", id, err)
+	}
+	dbErr = errors.New("banco fora")
+	if _, err := s.VerifyMediaToken(token); err == nil {
+		t.Error("banco fora e abriu")
+	}
+	alive, dbErr = false, nil
+	if _, err := s.VerifyMediaToken(token); err == nil {
+		t.Error("credencial revogada e abriu")
 	}
 }

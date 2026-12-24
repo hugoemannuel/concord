@@ -76,6 +76,17 @@ func (r *Repository) PendingListings(ctx context.Context) ([]Bot, error) {
 	return r.list(ctx, `WHERE b.listing = 'pending' ORDER BY b.updated_at LIMIT $1`, directoryLimit)
 }
 
+// lockAndCount trava a linha e só então conta: num comando só, a contagem usaria o
+// retrato de antes da espera, e pedidos juntos passariam do limite.
+func lockAndCount(ctx context.Context, tx pgx.Tx, lock, count, id string) (n int, err error) {
+	var locked int
+	if err := tx.QueryRow(ctx, lock, id).Scan(&locked); err != nil {
+		return 0, err
+	}
+	err = tx.QueryRow(ctx, count, id).Scan(&n)
+	return n, err
+}
+
 // newBot é o que Create grava.
 type newBot struct {
 	ID, OwnerID, Username, Name, Description string
@@ -87,10 +98,7 @@ type newBot struct {
 // ErrUsernameTaken se o @ já existe.
 func (r *Repository) Create(ctx context.Context, in newBot) error {
 	err := pgx.BeginFunc(ctx, r.db, func(tx pgx.Tx) error {
-		// Trava o dono: dois pedidos juntos não passam do limite.
-		var count int
-		err := tx.QueryRow(ctx, `
-			SELECT (SELECT count(*) FROM bots WHERE owner_id = $1) FROM users WHERE id = $1 FOR UPDATE`, in.OwnerID).Scan(&count)
+		count, err := lockAndCount(ctx, tx, `SELECT 1 FROM users WHERE id = $1 FOR UPDATE`, `SELECT count(*) FROM bots WHERE owner_id = $1`, in.OwnerID)
 		if err != nil {
 			return fmt.Errorf("dono do bot: %w", err)
 		}

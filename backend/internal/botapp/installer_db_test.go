@@ -3,13 +3,17 @@ package botapp
 import (
 	"context"
 	"errors"
+	"fmt"
 	"slices"
+	"sync"
 	"testing"
 
 	"gin-quickstart/backend/internal/audit"
 	"gin-quickstart/backend/internal/permission"
 	"gin-quickstart/backend/internal/role"
 	"gin-quickstart/backend/internal/server"
+
+	"github.com/google/uuid"
 )
 
 const manageAndSend = permission.ManageServer | permission.SendMessages | permission.ViewChannel
@@ -228,5 +232,85 @@ func TestDBLimiteDeBotsPorServidor(t *testing.T) {
 	}
 	if snap, _ := e.perms.Snapshot(ctx, serverID); snap.IsMember(last.ID) {
 		t.Error("recusado e mesmo assim entrou")
+	}
+}
+
+// Instalações ao mesmo tempo não passam do limite.
+func TestDBLimitesComPedidosJuntos(t *testing.T) {
+	e := newEnv(t)
+	ctx := context.Background()
+	repo := NewRepository(e.db)
+	var wg sync.WaitGroup
+	for i := range 3 * MaxPerOwner {
+		wg.Go(func() {
+			id := uuid.NewString()
+			_ = repo.Create(ctx, newBot{ID: id, OwnerID: e.owner, Username: fmt.Sprintf("j%d_%s", i, id[:8]), Name: "Junto", PublicKey: make([]byte, 32), PrivateKey: make([]byte, 64)})
+		})
+	}
+	wg.Wait()
+	if n := e.count(`SELECT count(*) FROM bots WHERE owner_id = $1`, e.owner); n != MaxPerOwner {
+		t.Errorf("%d bots de um dono; quer %d", n, MaxPerOwner)
+	}
+
+	serverID := e.server(e.owner)
+	var bots []Bot
+	for range 3 {
+		owner := e.user("outro")
+		for range MaxPerOwner {
+			bot, _ := e.bot(owner, "Bot", true)
+			bots = append(bots, bot)
+		}
+	}
+	e.installer.Events, e.installer.Audit = &quietEvents{}, quietAudit{}
+	for _, bot := range bots {
+		wg.Go(func() { _, _ = e.installer.Install(ctx, serverID, e.owner, bot.ID, Install{}) })
+	}
+	wg.Wait()
+	if n := e.count(`SELECT count(*) FROM bot_installs WHERE server_id = $1`, serverID); n != MaxPerServer {
+		t.Errorf("%d bots no servidor; quer %d", n, MaxPerServer)
+	}
+}
+
+// quietEvents e quietAudit: sem guardar nada, para uso concorrente.
+type quietEvents struct{}
+
+func (*quietEvents) PublishRoleCreate(role.RoleEvent)         {}
+func (*quietEvents) PublishRoleUpdate(role.RoleEvent)         {}
+func (*quietEvents) PublishRoleDelete(role.DeleteEvent)       {}
+func (*quietEvents) PublishMemberJoin(server.MemberJoinEvent) {}
+func (*quietEvents) PublishPermissionsChanged(string)         {}
+
+type quietAudit struct{}
+
+func (quietAudit) Record(context.Context, audit.Event) {}
+
+// Saiu e voltou quase junto: a limpeza da saída não leva o cargo novo. E, se o
+// cargo sumir, instalar de novo o devolve.
+func TestDBCargoPerdidoVolta(t *testing.T) {
+	e := newEnv(t)
+	ctx := context.Background()
+	admin := e.user("admin")
+	serverID := e.server(e.owner, admin)
+	e.giveRole(serverID, e.owner, admin, manageAndSend)
+	bot, _ := e.bot(e.owner, "Ajudante", true)
+	item, err := e.installer.Install(ctx, serverID, e.owner, bot.ID, Install{Permissions: permission.SendMessages})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if item.Bot.ServerCount != 1 {
+		t.Errorf("server_count = %d; quer 1", item.Bot.ServerCount)
+	}
+	e.installer.MemberRemoved(ctx, serverID, bot.ID) // aviso atrasado de uma saída antiga
+	if n := e.count(`SELECT count(*) FROM roles WHERE server_id = $1 AND bot_id = $2`, serverID, bot.ID); n != 1 {
+		t.Fatal("a limpeza atrasada levou o cargo de quem está no servidor")
+	}
+	e.exec(`DELETE FROM roles WHERE server_id = $1 AND bot_id = $2`, serverID, bot.ID)
+	e.perms.InvalidateServer(serverID)
+	if _, err := e.installer.Install(ctx, serverID, admin, bot.ID, Install{Permissions: permission.BanMembers}); !errors.Is(err, ErrCannotGrant) {
+		t.Errorf("recriar com permissão que não tem: %v", err)
+	}
+	item, err = e.installer.Install(ctx, serverID, admin, bot.ID, Install{Permissions: permission.SendMessages})
+	if err != nil || item.RoleID == nil || item.Permissions != permission.SendMessages {
+		t.Errorf("instalar de novo = %+v, %v", item, err)
 	}
 }
