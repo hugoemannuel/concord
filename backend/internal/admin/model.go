@@ -86,19 +86,21 @@ type UserPage struct {
 // UserDetail: o detalhe da conta (o único lugar com o e-mail).
 type UserDetail struct {
 	Person
-	Email           string        `json:"email"`
-	EmailVerifiedAt *time.Time    `json:"email_verified_at"`
-	CreatedAt       time.Time     `json:"created_at"`
-	SuspendedAt     *time.Time    `json:"suspended_at"`
-	Removed         bool          `json:"removed"`
-	IsBot           bool          `json:"is_bot"`
-	Team            bool          `json:"team"`
-	Founder         bool          `json:"founder"`
-	Online          bool          `json:"online"`
-	Servers         []UserServer  `json:"servers"`
-	ServersTotal    int           `json:"servers_total"`
-	Badges          []UserBadge   `json:"badges"`
-	LastDevice      *DeviceAccess `json:"last_device"`
+	Email           string     `json:"email"`
+	EmailVerifiedAt *time.Time `json:"email_verified_at"`
+	CreatedAt       time.Time  `json:"created_at"`
+	SuspendedAt     *time.Time `json:"suspended_at"`
+	Removed         bool       `json:"removed"`
+	IsBot           bool       `json:"is_bot"`
+	// CommunityBot: bot de alguém, que o time pode suspender.
+	CommunityBot bool          `json:"community_bot"`
+	Team         bool          `json:"team"`
+	Founder      bool          `json:"founder"`
+	Online       bool          `json:"online"`
+	Servers      []UserServer  `json:"servers"`
+	ServersTotal int           `json:"servers_total"`
+	Badges       []UserBadge   `json:"badges"`
+	LastDevice   *DeviceAccess `json:"last_device"`
 }
 
 type UserServer struct {

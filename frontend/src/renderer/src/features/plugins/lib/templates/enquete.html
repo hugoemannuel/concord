@@ -1,0 +1,182 @@
+<!-- salinha-plugin {"nome":"Enquete rápida","descricao":"Pergunte algo ao canal e veja os votos na hora.","icone":"enquete","permissoes":["contexto","mensagens.enviar","armazenamento"]} -->
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>Enquete rápida</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 16px; background: var(--salinha-fundo); color: var(--salinha-texto); font: 15px/1.45 system-ui, sans-serif; }
+    h1 { margin: 0 0 12px; font-size: 18px; overflow-wrap: anywhere; }
+    p { margin: 0; }
+    button, input { font: inherit; min-height: 40px; border-radius: 8px; }
+    button { padding: 0 14px; border: 1px solid var(--salinha-borda); background: var(--salinha-cartao); color: var(--salinha-texto); cursor: pointer; }
+    button:hover:not(:disabled) { border-color: var(--salinha-destaque); }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    button.principal { border-color: transparent; background: var(--salinha-destaque); color: var(--salinha-destaque-texto); font-weight: 600; }
+    input { width: 100%; padding: 0 12px; border: 1px solid var(--salinha-borda); background: var(--salinha-cartao); color: var(--salinha-texto); }
+    :focus-visible { outline: 2px solid var(--salinha-destaque); outline-offset: 2px; }
+    [hidden] { display: none !important; }
+    .fraco { color: var(--salinha-texto-fraco); font-size: 13px; }
+    .erro { min-height: 20px; margin-top: 10px; color: var(--salinha-perigo); font-size: 13px; }
+    .linha { display: flex; gap: 8px; }
+    .linha > * { flex: 1; min-width: 0; }
+    .pilha { display: grid; gap: 10px; }
+    .opcao { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; overflow: hidden; text-align: left; }
+    .opcao > * { position: relative; }
+    .opcao .barra { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--salinha-destaque); opacity: .22; transition: width .35s ease; }
+    .opcao .nome { overflow-wrap: anywhere; }
+    .opcao .total { flex-shrink: 0; font-variant-numeric: tabular-nums; }
+    .opcao[aria-pressed="true"] { border-color: var(--salinha-destaque); font-weight: 600; }
+    @media (prefers-reduced-motion: reduce) { .opcao .barra { transition: none; } }
+  </style>
+</head>
+<body>
+  <p id="carregando" class="fraco">Abrindo a enquete…</p>
+
+  <form id="nova" class="pilha" hidden>
+    <h1>Nova enquete</h1>
+    <input id="pergunta" maxlength="120" required placeholder="O que você quer perguntar?" aria-label="Pergunta">
+    <div id="campos" class="pilha"></div>
+    <button type="button" id="mais">Mais uma opção</button>
+    <button class="principal">Abrir votação</button>
+  </form>
+
+  <section id="votacao" hidden>
+    <h1 id="titulo"></h1>
+    <div id="opcoes" class="pilha"></div>
+    <p id="resumo" class="fraco" style="margin: 12px 0"></p>
+    <div class="linha">
+      <button type="button" id="divulgar">Mandar no canal</button>
+      <button type="button" id="encerrar">Fazer outra</button>
+    </div>
+  </section>
+
+  <p id="erro" class="erro" role="alert"></p>
+
+  <script>
+    const $ = (id) => document.getElementById(id)
+    let eu, chave, enquete
+
+    const contar = () => {
+      const votos = enquete.opcoes.map(() => 0)
+      for (const opcao of Object.values(enquete.votos)) if (opcao in votos) votos[opcao]++
+      return votos
+    }
+
+    function campo() {
+      const input = document.createElement('input')
+      input.maxLength = 60
+      input.placeholder = `Opção ${$('campos').children.length + 1}`
+      input.setAttribute('aria-label', input.placeholder)
+      $('campos').append(input)
+      $('mais').hidden = $('campos').children.length >= 6
+      return input
+    }
+
+    function novaEnquete() {
+      $('nova').reset()
+      $('campos').replaceChildren()
+      campo()
+      campo()
+    }
+
+    function botao(texto, i, votos, total) {
+      const b = document.createElement('button')
+      const barra = document.createElement('span')
+      const nome = document.createElement('span')
+      const quantos = document.createElement('span')
+      const parte = total ? Math.round((votos[i] / total) * 100) : 0
+      b.type = 'button'
+      b.className = 'opcao'
+      b.setAttribute('aria-pressed', String(enquete.votos[eu.id] === i))
+      barra.className = 'barra'
+      barra.style.width = `${parte}%`
+      nome.className = 'nome'
+      nome.textContent = texto
+      quantos.className = 'total'
+      quantos.textContent = `${votos[i]} · ${parte}%`
+      b.append(barra, nome, quantos)
+      b.onclick = () => votar(i)
+      return b
+    }
+
+    function mostrar(valor) {
+      const abriuNova = enquete !== null && !valor
+      enquete = valor
+      $('carregando').hidden = true
+      $('nova').hidden = Boolean(valor)
+      $('votacao').hidden = !valor
+      if (!valor) {
+        if (abriuNova) novaEnquete()
+        return
+      }
+      const votos = contar()
+      const total = votos.reduce((a, b) => a + b, 0)
+      const foco = [...$('opcoes').children].indexOf(document.activeElement)
+      $('titulo').textContent = valor.pergunta
+      $('opcoes').replaceChildren(...valor.opcoes.map((texto, i) => botao(texto, i, votos, total)))
+      $('opcoes').children[foco]?.focus()
+      $('resumo').textContent = `${total === 1 ? '1 voto' : `${total} votos`} · aberta por ${valor.autor}`
+    }
+
+    async function tentar(fazer) {
+      $('erro').textContent = ''
+      try {
+        await fazer()
+      } catch (e) {
+        if (e.codigo !== 'recusado') $('erro').textContent = e.message
+      }
+    }
+
+    const votar = (i) =>
+      tentar(async () => {
+        mostrar(
+          await salinha.armazenamento.mudar(chave, (atual) => {
+            if (!atual) return atual
+            const votos = { ...atual.votos }
+            if (votos[eu.id] === i) delete votos[eu.id]
+            else votos[eu.id] = i
+            return { ...atual, votos }
+          })
+        )
+      })
+
+    $('mais').onclick = () => campo().focus()
+    $('nova').onsubmit = (e) => {
+      e.preventDefault()
+      const opcoes = [...$('campos').children].map((c) => c.value.trim()).filter(Boolean)
+      if (opcoes.length < 2) {
+        $('erro').textContent = 'Escreva pelo menos duas opções.'
+        return
+      }
+      const nova = { pergunta: $('pergunta').value.trim(), opcoes, votos: {}, autor: eu.nome }
+      void tentar(async () => {
+        await salinha.armazenamento.gravar(chave, nova)
+        mostrar(nova)
+      })
+    }
+    $('divulgar').onclick = () => {
+      const votos = contar()
+      const linhas = enquete.opcoes.map((texto, i) => `- ${texto}: ${votos[i]}`)
+      void tentar(() => salinha.mensagens.enviar(`**${enquete.pergunta}**\n${linhas.join('\n')}`))
+    }
+    $('encerrar').onclick = () =>
+      tentar(async () => {
+        await salinha.armazenamento.apagar(chave)
+        mostrar(null)
+      })
+
+    void tentar(async () => {
+      const { pessoa, canal } = await salinha.contexto()
+      eu = pessoa
+      chave = `enquete.${canal.id}`
+      salinha.armazenamento.aoMudar(chave, mostrar)
+      mostrar(await salinha.armazenamento.ler(chave))
+    }).then(() => {
+      if (eu) return
+      $('carregando').hidden = true
+    })
+  </script>
+</body>
+</html>

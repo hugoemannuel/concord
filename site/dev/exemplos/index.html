@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<!-- Gerado por scripts/dev-docs.mjs a partir de docs/dev/exemplos.md. Mude lá. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exemplos prontos · Salinha para desenvolvedores</title>
+<meta name="description" content="Boas-vindas, enquete, moderação, lembrete, aviso do GitHub e um bot em Python.">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="Exemplos prontos · Salinha para desenvolvedores">
+<meta property="og:description" content="Boas-vindas, enquete, moderação, lembrete, aviso do GitHub e um bot em Python.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://salinha.bhrx.com.br/icon-512.png">
+<link rel="canonical" href="https://salinha.bhrx.com.br/dev/exemplos/">
+<link rel="alternate" type="text/markdown" href="/dev/exemplos.md">
+<link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&display=swap">
+<link rel="stylesheet" href="/dev/dev.css">
+<script>try{var t=localStorage.getItem('salinha-dev-tema');if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
+<script type="module" src="/dev/dev.js"></script>
+</head>
+<body>
+<a class="pular" href="#conteudo">Ir para o conteúdo</a>
+<header class="topo">
+<a class="logo" href="/" aria-label="Salinha, página inicial"><img src="/favicon.svg?v=3" width="30" height="30" alt=""><span>salinha</span></a>
+<a class="secao" href="/dev/">Desenvolvedores</a>
+<div class="busca" role="search"><input type="search" id="busca" placeholder="Buscar" aria-label="Buscar na documentação" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="achados" aria-autocomplete="list"><ul id="achados" role="listbox" aria-label="Resultados" hidden></ul></div>
+<button type="button" class="tema" data-tema-botao aria-label="Trocar entre claro e escuro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button>
+</header>
+<div class="corpo">
+<nav class="menu" aria-label="Documentação"><details><summary><span>Exemplos</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><ul><li><a href="/dev/">Começo rápido</a></li><li><a href="/dev/sem-codigo/">Bot sem código</a></li><li><a href="/dev/bots/">Bots com código</a></li><li><a href="/dev/comandos/">Comandos e botões</a></li><li><a href="/dev/exemplos/" aria-current="page">Exemplos</a></li><li><a href="/dev/webhooks/">Webhooks</a></li><li><a href="/dev/plugins/">Plugins</a></li><li><a href="/dev/mcp/">MCP</a></li><li><a href="/dev/api/">Referência da API</a></li></ul></details></nav>
+<main id="conteudo" tabindex="-1">
+<div class="ferramentas"><button type="button" class="ia" data-copiar-ia="/dev/exemplos.md"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg><span>Copiar para a IA</span></button><a href="/dev/exemplos.md">Ver em texto</a></div>
+<article>
+<h1>Exemplos prontos</h1>
+<p>Cinco programas inteiros para copiar, e um bot em Python. Cada um é um arquivo só, que funciona do jeito que está: foi testado num servidor de verdade.</p>
+<p>Para os bots, siga os <a href="/dev/#com-codigo">três passos</a> e troque o conteúdo do <code>bot.mjs</code> pelo do exemplo. Tudo é configurado por comando dentro da Salinha, sem procurar id nenhum.</p>
+<h2 id="boas-vindas"><a class="ancora" href="#boas-vindas">Boas-vindas</a></h2>
+<p>Recebe quem entra e entrega um cargo por botão. Baixe: <a href="/dev/exemplos/boas-vindas.mjs">boas-vindas.mjs</a>.</p>
+<div class="codigo"><span class="arquivo">boas-vindas.mjs</span><button type="button" class="copiar" data-copiar>Copiar</button><pre tabindex="0"><code class="lang-js">// Boas-vindas: recebe quem entra no servidor e dá um cargo pelo botão.
+//
+// Quem gerencia o servidor escolhe tudo por comando, sem mexer no código:
+//   /boas-vindas canal:#geral cargo:@Amigos
+//
+// Permissões do bot: Ver canais, Enviar mensagens e, para o cargo, Gerenciar cargos.
+// O cargo do bot precisa ficar acima do cargo que ele entrega.
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { Bot, button, row } from './salinha.js'
+
+const bot = new Bot({ token: process.env.SALINHA_TOKEN, url: process.env.SALINHA_URL })
+
+// O que cada servidor escolheu fica neste arquivo, para não se perder ao reiniciar.
+const FILE = 'boas-vindas.json'
+const choices = existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : {}
+
+/** Grava num arquivo ao lado e troca: se o computador desligar no meio, o anterior continua inteiro. */
+function save() {
+  writeFileSync(`${FILE}.novo`, JSON.stringify(choices, null, 2))
+  renameSync(`${FILE}.novo`, FILE)
+}
+
+const OPTIONS = [
+  { name: 'canal', description: 'Onde receber quem entra', type: 'channel', required: true },
+  { name: 'cargo', description: 'Cargo que o botão entrega', type: 'role' }
+]
+
+bot.command('boas-vindas', 'Escolhe onde e como receber quem entra', OPTIONS, async (i) =&gt; {
+  const secret = (content) =&gt; i.reply({ content, ephemeral: true })
+  if (!i.can('MANAGE_SERVER')) return secret('Só quem gerencia o servidor muda as boas-vindas.')
+  const problem = i.options.cargo &amp;&amp; (await roleProblem(i))
+  if (problem) return secret(problem)
+  choices[i.server_id] = { channel: i.options.canal, role: i.options.cargo }
+  save()
+  await secret('Pronto! Quem entrar agora vai ser recebido.')
+})
+
+/** Por que o botão não pode entregar este cargo; vazio se pode. */
+async function roleProblem(i) {
+  const { server, roles } = await bot.api('GET', `/servers/${i.server_id}`)
+  const wanted = roles.find((r) =&gt; r.id === i.options.cargo)
+  const highest = (mine) =&gt; Math.max(0, ...roles.filter(mine).map((r) =&gt; r.position))
+  // Sem isto, alguém usaria o bot para ganhar um cargo que não pode dar.
+  const allowed = i.can('MANAGE_ROLES') &amp;&amp; (server.owner_id === i.user.id || highest((r) =&gt; i.member.role_ids.includes(r.id)) &gt; wanted.position)
+  if (!allowed) return 'Você só pode escolher um cargo abaixo do seu, e precisa da permissão Gerenciar cargos.'
+  // Um bot só dá cargos que estão abaixo do dele, e o dele nasce no fim da lista.
+  if (highest((r) =&gt; r.bot_id === bot.me.id) &gt; wanted.position) return ''
+  return 'Ainda não posso dar esse cargo. Em Configurações do servidor → Cargos, arraste o meu cargo para cima dele e use o comando de novo.'
+}
+
+bot.on('member.join', async (e) =&gt; {
+  const choice = choices[e.server_id]
+  if (!choice || e.member.is_bot) return
+  await bot.send(choice.channel, {
+    content: `Boas-vindas, @${e.user.username}!`,
+    embeds: [{ title: 'Que bom ter você aqui', description: 'Conte de onde você é e o que gosta de fazer.', color: '#9b6aff' }],
+    components: choice.role ? [row(button('Quero participar', `cargo:${choice.role}`, { style: 'green', emoji: '👋' }))] : []
+  })
+})
+
+bot.button('cargo:*', async (i) =&gt; {
+  await bot.addRole(i.server_id, i.user.id, i.param)
+  await i.reply({ content: 'Pronto, agora você faz parte da turma.', ephemeral: true })
+})
+
+bot.start()</code></pre></div>
+<h2 id="enquete-com-botoes"><a class="ancora" href="#enquete-com-botoes">Enquete com botões</a></h2>
+<p>Um voto por pessoa, com o placar mudando na mensagem. Baixe: <a href="/dev/exemplos/enquete.mjs">enquete.mjs</a>.</p>
+<div class="codigo"><span class="arquivo">enquete.mjs</span><button type="button" class="copiar" data-copiar>Copiar</button><pre tabindex="0"><code class="lang-js">// Enquete com botões: cada pessoa tem um voto, que pode trocar, e o placar muda na hora.
+//
+//   /enquete pergunta:Que jogo hoje? opcoes:Minecraft, Valorant, Filme
+//
+// Permissões do bot: Ver canais e Enviar mensagens.
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { Bot, button, row } from './salinha.js'
+
+const bot = new Bot({ token: process.env.SALINHA_TOKEN, url: process.env.SALINHA_URL })
+
+// Os votos ficam num arquivo: a enquete continua valendo se o bot reiniciar.
+const FILE = 'enquetes.json'
+const polls = existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : {}
+
+/** Grava num arquivo ao lado e troca: se o computador desligar no meio, o anterior continua inteiro. */
+function save() {
+  writeFileSync(`${FILE}.novo`, JSON.stringify(polls, null, 2))
+  renameSync(`${FILE}.novo`, FILE)
+}
+
+const OPTIONS = [
+  { name: 'pergunta', description: 'O que perguntar', type: 'string', required: true, max: 200 },
+  { name: 'opcoes', description: 'De 2 a 4, separadas por vírgula', type: 'string', required: true, max: 200 }
+]
+
+bot.command('enquete', 'Pergunta algo ao canal', OPTIONS, async (i) =&gt; {
+  const options = i.options.opcoes.split(',').map((o) =&gt; o.trim()).filter(Boolean)
+  if (options.length &lt; 2 || options.length &gt; 4) return i.reply({ content: 'Mande de 2 a 4 opções, separadas por vírgula.', ephemeral: true })
+  const poll = { question: i.options.pergunta, options: options.map((o) =&gt; o.slice(0, 80)), votes: {}, owner: i.user.id }
+  const message = await i.reply(show(poll))
+  polls[message.id] = poll
+  save()
+})
+
+bot.button('voto:*', async (i) =&gt; {
+  const poll = polls[i.message.id]
+  if (!poll) return i.reply({ content: 'Esta enquete já acabou.', ephemeral: true })
+  poll.votes[i.user.id] = Number(i.param)
+  save()
+  await i.update(show(poll))
+})
+
+bot.button('encerrar', async (i) =&gt; {
+  const poll = polls[i.message.id]
+  if (!poll) return i.deferUpdate()
+  if (i.user.id !== poll.owner &amp;&amp; !i.can('MANAGE_MESSAGES')) return i.reply({ content: 'Só quem abriu a enquete pode encerrar.', ephemeral: true })
+  delete polls[i.message.id]
+  save()
+  await i.update({ ...show(poll, 'Enquete encerrada'), components: [] })
+})
+
+/** A mensagem da enquete, com o placar de agora. */
+function show(poll, footer = 'Um voto por pessoa; dá para trocar.') {
+  const votes = Object.values(poll.votes)
+  const lines = poll.options.map((option, n) =&gt; {
+    const count = votes.filter((v) =&gt; v === n).length
+    const percent = votes.length ? Math.round((count / votes.length) * 100) : 0
+    const bar = '█'.repeat(Math.round(percent / 10)).padEnd(10, '░')
+    return `**${option}**\n${bar} ${percent}% (${count})`
+  })
+  return {
+    embeds: [{ title: poll.question, description: lines.join('\n\n'), color: '#5865f2', footer: { text: footer } }],
+    components: [row(...poll.options.map((option, n) =&gt; button(option, `voto:${n}`)), button('Encerrar', 'encerrar', { style: 'gray' }))]
+  }
+}
+
+bot.start()</code></pre></div>
+<h2 id="moderacao-simples"><a class="ancora" href="#moderacao-simples">Moderação simples</a></h2>
+<p>Apaga palavras proibidas e convites de fora, e avisa a pessoa. Precisa <a href="/dev/bots/#o-que-o-bot-recebe">ler as mensagens</a>. Baixe: <a href="/dev/exemplos/moderacao.mjs">moderacao.mjs</a>.</p>
+<div class="codigo"><span class="arquivo">moderacao.mjs</span><button type="button" class="copiar" data-copiar>Copiar</button><pre tabindex="0"><code class="lang-js">// Moderação simples: apaga mensagens com palavras proibidas e convites de fora, e avisa a pessoa.
+//
+//   /palavras acao:bloquear palavra:spoiler
+//   /palavras acao:ver
+//
+// O bot precisa LER AS MENSAGENS: ligue isso na ficha dele (Configurações → Bots e API) e aceite
+// ao adicionar o bot ao servidor. Permissões: Ver canais, Enviar mensagens e Gerenciar mensagens.
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { Bot, hasPermission } from './salinha.js'
+
+const bot = new Bot({ token: process.env.SALINHA_TOKEN, url: process.env.SALINHA_URL })
+
+const FILE = 'palavras.json'
+const blocked = existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : {}
+
+/** Grava num arquivo ao lado e troca: se o computador desligar no meio, o anterior continua inteiro. */
+function save() {
+  writeFileSync(`${FILE}.novo`, JSON.stringify(blocked, null, 2))
+  renameSync(`${FILE}.novo`, FILE)
+}
+
+/** Sem maiúsculas nem acentos: &quot;Spóiler&quot; e &quot;spoiler&quot; são a mesma palavra. */
+const plain = (text) =&gt; text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
+
+const INVITE = /(?:discord\.gg|discord\.com\/invite)\/\S+/i
+
+const OPTIONS = [
+  {
+    name: 'acao', description: 'O que fazer', type: 'string', required: true,
+    choices: [{ name: 'Bloquear', value: 'bloquear' }, { name: 'Liberar', value: 'liberar' }, { name: 'Ver a lista', value: 'ver' }]
+  },
+  { name: 'palavra', description: 'A palavra', type: 'string', max: 50 }
+]
+
+bot.command('palavras', 'Cuida das palavras proibidas', OPTIONS, async (i) =&gt; {
+  const secret = (content) =&gt; i.reply({ content, ephemeral: true })
+  if (!i.can('MANAGE_MESSAGES')) return secret('Só quem gerencia as mensagens usa este comando.')
+  const words = new Set(blocked[i.server_id])
+  const word = plain(i.options.palavra ?? '').trim()
+  if (i.options.acao === 'ver') return secret(words.size ? `Proibidas: ${[...words].join(', ')}` : 'Nenhuma palavra proibida.')
+  if (!word) return secret('Diga qual palavra.')
+  if (i.options.acao === 'bloquear') words.add(word)
+  else words.delete(word)
+  blocked[i.server_id] = [...words]
+  save()
+  await secret(i.options.acao === 'bloquear' ? `&quot;${word}&quot; agora é apagada.` : `&quot;${word}&quot; está liberada.`)
+})
+
+bot.on('message.create', check)
+bot.on('message.update', check)
+
+async function check(e) {
+  if (!e.server_id || e.user.is_bot || !breaksRules(e)) return
+  // Quem gerencia as mensagens pode falar do assunto. Só consulta quando há o que apagar.
+  if (await moderates(e.server_id, e.user.id)) return
+  await bot.delete(e)
+  const warning = await bot.send(e, `@${e.user.username}, essa mensagem não pode aqui.`)
+  setTimeout(() =&gt; bot.delete(warning).catch(() =&gt; {}), 10_000)
+}
+
+function breaksRules({ server_id: serverId, message }) {
+  const words = plain(message.content).split(/[^\p{L}\p{N}]+/u)
+  return INVITE.test(message.content) || (blocked[serverId] ?? []).some((w) =&gt; words.includes(w))
+}
+
+async function moderates(serverId, userId) {
+  const { server, members, roles } = await bot.api('GET', `/servers/${serverId}`)
+  if (server.owner_id === userId) return true
+  const mine = members.find((m) =&gt; m.user_id === userId)?.role_ids ?? []
+  return roles.some((r) =&gt; mine.includes(r.id) &amp;&amp; hasPermission(r.permissions, 'MANAGE_MESSAGES'))
+}
+
+bot.start()</code></pre></div>
+<h2 id="lembrete"><a class="ancora" href="#lembrete">Lembrete</a></h2>
+<p>&quot;Me lembre daqui a 10 minutos&quot;, mesmo que o bot reinicie no meio. Baixe: <a href="/dev/exemplos/lembrete.mjs">lembrete.mjs</a>.</p>
+<div class="codigo"><span class="arquivo">lembrete.mjs</span><button type="button" class="copiar" data-copiar>Copiar</button><pre tabindex="0"><code class="lang-js">// Lembrete: o bot chama a pessoa no canal na hora marcada, mesmo que tenha reiniciado no meio.
+//
+//   /lembrete quando:10m texto:tirar o bolo do forno
+//
+// Permissões do bot: Ver canais e Enviar mensagens.
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { Bot, SalinhaError } from './salinha.js'
+
+const bot = new Bot({ token: process.env.SALINHA_TOKEN, url: process.env.SALINHA_URL })
+
+const FILE = 'lembretes.json'
+let reminders = existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : []
+
+/** Grava num arquivo ao lado e troca: se o computador desligar no meio, o anterior continua inteiro. */
+function save() {
+  writeFileSync(`${FILE}.novo`, JSON.stringify(reminders, null, 2))
+  renameSync(`${FILE}.novo`, FILE)
+}
+
+const UNITS = { s: 1000, m: 60_000, h: 3_600_000, d: 86_400_000 }
+const LONGEST = 30 * UNITS.d
+
+/** &quot;10m&quot;, &quot;2h&quot;, &quot;1h30m&quot; ou &quot;1d&quot; em milissegundos; 0 se não der para entender. */
+function delay(text) {
+  const clean = text.toLowerCase().replace(/\s+/g, '')
+  if (!/^(\d+[smhd])+$/.test(clean)) return 0
+  return [...clean.matchAll(/(\d+)([smhd])/g)].reduce((sum, [, n, unit]) =&gt; sum + n * UNITS[unit], 0)
+}
+
+const OPTIONS = [
+  { name: 'quando', description: 'Daqui a quanto: 10m, 2h, 1h30m, 1d', type: 'string', required: true, max: 20 },
+  { name: 'texto', description: 'Do que lembrar', type: 'string', required: true, max: 500 }
+]
+
+bot.command('lembrete', 'Lembra você de algo mais tarde', OPTIONS, async (i) =&gt; {
+  const wait = delay(i.options.quando)
+  if (!wait || wait &gt; LONGEST) return i.reply({ content: 'Diga o tempo assim: 10m, 2h, 1h30m ou 1d (até 30d).', ephemeral: true })
+  // Na conversa privada com o bot não há canal: vale a conversa.
+  const place = i.channel_id ? { channel_id: i.channel_id } : { conversation_id: i.conversation_id }
+  reminders.push({ ...place, username: i.user.username, text: i.options.texto, at: Date.now() + wait })
+  save()
+  await i.reply({ content: `Combinado! Eu chamo você daqui a ${i.options.quando}.`, ephemeral: true })
+})
+
+// Um relógio só para todos, em vez de um timer por lembrete: não se perde ao reiniciar.
+let sending = false
+setInterval(async () =&gt; {
+  if (sending) return
+  sending = true
+  for (const r of reminders.filter((r) =&gt; r.at &lt;= Date.now())) {
+    try {
+      await bot.send(r, `⏰ @${r.username}, você pediu para lembrar: ${r.text}`)
+    } catch (e) {
+      console.error('Lembrete não saiu:', e.message)
+      // Recusado (canal apagado, por exemplo): desiste. Sem internet ou com a Salinha fora: tenta de novo.
+      const refused = e instanceof SalinhaError &amp;&amp; e.status &lt; 500 &amp;&amp; e.status !== 429
+      if (!refused) break
+    }
+    reminders = reminders.filter((other) =&gt; other !== r)
+    save()
+  }
+  sending = false
+}, 1000)
+
+bot.start()</code></pre></div>
+<h2 id="aviso-do-github-por-webhook"><a class="ancora" href="#aviso-do-github-por-webhook">Aviso do GitHub por webhook</a></h2>
+<p>Para os avisos prontos, basta <a href="/dev/webhooks/#github">colar o endereço no GitHub</a>. Este script é para quando você quer escolher o texto. Baixe: <a href="/dev/exemplos/aviso-github.mjs">aviso-github.mjs</a> e <a href="/dev/exemplos/aviso-github.yml">aviso-github.yml</a>.</p>
+<div class="codigo"><span class="arquivo">aviso-github.mjs</span><button type="button" class="copiar" data-copiar>Copiar</button><pre tabindex="0"><code class="lang-js">// Aviso do GitHub por webhook, com a sua cara. Não é um bot: é um script que manda uma mensagem e acaba.
+//
+// Para os avisos prontos (push, pull request, issue, versão, falha de workflow) nem precisa disto: crie um
+// webhook no canal, cole o endereço com /github no fim em Settings → Webhooks do repositório e escolha
+// application/json.
+//
+// Use este script num GitHub Action, quando quiser escolher o que avisar (veja aviso-github.yml).
+//   SALINHA_WEBHOOK: o endereço do webhook, guardado em Settings → Secrets → Actions.
+const { SALINHA_WEBHOOK, GITHUB_REPOSITORY, GITHUB_REF_NAME, GITHUB_ACTOR, GITHUB_RUN_ID, GITHUB_SERVER_URL = 'https://github.com', RESULTADO = 'success' } = process.env
+
+if (!SALINHA_WEBHOOK) throw new Error('Falta SALINHA_WEBHOOK: o endereço do webhook do canal.')
+
+const passed = RESULTADO === 'success'
+const message = {
+  username: 'GitHub',
+  embeds: [
+    {
+      title: passed ? 'Publicado!' : 'A publicação falhou',
+      description: `**${GITHUB_REPOSITORY}**, por ${GITHUB_ACTOR}`,
+      color: passed ? '#2da44e' : '#cf222e',
+      fields: [{ name: 'Versão', value: GITHUB_REF_NAME, inline: true }],
+      timestamp: new Date().toISOString()
+    }
+  ],
+  components: [{ type: 1, components: [{ type: 2, style: 5, label: 'Ver no GitHub', url: `${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}` }] }],
+  // Nome de branch e de pessoa vêm de fora: não deixe que avisem ninguém.
+  allowed_mentions: { parse: [] }
+}
+
+const answer = await fetch(SALINHA_WEBHOOK, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(message) })
+if (!answer.ok) throw new Error(`A Salinha recusou (${answer.status}): ${await answer.text()}`)
+console.log('Aviso mandado.')</code></pre></div>
+<div class="codigo"><span class="arquivo">aviso-github.yml</span><button type="button" class="copiar" data-copiar>Copiar</button><pre tabindex="0"><code class="lang-yaml"># Salve como .github/workflows/aviso.yml e ponha aviso-github.mjs na raiz do repositório.
+# O endereço do webhook fica em Settings → Secrets and variables → Actions, com o nome SALINHA_WEBHOOK.
+name: Aviso na Salinha
+on:
+  push:
+    tags: ['v*']
+jobs:
+  avisar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Ponha aqui os passos que publicam a versão.
+      - run: node aviso-github.mjs
+        if: always()
+        env:
+          SALINHA_WEBHOOK: ${{ secrets.SALINHA_WEBHOOK }}
+          RESULTADO: ${{ job.status }}</code></pre></div>
+<h2 id="o-mesmo-em-python"><a class="ancora" href="#o-mesmo-em-python">O mesmo em Python</a></h2>
+<p>Um comando com botão e a resposta a quem menciona o bot, com reconexão e respeito aos limites. Baixe: <a href="/dev/exemplos/bot.py">bot.py</a>.</p>
+<div class="codigo"><span class="arquivo">bot.py</span><button type="button" class="copiar" data-copiar>Copiar</button><pre tabindex="0"><code class="lang-python">&quot;&quot;&quot;Um bot da Salinha em Python: um comando com botão e a resposta a quem o menciona.
+
+Precisa de Python 3.10 ou mais novo e de um pacote:  pip install websockets
+Rode com:  SALINHA_TOKEN=sb_... python bot.py
+(no Windows, no PowerShell:  $env:SALINHA_TOKEN=&quot;sb_...&quot;; python bot.py)
+&quot;&quot;&quot;
+import asyncio
+import json
+import os
+import random
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+from websockets.asyncio.client import connect
+from websockets.exceptions import ConnectionClosed
+
+TOKEN = os.environ[&quot;SALINHA_TOKEN&quot;]
+API = os.environ.get(&quot;SALINHA_URL&quot;, &quot;https://app-salinha.bhrx.com.br&quot;).rstrip(&quot;/&quot;) + &quot;/api&quot;
+
+COMMANDS = [
+    {
+        &quot;name&quot;: &quot;dado&quot;,
+        &quot;description&quot;: &quot;Rola um dado&quot;,
+        &quot;options&quot;: [{&quot;name&quot;: &quot;lados&quot;, &quot;description&quot;: &quot;Quantos lados&quot;, &quot;type&quot;: &quot;integer&quot;, &quot;min&quot;: 2, &quot;max&quot;: 100}],
+    }
+]
+
+
+def request(method, path, body=None):
+    &quot;&quot;&quot;Um pedido à API. No 429, espera o que a Salinha pede e tenta de novo.&quot;&quot;&quot;
+    # O endereço de uma interação já leva a autorização dela: o token do bot não vai.
+    headers = {&quot;Content-Type&quot;: &quot;application/json&quot;, &quot;User-Agent&quot;: &quot;salinha-bot&quot;}
+    if not path.startswith(&quot;/interactions/&quot;):
+        headers[&quot;Authorization&quot;] = f&quot;Bot {TOKEN}&quot;
+    data = None if body is None else json.dumps(body).encode()
+    for _ in range(5):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(API + path, data, headers, method=method)) as answer:
+                raw = answer.read()
+                return json.loads(raw) if raw else None
+        except urllib.error.HTTPError as error:
+            try:
+                problem = json.loads(error.read())
+            except ValueError:  # servidor reiniciando: a resposta não é JSON
+                problem = {}
+            if error.code == 401:
+                raise SystemExit(&quot;O token do bot não vale. Gere outro em Configurações &gt; Bots e API.&quot;) from None
+            if error.code != 429 or problem.get(&quot;retry_after&quot;, 1) &gt; 30:
+                raise RuntimeError(f&quot;A Salinha recusou ({error.code}): {problem.get('error')}&quot;) from None
+            time.sleep(problem.get(&quot;retry_after&quot;, 1))
+    raise RuntimeError(&quot;Pedidos demais.&quot;)
+
+
+async def api(method, path, body=None):
+    &quot;&quot;&quot;O pedido roda ao lado, para o bot não parar de ouvir enquanto espera.&quot;&quot;&quot;
+    return await asyncio.to_thread(request, method, path, body)
+
+
+async def answer(interaction, kind, data):
+    &quot;&quot;&quot;Responde a um comando ou botão: o prazo é de 3 segundos.&quot;&quot;&quot;
+    return await api(&quot;POST&quot;, f&quot;/interactions/{interaction['id']}/{interaction['token']}/callback&quot;, {&quot;type&quot;: kind, &quot;data&quot;: data})
+
+
+def roll(sides):
+    again = {&quot;type&quot;: 2, &quot;style&quot;: 1, &quot;label&quot;: &quot;De novo&quot;, &quot;custom_id&quot;: f&quot;de-novo:{sides}&quot;}
+    return {&quot;content&quot;: f&quot;Deu {random.randint(1, sides)}!&quot;, &quot;components&quot;: [{&quot;type&quot;: 1, &quot;components&quot;: [again]}]}
+
+
+async def on_interaction(event):
+    if event[&quot;type&quot;] == &quot;command&quot; and event[&quot;command&quot;][&quot;name&quot;] == &quot;dado&quot;:
+        await answer(event, &quot;reply&quot;, roll(event[&quot;command&quot;][&quot;options&quot;].get(&quot;lados&quot;, 6)))
+    elif event[&quot;type&quot;] == &quot;component&quot; and event[&quot;component&quot;][&quot;custom_id&quot;].startswith(&quot;de-novo:&quot;):
+        # update troca a mensagem do botão, em vez de mandar outra.
+        await answer(event, &quot;update&quot;, roll(int(event[&quot;component&quot;][&quot;custom_id&quot;].split(&quot;:&quot;)[1])))
+
+
+async def on_message(event):
+    message = event[&quot;message&quot;]
+    if message[&quot;author&quot;].get(&quot;is_bot&quot;):
+        return
+    room = f&quot;/channels/{event['channel_id']}&quot; if &quot;channel_id&quot; in event else f&quot;/conversations/{event['conversation_id']}&quot;
+    await api(&quot;POST&quot;, f&quot;{room}/messages&quot;, {&quot;content&quot;: f&quot;Oi, {message['author']['display_name']}!&quot;, &quot;reply_to_id&quot;: message[&quot;id&quot;]})
+
+
+HANDLERS = {&quot;interaction.create&quot;: on_interaction, &quot;message.create&quot;: on_message}
+
+
+async def handle(handler, data):
+    try:
+        await handler(data)
+    except Exception as error:  # um evento com problema não derruba o bot
+        print(&quot;Erro:&quot;, error)
+
+
+async def listen():
+    &quot;&quot;&quot;Uma conexão: recebe os eventos até ela cair.&quot;&quot;&quot;
+    gateway = await api(&quot;GET&quot;, &quot;/bots/@me/gateway&quot;)
+    tasks = set()
+    async with connect(f&quot;{gateway['url']}?ticket={urllib.parse.quote(gateway['ticket'])}&quot;) as socket:
+        async for raw in socket:
+            event = json.loads(raw)
+            if event[&quot;type&quot;] == &quot;ping&quot;:
+                await socket.send('{&quot;type&quot;:&quot;pong&quot;}')
+            elif event[&quot;type&quot;] == &quot;ready&quot;:
+                print(event[&quot;data&quot;][&quot;bot&quot;][&quot;name&quot;], &quot;está no ar&quot;)
+            elif event[&quot;type&quot;] in HANDLERS:
+                task = asyncio.create_task(handle(HANDLERS[event[&quot;type&quot;]], event[&quot;data&quot;]))
+                tasks.add(task)
+                task.add_done_callback(tasks.discard)
+
+
+async def main():
+    registered = False
+    wait = 1
+    while True:
+        since = time.monotonic()
+        try:
+            if not registered:
+                await api(&quot;PUT&quot;, &quot;/bots/@me/commands&quot;, COMMANDS)
+                registered = True
+            await listen()
+        except ConnectionClosed as closed:
+            if closed.rcvd and closed.rcvd.code == 4001:
+                raise SystemExit(&quot;O token do bot não vale mais. Gere outro em Configurações &gt; Bots e API.&quot;)
+        except Exception as error:  # rede fora ou Salinha reiniciando: tenta de novo
+            print(&quot;Sem conexão:&quot;, error)
+        if time.monotonic() - since &gt; 30:
+            wait = 1
+        await asyncio.sleep(wait + random.random())
+        wait = min(wait * 2, 60)
+
+
+asyncio.run(main())</code></pre></div>
+</article>
+<nav class="vizinhas" aria-label="Outras páginas"><a href="/dev/comandos/"><small>Anterior</small>Comandos e botões</a><a href="/dev/webhooks/"><small>Próxima</small>Webhooks</a></nav>
+</main>
+<nav class="indice" aria-label="Nesta página"><p>Nesta página</p><ul><li><a href="#boas-vindas">Boas-vindas</a></li><li><a href="#enquete-com-botoes">Enquete com botões</a></li><li><a href="#moderacao-simples">Moderação simples</a></li><li><a href="#lembrete">Lembrete</a></li><li><a href="#aviso-do-github-por-webhook">Aviso do GitHub por webhook</a></li><li><a href="#o-mesmo-em-python">O mesmo em Python</a></li></ul></nav>
+</div>
+<footer class="pe"><p>Para a sua IA: <a href="/dev/llms-full.txt">a documentação inteira em um arquivo</a>. Achou um erro? <a href="https://github.com/hugoemannuel/concord/issues">Conte no GitHub</a>.</p><p><a href="/privacidade.html">Privacidade</a> <a href="/termos.html">Termos de uso</a></p></footer>
+<div id="recado" role="status" class="recado" hidden></div>
+</body>
+</html>

@@ -32,7 +32,7 @@ func (h *ProfileHandler) SetDecoration(c *gin.Context) {
 		respondProfileError(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, u.Self())
+	c.JSON(http.StatusOK, ownAccount(c, u))
 }
 
 func (h *ProfileHandler) DeleteDecoration(c *gin.Context) {
@@ -45,7 +45,7 @@ func (h *ProfileHandler) DeleteDecoration(c *gin.Context) {
 		respondProfileError(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, u.Self())
+	c.JSON(http.StatusOK, ownAccount(c, u))
 }
 
 // SetNameplateMode recebe {"mode": "off" | "banner" | "custom"}.
@@ -66,5 +66,5 @@ func (h *ProfileHandler) SetNameplateMode(c *gin.Context) {
 		respondProfileError(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, u.Self())
+	c.JSON(http.StatusOK, ownAccount(c, u))
 }

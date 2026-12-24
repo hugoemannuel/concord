@@ -24,10 +24,22 @@ const isScript = (f) => (f.startsWith('scripts/') && f.endsWith('.mjs')) || (f.s
 // O DSP em Rust e o .wasm gerado dele: o scripts/dsp-wasm.test.mjs confere que andam juntos.
 const isDsp = (f) => f.startsWith('native/concord-dsp/') || f.startsWith('frontend/src/renderer/src/features/call/lib/concordDsp.wasm')
 const DSP_CHECK = 'scripts/dsp-wasm.mjs'
+// As páginas de /dev saem de docs/dev e destes textos do código: o scripts/dev-docs.test.mjs confere que andam juntos.
+const DOCS_SOURCES = ['docs/dev/', 'site/dev/', 'scripts/lib/devDocs/', 'backend/internal/permission/perms.go', 'backend/internal/botrules/regras.schema.json',
+  'frontend/src/renderer/src/features/plugins/lib/ai/prompt.ts', 'frontend/src/renderer/src/features/mcp/lib/setupGuides.ts', 'frontend/src/renderer/src/features/servers/lib/permissionCatalog.ts',
+  'frontend/src/renderer/src/features/bots/lib/devLinks.ts']
+const isDocs = (f) => DOCS_SOURCES.some((source) => f.startsWith(source))
+const DOCS_CHECK = 'scripts/dev-docs.mjs'
+// Os exemplos rodam contra um backend de verdade (com TEST_DATABASE_URL).
+const BOT_SERVER = ['botapp', 'botcommand', 'botevent', 'botgateway', 'botrules', 'interaction', 'richmessage', 'webhook'].map((p) => `backend/internal/${p}/`)
+const isBotExample = (f) => f.startsWith('site/dev/exemplos/') || f === 'site/dev/salinha.js' || BOT_SERVER.some((dir) => f.startsWith(dir))
+const EXAMPLES_CHECK = 'scripts/dev-exemplos.test.mjs'
 
 export function classify(files) {
   const scripts = files.filter(isScript)
-  if (files.some(isDsp) && !scripts.includes(DSP_CHECK)) scripts.push(DSP_CHECK)
+  for (const [matches, check] of [[isDsp, DSP_CHECK], [isDocs, DOCS_CHECK], [isBotExample, EXAMPLES_CHECK]]) {
+    if (files.some(matches) && !scripts.includes(check)) scripts.push(check)
+  }
   return {
     go: files.filter(isGo),
     ts: files.filter(isTs),

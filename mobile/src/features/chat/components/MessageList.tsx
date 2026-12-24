@@ -6,6 +6,8 @@ import { Button } from '../../../shared/ui/Button'
 import type { Message } from '../api/messages'
 import type { LoadStatus } from '../hooks/useRoomMessages'
 import { groupMessages, type GroupedMessage } from '../lib/messageGroups'
+import { BotReplies } from '../../botMessages/components/BotReplies'
+import { useTailScroll } from '../../botMessages/hooks/useTailScroll'
 import { MusicEphemeralList } from '../../music/components/MusicEphemeralList'
 import { MessageItem } from './MessageItem'
 
@@ -17,14 +19,15 @@ interface MessageListProps {
   onLoadMore: () => void
   onRetry: () => void
   onOpenProfile?: (userId: string) => void
-  /** Canal de servidor: mostra as respostas do Maestro que só eu vejo no fim da lista. */
-  maestro?: { room: string; serverId: string | null }
+  /** Sala: no fim da lista ficam as respostas do Maestro e dos bots que só eu vejo. Fora do chat não há. */
+  tail?: { room: string; serverId: string | null }
   /** Para levar a lista até uma mensagem (tocar na citação de uma resposta). */
   listRef?: RefObject<FlatList<GroupedMessage> | null>
 }
 
 /** Histórico do canal: lista invertida (a mais nova embaixo), pagina ao rolar para cima. */
-export function MessageList({ messages, status, hasMore, onLoadMore, onRetry, onOpenProfile, maestro, listRef }: MessageListProps) {
+export function MessageList({ messages, status, hasMore, onLoadMore, onRetry, onOpenProfile, tail, listRef }: MessageListProps) {
+  useTailScroll(tail?.room, listRef)
   // Os estados vazios ficam fora da FlatList: dentro de uma lista invertida eles saem de cabeça para baixo.
   if (status === 'loading' && messages.length === 0) return <Centered text="Carregando mensagens…" />
   if (status === 'error' && messages.length === 0) {
@@ -35,7 +38,7 @@ export function MessageList({ messages, status, hasMore, onLoadMore, onRetry, on
       </View>
     )
   }
-  const ephemeral = maestro ? <MusicEphemeralList room={maestro.room} serverId={maestro.serverId} /> : null
+  const ephemeral = tail ? <TailReplies room={tail.room} serverId={tail.serverId} /> : null
   if (messages.length === 0) {
     return (
       <View style={styles.list}>
@@ -63,6 +66,16 @@ export function MessageList({ messages, status, hasMore, onLoadMore, onRetry, on
       }}
       style={styles.list}
     />
+  )
+}
+
+/** O que só eu vejo no fim da conversa: a resposta do Maestro, a dos bots e os comandos que esperam. */
+function TailReplies({ room, serverId }: { room: string; serverId: string | null }) {
+  return (
+    <>
+      <MusicEphemeralList room={room} serverId={serverId} />
+      <BotReplies room={room} />
+    </>
   )
 }
 

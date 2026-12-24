@@ -149,7 +149,7 @@ func (f fakeModerators) ChannelPerms(_ context.Context, channelID string, userID
 
 // everyoneOf: o mention_everyone que a mensagem (sem cargos pedidos) ganharia.
 func everyoneOf(s *Service, ctx context.Context, serverID, channelID, authorID, content string) *string {
-	return s.resolveMassMention(ctx, serverID, channelID, authorID, content, nil).Everyone
+	return s.resolveMassMention(ctx, serverID, NewMessage{Room: Room{ChannelID: channelID}, AuthorID: authorID, Content: content}).Everyone
 }
 
 func TestResolveMentionEveryone(t *testing.T) {

@@ -5,6 +5,7 @@ import { useRoleEdits } from '../hooks/useRoleEdits'
 import { showToast } from '../../../shared/store/toastStore'
 import { actionErrorMessage } from '../lib/permissionErrors'
 import { canGrant, type Role } from '../lib/permissions'
+import { isManagedRole } from '../lib/roleList'
 import Button from '../../../shared/ui/Button'
 import ConfirmModal from '../../friends/components/ConfirmModal'
 import PermissionSwitches from './PermissionSwitches'
@@ -36,7 +37,7 @@ function RoleEditorHeader({
         <h2 className="min-w-0 truncate text-base font-bold text-strong">
           {role.is_default ? 'Permissões padrão (@everyone)' : `Editar cargo — ${role.name}`}
         </h2>
-        {!role.is_default && !role.is_system && manageable && (
+        {!role.is_default && !isManagedRole(role) && manageable && (
           <Button
             variant="danger"
             className="px-3 py-1 text-xs"
@@ -50,6 +51,13 @@ function RoleEditorHeader({
       {!manageable && (
         <p className="mb-4 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
           Este cargo está acima do seu: você pode ver, mas não editar.
+        </p>
+      )}
+
+      {role.bot_id && (
+        <p className="mb-4 rounded-lg border border-subtle bg-fg/5 px-3 py-2 text-ds-xs text-secondary">
+          Este cargo é do bot <b className="text-strong">{role.name}</b>: ninguém mais o recebe, e ele sai junto com o
+          bot. Para tirar o bot, vá em Bots.
         </p>
       )}
 

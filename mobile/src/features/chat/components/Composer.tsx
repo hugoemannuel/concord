@@ -7,7 +7,8 @@ import { canSubmit, draftStatus, type DraftAttachment } from '../lib/attachments
 import { ComposerAttachments } from './ComposerAttachments'
 import type { ExtraMessageData } from '../api/messages'
 import { sendNotice, type SendOutcome } from '../lib/sendOutcome'
-import { SlashSuggestions } from '../../music/components/SlashSuggestions'
+import { CommandMenu } from '../../botMessages/components/CommandMenu'
+import { useCommandMenu } from '../../botMessages/hooks/useCommandMenu'
 import { IconButton } from '../../../shared/ui/IconButton'
 import type { EditOutcome } from '../hooks/useMessageActions'
 import { ComposerContextBar, type ComposerContext } from './ComposerContextBar'
@@ -69,6 +70,7 @@ export function Composer({ label, room, onSend, serverId, forbiddenNotice, conte
   const online = useNetworkStore((s) => s.online)
   const composerText = useComposerText({ room, directory: mentions?.directory, canMentionEveryone: mentions?.canMentionEveryone })
   const { text, replace: setText } = composerText
+  const commands = useCommandMenu({ room, text, inServer: Boolean(serverId), off: Boolean(editing), setText })
   const input = useRef<TextInputInstance>(null)
   useEditDraft(editing, setText)
   useFocusOnContext(context, input)
@@ -95,7 +97,7 @@ export function Composer({ label, room, onSend, serverId, forbiddenNotice, conte
 
   async function submit(): Promise<void> {
     if (editing && onSubmitEdit) return saveEdit(onSubmitEdit)
-    if (!canSend) return
+    if (!canSend || commands.takeSend(text)) return
     setSending(true)
     setNotice(null)
     const { readyIds } = draftStatus(drafts)
@@ -141,7 +143,10 @@ export function Composer({ label, room, onSend, serverId, forbiddenNotice, conte
       placeholder={label}
       placeholderTextColor={colors.textFaint}
       value={text}
-      onChangeText={composerText.change}
+      onChangeText={(typed) => {
+        composerText.change(typed)
+        commands.onType(typed)
+      }}
       onSelectionChange={(e) => composerText.select(e.nativeEvent.selection.end)}
       multiline
       style={styles.input}
@@ -155,7 +160,7 @@ export function Composer({ label, room, onSend, serverId, forbiddenNotice, conte
           {e}
         </Text>
       ))}
-      {serverId && !editing ? <SlashSuggestions input={text} onPick={setText} /> : null}
+      <CommandMenu items={commands.items} onPick={commands.pick} />
       <MentionSuggestions items={composerText.suggestions} onPick={(item) => pickMention(composerText.pick(item))} />
       {context && onCancelContext ? <ComposerContextBar context={context} onCancel={onCancelContext} /> : null}
       <ComposerAttachments drafts={drafts} onRemove={remove} viewOnce={viewOnceControl} />

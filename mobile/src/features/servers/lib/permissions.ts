@@ -84,6 +84,8 @@ export interface Role {
   /** Qualquer pessoa pode mencionar (senão, só quem tem Mencionar todos). */
   mentionable?: boolean
   is_system?: boolean
+  /** Cargo próprio de um bot: só ele o tem, e sai junto com ele. */
+  bot_id?: string | null
   server_id?: string
   /** "Exibir membros separadamente" na lista. */
   hoist?: boolean
@@ -270,6 +272,7 @@ const PERMISSION_ERROR_MESSAGES: Record<string, string> = {
   banned: 'Você foi banido deste servidor.',
   everyone_role: 'O cargo @everyone não pode ser renomeado, movido nem apagado.',
   bot_role: 'O cargo Bots é fixo do servidor e não pode ser apagado, movido nem atribuído a outros usuários.',
+  managed_role: 'Este cargo é de um bot: ninguém mais o recebe, e ele sai junto com o bot.',
   too_many_roles: 'O servidor atingiu o limite de cargos.',
   role_not_found: 'Esse cargo não existe mais.',
   member_not_found: 'Essa pessoa não está mais no servidor.',

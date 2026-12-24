@@ -85,7 +85,7 @@ func TestChannelMessageWithRolesDB(t *testing.T) {
 	equipe := message.RoleMention{ID: fechado.ID, Handle: "equipe-de-suporte"}
 
 	// O dono pode tudo: pinga os dois.
-	msg, err := svc.CreateChannelMessageWithRoles(ctx, ch.ID, owner, text, nil, nil, nil, nil, nil, ids)
+	msg, err := svc.Post(ctx, message.NewMessage{Room: message.Room{ChannelID: ch.ID}, AuthorID: owner, Content: text, MentionRoleIDs: ids})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -102,7 +102,7 @@ func TestChannelMessageWithRolesDB(t *testing.T) {
 	if _, err := db.Exec(ctx, `INSERT INTO message_attachments (id, uploader_id, channel_id, kind, content_type, filename, size_bytes) VALUES ($1, $2, $3, 'image', 'image/png', 'a.png', 10)`, attachmentID, member, ch.ID); err != nil {
 		t.Fatal(err)
 	}
-	withFile, err := svc.CreateChannelMessageWithRoles(ctx, ch.ID, member, text, nil, []string{attachmentID}, nil, nil, nil, ids)
+	withFile, err := svc.Post(ctx, message.NewMessage{Room: message.Room{ChannelID: ch.ID}, AuthorID: member, Content: text, AttachmentIDs: []string{attachmentID}, MentionRoleIDs: ids})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -111,7 +111,7 @@ func TestChannelMessageWithRolesDB(t *testing.T) {
 	}
 
 	// Sem os ids, o mesmo texto não pinga cargo nenhum.
-	plain, err := svc.CreateChannelMessage(ctx, ch.ID, owner, text, nil, nil, nil, nil, nil)
+	plain, err := svc.Post(ctx, message.NewMessage{Room: message.Room{ChannelID: ch.ID}, AuthorID: owner, Content: text})
 	if err != nil {
 		t.Fatal(err)
 	}

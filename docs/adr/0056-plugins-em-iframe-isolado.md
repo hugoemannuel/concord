@@ -1,6 +1,6 @@
 # 0056. Mostrar os plugins da comunidade como página do autor num iframe isolado
 
-- Status: aceito
+- Status: aceito; substituído em parte pelo [0128](0128-plugins-com-pagina-hospedada-e-sdk.md) (hospedagem, aprovação e SDK)
 - Data: 2026-11-02
 
 ## Contexto

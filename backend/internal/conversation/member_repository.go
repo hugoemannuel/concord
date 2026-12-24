@@ -18,6 +18,7 @@ var membersJSONColumn = `SELECT COALESCE(json_agg(json_build_object(
 					'username', u.username,
 					'display_name', u.display_name,
 					'avatar_url', u.avatar_url,
+					'is_bot', u.is_bot,
 					'name_style', ` + namestyle.Expr("u") + `,
 					'nameplate_url', ` + cosmetics.NameplateExpr("u") + `,
 					'avatar_decoration_id', u.avatar_decoration_id,
@@ -78,7 +79,7 @@ func (r *Repository) Members(ctx context.Context, conversationID string) ([]Othe
 	rows, err := r.db.Query(
 		ctx,
 		`
-		SELECT u.id, u.username, u.display_name, u.avatar_url, `+namestyle.Expr("u")+`, `+cosmetics.Expr("u")+`
+		SELECT u.id, u.username, u.display_name, u.avatar_url, u.is_bot, `+namestyle.Expr("u")+`, `+cosmetics.Expr("u")+`
 		FROM conversation_members cm
 		JOIN users u ON u.id = cm.user_id
 		WHERE cm.conversation_id = $1
@@ -94,7 +95,7 @@ func (r *Repository) Members(ctx context.Context, conversationID string) ([]Othe
 	members := []OtherUser{}
 	for rows.Next() {
 		var m OtherUser
-		if err := rows.Scan(&m.ID, &m.Username, &m.DisplayName, &m.AvatarURL, &m.NameStyle, &m.Look); err != nil {
+		if err := rows.Scan(&m.ID, &m.Username, &m.DisplayName, &m.AvatarURL, &m.IsBot, &m.NameStyle, &m.Look); err != nil {
 			return nil, err
 		}
 		members = append(members, m)

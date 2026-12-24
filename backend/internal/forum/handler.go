@@ -105,6 +105,10 @@ func (h *Handler) list(c *gin.Context) {
 		return
 	}
 	page, err := h.service.List(c.Request.Context(), userID, c.Param("channelId"), filter)
+	if authctx.IsBot(c) {
+		forBot(page.Pinned)
+		forBot(page.Posts)
+	}
 	respond(c, http.StatusOK, page, err)
 }
 

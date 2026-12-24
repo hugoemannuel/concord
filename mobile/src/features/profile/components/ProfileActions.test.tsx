@@ -55,7 +55,7 @@ describe('ProfileActions', () => {
     expect(screen.getByRole('menuitem', { name: 'Bloquear' })).toBeOnTheScreen()
   })
 
-  it('pessoa sem vínculo (aberta pelo ranking): sem atalhos de conversa, mas com Denunciar perfil (exceto bot)', async () => {
+  it('pessoa sem vínculo (aberta pelo ranking): sem atalhos de conversa, mas com Denunciar perfil (exceto os nossos bots)', async () => {
     await render(<ProfileActions profile={{ ...bia, relationship: 'none' }} {...props} />)
     expect(screen.queryByRole('button', { name: 'Enviar mensagem' })).toBeNull()
     const reportBtn = screen.getByRole('button', { name: 'Denunciar perfil' })
@@ -63,8 +63,14 @@ describe('ProfileActions', () => {
     await fireEvent.press(reportBtn)
     expect(await screen.findByText('Esta denúncia será enviada para a administração da Salinha.')).toBeOnTheScreen()
 
-    await render(<ProfileActions profile={{ ...bia, relationship: 'none', is_bot: true }} {...props} />)
+    await render(<ProfileActions profile={{ ...bia, id: '53414c49-4e48-4100-8000-000000000002', relationship: 'none', is_bot: true }} {...props} />)
     expect(screen.queryByRole('button', { name: 'Denunciar perfil' })).toBeNull()
+  })
+
+  it('bot da comunidade: mensagem e mais, sem amizade', async () => {
+    await render(<ProfileActions profile={{ ...bia, is_bot: true }} {...props} />)
+    expect(screen.getByRole('button', { name: 'Enviar mensagem' })).toBeOnTheScreen()
+    expect(screen.queryByRole('button', { name: 'Adicionar amigo' })).toBeNull()
   })
 
   it('adicionar amigo manda o pedido e avisa', async () => {

@@ -60,7 +60,8 @@ func (r *Repository) ServerFacts(ctx context.Context, serverID string) (*Facts, 
 	f := &Facts{}
 	err := r.db.QueryRow(ctx, `
 		SELECT s.name, NULLIF(s.icon_url, ''), s.created_at,
-			COALESCE((SELECT array_agg(m.user_id::text) FROM server_members m WHERE m.server_id = s.id), '{}')
+			COALESCE((SELECT array_agg(m.user_id::text) FROM server_members m JOIN users u ON u.id = m.user_id AND u.bot_kind IS NULL
+				WHERE m.server_id = s.id), '{}')
 		FROM servers s WHERE s.id = $1`, serverID,
 	).Scan(&f.Name, &f.IconURL, &f.CreatedAt, &f.MemberIDs)
 	if errors.Is(err, pgx.ErrNoRows) {

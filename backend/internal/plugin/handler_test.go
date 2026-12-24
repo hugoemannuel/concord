@@ -19,8 +19,8 @@ type enabledStore struct {
 	on bool
 }
 
-func (e *enabledStore) SetEnabled(_ context.Context, _, _, _ string, on bool) error {
-	e.on = on
+func (e *enabledStore) SetEnabled(_ context.Context, _, _, _ string, c Choice) error {
+	e.on = c.Enabled
 	return nil
 }
 
@@ -30,7 +30,7 @@ func newRouter(st store, perr error) *gin.Engine {
 
 func newRouterAs(st store, perr error, userID string) *gin.Engine {
 	gin.SetMode(gin.TestMode)
-	svc := NewService(st, fakePerms{err: perr}, &fakePub{}, []string{"tech"})
+	svc := services(st, fakePerms{err: perr}, &fakePub{})
 	r := gin.New()
 	pass := func(c *gin.Context) { c.Set("userID", userID); c.Next() }
 	Routes(r.Group("/"), NewHandler(svc), pass, func(c *gin.Context) { c.Next() })
@@ -102,7 +102,7 @@ func wantError(t *testing.T, w *httptest.ResponseRecorder, status int, code stri
 
 type failingStore struct{ fakeStore }
 
-func (f *failingStore) ListServer(context.Context, string, string) ([]ServerPlugin, error) {
+func (f *failingStore) ListServer(context.Context, string, string, bool) ([]ServerPlugin, error) {
 	return nil, errors.New("db fora")
 }
 

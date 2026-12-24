@@ -12,9 +12,10 @@ import {
 } from '../components/RegisterSteps'
 import type { RegisterValues } from '../lib/authForms'
 import { AUTH_NOTES, filledFraction, lampLevel, type AuthScreen } from '../lib/authScene'
+import { authPathFromSearch, returnPathFromSearch } from '../lib/authReturn'
 import { useInvitePreview } from '../hooks/useAuthScene'
 import { useRegisterSteps, type Step } from '../hooks/useRegisterSteps'
-import { authPathWithInvite, inviteCodeFromSearch } from '../../servers/lib/inviteLink'
+import { inviteCodeFromSearch } from '../../servers/lib/inviteLink'
 
 const SCREEN: Record<Step, AuthScreen> = { 1: 'cad1', 2: 'cad2', 3: 'cad3' }
 const STEP_FORMS = { 1: StepYou, 2: StepAccess, 3: StepBirthday }
@@ -28,9 +29,10 @@ const LIT_BY: Record<Step, (v: RegisterValues) => string[]> = {
 
 function Register(): React.JSX.Element {
   // Veio de um link de convite: depois de criar a conta, abre a confirmação.
-  const inviteCode = inviteCodeFromSearch(useLocation().search)
+  const { search } = useLocation()
+  const inviteCode = inviteCodeFromSearch(search)
   const invite = useInvitePreview(inviteCode)
-  const r = useRegisterSteps(inviteCode)
+  const r = useRegisterSteps(inviteCode, returnPathFromSearch(search) ?? '/')
 
   if (r.created) {
     return (
@@ -47,7 +49,7 @@ function Register(): React.JSX.Element {
   }
 
   const Form = STEP_FORMS[r.step]
-  const loginPath = authPathWithInvite('/login', inviteCode)
+  const loginPath = authPathFromSearch('/login', search)
   const light =
     r.flicker ??
     lampLevel(SCREEN[r.step], filledFraction(LIT_BY[r.step](r.values)), r.failure !== null)

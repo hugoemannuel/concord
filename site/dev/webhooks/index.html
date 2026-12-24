@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<!-- Gerado por scripts/dev-docs.mjs a partir de docs/dev/webhooks.md. Mude lá. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Webhooks · Salinha para desenvolvedores</title>
+<meta name="description" content="Um endereço que escreve num canal: GitHub, Grafana, scripts.">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="Webhooks · Salinha para desenvolvedores">
+<meta property="og:description" content="Um endereço que escreve num canal: GitHub, Grafana, scripts.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://salinha.bhrx.com.br/icon-512.png">
+<link rel="canonical" href="https://salinha.bhrx.com.br/dev/webhooks/">
+<link rel="alternate" type="text/markdown" href="/dev/webhooks.md">
+<link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&display=swap">
+<link rel="stylesheet" href="/dev/dev.css">
+<script>try{var t=localStorage.getItem('salinha-dev-tema');if(t)document.documentElement.dataset.tema=t}catch(e){}</script>
+<script type="module" src="/dev/dev.js"></script>
+</head>
+<body>
+<a class="pular" href="#conteudo">Ir para o conteúdo</a>
+<header class="topo">
+<a class="logo" href="/" aria-label="Salinha, página inicial"><img src="/favicon.svg?v=3" width="30" height="30" alt=""><span>salinha</span></a>
+<a class="secao" href="/dev/">Desenvolvedores</a>
+<div class="busca" role="search"><input type="search" id="busca" placeholder="Buscar" aria-label="Buscar na documentação" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="achados" aria-autocomplete="list"><ul id="achados" role="listbox" aria-label="Resultados" hidden></ul></div>
+<button type="button" class="tema" data-tema-botao aria-label="Trocar entre claro e escuro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button>
+</header>
+<div class="corpo">
+<nav class="menu" aria-label="Documentação"><details><summary><span>Webhooks</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><ul><li><a href="/dev/">Começo rápido</a></li><li><a href="/dev/sem-codigo/">Bot sem código</a></li><li><a href="/dev/bots/">Bots com código</a></li><li><a href="/dev/comandos/">Comandos e botões</a></li><li><a href="/dev/exemplos/">Exemplos</a></li><li><a href="/dev/webhooks/" aria-current="page">Webhooks</a></li><li><a href="/dev/plugins/">Plugins</a></li><li><a href="/dev/mcp/">MCP</a></li><li><a href="/dev/api/">Referência da API</a></li></ul></details></nav>
+<main id="conteudo" tabindex="-1">
+<div class="ferramentas"><button type="button" class="ia" data-copiar-ia="/dev/webhooks.md"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg><span>Copiar para a IA</span></button><a href="/dev/webhooks.md">Ver em texto</a></div>
+<article>
+<h1>Webhooks</h1>
+<p>Um webhook é um endereço que escreve num canal. Não precisa de bot, de login nem de programa ligado: qualquer serviço que saiba chamar um endereço consegue mandar avisos.</p>
+<h2 id="criar"><a class="ancora" href="#criar">Criar</a></h2>
+<p>Em <strong>Configurações do servidor → Webhooks</strong>, crie um, escolha o canal e copie o endereço. Precisa da permissão <strong>Gerenciar servidor</strong>, e vale em canal de texto comum (até 15 em cada).</p>
+<div class="aviso"><p><strong>O endereço é uma senha.</strong> Quem o tem escreve no canal. Vazou? Use <strong>Gerar endereço novo</strong>: o antigo para na hora.</p></div>
+<h2 id="github"><a class="ancora" href="#github">GitHub</a></h2>
+<ol><li>No repositório, abra <strong>Settings → Webhooks → Add webhook</strong>.</li><li>Em <strong>Payload URL</strong>, cole o endereço do webhook <strong>com <code>/github</code> no fim</strong>.</li><li>Em <strong>Content type</strong>, escolha <code>application/json</code>. Escolha os eventos e salve.</li></ol>
+<p>Viram cartões no canal: push, branch e tag, pull request, issue, comentário, revisão, versão publicada e resultado de workflow. O resto é aceito e ignorado.</p>
+<p>Para escolher o texto do aviso, use o <a href="/dev/exemplos/#aviso-do-github-por-webhook">script pronto para GitHub Actions</a>.</p>
+<h2 id="grafana-uptime-kuma-e-outros"><a class="ancora" href="#grafana-uptime-kuma-e-outros">Grafana, Uptime Kuma e outros</a></h2>
+<p>O formato é o do Discord. Onde o serviço pedir um webhook do Discord, cole o endereço da Salinha.</p>
+<h2 id="mandar-voce-mesmo"><a class="ancora" href="#mandar-voce-mesmo">Mandar você mesmo</a></h2>
+<div class="codigo"><button type="button" class="copiar" data-copiar>Copiar</button><pre tabindex="0"><code class="lang-sh">curl -H &quot;Content-Type: application/json&quot; -d &quot;{\&quot;content\&quot;: \&quot;Oi, turma!\&quot;}&quot; &quot;https://app-salinha.bhrx.com.br/api/webhooks/ID/TOKEN&quot;</code></pre></div>
+<p>Em JavaScript, com um cartão e um botão de link:</p>
+<div class="codigo"><span class="arquivo">avisar.mjs</span><button type="button" class="copiar" data-copiar>Copiar</button><pre tabindex="0"><code class="lang-js">const resposta = await fetch(process.env.SALINHA_WEBHOOK, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    username: 'Loja',
+    embeds: [{ title: 'Venda nova', description: 'R$ 120', color: '#2da44e', fields: [{ name: 'Produto', value: 'Caneca', inline: true }] }],
+    components: [{ type: 1, components: [{ type: 2, style: 5, label: 'Ver pedido', url: 'https://exemplo.com' }] }]
+  })
+})
+if (!resposta.ok) throw new Error(await resposta.text())</code></pre></div>
+<p>Em Python, sem instalar nada:</p>
+<div class="codigo"><span class="arquivo">avisar.py</span><button type="button" class="copiar" data-copiar>Copiar</button><pre tabindex="0"><code class="lang-python">import json, os, urllib.request
+
+corpo = json.dumps({&quot;content&quot;: &quot;Backup terminou&quot;}).encode()
+cabecalhos = {&quot;Content-Type&quot;: &quot;application/json&quot;}
+urllib.request.urlopen(urllib.request.Request(os.environ[&quot;SALINHA_WEBHOOK&quot;], corpo, cabecalhos))</code></pre></div>
+<p>Os dois leem o endereço da variável <code>SALINHA_WEBHOOK</code>. No Linux e no Mac: <code>export SALINHA_WEBHOOK=&quot;ENDEREÇO&quot;</code> antes de rodar, ou uma linha <code>SALINHA_WEBHOOK=ENDEREÇO</code> no topo do <code>crontab -e</code>. No Windows: <code>setx SALINHA_WEBHOOK &quot;ENDEREÇO&quot;</code>, e abra outro terminal.</p>
+<div class="tabela" tabindex="0" role="region" aria-label="Tabela"><table><thead><tr><th>Campo</th><th>Para quê</th></tr></thead><tbody><tr><td><code>content</code></td><td>O texto, até 4.000 letras</td></tr><tr><td><code>embeds</code></td><td>Cartões, no <a href="/dev/bots/#cartoes-embeds">mesmo formato dos bots</a></td></tr><tr><td><code>components</code></td><td>Só botões de link (<code>style: 5</code>): não há quem responda aos outros</td></tr><tr><td><code>username</code>, <code>avatar_url</code></td><td>Nome e foto só desta mensagem</td></tr><tr><td><code>allowed_mentions</code></td><td>Quem o texto pode avisar. Texto que vem de fora: mande <code>{ &quot;parse&quot;: [] }</code></td></tr></tbody></table></div>
+<p>Precisa de <code>content</code>, <code>embeds</code> ou um arquivo.</p>
+<ul><li><strong>A resposta</strong> é 204, sem corpo. Com <code>?wait=true</code> no fim do endereço, é 200 com a mensagem.</li><li><strong>Num tópico:</strong> <code>?thread_id=ID</code>.</li><li><strong>Editar e apagar:</strong> <code>PATCH</code> e <code>DELETE</code> em <code>ENDEREÇO/messages/ID-DA-MENSAGEM</code>.</li><li><strong>Arquivos:</strong> <code>multipart/form-data</code>, com o JSON em <code>payload_json</code> e até 10 arquivos de 25 MB (30 MB somados), 60 envios com arquivo por hora. Num cartão, <code>&quot;image&quot;: { &quot;url&quot;: &quot;attachment://grafico.png&quot; }</code> usa o arquivo enviado com esse nome.</li></ul>
+<div class="codigo"><button type="button" class="copiar" data-copiar>Copiar</button><pre tabindex="0"><code class="lang-sh">curl -F 'payload_json={&quot;content&quot;:&quot;Relatório&quot;,&quot;embeds&quot;:[{&quot;title&quot;:&quot;Gráfico&quot;,&quot;image&quot;:{&quot;url&quot;:&quot;attachment://grafico.png&quot;}}]}' -F 'files[0]=@grafico.png' &quot;$SALINHA_WEBHOOK&quot;</code></pre></div>
+<h2 id="quando-da-errado"><a class="ancora" href="#quando-da-errado">Quando dá errado</a></h2>
+<div class="tabela" tabindex="0" role="region" aria-label="Tabela"><table><thead><tr><th>Resposta</th><th>O que houve</th></tr></thead><tbody><tr><td>400 <code>invalid_message</code></td><td>Algum campo está errado. <code>errors</code> traz o caminho de cada um e como corrigir</td></tr><tr><td>404 <code>webhook_not_found</code></td><td>O endereço está incompleto, foi trocado ou o webhook foi apagado</td></tr><tr><td>429 <code>rate_limited</code></td><td>Mensagens demais: 5 a cada 2 segundos e 30 por minuto. Espere <code>retry_after</code> segundos</td></tr></tbody></table></div>
+</article>
+<nav class="vizinhas" aria-label="Outras páginas"><a href="/dev/exemplos/"><small>Anterior</small>Exemplos</a><a href="/dev/plugins/"><small>Próxima</small>Plugins</a></nav>
+</main>
+<nav class="indice" aria-label="Nesta página"><p>Nesta página</p><ul><li><a href="#criar">Criar</a></li><li><a href="#github">GitHub</a></li><li><a href="#grafana-uptime-kuma-e-outros">Grafana, Uptime Kuma e outros</a></li><li><a href="#mandar-voce-mesmo">Mandar você mesmo</a></li><li><a href="#quando-da-errado">Quando dá errado</a></li></ul></nav>
+</div>
+<footer class="pe"><p>Para a sua IA: <a href="/dev/llms-full.txt">a documentação inteira em um arquivo</a>. Achou um erro? <a href="https://github.com/hugoemannuel/concord/issues">Conte no GitHub</a>.</p><p><a href="/privacidade.html">Privacidade</a> <a href="/termos.html">Termos de uso</a></p></footer>
+<div id="recado" role="status" class="recado" hidden></div>
+</body>
+</html>

@@ -29,6 +29,8 @@ import { sectionVisible } from '../../creditos/lib/creditos'
 import { useCreditosStore } from '../../creditos/store/creditosStore'
 import ContasDeJogoSection from '../../jogos/components/ContasDeJogoSection'
 import { useGameAccountsEnabled } from '../../jogos/hooks/useGameAccountsEnabled'
+import PluginsUserSection from '../../plugins/components/settings/PluginsUserSection'
+import BotsSection from '../../bots/components/settings/BotsSection'
 
 // "Aplicativo" (iniciar com o sistema, overlay) só existe no desktop; no dev
 // fica por causa da prévia da animação de nível.
@@ -44,6 +46,8 @@ const SECTION_VIEW: Record<SettingsSectionId, () => React.JSX.Element | null> = 
   profiles: ProfilesSection,
   activity: ActivitySection,
   privacy: PrivacySection,
+  plugins: PluginsUserSection,
+  bots: BotsSection,
   appearance: AppearanceSection,
   voice: VoiceSection,
   video: VideoSection,

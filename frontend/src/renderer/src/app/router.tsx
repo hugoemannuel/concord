@@ -12,6 +12,10 @@ import HubBackFrame from '../features/improvements/components/HubBackFrame'
 import ImprovementsHub from '../features/improvements/pages/ImprovementsHub'
 import GameServersPage from '../features/gameservers/pages/GameServersPage'
 import SalinhaReportsPage from '../features/reports/pages/SalinhaReportsPage'
+import PluginLinkPage from '../features/plugins/pages/PluginLinkPage'
+import PluginReviewPage from '../features/plugins/pages/PluginReviewPage'
+import AddBotLanding from '../features/bots/pages/AddBotLanding'
+import BotReviewPage from '../features/bots/pages/BotReviewPage'
 import Ranking from '../features/ranking/pages/Ranking'
 import MatchLinkRedirect from '../features/salinhasEmJogo/pages/MatchLinkRedirect'
 import MatchPage from '../features/salinhasEmJogo/pages/MatchPage'
@@ -33,6 +37,7 @@ import GuestLanding from '../features/guests/pages/GuestLanding'
 import GuestSessionGate from '../features/guests/components/GuestSessionGate'
 import GuestVisitPage from '../features/guests/pages/GuestVisitPage'
 import GuestVisitRedirect from '../features/guests/components/GuestVisitRedirect'
+import AuthorizePage from '../features/oauth/pages/AuthorizePage'
 import RequireAuth from '../features/auth/components/RequireAuth'
 import RedirectIfAuthed from '../features/auth/components/RedirectIfAuthed'
 import AppShell from './AppShell'
@@ -87,6 +92,33 @@ export const router = createRouter([
         element: (
           <TeamBackFrame>
             <SalinhaReportsPage />
+          </TeamBackFrame>
+        )
+      },
+      // Revisão dos plugins: a fila da vitrine, as denúncias e a busca (docs/adr/0128).
+      {
+        path: 'time/plugins',
+        element: (
+          <TeamBackFrame>
+            <PluginReviewPage />
+          </TeamBackFrame>
+        )
+      },
+      // Link de um plugin: o que ele é e onde instalar.
+      {
+        path: 'plugins/:pluginId',
+        element: (
+          <MobileBackFrame>
+            <PluginLinkPage />
+          </MobileBackFrame>
+        )
+      },
+      // Bots que pediram para entrar na vitrine.
+      {
+        path: 'time/bots',
+        element: (
+          <TeamBackFrame>
+            <BotReviewPage />
           </TeamBackFrame>
         )
       },
@@ -248,10 +280,27 @@ export const router = createRouter([
     errorElement: <RouteErrorScreen />
   },
   {
+    // Link para pôr um bot num servidor: sem conta, pede para entrar; com conta,
+    // a confirmação abre dentro do app.
+    path: '/bots/:id/adicionar',
+    element: <AddBotLanding />,
+    errorElement: <RouteErrorScreen />
+  },
+  {
     // Link de visitante para uma call: sem conta, só a call; com conta, a
     // confirmação dentro do app.
     path: '/visitante/:token',
     element: <GuestLanding />,
+    errorElement: <RouteErrorScreen />
+  },
+  // Um programa (Claude, Cursor...) pede para usar a conta: a página cuida do login.
+  {
+    path: '/autorizar',
+    element: (
+      <GuestSessionGate>
+        <AuthorizePage />
+      </GuestSessionGate>
+    ),
     errorElement: <RouteErrorScreen />
   },
   {

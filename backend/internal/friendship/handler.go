@@ -159,6 +159,8 @@ func respondError(c *gin.Context, err error) {
 		status, code = http.StatusForbidden, "not_allowed"
 	case errors.Is(err, ErrCannotAddSelf), errors.Is(err, ErrCannotBlockSelf), errors.Is(err, ErrBotUser):
 		code = "self"
+	case errors.Is(err, ErrBotFriend):
+		code = "bot"
 	case errors.Is(err, ErrNotAddressee), errors.Is(err, ErrNotRequester),
 		errors.Is(err, ErrNotPending), errors.Is(err, ErrNotFriends):
 		code = "invalid_state"

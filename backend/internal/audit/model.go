@@ -84,6 +84,12 @@ const (
 	// BoasVindasUpdate: a apresentação de quem entra mudou (docs/adr/0119).
 	BoasVindasUpdate Action = "boasvindas.update"
 
+	// Webhooks do canal; token: o endereço foi trocado.
+	WebhookCreate Action = "webhook.create"
+	WebhookUpdate Action = "webhook.update"
+	WebhookToken  Action = "webhook.token"
+	WebhookDelete Action = "webhook.delete"
+
 	ReportResolve Action = "report.resolve"
 	ReportDismiss Action = "report.dismiss"
 )
@@ -101,6 +107,7 @@ var Actions = []Action{
 	EmojiCreate, EmojiUpdate, EmojiDelete, StickerCreate, StickerUpdate, StickerDelete, SoundCreate, SoundUpdate, SoundDelete,
 	EventCreate, EventUpdate, EventDelete, EventAccess,
 	BoasVindasUpdate,
+	WebhookCreate, WebhookUpdate, WebhookToken, WebhookDelete,
 	ReportResolve, ReportDismiss,
 }
 
@@ -118,6 +125,7 @@ const (
 	TargetSound    = "sound"
 	TargetEvent    = "event"
 	TargetReport   = "report"
+	TargetWebhook  = "webhook"
 )
 
 // Change é um campo que mudou: antes e depois (nil onde não se aplica).

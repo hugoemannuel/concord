@@ -30,6 +30,9 @@ type ForwardRequest struct {
 	MessageID string
 	UserID    string
 	Target    Room
+	// ByBot: quem encaminha é um bot, que não leva adiante mensagem temporária (a
+	// cópia ficaria para sempre).
+	ByBot bool
 	// Comentário opcional, enviado como uma mensagem comum depois.
 	Comment string
 }
@@ -68,8 +71,7 @@ type forwardFiles interface {
 
 // commentSender envia o comentário pelo caminho de sempre (Service).
 type commentSender interface {
-	CreateChannelMessage(ctx context.Context, channelID string, authorID string, content string, replyToID *string, attachmentIDs []string, stickerID *string, gifURL *string, gifMetadata *GifMetadata) (*Message, error)
-	CreateConversationMessage(ctx context.Context, conversationID string, authorID string, content string, replyToID *string, attachmentIDs []string, stickerID *string, gifURL *string, gifMetadata *GifMetadata) (*Message, error)
+	Post(ctx context.Context, n NewMessage) (*Message, error)
 }
 
 type ForwarderDeps struct {
@@ -142,6 +144,9 @@ func (f *Forwarder) source(ctx context.Context, req ForwardRequest) (*Message, e
 	if err != nil || !SameRoomTarget(src, req.Origin.ChannelID, req.Origin.ConversationID) {
 		return nil, ErrMessageNotFound
 	}
+	if req.ByBot && src.ExpiresAt != nil {
+		return nil, ErrNotForwardable
+	}
 	if err := f.checkForwardable(ctx, src); err != nil {
 		return nil, err
 	}
@@ -191,6 +196,7 @@ func (f *Forwarder) copy(ctx context.Context, req ForwardRequest, src *Message) 
 		GifMetadata:        src.GifMetadata,
 		EmbedsSuppressed:   src.EmbedsSuppressed,
 		ForwardedFrom:      f.origin(ctx, src),
+		Rich:               src.Rich.forwarded(),
 	}
 	atts, err := f.copyFiles(src.Attachments, req)
 	if err != nil {
@@ -292,15 +298,9 @@ func (f *Forwarder) comment(ctx context.Context, req ForwardRequest, turn slowTu
 	if text == "" {
 		return nil
 	}
-	var msg *Message
-	var err error
-	if req.Target.ChannelID != "" {
-		msg, err = turn.lendTo(ctx, func() (*Message, error) {
-			return f.comments.CreateChannelMessage(ctx, req.Target.ChannelID, req.UserID, text, nil, nil, nil, nil, nil)
-		})
-	} else {
-		msg, err = f.comments.CreateConversationMessage(ctx, req.Target.ConversationID, req.UserID, text, nil, nil, nil, nil, nil)
-	}
+	msg, err := turn.lendTo(ctx, func() (*Message, error) {
+		return f.comments.Post(ctx, NewMessage{Room: req.Target, AuthorID: req.UserID, Content: text})
+	})
 	if err != nil {
 		log.Printf("[message] comentário do encaminhamento: %v", err)
 		return nil

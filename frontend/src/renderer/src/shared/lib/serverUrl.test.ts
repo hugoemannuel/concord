@@ -10,7 +10,9 @@ import {
   fillCsp,
   resolveServerUrls,
   serverCandidates,
-  WEB_EXTRA_CSP
+  buildFrameSrc,
+  WEB_EXTRA_CSP,
+  WEB_FRAME_SRC
 } from './serverUrl'
 
 describe('serverCandidates', () => {
@@ -161,7 +163,7 @@ describe('fillCsp', () => {
     "<meta content=\"default-src 'self'; img-src 'self' %CONCORD_MEDIA_SRC%; media-src %CONCORD_MEDIA_SRC%; connect-src %CONCORD_CONNECT_SRC%\" />"
 
   it('preenche connect-src e media-src (desktop: sem diretivas extras)', () => {
-    expect(fillCsp(html, { connectSrc: "'self' x", mediaSrc: "'self' blob:" })).toBe(
+    expect(fillCsp(html, { connectSrc: "'self' x", mediaSrc: "'self' blob:", frameSrc: 'https:' })).toBe(
       "<meta content=\"default-src 'self'; img-src 'self' 'self' blob:; media-src 'self' blob:; connect-src 'self' x\" />"
     )
   })
@@ -171,14 +173,19 @@ describe('fillCsp', () => {
     const out = fillCsp(index, {
       connectSrc: "'self' wss://salinha.example",
       mediaSrc: "'self' blob:",
+      frameSrc: WEB_FRAME_SRC,
       extra: WEB_EXTRA_CSP
     })
     expect(out.match(/frame-src/g)?.length).toBe(1)
+    // Atividades e plugins de fora (https) e a página de plugin da própria origem.
+    expect(out).toContain("frame-src https: 'self';")
+    expect(out).not.toContain('%CONCORD')
     expect(out).toContain("base-uri 'self'")
   })
 
-  it('a CSP do index aceita frame https (plugins e atividades)', () => {
-    const index = readFileSync(resolve(__dirname, '../../../index.html'), 'utf8')
-    expect(index).toMatch(/frame-src https:[;"]/)
+  it('desktop: https e, só se for http, o servidor do build e os alternativos', () => {
+    expect(buildFrameSrc('https://a.test', ['https://b.test'])).toBe('https:')
+    expect(buildFrameSrc('http://192.168.0.2:8080', ['https://b.test'])).toBe('https: http://192.168.0.2:8080')
+    expect(buildFrameSrc(undefined)).toBe('https: http://localhost:8080')
   })
 })

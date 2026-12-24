@@ -37,17 +37,19 @@ export function useDmScreenProps({ conversationId, name, type }: DmParams): Chat
     void callController.joinGroup({ id: conversationId, name: title }, callId)
     router.push('/chamada')
   }
+  const call = (): void => {
+    if (isGroup) return callGroup()
+    void callController.callDm({ id: conversationId, name: title })
+    router.push('/chamada')
+  }
   return {
     variant: isGroup ? 'group' : 'dm',
     id: conversationId,
     title,
     peerId: isGroup ? undefined : peerId,
     onOpenProfile: openProfile,
-    onCall: () => {
-      if (isGroup) return callGroup()
-      void callController.callDm({ id: conversationId, name: title })
-      router.push('/chamada')
-    },
+    // Bot não atende chamada.
+    onCall: summary?.other_user?.is_bot ? undefined : call,
     banner: isGroup ? createElement(GroupCallBanner, { conversationId, onJoin: callGroup, onOpen: () => router.push('/chamada') }) : undefined,
     onBack: () => router.back(),
     headerTools: isGroup ? createElement(GroupInfoButton, { conversationId, onLeft: () => router.back() }) : undefined

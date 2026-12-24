@@ -1,4 +1,5 @@
 import type { Message } from '../api/messages'
+import { sameAuthorLook } from '../../botMessages/lib/richMessage'
 import { dayKey } from './messageDates'
 
 /**
@@ -18,6 +19,9 @@ export const GROUP_WINDOW_MS = 7 * 60 * 1000
 export type GroupableMessage = Pick<
   Message,
   | 'author_id'
+  | 'author'
+  | 'webhook_id'
+  | 'interaction'
   | 'channel_id'
   | 'conversation_id'
   | 'created_at'
@@ -32,9 +36,19 @@ function isSpecial(m: GroupableMessage): boolean {
   return Boolean(m.system_kind || m.poll)
 }
 
-/** Resposta abre grupo, mas pode ser a primeira de um (como no Discord). */
+/** Resposta (a mensagem ou a comando) abre grupo, mas pode ser a primeira de um (como no Discord). */
 function isReply(m: GroupableMessage): boolean {
-  return Boolean(m.reply_to_id || m.reply_to)
+  return Boolean(m.reply_to_id || m.reply_to || m.interaction)
+}
+
+/** Mesmo canal ou conversa, e o mesmo autor com a mesma cara (webhook troca de nome e foto). */
+function sameSource(a: GroupableMessage, b: GroupableMessage): boolean {
+  return (
+    a.author_id === b.author_id &&
+    (a.channel_id ?? null) === (b.channel_id ?? null) &&
+    (a.conversation_id ?? null) === (b.conversation_id ?? null) &&
+    sameAuthorLook(a, b)
+  )
 }
 
 /**
@@ -47,10 +61,7 @@ export function isGroupedWithPrevious(
   message: GroupableMessage,
   previous: GroupableMessage | undefined
 ): boolean {
-  if (!previous) return false
-  if (message.author_id !== previous.author_id) return false
-  if ((message.channel_id ?? null) !== (previous.channel_id ?? null)) return false
-  if ((message.conversation_id ?? null) !== (previous.conversation_id ?? null)) return false
+  if (!previous || !sameSource(message, previous)) return false
   if (isReply(message) || isSpecial(message) || isSpecial(previous)) return false
 
   const now = new Date(message.created_at)

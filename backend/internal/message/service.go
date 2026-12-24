@@ -3,10 +3,7 @@ package message
 import (
 	"context"
 	"errors"
-	"gin-quickstart/backend/internal/audit"
-	"gin-quickstart/backend/internal/expression"
 	"gin-quickstart/backend/internal/permission"
-	"log"
 	"strings"
 	"time"
 )
@@ -70,6 +67,8 @@ type Service struct {
 	audit          AuditRecorder
 	// pollImages copia as imagens das respostas de enquete (poll_image.go).
 	pollImages *PollImages
+	// rich: imagens e autoria das mensagens de bot e webhook (rich_post.go).
+	rich richSupport
 }
 
 func MessageService(repository *Repository, publisher EventPublisher, channelResolver ChannelResolver, convResolver ConversationResolver, files FileRemover, perms PermissionChecker) *Service {
@@ -119,44 +118,6 @@ func normalizeMediaPointers(stickerID *string, gifURL *string) (*string, *string
 		}
 	}
 	return stickerID, gifURL, nil
-}
-
-func (s *Service) CreateConversationMessage(ctx context.Context, conversationID string, authorID string, content string, replyToID *string, attachmentIDs []string, stickerID *string, gifURL *string, gifMetadata *GifMetadata) (*Message, error) {
-	var err error
-	stickerID, gifURL, err = normalizeMediaPointers(stickerID, gifURL)
-	if err != nil {
-		return nil, err
-	}
-	hasMedia := len(attachmentIDs) > 0 || stickerID != nil || gifURL != nil
-	if err := validateNewMessageWithMedia(content, attachmentIDs, hasMedia); err != nil {
-		return nil, err
-	}
-	content, err = s.expressions.message(ctx, expression.Destination{}, authorID, content, stickerID)
-	if err != nil {
-		return nil, err
-	}
-	// Em DM @all/@here é texto puro.
-	msg, err := s.create(ctx, "", conversationID, authorID, content, replyToID, attachmentIDs, massMention{}, stickerID, gifURL, gifMetadata)
-	if err != nil {
-		return nil, err
-	}
-
-	var userIDs []string
-	if s.convResolver != nil {
-		// Mensagem nova reabre a DM para quem tinha fechado (como no Discord).
-		if err := s.convResolver.RevealConversation(ctx, conversationID); err != nil {
-			log.Printf("[message] reveal conversation %s: %v", conversationID, err)
-		}
-		userIDs, _ = s.convResolver.ConversationParticipantIDs(ctx, conversationID)
-	}
-
-	s.publisher.PublishMessageCreate(CreateEvent{
-		ConversationID: msg.ConversationID,
-		UserIDs:        userIDs,
-		Message:        *msg,
-	})
-
-	return msg, nil
 }
 
 func (s *Service) ListChannelMessages(ctx context.Context, channelID string, viewerID string, limit int, before string) ([]Message, error) {
@@ -212,97 +173,6 @@ func (s *Service) isSystemChannel(ctx context.Context, channelID string) bool {
 		return err == nil && isSys
 	}
 	return false
-}
-
-func (s *Service) DeleteChannelMessage(ctx context.Context, channelID string, messageID string, userID string) error {
-	if s.isSystemChannel(ctx, channelID) {
-		return ErrSystemChannelDelete
-	}
-
-	msg, err := s.repository.FindByID(ctx, messageID)
-	if err != nil {
-		return ErrMessageNotFound
-	}
-
-	if msg.ChannelID == nil || *msg.ChannelID != channelID {
-		return ErrMessageNotFound
-	}
-
-	if err := s.canModerate(ctx, channelID, msg.AuthorID, userID); err != nil {
-		return err
-	}
-
-	if err := s.deleteWithFiles(ctx, messageID); err != nil {
-		return err
-	}
-
-	serverID := ""
-	if s.channelResolver != nil {
-		serverID, _ = s.channelResolver.ChannelServerID(ctx, channelID)
-	}
-
-	s.publisher.PublishMessageDelete(DeleteEvent{
-		ChannelID: msg.ChannelID,
-		ServerID:  serverID,
-		MessageID: messageID,
-	})
-	s.recordModeration(ctx, audit.MessageDelete, serverID, channelID, msg.AuthorID, userID)
-
-	return nil
-}
-
-func (s *Service) DeleteConversationMessage(ctx context.Context, conversationID string, messageID string, userID string) error {
-	msg, err := s.repository.FindByID(ctx, messageID)
-	if err != nil {
-		return ErrMessageNotFound
-	}
-
-	if msg.ConversationID == nil || *msg.ConversationID != conversationID {
-		return ErrMessageNotFound
-	}
-
-	if msg.AuthorID != userID {
-		return ErrNotAuthor
-	}
-
-	if err := s.deleteWithFiles(ctx, messageID); err != nil {
-		return err
-	}
-
-	var userIDs []string
-	if s.convResolver != nil {
-		userIDs, _ = s.convResolver.ConversationParticipantIDs(ctx, conversationID)
-	}
-
-	s.publisher.PublishMessageDelete(DeleteEvent{
-		ConversationID: msg.ConversationID,
-		UserIDs:        userIDs,
-		MessageID:      messageID,
-	})
-
-	return nil
-}
-
-// deleteWithFiles apaga a mensagem (a cascata leva as linhas dos anexos) e
-// depois os arquivos dela no disco.
-func (s *Service) deleteWithFiles(ctx context.Context, messageID string) error {
-	ids, err := s.repository.MessageAttachmentIDs(ctx, messageID)
-	if err != nil {
-		return err
-	}
-
-	if err := s.repository.Delete(ctx, messageID); err != nil {
-		return err
-	}
-
-	if s.files != nil {
-		for _, id := range ids {
-			if err := s.files.Remove(id); err != nil {
-				log.Printf("failed to remove attachment file %s: %v", id, err)
-			}
-		}
-	}
-	return nil
 }
 
 // CreateSystemChannelMessage grava uma mensagem do próprio servidor (ex.: o

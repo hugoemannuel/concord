@@ -21,8 +21,11 @@ import { errorMessage } from '../../../shared/lib/errorMessage'
 // Ações da própria pessoa usadas pela barra de baixo, pelo cartão de perfil e
 // pelas Configurações.
 
-/** Sai da conta: encerra a sessão no servidor (se der) e limpa tudo local. */
-export async function logoutAndReset(): Promise<void> {
+/**
+ * Sai da conta: encerra a sessão no servidor (se der) e limpa tudo local.
+ * loginPath: quem troca de conta no meio de algo volta para lá depois de entrar.
+ */
+export async function logoutAndReset(loginPath = '/login'): Promise<void> {
   // Antes de fechar o WebSocket: o aviso de saída da chamada vai por ele, e a
   // chamada (microfone, LiveKit) não pode passar para a próxima conta.
   const refreshToken = useAuthStore.getState().refreshToken
@@ -32,12 +35,12 @@ export async function logoutAndReset(): Promise<void> {
   } catch {
     // Limpa a sessão local mesmo assim.
   } finally {
-    await resetLocalSession()
+    await resetLocalSession(loginPath)
   }
 }
 
 /** Limpa tudo o que é da conta neste app e volta para o login. */
-async function resetLocalSession(): Promise<void> {
+async function resetLocalSession(loginPath = '/login'): Promise<void> {
   useFriendStore.getState().reset()
   useServerStore.getState().reset()
   useProfileStore.getState().reset()
@@ -48,7 +51,7 @@ async function resetLocalSession(): Promise<void> {
   useProfileCardStore.getState().close()
   useSettingsStore.getState().forceClose()
   await clearSession()
-  void router.navigate('/login')
+  void router.navigate(loginPath)
 }
 
 /**

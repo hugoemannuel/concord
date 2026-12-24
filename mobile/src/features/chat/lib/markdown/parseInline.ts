@@ -1,5 +1,7 @@
 // Cópia do desktop (frontend/src/renderer/src/features/chat/lib/markdown): mantenha os dois iguais.
 import { ESCAPABLE, findRun, runLength } from './backticks'
+import { safeHref } from '../linkify'
+import { hostLabel, inlineText, labelTrust } from './linkLabel'
 import type { MdInline, MdStyle } from './types'
 
 // Trechos de uma linha (regras do Discord): **negrito**, *itálico*/_itálico_,
@@ -14,6 +16,8 @@ const WORD = /[\p{L}\p{N}]/u
 const SPACE = /\s/
 const URL_START = /https?:\/\/|www\./iy
 const URL_STOP = /[\s<]/
+/** `[rótulo](endereço)`; o endereço pode ter um par de parênteses. Rótulo curto: a busca é limitada. */
+const LABELED_LINK = /\[([^[\]\n]{1,300})\]\((https?:\/\/[^\s()<>]*(?:\([^\s()<>]*\)[^\s()<>]*)*)\)/iy
 const AUTOLINK = /<(https?:\/\/[^\s<>]+)>/y
 
 const isSpace = (c: string | undefined): boolean => c === undefined || SPACE.test(c)
@@ -74,6 +78,8 @@ interface Ctx {
   s: string
   out: Builder
   depth: number
+  /** Aceita `[rótulo](endereço)` (mensagem de bot e webhook). */
+  links: boolean
   /** Delimitador → menor início de busca que já falhou (dali para frente também falha). */
   failed: Map<string, number>
 }
@@ -135,6 +141,20 @@ const tryAutolink: Rule = (c, i) => {
   return i + m[0].length
 }
 
+const tryLabeledLink: Rule = (c, i) => {
+  if (!c.links || c.s[i] !== '[') return null
+  LABELED_LINK.lastIndex = i
+  const m = LABELED_LINK.exec(c.s)
+  const href = m && safeHref(m[2])
+  if (!m || !href) return null
+  const children = parseInline(m[1], c.depth + 1)
+  const trust = labelTrust(inlineText(children), href)
+  if (trust === 'fake') return null
+  if (trust === 'show-host') children.push({ type: 'text', text: hostLabel(href) })
+  c.out.node({ type: 'link', href, children })
+  return i + m[0].length
+}
+
 /** Link cru vai inteiro como texto: `_`/`*` dentro do endereço não formatam. */
 const tryRawUrl: Rule = (c, i) => {
   if (isWord(c.s[i - 1])) return null
@@ -154,13 +174,13 @@ const tryStyle: Rule = (c, i) => {
     const close = searchOnce(c, d.mark, start, () => findClose(c.s, d, start))
     if (close < 0) continue
     const inner = c.s.slice(i + d.mark.length, close)
-    c.out.node({ type: d.style, children: parseInline(inner, c.depth + 1) })
+    c.out.node({ type: d.style, children: parseInline(inner, c.depth + 1, c.links) })
     return close + d.mark.length
   }
   return null
 }
 
-const RULES: Rule[] = [tryEscape, tryCode, tryAutolink, tryRawUrl, tryStyle]
+const RULES: Rule[] = [tryEscape, tryCode, tryAutolink, tryLabeledLink, tryRawUrl, tryStyle]
 
 function step(c: Ctx, i: number): number {
   for (const rule of RULES) {
@@ -172,8 +192,8 @@ function step(c: Ctx, i: number): number {
 }
 
 /** Texto de um bloco → trechos. Marcador sem par sai literal. */
-export function parseInline(s: string, depth = 0): MdInline[] {
-  const c: Ctx = { s, out: new Builder(), depth, failed: new Map() }
+export function parseInline(s: string, depth = 0, links = false): MdInline[] {
+  const c: Ctx = { s, out: new Builder(), depth, links, failed: new Map() }
   if (depth > MAX_DEPTH) {
     c.out.text(s)
     return c.out.done()

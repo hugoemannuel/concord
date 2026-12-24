@@ -52,8 +52,8 @@ const ACTIONS: Record<AuditAction, ActionInfo> = {
       changeOf(e, 'primary_channel') ? '{a} definiu {c} como canal principal' : '{a} atualizou o servidor'
   },
   'boasvindas.update': { label: 'Boas-vindas alteradas', tone: 'update', sentence: '{a} mudou as boas-vindas do servidor' },
-  'bot.add': { label: 'Maestro adicionado', tone: 'create', sentence: '{a} adicionou {t} ao servidor' },
-  'bot.remove': { label: 'Maestro removido', tone: 'delete', sentence: '{a} removeu {t} do servidor' },
+  'bot.add': { label: 'Bot adicionado', tone: 'create', sentence: '{a} adicionou {t} ao servidor' },
+  'bot.remove': { label: 'Bot removido', tone: 'delete', sentence: '{a} removeu {t} do servidor' },
   'invite.create': { label: 'Convite enviado', tone: 'create', sentence: '{a} convidou {t}' },
   'invite.reset': { label: 'Novo link de convite', tone: 'update', sentence: '{a} gerou um novo link de convite' },
   'invite.name': {
@@ -157,6 +157,10 @@ const ACTIONS: Record<AuditAction, ActionInfo> = {
     tone: 'update',
     sentence: '{a} mudou o que o cargo {t} pode fazer nos eventos'
   },
+  'webhook.create': { label: 'Webhook criado', tone: 'create', sentence: '{a} criou o webhook {t} em {c}' },
+  'webhook.update': { label: 'Webhook editado', tone: 'update', sentence: '{a} editou o webhook {t} em {c}' },
+  'webhook.token': { label: 'Webhook com endereço novo', tone: 'update', sentence: '{a} gerou um endereço novo para o webhook {t}' },
+  'webhook.delete': { label: 'Webhook apagado', tone: 'delete', sentence: '{a} apagou o webhook {t} de {c}' },
   'report.resolve': {
     label: 'Denúncia resolvida',
     tone: 'create',
@@ -229,6 +233,7 @@ export const ACTION_GROUPS: { label: string; actions: AuditAction[] }[] = [
     ]
   },
   { label: 'Eventos', actions: ['event.create', 'event.update', 'event.delete', 'event.access'] },
+  { label: 'Webhooks', actions: ['webhook.create', 'webhook.update', 'webhook.token', 'webhook.delete'] },
   { label: 'Denúncias', actions: ['report.resolve', 'report.dismiss'] }
 ]
 

@@ -26,7 +26,7 @@ type roleRules struct {
 // exists: o cargo existe e dá para dar a alguém (não é o @everyone nem o dos bots).
 func (r roleRules) exists(roleID string) bool {
 	role, ok := r.snap.Roles[roleID]
-	return ok && !role.IsDefault && !role.IsSystem
+	return ok && !role.IsDefault && !role.IsSystem && role.BotID == nil
 }
 
 // powerful: o cargo dá mais do que um membro comum tem, no servidor, em algum canal

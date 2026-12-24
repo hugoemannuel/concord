@@ -86,7 +86,7 @@ func (h *ProfileHandler) UpdateProfile(c *gin.Context) {
 		respondProfileError(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, u.Self())
+	c.JSON(http.StatusOK, ownAccount(c, u))
 }
 
 func (h *ProfileHandler) SetStatus(c *gin.Context) {
@@ -106,7 +106,7 @@ func (h *ProfileHandler) SetStatus(c *gin.Context) {
 		respondProfileError(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, u.Self())
+	c.JSON(http.StatusOK, ownAccount(c, u))
 }
 
 func (h *ProfileHandler) UploadAvatar(c *gin.Context) { h.upload(c, h.service.SetAvatar) }
@@ -149,7 +149,7 @@ func (h *ProfileHandler) upload(c *gin.Context, set mediaSetter) {
 			respondProfileError(c, err)
 			return nil, false
 		}
-		c.JSON(http.StatusOK, u.Self())
+		c.JSON(http.StatusOK, ownAccount(c, u))
 		return old, true
 	})
 }
@@ -170,7 +170,7 @@ func (h *ProfileHandler) remove(c *gin.Context, set mediaSetter) {
 		return
 	}
 	h.removeMedia(old)
-	c.JSON(http.StatusOK, u.Self())
+	c.JSON(http.StatusOK, ownAccount(c, u))
 }
 
 // removeMedia apaga o arquivo (e o quadro parado) de uma URL antiga.

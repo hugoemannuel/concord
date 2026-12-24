@@ -50,10 +50,11 @@ func newRouter(db *pgxpool.Pool) (*gin.Engine, *lifecycle.Streams, *health.Readi
 	router.Use(cors.New(cors.Config{
 		// O app empacotado carrega via file:// e a auth é por Bearer (sem
 		// cookies), então qualquer origem pode chamar a API.
-		AllowOriginFunc:  func(string) bool { return true },
-		AllowMethods:     []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
-		AllowHeaders:     []string{"Origin", "Content-Type", "Authorization", "Range"}, // Range: a prévia de texto pede só o começo
-		ExposeHeaders:    []string{"Content-Length"},
+		AllowOriginFunc: func(string) bool { return true },
+		AllowMethods:    []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
+		// Range: a prévia de texto pede só o começo. Mcp-*: IA que roda no navegador.
+		AllowHeaders:     []string{"Origin", "Content-Type", "Authorization", "Range", "MCP-Protocol-Version", "Mcp-Method", "Mcp-Name"},
+		ExposeHeaders:    []string{"Content-Length", "WWW-Authenticate"},
 		AllowCredentials: true,
 		MaxAge:           12 * time.Hour,
 	}))

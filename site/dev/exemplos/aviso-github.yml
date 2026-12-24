@@ -1,0 +1,17 @@
+# Salve como .github/workflows/aviso.yml e ponha aviso-github.mjs na raiz do repositório.
+# O endereço do webhook fica em Settings → Secrets and variables → Actions, com o nome SALINHA_WEBHOOK.
+name: Aviso na Salinha
+on:
+  push:
+    tags: ['v*']
+jobs:
+  avisar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Ponha aqui os passos que publicam a versão.
+      - run: node aviso-github.mjs
+        if: always()
+        env:
+          SALINHA_WEBHOOK: ${{ secrets.SALINHA_WEBHOOK }}
+          RESULTADO: ${{ job.status }}

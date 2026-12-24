@@ -68,6 +68,8 @@ export interface UserDetail extends Person {
   suspended_at: string | null
   removed: boolean
   is_bot: boolean
+  /** Bot de alguém, que o time pode suspender (ausente em servidor antigo). */
+  community_bot?: boolean
   team: boolean
   founder: boolean
   online: boolean

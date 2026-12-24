@@ -1,0 +1,145 @@
+<!-- salinha-plugin {"nome":"Cronômetro do grupo","descricao":"Um tempo só para todo mundo: quem abrir vê a mesma contagem.","icone":"relogio","permissoes":["contexto","armazenamento","avisos"]} -->
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>Cronômetro do grupo</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 16px; background: var(--salinha-fundo); color: var(--salinha-texto); font: 15px/1.45 system-ui, sans-serif; }
+    h1 { margin: 0 0 12px; font-size: 18px; overflow-wrap: anywhere; }
+    p { margin: 0; }
+    button, input { font: inherit; min-height: 40px; border-radius: 8px; }
+    button { padding: 0 14px; border: 1px solid var(--salinha-borda); background: var(--salinha-cartao); color: var(--salinha-texto); cursor: pointer; }
+    button:hover:not(:disabled) { border-color: var(--salinha-destaque); }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    button.principal { border-color: transparent; background: var(--salinha-destaque); color: var(--salinha-destaque-texto); font-weight: 600; }
+    input { width: 100%; padding: 0 12px; border: 1px solid var(--salinha-borda); background: var(--salinha-cartao); color: var(--salinha-texto); }
+    :focus-visible { outline: 2px solid var(--salinha-destaque); outline-offset: 2px; }
+    [hidden] { display: none !important; }
+    .fraco { color: var(--salinha-texto-fraco); font-size: 13px; }
+    .erro { min-height: 20px; margin-top: 10px; color: var(--salinha-perigo); font-size: 13px; }
+    .linha { display: flex; gap: 8px; }
+    .linha > * { flex: 1; min-width: 0; }
+    .pilha { display: grid; gap: 10px; }
+    body { display: grid; gap: 16px; text-align: center; }
+    .mostrador { position: relative; width: min(100%, 230px); margin: 4px auto 0; }
+    svg { display: block; width: 100%; transform: rotate(-90deg); }
+    circle { fill: none; stroke-width: 8; stroke: var(--salinha-borda); }
+    #arco { stroke: var(--salinha-destaque); stroke-linecap: round; }
+    .acabou #arco { stroke: var(--salinha-sucesso); }
+    #tempo { position: absolute; inset: 0; display: grid; place-items: center; font-size: 44px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .atalhos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .atalhos button { padding: 0; }
+  </style>
+</head>
+<body>
+  <div id="mostrador" class="mostrador">
+    <svg viewBox="0 0 120 120" aria-hidden="true">
+      <circle cx="60" cy="60" r="54"></circle>
+      <circle id="arco" cx="60" cy="60" r="54" pathLength="100" stroke-dasharray="100"></circle>
+    </svg>
+    <div id="tempo" role="timer">--:--</div>
+  </div>
+  <p id="quem" class="fraco" aria-live="polite">Abrindo o cronômetro…</p>
+  <div class="atalhos" aria-label="Tempo">
+    <button type="button" data-min="1">1 min</button>
+    <button type="button" data-min="5">5 min</button>
+    <button type="button" data-min="15">15 min</button>
+    <button type="button" data-min="25">25 min</button>
+  </div>
+  <form id="outro" class="linha">
+    <input id="minutos" type="number" inputmode="numeric" min="1" max="600" placeholder="Outro, em minutos" aria-label="Outro tempo, em minutos">
+    <button style="flex: 0 0 auto">Usar</button>
+  </form>
+  <div class="linha">
+    <button type="button" id="principal" class="principal" disabled>Começar</button>
+    <button type="button" id="zerar" disabled>Recomeçar</button>
+  </div>
+  <p id="erro" class="erro" role="alert" style="margin: 0"></p>
+
+  <script>
+    const $ = (id) => document.getElementById(id)
+    const PARADO = { total: 5 * 60_000, resta: 5 * 60_000, fim: null, quem: '' }
+    let eu, chave
+    let estado = PARADO
+    let avisou = true
+
+    // Rodando, o que vale é a hora em que acaba: todos fazem a mesma conta.
+    const restante = () => Math.max(0, estado.fim ? estado.fim - Date.now() : estado.resta)
+
+    function recado(resta) {
+      if (resta === 0) return 'Acabou o tempo!'
+      if (estado.fim) return `${estado.quem} começou`
+      if (estado.resta < estado.total) return `${estado.quem} pausou`
+      return 'Escolha um tempo e comece'
+    }
+
+    function escrever(id, texto) {
+      if ($(id).textContent !== texto) $(id).textContent = texto
+    }
+
+    function desenhar() {
+      const resta = restante()
+      const segundos = Math.ceil(resta / 1000)
+      const minutos = Math.floor(segundos / 60)
+      escrever('tempo', `${String(minutos).padStart(2, '0')}:${String(segundos % 60).padStart(2, '0')}`)
+      escrever('quem', recado(resta))
+      escrever('principal', estado.fim && resta > 0 ? 'Pausar' : 'Começar')
+      $('arco').style.strokeDashoffset = 100 - (resta / estado.total) * 100
+      $('mostrador').classList.toggle('acabou', resta === 0)
+      if (resta === 0 && !avisou) {
+        avisou = true
+        salinha.aviso('Acabou o tempo!', 'sucesso').catch(() => {})
+      }
+    }
+
+    function receber(valor) {
+      estado = valor ?? PARADO
+      avisou = restante() === 0
+      desenhar()
+    }
+
+    async function tentar(fazer) {
+      $('erro').textContent = ''
+      try {
+        await fazer()
+      } catch (e) {
+        $('erro').textContent = e.message
+      }
+    }
+
+    const gravar = (novo) =>
+      tentar(async () => {
+        const valor = { ...novo, quem: eu.nome }
+        await salinha.armazenamento.gravar(chave, valor)
+        receber(valor)
+      })
+
+    const usar = (minutos) => gravar({ total: minutos * 60_000, resta: minutos * 60_000, fim: null })
+
+    for (const b of document.querySelectorAll('[data-min]')) b.onclick = () => eu && usar(Number(b.dataset.min))
+    $('outro').onsubmit = (e) => {
+      e.preventDefault()
+      const minutos = Number($('minutos').value)
+      if (eu && minutos > 0) usar(minutos)
+    }
+    $('principal').onclick = () => {
+      const resta = restante()
+      if (estado.fim && resta > 0) gravar({ ...estado, resta, fim: null })
+      else gravar({ ...estado, resta: 0, fim: Date.now() + (resta || estado.total) })
+    }
+    $('zerar').onclick = () => gravar({ ...estado, resta: estado.total, fim: null })
+
+    void tentar(async () => {
+      const { pessoa, canal } = await salinha.contexto()
+      chave = `cronometro.${canal.id}`
+      salinha.armazenamento.aoMudar(chave, receber)
+      receber(await salinha.armazenamento.ler(chave))
+      eu = pessoa
+      $('principal').disabled = $('zerar').disabled = false
+      setInterval(desenhar, 250)
+    })
+  </script>
+</body>
+</html>

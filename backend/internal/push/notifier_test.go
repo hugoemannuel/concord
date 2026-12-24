@@ -393,6 +393,14 @@ func TestMencaoEmCanal(t *testing.T) {
 		expectTokens(t, r)
 	})
 
+	t.Run("bot que não menciona pessoas (allowed_mentions) não pinga", func(t *testing.T) {
+		r := newRig()
+		ev := channelEvent("oi @ana_mobile, vem ver", nil)
+		ev.Message.SuppressMentions = true
+		r.n.OnMessage(ev)
+		expectTokens(t, r)
+	})
+
 	t.Run("mensagem comum de canal não notifica ninguém", func(t *testing.T) {
 		r := newRig()
 		r.n.OnMessage(channelEvent("bom dia, pessoal", nil))

@@ -1,0 +1,25 @@
+# Salinha
+
+> A Salinha é um app de conversa em português, parecido com o Discord. Dá para criar bots (com e sem código), webhooks e plugins, e ligar a conta a uma IA pelo MCP.
+
+Para fazer qualquer coisa de uma vez, leia só este: [llms-full.txt](https://salinha.bhrx.com.br/dev/llms-full.txt), com instruções para a IA, todos os formatos, o SDK e exemplos que funcionam.
+
+## Páginas
+
+- [Começo rápido](https://salinha.bhrx.com.br/dev/inicio.md): Os três jeitos de criar, qual ferramenta usar e os limites.
+- [Bot sem código](https://salinha.bhrx.com.br/dev/sem-codigo.md): Regras em JSON: gatilhos, ações, condições e variáveis.
+- [Bots com código](https://salinha.bhrx.com.br/dev/bots.md): Criar, eventos, mensagens, cartões, permissões, o SDK e o protocolo sem ele.
+- [Comandos e botões](https://salinha.bhrx.com.br/dev/comandos.md): Comandos com barra, botões, listas, modais e respostas por HTTP.
+- [Exemplos](https://salinha.bhrx.com.br/dev/exemplos.md): Boas-vindas, enquete, moderação, lembrete, aviso do GitHub e um bot em Python.
+- [Webhooks](https://salinha.bhrx.com.br/dev/webhooks.md): Um endereço que escreve num canal: GitHub, Grafana, scripts.
+- [Plugins](https://salinha.bhrx.com.br/dev/plugins.md): Uma página HTML dentro do canal, com o objeto salinha.
+- [MCP](https://salinha.bhrx.com.br/dev/mcp.md): Ligar a conta ao Claude, ao ChatGPT, ao Cursor e a outros.
+- [Referência da API](https://salinha.bhrx.com.br/dev/api.md): Tokens, erros, limites e todas as rotas, com os campos.
+
+## Arquivos
+
+- [salinha.js](https://salinha.bhrx.com.br/dev/salinha.js): o SDK do bot, em um arquivo, para Node 22.7 ou mais novo
+- [salinha.d.ts](https://salinha.bhrx.com.br/dev/salinha.d.ts): os tipos do SDK
+- [salinha-plugin.js](https://salinha.bhrx.com.br/dev/salinha-plugin.js): o SDK dos plugins em página própria (na página guardada na Salinha ele já vem)
+- [regras.schema.json](https://salinha.bhrx.com.br/dev/regras.schema.json): o formato das regras do bot sem código
+- [openapi.json](https://salinha.bhrx.com.br/dev/openapi.json): todas as rotas da API

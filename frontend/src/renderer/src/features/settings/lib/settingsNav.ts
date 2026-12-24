@@ -8,6 +8,8 @@ export type SettingsSectionId =
   | 'profiles'
   | 'activity'
   | 'privacy'
+  | 'plugins'
+  | 'bots'
   | 'appearance'
   | 'voice'
   | 'video'
@@ -137,6 +139,18 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     ]
   },
   {
+    id: 'plugins',
+    label: 'Plugins',
+    group: 'user',
+    keywords: ['criar plugin', 'meus plugins', 'vitrine', 'inteligência artificial', 'claude', 'chatgpt', 'html', 'enquete rápida', 'cronômetro', 'sorteio']
+  },
+  {
+    id: 'bots',
+    label: 'Bots e API',
+    group: 'user',
+    keywords: ['bot', 'bots', 'api', 'token', 'comando', 'automação', 'sdk', 'desenvolvedor', 'programar', 'ia', 'vitrine']
+  },
+  {
     id: 'appearance',
     label: 'Aparência',
     group: 'app',
@@ -258,11 +272,13 @@ export function currentSettingsSection(
 }
 
 /**
- * Largura da coluna do conteúdo: Perfis tem editor + prévia lado a lado e
- * precisa de mais espaço; o resto fica na coluna estreita de leitura.
+ * Largura da coluna do conteúdo: Perfis, Plugins e Bots têm editor + prévia lado a
+ * lado e precisam de mais espaço (Bots, sem encostar no botão de fechar); o resto
+ * fica na coluna estreita de leitura.
  */
 export function settingsContentWidth(id: SettingsSectionId): string {
-  return id === 'profiles' ? 'max-w-[1080px]' : 'max-w-[740px]'
+  if (id === 'profiles' || id === 'plugins') return 'max-w-[1080px]'
+  return id === 'bots' ? 'max-w-[900px]' : 'max-w-[740px]'
 }
 
 /**

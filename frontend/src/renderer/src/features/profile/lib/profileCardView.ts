@@ -221,7 +221,8 @@ export function profileCardView(input: CardViewInput): ProfileCardView {
   const card = cardProfileOf(input, source, context.nickname, isBot, stranger)
   const realName = context.nickname || card.display_name
   const shownName = input.friendNickname || realName
-  const info = cardInfoOf(input, source, isMe, context.inServer)
+  // Bot não ganha XP: sem nível no cartão.
+  const info = cardInfoOf(isBot ? { ...input, level: undefined } : input, source, isMe, context.inServer)
   return {
     ...context,
     isMe,

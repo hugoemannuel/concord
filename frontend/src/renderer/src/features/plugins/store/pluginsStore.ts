@@ -8,23 +8,25 @@ import {
   type Plugin,
   type ServerPlugin
 } from '../api/plugins'
+import type { PluginPermission } from '../lib/permissions'
 
 interface PluginsState {
   byServer: Record<string, ServerPlugin[]>
   catalog: Plugin[] | null
   load: (serverId: string) => Promise<void>
   loadCatalog: () => Promise<void>
-  toggle: (serverId: string, pluginId: string, enabled: boolean) => Promise<void>
+  /** `permissions`: o que a pessoa acabou de aceitar; sem ele, vale o que já havia aceitado. */
+  toggle: (serverId: string, pluginId: string, enabled: boolean, permissions?: PluginPermission[]) => Promise<void>
   install: (serverId: string, pluginId: string) => Promise<void>
   uninstall: (serverId: string, pluginId: string) => Promise<void>
 }
 
 export const usePluginsStore = create<PluginsState>((set, get) => {
-  const setEnabled = (serverId: string, pluginId: string, enabled: boolean): void =>
+  const patch = (serverId: string, pluginId: string, change: Partial<ServerPlugin>): void =>
     set((s) => ({
       byServer: {
         ...s.byServer,
-        [serverId]: (s.byServer[serverId] ?? []).map((p) => (p.id === pluginId ? { ...p, enabled } : p))
+        [serverId]: (s.byServer[serverId] ?? []).map((p) => (p.id === pluginId ? { ...p, ...change } : p))
       }
     }))
 
@@ -38,10 +40,10 @@ export const usePluginsStore = create<PluginsState>((set, get) => {
     async loadCatalog() {
       set({ catalog: await fetchCatalog() })
     },
-    async toggle(serverId, pluginId, enabled) {
-      setEnabled(serverId, pluginId, enabled)
+    async toggle(serverId, pluginId, enabled, permissions) {
+      patch(serverId, pluginId, permissions ? { enabled, granted: permissions } : { enabled })
       try {
-        await setPluginEnabled(serverId, pluginId, enabled)
+        await setPluginEnabled(serverId, pluginId, enabled, permissions)
       } catch (err) {
         // Não restaura um valor capturado (dois toggles seguidos se atropelariam): relê do servidor.
         await get().load(serverId).catch(() => undefined)

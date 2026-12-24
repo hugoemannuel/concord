@@ -1,6 +1,7 @@
 import { request } from '../../../shared/api/client'
 import { sendTTSMessage, ttsTextOf } from '../../tts/api/tts'
 import type { NameStyle } from '../../profile/lib/nameStyle'
+import type { RichMessageFields } from '../../botMessages/lib/types'
 
 export interface MessageAuthor {
   id: string
@@ -10,6 +11,7 @@ export interface MessageAuthor {
   name_style?: NameStyle
   /** Moldura do avatar (ausente = sem moldura). */
   avatar_decoration_url?: string | null
+  is_bot?: boolean
 }
 
 export interface ReplyPreview {
@@ -119,7 +121,7 @@ export interface MessageTopic {
   locked: boolean
 }
 
-export interface Message {
+export interface Message extends RichMessageFields {
   id: string
   author_id: string
   author?: MessageAuthor

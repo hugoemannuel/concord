@@ -3,9 +3,11 @@ import { colors, spacing } from '../../../shared/theme/tokens'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
 import { IconButton } from '../../../shared/ui/IconButton'
+import { BotCardExtras } from '../../bots/components/card/BotCardExtras'
 import { PersonalNotes } from '../../personalNotes/components/PersonalNotes'
 import { useCardPresence } from '../hooks/useCardPresence'
 import { useProfileCard } from '../hooks/useProfileCard'
+import { isCommunityBot } from '../lib/profileKind'
 import { ProfileCard } from './card/ProfileCard'
 import { ProfileActions, type ProfileNavigation } from './ProfileActions'
 
@@ -29,6 +31,7 @@ export function ProfileScreen({ userId, onBack, onOpenLink, serverId, onOpenConv
       {profile ? (
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           <ProfileCard profile={profile} status={presence} onOpenLink={onOpenLink} serverId={serverId} />
+          {isCommunityBot(profile) ? <BotCardExtras botId={profile.id} serverId={serverId} /> : null}
           <PersonalNotes profile={profile} />
           <ProfileActions profile={profile} serverId={serverId} onOpenConversation={onOpenConversation} onCalling={onCalling} />
         </ScrollView>

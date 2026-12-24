@@ -2,7 +2,7 @@
 // mobile e na versão web em tela pequena. Porte do settingsNav do desktop, só com o que vale no celular
 // (atalhos, aparência e vídeo/fundo de câmera ficam no desktop; "Aplicativo" aqui é a versão e a atualização do APK).
 
-export type SettingsSectionId = 'account' | 'creditos' | 'games' | 'profiles' | 'privacy' | 'voice' | 'notifications' | 'app'
+export type SettingsSectionId = 'account' | 'creditos' | 'games' | 'profiles' | 'privacy' | 'plugins' | 'bots' | 'voice' | 'notifications' | 'app'
 
 export interface SettingsSection {
   id: SettingsSectionId
@@ -21,6 +21,8 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
   { id: 'games', label: 'Contas de jogo', group: 'user' },
   { id: 'profiles', label: 'Perfis', group: 'user' },
   { id: 'privacy', label: 'Privacidade e segurança', group: 'user' },
+  { id: 'plugins', label: 'Plugins', group: 'user' },
+  { id: 'bots', label: 'Bots e API', group: 'user' },
   { id: 'voice', label: 'Voz e áudio', group: 'app' },
   { id: 'notifications', label: 'Notificações', group: 'app' },
   { id: 'app', label: 'Aplicativo', group: 'app' }

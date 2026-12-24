@@ -169,6 +169,7 @@ func (r *Repository) enrichPins(ctx context.Context, pins []PinnedMessage) error
 	for i := range pins {
 		pins[i].Reactions = msgs[i].Reactions
 		pins[i].Attachments = msgs[i].Attachments
+		pins[i].ViewOnce = msgs[i].ViewOnce
 	}
 	return nil
 }

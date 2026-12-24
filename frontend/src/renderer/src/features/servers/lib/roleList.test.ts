@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   assignableRoles,
+  isManagedRole,
   moveRoleId,
   removeRole,
   sortRoles,
@@ -82,6 +83,12 @@ describe('assignableRoles', () => {
     expect(got.map((r) => r.id)).toEqual(['c', 'a'])
     const low = assignableRoles(list, { isOwner: false, actorHighest: 3, canManageRoles: true })
     expect(low.map((r) => r.id)).toEqual(['a'])
+  })
+
+  it('o cargo próprio de um bot nunca é dado', () => {
+    const own = role('do-bot', 1, { bot_id: 'b1' })
+    expect(isManagedRole(own)).toBe(true)
+    expect(assignableRoles([...list, own], { isOwner: true, actorHighest: 9, canManageRoles: true })).not.toContain(own)
   })
 
   it('sem MANAGE_ROLES não dá nenhum', () => {

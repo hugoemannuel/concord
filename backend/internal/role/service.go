@@ -88,7 +88,7 @@ func (s *Service) Create(ctx context.Context, serverID, actorID string, in Input
 	}
 	customCount := 0
 	for _, r := range snap.Roles {
-		if !r.IsDefault && !r.IsSystem {
+		if !r.IsDefault && !r.IsSystem && r.BotID == nil {
 			customCount++
 		}
 	}
@@ -213,6 +213,9 @@ func (s *Service) Delete(ctx context.Context, serverID, actorID, roleID string) 
 	}
 	if current.IsSystem {
 		return ErrBotRole
+	}
+	if inUseByBot(snap, current) {
+		return ErrManagedRole
 	}
 	if !snap.CanManageRole(actorID, current) {
 		return ErrRoleHierarchy
@@ -368,6 +371,9 @@ func checkMemberRole(snap *permission.Snapshot, actorID, targetID, roleID string
 	}
 	if current.IsSystem {
 		return ErrBotRole
+	}
+	if current.BotID != nil {
+		return ErrManagedRole
 	}
 	if !snap.CanManageRole(actorID, current) {
 		return ErrRoleHierarchy

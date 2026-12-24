@@ -1,0 +1,192 @@
+[
+  {
+    "enabled": true,
+    "conditions": {
+      "channel_ids": [],
+      "role_ids": [],
+      "cooldown_seconds": 0
+    },
+    "name": "Boas-vindas",
+    "trigger": {
+      "type": "member_join"
+    },
+    "actions": [
+      {
+        "type": "send_message",
+        "channel_id": "3f2c8a50-6f0e-4a57-9d0b-6a1f0d5e7c11",
+        "content": "Oi, {usuario}! Que bom ter você em **{servidor}**. Agora somos {servidor.membros}."
+      }
+    ]
+  },
+  {
+    "enabled": true,
+    "conditions": {
+      "channel_ids": [],
+      "role_ids": [],
+      "cooldown_seconds": 0
+    },
+    "name": "Regras do servidor",
+    "trigger": {
+      "type": "command",
+      "name": "regras",
+      "description": "Mostra as regras do servidor"
+    },
+    "actions": [
+      {
+        "type": "reply",
+        "embeds": [
+          {
+            "title": "Regras de {servidor}",
+            "color": "#5865f2",
+            "description": "**1.** Trate todo mundo com respeito.\n**2.** Nada de spam nem de golpe.\n**3.** Cada assunto no seu canal.\n**4.** Precisou de ajuda? Chame a moderação."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "enabled": true,
+    "conditions": {
+      "channel_ids": [],
+      "role_ids": [],
+      "cooldown_seconds": 0
+    },
+    "name": "Mostrar o botão do cargo",
+    "trigger": {
+      "type": "command",
+      "name": "cargos",
+      "description": "Mostra o botão para pegar o cargo"
+    },
+    "actions": [
+      {
+        "type": "reply",
+        "content": "Toque no botão para pegar o cargo. Para tirar, toque de novo.",
+        "components": [
+          {
+            "type": 1,
+            "components": [
+              {
+                "type": 2,
+                "style": 1,
+                "label": "Quero o cargo",
+                "custom_id": "botao-exemplo"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "enabled": true,
+    "conditions": {
+      "channel_ids": [],
+      "role_ids": [],
+      "cooldown_seconds": 0
+    },
+    "name": "Dar o cargo pelo botão",
+    "trigger": {
+      "type": "button",
+      "custom_id": "botao-exemplo"
+    },
+    "actions": [
+      {
+        "type": "toggle_role",
+        "role_id": "3f2c8a50-6f0e-4a57-9d0b-6a1f0d5e7c11"
+      }
+    ]
+  },
+  {
+    "enabled": true,
+    "conditions": {
+      "channel_ids": [],
+      "role_ids": [],
+      "cooldown_seconds": 60
+    },
+    "name": "Bom dia",
+    "trigger": {
+      "type": "message",
+      "match": "contains",
+      "text": "bom dia"
+    },
+    "actions": [
+      {
+        "type": "random_reply",
+        "options": [
+          "Bom dia, {usuario.nome}!",
+          "Bom dia! Já tomou café?",
+          "Bom dia, {usuario.nome}! Bora?"
+        ]
+      }
+    ]
+  },
+  {
+    "enabled": true,
+    "conditions": {
+      "channel_ids": [],
+      "role_ids": [],
+      "cooldown_seconds": 10
+    },
+    "name": "Sorteio",
+    "trigger": {
+      "type": "command",
+      "name": "sorteio",
+      "description": "Sorteia alguém do servidor",
+      "options": [
+        {
+          "name": "premio",
+          "description": "O que a pessoa ganha",
+          "type": "string",
+          "required": true,
+          "max": 200
+        }
+      ]
+    },
+    "actions": [
+      {
+        "type": "reply",
+        "content": "🎉 {membro.aleatorio} ganhou **{opcao.premio}**!"
+      }
+    ]
+  },
+  {
+    "enabled": true,
+    "conditions": {
+      "channel_ids": [],
+      "role_ids": [],
+      "cooldown_seconds": 0
+    },
+    "name": "Lembrete diário",
+    "trigger": {
+      "type": "schedule",
+      "daily_at": "09:00"
+    },
+    "actions": [
+      {
+        "type": "send_message",
+        "channel_id": "3f2c8a50-6f0e-4a57-9d0b-6a1f0d5e7c11",
+        "content": "Bom dia! Lembrete de hoje: beber água."
+      }
+    ]
+  },
+  {
+    "enabled": true,
+    "conditions": {
+      "channel_ids": [],
+      "role_ids": [],
+      "cooldown_seconds": 5
+    },
+    "name": "Contador",
+    "trigger": {
+      "type": "command",
+      "name": "gol",
+      "description": "Soma um gol"
+    },
+    "actions": [
+      {
+        "type": "reply",
+        "content": "Gol! Já são **{contador:gols}**."
+      }
+    ]
+  }
+]

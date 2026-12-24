@@ -4,6 +4,8 @@ import { useServerSettingsStore } from '../store/serverSettingsStore'
 import { useServerStore } from '../store/serverStore'
 import { useChatStore } from '../../chat/store/chatStore'
 import { useServerAccess } from '../hooks/useServerAccess'
+import { escClosesSettings } from '../../settings/lib/settingsNav'
+import { modalStack } from '../../../shared/lib/modalStack'
 import { showToast } from '../../../shared/store/toastStore'
 import { router } from '../../../app/router'
 import { actionErrorMessage } from '../lib/permissionErrors'
@@ -39,6 +41,8 @@ import { useEventAccess } from '../../events/hooks/useEventAccess'
 import EmojisSection from '../../expressions/components/EmojisSection'
 import StickersSection from '../../expressions/components/StickersSection'
 import SoundsSection from '../../expressions/components/SoundsSection'
+import ServerBotsSection from '../../bots/components/server/ServerBotsSection'
+import ServerWebhooksSection from '../../webhooks/components/ServerWebhooksSection'
 
 const SECTION_VIEW = {
   overview: ProfileSection,
@@ -58,6 +62,8 @@ const SECTION_VIEW = {
   audit: AuditLogSection,
   stats: ServerStatsSection,
   events: EventsSettingsSection,
+  bots: ServerBotsSection,
+  webhooks: ServerWebhooksSection,
   plugins: PluginsSettingsSection,
   ranking: RankingVisibilitySection,
   'salinhas-em-jogo': SalinhasEmJogoSection
@@ -97,7 +103,8 @@ function ServerSettingsContent(): React.JSX.Element | null {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape' && !e.defaultPrevented) close()
+      // Esc num modal por cima (permissões, confirmação) fecha só ele.
+      if (escClosesSettings(e, modalStack.hasOpen())) close()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)

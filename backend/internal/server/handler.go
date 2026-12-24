@@ -120,7 +120,10 @@ func (h *Handler) Create(c *gin.Context) {
 		return
 	}
 	ctx := c.Request.Context()
-	server := &Server{Name: input.Name, OwnerID: userID, IconURL: input.IconURL}
+	server := &Server{Name: input.Name, OwnerID: userID}
+	if icon := iconFromApp(c, &input.IconURL); icon != nil {
+		server.IconURL = *icon
+	}
 	if err := h.service.Create(ctx, server); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return

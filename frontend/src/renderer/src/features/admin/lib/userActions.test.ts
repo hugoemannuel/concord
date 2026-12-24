@@ -61,6 +61,14 @@ describe('visibleActions', () => {
     expect(visibleActions(detail({ is_bot: true }), 'eu')).toEqual([])
     expect(visibleActions(detail({ removed: true }), 'eu')).toEqual([])
   })
+  it('bot da comunidade só suspende e reativa', () => {
+    const bot = { is_bot: true, community_bot: true }
+    expect(visibleActions(detail(bot), 'eu')).toEqual(['suspender'])
+    expect(visibleActions(detail({ ...bot, suspended_at: '2026-01-01T00:00:00Z' }), 'eu')).toEqual([
+      'reativar'
+    ])
+    expect(noActionsReason(detail(bot), 'eu')).toBeNull()
+  })
   it('sem saber quem sou (myId nulo), trata como a própria conta: nada destrutivo', () => {
     expect(visibleActions(detail({ founder: true }), null)).toEqual([])
     expect(visibleActions(detail({ email_verified_at: null }), null)).toEqual([

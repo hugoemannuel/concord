@@ -82,16 +82,6 @@ export const MUSIC_COMMANDS: SlashSuggestion[] = [
   { command: '/help', aliases: ['/ajuda', '/musica'], usage: '/help' }
 ]
 
-/** Sugestões ao digitar "/" (some depois do primeiro espaço). */
-export function slashSuggestions(
-  input: string,
-  commands: SlashSuggestion[] = MUSIC_COMMANDS
-): SlashSuggestion[] {
-  if (!input.startsWith('/') || /\s/.test(input)) return []
-  const typed = input.toLowerCase()
-  return commands.filter((c) => [c.command, ...c.aliases].some((name) => name.startsWith(typed)))
-}
-
 export function formatDuration(ms: number): string {
   const total = Math.floor(ms / 1000)
   const h = Math.floor(total / 3600)

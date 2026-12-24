@@ -47,11 +47,11 @@ describe('seções das configurações do servidor', () => {
   })
 
   it('o dono e o administrador veem todas', () => {
-    expect(ids(ALL_PERMISSIONS)).toEqual(['overview', 'tag', 'look', 'emojis', 'stickers', 'sounds', 'roles', 'members', 'bans', 'invites', 'welcome', 'join-requests', 'reports', 'audit', 'stats', 'plugins', 'ranking', 'salinhas-em-jogo', 'level'])
+    expect(ids(ALL_PERMISSIONS)).toEqual(['overview', 'tag', 'look', 'emojis', 'stickers', 'sounds', 'roles', 'members', 'bans', 'invites', 'welcome', 'join-requests', 'reports', 'audit', 'stats', 'bots', 'webhooks', 'plugins', 'ranking', 'salinhas-em-jogo', 'level'])
   })
 
   it('cada permissão abre só o que usa', () => {
-    expect(ids(Perm.MANAGE_SERVER)).toEqual(['overview', 'tag', 'look', 'invites', 'welcome', 'join-requests', 'stats', 'plugins', 'ranking', 'salinhas-em-jogo', 'level'])
+    expect(ids(Perm.MANAGE_SERVER)).toEqual(['overview', 'tag', 'look', 'invites', 'welcome', 'join-requests', 'stats', 'bots', 'webhooks', 'plugins', 'ranking', 'salinhas-em-jogo', 'level'])
     expect(ids(Perm.MANAGE_ROLES)).toEqual(['roles', 'members', 'level'])
     expect(ids(Perm.KICK_MEMBERS)).toEqual(['members', 'level'])
     expect(ids(Perm.BAN_MEMBERS)).toEqual(['members', 'bans', 'level'])
@@ -66,7 +66,7 @@ describe('seções das configurações do servidor', () => {
 
   it('o moderador padrão (editar servidor + expulsar) vê o perfil e membros', () => {
     const mod = DEFAULT_EVERYONE | Perm.MANAGE_SERVER | Perm.MANAGE_CHANNELS | Perm.KICK_MEMBERS
-    expect(ids(mod)).toEqual(['overview', 'tag', 'look', 'emojis', 'stickers', 'sounds', 'members', 'invites', 'welcome', 'join-requests', 'stats', 'plugins', 'ranking', 'salinhas-em-jogo', 'level'])
+    expect(ids(mod)).toEqual(['overview', 'tag', 'look', 'emojis', 'stickers', 'sounds', 'members', 'invites', 'welcome', 'join-requests', 'stats', 'bots', 'webhooks', 'plugins', 'ranking', 'salinhas-em-jogo', 'level'])
     expect(canOpenServerSettings(mod)).toBe(true)
   })
 
@@ -95,7 +95,7 @@ describe('serverSectionLabel', () => {
 
   it('Eventos é do dono e de quem recebeu a configuração: o administrador não vê, e entra antes de Nível', () => {
     expect(ids(ALL_PERMISSIONS)).not.toContain('events')
-    expect(ownerIds(ALL_PERMISSIONS)).toEqual(['overview', 'tag', 'look', 'emojis', 'stickers', 'sounds', 'roles', 'members', 'bans', 'invites', 'welcome', 'join-requests', 'reports', 'audit', 'stats', 'events', 'plugins', 'ranking', 'salinhas-em-jogo', 'level'])
+    expect(ownerIds(ALL_PERMISSIONS)).toEqual(['overview', 'tag', 'look', 'emojis', 'stickers', 'sounds', 'roles', 'members', 'bans', 'invites', 'welcome', 'join-requests', 'reports', 'audit', 'stats', 'events', 'bots', 'webhooks', 'plugins', 'ranking', 'salinhas-em-jogo', 'level'])
   })
 
   it('pedir Eventos sem ser o dono cai na primeira seção visível', () => {

@@ -5,6 +5,9 @@ import { showToast } from '../shared/store/toastStore'
 import { useAuthStore } from '../features/auth/store/authStore'
 import { useInviteLinkStore } from '../features/servers/store/inviteLinkStore'
 import { authPathWithInvite, normalizeInviteCode } from '../features/servers/lib/inviteLink'
+import { useAuthorizeLinks } from '../features/oauth/hooks/useAuthorizeLinks'
+
+const goTo = (path: string): void => void router.navigate(path)
 
 /**
  * Liga o app ao modo segundo plano do processo main: menu da bandeja
@@ -72,6 +75,8 @@ function BackgroundBridge(): null {
     take()
     return links.onPending(take)
   }, [])
+
+  useAuthorizeLinks(goTo)
 
   return null
 }

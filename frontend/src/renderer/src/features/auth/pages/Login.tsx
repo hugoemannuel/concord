@@ -16,12 +16,13 @@ import {
   type LoginOutcome
 } from '../lib/loginFlow'
 import { AUTH_NOTES, lampLevel } from '../lib/authScene'
+import { authPathFromSearch, loginHint, returnPathFromSearch } from '../lib/authReturn'
 import { useFlicker, useInvitePreview, useShake } from '../hooks/useAuthScene'
 import ConnectionDetails from '../../../shared/ui/ConnectionDetails'
 import { getMe } from '../../profile/api/users'
 import { useAuthStore } from '../store/authStore'
 import { useInviteLinkStore } from '../../servers/store/inviteLinkStore'
-import { authPathWithInvite, inviteCodeFromSearch } from '../../servers/lib/inviteLink'
+import { inviteCodeFromSearch } from '../../servers/lib/inviteLink'
 
 const INVALID_LOGIN = 'E-mail, usuário ou senha não conferem. Confira e tente de novo.'
 
@@ -76,7 +77,8 @@ function Login(): React.JSX.Element {
 
   const applyOutcome = (outcome: LoginOutcome): void => {
     if (outcome.kind === 'ok') {
-      void navigate('/')
+      // replace: a guarda da rota já pode ter levado ao mesmo lugar.
+      void navigate(returnPathFromSearch(location.search) ?? '/', { replace: true })
       return
     }
     setLoading(false)
@@ -107,7 +109,7 @@ function Login(): React.JSX.Element {
         <AuthTitle
           before="Entrar na "
           mark="Salinha"
-          sub={inviteCode ? 'Entre pra aceitar o convite.' : 'Com seu e-mail ou nome de usuário.'}
+          sub={loginHint(location.search)}
         />
         {notice && <AuthBanner tone="success">{notice}</AuthBanner>}
         <AuthField
@@ -159,7 +161,7 @@ function Login(): React.JSX.Element {
             <span className="h-px flex-1 bg-fg/20" />
           </div>
           <Link
-            to={authPathWithInvite('/register', inviteCode)}
+            to={authPathFromSearch('/register', location.search)}
             className="focus-ring flex min-h-11 items-center justify-center rounded-lg border-2 border-strong text-ds-md font-bold text-strong hover:bg-fg/10"
           >
             Criar conta

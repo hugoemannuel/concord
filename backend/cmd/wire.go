@@ -4,13 +4,22 @@ import (
 	"context"
 	"log"
 
+	"gin-quickstart/backend/internal/accountdeletion"
+	"gin-quickstart/backend/internal/apicredential"
 	"gin-quickstart/backend/internal/audit"
 	"gin-quickstart/backend/internal/auth"
+	"gin-quickstart/backend/internal/botapp"
+	"gin-quickstart/backend/internal/botcommand"
+	"gin-quickstart/backend/internal/botevent"
+	"gin-quickstart/backend/internal/botgateway"
+	"gin-quickstart/backend/internal/botrules"
 	"gin-quickstart/backend/internal/call"
 	"gin-quickstart/backend/internal/channel"
 	"gin-quickstart/backend/internal/conversation"
+	"gin-quickstart/backend/internal/externalimage"
 	"gin-quickstart/backend/internal/friendship"
 	"gin-quickstart/backend/internal/guest"
+	"gin-quickstart/backend/internal/interaction"
 	"gin-quickstart/backend/internal/message"
 	"gin-quickstart/backend/internal/music"
 	"gin-quickstart/backend/internal/permission"
@@ -36,7 +45,9 @@ import (
 type app struct {
 	ctx context.Context
 	db  *pgxpool.Pool
-	hub *websocket.Hub
+	// hub: os eventos do app; o que passa por ele vai também para os bots (bus).
+	hub *botevent.Publisher
+	bus *botevent.Bus
 	// audit: ponto único de gravação do registro de auditoria dos servidores.
 	audit           *audit.Recorder
 	auditRepository *audit.Repository
@@ -49,6 +60,20 @@ type app struct {
 	// memberOrGuest: rotas da call, que o visitante sem conta também usa.
 	memberOrGuest   gin.HandlerFunc
 	requireVerified gin.HandlerFunc
+	// apiCredentials: tokens da API pública (wireAPI).
+	apiCredentials *apicredential.Service
+	// bots e botAccess: os bots da comunidade e o que cada um lê (wireBots).
+	bots      *botapp.Service
+	botAccess *botapp.Access
+	// botGateway: o WebSocket dos bots.
+	botGateway *botgateway.Gateway
+	// botCommands e interactions: comandos com barra e botões dos bots (wireBotCommands).
+	botCommands  *botcommand.Service
+	interactions *interaction.Service
+	// botRules: o motor do bot sem código (wireBotRules).
+	botRules *botrules.Engine
+	// accountDeletion apaga uma conta (ou o usuário de um bot) com tudo o que é dela.
+	accountDeletion *accountdeletion.Service
 
 	userRepository *user.Repository
 	userService    *user.Service
@@ -82,11 +107,14 @@ type app struct {
 	conversationRepository *conversation.Repository
 	conversationService    *conversation.Service
 
-	uploadsDir           string
-	uploadSpace          *media.Space
-	messageService       *message.Service
-	messageHandler       *message.Handler
-	roomAccess           *message.ServiceRoomAccess
+	uploadsDir     string
+	uploadSpace    *media.Space
+	messageService *message.Service
+	messageHandler *message.Handler
+	roomAccess     *message.ServiceRoomAccess
+	// richSender: mensagem em nome de bot e webhook (wireRichMessages).
+	richSender           *message.RichSender
+	externalImages       *externalimage.Store
 	soundboardRepository *soundboard.Repository
 
 	liveKitTokens *livekit.TokenIssuer
@@ -148,6 +176,7 @@ func wire(ctx context.Context, db *pgxpool.Pool) *app {
 	a.wireAudit()
 	a.wirePlugins()
 	a.wireChat()
+	a.wireWebhooks()
 	a.wireLinkPreviews()
 	a.wireInviteLinks()
 	a.wireBoasVindas()
@@ -180,6 +209,11 @@ func wire(ctx context.Context, db *pgxpool.Pool) *app {
 	a.wireMusicSessions()
 	a.wireRealtime()
 	a.wireAccount()
+	a.wireBots()
+	a.wireBotRules()
+	a.wireBotEvents()
+	a.wireBotCommands()
+	a.startBotRules()
 	a.wireUpdates()
 	a.wireLiveObs()
 	a.wireServerObs()
@@ -192,5 +226,6 @@ func wire(ctx context.Context, db *pgxpool.Pool) *app {
 	// Palpites por pontos; os modos automáticos com as contas de jogo ligadas.
 	a.wirePalpites(a.wireJogos())
 	a.wireAgenda()
+	a.wireMCP()
 	return a
 }
