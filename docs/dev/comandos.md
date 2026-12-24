@@ -99,7 +99,7 @@ bot.start()
 - Cada botão e lista precisa de um `custom_id` diferente na mensagem, com até 100 letras. É a forma de guardar o que o clique quer dizer: `voto:3`, `cargo:ID`.
 - Estilos: `blue`, `gray`, `green` e `red`. Botão de link abre o endereço e não avisa o bot.
 - **Todo clique precisa de resposta**, nem que seja `i.deferUpdate()`. Sem ela, a pessoa vê "O bot não respondeu".
-- Os botões valem para sempre, até depois de o bot reiniciar. Guarde num arquivo o que eles precisam lembrar.
+- Os botões valem para sempre, até depois de o bot reiniciar. A exceção é a resposta `ephemeral`: ela some 15 minutos depois do último uso ou quando a Salinha reinicia. Guarde num arquivo o que eles precisam lembrar.
 
 Sem os atalhos do SDK, o formato é o do Discord:
 
@@ -174,7 +174,7 @@ POST /api/interactions/{id}/{token}/callback
 
 ## Receber por HTTP
 
-Tem um site ou usa hospedagem que dorme quando ninguém chama? Em **Avançado → Receber comandos por HTTP**, salve um endereço `https`. A Salinha passa a mandar os comandos, botões e modais para ele, no mesmo formato, e a resposta HTTP já é a resposta do bot. Os outros eventos continuam só pela conexão.
+Tem um site ou uma máquina na internet e não quer uma conexão aberta? Em **Avançado → Receber comandos por HTTP**, salve um endereço `https`. A Salinha passa a mandar os comandos, botões e modais para ele, no mesmo formato, e a resposta HTTP já é a resposta do bot. Os outros eventos continuam só pela conexão.
 
 Cada pedido vem assinado com Ed25519: `X-Signature-Ed25519` (em hexadecimal) assina o texto de `X-Signature-Timestamp` seguido do corpo, sem mudar nenhum byte. Confira com a **chave pública** da mesma tela e responda 401 se não bater. Ao salvar, a Salinha manda dois testes: `{"type":"ping"}` com a assinatura certa, que espera `{"type":"pong"}`, e outro com a errada, que precisa ser recusado.
 

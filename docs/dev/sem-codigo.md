@@ -99,11 +99,11 @@ Até 50 regras por bot, cada uma com um gatilho e de 1 a 5 ações, feitas na or
 
 Todas são opcionais, e `conditions` também.
 
-| Campo | Faz |
-|---|---|
-| `channel_ids` | Só nestes canais (vazio: todos) |
-| `role_ids` | Só para quem tem um destes cargos (vazio: todo mundo) |
-| `cooldown_seconds` | Espera entre um uso e outro no servidor, até 86400 |
+| Campo | Faz | Não vale em |
+|---|---|---|
+| `channel_ids` | Só nestes canais (vazio: todos) | `member_join`, `member_leave`, `schedule` |
+| `role_ids` | Só para quem tem um destes cargos (vazio: todo mundo) | `member_join`, `member_leave`, `schedule` |
+| `cooldown_seconds` | Espera entre um uso e outro no servidor, até 86400 | |
 
 ## Variáveis
 
@@ -136,4 +136,4 @@ Com um token pessoal que tenha `bots.gerenciar`:
 - `POST /api/bots/{id}/rules/validate` confere sem salvar e diz cada erro, com o caminho do campo.
 - `PUT /api/bots/{id}/rules` troca a lista inteira. Mande o `id` das que continuam.
 
-As três usam `{ "rules": [...] }`.
+As três recebem ou devolvem `{ "rules": [...] }`; `validate` responde `{ "valid", "errors", "warnings" }`.

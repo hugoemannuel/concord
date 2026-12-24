@@ -44,7 +44,7 @@ ${lines.join('\n')}
 
 ## Arquivos
 
-- [salinha.js](${SITE}/dev/salinha.js): o SDK do bot, em um arquivo, para Node 22 ou mais novo
+- [salinha.js](${SITE}/dev/salinha.js): o SDK do bot, em um arquivo, para Node 22.7 ou mais novo
 - [salinha.d.ts](${SITE}/dev/salinha.d.ts): os tipos do SDK
 - [salinha-plugin.js](${SITE}/dev/salinha-plugin.js): o SDK dos plugins em página própria (na página guardada na Salinha ele já vem)
 - [regras.schema.json](${SITE}/dev/regras.schema.json): o formato das regras do bot sem código

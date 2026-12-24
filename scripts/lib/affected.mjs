@@ -31,7 +31,8 @@ const DOCS_SOURCES = ['docs/dev/', 'site/dev/', 'scripts/lib/devDocs/', 'backend
 const isDocs = (f) => DOCS_SOURCES.some((source) => f.startsWith(source))
 const DOCS_CHECK = 'scripts/dev-docs.mjs'
 // Os exemplos rodam contra um backend de verdade (com TEST_DATABASE_URL).
-const isBotExample = (f) => f.startsWith('site/dev/exemplos/') || f === 'site/dev/salinha.js'
+const BOT_SERVER = ['botapp', 'botcommand', 'botevent', 'botgateway', 'botrules', 'interaction', 'richmessage', 'webhook'].map((p) => `backend/internal/${p}/`)
+const isBotExample = (f) => f.startsWith('site/dev/exemplos/') || f === 'site/dev/salinha.js' || BOT_SERVER.some((dir) => f.startsWith(dir))
 const EXAMPLES_CHECK = 'scripts/dev-exemplos.test.mjs'
 
 export function classify(files) {

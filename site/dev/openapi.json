@@ -1422,7 +1422,7 @@
       "type": "string"
      },
      "error": {
-      "description": "O que houve, em português.",
+      "description": "O que houve, para gente ler.",
       "type": "string"
      },
      "errors": {
@@ -7905,7 +7905,7 @@
     ]
    },
    "post": {
-    "description": "Precisa de content, embeds, um anexo, uma figurinha ou um GIF. embeds e components só valem com token de bot (senão, rich_not_allowed). Conta no limite de 5 mensagens a cada 5 segundos por canal.",
+    "description": "Precisa de content, embeds, um anexo, uma figurinha ou um GIF. embeds e components só valem com token de bot (senão, rich_not_allowed). Com token de pessoa, um texto que é comando do app (/play) roda o comando e responde 202. Conta no limite de 5 mensagens a cada 5 segundos por canal.",
     "parameters": [
      {
       "in": "path",

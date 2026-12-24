@@ -21,7 +21,7 @@ type types struct {
 func newTypes() *types {
 	t := &types{named: object{}, owner: map[string]reflect.Type{}}
 	t.named["Erro"] = fields([]field{
-		text("error", "O que houve, em português.").must(),
+		text("error", "O que houve, para gente ler.").must(),
 		text("code", "Código estável, para o programa decidir."),
 		integer("retry_after", "Segundos até poder tentar de novo (429)."),
 		text("scope", "O escopo que falta (missing_scope)."),

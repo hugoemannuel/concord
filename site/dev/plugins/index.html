@@ -99,9 +99,9 @@
 <h3 id="seguranca"><a class="ancora" href="#seguranca">Segurança</a></h3>
 <ul><li>Texto que veio de alguém (nome, mensagem, valor guardado) entra com textContent, nunca com innerHTML.</li><li>Nunca peça senha, código ou dado de cartão, e não imite telas da Salinha.</li></ul>
 <h2 id="pagina-no-seu-endereco"><a class="ancora" href="#pagina-no-seu-endereco">Página no seu endereço</a></h2>
-<p>Um plugin também pode ser uma página hospedada por você, cadastrada pela API com <code>panel_url</code> (<code>POST /api/plugins</code>). Aí o SDK não vem pronto: inclua-o com uma tag script comum.</p>
+<p>Um plugin também pode ser uma página <code>https</code> hospedada por você, cadastrada pela API com <code>panel_url</code> (<code>POST /api/plugins</code>). Ele só pode ser instalado, até por você, depois que o time da Salinha aprova, e <strong>não ganha permissão nenhuma</strong>: não sabe quem abriu, não guarda dados na Salinha e não manda mensagem. Do objeto <code>salinha</code>, só funcionam <code>tema</code> e <code>tamanho</code>, com o SDK incluído por você:</p>
 <div class="codigo"><button type="button" class="copiar" data-copiar>Copiar</button><pre tabindex="0"><code class="lang-html">&lt;script src=&quot;https://salinha.bhrx.com.br/dev/salinha-plugin.js&quot;&gt;&lt;/script&gt;</code></pre></div>
-<p>Esse tipo só aparece para os outros depois que o time aprova. Prefira guardar a página na Salinha.</p>
+<p>Para todo o resto, guarde a página na Salinha.</p>
 </article>
 <nav class="vizinhas" aria-label="Outras páginas"><a href="/dev/webhooks/"><small>Anterior</small>Webhooks</a><a href="/dev/mcp/"><small>Próxima</small>MCP</a></nav>
 </main>

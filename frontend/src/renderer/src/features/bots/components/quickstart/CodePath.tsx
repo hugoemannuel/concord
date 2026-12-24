@@ -23,7 +23,7 @@ export default function CodePath({ bot, target }: PathProps): React.JSX.Element 
             </a>
             . Precisa do{' '}
             <a href="https://nodejs.org/pt" target="_blank" rel="noopener noreferrer" className={LINK}>
-              Node 22 ou mais novo
+              Node 22.7 ou mais novo
             </a>
             , sem instalar mais nada.
           </p>

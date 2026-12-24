@@ -31,6 +31,7 @@ test('classify: fonte das páginas de /dev chama o teste delas; exemplo e SDK, o
   assert.deepEqual(classify(['docs/dev/bots.md']).scripts, ['scripts/dev-docs.mjs'])
   assert.deepEqual(classify(['frontend/src/renderer/src/features/plugins/lib/ai/prompt.ts']).scripts, ['scripts/dev-docs.mjs'])
   assert.deepEqual(classify(['site/dev/salinha.js']).scripts, ['site/dev/salinha.js', 'scripts/dev-docs.mjs', 'scripts/dev-exemplos.test.mjs'])
+  assert.deepEqual(classify(['backend/internal/webhook/use.go']).scripts, ['scripts/dev-exemplos.test.mjs'])
 })
 
 test('scriptTests: acha o .test.mjs vizinho e mantém testes alterados', () => {

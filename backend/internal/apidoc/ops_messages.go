@@ -33,7 +33,7 @@ var (
 var messageOps = map[string]op{
 	"GET /api/channels/:channelId/messages": {query: messagePage, answer: []message.Message{}, note: "Da mais nova para a mais antiga."},
 	"POST /api/channels/:channelId/messages": {body: newMessage, answer: message.Message{}, status: http.StatusCreated,
-		note: "Precisa de content, embeds, um anexo, uma figurinha ou um GIF. embeds e components só valem com token de bot (senão, rich_not_allowed)."},
+		note: "Precisa de content, embeds, um anexo, uma figurinha ou um GIF. embeds e components só valem com token de bot (senão, rich_not_allowed). Com token de pessoa, um texto que é comando do app (/play) roda o comando e responde 202."},
 	"PATCH /api/channels/:channelId/messages/:messageId":                {body: editMessage, answer: message.Message{}, note: "Campo que não veio fica como está; lista vazia tira."},
 	"DELETE /api/channels/:channelId/messages/:messageId":               {fields: doneAnswer, note: "A de outra pessoa pede Gerenciar mensagens."},
 	"POST /api/channels/:channelId/messages/:messageId/reactions":       {body: []field{emojiField.must()}, fields: okAnswer},
