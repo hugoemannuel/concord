@@ -30,6 +30,7 @@ type store interface {
 	Orphans(ctx context.Context) ([]string, error)
 	BlockedByOwner(ctx context.Context, ownerID string) ([]string, error)
 	Servers(ctx context.Context, botID string) ([]BotServer, error)
+	SharesServer(ctx context.Context, userID, botID string) (bool, error)
 }
 
 // Tokens emite e esquece o token do bot (apicredential.Service).
@@ -182,7 +183,8 @@ func (s *Service) find(ctx context.Context, botID string) (Bot, error) {
 	return s.Store.Get(ctx, botID)
 }
 
-// View: o dono e o time veem a ficha inteira; os outros, a pública de um bot público.
+// View: o dono e o time veem a ficha inteira; os outros, a pública de um bot
+// público ou de um que está num servidor com eles (o perfil dele já aparece lá).
 func (s *Service) View(ctx context.Context, userID, botID string) (any, error) {
 	bot, err := s.find(ctx, botID)
 	if err != nil {
@@ -191,10 +193,19 @@ func (s *Service) View(ctx context.Context, userID, botID string) (any, error) {
 	switch {
 	case bot.ownedBy(userID), bot.Listing != ListingNone && s.isTeam(userID):
 		return bot, nil
-	case bot.Visibility == VisibilityPublic && !bot.Suspended:
+	case bot.Suspended:
+		return nil, ErrNotFound
+	case bot.Visibility == VisibilityPublic:
 		return bot.PublicBot, nil
 	}
-	return nil, ErrNotFound
+	shares, err := s.Store.SharesServer(ctx, userID, bot.ID)
+	if err != nil {
+		return nil, err
+	}
+	if !shares {
+		return nil, ErrNotFound
+	}
+	return bot.PublicBot, nil
 }
 
 func (s *Service) isTeam(userID string) bool { return slices.Contains(s.Team, userID) }

@@ -16,6 +16,7 @@ import (
 type installStore interface {
 	SetInstall(ctx context.Context, serverID, botID, actorID string, reads bool) error
 	Installed(ctx context.Context, serverID string) ([]Installed, error)
+	MemberServers(ctx context.Context, userID, botID string) ([]Target, error)
 	Servers(ctx context.Context, botID string) ([]BotServer, error)
 }
 

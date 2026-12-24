@@ -237,6 +237,12 @@ func (h *Handler) Installed(c *gin.Context) {
 	respond(c, http.StatusOK, list, err)
 }
 
+// Targets: GET /bots/:botId/servers, onde a pessoa pode instalar.
+func (h *Handler) Targets(c *gin.Context) {
+	list, err := h.install.Targets(c.Request.Context(), c.GetString(authctx.UserIDKey), c.Param("botId"))
+	respond(c, http.StatusOK, list, err)
+}
+
 // Install: PUT /servers/:id/bots/:botId {permissions, reads_messages}.
 func (h *Handler) Install(c *gin.Context) {
 	var in Install

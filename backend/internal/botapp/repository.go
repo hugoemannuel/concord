@@ -18,7 +18,7 @@ func NewRepository(db *pgxpool.Pool) *Repository { return &Repository{db: db} }
 const botColumns = `b.user_id::text, u.username, u.display_name, u.avatar_url, u.banner_url, u.banner_color, u.bio,
 	b.description, b.reads_messages, b.default_permissions, b.listing = 'approved',
 	(SELECT count(*) FROM bot_installs i WHERE i.bot_id = b.user_id), b.created_at,
-	b.owner_id::text, b.visibility, b.listing, b.listing_note, b.interactions_url, b.public_key,
+	b.owner_id::text, o.display_name, b.visibility, b.listing, b.listing_note, b.interactions_url, b.public_key,
 	u.suspended_at IS NOT NULL OR o.id IS NULL OR o.suspended_at IS NOT NULL OR NOT o.active, b.updated_at`
 
 // botFrom: o bot de webhook não tem linha em bots, então nunca aparece aqui.
@@ -27,10 +27,12 @@ const botFrom = ` FROM bots b JOIN users u ON u.id = b.user_id LEFT JOIN users o
 func scanBot(row pgx.CollectableRow) (Bot, error) {
 	var b Bot
 	var key []byte
+	var ownerName *string
 	err := row.Scan(&b.ID, &b.Username, &b.Name, &b.AvatarURL, &b.BannerURL, &b.AccentColor, &b.Bio,
 		&b.Description, &b.ReadsMessages, &b.DefaultPermissions, &b.Verified, &b.ServerCount, &b.CreatedAt,
-		&b.OwnerID, &b.Visibility, &b.Listing, &b.ListingNote, &b.InteractionsURL, &key, &b.Suspended, &b.UpdatedAt)
+		&b.OwnerID, &ownerName, &b.Visibility, &b.Listing, &b.ListingNote, &b.InteractionsURL, &key, &b.Suspended, &b.UpdatedAt)
 	b.PublicKey = key
+	b.Owner = ownerOf(b.OwnerID, ownerName)
 	return b, err
 }
 
