@@ -31,6 +31,13 @@ describe('Login', () => {
     expect(html).toContain('convite=K7P2')
   })
 
+  it('vindo do pedido de um programa: explica e o "criar conta" leva o pedido', () => {
+    const search = `?voltar=${encodeURIComponent('/autorizar?client_id=abc')}`
+    const html = at({ pathname: '/login', search }, <Login />)
+    expect(html).toContain('Entre pra responder ao programa que quer usar a sua conta.')
+    expect(html).toContain('/register?voltar=%2Fautorizar%3Fclient_id%3Dabc')
+  })
+
   it('mostra o aviso deixado pela tela anterior (senha trocada)', () => {
     const html = at({ pathname: '/login', state: { notice: 'Senha trocada!' } }, <Login />)
     expect(html).toContain('Senha trocada!')
