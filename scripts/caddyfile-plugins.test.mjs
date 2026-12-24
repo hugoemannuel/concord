@@ -18,3 +18,17 @@ test('deploy/Caddyfile.modelo traz o mesmo cabeçalho (comentado)', () => {
   const texto = readFileSync(new URL('../deploy/Caddyfile.modelo', import.meta.url), 'utf8');
   assert.match(texto, linha);
 });
+
+// A página de um plugin guardado na Salinha (/api/plugin-pages/*) abre num iframe do
+// próprio app web: com X-Frame-Options DENY ela não aparece. Quem pode mostrá-la está
+// no frame-ancestors que o backend manda; o resto do endereço continua com o DENY.
+const semComentarios = (texto) => texto.replace(/\r\n/g, '\n').split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
+
+for (const nome of ['Caddyfile', 'Caddyfile.modelo']) {
+  test(`deploy/${nome}: X-Frame-Options DENY em tudo, menos nas páginas de plugin`, () => {
+    const texto = semComentarios(readFileSync(new URL(`../deploy/${nome}`, import.meta.url), 'utf8'));
+    const usos = [...texto.matchAll(/^.*X-Frame-Options.*$/gm)].map((m) => m[0].trim());
+    assert.deepEqual(usos, ['header @fora_de_iframe X-Frame-Options DENY']);
+    assert.match(texto, /^\t@fora_de_iframe not path \/api\/plugin-pages\/\*$/m);
+  });
+}
