@@ -274,7 +274,10 @@ func TestStorageQueriesUseIndexes(t *testing.T) {
 	tx, err := p.db.Begin(p.ctx)
 	p.must(t, err)
 	defer func() { _ = tx.Rollback(p.ctx) }()
-	_, err = tx.Exec(p.ctx, `SET LOCAL enable_seqscan = off`)
+	// Só os dois índices parciais (a transação volta atrás): com os outros, a tabela
+	// vazia deixa o planejador escolher qualquer um.
+	_, err = tx.Exec(p.ctx, `SET LOCAL enable_seqscan = off;
+		DROP INDEX plugin_storage_server_idx, plugin_storage_plugin_idx, plugin_storage_member_idx`)
 	p.must(t, err)
 	for personal, index := range map[bool]string{false: "plugin_storage_server_key", true: "plugin_storage_member_key"} {
 		slot := Slot{PluginID: s.pl.ID, ServerID: s.srv, UserID: s.b, Key: "k", Personal: personal}

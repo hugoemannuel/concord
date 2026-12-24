@@ -13,6 +13,13 @@ export function pluginLink(pluginId: string, origin = IS_WEB ? location.origin :
   return origin + pluginPath(pluginId)
 }
 
+/** O clique do navegador, com o endereço do link em volta (null = não foi num link). */
+export function linkClickOf(e: MouseEvent): LinkClick {
+  const { target, button, ctrlKey, metaKey, shiftKey, defaultPrevented } = e
+  const anchor = (target as Element | null)?.closest?.<HTMLAnchorElement>('a[href]')
+  return { href: anchor?.href ?? null, button, ctrlKey, metaKey, shiftKey, defaultPrevented }
+}
+
 const isPlain = (c: LinkClick): boolean =>
   c.button === 0 && !c.ctrlKey && !c.metaKey && !c.shiftKey && !c.defaultPrevented
 

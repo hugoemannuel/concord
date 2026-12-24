@@ -21,12 +21,14 @@ vi.mock('../../../shared/ui/Modal', () => ({
 
 import { PuzzleIcon } from '../../../shared/ui/icons'
 import { testHosted, testPlugin } from '../lib/pluginFixture'
+import { PluginLinkView } from '../pages/PluginLinkPage'
 import PluginReviewPage from '../pages/PluginReviewPage'
 import { useMyPluginsStore } from '../store/myPluginsStore'
 import { usePluginEditorStore } from '../store/pluginEditorStore'
 import { usePluginReviewStore } from '../store/pluginReviewStore'
 import { usePluginsStore } from '../store/pluginsStore'
 import ConsentModal from './ConsentModal'
+import { TargetsView } from './InstallPlugin'
 import ReportPluginModal from './ReportPluginModal'
 import SendConfirmModal from './SendConfirmModal'
 import OfficialPluginsList from './settings/OfficialPluginsList'
@@ -147,6 +149,33 @@ describe('Configurações → Plugins', () => {
     expect(html(<ShowcaseTab />)).toContain('O seu pode ser o primeiro.')
     usePluginsStore.setState({ catalog: [testPlugin()] })
     expect(html(<ShowcaseTab />)).toContain('Instalar num servidor')
+  })
+})
+
+describe('instalar', () => {
+  const targets = [
+    { id: 's1', name: 'Turma', icon_url: null, installed: false },
+    { id: 's2', name: 'Família', icon_url: null, installed: true }
+  ]
+  const view = (props: { targets?: typeof targets | null; failed?: boolean }): string =>
+    html(<TargetsView plugin={testHosted()} targets={props.targets ?? null} failed={props.failed ?? false} onReload={noop} />)
+
+  it('servidores que a pessoa gerencia, com o que já tem o plugin', () => {
+    const out = view({ targets })
+    expect(out).toContain('Turma')
+    expect(out).toMatch(/<button[^>]*disabled=""[^>]*>Instalado</)
+  })
+
+  it('nenhum servidor, falha e carregando', () => {
+    expect(view({ targets: [] })).toContain('Você não gerencia nenhum servidor.')
+    expect(view({ failed: true })).toContain('Não foi possível carregar os seus servidores.')
+    expect(view({})).not.toContain('Instalar')
+  })
+
+  it('página do link: o plugin, o erro ou o esqueleto', () => {
+    expect(html(<PluginLinkView plugin={testHosted()} error={null} />)).toContain('O que ele vai poder fazer')
+    expect(html(<PluginLinkView plugin={null} error="Este plugin não existe mais." />)).toContain('não existe mais')
+    expect(html(<PluginLinkView plugin={null} error={null} />)).not.toContain('O que ele vai poder fazer')
   })
 })
 

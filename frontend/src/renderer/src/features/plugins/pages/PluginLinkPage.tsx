@@ -7,9 +7,12 @@ import InstallPlugin from '../components/InstallPlugin'
 import PluginHeading from '../components/PluginHeading'
 import { pluginErrorText } from '../lib/pluginErrors'
 
-/** O plugin do link: o que ele é, o que pede e onde instalar. */
-export default function PluginLinkPage(): React.JSX.Element {
-  const { pluginId = '' } = useParams()
+interface LinkedPlugin {
+  plugin: Plugin | null
+  error: string | null
+}
+
+function useLinkedPlugin(pluginId: string): LinkedPlugin {
   const [plugin, setPlugin] = useState<Plugin | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -25,7 +28,11 @@ export default function PluginLinkPage(): React.JSX.Element {
       current = false
     }
   }, [pluginId])
+  return { plugin, error }
+}
 
+/** O plugin do link: o que ele é, o que pede e onde instalar. */
+export function PluginLinkView({ plugin, error }: LinkedPlugin): React.JSX.Element {
   return (
     <div className="flex h-full w-full flex-col overflow-hidden bg-primary">
       <header className="flex h-14 shrink-0 items-center gap-3 border-b border-subtle px-4">
@@ -46,4 +53,9 @@ export default function PluginLinkPage(): React.JSX.Element {
       </main>
     </div>
   )
+}
+
+export default function PluginLinkPage(): React.JSX.Element {
+  const { pluginId } = useParams()
+  return <PluginLinkView {...useLinkedPlugin(pluginId ?? '')} />
 }

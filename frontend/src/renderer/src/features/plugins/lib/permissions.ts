@@ -62,6 +62,11 @@ export function needsConsent(p: Consent): boolean {
   return p.source === 'hosted' && !p.enabled
 }
 
+/** Pode abrir? Pergunta só quando a versão no ar pede algo que a pessoa não aceitou. */
+export async function mayOpen<T extends Consent>(p: T, ask: (p: T) => Promise<boolean>): Promise<boolean> {
+  return missingPermissions(p).length === 0 || ask(p)
+}
+
 /** O que a ponte libera: o que a ficha pede e a pessoa aceitou. */
 export function effectivePermissions(p: Consent): PluginPermission[] {
   return p.permissions.filter((x) => p.granted.includes(x))

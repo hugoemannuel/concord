@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { useServerStore } from '../../servers/store/serverStore'
 import type { ServerPlugin } from '../api/plugins'
 import { findOpenPlugin, pruneOpen, type OpenPlugin } from '../lib/openPlugin'
-import { missingPermissions } from '../lib/permissions'
+import { mayOpen } from '../lib/permissions'
 import { toggleAction } from '../lib/pluginSettingsActions'
 import { usePluginsStore } from '../store/pluginsStore'
 import { usePluginTestStore } from '../store/pluginTestStore'
@@ -71,11 +71,10 @@ export function useHeaderPlugins(): HeaderPlugins {
     enable,
     close,
     async open(p, trigger) {
-      if (!serverId) return
-      anchor.current = trigger ?? anchor.current
-      if (missingPermissions(p).length > 0 && !(await enable(p))) return
+      if (trigger) anchor.current = trigger
+      if (!(await mayOpen(p, enable))) return
       usePluginTestStore.getState().stop()
-      setOpened({ serverId, pluginId: p.id })
+      setOpened(serverId ? { serverId, pluginId: p.id } : null)
     }
   }
 }

@@ -42,20 +42,23 @@ function TargetRow({
   )
 }
 
-function Targets({ plugin }: { plugin: Plugin }): React.JSX.Element {
-  const [targets, setTargets] = useState<InstallTarget[] | null>(null)
-  const [failed, setFailed] = useState(false)
-  const load = useCallback((): void => {
-    setFailed(false)
-    fetchInstallTargets(plugin.id).then(setTargets, () => setFailed(true))
-  }, [plugin.id])
-  useEffect(load, [load])
-
+/** Os servidores em que dá para instalar; null = ainda carregando. */
+export function TargetsView({
+  plugin,
+  targets,
+  failed,
+  onReload
+}: {
+  plugin: Plugin
+  targets: InstallTarget[] | null
+  failed: boolean
+  onReload: () => void
+}): React.JSX.Element {
   if (failed) {
     return (
       <div className="flex flex-col items-start gap-2">
         <p className="text-ds-sm text-muted">Não foi possível carregar os seus servidores.</p>
-        <Button size="sm" variant="ghost" onClick={load}>
+        <Button size="sm" variant="ghost" onClick={onReload}>
           Tentar de novo
         </Button>
       </div>
@@ -72,10 +75,21 @@ function Targets({ plugin }: { plugin: Plugin }): React.JSX.Element {
   return (
     <ul className="flex flex-col gap-1">
       {targets.map((t) => (
-        <TargetRow key={t.id} plugin={plugin} target={t} onInstalled={load} />
+        <TargetRow key={t.id} plugin={plugin} target={t} onInstalled={onReload} />
       ))}
     </ul>
   )
+}
+
+function Targets({ plugin }: { plugin: Plugin }): React.JSX.Element {
+  const [targets, setTargets] = useState<InstallTarget[] | null>(null)
+  const [failed, setFailed] = useState(false)
+  const load = useCallback((): void => {
+    setFailed(false)
+    fetchInstallTargets(plugin.id).then(setTargets, () => setFailed(true))
+  }, [plugin.id])
+  useEffect(load, [load])
+  return <TargetsView plugin={plugin} targets={targets} failed={failed} onReload={load} />
 }
 
 /** O que o plugin pede e em quais servidores a pessoa pode instalar. */

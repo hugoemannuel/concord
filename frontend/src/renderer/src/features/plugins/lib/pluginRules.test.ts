@@ -1,11 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { listingView } from './listing'
 import { DEFAULT_PANEL_SIZE, resizePanel } from './panelSize'
-import { effectivePermissions, missingPermissions, needsConsent, PERMISSION_INFO, PLUGIN_PERMISSIONS } from './permissions'
+import { effectivePermissions, mayOpen, missingPermissions, needsConsent, PERMISSION_INFO, PLUGIN_PERMISSIONS } from './permissions'
 import { pluginErrorText } from './pluginErrors'
 import { testHosted, testPlugin } from './pluginFixture'
 import { apiUrl, hostedFrame, pluginFrame } from './pluginFrame'
-import { pluginIdFromClick, pluginLink } from './pluginLink'
+import { linkClickOf, pluginIdFromClick, pluginLink } from './pluginLink'
 import { isUnverified, pluginStatus, savedMessage } from './pluginStatus'
 import { reviewActions } from './reviewActions'
 import { ApiError } from '../../../shared/api/client'
@@ -21,6 +21,13 @@ describe('permissões', () => {
     const p = testHosted({ permissions: ['contexto', 'armazenamento'], granted: ['contexto', 'internet'] })
     expect(effectivePermissions(p)).toEqual(['contexto'])
     expect(missingPermissions(p)).toEqual(['armazenamento'])
+  })
+
+  it('abrir só pergunta se falta aceitar algo', async () => {
+    const ask = vi.fn(async () => false)
+    expect(await mayOpen(testHosted({ permissions: ['contexto'], granted: ['contexto'] }), ask)).toBe(true)
+    expect(ask).not.toHaveBeenCalled()
+    expect(await mayOpen(testHosted({ permissions: ['contexto'] }), ask)).toBe(false)
   })
 
   it.each([
@@ -59,6 +66,13 @@ describe('link do plugin', () => {
   it('vai e volta', () => {
     expect(idOf(pluginLink(ID, 'https://meu.test'))).toBe(ID)
     expect(idOf(pluginLink(ID))).toBe(ID)
+  })
+
+  it('lê o clique dentro ou fora de um link', () => {
+    const event = (target: unknown): MouseEvent => ({ ...click, target }) as unknown as MouseEvent
+    expect(linkClickOf(event({ closest: () => ({ href: 'https://x.test/' }) })).href).toBe('https://x.test/')
+    expect(linkClickOf(event({ closest: () => null })).href).toBeNull()
+    expect(linkClickOf(event(null)).href).toBeNull()
   })
 
   it.each([
