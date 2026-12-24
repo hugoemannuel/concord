@@ -19,6 +19,7 @@ func (h *Handler) CreateConversationMessage(c *gin.Context) {
 		GifURL        *string      `json:"gif_url"`
 		GifMetadata   *GifMetadata `json:"gif_metadata"`
 		ViewOnce      bool         `json:"view_once"`
+		richInput
 	}
 
 	if err := c.ShouldBindJSON(&input); err != nil {
@@ -42,16 +43,10 @@ func (h *Handler) CreateConversationMessage(c *gin.Context) {
 		return
 	}
 
-	msg, err := h.service.Post(c.Request.Context(), NewMessage{
+	h.post(c, NewMessage{
 		Room: Room{ConversationID: conversationID}, AuthorID: userID, Content: input.Content, ReplyToID: input.ReplyToID, AttachmentIDs: input.AttachmentIDs,
 		StickerID: input.StickerID, GifURL: input.GifURL, GifMetadata: input.GifMetadata,
-	})
-	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-		return
-	}
-
-	c.JSON(http.StatusCreated, msg)
+	}, input.richInput)
 }
 
 // canSendToConversation confere se userID pode escrever na DM; se não puder,

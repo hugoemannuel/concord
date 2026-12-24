@@ -20,6 +20,11 @@ type NewMessage struct {
 	// MentionRoleIDs: os cargos que o app marcou na lista do "@" (ADR 0065). O
 	// que não puder pingar é ignorado; a mensagem sai do mesmo jeito.
 	MentionRoleIDs []string
+	// RichContent: embeds, botões e o resto do que só bot e webhook mandam.
+	RichContent
+	// NoSlowmode: não espera nem gasta a vez do modo lento (webhook e resposta a
+	// comando, que têm o próprio limite).
+	NoSlowmode bool
 }
 
 // normalize apara a figurinha e o GIF (só espaços conta como sem).
@@ -29,7 +34,7 @@ func (n *NewMessage) normalize() (err error) {
 }
 
 func (n NewMessage) validate() error {
-	return validateNewMessageWithMedia(n.Content, n.AttachmentIDs, n.StickerID != nil || n.GifURL != nil)
+	return validateNewMessageWithMedia(n.Content, n.AttachmentIDs, n.StickerID != nil || n.GifURL != nil || len(n.Embeds) > 0)
 }
 
 // Post valida, grava e publica a mensagem na sala dela. Quem chama já conferiu
@@ -38,11 +43,14 @@ func (s *Service) Post(ctx context.Context, n NewMessage) (*Message, error) {
 	if err := n.normalize(); err != nil {
 		return nil, err
 	}
-	if err := n.validate(); err != nil {
+	if err := n.explain(n.validate(), n.Content); err != nil {
 		return nil, err
 	}
 	if n.Room.ChannelID == "" {
 		return s.postToConversation(ctx, n)
+	}
+	if n.NoSlowmode {
+		return s.postToChannel(ctx, n)
 	}
 	return s.slowmode.Run(ctx, n.Room.ChannelID, n.AuthorID, func() (*Message, error) {
 		return s.postToChannel(ctx, n)

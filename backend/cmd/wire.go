@@ -9,6 +9,7 @@ import (
 	"gin-quickstart/backend/internal/call"
 	"gin-quickstart/backend/internal/channel"
 	"gin-quickstart/backend/internal/conversation"
+	"gin-quickstart/backend/internal/externalimage"
 	"gin-quickstart/backend/internal/friendship"
 	"gin-quickstart/backend/internal/guest"
 	"gin-quickstart/backend/internal/message"
@@ -82,11 +83,14 @@ type app struct {
 	conversationRepository *conversation.Repository
 	conversationService    *conversation.Service
 
-	uploadsDir           string
-	uploadSpace          *media.Space
-	messageService       *message.Service
-	messageHandler       *message.Handler
-	roomAccess           *message.ServiceRoomAccess
+	uploadsDir     string
+	uploadSpace    *media.Space
+	messageService *message.Service
+	messageHandler *message.Handler
+	roomAccess     *message.ServiceRoomAccess
+	// richSender: mensagem em nome de bot e webhook (wireRichMessages).
+	richSender           *message.RichSender
+	externalImages       *externalimage.Store
 	soundboardRepository *soundboard.Repository
 
 	liveKitTokens *livekit.TokenIssuer

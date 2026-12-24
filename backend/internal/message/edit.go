@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	"gin-quickstart/backend/internal/expression"
+	"gin-quickstart/backend/internal/richmessage"
 )
 
 var (
@@ -36,15 +37,28 @@ func editedMentionEveryone(original *string, content string) *string {
 	return &kept
 }
 
-// MessageEdit é a edição de uma mensagem do próprio autor, na sala dela.
+// MessageEdit é a edição de uma mensagem do próprio autor, na sala dela. O que é
+// nil fica como está.
 type MessageEdit struct {
 	Room      Room
 	MessageID string
 	AuthorID  string
 	Content   *string
+	// Embeds e Components (vazio tira): só bot e webhook.
+	Embeds     *[]richmessage.Embed
+	Components *[]richmessage.Row
+	// Images e Mentions: como em RichContent. Editar nunca avisa ninguém; Mentions
+	// só decide se o "@nick" aparece como menção.
+	Images   map[string]string
+	Mentions *richmessage.Mentions
 }
 
-// Edit troca o texto da mensagem e avisa as mesmas salas do message:create.
+// onlyContent: a edição de uma pessoa, que só troca o texto.
+func (e MessageEdit) onlyContent() bool {
+	return e.Content != nil && e.Embeds == nil && e.Components == nil && e.Mentions == nil
+}
+
+// Edit troca o conteúdo da mensagem e avisa as mesmas salas do message:create.
 // Mensagem de outra sala é ErrMessageNotFound; de outra pessoa,
 // ErrNotEditAuthor. Com o mesmo texto não grava nem avisa. Diferente da mensagem
 // nova, não reabre a DM para quem fechou.
@@ -53,15 +67,15 @@ func (s *Service) Edit(ctx context.Context, e MessageEdit) (*Message, error) {
 	if err != nil {
 		return nil, err
 	}
-	content, err := s.editedContent(ctx, current, e)
+	content, rich, err := s.editedMessage(ctx, current, e)
 	if err != nil {
 		return nil, err
 	}
-	if content == current.Content {
+	if e.onlyContent() && content == current.Content {
 		return s.reloadEdited(ctx, e.MessageID)
 	}
 	if err := s.edits.UpdateContent(ctx, ContentUpdate{
-		ID: e.MessageID, AuthorID: e.AuthorID, Content: content,
+		ID: e.MessageID, AuthorID: e.AuthorID, Content: content, Rich: rich,
 		MentionEveryone: editedMentionEveryone(current.MentionEveryone, content),
 		MentionRoles:    editedMentionRoles(current.MentionRoles, content),
 	}); err != nil {
@@ -114,18 +128,66 @@ func (s *Service) editTarget(ctx context.Context, e MessageEdit) (*Message, erro
 	return current, nil
 }
 
-// editedContent confere o texto novo e o devolve como pode sair: editar passa
-// pela mesma regra de emojis de enviar.
-func (s *Service) editedContent(ctx context.Context, current *Message, e MessageEdit) (string, error) {
-	attachmentIDs, err := s.edits.MessageAttachmentIDs(ctx, current.ID)
+// editedMessage: o texto e a parte rica depois da edição, já conferidos.
+func (s *Service) editedMessage(ctx context.Context, current *Message, e MessageEdit) (string, Rich, error) {
+	rich := s.editedRich(ctx, current, e)
+	content := e.contentAfter(current)
+	hasMedia, err := s.keepsMedia(ctx, current)
 	if err != nil {
-		return "", err
+		return "", rich, err
 	}
-	hasMedia := len(attachmentIDs) > 0 || current.StickerID != nil || current.GifURL != nil
-	if err := validateContent(*e.Content, hasMedia); err != nil {
-		return "", err
+	if err := validateContent(content, hasMedia || len(rich.Embeds) > 0); err != nil {
+		return "", rich, RichContent{Mentions: e.Mentions}.explain(err, content)
 	}
-	return s.expressions.message(ctx, s.editDestination(ctx, e.Room.ChannelID), e.AuthorID, *e.Content, nil)
+	// Editar passa pela mesma regra de emojis de enviar.
+	content, err = s.expressions.message(ctx, s.editDestination(ctx, e.Room.ChannelID), e.AuthorID, content, nil)
+	if err != nil {
+		return "", rich, err
+	}
+	content, rich = rich.withFallback(content)
+	return content, rich, nil
+}
+
+// contentAfter: o texto que o autor quer; sem trocar, o que ele mandou (a reserva
+// do embed não é texto dele).
+func (e MessageEdit) contentAfter(current *Message) string {
+	switch {
+	case e.Content != nil:
+		return *e.Content
+	case current.ContentIsFallback:
+		return ""
+	}
+	return current.Content
+}
+
+// editedRich: os embeds e botões depois da edição.
+func (s *Service) editedRich(ctx context.Context, current *Message, e MessageEdit) Rich {
+	rich := current.Rich
+	if e.Embeds != nil {
+		rich.Embeds = s.rich.localize(ctx, e.AuthorID, RichContent{Embeds: *e.Embeds, Images: e.Images}).Embeds
+	}
+	if e.Components != nil {
+		rich.Components = *e.Components
+	}
+	if current.Author != nil {
+		// A foto só desta mensagem continua em uso (linkImages).
+		rich.Persona.AvatarURL = orEmpty(current.Author.AvatarURL)
+	}
+	rich.SuppressMentions = current.SuppressMentions && !current.ContentIsFallback
+	if e.Mentions != nil {
+		rich.SuppressMentions = !e.Mentions.Users
+	}
+	rich.ContentIsFallback = false
+	return rich
+}
+
+// keepsMedia: a mensagem tem anexo, figurinha ou GIF (que a edição não mexe).
+func (s *Service) keepsMedia(ctx context.Context, current *Message) (bool, error) {
+	if current.StickerID != nil || current.GifURL != nil {
+		return true, nil
+	}
+	attachmentIDs, err := s.edits.MessageAttachmentIDs(ctx, current.ID)
+	return len(attachmentIDs) > 0, err
 }
 
 // editDestination: o destino da mensagem editada (sem canal, é DM ou grupo).

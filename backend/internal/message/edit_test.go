@@ -59,6 +59,7 @@ func (s *fakeEditStore) UpdateContent(_ context.Context, u ContentUpdate) error 
 	m.Content = u.Content
 	m.MentionEveryone = u.MentionEveryone
 	m.MentionRoles = u.MentionRoles
+	m.Rich = u.Rich
 	m.EditedAt = &now
 	return nil
 }

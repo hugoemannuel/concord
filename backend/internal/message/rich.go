@@ -49,8 +49,11 @@ type InteractionUser struct {
 	DisplayName string `json:"display_name"`
 }
 
-// isRich: a mensagem tem embed ou componente.
-func (r Rich) isRich() bool { return len(r.Embeds) > 0 || len(r.Components) > 0 }
+// forwarded: o que vai numa cópia encaminhada. Os botões ficam: quem responde a
+// eles é o bot da original.
+func (r Rich) forwarded() Rich {
+	return Rich{Embeds: r.Embeds, ContentIsFallback: r.ContentIsFallback, SuppressMentions: r.SuppressMentions}
+}
 
 // columns: os valores das colunas da mensagem rica, na ordem do INSERT.
 func (r Rich) columns() []any {

@@ -12,18 +12,20 @@ func (s *Service) create(ctx context.Context, n NewMessage, mention massMention)
 	if err != nil {
 		return nil, err
 	}
+	content, rich := s.rich.localize(ctx, n.AuthorID, n.RichContent).rich().withFallback(n.Content)
 	msg := &Message{
 		ID:              newMessageID(ctx),
 		AuthorID:        n.AuthorID,
 		ChannelID:       nilIfEmpty(n.Room.ChannelID),
 		ConversationID:  nilIfEmpty(n.Room.ConversationID),
 		ReplyToID:       replyToID,
-		Content:         n.Content,
+		Content:         content,
 		MentionEveryone: mention.Everyone,
 		MentionRoles:    mention.Roles,
 		StickerID:       n.StickerID,
 		GifURL:          n.GifURL,
 		GifMetadata:     n.GifMetadata,
+		Rich:            rich,
 	}
 	if len(n.AttachmentIDs) == 0 {
 		err = s.repository.Create(ctx, msg)

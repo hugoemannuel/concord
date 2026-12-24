@@ -13,19 +13,24 @@ import (
 
 type editInput struct {
 	Content *string `json:"content"`
+	richInput
 }
 
-// bindEdit lê o corpo do PATCH; content é obrigatório (pode vir vazio).
-func bindEdit(c *gin.Context) (string, bool) {
+// bindEdit lê o corpo do PATCH; sem embeds nem components, content é obrigatório
+// (pode vir vazio).
+func bindEdit(c *gin.Context) (editInput, bool) {
 	var input editInput
-	if err := c.ShouldBindJSON(&input); err != nil || input.Content == nil {
+	if err := c.ShouldBindJSON(&input); err != nil || (input.Content == nil && !present(input.Embeds) && !present(input.Components)) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request"})
-		return "", false
+		return editInput{}, false
 	}
-	return *input.Content, true
+	return input, true
 }
 
 func respondEditError(c *gin.Context, err error) {
+	if RespondRichError(c, err) {
+		return
+	}
 	switch {
 	case errors.Is(err, ErrNotEditAuthor):
 		c.JSON(http.StatusForbidden, gin.H{"error": err.Error(), "code": "not_author"})
@@ -43,7 +48,7 @@ func respondEditError(c *gin.Context, err error) {
 func (h *Handler) EditChannelMessage(c *gin.Context) {
 	channelID := c.Param("channelId")
 
-	content, ok := bindEdit(c)
+	input, ok := bindEdit(c)
 	if !ok {
 		return
 	}
@@ -57,7 +62,7 @@ func (h *Handler) EditChannelMessage(c *gin.Context) {
 		return
 	}
 
-	h.edit(c, MessageEdit{Room: Room{ChannelID: channelID}, MessageID: c.Param("messageId"), AuthorID: userID, Content: &content})
+	h.edit(c, MessageEdit{Room: Room{ChannelID: channelID}, MessageID: c.Param("messageId"), AuthorID: userID, Content: input.Content}, input.richInput)
 }
 
 // EditConversationMessage: PATCH /conversations/:id/messages/:messageId
@@ -65,7 +70,7 @@ func (h *Handler) EditChannelMessage(c *gin.Context) {
 func (h *Handler) EditConversationMessage(c *gin.Context) {
 	conversationID := c.Param("id")
 
-	content, ok := bindEdit(c)
+	input, ok := bindEdit(c)
 	if !ok {
 		return
 	}
@@ -79,10 +84,14 @@ func (h *Handler) EditConversationMessage(c *gin.Context) {
 		return
 	}
 
-	h.edit(c, MessageEdit{Room: Room{ConversationID: conversationID}, MessageID: c.Param("messageId"), AuthorID: userID, Content: &content})
+	h.edit(c, MessageEdit{Room: Room{ConversationID: conversationID}, MessageID: c.Param("messageId"), AuthorID: userID, Content: input.Content}, input.richInput)
 }
 
-func (h *Handler) edit(c *gin.Context, e MessageEdit) {
+func (h *Handler) edit(c *gin.Context, e MessageEdit, rich richInput) {
+	if err := h.service.readRichEdit(c.Request.Context(), &e, rich); err != nil {
+		respondEditError(c, err)
+		return
+	}
 	msg, err := h.service.Edit(c.Request.Context(), e)
 	if err != nil {
 		respondEditError(c, err)

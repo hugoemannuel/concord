@@ -190,6 +190,7 @@ func (f *Forwarder) copy(ctx context.Context, req ForwardRequest, src *Message) 
 		GifMetadata:        src.GifMetadata,
 		EmbedsSuppressed:   src.EmbedsSuppressed,
 		ForwardedFrom:      f.origin(ctx, src),
+		Rich:               src.Rich.forwarded(),
 	}
 	atts, err := f.copyFiles(src.Attachments, req)
 	if err != nil {

@@ -31,11 +31,12 @@ type createMessageInput struct {
 	ViewOnce      bool         `json:"view_once"`
 	// Cargos escolhidos na lista do "@" (ADR 0065); o serviço valida cada um.
 	MentionRoleIDs []string `json:"mention_role_ids"`
+	richInput
 }
 
-// textOnly: só texto (sem anexo, figurinha nem GIF), o que pode ser comando.
+// textOnly: só texto (sem anexo, figurinha, GIF nem embed), o que pode ser comando.
 func (in createMessageInput) textOnly() bool {
-	return len(in.AttachmentIDs) == 0 && in.StickerID == nil && in.GifURL == nil
+	return len(in.AttachmentIDs) == 0 && in.StickerID == nil && in.GifURL == nil && !in.rich()
 }
 
 func (h *Handler) CreateChannelMessage(c *gin.Context) {
@@ -73,22 +74,32 @@ func (h *Handler) CreateChannelMessage(c *gin.Context) {
 		return
 	}
 
-	msg, err := h.service.Post(c.Request.Context(), NewMessage{
+	h.post(c, NewMessage{
 		Room: Room{ChannelID: channelID}, AuthorID: userID, Content: input.Content, ReplyToID: input.ReplyToID, AttachmentIDs: input.AttachmentIDs,
 		StickerID: input.StickerID, GifURL: input.GifURL, GifMetadata: input.GifMetadata, MentionRoleIDs: input.MentionRoleIDs,
-	})
+	}, input.richInput)
+}
+
+// post envia a mensagem já autorizada e responde 201 com ela.
+func (h *Handler) post(c *gin.Context, n NewMessage, rich richInput) {
+	ctx := c.Request.Context()
+	if err := h.service.readRich(ctx, &n, rich); err != nil {
+		respondCreateError(c, err)
+		return
+	}
+	msg, err := h.service.Post(ctx, n)
 	if err != nil {
 		respondCreateError(c, err)
 		return
 	}
-
 	c.JSON(http.StatusCreated, msg)
 }
 
 // runChannelCommand: texto puro reconhecido como comando (ex.: Maestro) não
 // vira mensagem nem conta para o modo lento.
 func (h *Handler) runChannelCommand(c *gin.Context, channelID, userID string, input createMessageInput) bool {
-	return input.textOnly() && h.RunCommand(c.Request.Context(), channelID, userID, input.Content)
+	ctx := c.Request.Context()
+	return input.textOnly() && !h.service.isBotCommand(ctx, userID, input.Content) && h.RunCommand(ctx, channelID, userID, input.Content)
 }
 
 // RunCommand roda o texto se for um comando do canal; true = era comando (não
@@ -102,9 +113,9 @@ func (h *Handler) RunCommand(ctx context.Context, channelID, userID, content str
 }
 
 // respondCreateError: modo lento é 429 com retry_after (segundos, para cima);
-// o resto é 400.
+// mensagem rica com erro, 400 com o caminho de cada campo; o resto é 400.
 func respondCreateError(c *gin.Context, err error) {
-	if !RespondSlowmode(c, err) {
+	if !RespondSlowmode(c, err) && !RespondRichError(c, err) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 	}
 }

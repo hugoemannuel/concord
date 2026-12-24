@@ -69,6 +69,8 @@ type Service struct {
 	audit          AuditRecorder
 	// pollImages copia as imagens das respostas de enquete (poll_image.go).
 	pollImages *PollImages
+	// rich: imagens e autoria das mensagens de bot e webhook (rich_post.go).
+	rich richSupport
 }
 
 func MessageService(repository *Repository, publisher EventPublisher, channelResolver ChannelResolver, convResolver ConversationResolver, files FileRemover, perms PermissionChecker) *Service {
