@@ -12,6 +12,14 @@ import (
 // conhecemos (type, provider, id...) é ignorado: os serviços mandam.
 func ParseEmbeds(raw json.RawMessage) ([]Embed, error) {
 	n, report := root(raw, "embeds")
+	out := readEmbeds(n)
+	if err := report.err(); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func readEmbeds(n node) []Embed {
 	var out []Embed
 	for _, item := range n.list(MaxEmbeds) {
 		if e, ok := parseEmbed(item); ok {
@@ -21,10 +29,7 @@ func ParseEmbeds(raw json.RawMessage) ([]Embed, error) {
 	if total := embedChars(out); total > MaxEmbedChars {
 		n.fail("somam %d letras; o máximo é %d em todos os embeds da mensagem", total, MaxEmbedChars)
 	}
-	if err := report.err(); err != nil {
-		return nil, err
-	}
-	return out, nil
+	return out
 }
 
 func parseEmbed(n node) (Embed, bool) {

@@ -9,6 +9,14 @@ import (
 // ninguém responderia ao clique.
 func ParseComponents(raw json.RawMessage, linksOnly bool) ([]Row, error) {
 	n, report := root(raw, "components")
+	out := readComponents(n, linksOnly)
+	if err := report.err(); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func readComponents(n node, linksOnly bool) []Row {
 	p := &componentParser{linksOnly: linksOnly, ids: map[string]bool{}}
 	var out []Row
 	for _, item := range n.list(MaxRows) {
@@ -16,10 +24,7 @@ func ParseComponents(raw json.RawMessage, linksOnly bool) ([]Row, error) {
 			out = append(out, row)
 		}
 	}
-	if err := report.err(); err != nil {
-		return nil, err
-	}
-	return out, nil
+	return out
 }
 
 type componentParser struct {
@@ -33,9 +38,10 @@ func (p *componentParser) row(n node) (Row, bool) {
 		return Row{}, false
 	}
 	list := n.get("components")
+	before := len(n.report.problems)
 	items := list.list(MaxButtonsInRow)
 	if len(items) == 0 {
-		if list.missing() || len(n.report.problems) == 0 {
+		if len(n.report.problems) == before {
 			list.fail("precisa ter ao menos um botão ou uma lista")
 		}
 		return Row{}, false

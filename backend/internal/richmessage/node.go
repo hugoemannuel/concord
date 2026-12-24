@@ -63,5 +63,10 @@ func (n Node) Number(min, max float64) *float64 {
 	return &f
 }
 
+// Embeds e Components leem estes campos dentro de outro formato (as regras do bot
+// sem código), com o caminho certo nos erros.
+func (n Node) Embeds() []Embed   { return readEmbeds(n.n) }
+func (n Node) Components() []Row { return readComponents(n.n, false) }
+
 // Value é o valor como veio: nil, string, json.Number, bool, []any ou map[string]any.
 func (n Node) Value() any { return n.n.value }

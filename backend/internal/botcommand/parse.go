@@ -31,11 +31,21 @@ func Parse(raw json.RawMessage) ([]Command, error) {
 	if err := problems(); err != nil {
 		return nil, err
 	}
-	if size, _ := json.Marshal(commands); len(size) > maxListBytes {
+	if TooBig(commands) {
 		return nil, richmessage.Invalid("commands", "a lista inteira tem mais de 64 KB: use menos escolhas ou descrições menores")
 	}
 	return commands, nil
 }
+
+// TooBig: a lista inteira passa do que cabe no menu de um canal.
+func TooBig(commands []Command) bool {
+	raw, _ := json.Marshal(commands)
+	return len(raw) > maxListBytes
+}
+
+// ParseOne lê um comando que está dentro de outro formato (o gatilho de uma regra
+// do bot sem código). Os erros vão para n.
+func ParseOne(n richmessage.Node) Command { return parseCommand(n, unique{}) }
 
 // unwrap tira a lista de dentro de {"commands": [...]}.
 func unwrap(raw json.RawMessage) (json.RawMessage, error) {
