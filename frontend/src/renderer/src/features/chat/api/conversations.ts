@@ -28,6 +28,8 @@ export interface ConversationOtherUser {
   username: string
   display_name: string
   avatar_url?: string | null
+  /** Bot: conversa por aqui, mas não atende chamada. */
+  is_bot?: boolean
   name_style?: NameStyle
   /** Faixa efetiva (o banner ou a imagem própria; ausente = sem faixa). */
   nameplate_url?: string | null

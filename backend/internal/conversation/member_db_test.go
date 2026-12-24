@@ -101,3 +101,43 @@ func checkLook(t *testing.T, m OtherUser, styled bool) {
 		t.Errorf("membro %s (com faixa: %v): %s", m.ID, styled, raw)
 	}
 }
+
+// A conversa diz que a outra pessoa é um bot, na lista e na conversa aberta: o app
+// não oferece ligar para ele.
+func TestOtherUserIsBotDB(t *testing.T) {
+	url := os.Getenv("TEST_DATABASE_URL")
+	if url == "" {
+		t.Skip("TEST_DATABASE_URL não definido")
+	}
+	ctx := context.Background()
+	db, err := database.Connect(url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	person := newTestUser(t, db, `nameplate_mode = 'off'`)
+	bot := newTestUser(t, db, `is_bot = TRUE`)
+	conv := &Conversation{ID: uuid.NewString(), UserAID: min(person, bot), UserBID: max(person, bot)}
+	repo := ConversationRepository(db)
+	if err := repo.CreateDM(ctx, conv, person); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { db.Exec(ctx, `DELETE FROM conversations WHERE id = $1`, conv.ID) })
+
+	members, err := repo.Members(ctx, conv.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	list, err := repo.ListByUserID(ctx, person)
+	if err != nil || len(list) != 1 || list[0].OtherUser == nil {
+		t.Fatalf("lista = %+v, %v", list, err)
+	}
+	if !list[0].OtherUser.IsBot {
+		t.Error("a lista não diz que a outra pessoa é um bot")
+	}
+	for _, m := range members {
+		if m.IsBot != (m.ID == bot) {
+			t.Errorf("%s: is_bot = %v", m.ID, m.IsBot)
+		}
+	}
+}

@@ -21,7 +21,7 @@ function DmChat(): React.JSX.Element {
   const loadFriends = useFriendStore((s) => s.loadAll)
   const fetchConversations = useChatStore((s) => s.fetchConversations)
   const { conversationId, error } = useDmConversation(userId)
-  const { peer, look, status, online, blocked, withBot, access, searchUsers } = useDmPeer(userId)
+  const { peer, look, status, online, blocked, callable, access, searchUsers } = useDmPeer(userId)
 
   useEffect(() => {
     loadFriends()
@@ -52,7 +52,7 @@ function DmChat(): React.JSX.Element {
           status={status}
         />
         <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
-          {withBot ? null : (
+          {callable && (
             <DmCallButton
               userId={userId}
               conversationId={conversationId}

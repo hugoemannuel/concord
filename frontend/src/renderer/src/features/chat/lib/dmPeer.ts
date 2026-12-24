@@ -10,6 +10,7 @@ export interface PeerLike {
   avatar_url?: string | null
   avatar_decoration_url?: string | null
   name_style?: Partial<NameStyle> | null
+  is_bot?: boolean
 }
 
 export interface DmPeer {
