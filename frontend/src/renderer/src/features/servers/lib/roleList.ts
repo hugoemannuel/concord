@@ -9,6 +9,9 @@ export function sortRoles(roles: Role[]): Role[] {
   })
 }
 
+/** Cargo que ninguém dá, tira ou apaga: o fixo dos bots e o próprio de cada bot. */
+export const isManagedRole = (role: Role): boolean => Boolean(role.is_system || role.bot_id)
+
 /** Troca (ou inclui) o cargo na lista, mantendo a ordem da hierarquia. */
 export function upsertRole(roles: Role[], role: Role): Role[] {
   const exists = roles.some((r) => r.id === role.id)
@@ -38,7 +41,7 @@ export function stripRoleFromMembers<T extends { role_ids?: string[] }>(
 
 /**
  * Cargos que o ator pode dar ou tirar de outros: os abaixo do seu mais alto (o
- * dono, todos), sem o @everyone e sem o cargo de sistema (Bots).
+ * dono, todos), sem o @everyone, sem o cargo de sistema (Bots) e sem o de um bot.
  */
 export function assignableRoles(
   roles: Role[],
@@ -47,7 +50,7 @@ export function assignableRoles(
   if (!opts.canManageRoles) return []
   return sortRoles(
     roles.filter(
-      (r) => !r.is_default && !r.is_system && (opts.isOwner || opts.actorHighest > r.position)
+      (r) => !r.is_default && !isManagedRole(r) && (opts.isOwner || opts.actorHighest > r.position)
     )
   )
 }
