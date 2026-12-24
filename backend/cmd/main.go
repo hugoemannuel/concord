@@ -40,6 +40,11 @@ func main() {
 		fmt.Println(lifecycle.SocketActivationCapability)
 		return
 	}
+	// `go run ./cmd openapi`: a referência da API pública, que o site publica.
+	if isSubcommand(os.Args, "openapi") {
+		must(printOpenAPI(os.Stdout), "")
+		return
+	}
 
 	loadEnv()
 

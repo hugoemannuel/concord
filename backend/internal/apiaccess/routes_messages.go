@@ -52,7 +52,7 @@ var conversationRoutes = []Route{
 
 // O tópico só tem nome e contagem; a lista de posts do fórum traz o texto de cada um.
 var topicRoutes = []Route{
-	both("GET", "/api/servers/:id/topics", cred.ScopeMessagesRead, "Lista os tópicos ativos do servidor que você segue"),
+	both("GET", "/api/servers/:id/topics", cred.ScopeMessagesRead, "Lista os tópicos ativos dos canais que você vê; dos fóruns, só os que você segue"),
 	both("GET", "/api/channels/:channelId/topics", cred.ScopeMessagesRead, "Lista os tópicos de um canal"),
 	both("POST", "/api/channels/:channelId/topics", cred.ScopeMessagesSend, "Abre um tópico num canal").sending(),
 	both("GET", "/api/topics/:id", cred.ScopeMessagesRead, "Mostra um tópico"),
