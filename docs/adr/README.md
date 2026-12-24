@@ -150,3 +150,4 @@ O que fica mais fácil, o que fica mais difícil, o que precisa ser feito depois
 - [0122. Levar o som do aparelho na transmissão de tela do app, por uma segunda conexão](0122-som-da-transmissao-no-app-mobile.md)
 - [0123. Festas em tela cheia, uma vez por conta, com a data no servidor](0123-festas-em-tela-cheia-uma-vez-por-conta.md)
 - [0124. Pacote de figurinhas do app na mesma tabela das de servidor, aberto só na temporada](0124-pacote-de-figurinhas-de-natal.md)
+- [0125. Retrospectiva do ano contada na hora, em telas cheias desenhadas pelo próprio app](0125-retrospectiva-do-ano.md)

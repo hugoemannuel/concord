@@ -174,6 +174,7 @@ func wire(ctx context.Context, db *pgxpool.Pool) *app {
 	a.wireServerLevel()
 	a.wireServerRanking()
 	a.wireServerStats()
+	a.wireRetrospectiva(badges)
 	a.wireRankPrivacy()
 	a.wirePersonalNotes()
 	a.wireMusicSessions()
