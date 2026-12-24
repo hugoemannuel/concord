@@ -9,6 +9,11 @@ describe('botErrorText', () => {
     expect(botErrorText(new ApiError(429, 'x'))).toContain('Espere')
   })
 
+  it('o motivo da conferência do endereço vem do servidor', () => {
+    const err = new ApiError(400, 'O endereço não aceitou a conexão.', 'interactions_url_failed')
+    expect(botErrorText(err)).toBe('O endereço não aceitou a conexão.')
+  })
+
   it('nunca mostra o texto cru do servidor', () => {
     expect(botErrorText(new ApiError(500, 'internal error', 'internal'))).toBe('Não deu certo agora. Tente de novo.')
     expect(botErrorText(new Error('boom'), 'Outro.')).toBe('Outro.')

@@ -60,6 +60,12 @@ function InteractionsPanel({ bot }: { bot: Bot }): React.JSX.Element {
       title="Receber comandos por HTTP"
       hint="Para quem tem um servidor na internet: a Salinha manda cada comando para este endereço, assinado com a chave abaixo. Vazio, o bot recebe pela conexão normal."
     >
+      {bot.interactions_disabled_at && (
+        <p role="alert" className="break-words rounded-lg bg-danger/10 px-3 py-2 text-ds-sm text-danger">
+          Este endereço falhou muitas vezes seguidas e foi desligado. {bot.interactions_error} Arrume e salve de novo
+          para religar.
+        </p>
+      )}
       <form onSubmit={save} className="flex flex-col gap-2 sm:flex-row">
         <Input
           type="url"
@@ -74,7 +80,7 @@ function InteractionsPanel({ bot }: { bot: Bot }): React.JSX.Element {
           variant="secondary"
           className="shrink-0"
           loading={busy}
-          disabled={url.trim() === (bot.interactions_url ?? '')}
+          disabled={!bot.interactions_disabled_at && url.trim() === (bot.interactions_url ?? '')}
         >
           Salvar
         </Button>

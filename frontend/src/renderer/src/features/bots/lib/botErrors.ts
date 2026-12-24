@@ -23,9 +23,13 @@ const MESSAGES: Record<string, string> = {
 
 const TOO_FAST = 'Você fez isso muitas vezes seguidas. Espere um pouco e tente de novo.'
 
+/** A conferência do endereço HTTP: o motivo vem do servidor, escrito para a pessoa. */
+const URL_FAILED = 'interactions_url_failed'
+
 /** Nunca o texto cru do servidor: o do código, o das permissões ou o genérico. */
 export function botErrorText(err: unknown, fallback = 'Não deu certo agora. Tente de novo.'): string {
   const { code, status } = (err ?? {}) as { code?: unknown; status?: unknown }
+  if (code === URL_FAILED && err instanceof Error) return err.message
   if (typeof code === 'string') return MESSAGES[code] ?? permissionError(code, fallback)
   return status === 429 ? TOO_FAST : fallback
 }

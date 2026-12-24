@@ -36,6 +36,10 @@ export interface Bot extends PublicBot {
   listing: BotListing
   listing_note: string | null
   interactions_url: string | null
+  /** O endereço falhou demais e foi desligado; salvar de novo religa. */
+  interactions_disabled_at?: string | null
+  /** A última falha do endereço, em português. */
+  interactions_error?: string | null
   public_key: string
   suspended: boolean
   updated_at: string
