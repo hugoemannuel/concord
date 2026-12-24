@@ -8,12 +8,6 @@ import { useAddBotStore } from '../../store/addBotStore'
 import CopyField from '../CopyField'
 import LoadGate from '../LoadGate'
 
-/** O servidor do começo rápido: o escolhido ou o primeiro em que o bot já está. */
-export function chosenTarget(targets: InstallTarget[] | null, picked: string | null): InstallTarget | null {
-  if (!targets) return null
-  return targets.find((t) => t.id === picked) ?? targets.find((t) => t.installed) ?? targets[0] ?? null
-}
-
 function NoServer({ bot }: { bot: Bot }): React.JSX.Element {
   return (
     <div className="flex flex-col gap-3">

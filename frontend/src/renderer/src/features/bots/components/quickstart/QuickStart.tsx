@@ -2,6 +2,7 @@ import { useState, type ComponentType } from 'react'
 import { ListIcon, SparkleIcon, WrenchIcon, type IconProps } from '../../../../shared/ui/icons'
 import type { Bot } from '../../api/bots'
 import { useInstallTargets } from '../../hooks/useInstallTargets'
+import { chosenTarget } from '../../lib/installPlan'
 import { RulesEditor } from '../../lib/rulesEditorSlot'
 import { useMyBotsStore } from '../../store/myBotsStore'
 import Panel from '../Panel'
@@ -10,7 +11,7 @@ import AiPath from './AiPath'
 import CodePath from './CodePath'
 import NoCodePath from './NoCodePath'
 import type { PathId, PathProps } from './paths'
-import ServerChooser, { chosenTarget } from './ServerChooser'
+import ServerChooser from './ServerChooser'
 
 interface Path {
   id: PathId

@@ -1,4 +1,4 @@
-import type { Bot, BotListing } from '../api/bots'
+import type { Bot, BotListing, PublicBot } from '../api/bots'
 
 // O estado do bot em palavras (etiqueta da lista e bloco da vitrine).
 
@@ -30,4 +30,10 @@ export function listingBlock(bot: Bot): string | null {
 export function serverCountText(count: number): string {
   if (count <= 0) return 'Em nenhum servidor ainda'
   return count === 1 ? 'Em 1 servidor' : `Em ${count} servidores`
+}
+
+/** "Criado por Bia · Em 3 servidores". */
+export function botByline(bot: PublicBot): string {
+  const owner = bot.owner ? `Criado por ${bot.owner.display_name}` : 'Sem dono'
+  return `${owner} · ${serverCountText(bot.server_count)}`
 }

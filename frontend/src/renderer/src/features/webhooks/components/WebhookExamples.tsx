@@ -23,7 +23,8 @@ export default function WebhookExamples({
         <div className="flex flex-col gap-3 pb-3 text-ds-sm text-muted">
           <ol className="list-decimal space-y-1 pl-5">
             <li>
-              No repositório, abra <b className="text-normal">Settings → Webhooks → Add webhook</b>.
+              No repositório, abra <b className="text-normal">Settings</b>, <b className="text-normal">Webhooks</b> e{' '}
+              <b className="text-normal">Add webhook</b>.
             </li>
             <li>
               Em <b className="text-normal">Payload URL</b>, cole este endereço (ele termina em /github):

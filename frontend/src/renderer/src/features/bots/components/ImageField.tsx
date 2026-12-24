@@ -6,12 +6,7 @@ import { ImageAddIcon } from '../../../shared/ui/icons'
 import { profileMediaSrc } from '../../profile/lib/profileMedia'
 import { imageFileError, PROFILE_IMAGE_TYPES, type MediaChange } from '../../profile/lib/profileValidation'
 import ImageCropModal from '../../settings/components/ImageCropModal'
-
-/** A imagem que a tela mostra: a escolhida agora, nenhuma ou a salva. */
-export function shownImage(change: MediaChange, saved: string | null | undefined): string | null {
-  if (change.kind === 'set') return change.previewUrl
-  return change.kind === 'remove' ? null : (saved ?? null)
-}
+import { shownImage } from '../lib/shownImage'
 
 const BOX = { avatar: 'size-16 rounded-full', banner: 'h-16 w-44 rounded-lg' }
 

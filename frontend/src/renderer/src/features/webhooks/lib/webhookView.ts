@@ -10,6 +10,7 @@ export const webhookUrl = (webhook: Webhook, origin: string): string => origin +
 
 /** Para mostrar na tela: quem copia leva o endereço inteiro. */
 export const webhookUrlHidden = (webhook: Webhook, origin: string): string =>
+  // design-allow: máscara do segredo, não é ícone
   webhookUrl(webhook, origin).replace(webhook.token, '••••••••')
 
 /** Só aspas duplas: a mesma linha roda no Terminal, no bash e no Prompt do Windows. */

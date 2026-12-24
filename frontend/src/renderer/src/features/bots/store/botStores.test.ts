@@ -9,7 +9,7 @@ vi.stubGlobal('sessionStorage', {
   removeItem: (k: string) => memory.delete(k)
 })
 
-import { useAuthStore } from '../../auth/store/authStore'
+import { useAuthStore, type User } from '../../auth/store/authStore'
 import { createBot, deleteBot, listMyBots } from '../api/bots'
 import { BOT_ID, fullBot } from '../lib/botFixture'
 import { useSettingsStore } from '../../settings/store/settingsStore'
@@ -17,7 +17,7 @@ import { useAddBotStore } from './addBotStore'
 import { useBotsPageStore } from './botsPageStore'
 import { useMyBotsStore } from './myBotsStore'
 
-const as = (id: string | null): void => useAuthStore.setState({ user: id ? ({ id } as never) : null })
+const as = (id: string | null): void => useAuthStore.setState({ user: id ? ({ id } as User) : null })
 
 describe('meus bots', () => {
   beforeEach(() => {

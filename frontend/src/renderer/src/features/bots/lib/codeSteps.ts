@@ -12,6 +12,7 @@ export function envFile(token: string | null, url: string): string {
 
 /** Para mostrar na tela: quem copia leva o token inteiro. */
 export function hideToken(text: string, token: string | null): string {
+  // design-allow: máscara do segredo, não é ícone
   return token ? text.replaceAll(token, `${token.slice(0, 3)}••••••••`) : text
 }
 

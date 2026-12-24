@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { Perm } from '../../servers/lib/permissions'
+import type { InstallTarget } from '../api/bots'
 import { publicBot } from './botFixture'
 import { DEFAULT_BOT_PERMISSIONS } from './botPermissions'
 import { firstTarget, installPlan } from './installPlan'
 
 const TALK = Perm.VIEW_CHANNEL | Perm.SEND_MESSAGES
-const target = (over = {}) => ({ id: 's1', name: 'Turma', icon_url: null, installed: false, permissions: TALK, ...over })
+const target = (over: Partial<InstallTarget> = {}): InstallTarget => ({ id: 's1', name: 'Turma', icon_url: null, installed: false, permissions: TALK, ...over })
 
 describe('o que vai ser aceito ao instalar', () => {
   it('o que o bot pede, menos o que a pessoa não tem e o que ela tirou', () => {

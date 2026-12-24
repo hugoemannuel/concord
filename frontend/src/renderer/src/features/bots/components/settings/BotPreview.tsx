@@ -5,7 +5,7 @@ import { DEFAULT_BANNER } from '../../../profile/lib/profileMedia'
 import { profileThemeLook, resolveProfileTheme } from '../../../profile/lib/profileTheme'
 import type { Bot } from '../../api/bots'
 import type { BotDraft } from '../../lib/botDraft'
-import { shownImage } from '../ImageField'
+import { shownImage } from '../../lib/shownImage'
 
 const LOOK = profileThemeLook(resolveProfileTheme(null))
 

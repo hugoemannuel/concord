@@ -1,14 +1,8 @@
 import type { ReactNode } from 'react'
 import Avatar from '../../../shared/ui/Avatar'
 import type { PublicBot } from '../api/bots'
-import { serverCountText } from '../lib/listingView'
+import { botByline } from '../lib/listingView'
 import { BotBadges } from './BotBadges'
-
-/** "Criado por Bia · Em 3 servidores". */
-export function botByline(bot: PublicBot): string {
-  const owner = bot.owner ? `Criado por ${bot.owner.display_name}` : 'Sem dono'
-  return `${owner} · ${serverCountText(bot.server_count)}`
-}
 
 /** Foto, nome, selos e uma linha embaixo: o topo de todo cartão de bot. */
 export default function BotHeading({

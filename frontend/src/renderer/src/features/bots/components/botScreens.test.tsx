@@ -11,18 +11,20 @@ vi.spyOn(React, 'useSyncExternalStore').mockImplementation((_subscribe, getSnaps
 
 import { Perm } from '../../servers/lib/permissions'
 import type { InstallTarget } from '../api/bots'
+import type { Loaded } from '../hooks/useLoad'
 import { BOT_ID, fullBot, publicBot } from '../lib/botFixture'
+import { canAdd, chosenTarget } from '../lib/installPlan'
 import { useAddBotStore } from '../store/addBotStore'
 import { useMyBotsStore } from '../store/myBotsStore'
 import AddBotForm from './add/AddBotForm'
-import { BotCardView, canAdd } from './card/BotCardExtras'
+import { BotCardView } from './card/BotCardExtras'
 import BotHeading from './BotHeading'
 import LoadGate from './LoadGate'
 import { OnlineSign } from './quickstart/BotOnlineSign'
 import AiPath from './quickstart/AiPath'
 import CodePath from './quickstart/CodePath'
 import NoCodePath from './quickstart/NoCodePath'
-import ServerChooser, { chosenTarget } from './quickstart/ServerChooser'
+import ServerChooser from './quickstart/ServerChooser'
 import AccessTab from './settings/AccessTab'
 import AdvancedTab from './settings/AdvancedTab'
 import BotProfileTab from './settings/BotProfileTab'
@@ -96,7 +98,7 @@ describe('começo rápido', () => {
   })
 
   it('oferece adicionar aqui, ou diz que já está', () => {
-    const state = (data: InstallTarget[]) => ({ data, failed: false, reload: noop, setData: noop })
+    const state = (data: InstallTarget[]): Loaded<InstallTarget[]> => ({ data, failed: false, reload: noop, setData: noop })
     const chooser = (data: InstallTarget[], bot = fullBot()): string =>
       html(<ServerChooser bot={bot} targets={state(data)} target={data[0] ?? null} onPick={noop} />)
     expect(chooser([target()])).toContain('Adicionar aqui')

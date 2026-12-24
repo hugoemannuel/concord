@@ -38,3 +38,13 @@ export function firstTarget(targets: InstallTarget[], wanted: string | null): st
   if (free.some((t) => t.id === wanted)) return wanted
   return free.length === 1 ? free[0].id : null
 }
+
+/** O servidor do começo rápido: o escolhido ou o primeiro em que o bot já está. */
+export function chosenTarget(targets: InstallTarget[] | null, picked: string | null): InstallTarget | null {
+  if (!targets) return null
+  return targets.find((t) => t.id === picked) ?? targets.find((t) => t.installed) ?? targets[0] ?? null
+}
+
+/** Público, qualquer um adiciona; privado, só o dono. */
+export const canAdd = (bot: PublicBot, meId: string | undefined): boolean =>
+  bot.visibility === 'public' || (Boolean(meId) && bot.owner?.id === meId)

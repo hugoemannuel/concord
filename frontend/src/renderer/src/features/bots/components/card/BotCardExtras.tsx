@@ -7,6 +7,7 @@ import { listBotCommands, type CardCommand } from '../../api/channelCommands'
 import { getBot, type PublicBot } from '../../api/bots'
 import { useLoad } from '../../hooks/useLoad'
 import { channelIdFromPath } from '../../lib/channelPath'
+import { canAdd } from '../../lib/installPlan'
 import { useAddBotStore } from '../../store/addBotStore'
 
 const MAX_COMMANDS = 8
@@ -34,10 +35,6 @@ function Commands({ commands }: { commands: CardCommand[] }): React.JSX.Element 
     </div>
   )
 }
-
-/** Público, qualquer um adiciona; privado, só o dono. */
-export const canAdd = (bot: PublicBot, meId: string | undefined): boolean =>
-  bot.visibility === 'public' || (Boolean(meId) && bot.owner?.id === meId)
 
 export function BotCardView({
   bot,

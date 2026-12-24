@@ -1,6 +1,6 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi, type Mock } from 'vitest'
 import { fullBot } from './botFixture'
-import { draftOf, draftErrors, isDirty, patchOf, saveDraft, type BotDraft } from './botDraft'
+import { draftOf, draftErrors, isDirty, patchOf, saveDraft, type BotDraft, type SaveBotApi } from './botDraft'
 
 const bot = fullBot({ bio: 'oi', accent_color: '#5865f2' })
 const draft = (over: Partial<BotDraft> = {}): BotDraft => ({ ...draftOf(bot), ...over })
@@ -26,7 +26,7 @@ describe('rascunho do perfil do bot', () => {
 })
 
 describe('salvar', () => {
-  const api = () => ({
+  const api = (): { [K in keyof SaveBotApi]: Mock<SaveBotApi[K]> } => ({
     update: vi.fn().mockResolvedValue(fullBot({ name: 'texto' })),
     upload: vi.fn().mockResolvedValue(fullBot({ name: 'foto' })),
     removeImage: vi.fn().mockResolvedValue(fullBot({ name: 'sem banner' }))

@@ -54,7 +54,8 @@ export default function AccessTab({ bot }: { bot: Bot }): React.JSX.Element {
         />
         {bot.reads_messages && bot.server_count > 0 && (
           <p className="rounded-lg bg-warning/10 px-3 py-2 text-ds-sm text-warning">
-            Nos servidores em que ele já está, quem gerencia ainda precisa aceitar: Configurações do servidor → Bots.
+            Nos servidores em que ele já está, quem gerencia ainda precisa aceitar, em Bots nas
+            configurações do servidor.
           </p>
         )}
       </Panel>
