@@ -15,15 +15,11 @@ const anID = "7f0c0000-0000-4000-8000-000000000001"
 
 // noTool: rotas abertas à pessoa que não viraram ferramenta, e por quê.
 var noTool = map[string]string{
-	"GET /api/forward/targets":               "ver_servidor já dá os canais",
-	"GET /api/users/me/server-roles":         "ver_servidor diz os cargos da pessoa (you)",
-	"PUT /api/servers/*/channels/order":      "rota dos apps antigos; mover_canal",
-	"PUT /api/servers/*/categories/layout":   "mover_canal e mover_categoria",
-	"POST /api/expressions/resolve":          "é do app, para desenhar emoji de fora",
-	"GET /api/plugins/*/servers":             "é da tela de instalar",
-	"POST /api/plugins/preview":              "é da tela de editar",
-	"POST /api/plugins/*/reports":            "denúncia é ato da pessoa, no app",
-	"GET /api/servers/*/plugins/*/storage/*": "é do SDK do plugin",
+	"GET /api/forward/targets":             "ver_servidor já dá os canais",
+	"GET /api/users/me/server-roles":       "ver_servidor diz os cargos da pessoa (you)",
+	"PUT /api/servers/*/channels/order":    "rota dos apps antigos; mover_canal",
+	"PUT /api/servers/*/categories/layout": "mover_canal e mover_categoria",
+	"POST /api/expressions/resolve":        "é do app, para desenhar emoji de fora",
 }
 
 func TestTabelaDeFerramentas(t *testing.T) {

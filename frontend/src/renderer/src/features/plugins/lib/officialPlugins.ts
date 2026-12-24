@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react'
-import type { IconProps } from '../../../shared/ui/icons'
+import { SparkleIcon, type IconProps } from '../../../shared/ui/icons'
+import McpPluginCard from '../../mcp/components/McpPluginCard'
 
 /**
  * Plugin feito pela Salinha e embutido no app: um componente nosso, sem iframe,
@@ -15,4 +16,12 @@ export interface OfficialPlugin {
 }
 
 /** Plugin oficial novo = uma linha aqui. */
-export const OFFICIAL_PLUGINS: OfficialPlugin[] = []
+export const OFFICIAL_PLUGINS: OfficialPlugin[] = [
+  {
+    id: 'mcp',
+    name: 'MCP da Salinha',
+    description: 'Use a Salinha pelo Claude, ChatGPT, Cursor e outros.',
+    icon: SparkleIcon,
+    Content: McpPluginCard
+  }
+]
