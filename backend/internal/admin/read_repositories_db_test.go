@@ -175,3 +175,27 @@ func TestDBContagensDaVisaoGeral(t *testing.T) {
 		t.Fatalf("mensagens em 24 h a mais = %d, quer 1", got)
 	}
 }
+
+// O detalhe separa o bot da comunidade, que o time suspende, do bot do sistema.
+func TestDBDetalheDizSeOBotEDaComunidade(t *testing.T) {
+	db := openTestDB(t)
+	ctx := context.Background()
+	repo := NewUsersRepository(db)
+	id := uuid.NewString()
+	exec(t, db, `INSERT INTO users (id, username, display_name, email, password_hash, is_bot, bot_kind)
+		VALUES ($1, $2::text, $2::text, $2::text, 'x', TRUE, 'app')`, id, "b"+id[:12])
+	t.Cleanup(func() { exec(t, db, `DELETE FROM users WHERE id = $1`, id) })
+	for _, community := range []bool{true, false} {
+		if !community {
+			exec(t, db, `UPDATE users SET bot_kind = NULL WHERE id = $1`, id)
+		}
+		detail, err := repo.Account(ctx, id)
+		if err != nil || !detail.IsBot || detail.CommunityBot != community {
+			t.Errorf("Account = %+v, %v; quer community_bot %v", detail, err, community)
+		}
+		target, err := repo.Target(ctx, id)
+		if err != nil || !target.IsBot || target.CommunityBot != community {
+			t.Errorf("Target = %+v, %v", target, err)
+		}
+	}
+}

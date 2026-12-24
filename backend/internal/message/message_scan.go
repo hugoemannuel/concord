@@ -61,7 +61,7 @@ type messageRow struct {
 	replyID, replyAuthorID, replyUsername, replyDisplayName, replyContent *string
 	replyAvatarURL, replyDecorationURL                                    *string
 	replyStyle                                                            namestyle.Style
-	replyIsBot                                                            *bool
+	replyIsBot, replyFleeting                                             *bool
 
 	stickerServerID, stickerName, stickerContentType *string
 
@@ -98,6 +98,7 @@ func (r *messageRow) dest() []any {
 		&r.replyStyle,
 		&r.replyDecorationURL,
 		&r.replyContent,
+		&r.replyFleeting,
 		&msg.Author.IsBot,
 		&r.replyIsBot,
 		&msg.WebhookID,
@@ -152,7 +153,8 @@ func (r *messageRow) reply() *ReplyPreview {
 			AvatarDecorationURL: r.replyDecorationURL,
 			IsBot:               r.replyIsBot != nil && *r.replyIsBot,
 		},
-		Content: orEmpty(r.replyContent),
+		Content:  orEmpty(r.replyContent),
+		Fleeting: r.replyFleeting != nil && *r.replyFleeting,
 	}
 }
 

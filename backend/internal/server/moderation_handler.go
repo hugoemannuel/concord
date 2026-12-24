@@ -29,6 +29,8 @@ func respondModeration(c *gin.Context, err error) {
 		code = "invalid"
 	case errors.Is(err, ErrInvalidNickname):
 		code = "invalid_nickname"
+	case errors.Is(err, ErrReservedNickname):
+		code = "reserved_name"
 	default:
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal error", "code": "internal"})
 		return

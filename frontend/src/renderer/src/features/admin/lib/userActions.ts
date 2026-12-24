@@ -92,9 +92,16 @@ export const ACTION_COPY: Record<UserActionKind, ActionCopy> = {
   }
 }
 
+/** Bot da comunidade: só suspender e reativar. Os do sistema, nada. */
+function botActions(d: UserDetail): UserActionKind[] {
+  if (!d.community_bot) return []
+  return [d.suspended_at ? 'reativar' : 'suspender']
+}
+
 /** As ações que aparecem no detalhe, na ordem dos botões (myId nulo = ainda não sei quem sou). */
 export function visibleActions(d: UserDetail, myId: string | null): UserActionKind[] {
-  if (d.is_bot || d.removed) return []
+  if (d.removed) return []
+  if (d.is_bot) return botActions(d)
   // Sem saber quem sou ainda, pode ser a própria conta: nada destrutivo.
   const self = myId === null || d.id === myId
   const actions: UserActionKind[] = []
@@ -150,7 +157,7 @@ export function actionErrorMessage(err: unknown): string {
 
 /** Por que a conta não tem ação nenhuma (bot, apagada ou a sua); null = tem. */
 export function noActionsReason(d: UserDetail, myId: string | null): string | null {
-  if (d.is_bot) return 'Conta de bot: o painel não age sobre ela.'
+  if (d.is_bot && !d.community_bot) return 'Conta de bot: o painel não age sobre ela.'
   if (d.removed) return 'Conta apagada: o painel não age sobre ela.'
   return visibleActions(d, myId).length === 0 ? 'Nada a fazer na sua própria conta.' : null
 }

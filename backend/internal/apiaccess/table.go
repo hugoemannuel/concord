@@ -21,6 +21,9 @@ type Route struct {
 	Scope string `json:"scope,omitempty"`
 	// Reads: mostra mensagens de canal; o bot só passa com "ler mensagens" ligado.
 	Reads bool `json:"reads_messages,omitempty"`
+	// Shows: a resposta traz mensagem que pode ser de outra pessoa, então o token
+	// de pessoa também precisa do escopo de ler.
+	Shows bool `json:"shows_messages,omitempty"`
 	// Sends: manda mensagem; conta também no limite por canal.
 	Sends bool `json:"sends_message,omitempty"`
 	// Summary: o que a rota faz, para a documentação.
@@ -38,7 +41,10 @@ func person(method, path, scope, summary string) Route {
 }
 
 // reading: a rota devolve mensagens de canal.
-func (r Route) reading() Route { r.Reads = true; return r }
+func (r Route) reading() Route { r.Reads, r.Shows = true, true; return r }
+
+// showing: a rota devolve uma mensagem de conversa.
+func (r Route) showing() Route { r.Shows = true; return r }
 
 // sending: a rota manda mensagem.
 func (r Route) sending() Route { r.Sends = true; return r }

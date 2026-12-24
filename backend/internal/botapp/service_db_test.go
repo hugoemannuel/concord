@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"gin-quickstart/backend/internal/permission"
+	"gin-quickstart/backend/internal/server"
 )
 
 func ptr[T any](v T) *T { return &v }
@@ -218,8 +219,8 @@ func TestDBTokenEExclusao(t *testing.T) {
 	}
 	var fallen []string
 	e.creds.OnRevoked(func(id string) { fallen = append(fallen, id) })
-	server := e.server(e.owner)
-	if _, err := e.installer.Install(ctx, server, e.owner, bot.ID, Install{}); err != nil {
+	serverID := e.server(e.owner)
+	if _, err := e.installer.Install(ctx, serverID, e.owner, bot.ID, Install{}); err != nil {
 		t.Fatal(err)
 	}
 	if err := e.bots.Delete(ctx, bot); err != nil {
@@ -263,5 +264,42 @@ func TestDBDonoSuspensoOuExcluido(t *testing.T) {
 	}
 	if n := e.count(`SELECT count(*) FROM bots WHERE owner_id IS NULL`); n != 0 {
 		t.Errorf("%d bots sem dono", n)
+	}
+}
+
+type failingEraser struct{}
+
+func (failingEraser) Delete(context.Context, string) error { return errors.New("banco fora") }
+
+// Não deu para apagar: o bot continua inteiro, mas as conexões dele caem e o token é conferido de novo.
+func TestDBExclusaoQueFalhaDerrubaAsConexoes(t *testing.T) {
+	e := newEnv(t)
+	ctx := context.Background()
+	bot, _ := e.bot(e.owner, "Ajudante", false)
+	serverID := e.server(e.owner)
+	e.installer.Install(ctx, serverID, e.owner, bot.ID, Install{})
+	fallen := 0
+	e.creds.OnRevoked(func(string) { fallen++ })
+	e.bots.Eraser = failingEraser{}
+	if err := e.bots.Delete(ctx, bot); err == nil || fallen != 1 {
+		t.Errorf("Delete = %v, %d avisos; quer erro e 1", err, fallen)
+	}
+	if n := e.count(`SELECT count(*) FROM roles WHERE bot_id = $1`, bot.ID); n != 1 {
+		t.Error("a exclusão falhou e o cargo saiu mesmo assim")
+	}
+}
+
+func TestDBApelidoDeBotNaoImita(t *testing.T) {
+	e := newEnv(t)
+	ctx := context.Background()
+	bot, _ := e.bot(e.owner, "Ajudante", false)
+	if err := e.bots.CheckNickname(ctx, bot.ID, "M4estro"); !errors.Is(err, server.ErrReservedNickname) {
+		t.Errorf("bot Maestro: %v", err)
+	}
+	if err := e.bots.CheckNickname(ctx, bot.ID, "Dados"); err != nil {
+		t.Errorf("apelido comum: %v", err)
+	}
+	if err := e.bots.CheckNickname(ctx, e.owner, "Maestro"); err != nil {
+		t.Errorf("pessoa segue a regra de sempre: %v", err)
 	}
 }

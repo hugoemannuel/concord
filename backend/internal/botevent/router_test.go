@@ -62,6 +62,13 @@ func (w *world) ChannelPerms(_ context.Context, channelID, userID string) (int64
 }
 func (w *world) ChannelServerID(context.Context, string) (string, error) { return "s1", w.broken }
 
+func (w *world) ParentChannel(_ context.Context, channelID string) string {
+	if ref, ok := w.snap.Topic(channelID); ok {
+		return ref.ParentID
+	}
+	return channelID
+}
+
 func (w *world) Reads(_ context.Context, botID, _ string) (bool, error) { return w.reads[botID], nil }
 
 func (w *world) MentionedUserIDs(context.Context, string, message.Message) ([]string, error) {
@@ -228,6 +235,34 @@ func TestCitacaoEscondidaDeQuemNaoLe(t *testing.T) {
 		}
 		if !strings.Contains(string(full.JSON()), "segredo") || full.Addressed {
 			t.Errorf("quem lê recebeu %s", full.JSON())
+		}
+	})
+}
+
+// A citação de uma mensagem passageira não vai nem a quem lê, nem na DM.
+func TestCitacaoPassageiraNaoVaiANenhumBot(t *testing.T) {
+	run(t, func(t *testing.T, r *rig) {
+		quote := func(author string) *message.ReplyPreview {
+			return &message.ReplyPreview{AuthorID: author, Content: "segredo", Fleeting: true}
+		}
+		ev := post("topico", ana, "viu?")
+		ev.Message.ReplyTo = quote("bia")
+		r.after(func() {
+			r.PublishMessageUpdate(message.UpdateEvent{ServerID: "s1", ChannelID: ev.ChannelID, Message: ev.Message})
+		})
+		if data := string(r.inbox.events[reader].JSON()); strings.Contains(data, "segredo") || !strings.Contains(data, `"parent_id":"aberto"`) {
+			t.Errorf("quem lê recebeu %s", data)
+		}
+		dm := "d1"
+		direct := message.CreateEvent{ConversationID: &dm, UserIDs: []string{ana, quiet}, Message: message.Message{AuthorID: ana, ConversationID: &dm, ReplyTo: quote(ana)}}
+		r.after(func() { r.PublishMessageCreate(direct) })
+		if data := string(r.inbox.events[quiet].JSON()); strings.Contains(data, "segredo") {
+			t.Errorf("na DM recebeu %s", data)
+		}
+		direct.Message.ReplyTo = quote(quiet)
+		r.after(func() { r.PublishMessageCreate(direct) })
+		if data := string(r.inbox.events[quiet].JSON()); !strings.Contains(data, "segredo") {
+			t.Errorf("a própria mensagem citada: %s", data)
 		}
 	})
 }

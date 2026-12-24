@@ -3,10 +3,12 @@ package botgateway
 import (
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
 	"gin-quickstart/backend/internal/platform/authctx"
+	"gin-quickstart/backend/internal/platform/ratelimit"
 
 	"github.com/gin-gonic/gin"
 )
@@ -17,20 +19,37 @@ type Handler struct {
 	gateway *Gateway
 	// publicURL: endereço da API visto de fora (API_PUBLIC_URL); vazio = o do pedido.
 	publicURL string
+	// connects: cada conexão nova pode avisar a presença a todos os apps.
+	connects *ratelimit.Limiter
 }
 
+// connectsPerMinute por bot: sobra para reconectar, não para ficar em laço.
+const connectsPerMinute = 10
+
 func NewHandler(gateway *Gateway, publicURL string) *Handler {
-	return &Handler{gateway: gateway, publicURL: publicURL}
+	return &Handler{gateway: gateway, publicURL: publicURL, connects: ratelimit.New(connectsPerMinute, time.Minute, 20000)}
 }
 
 // Ticket: GET /bots/@me/gateway, com o token do bot.
 func (h *Handler) Ticket(c *gin.Context) {
-	value, ok := h.gateway.tickets.issue(c.GetString(authctx.UserIDKey), authctx.CredentialOf(c).ID)
+	botID := c.GetString(authctx.UserIDKey)
+	if retry, ok := h.connects.Allow(botID); !ok {
+		tooMany(c, retry)
+		return
+	}
+	value, ok := h.gateway.tickets.issue(botID, authctx.CredentialOf(c).ID)
 	if !ok {
-		c.JSON(http.StatusTooManyRequests, gin.H{"error": "muitos tickets em aberto, espere um pouco", "code": "rate_limited", "retry_after": int(TicketTTL / time.Second)})
+		tooMany(c, TicketTTL)
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"url": h.socketURL(c.Request), "ticket": value, "expires_in": int(TicketTTL / time.Second)})
+}
+
+func tooMany(c *gin.Context, retry time.Duration) {
+	seconds := ratelimit.RetryAfterSeconds(retry)
+	c.Header("Retry-After", seconds)
+	n, _ := strconv.Atoi(seconds)
+	c.JSON(http.StatusTooManyRequests, gin.H{"error": "muitas conexões, espere um pouco", "code": "rate_limited", "retry_after": n})
 }
 
 // socketURL é o endereço do WebSocket, sem o ticket.

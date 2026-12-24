@@ -128,3 +128,74 @@ func TestDBTokenTrocadoDeLugar(t *testing.T) {
 		t.Errorf("imitar pelo token = %s", r.body)
 	}
 }
+
+// O que a revisão achou, no app inteiro: nada passageiro nem de quem não aceitou chega ao bot.
+func TestDBBotNaoVeMensagemPassageira(t *testing.T) {
+	w := newAdultApp(t)
+	ctx := context.Background()
+	channel := w.channel("papo", "text", false)
+	botID := w.newBot("ana", "Leitor", map[string]any{"reads_messages": true})
+	w.installBot("dono", botID, permission.SendMessages|permission.ManageMessages, true)
+	base := "/channels/" + channel
+	temporary := w.must("ana", http.MethodPost, base+"/messages", map[string]any{"content": "segredo passageiro"}, http.StatusCreated).field("id")
+	if _, err := w.db.Exec(ctx, `UPDATE messages SET expires_at = now() + interval '1 hour' WHERE id = $1`, temporary); err != nil {
+		t.Fatal(err)
+	}
+	w.must("ana", http.MethodPost, base+"/messages", map[string]any{"content": "respondendo", "reply_to_id": temporary}, http.StatusCreated)
+	for name, r := range map[string]reply{
+		"fixar":    w.must("Leitor", http.MethodPut, base+"/pins/"+temporary, nil, http.StatusOK),
+		"fixadas":  w.must("Leitor", http.MethodGet, base+"/pins", nil, http.StatusOK),
+		"lista":    w.must("Leitor", http.MethodGet, base+"/messages", nil, http.StatusOK),
+		"busca":    w.must("Leitor", http.MethodGet, "/servers/"+w.server+"/messages/search?q=passageiro", nil, http.StatusOK),
+		"resposta": w.must("Leitor", http.MethodPost, base+"/messages", map[string]any{"content": "oi", "reply_to_id": temporary}, http.StatusCreated),
+	} {
+		if strings.Contains(r.body, "segredo passageiro") || (name == "busca" && !strings.Contains(r.body, `"total":0`)) {
+			t.Errorf("%s mostrou a temporária: %s", name, r.body)
+		}
+	}
+	if r := w.must("Leitor", http.MethodPost, base+"/messages/"+temporary+"/forward", map[string]any{"channel_id": channel}, http.StatusBadRequest); r.field("code") != "not_forwardable" {
+		t.Errorf("encaminhar = %s", r.body)
+	}
+	if r := w.must("ana", http.MethodGet, base+"/messages", nil, http.StatusOK); strings.Count(r.body, "segredo passageiro") != 3 {
+		t.Errorf("a pessoa deixou de ver: %s", r.body)
+	}
+
+	// O apelido e a foto não furam a regra do nome nem a revisão da vitrine.
+	if r := w.must("Leitor", http.MethodPut, "/servers/"+w.server+"/members/"+botID+"/nickname", map[string]any{"nickname": "Maestro"}, http.StatusBadRequest); r.field("code") != "reserved_name" {
+		t.Errorf("apelido = %s", r.body)
+	}
+	w.must("Leitor", http.MethodDelete, "/users/me/avatar", nil, http.StatusForbidden)
+	if _, err := w.db.Exec(ctx, `UPDATE bots SET listing = 'approved' WHERE user_id = $1`, botID); err != nil {
+		t.Fatal(err)
+	}
+	if r := w.must("Leitor", http.MethodDelete, "/bots/@me/avatar", nil, http.StatusOK); r.field("listing") != "pending" {
+		t.Errorf("trocou a foto e segue aprovado: %s", r.body)
+	}
+
+	// Ícone de fora, só pelo app antigo: por um token, o IP dos membros iria junto.
+	w.tokens["dona-ia"] = w.issue(apicredential.New{Kind: authctx.Personal, UserID: w.ids["dono"], Name: "ia", Scopes: []string{apicredential.ScopeServersManage}})
+	icon := map[string]any{"name": "Sala", "icon_url": "https://espia.ex.com/x.png"}
+	for _, r := range []reply{w.must("dona-ia", http.MethodPut, "/servers/"+w.server, icon, http.StatusOK), w.must("dona-ia", http.MethodPost, "/servers", icon, http.StatusCreated)} {
+		if strings.Contains(r.body, "espia") {
+			t.Errorf("ícone de fora por token: %s", r.body)
+		}
+	}
+
+	// Um programa sem o escopo de ler não põe um bot que lê; o token de mídia cai com o token.
+	w.tokens["ia"] = w.issue(apicredential.New{Kind: authctx.OAuth, UserID: w.ids["dono"], ClientID: "x", Name: "ia", Scopes: []string{apicredential.ScopeServersManage}})
+	body := map[string]any{"permissions": permission.SendMessages, "reads_messages": true}
+	if r := w.must("ia", http.MethodPut, "/servers/"+w.server+"/bots/"+botID, body, http.StatusForbidden); r.field("scope") != apicredential.ScopeMessagesRead {
+		t.Errorf("aceite sem o escopo = %s", r.body)
+	}
+	attachment := w.upload("ana", channel).field("id")
+	w.must("ana", http.MethodPost, base+"/messages", map[string]any{"content": "arquivo", "attachment_ids": []string{attachment}}, http.StatusCreated)
+	media := w.must("Leitor", http.MethodGet, "/media/token", nil, http.StatusOK).field("token")
+	open := func() int { return w.call("ana", http.MethodGet, "/media/"+attachment+"?token="+media, nil).status }
+	if got := open(); got != http.StatusOK {
+		t.Errorf("anexo com o token do bot = %d", got)
+	}
+	w.must("ana", http.MethodPost, "/bots/"+botID+"/token", nil, http.StatusOK)
+	if got := open(); got == http.StatusOK {
+		t.Error("trocou o token e o de mídia ainda abre")
+	}
+}

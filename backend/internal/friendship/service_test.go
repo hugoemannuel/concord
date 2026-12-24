@@ -163,7 +163,7 @@ func TestSendRequestCaseInsensitive(t *testing.T) {
 func TestBotNaoRecebePedidoDeAmizade(t *testing.T) {
 	s, st, users, rec := setup()
 	users["b"].IsBot = true
-	if _, err := s.SendRequest(context.Background(), "a", "bia"); !errors.Is(err, ErrBotUser) {
+	if _, err := s.SendRequest(context.Background(), "a", "bia"); !errors.Is(err, ErrBotFriend) {
 		t.Errorf("pedido a um bot: %v", err)
 	}
 	if len(st.rows) != 0 || len(rec.events) != 0 {

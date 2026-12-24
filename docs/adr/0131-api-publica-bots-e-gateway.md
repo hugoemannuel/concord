@@ -66,7 +66,9 @@ O dono quer bots de qualquer pessoa, tokens pessoais e IAs ligadas à conta (OAu
 - Ruins: evento perdido não volta (não há "retomar sessão"); o bot relê pela API. Vale para um processo só: com dois, o
   barramento precisaria de um canal entre eles.
 - Desligar todos os aparelhos também desliga as IAs. É de propósito: quem retoma uma conta invadida espera isso.
-- O bot não é avisado de mensagem apagada num servidor onde não lê, nem da que ele mesmo mandou.
+- O bot não recebe de volta a mensagem que mandou, nem o aviso de mensagem apagada num servidor onde não lê.
+- Mensagem passageira (temporária de canal, visualização única) não chega a bot por caminho nenhum: evento, lista, citação,
+  fixada, busca ou encaminhada. Caminho novo que mostre mensagem precisa passar por `message/bot_caller.go`.
 - `users.bot_kind` nulo continua sendo "bot do sistema": `bot.IsBot` vale só para o Maestro e o Salinha Bot.
 
 ## Fontes

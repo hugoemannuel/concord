@@ -68,7 +68,7 @@ func (h *Handler) ListChannelMessages(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, listForCaller(c, messages, func(m Message) Message { return m }))
+	c.JSON(http.StatusOK, listForCaller(c, messages, func(m *Message) *Message { return m }))
 }
 
 func (h *Handler) DeleteChannelMessage(c *gin.Context) {
@@ -125,7 +125,7 @@ func (h *Handler) ListChannelPins(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, listForCaller(c, pins, func(p PinnedMessage) Message { return p.Message }))
+	c.JSON(http.StatusOK, listForCaller(c, pins, pinnedMessage))
 }
 
 func (h *Handler) PinChannelMessage(c *gin.Context) {
@@ -142,20 +142,11 @@ func (h *Handler) PinChannelMessage(c *gin.Context) {
 
 	pinned, err := h.service.PinChannelMessage(c.Request.Context(), channelID, messageID, userID)
 	if err != nil {
-		switch {
-		case errors.Is(err, ErrPinLimitReached):
-			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error(), "code": "pin_limit_reached"})
-		case errors.Is(err, ErrMessageNotFound):
-			c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
-		case errors.Is(err, permission.ErrMissingPermission):
-			c.JSON(http.StatusForbidden, gin.H{"error": err.Error(), "code": "missing_permission"})
-		default:
-			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-		}
+		respondPinError(c, err)
 		return
 	}
 
-	c.JSON(http.StatusOK, pinned)
+	c.JSON(http.StatusOK, listForCaller(c, []PinnedMessage{*pinned}, pinnedMessage)[0])
 }
 
 func (h *Handler) UnpinChannelMessage(c *gin.Context) {
@@ -206,7 +197,7 @@ func (h *Handler) ListConversationMessages(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, listForCaller(c, messages, func(m Message) Message { return m }))
+	c.JSON(http.StatusOK, listForCaller(c, messages, func(m *Message) *Message { return m }))
 }
 
 func (h *Handler) DeleteConversationMessage(c *gin.Context) {

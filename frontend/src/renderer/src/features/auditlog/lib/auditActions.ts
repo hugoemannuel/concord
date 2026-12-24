@@ -52,8 +52,8 @@ const ACTIONS: Record<AuditAction, ActionInfo> = {
       changeOf(e, 'primary_channel') ? '{a} definiu {c} como canal principal' : '{a} atualizou o servidor'
   },
   'boasvindas.update': { label: 'Boas-vindas alteradas', tone: 'update', sentence: '{a} mudou as boas-vindas do servidor' },
-  'bot.add': { label: 'Maestro adicionado', tone: 'create', sentence: '{a} adicionou {t} ao servidor' },
-  'bot.remove': { label: 'Maestro removido', tone: 'delete', sentence: '{a} removeu {t} do servidor' },
+  'bot.add': { label: 'Bot adicionado', tone: 'create', sentence: '{a} adicionou {t} ao servidor' },
+  'bot.remove': { label: 'Bot removido', tone: 'delete', sentence: '{a} removeu {t} do servidor' },
   'invite.create': { label: 'Convite enviado', tone: 'create', sentence: '{a} convidou {t}' },
   'invite.reset': { label: 'Novo link de convite', tone: 'update', sentence: '{a} gerou um novo link de convite' },
   'invite.name': {

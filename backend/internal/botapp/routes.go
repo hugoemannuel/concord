@@ -32,10 +32,12 @@ func Routes(router *gin.RouterGroup, h *Handler, authMiddleware, requireVerified
 	bots.DELETE("/:botId", h.Delete)
 	bots.GET("/:botId/servers", h.Targets)
 	bots.POST("/:botId/token", h.NewToken)
-	bots.POST("/:botId/avatar", h.UploadImage(Avatar))
-	bots.DELETE("/:botId/avatar", h.DeleteImage(Avatar))
-	bots.POST("/:botId/banner", h.UploadImage(Banner))
-	bots.DELETE("/:botId/banner", h.DeleteImage(Banner))
+	for path, kind := range map[string]ImageKind{"/avatar": Avatar, "/banner": Banner} {
+		me.POST(path, h.uploadImage(h.self, kind))
+		me.DELETE(path, h.deleteImage(h.self, kind))
+		bots.POST("/:botId"+path, h.uploadImage(h.owned, kind))
+		bots.DELETE("/:botId"+path, h.deleteImage(h.owned, kind))
+	}
 	bots.POST("/:botId/listing", h.RequestListing)
 	bots.DELETE("/:botId/listing", h.WithdrawListing)
 	bots.PATCH("/:botId/listing/review", h.Review)

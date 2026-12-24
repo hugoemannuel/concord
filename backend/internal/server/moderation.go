@@ -17,6 +17,7 @@ var (
 	ErrBanNotFound      = errors.New("esse usuário não está banido")
 	ErrReasonTooLong    = errors.New("o motivo pode ter até 512 caracteres")
 	ErrCannotTargetSelf = errors.New("você não pode fazer isso consigo mesmo")
+	ErrReservedNickname = errors.New("este nome é parecido demais com o de um bot da Salinha ou de alguém do time; escolha outro")
 )
 
 const maxBanReason = 512

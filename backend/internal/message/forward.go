@@ -30,6 +30,9 @@ type ForwardRequest struct {
 	MessageID string
 	UserID    string
 	Target    Room
+	// ByBot: quem encaminha é um bot, que não leva adiante mensagem temporária (a
+	// cópia ficaria para sempre).
+	ByBot bool
 	// Comentário opcional, enviado como uma mensagem comum depois.
 	Comment string
 }
@@ -140,6 +143,9 @@ func (f *Forwarder) source(ctx context.Context, req ForwardRequest) (*Message, e
 	src, err := f.store.FindByID(ctx, req.MessageID)
 	if err != nil || !SameRoomTarget(src, req.Origin.ChannelID, req.Origin.ConversationID) {
 		return nil, ErrMessageNotFound
+	}
+	if req.ByBot && src.ExpiresAt != nil {
+		return nil, ErrNotForwardable
 	}
 	if err := f.checkForwardable(ctx, src); err != nil {
 		return nil, err

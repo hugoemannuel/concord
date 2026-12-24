@@ -257,7 +257,28 @@ func TestBotSoLeMensagensOndeFoiAceito(t *testing.T) {
 			t.Errorf("%s: reads = %v; quer %v", path, body["reads"], want)
 		}
 	}
-	if _, body, _ := do(r, context.Background(), "POST", "/api/channels/c1/messages", "Bearer "+personToken); body["reads"] != true {
-		t.Errorf("a pessoa lê o que as permissões dela deixam: %v", body)
+	if _, body, _ := do(r, context.Background(), "POST", "/api/channels/c1/messages", "Bearer "+personToken); body["reads"] != false {
+		t.Errorf("a pessoa que não deu o escopo de ler: %v", body)
+	}
+}
+
+// Encaminhar, fixar e votar devolvem a mensagem: mandar não basta, precisa poder ler.
+func TestRotaQueMostraMensagemPedeOEscopoDeLer(t *testing.T) {
+	send := []string{apicredential.ScopeMessagesSend}
+	both := append(send, apicredential.ScopeMessagesRead)
+	for _, key := range [][2]string{
+		{"POST", "/api/channels/:channelId/messages/:messageId/forward"}, {"PUT", "/api/channels/:channelId/pins/:messageId"},
+		{"POST", "/api/channels/:channelId/messages/:messageId/poll/end"}, {"PUT", "/api/conversations/:id/messages/:messageId/poll/votes"},
+		{"POST", "/api/conversations/:id/messages/:messageId/forward"}, {"POST", "/api/conversations/:id/messages/:messageId/poll/end"},
+	} {
+		route, open := Lookup(key[0], key[1])
+		person := apicredential.Credential{Kind: authctx.OAuth, Scopes: send}
+		if refusal := decide(person, route, open); refusal["scope"] != apicredential.ScopeMessagesRead {
+			t.Errorf("%v sem o escopo de ler = %v", key, refusal)
+		}
+		person.Scopes = both
+		if refusal := decide(person, route, open); refusal != nil {
+			t.Errorf("%v com os dois escopos = %v", key, refusal)
+		}
 	}
 }

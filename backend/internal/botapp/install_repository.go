@@ -10,9 +10,7 @@ import (
 // lockServer trava o servidor e recusa acima do limite de bots. Roda na
 // transação da instalação, com o bot já gravado como membro.
 func lockServer(ctx context.Context, tx pgx.Tx, serverID string) error {
-	var count int
-	err := tx.QueryRow(ctx, `
-		SELECT (SELECT count(*) FROM bot_installs WHERE server_id = $1) FROM servers WHERE id = $1 FOR NO KEY UPDATE`, serverID).Scan(&count)
+	count, err := lockAndCount(ctx, tx, `SELECT 1 FROM servers WHERE id = $1 FOR NO KEY UPDATE`, `SELECT count(*) FROM bot_installs WHERE server_id = $1`, serverID)
 	if err != nil {
 		return err
 	}
@@ -44,7 +42,8 @@ func (r *Repository) SetInstall(ctx context.Context, serverID, botID, actorID st
 func (r *Repository) Installed(ctx context.Context, serverID string) ([]Installed, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT i.bot_id::text, u.username, u.display_name, u.avatar_url, u.banner_url, u.banner_color, u.bio,
-			b.description, b.reads_messages, b.default_permissions, b.listing = 'approved', b.created_at,
+			b.description, b.reads_messages, b.default_permissions, b.listing = 'approved',
+			(SELECT count(*) FROM bot_installs n WHERE n.bot_id = b.user_id), b.created_at,
 			b.visibility, o.id::text, o.display_name,
 			r.id::text, COALESCE(r.permissions, 0), i.reads_messages AND b.reads_messages, i.installed_by::text, i.created_at
 		FROM bot_installs i JOIN bots b ON b.user_id = i.bot_id JOIN users u ON u.id = i.bot_id LEFT JOIN users o ON o.id = b.owner_id
@@ -58,7 +57,7 @@ func (r *Repository) Installed(ctx context.Context, serverID string) ([]Installe
 		var ownerID, ownerName *string
 		b := &i.Bot
 		err := row.Scan(&b.ID, &b.Username, &b.Name, &b.AvatarURL, &b.BannerURL, &b.AccentColor, &b.Bio,
-			&b.Description, &b.ReadsMessages, &b.DefaultPermissions, &b.Verified, &b.CreatedAt,
+			&b.Description, &b.ReadsMessages, &b.DefaultPermissions, &b.Verified, &b.ServerCount, &b.CreatedAt,
 			&b.Visibility, &ownerID, &ownerName,
 			&i.RoleID, &i.Permissions, &i.ReadsMessages, &i.InstalledBy, &i.InstalledAt)
 		b.Owner = ownerOf(ownerID, ownerName)
@@ -69,14 +68,18 @@ func (r *Repository) Installed(ctx context.Context, serverID string) ([]Installe
 // Servers: onde o bot está.
 func (r *Repository) Servers(ctx context.Context, botID string) ([]BotServer, error) {
 	rows, err := r.db.Query(ctx, `
-		SELECT s.id::text, s.name, COALESCE(s.icon_url, ''), s.owner_id::text, COALESCE(r.permissions, 0), i.reads_messages AND b.reads_messages
+		SELECT s.id::text, s.name, COALESCE(s.icon_url, ''), s.owner_id::text, COALESCE(r.permissions, 0), i.reads_messages AND b.reads_messages, COALESCE(r.id::text, '')
 		FROM bot_installs i JOIN bots b ON b.user_id = i.bot_id JOIN servers s ON s.id = i.server_id
 		LEFT JOIN roles r ON r.server_id = i.server_id AND r.bot_id = i.bot_id
 		WHERE i.bot_id = $1 ORDER BY i.created_at, s.id LIMIT 1000`, botID)
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows, pgx.RowToStructByPos[BotServer])
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (BotServer, error) {
+		var s BotServer
+		err := row.Scan(&s.ID, &s.Name, &s.IconURL, &s.OwnerID, &s.Permissions, &s.ReadsMessages, &s.roleID)
+		return s, err
+	})
 }
 
 // Reads: o bot pediu para ler as mensagens e este servidor aceitou.

@@ -30,7 +30,17 @@ type fakes struct {
 	changed    chan int
 }
 
-func (f *fakes) Alive(context.Context, string) (bool, error) { return !f.dead, f.credErr }
+func (f *fakes) Alive(context.Context, string) (bool, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return !f.dead, f.credErr
+}
+
+func (f *fakes) set(credErr error, dead bool) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.credErr, f.dead = credErr, dead
+}
 
 func (f *fakes) Self(_ context.Context, id string) (botapp.Bot, error) {
 	return botapp.Bot{PublicBot: botapp.PublicBot{ID: id, Name: "Ajudante"}}, f.botErr
@@ -284,7 +294,7 @@ func TestShutdownNaoEsperaQuemNaoResponde(t *testing.T) {
 
 func TestPingESilencio(t *testing.T) {
 	r := newRig(t)
-	r.gateway.timing = timing{ping: 20 * time.Millisecond, silence: 150 * time.Millisecond}
+	r.gateway.timing.ping, r.gateway.timing.silence = 20*time.Millisecond, 150*time.Millisecond
 	conn := r.connected("b1")
 	if f, _ := next(conn); f.Type != "ping" {
 		t.Errorf("quadro = %+v; quer ping", f)
@@ -346,5 +356,32 @@ func TestEnderecoDoGateway(t *testing.T) {
 		if got := NewHandler(nil, tt.public).socketURL(tt.req); got != tt.want {
 			t.Errorf("socketURL(%q) = %q; quer %q", tt.public, got, tt.want)
 		}
+	}
+}
+
+// O aviso de que a credencial caiu se perdeu: a conferência de tempos em tempos acha.
+func TestConexaoAbertaConfereACredencial(t *testing.T) {
+	r := newRig(t)
+	r.gateway.timing.recheck = 20 * time.Millisecond
+	conn := r.connected("b1")
+	r.fakes.set(errors.New("banco fora"), true)
+	time.Sleep(60 * time.Millisecond)
+	if !r.gateway.Wants("b1") {
+		t.Fatal("banco fora derrubou a conexão")
+	}
+	r.fakes.set(nil, true)
+	if _, code := next(conn); code != CloseTokenInvalid {
+		t.Errorf("fechou com %d; quer %d", code, CloseTokenInvalid)
+	}
+}
+
+func TestReconexaoEmLacoELimitada(t *testing.T) {
+	r := newRig(t)
+	for range connectsPerMinute {
+		_, reply := r.ticket("b1")
+		r.gateway.tickets.redeem(reply.Ticket)
+	}
+	if status, _ := r.ticket("b1"); status != http.StatusTooManyRequests {
+		t.Errorf("a 11ª no mesmo minuto = %d; quer 429", status)
 	}
 }

@@ -18,10 +18,10 @@ type BotReader interface {
 }
 
 // reads: o bot lê as mensagens do servidor desta rota. Rota sem servidor (uma
-// DM) ou canal que não existe: não. Pessoa lê o que as permissões dela deixam.
+// DM) ou canal que não existe: não. A pessoa lê se deu o escopo de ler.
 func (g *Gate) reads(c *gin.Context, cred apicredential.Credential, path string) bool {
 	if cred.Kind != authctx.Bot {
-		return true
+		return cred.Context().Has(apicredential.ScopeMessagesRead)
 	}
 	ctx := c.Request.Context()
 	var reads bool

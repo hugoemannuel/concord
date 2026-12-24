@@ -15,6 +15,8 @@ type Permissions interface {
 	Snapshot(ctx context.Context, serverID string) (*permission.Snapshot, error)
 	ChannelPerms(ctx context.Context, channelID, userID string) (int64, error)
 	ChannelServerID(ctx context.Context, channelID string) (string, error)
+	// ParentChannel: o canal do tópico; o próprio id num canal comum.
+	ParentChannel(ctx context.Context, channelID string) string
 }
 
 // Reader diz se o bot lê as mensagens do servidor (botapp.Access).

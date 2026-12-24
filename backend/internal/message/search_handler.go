@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"gin-quickstart/backend/internal/permission"
+	"gin-quickstart/backend/internal/platform/authctx"
 	"gin-quickstart/backend/internal/platform/ratelimit"
 
 	"github.com/gin-gonic/gin"
@@ -74,6 +75,8 @@ func (h *SearchHandler) begin(c *gin.Context) (string, SearchFilter, bool) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error(), "code": "invalid_search", "field": field})
 		return "", SearchFilter{}, false
 	}
+	// Achar já conta o que a mensagem diz: o bot nem busca nas passageiras.
+	filter.Lasting = authctx.IsBot(c)
 	return userID, filter, true
 }
 
@@ -87,7 +90,7 @@ func (h *SearchHandler) respond(c *gin.Context, scope SearchScope, filter Search
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to search messages"})
 		return
 	}
-	page.Results = listForCaller(c, page.Results, func(r SearchResult) Message { return r.Message })
+	page.Results = listForCaller(c, page.Results, func(r *SearchResult) *Message { return &r.Message })
 	c.JSON(http.StatusOK, page)
 }
 
