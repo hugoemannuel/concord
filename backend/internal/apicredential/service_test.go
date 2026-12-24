@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"gin-quickstart/backend/internal/platform/authctx"
@@ -12,6 +13,7 @@ import (
 type fakeStore struct {
 	creds         map[string]Credential
 	finds, touchs int
+	cleanups      int
 	err           error
 	// duringFind roda no meio da leitura (corrida com o Forget).
 	duringFind func()
@@ -65,7 +67,7 @@ func (f *fakeStore) DeleteClient(context.Context, string, string) (bool, error) 
 
 func (f *fakeStore) Touch(context.Context, string, time.Duration) error { f.touchs++; return nil }
 
-func (f *fakeStore) DeleteDead(context.Context) (int64, error) { return 0, nil }
+func (f *fakeStore) DeleteDead(context.Context) (int64, error) { f.cleanups++; return 0, f.err }
 
 func newTestService() (*Service, *fakeStore, *time.Time) {
 	store := &fakeStore{creds: map[string]Credential{}}
@@ -204,4 +206,16 @@ func TestCacheCheioAbreEspaco(t *testing.T) {
 	if _, ok, _ := c.get("nova", now); !ok || len(c.entries) > maxCached {
 		t.Fatalf("nova no cache = %v, %d entradas", ok, len(c.entries))
 	}
+}
+
+func TestLimpezaRodaDeTempoEmTempoEParaComOContexto(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		store := &fakeStore{creds: map[string]Credential{}, err: errors.New("banco fora")}
+		ctx, cancel := context.WithTimeout(context.Background(), 2*CleanupInterval+time.Minute)
+		defer cancel()
+		NewService(store).RunCleanup(ctx, CleanupInterval) // erro só vai para o log
+		if store.cleanups != 3 {
+			t.Errorf("limpou %d vezes em dois intervalos; quer 3 (uma no começo)", store.cleanups)
+		}
+	})
 }
