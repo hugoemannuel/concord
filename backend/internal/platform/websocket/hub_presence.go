@@ -9,14 +9,22 @@ import (
 // Presença e status dos usuários conectados. Fica na memória do Hub, espelhado
 // no banco pelo repository e avisado via websocket para todos os clientes.
 
-// broadcastPresence avisa todo mundo do status efetivo. "online" continua no
-// evento para quem só quer saber se está conectado.
+// broadcastPresence avisa do status efetivo quem pode vê-lo (presence_audience.go)
+// e os aparelhos da própria pessoa. "online" continua no evento para quem só quer
+// saber se está conectado.
 func (h *Hub) broadcastPresence(userID, status string) {
-	h.BroadcastAll(wsevent.Marshal("presence:update", map[string]interface{}{
+	event := wsevent.Marshal("presence:update", map[string]interface{}{
 		"user_id": userID,
 		"online":  status != user.StatusOffline,
 		"status":  status,
-	}))
+	})
+	allowed := h.viewersOrSelf(userID)
+	h.broadcastPick(func(id string) []byte {
+		if _, ok := allowed[id]; ok {
+			return event
+		}
+		return nil
+	})
 }
 
 // effectiveStatusLocked: precisa de h.mu (leitura). Os bots do sistema não têm

@@ -83,16 +83,7 @@ func newAdultApp(t *testing.T) *adultApp {
 func (w *adultApp) seed(ctx context.Context) {
 	w.t.Helper()
 	for _, name := range []string{"dono", "ana", "bia", "caio"} {
-		id := uuid.NewString()
-		if _, err := w.db.Exec(ctx, `INSERT INTO users (id, username, display_name, email, password_hash, email_verified_at)
-			VALUES ($1, $2::text, $3, $2::text || '@ex.com', 'x', NOW())`, id, name+id[:8], name); err != nil {
-			w.t.Fatal(err)
-		}
-		token, err := w.app.authService.GenerateAccessToken(ctx, id)
-		if err != nil {
-			w.t.Fatal(err)
-		}
-		w.ids[name], w.tokens[name] = id, token
+		w.person(name)
 	}
 	s := &server.Server{Name: "Sala", OwnerID: w.ids["dono"]}
 	if err := w.app.serverService.Create(ctx, s); err != nil {
@@ -107,6 +98,21 @@ func (w *adultApp) seed(ctx context.Context) {
 	w.app.permissionService.InvalidateServer(s.ID)
 	year := time.Now().Year() - 15
 	w.must("caio", http.MethodPut, "/users/me/birthday", map[string]any{"day": 1, "month": 1, "year": year}, http.StatusOK)
+}
+
+// person cria uma conta com sessão, fora de qualquer servidor.
+func (w *adultApp) person(name string) {
+	w.t.Helper()
+	ctx, id := context.Background(), uuid.NewString()
+	if _, err := w.db.Exec(ctx, `INSERT INTO users (id, username, display_name, email, password_hash, email_verified_at)
+		VALUES ($1, $2::text, $3, $2::text || '@ex.com', 'x', NOW())`, id, name+id[:8], name); err != nil {
+		w.t.Fatal(err)
+	}
+	token, err := w.app.authService.GenerateAccessToken(ctx, id)
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	w.ids[name], w.tokens[name] = id, token
 }
 
 type reply struct {

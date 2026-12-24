@@ -35,6 +35,8 @@ type ProfileEvents interface {
 	SetUserStatus(userID, status string)
 	// EffectiveStatus é o status que os outros veem agora.
 	EffectiveStatus(userID string) string
+	// StatusFor é o status de userID como viewerID o vê ("offline" para quem não o conhece).
+	StatusFor(ctx context.Context, viewerID, userID string) string
 }
 
 // ProfileService edita o perfil e avisa quem precisa ver a mudança.
@@ -81,7 +83,7 @@ func (s *ProfileService) Profile(ctx context.Context, viewerID, userID string) (
 	if err != nil {
 		return PublicProfile{}, err
 	}
-	return forViewer(u.Public(s.events.EffectiveStatus(userID)), kind), nil
+	return forViewer(u.Public(s.events.StatusFor(ctx, viewerID, userID)), kind), nil
 }
 
 func (s *ProfileService) UpdateProfile(ctx context.Context, userID string, in ProfileInput) (*User, error) {

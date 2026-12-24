@@ -449,7 +449,7 @@ Quase todo erro é um JSON com `error`, um texto para gente (alguns ainda em ing
 
 ### Membros
 
-- `GET /api/presence` (bot ou pessoa (servidores.ler)): Mostra quem está online, pelos ids. O id de cada pessoa com online, idle, dnd ou offline. Quem está invisível aparece como offline.
+- `GET /api/presence` (bot ou pessoa (servidores.ler)): Mostra quem está online, pelos ids. O id de cada pessoa com online, idle, dnd ou offline. Quem está invisível aparece como offline, e também quem não tem amizade, servidor nem grupo em comum com quem pergunta.
   - busca: `{ ids: string /* Ids das pessoas, separados por vírgula. */ }`
   - devolve 200: `{ [chave]: string }`
 - `GET /api/servers/{id}/bans` (bot ou pessoa (servidores.gerenciar)): Lista os banidos. Pede Banir membros.

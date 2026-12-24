@@ -173,6 +173,7 @@ func (e *fakeEvents) SetUserStatus(id, status string)   { e.statuses[id] = statu
 func (e *fakeEvents) EffectiveStatus(id string) string {
 	return EffectiveStatus(e.statuses[id], true)
 }
+func (e *fakeEvents) StatusFor(_ context.Context, _, id string) string { return e.EffectiveStatus(id) }
 
 // fakeLinks: vínculo de meID com cada pessoa; quem falta é sem vínculo.
 type fakeLinks struct {

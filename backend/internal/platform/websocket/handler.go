@@ -2,6 +2,7 @@ package websocket
 
 import (
 	"context"
+	"log"
 	"net/http"
 	"net/url"
 	"strings"
@@ -142,6 +143,7 @@ func (h *Handler) serve(parent context.Context, conn *websocket.Conn, userID str
 	client.readPump(ctx)
 }
 
+// Presence devolve o status de cada id pedido, como quem pergunta pode vê-lo.
 func (h *Handler) Presence(c *gin.Context) {
 	raw := c.Query("ids")
 	if raw == "" {
@@ -149,9 +151,13 @@ func (h *Handler) Presence(c *gin.Context) {
 		return
 	}
 
-	ids := strings.Split(raw, ",")
-	presence := h.hub.PresenceMap(ids)
-
+	presence, err := h.hub.PresenceFor(c.Request.Context(), c.GetString("userID"), strings.Split(raw, ","))
+	if err != nil {
+		// Com erro, o app fica com o que já sabia, em vez de ver todo mundo offline.
+		log.Printf("[ws] GET /presence: %v", err)
+		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "tente de novo"})
+		return
+	}
 	c.JSON(http.StatusOK, presence)
 }
 
