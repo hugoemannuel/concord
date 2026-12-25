@@ -131,6 +131,9 @@ Janelas de lado ímpar ou fora de múltiplo de 4 (1367×767, 1920×1032): VMAF 1
 - **Um quadro lento do jogo** (83 ms numa fonte de 60 por segundo) levava a hora dos quadros 150 ms para o futuro. O WebRTC
   corta a hora futura e guarda o desvio: o som ficava uns 90 ms atrasado até o fim da live. Agora o marcador de ritmo volta
   à hora real assim que a fonte acelera, e o som não sai do lugar.
+- **Engasgo do PC no meio do som**: o SDK cobre com silêncio o que não chegou, e o som atrasado vinha todo depois. Quatro
+  engasgos (30, 60, 100 e 200 ms) somavam 136 ms de atraso até o fim da live. O que passa meio segundo sem sair da fila é
+  descartado, e o atraso volta a 37 ms.
 - **Fonte mais lenta que o degrau no Media Foundation**: o encoder divide a banda pelo fps com que abriu, e um jogo a 30 no
   degrau de 60 usava só metade. A banda pedida sobe na mesma proporção, como no Chromium.
 - **De 30 para 60 fps no ar**: o WebRTC monta o limitador de fps de cada camada uma vez só, ao abrir o encoder. A live que

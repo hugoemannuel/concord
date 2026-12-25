@@ -20,6 +20,8 @@ pub const CHANNELS: u32 = 2;
 const BLOCK: usize = (SAMPLE_RATE / 100 * CHANNELS) as usize;
 /// Som acumulado no máximo antes de descartar o velho (o vídeo não espera).
 const MAX_BLOCKS: usize = 10;
+/// Em quantos blocos (meio segundo) se vê o que sobra na fila.
+const WINDOW: usize = 50;
 const RETRY_EVERY: Duration = Duration::from_secs(2);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -83,10 +85,40 @@ fn listen(sound: Sound, stop: &AtomicBool, blocks: &UnboundedSender<Vec<i16>>, r
     }
 }
 
+/// O atraso que um engasgo do PC deixa na fila. O WebRTC cobre com silêncio o som que não
+/// chegou, e o atrasado vem depois: entra e sai um bloco a cada 10 ms, e a fila nunca mais
+/// se esvazia. Os que esperaram o tempo todo são só atraso.
+#[derive(Debug)]
+struct Backlog {
+    /// O menor tamanho da fila desde a última conta, e quantos blocos passaram.
+    least: usize,
+    seen: usize,
+}
+
+impl Default for Backlog {
+    fn default() -> Self {
+        Self { least: usize::MAX, seen: 0 }
+    }
+}
+
+impl Backlog {
+    /// Com `waiting` blocos na fila, quantos descartar.
+    fn excess(&mut self, waiting: usize) -> usize {
+        let burst = waiting.saturating_sub(MAX_BLOCKS);
+        self.least = self.least.min(waiting - burst);
+        self.seen += 1;
+        if self.seen < WINDOW {
+            return burst;
+        }
+        burst + std::mem::take(self).least
+    }
+}
+
 /// Entrega os blocos ao WebRTC no ritmo dele, sem deixar acumular atraso.
 async fn feed(source: NativeAudioSource, mut blocks: UnboundedReceiver<Vec<i16>>) {
+    let mut backlog = Backlog::default();
     while let Some(mut block) = blocks.recv().await {
-        while blocks.len() > MAX_BLOCKS {
+        for _ in 0..backlog.excess(blocks.len()) {
             match blocks.try_recv() {
                 Ok(newer) => block = newer,
                 Err(_) => break,
@@ -156,6 +188,44 @@ fn take_block(bytes: &mut VecDeque<u8>) -> Option<Vec<i16>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Blocos de atraso 2 s depois de o som parar por `stall` blocos e chegar todo de uma
+    /// vez. O SDK toca um a cada 10 ms, silêncio se não houver, e segura até quatro.
+    fn delay_after(stall: usize) -> usize {
+        const HELD: usize = 4;
+        let (mut backlog, mut waiting, mut held) = (Backlog::default(), 0_usize, 0_usize);
+        for tick in 0..300 {
+            waiting += match tick {
+                t if (100..100 + stall).contains(&t) => 0,
+                t if t == 100 + stall => stall + 1,
+                _ => 1,
+            };
+            while waiting > 0 && held < HELD {
+                waiting -= 1;
+                waiting -= backlog.excess(waiting);
+                held += 1;
+            }
+            held = held.saturating_sub(1);
+        }
+        waiting + held
+    }
+
+    /// Regressão: o silêncio que cobriu o engasgo não era descontado, e o som seguia
+    /// atrasado até o fim da live, somando a cada engasgo.
+    #[test]
+    fn um_engasgo_nao_deixa_o_som_atrasado() {
+        assert_eq!(delay_after(0), 0);
+        for stall in [3, 6, 10, 20, 80] {
+            assert!(delay_after(stall) <= 4, "{stall}: {}", delay_after(stall));
+        }
+    }
+
+    /// Um som que chega em pacotes de vários blocos não é atraso.
+    #[test]
+    fn pacote_grande_passa_inteiro() {
+        let mut backlog = Backlog::default();
+        assert!((0..300).all(|i| backlog.excess(3 - i % 4) == 0));
+    }
 
     #[test]
     fn corta_em_blocos_de_10_ms_e_guarda_a_sobra() {
