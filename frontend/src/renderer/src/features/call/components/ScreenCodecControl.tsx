@@ -50,8 +50,10 @@ export function ScreenCodecOptions({
         disabled={disabled}
         title={disabled ? NO_CARD : undefined}
         onClick={() => onChange(choice)}
-        className={`min-w-0 font-semibold transition-colors ${size} ${wide ? 'col-span-4' : ''} ${
-          value === choice ? 'bg-brand text-white' : 'bg-fg/5 text-secondary'
+        className={`focus-ring-inset min-w-0 font-semibold transition-colors ${size} ${wide ? 'col-span-4' : ''} ${
+          value === choice
+            ? 'bg-brand text-white focus-visible:outline-white'
+            : 'bg-fg/5 text-secondary'
         } ${disabled ? 'cursor-not-allowed opacity-40' : 'cursor-pointer hover:bg-fg/10'}`}
       >
         {LABELS[choice]}

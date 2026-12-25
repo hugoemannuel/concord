@@ -25,9 +25,9 @@ export default function ScreenQualityControls({
     onChange(qualityFor({ ...value, ...next }, profile))
   // Dividem a linha por igual: pouco respiro nos lados para quatro caberem no celular.
   const buttonClass = (selected: boolean): string =>
-    `flex-1 cursor-pointer font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+    `focus-ring-inset flex-1 cursor-pointer font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
       compact ? 'px-1 py-1.5 text-ds-xs' : 'px-1 py-2 text-ds-sm'
-    } ${selected ? 'bg-brand text-white' : 'bg-fg/5 text-secondary hover:bg-fg/10'}`
+    } ${selected ? 'bg-brand text-white focus-visible:outline-white' : 'bg-fg/5 text-secondary hover:bg-fg/10'}`
   const labelClass = compact
     ? 'mb-1.5 text-ds-xs font-semibold text-muted'
     : 'mb-2 text-ds-xs font-semibold text-muted'

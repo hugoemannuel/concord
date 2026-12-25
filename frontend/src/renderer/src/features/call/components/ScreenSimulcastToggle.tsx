@@ -30,8 +30,10 @@ export function ScreenSimulcastOption({
             type="button"
             aria-pressed={value === mode}
             onClick={() => onChange(mode)}
-            className={`min-w-0 flex-1 cursor-pointer font-semibold transition-colors ${size} ${
-              value === mode ? 'bg-brand text-white' : 'bg-fg/5 text-secondary hover:bg-fg/10'
+            className={`focus-ring-inset min-w-0 flex-1 cursor-pointer font-semibold transition-colors ${size} ${
+              value === mode
+                ? 'bg-brand text-white focus-visible:outline-white'
+                : 'bg-fg/5 text-secondary hover:bg-fg/10'
             }`}
           >
             {label}
