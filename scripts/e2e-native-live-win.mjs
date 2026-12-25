@@ -9,7 +9,7 @@
 // BACKEND_LOG: saída do backend sem SMTP (o link de confirmação do e-mail sai lá).
 //   API=http://localhost:18080/api BACKEND_LOG=backend.log node scripts/e2e-native-live-win.mjs
 import { createRequire } from 'module'
-import { execFileSync, spawn } from 'child_process'
+import { execFileSync, spawn, spawnSync } from 'child_process'
 import { mkdtempSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
@@ -43,15 +43,21 @@ async function waitFor(desc, fn, ok, timeout = 30000) {
   throw new Error(`FAIL ${desc}: ${JSON.stringify(last)}`)
 }
 
+/** Só os deste checkout: a Salinha instalada pode estar numa live de verdade. */
 const helpers = () => {
-  const lista = execFileSync('tasklist', ['/FI', 'IMAGENAME eq concord-live.exe', '/FO', 'CSV', '/NH'], { encoding: 'utf8' })
-  return [...lista.matchAll(/"concord-live\.exe","(\d+)"/g)].map((m) => Number(m[1]))
+  const comando = "Get-CimInstance Win32_Process -Filter \"Name='concord-live.exe'\" | ForEach-Object { \"$($_.ProcessId) $($_.ExecutablePath)\" }"
+  const lista = execFileSync('powershell', ['-NoProfile', '-Command', comando], { encoding: 'utf8' })
+  const daqui = lista.split(/\r?\n/).filter((l) => l.toLowerCase().includes(FRONTEND.toLowerCase()))
+  return daqui.map((l) => parseInt(l, 10))
 }
 
 // O app fixa o perfil em %APPDATA%/Concord: aqui cada pessoa tem o dela, sem
 // tocar no da Salinha instalada.
 const isolar = join(PASTA, 'isolar.cjs')
 writeFileSync(isolar, "const { app } = require('electron'); app.setPath('appData', process.env.PERFIL_E2E)\n")
+
+/** Os que abriram, para fechar no fim mesmo se algum não chegou ao login. */
+const apps = []
 
 /** Abre o app e fala com ele pelo CDP (o _electron.launch do Playwright trava aqui). */
 async function abrirApp(nome, porta) {
@@ -60,6 +66,7 @@ async function abrirApp(nome, porta) {
     cwd: FRONTEND,
     env: { ...process.env, PERFIL_E2E: mkdtempSync(join(PASTA, `${nome}-`)) }
   })
+  apps.push(processo)
   for (const saida of [processo.stdout, processo.stderr]) {
     saida.on('data', (d) => process.env.VERBOSO && console.log(`[${nome} main]`, String(d).trim()))
   }
@@ -148,10 +155,12 @@ const abrirJanela = () => new Promise((ok, falha) => {
 const mexer = (hwnd, acao) => execFileSync(process.env.BANCADA_BIN, ['mexer', hwnd, acao])
 
 let falhou = false
+let a
+let b
 const janela = await abrirJanela()
-const { ana, bia, serverId } = await prepararSala()
-const [a, b] = await Promise.all([abrirApp('ana', 9331), abrirApp('bia', 9332)])
 try {
+  const { ana, bia, serverId } = await prepararSala()
+  ;[a, b] = await Promise.all([abrirApp('ana', 9331), abrirApp('bia', 9332)])
   await Promise.all([login(a.page, ana), login(b.page, bia)])
   await entrarNaVoz(a.page, serverId)
   await entrarNaVoz(b.page, serverId)
@@ -187,11 +196,11 @@ try {
 } catch (error) {
   falhou = true
   console.error(error)
-  await foto(a.page, 'erro-ana')
-  await foto(b.page, 'erro-bia')
+  if (a) await foto(a.page, 'erro-ana')
+  if (b) await foto(b.page, 'erro-bia')
 } finally {
   console.log('imagens em', PASTA)
-  for (const { processo } of [a, b]) execFileSync('taskkill', ['/PID', String(processo.pid), '/T', '/F'])
+  for (const processo of apps) spawnSync('taskkill', ['/PID', String(processo.pid), '/T', '/F'])
   janela.filho.kill()
 }
 process.exit(falhou ? 1 : 0)

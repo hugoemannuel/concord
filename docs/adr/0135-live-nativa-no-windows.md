@@ -53,6 +53,16 @@ Os três pacotes do SDK que mudamos (`webrtc-sys`, `libwebrtc`, `livekit`) ficam
 
 O Chromium continua sendo o caminho do app web e a reserva quando o helper falta ou falha.
 
+### Falhas
+
+- **Antes da live**, com a sala ainda conectando, a placa codifica um quadro de verdade de cada vídeo (a principal, a
+  camada de 720p e a reserva em H.264), com os três abertos juntos. Codec que falha passa para o próximo; sem lugar para
+  a camada, a live sai sem ela; sem lugar para a reserva, ela vai pelo processador.
+- **No meio da live**, encoder que para ou placa que some (driver reiniciado) encerra o helper com `encoder_failed`, e o
+  app segue pelo Chromium com a mesma fonte. O WebRTC não abre outro encoder sozinho: a imagem ficaria parada.
+- Nesses casos o helper sai **sem se despedir** da sala. Com a despedida, quem assistia era tirado da live e tinha de
+  clicar de novo; sem ela, o Chromium publica antes de o servidor notar a saída.
+
 ## Resultado
 
 Mesma máquina e mesma bancada, os dois motores com o mesmo leitor no espectador. Cobertura = quantos quadros da fonte
@@ -74,6 +84,18 @@ chegaram a aparecer; VMAF do que chegou contra a fonte.
 No app de verdade (`scripts/e2e-native-live-win.mjs`), 1440p e 4K chegam a 60 fps a quem assiste; com o motor derrubado
 no meio, o Chromium assume a mesma janela em 2,2 s.
 
+Com a internet de quem transmite limitada (simulador UDP temporário, não versionado, com 40 ms de ida e volta):
+
+| Situação | Motor | Quadros distintos | Latência média/p95 | Observação |
+|---|---|---|---|---|
+| 1440p60 em 8 Mbps | Chromium | 32 fps | 184/195 ms | |
+| | nativo | 60 fps | 95/99 ms | 6 Mbps, sem perda |
+| 4K60 em 5 Mbps | nativo | 60 fps | 90/129 ms | 3,8 Mbps, 2% de perda só nos 2 primeiros segundos |
+| 4K60, cai de 30 para 6 Mbps no meio | Chromium | 9,7 fps | 374/713 ms | 3 congelamentos |
+| | nativo | 60 fps | 96/104 ms | 1 congelamento |
+
+Janelas de lado ímpar ou fora de múltiplo de 4 (1367×767, 1920×1032): VMAF 100 no texto, sem reamostrar.
+
 ## O que as medições mudaram
 
 - **NVENC**: até 300 milhões de pixels por segundo (1440p60), preset P4 em duas passadas; acima disso (4K60), P1, porque o
@@ -93,6 +115,11 @@ no meio, o Chromium assume a mesma janela em 2,2 s.
   testes de unidade, mas nenhum foi medido em aparelho de verdade. A reserva é o Chromium.
 - 4K foi medido com uma janela de 3840×2160 num monitor de 1440p.
 - Quem assiste continua decodificando no Chromium.
+- Cada live nativa ocupa um lugar da sala (o participante `<userId>:screen`), e o LiveKit aceita 25. Sala cheia recusa o
+  helper e a live sai pelo Chromium. Subir o limite reiniciaria o LiveKit e derrubaria as chamadas: fica para uma
+  manutenção.
+- O `Cargo.lock` é um só: com o SDK 0.15 do Windows, o `webrtc-sys-build` foi de 0.3.21 para 0.3.22, e o helper do Linux
+  passou a usar outro libwebrtc pronto (webrtc-a545de4 → webrtc-a6e4448). Quem confere é o job `linux` do CI.
 
 ## Protocolo (um JSON por linha)
 
@@ -100,5 +127,5 @@ no meio, o Chromium assume a mesma janela em 2,2 s.
 `{"kind":"screen","index":n,"bounds":{x,y,width,height}}`, em pixels físicos), `codec` (`auto`, `av1`, `h265`,
 `h264`), `audio`, `border`, `preview` e `appPid` (o processo da Salinha, deixado fora do som da tela).
 Comando novo: `{"cmd":"preview","on":bool}`. Eventos novos: `preview` (`jpeg` em base64, `width`, `height`),
-`source` (`minimized`) e o erro `capture_failed`. `ended` ganha o motivo `removed` (um moderador ou a perda da
+`source` (`minimized`) e os erros `capture_failed` e `encoder_failed`. `ended` ganha o motivo `removed` (um moderador ou a perda da
 permissão tirou o participante). `concord-live.exe capacidades` imprime `capabilities` e sai.

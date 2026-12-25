@@ -45,15 +45,17 @@ export function calcularVmaf({ arquivo, codec, tamanho, fonte, modo, pasta, bin 
   execFileSync(bin, ['quadros', String(fonte[0]), String(fonte[1]), modo, numeros.join(',')], { stdio: ['ignore', saida, 'inherit'] })
   closeSync(saida)
   // Compara no tamanho da fonte (o que a pessoa veria), sem a faixa do código de barras.
-  const faixa = Math.ceil(fonte[1] / 18 / 2) * 2
-  const corte = `crop=${fonte[0]}:${fonte[1] - faixa}:0:${faixa}`
+  // Lado ímpar: a live perde a última linha ou coluna, e a referência também.
+  const [l, a] = fonte.map((lado) => lado & ~1)
+  const faixa = Math.ceil(a / 18 / 2) * 2
+  const corte = `crop=${l}:${a - faixa}:0:${faixa}`
   const modelo = fonte[1] > 1440 ? 'vmaf_4k_v0.6.1' : 'vmaf_v0.6.1'
   const registro = join(pasta, 'vmaf.json')
   ffmpeg([
     '-f', formato, '-i', arquivo,
     '-f', 'rawvideo', '-pix_fmt', 'bgra', '-s', `${fonte[0]}x${fonte[1]}`, '-i', referencia,
     '-filter_complex',
-    `[0:v]trim=start_frame=${inicio}:end_frame=${fim},settb=1/60,setpts=N,scale=${fonte[0]}:${fonte[1]}:flags=bicubic,${corte},format=yuv420p[a];` +
+    `[0:v]trim=start_frame=${inicio}:end_frame=${fim},settb=1/60,setpts=N,scale=${l}:${a}:flags=bicubic,${corte},format=yuv420p[a];` +
       `[1:v]settb=1/60,setpts=N,scale=out_color_matrix=bt709:out_range=tv,${corte},format=yuv420p[b];` +
       `[a][b]libvmaf=model=version=${modelo}:n_threads=12:log_fmt=json:log_path=vmaf.json`,
     '-f', 'null', '-'

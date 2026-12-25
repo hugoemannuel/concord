@@ -63,7 +63,10 @@ function placa() {
 
 function resumoNativo(estado, segundos, cpu) {
   const [a, d] = [estado.stats.at(-1 - Math.round(segundos / 2)) ?? estado.stats[0], estado.stats.at(-1)]
-  const saida = (s) => s.linhas.find((l) => l.type === 'outbound-rtp' && l.kind === 'video') ?? {}
+  // Com simulcast há uma linha por camada: vale a principal.
+  const videos = (s) => s.linhas.filter((l) => l.type === 'outbound-rtp' && l.kind === 'video')
+  const principal = videos(d).sort((p, q) => (q.frameWidth ?? 0) - (p.frameWidth ?? 0))[0]
+  const saida = (s) => videos(s).find((l) => l.id === principal?.id) ?? {}
   const fonte = (s) => s.linhas.find((l) => l.type === 'media-source') ?? {}
   const [x, y, passou] = [saida(a), saida(d), (d.em - a.em) / 1000]
   const dif = (c) => (y[c] ?? 0) - (x[c] ?? 0)

@@ -21,6 +21,7 @@ use crate::cena::{Cena, Quadro};
 pub struct Pedido {
     pub largura: u32,
     pub altura: u32,
+    /// 0 = parada: só desenha ao abrir e ao mudar de tamanho.
     pub fps: u32,
     pub modo: u32,
     pub carga: u32,
@@ -166,7 +167,8 @@ pub fn abrir(mut pedido: Pedido) -> Result<()> {
     };
     let inicio = Instant::now();
     let fim = (pedido.segundos > 0).then(|| Duration::from_secs(u64::from(pedido.segundos)));
-    let passo = Duration::from_secs_f64(1.0 / f64::from(pedido.fps.max(1)));
+    let parada = pedido.fps == 0;
+    let passo = Duration::from_secs_f64(1.0 / f64::from(if parada { 30 } else { pedido.fps }));
     let (mut contador, mut atrasados) = (0u32, 0u32);
     while bombear() && fim.is_none_or(|fim| inicio.elapsed() < fim) {
         let alvo = passo * contador;
@@ -180,7 +182,12 @@ pub fn abrir(mut pedido: Pedido) -> Result<()> {
         }
         let agora = tamanho(hwnd);
         // Minimizada, a área é zero: segue no tamanho de antes.
-        if agora != (pedido.largura, pedido.altura) && agora.0 > 0 && agora.1 > 0 {
+        let mudou = agora != (pedido.largura, pedido.altura) && agora.0 > 0 && agora.1 > 0;
+        if parada && contador > 0 && !mudou {
+            contador += 1;
+            continue;
+        }
+        if mudou {
             (pedido.largura, pedido.altura) = agora;
             drop(alvo_da_cena.take());
             unsafe { cadeia.ResizeBuffers(0, agora.0, agora.1, Default::default(), Default::default())? };

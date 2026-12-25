@@ -1,7 +1,8 @@
 // Situações de uma live de verdade, no motor nativo e com um espectador: trocar a
-// qualidade no ar, redimensionar, minimizar, restaurar e fechar a janela.
+// qualidade no ar, redimensionar, minimizar, restaurar e fechar a janela. `parada`:
+// uma janela que só se redesenha ao mudar de tamanho, como um documento aberto.
 //
-//   node scripts/bancada-live/roteiro.mjs      (as mesmas variáveis do medir.mjs)
+//   node scripts/bancada-live/roteiro.mjs [parada]      (as mesmas variáveis do medir.mjs)
 import { execFileSync } from 'child_process'
 import { eletron, encerrar, exigir, janela, mandar, montarPagina, nativo, pasta, servidor, switches, URL_SALA } from './bancada.mjs'
 
@@ -24,9 +25,10 @@ function envio(estado) {
   }
 }
 
-async function principal() {
+/** No ar, com um espectador: o que cada roteiro usa. */
+async function noAr(fps, modo) {
   const [features] = await Promise.all([switches(), montarPagina(), servidor()])
-  const { hwnd } = await janela(1920, 1080, 60, 'jogo')
+  const { hwnd } = await janela(1920, 1080, fps, modo)
   const comum = { url: URL_SALA, hwnd, features, pagina: pasta, largura: 1920, altura: 1080, fps: 60, bitrate: 8e6, aquecer: 30, medir: 5, dump: null }
   const { filho, estado } = await nativo(comum, { source: { kind: 'window', hwnd: Number(hwnd) } })
   const saiu = new Promise((ok) => filho.on('exit', (codigo) => ok(codigo)))
@@ -38,6 +40,11 @@ async function principal() {
   }
   const qualidade = (width, height, fps, maxBitrate) => mandar(filho, { cmd: 'quality', quality: { width, height, fps, maxBitrate } })
 
+  return { hwnd, filho, estado, saiu, depois, qualidade }
+}
+
+async function emMovimento() {
+  const { hwnd, estado, saiu, depois, qualidade } = await noAr(60, 'jogo')
   await depois('1080p60 no ar', 6, (e) => e.tamanho === '1920x1080' && e.fps > 57)
   qualidade(1280, 720, 30, 1.5e6)
   await depois('desce para 720p30 a 1,5 Mbps', 5, (e) => e.tamanho === '1280x720' && Math.abs(e.fps - 30) < 2 && e.mbps < 1.8)
@@ -58,8 +65,25 @@ async function principal() {
   conferir('janela fechada encerra a live', codigo === 0 && fim === 'capture_ended', `saída ${codigo}, motivo ${fim}`)
 }
 
+/** Sem quadro novo da janela, a live ainda acompanha o tamanho, o degrau e a prévia. */
+async function parada() {
+  const { hwnd, filho, estado, depois, qualidade } = await noAr(0, 'texto')
+  const repetindo = (e) => e.fps > 5 && e.fps < 15
+  await depois('janela parada no ar', 6, (e) => e.tamanho === '1920x1080' && repetindo(e))
+  mexer(hwnd, 'tamanho', 1401, 801)
+  await depois('acompanha a janela em 1401x801', 5, (e) => e.tamanho === '1400x800' && repetindo(e))
+  qualidade(1280, 720, 30, 1.5e6)
+  await depois('desce de degrau', 5, (e) => e.tamanho === '1258x720' && repetindo(e))
+  mandar(filho, { cmd: 'preview', on: false })
+  await dormir(1)
+  const antes = estado.previas
+  mandar(filho, { cmd: 'preview', on: true })
+  await dormir(1)
+  conferir('prévia ligada de novo mostra a janela', estado.previas > antes, `${antes} → ${estado.previas}`)
+}
+
 try {
-  await principal()
+  await (process.argv[2] === 'parada' ? parada() : emMovimento())
 } catch (erro) {
   console.error(`FALHOU: ${erro.message} (${pasta})`)
   falhas++
