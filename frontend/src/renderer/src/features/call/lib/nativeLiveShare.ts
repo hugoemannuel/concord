@@ -14,8 +14,8 @@ import { NativeLivePreview } from './nativeLivePreview'
 import { NativeLiveSession, type NativeStartResult } from './nativeLiveSession'
 import { notifyScreenShareEnded } from './screenCleanup'
 import { loadScreenCodec } from './screenCodec'
-import { nativeProfile, type ScreenProfile } from './screenProfile'
-import { loadScreenQuality, type ScreenShareQuality } from './screenShareQuality'
+import { CHROMIUM_PROFILE, nativeProfile, type ScreenProfile } from './screenProfile'
+import { loadScreenQuality, qualityFor, type ScreenShareQuality } from './screenShareQuality'
 import { loadScreenSimulcast } from './screenSimulcast'
 import { notePickedSource } from './windowAudio'
 
@@ -23,12 +23,19 @@ import { notePickedSource } from './windowAudio'
 // devolve se ficou no ar, se a pessoa desistiu no seletor ou se é para seguir pelo
 // Chromium. No Windows (docs/adr/0135) a fonte vem do seletor do app e fica no
 // main: se a sala trocar a live recomeça sozinha, e se o motor falhar o Chromium
-// segue com a mesma fonte, sem perguntar de novo.
+// segue com a mesma fonte e a mesma qualidade, sem perguntar de novo.
 
 export type NativeShareResult =
   | { status: 'started'; quality: ScreenShareQuality; stream: MediaStream | null }
   | { status: 'cancelled' }
-  | { status: 'fallback' }
+  /** `quality`: a que o seletor mostrava; sem ela, o motor nem foi tentado. */
+  | { status: 'fallback'; quality?: ScreenShareQuality }
+
+/** O que o Chromium recebe da live nativa que caiu. */
+export interface HandedOver {
+  sourceId: string
+  quality: ScreenShareQuality
+}
 
 /**
  * A live acabou sem ninguém pedir para parar, e agora: `nothing` = a fonte fechou ou
@@ -37,7 +44,7 @@ export type NativeShareResult =
  */
 export type NativeLiveOutcome =
   | { next: 'nothing' }
-  | { next: 'chromium'; sourceId: string }
+  | ({ next: 'chromium' } & HandedOver)
   | { next: 'pickAgain'; needsClick: boolean }
 
 export interface NativeShareRequest {
@@ -47,6 +54,8 @@ export interface NativeShareRequest {
   media: CallMedia
   /** A chamada ainda é a mesma (o seletor pode ficar aberto por muito tempo). */
   isCurrent: () => boolean
+  /** Recomeçou, e a qualidade que vale agora é esta. */
+  onQuality: (quality: ScreenShareQuality) => void
   onEnded: (outcome: NativeLiveOutcome) => void
 }
 
@@ -61,6 +70,7 @@ interface OnAir {
   preview: NativeLivePreview | null
   session: NativeLiveSession | null
   restartedAt: number
+  onQuality: NativeShareRequest['onQuality']
   onEnded: NativeShareRequest['onEnded']
 }
 
@@ -116,13 +126,13 @@ async function shareFromPicker(
 
 function onAirFor(
   bridge: NativeLiveApi,
-  { callId, media, onEnded }: NativeShareRequest,
+  { callId, media, onQuality, onEnded }: NativeShareRequest,
   quality: ScreenShareQuality,
   kind: OnAir['kind']
 ): OnAir {
   const preview = kind && new NativeLivePreview((on) => bridge.setPreview(on))
-  const restartedAt = -Infinity
-  return { bridge, callId, media, onEnded, quality, kind, preview, session: null, restartedAt }
+  const live = { session: null, restartedAt: -Infinity }
+  return { bridge, callId, media, onQuality, onEnded, quality, kind, preview, ...live }
 }
 
 async function goOnAir(onAir: OnAir): Promise<NativeShareResult> {
@@ -130,16 +140,18 @@ async function goOnAir(onAir: OnAir): Promise<NativeShareResult> {
   const result = await begin(onAir, false)
   // Parou (ou a chamada acabou) enquanto o seletor estava aberto.
   if (current !== onAir) return { status: 'cancelled' }
-  if (result === 'started') {
-    store.setState({ live: true })
+  if (result === 'started')
     return { status: 'started', quality: onAir.quality, stream: onAir.preview?.stream ?? null }
-  }
   release(onAir)
   if (result === 'cancelled') return { status: 'cancelled' }
   noteFault(onAir)
   await handOver(onAir.bridge)
-  return { status: 'fallback' }
+  return { status: 'fallback', quality: chromiumQuality(onAir) }
 }
+
+/** A mesma qualidade, até onde o Chromium vai. */
+const chromiumQuality = ({ quality }: OnAir): ScreenShareQuality =>
+  qualityFor(quality, CHROMIUM_PROFILE)
 
 const SURFACE = { window: 'window', screen: 'monitor' } as const
 
@@ -168,6 +180,9 @@ async function begin(onAir: OnAir, resume: boolean): Promise<NativeStartResult> 
   const result = await session.start()
   if (current !== onAir || onAir.session !== session) return 'cancelled'
   if (result === 'started') {
+    // Sem lugar na placa, a live saiu pelo processador: valem os limites dele.
+    onAir.quality = session.quality
+    store.setState({ live: session.profile })
     onAir.media.setNativeScreen(session)
     onAir.preview?.renew()
   }
@@ -186,7 +201,9 @@ async function onSessionEnded(onAir: OnAir, end: NativeLiveEnd): Promise<void> {
 }
 
 async function resume(onAir: OnAir): Promise<void> {
-  if ((await begin(onAir, true)) === 'failed') await fallBack(onAir)
+  const result = await begin(onAir, true)
+  if (result === 'started') onAir.onQuality(onAir.quality)
+  if (result === 'failed') await fallBack(onAir)
 }
 
 /** Não dá para seguir pelo motor nativo: o Chromium assume, com a mesma fonte se houver. */
@@ -195,7 +212,7 @@ async function fallBack(onAir: OnAir): Promise<void> {
   const sourceId = await handOver(onAir.bridge)
   // Parei nesse meio tempo: a fonte entregue não pode valer para a próxima live.
   if (sourceId && current !== onAir) return notifyScreenShareEnded()
-  if (sourceId) finish(onAir, { next: 'chromium', sourceId })
+  if (sourceId) finish(onAir, { next: 'chromium', sourceId, quality: chromiumQuality(onAir) })
   else finish(onAir, { next: 'pickAgain', needsClick: onAir.kind !== null })
 }
 
@@ -207,7 +224,7 @@ function finish(onAir: OnAir, outcome: NativeLiveOutcome): void {
 
 function release(onAir: OnAir): void {
   current = null
-  store.setState({ live: false })
+  store.setState({ live: null })
   onAir.media.setNativeScreen(null)
   onAir.preview?.stop()
 }
@@ -226,15 +243,15 @@ async function handOver(bridge: NativeLiveApi): Promise<string | null> {
 
 /** A minha live está saindo pelo helper agora (inclusive recomeçando em outra sala). */
 export function nativeLiveActive(): boolean {
-  return current !== null && store.getState().live
+  return current !== null && store.getState().live !== null
 }
 
-/** Troca de degrau escolhida pela pessoa; false = a live não é nativa. */
-export function setNativeLiveQuality(quality: ScreenShareQuality): boolean {
-  if (!current || !nativeLiveActive()) return false
-  current.quality = quality
+/** Troca de degrau escolhida pela pessoa; devolve o que vale (null = a live não é nativa). */
+export function setNativeLiveQuality(quality: ScreenShareQuality): ScreenShareQuality | null {
+  if (!current || !nativeLiveActive()) return null
   current.session?.setQuality(quality)
-  return true
+  current.quality = current.session?.quality ?? quality
+  return current.quality
 }
 
 /** Para a live nativa, se houver (sem ela, nada a fazer). */
@@ -242,7 +259,7 @@ export function stopNativeLive(media: CallMedia | null): void {
   const onAir = current
   if (!onAir) return
   current = null
-  store.setState({ live: false })
+  store.setState({ live: null })
   onAir.session?.stop()
   onAir.preview?.stop()
   media?.setNativeScreen(null)

@@ -61,18 +61,19 @@ export interface ScreenEngine {
   codecs: ScreenCodecSupport | null
 }
 
-/** `live`: a live no ar é nativa?; null = nenhuma no ar (vale o motor da próxima). */
+/** `onAir`: o que a live no ar oferece; null = nenhuma no ar (vale o motor da próxima). */
 export function screenEngine(
   choice: NativeLiveChoice,
   codec: ScreenCodecPreference,
-  live: boolean | null
+  onAir: ScreenProfile | null
 ): ScreenEngine {
   const { availability } = choice
-  const native = live ?? nativeLiveWanted(choice, codec)
+  const next = (): ScreenProfile =>
+    nativeLiveWanted(choice, codec) ? nativeProfile(availability?.encoders ?? []) : CHROMIUM_PROFILE
   // O codec vale para a próxima: VP8 escolhido não esconde o que o helper codifica.
   const asksHelper = availability?.picker && nativeLiveWanted(choice)
   return {
-    profile: native ? nativeProfile(availability?.encoders ?? []) : CHROMIUM_PROFILE,
+    profile: onAir ?? next(),
     codecs: asksHelper ? nativeCodecSupport(availability) : null
   }
 }

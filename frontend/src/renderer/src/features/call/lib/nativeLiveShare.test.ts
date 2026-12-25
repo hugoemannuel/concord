@@ -31,6 +31,7 @@ import {
   type NativeShareResult
 } from './nativeLiveShare'
 import type { CallMedia } from './livekit'
+import { NATIVE_PROFILE, softwareProfile } from './screenProfile'
 
 const listeners = new Set<(event: NativeLiveEvent) => void>()
 const bridge = {
@@ -48,11 +49,14 @@ const bridge = {
 }
 const emit = (event: NativeLiveEvent): void => [...listeners].forEach((listener) => listener(event))
 const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0))
-const publish = (): void => emit({ event: 'published', codec: 'h264', audio: true })
+const publish = (codec = 'h264'): void => emit({ event: 'published', codec, audio: true })
 
 type FakeMedia = CallMedia & { setNativeScreen: ReturnType<typeof vi.fn> }
 const media = (): FakeMedia => ({ setNativeScreen: vi.fn() }) as unknown as FakeMedia
 const QUALITY = { resolution: '1080p', frameRate: 30 } as const
+const BEST = { resolution: 'source', frameRate: 60 } as const
+/** Regressão: sem a qualidade, quem nunca mexeu nela ia de Fonte 60 para 1080p30. */
+const CHROMIUM = { next: 'chromium', sourceId: 'window:42:0', quality: BEST } as const
 
 function available(picker: boolean, auto = true, pref: boolean | null = null): void {
   const hardware = { codec: 'h265' as const, hardware: true, maxWidth: 8192, maxHeight: 8192 }
@@ -69,14 +73,15 @@ function available(picker: boolean, auto = true, pref: boolean | null = null): v
 function request(over: Partial<NativeShareRequest> = {}) {
   const onEnded = vi.fn()
   const m = media()
-  const base = { callId: 'c1', quality: QUALITY, media: m, isCurrent: () => true, onEnded }
-  return { ...base, media: m, onEnded, ...over }
+  const onQuality = vi.fn()
+  const base = { callId: 'c1', quality: QUALITY, media: m, isCurrent: () => true }
+  return { ...base, onEnded, onQuality, ...over }
 }
 
-async function goLive(req: NativeShareRequest): Promise<NativeShareResult> {
+async function goLive(req: NativeShareRequest, codec?: string): Promise<NativeShareResult> {
   const result = tryNativeLive(req)
   await flush()
-  publish()
+  publish(codec)
   return result
 }
 
@@ -110,7 +115,8 @@ describe('tryNativeLive no Linux (seletor do sistema)', () => {
       expect.objectContaining({ identity: 'eu:screen', previewFromServer: true })
     )
     expect(nativeLiveActive()).toBe(true)
-    expect(setNativeLiveQuality({ resolution: '720p', frameRate: 30 })).toBe(true)
+    const next = { resolution: '720p', frameRate: 30 } as const
+    expect(setNativeLiveQuality(next)).toEqual(next)
     expect(bridge.setQuality).toHaveBeenCalled()
     const own = {} as MediaStream
     expect(nativeLivePreview({ eu: own }, 'eu')).toEqual({ localScreenStream: own })
@@ -122,7 +128,7 @@ describe('tryNativeLive no Linux (seletor do sistema)', () => {
     await flush()
     emit({ event: 'error', code: 'publish_failed', message: 'x' })
     emit({ event: 'ended', reason: 'publish_failed' })
-    expect(await result).toEqual({ status: 'fallback' })
+    expect(await result).toEqual({ status: 'fallback', quality: QUALITY })
     bridge.start.mockClear()
     expect(await tryNativeLive(request())).toEqual({ status: 'fallback' })
     expect(bridge.start).not.toHaveBeenCalled()
@@ -138,7 +144,7 @@ describe('tryNativeLive no Linux (seletor do sistema)', () => {
     emit({ event: 'ended', reason: 'disconnected' })
     await flush()
     expect(req.onEnded).toHaveBeenCalledExactlyOnceWith({ next: 'pickAgain', needsClick: false })
-    expect(useNativeLiveStore.getState()).toMatchObject({ failed: false, live: false })
+    expect(useNativeLiveStore.getState()).toMatchObject({ failed: false, live: null })
   })
 })
 
@@ -183,7 +189,7 @@ describe('tryNativeLive no Windows (seletor do app)', () => {
 
   it('o motor não começou: Chromium com a mesma fonte, sem esquecer dela', async () => {
     bridge.start.mockResolvedValueOnce(false)
-    expect(await tryNativeLive(request())).toEqual({ status: 'fallback' })
+    expect(await tryNativeLive(request())).toEqual({ status: 'fallback', quality: BEST })
     expect(bridge.handOver).toHaveBeenCalledTimes(1)
     expect(bridge.stop).not.toHaveBeenCalled()
     expect(useNativeLiveStore.getState().failed).toBe(true)
@@ -194,7 +200,7 @@ describe('tryNativeLive no Windows (seletor do app)', () => {
     await goLive(req)
     emit({ event: 'ended', reason: 'helper_exit' })
     await flush()
-    expect(req.onEnded).toHaveBeenCalledExactlyOnceWith({ next: 'chromium', sourceId: 'window:42:0' })
+    expect(req.onEnded).toHaveBeenCalledExactlyOnceWith(CHROMIUM)
     expect(nativeLiveActive()).toBe(false)
   })
 
@@ -212,6 +218,34 @@ describe('tryNativeLive no Windows (seletor do app)', () => {
     await flush()
     expect(cleanup.notifyScreenShareEnded).toHaveBeenCalledTimes(1)
     expect(req.onEnded).not.toHaveBeenCalled()
+  })
+
+  it('1440p não existe no Chromium: ele segue na Fonte, que lá vai até 1440p', async () => {
+    const req = request()
+    await goLive(req)
+    setNativeLiveQuality({ resolution: '1440p', frameRate: 60 })
+    emit({ event: 'ended', reason: 'helper_exit' })
+    await flush()
+    expect(req.onEnded).toHaveBeenCalledExactlyOnceWith(CHROMIUM)
+  })
+
+  // Regressão: a tela mostrava Fonte 60 com 1080p30 saindo, e escolher 1440p não fazia nada.
+  it('a placa não abriu na hora: valem a qualidade e as opções do processador', async () => {
+    const cpu = { resolution: 'source', frameRate: 30 }
+    expect(await goLive(request(), 'vp9')).toMatchObject({ status: 'started', quality: cpu })
+    expect(useNativeLiveStore.getState().live).toEqual(softwareProfile(NATIVE_PROFILE))
+    expect(setNativeLiveQuality({ resolution: '1440p', frameRate: 60 })).toEqual(cpu)
+  })
+
+  it('recomeçou sem lugar na placa: a tela fica sabendo da qualidade nova', async () => {
+    const req = request()
+    await goLive(req)
+    expect(useNativeLiveStore.getState().live).toBe(NATIVE_PROFILE)
+    emit({ event: 'ended', reason: 'disconnected' })
+    await flush()
+    publish('vp9')
+    await flush()
+    expect(req.onQuality).toHaveBeenCalledExactlyOnceWith({ resolution: 'source', frameRate: 30 })
   })
 
   it('caiu sem fonte guardada: o seletor do app só abre com um clique', async () => {
@@ -258,7 +292,7 @@ describe('tryNativeLive no Windows (seletor do app)', () => {
     expect(req.onEnded).not.toHaveBeenCalled()
     emit({ event: 'ended', reason: 'disconnected' })
     await flush()
-    expect(req.onEnded).toHaveBeenCalledExactlyOnceWith({ next: 'chromium', sourceId: 'window:42:0' })
+    expect(req.onEnded).toHaveBeenCalledExactlyOnceWith(CHROMIUM)
     // Foi a rede: a próxima live tenta o motor nativo.
     expect(useNativeLiveStore.getState().failed).toBe(false)
   })

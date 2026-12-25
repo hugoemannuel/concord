@@ -79,7 +79,7 @@ export class NativeLiveSession implements NativeScreen {
   private choiceNoted = false
   /** Saiu com a camada extra de 720p? */
   private layers: boolean
-  private profile: ScreenProfile
+  private limits: ScreenProfile
   /** O último degrau mandado ao helper. */
   private sent: NativeLiveQuality | null = null
   /** O que o helper publicou. */
@@ -92,7 +92,17 @@ export class NativeLiveSession implements NativeScreen {
     private chosen: ScreenShareQuality
   ) {
     this.layers = deps.simulcast
-    this.profile = deps.profile
+    this.limits = deps.profile
+  }
+
+  /** O degrau escolhido, até onde o codificador que abriu vai. */
+  get quality(): ScreenShareQuality {
+    return this.chosen
+  }
+
+  /** O que esta live oferece: na hora de publicar, a placa pode não ter aberto. */
+  get profile(): ScreenProfile {
+    return this.limits
   }
 
   /** No Linux a prévia é a própria live vinda do servidor (camada de baixo). */
@@ -281,7 +291,7 @@ export class NativeLiveSession implements NativeScreen {
     this.published = published
     if (this.capturedAt !== null) noteLiveStart(performance.now() - this.capturedAt)
     // Na hora H nenhum codificador da placa abriu: valem os limites do processador.
-    if (published.codec === 'vp9') this.profile = softwareProfile(this.profile)
+    if (published.codec === 'vp9') this.limits = softwareProfile(this.limits)
     this.chosen = qualityFor(this.chosen, this.profile)
     this.send(this.chosen)
     this.watchQuality()

@@ -1,4 +1,5 @@
 import { screenEngine, type ScreenEngine } from '../lib/nativeLiveChoice'
+import { CHROMIUM_PROFILE } from '../lib/screenProfile'
 import { useNativeLiveStore } from '../store/nativeLiveStore'
 import { useScreenCodecStore } from '../store/screenCodecStore'
 
@@ -13,5 +14,6 @@ export function useScreenEngine(onAir = false): ScreenEngine {
   const failed = useNativeLiveStore((s) => s.failed)
   const live = useNativeLiveStore((s) => s.live)
   const codec = useScreenCodecStore((s) => s.preference)
-  return screenEngine({ availability, pref, failed }, codec, onAir ? live : null)
+  const profile = onAir ? (live ?? CHROMIUM_PROFILE) : null
+  return screenEngine({ availability, pref, failed }, codec, profile)
 }

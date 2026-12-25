@@ -14,7 +14,7 @@ const native = vi.hoisted(() => ({
   tryNativeLive: vi.fn(),
   followNativeLive: vi.fn(),
   nativeLiveActive: vi.fn(() => false),
-  setNativeLiveQuality: vi.fn(() => false),
+  setNativeLiveQuality: vi.fn((): unknown => null),
   stopNativeLive: vi.fn()
 }))
 vi.mock('../lib/nativeLiveShare', () => native)
@@ -46,6 +46,8 @@ import type { CallState } from './callStore'
 import { createScreenShare } from './screenShareSession'
 
 const QUALITY = { resolution: 'source', frameRate: 60 } as const
+/** O motor caiu: o Chromium segue com a mesma fonte e a mesma qualidade. */
+const CHROMIUM = { next: 'chromium', sourceId: 'window:42:0', quality: QUALITY } as const
 
 function fakeStream(): MediaStream {
   const track = { kind: 'video', stop: vi.fn(), addEventListener: vi.fn() }
@@ -161,10 +163,26 @@ describe('live pelo motor nativo', () => {
     const { share, media, get } = setup()
     native.tryNativeLive.mockResolvedValueOnce(onAir(null))
     await share.start()
-    native.setNativeLiveQuality.mockReturnValueOnce(true)
-    share.updateQuality({ resolution: '720p', frameRate: 30 })
+    // O que vale é o que o motor aceitou: sem a placa, 1440p60 vira 1080p30.
+    const applied = { resolution: 'source', frameRate: 30 }
+    native.setNativeLiveQuality.mockReturnValueOnce(applied)
+    share.updateQuality({ resolution: '1440p', frameRate: 60 })
     expect(media.updateScreenQuality).not.toHaveBeenCalled()
-    expect(get().screenShareQuality).toEqual({ resolution: '720p', frameRate: 30 })
+    expect(get().screenShareQuality).toEqual(applied)
+    request().onQuality(QUALITY)
+    expect(get().screenShareQuality).toEqual(QUALITY)
+  })
+
+  it('não começou: o Chromium segue com a qualidade que o seletor mostrava', async () => {
+    const { share } = setup()
+    native.tryNativeLive.mockResolvedValueOnce({ status: 'fallback', quality: QUALITY })
+    rtc.getDisplayStream.mockResolvedValue(fakeStream())
+    await share.start()
+    expect(rtc.getDisplayStream).toHaveBeenLastCalledWith(QUALITY)
+    share.stop()
+    // O motor estava desligado: vale o padrão do Chromium.
+    await share.start()
+    expect(rtc.getDisplayStream).toHaveBeenLastCalledWith(null)
   })
 
   it('caiu no meio: o Chromium assume com a mesma fonte, sem aviso', async () => {
@@ -173,10 +191,12 @@ describe('live pelo motor nativo', () => {
     await share.start()
     const stream = fakeStream()
     rtc.getDisplayStream.mockResolvedValueOnce(stream)
-    request().onEnded({ next: 'chromium', sourceId: 'window:42:0' })
+    request().onEnded(CHROMIUM)
     await flush()
     expect(native.tryNativeLive).toHaveBeenCalledTimes(1)
     expect(audio.notePickedSource).toHaveBeenCalledWith('window:42:0')
+    // Regressão: quem nunca mexeu na qualidade ia de Fonte 60 para 1080p30, sem aviso.
+    expect(rtc.getDisplayStream).toHaveBeenCalledWith(QUALITY)
     expect(get().localScreenStream).toBe(stream)
     expect(media.publishScreen).toHaveBeenCalledWith(stream)
     expect(showToast.error).not.toHaveBeenCalled()
@@ -192,7 +212,7 @@ describe('live pelo motor nativo', () => {
     await share.start()
     let capture: (stream: MediaStream) => void = () => {}
     rtc.getDisplayStream.mockReturnValueOnce(new Promise((resolve) => (capture = resolve)))
-    request().onEnded({ next: 'chromium', sourceId: 'window:42:0' })
+    request().onEnded(CHROMIUM)
     await flush()
     share.sendState('c1')
     expect(announce).toHaveBeenLastCalledWith('c1', true)
@@ -208,7 +228,7 @@ describe('live pelo motor nativo', () => {
     await share.start()
     let capture: (stream: MediaStream) => void = () => {}
     rtc.getDisplayStream.mockReturnValueOnce(new Promise((resolve) => (capture = resolve)))
-    request().onEnded({ next: 'chromium', sourceId: 'window:42:0' })
+    request().onEnded(CHROMIUM)
     await flush()
     expect(get().isScreenSharing).toBe(true)
     share.stop()
@@ -230,7 +250,7 @@ describe('live pelo motor nativo', () => {
     await share.start()
     let capture: (stream: MediaStream) => void = () => {}
     rtc.getDisplayStream.mockReturnValueOnce(new Promise((resolve) => (capture = resolve)))
-    request().onEnded({ next: 'chromium', sourceId: 'window:42:0' })
+    request().onEnded(CHROMIUM)
     await flush()
     change({ callId: 'c2' })
     share.sendState('c2')
@@ -246,7 +266,7 @@ describe('live pelo motor nativo', () => {
     native.tryNativeLive.mockResolvedValueOnce(onAir(fakeStream()))
     await share.start()
     rtc.getDisplayStream.mockRejectedValueOnce(new Error('sem captura'))
-    request().onEnded({ next: 'chromium', sourceId: 'window:42:0' })
+    request().onEnded(CHROMIUM)
     await flush()
     expect(announce.mock.calls).toEqual([
       ['c1', true],
@@ -267,12 +287,12 @@ describe('live pelo motor nativo', () => {
     native.tryNativeLive.mockResolvedValueOnce(onAir(null))
     await share.start()
     change({ canStream: false })
-    request().onEnded({ next: 'chromium', sourceId: 'window:42:0' })
+    request().onEnded(CHROMIUM)
     await flush()
     expect(rtc.getDisplayStream).not.toHaveBeenCalled()
     expect(cleanup.notifyScreenShareEnded).toHaveBeenCalledTimes(1)
     // Parou no instante em que a fonte era entregue: nem tenta assumir.
-    request().onEnded({ next: 'chromium', sourceId: 'window:42:0' })
+    request().onEnded(CHROMIUM)
     expect(cleanup.notifyScreenShareEnded).toHaveBeenCalledTimes(2)
   })
 
@@ -282,7 +302,7 @@ describe('live pelo motor nativo', () => {
     native.tryNativeLive.mockResolvedValueOnce(onAir(null))
     await share.start()
     change({ status: 'connecting' as CallState['status'] })
-    request().onEnded({ next: 'chromium', sourceId: 'window:42:0' })
+    request().onEnded(CHROMIUM)
     await flush()
     change({ status: 'active' })
     native.tryNativeLive.mockResolvedValueOnce(onAir(null))

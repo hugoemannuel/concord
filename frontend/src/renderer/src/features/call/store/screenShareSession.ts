@@ -8,6 +8,7 @@ import {
   setNativeLiveQuality,
   stopNativeLive,
   tryNativeLive,
+  type HandedOver,
   type NativeLiveOutcome
 } from '../lib/nativeLiveShare'
 import { askScreenQuality, getDisplayStream } from '../lib/rtc'
@@ -123,11 +124,11 @@ export function createScreenShare(deps: ScreenShareDeps): ScreenShareSession {
    * O Chromium assume a live nativa que caiu. Ela só acaba se ele não conseguir (ou se eu
    * parar antes): avisar o fim tiraria quem assiste do destaque e zeraria os espectadores.
    */
-  const takeOver = async (sourceId: string): Promise<void> => {
+  const takeOver = async (handedOver: HandedOver): Promise<void> => {
     set({ localScreenStream: null })
     takingOver = true
     try {
-      if (canStart()) await launch(sourceId)
+      if (canStart()) await launch(handedOver)
     } finally {
       takingOver = false
     }
@@ -140,7 +141,7 @@ export function createScreenShare(deps: ScreenShareDeps): ScreenShareSession {
   /** A live nativa acabou sem eu pedir: parou de vez, ou volta pelo Chromium. */
   const onNativeEnded = (outcome: NativeLiveOutcome): void => {
     if (outcome.next === 'chromium' && get().isScreenSharing && !screen)
-      return void takeOver(outcome.sourceId)
+      return void takeOver(outcome)
     // Já parei: a fonte entregue ao Chromium não pode valer para a próxima live.
     if (outcome.next === 'chromium') notifyScreenShareEnded()
     if (get().isScreenSharing && !screen) stop()
@@ -150,39 +151,45 @@ export function createScreenShare(deps: ScreenShareDeps): ScreenShareSession {
   }
 
   /**
-   * Live pelo motor nativo (docs/adr/0031 e 0135); true = resolvido (no ar ou a
-   * pessoa desistiu no seletor), false = seguir pelo Chromium.
+   * Live pelo motor nativo (docs/adr/0031 e 0135); `done` = resolvido (no ar ou a
+   * pessoa desistiu no seletor), senão a qualidade para seguir pelo Chromium.
    */
-  const shareNatively = async (quality: ScreenShareQuality | null): Promise<boolean> => {
+  const shareNatively = async (
+    quality: ScreenShareQuality | null
+  ): Promise<ScreenShareQuality | null | 'done'> => {
     const callId = get().callId
     const connection = media()
-    if (!connection || !callId) return false
+    if (!connection || !callId) return quality
     const isCurrent = (): boolean => get().callId === callId && get().status === 'active'
     const result = await tryNativeLive({
       callId,
       quality,
       media: connection,
       isCurrent,
+      onQuality: (screenShareQuality) => set({ screenShareQuality }),
       onEnded: onNativeEnded
     })
-    if (result.status !== 'started') return result.status === 'cancelled'
+    if (result.status === 'fallback') return result.quality ?? quality
+    if (result.status === 'cancelled') return 'done'
     if (isCurrent()) markSharing(result.quality, result.stream)
     else stopNativeLive(media())
-    return true
+    return 'done'
   }
 
   /**
    * Qualidade (seletor do sistema), motor nativo ou o stream do Chromium. null =
    * resolvido sem stream (live nativa, desistiu no seletor ou falhou com aviso).
-   * `handedOver`: a fonte da live nativa que caiu, já entregue ao Chromium.
+   * `handedOver`: a live nativa que caiu, com a fonte já entregue ao Chromium.
    */
-  const pickScreen = async (handedOver: string | null): Promise<MediaStream | null> => {
+  const pickScreen = async (handedOver: HandedOver | null): Promise<MediaStream | null> => {
     resetWindowAudio()
     try {
-      const asked = await askScreenQuality()
-      if (handedOver) notePickedSource(handedOver)
-      else if (await shareNatively(asked)) return null
-      return await getDisplayStream(asked)
+      if (handedOver) {
+        notePickedSource(handedOver.sourceId)
+        return await getDisplayStream(handedOver.quality)
+      }
+      const quality = await shareNatively(await askScreenQuality())
+      return quality === 'done' ? null : await getDisplayStream(quality)
     } catch (err) {
       abortWindowAudio()
       notifyScreenShareEnded()
@@ -248,7 +255,7 @@ export function createScreenShare(deps: ScreenShareDeps): ScreenShareSession {
     if (!get().isScreenSharing && canStart()) await launch(null)
   }
 
-  const launch = async (handedOver: string | null): Promise<void> => {
+  const launch = async (handedOver: HandedOver | null): Promise<void> => {
     const { callId } = get()
     pending = true
     try {
@@ -311,9 +318,10 @@ export function createScreenShare(deps: ScreenShareDeps): ScreenShareSession {
     stop,
 
     updateQuality: (quality) => {
-      if (!setNativeLiveQuality(quality)) return queueQuality(quality)
-      saveScreenQuality(quality)
-      set({ screenShareQuality: { ...quality } })
+      const applied = setNativeLiveQuality(quality)
+      if (!applied) return queueQuality(quality)
+      saveScreenQuality(applied)
+      set({ screenShareQuality: { ...applied } })
     },
 
     publishPending: async (connection, callId) => {

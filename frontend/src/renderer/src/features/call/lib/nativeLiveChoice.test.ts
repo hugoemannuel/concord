@@ -55,8 +55,8 @@ describe('o que o motor da live oferece', () => {
   const profile = (
     c: NativeLiveChoice,
     codec: 'auto' | 'vp8',
-    live: boolean | null
-  ): ScreenProfile => screenEngine(c, codec, live).profile
+    onAir: ScreenProfile | null
+  ): ScreenProfile => screenEngine(c, codec, onAir).profile
 
   it('próxima live: até 4K no motor nativo; desligado, com falha ou no Linux, o do Chromium', () => {
     expect(profile(choice(null, WINDOWS), 'auto', null)).toBe(NATIVE_PROFILE)
@@ -67,8 +67,8 @@ describe('o que o motor da live oferece', () => {
   })
 
   it('live no ar: o motor dela, mesmo se a escolha para a próxima mudou', () => {
-    expect(profile(choice(false, WINDOWS), 'vp8', true)).toBe(NATIVE_PROFILE)
-    expect(profile(choice(true, WINDOWS), 'auto', false)).toBe(CHROMIUM_PROFILE)
+    expect(profile(choice(false, WINDOWS), 'vp8', NATIVE_PROFILE)).toBe(NATIVE_PROFILE)
+    expect(profile(choice(true, WINDOWS), 'auto', CHROMIUM_PROFILE)).toBe(CHROMIUM_PROFILE)
   })
 
   it('os codecs são os do helper, e só o que está na placa conta como placa', () => {

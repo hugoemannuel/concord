@@ -77,7 +77,7 @@ vi.mock('../lib/nativeLiveShare', () => ({
   followNativeLive: () => {},
   nativeLiveActive: () => false,
   nativeLivePreview: () => null,
-  setNativeLiveQuality: () => false,
+  setNativeLiveQuality: () => null,
   stopNativeLive: () => {}
 }))
 
