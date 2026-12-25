@@ -297,10 +297,11 @@ describe('NativeLiveSession no Windows (fonte escolhida no app)', () => {
   it('o bitrate da Fonte se ajusta quando o tamanho dela chega, e os degraus também', async () => {
     const { bridge, deps, session } = await startWindows()
     session.setQuality({ resolution: 'source', frameRate: 60 })
-    const { bitrate } = NATIVE_PROFILE.presets['1080p']
-    expect(bridge.qualities.at(-1)).toEqual({ width: 1920, height: 1080, fps: 60, maxBitrate: bitrate[60] })
+    const { presets } = NATIVE_PROFILE
+    const sent = (maxBitrate: number): object => ({ ...presets.source.box, fps: 60, maxBitrate })
+    expect(bridge.qualities.at(-1)).toEqual(sent(presets['1080p'].bitrate[60]))
     bridge.emit({ event: 'capturing', width: 3840, height: 2160 })
-    expect(bridge.qualities.at(-1)).toMatchObject({ width: 3840, height: 2160 })
+    expect(bridge.qualities.at(-1)).toEqual(sent(presets.source.bitrate[60]))
     expect(deps.onView).toHaveBeenLastCalledWith(expect.objectContaining({ chosen: '2160p 60' }))
   })
 
@@ -319,6 +320,16 @@ describe('NativeLiveSession no Windows (fonte escolhida no app)', () => {
     for (let i = 0; i < 20 && bridge.qualities.at(-1)?.height !== 720; i++)
       await vi.advanceTimersByTimeAsync(2000)
     expect(bridge.qualities.at(-1)).toMatchObject({ height: 720 })
+  })
+
+  it('a janela mudou de tamanho com a qualidade reduzida: continua no degrau em que está', async () => {
+    const limited = { ...OUTBOUND, qualityLimitationReason: 'bandwidth', targetBitrate: 500_000 }
+    const { bridge, deps } = await startWindows(undefined, { event: 'stats', stats: [limited, CODEC] })
+    for (let i = 0; i < 20 && bridge.qualities.at(-1)?.height !== 720; i++)
+      await vi.advanceTimersByTimeAsync(2000)
+    bridge.emit({ event: 'capturing', width: 2560, height: 1440 })
+    expect(bridge.qualities.at(-1)).toMatchObject({ height: 720 })
+    expect(deps.onView).toHaveBeenLastCalledWith(expect.objectContaining({ reduced: true }))
   })
 
   it('as imagens da prévia vão para quem pediu; janela minimizada é aviso do main', async () => {

@@ -42,14 +42,16 @@ function savedQuality(): ScreenShareQuality | null {
   return null
 }
 
-/** Uma resolução que o motor não oferece (1440p no Chromium) vira a Fonte, que ele limita. */
+/**
+ * A escolha até onde o motor vai: resolução que ele não oferece (1440p no Chromium) vira
+ * a Fonte, que ele limita, e 60 fps só onde ele acompanha.
+ */
 export function qualityFor(
-  quality: ScreenShareQuality,
-  profile: ScreenProfile
+  { resolution, frameRate }: ScreenShareQuality,
+  { resolutions, fast }: ScreenProfile
 ): ScreenShareQuality {
-  return profile.resolutions.includes(quality.resolution)
-    ? { ...quality }
-    : { ...quality, resolution: 'source' }
+  const offered = resolutions.includes(resolution) ? resolution : 'source'
+  return { resolution: offered, frameRate: fast.includes(offered) ? frameRate : 30 }
 }
 
 export function loadScreenQuality(profile: ScreenProfile = CHROMIUM_PROFILE): ScreenShareQuality {

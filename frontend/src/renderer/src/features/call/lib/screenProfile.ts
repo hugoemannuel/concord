@@ -17,6 +17,8 @@ export interface ScreenPreset {
 export interface ScreenProfile {
   /** As que a pessoa escolhe, da menor para a maior. */
   resolutions: readonly ScreenResolution[]
+  /** As que ele acompanha a 60 fps. */
+  fast: readonly ScreenResolution[]
   presets: Record<ScreenResolution, ScreenPreset>
   /** Para quem nunca escolheu. */
   initial: { resolution: ScreenResolution; frameRate: 30 | 60 }
@@ -36,6 +38,7 @@ const CHROMIUM_TOP: ScreenPreset = { box: QHD, bitrate: { 30: 8_000_000, 60: 10_
  */
 export const CHROMIUM_PROFILE: ScreenProfile = {
   resolutions: ['720p', '1080p', 'source'],
+  fast: ['720p', '1080p', 'source'],
   presets: {
     '720p': { box: HD, bitrate: { 30: 3_000_000, 60: 4_500_000 } },
     '1080p': { box: FULL_HD, bitrate: { 30: 4_500_000, 60: 7_000_000 } },
@@ -49,6 +52,7 @@ export const CHROMIUM_PROFILE: ScreenProfile = {
 /** O motor nativo do Windows: Fonte até 4K. */
 export const NATIVE_PROFILE: ScreenProfile = {
   resolutions: ['720p', '1080p', '1440p', 'source'],
+  fast: ['720p', '1080p', '1440p', 'source'],
   presets: {
     '720p': { box: HD, bitrate: { 30: 3_000_000, 60: 4_500_000 } },
     '1080p': { box: FULL_HD, bitrate: { 30: 5_000_000, 60: 8_000_000 } },
@@ -65,8 +69,22 @@ export function sourceLimit({ presets }: ScreenProfile): string {
 }
 
 /**
+ * O que o processador acompanha (native/concord-live/src/win/software.rs): 60 fps só em
+ * 720p, e nem isso no computador com poucos núcleos, em que o helper anuncia 720p.
+ */
+function software(
+  resolutions: readonly ScreenResolution[]
+): Pick<ScreenProfile, 'fast' | 'initial'> {
+  const strong = resolutions.includes('1080p')
+  return {
+    fast: strong ? ['720p'] : [],
+    initial: { resolution: strong ? '1080p' : '720p', frameRate: 30 }
+  }
+}
+
+/**
  * O perfil do motor nativo nesta máquina: a Fonte vai até o maior tamanho que
- * algum codificador aceita, e 1440p só aparece onde cabe. Sem a lista dos
+ * algum codificador aceita, e só aparecem as resoluções que cabem nele. Sem a lista dos
  * codificadores (Linux), fica o que a live do Chromium faz.
  */
 export function nativeProfile(encoders: readonly NativeLiveEncoder[]): ScreenProfile {
@@ -74,16 +92,16 @@ export function nativeProfile(encoders: readonly NativeLiveEncoder[]): ScreenPro
   const width = Math.max(...encoders.map((encoder) => encoder.maxWidth))
   const height = Math.max(...encoders.map((encoder) => encoder.maxHeight))
   if (width >= UHD.width && height >= UHD.height) return NATIVE_PROFILE
-  const { resolutions, presets } = NATIVE_PROFILE
+  const { presets } = NATIVE_PROFILE
+  const fits = (r: ScreenResolution): boolean =>
+    r === 'source' || (width >= presets[r].box.width && height >= presets[r].box.height)
+  const resolutions = NATIVE_PROFILE.resolutions.filter(fits)
   const box = { width: Math.min(width, UHD.width), height: Math.min(height, UHD.height) }
   const hardware = encoders.some((encoder) => encoder.hardware)
   return {
     ...NATIVE_PROFILE,
-    // No processador a 60 fps o jogo sentiria.
-    initial: hardware ? NATIVE_PROFILE.initial : CHROMIUM_PROFILE.initial,
-    resolutions: resolutions.filter(
-      (r) => r !== '1440p' || (width >= QHD.width && height >= QHD.height)
-    ),
+    ...(hardware ? {} : software(resolutions)),
+    resolutions,
     presets: { ...presets, source: { ...presets.source, box } }
   }
 }

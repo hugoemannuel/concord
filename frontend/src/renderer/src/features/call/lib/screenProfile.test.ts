@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { NativeLiveEncoder } from '../../../../../shared/nativeLive'
 import { CHROMIUM_PROFILE, NATIVE_PROFILE, nativeProfile, sourceLimit } from './screenProfile'
-import { captureSize, screenEncoding } from './screenShareQuality'
+import { captureSize, qualityFor, screenEncoding } from './screenShareQuality'
 
 const UHD = { width: 3840, height: 2160 }
 const encoder = (maxWidth: number, maxHeight: number, hardware = true): NativeLiveEncoder => ({
@@ -56,12 +56,29 @@ describe('nativeProfile', () => {
     expect(nativeProfile([encoder(2560, 1440)]).resolutions).toContain('1440p')
   })
 
-  it('só no processador: quem nunca escolheu começa em 1080p30', () => {
-    expect(nativeProfile([encoder(1920, 1080, false)]).initial).toEqual({
-      resolution: '1080p',
-      frameRate: 30
+  // Regressão: a tela oferecia 1080p 60 e a live saía em 1080p30, ou em 720p30 com poucos núcleos.
+  it('só no processador: oferece o que ele acompanha, e começa por aí', () => {
+    const strong = nativeProfile([encoder(1920, 1080, false)])
+    expect(strong.resolutions).toEqual(['720p', '1080p', 'source'])
+    expect(strong.fast).toEqual(['720p'])
+    expect(strong.initial).toEqual({ resolution: '1080p', frameRate: 30 })
+    const weak = nativeProfile([encoder(1280, 720, false)])
+    expect(weak.resolutions).toEqual(['720p', 'source'])
+    expect(weak.fast).toEqual([])
+    expect(weak.initial).toEqual({ resolution: '720p', frameRate: 30 })
+    expect(nativeProfile([encoder(1920, 1088)])).toMatchObject({
+      initial: NATIVE_PROFILE.initial,
+      fast: NATIVE_PROFILE.fast
     })
-    expect(nativeProfile([encoder(1920, 1088)]).initial).toEqual(NATIVE_PROFILE.initial)
+  })
+
+  it('uma escolha que o motor não faz vira a mais próxima que ele faz', () => {
+    const strong = nativeProfile([encoder(1920, 1080, false)])
+    const best = { resolution: '1440p', frameRate: 60 } as const
+    expect(qualityFor(best, strong)).toEqual({ resolution: 'source', frameRate: 30 })
+    expect(qualityFor({ ...best, resolution: '720p' }, strong).frameRate).toBe(60)
+    expect(qualityFor(best, NATIVE_PROFILE)).toEqual(best)
+    expect(qualityFor(best, CHROMIUM_PROFILE)).toEqual({ resolution: 'source', frameRate: 60 })
   })
 
   it('a legenda diz até onde vai a Fonte', () => {

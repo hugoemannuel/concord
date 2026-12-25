@@ -178,7 +178,28 @@ describe('live pelo motor nativo', () => {
     expect(get().localScreenStream).toBe(stream)
     expect(media.publishScreen).toHaveBeenCalledWith(stream)
     expect(showToast.error).not.toHaveBeenCalled()
-    expect(announce.mock.calls.map(([, active]) => active)).toEqual([true, false, true])
+    // Regressão: anunciar o fim tirava quem assiste do destaque e zerava os espectadores.
+    expect(announce.mock.calls.map(([, active]) => active)).not.toContain(false)
+    expect(get().screenSharers).toContain('eu')
+  })
+
+  it('caiu no meio e o Chromium também não conseguiu: aí a live acabou para todos', async () => {
+    const { share, get, announce } = setup()
+    native.tryNativeLive.mockResolvedValueOnce(onAir(fakeStream()))
+    await share.start()
+    rtc.getDisplayStream.mockRejectedValueOnce(new Error('sem captura'))
+    request().onEnded({ next: 'chromium', sourceId: 'window:42:0' })
+    await flush()
+    expect(announce.mock.calls).toEqual([
+      ['c1', true],
+      ['c1', false]
+    ])
+    expect(get()).toMatchObject({
+      isScreenSharing: false,
+      localScreenStream: null,
+      screenSharers: ['bia'],
+      focusedScreenUserId: null
+    })
   })
 
   // Regressão: a fonte entregue sobrava para a live seguinte, que saía pelo Chromium.

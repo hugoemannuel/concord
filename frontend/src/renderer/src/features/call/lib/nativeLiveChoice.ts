@@ -6,7 +6,7 @@ import type {
 import type { ScreenCodecPreference } from './screenCodec'
 import type { CodecEncoder, ScreenCodecSupport } from './screenCodecSupport'
 import { CHROMIUM_PROFILE, nativeProfile, type ScreenProfile } from './screenProfile'
-import { captureSize, screenEncoding, type ScreenShareQuality } from './screenShareQuality'
+import { screenEncoding, type ScreenShareQuality } from './screenShareQuality'
 
 // Quando a live sai pelo motor nativo (helper concord-live, docs/adr/0031 e
 // 0135) e como o degrau do app vira o comando do helper. Puro, para testar.
@@ -92,17 +92,16 @@ export function nativeCodecSupport(availability: NativeLiveAvailability): Screen
 }
 
 /**
- * O degrau em pixels/fps/bitrate, igual ao da live do Chromium. Sem a fonte
- * (antes do seletor), a caixa do preset; o helper nunca amplia.
+ * O degrau para o helper: a caixa do preset (ele nunca amplia, e a janela pode crescer
+ * no meio da live) e o bitrate do tamanho da fonte, igual ao da live do Chromium.
  */
 export function nativeQuality(
   quality: ScreenShareQuality,
   source: { width?: number; height?: number } = {},
   profile: ScreenProfile = CHROMIUM_PROFILE
 ): NativeLiveQuality {
-  const { width, height } = captureSize(quality.resolution, source, profile)
   const { maxBitrate, maxFramerate } = screenEncoding(quality, source, profile)
-  return { width, height, fps: maxFramerate, maxBitrate }
+  return { ...profile.presets[quality.resolution].box, fps: maxFramerate, maxBitrate }
 }
 
 /** O helper publicou a camada extra de 720p? Só com camadas o WebRTC dá nome (rid) a cada uma. */

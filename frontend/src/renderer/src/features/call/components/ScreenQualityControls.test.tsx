@@ -55,6 +55,18 @@ describe('ScreenQualityControls no motor nativo', () => {
     expect(html).toMatch(/aria-pressed="true"[^>]*>Fonte</)
   })
 
+  it('sem placa: 60 FPS só onde o processador acompanha', () => {
+    const cpu = { codec: 'vp9' as const, hardware: false, maxWidth: 1920, maxHeight: 1080 }
+    const availability = { ...WINDOWS, encoders: [cpu] }
+    engine.use.mockReturnValue(screenEngine({ pref: null, availability, failed: false }, 'auto', null))
+    expect(render('source')).toMatch(/aria-pressed="false"[^>]*disabled=""[^>]*>60 FPS</)
+    expect(render('source')).toMatch(/aria-pressed="true"[^>]*>30 FPS</)
+    const hd = renderToStaticMarkup(
+      <ScreenQualityControls value={{ resolution: '720p', frameRate: 60 }} onChange={() => {}} />
+    )
+    expect(hd).toMatch(/aria-pressed="true"[^>]*>60 FPS</)
+  })
+
   it('os codecs são os que o helper codifica; na chamada, o motor é o da live no ar', () => {
     engine.use.mockReturnValue(NATIVE)
     expect(render('source', true)).toContain('AV1 e H.264: sua placa não codifica.')

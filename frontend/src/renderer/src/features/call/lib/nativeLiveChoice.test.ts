@@ -133,11 +133,13 @@ describe('nativeQuality', () => {
     })
   })
 
-  it('com a fonte: cabe nela sem ampliar', () => {
-    expect(nativeQuality({ resolution: 'source', frameRate: 30 }, { width: 1920, height: 1200 })).toMatchObject({
-      width: 1920,
-      height: 1200
-    })
+  // Regressão: a caixa do tamanho da janela prendia a live nele quando ela crescia.
+  it('com a fonte: o bitrate é o dela, a caixa segue a do preset (o helper não amplia)', () => {
+    const small = { width: 1280, height: 720 }
+    const { box, bitrate } = NATIVE_PROFILE.presets.source
+    const quality = nativeQuality({ resolution: 'source', frameRate: 60 }, small, NATIVE_PROFILE)
+    expect(quality).toMatchObject(box)
+    expect(quality.maxBitrate).toBeLessThan(bitrate[60])
   })
 })
 

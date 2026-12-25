@@ -216,17 +216,18 @@ export class NativeLiveSession implements NativeScreen {
     handler?.(event)
   }
 
-  /** O tamanho da fonte: no Linux antes de publicar, no Windows logo depois. */
+  /**
+   * O tamanho da fonte: no Linux antes de publicar, no Windows logo depois e a cada
+   * vez que a janela muda. O bitrate e os degraus são os dele.
+   */
   private onCapturing(width: number, height: number): void {
+    const before = this.source
     this.source = { width, height }
     this.capturedAt ??= performance.now()
-    if (this.phase === 'live') this.followSource()
-  }
-
-  /** O bitrate e os degraus são os do tamanho da fonte, conhecido só agora. */
-  private followSource(): void {
-    this.send(this.chosen)
-    this.watchQuality()
+    // O aviso também vem quando só o degrau mudou.
+    if (!this.adapt || (before?.width === width && before.height === height)) return
+    this.adapt.follow(this.source)
+    this.send(this.adapt.effective())
   }
 
   private onStartError(code: string): void {
@@ -269,7 +270,8 @@ export class NativeLiveSession implements NativeScreen {
     this.phase = 'live'
     this.published = published
     if (this.capturedAt !== null) noteLiveStart(performance.now() - this.capturedAt)
-    this.followSource()
+    this.send(this.chosen)
+    this.watchQuality()
     this.settle('started')
   }
 

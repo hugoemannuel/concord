@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { remoteEntries, type RemoteRoomParticipant } from './remoteEntries'
 
-const track = (id: string) => ({ mediaStreamTrack: { id } as MediaStreamTrack, kind: 'video' })
+const track = (id: string): { mediaStreamTrack: MediaStreamTrack; kind: string } => ({ mediaStreamTrack: { id } as MediaStreamTrack, kind: 'video' })
 
 function person(
   identity: string,
@@ -53,6 +53,13 @@ describe('remoteEntries', () => {
       ['bia', 'screen_share'],
       ['bia', 'screen_share_audio']
     ])
+  })
+
+  // Regressão: quem entrava logo depois da troca via a imagem parada do motor que caiu.
+  it('com o motor caído ainda na sala, a tela do app vem na frente', () => {
+    const live = [{ source: 'screen_share', subscribed: true }]
+    const out = remoteEntries([person('bia:screen', 'Bia', live), person('bia', 'Bia', live)], null)
+    expect(out.entries.map((e) => e.track.id)).toEqual(['bia-screen_share', 'bia:screen-screen_share'])
   })
 
   it('a minha live nativa: o vídeo vem (prévia), mas não conta como tela de outra pessoa', () => {

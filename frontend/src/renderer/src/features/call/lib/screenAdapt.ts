@@ -29,7 +29,7 @@ export class ScreenAdapt {
   constructor(
     private readonly deps: ScreenAdaptDeps,
     private chosen: ScreenShareQuality,
-    private readonly source: MediaTrackSettings,
+    private source: MediaTrackSettings,
     private readonly simulcast: boolean,
     private readonly profile: ScreenProfile = CHROMIUM_PROFILE
   ) {
@@ -51,6 +51,19 @@ export class ScreenAdapt {
     this.chosen = chosen
     this.ladder = qualityLadder(chosen, this.source, this.simulcast, this.profile)
     this.state = { ...initialAdapt(), hold: ADAPT.hold }
+    this.emit()
+  }
+
+  /** A fonte mudou de tamanho (janela redimensionada); a queda em curso continua. */
+  follow(source: MediaTrackSettings): void {
+    const { resolution, frameRate } = this.effective()
+    this.source = source
+    this.ladder = qualityLadder(this.chosen, source, this.simulcast, this.profile)
+    const same = this.ladder.findIndex(
+      (q) => q.resolution === resolution && q.frameRate === frameRate
+    )
+    const step = same < 0 ? Math.min(this.state.step, this.ladder.length - 1) : same
+    this.state = { ...this.state, step }
     this.emit()
   }
 

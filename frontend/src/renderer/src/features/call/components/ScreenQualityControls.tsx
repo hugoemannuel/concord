@@ -4,6 +4,8 @@ import { qualityFor, type ScreenShareQuality } from '../lib/screenShareQuality'
 import ScreenCodecControl from './ScreenCodecControl'
 import ScreenSimulcastToggle from './ScreenSimulcastToggle'
 
+const SLOW_TITLE = 'Sem uma placa de vídeo compatível, esta resolução vai só até 30 FPS.'
+
 export default function ScreenQualityControls({
   value,
   onChange,
@@ -16,10 +18,14 @@ export default function ScreenQualityControls({
 }): React.JSX.Element {
   // Na chamada (compact) a live está no ar; no seletor, vale o motor da próxima.
   const { profile } = useScreenEngine(compact)
-  const chosen = qualityFor(value, profile).resolution
+  const chosen = qualityFor(value, profile)
+  const slow = (frameRate: number): boolean =>
+    frameRate === 60 && !profile.fast.includes(chosen.resolution)
+  const choose = (next: Partial<ScreenShareQuality>): void =>
+    onChange(qualityFor({ ...value, ...next }, profile))
   // Dividem a linha por igual: pouco respiro nos lados para quatro caberem no celular.
   const buttonClass = (selected: boolean): string =>
-    `flex-1 cursor-pointer font-semibold transition-colors ${
+    `flex-1 cursor-pointer font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
       compact ? 'px-1 py-1.5 text-ds-xs' : 'px-1 py-2 text-ds-sm'
     } ${selected ? 'bg-brand text-white' : 'bg-fg/5 text-secondary hover:bg-fg/10'}`
   const labelClass = compact
@@ -38,9 +44,9 @@ export default function ScreenQualityControls({
               <button
                 key={resolution}
                 type="button"
-                aria-pressed={chosen === resolution}
-                className={buttonClass(chosen === resolution)}
-                onClick={() => onChange({ ...value, resolution })}
+                aria-pressed={chosen.resolution === resolution}
+                className={buttonClass(chosen.resolution === resolution)}
+                onClick={() => choose({ resolution })}
               >
                 {resolution === 'source' ? 'Fonte' : resolution}
               </button>
@@ -54,9 +60,11 @@ export default function ScreenQualityControls({
               <button
                 key={frameRate}
                 type="button"
-                aria-pressed={value.frameRate === frameRate}
-                className={buttonClass(value.frameRate === frameRate)}
-                onClick={() => onChange({ ...value, frameRate })}
+                aria-pressed={chosen.frameRate === frameRate}
+                disabled={slow(frameRate)}
+                title={slow(frameRate) ? SLOW_TITLE : undefined}
+                className={buttonClass(chosen.frameRate === frameRate)}
+                onClick={() => choose({ frameRate })}
               >
                 {frameRate} FPS
               </button>

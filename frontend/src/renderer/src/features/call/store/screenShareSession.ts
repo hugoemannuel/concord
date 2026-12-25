@@ -117,11 +117,23 @@ export function createScreenShare(deps: ScreenShareDeps): ScreenShareSession {
     deps.announce(get().callId, true)
   }
 
+  /**
+   * O Chromium assume a live nativa que caiu. Para a sala ela só acaba se ele não
+   * conseguir: avisar o fim tiraria quem assiste do destaque e zeraria os espectadores.
+   */
+  const takeOver = async (sourceId: string): Promise<void> => {
+    const { callId } = get()
+    set({ isScreenSharing: false, localScreenStream: null })
+    await start(sourceId)
+    if (!get().isScreenSharing && get().callId === callId) markStopped()
+  }
+
   /** A live nativa acabou sem eu pedir: parou de vez, ou volta pelo Chromium. */
   const onNativeEnded = (outcome: NativeLiveOutcome): void => {
+    if (outcome.next === 'chromium' && get().isScreenSharing && !screen)
+      return void takeOver(outcome.sourceId)
     if (get().isScreenSharing && !screen) stop()
-    if (outcome.next === 'nothing') return
-    if (outcome.next === 'chromium') return void start(outcome.sourceId)
+    if (outcome.next !== 'pickAgain') return
     showToast.error('A transmissão pelo motor nativo caiu. Escolha a tela de novo.')
     void start()
   }
@@ -235,14 +247,19 @@ export function createScreenShare(deps: ScreenShareDeps): ScreenShareSession {
   }
 
   const stop = (): void => {
-    const { isScreenSharing, callId } = get()
-    if (!isScreenSharing && !screen) return
+    if (!get().isScreenSharing && !screen) return
     const stream = drop()
     stopNativeLive(media())
     if (stream) {
       releaseMediaStream(media(), stream)
       notifyScreenShareEnded()
     }
+    markStopped()
+  }
+
+  /** A minha live acabou, para mim e para a sala. */
+  const markStopped = (): void => {
+    const { callId } = get()
     const meId = deps.meId()
     set((prev) => ({
       isScreenSharing: false,
