@@ -4,7 +4,8 @@ import type { ScreenSourceInfo } from '../../../../../preload/index.d'
 import Button from '../../../shared/ui/Button'
 import { notePickerCancelled } from '../lib/screenPickerCancel'
 import { pickerChoice } from '../lib/screenPickerChoice'
-import { loadScreenQuality, saveScreenQuality } from '../lib/screenShareQuality'
+import { useScreenQualityChoice } from '../hooks/useScreenQualityChoice'
+import NativeLiveToggle from './NativeLiveToggle'
 import ScreenQualityControls from './ScreenQualityControls'
 import { trapTab } from '../../../shared/lib/focusTrap'
 import { useModalBehavior } from '../../../shared/hooks/useModalBehavior'
@@ -12,8 +13,8 @@ import { ScreenPickerTabs, ScreenSourceGrid, type ScreenPickerTab } from './Scre
 
 /**
  * Picker de fonte para compartilhamento de tela (estilo Discord).
- * Aberto quando o main process sinaliza um getDisplayMedia pendente
- * (`screen-picker:show`); a seleção volta via IPC.
+ * Aberto quando o main process pede uma fonte (`screen-picker:show`), para o
+ * motor nativo ou para um getDisplayMedia pendente; a seleção volta via IPC.
  */
 function ScreenSharePickerModal(): React.JSX.Element | null {
   // No navegador (fora do Electron) não há preload/IPC: o picker nativo
@@ -21,7 +22,7 @@ function ScreenSharePickerModal(): React.JSX.Element | null {
   const screenPicker = typeof window !== 'undefined' ? window.api?.screenPicker : undefined
 
   const [open, setOpen] = useState(false)
-  const [quality, setQuality] = useState(loadScreenQuality)
+  const { quality, choose, reset: resetQuality, save: saveQuality } = useScreenQualityChoice()
   const dialogRef = useRef<HTMLDivElement>(null)
   const [sources, setSources] = useState<ScreenSourceInfo[]>([])
   // Listar as fontes demora (miniaturas): antes disso não dá para dizer "nenhuma opção".
@@ -36,12 +37,12 @@ function ScreenSharePickerModal(): React.JSX.Element | null {
       // Sem a lista da última vez: clicar nela valeria só até a nova chegar.
       setSources([])
       setSourcesLoaded(false)
-      setQuality(loadScreenQuality())
+      resetQuality()
       setTab('screen')
       setOpen(true)
     })
     return off
-  }, [screenPicker])
+  }, [screenPicker, resetQuality])
 
   useEffect(() => {
     if (!open || !screenPicker) return
@@ -74,13 +75,13 @@ function ScreenSharePickerModal(): React.JSX.Element | null {
     close()
   }, [screenPicker, close])
 
-  const confirm = useCallback((): void => {
+  const confirm = (): void => {
     if (!chosen) return
-    saveScreenQuality(quality)
+    saveQuality()
     notePickedSource(chosen)
     screenPicker?.select(chosen)
     close()
-  }, [screenPicker, chosen, close, quality])
+  }
 
   // Foco entra e volta, Esc cancela (o Tab fica preso no onKeyDown do diálogo).
   useModalBehavior(open, cancel, dialogRef)
@@ -112,7 +113,8 @@ function ScreenSharePickerModal(): React.JSX.Element | null {
           onSelect={setSelected}
         />
 
-        <ScreenQualityControls value={quality} onChange={setQuality} />
+        <ScreenQualityControls value={quality} onChange={choose} />
+        <NativeLiveToggle />
 
         <div className="mt-5 flex justify-end gap-3">
           <Button variant="ghost" onClick={cancel}>

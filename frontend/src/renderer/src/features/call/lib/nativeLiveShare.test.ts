@@ -1,65 +1,111 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { NativeLiveEvent } from '../../../../../shared/nativeLive'
+import type { NativeLiveEvent, NativeLivePick } from '../../../../../shared/nativeLive'
 
 vi.mock('../api/calls', () => ({
   getScreenToken: vi.fn(async () => ({ token: 'jwt', identity: 'eu:screen' }))
 }))
 vi.mock('../../../shared/lib/config', () => ({ LIVEKIT_URL: 'wss://salinha.example' }))
+const windowAudio = vi.hoisted(() => ({ notePickedSource: vi.fn() }))
+vi.mock('./windowAudio', () => windowAudio)
+vi.mock('./nativeLivePreview', () => ({
+  NativeLivePreview: class {
+    stream = { previa: true }
+    push = vi.fn()
+    renew = vi.fn()
+    stop = vi.fn()
+  }
+}))
 
+import { getScreenToken } from '../api/calls'
 import { useNativeLiveStore } from '../store/nativeLiveStore'
-import { nativeLiveActive, nativeLivePreview, setNativeLiveQuality, stopNativeLive, tryNativeLive } from './nativeLiveShare'
+import {
+  followNativeLive,
+  nativeLiveActive,
+  nativeLivePreview,
+  setNativeLiveQuality,
+  stopNativeLive,
+  tryNativeLive,
+  type NativeShareRequest,
+  type NativeShareResult
+} from './nativeLiveShare'
 import type { CallMedia } from './livekit'
 
-let listener: ((event: NativeLiveEvent) => void) | null = null
+const listeners = new Set<(event: NativeLiveEvent) => void>()
 const bridge = {
   availability: vi.fn(),
+  pick: vi.fn(async (): Promise<NativeLivePick> => ({ status: 'picked', kind: 'window' })),
   start: vi.fn(async () => true),
   setQuality: vi.fn(),
+  setPreview: vi.fn(),
+  handOver: vi.fn(async (): Promise<string | null> => 'window:42:0'),
   stop: vi.fn(),
   onEvent: vi.fn((cb: (event: NativeLiveEvent) => void) => {
-    listener = cb
-    return () => (listener = null)
+    listeners.add(cb)
+    return () => listeners.delete(cb)
   })
 }
-const emit = (event: NativeLiveEvent): void => listener?.(event)
+const emit = (event: NativeLiveEvent): void => [...listeners].forEach((listener) => listener(event))
 const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0))
-const media = () => ({ setNativeScreen: vi.fn() }) as unknown as CallMedia & { setNativeScreen: ReturnType<typeof vi.fn> }
+const publish = (): void => emit({ event: 'published', codec: 'h264', audio: true })
+
+type FakeMedia = CallMedia & { setNativeScreen: ReturnType<typeof vi.fn> }
+const media = (): FakeMedia => ({ setNativeScreen: vi.fn() }) as unknown as FakeMedia
 const QUALITY = { resolution: '1080p', frameRate: 30 } as const
 
-function available(nvidia: boolean, pref: boolean | null = null): void {
+function available(picker: boolean, auto = true, pref: boolean | null = null): void {
+  const hardware = { codec: 'h265' as const, hardware: true, maxWidth: 8192, maxHeight: 8192 }
+  const availability = { available: true, auto, picker, encoders: picker ? [hardware] : [] }
   useNativeLiveStore.setState({
     pref,
-    availability: { available: true, nvidia },
-    load: async () => ({ available: true, nvidia })
+    failed: false,
+    availability,
+    load: async () => availability
   })
 }
 
-describe('tryNativeLive', () => {
-  beforeEach(() => {
-    vi.stubGlobal('window', { api: { nativeLive: bridge } })
-    vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {} })
-  })
-  afterEach(() => {
-    stopNativeLive(null)
-    vi.unstubAllGlobals()
-    vi.clearAllMocks()
-  })
+function request(over: Partial<NativeShareRequest> = {}) {
+  const onEnded = vi.fn()
+  const m = media()
+  const base = { callId: 'c1', quality: QUALITY, media: m, isCurrent: () => true, onEnded }
+  return { ...base, media: m, onEnded, ...over }
+}
 
+async function goLive(req: NativeShareRequest): Promise<NativeShareResult> {
+  const result = tryNativeLive(req)
+  await flush()
+  publish()
+  return result
+}
+
+beforeEach(() => {
+  vi.stubGlobal('window', { api: { nativeLive: bridge } })
+  vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {} })
+})
+afterEach(async () => {
+  stopNativeLive(null)
+  // Uma fonte entregue ao Chromium num teste não pode valer no seguinte.
+  vi.stubGlobal('window', {})
+  await tryNativeLive(request())
+  listeners.clear()
+  vi.unstubAllGlobals()
+  vi.clearAllMocks()
+})
+
+describe('tryNativeLive no Linux (seletor do sistema)', () => {
   it('sem o motor (AMD no automático): segue pelo Chromium sem abrir o helper', async () => {
-    available(false)
-    const result = await tryNativeLive({ callId: 'c1', quality: QUALITY, media: media(), onEnded: vi.fn() })
-    expect(result).toBe('fallback')
+    available(false, false)
+    expect(await tryNativeLive(request())).toEqual({ status: 'fallback' })
     expect(bridge.start).not.toHaveBeenCalled()
+    expect(bridge.pick).not.toHaveBeenCalled()
   })
 
-  it('no ar: a CallMedia passa a conhecer a live nativa; a troca de degrau vai ao helper', async () => {
-    available(true)
-    const m = media()
-    const result = tryNativeLive({ callId: 'c1', quality: QUALITY, media: m, onEnded: vi.fn() })
-    await flush()
-    emit({ event: 'published', codec: 'h264', audio: false })
-    expect(await result).toBe('started')
-    expect(m.setNativeScreen).toHaveBeenCalledWith(expect.objectContaining({ identity: 'eu:screen' }))
+  it('no ar: a CallMedia passa a conhecer a live; a prévia é a que volta do servidor', async () => {
+    available(false)
+    const req = request()
+    expect(await goLive(req)).toEqual({ status: 'started', quality: QUALITY, stream: null })
+    expect(req.media.setNativeScreen).toHaveBeenCalledWith(
+      expect.objectContaining({ identity: 'eu:screen', previewFromServer: true })
+    )
     expect(nativeLiveActive()).toBe(true)
     expect(setNativeLiveQuality({ resolution: '720p', frameRate: 30 })).toBe(true)
     expect(bridge.setQuality).toHaveBeenCalled()
@@ -67,16 +113,164 @@ describe('tryNativeLive', () => {
     expect(nativeLivePreview({ eu: own }, 'eu')).toEqual({ localScreenStream: own })
   })
 
-  it('falhou ao começar: Chromium, e não tenta de novo nesta sessão', async () => {
-    available(true, true)
-    const result = tryNativeLive({ callId: 'c1', quality: QUALITY, media: media(), onEnded: vi.fn() })
+  it('falhou ao começar: Chromium, e não tenta de novo até a pessoa religar', async () => {
+    available(false, true, true)
+    const result = tryNativeLive(request())
     await flush()
     emit({ event: 'error', code: 'publish_failed', message: 'x' })
     emit({ event: 'ended', reason: 'publish_failed' })
-    expect(await result).toBe('fallback')
+    expect(await result).toEqual({ status: 'fallback' })
     bridge.start.mockClear()
-    expect(await tryNativeLive({ callId: 'c1', quality: QUALITY, media: media(), onEnded: vi.fn() })).toBe('fallback')
+    expect(await tryNativeLive(request())).toEqual({ status: 'fallback' })
     expect(bridge.start).not.toHaveBeenCalled()
+    useNativeLiveStore.getState().setPref(true)
+    expect(useNativeLiveStore.getState().failed).toBe(false)
+  })
+
+  it('a sala caiu: sem a fonte guardada, falta escolher a tela de novo', async () => {
+    available(false)
+    bridge.handOver.mockResolvedValueOnce(null)
+    const req = request()
+    await goLive(req)
+    emit({ event: 'ended', reason: 'disconnected' })
+    await flush()
+    expect(req.onEnded).toHaveBeenCalledExactlyOnceWith('pickAgain')
+    expect(useNativeLiveStore.getState()).toMatchObject({ failed: false, live: false })
+  })
+})
+
+describe('tryNativeLive no Windows (seletor do app)', () => {
+  beforeEach(() => available(true))
+
+  it('escolhe a fonte sem getDisplayMedia; a qualidade é a do motor nativo', async () => {
+    const result = await goLive(request({ quality: null }))
+    expect(result).toEqual({
+      status: 'started',
+      quality: { resolution: 'source', frameRate: 60 },
+      stream: { previa: true }
+    })
+    expect(bridge.start).toHaveBeenCalledWith(
+      expect.objectContaining({ audio: true, codec: 'auto', resume: false })
+    )
+    // A prévia é a do helper: a minha live não volta do servidor.
+    expect(nativeLivePreview({ eu: {} as MediaStream }, 'eu')).toBeNull()
+  })
+
+  it('fechou o seletor, ou a chamada acabou com ele aberto: nada acontece', async () => {
+    bridge.pick.mockResolvedValueOnce({ status: 'cancelled' })
+    expect(await tryNativeLive(request())).toEqual({ status: 'cancelled' })
+    expect(await tryNativeLive(request({ isCurrent: () => false }))).toEqual({
+      status: 'cancelled'
+    })
+    expect(bridge.start).not.toHaveBeenCalled()
+    bridge.pick.mockResolvedValueOnce({ status: 'missing' })
+    await expect(tryNativeLive(request())).rejects.toThrow()
+  })
+
+  it('desligou o motor no seletor: o Chromium usa a fonte já escolhida', async () => {
+    bridge.pick.mockImplementationOnce(async () => {
+      useNativeLiveStore.setState({ pref: false })
+      return { status: 'picked', kind: 'window' }
+    })
+    expect(await tryNativeLive(request())).toEqual({ status: 'fallback' })
+    expect(bridge.start).not.toHaveBeenCalled()
+    expect(bridge.handOver).toHaveBeenCalledTimes(1)
+    expect(windowAudio.notePickedSource).toHaveBeenCalledWith('window:42:0')
+  })
+
+  it('o motor não começou: Chromium com a mesma fonte, sem esquecer dela', async () => {
+    bridge.start.mockResolvedValueOnce(false)
+    expect(await tryNativeLive(request())).toEqual({ status: 'fallback' })
+    expect(bridge.handOver).toHaveBeenCalledTimes(1)
+    expect(bridge.stop).not.toHaveBeenCalled()
+    expect(useNativeLiveStore.getState().failed).toBe(true)
+  })
+
+  it('caiu no meio: segue pelo Chromium com a mesma fonte, sem abrir o seletor', async () => {
+    const req = request()
+    await goLive(req)
+    emit({ event: 'ended', reason: 'helper_exit' })
+    await flush()
+    expect(req.onEnded).toHaveBeenCalledExactlyOnceWith('continue')
+    expect(nativeLiveActive()).toBe(false)
+    bridge.pick.mockClear()
+    windowAudio.notePickedSource.mockClear()
+    expect(await tryNativeLive(request())).toEqual({ status: 'fallback' })
+    expect(bridge.pick).not.toHaveBeenCalled()
+    expect(windowAudio.notePickedSource).toHaveBeenCalledWith('window:42:0')
+  })
+
+  it('a janela fechou ou a permissão foi tirada: só para', async () => {
+    for (const reason of ['capture_ended', 'removed']) {
+      const req = request()
+      await goLive(req)
+      emit({ event: 'ended', reason })
+      await flush()
+      expect(req.onEnded).toHaveBeenCalledExactlyOnceWith('stopped')
+    }
+    expect(bridge.handOver).not.toHaveBeenCalled()
+    expect(useNativeLiveStore.getState().failed).toBe(false)
+  })
+
+  it('a sala caiu: recomeça uma vez com a mesma fonte; de novo em seguida, Chromium', async () => {
+    const req = request()
+    await goLive(req)
+    emit({ event: 'ended', reason: 'disconnected' })
+    await flush()
+    expect(bridge.start).toHaveBeenLastCalledWith(expect.objectContaining({ resume: true }))
+    expect(nativeLiveActive()).toBe(true)
+    publish()
+    await flush()
+    expect(req.onEnded).not.toHaveBeenCalled()
+    emit({ event: 'ended', reason: 'disconnected' })
+    await flush()
+    expect(req.onEnded).toHaveBeenCalledExactlyOnceWith('continue')
+    // Foi a rede: a próxima live tenta o motor nativo.
+    expect(useNativeLiveStore.getState().failed).toBe(false)
+  })
+})
+
+describe('followNativeLive (conectei a uma sala de voz)', () => {
+  beforeEach(() => available(true))
+
+  it('a mesma chamada de novo: a conexão nova conhece a live, que segue no ar', async () => {
+    await goLive(request())
+    const again = media()
+    followNativeLive(again, 'c1')
+    expect(again.setNativeScreen).toHaveBeenCalledWith(
+      expect.objectContaining({ identity: 'eu:screen' })
+    )
+    expect(bridge.start).toHaveBeenCalledTimes(1)
+  })
+
+  it('outra chamada: recomeça nela com a mesma fonte', async () => {
+    await goLive(request())
+    const next = media()
+    followNativeLive(next, 'c2')
+    await flush()
+    publish()
+    await flush()
+    expect(getScreenToken).toHaveBeenLastCalledWith('c2')
+    expect(bridge.start).toHaveBeenLastCalledWith(expect.objectContaining({ resume: true }))
+    expect(next.setNativeScreen).toHaveBeenCalledWith(expect.objectContaining({ live: true }))
+    expect(bridge.stop).not.toHaveBeenCalled()
+  })
+
+  it('outra chamada com a live ainda começando: desiste dela', async () => {
+    const result = tryNativeLive(request())
+    await flush()
+    followNativeLive(media(), 'c2')
+    expect(await result).toEqual({ status: 'cancelled' })
+    expect(bridge.stop).toHaveBeenCalledTimes(1)
+  })
+
+  it('no Linux a fonte é do seletor do sistema: falta escolher de novo', async () => {
+    available(false)
+    const req = request()
+    await goLive(req)
+    followNativeLive(media(), 'c2')
+    expect(req.onEnded).toHaveBeenCalledExactlyOnceWith('pickAgain')
+    expect(bridge.stop).toHaveBeenCalledTimes(1)
   })
 })
 

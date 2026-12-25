@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { inBackground } from '../../../../../shared/windowActivity'
 import { useWindowActivityStore } from '../../../shared/store/windowActivityStore'
 import { attachVideoStream, shouldRenderVideo, syncVideoPlayback } from '../lib/liveVideo'
+import { showNativePreview } from '../lib/nativeLivePreview'
 import { useCallStore } from '../store/callStore'
 import LiveVideoExtras from './LiveVideoExtras'
 
@@ -43,6 +44,12 @@ export default function VideoFill({
   useEffect(() => {
     const el = ref.current
     if (el) syncVideoPlayback(el, active)
+  }, [ref, stream, active])
+
+  // A minha live nativa: o motor só manda as imagens da prévia com ela à vista.
+  useEffect(() => {
+    const el = ref.current
+    return el && active ? showNativePreview(el, stream) : undefined
   }, [ref, stream, active])
 
   useEffect(() => {

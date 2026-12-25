@@ -80,6 +80,8 @@ export interface CallMediaHandlers {
 export interface NativeScreen {
   /** Identidade do helper na sala (`<meu id>:screen`). */
   identity: string
+  /** A minha prévia é a própria live vinda do servidor (Linux); senão não a baixo. */
+  previewFromServer: boolean
   statsInput(): ScreenStatsInput | null
   encoderInfo(): ScreenEncoderInfo | null
 }
@@ -320,7 +322,7 @@ export class CallMedia {
   /** A minha live passou a sair (ou deixou de sair) pelo helper nativo. */
   setNativeScreen(native: NativeScreen | null): void {
     this.nativeScreen = native
-    this.subscriptions.setOwnScreen(native?.identity ?? null)
+    this.subscriptions.setOwnScreen(native?.identity ?? null, native?.previewFromServer)
     this.applySubscriptions()
   }
 

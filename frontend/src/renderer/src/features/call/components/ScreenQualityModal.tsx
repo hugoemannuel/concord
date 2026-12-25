@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { useScreenQualityStore } from '../store/screenQualityStore'
-import { loadScreenQuality, saveScreenQuality } from '../lib/screenShareQuality'
+import { useScreenQualityChoice } from '../hooks/useScreenQualityChoice'
+import type { ScreenShareQuality } from '../lib/screenShareQuality'
 import ScreenQualityControls from './ScreenQualityControls'
 import NativeLiveToggle from './NativeLiveToggle'
 import Button from '../../../shared/ui/Button'
@@ -15,10 +16,10 @@ export default function ScreenQualityModal(): React.JSX.Element | null {
 function QualityDialog({
   request
 }: {
-  request: { resolve: (quality: ReturnType<typeof loadScreenQuality> | null) => void }
+  request: { resolve: (quality: ScreenShareQuality | null) => void }
 }): React.JSX.Element {
   const portal = window.api?.screenShare?.flow === 'portal'
-  const [quality, setQuality] = useState(loadScreenQuality)
+  const { quality, choose, save } = useScreenQualityChoice()
   const mounted = useRef(false)
   const dialogRef = useRef<HTMLDivElement>(null)
   // Foco entra e volta, Esc cancela (o Tab fica preso no onKeyDown do diálogo).
@@ -47,7 +48,7 @@ function QualityDialog({
         <h2 id="screen-quality-title" className="text-ds-lg font-bold text-strong">
           Compartilhe sua tela
         </h2>
-        <ScreenQualityControls value={quality} onChange={setQuality} />
+        <ScreenQualityControls value={quality} onChange={choose} />
         {portal && <NativeLiveToggle />}
         {portal && (
           <p className="mt-3 text-ds-xs text-muted">
@@ -61,7 +62,7 @@ function QualityDialog({
           <Button
             variant="primary"
             onClick={() => {
-              saveScreenQuality(quality)
+              save()
               request.resolve(quality)
             }}
           >

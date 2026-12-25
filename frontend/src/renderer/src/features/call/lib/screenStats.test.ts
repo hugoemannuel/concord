@@ -71,6 +71,8 @@ const value = (view: ReturnType<typeof screenStatsView>['view'], label: string) 
 describe('codecImplementation', () => {
   it.each([
     ['MediaFoundationVideoEncodeAccelerator', undefined, 'Hardware'],
+    ['Media Foundation H.264 (Salinha)', undefined, 'Hardware'],
+    ['NVENC H.265 (Salinha)', undefined, 'Hardware'],
     ['VaapiVideoEncodeAccelerator', undefined, 'Hardware'],
     ['ExternalEncoder', undefined, 'Hardware'],
     ['D3D11VideoDecoder', undefined, 'Hardware'],

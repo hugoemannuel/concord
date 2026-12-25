@@ -234,7 +234,7 @@ declare global {
       server?: ServerApi
       /** Só no app desktop do Linux (docs/adr/0014-voz-piper-no-linux.md). */
       tts?: TTSApi
-      /** Live pelo motor nativo (docs/adr/0031-live-pelo-helper-rust.md): só no Linux. */
+      /** Live pelo motor nativo (docs/adr/0031 e 0135): Windows e Linux. */
       nativeLive?: NativeLiveApi
       /** Esconde a janela de print/gravação (só no app desktop). */
       contentProtection?: { set(on: boolean): Promise<void> }

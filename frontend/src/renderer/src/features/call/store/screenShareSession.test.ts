@@ -1,0 +1,284 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { CallMedia } from '../lib/livekit'
+import type { NativeShareRequest, NativeShareResult } from '../lib/nativeLiveShare'
+
+// A live da chamada (motor nativo e Chromium) com um estado de chamada falso; o
+// caminho inteiro pelo Chromium, com a sala, fica nos testes do callStore.
+
+const rtc = vi.hoisted(() => ({
+  askScreenQuality: vi.fn(async (): Promise<unknown> => null),
+  getDisplayStream: vi.fn()
+}))
+vi.mock('../lib/rtc', () => rtc)
+const native = vi.hoisted(() => ({
+  tryNativeLive: vi.fn(),
+  followNativeLive: vi.fn(),
+  nativeLiveActive: vi.fn(() => false),
+  setNativeLiveQuality: vi.fn(() => false),
+  stopNativeLive: vi.fn()
+}))
+vi.mock('../lib/nativeLiveShare', () => native)
+const snapshot = vi.hoisted(() => ({
+  captureScreenPreview: vi.fn(async () => 'CHROMIUM'),
+  nativePreviewSnapshot: vi.fn((): Promise<string> | undefined => undefined)
+}))
+vi.mock('../lib/screenSnapshot', () => snapshot)
+vi.mock('../lib/nativeLivePreview', () => snapshot)
+const api = vi.hoisted(() => ({ putScreenPreview: vi.fn(async () => {}) }))
+vi.mock('../api/calls', () => api)
+const audio = vi.hoisted(() => ({
+  resetWindowAudio: vi.fn(),
+  abortWindowAudio: vi.fn(),
+  takeWindowAudio: vi.fn(async (): Promise<unknown> => null)
+}))
+vi.mock('../lib/windowAudio', () => audio)
+vi.mock('../../../shared/api/client', () => ({ ApiError: class extends Error {} }))
+vi.mock('../../../shared/store/toastStore', () => ({
+  showToast: { error: vi.fn(), info: vi.fn() }
+}))
+
+import { ScreenShareSetupError } from '../lib/displayMedia'
+import { showToast } from '../../../shared/store/toastStore'
+import type { CallState } from './callStore'
+import { createScreenShare } from './screenShareSession'
+
+const QUALITY = { resolution: 'source', frameRate: 60 } as const
+
+function fakeStream(): MediaStream {
+  const track = { kind: 'video', stop: vi.fn(), addEventListener: vi.fn() }
+  const sound = { kind: 'audio', stop: vi.fn() }
+  const tracks: object[] = [track, sound]
+  return {
+    getTracks: () => tracks,
+    getVideoTracks: () => [track],
+    getAudioTracks: () => tracks.filter((t) => t !== track),
+    addTrack: (added: object) => tracks.push(added),
+    removeTrack: (gone: object) => tracks.splice(tracks.indexOf(gone), 1)
+  } as unknown as MediaStream
+}
+
+function setup(over: Partial<CallState> = {}) {
+  let state = {
+    status: 'active',
+    callId: 'c1',
+    canStream: true,
+    isScreenSharing: false,
+    screenSharers: ['bia'],
+    screenShareQuality: null,
+    pendingScreenQuality: null,
+    localScreenStream: null,
+    focusedScreenUserId: null,
+    ...over
+  } as CallState
+  const media = {
+    publishScreen: vi.fn(async () => {}),
+    updateScreenQuality: vi.fn(async () => {}),
+    unpublish: vi.fn(async () => {})
+  }
+  const announce = vi.fn()
+  const share = createScreenShare({
+    get: () => state,
+    set: (update) =>
+      (state = { ...state, ...(typeof update === 'function' ? update(state) : update) }),
+    media: () => media as unknown as CallMedia,
+    busy: () => false,
+    meId: () => 'eu',
+    announce
+  })
+  return {
+    share,
+    media,
+    announce,
+    get: () => state,
+    change: (next: Partial<CallState>) => (state = { ...state, ...next })
+  }
+}
+
+const onAir = (stream: MediaStream | null): NativeShareResult => ({
+  status: 'started',
+  quality: QUALITY,
+  stream
+})
+const request = (): NativeShareRequest => native.tryNativeLive.mock.calls[0][0]
+const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0))
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  native.tryNativeLive.mockResolvedValue({ status: 'fallback' })
+})
+
+describe('live pelo motor nativo', () => {
+  it('no ar: a minha tela é a prévia dele, sem getDisplayMedia', async () => {
+    const { share, media, announce, get } = setup()
+    const preview = fakeStream()
+    native.tryNativeLive.mockResolvedValueOnce(onAir(preview))
+    await share.start()
+    expect(rtc.getDisplayStream).not.toHaveBeenCalled()
+    expect(media.publishScreen).not.toHaveBeenCalled()
+    expect(get()).toMatchObject({
+      isScreenSharing: true,
+      screenShareQuality: QUALITY,
+      screenSharers: ['bia', 'eu'],
+      focusedScreenUserId: 'eu'
+    })
+    expect(get().localScreenStream).toBe(preview)
+    expect(announce).toHaveBeenCalledWith('c1', true)
+  })
+
+  it('Linux: a qualidade perguntada vai junto', async () => {
+    rtc.askScreenQuality.mockResolvedValueOnce(QUALITY)
+    native.tryNativeLive.mockResolvedValueOnce(onAir(null))
+    const { share, get } = setup()
+    await share.start()
+    expect(request().quality).toEqual(QUALITY)
+    expect(get()).toMatchObject({ isScreenSharing: true, localScreenStream: null })
+  })
+
+  it('desistiu no seletor: não abre o do Chromium', async () => {
+    native.tryNativeLive.mockResolvedValueOnce({ status: 'cancelled' })
+    const { share, get } = setup()
+    await share.start()
+    expect(rtc.getDisplayStream).not.toHaveBeenCalled()
+    expect(get().isScreenSharing).toBe(false)
+  })
+
+  it('a chamada mudou enquanto começava: para a live', async () => {
+    const { share, change, get } = setup()
+    native.tryNativeLive.mockImplementationOnce(async () => {
+      change({ callId: 'c2' })
+      return onAir(null)
+    })
+    await share.start()
+    expect(native.stopNativeLive).toHaveBeenCalled()
+    expect(get().isScreenSharing).toBe(false)
+  })
+
+  it('troca de qualidade ao vivo vai para o motor', async () => {
+    const { share, media, get } = setup()
+    native.tryNativeLive.mockResolvedValueOnce(onAir(null))
+    await share.start()
+    native.setNativeLiveQuality.mockReturnValueOnce(true)
+    share.updateQuality({ resolution: '720p', frameRate: 30 })
+    expect(media.updateScreenQuality).not.toHaveBeenCalled()
+    expect(get().screenShareQuality).toEqual({ resolution: '720p', frameRate: 30 })
+  })
+
+  it('caiu no meio: o Chromium assume com a mesma fonte, sem aviso', async () => {
+    const { share, media, get, announce } = setup()
+    native.tryNativeLive.mockResolvedValueOnce(onAir(fakeStream()))
+    await share.start()
+    const stream = fakeStream()
+    rtc.getDisplayStream.mockResolvedValueOnce(stream)
+    request().onEnded('continue')
+    await flush()
+    expect(get().localScreenStream).toBe(stream)
+    expect(media.publishScreen).toHaveBeenCalledWith(stream)
+    expect(showToast.error).not.toHaveBeenCalled()
+    expect(announce.mock.calls.map(([, active]) => active)).toEqual([true, false, true])
+  })
+
+  it('caiu sem fonte guardada: avisa e pede a tela de novo; a janela fechou: só para', async () => {
+    const { share, get } = setup()
+    native.tryNativeLive.mockResolvedValueOnce(onAir(null))
+    await share.start()
+    request().onEnded('stopped')
+    await flush()
+    expect(get().isScreenSharing).toBe(false)
+    expect(native.tryNativeLive).toHaveBeenCalledTimes(1)
+    request().onEnded('pickAgain')
+    expect(showToast.error).toHaveBeenCalledTimes(1)
+    await flush()
+    expect(native.tryNativeLive).toHaveBeenCalledTimes(2)
+  })
+
+  it('conectei a outra sala (ou à mesma de novo): a live nativa vai junto', async () => {
+    const { share, media } = setup()
+    const connection = media as unknown as CallMedia
+    await share.publishPending(connection, 'c2')
+    expect(native.followNativeLive).toHaveBeenCalledExactlyOnceWith(connection, 'c2')
+    expect(media.publishScreen).not.toHaveBeenCalled()
+  })
+
+  it('conta ao servidor que estou transmitindo', () => {
+    const { share, announce } = setup()
+    native.nativeLiveActive.mockReturnValueOnce(true)
+    share.sendState('c1')
+    share.sendState('c1')
+    expect(announce.mock.calls).toEqual([
+      ['c1', true],
+      ['c1', false]
+    ])
+  })
+})
+
+describe('foto da minha tela', () => {
+  it('live nativa: da prévia do motor, e só para a chamada em que estou', async () => {
+    const sharing = { isScreenSharing: true, localScreenStream: fakeStream() }
+    snapshot.nativePreviewSnapshot.mockReturnValueOnce(Promise.resolve('NATIVA'))
+    const { share } = setup(sharing)
+    share.sendPreview('outra')
+    share.sendPreview('c1')
+    await flush()
+    expect(api.putScreenPreview).toHaveBeenCalledExactlyOnceWith('c1', 'NATIVA')
+    expect(snapshot.captureScreenPreview).not.toHaveBeenCalled()
+  })
+})
+
+describe('live pelo Chromium', () => {
+  it('janela: o som do helper substitui o do sistema, e para junto com a live', async () => {
+    const captured = { track: { kind: 'audio', stop: vi.fn() }, stop: vi.fn() }
+    audio.takeWindowAudio.mockResolvedValueOnce(captured)
+    const stream = fakeStream()
+    rtc.getDisplayStream.mockResolvedValueOnce(stream)
+    const { share } = setup()
+    await share.start()
+    expect(stream.getAudioTracks()).toEqual([captured.track])
+    share.stop()
+    expect(captured.stop).toHaveBeenCalledTimes(1)
+  })
+
+  it('a chamada acabou com o seletor aberto: larga a captura', async () => {
+    const stream = fakeStream()
+    const { share, change, media } = setup()
+    rtc.getDisplayStream.mockImplementationOnce(async () => {
+      change({ callId: null, status: 'idle' })
+      return stream
+    })
+    await share.start()
+    expect(stream.getVideoTracks()[0].stop).toHaveBeenCalled()
+    expect(media.publishScreen).not.toHaveBeenCalled()
+  })
+
+  it('ligada antes da sala conectar: publica ao conectar; se falhar, para só a tela', async () => {
+    rtc.getDisplayStream.mockResolvedValueOnce(fakeStream())
+    const { share, media, get } = setup()
+    await share.start()
+    const connection = media as unknown as CallMedia
+    await share.publishPending(connection, 'c1')
+    expect(media.publishScreen).toHaveBeenCalledTimes(2)
+    media.publishScreen.mockRejectedValueOnce(new Error('sala'))
+    await share.publishPending(connection, 'c1')
+    expect(showToast.error).toHaveBeenCalledTimes(1)
+    expect(get().isScreenSharing).toBe(false)
+  })
+
+  it('explica por que não deu; quem só fechou o seletor não vê aviso', async () => {
+    const { share } = setup()
+    rtc.getDisplayStream.mockRejectedValueOnce(new DOMException('', 'NotAllowedError'))
+    await share.start()
+    expect(showToast.error).not.toHaveBeenCalled()
+    rtc.askScreenQuality.mockRejectedValueOnce(new ScreenShareSetupError('Instale o portal'))
+    await share.start()
+    expect(showToast.error).toHaveBeenLastCalledWith('Instale o portal', expect.any(Number))
+    native.tryNativeLive.mockRejectedValueOnce(new Error('fonte não encontrada'))
+    await share.start()
+    expect(showToast.error).toHaveBeenLastCalledWith('Não foi possível compartilhar a tela.')
+  })
+
+  it('sem permissão para transmitir, ou já transmitindo: não abre nada', async () => {
+    await setup({ canStream: false }).share.start()
+    expect(showToast.error).toHaveBeenCalledTimes(1)
+    await setup({ isScreenSharing: true }).share.start()
+    expect(native.tryNativeLive).not.toHaveBeenCalled()
+  })
+})

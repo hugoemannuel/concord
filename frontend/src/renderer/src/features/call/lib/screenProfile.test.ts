@@ -1,0 +1,68 @@
+import { describe, expect, it } from 'vitest'
+import type { NativeLiveEncoder } from '../../../../../shared/nativeLive'
+import { CHROMIUM_PROFILE, NATIVE_PROFILE, nativeProfile, sourceLimit } from './screenProfile'
+import { captureSize, screenEncoding } from './screenShareQuality'
+
+const UHD = { width: 3840, height: 2160 }
+const encoder = (maxWidth: number, maxHeight: number, hardware = true): NativeLiveEncoder => ({
+  codec: 'h264',
+  hardware,
+  maxWidth,
+  maxHeight
+})
+
+describe('motor nativo', () => {
+  const mbps = (source: MediaTrackSettings, frameRate: 30 | 60): number =>
+    screenEncoding({ resolution: 'source', frameRate }, source, NATIVE_PROFILE).maxBitrate / 1e6
+
+  it('Fonte vai até 4K; monitor maior cabe em 4K sem mudar a proporção', () => {
+    expect(captureSize('source', UHD, NATIVE_PROFILE)).toEqual(UHD)
+    expect(captureSize('source', { width: 7680, height: 4320 }, NATIVE_PROFILE)).toEqual(UHD)
+    expect(captureSize('source', { width: 5120, height: 1440 }, NATIVE_PROFILE)).toEqual({
+      width: 3840,
+      height: 1080
+    })
+    expect(captureSize('source', UHD, CHROMIUM_PROFILE)).toEqual({ width: 2560, height: 1440 })
+  })
+
+  it('o bitrate da Fonte é o do preset do mesmo tamanho', () => {
+    const { presets } = NATIVE_PROFILE
+    for (const fps of [30, 60] as const) {
+      expect(mbps(UHD, fps)).toBe(presets.source.bitrate[fps] / 1e6)
+      expect(mbps({ width: 1920, height: 1080 }, fps)).toBe(presets['1080p'].bitrate[fps] / 1e6)
+      const qhd = mbps({ width: 2560, height: 1440 }, fps)
+      expect(qhd).toBeCloseTo(presets['1440p'].bitrate[fps] / 1e6, 0)
+    }
+  })
+
+  it('entre dois presets cresce com os pixels, sem passar do de cima', () => {
+    const ultrawide = mbps({ width: 3440, height: 1440 }, 60)
+    expect(ultrawide).toBeGreaterThan(14)
+    expect(ultrawide).toBeLessThan(25)
+    // Fonte pequena (janela) não fica abaixo do 1080p.
+    expect(mbps({ width: 800, height: 600 }, 60)).toBe(mbps({ width: 1920, height: 1080 }, 60))
+  })
+})
+
+describe('nativeProfile', () => {
+  it('codificador que chega a 4K: tudo', () => {
+    expect(nativeProfile([encoder(4096, 4096), encoder(1920, 1080, false)])).toBe(NATIVE_PROFILE)
+  })
+
+  it('codificador menor: a Fonte para no que ele aceita, e 1440p some', () => {
+    const profile = nativeProfile([encoder(1920, 1088)])
+    expect(profile.resolutions).toEqual(['720p', '1080p', 'source'])
+    expect(captureSize('source', UHD, profile)).toEqual({ width: 1920, height: 1080 })
+    expect(nativeProfile([encoder(2560, 1440)]).resolutions).toContain('1440p')
+  })
+
+  it('a legenda diz até onde vai a Fonte', () => {
+    expect(sourceLimit(NATIVE_PROFILE)).toBe('4K')
+    expect(sourceLimit(CHROMIUM_PROFILE)).toBe('1440p')
+    expect(sourceLimit(nativeProfile([encoder(1920, 1080)]))).toBe('1080p')
+  })
+
+  it('helper que não diz os codificadores (Linux): como a live do Chromium', () => {
+    expect(nativeProfile([])).toBe(CHROMIUM_PROFILE)
+  })
+})

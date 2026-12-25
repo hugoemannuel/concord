@@ -1,5 +1,15 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
+import { screenEngine } from '../lib/nativeLiveChoice'
+
+const HEVC = { codec: 'h265' as const, hardware: true, maxWidth: 8192, maxHeight: 8192 }
+const WINDOWS = { available: true, auto: true, picker: true, encoders: [HEVC] }
+const CHROMIUM = screenEngine({ pref: null, availability: null, failed: false }, 'auto', null)
+const NATIVE = screenEngine({ pref: null, availability: WINDOWS, failed: false }, 'auto', null)
+const engine = vi.hoisted(() => ({ use: vi.fn() }))
+vi.mock('../hooks/useScreenEngine', () => ({ useScreenEngine: engine.use }))
+engine.use.mockReturnValue(CHROMIUM)
+
 import ScreenQualityControls from './ScreenQualityControls'
 import { ScreenCodecOptions } from './ScreenCodecControl'
 import { ScreenSimulcastOption } from './ScreenSimulcastToggle'
@@ -23,6 +33,32 @@ describe('ScreenQualityControls', () => {
       expect(html).toContain('Avançado')
       expect(html).toMatch(/aria-pressed="true"[^>]*>Automático</)
     }
+  })
+})
+
+describe('ScreenQualityControls no motor nativo', () => {
+  afterEach(() => void engine.use.mockReturnValue(CHROMIUM))
+  const render = (resolution: '1440p' | 'source', compact = false): string =>
+    renderToStaticMarkup(
+      <ScreenQualityControls compact={compact} value={{ resolution, frameRate: 60 }} onChange={() => {}} />
+    )
+
+  it('tem 1440p, e a Fonte vai até 4K', () => {
+    engine.use.mockReturnValue(NATIVE)
+    expect(render('1440p')).toMatch(/aria-pressed="true"[^>]*>1440p</)
+    expect(render('source')).toContain('Fonte mantém a resolução original, até 4K.')
+  })
+
+  it('1440p escolhido e o motor desligado: vale a Fonte', () => {
+    const html = render('1440p')
+    expect(html).not.toContain('>1440p<')
+    expect(html).toMatch(/aria-pressed="true"[^>]*>Fonte</)
+  })
+
+  it('os codecs são os que o helper codifica; na chamada, o motor é o da live no ar', () => {
+    engine.use.mockReturnValue(NATIVE)
+    expect(render('source', true)).toContain('AV1 e H.264: sua placa não codifica.')
+    expect(engine.use).toHaveBeenLastCalledWith(true)
   })
 })
 

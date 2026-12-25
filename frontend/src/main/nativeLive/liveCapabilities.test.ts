@@ -1,0 +1,119 @@
+import { EventEmitter } from 'events'
+import { PassThrough } from 'stream'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+vi.mock('electron', () => ({ app: { getPath: () => '' }, ipcMain: {} }))
+
+import {
+  nativeLiveAvailability,
+  probeEncoders,
+  PROBE_TIMEOUT_MS,
+  windowsSupported,
+  type AvailabilityDeps
+} from './liveCapabilities'
+
+const NVENC = { codec: 'h265' as const, hardware: true, maxWidth: 8192, maxHeight: 8192 }
+const CPU = { codec: 'h264' as const, hardware: false, maxWidth: 1920, maxHeight: 1080 }
+
+class FakeProbe extends EventEmitter {
+  stdout = new PassThrough()
+  kill = vi.fn(() => true)
+}
+
+const line = (supported: boolean, encoders: unknown[] = [NVENC]): string =>
+  `${JSON.stringify({ event: 'capabilities', supported, encoders })}\n`
+
+describe('probeEncoders', () => {
+  afterEach(() => vi.useRealTimers())
+
+  it('lê a linha do helper', async () => {
+    const child = new FakeProbe()
+    const probe = probeEncoders(() => child)
+    child.stdout.write(line(true))
+    child.emit('exit')
+    expect(await probe).toEqual([NVENC])
+  })
+
+  it('não suportado, saiu calado, não abriu: null', async () => {
+    const no = new FakeProbe()
+    const unsupported = probeEncoders(() => no)
+    no.stdout.write(line(false))
+    expect(await unsupported).toBeNull()
+
+    const quiet = new FakeProbe()
+    const silent = probeEncoders(() => quiet)
+    quiet.emit('exit')
+    expect(await silent).toBeNull()
+
+    expect(
+      await probeEncoders(() => {
+        throw new Error('ENOENT')
+      })
+    ).toBeNull()
+  })
+
+  it('travou: mata e segue sem o motor nativo', async () => {
+    vi.useFakeTimers()
+    const child = new FakeProbe()
+    const probe = probeEncoders(() => child)
+    await vi.advanceTimersByTimeAsync(PROBE_TIMEOUT_MS)
+    expect(child.kill).toHaveBeenCalled()
+    expect(await probe).toBeNull()
+  })
+})
+
+describe('nativeLiveAvailability', () => {
+  const deps = (over: Partial<AvailabilityDeps> = {}): AvailabilityDeps => ({
+    platform: 'win32',
+    release: '10.0.22631',
+    helperExists: () => true,
+    nvidiaOnly: () => false,
+    encoders: async () => [NVENC, CPU],
+    ...over
+  })
+  const OFF = { available: false, auto: false, picker: false, encoders: [] }
+
+  it('Windows: liga sozinho com codificador na placa; só no processador, a pessoa liga', async () => {
+    expect(await nativeLiveAvailability(deps())).toEqual({
+      available: true,
+      auto: true,
+      picker: true,
+      encoders: [NVENC, CPU]
+    })
+    expect(await nativeLiveAvailability(deps({ encoders: async () => [CPU] }))).toMatchObject({
+      available: true,
+      auto: false
+    })
+  })
+
+  it('Windows antigo, sem helper ou helper que não responde: Chromium', async () => {
+    const encoders = vi.fn(async () => [NVENC])
+    expect(await nativeLiveAvailability(deps({ release: '10.0.18363', encoders }))).toEqual(OFF)
+    expect(await nativeLiveAvailability(deps({ helperExists: () => false, encoders }))).toEqual(OFF)
+    expect(encoders).not.toHaveBeenCalled()
+    expect(await nativeLiveAvailability(deps({ encoders: async () => null }))).toEqual(OFF)
+    expect(await nativeLiveAvailability(deps({ encoders: async () => [] }))).toEqual(OFF)
+  })
+
+  it('Linux: como sempre, liga sozinho só com NVIDIA e usa o seletor do sistema', async () => {
+    const linux = { platform: 'linux' as const, encoders: async () => null }
+    expect(await nativeLiveAvailability(deps({ ...linux, nvidiaOnly: () => true }))).toEqual({
+      available: true,
+      auto: true,
+      picker: false,
+      encoders: []
+    })
+    expect(await nativeLiveAvailability(deps(linux))).toMatchObject({
+      available: true,
+      auto: false
+    })
+    expect(await nativeLiveAvailability(deps({ platform: 'darwin' }))).toEqual(OFF)
+  })
+
+  it('windowsSupported: a partir do Windows 10 2004', () => {
+    expect(windowsSupported('10.0.19041')).toBe(true)
+    expect(windowsSupported('10.0.26300')).toBe(true)
+    expect(windowsSupported('10.0.17763')).toBe(false)
+    expect(windowsSupported('6.1.7601')).toBe(false)
+  })
+})

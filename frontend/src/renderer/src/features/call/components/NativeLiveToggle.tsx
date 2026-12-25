@@ -3,10 +3,11 @@ import Switch from '../../../shared/ui/Switch'
 import { nativeLiveToggleValue } from '../lib/nativeLiveChoice'
 import { useNativeLiveStore } from '../store/nativeLiveStore'
 
-/** "Transmitir pelo motor nativo (beta)": só aparece onde o helper existe (Linux). */
+/** "Transmitir pelo motor nativo (beta)": só aparece onde o helper existe. */
 export default function NativeLiveToggle(): React.JSX.Element | null {
   const availability = useNativeLiveStore((s) => s.availability)
   const pref = useNativeLiveStore((s) => s.pref)
+  const failed = useNativeLiveStore((s) => s.failed)
   const load = useNativeLiveStore((s) => s.load)
   const setPref = useNativeLiveStore((s) => s.setPref)
   useEffect(() => {
@@ -25,7 +26,7 @@ export default function NativeLiveToggle(): React.JSX.Element | null {
         </p>
       </div>
       <Switch
-        checked={nativeLiveToggleValue(pref, availability)}
+        checked={!failed && nativeLiveToggleValue(pref, availability)}
         onChange={setPref}
         label="Transmitir pelo motor nativo (beta)"
       />

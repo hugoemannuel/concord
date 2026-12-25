@@ -1,12 +1,19 @@
-import type { NativeLiveAvailability, NativeLiveQuality } from '../../../../../shared/nativeLive'
+import type {
+  NativeLiveAvailability,
+  NativeLiveCodec,
+  NativeLiveQuality
+} from '../../../../../shared/nativeLive'
+import type { ScreenCodecPreference } from './screenCodec'
+import type { CodecEncoder, ScreenCodecSupport } from './screenCodecSupport'
+import { CHROMIUM_PROFILE, nativeProfile, type ScreenProfile } from './screenProfile'
 import { captureSize, screenEncoding, type ScreenShareQuality } from './screenShareQuality'
 
-// Quando a live sai pelo motor nativo (helper concord-live, docs/adr/0031) e
-// como o degrau do app vira o comando do helper. Puro, para testar.
+// Quando a live sai pelo motor nativo (helper concord-live, docs/adr/0031 e
+// 0135) e como o degrau do app vira o comando do helper. Puro, para testar.
 
 export const NATIVE_LIVE_KEY = 'salinha:native-live'
 
-/** null = automático (liga sozinho só onde o Chromium não codifica na placa). */
+/** null = automático (ver NativeLiveAvailability.auto). */
 export function loadNativeLivePref(): boolean | null {
   try {
     const value = localStorage.getItem(NATIVE_LIVE_KEY)
@@ -24,18 +31,64 @@ export function saveNativeLivePref(on: boolean): void {
   }
 }
 
+/** O que decide o motor da próxima live (o store nativeLiveStore tem tudo menos o codec). */
+export interface NativeLiveChoice {
+  pref: boolean | null
+  availability: NativeLiveAvailability | null
+  /** O motor falhou nesta sessão do app: segue pelo Chromium. */
+  failed: boolean
+}
+
 /**
  * Liga o motor nativo? Precisa do helper; a escolha da pessoa vale, e no
- * automático só liga com placa NVIDIA no Linux (o Chromium codificaria no
- * processador). Falhou nesta sessão do app: segue pelo Chromium.
+ * automático vale o que a máquina codifica. VP8 (escolhido em Avançado) só
+ * existe no Chromium.
  */
 export function nativeLiveWanted(
-  pref: boolean | null,
-  availability: NativeLiveAvailability | null,
-  failedBefore: boolean
+  { pref, availability, failed }: NativeLiveChoice,
+  codec: ScreenCodecPreference = 'auto'
 ): boolean {
-  if (!availability?.available || failedBefore) return false
-  return pref ?? availability.nvidia
+  if (!availability?.available || failed) return false
+  if (availability.picker && codec === 'vp8') return false
+  return pref ?? availability.auto
+}
+
+/** O motor da live, para as opções de qualidade. */
+export interface ScreenEngine {
+  /** Resoluções, limites e padrão. */
+  profile: ScreenProfile
+  /** O que a placa codifica, segundo o helper; null = quem responde é o Chromium. */
+  codecs: ScreenCodecSupport | null
+}
+
+/** `live`: a live no ar é nativa?; null = nenhuma no ar (vale o motor da próxima). */
+export function screenEngine(
+  choice: NativeLiveChoice,
+  codec: ScreenCodecPreference,
+  live: boolean | null
+): ScreenEngine {
+  const { availability } = choice
+  const native = live ?? nativeLiveWanted(choice, codec)
+  // O codec vale para a próxima: VP8 escolhido não esconde o que o helper codifica.
+  const asksHelper = availability?.picker && nativeLiveWanted(choice)
+  return {
+    profile: native ? nativeProfile(availability?.encoders ?? []) : CHROMIUM_PROFILE,
+    codecs: asksHelper ? nativeCodecSupport(availability) : null
+  }
+}
+
+/** Sem VP8 no motor nativo, a escolha dela nunca chega aqui no Windows; no Linux só há H.264. */
+export const nativeCodec = (codec: ScreenCodecPreference): NativeLiveCodec =>
+  codec === 'vp8' ? 'auto' : codec
+
+/** O que a placa codifica, segundo o helper, no formato das opções de codec. */
+export function nativeCodecSupport(availability: NativeLiveAvailability): ScreenCodecSupport {
+  const where = (codec: string): CodecEncoder => {
+    const found = availability.encoders.filter((encoder) => encoder.codec === codec)
+    if (found.length === 0) return null
+    return found.some((encoder) => encoder.hardware) ? 'hardware' : 'software'
+  }
+  return { av1: where('av1'), h265: where('h265'), h264: where('h264'), vp8: 'software' }
 }
 
 /** O interruptor do modal: o que vale agora (a escolha, ou o automático). */
@@ -43,7 +96,7 @@ export function nativeLiveToggleValue(
   pref: boolean | null,
   availability: NativeLiveAvailability | null
 ): boolean {
-  return nativeLiveWanted(pref, availability, false)
+  return nativeLiveWanted({ pref, availability, failed: false })
 }
 
 /**
@@ -52,12 +105,17 @@ export function nativeLiveToggleValue(
  */
 export function nativeQuality(
   quality: ScreenShareQuality,
-  source: { width?: number; height?: number } = {}
+  source: { width?: number; height?: number } = {},
+  profile: ScreenProfile = CHROMIUM_PROFILE
 ): NativeLiveQuality {
-  const { width, height } = captureSize(quality.resolution, source)
-  const { maxBitrate, maxFramerate } = screenEncoding(quality, source)
+  const { width, height } = captureSize(quality.resolution, source, profile)
+  const { maxBitrate, maxFramerate } = screenEncoding(quality, source, profile)
   return { width, height, fps: maxFramerate, maxBitrate }
 }
+
+/** O helper publicou a camada extra de 720p? Só com camadas o WebRTC dá nome (rid) a cada uma. */
+export const hasLayers = (stats: Record<string, unknown>[]): boolean =>
+  stats.some((stat) => stat.type === 'outbound-rtp' && typeof stat.rid === 'string' && stat.rid !== '')
 
 /** As estatísticas do helper (nomes do WebRTC) como um RTCStatsReport. */
 export function nativeStatsReport(stats: Record<string, unknown>[]): RTCStatsReport {

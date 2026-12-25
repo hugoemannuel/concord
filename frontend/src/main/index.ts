@@ -2,8 +2,6 @@ import {
   app,
   shell,
   BrowserWindow,
-  desktopCapturer,
-  ipcMain,
   Menu,
   session
 } from 'electron'
@@ -13,14 +11,8 @@ import icon from '../../resources/icon.png?asset'
 import trayIcon from '../../resources/tray.png?asset'
 import trayIcon2x from '../../resources/tray-2x.png?asset'
 import './screen/captureSwitches'
-import { PendingDisplayRequest } from './screen/displayPicker'
-import { shareStreams, type ShareDeps } from './screen/shareSource'
-import { restoreWindow } from './screen/minimizedWindows'
-import { listPickerSources } from './screen/pickerList'
-import { bindWindowWatchExit, WindowWatch } from './screen/windowWatch'
-import { PreferredSource, findGameWindow, listProcessWindows } from './screen/gameWindow'
-import { checkScreenCastPortal } from './screen/screenPortal'
-import { portalMissingMessage, screenFlowArgs, screenShareFlow } from '../shared/screenShareFlow'
+import { registerScreenShareHandlers, type ScreenPicker } from './screen/screenShareHandlers'
+import { screenFlowArgs, screenShareFlow } from '../shared/screenShareFlow'
 import { enforceSandbox, SANDBOXED_PREFERENCES } from './security/sandbox'
 import { appOrigins, setupSessionPermissions } from './security/sessionPermissions'
 import { setupYouTubeReferer } from './security/youtubeReferer'
@@ -57,18 +49,11 @@ import { setupToasts } from './window/toasts'
 import { TITLE_BAR_COLOR, titleBarOptions } from './window/windowPolicy'
 import { registerThemeHandlers } from './window/titleBarTheme'
 import { isSafeExternalUrl } from '../shared/externalUrl'
-import { fromWindow, parseSourceId } from './window/ipcGuard'
 import { guardNavigation } from './window/navigationGuard'
 import { loadRenderer } from './window/loadRenderer'
 import { attachContextMenu } from './window/contextMenuHost'
 import { setupSpellChecker } from './window/spellChecker'
-import {
-  audioLogPath,
-  logAudio,
-  registerScreenAudio,
-  startWindowAudio,
-  stopWindowAudio
-} from './screen/screenAudio'
+import { registerScreenAudio } from './screen/screenAudio'
 import { setupNativeLive } from './nativeLive/setupNativeLive'
 import { openSplash } from './splash/openSplash'
 import { createMainWindowStartup } from './splash/mainWindowStartup'
@@ -95,136 +80,8 @@ const mainStartup = createMainWindowStartup({
   }
 })
 
-// Picker de tela (Fase 3): o getDisplayMedia do renderer dispara este handler,
-// que pede ao renderer para abrir o modal de seleção e resolve com a fonte
-// escolhida via IPC (estilo Discord).
-const pendingDisplay = new PendingDisplayRequest((err) =>
-  logAudio(`recusar o compartilhamento falhou: ${String(err)}`)
-)
-let pendingAudioRequested = false
-// Janela do jogo em atividade escolhida pelo card (pula o modal de seleção).
-const preferredSource = new PreferredSource()
-const captureDeps = {
-  windows: () =>
-    desktopCapturer.getSources({ types: ['window'], thumbnailSize: { width: 0, height: 0 } }),
-  hwnds: listProcessWindows
-}
-
-const windowWatch = new WindowWatch(
-  async () => (await captureDeps.windows()).map((s) => s.id),
-  () => mainWindow?.webContents.send('screen-share:window-hidden')
-)
-bindWindowWatchExit(windowWatch, app)
-function registerScreenShareHandlers(): void {
-  ipcMain.on('screen-share:ended', () => windowWatch.stop())
-
-  // Wayland: o seletor é o do sistema (xdg-desktop-portal). Cada getSources
-  // abre o seletor e devolve só a fonte escolhida, com id novo a cada vez —
-  // por isso não dá para listar no modal do app e depois procurar pelo id.
-  const flow = screenFlow
-
-  // O renderer pergunta antes de abrir o seletor: sem o portal, o getSources
-  // falha igual a um "Cancelar" e ninguém saberia o motivo.
-  ipcMain.handle('screen-share:portal-status', async () => {
-    const status = flow === 'portal' ? await checkScreenCastPortal() : 'available'
-    if (status === 'missing') logAudio('portal: sem a interface ScreenCast do xdg-desktop-portal')
-    return { status, message: portalMissingMessage(process.env.XDG_CURRENT_DESKTOP) }
-  })
-
-  session.defaultSession.setDisplayMediaRequestHandler((request, callback) => {
-    pendingDisplay.hold(callback)
-    pendingAudioRequested = request.audioRequested
-    if (flow === 'portal') {
-      windowWatch.stop()
-      void shareFromPortal()
-      return
-    }
-    const preferred = preferredSource.take()
-    if (preferred) void shareSource(preferred)
-    else mainWindow?.webContents.send('screen-picker:show')
-  })
-
-  // Card do jogo: acha a janela dele; se achar, o próximo getDisplayMedia a usa.
-  ipcMain.handle('screen-share:prefer-game', async (_event, gameName: unknown) => {
-    preferredSource.clear()
-    const id = flow === 'app' ? await findGameWindow(gameName, captureDeps) : null
-    if (id) preferredSource.set(id)
-    return id
-  })
-
-  // O som não vai junto no Linux (o loopback do Electron é só do Windows).
-  let portalRequest = 0
-  async function shareFromPortal(): Promise<void> {
-    const ticket = ++portalRequest
-    let source: Electron.DesktopCapturerSource | undefined
-    try {
-      // Tela e janela: o portal oferece as duas (vem como "window:" qualquer
-      // que seja a escolha). Sem miniatura: ninguém vai ver.
-      const sources = await desktopCapturer.getSources({
-        types: ['screen', 'window'],
-        thumbnailSize: { width: 0, height: 0 }
-      })
-      source = sources[0]
-    } catch (err) {
-      // Cancelou o seletor do sistema (ou o portal falhou).
-      logAudio(`portal: sem fonte (${String(err)})`)
-    }
-    // Um pedido mais novo chegou enquanto o seletor estava aberto: ele responde.
-    if (ticket !== portalRequest) return
-    const callback = pendingDisplay.take()
-    if (!callback) return
-    if (!source) {
-      callback(null)
-      return
-    }
-    logAudio(`compartilhando pelo portal (${source.id}): som = none`)
-    callback({ video: source })
-  }
-
-  // Só lista e escolhe com um getDisplayMedia pendente e pela janela principal:
-  // sem isso, um XSS tiraria miniaturas da área de trabalho a qualquer hora.
-  const pickerAllowed = (event: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent): boolean =>
-    pendingDisplay.pending() && fromWindow(event, () => mainWindow)
-
-  ipcMain.handle('screen-picker:sources', async (event) => {
-    if (!pickerAllowed(event)) return []
-    return listPickerSources()
-  })
-
-  // Responde o getDisplayMedia pendente com a fonte escolhida (modal ou atalho do jogo).
-  async function shareSource(sourceId: string): Promise<void> {
-    const callback = pendingDisplay.take()
-    if (!callback) return
-    callback(await shareStreams(sourceId, shareDeps()))
-  }
-
-  const shareDeps = (): ShareDeps => ({
-    listSources: () => desktopCapturer.getSources({ types: ['screen', 'window'] }),
-    stopWindowAudio,
-    startWindowAudio: (hwnd) =>
-      mainWindow ? startWindowAudio(hwnd, mainWindow.webContents) : Promise.resolve(false),
-    watchWindow: (id) => windowWatch.watch(id),
-    stopWatch: () => windowWatch.stop(),
-    warnAudioFallback: () =>
-      mainWindow?.webContents.send('screen-audio:fallback', audioLogPath()),
-    log: logAudio,
-    audioRequested: pendingAudioRequested,
-    platform: process.platform,
-    restoreWindow,
-    sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms))
-  })
-
-  ipcMain.on('screen-picker:select', (event, raw: unknown) => {
-    const sourceId = parseSourceId(raw)
-    if (sourceId && pickerAllowed(event)) void shareSource(sourceId)
-  })
-
-  ipcMain.on('screen-picker:cancel', (event) => {
-    if (!fromWindow(event, () => mainWindow)) return
-    stopWindowAudio()
-    pendingDisplay.deny()
-  })
-}
+/** O seletor de tela (getDisplayMedia e live nativa); null até o app estar pronto. */
+let screenPicker: ScreenPicker | null = null
 
 function createWindow(): void {
   // Create the browser window.
@@ -256,7 +113,7 @@ function createWindow(): void {
   watchWindowActivity(mainWindow, { inCall: isInCall, onCallStateChange })
 
   mainWindow.on('closed', () => {
-    pendingDisplay.deny()
+    screenPicker?.dismiss()
     closeActivity()
     mainWindow = null
     mainStartup.dispatch('closed')
@@ -332,10 +189,14 @@ app.whenReady().then(() => {
   // Sem a barra "File Edit View Window" padrão do Electron (aparecia no Alt).
   if (process.platform !== 'darwin') Menu.setApplicationMenu(null)
 
-  registerScreenShareHandlers()
+  screenPicker = registerScreenShareHandlers(() => mainWindow, screenFlow)
   registerThemeHandlers(() => mainWindow)
   registerScreenAudio()
-  setupNativeLive()
+  setupNativeLive({
+    getWindow: () => mainWindow,
+    picker: screenPicker,
+    servers: __CONCORD_SERVER_URLS__
+  })
   setupBackground(() => mainWindow, appIconFiles)
   registerAppIcon(() => mainWindow, refreshAppIcon)
   registerContentProtection(() => mainWindow)

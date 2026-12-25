@@ -1,94 +1,268 @@
+import type { NativeLiveEnd, NativeLiveSource } from '../../../../../shared/nativeLive'
+import type { NativeLiveApi } from '../../../../../preload/nativeLiveApi'
 import { getScreenToken } from '../api/calls'
 import { LIVEKIT_URL } from '../../../shared/lib/config'
 import { useNativeLiveStore } from '../store/nativeLiveStore'
 import { useScreenAdaptStore } from '../store/screenAdaptStore'
 import type { CallMedia } from './livekit'
-import { nativeLiveWanted } from './nativeLiveChoice'
-import { NativeLiveSession } from './nativeLiveSession'
+import { nativeCodec, nativeLiveWanted } from './nativeLiveChoice'
+import { NativeLivePreview } from './nativeLivePreview'
+import { NativeLiveSession, type NativeStartResult } from './nativeLiveSession'
+import { loadScreenCodec } from './screenCodec'
+import { nativeProfile, type ScreenProfile } from './screenProfile'
+import { loadScreenQuality, type ScreenShareQuality } from './screenShareQuality'
 import { loadScreenSimulcast } from './screenSimulcast'
-import type { ScreenShareQuality } from './screenShareQuality'
+import { notePickedSource } from './windowAudio'
 
-// A live da chamada pelo motor nativo, para o callStore: tenta, e devolve se
-// ficou no ar, se a pessoa desistiu no seletor ou se é para seguir pelo
-// Chromium. Uma falha do helper vale para o resto da sessão do app.
+// A live da chamada pelo motor nativo, para quem compartilha a tela: tenta, e
+// devolve se ficou no ar, se a pessoa desistiu no seletor ou se é para seguir pelo
+// Chromium. No Windows (docs/adr/0135) a fonte vem do seletor do app e fica no
+// main: se a sala trocar a live recomeça sozinha, e se o motor falhar o Chromium
+// segue com a mesma fonte, sem perguntar de novo.
 
-export type NativeShareResult = 'started' | 'cancelled' | 'fallback'
+export type NativeShareResult =
+  | { status: 'started'; quality: ScreenShareQuality; stream: MediaStream | null }
+  | { status: 'cancelled' }
+  | { status: 'fallback' }
 
-let session: NativeLiveSession | null = null
-let failedBefore = false
+/**
+ * Como a live acabou sem ninguém pedir para parar: `stopped` = fonte fechada ou
+ * permissão tirada; `continue` = o Chromium segue com a mesma fonte; `pickAgain`
+ * = falta escolher a tela de novo.
+ */
+export type NativeLiveOutcome = 'stopped' | 'continue' | 'pickAgain'
 
 export interface NativeShareRequest {
   callId: string
-  quality: ScreenShareQuality
+  /** A qualidade já perguntada (seletor do sistema); null = vem do seletor do app. */
+  quality: ScreenShareQuality | null
   media: CallMedia
-  /** Acabou depois de começar; `failed` = não foi a pessoa (seguir pelo Chromium). */
-  onEnded: (failed: boolean) => void
+  /** A chamada ainda é a mesma (o seletor pode ficar aberto por muito tempo). */
+  isCurrent: () => boolean
+  onEnded: (outcome: NativeLiveOutcome) => void
 }
 
-async function wanted(): Promise<boolean> {
-  const store = useNativeLiveStore.getState()
-  return nativeLiveWanted(store.pref, await store.load(), failedBefore)
+/** A live nativa no ar (ou começando). */
+interface OnAir {
+  bridge: NativeLiveApi
+  callId: string
+  media: CallMedia
+  quality: ScreenShareQuality
+  /** null = escolhida no seletor do sistema (Linux). */
+  kind: NativeLiveSource['kind'] | null
+  preview: NativeLivePreview | null
+  session: NativeLiveSession | null
+  restartedAt: number
+  onEnded: NativeShareRequest['onEnded']
 }
+
+/** A sala caiu de novo antes disso: recomeçar não adianta. */
+const RESTART_GAP_MS = 60_000
+
+let current: OnAir | null = null
+/** A fonte da live que caiu, já entregue ao Chromium: a próxima tentativa vai direto por ele. */
+let handedOver: string | null = null
+
+const store = useNativeLiveStore
+const wanted = (): boolean => nativeLiveWanted(store.getState(), loadScreenCodec())
+const profileHere = (): ScreenProfile =>
+  nativeProfile(store.getState().availability?.encoders ?? [])
 
 export async function tryNativeLive(request: NativeShareRequest): Promise<NativeShareResult> {
   const bridge = window.api?.nativeLive
-  if (!bridge || !(await wanted())) return 'fallback'
-  const { media } = request
-  const current: NativeLiveSession = new NativeLiveSession(
-    {
-      bridge,
-      url: LIVEKIT_URL,
-      token: () => getScreenToken(request.callId),
-      simulcast: loadScreenSimulcast() !== 'off',
-      onView: (view) => useScreenAdaptStore.getState().setView(view),
-      onEnded: (failed) => {
-        if (session === current) session = null
-        media.setNativeScreen(null)
-        if (failed) failedBefore = true
-        request.onEnded(failed)
-      }
-    },
-    request.quality
-  )
-  session = current
-  const result = await current.start()
-  // Parou (ou a chamada acabou) enquanto o seletor estava aberto.
-  if (session !== current) return 'cancelled'
-  if (result === 'started') {
-    media.setNativeScreen(current)
-    return 'started'
-  }
-  session = null
-  if (result === 'cancelled') return 'cancelled'
-  failedBefore = true
-  return 'fallback'
+  const availability = bridge ? await store.getState().load() : null
+  const sourceId = handedOver
+  handedOver = null
+  if (sourceId) notePickedSource(sourceId)
+  if (!bridge || !availability?.available || sourceId) return { status: 'fallback' }
+  return availability.picker ? shareFromPicker(bridge, request) : shareFromPortal(bridge, request)
 }
 
-/** A minha live está saindo pelo helper agora. */
+async function shareFromPortal(
+  bridge: NativeLiveApi,
+  request: NativeShareRequest
+): Promise<NativeShareResult> {
+  if (!request.quality || !wanted()) return { status: 'fallback' }
+  return goOnAir(onAirFor(bridge, request, request.quality, null))
+}
+
+/** Windows: o seletor do app abre antes de decidir o motor (que se liga e desliga nele). */
+async function shareFromPicker(
+  bridge: NativeLiveApi,
+  request: NativeShareRequest
+): Promise<NativeShareResult> {
+  const pick = await bridge.pick()
+  if (pick.status === 'missing') throw new Error('fonte não encontrada')
+  if (pick.status === 'cancelled' || !request.isCurrent()) return { status: 'cancelled' }
+  if (!wanted()) {
+    await handOver(bridge)
+    return { status: 'fallback' }
+  }
+  const quality = loadScreenQuality(profileHere())
+  return goOnAir(onAirFor(bridge, request, quality, pick.kind))
+}
+
+function onAirFor(
+  bridge: NativeLiveApi,
+  { callId, media, onEnded }: NativeShareRequest,
+  quality: ScreenShareQuality,
+  kind: OnAir['kind']
+): OnAir {
+  const preview = kind && new NativeLivePreview((on) => bridge.setPreview(on))
+  const restartedAt = -Infinity
+  return { bridge, callId, media, onEnded, quality, kind, preview, session: null, restartedAt }
+}
+
+async function goOnAir(onAir: OnAir): Promise<NativeShareResult> {
+  current = onAir
+  const result = await begin(onAir, false)
+  // Parou (ou a chamada acabou) enquanto o seletor estava aberto.
+  if (current !== onAir) return { status: 'cancelled' }
+  if (result === 'started') {
+    store.setState({ live: true })
+    return { status: 'started', quality: onAir.quality, stream: onAir.preview?.stream ?? null }
+  }
+  release(onAir)
+  if (result === 'cancelled') return { status: 'cancelled' }
+  noteFault(onAir)
+  await handOver(onAir.bridge)
+  return { status: 'fallback' }
+}
+
+const SURFACE = { window: 'window', screen: 'monitor' } as const
+
+/** Uma sessão do helper para esta live; as anteriores dela deixam de valer. */
+async function begin(onAir: OnAir, resume: boolean): Promise<NativeStartResult> {
+  onAir.session?.detach()
+  const session: NativeLiveSession = new NativeLiveSession(
+    {
+      bridge: onAir.bridge,
+      url: LIVEKIT_URL,
+      token: () => getScreenToken(onAir.callId),
+      simulcast: loadScreenSimulcast() !== 'off',
+      codec: nativeCodec(loadScreenCodec()),
+      profile: profileHere(),
+      surface: onAir.kind && SURFACE[onAir.kind],
+      resume,
+      onPreview: (image) => onAir.preview?.push(image),
+      onView: (view) => useScreenAdaptStore.getState().setView(view),
+      onEnded: (end) => {
+        if (onAir.session === session) void onSessionEnded(onAir, end)
+      }
+    },
+    onAir.quality
+  )
+  onAir.session = session
+  const result = await session.start()
+  if (current !== onAir || onAir.session !== session) return 'cancelled'
+  if (result === 'started') {
+    onAir.media.setNativeScreen(session)
+    onAir.preview?.renew()
+  }
+  return result
+}
+
+async function onSessionEnded(onAir: OnAir, end: NativeLiveEnd): Promise<void> {
+  if (end === 'clean') return finish(onAir, 'stopped')
+  // A sala caiu, o motor não: a mesma live de novo.
+  const again = Date.now() - onAir.restartedAt > RESTART_GAP_MS
+  if (end === 'dropped' && onAir.kind && again) {
+    onAir.restartedAt = Date.now()
+    return resume(onAir)
+  }
+  return fallBack(onAir)
+}
+
+async function resume(onAir: OnAir): Promise<void> {
+  if ((await begin(onAir, true)) === 'failed') await fallBack(onAir)
+}
+
+/** Não dá para seguir pelo motor nativo: o Chromium assume, com a mesma fonte se houver. */
+async function fallBack(onAir: OnAir): Promise<void> {
+  noteFault(onAir)
+  const sourceId = await handOver(onAir.bridge)
+  if (current !== onAir) return
+  handedOver = sourceId
+  finish(onAir, sourceId ? 'continue' : 'pickAgain')
+}
+
+function finish(onAir: OnAir, outcome: NativeLiveOutcome): void {
+  if (current !== onAir) return
+  release(onAir)
+  onAir.onEnded(outcome)
+}
+
+function release(onAir: OnAir): void {
+  current = null
+  store.setState({ live: false })
+  onAir.media.setNativeScreen(null)
+  onAir.preview?.stop()
+}
+
+/** Uma falha do motor vale para o resto da sessão do app; da rede ou da janela, não. */
+function noteFault(onAir: OnAir): void {
+  if (onAir.session?.engineFault) store.setState({ failed: true })
+}
+
+/** A fonte guardada no main passa para o próximo getDisplayMedia; null = não há (Linux). */
+async function handOver(bridge: NativeLiveApi): Promise<string | null> {
+  const sourceId = await bridge.handOver().catch(() => null)
+  if (sourceId) notePickedSource(sourceId)
+  return sourceId
+}
+
+/** A minha live está saindo pelo helper agora (inclusive recomeçando em outra sala). */
 export function nativeLiveActive(): boolean {
-  return session?.live ?? false
+  return current !== null && store.getState().live
 }
 
 /** Troca de degrau escolhida pela pessoa; false = a live não é nativa. */
 export function setNativeLiveQuality(quality: ScreenShareQuality): boolean {
-  if (!session?.live) return false
-  session.setQuality(quality)
+  if (!current || !nativeLiveActive()) return false
+  current.quality = quality
+  current.session?.setQuality(quality)
   return true
 }
 
 /** Para a live nativa, se houver (sem ela, nada a fazer). */
 export function stopNativeLive(media: CallMedia | null): void {
-  if (!session) return
-  session.stop()
-  session = null
+  const onAir = current
+  if (!onAir) return
+  current = null
+  store.setState({ live: false })
+  onAir.session?.stop()
+  onAir.preview?.stop()
   media?.setNativeScreen(null)
 }
 
-/** Na live nativa, a minha prévia é a minha tela vinda do servidor (camada de baixo). */
+/**
+ * Conectei a uma sala de voz (a primeira, a mesma de novo ou outra): a live
+ * nativa vai junto. Mesma chamada: o helper tem a própria conexão e segue no ar;
+ * outra chamada: recomeça nela com a mesma fonte.
+ */
+export function followNativeLive(media: CallMedia, callId: string): void {
+  // Já pergunta ao helper o que a placa faz, para o seletor abrir sem espera.
+  void store.getState().load()
+  const onAir = current
+  if (!onAir) return
+  onAir.media = media
+  // Ainda começando, na chamada antiga: desiste (a pessoa ainda não estava no ar).
+  if (onAir.callId !== callId && !nativeLiveActive()) return stopNativeLive(media)
+  if (onAir.callId === callId) {
+    if (onAir.session?.live) media.setNativeScreen(onAir.session)
+    return
+  }
+  onAir.callId = callId
+  if (onAir.kind) return void resume(onAir)
+  onAir.session?.stop()
+  finish(onAir, 'pickAgain')
+}
+
+/** Linux: a minha prévia é a minha tela vinda do servidor (camada de baixo). */
 export function nativeLivePreview(
   screenStreams: Record<string, MediaStream>,
   meId: string | null
 ): { localScreenStream: MediaStream | null } | null {
-  if (!nativeLiveActive() || !meId) return null
+  if (!nativeLiveActive() || !meId || current?.preview) return null
   return { localScreenStream: screenStreams[meId] ?? null }
 }

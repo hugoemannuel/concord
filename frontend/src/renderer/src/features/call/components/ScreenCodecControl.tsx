@@ -1,5 +1,6 @@
 import { useScreenCodecStore } from '../store/screenCodecStore'
 import { useScreenCodecSupport } from '../hooks/useScreenCodecSupport'
+import { useScreenEngine } from '../hooks/useScreenEngine'
 import { codecChoices, type ScreenCodecPreference } from '../lib/screenCodec'
 import type { ScreenCodecSupport, ScreenVideoCodec } from '../lib/screenCodecSupport'
 import CaptureBorderSetting from './CaptureBorderSetting'
@@ -25,13 +26,16 @@ export function ScreenCodecOptions({
   value,
   support,
   onChange,
-  compact
+  compact,
+  border = true
 }: {
   value: ScreenCodecPreference
   /** null = ainda detectando (tudo habilitado). */
   support: ScreenCodecSupport | null
   onChange: (value: ScreenCodecPreference) => void
   compact: boolean
+  /** A opção da borda amarela, que só existe na captura do Chromium. */
+  border?: boolean
 }): React.JSX.Element {
   const size = compact ? 'px-2 py-1.5 text-ds-xs' : 'px-3 py-2 text-ds-sm'
   const usable = support && codecChoices(support)
@@ -72,7 +76,7 @@ export function ScreenCodecOptions({
             : 'Automático usa o melhor que a sua placa de vídeo codifica: AV1, depois H.265, depois H.264. Use VP8 se a transmissão falhar para alguém.'}
         </p>
       </div>
-      <CaptureBorderSetting compact={compact} />
+      {border && <CaptureBorderSetting compact={compact} />}
     </details>
   )
 }
@@ -80,13 +84,15 @@ export function ScreenCodecOptions({
 export default function ScreenCodecControl({ compact }: { compact: boolean }): React.JSX.Element {
   const preference = useScreenCodecStore((s) => s.preference)
   const setPreference = useScreenCodecStore((s) => s.setPreference)
-  const support = useScreenCodecSupport()
+  const { codecs } = useScreenEngine(compact)
+  const chromium = useScreenCodecSupport()
   return (
     <ScreenCodecOptions
       value={preference}
-      support={support}
+      support={codecs ?? chromium}
       onChange={setPreference}
       compact={compact}
+      border={codecs === null}
     />
   )
 }

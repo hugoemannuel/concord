@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { NATIVE_PROFILE } from './screenProfile'
 import {
   DEFAULT_SCREEN_QUALITY,
   rememberStreamQuality,
@@ -111,9 +112,39 @@ describe('preferências', () => {
     saveScreenQuality({ resolution: '720p', frameRate: 60 })
     expect(setItem).toHaveBeenCalledWith(
       'salinha:screen-share-quality',
-      JSON.stringify({ resolution: '720p', frameRate: 60 })
+      JSON.stringify({ resolution: '720p', frameRate: 60, chosen: true })
     )
     expect(loadScreenQuality()).toEqual({ resolution: '720p', frameRate: 60 })
+  })
+})
+
+describe('qualidade por motor', () => {
+  const quality = async (saved: string | null): Promise<typeof import('./screenShareQuality')> => {
+    vi.resetModules()
+    vi.stubGlobal('localStorage', { getItem: () => saved, setItem: vi.fn() })
+    return import('./screenShareQuality')
+  }
+
+  it('quem nunca escolheu: Fonte a 60 no motor nativo, 1080p a 30 no Chromium', async () => {
+    const { loadScreenQuality } = await quality(null)
+    expect(loadScreenQuality(NATIVE_PROFILE)).toEqual({ resolution: 'source', frameRate: 60 })
+    expect(loadScreenQuality()).toEqual({ resolution: '1080p', frameRate: 30 })
+  })
+
+  it('1080p a 30 gravado pelas versões antigas é o padrão delas; escolhido de verdade, vale', async () => {
+    const old = await quality('{"resolution":"1080p","frameRate":30}')
+    expect(old.loadScreenQuality(NATIVE_PROFILE)).toEqual({ resolution: 'source', frameRate: 60 })
+    expect(old.loadScreenQuality()).toEqual({ resolution: '1080p', frameRate: 30 })
+    const chosen = await quality('{"resolution":"1080p","frameRate":30,"chosen":true}')
+    expect(chosen.loadScreenQuality(NATIVE_PROFILE)).toEqual({ resolution: '1080p', frameRate: 30 })
+  })
+
+  it('a escolha guardada vale nos dois; 1440p no Chromium é a Fonte dele', async () => {
+    const old = await quality('{"resolution":"720p","frameRate":30}')
+    expect(old.loadScreenQuality(NATIVE_PROFILE)).toEqual({ resolution: '720p', frameRate: 30 })
+    const native = await quality('{"resolution":"1440p","frameRate":60}')
+    expect(native.loadScreenQuality(NATIVE_PROFILE)).toEqual({ resolution: '1440p', frameRate: 60 })
+    expect(native.loadScreenQuality()).toEqual({ resolution: 'source', frameRate: 60 })
   })
 })
 

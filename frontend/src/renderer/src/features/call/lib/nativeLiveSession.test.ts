@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { NativeLiveEvent, NativeLiveStart } from '../../../../../shared/nativeLive'
 import { NativeLiveSession, type NativeLiveBridge, type NativeLiveDeps } from './nativeLiveSession'
 import { takeScreenCodecChoice } from './screenCodecChoice'
+import { CHROMIUM_PROFILE, NATIVE_PROFILE } from './screenProfile'
 import { takeLiveFailures, takeLiveStart } from './screenStartTelemetry'
 
 const OUTBOUND = {
@@ -56,6 +57,11 @@ function setup(over: Partial<NativeLiveDeps> = {}) {
     url: 'wss://salinha.example',
     token: async () => ({ token: 'jwt', identity: 'eu:screen' }),
     simulcast: true,
+    codec: 'auto',
+    profile: CHROMIUM_PROFILE,
+    surface: null,
+    resume: false,
+    onPreview: vi.fn(),
     onView: vi.fn(),
     onEnded: vi.fn(),
     ...over
@@ -87,8 +93,12 @@ describe('NativeLiveSession', () => {
       token: 'jwt',
       quality: { width: 1920, height: 1080, fps: 30, maxBitrate: 4_500_000 },
       simulcast: true,
-      audio: false
+      audio: false,
+      codec: 'auto',
+      preview: false,
+      resume: false
     })
+    expect(session.previewFromServer).toBe(true)
     expect(session.identity).toBe('eu:screen')
     expect(session.live).toBe(true)
   })
@@ -115,9 +125,13 @@ describe('NativeLiveSession', () => {
   it('sem token ou helper que não abre: failed', async () => {
     const noToken = setup({ token: () => Promise.reject(new Error('403')) })
     expect(await noToken.session.start()).toBe('failed')
+    expect(noToken.session.engineFault).toBe(false)
     const closed = setup()
     closed.bridge.accept = false
     expect(await closed.session.start()).toBe('failed')
+    expect(closed.session.engineFault).toBe(true)
+    // Não há processo para parar: o stop esqueceria a fonte que o Chromium vai usar.
+    expect(closed.bridge.stops).toBe(0)
   })
 
   it('parar enquanto o seletor está aberto: cancelado', async () => {
@@ -201,16 +215,23 @@ describe('NativeLiveSession', () => {
 
   it('acabou por falha depois de começar: avisa para cair no Chromium', async () => {
     const { bridge, deps } = await startLive()
-    bridge.emit({ event: 'ended', reason: 'disconnected' })
-    expect(deps.onEnded).toHaveBeenCalledWith(true)
+    bridge.emit({ event: 'ended', reason: 'helper_exit' })
+    expect(deps.onEnded).toHaveBeenCalledWith('failed')
     expect(deps.onView).toHaveBeenLastCalledWith(null)
   })
 
   it('a pessoa parou pelo sistema (fonte fechada): fim sem falha', async () => {
     const { bridge, deps, session } = await startLive()
     bridge.emit({ event: 'ended', reason: 'capture_ended' })
-    expect(deps.onEnded).toHaveBeenCalledWith(false)
+    expect(deps.onEnded).toHaveBeenCalledWith('clean')
     expect(session.statsInput()).toBeNull()
+  })
+
+  it('a sala caiu: não é culpa do motor', async () => {
+    const { bridge, deps, session } = await startLive()
+    bridge.emit({ event: 'ended', reason: 'disconnected' })
+    expect(deps.onEnded).toHaveBeenCalledWith('dropped')
+    expect(session.engineFault).toBe(false)
   })
 
   it('parar pelo app não avisa fim (quem parou já sabe)', async () => {
@@ -219,5 +240,82 @@ describe('NativeLiveSession', () => {
     bridge.emit({ event: 'ended', reason: 'stopped' })
     expect(bridge.stops).toBe(1)
     expect(deps.onEnded).not.toHaveBeenCalled()
+  })
+})
+
+describe('NativeLiveSession no Windows (fonte escolhida no app)', () => {
+  beforeEach(() => vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] }))
+  afterEach(() => vi.useRealTimers())
+
+  const LAYERS = [
+    { ...OUTBOUND, id: 'Q', rid: 'q', frameHeight: 720 },
+    { ...OUTBOUND, id: 'F', rid: 'f' },
+    { ...CODEC, mimeType: 'video/H265' }
+  ]
+
+  /** No Windows o helper publica e só depois diz o tamanho da fonte. */
+  async function startWindows(size = { width: 1920, height: 1080 }, stats: NativeLiveEvent | null = null) {
+    const ctx = setup({ profile: NATIVE_PROFILE, surface: 'window', codec: 'h265' })
+    const started = ctx.session.start()
+    await flush()
+    ctx.bridge.emit({ event: 'published', codec: 'h265', audio: true })
+    expect(await started).toBe('started')
+    if (stats) ctx.bridge.emit(stats)
+    ctx.bridge.emit({ event: 'capturing', ...size })
+    return ctx
+  }
+
+  it('pede som e o codec escolhido; a prévia só quando o tile aparece', async () => {
+    const { bridge, session } = await startWindows()
+    expect(bridge.started[0]).toMatchObject({ audio: true, codec: 'h265', preview: false })
+    expect(session.previewFromServer).toBe(false)
+  })
+
+  it('o bitrate da Fonte se ajusta quando o tamanho dela chega, e os degraus também', async () => {
+    const { bridge, deps, session } = await startWindows()
+    session.setQuality({ resolution: 'source', frameRate: 60 })
+    const { bitrate } = NATIVE_PROFILE.presets['1080p']
+    expect(bridge.qualities.at(-1)).toEqual({ width: 1920, height: 1080, fps: 60, maxBitrate: bitrate[60] })
+    bridge.emit({ event: 'capturing', width: 3840, height: 2160 })
+    expect(bridge.qualities.at(-1)).toMatchObject({ width: 3840, height: 2160 })
+    expect(deps.onView).toHaveBeenLastCalledWith(expect.objectContaining({ chosen: '2160p 60' }))
+  })
+
+  it('telemetria e painel: o codec, a placa, o som e o tipo da fonte', async () => {
+    takeScreenCodecChoice()
+    const { bridge, session } = await startWindows()
+    bridge.emit({ event: 'stats', stats: LAYERS })
+    expect(takeScreenCodecChoice()).toBe('nativo: h265 placa | som: janela')
+    expect(session.statsInput()?.source).toMatchObject({ surface: 'window' })
+    expect(session.encoderInfo()?.encoders[0]).toMatchObject({ codec: 'H265', backup: false })
+  })
+
+  it('sem a camada de 720p (codec numa camada só), desce até 720p', async () => {
+    const limited = { ...OUTBOUND, qualityLimitationReason: 'bandwidth', targetBitrate: 500_000 }
+    const { bridge } = await startWindows(undefined, { event: 'stats', stats: [limited, CODEC] })
+    for (let i = 0; i < 20 && bridge.qualities.at(-1)?.height !== 720; i++)
+      await vi.advanceTimersByTimeAsync(2000)
+    expect(bridge.qualities.at(-1)).toMatchObject({ height: 720 })
+  })
+
+  it('as imagens da prévia vão para quem pediu; janela minimizada é aviso do main', async () => {
+    const { bridge, deps } = await startWindows()
+    const image = { event: 'preview' as const, jpeg: 'AAAA', width: 640, height: 360 }
+    bridge.emit(image)
+    bridge.emit({ event: 'source', minimized: true })
+    expect(deps.onPreview).toHaveBeenCalledExactlyOnceWith(image)
+  })
+
+  it('outra sessão assume a live: esta para de ouvir sem parar o helper', async () => {
+    const { bridge, deps, session } = await startWindows()
+    session.detach()
+    expect(bridge.listening).toBe(false)
+    expect(bridge.stops).toBe(0)
+    expect(deps.onEnded).not.toHaveBeenCalled()
+    const starting = setup({ surface: 'window' })
+    const started = starting.session.start()
+    await flush()
+    starting.session.detach()
+    expect(await started).toBe('cancelled')
   })
 })

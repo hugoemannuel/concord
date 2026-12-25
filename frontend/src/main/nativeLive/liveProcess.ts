@@ -1,9 +1,9 @@
 import type { Readable, Writable } from 'stream'
 import {
   parseNativeLiveEvent,
+  type NativeLiveCommand,
   type NativeLiveEvent,
-  type NativeLiveQuality,
-  type NativeLiveStart
+  type NativeLiveQuality
 } from '../../shared/nativeLive'
 import { reportHelperExit } from '../errorReport/mainErrors'
 
@@ -24,6 +24,11 @@ export type SpawnLive = (path: string) => LiveChild
 
 /** Depois do `stop`, quanto o helper tem para sair da sala antes do kill. */
 export const STOP_GRACE_MS = 3000
+/**
+ * Da fonte escolhida ao vídeo publicado na sala: passou disso, o motor travou.
+ * Depois de publicar, a falta do primeiro quadro é vigiada pelo próprio helper.
+ */
+export const ON_AIR_MS = 20_000
 
 /** Junta os pedaços do stdout em linhas inteiras (o pipe corta onde quiser). */
 export class LineBuffer {
@@ -40,6 +45,10 @@ export class LiveProcess {
   private child: LiveChild | null = null
   private ended = false
   private killTimer: ReturnType<typeof setTimeout> | null = null
+  /** Não foi ao ar a tempo. */
+  private watchdog: ReturnType<typeof setTimeout> | null = null
+  private published = false
+  private onGone: (() => void)[] = []
 
   constructor(
     private readonly spawnLive: SpawnLive,
@@ -51,8 +60,11 @@ export class LiveProcess {
     return this.child !== null
   }
 
-  /** Abre o helper e manda o `start`; false = não abriu. */
-  start(path: string, start: NativeLiveStart): boolean {
+  /**
+   * Abre o helper e manda o `start`; false = não abriu. `picked`: a fonte já foi
+   * escolhida (Windows); sem ela o prazo só conta depois do seletor do sistema (Linux).
+   */
+  start(path: string, start: NativeLiveCommand, picked = false): boolean {
     if (this.child) return false
     let child: LiveChild
     try {
@@ -63,8 +75,10 @@ export class LiveProcess {
     }
     this.child = child
     this.ended = false
+    this.published = false
     this.watch(child)
     this.write({ cmd: 'start', ...start })
+    if (picked) this.expectOnAir()
     return true
   }
 
@@ -72,10 +86,24 @@ export class LiveProcess {
     this.write({ cmd: 'quality', quality })
   }
 
+  setPreview(on: boolean): void {
+    this.write({ cmd: 'preview', on })
+  }
+
+  /** Encerra sem avisar ninguém e espera sair: a live recomeça em seguida (outra sala). */
+  halt(): Promise<void> {
+    if (!this.child) return Promise.resolve()
+    this.ended = true
+    const gone = new Promise<void>((resolve) => this.onGone.push(resolve))
+    this.stop()
+    return gone
+  }
+
   /** Pede para sair da sala; sem resposta em STOP_GRACE_MS, mata. */
   stop(): void {
     const child = this.child
     if (!child || this.killTimer) return
+    this.clearWatchdog()
     this.write({ cmd: 'stop' })
     child.stdin?.end()
     this.killTimer = setTimeout(() => child.kill(), STOP_GRACE_MS)
@@ -103,10 +131,41 @@ export class LiveProcess {
   }
 
   private handleLine(line: string): void {
-    const event = parseNativeLiveEvent(line)
+    const event = this.ended ? null : parseNativeLiveEvent(line)
     if (!event) return
+    if (event.event === 'capturing') this.expectOnAir()
+    if (event.event === 'published') {
+      this.published = true
+      this.clearWatchdog()
+    }
     if (event.event === 'ended') this.ended = true
     this.onEvent(event)
+  }
+
+  /** No Windows o primeiro quadro só vem depois de publicar: aí não há mais prazo. */
+  private expectOnAir(): void {
+    if (this.published) return
+    this.clearWatchdog()
+    this.watchdog = setTimeout(() => this.giveUp(), ON_AIR_MS)
+  }
+
+  private clearWatchdog(): void {
+    if (this.watchdog) clearTimeout(this.watchdog)
+    this.watchdog = null
+  }
+
+  /** Travou antes de ir ao ar: quem pediu a live já segue pelo Chromium. */
+  private giveUp(): void {
+    const message = `não foi ao ar em ${ON_AIR_MS} ms`
+    this.log(message)
+    this.fail(message, 'timeout')
+    this.stop()
+  }
+
+  private fail(message: string, reason: string): void {
+    this.ended = true
+    this.onEvent({ event: 'error', code: 'helper_failed', message })
+    this.onEvent({ event: 'ended', reason })
   }
 
   /**
@@ -119,11 +178,11 @@ export class LiveProcess {
     const stopping = this.killTimer !== null
     if (this.killTimer) clearTimeout(this.killTimer)
     this.killTimer = null
+    this.clearWatchdog()
+    this.onGone.splice(0).forEach((resolve) => resolve())
     if (this.ended) return
-    this.ended = true
     this.log(`helper saiu sem avisar (código ${code})`)
     if (!stopping) reportHelperExit('concord-live', code, signal)
-    this.onEvent({ event: 'error', code: 'helper_failed', message: `saiu com código ${code}` })
-    this.onEvent({ event: 'ended', reason: 'helper_exit' })
+    this.fail(`saiu com código ${code}`, 'helper_exit')
   }
 }

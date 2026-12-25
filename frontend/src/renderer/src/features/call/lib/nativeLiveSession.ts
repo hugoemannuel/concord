@@ -1,10 +1,20 @@
-import type { NativeLiveEvent, NativeLiveStart } from '../../../../../shared/nativeLive'
+import {
+  nativeLiveEnd,
+  type NativeLiveCodec,
+  type NativeLiveEnd,
+  type NativeLiveEvent,
+  type NativeLiveQuality,
+  type NativeLiveStart
+} from '../../../../../shared/nativeLive'
 import type { ScreenAdaptView } from '../store/screenAdaptStore'
 import type { NativeScreen } from './livekit'
-import { nativeQuality, nativeStatsReport, stampNativeStats } from './nativeLiveChoice'
+import { hasLayers, nativeQuality, nativeStatsReport, stampNativeStats } from './nativeLiveChoice'
+import type { PreviewImage } from './nativeLivePreview'
 import { ScreenAdapt } from './screenAdapt'
 import { encoderInfoFromReport, type ScreenEncoderInfo } from './screenEncoderInfo'
+import type { ScreenProfile } from './screenProfile'
 import type { ScreenShareQuality } from './screenShareQuality'
+import type { ScreenSound } from './screenSound'
 import type { ScreenStatsInput } from './screenStats'
 import { describeNativeChoice, noteScreenCodecChoice } from './screenCodecChoice'
 import { failureName, noteLiveFailure, noteLiveStart } from './screenStartTelemetry'
@@ -12,7 +22,8 @@ import type { Stat } from './screenStatsFormat'
 
 // Uma live pelo motor nativo, vista do renderer: pede o token do participante
 // "tela", manda o helper começar e liga o mesmo controlador de degraus da live
-// do Chromium (ScreenAdapt) às estatísticas que o helper manda. Ver ADR 0031.
+// do Chromium (ScreenAdapt) às estatísticas que o helper manda. Ver ADR 0031 e
+// 0135. Os prazos (primeiro quadro, publicar) ficam no main (liveProcess).
 
 /** O que o renderer usa de window.api.nativeLive. */
 export interface NativeLiveBridge {
@@ -30,17 +41,29 @@ export interface NativeLiveDeps {
   token(): Promise<{ token: string; identity: string }>
   /** Camada extra de 720p. */
   simulcast: boolean
+  codec: NativeLiveCodec
+  /** Resoluções e bitrates do motor nativo nesta máquina. */
+  profile: ScreenProfile
+  /** O que está sendo transmitido; null = o app não sabe (seletor do sistema, no Linux). */
+  surface: 'window' | 'monitor' | null
+  /** A mesma live de novo, com a fonte que já estava no ar. */
+  resume: boolean
+  /** Uma imagem da prévia (só no Windows; no Linux ela vem do servidor). */
+  onPreview(image: PreviewImage): void
   onView(view: ScreenAdaptView | null): void
-  /** A live acabou depois de começar; `failed` = não foi a pessoa (cai para o Chromium). */
-  onEnded(failed: boolean): void
+  /** A live acabou depois de começar, sem ser pelo stop(). */
+  onEnded(end: NativeLiveEnd): void
 }
 
 export type NativeStartResult = 'started' | 'cancelled' | 'failed'
 
-/** Fins que não são falha: pararam a live (app ou sistema). */
-const CLEAN_ENDS = new Set(['stopped', 'capture_ended'])
+/** Falhas da rede ou da fonte escolhida: a próxima live pode usar o motor nativo. */
+const NOT_ENGINE = new Set<unknown>(['connect_failed', 'capture_failed', 'disconnected'])
 
 type Phase = 'idle' | 'starting' | 'live' | 'done'
+
+const sameQuality = (a: NativeLiveQuality, b: NativeLiveQuality): boolean =>
+  a.width === b.width && a.height === b.height && a.fps === b.fps && a.maxBitrate === b.maxBitrate
 
 export class NativeLiveSession implements NativeScreen {
   identity = ''
@@ -54,15 +77,33 @@ export class NativeLiveSession implements NativeScreen {
   private capturedAt: number | null = null
   private failure: unknown = null
   private choiceNoted = false
+  /** Saiu com a camada extra de 720p? */
+  private layers: boolean
+  /** O último degrau mandado ao helper. */
+  private sent: NativeLiveQuality | null = null
+  /** O que o helper publicou. */
+  private published: { codec: string; audio: boolean } = { codec: 'h264', audio: false }
   private settle: (result: NativeStartResult) => void = () => {}
   private unsubscribe: () => void = () => {}
 
   constructor(
     private readonly deps: NativeLiveDeps,
     private chosen: ScreenShareQuality
-  ) {}
+  ) {
+    this.layers = deps.simulcast
+  }
 
-  /** Abre o seletor do sistema e publica; resolve quando já está no ar (ou não deu). */
+  /** No Linux a prévia é a própria live vinda do servidor (camada de baixo). */
+  get previewFromServer(): boolean {
+    return this.deps.surface === null
+  }
+
+  /** A falha foi do motor (não da rede, do token nem da janela escolhida). */
+  get engineFault(): boolean {
+    return !(this.failure instanceof Error) && !NOT_ENGINE.has(this.failure)
+  }
+
+  /** Publica (no Linux, abre antes o seletor do sistema); resolve quando já está no ar (ou não deu). */
   async start(): Promise<NativeStartResult> {
     if (this.phase !== 'idle') return 'failed'
     this.phase = 'starting'
@@ -71,14 +112,9 @@ export class NativeLiveSession implements NativeScreen {
     try {
       const { token, identity } = await this.deps.token()
       this.identity = identity
-      const started = await this.deps.bridge.start({
-        url: this.deps.url,
-        token,
-        quality: nativeQuality(this.chosen),
-        simulcast: this.deps.simulcast,
-        audio: false
-      })
-      if (!started) this.finishStart('failed')
+      // Pararam a live enquanto o token vinha: não abre o helper.
+      if (this.phase === 'starting' && !(await this.deps.bridge.start(this.request(token))))
+        this.finishStart('failed')
     } catch (err) {
       this.failure = err
       this.finishStart('failed')
@@ -86,11 +122,42 @@ export class NativeLiveSession implements NativeScreen {
     return result
   }
 
+  private request(token: string): NativeLiveStart {
+    // Fonte já escolhida: o tempo até o ar conta daqui (no Linux, do primeiro quadro).
+    if (this.deps.surface !== null) this.capturedAt = performance.now()
+    this.sent = nativeQuality(this.chosen, {}, this.deps.profile)
+    return {
+      url: this.deps.url,
+      token,
+      quality: this.sent,
+      simulcast: this.deps.simulcast,
+      // No Linux o som ainda não vai junto.
+      audio: this.deps.surface !== null,
+      codec: this.deps.codec,
+      // O tile da minha live pede a prévia quando aparece (nativeLivePreview).
+      preview: false,
+      resume: this.deps.resume
+    }
+  }
+
   /** A pessoa escolheu outro degrau. */
   setQuality(quality: ScreenShareQuality): void {
     this.chosen = quality
-    this.deps.bridge.setQuality(nativeQuality(quality, this.source ?? {}))
+    this.send(quality)
     this.adapt?.choose(quality)
+  }
+
+  private send(quality: ScreenShareQuality): void {
+    const next = nativeQuality(quality, this.source ?? {}, this.deps.profile)
+    if (this.sent && sameQuality(this.sent, next)) return
+    this.sent = next
+    this.deps.bridge.setQuality(next)
+  }
+
+  /** Outra sessão vai continuar esta live: esta deixa de ouvir o helper, sem pará-lo. */
+  detach(): void {
+    if (this.phase === 'starting') this.finishStart('cancelled')
+    else if (this.phase === 'live') this.cleanup()
   }
 
   stop(): void {
@@ -116,7 +183,7 @@ export class NativeLiveSession implements NativeScreen {
       source: {
         width: this.source?.width ?? null,
         height: this.source?.height ?? null,
-        surface: null
+        surface: this.deps.surface
       }
     }
   }
@@ -126,45 +193,81 @@ export class NativeLiveSession implements NativeScreen {
     return encoderInfoFromReport(
       nativeStatsReport(this.stats),
       this.view?.effective ?? null,
-      'h264'
+      this.published.codec
     )
   }
 
-  private handle(event: NativeLiveEvent): void {
-    if (event.event === 'capturing') this.onCapturing(event.width, event.height)
-    else if (event.event === 'stats') this.onStats(event.stats)
-    else if (event.event === 'published') this.onPublished()
-    else if (event.event === 'error' && this.phase === 'starting') this.onStartError(event.code)
-    else if (event.event === 'ended') this.onEnded(event.reason)
+  /** Os eventos do helper; `source` (janela minimizada) já virou aviso no main. */
+  private readonly handlers: {
+    [E in NativeLiveEvent['event']]?: (event: Extract<NativeLiveEvent, { event: E }>) => void
+  } = {
+    capturing: ({ width, height }) => this.onCapturing(width, height),
+    stats: ({ stats }) => this.onStats(stats),
+    published: (event) => this.onPublished(event),
+    preview: (image) => this.deps.onPreview(image),
+    error: ({ code }) => this.onStartError(code),
+    ended: ({ reason }) => this.onEnded(reason)
   }
 
+  private handle<E extends NativeLiveEvent>(event: E): void {
+    const handler = this.handlers[event.event] as ((event: E) => void) | undefined
+    handler?.(event)
+  }
+
+  /** O tamanho da fonte: no Linux antes de publicar, no Windows logo depois. */
   private onCapturing(width: number, height: number): void {
     this.source = { width, height }
-    this.capturedAt = performance.now()
+    this.capturedAt ??= performance.now()
+    if (this.phase === 'live') this.followSource()
+  }
+
+  /** O bitrate e os degraus são os do tamanho da fonte, conhecido só agora. */
+  private followSource(): void {
+    this.send(this.chosen)
+    this.watchQuality()
   }
 
   private onStartError(code: string): void {
+    if (this.phase !== 'starting') return
     this.startError = code === 'capture_denied' ? 'cancelled' : 'failed'
     this.failure = code
   }
 
-  /** As estatísticas do helper; a primeira depois de publicar diz onde o H.264 saiu. */
+  /** As estatísticas do helper; a primeira depois de publicar diz onde e como o vídeo saiu. */
   private onStats(stats: Record<string, unknown>[]): void {
     this.stats = stampNativeStats(stats, Date.now())
     if (this.phase !== 'live' || this.choiceNoted) return
     const out = this.stats.find((s) => s.type === 'outbound-rtp' && s.kind === 'video') as
       Stat | undefined
     if (!out) return
-    const efficient = out.powerEfficientEncoder
-    noteScreenCodecChoice(describeNativeChoice(typeof efficient === 'boolean' ? efficient : null))
     this.choiceNoted = true
+    this.noteChoice(out)
+    // Pediu a camada de 720p e o helper não a publicou (codec numa camada só):
+    // sem ela, o controlador precisa poder descer até 720p.
+    if (!this.layers || hasLayers(stats)) return
+    this.layers = false
+    this.watchQuality()
   }
 
-  private onPublished(): void {
+  private noteChoice(out: Stat): void {
+    const efficient = out.powerEfficientEncoder
+    const hardware = typeof efficient === 'boolean' ? efficient : null
+    noteScreenCodecChoice(describeNativeChoice(this.published.codec, hardware, this.sound()))
+  }
+
+  private sound(): ScreenSound | undefined {
+    const { surface } = this.deps
+    if (surface === null) return undefined
+    if (!this.published.audio) return 'nenhum'
+    return surface === 'window' ? 'janela' : 'sistema'
+  }
+
+  private onPublished(published: { codec: string; audio: boolean }): void {
     if (this.phase !== 'starting') return
     this.phase = 'live'
+    this.published = published
     if (this.capturedAt !== null) noteLiveStart(performance.now() - this.capturedAt)
-    this.watchQuality()
+    this.followSource()
     this.settle('started')
   }
 
@@ -174,37 +277,39 @@ export class NativeLiveSession implements NativeScreen {
       return
     }
     if (this.phase !== 'live') return
+    this.failure = reason
     this.cleanup()
-    this.deps.onEnded(!CLEAN_ENDS.has(reason))
+    this.deps.onEnded(nativeLiveEnd(reason))
   }
 
   private finishStart(result: NativeStartResult): void {
     if (this.phase !== 'starting') return
-    if (result === 'failed') {
-      noteLiveFailure('nativo', failureName(this.failure))
-      this.deps.bridge.stop()
-    }
+    // Nada a parar: sem token ou sem abrir não há processo, e o que falhou já saiu.
+    if (result === 'failed') noteLiveFailure('nativo', failureName(this.failure))
     this.cleanup()
     this.settle(result)
   }
 
   /** O controlador de degraus da live do Chromium, lendo as estatísticas do helper. */
   private watchQuality(): void {
+    this.adapt?.stop()
     const source = this.source ?? {}
+    const { profile } = this.deps
     this.adapt = new ScreenAdapt(
       {
         read: async () => (this.stats.length ? nativeStatsReport(this.stats) : null),
-        apply: async (step) => this.deps.bridge.setQuality(nativeQuality(step, source)),
+        apply: async (step) => this.send(step),
         report: (view) => {
           this.view = view
           this.deps.onView(view)
         },
-        // O helper só usa H.264 (placa ou processador): nada a marcar para as próximas lives.
+        // O helper escolhe o codec a cada live: nada a marcar para as próximas.
         softwareCodec: () => {}
       },
       this.chosen,
       source,
-      this.deps.simulcast
+      this.layers,
+      profile
     )
     this.adapt.start()
   }
