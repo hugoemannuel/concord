@@ -5,6 +5,7 @@
 //     [--saida 3840x2160] [--fps 60] [--codec auto|h264|h265|av1] [--mbps 25]
 //     [--modo jogo|texto|parado] [--carga N] [--vmaf] [--rotulo nome]
 //     [--sem-h265] (espectador que não o decodifica: testa o codec reserva)
+//     [--sem-placa] (quem transmite codifica no processador, nos dois motores)
 //     [--encoder auto|nvenc|mf|software] [--som] [--camada] [--tela] (só no nativo)
 //
 // Variáveis: LIVEKIT_BIN (livekit-server.exe), BANCADA_BIN (bancada-live.exe),
@@ -36,6 +37,7 @@ const { values: op } = parseArgs({
     tela: { type: 'boolean', default: false },
     camada: { type: 'boolean', default: false },
     'sem-h265': { type: 'boolean', default: false },
+    'sem-placa': { type: 'boolean', default: false },
     rotulo: { type: 'string', default: '' }
   }
 })
@@ -95,13 +97,13 @@ async function principal() {
   let doNativo = null
   let doChromium = null
   if (op.motor === 'nativo') doNativo = await nativo(comum, {
-      codec: op.codec, encoder: op.encoder, audio: op.som, simulcast: op.camada,
+      codec: op.codec, encoder: op['sem-placa'] ? 'software' : op.encoder, audio: op.som, simulcast: op.camada,
       source: op.tela ? { kind: 'screen', index: 0 } : { kind: 'window', hwnd: Number(hwnd) }
     }, op.log ? { SALINHA_LIVE_LOG: op.log } : {})
   else {
     // Uma linha marca que está no ar; a do resultado chega depois.
     doChromium = new Promise((ok, falha) => {
-      eletron('transmite', comum, (l) => {
+      eletron('transmite', { ...comum, semPlaca: op['sem-placa'] }, (l) => {
         if (l.startsWith('RESULTADO ')) ok(JSON.parse(l.slice(10)))
         return l === 'NO_AR' ? true : undefined
       }, 25).catch(falha)

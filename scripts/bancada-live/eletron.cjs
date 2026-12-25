@@ -11,6 +11,7 @@ app.commandLine.appendSwitch('disable-renderer-backgrounding')
 app.commandLine.appendSwitch('disable-backgrounding-occluded-windows')
 app.commandLine.appendSwitch('enable-features', cenario.features.enable)
 app.commandLine.appendSwitch('disable-features', cenario.features.disable)
+if (cenario.semPlaca) app.commandLine.appendSwitch('disable-accelerated-video-encode')
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required')
 
 const cpu = () =>
