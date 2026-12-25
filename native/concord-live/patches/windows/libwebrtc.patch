@@ -1,0 +1,50 @@
+diff --git a/src/native/video_frame.rs b/src/native/video_frame.rs
+index e1ad2cc..9ec0f73 100644
+--- a/src/native/video_frame.rs
++++ b/src/native/video_frame.rs
+@@ -166,7 +166,7 @@ impl NativeBuffer {
+         unsafe { vfb_sys::ffi::native_buffer_to_platform_image_buffer(&self.sys_handle) as *mut _ }
+     }
+ 
+-    #[cfg(target_os = "linux")]
++    #[cfg(any(target_os = "linux", target_os = "windows"))]
+     pub fn from_dmabuf(
+         dmabuf_fd: vf::native::DmaBufFileDescriptor,
+         resolution: crate::video_source::VideoResolution,
+diff --git a/src/video_frame.rs b/src/video_frame.rs
+index 750c307..4f1b913 100644
+--- a/src/video_frame.rs
++++ b/src/video_frame.rs
+@@ -568,7 +568,7 @@ pub mod native {
+     use std::fmt::Debug;
+ 
+     use super::{vf_imp, I420Buffer, VideoBuffer, VideoBufferType, VideoFormatType};
+-    #[cfg(target_os = "linux")]
++    #[cfg(any(target_os = "linux", target_os = "windows"))]
+     use crate::video_source::VideoResolution;
+ 
+     new_buffer_type!(NativeBuffer, Native, as_native);
+@@ -578,11 +578,11 @@ pub mod native {
+     /// This is a plain [`RawFd`](std::os::fd::RawFd) (a C `int`, hence `i32`):
+     /// APIs taking this type borrow the descriptor rather than own it, so the
+     /// caller remains responsible for keeping it valid and closing it.
+-    #[cfg(target_os = "linux")]
+-    pub type DmaBufFileDescriptor = std::os::fd::RawFd;
++    #[cfg(any(target_os = "linux", target_os = "windows"))]
++    pub type DmaBufFileDescriptor = i32;
+ 
+     /// Pixel format of a DMA-BUF backed video buffer.
+-    #[cfg(target_os = "linux")]
++    #[cfg(any(target_os = "linux", target_os = "windows"))]
+     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+     #[non_exhaustive]
+     pub enum DmaBufPixelFormat {
+@@ -622,7 +622,7 @@ pub mod native {
+         /// This function does not take ownership of the fd: the caller must
+         /// keep it valid until every frame captured from it has been consumed
+         /// by the encoder.
+-        #[cfg(target_os = "linux")]
++        #[cfg(any(target_os = "linux", target_os = "windows"))]
+         pub fn from_dmabuf(
+             dmabuf_fd: DmaBufFileDescriptor,
+             resolution: VideoResolution,

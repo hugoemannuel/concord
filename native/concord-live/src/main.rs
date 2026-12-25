@@ -1,4 +1,4 @@
-//! concord-live: a live da Salinha pelo SDK Rust do LiveKit (docs/adr/0031).
+//! concord-live: a live da Salinha pelo SDK Rust do LiveKit (docs/adr/0031, 0135).
 //!
 //! O Electron abre este processo, manda `start` pelo stdin e lê os eventos no
 //! stdout (um JSON por linha, ver protocol.rs). stdin fechado = a Salinha
@@ -7,12 +7,20 @@
 mod protocol;
 mod size;
 
+#[cfg(any(target_os = "linux", windows))]
+mod layers;
+#[cfg(any(target_os = "linux", windows))]
+mod stats;
+#[cfg(any(target_os = "linux", windows))]
+mod stdin;
+
 #[cfg(target_os = "linux")]
 mod capture;
 #[cfg(target_os = "linux")]
 mod session;
-#[cfg(target_os = "linux")]
-mod stats;
+
+#[cfg(windows)]
+mod win;
 
 use protocol::{event_line, Event};
 
@@ -28,7 +36,12 @@ fn main() {
     linux::main();
 }
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(windows)]
+fn main() {
+    win::main();
+}
+
+#[cfg(not(any(target_os = "linux", windows)))]
 fn main() {
     emit(Event::Ended { reason: "unsupported_platform".into() });
     std::process::exit(2);
@@ -36,34 +49,11 @@ fn main() {
 
 #[cfg(target_os = "linux")]
 mod linux {
-    use std::io::BufRead;
     use std::sync::Arc;
 
-    use tokio::sync::mpsc::{self, UnboundedSender};
-
-    use crate::protocol::{parse_command, Command, ErrorCode, Event};
+    use crate::protocol::{Command, Event};
     use crate::session::{self, Start};
-
-    /// Lê o stdin numa thread própria; EOF vira `stop`.
-    fn read_stdin(tx: UnboundedSender<Command>) {
-        std::thread::spawn(move || {
-            for line in std::io::stdin().lock().lines() {
-                let Ok(line) = line else { break };
-                if line.trim().is_empty() {
-                    continue;
-                }
-                match parse_command(&line) {
-                    Ok(command) => {
-                        if tx.send(command).is_err() {
-                            return;
-                        }
-                    }
-                    Err(message) => super::emit(Event::Error { code: ErrorCode::BadCommand, message }),
-                }
-            }
-            let _ = tx.send(Command::Stop);
-        });
-    }
+    use crate::stdin;
 
     fn start_of(command: Command) -> Option<Start> {
         match command {
@@ -75,8 +65,7 @@ mod linux {
     }
 
     pub fn main() {
-        let (tx, mut rx) = mpsc::unbounded_channel();
-        read_stdin(tx);
+        let mut rx = stdin::commands(super::emit);
         let runtime = tokio::runtime::Builder::new_multi_thread().enable_all().build().expect("tokio");
         let reason = runtime.block_on(async move {
             loop {

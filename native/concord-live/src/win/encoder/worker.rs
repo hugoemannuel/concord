@@ -1,0 +1,209 @@
+//! O encoder de uma camada, do ponto de vista do WebRTC: reduz o quadro para o
+//! tamanho da camada quando precisa e só repassa mudança de banda que importa.
+
+use std::ffi::CStr;
+use std::sync::{Arc, Mutex};
+
+use super::{Backend, Config, Effort, Engine, Sink, Submit};
+use crate::win::convert::Converter;
+use crate::win::frame::{Frame, FramePool};
+
+/// Abaixo disso a mudança de banda não vale mexer no encoder.
+const BITRATE_STEP: f64 = 0.02;
+
+/// A redução da camada de baixo; o conversor é criado só se ela existir.
+struct Shrink {
+    converter: Converter,
+    pool: FramePool,
+}
+
+struct State {
+    /// Vazio só se reabrir no modo rápido falhou: o WebRTC abre outro.
+    backend: Option<Box<dyn Backend>>,
+    config: Config,
+    shrink: Option<Shrink>,
+    applied: Rates,
+    overload: Overload,
+    /// Encoder reaberto: o primeiro quadro dele precisa ser quadro-chave.
+    needs_key: bool,
+}
+
+/// Quantos quadros olhar antes de decidir que o encoder não acompanha.
+const WINDOW: u32 = 120;
+/// Recusados nessa janela para trocar qualidade por velocidade (10%).
+const TOO_MANY: u32 = 12;
+
+/// Conta os quadros que o encoder recusou por ainda ter outros na fila: placa
+/// antiga, ou dividida com um jogo que também grava.
+#[derive(Default, Debug)]
+struct Overload {
+    seen: u32,
+    refused: u32,
+}
+
+impl Overload {
+    fn count(&mut self, refused: bool) -> bool {
+        self.seen += 1;
+        self.refused += u32::from(refused);
+        let over = self.refused >= TOO_MANY;
+        if over || self.seen >= WINDOW {
+            *self = Self::default();
+        }
+        over
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Rates {
+    bitrate: u64,
+    fps: f64,
+}
+
+impl Rates {
+    /// O que mandar ao encoder: os fps entre metade e o total do combinado. Com a
+    /// tela parada chegam poucos quadros; se o encoder contasse com isso, cada
+    /// quadro ganharia uma fatia enorme e a volta do movimento estouraria a banda.
+    fn asked(bitrate: u64, fps: f64, config: &Config) -> Self {
+        Self { bitrate, fps: fps.clamp(config.fps / 2.0, config.fps).round() }
+    }
+
+    fn worth(&self, applied: &Rates) -> bool {
+        let change = (self.bitrate as f64 - applied.bitrate as f64).abs() / applied.bitrate.max(1) as f64;
+        change >= BITRATE_STEP || (self.fps - applied.fps).abs() >= 3.0
+    }
+}
+
+pub struct Encoder {
+    engine: Arc<Engine>,
+    sink: Sink,
+    size: (u32, u32),
+    // O WebRTC chama de uma fila só, mas as estatísticas leem o nome de outra.
+    state: Mutex<State>,
+    name: &'static CStr,
+}
+
+impl Encoder {
+    pub fn open(engine: Arc<Engine>, config: Config, sink: Sink) -> Result<Self, String> {
+        let backend = engine.open(config, sink.clone())?;
+        let name = backend.name();
+        let applied = Rates { bitrate: config.bitrate, fps: config.fps };
+        let Config { width, height, fps, effort, .. } = config;
+        eprintln!("encoder: {} {width}x{height}@{fps} {effort:?}", name.to_string_lossy());
+        let state = State {
+            backend: Some(backend),
+            config,
+            shrink: None,
+            applied,
+            overload: Overload::default(),
+            needs_key: false,
+        };
+        Ok(Self { engine, sink, size: (width, height), state: Mutex::new(state), name })
+    }
+
+    pub fn encode(&self, frame: &Arc<Frame>, id: u64, key: bool) -> Result<Submit, String> {
+        let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        let state = &mut *state;
+        let resized;
+        let frame = if (frame.width, frame.height) == self.size {
+            frame
+        } else {
+            match self.shrink(state, frame)? {
+                Some(small) => resized = small,
+                None => return Ok(Submit::Full),
+            }
+            &resized
+        };
+        let backend = state.backend.as_mut().ok_or("encoder fechado")?;
+        let submitted = backend.submit(frame, id, key || state.needs_key)?;
+        state.needs_key &= submitted == Submit::Full;
+        if state.overload.count(submitted == Submit::Full) && state.config.effort == Effort::Quality {
+            self.go_fast(state)?;
+        }
+        Ok(submitted)
+    }
+
+    /// O encoder não acompanha: reabre no modo rápido, com a mesma banda.
+    fn go_fast(&self, state: &mut State) -> Result<(), String> {
+        eprintln!("encoder: a placa não acompanha, passando para o modo rápido");
+        // Fecha antes de abrir: algumas placas só aceitam poucas sessões.
+        state.backend = None;
+        state.config.effort = Effort::Fast;
+        let config = Config { bitrate: state.applied.bitrate, ..state.config };
+        state.backend = Some(self.engine.open(config, self.sink.clone())?);
+        state.needs_key = true;
+        Ok(())
+    }
+
+    /// O quadro no tamanho desta camada; `None` = todas as texturas ocupadas.
+    fn shrink(&self, state: &mut State, frame: &Frame) -> Result<Option<Arc<Frame>>, String> {
+        let gpu = &self.engine.gpu;
+        let shrink = match &mut state.shrink {
+            Some(shrink) => shrink,
+            empty => empty.insert(Shrink {
+                converter: Converter::new(gpu).map_err(|e| e.to_string())?,
+                pool: FramePool::default(),
+            }),
+        };
+        let small = shrink.pool.take(gpu, self.size.0, self.size.1).map_err(|e| e.to_string())?;
+        if let Some(small) = &small {
+            shrink.converter.shrink(gpu, frame, small);
+        }
+        Ok(small)
+    }
+
+    pub fn rates(&self, bitrate: u64, fps: f64) {
+        // 0 = camada pausada: o WebRTC para de mandar quadros.
+        if bitrate == 0 {
+            return;
+        }
+        let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        let rates = Rates::asked(bitrate, fps, &state.config);
+        if rates.worth(&state.applied) {
+            state.applied = rates;
+            if let Some(backend) = &mut state.backend {
+                backend.rates(rates.bitrate, rates.fps);
+            }
+        }
+    }
+
+    pub fn name(&self) -> &'static CStr {
+        self.name
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::win::encoder::Codec;
+
+    const CONFIG: Config = Config {
+        codec: Codec::H265,
+        width: 3840,
+        height: 2160,
+        fps: 60.0,
+        bitrate: 20_000_000,
+        effort: Effort::Fast,
+    };
+
+    #[test]
+    fn so_uma_placa_que_nao_acompanha_vai_para_o_modo_rapido() {
+        let mut overload = Overload::default();
+        assert!(!(0..1200).any(|i| overload.count(i % 20 == 0)), "5% de recusa é soluço");
+        assert!((0..WINDOW).any(|i| overload.count(i % 5 == 0)), "20% de recusa é falta de placa");
+    }
+
+    #[test]
+    fn tela_parada_nao_infla_a_fatia_de_cada_quadro() {
+        assert_eq!(Rates::asked(1, 5.0, &CONFIG).fps, 30.0);
+        assert_eq!(Rates::asked(1, 59.7, &CONFIG).fps, 60.0);
+        assert_eq!(Rates::asked(1, 90.0, &CONFIG).fps, 60.0);
+    }
+
+    #[test]
+    fn so_mudanca_que_importa_chega_ao_encoder() {
+        let applied = Rates { bitrate: 10_000_000, fps: 60.0 };
+        assert!(!Rates { bitrate: 10_100_000, fps: 59.0 }.worth(&applied));
+        assert!(Rates { bitrate: 9_000_000, fps: 60.0 }.worth(&applied));
+        assert!(Rates { bitrate: 10_000_000, fps: 30.0 }.worth(&applied));
+    }
+}

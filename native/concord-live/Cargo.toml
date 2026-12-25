@@ -15,6 +15,51 @@ serde_json = "1"
 livekit = { version = "0.10.0", features = ["glib-main-loop", "rustls-tls-webpki-roots"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time"] }
 
+[target.'cfg(windows)'.dependencies]
+# Com as mudanças de patches/windows (construir-windows.mjs, docs/adr/0135): o
+# encoder nosso ligado ao WebRTC e o codec de reserva.
+livekit = { version = "=0.15.0", features = ["rustls-tls-webpki-roots"] }
+libwebrtc = "=0.5.2"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time"] }
+wasapi = "0.26"
+base64 = "0.23"
+log = "0.4"
+windows = { version = "0.62", features = [
+  "Foundation",
+  "Foundation_Metadata",
+  "Graphics",
+  "Graphics_Capture",
+  "Graphics_DirectX",
+  "Graphics_DirectX_Direct3D11",
+  "Security_Authorization_AppCapabilityAccess",
+  "Win32_Devices_Display",
+  "Win32_Foundation",
+  "Win32_Graphics_Direct3D",
+  "Win32_Graphics_Direct3D_Fxc",
+  "Win32_Graphics_Direct3D11",
+  "Win32_Graphics_Dwm",
+  "Win32_Graphics_Dxgi",
+  "Win32_Graphics_Dxgi_Common",
+  "Win32_Graphics_Gdi",
+  "Win32_Graphics_Imaging",
+  "Win32_Media_MediaFoundation",
+  "Win32_Security",
+  "Win32_System_Com",
+  "Win32_System_Com_StructuredStorage",
+  "Win32_System_LibraryLoader",
+  "Win32_System_Ole",
+  "Win32_System_Performance",
+  "Win32_System_SystemInformation",
+  "Win32_System_Threading",
+  "Win32_System_Variant",
+  "Win32_System_WinRT",
+  "Win32_System_WinRT_Direct3D11",
+  "Win32_System_WinRT_Graphics_Capture",
+  "Win32_UI_HiDpi",
+  "Win32_UI_Shell_PropertiesSystem",
+  "Win32_UI_WindowsAndMessaging",
+] }
+
 [profile.release]
 lto = "thin"
 strip = true

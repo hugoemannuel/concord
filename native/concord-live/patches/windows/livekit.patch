@@ -1,0 +1,1262 @@
+diff --git a/src/room/mod.rs b/src/room/mod.rs
+index 278f938..b549f14 100644
+--- a/src/room/mod.rs
++++ b/src/room/mod.rs
+@@ -719,7 +719,7 @@ impl Room {
+         }
+         for (track, options) in &mut publish_tracks {
+             if let LocalTrack::Video(_) = track {
+-                options.video_codec = participant::negotiable_video_codec(options)?;
++                participant::settle_video_codecs(options, encryption_type)?;
+             }
+         }
+ 
+@@ -1431,12 +1431,13 @@ impl RoomSession {
+                 self.handle_publication_event(PublicationEvent::QualityUpdate { update });
+             }
+             EngineEvent::RefreshPublishingLayers => {
+-                if self.options.dynacast {
+-                    for publication in self.local_participant.track_publications().values() {
+-                        let Some(LocalTrack::Video(track)) = publication.track() else { continue };
+-                        if let Err(e) = track.refresh_publishing_layers() {
+-                            log::warn!("dynacast: failed to refresh publishing layers: {}", e);
+-                        }
++                for publication in self.local_participant.track_publications().values() {
++                    if !self.has_dynacast(publication) {
++                        continue;
++                    }
++                    let Some(LocalTrack::Video(track)) = publication.track() else { continue };
++                    if let Err(e) = track.refresh_publishing_layers() {
++                        log::warn!("dynacast: failed to refresh publishing layers: {}", e);
+                     }
+                 }
+             }
+@@ -2394,9 +2395,15 @@ impl RoomSession {
+         log::warn!("Track not found in mute request: {}", sid_for_log);
+     }
+ 
++    /// Whether the SFU's demand controls what `publication` sends. A backup codec depends on it.
++    fn has_dynacast(&self, publication: &LocalTrackPublication) -> bool {
++        self.options.dynacast || publication.publish_options().backup.is_some()
++    }
++
+     #[allow(deprecated)]
+-    fn handle_subscribed_quality_update(&self, update: proto::SubscribedQualityUpdate) {
+-        if !self.options.dynacast {
++    fn handle_subscribed_quality_update(&self, mut update: proto::SubscribedQualityUpdate) {
++        let publications = self.local_participant.track_publications();
++        if !self.options.dynacast && !publications.values().any(|p| self.has_dynacast(p)) {
+             return;
+         }
+ 
+@@ -2419,6 +2426,10 @@ impl RoomSession {
+             }
+         };
+ 
++        if !self.has_dynacast(&publication) {
++            return;
++        }
++
+         let video_track = match publication.track() {
+             Some(LocalTrack::Video(vt)) => vt,
+             _ => {
+@@ -2430,6 +2441,23 @@ impl RoomSession {
+             }
+         };
+ 
++        // Handled apart, so that what follows only sees the main codec.
++        if let Some(backup) = publication.publish_options().backup {
++            let is_backup = |sc: &mut proto::SubscribedCodec| {
++                sc.codec.eq_ignore_ascii_case(backup.codec.as_str())
++            };
++            if let Some(subscribed) = update.subscribed_codecs.extract_if(.., is_backup).last() {
++                self.local_participant.update_backup_codec(
++                    &publication,
++                    &video_track,
++                    &subscribed.qualities,
++                );
++                if update.subscribed_codecs.is_empty() {
++                    return;
++                }
++            }
++        }
++
+         let qualities: Vec<proto::SubscribedQuality> = if !update.subscribed_codecs.is_empty() {
+             // This is the requested codec, which we also advertise in simulcast_codecs and use
+             // for sender codec preferences, so it should match the SFU's subscribed codec key.
+diff --git a/src/room/options.rs b/src/room/options.rs
+index 91f5a74..d3d443e 100644
+--- a/src/room/options.rs
++++ b/src/room/options.rs
+@@ -261,6 +261,76 @@ impl From<FecProtection> for proto::FecProtection {
+     }
+ }
+ 
++/// Second codec of a video track, for subscribers that cannot decode
++/// [`TrackPublishOptions::video_codec`] ("backup codec" in the other LiveKit SDKs).
++///
++/// It is announced with the track, but its sender only exists once the SFU asks for it, and it is
++/// paused while nobody needs it. The other subscribers keep the main codec.
++#[derive(Clone, Debug)]
++pub struct BackupCodec {
++    pub codec: VideoCodec,
++    pub encoding: VideoEncoding,
++    /// Largest size sent: bigger frames are scaled down to fit it, smaller ones are kept.
++    pub max_width: u32,
++    pub max_height: u32,
++    /// Preferred encoder backend, chosen independently of the main codec's.
++    pub video_encoder: VideoEncoderBackend,
++}
++
++impl BackupCodec {
++    /// The options of the backup sender of a track published with `main`.
++    pub(crate) fn publish_options(&self, main: &TrackPublishOptions) -> TrackPublishOptions {
++        TrackPublishOptions {
++            video_encoding: Some(self.encoding.clone()),
++            video_codec: self.codec,
++            video_encoder: self.video_encoder,
++            simulcast: false,
++            simulcast_layers: None,
++            scalability_mode: None,
++            // The source holds a single trailer handler, which belongs to the main sender.
++            frame_metadata_features: FrameMetadataFeatures::default(),
++            backup: None,
++            ..main.clone()
++        }
++    }
++
++    /// The single encoding of the backup sender, for a source of `width`x`height`.
++    pub(crate) fn encodings(
++        &self,
++        width: u32,
++        height: u32,
++        main: &TrackPublishOptions,
++    ) -> Vec<RtpEncodingParameters> {
++        let mut encodings = compute_video_encodings(width, height, &self.publish_options(main));
++        for encoding in &mut encodings {
++            encoding.scale_resolution_down_by = Some(self.scale_for(width, height));
++        }
++        encodings
++    }
++
++    /// How much a `width`x`height` frame is scaled down to fit the largest size.
++    pub(crate) fn scale_for(&self, width: u32, height: u32) -> f64 {
++        let excess = |size: u32, max: u32| f64::from(size) / f64::from(max.max(1));
++        excess(width, self.max_width).max(excess(height, self.max_height)).max(1.0)
++    }
++
++    /// How the backup codec is announced to the server. `cid` is empty until it has a sender.
++    pub(crate) fn to_proto(
++        &self,
++        cid: String,
++        width: u32,
++        height: u32,
++        encodings: &[RtpEncodingParameters],
++    ) -> proto::SimulcastCodec {
++        proto::SimulcastCodec {
++            codec: self.codec.as_str().to_string(),
++            cid,
++            layers: video_layers_from_encodings(width, height, encodings),
++            video_layer_mode: proto::video_layer::Mode::OneSpatialLayerPerStream as i32,
++        }
++    }
++}
++
+ #[derive(Clone, Debug)]
+ pub struct TrackPublishOptions {
+     // If the encodings aren't set, LiveKit will compute the most appropriate ones
+@@ -303,6 +373,12 @@ pub struct TrackPublishOptions {
+     /// - Screen share: `MaintainResolution` (clarity is critical for text/UI)
+     /// - Other/unknown: `Balanced`
+     pub degradation_preference: Option<DegradationPreference>,
++    /// Second codec, sent only while a subscriber cannot decode [`Self::video_codec`].
++    ///
++    /// Turns dynacast on for this track, even when
++    /// [`RoomOptions::dynacast`](crate::RoomOptions::dynacast) is off. Ignored in encrypted rooms
++    /// and when it ends up being the same codec as the main one.
++    pub backup: Option<BackupCodec>,
+ }
+ 
+ impl Default for TrackPublishOptions {
+@@ -323,8 +399,49 @@ impl Default for TrackPublishOptions {
+             fec: FecProtection::adaptive(),
+             scalability_mode: None,
+             degradation_preference: None,
++            backup: None,
++        }
++    }
++}
++
++#[cfg(test)]
++pub(crate) mod backup_tests {
++    use super::*;
++
++    pub(crate) fn h264_backup() -> BackupCodec {
++        BackupCodec {
++            codec: VideoCodec::H264,
++            encoding: VideoEncoding { max_bitrate: 4_000_000, max_framerate: 30.0 },
++            max_width: 1920,
++            max_height: 1080,
++            video_encoder: VideoEncoderBackend::Auto,
+         }
+     }
++
++    #[test]
++    fn backup_fits_its_largest_size_without_upscaling() {
++        let backup = h264_backup();
++        assert_eq!(backup.scale_for(3840, 2160), 2.0);
++        assert_eq!(backup.scale_for(1080, 2160), 2.0);
++        assert_eq!(backup.scale_for(1280, 720), 1.0);
++        assert_eq!(backup.scale_for(0, 0), 1.0);
++    }
++
++    #[test]
++    fn backup_sends_a_single_plain_encoding() {
++        let main = TrackPublishOptions {
++            video_codec: VideoCodec::AV1,
++            scalability_mode: Some("L3T3_KEY".into()),
++            backup: Some(h264_backup()),
++            ..Default::default()
++        };
++        let encodings = h264_backup().encodings(3840, 2160, &main);
++        assert_eq!(encodings.len(), 1);
++        assert_eq!(encodings[0].max_bitrate, Some(4_000_000));
++        assert_eq!(encodings[0].max_framerate, Some(30.0));
++        assert_eq!(encodings[0].scale_resolution_down_by, Some(2.0));
++        assert_eq!(encodings[0].scalability_mode, None);
++    }
+ }
+ 
+ #[cfg(test)]
+diff --git a/src/room/participant/local_participant.rs b/src/room/participant/local_participant.rs
+index 99a28f4..fa52e54 100644
+--- a/src/room/participant/local_participant.rs
++++ b/src/room/participant/local_participant.rs
+@@ -110,16 +110,39 @@ pub(crate) fn prepare_publish(
+                     .and_then(|e| e.scalability_mode.as_ref())
+                     .map(|m| options::spatial_layers_from_scalability_mode(m) > 1)
+                     .unwrap_or(false);
+-            if (options.simulcast && encodings.len() > 1) || is_svc_multilayer {
+-                req.simulcast_codecs = vec![proto::SimulcastCodec {
++            let is_multilayer = (options.simulcast && encodings.len() > 1) || is_svc_multilayer;
++            if is_multilayer || options.backup.is_some() {
++                let mut main = proto::SimulcastCodec {
+                     codec: options.video_codec.as_str().to_string(),
+                     cid: track.rtc_track().id(),
+                     layers: req.layers.clone(),
+                     ..Default::default()
+-                }];
++                };
++                if !is_multilayer {
++                    // What the server assumes of a track announced without simulcast_codecs.
++                    main.video_layer_mode =
++                        proto::video_layer::Mode::OneSpatialLayerPerStream as i32;
++                }
++                req.simulcast_codecs = vec![main];
++            }
++            if let Some(backup) = &options.backup {
++                let encodings = backup.encodings(req.width, req.height, options);
++                req.simulcast_codecs.push(backup.to_proto(
++                    String::new(),
++                    req.width,
++                    req.height,
++                    &encodings,
++                ));
++                // Any other policy lets the server move every subscriber to the backup.
++                req.backup_codec_policy = proto::BackupCodecPolicy::Simulcast as i32;
+             }
+         }
+-        LocalTrack::Audio(_audio_track) => {
++        LocalTrack::Audio(audio_track) => {
++            // Without this the server answers mono, whatever the source captures.
++            if audio_track.rtc_source().num_channels() == 2 {
++                req.audio_features.push(proto::AudioTrackFeature::TfStereo as i32);
++            }
++
+             // Setup audio encoding
+             let audio_encoding =
+                 options.audio_encoding.as_ref().unwrap_or(&options::audio::MUSIC.encoding);
+@@ -133,6 +156,36 @@ pub(crate) fn prepare_publish(
+     (req, encodings)
+ }
+ 
++/// Builds the request that adds the sender of the backup codec to the published track `sid`.
++fn prepare_backup(
++    sid: &TrackSid,
++    video_track: &LocalVideoTrack,
++    backup_track: &LocalVideoTrack,
++    backup: &options::BackupCodec,
++    options: &TrackPublishOptions,
++) -> (proto::AddTrackRequest, Vec<RtpEncodingParameters>) {
++    let resolution = video_track.rtc_source().video_resolution();
++    let (width, height) = (resolution.width, resolution.height);
++    let encodings = backup.encodings(width, height, options);
++    let cid = backup_track.rtc_track().id();
++    let codec = backup.to_proto(cid.clone(), width, height, &encodings);
++    let req = proto::AddTrackRequest {
++        cid,
++        sid: sid.to_string(),
++        name: video_track.name(),
++        r#type: proto::TrackType::Video as i32,
++        muted: video_track.is_muted(),
++        source: proto::TrackSource::from(options.source) as i32,
++        stream: options.stream.clone(),
++        width,
++        height,
++        layers: codec.layers.clone(),
++        simulcast_codecs: vec![codec],
++        ..Default::default()
++    };
++    (req, encodings)
++}
++
+ /// Applies the video sender settings that must be in place before media flows: the degradation
+ /// preference, FEC protection and, when needed, the frame transformer.
+ pub(crate) fn configure_sender(
+@@ -194,6 +247,36 @@ fn needs_video_sender_transformer(
+     !options.frame_metadata_features.is_empty() || has_publish_timing_subscribers
+ }
+ 
++/// Settles the codecs of a video track before announcing it: the main one, and the backup if it can
++/// be offered.
++pub(crate) fn settle_video_codecs(
++    options: &mut TrackPublishOptions,
++    encryption_type: EncryptionType,
++) -> RoomResult<()> {
++    options.video_codec = negotiable_video_codec(options)?;
++    let Some(mut backup) = options.backup.take() else {
++        return Ok(());
++    };
++    if encryption_type != EncryptionType::None {
++        log::warn!("backup codec ignored: its sender would not be encrypted");
++        return Ok(());
++    }
++    // A backup that cannot be produced must not keep the main codec from being published.
++    match negotiable_video_codec(&backup.publish_options(options)) {
++        Ok(codec) => backup.codec = codec,
++        Err(err) => {
++            log::warn!("backup codec ignored: {err}");
++            return Ok(());
++        }
++    }
++    if backup.codec == options.video_codec {
++        log::warn!("backup codec ignored: {} is the main codec", backup.codec.as_str());
++        return Ok(());
++    }
++    options.backup = Some(backup);
++    Ok(())
++}
++
+ /// Codec a video track published with `options` can actually produce on this host.
+ pub(crate) fn negotiable_video_codec(
+     options: &TrackPublishOptions,
+@@ -538,7 +621,7 @@ impl LocalParticipant {
+             // Settle the codec before announcing the track, so the server,
+             // the encodings, and a later republish all use the codec this
+             // sender will actually produce.
+-            options.video_codec = negotiable_video_codec(&options)?;
++            settle_video_codecs(&mut options, self.local.encryption_type)?;
+         }
+ 
+         let (req, encodings) =
+@@ -594,6 +677,64 @@ impl LocalParticipant {
+         publication
+     }
+ 
++    /// Applies the qualities the SFU wants of the backup codec, publishing its sender the first
++    /// time any is enabled.
++    pub(crate) fn update_backup_codec(
++        &self,
++        publication: &LocalTrackPublication,
++        video_track: &LocalVideoTrack,
++        qualities: &[proto::SubscribedQuality],
++    ) {
++        let options = publication.publish_options();
++        let Some(backup_track) = video_track.set_backup_layers(qualities, &options) else {
++            return;
++        };
++
++        let participant = self.clone();
++        let publication = publication.clone();
++        let video_track = video_track.clone();
++        tokio::spawn(async move {
++            let published =
++                participant.publish_backup_codec(&publication, &video_track, &backup_track).await;
++            if let Err(err) = published {
++                log::warn!("failed to publish the backup codec of {}: {err}", publication.sid());
++                // The next quality update tries again.
++                video_track.discard_backup(&backup_track);
++            }
++        });
++    }
++
++    async fn publish_backup_codec(
++        &self,
++        publication: &LocalTrackPublication,
++        video_track: &LocalVideoTrack,
++        backup_track: &LocalVideoTrack,
++    ) -> RoomResult<()> {
++        let options = publication.publish_options();
++        let Some(backup) = &options.backup else {
++            return Ok(());
++        };
++        let (req, encodings) =
++            prepare_backup(&publication.sid(), video_track, backup_track, backup, &options);
++        self.inner.rtc_engine.add_track(req).await?;
++
++        let transceiver = self
++            .inner
++            .rtc_engine
++            .create_sender(
++                LocalTrack::Video(backup_track.clone()),
++                backup.publish_options(&options),
++                encodings,
++            )
++            .await?;
++        if !video_track.attach_backup(backup_track, transceiver.clone()) {
++            // Unpublished meanwhile.
++            self.inner.rtc_engine.remove_track(transceiver.sender())?;
++        }
++        self.inner.rtc_engine.publisher_negotiation_needed();
++        Ok(())
++    }
++
+     pub async fn set_metadata(&self, metadata: String) -> RoomResult<()> {
+         if let Ok(response) = timeout(REQUEST_TIMEOUT, {
+             let request_id = self.inner.rtc_engine.session().signal_client().next_request_id();
+@@ -744,6 +885,10 @@ impl LocalParticipant {
+         let (publication, track) = self
+             .take_local_publication(sid)
+             .ok_or_else(|| RoomError::Internal("track not found".to_string()))?;
++        if let LocalTrack::Video(video_track) = &track {
++            // Unlike in a republish, the next publication starts from its own options.
++            video_track.clear_encoding_overrides();
++        }
+         self.finish_unpublish(&publication, &track)?;
+         Ok(publication)
+     }
+@@ -758,7 +903,12 @@ impl LocalParticipant {
+ 
+         // The sender belongs to the old peer connection. Republish even if removing it fails.
+         let _ = self.finish_unpublish(&publication, &track);
+-        Some((track, publication.publish_options()))
++        let mut options = publication.publish_options();
++        if let LocalTrack::Video(video_track) = &track {
++            // The publication no longer has the track to read them from.
++            video_track.apply_encoding_overrides_to(&mut options);
++        }
++        Some((track, options))
+     }
+ 
+     fn take_local_publication(
+@@ -777,6 +927,13 @@ impl LocalParticipant {
+         publication: &LocalTrackPublication,
+         track: &LocalTrack,
+     ) -> EngineResult<()> {
++        if let LocalTrack::Video(video_track) = track {
++            // Demand for the backup codec belongs to this publication; a republish starts over.
++            if let Some(backup) = video_track.take_backup().and_then(|b| b.track().transceiver()) {
++                let _ = self.inner.rtc_engine.remove_track(backup.sender());
++            }
++        }
++
+         let sender = track.transceiver().unwrap().sender();
+         let remove_result = self.inner.rtc_engine.remove_track(sender);
+ 
+@@ -1287,6 +1444,58 @@ impl LocalParticipant {
+ mod tests {
+     use super::*;
+     use crate::options::FrameMetadataFeatures;
++    use libwebrtc::{
++        audio_source::native::NativeAudioSource,
++        prelude::{AudioSourceOptions, RtcAudioSource, VideoResolution},
++        video_source::native::NativeVideoSource,
++    };
++
++    fn video_track() -> LocalTrack {
++        let resolution = VideoResolution { width: 3840, height: 2160 };
++        let source = NativeVideoSource::new(resolution, true);
++        LocalTrack::Video(LocalVideoTrack::create_video_track(
++            "screen",
++            RtcVideoSource::Native(source),
++        ))
++    }
++
++    #[tokio::test]
++    async fn backup_codec_is_announced_without_a_sender() {
++        let track = video_track();
++        let mut options = TrackPublishOptions {
++            video_codec: options::VideoCodec::VP9,
++            simulcast: false,
++            ..Default::default()
++        };
++        let (req, _) = prepare_publish(&track, &options, EncryptionType::None, None);
++        assert!(req.simulcast_codecs.is_empty());
++
++        options.backup = Some(options::backup_tests::h264_backup());
++        let (req, encodings) = prepare_publish(&track, &options, EncryptionType::None, None);
++        assert_eq!(encodings.len(), 1);
++        assert_eq!(req.backup_codec_policy(), proto::BackupCodecPolicy::Simulcast);
++        let [main, backup] = &req.simulcast_codecs[..] else {
++            panic!("expected the main codec and the backup");
++        };
++        assert_eq!((main.codec.as_str(), &main.cid), ("vp9", &req.cid));
++        assert_eq!((backup.codec.as_str(), backup.cid.as_str()), ("h264", ""));
++        assert_eq!((backup.layers[0].width, backup.layers[0].height), (1920, 1080));
++    }
++
++    #[tokio::test]
++    async fn stereo_is_announced_for_two_channel_sources() {
++        for (channels, is_stereo) in [(1, false), (2, true)] {
++            let source = NativeAudioSource::new(AudioSourceOptions::default(), 48000, channels, 0);
++            let track = LocalTrack::Audio(LocalAudioTrack::create_audio_track(
++                "audio",
++                RtcAudioSource::Native(source),
++            ));
++            let options = TrackPublishOptions::default();
++            let (req, _) = prepare_publish(&track, &options, EncryptionType::None, None);
++            let stereo = proto::AudioTrackFeature::TfStereo as i32;
++            assert_eq!(req.audio_features.contains(&stereo), is_stereo);
++        }
++    }
+ 
+     #[test]
+     fn timing_subscribers_request_video_sender_transformer_without_frame_metadata() {
+diff --git a/src/room/publication/local.rs b/src/room/publication/local.rs
+index 90af7b8..51f4c06 100644
+--- a/src/room/publication/local.rs
++++ b/src/room/publication/local.rs
+@@ -98,7 +98,11 @@ impl LocalTrackPublication {
+     }
+ 
+     pub fn publish_options(&self) -> TrackPublishOptions {
+-        self.local.publish_options.lock().clone()
++        let mut options = self.local.publish_options.lock().clone();
++        if let Some(LocalTrack::Video(track)) = self.track() {
++            track.apply_encoding_overrides_to(&mut options);
++        }
++        options
+     }
+ 
+     /// Changes the FlexFEC protection this published video track sends, without renegotiation.
+diff --git b/src/room/track/backup_track.rs b/src/room/track/backup_track.rs
+new file mode 100644
+index 0000000..c4f3972
+--- /dev/null
++++ b/src/room/track/backup_track.rs
+@@ -0,0 +1,73 @@
++// Copyright 2025 LiveKit, Inc.
++//
++// Licensed under the Apache License, Version 2.0 (the "License");
++// you may not use this file except in compliance with the License.
++// You may obtain a copy of the License at
++//
++//     http://www.apache.org/licenses/LICENSE-2.0
++//
++// Unless required by applicable law or agreed to in writing, software
++// distributed under the License is distributed on an "AS IS" BASIS,
++// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++// See the License for the specific language governing permissions and
++// limitations under the License.
++
++use libwebrtc::{
++    video_source::{native::NativeVideoSource, RtcVideoSource},
++    video_stream::native::NativeVideoStream,
++};
++use tokio::task::JoinHandle;
++use tokio_stream::StreamExt;
++
++use super::LocalVideoTrack;
++use crate::options::BackupCodec;
++
++/// Carries the backup codec of a [`LocalVideoTrack`]: a second native track with the same frames.
++///
++/// The frames go through a source of its own. The senders of one source share its adapter, which
++/// follows the most limited of them: a 30 fps backup would hold the main codec at 30 fps too.
++pub(crate) struct BackupTrack {
++    track: LocalVideoTrack,
++    feed: JoinHandle<()>,
++}
++
++impl BackupTrack {
++    pub(super) fn new(main: &LocalVideoTrack, codec: BackupCodec, is_screencast: bool) -> Self {
++        let source = NativeVideoSource::new(main.rtc_source().video_resolution(), is_screencast);
++        let track = LocalVideoTrack::create_video_track(
++            &main.name(),
++            RtcVideoSource::Native(source.clone()),
++        );
++        if !main.is_enabled() {
++            track.disable();
++        }
++        let mut frames = NativeVideoStream::new(main.rtc_track());
++        let fed_track = track.clone();
++        let feed = tokio::spawn(async move {
++            let mut last_size = None;
++            while let Some(frame) = frames.next().await {
++                // The size of the source may change at any time, e.g. a window being resized.
++                let size = (frame.buffer.width(), frame.buffer.height());
++                if last_size.replace(size) != Some(size) {
++                    fed_track.set_scale_resolution_down_by(codec.scale_for(size.0, size.1));
++                }
++                source.capture_frame(&frame);
++            }
++        });
++        Self { track, feed }
++    }
++
++    pub(crate) fn track(&self) -> &LocalVideoTrack {
++        &self.track
++    }
++
++    pub(super) fn is(&self, track: &LocalVideoTrack) -> bool {
++        self.track.is_same_track(track)
++    }
++}
++
++impl Drop for BackupTrack {
++    fn drop(&mut self) {
++        self.feed.abort();
++    }
++}
+diff --git a/src/room/track/local_video_track.rs b/src/room/track/local_video_track.rs
+index e43e1af..d991dfe 100644
+--- a/src/room/track/local_video_track.rs
++++ b/src/room/track/local_video_track.rs
+@@ -31,8 +31,12 @@ use parking_lot::Mutex;
+ use tokio::sync::broadcast;
+ use tokio_stream::{wrappers::BroadcastStream, Stream};
+ 
+-use super::TrackInner;
+-use crate::{prelude::*, rtc_engine::lk_runtime::LkRuntime};
++use super::{backup_track::BackupTrack, TrackInner};
++use crate::{
++    options::{TrackPublishOptions, VideoEncoding},
++    prelude::*,
++    rtc_engine::lk_runtime::LkRuntime,
++};
+ 
+ pub use libwebrtc::native::packet_trailer::{PublishTimingEvent, PublishTimingStage};
+ 
+@@ -101,6 +105,14 @@ impl Display for PublishingLayerQuality {
+     }
+ }
+ 
++/// Encoding settings changed on the track itself, which win over its publish options.
++#[derive(Clone, Debug, Default)]
++struct EncodingOverrides {
++    encoding: Option<VideoEncoding>,
++    backup_encoding: Option<VideoEncoding>,
++    scale_resolution_down_by: Option<f64>,
++}
++
+ #[derive(Clone)]
+ pub struct LocalVideoTrack {
+     inner: Arc<TrackInner>,
+@@ -109,6 +121,12 @@ pub struct LocalVideoTrack {
+     publish_timing_tx: Arc<Mutex<Option<broadcast::Sender<PublishTimingEvent>>>>,
+     /// Last qualities requested by dynacast, re-applied after renegotiation.
+     subscribed_qualities: Arc<Mutex<Option<Vec<proto::SubscribedQuality>>>>,
++    /// The backup codec, from the first time the SFU asks for it until the track is unpublished.
++    backup: Arc<Mutex<Option<BackupTrack>>>,
++    encoding_overrides: Arc<Mutex<EncodingOverrides>>,
++    /// Held from reading the sender's parameters to writing them back: libwebrtc refuses a write
++    /// when someone else read them in between.
++    sender_update: Arc<Mutex<()>>,
+     /// The runtime whose factory created the native track. Its threads must outlive the track,
+     /// which can be created before any room exists, e.g. for `RoomOptions::publish_tracks`.
+     _runtime: Arc<LkRuntime>,
+@@ -167,6 +185,9 @@ impl LocalVideoTrack {
+             packet_trailer_handler: Arc::new(Mutex::new(None)),
+             publish_timing_tx: Arc::new(Mutex::new(None)),
+             subscribed_qualities: Arc::new(Mutex::new(None)),
++            backup: Arc::new(Mutex::new(None)),
++            encoding_overrides: Arc::new(Mutex::new(EncodingOverrides::default())),
++            sender_update: Arc::new(Mutex::new(())),
+             _runtime: runtime,
+         }
+     }
+@@ -213,10 +234,12 @@ impl LocalVideoTrack {
+ 
+     pub fn enable(&self) {
+         self.inner.rtc_track.set_enabled(true);
++        self.sync_backup_enabled();
+     }
+ 
+     pub fn disable(&self) {
+         self.inner.rtc_track.set_enabled(false);
++        self.sync_backup_enabled();
+     }
+ 
+     pub fn is_muted(&self) -> bool {
+@@ -225,10 +248,12 @@ impl LocalVideoTrack {
+ 
+     pub fn mute(&self) {
+         super::set_muted(&self.inner, &Track::LocalVideo(self.clone()), true);
++        self.sync_backup_enabled();
+     }
+ 
+     pub fn unmute(&self) {
+         super::set_muted(&self.inner, &Track::LocalVideo(self.clone()), false);
++        self.sync_backup_enabled();
+     }
+ 
+     pub fn rtc_track(&self) -> RtcVideoTrack {
+@@ -327,6 +352,88 @@ impl LocalVideoTrack {
+         super::local_track::get_stats(&self.inner).await
+     }
+ 
++    /// The track that sends [`BackupCodec`](crate::options::BackupCodec), once a subscriber needed
++    /// it. Its [`get_stats`](Self::get_stats) has the stats of that sender and its
++    /// [`publishing_layers`](Self::publishing_layers) say whether it is sending or paused.
++    ///
++    /// A full reconnect discards it, so look it up again instead of keeping it.
++    pub fn backup_track(&self) -> Option<LocalVideoTrack> {
++        let backup = self.backup.lock();
++        backup.as_ref().map(|b| b.track()).filter(|t| t.transceiver().is_some()).cloned()
++    }
++
++    /// Records the qualities the SFU wants of the backup codec and applies them to its sender.
++    ///
++    /// Returns the track to publish when the codec is wanted and has no sender yet.
++    pub(crate) fn set_backup_layers(
++        &self,
++        qualities: &[proto::SubscribedQuality],
++        options: &TrackPublishOptions,
++    ) -> Option<LocalVideoTrack> {
++        let codec = options.backup.as_ref()?;
++        let mut backup = self.backup.lock();
++        if let Some(backup) = backup.as_ref() {
++            backup.track().set_layers_when_attached(qualities);
++            return None;
++        }
++        if !qualities.iter().any(|q| q.enabled) {
++            return None;
++        }
++        let is_screencast = options.source == TrackSource::Screenshare;
++        let new = BackupTrack::new(self, codec.clone(), is_screencast);
++        new.track().set_layers_when_attached(qualities);
++        let track = new.track().clone();
++        *backup = Some(new);
++        Some(track)
++    }
++
++    /// Gives the backup track its sender. Returns `false` if the track was unpublished meanwhile.
++    pub(crate) fn attach_backup(
++        &self,
++        backup_track: &LocalVideoTrack,
++        transceiver: RtpTransceiver,
++    ) -> bool {
++        let backup = self.backup.lock();
++        if !backup.as_ref().is_some_and(|b| b.is(backup_track)) {
++            return false;
++        }
++        backup_track.set_transceiver(Some(transceiver));
++        if let Err(err) = backup_track.refresh_publishing_layers() {
++            log::warn!("failed to set the layers of the backup codec: {err}");
++        }
++        true
++    }
++
++    /// Forgets `backup_track`, whose publication failed.
++    pub(crate) fn discard_backup(&self, backup_track: &LocalVideoTrack) {
++        self.backup.lock().take_if(|b| b.is(backup_track));
++    }
++
++    pub(crate) fn take_backup(&self) -> Option<BackupTrack> {
++        self.backup.lock().take()
++    }
++
++    pub(super) fn is_same_track(&self, other: &LocalVideoTrack) -> bool {
++        Arc::ptr_eq(&self.inner, &other.inner)
++    }
++
++    fn sync_backup_enabled(&self) {
++        if let Some(backup) = self.backup.lock().as_ref() {
++            backup.track().inner.rtc_track.set_enabled(self.is_enabled());
++        }
++    }
++
++    /// Like [`Self::set_publishing_layers`], for a track that may still be getting its sender.
++    fn set_layers_when_attached(&self, qualities: &[proto::SubscribedQuality]) {
++        merge_qualities(self.subscribed_qualities.lock().get_or_insert_with(Vec::new), qualities);
++        if self.transceiver().is_none() {
++            return;
++        }
++        if let Err(err) = self.apply_publishing_layers(qualities) {
++            log::warn!("failed to set the layers of the backup codec: {err}");
++        }
++    }
++
+     pub(crate) fn on_muted(&self, f: impl Fn(Track) + Send + 'static) {
+         self.inner.events.lock().muted.replace(Box::new(f));
+     }
+@@ -344,7 +451,85 @@ impl LocalVideoTrack {
+         if transceiver.is_none() {
+             *self.subscribed_qualities.lock() = None;
+         }
++        let has_sender = transceiver.is_some();
+         self.inner.info.write().transceiver = transceiver;
++        if has_sender {
++            if let Err(err) = self.apply_encoding_overrides() {
++                log::warn!("failed to set the encoding of video track {}: {err}", self.name());
++            }
++        }
++    }
++
++    /// Changes the bitrate and frame rate limits of the main encoding, the highest layer of a
++    /// simulcast track, without renegotiating or republishing.
++    ///
++    /// The other simulcast layers and the backup codec keep theirs. The change survives a full
++    /// reconnect and shows in [`LocalTrackPublication::publish_options`]; unpublishing discards it.
++    /// Without a sender (before publishing, or while reconnecting) it waits for the next one, also
++    /// when the current sender refuses it and this returns an error.
++    pub fn set_video_encoding(&self, encoding: VideoEncoding) -> RoomResult<()> {
++        self.encoding_overrides.lock().encoding = Some(encoding);
++        self.apply_encoding_overrides()
++    }
++
++    /// Like [`Self::set_video_encoding`], for the backup codec, whether it is being sent or not.
++    pub fn set_backup_encoding(&self, encoding: VideoEncoding) -> RoomResult<()> {
++        self.encoding_overrides.lock().backup_encoding = Some(encoding.clone());
++        let backup = self.backup.lock().as_ref().map(|b| b.track().clone());
++        backup.map_or(Ok(()), |track| track.set_video_encoding(encoding))
++    }
++
++    pub(super) fn set_scale_resolution_down_by(&self, scale: f64) {
++        self.encoding_overrides.lock().scale_resolution_down_by = Some(scale);
++        if let Err(err) = self.apply_encoding_overrides() {
++            log::warn!("failed to set the scale of video track {}: {err}", self.name());
++        }
++    }
++
++    pub(crate) fn clear_encoding_overrides(&self) {
++        *self.encoding_overrides.lock() = EncodingOverrides::default();
++    }
++
++    /// Updates `options` with what was changed on the track since they were given.
++    pub(crate) fn apply_encoding_overrides_to(&self, options: &mut TrackPublishOptions) {
++        let overrides = self.encoding_overrides.lock().clone();
++        if let Some(encoding) = overrides.encoding {
++            options.video_encoding = Some(encoding);
++        }
++        if let (Some(backup), Some(encoding)) = (&mut options.backup, overrides.backup_encoding) {
++            backup.encoding = encoding;
++        }
++    }
++
++    fn apply_encoding_overrides(&self) -> RoomResult<()> {
++        if self.transceiver().is_none() {
++            return Ok(());
++        }
++        // Read inside the update, so that the last of two concurrent changes stays.
++        self.update_encodings(|encodings| {
++            let overrides = self.encoding_overrides.lock().clone();
++            override_main_encoding(encodings, &overrides)
++        })?;
++        Ok(())
++    }
++
++    /// Changes the encodings of the sender, if `update` says that it changed any.
++    fn update_encodings(
++        &self,
++        update: impl FnOnce(&mut [RtpEncodingParameters]) -> bool,
++    ) -> RoomResult<()> {
++        let _update = self.sender_update.lock();
++        let transceiver = self
++            .transceiver()
++            .ok_or_else(|| RoomError::Internal("the video track has no sender".into()))?;
++        let sender = transceiver.sender();
++        let mut params = sender.parameters();
++        if !update(&mut params.encodings) {
++            return Ok(());
++        }
++        sender
++            .set_parameters(params)
++            .map_err(|e| RoomError::Internal(format!("failed to set sender parameters: {e}")))
+     }
+ 
+     pub(crate) fn update_info(&self, info: proto::TrackInfo) {
+@@ -383,6 +568,10 @@ impl LocalVideoTrack {
+ 
+     /// Re-applies the last dynacast qualities, since renegotiation re-enables paused layers.
+     pub(crate) fn refresh_publishing_layers(&self) -> RoomResult<()> {
++        if let Some(backup) = self.backup_track() {
++            backup.refresh_publishing_layers()?;
++        }
++        self.apply_encoding_overrides()?;
+         let Some(qualities) = self.subscribed_qualities.lock().clone() else {
+             return Ok(());
+         };
+@@ -390,56 +579,38 @@ impl LocalVideoTrack {
+     }
+ 
+     fn apply_publishing_layers(&self, qualities: &[proto::SubscribedQuality]) -> RoomResult<()> {
+-        let transceiver = self.transceiver().ok_or_else(|| {
+-            RoomError::Internal("cannot set publishing layers: no transceiver".into())
+-        })?;
+-
+-        let sender = transceiver.sender();
+-        let mut params = sender.parameters();
+-
+-        if params.encodings.is_empty() {
+-            log::debug!("dynacast: no sender encodings available, ignoring quality update");
+-            return Ok(());
+-        }
+-
+-        let mut changed = false;
+-        for encoding in &mut params.encodings {
+-            // The SFU addresses layers by spatial index (0 = Low), so a
+-            // single rid-less encoding is addressed as Low, not High.
+-            let rid = if encoding.rid.is_empty() { "q" } else { encoding.rid.as_str() };
+-            let quality = crate::options::video_quality_for_rid_or_default(rid);
+-
+-            // A quality missing from the update is left untouched.
+-            let Some(subscribed) = qualities.iter().find(|q| q.quality == quality as i32) else {
+-                continue;
+-            };
+-
+-            if encoding.active != subscribed.enabled {
+-                changed = true;
+-                encoding.active = subscribed.enabled;
++        self.update_encodings(|encodings| {
++            let mut changed = false;
++            for encoding in encodings.iter_mut() {
++                // The SFU addresses layers by spatial index (0 = Low), so a
++                // single rid-less encoding is addressed as Low, not High.
++                let rid = if encoding.rid.is_empty() { "q" } else { encoding.rid.as_str() };
++                let quality = crate::options::video_quality_for_rid_or_default(rid);
++
++                // A quality missing from the update is left untouched.
++                let Some(subscribed) = qualities.iter().find(|q| q.quality == quality as i32)
++                else {
++                    continue;
++                };
++
++                if encoding.active != subscribed.enabled {
++                    changed = true;
++                    encoding.active = subscribed.enabled;
++                }
+             }
+-        }
+ 
+-        let layers: Vec<String> = params
+-            .encodings
+-            .iter()
+-            .map(|e| {
+-                let quality = crate::options::video_quality_for_rid_or_default(&e.rid);
+-                let state = if e.active { "ON" } else { "off" };
+-                format!("{}({:?})={}", e.rid, quality, state)
+-            })
+-            .collect();
+-
+-        if changed {
+-            sender.set_parameters(params).map_err(|e| {
+-                RoomError::Internal(format!("failed to set sender parameters: {}", e))
+-            })?;
+-            log::debug!("dynacast: layers changed -> [{}]", layers.join(", "));
+-        } else {
+-            log::debug!("dynacast: layers unchanged [{}]", layers.join(", "));
+-        }
+-
+-        Ok(())
++            let layers: Vec<String> = encodings
++                .iter()
++                .map(|e| {
++                    let quality = crate::options::video_quality_for_rid_or_default(&e.rid);
++                    let state = if e.active { "ON" } else { "off" };
++                    format!("{}({:?})={}", e.rid, quality, state)
++                })
++                .collect();
++            let state = if changed { "changed ->" } else { "unchanged" };
++            log::debug!("dynacast: layers {state} [{}]", layers.join(", "));
++            changed
++        })
+     }
+ 
+     /// Applies publishing-layer quality state for end-to-end tests.
+@@ -460,6 +631,27 @@ impl LocalVideoTrack {
+     }
+ }
+ 
++/// Applies `overrides` to the highest layer of `encodings`. Returns whether anything changed.
++fn override_main_encoding(
++    encodings: &mut [RtpEncodingParameters],
++    overrides: &EncodingOverrides,
++) -> bool {
++    let quality =
++        |e: &RtpEncodingParameters| crate::options::video_quality_for_rid_or_default(&e.rid) as i32;
++    let Some(main) = encodings.iter_mut().max_by_key(|e| quality(e)) else {
++        return false;
++    };
++    let before = (main.max_bitrate, main.max_framerate, main.scale_resolution_down_by);
++    if let Some(encoding) = &overrides.encoding {
++        main.max_bitrate = Some(encoding.max_bitrate);
++        main.max_framerate = Some(encoding.max_framerate);
++    }
++    if let Some(scale) = overrides.scale_resolution_down_by {
++        main.scale_resolution_down_by = Some(scale);
++    }
++    before != (main.max_bitrate, main.max_framerate, main.scale_resolution_down_by)
++}
++
+ /// Merges `update` into `cached` by quality, leaving qualities missing from an update untouched.
+ fn merge_qualities(
+     cached: &mut Vec<proto::SubscribedQuality>,
+@@ -493,6 +685,93 @@ mod tests {
+         proto::SubscribedQuality { quality: quality as i32, enabled }
+     }
+ 
++    fn video_track() -> LocalVideoTrack {
++        let source = NativeVideoSource::new(VideoResolution { width: 16, height: 16 }, false);
++        LocalVideoTrack::create_video_track("video", RtcVideoSource::Native(source))
++    }
++
++    #[tokio::test]
++    async fn backup_is_published_once_and_only_on_demand() {
++        let options = TrackPublishOptions {
++            backup: Some(crate::options::backup_tests::h264_backup()),
++            ..Default::default()
++        };
++        let off = [quality(proto::VideoQuality::Low, false)];
++        let on = [quality(proto::VideoQuality::Low, true)];
++        let track = video_track();
++
++        assert!(track.set_backup_layers(&on, &TrackPublishOptions::default()).is_none());
++        assert!(track.set_backup_layers(&off, &options).is_none());
++        let backup = track.set_backup_layers(&on, &options).expect("first demand");
++        assert!(track.set_backup_layers(&on, &options).is_none(), "already being published");
++        assert!(track.backup_track().is_none(), "it has no sender yet");
++
++        // Only the track whose publication failed is forgotten, so that demand creates another.
++        track.discard_backup(&video_track());
++        assert!(track.set_backup_layers(&on, &options).is_none());
++        track.discard_backup(&backup);
++        assert!(track.set_backup_layers(&on, &options).is_some());
++    }
++
++    #[tokio::test]
++    async fn disabling_the_track_disables_its_backup() {
++        let options = TrackPublishOptions {
++            backup: Some(crate::options::backup_tests::h264_backup()),
++            ..Default::default()
++        };
++        let on = [quality(proto::VideoQuality::Low, true)];
++        let track = video_track();
++        track.mute();
++        let backup = track.set_backup_layers(&on, &options).unwrap();
++        assert!(!backup.is_enabled());
++        track.unmute();
++        assert!(backup.is_enabled());
++    }
++
++    #[tokio::test]
++    async fn changed_encodings_win_over_the_publish_options() {
++        let encoding = |max_bitrate| VideoEncoding { max_bitrate, max_framerate: 30.0 };
++        let track = video_track();
++        track.set_video_encoding(encoding(1)).unwrap();
++        track.set_backup_encoding(encoding(2)).unwrap();
++        let options = || TrackPublishOptions {
++            backup: Some(crate::options::backup_tests::h264_backup()),
++            ..Default::default()
++        };
++
++        let mut changed = options();
++        track.apply_encoding_overrides_to(&mut changed);
++        assert_eq!(changed.video_encoding.unwrap().max_bitrate, 1);
++        assert_eq!(changed.backup.unwrap().encoding.max_bitrate, 2);
++
++        track.clear_encoding_overrides();
++        let mut kept = options();
++        track.apply_encoding_overrides_to(&mut kept);
++        assert!(kept.video_encoding.is_none());
++        assert_eq!(kept.backup.unwrap().encoding.max_bitrate, 4_000_000);
++    }
++
++    #[test]
++    fn only_the_highest_layer_is_overridden() {
++        let layer = |rid: &str, max_bitrate, active| RtpEncodingParameters {
++            rid: rid.into(),
++            max_bitrate: Some(max_bitrate),
++            active,
++            ..Default::default()
++        };
++        let overrides = EncodingOverrides {
++            encoding: Some(VideoEncoding { max_bitrate: 9, max_framerate: 30.0 }),
++            ..Default::default()
++        };
++        let mut encodings = [layer("h", 5, false), layer("q", 3, true)];
++        assert!(override_main_encoding(&mut encodings, &overrides));
++        assert_eq!(encodings.each_ref().map(|e| e.max_bitrate), [Some(9), Some(3)]);
++        assert_eq!(encodings.each_ref().map(|e| e.max_framerate), [Some(30.0), None]);
++        assert_eq!(encodings.each_ref().map(|e| e.active), [false, true]);
++        assert!(!override_main_encoding(&mut encodings, &overrides), "nothing left to change");
++        assert!(!override_main_encoding(&mut [], &overrides));
++    }
++
+     #[test]
+     fn merge_qualities_keeps_earlier_layers() {
+         let mut cached = Vec::new();
+diff --git a/src/room/track/mod.rs b/src/room/track/mod.rs
+index e9b16f2..5a5d789 100644
+--- a/src/room/track/mod.rs
++++ b/src/room/track/mod.rs
+@@ -23,6 +23,7 @@ use thiserror::Error;
+ use crate::prelude::*;
+ 
+ mod audio_track;
++mod backup_track;
+ mod local_audio_track;
+ mod local_track;
+ mod local_video_track;
+diff --git a/src/rtc_engine/peer_transport.rs b/src/rtc_engine/peer_transport.rs
+index e5b9345..dfbe4ba 100644
+--- a/src/rtc_engine/peer_transport.rs
++++ b/src/rtc_engine/peer_transport.rs
+@@ -276,8 +276,22 @@ impl PeerTransport {
+         let mut inner = self.inner.lock().await;
+         inner.max_send_bitrate_bps = bps;
+         inner.max_send_bitrate_is_screen_share = is_screen_share;
++        if is_screen_share {
++            // Without a maximum, libwebrtc probes no higher than 5 Mbps and takes the result as
++            // the estimate: a 25 Mbps screen share needed 11 s to get there on a local network.
++            let ceiling = BitrateSettings {
++                max_bitrate_bps: Some(Self::SCREEN_SHARE_CEILING_BPS),
++                ..Default::default()
++            };
++            if let Err(e) = self.peer_connection.set_bitrate(ceiling) {
++                log::warn!("failed to raise the probing ceiling: {e}");
++            }
++        }
+     }
+ 
++    /// Far above any screen share, whose own limit is in the encodings' max_bitrate.
++    const SCREEN_SHARE_CEILING_BPS: u64 = 100_000_000;
++
+     /// Maximum x-google-start-bitrate (kbps).
+     /// 1 Mbps is a reasonable ceiling that prevents BWE from starting too aggressively.
+     const MAX_START_BITRATE_KBPS: u32 = 1000;
+@@ -347,7 +361,9 @@ impl PeerTransport {
+ 
+         let start_kbps = ((target_kbps as f64 * 0.9).round() as u32).min(target_kbps);
+         if is_screen_share {
+-            Some(start_kbps)
++            // libwebrtc's first probe is 3x the start, so this one measures the target itself in
++            // some 15 ms, instead of flooding a link that cannot carry it until it notices.
++            Some((target_kbps / 3).max(Self::MIN_TARGET_BITRATE_KBPS))
+         } else {
+             Some(start_kbps.min(cap_kbps))
+         }
+@@ -1040,7 +1056,12 @@ a=fmtp:111 minptime=10;useinbandfec=1\n";
+         );
+         assert_eq!(
+             PeerTransport::compute_start_bitrate_kbps(Some(3_000_000), true, None),
+-            Some(2700),
++            Some(1000),
++            "a third of the target: the first probe measures the target"
++        );
++        assert_eq!(
++            PeerTransport::compute_start_bitrate_kbps(Some(25_000_000), true, None),
++            Some(8333),
+             "screen share should not be capped; its content needs the bitrate to stay legible"
+         );
+     }
+@@ -1114,9 +1135,9 @@ a=fmtp:111 minptime=10;useinbandfec=1\n";
+                 Some(Duration::from_millis(ms)),
+             )
+         };
+-        assert_eq!(screen_share(1273), Some(2700), "a fast setup");
+-        assert_eq!(screen_share(2500), Some(2700), "mid-ramp");
+-        assert_eq!(screen_share(4061), Some(2700), "past the slow anchor");
++        assert_eq!(screen_share(1273), Some(1000), "a fast setup");
++        assert_eq!(screen_share(2500), Some(1000), "mid-ramp");
++        assert_eq!(screen_share(4061), Some(1000), "past the slow anchor");
+     }
+ 
+     #[test]
+diff --git a/src/rtc_engine/rtc_session.rs b/src/rtc_engine/rtc_session.rs
+index 1b58323..de13e3f 100644
+--- a/src/rtc_engine/rtc_session.rs
++++ b/src/rtc_engine/rtc_session.rs
+@@ -2309,23 +2309,21 @@ impl SessionInner {
+             };
+             let requested_mime_type = format!("video/{}", options.video_codec.as_str());
+ 
++            // The SFU only asks for a backup codec that is also negotiated with the main sender.
++            let backup_mime_type =
++                options.backup.as_ref().map(|backup| format!("video/{}", backup.codec.as_str()));
++
+             let mut matched = Vec::new();
+-            let mut partial_matched = Vec::new();
++            let mut backup_codecs = Vec::new();
+             let mut producible_codecs = Vec::new();
+             let mut retained_codecs = Vec::new();
+ 
+             for codec in pc_factory.get_rtp_sender_capabilities(MediaType::Video).codecs {
+                 let mime_type = codec.mime_type.to_lowercase();
+                 if mime_type == requested_mime_type {
+-                    if let Some(sdp_fmtp_line) = codec.sdp_fmtp_line.as_ref() {
+-                        // for h264 codecs that have sdpFmtpLine available, use only if the
+-                        // profile-level-id is 42e01f for cross-browser compatibility
+-                        if sdp_fmtp_line.contains("profile-level-id=42e01f") {
+-                            matched.push(codec);
+-                            continue;
+-                        }
+-                    }
+-                    partial_matched.push(codec);
++                    matched.push(codec);
++                } else if Some(&mime_type) == backup_mime_type.as_ref() {
++                    backup_codecs.push(codec);
+                 } else if is_retained_auxiliary_codec(&mime_type, is_simulcast, flex_fec) {
+                     retained_codecs.push(codec);
+                 } else if is_producible(&mime_type) {
+@@ -2333,13 +2331,15 @@ impl SessionInner {
+                 }
+             }
+ 
+-            matched.append(&mut partial_matched);
++            matched.sort_by_key(|codec| sender_profile_rank(codec.sdp_fmtp_line.as_deref()));
+             if matched.is_empty() {
+                 log::warn!(
+                     "no sender capability for {requested_mime_type}; offering the codecs this sender can produce"
+                 );
+                 matched = producible_codecs;
+             }
++            backup_codecs.sort_by_key(|codec| sender_profile_rank(codec.sdp_fmtp_line.as_deref()));
++            matched.append(&mut backup_codecs);
+ 
+             // libwebrtc's codec preference matching drops any codec missing
+             // from the list and never re-adds flexfec. Retain rtx and, for
+@@ -3210,6 +3210,16 @@ fn uses_negotiated_data_channels(
+         && server_protocol.min(client_protocol as i32) >= NEGOTIATED_DATA_CHANNELS_PROTOCOL as i32
+ }
+ 
++/// Order in which a sender offers the profiles of its codec, lowest first.
++///
++/// H.264 High (what hardware encoders are best at) comes before constrained Baseline, the common
++/// denominator; the server answers both. The profiles left keep the order of the encoder factory.
++fn sender_profile_rank(sdp_fmtp_line: Option<&str>) -> usize {
++    const PREFERRED: [&str; 2] = ["profile-level-id=64001f", "profile-level-id=42e01f"];
++    let fmtp = sdp_fmtp_line.unwrap_or_default();
++    PREFERRED.iter().position(|profile| fmtp.contains(profile)).unwrap_or(PREFERRED.len())
++}
++
+ /// Whether a non-media video codec (lowercase MIME type) stays in a sender's codec preferences.
+ ///
+ /// `rtx` is always kept. `flexfec-03` is kept only when the room enables FlexFEC and only for
+@@ -3245,6 +3255,16 @@ fn exclude_flexfec_from_receiver(transceiver: &RtpTransceiver) {
+ 
+ #[cfg(test)]
+ mod tests {
++    #[test]
++    fn h264_high_is_offered_before_baseline() {
++        let mut profiles = ["42001f", "42e01f", "4d001f", "64001f"]
++            .map(|id| format!("packetization-mode=1;profile-level-id={id}"));
++        profiles.sort_by_key(|fmtp| super::sender_profile_rank(Some(fmtp)));
++        let order = profiles.map(|fmtp| fmtp.split('=').next_back().unwrap().to_string());
++        assert_eq!(order, ["64001f", "42e01f", "42001f", "4d001f"]);
++        assert_eq!(super::sender_profile_rank(None), 2);
++    }
++
+     use std::{future, sync::Arc, time::Duration};
+ 
+     use tokio::{
