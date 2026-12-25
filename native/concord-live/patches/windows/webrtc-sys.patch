@@ -10,6 +10,51 @@ index 3791253..fe94f4f 100644
      ]);
  
      if is_desktop {
+diff --git a/src/rtp_parameters.cpp b/src/rtp_parameters.cpp
+index ff950ef..ab27c91 100644
+--- a/src/rtp_parameters.cpp
++++ b/src/rtp_parameters.cpp
+@@ -126,6 +126,11 @@ webrtc::RtpEncodingParameters to_native_rtp_encoding_paramters(
+ 
+   if (parameters.has_scale_resolution_down_by)
+     native.scale_resolution_down_by = parameters.scale_resolution_down_by;
++
++  if (parameters.has_scale_resolution_down_to)
++    native.scale_resolution_down_to =
++        webrtc::Resolution{.width = parameters.scale_resolution_down_to_width,
++                           .height = parameters.scale_resolution_down_to_height};
+   return native;
+ }
+ 
+@@ -347,6 +352,14 @@ RtpEncodingParameters to_rust_rtp_encoding_parameters(
+     rust.scale_resolution_down_by = params.scale_resolution_down_by.value();
+   }
+ 
++  if (params.scale_resolution_down_to.has_value()) {
++    rust.has_scale_resolution_down_to = true;
++    rust.scale_resolution_down_to_width =
++        params.scale_resolution_down_to->width;
++    rust.scale_resolution_down_to_height =
++        params.scale_resolution_down_to->height;
++  }
++
+   if (params.scalability_mode.has_value()) {
+     rust.has_scalability_mode = true;
+     rust.scalability_mode = params.scalability_mode.value();
+diff --git a/src/rtp_parameters.rs b/src/rtp_parameters.rs
+index ca4d40c..375d267 100644
+--- a/src/rtp_parameters.rs
++++ b/src/rtp_parameters.rs
+@@ -159,6 +159,9 @@ pub mod ffi {
+         pub num_temporal_layers: i32,
+         pub has_scale_resolution_down_by: bool,
+         pub scale_resolution_down_by: f64,
++        pub has_scale_resolution_down_to: bool,
++        pub scale_resolution_down_to_width: i32,
++        pub scale_resolution_down_to_height: i32,
+         pub has_scalability_mode: bool,
+         pub scalability_mode: String,
+         pub active: bool,
 diff --git a/src/video_encoder_factory.cpp b/src/video_encoder_factory.cpp
 index 4dcafa5..1bc61a5 100644
 --- a/src/video_encoder_factory.cpp

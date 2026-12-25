@@ -16,7 +16,8 @@ const antes = readFileSync(trava)
 // (e o executável não depende do pacote do Visual C++ no computador da pessoa).
 // O Media Foundation só é carregado se existir: as edições N do Windows vêm sem
 // ele, e o programa nem abriria (nelas a live vai pelo NVENC ou pelo processador).
-const FLAGS = ['target-feature=+crt-static', 'link-arg=/DELAYLOAD:mfplat.dll', 'link-arg=delayimp.lib']
+const DEPOIS = ['mfplat.dll', 'msdmo.dll'].map((dll) => `link-arg=/DELAYLOAD:${dll}`)
+const FLAGS = ['target-feature=+crt-static', ...DEPOIS, 'link-arg=delayimp.lib']
 const LIGACAO = ['--config', `target.${ALVO}.rustflags=${JSON.stringify(FLAGS.flatMap((f) => ['-C', f]))}`]
 // O webrtc-sys vai sem otimização por causa de um erro que só existe no encoder do Linux (Cargo.toml).
 const OTIMIZADO = ['--config', 'profile.release.package.webrtc-sys.opt-level=3']

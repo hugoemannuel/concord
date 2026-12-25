@@ -99,9 +99,16 @@ export async function switches() {
   return createRequire(import.meta.url)(saida).chromiumFeatures('win32')
 }
 
-export const eletron = (papel, comum, achar, segundos) =>
+/** Os switches de um espectador que não decodifica H.265: recebe o codec reserva. */
+export const semH265 = ({ enable, disable }) => ({
+  enable: enable.split(',').filter((f) => !/H265|HEVC/i.test(f)).join(),
+  disable: `${disable},WebRtcAllowH265Receive,PlatformHEVCDecoderSupport`
+})
+
+/** `nome`: a identidade na sala, para quem abre mais de um do mesmo papel. */
+export const eletron = (papel, comum, achar, segundos, nome = papel) =>
   esperarLinha(require('electron'), [join(AQUI, 'eletron.cjs')], achar, segundos, {
-    env: { BANCADA: JSON.stringify({ ...comum, papel, perfil: join(pasta, papel), token: token(papel, papel === 'transmite') }) },
+    env: { BANCADA: JSON.stringify({ ...comum, papel, perfil: join(pasta, nome), token: token(nome, papel === 'transmite') }) },
     linha: (l) => /^(ERRO|\[)/.test(l) && console.error(l)
   })
 

@@ -71,8 +71,12 @@ O Chromium continua sendo o caminho do app web e a reserva quando o helper falta
 
 - O app manda a caixa do degrau, não o tamanho da janela: ela pode crescer no meio da live, e o helper nunca amplia.
 - O helper repete `capturing` a cada tamanho novo, e o app refaz a banda e os degraus sem sair do degrau em que está.
-- A camada de baixo tem a escala refeita a cada tamanho de saída (como o ADR 0048 faz no Chromium): sem isso, um 4K que
-  descia para 1080p mandava 640×360 a quem tem internet fraca. Live que começa em 720p ou menos não tem essa camada.
+- A camada de baixo e a reserva têm um tamanho máximo, que o WebRTC aplica a cada quadro (720 no lado menor e
+  1920×1080). Com uma escala fixa, refeita a cada mudança, a escala antiga encontrava por um instante o tamanho novo: de
+  3840×2160 para 360×800 saía uma camada de 120×266, que a placa recusa, e o motor caía. Live que começa em 720p ou
+  menos não tem essa camada.
+- A reserva recebe os quadros direto da captura. Lendo a faixa principal, ela ficava em 30 fps quando só a camada de
+  baixo da principal estava em uso.
 
 ## Resultado
 
@@ -105,6 +109,10 @@ Com a internet de quem transmite limitada (simulador UDP temporário, não versi
 | 4K60, cai de 30 para 6 Mbps no meio | Chromium | 9,7 fps | 374/713 ms | 3 congelamentos |
 | | nativo | 60 fps | 96/104 ms | 1 congelamento |
 
+Todos os degraus do app, com a banda de cada um, chegam ao tamanho e ao fps pedidos: 720p, 1080p, 1440p e 4K, a 30 e a
+60, em NVENC e Media Foundation, H.264 e H.265, com a janela cobrindo ou não o monitor. Vale também para jogos a 75, 100,
+165 e 400 fps na fonte e com a placa a 90%. Sem placa, 720p60 e 1080p30.
+
 Janelas de lado ímpar ou fora de múltiplo de 4 (1367×767, 1920×1032): VMAF 100 no texto, sem reamostrar.
 
 ## O que as medições mudaram
@@ -114,6 +122,10 @@ Janelas de lado ímpar ou fora de múltiplo de 4 (1367×767, 1920×1032): VMAF 1
   dos quadros recusados em 120), o encoder reabre no preset rápido.
 - **Media Foundation**: os ajustes entram antes dos tipos de mídia. Depois deles o driver os ignorava, e saía um
   quadro-chave por segundo (H.265 a 6 Mbps foi de VMAF 83 para 89,9).
+- **Taxa variável (G-Sync) numa janela que não cobre o monitor**: o Windows entrega uma fonte de 60 por segundo em
+  rajadas, com 2 a 48 ms entre quadros. O marcador de ritmo descartava os colados, e só 83% dos quadros chegavam. Ele
+  passou a olhar a média, e cada quadro leva a hora do ritmo da fonte: 99% chegam, o tremor entre eles cai de 8,2 para
+  1,7 ms e a latência não muda.
 - **Início da live**: o WebRTC limitava a sondagem da rede a 5 Mbps, e a live levava 11 s para chegar a 25. Com o limite
   subido só na live, chega na primeira amostra.
 - **Processador**: no modo de tela do WebRTC o OpenH264 leva 56 ms por quadro em 1080p e o VP9 descarta quadros; fora

@@ -12,17 +12,16 @@ use tokio::sync::mpsc::{unbounded_channel, UnboundedReceiver};
 use tokio::sync::watch;
 
 use super::audio::{AudioCapture, Sound};
-use super::controls::{CaptureEvent, Controls, Sizes};
+use super::controls::{CaptureEvent, Controls};
 use super::encoder::{bridge, Codec, Engine, Wanted, Working};
 use super::pipeline::Pipeline;
-use super::plan::{allowed, audio_options, backup_encoding, encoding, video_options, Plan, BACKUP_SIZE};
+use super::plan::{allowed, audio_options, backup_encoding, encoding, low_layer, video_options, Plan, BACKUP_SIZE, LOW_SIZE};
 use super::room::{connect, on_room, say_goodbye, wait_and_leave, Entered};
 use super::software;
 use super::start::Start;
 use super::target::Target;
-use crate::layers::{low_layer, low_scale};
 use crate::protocol::{Command, ErrorCode, Event, Quality};
-use crate::size::{fit, video};
+use crate::size::{video, within};
 use crate::stats;
 
 const STATS_EVERY: Duration = Duration::from_secs(2);
@@ -70,6 +69,9 @@ async fn publish_video(room: &Room, plan: &Plan) -> Result<(LocalVideoTrack, Nat
     let screencast = plan.works.codec.is_some();
     let source = NativeVideoSource::new(resolution, screencast);
     let track = LocalVideoTrack::create_video_track("screen", RtcVideoSource::Native(source.clone()));
+    if plan.works.low {
+        track.set_lower_layers_max_size(LOW_SIZE).map_err(|e| Failure::new(ErrorCode::PublishFailed, e))?;
+    }
     room.local_participant()
         .publish_track(LocalTrack::Video(track.clone()), video_options(plan))
         .await
@@ -129,7 +131,7 @@ async fn go_live(start: &Start, emit: &Emit, entered: watch::Sender<Entered>) ->
         size,
         quality: start.quality,
         low: low_layer(size, start.simulcast).map(|layer| (layer.width, layer.height)),
-        backup: fit(size, BACKUP_SIZE),
+        backup: within(size, BACKUP_SIZE),
     };
     let (connected, works) = tokio::join!(connect(&start.url, &start.token, entered), blocking(move || engine.rehearse(&wanted)));
     let (room, room_events) = connected.map_err(|e| Failure::new(ErrorCode::ConnectFailed, e))?;
@@ -177,16 +179,6 @@ impl Live {
         }
     }
 
-    /// O vídeo mudou de tamanho: a camada de baixo segue em 720p.
-    fn resized(&self, sizes: &Sizes) {
-        if !self.works.low {
-            return;
-        }
-        if let Err(error) = self.video.set_lower_layers_scale(low_scale(sizes.video)) {
-            note!("camada de 720p: {error}");
-        }
-    }
-
     async fn send_stats(&self, emit: &Emit) {
         if let Ok(raw) = self.video.get_stats().await {
             emit(Event::Stats { stats: stats::to_json(&raw) });
@@ -202,12 +194,7 @@ impl Live {
             let end = tokio::select! {
                 _ = ticker.tick() => { self.send_stats(emit).await; None }
                 command = commands.recv() => self.command(command),
-                event = self.capture_events.recv() => {
-                    if let Some(CaptureEvent::Size(sizes)) = &event {
-                        self.resized(sizes);
-                    }
-                    on_capture(event, &mut waiting, emit)
-                }
+                event = self.capture_events.recv() => on_capture(event, &mut waiting, emit),
                 event = self.room_events.recv() => on_room(event),
                 () = &mut first_frame, if waiting => {
                     fail(emit, Failure::new(ErrorCode::CaptureFailed, "nenhum quadro da fonte"));
@@ -240,7 +227,7 @@ fn taken_over(reason: &str) -> bool {
 
 fn on_capture(event: Option<CaptureEvent>, waiting: &mut bool, emit: &Emit) -> Option<&'static str> {
     match event {
-        Some(CaptureEvent::Size(Sizes { source: (width, height), .. })) => {
+        Some(CaptureEvent::Size((width, height))) => {
             *waiting = false;
             emit(Event::Capturing { width, height });
             None
@@ -315,10 +302,8 @@ mod tests {
     fn cada_tamanho_novo_da_fonte_chega_ao_app() {
         let (sent, seen) = std::sync::mpsc::channel();
         let emit: Emit = Arc::new(move |event| sent.send(event).unwrap());
-        for source in [(1280, 720), (2560, 1440)] {
-            let event = CaptureEvent::Size(Sizes { source, video: (1280, 720) });
-            assert_eq!(on_capture(Some(event), &mut true, &emit), None);
-            let (width, height) = source;
+        for (width, height) in [(1280, 720), (2560, 1440)] {
+            assert_eq!(on_capture(Some(CaptureEvent::Size((width, height))), &mut true, &emit), None);
             assert_eq!(seen.recv().unwrap(), Event::Capturing { width, height });
         }
     }

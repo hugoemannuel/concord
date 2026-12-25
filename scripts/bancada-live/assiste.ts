@@ -85,6 +85,30 @@ function gravarCodificado(ativo: () => boolean): void {
   }
 }
 
+/** A hora (ms) em que o WebRTC manda mostrar cada quadro, sem depender do monitor deste PC. */
+async function agendar(faixa: MediaStreamTrack, ativo: () => boolean, horas: number[]): Promise<void> {
+  const leitor = new MediaStreamTrackProcessor({ track: faixa.clone() }).readable.getReader()
+  for (;;) {
+    const { value: quadro } = await leitor.read()
+    if (!quadro) return
+    if (ativo()) horas.push(quadro.timestamp / 1000)
+    quadro.close()
+  }
+}
+
+/** Quantos quadros novos por segundo um monitor comum, de 60 Hz, mostraria. */
+function emMonitorDe60(horas: number[]): number {
+  const atualizacoes = new Set(horas.map((h) => Math.floor((h * 60) / 1000)))
+  return (atualizacoes.size * 1000) / (horas.at(-1)! - horas[0] || 1)
+}
+
+/** O desvio padrão (ms) do espaço entre dois quadros. */
+function tremor(horas: number[]): number {
+  const espacos = horas.slice(1).map((h, i) => h - horas[i])
+  const m = media(espacos)
+  return Math.sqrt(media(espacos.map((e) => (e - m) ** 2)))
+}
+
 const media = (v: number[]): number => v.reduce((a, b) => a + b, 0) / Math.max(1, v.length)
 const percentil = (v: number[], p: number): number =>
   [...v].sort((a, b) => a - b)[Math.min(v.length - 1, Math.floor(v.length * p))] ?? 0
@@ -97,6 +121,7 @@ export async function assistir(c: Cenario): Promise<void> {
   let medindo = false
   const atlas = new Atlas()
   const horas: number[] = []
+  const agendadas: number[] = []
   const mostrados = { primeiro: 0, ultimo: 0 }
   sala.on(RoomEvent.TrackSubscribed, (faixa: RemoteTrack, publicacao) => {
     if (faixa.source === Track.Source.ScreenShareAudio) return ouvir(faixa)
@@ -105,6 +130,7 @@ export async function assistir(c: Cenario): Promise<void> {
     const assinou = performance.now()
     const video = document.querySelector('video')!
     faixa.attach(video)
+    void agendar(faixa.mediaStreamTrack, () => medindo, agendadas)
     let primeiro = 0
     const aCadaQuadro = (_agora: number, meta: VideoFrameCallbackMetadata): void => {
       video.requestVideoFrameCallback(aCadaQuadro)
@@ -124,7 +150,7 @@ export async function assistir(c: Cenario): Promise<void> {
         return { quadro: barras.quadro, latenciaMs: ((hora - barras.relogio) | 0) / 10, mostrado }
       })
     video.requestVideoFrameCallback(aCadaQuadro)
-    void medir(c, faixa, () => ({ primeiroQuadroMs: primeiro - assinou, entrarMs: assinou - inicio, mostradosFps: (mostrados.ultimo - mostrados.primeiro) / c.medir }), amostras, (v) => (medindo = v)).then(() => (gravando = false))
+    void medir(c, faixa, () => ({ primeiroQuadroMs: primeiro - assinou, entrarMs: assinou - inicio, mostradosFps: (mostrados.ultimo - mostrados.primeiro) / c.medir, fluidez: emMonitorDe60(agendadas), tremor: tremor(agendadas) }), amostras, (v) => (medindo = v)).then(() => (gravando = false))
   })
   await sala.connect(c.url, c.token)
 }

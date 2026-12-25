@@ -12,7 +12,7 @@ pub fn fit(source: (u32, u32), bounds: (u32, u32)) -> (u32, u32) {
 }
 
 /// Os encoders por placa recusam vídeo pequeno demais (cada marca tem o seu mínimo).
-pub const SMALLEST: (u32, u32) = (320, 180);
+const SMALLEST: (u32, u32) = (320, 180);
 
 /// O vídeo da live: a fonte dentro da caixa. Uma janela encolhida quase até sumir é
 /// ampliada até o mínimo, na proporção dela enquanto couber.
@@ -25,6 +25,14 @@ pub fn video(source: (u32, u32), bounds: (u32, u32)) -> (u32, u32) {
     }
     let side = |side, bound, smallest| even((f64::from(side) * wanted) as u32).min(bound).max(smallest);
     (side(width, bounds.0, SMALLEST.0), side(height, bounds.1, SMALLEST.1))
+}
+
+/// O que o WebRTC faz com um limite de tamanho (`scale_resolution_down_to`): reduz para
+/// caber nele, virado para o lado da fonte (janela em pé, limite em pé).
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn within(size: (u32, u32), limit: (u32, u32)) -> (u32, u32) {
+    let turned = (size.0 < size.1) != (limit.0 < limit.1);
+    fit(size, if turned { (limit.1, limit.0) } else { limit })
 }
 
 fn even(side: u32) -> u32 {
@@ -69,6 +77,13 @@ mod tests {
         assert_eq!(video((3840, 40), uhd), (3840, 180));
         assert_eq!(video((320, 180), uhd), (320, 180));
         assert_eq!(video((2560, 1440), (1920, 1080)), (1920, 1080));
+    }
+
+    #[test]
+    fn o_limite_acompanha_a_janela_em_pe() {
+        assert_eq!(within((3840, 2160), (1920, 1080)), (1920, 1080));
+        assert_eq!(within((1080, 2160), (1920, 1080)), (960, 1920));
+        assert_eq!(within((360, 800), (1920, 1080)), (360, 800));
     }
 
     #[test]

@@ -1,15 +1,16 @@
 //! O que a live publica: o codec, os limites, a camada de baixo e a reserva, a partir
 //! do que a placa codifica mesmo (`Engine::rehearse`).
 
-use livekit::options::{AudioEncoding, BackupCodec, TrackPublishOptions, VideoCodec, VideoEncoding};
+use livekit::options::{AudioEncoding, BackupCodec, TrackPublishOptions, VideoCodec, VideoEncoding, VideoPreset};
 use livekit::prelude::TrackSource;
 use livekit::webrtc::rtp_parameters::DegradationPreference;
 use livekit::webrtc::rtp_sender::VideoEncoderBackend;
 
 use super::encoder::{Codec, Working};
 use super::software;
-use crate::layers::low_layer;
+use crate::layers;
 use crate::protocol::Quality;
+use crate::size::within;
 
 /// Som da tela: música e efeitos em estéreo, sem cortar os silêncios.
 const AUDIO_BITRATE: u64 = 128_000;
@@ -18,6 +19,18 @@ const AUDIO_BITRATE: u64 = 128_000;
 /// costuma ser navegador antigo ou celular.
 pub const BACKUP_SIZE: (u32, u32) = (1920, 1080);
 const BACKUP_BITRATE: u64 = 8_000_000;
+
+/// O limite da camada de baixo: 720 no lado menor. O WebRTC o aplica a cada quadro; uma
+/// escala fixa se juntaria por um instante ao tamanho errado quando a janela muda, e a
+/// placa recusa a camada minúscula que sai disso.
+pub const LOW_SIZE: (u32, u32) = (3840, 720);
+
+/// A camada de baixo, se pedida e se a principal for maior que ela.
+pub fn low_layer(size: (u32, u32), wanted: bool) -> Option<VideoPreset> {
+    let (width, height) = within(size, LOW_SIZE);
+    let encoding = VideoEncoding { max_bitrate: layers::BITRATE, max_framerate: layers::FPS };
+    (wanted && (width, height) != size).then_some(VideoPreset { width, height, encoding })
+}
 
 /// O vídeo que vai para a sala.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -127,6 +140,17 @@ mod tests {
         let software = video_options(&SOFTWARE);
         assert_eq!((software.video_codec, software.video_encoder), (VideoCodec::VP9, VideoEncoderBackend::Software));
         assert!(!software.simulcast);
+    }
+
+    #[test]
+    fn camada_de_baixo_tem_720_no_lado_menor() {
+        let size = |main| low_layer(main, true).map(|layer| (layer.width, layer.height));
+        assert_eq!(size((3840, 2160)), Some((1280, 720)));
+        assert_eq!(size((3440, 1440)), Some((1720, 720)));
+        assert_eq!(size((1200, 2000)), Some((720, 1200)));
+        assert_eq!(size((1280, 720)), None);
+        assert_eq!(size((360, 800)), None);
+        assert!(low_layer((3840, 2160), false).is_none());
     }
 
     #[test]

@@ -2,7 +2,7 @@
 // teste com contador e relógio, um transmissor e um espectador.
 //
 //   node scripts/bancada-live/medir.mjs --motor chromium|nativo --fonte 3840x2160
-//     [--saida 3840x2160] [--fps 60] [--codec auto|h264|h265|av1] [--mbps 25]
+//     [--saida 3840x2160] [--fps 60] [--fps-fonte 165] [--codec auto|h264|h265|av1] [--mbps 25]
 //     [--modo jogo|texto|parado] [--carga N] [--vmaf] [--rotulo nome]
 //     [--sem-h265] (espectador que não o decodifica: testa o codec reserva)
 //     [--sem-placa] (quem transmite codifica no processador, nos dois motores)
@@ -16,7 +16,7 @@ import { execFileSync, spawnSync } from 'child_process'
 import { appendFileSync } from 'fs'
 import { join } from 'path'
 import { parseArgs } from 'util'
-import { eletron, encerrar, exigir, janela, montarPagina, nativo, pasta, servidor, switches, URL_SALA } from './bancada.mjs'
+import { eletron, encerrar, exigir, janela, montarPagina, nativo, pasta, semH265, servidor, switches, URL_SALA } from './bancada.mjs'
 import { calcularVmaf } from './vmaf.mjs'
 
 const { values: op } = parseArgs({
@@ -25,6 +25,7 @@ const { values: op } = parseArgs({
     fonte: { type: 'string', default: '2560x1440' },
     saida: { type: 'string' },
     fps: { type: 'string', default: '60' },
+    'fps-fonte': { type: 'string' },
     codec: { type: 'string', default: 'auto' },
     mbps: { type: 'string', default: '10' },
     modo: { type: 'string', default: 'jogo' },
@@ -49,11 +50,6 @@ const [largura, altura] = (op.saida ?? op.fonte).split('x').map(Number)
 const cpuDoProcesso = (pid) => ({
   em: Date.now(),
   gasto: Number(execFileSync('powershell', ['-NoProfile', '-Command', `(Get-Process -Id ${pid}).TotalProcessorTime.TotalSeconds.ToString([cultureinfo]::InvariantCulture)`], { encoding: 'utf8' }))
-})
-
-const semH265 = ({ enable, disable }) => ({
-  enable: enable.split(',').filter((f) => !/H265|HEVC/i.test(f)).join(),
-  disable: `${disable},WebRtcAllowH265Receive,PlatformHEVCDecoderSupport`
 })
 
 function placa() {
@@ -91,7 +87,7 @@ function resumoNativo(estado, segundos, cpu) {
 async function principal() {
   const [features] = await Promise.all([switches(), montarPagina(), servidor()])
   const doEspectador = op['sem-h265'] ? semH265(features) : features
-  const { hwnd } = await janela(larguraFonte, alturaFonte, op.fps, op.modo, op.carga)
+  const { hwnd } = await janela(larguraFonte, alturaFonte, op['fps-fonte'] ?? op.fps, op.modo, op.carga)
   const segundos = { aquecer: Number(op.aquecer), medir: Number(op.medir) }
   const comum = {
     url: URL_SALA, hwnd, features, pagina: pasta, codec: op.codec, largura, altura, fps: Number(op.fps),
@@ -135,7 +131,7 @@ try {
   const { transmite: t, assiste: a, gpu, qualidade: q } = r
   console.log(
     `${r.rotulo} | ${t.codec?.replace('video/', '')} ${t.encoder} ${t.tamanho} | captura ${n(t.capturaFps)} envio ${n(t.fps)} fps, encode ${n(t.encodeMs)} ms, ${n(t.mbps)} Mbps, chaves ${t.chaves}, limite ${t.limite}, CPU ${n(t.cpuNucleos, 2)} núcleos` +
-      ` | recebe ${a.tamanho} decod ${n(a.decodificadosFps)} mostrados ${n(a.mostradosFps)} distintos ${n(a.distintosFps)} fps, cobertura ${n(a.cobertura * 100, 0)}%, congelou ${a.congelou}, latência ${n(a.latenciaMs, 0)}/${n(a.latenciaP95, 0)} ms, 1º quadro ${n(a.primeiroQuadroMs, 0)} ms, CPU ${n(a.cpuNucleos, 2)}` +
+      ` | recebe ${a.tamanho} decod ${n(a.decodificadosFps)} mostrados ${n(a.mostradosFps)} distintos ${n(a.distintosFps)} fps, cobertura ${n(a.cobertura * 100, 0)}%, agendados p/ 60 Hz ${n(a.fluidez)} fps (tremor ${n(a.tremor)} ms), congelou ${a.congelou}, latência ${n(a.latenciaMs, 0)}/${n(a.latenciaP95, 0)} ms, 1º quadro ${n(a.primeiroQuadroMs, 0)} ms, CPU ${n(a.cpuNucleos, 2)}` +
       ` | GPU ${gpu.gpu}% enc ${gpu.enc}% dec ${gpu.dec}%${q ? ` | VMAF ${n(q.vmaf)} (p5 ${n(q.p5)}), ${n(q.chegaram * 100, 0)}% dos quadros da fonte chegaram` : ''}`
   )
   if (process.env.BANCADA_SAIDA) appendFileSync(process.env.BANCADA_SAIDA, JSON.stringify(r) + '\n')

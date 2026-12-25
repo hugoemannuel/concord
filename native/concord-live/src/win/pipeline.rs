@@ -13,7 +13,7 @@ use windows::Win32::Graphics::Gdi::HMONITOR;
 use windows::Win32::System::Performance::{QueryPerformanceCounter, QueryPerformanceFrequency};
 
 use super::capture::{Capture, Captured};
-use super::controls::{CaptureEvent, Controls, Sizes};
+use super::controls::{CaptureEvent, Controls};
 use super::convert::{Converter, Input};
 use super::frame::{new_slot, Frame, FramePool};
 use super::gpu::Gpu;
@@ -77,7 +77,7 @@ impl Pipeline {
             pool: FramePool::default(),
             pacer: Pacer::new(controls.quality().fps),
             resize: Resize::new(size),
-            sizes: None,
+            told: None,
             latest: None,
             last: None,
             last_at: None,
@@ -138,6 +138,13 @@ struct Colors {
 struct Handle(HMONITOR);
 unsafe impl Send for Handle {}
 
+struct Sizes {
+    /// A janela ou a tela.
+    source: (u32, u32),
+    /// O vídeo que sai dela.
+    video: (u32, u32),
+}
+
 struct Worker {
     gpu: Arc<Gpu>,
     target: Target,
@@ -148,8 +155,8 @@ struct Worker {
     pool: FramePool,
     pacer: Pacer,
     resize: Resize,
-    /// Os últimos avisados.
-    sizes: Option<Sizes>,
+    /// O último tamanho da fonte avisado.
+    told: Option<(u32, u32)>,
     latest: Option<Latest>,
     /// O último quadro enviado e quando.
     last: Option<(Arc<Frame>, Duration)>,
@@ -202,8 +209,8 @@ impl Worker {
         while let Some(captured) = capture.next(&self.gpu)? {
             let at = captured.at;
             self.latest = Some(Latest { captured, sent: false, previewed: false });
-            if self.pacer.accept(at) {
-                self.publish(at)?;
+            if let Some(due) = self.pacer.accept(at) {
+                self.publish(at, due)?;
                 self.show_preview(at)?;
             }
         }
@@ -229,8 +236,8 @@ impl Worker {
                 }
             }
             Still::Redraw => {
-                self.pacer.accept(now);
-                self.publish(now)?;
+                let due = self.pacer.accept(now).unwrap_or(now);
+                self.publish(now, due)?;
             }
         }
         Ok(())
@@ -247,11 +254,11 @@ impl Worker {
         Input { width: captured.size.0, height: captured.size.1, hdr_white }
     }
 
-    /// Converte o quadro mais novo e o entrega.
-    fn publish(&mut self, at: Duration) -> Result<()> {
+    /// Converte o quadro mais novo, que apareceu em `at`, e o entrega com a hora `due`.
+    fn publish(&mut self, at: Duration, due: Duration) -> Result<()> {
         let Some(sizes) = self.measure(at) else { return Ok(()) };
-        if self.sizes.replace(sizes) != Some(sizes) {
-            let _ = self.events.send(CaptureEvent::Size(sizes));
+        if self.told.replace(sizes.source) != Some(sizes.source) {
+            let _ = self.events.send(CaptureEvent::Size(sizes.source));
         }
         let Some(latest) = &self.latest else { return Ok(()) };
         // Todas as texturas ocupadas: o encoder está atrasado; este espera (idle).
@@ -259,7 +266,7 @@ impl Worker {
         let input = self.input(&latest.captured);
         self.converter.draw_nv12(&self.gpu, &latest.captured.view, input, &frame)?;
         unsafe { self.gpu.context().Flush() };
-        self.send(frame, at);
+        self.send(frame, due);
         if let Some(latest) = &mut self.latest {
             latest.sent = true;
         }

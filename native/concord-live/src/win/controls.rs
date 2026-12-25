@@ -9,22 +9,14 @@ use crate::protocol::Quality;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CaptureEvent {
-    /// O primeiro quadro, e cada mudança.
-    Size(Sizes),
+    /// O tamanho da janela ou da tela: no primeiro quadro e a cada mudança.
+    Size((u32, u32)),
     Minimized(bool),
     /// A janela fechou ou o monitor foi desligado.
     Closed,
     Failed(String),
     /// O encoder ou a placa parou.
     Broken(String),
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Sizes {
-    /// A janela ou a tela.
-    pub source: (u32, u32),
-    /// O vídeo que sai dela.
-    pub video: (u32, u32),
 }
 
 /// O que a sessão muda com a captura no ar.

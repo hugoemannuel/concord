@@ -1,11 +1,12 @@
 // Situações de uma live de verdade, no motor nativo e com um espectador: trocar a
 // qualidade no ar, redimensionar, minimizar, restaurar e fechar a janela. `parada`:
 // uma janela que só se redesenha ao mudar de tamanho, como um documento aberto.
-// `camada`: a janela cresce e o degrau muda com o espectador na camada de 720p.
+// `camada`: a janela muda muito de tamanho e o degrau muda com o espectador na camada de 720p.
+// `reserva`: com ele nessa camada, outro que não decodifica H.265 recebe 1080p60 em H.264.
 //
-//   node scripts/bancada-live/roteiro.mjs [parada|camada]      (as mesmas variáveis do medir.mjs)
+//   node scripts/bancada-live/roteiro.mjs [parada|camada|reserva]      (as mesmas variáveis do medir.mjs)
 import { execFileSync } from 'child_process'
-import { eletron, encerrar, exigir, janela, mandar, montarPagina, nativo, pasta, servidor, switches, URL_SALA } from './bancada.mjs'
+import { eletron, encerrar, exigir, janela, mandar, montarPagina, nativo, pasta, semH265, servidor, switches, URL_SALA } from './bancada.mjs'
 
 const dormir = (s) => new Promise((ok) => setTimeout(ok, s * 1000))
 const mexer = (hwnd, ...args) => execFileSync(exigir('BANCADA_BIN'), ['mexer', hwnd, ...args.map(String)])
@@ -42,7 +43,7 @@ async function noAr(fps, modo, camada = false) {
   }
   const qualidade = (width, height, fps, maxBitrate) => mandar(filho, { cmd: 'quality', quality: { width, height, fps, maxBitrate } })
 
-  return { hwnd, filho, estado, saiu, depois, qualidade }
+  return { hwnd, filho, estado, saiu, depois, qualidade, comum }
 }
 
 async function emMovimento() {
@@ -100,10 +101,29 @@ async function comCamada() {
   conferir('avisou o tamanho novo', visto?.width === 2400 && visto.height === 1200, `${visto?.width}x${visto?.height}`)
   qualidade(1920, 1080, 60, 8e6)
   await depois('desce para 1080p', 5, em720(1440))
+  // A escala da camada não pode se juntar ao tamanho antigo: a placa recusa um vídeo minúsculo.
+  qualidade(3840, 2160, 60, 20e6)
+  for (let i = 0; i < 4; i++) {
+    mexer(hwnd, 'tamanho', 3840, 2160)
+    await dormir(1.2)
+    mexer(hwnd, 'tamanho', 360, 800)
+    await dormir(1.2)
+  }
+  await depois('de 3840x2160 a 360x800 quatro vezes: segue no ar', 3, (e) => e.tamanho === '360x800' && e.fps > 25)
+}
+
+async function comReserva() {
+  const { depois, comum } = await noAr(60, 'jogo', true)
+  await depois('camada de 720p no ar', 6, (e) => e.tamanho === '1280x720' && e.fps > 25)
+  const resultado = (l) => (l.startsWith('RESULTADO ') ? JSON.parse(l.slice(10)) : undefined)
+  const antigo = { ...comum, baixa: false, aquecer: 5, features: semH265(comum.features) }
+  const { valor: a } = await eletron('assiste', antigo, resultado, 40, 'antigo')
+  const certo = a.codec === 'video/H264' && a.tamanho === '1920x1080' && a.mostradosFps > 55
+  conferir('quem não decodifica H.265 recebe a reserva inteira', certo, `${a.codec} ${a.tamanho} ${a.mostradosFps.toFixed(0)} fps`)
 }
 
 try {
-  await ({ parada, camada: comCamada }[process.argv[2]] ?? emMovimento)()
+  await ({ parada, camada: comCamada, reserva: comReserva }[process.argv[2]] ?? emMovimento)()
 } catch (erro) {
   console.error(`FALHOU: ${erro.message} (${pasta})`)
   falhas++
