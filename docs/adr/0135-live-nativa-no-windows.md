@@ -128,6 +128,11 @@ Janelas de lado ímpar ou fora de múltiplo de 4 (1367×767, 1920×1032): VMAF 1
   1,7 ms e a latência não muda.
 - **Taxa variável na janela em foco**: com o intervalo mínimo da captura em 1 ms, o Windows pulava um quadro sim, outro
   não, e um jogo a 60 fps chegava a 38. Com 100 ns chegam os 60, e os de um jogo a 100 ou 165 fps também.
+- **Um quadro lento do jogo** (83 ms numa fonte de 60 por segundo) levava a hora dos quadros 150 ms para o futuro. O WebRTC
+  corta a hora futura e guarda o desvio: o som ficava uns 90 ms atrasado até o fim da live. Agora o marcador de ritmo volta
+  à hora real assim que a fonte acelera, e o som não sai do lugar.
+- **Fonte mais lenta que o degrau no Media Foundation**: o encoder divide a banda pelo fps com que abriu, e um jogo a 30 no
+  degrau de 60 usava só metade. A banda pedida sobe na mesma proporção, como no Chromium.
 - **De 30 para 60 fps no ar**: o WebRTC monta o limitador de fps de cada camada uma vez só, ao abrir o encoder. A live que
   começava em 30 seguia em 30, ou, sem a camada de 720p, ia a 60 gastando uma vez e meia a banda. Agora o WebRTC sempre
   ouve 60, a captura dá o ritmo e o motor conta o fps do degrau aos encoders. O do Windows, que só o lê ao abrir, reabre.
@@ -143,7 +148,7 @@ Janelas de lado ímpar ou fora de múltiplo de 4 (1367×767, 1920×1032): VMAF 1
   testes de unidade, mas nenhum foi medido em aparelho de verdade. A reserva é o Chromium.
 - 4K foi medido com uma janela de 3840×2160 num monitor de 1440p.
 - Num PC com duas placas vale o encoder da que desenha o monitor, onde a imagem já está, mesmo que a outra tenha um codec
-  melhor. A outra só assume se a do monitor não codificar nenhum, com uma cópia a mais entre as duas. Não foi medido.
+  melhor. A outra só assume se a do monitor não oferecer nenhum, com uma cópia a mais entre as duas. Não foi medido.
 - Quem assiste continua decodificando no Chromium.
 - No Windows 10 o sistema desenha uma borda amarela na tela de quem transmite, como já fazia na captura do Chromium.
   Quem ligou "Ocultar borda amarela ao transmitir" continua no Chromium lá, que tem a captura antiga, sem borda.

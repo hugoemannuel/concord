@@ -21,8 +21,12 @@ const PAUSE: f64 = 0.1;
 /// ritmo estimado. O ritmo muda devagar: um filtro alfa-beta criticamente amortecido.
 const PHASE_GAIN: f64 = 0.15;
 const PERIOD_GAIN: f64 = 0.012;
-/// Longe disto da hora prevista, em intervalos, a fonte mudou de ritmo.
+/// Atrasado assim da hora prevista, em intervalos da fonte, ela ficou mais lenta.
 const LOST: f64 = 3.0;
+/// Adiantado assim, em intervalos da live, ela acelerou: a hora prevista está no futuro,
+/// e cada quadro a levaria mais longe. O WebRTC corta a hora futura e guarda o desvio
+/// até o fim da live, e o som sai atrasado.
+const EARLY: f64 = 1.5;
 
 /// O ritmo da fonte, em segundos.
 #[derive(Debug, Clone, Copy)]
@@ -81,8 +85,10 @@ impl Pacer {
             Some(Rhythm { last, period }) => {
                 let expected = last + period;
                 let error = at - expected;
-                if error.abs() > LOST * period {
-                    Rhythm { last: at.max(last + 0.001), period: since.unwrap_or(interval).clamp(interval, PAUSE) }
+                if error < -EARLY * interval {
+                    Rhythm { last: at.max(last + 0.001), period: interval }
+                } else if error > LOST * period {
+                    Rhythm { last: at, period: since.unwrap_or(interval).clamp(interval, PAUSE) }
                 } else {
                     let period = (period + PERIOD_GAIN * error).clamp(interval, PAUSE);
                     Rhythm { last: expected + PHASE_GAIN * error, period }
@@ -154,6 +160,26 @@ mod tests {
         let frames = accepted(24.0, 60, 5.0, 0.0);
         assert_eq!(frames.len(), 120);
         assert!(gaps(&frames[20..]).into_iter().all(|gap| (gap - 1e3 / 24.0).abs() < 2.0));
+    }
+
+    /// Regressão: a hora ia a 200 ms no futuro. O WebRTC a corta e guarda o desvio, e o som
+    /// ficava atrasado até o fim da live.
+    #[test]
+    fn um_engasgo_ou_uma_fase_lenta_nao_adianta_a_hora() {
+        let steady = |hz: f64, seconds: f64| std::iter::repeat_n(1e3 / hz, (hz * seconds) as usize);
+        let ahead = |middle: Vec<f64>| {
+            let mut pacer = Pacer::new(60);
+            let source = steps(steady(60.0, 2.0).chain(middle).chain(steady(60.0, 2.0)));
+            let ahead = |at: Duration, due: Duration| due.as_secs_f64() - at.as_secs_f64();
+            source.iter().filter_map(|&at| pacer.accept(at).map(|due| ahead(at, due))).fold(0.0, f64::max)
+        };
+        for slow_ms in [40.0, 50.0, 67.0, 83.0, 99.0] {
+            assert!(ahead(vec![slow_ms]) < 0.025, "{slow_ms} ms: {}", ahead(vec![slow_ms]));
+        }
+        for hz in [15.0, 20.0, 24.0, 30.0, 45.0] {
+            let slow: Vec<f64> = steady(hz, 3.0).collect();
+            assert!(ahead(slow.clone()) < 0.025, "{hz} fps: {}", ahead(slow));
+        }
     }
 
     #[test]

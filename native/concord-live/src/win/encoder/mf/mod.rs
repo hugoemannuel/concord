@@ -193,6 +193,12 @@ impl Shared {
     }
 }
 
+/// O encoder divide a banda pelo fps com que abriu, chegue o que chegar: com um jogo a 30
+/// no degrau de 60 gastava só metade. A conta é a do Chromium (`AdjustBitrateToFrameRate`).
+fn for_opened_fps(bitrate: u64, opened: f64, fps: f64) -> u64 {
+    (bitrate as f64 * opened / fps.max(1.0)) as u64
+}
+
 impl Mf {
     fn sample(&mut self, frame: &Frame) -> WinResult<IMFSample> {
         // Hora de verdade, sempre crescente: o controle de banda conta com ela.
@@ -232,7 +238,8 @@ impl Backend for Mf {
         Ok(Submit::Queued)
     }
 
-    fn rates(&mut self, bitrate: u64, _fps: f64) {
+    fn rates(&mut self, bitrate: u64, fps: f64) {
+        let bitrate = for_opened_fps(bitrate, self.config.fps, fps);
         if let Err(error) = setup::set_bitrate(&self.shared.codec_api, bitrate, self.config.fps) {
             note!("media foundation: banda: {error}");
         }
@@ -262,6 +269,12 @@ impl Drop for Mf {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn fonte_mais_lenta_que_o_degrau_usa_a_banda_toda() {
+        assert_eq!(for_opened_fps(8_000_000, 60.0, 60.0), 8_000_000);
+        assert_eq!(for_opened_fps(8_000_000, 60.0, 30.0), 16_000_000);
+    }
 
     #[test]
     fn hora_devolvida_com_arredondamento_ainda_acha_o_quadro() {

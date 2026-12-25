@@ -200,7 +200,10 @@ impl Encoder {
         // Fecha antes de abrir: algumas placas só aceitam poucas sessões.
         state.backend = None;
         let config = Config { bitrate: state.applied.bitrate, ..state.config };
-        state.backend = Some(self.engine.open(config, self.sink.clone())?);
+        let mut backend = self.engine.open(config, self.sink.clone())?;
+        // Ele abre contando com o fps cheio, e a fonte pode estar mais lenta.
+        backend.rates(state.applied.bitrate, state.applied.fps);
+        state.backend = Some(backend);
         state.needs_key = true;
         Ok(())
     }
