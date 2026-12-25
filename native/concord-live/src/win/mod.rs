@@ -3,6 +3,7 @@
 
 mod audio;
 mod capture;
+mod controls;
 mod convert;
 mod encoder;
 mod frame;
@@ -16,6 +17,7 @@ mod readback;
 mod resize;
 mod session;
 mod software;
+mod start;
 mod target;
 mod thread;
 
@@ -55,7 +57,7 @@ pub fn main() {
         loop {
             match commands.recv().await {
                 Some(Command::Stop) | None => return "stopped",
-                Some(command @ Command::Start { .. }) => match session::Start::from_command(command) {
+                Some(command @ Command::Start { .. }) => match start::Start::from_command(command) {
                     Ok(start) => return session::run(start, commands, Arc::new(emit)).await,
                     Err(message) => emit(Event::Error { code: ErrorCode::BadCommand, message }),
                 },

@@ -619,10 +619,18 @@ index 0000000..c4f3972
 +    }
 +}
 diff --git a/src/room/track/local_video_track.rs b/src/room/track/local_video_track.rs
-index e43e1af..d991dfe 100644
+index e43e1af..0c4e6a8 100644
 --- a/src/room/track/local_video_track.rs
 +++ b/src/room/track/local_video_track.rs
-@@ -31,8 +31,12 @@ use parking_lot::Mutex;
+@@ -24,6 +24,7 @@ use libwebrtc::{
+         self, PacketTrailerHandler, PublishTimingObserver as RtcPublishTimingObserver,
+     },
+     prelude::*,
++    rtp_sender::VideoEncoderBackend,
+     stats::RtcStats,
+ };
+ use livekit_protocol as proto;
+@@ -31,8 +32,12 @@ use parking_lot::Mutex;
  use tokio::sync::broadcast;
  use tokio_stream::{wrappers::BroadcastStream, Stream};
  
@@ -637,7 +645,7 @@ index e43e1af..d991dfe 100644
  
  pub use libwebrtc::native::packet_trailer::{PublishTimingEvent, PublishTimingStage};
  
-@@ -101,6 +105,14 @@ impl Display for PublishingLayerQuality {
+@@ -101,6 +106,15 @@ impl Display for PublishingLayerQuality {
      }
  }
  
@@ -647,12 +655,13 @@ index e43e1af..d991dfe 100644
 +    encoding: Option<VideoEncoding>,
 +    backup_encoding: Option<VideoEncoding>,
 +    scale_resolution_down_by: Option<f64>,
++    lower_layers_scale: Option<f64>,
 +}
 +
  #[derive(Clone)]
  pub struct LocalVideoTrack {
      inner: Arc<TrackInner>,
-@@ -109,6 +121,12 @@ pub struct LocalVideoTrack {
+@@ -109,6 +123,12 @@ pub struct LocalVideoTrack {
      publish_timing_tx: Arc<Mutex<Option<broadcast::Sender<PublishTimingEvent>>>>,
      /// Last qualities requested by dynacast, re-applied after renegotiation.
      subscribed_qualities: Arc<Mutex<Option<Vec<proto::SubscribedQuality>>>>,
@@ -665,7 +674,7 @@ index e43e1af..d991dfe 100644
      /// The runtime whose factory created the native track. Its threads must outlive the track,
      /// which can be created before any room exists, e.g. for `RoomOptions::publish_tracks`.
      _runtime: Arc<LkRuntime>,
-@@ -167,6 +185,9 @@ impl LocalVideoTrack {
+@@ -167,6 +187,9 @@ impl LocalVideoTrack {
              packet_trailer_handler: Arc::new(Mutex::new(None)),
              publish_timing_tx: Arc::new(Mutex::new(None)),
              subscribed_qualities: Arc::new(Mutex::new(None)),
@@ -675,7 +684,7 @@ index e43e1af..d991dfe 100644
              _runtime: runtime,
          }
      }
-@@ -213,10 +234,12 @@ impl LocalVideoTrack {
+@@ -213,10 +236,12 @@ impl LocalVideoTrack {
  
      pub fn enable(&self) {
          self.inner.rtc_track.set_enabled(true);
@@ -688,7 +697,7 @@ index e43e1af..d991dfe 100644
      }
  
      pub fn is_muted(&self) -> bool {
-@@ -225,10 +248,12 @@ impl LocalVideoTrack {
+@@ -225,10 +250,12 @@ impl LocalVideoTrack {
  
      pub fn mute(&self) {
          super::set_muted(&self.inner, &Track::LocalVideo(self.clone()), true);
@@ -701,7 +710,7 @@ index e43e1af..d991dfe 100644
      }
  
      pub fn rtc_track(&self) -> RtcVideoTrack {
-@@ -327,6 +352,88 @@ impl LocalVideoTrack {
+@@ -327,6 +354,90 @@ impl LocalVideoTrack {
          super::local_track::get_stats(&self.inner).await
      }
  
@@ -732,7 +741,9 @@ index e43e1af..d991dfe 100644
 +        if !qualities.iter().any(|q| q.enabled) {
 +            return None;
 +        }
-+        let is_screencast = options.source == TrackSource::Screenshare;
++        // In the screenshare mode of libwebrtc OpenH264 takes almost twice as long per frame.
++        let is_screencast = options.source == TrackSource::Screenshare
++            && codec.video_encoder != VideoEncoderBackend::Software;
 +        let new = BackupTrack::new(self, codec.clone(), is_screencast);
 +        new.track().set_layers_when_attached(qualities);
 +        let track = new.track().clone();
@@ -790,7 +801,7 @@ index e43e1af..d991dfe 100644
      pub(crate) fn on_muted(&self, f: impl Fn(Track) + Send + 'static) {
          self.inner.events.lock().muted.replace(Box::new(f));
      }
-@@ -344,7 +451,85 @@ impl LocalVideoTrack {
+@@ -344,7 +455,92 @@ impl LocalVideoTrack {
          if transceiver.is_none() {
              *self.subscribed_qualities.lock() = None;
          }
@@ -822,6 +833,13 @@ index e43e1af..d991dfe 100644
 +        backup.map_or(Ok(()), |track| track.set_video_encoding(encoding))
 +    }
 +
++    /// Changes how much the simulcast layers below the highest are scaled down. Their scale is
++    /// computed when publishing, for the size the source has then: call this when it changes.
++    pub fn set_lower_layers_scale(&self, scale: f64) -> RoomResult<()> {
++        self.encoding_overrides.lock().lower_layers_scale = Some(scale);
++        self.apply_encoding_overrides()
++    }
++
 +    pub(super) fn set_scale_resolution_down_by(&self, scale: f64) {
 +        self.encoding_overrides.lock().scale_resolution_down_by = Some(scale);
 +        if let Err(err) = self.apply_encoding_overrides() {
@@ -851,7 +869,7 @@ index e43e1af..d991dfe 100644
 +        // Read inside the update, so that the last of two concurrent changes stays.
 +        self.update_encodings(|encodings| {
 +            let overrides = self.encoding_overrides.lock().clone();
-+            override_main_encoding(encodings, &overrides)
++            override_encodings(encodings, &overrides)
 +        })?;
 +        Ok(())
 +    }
@@ -876,7 +894,7 @@ index e43e1af..d991dfe 100644
      }
  
      pub(crate) fn update_info(&self, info: proto::TrackInfo) {
-@@ -383,6 +568,10 @@ impl LocalVideoTrack {
+@@ -383,6 +579,10 @@ impl LocalVideoTrack {
  
      /// Re-applies the last dynacast qualities, since renegotiation re-enables paused layers.
      pub(crate) fn refresh_publishing_layers(&self) -> RoomResult<()> {
@@ -887,7 +905,7 @@ index e43e1af..d991dfe 100644
          let Some(qualities) = self.subscribed_qualities.lock().clone() else {
              return Ok(());
          };
-@@ -390,56 +579,38 @@ impl LocalVideoTrack {
+@@ -390,56 +590,38 @@ impl LocalVideoTrack {
      }
  
      fn apply_publishing_layers(&self, qualities: &[proto::SubscribedQuality]) -> RoomResult<()> {
@@ -938,7 +956,7 @@ index e43e1af..d991dfe 100644
 +                }
              }
 -        }
- 
+-
 -        let layers: Vec<String> = params
 -            .encodings
 -            .iter()
@@ -948,7 +966,7 @@ index e43e1af..d991dfe 100644
 -                format!("{}({:?})={}", e.rid, quality, state)
 -            })
 -            .collect();
--
+ 
 -        if changed {
 -            sender.set_parameters(params).map_err(|e| {
 -                RoomError::Internal(format!("failed to set sender parameters: {}", e))
@@ -974,35 +992,40 @@ index e43e1af..d991dfe 100644
      }
  
      /// Applies publishing-layer quality state for end-to-end tests.
-@@ -460,6 +631,27 @@ impl LocalVideoTrack {
+@@ -460,6 +642,32 @@ impl LocalVideoTrack {
      }
  }
  
-+/// Applies `overrides` to the highest layer of `encodings`. Returns whether anything changed.
-+fn override_main_encoding(
++/// Applies `overrides` to `encodings`: the limits to the highest layer, and to each layer its
++/// scale. Returns whether anything changed.
++fn override_encodings(
 +    encodings: &mut [RtpEncodingParameters],
 +    overrides: &EncodingOverrides,
 +) -> bool {
 +    let quality =
 +        |e: &RtpEncodingParameters| crate::options::video_quality_for_rid_or_default(&e.rid) as i32;
-+    let Some(main) = encodings.iter_mut().max_by_key(|e| quality(e)) else {
-+        return false;
-+    };
-+    let before = (main.max_bitrate, main.max_framerate, main.scale_resolution_down_by);
-+    if let Some(encoding) = &overrides.encoding {
-+        main.max_bitrate = Some(encoding.max_bitrate);
-+        main.max_framerate = Some(encoding.max_framerate);
++    let highest = encodings.iter().map(quality).max();
++    let mut changed = false;
++    for layer in encodings {
++        let before = (layer.max_bitrate, layer.max_framerate, layer.scale_resolution_down_by);
++        let main = Some(quality(layer)) == highest;
++        if let Some(encoding) = overrides.encoding.as_ref().filter(|_| main) {
++            layer.max_bitrate = Some(encoding.max_bitrate);
++            layer.max_framerate = Some(encoding.max_framerate);
++        }
++        let scale =
++            if main { overrides.scale_resolution_down_by } else { overrides.lower_layers_scale };
++        layer.scale_resolution_down_by = scale.or(layer.scale_resolution_down_by);
++        changed |=
++            before != (layer.max_bitrate, layer.max_framerate, layer.scale_resolution_down_by);
 +    }
-+    if let Some(scale) = overrides.scale_resolution_down_by {
-+        main.scale_resolution_down_by = Some(scale);
-+    }
-+    before != (main.max_bitrate, main.max_framerate, main.scale_resolution_down_by)
++    changed
 +}
 +
  /// Merges `update` into `cached` by quality, leaving qualities missing from an update untouched.
  fn merge_qualities(
      cached: &mut Vec<proto::SubscribedQuality>,
-@@ -493,6 +685,93 @@ mod tests {
+@@ -493,6 +701,96 @@ mod tests {
          proto::SubscribedQuality { quality: quality as i32, enabled }
      }
  
@@ -1073,7 +1096,7 @@ index e43e1af..d991dfe 100644
 +    }
 +
 +    #[test]
-+    fn only_the_highest_layer_is_overridden() {
++    fn limits_go_to_the_highest_layer_and_the_lower_scale_to_the_others() {
 +        let layer = |rid: &str, max_bitrate, active| RtpEncodingParameters {
 +            rid: rid.into(),
 +            max_bitrate: Some(max_bitrate),
@@ -1082,15 +1105,18 @@ index e43e1af..d991dfe 100644
 +        };
 +        let overrides = EncodingOverrides {
 +            encoding: Some(VideoEncoding { max_bitrate: 9, max_framerate: 30.0 }),
++            lower_layers_scale: Some(2.0),
 +            ..Default::default()
 +        };
 +        let mut encodings = [layer("h", 5, false), layer("q", 3, true)];
-+        assert!(override_main_encoding(&mut encodings, &overrides));
++        assert!(override_encodings(&mut encodings, &overrides));
++        let scales = encodings.each_ref().map(|e| e.scale_resolution_down_by);
++        assert_eq!(scales, [None, Some(2.0)]);
 +        assert_eq!(encodings.each_ref().map(|e| e.max_bitrate), [Some(9), Some(3)]);
 +        assert_eq!(encodings.each_ref().map(|e| e.max_framerate), [Some(30.0), None]);
 +        assert_eq!(encodings.each_ref().map(|e| e.active), [false, true]);
-+        assert!(!override_main_encoding(&mut encodings, &overrides), "nothing left to change");
-+        assert!(!override_main_encoding(&mut [], &overrides));
++        assert!(!override_encodings(&mut encodings, &overrides), "nothing left to change");
++        assert!(!override_encodings(&mut [], &overrides));
 +    }
 +
      #[test]

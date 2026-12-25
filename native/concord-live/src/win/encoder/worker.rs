@@ -3,6 +3,7 @@
 
 use std::ffi::CStr;
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 use super::{Backend, Config, Effort, Engine, Sink, Submit};
 use crate::win::convert::Converter;
@@ -24,6 +25,7 @@ struct State {
     shrink: Option<Shrink>,
     applied: Rates,
     overload: Overload,
+    stall: Stall,
     /// Encoder reaberto: o primeiro quadro dele precisa ser quadro-chave.
     needs_key: bool,
 }
@@ -50,6 +52,28 @@ impl Overload {
             *self = Self::default();
         }
         over
+    }
+}
+
+/// Recusando tudo por este tempo, o encoder travou: nenhum driver avisa isso com erro.
+const STALLED: Duration = Duration::from_secs(5);
+/// E por tantos quadros seguidos: depois de uma pausa da camada, um só não diz nada.
+const STALLED_FRAMES: u32 = 30;
+
+#[derive(Default, Debug)]
+struct Stall {
+    refused: u32,
+    since: Option<Instant>,
+}
+
+impl Stall {
+    fn count(&mut self, refused: bool, now: Instant) -> bool {
+        if !refused {
+            *self = Self::default();
+            return false;
+        }
+        self.refused += 1;
+        now - *self.since.get_or_insert(now) >= STALLED && self.refused >= STALLED_FRAMES
     }
 }
 
@@ -95,6 +119,7 @@ impl Encoder {
             shrink: None,
             applied,
             overload: Overload::default(),
+            stall: Stall::default(),
             needs_key: false,
         };
         Ok(Self { engine, sink, size: (width, height), state: Mutex::new(state), name })
@@ -103,6 +128,18 @@ impl Encoder {
     pub fn encode(&self, frame: &Arc<Frame>, crop: Crop, id: u64, key: bool) -> Result<Submit, String> {
         let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
         let state = &mut *state;
+        let submitted = self.submit(state, frame, crop, id, key)?;
+        let refused = submitted == Submit::Full;
+        if state.stall.count(refused, Instant::now()) {
+            return Err("o encoder não devolve quadros".into());
+        }
+        if state.overload.count(refused) && state.config.effort == Effort::Quality {
+            self.go_fast(state)?;
+        }
+        Ok(submitted)
+    }
+
+    fn submit(&self, state: &mut State, frame: &Arc<Frame>, crop: Crop, id: u64, key: bool) -> Result<Submit, String> {
         let resized;
         let frame = if crop == frame.whole() && (frame.width, frame.height) == self.size {
             frame
@@ -116,9 +153,6 @@ impl Encoder {
         let backend = state.backend.as_mut().ok_or("encoder fechado")?;
         let submitted = backend.submit(frame, id, key || state.needs_key)?;
         state.needs_key &= submitted == Submit::Full;
-        if state.overload.count(submitted == Submit::Full) && state.config.effort == Effort::Quality {
-            self.go_fast(state)?;
-        }
         Ok(submitted)
     }
 
@@ -195,6 +229,18 @@ mod tests {
         let mut overload = Overload::default();
         assert!(!(0..1200).any(|i| overload.count(i % 20 == 0)), "5% de recusa é soluço");
         assert!((0..WINDOW).any(|i| overload.count(i % 5 == 0)), "20% de recusa é falta de placa");
+    }
+
+    #[test]
+    fn encoder_que_nao_devolve_nada_e_dado_como_parado() {
+        let start = Instant::now();
+        let at = |ms: u64| start + Duration::from_millis(ms);
+        let mut stall = Stall::default();
+        assert!((0..=60).any(|i| stall.count(true, at(i * 100))));
+        let mut slow = Stall::default();
+        assert!(!(0..600).any(|i| slow.count(i % 20 != 0, at(i * 100))), "lento não é parado");
+        let mut paused = Stall::default();
+        assert!(!paused.count(true, at(0)) && !paused.count(true, at(60_000)), "só dois quadros");
     }
 
     #[test]

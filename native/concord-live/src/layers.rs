@@ -9,6 +9,13 @@ const HEIGHT: u32 = 720;
 const BITRATE: u64 = 3_000_000;
 const FPS: f64 = 30.0;
 
+/// Quantas vezes ela é menor que a principal, que muda de tamanho com a live no ar
+/// (janela redimensionada, outro degrau). Fonte menor que 720p vai do tamanho que está.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn low_scale(size: (u32, u32)) -> f64 {
+    (f64::from(size.1) / f64::from(HEIGHT)).max(1.0)
+}
+
 /// Só existe se pedida e se a principal for maior que ela.
 pub fn low_layer(size: (u32, u32), simulcast: bool) -> Option<VideoPreset> {
     if !simulcast || size.1 <= HEIGHT {
@@ -29,6 +36,13 @@ mod tests {
         assert_eq!(layer.encoding.max_bitrate, 3_000_000);
         assert!(low_layer((1920, 1080), false).is_none());
         assert!(low_layer((1280, 720), true).is_none());
+    }
+
+    #[test]
+    fn a_camada_segue_em_720p_quando_a_principal_muda_de_tamanho() {
+        assert_eq!(low_scale((3840, 2160)), 3.0);
+        assert_eq!(low_scale((1920, 1080)), 1.5);
+        assert_eq!(low_scale((800, 600)), 1.0);
     }
 
     #[test]

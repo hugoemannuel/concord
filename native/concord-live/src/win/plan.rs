@@ -57,18 +57,27 @@ fn backend(hardware: bool) -> VideoEncoderBackend {
     }
 }
 
-pub fn backup_encoding(quality: &Quality) -> VideoEncoding {
-    encoding(&Quality { max_bitrate: quality.max_bitrate.min(BACKUP_BITRATE), ..*quality })
+/// Até onde vai a reserva; pelo processador (`hardware` falso), bem menos.
+fn backup_quality(quality: &Quality, hardware: bool) -> Quality {
+    let (width, height) = BACKUP_SIZE;
+    let most = Quality { width, height, max_bitrate: quality.max_bitrate.min(BACKUP_BITRATE), ..*quality };
+    if hardware { most } else { software::light(most) }
+}
+
+pub fn backup_encoding(quality: &Quality, hardware: bool) -> VideoEncoding {
+    encoding(&backup_quality(quality, hardware))
 }
 
 /// O H.264 de quem não decodifica o principal; só é codificado se alguém precisar.
 fn backup(plan: &Plan) -> Option<BackupCodec> {
+    let hardware = plan.works.backup;
+    let most = backup_quality(&plan.quality, hardware);
     matches!(plan.works.codec, Some(Codec::Av1 | Codec::H265)).then(|| BackupCodec {
         codec: VideoCodec::H264,
-        encoding: backup_encoding(&plan.quality),
-        max_width: BACKUP_SIZE.0,
-        max_height: BACKUP_SIZE.1,
-        video_encoder: backend(plan.works.backup),
+        encoding: encoding(&most),
+        max_width: most.width,
+        max_height: most.height,
+        video_encoder: backend(hardware),
     })
 }
 
@@ -124,7 +133,9 @@ mod tests {
     fn placa_que_so_abre_um_encoder_vai_sem_a_camada_e_com_a_reserva_no_processador() {
         let plan = plan(Some(Codec::H265), false);
         assert!(!video_options(&plan).simulcast);
-        assert_eq!(backup(&plan).unwrap().video_encoder, VideoEncoderBackend::Software);
+        let backup = backup(&plan).unwrap();
+        assert_eq!(backup.video_encoder, VideoEncoderBackend::Software);
+        assert_eq!((backup.max_height, backup.encoding.max_framerate), (720, 30.0));
     }
 
     #[test]

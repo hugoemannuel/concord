@@ -12,59 +12,21 @@ use livekit::webrtc::video_source::native::NativeVideoSource;
 use tokio::sync::mpsc::{unbounded_channel, UnboundedReceiver};
 
 use super::audio::{AudioCapture, Sound};
-use super::encoder::{bridge, Codec, Engine, Wanted};
-use super::pipeline::{CaptureEvent, Controls, Pipeline};
+use super::controls::{CaptureEvent, Controls, Sizes};
+use super::encoder::{bridge, Codec, Engine, Wanted, Working};
+use super::pipeline::Pipeline;
 use super::plan::{allowed, audio_options, backup_encoding, encoding, video_options, Plan, BACKUP_SIZE};
 use super::software;
+use super::start::Start;
 use super::target::Target;
-use crate::layers::low_layer;
-use crate::protocol::{CodecChoice, Command, EncoderChoice, ErrorCode, Event, Quality, Source};
+use crate::layers::{low_layer, low_scale};
+use crate::protocol::{Command, ErrorCode, Event, Quality};
 use crate::size::fit;
 use crate::stats;
 
 const STATS_EVERY: Duration = Duration::from_secs(2);
 /// A captura entrega um quadro assim que começa, mesmo com a tela parada.
 const FIRST_FRAME: Duration = Duration::from_secs(8);
-
-#[derive(Debug)]
-pub struct Start {
-    url: String,
-    token: String,
-    quality: Quality,
-    encoder: EncoderChoice,
-    codec: CodecChoice,
-    audio: bool,
-    simulcast: bool,
-    source: Source,
-    border: bool,
-    preview: bool,
-    app_pid: Option<u32>,
-}
-
-impl Start {
-    pub fn from_command(command: Command) -> Result<Self, String> {
-        let Command::Start {
-            url, token, quality, encoder, audio, simulcast, source, codec, border, preview, app_pid,
-        } = command
-        else {
-            return Err("esperava start".into());
-        };
-        let source = source.ok_or("start sem a fonte (source)")?;
-        Ok(Self { url, token, quality, encoder, codec, audio, simulcast, source, border, preview, app_pid })
-    }
-
-    /// O som de uma janela é o do programa dela; o da tela, o de tudo menos a
-    /// Salinha. Sem saber quem é a Salinha, a tela vai sem som (daria eco).
-    fn sound(&self, target: Target) -> Option<Sound> {
-        if !self.audio {
-            return None;
-        }
-        match target {
-            Target::Window(_) => target.process().map(Sound::Only),
-            Target::Monitor(_) => self.app_pid.map(Sound::AllBut),
-        }
-    }
-}
 
 pub type Emit = Arc<dyn Fn(Event) + Send + Sync>;
 
@@ -92,7 +54,7 @@ impl Failure {
 struct Live {
     pipeline: Pipeline,
     controls: Arc<Controls>,
-    codec: Option<Codec>,
+    works: Working,
     video: LocalVideoTrack,
     _audio: Option<AudioCapture>,
     room: Room,
@@ -181,10 +143,10 @@ async fn go_live(start: &Start, emit: &Emit) -> Result<Live, Failure> {
     let plan = Plan { works, quality, size: fit(pipeline.size, (quality.width, quality.height)) };
 
     let (video, source) = publish_video(&room, &plan).await?;
-    *controls.sink.lock().unwrap_or_else(|e| e.into_inner()) = Some(source);
+    controls.set_sink(Some(source));
     let audio = publish_audio(&room, start.sound(target)).await;
     emit(Event::Published { codec: works.codec.map_or(software::CODEC_NAME, Codec::name).into(), audio: audio.is_some() });
-    Ok(Live { pipeline, controls, codec: works.codec, video, _audio: audio, room, room_events, capture_events })
+    Ok(Live { pipeline, controls, works, video, _audio: audio, room, room_events, capture_events })
 }
 
 /// O alvo atravessa para a thread que abre a placa.
@@ -209,12 +171,22 @@ impl Live {
     }
 
     fn set_quality(&self, quality: Quality) {
-        let quality = allowed(quality, self.codec);
+        let quality = allowed(quality, self.works.codec);
         self.controls.set_quality(quality);
         let limits = self.video.set_video_encoding(encoding(&quality));
-        if let Err(error) = limits.and_then(|()| self.video.set_backup_encoding(backup_encoding(&quality))) {
+        if let Err(error) = limits.and_then(|()| self.video.set_backup_encoding(backup_encoding(&quality, self.works.backup))) {
             // O próximo envio (reconexão) já nasce com eles.
             note!("banda da live: {error}");
+        }
+    }
+
+    /// O vídeo mudou de tamanho: a camada de baixo segue em 720p.
+    fn resized(&self, sizes: &Sizes) {
+        if !self.works.low {
+            return;
+        }
+        if let Err(error) = self.video.set_lower_layers_scale(low_scale(sizes.video)) {
+            note!("camada de 720p: {error}");
         }
     }
 
@@ -233,7 +205,12 @@ impl Live {
             let end = tokio::select! {
                 _ = ticker.tick() => { self.send_stats(emit).await; None }
                 command = commands.recv() => self.command(command),
-                event = self.capture_events.recv() => on_capture(event, &mut waiting, emit),
+                event = self.capture_events.recv() => {
+                    if let Some(CaptureEvent::Size(sizes)) = &event {
+                        self.resized(sizes);
+                    }
+                    on_capture(event, &mut waiting, emit)
+                }
                 event = self.room_events.recv() => on_room(event),
                 () = &mut first_frame, if waiting => {
                     fail(emit, Failure::new(ErrorCode::CaptureFailed, "nenhum quadro da fonte"));
@@ -248,7 +225,7 @@ impl Live {
 
     async fn close(self, reason: &str) {
         drop(self.pipeline);
-        *self.controls.sink.lock().unwrap_or_else(|e| e.into_inner()) = None;
+        self.controls.set_sink(None);
         if taken_over(reason) {
             std::mem::forget(self.room);
             return;
@@ -267,7 +244,7 @@ fn taken_over(reason: &str) -> bool {
 
 fn on_capture(event: Option<CaptureEvent>, waiting: &mut bool, emit: &Emit) -> Option<&'static str> {
     match event {
-        Some(CaptureEvent::Started { width, height }) => {
+        Some(CaptureEvent::Size(Sizes { source: (width, height), .. })) => {
             *waiting = false;
             emit(Event::Capturing { width, height });
             None
@@ -341,32 +318,18 @@ pub async fn run(start: Start, mut commands: UnboundedReceiver<Command>, emit: E
 mod tests {
     use super::*;
 
-    fn start(source: Source, app_pid: Option<u32>) -> Start {
-        Start {
-            url: String::new(),
-            token: String::new(),
-            quality: QUALITY,
-            encoder: EncoderChoice::Auto,
-            codec: CodecChoice::Auto,
-            audio: true,
-            simulcast: false,
-            source,
-            border: false,
-            preview: false,
-            app_pid,
-        }
-    }
-
-    const QUALITY: Quality = Quality { width: 3840, height: 2160, fps: 60, max_bitrate: 25_000_000 };
-    const SCREEN: Source = Source::Screen { index: 0, bounds: None };
-
+    /// Regressão: só o primeiro tamanho era avisado, e a janela que crescia seguia com a
+    /// banda e os degraus da pequena.
     #[test]
-    fn tela_so_tem_som_se_souber_tirar_a_salinha() {
-        let monitor = Target::Monitor(Default::default());
-        assert_eq!(start(SCREEN, Some(42)).sound(monitor), Some(Sound::AllBut(42)));
-        assert_eq!(start(SCREEN, None).sound(monitor), None);
-        let mute = Start { audio: false, ..start(SCREEN, Some(42)) };
-        assert_eq!(mute.sound(monitor), None);
+    fn cada_tamanho_novo_da_fonte_chega_ao_app() {
+        let (sent, seen) = std::sync::mpsc::channel();
+        let emit: Emit = Arc::new(move |event| sent.send(event).unwrap());
+        for source in [(1280, 720), (2560, 1440)] {
+            let event = CaptureEvent::Size(Sizes { source, video: (1280, 720) });
+            assert_eq!(on_capture(Some(event), &mut true, &emit), None);
+            let (width, height) = source;
+            assert_eq!(seen.recv().unwrap(), Event::Capturing { width, height });
+        }
     }
 
     #[test]
@@ -390,10 +353,5 @@ mod tests {
         assert_eq!(on_room(Some(removed)), Some("removed"));
         let lost = RoomEvent::Disconnected { reason: DisconnectReason::UnknownReason };
         assert_eq!(on_room(Some(lost)), Some("disconnected"));
-    }
-
-    #[test]
-    fn start_sem_fonte_e_recusado() {
-        assert!(Start::from_command(Command::Stop).is_err());
     }
 }

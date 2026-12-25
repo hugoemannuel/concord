@@ -36,6 +36,12 @@ pub fn limit(quality: Quality, cores: usize) -> Quality {
     }
 }
 
+/// Para a reserva em H.264, quando a placa está ocupada com a live principal: o
+/// OpenH264 usa um núcleo só.
+pub fn light(quality: Quality) -> Quality {
+    limit(quality, 0)
+}
+
 /// Para `capacidades`, quando a placa não codifica nada.
 pub fn info(cores: usize) -> EncoderInfo {
     let (max_width, max_height) = largest(cores);

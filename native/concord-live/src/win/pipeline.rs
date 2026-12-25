@@ -1,19 +1,19 @@
 //! A thread da live: captura → conversão na placa → WebRTC, no fps do degrau.
 
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::atomic::Ordering;
+use std::sync::Arc;
 use std::thread::JoinHandle;
 use std::time::Duration;
 
 use livekit::webrtc::prelude::{VideoFrame, VideoResolution, VideoRotation};
 use livekit::webrtc::video_frame::native::{DmaBufPixelFormat, NativeBuffer};
-use livekit::webrtc::video_source::native::NativeVideoSource;
 use tokio::sync::mpsc::UnboundedSender;
 use windows::core::Result;
 use windows::Win32::Graphics::Gdi::HMONITOR;
 use windows::Win32::System::Performance::{QueryPerformanceCounter, QueryPerformanceFrequency};
 
 use super::capture::{Capture, Captured};
+use super::controls::{CaptureEvent, Controls, Sizes};
 use super::convert::{Converter, Input};
 use super::frame::{new_slot, Frame, FramePool};
 use super::gpu::Gpu;
@@ -21,7 +21,7 @@ use super::pace::Pacer;
 use super::preview::Preview;
 use super::resize::Resize;
 use super::target::{hdr_white, Target, DEFAULT_SDR_WHITE};
-use crate::protocol::{Event, Quality};
+use crate::protocol::Event;
 use crate::size::{fit, frame_interval};
 
 /// Com a tela parada, o último quadro se repete neste ritmo: quem entra vê logo
@@ -31,50 +31,6 @@ const REPEAT_EVERY: Duration = Duration::from_millis(100);
 const LOOK_EVERY: Duration = Duration::from_millis(250);
 /// E se o monitor dela entrou em HDR ou saiu dele (perguntar custa mais).
 const COLORS_EVERY: Duration = Duration::from_secs(2);
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum CaptureEvent {
-    /// Primeiro quadro (tamanho original da fonte).
-    Started { width: u32, height: u32 },
-    Minimized(bool),
-    /// A janela fechou ou o monitor foi desligado.
-    Closed,
-    Failed(String),
-    /// O encoder ou a placa parou.
-    Broken(String),
-}
-
-/// O que a sessão muda com a captura no ar.
-pub struct Controls {
-    quality: Mutex<Quality>,
-    /// A faixa publicada; vazia até publicar.
-    pub sink: Mutex<Option<NativeVideoSource>>,
-    pub preview: AtomicBool,
-    stop: AtomicBool,
-}
-
-impl Controls {
-    pub fn new(quality: Quality, preview: bool) -> Arc<Self> {
-        Arc::new(Self {
-            quality: Mutex::new(quality),
-            sink: Mutex::new(None),
-            preview: AtomicBool::new(preview),
-            stop: AtomicBool::new(false),
-        })
-    }
-
-    pub fn quality(&self) -> Quality {
-        *self.quality.lock().unwrap_or_else(|e| e.into_inner())
-    }
-
-    pub fn set_quality(&self, quality: Quality) {
-        *self.quality.lock().unwrap_or_else(|e| e.into_inner()) = quality;
-    }
-
-    fn sink(&self) -> Option<NativeVideoSource> {
-        self.sink.lock().unwrap_or_else(|e| e.into_inner()).clone()
-    }
-}
 
 pub struct Pipeline {
     controls: Arc<Controls>,
@@ -121,6 +77,7 @@ impl Pipeline {
             pool: FramePool::default(),
             pacer: Pacer::new(controls.quality().fps),
             resize: Resize::new(size),
+            sizes: None,
             latest: None,
             last: None,
             last_at: None,
@@ -191,6 +148,8 @@ struct Worker {
     pool: FramePool,
     pacer: Pacer,
     resize: Resize,
+    /// Os últimos avisados.
+    sizes: Option<Sizes>,
     latest: Option<Latest>,
     /// O último quadro enviado e quando.
     last: Option<(Arc<Frame>, Duration)>,
@@ -240,10 +199,6 @@ impl Worker {
     fn drain(&mut self, capture: &mut Capture) -> Result<()> {
         self.pacer.set_fps(self.controls.quality().fps);
         while let Some(captured) = capture.next(&self.gpu)? {
-            if self.latest.is_none() {
-                let (width, height) = captured.size;
-                let _ = self.events.send(CaptureEvent::Started { width, height });
-            }
             let at = captured.at;
             self.latest = Some(Latest { captured, sent: false, previewed: false });
             if self.pacer.accept(at) {
@@ -258,10 +213,10 @@ impl Worker {
     fn idle(&mut self) -> Result<()> {
         let now = now();
         self.show_preview(now)?;
-        let Some(size) = self.size(now) else { return Ok(()) };
+        let Some(Sizes { video, .. }) = self.measure(now) else { return Ok(()) };
         let sent = self.latest.as_ref().is_some_and(|latest| latest.sent);
         let (fits, quiet) = match &self.last {
-            Some((frame, at)) => ((frame.width, frame.height) == size, now.saturating_sub(*at)),
+            Some((frame, at)) => ((frame.width, frame.height) == video, now.saturating_sub(*at)),
             None => (false, Duration::ZERO),
         };
         match still(sent, fits, quiet) {
@@ -280,11 +235,10 @@ impl Worker {
         Ok(())
     }
 
-    /// O tamanho do vídeo agora.
-    fn size(&mut self, now: Duration) -> Option<(u32, u32)> {
+    fn measure(&mut self, now: Duration) -> Option<Sizes> {
         let source = self.resize.update(self.latest.as_ref()?.captured.size, now);
         let quality = self.controls.quality();
-        Some(fit(source, (quality.width, quality.height)))
+        Some(Sizes { source, video: fit(source, (quality.width, quality.height)) })
     }
 
     fn input(&self, captured: &Captured) -> Input {
@@ -294,9 +248,13 @@ impl Worker {
 
     /// Converte o quadro mais novo e o entrega.
     fn publish(&mut self, at: Duration) -> Result<()> {
-        let (Some(size), Some(latest)) = (self.size(at), &self.latest) else { return Ok(()) };
+        let Some(sizes) = self.measure(at) else { return Ok(()) };
+        if self.sizes.replace(sizes) != Some(sizes) {
+            let _ = self.events.send(CaptureEvent::Size(sizes));
+        }
+        let Some(latest) = &self.latest else { return Ok(()) };
         // Todas as texturas ocupadas: o encoder está atrasado; este espera (idle).
-        let Some(frame) = self.pool.take(&self.gpu, size.0, size.1)? else { return Ok(()) };
+        let Some(frame) = self.pool.take(&self.gpu, sizes.video.0, sizes.video.1)? else { return Ok(()) };
         let input = self.input(&latest.captured);
         self.converter.draw_nv12(&self.gpu, &latest.captured.view, input, &frame)?;
         unsafe { self.gpu.context().Flush() };
