@@ -20,8 +20,10 @@ const FLAGS = ['target-feature=+crt-static', 'link-arg=/DELAYLOAD:mfplat.dll', '
 const LIGACAO = ['--config', `target.${ALVO}.rustflags=${JSON.stringify(FLAGS.flatMap((f) => ['-C', f]))}`]
 const args = [comando, '--release', '--target', ALVO, ...LIGACAO, ...prepararSdk(), ...resto]
 const { status } = spawnSync('cargo', args, { cwd: AQUI, stdio: 'inherit' })
-// O [patch] reescreve o Cargo.lock; o do repositório volta.
-if (!process.env.CONCORD_LIVE_ATUALIZAR_LOCK) writeFileSync(trava, antes)
+// O [patch] tira do Cargo.lock a origem dos pacotes corrigidos, e sem ela o build do
+// Linux (--locked) falha: o do repositório volta. Dependência nova entra no lock com um
+// `cargo metadata` nesta pasta, sem o patch.
+writeFileSync(trava, antes)
 if (status === 0 && comando === 'build') {
   const pasta = join(process.env.CARGO_TARGET_DIR ?? join(AQUI, 'target'), ALVO, 'release')
   const app = join(AQUI, '..', '..', 'frontend', 'resources', 'win')

@@ -26,7 +26,10 @@ use crate::{emit, stdin};
 /// `concord-live capacidades`: o que este computador captura e codifica.
 fn capabilities() {
     let supported = capture::supported();
-    let encoders = if supported { encoder::capabilities() } else { Vec::new() };
+    let mut encoders = if supported { encoder::capabilities() } else { Vec::new() };
+    if supported && encoders.is_empty() {
+        encoders.push(software::info(software::cores()));
+    }
     emit(Event::Capabilities { supported, encoders });
 }
 

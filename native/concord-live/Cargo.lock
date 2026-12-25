@@ -1186,6 +1186,8 @@ dependencies = [
 [[package]]
 name = "libwebrtc"
 version = "0.5.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d5b5ed20500bf16a6b0574153de34bc487f5c50a54a0d8ac84d44c7e8a8f4cea"
 dependencies = [
  "cxx",
  "jni",
@@ -1258,6 +1260,8 @@ dependencies = [
 [[package]]
 name = "livekit"
 version = "0.15.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fbf8598a862e3e47b872dc1352c0f532feac5e9904a11476d02d546f47d00b6f"
 dependencies = [
  "bmrng",
  "bytes",
@@ -3113,6 +3117,8 @@ dependencies = [
 [[package]]
 name = "webrtc-sys"
 version = "0.4.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1b84005da1a0089470a5f3ff18b99ac1166f8feee5bd5d6e802059697befba09"
 dependencies = [
  "cc",
  "cxx",

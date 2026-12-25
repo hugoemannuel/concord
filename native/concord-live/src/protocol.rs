@@ -98,7 +98,8 @@ pub enum Command {
 #[serde(rename_all = "snake_case")]
 pub enum ErrorCode {
     BadCommand,
-    /// A pessoa fechou o seletor do sistema (ou o portal não existe).
+    /// Linux: a pessoa fechou o seletor do sistema (ou o portal não existe).
+    #[cfg_attr(windows, allow(dead_code))]
     CaptureDenied,
     /// A janela ou o monitor escolhido não pôde ser capturado.
     CaptureFailed,

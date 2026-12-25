@@ -124,9 +124,8 @@ fn allowed(quality: Quality, codec: Option<Codec>) -> Quality {
 }
 
 /// O limite do WebRTC; quem dá o ritmo é a captura (pace.rs).
-fn encoding(quality: &Quality, codec: Option<Codec>) -> VideoEncoding {
-    let slack = if codec.is_some() { 1 } else { software::FPS_SLACK };
-    VideoEncoding { max_bitrate: quality.max_bitrate, max_framerate: f64::from(quality.fps * slack) }
+fn encoding(quality: &Quality) -> VideoEncoding {
+    VideoEncoding { max_bitrate: quality.max_bitrate, max_framerate: f64::from(quality.fps) }
 }
 
 fn backend(hardware: bool) -> VideoEncoderBackend {
@@ -138,7 +137,7 @@ fn backend(hardware: bool) -> VideoEncoderBackend {
 }
 
 fn backup_encoding(quality: &Quality) -> VideoEncoding {
-    encoding(&Quality { max_bitrate: quality.max_bitrate.min(BACKUP_BITRATE), ..*quality }, Some(Codec::H264))
+    encoding(&Quality { max_bitrate: quality.max_bitrate.min(BACKUP_BITRATE), ..*quality })
 }
 
 /// O H.264 de quem não decodifica o principal; só é codificado se alguém precisar.
@@ -160,7 +159,7 @@ fn video_options(start: &Start, plan: &Plan) -> TrackPublishOptions {
         video_codec: sdk_codec(plan.codec),
         video_encoder: backend(plan.codec.is_some()),
         backup: backup(plan),
-        video_encoding: Some(encoding(&plan.quality, plan.codec)),
+        video_encoding: Some(encoding(&plan.quality)),
         simulcast: layer.is_some(),
         simulcast_layers: layer.map(|layer| vec![layer]),
         // Texto legível: com pouca banda solta quadros, não resolução (ADR 0020).
@@ -201,7 +200,10 @@ async fn connect(start: &Start) -> Result<(Room, UnboundedReceiver<RoomEvent>), 
 
 async fn publish_video(room: &Room, start: &Start, plan: &Plan) -> Result<(LocalVideoTrack, NativeVideoSource), Failure> {
     let resolution = VideoResolution { width: plan.size.0, height: plan.size.1 };
-    let source = NativeVideoSource::new(resolution, true);
+    // O modo de tela do WebRTC deixa os encoders do processador quase duas vezes mais
+    // lentos e descarta quadros; os da placa não mudam com ele.
+    let screencast = plan.codec.is_some();
+    let source = NativeVideoSource::new(resolution, screencast);
     let track = LocalVideoTrack::create_video_track("screen", RtcVideoSource::Native(source.clone()));
     room.local_participant()
         .publish_track(LocalTrack::Video(track.clone()), video_options(start, plan))
@@ -293,7 +295,7 @@ impl Live {
     fn set_quality(&self, quality: Quality) {
         let quality = allowed(quality, self.codec);
         self.controls.set_quality(quality);
-        let limits = self.video.set_video_encoding(encoding(&quality, self.codec));
+        let limits = self.video.set_video_encoding(encoding(&quality));
         if let Err(error) = limits.and_then(|()| self.video.set_backup_encoding(backup_encoding(&quality))) {
             // O próximo envio (reconexão) já nasce com eles.
             eprintln!("banda da live: {error}");
