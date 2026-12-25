@@ -126,7 +126,10 @@ async fn go_live(start: &Start, emit: &Emit) -> Result<Live, Failure> {
     });
     let pipeline = Pipeline::start(engine.gpu.clone(), target, start.border, controls.clone(), events, emit.clone())
         .map_err(capture_failed)?;
-    let size = fit(pipeline.size, (start.quality.width, start.quality.height));
+    // Janela minimizada (a sala trocou): o tamanho que ela diz agora não é o que terá.
+    let whole = (start.quality.width, start.quality.height);
+    let source = if target.minimized() { whole } else { pipeline.size };
+    let size = fit(source, whole);
 
     let wanted = Wanted {
         choice: codec,
@@ -138,9 +141,10 @@ async fn go_live(start: &Start, emit: &Emit) -> Result<Live, Failure> {
     let (connected, works) = tokio::join!(connect(start), blocking(move || engine.rehearse(&wanted)));
     let (room, room_events) = connected?;
     let works = works?;
+    bridge::limit_to(&works);
     let quality = allowed(start.quality, works.codec);
     controls.set_quality(quality);
-    let plan = Plan { works, quality, size: fit(pipeline.size, (quality.width, quality.height)) };
+    let plan = Plan { works, quality, size: fit(source, (quality.width, quality.height)) };
 
     let (video, source) = publish_video(&room, &plan).await?;
     controls.set_sink(Some(source));

@@ -165,6 +165,7 @@ struct Worker {
 impl Worker {
     fn run(mut self, mut capture: Capture) {
         super::thread::raise_priority();
+        super::thread::keep_display_on();
         while !self.controls.stop.load(Ordering::Relaxed) {
             let end = match self.step(&mut capture) {
                 Ok(false) => continue,

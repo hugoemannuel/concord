@@ -5,11 +5,13 @@
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
+use std::time::Duration;
 
 use livekit::webrtc::audio_frame::AudioFrame;
 use livekit::webrtc::audio_source::native::NativeAudioSource;
 use livekit::webrtc::prelude::AudioSourceOptions;
 use tokio::sync::mpsc::{unbounded_channel, UnboundedReceiver, UnboundedSender};
+use tokio::sync::oneshot::Sender;
 use wasapi::{AudioClient, Direction, SampleType, StreamMode, WaveFormat};
 
 pub const SAMPLE_RATE: u32 = 48_000;
@@ -18,6 +20,7 @@ pub const CHANNELS: u32 = 2;
 const BLOCK: usize = (SAMPLE_RATE / 100 * CHANNELS) as usize;
 /// Som acumulado no máximo antes de descartar o velho (o vídeo não espera).
 const MAX_BLOCKS: usize = 10;
+const RETRY_EVERY: Duration = Duration::from_secs(2);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Sound {
@@ -50,24 +53,33 @@ impl AudioCapture {
                 .name("som".into())
                 .spawn(move || {
                     super::thread::raise_priority();
-                    let mut ready = Some(ready_tx);
-                    let result = capture(sound, &stop, &blocks_tx, || {
-                        if let Some(ready) = ready.take() {
-                            let _ = ready.send(Ok(()));
-                        }
-                    });
-                    if let Err(error) = result {
-                        match ready.take() {
-                            Some(ready) => drop(ready.send(Err(error))),
-                            None => note!("som parou: {error}"),
-                        }
-                    }
+                    listen(sound, &stop, &blocks_tx, ready_tx);
                 })
                 .map_err(|e| e.to_string())?;
         }
         ready.await.map_err(|_| "a captura de som não começou")??;
         tokio::spawn(feed(source.clone(), blocks));
         Ok(Self { source, stop })
+    }
+}
+
+/// `ready` diz se há som. Depois disso, o que parar no meio (serviço de som do Windows
+/// reiniciado) é aberto de novo.
+fn listen(sound: Sound, stop: &AtomicBool, blocks: &UnboundedSender<Vec<i16>>, ready: Sender<Result<(), String>>) {
+    let mut ready = Some(ready);
+    while !stop.load(Ordering::Relaxed) {
+        let started = || {
+            if let Some(ready) = ready.take() {
+                let _ = ready.send(Ok(()));
+            }
+        };
+        let Err(error) = capture(sound, stop, blocks, started) else { return };
+        if let Some(ready) = ready.take() {
+            let _ = ready.send(Err(error));
+            return;
+        }
+        note!("som parou: {error}");
+        std::thread::sleep(RETRY_EVERY);
     }
 }
 

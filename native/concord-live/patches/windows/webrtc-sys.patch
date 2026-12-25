@@ -11,7 +11,7 @@ index 3791253..fe94f4f 100644
  
      if is_desktop {
 diff --git a/src/video_encoder_factory.cpp b/src/video_encoder_factory.cpp
-index 4dcafa5..c1831fc 100644
+index 4dcafa5..1bc61a5 100644
 --- a/src/video_encoder_factory.cpp
 +++ b/src/video_encoder_factory.cpp
 @@ -31,6 +31,7 @@
@@ -45,6 +45,22 @@ index 4dcafa5..c1831fc 100644
    AddJetsonFactory(factories_);
  
    const PreferredHwEncoderConfig preferred_hw_encoder =
+@@ -655,8 +665,13 @@ VideoEncoderFactory::InternalFactory::Create(
+     }
+     for (const auto& supported_format :
+          backend_factory.factory->GetSupportedFormats()) {
+-      if (supported_format.IsSameCodec(stripped_format))
+-        return backend_factory.factory->Create(env, stripped_format);
++      if (supported_format.IsSameCodec(stripped_format)) {
++        // Salinha: sem lugar na placa, segue para o encoder do processador.
++        if (auto encoder =
++                backend_factory.factory->Create(env, stripped_format)) {
++          return encoder;
++        }
++      }
+     }
+   }
+ 
 diff --git a/src/video_frame_buffer.cpp b/src/video_frame_buffer.cpp
 index a432da9..1d7f111 100644
 --- a/src/video_frame_buffer.cpp

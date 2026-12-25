@@ -2,9 +2,10 @@
 //! chama (patches/windows/webrtc-sys/include/livekit/external_video_encoder.h).
 
 use std::ffi::{c_char, c_void};
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 
-use super::{Codec, Config, Encoded, Engine, Submit};
+use super::{Codec, Config, Encoded, Engine, Submit, Working};
 use crate::win::frame::{self, Crop};
 use crate::win::readback::{self, Staging};
 use crate::win::encoder::worker::Encoder;
@@ -74,8 +75,26 @@ pub fn install(engine: Arc<Engine>, broken: impl Fn(String) + Send + Sync + 'sta
     }
 }
 
+/// Os codecs que a placa ainda pode abrir nesta live.
+static ROOM: AtomicU32 = AtomicU32::new(u32::MAX);
+
+fn bits(codecs: impl IntoIterator<Item = Codec>) -> u32 {
+    codecs.into_iter().fold(0, |bits, codec| bits | 1 << codec as u32)
+}
+
+/// Depois do ensaio: o codec que não teve lugar na placa vai direto pelo processador. Sem
+/// isto o WebRTC tentaria a placa primeiro, e a recusa dela encerraria a live.
+pub fn limit_to(works: &Working) {
+    ROOM.store(room(works), Ordering::Relaxed);
+}
+
+fn room(works: &Working) -> u32 {
+    bits(works.codec.into_iter().chain(works.backup.then_some(Codec::H264)))
+}
+
+/// O WebRTC lê uma vez para negociar e de novo ao abrir cada encoder.
 extern "C" fn codecs() -> u32 {
-    BRIDGE.get().map_or(0, |bridge| bridge.engine.encoders.iter().fold(0, |bits, s| bits | 1 << s.codec as u32))
+    BRIDGE.get().map_or(0, |bridge| bits(bridge.engine.encoders.iter().map(|s| s.codec)) & ROOM.load(Ordering::Relaxed))
 }
 
 /// O objeto C++ que recebe os quadros; vive até depois do `close`.
@@ -164,5 +183,20 @@ unsafe extern "C" fn read_i420(
             note!("leitura do quadro: {error}");
             -1
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Regressão: a reserva sem lugar na placa tentava abrir nela e derrubava a live.
+    #[test]
+    fn codec_sem_lugar_na_placa_nao_e_oferecido_por_ela() {
+        let works = |codec, backup| Working { codec, low: false, backup };
+        assert_eq!(room(&works(Some(Codec::H265), true)), bits([Codec::H265, Codec::H264]));
+        assert_eq!(room(&works(Some(Codec::H265), false)), bits([Codec::H265]));
+        assert_eq!(room(&works(Some(Codec::H264), false)), bits([Codec::H264]));
+        assert_eq!(room(&works(None, false)), 0);
     }
 }

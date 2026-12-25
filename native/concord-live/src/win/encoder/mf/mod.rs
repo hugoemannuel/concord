@@ -21,6 +21,8 @@ use crate::win::gpu::Gpu;
 
 /// Quadros dentro do encoder ao mesmo tempo.
 const IN_FLIGHT: usize = 5;
+/// Há driver que guarda a hora em 1/90000 s e a devolve arredondada (em 100 ns).
+const ROUNDING: i64 = 500;
 
 pub(super) fn name(codec: Codec) -> &'static CStr {
     match codec {
@@ -96,6 +98,11 @@ pub fn open(gpu: Arc<Gpu>, config: Config, sink: Sink) -> Result<Mf, String> {
     Ok(mf)
 }
 
+/// Quantos dos quadros lá dentro acabaram quando sai um com esta hora.
+fn finished(times: impl Iterator<Item = i64>, time: i64) -> usize {
+    times.take_while(|&at| at <= time + ROUNDING).count()
+}
+
 impl Shared {
     fn queue(&self) -> MutexGuard<'_, Queue> {
         self.queue.lock().unwrap_or_else(|e| e.into_inner())
@@ -163,13 +170,11 @@ impl Shared {
     fn deliver(&self, sample: &IMFSample) -> WinResult<()> {
         let time = unsafe { sample.GetSampleTime()? };
         // Só o que saiu do encoder: quem ficou para trás foi descartado por ele.
-        let mut done = Vec::new();
-        {
-            let mut queue = self.queue();
-            while queue.jobs.front().is_some_and(|job| job.time <= time) {
-                done.extend(queue.jobs.pop_front());
-            }
-        }
+        let mut done: Vec<Job> = {
+            let jobs = &mut self.queue().jobs;
+            let count = finished(jobs.iter().map(|job| job.time), time);
+            jobs.drain(..count).collect()
+        };
         let Some(job) = done.pop() else { return Ok(()) };
         for dropped in done {
             (self.sink)(Encoded { id: dropped.id, data: &[], key: false, qp: -1 });
@@ -192,7 +197,7 @@ impl Mf {
     fn sample(&mut self, frame: &Frame) -> WinResult<IMFSample> {
         // Hora de verdade, sempre crescente: o controle de banda conta com ela.
         let time = (self.started.elapsed().as_nanos() / 100) as i64;
-        self.last_time = time.max(self.last_time + 1);
+        self.last_time = time.max(self.last_time + 2 * ROUNDING);
         unsafe {
             let buffer = MFCreateDXGISurfaceBuffer(&ID3D11Texture2D::IID, &frame.texture, 0, false)?;
             buffer.SetCurrentLength(buffer.cast::<IMF2DBuffer>()?.GetContiguousLength()?)?;
@@ -251,5 +256,19 @@ impl Drop for Mf {
         if let Some(events) = self.events.take() {
             let _ = events.join();
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hora_devolvida_com_arredondamento_ainda_acha_o_quadro() {
+        let times = || [0, 166_667, 333_333].into_iter();
+        // 166.667 em 1/90000 s, para baixo e para cima.
+        assert_eq!(finished(times(), 166_600), 2);
+        assert_eq!(finished(times(), 166_711), 2);
+        assert_eq!(finished(times(), 0), 1);
     }
 }

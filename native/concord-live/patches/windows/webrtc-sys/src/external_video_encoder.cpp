@@ -398,7 +398,8 @@ class ExternalVideoEncoderFactory final : public webrtc::VideoEncoderFactory {
   std::unique_ptr<VideoEncoder> Create(const webrtc::Environment& /* env */,
                                        const SdpVideoFormat& format) override {
     const auto codec = CodecOf(format);
-    if (!codec || !format.IsCodecInList(formats_))
+    if (!codec || !format.IsCodecInList(formats_) ||
+        !(api_->codecs() & (1u << *codec)))
       return nullptr;
     return std::make_unique<ExternalVideoEncoder>(api_, *codec);
   }

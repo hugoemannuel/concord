@@ -5,7 +5,7 @@ use std::sync::OnceLock;
 use windows::core::{w, Interface, Result, GUID, PWSTR};
 use windows::Win32::Media::MediaFoundation::*;
 use windows::Win32::System::Com::{CoIncrementMTAUsage, CoTaskMemFree};
-use windows::Win32::System::LibraryLoader::LoadLibraryW;
+use windows::Win32::System::LibraryLoader::{LoadLibraryExW, LOAD_LIBRARY_SEARCH_SYSTEM32};
 use windows::Win32::System::Variant::VARIANT;
 
 use crate::win::encoder::{Api, Codec, Config, Effort, Support, BEST_FIRST};
@@ -32,7 +32,7 @@ fn start_media_foundation() -> bool {
     static STARTED: OnceLock<bool> = OnceLock::new();
     *STARTED.get_or_init(|| unsafe {
         // Carga adiada (construir-windows.mjs): chamar sem a DLL derrubaria o processo.
-        if LoadLibraryW(w!("mfplat.dll")).is_err() {
+        if LoadLibraryExW(w!("mfplat.dll"), None, LOAD_LIBRARY_SEARCH_SYSTEM32).is_err() {
             return false;
         }
         // As threads do WebRTC não iniciam o COM: isto vale para o processo todo.

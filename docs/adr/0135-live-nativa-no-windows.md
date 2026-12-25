@@ -45,6 +45,8 @@ O helper `native/concord-live` ganha o alvo `x86_64-pc-windows-msvc`, com LiveKi
 - **Som** pelo WASAPI (processo da janela, ou o sistema menos a Salinha), publicado pelo mesmo participante
   `<userId>:screen`, para o `SyncStreams` manter som e imagem juntos.
 - **Prévia** da própria live: imagens pequenas mandadas pelo helper, sem baixar a própria live do servidor.
+- **Tela acesa**: o helper pede ao Windows que não apague o monitor enquanto a live dura, como o Chromium fazia. Com ele
+  apagado não há imagem nova para capturar.
 - **Qualidade**: até 3840×2160 a 60 fps, 25 Mbps. O motor liga sozinho em todo Windows 10 2004 ou mais novo; quem nunca
   escolheu começa na Fonte a 60 fps com placa, e em 1080p30 sem ela.
 
@@ -124,6 +126,8 @@ Janelas de lado ímpar ou fora de múltiplo de 4 (1367×767, 1920×1032): VMAF 1
   testes de unidade, mas nenhum foi medido em aparelho de verdade. A reserva é o Chromium.
 - 4K foi medido com uma janela de 3840×2160 num monitor de 1440p.
 - Quem assiste continua decodificando no Chromium.
+- Na primeira live o Firewall do Windows pode perguntar sobre o `concord-live.exe`, como já fazia com o `salinha.exe`: o
+  WebRTC abre portas de escuta. A live funciona com qualquer resposta, porque só usa conexões de saída.
 - No app do celular, quem assistia pode ter de abrir a live de novo quando o Chromium assume: ele larga a transmissão da
   pessoa quando qualquer imagem dela sai da sala.
 - Cada live nativa ocupa um lugar da sala (o participante `<userId>:screen`), e o LiveKit aceita 25. Sala cheia recusa o

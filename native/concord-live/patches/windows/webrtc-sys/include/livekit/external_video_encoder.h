@@ -46,7 +46,8 @@ struct SalinhaCrop {
 typedef void (*SalinhaOnEncoded)(void* sink, const SalinhaEncodedFrame* frame);
 
 struct SalinhaEncoderApi {
-  // Bits (1 << SalinhaCodec) que a placa codifica.
+  // Bits (1 << SalinhaCodec) que a placa codifica. Lido para negociar e de novo ao
+  // criar cada encoder: um codec pode perder o lugar nela.
   uint32_t (*codecs)();
   // Nulo = não abriu.
   void* (*open)(const SalinhaEncoderConfig* config,
