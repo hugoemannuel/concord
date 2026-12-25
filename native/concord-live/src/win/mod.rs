@@ -15,6 +15,7 @@ mod plan;
 mod preview;
 mod readback;
 mod resize;
+mod room;
 mod session;
 mod software;
 mod start;

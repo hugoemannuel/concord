@@ -11,6 +11,22 @@ pub fn fit(source: (u32, u32), bounds: (u32, u32)) -> (u32, u32) {
     (even((width * scale).floor() as u32), even((height * scale).floor() as u32))
 }
 
+/// Os encoders por placa recusam vídeo pequeno demais (cada marca tem o seu mínimo).
+pub const SMALLEST: (u32, u32) = (320, 180);
+
+/// O vídeo da live: a fonte dentro da caixa. Uma janela encolhida quase até sumir é
+/// ampliada até o mínimo, na proporção dela enquanto couber.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn video(source: (u32, u32), bounds: (u32, u32)) -> (u32, u32) {
+    let (width, height) = fit(source, bounds);
+    let wanted = (f64::from(SMALLEST.0) / f64::from(width)).max(f64::from(SMALLEST.1) / f64::from(height));
+    if wanted <= 1.0 {
+        return (width, height);
+    }
+    let side = |side, bound, smallest| even((f64::from(side) * wanted) as u32).min(bound).max(smallest);
+    (side(width, bounds.0, SMALLEST.0), side(height, bounds.1, SMALLEST.1))
+}
+
 fn even(side: u32) -> u32 {
     (side & !1).max(2)
 }
@@ -41,6 +57,18 @@ mod tests {
         assert_eq!(fit((1366, 767), (2560, 1440)), (1366, 766));
         assert_eq!(fit((1, 1), (1920, 1080)), (2, 2));
         assert_eq!(fit((0, 0), (1920, 1080)), (2, 2));
+    }
+
+    /// Regressão: a placa recusava a janela encolhida e a live saía do motor nativo.
+    #[test]
+    fn janela_minuscula_vira_o_menor_video_que_a_placa_aceita() {
+        let uhd = (3840, 2160);
+        assert_eq!(video((140, 40), uhd), (630, 180));
+        assert_eq!(video((136, 600), uhd), (320, 1410));
+        assert_eq!(video((1, 1), uhd), (320, 320));
+        assert_eq!(video((3840, 40), uhd), (3840, 180));
+        assert_eq!(video((320, 180), uhd), (320, 180));
+        assert_eq!(video((2560, 1440), (1920, 1080)), (1920, 1080));
     }
 
     #[test]

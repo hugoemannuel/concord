@@ -29,20 +29,28 @@ fn monitors() -> Vec<(HMONITOR, RECT)> {
     list
 }
 
-fn same(rect: &RECT, bounds: &Bounds) -> bool {
-    (rect.left, rect.top) == (bounds.x, bounds.y)
-        && (rect.right - rect.left, rect.bottom - rect.top) == (bounds.width, bounds.height)
+/// O monitor com a maior parte do retângulo. Igualdade não serve: com escala fracionada
+/// (1440p a 150%) o Electron devolve um pixel a mais.
+fn by_bounds(bounds: &Bounds) -> Option<HMONITOR> {
+    let (left, top) = (bounds.x, bounds.y);
+    let rect = RECT { left, top, right: left + bounds.width, bottom: top + bounds.height };
+    Some(unsafe { MonitorFromRect(&rect, MONITOR_DEFAULTTONULL) }).filter(|monitor| !monitor.is_invalid())
 }
 
 /// O monitor na posição do Chromium (`screen:<n>:0`): a ordem dos adaptadores
-/// de vídeo do Windows (`EnumDisplayDevices`), contando só os ligados à área de trabalho.
+/// de vídeo do Windows (`EnumDisplayDevices`), contando também os desligados.
 fn by_index(index: u32, monitors: &[(HMONITOR, RECT)]) -> Option<HMONITOR> {
     let mut device = DISPLAY_DEVICEW { cb: size_of::<DISPLAY_DEVICEW>() as u32, ..Default::default() };
     let names = (0..).map_while(|i| {
-        unsafe { EnumDisplayDevicesW(None, i, &mut device, 0) }.as_bool().then_some((device.StateFlags, device.DeviceName))
+        let found = unsafe { EnumDisplayDevicesW(None, i, &mut device, 0) }.as_bool();
+        found.then_some((device.StateFlags.contains(DISPLAY_DEVICE_ACTIVE), device.DeviceName))
     });
-    let wanted = names.filter(|(flags, _)| flags.contains(DISPLAY_DEVICE_ACTIVE)).nth(index as usize)?.1;
+    let wanted = active_at(index, names)?;
     monitors.iter().map(|m| m.0).find(|&monitor| device_name(monitor) == Some(wanted))
+}
+
+fn active_at<T>(index: u32, mut devices: impl Iterator<Item = (bool, T)>) -> Option<T> {
+    devices.nth(index as usize).filter(|(active, _)| *active).map(|(_, device)| device)
 }
 
 pub fn device_name(monitor: HMONITOR) -> Option<[u16; 32]> {
@@ -65,7 +73,7 @@ impl Target {
             Source::Screen { index, bounds } => {
                 let monitors = monitors();
                 bounds
-                    .and_then(|bounds| monitors.iter().find(|(_, rect)| same(rect, &bounds)).map(|m| m.0))
+                    .and_then(|bounds| by_bounds(&bounds))
                     .or_else(|| by_index(index, &monitors))
                     .map(Self::Monitor)
                     .ok_or_else(|| format!("monitor {index} não encontrado"))
@@ -164,10 +172,22 @@ mod tests {
             width: rect.right - rect.left,
             height: rect.bottom - rect.top,
         };
-        let by_bounds = Target::find(&Source::Screen { index: 99, bounds: Some(bounds) });
-        assert_eq!(by_bounds, Ok(Target::Monitor(monitor)));
-        assert!(Target::find(&Source::Screen { index: 0, bounds: None }).is_ok());
+        // Regressão: com o pixel a mais do Electron valia a ordem, que podia ser de outro monitor.
+        for extra in 0..=2 {
+            let bounds = Bounds { width: bounds.width + extra, height: bounds.height + extra, ..bounds };
+            let found = Target::find(&Source::Screen { index: 99, bounds: Some(bounds) });
+            assert_eq!(found, Ok(Target::Monitor(monitor)));
+        }
+        assert!((0..16).any(|index| Target::find(&Source::Screen { index, bounds: None }).is_ok()));
         assert!(Target::find(&Source::Screen { index: 99, bounds: None }).is_err());
+    }
+
+    #[test]
+    fn a_ordem_conta_as_saidas_desligadas() {
+        let devices = || [(false, 'a'), (true, 'b'), (true, 'c')].into_iter();
+        assert_eq!(active_at(1, devices()), Some('b'));
+        assert_eq!(active_at(0, devices()), None);
+        assert_eq!(active_at(3, devices()), None);
     }
 
     #[test]

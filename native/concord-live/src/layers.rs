@@ -3,7 +3,7 @@
 
 use livekit::options::{VideoEncoding, VideoPreset};
 
-use crate::size::fit;
+use crate::size::{fit, SMALLEST};
 
 const HEIGHT: u32 = 720;
 const BITRATE: u64 = 3_000_000;
@@ -13,7 +13,9 @@ const FPS: f64 = 30.0;
 /// (janela redimensionada, outro degrau). Fonte menor que 720p vai do tamanho que está.
 #[cfg_attr(not(windows), allow(dead_code))]
 pub fn low_scale(size: (u32, u32)) -> f64 {
-    (f64::from(size.1) / f64::from(HEIGHT)).max(1.0)
+    // Janela alta e estreita: reduzir mais daria um vídeo que a placa recusa.
+    let narrow = f64::from(size.0) / f64::from(SMALLEST.0);
+    (f64::from(size.1) / f64::from(HEIGHT)).min(narrow).max(1.0)
 }
 
 /// Só existe se pedida e se a principal for maior que ela.
@@ -43,6 +45,7 @@ mod tests {
         assert_eq!(low_scale((3840, 2160)), 3.0);
         assert_eq!(low_scale((1920, 1080)), 1.5);
         assert_eq!(low_scale((800, 600)), 1.0);
+        assert_eq!(low_scale((480, 2000)), 1.5);
     }
 
     #[test]

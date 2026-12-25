@@ -5,23 +5,24 @@ use std::sync::atomic::Ordering;
 use std::sync::Arc;
 use std::time::Duration;
 
-use livekit::DisconnectReason;
 use livekit::prelude::*;
 use livekit::webrtc::prelude::{RtcAudioSource, RtcVideoSource, VideoResolution};
 use livekit::webrtc::video_source::native::NativeVideoSource;
 use tokio::sync::mpsc::{unbounded_channel, UnboundedReceiver};
+use tokio::sync::watch;
 
 use super::audio::{AudioCapture, Sound};
 use super::controls::{CaptureEvent, Controls, Sizes};
 use super::encoder::{bridge, Codec, Engine, Wanted, Working};
 use super::pipeline::Pipeline;
 use super::plan::{allowed, audio_options, backup_encoding, encoding, video_options, Plan, BACKUP_SIZE};
+use super::room::{connect, on_room, say_goodbye, wait_and_leave, Entered};
 use super::software;
 use super::start::Start;
 use super::target::Target;
 use crate::layers::{low_layer, low_scale};
 use crate::protocol::{Command, ErrorCode, Event, Quality};
-use crate::size::fit;
+use crate::size::{fit, video};
 use crate::stats;
 
 const STATS_EVERY: Duration = Duration::from_secs(2);
@@ -57,17 +58,9 @@ struct Live {
     works: Working,
     video: LocalVideoTrack,
     _audio: Option<AudioCapture>,
-    room: Room,
+    room: Arc<Room>,
     room_events: UnboundedReceiver<RoomEvent>,
     capture_events: UnboundedReceiver<CaptureEvent>,
-}
-
-async fn connect(start: &Start) -> Result<(Room, UnboundedReceiver<RoomEvent>), Failure> {
-    let mut options = RoomOptions::default();
-    // Não assina ninguém (o token nem deixa); o SFU pausa camadas sem espectador.
-    options.auto_subscribe = false;
-    options.dynacast = true;
-    Room::connect(&start.url, &start.token, options).await.map_err(|e| Failure::new(ErrorCode::ConnectFailed, e))
 }
 
 async fn publish_video(room: &Room, plan: &Plan) -> Result<(LocalVideoTrack, NativeVideoSource), Failure> {
@@ -108,7 +101,7 @@ async fn blocking<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) 
     tokio::task::spawn_blocking(work).await.map_err(|e| Failure::new(ErrorCode::CaptureFailed, e))
 }
 
-async fn go_live(start: &Start, emit: &Emit) -> Result<Live, Failure> {
+async fn go_live(start: &Start, emit: &Emit, entered: watch::Sender<Entered>) -> Result<Live, Failure> {
     let capture_failed = |e: String| Failure::new(ErrorCode::CaptureFailed, e);
     let target = Target::find(&start.source).map_err(capture_failed)?;
     let (encoder, codec) = (start.encoder, start.codec);
@@ -129,7 +122,7 @@ async fn go_live(start: &Start, emit: &Emit) -> Result<Live, Failure> {
     // Janela minimizada (a sala trocou): o tamanho que ela diz agora não é o que terá.
     let whole = (start.quality.width, start.quality.height);
     let source = if target.minimized() { whole } else { pipeline.size };
-    let size = fit(source, whole);
+    let size = video(source, whole);
 
     let wanted = Wanted {
         choice: codec,
@@ -138,13 +131,13 @@ async fn go_live(start: &Start, emit: &Emit) -> Result<Live, Failure> {
         low: low_layer(size, start.simulcast).map(|layer| (layer.width, layer.height)),
         backup: fit(size, BACKUP_SIZE),
     };
-    let (connected, works) = tokio::join!(connect(start), blocking(move || engine.rehearse(&wanted)));
-    let (room, room_events) = connected?;
+    let (connected, works) = tokio::join!(connect(&start.url, &start.token, entered), blocking(move || engine.rehearse(&wanted)));
+    let (room, room_events) = connected.map_err(|e| Failure::new(ErrorCode::ConnectFailed, e))?;
     let works = works?;
     bridge::limit_to(&works);
     let quality = allowed(start.quality, works.codec);
     controls.set_quality(quality);
-    let plan = Plan { works, quality, size: fit(source, (quality.width, quality.height)) };
+    let plan = Plan { works, quality, size: video(source, (quality.width, quality.height)) };
 
     let (video, source) = publish_video(&room, &plan).await?;
     controls.set_sink(Some(source));
@@ -234,8 +227,7 @@ impl Live {
             std::mem::forget(self.room);
             return;
         }
-        // Sala fora do ar não segura o fim da live.
-        let _ = tokio::time::timeout(Duration::from_secs(2), self.room.close()).await;
+        say_goodbye(&self.room).await;
     }
 }
 
@@ -271,15 +263,6 @@ fn on_capture(event: Option<CaptureEvent>, waiting: &mut bool, emit: &Emit) -> O
     }
 }
 
-fn on_room(event: Option<RoomEvent>) -> Option<&'static str> {
-    match event {
-        // Quem modera tirou a live da sala: o app não deve voltar sozinho.
-        Some(RoomEvent::Disconnected { reason: DisconnectReason::ParticipantRemoved }) => Some("removed"),
-        Some(RoomEvent::Disconnected { .. }) | None => Some("disconnected"),
-        Some(_) => None,
-    }
-}
-
 fn fail(emit: &Emit, failure: Failure) {
     emit(Event::Error { code: failure.code, message: failure.message });
 }
@@ -297,9 +280,13 @@ async fn stopped(commands: &mut UnboundedReceiver<Command>, later: &mut Vec<Comm
 /// Roda a live até acabar; devolve o motivo (vai no evento `ended`).
 pub async fn run(start: Start, mut commands: UnboundedReceiver<Command>, emit: Emit) -> &'static str {
     let mut later = Vec::new();
+    let (entering, entered) = watch::channel(None);
     let live = tokio::select! {
-        live = go_live(&start, &emit) => live,
-        () = stopped(&mut commands, &mut later) => return "stopped",
+        live = go_live(&start, &emit, entering) => live,
+        () = stopped(&mut commands, &mut later) => {
+            wait_and_leave(entered).await;
+            return "stopped";
+        }
     };
     let mut live = match live {
         Ok(live) => live,
@@ -349,13 +336,5 @@ mod tests {
     fn so_a_live_que_o_chromium_assume_acaba_sem_despedida() {
         assert!(taken_over("encoder_failed") && taken_over("capture_failed"));
         assert!(!taken_over("stopped") && !taken_over("capture_ended") && !taken_over("removed"));
-    }
-
-    #[test]
-    fn remocao_pela_moderacao_tem_motivo_proprio() {
-        let removed = RoomEvent::Disconnected { reason: DisconnectReason::ParticipantRemoved };
-        assert_eq!(on_room(Some(removed)), Some("removed"));
-        let lost = RoomEvent::Disconnected { reason: DisconnectReason::UnknownReason };
-        assert_eq!(on_room(Some(lost)), Some("disconnected"));
     }
 }

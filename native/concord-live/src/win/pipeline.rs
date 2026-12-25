@@ -22,7 +22,7 @@ use super::preview::Preview;
 use super::resize::Resize;
 use super::target::{hdr_white, Target, DEFAULT_SDR_WHITE};
 use crate::protocol::Event;
-use crate::size::{fit, frame_interval};
+use crate::size::{frame_interval, video};
 
 /// Com a tela parada, o último quadro se repete neste ritmo: quem entra vê logo
 /// e a imagem termina de ficar nítida.
@@ -239,7 +239,7 @@ impl Worker {
     fn measure(&mut self, now: Duration) -> Option<Sizes> {
         let source = self.resize.update(self.latest.as_ref()?.captured.size, now);
         let quality = self.controls.quality();
-        Some(Sizes { source, video: fit(source, (quality.width, quality.height)) })
+        Some(Sizes { source, video: video(source, (quality.width, quality.height)) })
     }
 
     fn input(&self, captured: &Captured) -> Input {

@@ -32,7 +32,7 @@ O encoder da placa e a CPU sobram. O que falta é a captura: o Chromium copia ca
 
 O helper `native/concord-live` ganha o alvo `x86_64-pc-windows-msvc`, com LiveKit 0.15:
 
-- **Captura**: Windows.Graphics.Capture (janela e monitor), sem borda, com o relógio do próprio quadro. Quadro
+- **Captura**: Windows.Graphics.Capture (janela e monitor), sem borda no Windows 11, com o relógio do próprio quadro. Quadro
   parado é repetido devagar. Em monitor HDR a captura é em ponto flutuante e convertida para SDR.
 - **Tudo na placa**: a textura capturada é reduzida e convertida para NV12 (BT.709) por shader e entregue ao encoder
   sem passar pela memória do processador.
@@ -126,6 +126,8 @@ Janelas de lado ímpar ou fora de múltiplo de 4 (1367×767, 1920×1032): VMAF 1
   testes de unidade, mas nenhum foi medido em aparelho de verdade. A reserva é o Chromium.
 - 4K foi medido com uma janela de 3840×2160 num monitor de 1440p.
 - Quem assiste continua decodificando no Chromium.
+- No Windows 10 o sistema desenha uma borda amarela na tela de quem transmite, como já fazia na captura do Chromium.
+  Quem ligou "Ocultar borda amarela ao transmitir" continua no Chromium lá, que tem a captura antiga, sem borda.
 - Na primeira live o Firewall do Windows pode perguntar sobre o `concord-live.exe`, como já fazia com o `salinha.exe`: o
   WebRTC abre portas de escuta. A live funciona com qualquer resposta, porque só usa conexões de saída.
 - No app do celular, quem assistia pode ter de abrir a live de novo quando o Chromium assume: ele larga a transmissão da
