@@ -124,7 +124,6 @@ export function createScreenShare(deps: ScreenShareDeps): ScreenShareSession {
    * parar antes): avisar o fim tiraria quem assiste do destaque e zeraria os espectadores.
    */
   const takeOver = async (sourceId: string): Promise<void> => {
-    const { callId } = get()
     set({ localScreenStream: null })
     takingOver = true
     try {
@@ -134,7 +133,8 @@ export function createScreenShare(deps: ScreenShareDeps): ScreenShareSession {
     }
     if (screen) return
     notifyScreenShareEnded()
-    if (get().callId === callId && get().isScreenSharing) markStopped()
+    // Mesmo se a chamada foi refeita no meio: ela também ouviu que a live está no ar.
+    if (get().isScreenSharing) markStopped()
   }
 
   /** A live nativa acabou sem eu pedir: parou de vez, ou volta pelo Chromium. */

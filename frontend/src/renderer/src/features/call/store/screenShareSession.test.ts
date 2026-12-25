@@ -223,6 +223,24 @@ describe('live pelo motor nativo', () => {
     expect(announce.mock.calls.map(([, active]) => active)).toEqual([true, false, false])
   })
 
+  // Regressão: a captura era solta, e o app seguia mostrando e avisando que transmitia.
+  it('a chamada foi refeita enquanto o Chromium assumia: a live acaba na nova também', async () => {
+    const { share, get, change, media, announce } = setup()
+    native.tryNativeLive.mockResolvedValueOnce(onAir(fakeStream()))
+    await share.start()
+    let capture: (stream: MediaStream) => void = () => {}
+    rtc.getDisplayStream.mockReturnValueOnce(new Promise((resolve) => (capture = resolve)))
+    request().onEnded({ next: 'chromium', sourceId: 'window:42:0' })
+    await flush()
+    change({ callId: 'c2' })
+    share.sendState('c2')
+    capture(fakeStream())
+    await flush()
+    expect(media.publishScreen).not.toHaveBeenCalled()
+    expect(get().isScreenSharing).toBe(false)
+    expect(announce).toHaveBeenLastCalledWith('c2', false)
+  })
+
   it('caiu no meio e o Chromium também não conseguiu: aí a live acabou para todos', async () => {
     const { share, get, announce } = setup()
     native.tryNativeLive.mockResolvedValueOnce(onAir(fakeStream()))

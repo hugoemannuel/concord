@@ -25,13 +25,20 @@ const TARGET_RATIO = 0.5
 /** Soltando quadros com o alvo abaixo disso = banda; acima = CPU. */
 const BANDWIDTH_DROP_RATIO = 0.8
 
-function activeVideo(report: RTCStatsReport): Stat | null {
-  let best: Stat | null = null
+/** O nome que o LiveKit dá à camada de baixo (720p). Camada única vem sem nome. */
+const LOW_RID = 'q'
+
+/**
+ * O envio da camada principal; null = pausada. A de 720p não serve no lugar dela: tem a
+ * própria banda, e fica sozinha quando só alguém de celular ou internet fraca assiste.
+ */
+function mainVideo(report: RTCStatsReport): Stat | null {
+  let main: Stat | null = null
   report.forEach((stat: Stat) => {
-    if (stat.type !== 'outbound-rtp' || stat.kind !== 'video' || stat.active === false) return
-    if (!best || (num(stat.bytesSent) ?? 0) > (num(best.bytesSent) ?? 0)) best = stat
+    if (stat.type !== 'outbound-rtp' || stat.kind !== 'video' || stat.rid === LOW_RID) return
+    if (stat.active !== false) main = stat
   })
-  return best
+  return main
 }
 
 function droppingFrames(out: Stat, source: Stat | undefined): boolean {
@@ -65,9 +72,9 @@ function softwareCodec(report: RTCStatsReport, out: Stat): MarkedCodec | null {
   return /libaom|software|fallback/i.test(String(out.encoderImplementation ?? '')) ? marked : null
 }
 
-/** null = envio pausado (ninguém vendo) ou ainda sem envio: não conta. */
+/** null = principal pausada (ninguém a vê) ou ainda sem envio: não conta. */
 export function adaptSample(report: RTCStatsReport, budgetBps: number): AdaptSample | null {
-  const out = activeVideo(report)
+  const out = mainVideo(report)
   if (!out) return null
   const source = report.get(out.mediaSourceId as string) as Stat | undefined
   return { limited: limitation(out, source, budgetBps), softwareCodec: softwareCodec(report, out) }
