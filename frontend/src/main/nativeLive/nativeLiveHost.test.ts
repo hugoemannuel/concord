@@ -42,7 +42,7 @@ class FakeChild extends EventEmitter implements LiveChild {
     if (this.code !== null) return
     this.code = code
     // Como num processo: o que já foi escrito chega antes do fim.
-    setTimeout(() => this.emit('exit', code, null), 5)
+    setTimeout(() => this.emit('close', code, null), 5)
   }
 }
 
@@ -189,6 +189,19 @@ describe('NativeLiveHost', () => {
     expect(host.handOver()).toBe('window:42:0')
     expect(picker.prefer).toHaveBeenCalledExactlyOnceWith('window:42:0')
     expect(host.handOver()).toBeNull()
+  })
+
+  // Regressão: a troca de chamada falhava com o helper no ar, o Chromium assumia e o
+  // helper seguia transmitindo na chamada antiga, sem ninguém para pará-lo.
+  it('o Chromium assume com o helper ainda no ar: ele para', async () => {
+    const helper = new FakeChild()
+    const { host, until } = setup({ spawnLive: () => helper })
+    const gone = new Promise((resolve) => helper.on('close', resolve))
+    await host.pick()
+    await host.start(request('ok'))
+    await until('published')
+    expect(host.handOver()).toBe('window:42:0')
+    expect(await gone).toBe(0)
   })
 
   it('desligou o motor no seletor: a escolha vai para o Chromium sem começar nada', async () => {

@@ -12,8 +12,8 @@ import { hasLayers, nativeQuality, nativeStatsReport, stampNativeStats } from '.
 import type { PreviewImage } from './nativeLivePreview'
 import { ScreenAdapt } from './screenAdapt'
 import { encoderInfoFromReport, type ScreenEncoderInfo } from './screenEncoderInfo'
-import type { ScreenProfile } from './screenProfile'
-import type { ScreenShareQuality } from './screenShareQuality'
+import { softwareProfile, type ScreenProfile } from './screenProfile'
+import { qualityFor, type ScreenShareQuality } from './screenShareQuality'
 import type { ScreenSound } from './screenSound'
 import type { ScreenStatsInput } from './screenStats'
 import { describeNativeChoice, noteScreenCodecChoice } from './screenCodecChoice'
@@ -79,6 +79,7 @@ export class NativeLiveSession implements NativeScreen {
   private choiceNoted = false
   /** Saiu com a camada extra de 720p? */
   private layers: boolean
+  private profile: ScreenProfile
   /** O último degrau mandado ao helper. */
   private sent: NativeLiveQuality | null = null
   /** O que o helper publicou. */
@@ -91,6 +92,7 @@ export class NativeLiveSession implements NativeScreen {
     private chosen: ScreenShareQuality
   ) {
     this.layers = deps.simulcast
+    this.profile = deps.profile
   }
 
   /** No Linux a prévia é a própria live vinda do servidor (camada de baixo). */
@@ -110,13 +112,11 @@ export class NativeLiveSession implements NativeScreen {
     if (this.phase !== 'idle') return 'failed'
     this.phase = 'starting'
     const result = new Promise<NativeStartResult>((resolve) => (this.settle = resolve))
-    this.unsubscribe = this.deps.bridge.onEvent((event) => this.handle(event))
     try {
       const { token, identity } = await this.deps.token()
       this.identity = identity
       // Pararam a live enquanto o token vinha: não abre o helper.
-      if (this.phase === 'starting' && !(await this.deps.bridge.start(this.request(token))))
-        this.finishStart('failed')
+      if (this.phase === 'starting') await this.open(token)
     } catch (err) {
       this.failure = err
       this.finishStart('failed')
@@ -124,10 +124,18 @@ export class NativeLiveSession implements NativeScreen {
     return result
   }
 
+  private async open(token: string): Promise<void> {
+    const opened = await this.deps.bridge.start(this.request(token))
+    if (!opened) return this.finishStart('failed')
+    // Só agora: antes disso os eventos ainda são da live anterior (a sala trocou).
+    if (this.phase === 'starting')
+      this.unsubscribe = this.deps.bridge.onEvent((event) => this.handle(event))
+  }
+
   private request(token: string): NativeLiveStart {
     // Fonte já escolhida: o tempo até o ar conta daqui (no Linux, do primeiro quadro).
     if (this.deps.surface !== null) this.capturedAt = performance.now()
-    this.sent = nativeQuality(this.chosen, {}, this.deps.profile)
+    this.sent = nativeQuality(this.chosen, {}, this.profile)
     return {
       url: this.deps.url,
       token,
@@ -144,13 +152,13 @@ export class NativeLiveSession implements NativeScreen {
 
   /** A pessoa escolheu outro degrau. */
   setQuality(quality: ScreenShareQuality): void {
-    this.chosen = quality
-    this.send(quality)
-    this.adapt?.choose(quality)
+    this.chosen = qualityFor(quality, this.profile)
+    this.send(this.chosen)
+    this.adapt?.choose(this.chosen)
   }
 
   private send(quality: ScreenShareQuality): void {
-    const next = nativeQuality(quality, this.source ?? {}, this.deps.profile)
+    const next = nativeQuality(quality, this.source ?? {}, this.profile)
     if (this.sent && sameQuality(this.sent, next)) return
     this.sent = next
     this.deps.bridge.setQuality(next)
@@ -270,6 +278,9 @@ export class NativeLiveSession implements NativeScreen {
     this.phase = 'live'
     this.published = published
     if (this.capturedAt !== null) noteLiveStart(performance.now() - this.capturedAt)
+    // Na hora H nenhum codificador da placa abriu: valem os limites do processador.
+    if (published.codec === 'vp9') this.profile = softwareProfile(this.profile)
+    this.chosen = qualityFor(this.chosen, this.profile)
     this.send(this.chosen)
     this.watchQuality()
     this.settle('started')
@@ -299,7 +310,7 @@ export class NativeLiveSession implements NativeScreen {
   private watchQuality(): void {
     this.adapt?.stop()
     const source = this.source ?? {}
-    const { profile } = this.deps
+    const { profile } = this
     this.adapt = new ScreenAdapt(
       {
         read: async () => (this.stats.length ? nativeStatsReport(this.stats) : null),

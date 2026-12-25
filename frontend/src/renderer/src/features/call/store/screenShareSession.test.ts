@@ -183,6 +183,21 @@ describe('live pelo motor nativo', () => {
     expect(get().screenSharers).toContain('eu')
   })
 
+  // Regressão: reconectar ao servidor no meio da troca anunciava o fim da live.
+  it('reconectei enquanto o Chromium assumia: a live segue no ar para a sala', async () => {
+    const { share, announce } = setup()
+    native.tryNativeLive.mockResolvedValueOnce(onAir(fakeStream()))
+    await share.start()
+    let capture: (stream: MediaStream) => void = () => {}
+    rtc.getDisplayStream.mockReturnValueOnce(new Promise((resolve) => (capture = resolve)))
+    request().onEnded({ next: 'chromium', sourceId: 'window:42:0' })
+    await flush()
+    share.sendState('c1')
+    expect(announce).toHaveBeenLastCalledWith('c1', true)
+    capture(fakeStream())
+    await flush()
+  })
+
   it('caiu no meio e o Chromium também não conseguiu: aí a live acabou para todos', async () => {
     const { share, get, announce } = setup()
     native.tryNativeLive.mockResolvedValueOnce(onAir(fakeStream()))
@@ -225,8 +240,11 @@ describe('live pelo motor nativo', () => {
     await flush()
     expect(get().isScreenSharing).toBe(false)
     expect(native.tryNativeLive).toHaveBeenCalledTimes(1)
-    request().onEnded({ next: 'pickAgain' })
+    request().onEnded({ next: 'pickAgain', needsClick: true })
+    await flush()
+    expect(native.tryNativeLive).toHaveBeenCalledTimes(1)
     expect(showToast.error).toHaveBeenCalledTimes(1)
+    request().onEnded({ next: 'pickAgain', needsClick: false })
     await flush()
     expect(native.tryNativeLive).toHaveBeenCalledTimes(2)
   })

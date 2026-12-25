@@ -22,7 +22,7 @@ export function windowsSupported(release: string): boolean {
 /** O que usamos do processo da pergunta (o teste passa um falso). */
 export interface ProbeChild {
   stdout: Readable | null
-  on(event: 'exit' | 'error', listener: () => void): unknown
+  on(event: 'close' | 'error', listener: () => void): unknown
   kill(): boolean
 }
 
@@ -55,8 +55,8 @@ export function probeEncoders(spawnProbe: () => ProbeChild): Promise<NativeLiveE
         if (event?.event === 'capabilities') finish(event.supported ? event.encoders : null)
       }
     })
-    // Saiu sem dizer nada (o que já foi dito resolveu antes).
-    child.on('exit', () => setTimeout(() => finish(null), 0))
+    // Saiu sem dizer nada (no `exit` a resposta ainda pode estar no pipe).
+    child.on('close', () => finish(null))
     child.on('error', () => finish(null))
   })
 }

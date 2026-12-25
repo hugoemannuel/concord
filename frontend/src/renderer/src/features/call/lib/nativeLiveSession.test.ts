@@ -305,6 +305,33 @@ describe('NativeLiveSession no Windows (fonte escolhida no app)', () => {
     expect(deps.onView).toHaveBeenLastCalledWith(expect.objectContaining({ chosen: '2160p 60' }))
   })
 
+  it('nenhum codificador da placa abriu: segue com o que o processador faz', async () => {
+    const { bridge, deps, session } = setup({ profile: NATIVE_PROFILE, surface: 'window' })
+    session.setQuality({ resolution: 'source', frameRate: 60 })
+    const started = session.start()
+    await flush()
+    bridge.emit({ event: 'published', codec: 'vp9', audio: true })
+    await started
+    bridge.emit({ event: 'capturing', width: 3840, height: 2160 })
+    const cpu = { width: 1920, height: 1080, fps: 30, maxBitrate: 5_000_000 }
+    expect(bridge.qualities.at(-1)).toEqual(cpu)
+    expect(deps.onView).toHaveBeenLastCalledWith(expect.objectContaining({ chosen: '1080p 30' }))
+  })
+
+  // Regressão: na troca de chamada, o fim da live antiga era lido como falha da nova.
+  it('só escuta o helper depois que ele abriu para esta live', async () => {
+    const { bridge, session } = setup({ profile: NATIVE_PROFILE, surface: 'window' })
+    let accept: () => void = () => {}
+    bridge.start = () => new Promise((resolve) => (accept = () => resolve(true)))
+    const started = session.start()
+    await flush()
+    bridge.emit({ event: 'ended', reason: 'disconnected' })
+    accept()
+    await flush()
+    bridge.emit({ event: 'published', codec: 'h265', audio: true })
+    expect(await started).toBe('started')
+  })
+
   it('telemetria e painel: o codec, a placa, o som e o tipo da fonte', async () => {
     takeScreenCodecChoice()
     const { bridge, session } = await startWindows()

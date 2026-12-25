@@ -135,7 +135,7 @@ describe('tryNativeLive no Linux (seletor do sistema)', () => {
     await goLive(req)
     emit({ event: 'ended', reason: 'disconnected' })
     await flush()
-    expect(req.onEnded).toHaveBeenCalledExactlyOnceWith({ next: 'pickAgain' })
+    expect(req.onEnded).toHaveBeenCalledExactlyOnceWith({ next: 'pickAgain', needsClick: false })
     expect(useNativeLiveStore.getState()).toMatchObject({ failed: false, live: false })
   })
 })
@@ -194,6 +194,26 @@ describe('tryNativeLive no Windows (seletor do app)', () => {
     await flush()
     expect(req.onEnded).toHaveBeenCalledExactlyOnceWith({ next: 'chromium', sourceId: 'window:42:0' })
     expect(nativeLiveActive()).toBe(false)
+  })
+
+  it('caiu sem fonte guardada: o seletor do app só abre com um clique', async () => {
+    bridge.handOver.mockResolvedValueOnce(null)
+    const req = request()
+    await goLive(req)
+    emit({ event: 'ended', reason: 'helper_exit' })
+    await flush()
+    expect(req.onEnded).toHaveBeenCalledExactlyOnceWith({ next: 'pickAgain', needsClick: true })
+  })
+
+  // Regressão: a placa demorava a responder, o clique vencia e aparecia um erro.
+  it('a placa demora a responder: esta live vai pelo Chromium enquanto o clique vale', async () => {
+    vi.useFakeTimers()
+    useNativeLiveStore.setState({ load: () => new Promise(() => {}) })
+    const result = tryNativeLive(request())
+    await vi.advanceTimersByTimeAsync(3000)
+    vi.useRealTimers()
+    expect(await result).toEqual({ status: 'fallback' })
+    expect(bridge.pick).not.toHaveBeenCalled()
   })
 
   it('a janela fechou ou a permissão foi tirada: só para', async () => {
@@ -265,7 +285,7 @@ describe('followNativeLive (conectei a uma sala de voz)', () => {
     const req = request()
     await goLive(req)
     followNativeLive(media(), 'c2')
-    expect(req.onEnded).toHaveBeenCalledExactlyOnceWith({ next: 'pickAgain' })
+    expect(req.onEnded).toHaveBeenCalledExactlyOnceWith({ next: 'pickAgain', needsClick: false })
     expect(bridge.stop).toHaveBeenCalledTimes(1)
   })
 })

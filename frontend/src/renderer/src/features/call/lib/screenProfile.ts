@@ -68,17 +68,52 @@ export function sourceLimit({ presets }: ScreenProfile): string {
   return height >= UHD.height ? '4K' : `${height}p`
 }
 
+/** O perfil até um tamanho; a Fonte para nele. */
+function upTo(profile: ScreenProfile, width: number, height: number): ScreenProfile {
+  const { resolutions, fast, presets } = profile
+  const fits = (r: ScreenResolution): boolean =>
+    r === 'source' || (width >= presets[r].box.width && height >= presets[r].box.height)
+  const { source } = presets
+  const box = {
+    width: Math.min(width, source.box.width),
+    height: Math.min(height, source.box.height)
+  }
+  return {
+    ...profile,
+    resolutions: resolutions.filter(fits),
+    fast: fast.filter(fits),
+    presets: { ...presets, source: { ...source, box } }
+  }
+}
+
+/** O teto de banda do codificador do processador. */
+const SOFTWARE_BITRATE = 5_000_000
+
 /**
  * O que o processador acompanha (native/concord-live/src/win/software.rs): 60 fps só em
  * 720p, e nem isso no computador com poucos núcleos, em que o helper anuncia 720p.
  */
-function software(
-  resolutions: readonly ScreenResolution[]
-): Pick<ScreenProfile, 'fast' | 'initial'> {
+export function softwareProfile(native: ScreenProfile): ScreenProfile {
+  const { resolutions, presets, ...profile } = upTo(native, FULL_HD.width, FULL_HD.height)
+  const cap = ({ box, bitrate }: ScreenPreset): ScreenPreset => ({
+    box,
+    bitrate: {
+      30: Math.min(bitrate[30], SOFTWARE_BITRATE),
+      60: Math.min(bitrate[60], SOFTWARE_BITRATE)
+    }
+  })
   const strong = resolutions.includes('1080p')
   return {
+    ...profile,
+    resolutions,
     fast: strong ? ['720p'] : [],
-    initial: { resolution: strong ? '1080p' : '720p', frameRate: 30 }
+    initial: { resolution: strong ? '1080p' : '720p', frameRate: 30 },
+    presets: {
+      '720p': cap(presets['720p']),
+      '1080p': cap(presets['1080p']),
+      '1440p': cap(presets['1440p']),
+      source: cap(presets.source)
+    }
   }
 }
 
@@ -92,16 +127,6 @@ export function nativeProfile(encoders: readonly NativeLiveEncoder[]): ScreenPro
   const width = Math.max(...encoders.map((encoder) => encoder.maxWidth))
   const height = Math.max(...encoders.map((encoder) => encoder.maxHeight))
   if (width >= UHD.width && height >= UHD.height) return NATIVE_PROFILE
-  const { presets } = NATIVE_PROFILE
-  const fits = (r: ScreenResolution): boolean =>
-    r === 'source' || (width >= presets[r].box.width && height >= presets[r].box.height)
-  const resolutions = NATIVE_PROFILE.resolutions.filter(fits)
-  const box = { width: Math.min(width, UHD.width), height: Math.min(height, UHD.height) }
-  const hardware = encoders.some((encoder) => encoder.hardware)
-  return {
-    ...NATIVE_PROFILE,
-    ...(hardware ? {} : software(resolutions)),
-    resolutions,
-    presets: { ...presets, source: { ...presets.source, box } }
-  }
+  const profile = upTo(NATIVE_PROFILE, width, height)
+  return encoders.some((encoder) => encoder.hardware) ? profile : softwareProfile(profile)
 }

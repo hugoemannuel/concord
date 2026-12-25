@@ -1,4 +1,8 @@
-import type { NativeLiveEnd, NativeLiveSource } from '../../../../../shared/nativeLive'
+import type {
+  NativeLiveAvailability,
+  NativeLiveEnd,
+  NativeLiveSource
+} from '../../../../../shared/nativeLive'
 import type { NativeLiveApi } from '../../../../../preload/nativeLiveApi'
 import { getScreenToken } from '../api/calls'
 import { LIVEKIT_URL } from '../../../shared/lib/config'
@@ -28,10 +32,12 @@ export type NativeShareResult =
 /**
  * A live acabou sem ninguém pedir para parar, e agora: `nothing` = a fonte fechou ou
  * a permissão foi tirada; `chromium` = ele segue com a mesma fonte; `pickAgain` =
- * falta escolher a tela de novo.
+ * falta escolher a tela de novo, o que no seletor do app exige um clique.
  */
 export type NativeLiveOutcome =
-  { next: 'nothing' } | { next: 'chromium'; sourceId: string } | { next: 'pickAgain' }
+  | { next: 'nothing' }
+  | { next: 'chromium'; sourceId: string }
+  | { next: 'pickAgain'; needsClick: boolean }
 
 export interface NativeShareRequest {
   callId: string
@@ -69,9 +75,18 @@ const profileHere = (): ScreenProfile =>
 
 export async function tryNativeLive(request: NativeShareRequest): Promise<NativeShareResult> {
   const bridge = window.api?.nativeLive
-  const availability = bridge ? await store.getState().load() : null
+  const availability = bridge ? await availabilityInTime() : null
   if (!bridge || !availability?.available) return { status: 'fallback' }
   return availability.picker ? shareFromPicker(bridge, request) : shareFromPortal(bridge, request)
+}
+
+/** O seletor (o do app e o do Chromium) só abre com um clique de até 5 s atrás. */
+const CLICK_LASTS_MS = 3000
+
+/** O que a placa faz; null = ela não respondeu a tempo, e esta live vai pelo Chromium. */
+function availabilityInTime(): Promise<NativeLiveAvailability | null> {
+  const late = new Promise<null>((resolve) => setTimeout(() => resolve(null), CLICK_LASTS_MS))
+  return Promise.race([store.getState().load(), late])
 }
 
 async function shareFromPortal(
@@ -177,7 +192,8 @@ async function resume(onAir: OnAir): Promise<void> {
 async function fallBack(onAir: OnAir): Promise<void> {
   noteFault(onAir)
   const sourceId = await handOver(onAir.bridge)
-  finish(onAir, sourceId ? { next: 'chromium', sourceId } : { next: 'pickAgain' })
+  if (sourceId) finish(onAir, { next: 'chromium', sourceId })
+  else finish(onAir, { next: 'pickAgain', needsClick: onAir.kind !== null })
 }
 
 function finish(onAir: OnAir, outcome: NativeLiveOutcome): void {
@@ -249,7 +265,7 @@ export function followNativeLive(media: CallMedia, callId: string): void {
   onAir.callId = callId
   if (onAir.kind) return void resume(onAir)
   onAir.session?.stop()
-  finish(onAir, { next: 'pickAgain' })
+  finish(onAir, { next: 'pickAgain', needsClick: false })
 }
 
 /** Linux: a minha prévia é a minha tela vinda do servidor (camada de baixo). */

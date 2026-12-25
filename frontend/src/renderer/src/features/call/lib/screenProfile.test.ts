@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { NativeLiveEncoder } from '../../../../../shared/nativeLive'
-import { CHROMIUM_PROFILE, NATIVE_PROFILE, nativeProfile, sourceLimit } from './screenProfile'
+import { CHROMIUM_PROFILE, NATIVE_PROFILE, nativeProfile, softwareProfile, sourceLimit } from './screenProfile'
 import { captureSize, qualityFor, screenEncoding } from './screenShareQuality'
 
 const UHD = { width: 3840, height: 2160 }
@@ -68,8 +68,24 @@ describe('nativeProfile', () => {
     expect(weak.initial).toEqual({ resolution: '720p', frameRate: 30 })
     expect(nativeProfile([encoder(1920, 1088)])).toMatchObject({
       initial: NATIVE_PROFILE.initial,
-      fast: NATIVE_PROFILE.fast
+      fast: ['720p', '1080p', 'source']
     })
+  })
+
+  // Regressão: a banda pedida passava do teto do processador, e o controlador lia isso como
+  // internet ruim ("Qualidade reduzida pela sua conexão", descendo e subindo sem parar).
+  it('só no processador: não pede mais banda do que ele usa', () => {
+    for (const profile of [
+      nativeProfile([encoder(1280, 720, false)]),
+      nativeProfile([encoder(1920, 1080, false)]),
+      softwareProfile(NATIVE_PROFILE)
+    ])
+      for (const resolution of profile.resolutions)
+        for (const frameRate of [30, 60] as const) {
+          const { maxBitrate } = screenEncoding({ resolution, frameRate }, UHD, profile)
+          expect(maxBitrate).toBeLessThanOrEqual(5_000_000)
+        }
+    expect(captureSize('source', UHD, softwareProfile(NATIVE_PROFILE)).height).toBe(1080)
   })
 
   it('uma escolha que o motor não faz vira a mais próxima que ele faz', () => {

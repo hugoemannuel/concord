@@ -29,8 +29,10 @@ describe('probeEncoders', () => {
   it('lê a linha do helper', async () => {
     const child = new FakeProbe()
     const probe = probeEncoders(() => child)
-    child.stdout.write(line(true))
+    // O processo pode acabar antes de a resposta chegar.
     child.emit('exit')
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    child.stdout.write(line(true))
     expect(await probe).toEqual([NVENC])
 
     const noGpu = new FakeProbe()
@@ -47,7 +49,7 @@ describe('probeEncoders', () => {
 
     const quiet = new FakeProbe()
     const silent = probeEncoders(() => quiet)
-    quiet.emit('exit')
+    quiet.emit('close')
     expect(await silent).toBeNull()
 
     expect(

@@ -86,6 +86,8 @@ export function createScreenShare(deps: ScreenShareDeps): ScreenShareSession {
   /** A captura do Chromium (null na live nativa). */
   let screen: MediaStream | null = null
   let pending = false
+  /** O Chromium está assumindo a live nativa que caiu: para a sala, ela segue no ar. */
+  let takingOver = false
   // Som só da janela compartilhada (Windows), quando o helper nativo captura
   let windowAudio: WindowAudio | null = null
 
@@ -124,7 +126,8 @@ export function createScreenShare(deps: ScreenShareDeps): ScreenShareSession {
   const takeOver = async (sourceId: string): Promise<void> => {
     const { callId } = get()
     set({ isScreenSharing: false, localScreenStream: null })
-    await start(sourceId)
+    takingOver = true
+    await start(sourceId).finally(() => (takingOver = false))
     if (!get().isScreenSharing && get().callId === callId) markStopped()
   }
 
@@ -135,7 +138,7 @@ export function createScreenShare(deps: ScreenShareDeps): ScreenShareSession {
     if (get().isScreenSharing && !screen) stop()
     if (outcome.next !== 'pickAgain') return
     showToast.error('A transmissão pelo motor nativo caiu. Escolha a tela de novo.')
-    void start()
+    if (!outcome.needsClick) void start()
   }
 
   /**
@@ -305,7 +308,8 @@ export function createScreenShare(deps: ScreenShareDeps): ScreenShareSession {
       }
     },
 
-    sendState: (callId) => deps.announce(callId, screen !== null || nativeLiveActive()),
+    sendState: (callId) =>
+      deps.announce(callId, screen !== null || takingOver || nativeLiveActive()),
 
     sendPreview: (callId) => {
       const { localScreenStream, isScreenSharing, callId: current } = get()

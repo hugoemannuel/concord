@@ -144,7 +144,7 @@ describe('LiveProcess', () => {
     child.say('{"event":"ended","reason":"stopped"}\n')
     await flush()
     expect(gone).toBe(false)
-    child.emit('exit', 0)
+    child.emit('close', 0)
     await halted
     expect(events).toEqual([])
     expect(live.start('/helper', START)).toBe(true)
@@ -189,7 +189,7 @@ describe('LiveProcess', () => {
     live.stop()
     child.say('{"event":"stats","stats":[]}\n{"event":"ended","reason":"stopped"}\n')
     await flush()
-    child.emit('exit', 0)
+    child.emit('close', 0)
     expect(events).toEqual([])
   })
 
@@ -198,7 +198,7 @@ describe('LiveProcess', () => {
     live.start('/helper', START)
     child.say('{"event":"ended","reason":"stopped"}\n')
     await flush()
-    child.emit('exit', 0)
+    child.emit('close', 0)
     expect(events).toEqual([{ event: 'ended', reason: 'stopped' }])
     expect(live.running).toBe(false)
     expect(mainErrors.take()).toEqual([])
@@ -207,7 +207,7 @@ describe('LiveProcess', () => {
   it('morreu sem avisar: erro e fim (o renderer volta para a live do Chromium)', () => {
     const { child, events, live } = setup()
     live.start('/helper', START)
-    child.emit('exit', 134)
+    child.emit('close', 134)
     expect(events).toEqual([
       { event: 'error', code: 'helper_failed', message: 'saiu com código 134' },
       { event: 'ended', reason: 'helper_exit' }
@@ -224,7 +224,7 @@ describe('LiveProcess', () => {
     live.start('/helper', START)
     live.stop()
     vi.advanceTimersByTime(STOP_GRACE_MS)
-    child.emit('exit', null, 'SIGTERM')
+    child.emit('close', null, 'SIGTERM')
     expect(live.running).toBe(false)
     expect(mainErrors.take()).toEqual([])
   })
@@ -232,7 +232,7 @@ describe('LiveProcess', () => {
   it('depois de acabar, abre outra live', () => {
     const { child, live } = setup()
     live.start('/helper', START)
-    child.emit('exit', 0)
+    child.emit('close', 0)
     expect(live.start('/helper', START)).toBe(true)
   })
 })

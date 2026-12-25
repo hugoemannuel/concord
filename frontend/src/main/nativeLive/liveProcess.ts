@@ -15,7 +15,10 @@ import { reportHelperExit } from '../errorReport/mainErrors'
 export interface LiveChild {
   stdin: Writable | null
   stdout: Readable | null
-  on(event: 'exit', listener: (code: number | null, signal: NodeJS.Signals | null) => void): unknown
+  on(
+    event: 'close',
+    listener: (code: number | null, signal: NodeJS.Signals | null) => void
+  ): unknown
   on(event: 'error', listener: (error: Error) => void): unknown
   kill(): boolean
 }
@@ -124,13 +127,14 @@ export class LiveProcess {
     child.stdout?.on('data', (chunk: string) => {
       for (const line of lines.push(chunk)) this.handleLine(line)
     })
-    // Pipe quebrado (helper morreu no meio de uma escrita) vira o exit abaixo.
+    // Pipe quebrado (helper morreu no meio de uma escrita) vira o fim abaixo.
     child.stdin?.on('error', () => {})
     child.on('error', (error) => {
       this.log(`helper: ${error.message}`)
       this.finish(child, null)
     })
-    child.on('exit', (code, signal) => this.finish(child, code, signal))
+    // Não o `exit`: nele o motivo do fim ainda pode estar no pipe.
+    child.on('close', (code, signal) => this.finish(child, code, signal))
   }
 
   private handleLine(line: string): void {
@@ -172,7 +176,11 @@ export class LiveProcess {
   }
 
   /** O processo acabou: se não disse por quê (nem pediram para parar), foi falha. */
-  private finish(child: LiveChild, code: number | null, signal: NodeJS.Signals | null = null): void {
+  private finish(
+    child: LiveChild,
+    code: number | null,
+    signal: NodeJS.Signals | null = null
+  ): void {
     if (this.child !== child) return
     this.child = null
     if (this.killTimer) clearTimeout(this.killTimer)

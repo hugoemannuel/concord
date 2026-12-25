@@ -88,6 +88,9 @@ export class NativeLiveHost {
   /** O motor falhou (ou foi desligado no seletor): o Chromium segue com a mesma fonte. */
   handOver(): string | null {
     const held = this.grant.handOver()
+    // Pode estar no ar ainda (a sala trocou e não deu para recomeçar nela).
+    this.ticket++
+    this.live.stop()
     if (held) this.d.picker.prefer(held.id)
     return held?.id ?? null
   }
