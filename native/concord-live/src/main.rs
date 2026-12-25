@@ -4,6 +4,15 @@
 //! stdout (um JSON por linha, ver protocol.rs). stdin fechado = a Salinha
 //! morreu ou recarregou: a live para e o processo sai.
 
+/// `eprintln!` que não derruba o processo: com a Salinha morta, o stderr está fechado.
+#[cfg(windows)]
+macro_rules! note {
+    ($($text:tt)*) => {{
+        use std::io::Write;
+        let _ = writeln!(std::io::stderr(), $($text)*);
+    }};
+}
+
 mod protocol;
 mod size;
 

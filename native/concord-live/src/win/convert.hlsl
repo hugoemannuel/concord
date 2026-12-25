@@ -6,8 +6,9 @@ cbuffer Params : register(b0) {
     float2 origem;    // tamanho útil da textura de entrada, em pixels
     float2 destino;   // tamanho da saída deste passo
     float2 eixo;      // direção do filtro: (1,0) ou (0,1)
+    float2 inicio;    // canto do pedaço usado (só na camada de baixo)
     float branco;     // HDR: quanto vale o branco do SDR em scRGB (0 = não é HDR)
-    float reservado;
+    float3 reservado;
 };
 
 Texture2D<float4> entrada : register(t0);
@@ -22,13 +23,13 @@ float3 para_srgb(float3 c) {
     return c <= 0.0031308 ? c * 12.92 : 1.055 * pow(abs(c), 1.0 / 2.4) - 0.055;
 }
 
-// scRGB linear do monitor HDR → sRGB: o branco do SDR vira 1; o que passa
-// dele é comprimido no topo, sem estourar (e sem mudar o que é SDR até 0,8).
+// scRGB linear do monitor HDR → sRGB: o que é SDR quase não muda (o branco dele sai
+// 249 de 255) e o que brilha mais que isso é comprimido no topo, sem estourar.
 float3 sdr(float3 c) {
     if (branco <= 0.0) return c;
     c = max(c / branco, 0.0);
     float pico = max(c.r, max(c.g, c.b));
-    const float joelho = 0.8;
+    const float joelho = 0.9;
     if (pico > joelho) {
         float x = (pico - joelho) / (1.0 - joelho);
         c *= (joelho + (1.0 - joelho) * (x / (1.0 + x))) / pico;
@@ -86,13 +87,21 @@ float2 ps_croma(float4 pos : SV_Position) : SV_Target {
 
 // Camada de baixo: a partir do NV12 já pronto, com a mesma redução por área
 // (4 amostras bilineares por pixel cobrem até 4 vezes menos).
+void no_pedaco(float2 pos, out float2 uv, out float2 d) {
+    float2 total;
+    entrada.GetDimensions(total.x, total.y);
+    uv = (inicio + pos / destino * origem) / total;
+    d = 0.25 / destino * origem / total;
+}
 float ps_nv12_luma(float4 pos : SV_Position) : SV_Target {
-    float2 uv = pos.xy / destino, d = 0.25 / destino;
+    float2 uv, d;
+    no_pedaco(pos.xy, uv, d);
     return 0.25 * (entrada.Sample(linear_, uv + float2(-d.x, -d.y)).r + entrada.Sample(linear_, uv + float2(d.x, -d.y)).r +
                    entrada.Sample(linear_, uv + float2(-d.x, d.y)).r + entrada.Sample(linear_, uv + float2(d.x, d.y)).r);
 }
 float2 ps_nv12_croma(float4 pos : SV_Position) : SV_Target {
-    float2 uv = pos.xy / destino, d = 0.25 / destino;
+    float2 uv, d;
+    no_pedaco(pos.xy, uv, d);
     return 0.25 * (croma.Sample(linear_, uv + float2(-d.x, -d.y)) + croma.Sample(linear_, uv + float2(d.x, -d.y)) +
                    croma.Sample(linear_, uv + float2(-d.x, d.y)) + croma.Sample(linear_, uv + float2(d.x, d.y)));
 }

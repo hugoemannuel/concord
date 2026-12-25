@@ -54,15 +54,15 @@ impl Preview {
                         width: pixels.size.0,
                         height: pixels.size.1,
                     }),
-                    Err(error) => eprintln!("prévia: {error}"),
+                    Err(error) => note!("prévia: {error}"),
                 }
             }
         })?;
         Ok(Self { jobs, staging: None, pending: false, last: None })
     }
 
-    /// A cada quadro da live: lê a cópia anterior e, na hora certa, pede outra.
-    /// Ler a do quadro passado evita esperar a placa.
+    /// Pede a cópia deste quadro; `false` = ainda não (a anterior está a caminho, ou
+    /// saiu agora há pouco). Quem lê é o `collect` seguinte, para não esperar a placa.
     pub fn update(
         &mut self,
         gpu: &Gpu,
@@ -70,10 +70,9 @@ impl Preview {
         source: &ID3D11ShaderResourceView,
         input: Input,
         at: Duration,
-    ) -> Result<()> {
-        self.collect(gpu)?;
+    ) -> Result<bool> {
         if self.pending || self.last.is_some_and(|last| at.saturating_sub(last) < EVERY) {
-            return Ok(());
+            return Ok(false);
         }
         let small = converter.draw_preview(gpu, source, input, fit((input.width, input.height), MAX_SIZE))?;
         if self.staging.as_ref().is_none_or(|s| !s.fits(&small)) {
@@ -84,7 +83,7 @@ impl Preview {
         }
         self.pending = true;
         self.last = Some(at);
-        Ok(())
+        Ok(true)
     }
 
     /// Manda para a compressão a cópia que já ficou pronta.
@@ -93,12 +92,15 @@ impl Preview {
         let size = staging.size;
         let pixels = staging.read(gpu, false, |data, pitch| {
             let line = size.0 as usize * 4;
-            data.chunks(pitch).take(size.1 as usize).flat_map(|row| &row[..line]).copied().collect::<Vec<u8>>()
+            // Linha a linha: byte a byte, a captura pararia por um quadro inteiro.
+            let mut pixels = Vec::with_capacity(line * size.1 as usize);
+            data.chunks(pitch).take(size.1 as usize).for_each(|row| pixels.extend_from_slice(&row[..line]));
+            pixels
         })?;
         if let Some(data) = pixels {
             self.pending = false;
             if let Err(TrySendError::Disconnected(_)) = self.jobs.try_send(Pixels { data, size }) {
-                eprintln!("prévia: a compressão parou");
+                note!("prévia: a compressão parou");
             }
         }
         Ok(())

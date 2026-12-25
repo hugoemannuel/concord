@@ -3,7 +3,7 @@
 
 use windows::core::Result;
 use windows::Win32::Graphics::Direct3D11::*;
-use windows::Win32::Graphics::Dxgi::Common::DXGI_FORMAT;
+use windows::Win32::Graphics::Dxgi::Common::{DXGI_FORMAT, DXGI_FORMAT_NV12};
 
 use super::frame::Frame;
 use super::gpu::Gpu;
@@ -29,6 +29,12 @@ impl Staging {
         Ok(Self { texture: texture.expect("textura"), size: (desc.Width, desc.Height), format: desc.Format })
     }
 
+    /// Linhas de memória: o NV12 tem o croma, com metade da altura, embaixo do brilho.
+    fn rows(&self) -> usize {
+        let height = self.size.1 as usize;
+        if self.format == DXGI_FORMAT_NV12 { height + height / 2 } else { height }
+    }
+
     pub fn fits(&self, source: &ID3D11Texture2D) -> bool {
         let mut desc = D3D11_TEXTURE2D_DESC::default();
         unsafe { source.GetDesc(&mut desc) };
@@ -49,7 +55,8 @@ impl Staging {
             let busy = error.code() == windows::Win32::Graphics::Dxgi::DXGI_ERROR_WAS_STILL_DRAWING;
             return if busy { Ok(None) } else { Err(error) };
         }
-        let size = mapped.DepthPitch as usize;
+        // O DepthPitch do desenho pelo processador vem menor que o quadro.
+        let size = mapped.RowPitch as usize * self.rows();
         let data = unsafe { std::slice::from_raw_parts(mapped.pData.cast::<u8>(), size) };
         let result = read(data, mapped.RowPitch as usize);
         unsafe { context.Unmap(&self.texture, 0) };
@@ -61,19 +68,29 @@ type Plane = (*mut u8, usize);
 
 /// NV12 da placa → I420 nos ponteiros dados. Tamanho diferente do quadro
 /// (camada menor no processador) sai pelo vizinho mais próximo na média 2x2.
-pub fn i420(gpu: &Gpu, frame: &Frame, planes: [Plane; 3], size: (u32, u32)) -> std::result::Result<(), String> {
-    let staging = Staging::like(gpu, &frame.texture).map_err(|e| e.to_string())?;
+/// `staging`: a cópia do quadro passado, reaproveitada.
+pub fn i420(
+    gpu: &Gpu,
+    staging: &mut Option<Staging>,
+    frame: &Frame,
+    planes: [Plane; 3],
+    size: (u32, u32),
+) -> Result<()> {
+    if staging.as_ref().is_none_or(|s| !s.fits(&frame.texture)) {
+        *staging = Some(Staging::like(gpu, &frame.texture)?);
+    }
+    let staging = staging.as_ref().expect("acabou de criar");
     staging.copy(gpu, &frame.texture);
     let source = (frame.width as usize, frame.height as usize);
     let target = (size.0 as usize, size.1 as usize);
-    let read = staging.read(gpu, true, |data, pitch| unsafe {
+    staging.read(gpu, true, |data, pitch| unsafe {
         let chroma = &data[pitch * source.1..];
         scale(Samples { data, pitch, step: 1, offset: 0 }, source, planes[0], target);
         let (half, small) = ((source.0 / 2, source.1 / 2), (target.0.div_ceil(2), target.1.div_ceil(2)));
         scale(Samples { data: chroma, pitch, step: 2, offset: 0 }, half, planes[1], small);
         scale(Samples { data: chroma, pitch, step: 2, offset: 1 }, half, planes[2], small);
-    });
-    read.map(|_| ()).map_err(|e| e.to_string())
+    })?;
+    Ok(())
 }
 
 /// Um plano de um byte por amostra, talvez intercalado com outro.

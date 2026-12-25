@@ -2,11 +2,11 @@
 //! chama (patches/windows/webrtc-sys/include/livekit/external_video_encoder.h).
 
 use std::ffi::{c_char, c_void};
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock};
 
-use super::{Codec, Config, Effort, Encoded, Engine, Submit};
-use crate::win::frame;
-use crate::win::readback;
+use super::{Codec, Config, Encoded, Engine, Submit};
+use crate::win::frame::{self, Crop};
+use crate::win::readback::{self, Staging};
 use crate::win::encoder::worker::Encoder;
 
 #[repr(C)]
@@ -33,7 +33,7 @@ type OnEncoded = unsafe extern "C" fn(*mut c_void, *const CEncoded);
 struct CApi {
     codecs: extern "C" fn() -> u32,
     open: unsafe extern "C" fn(*const CConfig, *mut c_void, OnEncoded) -> *mut c_void,
-    encode: unsafe extern "C" fn(*mut c_void, i32, u64, i32) -> i32,
+    encode: unsafe extern "C" fn(*mut c_void, i32, *const Crop, u64, i32) -> i32,
     rates: unsafe extern "C" fn(*mut c_void, u64, f64),
     name: unsafe extern "C" fn(*mut c_void) -> *const c_char,
     close: unsafe extern "C" fn(*mut c_void),
@@ -46,19 +46,36 @@ extern "C" {
     fn salinha_set_encoder_api(api: *const CApi);
 }
 
-static ENGINE: OnceLock<Arc<Engine>> = OnceLock::new();
+struct Bridge {
+    engine: Arc<Engine>,
+    /// Um encoder não abriu ou parou. O WebRTC não abre outro do mesmo codec: a live
+    /// seguiria sem imagem, então quem a conduz precisa saber.
+    broken: Box<dyn Fn(String) + Send + Sync>,
+    /// Só no codificador do processador: a cópia do quadro na memória.
+    staging: Mutex<Option<Staging>>,
+}
+
+static BRIDGE: OnceLock<Bridge> = OnceLock::new();
+
+fn broken(message: String) {
+    note!("{message}");
+    if let Some(bridge) = BRIDGE.get() {
+        (bridge.broken)(message);
+    }
+}
 
 static API: CApi = CApi { codecs, open, encode, rates, name, close, release_slot, read_i420 };
 
 /// Liga os encoders ao WebRTC. Antes da primeira conexão, uma vez por processo.
-pub fn install(engine: Arc<Engine>) {
-    if ENGINE.set(engine).is_ok() {
+pub fn install(engine: Arc<Engine>, broken: impl Fn(String) + Send + Sync + 'static) {
+    let bridge = Bridge { engine, broken: Box::new(broken), staging: Mutex::default() };
+    if BRIDGE.set(bridge).is_ok() {
         unsafe { salinha_set_encoder_api(&API) };
     }
 }
 
 extern "C" fn codecs() -> u32 {
-    ENGINE.get().map_or(0, |engine| engine.encoders.iter().fold(0, |bits, s| bits | 1 << s.codec as u32))
+    BRIDGE.get().map_or(0, |bridge| bridge.engine.encoders.iter().fold(0, |bits, s| bits | 1 << s.codec as u32))
 }
 
 /// O objeto C++ que recebe os quadros; vive até depois do `close`.
@@ -85,34 +102,27 @@ impl Receiver {
 
 unsafe extern "C" fn open(config: *const CConfig, sink: *mut c_void, on_encoded: OnEncoded) -> *mut c_void {
     let config = &*config;
-    let (Some(engine), Some(codec)) = (ENGINE.get(), Codec::from_id(config.codec)) else {
+    let (Some(bridge), Some(codec)) = (BRIDGE.get(), Codec::from_id(config.codec)) else {
         return std::ptr::null_mut();
     };
     let receiver = Receiver { sink, on_encoded };
-    let config = Config {
-        codec,
-        width: config.width,
-        height: config.height,
-        fps: config.fps,
-        bitrate: config.target_bps,
-        effort: Effort::for_video(config.width, config.height, config.fps),
-    };
-    match Encoder::open(engine.clone(), config, Arc::new(move |encoded| receiver.deliver(encoded))) {
+    let config = Config::new(codec, (config.width, config.height), config.fps, config.target_bps);
+    match Encoder::open(bridge.engine.clone(), config, Arc::new(move |encoded| receiver.deliver(encoded))) {
         Ok(encoder) => Box::into_raw(Box::new(encoder)).cast(),
         Err(error) => {
-            eprintln!("encoder não abriu: {error}");
+            broken(format!("encoder não abriu ({config:?}): {error}"));
             std::ptr::null_mut()
         }
     }
 }
 
-unsafe extern "C" fn encode(encoder: *mut c_void, slot: i32, id: u64, key: i32) -> i32 {
+unsafe extern "C" fn encode(encoder: *mut c_void, slot: i32, crop: *const Crop, id: u64, key: i32) -> i32 {
     let Some(frame) = frame::slot(slot) else { return 1 };
-    match (*encoder.cast::<Encoder>()).encode(&frame, id, key != 0) {
+    match (*encoder.cast::<Encoder>()).encode(&frame, *crop, id, key != 0) {
         Ok(Submit::Queued) => 0,
         Ok(Submit::Full) => 1,
         Err(error) => {
-            eprintln!("encoder parou: {error}");
+            broken(format!("encoder parou: {error}"));
             -1
         }
     }
@@ -145,12 +155,13 @@ unsafe extern "C" fn read_i420(
     width: i32,
     height: i32,
 ) -> i32 {
-    let (Some(engine), Some(frame)) = (ENGINE.get(), frame::slot(slot)) else { return -1 };
+    let (Some(bridge), Some(frame)) = (BRIDGE.get(), frame::slot(slot)) else { return -1 };
     let planes = [(y, stride_y), (u, stride_u), (v, stride_v)].map(|(data, stride)| (data, stride as usize));
-    match readback::i420(&engine.gpu, &frame, planes, (width as u32, height as u32)) {
+    let mut staging = bridge.staging.lock().unwrap_or_else(|e| e.into_inner());
+    match readback::i420(&bridge.engine.gpu, &mut staging, &frame, planes, (width as u32, height as u32)) {
         Ok(()) => 0,
         Err(error) => {
-            eprintln!("leitura do quadro: {error}");
+            note!("leitura do quadro: {error}");
             -1
         }
     }

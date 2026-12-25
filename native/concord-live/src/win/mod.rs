@@ -10,6 +10,7 @@ mod gpu;
 mod logs;
 mod pace;
 mod pipeline;
+mod plan;
 mod preview;
 mod readback;
 mod resize;

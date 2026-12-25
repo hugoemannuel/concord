@@ -27,11 +27,20 @@ impl Adapter {
         Ok(Self { dxgi, luid: desc.AdapterLuid, vendor: desc.VendorId })
     }
 
-    fn drives(&self, monitor: HMONITOR) -> bool {
-        (0..).map_while(|i| unsafe { self.dxgi.EnumOutputs(i).ok() }).any(|output| {
+    /// A saída de vídeo do monitor, se ele está ligado nesta placa.
+    pub fn output(&self, monitor: HMONITOR) -> Option<IDXGIOutput> {
+        (0..).map_while(|i| unsafe { self.dxgi.EnumOutputs(i).ok() }).find(|output| {
             unsafe { output.GetDesc() }.is_ok_and(|desc| desc.Monitor == monitor)
         })
     }
+}
+
+/// O desenho pelo processador, que todo Windows lista junto das placas.
+#[cfg(test)]
+pub fn basic() -> Option<Adapter> {
+    let factory = unsafe { CreateDXGIFactory1::<IDXGIFactory1>() }.ok()?;
+    let all = (0..).map_while(|i| unsafe { factory.EnumAdapters1(i).ok() });
+    all.filter_map(|adapter| Adapter::new(adapter).ok()).find(|a| a.vendor == VENDOR_MICROSOFT)
 }
 
 /// As placas da máquina: a do monitor transmitido primeiro (sem cópia entre placas).
@@ -46,7 +55,7 @@ pub fn adapters(monitor: Option<HMONITOR>) -> Vec<Adapter> {
         found.retain(|a| a.vendor != VENDOR_MICROSOFT);
     }
     if let Some(monitor) = monitor {
-        found.sort_by_key(|a| !a.drives(monitor));
+        found.sort_by_key(|a| a.output(monitor).is_none());
     }
     found
 }
@@ -61,24 +70,29 @@ pub struct Gpu {
 unsafe impl Send for Gpu {}
 unsafe impl Sync for Gpu {}
 
+fn create(adapter: &Adapter, flags: D3D11_CREATE_DEVICE_FLAG) -> Result<(ID3D11Device, ID3D11DeviceContext)> {
+    let (mut device, mut context) = (None, None);
+    unsafe {
+        D3D11CreateDevice(
+            &adapter.dxgi,
+            D3D_DRIVER_TYPE_UNKNOWN,
+            HMODULE::default(),
+            D3D11_CREATE_DEVICE_BGRA_SUPPORT | flags,
+            Some(&[D3D_FEATURE_LEVEL_11_1, D3D_FEATURE_LEVEL_11_0]),
+            D3D11_SDK_VERSION,
+            Some(&mut device),
+            None,
+            Some(&mut context),
+        )?;
+    }
+    Ok((device.expect("dispositivo"), context.expect("contexto")))
+}
+
 impl Gpu {
     pub fn new(adapter: Adapter) -> Result<Self> {
-        let (mut device, mut context) = (None, None);
-        unsafe {
-            D3D11CreateDevice(
-                &adapter.dxgi,
-                D3D_DRIVER_TYPE_UNKNOWN,
-                HMODULE::default(),
-                D3D11_CREATE_DEVICE_BGRA_SUPPORT | D3D11_CREATE_DEVICE_VIDEO_SUPPORT,
-                Some(&[D3D_FEATURE_LEVEL_11_1, D3D_FEATURE_LEVEL_11_0]),
-                D3D11_SDK_VERSION,
-                Some(&mut device),
-                None,
-                Some(&mut context),
-            )?;
-        }
-        let device: ID3D11Device = device.expect("dispositivo");
-        let context: ID3D11DeviceContext = context.expect("contexto");
+        // O desenho feito pelo processador recusa o pedido de vídeo; sem encoder, ele não faz falta.
+        let (device, context) =
+            create(&adapter, D3D11_CREATE_DEVICE_VIDEO_SUPPORT).or_else(|_| create(&adapter, Default::default()))?;
         unsafe {
             // Encoder, captura e conversão usam o dispositivo de threads diferentes.
             let _ = context.cast::<ID3D11Multithread>()?.SetMultithreadProtected(true);
@@ -89,6 +103,11 @@ impl Gpu {
             }
         }
         Ok(Self { adapter, device, context: Mutex::new(context) })
+    }
+
+    /// O driver reiniciou ou a placa sumiu: nada mais sai deste dispositivo.
+    pub fn lost(&self) -> Option<windows::core::Error> {
+        unsafe { self.device.GetDeviceRemovedReason() }.err()
     }
 
     pub fn context(&self) -> MutexGuard<'_, ID3D11DeviceContext> {

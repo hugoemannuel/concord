@@ -90,7 +90,7 @@ fn load() -> Option<Api> {
         let create: CreateInstance = std::mem::transmute(GetProcAddress(dll, s!("NvEncodeAPICreateInstance"))?);
         let mut supported = 0u32;
         if max(&mut supported) != 0 || supported < (MAJOR << 4 | MINOR) {
-            eprintln!("nvenc: driver antigo (API {}.{})", supported >> 4, supported & 15);
+            note!("nvenc: driver antigo (API {}.{})", supported >> 4, supported & 15);
             return None;
         }
         let mut table = Box::new(std::mem::MaybeUninit::<Table>::zeroed());

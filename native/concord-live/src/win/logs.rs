@@ -11,7 +11,7 @@ impl Log for Stderr {
     }
 
     fn log(&self, record: &Record) {
-        eprintln!("[{} {}] {}", record.level(), record.target(), record.args().to_string().trim_end());
+        note!("[{} {}] {}", record.level(), record.target(), record.args().to_string().trim_end());
     }
 
     fn flush(&self) {}

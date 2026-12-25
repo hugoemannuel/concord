@@ -76,7 +76,7 @@ impl Tuning {
                 "aq" => self.spatial_aq = number != 0.0,
                 "taq" => self.temporal_aq = number != 0.0,
                 "vbv" => self.vbv_frames = number,
-                _ => eprintln!("SALINHA_ENCODER: {key}?"),
+                _ => note!("SALINHA_ENCODER: {key}?"),
             }
         }
         self

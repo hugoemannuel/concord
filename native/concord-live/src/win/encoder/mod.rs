@@ -12,11 +12,13 @@ mod nvenc;
 mod worker;
 
 use std::ffi::CStr;
+use std::sync::mpsc::channel;
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use windows::Win32::Graphics::Gdi::HMONITOR;
 
-use super::frame::Frame;
+use super::frame::{Frame, FramePool};
 use super::gpu::{adapters, Adapter, Gpu, VENDOR_NVIDIA};
 use crate::protocol::{CodecChoice, EncoderChoice, EncoderInfo, Quality};
 
@@ -82,6 +84,12 @@ pub struct Config {
     pub fps: f64,
     pub bitrate: u64,
     pub effort: Effort,
+}
+
+impl Config {
+    pub fn new(codec: Codec, (width, height): (u32, u32), fps: f64, bitrate: u64) -> Self {
+        Self { codec, width, height, fps, bitrate, effort: Effort::for_video(width, height, fps) }
+    }
 }
 
 /// Um quadro que saiu do encoder; `data` vazio = o encoder o descartou.
@@ -166,6 +174,27 @@ fn supported(gpu: &Gpu) -> Vec<Support> {
     found
 }
 
+/// O que a live quer codificar: a principal, a camada de baixo e a reserva em H.264.
+pub struct Wanted {
+    pub choice: CodecChoice,
+    pub size: (u32, u32),
+    pub quality: Quality,
+    pub low: Option<(u32, u32)>,
+    pub backup: (u32, u32),
+}
+
+/// O que dela a placa codifica mesmo.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Working {
+    /// `None` = só o do processador.
+    pub codec: Option<Codec>,
+    pub low: bool,
+    pub backup: bool,
+}
+
+/// Quanto esperar o primeiro quadro de um encoder em teste.
+const REHEARSAL: Duration = Duration::from_secs(2);
+
 /// A placa e os encoders de uma live.
 pub struct Engine {
     pub gpu: Arc<Gpu>,
@@ -182,7 +211,7 @@ impl Engine {
             let gpu = match Gpu::new(adapter) {
                 Ok(gpu) => Arc::new(gpu),
                 Err(error) => {
-                    eprintln!("placa: {error}");
+                    note!("placa: {error}");
                     continue;
                 }
             };
@@ -196,10 +225,6 @@ impl Engine {
         spare.ok_or_else(|| "nenhuma placa com Direct3D 11".into())
     }
 
-    pub fn encodes(&self, codec: Codec) -> bool {
-        self.encoders.iter().any(|s| s.codec == codec)
-    }
-
     /// O codec da live: o pedido, se a placa codifica; senão o melhor que ela
     /// tem. `None` = só o do processador.
     fn codec(&self, choice: CodecChoice) -> Option<Codec> {
@@ -207,17 +232,52 @@ impl Engine {
         pick(choice).or_else(|| pick(CodecChoice::Auto))
     }
 
-    /// O codec da live, já testado: abre o encoder de verdade no tamanho dela.
-    /// Placa que lista o codec mas não aguenta o tamanho passa para o próximo.
-    pub fn working_codec(&self, choice: CodecChoice, size: (u32, u32), quality: &Quality) -> Option<Codec> {
-        let first = self.codec(choice)?;
-        let others = BEST_FIRST.into_iter().filter(|&codec| codec != first);
-        std::iter::once(first).chain(others).find(|&codec| {
-            let fps = f64::from(quality.fps);
-            let effort = Effort::for_video(size.0, size.1, fps);
-            let config = Config { codec, width: size.0, height: size.1, fps, bitrate: quality.max_bitrate, effort };
-            self.open(config, Arc::new(|_| {})).is_ok()
-        })
+    /// Codifica um quadro de verdade de cada vídeo da live, com todos abertos juntos:
+    /// a placa pode listar um codec e não aguentar o tamanho, abrir e falhar no primeiro
+    /// quadro, ou aceitar poucos encoders ao mesmo tempo (outro programa também conta).
+    pub fn rehearse(&self, wanted: &Wanted) -> Working {
+        let Quality { fps, max_bitrate, .. } = wanted.quality;
+        let first = self.codec(wanted.choice);
+        let others = BEST_FIRST.into_iter().filter(|&codec| Some(codec) != first);
+        for codec in first.into_iter().chain(others.filter(|_| first.is_some())) {
+            let main = Config::new(codec, wanted.size, f64::from(fps), max_bitrate);
+            let Some(_main) = self.first_frame(main) else { continue };
+            let small = |codec, size| self.first_frame(Config::new(codec, size, 30.0, 3_000_000));
+            let low = wanted.low.and_then(|size| small(codec, size));
+            let backup = (codec != Codec::H264).then(|| small(Codec::H264, wanted.backup)).flatten();
+            return Working { codec: Some(codec), low: low.is_some(), backup: backup.is_some() };
+        }
+        Working { codec: None, low: false, backup: false }
+    }
+
+    /// O encoder, se abriu e codificou um quadro.
+    fn first_frame(&self, config: Config) -> Option<Box<dyn Backend>> {
+        let (out, done) = channel();
+        let sink = move |encoded: Encoded| {
+            if !encoded.data.is_empty() {
+                let _ = out.send(());
+            }
+        };
+        let mut backend = self.open(config, Arc::new(sink)).ok()?;
+        let mut pool = FramePool::default();
+        let start = Instant::now();
+        for id in 1.. {
+            // Alguns encoders só soltam o primeiro depois de receber outros.
+            let frame = pool.take(&self.gpu, config.width, config.height).ok()?;
+            let submitted = frame.map(|frame| backend.submit(&frame, id, id == 1));
+            if let Some(Err(error)) = submitted {
+                note!("encoder em teste ({config:?}): {error}");
+                return None;
+            }
+            if done.recv_timeout(Duration::from_millis(30)).is_ok() {
+                return Some(backend);
+            }
+            if start.elapsed() > REHEARSAL {
+                break;
+            }
+        }
+        note!("encoder em teste ({config:?}): nenhum quadro");
+        None
     }
 
     fn open(&self, config: Config, sink: Sink) -> Result<Box<dyn Backend>, String> {
@@ -230,7 +290,7 @@ impl Engine {
             match opened {
                 Ok(backend) => return Ok(backend),
                 Err(error) => {
-                    eprintln!("{} {:?}: {error}", support.name, config);
+                    note!("{} {:?}: {error}", support.name, config);
                     last = error;
                 }
             }

@@ -12,7 +12,7 @@ use crate::win::encoder::{Api, Codec, Config, Effort, Support, BEST_FIRST};
 use crate::win::gpu::{Adapter, Gpu};
 
 /// Maior tamanho por codec que as placas atuais aceitam; na dúvida o encoder é
-/// testado de verdade antes da live (`Engine::working_codec`).
+/// testado de verdade antes da live (`Engine::rehearse`).
 fn max_size(codec: Codec) -> (u32, u32) {
     match codec {
         Codec::H264 => (4096, 2304),
@@ -194,7 +194,7 @@ fn tune(api: &ICodecAPI, config: &Config) -> Result<()> {
     ];
     for (setting, value) in optional {
         if let Err(error) = set(api, setting, value) {
-            eprintln!("media foundation: ajuste recusado ({setting:?}): {error}");
+            note!("media foundation: ajuste recusado ({setting:?}): {error}");
         }
     }
     Ok(())

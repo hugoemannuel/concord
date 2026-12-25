@@ -14,6 +14,17 @@ use super::gpu::Gpu;
 /// Passou disso, alguém travou: o quadro novo é descartado.
 const MAX_FRAMES: usize = 12;
 
+/// O pedaço de um quadro que uma camada usa, em pixels (SalinhaCrop em
+/// external_video_encoder.h).
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Crop {
+    pub x: i32,
+    pub y: i32,
+    pub width: i32,
+    pub height: i32,
+}
+
 pub struct Frame {
     pub texture: ID3D11Texture2D,
     pub luma: ID3D11RenderTargetView,
@@ -27,6 +38,10 @@ unsafe impl Send for Frame {}
 unsafe impl Sync for Frame {}
 
 impl Frame {
+    pub fn whole(&self) -> Crop {
+        Crop { x: 0, y: 0, width: self.width as i32, height: self.height as i32 }
+    }
+
     pub fn new(device: &ID3D11Device, width: u32, height: u32) -> Result<Self> {
         let desc = D3D11_TEXTURE2D_DESC {
             Width: width,

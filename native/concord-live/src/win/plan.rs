@@ -1,0 +1,138 @@
+//! O que a live publica: o codec, os limites, a camada de baixo e a reserva, a partir
+//! do que a placa codifica mesmo (`Engine::rehearse`).
+
+use livekit::options::{AudioEncoding, BackupCodec, TrackPublishOptions, VideoCodec, VideoEncoding};
+use livekit::prelude::TrackSource;
+use livekit::webrtc::rtp_parameters::DegradationPreference;
+use livekit::webrtc::rtp_sender::VideoEncoderBackend;
+
+use super::encoder::{Codec, Working};
+use super::software;
+use crate::layers::low_layer;
+use crate::protocol::Quality;
+
+/// Som da tela: música e efeitos em estéreo, sem cortar os silêncios.
+const AUDIO_BITRATE: u64 = 128_000;
+
+/// O maior tamanho e a maior banda do codec reserva: quem não abre o principal
+/// costuma ser navegador antigo ou celular.
+pub const BACKUP_SIZE: (u32, u32) = (1920, 1080);
+const BACKUP_BITRATE: u64 = 8_000_000;
+
+/// O vídeo que vai para a sala.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Plan {
+    pub works: Working,
+    pub quality: Quality,
+    pub size: (u32, u32),
+}
+
+fn sdk_codec(codec: Option<Codec>) -> VideoCodec {
+    match codec {
+        Some(Codec::Av1) => VideoCodec::AV1,
+        Some(Codec::H265) => VideoCodec::H265,
+        Some(Codec::H264) => VideoCodec::H264,
+        None => software::CODEC,
+    }
+}
+
+/// O degrau pedido, até onde o encoder desta live acompanha.
+pub fn allowed(quality: Quality, codec: Option<Codec>) -> Quality {
+    match codec {
+        Some(_) => quality,
+        None => software::limit(quality, software::cores()),
+    }
+}
+
+/// O limite do WebRTC; quem dá o ritmo é a captura (pace.rs).
+pub fn encoding(quality: &Quality) -> VideoEncoding {
+    VideoEncoding { max_bitrate: quality.max_bitrate, max_framerate: f64::from(quality.fps) }
+}
+
+fn backend(hardware: bool) -> VideoEncoderBackend {
+    if hardware {
+        VideoEncoderBackend::Hardware
+    } else {
+        VideoEncoderBackend::Software
+    }
+}
+
+pub fn backup_encoding(quality: &Quality) -> VideoEncoding {
+    encoding(&Quality { max_bitrate: quality.max_bitrate.min(BACKUP_BITRATE), ..*quality })
+}
+
+/// O H.264 de quem não decodifica o principal; só é codificado se alguém precisar.
+fn backup(plan: &Plan) -> Option<BackupCodec> {
+    matches!(plan.works.codec, Some(Codec::Av1 | Codec::H265)).then(|| BackupCodec {
+        codec: VideoCodec::H264,
+        encoding: backup_encoding(&plan.quality),
+        max_width: BACKUP_SIZE.0,
+        max_height: BACKUP_SIZE.1,
+        video_encoder: backend(plan.works.backup),
+    })
+}
+
+pub fn video_options(plan: &Plan) -> TrackPublishOptions {
+    // VP9 vai numa camada só: duas dobrariam o trabalho do processador.
+    let layer = low_layer(plan.size, plan.works.low);
+    TrackPublishOptions {
+        source: TrackSource::Screenshare,
+        video_codec: sdk_codec(plan.works.codec),
+        video_encoder: backend(plan.works.codec.is_some()),
+        backup: backup(plan),
+        video_encoding: Some(encoding(&plan.quality)),
+        simulcast: layer.is_some(),
+        simulcast_layers: layer.map(|layer| vec![layer]),
+        // Texto legível: com pouca banda solta quadros, não resolução (ADR 0020).
+        degradation_preference: Some(DegradationPreference::MaintainResolution),
+        ..Default::default()
+    }
+}
+
+pub fn audio_options() -> TrackPublishOptions {
+    TrackPublishOptions {
+        source: TrackSource::ScreenshareAudio,
+        audio_encoding: Some(AudioEncoding { max_bitrate: AUDIO_BITRATE }),
+        dtx: false,
+        red: false,
+        ..Default::default()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const QUALITY: Quality = Quality { width: 3840, height: 2160, fps: 60, max_bitrate: 25_000_000 };
+    const SOFTWARE: Plan = plan(None, false);
+
+    const fn plan(codec: Option<Codec>, rest: bool) -> Plan {
+        Plan { works: Working { codec, low: rest, backup: rest }, quality: QUALITY, size: (3840, 2160) }
+    }
+
+    #[test]
+    fn publica_na_placa_ou_no_processador() {
+        let hardware = video_options(&plan(Some(Codec::H265), true));
+        assert_eq!((hardware.video_codec, hardware.video_encoder), (VideoCodec::H265, VideoEncoderBackend::Hardware));
+        assert!(hardware.simulcast);
+        let software = video_options(&SOFTWARE);
+        assert_eq!((software.video_codec, software.video_encoder), (VideoCodec::VP9, VideoEncoderBackend::Software));
+        assert!(!software.simulcast);
+    }
+
+    #[test]
+    fn placa_que_so_abre_um_encoder_vai_sem_a_camada_e_com_a_reserva_no_processador() {
+        let plan = plan(Some(Codec::H265), false);
+        assert!(!video_options(&plan).simulcast);
+        assert_eq!(backup(&plan).unwrap().video_encoder, VideoEncoderBackend::Software);
+    }
+
+    #[test]
+    fn reserva_em_h264_so_para_codec_que_nem_todos_abrem() {
+        let backup = backup(&plan(Some(Codec::Av1), true)).unwrap();
+        assert_eq!((backup.codec, backup.video_encoder), (VideoCodec::H264, VideoEncoderBackend::Hardware));
+        assert_eq!((backup.max_height, backup.encoding.max_bitrate), (1080, 8_000_000));
+        assert!(super::backup(&plan(Some(Codec::H264), true)).is_none());
+        assert!(super::backup(&SOFTWARE).is_none());
+    }
+}

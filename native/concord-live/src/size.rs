@@ -15,8 +15,7 @@ fn even(side: u32) -> u32 {
     (side & !1).max(2)
 }
 
-/// Intervalo entre pedidos de quadro ao capturador para o fps do degrau.
-#[cfg_attr(windows, allow(dead_code))]
+/// Intervalo entre quadros no fps do degrau.
 pub fn frame_interval(fps: u32) -> Duration {
     Duration::from_micros(1_000_000 / u64::from(fps.max(1)))
 }

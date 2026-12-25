@@ -18,7 +18,9 @@ const antes = readFileSync(trava)
 // ele, e o programa nem abriria (nelas a live vai pelo NVENC ou pelo processador).
 const FLAGS = ['target-feature=+crt-static', 'link-arg=/DELAYLOAD:mfplat.dll', 'link-arg=delayimp.lib']
 const LIGACAO = ['--config', `target.${ALVO}.rustflags=${JSON.stringify(FLAGS.flatMap((f) => ['-C', f]))}`]
-const args = [comando, '--release', '--target', ALVO, ...LIGACAO, ...prepararSdk(), ...resto]
+// O webrtc-sys vai sem otimização por causa de um erro que só existe no encoder do Linux (Cargo.toml).
+const OTIMIZADO = ['--config', 'profile.release.package.webrtc-sys.opt-level=3']
+const args = [comando, '--release', '--target', ALVO, ...LIGACAO, ...OTIMIZADO, ...prepararSdk(), ...resto]
 const { status } = spawnSync('cargo', args, { cwd: AQUI, stdio: 'inherit' })
 // O [patch] tira do Cargo.lock a origem dos pacotes corrigidos, e sem ela o build do
 // Linux (--locked) falha: o do repositório volta. Dependência nova entra no lock com um

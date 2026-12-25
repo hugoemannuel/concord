@@ -59,7 +59,7 @@ impl AudioCapture {
                     if let Err(error) = result {
                         match ready.take() {
                             Some(ready) => drop(ready.send(Err(error))),
-                            None => eprintln!("som parou: {error}"),
+                            None => note!("som parou: {error}"),
                         }
                     }
                 })

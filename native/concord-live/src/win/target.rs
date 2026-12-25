@@ -1,5 +1,7 @@
 //! A fonte escolhida: acha o monitor ou confere a janela, e diz como ler as cores.
 
+use std::time::Duration;
+
 use windows::core::{Interface, BOOL};
 use windows::Win32::Foundation::{HWND, LPARAM, RECT};
 use windows::Win32::Graphics::Dxgi::Common::DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020;
@@ -7,7 +9,7 @@ use windows::Win32::Graphics::Dxgi::IDXGIOutput6;
 use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::UI::WindowsAndMessaging::{GetWindowThreadProcessId, IsIconic, IsWindow};
 
-use super::gpu::Adapter;
+use super::gpu::adapters;
 use crate::protocol::{Bounds, Source};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -90,23 +92,36 @@ impl Target {
         matches!(*self, Self::Window(window) if unsafe { IsIconic(window) }.as_bool())
     }
 
+    /// A janela fechou ou o monitor foi desligado. (O aviso do próprio Windows, o
+    /// `Closed` da captura, só chega a threads que tratam mensagens de janela.)
     pub fn gone(&self) -> bool {
-        matches!(*self, Self::Window(window) if !unsafe { IsWindow(Some(window)) }.as_bool())
+        match *self {
+            Self::Window(window) => !unsafe { IsWindow(Some(window)) }.as_bool(),
+            Self::Monitor(monitor) => device_name(monitor).is_none(),
+        }
+    }
+
+    /// Por quanto tempo sumida ela ainda pode voltar: trocar o modo de vídeo apaga o
+    /// monitor por um instante.
+    pub fn grace(&self) -> Duration {
+        match self {
+            Self::Window(_) => Duration::ZERO,
+            Self::Monitor(_) => Duration::from_secs(2),
+        }
     }
 }
 
 /// Monitor em HDR? Então quanto vale o branco do SDR nele, em scRGB (1,0 = 80 nits).
-pub fn hdr_white(adapter: &Adapter, monitor: HMONITOR) -> Option<f32> {
-    let output = (0..).map_while(|i| unsafe { adapter.dxgi.EnumOutputs(i).ok() }).find(|output| {
-        unsafe { output.GetDesc() }.is_ok_and(|desc| desc.Monitor == monitor)
-    })?;
+pub fn hdr_white(monitor: HMONITOR) -> Option<f32> {
+    // Em qualquer placa: a do encoder pode não ser a do monitor.
+    let output = adapters(None).iter().find_map(|adapter| adapter.output(monitor))?;
     let desc = unsafe { output.cast::<IDXGIOutput6>().ok()?.GetDesc1().ok()? };
     (desc.ColorSpace == DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020)
         .then(|| sdr_white(&desc.DeviceName).unwrap_or(DEFAULT_SDR_WHITE))
 }
 
 /// 200 nits: o padrão do Windows quando não dá para ler o controle de brilho do SDR.
-const DEFAULT_SDR_WHITE: f32 = 2.5;
+pub const DEFAULT_SDR_WHITE: f32 = 2.5;
 
 fn sdr_white(device: &[u16; 32]) -> Option<f32> {
     use windows::Win32::Devices::Display::*;
@@ -153,6 +168,15 @@ mod tests {
         assert_eq!(by_bounds, Ok(Target::Monitor(monitor)));
         assert!(Target::find(&Source::Screen { index: 0, bounds: None }).is_ok());
         assert!(Target::find(&Source::Screen { index: 99, bounds: None }).is_err());
+    }
+
+    #[test]
+    fn fonte_que_sumiu_e_percebida() {
+        assert!(Target::Window(HWND(0x7fff_fff0 as *mut _)).gone());
+        assert!(Target::Monitor(HMONITOR(0x7fff_fff0 as *mut _)).gone());
+        if let Some((monitor, _)) = monitors().first() {
+            assert!(!Target::Monitor(*monitor).gone());
+        }
     }
 
     #[test]

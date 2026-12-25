@@ -6,19 +6,19 @@ use std::sync::{Arc, Mutex};
 
 use super::{Backend, Config, Effort, Engine, Sink, Submit};
 use crate::win::convert::Converter;
-use crate::win::frame::{Frame, FramePool};
+use crate::win::frame::{Crop, Frame, FramePool};
 
 /// Abaixo disso a mudança de banda não vale mexer no encoder.
 const BITRATE_STEP: f64 = 0.02;
 
-/// A redução da camada de baixo; o conversor é criado só se ela existir.
+/// O corte ou a redução para uma camada; o conversor é criado só se precisar.
 struct Shrink {
     converter: Converter,
     pool: FramePool,
 }
 
 struct State {
-    /// Vazio só se reabrir no modo rápido falhou: o WebRTC abre outro.
+    /// Vazio só se reabrir no modo rápido falhou.
     backend: Option<Box<dyn Backend>>,
     config: Config,
     shrink: Option<Shrink>,
@@ -88,7 +88,7 @@ impl Encoder {
         let name = backend.name();
         let applied = Rates { bitrate: config.bitrate, fps: config.fps };
         let Config { width, height, fps, effort, .. } = config;
-        eprintln!("encoder: {} {width}x{height}@{fps} {effort:?}", name.to_string_lossy());
+        note!("encoder: {} {width}x{height}@{fps} {effort:?}", name.to_string_lossy());
         let state = State {
             backend: Some(backend),
             config,
@@ -100,14 +100,14 @@ impl Encoder {
         Ok(Self { engine, sink, size: (width, height), state: Mutex::new(state), name })
     }
 
-    pub fn encode(&self, frame: &Arc<Frame>, id: u64, key: bool) -> Result<Submit, String> {
+    pub fn encode(&self, frame: &Arc<Frame>, crop: Crop, id: u64, key: bool) -> Result<Submit, String> {
         let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
         let state = &mut *state;
         let resized;
-        let frame = if (frame.width, frame.height) == self.size {
+        let frame = if crop == frame.whole() && (frame.width, frame.height) == self.size {
             frame
         } else {
-            match self.shrink(state, frame)? {
+            match self.shrink(state, frame, crop)? {
                 Some(small) => resized = small,
                 None => return Ok(Submit::Full),
             }
@@ -124,7 +124,7 @@ impl Encoder {
 
     /// O encoder não acompanha: reabre no modo rápido, com a mesma banda.
     fn go_fast(&self, state: &mut State) -> Result<(), String> {
-        eprintln!("encoder: a placa não acompanha, passando para o modo rápido");
+        note!("encoder: a placa não acompanha, passando para o modo rápido");
         // Fecha antes de abrir: algumas placas só aceitam poucas sessões.
         state.backend = None;
         state.config.effort = Effort::Fast;
@@ -134,8 +134,8 @@ impl Encoder {
         Ok(())
     }
 
-    /// O quadro no tamanho desta camada; `None` = todas as texturas ocupadas.
-    fn shrink(&self, state: &mut State, frame: &Frame) -> Result<Option<Arc<Frame>>, String> {
+    /// O pedaço do quadro no tamanho desta camada; `None` = todas as texturas ocupadas.
+    fn shrink(&self, state: &mut State, frame: &Frame, crop: Crop) -> Result<Option<Arc<Frame>>, String> {
         let gpu = &self.engine.gpu;
         let shrink = match &mut state.shrink {
             Some(shrink) => shrink,
@@ -146,7 +146,12 @@ impl Encoder {
         };
         let small = shrink.pool.take(gpu, self.size.0, self.size.1).map_err(|e| e.to_string())?;
         if let Some(small) = &small {
-            shrink.converter.shrink(gpu, frame, small);
+            // Do mesmo tamanho é só cortar: passar pelo filtro borraria o texto.
+            if (crop.width as u32 & !1, crop.height as u32 & !1) == self.size {
+                Converter::cut(gpu, frame, crop, small);
+            } else {
+                shrink.converter.shrink(gpu, frame, crop, small);
+            }
         }
         Ok(small)
     }

@@ -13,6 +13,7 @@ use windows::Graphics::DirectX::Direct3D11::IDirect3DDevice;
 use windows::Graphics::DirectX::DirectXPixelFormat;
 use windows::Graphics::SizeInt32;
 use windows::Win32::Graphics::Direct3D11::*;
+use windows::Win32::Graphics::Dxgi::Common::DXGI_FORMAT_R16G16B16A16_FLOAT;
 use windows::Win32::Graphics::Dxgi::IDXGIDevice;
 use windows::Win32::System::WinRT::Direct3D11::{CreateDirect3D11DeviceFromDXGIDevice, IDirect3DDxgiInterfaceAccess};
 use windows::Win32::System::WinRT::Graphics::Capture::IGraphicsCaptureItemInterop;
@@ -20,35 +21,15 @@ use windows::Win32::System::WinRT::Graphics::Capture::IGraphicsCaptureItemIntero
 use super::gpu::Gpu;
 use super::target::Target;
 
-/// Texturas que o sistema reveza. Com 2, uma pausa curta nossa já perde quadro.
-const BUFFERS: i32 = 3;
+/// Texturas que o sistema reveza: uma fica conosco (o quadro mais novo) e, com só
+/// duas livres, uma pausa curta nossa já perderia quadro.
+const BUFFERS: i32 = 4;
 
-#[derive(Default)]
-struct State {
-    arrived: bool,
-    closed: bool,
-}
-
-/// O aviso do sistema (threads dele) para a thread da captura.
+/// O aviso do sistema (threads dele) para a thread da captura: há quadro novo.
 #[derive(Default)]
 struct Signal {
-    state: Mutex<State>,
+    arrived: Mutex<bool>,
     changed: Condvar,
-}
-
-impl Signal {
-    fn set(&self, change: impl FnOnce(&mut State)) {
-        change(&mut self.state.lock().unwrap_or_else(|e| e.into_inner()));
-        self.changed.notify_one();
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Wait {
-    Frame,
-    Timeout,
-    /// A janela fechou ou o monitor sumiu.
-    Closed,
 }
 
 pub struct Captured {
@@ -57,6 +38,8 @@ pub struct Captured {
     pub size: (u32, u32),
     /// Quando apareceu na tela (relógio do sistema).
     pub at: Duration,
+    /// Em ponto flutuante (monitor em HDR).
+    pub hdr: bool,
     // Volta para o sistema ao soltar: só depois de desenhar a partir dela.
     _frame: Direct3D11CaptureFrame,
 }
@@ -90,6 +73,10 @@ fn item(target: Target) -> Result<GraphicsCaptureItem> {
     }
 }
 
+fn format(hdr: bool) -> DirectXPixelFormat {
+    if hdr { DirectXPixelFormat::R16G16B16A16Float } else { DirectXPixelFormat::B8G8R8A8UIntNormalized }
+}
+
 /// Os ajustes que dependem da versão do Windows: sem suporte, fica o padrão.
 fn configure(session: &GraphicsCaptureSession, border: bool) {
     let _ = session.SetIsCursorCaptureEnabled(true);
@@ -115,18 +102,13 @@ impl Capture {
         let size = item.Size()?;
         let device: IDirect3DDevice =
             unsafe { CreateDirect3D11DeviceFromDXGIDevice(&gpu.device.cast::<IDXGIDevice>()?)?.cast()? };
-        let format =
-            if hdr { DirectXPixelFormat::R16G16B16A16Float } else { DirectXPixelFormat::B8G8R8A8UIntNormalized };
+        let format = format(hdr);
         let pool = Direct3D11CaptureFramePool::CreateFreeThreaded(&device, format, BUFFERS, size)?;
         let signal = Arc::new(Signal::default());
         let on_frame = signal.clone();
         pool.FrameArrived(&TypedEventHandler::new(move |_, _| {
-            on_frame.set(|state| state.arrived = true);
-            Ok(())
-        }))?;
-        let on_close = signal.clone();
-        item.Closed(&TypedEventHandler::new(move |_, _| {
-            on_close.set(|state| state.closed = true);
+            *on_frame.arrived.lock().unwrap_or_else(|e| e.into_inner()) = true;
+            on_frame.changed.notify_one();
             Ok(())
         }))?;
         let session = pool.CreateCaptureSession(&item)?;
@@ -139,20 +121,25 @@ impl Capture {
         (self.size.Width.max(1) as u32, self.size.Height.max(1) as u32)
     }
 
-    pub fn wait(&self, timeout: Duration) -> Wait {
-        let state = self.signal.state.lock().unwrap_or_else(|e| e.into_inner());
-        let (mut state, _) = self
+    /// Espera um quadro novo; `false` = nenhum neste tempo.
+    pub fn wait(&self, timeout: Duration) -> bool {
+        let arrived = self.signal.arrived.lock().unwrap_or_else(|e| e.into_inner());
+        let (mut arrived, _) = self
             .signal
             .changed
-            .wait_timeout_while(state, timeout, |state| !state.arrived && !state.closed)
+            .wait_timeout_while(arrived, timeout, |arrived| !*arrived)
             .unwrap_or_else(|e| e.into_inner());
-        if state.closed {
-            Wait::Closed
-        } else if std::mem::take(&mut state.arrived) {
-            Wait::Frame
-        } else {
-            Wait::Timeout
+        std::mem::take(&mut *arrived)
+    }
+
+    /// O monitor entrou em HDR ou saiu dele (ou a janela mudou de monitor): os
+    /// próximos quadros vêm nas cores dele.
+    pub fn set_hdr(&mut self, hdr: bool) -> Result<()> {
+        if self.format == format(hdr) {
+            return Ok(());
         }
+        self.format = format(hdr);
+        self.pool.Recreate(&self.device, self.format, BUFFERS, self.size)
     }
 
     /// O próximo quadro da fila, na ordem; `None` = acabaram.
@@ -178,7 +165,8 @@ impl Capture {
             self.size = content;
             self.pool.Recreate(&self.device, self.format, BUFFERS, content)?;
         }
-        Ok(Some(Captured { view: view.expect("srv"), size, at, _frame: frame }))
+        let hdr = desc.Format == DXGI_FORMAT_R16G16B16A16_FLOAT;
+        Ok(Some(Captured { view: view.expect("srv"), size, at, hdr, _frame: frame }))
     }
 }
 

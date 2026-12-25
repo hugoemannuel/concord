@@ -33,6 +33,14 @@ struct SalinhaEncodedFrame {
   int32_t qp;
 };
 
+// O pedaço do quadro que interessa, em pixels da textura.
+struct SalinhaCrop {
+  int32_t x;
+  int32_t y;
+  int32_t width;
+  int32_t height;
+};
+
 // `data` nulo = o encoder descartou o quadro. Pode vir de qualquer thread, na
 // ordem dos `encode`. Nunca depois de `close` voltar.
 typedef void (*SalinhaOnEncoded)(void* sink, const SalinhaEncodedFrame* frame);
@@ -45,7 +53,11 @@ struct SalinhaEncoderApi {
                 void* sink,
                 SalinhaOnEncoded on_encoded);
   // 0 = aceito; 1 = fila cheia (o quadro é descartado); <0 = o encoder morreu.
-  int32_t (*encode)(void* encoder, int32_t slot, uint64_t id, int32_t key);
+  int32_t (*encode)(void* encoder,
+                    int32_t slot,
+                    const SalinhaCrop* crop,
+                    uint64_t id,
+                    int32_t key);
   void (*rates)(void* encoder, uint64_t target_bps, double fps);
   // Nome do encoder em uso, para as estatísticas (estático).
   const char* (*name)(void* encoder);

@@ -34,7 +34,7 @@ pub fn supported(gpu: &Gpu) -> Vec<Support> {
     let session = match Session::open(raw(&gpu.device)) {
         Ok(session) => session,
         Err(error) => {
-            eprintln!("{error}");
+            note!("{error}");
             return Vec::new();
         }
     };
@@ -143,7 +143,7 @@ fn read_outputs(session: &Session, jobs: Receiver<Job>, free: Sender<Handle>, si
         let id = job.id;
         let read = session.read(job.output.0, |data, key, qp| sink(Encoded { id, data, key, qp: webrtc_qp(qp) }));
         if let Err(error) = read {
-            eprintln!("{error}");
+            note!("{error}");
             sink(Encoded { id, data: &[], key: false, qp: -1 });
         }
         session.unmap(job.input.0);
@@ -202,7 +202,7 @@ impl Backend for Nvenc {
             ..Default::default()
         };
         if let Err(error) = self.session.reconfigure(&mut params) {
-            eprintln!("{error}");
+            note!("{error}");
         }
     }
 

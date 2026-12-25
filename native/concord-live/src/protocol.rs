@@ -103,6 +103,9 @@ pub enum ErrorCode {
     CaptureDenied,
     /// A janela ou o monitor escolhido não pôde ser capturado.
     CaptureFailed,
+    /// O encoder ou a placa parou: este motor não segue.
+    #[cfg_attr(not(windows), allow(dead_code))]
+    EncoderFailed,
     ConnectFailed,
     PublishFailed,
 }

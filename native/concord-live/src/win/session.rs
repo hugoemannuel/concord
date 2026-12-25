@@ -6,17 +6,15 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use livekit::DisconnectReason;
-use livekit::options::{AudioEncoding, BackupCodec, TrackPublishOptions, VideoCodec, VideoEncoding};
 use livekit::prelude::*;
 use livekit::webrtc::prelude::{RtcAudioSource, RtcVideoSource, VideoResolution};
-use livekit::webrtc::rtp_parameters::DegradationPreference;
-use livekit::webrtc::rtp_sender::VideoEncoderBackend;
 use livekit::webrtc::video_source::native::NativeVideoSource;
 use tokio::sync::mpsc::{unbounded_channel, UnboundedReceiver};
 
 use super::audio::{AudioCapture, Sound};
-use super::encoder::{bridge, Codec, Engine};
+use super::encoder::{bridge, Codec, Engine, Wanted};
 use super::pipeline::{CaptureEvent, Controls, Pipeline};
+use super::plan::{allowed, audio_options, backup_encoding, encoding, video_options, Plan, BACKUP_SIZE};
 use super::software;
 use super::target::Target;
 use crate::layers::low_layer;
@@ -27,8 +25,6 @@ use crate::stats;
 const STATS_EVERY: Duration = Duration::from_secs(2);
 /// A captura entrega um quadro assim que começa, mesmo com a tela parada.
 const FIRST_FRAME: Duration = Duration::from_secs(8);
-/// Som da tela: música e efeitos em estéreo, sem cortar os silêncios.
-const AUDIO_BITRATE: u64 = 128_000;
 
 #[derive(Debug)]
 pub struct Start {
@@ -87,94 +83,8 @@ impl Failure {
             ErrorCode::ConnectFailed | ErrorCode::PublishFailed | ErrorCode::BadCommand => "publish_failed",
             ErrorCode::CaptureDenied => "capture_denied",
             ErrorCode::CaptureFailed => "capture_failed",
+            ErrorCode::EncoderFailed => "encoder_failed",
         }
-    }
-}
-
-/// O maior tamanho e a maior banda do codec reserva: quem não abre o principal
-/// costuma ser navegador antigo ou celular.
-const BACKUP_SIZE: (u32, u32) = (1920, 1080);
-const BACKUP_BITRATE: u64 = 8_000_000;
-
-/// O vídeo que vai para a sala.
-#[derive(Debug, Clone, Copy, PartialEq)]
-struct Plan {
-    codec: Option<Codec>,
-    quality: Quality,
-    size: (u32, u32),
-    /// A placa também faz H.264, para o codec reserva.
-    h264: bool,
-}
-
-fn sdk_codec(codec: Option<Codec>) -> VideoCodec {
-    match codec {
-        Some(Codec::Av1) => VideoCodec::AV1,
-        Some(Codec::H265) => VideoCodec::H265,
-        Some(Codec::H264) => VideoCodec::H264,
-        None => software::CODEC,
-    }
-}
-
-/// O degrau pedido, até onde o encoder desta live acompanha.
-fn allowed(quality: Quality, codec: Option<Codec>) -> Quality {
-    match codec {
-        Some(_) => quality,
-        None => software::limit(quality, software::cores()),
-    }
-}
-
-/// O limite do WebRTC; quem dá o ritmo é a captura (pace.rs).
-fn encoding(quality: &Quality) -> VideoEncoding {
-    VideoEncoding { max_bitrate: quality.max_bitrate, max_framerate: f64::from(quality.fps) }
-}
-
-fn backend(hardware: bool) -> VideoEncoderBackend {
-    if hardware {
-        VideoEncoderBackend::Hardware
-    } else {
-        VideoEncoderBackend::Software
-    }
-}
-
-fn backup_encoding(quality: &Quality) -> VideoEncoding {
-    encoding(&Quality { max_bitrate: quality.max_bitrate.min(BACKUP_BITRATE), ..*quality })
-}
-
-/// O H.264 de quem não decodifica o principal; só é codificado se alguém precisar.
-fn backup(plan: &Plan) -> Option<BackupCodec> {
-    matches!(plan.codec, Some(Codec::Av1 | Codec::H265)).then(|| BackupCodec {
-        codec: VideoCodec::H264,
-        encoding: backup_encoding(&plan.quality),
-        max_width: BACKUP_SIZE.0,
-        max_height: BACKUP_SIZE.1,
-        video_encoder: backend(plan.h264),
-    })
-}
-
-fn video_options(start: &Start, plan: &Plan) -> TrackPublishOptions {
-    // VP9 vai numa camada só: duas dobrariam o trabalho do processador.
-    let layer = low_layer(plan.size, start.simulcast && plan.codec.is_some());
-    TrackPublishOptions {
-        source: TrackSource::Screenshare,
-        video_codec: sdk_codec(plan.codec),
-        video_encoder: backend(plan.codec.is_some()),
-        backup: backup(plan),
-        video_encoding: Some(encoding(&plan.quality)),
-        simulcast: layer.is_some(),
-        simulcast_layers: layer.map(|layer| vec![layer]),
-        // Texto legível: com pouca banda solta quadros, não resolução (ADR 0020).
-        degradation_preference: Some(DegradationPreference::MaintainResolution),
-        ..Default::default()
-    }
-}
-
-fn audio_options() -> TrackPublishOptions {
-    TrackPublishOptions {
-        source: TrackSource::ScreenshareAudio,
-        audio_encoding: Some(AudioEncoding { max_bitrate: AUDIO_BITRATE }),
-        dtx: false,
-        red: false,
-        ..Default::default()
     }
 }
 
@@ -198,15 +108,15 @@ async fn connect(start: &Start) -> Result<(Room, UnboundedReceiver<RoomEvent>), 
     Room::connect(&start.url, &start.token, options).await.map_err(|e| Failure::new(ErrorCode::ConnectFailed, e))
 }
 
-async fn publish_video(room: &Room, start: &Start, plan: &Plan) -> Result<(LocalVideoTrack, NativeVideoSource), Failure> {
+async fn publish_video(room: &Room, plan: &Plan) -> Result<(LocalVideoTrack, NativeVideoSource), Failure> {
     let resolution = VideoResolution { width: plan.size.0, height: plan.size.1 };
     // O modo de tela do WebRTC deixa os encoders do processador quase duas vezes mais
     // lentos e descarta quadros; os da placa não mudam com ele.
-    let screencast = plan.codec.is_some();
+    let screencast = plan.works.codec.is_some();
     let source = NativeVideoSource::new(resolution, screencast);
     let track = LocalVideoTrack::create_video_track("screen", RtcVideoSource::Native(source.clone()));
     room.local_participant()
-        .publish_track(LocalTrack::Video(track.clone()), video_options(start, plan))
+        .publish_track(LocalTrack::Video(track.clone()), video_options(plan))
         .await
         .map_err(|e| Failure::new(ErrorCode::PublishFailed, e))?;
     Ok((track, source))
@@ -217,7 +127,7 @@ async fn publish_audio(room: &Room, sound: Option<Sound>) -> Option<AudioCapture
     let audio = match AudioCapture::start(sound?).await {
         Ok(audio) => audio,
         Err(error) => {
-            eprintln!("som: {error}");
+            note!("som: {error}");
             return None;
         }
     };
@@ -225,7 +135,7 @@ async fn publish_audio(room: &Room, sound: Option<Sound>) -> Option<AudioCapture
     match room.local_participant().publish_track(LocalTrack::Audio(track), audio_options()).await {
         Ok(_) => Some(audio),
         Err(error) => {
-            eprintln!("som: {error}");
+            note!("som: {error}");
             None
         }
     }
@@ -245,30 +155,36 @@ async fn go_live(start: &Start, emit: &Emit) -> Result<Live, Failure> {
         .await?
         .map_err(capture_failed)?;
     let engine = Arc::new(engine);
-    // Antes da primeira conexão: é aí que o WebRTC lista os encoders.
-    bridge::install(engine.clone());
-
     let controls = Controls::new(start.quality, start.preview);
     let (events, capture_events) = unbounded_channel();
+    // Antes da primeira conexão: é aí que o WebRTC lista os encoders.
+    let broken = events.clone();
+    bridge::install(engine.clone(), move |message| {
+        let _ = broken.send(CaptureEvent::Broken(message));
+    });
     let pipeline = Pipeline::start(engine.gpu.clone(), target, start.border, controls.clone(), events, emit.clone())
         .map_err(capture_failed)?;
     let size = fit(pipeline.size, (start.quality.width, start.quality.height));
 
-    let quality = start.quality;
-    let h264 = engine.encodes(Codec::H264);
-    let working = blocking(move || engine.working_codec(codec, size, &quality));
-    let (connected, codec) = tokio::join!(connect(start), working);
+    let wanted = Wanted {
+        choice: codec,
+        size,
+        quality: start.quality,
+        low: low_layer(size, start.simulcast).map(|layer| (layer.width, layer.height)),
+        backup: fit(size, BACKUP_SIZE),
+    };
+    let (connected, works) = tokio::join!(connect(start), blocking(move || engine.rehearse(&wanted)));
     let (room, room_events) = connected?;
-    let codec = codec?;
-    let quality = allowed(start.quality, codec);
+    let works = works?;
+    let quality = allowed(start.quality, works.codec);
     controls.set_quality(quality);
-    let plan = Plan { codec, quality, size: fit(pipeline.size, (quality.width, quality.height)), h264 };
+    let plan = Plan { works, quality, size: fit(pipeline.size, (quality.width, quality.height)) };
 
-    let (video, source) = publish_video(&room, start, &plan).await?;
+    let (video, source) = publish_video(&room, &plan).await?;
     *controls.sink.lock().unwrap_or_else(|e| e.into_inner()) = Some(source);
     let audio = publish_audio(&room, start.sound(target)).await;
-    emit(Event::Published { codec: plan.codec.map_or(software::CODEC_NAME, Codec::name).into(), audio: audio.is_some() });
-    Ok(Live { pipeline, controls, codec, video, _audio: audio, room, room_events, capture_events })
+    emit(Event::Published { codec: works.codec.map_or(software::CODEC_NAME, Codec::name).into(), audio: audio.is_some() });
+    Ok(Live { pipeline, controls, codec: works.codec, video, _audio: audio, room, room_events, capture_events })
 }
 
 /// O alvo atravessa para a thread que abre a placa.
@@ -298,7 +214,7 @@ impl Live {
         let limits = self.video.set_video_encoding(encoding(&quality));
         if let Err(error) = limits.and_then(|()| self.video.set_backup_encoding(backup_encoding(&quality))) {
             // O próximo envio (reconexão) já nasce com eles.
-            eprintln!("banda da live: {error}");
+            note!("banda da live: {error}");
         }
     }
 
@@ -330,12 +246,23 @@ impl Live {
         }
     }
 
-    async fn close(self) {
+    async fn close(self, reason: &str) {
         drop(self.pipeline);
         *self.controls.sink.lock().unwrap_or_else(|e| e.into_inner()) = None;
+        if taken_over(reason) {
+            std::mem::forget(self.room);
+            return;
+        }
         // Sala fora do ar não segura o fim da live.
         let _ = tokio::time::timeout(Duration::from_secs(2), self.room.close()).await;
     }
+}
+
+/// O app segue com a live pelo Chromium? Então este participante não se despede: com a
+/// saída dele, quem assiste sairia da live e teria de clicar para assistir de novo. O
+/// servidor o tira sozinho, segundos depois de o processo acabar.
+fn taken_over(reason: &str) -> bool {
+    matches!(reason, "capture_failed" | "encoder_failed")
 }
 
 fn on_capture(event: Option<CaptureEvent>, waiting: &mut bool, emit: &Emit) -> Option<&'static str> {
@@ -354,6 +281,10 @@ fn on_capture(event: Option<CaptureEvent>, waiting: &mut bool, emit: &Emit) -> O
         Some(CaptureEvent::Failed(message)) => {
             fail(emit, Failure::new(ErrorCode::CaptureFailed, message));
             Some("capture_failed")
+        }
+        Some(CaptureEvent::Broken(message)) => {
+            fail(emit, Failure::new(ErrorCode::EncoderFailed, message));
+            Some("encoder_failed")
         }
         Some(CaptureEvent::Closed) | None => Some("capture_ended"),
     }
@@ -402,7 +333,7 @@ pub async fn run(start: Start, mut commands: UnboundedReceiver<Command>, emit: E
         live.command(Some(command));
     }
     let reason = live.run(&mut commands, &emit).await;
-    live.close().await;
+    live.close(reason).await;
     reason
 }
 
@@ -427,7 +358,6 @@ mod tests {
     }
 
     const QUALITY: Quality = Quality { width: 3840, height: 2160, fps: 60, max_bitrate: 25_000_000 };
-    const PLAN: Plan = Plan { codec: None, quality: QUALITY, size: (3840, 2160), h264: true };
     const SCREEN: Source = Source::Screen { index: 0, bounds: None };
 
     #[test]
@@ -440,20 +370,18 @@ mod tests {
     }
 
     #[test]
-    fn publica_na_placa_ou_no_processador() {
-        let hardware = video_options(&start(SCREEN, None), &Plan { codec: Some(Codec::H265), ..PLAN });
-        assert_eq!((hardware.video_codec, hardware.video_encoder), (VideoCodec::H265, VideoEncoderBackend::Hardware));
-        let software = video_options(&start(SCREEN, None), &PLAN);
-        assert_eq!((software.video_codec, software.video_encoder), (VideoCodec::VP9, VideoEncoderBackend::Software));
+    fn encoder_que_para_encerra_a_live_com_motivo_do_motor() {
+        let emit: Emit = Arc::new(|_| {});
+        let end = |event| on_capture(Some(event), &mut false, &emit);
+        assert_eq!(end(CaptureEvent::Broken("x".into())), Some("encoder_failed"));
+        assert_eq!(end(CaptureEvent::Failed("x".into())), Some("capture_failed"));
+        assert_eq!(end(CaptureEvent::Closed), Some("capture_ended"));
     }
 
     #[test]
-    fn reserva_em_h264_so_para_codec_que_nem_todos_abrem() {
-        let backup = backup(&Plan { codec: Some(Codec::Av1), ..PLAN }).unwrap();
-        assert_eq!((backup.codec, backup.video_encoder), (VideoCodec::H264, VideoEncoderBackend::Hardware));
-        assert_eq!((backup.max_height, backup.encoding.max_bitrate), (1080, 8_000_000));
-        assert!(super::backup(&Plan { codec: Some(Codec::H264), ..PLAN }).is_none());
-        assert!(super::backup(&PLAN).is_none());
+    fn so_a_live_que_o_chromium_assume_acaba_sem_despedida() {
+        assert!(taken_over("encoder_failed") && taken_over("capture_failed"));
+        assert!(!taken_over("stopped") && !taken_over("capture_ended") && !taken_over("removed"));
     }
 
     #[test]

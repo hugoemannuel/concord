@@ -8,7 +8,7 @@ use windows::Win32::Graphics::Direct3D::{ID3DBlob, D3D11_PRIMITIVE_TOPOLOGY_TRIA
 use windows::Win32::Graphics::Direct3D11::*;
 use windows::Win32::Graphics::Dxgi::Common::*;
 
-use super::frame::Frame;
+use super::frame::{Crop, Frame};
 use super::gpu::Gpu;
 
 #[repr(C)]
@@ -17,8 +17,9 @@ struct Params {
     source: [f32; 2],
     target: [f32; 2],
     axis: [f32; 2],
+    start: [f32; 2],
     white: f32,
-    reserved: f32,
+    reserved: [f32; 3],
 }
 
 /// O que ler da captura: o tamanho útil (a textura pode ser maior) e, num
@@ -105,7 +106,7 @@ fn compile(entry: PCSTR, profile: PCSTR) -> Result<ID3DBlob> {
         )
     };
     if let (Err(_), Some(errors)) = (&result, &errors) {
-        eprintln!("shader: {}", String::from_utf8_lossy(bytes(errors)));
+        note!("shader: {}", String::from_utf8_lossy(bytes(errors)));
     }
     result.map(|()| code.expect("shader"))
 }
@@ -200,6 +201,11 @@ impl Converter {
         let mut view = source.clone();
         let mut from = (input.width, input.height);
         let mut white = input.hdr_white.unwrap_or(0.0);
+        // Lado ímpar (toda janela pode ter): a live perde a última linha ou coluna.
+        // Espremer o quadro inteiro por causa dela borraria o texto.
+        if (from.0 & !1, from.1 & !1) == size {
+            from = size;
+        }
         let context = gpu.context();
         if from != size {
             for vertical in [false, true] {
@@ -226,14 +232,23 @@ impl Converter {
         Ok(())
     }
 
-    /// NV12 → NV12 menor (camada de baixo).
-    pub fn shrink(&self, gpu: &Gpu, source: &Frame, output: &Frame) {
+    /// Um pedaço do NV12, no tamanho em que está.
+    pub fn cut(gpu: &Gpu, source: &Frame, crop: Crop, output: &Frame) {
+        // O croma anda de 2 em 2 pixels.
+        let (left, top) = ((crop.x & !1) as u32, (crop.y & !1) as u32);
+        let area = D3D11_BOX { left, top, front: 0, right: left + output.width, bottom: top + output.height, back: 1 };
+        unsafe { gpu.context().CopySubresourceRegion(&output.texture, 0, 0, 0, 0, &source.texture, 0, Some(&area)) };
+    }
+
+    /// Um pedaço do NV12, reduzido (camada de baixo).
+    pub fn shrink(&self, gpu: &Gpu, source: &Frame, crop: Crop, output: &Frame) {
         let size = (output.width, output.height);
         let half = (size.0 / 2, size.1 / 2);
         let inputs = [Some(source.luma_view.clone()), Some(source.chroma_view.clone())];
         let context = gpu.context();
         for (shader, output, area) in [(&self.nv12_luma, &output.luma, size), (&self.nv12_chroma, &output.chroma, half)] {
-            let params = params((source.width, source.height), area, [0.0, 0.0], 0.0);
+            let start = [crop.x as f32, crop.y as f32];
+            let params = Params { start, ..params((crop.width as u32, crop.height as u32), area, [0.0, 0.0], 0.0) };
             self.draw(&context, &Pass { shader, inputs: inputs.clone(), output, size: area, params });
         }
     }
@@ -254,74 +269,11 @@ fn params(source: (u32, u32), target: (u32, u32), axis: [f32; 2], white: f32) ->
         source: [source.0 as f32, source.1 as f32],
         target: [target.0 as f32, target.1 as f32],
         axis,
+        start: [0.0, 0.0],
         white,
-        reserved: 0.0,
+        reserved: [0.0; 3],
     }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::win::frame::Frame;
-    use crate::win::gpu::{adapters, Gpu};
-    use crate::win::readback::i420;
-
-    /// Uma imagem de uma cor só (BGRA) → o Y, U e V do meio dela.
-    fn converted(color: [u8; 4], source: (u32, u32), target: (u32, u32)) -> Option<[u8; 3]> {
-        let gpu = Gpu::new(adapters(None).into_iter().next()?).ok()?;
-        let pixels: Vec<u8> = color.repeat((source.0 * source.1) as usize);
-        let desc = D3D11_TEXTURE2D_DESC {
-            Width: source.0,
-            Height: source.1,
-            MipLevels: 1,
-            ArraySize: 1,
-            Format: DXGI_FORMAT_B8G8R8A8_UNORM,
-            SampleDesc: DXGI_SAMPLE_DESC { Count: 1, Quality: 0 },
-            Usage: D3D11_USAGE_DEFAULT,
-            BindFlags: D3D11_BIND_SHADER_RESOURCE.0 as u32,
-            ..Default::default()
-        };
-        let data = D3D11_SUBRESOURCE_DATA {
-            pSysMem: pixels.as_ptr().cast(),
-            SysMemPitch: source.0 * 4,
-            ..Default::default()
-        };
-        let (mut texture, mut view) = (None, None);
-        unsafe {
-            gpu.device.CreateTexture2D(&desc, Some(&data), Some(&mut texture)).unwrap();
-            gpu.device.CreateShaderResourceView(texture.as_ref().unwrap(), None, Some(&mut view)).unwrap();
-        }
-        let output = Frame::new(&gpu.device, target.0, target.1).unwrap();
-        let input = Input { width: source.0, height: source.1, hdr_white: None };
-        Converter::new(&gpu).unwrap().draw_nv12(&gpu, &view.unwrap(), input, &output).unwrap();
-
-        let (width, height) = (target.0 as usize, target.1 as usize);
-        let half = width / 2;
-        let mut planes = [vec![0u8; width * height], vec![0; half * height / 2], vec![0; half * height / 2]];
-        let [y, u, v] = &mut planes;
-        let pointers = [(y.as_mut_ptr(), width), (u.as_mut_ptr(), half), (v.as_mut_ptr(), half)];
-        i420(&gpu, &output, pointers, target).unwrap();
-        Some([planes[0][width * height / 2 + half], planes[1][half * height / 4 + 1], planes[2][half * height / 4 + 1]])
-    }
-
-    fn close(found: Option<[u8; 3]>, wanted: [u8; 3]) {
-        // Sem placa nem WARP (contêiner): nada a conferir.
-        let Some(found) = found else { return };
-        assert!(found.iter().zip(wanted).all(|(&a, b)| a.abs_diff(b) <= 1), "{found:?} != {wanted:?}");
-    }
-
-    /// Valores da tabela BT.709 de faixa limitada: errar a matriz ou a faixa
-    /// deixa a live lavada ou escura para quem assiste.
-    #[test]
-    fn cores_em_bt709_de_faixa_limitada() {
-        close(converted([255, 255, 255, 255], (64, 64), (64, 64)), [235, 128, 128]);
-        close(converted([0, 0, 0, 255], (64, 64), (64, 64)), [16, 128, 128]);
-        close(converted([0, 0, 255, 255], (64, 64), (64, 64)), [63, 102, 240]);
-        close(converted([255, 0, 0, 255], (64, 64), (64, 64)), [32, 240, 118]);
-    }
-
-    #[test]
-    fn reduzir_nao_muda_a_cor() {
-        close(converted([0, 255, 0, 255], (128, 96), (52, 38)), [173, 42, 26]);
-    }
-}
+mod tests;

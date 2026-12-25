@@ -88,12 +88,12 @@ pub fn open(gpu: Arc<Gpu>, config: Config, sink: Sink) -> Result<Mf, String> {
             .spawn(move || shared.pump())
             .map_err(|e| e.to_string())?
     };
-    unsafe {
-        let start = |message| shared.transform.ProcessMessage(message, 0).map_err(|e| e.to_string());
-        start(MFT_MESSAGE_NOTIFY_BEGIN_STREAMING)?;
-        start(MFT_MESSAGE_NOTIFY_START_OF_STREAM)?;
+    // Montado antes de começar: se não começar, soltar o `Mf` fecha o encoder e a thread.
+    let mf = Mf { shared, events: Some(events), config, started: Instant::now(), last_time: -1, _gpu: gpu };
+    for message in [MFT_MESSAGE_NOTIFY_BEGIN_STREAMING, MFT_MESSAGE_NOTIFY_START_OF_STREAM] {
+        unsafe { mf.shared.transform.ProcessMessage(message, 0) }.map_err(|e| e.to_string())?;
     }
-    Ok(Mf { shared, events: Some(events), config, started: Instant::now(), last_time: -1, _gpu: gpu })
+    Ok(mf)
 }
 
 impl Shared {
@@ -116,7 +116,7 @@ impl Shared {
                 _ => Ok(()),
             };
             if let Err(error) = step {
-                eprintln!("media foundation: {error}");
+                note!("media foundation: {error}");
                 break;
             }
         }
@@ -229,7 +229,7 @@ impl Backend for Mf {
 
     fn rates(&mut self, bitrate: u64, _fps: f64) {
         if let Err(error) = setup::set_bitrate(&self.shared.codec_api, bitrate, self.config.fps) {
-            eprintln!("media foundation: banda: {error}");
+            note!("media foundation: banda: {error}");
         }
     }
 

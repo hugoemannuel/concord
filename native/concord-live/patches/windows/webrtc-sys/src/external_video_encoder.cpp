@@ -51,8 +51,8 @@ using webrtc::VideoFrame;
 using webrtc::VideoFrameBuffer;
 using webrtc::VideoFrameType;
 
-// A textura de um quadro. As cópias reduzidas (CropAndScale) apontam para o
-// mesmo slot: o encoder reduz na placa para o tamanho dele.
+// A textura de um quadro. As cópias cortadas ou reduzidas (CropAndScale) apontam
+// para o mesmo slot: o encoder corta e reduz na placa para o tamanho dele.
 class Slot : public webrtc::RefCountInterface {
  public:
   explicit Slot(int32_t id) : id_(id) {}
@@ -70,13 +70,17 @@ class Slot : public webrtc::RefCountInterface {
 
 class ExternalFrameBuffer : public VideoFrameBuffer {
  public:
-  ExternalFrameBuffer(webrtc::scoped_refptr<Slot> slot, int width, int height)
-      : slot_(std::move(slot)), width_(width), height_(height) {}
+  ExternalFrameBuffer(webrtc::scoped_refptr<Slot> slot,
+                      SalinhaCrop crop,
+                      int width,
+                      int height)
+      : slot_(std::move(slot)), crop_(crop), width_(width), height_(height) {}
 
   Type type() const override { return Type::kNative; }
   int width() const override { return width_; }
   int height() const override { return height_; }
   int32_t slot() const { return slot_->id(); }
+  const SalinhaCrop& crop() const { return crop_; }
 
   webrtc::scoped_refptr<webrtc::I420BufferInterface> ToI420() override {
     auto buffer = webrtc::I420Buffer::Create(width_, height_);
@@ -90,14 +94,27 @@ class ExternalFrameBuffer : public VideoFrameBuffer {
     return buffer;
   }
 
+  // O pedido vem nos pixels desta cópia, que já pode ser um pedaço reduzido.
   webrtc::scoped_refptr<VideoFrameBuffer> CropAndScale(
-      int, int, int, int, int scaled_width, int scaled_height) override {
-    return webrtc::make_ref_counted<ExternalFrameBuffer>(slot_, scaled_width,
-                                                         scaled_height);
+      int offset_x,
+      int offset_y,
+      int crop_width,
+      int crop_height,
+      int scaled_width,
+      int scaled_height) override {
+    const SalinhaCrop crop{
+        .x = crop_.x + offset_x * crop_.width / width_,
+        .y = crop_.y + offset_y * crop_.height / height_,
+        .width = crop_width * crop_.width / width_,
+        .height = crop_height * crop_.height / height_,
+    };
+    return webrtc::make_ref_counted<ExternalFrameBuffer>(
+        slot_, crop, scaled_width, scaled_height);
   }
 
  private:
   const webrtc::scoped_refptr<Slot> slot_;
+  const SalinhaCrop crop_;
   const int width_;
   const int height_;
 };
@@ -139,15 +156,17 @@ class ExternalVideoEncoder final : public VideoEncoder {
     Release();
     svc_ = webrtc::ScalableVideoControllerNoLayering();
     sequence_header_.clear();
+    // Os encoders da placa recusam lado ímpar, e o WebRTC só arredonda ao reduzir
+    // (2560x1380 em até 1920 dá 1920x1035).
+    width_ = settings->width & ~1;
+    height_ = settings->height & ~1;
     const SalinhaEncoderConfig config{
         .codec = codec_,
-        .width = settings->width,
-        .height = settings->height,
+        .width = width_,
+        .height = height_,
         .fps = static_cast<double>(std::max<uint32_t>(settings->maxFramerate, 1)),
         .target_bps = static_cast<uint64_t>(settings->startBitrate) * 1000,
     };
-    width_ = settings->width;
-    height_ = settings->height;
     encoder_ = api_->open(&config, this, &ExternalVideoEncoder::OnEncoded);
     return encoder_ ? WEBRTC_VIDEO_CODEC_OK : WEBRTC_VIDEO_CODEC_ERROR;
   }
@@ -198,14 +217,15 @@ class ExternalVideoEncoder final : public VideoEncoder {
                                  frame.render_time_ms(), frame.rotation(),
                                  frame.color_space()});
     }
-    const int32_t result = api_->encode(encoder_, buffer->slot(), id, key_wanted_);
+    const int32_t result = api_->encode(encoder_, buffer->slot(),
+                                         &buffer->crop(), id, key_wanted_);
     if (result == 0) {
       key_wanted_ = false;
       return WEBRTC_VIDEO_CODEC_OK;
     }
     Take(id);
     Drop(frame.rtp_timestamp());
-    // Encoder morto: o WebRTC abre outro.
+    // Encoder morto: quem o implementa já avisou a live, que acaba.
     return result > 0 ? WEBRTC_VIDEO_CODEC_OK
                       : WEBRTC_VIDEO_CODEC_ENCODER_FAILURE;
   }
@@ -223,7 +243,9 @@ class ExternalVideoEncoder final : public VideoEncoder {
     info.is_hardware_accelerated = true;
     info.has_trusted_rate_controller = true;
     info.supports_simulcast = false;
-    info.requested_resolution_alignment = 2;
+    // Com 2, o WebRTC cortaria a live para um múltiplo que servisse também à
+    // camada de baixo (até 16). O lado par fica por conta do InitEncode.
+    info.requested_resolution_alignment = 1;
     info.scaling_settings = VideoEncoder::ScalingSettings::kOff;
     info.preferred_pixel_formats = {VideoFrameBuffer::Type::kNative};
     return info;
@@ -399,7 +421,8 @@ webrtc::scoped_refptr<VideoFrameBuffer> CreateExternalFrameBuffer(
     int width,
     int height) {
   return webrtc::make_ref_counted<ExternalFrameBuffer>(
-      webrtc::make_ref_counted<Slot>(slot), width, height);
+      webrtc::make_ref_counted<Slot>(slot), SalinhaCrop{0, 0, width, height},
+      width, height);
 }
 
 }  // namespace livekit_ffi

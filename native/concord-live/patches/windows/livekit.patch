@@ -1109,7 +1109,7 @@ index e9b16f2..5a5d789 100644
  mod local_track;
  mod local_video_track;
 diff --git a/src/rtc_engine/peer_transport.rs b/src/rtc_engine/peer_transport.rs
-index e5b9345..dfbe4ba 100644
+index e5b9345..2690038 100644
 --- a/src/rtc_engine/peer_transport.rs
 +++ b/src/rtc_engine/peer_transport.rs
 @@ -276,8 +276,22 @@ impl PeerTransport {
@@ -1140,8 +1140,8 @@ index e5b9345..dfbe4ba 100644
          let start_kbps = ((target_kbps as f64 * 0.9).round() as u32).min(target_kbps);
          if is_screen_share {
 -            Some(start_kbps)
-+            // libwebrtc's first probe is 3x the start, so this one measures the target itself in
-+            // some 15 ms, instead of flooding a link that cannot carry it until it notices.
++            // libwebrtc probes at 3x the start, i.e. the target itself, and then once at 6x: some
++            // 15 ms each, instead of flooding a link that cannot carry it until it notices.
 +            Some((target_kbps / 3).max(Self::MIN_TARGET_BITRATE_KBPS))
          } else {
              Some(start_kbps.min(cap_kbps))
