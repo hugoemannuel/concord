@@ -200,6 +200,29 @@ describe('live pelo motor nativo', () => {
     await flush()
   })
 
+  // Regressão: durante a troca o botão virava "Compartilhar", parar não fazia nada e a
+  // tela voltava ao ar sozinha.
+  it('parei enquanto o Chromium assumia: a captura dele é solta e a live acaba', async () => {
+    const { share, get, media, announce } = setup()
+    native.tryNativeLive.mockResolvedValueOnce(onAir(fakeStream()))
+    await share.start()
+    let capture: (stream: MediaStream) => void = () => {}
+    rtc.getDisplayStream.mockReturnValueOnce(new Promise((resolve) => (capture = resolve)))
+    request().onEnded({ next: 'chromium', sourceId: 'window:42:0' })
+    await flush()
+    expect(get().isScreenSharing).toBe(true)
+    share.stop()
+    expect(get().isScreenSharing).toBe(false)
+    share.sendState('c1')
+    const late = fakeStream()
+    capture(late)
+    await flush()
+    expect(late.getVideoTracks()[0].stop).toHaveBeenCalled()
+    expect(media.publishScreen).not.toHaveBeenCalled()
+    expect(get()).toMatchObject({ isScreenSharing: false, localScreenStream: null })
+    expect(announce.mock.calls.map(([, active]) => active)).toEqual([true, false, false])
+  })
+
   it('caiu no meio e o Chromium também não conseguiu: aí a live acabou para todos', async () => {
     const { share, get, announce } = setup()
     native.tryNativeLive.mockResolvedValueOnce(onAir(fakeStream()))

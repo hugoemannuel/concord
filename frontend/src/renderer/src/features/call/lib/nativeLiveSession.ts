@@ -125,8 +125,11 @@ export class NativeLiveSession implements NativeScreen {
   }
 
   private async open(token: string): Promise<void> {
-    const opened = await this.deps.bridge.start(this.request(token))
+    const request = this.request(token)
+    const opened = await this.deps.bridge.start(request)
     if (!opened) return this.finishStart('failed')
+    // Uma troca feita enquanto ele abria foi para o helper anterior: `onPublished` a repete.
+    this.sent = request.quality
     // Só agora: antes disso os eventos ainda são da live anterior (a sala trocou).
     if (this.phase === 'starting')
       this.unsubscribe = this.deps.bridge.onEvent((event) => this.handle(event))
@@ -135,11 +138,10 @@ export class NativeLiveSession implements NativeScreen {
   private request(token: string): NativeLiveStart {
     // Fonte já escolhida: o tempo até o ar conta daqui (no Linux, do primeiro quadro).
     if (this.deps.surface !== null) this.capturedAt = performance.now()
-    this.sent = nativeQuality(this.chosen, {}, this.profile)
     return {
       url: this.deps.url,
       token,
-      quality: this.sent,
+      quality: nativeQuality(this.chosen, {}, this.profile),
       simulcast: this.deps.simulcast,
       // No Linux o som ainda não vai junto.
       audio: this.deps.surface !== null,

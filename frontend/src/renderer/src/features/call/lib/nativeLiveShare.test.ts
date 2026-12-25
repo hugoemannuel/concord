@@ -7,6 +7,8 @@ vi.mock('../api/calls', () => ({
 vi.mock('../../../shared/lib/config', () => ({ LIVEKIT_URL: 'wss://salinha.example' }))
 const windowAudio = vi.hoisted(() => ({ notePickedSource: vi.fn() }))
 vi.mock('./windowAudio', () => windowAudio)
+const cleanup = vi.hoisted(() => ({ notifyScreenShareEnded: vi.fn() }))
+vi.mock('./screenCleanup', () => cleanup)
 vi.mock('./nativeLivePreview', () => ({
   NativeLivePreview: class {
     stream = { previa: true }
@@ -194,6 +196,22 @@ describe('tryNativeLive no Windows (seletor do app)', () => {
     await flush()
     expect(req.onEnded).toHaveBeenCalledExactlyOnceWith({ next: 'chromium', sourceId: 'window:42:0' })
     expect(nativeLiveActive()).toBe(false)
+  })
+
+  // Regressão: a fonte entregue valia por 10 s, e a live seguinte saía com ela sem seletor.
+  it('parei enquanto a fonte era entregue ao Chromium: ela não vale para a próxima', async () => {
+    let deliver: (id: string) => void = () => {}
+    bridge.handOver.mockReturnValueOnce(new Promise((resolve) => (deliver = resolve)))
+    const req = request()
+    await goLive(req)
+    emit({ event: 'ended', reason: 'helper_exit' })
+    await flush()
+    stopNativeLive(req.media)
+    expect(cleanup.notifyScreenShareEnded).not.toHaveBeenCalled()
+    deliver('window:42:0')
+    await flush()
+    expect(cleanup.notifyScreenShareEnded).toHaveBeenCalledTimes(1)
+    expect(req.onEnded).not.toHaveBeenCalled()
   })
 
   it('caiu sem fonte guardada: o seletor do app só abre com um clique', async () => {

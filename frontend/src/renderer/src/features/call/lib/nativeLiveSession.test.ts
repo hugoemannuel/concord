@@ -332,6 +332,22 @@ describe('NativeLiveSession no Windows (fonte escolhida no app)', () => {
     expect(await started).toBe('started')
   })
 
+  // Regressão: a troca ia para o helper da live anterior, que estava saindo.
+  it('troca de qualidade antes de o helper abrir: ele a recebe ao entrar no ar', async () => {
+    const { bridge, session } = setup({ profile: NATIVE_PROFILE, surface: 'window' })
+    let accept: () => void = () => {}
+    bridge.start = () => new Promise((resolve) => (accept = () => resolve(true)))
+    const started = session.start()
+    await flush()
+    session.setQuality({ resolution: '720p', frameRate: 30 })
+    bridge.qualities.length = 0
+    accept()
+    await flush()
+    bridge.emit({ event: 'published', codec: 'h265', audio: true })
+    await started
+    expect(bridge.qualities).toEqual([expect.objectContaining({ height: 720, fps: 30 })])
+  })
+
   it('telemetria e painel: o codec, a placa, o som e o tipo da fonte', async () => {
     takeScreenCodecChoice()
     const { bridge, session } = await startWindows()

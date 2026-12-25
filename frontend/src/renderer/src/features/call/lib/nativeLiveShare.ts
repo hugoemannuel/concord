@@ -12,6 +12,7 @@ import type { CallMedia } from './livekit'
 import { nativeCodec, nativeLiveWanted } from './nativeLiveChoice'
 import { NativeLivePreview } from './nativeLivePreview'
 import { NativeLiveSession, type NativeStartResult } from './nativeLiveSession'
+import { notifyScreenShareEnded } from './screenCleanup'
 import { loadScreenCodec } from './screenCodec'
 import { nativeProfile, type ScreenProfile } from './screenProfile'
 import { loadScreenQuality, type ScreenShareQuality } from './screenShareQuality'
@@ -192,6 +193,8 @@ async function resume(onAir: OnAir): Promise<void> {
 async function fallBack(onAir: OnAir): Promise<void> {
   noteFault(onAir)
   const sourceId = await handOver(onAir.bridge)
+  // Parei nesse meio tempo: a fonte entregue não pode valer para a próxima live.
+  if (sourceId && current !== onAir) return notifyScreenShareEnded()
   if (sourceId) finish(onAir, { next: 'chromium', sourceId })
   else finish(onAir, { next: 'pickAgain', needsClick: onAir.kind !== null })
 }

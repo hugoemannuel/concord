@@ -120,17 +120,21 @@ export function createScreenShare(deps: ScreenShareDeps): ScreenShareSession {
   }
 
   /**
-   * O Chromium assume a live nativa que caiu. Para a sala ela só acaba se ele não
-   * conseguir: avisar o fim tiraria quem assiste do destaque e zeraria os espectadores.
+   * O Chromium assume a live nativa que caiu. Ela só acaba se ele não conseguir (ou se eu
+   * parar antes): avisar o fim tiraria quem assiste do destaque e zeraria os espectadores.
    */
   const takeOver = async (sourceId: string): Promise<void> => {
     const { callId } = get()
-    set({ isScreenSharing: false, localScreenStream: null })
+    set({ localScreenStream: null })
     takingOver = true
-    await start(sourceId).finally(() => (takingOver = false))
-    if (get().isScreenSharing) return
+    try {
+      if (canStart()) await launch(sourceId)
+    } finally {
+      takingOver = false
+    }
+    if (screen) return
     notifyScreenShareEnded()
-    if (get().callId === callId) markStopped()
+    if (get().callId === callId && get().isScreenSharing) markStopped()
   }
 
   /** A live nativa acabou sem eu pedir: parou de vez, ou volta pelo Chromium. */
@@ -187,11 +191,17 @@ export function createScreenShare(deps: ScreenShareDeps): ScreenShareSession {
     }
   }
 
-  /** Janela no Windows: o som vem do helper (só o app da janela). false = a chamada mudou. */
+  /** Com o seletor aberto a chamada acabou ou mudou, ou parei a live que o Chromium assumia. */
+  const abandoned = (callId: string | null): boolean => {
+    const now = get()
+    if (now.callId !== callId || now.status !== 'active') return true
+    return takingOver && !now.isScreenSharing
+  }
+
+  /** Janela no Windows: o som vem do helper (só o app da janela). false = não é mais para transmitir. */
   const addWindowAudio = async (stream: MediaStream, callId: string | null): Promise<boolean> => {
     const captured = await takeWindowAudio()
-    // A chamada pode ter acabado (ou mudado) com o seletor aberto.
-    if (get().callId !== callId || get().status !== 'active') {
+    if (abandoned(callId)) {
       captured?.stop()
       stopStreamTracks(stream)
       notifyScreenShareEnded()
@@ -226,14 +236,20 @@ export function createScreenShare(deps: ScreenShareDeps): ScreenShareSession {
     }
   }
 
-  const start = async (handedOver: string | null = null): Promise<void> => {
-    const { status, isScreenSharing, canStream, callId } = get()
-    if (status !== 'active' || isScreenSharing || deps.busy() || pending) return
+  const canStart = (): boolean => {
+    const { status, canStream } = get()
+    if (status !== 'active' || deps.busy() || pending) return false
     const blocked = streamBlockReason(canStream)
-    if (blocked) {
-      showToast.error(blocked)
-      return
-    }
+    if (blocked) showToast.error(blocked)
+    return !blocked
+  }
+
+  const start = async (): Promise<void> => {
+    if (!get().isScreenSharing && canStart()) await launch(null)
+  }
+
+  const launch = async (handedOver: string | null): Promise<void> => {
+    const { callId } = get()
     pending = true
     try {
       const stream = await pickScreen(handedOver)
@@ -291,7 +307,7 @@ export function createScreenShare(deps: ScreenShareDeps): ScreenShareSession {
   }
 
   return {
-    start: () => start(),
+    start,
     stop,
 
     updateQuality: (quality) => {
@@ -313,7 +329,10 @@ export function createScreenShare(deps: ScreenShareDeps): ScreenShareSession {
     },
 
     sendState: (callId) =>
-      deps.announce(callId, screen !== null || takingOver || nativeLiveActive()),
+      deps.announce(
+        callId,
+        screen !== null || nativeLiveActive() || (takingOver && get().isScreenSharing)
+      ),
 
     sendPreview: (callId) => {
       const { localScreenStream, isScreenSharing, callId: current } = get()
