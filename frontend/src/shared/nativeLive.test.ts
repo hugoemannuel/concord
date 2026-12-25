@@ -69,7 +69,7 @@ describe('parseNativeLiveEvent', () => {
     const line = JSON.stringify({
       event: 'capabilities',
       supported: true,
-      encoders: [nvenc, { ...nvenc, codec: 'vp9' }, { codec: 'av1', hardware: true }, 7]
+      encoders: [nvenc, { ...nvenc, codec: 'mpeg2' }, { codec: 'av1', hardware: true }, 7]
     })
     expect(parseNativeLiveEvent(line)).toEqual({
       event: 'capabilities',

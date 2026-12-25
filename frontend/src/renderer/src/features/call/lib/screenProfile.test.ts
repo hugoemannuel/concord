@@ -56,6 +56,14 @@ describe('nativeProfile', () => {
     expect(nativeProfile([encoder(2560, 1440)]).resolutions).toContain('1440p')
   })
 
+  it('só no processador: quem nunca escolheu começa em 1080p30', () => {
+    expect(nativeProfile([encoder(1920, 1080, false)]).initial).toEqual({
+      resolution: '1080p',
+      frameRate: 30
+    })
+    expect(nativeProfile([encoder(1920, 1088)]).initial).toEqual(NATIVE_PROFILE.initial)
+  })
+
   it('a legenda diz até onde vai a Fonte', () => {
     expect(sourceLimit(NATIVE_PROFILE)).toBe('4K')
     expect(sourceLimit(CHROMIUM_PROFILE)).toBe('1440p')

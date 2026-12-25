@@ -13,7 +13,7 @@ import {
 } from './liveCapabilities'
 
 const NVENC = { codec: 'h265' as const, hardware: true, maxWidth: 8192, maxHeight: 8192 }
-const CPU = { codec: 'h264' as const, hardware: false, maxWidth: 1920, maxHeight: 1080 }
+const CPU = { codec: 'vp9' as const, hardware: false, maxWidth: 1920, maxHeight: 1080 }
 
 class FakeProbe extends EventEmitter {
   stdout = new PassThrough()
@@ -32,6 +32,11 @@ describe('probeEncoders', () => {
     child.stdout.write(line(true))
     child.emit('exit')
     expect(await probe).toEqual([NVENC])
+
+    const noGpu = new FakeProbe()
+    const software = probeEncoders(() => noGpu)
+    noGpu.stdout.write(line(true, [CPU]))
+    expect(await software).toEqual([CPU])
   })
 
   it('não suportado, saiu calado, não abriu: null', async () => {
@@ -73,7 +78,7 @@ describe('nativeLiveAvailability', () => {
   })
   const OFF = { available: false, auto: false, picker: false, encoders: [] }
 
-  it('Windows: liga sozinho com codificador na placa; só no processador, a pessoa liga', async () => {
+  it('Windows: liga sozinho, na placa ou no processador', async () => {
     expect(await nativeLiveAvailability(deps())).toEqual({
       available: true,
       auto: true,
@@ -82,7 +87,7 @@ describe('nativeLiveAvailability', () => {
     })
     expect(await nativeLiveAvailability(deps({ encoders: async () => [CPU] }))).toMatchObject({
       available: true,
-      auto: false
+      auto: true
     })
   })
 

@@ -10,8 +10,10 @@ export interface NativeLiveQuality {
   maxBitrate: number
 }
 
-export type NativeLiveVideoCodec = 'av1' | 'h265' | 'h264'
-export type NativeLiveCodec = 'auto' | NativeLiveVideoCodec
+type NativeLiveChosenCodec = 'av1' | 'h265' | 'h264'
+/** VP9 = no processador, quando a placa não codifica nada; ninguém o escolhe. */
+export type NativeLiveVideoCodec = NativeLiveChosenCodec | 'vp9'
+export type NativeLiveCodec = 'auto' | NativeLiveChosenCodec
 
 /** O pedido do renderer. Nunca diz a fonte: quem guarda a escolhida é o main. */
 export interface NativeLiveStart {
@@ -142,7 +144,8 @@ const ERROR_CODES = new Set<string>([
   'helper_failed'
 ])
 
-const CODECS: ReadonlySet<unknown> = new Set(['av1', 'h265', 'h264'])
+const CHOSEN_CODECS: ReadonlySet<unknown> = new Set(['av1', 'h265', 'h264'])
+const CODECS: ReadonlySet<unknown> = new Set([...CHOSEN_CODECS, 'vp9'])
 /** Uma prévia tem dezenas de KB; muito acima disso não é prévia. */
 const MAX_PREVIEW_CHARS = 2_000_000
 const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/
@@ -235,7 +238,7 @@ export function parseNativeLiveStart(value: unknown): NativeLiveStart | null {
     quality,
     simulcast: value.simulcast === true,
     audio: value.audio === true,
-    codec: CODECS.has(value.codec) ? (value.codec as NativeLiveVideoCodec) : 'auto',
+    codec: CHOSEN_CODECS.has(value.codec) ? (value.codec as NativeLiveCodec) : 'auto',
     preview: value.preview === true,
     resume: value.resume === true
   }

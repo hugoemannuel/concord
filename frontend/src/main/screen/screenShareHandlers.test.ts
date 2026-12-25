@@ -44,6 +44,7 @@ vi.mock('./windowWatch', () => ({
 }))
 
 import { registerScreenShareHandlers } from './screenShareHandlers'
+import type { ShareDeps } from './shareSource'
 
 const flush = (): Promise<void> => new Promise((resolve) => setImmediate(resolve))
 
@@ -67,6 +68,23 @@ function setup(flow: 'app' | 'portal' = 'app') {
 beforeEach(() => {
   vi.clearAllMocks()
   electron.handlers.clear()
+})
+
+describe('entregar a fonte escolhida ao Chromium', () => {
+  // Regressão: cada janela que recusa a captura segurava a lista por ~1,1 s, e a
+  // live levava segundos para começar (ou para voltar quando o motor nativo cai).
+  it('procura a fonte pelo id sem gerar miniaturas', async () => {
+    const { picker, getDisplayMedia } = setup()
+    picker.prefer('window:42:0')
+    getDisplayMedia()
+    await flush()
+    const [, deps] = share.shareStreams.mock.calls[0] as unknown as [string, ShareDeps]
+    await deps.listSources()
+    expect(electron.getSources).toHaveBeenCalledWith({
+      types: ['screen', 'window'],
+      thumbnailSize: { width: 0, height: 0 }
+    })
+  })
 })
 
 describe('seletor para a live nativa (sem getDisplayMedia)', () => {

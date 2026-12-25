@@ -76,8 +76,11 @@ export function nativeProfile(encoders: readonly NativeLiveEncoder[]): ScreenPro
   if (width >= UHD.width && height >= UHD.height) return NATIVE_PROFILE
   const { resolutions, presets } = NATIVE_PROFILE
   const box = { width: Math.min(width, UHD.width), height: Math.min(height, UHD.height) }
+  const hardware = encoders.some((encoder) => encoder.hardware)
   return {
     ...NATIVE_PROFILE,
+    // No processador a 60 fps o jogo sentiria.
+    initial: hardware ? NATIVE_PROFILE.initial : CHROMIUM_PROFILE.initial,
     resolutions: resolutions.filter(
       (r) => r !== '1440p' || (width >= QHD.width && height >= QHD.height)
     ),

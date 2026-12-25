@@ -75,8 +75,7 @@ async function windowsAvailability(d: AvailabilityDeps): Promise<NativeLiveAvail
   if (!windowsSupported(d.release)) return NATIVE_LIVE_UNAVAILABLE
   const encoders = await d.encoders()
   if (!encoders?.length) return NATIVE_LIVE_UNAVAILABLE
-  const auto = encoders.some((encoder) => encoder.hardware)
-  return { available: true, auto, picker: true, encoders }
+  return { available: true, auto: true, picker: true, encoders }
 }
 
 export async function nativeLiveAvailability(d: AvailabilityDeps): Promise<NativeLiveAvailability> {

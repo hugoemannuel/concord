@@ -17,6 +17,9 @@ import { bindWindowWatchExit, WindowWatch } from './windowWatch'
 
 type Window = Pick<BrowserWindow, 'webContents'>
 
+/** Só achar a fonte pelo id: a miniatura de uma janela que recusa a captura leva mais de 1 s. */
+const NO_THUMBNAIL = { width: 0, height: 0 }
+
 /** O que a live nativa usa do seletor de tela. */
 export interface ScreenPicker {
   /** A fonte escolhida no modal (ou a janela do jogo, sem abrir o modal); null = cancelou. */
@@ -46,7 +49,7 @@ export function registerScreenShareHandlers(
   const preferredSource = new PreferredSource()
   const captureDeps = {
     windows: () =>
-      desktopCapturer.getSources({ types: ['window'], thumbnailSize: { width: 0, height: 0 } }),
+      desktopCapturer.getSources({ types: ['window'], thumbnailSize: NO_THUMBNAIL }),
     hwnds: listProcessWindows
   }
   const warnWindowHidden = (): void => send('screen-share:window-hidden')
@@ -103,7 +106,7 @@ export function registerScreenShareHandlers(
       // que seja a escolha). Sem miniatura: ninguém vai ver.
       const sources = await desktopCapturer.getSources({
         types: ['screen', 'window'],
-        thumbnailSize: { width: 0, height: 0 }
+        thumbnailSize: NO_THUMBNAIL
       })
       source = sources[0]
     } catch (err) {
@@ -140,7 +143,8 @@ export function registerScreenShareHandlers(
   }
 
   const shareDeps = (): ShareDeps => ({
-    listSources: () => desktopCapturer.getSources({ types: ['screen', 'window'] }),
+    listSources: () =>
+      desktopCapturer.getSources({ types: ['screen', 'window'], thumbnailSize: NO_THUMBNAIL }),
     stopWindowAudio,
     startWindowAudio: (hwnd) => {
       const window = getWindow()
