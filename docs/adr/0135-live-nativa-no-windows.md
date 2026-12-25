@@ -63,9 +63,12 @@ O Chromium continua sendo o caminho do app web e a reserva quando o helper falta
 - **No meio da live**, encoder que para ou placa que some (driver reiniciado) encerra o helper com `encoder_failed`, e o
   app segue pelo Chromium com a mesma fonte. O WebRTC não abre outro encoder sozinho: a imagem ficaria parada. Vale
   também para o encoder que recusa todos os quadros por 5 s sem dar erro.
-- Nesses casos o helper sai **sem se despedir** da sala. Com a despedida, quem assistia era tirado da live e tinha de
-  clicar de novo; sem ela, o Chromium publica antes de o servidor notar a saída. O app também não avisa a sala de que
-  a live parou, a não ser que o Chromium não consiga assumir.
+- **Rede que cai duas vezes seguidas**: ao reconectar, o SDK republica as faixas, e uma segunda queda nesse instante o
+  fazia desistir delas e seguir conectado, com a live no ar sem nada. Faixa que falta por 15 s encerra o helper com
+  `disconnected`, e o app recomeça a live na mesma fonte.
+- Quando o encoder ou a captura falham, o helper sai **sem se despedir** da sala. Com a despedida, quem assistia era
+  tirado da live e tinha de clicar de novo; sem ela, o Chromium publica antes de o servidor notar a saída. O app também
+  não avisa a sala de que a live parou, a não ser que o Chromium não consiga assumir.
 
 ### Janela que muda de tamanho
 

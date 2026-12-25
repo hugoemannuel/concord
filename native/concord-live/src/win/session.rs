@@ -3,7 +3,7 @@
 
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use livekit::prelude::*;
 use livekit::webrtc::prelude::{RtcAudioSource, RtcVideoSource, VideoResolution};
@@ -16,7 +16,7 @@ use super::controls::{CaptureEvent, Controls};
 use super::encoder::{bridge, Codec, Engine, Wanted, Working};
 use super::pipeline::Pipeline;
 use super::plan::{allowed, audio_options, backup_encoding, encoding, low_layer, video_options, Plan, BACKUP_SIZE, LOW_SIZE};
-use super::room::{connect, on_room, say_goodbye, wait_and_leave, Entered};
+use super::room::{connect, on_room, say_goodbye, wait_and_leave, Entered, OnAir};
 use super::software;
 use super::start::Start;
 use super::target::Target;
@@ -58,6 +58,7 @@ struct Live {
     works: Working,
     video: LocalVideoTrack,
     _audio: Option<AudioCapture>,
+    on_air: OnAir,
     room: Arc<Room>,
     room_events: UnboundedReceiver<RoomEvent>,
     capture_events: UnboundedReceiver<CaptureEvent>,
@@ -148,7 +149,7 @@ async fn go_live(start: &Start, emit: &Emit, entered: watch::Sender<Entered>) ->
     controls.set_sink(Some(source));
     let audio = publish_audio(&room, start.sound(target)).await;
     emit(Event::Published { codec: works.codec.map_or(software::CODEC_NAME, Codec::name).into(), audio: audio.is_some() });
-    Ok(Live { pipeline, controls, engine, works, video, _audio: audio, room, room_events, capture_events })
+    Ok(Live { pipeline, controls, engine, works, video, on_air: OnAir::new(1 + usize::from(audio.is_some())), _audio: audio, room, room_events, capture_events })
 }
 
 /// O alvo atravessa para a thread que abre a placa.
@@ -189,6 +190,16 @@ impl Live {
         }
     }
 
+    async fn tick(&mut self, emit: &Emit) -> Option<&'static str> {
+        self.send_stats(emit).await;
+        let published = self.room.local_participant().track_publications().len();
+        let lost = self.on_air.lost(published, Instant::now());
+        lost.then(|| {
+            note!("a sala voltou sem a live");
+            "disconnected"
+        })
+    }
+
     async fn run(&mut self, commands: &mut UnboundedReceiver<Command>, emit: &Emit) -> &'static str {
         let mut ticker = tokio::time::interval(STATS_EVERY);
         let first_frame = tokio::time::sleep(FIRST_FRAME);
@@ -196,7 +207,7 @@ impl Live {
         let mut waiting = true;
         loop {
             let end = tokio::select! {
-                _ = ticker.tick() => { self.send_stats(emit).await; None }
+                _ = ticker.tick() => self.tick(emit).await,
                 command = commands.recv() => self.command(command),
                 event = self.capture_events.recv() => on_capture(event, &mut waiting, emit),
                 event = self.room_events.recv() => on_room(event),

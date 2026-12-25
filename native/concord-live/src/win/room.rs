@@ -1,7 +1,7 @@
 //! A sala do LiveKit: entrar como o participante "tela", sair e por que ela acabou.
 
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use livekit::prelude::*;
 use livekit::DisconnectReason;
@@ -13,6 +13,10 @@ const LEAVE: Duration = Duration::from_secs(2);
 /// Ida e volta até o servidor: fechar com uma resposta dele a caminho derruba a conexão
 /// de vez no Windows, e a despedida pode se perder junto.
 const ANSWERS: Duration = Duration::from_millis(300);
+
+/// Quanto uma faixa pode faltar na sala. Ao reconectar, o SDK publica todas de novo e
+/// desiste de cada uma em 10 s.
+const MISSING: Duration = Duration::from_secs(15);
 
 /// A sala, assim que entramos nela.
 pub type Entered = Option<Arc<Room>>;
@@ -54,6 +58,28 @@ pub async fn wait_and_leave(mut entered: watch::Receiver<Entered>) {
     let _ = tokio::time::timeout(LEAVE, bye).await;
 }
 
+/// As faixas publicadas seguem na sala? Se a rede cai de novo enquanto o SDK as republica,
+/// ele desiste delas e continua conectado: a live seguia no ar sem imagem nem som.
+pub struct OnAir {
+    tracks: usize,
+    missing: Option<Instant>,
+}
+
+impl OnAir {
+    pub fn new(tracks: usize) -> Self {
+        Self { tracks, missing: None }
+    }
+
+    /// `published`: quantas estão na sala agora. Perdidas de vez?
+    pub fn lost(&mut self, published: usize, now: Instant) -> bool {
+        if published >= self.tracks {
+            self.missing = None;
+            return false;
+        }
+        now - *self.missing.get_or_insert(now) >= MISSING
+    }
+}
+
 /// O motivo do fim, se foi a sala que acabou.
 pub fn on_room(event: Option<RoomEvent>) -> Option<&'static str> {
     match event {
@@ -74,6 +100,19 @@ mod tests {
         assert_eq!(on_room(Some(removed)), Some("removed"));
         let lost = RoomEvent::Disconnected { reason: DisconnectReason::UnknownReason };
         assert_eq!(on_room(Some(lost)), Some("disconnected"));
+    }
+
+    /// Regressão: duas quedas de rede seguidas deixavam a live no ar sem nada.
+    #[test]
+    fn faixa_que_nao_volta_encerra_e_a_que_demora_nao() {
+        let start = Instant::now();
+        let at = |seconds| start + Duration::from_secs(seconds);
+        let mut on_air = OnAir::new(2);
+        assert!(!on_air.lost(2, at(0)));
+        assert!(!on_air.lost(0, at(100)) && !on_air.lost(1, at(112)), "o SDK ainda pode publicar");
+        assert!(!on_air.lost(2, at(114)));
+        assert!(!on_air.lost(1, at(120)), "a conta recomeça");
+        assert!(on_air.lost(1, at(135)), "só o som também conta");
     }
 
     #[tokio::test]
