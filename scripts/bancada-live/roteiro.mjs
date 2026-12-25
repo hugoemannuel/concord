@@ -1,0 +1,71 @@
+// Situações de uma live de verdade, no motor nativo e com um espectador: trocar a
+// qualidade no ar, redimensionar, minimizar, restaurar e fechar a janela.
+//
+//   node scripts/bancada-live/roteiro.mjs      (as mesmas variáveis do medir.mjs)
+import { execFileSync } from 'child_process'
+import { eletron, encerrar, exigir, janela, mandar, montarPagina, nativo, pasta, servidor, switches, URL_SALA } from './bancada.mjs'
+
+const dormir = (s) => new Promise((ok) => setTimeout(ok, s * 1000))
+const mexer = (hwnd, ...args) => execFileSync(exigir('BANCADA_BIN'), ['mexer', hwnd, ...args.map(String)])
+let falhas = 0
+const conferir = (nome, certo, visto) => {
+  falhas += certo ? 0 : 1
+  console.log(`${certo ? 'ok   ' : 'FALHA'} ${nome}: ${visto}`)
+}
+
+/** O envio de vídeo nas duas últimas estatísticas: tamanho, fps e banda entre elas. */
+function envio(estado) {
+  const [a, b] = estado.stats.slice(-2).map((s) => ({ em: s.em, ...s.linhas.find((l) => l.type === 'outbound-rtp' && l.kind === 'video') }))
+  const s = (b.em - a.em) / 1000
+  return {
+    tamanho: `${b.frameWidth}x${b.frameHeight}`,
+    fps: (b.framesEncoded - a.framesEncoded) / s,
+    mbps: ((b.bytesSent - a.bytesSent) * 8) / s / 1e6
+  }
+}
+
+async function principal() {
+  const [features] = await Promise.all([switches(), montarPagina(), servidor()])
+  const { hwnd } = await janela(1920, 1080, 60, 'jogo')
+  const comum = { url: URL_SALA, hwnd, features, pagina: pasta, largura: 1920, altura: 1080, fps: 60, bitrate: 8e6, aquecer: 30, medir: 5, dump: null }
+  const { filho, estado } = await nativo(comum, { source: { kind: 'window', hwnd: Number(hwnd) } })
+  const saiu = new Promise((ok) => filho.on('exit', (codigo) => ok(codigo)))
+  void eletron('assiste', comum, () => undefined, 90).catch(() => {})
+  const depois = async (nome, segundos, certo) => {
+    await dormir(segundos)
+    const e = envio(estado)
+    conferir(nome, certo(e), `${e.tamanho} ${e.fps.toFixed(0)} fps ${e.mbps.toFixed(1)} Mbps`)
+  }
+  const qualidade = (width, height, fps, maxBitrate) => mandar(filho, { cmd: 'quality', quality: { width, height, fps, maxBitrate } })
+
+  await depois('1080p60 no ar', 6, (e) => e.tamanho === '1920x1080' && e.fps > 57)
+  qualidade(1280, 720, 30, 1.5e6)
+  await depois('desce para 720p30 a 1,5 Mbps', 5, (e) => e.tamanho === '1280x720' && Math.abs(e.fps - 30) < 2 && e.mbps < 1.8)
+  qualidade(1920, 1080, 60, 8e6)
+  await depois('volta para 1080p60 a 8 Mbps', 5, (e) => e.tamanho === '1920x1080' && e.fps > 57 && e.mbps > 6)
+  mexer(hwnd, 'tamanho', 1000, 701)
+  await depois('acompanha a janela em 1000x701', 5, (e) => e.tamanho === '1000x700' && e.fps > 55)
+  mexer(hwnd, 'minimizar')
+  await depois('minimizada: segue mandando a última imagem', 5, (e) => e.fps > 5 && e.fps < 15)
+  mexer(hwnd, 'restaurar')
+  await depois('restaurada: volta ao ritmo', 5, (e) => e.fps > 55)
+  const avisos = estado.eventos.filter((e) => e.event === 'source').map((e) => e.minimized)
+  conferir('avisou que minimizou e voltou', avisos.join() === 'true,false', avisos.join() || 'nada')
+  conferir('mandou prévias', estado.previas > 100, estado.previas)
+  mexer(hwnd, 'fechar')
+  const codigo = await Promise.race([saiu, dormir(5).then(() => 'não saiu em 5 s')])
+  const fim = estado.eventos.find((e) => e.event === 'ended')?.reason
+  conferir('janela fechada encerra a live', codigo === 0 && fim === 'capture_ended', `saída ${codigo}, motivo ${fim}`)
+}
+
+try {
+  await principal()
+} catch (erro) {
+  console.error(`FALHOU: ${erro.message} (${pasta})`)
+  falhas++
+} finally {
+  process.exitCode = falhas ? 1 : 0
+  encerrar(!falhas)
+  // O espectador ainda tem prazos pendentes: não espera por eles.
+  setTimeout(() => process.exit(), 800)
+}

@@ -1,0 +1,27 @@
+export interface Cenario {
+  papel: 'transmite' | 'assiste'
+  url: string
+  token: string
+  hwnd: string
+  codec: string
+  bruto: boolean
+  largura: number
+  altura: number
+  fps: number
+  bitrate: number
+  aquecer: number
+  medir: number
+  dump: string | null
+}
+
+declare global {
+  interface Window {
+    bancada: {
+      cenario(): Promise<Cenario>
+      cpu(): Promise<number>
+      log(linha: string): void
+      quadros(bytes: Uint8Array): void
+      resultado(r: Record<string, unknown>): void
+    }
+  }
+}
