@@ -1,7 +1,7 @@
 # 0135. Live nativa no Windows: captura, encoder e envio em Rust, até 4K a 60 fps
 
 - Status: aceito
-- Data: 2026-12-24
+- Data: 2026-12-25
 - Substitui, no Windows: a captura e o encoder do Chromium (ADR 0015, 0020, 0048, 0049, 0050), que ficam de
   reserva. Continua o [ADR 0031](0031-live-pelo-helper-rust.md) (Linux).
 
@@ -37,19 +37,62 @@ O helper `native/concord-live` ganha o alvo `x86_64-pc-windows-msvc`, com LiveKi
 - **Tudo na placa**: a textura capturada é reduzida e convertida para NV12 (BT.709) por shader e entregue ao encoder
   sem passar pela memória do processador.
 - **Encoder**: NVENC direto na NVIDIA; Media Foundation (MFT de hardware) em AMD, Intel e Qualcomm; processador por
-  último. Ordem de codec: AV1, H.265, H.264 na placa e, sem placa, H.264 no processador.
+  último. Ordem de codec: AV1, H.265, H.264 na placa e, sem placa, VP9 no processador (1080p30 ou 720p60; com menos
+  de 8 núcleos lógicos, 720p30).
 - **WebRTC no comando**: o encoder entra na fábrica do `webrtc-sys` por uma interface C. Controle de banda, pedido de
   quadro-chave, camadas, retransmissão e estatísticas continuam sendo os do WebRTC.
 - **Codec de reserva** (H.264) publicado só quando alguém na sala não decodifica o principal, como o SDK JS faz.
 - **Som** pelo WASAPI (processo da janela, ou o sistema menos a Salinha), publicado pelo mesmo participante
   `<userId>:screen`, para o `SyncStreams` manter som e imagem juntos.
 - **Prévia** da própria live: imagens pequenas mandadas pelo helper, sem baixar a própria live do servidor.
-- **Qualidade**: até 3840×2160 a 60 fps.
+- **Qualidade**: até 3840×2160 a 60 fps, 25 Mbps. O motor liga sozinho em todo Windows 10 2004 ou mais novo; quem nunca
+  escolheu começa na Fonte a 60 fps com placa, e em 1080p30 sem ela.
 
 Os três pacotes do SDK que mudamos (`webrtc-sys`, `libwebrtc`, `livekit`) ficam como `.patch` em
 `native/concord-live/patches/windows/`, aplicados sobre a cópia do registro por `preparar-sdk.mjs`.
 
 O Chromium continua sendo o caminho do app web e a reserva quando o helper falta ou falha.
+
+## Resultado
+
+Mesma máquina e mesma bancada, os dois motores com o mesmo leitor no espectador. Cobertura = quantos quadros da fonte
+chegaram a aparecer; VMAF do que chegou contra a fonte.
+
+| Cenário | Motor | Quadros distintos | Cobertura | Latência média/p95 | Processador | VMAF |
+|---|---|---|---|---|---|---|
+| 4K60, jogo, 25 Mbps | Chromium | 20 a 27 fps | 35 a 46% | 239 a 291 ms | 0,9 a 4,2 núcleos | n/d |
+| | nativo, NVENC | 59,9 fps | 100% | 64/73 ms | 0,32 | 100 |
+| | nativo, Media Foundation | 60,0 fps | 100% | 56/62 ms | 0,31 | n/d |
+| 1440p60, jogo, 14 Mbps | Chromium | 32,0 fps | 53% | 115/127 ms | 0,61 | 99,7 |
+| | nativo, NVENC | 59,6 fps | 99% | 57/67 ms | 0,22 | 99,9 |
+| | nativo, Media Foundation | 59,8 fps | 99% | 56/72 ms | 0,23 | 99,9 |
+| 1440p60, texto | nativo, NVENC | 59,9 fps | 100% | 82/87 ms | 0,20 | 100 |
+| 1080p60, jogo, 8 Mbps | nativo, NVENC | 59,8 fps | 100% | 53/60 ms | 0,24 | 98,9 |
+| 1080p30, sem placa | Chromium | 25,6 fps | 86% | 163/181 ms | 1,24 | n/d |
+| | nativo, VP9 | 29,9 fps | 100% | 68/71 ms | 1,71 | n/d |
+
+No app de verdade (`scripts/e2e-native-live-win.mjs`), 1440p e 4K chegam a 60 fps a quem assiste; com o motor derrubado
+no meio, o Chromium assume a mesma janela em 2,2 s.
+
+## O que as medições mudaram
+
+- **NVENC**: até 300 milhões de pixels por segundo (1440p60), preset P4 em duas passadas; acima disso (4K60), P1, porque o
+  P4 só fazia 67 fps em 4K. AQ desligado e buffer de 8 quadros: mais VMAF nos dois casos. Se a placa não acompanha (10%
+  dos quadros recusados em 120), o encoder reabre no preset rápido.
+- **Media Foundation**: os ajustes entram antes dos tipos de mídia. Depois deles o driver os ignorava, e saía um
+  quadro-chave por segundo (H.265 a 6 Mbps foi de VMAF 83 para 89,9).
+- **Início da live**: o WebRTC limitava a sondagem da rede a 5 Mbps, e a live levava 11 s para chegar a 25. Com o limite
+  subido só na live, chega na primeira amostra.
+- **Processador**: no modo de tela do WebRTC o OpenH264 leva 56 ms por quadro em 1080p e o VP9 descarta quadros; fora
+  dele, 31 ms e nenhum descarte. O VP9 fica com a melhor imagem que ainda cabe em dois núcleos.
+- **Prioridade da GPU**: subir a do processo não ajudou com a placa saturada por um jogo; ficou de fora.
+
+## Limites conhecidos
+
+- Medido só em NVIDIA (NVENC e o Media Foundation da NVIDIA). AMD, Intel, Qualcomm, AV1 e HDR têm o caminho pronto e
+  testes de unidade, mas nenhum foi medido em aparelho de verdade. A reserva é o Chromium.
+- 4K foi medido com uma janela de 3840×2160 num monitor de 1440p.
+- Quem assiste continua decodificando no Chromium.
 
 ## Protocolo (um JSON por linha)
 

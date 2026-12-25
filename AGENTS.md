@@ -6,8 +6,9 @@ que você deve ler quando o assunto aparecer.
 
 Salinha (repo `concord`): chat estilo Discord. Backend Go (Gin + Postgres +
 WebSocket), cliente Electron/React (também publicado como app web), app Android
-em Expo/React Native (`mobile/`), LiveKit para voz/vídeo/tela e um helper Rust
-para áudio de janela no Windows.
+em Expo/React Native (`mobile/`), LiveKit para voz/vídeo/tela e helpers Rust: a live
+nativa do desktop (`native/concord-live`, [ADR 0135](docs/adr/0135-live-nativa-no-windows.md))
+e o áudio de janela no Windows (`native/concord-audio`).
 
 ## Regras inegociáveis
 
