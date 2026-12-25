@@ -12,11 +12,13 @@ import { LineBuffer } from './liveProcess'
 
 /** Windows 10 2004: antes disso não há a captura (WGC) nem o som por processo que o helper usa. */
 const MIN_WINDOWS_BUILD = 19041
+/** Windows 11: antes dele o Windows desenha a borda amarela em toda captura do helper. */
+const BORDERLESS_BUILD = 20348
 
-/** "10.0.22631" → dá para usar o motor nativo? */
-export function windowsSupported(release: string): boolean {
+/** "10.0.22631" → dá para usar o motor nativo? `hidesBorder`: a pessoa pediu sem borda amarela. */
+export function windowsSupported(release: string, hidesBorder = false): boolean {
   const [major, , build] = release.split('.').map(Number)
-  return major >= 10 && build >= MIN_WINDOWS_BUILD
+  return major >= 10 && build >= (hidesBorder ? BORDERLESS_BUILD : MIN_WINDOWS_BUILD)
 }
 
 /** O que usamos do processo da pergunta (o teste passa um falso). */
@@ -64,6 +66,8 @@ export function probeEncoders(spawnProbe: () => ProbeChild): Promise<NativeLiveE
 export interface AvailabilityDeps {
   platform: NodeJS.Platform
   release: string
+  /** "Ocultar borda amarela ao transmitir" vale nesta sessão do app (Windows). */
+  hidesBorder: boolean
   helperExists: () => boolean
   /** Linux: só placas NVIDIA na máquina. */
   nvidiaOnly: () => boolean
@@ -72,7 +76,7 @@ export interface AvailabilityDeps {
 }
 
 async function windowsAvailability(d: AvailabilityDeps): Promise<NativeLiveAvailability> {
-  if (!windowsSupported(d.release)) return NATIVE_LIVE_UNAVAILABLE
+  if (!windowsSupported(d.release, d.hidesBorder)) return NATIVE_LIVE_UNAVAILABLE
   const encoders = await d.encoders()
   if (!encoders?.length) return NATIVE_LIVE_UNAVAILABLE
   return { available: true, auto: true, picker: true, encoders }

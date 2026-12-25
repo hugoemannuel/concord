@@ -58,7 +58,10 @@ export function registerScreenShareHandlers(
   )
   bindWindowWatchExit(windowWatch, app)
 
-  ipcMain.on('screen-share:ended', () => windowWatch.stop())
+  ipcMain.on('screen-share:ended', () => {
+    windowWatch.stop()
+    preferredSource.clear()
+  })
 
   // Wayland: o seletor é o do sistema (xdg-desktop-portal). Cada getSources
   // abre o seletor e devolve só a fonte escolhida, com id novo a cada vez —

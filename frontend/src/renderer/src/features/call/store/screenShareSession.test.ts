@@ -33,6 +33,8 @@ const audio = vi.hoisted(() => ({
   takeWindowAudio: vi.fn(async (): Promise<unknown> => null)
 }))
 vi.mock('../lib/windowAudio', () => audio)
+const cleanup = vi.hoisted(() => ({ notifyScreenShareEnded: vi.fn() }))
+vi.mock('../lib/screenCleanup', async (original) => ({ ...(await original<object>()), ...cleanup }))
 vi.mock('../../../shared/api/client', () => ({ ApiError: class extends Error {} }))
 vi.mock('../../../shared/store/toastStore', () => ({
   showToast: { error: vi.fn(), info: vi.fn() }
@@ -215,6 +217,22 @@ describe('live pelo motor nativo', () => {
       screenSharers: ['bia'],
       focusedScreenUserId: null
     })
+  })
+
+  // Regressão: a fonte entregue valia por 10 s, e a live seguinte saía com a janela
+  // antiga sem abrir o seletor.
+  it('o Chromium não assumiu: a fonte entregue não vale para a próxima live', async () => {
+    const { share, change } = setup()
+    native.tryNativeLive.mockResolvedValueOnce(onAir(null))
+    await share.start()
+    change({ canStream: false })
+    request().onEnded({ next: 'chromium', sourceId: 'window:42:0' })
+    await flush()
+    expect(rtc.getDisplayStream).not.toHaveBeenCalled()
+    expect(cleanup.notifyScreenShareEnded).toHaveBeenCalledTimes(1)
+    // Parou no instante em que a fonte era entregue: nem tenta assumir.
+    request().onEnded({ next: 'chromium', sourceId: 'window:42:0' })
+    expect(cleanup.notifyScreenShareEnded).toHaveBeenCalledTimes(2)
   })
 
   // Regressão: a fonte entregue sobrava para a live seguinte, que saía pelo Chromium.

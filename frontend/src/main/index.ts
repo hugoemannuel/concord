@@ -10,7 +10,7 @@ import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import trayIcon from '../../resources/tray.png?asset'
 import trayIcon2x from '../../resources/tray-2x.png?asset'
-import './screen/captureSwitches'
+import { hideCaptureBorder } from './screen/captureSwitches'
 import { registerScreenShareHandlers, type ScreenPicker } from './screen/screenShareHandlers'
 import { screenFlowArgs, screenShareFlow } from '../shared/screenShareFlow'
 import { enforceSandbox, SANDBOXED_PREFERENCES } from './security/sandbox'
@@ -195,7 +195,8 @@ app.whenReady().then(() => {
   setupNativeLive({
     getWindow: () => mainWindow,
     picker: screenPicker,
-    servers: __CONCORD_SERVER_URLS__
+    servers: __CONCORD_SERVER_URLS__,
+    hidesBorder: hideCaptureBorder
   })
   setupBackground(() => mainWindow, appIconFiles)
   registerAppIcon(() => mainWindow, refreshAppIcon)

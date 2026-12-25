@@ -166,6 +166,14 @@ describe('getDisplayMedia (Chromium)', () => {
     expect(send).not.toHaveBeenCalled()
   })
 
+  it('a live acabou sem o Chromium assumir: a fonte entregue não vale mais', async () => {
+    const { picker, send, call } = setup()
+    picker.prefer('window:42:0')
+    call('screen-share:ended')
+    void picker.pick()
+    expect(send).toHaveBeenCalledExactlyOnceWith('screen-picker:show')
+  })
+
   it('cancelar recusa o pedido e para o som da janela', () => {
     const { call, getDisplayMedia } = setup()
     const callback = getDisplayMedia()

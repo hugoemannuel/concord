@@ -128,13 +128,17 @@ export function createScreenShare(deps: ScreenShareDeps): ScreenShareSession {
     set({ isScreenSharing: false, localScreenStream: null })
     takingOver = true
     await start(sourceId).finally(() => (takingOver = false))
-    if (!get().isScreenSharing && get().callId === callId) markStopped()
+    if (get().isScreenSharing) return
+    notifyScreenShareEnded()
+    if (get().callId === callId) markStopped()
   }
 
   /** A live nativa acabou sem eu pedir: parou de vez, ou volta pelo Chromium. */
   const onNativeEnded = (outcome: NativeLiveOutcome): void => {
     if (outcome.next === 'chromium' && get().isScreenSharing && !screen)
       return void takeOver(outcome.sourceId)
+    // Já parei: a fonte entregue ao Chromium não pode valer para a próxima live.
+    if (outcome.next === 'chromium') notifyScreenShareEnded()
     if (get().isScreenSharing && !screen) stop()
     if (outcome.next !== 'pickAgain') return
     showToast.error('A transmissão pelo motor nativo caiu. Escolha a tela de novo.')

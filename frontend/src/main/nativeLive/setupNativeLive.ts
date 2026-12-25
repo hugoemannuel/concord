@@ -64,10 +64,11 @@ async function resolveSource(sourceId: string): Promise<HeldSource | null> {
   return source ? { id: found.id, source } : null
 }
 
-const readAvailability = (): Promise<NativeLiveAvailability> =>
+const readAvailability = (hidesBorder: boolean): Promise<NativeLiveAvailability> =>
   nativeLiveAvailability({
     platform: process.platform,
     release: release(),
+    hidesBorder,
     helperExists: () => existsSync(liveHelperPath()),
     nvidiaOnly: () => detectLinuxGpu().nvidiaOnly,
     encoders: () =>
@@ -93,9 +94,12 @@ export interface NativeLiveSetup {
   picker: ScreenPicker
   /** Endereços do servidor no build: a live só vai para um deles. */
   servers: readonly string[]
+  /** "Ocultar borda amarela ao transmitir" está valendo. */
+  hidesBorder: boolean
 }
 
-export function setupNativeLive({ getWindow, picker, servers }: NativeLiveSetup): void {
+export function setupNativeLive(setup: NativeLiveSetup): void {
+  const { getWindow, picker, servers, hidesBorder } = setup
   let owner: WebContents | null = null
   const host = new NativeLiveHost({
     spawnLive: (path) => {
@@ -131,7 +135,7 @@ export function setupNativeLive({ getWindow, picker, servers }: NativeLiveSetup)
   // A resposta não muda com o app aberto, e perguntar abre o codificador da placa.
   let availability: Promise<NativeLiveAvailability> | null = null
 
-  ipcMain.handle('native-live:availability', () => (availability ??= readAvailability()))
+  ipcMain.handle('native-live:availability', () => (availability ??= readAvailability(hidesBorder)))
   ipcMain.handle('native-live:pick', (event) =>
     allowed(event) ? host.pick() : { status: 'cancelled' }
   )
