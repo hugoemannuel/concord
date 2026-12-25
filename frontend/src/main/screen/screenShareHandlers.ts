@@ -48,8 +48,7 @@ export function registerScreenShareHandlers(
   // Fonte escolhida de antemão (card do jogo, ou a da live nativa que falhou).
   const preferredSource = new PreferredSource()
   const captureDeps = {
-    windows: () =>
-      desktopCapturer.getSources({ types: ['window'], thumbnailSize: NO_THUMBNAIL }),
+    windows: () => desktopCapturer.getSources({ types: ['window'], thumbnailSize: NO_THUMBNAIL }),
     hwnds: listProcessWindows
   }
   const warnWindowHidden = (): void => send('screen-share:window-hidden')

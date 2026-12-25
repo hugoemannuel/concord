@@ -48,6 +48,7 @@ import type { ShareDeps } from './shareSource'
 
 const flush = (): Promise<void> => new Promise((resolve) => setImmediate(resolve))
 
+// eslint-disable-next-line @typescript-eslint/explicit-function-return-type -- dublê de teste
 function setup(flow: 'app' | 'portal' = 'app') {
   const send = vi.fn()
   const webContents = { send }

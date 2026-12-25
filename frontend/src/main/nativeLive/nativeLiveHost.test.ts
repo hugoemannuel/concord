@@ -64,6 +64,7 @@ afterEach(() => {
   mainErrors.take()
 })
 
+// eslint-disable-next-line @typescript-eslint/explicit-function-return-type -- dublê de teste
 function setup(over: Partial<NativeLiveHostDeps> = {}) {
   const events: NativeLiveEvent[] = []
   const picker = {

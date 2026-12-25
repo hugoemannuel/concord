@@ -63,6 +63,7 @@ function available(picker: boolean, auto = true, pref: boolean | null = null): v
   })
 }
 
+// eslint-disable-next-line @typescript-eslint/explicit-function-return-type -- dublê de teste
 function request(over: Partial<NativeShareRequest> = {}) {
   const onEnded = vi.fn()
   const m = media()

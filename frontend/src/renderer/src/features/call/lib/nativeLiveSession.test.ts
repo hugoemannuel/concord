@@ -50,6 +50,7 @@ class FakeBridge implements NativeLiveBridge {
   }
 }
 
+// eslint-disable-next-line @typescript-eslint/explicit-function-return-type -- dublê de teste
 function setup(over: Partial<NativeLiveDeps> = {}) {
   const bridge = new FakeBridge()
   const deps: NativeLiveDeps = {
@@ -72,6 +73,7 @@ function setup(over: Partial<NativeLiveDeps> = {}) {
 
 const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0))
 
+// eslint-disable-next-line @typescript-eslint/explicit-function-return-type -- dublê de teste
 async function startLive(over: Partial<NativeLiveDeps> = {}) {
   const ctx = setup(over)
   const started = ctx.session.start()
@@ -254,6 +256,7 @@ describe('NativeLiveSession no Windows (fonte escolhida no app)', () => {
   ]
 
   /** No Windows o helper publica e só depois diz o tamanho da fonte. */
+  // eslint-disable-next-line @typescript-eslint/explicit-function-return-type -- dublê de teste
   async function startWindows(size = { width: 1920, height: 1080 }, stats: NativeLiveEvent | null = null) {
     const ctx = setup({ profile: NATIVE_PROFILE, surface: 'window', codec: 'h265' })
     const started = ctx.session.start()

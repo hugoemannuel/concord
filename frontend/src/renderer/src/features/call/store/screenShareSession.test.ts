@@ -57,6 +57,7 @@ function fakeStream(): MediaStream {
   } as unknown as MediaStream
 }
 
+// eslint-disable-next-line @typescript-eslint/explicit-function-return-type -- dublê de teste
 function setup(over: Partial<CallState> = {}) {
   let state = {
     status: 'active',

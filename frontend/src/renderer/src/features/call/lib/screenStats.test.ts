@@ -65,6 +65,7 @@ function receiver(stats: Stat[], extra: Partial<ScreenStatsInput> = {}): ScreenS
   }
 }
 
+// eslint-disable-next-line @typescript-eslint/explicit-function-return-type -- dublê de teste
 const value = (view: ReturnType<typeof screenStatsView>['view'], label: string) =>
   view.rows.find((row) => row.label === label)?.value
 

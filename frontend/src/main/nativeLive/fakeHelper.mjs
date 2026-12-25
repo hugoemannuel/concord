@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/explicit-function-return-type -- JavaScript puro: roda direto no Node */
 // Helper falso para os testes: fala o protocolo do concord-live (um JSON por
 // linha) sem capturar nada. O comportamento vem do token do `start`:
 // "ok", "mudo" (sem som), "minimiza", "sala" (a sala cai), "morre" ou "trava".
