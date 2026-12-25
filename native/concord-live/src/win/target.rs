@@ -7,7 +7,9 @@ use windows::Win32::Foundation::{HWND, LPARAM, RECT};
 use windows::Win32::Graphics::Dxgi::Common::DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020;
 use windows::Win32::Graphics::Dxgi::IDXGIOutput6;
 use windows::Win32::Graphics::Gdi::*;
-use windows::Win32::UI::WindowsAndMessaging::{GetWindowThreadProcessId, IsIconic, IsWindow};
+use windows::Win32::UI::WindowsAndMessaging::{
+    GetWindowPlacement, GetWindowThreadProcessId, IsIconic, IsWindow, WINDOWPLACEMENT, WPF_RESTORETOMAXIMIZED,
+};
 
 use super::gpu::adapters;
 use crate::protocol::{Bounds, Source};
@@ -59,6 +61,12 @@ pub fn device_name(monitor: HMONITOR) -> Option<[u16; 32]> {
     unsafe { GetMonitorInfoW(monitor, (&raw mut info).cast()) }.as_bool().then_some(info.szDevice)
 }
 
+/// O monitor sem a barra de tarefas.
+fn work_area(monitor: HMONITOR) -> Option<RECT> {
+    let mut info = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
+    unsafe { GetMonitorInfoW(monitor, &mut info) }.as_bool().then_some(info.rcWork)
+}
+
 impl Target {
     pub fn find(source: &Source) -> Result<Self, String> {
         match *source {
@@ -98,6 +106,21 @@ impl Target {
 
     pub fn minimized(&self) -> bool {
         matches!(*self, Self::Window(window) if unsafe { IsIconic(window) }.as_bool())
+    }
+
+    /// O tamanho que a janela minimizada terá ao voltar: enquanto isso, ela diz ter uns
+    /// 160x28, e a live começaria achatada. `None` = não está minimizada.
+    pub fn restored_size(&self) -> Option<(i32, i32)> {
+        let Self::Window(window) = *self else { return None };
+        if !self.minimized() {
+            return None;
+        }
+        let mut placement = WINDOWPLACEMENT { length: size_of::<WINDOWPLACEMENT>() as u32, ..Default::default() };
+        unsafe { GetWindowPlacement(window, &mut placement) }.ok()?;
+        let maximized = placement.flags.contains(WPF_RESTORETOMAXIMIZED);
+        let rect = if maximized { work_area(self.monitor())? } else { placement.rcNormalPosition };
+        let size = (rect.right - rect.left, rect.bottom - rect.top);
+        (size.0 > 0 && size.1 > 0).then_some(size)
     }
 
     /// A janela fechou ou o monitor foi desligado. (O aviso do próprio Windows, o

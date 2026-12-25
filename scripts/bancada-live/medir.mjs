@@ -4,6 +4,7 @@
 //   node scripts/bancada-live/medir.mjs --motor chromium|nativo --fonte 3840x2160
 //     [--saida 3840x2160] [--fps 60] [--fps-fonte 165] [--codec auto|h264|h265|av1] [--mbps 25]
 //     [--modo jogo|texto|parado] [--carga N] [--vmaf] [--rotulo nome]
+//     [--foco] (a janela em primeiro plano, como um jogo: com G-Sync o Windows a trata de outro jeito)
 //     [--sem-h265] (espectador que não o decodifica: testa o codec reserva)
 //     [--sem-placa] (quem transmite codifica no processador, nos dois motores)
 //     [--encoder auto|nvenc|mf|software] [--som] [--camada] [--tela] (só no nativo)
@@ -16,7 +17,7 @@ import { execFileSync, spawnSync } from 'child_process'
 import { appendFileSync } from 'fs'
 import { join } from 'path'
 import { parseArgs } from 'util'
-import { eletron, encerrar, exigir, janela, montarPagina, nativo, pasta, semH265, servidor, switches, URL_SALA } from './bancada.mjs'
+import { eletron, encerrar, exigir, janela, mexer, montarPagina, nativo, pasta, semH265, servidor, switches, URL_SALA } from './bancada.mjs'
 import { calcularVmaf } from './vmaf.mjs'
 
 const { values: op } = parseArgs({
@@ -38,6 +39,7 @@ const { values: op } = parseArgs({
     som: { type: 'boolean', default: false },
     tela: { type: 'boolean', default: false },
     camada: { type: 'boolean', default: false },
+    foco: { type: 'boolean', default: false },
     'sem-h265': { type: 'boolean', default: false },
     'sem-placa': { type: 'boolean', default: false },
     rotulo: { type: 'string', default: '' }
@@ -111,7 +113,10 @@ async function principal() {
     await new Promise((ok) => setTimeout(ok, 3000))
   }
   const assistindo = eletron('assiste', { ...comum, features: doEspectador, dump: op.vmaf ? join(pasta, 'recebido.bin') : null }, (l) => (l.startsWith('RESULTADO ') ? JSON.parse(l.slice(10)) : undefined), total)
-  await new Promise((ok) => setTimeout(ok, (segundos.aquecer + 2) * 1000))
+  await new Promise((ok) => setTimeout(ok, 2000))
+  // Ao restaurar, o Windows dá o foco à janela.
+  if (op.foco) ['minimizar', 'restaurar'].forEach((acao) => mexer(hwnd, acao))
+  await new Promise((ok) => setTimeout(ok, segundos.aquecer * 1000))
   const cpuA = doNativo ? cpuDoProcesso(doNativo.filho.pid) : null
   await new Promise((ok) => setTimeout(ok, (segundos.medir / 2) * 1000))
   const gpu = placa()

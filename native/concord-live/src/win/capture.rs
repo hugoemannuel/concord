@@ -25,6 +25,11 @@ use super::target::Target;
 /// duas livres, uma pausa curta nossa já perderia quadro.
 const BUFFERS: i32 = 4;
 
+/// O menor intervalo entre quadros, em 100 ns. Com o G-Sync seguindo a janela em primeiro
+/// plano, qualquer valor maior (1 ms já basta) faz o Windows pular um quadro sim, outro não:
+/// um jogo a 60 fps chegava a 38. O 1 ms vai antes para a versão que recusar o menor.
+const SHORTEST_INTERVALS: [i64; 2] = [10_000, 1];
+
 /// O aviso do sistema (threads dele) para a thread da captura: há quadro novo.
 #[derive(Default)]
 struct Signal {
@@ -88,7 +93,9 @@ fn configure(session: &GraphicsCaptureSession, border: bool) {
     // O padrão do Windows 11 é no máximo 60 por segundo, contados em quadros
     // inteiros do monitor: a 165 Hz dá 55. Quem escolhe os quadros é o Pacer.
     if has_property(h!("MinUpdateInterval")) {
-        let _ = session.SetMinUpdateInterval(TimeSpan { Duration: 10_000 });
+        for ticks in SHORTEST_INTERVALS {
+            let _ = session.SetMinUpdateInterval(TimeSpan { Duration: ticks });
+        }
     }
     // Menus e dicas da janela transmitida aparecem na live.
     if has_property(h!("IncludeSecondaryWindows")) {
@@ -99,7 +106,10 @@ fn configure(session: &GraphicsCaptureSession, border: bool) {
 impl Capture {
     pub fn start(gpu: &Gpu, target: Target, border: bool, hdr: bool) -> Result<Self> {
         let item = item(target)?;
-        let size = item.Size()?;
+        let size = match target.restored_size() {
+            Some((width, height)) => SizeInt32 { Width: width, Height: height },
+            None => item.Size()?,
+        };
         let device: IDirect3DDevice =
             unsafe { CreateDirect3D11DeviceFromDXGIDevice(&gpu.device.cast::<IDXGIDevice>()?)?.cast()? };
         let format = format(hdr);

@@ -116,7 +116,7 @@ fn mede_encoders() {
         for mbps in var("BANCADA_MBPS").split(',') {
             let wanted = engine.encoders.iter().filter(|s| codecs.contains(s.codec.name()) && apis.contains(s.api.name()));
             for support in wanted {
-                let only = Engine { gpu: engine.gpu.clone(), encoders: vec![support.clone()] };
+                let only = Engine::new(engine.gpu.clone(), vec![support.clone()]);
                 let config = Config {
                     codec: support.codec,
                     width: size.0,

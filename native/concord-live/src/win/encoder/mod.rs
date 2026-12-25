@@ -12,6 +12,7 @@ mod nvenc;
 mod worker;
 
 use std::ffi::CStr;
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::channel;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -90,6 +91,11 @@ impl Config {
     pub fn new(codec: Codec, (width, height): (u32, u32), fps: f64, bitrate: u64) -> Self {
         Self { codec, width, height, fps, bitrate, effort: Effort::for_video(width, height, fps) }
     }
+
+    /// O mesmo vídeo em outro ritmo.
+    pub fn at(self, fps: f64) -> Self {
+        Self::new(self.codec, (self.width, self.height), fps, self.bitrate)
+    }
 }
 
 /// Um quadro que saiu do encoder; `data` vazio = o encoder o descartou.
@@ -115,6 +121,10 @@ pub enum Submit {
 pub trait Backend: Send {
     fn submit(&mut self, frame: &Arc<Frame>, id: u64, key: bool) -> Result<Submit, String>;
     fn rates(&mut self, bitrate: u64, fps: f64);
+    /// Troca de fps sem reabrir?
+    fn retimes(&self) -> bool {
+        false
+    }
     /// O nome nas estatísticas.
     fn name(&self) -> &'static CStr;
 }
@@ -199,9 +209,25 @@ const REHEARSAL: Duration = Duration::from_secs(2);
 pub struct Engine {
     pub gpu: Arc<Gpu>,
     pub encoders: Vec<Support>,
+    /// O fps do degrau no ar. O WebRTC não o conta aos encoders: para ele, a live é sempre
+    /// a 60 (plan.rs).
+    fps: AtomicU32,
 }
 
 impl Engine {
+    fn new(gpu: Arc<Gpu>, encoders: Vec<Support>) -> Self {
+        Self { gpu, encoders, fps: AtomicU32::new(u32::MAX) }
+    }
+
+    pub fn set_fps(&self, fps: u32) {
+        self.fps.store(fps, Ordering::Relaxed);
+    }
+
+    /// O fps de uma camada: o do degrau, até o limite dela.
+    fn fps(&self, limit: f64) -> f64 {
+        f64::from(self.fps.load(Ordering::Relaxed)).min(limit)
+    }
+
     /// A placa do monitor transmitido se ela codifica o que foi pedido; senão a
     /// primeira que codifica. Nenhuma codifica: a do monitor, sem encoder (o
     /// WebRTC usa o do processador).
@@ -218,9 +244,9 @@ impl Engine {
             let mut encoders = supported(&gpu);
             encoders.retain(|s| s.api.wanted(api));
             if encoders.iter().any(|s| s.codec.wanted(codec)) {
-                return Ok(Self { gpu, encoders });
+                return Ok(Self::new(gpu, encoders));
             }
-            spare.get_or_insert(Self { gpu, encoders });
+            spare.get_or_insert(Self::new(gpu, encoders));
         }
         spare.ok_or_else(|| "nenhuma placa com Direct3D 11".into())
     }

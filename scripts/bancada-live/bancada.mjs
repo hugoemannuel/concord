@@ -1,6 +1,6 @@
 // O que as medições da live têm em comum: LiveKit local, janela de teste, o
 // transmissor (nativo ou Chromium) e o espectador, tudo neste PC (só Windows).
-import { spawn, spawnSync } from 'child_process'
+import { execFileSync, spawn, spawnSync } from 'child_process'
 import { createHmac } from 'crypto'
 import { appendFileSync, mkdtempSync, rmSync, writeFileSync } from 'fs'
 import { createRequire } from 'module'
@@ -161,6 +161,9 @@ export async function janela(largura, altura, fps, modo, carga = 0) {
   const { valor, filho } = await esperarLinha(exigir('BANCADA_BIN'), args, (l) => (/^\d+$/.test(l) ? l : undefined), 10)
   return { hwnd: valor, filho }
 }
+
+/** Muda a janela de teste de fora, como o usuário faria. */
+export const mexer = (hwnd, ...args) => execFileSync(exigir('BANCADA_BIN'), ['mexer', hwnd, ...args.map(String)])
 
 export function encerrar(apagar) {
   filhos.forEach((f) => f.exitCode === null && spawnSync('taskkill', ['/PID', String(f.pid), '/T', '/F'], { windowsHide: true }))

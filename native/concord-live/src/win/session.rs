@@ -54,6 +54,7 @@ impl Failure {
 struct Live {
     pipeline: Pipeline,
     controls: Arc<Controls>,
+    engine: Arc<Engine>,
     works: Working,
     video: LocalVideoTrack,
     _audio: Option<AudioCapture>,
@@ -121,10 +122,8 @@ async fn go_live(start: &Start, emit: &Emit, entered: watch::Sender<Entered>) ->
     });
     let pipeline = Pipeline::start(engine.gpu.clone(), target, start.border, controls.clone(), events, emit.clone())
         .map_err(capture_failed)?;
-    // Janela minimizada (a sala trocou): o tamanho que ela diz agora não é o que terá.
-    let whole = (start.quality.width, start.quality.height);
-    let source = if target.minimized() { whole } else { pipeline.size };
-    let size = video(source, whole);
+    let source = pipeline.size;
+    let size = video(source, (start.quality.width, start.quality.height));
 
     let wanted = Wanted {
         choice: codec,
@@ -133,19 +132,23 @@ async fn go_live(start: &Start, emit: &Emit, entered: watch::Sender<Entered>) ->
         low: low_layer(size, start.simulcast).map(|layer| (layer.width, layer.height)),
         backup: within(size, BACKUP_SIZE),
     };
-    let (connected, works) = tokio::join!(connect(&start.url, &start.token, entered), blocking(move || engine.rehearse(&wanted)));
+    let (connected, works) = tokio::join!(connect(&start.url, &start.token, entered), blocking({
+        let engine = engine.clone();
+        move || engine.rehearse(&wanted)
+    }));
     let (room, room_events) = connected.map_err(|e| Failure::new(ErrorCode::ConnectFailed, e))?;
     let works = works?;
     bridge::limit_to(&works);
     let quality = allowed(start.quality, works.codec);
     controls.set_quality(quality);
+    engine.set_fps(quality.fps);
     let plan = Plan { works, quality, size: video(source, (quality.width, quality.height)) };
 
     let (video, source) = publish_video(&room, &plan).await?;
     controls.set_sink(Some(source));
     let audio = publish_audio(&room, start.sound(target)).await;
     emit(Event::Published { codec: works.codec.map_or(software::CODEC_NAME, Codec::name).into(), audio: audio.is_some() });
-    Ok(Live { pipeline, controls, works, video, _audio: audio, room, room_events, capture_events })
+    Ok(Live { pipeline, controls, engine, works, video, _audio: audio, room, room_events, capture_events })
 }
 
 /// O alvo atravessa para a thread que abre a placa.
@@ -172,7 +175,8 @@ impl Live {
     fn set_quality(&self, quality: Quality) {
         let quality = allowed(quality, self.works.codec);
         self.controls.set_quality(quality);
-        let limits = self.video.set_video_encoding(encoding(&quality));
+        self.engine.set_fps(quality.fps);
+        let limits = self.video.set_video_encoding(encoding(&quality, self.works.codec.is_some()));
         if let Err(error) = limits.and_then(|()| self.video.set_backup_encoding(backup_encoding(&quality, self.works.backup))) {
             // O próximo envio (reconexão) já nasce com eles.
             note!("banda da live: {error}");

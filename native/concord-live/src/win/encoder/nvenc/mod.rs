@@ -22,6 +22,9 @@ use crate::win::gpu::Gpu;
 
 /// Quadros dentro do encoder ao mesmo tempo. Mais que isso só acumula atraso.
 const IN_FLIGHT: usize = 4;
+/// Sem uso há tantos quadros, a textura é de um tamanho que a janela já não tem. Bem mais
+/// que `IN_FLIGHT`: nenhuma ainda está dentro do encoder.
+const FORGET_AFTER: u64 = 64;
 
 fn raw<T: Interface>(object: &T) -> *mut c_void {
     object.as_raw()
@@ -83,6 +86,8 @@ struct Job {
 /// ser reusado), não o `Frame`: preso, ele nunca voltaria a ficar livre.
 struct Registered {
     handle: Handle,
+    /// O último quadro que a usou.
+    used: u64,
     _texture: ID3D11Texture2D,
 }
 
@@ -92,6 +97,8 @@ pub struct Nvenc {
     tuning: Tuning,
     encode: Box<NV_ENC_CONFIG>,
     registered: HashMap<usize, Registered>,
+    /// Quantos quadros já entraram.
+    frames: u64,
     outputs: Vec<Handle>,
     free: Receiver<Handle>,
     jobs: Option<Sender<Job>>,
@@ -128,6 +135,7 @@ pub fn open(gpu: Arc<Gpu>, config: Config, sink: Sink) -> Result<Nvenc, String> 
         tuning,
         encode,
         registered: HashMap::new(),
+        frames: 0,
         outputs,
         free,
         jobs: Some(jobs),
@@ -154,12 +162,29 @@ fn read_outputs(session: &Session, jobs: Receiver<Job>, free: Sender<Handle>, si
 impl Nvenc {
     fn register(&mut self, frame: &Arc<Frame>) -> Result<Handle, String> {
         let key = raw(&frame.texture) as usize;
-        if let Some(found) = self.registered.get(&key) {
+        self.frames += 1;
+        let used = self.frames;
+        if let Some(found) = self.registered.get_mut(&key) {
+            found.used = used;
             return Ok(found.handle);
         }
+        self.forget_old();
         let handle = Handle(self.session.register(raw(&frame.texture), frame.width, frame.height)?);
-        self.registered.insert(key, Registered { handle, _texture: frame.texture.clone() });
+        self.registered.insert(key, Registered { handle, used, _texture: frame.texture.clone() });
         Ok(handle)
+    }
+
+    /// Solta as texturas dos tamanhos antigos: a reserva não reabre quando a janela muda, e
+    /// a cada mudança segurava mais uma leva na memória da placa.
+    fn forget_old(&mut self) {
+        let (session, frames) = (&self.session, self.frames);
+        self.registered.retain(|_, registered| {
+            let recent = frames - registered.used < FORGET_AFTER;
+            if !recent {
+                session.unregister(registered.handle.0);
+            }
+            recent
+        });
     }
 
     fn encode(&self, input: Handle, output: Handle, id: u64, key: bool) -> Result<(), String> {
@@ -204,6 +229,10 @@ impl Backend for Nvenc {
         if let Err(error) = self.session.reconfigure(&mut params) {
             note!("{error}");
         }
+    }
+
+    fn retimes(&self) -> bool {
+        true
     }
 
     fn name(&self) -> &'static CStr {

@@ -143,7 +143,7 @@ pub enum Event {
     Ended { reason: String },
 }
 
-const MAX_FPS: u32 = 60;
+pub const MAX_FPS: u32 = 60;
 const MIN_SIDE: u32 = 2;
 
 fn valid(quality: &Quality) -> bool {

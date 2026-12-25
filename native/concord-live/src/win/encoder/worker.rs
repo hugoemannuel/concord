@@ -97,17 +97,29 @@ impl Rates {
     }
 }
 
+/// O encoder no fps novo do degrau, e se precisa reabrir para isso: o do Windows só o lê
+/// ao abrir, e 4K a 30 e a 60 pedem ajustes diferentes.
+fn retimed(config: Config, fps: f64, retimes: bool) -> (Config, bool) {
+    let next = config.at(fps);
+    (next, !retimes || next.effort != config.effort)
+}
+
 pub struct Encoder {
     engine: Arc<Engine>,
     sink: Sink,
     size: (u32, u32),
+    /// O maior fps desta camada.
+    limit: f64,
     // O WebRTC chama de uma fila só, mas as estatísticas leem o nome de outra.
     state: Mutex<State>,
     name: &'static CStr,
 }
 
 impl Encoder {
+    /// `config.fps` é o limite da camada; o encoder abre no fps do degrau.
     pub fn open(engine: Arc<Engine>, config: Config, sink: Sink) -> Result<Self, String> {
+        let limit = config.fps;
+        let config = config.at(engine.fps(limit));
         let backend = engine.open(config, sink.clone())?;
         let name = backend.name();
         let applied = Rates { bitrate: config.bitrate, fps: config.fps };
@@ -122,12 +134,13 @@ impl Encoder {
             stall: Stall::default(),
             needs_key: false,
         };
-        Ok(Self { engine, sink, size: (width, height), state: Mutex::new(state), name })
+        Ok(Self { engine, sink, size: (width, height), limit, state: Mutex::new(state), name })
     }
 
     pub fn encode(&self, frame: &Arc<Frame>, crop: Crop, id: u64, key: bool) -> Result<Submit, String> {
         let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
         let state = &mut *state;
+        self.follow_step(state)?;
         let submitted = self.submit(state, frame, crop, id, key)?;
         let refused = submitted == Submit::Full;
         if state.stall.count(refused, Instant::now()) {
@@ -156,12 +169,36 @@ impl Encoder {
         Ok(submitted)
     }
 
-    /// O encoder não acompanha: reabre no modo rápido, com a mesma banda.
+    /// O degrau mudou de fps: o encoder divide a banda por ele. Com o antigo, a live que
+    /// subia de 30 para 60 gastava uma vez e meia o combinado.
+    fn follow_step(&self, state: &mut State) -> Result<(), String> {
+        let fps = self.engine.fps(self.limit);
+        if fps == state.config.fps {
+            return Ok(());
+        }
+        let backend = state.backend.as_mut().ok_or("encoder fechado")?;
+        let (config, reopen) = retimed(state.config, fps, backend.retimes());
+        state.config = config;
+        state.applied.fps = fps;
+        if reopen {
+            note!("encoder: agora a {fps} fps");
+            return self.reopen(state);
+        }
+        backend.rates(state.applied.bitrate, fps);
+        Ok(())
+    }
+
+    /// O encoder não acompanha: passa para o modo rápido.
     fn go_fast(&self, state: &mut State) -> Result<(), String> {
         note!("encoder: a placa não acompanha, passando para o modo rápido");
+        state.config.effort = Effort::Fast;
+        self.reopen(state)
+    }
+
+    /// Outro encoder, com os ajustes de agora e a mesma banda.
+    fn reopen(&self, state: &mut State) -> Result<(), String> {
         // Fecha antes de abrir: algumas placas só aceitam poucas sessões.
         state.backend = None;
-        state.config.effort = Effort::Fast;
         let config = Config { bitrate: state.applied.bitrate, ..state.config };
         state.backend = Some(self.engine.open(config, self.sink.clone())?);
         state.needs_key = true;
@@ -241,6 +278,15 @@ mod tests {
         assert!(!(0..600).any(|i| slow.count(i % 20 != 0, at(i * 100))), "lento não é parado");
         let mut paused = Stall::default();
         assert!(!paused.count(true, at(0)) && !paused.count(true, at(60_000)), "só dois quadros");
+    }
+
+    #[test]
+    fn trocar_de_fps_so_reabre_se_precisar() {
+        let full_hd = Config { width: 1920, height: 1080, effort: Effort::Quality, ..CONFIG };
+        assert_eq!(retimed(full_hd, 30.0, true), (Config { fps: 30.0, ..full_hd }, false));
+        assert!(retimed(full_hd, 30.0, false).1, "o do Windows só lê o fps ao abrir");
+        // 4K a 30 cabe no modo caprichado; a 60, não.
+        assert_eq!(retimed(CONFIG, 30.0, true), (Config { fps: 30.0, effort: Effort::Quality, ..CONFIG }, true));
     }
 
     #[test]

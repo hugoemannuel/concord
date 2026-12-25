@@ -9,7 +9,7 @@ use livekit::webrtc::rtp_sender::VideoEncoderBackend;
 use super::encoder::{Codec, Working};
 use super::software;
 use crate::layers;
-use crate::protocol::Quality;
+use crate::protocol::{Quality, MAX_FPS};
 use crate::size::within;
 
 /// Som da tela: música e efeitos em estéreo, sem cortar os silêncios.
@@ -57,9 +57,12 @@ pub fn allowed(quality: Quality, codec: Option<Codec>) -> Quality {
     }
 }
 
-/// O limite do WebRTC; quem dá o ritmo é a captura (pace.rs).
-pub fn encoding(quality: &Quality) -> VideoEncoding {
-    VideoEncoding { max_bitrate: quality.max_bitrate, max_framerate: f64::from(quality.fps) }
+/// O limite do WebRTC. Na placa, sempre o maior fps: ele monta o limitador de cada camada
+/// uma vez só, ao abrir o encoder, e a live que começasse em 30 nunca chegaria a 60. Quem
+/// dá o ritmo é a captura (pace.rs), e quem o conta aos encoders é o `Engine::set_fps`.
+pub fn encoding(quality: &Quality, hardware: bool) -> VideoEncoding {
+    let fps = if hardware { MAX_FPS } else { quality.fps };
+    VideoEncoding { max_bitrate: quality.max_bitrate, max_framerate: f64::from(fps) }
 }
 
 fn backend(hardware: bool) -> VideoEncoderBackend {
@@ -78,7 +81,7 @@ fn backup_quality(quality: &Quality, hardware: bool) -> Quality {
 }
 
 pub fn backup_encoding(quality: &Quality, hardware: bool) -> VideoEncoding {
-    encoding(&backup_quality(quality, hardware))
+    encoding(&backup_quality(quality, hardware), hardware)
 }
 
 /// O H.264 de quem não decodifica o principal; só é codificado se alguém precisar.
@@ -87,7 +90,7 @@ fn backup(plan: &Plan) -> Option<BackupCodec> {
     let most = backup_quality(&plan.quality, hardware);
     matches!(plan.works.codec, Some(Codec::Av1 | Codec::H265)).then(|| BackupCodec {
         codec: VideoCodec::H264,
-        encoding: encoding(&most),
+        encoding: encoding(&most, hardware),
         max_width: most.width,
         max_height: most.height,
         video_encoder: backend(hardware),
@@ -102,7 +105,7 @@ pub fn video_options(plan: &Plan) -> TrackPublishOptions {
         video_codec: sdk_codec(plan.works.codec),
         video_encoder: backend(plan.works.codec.is_some()),
         backup: backup(plan),
-        video_encoding: Some(encoding(&plan.quality)),
+        video_encoding: Some(encoding(&plan.quality, plan.works.codec.is_some())),
         simulcast: layer.is_some(),
         simulcast_layers: layer.map(|layer| vec![layer]),
         // Texto legível: com pouca banda solta quadros, não resolução (ADR 0020).
@@ -140,6 +143,17 @@ mod tests {
         let software = video_options(&SOFTWARE);
         assert_eq!((software.video_codec, software.video_encoder), (VideoCodec::VP9, VideoEncoderBackend::Software));
         assert!(!software.simulcast);
+    }
+
+    /// Regressão: a live que começava em 30 fps e subia para 60 seguia em 30.
+    #[test]
+    fn na_placa_o_limite_do_webrtc_e_sempre_60_e_no_processador_o_do_degrau() {
+        let slow = Quality { fps: 30, ..QUALITY };
+        assert_eq!(encoding(&slow, true).max_framerate, 60.0);
+        assert_eq!(encoding(&slow, false).max_framerate, 30.0);
+        assert_eq!(backup_encoding(&slow, true).max_framerate, 60.0);
+        // A captura segue a 60: é este limite que segura a reserva do processador.
+        assert_eq!(backup_encoding(&QUALITY, false).max_framerate, 30.0);
     }
 
     #[test]
