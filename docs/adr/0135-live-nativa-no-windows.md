@@ -57,11 +57,20 @@ O Chromium continua sendo o caminho do app web e a reserva quando o helper falta
 
 - **Antes da live**, com a sala ainda conectando, a placa codifica um quadro de verdade de cada vídeo (a principal, a
   camada de 720p e a reserva em H.264), com os três abertos juntos. Codec que falha passa para o próximo; sem lugar para
-  a camada, a live sai sem ela; sem lugar para a reserva, ela vai pelo processador.
+  a camada, a live sai sem ela; sem lugar para a reserva, ela vai pelo processador, em 720p30.
 - **No meio da live**, encoder que para ou placa que some (driver reiniciado) encerra o helper com `encoder_failed`, e o
-  app segue pelo Chromium com a mesma fonte. O WebRTC não abre outro encoder sozinho: a imagem ficaria parada.
+  app segue pelo Chromium com a mesma fonte. O WebRTC não abre outro encoder sozinho: a imagem ficaria parada. Vale
+  também para o encoder que recusa todos os quadros por 5 s sem dar erro.
 - Nesses casos o helper sai **sem se despedir** da sala. Com a despedida, quem assistia era tirado da live e tinha de
-  clicar de novo; sem ela, o Chromium publica antes de o servidor notar a saída.
+  clicar de novo; sem ela, o Chromium publica antes de o servidor notar a saída. O app também não avisa a sala de que
+  a live parou, a não ser que o Chromium não consiga assumir.
+
+### Janela que muda de tamanho
+
+- O app manda a caixa do degrau, não o tamanho da janela: ela pode crescer no meio da live, e o helper nunca amplia.
+- O helper repete `capturing` a cada tamanho novo, e o app refaz a banda e os degraus sem sair do degrau em que está.
+- A camada de baixo tem a escala refeita a cada tamanho de saída (como o ADR 0048 faz no Chromium): sem isso, um 4K que
+  descia para 1080p mandava 640×360 a quem tem internet fraca. Live que começa em 720p ou menos não tem essa camada.
 
 ## Resultado
 
@@ -115,6 +124,8 @@ Janelas de lado ímpar ou fora de múltiplo de 4 (1367×767, 1920×1032): VMAF 1
   testes de unidade, mas nenhum foi medido em aparelho de verdade. A reserva é o Chromium.
 - 4K foi medido com uma janela de 3840×2160 num monitor de 1440p.
 - Quem assiste continua decodificando no Chromium.
+- No app do celular, quem assistia pode ter de abrir a live de novo quando o Chromium assume: ele larga a transmissão da
+  pessoa quando qualquer imagem dela sai da sala.
 - Cada live nativa ocupa um lugar da sala (o participante `<userId>:screen`), e o LiveKit aceita 25. Sala cheia recusa o
   helper e a live sai pelo Chromium. Subir o limite reiniciaria o LiveKit e derrubaria as chamadas: fica para uma
   manutenção.

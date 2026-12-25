@@ -10,7 +10,8 @@
 //
 // Variáveis: LIVEKIT_BIN (livekit-server.exe), BANCADA_BIN (bancada-live.exe),
 // LIVE_BIN (concord-live.exe). Uma linha de resumo no stdout; o JSON completo
-// vai para BANCADA_SAIDA (padrão: pasta temporária).
+// vai para BANCADA_SAIDA (padrão: pasta temporária). Meça com o monitor ligado: apagado
+// por inatividade, o Chromium mostra uns 53 dos 60 quadros que recebe por segundo.
 import { execFileSync, spawnSync } from 'child_process'
 import { appendFileSync } from 'fs'
 import { join } from 'path'

@@ -1,7 +1,7 @@
 // Espectador: assina a live como o app e mede o que chega na tela. O código de
 // barras de cada quadro diz qual quadro da fonte é (fluidez real) e a que hora
 // ele foi desenhado (latência ponta a ponta, mesmo relógio, mesmo PC).
-import { Room, RoomEvent, Track, type RemoteTrack } from 'livekit-client'
+import { Room, RoomEvent, Track, VideoQuality, type RemoteTrack } from 'livekit-client'
 import type { Cenario } from './cenario'
 
 const COLUNAS = 34
@@ -98,9 +98,10 @@ export async function assistir(c: Cenario): Promise<void> {
   const atlas = new Atlas()
   const horas: number[] = []
   const mostrados = { primeiro: 0, ultimo: 0 }
-  sala.on(RoomEvent.TrackSubscribed, (faixa: RemoteTrack) => {
+  sala.on(RoomEvent.TrackSubscribed, (faixa: RemoteTrack, publicacao) => {
     if (faixa.source === Track.Source.ScreenShareAudio) return ouvir(faixa)
     if (faixa.source !== Track.Source.ScreenShare) return
+    if (c.baixa) publicacao.setVideoQuality(VideoQuality.LOW)
     const assinou = performance.now()
     const video = document.querySelector('video')!
     faixa.attach(video)

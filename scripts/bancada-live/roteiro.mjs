@@ -1,8 +1,9 @@
 // Situações de uma live de verdade, no motor nativo e com um espectador: trocar a
 // qualidade no ar, redimensionar, minimizar, restaurar e fechar a janela. `parada`:
 // uma janela que só se redesenha ao mudar de tamanho, como um documento aberto.
+// `camada`: a janela cresce e o degrau muda com o espectador na camada de 720p.
 //
-//   node scripts/bancada-live/roteiro.mjs [parada]      (as mesmas variáveis do medir.mjs)
+//   node scripts/bancada-live/roteiro.mjs [parada|camada]      (as mesmas variáveis do medir.mjs)
 import { execFileSync } from 'child_process'
 import { eletron, encerrar, exigir, janela, mandar, montarPagina, nativo, pasta, servidor, switches, URL_SALA } from './bancada.mjs'
 
@@ -15,8 +16,9 @@ const conferir = (nome, certo, visto) => {
 }
 
 /** O envio de vídeo nas duas últimas estatísticas: tamanho, fps e banda entre elas. */
-function envio(estado) {
-  const [a, b] = estado.stats.slice(-2).map((s) => ({ em: s.em, ...s.linhas.find((l) => l.type === 'outbound-rtp' && l.kind === 'video') }))
+function envio(estado, camada) {
+  const video = (l) => l.type === 'outbound-rtp' && l.kind === 'video' && (!camada || l.rid === 'q')
+  const [a, b] = estado.stats.slice(-2).map((s) => ({ em: s.em, ...s.linhas.find(video) }))
   const s = (b.em - a.em) / 1000
   return {
     tamanho: `${b.frameWidth}x${b.frameHeight}`,
@@ -26,16 +28,16 @@ function envio(estado) {
 }
 
 /** No ar, com um espectador: o que cada roteiro usa. */
-async function noAr(fps, modo) {
+async function noAr(fps, modo, camada = false) {
   const [features] = await Promise.all([switches(), montarPagina(), servidor()])
   const { hwnd } = await janela(1920, 1080, fps, modo)
-  const comum = { url: URL_SALA, hwnd, features, pagina: pasta, largura: 1920, altura: 1080, fps: 60, bitrate: 8e6, aquecer: 30, medir: 5, dump: null }
-  const { filho, estado } = await nativo(comum, { source: { kind: 'window', hwnd: Number(hwnd) } })
+  const comum = { url: URL_SALA, hwnd, features, pagina: pasta, baixa: camada, largura: 1920, altura: 1080, fps: 60, bitrate: 8e6, aquecer: 30, medir: 5, dump: null }
+  const { filho, estado } = await nativo(comum, { simulcast: camada, source: { kind: 'window', hwnd: Number(hwnd) } })
   const saiu = new Promise((ok) => filho.on('exit', (codigo) => ok(codigo)))
   void eletron('assiste', comum, () => undefined, 90).catch(() => {})
   const depois = async (nome, segundos, certo) => {
     await dormir(segundos)
-    const e = envio(estado)
+    const e = envio(estado, camada)
     conferir(nome, certo(e), `${e.tamanho} ${e.fps.toFixed(0)} fps ${e.mbps.toFixed(1)} Mbps`)
   }
   const qualidade = (width, height, fps, maxBitrate) => mandar(filho, { cmd: 'quality', quality: { width, height, fps, maxBitrate } })
@@ -82,8 +84,22 @@ async function parada() {
   conferir('prévia ligada de novo mostra a janela', estado.previas > antes, `${antes} → ${estado.previas}`)
 }
 
+/** A janela maior que no começo aparece inteira, e a camada de quem tem internet fraca segue em 720p. */
+async function comCamada() {
+  const { hwnd, estado, depois, qualidade } = await noAr(60, 'jogo', true)
+  const em720 = (largura) => (e) => e.tamanho === `${largura}x720` && e.fps > 25
+  await depois('camada de 720p da janela de 1080p', 6, em720(1280))
+  qualidade(3840, 2160, 60, 20e6)
+  mexer(hwnd, 'tamanho', 2400, 1200)
+  await depois('a janela cresceu para 2400x1200', 5, em720(1440))
+  const visto = estado.eventos.filter((e) => e.event === 'capturing').at(-1)
+  conferir('avisou o tamanho novo', visto?.width === 2400 && visto.height === 1200, `${visto?.width}x${visto?.height}`)
+  qualidade(1920, 1080, 60, 8e6)
+  await depois('desce para 1080p', 5, em720(1440))
+}
+
 try {
-  await (process.argv[2] === 'parada' ? parada() : emMovimento())
+  await ({ parada, camada: comCamada }[process.argv[2]] ?? emMovimento)()
 } catch (erro) {
   console.error(`FALHOU: ${erro.message} (${pasta})`)
   falhas++

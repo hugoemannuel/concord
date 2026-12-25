@@ -11,6 +11,8 @@ export interface Cenario {
   bitrate: number
   aquecer: number
   medir: number
+  /** Pede só a camada de 720p. */
+  baixa?: boolean
   dump: string | null
 }
 
