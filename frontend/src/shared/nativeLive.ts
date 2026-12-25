@@ -72,6 +72,8 @@ export type NativeLiveErrorCode =
   | 'bad_command'
   | 'capture_denied'
   | 'capture_failed'
+  /** O codificador ou a placa parou (o motor não segue). */
+  | 'encoder_failed'
   | 'connect_failed'
   | 'publish_failed'
   /** O processo não abriu ou morreu sem dizer por quê (o main inventa este). */
@@ -94,8 +96,8 @@ export interface NativeLiveAvailability {
   /** Helper presente e plataforma suportada. */
   available: boolean
   /**
-   * Liga sozinho, sem a pessoa escolher: no Windows, com codificador na placa; no
-   * Linux, só com placas NVIDIA (o Chromium codificaria no processador).
+   * Liga sozinho, sem a pessoa escolher: sempre no Windows; no Linux, só com placas
+   * NVIDIA (o Chromium codificaria no processador).
    */
   auto: boolean
   /** A fonte é escolhida no modal do app e a prévia vem do helper (Windows). */
@@ -139,6 +141,7 @@ const ERROR_CODES = new Set<string>([
   'bad_command',
   'capture_denied',
   'capture_failed',
+  'encoder_failed',
   'connect_failed',
   'publish_failed',
   'helper_failed'

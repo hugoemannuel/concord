@@ -181,6 +181,18 @@ describe('LiveProcess', () => {
     expect(child.kill).toHaveBeenCalled()
   })
 
+  // Regressão: o `ended` da live que parou chegava à que começou logo depois, que
+  // se dava por falha e desligava o motor nativo até reabrir o app.
+  it('depois do stop, nada do que ela ainda disser chega ao app', async () => {
+    const { child, events, live } = setup()
+    live.start('/helper', START)
+    live.stop()
+    child.say('{"event":"stats","stats":[]}\n{"event":"ended","reason":"stopped"}\n')
+    await flush()
+    child.emit('exit', 0)
+    expect(events).toEqual([])
+  })
+
   it('saiu depois do ended: nada a mais', async () => {
     const { child, events, live } = setup()
     live.start('/helper', START)

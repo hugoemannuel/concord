@@ -53,7 +53,7 @@ describe('parseNativeLiveEvent', () => {
     expect(parseNativeLiveEvent(with_({ width: 0 }))).toBeNull()
   })
 
-  it('janela minimizada ou de volta; captura que falhou', () => {
+  it('janela minimizada ou de volta; captura ou codificador que falhou', () => {
     expect(parseNativeLiveEvent('{"event":"source","minimized":true}')).toEqual({
       event: 'source',
       minimized: true
@@ -62,6 +62,9 @@ describe('parseNativeLiveEvent', () => {
     expect(
       parseNativeLiveEvent('{"event":"error","code":"capture_failed","message":""}')
     ).toMatchObject({ code: 'capture_failed' })
+    expect(
+      parseNativeLiveEvent('{"event":"error","code":"encoder_failed","message":"x"}')
+    ).toEqual({ event: 'error', code: 'encoder_failed', message: 'x' })
   })
 
   it('capacidades: só codecs conhecidos com tamanho', () => {

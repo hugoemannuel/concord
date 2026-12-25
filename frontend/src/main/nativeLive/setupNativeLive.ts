@@ -79,6 +79,15 @@ const readAvailability = (): Promise<NativeLiveAvailability> =>
       )
   })
 
+/** A página recarregou, fechou ou o processo dela morreu: ninguém mais controla a live. */
+export function onPageGone(contents: WebContents, gone: () => void): void {
+  contents.once('destroyed', gone)
+  contents.on('render-process-gone', gone)
+  contents.on('did-start-navigation', (details) => {
+    if (leavesPage(details)) gone()
+  })
+}
+
 export interface NativeLiveSetup {
   getWindow: () => BrowserWindow | null
   picker: ScreenPicker
@@ -108,13 +117,12 @@ export function setupNativeLive({ getWindow, picker, servers }: NativeLiveSetup)
   })
   const stop = (): void => host.stop()
 
-  /** A página que pediu a live recarregou, navegou ou fechou: a live para. */
+  /** A live é da página que a pediu. */
   const bindOwner = (contents: WebContents): void => {
     if (owner === contents) return
     owner = contents
-    contents.once('destroyed', stop)
-    contents.on('did-start-navigation', (details) => {
-      if (owner === contents && leavesPage(details)) stop()
+    onPageGone(contents, () => {
+      if (owner === contents) stop()
     })
   }
 

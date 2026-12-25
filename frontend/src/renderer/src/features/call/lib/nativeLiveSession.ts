@@ -58,7 +58,7 @@ export interface NativeLiveDeps {
 export type NativeStartResult = 'started' | 'cancelled' | 'failed'
 
 /** Falhas da rede ou da fonte escolhida: a próxima live pode usar o motor nativo. */
-const NOT_ENGINE = new Set<unknown>(['connect_failed', 'capture_failed', 'disconnected'])
+const NOT_ENGINE = new Set<unknown>(['connect_failed', 'capture_failed'])
 
 type Phase = 'idle' | 'starting' | 'live' | 'done'
 
@@ -98,9 +98,11 @@ export class NativeLiveSession implements NativeScreen {
     return this.deps.surface === null
   }
 
-  /** A falha foi do motor (não da rede, do token nem da janela escolhida). */
+  /** A falha foi do motor (não da rede, do token, da janela escolhida nem de quem parou). */
   get engineFault(): boolean {
-    return !(this.failure instanceof Error) && !NOT_ENGINE.has(this.failure)
+    const { failure } = this
+    if (failure instanceof Error || NOT_ENGINE.has(failure)) return false
+    return typeof failure !== 'string' || nativeLiveEnd(failure) === 'failed'
   }
 
   /** Publica (no Linux, abre antes o seletor do sistema); resolve quando já está no ar (ou não deu). */
@@ -273,6 +275,7 @@ export class NativeLiveSession implements NativeScreen {
 
   private onEnded(reason: string): void {
     if (this.phase === 'starting') {
+      this.failure ??= reason
       this.finishStart(this.startError ?? 'failed')
       return
     }

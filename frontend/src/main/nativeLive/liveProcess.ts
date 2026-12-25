@@ -90,19 +90,22 @@ export class LiveProcess {
     this.write({ cmd: 'preview', on })
   }
 
-  /** Encerra sem avisar ninguém e espera sair: a live recomeça em seguida (outra sala). */
+  /** Encerra e espera sair: a live recomeça em seguida (outra sala). */
   halt(): Promise<void> {
     if (!this.child) return Promise.resolve()
-    this.ended = true
     const gone = new Promise<void>((resolve) => this.onGone.push(resolve))
     this.stop()
     return gone
   }
 
-  /** Pede para sair da sala; sem resposta em STOP_GRACE_MS, mata. */
+  /**
+   * Pede para sair da sala; sem resposta em STOP_GRACE_MS, mata. Quem pediu já sabe
+   * que acabou: nada mais dela chega ao app, que pode estar começando outra.
+   */
   stop(): void {
     const child = this.child
     if (!child || this.killTimer) return
+    this.ended = true
     this.clearWatchdog()
     this.write({ cmd: 'stop' })
     child.stdin?.end()
@@ -168,21 +171,17 @@ export class LiveProcess {
     this.onEvent({ event: 'ended', reason })
   }
 
-  /**
-   * O processo acabou: se não disse por quê, foi falha. Depois de um `stop` (o
-   * kill de quem não parou a tempo) a saída foi pedida: não vai para o relatório.
-   */
+  /** O processo acabou: se não disse por quê (nem pediram para parar), foi falha. */
   private finish(child: LiveChild, code: number | null, signal: NodeJS.Signals | null = null): void {
     if (this.child !== child) return
     this.child = null
-    const stopping = this.killTimer !== null
     if (this.killTimer) clearTimeout(this.killTimer)
     this.killTimer = null
     this.clearWatchdog()
     this.onGone.splice(0).forEach((resolve) => resolve())
     if (this.ended) return
     this.log(`helper saiu sem avisar (código ${code})`)
-    if (!stopping) reportHelperExit('concord-live', code, signal)
+    reportHelperExit('concord-live', code, signal)
     this.fail(`saiu com código ${code}`, 'helper_exit')
   }
 }

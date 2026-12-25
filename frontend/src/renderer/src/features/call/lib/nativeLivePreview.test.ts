@@ -117,6 +117,16 @@ describe('NativeLivePreview', () => {
     expect(demand).toHaveBeenLastCalledWith(false)
   })
 
+  it('janela parada: sem imagem nova, a foto é a última que o canvas tem', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const preview = new NativeLivePreview(vi.fn())
+    preview.push(image)
+    await flush()
+    const photo = preview.snapshot()
+    await vi.advanceTimersByTimeAsync(SNAPSHOT_TIMEOUT_MS)
+    expect(await photo).toBe('FOTO384x216')
+  })
+
   it('foto sem imagem a tempo: null', async () => {
     vi.useFakeTimers()
     const preview = new NativeLivePreview(vi.fn())

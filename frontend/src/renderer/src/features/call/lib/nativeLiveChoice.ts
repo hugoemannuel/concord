@@ -91,14 +91,6 @@ export function nativeCodecSupport(availability: NativeLiveAvailability): Screen
   return { av1: where('av1'), h265: where('h265'), h264: where('h264'), vp8: 'software' }
 }
 
-/** O interruptor do modal: o que vale agora (a escolha, ou o automático). */
-export function nativeLiveToggleValue(
-  pref: boolean | null,
-  availability: NativeLiveAvailability | null
-): boolean {
-  return nativeLiveWanted({ pref, availability, failed: false })
-}
-
 /**
  * O degrau em pixels/fps/bitrate, igual ao da live do Chromium. Sem a fonte
  * (antes do seletor), a caixa do preset; o helper nunca amplia.

@@ -109,7 +109,9 @@ describe('NativeLiveHost', () => {
     'ponta a ponta com um processo: publica, troca de degrau e sai ao parar',
     { timeout: PROCESS_TIMEOUT_MS },
     async () => {
-      const { host, events, until } = setup({ spawnLive: () => spawnFake() })
+      const helper = spawnFake()
+      const gone = new Promise((resolve) => helper.on('exit', resolve))
+      const { host, events, until } = setup({ spawnLive: () => helper })
       await host.pick()
       expect(await host.start(request('ok'))).toBe(true)
       await until('stats')
@@ -117,7 +119,8 @@ describe('NativeLiveHost', () => {
       host.setQuality({ ...QUALITY, fps: 30 })
       expect(echo(await until('stats'))).toMatchObject({ quality: { fps: 30 } })
       host.stop()
-      expect(await until('ended')).toEqual({ event: 'ended', reason: 'stopped' })
+      expect(await gone).toBe(0)
+      expect(events.some((event) => event.event === 'ended')).toBe(false)
     }
   )
 

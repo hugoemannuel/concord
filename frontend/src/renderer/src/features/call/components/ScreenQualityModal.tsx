@@ -49,7 +49,7 @@ function QualityDialog({
           Compartilhe sua tela
         </h2>
         <ScreenQualityControls value={quality} onChange={choose} />
-        {portal && <NativeLiveToggle />}
+        {portal && <NativeLiveToggle picker="system" />}
         {portal && (
           <p className="mt-3 text-ds-xs text-muted">
             A tela é escolhida no seletor do sistema. No Linux, o som não vai junto — só o vídeo.

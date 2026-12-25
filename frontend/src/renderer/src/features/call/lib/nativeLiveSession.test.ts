@@ -124,6 +124,26 @@ describe('NativeLiveSession', () => {
     expect(await started).toBe('failed')
   })
 
+  it('a sala caiu ou alguém tirou a live antes de publicar: o motor não tem culpa', async () => {
+    for (const reason of ['disconnected', 'removed', 'stopped']) {
+      const { bridge, session } = setup()
+      const started = session.start()
+      await flush()
+      bridge.emit({ event: 'ended', reason })
+      expect(await started).toBe('failed')
+      expect(session.engineFault, reason).toBe(false)
+    }
+  })
+
+  // O driver reiniciou, a placa sumiu: a live de quem assiste ficava parada no último quadro.
+  it('o codificador parou no meio da live: falha do motor, e o Chromium assume', async () => {
+    const { bridge, deps, session } = await startLive()
+    bridge.emit({ event: 'error', code: 'encoder_failed', message: 'encoder parou' })
+    bridge.emit({ event: 'ended', reason: 'encoder_failed' })
+    expect(deps.onEnded).toHaveBeenCalledWith('failed')
+    expect(session.engineFault).toBe(true)
+  })
+
   it('sem token ou helper que não abre: failed', async () => {
     const noToken = setup({ token: () => Promise.reject(new Error('403')) })
     expect(await noToken.session.start()).toBe('failed')

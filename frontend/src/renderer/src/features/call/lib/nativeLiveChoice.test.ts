@@ -3,7 +3,6 @@ import { CHROMIUM_PROFILE, NATIVE_PROFILE, type ScreenProfile } from './screenPr
 import {
   hasLayers,
   loadNativeLivePref,
-  nativeLiveToggleValue,
   nativeLiveWanted,
   nativeQuality,
   nativeStatsReport,
@@ -49,12 +48,6 @@ describe('nativeLiveWanted', () => {
     expect(nativeLiveWanted(choice(true, MISSING))).toBe(false)
     expect(nativeLiveWanted(choice(true, null))).toBe(false)
     expect(nativeLiveWanted(choice(true, NVIDIA, true))).toBe(false)
-  })
-
-  it('o interruptor mostra o automático até a pessoa escolher', () => {
-    expect(nativeLiveToggleValue(null, NVIDIA)).toBe(true)
-    expect(nativeLiveToggleValue(null, AMD)).toBe(false)
-    expect(nativeLiveToggleValue(true, AMD)).toBe(true)
   })
 })
 

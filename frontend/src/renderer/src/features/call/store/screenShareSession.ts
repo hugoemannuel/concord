@@ -24,6 +24,7 @@ import { captureScreenPreview } from '../lib/screenSnapshot'
 import { streamBlockReason } from '../lib/voicePermissions'
 import {
   abortWindowAudio,
+  notePickedSource,
   resetWindowAudio,
   takeWindowAudio,
   type WindowAudio
@@ -119,9 +120,9 @@ export function createScreenShare(deps: ScreenShareDeps): ScreenShareSession {
   /** A live nativa acabou sem eu pedir: parou de vez, ou volta pelo Chromium. */
   const onNativeEnded = (outcome: NativeLiveOutcome): void => {
     if (get().isScreenSharing && !screen) stop()
-    if (outcome === 'stopped') return
-    if (outcome === 'pickAgain')
-      showToast.error('A transmissão pelo motor nativo caiu. Escolha a tela de novo.')
+    if (outcome.next === 'nothing') return
+    if (outcome.next === 'chromium') return void start(outcome.sourceId)
+    showToast.error('A transmissão pelo motor nativo caiu. Escolha a tela de novo.')
     void start()
   }
 
@@ -150,12 +151,14 @@ export function createScreenShare(deps: ScreenShareDeps): ScreenShareSession {
   /**
    * Qualidade (seletor do sistema), motor nativo ou o stream do Chromium. null =
    * resolvido sem stream (live nativa, desistiu no seletor ou falhou com aviso).
+   * `handedOver`: a fonte da live nativa que caiu, já entregue ao Chromium.
    */
-  const pickScreen = async (): Promise<MediaStream | null> => {
+  const pickScreen = async (handedOver: string | null): Promise<MediaStream | null> => {
     resetWindowAudio()
     try {
       const asked = await askScreenQuality()
-      if (await shareNatively(asked)) return null
+      if (handedOver) notePickedSource(handedOver)
+      else if (await shareNatively(asked)) return null
       return await getDisplayStream(asked)
     } catch (err) {
       abortWindowAudio()
@@ -204,7 +207,7 @@ export function createScreenShare(deps: ScreenShareDeps): ScreenShareSession {
     }
   }
 
-  const start = async (): Promise<void> => {
+  const start = async (handedOver: string | null = null): Promise<void> => {
     const { status, isScreenSharing, canStream, callId } = get()
     if (status !== 'active' || isScreenSharing || deps.busy() || pending) return
     const blocked = streamBlockReason(canStream)
@@ -214,7 +217,7 @@ export function createScreenShare(deps: ScreenShareDeps): ScreenShareSession {
     }
     pending = true
     try {
-      const stream = await pickScreen()
+      const stream = await pickScreen(handedOver)
       if (stream && (await addWindowAudio(stream, callId))) await goLive(stream)
     } finally {
       pending = false
@@ -264,7 +267,7 @@ export function createScreenShare(deps: ScreenShareDeps): ScreenShareSession {
   }
 
   return {
-    start,
+    start: () => start(),
     stop,
 
     updateQuality: (quality) => {

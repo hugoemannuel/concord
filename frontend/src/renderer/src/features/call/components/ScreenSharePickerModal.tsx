@@ -114,7 +114,7 @@ function ScreenSharePickerModal(): React.JSX.Element | null {
         />
 
         <ScreenQualityControls value={quality} onChange={choose} />
-        <NativeLiveToggle />
+        <NativeLiveToggle picker="app" />
 
         <div className="mt-5 flex justify-end gap-3">
           <Button variant="ghost" onClick={cancel}>

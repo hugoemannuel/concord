@@ -27,6 +27,7 @@ export class NativeLivePreview {
   private holders = 0
   private next: PreviewImage | null = null
   private painting = false
+  private painted = false
   private waiting: (() => void)[] = []
 
   constructor(private readonly demand: (on: boolean) => void) {
@@ -50,17 +51,12 @@ export class NativeLivePreview {
     }
   }
 
-  /** A foto da prévia no cartão de perfil (JPEG em base64), da próxima imagem. */
+  /** A foto da prévia no cartão de perfil (JPEG em base64): da próxima imagem, ou da última. */
   async snapshot(): Promise<string | null> {
     const release = this.hold()
-    try {
-      await this.nextPainted()
-      return this.photo()
-    } catch {
-      return null
-    } finally {
-      release()
-    }
+    await this.nextPainted()
+    release()
+    return this.painted ? this.photo() : null
   }
 
   /** O helper recomeçou (outra sala): pede de novo o que estava ligado. */
@@ -72,9 +68,10 @@ export class NativeLivePreview {
     this.stream.getTracks().forEach((track) => track.stop())
   }
 
+  /** Resolve na próxima imagem, ou quando ela não vem a tempo. */
   private nextPainted(): Promise<void> {
-    return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error('no_frame')), SNAPSHOT_TIMEOUT_MS)
+    return new Promise((resolve) => {
+      const timer = setTimeout(resolve, SNAPSHOT_TIMEOUT_MS)
       this.waiting.push(() => {
         clearTimeout(timer)
         resolve()
@@ -99,6 +96,7 @@ export class NativeLivePreview {
     if (canvas.width !== bitmap.width) canvas.width = bitmap.width
     if (canvas.height !== bitmap.height) canvas.height = bitmap.height
     this.context?.drawImage(bitmap, 0, 0)
+    this.painted = true
     bitmap.close()
     this.waiting.splice(0).forEach((done) => done())
   }

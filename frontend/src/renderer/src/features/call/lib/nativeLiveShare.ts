@@ -26,11 +26,12 @@ export type NativeShareResult =
   | { status: 'fallback' }
 
 /**
- * Como a live acabou sem ninguém pedir para parar: `stopped` = fonte fechada ou
- * permissão tirada; `continue` = o Chromium segue com a mesma fonte; `pickAgain`
- * = falta escolher a tela de novo.
+ * A live acabou sem ninguém pedir para parar, e agora: `nothing` = a fonte fechou ou
+ * a permissão foi tirada; `chromium` = ele segue com a mesma fonte; `pickAgain` =
+ * falta escolher a tela de novo.
  */
-export type NativeLiveOutcome = 'stopped' | 'continue' | 'pickAgain'
+export type NativeLiveOutcome =
+  { next: 'nothing' } | { next: 'chromium'; sourceId: string } | { next: 'pickAgain' }
 
 export interface NativeShareRequest {
   callId: string
@@ -60,8 +61,6 @@ interface OnAir {
 const RESTART_GAP_MS = 60_000
 
 let current: OnAir | null = null
-/** A fonte da live que caiu, já entregue ao Chromium: a próxima tentativa vai direto por ele. */
-let handedOver: string | null = null
 
 const store = useNativeLiveStore
 const wanted = (): boolean => nativeLiveWanted(store.getState(), loadScreenCodec())
@@ -71,10 +70,7 @@ const profileHere = (): ScreenProfile =>
 export async function tryNativeLive(request: NativeShareRequest): Promise<NativeShareResult> {
   const bridge = window.api?.nativeLive
   const availability = bridge ? await store.getState().load() : null
-  const sourceId = handedOver
-  handedOver = null
-  if (sourceId) notePickedSource(sourceId)
-  if (!bridge || !availability?.available || sourceId) return { status: 'fallback' }
+  if (!bridge || !availability?.available) return { status: 'fallback' }
   return availability.picker ? shareFromPicker(bridge, request) : shareFromPortal(bridge, request)
 }
 
@@ -163,7 +159,7 @@ async function begin(onAir: OnAir, resume: boolean): Promise<NativeStartResult> 
 }
 
 async function onSessionEnded(onAir: OnAir, end: NativeLiveEnd): Promise<void> {
-  if (end === 'clean') return finish(onAir, 'stopped')
+  if (end === 'clean') return finish(onAir, { next: 'nothing' })
   // A sala caiu, o motor não: a mesma live de novo.
   const again = Date.now() - onAir.restartedAt > RESTART_GAP_MS
   if (end === 'dropped' && onAir.kind && again) {
@@ -181,9 +177,7 @@ async function resume(onAir: OnAir): Promise<void> {
 async function fallBack(onAir: OnAir): Promise<void> {
   noteFault(onAir)
   const sourceId = await handOver(onAir.bridge)
-  if (current !== onAir) return
-  handedOver = sourceId
-  finish(onAir, sourceId ? 'continue' : 'pickAgain')
+  finish(onAir, sourceId ? { next: 'chromium', sourceId } : { next: 'pickAgain' })
 }
 
 function finish(onAir: OnAir, outcome: NativeLiveOutcome): void {
@@ -255,7 +249,7 @@ export function followNativeLive(media: CallMedia, callId: string): void {
   onAir.callId = callId
   if (onAir.kind) return void resume(onAir)
   onAir.session?.stop()
-  finish(onAir, 'pickAgain')
+  finish(onAir, { next: 'pickAgain' })
 }
 
 /** Linux: a minha prévia é a minha tela vinda do servidor (camada de baixo). */

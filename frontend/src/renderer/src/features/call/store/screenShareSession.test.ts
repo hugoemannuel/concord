@@ -29,6 +29,7 @@ vi.mock('../api/calls', () => api)
 const audio = vi.hoisted(() => ({
   resetWindowAudio: vi.fn(),
   abortWindowAudio: vi.fn(),
+  notePickedSource: vi.fn(),
   takeWindowAudio: vi.fn(async (): Promise<unknown> => null)
 }))
 vi.mock('../lib/windowAudio', () => audio)
@@ -170,23 +171,40 @@ describe('live pelo motor nativo', () => {
     await share.start()
     const stream = fakeStream()
     rtc.getDisplayStream.mockResolvedValueOnce(stream)
-    request().onEnded('continue')
+    request().onEnded({ next: 'chromium', sourceId: 'window:42:0' })
     await flush()
+    expect(native.tryNativeLive).toHaveBeenCalledTimes(1)
+    expect(audio.notePickedSource).toHaveBeenCalledWith('window:42:0')
     expect(get().localScreenStream).toBe(stream)
     expect(media.publishScreen).toHaveBeenCalledWith(stream)
     expect(showToast.error).not.toHaveBeenCalled()
     expect(announce.mock.calls.map(([, active]) => active)).toEqual([true, false, true])
   })
 
+  // Regressão: a fonte entregue sobrava para a live seguinte, que saía pelo Chromium.
+  it('caiu junto com a chamada: a próxima live volta a tentar o motor nativo', async () => {
+    const { share, change } = setup()
+    native.tryNativeLive.mockResolvedValueOnce(onAir(null))
+    await share.start()
+    change({ status: 'connecting' as CallState['status'] })
+    request().onEnded({ next: 'chromium', sourceId: 'window:42:0' })
+    await flush()
+    change({ status: 'active' })
+    native.tryNativeLive.mockResolvedValueOnce(onAir(null))
+    await share.start()
+    expect(native.tryNativeLive).toHaveBeenCalledTimes(2)
+    expect(rtc.getDisplayStream).not.toHaveBeenCalled()
+  })
+
   it('caiu sem fonte guardada: avisa e pede a tela de novo; a janela fechou: só para', async () => {
     const { share, get } = setup()
     native.tryNativeLive.mockResolvedValueOnce(onAir(null))
     await share.start()
-    request().onEnded('stopped')
+    request().onEnded({ next: 'nothing' })
     await flush()
     expect(get().isScreenSharing).toBe(false)
     expect(native.tryNativeLive).toHaveBeenCalledTimes(1)
-    request().onEnded('pickAgain')
+    request().onEnded({ next: 'pickAgain' })
     expect(showToast.error).toHaveBeenCalledTimes(1)
     await flush()
     expect(native.tryNativeLive).toHaveBeenCalledTimes(2)
