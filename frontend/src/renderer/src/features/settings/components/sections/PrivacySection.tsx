@@ -58,7 +58,7 @@ export function PrivacySection(): React.JSX.Element {
   const [privacy, setPrivacy] = useState<Privacy | null>(null)
   const [saving, setSaving] = useState(false)
   const blockedCount = useFriendStore((s) => s.blocked.length)
-  const loadFriends = useFriendStore((s) => s.loadAll)
+  const loadFriends = useFriendStore((s) => s.refresh)
 
   useEffect(() => {
     let cancelled = false

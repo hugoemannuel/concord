@@ -25,3 +25,6 @@ export const useConnectionStore = create<ConnectionState>()((set, get) => ({
     if (get().online !== online) set({ online })
   }
 }))
+
+/** Desde quando os avisos do servidor chegam (null = WebSocket fora do ar). */
+export const wsOpenSince = (): number | null => useConnectionStore.getState().ws.openedAt

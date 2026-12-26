@@ -43,7 +43,7 @@ function GroupChat(): React.JSX.Element {
   const conversationsLoaded = useChatStore((s) => s.conversationsLoaded)
   const fetchConversations = useChatStore((s) => s.fetchConversations)
   const nicknames = useFriendNicknames()
-  const loadFriends = useFriendStore((s) => s.loadAll)
+  const loadFriends = useFriendStore((s) => s.refresh)
   const conv = conversations.find((c) => c.id === conversationId)
 
   // Texto do nome enquanto edita (null = mostra o nome salvo).

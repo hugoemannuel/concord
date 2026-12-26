@@ -114,6 +114,8 @@ export const PEOPLE_HANDLERS: Record<string, WsHandler> = {
   'friend:request:declined': reloadFriends,
   'friend:request:cancelled': reloadFriends,
   'friend:removed': reloadFriends,
+  // Agi em outro aparelho meu (pedi, aceitei, recusei ou cancelei).
+  'friend:sync': reloadFriends,
   'relationship:blocked': reloadFriends,
   'relationship:unblocked': reloadFriends
 }

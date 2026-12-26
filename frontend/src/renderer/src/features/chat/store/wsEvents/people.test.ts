@@ -157,6 +157,7 @@ describe('presença e amizades', () => {
     'friend:request:declined',
     'friend:request:cancelled',
     'friend:removed',
+    'friend:sync',
     'relationship:blocked',
     'relationship:unblocked'
   ])('%s só relê as listas', (type) => {
