@@ -44,6 +44,12 @@ const EVENTS: Record<string, string> = {
   // docs/adr/0074.
   live_falhou: 'Live não começou',
   pc_dormiu: 'PC dormiu',
+  // docs/adr/0136.
+  motor_caiu: 'Live caiu para o Chromium',
+  motor_nao_usado: 'Live foi direto pelo Chromium',
+  motor_recomecou: 'Live recomeçou no motor nativo',
+  encoder_recusado: 'Placa recusou o codificador',
+  encoder_rapido: 'Codificador no modo rápido',
   // Só do app Android (docs/adr/0070).
   segundo_plano: 'Saiu do app',
   primeiro_plano: 'Voltou ao app',

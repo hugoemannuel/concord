@@ -2,6 +2,7 @@ import AlertsTab from '../components/tabs/AlertsTab'
 import BreakdownTab from '../components/tabs/BreakdownTab'
 import CallsTab from '../components/tabs/CallsTab'
 import DevicesTab from '../components/device/DevicesTab'
+import EngineTab from '../components/engine/EngineTab'
 import EventsTab from '../components/tabs/EventsTab'
 import LivesTab from '../components/tabs/LivesTab'
 import ServerTab from '../components/tabs/ServerTab'
@@ -26,5 +27,6 @@ export const PANEL_TABS: PanelTab[] = [
   { id: 'eventos', label: 'Eventos', Component: EventsTab },
   { id: 'erros', label: 'Erros', Component: ErrorsTab },
   { id: 'dispositivos', label: 'Dispositivos', Component: DevicesTab },
+  { id: 'motor', label: 'Motor da live', Component: EngineTab },
   { id: 'alertas', label: 'Alertas', Component: AlertsTab }
 ]
