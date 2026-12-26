@@ -17,6 +17,7 @@ import { asCallQuality, type CallQuality, type QualityDetails } from './connecti
 import { CallQualityReader } from './callQualityReader'
 import { MicPublisher } from './micPublisher'
 import type { ScreenShareQuality } from './screenShareQuality'
+import { stopBackupCopies } from './screenBackup'
 import { ScreenSender } from './screenSender'
 import type { ScreenEncoderInfo } from './screenEncoderInfo'
 import type { ScreenStatsInput } from './screenStats'
@@ -124,7 +125,7 @@ export class CallMedia {
       adaptiveStream: false,
       dynacast: true,
       // Quem para a tela e a câmera é o store: paradas pelo SDK quando a sala cai, elas
-      // voltariam mortas na conexão seguinte.
+      // voltariam mortas na conexão seguinte. A cópia da reserva, só daqui: stopBackupCopies.
       stopLocalTrackOnUnpublish: false,
       publishDefaults: {
         dtx: true,
@@ -167,6 +168,7 @@ export class CallMedia {
     this.room
       .on(RoomEvent.TrackPublished, published)
       .on(RoomEvent.TrackUnpublished, refresh)
+      .on(RoomEvent.LocalTrackUnpublished, ({ track }) => stopBackupCopies(track))
       .on(RoomEvent.TrackSubscribed, refresh)
       .on(RoomEvent.TrackUnsubscribed, refresh)
       .on(RoomEvent.TrackMuted, refresh)
@@ -316,12 +318,13 @@ export class CallMedia {
     return this.screen.update(stream, quality)
   }
 
-  /** Despublica as tracks do stream (quem chama é dono de parar as tracks). */
+  /** Despublica e para as tracks do stream, já: com a sala travada a negociação leva segundos. */
   async unpublish(stream: MediaStream): Promise<void> {
     this.screen.stop(stream)
     const tracks = stream.getTracks()
     if (!this.connected || tracks.length === 0) return
-    await this.room.localParticipant.unpublishTracks(tracks)
+    const { localParticipant } = this.room
+    await Promise.all(tracks.map((track) => localParticipant.unpublishTrack(track, true)))
   }
 
   /** A minha live passou a sair (ou deixou de sair) pelo helper nativo. */

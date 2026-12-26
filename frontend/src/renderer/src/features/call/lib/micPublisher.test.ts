@@ -164,6 +164,28 @@ describe('MicPublisher', () => {
     expect(lk.published()?.readyState).toBe('live')
   })
 
+  // Regressão: sair da chamada no meio da troca deixava o microfone novo aberto.
+  it.each(['sair no meio da troca', 'a troca falhar'])('%s não deixa a cópia nova aberta', async (how) => {
+    const lk = fakeParticipant()
+    const next = new FakeTrack()
+    const copy = new FakeTrack()
+    next.clone = () => copy
+    const publisher = new MicPublisher(() => lk.participant)
+    publisher.setTrack(asTrack(new FakeTrack()))
+    await publisher.publish(false)
+    const publication = lk.participant.getTrackPublication('microphone' as never)
+    vi.mocked(publication!.track!.replaceTrack).mockImplementationOnce(async () => {
+      if (how === 'a troca falhar') throw new Error('recusada')
+      publisher.stop()
+      return undefined as never
+    })
+
+    await publisher.replace(asTrack(next)).catch(() => {})
+
+    expect(copy.readyState).toBe('ended')
+    expect(next.readyState).toBe('live')
+  })
+
   it('muta e desmuta a publicação; sem publicação não faz nada', async () => {
     const lk = fakeParticipant()
     const publisher = new MicPublisher(() => lk.participant)

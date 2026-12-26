@@ -21,6 +21,7 @@ function backupTrack(settings: MediaTrackSettings) {
   const track = {
     mediaStreamTrack: { contentHint: 'motion' },
     simulcastCodecs: new Map([['h264', info]]),
+    addSimulcastTrack: vi.fn(),
     setSimulcastTrackSender: original
   }
   return { track, sender, info, clone, original, parameters: () => parameters }

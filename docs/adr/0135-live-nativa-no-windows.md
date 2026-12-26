@@ -73,7 +73,9 @@ O Chromium continua sendo o caminho do app web e a reserva quando o helper falta
   `disconnected`, e o app recomeça a live na mesma fonte.
 - **Sala que cai com a live no Chromium**: quem para a tela, a câmera e o microfone é o app, não o SDK
   (`stopLocalTrackOnUnpublish: false`). Paradas por ele na queda, as faixas voltavam mortas em "Tentar de novo", com o
-  app dizendo que transmitia. Em troca, o app desliga a tela e a câmera quando a pessoa perde a permissão de transmitir.
+  app dizendo que transmitia. Em troca, o app desliga a tela e a câmera quando a pessoa perde a permissão de transmitir,
+  e para as cópias da captura que o SDK abre para o codec de reserva (`stopBackupCopies`): ele as esquece abertas, e uma
+  só já mantém a tela sendo capturada.
 - Quando o encoder ou a captura falham, o helper sai **sem se despedir** da sala. Com a despedida, quem assistia era
   tirado da live e tinha de clicar de novo; sem ela, o Chromium publica antes de o servidor notar a saída. O app também
   não avisa a sala de que a live parou, a não ser que o Chromium não consiga assumir.

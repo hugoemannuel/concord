@@ -92,9 +92,7 @@ function setup(options: Card & { storage?: Record<string, string> } = {}) {
   let parameters = { encodings: [{ maxBitrate: 7_000_000, maxFramerate: 60, active: true }] }
   const sender = {
     getParameters: () => structuredClone(parameters),
-    setParameters: vi.fn(async (next) => {
-      parameters = next
-    }),
+    setParameters: vi.fn(async (next) => void (parameters = next)),
     getStats: async () => new Map()
   }
   const track = {
@@ -104,6 +102,7 @@ function setup(options: Card & { storage?: Record<string, string> } = {}) {
     getRTCStatsReport: vi.fn(async () => limited),
     setDegradationPreference: vi.fn(async () => {}),
     simulcastCodecs: new Map(),
+    addSimulcastTrack: vi.fn(),
     setSimulcastTrackSender: vi.fn(async () => {})
   }
   const publication = { videoTrack: track, options: {} }
