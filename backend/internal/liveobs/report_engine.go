@@ -3,6 +3,7 @@ package liveobs
 import (
 	"cmp"
 	"slices"
+	"strings"
 	"time"
 )
 
@@ -208,9 +209,21 @@ func engineReport(uses []EngineUse) EngineReport {
 	return EngineReport{
 		Engines:  engineRows(uses, func(EngineUse) (string, bool) { return "", true }),
 		Encoders: topRows(encoderRows(uses)),
-		GPUs:     topRows(by(func(u EngineUse) string { return u.GPU })),
+		GPUs:     topRows(by(func(u EngineUse) string { return gpuName(u.GPU) })),
 		Versions: topRows(by(func(u EngineUse) string { return u.Version })),
 	}
+}
+
+// gpuName: "ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 (0x2484) Direct3D11 …, D3D11-31.0…)" vira
+// "NVIDIA GeForce RTX 3070": sem o driver, a mesma placa é uma linha só.
+func gpuName(renderer string) string {
+	parts := strings.Split(renderer, ", ")
+	if !strings.HasPrefix(renderer, "ANGLE (") || len(parts) < 2 {
+		return renderer
+	}
+	name, _, _ := strings.Cut(parts[1], " Direct3D")
+	name, _, _ = strings.Cut(name, " (0x")
+	return name
 }
 
 // encoderRows: por encoder e, no nativo, a placa que codificou. Quem caiu antes de ter um

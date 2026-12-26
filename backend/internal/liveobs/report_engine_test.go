@@ -187,3 +187,20 @@ func TestEngineUsesDasVersoesAntigas(t *testing.T) {
 		}
 	}
 }
+
+// O WebGL põe o driver no nome: a mesma placa com dois drivers é uma linha só.
+func TestGPUNameTiraODriverDoNomeDaPlaca(t *testing.T) {
+	names := map[string]string{
+		"ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 (0x00002484) Direct3D11 vs_5_0 ps_5_0, D3D11)":             "NVIDIA GeForce RTX 3070",
+		"ANGLE (AMD, AMD Radeon RX 6600 Direct3D11 vs_5_0 ps_5_0, D3D11-31.0.14051.5006)":                  "AMD Radeon RX 6600",
+		"ANGLE (Intel, Intel(R) UHD Graphics 630 (0x00003E92) Direct3D11 vs_5_0 ps_5_0, D3D11-27.20.0.13)": "Intel(R) UHD Graphics 630",
+		"RTX":           "RTX",
+		"ANGLE (NVIDIA": "ANGLE (NVIDIA",
+		"":              "",
+	}
+	for raw, want := range names {
+		if got := gpuName(raw); got != want {
+			t.Errorf("%q = %q, quer %q", raw, got, want)
+		}
+	}
+}
