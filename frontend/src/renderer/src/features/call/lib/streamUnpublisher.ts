@@ -1,8 +1,8 @@
 import type { LocalParticipant, LocalTrackPublication } from 'livekit-client'
 
 // Tira a câmera e a tela da sala. Numa conexão refeita o SDK despublica tudo e publica de
-// novo sozinho: desligar nesse intervalo não acha a publicação, e ela voltaria à sala depois,
-// parada, com os outros vendo a câmera "ligada". Ver docs/adr/0139.
+// novo sozinho: desligar nesse intervalo não acha a publicação, e sobraria na sala uma faixa
+// já parada, que o app tomaria pela câmera na próxima vez. Ver docs/adr/0139.
 
 export class StreamUnpublisher {
   /** O que o app já desligou (a faixa para junto e nunca é publicada outra vez por ele). */

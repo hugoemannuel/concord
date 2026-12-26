@@ -279,15 +279,12 @@ describe('MicPublisher — a sala refez a conexão', () => {
   })
 
   it('regressão: a mudança depois do pedido de publicação também vale', async () => {
-    const muting = await published(false)
-    await muting.reconnect(undefined, () => muting.publisher.setMuted(true))
-    // O servidor pode achar que está aberto: o que não sai é o som.
-    expect(muting.lk.published()?.enabled).toBe(false)
-
-    const talking = await published(true)
-    await talking.reconnect(undefined, () => talking.publisher.setMuted(false))
-    // Aqui o servidor precisa saber: mudo para ele, a voz é descartada lá.
-    expect([talking.lk.published()?.enabled, talking.lk.serverMuted()]).toEqual([true, false])
+    // Na faixa. O que o servidor acha é o SDK que acerta depois, no aviso do participante.
+    for (const muted of [true, false]) {
+      const { lk, publisher, reconnect } = await published(!muted)
+      await reconnect(undefined, () => publisher.setMuted(muted))
+      expect(lk.published()?.enabled).toBe(!muted)
+    }
   })
 
   it('sem mudança no meio, volta como estava e nada é mandado a mais', async () => {
@@ -305,10 +302,15 @@ describe('MicPublisher — a sala refez a conexão', () => {
   it('regressão: ficar mudo enquanto o microfone ainda está sendo publicado', async () => {
     const lk = fakeParticipant()
     const publisher = new MicPublisher(() => lk.participant)
-    publisher.setTrack(asTrack(new FakeTrack()))
+    const mic = new FakeTrack()
+    const copy = new FakeTrack()
+    mic.clone = () => copy
+    publisher.setTrack(asTrack(mic))
     const publishing = publisher.ensure(false)
-    await publisher.setMuted(true)
-    await publishing
+    const muting = publisher.setMuted(true)
+    // Já, sem esperar a sala: ela pode estar mandando som antes de responder.
+    expect(copy.enabled).toBe(false)
+    await Promise.all([muting, publishing])
     expect([lk.published()?.enabled, lk.serverMuted()]).toEqual([false, true])
   })
 

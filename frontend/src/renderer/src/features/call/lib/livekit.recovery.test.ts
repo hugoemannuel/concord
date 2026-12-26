@@ -207,17 +207,18 @@ describe('CallMedia — desligar enquanto a conexão é refeita', () => {
   const copy = { enabled: true, stop: vi.fn() }
   const mic = { clone: () => copy } as unknown as MediaStreamTrack
 
-  it('regressão: voltei a falar com o microfone já pedido como mudo: o servidor fica sabendo', async () => {
+  it('regressão: o microfone trocado nesse intervalo entra quando o SDK publica de novo', async () => {
     const { media, room } = open()
-    const track = { mediaStreamTrack: copy, mute: vi.fn(async () => {}), unmute: vi.fn(async () => {}) }
-    room.localParticipant.publishTrack.mockResolvedValueOnce({ track, mute: track.mute })
-    await media.connect('ws://sala', 'token', mic, true)
-    await media.setMicMuted(false)
-    track.mute.mockClear()
-    track.unmute.mockClear()
-    room.emit('LocalTrackPublished', { track, trackInfo: { muted: true } })
+    const track = { replaceTrack: vi.fn(async () => {}) }
+    room.localParticipant.publishTrack.mockResolvedValueOnce({ track })
+    await media.connect('ws://sala', 'token', mic, false)
+    const next = { stop: vi.fn() }
+    await media.replaceMic({ clone: () => next } as unknown as MediaStreamTrack)
+    expect(track.replaceTrack).not.toHaveBeenCalled()
+    room.localParticipant.getTrackPublication.mockReturnValue({ track })
+    room.emit('LocalTrackPublished', { track })
     await vi.advanceTimersByTimeAsync(0)
-    expect([track.mute, track.unmute].map((call) => call.mock.calls.length)).toEqual([1, 1])
+    expect(track.replaceTrack).toHaveBeenCalledWith(next, true)
     media.disconnect()
   })
 

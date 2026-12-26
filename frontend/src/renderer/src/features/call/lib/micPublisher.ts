@@ -84,17 +84,12 @@ export class MicPublisher {
 
   /**
    * A sala publicou o microfone (RoomEvent.LocalTrackPublished). Se foi o SDK, numa conexão
-   * refeita, confere o que mudou enquanto ele estava fora. Ele volta mudo se eu fiquei mudo,
-   * porque o SDK lê o mudo da própria faixa.
+   * refeita, e troquei de dispositivo enquanto ele estava fora, troca agora. O mudo não precisa
+   * disso: vai na faixa, e o SDK acerta com o servidor o que mudou no meio.
    */
   async republished(publication: LocalTrackPublication): Promise<void> {
     if (!this.sent || publication.track !== this.sent.track) return
     if (this.track && this.track !== this.sent.from) await this.replace(this.track)
-    // Voltei a falar depois do pedido de publicação: o SDK avisou com o id antigo, e o servidor
-    // seguiria descartando a minha voz. Ele só avisa de novo se o mudo mudar.
-    if (this.muted || !publication.trackInfo?.muted) return
-    await this.sent.track.mute()
-    await this.setMuted(this.muted)
   }
 
   /** Troca o microfone publicado (outro dispositivo) sem sair da sala. */
