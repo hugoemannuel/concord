@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { WS_ALIVE_FOR_MS, wsAliveAt } from '../lib/wsAlive'
 import {
   INITIAL_WS_STATUS,
   wsStatusReducer,
@@ -26,5 +27,12 @@ export const useConnectionStore = create<ConnectionState>()((set, get) => ({
   }
 }))
 
-/** Desde quando os avisos do servidor chegam (null = WebSocket fora do ar). */
-export const wsOpenSince = (): number | null => useConnectionStore.getState().ws.openedAt
+/**
+ * Desde quando os avisos do servidor chegam. null = WebSocket fora do ar, ou calado
+ * há tanto tempo que pode estar meio aberto.
+ */
+export function wsOpenSince(now = Date.now()): number | null {
+  const { openedAt } = useConnectionStore.getState().ws
+  if (openedAt === null) return null
+  return now - Math.max(openedAt, wsAliveAt()) < WS_ALIVE_FOR_MS ? openedAt : null
+}

@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { LIST_MAX_AGE_MS } from '../../../shared/lib/listLoader'
+import { noteWsAlive } from '../../../shared/lib/wsAlive'
+import { HEARTBEAT_EVERY_MS } from '../../../shared/lib/wsHeartbeat'
 import { INITIAL_WS_STATUS } from '../../../shared/lib/wsStatus'
 import { useConnectionStore } from '../../../shared/store/connectionStore'
 
@@ -44,8 +46,13 @@ describe('watchChannelNames', () => {
   })
 
   it('com o WebSocket aberto não relê a cada minuto, só na rede de segurança', async () => {
+    const pongs = setInterval(() => noteWsAlive(Date.now()), HEARTBEAT_EVERY_MS)
     names().learn('s1', [{ id: 'c1', name: 'Geral' }])
-    stop = watch()
+    const off = watch()
+    stop = () => {
+      off()
+      clearInterval(pongs)
+    }
     await vi.advanceTimersByTimeAsync(LIST_MAX_AGE_MS - CHANNEL_NAMES_TTL_MS)
     expect(listChannels).not.toHaveBeenCalled()
     await vi.advanceTimersByTimeAsync(CHANNEL_NAMES_TTL_MS)

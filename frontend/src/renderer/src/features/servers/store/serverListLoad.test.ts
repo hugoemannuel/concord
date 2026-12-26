@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { noteWsAlive, WS_ALIVE_FOR_MS } from '../../../shared/lib/wsAlive'
 import { INITIAL_WS_STATUS } from '../../../shared/lib/wsStatus'
 import { useConnectionStore } from '../../../shared/store/connectionStore'
 
@@ -95,6 +96,22 @@ describe('voltar para a janela (evento focus)', () => {
     useConnectionStore.setState({ ws: { ...INITIAL_WS_STATUS, phase: 'lost' } })
     await focus()
     expect(listServers).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('voltar para a janela depois de o computador dormir', () => {
+  it('o WebSocket ainda parece aberto, mas nada chega há tempos: relê', async () => {
+    const openedAt = Date.now() - 2 * WS_ALIVE_FOR_MS
+    useConnectionStore.setState({ ws: { ...INITIAL_WS_STATUS, phase: 'open', openedAt } })
+    noteWsAlive(Date.now())
+    await serverList.refresh()
+    await serverList.refresh()
+    expect(listServers).toHaveBeenCalledTimes(1)
+
+    noteWsAlive(Date.now() - WS_ALIVE_FOR_MS)
+    fakeWindow.dispatchEvent(new Event('focus'))
+    expect(listServers).toHaveBeenCalledTimes(2)
+    noteWsAlive(0)
   })
 })
 

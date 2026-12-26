@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { WsClient, onWsEvent } from './ws'
 import { HEARTBEAT_EVERY_MS } from '../lib/wsHeartbeat'
+import { noteWsAlive, wsAliveAt } from '../lib/wsAlive'
 import { takeWsRtt } from '../lib/perf/wsRtt'
 
 /** WebSocket de mentira: o teste abre e fecha à mão. */
@@ -388,6 +389,17 @@ describe('WsClient — batimento (ping/pong)', () => {
     const { onEvent, socket } = await connected()
     pong(socket)
     expect(onEvent).not.toHaveBeenCalled()
+  })
+
+  it('pong ou evento: anota quando o servidor deu sinal de vida', async () => {
+    noteWsAlive(0)
+    const { socket } = await connected()
+    pong(socket)
+    expect(wsAliveAt()).toBe(Date.now())
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(wsAliveAt()).toBe(Date.now() - 5000)
+    socket.onmessage?.({ data: JSON.stringify({ type: 'friend:sync', payload: {} }) })
+    expect(wsAliveAt()).toBe(Date.now())
   })
 
   it('o pong anota a ida e volta do ping (telemetria do aparelho)', async () => {
