@@ -1,0 +1,11 @@
+DROP INDEX IF EXISTS idx_poll_votes_voted_brin;
+DROP INDEX IF EXISTS idx_call_participants_joined_brin;
+DROP INDEX IF EXISTS idx_message_reactions_created_brin;
+DROP INDEX IF EXISTS idx_messages_created_brin;
+DROP TABLE IF EXISTS usage_state;
+DROP TABLE IF EXISTS usage_feature_since;
+DROP TABLE IF EXISTS usage_signups;
+DROP TABLE IF EXISTS usage_feature_totals;
+DROP TABLE IF EXISTS usage_active_totals;
+DROP TABLE IF EXISTS usage_presence;
+DROP TABLE IF EXISTS usage_people;
