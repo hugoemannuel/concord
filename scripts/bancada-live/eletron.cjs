@@ -46,6 +46,8 @@ app.whenReady().then(async () => {
     if (e.level === 'error') console.log(`[${cenario.papel}] ${e.message}`)
   })
   await janela.loadFile(join(cenario.pagina, 'pagina.html'), { query: { papel: cenario.papel } })
+  // Quem só recebe fica escondido: por cima do jogo, mudaria como o Windows o mostra.
+  if (cenario.descartar) return
   janela.setAlwaysOnTop(true)
   janela.showInactive()
 })

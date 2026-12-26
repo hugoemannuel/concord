@@ -1,11 +1,27 @@
 // VMAF do que chegou ao espectador: decodifica o fluxo gravado, lê o contador de
 // cada quadro, desenha os mesmos quadros de novo na fonte e compara.
 import { execFileSync, spawnSync } from 'child_process'
-import { closeSync, openSync, readFileSync } from 'fs'
+import { closeSync, openSync, readFileSync, writeFileSync } from 'fs'
 import { join } from 'path'
 
 const MAX_QUADROS = 90
-const FORMATO = { 'video/H264': 'h264', 'video/H265': 'hevc', 'video/AV1': 'obu' }
+const FORMATO = { 'video/H264': 'h264', 'video/H265': 'hevc', 'video/AV1': 'ivf', 'video/VP9': 'ivf' }
+const FOURCC = { 'video/AV1': 'AV01', 'video/VP9': 'VP90' }
+
+/** O arquivo com o cabeçalho do IVF na frente (o de cada quadro já veio do assiste.ts). */
+function comoIvf(arquivo, codec, largura, altura) {
+  const cabecalho = Buffer.alloc(32)
+  cabecalho.write('DKIF', 0)
+  cabecalho.writeUInt16LE(32, 6)
+  cabecalho.write(FOURCC[codec], 8)
+  cabecalho.writeUInt16LE(largura, 12)
+  cabecalho.writeUInt16LE(altura, 14)
+  cabecalho.writeUInt32LE(60, 16)
+  cabecalho.writeUInt32LE(1, 20)
+  const novo = `${arquivo}.ivf`
+  writeFileSync(novo, Buffer.concat([cabecalho, readFileSync(arquivo)]))
+  return novo
+}
 
 const ffmpeg = (args, extra = {}) => {
   const r = spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', ...args], { maxBuffer: 1 << 28, ...extra })
@@ -30,10 +46,11 @@ function contadores(arquivo, formato, altura) {
   return lista
 }
 
-export function calcularVmaf({ arquivo, codec, tamanho, fonte, modo, pasta, bin }) {
+export function calcularVmaf({ arquivo: gravado, codec, tamanho, fonte, modo, pasta, bin }) {
   const formato = FORMATO[codec]
   if (!formato) throw new Error(`sem VMAF para ${codec}`)
   const [largura, altura] = tamanho.split('x').map(Number)
+  const arquivo = formato === 'ivf' ? comoIvf(gravado, codec, largura, altura) : gravado
   const lidos = contadores(arquivo, formato, altura)
   // Uma sequência contínua do fim (já estável), só com quadros lidos.
   const fim = lidos.length - 5

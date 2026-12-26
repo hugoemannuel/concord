@@ -142,6 +142,27 @@ fn relogio() -> u32 {
     (agora.as_micros() / 100) as u32
 }
 
+/// Como o jogo está rodando, uma linha por segundo no stdout: o fps médio e o do 1% pior dos quadros.
+struct Ritmo {
+    ultimo: Instant,
+    quadros: Vec<Duration>,
+}
+
+impl Ritmo {
+    fn quadro(&mut self) {
+        self.quadros.push(self.ultimo.elapsed());
+        self.ultimo = Instant::now();
+        let total: Duration = self.quadros.iter().sum();
+        if total < Duration::from_secs(1) {
+            return;
+        }
+        self.quadros.sort();
+        let pior = self.quadros[self.quadros.len() * 99 / 100];
+        println!("fps={:.1} pior={:.1}", self.quadros.len() as f64 / total.as_secs_f64(), 1.0 / pior.as_secs_f64());
+        self.quadros.clear();
+    }
+}
+
 fn bombear() -> bool {
     let mut msg = MSG::default();
     unsafe {
@@ -170,6 +191,7 @@ pub fn abrir(mut pedido: Pedido) -> Result<()> {
     let parada = pedido.fps == 0;
     let passo = Duration::from_secs_f64(1.0 / f64::from(if parada { 30 } else { pedido.fps }));
     let (mut contador, mut atrasados) = (0u32, 0u32);
+    let mut ritmo = Ritmo { ultimo: inicio, quadros: Vec::new() };
     while bombear() && fim.is_none_or(|fim| inicio.elapsed() < fim) {
         let alvo = passo * contador;
         match alvo.checked_sub(inicio.elapsed()) {
@@ -203,6 +225,7 @@ pub fn abrir(mut pedido: Pedido) -> Result<()> {
         };
         cena.desenhar(alvo_da_cena.as_ref().expect("vista"), &quadro);
         unsafe { cadeia.Present(0, DXGI_PRESENT(0)).ok()? };
+        ritmo.quadro();
         contador += 1;
     }
     eprintln!("quadros={contador} atrasados={atrasados}");

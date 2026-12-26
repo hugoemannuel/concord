@@ -49,6 +49,29 @@ fn bytes(blob: &ID3DBlob) -> &[u8] {
     unsafe { std::slice::from_raw_parts(blob.GetBufferPointer().cast(), blob.GetBufferSize()) }
 }
 
+/// Com carga, a tela sai em ladrilhos (colunas, linhas): um jogo faz centenas de desenhos
+/// curtos, e a placa troca de programa entre eles. Um desenho só, de 14 ms, não a soltava.
+const LADRILHOS: (u32, u32) = (20, 12);
+
+fn ladrilhos(tamanho: [f32; 2], carga: u32) -> Vec<D3D11_VIEWPORT> {
+    let (colunas, linhas) = if carga > 0 { LADRILHOS } else { (1, 1) };
+    let borda = |total: f32, i: u32, n: u32| (total * i as f32 / n as f32).round();
+    (0..colunas * linhas)
+        .map(|i| {
+            let (x, y) = (i % colunas, i / colunas);
+            let (esquerda, topo) = (borda(tamanho[0], x, colunas), borda(tamanho[1], y, linhas));
+            D3D11_VIEWPORT {
+                TopLeftX: esquerda,
+                TopLeftY: topo,
+                Width: borda(tamanho[0], x + 1, colunas) - esquerda,
+                Height: borda(tamanho[1], y + 1, linhas) - topo,
+                MaxDepth: 1.0,
+                ..Default::default()
+            }
+        })
+        .collect()
+}
+
 pub struct Cena {
     pub device: ID3D11Device,
     pub context: ID3D11DeviceContext,
@@ -97,17 +120,18 @@ impl Cena {
     }
 
     pub fn desenhar(&self, alvo: &ID3D11RenderTargetView, quadro: &Quadro) {
-        let area = D3D11_VIEWPORT { Width: quadro.tamanho[0], Height: quadro.tamanho[1], MaxDepth: 1.0, ..Default::default() };
         unsafe {
             let c = &self.context;
             c.UpdateSubresource(&self.constantes, 0, None, (quadro as *const Quadro).cast(), 0, 0);
             c.OMSetRenderTargets(Some(&[Some(alvo.clone())]), None);
-            c.RSSetViewports(Some(&[area]));
             c.IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
             c.VSSetShader(&self.vs, None);
             c.PSSetShader(&self.ps, None);
             c.PSSetConstantBuffers(0, Some(&[Some(self.constantes.clone())]));
-            c.Draw(3, 0);
+            for area in ladrilhos(quadro.tamanho, quadro.carga) {
+                c.RSSetViewports(Some(&[area]));
+                c.Draw(3, 0);
+            }
         }
     }
 

@@ -53,8 +53,18 @@ class Atlas {
   }
 }
 
-/** Copia o fluxo codificado que chegou (para o VMAF), sem mudar o que é decodificado. */
-function gravarCodificado(ativo: () => boolean): void {
+/** Em VP9 e AV1 nada marca onde um quadro começa: vai com o cabeçalho de quadro do IVF (vmaf.mjs põe o do arquivo). */
+function comCabecalho(dados: Uint8Array<ArrayBuffer>, numero: number): Uint8Array<ArrayBuffer> {
+  const pacote = new Uint8Array(12 + dados.length)
+  const vista = new DataView(pacote.buffer)
+  vista.setUint32(0, dados.length, true)
+  vista.setUint32(4, numero, true)
+  pacote.set(dados, 12)
+  return pacote
+}
+
+/** Copia o fluxo codificado que chegou (para o VMAF), sem mudar o que é decodificado, a não ser para descartar. */
+function gravarCodificado(ativo: () => boolean, descartar = false): void {
   const Original = window.RTCPeerConnection
   window.RTCPeerConnection = class extends Original {
     constructor(config?: RTCConfiguration) {
@@ -66,13 +76,16 @@ function gravarCodificado(ativo: () => boolean): void {
         const { readable, writable } = receptor.createEncodedStreams()
         const video = evento.track.kind === 'video'
         let comecou = false
+        let numero = 0
         const copia = new TransformStream({
           transform(quadro, controle) {
             if (video && ativo()) {
               comecou ||= quadro.type === 'key'
-              if (comecou) window.bancada.quadros(new Uint8Array(quadro.data).slice())
+              const dados = new Uint8Array(quadro.data).slice()
+              const ivf = /VP9|AV1/.test(quadro.getMetadata().mimeType ?? '')
+              if (comecou) window.bancada.quadros(ivf ? comCabecalho(dados, numero++) : dados)
             }
-            controle.enqueue(quadro)
+            if (!descartar) controle.enqueue(quadro)
           }
         })
         void readable.pipeThrough(copia).pipeTo(writable)
@@ -115,7 +128,7 @@ const percentil = (v: number[], p: number): number =>
 
 export async function assistir(c: Cenario): Promise<void> {
   let gravando = c.dump !== null
-  if (gravando) gravarCodificado(() => gravando)
+  if (gravando || c.descartar) gravarCodificado(() => gravando, c.descartar)
   const sala = new Room({ adaptiveStream: false, dynacast: true })
   const inicio = performance.now()
   let medindo = false

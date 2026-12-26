@@ -156,14 +156,23 @@ export async function servidor() {
 }
 
 /** A janela de teste: o HWND e o processo dela. */
-export async function janela(largura, altura, fps, modo, carga = 0) {
+export async function janela(largura, altura, fps, modo, carga = 0, linha = () => {}) {
   const args = ['janela', largura, altura, fps, modo, carga].map(String)
-  const { valor, filho } = await esperarLinha(exigir('BANCADA_BIN'), args, (l) => (/^\d+$/.test(l) ? l : undefined), 10)
+  const { valor, filho } = await esperarLinha(exigir('BANCADA_BIN'), args, (l) => (/^\d+$/.test(l) ? l : undefined), 10, { linha })
   return { hwnd: valor, filho }
 }
 
 /** Muda a janela de teste de fora, como o usuário faria. */
 export const mexer = (hwnd, ...args) => execFileSync(exigir('BANCADA_BIN'), ['mexer', hwnd, ...args.map(String)])
+
+/** Um computador mais fraco: o processo e os filhos dele só usam os primeiros `n` processadores lógicos. */
+export function limitarNucleos(pid, n) {
+  const arvore = 'function Limitar($p) { Get-CimInstance Win32_Process -Filter "ParentProcessId=$p" | ForEach-Object { Limitar $_.ProcessId }; (Get-Process -Id $p).ProcessorAffinity = $mascara }'
+  execFileSync('powershell', ['-NoProfile', '-Command', `$mascara = ${2 ** n - 1}; ${arvore}; Limitar ${pid}`], { stdio: 'ignore' })
+}
+
+/** Um jogo que ocupa `quantos` processadores lógicos inteiros. */
+export const ocupar = (quantos) => Array.from({ length: quantos }, () => abrir(process.execPath, ['-e', 'for (;;);']))
 
 export function encerrar(apagar) {
   filhos.forEach((f) => f.exitCode === null && spawnSync('taskkill', ['/PID', String(f.pid), '/T', '/F'], { windowsHide: true }))

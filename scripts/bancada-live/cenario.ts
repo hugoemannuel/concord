@@ -13,6 +13,8 @@ export interface Cenario {
   medir: number
   /** Pede só a camada de 720p. */
   baixa?: boolean
+  /** Só recebe, sem decodificar nem mostrar: não gasta a placa deste PC (jogo.mjs). */
+  descartar?: boolean
   dump: string | null
 }
 

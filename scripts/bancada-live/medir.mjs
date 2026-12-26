@@ -7,6 +7,7 @@
 //     [--foco] (a janela em primeiro plano, como um jogo: com G-Sync o Windows a trata de outro jeito)
 //     [--sem-h265] (espectador que não o decodifica: testa o codec reserva)
 //     [--sem-placa] (quem transmite codifica no processador, nos dois motores)
+//     [--nucleos N] [--ocupados M] (computador com N processadores lógicos, M deles tomados por um jogo)
 //     [--encoder auto|nvenc|mf|software] [--som] [--camada] [--tela] (só no nativo)
 //
 // Variáveis: LIVEKIT_BIN (livekit-server.exe), BANCADA_BIN (bancada-live.exe),
@@ -17,7 +18,7 @@ import { execFileSync, spawnSync } from 'child_process'
 import { appendFileSync } from 'fs'
 import { join } from 'path'
 import { parseArgs } from 'util'
-import { eletron, encerrar, exigir, janela, mexer, montarPagina, nativo, pasta, semH265, servidor, switches, URL_SALA } from './bancada.mjs'
+import { eletron, encerrar, exigir, janela, limitarNucleos, mexer, montarPagina, nativo, ocupar, pasta, semH265, servidor, switches, URL_SALA } from './bancada.mjs'
 import { calcularVmaf } from './vmaf.mjs'
 
 const { values: op } = parseArgs({
@@ -42,6 +43,8 @@ const { values: op } = parseArgs({
     foco: { type: 'boolean', default: false },
     'sem-h265': { type: 'boolean', default: false },
     'sem-placa': { type: 'boolean', default: false },
+    nucleos: { type: 'string', default: '0' },
+    ocupados: { type: 'string', default: '0' },
     rotulo: { type: 'string', default: '' }
   }
 })
@@ -86,10 +89,16 @@ function resumoNativo(estado, segundos, cpu) {
   }
 }
 
+/** O transmissor, a janela e o jogo de mentira dividem os mesmos processadores. */
+function enfraquecer(transmissor, fonte) {
+  const jogo = ocupar(Number(op.ocupados))
+  if (Number(op.nucleos)) [transmissor, fonte, ...jogo].forEach((p) => limitarNucleos(p.pid, Number(op.nucleos)))
+}
+
 async function principal() {
   const [features] = await Promise.all([switches(), montarPagina(), servidor()])
   const doEspectador = op['sem-h265'] ? semH265(features) : features
-  const { hwnd } = await janela(larguraFonte, alturaFonte, op['fps-fonte'] ?? op.fps, op.modo, op.carga)
+  const { hwnd, filho: fonte } = await janela(larguraFonte, alturaFonte, op['fps-fonte'] ?? op.fps, op.modo, op.carga)
   const segundos = { aquecer: Number(op.aquecer), medir: Number(op.medir) }
   const comum = {
     url: URL_SALA, hwnd, features, pagina: pasta, codec: op.codec, largura, altura, fps: Number(op.fps),
@@ -108,10 +117,11 @@ async function principal() {
       eletron('transmite', { ...comum, semPlaca: op['sem-placa'] }, (l) => {
         if (l.startsWith('RESULTADO ')) ok(JSON.parse(l.slice(10)))
         return l === 'NO_AR' ? true : undefined
-      }, 25).catch(falha)
+      }, 25).then(({ filho }) => enfraquecer(filho, fonte)).catch(falha)
     })
     await new Promise((ok) => setTimeout(ok, 3000))
   }
+  if (doNativo) enfraquecer(doNativo.filho, fonte)
   const assistindo = eletron('assiste', { ...comum, features: doEspectador, dump: op.vmaf ? join(pasta, 'recebido.bin') : null }, (l) => (l.startsWith('RESULTADO ') ? JSON.parse(l.slice(10)) : undefined), total)
   await new Promise((ok) => setTimeout(ok, 2000))
   // Ao restaurar, o Windows dá o foco à janela.
