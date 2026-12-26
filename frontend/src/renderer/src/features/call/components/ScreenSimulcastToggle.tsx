@@ -30,8 +30,10 @@ export function ScreenSimulcastOption({
             type="button"
             aria-pressed={value === mode}
             onClick={() => onChange(mode)}
-            className={`min-w-0 flex-1 cursor-pointer font-semibold transition-colors ${size} ${
-              value === mode ? 'bg-brand text-white' : 'bg-fg/5 text-secondary hover:bg-fg/10'
+            className={`focus-ring-inset min-w-0 flex-1 cursor-pointer font-semibold transition-colors ${size} ${
+              value === mode
+                ? 'bg-brand text-white focus-visible:outline-white'
+                : 'bg-fg/5 text-secondary hover:bg-fg/10'
             }`}
           >
             {label}
@@ -41,7 +43,7 @@ export function ScreenSimulcastOption({
       <p className="mt-1.5 text-ds-xs text-faint">
         {compact
           ? 'Automático liga quando a sua placa de vídeo aguenta. Vale a partir da próxima transmissão.'
-          : 'Automático liga quando a sua placa de vídeo aguenta; no processador fica desligada, porque deixa a transmissão mais pesada para o seu PC. Só vale em 1080p ou Fonte.'}
+          : 'Automático liga quando a sua placa de vídeo aguenta; no processador fica desligada, porque deixa a transmissão mais pesada para o seu PC. Só vale acima de 720p.'}
       </p>
     </div>
   )

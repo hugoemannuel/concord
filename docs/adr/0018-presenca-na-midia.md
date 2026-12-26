@@ -56,6 +56,9 @@ Forças:
 - O bot de música entra no LiveKit como `bot-music:<canal>` e não é
   participante da call: não é afetado. Visitantes entram com o próprio id e
   seguem a mesma regra.
+- A live nativa (`<id>:screen`, ADR 0031 e 0135) conta como presença do dono: o
+  motor sai junto com o app e, depois de uma queda de rede, costuma voltar à
+  sala antes dele. Sem isso a pessoa saía da call, e a live acabava sem aviso.
 
 Pior caso: ~1 min (o LiveKit solta a sessão de um crash + duas varreduras);
 caso normal do app novo: segundos.

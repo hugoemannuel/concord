@@ -56,6 +56,25 @@ describe('adaptSample', () => {
     expect(adaptSample(report(source(60), fullTarget), BUDGET)?.limited).toBe('cpu')
   })
 
+  // Regressão: com um celular só na camada de 720p, os 3 Mbps dela pareciam falta de
+  // internet, e a live de quem escolheu 1440p60 descia para 1080p30.
+  it('só a camada de 720p em uso não diz nada da principal, nem depois que ela volta', () => {
+    const low = out({
+      id: 'o2',
+      rid: 'q',
+      bytesSent: 9000,
+      framesPerSecond: 30,
+      targetBitrate: 3e6
+    })
+    const paused = out({ rid: 'h', active: false, framesPerSecond: 0, targetBitrate: 0 })
+    expect(adaptSample(report(source(60), h264, low, paused), BUDGET)).toBeNull()
+    expect(adaptSample(report(source(60), h264, low), BUDGET)).toBeNull()
+    const back = out({ rid: 'h', bytesSent: 10 })
+    expect(adaptSample(report(source(60), h264, low, back), BUDGET)?.limited).toBeNull()
+    const short = out({ rid: 'h', targetBitrate: 2e6 })
+    expect(adaptSample(report(source(60), h264, low, short), BUDGET)?.limited).toBe('bandwidth')
+  })
+
   it('tela parada manda poucos quadros: não é limitação', () => {
     expect(adaptSample(report(source(3), out({ framesPerSecond: 3 })), BUDGET)?.limited).toBeNull()
   })

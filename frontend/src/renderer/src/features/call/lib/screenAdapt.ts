@@ -1,5 +1,6 @@
 import { adaptSample, type MarkedCodec } from './screenAdaptSample'
 import { ADAPT, adaptTick, initialAdapt, type AdaptState } from './screenAdaptController'
+import { CHROMIUM_PROFILE, type ScreenProfile } from './screenProfile'
 import { qualityLabel, qualityLadder } from './screenQualityLadder'
 import { screenEncoding, type ScreenShareQuality } from './screenShareQuality'
 import type { ScreenAdaptView } from '../store/screenAdaptStore'
@@ -28,10 +29,11 @@ export class ScreenAdapt {
   constructor(
     private readonly deps: ScreenAdaptDeps,
     private chosen: ScreenShareQuality,
-    private readonly source: MediaTrackSettings,
-    private readonly simulcast: boolean
+    private source: MediaTrackSettings,
+    private readonly simulcast: boolean,
+    private readonly profile: ScreenProfile = CHROMIUM_PROFILE
   ) {
-    this.ladder = qualityLadder(chosen, source, simulcast)
+    this.ladder = qualityLadder(chosen, source, simulcast, profile)
   }
 
   start(): void {
@@ -47,8 +49,21 @@ export class ScreenAdapt {
   /** A pessoa escolheu outra qualidade (já aplicada por quem chamou). */
   choose(chosen: ScreenShareQuality): void {
     this.chosen = chosen
-    this.ladder = qualityLadder(chosen, this.source, this.simulcast)
+    this.ladder = qualityLadder(chosen, this.source, this.simulcast, this.profile)
     this.state = { ...initialAdapt(), hold: ADAPT.hold }
+    this.emit()
+  }
+
+  /** A fonte mudou de tamanho (janela redimensionada); a queda em curso continua. */
+  follow(source: MediaTrackSettings): void {
+    const { resolution, frameRate } = this.effective()
+    this.source = source
+    this.ladder = qualityLadder(this.chosen, source, this.simulcast, this.profile)
+    const same = this.ladder.findIndex(
+      (q) => q.resolution === resolution && q.frameRate === frameRate
+    )
+    const step = same < 0 ? Math.min(this.state.step, this.ladder.length - 1) : same
+    this.state = { ...this.state, step }
     this.emit()
   }
 
@@ -63,8 +78,8 @@ export class ScreenAdapt {
   private emit(): void {
     const effective = this.effective()
     this.deps.report({
-      chosen: qualityLabel(this.chosen, this.source),
-      effective: qualityLabel(effective, this.source),
+      chosen: qualityLabel(this.chosen, this.source, this.profile),
+      effective: qualityLabel(effective, this.source, this.profile),
       reduced: this.state.step > 0,
       reason: this.state.reason,
       step: this.state.step
@@ -86,7 +101,8 @@ export class ScreenAdapt {
   private async step(): Promise<void> {
     const report = await this.deps.read()
     if (!report || !this.timer) return
-    const sample = adaptSample(report, screenEncoding(this.effective(), this.source).maxBitrate)
+    const { maxBitrate } = screenEncoding(this.effective(), this.source, this.profile)
+    const sample = adaptSample(report, maxBitrate)
     if (sample?.softwareCodec && !this.softwareSeen) {
       this.softwareSeen = true
       this.deps.softwareCodec(sample.softwareCodec)

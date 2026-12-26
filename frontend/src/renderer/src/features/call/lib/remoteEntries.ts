@@ -42,7 +42,10 @@ export function remoteEntries(
   ownScreen: string | null
 ): RemoteEntries {
   const out: RemoteEntries = { entries: [], publications: [], mediaPeers: {} }
-  for (const participant of participants) {
+  // O motor que caiu fica na sala por uns segundos, com a imagem parada: a tela que o
+  // app publica no lugar dele vem na frente.
+  const helper = ({ identity }: RemoteRoomParticipant): number => Number(isScreenHelper(identity))
+  for (const participant of [...participants].sort((a, b) => helper(a) - helper(b))) {
     const userId = mediaOwner(participant.identity)
     if (!isScreenHelper(participant.identity)) out.mediaPeers[userId] = participant.name ?? ''
     const own = participant.identity === ownScreen

@@ -412,7 +412,8 @@ leigo:
   deixa o servidor e o playit sempre de pé (com o vigia do túnel). Instaladores
   para os amigos: `scripts/release-win.sh` e `scripts/release-linux.sh`
   (precisam do Docker; geram e assinam com `backend/.release-key`, faça backup
-  dela).
+  dela). O do Windows pede o motor da live, `concord-live.exe`: veja
+  [HOSPEDAGEM.md, seção 5](../HOSPEDAGEM.md#5-publicar-o-app-para-os-amigos-com-atualização-automática).
 - **Windows** (caminho menos testado; se travar, recomende a VPS):
   - Instale Docker Desktop, Git (com o Git Bash), Go e Node 22 + Yarn 1. Rode
     os scripts `.sh` no Git Bash.

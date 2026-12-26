@@ -4,7 +4,9 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
-const workflow = readFileSync(new URL('../.github/workflows/deploy.yml', import.meta.url), 'utf8')
+// No Windows o checkout é CRLF; as conferências contam com \n.
+const ler = (nome) => readFileSync(new URL(`../.github/workflows/${nome}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n')
+const workflow = ler('deploy.yml')
 
 /** Nome de cada passo, na ordem, com o texto do passo. */
 function steps() {
@@ -24,6 +26,16 @@ const position = (name) => steps().findIndex((s) => s.name === name)
 
 test('o job pode criar releases (GITHUB_TOKEN com contents: write)', () => {
   assert.match(workflow, /\n {4}permissions:\n {6}contents: write\n/)
+})
+
+test('o instalador do Windows leva o helper da live, compilado antes noutro job', () => {
+  assert.match(workflow, /\n {2}deploy:\n {4}needs: live-nativa\n/)
+  assert.match(workflow, /\n {4}uses: \.\/\.github\/workflows\/live-nativa\.yml\n/)
+  const baixar = 'Live nativa do Windows (compilada no job live-nativa)'
+  assert.match(step(baixar).text, /name: concord-live-win\n\s+path: frontend\/resources\/win\n/)
+  assert.ok(position(baixar) < position('App desktop (instalador assinado)'))
+  const live = ler('live-nativa.yml')
+  assert.match(live, /name: concord-live-win\n\s+path: frontend\/resources\/win\/concord-live\.exe\n\s+if-no-files-found: error/)
 })
 
 test('a GitHub Release sai depois dos instaladores e antes dos manifestos na VPS', () => {

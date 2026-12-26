@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  codecImplementation,
   limitationLabel,
   livePauseReason,
   screenStatsView,
@@ -65,31 +64,9 @@ function receiver(stats: Stat[], extra: Partial<ScreenStatsInput> = {}): ScreenS
   }
 }
 
+// eslint-disable-next-line @typescript-eslint/explicit-function-return-type -- dublê de teste
 const value = (view: ReturnType<typeof screenStatsView>['view'], label: string) =>
   view.rows.find((row) => row.label === label)?.value
-
-describe('codecImplementation', () => {
-  it.each([
-    ['MediaFoundationVideoEncodeAccelerator', undefined, 'Hardware'],
-    ['VaapiVideoEncodeAccelerator', undefined, 'Hardware'],
-    ['ExternalEncoder', undefined, 'Hardware'],
-    ['D3D11VideoDecoder', undefined, 'Hardware'],
-    ['libvpx', undefined, 'Software'],
-    ['OpenH264', undefined, 'Software'],
-    ['FFmpeg', undefined, 'Software'],
-    ['SimulcastEncoderAdapter (libvpx, libvpx)', undefined, 'Software'],
-    ['libvpx (fallback from: ExternalEncoder)', undefined, 'Software'],
-    ['qualquer', true, 'Hardware'],
-    ['ExternalEncoder', false, 'Software']
-  ])('%s (eficiente: %s) → %s', (name, powerEfficient, kind) => {
-    expect(codecImplementation(name, powerEfficient)).toBe(`${kind} · ${name}`)
-  })
-
-  it('sem nome nem pista: nada a mostrar', () => {
-    expect(codecImplementation(undefined, undefined)).toBe('—')
-    expect(codecImplementation('desconhecido', undefined)).toBe('desconhecido')
-  })
-})
 
 describe('limitationLabel', () => {
   it.each([

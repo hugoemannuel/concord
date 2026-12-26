@@ -13,7 +13,7 @@ export const BACKUP_ENCODING = { maxBitrate: 2_500_000, maxFramerate: 30 } as co
 export const BACKUP_HEIGHT = 720
 
 interface BackupCodecInfo {
-  mediaStreamTrack: { contentHint: string; getSettings(): MediaTrackSettings }
+  mediaStreamTrack: { contentHint: string; getSettings(): MediaTrackSettings; stop(): void }
   encodings?: RTCRtpEncodingParameters[]
 }
 
@@ -21,6 +21,10 @@ interface BackupCodecInfo {
 export interface BackupTrack {
   mediaStreamTrack: { contentHint: string }
   simulcastCodecs: Map<string, BackupCodecInfo>
+  addSimulcastTrack(
+    codec: string,
+    encodings?: RTCRtpEncodingParameters[]
+  ): BackupCodecInfo | undefined
   setSimulcastTrackSender(codec: string, sender: RTCRtpSender): Promise<void>
 }
 
@@ -46,11 +50,34 @@ async function applyBackup(info: BackupCodecInfo, sender: RTCRtpSender): Promise
   info.encodings = [{ ...parameters.encodings[0] }]
 }
 
+/** As cópias da captura que o SDK abriu para a reserva de cada tela publicada. */
+const copies = new WeakMap<object, Array<{ stop(): void }>>()
+
+/**
+ * A tela saiu da sala (parou, caiu, o servidor tirou, vai ser republicada): o SDK esquece
+ * as cópias sem pará-las, e uma só já mantém a tela sendo capturada.
+ */
+export function stopBackupCopies(track: object | undefined): void {
+  if (track)
+    copies
+      .get(track)
+      ?.splice(0)
+      .forEach((copy) => copy.stop())
+}
+
 /**
  * O SDK cria a reserva quando um assinante pede (`setSimulcastTrackSender`);
  * esse é o momento de trocar o encoding, antes de o vídeo ganhar banda.
  */
 export function tuneScreenBackup(track: BackupTrack): void {
+  const opened: Array<{ stop(): void }> = []
+  copies.set(track, opened)
+  const add = track.addSimulcastTrack.bind(track)
+  track.addSimulcastTrack = (codec, encodings) => {
+    const info = add(codec, encodings)
+    if (info) opened.push(info.mediaStreamTrack)
+    return info
+  }
   const original = track.setSimulcastTrackSender.bind(track)
   track.setSimulcastTrackSender = async (codec, sender) => {
     await original(codec, sender)

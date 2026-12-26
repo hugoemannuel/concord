@@ -1,10 +1,8 @@
 import { Track, type LocalParticipant } from 'livekit-client'
 
 // Microfone da chamada na sala do LiveKit: publica, muta e troca o
-// dispositivo. A track é do store (ele a cria e para); a sala recebe uma cópia.
-// Quando o servidor tira a permissão de falar ("silenciar no servidor"), o
-// LiveKit despublica o microfone e o SDK para a track publicada: se fosse a do
-// store, ao liberar a pessoa voltaria a publicar uma track morta, em silêncio.
+// dispositivo. A track é do store (ele a cria e para); a sala recebe uma cópia,
+// que é daqui: a sala não para as tracks (CallMedia).
 
 /** Voz a 64 kbps mono, como o Discord (o padrão do SDK é ~32 kbps). DTX e RED vêm da sala. */
 export const MIC_AUDIO_PRESET = { maxBitrate: 64_000 }
@@ -20,6 +18,8 @@ export const MIC_STREAM = 'voz'
 export class MicPublisher {
   /** Microfone da chamada, guardado para publicar quando a permissão de falar chegar. */
   private track: MediaStreamTrack | null = null
+  /** As cópias abertas, da mais velha para a mais nova (a da sala, ou a que vai entrar nela). */
+  private copies: MediaStreamTrack[] = []
 
   constructor(private readonly participant: () => LocalParticipant) {}
 
@@ -28,9 +28,26 @@ export class MicPublisher {
     this.track = track
   }
 
+  /** Solta o que está aberto na sala: saí dela ou perdi a permissão de falar. */
+  stop(): void {
+    this.release(this.copies.length)
+  }
+
+  private copy(track: MediaStreamTrack): MediaStreamTrack {
+    const copy = track.clone()
+    this.copies.push(copy)
+    return copy
+  }
+
+  /** Solta as cópias mais velhas. */
+  private release(count: number): void {
+    this.copies.splice(0, count).forEach((copy) => copy.stop())
+  }
+
   async publish(muted: boolean): Promise<void> {
     if (!this.track) return
-    const publication = await this.participant().publishTrack(this.track.clone(), {
+    this.stop()
+    const publication = await this.participant().publishTrack(this.copy(this.track), {
       source: Track.Source.Microphone,
       name: 'microphone',
       stream: MIC_STREAM,
@@ -58,9 +75,15 @@ export class MicPublisher {
     this.track = track
     const publication = this.participant().getTrackPublication(Track.Source.Microphone)
     if (!publication?.track) return
-    const sent = publication.track.mediaStreamTrack
-    // userProvidedTrack: o SDK não para nem recria a track; a cópia antiga é nossa.
-    await publication.track.replaceTrack(track.clone(), true)
-    sent.stop()
+    const copy = this.copy(track)
+    try {
+      // userProvidedTrack: o SDK não para nem recria a track; a cópia antiga é nossa.
+      await publication.track.replaceTrack(copy, true)
+    } catch (error) {
+      copy.stop()
+      throw error
+    }
+    // Com um stop() no meio da troca, esta já foi solta e não está na lista.
+    this.release(Math.max(0, this.copies.indexOf(copy)))
   }
 }

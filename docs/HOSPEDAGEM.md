@@ -116,6 +116,21 @@ scripts/release-win.sh          # ou: scripts/release-win.sh 0.3.0
 scripts/release-linux.sh        # usa a mesma versão do package.json, sem incrementá-la
 ```
 
+**Motor da live no Windows** (`concord-live.exe`, [ADR 0135](adr/0135-live-nativa-no-windows.md)):
+ele só compila no Windows, e o `release-win.sh` para se
+`frontend/resources/win/concord-live.exe` não existir. O deploy pelo CI já cuida
+disso. Do seu PC, refaça o arquivo sempre que `native/concord-live/` mudar, de um
+destes jeitos:
+
+- num Windows com Rust e o Visual Studio Build Tools (C++):
+  `node native/concord-live/construir-windows.mjs`. Se o caminho do repositório for
+  longo, defina antes `CARGO_TARGET_DIR=C:\cl`;
+- do CI: `gh run download <id> --name concord-live-win --dir frontend/resources/win`,
+  com o id de uma execução do workflow "Live nativa" ou do deploy (o arquivo fica 7 dias).
+
+Para publicar sem ele, com a live pelo Chromium:
+`SKIP_NATIVE_LIVE=1 scripts/release-win.sh`.
+
 O script faz quatro coisas:
 
 1. Na primeira vez, gera a **chave de assinatura** em `backend/.release-key`.
