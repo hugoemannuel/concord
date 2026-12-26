@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
 import { hevcOfferRefused, setHevcDropped, setHevcOfferRefused } from './hevcReceive'
 import { requireHighH264 } from './screenH264Profile'
 import { installVideoOffer } from './videoOffer'
@@ -14,7 +14,11 @@ const H265 = codec('video/H265', 'level-id=123')
 const RTX = codec('video/rtx', 'apt=96')
 const CAPS = [BASELINE, MAIN, HIGH_MODE0, HIGH, H265, RTX]
 
-function fakePeerConnection() {
+function fakePeerConnection(): {
+  proto: RTCPeerConnection
+  transceiver: { setCodecPreferences: Mock }
+  original: Mock
+} {
   const transceiver = { setCodecPreferences: vi.fn() }
   const original = vi.fn(() => transceiver)
   const proto = { addTransceiver: original } as unknown as RTCPeerConnection
