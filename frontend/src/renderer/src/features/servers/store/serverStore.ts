@@ -152,6 +152,7 @@ export const useServerStore = create<ServerState>()((set, get) => ({
     const newServer = await apiCreateServer({ name, icon_url })
     // O aviso server:joined pode ter relido a lista antes desta resposta.
     set({ servers: [...get().servers.filter((s) => s.id !== newServer.id), newServer] })
+    serverList.changed()
     return newServer
   },
   createChannel: async (serverId, name, type, options) => {
@@ -218,6 +219,7 @@ export const useServerStore = create<ServerState>()((set, get) => ({
   deleteServer: async (serverId: string) => {
     await apiDeleteServer(serverId)
     set({ servers: get().servers.filter((s) => s.id !== serverId) })
+    serverList.changed()
     if (get().currentServer?.id === serverId) {
       set({ currentServer: null, currentMembers: [], roles: [], channels: [] })
     }
@@ -230,9 +232,11 @@ export const useServerStore = create<ServerState>()((set, get) => ({
           ? { ...get().currentServer, ...server }
           : get().currentServer
     })
+    serverList.changed()
   },
   removeLocalServer: (serverId) => {
     serverViewCache.forget(serverId)
+    serverList.changed()
     const nicknames = { ...get().nicknames }
     delete nicknames[serverId]
     set({

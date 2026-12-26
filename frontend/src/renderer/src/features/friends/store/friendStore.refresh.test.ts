@@ -24,6 +24,9 @@ vi.mock('../../auth/store/authStore', () => ({
   useAuthStore: { getState: () => ({ accessToken: 't' }) }
 }))
 
+// O node dos testes não tem window: uma de mentira, com o evento focus de verdade.
+const fakeWindow = new EventTarget()
+vi.stubGlobal('window', fakeWindow)
 const { useFriendStore } = await import('./friendStore')
 const store = (): ReturnType<typeof useFriendStore.getState> => useFriendStore.getState()
 const requests = (): number =>
@@ -84,5 +87,46 @@ describe('friendStore.refresh', () => {
     store().reset()
     await store().refresh()
     expect(requests()).toBe(6)
+  })
+})
+
+describe('voltar para a janela (evento focus)', () => {
+  const focus = async (): Promise<void> => {
+    fakeWindow.dispatchEvent(new Event('focus'))
+    await vi.waitFor(() => expect(store().loaded).toBe(true))
+  }
+
+  it('listas recentes: nenhum pedido, por mais que a pessoa troque de janela', async () => {
+    await focus()
+    await focus()
+    await focus()
+    expect(requests()).toBe(3)
+  })
+
+  it('conexão fora do ar: relê', async () => {
+    await focus()
+    wsOpen(null)
+    await focus()
+    expect(requests()).toBe(6)
+  })
+})
+
+describe('ação no meio de uma leitura', () => {
+  const ana = { id: 'ana', username: 'ana', display_name: 'Ana' }
+
+  it.each([
+    ['remover', () => store().remove('ana')],
+    ['aceitar', () => store().accept('ana')],
+    ['recusar', () => store().decline('ana')],
+    ['cancelar', () => store().cancel('ana')]
+  ])('%s: relê depois da que saiu antes', async (_, act) => {
+    let answer: (list: unknown) => void = () => {}
+    listFriends.mockReturnValueOnce(new Promise((r) => (answer = r)))
+    const old = store().loadAll()
+    await act()
+    answer([ana])
+    await old
+    await vi.waitFor(() => expect(store().friends).toEqual([]))
+    expect(listBlocked).toHaveBeenCalledTimes(2)
   })
 })

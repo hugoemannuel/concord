@@ -17,23 +17,29 @@ export function onServerListRead(listener: () => void): () => void {
 }
 
 /** Busca e grava a lista; na falha grava vazia, que encerra o skeleton. true = chegou. */
-async function readServers(apply: (servers: Server[]) => void): Promise<boolean> {
+async function readServers(
+  apply: (servers: Server[]) => void,
+  isCurrent: () => boolean
+): Promise<boolean> {
   const sameSession = sessionGuard()
   try {
     const servers = await listServers()
-    if (!sameSession()) return false
+    if (!sameSession() || !isCurrent()) return false
     apply(Array.isArray(servers) ? servers : [])
     readListeners.forEach((listener) => listener())
     return true
   } catch {
-    if (sameSession()) apply([])
+    if (sameSession() && isCurrent()) apply([])
     return false
   }
 }
 
 /** `load` relê sempre; `refresh`, só se a lista puder estar velha (é o que o foco usa). */
 export function createServerList(apply: (servers: Server[]) => void): ListLoader {
-  const list = createListLoader({ run: () => readServers(apply), liveSince: wsOpenSince })
+  const list = createListLoader({
+    run: (isCurrent) => readServers(apply, isCurrent),
+    liveSince: wsOpenSince
+  })
   if (typeof window !== 'undefined') {
     window.addEventListener('focus', () => {
       if (useAuthStore.getState().accessToken) void list.refresh()

@@ -24,7 +24,6 @@ interface FriendState {
   friends: PublicUser[]
   pending: PendingRequest[]
   blocked: PublicUser[]
-  loading: boolean
   /** loadAll já respondeu uma vez: só a primeira carga mostra o skeleton. */
   loaded: boolean
   error: string | null
@@ -65,24 +64,21 @@ function settledList<T>(
 }
 
 /** Lê as três listas; true = as três responderam. */
-async function readLists(): Promise<boolean> {
+async function readLists(isCurrent: () => boolean): Promise<boolean> {
   const sameSession = sessionGuard()
-  useFriendStore.setState({ loading: true, error: null })
+  useFriendStore.setState({ error: null })
   const [friends, pending, blocked] = await Promise.allSettled([
     listFriends(),
     listPending(),
     listBlocked()
   ])
-  if (!sameSession()) {
-    useFriendStore.setState({ loading: false })
-    return false
-  }
+  // Largada (prazo) ou de outra conta: quem veio depois cuida do estado.
+  if (!sameSession() || !isCurrent()) return false
   useFriendStore.setState({
     friends: settledList<PublicUser>(friends, 'id', 'friends'),
     pending: settledList<PendingRequest>(pending, 'user_id', 'pending'),
     blocked: settledList<PublicUser>(blocked, 'id', 'blocked'),
-    loaded: true,
-    loading: false
+    loaded: true
   })
   return [friends, pending, blocked].every((r) => r.status === 'fulfilled')
 }
@@ -93,7 +89,6 @@ export const useFriendStore = create<FriendState>()((set, get) => ({
   friends: [],
   pending: [],
   blocked: [],
-  loading: false,
   loaded: false,
   error: null,
   fetchFriends: async () => {
@@ -128,21 +123,25 @@ export const useFriendStore = create<FriendState>()((set, get) => ({
   },
   accept: async (username) => {
     await acceptFriendRequest(username)
+    lists.changed()
     await get().fetchPending()
     await get().fetchFriends()
   },
   decline: async (username) => {
     await declineFriendRequest(username)
+    lists.changed()
     await get().fetchPending()
   },
   cancel: async (username) => {
     await cancelFriendRequest(username)
+    lists.changed()
     await get().fetchPending()
   },
   remove: async (username) => {
     // A DM continua na lista (como no Discord); só a amizade sai.
     await removeFriend(username)
     set({ friends: get().friends.filter((f) => f.username !== username) })
+    lists.changed()
     await get().fetchPending()
   },
   block: async (userId) => {
@@ -155,7 +154,7 @@ export const useFriendStore = create<FriendState>()((set, get) => ({
   },
   reset: () => {
     lists.reset()
-    set({ friends: [], pending: [], blocked: [], loading: false, loaded: false, error: null })
+    set({ friends: [], pending: [], blocked: [], loaded: false, error: null })
   }
 }))
 

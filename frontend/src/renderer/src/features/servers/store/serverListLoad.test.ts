@@ -8,7 +8,8 @@ const listServers = vi.fn()
 const createServer = vi.fn()
 vi.mock('../api/servers', () => ({
   listServers: () => listServers(),
-  createServer: (...args: unknown[]) => createServer(...args)
+  createServer: (...args: unknown[]) => createServer(...args),
+  deleteServer: vi.fn(async () => {})
 }))
 vi.mock('../api/channels', () => ({}))
 vi.mock('../api/roles', () => ({}))
@@ -16,6 +17,9 @@ vi.mock('../../auth/store/authStore', () => ({
   useAuthStore: { getState: () => ({ accessToken: 't' }) }
 }))
 
+// O node dos testes não tem window: uma de mentira, com o evento focus de verdade.
+const fakeWindow = new EventTarget()
+vi.stubGlobal('window', fakeWindow)
 const { serverList, useServerStore } = await import('./serverStore')
 const { onServerListRead } = await import('./serverListLoad')
 const s1 = { id: 's1', name: 'S1', owner_id: 'ana' }
@@ -70,6 +74,77 @@ describe('serverList', () => {
     stop()
     await serverList.load()
     expect(read).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('voltar para a janela (evento focus)', () => {
+  const focus = async (): Promise<void> => {
+    fakeWindow.dispatchEvent(new Event('focus'))
+    await vi.waitFor(() => expect(useServerStore.getState().serversLoaded).toBe(true))
+  }
+
+  it('lista recente: nenhum pedido, por mais que a pessoa troque de janela', async () => {
+    await focus()
+    await focus()
+    await focus()
+    expect(listServers).toHaveBeenCalledTimes(1)
+  })
+
+  it('conexão fora do ar: relê', async () => {
+    await focus()
+    useConnectionStore.setState({ ws: { ...INITIAL_WS_STATUS, phase: 'lost' } })
+    await focus()
+    expect(listServers).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('evento no meio de uma leitura', () => {
+  const s2 = { id: 's2', name: 'S2', owner_id: 'ana' }
+  /** Começa uma leitura cuja resposta (de antes do evento) só chega em `answer`. */
+  function slowRead(): { answer: () => Promise<void> } {
+    let resolve: (list: unknown) => void = () => {}
+    listServers.mockReturnValueOnce(new Promise((r) => (resolve = r)))
+    const done = serverList.load()
+    return {
+      answer: async () => {
+        resolve([s1, s2])
+        await done
+        await vi.waitFor(() => expect(serverList.isFresh()).toBe(true))
+      }
+    }
+  }
+
+  it('servidor apagado: a resposta velha não o deixa de volta na lista', async () => {
+    const read = slowRead()
+    useServerStore.getState().removeLocalServer('s2')
+    await read.answer()
+    expect(ids()).toEqual(['s1'])
+  })
+
+  it('servidor renomeado: fica o nome novo', async () => {
+    useServerStore.setState({ servers: [s1] as never })
+    const read = slowRead()
+    listServers.mockResolvedValue([{ ...s1, name: 'Novo' }])
+    useServerStore.getState().updateLocalServer({ ...s1, name: 'Novo' } as never)
+    await read.answer()
+    expect(useServerStore.getState().servers[0].name).toBe('Novo')
+  })
+
+  it('servidor criado: não some', async () => {
+    createServer.mockResolvedValue({ id: 's3', name: 'S3', owner_id: 'ana' })
+    const read = slowRead()
+    await useServerStore.getState().addServer('S3')
+    listServers.mockResolvedValue([s1, s2, { id: 's3', name: 'S3', owner_id: 'ana' }])
+    await read.answer()
+    expect(ids()).toContain('s3')
+  })
+
+  it('servidor que eu apaguei: a leitura que saiu antes não o traz de volta', async () => {
+    useServerStore.setState({ servers: [s1, s2] as never })
+    const read = slowRead()
+    await useServerStore.getState().deleteServer('s2')
+    await read.answer()
+    expect(ids()).toEqual(['s1'])
   })
 })
 
