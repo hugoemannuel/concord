@@ -166,6 +166,88 @@ describe('ligar e desligar', () => {
   })
 })
 
+describe('enquanto publica', () => {
+  /** A câmera ligada com a publicação ainda em andamento. */
+  // eslint-disable-next-line @typescript-eslint/explicit-function-return-type -- dublê de teste
+  async function publishing() {
+    const call = setup()
+    const sent = Promise.withResolvers<void>()
+    call.media.publishCamera.mockReturnValueOnce(sent.promise)
+    const raw = fakeStream()
+    const done = call.on(raw)
+    await flush()
+    return { ...call, raw, sent, done }
+  }
+
+  it('regressão: desligar antes de terminar tira a câmera da sala quando ela chega lá', async () => {
+    const { camera, media, raw, sent, done } = await publishing()
+    await camera.toggle()
+    media.unpublish.mockClear() // esse ainda não a encontrava na sala
+    sent.resolve()
+    await done
+    expect(media.unpublish.mock.calls).toEqual([[raw]])
+  })
+
+  it('regressão: vale também para a câmera ligada antes de a sala conectar', async () => {
+    const { camera, media, on } = setup()
+    const raw = await on()
+    const sent = Promise.withResolvers<void>()
+    media.publishCamera.mockReturnValueOnce(sent.promise)
+    const connecting = camera.publishPending(media as unknown as CallMedia)
+    await camera.toggle()
+    media.unpublish.mockClear()
+    sent.resolve()
+    await connecting
+    expect(media.unpublish.mock.calls).toEqual([[raw]])
+  })
+
+  it('regressão: desligar e ligar de novo tira só a primeira', async () => {
+    const { camera, media, shown, raw, sent, done, on } = await publishing()
+    await camera.toggle()
+    const again = await on()
+    media.unpublish.mockClear()
+    sent.resolve()
+    await done
+    expect(media.unpublish.mock.calls).toEqual([[raw]])
+    expect(shown()).toBe(again)
+  })
+
+  it('trocar de câmera ou de fundo não é desligar: ela segue na sala', async () => {
+    const { camera, media, shown, sent, done } = await publishing()
+    rtc.getCameraStream.mockResolvedValue(fakeStream())
+    await camera.setDevice('cam-2')
+    blur()
+    sent.resolve()
+    await done
+    await flush()
+    expect(shown()).toBe(pipelines[0].stream)
+    expect(media.unpublish).not.toHaveBeenCalled()
+  })
+
+  it('regressão: o fundo ligado enquanto a sala publica a câmera espera para entrar nela', async () => {
+    const { camera, media, on } = setup()
+    await on()
+    const sent = Promise.withResolvers<void>()
+    media.publishCamera.mockReturnValueOnce(sent.promise)
+    const connecting = camera.publishPending(media as unknown as CallMedia)
+    blur()
+    await flush()
+    expect(media.replaceCamera).not.toHaveBeenCalled() // não acharia a track
+    sent.resolve()
+    await connecting
+    await flush()
+    expect(media.replaceCamera).toHaveBeenCalledWith(pipelines[0].stream)
+  })
+
+  it('desliguei e ela nem foi publicada: sem aviso', async () => {
+    const { camera, sent, done } = await publishing()
+    await camera.toggle()
+    sent.reject(new Error('sem rota'))
+    await done
+    expect(showToast.error).not.toHaveBeenCalled()
+  })
+})
+
 describe('fundo de vídeo', () => {
   it('com fundo: prévia e sala recebem o stream processado', async () => {
     blur()

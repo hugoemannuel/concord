@@ -64,6 +64,8 @@ export function createCamera({ get, set, media, busy }: CameraDeps): CameraSessi
   let camera: MediaStream | null = null
   /** A câmera de verdade (igual a `camera` quando não há efeito). */
   let raw: MediaStream | null = null
+  /** A vez em que liguei a câmera (null = desligada): trocar de dispositivo ou de fundo não muda. */
+  let turnedOn: symbol | null = null
   /** Pipeline do efeito de fundo (null = câmera crua). */
   let pipeline: BackgroundPipeline | null = null
   /** O modelo do efeito falhou: não tenta de novo até o usuário escolher outro fundo. */
@@ -166,6 +168,7 @@ export function createCamera({ get, set, media, busy }: CameraDeps): CameraSessi
     if (!camera) return
     const stream = camera
     const effect = pipeline
+    turnedOn = null
     raw = null
     pipeline = null
     show(null)
@@ -173,9 +176,21 @@ export function createCamera({ get, set, media, busy }: CameraDeps): CameraSessi
     releaseMediaStream(media(), stream, effect ? () => effect.destroy() : undefined)
   }
 
-  const publishFailed = (stream: MediaStream): void => {
-    showToast.error('Não foi possível transmitir a câmera.')
-    if (camera === stream) void toggle()
+  const publish = async (connection: CallMedia, stream: MediaStream): Promise<void> => {
+    const mine = turnedOn
+    const run = connection.publishCamera(stream).then(
+      () => true,
+      () => false
+    )
+    publishing = run.then(() => {})
+    const published = await run
+    if (turnedOn !== mine) {
+      // Desliguei nesse meio tempo: o `unpublish` do `stop` ainda não a encontrava na sala.
+      await connection.unpublish(stream).catch(() => {})
+    } else if (!published) {
+      showToast.error('Não foi possível transmitir a câmera.')
+      stop()
+    }
   }
 
   /** Pode ligar agora? Diz o motivo se não; "sempre ver prévia" abre a prévia no lugar. */
@@ -203,13 +218,12 @@ export function createCamera({ get, set, media, busy }: CameraDeps): CameraSessi
       return
     }
     const stream = withEffect(source)
+    turnedOn = Symbol('câmera ligada')
     raw = source
     show(stream)
     watchEnded(source)
-
-    const run = Promise.resolve(media()?.publishCamera(stream))
-    publishing = run.catch(() => {})
-    await run.catch(() => publishFailed(stream))
+    const connection = media()
+    if (connection) await publish(connection, stream)
   }
 
   const toggle = async (opts?: { skipPreview?: boolean }): Promise<void> => {
@@ -260,8 +274,7 @@ export function createCamera({ get, set, media, busy }: CameraDeps): CameraSessi
     setDevice: (deviceId) => enqueue(() => setDevice(deviceId)),
 
     publishPending: async (connection) => {
-      const stream = camera
-      if (stream) await connection.publishCamera(stream).catch(() => publishFailed(stream))
+      if (camera) await publish(connection, camera)
     },
 
     // Ligar/desligar o efeito troca o stream publicado (canvas x câmera crua, sem piscar,
@@ -287,6 +300,7 @@ export function createCamera({ get, set, media, busy }: CameraDeps): CameraSessi
       stopStreamTracks(camera)
       stopStreamTracks(raw)
       pipeline?.destroy()
+      turnedOn = null
       camera = null
       raw = null
       pipeline = null
