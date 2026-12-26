@@ -43,9 +43,13 @@ export function createRemoteScreens() {
     ],
     /** Alguém publicou uma faixa (ou já tinha publicado quando entrei). */
     published: apply,
-    /** Uma faixa saiu: sem a imagem a transmissão acabou, e a próxima da mesma pessoa só entra se eu pedir de novo. */
-    unpublished(p: ScreenParticipant, publication: ScreenPublication): void {
-      if (publication.source === VIDEO) watching.delete(mediaOwner(p.identity))
+    /**
+     * Uma faixa saiu: sem a imagem a transmissão acabou, e a próxima da mesma pessoa só entra se eu pedir de novo.
+     * Quem troca de codec no ar publica a nova antes de tirar a antiga: aí ela continua. O SDK já tirou da lista a que saiu.
+     */
+    unpublished(participants: Iterable<ScreenParticipant>, p: ScreenParticipant, publication: ScreenPublication): void {
+      const owner = mediaOwner(p.identity)
+      if (publication.source === VIDEO && !screenVideoOf(participants, owner)) watching.delete(owner)
     },
     watch(participants: Iterable<ScreenParticipant>, userId: string, on: boolean): void {
       if (on) watching.add(userId)

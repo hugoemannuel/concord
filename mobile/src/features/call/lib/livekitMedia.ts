@@ -146,7 +146,7 @@ export function createLiveKitMedia(): CallMedia {
       if (pub.source === Track.Source.ScreenShare) emitScreens(next)
     })
     next.on(RoomEvent.TrackUnpublished, (pub, participant) => {
-      screens.unpublished(participant, pub)
+      screens.unpublished(next.remoteParticipants.values(), participant, pub)
       emitScreens(next)
       emitCameras(next)
     })
@@ -172,7 +172,7 @@ export function createLiveKitMedia(): CallMedia {
     next.on(RoomEvent.TrackUnsubscribed, (track, _pub, participant) => {
       if (track.source === Track.Source.Camera) return cameraChanged(next, participant.identity, undefined)
       if (track.source !== Track.Source.ScreenShare) return
-      screenTracks.left(mediaOwner(participant.identity))
+      screenTracks.left(mediaOwner(participant.identity), track as VideoTrack)
     })
   }
 

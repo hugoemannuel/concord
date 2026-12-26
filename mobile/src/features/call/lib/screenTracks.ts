@@ -16,7 +16,9 @@ export function createScreenTracks<T>() {
       tracks.set(userId, track)
       emit(userId)
     },
-    left(userId: string): void {
+    /** A antiga pode sair depois de a nova chegar (troca de codec no ar): só apaga se ainda é ela. */
+    left(userId: string, track: T): void {
+      if (tracks.get(userId) !== track) return
       tracks.delete(userId)
       emit(userId)
     },
