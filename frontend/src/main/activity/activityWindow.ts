@@ -7,6 +7,7 @@ import {
   canNavigateActivity,
   createExternalOpenGate,
   createRoomTracker,
+  hideLocalAddress,
   isUserGestureInput,
   opensExternally
 } from './activityPolicy'
@@ -48,6 +49,15 @@ function originOf(url: string | undefined): string {
   }
 }
 
+/** O título fica "Krunker.io — Salinha" (a página tentaria trocar). */
+function keepTitle(created: BrowserWindow, chosen: string | undefined, name: string): void {
+  const title = chosen ?? name
+  created.on('page-title-updated', (event) => {
+    event.preventDefault()
+    created.setTitle(title)
+  })
+}
+
 function createActivityWindow(
   activityId: string,
   getMain: () => BrowserWindow | null
@@ -63,12 +73,8 @@ function createActivityWindow(
   // ("Security check failed"). E o webContents.setUserAgent nem chega ao iframe
   // do Turnstile (outra origem), que ficaria com um user agent diferente.
   const created = new BrowserWindow(options)
-  const title = options.title ?? activity.name
-  // O título fica "Krunker.io — Salinha" (a página tentaria trocar).
-  created.on('page-title-updated', (event) => {
-    event.preventDefault()
-    created.setTitle(title)
-  })
+  hideLocalAddress(created.webContents)
+  keepTitle(created, options.title, activity.name)
   created.once('ready-to-show', () => created.show())
   // Ajustes do jogo na página (mundo isolado; ver activityPageScript).
   created.webContents.on('dom-ready', () => {

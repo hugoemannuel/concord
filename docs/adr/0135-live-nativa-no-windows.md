@@ -229,8 +229,16 @@ raro. O AV1 (libaom) dá em 1080p30 a mesma imagem do VP9 com o triplo do proces
   [live-nativa-linux.md](../live-nativa-linux.md).
 - No Windows 10 o sistema desenha uma borda amarela na tela de quem transmite, como já fazia na captura do Chromium.
   Quem ligou "Ocultar borda amarela ao transmitir" continua no Chromium lá, que tem a captura antiga, sem borda.
-- Na primeira live o Firewall do Windows pode perguntar sobre o `concord-live.exe`, como já fazia com o `salinha.exe`: o
-  WebRTC abre portas de escuta. A live funciona com qualquer resposta, porque só usa conexões de saída.
+- O Firewall do Windows não pergunta nada desde a 0.8.0. Na 0.7.11 ele perguntava na primeira live, porque o WebRTC do
+  `concord-live.exe` escutava numa porta TCP por endereço de rede; a fábrica de sockets de
+  `patches/windows/webrtc-sys/include/livekit/outbound_socket_factory.h` recusa a escuta, e seguem o UDP e o TCP de saída
+  (medido só com TCP: 1440p a 60 fps, sem porta de escuta). Com o servidor no próprio PC a conexão fecha antes de o WebRTC
+  chegar ao TCP: para ver o aviso, o teste precisa de um servidor só com TCP (`force_tcp`) e do programa numa pasta nova.
+- O `salinha.exe` perguntava na primeira chamada, por escutar na porta 5353 do mDNS, que o Chromium usa para esconder o
+  endereço da rede local. No Windows a função fica desligada (`chromiumFeatures.ts`, `NO_MDNS`). Em troca, a página de um
+  plugin enxerga por WebRTC o endereço local da pessoa (192.168.x.x), que antes vinha disfarçado. Não achamos como
+  escondê-lo só dela: o `webrtc 'block'` da CSP não tem efeito neste Chromium, e as políticas de IP valem para a janela
+  inteira, a chamada junto. A janela de jogos, que é separada, usa `default_public_interface_only`.
 - No app do celular, quem assistia pode ter de abrir a live de novo quando o Chromium assume: ele larga a transmissão da
   pessoa quando qualquer imagem dela sai da sala.
 - Cada live nativa ocupa um lugar da sala (o participante `<userId>:screen`), e o LiveKit aceita 25. Sala cheia recusa o

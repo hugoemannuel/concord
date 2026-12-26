@@ -102,6 +102,33 @@ mod tests {
         assert_eq!(on_room(Some(lost)), Some("disconnected"));
     }
 
+    /// Regressão: a escuta em TCP fazia o Firewall do Windows perguntar na primeira live. Quem
+    /// escuta anuncia `tcptype passive`; quem só sai, `active` (outbound_socket_factory.h).
+    #[tokio::test(flavor = "multi_thread")]
+    async fn so_conexoes_de_saida() {
+        use libwebrtc::data_channel::DataChannelInit;
+        use libwebrtc::peer_connection::OfferOptions;
+        use libwebrtc::peer_connection_factory::{PeerConnectionFactory, RtcConfiguration};
+
+        let pc = PeerConnectionFactory::default()
+            .create_peer_connection(RtcConfiguration::default())
+            .unwrap();
+        let (found, mut candidates) = tokio::sync::mpsc::unbounded_channel();
+        pc.on_ice_candidate(Some(Box::new(move |c| _ = found.send(c.to_string()))));
+        let _channel = pc.create_data_channel("teste", DataChannelInit::default()).unwrap();
+        let offer = pc.create_offer(OfferOptions::default()).await.unwrap();
+        pc.set_local_description(offer).await.unwrap();
+        let mut all = Vec::new();
+        // Vêm em seguida, com o TCP por último: um segundo sem nenhum e acabou.
+        while let Ok(Some(c)) = tokio::time::timeout(Duration::from_secs(1), candidates.recv()).await {
+            all.push(c);
+        }
+        pc.close();
+        assert!(all.iter().any(|c| c.contains(" udp ")), "{all:?}");
+        assert!(all.iter().any(|c| c.contains("tcptype active")), "{all:?}");
+        assert!(!all.iter().any(|c| c.contains("tcptype passive")), "{all:?}");
+    }
+
     /// Regressão: duas quedas de rede seguidas deixavam a live no ar sem nada.
     #[test]
     fn faixa_que_nao_volta_encerra_e_a_que_demora_nao() {

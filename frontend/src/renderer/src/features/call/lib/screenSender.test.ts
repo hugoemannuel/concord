@@ -19,113 +19,14 @@ vi.mock('./screenH264Profile', async (original) => ({
   requireHighH264: vi.fn()
 }))
 
-import type { LocalParticipant } from 'livekit-client'
-import { H264_HIGH_CONTENT_TYPE, requireHighH264 } from './screenH264Profile'
-import { ScreenSender } from './screenSender'
+import { requireHighH264 } from './screenH264Profile'
+import { sendingCodec, setup } from './screenSender.fakes'
 import { takeScreenCodecChoice } from './screenCodecChoice'
 import { takeLiveFailures, takeLiveStart } from './screenStartTelemetry'
 import { ADAPT } from './screenAdaptController'
-import { rememberScreenSource, rememberStreamQuality } from './screenShareQuality'
+import { rememberStreamQuality } from './screenShareQuality'
 import { SIMULCAST_KEY } from './screenSimulcast'
-import { clearScreenCodecCache, H264_CONTENT_TYPE } from './screenCodecSupport'
-import type { ScreenAdaptView } from '../store/screenAdaptStore'
-import type { CodecFallback } from '../store/screenCodecFallbackStore'
-
-/** getStats() do envio principal saindo nesse codec. */
-const sendingCodec = (mimeType: string) =>
-  new Map<string, Record<string, unknown>>([
-    ['c1', { id: 'c1', type: 'codec', mimeType }],
-    ['o1', { id: 'o1', type: 'outbound-rtp', kind: 'video', codecId: 'c1', bytesSent: 10 }]
-  ]) as never
-
-const limited = new Map([
-  [
-    'o1',
-    {
-      id: 'o1',
-      type: 'outbound-rtp',
-      kind: 'video',
-      bytesSent: 1,
-      qualityLimitationReason: 'bandwidth'
-    }
-  ]
-])
-
-/** Codecs que a placa de vídeo codifica (o resto, só o processador). */
-type Card = { av1?: boolean; h265?: boolean; h264?: boolean; h264High?: boolean }
-
-function setup(options: Card & { storage?: Record<string, string> } = {}) {
-  const data = new Map(Object.entries(options.storage ?? {}))
-  vi.stubGlobal('localStorage', {
-    getItem: (k: string) => data.get(k) ?? null,
-    setItem: (k: string, v: string) => data.set(k, v)
-  })
-  vi.stubGlobal('RTCRtpSender', {
-    getCapabilities: () => ({
-      codecs: ['video/H264', 'video/AV1', ...(options.h265 ? ['video/H265'] : [])].map(
-        (mimeType) => ({ mimeType })
-      )
-    })
-  })
-  const hardware: Record<string, boolean> = {
-    [H264_CONTENT_TYPE]: !!options.h264,
-    [H264_HIGH_CONTENT_TYPE]: !!options.h264High,
-    'video/AV1': !!options.av1,
-    'video/H265': !!options.h265
-  }
-  vi.stubGlobal('navigator', {
-    mediaCapabilities: {
-      encodingInfo: async ({ video }: { video: { contentType: string } }) => ({
-        supported: true,
-        powerEfficient: !!hardware[video.contentType]
-      })
-    }
-  })
-  const video = {
-    readyState: 'live',
-    getSettings: () => ({ width: 1920, height: 1080 }),
-    getConstraints: () => ({}),
-    applyConstraints: vi.fn(async () => {}),
-    contentHint: ''
-  }
-  rememberScreenSource(video as unknown as MediaStreamTrack)
-  let parameters = { encodings: [{ maxBitrate: 7_000_000, maxFramerate: 60, active: true }] }
-  const sender = {
-    getParameters: () => structuredClone(parameters),
-    setParameters: vi.fn(async (next) => void (parameters = next)),
-    getStats: async () => new Map()
-  }
-  const track = {
-    mediaStreamTrack: video,
-    sender,
-    publishOptions: {},
-    getRTCStatsReport: vi.fn(async () => limited),
-    setDegradationPreference: vi.fn(async () => {}),
-    simulcastCodecs: new Map(),
-    addSimulcastTrack: vi.fn(),
-    setSimulcastTrackSender: vi.fn(async () => {})
-  }
-  const publication = { videoTrack: track, options: {} }
-  const participant = {
-    publishTrack: vi.fn(async () => publication),
-    unpublishTrack: vi.fn(async () => publication),
-    getTrackPublication: vi.fn(() => publication)
-  }
-  const stream = {
-    getVideoTracks: () => [video],
-    getAudioTracks: () => []
-  } as unknown as MediaStream
-  rememberStreamQuality(stream, { resolution: '1080p', frameRate: 60 })
-  const views: (ScreenAdaptView | null)[] = []
-  const fallbacks: (CodecFallback | null)[] = []
-  const screen = new ScreenSender(
-    participant as unknown as LocalParticipant,
-    () => true,
-    (view) => views.push(view),
-    (fallback) => fallbacks.push(fallback)
-  )
-  return { screen, participant, stream, sender, views, video, track, data, fallbacks }
-}
+import { clearScreenCodecCache } from './screenCodecSupport'
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -414,42 +315,6 @@ describe('ScreenSender', () => {
     expect(participant.getTrackPublication.mock.calls.length).toBe(reads)
   })
 
-  it('regressão: H.265 trocou sozinho para VP8 → republica em H.264, marca o H.265 e avisa', async () => {
-    const { screen, participant, stream, track, data, fallbacks } = setup({ h265: true, h264: true })
-    await screen.publish(stream)
-    track.getRTCStatsReport.mockResolvedValue(sendingCodec('video/VP8'))
-    await vi.advanceTimersByTimeAsync(ADAPT.tickMs * 2)
-    expect(participant.unpublishTrack).toHaveBeenCalledWith(track, false)
-    expect(participant.publishTrack).toHaveBeenCalledTimes(2)
-    expect(participant.publishTrack).toHaveBeenLastCalledWith(
-      expect.anything(),
-      expect.objectContaining({ videoCodec: 'h264', backupCodec: { codec: 'vp8' } })
-    )
-    expect(JSON.parse(data.get('salinha:screen-h265-software') ?? '{}').at).toBeGreaterThan(0)
-    expect(fallbacks.at(-1)).toEqual({ from: 'h265', to: 'h264' })
-    // Republicada em H.264 e saindo nele: não republica de novo.
-    track.getRTCStatsReport.mockResolvedValue(sendingCodec('video/H264'))
-    await vi.advanceTimersByTimeAsync(ADAPT.tickMs * 3)
-    expect(participant.publishTrack).toHaveBeenCalledTimes(2)
-    screen.stop()
-    expect(fallbacks.at(-1)).toBeNull()
-  })
-
-  it('H.264 também troca sozinho: última parada é o VP8, que não troca mais', async () => {
-    const { screen, participant, stream, track, fallbacks } = setup({ h265: true, h264: true })
-    await screen.publish(stream)
-    track.getRTCStatsReport.mockResolvedValue(sendingCodec('video/VP8'))
-    await vi.advanceTimersByTimeAsync(ADAPT.tickMs * 2)
-    await vi.advanceTimersByTimeAsync(ADAPT.tickMs * 2)
-    expect(participant.publishTrack).toHaveBeenLastCalledWith(
-      expect.anything(),
-      expect.objectContaining({ videoCodec: 'vp8', backupCodec: false })
-    )
-    expect(fallbacks.at(-1)).toEqual({ from: 'h265', to: 'vp8' })
-    await vi.advanceTimersByTimeAsync(ADAPT.tickMs * 4)
-    expect(participant.publishTrack).toHaveBeenCalledTimes(3)
-    screen.stop()
-  })
   it('regressão: H.264 no processador com o plano esperando a placa marca uma vez só na live', async () => {
     const { screen, stream, track, data } = setup({ h264: true })
     await screen.publish(stream)

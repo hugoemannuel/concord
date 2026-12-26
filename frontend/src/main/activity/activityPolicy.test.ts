@@ -7,6 +7,7 @@ import {
   createExternalOpenGate,
   createRoomTracker,
   dismissKrunkerClientNotice,
+  hideLocalAddress,
   isUserGestureInput,
   KRUNKER_CLIENT_NOTICE,
   opensExternally
@@ -227,5 +228,20 @@ describe('activityPolicy', () => {
       tracker.reset()
       expect(tracker.visit(room)).toBe(room)
     })
+  })
+})
+
+describe('hideLocalAddress', () => {
+  it('no Windows, onde o WebRTC do app não o esconde, o jogo só vê o endereço público', () => {
+    const contents = { setWebRTCIPHandlingPolicy: vi.fn() }
+    hideLocalAddress(contents, 'win32')
+    expect(contents.setWebRTCIPHandlingPolicy).toHaveBeenCalledWith('default_public_interface_only')
+  })
+
+  it('nos outros sistemas o Chromium já o esconde: nada muda', () => {
+    const contents = { setWebRTCIPHandlingPolicy: vi.fn() }
+    hideLocalAddress(contents, 'linux')
+    hideLocalAddress(contents, 'darwin')
+    expect(contents.setWebRTCIPHandlingPolicy).not.toHaveBeenCalled()
   })
 })

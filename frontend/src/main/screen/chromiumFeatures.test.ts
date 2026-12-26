@@ -6,7 +6,7 @@ describe('chromiumFeatures', () => {
     expect(chromiumFeatures('win32')).toEqual({
       enable:
         'AllowWgcWindowCapturer,AllowWgcScreenCapturer,WebRtcAV1HWEncode,D3D12VideoEncodeAcceleratorL1T3',
-      disable: 'CalculateNativeWinOcclusion'
+      disable: 'CalculateNativeWinOcclusion,WebRtcHideLocalIpsWithMdns'
     })
   })
 
@@ -45,7 +45,7 @@ describe('chromiumFeatures', () => {
 describe('chromiumFeatures: H.265 que chega e não decodifica (ADR 0073)', () => {
   it('com a marca, o app não anuncia H.265 para receber (o servidor manda a reserva H.264)', () => {
     expect(chromiumFeatures('win32', null, false).disable).toBe(
-      'CalculateNativeWinOcclusion,WebRtcAllowH265Receive'
+      'CalculateNativeWinOcclusion,WebRtcHideLocalIpsWithMdns,WebRtcAllowH265Receive'
     )
   })
 
@@ -58,7 +58,8 @@ describe('chromiumFeatures: ocultar borda amarela no Windows (Issue #665)', () =
   it('win32 com hideCaptureBorder=true remove WGC de enable e desliga os dois capturadores', () => {
     expect(chromiumFeatures('win32', null, true, true)).toEqual({
       enable: 'WebRtcAV1HWEncode,D3D12VideoEncodeAcceleratorL1T3',
-      disable: 'CalculateNativeWinOcclusion,AllowWgcWindowCapturer,AllowWgcScreenCapturer'
+      disable:
+        'CalculateNativeWinOcclusion,WebRtcHideLocalIpsWithMdns,AllowWgcWindowCapturer,AllowWgcScreenCapturer'
     })
   })
 
@@ -69,5 +70,16 @@ describe('chromiumFeatures: ocultar borda amarela no Windows (Issue #665)', () =
   it('linux e darwin ignoram hideCaptureBorder=true', () => {
     expect(chromiumFeatures('linux', null, true, true)).toEqual(chromiumFeatures('linux'))
     expect(chromiumFeatures('darwin', null, true, true)).toEqual(chromiumFeatures('darwin'))
+  })
+})
+
+describe('chromiumFeatures: sem o aviso do Firewall do Windows na primeira chamada', () => {
+  it('Windows: o WebRTC não abre a porta do mDNS (a 5353, que faz o Firewall perguntar)', () => {
+    expect(chromiumFeatures('win32').disable.split(',')).toContain('WebRtcHideLocalIpsWithMdns')
+  })
+
+  it('Linux e macOS não perguntam: o endereço da rede local segue escondido', () => {
+    expect(chromiumFeatures('linux').disable).toBe('CalculateNativeWinOcclusion')
+    expect(chromiumFeatures('darwin').disable).toBe('CalculateNativeWinOcclusion')
   })
 })

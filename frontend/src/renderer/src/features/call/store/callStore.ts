@@ -9,16 +9,9 @@ import {
 } from '../api/calls'
 import { createJoinVoiceChannel } from './joinVoiceChannel'
 import { ApiError } from '../../../shared/api/client'
-import { getAudioStream, getCameraStream } from '../lib/rtc'
-import {
-  createBackgroundPipeline,
-  type BackgroundEffect,
-  type BackgroundPipeline
-} from '../lib/backgroundPipeline'
-import { needsPipeline, resolveBackgroundEffect, sameBackground } from '../lib/videoBackground'
+import { getAudioStream } from '../lib/rtc'
 import { useVideoSettingsStore } from './videoSettingsStore'
 import { useIncomingCallStore } from './incomingCallStore'
-import { useVideoModalStore } from './videoModalStore'
 import type { ScreenShareQuality } from '../lib/screenShareQuality'
 import type { MicHandle } from '../lib/noiseSuppression'
 import { openMicOrDefault } from '../lib/openMic'
@@ -39,7 +32,7 @@ import { nativeLivePreview } from '../lib/nativeLiveShare'
 import { createCallSpeaking, isDeafened } from '../lib/callSpeaking'
 import { voiceServerId } from '../lib/voiceServer'
 import { LIVEKIT_URL } from '../../../shared/lib/config'
-import { micBlockReason, streamBlockReason } from '../lib/voicePermissions'
+import { micBlockReason } from '../lib/voicePermissions'
 import { addWatched, miniPlayerOnly, pruneWatched, resolveFocus } from '../lib/screenWatch'
 import {
   applyLiveEvent,
@@ -55,11 +48,11 @@ import { replaceServerCalls } from '../lib/voiceList'
 import { playOwnJoinSound, playOwnLeaveSound } from '../lib/profileSoundOwn'
 import { channelJoinState } from '../lib/channelJoinState'
 import { staleOwnLive, syncCallState } from '../lib/callStateSync'
-import { releaseMediaStream, stopStreamTracks } from '../lib/screenCleanup'
 import { loadAudioPrefs, resolveDeviceId, saveAudioPrefs } from '../lib/audioDevices'
 import { useChatStore } from '../../chat/store/chatStore'
 import { useAuthStore } from '../../auth/store/authStore'
 import { announceDeclined, callName, upsertParticipant } from './callPeople'
+import { createCamera } from './cameraSession'
 import { createGroupSession, type GroupSession } from './groupCallSession'
 import { createScreenShare } from './screenShareSession'
 import { ringInvite } from './incomingInvite'
@@ -252,115 +245,8 @@ export async function readCallLatency(): Promise<number | null> {
   return connection === media ? (ms ?? null) : null
 }
 
-// Câmera local (não-reativa; o estado reativo é localCameraStream): o que é
-// publicado e aparece no tile. Com efeito de fundo é o stream do pipeline.
-let localCameraStream: MediaStream | null = null
-// A câmera de verdade (igual a localCameraStream quando não há efeito)
-let cameraRaw: MediaStream | null = null
-// Pipeline do efeito de fundo (null = câmera crua)
-let cameraPipeline: BackgroundPipeline | null = null
-// O modelo do efeito falhou: não tenta de novo até o usuário escolher outro fundo
-let effectUnavailable = false
-// Trocas da câmera (dispositivo, efeito) uma por vez
-let cameraQueue: Promise<void> = Promise.resolve()
-// Publicação da câmera em andamento: trocar o stream antes dela terminar não acharia a track
-let cameraPublish: Promise<void> = Promise.resolve()
-
 /** call:live recentes, reaplicados sobre a lista do servidor lida há pouco. */
 let recentLive: LiveRecord[] = []
-
-/** Como releaseMediaStream, mas também encerra o efeito de fundo (e a câmera por trás dele). */
-function releaseCamera(stream: MediaStream): void {
-  const pipeline = cameraPipeline
-  cameraPipeline = null
-  releaseMediaStream(media, stream, pipeline ? () => pipeline.destroy() : undefined)
-}
-
-/** O fundo escolhido, já com a imagem resolvida (lido a cada quadro pelo pipeline). */
-function currentEffect(): BackgroundEffect {
-  const { background, customs } = useVideoSettingsStore.getState()
-  return resolveBackgroundEffect(background, customs)
-}
-
-function wantsEffect(): boolean {
-  const { background, customs } = useVideoSettingsStore.getState()
-  return !effectUnavailable && needsPipeline(background, customs)
-}
-
-/** Cria o pipeline do efeito sobre a câmera; null (e aviso) se não der. */
-function makePipeline(raw: MediaStream): BackgroundPipeline | null {
-  try {
-    return createBackgroundPipeline(raw, currentEffect, undefined, () => void effectFailed())
-  } catch {
-    effectUnavailable = true
-    showToast.error('Não foi possível aplicar o fundo — usando a câmera normal.')
-    return null
-  }
-}
-
-/** Uma troca da câmera por vez; um erro numa não trava as próximas. */
-function enqueueCamera(task: () => Promise<void>): Promise<void> {
-  const run = cameraQueue.then(task, task)
-  cameraQueue = run.catch(() => {})
-  return run
-}
-
-/** Câmera desligada pelo SO/app (ex.: desplugou) desliga a transmissão dela. */
-function watchCameraEnded(raw: MediaStream): void {
-  raw.getVideoTracks().forEach((track) => {
-    track.addEventListener('ended', () => {
-      const { status, toggleCamera } = useCallStore.getState()
-      if (status === 'active' && cameraRaw === raw) void toggleCamera()
-    })
-  })
-}
-
-/** O pipeline não conseguiu o modelo: volta para a câmera crua, com aviso. */
-async function effectFailed(): Promise<void> {
-  effectUnavailable = true
-  showToast.error('Não foi possível aplicar o fundo — usando a câmera normal.')
-  await enqueueCamera(dropEffect)
-}
-
-/** Troca o stream publicado do pipeline pela câmera crua, sem desligar a câmera. */
-async function dropEffect(): Promise<void> {
-  await cameraPublish
-  const pipeline = cameraPipeline
-  if (!pipeline || !cameraRaw) return
-  const raw = pipeline.detach()
-  cameraPipeline = null
-  try {
-    await media?.replaceCamera(raw)
-  } catch {
-    showToast.error('Não foi possível trocar o vídeo da câmera.')
-  }
-  if (cameraRaw !== raw) return
-  localCameraStream = raw
-  useCallStore.setState({ localCameraStream: raw })
-}
-
-/** Liga o efeito sobre a câmera que já está publicada. */
-async function addEffect(): Promise<void> {
-  await cameraPublish
-  const raw = cameraRaw
-  if (!raw || cameraPipeline || !localCameraStream) return
-  const pipeline = makePipeline(raw)
-  if (!pipeline) return
-  try {
-    await media?.replaceCamera(pipeline.stream)
-  } catch {
-    pipeline.detach()
-    showToast.error('Não foi possível aplicar o fundo.')
-    return
-  }
-  if (cameraRaw !== raw) {
-    pipeline.detach()
-    return
-  }
-  cameraPipeline = pipeline
-  localCameraStream = pipeline.stream
-  useCallStore.setState({ localCameraStream: pipeline.stream })
-}
 
 function stopLocalStream(): void {
   localMic?.stop()
@@ -507,39 +393,10 @@ export const useCallStore = create<CallState>()((set, get) => {
     }
   }
 
-  /** A câmera escolhida; null se não abriu (já avisado). */
-  const openCamera = async (): Promise<MediaStream | null> => {
-    try {
-      return await getCameraStream(useVideoSettingsStore.getState().cameraId)
-    } catch (err) {
-      if ((err as DOMException)?.name !== 'NotAllowedError')
-        showToast.error('Não foi possível acessar a câmera.')
-      return null
-    }
-  }
-
-  /**
-   * O que vai para a prévia e para a sala: a câmera com o fundo escolhido, ou crua se
-   * não há fundo ou o pipeline falhou.
-   */
-  const withEffect = (rawCamera: MediaStream): MediaStream => {
-    const pipeline = wantsEffect() ? makePipeline(rawCamera) : null
-    if (!pipeline) return rawCamera
-    cameraPipeline = pipeline
-    return pipeline.stream
-  }
-
-  const stopCamera = (stream: MediaStream): void => {
-    localCameraStream = null
-    cameraRaw = null
-    set({ localCameraStream: null })
-    releaseCamera(stream)
-  }
-
   /** Perdi a permissão de transmitir: o servidor já tirou a tela e a câmera da sala. */
   const stopVideo = (): void => {
     screenShare.stop()
-    if (localCameraStream) stopCamera(localCameraStream)
+    camera.stop()
   }
 
   /** Pede o token da sala; falha a conexão e devolve null se não der. */
@@ -561,15 +418,7 @@ export const useCallStore = create<CallState>()((set, get) => {
    */
   const publishPendingMedia = async (connection: CallMedia, callId: string): Promise<void> => {
     await screenShare.publishPending(connection, callId)
-    const camera = localCameraStream
-    if (camera) {
-      try {
-        await connection.publishCamera(camera)
-      } catch {
-        showToast.error('Não foi possível transmitir a câmera.')
-        if (localCameraStream === camera) void get().toggleCamera()
-      }
-    }
+    await camera.publishPending(connection)
   }
 
   /** Conecta à sala; false se falhou (já tratado) ou se a conexão deixou de valer. */
@@ -660,6 +509,9 @@ export const useCallStore = create<CallState>()((set, get) => {
       useChatStore.getState().sendEvent('call:screen', { call_id: callId, active })
   })
   const sendScreenState = screenShare.sendState
+
+  const camera = createCamera({ get, set, media: () => media, busy: () => transitioning })
+  useVideoSettingsStore.subscribe(camera.followBackground)
 
   /**
    * A chamada ainda existe no servidor? 'gone' só com 404; 403 (não sou mais
@@ -762,12 +614,7 @@ export const useCallStore = create<CallState>()((set, get) => {
     micPermission.reset()
     stopLocalStream()
     screenShare.release()
-    stopStreamTracks(localCameraStream)
-    localCameraStream = null
-    stopStreamTracks(cameraRaw)
-    cameraRaw = null
-    cameraPipeline?.destroy()
-    cameraPipeline = null
+    camera.release()
     useSoundboardStore.getState().clearActivePlays()
     useAnnotationStore.getState().cleanup()
     set(IDLE_CALL)
@@ -1407,91 +1254,8 @@ export const useCallStore = create<CallState>()((set, get) => {
       set({ focusedScreenUserId: userId, dmMinimized: false })
     },
 
-    toggleCamera: async (opts) => {
-      const s = get()
-      if (s.type === null || s.status !== 'active' || transitioning) return
-
-      if (localCameraStream) {
-        // Desligar: remove as tracks de cada PC e renegocia (o par detecta
-        // o fim pelo evento 'mute' da track remota).
-        stopCamera(localCameraStream)
-        return
-      }
-
-      const blocked = streamBlockReason(s.canStream)
-      if (blocked) {
-        showToast.error(blocked)
-        return
-      }
-
-      // "Sempre ver prévia do vídeo": mostra a prévia antes de abrir a câmera na chamada.
-      if (!opts?.skipPreview && useVideoSettingsStore.getState().alwaysPreview) {
-        useVideoModalStore.getState().openPreview()
-        return
-      }
-
-      const rawCamera = await openCamera()
-      if (!rawCamera) return
-      // A chamada pode ter acabado enquanto a câmera abria.
-      if (get().callId !== s.callId || get().status !== 'active' || localCameraStream) {
-        stopStreamTracks(rawCamera)
-        return
-      }
-
-      const stream = withEffect(rawCamera)
-      cameraRaw = rawCamera
-      localCameraStream = stream
-      set({ localCameraStream: stream })
-      watchCameraEnded(rawCamera)
-
-      const publishing = Promise.resolve(media?.publishCamera(stream))
-      cameraPublish = publishing.then(
-        () => {},
-        () => {}
-      )
-      try {
-        await publishing
-      } catch {
-        showToast.error('Não foi possível transmitir a câmera.')
-        if (localCameraStream === stream) void get().toggleCamera()
-      }
-    },
-
-    setCameraDevice: (deviceId) =>
-      enqueueCamera(async () => {
-        const settings = useVideoSettingsStore.getState()
-        const previous = settings.cameraId
-        settings.setCameraId(deviceId)
-        const live = localCameraStream
-        if (!live || get().status !== 'active') return
-        const callId = get().callId
-        let next: MediaStream | null = null
-        try {
-          next = await getCameraStream(deviceId)
-          // A chamada ou a câmera podem ter acabado enquanto o dispositivo abria.
-          if (get().callId !== callId || get().status !== 'active' || localCameraStream !== live) {
-            stopStreamTracks(next)
-            return
-          }
-          const old = cameraRaw
-          if (cameraPipeline) {
-            cameraPipeline.setSource(next) // para a câmera antiga
-          } else {
-            await media?.replaceCamera(next)
-            stopStreamTracks(old)
-            localCameraStream = next
-            set({ localCameraStream: next })
-          }
-          cameraRaw = next
-          watchCameraEnded(next)
-        } catch (err) {
-          stopStreamTracks(next)
-          useVideoSettingsStore.getState().setCameraId(previous)
-          if ((err as DOMException)?.name !== 'NotAllowedError') {
-            showToast.error('Não foi possível usar essa câmera.')
-          }
-        }
-      }),
+    toggleCamera: camera.toggle,
+    setCameraDevice: camera.setDevice,
 
     setServerCalls: (serverId, map) => {
       set((s) => ({
@@ -1562,22 +1326,3 @@ if (typeof navigator !== 'undefined' && navigator.mediaDevices?.addEventListener
     })
   })
 }
-
-// Trocar o fundo com a câmera aberta: ligar/desligar o efeito troca o stream
-// publicado (canvas x câmera crua, sem piscar, via replaceTrack). Mudar de
-// imagem ou de desfoque para imagem não precisa: o pipeline lê o fundo a cada quadro.
-useVideoSettingsStore.subscribe((state, prev) => {
-  const changed = !sameBackground(state.background, prev.background)
-  // Um GIF salvo que acabou de carregar do IndexedDB também liga o efeito sem trocar a escolha.
-  const flipped =
-    needsPipeline(state.background, state.customs) !== needsPipeline(prev.background, prev.customs)
-  if (!changed && !flipped) return
-  // Escolheu outro fundo: vale tentar de novo mesmo que o modelo tenha falhado antes.
-  if (changed) effectUnavailable = false
-  const call = useCallStore.getState()
-  if (!localCameraStream || call.status !== 'active') return
-  void enqueueCamera(async () => {
-    if (wantsEffect() && !cameraPipeline) await addEffect()
-    else if (!wantsEffect() && cameraPipeline) await dropEffect()
-  })
-})
