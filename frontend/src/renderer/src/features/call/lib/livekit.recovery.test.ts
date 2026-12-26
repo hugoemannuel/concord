@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // A imagem da live volta sozinha (ADR 0139), visto pela CallMedia: os eventos da sala chegam à
-// recepção e o que ela segura chega à tela. As decisões estão no screenReception.test.ts.
+// recepção e o que ela segura chega à tela, e o que desliguei com a conexão sendo refeita não
+// volta. As decisões estão no screenReception, no micPublisher e no streamUnpublisher.
 
 const lk = vi.hoisted(() => {
   type Listener = (...args: unknown[]) => void
@@ -9,8 +10,13 @@ const lk = vi.hoisted(() => {
     state = 'connected'
     remoteParticipants = new Map<string, unknown>()
     listeners = new Map<string, Listener>()
-    localParticipant = { getTrackPublication: (): unknown => undefined }
-    registerRpcMethod(): void {}
+    localParticipant = {
+      getTrackPublication: vi.fn((): unknown => undefined),
+      publishTrack: vi.fn(async (): Promise<unknown> => ({ mute: async () => {} })),
+      unpublishTrack: vi.fn(async () => {})
+    }
+    connect = async (): Promise<void> => {}
+    registerRpcMethod = vi.fn()
     simulateScenario = vi.fn(async () => {})
     disconnect = vi.fn(async () => {})
     on(event: string, listener: Listener): this {
@@ -50,6 +56,7 @@ import { RECEIVE_TICK_MS } from './screenReceiveWatch'
 const NULL_DECODER = 'NullVideoDecoder (fallback from: ExternalDecoder (D3D11VideoDecoder))'
 
 /** A live da Bia em H.265; `decoder`: quem decodifica aqui (`dead` = nada sai). */
+// eslint-disable-next-line @typescript-eslint/explicit-function-return-type -- dublê de teste
 function liveOfBia(decoder: { dead: boolean; name?: string }) {
   let reads = 0
   let decoded = 0
@@ -91,7 +98,7 @@ function liveOfBia(decoder: { dead: boolean; name?: string }) {
 
 let emitted: RemoteMedia[]
 
-function watching(decoder: { dead: boolean; name?: string }) {
+function open(): { media: CallMedia; room: InstanceType<typeof lk.FakeRoom> } {
   const media = new CallMedia({
     onRemoteMedia: (remote) => emitted.push(remote),
     onConnectionLost: () => {},
@@ -99,7 +106,12 @@ function watching(decoder: { dead: boolean; name?: string }) {
     onReconnected: () => {},
     onActiveSpeakers: () => {}
   })
-  const room = lk.rooms[lk.rooms.length - 1]
+  return { media, room: lk.rooms[lk.rooms.length - 1] }
+}
+
+// eslint-disable-next-line @typescript-eslint/explicit-function-return-type -- dublê de teste
+function watching(decoder: { dead: boolean; name?: string }) {
+  const { media, room } = open()
   const live = liveOfBia(decoder)
   room.remoteParticipants.set('bia', live.bia)
   media.setWatchedScreens(['bia'])
@@ -187,6 +199,37 @@ describe('CallMedia — a imagem da live volta sozinha', () => {
     const connection = new FakePeerConnection() as unknown as RTCPeerConnection
     connection.addTransceiver('video')
     expect(setCodecPreferences).toHaveBeenCalledWith([codecs[0]])
+    media.disconnect()
+  })
+})
+
+describe('CallMedia — desligar enquanto a conexão é refeita', () => {
+  const copy = { enabled: true, stop: vi.fn() }
+  const mic = { clone: () => copy } as unknown as MediaStreamTrack
+
+  it('regressão: voltei a falar com o microfone já pedido como mudo: o servidor fica sabendo', async () => {
+    const { media, room } = open()
+    const track = { mediaStreamTrack: copy, mute: vi.fn(async () => {}), unmute: vi.fn(async () => {}) }
+    room.localParticipant.publishTrack.mockResolvedValueOnce({ track, mute: track.mute })
+    await media.connect('ws://sala', 'token', mic, true)
+    await media.setMicMuted(false)
+    track.mute.mockClear()
+    track.unmute.mockClear()
+    room.emit('LocalTrackPublished', { track, trackInfo: { muted: true } })
+    await vi.advanceTimersByTimeAsync(0)
+    expect([track.mute, track.unmute].map((call) => call.mock.calls.length)).toEqual([1, 1])
+    media.disconnect()
+  })
+
+  it('regressão: a câmera desligada nesse intervalo não volta para a sala', async () => {
+    const { media, room } = open()
+    await media.connect('ws://sala', 'token', mic, true)
+    const camera = { id: 'camera' } as unknown as MediaStreamTrack
+    await media.unpublish({ getTracks: () => [camera] } as unknown as MediaStream)
+    room.localParticipant.unpublishTrack.mockClear()
+    room.emit('LocalTrackPublished', { track: { mediaStreamTrack: camera } })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(room.localParticipant.unpublishTrack).toHaveBeenCalledWith(camera, true)
     media.disconnect()
   })
 })

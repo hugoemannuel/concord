@@ -3,7 +3,8 @@ import {
   DisconnectReason,
   Room,
   RoomEvent,
-  Track
+  Track,
+  type LocalTrackPublication
 } from 'livekit-client'
 import { ScreenReception } from './screenReception'
 import { groupTracks, listScreenPublishers, StreamCache, type MediaKind } from './callMedia'
@@ -13,6 +14,7 @@ import { canPublishSource, type PublishSource } from './mediaPermissions'
 import { asCallQuality, type CallQuality, type QualityDetails } from './connectionQuality'
 import { CallQualityReader } from './callQualityReader'
 import { MicPublisher } from './micPublisher'
+import { StreamUnpublisher } from './streamUnpublisher'
 import type { ScreenShareQuality } from './screenShareQuality'
 import { stopBackupCopies } from './screenBackup'
 import { installVideoOffer } from './videoOffer'
@@ -95,6 +97,8 @@ export class CallMedia {
   private reception: ScreenReception
   private refreshQueued = false
   private mic = new MicPublisher(() => this.room.localParticipant)
+  /** Tira da sala a câmera e a tela que desliguei. */
+  private unpublisher: StreamUnpublisher
   /** Latência e perda de pacotes (tooltip de conexão ruim). */
   private quality: CallQualityReader
   /** A minha live (publicar e trocar a qualidade ao vivo). */
@@ -122,6 +126,7 @@ export class CallMedia {
         videoCodec: 'vp8'
       }
     })
+    this.unpublisher = new StreamUnpublisher(this.room.localParticipant)
     this.quality = new CallQualityReader(this.room, () => this.closing)
     this.screen = new ScreenSender(
       this.room.localParticipant,
@@ -152,6 +157,7 @@ export class CallMedia {
     this.room
       .on(RoomEvent.TrackPublished, published)
       .on(RoomEvent.TrackUnpublished, refresh)
+      .on(RoomEvent.LocalTrackPublished, (publication) => this.localPublished(publication))
       .on(RoomEvent.LocalTrackUnpublished, ({ track }) => stopBackupCopies(track))
       .on(RoomEvent.TrackSubscribed, refresh)
       .on(RoomEvent.TrackUnsubscribed, (_track, _publication, { identity }) => {
@@ -305,13 +311,16 @@ export class CallMedia {
     return this.screen.update(stream, quality)
   }
 
-  /** Despublica e para as tracks do stream, já: com a sala travada a negociação leva segundos. */
+  /** Tira da sala e para a live ou a câmera. */
   async unpublish(stream: MediaStream): Promise<void> {
     this.screen.stop(stream)
-    const tracks = stream.getTracks()
-    if (!this.connected || tracks.length === 0) return
-    const { localParticipant } = this.room
-    await Promise.all(tracks.map((track) => localParticipant.unpublishTrack(track, true)))
+    if (this.connected) await this.unpublisher.unpublish(stream)
+  }
+
+  /** Entrou na sala uma faixa minha, talvez pelo SDK (conexão refeita): vale o que mudou no meio. */
+  private localPublished(publication: LocalTrackPublication): void {
+    void this.mic.republished(publication).catch(() => {})
+    void this.unpublisher.published(publication).catch(() => {})
   }
 
   /** A minha live passou a sair (ou deixou de sair) pelo helper nativo. */
