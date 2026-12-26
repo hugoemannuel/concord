@@ -8,6 +8,7 @@ import {
 } from '../../call/lib/screenStatsFormat'
 import { emptySample, type TelemetrySample } from './telemetryTypes'
 import type { CallMediaCounters } from './telemetryCallMedia'
+import type { EngineCounters } from './telemetryEngine'
 
 // Telemetria das lives e calls: transforma o getStats() (o mesmo que o painel
 // da live lê) numa amostra pequena para o backend. Contadores vão como a
@@ -41,6 +42,8 @@ export interface SampleCounters {
   voices?: Record<string, VoiceCounters>
   /** Call: saída de áudio, microfone e câmera (telemetryCallMedia). */
   media?: CallMediaCounters
+  /** Minha live: o motor e o que ele somou (telemetryEngine). */
+  engine?: EngineCounters
 }
 
 /** Uma voz recebida: amostras sintetizadas (sem o silêncio), recebidas e pacotes. */
@@ -58,6 +61,8 @@ export interface SampleResult {
   stepReason?: string | null
   /** O nome do codificador/decodificador (o evento de "no processador" leva). */
   implementation?: string | null
+  /** Minha live: o codificador da placa passou para o modo rápido no intervalo. */
+  wentFast?: boolean
 }
 
 export const n0 = (value: unknown): number => num(value) ?? 0
@@ -106,14 +111,17 @@ export function countersOf(stat: Stat, keys: CounterKeys, source?: Stat): Sample
   }
 }
 
-type CounterKey = Exclude<keyof SampleCounters, 'voices' | 'media'>
+type Grouped = 'voices' | 'media' | 'engine'
+type CounterKey = Exclude<keyof SampleCounters, Grouped>
+const isGrouped = (key: keyof SampleCounters): key is Grouped =>
+  key === 'voices' || key === 'media' || key === 'engine'
 export type Deltas = Record<CounterKey, number>
 
 /** Diferenças no intervalo (zeros na primeira leitura; contador que voltou = 0). */
 export function deltas(now: SampleCounters, prev: SampleCounters | null): Deltas {
   const out = {} as Deltas
   for (const key of Object.keys(now) as (keyof SampleCounters)[]) {
-    if (key === 'voices' || key === 'media') continue
+    if (isGrouped(key)) continue
     out[key] = prev ? Math.max(0, now[key] - prev[key]) : 0
   }
   return out

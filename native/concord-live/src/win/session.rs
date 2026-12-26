@@ -15,6 +15,7 @@ use super::audio::{AudioCapture, Sound};
 use super::controls::{CaptureEvent, Controls};
 use super::encoder::{bridge, Codec, Engine, Wanted, Working};
 use super::freeze;
+use super::meter::METER;
 use super::pipeline::Pipeline;
 use super::plan::{
     allowed, audio_options, backup_encoding, encoding, largest, low_layer, video_options, Plan, BACKUP_SIZE, LOW_SIZE,
@@ -155,7 +156,9 @@ async fn go_live(start: &Start, emit: &Emit, entered: watch::Sender<Entered>) ->
     controls.set_sink(Some(source));
     let audio = publish_audio(&room, start.sound(target)).await;
     let codec = works.codec.map_or(software::CODEC_NAME, Codec::name).into();
-    emit(Event::Published { codec, audio: audio.is_some(), max: Some(largest(&works)) });
+    let gpu = works.codec.map(|_| engine.gpu.adapter.name.clone());
+    let refused = engine.refused();
+    emit(Event::Published { codec, audio: audio.is_some(), max: Some(largest(&works)), gpu, refused });
     Ok(Live { pipeline, controls, engine, works, video, on_air: OnAir::new(1 + usize::from(audio.is_some())), _audio: audio, room, room_events, capture_events })
 }
 
@@ -200,7 +203,9 @@ impl Live {
 
     async fn send_stats(&self, emit: &Emit) {
         if let Ok(raw) = self.video.get_stats().await {
-            emit(Event::Stats { stats: stats::to_json(&raw) });
+            let mut stats = stats::to_json(&raw);
+            stats.push(METER.to_json());
+            emit(Event::Stats { stats });
         }
     }
 

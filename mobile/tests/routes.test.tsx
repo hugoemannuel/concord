@@ -50,6 +50,7 @@ jest.mock('../src/features/chat/api/conversations', () => ({
   getOrCreateConversationWith: jest.fn()
 }))
 jest.mock('../src/features/friends/api/friends', () => ({
+  getRelationship: jest.fn().mockResolvedValue({ type: 'none', mutual_friends: [], mutual_servers: [] }),
   listFriends: jest.fn().mockResolvedValue([]),
   listPending: jest.fn().mockResolvedValue([]),
   listBlocked: jest.fn().mockResolvedValue([])

@@ -145,6 +145,12 @@ pub enum Event {
         audio: bool,
         #[serde(skip_serializing_if = "Option::is_none")]
         max: Option<Largest>,
+        /// A placa que codifica (ausente no codificador do processador e no Linux).
+        #[serde(skip_serializing_if = "Option::is_none")]
+        gpu: Option<String>,
+        /// Os encoders tentados antes deste, e por que não serviram.
+        #[serde(skip_serializing_if = "Vec::is_empty")]
+        refused: Vec<String>,
     },
     /// getStats() do envio, com os nomes do WebRTC (o controlador e o painel leem igual).
     Stats { stats: Vec<serde_json::Value> },
@@ -284,13 +290,19 @@ mod tests {
     #[test]
     fn eventos_saem_numa_linha_com_o_nome_no_campo_event() {
         assert_eq!(
-            event_line(&Event::Published { codec: "h264".into(), audio: true, max: None }),
+            event_line(&Event::Published { codec: "h264".into(), audio: true, max: None, gpu: None, refused: vec![] }),
             r#"{"event":"published","codec":"h264","audio":true}"#
         );
         let max = Some(Largest { width: 1920, height: 1088, fps: 60 });
         assert_eq!(
-            event_line(&Event::Published { codec: "h264".into(), audio: true, max }),
-            r#"{"event":"published","codec":"h264","audio":true,"max":{"width":1920,"height":1088,"fps":60}}"#
+            event_line(&Event::Published {
+                codec: "h264".into(),
+                audio: true,
+                max,
+                gpu: Some("RTX 4070".into()),
+                refused: vec!["NVENC H.265 · x".into()],
+            }),
+            r#"{"event":"published","codec":"h264","audio":true,"max":{"width":1920,"height":1088,"fps":60},"gpu":"RTX 4070","refused":["NVENC H.265 · x"]}"#
         );
         assert_eq!(
             event_line(&Event::Error { code: ErrorCode::CaptureDenied, message: "x".into() }),

@@ -44,6 +44,8 @@ export interface ScreenStatsInput {
   codecFallback?: CodecFallback | null
   /** Envio: a fonte antes de reduzir (tamanho e monitor/janela; telemetria, ADR 0074). */
   source?: ScreenSourceInfo | null
+  /** Envio pelo motor nativo e a placa que codifica (telemetria, ADR 0136); sem ele, Chromium. */
+  native?: { gpu: string | null } | null
 }
 
 /** O tamanho da fonte da live e o tipo (monitor, window, browser; nunca o título). */

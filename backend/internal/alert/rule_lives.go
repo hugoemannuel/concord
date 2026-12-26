@@ -9,8 +9,7 @@ import "time"
 // diferentes em 10 min aponta para algo comum a todas: um codec novo na
 // ordem, uma versão do app ou um driver. Aviso: a live segue, pior.
 //
-// "Lives abaixo do alvo" não tem evento (é a média das amostras): fica no
-// resumo diário.
+// As lives muito abaixo do fps escolhido e o motor caindo: rule_live_health.go.
 const (
 	decoderWindow = 10 * time.Minute
 	decoderPeople = 4

@@ -183,7 +183,8 @@ export function createTelemetryReporter(deps: ReporterDeps): {
       ...media.events,
       ...sampleEvents(s.kind, s.last, sample, {
         stepReason: result.stepReason,
-        implementation: result.implementation
+        implementation: result.implementation,
+        wentFast: result.wentFast
       })
     ]
     s.counters = result.counters
@@ -197,7 +198,8 @@ export function createTelemetryReporter(deps: ReporterDeps): {
       const media = mediaExtras(deps.media, 'call', '').events
       return [...(deps.connection?.takeEvents(s.callId) ?? []), ...media]
     }
-    return s.kind === 'assiste' ? extras(s).events : []
+    if (s.kind === 'transmite') return deps.media?.engine?.(0) ?? []
+    return extras(s).events
   }
 
   function endGone(wanted: Wanted[]): Draft[] {

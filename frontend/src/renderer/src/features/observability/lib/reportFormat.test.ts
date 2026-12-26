@@ -33,6 +33,7 @@ describe('rótulos', () => {
     expect(eventLabel('retomou')).toBe('Voltou à call (o app reiniciou)')
     expect(eventLabel('live_falhou')).toBe('Live não começou')
     expect(eventLabel('pc_dormiu')).toBe('PC dormiu')
+    expect(eventLabel('motor_caiu')).toBe('Live caiu para o Chromium')
     // Falha na etapa de acesso (chamada encerrada, sem permissão) não é queda.
     expect(eventLabel('conexao_falhou', 'entrando (acesso): Você não tem mais acesso')).toBe(
       'Sem acesso à chamada'

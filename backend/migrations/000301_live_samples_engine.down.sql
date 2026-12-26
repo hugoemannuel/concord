@@ -1,0 +1,10 @@
+ALTER TABLE live_samples
+    DROP COLUMN engine,
+    DROP COLUMN encoder,
+    DROP COLUMN encoder_gpu,
+    DROP COLUMN source_fps,
+    DROP COLUMN capture_ms,
+    DROP COLUMN convert_ms,
+    DROP COLUMN drop_capture,
+    DROP COLUMN drop_encode,
+    DROP COLUMN target_kbps;

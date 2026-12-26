@@ -70,6 +70,7 @@ fn noticed(on: &'static str) -> bool {
         limit: config.fps,
         state: Mutex::new(State::new(Box::new(Stuck { on, released }), config)),
         name: c"preso",
+        watch: Arc::default(),
     };
     let encoder = bridge::Layer::new(Some(encoder), Role::Main);
     let encoder = Box::into_raw(Box::new(encoder)) as usize;
@@ -181,6 +182,7 @@ fn on_card(card: &Arc<Card>, accepts: fn(Config) -> bool) -> (Encoder, Arc<Frame
         limit: FULL_HD.fps,
         state: Mutex::new(State::new(backend, FULL_HD)),
         name: c"falso",
+        watch: Arc::default(),
     };
     (encoder, picture)
 }
@@ -287,6 +289,33 @@ fn camada_de_baixo_perdida_acaba_com_a_live_se_ninguem_ve_a_principal() {
     unsafe { bridge::close(layer) };
     frame::release_slot(slot);
     assert!(ended);
+}
+
+/// O número do quadro tem de voltar igual do driver, senão nenhum tempo é contado.
+#[test]
+#[ignore = "usa a placa deste computador"]
+fn o_tempo_no_encoder_e_contado_em_cada_api() {
+    use crate::protocol::{CodecChoice, EncoderChoice};
+    let choice = Engine::choose(None, EncoderChoice::Auto, CodecChoice::Auto).unwrap();
+    for support in choice.encoders.clone() {
+        let before = METER.to_json();
+        let engine = Arc::new(Engine::new(choice.gpu.clone(), vec![support.clone()]));
+        let config = Config { codec: support.codec, width: 1920, height: 1080, ..CONFIG };
+        let encoder = Encoder::open(engine, config, Arc::new(|_| {})).unwrap();
+        let mut pool = FramePool::default();
+        for id in 0..60 {
+            if let Some(frame) = pool.take(&choice.gpu, config.width, config.height).unwrap() {
+                encoder.encode(&frame, frame.whole(), id, id == 0).unwrap();
+            }
+            std::thread::sleep(Duration::from_millis(16));
+        }
+        drop(encoder);
+        let after = METER.to_json();
+        let count = |key: &str| after[key].as_u64().unwrap() - before[key].as_u64().unwrap();
+        let (encoded, refused) = (count("encoded"), count("refused"));
+        println!("{}: {encoded} prontos, {refused} recusados, {} us", support.name, count("encodeUs") / encoded.max(1));
+        assert!(encoded + refused >= 50, "{}", support.name);
+    }
 }
 
 /// Na placa de verdade: 60 → 30 → 60 fps, entra no modo rápido e sai dele, sem a imagem travar.

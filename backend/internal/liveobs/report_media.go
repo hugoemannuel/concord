@@ -31,7 +31,8 @@ type MediaStats struct {
 	// SourceHeight: a maior altura da fonte; Surface: a superfície mais vista.
 	SourceHeight *float64 `json:"source_height"`
 	Surface      string   `json:"surface"`
-	// Engine: nativo ou chromium, pelo codec_escolhido ("" = sem o evento).
+	// Engine: nativo ou chromium, o que mais durou na live (ADR 0136); nas versões de
+	// antes, pelo codec_escolhido ("" = sem o evento).
 	Engine          string   `json:"engine"`
 	DSPUnderrunPct  *float64 `json:"dsp_underrun_pct"`
 	DSP             string   `json:"dsp"`
@@ -48,8 +49,9 @@ const mediaStatsSQL = `,
 		AND x.bitrate_kbps * 125.0 / x.recv_fps < ` + staticFrameSQL + `), 0),
 	AVG(x.qp), AVG(x.start_ms), MAX(x.source_height),
 	COALESCE(mode() WITHIN GROUP (ORDER BY x.surface) FILTER (WHERE x.surface IS NOT NULL), ''),
-	(SELECT CASE WHEN count(*) = 0 THEN '' WHEN bool_or(e.detail LIKE 'nativo%') THEN 'nativo' ELSE 'chromium' END
-		FROM live_events e WHERE e.session_id = s.id AND e.type = 'codec_escolhido'),
+	COALESCE(mode() WITHIN GROUP (ORDER BY x.engine),
+		(SELECT CASE WHEN count(*) = 0 THEN '' WHEN bool_or(e.detail LIKE 'nativo%') THEN 'nativo' ELSE 'chromium' END
+		FROM live_events e WHERE e.session_id = s.id AND e.type = 'codec_escolhido')),
 	AVG(x.dsp_underrun_pct),
 	COALESCE(mode() WITHIN GROUP (ORDER BY x.dsp) FILTER (WHERE x.dsp IS NOT NULL), ''),
 	AVG(x.playout_synth_pct), AVG(x.cam_fps),

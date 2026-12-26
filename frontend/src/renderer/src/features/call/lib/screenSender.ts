@@ -111,9 +111,10 @@ export class ScreenSender {
     const [video] = stream.getVideoTracks()
     this.failed = []
     this.onFallback(null)
-    const plan = await failingAs('codec', screenPlan(stream, this.failed))
+    const stopped = (): boolean => video?.readyState === 'ended'
+    const plan = await failingAs('codec', screenPlan(stream, this.failed), stopped)
     this.published(plan)
-    await failingAs('publicação', publishScreenTracks(this.participant, stream, plan))
+    await failingAs('publicação', publishScreenTracks(this.participant, stream, plan), stopped)
     noteLiveStart(performance.now() - started)
     if (video) this.watch(stream, streamQuality(stream), screenSource(video), plan.simulcast)
   }

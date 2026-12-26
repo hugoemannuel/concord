@@ -18,6 +18,7 @@ use super::convert::{Converter, Input};
 use super::frame::{new_slot, Frame, FramePool};
 use super::freeze;
 use super::gpu::Gpu;
+use super::meter::METER;
 use super::pace::Pacer;
 use super::preview::Preview;
 use super::resize::Resize;
@@ -50,7 +51,7 @@ impl Drop for Pipeline {
 }
 
 /// O relógio dos quadros capturados (o do sistema, desde que o computador ligou).
-fn now() -> Duration {
+pub fn now() -> Duration {
     let (mut count, mut frequency) = (0i64, 1i64);
     unsafe {
         let _ = QueryPerformanceCounter(&mut count);
@@ -216,6 +217,7 @@ impl Worker {
         let _call = freeze::call();
         let Some(captured) = capture.next(&self.gpu)? else { return Ok(false) };
         let at = captured.at;
+        METER.captured.add(now().saturating_sub(at));
         self.latest = Some(Latest { captured, sent: false, previewed: false });
         self.pacer.set_fps(self.controls.quality().fps);
         if let Some(due) = self.pacer.accept(at) {
@@ -271,10 +273,15 @@ impl Worker {
         }
         let Some(latest) = &self.latest else { return Ok(()) };
         // Todas as texturas ocupadas: o encoder está atrasado; este espera (idle).
-        let Some(frame) = self.pool.take(&self.gpu, sizes.video.0, sizes.video.1)? else { return Ok(()) };
+        let Some(frame) = self.pool.take(&self.gpu, sizes.video.0, sizes.video.1)? else {
+            METER.busy.add();
+            return Ok(());
+        };
         let input = self.input(&latest.captured);
+        let start = now();
         self.converter.draw_nv12(&self.gpu, &latest.captured.view, input, &frame)?;
         unsafe { self.gpu.context().Flush() };
+        METER.converted.add(now().saturating_sub(start));
         self.send(frame, due);
         if let Some(latest) = &mut self.latest {
             latest.sent = true;

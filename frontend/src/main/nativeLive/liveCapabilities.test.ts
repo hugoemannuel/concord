@@ -110,6 +110,7 @@ describe('nativeLiveAvailability', () => {
     ...over
   })
   const OFF = { available: false, auto: false, picker: false, encoders: [] }
+  const off = (why: string): object => ({ ...OFF, why })
 
   it('Windows: liga sozinho, na placa ou no processador', async () => {
     expect(await nativeLiveAvailability(deps())).toEqual({
@@ -126,12 +127,17 @@ describe('nativeLiveAvailability', () => {
 
   it('Windows antigo, sem helper ou helper que não responde: Chromium', async () => {
     const encoders = vi.fn(async () => [NVENC])
-    expect(await nativeLiveAvailability(deps({ release: '10.0.18363', encoders }))).toEqual(OFF)
-    expect(await nativeLiveAvailability(deps({ helperExists: () => false, encoders }))).toEqual(OFF)
+    expect(await nativeLiveAvailability(deps({ release: '10.0.18363', encoders }))).toEqual(
+      off('windows antigo')
+    )
+    expect(await nativeLiveAvailability(deps({ helperExists: () => false, encoders }))).toEqual(
+      off('sem helper')
+    )
     expect(encoders).not.toHaveBeenCalled()
-    expect(await nativeLiveAvailability(deps({ encoders: async () => null }))).toEqual(OFF)
-    expect(await nativeLiveAvailability(deps({ encoders: async () => [] }))).toEqual(OFF)
-    const late = { ...OFF, late: true }
+    const quiet = off('helper não respondeu')
+    expect(await nativeLiveAvailability(deps({ encoders: async () => null }))).toEqual(quiet)
+    expect(await nativeLiveAvailability(deps({ encoders: async () => [] }))).toEqual(quiet)
+    const late = { ...quiet, late: true }
     expect(await nativeLiveAvailability(deps({ encoders: async () => 'late' }))).toEqual(late)
   })
 
@@ -139,7 +145,7 @@ describe('nativeLiveAvailability', () => {
   it('pediu sem borda amarela: no Windows 10 só o Chromium consegue', async () => {
     const at = (release: string): Promise<unknown> =>
       nativeLiveAvailability(deps({ release, hidesBorder: true }))
-    expect(await at('10.0.19045')).toEqual(OFF)
+    expect(await at('10.0.19045')).toEqual(off('borda amarela'))
     expect(await at('10.0.22000')).toMatchObject({ available: true })
   })
 

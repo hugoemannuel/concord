@@ -201,10 +201,12 @@ func queueSample(batch *pgx.Batch, sessionID string, s *Sample) {
 		 freezes, freeze_ms, frames_dropped, key_frames, pli, nack, transport, paused,
 		 capture_fps, recv_fps, codec_ms, concealed_pct, recv_loss_pct, connect_ms,
 		 qp, start_ms, source_width, source_height, surface, dsp_underrun_pct, dsp, playout_synth_pct,
-		 cam_fps, cam_height, cam_limitation, cam_freezes)
+		 cam_fps, cam_height, cam_limitation, cam_freezes,
+		 engine, encoder, encoder_gpu, source_fps, capture_ms, convert_ms, drop_capture, drop_encode, target_kbps)
 		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,
-		 $27,$28,$29,$30,$31,$32,$33,$34,$35,$36,$37,$38,$39,$40,$41,$42,$43,$44)`,
-		append(args, s.MediaSignals.values()...)...)
+		 $27,$28,$29,$30,$31,$32,$33,$34,$35,$36,$37,$38,$39,$40,$41,$42,$43,$44,
+		 $45,$46,$47,$48,$49,$50,$51,$52,$53)`,
+		append(append(args, s.MediaSignals.values()...), s.EngineSignals.values()...)...)
 }
 
 // Prune apaga as sessões vistas pela última vez antes de before (amostras e

@@ -134,7 +134,7 @@ pub async fn run(start: Start, mut commands: UnboundedReceiver<Command>, emit: E
             return "publish_failed".into();
         }
     };
-    emit(Event::Published { codec: "h264".into(), audio: false, max: None });
+    emit(Event::Published { codec: "h264".into(), audio: false, max: None, gpu: None, refused: Vec::new() });
 
     let mut ticker = tokio::time::interval(STATS_EVERY);
     let reason = loop {

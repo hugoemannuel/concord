@@ -22,8 +22,12 @@ const (
 
 var errDays = errors.New("days: de 1 a 14")
 
-type reportSource interface {
+type devSource interface {
 	IsDev(ctx context.Context, userID string) (bool, error)
+}
+
+type reportSource interface {
+	devSource
 	Sessions(ctx context.Context, from time.Time) ([]SessionStats, error)
 	Events(ctx context.Context, from time.Time, limit int) ([]EventRow, error)
 	CallEvents(ctx context.Context, from time.Time, limit int) ([]EventRow, error)
@@ -46,34 +50,40 @@ func NewReportHandler(reports reportSource, series seriesSource) *ReportHandler 
 
 // Lives: GET /obs/lives?days=N (1–14, padrão 7).
 func (h *ReportHandler) Lives(c *gin.Context) {
-	ctx := c.Request.Context()
-	dev, err := h.reports.IsDev(ctx, c.GetString("userID"))
-	if err != nil || !dev {
-		h.deny(c, err)
+	from, to, ok := openPanel(c, h.reports, h.now())
+	if !ok {
 		return
 	}
-	days, err := parseDays(c.Query("days"))
+	report, err := h.load(c.Request.Context(), from, to)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-		return
-	}
-	to := h.now()
-	report, err := h.load(ctx, to.Add(-time.Duration(days)*24*time.Hour), to)
-	if err != nil {
-		log.Printf("[liveobs] painel: %v", err)
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to load"})
+		panelFailed(c, err)
 		return
 	}
 	c.JSON(http.StatusOK, report)
 }
 
-func (h *ReportHandler) deny(c *gin.Context, err error) {
+// openPanel confere se quem pede é dev e lê o período até now; false = já respondeu.
+func openPanel(c *gin.Context, source devSource, now time.Time) (from, to time.Time, ok bool) {
+	dev, err := source.IsDev(c.Request.Context(), c.GetString("userID"))
 	if err != nil {
-		log.Printf("[liveobs] painel: %v", err)
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to load"})
-		return
+		panelFailed(c, err)
+		return from, to, false
 	}
-	c.JSON(http.StatusForbidden, gin.H{"error": "devs only"})
+	if !dev {
+		c.JSON(http.StatusForbidden, gin.H{"error": "devs only"})
+		return from, to, false
+	}
+	days, err := parseDays(c.Query("days"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return from, to, false
+	}
+	return now.Add(-time.Duration(days) * 24 * time.Hour), now, true
+}
+
+func panelFailed(c *gin.Context, err error) {
+	log.Printf("[liveobs] painel: %v", err)
+	c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to load"})
 }
 
 func parseDays(raw string) (int, error) {

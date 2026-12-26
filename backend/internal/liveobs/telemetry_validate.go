@@ -41,6 +41,8 @@ var (
 		EventSlowJoin: true, EventJoinAbandoned: true,
 		EventDecoderFailed: true,
 		EventLiveFailed:    true, EventSlept: true,
+		EventEngineFell: true, EventEngineSkipped: true, EventEngineResumed: true,
+		EventEncoderRefused: true, EventEncoderFast: true,
 	}
 )
 
@@ -112,6 +114,7 @@ func (s *Sample) clean() {
 	s.FreezeMs = int(between(float64(s.FreezeMs), 0, maxMs))
 	s.cleanQuality()
 	s.MediaSignals.clean()
+	s.EngineSignals.clean()
 }
 
 // cleanQuality: os sinais da ADR 0032.
