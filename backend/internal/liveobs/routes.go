@@ -11,3 +11,8 @@ func TelemetryRoutes(router *gin.RouterGroup, handler *TelemetryHandler, authMid
 func ReportRoutes(router *gin.RouterGroup, handler *ReportHandler, authMiddleware gin.HandlerFunc) {
 	router.GET("/obs/lives", authMiddleware, handler.Lives)
 }
+
+// EngineRoutes: motor novo × Chromium (ADR 0136; o handler confere se é dev).
+func EngineRoutes(router *gin.RouterGroup, handler *EngineHandler, authMiddleware gin.HandlerFunc) {
+	router.GET("/obs/engine", authMiddleware, handler.Engine)
+}
