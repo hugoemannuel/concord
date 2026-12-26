@@ -160,3 +160,4 @@ O que fica mais fácil, o que fica mais difícil, o que precisa ser feito depois
 - [0132. Avisar, suspender e banir a partir da denúncia, com `users.suspended_at` como única trava](0132-aviso-e-punicao-pela-denuncia.md)
 - [0133. Retrospectiva no app Android com as telas do desktop num WebView](0133-retrospectiva-no-app-via-webview.md)
 - [0134. Temas no app Android: as cores são lidas na abertura e trocar reinicia o app](0134-temas-no-app-com-reinicio.md)
+- [0135. Live nativa no Windows: captura, encoder e envio em Rust, até 4K a 60 fps](0135-live-nativa-no-windows.md)

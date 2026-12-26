@@ -6,7 +6,7 @@
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use livekit::options::{TrackPublishOptions, VideoCodec, VideoEncoding, VideoPreset};
+use livekit::options::{TrackPublishOptions, VideoCodec, VideoEncoding};
 use livekit::prelude::*;
 use livekit::webrtc::prelude::{RtcVideoSource, VideoResolution};
 use livekit::webrtc::rtp_parameters::DegradationPreference;
@@ -15,14 +15,12 @@ use livekit::webrtc::video_source::native::NativeVideoSource;
 use tokio::sync::mpsc::{self, UnboundedReceiver};
 
 use crate::capture::{Capture, CaptureEvent, Sink};
+use crate::layers::low_layer;
 use crate::protocol::{Command, EncoderChoice, ErrorCode, Event, Quality};
 use crate::size::fit;
 use crate::stats;
 
 const STATS_EVERY: Duration = Duration::from_secs(2);
-/// Camada extra de baixo: 720p30 a 3 Mbps, igual à da live do Chromium (screenSimulcast.ts).
-const LOW_LAYER_HEIGHT: u32 = 720;
-const LOW_LAYER_BITRATE: u64 = 3_000_000;
 
 pub struct Start {
     pub url: String,
@@ -40,20 +38,9 @@ fn backend(choice: EncoderChoice) -> VideoEncoderBackend {
         EncoderChoice::Software => VideoEncoderBackend::Software,
         EncoderChoice::Nvenc => VideoEncoderBackend::Nvenc,
         EncoderChoice::Vaapi => VideoEncoderBackend::Vaapi,
+        // Só existe no Windows (win/).
+        EncoderChoice::Mf => VideoEncoderBackend::Hardware,
     }
-}
-
-/// A camada de 720p só existe se a principal for maior que ela.
-fn low_layer(size: (u32, u32), simulcast: bool) -> Option<VideoPreset> {
-    if !simulcast || size.1 <= LOW_LAYER_HEIGHT {
-        return None;
-    }
-    let (width, height) = fit(size, (u32::MAX, LOW_LAYER_HEIGHT));
-    Some(VideoPreset {
-        width,
-        height,
-        encoding: VideoEncoding { max_bitrate: LOW_LAYER_BITRATE, max_framerate: 30.0 },
-    })
 }
 
 fn publish_options(start: &Start, size: (u32, u32)) -> TrackPublishOptions {
@@ -155,7 +142,8 @@ pub async fn run(start: Start, mut commands: UnboundedReceiver<Command>, emit: E
             _ = ticker.tick() => send_stats(&track, &emit).await,
             command = commands.recv() => match command {
                 Some(Command::Quality { quality: next }) => *quality.lock().expect("quality") = next,
-                Some(Command::Start { .. }) => {}
+                // A prévia do Linux é a do próprio app.
+                Some(Command::Start { .. } | Command::Preview { .. }) => {}
                 Some(Command::Stop) | None => break "stopped",
             },
             event = capture_rx.recv() => if let Some(CaptureEvent::Failed) | None = event {
@@ -174,21 +162,6 @@ pub async fn run(start: Start, mut commands: UnboundedReceiver<Command>, emit: E
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn camada_de_720p_so_acima_de_720p_e_se_pedida() {
-        let layer = low_layer((1920, 1080), true).unwrap();
-        assert_eq!((layer.width, layer.height), (1280, 720));
-        assert_eq!(layer.encoding.max_bitrate, 3_000_000);
-        assert!(low_layer((1920, 1080), false).is_none());
-        assert!(low_layer((1280, 720), true).is_none());
-    }
-
-    #[test]
-    fn camada_de_720p_mantem_a_proporcao_da_fonte() {
-        let layer = low_layer((3440, 1440), true).unwrap();
-        assert_eq!((layer.width, layer.height), (1720, 720));
-    }
 
     #[test]
     fn automatico_pede_a_placa() {

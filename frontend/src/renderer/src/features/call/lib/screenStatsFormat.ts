@@ -19,7 +19,7 @@ export interface StatRow {
 export type Stat = Record<string, unknown>
 
 const HARDWARE =
-  /accelerator|mediafoundation|vaapi|videotoolbox|nvenc|nvdec|d3d11|dxva|external|v4l2|mediacodec/i
+  /accelerator|media ?foundation|vaapi|videotoolbox|nvenc|nvdec|d3d11|dxva|external|v4l2|mediacodec/i
 const SOFTWARE = /fallback|libvpx|openh264|ffmpeg|libaom|dav1d|software/i
 
 export const num = (value: unknown): number | null => (typeof value === 'number' ? value : null)

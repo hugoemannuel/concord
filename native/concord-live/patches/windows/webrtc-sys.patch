@@ -1,0 +1,182 @@
+diff --git a/build.rs b/build.rs
+index 3791253..fe94f4f 100644
+--- a/build.rs
++++ b/build.rs
+@@ -99,6 +99,7 @@ fn main() {
+         "src/av1_bitstream.cpp",
+         "src/packet_trailer.cpp",
+         "src/packet_trailer_av1.cpp",
++        "src/external_video_encoder.cpp",
+     ]);
+ 
+     if is_desktop {
+diff --git a/src/peer_connection_factory.cpp b/src/peer_connection_factory.cpp
+index ecdb52d..248e9ec 100644
+--- a/src/peer_connection_factory.cpp
++++ b/src/peer_connection_factory.cpp
+@@ -101,6 +101,23 @@ class EnableFlexFecFieldTrials final : public webrtc::FieldTrialsView {
+   }
+ };
+ 
++// Salinha: o VP9 do processador mais rápido que o padrão (7 até 1080p). Gasta menos,
++// a imagem sai melhor em tela, e 1080p passa a caber em 60 fps (docs/adr/0135).
++class FastVp9FieldTrials final : public webrtc::FieldTrialsView {
++ public:
++  std::string Lookup(absl::string_view key) const override {
++    if (key == "WebRTC-VP9-PerformanceFlags") {
++      return "use_per_layer_speed,min_pixel_count:0|1440000,"
++             "base_layer_speed:8|9,high_layer_speed:8|9,deblock_mode:0|0";
++    }
++    return "";
++  }
++
++  std::unique_ptr<webrtc::FieldTrialsView> CreateCopy() const override {
++    return std::make_unique<FastVp9FieldTrials>();
++  }
++};
++
+ // An Environment accepts a single FieldTrialsView, so to enable several
+ // independent trial groups we combine their views into one. Lookup delegates
+ // to each sub-view and returns the first non-empty result.
+@@ -141,6 +158,7 @@ webrtc::Environment CreateEnvironment(bool zero_playout_delay,
+   // Always advertise and accept FlexFEC repair streams. How much protection a
+   // sender generates is set per track through RtpParameters::fec_protection.
+   views.push_back(std::make_unique<EnableFlexFecFieldTrials>());
++  views.push_back(std::make_unique<FastVp9FieldTrials>());
+   if (zero_playout_delay) {
+     views.push_back(std::make_unique<ZeroPlayoutDelayFieldTrials>());
+   }
+diff --git a/src/rtp_parameters.cpp b/src/rtp_parameters.cpp
+index ff950ef..ab27c91 100644
+--- a/src/rtp_parameters.cpp
++++ b/src/rtp_parameters.cpp
+@@ -126,6 +126,11 @@ webrtc::RtpEncodingParameters to_native_rtp_encoding_paramters(
+ 
+   if (parameters.has_scale_resolution_down_by)
+     native.scale_resolution_down_by = parameters.scale_resolution_down_by;
++
++  if (parameters.has_scale_resolution_down_to)
++    native.scale_resolution_down_to =
++        webrtc::Resolution{.width = parameters.scale_resolution_down_to_width,
++                           .height = parameters.scale_resolution_down_to_height};
+   return native;
+ }
+ 
+@@ -347,6 +352,14 @@ RtpEncodingParameters to_rust_rtp_encoding_parameters(
+     rust.scale_resolution_down_by = params.scale_resolution_down_by.value();
+   }
+ 
++  if (params.scale_resolution_down_to.has_value()) {
++    rust.has_scale_resolution_down_to = true;
++    rust.scale_resolution_down_to_width =
++        params.scale_resolution_down_to->width;
++    rust.scale_resolution_down_to_height =
++        params.scale_resolution_down_to->height;
++  }
++
+   if (params.scalability_mode.has_value()) {
+     rust.has_scalability_mode = true;
+     rust.scalability_mode = params.scalability_mode.value();
+diff --git a/src/rtp_parameters.rs b/src/rtp_parameters.rs
+index ca4d40c..375d267 100644
+--- a/src/rtp_parameters.rs
++++ b/src/rtp_parameters.rs
+@@ -159,6 +159,9 @@ pub mod ffi {
+         pub num_temporal_layers: i32,
+         pub has_scale_resolution_down_by: bool,
+         pub scale_resolution_down_by: f64,
++        pub has_scale_resolution_down_to: bool,
++        pub scale_resolution_down_to_width: i32,
++        pub scale_resolution_down_to_height: i32,
+         pub has_scalability_mode: bool,
+         pub scalability_mode: String,
+         pub active: bool,
+diff --git a/src/video_encoder_factory.cpp b/src/video_encoder_factory.cpp
+index 4dcafa5..1bc61a5 100644
+--- a/src/video_encoder_factory.cpp
++++ b/src/video_encoder_factory.cpp
+@@ -31,6 +31,7 @@
+ #include "api/video_codecs/video_encoder.h"
+ #include "api/video_codecs/video_encoder_factory_template.h"
+ #include "livekit/encoded_video_frame_buffer.h"
++#include "livekit/external_video_encoder.h"
+ #include "livekit/objc_video_factory.h"
+ #include "livekit/passthrough_video_encoder.h"
+ #include "livekit/webrtc.h"
+@@ -342,6 +343,10 @@ rust::Vec<VideoEncoderBackend> video_encoder_backend_list() {
+   }
+ #endif
+ 
++  if (livekit_ffi::CreateExternalVideoEncoderFactory()) {
++    has_hardware_backend = true;
++  }
++
+   if (has_hardware_backend && !hardware_backend_listed) {
+     backends.push_back(VideoEncoderBackend::Hardware);
+   }
+@@ -369,6 +374,11 @@ VideoEncoderFactory::InternalFactory::InternalFactory() {
+       CreateAndroidVideoEncoderFactory());
+ #endif
+ 
++  if (auto external = livekit_ffi::CreateExternalVideoEncoderFactory()) {
++    AddBackendFactory(factories_, VideoEncoderBackend::Hardware,
++                      std::move(external));
++  }
++
+   AddJetsonFactory(factories_);
+ 
+   const PreferredHwEncoderConfig preferred_hw_encoder =
+@@ -655,8 +665,13 @@ VideoEncoderFactory::InternalFactory::Create(
+     }
+     for (const auto& supported_format :
+          backend_factory.factory->GetSupportedFormats()) {
+-      if (supported_format.IsSameCodec(stripped_format))
+-        return backend_factory.factory->Create(env, stripped_format);
++      if (supported_format.IsSameCodec(stripped_format)) {
++        // Salinha: sem lugar na placa, segue para o encoder do processador.
++        if (auto encoder =
++                backend_factory.factory->Create(env, stripped_format)) {
++          return encoder;
++        }
++      }
+     }
+   }
+ 
+diff --git a/src/video_frame_buffer.cpp b/src/video_frame_buffer.cpp
+index a432da9..1d7f111 100644
+--- a/src/video_frame_buffer.cpp
++++ b/src/video_frame_buffer.cpp
+@@ -18,6 +18,7 @@
+ 
+ #include "api/make_ref_counted.h"
+ #include "livekit/dmabuf_video_frame_buffer.h"
++#include "livekit/external_video_encoder.h"
+ 
+ namespace livekit_ffi {
+ 
+@@ -364,6 +365,11 @@ std::unique_ptr<VideoFrameBuffer> new_native_buffer_from_dmabuf(
+     int width,
+     int height,
+     int pixel_format) {
++#ifdef _WIN32
++  // No Windows o "fd" é o slot de uma textura do encoder de fora.
++  return std::make_unique<VideoFrameBuffer>(
++      CreateExternalFrameBuffer(dmabuf_fd, width, height));
++#endif
+   return std::make_unique<VideoFrameBuffer>(
+       webrtc::make_ref_counted<livekit::DmaBufVideoFrameBuffer>(
+           dmabuf_fd, width, height,
+diff --git a/src/video_track.cpp b/src/video_track.cpp
+index 1a44759..15ec34e 100644
+--- a/src/video_track.cpp
++++ b/src/video_track.cpp
+@@ -138,7 +138,8 @@ std::shared_ptr<NativeVideoSink> new_native_video_sink(
+ 
+ VideoTrackSource::InternalSource::InternalSource(
+     const VideoResolution& resolution, bool is_screencast)
+-    : webrtc::AdaptedVideoTrackSource(4), resolution_(resolution), is_screencast_(is_screencast) {}
++    // Salinha: 4 cropped two pixels off windows whose sides are not multiples of it.
++    : webrtc::AdaptedVideoTrackSource(2), resolution_(resolution), is_screencast_(is_screencast) {}
+ 
+ VideoTrackSource::InternalSource::~InternalSource() {}
+ 

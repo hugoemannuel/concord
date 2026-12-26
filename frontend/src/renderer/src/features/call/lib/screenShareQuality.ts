@@ -1,9 +1,11 @@
+import { CHROMIUM_PROFILE, type ScreenProfile, type ScreenResolution } from './screenProfile'
+
 export type ScreenShareQuality = {
-  resolution: '720p' | '1080p' | 'source'
+  resolution: ScreenResolution
   frameRate: 30 | 60
 }
 
-export const DEFAULT_SCREEN_QUALITY: ScreenShareQuality = { resolution: '1080p', frameRate: 30 }
+export const DEFAULT_SCREEN_QUALITY: ScreenShareQuality = CHROMIUM_PROFILE.initial
 const STORAGE_KEY = 'salinha:screen-share-quality'
 let memoryQuality: ScreenShareQuality | null = null
 const streamQualities = new WeakMap<MediaStream, ScreenShareQuality>()
@@ -18,56 +20,62 @@ export function screenSource(track: MediaStreamTrack): MediaTrackSettings {
   return screenSources.get(track) ?? track.getSettings()
 }
 
-export function loadScreenQuality(): ScreenShareQuality {
-  if (memoryQuality) return { ...memoryQuality }
+const RESOLUTIONS: readonly unknown[] = ['720p', '1080p', '1440p', 'source']
+
+/** O padrão antigo ficava gravado a cada live, mesmo sem a pessoa mexer (sem `chosen`). */
+const oldDefault = (value: Record<string, unknown>): boolean =>
+  value.chosen !== true &&
+  value.resolution === DEFAULT_SCREEN_QUALITY.resolution &&
+  value.frameRate === DEFAULT_SCREEN_QUALITY.frameRate
+
+/** A escolha guardada; null = a pessoa nunca escolheu. */
+function savedQuality(): ScreenShareQuality | null {
+  if (memoryQuality) return memoryQuality
   try {
     const value = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null')
-    if (
-      value &&
-      ['720p', '1080p', 'source'].includes(value.resolution) &&
-      [30, 60].includes(value.frameRate)
-    )
+    if (!value || oldDefault(value)) return null
+    if (RESOLUTIONS.includes(value.resolution) && [30, 60].includes(value.frameRate))
       return { resolution: value.resolution, frameRate: value.frameRate }
   } catch {
     /* Preferências indisponíveis ou inválidas: usa o padrão. */
   }
-  return { ...DEFAULT_SCREEN_QUALITY }
+  return null
+}
+
+/**
+ * A escolha até onde o motor vai: resolução que ele não oferece (1440p no Chromium) vira
+ * a Fonte, que ele limita, e 60 fps só onde ele acompanha.
+ */
+export function qualityFor(
+  { resolution, frameRate }: ScreenShareQuality,
+  { resolutions, fast }: ScreenProfile
+): ScreenShareQuality {
+  const offered = resolutions.includes(resolution) ? resolution : 'source'
+  return { resolution: offered, frameRate: fast.includes(offered) ? frameRate : 30 }
+}
+
+export function loadScreenQuality(profile: ScreenProfile = CHROMIUM_PROFILE): ScreenShareQuality {
+  return qualityFor(savedQuality() ?? profile.initial, profile)
 }
 
 export function saveScreenQuality(quality: ScreenShareQuality): void {
   memoryQuality = { ...quality }
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(quality))
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...quality, chosen: true }))
   } catch {
     /* Compartilhar continua funcionando sem armazenamento local. */
   }
-}
-
-/** Caixa de cada preset. Fonte vai até 1440p (teto dos apps de live). */
-const BOX: Record<ScreenShareQuality['resolution'], { width: number; height: number }> = {
-  '720p': { width: 1280, height: 720 },
-  '1080p': { width: 1920, height: 1080 },
-  source: { width: 2560, height: 1440 }
-}
-
-/**
- * Bitrate de referência do mercado (Twitch: 720p30 3, 720p60 4,5, 1080p30 4,5,
- * 1080p60 6–8 Mbps; YouTube 1440p 6–13). Ver docs/adr/0020.
- */
-const BITRATE: Record<ScreenShareQuality['resolution'], Record<30 | 60, number>> = {
-  '720p': { 30: 3_000_000, 60: 4_500_000 },
-  '1080p': { 30: 4_500_000, 60: 7_000_000 },
-  source: { 30: 8_000_000, 60: 10_000_000 }
 }
 
 const evenDimension = (value: number): number => Math.max(2, Math.floor(value) & ~1)
 
 /** Tamanho da fonte dentro da caixa do preset, sem ampliar nem alterar proporção. */
 export function captureSize(
-  resolution: ScreenShareQuality['resolution'],
-  source: MediaTrackSettings
+  resolution: ScreenResolution,
+  source: MediaTrackSettings,
+  profile: ScreenProfile = CHROMIUM_PROFILE
 ): { width: number; height: number } {
-  const box = BOX[resolution]
+  const { box } = profile.presets[resolution]
   const width = source.width || box.width
   const height = source.height || box.height
   const scale = Math.min(1, box.width / width, box.height / height)
@@ -90,21 +98,38 @@ export function screenVideoConstraints(
   }
 }
 
+/**
+ * Fonte: o bitrate do maior preset que cabe nela (de 1080p para cima), crescendo
+ * com os pixels até o do preset seguinte.
+ */
+function sourceBitrate(
+  { width, height }: { width: number; height: number },
+  fps: ScreenShareQuality['frameRate'],
+  profile: ScreenProfile
+): number {
+  const steps = profile.resolutions.filter((r) => r !== '720p').map((r) => profile.presets[r])
+  const pixels = width * height
+  const above = steps.findIndex(({ box }) => box.width * box.height >= pixels)
+  if (above === 0) return steps[0].bitrate[fps]
+  const next = steps.at(above)!
+  const under = steps.at(above - 1)!
+  const grown = (under.bitrate[fps] * pixels) / (under.box.width * under.box.height)
+  return Math.min(next.bitrate[fps], grown)
+}
+
 export function screenEncoding(
   quality: ScreenShareQuality,
-  source: MediaTrackSettings = {}
+  source: MediaTrackSettings = {},
+  profile: ScreenProfile = CHROMIUM_PROFILE
 ): {
   maxBitrate: number
   maxFramerate: number
 } {
   const fps = quality.frameRate
-  let maxBitrate = BITRATE[quality.resolution][fps]
-  if (quality.resolution === 'source') {
-    // Entre 1080p e 1440p, proporcional aos pixels da fonte.
-    const { width, height } = captureSize('source', source)
-    const full = BITRATE['1080p'][fps]
-    maxBitrate = Math.min(maxBitrate, Math.max(full, (full * width * height) / (1920 * 1080)))
-  }
+  const maxBitrate =
+    quality.resolution === 'source'
+      ? sourceBitrate(captureSize('source', source, profile), fps, profile)
+      : profile.presets[quality.resolution].bitrate[fps]
   return { maxBitrate: Math.round(maxBitrate), maxFramerate: fps }
 }
 

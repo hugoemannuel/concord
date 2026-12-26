@@ -24,10 +24,41 @@ pub enum EncoderChoice {
     Software,
     Nvenc,
     Vaapi,
+    /// Media Foundation (AMD, Intel, Qualcomm; só no Windows).
+    Mf,
+}
+
+/// O codec pedido. `Auto` = o melhor que a placa codifica (AV1, H.265, H.264).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum CodecChoice {
+    #[default]
+    Auto,
+    Av1,
+    H265,
+    H264,
+}
+
+/// Retângulo em pixels físicos (o do monitor escolhido).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+pub struct Bounds {
+    pub x: i32,
+    pub y: i32,
+    pub width: i32,
+    pub height: i32,
+}
+
+/// O que transmitir. No Linux quem escolhe é o seletor do sistema (sem `source`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(tag = "kind", rename_all = "lowercase")]
+pub enum Source {
+    Window { hwnd: i64 },
+    /// `index`: a ordem do Windows (`EnumDisplayDevices`), se nenhum monitor bater com `bounds`.
+    Screen { index: u32, bounds: Option<Bounds> },
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
-#[serde(tag = "cmd", rename_all = "camelCase")]
+#[serde(tag = "cmd", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum Command {
     /// Abre o seletor do sistema, entra na sala e publica.
     Start {
@@ -42,9 +73,24 @@ pub enum Command {
         /// Camada extra de 720p30 por baixo (quem tem internet fraca ou vê pequeno).
         #[serde(default)]
         simulcast: bool,
+        #[serde(default)]
+        source: Option<Source>,
+        #[serde(default)]
+        codec: CodecChoice,
+        /// A borda amarela do Windows em volta do que está sendo capturado.
+        #[serde(default)]
+        border: bool,
+        /// Mandar a prévia (evento `preview`).
+        #[serde(default)]
+        preview: bool,
+        /// O processo da Salinha: fica fora do som da tela, com os filhos dele.
+        #[serde(default)]
+        app_pid: Option<u32>,
     },
     /// Troca de degrau ao vivo (escolha da pessoa ou do controlador).
     Quality { quality: Quality },
+    /// Liga e desliga a prévia (a janela da Salinha escondida não precisa dela).
+    Preview { on: bool },
     Stop,
 }
 
@@ -52,14 +98,35 @@ pub enum Command {
 #[serde(rename_all = "snake_case")]
 pub enum ErrorCode {
     BadCommand,
-    /// A pessoa fechou o seletor do sistema (ou o portal não existe).
+    /// Linux: a pessoa fechou o seletor do sistema (ou o portal não existe).
+    #[cfg_attr(windows, allow(dead_code))]
     CaptureDenied,
+    /// A janela ou o monitor escolhido não pôde ser capturado.
+    CaptureFailed,
+    /// O encoder ou a placa parou: este motor não segue.
+    #[cfg_attr(not(windows), allow(dead_code))]
+    EncoderFailed,
     ConnectFailed,
     PublishFailed,
 }
 
+/// Um encoder da máquina, na ordem de preferência.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EncoderInfo {
+    pub codec: String,
+    /// `nvenc`, `mf` ou `software`.
+    pub api: String,
+    pub name: String,
+    pub hardware: bool,
+    pub max_width: u32,
+    pub max_height: u32,
+    /// A quantos fps ele vai no maior tamanho.
+    pub max_fps: u32,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize)]
-#[serde(tag = "event", rename_all = "camelCase")]
+#[serde(tag = "event", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum Event {
     /// Primeiro quadro da fonte escolhida (tamanho original).
     Capturing { width: u32, height: u32 },
@@ -67,12 +134,18 @@ pub enum Event {
     Published { codec: String, audio: bool },
     /// getStats() do envio, com os nomes do WebRTC (o controlador e o painel leem igual).
     Stats { stats: Vec<serde_json::Value> },
+    /// Prévia da própria live: JPEG em base64.
+    Preview { jpeg: String, width: u32, height: u32 },
+    /// A janela transmitida foi minimizada (a imagem para) ou voltou.
+    Source { minimized: bool },
+    /// O que este computador captura e codifica (`concord-live capacidades`).
+    Capabilities { supported: bool, encoders: Vec<EncoderInfo> },
     Error { code: ErrorCode, message: String },
     /// A live acabou (fonte fechada, sala caiu ou `stop`); o processo sai em seguida.
     Ended { reason: String },
 }
 
-const MAX_FPS: u32 = 60;
+pub const MAX_FPS: u32 = 60;
 const MIN_SIDE: u32 = 2;
 
 fn valid(quality: &Quality) -> bool {
@@ -85,7 +158,7 @@ fn valid(quality: &Quality) -> bool {
 fn quality_of(command: &Command) -> Option<&Quality> {
     match command {
         Command::Start { quality, .. } | Command::Quality { quality } => Some(quality),
-        Command::Stop => None,
+        Command::Preview { .. } | Command::Stop => None,
     }
 }
 
@@ -121,6 +194,11 @@ mod tests {
                 encoder: EncoderChoice::Auto,
                 audio: false,
                 simulcast: false,
+                source: None,
+                codec: CodecChoice::Auto,
+                border: false,
+                preview: false,
+                app_pid: None,
             }
         );
     }
@@ -135,6 +213,33 @@ mod tests {
             }
             other => panic!("esperava start, veio {other:?}"),
         }
+    }
+
+    fn source_of(json: &str) -> Option<Source> {
+        let line = START.replace("}}", &format!(r#"}},"codec":"h265","appPid":42,"source":{json}}}"#));
+        match parse_command(&line).unwrap() {
+            Command::Start { source, codec, app_pid, .. } => {
+                assert_eq!((codec, app_pid), (CodecChoice::H265, Some(42)));
+                source
+            }
+            other => panic!("esperava start, veio {other:?}"),
+        }
+    }
+
+    #[test]
+    fn start_do_windows_diz_a_fonte() {
+        assert_eq!(source_of(r#"{"kind":"window","hwnd":6489990}"#), Some(Source::Window { hwnd: 6489990 }));
+        let bounds = Bounds { x: -1920, y: 0, width: 1920, height: 1080 };
+        assert_eq!(
+            source_of(r#"{"kind":"screen","index":1,"bounds":{"x":-1920,"y":0,"width":1920,"height":1080}}"#),
+            Some(Source::Screen { index: 1, bounds: Some(bounds) })
+        );
+        assert_eq!(source_of(r#"{"kind":"screen","index":0}"#), Some(Source::Screen { index: 0, bounds: None }));
+    }
+
+    #[test]
+    fn liga_e_desliga_a_previa() {
+        assert_eq!(parse_command(r#"{"cmd":"preview","on":true}"#), Ok(Command::Preview { on: true }));
     }
 
     #[test]
@@ -175,6 +280,19 @@ mod tests {
         assert_eq!(
             event_line(&Event::Capturing { width: 2560, height: 1440 }),
             r#"{"event":"capturing","width":2560,"height":1440}"#
+        );
+        let encoder = EncoderInfo {
+            codec: "h265".into(),
+            api: "nvenc".into(),
+            name: "NVENC".into(),
+            hardware: true,
+            max_width: 8192,
+            max_height: 8192,
+            max_fps: 60,
+        };
+        assert_eq!(
+            event_line(&Event::Capabilities { supported: true, encoders: vec![encoder] }),
+            r#"{"event":"capabilities","supported":true,"encoders":[{"codec":"h265","api":"nvenc","name":"NVENC","hardware":true,"maxWidth":8192,"maxHeight":8192,"maxFps":60}]}"#
         );
     }
 }

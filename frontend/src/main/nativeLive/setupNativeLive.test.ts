@@ -1,27 +1,22 @@
-import { describe, expect, it } from 'vitest'
-import { leavesPage, nativeLiveAvailability } from './setupNativeLive'
+import { EventEmitter } from 'events'
+import { describe, expect, it, vi } from 'vitest'
+import { leavesPage, onPageGone } from './setupNativeLive'
 
-describe('nativeLiveAvailability', () => {
-  it('Linux com o helper: disponível, e diz se a placa é NVIDIA', () => {
-    expect(nativeLiveAvailability('linux', () => true, () => true)).toEqual({
-      available: true,
-      nvidia: true
-    })
-    expect(nativeLiveAvailability('linux', () => true, () => false)).toEqual({
-      available: true,
-      nvidia: false
-    })
-  })
-
-  it('sem o helper ou fora do Linux: indisponível (a live segue pelo Chromium)', () => {
-    expect(nativeLiveAvailability('linux', () => false, () => true)).toEqual({
-      available: false,
-      nvidia: false
-    })
-    expect(nativeLiveAvailability('win32', () => true, () => true)).toEqual({
-      available: false,
-      nvidia: false
-    })
+describe('onPageGone', () => {
+  it('a página que transmite recarregou, fechou ou travou: a live para', () => {
+    const reload = { isMainFrame: true, isSameDocument: false }
+    for (const [name, detail] of [
+      ['did-start-navigation', reload],
+      ['destroyed', undefined],
+      // Regressão: a tela seguia no ar com a janela do app morta.
+      ['render-process-gone', undefined]
+    ] as const) {
+      const contents = new EventEmitter()
+      const stop = vi.fn()
+      onPageGone(contents as never, stop)
+      contents.emit(name, detail)
+      expect(stop, name).toHaveBeenCalledOnce()
+    }
   })
 })
 

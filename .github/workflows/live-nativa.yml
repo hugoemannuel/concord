@@ -1,0 +1,70 @@
+# Helper da live nativa (native/concord-live, docs/adr/0031 e 0135).
+#
+# O do Windows só compila no Windows (MSVC: é o que o libwebrtc pronto exige), e o
+# instalador sai de um Linux com wine. Por isso ele é compilado aqui e o deploy.yml
+# o baixa antes de montar o instalador. Se não compilar, nada é publicado: sem o
+# helper, todo mundo no Windows voltaria para a live do Chromium sem ninguém notar.
+#
+# Em PR que mexe nele, compila os dois sistemas: o build do Linux é tolerante a
+# falha (scripts/build-linux.sh) e um erro só apareceria como app sem o motor.
+name: Live nativa
+
+on:
+  workflow_call:
+  pull_request:
+    paths:
+      - 'native/concord-live/**'
+      - '.github/workflows/live-nativa.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    env:
+      RUSTUP_TOOLCHAIN: 1.101.0
+      # Caminho curto: com o do repositório, os do webrtc-sys passam dos 260
+      # caracteres e o compilador C++ não acha os arquivos.
+      CARGO_TARGET_DIR: C:\cl
+    steps:
+      - uses: actions/checkout@v7
+      # O executável só depende do que está nesta pasta (o SDK tem versão travada).
+      - uses: actions/cache@v6
+        id: pronto
+        with:
+          path: frontend/resources/win/concord-live.exe
+          key: concord-live-win-${{ hashFiles('native/concord-live/**', '.github/workflows/live-nativa.yml') }}
+      - uses: actions/setup-node@v7
+        if: steps.pronto.outputs.cache-hit != 'true'
+        with:
+          node-version: 22
+      - name: Compilar
+        if: steps.pronto.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
+          node native/concord-live/construir-windows.mjs build
+      # Abre, responde e sai: pega DLL faltando ou executável corrompido no cache.
+      - name: Conferir
+        shell: bash
+        run: ./frontend/resources/win/concord-live.exe capacidades | grep '"event":"capabilities"'
+      - uses: actions/upload-artifact@v7
+        with:
+          name: concord-live-win
+          path: frontend/resources/win/concord-live.exe
+          if-no-files-found: error
+          retention-days: 7
+
+  linux:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - name: Compilar (o mesmo caminho do scripts/build-linux.sh)
+        run: |
+          docker build -q -t concord-live-linux native/concord-live
+          docker run --rm -v "$PWD/native/concord-live:/src" -w /src concord-live-linux \
+            bash -euo pipefail -c './build-release.sh && cargo test --release'

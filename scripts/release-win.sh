@@ -11,6 +11,10 @@
 # 4. Copia latest.yml, instalador, .blockmap e .sig para a pasta servida em
 #    /updates/ — os apps abertos baixam sozinhos.
 #
+# O motor da live (concord-live.exe) só compila no Windows: ponha-o antes em
+# frontend/resources/win/ (docs/HOSPEDAGEM.md, seção 5). SKIP_NATIVE_LIVE=1
+# publica sem ele, com a live pelo Chromium.
+#
 # Quem ainda usa uma versão sem auto-update precisa instalar o -setup.exe
 # gerado aqui uma vez.
 set -euo pipefail
@@ -30,6 +34,14 @@ if [[ -z "$SERVER_URL" ]]; then
 fi
 UPDATES_DIR="${UPDATES_DIR:-$(env_value UPDATES_DIR)}"
 UPDATES_DIR="$ROOT/backend/${UPDATES_DIR:-updates}"
+
+# Antes de mexer em qualquer coisa: sem ele, todos voltariam ao Chromium sem ninguém notar.
+if [[ ! -f "$ROOT/frontend/resources/win/concord-live.exe" && "${SKIP_NATIVE_LIVE:-}" != 1 ]]; then
+  echo "falta frontend/resources/win/concord-live.exe, o motor da live no Windows." >&2
+  echo "Compile num Windows com 'node native/concord-live/construir-windows.mjs' ou baixe do CI" >&2
+  echo "(docs/HOSPEDAGEM.md, seção 5). Para publicar sem ele: SKIP_NATIVE_LIVE=1 $0" >&2
+  exit 1
+fi
 
 if [[ ! -f "$KEY" ]]; then
   # No CI a chave vem de um secret: gerar outra quebraria os apps instalados.

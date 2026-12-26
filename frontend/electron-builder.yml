@@ -82,10 +82,15 @@ extraResources:
     to: licenses/creepster-OFL.txt
 win:
   executableName: Salinha
-  # Helper do som da janela compartilhada (gerado por scripts/build-win.sh)
+  # Helpers do Windows: o som da janela compartilhada (gerado por
+  # scripts/build-win.sh) e a live nativa (docs/adr/0135). Pasta com filtro, como
+  # no Linux: sem o concord-live.exe o pacote sai assim mesmo e a live usa o Chromium.
   extraResources:
-    - from: resources/win/concord-audio.exe
-      to: concord-audio.exe
+    - from: resources/win/
+      to: .
+      filter:
+        - concord-audio.exe
+        - concord-live.exe
   target:
     - portable
     - nsis

@@ -1,6 +1,6 @@
-// Live pelo motor nativo (docs/adr/0031): o helper concord-live publica a tela
-// direto no LiveKit. Tipos e validação dos eventos que ele manda (um JSON por
-// linha no stdout); o main repassa ao renderer só o que passou por aqui.
+// Live pelo motor nativo (docs/adr/0031 e 0135): o helper concord-live publica
+// a tela direto no LiveKit. Tipos e validação dos eventos que ele manda (um JSON
+// por linha no stdout); o main repassa ao renderer só o que passou por aqui.
 
 /** Degrau da live: caixa máxima, fps e teto de bitrate (screenShareQuality.ts). */
 export interface NativeLiveQuality {
@@ -10,6 +10,12 @@ export interface NativeLiveQuality {
   maxBitrate: number
 }
 
+type NativeLiveChosenCodec = 'av1' | 'h265' | 'h264'
+/** VP9 = no processador, quando a placa não codifica nada; ninguém o escolhe. */
+export type NativeLiveVideoCodec = NativeLiveChosenCodec | 'vp9'
+export type NativeLiveCodec = 'auto' | NativeLiveChosenCodec
+
+/** O pedido do renderer. Nunca diz a fonte: quem guarda a escolhida é o main. */
 export interface NativeLiveStart {
   url: string
   token: string
@@ -18,11 +24,57 @@ export interface NativeLiveStart {
   simulcast: boolean
   /** Som da tela (tudo menos a Salinha). */
   audio: boolean
+  codec: NativeLiveCodec
+  /** Imagens pequenas da própria live (evento `preview`), sem baixá-la do servidor. */
+  preview: boolean
+  /** A mesma live de novo, com a fonte que já estava no ar (a sala de voz trocou). */
+  resume: boolean
+}
+
+/** Retângulo em pixels físicos. */
+export interface NativeLiveBounds {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+export type NativeLiveSource =
+  { kind: 'window'; hwnd: number } | { kind: 'screen'; index: number; bounds?: NativeLiveBounds }
+
+/** O `start` que o main manda ao helper: o pedido do renderer e o que só o main sabe. */
+export interface NativeLiveCommand extends Omit<NativeLiveStart, 'resume'> {
+  /** Só no Windows (no Linux o seletor é o do sistema). */
+  source?: NativeLiveSource
+  /** Borda amarela do Windows em volta do que está sendo capturado. */
+  border?: boolean
+  /** Processo da Salinha: fica fora do som da tela. */
+  appPid?: number
+}
+
+/** O que a pessoa fez no seletor do app; o id da fonte fica no main. */
+export type NativeLivePick =
+  | { status: 'picked'; kind: NativeLiveSource['kind'] }
+  | { status: 'cancelled' }
+  /** A fonte sumiu (janela fechada) entre escolher e começar. */
+  | { status: 'missing' }
+
+/** Um codificador desta máquina, segundo o helper (`concord-live capacidades`). */
+export interface NativeLiveEncoder {
+  codec: NativeLiveVideoCodec
+  hardware: boolean
+  maxWidth: number
+  maxHeight: number
+  /** A quantos fps ele vai no maior tamanho. */
+  maxFps: number
 }
 
 export type NativeLiveErrorCode =
   | 'bad_command'
   | 'capture_denied'
+  | 'capture_failed'
+  /** O codificador ou a placa parou (o motor não segue). */
+  | 'encoder_failed'
   | 'connect_failed'
   | 'publish_failed'
   /** O processo não abriu ou morreu sem dizer por quê (o main inventa este). */
@@ -32,16 +84,51 @@ export type NativeLiveEvent =
   | { event: 'capturing'; width: number; height: number }
   | { event: 'published'; codec: string; audio: boolean }
   | { event: 'stats'; stats: Record<string, unknown>[] }
+  /** Uma imagem pequena da própria live (JPEG em base64). */
+  | { event: 'preview'; jpeg: string; width: number; height: number }
+  /** A janela transmitida foi minimizada (a imagem para) ou voltou. */
+  | { event: 'source'; minimized: boolean }
+  | { event: 'capabilities'; supported: boolean; encoders: NativeLiveEncoder[] }
   | { event: 'error'; code: NativeLiveErrorCode; message: string }
   | { event: 'ended'; reason: string }
 
 /** O que o main sabe do motor nativo nesta máquina. */
 export interface NativeLiveAvailability {
-  /** Helper presente e plataforma suportada (Linux, por enquanto). */
+  /** Helper presente e plataforma suportada. */
   available: boolean
-  /** Só placas NVIDIA: o Chromium não codifica nela no Linux (o motor nativo liga sozinho). */
-  nvidia: boolean
+  /**
+   * Liga sozinho, sem a pessoa escolher: sempre no Windows; no Linux, só com placas
+   * NVIDIA (o Chromium codificaria no processador).
+   */
+  auto: boolean
+  /** A fonte é escolhida no modal do app e a prévia vem do helper (Windows). */
+  picker: boolean
+  /** O que a máquina codifica; vazio = o helper não diz (Linux). */
+  encoders: NativeLiveEncoder[]
 }
+
+export const NATIVE_LIVE_UNAVAILABLE: NativeLiveAvailability = {
+  available: false,
+  auto: false,
+  picker: false,
+  encoders: []
+}
+
+/**
+ * Como uma live acabou: `clean` = a pessoa (ou o moderador) parou, `dropped` = a
+ * sala caiu (dá para recomeçar), `failed` = o motor falhou (segue o Chromium).
+ */
+export type NativeLiveEnd = 'clean' | 'dropped' | 'failed'
+
+const ENDS: Record<string, NativeLiveEnd> = {
+  stopped: 'clean',
+  capture_ended: 'clean',
+  // Permissão tirada ou removido por um moderador.
+  removed: 'clean',
+  disconnected: 'dropped'
+}
+
+export const nativeLiveEnd = (reason: string): NativeLiveEnd => ENDS[reason] ?? 'failed'
 
 type Raw = Record<string, unknown>
 
@@ -54,10 +141,40 @@ const isObject = (value: unknown): value is Raw =>
 const ERROR_CODES = new Set<string>([
   'bad_command',
   'capture_denied',
+  'capture_failed',
+  'encoder_failed',
   'connect_failed',
   'publish_failed',
   'helper_failed'
 ])
+
+const CHOSEN_CODECS: ReadonlySet<unknown> = new Set(['av1', 'h265', 'h264'])
+const CODECS: ReadonlySet<unknown> = new Set([...CHOSEN_CODECS, 'vp9'])
+/** Uma prévia tem dezenas de KB; muito acima disso não é prévia. */
+const MAX_PREVIEW_CHARS = 2_000_000
+const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/
+
+const isSide = (value: unknown): value is number => isNumber(value) && value > 0
+
+function parseEncoder(raw: unknown): NativeLiveEncoder[] {
+  if (!isObject(raw) || !CODECS.has(raw.codec)) return []
+  if (!isSide(raw.maxWidth) || !isSide(raw.maxHeight) || !isSide(raw.maxFps)) return []
+  return [
+    {
+      codec: raw.codec as NativeLiveVideoCodec,
+      hardware: raw.hardware === true,
+      maxWidth: raw.maxWidth,
+      maxHeight: raw.maxHeight,
+      maxFps: raw.maxFps
+    }
+  ]
+}
+
+function parsePreview(raw: Raw): NativeLiveEvent | null {
+  const { jpeg, width, height } = raw
+  if (!isString(jpeg) || jpeg.length > MAX_PREVIEW_CHARS || !BASE64.test(jpeg)) return null
+  return isSide(width) && isSide(height) ? { event: 'preview', jpeg, width, height } : null
+}
 
 const PARSERS: Record<string, (raw: Raw) => NativeLiveEvent | null> = {
   capturing: (raw) =>
@@ -65,9 +182,18 @@ const PARSERS: Record<string, (raw: Raw) => NativeLiveEvent | null> = {
       ? { event: 'capturing', width: raw.width, height: raw.height }
       : null,
   published: (raw) =>
-    isString(raw.codec) ? { event: 'published', codec: raw.codec, audio: raw.audio === true } : null,
+    isString(raw.codec)
+      ? { event: 'published', codec: raw.codec, audio: raw.audio === true }
+      : null,
   stats: (raw) =>
     Array.isArray(raw.stats) ? { event: 'stats', stats: raw.stats.filter(isObject) } : null,
+  preview: parsePreview,
+  source: (raw) => ({ event: 'source', minimized: raw.minimized === true }),
+  capabilities: (raw) => ({
+    event: 'capabilities',
+    supported: raw.supported === true,
+    encoders: Array.isArray(raw.encoders) ? raw.encoders.flatMap(parseEncoder) : []
+  }),
   error: (raw) =>
     isString(raw.code) && ERROR_CODES.has(raw.code)
       ? {
@@ -104,10 +230,14 @@ export function parseNativeLiveQuality(value: unknown): NativeLiveQuality | null
   return { width, height, fps, maxBitrate } as NativeLiveQuality
 }
 
-/** Pedido de live vindo do renderer: endereço ws(s)/http(s) do servidor, token e degrau. */
+/**
+ * Pedido de live vindo do renderer: endereço, token e degrau. Fonte, borda ou
+ * processo que venham junto são ignorados: quem preenche isso é o main.
+ */
 export function parseNativeLiveStart(value: unknown): NativeLiveStart | null {
-  if (!isObject(value) || !isString(value.url) || !isString(value.token) || !value.token) return null
-  if (!/^(wss?|https?):\/\//.test(value.url)) return null
+  if (!isObject(value) || !isString(value.url) || !isString(value.token) || !value.token)
+    return null
+  if (!/^wss?:\/\//.test(value.url)) return null
   const quality = parseNativeLiveQuality(value.quality)
   if (!quality) return null
   return {
@@ -115,6 +245,9 @@ export function parseNativeLiveStart(value: unknown): NativeLiveStart | null {
     token: value.token,
     quality,
     simulcast: value.simulcast === true,
-    audio: value.audio === true
+    audio: value.audio === true,
+    codec: CHOSEN_CODECS.has(value.codec) ? (value.codec as NativeLiveCodec) : 'auto',
+    preview: value.preview === true,
+    resume: value.resume === true
   }
 }

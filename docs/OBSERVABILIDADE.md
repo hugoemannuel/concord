@@ -72,11 +72,14 @@ não conseguiram responder. Tudo nulo em versões anteriores do app.
   lives recentes e distribuição). Vale também para os dados antigos. A regra é
   provisória: calibre com a consulta "bytes por quadro" abaixo. A amostra de 20 s
   que mistura tela parada e movimento não é descontada.
-- `start_ms`: quem transmite = do stream do seletor (Chromium) ou do `capturing` do
-  helper (nativa) até a publicação; quem assiste = do "assistir" ao primeiro quadro
+- `start_ms`: quem transmite = até a publicação, a partir do stream do seletor
+  (Chromium), da fonte já escolhida (nativa no Windows, que conta a abertura do
+  helper) ou do `capturing` do helper (nativa no Linux), então os dois sistemas não
+  se comparam; quem assiste = do "assistir" ao primeiro quadro
   no `<video>` (`loadeddata`; se a live só aparece na tela depois, conta essa espera).
   Acima de 60 s é descartado.
-- `codec_escolhido` da live nativa: `nativo: h264 placa` (ou `proc.`). Sem `nativo:` é
+- `codec_escolhido` da live nativa: `nativo: h264 placa` (ou `proc.`); no Windows também
+  `av1`, `h265` e `vp9`, com o som junto (`nativo: h265 placa | som: janela`). Sem `nativo:` é
   o Chromium. No Chromium, `av1 proc. (L1T1 placa)` = o AV1 sem camadas temporais
   sairia na placa (é o L1T3 que barra).
 - `encoder_software`/`decoder_software`: o detalhe leva o componente (`H265 ·

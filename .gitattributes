@@ -1,2 +1,4 @@
 # Binários gerados (scripts/build-dsp-wasm.sh): nunca converter fim de linha.
 *.wasm binary
+# Aplicados com `git apply` sobre código LF (native/concord-live/preparar-sdk.mjs).
+*.patch text eol=lf
