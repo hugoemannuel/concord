@@ -223,7 +223,7 @@ describe('tryNativeLive no Windows (seletor do app)', () => {
     expect(useNativeLiveStore.getState().failed).toBe(false)
     await fail()
     expect(useNativeLiveStore.getState().failed).toBe(true)
-    expect(told()).toEqual(['motor_caiu: ao iniciar · recusou · 0 s'])
+    expect(told()).toEqual(Array(3).fill('motor_caiu: ao iniciar · recusou · 0 s'))
     await tryNativeLive(request())
     expect(told()).toEqual(['motor_nao_usado: falhou antes'])
   })
