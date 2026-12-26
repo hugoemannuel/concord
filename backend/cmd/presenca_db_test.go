@@ -40,6 +40,16 @@ func TestDBStatusSoParaQuemConhece(t *testing.T) {
 		}
 	}
 
+	known, err := websocket.NewSQLAudience(w.db).Acquaintances(ctx, w.ids["ana"])
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, knows := range map[string]bool{"dono": true, "bia": true, "grupo": true, "caio": true, "fora": false, "ana": false} {
+		if slices.Contains(known, w.ids[name]) != knows {
+			t.Errorf("%s conhece a ana: %v; quer %v", name, !knows, knows)
+		}
+	}
+
 	w.app.hub.BotConnected(w.ids["ana"]) // conta como online, sem abrir um WebSocket
 	t.Cleanup(func() { w.app.hub.BotDisconnected(w.ids["ana"]) })
 	for name, want := range map[string]string{"bia": "online", "grupo": "online", "fora": "offline", "caio": "offline"} {
