@@ -7,6 +7,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 use super::{Codec, Config, Encoded, Engine, Submit, Working};
 use crate::win::frame::{self, Crop};
+use crate::win::freeze;
 use crate::win::readback::{self, Staging};
 use crate::win::encoder::worker::Encoder;
 
@@ -58,7 +59,8 @@ struct Bridge {
 
 static BRIDGE: OnceLock<Bridge> = OnceLock::new();
 
-fn broken(message: String) {
+/// Avisa a sessão de que a live não tem mais como sair por aqui.
+pub fn broken(message: String) {
     note!("{message}");
     if let Some(bridge) = BRIDGE.get() {
         (bridge.broken)(message);
@@ -137,6 +139,7 @@ unsafe extern "C" fn open(config: *const CConfig, sink: *mut c_void, on_encoded:
 
 unsafe extern "C" fn encode(encoder: *mut c_void, slot: i32, crop: *const Crop, id: u64, key: i32) -> i32 {
     let Some(frame) = frame::slot(slot) else { return 1 };
+    let _call = freeze::call();
     match (*encoder.cast::<Encoder>()).encode(&frame, *crop, id, key != 0) {
         Ok(Submit::Queued) => 0,
         Ok(Submit::Full) => 1,

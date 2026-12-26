@@ -7,6 +7,7 @@ mod controls;
 mod convert;
 mod encoder;
 mod frame;
+mod freeze;
 mod gpu;
 mod logs;
 mod pace;

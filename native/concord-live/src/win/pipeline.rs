@@ -16,6 +16,7 @@ use super::capture::{Capture, Captured};
 use super::controls::{CaptureEvent, Controls};
 use super::convert::{Converter, Input};
 use super::frame::{new_slot, Frame, FramePool};
+use super::freeze;
 use super::gpu::Gpu;
 use super::pace::Pacer;
 use super::preview::Preview;
@@ -210,6 +211,7 @@ impl Worker {
             let at = captured.at;
             self.latest = Some(Latest { captured, sent: false, previewed: false });
             if let Some(due) = self.pacer.accept(at) {
+                let _call = freeze::call();
                 self.publish(at, due)?;
                 self.show_preview(at)?;
             }

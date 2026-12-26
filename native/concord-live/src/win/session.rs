@@ -14,6 +14,7 @@ use tokio::sync::watch;
 use super::audio::{AudioCapture, Sound};
 use super::controls::{CaptureEvent, Controls};
 use super::encoder::{bridge, Codec, Engine, Wanted, Working};
+use super::freeze;
 use super::pipeline::Pipeline;
 use super::plan::{allowed, audio_options, backup_encoding, encoding, low_layer, video_options, Plan, BACKUP_SIZE, LOW_SIZE};
 use super::room::{connect, on_room, say_goodbye, wait_and_leave, Entered, OnAir};
@@ -117,10 +118,12 @@ async fn go_live(start: &Start, emit: &Emit, entered: watch::Sender<Entered>) ->
     let controls = Controls::new(start.quality, start.preview);
     let (events, capture_events) = unbounded_channel();
     // Antes da primeira conexão: é aí que o WebRTC lista os encoders.
-    let broken = events.clone();
+    let (broken, last_resort) = (events.clone(), emit.clone());
     bridge::install(engine.clone(), move |message| {
+        freeze::end_anyway(last_resort.clone(), "encoder_failed");
         let _ = broken.send(CaptureEvent::Broken(message));
     });
+    freeze::watch(bridge::broken);
     let pipeline = Pipeline::start(engine.gpu.clone(), target, start.border, controls.clone(), events, emit.clone())
         .map_err(capture_failed)?;
     let source = pipeline.size;
