@@ -7,6 +7,7 @@ import type { PresenceMap } from '../../friends/api/presence'
 import { fetchActivities, fetchPresence } from '../../friends/api/presence'
 import { presenceStatusOf, type PresenceStatus } from '../../friends/lib/presenceStatus'
 import { listChannels } from '../../servers/api/channels'
+import { serverDetailFailed } from '../../servers/lib/serverDetails'
 import { usePresenceActivityStore } from '../../activity/store/presenceActivityStore'
 import type { ChatState } from './chatStore'
 
@@ -15,6 +16,11 @@ import type { ChatState } from './chatStore'
 
 type Set = StoreApi<ChatState>['setState']
 type Get = StoreApi<ChatState>['getState']
+
+function channelsFailed(err: unknown): void {
+  console.error('[chatStore] fetchChannelsForServers error:', err)
+  serverDetailFailed(err)
+}
 
 export function chatListActions(
   set: Set,
@@ -83,17 +89,15 @@ export function chatListActions(
       const unique = Array.from(new Set(serverIds.filter(Boolean)))
       if (unique.length === 0) return
       const sameSession = sessionGuard()
-      try {
-        const results = await Promise.all(unique.map((id) => listChannels(id)))
-        if (!sameSession()) return
-        const map: Record<string, string[]> = {}
-        unique.forEach((id, i) => {
-          map[id] = Array.isArray(results[i]) ? results[i].map((c) => c.id) : []
-        })
-        set((state) => ({ channelsByServer: { ...state.channelsByServer, ...map } }))
-      } catch (err) {
-        console.error('[chatStore] fetchChannelsForServers error:', err)
-      }
+      const results = await Promise.allSettled(unique.map((id) => listChannels(id)))
+      if (!sameSession()) return
+      const map: Record<string, string[]> = {}
+      results.forEach((result, i) => {
+        // Só o servidor que falhou fica com os canais de antes.
+        if (result.status === 'rejected') channelsFailed(result.reason)
+        else map[unique[i]] = Array.isArray(result.value) ? result.value.map((c) => c.id) : []
+      })
+      set((state) => ({ channelsByServer: { ...state.channelsByServer, ...map } }))
     }
   }
 }

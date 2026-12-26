@@ -23,6 +23,10 @@ vi.mock('../../../servers/store/serverStore', () => ({
 vi.mock('../../../../shared/store/toastStore', () => ({ showToast: toast }))
 vi.mock('../../../../app/router', () => ({ router: nav }))
 const auth = vi.hoisted(() => ({ userId: 'ana' as string | null }))
+const pending = vi.hoisted(() => ({ load: vi.fn(async () => {}) }))
+vi.mock('../../../joinrequests/store/pendingCountsStore', () => ({
+  usePendingCountsStore: { getState: () => pending }
+}))
 vi.mock('../../../auth/store/authStore', () => ({
   useAuthStore: { getState: () => ({ user: auth.userId ? { id: auth.userId } : null }) }
 }))
@@ -123,14 +127,17 @@ describe('handleRoleEvent', () => {
     expect(toast.error).not.toHaveBeenCalled()
   })
 
-  it('server:permissions:invalidate relê os canais, espalhado em até 1,5 s', async () => {
+  it('server:permissions:invalidate relê os canais e os pedidos de entrada, espalhado em até 1,5 s', async () => {
     vi.useFakeTimers()
     try {
       const { ctx, state } = fakeCtx({})
       handleRoleEvent({ type: 'server:permissions:invalidate', payload: { server_id: 's1' } }, ctx)
       expect(state().fetchChannelsForServers).not.toHaveBeenCalled()
+      expect(pending.load).not.toHaveBeenCalled()
       await vi.advanceTimersByTimeAsync(1500)
       expect(state().fetchChannelsForServers).toHaveBeenCalledWith(['s1'])
+      // Ganhei ou perdi o cargo que administra o servidor: o selo de pedidos muda.
+      expect(pending.load).toHaveBeenCalledOnce()
     } finally {
       vi.useRealTimers()
     }

@@ -10,6 +10,7 @@ import { showToast } from '../../../../shared/store/toastStore'
 import { router } from '../../../../app/router'
 import { createSpreadRefresh } from '../../../servers/lib/spreadRefresh'
 import { useAuthStore } from '../../../auth/store/authStore'
+import { usePendingCountsStore } from '../../../joinrequests/store/pendingCountsStore'
 import { serverViewCache } from '../../../servers/lib/serverViewCache'
 import { channelOnScreen } from '../../../servers/lib/serverOnScreen'
 import { channelOfRoom } from '../../../topics/store/topicStore'
@@ -83,7 +84,10 @@ export const handleRoleEvent = (event: WsEvent, ctx: ChatWsContext): boolean =>
       // Saiu da conta (ou entrou outra) antes da releitura: ela não sai.
       const userId = currentUserId()
       spreadPermissionRefresh(serverId, () => {
-        if (currentUserId() === userId) void reconcileAfterPermissionChange(serverId, ctx)
+        if (currentUserId() !== userId) return
+        void reconcileAfterPermissionChange(serverId, ctx)
+        // Virei (ou deixei de ser) quem administra o servidor: o selo de pedidos muda.
+        void usePendingCountsStore.getState().load()
       })
     }
   })

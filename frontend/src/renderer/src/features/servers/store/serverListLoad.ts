@@ -1,5 +1,6 @@
 import type { Server } from '../api/servers'
 import { listServers } from '../api/servers'
+import { onServerDetailFailed } from '../lib/serverDetails'
 import { useAuthStore } from '../../auth/store/authStore'
 import { sessionGuard } from '../../auth/lib/sessionGuard'
 import { createListLoader, type ListLoader } from '../../../shared/lib/listLoader'
@@ -40,6 +41,7 @@ export function createServerList(apply: (servers: Server[]) => void): ListLoader
     run: (isCurrent) => readServers(apply, isCurrent),
     liveSince: wsOpenSince
   })
+  onServerDetailFailed(list.incomplete)
   if (typeof window !== 'undefined') {
     window.addEventListener('focus', () => {
       if (useAuthStore.getState().accessToken) void list.refresh()
