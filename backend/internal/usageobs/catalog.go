@@ -24,6 +24,8 @@ type Feature struct {
 	Limited bool
 	// Since: quando a função saiu (AAAA-MM-DD), só para as novas.
 	Since string
+	// Android: o app do Android também conta (só vale para FromApp).
+	Android bool
 	// History: de quantos dias para trás a origem tem dados (0 = todos).
 	History int
 }
@@ -69,7 +71,7 @@ var catalog = []Feature{
 	{Key: "musica", Source: FromServer},
 	{Key: "castigo", Source: FromServer},
 	{Key: "convite_visitante", Source: FromServer, Limited: true},
-	{Key: "camera", Source: FromApp},
+	{Key: "camera", Source: FromApp, Android: true},
 	{Key: "fundo_da_camera", Source: FromApp},
 	{Key: "reducao_de_ruido", Source: FromApp},
 	{Key: "apertar_para_falar", Source: FromApp, Since: "2026-12-21"},
@@ -104,8 +106,8 @@ var catalog = []Feature{
 	{Key: "etiqueta_do_servidor", Source: FromServer},
 	{Key: "sons_do_app", Source: FromServer},
 	{Key: "som_de_entrada", Source: FromServer},
-	{Key: "tema", Source: FromApp},
-	{Key: "tema_proprio", Source: FromApp},
+	{Key: "tema", Source: FromApp, Android: true},
+	{Key: "tema_proprio", Source: FromApp, Android: true},
 	{Key: "icone_do_app", Source: FromApp, Limited: true, Since: "2026-12-21"},
 
 	// Bots, plugins e extras
@@ -119,7 +121,7 @@ var catalog = []Feature{
 	{Key: "criar_plugin", Source: FromServer},
 	{Key: "mostrar_jogo", Source: FromApp, Limited: true},
 	{Key: "mostrar_musica", Source: FromApp, Limited: true},
-	{Key: "retrospectiva", Source: FromApp, Limited: true, Since: "2026-12-23"},
+	{Key: "retrospectiva", Source: FromApp, Android: true, Limited: true, Since: "2026-12-23"},
 	{Key: "proposta", Source: FromDB},
 	{Key: "voto_proposta", Source: FromDB},
 

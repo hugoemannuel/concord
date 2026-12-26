@@ -98,8 +98,9 @@ var closeSteps = []step{
 		WHERE st.first_day <= $1::date - w.days + 1
 		ON CONFLICT (day, days, slice, value) DO UPDATE SET people = EXCLUDED.people`},
 	{"pessoas com o app que já conta", `INSERT INTO usage_active_totals (day, days, slice, people)
-		SELECT $1, w.days, 'com_sinal', (SELECT count(DISTINCT user_id) FROM usage_presence WHERE day > $1::date - w.days AND day <= $1)
-		FROM (VALUES (1), (7), (30)) AS w (days), usage_state st
+		SELECT $1, w.days, s.slice, (SELECT count(DISTINCT user_id) FROM usage_presence
+			WHERE day > $1::date - w.days AND day <= $1 AND (s.android OR platform <> 'android'))
+		FROM (VALUES (1), (7), (30)) AS w (days), (VALUES ('com_sinal', TRUE), ('com_sinal_pc', FALSE)) AS s (slice, android), usage_state st
 		WHERE st.signals_since <= $1::date - w.days + 1
 		ON CONFLICT (day, days, slice, value) DO UPDATE SET people = EXCLUDED.people`},
 	{"plataformas", `INSERT INTO usage_active_totals (day, days, slice, value, people)

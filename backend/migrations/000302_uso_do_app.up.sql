@@ -26,8 +26,8 @@ CREATE TABLE IF NOT EXISTS usage_presence (
 CREATE INDEX IF NOT EXISTS idx_usage_presence_user ON usage_presence (user_id);
 
 -- Pessoas distintas nos `days` dias que terminam em `day`. slice: 'todos',
--- 'com_sinal' (app que já conta), 'plataforma' ou 'versao'; value só nos dois
--- últimos.
+-- 'com_sinal' (app que já conta), 'com_sinal_pc' (o mesmo, sem o Android),
+-- 'plataforma' ou 'versao'; value só nos dois últimos.
 CREATE TABLE IF NOT EXISTS usage_active_totals (
     day DATE NOT NULL,
     days SMALLINT NOT NULL CHECK (days IN (1, 7, 30)),

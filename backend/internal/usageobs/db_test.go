@@ -273,6 +273,14 @@ func TestMesDeUso(t *testing.T) {
 	if n := w.one(`SELECT people FROM usage_active_totals WHERE day = '2026-12-08' AND days = 30 AND slice = 'versao' AND value = '0.9.0'`); n != 1 {
 		t.Errorf("versão 0.9.0 = %d: a pessoa conta uma vez, na versão mais nova", n)
 	}
+	if err := repo.SaveReport(w.ctx, ids[1], date("2026-12-14"), Report{Platform: "android", AppVersion: "0.5.0", Minutes: 1}); err != nil {
+		t.Fatal(err)
+	}
+	w.closeDay("2026-12-14")
+	if all, pc := w.one(`SELECT people FROM usage_active_totals WHERE day = '2026-12-14' AND days = 1 AND slice = 'com_sinal'`),
+		w.one(`SELECT people FROM usage_active_totals WHERE day = '2026-12-14' AND days = 1 AND slice = 'com_sinal_pc'`); all != 1 || pc != 0 {
+		t.Errorf("com sinal = %d, sem o Android = %d; quer 1 e 0", all, pc)
+	}
 
 	if err := repo.AddUses(w.ctx, map[Use]int{{UserID: ids[0], Day: date("2026-12-14"), Feature: "busca"}: 1}); err != nil {
 		t.Fatal(err)

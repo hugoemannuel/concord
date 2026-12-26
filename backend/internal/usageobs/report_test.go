@@ -127,12 +127,12 @@ func TestMontaORelatorioComODenominadorDeCadaOrigem(t *testing.T) {
 	in := reportData{
 		state:   State{FirstDay: date("2026-08-01"), SignalsSince: date("2026-10-01"), ClosedThrough: date("2026-12-25")},
 		days:    7,
-		now:     map[activeKey]int{{7, "todos", ""}: 100, {7, "com_sinal", ""}: 40, {1, "todos", ""}: 30, {30, "todos", ""}: 150, {7, "plataforma", "web"}: 3, {7, "plataforma", "windows"}: 37, {7, "versao", "0.8.0"}: 39, {7, "versao", "0.7.9"}: 1, {7, "versao", "0.7.8"}: 2},
+		now:     map[activeKey]int{{7, "todos", ""}: 100, {7, "com_sinal", ""}: 40, {7, "com_sinal_pc", ""}: 20, {1, "todos", ""}: 30, {30, "todos", ""}: 150, {7, "plataforma", "web"}: 3, {7, "plataforma", "windows"}: 37, {7, "versao", "0.8.0"}: 39, {7, "versao", "0.7.9"}: 1, {7, "versao", "0.7.8"}: 2},
 		before:  map[activeKey]int{{7, "todos", ""}: 100, {7, "com_sinal", ""}: 40, {1, "todos", ""}: 3},
-		feature: map[string]FeatureTotal{"busca": {People: 50, Times: 200}, "camera": {People: 10, Times: 12}, "gif": {People: 2, Times: 900}},
+		feature: map[string]FeatureTotal{"busca": {People: 50, Times: 200}, "camera": {People: 10, Times: 12}, "gif": {People: 2, Times: 900}, "ver_perfil": {People: 10, Times: 12}},
 		was:     map[string]FeatureTotal{"busca": {People: 20}, "camera": {People: 10}},
 		month:   map[string]FeatureTotal{"busca": {People: 60, Returnable: num(40), Returned: num(22)}},
-		since:   map[string]time.Time{"busca": date("2026-10-01"), "camera": date("2026-10-01"), "gif": date("2026-08-01")},
+		since:   map[string]time.Time{"busca": date("2026-10-01"), "camera": date("2026-10-01"), "gif": date("2026-08-01"), "ver_perfil": date("2026-10-01")},
 	}
 	r := buildReport(in)
 	rows := map[string]FeatureRow{}
@@ -145,6 +145,10 @@ func TestMontaORelatorioComODenominadorDeCadaOrigem(t *testing.T) {
 	// Função que só o app conta: a parte é das pessoas com um app que já conta.
 	if f := rows["camera"]; val(f.Share) != 25 || val(f.Returned) != nil {
 		t.Errorf("camera = %+v", f)
+	}
+	// E sem o Android na conta, quando o app de lá não conta a função.
+	if f := rows["ver_perfil"]; val(f.Share) != 50 {
+		t.Errorf("ver_perfil = %+v", f)
 	}
 	// Menos de 5 pessoas: nem as vezes nem a parte saem, só a situação.
 	if f := rows["gif"]; f.People != nil || f.Share != nil || f.Times != nil || f.Trend != "" || f.Status != StatusRare {

@@ -209,12 +209,16 @@ func lookup(totals map[activeKey]int, days int) *int {
 }
 
 // active: com quem a função se compara. A que só o app conta, com quem tem um
-// app que já conta; as outras, com todas as pessoas ativas.
+// app que conta aquela função; as outras, com todas as pessoas ativas.
 func active(f Feature, totals map[activeKey]int, days int) int {
-	if f.Source == FromApp {
-		return totals[activeKey{days, "com_sinal", ""}]
+	slice := "todos"
+	switch {
+	case f.Source == FromApp && f.Android:
+		slice = "com_sinal"
+	case f.Source == FromApp:
+		slice = "com_sinal_pc"
 	}
-	return totals[activeKey{days, "todos", ""}]
+	return totals[activeKey{days, slice, ""}]
 }
 
 func (in reportData) row(f Feature) FeatureRow {
