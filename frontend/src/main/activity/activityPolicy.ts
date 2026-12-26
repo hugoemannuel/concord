@@ -169,3 +169,14 @@ export function createRoomTracker(activityId: string): RoomTracker {
     }
   }
 }
+
+/**
+ * No Windows o WebRTC do app não esconde o endereço da rede local (chromiumFeatures,
+ * NO_MDNS): o site do jogo fica só com o público.
+ */
+export function hideLocalAddress(
+  contents: { setWebRTCIPHandlingPolicy(policy: 'default_public_interface_only'): void },
+  platform: NodeJS.Platform = process.platform
+): void {
+  if (platform === 'win32') contents.setWebRTCIPHandlingPolicy('default_public_interface_only')
+}
