@@ -18,7 +18,7 @@ function AmigoPicker({ selected, onPick }: Props): React.JSX.Element {
   // Quem abre as Configurações direto pode não ter a lista carregada ainda.
   useEffect(() => {
     const s = useFriendStore.getState()
-    if (!s.loaded && !s.loading) void s.loadAll()
+    if (!s.loaded) void s.refresh()
   }, [])
 
   if (selected) {

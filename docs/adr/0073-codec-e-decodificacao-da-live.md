@@ -79,6 +79,10 @@ evento `stats` chega em `NativeLiveSession`.
 
 ### 3. H.265 que chega e não decodifica
 
+> Emendado pela [0139](0139-imagem-da-live-volta-sozinha.md): a live no ar se recupera sozinha, o detector é o
+> `screenDecodeRecovery.ts`, a marca só sai quando nem um decodificador novo abre, e quem tem a marca também não
+> anuncia H.265 no que envia (sem isso o servidor mandava a live em H.265 mesmo assim).
+
 Opções: (a) mexer no SDP ou no `setCodecPreferences` da conexão de assinatura
 do livekit-client (descartada: frágil, o SDK remonta o SDP; mesmo motivo da ADR
 0048); (b) quem transmite republicar sem H.265 (descartada: piora a live de

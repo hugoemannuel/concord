@@ -55,6 +55,8 @@ Em ordem de chance de aparecer. Cada item é uma pergunta a responder com mediç
 
 - **Live no ar sem imagem depois de duas quedas de rede seguidas**: ao reconectar, o SDK desiste das faixas e segue
   conectado. No Windows, `OnAir` (`win/room.rs`) encerra com `disconnected`, e o app recomeça. Veja se o 0.10 faz igual.
+- **Ligar sozinho em AMD e Intel**: hoje só com placa NVIDIA (`liveCapabilities.ts`, `nvidiaOnly`), e não há mais chave
+  para ligar à mão. No Windows vale sempre o motor. Meça contra o Chromium numa AMD e numa Intel antes de abrir.
 - **`removed` separado de `disconnected`**: quem foi tirado da sala não volta sozinho (`on_room`, em `win/room.rs`).
 - **Processador**: a captura do Linux converte e reduz cada quadro no processador (`capture.rs`), o que em 4K60 custa
   caro. É o maior obstáculo para passar de 1440p60, o teto atual do app no Linux.

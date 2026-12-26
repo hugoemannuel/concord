@@ -170,6 +170,16 @@ describe('fetchChannelsForServers', () => {
     expect(store.getState().channelsByServer).toEqual({ s0: ['x'], s1: ['c1'], s2: [] })
   })
 
+  it('um servidor falhou: os outros chegam e o dele fica como estava', async () => {
+    store.setState({ channelsByServer: { s2: ['velho'] } })
+    api.listChannels.mockImplementation(async (id: string) => {
+      if (id === 's2') throw new Error('x')
+      return [{ id: 'c1' }]
+    })
+    await store.getState().fetchChannelsForServers(['s1', 's2'])
+    expect(store.getState().channelsByServer).toEqual({ s1: ['c1'], s2: ['velho'] })
+  })
+
   it('erro só loga; saiu da conta no meio descarta', async () => {
     api.listChannels.mockRejectedValue(new Error('x'))
     await store.getState().fetchChannelsForServers(['s1'])

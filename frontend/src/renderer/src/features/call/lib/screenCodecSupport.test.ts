@@ -11,6 +11,7 @@ import {
   screenCodecSupport,
   softwareMarkedCodecs
 } from './screenCodecSupport'
+import { setHevcDropped } from './hevcReceive'
 import { H264_HIGH_CONTENT_TYPE } from './screenH264Profile'
 
 const H264 = H264_CONTENT_TYPE
@@ -212,6 +213,18 @@ describe('detectScreenCodecs', () => {
     expect(encoding.encodingInfo).toHaveBeenCalledTimes(6)
     markSoftwareCodec('av1')
     expect((await detectScreenCodecs(video)).av1).toBe('software')
+  })
+
+  it('regressão: quem não abre H.265 não transmite nele (a conexão ficaria com as lives dos outros sem imagem)', async () => {
+    vi.stubGlobal('navigator', { mediaCapabilities: api({ 'video/H265': hw, [H264]: hw }) })
+    vi.stubGlobal('RTCRtpSender', { getCapabilities: () => allCaps })
+    expect((await detectScreenCodecs(video)).h265).toBe('hardware')
+    setHevcDropped(true)
+    try {
+      expect(await detectScreenCodecs(video)).toMatchObject({ h265: null, h264: 'hardware' })
+    } finally {
+      setHevcDropped(false)
+    }
   })
 
   it('sem RTCRtpSender: só VP8', async () => {

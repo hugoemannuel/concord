@@ -109,7 +109,7 @@ qual motor saiu. Tudo nulo em versões anteriores do app; aí vale o `codec_esco
 | Evento | Detalhe |
 |---|---|
 | `motor_caiu` | `quando · motivo · há quanto tempo · erro do driver`: `no ar · encoder_failed · 40 s · …`. Quando: `ao iniciar`, `no ar`, `ao recomeçar` |
-| `motor_nao_usado` | por que a live foi direto pelo Chromium: `falhou antes`, `consulta demorou`, `helper não respondeu`, `sem helper`, `windows antigo`, `borda amarela`, `vp8`, `desligado` |
+| `motor_nao_usado` | por que a live foi direto pelo Chromium: `falhou antes`, `consulta demorou`, `helper não respondeu`, `sem helper`, `windows antigo`. Só em versões antigas do app: `borda amarela`, `vp8`, `desligado` |
 | `motor_recomecou` | a sala caiu e a mesma live voltou pelo motor (rede, não motor) |
 | `encoder_recusado` | codificador tentado antes do que abriu: `NVENC H.264 1920x1080@60 · motivo` |
 | `encoder_rapido` | a placa não acompanhou e o codificador trocou qualidade por velocidade |
@@ -120,7 +120,7 @@ qual motor saiu. Tudo nulo em versões anteriores do app; aí vale o `codec_esco
 - `capture_fps`: continua sendo o que chega ao WebRTC, já no ritmo escolhido e com as repetições da
   tela parada. Para saber o que a tela entregou, use `source_fps`.
 - `transport`, `rtt_ms` e `jitter_ms`: vinham vazios do motor nativo; voltaram a ser preenchidos.
-- `codec_escolhido`: ganhou o codec pedido quando não é o automático (`… | pediu: av1`).
+- `codec_escolhido`: `… | pediu: av1` só em versões antigas, que deixavam escolher o codec.
 - O motor da sessão no painel é o da maior parte das amostras, não o do começo da live.
 
 ### O que o app Android manda (e o que não manda)
@@ -733,7 +733,7 @@ GROUP BY s.id, u.username, s.os ORDER BY 3 NULLS LAST LIMIT 30;
 | quem assiste: `recv_fps` baixo com perda 0 | não chega: quem transmite ou SFU | comparar com o `fps`/`capture_fps` de quem transmite e a pausa/camada |
 | todos os espectadores congelam juntos, perda 0, e a `capture_fps` de quem transmite oscila | a captura do Chromium no Windows (cópia do quadro para a CPU + teto de 50% de CPU do capturador) | não é rede nem codec: captura nativa no Windows (marco 2 da ADR 0031) |
 | `codec_escolhido` com "caiu no proc." ou "—" numa placa boa | marca de 7 dias (da placa, contada da primeira queda; ADR 0073) ou o Chromium sem encoder | esperar a marca vencer ou limpá-la; Linux/NVIDIA → motor nativo |
-| `decoder_falhou` (quem assiste) | o H.265 chega e quase nada decodifica nesse aparelho | na próxima abertura ele não anuncia H.265 por 3 dias e recebe a reserva H.264 (ADR 0073); muitos de uma placa → rever a ordem de codecs |
+| `decoder_falhou` (quem assiste) | o H.265 chega e quase nada decodifica nesse aparelho. `decodificador caiu` = o da placa morreu; `sem decodificador` = o processo de vídeo do Windows caiu e a janela não cria outro | o app já agiu (ADR 0139): `reassinou` ou `passou para a reserva` (H.264). `espera a própria live` = quem assiste transmite pelo Chromium, e a reserva só vem quando essa live acabar. `oferta sem H.265 recusada` = o navegador não deixou tirar o H.265 da conexão, e por isso ele continua vindo. Confira o `fps` das amostras seguintes; se nem a reserva traz imagem, é bug. Muitos `reassinou` seguidos de `passou para a reserva` numa placa → rever a ordem de codecs |
 | `concealed_pct` ≥ 3% com `recv_loss_pct` alto (app com a emenda de 25/11 da ADR 0032: a **menor** perda entre as vozes) | rede de quem ouve (todas as vozes perdem) | TCP/TURN? (o RED já está ligado) |
 | `concealed_pct` ≥ 3% com `recv_loss_pct` baixo, e alguém da mesma call com `loss_pct` (subida) alto no mesmo minuto | subida de **quem fala**, não a rede de quem ouve | olhar a rede de quem fala (`loss_pct`, `transport`, web × desktop); versões anteriores à emenda somavam as vozes e culpavam o ouvinte |
 | `concealed_pct` ≥ 3% sem perda (nem a de quem ouve, nem a subida de quem fala) | PC de quem ouve (CPU, DSP de áudio) | rever o custo do processamento local (ADR 0005) |
@@ -761,7 +761,7 @@ GROUP BY s.id, u.username, s.os ORDER BY 3 NULLS LAST LIMIT 30;
 | `live_falhou` `seletor · AbortError` | quase sempre a janela escolhida sumiu (a pessoa a fechou) | nada; o alerta não conta. Cancelar o seletor não gera evento |
 | `motor_caiu` concentrado numa placa (`encoder_gpu`) | driver ou codificador dela | ver o erro do driver no detalhe; tirar aquele codificador dessa placa |
 | `motor_caiu` em várias placas logo depois de uma versão | a versão | comparar por versão na aba Motor da live e reverter |
-| `motor_nao_usado` `falhou antes` alto | uma falha tira o motor até reabrir o app | deixar a live seguinte tentar de novo |
+| `motor_nao_usado` `falhou antes` alto | duas falhas seguidas tiram o motor por 10 minutos | ver o motivo em `motor_caiu` |
 | `drop_encode` alto, `drop_capture` ≈ 0 | o codificador não acompanha | degrau menor ou outro codec para aquela placa |
 | `drop_capture` alto | texturas presas no codificador ou no WebRTC | ver `codec_ms` no mesmo minuto |
 | `source_fps` baixo sem perda | o jogo ou o vídeo tem menos quadros | nada |
@@ -801,6 +801,10 @@ minuto da coleta (os números são do minuto anterior a ele); nas rotas, o fim d
 janela de 5 min. Nulo = não deu para ler (ex.: Windows em dev). CPU de processo
 em % da máquina inteira (100% = as 2 vCPUs). Um buraco nas duas tabelas = o
 backend estava fora; `boot_at` mudou = a máquina reiniciou.
+
+Pedido que o cliente abandonou (fechou o app no meio) sai como **499** e conta como
+4xx, não como erro do servidor; prazo esgotado e panic continuam 5xx
+(`internal/platform/clientgone`). Antes de 26/12/2026 esses pedidos eram 5xx.
 
 **Painel:** aba **Servidor** de `/observabilidade`, em blocos VPS, API e LiveKit.
 O mesmo JSON: `GET /api/obs/server?days=7` (token de um dev).

@@ -88,16 +88,15 @@ describe('takeEngineEvents', () => {
 
 describe('whySkipped', () => {
   it('o motivo de a live nem tentar o motor novo', () => {
-    const base = { pref: null, failed: false, availability: AVAILABLE }
-    expect(whySkipped({ ...base, failed: true }, 'auto')).toBe('falhou antes')
-    expect(whySkipped(base, 'vp8')).toBe('vp8')
-    expect(whySkipped({ ...base, pref: false }, 'auto')).toBe('desligado')
-    expect(whySkipped({ ...base, availability: null }, 'auto')).toBe('consulta demorou')
+    const base = { failed: false, availability: AVAILABLE }
+    expect(whySkipped({ ...base, failed: true })).toBe('falhou antes')
+    expect(whySkipped(base)).toBeNull()
+    expect(whySkipped({ ...base, availability: null })).toBe('consulta demorou')
     const old = { ...AVAILABLE, available: false, why: 'windows antigo' as const }
-    expect(whySkipped({ ...base, availability: old }, 'auto')).toBe('windows antigo')
+    expect(whySkipped({ ...base, availability: old })).toBe('windows antigo')
   })
   it('Linux e máquina sem o motor: nada a dizer', () => {
     const off = { ...AVAILABLE, available: false }
-    expect(whySkipped({ pref: null, failed: false, availability: off }, 'auto')).toBeNull()
+    expect(whySkipped({ failed: false, availability: off })).toBeNull()
   })
 })

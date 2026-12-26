@@ -1,4 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { StyleSheet } from 'react-native'
+import { night } from '../../../shared/theme/tokens'
 import type { AuthDeps } from '../lib/authFlow'
 import { useAuthStore } from '../store/authStore'
 import { ForgotPasswordForm } from './ForgotPasswordForm'
@@ -54,6 +56,26 @@ describe('LoginForm', () => {
     await type('Senha', 'errada')
     await press('Entrar')
     expect(await screen.findByText('E-mail, usuário ou senha não conferem. Confira e tente de novo.')).toBeOnTheScreen()
+  })
+
+  it('login que não bate: "Criar conta" ganha destaque; outro erro, não', async () => {
+    const filled = () => {
+      const { backgroundColor } = StyleSheet.flatten(screen.getByRole('button', { name: 'Criar conta' }).props.style)
+      return backgroundColor === night.frame
+    }
+    const login = jest.fn().mockRejectedValueOnce(httpError(401)).mockRejectedValueOnce(httpError(500))
+    const onRegister = jest.fn()
+    await render(<LoginForm deps={deps({ login })} onRegister={onRegister} onForgotPassword={() => {}} />)
+    expect(filled()).toBe(false)
+    await type('E-mail ou nome de usuário', 'ana')
+    await type('Senha', 'errada')
+    await press('Entrar')
+    await waitFor(() => expect(filled()).toBe(true))
+    await press('Criar conta')
+    expect(onRegister).toHaveBeenCalled()
+    await press('Entrar')
+    await waitFor(() => expect(login).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(filled()).toBe(false))
   })
 
   it('durante o envio o botão fica desativado', async () => {

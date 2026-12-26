@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { useAuthStore } from '../../auth/store/authStore'
+import { serverDetailFailed } from '../../servers/lib/serverDetails'
 import { fetchPendingCounts } from '../api/joinRequests'
 import { useDismissedPendingStore } from './dismissedPendingStore'
 
@@ -21,8 +22,9 @@ export const usePendingCountsStore = create<PendingCountsState>((set) => ({
       if (turn !== latest) return
       useDismissedPendingStore.getState().settle(useAuthStore.getState().user?.id ?? '', counts)
       set({ counts })
-    } catch {
+    } catch (err) {
       // Servidor antigo sem a rota, ou sem rede: fica como estava.
+      serverDetailFailed(err)
     }
   }
 }))

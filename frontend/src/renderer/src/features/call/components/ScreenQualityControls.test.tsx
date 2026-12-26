@@ -4,14 +4,13 @@ import { screenEngine } from '../lib/nativeLiveChoice'
 
 const HEVC = { codec: 'h265' as const, hardware: true, maxWidth: 8192, maxHeight: 8192, maxFps: 60 }
 const WINDOWS = { available: true, auto: true, picker: true, encoders: [HEVC] }
-const CHROMIUM = screenEngine({ pref: null, availability: null, failed: false }, 'auto', null)
-const NATIVE = screenEngine({ pref: null, availability: WINDOWS, failed: false }, 'auto', null)
+const CHROMIUM = screenEngine({ availability: null, failed: false }, null)
+const NATIVE = screenEngine({ availability: WINDOWS, failed: false }, null)
 const engine = vi.hoisted(() => ({ use: vi.fn() }))
 vi.mock('../hooks/useScreenEngine', () => ({ useScreenEngine: engine.use }))
 engine.use.mockReturnValue(CHROMIUM)
 
 import ScreenQualityControls from './ScreenQualityControls'
-import { ScreenCodecOptions } from './ScreenCodecControl'
 import { ScreenSimulcastOption } from './ScreenSimulcastToggle'
 
 const value = { resolution: '1080p', frameRate: 60 } as const
@@ -24,15 +23,28 @@ describe('ScreenQualityControls', () => {
     expect(html).toContain('Fonte mantém a resolução original, até 1440p')
   })
 
-  it('tem Avançado com o codec (Automático por padrão), também no painel da chamada', () => {
-    for (const compact of [false, true]) {
-      const html = renderToStaticMarkup(
-        <ScreenQualityControls compact={compact} value={value} onChange={() => {}} />
-      )
-      expect(html).toContain('<summary')
-      expect(html).toContain('Avançado')
-      expect(html).toMatch(/aria-pressed="true"[^>]*>Automático</)
-    }
+  // Pedido do dono: o app usa sempre o melhor da placa, sem perguntar.
+  it('não pede codec nem motor, no seletor e no painel da chamada', () => {
+    for (const profile of [CHROMIUM, NATIVE])
+      for (const compact of [false, true]) {
+        engine.use.mockReturnValueOnce(profile)
+        const html = renderToStaticMarkup(
+          <ScreenQualityControls compact={compact} value={value} onChange={() => {}} />
+        )
+        expect(html).not.toMatch(/Avançado|Codec|H\.26|VP8|AV1|alta qualidade|beta/)
+      }
+  })
+
+  it('a borda amarela só é opção na captura do Chromium', () => {
+    const border = 'Ocultar borda amarela ao transmitir'
+    const getHideBorder = (): Promise<unknown> => new Promise(() => {})
+    vi.stubGlobal('window', { api: { platform: 'win32', screenShare: { getHideBorder } } })
+    const html = (): string =>
+      renderToStaticMarkup(<ScreenQualityControls value={value} onChange={() => {}} />)
+    expect(html()).toContain(border)
+    engine.use.mockReturnValueOnce(NATIVE)
+    expect(html()).not.toContain(border)
+    vi.unstubAllGlobals()
   })
 })
 
@@ -53,7 +65,7 @@ describe('ScreenQualityControls no motor nativo', () => {
     expect(render('source')).toContain('Fonte mantém a resolução original, até 4K.')
   })
 
-  it('1440p escolhido e o motor desligado: vale a Fonte', () => {
+  it('1440p escolhido e o motor de fora: vale a Fonte', () => {
     const html = render('1440p')
     expect(html).not.toContain('>1440p<')
     expect(html).toMatch(/aria-pressed="true"[^>]*>Fonte</)
@@ -68,9 +80,7 @@ describe('ScreenQualityControls no motor nativo', () => {
       maxFps: 30
     }
     const availability = { ...WINDOWS, encoders: [cpu] }
-    engine.use.mockReturnValue(
-      screenEngine({ pref: null, availability, failed: false }, 'auto', null)
-    )
+    engine.use.mockReturnValue(screenEngine({ availability, failed: false }, null))
     expect(render('source')).toMatch(/aria-pressed="false"[^>]*disabled=""[^>]*>60 FPS</)
     expect(render('source')).toMatch(/aria-pressed="true"[^>]*>30 FPS</)
     const hd = renderToStaticMarkup(
@@ -79,52 +89,9 @@ describe('ScreenQualityControls no motor nativo', () => {
     expect(hd).toMatch(/aria-pressed="true"[^>]*>60 FPS</)
   })
 
-  it('os codecs são os que o helper codifica; na chamada, o motor é o da live no ar', () => {
-    engine.use.mockReturnValue(NATIVE)
-    expect(render('source', true)).toContain('AV1 e H.264: sua placa não codifica.')
+  it('na chamada, o motor é o da live no ar', () => {
+    render('source', true)
     expect(engine.use).toHaveBeenLastCalledWith(true)
-  })
-})
-
-describe('ScreenCodecOptions', () => {
-  const placa = { av1: 'software', h265: 'hardware', h264: 'hardware', vp8: 'software' } as const
-
-  it('VP8 escolhido; no modal explica a ordem do automático', () => {
-    const html = renderToStaticMarkup(
-      <ScreenCodecOptions value="vp8" support={null} onChange={() => {}} compact={false} />
-    )
-    expect(html).toMatch(/aria-pressed="true"[^>]*>VP8</)
-    expect(html).toMatch(/aria-pressed="false"[^>]*>Automático</)
-    expect(html).toContain(
-      'Automático usa o melhor que a sua placa de vídeo codifica: AV1, depois H.265, depois H.264.'
-    )
-    for (const label of ['AV1', 'H\\.265', 'H\\.264'])
-      expect(html).toMatch(new RegExp(`aria-pressed="false"[^>]*>${label}<`))
-  })
-
-  it('codec que a placa não codifica fica desabilitado, com a dica', () => {
-    const html = renderToStaticMarkup(
-      <ScreenCodecOptions value="auto" support={placa} onChange={() => {}} compact={false} />
-    )
-    expect(html).toMatch(/disabled=""[^>]*title="Sua placa não codifica"[^>]*>AV1</)
-    expect(html).not.toMatch(/disabled=""[^>]*>H\.265</)
-    expect(html).toContain('AV1: sua placa não codifica.')
-  })
-
-  it('H.264 só pelo processador continua disponível; AV1 e H.265 não', () => {
-    const cpu = { av1: null, h265: null, h264: 'software', vp8: 'software' } as const
-    const html = renderToStaticMarkup(
-      <ScreenCodecOptions value="auto" support={cpu} onChange={() => {}} compact />
-    )
-    expect(html).toContain('AV1 e H.265: sua placa não codifica.')
-    expect(html).not.toMatch(/disabled=""[^>]*>H\.264</)
-  })
-
-  it('durante a live avisa que vale na próxima transmissão', () => {
-    const html = renderToStaticMarkup(
-      <ScreenCodecOptions value="auto" support={null} onChange={() => {}} compact />
-    )
-    expect(html).toContain('Vale a partir da próxima transmissão.')
   })
 })
 

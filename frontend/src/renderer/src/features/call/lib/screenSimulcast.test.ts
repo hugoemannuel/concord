@@ -111,7 +111,7 @@ describe('chooseScreenSimulcast', () => {
     support: ScreenCodecSupport,
     quality: ScreenShareQuality = full,
     source = fullHd
-  ): boolean => chooseScreenSimulcast(mode, quality, source, support, 'auto')
+  ): boolean => chooseScreenSimulcast(mode, quality, source, support)
 
   it('Automático: codec na placa de vídeo e live em 1080p → liga', () => {
     expect(choose('auto', card())).toBe(true)
@@ -149,13 +149,5 @@ describe('chooseScreenSimulcast', () => {
     expect(choose('on', card({ av1: 'hardware' }))).toBe(true)
     expect(choose('off', card())).toBe(false)
     expect(choose('on', card(), { resolution: '720p', frameRate: 60 })).toBe(false)
-  })
-
-  it('o codec escolhido em Avançado é o que conta no Automático', () => {
-    const support = card({ h265: 'hardware', h264: 'software' })
-    expect(chooseScreenSimulcast('auto', full, fullHd, support, 'h264')).toBe(false)
-    expect(chooseScreenSimulcast('auto', full, fullHd, card({ h265: 'hardware' }), 'h264')).toBe(
-      true
-    )
   })
 })

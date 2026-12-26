@@ -49,22 +49,24 @@ describe('probeEncoders', () => {
     expect(await software).toEqual([CPU])
   })
 
-  it('não suportado ou não abriu: null; saiu calado: sem resposta', async () => {
+  // Regressão: um antivírus barrando a primeira abertura deixava o motor de fora até reabrir o app.
+  it('não suportado: null; não abriu ou saiu calado: pergunta de novo depois', async () => {
     const no = new FakeProbe()
     const unsupported = probeEncoders(() => no)
     no.stdout.write(line(false))
     expect(await unsupported).toBeNull()
 
-    const quiet = new FakeProbe()
-    const silent = probeEncoders(() => quiet)
-    quiet.emit('close')
-    expect(await silent).toBe('late')
+    for (const event of ['close', 'error']) {
+      const quiet = new FakeProbe()
+      const silent = probeEncoders(() => quiet)
+      quiet.emit(event)
+      expect(await silent).toBe('late')
+    }
 
-    expect(
-      await probeEncoders(() => {
-        throw new Error('ENOENT')
-      })
-    ).toBeNull()
+    const blocked = probeEncoders(() => {
+      throw new Error('EPERM')
+    })
+    expect(await blocked).toBe('late')
   })
 
   it('travou: mata e segue sem o motor nativo', async () => {
@@ -103,7 +105,6 @@ describe('nativeLiveAvailability', () => {
   const deps = (over: Partial<AvailabilityDeps> = {}): AvailabilityDeps => ({
     platform: 'win32',
     release: '10.0.22631',
-    hidesBorder: false,
     helperExists: () => true,
     nvidiaOnly: () => false,
     encoders: async () => [NVENC, CPU],
@@ -141,12 +142,11 @@ describe('nativeLiveAvailability', () => {
     expect(await nativeLiveAvailability(deps({ encoders: async () => 'late' }))).toEqual(late)
   })
 
-  // Regressão: no Windows 10 a borda amarela voltava para quem pediu para ocultá-la.
-  it('pediu sem borda amarela: no Windows 10 só o Chromium consegue', async () => {
-    const at = (release: string): Promise<unknown> =>
-      nativeLiveAvailability(deps({ release, hidesBorder: true }))
-    expect(await at('10.0.19045')).toEqual(off('borda amarela'))
-    expect(await at('10.0.22000')).toMatchObject({ available: true })
+  it('Windows 10: também sai pelo motor nativo', async () => {
+    expect(await nativeLiveAvailability(deps({ release: '10.0.19045' }))).toMatchObject({
+      available: true,
+      auto: true
+    })
   })
 
   it('Linux: como sempre, liga sozinho só com NVIDIA e usa o seletor do sistema', async () => {

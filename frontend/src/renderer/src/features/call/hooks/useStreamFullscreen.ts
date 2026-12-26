@@ -1,9 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import {
+  enterFullscreen,
+  exitFullscreen,
+  fullscreenElement,
+  onFullscreenChange
+} from '../lib/streamFullscreen'
 
 /**
- * Tela cheia de verdade (Fullscreen API) num elemento que envolve o vídeo e os
- * controles. `enabled` falso (parou de assistir, a transmissão acabou) sai da
- * tela cheia; desmontar também.
+ * Tela cheia de verdade num elemento que envolve o vídeo e os controles (no
+ * iPhone, o elemento cobrindo a janela). `enabled` falso (parou de assistir, a
+ * transmissão acabou) sai da tela cheia; desmontar também.
  */
 export function useStreamFullscreen(enabled: boolean): {
   ref: React.RefObject<HTMLDivElement | null>
@@ -15,29 +21,23 @@ export function useStreamFullscreen(enabled: boolean): {
 
   useEffect(() => {
     const el = ref.current
-    const sync = (): void => setFullscreen(!!el && document.fullscreenElement === el)
-    document.addEventListener('fullscreenchange', sync)
+    if (!el) return
+    const stop = onFullscreenChange(() => setFullscreen(fullscreenElement() === el))
     return () => {
-      document.removeEventListener('fullscreenchange', sync)
-      if (el && document.fullscreenElement === el) void document.exitFullscreen().catch(() => {})
+      stop()
+      exitFullscreen(el)
     }
   }, [])
 
   useEffect(() => {
-    const el = ref.current
-    if (!enabled && el && document.fullscreenElement === el) {
-      void document.exitFullscreen().catch(() => {})
-    }
+    if (!enabled && ref.current) exitFullscreen(ref.current)
   }, [enabled])
 
   const toggle = useCallback(() => {
     const el = ref.current
     if (!el) return
-    if (document.fullscreenElement === el) {
-      void document.exitFullscreen().catch(() => {})
-    } else if (enabled) {
-      void el.requestFullscreen().catch(() => {})
-    }
+    if (fullscreenElement() === el) exitFullscreen(el)
+    else if (enabled) enterFullscreen(el)
   }, [enabled])
 
   return { ref, active: enabled && fullscreen, toggle }

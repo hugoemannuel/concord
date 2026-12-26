@@ -13,13 +13,11 @@ import { LineBuffer } from './liveProcess'
 
 /** Windows 10 2004: antes disso não há a captura (WGC) nem o som por processo que o helper usa. */
 const MIN_WINDOWS_BUILD = 19041
-/** Windows 11: antes dele o Windows desenha a borda amarela em toda captura do helper. */
-const BORDERLESS_BUILD = 20348
 
-/** "10.0.22631" → dá para usar o motor nativo? `hidesBorder`: a pessoa pediu sem borda amarela. */
-export function windowsSupported(release: string, hidesBorder = false): boolean {
+/** "10.0.22631" → dá para usar o motor nativo? */
+export function windowsSupported(release: string): boolean {
   const [major, , build] = release.split('.').map(Number)
-  return major >= 10 && build >= (hidesBorder ? BORDERLESS_BUILD : MIN_WINDOWS_BUILD)
+  return major >= 10 && build >= MIN_WINDOWS_BUILD
 }
 
 /** O que usamos do processo da pergunta (o teste passa um falso). */
@@ -32,7 +30,7 @@ export interface ProbeChild {
 /** Driver de vídeo dormindo leva alguns segundos para abrir o codificador. */
 export const PROBE_TIMEOUT_MS = 10_000
 
-/** O que a placa codifica; null = não dá mesmo; `late` = não respondeu (agora). */
+/** O que a placa codifica; null = não dá mesmo; `late` = não abriu ou não respondeu (agora). */
 export type ProbeAnswer = NativeLiveEncoder[] | null | 'late'
 
 /** Pergunta ao helper. */
@@ -42,7 +40,7 @@ export function probeEncoders(spawnProbe: () => ProbeChild): Promise<ProbeAnswer
     try {
       child = spawnProbe()
     } catch {
-      resolve(null)
+      resolve('late')
       return
     }
     const finish = (encoders: ProbeAnswer): void => {
@@ -63,15 +61,14 @@ export function probeEncoders(spawnProbe: () => ProbeChild): Promise<ProbeAnswer
     })
     // Saiu sem dizer nada (no `exit` a resposta ainda pode estar no pipe).
     child.on('close', () => finish('late'))
-    child.on('error', () => finish(null))
+    // Não abriu: um antivírus olhando o arquivo passa, e vale perguntar de novo.
+    child.on('error', () => finish('late'))
   })
 }
 
 export interface AvailabilityDeps {
   platform: NodeJS.Platform
   release: string
-  /** "Ocultar borda amarela ao transmitir" vale nesta sessão do app (Windows). */
-  hidesBorder: boolean
   helperExists: () => boolean
   /** Linux: só placas NVIDIA na máquina. */
   nvidiaOnly: () => boolean
@@ -79,7 +76,7 @@ export interface AvailabilityDeps {
   encoders: () => Promise<ProbeAnswer>
 }
 
-/** O motivo vai para a telemetria: sem ele, uma live pelo Chromium parece escolha da pessoa. */
+/** O motivo vai para a telemetria: sem ele, não dá para saber por que a live foi pelo Chromium. */
 const missing = (why: NativeLiveMissing): NativeLiveAvailability => ({
   ...NATIVE_LIVE_UNAVAILABLE,
   why
@@ -88,7 +85,6 @@ const missing = (why: NativeLiveMissing): NativeLiveAvailability => ({
 async function windowsAvailability(d: AvailabilityDeps): Promise<NativeLiveAvailability> {
   if (!d.helperExists()) return missing('sem helper')
   if (!windowsSupported(d.release)) return missing('windows antigo')
-  if (!windowsSupported(d.release, d.hidesBorder)) return missing('borda amarela')
   const encoders = await d.encoders()
   if (encoders === 'late') return { ...missing('helper não respondeu'), late: true }
   if (!encoders?.length) return missing('helper não respondeu')

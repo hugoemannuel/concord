@@ -54,7 +54,7 @@ export function ServerView(): React.JSX.Element {
   const selectServer = useServerStore((s) => s.selectServer)
   const fetchChannels = useServerStore((s) => s.fetchChannels)
 
-  const loadFriends = useFriendStore((s) => s.loadAll)
+  const loadFriends = useFriendStore((s) => s.refresh)
 
   const closeInviteModal = useUIStore((s) => s.closeServerInviteModal)
 

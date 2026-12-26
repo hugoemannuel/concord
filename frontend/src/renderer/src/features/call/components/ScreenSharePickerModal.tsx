@@ -5,7 +5,6 @@ import Button from '../../../shared/ui/Button'
 import { notePickerCancelled } from '../lib/screenPickerCancel'
 import { pickerChoice } from '../lib/screenPickerChoice'
 import { useScreenQualityChoice } from '../hooks/useScreenQualityChoice'
-import NativeLiveToggle from './NativeLiveToggle'
 import ScreenQualityControls from './ScreenQualityControls'
 import { trapTab } from '../../../shared/lib/focusTrap'
 import { useModalBehavior } from '../../../shared/hooks/useModalBehavior'
@@ -114,7 +113,6 @@ function ScreenSharePickerModal(): React.JSX.Element | null {
         />
 
         <ScreenQualityControls value={quality} onChange={choose} />
-        <NativeLiveToggle picker="app" />
 
         <div className="mt-5 flex justify-end gap-3">
           <Button variant="ghost" onClick={cancel}>

@@ -27,8 +27,11 @@ func (h *Hub) PublishMemberNickname(event server.NicknameEvent) {
 	h.BroadcastToRoom("server:"+event.ServerID, wsevent.Marshal("server:member:nickname", event))
 }
 
+// PublishMemberJoin avisa o servidor e, com server:joined, os outros aparelhos de
+// quem entrou, que ainda não estão na sala do servidor.
 func (h *Hub) PublishMemberJoin(event server.MemberJoinEvent) {
 	h.BroadcastToRoom("server:"+event.ServerID, wsevent.Marshal("server:member:join", event))
+	h.SendToUser(event.Member.UserID, wsevent.Marshal("server:joined", map[string]string{"server_id": event.ServerID}))
 }
 
 func (h *Hub) PublishMemberLeave(event server.MemberLeaveEvent) {

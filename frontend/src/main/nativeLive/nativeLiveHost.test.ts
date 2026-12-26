@@ -204,7 +204,7 @@ describe('NativeLiveHost', () => {
     expect(await gone).toBe(0)
   })
 
-  it('desligou o motor no seletor: a escolha vai para o Chromium sem começar nada', async () => {
+  it('motor de fora por falhas: a escolha vai para o Chromium sem começar nada', async () => {
     const { host } = setup()
     await host.pick()
     expect(host.handOver()).toBe('window:42:0')

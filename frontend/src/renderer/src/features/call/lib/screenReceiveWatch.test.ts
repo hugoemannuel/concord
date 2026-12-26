@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ScreenReceiveWatch, type ReceiveParticipantLike } from './screenReceiveWatch'
-import { HEVC_GUARD } from './screenHevcDecodeGuard'
+import { DECODE_RECOVERY, type DecodeFailure } from './screenDecodeRecovery'
 import { DECODE_OVERLOAD } from './screenDecodeOverload'
 
 const TICK = 2000
@@ -53,7 +53,7 @@ function setup(people: ReceiveParticipantLike[]) {
   const deps = {
     participants: () => people,
     onOverload: vi.fn(),
-    onHevcFailed: vi.fn()
+    onHevcFailed: vi.fn<(identity: string, failure: DecodeFailure) => boolean>(() => true)
   }
   const watch = new ScreenReceiveWatch(deps)
   watch.start()
@@ -63,14 +63,47 @@ function setup(people: ReceiveParticipantLike[]) {
 beforeEach(() => vi.useFakeTimers())
 afterEach(() => vi.useRealTimers())
 
-const readingsUntilHevc = HEVC_GUARD.warmup + HEVC_GUARD.readings + 1
+const readingsUntilHevc = DECODE_RECOVERY.warmup + DECODE_RECOVERY.readings
 
 describe('ScreenReceiveWatch', () => {
-  it('regressão (GTX 970): H.265 chegando e não decodificando → avisa uma vez, com o dono da live', async () => {
+  it('regressão (GTX 970): H.265 chegando e não decodificando → avisa, com quem publica a live', async () => {
     const { deps, watch } = setup([person('bia:screen', receiving('video/H265', 26, 0), 1)])
-    await vi.advanceTimersByTimeAsync(TICK * (readingsUntilHevc + 5))
+    await vi.advanceTimersByTimeAsync(TICK * readingsUntilHevc)
     expect(deps.onHevcFailed).toHaveBeenCalledTimes(1)
-    expect(deps.onHevcFailed).toHaveBeenCalledWith('bia', expect.objectContaining({ codec: 'h265' }))
+    expect(deps.onHevcFailed).toHaveBeenCalledWith(
+      'bia:screen',
+      expect.objectContaining({ attempt: 1, rates: expect.objectContaining({ codec: 'h265' }) })
+    )
+    watch.stop()
+  })
+
+  it('regressão: a assinatura refeita some por um instante e as tentativas continuam contando', async () => {
+    const people = [person('bia', receiving('video/H265', 26, 0), 1)]
+    const { deps, watch } = setup(people)
+    await vi.advanceTimersByTimeAsync(TICK * readingsUntilHevc)
+    const [bia] = people.splice(0)
+    await vi.advanceTimersByTimeAsync(TICK * 2)
+    people.push(bia)
+    await vi.advanceTimersByTimeAsync(TICK * readingsUntilHevc * 2)
+    const attempts = deps.onHevcFailed.mock.calls.map(([, failure]) => failure.attempt)
+    expect(attempts.slice(0, 3)).toEqual([1, 2, 3])
+    watch.stop()
+  })
+
+  it('regressão: quem ouve não pôde agir: a mesma tentativa volta a cada leitura', async () => {
+    const { deps, watch } = setup([person('bia', receiving('video/H265', 26, 0), 1)])
+    deps.onHevcFailed.mockReturnValue(false)
+    await vi.advanceTimersByTimeAsync(TICK * (readingsUntilHevc + 4))
+    const attempts = deps.onHevcFailed.mock.calls.map(([, failure]) => failure.attempt)
+    expect(attempts).toEqual([1, 1, 1, 1, 1])
+    watch.stop()
+  })
+
+  it('regressão (jogo ocupando a placa): H.265 lento com camada menor pede a baixa, sem falar em falha', async () => {
+    const { deps, watch } = setup([person('bia', receiving('video/H265', 120, 20, 95))])
+    await vi.advanceTimersByTimeAsync(TICK * (readingsUntilHevc + 5))
+    expect(deps.onOverload).toHaveBeenCalledWith('bia', true)
+    expect(deps.onHevcFailed).not.toHaveBeenCalled()
     watch.stop()
   })
 

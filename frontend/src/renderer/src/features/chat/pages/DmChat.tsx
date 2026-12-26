@@ -18,7 +18,7 @@ import MobileNavButton from '../../navigation/components/MobileNavButton'
 function DmChat(): React.JSX.Element {
   const { userId } = useParams<{ userId: string }>()
   const meId = useAuthStore((s) => s.user?.id)
-  const loadFriends = useFriendStore((s) => s.loadAll)
+  const loadFriends = useFriendStore((s) => s.refresh)
   const fetchConversations = useChatStore((s) => s.fetchConversations)
   const { conversationId, error } = useDmConversation(userId)
   const { peer, look, status, online, blocked, callable, access, searchUsers } = useDmPeer(userId)

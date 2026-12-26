@@ -6,6 +6,7 @@ const servers = vi.hoisted(() => ({
   servers: [{ id: 's1', name: 'Salinha' }],
   currentServer: { id: 's1' } as { id: string } | null,
   refreshServer: vi.fn(async () => {}),
+  fetchServers: vi.fn(async () => {}),
   removeLocalServer: vi.fn(),
   updateMember: vi.fn(),
   addMember: vi.fn(),
@@ -22,6 +23,10 @@ vi.mock('../../../servers/store/serverStore', () => ({
 vi.mock('../../../../shared/store/toastStore', () => ({ showToast: toast }))
 vi.mock('../../../../app/router', () => ({ router: nav }))
 const auth = vi.hoisted(() => ({ userId: 'ana' as string | null }))
+const pending = vi.hoisted(() => ({ load: vi.fn(async () => {}) }))
+vi.mock('../../../joinrequests/store/pendingCountsStore', () => ({
+  usePendingCountsStore: { getState: () => pending }
+}))
 vi.mock('../../../auth/store/authStore', () => ({
   useAuthStore: { getState: () => ({ user: auth.userId ? { id: auth.userId } : null }) }
 }))
@@ -122,14 +127,17 @@ describe('handleRoleEvent', () => {
     expect(toast.error).not.toHaveBeenCalled()
   })
 
-  it('server:permissions:invalidate relê os canais, espalhado em até 1,5 s', async () => {
+  it('server:permissions:invalidate relê os canais e os pedidos de entrada, espalhado em até 1,5 s', async () => {
     vi.useFakeTimers()
     try {
       const { ctx, state } = fakeCtx({})
       handleRoleEvent({ type: 'server:permissions:invalidate', payload: { server_id: 's1' } }, ctx)
       expect(state().fetchChannelsForServers).not.toHaveBeenCalled()
+      expect(pending.load).not.toHaveBeenCalled()
       await vi.advanceTimersByTimeAsync(1500)
       expect(state().fetchChannelsForServers).toHaveBeenCalledWith(['s1'])
+      // Ganhei ou perdi o cargo que administra o servidor: o selo de pedidos muda.
+      expect(pending.load).toHaveBeenCalledOnce()
     } finally {
       vi.useRealTimers()
     }
@@ -175,6 +183,15 @@ describe('eventos de servidor e membros', () => {
     send('server:delete', { server_id: 's1' }, ctx)
     expect(state().handleServerDeleted).toHaveBeenCalledTimes(1)
     expect(servers.removeLocalServer).toHaveBeenCalledWith('s1')
+  })
+
+  it('server:joined (entrei por outro aparelho): relê a lista só se ele não estiver nela', () => {
+    const { ctx } = fakeCtx({})
+    send('server:joined', { server_id: 's1' }, ctx)
+    send('server:joined', {}, ctx)
+    expect(servers.fetchServers).not.toHaveBeenCalled()
+    send('server:joined', { server_id: 's2' }, ctx)
+    expect(servers.fetchServers).toHaveBeenCalledOnce()
   })
 
   it('membros: atualiza, entra e sai (só com os dados completos)', () => {

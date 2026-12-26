@@ -21,7 +21,7 @@ export function CaptureBorderOption({
   onChange: (next: boolean) => void
 }): React.JSX.Element {
   return (
-    <div className={compact ? 'mt-3 border-t border-subtle pt-3' : 'border-t border-subtle pt-4'}>
+    <div className={compact ? 'mt-3 border-t border-subtle pt-3' : 'mt-4 border-t border-subtle pt-4'}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-ds-sm font-medium text-strong">Ocultar borda amarela ao transmitir</p>

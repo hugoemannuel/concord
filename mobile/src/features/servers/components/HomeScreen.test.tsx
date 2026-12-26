@@ -8,6 +8,7 @@ import { useServersStore } from '../store/serversStore'
 import { HomeScreen } from './HomeScreen'
 
 jest.mock('expo-secure-store')
+jest.mock('expo-router', () => ({ ...jest.requireActual('expo-router'), useIsFocused: () => true }))
 jest.mock('../api/servers')
 jest.mock('../api/channels')
 jest.mock('../../chat/api/conversations', () => ({ listConversations: jest.fn().mockResolvedValue([]) }))

@@ -158,6 +158,28 @@ simples ao banco; o middleware faz um `Lock` e um incremento por pedido.
   o último pedaço (aproximação).
 - Variáveis novas (opcionais): `OBS_DISK_PATH`, `OBS_BACKUP_DIR`.
 
+## Emenda (2026-12-26): pedido que o cliente abandonou é 499, não 5xx
+
+Em 3 dias (24 a 26/12) o log teve 185 respostas 5xx; 173 têm `context canceled` no
+mesmo segundo e 169 vieram em rajadas de 3 ou mais do mesmo cliente. É quem fecha o
+app durante o carregamento: a conexão cai, as consultas param e cada handler
+responde 500 para ninguém. As rotas eram as da abertura do app (`/salinhas`,
+`/birthdays/today`, `/friends/pending`...), todas em menos de 100 ms.
+
+- `internal/platform/clientgone` (middleware global, no `newRouter`): resposta 5xx
+  com o contexto **da conexão** cancelado sai como 499, o código do nginx e do
+  Caddy. O log de pedidos, `api_metrics`, `api_route_metrics`, o resumo diário e o
+  alerta `api_errors` leem esse status. Conta como 4xx, e a latência entra igual.
+- Continuam 5xx: erro com o cliente esperando, prazo esgotado
+  (`DeadlineExceeded`), cancelamento feito pelo próprio servidor (contexto derivado
+  do pedido) e panic, mesmo com o cliente fora.
+- Servidor travado: o app desiste sozinho em 15 s, e esses pedidos também viram
+  499. Quem avisa nesse caso é o `api_slow` (a latência conta), o `db_pool` e o
+  `database_down`.
+- Descartado: comparar `context.Canceled` em cada handler (mais de 200 lugares
+  respondem 500, e a maioria não repassa o erro para fora).
+- Antes desta emenda, os 5xx das séries guardadas incluem os abandonados.
+
 ## Fontes
 
 - RED method (rate, errors, duration) e histogramas de duração por rota:

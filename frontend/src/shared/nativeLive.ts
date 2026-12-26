@@ -109,16 +109,15 @@ export type NativeLiveEvent =
   | { event: 'ended'; reason: string }
 
 /** Por que o motor nativo não serve neste Windows (telemetria, ADR 0136). */
-export type NativeLiveMissing =
-  'sem helper' | 'windows antigo' | 'borda amarela' | 'helper não respondeu'
+export type NativeLiveMissing = 'sem helper' | 'windows antigo' | 'helper não respondeu'
 
 /** O que o main sabe do motor nativo nesta máquina. */
 export interface NativeLiveAvailability {
   /** Helper presente e plataforma suportada. */
   available: boolean
   /**
-   * Liga sozinho, sem a pessoa escolher: sempre no Windows; no Linux, só com placas
-   * NVIDIA (o Chromium codificaria no processador).
+   * As lives saem por ele: sempre no Windows; no Linux, só com placas NVIDIA (o
+   * Chromium codificaria no processador).
    */
   auto: boolean
   /** A fonte é escolhida no modal do app e a prévia vem do helper (Windows). */
