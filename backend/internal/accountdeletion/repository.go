@@ -78,6 +78,9 @@ func (r *Repository) Erase(ctx context.Context, userID string) (*Erasure, error)
 	if erasure.LeftServers, err = memberOf(ctx, tx, userID); err != nil {
 		return nil, err
 	}
+	if erasure.ListedBy, err = listedBy(ctx, tx, userID); err != nil {
+		return nil, err
+	}
 	if erasure.DeletedServers, err = deleteSoleServers(ctx, tx, userID); err != nil {
 		return nil, err
 	}
@@ -139,6 +142,19 @@ func memberOf(ctx context.Context, tx pgx.Tx, userID string) ([]string, error) {
 		WHERE m.user_id = $1 AND s.owner_id <> $1`, userID)
 	if err != nil {
 		return nil, fmt.Errorf("servidores da conta: %w", err)
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[string])
+}
+
+// listedBy: amigos, quem tem pedido pendente com a conta e quem a bloqueou. Quem
+// a conta bloqueou fica de fora: não a tem em lista nenhuma e não sabe disso.
+func listedBy(ctx context.Context, tx pgx.Tx, userID string) ([]string, error) {
+	rows, err := tx.Query(ctx, `
+		SELECT addressee_id::text FROM friendships WHERE requester_id = $1
+		UNION SELECT requester_id::text FROM friendships WHERE addressee_id = $1
+		UNION SELECT blocker_id::text FROM user_blocks WHERE blocked_id = $1`, userID)
+	if err != nil {
+		return nil, fmt.Errorf("amigos da conta: %w", err)
 	}
 	return pgx.CollectRows(rows, pgx.RowTo[string])
 }

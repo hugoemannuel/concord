@@ -58,4 +58,6 @@ type Erasure struct {
 	// LeftServers: servidores de outras pessoas de que ela era membro (o cache
 	// de permissões e a lista de membros precisam saber da saída).
 	LeftServers []string
+	// ListedBy: quem tinha a conta nas listas de amigos, pendentes ou bloqueados.
+	ListedBy []string
 }

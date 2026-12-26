@@ -56,5 +56,10 @@ func (h *Hub) syncFriends(actor *user.User) {
 	if actor == nil || actor.ID == "" {
 		return
 	}
-	h.SendToUser(actor.ID, wsevent.Marshal("friend:sync", map[string]string{}))
+	h.PublishFriendSync(actor.ID)
+}
+
+// PublishFriendSync manda os aparelhos da pessoa relerem as listas de amizade.
+func (h *Hub) PublishFriendSync(userID string) {
+	h.SendToUser(userID, wsevent.Marshal("friend:sync", map[string]string{}))
 }
