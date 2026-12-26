@@ -172,8 +172,9 @@ export function createCamera({ get, set, media, busy }: CameraDeps): CameraSessi
     raw = null
     pipeline = null
     show(null)
-    // Com efeito, encerra também a câmera por trás dele.
-    releaseMediaStream(media(), stream, effect ? () => effect.destroy() : undefined)
+    releaseMediaStream(media(), stream)
+    // A câmera por trás do efeito apaga já: com a sala travada a negociação leva segundos.
+    effect?.destroy()
   }
 
   const publish = async (connection: CallMedia, stream: MediaStream): Promise<void> => {

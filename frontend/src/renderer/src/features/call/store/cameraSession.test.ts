@@ -291,6 +291,16 @@ describe('fundo de vídeo', () => {
     expect(pipelines[0].destroy).toHaveBeenCalledTimes(1)
   })
 
+  it('regressão: com a sala travada, desligar apaga a câmera na hora', async () => {
+    blur()
+    const { camera, media, on } = setup()
+    await on()
+    media.unpublish.mockReturnValueOnce(new Promise(() => {})) // a negociação não termina
+    void camera.toggle()
+    expect(media.unpublish).toHaveBeenCalledWith(pipelines[0].stream)
+    expect(pipelines[0].destroy).toHaveBeenCalledTimes(1)
+  })
+
   it('encerrar a chamada encerra o pipeline', async () => {
     blur()
     const { leave, on } = setup()
