@@ -1,14 +1,19 @@
-import type { ReceiveRates } from './screenReceiveRates'
+import { lostDecoder, type DecodeFailure } from './screenDecodeRecovery'
 import { isBasicRenderDriver, screenGpu } from './screenGpu'
 
-// O H.265 de uma live chegou e não decodificou neste aparelho
-// (screenHevcDecodeGuard): o processo principal grava a marca, e a próxima
-// abertura não anuncia o H.265 para receber; a telemetria da live leva o
-// evento `decoder_falhou`. Sem aviso na tela por enquanto (texto de UI precisa
-// de aprovação). Ver docs/adr/0073.
+// O H.265 de uma live chegou e não abriu neste aparelho (screenDecodeRecovery):
+// a telemetria da live leva o evento `decoder_falhou`, com o que o app fez. Se nem
+// um decodificador novo da placa abriu, o processo principal grava a marca, e a próxima
+// abertura não anuncia o H.265 para receber. Sem aviso na tela por enquanto (texto
+// de UI precisa de aprovação). Ver docs/adr/0073 e 0139.
 
 interface HevcFailureApi {
   hevcDecodeFailed(): void
+}
+
+/** A falha e o que o app fez com ela (screenReception). */
+export type HevcFailure = Pick<DecodeFailure, 'rates' | 'cardFails'> & {
+  action: 'reassinou' | 'passou para a reserva'
 }
 
 /** streamerId → detalhe do evento, até a próxima amostra (ou o fim) da live levar. */
@@ -20,8 +25,12 @@ const PENDING_MAX_MS = 2 * 60_000
 const decimal = (value: number): string =>
   value.toLocaleString('pt-BR', { maximumFractionDigits: 1 })
 
-export function hevcFailureDetail(rates: ReceiveRates): string {
-  return `h265: ${decimal(rates.receivedFps)} chegam, ${decimal(rates.decodedFps)} decodificados por segundo`
+const LOST = { caiu: 'decodificador caiu', sem: 'sem decodificador' } as const
+
+export function hevcFailureDetail({ rates, action }: HevcFailure): string {
+  const lost = lostDecoder(rates.decoder)
+  const seen = `h265: ${decimal(rates.receivedFps)} chegam, ${decimal(rates.decodedFps)} decodificados por segundo`
+  return [seen, ...(lost ? [LOST[lost]] : []), action].join('; ')
 }
 
 const appApi = (): HevcFailureApi | undefined =>
@@ -33,13 +42,13 @@ const appApi = (): HevcFailureApi | undefined =>
  */
 export function reportHevcDecodeFailure(
   streamerId: string,
-  rates: ReceiveRates,
+  failure: HevcFailure,
   gpu = screenGpu(),
   api: HevcFailureApi | undefined = appApi()
 ): boolean {
   if (isBasicRenderDriver(gpu)) return false
-  api?.hevcDecodeFailed()
-  const detail = hevcFailureDetail(rates) + (api ? '' : ' (navegador, sem marca)')
+  if (failure.cardFails) api?.hevcDecodeFailed()
+  const detail = hevcFailureDetail(failure) + (api ? '' : ' (navegador, sem marca)')
   pending.set(streamerId, { detail, at: Date.now() })
   return true
 }

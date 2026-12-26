@@ -8,7 +8,7 @@ import {
 import type { ReceiveRates } from './screenReceiveRates'
 
 // Intel UHD 730: 52 chegam, 18 decodificados, 44 ms por quadro.
-const choking: ReceiveRates = { codec: 'h264', receivedFps: 52, decodedFps: 18, decodeMs: 44, lossRatio: 0 }
+const choking: ReceiveRates = { codec: 'h264', decoder: 'ExternalDecoder', receivedFps: 52, decodedFps: 18, decodeMs: 44, lossRatio: 0 }
 const fine: ReceiveRates = { ...choking, decodedFps: 52, decodeMs: 4 }
 
 const MIN = 60_000

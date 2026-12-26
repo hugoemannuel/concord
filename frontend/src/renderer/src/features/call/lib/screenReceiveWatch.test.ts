@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ScreenReceiveWatch, type ReceiveParticipantLike } from './screenReceiveWatch'
-import { HEVC_GUARD } from './screenHevcDecodeGuard'
+import { DECODE_RECOVERY } from './screenDecodeRecovery'
 import { DECODE_OVERLOAD } from './screenDecodeOverload'
 
 const TICK = 2000
@@ -63,14 +63,29 @@ function setup(people: ReceiveParticipantLike[]) {
 beforeEach(() => vi.useFakeTimers())
 afterEach(() => vi.useRealTimers())
 
-const readingsUntilHevc = HEVC_GUARD.warmup + HEVC_GUARD.readings + 1
+const readingsUntilHevc = DECODE_RECOVERY.warmup + DECODE_RECOVERY.readings
 
 describe('ScreenReceiveWatch', () => {
-  it('regressão (GTX 970): H.265 chegando e não decodificando → avisa uma vez, com o dono da live', async () => {
+  it('regressão (GTX 970): H.265 chegando e não decodificando → avisa, com quem publica a live', async () => {
     const { deps, watch } = setup([person('bia:screen', receiving('video/H265', 26, 0), 1)])
-    await vi.advanceTimersByTimeAsync(TICK * (readingsUntilHevc + 5))
+    await vi.advanceTimersByTimeAsync(TICK * readingsUntilHevc)
     expect(deps.onHevcFailed).toHaveBeenCalledTimes(1)
-    expect(deps.onHevcFailed).toHaveBeenCalledWith('bia', expect.objectContaining({ codec: 'h265' }))
+    expect(deps.onHevcFailed).toHaveBeenCalledWith(
+      'bia:screen',
+      expect.objectContaining({ attempt: 1, rates: expect.objectContaining({ codec: 'h265' }) })
+    )
+    watch.stop()
+  })
+
+  it('regressão: a assinatura refeita some por um instante e as tentativas continuam contando', async () => {
+    const people = [person('bia', receiving('video/H265', 26, 0), 1)]
+    const { deps, watch } = setup(people)
+    await vi.advanceTimersByTimeAsync(TICK * readingsUntilHevc)
+    const [bia] = people.splice(0)
+    await vi.advanceTimersByTimeAsync(TICK * 2)
+    people.push(bia)
+    await vi.advanceTimersByTimeAsync(TICK * 200)
+    expect(deps.onHevcFailed.mock.calls.map(([, failure]) => failure.attempt)).toEqual([1, 2, 3])
     watch.stop()
   })
 

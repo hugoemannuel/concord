@@ -132,7 +132,6 @@ export class CallMedia {
     serveScreenEncoder(this.room, async () =>
       this.nativeScreen ? this.nativeScreen.encoderInfo() : this.screen.encoderInfo()
     )
-    this.reception = new ScreenReception(this.room)
 
     // Rajadas de eventos viram uma emissão só, depois do handler do SDK. Numa
     // reconexão completa ele desmonta todos os participantes e só depois muda
@@ -145,6 +144,7 @@ export class CallMedia {
         if (!this.closing) this.emitRemoteMedia()
       })
     }
+    this.reception = new ScreenReception(this.room, refresh)
     const published = (): void => {
       this.reception.apply()
       refresh()
@@ -154,7 +154,10 @@ export class CallMedia {
       .on(RoomEvent.TrackUnpublished, refresh)
       .on(RoomEvent.LocalTrackUnpublished, ({ track }) => stopBackupCopies(track))
       .on(RoomEvent.TrackSubscribed, refresh)
-      .on(RoomEvent.TrackUnsubscribed, refresh)
+      .on(RoomEvent.TrackUnsubscribed, (_track, _publication, { identity }) => {
+        this.reception.unsubscribed(identity)
+        refresh()
+      })
       .on(RoomEvent.TrackMuted, refresh)
       .on(RoomEvent.TrackUnmuted, refresh)
       .on(RoomEvent.ParticipantConnected, published)
@@ -360,11 +363,10 @@ export class CallMedia {
 
     const media: RemoteMedia = {
       streams: toStreams('voice'),
-      screenStreams: toStreams('screen'),
+      ...this.reception.keepScreens(toStreams('screen'), availableScreens),
       screenAudioStreams: toStreams('screenAudio'),
       videoStreams: toStreams('camera'),
       mediaPeers,
-      availableScreens,
       reconnecting
     }
     this.cache.prune(inUse)

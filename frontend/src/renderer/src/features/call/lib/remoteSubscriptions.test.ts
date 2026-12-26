@@ -140,6 +140,23 @@ describe('RemoteSubscriptions', () => {
     subs.apply(people)
     expect(screen.isDesired).toBe(false)
   })
+
+  it('refazendo a assinatura da live: solta só o vídeo dela e assina de novo depois', () => {
+    const screen = publication('screen_share', 'video')
+    const screenAudio = publication('screen_share_audio', 'audio')
+    const people = [participant('bia:screen', [screen, screenAudio])]
+    const subs = new RemoteSubscriptions()
+    subs.setWatched(['bia'])
+    subs.apply(people)
+    expect(subs.setRenewing('bia:screen', true)).toBe(true)
+    subs.apply(people)
+    expect([screen.isDesired, screenAudio.isDesired]).toEqual([false, true])
+    expect(subs.setRenewing('bia:screen', false)).toBe(true)
+    expect(subs.setRenewing('bia:screen', false)).toBe(false)
+    subs.apply(people)
+    expect(screen.isDesired).toBe(true)
+  })
+
   it('regressão (UHD 730): decodificador não dá conta → a live dessa pessoa vem na camada baixa, e volta', () => {
     const screen = { ...publication('screen_share', 'video'), setVideoQuality: vi.fn() }
     const camera = { ...publication('camera', 'video'), setVideoQuality: vi.fn() }

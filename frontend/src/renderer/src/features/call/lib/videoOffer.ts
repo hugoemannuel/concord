@@ -1,20 +1,42 @@
+import { receivesHevc, withoutHevc } from './hevcReceive'
 import { highH264Required, keepHighH264 } from './screenH264Profile'
 
 // Os codecs que cada vídeo oferece ao servidor. O SDK não deixa escolher nem dá
-// acesso ao transceiver antes da oferta, daí o desvio no addTransceiver. A regra de
-// hoje: o H.264 da tela só no High quando a placa só codifica nele (ADR 0049).
+// acesso ao transceiver antes da oferta, daí o desvio no addTransceiver. As regras:
+// - o H.264 da tela só no High quando a placa só codifica nele (ADR 0049);
+// - quem não abre o H.265 não o cita em vídeo nenhum, nem no que envia: o servidor
+//   junta os codecs da conexão inteira e mandaria a live nele (ADR 0139).
 
 const isScreenVideo = (track: MediaStreamTrack | string): boolean =>
   typeof track !== 'string' && track.kind === 'video' && !!track.getSettings().displaySurface
 
-function prefer(transceiver: RTCRtpTransceiver, track: MediaStreamTrack | string): void {
-  if (!highH264Required() || !isScreenVideo(track)) return
-  const codecs = globalThis.RTCRtpSender?.getCapabilities('video')?.codecs
+const isVideo = (track: MediaStreamTrack | string): boolean =>
+  (typeof track === 'string' ? track : track.kind) === 'video'
+
+type Rule = (codecs: RTCRtpCodec[]) => RTCRtpCodec[]
+
+/** As regras que valem para esse vídeo agora ([] = segue o padrão do navegador). */
+function rulesFor(track: MediaStreamTrack | string): Rule[] {
+  const rules: Rule[] = []
+  if (isVideo(track) && !receivesHevc()) rules.push(withoutHevc)
+  if (highH264Required() && isScreenVideo(track)) rules.push(keepHighH264)
+  return rules
+}
+
+function prefer(
+  transceiver: RTCRtpTransceiver,
+  track: MediaStreamTrack | string,
+  direction?: RTCRtpTransceiverDirection
+): void {
+  const rules = rulesFor(track)
+  if (rules.length === 0) return
+  const side = direction === 'recvonly' ? globalThis.RTCRtpReceiver : globalThis.RTCRtpSender
+  const codecs = side?.getCapabilities('video')?.codecs
   if (!codecs) return
   try {
-    transceiver.setCodecPreferences(keepHighH264(codecs))
+    transceiver.setCodecPreferences(rules.reduce((left, rule) => rule(left), codecs))
   } catch {
-    /* Sem a preferência a live sai como antes (H.264 no processador). */
+    /* Sem a preferência o vídeo sai como antes (H.264 no processador, H.265 na oferta). */
   }
 }
 
@@ -34,7 +56,7 @@ export function installVideoOffer(
     init?: RTCRtpTransceiverInit
   ): RTCRtpTransceiver {
     const transceiver = original.call(this, track, init)
-    prefer(transceiver, track)
+    prefer(transceiver, track, init?.direction)
     return transceiver
   }
 }

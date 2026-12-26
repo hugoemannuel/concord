@@ -36,6 +36,8 @@ export class RemoteSubscriptions {
   private pause: VideoPauseState = { windowHidden: false, offscreen: new Set(), pip: null }
   /** Identidade → a live dela na camada de baixo (true) ou de volta à de cima (false). */
   private decodeLimited = new Map<string, boolean>()
+  /** Identidades com o vídeo da live solto para ser assinado de novo (screenReception). */
+  private renewing = new Set<string>()
 
   setWatched(userIds: string[]): void {
     this.watched = new Set(userIds)
@@ -57,6 +59,14 @@ export class RemoteSubscriptions {
     this.decodeLimited.set(identity, low)
   }
 
+  /** Solta o vídeo da live dessa identidade (true) ou libera a assinatura nova; true se mudou. */
+  setRenewing(identity: string, on: boolean): boolean {
+    if (this.renewing.has(identity) === on) return false
+    if (on) this.renewing.add(identity)
+    else this.renewing.delete(identity)
+    return true
+  }
+
   /** true se mudou (quem chama reaplica). */
   setPause(pause: VideoPauseState): boolean {
     const same = samePause(this.pause, pause)
@@ -74,7 +84,9 @@ export class RemoteSubscriptions {
   private applyPerson(participant: RemoteParticipantLike): void {
     const owner = mediaOwner(participant.identity)
     for (const publication of participant.trackPublications.values()) {
-      const want = wantsSubscription(publication.source as TrackSourceName, owner, this.watched)
+      const want =
+        wantsSubscription(publication.source as TrackSourceName, owner, this.watched) &&
+        !(publication.source === 'screen_share' && this.renewing.has(participant.identity))
       // Com autoSubscribe desligado, isDesired começa false.
       if (publication.isDesired !== want) publication.setSubscribed(want)
       if (want && publication.kind === 'video') this.applyVideo(participant.identity, owner, publication)

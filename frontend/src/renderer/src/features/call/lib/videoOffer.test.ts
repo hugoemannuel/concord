@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { setHevcDropped } from './hevcReceive'
 import { requireHighH264 } from './screenH264Profile'
 import { installVideoOffer } from './videoOffer'
 
@@ -37,6 +38,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   requireHighH264(false)
+  setHevcDropped(false)
   vi.unstubAllGlobals()
 })
 
@@ -70,6 +72,37 @@ describe('installVideoOffer', () => {
       throw new Error('InvalidModificationError')
     })
     expect(proto.addTransceiver(screenTrack)).toBe(transceiver)
+  })
+
+  it('regressão: não abro H.265 → a câmera que envio também não o anuncia (o servidor mandaria a live nele)', () => {
+    const { proto, transceiver } = fakePeerConnection()
+    requireHighH264(false)
+    vi.stubGlobal('RTCRtpReceiver', { getCapabilities: () => ({ codecs: [BASELINE, HIGH, RTX] }) })
+    proto.addTransceiver(cameraTrack, { direction: 'sendonly' })
+    expect(transceiver.setCodecPreferences).toHaveBeenCalledWith([BASELINE, MAIN, HIGH_MODE0, HIGH, RTX])
+  })
+
+  it('não abro H.265 → a tela que envio fica no High e sem ele', () => {
+    const { proto, transceiver } = fakePeerConnection()
+    vi.stubGlobal('RTCRtpReceiver', { getCapabilities: () => ({ codecs: [BASELINE, HIGH, RTX] }) })
+    proto.addTransceiver(screenTrack, { direction: 'sendonly' })
+    expect(transceiver.setCodecPreferences).toHaveBeenCalledWith([HIGH, RTX])
+  })
+
+  it('o H.265 falhou nesta sessão: some também do que só recebe', () => {
+    const { proto, transceiver } = fakePeerConnection()
+    vi.stubGlobal('RTCRtpReceiver', { getCapabilities: () => ({ codecs: [H265, HIGH, RTX] }) })
+    setHevcDropped(true)
+    proto.addTransceiver('video', { direction: 'recvonly' })
+    expect(transceiver.setCodecPreferences).toHaveBeenCalledWith([HIGH, RTX])
+  })
+
+  it('som nunca muda, mesmo sem H.265', () => {
+    const { proto, transceiver } = fakePeerConnection()
+    setHevcDropped(true)
+    proto.addTransceiver('audio')
+    proto.addTransceiver(screenAudio)
+    expect(transceiver.setCodecPreferences).not.toHaveBeenCalled()
   })
 
   it('instalar duas vezes não empilha o desvio', () => {

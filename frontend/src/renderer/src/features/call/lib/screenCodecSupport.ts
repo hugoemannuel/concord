@@ -3,6 +3,7 @@
 // codifica (null). Pergunta ao Chromium no tamanho da live e guarda a resposta
 // na sessão. Ver docs/adr/0020-qualidade-das-lives.md.
 
+import { receivesHevc, withoutHevc } from './hevcReceive'
 import { H264_HIGH_CONTENT_TYPE } from './screenH264Profile'
 import { isBasicRenderDriver, screenGpu } from './screenGpu'
 
@@ -81,8 +82,13 @@ function markedSoftware(codec: ScreenVideoCodec, gpu: string): boolean {
   return mark !== null && mark.gpu === gpu && Date.now() - mark.at < MARK_TTL_MS
 }
 
-const senderCapabilities = (): SenderCapabilities =>
-  globalThis.RTCRtpSender?.getCapabilities?.('video') ?? null
+/** Quem não abre o H.265 não transmite nele: a conexão não pode anunciá-lo (videoOffer). */
+function senderCapabilities(): SenderCapabilities {
+  const capabilities: SenderCapabilities =
+    globalThis.RTCRtpSender?.getCapabilities?.('video') ?? null
+  if (!capabilities || receivesHevc()) return capabilities
+  return { codecs: withoutHevc(capabilities.codecs) }
+}
 
 const hasCodec = (capabilities: SenderCapabilities, mime: string): boolean =>
   !!capabilities?.codecs.some((codec) => codec.mimeType.toLowerCase() === mime.toLowerCase())
@@ -194,7 +200,7 @@ const cache = new Map<string, Promise<ScreenCodecSupport>>()
 
 /** Detecção com cache por sessão (por tamanho/fps/bitrate da live). */
 export function detectScreenCodecs(video: ScreenVideoShape): Promise<ScreenCodecSupport> {
-  const key = `${video.width}x${video.height}@${video.framerate}:${video.bitrate}`
+  const key = `${video.width}x${video.height}@${video.framerate}:${video.bitrate}:${receivesHevc()}`
   let support = cache.get(key)
   if (!support) {
     const api = globalThis.navigator?.mediaCapabilities as EncodingInfoApi | undefined
