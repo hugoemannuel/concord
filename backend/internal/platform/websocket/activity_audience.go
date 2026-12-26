@@ -127,3 +127,12 @@ func userRooms(ids []string) []string {
 	}
 	return rooms
 }
+
+// Acquaintances: os do PresenceAudience, com quem bloqueou ou foi bloqueado.
+func (a *SQLAudience) Acquaintances(ctx context.Context, userID string) ([]string, error) {
+	rows, err := a.db.Query(ctx, linkedPeople+" UNION "+groupPeople, userID)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[string])
+}

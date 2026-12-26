@@ -16,9 +16,13 @@ import (
 // aviso em tempo real, a consulta e o cartão de perfil. Na dúvida (banco fora),
 // só a própria pessoa fica sabendo.
 
-// PresenceAudience diz quem pode ver o status de userID (relações simétricas).
+// PresenceAudience diz quem pode ver o que é de userID (relações simétricas).
 type PresenceAudience interface {
+	// PresenceAudience: quem vê o status.
 	PresenceAudience(ctx context.Context, userID string) ([]string, error)
+	// Acquaintances: quem conhece a pessoa, e por isso vê o @ dela. São os do status
+	// mais os bloqueados: na lista de membros do servidor eles continuam vendo o @.
+	Acquaintances(ctx context.Context, userID string) ([]string, error)
 }
 
 func (h *Hub) SetPresenceAudience(a PresenceAudience) {
@@ -32,33 +36,48 @@ const presenceAudienceTimeout = 3 * time.Second
 var errNoPresenceAudience = errors.New("ninguém disse quem pode ver o status")
 
 // presenceViewers: quem pode ver o status de userID, com a própria pessoa. Com
-// erro, só ela. Consulta o banco: chame fora do lock. Sem cache, de propósito:
-// quem acabou de virar amigo ou de entrar no servidor já aparece certo.
+// erro, só ela.
 func (h *Hub) presenceViewers(ctx context.Context, userID string) (map[string]struct{}, error) {
-	allowed := map[string]struct{}{userID: {}}
+	return h.peopleOf(ctx, userID, PresenceAudience.PresenceAudience)
+}
+
+// peopleOf: a própria pessoa e os de query; com erro, só ela. Consulta o banco:
+// chame fora do lock. Sem cache, de propósito: quem acabou de virar amigo ou de
+// entrar no servidor já aparece certo.
+func (h *Hub) peopleOf(ctx context.Context, userID string, query func(PresenceAudience, context.Context, string) ([]string, error)) (map[string]struct{}, error) {
+	people := map[string]struct{}{userID: {}}
 	h.mu.RLock()
 	provider := h.viewers
 	h.mu.RUnlock()
 	if provider == nil {
-		return allowed, errNoPresenceAudience
+		return people, errNoPresenceAudience
 	}
 	ctx, cancel := context.WithTimeout(ctx, presenceAudienceTimeout)
 	defer cancel()
-	ids, err := provider.PresenceAudience(ctx, userID)
+	ids, err := query(provider, ctx, userID)
 	for _, id := range ids {
-		allowed[id] = struct{}{}
+		people[id] = struct{}{}
 	}
-	return allowed, err
+	return people, err
 }
 
 // viewersOrSelf é o presenceViewers de quem avisa: a falha vai para o log e o
 // aviso fica só com a própria pessoa.
 func (h *Hub) viewersOrSelf(userID string) map[string]struct{} {
-	allowed, err := h.presenceViewers(context.Background(), userID)
-	if err != nil {
-		log.Printf("[ws] quem vê o status de %s: %v", userID, err)
+	return selfOnError(userID)(h.presenceViewers(context.Background(), userID))
+}
+
+func (h *Hub) acquaintancesOrSelf(userID string) map[string]struct{} {
+	return selfOnError(userID)(h.peopleOf(context.Background(), userID, PresenceAudience.Acquaintances))
+}
+
+func selfOnError(userID string) func(people map[string]struct{}, err error) map[string]struct{} {
+	return func(people map[string]struct{}, err error) map[string]struct{} {
+		if err != nil {
+			log.Printf("[ws] quem vê o status e o @ de %s: %v", userID, err)
+		}
+		return people
 	}
-	return allowed
 }
 
 // broadcastPick entrega a cada conexão o evento que pick escolher para a pessoa
@@ -75,17 +94,23 @@ func (h *Hub) broadcastPick(pick func(userID string) []byte) {
 
 // PublishUserUpdate manda o perfil novo (nome, avatar, banner, bio...) para todo
 // mundo, porque a pessoa aparece em mensagens e rankings. O status dentro dele só
-// vai a quem pode vê-lo; para os outros, é o de quem está offline.
+// vai a quem pode vê-lo (para os outros, é o de quem está offline), e o @, a quem
+// conhece a pessoa, como no cartão de perfil (user.forViewer).
 func (h *Hub) PublishUserUpdate(profile user.PublicProfile) {
-	allowed := h.viewersOrSelf(profile.ID)
+	viewers, known := h.viewersOrSelf(profile.ID), h.acquaintancesOrSelf(profile.ID)
 	full := userUpdateEvent(profile)
 	profile.Status = user.StatusOffline
-	hidden := userUpdateEvent(profile)
+	noStatus := userUpdateEvent(profile)
+	profile.Username = ""
+	stranger := userUpdateEvent(profile)
 	h.broadcastPick(func(userID string) []byte {
-		if _, ok := allowed[userID]; ok {
+		if _, ok := viewers[userID]; ok {
 			return full
 		}
-		return hidden
+		if _, ok := known[userID]; ok {
+			return noStatus
+		}
+		return stranger
 	})
 }
 
