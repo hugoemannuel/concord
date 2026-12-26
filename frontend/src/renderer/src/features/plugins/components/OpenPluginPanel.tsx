@@ -1,8 +1,9 @@
-import type { RefObject } from 'react'
+import { useEffect, type RefObject } from 'react'
 import type { ServerPlugin } from '../api/plugins'
 import { usePluginSession } from '../hooks/usePluginSession'
 import type { PluginPlace } from '../lib/channelFeed'
 import { useServerStore } from '../../servers/store/serverStore'
+import { countUse } from '../../usage/lib/countUse'
 import PluginPanel from './PluginPanel'
 import SendConfirmModal from './SendConfirmModal'
 
@@ -23,6 +24,10 @@ export default function OpenPluginPanel({
 }): React.JSX.Element {
   const session = usePluginSession(plugin, place)
   const channelName = useServerStore((s) => s.channels.find((c) => c.id === place.channelId)?.name ?? '')
+  // Só que um plugin foi aberto, nunca qual (docs/adr/0137).
+  useEffect(() => {
+    if (!testing) countUse('abrir_plugin')
+  }, [testing])
   return (
     <PluginPanel plugin={plugin} session={session} canReport={!testing} onClose={onClose} anchorRef={anchorRef}>
       {session.sending !== null && (
