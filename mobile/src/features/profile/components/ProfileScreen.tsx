@@ -4,31 +4,58 @@ import { colors, spacing } from '../../../shared/theme/tokens'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
 import { IconButton } from '../../../shared/ui/IconButton'
+import { useAuthStore } from '../../auth/store/authStore'
 import { BotCardExtras } from '../../bots/components/card/BotCardExtras'
 import { CardProfileNotice } from '../../memberProfiles/components/CardProfileNotice'
 import { useServerProfiles } from '../../memberProfiles/hooks/useServerProfiles'
 import { overlayProfile } from '../../memberProfiles/lib/memberProfile'
 import { PersonalNotes } from '../../personalNotes/components/PersonalNotes'
 import { useCardPresence } from '../hooks/useCardPresence'
+import { useMutuals } from '../hooks/useMutuals'
 import { useProfileCard } from '../hooks/useProfileCard'
 import { isCommunityBot } from '../lib/profileKind'
+import { profileTabs, resolveProfileTab, type ProfileTab } from '../lib/profileTabs'
 import { ProfileCard } from './card/ProfileCard'
 import { ProfileActions, type ProfileNavigation } from './ProfileActions'
+import { MutualFriendsList, MutualServersList, ProfileTabStrip } from './ProfileMutualTabs'
 
 interface ProfileScreenProps extends ProfileNavigation {
   userId: string
   onBack: () => void
   onOpenLink?: (url: string) => void
+  onOpenProfile?: (userId: string) => void
+  onOpenServer?: (serverId: string) => void
   /** Aberto de um servidor: o cartão mostra apelido, cargos e "neste servidor". */
   serverId?: string
 }
 
-/** Cartão de uma pessoa em tela cheia: carregando, erro (com tentar de novo) ou o cartão. */
-export function ProfileScreen({ userId, onBack, onOpenLink, serverId, onOpenConversation, onCalling }: ProfileScreenProps) {
+/** Tela de perfil completo: cartão, abas (Sobre mim / Servidores em comum / Amigos em comum) e ações. */
+export function ProfileScreen({
+  userId,
+  onBack,
+  onOpenLink,
+  onOpenProfile,
+  onOpenServer,
+  serverId,
+  onOpenConversation,
+  onCalling
+}: ProfileScreenProps) {
+  const meId = useAuthStore((s) => s.user?.id)
+  const isMe = Boolean(meId && meId === userId)
   const { profile, status, reload } = useProfileCard(userId)
   const presence = useCardPresence(userId)
+  const mutuals = useMutuals(userId)
   const own = useServerProfiles(serverId)[userId]
   const [showGlobal, setShowGlobal] = useState(false)
+  const [requestedTab, setRequestedTab] = useState<ProfileTab>('about')
+  const tabs = profileTabs({
+    isMe,
+    mutualServersCount: mutuals.servers.length,
+    mutualFriendsCount: mutuals.friends.length,
+    mutualLoading: mutuals.loading
+  })
+  const activeTab = resolveProfileTab(requestedTab, tabs)
+
   return (
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <View style={styles.header}>
@@ -37,10 +64,29 @@ export function ProfileScreen({ userId, onBack, onOpenLink, serverId, onOpenConv
       {profile ? (
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           {own ? <CardProfileNotice showingGlobal={showGlobal} onToggle={() => setShowGlobal((g) => !g)} /> : null}
-          <ProfileCard profile={showGlobal ? profile : overlayProfile(profile, own)} status={presence} onOpenLink={onOpenLink} serverId={own && showGlobal ? undefined : serverId} />
-          {isCommunityBot(profile) ? <BotCardExtras botId={profile.id} serverId={serverId} /> : null}
-          <PersonalNotes profile={profile} />
-          <ProfileActions profile={profile} serverId={serverId} onOpenConversation={onOpenConversation} onCalling={onCalling} />
+          <ProfileCard
+            profile={showGlobal ? profile : overlayProfile(profile, own)}
+            status={presence}
+            onOpenLink={onOpenLink}
+            serverId={own && showGlobal ? undefined : serverId}
+          />
+          <ProfileTabStrip tabs={tabs} active={activeTab} onSelect={setRequestedTab} />
+          {activeTab === 'about' ? (
+            <>
+              {isCommunityBot(profile) ? <BotCardExtras botId={profile.id} serverId={serverId} /> : null}
+              <PersonalNotes profile={profile} />
+              <ProfileActions
+                profile={profile}
+                serverId={serverId}
+                onOpenConversation={onOpenConversation}
+                onCalling={onCalling}
+              />
+            </>
+          ) : activeTab === 'servers' ? (
+            <MutualServersList servers={mutuals.servers} loading={mutuals.loading} onSelect={onOpenServer} />
+          ) : (
+            <MutualFriendsList friends={mutuals.friends} loading={mutuals.loading} onSelect={onOpenProfile} />
+          )}
         </ScrollView>
       ) : status === 'error' ? (
         <View style={styles.center}>

@@ -15,6 +15,7 @@ export default function CardAvatar({
   surface,
   fallbackClassName,
   onEditProfile,
+  onOpenProfile,
   onEdit
 }: {
   /** Sem id (prévia): não usa o profileStore e mostra o rascunho. */
@@ -26,6 +27,8 @@ export default function CardAvatar({
   surface: string
   fallbackClassName?: string
   onEditProfile?: () => void
+  /** No cartão flutuante de outra pessoa: clicar no avatar abre a tela de perfil completo. */
+  onOpenProfile?: () => void
   onEdit?: () => void
 }): React.JSX.Element {
   return (
@@ -53,6 +56,16 @@ export default function CardAvatar({
         >
           <PencilIcon className="h-4 w-4" />
           Editar perfil
+        </button>
+      )}
+      {!onEditProfile && !onEdit && onOpenProfile && (
+        <button
+          type="button"
+          onClick={onOpenProfile}
+          aria-label={`Ver perfil completo de ${name}`}
+          className="focus-ring absolute inset-1.5 flex cursor-pointer items-center justify-center rounded-full bg-black/55 text-ds-xxs font-bold uppercase text-white opacity-0 transition-opacity hover:opacity-100 focus-visible:opacity-100 on-media"
+        >
+          Ver perfil
         </button>
       )}
       {onEdit && (

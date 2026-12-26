@@ -1,6 +1,6 @@
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import { isMaestroIdentity, T18 } from '../../music/lib/music'
-import { useProfileCardStore } from '../store/profileCardStore'
+import { useProfileModalStore } from '../store/profileModalStore'
 import { disableMaestro } from '../../music/api/music'
 import { showToast } from '../../../shared/store/toastStore'
 import { USER_VOLUME_MAX } from '../../call/store/userAudioStore'
@@ -76,12 +76,10 @@ export function MaestroContextMenu({
   }
   const openMaestroProfile = (): void => {
     close()
-    useProfileCardStore.getState().open({
+    useProfileModalStore.getState().open({
       userId: target.userId,
       name: target.name,
-      username: target.username,
-      side: 'right',
-      anchor: { top: target.y, left: target.x, right: target.x, bottom: target.y }
+      username: target.username
     })
   }
 
