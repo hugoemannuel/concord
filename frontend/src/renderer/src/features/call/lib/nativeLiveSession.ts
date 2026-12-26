@@ -17,6 +17,7 @@ import { qualityFor, type ScreenShareQuality } from './screenShareQuality'
 import type { ScreenSound } from './screenSound'
 import type { ScreenStatsInput } from './screenStats'
 import { describeNativeChoice, noteScreenCodecChoice } from './screenCodecChoice'
+import { EngineRun, noteRefusedEncoders } from './liveEngineLog'
 import { failureName, noteLiveFailure, noteLiveStart } from './screenStartTelemetry'
 import type { Stat } from './screenStatsFormat'
 
@@ -78,6 +79,8 @@ export class NativeLiveSession implements NativeScreen {
   private capturedAt: number | null = null
   private failure: unknown = null
   private choiceNoted = false
+  /** Telemetria (ADR 0136): quando e por que o motor caiu. */
+  private readonly run: EngineRun
   /** Saiu com a camada extra de 720p? */
   private layers: boolean
   private limits: ScreenProfile
@@ -94,6 +97,7 @@ export class NativeLiveSession implements NativeScreen {
   ) {
     this.layers = deps.simulcast
     this.limits = deps.profile
+    this.run = new EngineRun(deps.resume)
   }
 
   /** O degrau escolhido, até onde o codificador que abriu vai. */
@@ -116,6 +120,16 @@ export class NativeLiveSession implements NativeScreen {
     const { failure } = this
     if (failure instanceof Error || NOT_ENGINE.has(failure)) return false
     return typeof failure !== 'string' || nativeLiveEnd(failure) === 'failed'
+  }
+
+  /** O Chromium vai assumir esta live: anota quando e por quê. */
+  noteFall(): void {
+    this.run.fell(this.failure)
+  }
+
+  /** A sala caiu e outra sessão vai recomeçar esta live. */
+  noteRestart(): void {
+    this.run.restarted(failureName(this.failure))
   }
 
   /** Publica (no Linux, abre antes o seletor do sistema); resolve quando já está no ar (ou não deu). */
@@ -207,7 +221,8 @@ export class NativeLiveSession implements NativeScreen {
         width: this.source?.width ?? null,
         height: this.source?.height ?? null,
         surface: this.deps.surface
-      }
+      },
+      native: { gpu: this.published.gpu ?? null }
     }
   }
 
@@ -228,7 +243,10 @@ export class NativeLiveSession implements NativeScreen {
     stats: ({ stats }) => this.onStats(stats),
     published: (event) => this.onPublished(event),
     preview: (image) => this.deps.onPreview(image),
-    error: ({ code }) => this.onStartError(code),
+    error: ({ code, message }) => {
+      this.run.error(code, message)
+      this.onStartError(code)
+    },
     ended: ({ reason }) => this.onEnded(reason)
   }
 
@@ -276,7 +294,8 @@ export class NativeLiveSession implements NativeScreen {
   private noteChoice(out: Stat): void {
     const efficient = out.powerEfficientEncoder
     const hardware = typeof efficient === 'boolean' ? efficient : null
-    noteScreenCodecChoice(describeNativeChoice(this.published.codec, hardware, this.sound()))
+    const { codec } = this.published
+    noteScreenCodecChoice(describeNativeChoice(codec, hardware, this.sound(), this.deps.codec))
   }
 
   private sound(): ScreenSound | undefined {
@@ -290,6 +309,9 @@ export class NativeLiveSession implements NativeScreen {
     if (this.phase !== 'starting') return
     this.phase = 'live'
     this.published = published
+    this.run.wentLive()
+    // A mesma live de novo: a placa recusa os mesmos.
+    if (!this.deps.resume) noteRefusedEncoders(published.refused ?? [])
     if (this.capturedAt !== null) noteLiveStart(performance.now() - this.capturedAt)
     this.limits = onAirProfile(this.limits, published.codec, published.max)
     this.chosen = qualityFor(this.chosen, this.profile)

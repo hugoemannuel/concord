@@ -63,6 +63,9 @@ describe('describeNativeChoice', () => {
     expect(describeNativeChoice('h264', false)).toBe('nativo: h264 proc.')
     expect(describeNativeChoice('h264', null)).toBe('nativo: h264 —')
     expect(describeNativeChoice('av1', true, 'janela')).toBe('nativo: av1 placa | som: janela')
+    expect(describeNativeChoice('h264', true, 'janela', 'av1')).toBe(
+      'nativo: h264 placa | som: janela | pediu: av1'
+    )
   })
 })
 

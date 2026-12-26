@@ -8,6 +8,7 @@ import { getScreenToken } from '../api/calls'
 import { LIVEKIT_URL } from '../../../shared/lib/config'
 import { useNativeLiveStore } from '../store/nativeLiveStore'
 import { useScreenAdaptStore } from '../store/screenAdaptStore'
+import { noteEngineSkipped, whySkipped } from './liveEngineLog'
 import type { CallMedia } from './livekit'
 import { nativeCodec, nativeLiveWanted } from './nativeLiveChoice'
 import { NativeLivePreview } from './nativeLivePreview'
@@ -91,8 +92,16 @@ const profileHere = (): ScreenProfile =>
 export async function tryNativeLive(request: NativeShareRequest): Promise<NativeShareResult> {
   const bridge = window.api?.nativeLive
   const availability = bridge ? await availabilityInTime() : null
-  if (!bridge || !availability?.available) return { status: 'fallback' }
+  if (!bridge) return { status: 'fallback' }
+  if (!availability?.available) return skipEngine(availability)
   return availability.picker ? shareFromPicker(bridge, request) : shareFromPortal(bridge, request)
+}
+
+/** A live vai direto pelo Chromium: anota por quê. */
+function skipEngine(availability: NativeLiveAvailability | null): NativeShareResult {
+  const why = whySkipped({ ...store.getState(), availability }, loadScreenCodec())
+  if (why) noteEngineSkipped(why)
+  return { status: 'fallback' }
 }
 
 /** O seletor (o do app e o do Chromium) só abre com um clique de até 5 s atrás. */
@@ -122,7 +131,7 @@ async function shareFromPicker(
   if (pick.status === 'cancelled' || !request.isCurrent()) return { status: 'cancelled' }
   if (!wanted()) {
     await handOver(bridge)
-    return { status: 'fallback' }
+    return skipEngine(store.getState().availability)
   }
   const quality = loadScreenQuality(profileHere())
   return goOnAir(onAirFor(bridge, request, quality, pick.kind))
@@ -204,6 +213,7 @@ async function onSessionEnded(onAir: OnAir, end: NativeLiveEnd): Promise<void> {
   const again = Date.now() - onAir.restartedAt > RESTART_GAP_MS
   if (end === 'dropped' && onAir.kind && again) {
     onAir.restartedAt = Date.now()
+    onAir.session?.noteRestart()
     return resume(onAir)
   }
   return fallBack(onAir)
@@ -240,6 +250,7 @@ function release(onAir: OnAir): void {
 
 /** Falhas seguidas do motor o deixam de fora por um tempo; da rede ou da janela, não contam. */
 function noteFault(onAir: OnAir): void {
+  onAir.session?.noteFall()
   if (!onAir.session?.engineFault) return
   if (Date.now() - onAir.since > STEADY_MS) store.getState().noteGood()
   store.getState().noteFault()

@@ -15,6 +15,7 @@ import {
   type SampleCounters,
   type SampleResult
 } from './telemetrySample'
+import { engineCounters, engineSignals, meterDelta, sameEngine } from './telemetryEngine'
 
 // Telemetria da minha live: o envio (outbound-rtp principal), a captura
 // (media-source) e o degrau do controlador. Puro.
@@ -83,14 +84,18 @@ function intervalQp({ now, prev, d }: Reading): number | null {
 /** A minha live. `stepChanges`: trocas de degrau desde a última amostra. */
 export function shareSample(
   input: ScreenStatsInput,
-  prev: SampleCounters | null,
+  before: SampleCounters | null,
   stepChanges: number
 ): SampleResult | null {
   const stat = videoRtp(input.report, 'outbound-rtp', 'bytesSent')
   if (!stat) return null
   const source = mediaSource(input.report, stat)
   const remote = remoteOf(input.report, stat)
-  const counters = { ...countersOf(stat, SEND, source), ...uplink(stat, remote) }
+  const engine = engineCounters(input)
+  const counters = { ...countersOf(stat, SEND, source), ...uplink(stat, remote), engine }
+  // Outro motor assumiu ou o mesmo recomeçou: os contadores voltaram, e esta é a base nova.
+  const prev = sameEngine(engine, before?.engine) ? before : null
+  const meter = meterDelta(engine, prev?.engine)
   const read = reading(stat, input.report, counters, prev)
   const base = videoBase(read)
   const target = chosenTarget(input.quality?.chosen)
@@ -98,6 +103,7 @@ export function shareSample(
     counters: read.now,
     stepReason: input.quality?.reason ?? null,
     implementation: text(stat.encoderImplementation) ?? null,
+    wentFast: (meter?.fast ?? 0) > 0,
     sample: {
       ...base,
       ...layersOf(input.report, base.codec),
@@ -113,7 +119,8 @@ export function shareSample(
       qp: intervalQp(read),
       source_width: input.source?.width ?? null,
       source_height: input.source?.height ?? null,
-      surface: input.source?.surface ?? null
+      surface: input.source?.surface ?? null,
+      ...engineSignals(input, stat, meter, base.seconds)
     }
   }
 }

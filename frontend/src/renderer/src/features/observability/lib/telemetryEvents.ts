@@ -12,6 +12,8 @@ export interface EventHints {
   stepReason?: string | null
   /** O nome do codificador/decodificador (libvpx, OpenH264...). */
   implementation?: string | null
+  /** O codificador da placa passou para o modo rápido (ADR 0136). */
+  wentFast?: boolean
 }
 
 type Rule = (
@@ -57,8 +59,14 @@ const freeze: Rule = (_prev, now) => {
 const paused: Rule = (prev, now) =>
   now.paused && !prev?.paused ? event('pausada_pelo_servidor') : null
 
+/** A placa não acompanha: a live segue, com a imagem pior. */
+const fast: Rule = (_prev, now, hints) =>
+  hints.wentFast
+    ? event('encoder_rapido', [hints.implementation, now.codec].filter(Boolean).join(' · '))
+    : null
+
 const RULES: Record<SessionKind, Rule[]> = {
-  transmite: [step, backup, software('encoder_software'), codec],
+  transmite: [step, backup, software('encoder_software'), codec, fast],
   assiste: [software('decoder_software'), freeze, paused],
   call: []
 }

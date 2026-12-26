@@ -30,6 +30,7 @@ import {
   type NativeShareRequest,
   type NativeShareResult
 } from './nativeLiveShare'
+import { takeEngineEvents } from './liveEngineLog'
 import type { CallMedia } from './livekit'
 import { NATIVE_PROFILE, softwareProfile } from './screenProfile'
 
@@ -49,6 +50,8 @@ const bridge = {
 }
 const emit = (event: NativeLiveEvent): void => [...listeners].forEach((listener) => listener(event))
 const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0))
+/** O que a telemetria fica sabendo do motor (ADR 0136). */
+const told = (): string[] => takeEngineEvents().map((e) => `${e.type}: ${e.detail}`)
 const publish = (codec = 'h264'): void => emit({ event: 'published', codec, audio: true })
 
 type FakeMedia = CallMedia & { setNativeScreen: ReturnType<typeof vi.fn> }
@@ -102,6 +105,7 @@ afterEach(async () => {
   vi.stubGlobal('window', {})
   await tryNativeLive(request())
   listeners.clear()
+  takeEngineEvents()
   vi.unstubAllGlobals()
   vi.clearAllMocks()
 })
@@ -196,6 +200,7 @@ describe('tryNativeLive no Windows (seletor do app)', () => {
     expect(bridge.start).not.toHaveBeenCalled()
     expect(bridge.handOver).toHaveBeenCalledTimes(1)
     expect(windowAudio.notePickedSource).toHaveBeenCalledWith('window:42:0')
+    expect(told()).toEqual(['motor_nao_usado: desligado'])
   })
 
   it('o motor não começou: Chromium com a mesma fonte, sem esquecer dela', async () => {
@@ -218,6 +223,9 @@ describe('tryNativeLive no Windows (seletor do app)', () => {
     expect(useNativeLiveStore.getState().failed).toBe(false)
     await fail()
     expect(useNativeLiveStore.getState().failed).toBe(true)
+    expect(told()).toEqual(['motor_caiu: ao iniciar · recusou · 0 s'])
+    await tryNativeLive(request())
+    expect(told()).toEqual(['motor_nao_usado: falhou antes'])
   })
 
   it('caiu depois de muito tempo no ar: é a primeira falha, não a segunda', async () => {
@@ -235,10 +243,12 @@ describe('tryNativeLive no Windows (seletor do app)', () => {
   it('caiu no meio: segue pelo Chromium com a mesma fonte, sem abrir o seletor', async () => {
     const req = request()
     await goLive(req)
-    emit({ event: 'ended', reason: 'helper_exit' })
+    emit({ event: 'error', code: 'encoder_failed', message: 'o driver de vídeo travou' })
+    emit({ event: 'ended', reason: 'encoder_failed' })
     await flush()
     expect(req.onEnded).toHaveBeenCalledExactlyOnceWith(CHROMIUM)
     expect(nativeLiveActive()).toBe(false)
+    expect(told()).toEqual(['motor_caiu: no ar · encoder_failed · 0 s · o driver de vídeo travou'])
   })
 
   // Regressão: a fonte entregue valia por 10 s, e a live seguinte saía com ela sem seletor.
@@ -303,6 +313,7 @@ describe('tryNativeLive no Windows (seletor do app)', () => {
     vi.useRealTimers()
     expect(await result).toEqual({ status: 'fallback' })
     expect(bridge.pick).not.toHaveBeenCalled()
+    expect(told()).toEqual(['motor_nao_usado: consulta demorou'])
   })
 
   it('a janela fechou ou a permissão foi tirada: só para', async () => {
@@ -327,6 +338,7 @@ describe('tryNativeLive no Windows (seletor do app)', () => {
     publish()
     await flush()
     expect(req.onEnded).not.toHaveBeenCalled()
+    expect(told()).toEqual(['motor_recomecou: no ar · disconnected · 0 s'])
     emit({ event: 'ended', reason: 'disconnected' })
     await flush()
     expect(req.onEnded).toHaveBeenCalledExactlyOnceWith(CHROMIUM)

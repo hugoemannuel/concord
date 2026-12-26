@@ -34,6 +34,20 @@ describe('parseNativeLiveEvent', () => {
     expect(read({ max: 'tudo' })).toEqual(event)
   })
 
+  it('publicou: a placa e os codificadores recusados, poucos e curtos', () => {
+    const event = { event: 'published', codec: 'h264', audio: false }
+    const read = (over: object): unknown =>
+      parseNativeLiveEvent(JSON.stringify({ ...event, ...over }))
+    const refused = ['NVENC AV1 3840x2160@60 · nenhum quadro']
+    expect(read({ gpu: 'RTX 4070', refused })).toEqual({ ...event, gpu: 'RTX 4070', refused })
+    expect(read({ gpu: 3, refused: 'x' })).toEqual(event)
+    const long = read({ gpu: 'g'.repeat(500), refused: Array(50).fill('r'.repeat(500)) }) as {
+      gpu: string
+      refused: string[]
+    }
+    expect([long.gpu.length, long.refused.length, long.refused[0].length]).toEqual([100, 6, 100])
+  })
+
   it('estatísticas: só objetos', () => {
     const line = JSON.stringify({ event: 'stats', stats: [{ type: 'outbound-rtp' }, 3, null] })
     expect(parseNativeLiveEvent(line)).toEqual({
