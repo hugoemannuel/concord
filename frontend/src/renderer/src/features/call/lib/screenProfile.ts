@@ -22,6 +22,8 @@ export interface ScreenProfile {
   presets: Record<ScreenResolution, ScreenPreset>
   /** Para quem nunca escolheu. */
   initial: { resolution: ScreenResolution; frameRate: 30 | 60 }
+  /** Já é o do codificador do processador. */
+  software?: boolean
 }
 
 const HD = { width: 1280, height: 720 }
@@ -94,6 +96,7 @@ const SOFTWARE_BITRATE = 8_000_000
  * vai a `maxFps`, e o que for menor que ele, a 60 fps.
  */
 export function softwareProfile(native: ScreenProfile, maxFps = 30): ScreenProfile {
+  if (native.software) return native
   const { resolutions, presets, ...profile } = upTo(native, FULL_HD.width, FULL_HD.height)
   const cap = ({ box, bitrate }: ScreenPreset): ScreenPreset => ({
     box,
@@ -106,6 +109,7 @@ export function softwareProfile(native: ScreenProfile, maxFps = 30): ScreenProfi
   const slow: readonly ScreenResolution[] = maxFps < 60 ? [strong ? '1080p' : '720p', 'source'] : []
   return {
     ...profile,
+    software: true,
     resolutions,
     fast: resolutions.filter((r) => !slow.includes(r)),
     initial: { resolution: strong ? '1080p' : '720p', frameRate: 30 },

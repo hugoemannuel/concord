@@ -1,8 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { NativeLiveEvent, NativeLiveStart } from '../../../../../shared/nativeLive'
+import type {
+  NativeLiveEncoder,
+  NativeLiveEvent,
+  NativeLiveStart
+} from '../../../../../shared/nativeLive'
 import { NativeLiveSession, type NativeLiveBridge, type NativeLiveDeps } from './nativeLiveSession'
 import { takeScreenCodecChoice } from './screenCodecChoice'
-import { CHROMIUM_PROFILE, NATIVE_PROFILE } from './screenProfile'
+import { CHROMIUM_PROFILE, NATIVE_PROFILE, nativeProfile } from './screenProfile'
 import { takeLiveFailures, takeLiveStart } from './screenStartTelemetry'
 
 const OUTBOUND = {
@@ -198,7 +202,12 @@ describe('NativeLiveSession', () => {
   it('troca de degrau ao vivo cabe na fonte e vai ao helper', async () => {
     const { bridge, session } = await startLive()
     session.setQuality({ resolution: '720p', frameRate: 60 })
-    expect(bridge.qualities.at(-1)).toEqual({ width: 1280, height: 720, fps: 60, maxBitrate: 4_500_000 })
+    expect(bridge.qualities.at(-1)).toEqual({
+      width: 1280,
+      height: 720,
+      fps: 60,
+      maxBitrate: 4_500_000
+    })
   })
 
   it('estatísticas do helper viram o painel "Sua transmissão" e o codificador para o RPC', async () => {
@@ -213,10 +222,16 @@ describe('NativeLiveSession', () => {
   it('regressão: o tempo das estatísticas é o da chegada em ms (o helper manda µs)', async () => {
     const { bridge, session } = await startLive()
     const now = vi.spyOn(Date, 'now').mockReturnValue(1_764_000_000_000)
-    bridge.emit({ event: 'stats', stats: [{ ...OUTBOUND, timestamp: 1_764_000_000_000_000 }, CODEC] })
+    bridge.emit({
+      event: 'stats',
+      stats: [{ ...OUTBOUND, timestamp: 1_764_000_000_000_000 }, CODEC]
+    })
     const first = session.statsInput()?.report.get('OT1') as { timestamp: number }
     now.mockReturnValue(1_764_000_002_000)
-    bridge.emit({ event: 'stats', stats: [{ ...OUTBOUND, timestamp: 1_764_000_002_000_000 }, CODEC] })
+    bridge.emit({
+      event: 'stats',
+      stats: [{ ...OUTBOUND, timestamp: 1_764_000_002_000_000 }, CODEC]
+    })
     const second = session.statsInput()?.report.get('OT1') as { timestamp: number }
     now.mockRestore()
     expect(first.timestamp).toBe(1_764_000_000_000)
@@ -277,7 +292,10 @@ describe('NativeLiveSession no Windows (fonte escolhida no app)', () => {
 
   /** No Windows o helper publica e só depois diz o tamanho da fonte. */
   // eslint-disable-next-line @typescript-eslint/explicit-function-return-type -- dublê de teste
-  async function startWindows(size = { width: 1920, height: 1080 }, stats: NativeLiveEvent | null = null) {
+  async function startWindows(
+    size = { width: 1920, height: 1080 },
+    stats: NativeLiveEvent | null = null
+  ) {
     const ctx = setup({ profile: NATIVE_PROFILE, surface: 'window', codec: 'h265' })
     const started = ctx.session.start()
     await flush()
@@ -317,6 +335,34 @@ describe('NativeLiveSession no Windows (fonte escolhida no app)', () => {
     expect(bridge.qualities.at(-1)).toEqual(cpu)
     expect(deps.onView).toHaveBeenLastCalledWith(expect.objectContaining({ chosen: '1080p 30' }))
   })
+
+  // Regressão: ao publicar, o perfil do processador era refeito com o limite de 30.
+  it.each([
+    ['1080p', 1080],
+    ['720p', 720]
+  ] as const)(
+    'sem codificador na placa, %s a 60 fps segue a 60 no ar',
+    async (resolution, height) => {
+      const width = (height * 16) / 9
+      const cpu: NativeLiveEncoder = {
+        codec: 'vp9',
+        hardware: false,
+        maxWidth: width,
+        maxHeight: height,
+        maxFps: 60
+      }
+      const profile = nativeProfile([cpu])
+      const { bridge, session } = setup({ profile, surface: 'window' })
+      session.setQuality({ resolution, frameRate: 60 })
+      const started = session.start()
+      await flush()
+      bridge.emit({ event: 'published', codec: 'vp9', audio: true })
+      await started
+      bridge.emit({ event: 'capturing', width: 1920, height: 1080 })
+      expect(session.quality).toEqual({ resolution, frameRate: 60 })
+      expect(bridge.qualities.every(({ fps }) => fps === 60)).toBe(true)
+    }
+  )
 
   // Regressão: na troca de chamada, o fim da live antiga era lido como falha da nova.
   it('só escuta o helper depois que ele abriu para esta live', async () => {
@@ -367,7 +413,10 @@ describe('NativeLiveSession no Windows (fonte escolhida no app)', () => {
 
   it('a janela mudou de tamanho com a qualidade reduzida: continua no degrau em que está', async () => {
     const limited = { ...OUTBOUND, qualityLimitationReason: 'bandwidth', targetBitrate: 500_000 }
-    const { bridge, deps } = await startWindows(undefined, { event: 'stats', stats: [limited, CODEC] })
+    const { bridge, deps } = await startWindows(undefined, {
+      event: 'stats',
+      stats: [limited, CODEC]
+    })
     for (let i = 0; i < 20 && bridge.qualities.at(-1)?.height !== 720; i++)
       await vi.advanceTimersByTimeAsync(2000)
     bridge.emit({ event: 'capturing', width: 2560, height: 1440 })
