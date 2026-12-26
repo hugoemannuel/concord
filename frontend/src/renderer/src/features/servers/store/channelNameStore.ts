@@ -28,6 +28,8 @@ interface ChannelNameState {
   byServer: Record<string, Record<string, string>>
   /** Quando a lista de cada servidor chegou (sem entrada = buscar). */
   fetchedAt: Record<string, number>
+  /** Quantas vezes cada servidor foi invalidado: mudou no meio da busca, a resposta é velha. */
+  revision: Record<string, number>
   nameOf: (serverId: string, channelId: string) => string | null
   /** Lista completa do servidor: substitui a antiga (apagados somem). */
   learn: (serverId: string, channels: { id: string; name: string }[], now?: number) => void
@@ -39,6 +41,7 @@ interface ChannelNameState {
 export const useChannelNameStore = create<ChannelNameState>()((set, get) => ({
   byServer: {},
   fetchedAt: {},
+  revision: {},
   nameOf: (serverId, channelId) => get().byServer[serverId]?.[channelId] ?? null,
   learn: (serverId, channels, now = Date.now()) =>
     set((s) => ({
@@ -50,10 +53,11 @@ export const useChannelNameStore = create<ChannelNameState>()((set, get) => ({
     })),
   invalidate: (serverId) =>
     set((s) => {
-      if (!(serverId in s.fetchedAt)) return s
+      const revision = { ...s.revision, [serverId]: (s.revision[serverId] ?? 0) + 1 }
+      if (!(serverId in s.fetchedAt)) return { revision }
       const fetchedAt = { ...s.fetchedAt }
       delete fetchedAt[serverId]
-      return { fetchedAt }
+      return { revision, fetchedAt }
     }),
   reset: () => set({ byServer: {}, fetchedAt: {} })
 }))

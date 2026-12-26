@@ -68,6 +68,25 @@ describe('watchChannelNames', () => {
     expect(names().nameOf('s1', 'c1')).toBe('Geral')
   })
 
+  it('renomeado com a busca no ar: a resposta de antes não vale e busca de novo', async () => {
+    let answer: (list: never[]) => void = () => {}
+    listChannels.mockReturnValueOnce(new Promise((r) => (answer = r)))
+    stop = watch()
+    names().invalidate('s1') // channel:update; ainda não há lista guardada
+    listChannels.mockResolvedValue([channel('c1', 's1', 'Papo')])
+    answer([channel('c1', 's1', 'Geral')])
+    await vi.advanceTimersByTimeAsync(0)
+    expect(names().nameOf('s1', 'c1')).toBe('Papo')
+    expect(listChannels).toHaveBeenCalledTimes(2)
+  })
+
+  it('mudança em outro servidor durante a busca não a repete', async () => {
+    stop = watch()
+    names().invalidate('s2')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(listChannels).toHaveBeenCalledTimes(1)
+  })
+
   it('desligada, não pede mais', async () => {
     watch()()
     await vi.advanceTimersByTimeAsync(LIST_MAX_AGE_MS * 2)

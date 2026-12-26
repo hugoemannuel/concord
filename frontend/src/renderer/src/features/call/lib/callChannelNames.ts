@@ -14,12 +14,20 @@ const inFlight = new Set<string>()
 function fetchNames(serverId: string): void {
   if (inFlight.has(serverId)) return
   inFlight.add(serverId)
+  const revision = (): number | undefined => useChannelNameStore.getState().revision[serverId]
+  const before = revision()
   listChannels(serverId)
-    .then((channels) => useChannelNameStore.getState().learn(serverId, channels))
+    .then((channels) => {
+      if (revision() === before) useChannelNameStore.getState().learn(serverId, channels)
+    })
     .catch(() => {
       // fica o nome que já havia (ou "Canal de voz"); tenta de novo depois
     })
-    .finally(() => inFlight.delete(serverId))
+    .finally(() => {
+      inFlight.delete(serverId)
+      // Um canal mudou com a busca no ar: a resposta pode ser de antes.
+      if (revision() !== before) fetchNames(serverId)
+    })
 }
 
 /**
