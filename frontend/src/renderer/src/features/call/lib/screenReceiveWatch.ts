@@ -1,13 +1,20 @@
-import { mediaOwner } from './screenIdentity'
 import { decodeOverloadTick, initialDecodeOverload, type DecodeOverloadState } from './screenDecodeOverload'
-import { hevcGuardTick, initialHevcGuard, type HevcGuardState } from './screenHevcDecodeGuard'
+import {
+  attempted,
+  decodeRecoveryTick,
+  initialDecodeRecovery,
+  newSubscription,
+  type DecodeFailure,
+  type DecodeRecoveryState
+} from './screenDecodeRecovery'
+import { mediaOwner } from './screenIdentity'
 import { receiveCounters, receiveRates, type ReceiveCounters, type ReceiveRates } from './screenReceiveRates'
 
 // Vigia a recepção das lives que estou assistindo (a cada 2 s, só as
 // assinadas e com vídeo ligado) e passa cada leitura aos dois detectores do
-// decodificador: o H.265 que chega e não decodifica (marca para a próxima
-// abertura) e o decodificador que não dá conta da camada de cima (pede a de
-// baixo, se a live tiver). Ver docs/adr/0073.
+// decodificador: o H.265 que chega e não abre (o screenReception tenta de novo)
+// e o decodificador que não dá conta da camada de cima (pede a de baixo, se a
+// live tiver). Ver docs/adr/0073 e 0139.
 
 export const RECEIVE_TICK_MS = 2000
 
@@ -29,13 +36,12 @@ export interface ReceiveWatchDeps {
   participants(): Iterable<ReceiveParticipantLike>
   /** A live dessa identidade passa para a camada de baixo (true) ou volta (false). */
   onOverload(identity: string, low: boolean): void
-  /** O H.265 da live de `userId` chega e não decodifica (uma vez por chamada). */
-  onHevcFailed(userId: string, rates: ReceiveRates): void
+  /** O H.265 da live dessa identidade chega e não abre. false = nada feito: avisa de novo na próxima leitura. */
+  onHevcFailed(identity: string, failure: DecodeFailure): boolean
 }
 
 interface Watched {
   counters: ReceiveCounters | null
-  hevc: HevcGuardState
   overload: DecodeOverloadState
 }
 
@@ -55,7 +61,10 @@ export class ScreenReceiveWatch {
   private timer: ReturnType<typeof setInterval> | null = null
   private busy = false
   private watched = new Map<string, Watched>()
-  private hevcReported = false
+  /** Sobrevive à assinatura refeita: é o que limita as tentativas na chamada. */
+  private recovery = new Map<string, DecodeRecoveryState>()
+  /** A placa já abriu H.265 nesta chamada: se parar depois, foi o driver que reiniciou. */
+  private cardWorks = false
 
   constructor(private readonly deps: ReceiveWatchDeps) {}
 
@@ -67,6 +76,13 @@ export class ScreenReceiveWatch {
     if (this.timer) clearInterval(this.timer)
     this.timer = null
     this.watched.clear()
+  }
+
+  /** A pessoa clicou em assistir a live dessa pessoa (de novo): as tentativas voltam. */
+  retry(userId: string): void {
+    for (const [identity, state] of this.recovery)
+      if (mediaOwner(identity) === userId)
+        this.recovery.set(identity, { ...newSubscription(state), attempts: 0 })
   }
 
   private async tick(): Promise<void> {
@@ -100,25 +116,30 @@ export class ScreenReceiveWatch {
     const rates = counters ? receiveRates(watched.counters, counters) : null
     watched.counters = counters
     if (!counters) return
-    this.checkHevc(identity, watched, rates)
+    this.checkHevc(identity, rates)
     this.checkOverload(identity, publication, watched, rates)
   }
 
   private entry(identity: string): Watched {
     let watched = this.watched.get(identity)
     if (!watched) {
-      watched = { counters: null, hevc: initialHevcGuard(), overload: initialDecodeOverload() }
+      watched = { counters: null, overload: initialDecodeOverload() }
       this.watched.set(identity, watched)
     }
     return watched
   }
 
-  private checkHevc(identity: string, watched: Watched, rates: ReceiveRates | null): void {
-    if (this.hevcReported) return
-    watched.hevc = hevcGuardTick(watched.hevc, rates)
-    if (!watched.hevc.failed || !rates) return
-    this.hevcReported = true
-    this.deps.onHevcFailed(mediaOwner(identity), rates)
+  private checkHevc(identity: string, rates: ReceiveRates | null): void {
+    const before = this.recovery.get(identity) ?? initialDecodeRecovery()
+    const { state, failure } = decodeRecoveryTick(before, rates)
+    this.cardWorks ||= state.opened
+    const acted =
+      failure !== null &&
+      this.deps.onHevcFailed(identity, {
+        ...failure,
+        cardFails: failure.cardFails && !this.cardWorks
+      })
+    this.recovery.set(identity, acted ? attempted(state) : state)
   }
 
   private checkOverload(
@@ -138,6 +159,7 @@ export class ScreenReceiveWatch {
     for (const [identity, watched] of this.watched) {
       if (seen.has(identity)) continue
       this.watched.delete(identity)
+      this.recovery.set(identity, newSubscription(this.recovery.get(identity) ?? initialDecodeRecovery()))
       if (watched.overload.low) this.deps.onOverload(identity, false)
     }
   }

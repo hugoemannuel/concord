@@ -64,11 +64,10 @@ async function resolveSource(sourceId: string): Promise<HeldSource | null> {
   return source ? { id: found.id, source } : null
 }
 
-const readAvailability = (hidesBorder: boolean): Promise<NativeLiveAvailability> =>
+const readAvailability = (): Promise<NativeLiveAvailability> =>
   nativeLiveAvailability({
     platform: process.platform,
     release: release(),
-    hidesBorder,
     helperExists: () => existsSync(liveHelperPath()),
     nvidiaOnly: () => detectLinuxGpu().nvidiaOnly,
     encoders: () =>
@@ -94,12 +93,10 @@ export interface NativeLiveSetup {
   picker: ScreenPicker
   /** Endereços do servidor no build: a live só vai para um deles. */
   servers: readonly string[]
-  /** "Ocultar borda amarela ao transmitir" está valendo. */
-  hidesBorder: boolean
 }
 
 export function setupNativeLive(setup: NativeLiveSetup): void {
-  const { getWindow, picker, servers, hidesBorder } = setup
+  const { getWindow, picker, servers } = setup
   let owner: WebContents | null = null
   const host = new NativeLiveHost({
     spawnLive: (path) => {
@@ -132,7 +129,7 @@ export function setupNativeLive(setup: NativeLiveSetup): void {
 
   // Só a janela principal: o overlay e as atividades não mexem na live.
   const allowed = (event: { sender: unknown }): boolean => fromWindow(event, getWindow)
-  const availability = rememberAnswer(() => readAvailability(hidesBorder))
+  const availability = rememberAnswer(readAvailability)
 
   ipcMain.handle('native-live:availability', () => availability())
   ipcMain.handle('native-live:pick', (event) =>

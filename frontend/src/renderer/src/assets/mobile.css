@@ -111,6 +111,27 @@
 }
 
 /*
+ * Tela cheia de um tile no iPhone (call/lib/streamFullscreen.ts), que não tem a
+ * do navegador fora do <video>: cobre a janela como o :fullscreen. A borda preta
+ * é a safe area: o que é absolute por dentro (vídeo, barra) fica fora do notch e
+ * da barra de gestos. Fora de camada para ganhar das classes do tile.
+ */
+[data-tela-cheia] {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  width: 100%;
+  height: 100dvh;
+  border: 0 solid black;
+  border-width: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+  background: black;
+  color: inherit;
+  transition: none;
+  touch-action: none;
+}
+
+/*
  * Resultados da busca no celular: cobrem o chat (o pai — a coluna da direita
  * do servidor, a DM ou o grupo — é relative); fechar a busca volta ao chat.
  */

@@ -1,7 +1,8 @@
 // E2E da live pelo motor nativo (docs/adr/0031), no Linux com Hyprland:
 // a ana transmite pelo app Electron de verdade (helper concord-live, seletor
 // do portal escolhido por hyprctl) e a bia assiste num Chromium; mede a CPU do
-// helper e do Electron. CHROMIUM=1 repete a live pelo Chromium (motor desligado).
+// helper e do Electron. CHROMIUM=1 mede só a live pelo Chromium: tire antes o helper
+// de frontend/resources/linux (com ele lá, numa NVIDIA, a live sai sempre por ele).
 //
 // Precisa: backend + LiveKit locais, `electron-vite build` com VITE_SERVER_URL
 // (out/main, out/preload, out/renderer servido em APP), o helper em
@@ -154,11 +155,8 @@ const inbound = () => pageB.evaluate(async () => {
   return video ? { w: video.videoWidth, h: video.videoHeight, frames: video.getVideoPlaybackQuality().totalVideoFrames } : null
 })
 
-async function startShare(native) {
+async function startShare() {
   await pageA.getByRole('button', { name: 'Compartilhar tela' }).first().click()
-  const toggle = pageA.getByRole('switch', { name: 'Transmissão em alta qualidade (beta)' })
-  await toggle.waitFor({ timeout: 10000 })
-  if ((await toggle.getAttribute('aria-checked')) !== String(native)) await toggle.click()
   await pageA.getByRole('button', { name: 'Escolher tela' }).click()
   await pickPortalScreen()
 }
@@ -170,7 +168,7 @@ async function stopShare() {
 let failed = false
 const results = []
 async function nativeRound() {
-  await startShare(true)
+  await startShare()
   await waitFor('helper publicando (ana:screen na sala)', () =>
     pidsOf(isHelper).length, (n) => n > 0)
   await pageB.getByRole('button', { name: 'Assistir transmissão' }).click({ timeout: 30000 })
@@ -185,9 +183,9 @@ async function nativeRound() {
   await waitFor('helper saiu', () => pidsOf(isHelper).length, (n) => n === 0)
 }
 
-/** A mesma live pelo Chromium (motor desligado). */
+/** A mesma live pelo Chromium (sem o helper). */
 async function chromiumRound() {
-  await startShare(false)
+  await startShare()
   await pageB.getByRole('button', { name: 'Assistir transmissão' }).click({ timeout: 30000 }).catch(() => {})
   await waitFor('bia vê a live da ana pelo Chromium', inbound, (v) => v && v.w >= 1280 && v.frames > 30)
   results.push(await measureCpu('Electron da ana (live pelo Chromium, 1080p30)', isAnaElectron))
@@ -197,10 +195,10 @@ async function chromiumRound() {
 const isAnaElectron = (cmd) => cmd.includes('electron') && cmd.includes(FRONTEND.replace(/\/$/, ''))
 
 try {
-  await nativeRound()
-  // CHROMIUM=1: também a live pelo Chromium, para comparar a CPU. No Hyprland o
-  // Electron abre o seletor do portal duas vezes e a captura pode não chegar.
+  // CHROMIUM=1: para comparar a CPU. No Hyprland o Electron abre o seletor do
+  // portal duas vezes e a captura pode não chegar.
   if (process.env.CHROMIUM === '1') await chromiumRound()
+  else await nativeRound()
 } catch (error) {
   failed = true
   console.error(error)

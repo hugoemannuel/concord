@@ -10,6 +10,7 @@ import { showToast } from '../../../../shared/store/toastStore'
 import { router } from '../../../../app/router'
 import { createSpreadRefresh } from '../../../servers/lib/spreadRefresh'
 import { useAuthStore } from '../../../auth/store/authStore'
+import { usePendingCountsStore } from '../../../joinrequests/store/pendingCountsStore'
 import { serverViewCache } from '../../../servers/lib/serverViewCache'
 import { channelOnScreen } from '../../../servers/lib/serverOnScreen'
 import { channelOfRoom } from '../../../topics/store/topicStore'
@@ -83,7 +84,10 @@ export const handleRoleEvent = (event: WsEvent, ctx: ChatWsContext): boolean =>
       // Saiu da conta (ou entrou outra) antes da releitura: ela não sai.
       const userId = currentUserId()
       spreadPermissionRefresh(serverId, () => {
-        if (currentUserId() === userId) void reconcileAfterPermissionChange(serverId, ctx)
+        if (currentUserId() !== userId) return
+        void reconcileAfterPermissionChange(serverId, ctx)
+        // Virei (ou deixei de ser) quem administra o servidor: o selo de pedidos muda.
+        void usePendingCountsStore.getState().load()
       })
     }
   })
@@ -103,6 +107,13 @@ const handleDelete: WsHandler = (payload, ctx) => {
   if (!serverId) return
   ctx.get().handleServerDeleted(serverId)
   useServerStore.getState().removeLocalServer(serverId)
+}
+
+/** Entrei num servidor (ou criei um), talvez em outro aparelho meu. */
+const handleJoined: WsHandler = (payload) => {
+  const serverId = payload.server_id as string
+  const servers = useServerStore.getState()
+  if (serverId && !servers.servers.some((s) => s.id === serverId)) void servers.fetchServers()
 }
 
 const handleMemberUpdate: WsHandler = (payload) => {
@@ -128,6 +139,7 @@ const handleMemberLeave: WsHandler = (payload) => {
 export const SERVER_HANDLERS: Record<string, WsHandler> = {
   'server:update': handleUpdate,
   'server:delete': handleDelete,
+  'server:joined': handleJoined,
   'server:member:update': handleMemberUpdate,
   'server:member:join': handleMemberJoin,
   'server:member:leave': handleMemberLeave

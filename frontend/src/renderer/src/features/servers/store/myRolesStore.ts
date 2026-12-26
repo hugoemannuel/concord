@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { listMyServerRoles } from '../api/roles'
+import { serverDetailFailed } from '../lib/serverDetails'
 import { sessionGuard } from '../../auth/lib/sessionGuard'
 import { useAuthStore } from '../../auth/store/authStore'
 
@@ -40,6 +41,7 @@ export const useMyRolesStore = create<MyRolesState>()((set, get) => ({
       set({ userId, byServer: byServer ?? {} })
     } catch (err) {
       console.error('[myRolesStore] fetchMyRoles error:', err)
+      serverDetailFailed(err)
     }
   },
 

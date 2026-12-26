@@ -15,7 +15,8 @@ const base = {
   totalDecodeTime: 0.5,
   packetsReceived: 1000,
   packetsLost: 0,
-  bytesReceived: 1
+  bytesReceived: 1,
+  decoderImplementation: 'ExternalDecoder (D3D11VideoDecoder)'
 }
 
 describe('receiveCounters', () => {
@@ -23,12 +24,17 @@ describe('receiveCounters', () => {
     expect(receiveCounters(report(base))).toEqual({
       at: 10_000,
       codec: 'h265',
+      decoder: 'ExternalDecoder (D3D11VideoDecoder)',
       framesReceived: 100,
       framesDecoded: 100,
       decodeSeconds: 0.5,
       packetsReceived: 1000,
       packetsLost: 0
     })
+  })
+
+  it('navegador que não diz quem decodifica: vazio', () => {
+    expect(receiveCounters(report({ ...base, decoderImplementation: undefined }))?.decoder).toBe('')
   })
 
   it('sem vídeo recebido: null', () => {
@@ -54,6 +60,7 @@ describe('receiveRates', () => {
     })
     expect(receiveRates(prev, now)).toEqual({
       codec: 'h265',
+      decoder: 'ExternalDecoder (D3D11VideoDecoder)',
       receivedFps: 30,
       decodedFps: 10,
       decodeMs: 40,

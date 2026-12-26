@@ -37,7 +37,7 @@ export function FriendsSidebar(): React.JSX.Element {
   const incomingCount = useFriendStore(
     (s) => s.pending.filter((p) => p.direction === 'incoming').length
   )
-  const loadAll = useFriendStore((s) => s.loadAll)
+  const refreshFriends = useFriendStore((s) => s.refresh)
   const setFriendsTab = useUIStore((s) => s.setFriendsTab)
   const conversations = useChatStore((s) => s.conversations)
   const conversationsLoaded = useChatStore((s) => s.conversationsLoaded)
@@ -51,9 +51,9 @@ export function FriendsSidebar(): React.JSX.Element {
   const sidebar = useResizableWidth('channels')
 
   useEffect(() => {
-    loadAll()
+    refreshFriends()
     fetchConversations()
-  }, [loadAll, fetchConversations])
+  }, [refreshFriends, fetchConversations])
 
   const isActive = (conv: ConversationSummary): boolean =>
     conv.type === 'group' ? conv.id === conversationId : conv.other_user?.id === userId

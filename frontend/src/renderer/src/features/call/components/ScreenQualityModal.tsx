@@ -3,7 +3,6 @@ import { useScreenQualityStore } from '../store/screenQualityStore'
 import { useScreenQualityChoice } from '../hooks/useScreenQualityChoice'
 import type { ScreenShareQuality } from '../lib/screenShareQuality'
 import ScreenQualityControls from './ScreenQualityControls'
-import NativeLiveToggle from './NativeLiveToggle'
 import Button from '../../../shared/ui/Button'
 import { trapTab } from '../../../shared/lib/focusTrap'
 import { useModalBehavior } from '../../../shared/hooks/useModalBehavior'
@@ -49,7 +48,6 @@ function QualityDialog({
           Compartilhe sua tela
         </h2>
         <ScreenQualityControls value={quality} onChange={choose} />
-        {portal && <NativeLiveToggle picker="system" />}
         {portal && (
           <p className="mt-3 text-ds-xs text-muted">
             A tela é escolhida no seletor do sistema. No Linux, o som não vai junto — só o vídeo.

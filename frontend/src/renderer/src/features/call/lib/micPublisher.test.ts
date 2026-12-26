@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('livekit-client', () => ({ Track: { Source: { Microphone: 'microphone' } } }))
 
-import type { LocalParticipant } from 'livekit-client'
+import type { LocalParticipant, LocalTrackPublication } from 'livekit-client'
 import { MicPublisher } from './micPublisher'
 
 // Track falsa com o ciclo de vida que importa: stop() a encerra para sempre.
@@ -19,42 +19,82 @@ class FakeTrack {
   }
 }
 
-interface FakePublication {
-  track: { mediaStreamTrack: FakeTrack; replaceTrack: ReturnType<typeof vi.fn> }
-  mute: ReturnType<typeof vi.fn>
-  unmute: ReturnType<typeof vi.fn>
+/** A LocalAudioTrack do SDK: o mudo é dela, fecha a faixa, e só avisa o servidor quando muda. */
+class FakeLocalTrack {
+  isMuted = false
+  constructor(
+    public mediaStreamTrack: FakeTrack,
+    private readonly tellServer: (muted: boolean) => void
+  ) {}
+  mute = vi.fn(async () => this.change(true))
+  unmute = vi.fn(async () => this.change(false))
+  replaceTrack = vi.fn(async (next: FakeTrack) => {
+    this.mediaStreamTrack = next
+    next.enabled = !this.isMuted
+  })
+  private change(muted: boolean): void {
+    if (this.isMuted === muted) return
+    this.isMuted = muted
+    this.mediaStreamTrack.enabled = !muted
+    this.tellServer(muted)
+  }
 }
 
-/** Participante local com o que o SDK faz ao publicar e ao o servidor despublicar. */
+interface FakePublication {
+  track: FakeLocalTrack
+  /** O que o servidor soube no pedido de publicação. */
+  trackInfo: { muted: boolean }
+  mute: () => Promise<void>
+  unmute: () => Promise<void>
+}
+
+/** Participante local com o que o SDK faz ao publicar, ao refazer a conexão e ao o servidor despublicar. */
 function fakeParticipant(): {
   participant: LocalParticipant
   published: () => FakeTrack | undefined
+  publication: () => LocalTrackPublication
   serverUnpublish: () => void
+  serverMuted: () => boolean
+  republish: (during?: () => Promise<void>, afterRequest?: () => Promise<void>) => Promise<void>
 } {
   let publication: FakePublication | undefined
+  let serverMuted = false
+  const publish = (track: FakeLocalTrack): FakePublication => {
+    serverMuted = track.isMuted
+    publication = {
+      track,
+      trackInfo: { muted: track.isMuted },
+      mute: () => track.mute(),
+      unmute: () => track.unmute()
+    }
+    return publication
+  }
   const participant = {
     publishTrack: vi.fn(async (track: FakeTrack) => {
-      publication = {
-        track: {
-          mediaStreamTrack: track,
-          replaceTrack: vi.fn(async (next: FakeTrack) => {
-            publication!.track.mediaStreamTrack = next
-          })
-        },
-        mute: vi.fn(async () => {}),
-        unmute: vi.fn(async () => {})
-      }
-      return publication
+      await Promise.resolve()
+      // Fora da sala o aviso vai com o id antigo e se perde.
+      return publish(new FakeLocalTrack(track, (muted) => publication && (serverMuted = muted)))
     }),
     getTrackPublication: vi.fn(() => publication)
   }
   return {
     participant: participant as unknown as LocalParticipant,
     published: () => publication?.track.mediaStreamTrack,
+    publication: () => publication as unknown as LocalTrackPublication,
     // Sem permissão de falar o LiveKit despublica o microfone; a cópia segue aberta
     // (stopLocalTrackOnUnpublish: false).
     serverUnpublish: () => {
       publication = undefined
+    },
+    serverMuted: () => serverMuted,
+    // republishAllTracks: a mesma LocalTrack sai e volta; o mudo vai no pedido (`muted`).
+    republish: async (during, afterRequest) => {
+      const { track } = publication!
+      publication = undefined
+      await during?.()
+      const asked = track.isMuted
+      await afterRequest?.()
+      publish(track).trackInfo.muted = serverMuted = asked
     }
   }
 }
@@ -133,8 +173,8 @@ describe('MicPublisher', () => {
     const publisher = new MicPublisher(() => lk.participant)
     publisher.setTrack(asTrack(new FakeTrack()))
     await publisher.publish(true)
-    const publication = lk.participant.getTrackPublication('microphone' as never) as never as FakePublication
-    expect(publication.mute).toHaveBeenCalled()
+    expect(lk.published()?.enabled).toBe(false)
+    expect(lk.serverMuted()).toBe(true)
   })
 
   it('sem microfone guardado não publica', async () => {
@@ -186,16 +226,102 @@ describe('MicPublisher', () => {
     expect(next.readyState).toBe('live')
   })
 
-  it('muta e desmuta a publicação; sem publicação não faz nada', async () => {
+  it('muta e desmuta na sala; antes de publicar não quebra', async () => {
     const lk = fakeParticipant()
     const publisher = new MicPublisher(() => lk.participant)
     await publisher.setMuted(true)
     publisher.setTrack(asTrack(new FakeTrack()))
     await publisher.publish(false)
-    const publication = lk.participant.getTrackPublication('microphone' as never) as never as FakePublication
+    expect([lk.published()?.enabled, lk.serverMuted()]).toEqual([true, false])
     await publisher.setMuted(true)
+    expect([lk.published()?.enabled, lk.serverMuted()]).toEqual([false, true])
     await publisher.setMuted(false)
-    expect(publication.mute).toHaveBeenCalledTimes(1)
-    expect(publication.unmute).toHaveBeenCalledTimes(1)
+    expect([lk.published()?.enabled, lk.serverMuted()]).toEqual([true, false])
+  })
+})
+
+describe('MicPublisher — a sala refez a conexão', () => {
+  async function published(muted: boolean): Promise<{
+    lk: ReturnType<typeof fakeParticipant>
+    publisher: MicPublisher
+    /** Refaz a conexão; `during`: com o microfone fora da sala; `late`: já pedida a publicação. */
+    reconnect: (during?: () => Promise<void>, late?: () => Promise<void>) => Promise<void>
+  }> {
+    const lk = fakeParticipant()
+    const publisher = new MicPublisher(() => lk.participant)
+    publisher.setTrack(asTrack(new FakeTrack()))
+    await publisher.publish(muted)
+    const reconnect = async (
+      during?: () => Promise<void>,
+      late?: () => Promise<void>
+    ): Promise<void> => {
+      await lk.republish(during, late)
+      await publisher.republished(lk.publication())
+    }
+    return { lk, publisher, reconnect }
+  }
+
+  it('regressão: ficar mudo com o microfone fora da sala: ele já volta mudo, sem som no meio', async () => {
+    const { lk, publisher, reconnect } = await published(false)
+    const sent = lk.published()
+    await reconnect(async () => {
+      await publisher.setMuted(true)
+      expect(sent?.enabled).toBe(false)
+    })
+    expect(lk.publication().trackInfo?.muted).toBe(true)
+    expect([lk.published()?.enabled, lk.serverMuted()]).toEqual([false, true])
+  })
+
+  it('regressão: voltar a falar com o microfone fora da sala: ele volta aberto', async () => {
+    const { lk, publisher, reconnect } = await published(true)
+    await reconnect(() => publisher.setMuted(false))
+    expect([lk.published()?.enabled, lk.serverMuted()]).toEqual([true, false])
+  })
+
+  it('regressão: a mudança depois do pedido de publicação também vale', async () => {
+    // Na faixa. O que o servidor acha é o SDK que acerta depois, no aviso do participante.
+    for (const muted of [true, false]) {
+      const { lk, publisher, reconnect } = await published(!muted)
+      await reconnect(undefined, () => publisher.setMuted(muted))
+      expect(lk.published()?.enabled).toBe(!muted)
+    }
+  })
+
+  it('sem mudança no meio, volta como estava e nada é mandado a mais', async () => {
+    for (const muted of [true, false]) {
+      const { lk, reconnect } = await published(muted)
+      const track = lk.publication().track as unknown as FakeLocalTrack
+      const calls = (): number => track.mute.mock.calls.length + track.unmute.mock.calls.length
+      const before = calls()
+      await reconnect()
+      expect([lk.published()?.enabled, lk.serverMuted()]).toEqual([!muted, muted])
+      expect(calls()).toBe(before)
+    }
+  })
+
+  it('regressão: ficar mudo enquanto o microfone ainda está sendo publicado', async () => {
+    const lk = fakeParticipant()
+    const publisher = new MicPublisher(() => lk.participant)
+    const mic = new FakeTrack()
+    const copy = new FakeTrack()
+    mic.clone = () => copy
+    publisher.setTrack(asTrack(mic))
+    const publishing = publisher.ensure(false)
+    const muting = publisher.setMuted(true)
+    // Já, sem esperar a sala: ela pode estar mandando som antes de responder.
+    expect(copy.enabled).toBe(false)
+    await Promise.all([muting, publishing])
+    expect([lk.published()?.enabled, lk.serverMuted()]).toEqual([false, true])
+  })
+
+  it('regressão: trocar de microfone com ele fora da sala: o antigo não continua aberto', async () => {
+    const { lk, publisher, reconnect } = await published(false)
+    const old = lk.published()
+    const next = new FakeTrack()
+    const copy = new FakeTrack()
+    next.clone = () => copy
+    await reconnect(() => publisher.replace(asTrack(next)))
+    expect(lk.published()).toBe(copy)
+    expect(old?.readyState).toBe('ended')
   })
 })

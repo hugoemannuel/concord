@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { LIST_MAX_AGE_MS } from '../../../shared/lib/listLoader'
 import { CHANNEL_NAMES_TTL_MS, channelNamesStale, useChannelNameStore } from './channelNameStore'
 
 const store = (): ReturnType<typeof useChannelNameStore.getState> => useChannelNameStore.getState()
@@ -28,9 +29,9 @@ describe('channelNameStore', () => {
 
   it('evento de canal do servidor invalida a lista (busca de novo)', () => {
     store().learn('s1', [{ id: 'c1', name: 'Geral' }], 1000)
-    expect(channelNamesStale(store().fetchedAt.s1, 1000)).toBe(false)
+    expect(channelNamesStale(store().fetchedAt.s1, 1000, 0)).toBe(false)
     store().invalidate('s1')
-    expect(channelNamesStale(store().fetchedAt.s1, 1000)).toBe(true)
+    expect(channelNamesStale(store().fetchedAt.s1, 1000, 0)).toBe(true)
     // o nome antigo continua até chegar o novo
     expect(store().nameOf('s1', 'c1')).toBe('Geral')
   })
@@ -44,11 +45,20 @@ describe('channelNameStore', () => {
 
 describe('channelNamesStale', () => {
   it('nunca buscado está velho', () => {
-    expect(channelNamesStale(undefined, 0)).toBe(true)
+    expect(channelNamesStale(undefined, 0, 0)).toBe(true)
   })
 
-  it('expira depois do TTL', () => {
-    expect(channelNamesStale(1000, 1000 + CHANNEL_NAMES_TTL_MS - 1)).toBe(false)
-    expect(channelNamesStale(1000, 1000 + CHANNEL_NAMES_TTL_MS)).toBe(true)
+  it('com a conexão aberta desde antes da busca, os eventos avisam: só a rede de segurança', () => {
+    expect(channelNamesStale(1000, 1000 + CHANNEL_NAMES_TTL_MS, 500)).toBe(false)
+    expect(channelNamesStale(1000, 1000 + LIST_MAX_AGE_MS - 1, 500)).toBe(false)
+    expect(channelNamesStale(1000, 1000 + LIST_MAX_AGE_MS, 500)).toBe(true)
+  })
+
+  it.each([
+    ['conexão fora do ar', null],
+    ['conexão que caiu e voltou depois da busca', 2000]
+  ])('%s: um aviso pode ter se perdido, expira em 1 minuto', (_, liveSince) => {
+    expect(channelNamesStale(1000, 1000 + CHANNEL_NAMES_TTL_MS - 1, liveSince)).toBe(false)
+    expect(channelNamesStale(1000, 1000 + CHANNEL_NAMES_TTL_MS, liveSince)).toBe(true)
   })
 })

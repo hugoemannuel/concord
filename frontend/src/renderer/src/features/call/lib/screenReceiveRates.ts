@@ -1,5 +1,5 @@
 // Uma leitura da live que estou assistindo, do jeito que os detectores do
-// decodificador (screenHevcDecodeGuard, screenDecodeOverload) precisam:
+// decodificador (screenDecodeRecovery, screenDecodeOverload) precisam:
 // quadros chegando × decodificados, tempo por quadro e perda no intervalo.
 // Puro: recebe o getStats() da recepção. Ver docs/adr/0073.
 
@@ -14,6 +14,8 @@ export interface ReceiveCounters {
   at: number
   /** 'h265', 'h264', 'vp8', 'av1'... */
   codec: string
+  /** Quem decodifica, como o Chromium o chama ('' = não informado). */
+  decoder: string
   framesReceived: number
   framesDecoded: number
   decodeSeconds: number
@@ -24,6 +26,7 @@ export interface ReceiveCounters {
 /** O intervalo entre duas leituras. */
 export interface ReceiveRates {
   codec: string
+  decoder: string
   receivedFps: number
   decodedFps: number
   /** Tempo médio para decodificar um quadro; null = nenhum decodificado. */
@@ -53,6 +56,7 @@ export function receiveCounters(report: RTCStatsReport): ReceiveCounters | null 
   return {
     at: num(stat.timestamp),
     codec: codecOf(report, stat),
+    decoder: typeof stat.decoderImplementation === 'string' ? stat.decoderImplementation : '',
     framesReceived: num(stat.framesReceived),
     framesDecoded: num(stat.framesDecoded),
     decodeSeconds: num(stat.totalDecodeTime),
@@ -75,6 +79,7 @@ export function receiveRates(
   const expected = lost + Math.max(0, now.packetsReceived - prev.packetsReceived)
   return {
     codec: now.codec,
+    decoder: now.decoder,
     receivedFps: round1(received / seconds),
     decodedFps: round1(decoded / seconds),
     decodeMs: decoded > 0 ? round1(((now.decodeSeconds - prev.decodeSeconds) / decoded) * 1000) : null,

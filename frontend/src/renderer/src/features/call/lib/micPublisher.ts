@@ -1,8 +1,10 @@
-import { Track, type LocalParticipant } from 'livekit-client'
+import { Track, type LocalParticipant, type LocalTrack, type LocalTrackPublication } from 'livekit-client'
 
 // Microfone da chamada na sala do LiveKit: publica, muta e troca o
 // dispositivo. A track é do store (ele a cria e para); a sala recebe uma cópia,
-// que é daqui: a sala não para as tracks (CallMedia).
+// que é daqui: a sala não para as tracks (CallMedia). Numa conexão refeita o SDK
+// tira o microfone da sala e o publica de novo sozinho (a mesma LocalTrack): por
+// 1 a 2 s não há publicação, e o mudo pedido nesse intervalo tem de valer (ADR 0139).
 
 /** Voz a 64 kbps mono, como o Discord (o padrão do SDK é ~32 kbps). DTX e RED vêm da sala. */
 export const MIC_AUDIO_PRESET = { maxBitrate: 64_000 }
@@ -20,6 +22,10 @@ export class MicPublisher {
   private track: MediaStreamTrack | null = null
   /** As cópias abertas, da mais velha para a mais nova (a da sala, ou a que vai entrar nela). */
   private copies: MediaStreamTrack[] = []
+  /** O que a sala publicou, e de qual microfone. Vale também enquanto o SDK a publica de novo. */
+  private sent: { track: LocalTrack; from: MediaStreamTrack } | null = null
+  /** O mudo pedido por último. */
+  private muted = false
 
   constructor(private readonly participant: () => LocalParticipant) {}
 
@@ -30,6 +36,7 @@ export class MicPublisher {
 
   /** Solta o que está aberto na sala: saí dela ou perdi a permissão de falar. */
   stop(): void {
+    this.sent = null
     this.release(this.copies.length)
   }
 
@@ -45,15 +52,19 @@ export class MicPublisher {
   }
 
   async publish(muted: boolean): Promise<void> {
-    if (!this.track) return
+    const from = this.track
+    if (!from) return
     this.stop()
-    const publication = await this.participant().publishTrack(this.copy(this.track), {
+    this.muted = muted
+    const publication = await this.participant().publishTrack(this.copy(from), {
       source: Track.Source.Microphone,
       name: 'microphone',
       stream: MIC_STREAM,
       audioPreset: MIC_AUDIO_PRESET
     })
-    if (muted) await publication.mute()
+    if (publication.track) this.sent = { track: publication.track, from }
+    // O mudo pode ter mudado enquanto publicava.
+    if (this.muted) await publication.mute()
   }
 
   /** Publica o microfone se ainda não está publicado. */
@@ -64,21 +75,34 @@ export class MicPublisher {
   }
 
   async setMuted(muted: boolean): Promise<void> {
-    const publication = this.participant().getTrackPublication(Track.Source.Microphone)
-    if (!publication) return
-    if (muted) await publication.mute()
-    else await publication.unmute()
+    this.muted = muted
+    // Direto na faixa: ainda sendo publicada, ou fora da sala por um instante, o som já para.
+    for (const copy of this.copies) copy.enabled = !muted
+    if (muted) await this.sent?.track.mute()
+    else await this.sent?.track.unmute()
+  }
+
+  /**
+   * A sala publicou o microfone (RoomEvent.LocalTrackPublished). Se foi o SDK, numa conexão
+   * refeita, e troquei de dispositivo enquanto ele estava fora, troca agora. O mudo não precisa
+   * disso: vai na faixa, e o SDK acerta com o servidor o que mudou no meio.
+   */
+  async republished(publication: LocalTrackPublication): Promise<void> {
+    if (!this.sent || publication.track !== this.sent.track) return
+    if (this.track && this.track !== this.sent.from) await this.replace(this.track)
   }
 
   /** Troca o microfone publicado (outro dispositivo) sem sair da sala. */
   async replace(track: MediaStreamTrack): Promise<void> {
     this.track = track
     const publication = this.participant().getTrackPublication(Track.Source.Microphone)
+    // Fora da sala por um instante: troca quando voltar (republished).
     if (!publication?.track) return
     const copy = this.copy(track)
     try {
       // userProvidedTrack: o SDK não para nem recria a track; a cópia antiga é nossa.
       await publication.track.replaceTrack(copy, true)
+      if (this.sent) this.sent.from = track
     } catch (error) {
       copy.stop()
       throw error

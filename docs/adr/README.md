@@ -163,3 +163,5 @@ O que fica mais fácil, o que fica mais difícil, o que precisa ser feito depois
 - [0135. Live nativa no Windows: captura, encoder e envio em Rust, até 4K a 60 fps](0135-live-nativa-no-windows.md)
 - [0136. Observabilidade do motor da live: por que caiu, onde perdeu quadros e com qual codificador](0136-observabilidade-do-motor-da-live.md)
 - [0137. Medir o uso do app em casa: o banco, as rotas e um lote pequeno do app, só com totais no painel](0137-uso-do-app.md)
+- [0138. Quando o app relê as listas que o WebSocket mantém em dia](0138-releitura-das-listas.md)
+- [0139. A imagem da live volta sozinha quando o decodificador para](0139-imagem-da-live-volta-sozinha.md)

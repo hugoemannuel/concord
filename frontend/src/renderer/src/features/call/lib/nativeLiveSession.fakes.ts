@@ -58,7 +58,6 @@ export function setup(over: Partial<NativeLiveDeps> = {}) {
     url: 'wss://salinha.example',
     token: async () => ({ token: 'jwt', identity: 'eu:screen' }),
     simulcast: true,
-    codec: 'auto',
     profile: CHROMIUM_PROFILE,
     surface: null,
     resume: false,

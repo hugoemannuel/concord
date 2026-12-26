@@ -7,10 +7,9 @@ import {
 } from './screenCodecChoice'
 
 describe('describeCodecChoice', () => {
-  it('preferência, codec e reserva, o que a placa codifica, camada extra e marcados', () => {
+  it('codec e reserva, o que a placa codifica, camada extra e marcados', () => {
     expect(
       describeCodecChoice({
-        preference: 'auto',
         support: { av1: null, h265: 'software', h264: 'hardware', vp8: 'software' },
         simulcast: true,
         codec: { videoCodec: 'h264', backupCodec: { codec: 'vp8' } },
@@ -22,19 +21,17 @@ describe('describeCodecChoice', () => {
   it('sem reserva, sem camada extra e nada marcado', () => {
     expect(
       describeCodecChoice({
-        preference: 'vp8',
         support: { av1: 'hardware', h265: 'hardware', h264: 'hardware', vp8: 'software' },
         simulcast: false,
         codec: { videoCodec: 'vp8', backupCodec: false },
         marked: []
       })
-    ).toBe('vp8: vp8 | av1 placa, h265 placa, h264 placa')
+    ).toBe('auto: vp8 | av1 placa, h265 placa, h264 placa')
   })
 })
 
 describe('describeCodecChoice: AV1 sem as camadas temporais (ADR 0074)', () => {
   const base = {
-    preference: 'auto' as const,
     support: {
       av1: 'software' as const,
       h265: 'hardware' as const,
@@ -63,9 +60,6 @@ describe('describeNativeChoice', () => {
     expect(describeNativeChoice('h264', false)).toBe('nativo: h264 proc.')
     expect(describeNativeChoice('h264', null)).toBe('nativo: h264 —')
     expect(describeNativeChoice('av1', true, 'janela')).toBe('nativo: av1 placa | som: janela')
-    expect(describeNativeChoice('h264', true, 'janela', 'av1')).toBe(
-      'nativo: h264 placa | som: janela | pediu: av1'
-    )
   })
 })
 
@@ -73,7 +67,6 @@ describe('describeCodecChoice com o som da tela', () => {
   it('anota de onde veio o som da live', () => {
     expect(
       describeCodecChoice({
-        preference: 'auto',
         support: { av1: null, h265: 'hardware', h264: 'software', vp8: 'software' },
         simulcast: false,
         codec: { videoCodec: 'h265', backupCodec: false },

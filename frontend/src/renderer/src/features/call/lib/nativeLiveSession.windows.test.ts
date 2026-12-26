@@ -20,7 +20,7 @@ describe('NativeLiveSession no Windows (fonte escolhida no app)', () => {
     size = { width: 1920, height: 1080 },
     stats: NativeLiveEvent | null = null
   ) {
-    const ctx = setup({ profile: NATIVE_PROFILE, surface: 'window', codec: 'h265' })
+    const ctx = setup({ profile: NATIVE_PROFILE, surface: 'window' })
     const started = ctx.session.start()
     await flush()
     ctx.bridge.emit({ event: 'published', codec: 'h265', audio: true })
@@ -30,9 +30,9 @@ describe('NativeLiveSession no Windows (fonte escolhida no app)', () => {
     return ctx
   }
 
-  it('pede som e o codec escolhido; a prévia só quando o tile aparece', async () => {
+  it('pede som e o melhor codec da placa; a prévia só quando o tile aparece', async () => {
     const { bridge, session } = await startWindows()
-    expect(bridge.started[0]).toMatchObject({ audio: true, codec: 'h265', preview: false })
+    expect(bridge.started[0]).toMatchObject({ audio: true, codec: 'auto', preview: false })
     expect(session.previewFromServer).toBe(false)
   })
 
@@ -135,7 +135,7 @@ describe('NativeLiveSession no Windows (fonte escolhida no app)', () => {
     takeScreenCodecChoice()
     const { bridge, session } = await startWindows()
     bridge.emit({ event: 'stats', stats: LAYERS })
-    expect(takeScreenCodecChoice()).toBe('nativo: h265 placa | som: janela | pediu: h265')
+    expect(takeScreenCodecChoice()).toBe('nativo: h265 placa | som: janela')
     expect(session.statsInput()?.source).toMatchObject({ surface: 'window' })
     expect(session.encoderInfo()?.encoders[0]).toMatchObject({ codec: 'H265', backup: false })
   })

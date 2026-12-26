@@ -1,95 +1,30 @@
-import type {
-  NativeLiveAvailability,
-  NativeLiveCodec,
-  NativeLiveQuality
-} from '../../../../../shared/nativeLive'
-import type { ScreenCodecPreference } from './screenCodec'
-import type { CodecEncoder, ScreenCodecSupport } from './screenCodecSupport'
+import type { NativeLiveAvailability, NativeLiveQuality } from '../../../../../shared/nativeLive'
 import { CHROMIUM_PROFILE, nativeProfile, type ScreenProfile } from './screenProfile'
 import { screenEncoding, type ScreenShareQuality } from './screenShareQuality'
 
 // Quando a live sai pelo motor nativo (helper concord-live, docs/adr/0031 e
 // 0135) e como o degrau do app vira o comando do helper. Puro, para testar.
 
-export const NATIVE_LIVE_KEY = 'salinha:native-live'
-
-/** null = automático (ver NativeLiveAvailability.auto). */
-export function loadNativeLivePref(): boolean | null {
-  try {
-    const value = localStorage.getItem(NATIVE_LIVE_KEY)
-    return value === '1' ? true : value === '0' ? false : null
-  } catch {
-    return null
-  }
-}
-
-export function saveNativeLivePref(on: boolean): void {
-  try {
-    localStorage.setItem(NATIVE_LIVE_KEY, on ? '1' : '0')
-  } catch {
-    /* Sem armazenamento: vale só nesta escolha. */
-  }
-}
-
-/** O que decide o motor da próxima live (o store nativeLiveStore tem tudo menos o codec). */
+/** O que decide o motor da próxima live (o store nativeLiveStore tem tudo). */
 export interface NativeLiveChoice {
-  pref: boolean | null
   availability: NativeLiveAvailability | null
-  /** O motor falhou nesta sessão do app: segue pelo Chromium. */
+  /** O motor falhou várias vezes seguidas: por um tempo, segue pelo Chromium. */
   failed: boolean
 }
 
 /**
- * Liga o motor nativo? Precisa do helper; a escolha da pessoa vale, e no
- * automático vale o que a máquina codifica. VP8 (escolhido em Avançado) só
- * existe no Chromium.
+ * Liga o motor nativo? Sempre que a máquina tem um que serve: não é escolha da pessoa
+ * (docs/adr/0135). O Chromium só entra se ele não existe aqui ou se falhou.
  */
-export function nativeLiveWanted(
-  { pref, availability, failed }: NativeLiveChoice,
-  codec: ScreenCodecPreference = 'auto'
-): boolean {
-  if (!availability?.available || failed) return false
-  if (availability.picker && codec === 'vp8') return false
-  return pref ?? availability.auto
-}
+export const nativeLiveWanted = ({ availability, failed }: NativeLiveChoice): boolean =>
+  !failed && !!availability?.available && availability.auto
 
-/** O motor da live, para as opções de qualidade. */
-export interface ScreenEngine {
-  /** Resoluções, limites e padrão. */
-  profile: ScreenProfile
-  /** O que a placa codifica, segundo o helper; null = quem responde é o Chromium. */
-  codecs: ScreenCodecSupport | null
-}
-
-/** `onAir`: o que a live no ar oferece; null = nenhuma no ar (vale o motor da próxima). */
-export function screenEngine(
-  choice: NativeLiveChoice,
-  codec: ScreenCodecPreference,
-  onAir: ScreenProfile | null
-): ScreenEngine {
-  const { availability } = choice
-  const next = (): ScreenProfile =>
-    nativeLiveWanted(choice, codec) ? nativeProfile(availability?.encoders ?? []) : CHROMIUM_PROFILE
-  // O codec vale para a próxima: VP8 escolhido não esconde o que o helper codifica.
-  const asksHelper = availability?.picker && nativeLiveWanted(choice)
-  return {
-    profile: onAir ?? next(),
-    codecs: asksHelper ? nativeCodecSupport(availability) : null
-  }
-}
-
-/** Sem VP8 no motor nativo, a escolha dela nunca chega aqui no Windows; no Linux só há H.264. */
-export const nativeCodec = (codec: ScreenCodecPreference): NativeLiveCodec =>
-  codec === 'vp8' ? 'auto' : codec
-
-/** O que a placa codifica, segundo o helper, no formato das opções de codec. */
-export function nativeCodecSupport(availability: NativeLiveAvailability): ScreenCodecSupport {
-  const where = (codec: string): CodecEncoder => {
-    const found = availability.encoders.filter((encoder) => encoder.codec === codec)
-    if (found.length === 0) return null
-    return found.some((encoder) => encoder.hardware) ? 'hardware' : 'software'
-  }
-  return { av1: where('av1'), h265: where('h265'), h264: where('h264'), vp8: 'software' }
+/** O que o motor oferece. `onAir`: o da live no ar; null = nenhuma (vale o da próxima). */
+export function screenEngine(choice: NativeLiveChoice, onAir: ScreenProfile | null): ScreenProfile {
+  if (onAir) return onAir
+  return nativeLiveWanted(choice)
+    ? nativeProfile(choice.availability?.encoders ?? [])
+    : CHROMIUM_PROFILE
 }
 
 /**

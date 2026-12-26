@@ -23,7 +23,7 @@ vi.mock('../store/chatStore', () => ({
     })
 }))
 vi.mock('../../friends/store/friendStore', () => ({
-  useFriendStore: (select: (s: unknown) => unknown) => select({ loadAll: vi.fn() })
+  useFriendStore: (select: (s: unknown) => unknown) => select({ refresh: vi.fn() })
 }))
 vi.mock('../store/searchStore', () => ({
   useSearchStore: (select: (s: unknown) => unknown) =>

@@ -14,7 +14,7 @@ import { parseFriendsTab, tabHasSearch } from '../lib/friendsTabs'
 function Friends(): React.JSX.Element {
   const me = useAuthStore((s) => s.user)
   const friends = useFriendStore((s) => s.friends)
-  const loadAll = useFriendStore((s) => s.loadAll)
+  const refreshFriends = useFriendStore((s) => s.refresh)
   const fetchPresenceFor = useChatStore((s) => s.fetchPresenceFor)
   const tab = useUIStore((s) => s.friendsTab)
   const setFriendsTab = useUIStore((s) => s.setFriendsTab)
@@ -28,8 +28,8 @@ function Friends(): React.JSX.Element {
   }
 
   useEffect(() => {
-    loadAll()
-  }, [loadAll])
+    refreshFriends()
+  }, [refreshFriends])
 
   // Notificação de pedido abre direto em Pendente (/friends?tab=pending).
   useEffect(() => {

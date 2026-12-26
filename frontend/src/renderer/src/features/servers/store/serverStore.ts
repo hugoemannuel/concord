@@ -2,10 +2,7 @@ import { create } from 'zustand'
 import type { Server, ServerMember } from '../api/servers'
 import type { Channel, ChannelType, CreateChannelOptions } from '../api/channels'
 import type { Role } from '../lib/permissions'
-import { useAuthStore } from '../../auth/store/authStore'
-import { sessionGuard } from '../../auth/lib/sessionGuard'
 import {
-  listServers,
   createServer as apiCreateServer,
   updateServer as apiUpdateServer,
   uploadServerIcon,
@@ -40,6 +37,7 @@ import {
 import { removeRole, sortRoles, stripRoleFromMembers, upsertRole } from '../lib/roleList'
 import { withNickname } from '../lib/serverNames'
 import { serverViewActions, stashCurrentView } from './serverViewLoad'
+import { createServerList } from './serverListLoad'
 import { serverViewCache } from '../lib/serverViewCache'
 import { IDLE_SERVERS } from './serverIdle'
 
@@ -132,15 +130,10 @@ export interface ServerState {
   reset: () => void
 }
 
-
-const refetchOnFocus = (): void => {
-  if (!useAuthStore.getState().accessToken) return
-  useServerStore.getState().fetchServers()
-}
-
-if (typeof window !== 'undefined') {
-  window.addEventListener('focus', refetchOnFocus)
-}
+/** A lista de servidores: quando relê (ver serverListLoad). */
+export const serverList = createServerList((servers) =>
+  useServerStore.setState({ servers, serversLoaded: true })
+)
 
 /** Troca o apelido no mapa do servidor (null tira); sem mudança, não mexe no store. */
 function putNickname(serverId: string, userId: string, nickname: string | null): void {
@@ -153,20 +146,13 @@ function putNickname(serverId: string, userId: string, nickname: string | null):
 
 export const useServerStore = create<ServerState>()((set, get) => ({
   ...IDLE_SERVERS,
-  fetchServers: async () => {
-    const sameSession = sessionGuard()
-    try {
-      const servers = await listServers()
-      if (!sameSession()) return
-      set({ servers: Array.isArray(servers) ? servers : [], serversLoaded: true })
-    } catch {
-      if (sameSession()) set({ servers: [], serversLoaded: true })
-    }
-  },
+  fetchServers: serverList.load,
   ...serverViewActions(set, get),
   addServer: async (name: string, icon_url?: string) => {
     const newServer = await apiCreateServer({ name, icon_url })
-    set({ servers: [...get().servers, newServer] })
+    // O aviso server:joined pode ter relido a lista antes desta resposta.
+    set({ servers: [...get().servers.filter((s) => s.id !== newServer.id), newServer] })
+    serverList.changed()
     return newServer
   },
   createChannel: async (serverId, name, type, options) => {
@@ -233,6 +219,7 @@ export const useServerStore = create<ServerState>()((set, get) => ({
   deleteServer: async (serverId: string) => {
     await apiDeleteServer(serverId)
     set({ servers: get().servers.filter((s) => s.id !== serverId) })
+    serverList.changed()
     if (get().currentServer?.id === serverId) {
       set({ currentServer: null, currentMembers: [], roles: [], channels: [] })
     }
@@ -245,9 +232,11 @@ export const useServerStore = create<ServerState>()((set, get) => ({
           ? { ...get().currentServer, ...server }
           : get().currentServer
     })
+    serverList.changed()
   },
   removeLocalServer: (serverId) => {
     serverViewCache.forget(serverId)
+    serverList.changed()
     const nicknames = { ...get().nicknames }
     delete nicknames[serverId]
     set({
@@ -373,6 +362,7 @@ export const useServerStore = create<ServerState>()((set, get) => ({
   },
   reset: () => {
     serverViewCache.clear()
+    serverList.reset()
     set(IDLE_SERVERS)
   }
 }))

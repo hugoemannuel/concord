@@ -51,7 +51,8 @@ func (a *app) setDeletionFiles(deletion *accountdeletion.Service) {
 }
 
 // afterAccountDeleted: os servidores apagados somem dos apps, os outros veem a
-// saída do membro, o cache de permissões esquece e as conexões da conta caem.
+// saída do membro, os amigos releem as listas, o cache de permissões esquece e as
+// conexões da conta caem.
 func (a *app) afterAccountDeleted(userID string, e *accountdeletion.Erasure) {
 	for _, id := range e.DeletedServers {
 		a.permissionService.InvalidateServer(id)
@@ -60,6 +61,9 @@ func (a *app) afterAccountDeleted(userID string, e *accountdeletion.Erasure) {
 	for _, id := range e.LeftServers {
 		a.permissionService.InvalidateServer(id)
 		a.hub.PublishMemberLeave(server.MemberLeaveEvent{ServerID: id, UserID: userID})
+	}
+	for _, id := range e.ListedBy {
+		a.hub.PublishFriendSync(id)
 	}
 	a.authService.ForgetSession(userID)
 	a.apiCredentials.Forget(userID)

@@ -85,7 +85,7 @@ export class NativeLiveHost {
     this.live.stop()
   }
 
-  /** O motor falhou (ou foi desligado no seletor): o Chromium segue com a mesma fonte. */
+  /** O motor falhou, agora ou nas últimas lives: o Chromium segue com a mesma fonte. */
   handOver(): string | null {
     const held = this.grant.handOver()
     // Pode estar no ar ainda (a sala trocou e não deu para recomeçar nela).

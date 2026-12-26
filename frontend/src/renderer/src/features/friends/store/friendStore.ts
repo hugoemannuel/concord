@@ -4,7 +4,10 @@ import { useAuthStore } from '../../auth/store/authStore'
 import { sessionGuard } from '../../auth/lib/sessionGuard'
 import type { PendingRequest, RelationshipType, SendRequestResult } from '../api/friends'
 import { relationshipOf } from '../../profile/lib/relationship'
+import { withPersonLook, type PersonLook } from '../lib/personLook'
 import { keepWithId } from '../../../shared/lib/listGuards'
+import { createListLoader } from '../../../shared/lib/listLoader'
+import { wsOpenSince } from '../../../shared/store/connectionStore'
 import {
   listFriends,
   listPending,
@@ -22,13 +25,17 @@ interface FriendState {
   friends: PublicUser[]
   pending: PendingRequest[]
   blocked: PublicUser[]
-  loading: boolean
   /** loadAll já respondeu uma vez: só a primeira carga mostra o skeleton. */
   loaded: boolean
   error: string | null
   fetchFriends: () => Promise<void>
   fetchPending: () => Promise<void>
+  /** Algo mudou (ação ou evento): relê as três listas. */
   loadAll: () => Promise<void>
+  /** A tela abriu ou a janela voltou: relê só se as listas puderem estar velhas. */
+  refresh: () => Promise<void>
+  /** Alguém mudou o perfil (user:update): acerta a linha dele nas três listas. */
+  updatePerson: (userId: string, look: PersonLook) => void
   sendRequest: (username: string) => Promise<SendRequestResult>
   accept: (username: string) => Promise<void>
   decline: (username: string) => Promise<void>
@@ -41,18 +48,50 @@ interface FriendState {
 
 const refetchOnFocus = (): void => {
   if (!useAuthStore.getState().accessToken) return
-  useFriendStore.getState().loadAll()
+  void useFriendStore.getState().refresh()
 }
 
 if (typeof window !== 'undefined') {
   window.addEventListener('focus', refetchOnFocus)
 }
 
+/** A lista de uma das três leituras; a que falhou fica vazia. */
+function settledList<T>(
+  result: PromiseSettledResult<T[]>,
+  idKey: keyof T & string,
+  label: string
+): T[] {
+  if (result.status === 'fulfilled') return keepWithId<T>(result.value, idKey, label)
+  console.error(`[friendStore] ${label} failed:`, result.reason)
+  return []
+}
+
+/** Lê as três listas; true = as três responderam. */
+async function readLists(isCurrent: () => boolean): Promise<boolean> {
+  const sameSession = sessionGuard()
+  useFriendStore.setState({ error: null })
+  const [friends, pending, blocked] = await Promise.allSettled([
+    listFriends(),
+    listPending(),
+    listBlocked()
+  ])
+  // Largada (prazo) ou de outra conta: quem veio depois cuida do estado.
+  if (!sameSession() || !isCurrent()) return false
+  useFriendStore.setState({
+    friends: settledList<PublicUser>(friends, 'id', 'friends'),
+    pending: settledList<PendingRequest>(pending, 'user_id', 'pending'),
+    blocked: settledList<PublicUser>(blocked, 'id', 'blocked'),
+    loaded: true
+  })
+  return [friends, pending, blocked].every((r) => r.status === 'fulfilled')
+}
+
+const lists = createListLoader({ run: readLists, liveSince: wsOpenSince })
+
 export const useFriendStore = create<FriendState>()((set, get) => ({
   friends: [],
   pending: [],
   blocked: [],
-  loading: false,
   loaded: false,
   error: null,
   fetchFriends: async () => {
@@ -77,45 +116,14 @@ export const useFriendStore = create<FriendState>()((set, get) => ({
       if (sameSession()) set({ pending: [] })
     }
   },
-  loadAll: async () => {
-    const sameSession = sessionGuard()
-    set({ loading: true, error: null })
-    try {
-      const [friends, pending, blocked] = await Promise.allSettled([
-        listFriends(),
-        listPending(),
-        listBlocked()
-      ])
-
-      if (!sameSession()) return
-
-      const resolvedFriends =
-        friends.status === 'fulfilled' ? keepWithId<PublicUser>(friends.value, 'id', 'friends') : []
-
-      const resolvedPending =
-        pending.status === 'fulfilled'
-          ? keepWithId<PendingRequest>(pending.value, 'user_id', 'pending')
-          : []
-
-      if (friends.status === 'rejected') {
-        console.error('[friendStore] listFriends failed:', friends.reason)
-      }
-      if (pending.status === 'rejected') {
-        console.error('[friendStore] listPending failed:', pending.reason)
-      }
-
-      const resolvedBlocked =
-        blocked.status === 'fulfilled' ? keepWithId<PublicUser>(blocked.value, 'id', 'blocked') : []
-
-      set({
-        friends: resolvedFriends,
-        pending: resolvedPending,
-        blocked: resolvedBlocked,
-        loaded: true
-      })
-    } finally {
-      set({ loading: false })
-    }
+  loadAll: lists.load,
+  refresh: lists.refresh,
+  updatePerson: (userId, look) => {
+    const next = withPersonLook(get(), userId, look)
+    if (next) set(next)
+    // Aceitar e recusar usam o @: sem o novo no evento, só a lista do servidor o traz.
+    if (next && !look.username) void lists.load()
+    else lists.changed()
   },
   sendRequest: async (username) => {
     const { result } = await sendFriendRequest(username)
@@ -125,21 +133,25 @@ export const useFriendStore = create<FriendState>()((set, get) => ({
   },
   accept: async (username) => {
     await acceptFriendRequest(username)
+    lists.changed()
     await get().fetchPending()
     await get().fetchFriends()
   },
   decline: async (username) => {
     await declineFriendRequest(username)
+    lists.changed()
     await get().fetchPending()
   },
   cancel: async (username) => {
     await cancelFriendRequest(username)
+    lists.changed()
     await get().fetchPending()
   },
   remove: async (username) => {
     // A DM continua na lista (como no Discord); só a amizade sai.
     await removeFriend(username)
     set({ friends: get().friends.filter((f) => f.username !== username) })
+    lists.changed()
     await get().fetchPending()
   },
   block: async (userId) => {
@@ -150,8 +162,10 @@ export const useFriendStore = create<FriendState>()((set, get) => ({
     await unblockUser(userId)
     await get().loadAll()
   },
-  reset: () =>
-    set({ friends: [], pending: [], blocked: [], loading: false, loaded: false, error: null })
+  reset: () => {
+    lists.reset()
+    set({ friends: [], pending: [], blocked: [], loaded: false, error: null })
+  }
 }))
 
 /** Relação com alguém (amigo, pedido, bloqueado) pelo que já está carregado. */

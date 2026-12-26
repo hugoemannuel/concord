@@ -1,6 +1,5 @@
 import {
   nativeLiveEnd,
-  type NativeLiveCodec,
   type NativeLiveEnd,
   type NativeLiveEvent,
   type NativeLiveQuality,
@@ -42,7 +41,6 @@ export interface NativeLiveDeps {
   token(): Promise<{ token: string; identity: string }>
   /** Camada extra de 720p. */
   simulcast: boolean
-  codec: NativeLiveCodec
   /** Resoluções e bitrates do motor nativo nesta máquina. */
   profile: ScreenProfile
   /** O que está sendo transmitido; null = o app não sabe (seletor do sistema, no Linux). */
@@ -170,7 +168,8 @@ export class NativeLiveSession implements NativeScreen {
       simulcast: this.deps.simulcast,
       // No Linux o som ainda não vai junto.
       audio: this.deps.surface !== null,
-      codec: this.deps.codec,
+      // O helper escolhe o melhor que a placa faz; no processador só se não houver placa.
+      codec: 'auto',
       // O tile da minha live pede a prévia quando aparece (nativeLivePreview).
       preview: false,
       resume: this.deps.resume
@@ -295,7 +294,7 @@ export class NativeLiveSession implements NativeScreen {
     const efficient = out.powerEfficientEncoder
     const hardware = typeof efficient === 'boolean' ? efficient : null
     const { codec } = this.published
-    noteScreenCodecChoice(describeNativeChoice(codec, hardware, this.sound(), this.deps.codec))
+    noteScreenCodecChoice(describeNativeChoice(codec, hardware, this.sound()))
   }
 
   private sound(): ScreenSound | undefined {

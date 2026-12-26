@@ -59,6 +59,41 @@ export function LoginErrorBanner({
   )
 }
 
+/**
+ * O caminho de quem ainda não tem conta. `highlight`: o login não bateu; muita gente nova
+ * tenta entrar antes de se cadastrar, então o botão fica cheio, do lado do aviso.
+ */
+export function RegisterInvite({
+  to,
+  highlight
+}: {
+  to: string
+  highlight: boolean
+}): React.JSX.Element {
+  const line = <span className={`h-px flex-1 ${highlight ? 'bg-fg/40' : 'bg-fg/20'}`} />
+  return (
+    <>
+      <div
+        className={`flex items-center gap-3 ${highlight ? 'text-ds-md font-semibold text-strong' : 'text-ds-sm text-muted'}`}
+      >
+        {line}
+        Primeira vez aqui?
+        {line}
+      </div>
+      <Link
+        to={to}
+        className={`focus-ring flex min-h-11 items-center justify-center rounded-lg border-2 text-ds-md font-bold ${
+          highlight
+            ? 'border-brand bg-brand text-[var(--bg-floating)] hover:border-[var(--text-brand)] hover:bg-[var(--text-brand)]'
+            : 'border-strong text-strong hover:bg-fg/10'
+        }`}
+      >
+        Criar conta
+      </Link>
+    </>
+  )
+}
+
 function Login(): React.JSX.Element {
   const navigate = useNavigate()
   const location = useLocation()
@@ -156,17 +191,7 @@ function Login(): React.JSX.Element {
           <Button type="submit" variant="lamp" size="lg" className="w-full" disabled={loading}>
             {loading ? 'Acendendo a luz…' : 'Entrar'}
           </Button>
-          <div className="flex items-center gap-3 text-ds-sm text-muted">
-            <span className="h-px flex-1 bg-fg/20" />
-            Primeira vez aqui?
-            <span className="h-px flex-1 bg-fg/20" />
-          </div>
-          <Link
-            to={authPathFromSearch('/register', location.search)}
-            className="focus-ring flex min-h-11 items-center justify-center rounded-lg border-2 border-strong text-ds-md font-bold text-strong hover:bg-fg/10"
-          >
-            Criar conta
-          </Link>
+          <RegisterInvite to={authPathFromSearch('/register', location.search)} highlight={invalid} />
         </div>
       </form>
     </AuthLayout>

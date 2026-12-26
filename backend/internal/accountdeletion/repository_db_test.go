@@ -137,6 +137,33 @@ func TestDBEraseRecusaDonoDeServidorComMembros(t *testing.T) {
 	}
 }
 
+// Quem tem a conta numa das listas (amigos, pendentes, bloqueados) precisa saber.
+func TestDBEraseDizQuemTinhaAContaNasListas(t *testing.T) {
+	db := eraseDB(t)
+	f := fixture{t, db}
+	me, friend, asked, asks, blocker, blocked, stranger := f.user(), f.user(), f.user(), f.user(), f.user(), f.user(), f.user()
+	friendship := func(from, to, status string) {
+		f.exec(`INSERT INTO friendships (requester_id, addressee_id, status) VALUES ($1, $2, $3)`, from, to, status)
+	}
+	friendship(friend, me, "accepted")
+	friendship(me, asked, "pending")
+	friendship(asks, me, "pending")
+	friendship(friend, stranger, "accepted")
+	f.exec(`INSERT INTO user_blocks (blocker_id, blocked_id) VALUES ($1, $2), ($2, $3)`, blocker, me, blocked)
+
+	got, err := NewRepository(db).Erase(context.Background(), me)
+	if err != nil {
+		t.Fatalf("Erase: %v", err)
+	}
+	want := []string{friend, asked, asks, blocker}
+	slices.Sort(want)
+	slices.Sort(got.ListedBy)
+	// Quem a conta bloqueou fica de fora: o aviso contaria do bloqueio.
+	if !slices.Equal(got.ListedBy, want) {
+		t.Errorf("ListedBy = %v, quer %v", got.ListedBy, want)
+	}
+}
+
 func TestDBEraseNaoApagaContaInexistenteNemUsuarioRemovido(t *testing.T) {
 	db := eraseDB(t)
 	repo := NewRepository(db)

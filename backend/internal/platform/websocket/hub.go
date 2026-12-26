@@ -312,34 +312,6 @@ func (h *Hub) BroadcastToCall(callID string, event []byte) {
 	h.BroadcastToRoom("call:"+callID, event)
 }
 
-func (h *Hub) PublishFriendRequest(recipientID string, requester *user.User) {
-	h.publishFriendEvent("friend:request", recipientID, requester)
-}
-
-func (h *Hub) PublishFriendAccepted(requesterID string, friend *user.User) {
-	h.publishFriendEvent("friend:request:accepted", requesterID, friend)
-}
-
-func (h *Hub) PublishFriendDeclined(requesterID string, declined *user.User) {
-	h.publishFriendEvent("friend:request:declined", requesterID, declined)
-}
-
-func (h *Hub) PublishFriendCancelled(recipientID string, requester *user.User) {
-	h.publishFriendEvent("friend:request:cancelled", recipientID, requester)
-}
-
-func (h *Hub) PublishFriendRemoved(recipientID string, removed *user.User) {
-	h.publishFriendEvent("friend:removed", recipientID, removed)
-}
-
-func (h *Hub) PublishUserBlocked(blockerID string, blocked *user.User) {
-	h.publishFriendEvent("relationship:blocked", blockerID, blocked)
-}
-
-func (h *Hub) PublishUserUnblocked(blockerID string, unblocked *user.User) {
-	h.publishFriendEvent("relationship:unblocked", blockerID, unblocked)
-}
-
 // PublishConversationEvent avisa cada participante (sala user:<id>) que a
 // conversa foi criada/alterada/removida/lida; o app recarrega o que precisa.
 func (h *Hub) PublishConversationEvent(eventType string, conversationID string, userIDs []string) {
@@ -349,14 +321,4 @@ func (h *Hub) PublishConversationEvent(eventType string, conversationID string, 
 			h.BroadcastToRoom("user:"+userID, event)
 		}
 	}
-}
-
-func (h *Hub) publishFriendEvent(eventType string, recipientID string, target *user.User) {
-	if recipientID == "" || target == nil {
-		return
-	}
-	h.BroadcastToRoom("user:"+recipientID, wsevent.Marshal(eventType, map[string]interface{}{
-		"user_id": target.ID,
-		"user":    target,
-	}))
 }

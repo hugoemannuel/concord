@@ -12,6 +12,8 @@ export type WsPhase = 'idle' | 'connecting' | 'open' | 'lost'
 
 export interface WsStatus {
   phase: WsPhase
+  /** Desde quando a conexão está aberta (null fora de 'open'). */
+  openedAt: number | null
   /** Início da queda atual (null fora de 'lost'). */
   lostAt: number | null
   /** O servidor avisou que estava reiniciando (close 1012). */
@@ -30,6 +32,7 @@ export type WsStatusEvent =
 
 export const INITIAL_WS_STATUS: WsStatus = {
   phase: 'idle',
+  openedAt: null,
   lostAt: null,
   planned: false,
   attempt: 0,
@@ -99,6 +102,7 @@ export function wsStatusReducer(
       if (status.phase === 'idle') return status
       return {
         phase: 'lost',
+        openedAt: null,
         lostAt: status.phase === 'lost' && status.lostAt !== null ? status.lostAt : now,
         planned: event.planned,
         attempt: event.attempt,
@@ -110,6 +114,7 @@ export function wsStatusReducer(
       const wasWarning = shown !== null && shown.kind !== 'reconnected'
       return {
         phase: 'open',
+        openedAt: now,
         lostAt: null,
         planned: false,
         attempt: 0,

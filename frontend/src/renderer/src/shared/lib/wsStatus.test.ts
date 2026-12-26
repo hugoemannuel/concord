@@ -122,6 +122,24 @@ describe('connectionBanner', () => {
   })
 })
 
+describe('openedAt (desde quando a conexão está aberta)', () => {
+  it('marca a hora em que abriu e some na queda; ao voltar, é a hora da volta', () => {
+    const opened = run([
+      [0, { type: 'connect' }],
+      [10, { type: 'open' }]
+    ])
+    expect(opened.openedAt).toBe(10)
+
+    const lost = wsStatusReducer(opened, { type: 'lost', planned: false, attempt: 1 }, 100, true)
+    expect(lost.openedAt).toBeNull()
+
+    // Queda curta, sem aviso na tela: mesmo assim a conexão é outra.
+    const back = wsStatusReducer(lost, { type: 'open' }, 200, true)
+    expect(back.openedAt).toBe(200)
+    expect(back.reconnectedAt).toBeNull()
+  })
+})
+
 describe('nextBannerChange', () => {
   it('na queda: quando a tolerância acaba', () => {
     const status = run([

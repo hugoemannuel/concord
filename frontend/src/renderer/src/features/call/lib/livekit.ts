@@ -3,12 +3,10 @@ import {
   DisconnectReason,
   Room,
   RoomEvent,
-  Track
+  Track,
+  type LocalTrackPublication
 } from 'livekit-client'
-import { RemoteSubscriptions } from './remoteSubscriptions'
-import { ScreenReceiveWatch } from './screenReceiveWatch'
-import { reportHevcDecodeFailure } from './screenHevcFailure'
-import { watchVideoPause } from './screenVideoPause'
+import { ScreenReception } from './screenReception'
 import { groupTracks, listScreenPublishers, StreamCache, type MediaKind } from './callMedia'
 import { remoteEntries } from './remoteEntries'
 import { isScreenHelper } from './screenIdentity'
@@ -16,8 +14,10 @@ import { canPublishSource, type PublishSource } from './mediaPermissions'
 import { asCallQuality, type CallQuality, type QualityDetails } from './connectionQuality'
 import { CallQualityReader } from './callQualityReader'
 import { MicPublisher } from './micPublisher'
+import { StreamUnpublisher } from './streamUnpublisher'
 import type { ScreenShareQuality } from './screenShareQuality'
 import { stopBackupCopies } from './screenBackup'
+import { installVideoOffer } from './videoOffer'
 import { ScreenSender } from './screenSender'
 import type { ScreenEncoderInfo } from './screenEncoderInfo'
 import type { ScreenStatsInput } from './screenStats'
@@ -93,22 +93,12 @@ export class CallMedia {
   private closing = false
   /** Tela/câmera pedidas antes disso são publicadas por quem chamou connect(). */
   private connected = false
-  /** O que baixar de cada pessoa (tela só de quem assisto; vídeo pausado fora de vista). */
-  private subscriptions = new RemoteSubscriptions()
-  /** O decodificador dá conta das lives que assisto? (camada baixa, H.265; ADR 0073) */
-  private receiveWatch = new ScreenReceiveWatch({
-    // A prévia da minha live nativa não conta (é o meu próprio envio).
-    participants: () =>
-      [...this.room.remoteParticipants.values()].filter((p) => p.identity !== this.nativeScreen?.identity),
-    onOverload: (identity, low) => {
-      this.subscriptions.setDecodeLimited(identity, low)
-      this.applySubscriptions()
-    },
-    onHevcFailed: (userId, rates) => void reportHevcDecodeFailure(userId, rates)
-  })
-  private stopWindowWatch: () => void
+  /** O que baixo da sala (lives, camada, pausa) e o meu decodificador. */
+  private reception: ScreenReception
   private refreshQueued = false
   private mic = new MicPublisher(() => this.room.localParticipant)
+  /** Tira da sala a câmera e a tela que desliguei. */
+  private unpublisher: StreamUnpublisher
   /** Latência e perda de pacotes (tooltip de conexão ruim). */
   private quality: CallQualityReader
   /** A minha live (publicar e trocar a qualidade ao vivo). */
@@ -119,6 +109,7 @@ export class CallMedia {
   private nativeScreen: NativeScreen | null = null
 
   constructor(private readonly handlers: CallMediaHandlers) {
+    installVideoOffer()
     this.room = new Room({
       // Os streams vão para <video>/<audio> próprios da UI, não para elementos
       // anexados pelo SDK — adaptiveStream depende deles, então fica desligado.
@@ -135,6 +126,7 @@ export class CallMedia {
         videoCodec: 'vp8'
       }
     })
+    this.unpublisher = new StreamUnpublisher(this.room.localParticipant)
     this.quality = new CallQualityReader(this.room, () => this.closing)
     this.screen = new ScreenSender(
       this.room.localParticipant,
@@ -145,10 +137,6 @@ export class CallMedia {
     serveScreenEncoder(this.room, async () =>
       this.nativeScreen ? this.nativeScreen.encoderInfo() : this.screen.encoderInfo()
     )
-    this.receiveWatch.start()
-    this.stopWindowWatch = watchVideoPause((pause) => {
-      if (this.subscriptions.setPause(pause)) this.applySubscriptions()
-    })
 
     // Rajadas de eventos viram uma emissão só, depois do handler do SDK. Numa
     // reconexão completa ele desmonta todos os participantes e só depois muda
@@ -161,16 +149,21 @@ export class CallMedia {
         if (!this.closing) this.emitRemoteMedia()
       })
     }
+    this.reception = new ScreenReception(this.room, refresh)
     const published = (): void => {
-      this.applySubscriptions()
+      this.reception.apply()
       refresh()
     }
     this.room
       .on(RoomEvent.TrackPublished, published)
       .on(RoomEvent.TrackUnpublished, refresh)
+      .on(RoomEvent.LocalTrackPublished, (publication) => this.localPublished(publication))
       .on(RoomEvent.LocalTrackUnpublished, ({ track }) => stopBackupCopies(track))
       .on(RoomEvent.TrackSubscribed, refresh)
-      .on(RoomEvent.TrackUnsubscribed, refresh)
+      .on(RoomEvent.TrackUnsubscribed, (_track, _publication, { identity }) => {
+        this.reception.unsubscribed(identity)
+        refresh()
+      })
       .on(RoomEvent.TrackMuted, refresh)
       .on(RoomEvent.TrackUnmuted, refresh)
       .on(RoomEvent.ParticipantConnected, published)
@@ -194,7 +187,7 @@ export class CallMedia {
       .on(RoomEvent.Reconnecting, () => this.handlers.onReconnecting())
       .on(RoomEvent.Reconnected, () => {
         // Assina de novo o que eu assistia e só então poda quem de fato parou.
-        this.applySubscriptions()
+        this.reception.reconnected()
         this.emitRemoteMedia()
         this.handlers.onReconnected()
       })
@@ -215,7 +208,7 @@ export class CallMedia {
     // Assinatura manual: tela e som da tela só de quem estou assistindo.
     await this.room.connect(url, token, { autoSubscribe: false })
     // TrackPublished não dispara para o que já estava publicado ao entrar.
-    this.applySubscriptions()
+    this.reception.apply()
     this.mic.setTrack(mic)
     // Sem permissão de falar o microfone nem é publicado: a pessoa entra e
     // escuta. Se a permissão chegar depois, ensureMic publica.
@@ -318,40 +311,36 @@ export class CallMedia {
     return this.screen.update(stream, quality)
   }
 
-  /** Despublica e para as tracks do stream, já: com a sala travada a negociação leva segundos. */
+  /** Tira da sala e para a live ou a câmera. */
   async unpublish(stream: MediaStream): Promise<void> {
     this.screen.stop(stream)
-    const tracks = stream.getTracks()
-    if (!this.connected || tracks.length === 0) return
-    const { localParticipant } = this.room
-    await Promise.all(tracks.map((track) => localParticipant.unpublishTrack(track, true)))
+    if (this.connected) await this.unpublisher.unpublish(stream)
+  }
+
+  /** Entrou na sala uma faixa minha, talvez pelo SDK (conexão refeita): vale o que mudou no meio. */
+  private localPublished(publication: LocalTrackPublication): void {
+    void this.mic.republished(publication).catch(() => {})
+    void this.unpublisher.published(publication).catch(() => {})
   }
 
   /** A minha live passou a sair (ou deixou de sair) pelo helper nativo. */
   setNativeScreen(native: NativeScreen | null): void {
     this.nativeScreen = native
-    this.subscriptions.setOwnScreen(native?.identity ?? null, native?.previewFromServer)
-    this.applySubscriptions()
+    this.reception.setOwnScreen(native?.identity ?? null, native?.previewFromServer)
   }
 
   /** Passa a baixar a tela (e o som dela) só dessas pessoas. */
   setWatchedScreens(userIds: string[]): void {
     noteWatchedScreens(userIds)
-    this.subscriptions.setWatched(userIds)
-    this.applySubscriptions()
-  }
-
-  private applySubscriptions(): void {
-    this.subscriptions.apply(this.room.remoteParticipants.values())
+    this.reception.setWatched(userIds)
   }
 
   disconnect(): void {
     this.closing = true
     noteWatchedScreens([])
     clearActiveScreenStats(this)
-    this.receiveWatch.stop()
+    this.reception.stop()
     this.screen.stop()
-    this.stopWindowWatch()
     this.cache.clear()
     void this.room.disconnect(false)
     this.mic.stop()
@@ -379,15 +368,14 @@ export class CallMedia {
     const reconnecting = this.room.state !== ConnectionState.Connected
     // Parou de transmitir: sai dos assistidos — se voltar, começa pausada de novo.
     // Reconectando, a lista está vazia por engano: poda no Reconnected.
-    if (!reconnecting) this.subscriptions.prune(availableScreens)
+    if (!reconnecting) this.reception.prune(availableScreens)
 
     const media: RemoteMedia = {
       streams: toStreams('voice'),
-      screenStreams: toStreams('screen'),
+      ...this.reception.keepScreens(toStreams('screen'), availableScreens),
       screenAudioStreams: toStreams('screenAudio'),
       videoStreams: toStreams('camera'),
       mediaPeers,
-      availableScreens,
       reconnecting
     }
     this.cache.prune(inUse)

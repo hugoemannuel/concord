@@ -50,11 +50,12 @@ function applyToMembers(userId: string, look: Look): void {
   }
 }
 
-function applyToFriends(userId: string, look: Look): void {
-  const friends = useFriendStore.getState().friends
-  if (!friends.some((f) => f.id === userId)) return
-  useFriendStore.setState({
-    friends: friends.map((f) => (f.id === userId ? { ...f, ...look } : f))
+function applyToFriends(profile: PublicProfile, look: Look): void {
+  useFriendStore.getState().updatePerson(profile.id, {
+    ...look,
+    username: profile.username,
+    status_text: profile.status_text ?? '',
+    avatar_decoration_url: profile.avatar_decoration_url ?? null
   })
 }
 
@@ -67,7 +68,7 @@ export function applyUserUpdate(profile: PublicProfile): void {
   const look = lookOf(profile)
   applyToSession(profile)
   applyToMembers(profile.id, look)
-  applyToFriends(profile.id, look)
+  applyToFriends(profile, look)
 }
 
 const handlePresence: WsHandler = (payload, ctx) => {
@@ -114,6 +115,8 @@ export const PEOPLE_HANDLERS: Record<string, WsHandler> = {
   'friend:request:declined': reloadFriends,
   'friend:request:cancelled': reloadFriends,
   'friend:removed': reloadFriends,
+  // Agi em outro aparelho meu (pedi, aceitei, recusei ou cancelei).
+  'friend:sync': reloadFriends,
   'relationship:blocked': reloadFriends,
   'relationship:unblocked': reloadFriends
 }

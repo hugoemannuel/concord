@@ -2,6 +2,7 @@ import { wsConnectUrl } from './wsTicket'
 import { isPlannedRestart, isSessionRevoked, reconnectDelay } from '../lib/wsReconnect'
 import { HEARTBEAT_EVERY_MS, heartbeatStep, type HeartbeatState } from '../lib/wsHeartbeat'
 import { noteWsPong } from '../lib/perf/wsRtt'
+import { noteWsAlive } from '../lib/wsAlive'
 
 export type WsEventType =
   | 'message:create'
@@ -33,6 +34,7 @@ export type WsEventType =
   | 'server:member:roles'
   | 'server:member:nickname'
   | 'server:removed'
+  | 'server:joined'
   | 'server:permissions:invalidate'
   | 'server:invite_code'
   | 'server:join_requests'
@@ -51,6 +53,7 @@ export type WsEventType =
   | 'friend:request:declined'
   | 'friend:request:cancelled'
   | 'friend:removed'
+  | 'friend:sync'
   | 'call:invite_ended'
   | 'typing'
   | 'typing:stop'
@@ -266,6 +269,7 @@ export class WsClient {
   /** Mensagem do servidor: a conexão está viva. Devolve true se era só o pong. */
   private noteAlive(data: WsEvent): boolean {
     this.heartbeat.lastMessageAt = Date.now()
+    noteWsAlive(this.heartbeat.lastMessageAt)
     if ((data.type as string) !== 'pong') return false
     this.heartbeat.pongSeen = true
     noteWsPong(this.heartbeat.pingSentAt, Date.now())

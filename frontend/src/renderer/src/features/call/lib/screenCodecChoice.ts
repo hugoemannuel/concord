@@ -1,15 +1,14 @@
-import type { ScreenCodecOptions, ScreenCodecPreference } from './screenCodec'
+import type { ScreenCodecOptions } from './screenCodec'
 import type { CodecEncoder, ScreenCodecSupport, ScreenVideoCodec } from './screenCodecSupport'
 import type { ScreenSound } from './screenSound'
 
-// Por que a live saiu nesse codec (docs/adr/0032): a preferência, o que a
+// Por que a live saiu nesse codec (docs/adr/0032): o que a
 // placa/navegador codifica no tamanho da live, a camada extra e os codecs
 // marcados como "já caiu no processador" neste aparelho. Vira o evento
 // codec_escolhido da telemetria. A live nativa (helper Rust) também pode
 // anotar a escolha dela aqui.
 
 export interface CodecChoice {
-  preference: ScreenCodecPreference
   support: ScreenCodecSupport
   simulcast: boolean
   codec: ScreenCodecOptions
@@ -36,7 +35,7 @@ export function describeCodecChoice(choice: CodecChoice): string {
   const { support, codec } = choice
   const backup = codec.backupCodec ? ` + ${codec.backupCodec.codec}` : ''
   const parts = [
-    `${choice.preference}: ${codec.videoCodec}${backup}`,
+    `auto: ${codec.videoCodec}${backup}`,
     [av1Part(choice), ...(['h265', 'h264'] as const).map((c) => `${c} ${where(support[c])}`)].join(
       ', '
     )
@@ -50,19 +49,16 @@ export function describeCodecChoice(choice: CodecChoice): string {
 /**
  * A live pelo motor nativo (ADR 0031 e 0135): o codec publicado, na placa ou no
  * processador (powerEfficientEncoder do helper; null = ainda não disse). O
- * "nativo:" é o que separa as lives nativas no painel (ADR 0074). `asked`: o codec que a
- * pessoa escolheu em Avançado, se não deixou no automático.
+ * "nativo:" é o que separa as lives nativas no painel (ADR 0074).
  */
 export function describeNativeChoice(
   codec: string,
   hardware: boolean | null,
-  sound?: ScreenSound,
-  asked: ScreenCodecPreference = 'auto'
+  sound?: ScreenSound
 ): string {
   const place = where(hardware === null ? null : hardware ? 'hardware' : 'software')
   const parts = [`nativo: ${codec} ${place}`]
   if (sound) parts.push(`som: ${sound}`)
-  if (asked !== 'auto') parts.push(`pediu: ${asked}`)
   return parts.join(' | ')
 }
 

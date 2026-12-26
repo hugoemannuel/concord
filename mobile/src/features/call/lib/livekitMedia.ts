@@ -12,6 +12,7 @@ import { createRemoteScreens } from './remoteScreens'
 import { CALL_ROOM_OPTIONS } from './roomOptions'
 import { createScreenAudioShare } from './screenAudioShare'
 import { mediaOwner } from './screenIdentity'
+import { createScreenTracks } from './screenTracks'
 import { disableVideoStartBitrate } from './startBitrate'
 
 // Os arquivos do app que falam com o SDK do LiveKit (ADR 0023): este, livekitScreen.tsx (que só desenha a
@@ -35,18 +36,13 @@ const setRemoteVolume = (room: Room, listening: boolean): void => {
 const screenAudio = createScreenAudioShare(openScreenAudio)
 
 // A faixa de vídeo da transmissão que estou assistindo, por pessoa (a tela de assistir lê daqui).
-const screenTracks = new Map<string, VideoTrack>()
-const screenTrackListeners = new Set<(userId: string) => void>()
-const emitScreenTrack = (userId: string): void => screenTrackListeners.forEach((l) => l(userId))
+const screenTracks = createScreenTracks<VideoTrack>()
 
 /** A faixa de vídeo da transmissão de `userId`, se estou assistindo. */
 export const getScreenTrack = (userId: string): VideoTrack | undefined => screenTracks.get(userId)
 
 /** Avisa quando a faixa de `userId` chega ou sai. Devolve o "desligar". */
-export function onScreenTrack(listener: (userId: string) => void): () => void {
-  screenTrackListeners.add(listener)
-  return () => screenTrackListeners.delete(listener)
-}
+export const onScreenTrack = screenTracks.onChange
 
 /** Desliga a minha transmissão e libera a captura nativa (senão o serviço de captura de tela do Android fica preso). */
 async function stopScreenShare(current: Room): Promise<void> {
@@ -150,7 +146,7 @@ export function createLiveKitMedia(): CallMedia {
       if (pub.source === Track.Source.ScreenShare) emitScreens(next)
     })
     next.on(RoomEvent.TrackUnpublished, (pub, participant) => {
-      screens.unpublished(participant, pub)
+      screens.unpublished(next.remoteParticipants.values(), participant, pub)
       emitScreens(next)
       emitCameras(next)
     })
@@ -171,14 +167,12 @@ export function createLiveKitMedia(): CallMedia {
     next.on(RoomEvent.TrackSubscribed, (track, _pub, participant) => {
       if (track.source === Track.Source.Camera) return cameraChanged(next, participant.identity, track as VideoTrack)
       if (track.source !== Track.Source.ScreenShare) return
-      screenTracks.set(mediaOwner(participant.identity), track as VideoTrack)
-      emitScreenTrack(mediaOwner(participant.identity))
+      screenTracks.arrived(mediaOwner(participant.identity), track as VideoTrack)
     })
     next.on(RoomEvent.TrackUnsubscribed, (track, _pub, participant) => {
       if (track.source === Track.Source.Camera) return cameraChanged(next, participant.identity, undefined)
       if (track.source !== Track.Source.ScreenShare) return
-      screenTracks.delete(mediaOwner(participant.identity))
-      emitScreenTrack(mediaOwner(participant.identity))
+      screenTracks.left(mediaOwner(participant.identity), track as VideoTrack)
     })
   }
 
