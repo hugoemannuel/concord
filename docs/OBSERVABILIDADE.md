@@ -802,6 +802,10 @@ janela de 5 min. Nulo = não deu para ler (ex.: Windows em dev). CPU de processo
 em % da máquina inteira (100% = as 2 vCPUs). Um buraco nas duas tabelas = o
 backend estava fora; `boot_at` mudou = a máquina reiniciou.
 
+Pedido que o cliente abandonou (fechou o app no meio) sai como **499** e conta como
+4xx, não como erro do servidor; prazo esgotado e panic continuam 5xx
+(`internal/platform/clientgone`). Antes de 26/12/2026 esses pedidos eram 5xx.
+
 **Painel:** aba **Servidor** de `/observabilidade`, em blocos VPS, API e LiveKit.
 O mesmo JSON: `GET /api/obs/server?days=7` (token de um dev).
 

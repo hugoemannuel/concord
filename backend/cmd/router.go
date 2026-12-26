@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"gin-quickstart/backend/internal/platform/clientgone"
 	"gin-quickstart/backend/internal/platform/clientip"
 	"gin-quickstart/backend/internal/platform/health"
 	"gin-quickstart/backend/internal/platform/httplog"
@@ -31,6 +32,9 @@ func newRouter(db *pgxpool.Pool) (*gin.Engine, *lifecycle.Streams, *health.Readi
 	// O deploy e o apply-caddyfile consultam /healthz em laço: fora do log.
 	// recovery.Middleware é o gin.Recovery() com observadores de panic (ADR 0068).
 	router.Use(gin.LoggerWithConfig(gin.LoggerConfig{Formatter: httplog.Formatter, SkipPaths: []string{"/healthz"}}), recovery.Middleware())
+	// Pedido que o cliente abandonou é 499, não 5xx: antes de todos os que leem o
+	// status ou trocam o contexto do pedido.
+	router.Use(clientgone.Middleware())
 
 	// Downloads longos não seguram o desligamento (ver isLongDownload).
 	streams := lifecycle.NewStreams()
