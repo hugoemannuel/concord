@@ -6,6 +6,7 @@ const servers = vi.hoisted(() => ({
   servers: [{ id: 's1', name: 'Salinha' }],
   currentServer: { id: 's1' } as { id: string } | null,
   refreshServer: vi.fn(async () => {}),
+  fetchServers: vi.fn(async () => {}),
   removeLocalServer: vi.fn(),
   updateMember: vi.fn(),
   addMember: vi.fn(),
@@ -175,6 +176,15 @@ describe('eventos de servidor e membros', () => {
     send('server:delete', { server_id: 's1' }, ctx)
     expect(state().handleServerDeleted).toHaveBeenCalledTimes(1)
     expect(servers.removeLocalServer).toHaveBeenCalledWith('s1')
+  })
+
+  it('server:joined (entrei por outro aparelho): relê a lista só se ele não estiver nela', () => {
+    const { ctx } = fakeCtx({})
+    send('server:joined', { server_id: 's1' }, ctx)
+    send('server:joined', {}, ctx)
+    expect(servers.fetchServers).not.toHaveBeenCalled()
+    send('server:joined', { server_id: 's2' }, ctx)
+    expect(servers.fetchServers).toHaveBeenCalledOnce()
   })
 
   it('membros: atualiza, entra e sai (só com os dados completos)', () => {

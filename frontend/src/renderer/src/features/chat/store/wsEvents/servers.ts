@@ -105,6 +105,13 @@ const handleDelete: WsHandler = (payload, ctx) => {
   useServerStore.getState().removeLocalServer(serverId)
 }
 
+/** Entrei num servidor (ou criei um), talvez em outro aparelho meu. */
+const handleJoined: WsHandler = (payload) => {
+  const serverId = payload.server_id as string
+  const servers = useServerStore.getState()
+  if (serverId && !servers.servers.some((s) => s.id === serverId)) void servers.fetchServers()
+}
+
 const handleMemberUpdate: WsHandler = (payload) => {
   const serverId = payload.server_id as string
   const member = payload.member as ServerMember
@@ -128,6 +135,7 @@ const handleMemberLeave: WsHandler = (payload) => {
 export const SERVER_HANDLERS: Record<string, WsHandler> = {
   'server:update': handleUpdate,
   'server:delete': handleDelete,
+  'server:joined': handleJoined,
   'server:member:update': handleMemberUpdate,
   'server:member:join': handleMemberJoin,
   'server:member:leave': handleMemberLeave
