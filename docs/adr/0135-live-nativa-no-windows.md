@@ -117,6 +117,23 @@ Todos os degraus do app, com a banda de cada um, chegam ao tamanho e ao fps pedi
 
 Janelas de lado ímpar ou fora de múltiplo de 4 (1367×767, 1920×1032): VMAF 100 no texto, sem reamostrar.
 
+### Com a placa a 100% por um jogo
+
+1440p60 a 14 Mbps, com o jogo em foco e sem limite de fps:
+
+| Jogo | Motor | Live | Fps do jogo |
+|---|---|---|---|
+| Janela de teste, 71 fps sozinha | Chromium | 1,9 fps | −1,8% |
+| | nativo, sem prioridade | 7,8 fps | −2,5% |
+| | nativo | 59,8 fps | −5,8% |
+| | nativo, memória da placa cheia | 60,0 fps | −5,2% |
+| No Rest for the Wicked, 1440p | nativo, sem prioridade | 40 fps, 35 ms por quadro | |
+| | nativo | 52 fps (todos os do jogo), 10 ms por quadro | sem diferença visível |
+| Valorant, 1440p (placa a 50–68%) | Chromium | 32 fps | |
+| | nativo | 60 fps | |
+
+A live não passa do fps do jogo: se ele desenha 52 quadros por segundo, saem 52.
+
 ### Sem encoder na placa
 
 Tudo no processador (Ryzen 7 5700X, 16 núcleos lógicos), jogo na tela:
@@ -177,7 +194,17 @@ raro. O AV1 (libaom) dá em 1080p30 a mesma imagem do VP9 com o triplo do proces
 - **Velocidade do VP9**: a do WebRTC é a 7. Na 8 (até 1440×1000) e na 9 (acima disso) ele gasta de 15 a 30% menos, a
   imagem não piora (720p60 foi de VMAF 80,5 para 82,9), e 1080p60 sobe de 53 para 60 fps. Vai pelo ajuste do próprio
   WebRTC (`WebRTC-VP9-PerformanceFlags`). Subir a prioridade do processo não ajudou com o processador ocupado.
-- **Prioridade da GPU**: subir a do processo não ajudou com a placa saturada por um jogo; ficou de fora.
+- **Placa a 100% por um jogo**: o Windows dá a vez ao programa em foco. Cada envio da live à placa esperava na fila, e a
+  live de 60 fps saía a 40. O motor agora pede a prioridade máxima da placa para o processo
+  (`D3DKMTSetProcessSchedulingPriorityClass`, a mesma chamada do OBS e do Sunshine). Ela só vale para o dispositivo criado
+  **depois** do pedido e não precisa de administrador. A "alta", que o OBS usa com o agendamento por hardware ligado, não
+  mudou nada com ele ligado. Nas placas da Intel fica a normal, como no OBS.
+- **Prévia com a placa cheia**: cada uma segurava a thread da captura por dezenas de ms, e a live perdia um quarto dos
+  quadros. Agora ela fica com no máximo 5% do tempo dessa thread e sai mais espaçada quando a placa está lotada.
+- **Driver travado**: a NVIDIA tem um defeito conhecido, sem correção, em que a prioridade máxima com a memória da placa
+  quase cheia pode travar o encoder. Não aconteceu nos testes (7,2 a 7,5 dos 8 GB ocupados, agendamento por hardware
+  ligado, três lives, a maior de 40 s). Se acontecer, um vigia (`win/freeze.rs`) percebe a chamada que não volta em 5 s e encerra o motor,
+  à força se preciso, e o Chromium assume. Travando o driver de propósito em três pontos, o app foi avisado em 5 a 8 s.
 
 ## Limites conhecidos
 
