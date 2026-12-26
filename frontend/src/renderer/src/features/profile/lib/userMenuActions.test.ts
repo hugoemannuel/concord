@@ -14,8 +14,8 @@ vi.mock('../../../shared/store/toastStore', () => ({
   }
 }))
 
-vi.mock('../store/profileCardStore', () => ({
-  useProfileCardStore: {
+vi.mock('../store/profileModalStore', () => ({
+  useProfileModalStore: {
     getState: vi.fn(() => ({
       open: vi.fn()
     }))
@@ -60,7 +60,7 @@ import {
 } from './userMenuActions'
 import router from '../../../app/router'
 import { showToast } from '../../../shared/store/toastStore'
-import { useProfileCardStore } from '../store/profileCardStore'
+import { useProfileModalStore } from '../store/profileModalStore'
 import { hideConversation, getOrCreateConversationWith } from '../../chat/api/conversations'
 import { confirmBlock, confirmRemoveFriend } from '../../friends/store/friendActionsStore'
 import { Perm, type Role } from '../../servers/lib/permissions'
@@ -70,16 +70,14 @@ describe('userMenuActions', () => {
     vi.clearAllMocks()
   })
 
-  it('openUserProfile opens profile card with right side and anchor', () => {
+  it('openUserProfile abre a tela de perfil completo (profileModalStore)', () => {
     const openMock = vi.fn()
-    vi.mocked(useProfileCardStore.getState).mockReturnValue({ open: openMock } as never)
+    vi.mocked(useProfileModalStore.getState).mockReturnValue({ open: openMock } as never)
     openUserProfile({ userId: 'u1', name: 'User 1', username: 'user1', x: 100, y: 200 })
     expect(openMock).toHaveBeenCalledWith({
       userId: 'u1',
       name: 'User 1',
-      username: 'user1',
-      side: 'right',
-      anchor: { top: 200, left: 100, right: 100, bottom: 200 }
+      username: 'user1'
     })
   })
 

@@ -8,14 +8,16 @@ import UserServerTag from '../../../serverprofile/components/ServerTagChip'
 /** O nome em destaque: o apelido que dei, o do servidor ou o nome de exibição estilizado. */
 function NameLine({
   profile,
-  you
+  you,
+  onOpenProfile
 }: {
   profile: CardProfile
   you: boolean
+  onOpenProfile?: () => void
 }): React.JSX.Element {
   const nickname = profile.friend_nickname || profile.nickname
-  return (
-    <p className="truncate text-ds-lg font-bold text-strong">
+  const content = (
+    <>
       {nickname ? (
         <StyledName name={nickname} userId={profile.id} style={null} />
       ) : (
@@ -26,8 +28,22 @@ function NameLine({
         />
       )}
       {you && <span className="ml-1.5 text-ds-xs font-medium text-muted">(você)</span>}
-    </p>
+    </>
   )
+  if (onOpenProfile) {
+    return (
+      <p className="truncate text-ds-lg font-bold text-strong">
+        <button
+          type="button"
+          onClick={onOpenProfile}
+          className="focus-ring max-w-full cursor-pointer truncate rounded text-left hover:underline"
+        >
+          {content}
+        </button>
+      </p>
+    )
+  }
+  return <p className="truncate text-ds-lg font-bold text-strong">{content}</p>
 }
 
 /** Com apelido em destaque, quem é de verdade: o nome e, no servidor, o apelido de lá. */
@@ -90,6 +106,7 @@ export default function CardNames({
   you,
   badges,
   onEdit,
+  onOpenProfile,
   pronounsPlaceholder
 }: {
   profile: CardProfile
@@ -98,12 +115,14 @@ export default function CardNames({
   badges?: ReactNode
   /** Prévia do editor: o nome e a linha dos pronomes abrem o modal deles. */
   onEdit?: (spot: CardSpot) => void
+  /** No cartão flutuante: clicar no nome abre a tela de perfil completo. */
+  onOpenProfile?: () => void
   pronounsPlaceholder?: string
 }): React.JSX.Element {
   return (
     <div className="mt-2">
       <EditableSpot spot="name" onEdit={onEdit}>
-        <NameLine profile={profile} you={you} />
+        <NameLine profile={profile} you={you} onOpenProfile={onEdit ? undefined : onOpenProfile} />
       </EditableSpot>
       <RealName profile={profile} />
       <EditableSpot spot="pronouns" onEdit={onEdit}>

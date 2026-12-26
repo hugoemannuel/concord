@@ -33,8 +33,13 @@ interface Mutual {
   mutual_servers: MutualServer[]
 }
 
+export type ProfileViewTarget = Pick<
+  ProfileCardTarget,
+  'userId' | 'name' | 'username' | 'relationship'
+>
+
 export interface CardViewInput {
-  target: ProfileCardTarget
+  target: ProfileViewTarget
   me: User | null
   profile?: PublicProfile
   member?: ServerMember
