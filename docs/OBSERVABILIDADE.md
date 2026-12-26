@@ -205,6 +205,9 @@ primeira; períodos: 24 h, 3, 7 ou 14 dias, valendo para todas as abas).
 - **Alertas** (`alertas`): quando saiu o último resumo diário, o que está
   disparado agora, quantas vezes cada regra disparou no período (recorrência) e
   o histórico (regra, canal, gravidade, de quando a quando). Pedido próprio: `GET /api/obs/alerts?days=N`. Ver [Alertas](#alertas).
+- **Uso** (`uso`): pessoas ativas, quantas voltam e quais funções são usadas ou
+  esquecidas. Só totais, com períodos próprios (7 e 30 dias, campo `periods` da
+  aba). Pedido próprio: `GET /api/obs/usage?days=7|30`. Ver [Uso do app](#uso-do-app).
 
 Piores sessões: pontuação e os motivos prováveis, com a linha de números da
 sessão (captura × codificado, chegam × decodificados, ms por quadro; na voz,
@@ -1156,4 +1159,84 @@ FROM device_samples GROUP BY 1 ORDER BY 1;
 ```sql
 SELECT date_trunc('day', at) AS dia, count(*) AS linhas, count(DISTINCT session_id) AS aberturas
 FROM device_samples GROUP BY 1 ORDER BY 1;
+```
+
+## Uso do app
+
+Quantas pessoas usam a Salinha, quantas voltam e quais funções ninguém usa. Decisão,
+privacidade e alternativas: [ADR 0137](adr/0137-uso-do-app.md). Código:
+`backend/internal/usageobs/`, `features/usage/` no desktop e no Android.
+
+**Pessoa ativa** no dia (de Brasília): fez algo que o servidor registra (mensagem,
+reação, entrar em chamada, buscar...) **ou** teve pelo menos um minuto de uso no app,
+isto é, janela visível e em foco com clique, tecla, toque ou rolagem. App na bandeja,
+minimizado ou parado não conta. Fora da conta: bots, visitantes e "Usuário removido".
+
+### De onde sai cada número
+
+| Origem | Como | Desde quando |
+|---|---|---|
+| `banco` | no fechamento do dia, lê o que já está gravado (`derive.go`) | 120 dias antes do primeiro boot; lives, 13 dias |
+| `servidor` | middleware das rotas e eventos de call (`signals.go`), somados em memória e gravados a cada minuto | dia do deploy, em qualquer versão do app |
+| `app` | `POST /api/obs/usage`, um lote a cada 5 min enquanto há uso | versão do app que já conta |
+| `nenhuma` | a função está na lista, mas ninguém conta ("Ainda não medimos") | |
+
+A lista de funções é fechada (`catalog.go`): nome fora dela é ignorado no `POST` e nunca
+é gravado. Função nova no app = uma linha no `catalog.go` (com `Since`, para aparecer
+como nova por 30 dias) e o nome dela em `features/usage/lib/usageCopy.ts`; se for do app,
+também em `usageFeatures.ts` e um sinal em `usageSignals.ts` ou um `countUse('nome')`. Os
+testes acusam o que faltar.
+
+### Tabelas
+
+| Tabela | O quê | Quanto tempo |
+|---|---|---|
+| `usage_people` | pessoa, dia, função e vezes | 31 dias; some com a conta |
+| `usage_presence` | pessoa, dia, plataforma, última versão e minutos | 31 dias; some com a conta |
+| `usage_active_totals` | pessoas ativas em 1, 7 e 30 dias, no total, por plataforma e por versão | 730 dias |
+| `usage_feature_totals` | por função, em 7 e 30 dias: pessoas, vezes, quantas usaram de novo | 730 dias |
+| `usage_signups` | contas criadas no dia e quantas voltaram | 730 dias |
+| `usage_feature_since`, `usage_state` | desde quando cada função conta; último dia fechado | sempre |
+
+O dia fecha 5 min depois da meia-noite, uma vez só, numa transação. O painel lê só as
+tabelas de totais. Medido em 26/12/2026 num Postgres local com 1 milhão de mensagens e 3
+mil pessoas: 120 dias de passado em 30 s, o pior dia em 375 ms, o painel em 3 ms e o
+índice novo de `messages` com 24 kB.
+
+### Como ler
+
+- "Muito usadas" 40% ou mais das pessoas ativas; "uma parte" 15% a 40%; "pouco" 5% a 15%;
+  "quase nunca" abaixo de 5%; "ninguém" zero, com a contagem cobrindo o período inteiro.
+- Função nova (menos de 30 dias) e a que só aparece para alguns ficam em grupos próprios
+  enquanto estiverem abaixo de 15%: número baixo ali não é rejeição.
+- Função contada pelo app se compara só com quem tem um app que conta (e, se o Android não
+  a conta, só com quem usa o computador).
+- Tendência compara a **parte** das pessoas ativas, não o número: com a base crescendo,
+  tudo "subiria". Menos de 20% ou de 2 pontos de diferença é "estável".
+- `null` no JSON = menos de 5 pessoas, ou período ainda sem dado.
+
+Limites conhecidos: antes do deploy só aparece quem fez algo que o banco guarda (quem só
+lia não conta); mensagem apagada e favorito removido somem do passado; quem entra numa
+call antes da meia-noite conta no dia em que entrou; as "vezes" de `desenho_na_live` são
+traços; o Android não conta ver perfil, fundo da câmera e outras do computador.
+
+### Consultas prontas (psql)
+
+**O que uma pessoa pediu para ver (LGPD, acesso do titular):**
+```sql
+SELECT day, feature, times FROM usage_people WHERE user_id = '<id>' ORDER BY day, feature;
+SELECT day, platform, app_version, minutes FROM usage_presence WHERE user_id = '<id>' ORDER BY day;
+```
+
+**O fechamento está em dia? (`closed_through` = ontem)**
+```sql
+SELECT first_day, signals_since, closed_through FROM usage_state;
+```
+
+**Uma função ao longo do tempo (30 dias que terminam em cada dia):**
+```sql
+SELECT f.day, f.people, f.times, round(100.0 * f.people / nullif(a.people, 0)) AS parte
+FROM usage_feature_totals f
+JOIN usage_active_totals a ON a.day = f.day AND a.days = f.days AND a.slice = 'todos'
+WHERE f.feature = 'enquete' AND f.days = 30 ORDER BY f.day;
 ```

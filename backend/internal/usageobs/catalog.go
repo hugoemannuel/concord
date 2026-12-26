@@ -16,7 +16,7 @@ const (
 )
 
 // Feature é uma função do app. Os nomes que as pessoas leem ficam no painel
-// (frontend, features/usage/lib/featureLabels.ts).
+// (frontend, features/usage/lib/usageCopy.ts).
 type Feature struct {
 	Key    string
 	Source Source
