@@ -61,12 +61,19 @@ O Chromium continua sendo o caminho do app web e a reserva quando o helper falta
 - **Antes da live**, com a sala ainda conectando, a placa codifica um quadro de verdade de cada vídeo (a principal, a
   camada de 720p e a reserva em H.264), com os três abertos juntos. Codec que falha passa para o próximo; sem lugar para
   a camada, a live sai sem ela; sem lugar para a reserva, ela vai pelo processador, em 720p30.
+- **Placa que não chega ao tamanho pedido** (há as que listam o codec e param em 1080p): o ensaio desce para 1440p e
+  1080p antes de ir para o processador. O limite do Media Foundation só se descobre abrindo um encoder de cada tamanho:
+  perguntando (`MFT_SET_TYPE_TEST_ONLY`), o da NVIDIA aceita até 8192×8192 em H.264 e depois recusa. O helper conta ao
+  app até onde vai o encoder que abriu (`max` em `published`), e as opções da live param aí.
 - **No meio da live**, encoder que para ou placa que some (driver reiniciado) encerra o helper com `encoder_failed`, e o
   app segue pelo Chromium com a mesma fonte. O WebRTC não abre outro encoder sozinho: a imagem ficaria parada. Vale
   também para o encoder que recusa todos os quadros por 5 s sem dar erro.
 - **Rede que cai duas vezes seguidas**: ao reconectar, o SDK republica as faixas, e uma segunda queda nesse instante o
   fazia desistir delas e seguir conectado, com a live no ar sem nada. Faixa que falta por 15 s encerra o helper com
   `disconnected`, e o app recomeça a live na mesma fonte.
+- **Sala que cai com a live no Chromium**: quem para a tela, a câmera e o microfone é o app, não o SDK
+  (`stopLocalTrackOnUnpublish: false`). Paradas por ele na queda, as faixas voltavam mortas em "Tentar de novo", com o
+  app dizendo que transmitia. Em troca, o app desliga a tela e a câmera quando a pessoa perde a permissão de transmitir.
 - Quando o encoder ou a captura falham, o helper sai **sem se despedir** da sala. Com a despedida, quem assistia era
   tirado da live e tinha de clicar de novo; sem ela, o Chromium publica antes de o servidor notar a saída. O app também
   não avisa a sala de que a live parou, a não ser que o Chromium não consiga assumir.
@@ -236,5 +243,5 @@ raro. O AV1 (libaom) dá em 1080p30 a mesma imagem do VP9 com o triplo do proces
 `{"kind":"screen","index":n,"bounds":{x,y,width,height}}`, em pixels físicos), `codec` (`auto`, `av1`, `h265`,
 `h264`), `audio`, `border`, `preview` e `appPid` (o processo da Salinha, deixado fora do som da tela).
 Comando novo: `{"cmd":"preview","on":bool}`. Eventos novos: `preview` (`jpeg` em base64, `width`, `height`),
-`source` (`minimized`) e os erros `capture_failed` e `encoder_failed`. `ended` ganha o motivo `removed` (um moderador ou a perda da
+`source` (`minimized`) e os erros `capture_failed` e `encoder_failed`. `published` ganha `max` (`width`, `height`, `fps`). `ended` ganha o motivo `removed` (um moderador ou a perda da
 permissão tirou o participante). `concord-live.exe capacidades` imprime `capabilities` e sai.

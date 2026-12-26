@@ -502,8 +502,22 @@ export const useCallStore = create<CallState>()((set, get) => {
       onPublishPermissions: (allowed) => {
         if (!live()) return
         micPermission.sync(allowed)
+        if (!allowed.stream) stopVideo()
       }
     }
+  }
+
+  const stopCamera = (stream: MediaStream): void => {
+    localCameraStream = null
+    cameraRaw = null
+    set({ localCameraStream: null })
+    releaseCamera(stream)
+  }
+
+  /** Perdi a permissão de transmitir: o servidor já tirou a tela e a câmera da sala. */
+  const stopVideo = (): void => {
+    screenShare.stop()
+    if (localCameraStream) stopCamera(localCameraStream)
   }
 
   /** Pede o token da sala; falha a conexão e devolve null se não der. */
@@ -1378,11 +1392,7 @@ export const useCallStore = create<CallState>()((set, get) => {
       if (localCameraStream) {
         // Desligar: remove as tracks de cada PC e renegocia (o par detecta
         // o fim pelo evento 'mute' da track remota).
-        const stream = localCameraStream
-        localCameraStream = null
-        cameraRaw = null
-        set({ localCameraStream: null })
-        releaseCamera(stream)
+        stopCamera(localCameraStream)
         return
       }
 

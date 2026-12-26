@@ -123,6 +123,9 @@ export class CallMedia {
       // anexados pelo SDK — adaptiveStream depende deles, então fica desligado.
       adaptiveStream: false,
       dynacast: true,
+      // Quem para a tela e a câmera é o store: paradas pelo SDK quando a sala cai, elas
+      // voltariam mortas na conexão seguinte.
+      stopLocalTrackOnUnpublish: false,
       publishDefaults: {
         dtx: true,
         red: true,
@@ -257,8 +260,10 @@ export class CallMedia {
   }
 
   private emitPublishPermissions(): void {
+    const microphone = this.canPublish('microphone')
+    if (!microphone) this.mic.stop()
     this.handlers.onPublishPermissions?.({
-      microphone: this.canPublish('microphone'),
+      microphone,
       stream: this.canPublish('screen_share')
     })
   }
@@ -345,7 +350,8 @@ export class CallMedia {
     this.screen.stop()
     this.stopWindowWatch()
     this.cache.clear()
-    void this.room.disconnect()
+    void this.room.disconnect(false)
+    this.mic.stop()
   }
 
   private emitRemoteMedia(): void {

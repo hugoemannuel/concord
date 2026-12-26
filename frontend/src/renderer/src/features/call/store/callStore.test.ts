@@ -2331,6 +2331,30 @@ describe('callStore — permissões de voz', () => {
     })
   })
 
+  // Regressão: a permissão de transmitir caía, a sala tirava a live e a câmera, e o app seguia
+  // capturando as duas e dizendo que transmitia.
+  it('perder a permissão de transmitir desliga a tela e a câmera', async () => {
+    await joinChannel()
+    const [screen, camera] = [fakeStream('video'), fakeStream('video')]
+    rtc.getDisplayStream.mockResolvedValueOnce(screen)
+    rtc.getCameraStream.mockResolvedValueOnce(camera)
+    await useCallStore.getState().startScreenShare()
+    await useCallStore.getState().toggleCamera({ skipPreview: true })
+    expect(useCallStore.getState()).toMatchObject({
+      isScreenSharing: true,
+      localCameraStream: camera
+    })
+
+    mediaHandlers().onPublishPermissions({ microphone: true, stream: false })
+    await flush()
+
+    expect(useCallStore.getState()).toMatchObject({
+      isScreenSharing: false,
+      localCameraStream: null
+    })
+    expect([screen, camera].map(allStopped)).toEqual([true, true])
+  })
+
   it('sem permissão de falar não dá para desmutar', async () => {
     await joinChannel()
     mediaHandlers().onPublishPermissions({ microphone: false, stream: true })
