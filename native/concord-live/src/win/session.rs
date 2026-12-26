@@ -120,10 +120,13 @@ async fn go_live(start: &Start, emit: &Emit, entered: watch::Sender<Entered>) ->
     let controls = Controls::new(start.quality, start.preview);
     let (events, capture_events) = unbounded_channel();
     // Antes da primeira conexão: é aí que o WebRTC lista os encoders.
-    let (broken, last_resort) = (events.clone(), emit.clone());
-    bridge::install(engine.clone(), move |message| {
+    let (broken, last_resort, lost) = (events.clone(), emit.clone(), events.clone());
+    let end = move |message| {
         freeze::end_anyway(last_resort.clone(), "encoder_failed");
         let _ = broken.send(CaptureEvent::Broken(message));
+    };
+    bridge::install(engine.clone(), end, move || {
+        let _ = lost.send(CaptureEvent::BackupLost);
     });
     freeze::watch(bridge::broken);
     let pipeline = Pipeline::start(engine.gpu.clone(), target, start.border, controls.clone(), events, emit.clone())
@@ -188,6 +191,13 @@ impl Live {
         }
     }
 
+    /// A reserva passou para o processador, que só aguenta uma versão mais leve dela.
+    fn lose_backup(&mut self) {
+        self.works.backup = false;
+        bridge::limit_to(&self.works);
+        self.set_quality(self.controls.quality());
+    }
+
     async fn send_stats(&self, emit: &Emit) {
         if let Ok(raw) = self.video.get_stats().await {
             emit(Event::Stats { stats: stats::to_json(&raw) });
@@ -213,7 +223,12 @@ impl Live {
             let end = tokio::select! {
                 _ = ticker.tick() => self.tick(emit).await,
                 command = commands.recv() => self.command(command),
-                event = self.capture_events.recv() => on_capture(event, &mut waiting, emit),
+                event = self.capture_events.recv() => {
+                    if event == Some(CaptureEvent::BackupLost) {
+                        self.lose_backup();
+                    }
+                    on_capture(event, &mut waiting, emit)
+                }
                 event = self.room_events.recv() => on_room(event),
                 () = &mut first_frame, if waiting => {
                     fail(emit, Failure::new(ErrorCode::CaptureFailed, "nenhum quadro da fonte"));
@@ -265,6 +280,7 @@ fn on_capture(event: Option<CaptureEvent>, waiting: &mut bool, emit: &Emit) -> O
             fail(emit, Failure::new(ErrorCode::EncoderFailed, message));
             Some("encoder_failed")
         }
+        Some(CaptureEvent::BackupLost) => None,
         Some(CaptureEvent::Closed) | None => Some("capture_ended"),
     }
 }

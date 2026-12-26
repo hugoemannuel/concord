@@ -114,6 +114,9 @@ pub fn api() -> Option<&'static Api> {
     API.get_or_init(load).as_ref()
 }
 
+/// `NV_ENC_ERR_INVALID_VERSION`.
+const INVALID_VERSION: Status = 15;
+
 /// Uma sessão do encoder; fecha ao soltar.
 pub struct Session {
     api: &'static Api,
@@ -128,6 +131,16 @@ impl Session {
     /// `device`: o `ID3D11Device` (ponteiro cru), vivo enquanto a sessão existir.
     pub fn open(device: *mut c_void) -> Result<Self> {
         let api = api().ok_or("nvenc indisponível")?;
+        match Self::try_open(api, device) {
+            // O encoder da NVIDIA no Media Foundation, aberto neste processo, troca a versão
+            // que o driver guarda dele, e nem fechado a devolve. Pedir a tabela de novo devolve.
+            Err(INVALID_VERSION) if load().is_some() => Self::try_open(api, device),
+            opened => opened,
+        }
+        .map_err(|status| format!("nvenc: abrir sessão falhou ({status})"))
+    }
+
+    fn try_open(api: &'static Api, device: *mut c_void) -> std::result::Result<Self, Status> {
         let mut params = NV_ENC_OPEN_ENCODE_SESSION_EX_PARAMS {
             version: OPEN_VER,
             deviceType: NV_ENC_DEVICE_TYPE_DIRECTX,
@@ -140,7 +153,7 @@ impl Session {
         let session = Self { api, handle };
         if status != 0 {
             // Mesmo com erro, a sessão aberta pela metade precisa ser fechada (guia da API).
-            return Err(format!("nvenc: abrir sessão falhou ({status})"));
+            return Err(status);
         }
         Ok(session)
     }
