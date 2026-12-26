@@ -17,9 +17,17 @@ func (f fakeViewers) PresenceAudience(_ context.Context, id string) ([]string, e
 	return f[id], nil
 }
 
+func (f fakeViewers) Acquaintances(_ context.Context, id string) ([]string, error) {
+	return append([]string{"bloqueado"}, f[id]...), nil
+}
+
 type brokenViewers struct{}
 
 func (brokenViewers) PresenceAudience(context.Context, string) ([]string, error) {
+	return nil, errors.New("banco fora")
+}
+
+func (brokenViewers) Acquaintances(context.Context, string) ([]string, error) {
 	return nil, errors.New("banco fora")
 }
 
@@ -116,31 +124,55 @@ func TestPresenceForEscondeQuemNaoConhece(t *testing.T) {
 	}
 }
 
-// O perfil novo vai para todo mundo (nome e foto aparecem em mensagens e ranking),
-// mas o status dentro dele só para quem pode ver.
-func TestPerfilNovoNaoEntregaOStatusAEstranho(t *testing.T) {
+// profileFor é o perfil que chegou para c no último user:update.
+func profileFor(t *testing.T, c *Client) user.PublicProfile {
+	t.Helper()
+	var ev struct {
+		Type    string `json:"type"`
+		Payload struct {
+			User user.PublicProfile `json:"user"`
+		} `json:"payload"`
+	}
+	select {
+	case raw := <-c.send:
+		if err := json.Unmarshal(raw, &ev); err != nil {
+			t.Fatal(err)
+		}
+	default:
+		t.Fatalf("%s não recebeu o perfil", c.userID)
+	}
+	if ev.Type != "user:update" {
+		t.Fatalf("%s recebeu %s", c.userID, ev.Type)
+	}
+	return ev.Payload.User
+}
+
+// O perfil novo vai para todo mundo (nome e foto aparecem em mensagens e ranking).
+// O status só vai a quem pode vê-lo; o @, só a quem conhece a pessoa. Bloqueado
+// que divide servidor continua vendo o @, como na lista de membros.
+func TestPerfilNovoSoLevaOQueCadaUmPodeVer(t *testing.T) {
 	h, bia, stranger := anaEBia(t)
-	h.PublishUserUpdate(user.PublicProfile{ID: "ana", DisplayName: "Ana", Status: user.StatusIdle})
-	for name, c := range map[string]struct {
-		client *Client
-		status string
-	}{"amiga": {bia, user.StatusIdle}, "estranho": {stranger, user.StatusOffline}} {
-		var ev struct {
-			Type    string `json:"type"`
-			Payload struct {
-				User user.PublicProfile `json:"user"`
-			} `json:"payload"`
+	blocked := newTestClient(h, "bloqueado")
+	h.Register(blocked)
+	for _, c := range []*Client{bia, stranger, blocked} {
+		drain(t, c)
+	}
+	profile := user.PublicProfile{ID: "ana", Username: "ana_silva", DisplayName: "Ana", Status: user.StatusIdle}
+
+	h.PublishUserUpdate(profile)
+	for _, tt := range []struct {
+		client           *Client
+		username, status string
+	}{{bia, "ana_silva", user.StatusIdle}, {blocked, "ana_silva", user.StatusOffline}, {stranger, "", user.StatusOffline}} {
+		got := profileFor(t, tt.client)
+		if got.DisplayName != "Ana" || got.Username != tt.username || got.Status != tt.status {
+			t.Errorf("%s: nome %q, @%q, status %q; quer @%q e %q", tt.client.userID, got.DisplayName, got.Username, got.Status, tt.username, tt.status)
 		}
-		select {
-		case raw := <-c.client.send:
-			if err := json.Unmarshal(raw, &ev); err != nil {
-				t.Fatal(err)
-			}
-		default:
-			t.Fatalf("%s não recebeu o perfil", name)
-		}
-		if ev.Type != "user:update" || ev.Payload.User.DisplayName != "Ana" || ev.Payload.User.Status != c.status {
-			t.Errorf("%s: %+v; quer o status %q", name, ev, c.status)
-		}
+	}
+
+	h.SetPresenceAudience(brokenViewers{})
+	h.PublishUserUpdate(profile)
+	if got := profileFor(t, bia); got.DisplayName != "Ana" || got.Username != "" || got.Status != user.StatusOffline {
+		t.Errorf("banco fora: %+v; na dúvida, sem o @ e sem o status", got)
 	}
 }
