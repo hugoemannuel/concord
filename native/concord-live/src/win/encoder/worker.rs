@@ -252,8 +252,12 @@ impl Encoder {
 
 #[cfg(test)]
 mod tests {
+    use std::ffi::c_void;
+    use std::sync::mpsc::{channel, Receiver};
+
     use super::*;
-    use crate::win::encoder::Codec;
+    use crate::win::encoder::{bridge, Codec};
+    use crate::win::{frame, freeze, gpu};
 
     const CONFIG: Config = Config {
         codec: Codec::H265,
@@ -281,6 +285,95 @@ mod tests {
         assert!(!(0..600).any(|i| slow.count(i % 20 != 0, at(i * 100))), "lento não é parado");
         let mut paused = Stall::default();
         assert!(!paused.count(true, at(0)) && !paused.count(true, at(60_000)), "só dois quadros");
+    }
+
+    /// Um driver que trava numa das chamadas até o teste soltar.
+    struct Stuck {
+        on: &'static str,
+        released: Receiver<()>,
+    }
+
+    impl Stuck {
+        fn reach(&self, call: &str) {
+            if self.on == call {
+                let _ = self.released.recv();
+            }
+        }
+    }
+
+    impl Backend for Stuck {
+        fn submit(&mut self, _: &Arc<Frame>, _: u64, _: bool) -> Result<Submit, String> {
+            self.reach("encode");
+            Ok(Submit::Queued)
+        }
+
+        fn rates(&mut self, _: u64, _: f64) {
+            self.reach("rates");
+        }
+
+        fn retimes(&self) -> bool {
+            true
+        }
+
+        fn name(&self) -> &'static CStr {
+            c"preso"
+        }
+    }
+
+    impl Drop for Stuck {
+        fn drop(&mut self) {
+            self.reach("close");
+        }
+    }
+
+    /// O vigia percebe o driver preso nesta chamada do WebRTC?
+    fn noticed(on: &'static str) -> bool {
+        let (release, released) = channel();
+        let gpu = Arc::new(gpu::Gpu::new(gpu::basic().expect("desenho pelo processador")).unwrap());
+        let config = Config { width: 640, height: 360, bitrate: 1_000_000, ..CONFIG };
+        let picture = Arc::new(Frame::new(&gpu.device, config.width, config.height).unwrap());
+        let crop = picture.whole();
+        let slot = frame::new_slot(picture);
+        let encoder = Encoder {
+            engine: Arc::new(Engine::new(gpu, Vec::new())),
+            sink: Arc::new(|_| {}),
+            size: (config.width, config.height),
+            limit: config.fps,
+            state: Mutex::new(State {
+                backend: Some(Box::new(Stuck { on, released })),
+                config,
+                shrink: None,
+                applied: Rates { bitrate: config.bitrate, fps: config.fps },
+                overload: Overload::default(),
+                stall: Stall::default(),
+                needs_key: false,
+            }),
+            name: c"preso",
+        };
+        let encoder = Box::into_raw(Box::new(encoder)) as usize;
+        let call = std::thread::spawn(move || unsafe {
+            let encoder = encoder as *mut c_void;
+            if on == "encode" {
+                bridge::encode(encoder, slot, &crop, 1, 0);
+            }
+            bridge::rates(encoder, 5_000_000, 60.0);
+            bridge::close(encoder);
+        });
+        std::thread::sleep(Duration::from_millis(200));
+        let seen = (0..20).any(|_| freeze::look());
+        drop(release);
+        call.join().unwrap();
+        frame::release_slot(slot);
+        seen
+    }
+
+    /// Regressão: só o `encode` era vigiado; preso na banda nova ou ao fechar, o driver
+    /// deixava a live parada para sempre.
+    #[test]
+    fn o_vigia_percebe_o_driver_preso_em_qualquer_chamada() {
+        for call in ["encode", "rates", "close"] {
+            assert!(noticed(call), "{call}");
+        }
     }
 
     #[test]

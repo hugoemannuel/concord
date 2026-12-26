@@ -189,10 +189,16 @@ impl Worker {
 
     /// `true` = a fonte não existe mais.
     fn step(&mut self, capture: &mut Capture) -> Result<bool> {
-        if capture.wait(self.patience()) {
-            self.drain(capture)?;
-        } else {
+        if !capture.wait(self.patience()) {
             self.idle()?;
+            return self.look(capture);
+        }
+        // Com a placa cheia, um jogo rápido manda quadros sem dar folga: entre um e outro,
+        // olha também se a fonte acabou ou se pediram para parar.
+        while self.take(capture)? && !self.controls.stop.load(Ordering::Relaxed) {
+            if self.look(capture)? {
+                return Ok(true);
+            }
         }
         self.look(capture)
     }
@@ -205,22 +211,23 @@ impl Worker {
         }
     }
 
-    fn drain(&mut self, capture: &mut Capture) -> Result<()> {
+    /// O próximo quadro da fila; `false` = ela acabou.
+    fn take(&mut self, capture: &mut Capture) -> Result<bool> {
+        let _call = freeze::call();
+        let Some(captured) = capture.next(&self.gpu)? else { return Ok(false) };
+        let at = captured.at;
+        self.latest = Some(Latest { captured, sent: false, previewed: false });
         self.pacer.set_fps(self.controls.quality().fps);
-        while let Some(captured) = capture.next(&self.gpu)? {
-            let at = captured.at;
-            self.latest = Some(Latest { captured, sent: false, previewed: false });
-            if let Some(due) = self.pacer.accept(at) {
-                let _call = freeze::call();
-                self.publish(at, due)?;
-                self.show_preview(at)?;
-            }
+        if let Some(due) = self.pacer.accept(at) {
+            self.publish(at, due)?;
+            self.show_preview(at)?;
         }
-        Ok(())
+        Ok(true)
     }
 
     /// Nada novo na tela.
     fn idle(&mut self) -> Result<()> {
+        let _call = freeze::call();
         let now = now();
         self.show_preview(now)?;
         let Some(Sizes { video, .. }) = self.measure(now) else { return Ok(()) };
@@ -316,6 +323,7 @@ impl Worker {
             return Ok(false);
         }
         self.looked = now;
+        let _call = freeze::call();
         // Com a tela parada, nenhuma outra chamada perceberia.
         if let Some(error) = self.gpu.lost() {
             return Err(error);

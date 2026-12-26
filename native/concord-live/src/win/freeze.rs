@@ -52,6 +52,11 @@ fn calls() -> MutexGuard<'static, Calls> {
     CALLS.lock().unwrap_or_else(|e| e.into_inner())
 }
 
+#[cfg(test)]
+pub fn look() -> bool {
+    calls().look()
+}
+
 /// Uma chamada em curso, até sair de escopo.
 pub struct Call(u64);
 

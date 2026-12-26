@@ -122,6 +122,7 @@ impl Receiver {
 }
 
 unsafe extern "C" fn open(config: *const CConfig, sink: *mut c_void, on_encoded: OnEncoded) -> *mut c_void {
+    let _call = freeze::call();
     let config = &*config;
     let (Some(bridge), Some(codec)) = (BRIDGE.get(), Codec::from_id(config.codec)) else {
         return std::ptr::null_mut();
@@ -137,7 +138,7 @@ unsafe extern "C" fn open(config: *const CConfig, sink: *mut c_void, on_encoded:
     }
 }
 
-unsafe extern "C" fn encode(encoder: *mut c_void, slot: i32, crop: *const Crop, id: u64, key: i32) -> i32 {
+pub(super) unsafe extern "C" fn encode(encoder: *mut c_void, slot: i32, crop: *const Crop, id: u64, key: i32) -> i32 {
     let Some(frame) = frame::slot(slot) else { return 1 };
     let _call = freeze::call();
     match (*encoder.cast::<Encoder>()).encode(&frame, *crop, id, key != 0) {
@@ -150,7 +151,8 @@ unsafe extern "C" fn encode(encoder: *mut c_void, slot: i32, crop: *const Crop, 
     }
 }
 
-unsafe extern "C" fn rates(encoder: *mut c_void, target_bps: u64, fps: f64) {
+pub(super) unsafe extern "C" fn rates(encoder: *mut c_void, target_bps: u64, fps: f64) {
+    let _call = freeze::call();
     (*encoder.cast::<Encoder>()).rates(target_bps, fps);
 }
 
@@ -158,7 +160,8 @@ unsafe extern "C" fn name(encoder: *mut c_void) -> *const c_char {
     (*encoder.cast::<Encoder>()).name().as_ptr()
 }
 
-unsafe extern "C" fn close(encoder: *mut c_void) {
+pub(super) unsafe extern "C" fn close(encoder: *mut c_void) {
+    let _call = freeze::call();
     drop(Box::from_raw(encoder.cast::<Encoder>()));
 }
 
@@ -178,6 +181,7 @@ unsafe extern "C" fn read_i420(
     height: i32,
 ) -> i32 {
     let (Some(bridge), Some(frame)) = (BRIDGE.get(), frame::slot(slot)) else { return -1 };
+    let _call = freeze::call();
     let planes = [(y, stride_y), (u, stride_u), (v, stride_v)].map(|(data, stride)| (data, stride as usize));
     let mut staging = bridge.staging.lock().unwrap_or_else(|e| e.into_inner());
     match readback::i420(&bridge.engine.gpu, &mut staging, &frame, planes, (width as u32, height as u32)) {
