@@ -269,6 +269,8 @@ fn measured(gpu: &Gpu) -> Vec<Support> {
     let mut found = supported(gpu);
     found.dedup_by_key(|s| s.codec);
     for support in found.iter_mut().filter(|s| s.api == Api::Mf) {
+        // Nenhum tamanho abriu agora: pode ser só outro programa ocupando a placa, e o limite
+        // daqui vale até o app reabrir. O da live no ar vem do ensaio (`published`).
         support.max = mf::largest(gpu, support.codec).unwrap_or(support.max);
     }
     found
