@@ -16,7 +16,7 @@ afterEach(() => {
 
 describe('troca de codec no ar', () => {
   it('regressão: H.265 trocou sozinho para VP8 → republica em H.264, marca o H.265 e avisa', async () => {
-    const { screen, participant, stream, track, data, fallbacks } = setup({
+    const { screen, participant, stream, track, video, data, fallbacks } = setup({
       h265: true,
       h264: true
     })
@@ -25,6 +25,16 @@ describe('troca de codec no ar', () => {
     await vi.advanceTimersByTimeAsync(ADAPT.tickMs * 2)
     expect(participant.unpublishTrack).toHaveBeenCalledWith(track, false)
     expect(participant.publishTrack).toHaveBeenCalledTimes(2)
+    // A nova entra antes de a antiga sair (quem assiste não perde a live nem clica de novo), com
+    // uma cópia: a mesma faixa ficaria na fila do servidor até a antiga sair. Depois volta à original.
+    const [copy] = video.copies
+    expect(participant.publishTrack.mock.calls[1][0]).toBe(copy)
+    const order = [participant.publishTrack.mock.invocationCallOrder[1]]
+      .concat(participant.unpublishTrack.mock.invocationCallOrder[0])
+      .concat(track.replaceTrack.mock.invocationCallOrder[0])
+      .concat(copy.stop.mock.invocationCallOrder[0])
+    expect(order).toEqual([...order].sort((a, b) => a - b))
+    expect(track.replaceTrack).toHaveBeenCalledWith(video, true)
     expect(participant.publishTrack).toHaveBeenLastCalledWith(
       expect.anything(),
       expect.objectContaining({ videoCodec: 'h264', backupCodec: { codec: 'vp8' } })
@@ -55,6 +65,17 @@ describe('troca de codec no ar', () => {
     screen.stop()
   })
 
+  it('a sala recusou a nova publicação: a antiga fica no ar e a cópia da captura não sobra ligada', async () => {
+    const { screen, participant, stream, track, video } = setup({ h265: true, h264: true })
+    await screen.publish(stream)
+    participant.publishTrack.mockRejectedValueOnce(new Error('recusada'))
+    track.getRTCStatsReport.mockResolvedValue(sendingCodec('video/VP8'))
+    await vi.advanceTimersByTimeAsync(ADAPT.tickMs * 2)
+    expect(participant.unpublishTrack).not.toHaveBeenCalled()
+    expect(video.copies[0].stop).toHaveBeenCalledTimes(1)
+    screen.stop()
+  })
+
   it('regressão: parar a live durante a troca tira da sala a tela que chega depois', async () => {
     const { screen, participant, stream, track, video, fallbacks, views } = setup({
       h265: true,
@@ -74,7 +95,10 @@ describe('troca de codec no ar', () => {
     sent.resolve(publication)
     await vi.advanceTimersByTimeAsync(0)
     // Sem parar a captura: se foi a sala que caiu, a próxima conexão a publica de novo.
-    expect(participant.unpublishTrack.mock.calls).toEqual([[video, false]])
+    expect(participant.unpublishTrack.mock.calls).toEqual([
+      [track, false],
+      [video, false]
+    ])
 
     // O controlador não volta, nem o aviso da troca.
     const reads = track.getRTCStatsReport.mock.calls.length

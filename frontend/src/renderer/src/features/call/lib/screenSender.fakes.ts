@@ -65,7 +65,14 @@ export function setup(options: Card & { storage?: Record<string, string> } = {})
     getSettings: () => ({ width: 1920, height: 1080 }),
     getConstraints: () => ({}),
     applyConstraints: vi.fn(async () => {}),
-    contentHint: ''
+    contentHint: '',
+    /** As cópias que a republicação abre (o servidor não aceita a mesma faixa duas vezes). */
+    copies: [] as { of: unknown; contentHint: string; stop: ReturnType<typeof vi.fn> }[],
+    clone: vi.fn(() => {
+      const copy = { of: video, contentHint: '', stop: vi.fn() }
+      video.copies.push(copy)
+      return copy
+    })
   }
   rememberScreenSource(video as unknown as MediaStreamTrack)
   let parameters = { encodings: [{ maxBitrate: 7_000_000, maxFramerate: 60, active: true }] }
@@ -80,13 +87,14 @@ export function setup(options: Card & { storage?: Record<string, string> } = {})
     publishOptions: {},
     getRTCStatsReport: vi.fn(async () => limited),
     setDegradationPreference: vi.fn(async () => {}),
+    replaceTrack: vi.fn(async () => {}),
     simulcastCodecs: new Map(),
     addSimulcastTrack: vi.fn(),
     setSimulcastTrackSender: vi.fn(async () => {})
   }
   const publication = { videoTrack: track, options: {} }
   const participant = {
-    publishTrack: vi.fn(async () => publication),
+    publishTrack: vi.fn<(...args: unknown[]) => Promise<typeof publication>>(async () => publication),
     unpublishTrack: vi.fn(async () => publication),
     getTrackPublication: vi.fn(() => publication)
   }

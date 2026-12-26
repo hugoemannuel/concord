@@ -49,17 +49,18 @@ export async function publishScreenTracks(
   }
 }
 
-/** Só o vídeo da tela (o som segue publicado numa republicação). */
-export async function publishScreenVideo(
+/** Só o vídeo da tela (o som segue publicado numa republicação). `sent`: a faixa que sai. */
+async function publishScreenVideo(
   participant: LocalParticipant,
   stream: MediaStream,
-  plan: ScreenPublishPlan
-): Promise<void> {
+  plan: ScreenPublishPlan,
+  sent = stream.getVideoTracks()[0]
+): Promise<LocalVideoTrack | undefined> {
   const [video] = stream.getVideoTracks()
   const quality = streamQuality(stream)
   const settings = video.getSettings()
   requireHighH264(plan.h264High)
-  const publication = await participant.publishTrack(video, {
+  const publication = await participant.publishTrack(sent, {
     source: Track.Source.ScreenShare,
     name: 'screen',
     simulcast: plan.simulcast,
@@ -72,12 +73,15 @@ export async function publishScreenVideo(
     degradationPreference: screenMotion(quality.frameRate).degradationPreference
   })
   if (plan.codec.backupCodec && publication.videoTrack) tuneScreenBackup(publication.videoTrack)
+  return publication.videoTrack
 }
 
 /**
- * Troca o codec da tela publicada (o anterior trocou sozinho no navegador):
- * despublica só o vídeo, sem parar a captura, e publica de novo. Quem assiste
- * assina a nova publicação sozinho (TrackPublished).
+ * Troca o codec da tela publicada (o anterior trocou sozinho no navegador): publica
+ * de novo e só então despublica o vídeo antigo, sem parar a captura. Nessa ordem quem
+ * assiste nunca fica sem a live e assina a nova sozinho; na contrária ela some da
+ * lista dele por um instante, e ele teria de clicar em assistir outra vez. A nova entra
+ * com uma cópia da captura: o LiveKit só aceita a mesma faixa depois que a antiga sai.
  */
 export async function republishScreenVideo(
   participant: LocalParticipant,
@@ -87,8 +91,16 @@ export async function republishScreenVideo(
   const [video] = stream.getVideoTracks()
   if (!video || video.readyState !== 'live') return
   const current = participant.getTrackPublication(Track.Source.ScreenShare)?.videoTrack
-  if (current) await participant.unpublishTrack(current, false)
-  await publishScreenVideo(participant, stream, plan)
+  const copy = video.clone()
+  copy.contentHint = video.contentHint
+  try {
+    const next = await publishScreenVideo(participant, stream, plan, copy)
+    if (current) await participant.unpublishTrack(current, false)
+    // Daqui em diante a publicação é da captura de sempre: é por ela que o app a acha.
+    await next?.replaceTrack(video, true)
+  } finally {
+    copy.stop()
+  }
 }
 
 /** A tela publicada e o que a troca de qualidade precisa dela. */
