@@ -130,3 +130,50 @@ describe('ação no meio de uma leitura', () => {
     expect(listBlocked).toHaveBeenCalledTimes(2)
   })
 })
+
+describe('updatePerson (user:update de alguém das listas)', () => {
+  const row = { username: 'ana', display_name: 'Ana', status_text: 'antigo' }
+  const look = { username: 'aninha', display_name: 'Ana Nova', status_text: 'novo', avatar_decoration_url: null }
+
+  beforeEach(async () => {
+    listFriends.mockResolvedValue([{ id: 'ana', ...row }, { id: 'bia', username: 'bia' }])
+    listPending.mockResolvedValue([{ user_id: 'ana', direction: 'incoming', ...row }])
+    listBlocked.mockResolvedValue([{ id: 'ana', avatar_decoration_url: '/d', ...row }])
+    await store().refresh()
+  })
+
+  it('muda a linha em amigos, pendentes e bloqueados, sem pedido novo', () => {
+    store().updatePerson('ana', look)
+    expect(store().friends).toEqual([{ id: 'ana', ...look }, { id: 'bia', username: 'bia' }])
+    expect(store().pending).toEqual([{ user_id: 'ana', direction: 'incoming', ...look }])
+    expect(store().blocked).toEqual([{ id: 'ana', ...look }])
+    expect(requests()).toBe(3)
+  })
+
+  it('quem não está em lista nenhuma: nada muda', () => {
+    const before = store().friends
+    store().updatePerson('caio', look)
+    expect(store().friends).toBe(before)
+    expect(requests()).toBe(3)
+  })
+
+  it('o @ veio vazio (só tenho um pedido com a pessoa): fica o que havia e relê', async () => {
+    store().updatePerson('ana', { ...look, username: '' })
+    expect(store().pending[0]).toMatchObject({ username: 'ana', display_name: 'Ana Nova' })
+    await vi.waitFor(() => expect(requests()).toBe(6))
+  })
+
+  it('na primeira carga, com as listas ainda vazias: relê depois dela', async () => {
+    store().reset()
+    const first = store().refresh()
+    store().updatePerson('ana', look)
+    await first
+    await vi.waitFor(() => expect(requests()).toBe(9))
+  })
+
+  it('no meio de uma leitura: relê depois, senão a resposta velha desfaz a mudança', async () => {
+    void store().loadAll()
+    store().updatePerson('ana', look)
+    await vi.waitFor(() => expect(requests()).toBe(9))
+  })
+})

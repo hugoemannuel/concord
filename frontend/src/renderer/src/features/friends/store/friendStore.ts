@@ -4,6 +4,7 @@ import { useAuthStore } from '../../auth/store/authStore'
 import { sessionGuard } from '../../auth/lib/sessionGuard'
 import type { PendingRequest, RelationshipType, SendRequestResult } from '../api/friends'
 import { relationshipOf } from '../../profile/lib/relationship'
+import { withPersonLook, type PersonLook } from '../lib/personLook'
 import { keepWithId } from '../../../shared/lib/listGuards'
 import { createListLoader } from '../../../shared/lib/listLoader'
 import { wsOpenSince } from '../../../shared/store/connectionStore'
@@ -33,6 +34,8 @@ interface FriendState {
   loadAll: () => Promise<void>
   /** A tela abriu ou a janela voltou: relê só se as listas puderem estar velhas. */
   refresh: () => Promise<void>
+  /** Alguém mudou o perfil (user:update): acerta a linha dele nas três listas. */
+  updatePerson: (userId: string, look: PersonLook) => void
   sendRequest: (username: string) => Promise<SendRequestResult>
   accept: (username: string) => Promise<void>
   decline: (username: string) => Promise<void>
@@ -115,6 +118,13 @@ export const useFriendStore = create<FriendState>()((set, get) => ({
   },
   loadAll: lists.load,
   refresh: lists.refresh,
+  updatePerson: (userId, look) => {
+    const next = withPersonLook(get(), userId, look)
+    if (next) set(next)
+    // Aceitar e recusar usam o @: sem o novo no evento, só a lista do servidor o traz.
+    if (next && !look.username) void lists.load()
+    else lists.changed()
+  },
   sendRequest: async (username) => {
     const { result } = await sendFriendRequest(username)
     // Pedido cruzado vira amizade na hora: recarrega as duas listas.

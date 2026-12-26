@@ -50,11 +50,12 @@ function applyToMembers(userId: string, look: Look): void {
   }
 }
 
-function applyToFriends(userId: string, look: Look): void {
-  const friends = useFriendStore.getState().friends
-  if (!friends.some((f) => f.id === userId)) return
-  useFriendStore.setState({
-    friends: friends.map((f) => (f.id === userId ? { ...f, ...look } : f))
+function applyToFriends(profile: PublicProfile, look: Look): void {
+  useFriendStore.getState().updatePerson(profile.id, {
+    ...look,
+    username: profile.username,
+    status_text: profile.status_text ?? '',
+    avatar_decoration_url: profile.avatar_decoration_url ?? null
   })
 }
 
@@ -67,7 +68,7 @@ export function applyUserUpdate(profile: PublicProfile): void {
   const look = lookOf(profile)
   applyToSession(profile)
   applyToMembers(profile.id, look)
-  applyToFriends(profile.id, look)
+  applyToFriends(profile, look)
 }
 
 const handlePresence: WsHandler = (payload, ctx) => {

@@ -14,8 +14,7 @@ const env = vi.hoisted(() => ({
     currentMembers: [{ user_id: 'ana', display_name: 'Ana', role: 'member' }],
     updateMember: vi.fn()
   },
-  friends: { friends: [{ id: 'ana', display_name: 'Ana' }], loadAll: vi.fn() },
-  setFriends: vi.fn(),
+  friends: { loadAll: vi.fn(), updatePerson: vi.fn() },
   toast: { info: vi.fn(), success: vi.fn() },
   ping: vi.fn()
 }))
@@ -27,7 +26,7 @@ vi.mock('../../../servers/store/serverStore', () => ({
   useServerStore: { getState: () => env.servers }
 }))
 vi.mock('../../../friends/store/friendStore', () => ({
-  useFriendStore: { getState: () => env.friends, setState: env.setFriends }
+  useFriendStore: { getState: () => env.friends }
 }))
 vi.mock('../../../../shared/store/toastStore', () => ({ showToast: env.toast }))
 vi.mock('./alerts', () => ({ ping: env.ping }))
@@ -89,9 +88,21 @@ describe('applyUserUpdate', () => {
       's1',
       expect.objectContaining({ user_id: 'ana', display_name: 'Ana Nova', role: 'member' })
     )
-    expect(env.setFriends).toHaveBeenCalledWith({
-      friends: [{ id: 'ana', display_name: 'Ana Nova', avatar_url: null }]
+    expect(env.friends.updatePerson).toHaveBeenCalledWith('ana', {
+      username: 'ana',
+      display_name: 'Ana Nova',
+      avatar_url: null,
+      status_text: '',
+      avatar_decoration_url: null
     })
+  })
+
+  it('nas listas de amigos entram também o recado, o @ e a moldura', () => {
+    applyUserUpdate(profile({ username: 'aninha', status_text: 'jogando', avatar_decoration_url: '/d' }))
+    expect(env.friends.updatePerson).toHaveBeenCalledWith(
+      'ana',
+      expect.objectContaining({ username: 'aninha', status_text: 'jogando', avatar_decoration_url: '/d' })
+    )
   })
 
   it('o meu: atualiza a sessão mantendo o status escolhido', () => {
@@ -100,7 +111,6 @@ describe('applyUserUpdate', () => {
       expect.objectContaining({ id: 'me', display_name: 'Ana Nova', status: 'invisible' })
     )
     expect(env.servers.updateMember).not.toHaveBeenCalled()
-    expect(env.setFriends).not.toHaveBeenCalled()
   })
 
   it('o meu: faixa e moldura removidas em outro aparelho somem da sessão', () => {
