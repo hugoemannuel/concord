@@ -83,7 +83,7 @@ programar: uma IA conduz cada passo em português simples.
 | Mídia | LiveKit 1.13 (SFU), RNNoise, ffmpeg + yt-dlp (bot de música) |
 | Desktop e web | Electron 44, electron-vite 5 / Vite 7, React 19, TypeScript 5.9, Zustand 5, Tailwind CSS 4, react-router 7, livekit-client, Vitest |
 | Android | Expo SDK 58, React Native 0.88, Expo Router, @livekit/react-native, Jest (jest-expo) |
-| Nativo | Rust (`native/concord-audio`): som da janela compartilhada no Windows (WASAPI) |
+| Nativo | Rust: a live no Windows e no Linux (`native/concord-live`: captura, encoder da placa e envio pelo LiveKit) e o som da janela no Windows (`native/concord-audio`, WASAPI) |
 | Infra | VPS com Caddy (HTTPS), systemd, Docker Compose (Postgres e LiveKit), GitHub Actions (deploy a cada merge na `main`) |
 
 ## 🏗️ Arquitetura
@@ -119,7 +119,7 @@ concord/
 ├── backend/     # API em Go, WebSocket, migrations e docker-compose (Postgres + LiveKit)
 ├── frontend/    # app desktop (Electron) e app web
 ├── mobile/      # app Android (Expo)
-├── native/      # helper Rust do som da janela (Windows)
+├── native/      # helpers Rust: live (Windows e Linux) e som da janela (Windows)
 ├── site/        # página de download e plugins oficiais
 ├── deploy/      # Caddyfile, units do systemd e modelos para servidor próprio
 ├── scripts/     # deploy, releases, verificação e testes e2e

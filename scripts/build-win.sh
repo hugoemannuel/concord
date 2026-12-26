@@ -44,6 +44,10 @@ docker run --rm \
 mkdir -p "$ROOT/frontend/resources/win"
 cp "$ROOT/native/concord-audio/target/x86_64-pc-windows-gnu/release/concord-audio.exe" "$ROOT/frontend/resources/win/"
 
+if [[ ! -f "$ROOT/frontend/resources/win/concord-live.exe" ]]; then
+  echo "AVISO: sem frontend/resources/win/concord-live.exe, a live deste app sai pelo Chromium (docs/HOSPEDAGEM.md, seção 5)." >&2
+fi
+
 # O projeto é copiado para dentro do container (sem node_modules do host) e só
 # o resultado volta para frontend/dist — nada criado como root no repositório.
 docker run --rm \

@@ -6,8 +6,13 @@ import { hwndFromSourceId } from './screenAudio'
 
 type Source = Electron.DesktopCapturerSource
 
-export interface ShareDeps {
+export interface FindSourceDeps {
   listSources: () => Promise<Source[]>
+  restoreWindow: (hwnd: string) => void
+  sleep: (ms: number) => Promise<void>
+}
+
+export interface ShareDeps extends FindSourceDeps {
   /** Cada escolha começa do zero: nada do compartilhamento anterior. */
   stopWindowAudio: () => void
   startWindowAudio: (hwnd: string) => Promise<boolean>
@@ -17,8 +22,6 @@ export interface ShareDeps {
   log: (message: string) => void
   audioRequested: boolean
   platform: NodeJS.Platform
-  restoreWindow: (hwnd: string) => void
-  sleep: (ms: number) => Promise<void>
 }
 
 /** Jogo em tela cheia leva alguns segundos para voltar do minimizado. */
@@ -26,7 +29,7 @@ const RESTORE_POLL_MS = 500
 const RESTORE_ATTEMPTS = 24
 
 /** A fonte da lista; janela minimizada (fora dela) é restaurada e esperada. */
-async function findSource(sourceId: string, d: ShareDeps): Promise<Source | undefined> {
+export async function findSource(sourceId: string, d: FindSourceDeps): Promise<Source | undefined> {
   const find = async (): Promise<Source | undefined> =>
     (await d.listSources()).find((s) => s.id === sourceId)
   const listed = await find()

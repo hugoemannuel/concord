@@ -21,7 +21,7 @@ Object.assign(process.env, nvidiaVideoEnv(gpu, process.env))
 // O H.265 recebido não decodificou aqui (ADR 0073): não anunciar para receber.
 const hevcOff = readHevcReceiveOff()
 // Opt-in no Windows (Issue #665): desligar WGC remove a borda amarela.
-const hideCaptureBorder = process.platform === 'win32' && readHideCaptureBorder()
+export const hideCaptureBorder = process.platform === 'win32' && readHideCaptureBorder()
 // Captura WGC + vídeo na placa de vídeo, numa chamada por switch (ver chromiumFeatures).
 const features = chromiumFeatures(process.platform, gpu, !hevcOff, hideCaptureBorder)
 app.commandLine.appendSwitch('enable-features', features.enable)

@@ -161,6 +161,25 @@ func TestSweepShortDropKeepsParticipant(t *testing.T) {
 	wantLeaves(t, f.leaves())
 }
 
+// Regressão: depois de uma queda de rede, o motor da live volta à sala antes do
+// app. A varredura tirava a pessoa da chamada, e a live acabava sem aviso.
+func TestSweepKeepsWhoseLiveCameBackFirst(t *testing.T) {
+	f := newPresenceFixture("ana")
+	f.presence.Sweep(context.Background())
+	f.advance(MediaJoinGrace)
+
+	f.presence.Sweep(context.Background()) // a rede caiu: os dois fora
+	f.roster.set("call-1", ScreenIdentity("ana"))
+	f.sweepEvery() // só a live voltou
+	wantLeaves(t, f.leaves())
+
+	f.roster.set("call-1") // a live também se foi: conta do zero
+	f.sweepEvery()
+	wantLeaves(t, f.leaves())
+	f.sweepEvery()
+	wantLeaves(t, f.leaves(), "call-1/ana")
+}
+
 // Quem acabou de entrar tem tempo para conectar à mídia.
 func TestSweepGivesNewcomersTimeToConnect(t *testing.T) {
 	f := newPresenceFixture("ana")

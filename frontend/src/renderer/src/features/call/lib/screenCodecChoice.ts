@@ -48,12 +48,17 @@ export function describeCodecChoice(choice: CodecChoice): string {
 }
 
 /**
- * A live pelo motor nativo (ADR 0031): só H.264, na placa ou no processador
- * (powerEfficientEncoder do helper; null = ainda não disse). O "nativo:" é o
- * que separa as lives nativas no painel (ADR 0074).
+ * A live pelo motor nativo (ADR 0031 e 0135): o codec publicado, na placa ou no
+ * processador (powerEfficientEncoder do helper; null = ainda não disse). O
+ * "nativo:" é o que separa as lives nativas no painel (ADR 0074).
  */
-export function describeNativeChoice(hardware: boolean | null): string {
-  return `nativo: h264 ${where(hardware === null ? null : hardware ? 'hardware' : 'software')}`
+export function describeNativeChoice(
+  codec: string,
+  hardware: boolean | null,
+  sound?: ScreenSound
+): string {
+  const place = where(hardware === null ? null : hardware ? 'hardware' : 'software')
+  return `nativo: ${codec} ${place}${sound ? ` | som: ${sound}` : ''}`
 }
 
 // A última escolha, até a telemetria levar (fora do callStore).

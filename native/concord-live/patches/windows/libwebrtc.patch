@@ -1,0 +1,158 @@
+diff --git a/src/native/rtp_parameters.rs b/src/native/rtp_parameters.rs
+index ff7e71f..54337e8 100644
+--- a/src/native/rtp_parameters.rs
++++ b/src/native/rtp_parameters.rs
+@@ -154,6 +154,10 @@ impl From<sys_rp::ffi::RtpEncodingParameters> for RtpEncodingParameters {
+             scale_resolution_down_by: value
+                 .has_scale_resolution_down_by
+                 .then_some(value.scale_resolution_down_by),
++            scale_resolution_down_to: value.has_scale_resolution_down_to.then_some((
++                value.scale_resolution_down_to_width as u32,
++                value.scale_resolution_down_to_height as u32,
++            )),
+             scalability_mode: value.has_scalability_mode.then_some(value.scalability_mode),
+             has_ssrc: value.has_ssrc,
+             ssrc: value.ssrc,
+@@ -306,6 +310,10 @@ impl From<RtpEncodingParameters> for sys_rp::ffi::RtpEncodingParameters {
+             rid: value.rid,
+             has_scale_resolution_down_by: value.scale_resolution_down_by.is_some(),
+             scale_resolution_down_by: value.scale_resolution_down_by.unwrap_or_default(),
++            has_scale_resolution_down_to: value.scale_resolution_down_to.is_some(),
++            scale_resolution_down_to_width: value.scale_resolution_down_to.unwrap_or_default().0 as i32,
++            scale_resolution_down_to_height: value.scale_resolution_down_to.unwrap_or_default().1
++                as i32,
+             adaptive_ptime: false,
+             bitrate_priority: sys_rp::DEFAULT_BITRATE_PRIORITY,
+             has_min_bitrate_bps: false,
+diff --git a/src/native/video_frame.rs b/src/native/video_frame.rs
+index e1ad2cc..9ec0f73 100644
+--- a/src/native/video_frame.rs
++++ b/src/native/video_frame.rs
+@@ -166,7 +166,7 @@ impl NativeBuffer {
+         unsafe { vfb_sys::ffi::native_buffer_to_platform_image_buffer(&self.sys_handle) as *mut _ }
+     }
+ 
+-    #[cfg(target_os = "linux")]
++    #[cfg(any(target_os = "linux", target_os = "windows"))]
+     pub fn from_dmabuf(
+         dmabuf_fd: vf::native::DmaBufFileDescriptor,
+         resolution: crate::video_source::VideoResolution,
+diff --git a/src/rtp_parameters.rs b/src/rtp_parameters.rs
+index 0f5025b..02e33b4 100644
+--- a/src/rtp_parameters.rs
++++ b/src/rtp_parameters.rs
+@@ -184,6 +184,10 @@ pub struct RtpEncodingParameters {
+     pub priority: Priority,
+     pub rid: String,
+     pub scale_resolution_down_by: Option<f64>,
++    /// The largest size, as (width, height) in the orientation of the frame. It is applied to
++    /// each frame, never upscales and wins over `scale_resolution_down_by`. Either every encoding
++    /// of a sender has it or none.
++    pub scale_resolution_down_to: Option<(u32, u32)>,
+     /// RTP scalability mode (e.g. "L3T3_KEY"). Required to enable true
+     /// SVC for codecs that support it (VP9, AV1).
+     pub scalability_mode: Option<String>,
+@@ -221,6 +225,7 @@ impl Default for RtpEncodingParameters {
+             priority: Priority::Low,
+             rid: String::default(),
+             scale_resolution_down_by: None,
++            scale_resolution_down_to: None,
+             scalability_mode: None,
+             has_ssrc: false,
+             ssrc: 0,
+diff --git a/src/video_frame.rs b/src/video_frame.rs
+index 750c307..4f1b913 100644
+--- a/src/video_frame.rs
++++ b/src/video_frame.rs
+@@ -568,7 +568,7 @@ pub mod native {
+     use std::fmt::Debug;
+ 
+     use super::{vf_imp, I420Buffer, VideoBuffer, VideoBufferType, VideoFormatType};
+-    #[cfg(target_os = "linux")]
++    #[cfg(any(target_os = "linux", target_os = "windows"))]
+     use crate::video_source::VideoResolution;
+ 
+     new_buffer_type!(NativeBuffer, Native, as_native);
+@@ -578,11 +578,11 @@ pub mod native {
+     /// This is a plain [`RawFd`](std::os::fd::RawFd) (a C `int`, hence `i32`):
+     /// APIs taking this type borrow the descriptor rather than own it, so the
+     /// caller remains responsible for keeping it valid and closing it.
+-    #[cfg(target_os = "linux")]
+-    pub type DmaBufFileDescriptor = std::os::fd::RawFd;
++    #[cfg(any(target_os = "linux", target_os = "windows"))]
++    pub type DmaBufFileDescriptor = i32;
+ 
+     /// Pixel format of a DMA-BUF backed video buffer.
+-    #[cfg(target_os = "linux")]
++    #[cfg(any(target_os = "linux", target_os = "windows"))]
+     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+     #[non_exhaustive]
+     pub enum DmaBufPixelFormat {
+@@ -622,7 +622,7 @@ pub mod native {
+         /// This function does not take ownership of the fd: the caller must
+         /// keep it valid until every frame captured from it has been consumed
+         /// by the encoder.
+-        #[cfg(target_os = "linux")]
++        #[cfg(any(target_os = "linux", target_os = "windows"))]
+         pub fn from_dmabuf(
+             dmabuf_fd: DmaBufFileDescriptor,
+             resolution: VideoResolution,
+diff --git a/src/video_source.rs b/src/video_source.rs
+index 8da481e..a06450b 100644
+--- a/src/video_source.rs
++++ b/src/video_source.rs
+@@ -54,7 +54,10 @@ impl RtcVideoSource {
+ 
+ #[cfg(not(target_arch = "wasm32"))]
+ pub mod native {
+-    use std::fmt::{Debug, Formatter};
++    use std::{
++        fmt::{Debug, Formatter},
++        sync::{Arc, Mutex, PoisonError, Weak},
++    };
+ 
+     use super::*;
+     use crate::native::packet_trailer::PacketTrailerHandler;
+@@ -68,6 +71,7 @@ pub mod native {
+     #[derive(Clone)]
+     pub struct NativeVideoSource {
+         pub(crate) handle: vs_imp::NativeVideoSource,
++        mirror: Arc<Mutex<Weak<NativeVideoSource>>>,
+     }
+ 
+     impl Debug for NativeVideoSource {
+@@ -84,16 +88,32 @@ pub mod native {
+ 
+     impl NativeVideoSource {
+         pub fn new(resolution: VideoResolution, is_screencast: bool) -> Self {
+-            Self { handle: vs_imp::NativeVideoSource::new(resolution, is_screencast) }
++            Self {
++                handle: vs_imp::NativeVideoSource::new(resolution, is_screencast),
++                mirror: Default::default(),
++            }
+         }
+ 
+         /// Creates a source for pre-encoded access units: no raw black-frame
+         /// keepalive is injected before the first capture.
+         pub fn new_encoded(resolution: VideoResolution) -> Self {
+-            Self { handle: vs_imp::NativeVideoSource::new_encoded(resolution) }
++            Self {
++                handle: vs_imp::NativeVideoSource::new_encoded(resolution),
++                mirror: Default::default(),
++            }
++        }
++
++        /// Sends every raw frame captured from now on to `other` too, until it is dropped, before
++        /// this source adapts it to its own senders (e.g. to 30 fps when all of them want that).
++        pub fn mirror_to(&self, other: &Arc<NativeVideoSource>) {
++            *self.mirror.lock().unwrap_or_else(PoisonError::into_inner) = Arc::downgrade(other);
+         }
+ 
+         pub fn capture_frame<T: AsRef<dyn VideoBuffer>>(&self, frame: &VideoFrame<T>) -> bool {
++            let mirror = self.mirror.lock().unwrap_or_else(PoisonError::into_inner).upgrade();
++            if let Some(mirror) = mirror {
++                mirror.handle.capture_frame(frame);
++            }
+             self.handle.capture_frame(frame)
+         }
+ 

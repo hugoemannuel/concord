@@ -1,80 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { NativeLiveEvent, NativeLiveStart } from '../../../../../shared/nativeLive'
-import { NativeLiveSession, type NativeLiveBridge, type NativeLiveDeps } from './nativeLiveSession'
+import { CODEC, flush, OUTBOUND, setup, startLive } from './nativeLiveSession.fakes'
 import { takeScreenCodecChoice } from './screenCodecChoice'
 import { takeLiveFailures, takeLiveStart } from './screenStartTelemetry'
-
-const OUTBOUND = {
-  id: 'OT1',
-  type: 'outbound-rtp',
-  kind: 'video',
-  active: true,
-  codecId: 'C1',
-  mediaSourceId: 'S1',
-  frameHeight: 1080,
-  framesPerSecond: 30,
-  bytesSent: 1000,
-  qualityLimitationReason: 'none',
-  encoderImplementation: 'VAAPI H264 Encoder',
-  powerEfficientEncoder: true
-}
-const CODEC = { id: 'C1', type: 'codec', mimeType: 'video/H264' }
-
-class FakeBridge implements NativeLiveBridge {
-  started: NativeLiveStart[] = []
-  qualities: NativeLiveStart['quality'][] = []
-  stops = 0
-  accept = true
-  private listener: ((event: NativeLiveEvent) => void) | null = null
-
-  async start(start: NativeLiveStart): Promise<boolean> {
-    this.started.push(start)
-    return this.accept
-  }
-  setQuality(quality: NativeLiveStart['quality']): void {
-    this.qualities.push(quality)
-  }
-  stop(): void {
-    this.stops++
-  }
-  onEvent(cb: (event: NativeLiveEvent) => void): () => void {
-    this.listener = cb
-    return () => (this.listener = null)
-  }
-  emit(event: NativeLiveEvent): void {
-    this.listener?.(event)
-  }
-  get listening(): boolean {
-    return this.listener !== null
-  }
-}
-
-function setup(over: Partial<NativeLiveDeps> = {}) {
-  const bridge = new FakeBridge()
-  const deps: NativeLiveDeps = {
-    bridge,
-    url: 'wss://salinha.example',
-    token: async () => ({ token: 'jwt', identity: 'eu:screen' }),
-    simulcast: true,
-    onView: vi.fn(),
-    onEnded: vi.fn(),
-    ...over
-  }
-  const session = new NativeLiveSession(deps, { resolution: '1080p', frameRate: 30 })
-  return { bridge, deps, session }
-}
-
-const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0))
-
-async function startLive(over: Partial<NativeLiveDeps> = {}) {
-  const ctx = setup(over)
-  const started = ctx.session.start()
-  await flush()
-  ctx.bridge.emit({ event: 'capturing', width: 2560, height: 1440 })
-  ctx.bridge.emit({ event: 'published', codec: 'h264', audio: false })
-  expect(await started).toBe('started')
-  return ctx
-}
 
 describe('NativeLiveSession', () => {
   beforeEach(() => vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] }))
@@ -87,8 +14,12 @@ describe('NativeLiveSession', () => {
       token: 'jwt',
       quality: { width: 1920, height: 1080, fps: 30, maxBitrate: 4_500_000 },
       simulcast: true,
-      audio: false
+      audio: false,
+      codec: 'auto',
+      preview: false,
+      resume: false
     })
+    expect(session.previewFromServer).toBe(true)
     expect(session.identity).toBe('eu:screen')
     expect(session.live).toBe(true)
   })
@@ -112,12 +43,36 @@ describe('NativeLiveSession', () => {
     expect(await started).toBe('failed')
   })
 
+  it('a sala caiu ou alguém tirou a live antes de publicar: o motor não tem culpa', async () => {
+    for (const reason of ['disconnected', 'removed', 'stopped']) {
+      const { bridge, session } = setup()
+      const started = session.start()
+      await flush()
+      bridge.emit({ event: 'ended', reason })
+      expect(await started).toBe('failed')
+      expect(session.engineFault, reason).toBe(false)
+    }
+  })
+
+  // O driver reiniciou, a placa sumiu: a live de quem assiste ficava parada no último quadro.
+  it('o codificador parou no meio da live: falha do motor, e o Chromium assume', async () => {
+    const { bridge, deps, session } = await startLive()
+    bridge.emit({ event: 'error', code: 'encoder_failed', message: 'encoder parou' })
+    bridge.emit({ event: 'ended', reason: 'encoder_failed' })
+    expect(deps.onEnded).toHaveBeenCalledWith('failed')
+    expect(session.engineFault).toBe(true)
+  })
+
   it('sem token ou helper que não abre: failed', async () => {
     const noToken = setup({ token: () => Promise.reject(new Error('403')) })
     expect(await noToken.session.start()).toBe('failed')
+    expect(noToken.session.engineFault).toBe(false)
     const closed = setup()
     closed.bridge.accept = false
     expect(await closed.session.start()).toBe('failed')
+    expect(closed.session.engineFault).toBe(true)
+    // Não há processo para parar: o stop esqueceria a fonte que o Chromium vai usar.
+    expect(closed.bridge.stops).toBe(0)
   })
 
   it('parar enquanto o seletor está aberto: cancelado', async () => {
@@ -162,7 +117,12 @@ describe('NativeLiveSession', () => {
   it('troca de degrau ao vivo cabe na fonte e vai ao helper', async () => {
     const { bridge, session } = await startLive()
     session.setQuality({ resolution: '720p', frameRate: 60 })
-    expect(bridge.qualities.at(-1)).toEqual({ width: 1280, height: 720, fps: 60, maxBitrate: 4_500_000 })
+    expect(bridge.qualities.at(-1)).toEqual({
+      width: 1280,
+      height: 720,
+      fps: 60,
+      maxBitrate: 4_500_000
+    })
   })
 
   it('estatísticas do helper viram o painel "Sua transmissão" e o codificador para o RPC', async () => {
@@ -177,10 +137,16 @@ describe('NativeLiveSession', () => {
   it('regressão: o tempo das estatísticas é o da chegada em ms (o helper manda µs)', async () => {
     const { bridge, session } = await startLive()
     const now = vi.spyOn(Date, 'now').mockReturnValue(1_764_000_000_000)
-    bridge.emit({ event: 'stats', stats: [{ ...OUTBOUND, timestamp: 1_764_000_000_000_000 }, CODEC] })
+    bridge.emit({
+      event: 'stats',
+      stats: [{ ...OUTBOUND, timestamp: 1_764_000_000_000_000 }, CODEC]
+    })
     const first = session.statsInput()?.report.get('OT1') as { timestamp: number }
     now.mockReturnValue(1_764_000_002_000)
-    bridge.emit({ event: 'stats', stats: [{ ...OUTBOUND, timestamp: 1_764_000_002_000_000 }, CODEC] })
+    bridge.emit({
+      event: 'stats',
+      stats: [{ ...OUTBOUND, timestamp: 1_764_000_002_000_000 }, CODEC]
+    })
     const second = session.statsInput()?.report.get('OT1') as { timestamp: number }
     now.mockRestore()
     expect(first.timestamp).toBe(1_764_000_000_000)
@@ -201,16 +167,23 @@ describe('NativeLiveSession', () => {
 
   it('acabou por falha depois de começar: avisa para cair no Chromium', async () => {
     const { bridge, deps } = await startLive()
-    bridge.emit({ event: 'ended', reason: 'disconnected' })
-    expect(deps.onEnded).toHaveBeenCalledWith(true)
+    bridge.emit({ event: 'ended', reason: 'helper_exit' })
+    expect(deps.onEnded).toHaveBeenCalledWith('failed')
     expect(deps.onView).toHaveBeenLastCalledWith(null)
   })
 
   it('a pessoa parou pelo sistema (fonte fechada): fim sem falha', async () => {
     const { bridge, deps, session } = await startLive()
     bridge.emit({ event: 'ended', reason: 'capture_ended' })
-    expect(deps.onEnded).toHaveBeenCalledWith(false)
+    expect(deps.onEnded).toHaveBeenCalledWith('clean')
     expect(session.statsInput()).toBeNull()
+  })
+
+  it('a sala caiu: não é culpa do motor', async () => {
+    const { bridge, deps, session } = await startLive()
+    bridge.emit({ event: 'ended', reason: 'disconnected' })
+    expect(deps.onEnded).toHaveBeenCalledWith('dropped')
+    expect(session.engineFault).toBe(false)
   })
 
   it('parar pelo app não avisa fim (quem parou já sabe)', async () => {

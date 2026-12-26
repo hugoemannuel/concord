@@ -32,6 +32,7 @@ export class RemoteSubscriptions {
   private watched = new Set<string>()
   /** O meu helper nativo transmitindo (identidade na sala), ou null. */
   private ownScreen: string | null = null
+  private ownPreview = true
   private pause: VideoPauseState = { windowHidden: false, offscreen: new Set(), pip: null }
   /** Identidade → a live dela na camada de baixo (true) ou de volta à de cima (false). */
   private decodeLimited = new Map<string, boolean>()
@@ -40,8 +41,10 @@ export class RemoteSubscriptions {
     this.watched = new Set(userIds)
   }
 
-  setOwnScreen(identity: string | null): void {
+  /** `preview`: a minha prévia vem do servidor (Linux); no Windows o helper a manda. */
+  setOwnScreen(identity: string | null, preview = true): void {
     this.ownScreen = identity
+    this.ownPreview = preview
   }
 
   /** Quem parou de transmitir sai dos assistidos (se voltar, começa pausada). */
@@ -86,10 +89,10 @@ export class RemoteSubscriptions {
     publication.setVideoQuality?.(low ? VideoQuality.LOW : VideoQuality.HIGH)
   }
 
-  /** A minha live nativa: vídeo na camada de baixo (prévia); o som dela não volta (eco). */
+  /** A minha live nativa: vídeo só para a prévia, na camada de baixo; o som dela não volta (eco). */
   private applyOwn(participant: RemoteParticipantLike): void {
     for (const publication of participant.trackPublications.values()) {
-      const want = publication.source === 'screen_share'
+      const want = this.ownPreview && publication.source === 'screen_share'
       if (publication.isDesired !== want) publication.setSubscribed(want)
       if (want) publication.setVideoQuality?.(VideoQuality.LOW)
     }

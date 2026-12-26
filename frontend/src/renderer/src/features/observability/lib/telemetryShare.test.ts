@@ -58,6 +58,22 @@ const adapt = {
 }
 
 describe('shareSample', () => {
+  it('motor nativo em 4K: alvo, altura e codificador na placa', () => {
+    const native = {
+      frameWidth: 3840,
+      frameHeight: 2160,
+      encoderImplementation: 'NVENC H.265 (Salinha)',
+      powerEfficientEncoder: undefined
+    }
+    const quality = { ...adapt, chosen: '2160p 60', effective: '1440p 60' }
+    expect(shareSample(shareInput(native, quality), null, 0)!.sample).toMatchObject({
+      height: 2160,
+      target_height: 2160,
+      target_fps: 60,
+      hardware: true
+    })
+  })
+
   it('resume o envio: codec, placa, real × alvo, degrau, camadas e reserva', () => {
     const { sample } = shareSample(shareInput({}, adapt), null, 2)!
     expect(sample).toMatchObject({

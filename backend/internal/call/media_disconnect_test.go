@@ -42,9 +42,19 @@ func TestDisconnectKeepsWhoIsStillInMedia(t *testing.T) {
 	}
 }
 
+// A rede voltou, mas só o motor da live reconectou até aqui: a pessoa está a caminho.
+func TestDisconnectKeepsWhoseLiveIsInMedia(t *testing.T) {
+	f := disconnectFixture(t)
+	f.roster.set("call-1", ScreenIdentity("user-1"))
+
+	if left := f.leftAfterDisconnect("user-1"); len(left) != 0 {
+		t.Fatalf("saiu da chamada com a live de volta na sala: %v", left)
+	}
+}
+
 func TestDisconnectLeavesWhoIsNotInMedia(t *testing.T) {
 	f := disconnectFixture(t)
-	f.roster.set("call-1", "user-2", "user-1:screen")
+	f.roster.set("call-1", "user-2", ScreenIdentity("user-2"))
 
 	left := f.leftAfterDisconnect("user-1")
 	if len(left) != 1 || left[0] != "call-1/user-1" {

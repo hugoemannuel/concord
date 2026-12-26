@@ -345,8 +345,8 @@ const api = {
   appIcon: appIconApi,
   /** Voz do /tts baixada no primeiro uso: só no Linux (os outros usam a Web Speech). */
   tts: process.platform === 'linux' ? ttsApi : undefined,
-  /** Live pelo motor nativo (helper concord-live): só no Linux por enquanto. */
-  nativeLive: process.platform === 'linux' ? nativeLiveApi : undefined
+  /** Live pelo motor nativo (helper concord-live): Windows e Linux. */
+  nativeLive: ['win32', 'linux'].includes(process.platform) ? nativeLiveApi : undefined
 }
 
 // Som da janela compartilhada: o MessagePort não passa pelo contextBridge,

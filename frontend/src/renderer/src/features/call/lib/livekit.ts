@@ -17,6 +17,7 @@ import { asCallQuality, type CallQuality, type QualityDetails } from './connecti
 import { CallQualityReader } from './callQualityReader'
 import { MicPublisher } from './micPublisher'
 import type { ScreenShareQuality } from './screenShareQuality'
+import { stopBackupCopies } from './screenBackup'
 import { ScreenSender } from './screenSender'
 import type { ScreenEncoderInfo } from './screenEncoderInfo'
 import type { ScreenStatsInput } from './screenStats'
@@ -80,6 +81,8 @@ export interface CallMediaHandlers {
 export interface NativeScreen {
   /** Identidade do helper na sala (`<meu id>:screen`). */
   identity: string
+  /** A minha prévia é a própria live vinda do servidor (Linux); senão não a baixo. */
+  previewFromServer: boolean
   statsInput(): ScreenStatsInput | null
   encoderInfo(): ScreenEncoderInfo | null
 }
@@ -121,6 +124,9 @@ export class CallMedia {
       // anexados pelo SDK — adaptiveStream depende deles, então fica desligado.
       adaptiveStream: false,
       dynacast: true,
+      // Quem para a tela e a câmera é o store: paradas pelo SDK quando a sala cai, elas
+      // voltariam mortas na conexão seguinte. A cópia da reserva, só daqui: stopBackupCopies.
+      stopLocalTrackOnUnpublish: false,
       publishDefaults: {
         dtx: true,
         red: true,
@@ -162,6 +168,7 @@ export class CallMedia {
     this.room
       .on(RoomEvent.TrackPublished, published)
       .on(RoomEvent.TrackUnpublished, refresh)
+      .on(RoomEvent.LocalTrackUnpublished, ({ track }) => stopBackupCopies(track))
       .on(RoomEvent.TrackSubscribed, refresh)
       .on(RoomEvent.TrackUnsubscribed, refresh)
       .on(RoomEvent.TrackMuted, refresh)
@@ -255,8 +262,10 @@ export class CallMedia {
   }
 
   private emitPublishPermissions(): void {
+    const microphone = this.canPublish('microphone')
+    if (!microphone) this.mic.stop()
     this.handlers.onPublishPermissions?.({
-      microphone: this.canPublish('microphone'),
+      microphone,
       stream: this.canPublish('screen_share')
     })
   }
@@ -309,18 +318,19 @@ export class CallMedia {
     return this.screen.update(stream, quality)
   }
 
-  /** Despublica as tracks do stream (quem chama é dono de parar as tracks). */
+  /** Despublica e para as tracks do stream, já: com a sala travada a negociação leva segundos. */
   async unpublish(stream: MediaStream): Promise<void> {
     this.screen.stop(stream)
     const tracks = stream.getTracks()
     if (!this.connected || tracks.length === 0) return
-    await this.room.localParticipant.unpublishTracks(tracks)
+    const { localParticipant } = this.room
+    await Promise.all(tracks.map((track) => localParticipant.unpublishTrack(track, true)))
   }
 
   /** A minha live passou a sair (ou deixou de sair) pelo helper nativo. */
   setNativeScreen(native: NativeScreen | null): void {
     this.nativeScreen = native
-    this.subscriptions.setOwnScreen(native?.identity ?? null)
+    this.subscriptions.setOwnScreen(native?.identity ?? null, native?.previewFromServer)
     this.applySubscriptions()
   }
 
@@ -343,7 +353,8 @@ export class CallMedia {
     this.screen.stop()
     this.stopWindowWatch()
     this.cache.clear()
-    void this.room.disconnect()
+    void this.room.disconnect(false)
+    this.mic.stop()
   }
 
   private emitRemoteMedia(): void {

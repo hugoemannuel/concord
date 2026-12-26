@@ -1,5 +1,15 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
+import { screenEngine } from '../lib/nativeLiveChoice'
+
+const HEVC = { codec: 'h265' as const, hardware: true, maxWidth: 8192, maxHeight: 8192, maxFps: 60 }
+const WINDOWS = { available: true, auto: true, picker: true, encoders: [HEVC] }
+const CHROMIUM = screenEngine({ pref: null, availability: null, failed: false }, 'auto', null)
+const NATIVE = screenEngine({ pref: null, availability: WINDOWS, failed: false }, 'auto', null)
+const engine = vi.hoisted(() => ({ use: vi.fn() }))
+vi.mock('../hooks/useScreenEngine', () => ({ useScreenEngine: engine.use }))
+engine.use.mockReturnValue(CHROMIUM)
+
 import ScreenQualityControls from './ScreenQualityControls'
 import { ScreenCodecOptions } from './ScreenCodecControl'
 import { ScreenSimulcastOption } from './ScreenSimulcastToggle'
@@ -23,6 +33,56 @@ describe('ScreenQualityControls', () => {
       expect(html).toContain('Avançado')
       expect(html).toMatch(/aria-pressed="true"[^>]*>Automático</)
     }
+  })
+})
+
+describe('ScreenQualityControls no motor nativo', () => {
+  afterEach(() => void engine.use.mockReturnValue(CHROMIUM))
+  const render = (resolution: '1440p' | 'source', compact = false): string =>
+    renderToStaticMarkup(
+      <ScreenQualityControls
+        compact={compact}
+        value={{ resolution, frameRate: 60 }}
+        onChange={() => {}}
+      />
+    )
+
+  it('tem 1440p, e a Fonte vai até 4K', () => {
+    engine.use.mockReturnValue(NATIVE)
+    expect(render('1440p')).toMatch(/aria-pressed="true"[^>]*>1440p</)
+    expect(render('source')).toContain('Fonte mantém a resolução original, até 4K.')
+  })
+
+  it('1440p escolhido e o motor desligado: vale a Fonte', () => {
+    const html = render('1440p')
+    expect(html).not.toContain('>1440p<')
+    expect(html).toMatch(/aria-pressed="true"[^>]*>Fonte</)
+  })
+
+  it('sem placa: 60 FPS só onde o processador acompanha', () => {
+    const cpu = {
+      codec: 'vp9' as const,
+      hardware: false,
+      maxWidth: 1920,
+      maxHeight: 1080,
+      maxFps: 30
+    }
+    const availability = { ...WINDOWS, encoders: [cpu] }
+    engine.use.mockReturnValue(
+      screenEngine({ pref: null, availability, failed: false }, 'auto', null)
+    )
+    expect(render('source')).toMatch(/aria-pressed="false"[^>]*disabled=""[^>]*>60 FPS</)
+    expect(render('source')).toMatch(/aria-pressed="true"[^>]*>30 FPS</)
+    const hd = renderToStaticMarkup(
+      <ScreenQualityControls value={{ resolution: '720p', frameRate: 60 }} onChange={() => {}} />
+    )
+    expect(hd).toMatch(/aria-pressed="true"[^>]*>60 FPS</)
+  })
+
+  it('os codecs são os que o helper codifica; na chamada, o motor é o da live no ar', () => {
+    engine.use.mockReturnValue(NATIVE)
+    expect(render('source', true)).toContain('AV1 e H.264: sua placa não codifica.')
+    expect(engine.use).toHaveBeenLastCalledWith(true)
   })
 })
 
@@ -72,7 +132,9 @@ describe('ScreenSimulcastOption', () => {
   it('Automático por padrão no seletor, com a explicação da placa de vídeo', () => {
     const html = renderToStaticMarkup(<ScreenQualityControls value={value} onChange={() => {}} />)
     expect(html).toContain('Enviar também em 720p para quem tem internet fraca')
-    expect(html).toMatch(/aria-pressed="true"[^>]*>Automático<\/button><button[^>]*aria-pressed="false"[^>]*>Ligada</)
+    expect(html).toMatch(
+      /aria-pressed="true"[^>]*>Automático<\/button><button[^>]*aria-pressed="false"[^>]*>Ligada</
+    )
     expect(html).toContain('Automático liga quando a sua placa de vídeo aguenta')
     expect(html).toContain('mais pesada para o seu PC')
   })
