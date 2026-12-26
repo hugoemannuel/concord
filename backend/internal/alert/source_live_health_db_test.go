@@ -49,18 +49,30 @@ func (d *liveDB) samples(n int, live string, at time.Time, fps, source float64, 
 	}
 }
 
-func TestRepositoryContaQuemNaoConseguiuComecarALive(t *testing.T) {
+func TestRepositoryQuemNaoConseguiuComecarALive(t *testing.T) {
 	d := newLiveDB(t)
 	now := time.Date(2026, 12, 26, 20, 0, 0, 0, time.UTC)
 	recent := now.Add(-time.Minute)
-	a, b, c := d.live(1, recent), d.live(2, recent), d.live(3, recent)
-	d.event(a, recent, "live_falhou", "publicação · TimeoutError")
-	d.event(a, recent, "live_falhou", "publicação · TimeoutError")
-	d.event(b, recent, "live_falhou", "nativo · publish_failed") // o Chromium assumiu
-	d.event(c, now.Add(-time.Hour), "live_falhou", "captura · NotReadableError")
-	if n, err := d.repo.PeopleWithLiveFailure(context.Background(), now.Add(-15*time.Minute)); err != nil || n != 1 {
-		t.Errorf("pessoas = %d, %v, quer 1", n, err)
+	check := func(name string, since time.Duration, want StartFailures) {
+		t.Helper()
+		if got, err := d.repo.LiveStartFailures(context.Background(), now.Add(-since)); err != nil || got != want {
+			t.Errorf("%s = %+v, %v, quer %+v", name, got, err, want)
+		}
 	}
+	check("sem falha", 24*time.Hour, StartFailures{})
+
+	a, b, c := d.live(1, recent), d.live(2, recent), d.live(3, recent)
+	for range 3 { // três vezes a mesma pessoa: não é o motivo mais comum
+		d.event(a, recent, "live_falhou", "seletor · NotReadableError")
+	}
+	d.event(b, recent, "live_falhou", "publicação · TimeoutError")
+	d.event(c, now.Add(-5*time.Hour), "live_falhou", "publicação · TimeoutError")
+	d.event(d.live(4, recent), recent, "live_falhou", "nativo · publish_failed") // o Chromium assumiu
+	for range 5 {                                                                // cancelou, ou fechou a janela que ia mostrar
+		d.event(d.live(5, recent), recent, "live_falhou", "seletor · AbortError")
+	}
+	check("na última hora", time.Hour, StartFailures{People: 2, Most: 3, Reason: "seletor · NotReadableError"})
+	check("no dia", 24*time.Hour, StartFailures{People: 3, Most: 3, Reason: "publicação · TimeoutError"})
 }
 
 func TestRepositoryQuedasDoMotorDaLive(t *testing.T) {
@@ -90,6 +102,26 @@ func TestRepositoryQuedasDoMotorDaLive(t *testing.T) {
 	}
 	if got, err := d.repo.EngineFalls(context.Background(), now.Add(-9*time.Hour), now.Add(-8*time.Hour)); err != nil || got != (EngineFalls{}) {
 		t.Errorf("sem lives = %+v, %v", got, err)
+	}
+}
+
+// Em 7 dias a mesma pessoa tem 7 vezes mais chance de cair que em 24 h: para comparar os dois,
+// cada pessoa conta uma vez por dia.
+func TestRepositoryQuedasDoMotorPorDia(t *testing.T) {
+	d := newLiveDB(t)
+	now := time.Date(2026, 12, 26, 20, 0, 0, 0, time.UTC)
+	for day := 1; day <= 4; day++ { // uma pessoa que usa todo dia, duas lives por dia
+		at := now.Add(-time.Duration(day)*24*time.Hour + time.Hour)
+		d.samples(2, d.live(1, at), at, 60, 60, 8000)
+		d.samples(1, d.live(1, at.Add(time.Hour)), at.Add(time.Hour), 60, 60, 8000)
+	}
+	for _, ago := range []time.Duration{47 * time.Hour, 46 * time.Hour, 71 * time.Hour} { // duas no mesmo dia
+		fall := now.Add(-ago)
+		d.event(d.live(1, fall), fall, "motor_caiu", "no ar · encoder_failed · 40 s")
+	}
+	got, err := d.repo.EngineFalls(context.Background(), now.Add(-7*24*time.Hour), now)
+	if want := (EngineFalls{Tried: 4, Fell: 2, Reason: "encoder_failed", Version: "0.8.0"}); err != nil || got != want {
+		t.Errorf("semana = %+v, %v, quer %+v", got, err, want)
 	}
 }
 
