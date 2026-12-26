@@ -22,3 +22,12 @@ export function receivesHevc(): boolean {
 
 export const withoutHevc = <T extends { mimeType: string }>(codecs: T[]): T[] =>
   codecs.filter((codec) => !isHevc(codec))
+
+let refused = false
+
+/** O navegador recusou a oferta sem o H.265 (videoOffer): ele continua anunciado, e a live pode vir nele. */
+export function setHevcOfferRefused(on: boolean): void {
+  refused = on
+}
+
+export const hevcOfferRefused = (): boolean => refused

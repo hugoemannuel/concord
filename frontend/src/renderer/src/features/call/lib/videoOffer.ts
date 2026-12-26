@@ -1,4 +1,4 @@
-import { receivesHevc, withoutHevc } from './hevcReceive'
+import { receivesHevc, setHevcOfferRefused, withoutHevc } from './hevcReceive'
 import { highH264Required, keepHighH264 } from './screenH264Profile'
 
 // Os codecs que cada vídeo oferece ao servidor. O SDK não deixa escolher nem dá
@@ -33,10 +33,15 @@ function prefer(
   const side = direction === 'recvonly' ? globalThis.RTCRtpReceiver : globalThis.RTCRtpSender
   const codecs = side?.getCapabilities('video')?.codecs
   if (!codecs) return
+  const wanted = rules.reduce((left, rule) => rule(left), codecs)
+  // Nada a tirar (o Firefox nem tem o H.265): segue o padrão do navegador.
+  if (wanted.length === codecs.length) return
   try {
-    transceiver.setCodecPreferences(rules.reduce((left, rule) => rule(left), codecs))
+    transceiver.setCodecPreferences(wanted)
   } catch {
-    /* Sem a preferência o vídeo sai como antes (H.264 no processador, H.265 na oferta). */
+    // Sem a preferência o vídeo sai como antes: H.264 no processador, ou o H.265 na oferta, e
+    // aí a live pode vir nele. A telemetria da falha conta (screenHevcFailure).
+    if (rules.includes(withoutHevc)) setHevcOfferRefused(true)
   }
 }
 

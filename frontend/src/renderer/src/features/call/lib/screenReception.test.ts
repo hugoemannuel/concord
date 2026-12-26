@@ -86,7 +86,9 @@ interface Setup {
   decoder: FakeDecoder
   screen: FakePublication
   audio: FakePublication
-  room: { simulateScenario: Mock }
+  room: { state: string; publishing: boolean; simulateScenario: Mock }
+  /** Mais alguém transmitindo; `decoder`: o desta live. */
+  addLive: (identity: string, decoder: FakeDecoder) => FakePublication
 }
 
 function setup({ publishing = false } = {}): Setup {
@@ -94,24 +96,43 @@ function setup({ publishing = false } = {}): Setup {
   const screen = screenPublication(decoder)
   const audio = audioPublication()
   const bia = { identity: 'bia:screen', trackPublications: new Map([['v', screen], ['a', audio]]) }
+  const remoteParticipants = new Map([['bia:screen', bia]])
   const room = {
     state: 'connected',
-    remoteParticipants: new Map([['bia:screen', bia]]),
-    localParticipant: { getTrackPublication: () => (publishing ? {} : undefined) },
+    /** A minha própria live pelo Chromium. */
+    publishing,
+    remoteParticipants,
+    localParticipant: { getTrackPublication: () => (room.publishing ? {} : undefined) },
     simulateScenario: vi.fn(async () => {})
   }
   const reception = new ScreenReception(room as unknown as ReceptionRoom, vi.fn())
   reception.setWatched(['bia'])
   screen.setSubscribed.mockClear()
   audio.setSubscribed.mockClear()
-  return { reception, decoder, screen, audio, room }
+  const addLive = (identity: string, other: FakeDecoder): FakePublication => {
+    const video = screenPublication(other)
+    remoteParticipants.set(identity, { identity, trackPublications: new Map([['v', video]]) })
+    return video
+  }
+  return { reception, decoder, screen, audio, room, addLive }
 }
+
+/** Quantas vezes o app soltou a faixa para assinar de novo. */
+const renewals = (pub: FakePublication): number =>
+  pub.setSubscribed.mock.calls.filter(([on]) => !on).length
 
 const ticks = (n: number): Promise<unknown> => vi.advanceTimersByTimeAsync(TICK * n)
 /** O servidor tirou a faixa: o SDK avisa (RoomEvent.TrackUnsubscribed). */
 async function serverRemoves(reception: ScreenReception): Promise<void> {
   reception.unsubscribed('bia:screen')
   await vi.advanceTimersByTimeAsync(0)
+}
+/** Leituras com o servidor sempre confirmando a saída da faixa. */
+async function ticksRenewing(reception: ScreenReception, n: number): Promise<void> {
+  for (let i = 0; i < n; i++) {
+    await ticks(1)
+    await serverRemoves(reception)
+  }
 }
 
 const hevcDecodeFailed = vi.fn()
@@ -166,9 +187,8 @@ describe('ScreenReception — o decodificador caiu', () => {
 
   it('nem o decodificador novo abre: refaz a conexão sem o H.265 (vem a reserva) e marca o aparelho', async () => {
     const { reception, decoder, room } = setup()
-    await ticks(3)
     decoder.dead = true
-    await ticks(1)
+    await ticks(2)
     await serverRemoves(reception)
     expect(receivesHevc()).toBe(true)
     // A primeira leitura da assinatura nova só guarda os contadores.
@@ -192,17 +212,141 @@ describe('ScreenReception — o decodificador caiu', () => {
     reception.stop()
   })
 
-  it('transmitindo pelo Chromium: não derruba a minha live; só reassina, até o limite', async () => {
+  it('regressão: transmitindo pelo Chromium a reserva espera a minha live acabar, e então vem', async () => {
     const { reception, decoder, screen, room } = setup({ publishing: true })
     decoder.dead = true
-    for (let i = 0; i < 40; i++) {
-      await ticks(1)
-      await serverRemoves(reception)
-    }
+    await ticksRenewing(reception, 40)
+    // A minha live fica no ar; assinar de novo já não tinha adiantado, então não insiste.
     expect(room.simulateScenario).not.toHaveBeenCalled()
     expect(receivesHevc()).toBe(true)
-    expect(screen.setSubscribed.mock.calls.filter(([on]) => !on)).toHaveLength(3)
+    expect(renewals(screen)).toBe(1)
     expect(screen.isDesired).toBe(true)
+
+    room.publishing = false
+    await ticks(1)
+    expect(room.simulateScenario).toHaveBeenCalledTimes(1)
+    expect(receivesHevc()).toBe(false)
+    reception.stop()
+  })
+
+  it('a espera pela minha live vai para a telemetria uma vez só', async () => {
+    const { reception, decoder, room } = setup({ publishing: true })
+    Object.assign(decoder, { dead: true, none: true })
+    await ticks(2)
+    expect(takeHevcDecodeFailure('bia')).toMatch(/; sem decodificador; espera a própria live$/)
+    await ticks(30)
+    expect(takeHevcDecodeFailure('bia')).toBeNull()
+    room.publishing = false
+    await ticks(1)
+    expect(takeHevcDecodeFailure('bia')).toMatch(/; passou para a reserva$/)
+    reception.stop()
+  })
+
+  it('regressão: caiu durante uma retomada longa da sala: não gasta tentativa, e age quando ela volta', async () => {
+    const { reception, decoder, screen, room } = setup()
+    await ticks(3)
+    room.state = 'signalReconnecting'
+    Object.assign(decoder, { dead: true, none: true })
+    await ticksRenewing(reception, 40)
+    expect(screen.setSubscribed).not.toHaveBeenCalled()
+    expect(room.simulateScenario).not.toHaveBeenCalled()
+    expect(receivesHevc()).toBe(true)
+    expect(takeHevcDecodeFailure('bia')).toBeNull()
+
+    room.state = 'connected'
+    await ticks(1)
+    expect(room.simulateScenario).toHaveBeenCalledTimes(1)
+    reception.stop()
+  })
+
+  it('regressão: clicar em assistir de novo devolve as tentativas; o app reaplicar a mesma lista, não', async () => {
+    const { reception, decoder, screen, room } = setup()
+    setHevcDropped(true)
+    decoder.dead = true
+    await ticksRenewing(reception, 40)
+    expect(renewals(screen)).toBe(3)
+
+    reception.setWatched(['bia'])
+    await ticksRenewing(reception, 40)
+    expect(renewals(screen)).toBe(3)
+
+    reception.setWatched([])
+    reception.setWatched(['bia'])
+    screen.setSubscribed.mockClear()
+    await ticksRenewing(reception, 40)
+    expect(renewals(screen)).toBe(3)
+    expect(room.simulateScenario).not.toHaveBeenCalled()
+    reception.stop()
+  })
+
+  it('quem parou de transmitir e voltou: assistir de novo também é um clique novo', async () => {
+    const { reception, decoder, screen } = setup()
+    setHevcDropped(true)
+    decoder.dead = true
+    await ticksRenewing(reception, 40)
+    reception.prune([])
+    reception.setWatched(['bia'])
+    screen.setSubscribed.mockClear()
+    await ticksRenewing(reception, 40)
+    expect(renewals(screen)).toBe(3)
+    reception.stop()
+  })
+
+  it('regressão: com a conexão nova já pedida, as outras lives paradas não são reassinadas', async () => {
+    const { reception, decoder, room, addLive } = setup()
+    const caio = addLive('caio:screen', { dead: false })
+    reception.setWatched(['bia', 'caio'])
+    caio.setSubscribed.mockClear()
+    await ticks(3)
+    Object.assign(decoder, { dead: true, none: true })
+    await ticks(1)
+    expect(room.simulateScenario).toHaveBeenCalledTimes(1)
+
+    const late = addLive('dora:screen', { dead: true })
+    reception.setWatched(['bia', 'caio', 'dora'])
+    late.setSubscribed.mockClear()
+    await ticks(5)
+    expect(renewals(late)).toBe(0)
+    expect(room.simulateScenario).toHaveBeenCalledTimes(1)
+
+    // Voltou, ainda em H.265 e parada: aí sim.
+    reception.reconnected()
+    await ticks(1)
+    expect(renewals(late)).toBe(1)
+    reception.stop()
+  })
+
+  it('a conexão nova não pôde ser pedida: as lives voltam a ser cuidadas', async () => {
+    const { reception, decoder, screen, room } = setup()
+    room.simulateScenario.mockRejectedValueOnce(new Error('sem sinal'))
+    Object.assign(decoder, { dead: true, none: true })
+    await ticks(2)
+    expect(renewals(screen)).toBe(0)
+    await ticks(2)
+    expect(renewals(screen)).toBe(1)
+    reception.stop()
+  })
+
+  it('regressão: a placa que já abriu H.265 nesta chamada não é marcada (o driver pode estar reiniciando)', async () => {
+    const { reception, decoder, room, addLive } = setup()
+    await ticks(3)
+    decoder.dead = true
+    await ticks(1)
+    await serverRemoves(reception)
+    await ticks(2)
+    expect(room.simulateScenario).toHaveBeenCalledTimes(1)
+    expect(hevcDecodeFailed).not.toHaveBeenCalled()
+
+    // Nem por causa de outra live, aberta já no meio do reinício.
+    setHevcDropped(false)
+    reception.reconnected()
+    addLive('caio:screen', { dead: true })
+    reception.setWatched(['bia', 'caio'])
+    await ticks(2)
+    reception.unsubscribed('caio:screen')
+    await ticks(3)
+    expect(room.simulateScenario).toHaveBeenCalledTimes(2)
+    expect(hevcDecodeFailed).not.toHaveBeenCalled()
     reception.stop()
   })
 

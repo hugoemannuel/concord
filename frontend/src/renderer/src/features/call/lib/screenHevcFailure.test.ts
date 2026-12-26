@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { setHevcOfferRefused } from './hevcReceive'
 import {
   hevcFailureDetail,
   reportHevcDecodeFailure,
@@ -78,5 +79,13 @@ describe('hevcFailureDetail', () => {
     expect(by('NullVideoDecoder')).toBe(
       'h265: 12,9 chegam, 0,4 decodificados por segundo; sem decodificador; reassinou'
     )
+  })
+
+  it('o navegador não deixou tirar o H.265 da oferta: o evento diz (é por isso que ele continua vindo)', () => {
+    setHevcOfferRefused(true)
+    expect(hevcFailureDetail(failure({ action: 'reassinou' }))).toBe(
+      'h265: 12,9 chegam, 0,4 decodificados por segundo; reassinou; oferta sem H.265 recusada'
+    )
+    setHevcOfferRefused(false)
   })
 })

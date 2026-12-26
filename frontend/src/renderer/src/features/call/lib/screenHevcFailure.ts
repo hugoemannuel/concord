@@ -1,3 +1,4 @@
+import { hevcOfferRefused } from './hevcReceive'
 import { lostDecoder, type DecodeFailure } from './screenDecodeRecovery'
 import { isBasicRenderDriver, screenGpu } from './screenGpu'
 
@@ -13,7 +14,7 @@ interface HevcFailureApi {
 
 /** A falha e o que o app fez com ela (screenReception). */
 export type HevcFailure = Pick<DecodeFailure, 'rates' | 'cardFails'> & {
-  action: 'reassinou' | 'passou para a reserva'
+  action: 'reassinou' | 'passou para a reserva' | 'espera a própria live'
 }
 
 /** streamerId → detalhe do evento, até a próxima amostra (ou o fim) da live levar. */
@@ -30,7 +31,8 @@ const LOST = { caiu: 'decodificador caiu', sem: 'sem decodificador' } as const
 export function hevcFailureDetail({ rates, action }: HevcFailure): string {
   const lost = lostDecoder(rates.decoder)
   const seen = `h265: ${decimal(rates.receivedFps)} chegam, ${decimal(rates.decodedFps)} decodificados por segundo`
-  return [seen, ...(lost ? [LOST[lost]] : []), action].join('; ')
+  const refused = hevcOfferRefused() ? ['oferta sem H.265 recusada'] : []
+  return [seen, ...(lost ? [LOST[lost]] : []), action, ...refused].join('; ')
 }
 
 const appApi = (): HevcFailureApi | undefined =>

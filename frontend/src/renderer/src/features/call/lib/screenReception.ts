@@ -1,18 +1,19 @@
 import { ConnectionState, Track } from 'livekit-client'
 import { receivesHevc, setHevcDropped } from './hevcReceive'
 import { RemoteSubscriptions, type RemoteParticipantLike } from './remoteSubscriptions'
-import type { DecodeFailure } from './screenDecodeRecovery'
+import { recoveryStep, type DecodeFailure, type ReserveState } from './screenDecodeRecovery'
 import { HeldScreens } from './screenHeld'
-import { reportHevcDecodeFailure } from './screenHevcFailure'
+import { reportHevcDecodeFailure, type HevcFailure } from './screenHevcFailure'
 import { mediaOwner } from './screenIdentity'
 import { ScreenReceiveWatch, type ReceiveParticipantLike } from './screenReceiveWatch'
 import { watchVideoPause } from './screenVideoPause'
+import { pruneWatched } from './screenWatch'
 
 // O que eu baixo da sala: quais lives, em que camada, pausadas ou não, e se o
 // meu decodificador dá conta delas (ADR 0073). Quando ele para de abrir o H.265,
 // a imagem volta sozinha (ADR 0139): primeiro uma assinatura nova, que cria outro
 // decodificador; se não adianta, uma conexão nova sem o H.265, e o servidor manda a
-// reserva. O CallMedia delega para cá.
+// reserva. Se agora não dá para refazer a conexão, espera poder. O CallMedia delega para cá.
 
 /** O pedaço da Room do livekit-client que a recepção usa. */
 export interface ReceptionRoom {
@@ -37,6 +38,10 @@ export class ScreenReception {
   /** O meu helper nativo na sala. */
   private ownScreen: string | null = null
   private watched: string[] = []
+  /** Conexão nova pedida: até ela voltar, nenhuma live é mexida (todas são assinadas de novo). */
+  private switching = false
+  /** De quem é a live parada enquanto a minha segura a conexão (vai uma vez para a telemetria). */
+  private waiting = new Set<string>()
 
   /** `refresh`: a imagem nova não veio a tempo; quem chama emite a mídia de novo. */
   constructor(
@@ -65,8 +70,15 @@ export class ScreenReception {
     this.subscriptions.apply(this.room.remoteParticipants.values())
   }
 
+  /** A sala voltou (RoomEvent.Reconnected): assina de novo o que eu assistia. */
+  reconnected(): void {
+    this.switching = false
+    this.apply()
+  }
+
   /** Passa a baixar a tela (e o som dela) só dessas pessoas. */
   setWatched(userIds: string[]): void {
+    for (const userId of userIds) if (!this.watched.includes(userId)) this.startWatching(userId)
     this.watched = userIds
     this.held.keepOnly(userIds)
     this.subscriptions.setWatched(userIds)
@@ -82,6 +94,7 @@ export class ScreenReception {
 
   /** Quem parou de transmitir sai dos assistidos. */
   prune(availableScreens: string[]): void {
+    this.watched = pruneWatched(this.watched, availableScreens)
     this.held.keepOnly(availableScreens)
     this.subscriptions.prune(availableScreens)
   }
@@ -110,32 +123,55 @@ export class ScreenReception {
     this.held.keepOnly([])
   }
 
-  private recover(identity: string, failure: DecodeFailure): void {
-    const reconnect = !failure.renewable && this.canReconnect()
-    const action = reconnect ? 'passou para a reserva' : 'reassinou'
-    reportHevcDecodeFailure(mediaOwner(identity), { ...failure, action })
-    if (reconnect) this.reconnectWithoutHevc()
+  /** Um clique: a live recomeça do zero, com todas as tentativas. */
+  private startWatching(userId: string): void {
+    this.watch.retry(userId)
+    this.waiting.delete(userId)
+  }
+
+  /** false = agora não dá: a falha volta na próxima leitura, sem gastar tentativa. */
+  private recover(identity: string, failure: DecodeFailure): boolean {
+    if (this.switching || this.room.state !== ConnectionState.Connected) return false
+    const step = recoveryStep(failure, this.reserve())
+    if (step === 'esperar') return this.wait(identity, failure)
+    this.report(identity, failure, step === 'reserva' ? 'passou para a reserva' : 'reassinou')
+    if (step === 'reserva') this.reconnectWithoutHevc()
     else this.renew(identity)
+    return true
   }
 
   /**
    * A conexão nova não pode derrubar a minha própria live pelo Chromium; e uma vez
    * basta, porque ela já volta sem o H.265.
    */
-  private canReconnect(): boolean {
-    return (
-      receivesHevc() &&
-      this.room.state === ConnectionState.Connected &&
-      !this.room.localParticipant.getTrackPublication(Track.Source.ScreenShare)
-    )
+  private reserve(): ReserveState {
+    if (!receivesHevc()) return 'usada'
+    const mine = this.room.localParticipant.getTrackPublication(Track.Source.ScreenShare)
+    return mine ? 'bloqueada' : 'livre'
+  }
+
+  private wait(identity: string, failure: DecodeFailure): false {
+    const owner = mediaOwner(identity)
+    if (receivesHevc() && !this.waiting.has(owner)) {
+      this.waiting.add(owner)
+      this.report(identity, failure, 'espera a própria live')
+    }
+    return false
+  }
+
+  private report(identity: string, failure: DecodeFailure, action: HevcFailure['action']): void {
+    reportHevcDecodeFailure(mediaOwner(identity), { ...failure, action })
   }
 
   /** O servidor escolhe o codec pelo que a conexão anunciou: só uma nova muda isso. */
   private reconnectWithoutHevc(): void {
     setHevcDropped(true)
+    this.switching = true
     for (const userId of this.watched) this.held.hold(userId, HOLD_RECONNECT_MS)
     // Falhou: o SDK segue o caminho dele de queda (Reconnecting, Disconnected).
-    void this.room.simulateScenario('full-reconnect').catch(() => {})
+    void this.room.simulateScenario('full-reconnect').catch(() => {
+      this.switching = false
+    })
   }
 
   private renew(identity: string): void {

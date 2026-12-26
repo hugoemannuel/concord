@@ -181,7 +181,7 @@ export class CallMedia {
       .on(RoomEvent.Reconnecting, () => this.handlers.onReconnecting())
       .on(RoomEvent.Reconnected, () => {
         // Assina de novo o que eu assistia e só então poda quem de fato parou.
-        this.reception.apply()
+        this.reception.reconnected()
         this.emitRemoteMedia()
         this.handlers.onReconnected()
       })

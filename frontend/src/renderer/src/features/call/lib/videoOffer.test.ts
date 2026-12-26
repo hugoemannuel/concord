@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { setHevcDropped } from './hevcReceive'
+import { hevcOfferRefused, setHevcDropped, setHevcOfferRefused } from './hevcReceive'
 import { requireHighH264 } from './screenH264Profile'
 import { installVideoOffer } from './videoOffer'
 
@@ -39,6 +39,7 @@ beforeEach(() => {
 afterEach(() => {
   requireHighH264(false)
   setHevcDropped(false)
+  setHevcOfferRefused(false)
   vi.unstubAllGlobals()
 })
 
@@ -72,6 +73,29 @@ describe('installVideoOffer', () => {
       throw new Error('InvalidModificationError')
     })
     expect(proto.addTransceiver(screenTrack)).toBe(transceiver)
+    // Aqui o H.265 abre: a recusa foi só do H.264 High.
+    expect(hevcOfferRefused()).toBe(false)
+  })
+
+  it('regressão: o navegador recusou tirar o H.265 da oferta: fica anotado para a telemetria', () => {
+    const { proto, transceiver } = fakePeerConnection()
+    setHevcDropped(true)
+    transceiver.setCodecPreferences.mockImplementation(() => {
+      throw new Error('InvalidModificationError')
+    })
+    expect(proto.addTransceiver(cameraTrack)).toBe(transceiver)
+    expect(hevcOfferRefused()).toBe(true)
+  })
+
+  it('regressão (Firefox): lista sem H.265 não tem o que tirar, e a preferência nem é pedida', () => {
+    const { proto, transceiver } = fakePeerConnection()
+    requireHighH264(false)
+    const noHevc = { getCapabilities: () => ({ codecs: [BASELINE, HIGH, RTX] }) }
+    vi.stubGlobal('RTCRtpSender', noHevc)
+    vi.stubGlobal('RTCRtpReceiver', noHevc)
+    proto.addTransceiver(cameraTrack, { direction: 'sendonly' })
+    proto.addTransceiver('video', { direction: 'recvonly' })
+    expect(transceiver.setCodecPreferences).not.toHaveBeenCalled()
   })
 
   it('regressão: não abro H.265 → a câmera que envio também não o anuncia (o servidor mandaria a live nele)', () => {
