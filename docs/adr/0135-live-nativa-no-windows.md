@@ -69,8 +69,10 @@ O Chromium continua sendo o caminho do app web e a reserva quando o helper falta
   app segue pelo Chromium com a mesma fonte. O WebRTC não abre outro encoder sozinho: a imagem ficaria parada. Vale
   também para o encoder que recusa todos os quadros por 5 s sem dar erro.
 - **Só o encoder principal segura a live.** A camada de 720p que para deixa de sair, e quem a via passa para a
-  principal. A reserva em H.264 que para segue pelo OpenH264 do WebRTC (`CreateVideoEncoderSoftwareFallbackWrapper`), e o
-  helper baixa a banda e o fps dela para o que um núcleo aguenta. Antes, qualquer uma das duas derrubava a live inteira.
+  principal. Se todos estavam nela, o servidor já tinha parado a principal e ninguém teria imagem: depois de 30 quadros
+  assim (1 s), o helper sai e o Chromium assume. A reserva em H.264 que para segue pelo OpenH264 do WebRTC
+  (`CreateVideoEncoderSoftwareFallbackWrapper`), e o helper baixa a banda e o fps dela para o que um núcleo aguenta.
+  Antes, qualquer uma das duas derrubava a live inteira.
 - **Encoder que não reabre** (troca de fps em AMD e Intel, ou de modo): o helper fecha antes de abrir, porque há placa que
   só aceita uma sessão, e se o novo não abre volta ao que funcionava, sem tentar de novo até o próximo degrau. Se ele
   ficou em 30 fps com o degrau em 60, recebe metade da banda: com ela inteira, gastaria o dobro.

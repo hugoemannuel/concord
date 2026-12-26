@@ -274,6 +274,21 @@ fn so_o_principal_que_para_acaba_com_a_live() {
     assert_eq!(answers(Role::Backup), [0, -2, 1]);
 }
 
+/// Regressão: com todos na camada de 720p a principal fica parada, e a imagem congelava para
+/// sempre se a de 720p falhasse, porque nada mais derrubava a live para o Chromium assumir.
+#[test]
+fn camada_de_baixo_perdida_acaba_com_a_live_se_ninguem_ve_a_principal() {
+    let layer: *mut c_void = Box::into_raw(Box::new(bridge::Layer::new(None, Role::Low))).cast();
+    let (_, picture) = on_card(&Arc::new(Card::default()), |_| true);
+    let crop = picture.whole();
+    let slot = frame::new_slot(picture);
+    // Com folga: outro teste pode codificar na principal no meio, e a conta recomeça.
+    let ended = (0..100).any(|_| unsafe { bridge::encode(layer, slot, &crop, 1, 0) } == -1);
+    unsafe { bridge::close(layer) };
+    frame::release_slot(slot);
+    assert!(ended);
+}
+
 /// Na placa de verdade: 60 → 30 → 60 fps, entra no modo rápido e sai dele, sem a imagem travar.
 #[test]
 #[ignore = "usa a placa deste computador"]

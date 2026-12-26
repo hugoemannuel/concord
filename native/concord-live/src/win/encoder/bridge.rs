@@ -2,7 +2,7 @@
 //! chama (patches/windows/webrtc-sys/include/livekit/external_video_encoder.h).
 
 use std::ffi::{c_char, c_void, CStr};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 
 use super::role::Role;
@@ -140,6 +140,27 @@ const DROPPED: i32 = 1;
 const DEAD: i32 = -1;
 const TO_SOFTWARE: i32 = -2;
 
+/// Quadros seguidos que só a camada de 720p recebeu, já sem encoder. Com todos nela o servidor
+/// manda parar a principal, e ninguém mais teria imagem.
+struct Unseen(AtomicU32);
+
+static UNSEEN: Unseen = Unseen(AtomicU32::new(0));
+
+impl Unseen {
+    /// 1 s da camada de 720p. Em quadros, e não em tempo: com a tela parada quase não há o que mostrar.
+    const MAX: u32 = 30;
+
+    /// A principal está saindo.
+    fn main_frame(&self) {
+        self.0.store(0, Ordering::Relaxed);
+    }
+
+    /// Mais um quadro perdido. `true` uma vez, quando a live está mesmo sem imagem.
+    fn lost_frame(&self) -> bool {
+        self.0.fetch_add(1, Ordering::Relaxed) + 1 == Self::MAX
+    }
+}
+
 /// Um encoder da live, como o WebRTC o vê.
 pub(super) struct Layer {
     /// Vazio = não abriu e a live segue sem ele.
@@ -156,6 +177,15 @@ impl Layer {
 
     fn running(&self) -> Option<&Encoder> {
         self.encoder.as_ref().filter(|_| !self.over.load(Ordering::Relaxed))
+    }
+
+    /// Um quadro para o encoder que já não existe.
+    fn missing(&self) -> i32 {
+        if self.role == Role::Low && UNSEEN.lost_frame() {
+            broken("só a camada de 720p era vista, e ela parou".into());
+            return DEAD;
+        }
+        DROPPED
     }
 
     /// Este encoder parou. O que responder ao WebRTC.
@@ -216,7 +246,11 @@ unsafe extern "C" fn open(config: *const CConfig, sink: *mut c_void, on_encoded:
 
 pub(super) unsafe extern "C" fn encode(layer: *mut c_void, slot: i32, crop: *const Crop, id: u64, key: i32) -> i32 {
     let layer = &*layer.cast::<Layer>();
-    let (Some(frame), Some(encoder)) = (frame::slot(slot), layer.running()) else { return DROPPED };
+    if layer.role == Role::Main {
+        UNSEEN.main_frame();
+    }
+    let Some(frame) = frame::slot(slot) else { return DROPPED };
+    let Some(encoder) = layer.running() else { return layer.missing() };
     let _call = freeze::call();
     match encoder.encode(&frame, *crop, id, key != 0) {
         Ok(Submit::Queued) => ACCEPTED,
@@ -282,5 +316,17 @@ mod tests {
         assert_eq!(room(&works(Some(Codec::H265), false)), bits([Codec::H265]));
         assert_eq!(room(&works(Some(Codec::H264), false)), bits([Codec::H264]));
         assert_eq!(room(&works(None, false)), 0);
+    }
+
+    #[test]
+    fn sem_imagem_so_quando_a_principal_nao_sai() {
+        let unseen = Unseen(AtomicU32::new(0));
+        let lose = |frames: u32| (0..frames).filter(|_| unseen.lost_frame()).count();
+        for _ in 0..10 {
+            assert_eq!(lose(29), 0, "com a principal saindo, quem via a de 720p passa para ela");
+            unseen.main_frame();
+        }
+        assert_eq!(lose(29), 0);
+        assert_eq!(lose(31), 1, "avisa uma vez só");
     }
 }
