@@ -58,19 +58,31 @@ const helpers = () => {
 // O app fixa o perfil em %APPDATA%/Concord: aqui cada pessoa tem o dela, sem
 // tocar no da Salinha instalada.
 const isolar = join(PASTA, 'isolar.cjs')
-writeFileSync(isolar, "const { app } = require('electron'); app.setPath('appData', process.env.PERFIL_E2E)\n")
+writeFileSync(isolar, `const { app } = require('electron')
+app.setPath('appData', process.env.PERFIL_E2E)
+// Sem o H.265, que o próprio app liga ao abrir.
+if (process.env.SEM_H265_AQUI) {
+  const ligar = app.commandLine.appendSwitch.bind(app.commandLine)
+  const fora = 'WebRtcAllowH265Receive,PlatformHEVCDecoderSupport'
+  const valores = {
+    'enable-features': (v) => v.split(',').filter((f) => !/H265|HEVC/i.test(f)).join(),
+    'disable-features': (v) => v + ',' + fora
+  }
+  app.commandLine.appendSwitch = (nome, valor) => ligar(nome, valores[nome]?.(valor) ?? valor)
+  ligar('disable-features', fora)
+}
+`)
 
 /** Os que abriram, para fechar no fim mesmo se algum não chegou ao login. */
 const apps = []
 
 /** Abre o app e fala com ele pelo CDP (o _electron.launch do Playwright trava aqui). */
 async function abrirApp(nome, porta) {
-  const args = ['-r', isolar, `--remote-debugging-port=${porta}`, '--use-fake-device-for-media-stream']
-  if (nome === 'bia' && RESERVA) args.push('--disable-features=PlatformHEVCDecoderSupport')
-  args.push(FRONTEND)
+  const args = ['-r', isolar, `--remote-debugging-port=${porta}`, '--use-fake-device-for-media-stream', FRONTEND]
+  const semH265 = RESERVA && nome === 'bia' ? { SEM_H265_AQUI: '1' } : {}
   const processo = spawn(require('electron'), args, {
     cwd: FRONTEND,
-    env: { ...process.env, PERFIL_E2E: mkdtempSync(join(PASTA, `${nome}-`)) }
+    env: { ...process.env, ...semH265, PERFIL_E2E: mkdtempSync(join(PASTA, `${nome}-`)) }
   })
   apps.push(processo)
   for (const saida of [processo.stdout, processo.stderr]) {

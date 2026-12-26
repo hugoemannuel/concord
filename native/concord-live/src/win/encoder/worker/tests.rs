@@ -273,3 +273,46 @@ fn so_o_principal_que_para_acaba_com_a_live() {
     assert_eq!(answers(Role::Low), [0, 1, 1]);
     assert_eq!(answers(Role::Backup), [0, -2, 1]);
 }
+
+/// Na placa de verdade: 60 → 30 → 60 fps, entra no modo rápido e sai dele, sem a imagem travar.
+#[test]
+#[ignore = "usa a placa deste computador"]
+fn reabrir_na_placa_nao_trava_a_imagem() {
+    use crate::protocol::{CodecChoice, EncoderChoice};
+    use crate::win::encoder::Encoded;
+    for api in [EncoderChoice::Nvenc, EncoderChoice::Mf] {
+        let engine = Arc::new(Engine::choose(None, api, CodecChoice::H265).unwrap());
+        let config = Config { width: 1920, height: 1080, effort: Effort::Quality, ..CONFIG };
+        let picture = Arc::new(Frame::new(&engine.gpu.device, config.width, config.height).unwrap());
+        let out = Arc::new(Mutex::new(Vec::new()));
+        let seen = out.clone();
+        let sink = move |encoded: Encoded| seen.lock().unwrap().push((Instant::now(), encoded.key, encoded.data.len()));
+        engine.set_fps(60);
+        let encoder = Encoder::open(engine.clone(), config, Arc::new(sink)).unwrap();
+        let mut id = 0;
+        let mut play = |fps: u32, what: &str| {
+            // O último de antes fica: a espera conta a troca de encoder.
+            let before = out.lock().unwrap().pop();
+            *out.lock().unwrap() = Vec::from_iter(before);
+            engine.set_fps(fps);
+            for _ in 0..fps {
+                id += 1;
+                encoder.encode(&picture, picture.whole(), id, id == 1).unwrap();
+                std::thread::sleep(Duration::from_secs_f64(1.0 / f64::from(fps)));
+            }
+            let out = out.lock().unwrap();
+            let gap = out.windows(2).map(|pair| pair[1].0 - pair[0].0).max().unwrap();
+            let new = &out[usize::from(before.is_some())..];
+            let (frames, keys) = (new.iter().filter(|o| o.2 > 0).count(), new.iter().filter(|o| o.1).count());
+            println!("{api:?} {what}: {frames} de {fps} quadros, {keys} chave, maior espera {} ms", gap.as_millis());
+            assert!(frames as u32 >= fps - 8 && keys <= 1 && gap < Duration::from_millis(400));
+        };
+        play(60, "começo");
+        play(30, "desce para 30");
+        play(60, "sobe para 60");
+        encoder.go_fast(&mut encoder.state.lock().unwrap()).unwrap();
+        play(60, "modo rápido");
+        encoder.go_back(&mut encoder.state.lock().unwrap()).unwrap();
+        play(60, "volta ao normal");
+    }
+}

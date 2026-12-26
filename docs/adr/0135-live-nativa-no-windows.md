@@ -190,7 +190,8 @@ raro. O AV1 (libaom) dá em 1080p30 a mesma imagem do VP9 com o triplo do proces
   P4 só fazia 67 fps em 4K. AQ desligado e buffer de 8 quadros: mais VMAF nos dois casos. Se a placa não acompanha (10%
   dos quadros recusados em 120), o encoder reabre no preset rápido. Depois de 1 minuto sem recusar nenhum, volta ao
   normal no próximo quadro-chave que alguém pedir (ou em mais 4 minutos): reabrir custa um. Se não aguenta 10 minutos, a
-  espera dobra, até 15.
+  espera dobra, até 15. Na RTX desta máquina, trocar de encoder no ar deixa até 33 ms entre dois quadros no NVENC e até
+  84 ms no Media Foundation, sem perder nenhum.
 - **Media Foundation**: os ajustes entram antes dos tipos de mídia. Depois deles o driver os ignorava, e saía um
   quadro-chave por segundo (H.265 a 6 Mbps foi de VMAF 83 para 89,9).
 - **Taxa variável (G-Sync) numa janela que não cobre o monitor**: o Windows entrega uma fonte de 60 por segundo em
