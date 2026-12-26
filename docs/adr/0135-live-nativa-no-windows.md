@@ -56,6 +56,15 @@ Os três pacotes do SDK que mudamos (`webrtc-sys`, `libwebrtc`, `livekit`) ficam
 
 O Chromium continua sendo o caminho do app web e a reserva quando o helper falta ou falha.
 
+### Sem escolha de motor nem de codec
+
+Decisão do dono em 26/12/2026: saíram a chave "Transmissão em alta qualidade (beta)" e a lista de codecs em Avançado. A
+live sai sempre pelo motor nativo e pelo melhor codec que a placa faz, na ordem acima; o processador só entra se nenhuma
+placa servir. O que estava salvo (motor desligado, VP8 ou outro codec) deixa de valer, para ninguém ficar preso a uma
+opção que não aparece mais. O Chromium assume sozinho, e só nestes casos: Windows anterior ao 10 2004, helper ausente ou
+sem resposta, e motor que falhou (duas vezes seguidas o deixam de fora por 10 minutos). No Linux nada muda: motor nativo
+com placa só NVIDIA ([ADR 0031](0031-live-pelo-helper-rust.md)).
+
 ### Falhas
 
 - **Antes da live**, com a sala ainda conectando, a placa codifica um quadro de verdade de cada vídeo (a principal, a
@@ -245,7 +254,8 @@ raro. O AV1 (libaom) dá em 1080p30 a mesma imagem do VP9 com o triplo do proces
 - No Linux, trocar a qualidade com a live no ar ainda não muda a banda nem o fps:
   [live-nativa-linux.md](../live-nativa-linux.md).
 - No Windows 10 o sistema desenha uma borda amarela na tela de quem transmite, como já fazia na captura do Chromium.
-  Quem ligou "Ocultar borda amarela ao transmitir" continua no Chromium lá, que tem a captura antiga, sem borda.
+  Quem ligou "Ocultar borda amarela ao transmitir" também vê: a opção só vale na captura do Chromium, e só aparece
+  quando é ele que transmite.
 - O Firewall do Windows não pergunta nada desde a 0.8.0. Na 0.7.11 ele perguntava na primeira live, porque o WebRTC do
   `concord-live.exe` escutava numa porta TCP por endereço de rede; a fábrica de sockets de
   `patches/windows/webrtc-sys/include/livekit/outbound_socket_factory.h` recusa a escuta, e seguem o UDP e o TCP de saída

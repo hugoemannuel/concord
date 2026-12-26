@@ -109,7 +109,7 @@ qual motor saiu. Tudo nulo em versões anteriores do app; aí vale o `codec_esco
 | Evento | Detalhe |
 |---|---|
 | `motor_caiu` | `quando · motivo · há quanto tempo · erro do driver`: `no ar · encoder_failed · 40 s · …`. Quando: `ao iniciar`, `no ar`, `ao recomeçar` |
-| `motor_nao_usado` | por que a live foi direto pelo Chromium: `falhou antes`, `consulta demorou`, `helper não respondeu`, `sem helper`, `windows antigo`, `borda amarela`, `vp8`, `desligado` |
+| `motor_nao_usado` | por que a live foi direto pelo Chromium: `falhou antes`, `consulta demorou`, `helper não respondeu`, `sem helper`, `windows antigo`. Só em versões antigas do app: `borda amarela`, `vp8`, `desligado` |
 | `motor_recomecou` | a sala caiu e a mesma live voltou pelo motor (rede, não motor) |
 | `encoder_recusado` | codificador tentado antes do que abriu: `NVENC H.264 1920x1080@60 · motivo` |
 | `encoder_rapido` | a placa não acompanhou e o codificador trocou qualidade por velocidade |
@@ -120,7 +120,7 @@ qual motor saiu. Tudo nulo em versões anteriores do app; aí vale o `codec_esco
 - `capture_fps`: continua sendo o que chega ao WebRTC, já no ritmo escolhido e com as repetições da
   tela parada. Para saber o que a tela entregou, use `source_fps`.
 - `transport`, `rtt_ms` e `jitter_ms`: vinham vazios do motor nativo; voltaram a ser preenchidos.
-- `codec_escolhido`: ganhou o codec pedido quando não é o automático (`… | pediu: av1`).
+- `codec_escolhido`: `… | pediu: av1` só em versões antigas, que deixavam escolher o codec.
 - O motor da sessão no painel é o da maior parte das amostras, não o do começo da live.
 
 ### O que o app Android manda (e o que não manda)

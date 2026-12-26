@@ -39,16 +39,6 @@ describe('falhas do motor', () => {
     store.getState().noteFault()
     expect(store.getState().failed).toBe(true)
   })
-
-  it('religar no seletor vale uma tentativa nova, e a pausa antiga não a desfaz', async () => {
-    const store = await freshStore()
-    store.getState().noteFault()
-    store.getState().noteFault()
-    store.getState().setPref(true)
-    expect(store.getState().failed).toBe(false)
-    store.getState().noteFault()
-    expect(store.getState().failed).toBe(false)
-  })
 })
 
 describe('pergunta à placa', () => {

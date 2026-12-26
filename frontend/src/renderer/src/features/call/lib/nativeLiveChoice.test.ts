@@ -1,12 +1,10 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { CHROMIUM_PROFILE, NATIVE_PROFILE, type ScreenProfile } from './screenProfile'
+import { describe, expect, it } from 'vitest'
+import { CHROMIUM_PROFILE, NATIVE_PROFILE } from './screenProfile'
 import {
   hasLayers,
-  loadNativeLivePref,
   nativeLiveWanted,
   nativeQuality,
   nativeStatsReport,
-  saveNativeLivePref,
   screenEngine,
   type NativeLiveChoice,
   stampNativeStats
@@ -26,63 +24,38 @@ const HARDWARE = {
 const CPU = { codec: 'h264' as const, hardware: false, maxWidth: 3840, maxHeight: 2160, maxFps: 60 }
 const WINDOWS = { available: true, auto: true, picker: true, encoders: [HARDWARE, CPU] }
 const choice = (
-  pref: boolean | null,
   availability: NativeLiveChoice['availability'],
   failed = false
-): NativeLiveChoice => ({ pref, availability, failed })
+): NativeLiveChoice => ({ availability, failed })
 
 describe('nativeLiveWanted', () => {
-  it('automático: só liga com NVIDIA (o Chromium codificaria no processador)', () => {
-    expect(nativeLiveWanted(choice(null, NVIDIA))).toBe(true)
-    expect(nativeLiveWanted(choice(null, AMD))).toBe(false)
+  it('Windows: sempre, com ou sem codificador na placa', () => {
+    expect(nativeLiveWanted(choice(WINDOWS))).toBe(true)
+    expect(nativeLiveWanted(choice({ ...WINDOWS, encoders: [CPU] }))).toBe(true)
   })
 
-  it('Windows: ligado sozinho com codificador na placa; VP8 só existe no Chromium', () => {
-    expect(nativeLiveWanted(choice(null, WINDOWS))).toBe(true)
-    expect(nativeLiveWanted(choice(null, { ...WINDOWS, auto: false }))).toBe(false)
-    expect(nativeLiveWanted(choice(null, WINDOWS), 'vp8')).toBe(false)
-    expect(nativeLiveWanted(choice(true, AMD), 'vp8')).toBe(true)
+  it('Linux: só com NVIDIA (o Chromium codificaria no processador)', () => {
+    expect(nativeLiveWanted(choice(NVIDIA))).toBe(true)
+    expect(nativeLiveWanted(choice(AMD))).toBe(false)
   })
 
-  it('a escolha da pessoa vale nos dois sentidos', () => {
-    expect(nativeLiveWanted(choice(true, AMD))).toBe(true)
-    expect(nativeLiveWanted(choice(false, NVIDIA))).toBe(false)
-    expect(nativeLiveWanted(choice(false, WINDOWS))).toBe(false)
-  })
-
-  it('sem helper, sem resposta do main ou depois de uma falha: Chromium', () => {
-    expect(nativeLiveWanted(choice(true, MISSING))).toBe(false)
-    expect(nativeLiveWanted(choice(true, null))).toBe(false)
-    expect(nativeLiveWanted(choice(true, NVIDIA, true))).toBe(false)
+  it('sem helper, sem resposta do main ou depois de falhar seguido: Chromium', () => {
+    expect(nativeLiveWanted(choice(MISSING))).toBe(false)
+    expect(nativeLiveWanted(choice(null))).toBe(false)
+    expect(nativeLiveWanted(choice(WINDOWS, true))).toBe(false)
   })
 })
 
 describe('o que o motor da live oferece', () => {
-  const profile = (
-    c: NativeLiveChoice,
-    codec: 'auto' | 'vp8',
-    onAir: ScreenProfile | null
-  ): ScreenProfile => screenEngine(c, codec, onAir).profile
-
-  it('próxima live: até 4K no motor nativo; desligado, com falha ou no Linux, o do Chromium', () => {
-    expect(profile(choice(null, WINDOWS), 'auto', null)).toBe(NATIVE_PROFILE)
-    expect(profile(choice(false, WINDOWS), 'auto', null)).toBe(CHROMIUM_PROFILE)
-    expect(profile(choice(null, WINDOWS, true), 'auto', null)).toBe(CHROMIUM_PROFILE)
-    expect(profile(choice(null, WINDOWS), 'vp8', null)).toBe(CHROMIUM_PROFILE)
-    expect(profile(choice(null, NVIDIA), 'auto', null)).toBe(CHROMIUM_PROFILE)
+  it('próxima live: até 4K no motor nativo; com falha ou no Linux, o do Chromium', () => {
+    expect(screenEngine(choice(WINDOWS), null)).toBe(NATIVE_PROFILE)
+    expect(screenEngine(choice(WINDOWS, true), null)).toBe(CHROMIUM_PROFILE)
+    expect(screenEngine(choice(NVIDIA), null)).toBe(CHROMIUM_PROFILE)
   })
 
-  it('live no ar: o motor dela, mesmo se a escolha para a próxima mudou', () => {
-    expect(profile(choice(false, WINDOWS), 'vp8', NATIVE_PROFILE)).toBe(NATIVE_PROFILE)
-    expect(profile(choice(true, WINDOWS), 'auto', CHROMIUM_PROFILE)).toBe(CHROMIUM_PROFILE)
-  })
-
-  it('os codecs são os do helper, e só o que está na placa conta como placa', () => {
-    const codecs = { av1: null, h265: 'hardware', h264: 'software', vp8: 'software' }
-    expect(screenEngine(choice(null, WINDOWS), 'auto', null).codecs).toEqual(codecs)
-    expect(screenEngine(choice(null, WINDOWS), 'vp8', null).codecs).toEqual(codecs)
-    expect(screenEngine(choice(false, WINDOWS), 'auto', null).codecs).toBeNull()
-    expect(screenEngine(choice(null, NVIDIA), 'auto', null).codecs).toBeNull()
+  it('live no ar: o motor dela, mesmo se o da próxima for outro', () => {
+    expect(screenEngine(choice(WINDOWS, true), NATIVE_PROFILE)).toBe(NATIVE_PROFILE)
+    expect(screenEngine(choice(WINDOWS), CHROMIUM_PROFILE)).toBe(CHROMIUM_PROFILE)
   })
 })
 
@@ -100,25 +73,6 @@ describe('hasLayers', () => {
         { type: 'outbound-rtp', rid: 'f' }
       ])
     ).toBe(true)
-  })
-})
-
-describe('preferência', () => {
-  beforeEach(() => {
-    const data = new Map<string, string>()
-    vi.stubGlobal('localStorage', {
-      getItem: (key: string) => data.get(key) ?? null,
-      setItem: (key: string, value: string) => data.set(key, value)
-    })
-  })
-  afterEach(() => vi.unstubAllGlobals())
-
-  it('começa no automático e guarda a escolha', () => {
-    expect(loadNativeLivePref()).toBeNull()
-    saveNativeLivePref(true)
-    expect(loadNativeLivePref()).toBe(true)
-    saveNativeLivePref(false)
-    expect(loadNativeLivePref()).toBe(false)
   })
 })
 

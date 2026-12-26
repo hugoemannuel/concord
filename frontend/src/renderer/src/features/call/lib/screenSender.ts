@@ -13,7 +13,7 @@ import {
   streamQuality,
   type ScreenShareQuality
 } from './screenShareQuality'
-import { loadScreenCodec, screenCodecOptions } from './screenCodec'
+import { screenCodecOptions } from './screenCodec'
 import {
   detectAv1WithoutLayers,
   detectHighH264,
@@ -66,16 +66,15 @@ async function screenPlan(
   const settings = video?.getSettings() ?? {}
   const shape = videoShape(quality, settings)
   const support = await detectScreenCodecs(shape)
-  const preference = loadScreenCodec()
   const mode = loadScreenSimulcast()
-  const simulcast = chooseScreenSimulcast(mode, quality, settings, support, preference)
-  const codec = screenCodecOptions(preference, support, simulcast, failed)
+  const simulcast = chooseScreenSimulcast(mode, quality, settings, support)
+  const codec = screenCodecOptions(support, simulcast, failed)
   const marked = softwareMarkedCodecs()
   const sound = screenSound(stream)
   // AV1 marcado como "caiu no processador" não foi perguntado: a resposta sem as camadas enganaria.
   const av1Plain = marked.includes('av1') ? undefined : await detectAv1WithoutLayers(shape, support)
   noteScreenCodecChoice(
-    describeCodecChoice({ preference, support, simulcast, codec, marked, sound, av1Plain })
+    describeCodecChoice({ support, simulcast, codec, marked, sound, av1Plain })
   )
   return { codec, simulcast, h264High: await detectHighH264(shape), support }
 }

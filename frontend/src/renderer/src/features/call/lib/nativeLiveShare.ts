@@ -10,11 +10,10 @@ import { useNativeLiveStore } from '../store/nativeLiveStore'
 import { useScreenAdaptStore } from '../store/screenAdaptStore'
 import { noteEngineSkipped, whySkipped } from './liveEngineLog'
 import type { CallMedia } from './livekit'
-import { nativeCodec, nativeLiveWanted } from './nativeLiveChoice'
+import { nativeLiveWanted } from './nativeLiveChoice'
 import { NativeLivePreview } from './nativeLivePreview'
 import { NativeLiveSession, type NativeStartResult } from './nativeLiveSession'
 import { notifyScreenShareEnded } from './screenCleanup'
-import { loadScreenCodec } from './screenCodec'
 import { CHROMIUM_PROFILE, nativeProfile, type ScreenProfile } from './screenProfile'
 import { loadScreenQuality, qualityFor, type ScreenShareQuality } from './screenShareQuality'
 import { loadScreenSimulcast } from './screenSimulcast'
@@ -85,7 +84,7 @@ const STEADY_MS = 5 * 60_000
 let current: OnAir | null = null
 
 const store = useNativeLiveStore
-const wanted = (): boolean => nativeLiveWanted(store.getState(), loadScreenCodec())
+const wanted = (): boolean => nativeLiveWanted(store.getState())
 const profileHere = (): ScreenProfile =>
   nativeProfile(store.getState().availability?.encoders ?? [])
 
@@ -99,7 +98,7 @@ export async function tryNativeLive(request: NativeShareRequest): Promise<Native
 
 /** A live vai direto pelo Chromium: anota por quê. */
 function skipEngine(availability: NativeLiveAvailability | null): NativeShareResult {
-  const why = whySkipped({ ...store.getState(), availability }, loadScreenCodec())
+  const why = whySkipped({ ...store.getState(), availability })
   if (why) noteEngineSkipped(why)
   return { status: 'fallback' }
 }
@@ -121,7 +120,7 @@ async function shareFromPortal(
   return goOnAir(onAirFor(bridge, request, request.quality, null))
 }
 
-/** Windows: o seletor do app abre antes de decidir o motor (que se liga e desliga nele). */
+/** Windows: o seletor do app abre antes de decidir o motor (a placa pode responder nesse meio-tempo). */
 async function shareFromPicker(
   bridge: NativeLiveApi,
   request: NativeShareRequest
@@ -179,7 +178,6 @@ async function begin(onAir: OnAir, resume: boolean): Promise<NativeStartResult> 
       url: LIVEKIT_URL,
       token: () => getScreenToken(onAir.callId),
       simulcast: loadScreenSimulcast() !== 'off',
-      codec: nativeCodec(loadScreenCodec()),
       profile: profileHere(),
       surface: onAir.kind && SURFACE[onAir.kind],
       resume,

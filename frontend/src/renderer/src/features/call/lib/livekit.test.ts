@@ -512,7 +512,8 @@ describe('CallMedia — qualidade de tela', () => {
 })
 
 describe('CallMedia — codec da tela', () => {
-  it('VP8 escolhido em Avançado: publica VP8, sem reserva', async () => {
+  // Regressão: VP8 salvo na opção que saiu não pode prender a live nele.
+  it('VP8 salvo por uma versão antiga não vale: publica o melhor, com reserva', async () => {
     vi.stubGlobal('RTCRtpSender', {
       getCapabilities: () => ({ codecs: [{ mimeType: 'video/H264' }] })
     })
@@ -528,7 +529,7 @@ describe('CallMedia — codec da tela', () => {
     await media.publishScreen(stream)
     expect(room().localParticipant.publishTrack).toHaveBeenCalledWith(
       video,
-      expect.objectContaining({ videoCodec: 'vp8', backupCodec: false })
+      expect.objectContaining({ videoCodec: 'h264', backupCodec: { codec: 'vp8' } })
     )
   })
 })

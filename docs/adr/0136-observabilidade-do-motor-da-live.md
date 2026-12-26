@@ -36,7 +36,7 @@ Chromium, e a troca abriu buracos. Conferido no código, do Rust à tabela:
 |---|---|---|
 | Esta amostra saiu por qual motor? | `engine` (`nativo`, `chromium`) | separar o motor novo do antigo, inclusive dentro da mesma live |
 | Caiu para o Chromium quando e por quê? | evento `motor_caiu`: `no ar · encoder_failed · 40 s · <erro do driver>` | muitas quedas numa placa → tirar o codificador dela; numa versão → reverter |
-| Por que nem tentou o motor? | evento `motor_nao_usado`: `falhou antes`, `consulta demorou`, `helper não respondeu`, `sem helper`, `windows antigo`, `borda amarela`, `vp8`, `desligado` | `falhou antes` alto → deixar tentar de novo; `consulta demorou` → prazo maior |
+| Por que nem tentou o motor? | evento `motor_nao_usado`: `falhou antes`, `consulta demorou`, `helper não respondeu`, `sem helper`, `windows antigo` (e, em versões antigas do app, `borda amarela`, `vp8`, `desligado`) | `falhou antes` alto → deixar tentar de novo; `consulta demorou` → prazo maior |
 | A sala caiu e a live recomeçou? | evento `motor_recomecou` | rede ou servidor, não o motor |
 | Qual codificador e placa? | `encoder`, `encoder_gpu` | comparar NVENC × Media Foundation, placa a placa |
 | O que a placa recusou? | evento `encoder_recusado`: `NVENC H.264 1920x1080@60 · <motivo>` | lista de placas e limites conhecidos |

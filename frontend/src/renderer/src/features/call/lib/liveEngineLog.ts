@@ -1,6 +1,5 @@
 import type { NativeLiveErrorCode } from '../../../../../shared/nativeLive'
 import type { NativeLiveChoice } from './nativeLiveChoice'
-import type { ScreenCodecPreference } from './screenCodec'
 import { failureName } from './screenStartTelemetry'
 
 // O que aconteceu com o motor da minha live (docs/adr/0136), até a telemetria levar:
@@ -42,15 +41,10 @@ export function noteRefusedEncoders(refused: string[]): void {
 }
 
 /** Por que esta live nem tenta o motor novo; null = não é o caso de dizer (Linux, sem ele). */
-export function whySkipped(
-  { pref, availability, failed }: NativeLiveChoice,
-  codec: ScreenCodecPreference
-): string | null {
+export function whySkipped({ availability, failed }: NativeLiveChoice): string | null {
   if (!availability) return 'consulta demorou'
   if (!availability.available) return availability.why ?? null
-  if (failed) return 'falhou antes'
-  if (codec === 'vp8') return 'vp8'
-  return pref === false ? 'desligado' : null
+  return failed ? 'falhou antes' : null
 }
 
 /** As únicas mensagens que vão: vêm do driver. A da conexão pode ter o endereço com o token. */

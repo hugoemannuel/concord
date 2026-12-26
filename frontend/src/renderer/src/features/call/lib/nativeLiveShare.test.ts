@@ -61,7 +61,7 @@ const BEST = { resolution: 'source', frameRate: 60 } as const
 /** Regressão: sem a qualidade, quem nunca mexeu nela ia de Fonte 60 para 1080p30. */
 const CHROMIUM = { next: 'chromium', sourceId: 'window:42:0', quality: BEST } as const
 
-function available(picker: boolean, auto = true, pref: boolean | null = null): void {
+function available(picker: boolean, auto = true): void {
   const hardware = {
     codec: 'h265' as const,
     hardware: true,
@@ -72,7 +72,6 @@ function available(picker: boolean, auto = true, pref: boolean | null = null): v
   const availability = { available: true, auto, picker, encoders: picker ? [hardware] : [] }
   useNativeLiveStore.getState().noteGood()
   useNativeLiveStore.setState({
-    pref,
     failed: false,
     availability,
     load: async () => availability
@@ -135,7 +134,7 @@ describe('tryNativeLive no Linux (seletor do sistema)', () => {
 
   // Regressão: uma falha só tirava o motor até o app reabrir.
   it('falhou ao começar: Chromium; a próxima tenta de novo, e só falhas seguidas param', async () => {
-    available(false, true, true)
+    available(false)
     for (let time = 0; time < 2; time++) {
       const result = tryNativeLive(request())
       await flush()
@@ -147,8 +146,6 @@ describe('tryNativeLive no Linux (seletor do sistema)', () => {
     bridge.start.mockClear()
     expect(await tryNativeLive(request())).toEqual({ status: 'fallback' })
     expect(bridge.start).not.toHaveBeenCalled()
-    useNativeLiveStore.getState().setPref(true)
-    expect(useNativeLiveStore.getState().failed).toBe(false)
   })
 
   it('a sala caiu: sem a fonte guardada, falta escolher a tela de novo', async () => {
@@ -191,16 +188,16 @@ describe('tryNativeLive no Windows (seletor do app)', () => {
     await expect(tryNativeLive(request())).rejects.toThrow()
   })
 
-  it('desligou o motor no seletor: o Chromium usa a fonte já escolhida', async () => {
+  it('o motor ficou de fora com o seletor aberto: o Chromium usa a fonte já escolhida', async () => {
     bridge.pick.mockImplementationOnce(async () => {
-      useNativeLiveStore.setState({ pref: false })
+      useNativeLiveStore.setState({ failed: true })
       return { status: 'picked', kind: 'window' }
     })
     expect(await tryNativeLive(request())).toEqual({ status: 'fallback' })
     expect(bridge.start).not.toHaveBeenCalled()
     expect(bridge.handOver).toHaveBeenCalledTimes(1)
     expect(windowAudio.notePickedSource).toHaveBeenCalledWith('window:42:0')
-    expect(told()).toEqual(['motor_nao_usado: desligado'])
+    expect(told()).toEqual(['motor_nao_usado: falhou antes'])
   })
 
   it('o motor não começou: Chromium com a mesma fonte, sem esquecer dela', async () => {

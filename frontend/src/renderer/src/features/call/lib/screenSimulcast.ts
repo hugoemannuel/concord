@@ -1,6 +1,6 @@
 import { VideoPreset } from 'livekit-client'
 import { captureSize, screenEncoding, type ScreenShareQuality } from './screenShareQuality'
-import { screenCodecOptions, singleLayerCodecs, type ScreenCodecPreference } from './screenCodec'
+import { screenCodecOptions, singleLayerCodecs } from './screenCodec'
 import type { ScreenCodecSupport } from './screenCodecSupport'
 import { evenScale, evenSide } from './screenScale'
 
@@ -58,12 +58,11 @@ export function chooseScreenSimulcast(
   mode: SimulcastMode,
   quality: ScreenShareQuality,
   source: MediaTrackSettings,
-  support: ScreenCodecSupport,
-  preference: ScreenCodecPreference
+  support: ScreenCodecSupport
 ): boolean {
   if (mode === 'off' || !usesSimulcast(true, quality, source)) return false
   if (mode === 'on') return true
-  const { videoCodec } = screenCodecOptions(preference, support)
+  const { videoCodec } = screenCodecOptions(support)
   return !singleLayerCodecs().includes(videoCodec) && support[videoCodec] === 'hardware'
 }
 

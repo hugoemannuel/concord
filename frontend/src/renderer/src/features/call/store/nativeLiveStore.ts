@@ -1,23 +1,19 @@
 import { create } from 'zustand'
 import type { NativeLiveAvailability } from '../../../../../shared/nativeLive'
-import { loadNativeLivePref, saveNativeLivePref } from '../lib/nativeLiveChoice'
 import type { ScreenProfile } from '../lib/screenProfile'
 
 // Motor nativo da live (helper concord-live, docs/adr/0031 e 0135): se existe
-// nesta máquina, o que a pessoa escolheu (null = automático), se anda falhando e se a
-// minha live está saindo por ele. Lido pelo modal da live e por quem decide o
+// nesta máquina, se anda falhando e se a minha live está saindo por ele. Lido pelo modal da live e por quem decide o
 // caminho ao transmitir.
 
 interface NativeLiveState {
   availability: NativeLiveAvailability | null
-  pref: boolean | null
   /** Falhou várias vezes seguidas: por um tempo, as lives seguem pelo Chromium. */
   failed: boolean
   /** O que a minha live no ar pelo motor nativo oferece; null = não está saindo por ele. */
   live: ScreenProfile | null
   /** Pergunta ao main uma vez por sessão do app (de novo só se a placa não respondeu). */
   load: () => Promise<NativeLiveAvailability | null>
-  setPref: (on: boolean) => void
   /** O motor falhou, ao começar ou no meio da live. */
   noteFault: () => void
   /** Uma live deu certo por ele: as falhas de antes não contam mais. */
@@ -56,16 +52,9 @@ export const useNativeLiveStore = create<NativeLiveState>((set) => {
   }
   return {
     availability: null,
-    pref: loadNativeLivePref(),
     failed: false,
     live: null,
     load: () => (loading ??= ask().then(keep)),
-    setPref: (on) => {
-      saveNativeLivePref(on)
-      forgive()
-      // Religar de propósito vale uma tentativa nova.
-      set({ pref: on, failed: false })
-    },
     noteFault: () => {
       faults += 1
       if (faults < FAULTS_IN_A_ROW) return

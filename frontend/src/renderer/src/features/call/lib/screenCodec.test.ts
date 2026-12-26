@@ -1,10 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   codecChoices,
-  loadScreenCodec,
-  saveScreenCodec,
   screenCodecOptions,
-  SCREEN_CODEC_KEY,
   H265_LAYER_KEY
 } from './screenCodec'
 import type { ScreenCodecSupport } from './screenCodecSupport'
@@ -26,63 +23,63 @@ const vp8Only = support({})
 
 describe('screenCodecOptions: automático = melhor da placa de vídeo', () => {
   it('AV1 na placa: AV1, com H.264 de reserva para quem não decodifica', () => {
-    expect(screenCodecOptions('auto', all)).toEqual({
+    expect(screenCodecOptions(all)).toEqual({
       videoCodec: 'av1',
       backupCodec: { codec: 'h264' }
     })
   })
 
   it('sem AV1 na placa, com H.265: H.265, com H.264 de reserva', () => {
-    expect(screenCodecOptions('auto', h265Card)).toEqual({
+    expect(screenCodecOptions(h265Card)).toEqual({
       videoCodec: 'h265',
       backupCodec: { codec: 'h264' }
     })
   })
 
   it('só H.264 na placa: H.264 com VP8 de reserva', () => {
-    expect(screenCodecOptions('auto', h264Card)).toEqual({
+    expect(screenCodecOptions(h264Card)).toEqual({
       videoCodec: 'h264',
       backupCodec: { codec: 'vp8' }
     })
   })
 
   it('nada na placa: H.264 pelo processador; AV1/H.265 por software nunca', () => {
-    expect(screenCodecOptions('auto', cpuOnly)).toEqual({
+    expect(screenCodecOptions(cpuOnly)).toEqual({
       videoCodec: 'h264',
       backupCodec: { codec: 'vp8' }
     })
     expect(
-      screenCodecOptions('auto', support({ h265: 'software', h264: 'software' })).videoCodec
+      screenCodecOptions(support({ h265: 'software', h264: 'software' })).videoCodec
     ).toBe('h264')
   })
 
   it('sem H.264 no navegador: VP8 sem reserva', () => {
-    expect(screenCodecOptions('auto', vp8Only)).toEqual({ videoCodec: 'vp8', backupCodec: false })
+    expect(screenCodecOptions(vp8Only)).toEqual({ videoCodec: 'vp8', backupCodec: false })
   })
 
   it('AV1/H.265 na placa sem H.264: reserva VP8', () => {
-    expect(screenCodecOptions('auto', support({ h265: 'hardware' }))).toEqual({
+    expect(screenCodecOptions(support({ h265: 'hardware' }))).toEqual({
       videoCodec: 'h265',
       backupCodec: { codec: 'vp8' }
     })
   })
 
   it('regressão: com a camada extra de 720p pula AV1 e H.265 (no H.265 caía para VP8)', () => {
-    expect(screenCodecOptions('auto', all, true).videoCodec).toBe('h264')
-    expect(screenCodecOptions('h265', h265Card, true).videoCodec).toBe('h264')
+    expect(screenCodecOptions(all, true).videoCodec).toBe('h264')
+    expect(screenCodecOptions(h265Card, true).videoCodec).toBe('h264')
     expect(
-      screenCodecOptions('auto', support({ av1: 'hardware', h264: 'hardware' }), true).videoCodec
+      screenCodecOptions(support({ av1: 'hardware', h264: 'hardware' }), true).videoCodec
     ).toBe('h264')
   })
 })
 
 describe('screenCodecOptions: codecs que falharam nesta live', () => {
   it('H.265 trocou sozinho: republica em H.264; H.264 falhou: VP8', () => {
-    expect(screenCodecOptions('auto', h265Card, false, ['h265'])).toEqual({
+    expect(screenCodecOptions(h265Card, false, ['h265'])).toEqual({
       videoCodec: 'h264',
       backupCodec: { codec: 'vp8' }
     })
-    expect(screenCodecOptions('h264', h264Card, false, ['h264'])).toEqual({
+    expect(screenCodecOptions(h264Card, false, ['h264'])).toEqual({
       videoCodec: 'vp8',
       backupCodec: false
     })
@@ -90,24 +87,16 @@ describe('screenCodecOptions: codecs que falharam nesta live', () => {
 
   it('flag de teste: H.265 com a camada extra', () => {
     vi.stubGlobal('localStorage', { getItem: (k: string) => (k === H265_LAYER_KEY ? '1' : null) })
-    expect(screenCodecOptions('auto', h265Card, true).videoCodec).toBe('h265')
+    expect(screenCodecOptions(h265Card, true).videoCodec).toBe('h265')
   })
 })
 
-describe('screenCodecOptions: escolhido em Avançado', () => {
-  it('fixa o codec escolhido quando a placa codifica', () => {
-    expect(screenCodecOptions('h265', all).videoCodec).toBe('h265')
-    expect(screenCodecOptions('h264', all)).toEqual({
-      videoCodec: 'h264',
-      backupCodec: { codec: 'vp8' }
-    })
-    expect(screenCodecOptions('vp8', all)).toEqual({ videoCodec: 'vp8', backupCodec: false })
-  })
-
-  it('indisponível: desce para o próximo da ordem, nunca sobe', () => {
-    expect(screenCodecOptions('av1', h265Card).videoCodec).toBe('h265')
-    expect(screenCodecOptions('h265', h264Card).videoCodec).toBe('h264')
-    expect(screenCodecOptions('h264', vp8Only).videoCodec).toBe('vp8')
+describe('escolha de codec de versões antigas', () => {
+  // Regressão: quem tinha VP8 (ou H.264) salvo ficaria preso nele depois que a opção saiu.
+  it('não vale mais: continua o melhor da placa', () => {
+    vi.stubGlobal('localStorage', { getItem: () => 'vp8' })
+    expect(screenCodecOptions(all).videoCodec).toBe('av1')
+    expect(screenCodecOptions(h265Card).videoCodec).toBe('h265')
   })
 })
 
@@ -120,38 +109,5 @@ describe('codecChoices', () => {
       vp8: true
     })
     expect(codecChoices(all)).toEqual({ av1: true, h265: true, h264: true, vp8: true })
-  })
-})
-
-describe('preferência de codec', () => {
-  it('padrão automático; salva e lê de volta; valor estranho volta ao automático', () => {
-    const data = new Map<string, string>()
-    vi.stubGlobal('localStorage', {
-      getItem: (k: string) => data.get(k) ?? null,
-      setItem: (k: string, v: string) => data.set(k, v)
-    })
-    expect(loadScreenCodec()).toBe('auto')
-    saveScreenCodec('vp8')
-    expect(data.get(SCREEN_CODEC_KEY)).toBe('vp8')
-    expect(loadScreenCodec()).toBe('vp8')
-    for (const codec of ['h264', 'h265', 'av1'] as const) {
-      saveScreenCodec(codec)
-      expect(loadScreenCodec()).toBe(codec)
-    }
-    data.set(SCREEN_CODEC_KEY, 'vp9')
-    expect(loadScreenCodec()).toBe('auto')
-  })
-
-  it('sem armazenamento local: automático, sem quebrar', () => {
-    vi.stubGlobal('localStorage', {
-      getItem: () => {
-        throw new Error('bloqueado')
-      },
-      setItem: () => {
-        throw new Error('bloqueado')
-      }
-    })
-    expect(loadScreenCodec()).toBe('auto')
-    expect(() => saveScreenCodec('vp8')).not.toThrow()
   })
 })

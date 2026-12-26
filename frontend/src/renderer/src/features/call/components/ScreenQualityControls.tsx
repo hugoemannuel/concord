@@ -1,7 +1,7 @@
 import { useScreenEngine } from '../hooks/useScreenEngine'
-import { sourceLimit } from '../lib/screenProfile'
+import { CHROMIUM_PROFILE, sourceLimit } from '../lib/screenProfile'
 import { qualityFor, type ScreenShareQuality } from '../lib/screenShareQuality'
-import ScreenCodecControl from './ScreenCodecControl'
+import CaptureBorderSetting from './CaptureBorderSetting'
 import ScreenSimulcastToggle from './ScreenSimulcastToggle'
 
 const SLOW_TITLE = 'Sem uma placa de vídeo compatível, esta resolução vai só até 30 FPS.'
@@ -17,7 +17,7 @@ export default function ScreenQualityControls({
   compact?: boolean
 }): React.JSX.Element {
   // Na chamada (compact) a live está no ar; no seletor, vale o motor da próxima.
-  const { profile } = useScreenEngine(compact)
+  const profile = useScreenEngine(compact)
   const chosen = qualityFor(value, profile)
   const slow = (frameRate: number): boolean =>
     frameRate === 60 && !profile.fast.includes(chosen.resolution)
@@ -73,7 +73,8 @@ export default function ScreenQualityControls({
         </div>
       </div>
       <ScreenSimulcastToggle compact={compact} />
-      <ScreenCodecControl compact={compact} />
+      {/* Só existe na captura do Chromium. */}
+      {profile === CHROMIUM_PROFILE && <CaptureBorderSetting compact={compact} />}
       {!compact && (
         <p className="mt-3 text-ds-xs text-faint">
           Fonte mantém a resolução original, até {sourceLimit(profile)}. Se a conexão ou o PC não

@@ -103,7 +103,6 @@ describe('nativeLiveAvailability', () => {
   const deps = (over: Partial<AvailabilityDeps> = {}): AvailabilityDeps => ({
     platform: 'win32',
     release: '10.0.22631',
-    hidesBorder: false,
     helperExists: () => true,
     nvidiaOnly: () => false,
     encoders: async () => [NVENC, CPU],
@@ -141,12 +140,11 @@ describe('nativeLiveAvailability', () => {
     expect(await nativeLiveAvailability(deps({ encoders: async () => 'late' }))).toEqual(late)
   })
 
-  // Regressão: no Windows 10 a borda amarela voltava para quem pediu para ocultá-la.
-  it('pediu sem borda amarela: no Windows 10 só o Chromium consegue', async () => {
-    const at = (release: string): Promise<unknown> =>
-      nativeLiveAvailability(deps({ release, hidesBorder: true }))
-    expect(await at('10.0.19045')).toEqual(off('borda amarela'))
-    expect(await at('10.0.22000')).toMatchObject({ available: true })
+  it('Windows 10: também sai pelo motor nativo', async () => {
+    expect(await nativeLiveAvailability(deps({ release: '10.0.19045' }))).toMatchObject({
+      available: true,
+      auto: true
+    })
   })
 
   it('Linux: como sempre, liga sozinho só com NVIDIA e usa o seletor do sistema', async () => {
