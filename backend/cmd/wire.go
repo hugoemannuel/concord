@@ -35,6 +35,7 @@ import (
 	"gin-quickstart/backend/internal/server"
 	"gin-quickstart/backend/internal/soundboard"
 	"gin-quickstart/backend/internal/typingstyle"
+	"gin-quickstart/backend/internal/usageobs"
 	"gin-quickstart/backend/internal/user"
 
 	"github.com/gin-gonic/gin"
@@ -137,6 +138,9 @@ type app struct {
 	// terminam de gravar no desligamento.
 	badgeDone chan struct{}
 
+	// usage conta o uso das funções que passam pelo servidor (wireUsage).
+	usage *usageobs.Recorder
+
 	// previaGate: a prévia do time (PREVIA_DO_TIME), lida uma vez por preview().
 	previaGate *previa.Gate
 
@@ -206,6 +210,7 @@ func wire(ctx context.Context, db *pgxpool.Pool) *app {
 	a.wireServerLevel()
 	a.wireServerRanking()
 	a.wireServerStats()
+	a.wireUsage()
 	a.wireRetrospectiva(badges)
 	a.wireRankPrivacy()
 	a.wirePersonalNotes()
