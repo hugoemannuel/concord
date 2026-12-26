@@ -4,13 +4,19 @@
 use std::sync::{Mutex, MutexGuard};
 
 use windows::core::{Interface, Result};
+use windows::Wdk::Graphics::Direct3D::{
+    D3DKMTSetProcessSchedulingPriorityClass, D3DKMT_SCHEDULINGPRIORITYCLASS, D3DKMT_SCHEDULINGPRIORITYCLASS_NORMAL,
+    D3DKMT_SCHEDULINGPRIORITYCLASS_REALTIME,
+};
 use windows::Win32::Foundation::{HMODULE, LUID};
 use windows::Win32::Graphics::Direct3D::{D3D_DRIVER_TYPE_UNKNOWN, D3D_FEATURE_LEVEL_11_0, D3D_FEATURE_LEVEL_11_1};
 use windows::Win32::Graphics::Direct3D11::*;
 use windows::Win32::Graphics::Dxgi::*;
 use windows::Win32::Graphics::Gdi::HMONITOR;
+use windows::Win32::System::Threading::GetCurrentProcess;
 
 pub const VENDOR_NVIDIA: u32 = 0x10de;
+const VENDOR_INTEL: u32 = 0x8086;
 /// "Microsoft Basic Render Driver": o desenho feito pelo processador.
 const VENDOR_MICROSOFT: u32 = 0x1414;
 
@@ -27,12 +33,28 @@ impl Adapter {
         Ok(Self { dxgi, luid: desc.AdapterLuid, vendor: desc.VendorId })
     }
 
+    /// Com um jogo usando a placa inteira, o Windows dá a vez a ele, e cada quadro da live
+    /// esperava 35 ms na fila: 60 fps viravam 40. Com esta prioridade ela passa na frente,
+    /// e é tão pouco trabalho que o jogo não sente. Só vale para o dispositivo criado
+    /// depois; a "alta" não muda nada.
+    pub fn go_first(&self) {
+        let status = unsafe { D3DKMTSetProcessSchedulingPriorityClass(GetCurrentProcess(), class(self.vendor)) };
+        if status.is_err() {
+            note!("prioridade na placa: {status:?}");
+        }
+    }
+
     /// A saída de vídeo do monitor, se ele está ligado nesta placa.
     pub fn output(&self, monitor: HMONITOR) -> Option<IDXGIOutput> {
         (0..).map_while(|i| unsafe { self.dxgi.EnumOutputs(i).ok() }).find(|output| {
             unsafe { output.GetDesc() }.is_ok_and(|desc| desc.Monitor == monitor)
         })
     }
+}
+
+/// Nas placas da Intel fica a normal, como no OBS.
+fn class(vendor: u32) -> D3DKMT_SCHEDULINGPRIORITYCLASS {
+    if vendor == VENDOR_INTEL { D3DKMT_SCHEDULINGPRIORITYCLASS_NORMAL } else { D3DKMT_SCHEDULINGPRIORITYCLASS_REALTIME }
 }
 
 /// O desenho pelo processador, que todo Windows lista junto das placas.
@@ -96,8 +118,7 @@ impl Gpu {
         unsafe {
             // Encoder, captura e conversão usam o dispositivo de threads diferentes.
             let _ = context.cast::<ID3D11Multithread>()?.SetMultithreadProtected(true);
-            // Com um jogo ocupando a placa, a live (pouco trabalho por quadro) passa
-            // na frente. Sem permissão para isso, segue na prioridade normal.
+            // Dentro da prioridade do processo (`go_first`), a maior.
             if let Ok(dxgi) = device.cast::<IDXGIDevice>() {
                 let _ = dxgi.SetGPUThreadPriority(7);
             }
@@ -112,5 +133,27 @@ impl Gpu {
 
     pub fn context(&self) -> MutexGuard<'_, ID3D11DeviceContext> {
         self.context.lock().unwrap_or_else(|e| e.into_inner())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use windows::Wdk::Graphics::Direct3D::D3DKMTGetProcessSchedulingPriorityClass;
+
+    /// Regressão: com a placa a 100% por um jogo, a live de 60 fps saía a 40.
+    #[test]
+    fn a_live_passa_na_frente_do_jogo_na_placa() {
+        let Some(mut adapter) = adapters(None).into_iter().next() else { return };
+        for (vendor, wanted) in [
+            (VENDOR_NVIDIA, D3DKMT_SCHEDULINGPRIORITYCLASS_REALTIME),
+            (VENDOR_INTEL, D3DKMT_SCHEDULINGPRIORITYCLASS_NORMAL),
+        ] {
+            adapter.vendor = vendor;
+            adapter.go_first();
+            let mut now = D3DKMT_SCHEDULINGPRIORITYCLASS::default();
+            unsafe { D3DKMTGetProcessSchedulingPriorityClass(GetCurrentProcess(), &mut now) }.unwrap();
+            assert_eq!(now, wanted);
+        }
     }
 }

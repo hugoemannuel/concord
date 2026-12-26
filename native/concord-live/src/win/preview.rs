@@ -3,7 +3,7 @@
 
 use std::sync::mpsc::{sync_channel, SyncSender, TrySendError};
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use base64::Engine;
 use windows::core::Result;
@@ -19,6 +19,9 @@ use crate::size::fit;
 
 const MAX_SIZE: (u32, u32) = (1280, 720);
 const EVERY: Duration = Duration::from_millis(80);
+/// A prévia sai da thread da captura: com a placa cheia por um jogo, cada uma a segurava
+/// por dezenas de ms, e a live perdia um quarto dos quadros. Fica com 5% do tempo dela.
+const SHARE: u32 = 20;
 const JPEG_QUALITY: f32 = 0.8;
 
 struct Pixels {
@@ -32,6 +35,14 @@ pub struct Preview {
     /// Há uma cópia na placa esperando ser lida.
     pending: bool,
     last: Option<Duration>,
+    /// Quanto a prévia que está sendo feita já segurou a captura.
+    spent: Duration,
+    /// De quanto em quanto tempo sai uma.
+    every: Duration,
+}
+
+fn pause(spent: Duration) -> Duration {
+    EVERY.max(spent * SHARE)
 }
 
 impl Preview {
@@ -58,7 +69,7 @@ impl Preview {
                 }
             }
         })?;
-        Ok(Self { jobs, staging: None, pending: false, last: None })
+        Ok(Self { jobs, staging: None, pending: false, last: None, spent: Duration::ZERO, every: EVERY })
     }
 
     /// Pede a cópia deste quadro; `false` = ainda não (a anterior está a caminho, ou
@@ -71,9 +82,10 @@ impl Preview {
         input: Input,
         at: Duration,
     ) -> Result<bool> {
-        if self.pending || self.last.is_some_and(|last| at.saturating_sub(last) < EVERY) {
+        if self.pending || self.last.is_some_and(|last| at.saturating_sub(last) < self.every) {
             return Ok(false);
         }
+        let start = Instant::now();
         let small = converter.draw_preview(gpu, source, input, fit((input.width, input.height), MAX_SIZE))?;
         if self.staging.as_ref().is_none_or(|s| !s.fits(&small)) {
             self.staging = Some(Staging::like(gpu, &small)?);
@@ -83,12 +95,14 @@ impl Preview {
         }
         self.pending = true;
         self.last = Some(at);
+        self.spent = start.elapsed();
         Ok(true)
     }
 
     /// Manda para a compressão a cópia que já ficou pronta.
     pub fn collect(&mut self, gpu: &Gpu) -> Result<()> {
         let (true, Some(staging)) = (self.pending, &self.staging) else { return Ok(()) };
+        let start = Instant::now();
         let size = staging.size;
         let pixels = staging.read(gpu, false, |data, pitch| {
             let line = size.0 as usize * 4;
@@ -97,8 +111,10 @@ impl Preview {
             data.chunks(pitch).take(size.1 as usize).for_each(|row| pixels.extend_from_slice(&row[..line]));
             pixels
         })?;
+        self.spent += start.elapsed();
         if let Some(data) = pixels {
             self.pending = false;
+            self.every = pause(self.spent);
             if let Err(TrySendError::Disconnected(_)) = self.jobs.try_send(Pixels { data, size }) {
                 note!("prévia: a compressão parou");
             }
@@ -143,5 +159,16 @@ fn jpeg(factory: &IWICImagingFactory, pixels: &Pixels) -> Result<Vec<u8>> {
         stream.Read(data.as_mut_ptr().cast(), size as u32, Some(&mut read)).ok()?;
         data.truncate(read as usize);
         Ok(data)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn com_a_placa_cheia_a_previa_da_a_vez_a_live() {
+        assert_eq!(pause(Duration::from_micros(300)), EVERY);
+        assert_eq!(pause(Duration::from_millis(40)), Duration::from_millis(800));
     }
 }

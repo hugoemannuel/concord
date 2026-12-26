@@ -235,6 +235,7 @@ impl Engine {
     pub fn choose(monitor: Option<HMONITOR>, api: EncoderChoice, codec: CodecChoice) -> Result<Self, String> {
         let mut spare = None;
         for adapter in adapters(monitor) {
+            adapter.go_first();
             let gpu = match Gpu::new(adapter) {
                 Ok(gpu) => Arc::new(gpu),
                 Err(error) => {
