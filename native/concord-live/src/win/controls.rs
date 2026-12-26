@@ -17,6 +17,8 @@ pub enum CaptureEvent {
     Failed(String),
     /// O encoder ou a placa parou.
     Broken(String),
+    /// A placa largou a reserva em H.264; a live segue.
+    BackupLost,
 }
 
 /// O que a sessão muda com a captura no ar.

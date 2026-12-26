@@ -1,6 +1,7 @@
 import { EventEmitter } from 'events'
 import { PassThrough } from 'stream'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { NATIVE_LIVE_UNAVAILABLE, type NativeLiveAvailability } from '../../shared/nativeLive'
 
 vi.mock('electron', () => ({ app: { getPath: () => '' }, ipcMain: {} }))
 
@@ -8,6 +9,7 @@ import {
   nativeLiveAvailability,
   probeEncoders,
   PROBE_TIMEOUT_MS,
+  rememberAnswer,
   windowsSupported,
   type AvailabilityDeps
 } from './liveCapabilities'
@@ -47,7 +49,7 @@ describe('probeEncoders', () => {
     expect(await software).toEqual([CPU])
   })
 
-  it('não suportado, saiu calado, não abriu: null', async () => {
+  it('não suportado ou não abriu: null; saiu calado: sem resposta', async () => {
     const no = new FakeProbe()
     const unsupported = probeEncoders(() => no)
     no.stdout.write(line(false))
@@ -56,7 +58,7 @@ describe('probeEncoders', () => {
     const quiet = new FakeProbe()
     const silent = probeEncoders(() => quiet)
     quiet.emit('close')
-    expect(await silent).toBeNull()
+    expect(await silent).toBe('late')
 
     expect(
       await probeEncoders(() => {
@@ -71,7 +73,29 @@ describe('probeEncoders', () => {
     const probe = probeEncoders(() => child)
     await vi.advanceTimersByTimeAsync(PROBE_TIMEOUT_MS)
     expect(child.kill).toHaveBeenCalled()
-    expect(await probe).toBeNull()
+    expect(await probe).toBe('late')
+  })
+})
+
+describe('rememberAnswer', () => {
+  const answer = (over: object = {}): NativeLiveAvailability => ({
+    ...NATIVE_LIVE_UNAVAILABLE,
+    ...over
+  })
+
+  // Regressão: a placa lenta uma vez deixava o motor de fora até o app reabrir.
+  it('a resposta vale até fechar o app; a que não veio a tempo, não', async () => {
+    const read = vi.fn(async () => answer({ available: true }))
+    read.mockResolvedValueOnce(answer({ late: true }))
+    const ask = rememberAnswer(read)
+    expect(await Promise.all([ask(), ask()])).toEqual([
+      answer({ late: true }),
+      answer({ late: true })
+    ])
+    expect(read).toHaveBeenCalledTimes(1)
+    expect(await ask()).toMatchObject({ available: true })
+    expect(await ask()).toMatchObject({ available: true })
+    expect(read).toHaveBeenCalledTimes(2)
   })
 })
 
@@ -107,6 +131,8 @@ describe('nativeLiveAvailability', () => {
     expect(encoders).not.toHaveBeenCalled()
     expect(await nativeLiveAvailability(deps({ encoders: async () => null }))).toEqual(OFF)
     expect(await nativeLiveAvailability(deps({ encoders: async () => [] }))).toEqual(OFF)
+    const late = { ...OFF, late: true }
+    expect(await nativeLiveAvailability(deps({ encoders: async () => 'late' }))).toEqual(late)
   })
 
   // Regressão: no Windows 10 a borda amarela voltava para quem pediu para ocultá-la.

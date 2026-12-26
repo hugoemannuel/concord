@@ -67,6 +67,7 @@ function available(picker: boolean, auto = true, pref: boolean | null = null): v
     maxFps: 60
   }
   const availability = { available: true, auto, picker, encoders: picker ? [hardware] : [] }
+  useNativeLiveStore.getState().noteGood()
   useNativeLiveStore.setState({
     pref,
     failed: false,
@@ -128,13 +129,17 @@ describe('tryNativeLive no Linux (seletor do sistema)', () => {
     expect(nativeLivePreview({ eu: own }, 'eu')).toEqual({ localScreenStream: own })
   })
 
-  it('falhou ao começar: Chromium, e não tenta de novo até a pessoa religar', async () => {
+  // Regressão: uma falha só tirava o motor até o app reabrir.
+  it('falhou ao começar: Chromium; a próxima tenta de novo, e só falhas seguidas param', async () => {
     available(false, true, true)
-    const result = tryNativeLive(request())
-    await flush()
-    emit({ event: 'error', code: 'publish_failed', message: 'x' })
-    emit({ event: 'ended', reason: 'publish_failed' })
-    expect(await result).toEqual({ status: 'fallback', quality: QUALITY })
+    for (let time = 0; time < 2; time++) {
+      const result = tryNativeLive(request())
+      await flush()
+      emit({ event: 'error', code: 'publish_failed', message: 'x' })
+      emit({ event: 'ended', reason: 'publish_failed' })
+      expect(await result).toEqual({ status: 'fallback', quality: QUALITY })
+    }
+    expect(bridge.start).toHaveBeenCalledTimes(2)
     bridge.start.mockClear()
     expect(await tryNativeLive(request())).toEqual({ status: 'fallback' })
     expect(bridge.start).not.toHaveBeenCalled()
@@ -198,7 +203,33 @@ describe('tryNativeLive no Windows (seletor do app)', () => {
     expect(await tryNativeLive(request())).toEqual({ status: 'fallback', quality: BEST })
     expect(bridge.handOver).toHaveBeenCalledTimes(1)
     expect(bridge.stop).not.toHaveBeenCalled()
+  })
+
+  it('uma live que deu certo no meio zera a conta das falhas', async () => {
+    const fail = async (): Promise<void> => {
+      bridge.start.mockResolvedValueOnce(false)
+      await tryNativeLive(request())
+    }
+    await fail()
+    const req = request()
+    await goLive(req)
+    stopNativeLive(req.media)
+    await fail()
+    expect(useNativeLiveStore.getState().failed).toBe(false)
+    await fail()
     expect(useNativeLiveStore.getState().failed).toBe(true)
+  })
+
+  it('caiu depois de muito tempo no ar: é a primeira falha, não a segunda', async () => {
+    bridge.start.mockResolvedValueOnce(false)
+    await tryNativeLive(request())
+    const clock = vi.spyOn(Date, 'now')
+    await goLive(request())
+    clock.mockReturnValue(Date.now() + 6 * 60_000)
+    emit({ event: 'ended', reason: 'helper_exit' })
+    await flush()
+    clock.mockRestore()
+    expect(useNativeLiveStore.getState().failed).toBe(false)
   })
 
   it('caiu no meio: segue pelo Chromium com a mesma fonte, sem abrir o seletor', async () => {

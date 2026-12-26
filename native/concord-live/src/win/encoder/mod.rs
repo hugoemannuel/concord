@@ -11,6 +11,7 @@ mod load;
 mod mf;
 mod nvenc;
 mod rehearsal;
+mod role;
 mod worker;
 
 pub use self::rehearsal::{Wanted, Working};

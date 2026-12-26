@@ -49,11 +49,12 @@ struct SalinhaEncoderApi {
   // Bits (1 << SalinhaCodec) que a placa codifica. Lido para negociar e de novo ao
   // criar cada encoder: um codec pode perder o lugar nela.
   uint32_t (*codecs)();
-  // Nulo = não abriu.
+  // Nulo = não abriu. No H.264, o do processador assume.
   void* (*open)(const SalinhaEncoderConfig* config,
                 void* sink,
                 SalinhaOnEncoded on_encoded);
-  // 0 = aceito; 1 = fila cheia (o quadro é descartado); <0 = o encoder morreu.
+  // 0 = aceito; 1 = fila cheia (o quadro é descartado); -1 = o encoder morreu e a live
+  // acaba; -2 = morreu, e o do processador assume (só H.264).
   int32_t (*encode)(void* encoder,
                     int32_t slot,
                     const SalinhaCrop* crop,

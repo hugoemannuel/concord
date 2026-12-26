@@ -69,6 +69,8 @@ interface OnAir {
   kind: NativeLiveSource['kind'] | null
   preview: NativeLivePreview | null
   session: NativeLiveSession | null
+  /** Quando foi ao ar. */
+  since: number
   restartedAt: number
   onQuality: NativeShareRequest['onQuality']
   onEnded: NativeShareRequest['onEnded']
@@ -76,6 +78,8 @@ interface OnAir {
 
 /** A sala caiu de novo antes disso: recomeçar não adianta. */
 const RESTART_GAP_MS = 60_000
+/** No ar por tanto tempo, a live deu certo, mesmo que o motor caia depois. */
+const STEADY_MS = 5 * 60_000
 
 let current: OnAir | null = null
 
@@ -131,7 +135,7 @@ function onAirFor(
   kind: OnAir['kind']
 ): OnAir {
   const preview = kind && new NativeLivePreview((on) => bridge.setPreview(on))
-  const live = { session: null, restartedAt: -Infinity }
+  const live = { session: null, since: Infinity, restartedAt: -Infinity }
   return { bridge, callId, media, onQuality, onEnded, quality, kind, preview, ...live }
 }
 
@@ -140,8 +144,10 @@ async function goOnAir(onAir: OnAir): Promise<NativeShareResult> {
   const result = await begin(onAir, false)
   // Parou (ou a chamada acabou) enquanto o seletor estava aberto.
   if (current !== onAir) return { status: 'cancelled' }
-  if (result === 'started')
+  if (result === 'started') {
+    onAir.since = Date.now()
     return { status: 'started', quality: onAir.quality, stream: onAir.preview?.stream ?? null }
+  }
   release(onAir)
   if (result === 'cancelled') return { status: 'cancelled' }
   noteFault(onAir)
@@ -190,7 +196,10 @@ async function begin(onAir: OnAir, resume: boolean): Promise<NativeStartResult> 
 }
 
 async function onSessionEnded(onAir: OnAir, end: NativeLiveEnd): Promise<void> {
-  if (end === 'clean') return finish(onAir, { next: 'nothing' })
+  if (end === 'clean') {
+    store.getState().noteGood()
+    return finish(onAir, { next: 'nothing' })
+  }
   // A sala caiu, o motor não: a mesma live de novo.
   const again = Date.now() - onAir.restartedAt > RESTART_GAP_MS
   if (end === 'dropped' && onAir.kind && again) {
@@ -229,9 +238,11 @@ function release(onAir: OnAir): void {
   onAir.preview?.stop()
 }
 
-/** Uma falha do motor vale para o resto da sessão do app; da rede ou da janela, não. */
+/** Falhas seguidas do motor o deixam de fora por um tempo; da rede ou da janela, não contam. */
 function noteFault(onAir: OnAir): void {
-  if (onAir.session?.engineFault) store.setState({ failed: true })
+  if (!onAir.session?.engineFault) return
+  if (Date.now() - onAir.since > STEADY_MS) store.getState().noteGood()
+  store.getState().noteFault()
 }
 
 /** A fonte guardada no main passa para o próximo getDisplayMedia; null = não há (Linux). */
@@ -259,6 +270,7 @@ export function stopNativeLive(media: CallMedia | null): void {
   const onAir = current
   if (!onAir) return
   current = null
+  if (onAir.session?.live) store.getState().noteGood()
   store.setState({ live: null })
   onAir.session?.stop()
   onAir.preview?.stop()

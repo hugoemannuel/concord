@@ -1,7 +1,8 @@
 // E2E da live pelo motor nativo no Windows (docs/adr/0135): a ana e a bia no app
 // Electron de verdade, cada uma com o próprio perfil. A ana transmite uma janela
 // de teste, a bia assiste; depois o motor é derrubado no meio (o Chromium assume a
-// mesma janela) e a live é encerrada pela janela que fecha.
+// mesma janela), a live é encerrada pela janela que fecha, e a seguinte volta ao motor
+// nativo. SEM_H265=1: a bia não decodifica o codec principal e recebe a reserva em H.264.
 //
 // Precisa: backend + LiveKit locais, `VITE_SERVER_URL=http://localhost:18080 npx
 // electron-vite build` (frontend/out), o helper em frontend/resources/win
@@ -22,6 +23,9 @@ const API = process.env.API ?? 'http://localhost:18080/api'
 const TAMANHO = (process.env.TAMANHO ?? '2560x1440').split('x')
 const FRONTEND = fileURLToPath(new URL('../frontend/', import.meta.url))
 const PASTA = process.env.PASTA ?? mkdtempSync(join(tmpdir(), 'salinha-e2e-'))
+const RESERVA = process.env.SEM_H265 === '1'
+/** A reserva não passa de 1080p. */
+const LARGURA = RESERVA ? 1920 : Number(TAMANHO[0])
 const JANELA = 'Bancada da live'
 const run = Date.now().toString(36)
 const { api, makeUser } = createE2E({ api: API, run })
@@ -54,7 +58,20 @@ const helpers = () => {
 // O app fixa o perfil em %APPDATA%/Concord: aqui cada pessoa tem o dela, sem
 // tocar no da Salinha instalada.
 const isolar = join(PASTA, 'isolar.cjs')
-writeFileSync(isolar, "const { app } = require('electron'); app.setPath('appData', process.env.PERFIL_E2E)\n")
+writeFileSync(isolar, `const { app } = require('electron')
+app.setPath('appData', process.env.PERFIL_E2E)
+// Sem o H.265, que o próprio app liga ao abrir.
+if (process.env.SEM_H265_AQUI) {
+  const ligar = app.commandLine.appendSwitch.bind(app.commandLine)
+  const fora = 'WebRtcAllowH265Receive,PlatformHEVCDecoderSupport'
+  const valores = {
+    'enable-features': (v) => v.split(',').filter((f) => !/H265|HEVC/i.test(f)).join(),
+    'disable-features': (v) => v + ',' + fora
+  }
+  app.commandLine.appendSwitch = (nome, valor) => ligar(nome, valores[nome]?.(valor) ?? valor)
+  ligar('disable-features', fora)
+}
+`)
 
 /** Os que abriram, para fechar no fim mesmo se algum não chegou ao login. */
 const apps = []
@@ -62,9 +79,10 @@ const apps = []
 /** Abre o app e fala com ele pelo CDP (o _electron.launch do Playwright trava aqui). */
 async function abrirApp(nome, porta) {
   const args = ['-r', isolar, `--remote-debugging-port=${porta}`, '--use-fake-device-for-media-stream', FRONTEND]
+  const semH265 = RESERVA && nome === 'bia' ? { SEM_H265_AQUI: '1' } : {}
   const processo = spawn(require('electron'), args, {
     cwd: FRONTEND,
-    env: { ...process.env, PERFIL_E2E: mkdtempSync(join(PASTA, `${nome}-`)) }
+    env: { ...process.env, ...semH265, PERFIL_E2E: mkdtempSync(join(PASTA, `${nome}-`)) }
   })
   apps.push(processo)
   for (const saida of [processo.stdout, processo.stderr]) {
@@ -157,7 +175,7 @@ const mexer = (hwnd, acao) => execFileSync(process.env.BANCADA_BIN, ['mexer', hw
 let falhou = false
 let a
 let b
-const janela = await abrirJanela()
+let janela = await abrirJanela()
 try {
   const { ana, bia, serverId } = await prepararSala()
   ;[a, b] = await Promise.all([abrirApp('ana', 9331), abrirApp('bia', 9332)])
@@ -168,7 +186,7 @@ try {
   await transmitir(a.page)
   await waitFor('o motor nativo assumiu a live', helpers, (p) => p.length === 1, 15000)
   await b.page.getByRole('button', { name: 'Assistir transmissão' }).first().click({ timeout: 30000 })
-  await waitFor('a bia recebe no tamanho da fonte', () => video(b.page), (v) => v?.w === Number(TAMANHO[0]) && v.quadros > 60)
+  await waitFor('a bia recebe no tamanho da fonte', () => video(b.page), (v) => v?.w === LARGURA && v.quadros > 60)
   const ritmo = await fps(b.page)
   check('fluidez no app da bia', ritmo.fps >= 50, ritmo)
   await foto(a.page, '2-ana-ao-vivo')
@@ -195,6 +213,10 @@ try {
   // `exact`: "Parar de compartilhar tela" também contém o nome.
   const parada = a.page.getByRole('button', { name: 'Compartilhar tela', exact: true })
   await waitFor('janela fechada encerra a live', () => parada.count(), (n) => n > 0, 15000)
+
+  janela = await abrirJanela()
+  await transmitir(a.page)
+  await waitFor('uma queda só: a live seguinte volta ao motor nativo', helpers, (p) => p.length === 1, 15000)
 } catch (error) {
   falhou = true
   console.error(error)
