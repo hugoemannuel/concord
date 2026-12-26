@@ -5,8 +5,9 @@
 //! app troca pela hora de chegada em ms (`stampNativeStats`, ADR 0073).
 
 use livekit::webrtc::stats::{
-    CodecStats, MediaSourceStats, OutboundRtpStats, QualityLimitationReason, RemoteInboundRtpStats,
-    RtcStats,
+    CandidatePairStats, CodecStats, IceCandidatePairState, IceCandidateType, LocalCandidateStats,
+    MediaSourceStats, OutboundRtpStats, QualityLimitationReason, RemoteInboundRtpStats, RtcStats,
+    TransportStats,
 };
 use serde_json::{json, Value};
 
@@ -87,10 +88,45 @@ fn remote_inbound(stat: &RemoteInboundRtpStats) -> Value {
         "roundTripTime": stat.remote_inbound.round_trip_time,
         "fractionLost": stat.remote_inbound.fraction_lost,
         "packetsLost": stat.received.packets_lost,
+        "jitter": stat.received.jitter,
     })
 }
 
-/// Só o que o controlador e o painel leem; o resto (transporte, ICE...) fica de fora.
+fn transport(stat: &TransportStats) -> Value {
+    json!({
+        "id": stat.rtc.id,
+        "type": "transport",
+        "timestamp": stat.rtc.timestamp,
+        "selectedCandidatePairId": stat.transport.selected_candidate_pair_id,
+    })
+}
+
+fn candidate_pair(stat: &CandidatePairStats) -> Value {
+    let pair = &stat.candidate_pair;
+    json!({
+        "id": stat.rtc.id,
+        "type": "candidate-pair",
+        "timestamp": stat.rtc.timestamp,
+        "localCandidateId": pair.local_candidate_id,
+        "nominated": pair.nominated,
+        "state": matches!(pair.state, Some(IceCandidatePairState::Succeeded)).then_some("succeeded"),
+        "currentRoundTripTime": pair.current_round_trip_time,
+    })
+}
+
+/// UDP, TCP ou relay. O endereço é da pessoa: nunca sai daqui.
+fn local_candidate(stat: &LocalCandidateStats) -> Value {
+    let candidate = &stat.local_candidate;
+    json!({
+        "id": stat.rtc.id,
+        "type": "local-candidate",
+        "timestamp": stat.rtc.timestamp,
+        "protocol": candidate.protocol,
+        "candidateType": matches!(candidate.candidate_type, Some(IceCandidateType::Relay)).then_some("relay"),
+    })
+}
+
+/// Só o que o controlador, o painel e a telemetria leem.
 pub fn to_json(stats: &[RtcStats]) -> Vec<Value> {
     stats
         .iter()
@@ -99,6 +135,9 @@ pub fn to_json(stats: &[RtcStats]) -> Vec<Value> {
             RtcStats::MediaSource(s) => Some(media_source(s)),
             RtcStats::Codec(s) => Some(codec(s)),
             RtcStats::RemoteInboundRtp(s) => Some(remote_inbound(s)),
+            RtcStats::Transport(s) => Some(transport(s)),
+            RtcStats::CandidatePair(s) => Some(candidate_pair(s)),
+            RtcStats::LocalCandidate(s) => Some(local_candidate(s)),
             _ => None,
         })
         .collect()
@@ -143,6 +182,31 @@ mod tests {
         assert_eq!(out["powerEfficientEncoder"], true);
         assert_eq!(json[2]["type"], "media-source");
         assert_eq!(json[2]["framesPerSecond"], 30.0);
+    }
+
+    /// Regressão: a telemetria da live nativa ficava sem o tempo de ida e volta e sem saber
+    /// se ela saía por UDP, TCP ou relay, que a do Chromium sempre teve.
+    #[test]
+    fn a_conexao_vai_sem_o_endereco() {
+        let mut path = TransportStats::default();
+        path.transport.selected_candidate_pair_id = "P1".into();
+        let mut pair = CandidatePairStats::default();
+        pair.rtc.id = "P1".into();
+        pair.candidate_pair.local_candidate_id = "L1".into();
+        pair.candidate_pair.nominated = true;
+        pair.candidate_pair.state = Some(IceCandidatePairState::Succeeded);
+        pair.candidate_pair.current_round_trip_time = 0.042;
+        let mut local = LocalCandidateStats::default();
+        local.rtc.id = "L1".into();
+        local.local_candidate.address = "203.0.113.7".into();
+        local.local_candidate.protocol = "udp".into();
+        local.local_candidate.candidate_type = Some(IceCandidateType::Relay);
+        let json = to_json(&[RtcStats::Transport(path), RtcStats::CandidatePair(pair), RtcStats::LocalCandidate(local)]);
+        assert_eq!(json[0]["selectedCandidatePairId"], "P1");
+        assert_eq!((&json[1]["localCandidateId"], &json[1]["state"]), (&json!("L1"), &json!("succeeded")));
+        assert_eq!(json[1]["currentRoundTripTime"], 0.042);
+        assert_eq!((&json[2]["protocol"], &json[2]["candidateType"]), (&json!("udp"), &json!("relay")));
+        assert!(!serde_json::to_string(&json).unwrap().contains("203.0.113.7"));
     }
 
     #[test]
