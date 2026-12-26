@@ -35,6 +35,14 @@ const NVIDIA_VAAPI = [
 const DISABLE = ['CalculateNativeWinOcclusion']
 
 /**
+ * Windows: para esconder o endereço da rede local (mDNS), o WebRTC escuta na porta 5353, e
+ * na primeira chamada o Firewall perguntava se a Salinha podia receber conexões. A mídia
+ * não precisa disso: é o app que se conecta ao servidor. Em troca, a página de um plugin
+ * enxerga o endereço local da pessoa (docs/adr/0135).
+ */
+const NO_MDNS = ['WebRtcHideLocalIpsWithMdns']
+
+/**
  * Sem anunciar H.265 para receber no WebRTC (o vídeo comum segue igual): o
  * servidor manda a reserva H.264. Liga quando o H.265 chegou e não decodificou
  * neste aparelho (hevcDecodeMark, docs/adr/0073). Nome conferido no Chromium do
@@ -56,8 +64,11 @@ export function chromiumFeatures(
   const capture = disableWgc ? [] : CAPTURE
   return {
     enable: [...capture, ...(HARDWARE_VIDEO[platform] ?? []), ...nvidia].join(','),
-    disable: [...DISABLE, ...(receiveHevc ? [] : NO_HEVC_RECEIVE), ...(disableWgc ? CAPTURE : [])].join(
-      ','
-    )
+    disable: [
+      ...DISABLE,
+      ...(platform === 'win32' ? NO_MDNS : []),
+      ...(receiveHevc ? [] : NO_HEVC_RECEIVE),
+      ...(disableWgc ? CAPTURE : [])
+    ].join(',')
   }
 }

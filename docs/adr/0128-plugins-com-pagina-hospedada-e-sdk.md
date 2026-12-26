@@ -67,7 +67,8 @@ entrega um `MessagePort`.
   o Caddyfile: sem aplicá-lo na VPS, o painel fica em branco no app web.
 - **Risco que fica**: canais que nenhuma CSP fecha, como DNS e WebRTC. Num http fora do localhost (servidor
   próprio sem certificado) o navegador não manda o `Sec-Fetch-Site`, e a trava entre plugins não vale. Por
-  isso o texto do consentimento não promete que o plugin sem internet nunca vaza nada.
+  isso o texto do consentimento não promete que o plugin sem internet nunca vaza nada. No app para Windows o
+  WebRTC também mostra ao plugin o endereço da rede local ([ADR 0135](0135-live-nativa-no-windows.md)).
 - O que é guardado para o servidor pode ser mudado por qualquer membro com o plugin ligado: bom para
   brincadeira e organização, não para nada que precise ser à prova de trapaça.
 - Limites: 10 plugins por conta, 512 KB por página, 10 versões; armazenamento de 64 KB por chave, 1 MB por

@@ -63,6 +63,10 @@ function createActivityWindow(
   // ("Security check failed"). E o webContents.setUserAgent nem chega ao iframe
   // do Turnstile (outra origem), que ficaria com um user agent diferente.
   const created = new BrowserWindow(options)
+  // No Windows o WebRTC não esconde o endereço da rede local (chromiumFeatures, NO_MDNS): o
+  // site do jogo fica só com o público.
+  if (process.platform === 'win32')
+    created.webContents.setWebRTCIPHandlingPolicy('default_public_interface_only')
   const title = options.title ?? activity.name
   // O título fica "Krunker.io — Salinha" (a página tentaria trocar).
   created.on('page-title-updated', (event) => {
