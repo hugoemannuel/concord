@@ -120,7 +120,7 @@ async function shareFromPortal(
   return goOnAir(onAirFor(bridge, request, request.quality, null))
 }
 
-/** Windows: o seletor do app abre antes de decidir o motor (a placa pode responder nesse meio-tempo). */
+/** Windows: o seletor do app abre antes de decidir o motor (a pausa de um que falhou pode acabar nele). */
 async function shareFromPicker(
   bridge: NativeLiveApi,
   request: NativeShareRequest

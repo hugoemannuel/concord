@@ -110,7 +110,7 @@ afterEach(async () => {
 })
 
 describe('tryNativeLive no Linux (seletor do sistema)', () => {
-  it('sem o motor (AMD no automático): segue pelo Chromium sem abrir o helper', async () => {
+  it('placa que não é só NVIDIA: segue pelo Chromium sem abrir o helper', async () => {
     available(false, false)
     expect(await tryNativeLive(request())).toEqual({ status: 'fallback' })
     expect(bridge.start).not.toHaveBeenCalled()

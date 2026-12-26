@@ -761,7 +761,7 @@ GROUP BY s.id, u.username, s.os ORDER BY 3 NULLS LAST LIMIT 30;
 | `live_falhou` `seletor · AbortError` | quase sempre a janela escolhida sumiu (a pessoa a fechou) | nada; o alerta não conta. Cancelar o seletor não gera evento |
 | `motor_caiu` concentrado numa placa (`encoder_gpu`) | driver ou codificador dela | ver o erro do driver no detalhe; tirar aquele codificador dessa placa |
 | `motor_caiu` em várias placas logo depois de uma versão | a versão | comparar por versão na aba Motor da live e reverter |
-| `motor_nao_usado` `falhou antes` alto | uma falha tira o motor até reabrir o app | deixar a live seguinte tentar de novo |
+| `motor_nao_usado` `falhou antes` alto | duas falhas seguidas tiram o motor por 10 minutos | ver o motivo em `motor_caiu` |
 | `drop_encode` alto, `drop_capture` ≈ 0 | o codificador não acompanha | degrau menor ou outro codec para aquela placa |
 | `drop_capture` alto | texturas presas no codificador ou no WebRTC | ver `codec_ms` no mesmo minuto |
 | `source_fps` baixo sem perda | o jogo ou o vídeo tem menos quadros | nada |

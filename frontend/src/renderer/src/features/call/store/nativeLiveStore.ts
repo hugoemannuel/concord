@@ -3,8 +3,8 @@ import type { NativeLiveAvailability } from '../../../../../shared/nativeLive'
 import type { ScreenProfile } from '../lib/screenProfile'
 
 // Motor nativo da live (helper concord-live, docs/adr/0031 e 0135): se existe
-// nesta máquina, se anda falhando e se a minha live está saindo por ele. Lido pelo modal da live e por quem decide o
-// caminho ao transmitir.
+// nesta máquina, se anda falhando e se a minha live está saindo por ele. Lido
+// pelo modal da live e por quem decide o caminho ao transmitir.
 
 interface NativeLiveState {
   availability: NativeLiveAvailability | null

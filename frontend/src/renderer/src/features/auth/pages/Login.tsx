@@ -84,7 +84,7 @@ export function RegisterInvite({
         to={to}
         className={`focus-ring flex min-h-11 items-center justify-center rounded-lg border-2 text-ds-md font-bold ${
           highlight
-            ? 'border-brand bg-brand text-[var(--bg-floating)] hover:opacity-90'
+            ? 'border-brand bg-brand text-[var(--bg-floating)] hover:border-[var(--text-brand)] hover:bg-[var(--text-brand)]'
             : 'border-strong text-strong hover:bg-fg/10'
         }`}
       >

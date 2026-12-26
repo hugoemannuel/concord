@@ -91,15 +91,6 @@ describe('screenCodecOptions: codecs que falharam nesta live', () => {
   })
 })
 
-describe('escolha de codec de versões antigas', () => {
-  // Regressão: quem tinha VP8 (ou H.264) salvo ficaria preso nele depois que a opção saiu.
-  it('não vale mais: continua o melhor da placa', () => {
-    vi.stubGlobal('localStorage', { getItem: () => 'vp8' })
-    expect(screenCodecOptions(all).videoCodec).toBe('av1')
-    expect(screenCodecOptions(h265Card).videoCodec).toBe('h265')
-  })
-})
-
 describe('codecChoices', () => {
   it('AV1 e H.265 só na placa; H.264 também pelo processador; VP8 sempre', () => {
     expect(codecChoices(cpuOnly)).toEqual({

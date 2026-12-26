@@ -62,8 +62,11 @@ Decisão do dono em 26/12/2026: saíram a chave "Transmissão em alta qualidade 
 live sai sempre pelo motor nativo e pelo melhor codec que a placa faz, na ordem acima; o processador só entra se nenhuma
 placa servir. O que estava salvo (motor desligado, VP8 ou outro codec) deixa de valer, para ninguém ficar preso a uma
 opção que não aparece mais. O Chromium assume sozinho, e só nestes casos: Windows anterior ao 10 2004, helper ausente ou
-sem resposta, e motor que falhou (duas vezes seguidas o deixam de fora por 10 minutos). No Linux nada muda: motor nativo
-com placa só NVIDIA ([ADR 0031](0031-live-pelo-helper-rust.md)).
+sem resposta, e motor que falhou (duas vezes seguidas o deixam de fora por 10 minutos).
+
+No Linux a chave também saiu, e continua a regra do [ADR 0031](0031-live-pelo-helper-rust.md): motor nativo com placa só
+NVIDIA, Chromium nas outras. Quem tinha ligado a chave numa AMD ou Intel volta ao Chromium até o motor de lá ser medido
+([live-nativa-linux.md](../live-nativa-linux.md)).
 
 ### Falhas
 

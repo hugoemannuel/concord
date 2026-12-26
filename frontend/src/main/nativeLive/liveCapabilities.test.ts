@@ -49,22 +49,24 @@ describe('probeEncoders', () => {
     expect(await software).toEqual([CPU])
   })
 
-  it('não suportado ou não abriu: null; saiu calado: sem resposta', async () => {
+  // Regressão: um antivírus barrando a primeira abertura deixava o motor de fora até reabrir o app.
+  it('não suportado: null; não abriu ou saiu calado: pergunta de novo depois', async () => {
     const no = new FakeProbe()
     const unsupported = probeEncoders(() => no)
     no.stdout.write(line(false))
     expect(await unsupported).toBeNull()
 
-    const quiet = new FakeProbe()
-    const silent = probeEncoders(() => quiet)
-    quiet.emit('close')
-    expect(await silent).toBe('late')
+    for (const event of ['close', 'error']) {
+      const quiet = new FakeProbe()
+      const silent = probeEncoders(() => quiet)
+      quiet.emit(event)
+      expect(await silent).toBe('late')
+    }
 
-    expect(
-      await probeEncoders(() => {
-        throw new Error('ENOENT')
-      })
-    ).toBeNull()
+    const blocked = probeEncoders(() => {
+      throw new Error('EPERM')
+    })
+    expect(await blocked).toBe('late')
   })
 
   it('travou: mata e segue sem o motor nativo', async () => {

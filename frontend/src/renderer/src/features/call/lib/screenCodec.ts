@@ -31,7 +31,7 @@ export interface ScreenCodecOptions {
 }
 
 /** Do melhor para o pior. */
-export const CODEC_ORDER: readonly ScreenVideoCodec[] = ['av1', 'h265', 'h264', 'vp8']
+const CODEC_ORDER: readonly ScreenVideoCodec[] = ['av1', 'h265', 'h264', 'vp8']
 
 /** O que dá para usar: AV1/H.265 só na placa; H.264 também no processador; VP8 sempre. */
 export function codecChoices(support: ScreenCodecSupport): Record<ScreenVideoCodec, boolean> {

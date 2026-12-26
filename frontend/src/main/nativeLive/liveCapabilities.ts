@@ -30,7 +30,7 @@ export interface ProbeChild {
 /** Driver de vídeo dormindo leva alguns segundos para abrir o codificador. */
 export const PROBE_TIMEOUT_MS = 10_000
 
-/** O que a placa codifica; null = não dá mesmo; `late` = não respondeu (agora). */
+/** O que a placa codifica; null = não dá mesmo; `late` = não abriu ou não respondeu (agora). */
 export type ProbeAnswer = NativeLiveEncoder[] | null | 'late'
 
 /** Pergunta ao helper. */
@@ -40,7 +40,7 @@ export function probeEncoders(spawnProbe: () => ProbeChild): Promise<ProbeAnswer
     try {
       child = spawnProbe()
     } catch {
-      resolve(null)
+      resolve('late')
       return
     }
     const finish = (encoders: ProbeAnswer): void => {
@@ -61,7 +61,8 @@ export function probeEncoders(spawnProbe: () => ProbeChild): Promise<ProbeAnswer
     })
     // Saiu sem dizer nada (no `exit` a resposta ainda pode estar no pipe).
     child.on('close', () => finish('late'))
-    child.on('error', () => finish(null))
+    // Não abriu: um antivírus olhando o arquivo passa, e vale perguntar de novo.
+    child.on('error', () => finish('late'))
   })
 }
 
