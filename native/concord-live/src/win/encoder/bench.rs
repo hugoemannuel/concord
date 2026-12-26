@@ -3,13 +3,14 @@
 
 use std::collections::HashMap;
 use std::io::{Read, Write};
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use windows::Win32::Graphics::Direct3D11::*;
 use windows::Win32::Graphics::Dxgi::Common::*;
 
-use super::{Config, Effort, Encoded, Engine, Submit};
+use super::{Api, Config, Effort, Encoded, Engine, Submit};
 use crate::protocol::{CodecChoice, EncoderChoice};
 use crate::win::convert::{Converter, Input};
 use crate::win::frame::Frame;
@@ -147,4 +148,34 @@ fn mede_encoders() {
             }
         }
     }
+}
+
+/// Regressão: usado o encoder do Windows uma vez, o NVENC recusava abrir até a live acabar.
+#[test]
+#[ignore = "precisa de uma placa NVIDIA"]
+fn nvenc_abre_depois_do_media_foundation_sem_atrapalhar_o_dele() {
+    let engine = Engine::choose(None, EncoderChoice::Nvenc, CodecChoice::Auto).unwrap();
+    let everything = Engine::choose(None, EncoderChoice::Auto, CodecChoice::Auto).unwrap().encoders;
+    let config = Config::new(super::Codec::H264, (1920, 1080), 60.0, 8_000_000);
+    let picture = Arc::new(Frame::new(&engine.gpu.device, config.width, config.height).unwrap());
+    let open = |api| {
+        let encoders = everything.iter().filter(|s| s.api == api).cloned().collect();
+        let done = Arc::new(AtomicU32::new(0));
+        let count = done.clone();
+        let sink = move |encoded: Encoded| {
+            count.fetch_add(u32::from(!encoded.data.is_empty()), Ordering::Relaxed);
+        };
+        let backend = Engine::new(engine.gpu.clone(), encoders).open(config, Arc::new(sink));
+        (backend.unwrap_or_else(|error| panic!("{api:?}: {error}")), done)
+    };
+    let mut running: Vec<_> = [Api::Nvenc, Api::Mf, Api::Nvenc].map(open).into();
+    for id in 0..60 {
+        for (backend, _) in &mut running {
+            backend.submit(&picture, id, id == 0).unwrap();
+        }
+        std::thread::sleep(Duration::from_millis(16));
+    }
+    let frames: Vec<_> = running.iter().map(|(_, done)| done.load(Ordering::Relaxed)).collect();
+    println!("quadros de cada um: {frames:?}");
+    assert!(frames.iter().all(|&frames| frames >= 50));
 }
