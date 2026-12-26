@@ -1,7 +1,7 @@
 import { errorMessage } from '../../../shared/lib/errorMessage'
 import router from '../../../app/router'
 import { getOrCreateConversationWith, hideConversation } from '../../chat/api/conversations'
-import { useProfileCardStore } from '../store/profileCardStore'
+import { useProfileModalStore } from '../store/profileModalStore'
 import { showToast } from '../../../shared/store/toastStore'
 import { friendRequestError } from './relationship'
 import { confirmBlock, confirmRemoveFriend } from '../../friends/store/friendActionsStore'
@@ -20,12 +20,10 @@ export interface UserMenuActionTarget {
 }
 
 export function openUserProfile(target: UserMenuActionTarget): void {
-  useProfileCardStore.getState().open({
+  useProfileModalStore.getState().open({
     userId: target.userId,
     name: target.name,
-    username: target.username,
-    side: 'right',
-    anchor: { top: target.y, left: target.x, right: target.x, bottom: target.y }
+    username: target.username
   })
 }
 

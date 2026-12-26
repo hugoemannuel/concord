@@ -38,3 +38,20 @@ export const cancelFriendRequest = (username: string) => message(`/friends/reque
 export const removeFriend = (username: string) => message(`/friends/${enc(username)}`, 'DELETE')
 export const blockUser = (userId: string) => message(`/users/${userId}/block`, 'PUT')
 export const unblockUser = (userId: string) => message(`/users/${userId}/block`, 'DELETE')
+
+export type RelationshipType = 'none' | 'friend' | 'incoming' | 'outgoing' | 'blocked'
+
+export interface MutualServer {
+  id: string
+  name: string
+  icon_url?: string | null
+}
+
+export interface Relationship {
+  type: RelationshipType
+  mutual_friends: Friend[]
+  mutual_servers: MutualServer[]
+}
+
+export const getRelationship = (userId: string): Promise<Relationship> =>
+  request<Relationship>(`/users/${enc(userId)}/relationship`)

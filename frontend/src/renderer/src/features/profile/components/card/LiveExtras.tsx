@@ -8,7 +8,7 @@ import type { ProfileCardTarget } from '../../store/profileCardStore'
 import LiveStreamPreview from '../LiveStreamPreview'
 
 interface LiveExtrasProps {
-  target: ProfileCardTarget
+  target: Pick<ProfileCardTarget, 'userId'>
   stream: ReturnType<typeof liveTarget>
   joinableActivity: ReturnType<typeof activityOfPlayer> | null
   name: string

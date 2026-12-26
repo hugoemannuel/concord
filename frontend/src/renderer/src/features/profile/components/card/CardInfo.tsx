@@ -84,39 +84,78 @@ function SinceSection({ info }: { info: Info }): React.JSX.Element | null {
   )
 }
 
-function MutualServersSection({ info }: { info: Info }): React.JSX.Element | null {
+function MutualServersSection({
+  info,
+  onOpen
+}: {
+  info: Info
+  onOpen?: () => void
+}): React.JSX.Element | null {
   const servers = info.mutualServers
   if (servers.length === 0) return null
+  const label =
+    servers.length === 1 ? '1 servidor em comum' : `${servers.length} servidores em comum`
+  if (onOpen) {
+    return (
+      <button
+        type="button"
+        onClick={onOpen}
+        className="focus-ring -mx-1.5 -my-1 cursor-pointer rounded-md px-1.5 py-1 text-left transition-colors hover:bg-fg/10"
+      >
+        <SectionTitle>{label}</SectionTitle>
+        <p className="truncate text-ds-xs text-normal">{servers.map((sv) => sv.name).join(', ')}</p>
+      </button>
+    )
+  }
   return (
     <div>
-      <SectionTitle>
-        {servers.length === 1 ? '1 servidor em comum' : `${servers.length} servidores em comum`}
-      </SectionTitle>
+      <SectionTitle>{label}</SectionTitle>
       <p className="truncate text-ds-xs text-normal">{servers.map((sv) => sv.name).join(', ')}</p>
     </div>
   )
 }
 
-function MutualFriendsSection({ info }: { info: Info }): React.JSX.Element | null {
+function MutualFriendsSection({
+  info,
+  onOpen
+}: {
+  info: Info
+  onOpen?: () => void
+}): React.JSX.Element | null {
   const friends = info.mutualFriends
   if (friends.length === 0) return null
+  const label =
+    friends.length === 1 ? '1 amigo em comum' : `${friends.length} amigos em comum`
+  const avatars = (
+    <div className="flex items-center gap-1.5">
+      {friends.slice(0, 6).map((f) => (
+        <span key={f.id} title={f.display_name || f.username}>
+          <Avatar
+            userId={f.id}
+            name={f.display_name || f.username}
+            avatarUrl={f.avatar_url}
+            size={20}
+          />
+        </span>
+      ))}
+    </div>
+  )
+  if (onOpen) {
+    return (
+      <button
+        type="button"
+        onClick={onOpen}
+        className="focus-ring -mx-1.5 -my-1 cursor-pointer rounded-md px-1.5 py-1 text-left transition-colors hover:bg-fg/10"
+      >
+        <SectionTitle>{label}</SectionTitle>
+        {avatars}
+      </button>
+    )
+  }
   return (
     <div>
-      <SectionTitle>
-        {friends.length === 1 ? '1 amigo em comum' : `${friends.length} amigos em comum`}
-      </SectionTitle>
-      <div className="flex items-center gap-1.5">
-        {friends.slice(0, 6).map((f) => (
-          <span key={f.id} title={f.display_name || f.username}>
-            <Avatar
-              userId={f.id}
-              name={f.display_name || f.username}
-              avatarUrl={f.avatar_url}
-              size={20}
-            />
-          </span>
-        ))}
-      </div>
+      <SectionTitle>{label}</SectionTitle>
+      {avatars}
     </div>
   )
 }
@@ -139,21 +178,45 @@ interface CardInfoProps extends Omit<RolesProps, 'look'> {
   info: Info
   live: boolean
   look: Look
+  /** Na tela de perfil completo, servidores e amigos em comum têm abas próprias. */
+  hideMutuals?: boolean
+  /** No cartão flutuante, clicar em servidores/amigos em comum abre a tela completa na aba certa. */
+  onOpenMutual?: (tab: 'servers' | 'friends') => void
 }
 
 /** Caixa do cartão: cargos, nível, desde quando, em comum e em call. */
-function CardInfo({ info, live, look, ...roles }: CardInfoProps): React.JSX.Element | null {
-  if (!info.hasInfo) return null
+function CardInfo({
+  info,
+  live,
+  look,
+  hideMutuals = false,
+  onOpenMutual,
+  ...roles
+}: CardInfoProps): React.JSX.Element | null {
+  const hasBasicInfo = Boolean(
+    roles.inServer || info.tier || info.salinhaSince || info.voiceChannel
+  )
+  if (hideMutuals ? !hasBasicInfo : !info.hasInfo) return null
   return (
     <div className="mt-3 flex flex-col gap-3 rounded-lg bg-input p-3">
       <RolesSection {...roles} look={look} />
       <TierSection info={info} look={look} />
       <SinceSection info={info} />
-      <MutualServersSection info={info} />
-      <MutualFriendsSection info={info} />
+      {!hideMutuals && (
+        <>
+          <MutualServersSection
+            info={info}
+            onOpen={onOpenMutual ? () => onOpenMutual('servers') : undefined}
+          />
+          <MutualFriendsSection
+            info={info}
+            onOpen={onOpenMutual ? () => onOpenMutual('friends') : undefined}
+          />
+        </>
+      )}
       <VoiceSection info={info} live={live} />
       {/* Amigos e servidores em comum vêm de outra chamada. */}
-      {info.mutualLoading && <ProfileInfoSkeleton sections={2} />}
+      {!hideMutuals && info.mutualLoading && <ProfileInfoSkeleton sections={2} />}
     </div>
   )
 }

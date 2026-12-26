@@ -9,7 +9,8 @@ jest.mock('../api/users')
 jest.mock('../../friends/api/friends', () => ({
   listFriends: jest.fn().mockResolvedValue([]),
   listPending: jest.fn().mockResolvedValue([]),
-  listBlocked: jest.fn().mockResolvedValue([])
+  listBlocked: jest.fn().mockResolvedValue([]),
+  getRelationship: jest.fn().mockResolvedValue({ type: 'none', mutual_friends: [], mutual_servers: [] })
 }))
 
 const nav = { onOpenConversation: jest.fn(), onCalling: jest.fn() }
@@ -57,5 +58,35 @@ describe('ProfileScreen', () => {
     await render(<ProfileScreen userId="u1" onBack={jest.fn()} {...nav} />)
     expect(screen.getByText(/^eu/)).toBeOnTheScreen()
     expect(getProfileMock).not.toHaveBeenCalled()
+    expect(screen.queryByRole('tab', { name: /Servidores em comum/ })).toBeNull()
+  })
+
+  it('mostra abas de servidores e amigos em comum e navega ao tocar', async () => {
+    const { getRelationship } = jest.requireMock('../../friends/api/friends')
+    getRelationship.mockResolvedValueOnce({
+      type: 'friend',
+      mutual_servers: [{ id: 's1', name: 'BH RX', icon_url: null }],
+      mutual_friends: [{ id: 'u3', username: 'bia', display_name: 'Bia', avatar_url: null }]
+    })
+    getProfileMock.mockResolvedValue({ id: 'u2', username: 'ana', display_name: 'Ana' })
+    const onOpenServer = jest.fn()
+    const onOpenProfile = jest.fn()
+    await render(
+      <ProfileScreen
+        userId="u2"
+        onBack={jest.fn()}
+        onOpenServer={onOpenServer}
+        onOpenProfile={onOpenProfile}
+        {...nav}
+      />
+    )
+    const serversTab = await screen.findByRole('tab', { name: 'Servidores em comum (1)' })
+    await fireEvent.press(serversTab)
+    await fireEvent.press(screen.getByRole('button', { name: 'Abrir servidor BH RX' }))
+    expect(onOpenServer).toHaveBeenCalledWith('s1')
+
+    await fireEvent.press(screen.getByRole('tab', { name: 'Amigos em comum (1)' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Ver perfil de Bia' }))
+    expect(onOpenProfile).toHaveBeenCalledWith('u3')
   })
 })

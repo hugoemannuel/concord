@@ -56,6 +56,8 @@ interface ProfileCardBodyProps {
   badges?: ReactNode
   /** Só no próprio perfil: avatar e nota vazia levam ao editor. */
   onEditProfile?: () => void
+  /** No cartão flutuante: clicar no avatar ou no nome abre a tela de perfil completo. */
+  onOpenProfile?: () => void
   /** Prévia do editor: o avatar não usa o profileStore (mostra o rascunho). */
   preview?: boolean
   /**
@@ -105,6 +107,7 @@ function ProfileCardBody({
   badge,
   badges,
   onEditProfile,
+  onOpenProfile,
   preview = false,
   loading = false,
   surface = CARD_BG,
@@ -141,6 +144,7 @@ function ProfileCardBody({
               surface={surface}
               fallbackClassName={avatarFallbackClassName}
               onEditProfile={onEditProfile}
+              onOpenProfile={onOpenProfile}
               onEdit={spotHandler(onEdit, 'avatar')}
             />
             <CardNote
@@ -158,6 +162,7 @@ function ProfileCardBody({
           you={isMe && !preview}
           badges={badges}
           onEdit={onEdit}
+          onOpenProfile={onOpenProfile}
           pronounsPlaceholder={placeholders?.pronouns}
         />
         <ProfileActivities userId={preview ? undefined : profile.id} />

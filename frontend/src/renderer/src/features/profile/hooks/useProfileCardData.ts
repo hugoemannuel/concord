@@ -18,7 +18,7 @@ interface ProfileCardData {
  * novo quando a amizade muda (`relationship`).
  */
 export function useProfileCardData(
-  target: ProfileCardTarget,
+  target: Pick<ProfileCardTarget, 'userId'>,
   relationship: unknown
 ): ProfileCardData {
   const ensureLevels = useLevelStore((s) => s.ensureLevels)
