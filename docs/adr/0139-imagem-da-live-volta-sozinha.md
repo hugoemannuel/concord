@@ -32,28 +32,46 @@ imagem não voltou. O app só marcava o aparelho para a próxima abertura; a liv
 ## Decisão
 
 - **Detector puro** (`screenDecodeRecovery.ts`, no lugar do `screenHevcDecodeGuard`), a cada 2 s: `NullVideoDecoder` com
-  quadros chegando age na hora; decodificador parado (≥ 5 quadros/s chegando, ≤ 20% saindo, perda < 2%) age em 3 leituras
-  (6 s), fora as 3 do começo da assinatura.
+  quadros chegando age na hora; decodificador parado (≥ 5 quadros/s chegando, até 1 saindo, perda < 2%) age em 3 leituras
+  (6 s), fora as 3 do começo da assinatura. 60 chegando e 10 saindo é placa ocupada, não parada: é do
+  `screenDecodeOverload`, que pede a camada menor.
 - **Primeira falha: assinatura nova** só do vídeo daquela live. O som não para.
 - **Falhou de novo, ou o Chromium já não cria decodificador da placa** (`NullVideoDecoder` puro): **conexão nova sem o
   H.265** (`simulateScenario('full-reconnect')` do SDK), e o servidor manda a reserva em H.264, que tem decodificador no
-  processador. Vale até recarregar. A voz da pessoa é interrompida por ~2 s, uma vez.
-- **Limites**: 3 tentativas por live; 5 min de imagem boa as devolvem. Quem está transmitindo pelo Chromium não refaz a
-  conexão, porque a própria live cairia: só assina de novo.
+  processador. Vale até recarregar. A voz da pessoa é interrompida e a câmera dela pisca para os outros, uma vez (abaixo).
+- **Às vezes a conexão não pode ser refeita agora**: quem transmite pelo Chromium derrubaria a própria live, e a sala pode
+  estar voltando de uma queda. Assinar de novo não resolveria, então o app espera sem gastar tentativa, confere a cada
+  leitura e refaz a conexão até 2 s depois de a própria live acabar ou de a sala voltar.
+- **Limites**: 3 assinaturas novas por live, e a conexão sem o H.265 uma vez por janela. Devolvem as assinaturas 5 min de
+  imagem boa ou a pessoa clicar em assistir de novo; o app reaplicar a lista do que ela assiste, não. Com a conexão nova já
+  pedida, as outras lives paradas não são mexidas: todas são assinadas de novo quando ela volta.
+- **O que a pessoa mexe enquanto a conexão é refeita vale.** O SDK tira as faixas dela da sala e as publica de novo
+  sozinho, e nesse intervalo não há publicação para mudar. O mudo é aplicado na própria faixa, que é a mesma que volta; o
+  microfone trocado entra quando ela volta; a câmera e a tela desligadas são tiradas assim que o SDK as republica. Surdo
+  usa o mesmo mudo, e o apertar para falar fica antes da faixa, sem depender da sala.
 - **Quem não abre H.265 não o anuncia em vídeo nenhum** (`videoOffer.ts`), nem no que envia, e por isso também não transmite
-  nele pelo Chromium. O motor nativo tem conexão própria e não muda.
+  nele pelo Chromium. O motor nativo tem conexão própria e não muda. O pedido só é feito quando a lista do navegador tem
+  H.265 a tirar; se ele recusar, a falha vai para a telemetria com `oferta sem H.265 recusada`.
 - **A marca de 3 dias só quando a placa falha**: um decodificador novo dela existiu e também não abriu nada. Processo de
-  vídeo que caiu não marca.
+  vídeo que caiu não marca, nem a placa que já abriu H.265 na mesma chamada: se os dois decodificadores caem depois disso,
+  é o driver reiniciando.
 - **Quem transmite pelo Chromium** e troca de codec no ar publica a tela nova antes de tirar a antiga. Na ordem contrária
   quem assistia perdia a live e tinha de clicar de novo. A nova entra com uma cópia da captura, porque o LiveKit põe a
-  segunda publicação da mesma faixa na fila até a primeira sair.
+  segunda publicação da mesma faixa na fila até a primeira sair. Depois ela volta para a captura de sempre, mesmo que a
+  saída da antiga falhe: é por ela que parar a live a encontra. No celular, a saída da antiga não apaga mais a nova.
 
 ## Consequências
 
 - Medido no app, RTX 3070, 1080p60: queda com a live aberta, imagem de volta em ~8 s (antes, nunca); queda antes de
   assistir, ~5 s; só o decodificador, ~1 s e na placa. Uma segunda queda já em H.264 não interrompe a imagem.
 - Depois de uma queda do processo de vídeo a live é decodificada no processador até o app reabrir.
-- O `decoder_falhou` passa a poder ocorrer até 3 vezes por live e diz o que o app fez (`docs/OBSERVABILIDADE.md`).
+- Conexão refeita, medido entre dois apps no mesmo PC: a voz some por ~0,4 s e a câmera por ~0,8 s para os outros. Pela
+  internet deve levar mais (não medido).
+- Ficar mudo no meio dela: nenhum pacote de som do microfone novo chegou aos outros. Antes, a tela mostrava mudo e o som
+  seguia; voltar a falar tinha o efeito contrário.
+- Transmitindo pelo Chromium com o processo de vídeo caído, quem assiste a uma live em H.265 fica sem imagem até parar a
+  própria live; aí ela volta em ~5 s. Com o motor nativo a conexão é outra e não há espera.
+- O `decoder_falhou` passa a poder ocorrer mais de uma vez por live e diz o que o app fez (`docs/OBSERVABILIDADE.md`).
 - Transmitindo pelo Chromium, a queda do processo de vídeo ainda deixa o H.265 marcado como "processador" por 7 dias
   (ADR 0073), sem culpa da placa. Com o motor nativo isso não acontece.
 
@@ -61,3 +79,6 @@ imagem não voltou. O app só marcava o aparelho para a próxima abertura; a liv
 
 - Uma placa que recusa o H.265 de verdade (GTX 970): aqui a falha foi provocada, não é defeito da placa.
 - Queda por driver travado (código 2): o teste mata o processo (código 1). O que o renderer vê é a mesma queda.
+- O driver reiniciando com os dois decodificadores caindo, um navegador que recusa a oferta sem H.265 e a sala recusando a
+  saída da tela antiga: só em teste automatizado.
+- A troca de codec vista pelo celular: só em teste automatizado, sem aparelho.
