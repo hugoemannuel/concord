@@ -7,10 +7,10 @@ export const PANEL_PATH = '/observabilidade'
 export const PERIODS = [1, 3, 7, 14]
 export const DEFAULT_DAYS = 7
 
-/** `?dias=` da URL; fora dos períodos do seletor, o padrão. */
-export function daysFromParam(raw: string | null): number {
+/** `?dias=` da URL; fora dos períodos do seletor da aba, o padrão. */
+export function daysFromParam(raw: string | null, periods: number[] = PERIODS): number {
   const days = Number(raw)
-  return PERIODS.includes(days) ? days : DEFAULT_DAYS
+  return periods.includes(days) ? days : DEFAULT_DAYS
 }
 
 export function tabPath(id: string, days: number): string {
