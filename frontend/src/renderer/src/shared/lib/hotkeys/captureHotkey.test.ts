@@ -157,6 +157,21 @@ describe('hotkeyFromKeyEvent', () => {
   })
 })
 
+// O Chrome e o Edge avisam o preenchimento automático com um `Event` simples de
+// tipo "keydown": sem key, code nem modificadores.
+describe('keydown do preenchimento automático (sem tecla)', () => {
+  const autofill = (): KeyEventLike => new Event('keydown') as unknown as KeyEventLike
+
+  it.each([false, true])('não é atalho nem quebra (Mac: %s)', (isMac) => {
+    expect(hotkeyCandidates(autofill(), isMac)).toEqual([])
+    expect(hotkeyFromKeyEvent(autofill(), isMac)).toBeNull()
+  })
+
+  it('gravando um atalho, continua esperando a tecla', () => {
+    expect(captureHotkey(autofill(), false)).toEqual({ kind: 'pending' })
+  })
+})
+
 describe('hotkeyCandidates (para comparar com os salvos)', () => {
   it('tecla comum: só o atalho dela', () => {
     expect(hotkeyCandidates(ev('Delete', 'Delete'), false)).toEqual(['Delete'])

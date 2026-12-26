@@ -50,6 +50,14 @@ const US_PUNCTUATION: Record<string, string> = {
   Backquote: '`'
 }
 
+/**
+ * Nem todo `keydown` é uma tecla: ao preencher um campo sozinho (senha salva,
+ * sugestão), o Chrome e o Edge disparam um `Event` simples, sem `key` nem `code`.
+ */
+function isKeyPress(e: KeyEventLike): boolean {
+  return typeof e.key === 'string'
+}
+
 function isModifierPress(e: KeyEventLike): boolean {
   return MODIFIER_KEYS.has(e.key) || MODIFIER_CODE.test(e.code)
 }
@@ -88,9 +96,12 @@ function keyOf(e: KeyEventLike): string | null {
   return charToken(e.key) ?? US_PUNCTUATION[e.code] ?? null
 }
 
-/** Um keydown durante a gravação → atalho, esperar (só modificador), cancelar (Esc) ou inválido. */
+/**
+ * Um keydown durante a gravação → atalho, esperar (só modificador, ou evento sem
+ * tecla), cancelar (Esc) ou inválido.
+ */
 export function captureHotkey(e: KeyEventLike, isMac: boolean): HotkeyCapture {
-  if (isModifierPress(e)) return { kind: 'pending' }
+  if (!isKeyPress(e) || isModifierPress(e)) return { kind: 'pending' }
   const altGraph = !isMac && e.getModifierState?.('AltGraph') === true
   const altChar = altGraph ? altGraphChar(e) : null
   const mods = modifiersOf(e, isMac, altGraph ? (altChar ? 'char' : 'combo') : 'none')
