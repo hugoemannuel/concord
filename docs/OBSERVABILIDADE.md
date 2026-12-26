@@ -286,11 +286,16 @@ aberto) fica em `alert_incidents`: reiniciar o backend não repete o aviso.
 | Erro novo (`error_new`) | erros | cada grupo visto pela primeira vez (tipo, origem, versão, link da aba Erros), até 5 por hora; o resto numa mensagem só por hora | — | (evento) |
 | Pico de erro (`error_spike`) | erros | um grupo atingindo 5+ pessoas em 15 min | 8+ pessoas | abaixo por 30 min |
 | Decodificador falhando em massa (`decoder_failing`) | qualidade | 4+ pessoas com `decoder_software` em 10 min | — | abaixo por 15 min |
-| Live sem começar (`live_start_failures`) | qualidade | 3+ pessoas com `live_falhou` em 15 min (não conta a falha que o Chromium assumiu) | — | abaixo por 10 min |
-| Motor da live caindo (`live_engine`) | qualidade | em 2 h, 3+ pessoas com `motor_caiu`, ≥ 10% de quem usou o motor e ≥ 2× a fração dos 7 dias antes (com 10+ pessoas neles); conexão e token não contam | — | abaixo por 30 min |
-| Lives muito abaixo do fps escolhido (`live_slow`) | qualidade | 3+ pessoas e ≥ 25% das medidas com a mediana abaixo de 45% do escolhido em 15 min (2 min medidos por live), por 10 min; tela parada, jogo lento e live sem ninguém assistindo não contam | — | abaixo por 20 min |
+| Live sem começar (`live_start_failures`) | qualidade | 2+ pessoas com `live_falhou` em 24 h (uma delas nas últimas 6 h), ou a mesma pessoa 5+ vezes em 1 h; não contam a falha que o Chromium assumiu, cancelar o seletor, parar no meio nem a janela que sumiu (`seletor · AbortError`) | — | abaixo por 10 min |
+| Motor da live caindo (`live_engine`) | qualidade | em 24 h, 3+ pessoas com `motor_caiu` (uma delas nas últimas 6 h), ≥ 10% de quem usou o motor e ≥ 2× a fração por dia dos 7 dias anteriores a essas 24 h (se eles tiverem uso para comparar: 10+, cada pessoa contando uma vez por dia); conexão e token não contam | — | abaixo por 30 min |
+| Lives muito abaixo do fps escolhido (`live_slow`) | qualidade | 2+ pessoas e ≥ 25% das medidas com a mediana abaixo de 45% do escolhido em 2 h (2 min medidos por live), por 10 min; tela parada, jogo lento e live sem ninguém assistindo não contam | — | abaixo por 20 min |
 
 Os números estão em constantes no começo de cada `backend/internal/alert/rule_*.go`.
+Os das três regras da live vêm do público real (de 22 a 26/12/2026, em média 16 pessoas
+transmitindo por dia pelo app no Windows, e 1,2 em cada janela de 15 min):
+[ADR 0136](adr/0136-observabilidade-do-motor-da-live.md). Regra com janela de 24 h
+precisa pedir também um caso recente (`freshCase`), senão o incidente fica aberto, com
+lembrete, horas depois de o problema acabar.
 O LiveKit fora só avisa se ele respondeu alguma vez na última hora (sem o
 Prometheus ligado ele estaria "fora" para sempre); fora há mais de 1 h, o
 incidente fica aberto sem lembrete até ele voltar. Todo membro do servidor de
@@ -750,6 +755,7 @@ GROUP BY s.id, u.username, s.os ORDER BY 3 NULLS LAST LIMIT 30;
 | `qp` alto com `bitrate_kbps` no teto do preset | bitrate pouco para a imagem | subir o teto daquele preset (ou baixar resolução/fps) |
 | `start_ms` (transmite) alto ou `live_falhou` na etapa `publicação` para muitos | servidor/SFU | ver o LiveKit e a VPS naquela hora |
 | `live_falhou` `seletor · NotReadableError` | captura do sistema/driver | ver SO e placa da pessoa; motor nativo |
+| `live_falhou` `seletor · AbortError` | quase sempre a janela escolhida sumiu (a pessoa a fechou) | nada; o alerta não conta. Cancelar o seletor não gera evento |
 | `motor_caiu` concentrado numa placa (`encoder_gpu`) | driver ou codificador dela | ver o erro do driver no detalhe; tirar aquele codificador dessa placa |
 | `motor_caiu` em várias placas logo depois de uma versão | a versão | comparar por versão na aba Motor da live e reverter |
 | `motor_nao_usado` `falhou antes` alto | uma falha tira o motor até reabrir o app | deixar a live seguinte tentar de novo |

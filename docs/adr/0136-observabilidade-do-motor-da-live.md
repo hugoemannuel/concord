@@ -62,17 +62,38 @@ ou menos de 1 000 bytes por quadro = **tela parada**; 5% ou mais dos quadros per
 **codificador**; banda ou degrau baixado = **rede**; fonte abaixo de 80% = **jogo ou vídeo lento**. Tela parada e fonte
 lenta não entram no "fps entregue ÷ escolhido".
 
-**Limites dos alertas.** São de partida: não há histórico do motor novo.
+**Limites dos alertas.** Vêm do tamanho real do público. Medido na produção, quem transmite pelo app no Windows, de 22 a
+26/12/2026:
 
-- Contam **pessoas**, nunca lives: quem insiste dez vezes é uma pessoa. O mínimo é 3, como nas regras da voz.
-- `live_start_failures`: 3 pessoas em 15 min. O evento vai com a voz, a cada 60 s, e 15 min junta quem tentou quase
-  junto. A falha que o Chromium assumiu não conta, porque a live começou.
-- `live_engine`: 3 pessoas **e** 10% de quem usou o motor em 2 h **e** o dobro da fração dos 7 dias antes. Uma placa ruim
-  dá 1 ou 2 pessoas; uma versão ruim passa dos três. Com menos de 10 pessoas na semana, ela não diz o que é normal e só
-  os dois primeiros valem. Queda por conexão ou token fica fora.
-- `live_slow`: mediana abaixo de **45%** do escolhido, em 6 leituras (2 min) ou mais, para 3 pessoas e 25% das medidas,
-  por 10 min. É 45% e não 50% porque 60 → 30 fps é o controle de qualidade trabalhando. Só entra a leitura em que a fonte
-  entregou o ritmo escolhido e alguém assistia.
+| Janela | Pessoas ao vivo (média) | Máximo |
+|---|---|---|
+| 15 min | 1,2 (3 ou mais em só 16% do tempo) | 7 |
+| 2 h | 2,8 | 11 |
+| 24 h | 16,3 | 30 |
+
+Pedir 3 pessoas em 15 min, como nas regras da voz, quase nunca dispararia: em 14 dias, 5 pessoas tiveram `live_falhou` e
+nunca mais de uma na mesma janela de 15 min.
+
+- Contam **pessoas**, nunca lives. A exceção é a pessoa travada, abaixo.
+- `live_start_failures`: **2 pessoas em 24 h**, o que já é raro com 5 em 14 dias, **ou a mesma pessoa 5 vezes em 1 h**. Em
+  24/12 uma pessoa falhou 18 vezes seguidas (`seletor · NotReadableError`) e nenhuma regra avisaria. A mensagem diz qual
+  dos dois casos foi. Não contam a falha que o Chromium assumiu, porque a live começou, nem a desistência: cancelar o
+  seletor não gera evento, parar no meio da publicação deixou de gerar, e `seletor · AbortError` é quase sempre a janela
+  que a pessoa fechou.
+- `live_engine`: **3 pessoas em 24 h**, **10%** de quem usou o motor **e** o **dobro** dos 7 dias anteriores a essas 24 h.
+  Uma placa ruim dá 1 ou 2 pessoas; 3 de 16 é quase uma em cada cinco. Os 10% só pesam com mais de 30 pessoas no dia. Na
+  semana, cada pessoa conta uma vez **por dia**: em 7 dias ela tem 7 vezes mais chance de cair, e sem isso o normal
+  pareceria tão alto que a regra não dispararia. Com menos de 10 nessa conta (menos que um dia comum) a semana não diz o
+  que é normal. Queda por conexão ou token fica fora. Este é o único limite ainda sem histórico: o motor é novo.
+- `live_slow`: mediana abaixo de **45%** do escolhido, em 6 leituras (2 min) ou mais, para **2 pessoas em 2 h** e 25% das
+  medidas, por 10 min. Uma pessoa só é o PC dela. Os 25% só pesam com mais de 8 pessoas em 2 h. É 45% e não 50% porque
+  60 → 30 fps é o controle de qualidade trabalhando. Só entra a leitura em que a fonte entregou o ritmo escolhido e
+  alguém assistia.
+- **Janela de 24 h sem ficar presa**: a conta segue acima do limite horas depois de o problema acabar. Por isso as duas
+  regras de 24 h pedem também um **caso novo nas últimas 6 h**, o intervalo do lembrete: sem caso desde a última mensagem
+  o incidente normaliza em vez de lembrar. Exigir gente **nova** foi descartado: com 16 pessoas por dia, o alerta diria
+  "normalizou" enquanto as mesmas três seguissem caindo. Uma espera menor que 6 h abriria e fecharia o mesmo incidente
+  várias vezes, porque nesse público passam horas entre um caso e outro.
 - Nenhum é crítico (não toca o celular): a live segue pelo Chromium, e servidor fora do ar já é crítico em outra regra.
 
 **Fora**
