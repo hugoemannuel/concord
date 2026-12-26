@@ -49,6 +49,12 @@ fn descend(asked: Quality, patience: Duration, mut attempt: impl FnMut(Quality) 
         })
 }
 
+/// O limite medido, a 60 fps, nunca abaixo do vídeo que acabou de passar no ensaio: a placa
+/// pode aceitar aquele tamanho só a 30.
+fn covering(limit: (u32, u32), passed: (u32, u32)) -> (u32, u32) {
+    (limit.0.max(passed.0), limit.1.max(passed.1))
+}
+
 impl Engine {
     /// Codifica um quadro de verdade de cada vídeo da live, com todos abertos juntos:
     /// a placa pode listar um codec e não aguentar o tamanho, abrir e falhar no primeiro
@@ -57,8 +63,10 @@ impl Engine {
     /// `wanted`: o que a live publica em cada degrau.
     pub fn rehearse(&self, asked: Quality, wanted: impl Fn(Quality) -> Wanted) -> Working {
         let limited = |quality: Quality| {
-            let works = self.attempt(&wanted(quality))?;
-            let max = if quality == asked { self.reach(works) } else { (quality.width, quality.height) };
+            let live = wanted(quality);
+            let works = self.attempt(&live)?;
+            let max =
+                if quality == asked { covering(self.reach(works), live.size) } else { (quality.width, quality.height) };
             if max < (asked.width, asked.height) {
                 note!("a placa só codifica até {}x{}", max.0, max.1);
             }
@@ -147,6 +155,12 @@ mod tests {
         assert_eq!(max(1440), Some((2560, 1440)));
         assert_eq!(max(1088), Some((1920, 1080)));
         assert_eq!(max(480), None);
+    }
+
+    #[test]
+    fn o_limite_nunca_fica_abaixo_do_que_passou_no_ensaio() {
+        assert_eq!(covering((2560, 1440), (3840, 2160)), (3840, 2160));
+        assert_eq!(covering((3840, 2160), (1920, 1080)), (3840, 2160));
     }
 
     #[test]
