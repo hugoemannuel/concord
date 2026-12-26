@@ -5,7 +5,7 @@ import { useNativeLiveStore } from '../store/nativeLiveStore'
 import { useScreenCodecStore } from '../store/screenCodecStore'
 
 /**
- * "Transmitir pelo motor nativo (beta)": só aparece onde o helper existe e no seletor
+ * "Transmissão em alta qualidade (beta)": só aparece onde o helper existe e no seletor
  * que ele usa: o do app no Windows, o do sistema no Linux.
  */
 export default function NativeLiveToggle({
@@ -29,18 +29,18 @@ export default function NativeLiveToggle({
     <div className="mt-4 flex items-start justify-between gap-3">
       <div className="min-w-0">
         <p className="text-ds-sm font-semibold text-secondary">
-          Transmitir pelo motor nativo (beta)
+          Transmissão em alta qualidade (beta)
         </p>
         <p className="mt-0.5 text-ds-xs text-faint">
           {vp8
             ? 'Com VP8 escolhido em Avançado, a transmissão usa o modo comum.'
-            : 'Mais qualidade e menos peso no computador. Se falhar, a transmissão continua pelo modo comum.'}
+            : 'Imagem mais nítida e fluida, com menos peso no computador. Se falhar, a transmissão continua pelo modo comum.'}
         </p>
       </div>
       <Switch
         checked={nativeLiveWanted({ pref, availability, failed }, codec)}
         onChange={setPref}
-        label="Transmitir pelo motor nativo (beta)"
+        label="Transmissão em alta qualidade (beta)"
         disabled={vp8}
       />
     </div>

@@ -11,10 +11,18 @@ index 3791253..fe94f4f 100644
  
      if is_desktop {
 diff --git a/src/peer_connection_factory.cpp b/src/peer_connection_factory.cpp
-index ecdb52d..248e9ec 100644
+index ecdb52d..3bf0e15 100644
 --- a/src/peer_connection_factory.cpp
 +++ b/src/peer_connection_factory.cpp
-@@ -101,6 +101,23 @@ class EnableFlexFecFieldTrials final : public webrtc::FieldTrialsView {
+@@ -37,6 +37,7 @@
+ #include "api/audio_options.h"
+ #include "livekit/adm_proxy.h"
+ #include "livekit/audio_track.h"
++#include "livekit/outbound_socket_factory.h"
+ #include "livekit/peer_connection.h"
+ #include "livekit/rtc_error.h"
+ #include "livekit/rtp_parameters.h"
+@@ -101,6 +102,23 @@ class EnableFlexFecFieldTrials final : public webrtc::FieldTrialsView {
    }
  };
  
@@ -38,7 +46,7 @@ index ecdb52d..248e9ec 100644
  // An Environment accepts a single FieldTrialsView, so to enable several
  // independent trial groups we combine their views into one. Lookup delegates
  // to each sub-view and returns the first non-empty result.
-@@ -141,6 +158,7 @@ webrtc::Environment CreateEnvironment(bool zero_playout_delay,
+@@ -141,6 +159,7 @@ webrtc::Environment CreateEnvironment(bool zero_playout_delay,
    // Always advertise and accept FlexFEC repair streams. How much protection a
    // sender generates is set per track through RtpParameters::fec_protection.
    views.push_back(std::make_unique<EnableFlexFecFieldTrials>());
@@ -46,6 +54,15 @@ index ecdb52d..248e9ec 100644
    if (zero_playout_delay) {
      views.push_back(std::make_unique<ZeroPlayoutDelayFieldTrials>());
    }
+@@ -176,6 +195,8 @@ PeerConnectionFactory::PeerConnectionFactory(
+   dependencies.worker_thread = rtc_runtime_->worker_thread();
+   dependencies.signaling_thread = rtc_runtime_->signaling_thread();
+   dependencies.socket_factory = rtc_runtime_->network_thread()->socketserver();
++  dependencies.packet_socket_factory =
++      std::make_unique<OutboundSocketFactory>(dependencies.socket_factory);
+   dependencies.event_log_factory = std::make_unique<webrtc::RtcEventLogFactory>();
+   dependencies.env = env_;
+ 
 diff --git a/src/rtp_parameters.cpp b/src/rtp_parameters.cpp
 index ff950ef..ab27c91 100644
 --- a/src/rtp_parameters.cpp

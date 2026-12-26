@@ -23,11 +23,6 @@ describe('screenCleanup', () => {
 
   it('releaseMediaStream sem media para as tracks na hora', () => {
     const { stream, tracks } = fakeStream()
-    const customStop = vi.fn()
-    releaseMediaStream(null, stream, customStop)
-    expect(customStop).toHaveBeenCalledTimes(1)
-    expect(tracks[0].stop).not.toHaveBeenCalled()
-
     releaseMediaStream(null, stream)
     expect(tracks[0].stop).toHaveBeenCalledTimes(1)
   })

@@ -146,7 +146,7 @@ export function createScreenShare(deps: ScreenShareDeps): ScreenShareSession {
     if (outcome.next === 'chromium') notifyScreenShareEnded()
     if (get().isScreenSharing && !screen) stop()
     if (outcome.next !== 'pickAgain') return
-    showToast.error('A transmissão pelo motor nativo caiu. Escolha a tela de novo.')
+    showToast.error('A transmissão caiu. Escolha a tela de novo.')
     if (!outcome.needsClick) void start()
   }
 

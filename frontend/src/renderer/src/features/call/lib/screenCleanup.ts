@@ -12,18 +12,14 @@ export function notifyScreenShareEnded(): void {
   if (typeof window !== 'undefined') window.api?.screenShare?.ended()
 }
 
-/** Remove o stream da sala (se houver conexão) e só então encerra as tracks ou o callback final. */
-export function releaseMediaStream(
-  media: MediaUnpublisher | null,
-  stream: MediaStream,
-  stop: () => void = () => stopStreamTracks(stream)
-): void {
+/** Remove o stream da sala (se houver conexão) e só então encerra as tracks. */
+export function releaseMediaStream(media: MediaUnpublisher | null, stream: MediaStream): void {
   if (!media) {
-    stop()
+    stopStreamTracks(stream)
     return
   }
   void media
     .unpublish(stream)
     .catch(() => {})
-    .finally(stop)
+    .finally(() => stopStreamTracks(stream))
 }

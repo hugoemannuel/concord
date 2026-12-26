@@ -156,7 +156,7 @@ const inbound = () => pageB.evaluate(async () => {
 
 async function startShare(native) {
   await pageA.getByRole('button', { name: 'Compartilhar tela' }).first().click()
-  const toggle = pageA.getByRole('switch', { name: 'Transmitir pelo motor nativo (beta)' })
+  const toggle = pageA.getByRole('switch', { name: 'Transmissão em alta qualidade (beta)' })
   await toggle.waitFor({ timeout: 10000 })
   if ((await toggle.getAttribute('aria-checked')) !== String(native)) await toggle.click()
   await pageA.getByRole('button', { name: 'Escolher tela' }).click()
