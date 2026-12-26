@@ -32,6 +32,10 @@ pub enum Codec {
     Av1 = 2,
 }
 
+/// Os tamanhos da live, do maior para o menor. Há placa que lista um codec e não passa de
+/// 1080p com ele.
+const SIZES: [(u32, u32); 3] = [(3840, 2160), (2560, 1440), (1920, 1080)];
+
 /// Do melhor para o pior na mesma banda.
 pub const BEST_FIRST: [Codec; 3] = [Codec::Av1, Codec::H265, Codec::H264];
 
@@ -260,9 +264,19 @@ impl Engine {
     }
 }
 
+/// Os codecs de uma placa, com o tamanho a que cada um chega mesmo.
+fn measured(gpu: &Gpu) -> Vec<Support> {
+    let mut found = supported(gpu);
+    found.dedup_by_key(|s| s.codec);
+    for support in found.iter_mut().filter(|s| s.api == Api::Mf) {
+        support.max = mf::largest(gpu, support.codec).unwrap_or(support.max);
+    }
+    found
+}
+
 /// Tudo o que as placas da máquina codificam, sem repetir codec (`capacidades`).
 pub fn capabilities() -> Vec<EncoderInfo> {
-    let per_gpu = |adapter: Adapter| Gpu::new(adapter).map(|gpu| supported(&gpu)).unwrap_or_default();
+    let per_gpu = |adapter: Adapter| Gpu::new(adapter).map(|gpu| measured(&gpu)).unwrap_or_default();
     let mut all: Vec<Support> = adapters(None).into_iter().flat_map(per_gpu).collect();
     all.sort_by_key(|s| BEST_FIRST.iter().position(|&c| c == s.codec));
     all.dedup_by_key(|s| s.codec);

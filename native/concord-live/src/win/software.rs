@@ -6,7 +6,7 @@
 
 use livekit::options::VideoCodec;
 
-use crate::protocol::{EncoderInfo, Quality};
+use crate::protocol::{EncoderInfo, Largest, Quality};
 
 pub const CODEC: VideoCodec = VideoCodec::VP9;
 pub const CODEC_NAME: &str = "vp9";
@@ -18,18 +18,19 @@ const FAST_HEIGHT: u32 = 720;
 
 /// O maior tamanho, e a quantos fps, por núcleos lógicos: o que coube com um jogo ocupando
 /// metade deles.
-fn largest(cores: usize) -> (u32, u32, u32) {
-    match cores {
+pub fn largest(cores: usize) -> Largest {
+    let (width, height, fps) = match cores {
         12.. => (1920, 1080, 2 * FPS),
         8.. => (1920, 1080, FPS),
         4.. => (1280, 720, 2 * FPS),
         _ => (1280, 720, FPS),
-    }
+    };
+    Largest { width, height, fps }
 }
 
 /// O degrau pedido, até onde o processador acompanha.
 pub fn limit(quality: Quality, cores: usize) -> Quality {
-    let (width, height, fps) = largest(cores);
+    let Largest { width, height, fps } = largest(cores);
     let fast = height > FAST_HEIGHT && quality.height <= FAST_HEIGHT;
     Quality {
         width: quality.width.min(width),
@@ -47,7 +48,7 @@ pub fn light(quality: Quality) -> Quality {
 
 /// Para `capacidades`, quando a placa não codifica nada.
 pub fn info(cores: usize) -> EncoderInfo {
-    let (max_width, max_height, max_fps) = largest(cores);
+    let Largest { width: max_width, height: max_height, fps: max_fps } = largest(cores);
     EncoderInfo {
         codec: CODEC_NAME.into(),
         api: "software".into(),

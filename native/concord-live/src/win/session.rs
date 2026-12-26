@@ -16,7 +16,9 @@ use super::controls::{CaptureEvent, Controls};
 use super::encoder::{bridge, Codec, Engine, Wanted, Working};
 use super::freeze;
 use super::pipeline::Pipeline;
-use super::plan::{allowed, audio_options, backup_encoding, encoding, low_layer, video_options, Plan, BACKUP_SIZE, LOW_SIZE};
+use super::plan::{
+    allowed, audio_options, backup_encoding, encoding, largest, low_layer, video_options, Plan, BACKUP_SIZE, LOW_SIZE,
+};
 use super::room::{connect, on_room, say_goodbye, wait_and_leave, Entered, OnAir};
 use super::software;
 use super::start::Start;
@@ -127,23 +129,21 @@ async fn go_live(start: &Start, emit: &Emit, entered: watch::Sender<Entered>) ->
     let pipeline = Pipeline::start(engine.gpu.clone(), target, start.border, controls.clone(), events, emit.clone())
         .map_err(capture_failed)?;
     let source = pipeline.size;
-    let size = video(source, (start.quality.width, start.quality.height));
+    let (asked, simulcast) = (start.quality, start.simulcast);
 
-    let wanted = Wanted {
-        choice: codec,
-        size,
-        quality: start.quality,
-        low: low_layer(size, start.simulcast).map(|layer| (layer.width, layer.height)),
-        backup: within(size, BACKUP_SIZE),
+    let wanted = move |quality: Quality| {
+        let size = video(source, (quality.width, quality.height));
+        let low = low_layer(size, simulcast).map(|layer| (layer.width, layer.height));
+        Wanted { choice: codec, size, quality, low, backup: within(size, BACKUP_SIZE) }
     };
     let (connected, works) = tokio::join!(connect(&start.url, &start.token, entered), blocking({
         let engine = engine.clone();
-        move || engine.rehearse(&wanted)
+        move || engine.rehearse(asked, wanted)
     }));
     let (room, room_events) = connected.map_err(|e| Failure::new(ErrorCode::ConnectFailed, e))?;
     let works = works?;
     bridge::limit_to(&works);
-    let quality = allowed(start.quality, works.codec);
+    let quality = allowed(start.quality, &works);
     controls.set_quality(quality);
     engine.set_fps(quality.fps);
     let plan = Plan { works, quality, size: video(source, (quality.width, quality.height)) };
@@ -151,7 +151,8 @@ async fn go_live(start: &Start, emit: &Emit, entered: watch::Sender<Entered>) ->
     let (video, source) = publish_video(&room, &plan).await?;
     controls.set_sink(Some(source));
     let audio = publish_audio(&room, start.sound(target)).await;
-    emit(Event::Published { codec: works.codec.map_or(software::CODEC_NAME, Codec::name).into(), audio: audio.is_some() });
+    let codec = works.codec.map_or(software::CODEC_NAME, Codec::name).into();
+    emit(Event::Published { codec, audio: audio.is_some(), max: Some(largest(&works)) });
     Ok(Live { pipeline, controls, engine, works, video, on_air: OnAir::new(1 + usize::from(audio.is_some())), _audio: audio, room, room_events, capture_events })
 }
 
@@ -177,7 +178,7 @@ impl Live {
     }
 
     fn set_quality(&self, quality: Quality) {
-        let quality = allowed(quality, self.works.codec);
+        let quality = allowed(quality, &self.works);
         self.controls.set_quality(quality);
         self.engine.set_fps(quality.fps);
         let limits = self.video.set_video_encoding(encoding(&quality, self.works.codec.is_some()));

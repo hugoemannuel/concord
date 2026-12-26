@@ -14,7 +14,7 @@ use windows::core::{Interface, Result as WinResult};
 use windows::Win32::Graphics::Direct3D11::ID3D11Texture2D;
 use windows::Win32::Media::MediaFoundation::*;
 
-pub use self::setup::supported;
+pub use self::setup::{largest, supported};
 use super::{Backend, Codec, Config, Encoded, Sink, Submit};
 use crate::win::frame::Frame;
 use crate::win::gpu::Gpu;
@@ -255,11 +255,9 @@ impl Drop for Mf {
         unsafe {
             let _ = self.shared.transform.ProcessMessage(MFT_MESSAGE_COMMAND_FLUSH, 0);
             let _ = self.shared.transform.ProcessMessage(MFT_MESSAGE_NOTIFY_END_STREAMING, 0);
-            // Acorda a thread dos avisos, que termina.
-            if let Ok(shutdown) = self.shared.transform.cast::<IMFShutdown>() {
-                let _ = shutdown.Shutdown();
-            }
         }
+        // Acorda a thread dos avisos, que termina.
+        setup::shut_down(&self.shared.transform);
         if let Some(events) = self.events.take() {
             let _ = events.join();
         }

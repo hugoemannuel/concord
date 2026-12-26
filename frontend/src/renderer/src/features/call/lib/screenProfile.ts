@@ -1,4 +1,4 @@
-import type { NativeLiveEncoder } from '../../../../../shared/nativeLive'
+import type { NativeLiveEncoder, NativeLiveMax } from '../../../../../shared/nativeLive'
 
 // O que cada motor da live oferece: as resoluções, até onde vai a "Fonte", o
 // bitrate de cada degrau e a qualidade de quem nunca escolheu. O Chromium (app
@@ -70,21 +70,22 @@ export function sourceLimit({ presets }: ScreenProfile): string {
   return height >= UHD.height ? '4K' : `${height}p`
 }
 
-/** O perfil até um tamanho; a Fonte para nele. */
+/** O perfil até um tamanho; a Fonte para nele, com a banda do preset que o cobre. */
 function upTo(profile: ScreenProfile, width: number, height: number): ScreenProfile {
   const { resolutions, fast, presets } = profile
-  const fits = (r: ScreenResolution): boolean =>
-    r === 'source' || (width >= presets[r].box.width && height >= presets[r].box.height)
-  const { source } = presets
   const box = {
-    width: Math.min(width, source.box.width),
-    height: Math.min(height, source.box.height)
+    width: Math.min(width, presets.source.box.width),
+    height: Math.min(height, presets.source.box.height)
   }
+  const inside = (a: ScreenPreset['box'], b: ScreenPreset['box']): boolean =>
+    a.width <= b.width && a.height <= b.height
+  const fits = (r: ScreenResolution): boolean => r === 'source' || inside(presets[r].box, box)
+  const cover = resolutions.find((r) => inside(box, presets[r].box)) ?? 'source'
   return {
     ...profile,
     resolutions: resolutions.filter(fits),
     fast: fast.filter(fits),
-    presets: { ...presets, source: { ...source, box } }
+    presets: { ...presets, source: { box, bitrate: presets[cover].bitrate } }
   }
 }
 
@@ -120,6 +121,19 @@ export function softwareProfile(native: ScreenProfile, maxFps = 30): ScreenProfi
       source: cap(presets.source)
     }
   }
+}
+
+/**
+ * O que a live no ar oferece: o codificador que abriu pode ir menos longe do que a máquina
+ * anunciou (placa ocupada ou antiga; sem nenhuma, o processador).
+ */
+export function onAirProfile(
+  profile: ScreenProfile,
+  codec: string,
+  max: NativeLiveMax | undefined
+): ScreenProfile {
+  const reached = max ? upTo(profile, max.width, max.height) : profile
+  return codec === 'vp9' ? softwareProfile(reached, max?.fps) : reached
 }
 
 /**

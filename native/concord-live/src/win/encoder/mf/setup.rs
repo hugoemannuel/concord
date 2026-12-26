@@ -8,11 +8,11 @@ use windows::Win32::System::Com::{CoIncrementMTAUsage, CoTaskMemFree};
 use windows::Win32::System::LibraryLoader::{LoadLibraryExW, LOAD_LIBRARY_SEARCH_SYSTEM32};
 use windows::Win32::System::Variant::VARIANT;
 
-use crate::win::encoder::{Api, Codec, Config, Effort, Support, BEST_FIRST};
+use crate::win::encoder::{Api, Codec, Config, Effort, Support, BEST_FIRST, SIZES};
 use crate::win::gpu::{Adapter, Gpu};
 
-/// Maior tamanho por codec que as placas atuais aceitam; na dúvida o encoder é
-/// testado de verdade antes da live (`Engine::rehearse`).
+/// Maior tamanho por codec que as placas atuais aceitam. O de cada placa só se sabe
+/// abrindo um encoder (`largest`).
 fn max_size(codec: Codec) -> (u32, u32) {
     match codec {
         Codec::H264 => (4096, 2304),
@@ -90,6 +90,21 @@ pub fn supported(adapter: &Adapter) -> Vec<Support> {
             Some(Support { codec, api: Api::Mf, name, max: max_size(codec) })
         })
         .collect()
+}
+
+/// Até onde esta placa vai mesmo, abrindo um encoder de cada tamanho: perguntar
+/// (`MFT_SET_TYPE_TEST_ONLY`) não serve, o da NVIDIA diz que sim até para o que recusa.
+pub fn largest(gpu: &Gpu, codec: Codec) -> Option<(u32, u32)> {
+    SIZES.into_iter().find(|&size| {
+        let opened = create(gpu, &Config::new(codec, size, 60.0, 8_000_000));
+        opened.map(|ready| shut_down(&ready.transform)).is_ok()
+    })
+}
+
+pub fn shut_down(transform: &IMFTransform) {
+    if let Ok(shutdown) = transform.cast::<IMFShutdown>() {
+        let _ = unsafe { shutdown.Shutdown() };
+    }
 }
 
 pub struct Ready {

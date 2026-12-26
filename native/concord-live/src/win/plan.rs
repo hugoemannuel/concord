@@ -9,7 +9,7 @@ use livekit::webrtc::rtp_sender::VideoEncoderBackend;
 use super::encoder::{Codec, Working};
 use super::software;
 use crate::layers;
-use crate::protocol::{Quality, MAX_FPS};
+use crate::protocol::{Largest, Quality, MAX_FPS};
 use crate::size::within;
 
 /// Som da tela: música e efeitos em estéreo, sem cortar os silêncios.
@@ -50,10 +50,20 @@ fn sdk_codec(codec: Option<Codec>) -> VideoCodec {
 }
 
 /// O degrau pedido, até onde o encoder desta live acompanha.
-pub fn allowed(quality: Quality, codec: Option<Codec>) -> Quality {
-    match codec {
-        Some(_) => quality,
+pub fn allowed(quality: Quality, works: &Working) -> Quality {
+    let (width, height) = works.max;
+    match works.codec {
+        Some(_) => Quality { width: quality.width.min(width), height: quality.height.min(height), ..quality },
         None => software::limit(quality, software::cores()),
+    }
+}
+
+/// Até onde esta live vai, para o app oferecer só isso.
+pub fn largest(works: &Working) -> Largest {
+    let (width, height) = works.max;
+    match works.codec {
+        Some(_) => Largest { width, height, fps: MAX_FPS },
+        None => software::largest(software::cores()),
     }
 }
 
@@ -132,7 +142,7 @@ mod tests {
     const SOFTWARE: Plan = plan(None, false);
 
     const fn plan(codec: Option<Codec>, rest: bool) -> Plan {
-        Plan { works: Working { codec, low: rest, backup: rest }, quality: QUALITY, size: (3840, 2160) }
+        Plan { works: Working { codec, max: (4096, 2304), low: rest, backup: rest }, quality: QUALITY, size: (3840, 2160) }
     }
 
     #[test]
@@ -143,6 +153,17 @@ mod tests {
         let software = video_options(&SOFTWARE);
         assert_eq!((software.video_codec, software.video_encoder), (VideoCodec::VP9, VideoEncoderBackend::Software));
         assert!(!software.simulcast);
+    }
+
+    /// Regressão: a janela maximizada, ou o degrau que a pessoa subia, abria um encoder maior
+    /// do que a placa aceita, e a live saía do motor nativo.
+    #[test]
+    fn nenhum_degrau_passa_do_que_a_placa_aceita() {
+        let small = Working { max: (1920, 1088), ..plan(Some(Codec::H264), true).works };
+        let quality = allowed(QUALITY, &small);
+        assert_eq!((quality.width, quality.height, quality.fps), (1920, 1088, 60));
+        assert_eq!(largest(&small), Largest { width: 1920, height: 1088, fps: 60 });
+        assert_eq!(allowed(QUALITY, &plan(Some(Codec::H264), true).works), QUALITY);
     }
 
     /// Regressão: a live que começava em 30 fps e subia para 60 seguia em 30.

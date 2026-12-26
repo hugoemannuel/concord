@@ -125,13 +125,27 @@ pub struct EncoderInfo {
     pub max_fps: u32,
 }
 
+/// O maior vídeo de uma live, e a quantos fps ele vai.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct Largest {
+    pub width: u32,
+    pub height: u32,
+    pub fps: u32,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(tag = "event", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum Event {
     /// Primeiro quadro da fonte escolhida (tamanho original).
     Capturing { width: u32, height: u32 },
-    /// Vídeo publicado na sala (`audio`: som da tela publicado junto).
-    Published { codec: String, audio: bool },
+    /// Vídeo publicado na sala (`audio`: som da tela publicado junto). `max`: até onde vai o
+    /// encoder que abriu, que pode ser menos do que as `capabilities` dizem (só no Windows).
+    Published {
+        codec: String,
+        audio: bool,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        max: Option<Largest>,
+    },
     /// getStats() do envio, com os nomes do WebRTC (o controlador e o painel leem igual).
     Stats { stats: Vec<serde_json::Value> },
     /// Prévia da própria live: JPEG em base64.
@@ -270,8 +284,13 @@ mod tests {
     #[test]
     fn eventos_saem_numa_linha_com_o_nome_no_campo_event() {
         assert_eq!(
-            event_line(&Event::Published { codec: "h264".into(), audio: true }),
+            event_line(&Event::Published { codec: "h264".into(), audio: true, max: None }),
             r#"{"event":"published","codec":"h264","audio":true}"#
+        );
+        let max = Some(Largest { width: 1920, height: 1088, fps: 60 });
+        assert_eq!(
+            event_line(&Event::Published { codec: "h264".into(), audio: true, max }),
+            r#"{"event":"published","codec":"h264","audio":true,"max":{"width":1920,"height":1088,"fps":60}}"#
         );
         assert_eq!(
             event_line(&Event::Error { code: ErrorCode::CaptureDenied, message: "x".into() }),

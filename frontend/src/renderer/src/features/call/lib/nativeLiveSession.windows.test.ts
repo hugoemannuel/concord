@@ -47,18 +47,31 @@ describe('NativeLiveSession no Windows (fonte escolhida no app)', () => {
     expect(deps.onView).toHaveBeenLastCalledWith(expect.objectContaining({ chosen: '2160p 60' }))
   })
 
-  it('nenhum codificador da placa abriu: segue com o que o processador faz', async () => {
-    const { bridge, deps, session } = setup({ profile: NATIVE_PROFILE, surface: 'window' })
-    session.setQuality({ resolution: 'source', frameRate: 60 })
-    const started = session.start()
-    await flush()
-    bridge.emit({ event: 'published', codec: 'vp9', audio: true })
-    await started
-    bridge.emit({ event: 'capturing', width: 3840, height: 2160 })
-    const cpu = { width: 1920, height: 1080, fps: 30, maxBitrate: 5_000_000 }
-    expect(bridge.qualities.at(-1)).toEqual(cpu)
-    expect(deps.onView).toHaveBeenLastCalledWith(expect.objectContaining({ chosen: '1080p 30' }))
-  })
+  // Regressão: o app não sabia até onde ia o codificador que abriu. Sem lugar na placa, um
+  // processador forte ficava em 30 fps, e com um fraco a tela dizia 1080p numa live em 720p.
+  it.each([
+    ['h264', 1920, 1088, 60, 8_000_000],
+    ['vp9', 1920, 1080, 60, 8_000_000],
+    ['vp9', 1920, 1080, 30, 5_000_000],
+    ['vp9', 1280, 720, 60, 4_500_000]
+  ])(
+    'o codificador que abriu (%s) só vai até %ix%i a %i fps: a live e as opções param aí',
+    async (codec, width, height, fps, maxBitrate) => {
+      const { bridge, deps, session } = setup({ profile: NATIVE_PROFILE, surface: 'window' })
+      session.setQuality({ resolution: 'source', frameRate: 60 })
+      const started = session.start()
+      await flush()
+      bridge.emit({ event: 'published', codec, audio: true, max: { width, height, fps } })
+      await started
+      bridge.emit({ event: 'capturing', width: 3840, height: 2160 })
+      expect(bridge.qualities.at(-1)).toEqual({ width, height, fps, maxBitrate })
+      const lines = height > 1000 ? 1080 : 720
+      expect(deps.onView).toHaveBeenLastCalledWith(
+        expect.objectContaining({ chosen: `${lines}p ${fps}` })
+      )
+      expect(session.profile.resolutions).not.toContain('1440p')
+    }
+  )
 
   // Regressão: ao publicar, o perfil do processador era refeito com o limite de 30.
   it.each([

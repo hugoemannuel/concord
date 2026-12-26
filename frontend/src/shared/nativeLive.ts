@@ -69,6 +69,13 @@ export interface NativeLiveEncoder {
   maxFps: number
 }
 
+/** O maior vídeo de uma live, e a quantos fps ele vai. */
+export interface NativeLiveMax {
+  width: number
+  height: number
+  fps: number
+}
+
 export type NativeLiveErrorCode =
   | 'bad_command'
   | 'capture_denied'
@@ -82,7 +89,8 @@ export type NativeLiveErrorCode =
 
 export type NativeLiveEvent =
   | { event: 'capturing'; width: number; height: number }
-  | { event: 'published'; codec: string; audio: boolean }
+  /** `max`: até onde vai o codificador que abriu (o helper do Linux não diz). */
+  | { event: 'published'; codec: string; audio: boolean; max?: NativeLiveMax }
   | { event: 'stats'; stats: Record<string, unknown>[] }
   /** Uma imagem pequena da própria live (JPEG em base64). */
   | { event: 'preview'; jpeg: string; width: number; height: number }
@@ -176,15 +184,20 @@ function parsePreview(raw: Raw): NativeLiveEvent | null {
   return isSide(width) && isSide(height) ? { event: 'preview', jpeg, width, height } : null
 }
 
+function parsePublished({ codec, audio, max }: Raw): NativeLiveEvent | null {
+  if (!isString(codec)) return null
+  const published = { event: 'published' as const, codec, audio: audio === true }
+  if (!isObject(max) || !isSide(max.width) || !isSide(max.height) || !isSide(max.fps))
+    return published
+  return { ...published, max: { width: max.width, height: max.height, fps: max.fps } }
+}
+
 const PARSERS: Record<string, (raw: Raw) => NativeLiveEvent | null> = {
   capturing: (raw) =>
     isNumber(raw.width) && isNumber(raw.height)
       ? { event: 'capturing', width: raw.width, height: raw.height }
       : null,
-  published: (raw) =>
-    isString(raw.codec)
-      ? { event: 'published', codec: raw.codec, audio: raw.audio === true }
-      : null,
+  published: parsePublished,
   stats: (raw) =>
     Array.isArray(raw.stats) ? { event: 'stats', stats: raw.stats.filter(isObject) } : null,
   preview: parsePreview,

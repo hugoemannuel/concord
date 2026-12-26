@@ -5,7 +5,8 @@ import {
   NATIVE_PROFILE,
   nativeProfile,
   softwareProfile,
-  sourceLimit
+  sourceLimit,
+  type ScreenProfile
 } from './screenProfile'
 import { captureSize, qualityFor, screenEncoding } from './screenShareQuality'
 
@@ -102,6 +103,16 @@ describe('nativeProfile', () => {
           expect(maxBitrate).toBeLessThanOrEqual(8_000_000)
         }
     expect(captureSize('source', UHD, softwareProfile(NATIVE_PROFILE)).height).toBe(1080)
+  })
+
+  // Regressão: com poucos núcleos, a Fonte saía em 720p com a banda de uma live em 1080p.
+  it('a Fonte limitada pede a banda do tamanho em que ela sai', () => {
+    const mbps = (profile: ScreenProfile, frameRate: 30 | 60): number =>
+      screenEncoding({ resolution: 'source', frameRate }, UHD, profile).maxBitrate / 1e6
+    expect(mbps(nativeProfile([cpu(720, 60)]), 30)).toBe(3)
+    expect(mbps(nativeProfile([cpu(720, 60)]), 60)).toBe(4.5)
+    expect(mbps(nativeProfile([cpu(1080, 60)]), 60)).toBe(8)
+    expect(mbps(nativeProfile([encoder(2560, 1440)]), 60)).toBe(14)
   })
 
   it('uma escolha que o motor não faz vira a mais próxima que ele faz', () => {

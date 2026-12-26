@@ -12,7 +12,7 @@ import { hasLayers, nativeQuality, nativeStatsReport, stampNativeStats } from '.
 import type { PreviewImage } from './nativeLivePreview'
 import { ScreenAdapt } from './screenAdapt'
 import { encoderInfoFromReport, type ScreenEncoderInfo } from './screenEncoderInfo'
-import { softwareProfile, type ScreenProfile } from './screenProfile'
+import { onAirProfile, type ScreenProfile } from './screenProfile'
 import { qualityFor, type ScreenShareQuality } from './screenShareQuality'
 import type { ScreenSound } from './screenSound'
 import type { ScreenStatsInput } from './screenStats'
@@ -60,6 +60,7 @@ export type NativeStartResult = 'started' | 'cancelled' | 'failed'
 /** Falhas da rede ou da fonte escolhida: a próxima live pode usar o motor nativo. */
 const NOT_ENGINE = new Set<unknown>(['connect_failed', 'capture_failed'])
 
+type Published = Omit<Extract<NativeLiveEvent, { event: 'published' }>, 'event'>
 type Phase = 'idle' | 'starting' | 'live' | 'done'
 
 const sameQuality = (a: NativeLiveQuality, b: NativeLiveQuality): boolean =>
@@ -83,7 +84,7 @@ export class NativeLiveSession implements NativeScreen {
   /** O último degrau mandado ao helper. */
   private sent: NativeLiveQuality | null = null
   /** O que o helper publicou. */
-  private published: { codec: string; audio: boolean } = { codec: 'h264', audio: false }
+  private published: Published = { codec: 'h264', audio: false }
   private settle: (result: NativeStartResult) => void = () => {}
   private unsubscribe: () => void = () => {}
 
@@ -285,13 +286,12 @@ export class NativeLiveSession implements NativeScreen {
     return surface === 'window' ? 'janela' : 'sistema'
   }
 
-  private onPublished(published: { codec: string; audio: boolean }): void {
+  private onPublished(published: Published): void {
     if (this.phase !== 'starting') return
     this.phase = 'live'
     this.published = published
     if (this.capturedAt !== null) noteLiveStart(performance.now() - this.capturedAt)
-    // Na hora H nenhum codificador da placa abriu: valem os limites do processador.
-    if (published.codec === 'vp9') this.limits = softwareProfile(this.limits)
+    this.limits = onAirProfile(this.limits, published.codec, published.max)
     this.chosen = qualityFor(this.chosen, this.profile)
     this.send(this.chosen)
     this.watchQuality()

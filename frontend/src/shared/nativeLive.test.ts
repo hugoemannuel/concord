@@ -24,6 +24,16 @@ describe('parseNativeLiveEvent', () => {
     })
   })
 
+  it('publicou: até onde vai o codificador que abriu, se o helper disser', () => {
+    const max = { width: 1920, height: 1088, fps: 60 }
+    const event = { event: 'published', codec: 'h264', audio: false }
+    const read = (over: object): unknown =>
+      parseNativeLiveEvent(JSON.stringify({ ...event, ...over }))
+    expect(read({ max })).toEqual({ ...event, max })
+    expect(read({ max: { ...max, fps: 0 } })).toEqual(event)
+    expect(read({ max: 'tudo' })).toEqual(event)
+  })
+
   it('estatísticas: só objetos', () => {
     const line = JSON.stringify({ event: 'stats', stats: [{ type: 'outbound-rtp' }, 3, null] })
     expect(parseNativeLiveEvent(line)).toEqual({

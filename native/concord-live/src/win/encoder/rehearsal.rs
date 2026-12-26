@@ -4,7 +4,7 @@ use std::sync::mpsc::channel;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use super::{Backend, Codec, Config, Encoded, Engine, BEST_FIRST};
+use super::{mf, Api, Backend, Codec, Config, Encoded, Engine, Support, BEST_FIRST, SIZES};
 use crate::protocol::{CodecChoice, Quality};
 use crate::win::frame::FramePool;
 
@@ -22,30 +22,78 @@ pub struct Wanted {
 pub struct Working {
     /// `None` = só o do processador.
     pub codec: Option<Codec>,
+    /// O maior vídeo que esse codec aceita nesta live.
+    pub max: (u32, u32),
     pub low: bool,
     pub backup: bool,
+}
+
+impl Working {
+    /// Nada na placa.
+    pub const NONE: Self = Self { codec: None, max: (0, 0), low: false, backup: false };
 }
 
 /// Quanto esperar o primeiro quadro de um encoder em teste.
 const REHEARSAL: Duration = Duration::from_secs(2);
 
+/// Do tamanho pedido para baixo, até um que a placa codifique. Placa que demora a recusar não
+/// é problema de tamanho: a live não espera por mais tentativas.
+fn descend(asked: Quality, patience: Duration, mut attempt: impl FnMut(Quality) -> Option<Working>) -> Option<Working> {
+    let start = Instant::now();
+    let smaller = SIZES.into_iter().filter(|&(width, height)| width < asked.width || height < asked.height);
+    std::iter::once((asked.width, asked.height))
+        .chain(smaller)
+        .take_while(|_| start.elapsed() < patience)
+        .find_map(|(width, height)| {
+            attempt(Quality { width: width.min(asked.width), height: height.min(asked.height), ..asked })
+        })
+}
+
 impl Engine {
     /// Codifica um quadro de verdade de cada vídeo da live, com todos abertos juntos:
     /// a placa pode listar um codec e não aguentar o tamanho, abrir e falhar no primeiro
     /// quadro, ou aceitar poucos encoders ao mesmo tempo (outro programa também conta).
-    pub fn rehearse(&self, wanted: &Wanted) -> Working {
+    ///
+    /// `wanted`: o que a live publica em cada degrau.
+    pub fn rehearse(&self, asked: Quality, wanted: impl Fn(Quality) -> Wanted) -> Working {
+        let limited = |quality: Quality| {
+            let works = self.attempt(&wanted(quality))?;
+            let max = if quality == asked { self.reach(works) } else { (quality.width, quality.height) };
+            if max < (asked.width, asked.height) {
+                note!("a placa só codifica até {}x{}", max.0, max.1);
+            }
+            Some(Working { max, ..works })
+        };
+        descend(asked, REHEARSAL, limited).unwrap_or(Working::NONE)
+    }
+
+    fn support(&self, codec: Codec) -> Option<&Support> {
+        self.encoders.iter().find(|s| s.codec == codec)
+    }
+
+    /// Até onde a live pode crescer depois (a janela maximizada, um degrau acima).
+    fn reach(&self, works: Working) -> (u32, u32) {
+        let by_windows = works.codec.filter(|&codec| self.support(codec).is_some_and(|s| s.api == Api::Mf));
+        by_windows.and_then(|codec| mf::largest(&self.gpu, codec)).unwrap_or(works.max)
+    }
+
+    fn attempt(&self, wanted: &Wanted) -> Option<Working> {
         let Quality { fps, max_bitrate, .. } = wanted.quality;
         let first = self.codec(wanted.choice);
         let others = BEST_FIRST.into_iter().filter(|&codec| Some(codec) != first);
         for codec in first.into_iter().chain(others.filter(|_| first.is_some())) {
+            let Some(&Support { max, .. }) = self.support(codec) else { continue };
+            if wanted.size.0 > max.0 || wanted.size.1 > max.1 {
+                continue;
+            }
             let main = Config::new(codec, wanted.size, f64::from(fps), max_bitrate);
             let Some(_main) = self.first_frame(main) else { continue };
             let small = |codec, size| self.first_frame(Config::new(codec, size, 30.0, 3_000_000));
             let low = wanted.low.and_then(|size| small(codec, size));
             let backup = (codec != Codec::H264).then(|| small(Codec::H264, wanted.backup)).flatten();
-            return Working { codec: Some(codec), low: low.is_some(), backup: backup.is_some() };
+            return Some(Working { codec: Some(codec), max, low: low.is_some(), backup: backup.is_some() });
         }
-        Working { codec: None, low: false, backup: false }
+        None
     }
 
     /// O encoder, se abriu e codificou um quadro.
@@ -76,5 +124,43 @@ impl Engine {
         }
         note!("encoder em teste ({config:?}): nenhum quadro");
         None
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const ASKED: Quality = Quality { width: 3840, height: 2160, fps: 60, max_bitrate: 25_000_000 };
+    const PATIENCE: Duration = Duration::from_secs(60);
+
+    fn up_to(height: u32) -> impl Fn(Quality) -> Option<Working> {
+        move |quality| (quality.height <= height).then_some(Working { max: (quality.width, quality.height), ..Working::NONE })
+    }
+
+    /// Regressão: a placa que não passa de 1080p recusava a tela em 4K, e a live ia para o
+    /// processador.
+    #[test]
+    fn placa_que_so_vai_ate_1080p_fica_com_a_live_em_1080p() {
+        let max = |height| descend(ASKED, PATIENCE, up_to(height)).map(|works| works.max);
+        assert_eq!(max(2160), Some((3840, 2160)));
+        assert_eq!(max(1440), Some((2560, 1440)));
+        assert_eq!(max(1088), Some((1920, 1080)));
+        assert_eq!(max(480), None);
+    }
+
+    #[test]
+    fn nao_tenta_o_que_ja_e_menor_nem_insiste_com_placa_travada() {
+        let tries = |asked: Quality, patience| {
+            let mut seen = Vec::new();
+            descend(asked, patience, |quality| {
+                seen.push((quality.width, quality.height));
+                None
+            });
+            seen
+        };
+        assert_eq!(tries(ASKED, PATIENCE).len(), 3);
+        assert_eq!(tries(Quality { width: 1920, height: 1080, ..ASKED }, PATIENCE), [(1920, 1080)]);
+        assert!(tries(ASKED, Duration::ZERO).len() <= 1);
     }
 }

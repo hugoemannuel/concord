@@ -200,7 +200,7 @@ mod tests {
     /// Regressão: a reserva sem lugar na placa tentava abrir nela e derrubava a live.
     #[test]
     fn codec_sem_lugar_na_placa_nao_e_oferecido_por_ela() {
-        let works = |codec, backup| Working { codec, low: false, backup };
+        let works = |codec, backup| Working { codec, backup, ..Working::NONE };
         assert_eq!(room(&works(Some(Codec::H265), true)), bits([Codec::H265, Codec::H264]));
         assert_eq!(room(&works(Some(Codec::H265), false)), bits([Codec::H265]));
         assert_eq!(room(&works(Some(Codec::H264), false)), bits([Codec::H264]));
