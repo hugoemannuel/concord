@@ -31,8 +31,11 @@ export interface ProbeChild {
 /** Driver de vídeo dormindo leva alguns segundos para abrir o codificador. */
 export const PROBE_TIMEOUT_MS = 10_000
 
-/** Pergunta ao helper; null = não respondeu a tempo ou respondeu que não dá. */
-export function probeEncoders(spawnProbe: () => ProbeChild): Promise<NativeLiveEncoder[] | null> {
+/** O que a placa codifica; null = não dá mesmo; `late` = não respondeu (agora). */
+export type ProbeAnswer = NativeLiveEncoder[] | null | 'late'
+
+/** Pergunta ao helper. */
+export function probeEncoders(spawnProbe: () => ProbeChild): Promise<ProbeAnswer> {
   return new Promise((resolve) => {
     let child: ProbeChild
     try {
@@ -41,13 +44,13 @@ export function probeEncoders(spawnProbe: () => ProbeChild): Promise<NativeLiveE
       resolve(null)
       return
     }
-    const finish = (encoders: NativeLiveEncoder[] | null): void => {
+    const finish = (encoders: ProbeAnswer): void => {
       clearTimeout(timer)
       resolve(encoders)
     }
     const timer = setTimeout(() => {
       child.kill()
-      finish(null)
+      finish('late')
     }, PROBE_TIMEOUT_MS)
     const lines = new LineBuffer()
     child.stdout?.setEncoding('utf8')
@@ -58,7 +61,7 @@ export function probeEncoders(spawnProbe: () => ProbeChild): Promise<NativeLiveE
       }
     })
     // Saiu sem dizer nada (no `exit` a resposta ainda pode estar no pipe).
-    child.on('close', () => finish(null))
+    child.on('close', () => finish('late'))
     child.on('error', () => finish(null))
   })
 }
@@ -72,12 +75,13 @@ export interface AvailabilityDeps {
   /** Linux: só placas NVIDIA na máquina. */
   nvidiaOnly: () => boolean
   /** Windows: o que o helper codifica aqui. */
-  encoders: () => Promise<NativeLiveEncoder[] | null>
+  encoders: () => Promise<ProbeAnswer>
 }
 
 async function windowsAvailability(d: AvailabilityDeps): Promise<NativeLiveAvailability> {
   if (!windowsSupported(d.release, d.hidesBorder)) return NATIVE_LIVE_UNAVAILABLE
   const encoders = await d.encoders()
+  if (encoders === 'late') return { ...NATIVE_LIVE_UNAVAILABLE, late: true }
   if (!encoders?.length) return NATIVE_LIVE_UNAVAILABLE
   return { available: true, auto: true, picker: true, encoders }
 }
@@ -87,4 +91,19 @@ export async function nativeLiveAvailability(d: AvailabilityDeps): Promise<Nativ
   if (d.platform === 'win32') return windowsAvailability(d)
   if (d.platform !== 'linux') return NATIVE_LIVE_UNAVAILABLE
   return { available: true, auto: d.nvidiaOnly(), picker: false, encoders: [] }
+}
+
+/**
+ * Perguntar abre o codificador da placa, e a resposta não muda com o app aberto: vale a
+ * primeira. Menos a que não veio a tempo, que a próxima pergunta tenta de novo.
+ */
+export function rememberAnswer(
+  read: () => Promise<NativeLiveAvailability>
+): () => Promise<NativeLiveAvailability> {
+  let answer: Promise<NativeLiveAvailability> | null = null
+  return () =>
+    (answer ??= read().then((availability) => {
+      if (availability.late) answer = null
+      return availability
+    }))
 }

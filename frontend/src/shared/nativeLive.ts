@@ -113,6 +113,8 @@ export interface NativeLiveAvailability {
   picker: boolean
   /** O que a máquina codifica; vazio = o helper não diz (Linux). */
   encoders: NativeLiveEncoder[]
+  /** A placa não respondeu a tempo: não é um "não", e vale perguntar de novo. */
+  late?: boolean
 }
 
 export const NATIVE_LIVE_UNAVAILABLE: NativeLiveAvailability = {

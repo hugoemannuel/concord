@@ -18,7 +18,7 @@ import type { ScreenPicker } from '../screen/screenShareHandlers'
 import { findSource } from '../screen/shareSource'
 import { fromWindow } from '../window/ipcGuard'
 import { logHelperStderr, withoutTokens } from './helperLog'
-import { nativeLiveAvailability, probeEncoders } from './liveCapabilities'
+import { nativeLiveAvailability, probeEncoders, rememberAnswer } from './liveCapabilities'
 import { isOwnLiveServer } from './liveServer'
 import { toNativeSource, type HeldSource } from './liveSource'
 import { NativeLiveHost } from './nativeLiveHost'
@@ -132,10 +132,9 @@ export function setupNativeLive(setup: NativeLiveSetup): void {
 
   // Só a janela principal: o overlay e as atividades não mexem na live.
   const allowed = (event: { sender: unknown }): boolean => fromWindow(event, getWindow)
-  // A resposta não muda com o app aberto, e perguntar abre o codificador da placa.
-  let availability: Promise<NativeLiveAvailability> | null = null
+  const availability = rememberAnswer(() => readAvailability(hidesBorder))
 
-  ipcMain.handle('native-live:availability', () => (availability ??= readAvailability(hidesBorder)))
+  ipcMain.handle('native-live:availability', () => availability())
   ipcMain.handle('native-live:pick', (event) =>
     allowed(event) ? host.pick() : { status: 'cancelled' }
   )
