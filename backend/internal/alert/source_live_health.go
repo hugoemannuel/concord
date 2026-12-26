@@ -34,16 +34,18 @@ func (r *Repository) PeopleWithLiveFailure(ctx context.Context, since time.Time)
 }
 
 // O detalhe do motor_caiu é "ao iniciar · <motivo> · <N> s · <erro>" (ou "no ar · …"). A
-// queda por falta de conexão fica fora: é a internet da pessoa ou o servidor, e as regras
-// da voz já cobrem. Quem usou o motor novo: quem tem leitura dele ou caiu dele.
+// queda por conexão ou por falta da entrada (token) fica fora: é a internet da pessoa ou o
+// servidor, e as regras da voz já cobrem. Só Windows: o motor do Linux é outro. Quem usou o
+// motor novo: quem tem leitura dele ou caiu dele.
 const engineFallsSQL = `
 WITH falls AS (
 	SELECT s.id, s.user_id, s.app_version, split_part(e.detail, ' · ', 2) AS reason
 	FROM live_events e JOIN live_sessions s ON s.id = e.session_id
-	WHERE e.at >= $1 AND e.at < $2 AND e.type = 'motor_caiu' AND split_part(e.detail, ' · ', 2) <> 'connect_failed'
+	WHERE e.at >= $1 AND e.at < $2 AND e.type = 'motor_caiu' AND s.os LIKE 'Windows%'
+		AND split_part(e.detail, ' · ', 2) NOT IN ('connect_failed', 'disconnected', 'token')
 ), tried AS (
 	SELECT s.user_id FROM live_sessions s
-	WHERE s.kind = 'transmite' AND s.last_seen_at >= $1 AND s.started_at < $2
+	WHERE s.kind = 'transmite' AND s.os LIKE 'Windows%' AND s.last_seen_at >= $1 AND s.started_at < $2
 		AND EXISTS (SELECT 1 FROM live_samples x WHERE x.session_id = s.id AND x.engine = 'nativo' AND x.at >= $1 AND x.at < $2)
 	UNION SELECT user_id FROM falls
 )

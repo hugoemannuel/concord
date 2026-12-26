@@ -31,7 +31,8 @@ func (d *liveDB) live(person int, at time.Time) string {
 	d.n++
 	id, user := fmt.Sprintf("10000000-0000-0000-0000-%012d", d.n), fmt.Sprintf("00000000-0000-0000-0000-%012d", person)
 	d.exec(`INSERT INTO users (id) VALUES ($1) ON CONFLICT DO NOTHING`, user)
-	d.exec(`INSERT INTO live_sessions (id, user_id, kind, app_version, started_at, last_seen_at) VALUES ($1, $2, 'transmite', '0.8.0', $3, $3)`, id, user, at)
+	d.exec(`INSERT INTO live_sessions (id, user_id, kind, os, app_version, started_at, last_seen_at)
+		VALUES ($1, $2, 'transmite', 'Windows', '0.8.0', $3, $3)`, id, user, at)
 	return id
 }
 
@@ -74,7 +75,13 @@ func TestRepositoryQuedasDoMotorDaLive(t *testing.T) {
 	d.event(d.live(1, recent), recent, "motor_caiu", "no ar · encoder_failed · 9 s · nvenc")
 	d.event(d.live(6, recent), recent, "motor_caiu", "ao iniciar · publish_failed · 3 s")
 	d.event(d.live(7, recent), recent, "motor_caiu", "ao iniciar · encoder_failed · 3 s")
-	d.event(d.live(2, recent), recent, "motor_caiu", "ao iniciar · connect_failed · 8 s") // conexão: fora
+	for _, network := range []string{"connect_failed", "disconnected", "token"} { // conexão ou servidor: fora
+		d.event(d.live(2, recent), recent, "motor_caiu", "no ar · "+network+" · 8 s")
+	}
+	linux := d.live(9, recent) // o motor do Linux é outro
+	d.exec(`UPDATE live_sessions SET os = 'Linux' WHERE id = $1`, linux)
+	d.samples(1, linux, recent, 60, 60, 8000)
+	d.event(linux, recent, "motor_caiu", "no ar · encoder_failed · 40 s")
 	old := now.Add(-3 * time.Hour)
 	d.event(d.live(8, old), old, "motor_caiu", "no ar · encoder_failed · 1 s")
 	got, err := d.repo.EngineFalls(context.Background(), from, now)
