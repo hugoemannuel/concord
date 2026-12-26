@@ -12,7 +12,8 @@ const ENCODER = {
   name: 'NVENC',
   hardware: true,
   maxWidth: 8192,
-  maxHeight: 8192
+  maxHeight: 8192,
+  maxFps: 60
 }
 
 /** Atende os comandos de `input`, responde em `output` e sai por `exit(código)`. */

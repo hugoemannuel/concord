@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { screenEngine } from '../lib/nativeLiveChoice'
 
-const HEVC = { codec: 'h265' as const, hardware: true, maxWidth: 8192, maxHeight: 8192 }
+const HEVC = { codec: 'h265' as const, hardware: true, maxWidth: 8192, maxHeight: 8192, maxFps: 60 }
 const WINDOWS = { available: true, auto: true, picker: true, encoders: [HEVC] }
 const CHROMIUM = screenEngine({ pref: null, availability: null, failed: false }, 'auto', null)
 const NATIVE = screenEngine({ pref: null, availability: WINDOWS, failed: false }, 'auto', null)
@@ -40,7 +40,11 @@ describe('ScreenQualityControls no motor nativo', () => {
   afterEach(() => void engine.use.mockReturnValue(CHROMIUM))
   const render = (resolution: '1440p' | 'source', compact = false): string =>
     renderToStaticMarkup(
-      <ScreenQualityControls compact={compact} value={{ resolution, frameRate: 60 }} onChange={() => {}} />
+      <ScreenQualityControls
+        compact={compact}
+        value={{ resolution, frameRate: 60 }}
+        onChange={() => {}}
+      />
     )
 
   it('tem 1440p, e a Fonte vai até 4K', () => {
@@ -56,9 +60,17 @@ describe('ScreenQualityControls no motor nativo', () => {
   })
 
   it('sem placa: 60 FPS só onde o processador acompanha', () => {
-    const cpu = { codec: 'vp9' as const, hardware: false, maxWidth: 1920, maxHeight: 1080 }
+    const cpu = {
+      codec: 'vp9' as const,
+      hardware: false,
+      maxWidth: 1920,
+      maxHeight: 1080,
+      maxFps: 30
+    }
     const availability = { ...WINDOWS, encoders: [cpu] }
-    engine.use.mockReturnValue(screenEngine({ pref: null, availability, failed: false }, 'auto', null))
+    engine.use.mockReturnValue(
+      screenEngine({ pref: null, availability, failed: false }, 'auto', null)
+    )
     expect(render('source')).toMatch(/aria-pressed="false"[^>]*disabled=""[^>]*>60 FPS</)
     expect(render('source')).toMatch(/aria-pressed="true"[^>]*>30 FPS</)
     const hd = renderToStaticMarkup(
@@ -120,7 +132,9 @@ describe('ScreenSimulcastOption', () => {
   it('Automático por padrão no seletor, com a explicação da placa de vídeo', () => {
     const html = renderToStaticMarkup(<ScreenQualityControls value={value} onChange={() => {}} />)
     expect(html).toContain('Enviar também em 720p para quem tem internet fraca')
-    expect(html).toMatch(/aria-pressed="true"[^>]*>Automático<\/button><button[^>]*aria-pressed="false"[^>]*>Ligada</)
+    expect(html).toMatch(
+      /aria-pressed="true"[^>]*>Automático<\/button><button[^>]*aria-pressed="false"[^>]*>Ligada</
+    )
     expect(html).toContain('Automático liga quando a sua placa de vídeo aguenta')
     expect(html).toContain('mais pesada para o seu PC')
   })

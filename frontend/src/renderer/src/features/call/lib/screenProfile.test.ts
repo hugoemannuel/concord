@@ -1,15 +1,24 @@
 import { describe, expect, it } from 'vitest'
 import type { NativeLiveEncoder } from '../../../../../shared/nativeLive'
-import { CHROMIUM_PROFILE, NATIVE_PROFILE, nativeProfile, softwareProfile, sourceLimit } from './screenProfile'
+import {
+  CHROMIUM_PROFILE,
+  NATIVE_PROFILE,
+  nativeProfile,
+  softwareProfile,
+  sourceLimit
+} from './screenProfile'
 import { captureSize, qualityFor, screenEncoding } from './screenShareQuality'
 
 const UHD = { width: 3840, height: 2160 }
-const encoder = (maxWidth: number, maxHeight: number, hardware = true): NativeLiveEncoder => ({
-  codec: 'h264',
-  hardware,
-  maxWidth,
-  maxHeight
-})
+const encoder = (
+  maxWidth: number,
+  maxHeight: number,
+  hardware = true,
+  maxFps = 60
+): NativeLiveEncoder => ({ codec: 'h264', hardware, maxWidth, maxHeight, maxFps })
+/** Só o processador, até este tamanho e fps. */
+const cpu = (height: 720 | 1080, maxFps: 30 | 60): NativeLiveEncoder =>
+  encoder((height * 16) / 9, height, false, maxFps)
 
 describe('motor nativo', () => {
   const mbps = (source: MediaTrackSettings, frameRate: 30 | 60): number =>
@@ -58,14 +67,21 @@ describe('nativeProfile', () => {
 
   // Regressão: a tela oferecia 1080p 60 e a live saía em 1080p30, ou em 720p30 com poucos núcleos.
   it('só no processador: oferece o que ele acompanha, e começa por aí', () => {
-    const strong = nativeProfile([encoder(1920, 1080, false)])
+    const strong = nativeProfile([cpu(1080, 30)])
     expect(strong.resolutions).toEqual(['720p', '1080p', 'source'])
     expect(strong.fast).toEqual(['720p'])
     expect(strong.initial).toEqual({ resolution: '1080p', frameRate: 30 })
-    const weak = nativeProfile([encoder(1280, 720, false)])
+    const best = nativeProfile([cpu(1080, 60)])
+    expect(best.fast).toEqual(['720p', '1080p', 'source'])
+    expect(best.initial).toEqual(strong.initial)
+    const weak = nativeProfile([cpu(720, 30)])
     expect(weak.resolutions).toEqual(['720p', 'source'])
     expect(weak.fast).toEqual([])
     expect(weak.initial).toEqual({ resolution: '720p', frameRate: 30 })
+    expect(nativeProfile([cpu(720, 60)])).toMatchObject({
+      fast: ['720p', 'source'],
+      initial: weak.initial
+    })
     expect(nativeProfile([encoder(1920, 1088)])).toMatchObject({
       initial: NATIVE_PROFILE.initial,
       fast: ['720p', '1080p', 'source']
@@ -76,20 +92,20 @@ describe('nativeProfile', () => {
   // internet ruim ("Qualidade reduzida pela sua conexão", descendo e subindo sem parar).
   it('só no processador: não pede mais banda do que ele usa', () => {
     for (const profile of [
-      nativeProfile([encoder(1280, 720, false)]),
-      nativeProfile([encoder(1920, 1080, false)]),
+      nativeProfile([cpu(720, 60)]),
+      nativeProfile([cpu(1080, 60)]),
       softwareProfile(NATIVE_PROFILE)
     ])
       for (const resolution of profile.resolutions)
         for (const frameRate of [30, 60] as const) {
           const { maxBitrate } = screenEncoding({ resolution, frameRate }, UHD, profile)
-          expect(maxBitrate).toBeLessThanOrEqual(5_000_000)
+          expect(maxBitrate).toBeLessThanOrEqual(8_000_000)
         }
     expect(captureSize('source', UHD, softwareProfile(NATIVE_PROFILE)).height).toBe(1080)
   })
 
   it('uma escolha que o motor não faz vira a mais próxima que ele faz', () => {
-    const strong = nativeProfile([encoder(1920, 1080, false)])
+    const strong = nativeProfile([cpu(1080, 30)])
     const best = { resolution: '1440p', frameRate: 60 } as const
     expect(qualityFor(best, strong)).toEqual({ resolution: 'source', frameRate: 30 })
     expect(qualityFor({ ...best, resolution: '720p' }, strong).frameRate).toBe(60)

@@ -26,7 +26,10 @@ describe('parseNativeLiveEvent', () => {
 
   it('estatísticas: só objetos', () => {
     const line = JSON.stringify({ event: 'stats', stats: [{ type: 'outbound-rtp' }, 3, null] })
-    expect(parseNativeLiveEvent(line)).toEqual({ event: 'stats', stats: [{ type: 'outbound-rtp' }] })
+    expect(parseNativeLiveEvent(line)).toEqual({
+      event: 'stats',
+      stats: [{ type: 'outbound-rtp' }]
+    })
   })
 
   it('erro só com código conhecido', () => {
@@ -58,17 +61,28 @@ describe('parseNativeLiveEvent', () => {
       event: 'source',
       minimized: true
     })
-    expect(parseNativeLiveEvent('{"event":"source"}')).toEqual({ event: 'source', minimized: false })
+    expect(parseNativeLiveEvent('{"event":"source"}')).toEqual({
+      event: 'source',
+      minimized: false
+    })
     expect(
       parseNativeLiveEvent('{"event":"error","code":"capture_failed","message":""}')
     ).toMatchObject({ code: 'capture_failed' })
-    expect(
-      parseNativeLiveEvent('{"event":"error","code":"encoder_failed","message":"x"}')
-    ).toEqual({ event: 'error', code: 'encoder_failed', message: 'x' })
+    expect(parseNativeLiveEvent('{"event":"error","code":"encoder_failed","message":"x"}')).toEqual(
+      { event: 'error', code: 'encoder_failed', message: 'x' }
+    )
   })
 
   it('capacidades: só codecs conhecidos com tamanho', () => {
-    const nvenc = { codec: 'h265', api: 'nvenc', name: 'NVENC', hardware: true, maxWidth: 8192, maxHeight: 8192 }
+    const nvenc = {
+      codec: 'h265',
+      api: 'nvenc',
+      name: 'NVENC',
+      hardware: true,
+      maxWidth: 8192,
+      maxHeight: 8192,
+      maxFps: 60
+    }
     const line = JSON.stringify({
       event: 'capabilities',
       supported: true,
@@ -77,7 +91,7 @@ describe('parseNativeLiveEvent', () => {
     expect(parseNativeLiveEvent(line)).toEqual({
       event: 'capabilities',
       supported: true,
-      encoders: [{ codec: 'h265', hardware: true, maxWidth: 8192, maxHeight: 8192 }]
+      encoders: [{ codec: 'h265', hardware: true, maxWidth: 8192, maxHeight: 8192, maxFps: 60 }]
     })
     expect(parseNativeLiveEvent('{"event":"capabilities"}')).toEqual({
       event: 'capabilities',
@@ -129,14 +143,18 @@ describe('parseNativeLiveStart', () => {
   })
 
   it('codec desconhecido (VP8 não existe no motor nativo) vira automático', () => {
-    expect(parseNativeLiveStart({ url: 'wss://x', token: 'j', quality, codec: 'vp8' })?.codec).toBe('auto')
+    expect(parseNativeLiveStart({ url: 'wss://x', token: 'j', quality, codec: 'vp8' })?.codec).toBe(
+      'auto'
+    )
   })
 
   it('recusa endereço, token ou degrau inválidos', () => {
     expect(parseNativeLiveStart({ url: 'file:///etc', token: 'jwt', quality })).toBeNull()
     expect(parseNativeLiveStart({ url: 'https://x', token: 'jwt', quality })).toBeNull()
     expect(parseNativeLiveStart({ url: 'wss://x', token: '', quality })).toBeNull()
-    expect(parseNativeLiveStart({ url: 'wss://x', token: 'jwt', quality: { ...quality, fps: 120 } })).toBeNull()
+    expect(
+      parseNativeLiveStart({ url: 'wss://x', token: 'jwt', quality: { ...quality, fps: 120 } })
+    ).toBeNull()
     expect(parseNativeLiveStart(null)).toBeNull()
   })
 })
@@ -149,7 +167,9 @@ describe('parseNativeLiveQuality', () => {
       fps: 60,
       maxBitrate: 1
     })
-    expect(parseNativeLiveQuality({ width: 1280.5, height: 720, fps: 30, maxBitrate: 1 })).toBeNull()
+    expect(
+      parseNativeLiveQuality({ width: 1280.5, height: 720, fps: 30, maxBitrate: 1 })
+    ).toBeNull()
     expect(parseNativeLiveQuality({ width: 1280, height: 1, fps: 30, maxBitrate: 1 })).toBeNull()
     expect(parseNativeLiveQuality({ width: 1280, height: 720, fps: 0, maxBitrate: 1 })).toBeNull()
     expect(parseNativeLiveQuality({ width: 1280, height: 720, fps: 30, maxBitrate: 0 })).toBeNull()
@@ -159,7 +179,11 @@ describe('parseNativeLiveQuality', () => {
 
 describe('nativeLiveEnd', () => {
   it('parou de propósito, a sala caiu ou o motor falhou', () => {
-    expect(['stopped', 'capture_ended', 'removed'].map(nativeLiveEnd)).toEqual(['clean', 'clean', 'clean'])
+    expect(['stopped', 'capture_ended', 'removed'].map(nativeLiveEnd)).toEqual([
+      'clean',
+      'clean',
+      'clean'
+    ])
     expect(nativeLiveEnd('disconnected')).toBe('dropped')
     expect(['helper_exit', 'publish_failed', 'timeout'].map(nativeLiveEnd)).toEqual([
       'failed',

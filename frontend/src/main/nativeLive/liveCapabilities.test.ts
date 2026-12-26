@@ -12,8 +12,14 @@ import {
   type AvailabilityDeps
 } from './liveCapabilities'
 
-const NVENC = { codec: 'h265' as const, hardware: true, maxWidth: 8192, maxHeight: 8192 }
-const CPU = { codec: 'vp9' as const, hardware: false, maxWidth: 1920, maxHeight: 1080 }
+const NVENC = {
+  codec: 'h265' as const,
+  hardware: true,
+  maxWidth: 8192,
+  maxHeight: 8192,
+  maxFps: 60
+}
+const CPU = { codec: 'vp9' as const, hardware: false, maxWidth: 1920, maxHeight: 1080, maxFps: 30 }
 
 class FakeProbe extends EventEmitter {
   stdout = new PassThrough()

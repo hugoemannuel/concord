@@ -121,6 +121,8 @@ pub struct EncoderInfo {
     pub hardware: bool,
     pub max_width: u32,
     pub max_height: u32,
+    /// A quantos fps ele vai no maior tamanho.
+    pub max_fps: u32,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -286,10 +288,11 @@ mod tests {
             hardware: true,
             max_width: 8192,
             max_height: 8192,
+            max_fps: 60,
         };
         assert_eq!(
             event_line(&Event::Capabilities { supported: true, encoders: vec![encoder] }),
-            r#"{"event":"capabilities","supported":true,"encoders":[{"codec":"h265","api":"nvenc","name":"NVENC","hardware":true,"maxWidth":8192,"maxHeight":8192}]}"#
+            r#"{"event":"capabilities","supported":true,"encoders":[{"codec":"h265","api":"nvenc","name":"NVENC","hardware":true,"maxWidth":8192,"maxHeight":8192,"maxFps":60}]}"#
         );
     }
 }

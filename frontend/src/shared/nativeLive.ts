@@ -40,8 +40,7 @@ export interface NativeLiveBounds {
 }
 
 export type NativeLiveSource =
-  | { kind: 'window'; hwnd: number }
-  | { kind: 'screen'; index: number; bounds?: NativeLiveBounds }
+  { kind: 'window'; hwnd: number } | { kind: 'screen'; index: number; bounds?: NativeLiveBounds }
 
 /** O `start` que o main manda ao helper: o pedido do renderer e o que só o main sabe. */
 export interface NativeLiveCommand extends Omit<NativeLiveStart, 'resume'> {
@@ -66,6 +65,8 @@ export interface NativeLiveEncoder {
   hardware: boolean
   maxWidth: number
   maxHeight: number
+  /** A quantos fps ele vai no maior tamanho. */
+  maxFps: number
 }
 
 export type NativeLiveErrorCode =
@@ -157,13 +158,14 @@ const isSide = (value: unknown): value is number => isNumber(value) && value > 0
 
 function parseEncoder(raw: unknown): NativeLiveEncoder[] {
   if (!isObject(raw) || !CODECS.has(raw.codec)) return []
-  if (!isSide(raw.maxWidth) || !isSide(raw.maxHeight)) return []
+  if (!isSide(raw.maxWidth) || !isSide(raw.maxHeight) || !isSide(raw.maxFps)) return []
   return [
     {
       codec: raw.codec as NativeLiveVideoCodec,
       hardware: raw.hardware === true,
       maxWidth: raw.maxWidth,
-      maxHeight: raw.maxHeight
+      maxHeight: raw.maxHeight,
+      maxFps: raw.maxFps
     }
   ]
 }
@@ -180,7 +182,9 @@ const PARSERS: Record<string, (raw: Raw) => NativeLiveEvent | null> = {
       ? { event: 'capturing', width: raw.width, height: raw.height }
       : null,
   published: (raw) =>
-    isString(raw.codec) ? { event: 'published', codec: raw.codec, audio: raw.audio === true } : null,
+    isString(raw.codec)
+      ? { event: 'published', codec: raw.codec, audio: raw.audio === true }
+      : null,
   stats: (raw) =>
     Array.isArray(raw.stats) ? { event: 'stats', stats: raw.stats.filter(isObject) } : null,
   preview: parsePreview,
@@ -231,7 +235,8 @@ export function parseNativeLiveQuality(value: unknown): NativeLiveQuality | null
  * processo que venham junto são ignorados: quem preenche isso é o main.
  */
 export function parseNativeLiveStart(value: unknown): NativeLiveStart | null {
-  if (!isObject(value) || !isString(value.url) || !isString(value.token) || !value.token) return null
+  if (!isObject(value) || !isString(value.url) || !isString(value.token) || !value.token)
+    return null
   if (!/^wss?:\/\//.test(value.url)) return null
   const quality = parseNativeLiveQuality(value.quality)
   if (!quality) return null

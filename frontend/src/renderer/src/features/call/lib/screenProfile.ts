@@ -87,13 +87,13 @@ function upTo(profile: ScreenProfile, width: number, height: number): ScreenProf
 }
 
 /** O teto de banda do codificador do processador. */
-const SOFTWARE_BITRATE = 5_000_000
+const SOFTWARE_BITRATE = 8_000_000
 
 /**
- * O que o processador acompanha (native/concord-live/src/win/software.rs): 60 fps só em
- * 720p, e nem isso no computador com poucos núcleos, em que o helper anuncia 720p.
+ * O que o processador acompanha (native/concord-live/src/win/software.rs): o maior tamanho
+ * vai a `maxFps`, e o que for menor que ele, a 60 fps.
  */
-export function softwareProfile(native: ScreenProfile): ScreenProfile {
+export function softwareProfile(native: ScreenProfile, maxFps = 30): ScreenProfile {
   const { resolutions, presets, ...profile } = upTo(native, FULL_HD.width, FULL_HD.height)
   const cap = ({ box, bitrate }: ScreenPreset): ScreenPreset => ({
     box,
@@ -103,10 +103,11 @@ export function softwareProfile(native: ScreenProfile): ScreenProfile {
     }
   })
   const strong = resolutions.includes('1080p')
+  const slow: readonly ScreenResolution[] = maxFps < 60 ? [strong ? '1080p' : '720p', 'source'] : []
   return {
     ...profile,
     resolutions,
-    fast: strong ? ['720p'] : [],
+    fast: resolutions.filter((r) => !slow.includes(r)),
     initial: { resolution: strong ? '1080p' : '720p', frameRate: 30 },
     presets: {
       '720p': cap(presets['720p']),
@@ -128,5 +129,6 @@ export function nativeProfile(encoders: readonly NativeLiveEncoder[]): ScreenPro
   const height = Math.max(...encoders.map((encoder) => encoder.maxHeight))
   if (width >= UHD.width && height >= UHD.height) return NATIVE_PROFILE
   const profile = upTo(NATIVE_PROFILE, width, height)
-  return encoders.some((encoder) => encoder.hardware) ? profile : softwareProfile(profile)
+  if (encoders.some((encoder) => encoder.hardware)) return profile
+  return softwareProfile(profile, Math.max(...encoders.map((encoder) => encoder.maxFps)))
 }

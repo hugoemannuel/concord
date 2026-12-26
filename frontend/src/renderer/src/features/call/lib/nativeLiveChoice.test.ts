@@ -16,8 +16,14 @@ const LINUX = { available: true, picker: false, encoders: [] }
 const NVIDIA = { ...LINUX, auto: true }
 const AMD = { ...LINUX, auto: false }
 const MISSING = { ...AMD, available: false }
-const HARDWARE = { codec: 'h265' as const, hardware: true, maxWidth: 8192, maxHeight: 8192 }
-const CPU = { codec: 'h264' as const, hardware: false, maxWidth: 3840, maxHeight: 2160 }
+const HARDWARE = {
+  codec: 'h265' as const,
+  hardware: true,
+  maxWidth: 8192,
+  maxHeight: 8192,
+  maxFps: 60
+}
+const CPU = { codec: 'h264' as const, hardware: false, maxWidth: 3840, maxHeight: 2160, maxFps: 60 }
 const WINDOWS = { available: true, auto: true, picker: true, encoders: [HARDWARE, CPU] }
 const choice = (
   pref: boolean | null,
@@ -82,8 +88,18 @@ describe('o que o motor da live oferece', () => {
 
 describe('hasLayers', () => {
   it('só com a camada extra o envio tem nome (rid)', () => {
-    expect(hasLayers([{ type: 'outbound-rtp', rid: '' }, { type: 'codec', rid: 'x' }])).toBe(false)
-    expect(hasLayers([{ type: 'outbound-rtp', rid: 'q' }, { type: 'outbound-rtp', rid: 'f' }])).toBe(true)
+    expect(
+      hasLayers([
+        { type: 'outbound-rtp', rid: '' },
+        { type: 'codec', rid: 'x' }
+      ])
+    ).toBe(false)
+    expect(
+      hasLayers([
+        { type: 'outbound-rtp', rid: 'q' },
+        { type: 'outbound-rtp', rid: 'f' }
+      ])
+    ).toBe(true)
   })
 })
 
@@ -124,7 +140,11 @@ describe('nativeQuality', () => {
 
   it('4K a 60 fps no perfil nativo', () => {
     expect(
-      nativeQuality({ resolution: 'source', frameRate: 60 }, { width: 3840, height: 2160 }, NATIVE_PROFILE)
+      nativeQuality(
+        { resolution: 'source', frameRate: 60 },
+        { width: 3840, height: 2160 },
+        NATIVE_PROFILE
+      )
     ).toEqual({
       width: 3840,
       height: 2160,
@@ -153,7 +173,10 @@ describe('nativeStatsReport', () => {
 
 describe('stampNativeStats', () => {
   it('regressão: o helper manda o tempo do libwebrtc em µs; vale a hora de chegada, em ms', () => {
-    const stats = stampNativeStats([{ id: 'OT1', timestamp: 1_764_000_000_000_000 }], 1_764_000_000_000)
+    const stats = stampNativeStats(
+      [{ id: 'OT1', timestamp: 1_764_000_000_000_000 }],
+      1_764_000_000_000
+    )
     expect(stats[0]).toEqual({ id: 'OT1', timestamp: 1_764_000_000_000 })
   })
 

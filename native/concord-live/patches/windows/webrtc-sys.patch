@@ -10,6 +10,42 @@ index 3791253..fe94f4f 100644
      ]);
  
      if is_desktop {
+diff --git a/src/peer_connection_factory.cpp b/src/peer_connection_factory.cpp
+index ecdb52d..248e9ec 100644
+--- a/src/peer_connection_factory.cpp
++++ b/src/peer_connection_factory.cpp
+@@ -101,6 +101,23 @@ class EnableFlexFecFieldTrials final : public webrtc::FieldTrialsView {
+   }
+ };
+ 
++// Salinha: o VP9 do processador mais rápido que o padrão (7 até 1080p). Gasta menos,
++// a imagem sai melhor em tela, e 1080p passa a caber em 60 fps (docs/adr/0135).
++class FastVp9FieldTrials final : public webrtc::FieldTrialsView {
++ public:
++  std::string Lookup(absl::string_view key) const override {
++    if (key == "WebRTC-VP9-PerformanceFlags") {
++      return "use_per_layer_speed,min_pixel_count:0|1440000,"
++             "base_layer_speed:8|9,high_layer_speed:8|9,deblock_mode:0|0";
++    }
++    return "";
++  }
++
++  std::unique_ptr<webrtc::FieldTrialsView> CreateCopy() const override {
++    return std::make_unique<FastVp9FieldTrials>();
++  }
++};
++
+ // An Environment accepts a single FieldTrialsView, so to enable several
+ // independent trial groups we combine their views into one. Lookup delegates
+ // to each sub-view and returns the first non-empty result.
+@@ -141,6 +158,7 @@ webrtc::Environment CreateEnvironment(bool zero_playout_delay,
+   // Always advertise and accept FlexFEC repair streams. How much protection a
+   // sender generates is set per track through RtpParameters::fec_protection.
+   views.push_back(std::make_unique<EnableFlexFecFieldTrials>());
++  views.push_back(std::make_unique<FastVp9FieldTrials>());
+   if (zero_playout_delay) {
+     views.push_back(std::make_unique<ZeroPlayoutDelayFieldTrials>());
+   }
 diff --git a/src/rtp_parameters.cpp b/src/rtp_parameters.cpp
 index ff950ef..ab27c91 100644
 --- a/src/rtp_parameters.cpp

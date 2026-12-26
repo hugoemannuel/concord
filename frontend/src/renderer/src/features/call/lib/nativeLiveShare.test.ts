@@ -59,7 +59,13 @@ const BEST = { resolution: 'source', frameRate: 60 } as const
 const CHROMIUM = { next: 'chromium', sourceId: 'window:42:0', quality: BEST } as const
 
 function available(picker: boolean, auto = true, pref: boolean | null = null): void {
-  const hardware = { codec: 'h265' as const, hardware: true, maxWidth: 8192, maxHeight: 8192 }
+  const hardware = {
+    codec: 'h265' as const,
+    hardware: true,
+    maxWidth: 8192,
+    maxHeight: 8192,
+    maxFps: 60
+  }
   const availability = { available: true, auto, picker, encoders: picker ? [hardware] : [] }
   useNativeLiveStore.setState({
     pref,

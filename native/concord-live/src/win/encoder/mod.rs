@@ -21,7 +21,7 @@ use windows::Win32::Graphics::Gdi::HMONITOR;
 
 use super::frame::{Frame, FramePool};
 use super::gpu::{adapters, Adapter, Gpu, VENDOR_NVIDIA};
-use crate::protocol::{CodecChoice, EncoderChoice, EncoderInfo, Quality};
+use crate::protocol::{CodecChoice, EncoderChoice, EncoderInfo, Quality, MAX_FPS};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Codec {
@@ -171,6 +171,7 @@ impl Support {
             hardware: true,
             max_width: self.max.0,
             max_height: self.max.1,
+            max_fps: MAX_FPS,
         }
     }
 }

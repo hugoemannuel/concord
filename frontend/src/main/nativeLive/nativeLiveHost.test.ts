@@ -262,7 +262,7 @@ describe('NativeLiveHost', () => {
 describe('capacidades pelo helper', () => {
   it('pergunta ao processo de verdade', { timeout: PROCESS_TIMEOUT_MS }, async () => {
     expect(await probeEncoders(() => spawnFake(['capacidades']))).toEqual([
-      { codec: 'h265', hardware: true, maxWidth: 8192, maxHeight: 8192 }
+      { codec: 'h265', hardware: true, maxWidth: 8192, maxHeight: 8192, maxFps: 60 }
     ])
   })
 })

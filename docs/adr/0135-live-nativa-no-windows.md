@@ -37,8 +37,9 @@ O helper `native/concord-live` ganha o alvo `x86_64-pc-windows-msvc`, com LiveKi
 - **Tudo na placa**: a textura capturada é reduzida e convertida para NV12 (BT.709) por shader e entregue ao encoder
   sem passar pela memória do processador.
 - **Encoder**: NVENC direto na NVIDIA; Media Foundation (MFT de hardware) em AMD, Intel e Qualcomm; processador por
-  último. Ordem de codec: AV1, H.265, H.264 na placa e, sem placa, VP9 no processador (1080p30 ou 720p60; com menos
-  de 8 núcleos lógicos, 720p30).
+  último. Ordem de codec: AV1, H.265, H.264 na placa e, sem placa, VP9 no processador: 1080p60 com 12
+  núcleos lógicos ou mais, 1080p30 (ou 720p60) com 8, 720p60 com 4 e 720p30 abaixo disso. Os núcleos só contam quando
+  nenhum encoder da placa serve.
 - **WebRTC no comando**: o encoder entra na fábrica do `webrtc-sys` por uma interface C. Controle de banda, pedido de
   quadro-chave, camadas, retransmissão e estatísticas continuam sendo os do WebRTC.
 - **Codec de reserva** (H.264) publicado só quando alguém na sala não decodifica o principal, como o SDK JS faz.
@@ -96,8 +97,6 @@ chegaram a aparecer; VMAF do que chegou contra a fonte.
 | | nativo, Media Foundation | 59,8 fps | 99% | 56/72 ms | 0,23 | 99,9 |
 | 1440p60, texto | nativo, NVENC | 59,9 fps | 100% | 82/87 ms | 0,20 | 100 |
 | 1080p60, jogo, 8 Mbps | nativo, NVENC | 59,8 fps | 100% | 53/60 ms | 0,24 | 98,9 |
-| 1080p30, sem placa | Chromium | 25,6 fps | 86% | 163/181 ms | 1,24 | n/d |
-| | nativo, VP9 | 29,9 fps | 100% | 68/71 ms | 1,71 | n/d |
 
 No app de verdade (`scripts/e2e-native-live-win.mjs`), 1440p e 4K chegam a 60 fps a quem assiste; com o motor derrubado
 no meio, o Chromium assume a mesma janela em 2,2 s.
@@ -114,9 +113,38 @@ Com a internet de quem transmite limitada (simulador UDP temporário, não versi
 
 Todos os degraus do app, com a banda de cada um, chegam ao tamanho e ao fps pedidos: 720p, 1080p, 1440p e 4K, a 30 e a
 60, em NVENC e Media Foundation, H.264 e H.265, com a janela cobrindo ou não o monitor. Vale também para jogos a 75, 100,
-165 e 400 fps na fonte e com a placa a 90%. Sem placa, 720p60 e 1080p30.
+165 e 400 fps na fonte e com a placa a 90%.
 
 Janelas de lado ímpar ou fora de múltiplo de 4 (1367×767, 1920×1032): VMAF 100 no texto, sem reamostrar.
+
+### Sem encoder na placa
+
+Tudo no processador (Ryzen 7 5700X, 16 núcleos lógicos), jogo na tela:
+
+| Cenário | Motor | Quadros distintos | Cobertura | Latência média/p95 | Processador | VMAF |
+|---|---|---|---|---|---|---|
+| 1080p60, 8 Mbps | Chromium, H.264 | 44,9 fps | 75% | 83/97 ms | 1,39 núcleo | 64,0 |
+| | nativo, VP9 | 59,8 fps | 99% | 53/63 ms | 2,08 | 84,5 |
+| 1080p30, 5 Mbps | Chromium, H.264 | 23,8 fps | 79% | 170/187 ms | 1,24 | 73,9 |
+| | nativo, VP9 | 30,0 fps | 100% | 51/60 ms | 1,07 | 87,1 |
+| 720p60, 4,5 Mbps | Chromium, H.264 | 54,4 fps | 91% | 62/75 ms | 0,92 | 79,7 |
+| | nativo, VP9 | 59,8 fps | 100% | 42/47 ms | 1,28 | 82,9 |
+
+Computador mais fraco, simulado prendendo o transmissor e a fonte a menos núcleos, metade deles tomada por um laço sem
+fim (`medir.mjs --nucleos N --ocupados M`):
+
+| Núcleos lógicos | Cenário | Quadros distintos | Processador |
+|---|---|---|---|
+| 4, 2 ocupados | 720p60 | 60,0 fps | 1,79 |
+| 4, 2 ocupados | 1080p30 | 30,0 fps | 1,55 |
+| 8, 4 ocupados | 720p60 | 59,8 fps | 1,69 |
+| 8, 4 ocupados | 1080p30 | 30,0 fps | 1,39 |
+| 8, 4 ocupados | 1080p60 | 53,0 fps | 2,52 |
+| 12, 6 ocupados | 1080p60 | 53,8 fps | 2,50 |
+| 4, 2 ocupados, **com placa** | 4K60 | 59,8 fps | 0,20 |
+
+No processador, 1440p30 também cabe (VMAF 95, 2,2 núcleos), mas 1440p60 não (43 fps): ficou de fora por ser um caso
+raro. O AV1 (libaom) dá em 1080p30 a mesma imagem do VP9 com o triplo do processador (3,2 núcleos).
 
 ## O que as medições mudaram
 
@@ -146,6 +174,9 @@ Janelas de lado ímpar ou fora de múltiplo de 4 (1367×767, 1920×1032): VMAF 1
   subido só na live, chega na primeira amostra.
 - **Processador**: no modo de tela do WebRTC o OpenH264 leva 56 ms por quadro em 1080p e o VP9 descarta quadros; fora
   dele, 31 ms e nenhum descarte. O VP9 fica com a melhor imagem que ainda cabe em dois núcleos.
+- **Velocidade do VP9**: a do WebRTC é a 7. Na 8 (até 1440×1000) e na 9 (acima disso) ele gasta de 15 a 30% menos, a
+  imagem não piora (720p60 foi de VMAF 80,5 para 82,9), e 1080p60 sobe de 53 para 60 fps. Vai pelo ajuste do próprio
+  WebRTC (`WebRTC-VP9-PerformanceFlags`). Subir a prioridade do processo não ajudou com o processador ocupado.
 - **Prioridade da GPU**: subir a do processo não ajudou com a placa saturada por um jogo; ficou de fora.
 
 ## Limites conhecidos
@@ -155,7 +186,11 @@ Janelas de lado ímpar ou fora de múltiplo de 4 (1367×767, 1920×1032): VMAF 1
 - 4K foi medido com uma janela de 3840×2160 num monitor de 1440p.
 - Num PC com duas placas vale o encoder da que desenha o monitor, onde a imagem já está, mesmo que a outra tenha um codec
   melhor. A outra só assume se a do monitor não oferecer nenhum, com uma cópia a mais entre as duas. Não foi medido.
+- Sem encoder na placa, os limites por núcleos vêm de um processador rápido (Zen 3). Um antigo, com os mesmos núcleos,
+  pode ficar abaixo do fps pedido.
 - Quem assiste continua decodificando no Chromium.
+- No Linux, trocar a qualidade com a live no ar ainda não muda a banda nem o fps:
+  [live-nativa-linux.md](../live-nativa-linux.md).
 - No Windows 10 o sistema desenha uma borda amarela na tela de quem transmite, como já fazia na captura do Chromium.
   Quem ligou "Ocultar borda amarela ao transmitir" continua no Chromium lá, que tem a captura antiga, sem borda.
 - Na primeira live o Firewall do Windows pode perguntar sobre o `concord-live.exe`, como já fazia com o `salinha.exe`: o
