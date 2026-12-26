@@ -9,6 +9,8 @@ use super::load::{Overload, Recovery, Stall};
 use super::{Backend, Config, Effort, Engine, Sink, Submit};
 use crate::win::convert::Converter;
 use crate::win::frame::{Crop, Frame, FramePool};
+use crate::win::meter::{timed, Stopwatch, METER};
+use crate::win::pipeline::now;
 
 /// Abaixo disso a mudança de banda não vale mexer no encoder.
 const BITRATE_STEP: f64 = 0.02;
@@ -110,6 +112,8 @@ pub struct Encoder {
     // O WebRTC chama de uma fila só, mas as estatísticas leem o nome de outra.
     state: Mutex<State>,
     name: &'static CStr,
+    /// Só dos quadros no tamanho da live: a camada pequena e a reserva não são medidas.
+    watch: Arc<Stopwatch>,
 }
 
 impl Encoder {
@@ -117,15 +121,17 @@ impl Encoder {
     pub fn open(engine: Arc<Engine>, config: Config, sink: Sink) -> Result<Self, String> {
         let limit = config.fps;
         let config = config.at(engine.fps(limit));
+        let watch = Arc::new(Stopwatch::default());
         let open: Open = {
-            let engine = engine.clone();
+            let (engine, sink) = (engine.clone(), timed(sink, watch.clone()));
             Box::new(move |config| engine.open(config, sink.clone()))
         };
         let backend = open(config)?;
         let name = backend.name();
         let Config { width, height, fps, effort, .. } = config;
         note!("encoder: {} {width}x{height}@{fps} {effort:?}", name.to_string_lossy());
-        Ok(Self { engine, open, size: (width, height), limit, state: Mutex::new(State::new(backend, config)), name })
+        let state = Mutex::new(State::new(backend, config));
+        Ok(Self { engine, open, size: (width, height), limit, state, name, watch })
     }
 
     pub fn encode(&self, frame: &Arc<Frame>, crop: Crop, id: u64, key: bool) -> Result<Submit, String> {
@@ -150,7 +156,8 @@ impl Encoder {
 
     fn submit(&self, state: &mut State, frame: &Arc<Frame>, crop: Crop, id: u64, key: bool) -> Result<Submit, String> {
         let resized;
-        let frame = if crop == frame.whole() && (frame.width, frame.height) == self.size {
+        let whole = crop == frame.whole() && (frame.width, frame.height) == self.size;
+        let frame = if whole {
             frame
         } else {
             match self.shrink(state, frame, crop)? {
@@ -160,7 +167,13 @@ impl Encoder {
             &resized
         };
         let backend = state.backend.as_mut().ok_or("encoder fechado")?;
+        if whole {
+            self.watch.start(id, now());
+        }
         let submitted = backend.submit(frame, id, key || state.needs_key)?;
+        if whole && submitted == Submit::Full {
+            METER.refused.add();
+        }
         state.needs_key &= submitted == Submit::Full;
         Ok(submitted)
     }
@@ -189,7 +202,11 @@ impl Encoder {
     fn go_fast(&self, state: &mut State) -> Result<(), String> {
         note!("encoder: a placa não acompanha, passando para o modo rápido");
         state.recovery.slowed(Instant::now());
-        state.no_fast = !self.reopen(state, Config { effort: Effort::Fast, ..state.config })?;
+        let opened = self.reopen(state, Config { effort: Effort::Fast, ..state.config })?;
+        if opened {
+            METER.fast.add();
+        }
+        state.no_fast = !opened;
         Ok(())
     }
 

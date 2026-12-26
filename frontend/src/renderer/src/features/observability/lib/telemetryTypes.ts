@@ -24,7 +24,25 @@ export interface MediaSignals {
   cam_freezes: number | null
 }
 
-export interface TelemetrySample extends MediaSignals {
+/** O motor da minha live (docs/adr/0136); nulos nos outros tipos e no que o Chromium não conta. */
+export interface EngineSignals {
+  engine: 'nativo' | 'chromium' | null
+  /** O codificador em uso e a placa em que ele roda (só o nativo diz a placa). */
+  encoder: string | null
+  encoder_gpu: string | null
+  /** Quadros novos/s que a tela ou o jogo entregou, antes de reduzir ao fps escolhido. */
+  source_fps: number | null
+  /** ms por quadro até a live pegá-lo e para convertê-lo. */
+  capture_ms: number | null
+  convert_ms: number | null
+  /** Quadros perdidos no intervalo por falta de textura livre e pelo codificador. */
+  drop_capture: number | null
+  drop_encode: number | null
+  /** A banda pedida ao codificador (a enviada é bitrate_kbps). */
+  target_kbps: number | null
+}
+
+export interface TelemetrySample extends MediaSignals, EngineSignals {
   seconds: number
   codec: string
   hardware: boolean | null
@@ -129,7 +147,22 @@ export function emptySample(): TelemetrySample {
     concealed_pct: null,
     recv_loss_pct: null,
     connect_ms: null,
-    ...emptyMedia()
+    ...emptyMedia(),
+    ...emptyEngine()
+  }
+}
+
+function emptyEngine(): EngineSignals {
+  return {
+    engine: null,
+    encoder: null,
+    encoder_gpu: null,
+    source_fps: null,
+    capture_ms: null,
+    convert_ms: null,
+    drop_capture: null,
+    drop_encode: null,
+    target_kbps: null
   }
 }
 

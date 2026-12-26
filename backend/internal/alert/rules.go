@@ -10,6 +10,7 @@ type Sources interface {
 	backupSource
 	egressSource
 	impactSource
+	liveHealthSource
 }
 
 // Rules: as regras avaliadas a cada minuto. Regra nova = um rule_<nome>.go
@@ -37,6 +38,9 @@ func Rules(src Sources) []Rule {
 		capacityRule(src),
 		errorSpikeRule(src),
 		decoderFailingRule(src),
+		liveStartFailuresRule(src),
+		liveEngineRule(src),
+		slowLivesRule(src),
 	}
 }
 

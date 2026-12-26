@@ -50,15 +50,20 @@ export function describeCodecChoice(choice: CodecChoice): string {
 /**
  * A live pelo motor nativo (ADR 0031 e 0135): o codec publicado, na placa ou no
  * processador (powerEfficientEncoder do helper; null = ainda não disse). O
- * "nativo:" é o que separa as lives nativas no painel (ADR 0074).
+ * "nativo:" é o que separa as lives nativas no painel (ADR 0074). `asked`: o codec que a
+ * pessoa escolheu em Avançado, se não deixou no automático.
  */
 export function describeNativeChoice(
   codec: string,
   hardware: boolean | null,
-  sound?: ScreenSound
+  sound?: ScreenSound,
+  asked: ScreenCodecPreference = 'auto'
 ): string {
   const place = where(hardware === null ? null : hardware ? 'hardware' : 'software')
-  return `nativo: ${codec} ${place}${sound ? ` | som: ${sound}` : ''}`
+  const parts = [`nativo: ${codec} ${place}`]
+  if (sound) parts.push(`som: ${sound}`)
+  if (asked !== 'auto') parts.push(`pediu: ${asked}`)
+  return parts.join(' | ')
 }
 
 // A última escolha, até a telemetria levar (fora do callStore).

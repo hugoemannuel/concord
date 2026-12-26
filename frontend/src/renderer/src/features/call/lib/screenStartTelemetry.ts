@@ -44,12 +44,19 @@ export function noteLiveFailure(stage: LiveStartStage, err: unknown, now = Date.
   failures = [...failures, event].slice(-MAX_FAILURES)
 }
 
-/** A etapa que rejeitou fica anotada; o erro segue para quem chamou. */
-export async function failingAs<T>(stage: LiveStartStage, run: Promise<T>): Promise<T> {
+/**
+ * A etapa que rejeitou fica anotada; o erro segue para quem chamou. `stopped`: a captura já
+ * acabou (a pessoa parou ou saiu da chamada no meio), e isso não é falha.
+ */
+export async function failingAs<T>(
+  stage: LiveStartStage,
+  run: Promise<T>,
+  stopped: () => boolean = () => false
+): Promise<T> {
   try {
     return await run
   } catch (err) {
-    noteLiveFailure(stage, err)
+    if (!stopped()) noteLiveFailure(stage, err)
     throw err
   }
 }

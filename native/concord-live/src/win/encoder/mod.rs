@@ -18,7 +18,7 @@ pub use self::rehearsal::{Wanted, Working};
 
 use std::ffi::CStr;
 use std::sync::atomic::{AtomicU32, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use windows::Win32::Graphics::Gdi::HMONITOR;
 
@@ -199,11 +199,35 @@ pub struct Engine {
     /// O fps do degrau no ar. O WebRTC não o conta aos encoders: para ele, a live é sempre
     /// a 60 (plan.rs).
     fps: AtomicU32,
+    /// Os encoders tentados que não serviram (vão no `published`, para a telemetria).
+    refused: Mutex<Vec<String>>,
+}
+
+/// Passou disso, o resto repete o mesmo problema.
+const MAX_REFUSED: usize = 6;
+const MAX_REASON: usize = 60;
+
+/// "NVENC H.265 3840x2160@60 · motivo".
+fn refusal(encoder: &str, config: &Config, why: &str) -> String {
+    let why: String = why.chars().take(MAX_REASON).collect();
+    format!("{encoder} {}x{}@{} · {why}", config.width, config.height, config.fps)
 }
 
 impl Engine {
     fn new(gpu: Arc<Gpu>, encoders: Vec<Support>) -> Self {
-        Self { gpu, encoders, fps: AtomicU32::new(u32::MAX) }
+        Self { gpu, encoders, fps: AtomicU32::new(u32::MAX), refused: Mutex::default() }
+    }
+
+    fn refuse(&self, encoder: &str, config: &Config, why: &str) {
+        let text = refusal(encoder, config, why);
+        let mut refused = self.refused.lock().unwrap_or_else(|e| e.into_inner());
+        if refused.len() < MAX_REFUSED && !refused.contains(&text) {
+            refused.push(text);
+        }
+    }
+
+    pub fn refused(&self) -> Vec<String> {
+        self.refused.lock().unwrap_or_else(|e| e.into_inner()).clone()
     }
 
     pub fn set_fps(&self, fps: u32) {
@@ -257,6 +281,7 @@ impl Engine {
                 Ok(backend) => return Ok(backend),
                 Err(error) => {
                     note!("{} {:?}: {error}", support.name, config);
+                    self.refuse(&support.name, &config, &error);
                     last = error;
                 }
             }
@@ -295,6 +320,14 @@ mod tests {
         assert!(BEST_FIRST.iter().all(|c| c.wanted(CodecChoice::Auto)));
         assert_eq!(BEST_FIRST.iter().filter(|c| c.wanted(CodecChoice::H265)).count(), 1);
         assert!(!Codec::H264.wanted(CodecChoice::Av1));
+    }
+
+    #[test]
+    fn a_recusa_de_um_encoder_cabe_num_evento() {
+        let config = Config::new(Codec::H265, (3840, 2160), 60.0, 1);
+        let text = refusal("NVENC H.265", &config, &"é".repeat(500));
+        assert!(text.starts_with("NVENC H.265 3840x2160@60 · éé"), "{text}");
+        assert!(text.chars().count() < 100, "{text}");
     }
 
     #[test]

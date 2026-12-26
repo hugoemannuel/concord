@@ -124,6 +124,8 @@ type Sample struct {
 	ConnectMs    *int     `json:"connect_ms"`
 	// Sinais da ADR 0074 (telemetry_media.go; migration 000221).
 	MediaSignals
+	// Sinais da ADR 0136 (telemetry_engine.go; migration 000301).
+	EngineSignals
 }
 
 type Event struct {

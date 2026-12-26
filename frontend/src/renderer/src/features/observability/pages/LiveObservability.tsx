@@ -16,9 +16,9 @@ function LiveObservability(): React.JSX.Element {
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const isTeam = useAvisosStore((s) => s.canManage)
-  const days = daysFromParam(params.get('dias'))
   const tab = findTab(PANEL_TABS, aba)
   const active = tab ?? PANEL_TABS[0]
+  const days = daysFromParam(params.get('dias'), active.periods)
   const go = (id: string, d: number): void => {
     navigate(tabPath(id, d), { replace: true })
   }
@@ -34,7 +34,7 @@ function LiveObservability(): React.JSX.Element {
                 Painel do time
               </Link>
             )}
-            <PeriodPicker days={days} onChange={(d) => go(active.id, d)} />
+            <PeriodPicker periods={active.periods} days={days} onChange={(d) => go(active.id, d)} />
           </div>
         </header>
         <TabBar

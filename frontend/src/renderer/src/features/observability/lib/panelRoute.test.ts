@@ -17,6 +17,11 @@ describe('daysFromParam', () => {
       expect(daysFromParam(raw)).toBe(DEFAULT_DAYS)
     }
   })
+
+  it('aba com períodos próprios: só os dela', () => {
+    expect(daysFromParam('30', [7, 30])).toBe(30)
+    expect(daysFromParam('14', [7, 30])).toBe(DEFAULT_DAYS)
+  })
 })
 
 describe('tabPath', () => {

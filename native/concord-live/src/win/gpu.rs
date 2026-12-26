@@ -25,12 +25,15 @@ pub struct Adapter {
     pub dxgi: IDXGIAdapter1,
     pub luid: LUID,
     pub vendor: u32,
+    /// O nome da placa ("NVIDIA GeForce RTX 4070").
+    pub name: String,
 }
 
 impl Adapter {
     fn new(dxgi: IDXGIAdapter1) -> Result<Self> {
         let desc = unsafe { dxgi.GetDesc1()? };
-        Ok(Self { dxgi, luid: desc.AdapterLuid, vendor: desc.VendorId })
+        let name = String::from_utf16_lossy(&desc.Description).trim_end_matches('\0').trim().into();
+        Ok(Self { dxgi, luid: desc.AdapterLuid, vendor: desc.VendorId, name })
     }
 
     /// Com um jogo usando a placa inteira, o Windows dá a vez a ele, e cada quadro da live

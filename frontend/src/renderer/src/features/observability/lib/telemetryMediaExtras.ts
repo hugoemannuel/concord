@@ -11,7 +11,12 @@ export interface MediaExtraSources {
   firstFrame?(streamerId: string): number | null
   liveFailures?(): TimedEvent[]
   sleeps?(): TimedEvent[]
+  /** O que aconteceu com o motor da minha live, há pelo menos `olderThan` ms (ADR 0136). */
+  engine?(olderThan: number): TimedEvent[]
 }
+
+/** Depois disso a live não saiu nem pelo Chromium: a voz leva o que houve com o motor. */
+const ORPHAN_MS = 60_000
 
 export interface MediaExtras {
   patch: Partial<MediaSignals>
@@ -36,10 +41,15 @@ export function mediaExtras(
     patch: first ? startPatch(ms) : {},
     events: []
   })
-  if (kind === 'transmite') return start(sources?.liveStart?.())
+  if (kind === 'transmite')
+    return { ...start(sources?.liveStart?.()), events: sources?.engine?.(0) ?? [] }
   if (kind === 'assiste') return start(sources?.firstFrame?.(streamerId))
   return {
     patch: {},
-    events: [...(sources?.liveFailures?.() ?? []), ...(sources?.sleeps?.() ?? [])]
+    events: [
+      ...(sources?.liveFailures?.() ?? []),
+      ...(sources?.sleeps?.() ?? []),
+      ...(sources?.engine?.(ORPHAN_MS) ?? [])
+    ]
   }
 }

@@ -142,6 +142,17 @@ describe('ScreenSender', () => {
     expect(takeLiveStart()).toBeNull()
   })
 
+  it('parei a live (ou saí da chamada) no meio da publicação: não é falha', async () => {
+    const { screen, stream, participant, video } = setup({ h264: true })
+    takeLiveFailures()
+    participant.publishTrack.mockImplementationOnce(async () => {
+      video.readyState = 'ended'
+      throw new Error('publisher is closed')
+    })
+    await expect(screen.publish(stream)).rejects.toThrow()
+    expect(takeLiveFailures()).toEqual([])
+  })
+
   it('sem AV1 nem H.265 por hardware: H.264 com VP8 de reserva', async () => {
     const { screen, participant, stream } = setup()
     await screen.publish(stream)

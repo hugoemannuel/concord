@@ -91,6 +91,38 @@ não conseguiram responder. Tudo nulo em versões anteriores do app.
   horário): CPU do app por processo e a janela visível (`visible_pct`). Consultas
   abaixo.
 
+### O motor da live no Windows (ADR 0136)
+
+[ADR 0136](adr/0136-observabilidade-do-motor-da-live.md): cada amostra de `transmite` diz por
+qual motor saiu. Tudo nulo em versões anteriores do app; aí vale o `codec_escolhido`.
+
+| Coluna | O que é | Chromium |
+|---|---|---|
+| `engine` | `nativo` ou `chromium`, por amostra (a live que caiu tem as duas) | sim |
+| `encoder`, `encoder_gpu` | o codificador em uso e a placa em que ele roda | só o codificador |
+| `target_kbps` | a banda pedida ao codificador (a enviada é `bitrate_kbps`) | sim |
+| `source_fps` | quadros novos/s que a tela ou o jogo entregou, antes de reduzir ao escolhido | nulo |
+| `capture_ms` | do quadro aparecer na tela até a live pegá-lo | nulo |
+| `convert_ms` | mandar a placa reduzir e converter (a espera dela aparece em `codec_ms`) | nulo |
+| `drop_capture`, `drop_encode` | quadros perdidos no intervalo: sem textura livre; recusados pelo codificador cheio | nulo |
+
+| Evento | Detalhe |
+|---|---|
+| `motor_caiu` | `quando · motivo · há quanto tempo · erro do driver`: `no ar · encoder_failed · 40 s · …`. Quando: `ao iniciar`, `no ar`, `ao recomeçar` |
+| `motor_nao_usado` | por que a live foi direto pelo Chromium: `falhou antes`, `consulta demorou`, `helper não respondeu`, `sem helper`, `windows antigo`, `borda amarela`, `vp8`, `desligado` |
+| `motor_recomecou` | a sala caiu e a mesma live voltou pelo motor (rede, não motor) |
+| `encoder_recusado` | codificador tentado antes do que abriu: `NVENC H.264 1920x1080@60 · motivo` |
+| `encoder_rapido` | a placa não acompanhou e o codificador trocou qualidade por velocidade |
+
+**Mudou de significado** no motor nativo (filtre por `app_version`):
+
+- `codec_ms`: era o tempo do WebRTC, com a espera antes do codificador; agora é só o tempo dentro dele.
+- `capture_fps`: continua sendo o que chega ao WebRTC, já no ritmo escolhido e com as repetições da
+  tela parada. Para saber o que a tela entregou, use `source_fps`.
+- `transport`, `rtt_ms` e `jitter_ms`: vinham vazios do motor nativo; voltaram a ser preenchidos.
+- `codec_escolhido`: ganhou o codec pedido quando não é o automático (`… | pediu: av1`).
+- O motor da sessão no painel é o da maior parte das amostras, não o do começo da live.
+
 ### O que o app Android manda (e o que não manda)
 
 A mesma rota e o mesmo formato do desktop (`mobile/src/features/observability/`,
@@ -166,9 +198,16 @@ primeira; períodos: 24 h, 3, 7 ou 14 dias, valendo para todas as abas).
   eventos mais recentes das lives e calls (quase todos congelamentos longos, ~310
   por dia: sem a lista à parte, as quedas da voz sumiam em poucas horas).
 - **Erros** (`erros`): os erros do app agrupados (ver [Erros do app](#erros-do-app)).
+- **Motor da live** (`motor`): motor nativo × Chromium lado a lado (lives, quedas, fps entregue ÷
+  escolhido, tempo até começar, tempo e perda por etapa), onde o fps se perde, os motivos das quedas e
+  recusas, e as mesmas contas por codificador, placa e versão. Só o app no Windows. Pedido próprio:
+  `GET /api/obs/engine?days=N`. Ver [O motor da live no Windows](#o-motor-da-live-no-windows-adr-0136).
 - **Alertas** (`alertas`): quando saiu o último resumo diário, o que está
   disparado agora, quantas vezes cada regra disparou no período (recorrência) e
   o histórico (regra, canal, gravidade, de quando a quando). Pedido próprio: `GET /api/obs/alerts?days=N`. Ver [Alertas](#alertas).
+- **Uso** (`uso`): pessoas ativas, quantas voltam e quais funções são usadas ou
+  esquecidas. Só totais, com períodos próprios (7 e 30 dias, campo `periods` da
+  aba). Pedido próprio: `GET /api/obs/usage?days=7|30`. Ver [Uso do app](#uso-do-app).
 
 Piores sessões: pontuação e os motivos prováveis, com a linha de números da
 sessão (captura × codificado, chegam × decodificados, ms por quadro; na voz,
@@ -250,8 +289,16 @@ aberto) fica em `alert_incidents`: reiniciar o backend não repete o aviso.
 | Erro novo (`error_new`) | erros | cada grupo visto pela primeira vez (tipo, origem, versão, link da aba Erros), até 5 por hora; o resto numa mensagem só por hora | — | (evento) |
 | Pico de erro (`error_spike`) | erros | um grupo atingindo 5+ pessoas em 15 min | 8+ pessoas | abaixo por 30 min |
 | Decodificador falhando em massa (`decoder_failing`) | qualidade | 4+ pessoas com `decoder_software` em 10 min | — | abaixo por 15 min |
+| Live sem começar (`live_start_failures`) | qualidade | 2+ pessoas com `live_falhou` em 24 h (uma delas nas últimas 6 h), ou a mesma pessoa 5+ vezes em 1 h; não contam a falha que o Chromium assumiu, cancelar o seletor, parar no meio nem a janela que sumiu (`seletor · AbortError`) | — | abaixo por 10 min |
+| Motor da live caindo (`live_engine`) | qualidade | em 24 h, 3+ pessoas com `motor_caiu` (uma delas nas últimas 6 h), ≥ 10% de quem usou o motor e ≥ 2× a fração por dia dos 7 dias anteriores a essas 24 h (se eles tiverem uso para comparar: 10+, cada pessoa contando uma vez por dia); conexão e token não contam | — | abaixo por 30 min |
+| Lives muito abaixo do fps escolhido (`live_slow`) | qualidade | 2+ pessoas e ≥ 25% das medidas com a mediana abaixo de 45% do escolhido em 2 h (2 min medidos por live), por 10 min; tela parada, jogo lento e live sem ninguém assistindo não contam | — | abaixo por 20 min |
 
 Os números estão em constantes no começo de cada `backend/internal/alert/rule_*.go`.
+Os das três regras da live vêm do público real (de 22 a 26/12/2026, em média 16 pessoas
+transmitindo por dia pelo app no Windows, e 1,2 em cada janela de 15 min):
+[ADR 0136](adr/0136-observabilidade-do-motor-da-live.md). Regra com janela de 24 h
+precisa pedir também um caso recente (`freshCase`), senão o incidente fica aberto, com
+lembrete, horas depois de o problema acabar.
 O LiveKit fora só avisa se ele respondeu alguma vez na última hora (sem o
 Prometheus ligado ele estaria "fora" para sempre); fora há mais de 1 h, o
 incidente fica aberto sem lembrete até ele voltar. Todo membro do servidor de
@@ -591,6 +638,23 @@ SELECT m.motor, s.os, count(DISTINCT s.id) AS lives, round(avg(x.fps)::numeric, 
 FROM m JOIN live_sessions s ON s.id = m.session_id JOIN live_samples x ON x.session_id = s.id
 WHERE s.kind = 'transmite' GROUP BY 1, 2 ORDER BY 1, 2;
 
+-- Motor nativo × Chromium por amostra (app com a ADR 0136): placa, codificador e versão.
+SELECT x.engine, x.encoder, x.encoder_gpu, s.app_version, count(DISTINCT s.id) AS lives,
+       round(avg(x.fps / x.target_fps)::numeric, 2) AS entregue, round(avg(x.source_fps)::numeric) AS fonte,
+       round(avg(x.capture_ms)::numeric, 1) AS captura_ms, round(avg(x.codec_ms)::numeric, 1) AS codificador_ms,
+       sum(x.drop_capture) AS perdidos_captura, sum(x.drop_encode) AS perdidos_codificador
+FROM live_samples x JOIN live_sessions s ON s.id = x.session_id
+WHERE s.kind = 'transmite' AND x.engine IS NOT NULL AND x.seconds > 0 AND x.target_fps > 0
+GROUP BY 1, 2, 3, 4 ORDER BY 5 DESC;
+
+-- Por que o motor caiu ou nem foi usado (últimos 7 dias).
+SELECT e.type, split_part(e.detail, ' · ', 1) AS quando, split_part(e.detail, ' · ', 2) AS motivo,
+       s.app_version, count(DISTINCT s.user_id) AS pessoas, count(DISTINCT s.id) AS lives
+FROM live_events e JOIN live_sessions s ON s.id = e.session_id
+WHERE e.type IN ('motor_caiu', 'motor_nao_usado', 'motor_recomecou', 'encoder_recusado', 'encoder_rapido')
+  AND e.at > now() - interval '7 days'
+GROUP BY 1, 2, 3, 4 ORDER BY 5 DESC;
+
 -- Onde a live falha ao começar (etapa e erro).
 SELECT split_part(e.detail, ' · ', 1) AS etapa, split_part(e.detail, ' · ', 2) AS erro,
        count(*), count(DISTINCT s.user_id) AS pessoas
@@ -694,6 +758,13 @@ GROUP BY s.id, u.username, s.os ORDER BY 3 NULLS LAST LIMIT 30;
 | `qp` alto com `bitrate_kbps` no teto do preset | bitrate pouco para a imagem | subir o teto daquele preset (ou baixar resolução/fps) |
 | `start_ms` (transmite) alto ou `live_falhou` na etapa `publicação` para muitos | servidor/SFU | ver o LiveKit e a VPS naquela hora |
 | `live_falhou` `seletor · NotReadableError` | captura do sistema/driver | ver SO e placa da pessoa; motor nativo |
+| `live_falhou` `seletor · AbortError` | quase sempre a janela escolhida sumiu (a pessoa a fechou) | nada; o alerta não conta. Cancelar o seletor não gera evento |
+| `motor_caiu` concentrado numa placa (`encoder_gpu`) | driver ou codificador dela | ver o erro do driver no detalhe; tirar aquele codificador dessa placa |
+| `motor_caiu` em várias placas logo depois de uma versão | a versão | comparar por versão na aba Motor da live e reverter |
+| `motor_nao_usado` `falhou antes` alto | uma falha tira o motor até reabrir o app | deixar a live seguinte tentar de novo |
+| `drop_encode` alto, `drop_capture` ≈ 0 | o codificador não acompanha | degrau menor ou outro codec para aquela placa |
+| `drop_capture` alto | texturas presas no codificador ou no WebRTC | ver `codec_ms` no mesmo minuto |
+| `source_fps` baixo sem perda | o jogo ou o vídeo tem menos quadros | nada |
 | `live_falhou` `codec` | detecção de codec quebrou | `screenCodecSupport` / `encodingInfo` daquela placa |
 | `start_ms` (assiste) alto | quadro-chave demorando no começo | PLI ao assinar, quadro-chave mais frequente no começo da live |
 | `codec_escolhido` com `(L1T1 placa)` | o L1T3 barra o AV1 na placa | publicar AV1 sem camadas temporais nessas placas (ADR 0073, D4) |
@@ -1088,4 +1159,84 @@ FROM device_samples GROUP BY 1 ORDER BY 1;
 ```sql
 SELECT date_trunc('day', at) AS dia, count(*) AS linhas, count(DISTINCT session_id) AS aberturas
 FROM device_samples GROUP BY 1 ORDER BY 1;
+```
+
+## Uso do app
+
+Quantas pessoas usam a Salinha, quantas voltam e quais funções ninguém usa. Decisão,
+privacidade e alternativas: [ADR 0137](adr/0137-uso-do-app.md). Código:
+`backend/internal/usageobs/`, `features/usage/` no desktop e no Android.
+
+**Pessoa ativa** no dia (de Brasília): fez algo que o servidor registra (mensagem,
+reação, entrar em chamada, buscar...) **ou** teve pelo menos um minuto de uso no app,
+isto é, janela visível e em foco com clique, tecla, toque ou rolagem. App na bandeja,
+minimizado ou parado não conta. Fora da conta: bots, visitantes e "Usuário removido".
+
+### De onde sai cada número
+
+| Origem | Como | Desde quando |
+|---|---|---|
+| `banco` | no fechamento do dia, lê o que já está gravado (`derive.go`) | 120 dias antes do primeiro boot; lives, 13 dias |
+| `servidor` | middleware das rotas e eventos de call (`signals.go`), somados em memória e gravados a cada minuto | dia do deploy, em qualquer versão do app |
+| `app` | `POST /api/obs/usage`, um lote a cada 5 min enquanto há uso | versão do app que já conta |
+| `nenhuma` | a função está na lista, mas ninguém conta ("Ainda não medimos") | |
+
+A lista de funções é fechada (`catalog.go`): nome fora dela é ignorado no `POST` e nunca
+é gravado. Função nova no app = uma linha no `catalog.go` (com `Since`, para aparecer
+como nova por 30 dias) e o nome dela em `features/usage/lib/usageCopy.ts`; se for do app,
+também em `usageFeatures.ts` e um sinal em `usageSignals.ts` ou um `countUse('nome')`. Os
+testes acusam o que faltar.
+
+### Tabelas
+
+| Tabela | O quê | Quanto tempo |
+|---|---|---|
+| `usage_people` | pessoa, dia, função e vezes | 31 dias; some com a conta |
+| `usage_presence` | pessoa, dia, plataforma, última versão e minutos | 31 dias; some com a conta |
+| `usage_active_totals` | pessoas ativas em 1, 7 e 30 dias, no total, por plataforma e por versão | 730 dias |
+| `usage_feature_totals` | por função, em 7 e 30 dias: pessoas, vezes, quantas usaram de novo | 730 dias |
+| `usage_signups` | contas criadas no dia e quantas voltaram | 730 dias |
+| `usage_feature_since`, `usage_state` | desde quando cada função conta; último dia fechado | sempre |
+
+O dia fecha 5 min depois da meia-noite, uma vez só, numa transação. O painel lê só as
+tabelas de totais. Medido em 26/12/2026 num Postgres local com 1 milhão de mensagens e 3
+mil pessoas: 120 dias de passado em 30 s, o pior dia em 375 ms, o painel em 3 ms e o
+índice novo de `messages` com 24 kB.
+
+### Como ler
+
+- "Muito usadas" 40% ou mais das pessoas ativas; "uma parte" 15% a 40%; "pouco" 5% a 15%;
+  "quase nunca" abaixo de 5%; "ninguém" zero, com a contagem cobrindo o período inteiro.
+- Função nova (menos de 30 dias) e a que só aparece para alguns ficam em grupos próprios
+  enquanto estiverem abaixo de 15%: número baixo ali não é rejeição.
+- Função contada pelo app se compara só com quem tem um app que conta (e, se o Android não
+  a conta, só com quem usa o computador).
+- Tendência compara a **parte** das pessoas ativas, não o número: com a base crescendo,
+  tudo "subiria". Menos de 20% ou de 2 pontos de diferença é "estável".
+- `null` no JSON = menos de 5 pessoas, ou período ainda sem dado.
+
+Limites conhecidos: antes do deploy só aparece quem fez algo que o banco guarda (quem só
+lia não conta); mensagem apagada e favorito removido somem do passado; quem entra numa
+call antes da meia-noite conta no dia em que entrou; as "vezes" de `desenho_na_live` são
+traços; o Android não conta ver perfil, fundo da câmera e outras do computador.
+
+### Consultas prontas (psql)
+
+**O que uma pessoa pediu para ver (LGPD, acesso do titular):**
+```sql
+SELECT day, feature, times FROM usage_people WHERE user_id = '<id>' ORDER BY day, feature;
+SELECT day, platform, app_version, minutes FROM usage_presence WHERE user_id = '<id>' ORDER BY day;
+```
+
+**O fechamento está em dia? (`closed_through` = ontem)**
+```sql
+SELECT first_day, signals_since, closed_through FROM usage_state;
+```
+
+**Uma função ao longo do tempo (30 dias que terminam em cada dia):**
+```sql
+SELECT f.day, f.people, f.times, round(100.0 * f.people / nullif(a.people, 0)) AS parte
+FROM usage_feature_totals f
+JOIN usage_active_totals a ON a.day = f.day AND a.days = f.days AND a.slice = 'todos'
+WHERE f.feature = 'enquete' AND f.days = 30 ORDER BY f.day;
 ```

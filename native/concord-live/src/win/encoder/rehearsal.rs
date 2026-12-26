@@ -90,11 +90,12 @@ impl Engine {
         let first = self.codec(wanted.choice);
         let others = BEST_FIRST.into_iter().filter(|&codec| Some(codec) != first);
         for codec in first.into_iter().chain(others.filter(|_| first.is_some())) {
-            let Some(&Support { max, .. }) = self.support(codec) else { continue };
+            let Some(&Support { max, ref name, .. }) = self.support(codec) else { continue };
+            let main = Config::new(codec, wanted.size, f64::from(fps), max_bitrate);
             if wanted.size.0 > max.0 || wanted.size.1 > max.1 {
+                self.refuse(name, &main, "passa do limite da placa");
                 continue;
             }
-            let main = Config::new(codec, wanted.size, f64::from(fps), max_bitrate);
             let Some(_main) = self.first_frame(main) else { continue };
             let small = |codec, size| self.first_frame(Config::new(codec, size, 30.0, 3_000_000));
             let low = wanted.low.and_then(|size| small(codec, size));
@@ -121,6 +122,7 @@ impl Engine {
             let submitted = frame.map(|frame| backend.submit(&frame, id, id == 1));
             if let Some(Err(error)) = submitted {
                 note!("encoder em teste ({config:?}): {error}");
+                self.refuse(&backend.name().to_string_lossy(), &config, &error);
                 return None;
             }
             if done.recv_timeout(Duration::from_millis(30)).is_ok() {
@@ -131,6 +133,7 @@ impl Engine {
             }
         }
         note!("encoder em teste ({config:?}): nenhum quadro");
+        self.refuse(&backend.name().to_string_lossy(), &config, "nenhum quadro");
         None
     }
 }

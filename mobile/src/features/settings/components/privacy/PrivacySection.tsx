@@ -9,6 +9,7 @@ import { useFriendsStore } from '../../../friends/store/friendsStore'
 import { LegalFooter } from '../../../legal/components/LegalLinks'
 import { RankVisibilityToggle } from '../../../rankprivacy/components/RankVisibilityToggle'
 import { HistorySection } from '../../../messagepurge/components/HistorySection'
+import { UsagePrivacyNote } from '../../../usage/components/UsagePrivacyNote'
 import { AgeGateSettings } from '../../../agegate/components/AgeGateSettings'
 import { getPrivacy, updatePrivacy, type FriendRequestPolicy, type Privacy } from '../../../profile/api/users'
 
@@ -100,6 +101,7 @@ export function PrivacySection() {
         <AgeGateSettings />
       </View>
       <HistorySection />
+      <UsagePrivacyNote />
       <View style={styles.section}>
         <Text style={styles.heading}>Usuários bloqueados</Text>
         <Text style={styles.muted}>{blockedLabel(blocked)}</Text>

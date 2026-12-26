@@ -135,7 +135,7 @@ describe('NativeLiveSession no Windows (fonte escolhida no app)', () => {
     takeScreenCodecChoice()
     const { bridge, session } = await startWindows()
     bridge.emit({ event: 'stats', stats: LAYERS })
-    expect(takeScreenCodecChoice()).toBe('nativo: h265 placa | som: janela')
+    expect(takeScreenCodecChoice()).toBe('nativo: h265 placa | som: janela | pediu: h265')
     expect(session.statsInput()?.source).toMatchObject({ surface: 'window' })
     expect(session.encoderInfo()?.encoders[0]).toMatchObject({ codec: 'H265', backup: false })
   })

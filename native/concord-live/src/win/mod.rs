@@ -10,6 +10,7 @@ mod frame;
 mod freeze;
 mod gpu;
 mod logs;
+mod meter;
 mod pace;
 mod pipeline;
 mod plan;

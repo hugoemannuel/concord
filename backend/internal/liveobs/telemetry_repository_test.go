@@ -15,6 +15,7 @@ const (
 	qualityMigration   = "000176_live_samples_quality.up.sql"
 	deviceMigration    = "000214_live_sessions_device.up.sql"
 	mediaMigration     = "000221_live_samples_media_signals.up.sql"
+	engineMigration    = "000301_live_samples_engine.up.sql"
 )
 
 const (
@@ -25,7 +26,7 @@ const (
 )
 
 func newTelemetryDB(t *testing.T) *pgxpool.Pool {
-	db := newTestDB(t, serverMigration, startedMigration, telemetryMigration, qualityMigration, deviceMigration, mediaMigration)
+	db := newTestDB(t, serverMigration, startedMigration, telemetryMigration, qualityMigration, deviceMigration, mediaMigration, engineMigration)
 	if _, err := db.Exec(context.Background(), `INSERT INTO users (id) VALUES ($1), ($2)`, userAna, userBia); err != nil {
 		t.Fatal(err)
 	}

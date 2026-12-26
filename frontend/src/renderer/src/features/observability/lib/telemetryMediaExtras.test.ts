@@ -27,6 +27,15 @@ describe('mediaExtras', () => {
     expect(mediaExtras(src, 'transmite', '', false)).toEqual({ patch: {}, events: [] })
     expect(taken).toBe(1)
   })
+  it('o que houve com o motor vai na live; na voz, só se a live nunca saiu', () => {
+    const asked: number[] = []
+    const fell = { type: 'motor_caiu', detail: 'no ar · encoder_failed · 40 s', at: 3 }
+    const src = { engine: (olderThan: number) => (asked.push(olderThan), [fell]) }
+    expect(mediaExtras(src, 'transmite', '').events).toEqual([fell])
+    expect(mediaExtras(src, 'call', '').events).toEqual([fell])
+    expect(mediaExtras(src, 'assiste', 'bia').events).toEqual([])
+    expect(asked).toEqual([0, 60_000])
+  })
   it('sem as fontes (testes, app antigo): nada', () => {
     expect(mediaExtras(undefined, 'call', '')).toEqual({ patch: {}, events: [] })
     expect(mediaExtras({}, 'transmite', '')).toEqual({ patch: {}, events: [] })

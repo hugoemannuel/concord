@@ -3,7 +3,8 @@ import {
   NATIVE_LIVE_UNAVAILABLE,
   parseNativeLiveEvent,
   type NativeLiveAvailability,
-  type NativeLiveEncoder
+  type NativeLiveEncoder,
+  type NativeLiveMissing
 } from '../../shared/nativeLive'
 import { LineBuffer } from './liveProcess'
 
@@ -78,18 +79,25 @@ export interface AvailabilityDeps {
   encoders: () => Promise<ProbeAnswer>
 }
 
+/** O motivo vai para a telemetria: sem ele, uma live pelo Chromium parece escolha da pessoa. */
+const missing = (why: NativeLiveMissing): NativeLiveAvailability => ({
+  ...NATIVE_LIVE_UNAVAILABLE,
+  why
+})
+
 async function windowsAvailability(d: AvailabilityDeps): Promise<NativeLiveAvailability> {
-  if (!windowsSupported(d.release, d.hidesBorder)) return NATIVE_LIVE_UNAVAILABLE
+  if (!d.helperExists()) return missing('sem helper')
+  if (!windowsSupported(d.release)) return missing('windows antigo')
+  if (!windowsSupported(d.release, d.hidesBorder)) return missing('borda amarela')
   const encoders = await d.encoders()
-  if (encoders === 'late') return { ...NATIVE_LIVE_UNAVAILABLE, late: true }
-  if (!encoders?.length) return NATIVE_LIVE_UNAVAILABLE
+  if (encoders === 'late') return { ...missing('helper não respondeu'), late: true }
+  if (!encoders?.length) return missing('helper não respondeu')
   return { available: true, auto: true, picker: true, encoders }
 }
 
 export async function nativeLiveAvailability(d: AvailabilityDeps): Promise<NativeLiveAvailability> {
-  if (!d.helperExists()) return NATIVE_LIVE_UNAVAILABLE
   if (d.platform === 'win32') return windowsAvailability(d)
-  if (d.platform !== 'linux') return NATIVE_LIVE_UNAVAILABLE
+  if (d.platform !== 'linux' || !d.helperExists()) return NATIVE_LIVE_UNAVAILABLE
   return { available: true, auto: d.nvidiaOnly(), picker: false, encoders: [] }
 }
 

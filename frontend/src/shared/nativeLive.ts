@@ -90,7 +90,15 @@ export type NativeLiveErrorCode =
 export type NativeLiveEvent =
   | { event: 'capturing'; width: number; height: number }
   /** `max`: até onde vai o codificador que abriu (o helper do Linux não diz). */
-  | { event: 'published'; codec: string; audio: boolean; max?: NativeLiveMax }
+  | {
+      event: 'published'
+      codec: string
+      audio: boolean
+      max?: NativeLiveMax
+      /** A placa que codifica e os codificadores tentados antes (só telemetria, ADR 0136). */
+      gpu?: string
+      refused?: string[]
+    }
   | { event: 'stats'; stats: Record<string, unknown>[] }
   /** Uma imagem pequena da própria live (JPEG em base64). */
   | { event: 'preview'; jpeg: string; width: number; height: number }
@@ -99,6 +107,10 @@ export type NativeLiveEvent =
   | { event: 'capabilities'; supported: boolean; encoders: NativeLiveEncoder[] }
   | { event: 'error'; code: NativeLiveErrorCode; message: string }
   | { event: 'ended'; reason: string }
+
+/** Por que o motor nativo não serve neste Windows (telemetria, ADR 0136). */
+export type NativeLiveMissing =
+  'sem helper' | 'windows antigo' | 'borda amarela' | 'helper não respondeu'
 
 /** O que o main sabe do motor nativo nesta máquina. */
 export interface NativeLiveAvailability {
@@ -115,6 +127,8 @@ export interface NativeLiveAvailability {
   encoders: NativeLiveEncoder[]
   /** A placa não respondeu a tempo: não é um "não", e vale perguntar de novo. */
   late?: boolean
+  /** Só no Windows e sem o motor: o motivo. */
+  why?: NativeLiveMissing
 }
 
 export const NATIVE_LIVE_UNAVAILABLE: NativeLiveAvailability = {
@@ -186,12 +200,33 @@ function parsePreview(raw: Raw): NativeLiveEvent | null {
   return isSide(width) && isSide(height) ? { event: 'preview', jpeg, width, height } : null
 }
 
-function parsePublished({ codec, audio, max }: Raw): NativeLiveEvent | null {
+function parseMax(max: unknown): { max?: NativeLiveMax } {
+  if (!isObject(max) || !isSide(max.width) || !isSide(max.height) || !isSide(max.fps)) return {}
+  return { max: { width: max.width, height: max.height, fps: max.fps } }
+}
+
+/** Nomes de placa e codificador, para a telemetria: poucos e curtos. */
+const MAX_NAME = 100
+const MAX_REFUSED = 6
+
+function parseEngine({ gpu, refused }: Raw): { gpu?: string; refused?: string[] } {
+  const names = Array.isArray(refused) ? refused.filter(isString).slice(0, MAX_REFUSED) : []
+  return {
+    ...(isString(gpu) && gpu ? { gpu: gpu.slice(0, MAX_NAME) } : {}),
+    ...(names.length > 0 ? { refused: names.map((name) => name.slice(0, MAX_NAME)) } : {})
+  }
+}
+
+function parsePublished(raw: Raw): NativeLiveEvent | null {
+  const { codec, audio, max } = raw
   if (!isString(codec)) return null
-  const published = { event: 'published' as const, codec, audio: audio === true }
-  if (!isObject(max) || !isSide(max.width) || !isSide(max.height) || !isSide(max.fps))
-    return published
-  return { ...published, max: { width: max.width, height: max.height, fps: max.fps } }
+  return {
+    event: 'published',
+    codec,
+    audio: audio === true,
+    ...parseMax(max),
+    ...parseEngine(raw)
+  }
 }
 
 const PARSERS: Record<string, (raw: Raw) => NativeLiveEvent | null> = {
