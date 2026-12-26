@@ -9,18 +9,22 @@ import (
 
 func (h *Hub) PublishFriendRequest(recipientID string, requester *user.User) {
 	h.publishFriendEvent("friend:request", recipientID, requester)
+	h.syncFriends(requester)
 }
 
 func (h *Hub) PublishFriendAccepted(requesterID string, friend *user.User) {
 	h.publishFriendEvent("friend:request:accepted", requesterID, friend)
+	h.syncFriends(friend)
 }
 
 func (h *Hub) PublishFriendDeclined(requesterID string, declined *user.User) {
 	h.publishFriendEvent("friend:request:declined", requesterID, declined)
+	h.syncFriends(declined)
 }
 
 func (h *Hub) PublishFriendCancelled(recipientID string, requester *user.User) {
 	h.publishFriendEvent("friend:request:cancelled", recipientID, requester)
+	h.syncFriends(requester)
 }
 
 func (h *Hub) PublishFriendRemoved(recipientID string, removed *user.User) {
@@ -43,4 +47,14 @@ func (h *Hub) publishFriendEvent(eventType string, recipientID string, target *u
 		"user_id": target.ID,
 		"user":    target,
 	}))
+}
+
+// syncFriends avisa os outros aparelhos de quem agiu (pediu, aceitou, recusou ou
+// cancelou): a lista dele também mudou e o evento da ação só vai para a outra
+// pessoa. O app relê as listas; versões antigas ignoram o tipo ou releem.
+func (h *Hub) syncFriends(actor *user.User) {
+	if actor == nil || actor.ID == "" {
+		return
+	}
+	h.SendToUser(actor.ID, wsevent.Marshal("friend:sync", map[string]string{}))
 }
