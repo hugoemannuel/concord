@@ -6,6 +6,7 @@ import {
   channelNamesStale,
   useChannelNameStore
 } from '../../servers/store/channelNameStore'
+import { wsOpenSince } from '../../../shared/store/connectionStore'
 
 /** Servidores com a lista de canais a caminho (um pedido de cada vez). */
 const inFlight = new Set<string>()
@@ -24,7 +25,7 @@ function fetchNames(serverId: string): void {
 /**
  * Nome do canal da chamada, de qualquer tela (null enquanto não se sabe). No
  * servidor aberto vem do serverStore; fora dele, da lista do servidor da
- * chamada, buscada de novo quando um canal muda ou a cada minuto.
+ * chamada, buscada de novo quando um canal muda ou quando ela pode estar velha.
  */
 export function useCallChannelName(
   serverId: string | null,
@@ -53,8 +54,11 @@ export function useCallChannelName(
   const away = openChannels === null
   useEffect(() => {
     if (!serverId || !channelId || !away) return
-    if (channelNamesStale(fetchedAt, Date.now())) fetchNames(serverId)
-    const timer = setInterval(() => fetchNames(serverId), CHANNEL_NAMES_TTL_MS)
+    const check = (): void => {
+      if (channelNamesStale(fetchedAt, Date.now(), wsOpenSince())) fetchNames(serverId)
+    }
+    check()
+    const timer = setInterval(check, CHANNEL_NAMES_TTL_MS)
     return () => clearInterval(timer)
   }, [serverId, channelId, away, fetchedAt])
 

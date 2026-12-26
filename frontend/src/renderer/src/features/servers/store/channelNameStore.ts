@@ -1,14 +1,26 @@
 import { create } from 'zustand'
+import { LIST_MAX_AGE_MS } from '../../../shared/lib/listLoader'
 
 // Nomes dos canais por servidor para o painel "Voz conectada". O serverStore
 // só tem os canais do servidor aberto; a chamada continua quando você vai para
 // outro servidor ou para as DMs, e o painel ainda precisa do nome.
 
-/** Depois disso a lista é buscada de novo (canal renomeado em outro servidor). */
+/** Validade da lista quando algum aviso de canal renomeado pode ter se perdido. */
 export const CHANNEL_NAMES_TTL_MS = 60_000
 
-export function channelNamesStale(fetchedAt: number | undefined, now: number): boolean {
-  return fetchedAt === undefined || now - fetchedAt >= CHANNEL_NAMES_TTL_MS
+/**
+ * Hora de buscar de novo? `liveSince` = desde quando o WebSocket está aberto. Se
+ * já estava quando a lista chegou, channel:update e companhia avisam e invalidam:
+ * resta a rede de segurança.
+ */
+export function channelNamesStale(
+  fetchedAt: number | undefined,
+  now: number,
+  liveSince: number | null
+): boolean {
+  if (fetchedAt === undefined) return true
+  const covered = liveSince !== null && fetchedAt >= liveSince
+  return now - fetchedAt >= (covered ? LIST_MAX_AGE_MS : CHANNEL_NAMES_TTL_MS)
 }
 
 interface ChannelNameState {
