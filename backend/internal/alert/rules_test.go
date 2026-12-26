@@ -26,6 +26,8 @@ type fakeSources struct {
 	impact      []apperrors.GroupImpact
 	backupCalls int
 	peakCalls   int
+
+	fakeLives
 }
 
 func (f *fakeSources) RecentMinutes(_ context.Context, since time.Time) ([]Minute, error) {
@@ -139,7 +141,7 @@ func TestCallRules(t *testing.T) {
 }
 
 func TestRulesErroDaFonteEhSemDado(t *testing.T) {
-	src := &fakeSources{err: errors.New("banco fora")}
+	src := &fakeSources{err: errors.New("banco fora"), fakeLives: fakeLives{broken: errors.New("banco fora")}}
 	for _, rule := range Rules(src) {
 		r, err := rule.Check(context.Background(), at(14, 0))
 		if err == nil || r.Level != LevelUnknown {
