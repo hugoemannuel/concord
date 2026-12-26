@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"log"
+	"strings"
 	"sync"
 	"time"
 )
@@ -153,7 +154,8 @@ func (m *MediaPresence) forget(seen map[mediaKey]bool, inCall map[string]bool) {
 }
 
 // identities: o conjunto de quem está na sala; ok=false se o LiveKit não
-// respondeu (aí ninguém sai).
+// respondeu (aí ninguém sai). A live nativa conta pelo dono: o motor sai junto
+// com o app e, depois de uma queda de rede, costuma voltar à sala antes dele.
 func (m *MediaPresence) identities(ctx context.Context, callID string) (map[string]bool, bool) {
 	ctx, cancel := context.WithTimeout(ctx, mediaRosterTimeout)
 	defer cancel()
@@ -164,7 +166,7 @@ func (m *MediaPresence) identities(ctx context.Context, callID string) (map[stri
 	}
 	set := make(map[string]bool, len(ids))
 	for _, id := range ids {
-		set[id] = true
+		set[strings.TrimSuffix(id, screenIdentitySuffix)] = true
 	}
 	return set, true
 }
