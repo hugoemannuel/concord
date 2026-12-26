@@ -161,3 +161,4 @@ O que fica mais fácil, o que fica mais difícil, o que precisa ser feito depois
 - [0133. Retrospectiva no app Android com as telas do desktop num WebView](0133-retrospectiva-no-app-via-webview.md)
 - [0134. Temas no app Android: as cores são lidas na abertura e trocar reinicia o app](0134-temas-no-app-com-reinicio.md)
 - [0135. Live nativa no Windows: captura, encoder e envio em Rust, até 4K a 60 fps](0135-live-nativa-no-windows.md)
+- [0136. Observabilidade do motor da live: por que caiu, onde perdeu quadros e com qual codificador](0136-observabilidade-do-motor-da-live.md)

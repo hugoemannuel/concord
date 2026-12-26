@@ -91,6 +91,38 @@ não conseguiram responder. Tudo nulo em versões anteriores do app.
   horário): CPU do app por processo e a janela visível (`visible_pct`). Consultas
   abaixo.
 
+### O motor da live no Windows (ADR 0136)
+
+[ADR 0136](adr/0136-observabilidade-do-motor-da-live.md): cada amostra de `transmite` diz por
+qual motor saiu. Tudo nulo em versões anteriores do app; aí vale o `codec_escolhido`.
+
+| Coluna | O que é | Chromium |
+|---|---|---|
+| `engine` | `nativo` ou `chromium`, por amostra (a live que caiu tem as duas) | sim |
+| `encoder`, `encoder_gpu` | o codificador em uso e a placa em que ele roda | só o codificador |
+| `target_kbps` | a banda pedida ao codificador (a enviada é `bitrate_kbps`) | sim |
+| `source_fps` | quadros novos/s que a tela ou o jogo entregou, antes de reduzir ao escolhido | nulo |
+| `capture_ms` | do quadro aparecer na tela até a live pegá-lo | nulo |
+| `convert_ms` | mandar a placa reduzir e converter (a espera dela aparece em `codec_ms`) | nulo |
+| `drop_capture`, `drop_encode` | quadros perdidos no intervalo: sem textura livre; recusados pelo codificador cheio | nulo |
+
+| Evento | Detalhe |
+|---|---|
+| `motor_caiu` | `quando · motivo · há quanto tempo · erro do driver`: `no ar · encoder_failed · 40 s · …`. Quando: `ao iniciar`, `no ar`, `ao recomeçar` |
+| `motor_nao_usado` | por que a live foi direto pelo Chromium: `falhou antes`, `consulta demorou`, `helper não respondeu`, `sem helper`, `windows antigo`, `borda amarela`, `vp8`, `desligado` |
+| `motor_recomecou` | a sala caiu e a mesma live voltou pelo motor (rede, não motor) |
+| `encoder_recusado` | codificador tentado antes do que abriu: `NVENC H.264 1920x1080@60 · motivo` |
+| `encoder_rapido` | a placa não acompanhou e o codificador trocou qualidade por velocidade |
+
+**Mudou de significado** no motor nativo (filtre por `app_version`):
+
+- `codec_ms`: era o tempo do WebRTC, com a espera antes do codificador; agora é só o tempo dentro dele.
+- `capture_fps`: continua sendo o que chega ao WebRTC, já no ritmo escolhido e com as repetições da
+  tela parada. Para saber o que a tela entregou, use `source_fps`.
+- `transport`, `rtt_ms` e `jitter_ms`: vinham vazios do motor nativo; voltaram a ser preenchidos.
+- `codec_escolhido`: ganhou o codec pedido quando não é o automático (`… | pediu: av1`).
+- O motor da sessão no painel é o da maior parte das amostras, não o do começo da live.
+
 ### O que o app Android manda (e o que não manda)
 
 A mesma rota e o mesmo formato do desktop (`mobile/src/features/observability/`,
@@ -166,6 +198,10 @@ primeira; períodos: 24 h, 3, 7 ou 14 dias, valendo para todas as abas).
   eventos mais recentes das lives e calls (quase todos congelamentos longos, ~310
   por dia: sem a lista à parte, as quedas da voz sumiam em poucas horas).
 - **Erros** (`erros`): os erros do app agrupados (ver [Erros do app](#erros-do-app)).
+- **Motor da live** (`motor`): motor nativo × Chromium lado a lado (lives, quedas, fps entregue ÷
+  escolhido, tempo até começar, tempo e perda por etapa), onde o fps se perde, os motivos das quedas e
+  recusas, e as mesmas contas por codificador, placa e versão. Só o app no Windows. Pedido próprio:
+  `GET /api/obs/engine?days=N`. Ver [O motor da live no Windows](#o-motor-da-live-no-windows-adr-0136).
 - **Alertas** (`alertas`): quando saiu o último resumo diário, o que está
   disparado agora, quantas vezes cada regra disparou no período (recorrência) e
   o histórico (regra, canal, gravidade, de quando a quando). Pedido próprio: `GET /api/obs/alerts?days=N`. Ver [Alertas](#alertas).
@@ -250,6 +286,9 @@ aberto) fica em `alert_incidents`: reiniciar o backend não repete o aviso.
 | Erro novo (`error_new`) | erros | cada grupo visto pela primeira vez (tipo, origem, versão, link da aba Erros), até 5 por hora; o resto numa mensagem só por hora | — | (evento) |
 | Pico de erro (`error_spike`) | erros | um grupo atingindo 5+ pessoas em 15 min | 8+ pessoas | abaixo por 30 min |
 | Decodificador falhando em massa (`decoder_failing`) | qualidade | 4+ pessoas com `decoder_software` em 10 min | — | abaixo por 15 min |
+| Live sem começar (`live_start_failures`) | qualidade | 3+ pessoas com `live_falhou` em 15 min (não conta a falha que o Chromium assumiu) | — | abaixo por 10 min |
+| Motor da live caindo (`live_engine`) | qualidade | em 2 h, 3+ pessoas com `motor_caiu`, ≥ 10% de quem usou o motor e ≥ 2× a fração dos 7 dias antes (com 10+ pessoas neles); conexão e token não contam | — | abaixo por 30 min |
+| Lives muito abaixo do fps escolhido (`live_slow`) | qualidade | 3+ pessoas e ≥ 25% das medidas com a mediana abaixo de 45% do escolhido em 15 min (2 min medidos por live), por 10 min; tela parada, jogo lento e live sem ninguém assistindo não contam | — | abaixo por 20 min |
 
 Os números estão em constantes no começo de cada `backend/internal/alert/rule_*.go`.
 O LiveKit fora só avisa se ele respondeu alguma vez na última hora (sem o
@@ -591,6 +630,23 @@ SELECT m.motor, s.os, count(DISTINCT s.id) AS lives, round(avg(x.fps)::numeric, 
 FROM m JOIN live_sessions s ON s.id = m.session_id JOIN live_samples x ON x.session_id = s.id
 WHERE s.kind = 'transmite' GROUP BY 1, 2 ORDER BY 1, 2;
 
+-- Motor nativo × Chromium por amostra (app com a ADR 0136): placa, codificador e versão.
+SELECT x.engine, x.encoder, x.encoder_gpu, s.app_version, count(DISTINCT s.id) AS lives,
+       round(avg(x.fps / x.target_fps)::numeric, 2) AS entregue, round(avg(x.source_fps)::numeric) AS fonte,
+       round(avg(x.capture_ms)::numeric, 1) AS captura_ms, round(avg(x.codec_ms)::numeric, 1) AS codificador_ms,
+       sum(x.drop_capture) AS perdidos_captura, sum(x.drop_encode) AS perdidos_codificador
+FROM live_samples x JOIN live_sessions s ON s.id = x.session_id
+WHERE s.kind = 'transmite' AND x.engine IS NOT NULL AND x.seconds > 0 AND x.target_fps > 0
+GROUP BY 1, 2, 3, 4 ORDER BY 5 DESC;
+
+-- Por que o motor caiu ou nem foi usado (últimos 7 dias).
+SELECT e.type, split_part(e.detail, ' · ', 1) AS quando, split_part(e.detail, ' · ', 2) AS motivo,
+       s.app_version, count(DISTINCT s.user_id) AS pessoas, count(DISTINCT s.id) AS lives
+FROM live_events e JOIN live_sessions s ON s.id = e.session_id
+WHERE e.type IN ('motor_caiu', 'motor_nao_usado', 'motor_recomecou', 'encoder_recusado', 'encoder_rapido')
+  AND e.at > now() - interval '7 days'
+GROUP BY 1, 2, 3, 4 ORDER BY 5 DESC;
+
 -- Onde a live falha ao começar (etapa e erro).
 SELECT split_part(e.detail, ' · ', 1) AS etapa, split_part(e.detail, ' · ', 2) AS erro,
        count(*), count(DISTINCT s.user_id) AS pessoas
@@ -694,6 +750,12 @@ GROUP BY s.id, u.username, s.os ORDER BY 3 NULLS LAST LIMIT 30;
 | `qp` alto com `bitrate_kbps` no teto do preset | bitrate pouco para a imagem | subir o teto daquele preset (ou baixar resolução/fps) |
 | `start_ms` (transmite) alto ou `live_falhou` na etapa `publicação` para muitos | servidor/SFU | ver o LiveKit e a VPS naquela hora |
 | `live_falhou` `seletor · NotReadableError` | captura do sistema/driver | ver SO e placa da pessoa; motor nativo |
+| `motor_caiu` concentrado numa placa (`encoder_gpu`) | driver ou codificador dela | ver o erro do driver no detalhe; tirar aquele codificador dessa placa |
+| `motor_caiu` em várias placas logo depois de uma versão | a versão | comparar por versão na aba Motor da live e reverter |
+| `motor_nao_usado` `falhou antes` alto | uma falha tira o motor até reabrir o app | deixar a live seguinte tentar de novo |
+| `drop_encode` alto, `drop_capture` ≈ 0 | o codificador não acompanha | degrau menor ou outro codec para aquela placa |
+| `drop_capture` alto | texturas presas no codificador ou no WebRTC | ver `codec_ms` no mesmo minuto |
+| `source_fps` baixo sem perda | o jogo ou o vídeo tem menos quadros | nada |
 | `live_falhou` `codec` | detecção de codec quebrou | `screenCodecSupport` / `encodingInfo` daquela placa |
 | `start_ms` (assiste) alto | quadro-chave demorando no começo | PLI ao assinar, quadro-chave mais frequente no começo da live |
 | `codec_escolhido` com `(L1T1 placa)` | o L1T3 barra o AV1 na placa | publicar AV1 sem camadas temporais nessas placas (ADR 0073, D4) |
