@@ -226,6 +226,19 @@ export function createScreenShare(deps: ScreenShareDeps): ScreenShareSession {
     return true
   }
 
+  const publish = async (connection: CallMedia, stream: MediaStream): Promise<void> => {
+    try {
+      await connection.publishScreen(stream)
+      // Parei nesse meio tempo: o `unpublish` do `stop` ainda não a encontrava na sala.
+      if (screen !== stream) await connection.unpublish(stream)
+    } catch {
+      // A sala caiu no meio: a próxima conexão publica (`publishPending`).
+      if (media() !== connection || screen !== stream) return
+      showToast.error('Não foi possível transmitir a tela.')
+      stop()
+    }
+  }
+
   /** A live pelo Chromium: no ar e publicada; parar pela barra do sistema encerra. */
   const goLive = async (stream: MediaStream): Promise<void> => {
     screen = stream
@@ -235,12 +248,8 @@ export function createScreenShare(deps: ScreenShareDeps): ScreenShareSession {
         if (get().isScreenSharing) stop()
       })
     })
-    try {
-      await media()?.publishScreen(stream)
-    } catch {
-      showToast.error('Não foi possível transmitir a tela.')
-      stop()
-    }
+    const connection = media()
+    if (connection) await publish(connection, stream)
   }
 
   const canStart = (): boolean => {
@@ -326,14 +335,7 @@ export function createScreenShare(deps: ScreenShareDeps): ScreenShareSession {
 
     publishPending: async (connection, callId) => {
       followNativeLive(connection, callId)
-      const stream = screen
-      if (!stream) return
-      try {
-        await connection.publishScreen(stream)
-      } catch {
-        showToast.error('Não foi possível transmitir a tela.')
-        if (screen === stream) stop()
-      }
+      if (screen) await publish(connection, screen)
     },
 
     sendState: (callId) =>

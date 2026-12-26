@@ -82,11 +82,12 @@ function setup(over: Partial<CallState> = {}) {
     unpublish: vi.fn(async () => {})
   }
   const announce = vi.fn()
+  let connected = true
   const share = createScreenShare({
     get: () => state,
     set: (update) =>
       (state = { ...state, ...(typeof update === 'function' ? update(state) : update) }),
-    media: () => media as unknown as CallMedia,
+    media: () => (connected ? (media as unknown as CallMedia) : null),
     busy: () => false,
     meId: () => 'eu',
     announce
@@ -96,6 +97,7 @@ function setup(over: Partial<CallState> = {}) {
     media,
     announce,
     get: () => state,
+    lose: () => (connected = false),
     change: (next: Partial<CallState>) => (state = { ...state, ...next })
   }
 }
@@ -397,6 +399,39 @@ describe('live pelo Chromium', () => {
     await share.publishPending(connection, 'c1')
     expect(showToast.error).toHaveBeenCalledTimes(1)
     expect(get().isScreenSharing).toBe(false)
+  })
+
+  // Regressão: a sala caía com o Chromium assumindo a live, e ela acabava de vez, com aviso.
+  it('a sala caiu enquanto publicava: a live segue, e a próxima conexão a publica', async () => {
+    const stream = fakeStream()
+    rtc.getDisplayStream.mockResolvedValueOnce(stream)
+    const { share, media, get, lose } = setup()
+    media.publishScreen.mockImplementationOnce(async () => {
+      lose()
+      throw new Error('sala')
+    })
+    await share.start()
+    expect(showToast.error).not.toHaveBeenCalled()
+    expect(get().isScreenSharing).toBe(true)
+    await share.publishPending(media as unknown as CallMedia, 'c1')
+    expect(media.publishScreen).toHaveBeenLastCalledWith(stream)
+    expect(media.unpublish).not.toHaveBeenCalled()
+  })
+
+  // Regressão: a tela já parada ficava publicada na sala até a pessoa sair da chamada.
+  it('parei enquanto publicava: ela sai da sala assim que chega', async () => {
+    const stream = fakeStream()
+    rtc.getDisplayStream.mockResolvedValueOnce(stream)
+    const { share, media } = setup()
+    let published = (): void => {}
+    media.publishScreen.mockReturnValueOnce(new Promise((resolve) => (published = resolve)))
+    const starting = share.start()
+    await flush()
+    share.stop()
+    media.unpublish.mockClear()
+    published()
+    await starting
+    expect(media.unpublish).toHaveBeenCalledExactlyOnceWith(stream)
   })
 
   it('explica por que não deu; quem só fechou o seletor não vê aviso', async () => {
