@@ -54,4 +54,32 @@ describe('troca de codec no ar', () => {
     expect(participant.publishTrack).toHaveBeenCalledTimes(3)
     screen.stop()
   })
+
+  it('regressão: parar a live durante a troca tira da sala a tela que chega depois', async () => {
+    const { screen, participant, stream, track, video, fallbacks, views } = setup({
+      h265: true,
+      h264: true
+    })
+    await screen.publish(stream)
+    const publication = await participant.publishTrack()
+    participant.publishTrack.mockClear()
+    const sent = Promise.withResolvers<typeof publication>()
+    participant.publishTrack.mockReturnValueOnce(sent.promise)
+    track.getRTCStatsReport.mockResolvedValue(sendingCodec('video/VP8'))
+    await vi.advanceTimersByTimeAsync(ADAPT.tickMs * 2)
+    expect(participant.publishTrack).toHaveBeenCalledTimes(1) // republicando em H.264
+
+    screen.stop(stream)
+    participant.unpublishTrack.mockClear()
+    sent.resolve(publication)
+    await vi.advanceTimersByTimeAsync(0)
+    // Sem parar a captura: se foi a sala que caiu, a próxima conexão a publica de novo.
+    expect(participant.unpublishTrack.mock.calls).toEqual([[video, false]])
+
+    // O controlador não volta, nem o aviso da troca.
+    const reads = track.getRTCStatsReport.mock.calls.length
+    await vi.advanceTimersByTimeAsync(ADAPT.tickMs * 3)
+    expect(track.getRTCStatsReport.mock.calls.length).toBe(reads)
+    expect([views.at(-1), fallbacks.at(-1)]).toEqual([null, null])
+  })
 })

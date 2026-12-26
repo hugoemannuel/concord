@@ -189,6 +189,12 @@ export class ScreenSender {
         await video.applyConstraints(screenVideoConstraints(quality, screenSource(video)))
         const plan = await screenPlan(stream, this.failed)
         await republishScreenVideo(this.participant, stream, plan)
+        if (this.stream !== stream) {
+          // Parou nesse meio tempo: quem parou ainda não achava a nova na sala. A captura não é
+          // daqui: se foi a sala que caiu, a próxima conexão a publica de novo.
+          await this.participant.unpublishTrack(video, false)
+          return
+        }
         this.published(plan)
         this.onFallback({ from, to: plan.codec.videoCodec })
         this.watch(stream, quality, screenSource(video), plan.simulcast)
