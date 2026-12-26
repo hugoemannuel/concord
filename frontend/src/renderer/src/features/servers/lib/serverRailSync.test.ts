@@ -12,7 +12,7 @@ const h = vi.hoisted(() => ({
   mentions: vi.fn(async () => {}),
   roles: vi.fn(async () => {}),
   counts: vi.fn(async () => {}),
-  channels: vi.fn(async (_ids: string[]) => {}),
+  channels: vi.fn<(ids: string[]) => Promise<void>>(async () => {}),
   open: vi.fn(),
   close: vi.fn()
 }))
