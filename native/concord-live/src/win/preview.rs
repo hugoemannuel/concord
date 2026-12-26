@@ -22,6 +22,8 @@ const EVERY: Duration = Duration::from_millis(80);
 /// A prévia sai da thread da captura: com a placa cheia por um jogo, cada uma a segurava
 /// por dezenas de ms, e a live perdia um quarto dos quadros. Fica com 5% do tempo dela.
 const SHARE: u32 = 20;
+/// Mas nunca para por mais que isto: um engasgo só não congela a prévia.
+const LONGEST_PAUSE: Duration = Duration::from_secs(2);
 const JPEG_QUALITY: f32 = 0.8;
 
 struct Pixels {
@@ -42,7 +44,7 @@ pub struct Preview {
 }
 
 fn pause(spent: Duration) -> Duration {
-    EVERY.max(spent * SHARE)
+    (spent * SHARE).clamp(EVERY, LONGEST_PAUSE)
 }
 
 impl Preview {
@@ -170,5 +172,6 @@ mod tests {
     fn com_a_placa_cheia_a_previa_da_a_vez_a_live() {
         assert_eq!(pause(Duration::from_micros(300)), EVERY);
         assert_eq!(pause(Duration::from_millis(40)), Duration::from_millis(800));
+        assert_eq!(pause(Duration::from_secs(1)), LONGEST_PAUSE, "regressão: 20 s de prévia parada");
     }
 }
