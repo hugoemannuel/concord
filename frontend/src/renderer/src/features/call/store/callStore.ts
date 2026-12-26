@@ -507,6 +507,28 @@ export const useCallStore = create<CallState>()((set, get) => {
     }
   }
 
+  /** A câmera escolhida; null se não abriu (já avisado). */
+  const openCamera = async (): Promise<MediaStream | null> => {
+    try {
+      return await getCameraStream(useVideoSettingsStore.getState().cameraId)
+    } catch (err) {
+      if ((err as DOMException)?.name !== 'NotAllowedError')
+        showToast.error('Não foi possível acessar a câmera.')
+      return null
+    }
+  }
+
+  /**
+   * O que vai para a prévia e para a sala: a câmera com o fundo escolhido, ou crua se
+   * não há fundo ou o pipeline falhou.
+   */
+  const withEffect = (rawCamera: MediaStream): MediaStream => {
+    const pipeline = wantsEffect() ? makePipeline(rawCamera) : null
+    if (!pipeline) return rawCamera
+    cameraPipeline = pipeline
+    return pipeline.stream
+  }
+
   const stopCamera = (stream: MediaStream): void => {
     localCameraStream = null
     cameraRaw = null
@@ -1408,32 +1430,15 @@ export const useCallStore = create<CallState>()((set, get) => {
         return
       }
 
-      let stream: MediaStream
-      try {
-        stream = await getCameraStream(useVideoSettingsStore.getState().cameraId)
-      } catch (err) {
-        if ((err as DOMException)?.name !== 'NotAllowedError') {
-          showToast.error('Não foi possível acessar a câmera.')
-        }
-        return
-      }
+      const rawCamera = await openCamera()
+      if (!rawCamera) return
       // A chamada pode ter acabado enquanto a câmera abria.
       if (get().callId !== s.callId || get().status !== 'active' || localCameraStream) {
-        stream.getTracks().forEach((t) => t.stop())
+        stopStreamTracks(rawCamera)
         return
       }
 
-      const rawCamera = stream
-      // Fundo escolhido: o que vai para a prévia e para a sala é o stream
-      // processado. Se o pipeline falhar, segue com a câmera crua.
-      if (wantsEffect()) {
-        const pipeline = makePipeline(rawCamera)
-        if (pipeline) {
-          cameraPipeline = pipeline
-          stream = pipeline.stream
-        }
-      }
-
+      const stream = withEffect(rawCamera)
       cameraRaw = rawCamera
       localCameraStream = stream
       set({ localCameraStream: stream })
