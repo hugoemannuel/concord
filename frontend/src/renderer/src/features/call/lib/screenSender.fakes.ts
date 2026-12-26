@@ -98,9 +98,11 @@ export function setup(options: Card & { storage?: Record<string, string> } = {})
     unpublishTrack: vi.fn(async () => publication),
     getTrackPublication: vi.fn(() => publication)
   }
+  const tracks: unknown[] = [video]
   const stream = {
-    getVideoTracks: () => [video],
-    getAudioTracks: () => []
+    getVideoTracks: () => tracks,
+    getAudioTracks: () => [],
+    addTrack: (track: unknown) => void tracks.push(track)
   } as unknown as MediaStream
   rememberStreamQuality(stream, { resolution: '1080p', frameRate: 60 })
   const views: (ScreenAdaptView | null)[] = []

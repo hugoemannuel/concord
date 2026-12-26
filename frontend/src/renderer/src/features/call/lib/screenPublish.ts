@@ -82,24 +82,43 @@ async function publishScreenVideo(
  * assiste nunca fica sem a live e assina a nova sozinho; na contrária ela some da
  * lista dele por um instante, e ele teria de clicar em assistir outra vez. A nova entra
  * com uma cópia da captura: o LiveKit só aceita a mesma faixa depois que a antiga sai.
+ * Devolve o que ficou na sala.
  */
 export async function republishScreenVideo(
   participant: LocalParticipant,
   stream: MediaStream,
   plan: ScreenPublishPlan
-): Promise<void> {
+): Promise<LocalVideoTrack | undefined> {
   const [video] = stream.getVideoTracks()
-  if (!video || video.readyState !== 'live') return
+  if (!video || video.readyState !== 'live') return undefined
   const current = participant.getTrackPublication(Track.Source.ScreenShare)?.videoTrack
   const copy = video.clone()
   copy.contentHint = video.contentHint
-  try {
-    const next = await publishScreenVideo(participant, stream, plan, copy)
-    if (current) await participant.unpublishTrack(current, false)
-    // Daqui em diante a publicação é da captura de sempre: é por ela que o app a acha.
-    await next?.replaceTrack(video, true)
-  } finally {
+  const next = await publishScreenVideo(participant, stream, plan, copy).catch((error) => {
     copy.stop()
+    throw error
+  })
+  // Recusada, a antiga já saiu da lista do SDK: a nova segue, e é ela que não pode ficar para trás.
+  if (current) await participant.unpublishTrack(current, false).catch(() => {})
+  await backToCapture(next, stream, copy)
+  return next
+}
+
+/**
+ * A publicação volta a ser da captura de sempre: é por ela que o app a acha para trocar a
+ * qualidade e para parar. Se a sala não aceitar, segue com a cópia, que passa a ser da
+ * captura também: parar a live tira da sala e para as duas.
+ */
+async function backToCapture(
+  sent: LocalVideoTrack | undefined,
+  stream: MediaStream,
+  copy: MediaStreamTrack
+): Promise<void> {
+  try {
+    await sent?.replaceTrack(stream.getVideoTracks()[0], true)
+    copy.stop()
+  } catch {
+    stream.addTrack(copy)
   }
 }
 

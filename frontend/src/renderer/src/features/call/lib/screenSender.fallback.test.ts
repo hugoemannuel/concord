@@ -76,8 +76,61 @@ describe('troca de codec no ar', () => {
     screen.stop()
   })
 
+  it('a cópia que entra na sala leva a dica de conteúdo (jogo a 60 não vira texto)', async () => {
+    const { screen, stream, track, video } = setup({ h265: true, h264: true })
+    video.contentHint = 'motion'
+    await screen.publish(stream)
+    track.getRTCStatsReport.mockResolvedValue(sendingCodec('video/VP8'))
+    await vi.advanceTimersByTimeAsync(ADAPT.tickMs * 2)
+    expect(video.copies[0].contentHint).toBe('motion')
+    screen.stop()
+  })
+
+  it('regressão: a saída da antiga foi recusada: a nova segue com a captura, e parar a encontra', async () => {
+    const { screen, participant, stream, track, video, fallbacks } = setup({ h265: true, h264: true })
+    await screen.publish(stream)
+    participant.unpublishTrack.mockRejectedValueOnce(new Error('negociação falhou'))
+    track.getRTCStatsReport.mockResolvedValue(sendingCodec('video/VP8'))
+    await vi.advanceTimersByTimeAsync(ADAPT.tickMs * 2)
+    expect(track.replaceTrack).toHaveBeenCalledWith(video, true)
+    const [copy] = video.copies
+    expect(copy.stop).toHaveBeenCalledTimes(1)
+    expect(track.replaceTrack.mock.invocationCallOrder[0]).toBeLessThan(
+      copy.stop.mock.invocationCallOrder[0]
+    )
+    expect(fallbacks.at(-1)).toEqual({ from: 'h265', to: 'h264' })
+    screen.stop()
+  })
+
+  it('regressão: a nova não aceitou a captura: segue com a cópia viva, que para junto com a live', async () => {
+    const { screen, participant, stream, track, video } = setup({ h265: true, h264: true })
+    await screen.publish(stream)
+    track.replaceTrack.mockRejectedValueOnce(new Error('recusada'))
+    track.getRTCStatsReport.mockResolvedValue(sendingCodec('video/VP8'))
+    await vi.advanceTimersByTimeAsync(ADAPT.tickMs * 2)
+    expect(participant.publishTrack).toHaveBeenCalledTimes(2)
+    const [copy] = video.copies
+    expect(copy.stop).not.toHaveBeenCalled()
+    // Parar a live tira da sala e para cada faixa do stream (StreamUnpublisher).
+    expect(stream.getVideoTracks()).toEqual([video, copy])
+    screen.stop()
+  })
+
+  it('parou durante a troca e a nova ficou com a cópia: ela sai da sala e para', async () => {
+    const { screen, participant, stream, track, video } = setup({ h265: true, h264: true })
+    await screen.publish(stream)
+    track.replaceTrack.mockImplementationOnce(async () => {
+      Object.assign(track, { mediaStreamTrack: video.copies[0] })
+      screen.stop(stream)
+      throw new Error('recusada')
+    })
+    track.getRTCStatsReport.mockResolvedValue(sendingCodec('video/VP8'))
+    await vi.advanceTimersByTimeAsync(ADAPT.tickMs * 2)
+    expect(participant.unpublishTrack).toHaveBeenLastCalledWith(track, true)
+  })
+
   it('regressão: parar a live durante a troca tira da sala a tela que chega depois', async () => {
-    const { screen, participant, stream, track, video, fallbacks, views } = setup({
+    const { screen, participant, stream, track, fallbacks, views } = setup({
       h265: true,
       h264: true
     })
@@ -97,7 +150,7 @@ describe('troca de codec no ar', () => {
     // Sem parar a captura: se foi a sala que caiu, a próxima conexão a publica de novo.
     expect(participant.unpublishTrack.mock.calls).toEqual([
       [track, false],
-      [video, false]
+      [track, false]
     ])
 
     // O controlador não volta, nem o aviso da troca.

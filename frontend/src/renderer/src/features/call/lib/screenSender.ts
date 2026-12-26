@@ -188,11 +188,11 @@ export class ScreenSender {
         // A nova publicação recomeça no escolhido: a captura volta para ele.
         await video.applyConstraints(screenVideoConstraints(quality, screenSource(video)))
         const plan = await screenPlan(stream, this.failed)
-        await republishScreenVideo(this.participant, stream, plan)
+        const sent = await republishScreenVideo(this.participant, stream, plan)
         if (this.stream !== stream) {
           // Parou nesse meio tempo: quem parou ainda não achava a nova na sala. A captura não é
-          // daqui: se foi a sala que caiu, a próxima conexão a publica de novo.
-          await this.participant.unpublishTrack(video, false)
+          // daqui: se foi a sala que caiu, a próxima conexão a publica de novo. Uma cópia dela, sim.
+          if (sent) await this.participant.unpublishTrack(sent, sent.mediaStreamTrack !== video)
           return
         }
         this.published(plan)
