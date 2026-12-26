@@ -68,6 +68,18 @@ O Chromium continua sendo o caminho do app web e a reserva quando o helper falta
 - **No meio da live**, encoder que para ou placa que some (driver reiniciado) encerra o helper com `encoder_failed`, e o
   app segue pelo Chromium com a mesma fonte. O WebRTC não abre outro encoder sozinho: a imagem ficaria parada. Vale
   também para o encoder que recusa todos os quadros por 5 s sem dar erro.
+- **Só o encoder principal segura a live.** A camada de 720p que para deixa de sair, e quem a via passa para a
+  principal. A reserva em H.264 que para segue pelo OpenH264 do WebRTC (`CreateVideoEncoderSoftwareFallbackWrapper`), e o
+  helper baixa a banda e o fps dela para o que um núcleo aguenta. Antes, qualquer uma das duas derrubava a live inteira.
+- **Encoder que não reabre** (troca de fps em AMD e Intel, ou de modo): o helper fecha antes de abrir, porque há placa que
+  só aceita uma sessão, e se o novo não abre volta ao que funcionava, sem tentar de novo até o próximo degrau. Se ele
+  ficou em 30 fps com o degrau em 60, recebe metade da banda: com ela inteira, gastaria o dobro.
+- **NVENC depois do Media Foundation**: aberto no mesmo processo, o encoder da NVIDIA no Media Foundation troca a versão
+  da API que o driver guarda, e nem fechado a devolve. O NVENC passava a recusar abrir (erro 15) até o helper sair. Pedir
+  a tabela de funções de novo (`NvEncodeAPICreateInstance`) resolve, sem afetar os encoders já abertos.
+- **Quando o app desiste do motor**: só depois de duas falhas seguidas, e por 10 minutos; daí vale uma tentativa. Uma live
+  que deu certo zera a conta. Antes, uma falha só valia até o app reabrir. A placa que não responde em 10 s à pergunta do
+  que codifica também não vale mais como "não dá": o app pergunta de novo em 1, 5 e 15 minutos, e nenhuma live espera.
 - **Rede que cai duas vezes seguidas**: ao reconectar, o SDK republica as faixas, e uma segunda queda nesse instante o
   fazia desistir delas e seguir conectado, com a live no ar sem nada. Faixa que falta por 15 s encerra o helper com
   `disconnected`, e o app recomeça a live na mesma fonte.
@@ -176,7 +188,9 @@ raro. O AV1 (libaom) dá em 1080p30 a mesma imagem do VP9 com o triplo do proces
 
 - **NVENC**: até 300 milhões de pixels por segundo (1440p60), preset P4 em duas passadas; acima disso (4K60), P1, porque o
   P4 só fazia 67 fps em 4K. AQ desligado e buffer de 8 quadros: mais VMAF nos dois casos. Se a placa não acompanha (10%
-  dos quadros recusados em 120), o encoder reabre no preset rápido.
+  dos quadros recusados em 120), o encoder reabre no preset rápido. Depois de 1 minuto sem recusar nenhum, volta ao
+  normal no próximo quadro-chave que alguém pedir (ou em mais 4 minutos): reabrir custa um. Se não aguenta 10 minutos, a
+  espera dobra, até 15.
 - **Media Foundation**: os ajustes entram antes dos tipos de mídia. Depois deles o driver os ignorava, e saía um
   quadro-chave por segundo (H.265 a 6 Mbps foi de VMAF 83 para 89,9).
 - **Taxa variável (G-Sync) numa janela que não cobre o monitor**: o Windows entrega uma fonte de 60 por segundo em

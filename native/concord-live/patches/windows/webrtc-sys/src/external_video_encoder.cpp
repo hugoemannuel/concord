@@ -16,12 +16,17 @@
 #include "api/video/video_frame.h"
 #include "api/video_codecs/scalability_mode.h"
 #include "api/video_codecs/video_encoder.h"
+#include "api/video_codecs/video_encoder_software_fallback_wrapper.h"
 #include "av1_bitstream.h"
 #include "modules/video_coding/include/video_codec_interface.h"
 #include "modules/video_coding/include/video_error_codes.h"
 #include "modules/video_coding/svc/scalable_video_controller_no_layering.h"
 #include "rtc_base/logging.h"
 #include "rtc_base/synchronization/mutex.h"
+
+#if defined(WEBRTC_USE_H264)
+#include "api/video_codecs/video_encoder_factory_template_open_h264_adapter.h"
+#endif
 
 namespace {
 
@@ -224,6 +229,9 @@ class ExternalVideoEncoder final : public VideoEncoder {
       return WEBRTC_VIDEO_CODEC_OK;
     }
     Take(id);
+    // O do processador assume a partir deste quadro (Create, mais abaixo).
+    if (result == kToSoftware)
+      return WEBRTC_VIDEO_CODEC_FALLBACK_SOFTWARE;
     Drop(frame.rtp_timestamp());
     // Encoder morto: quem o implementa já avisou a live, que acaba.
     return result > 0 ? WEBRTC_VIDEO_CODEC_OK
@@ -260,6 +268,8 @@ class ExternalVideoEncoder final : public VideoEncoder {
     webrtc::VideoRotation rotation;
     std::optional<webrtc::ColorSpace> color_space;
   };
+
+  static constexpr int32_t kToSoftware = -2;
 
   static void OnEncoded(void* sink, const SalinhaEncodedFrame* frame) {
     static_cast<ExternalVideoEncoder*>(sink)->Deliver(*frame);
@@ -395,13 +405,24 @@ class ExternalVideoEncoderFactory final : public webrtc::VideoEncoderFactory {
     return formats_;
   }
 
-  std::unique_ptr<VideoEncoder> Create(const webrtc::Environment& /* env */,
+  std::unique_ptr<VideoEncoder> Create(const webrtc::Environment& env,
                                        const SdpVideoFormat& format) override {
     const auto codec = CodecOf(format);
-    if (!codec || !format.IsCodecInList(formats_) ||
-        !(api_->codecs() & (1u << *codec)))
+    if (!codec || !format.IsCodecInList(formats_))
       return nullptr;
-    return std::make_unique<ExternalVideoEncoder>(api_, *codec);
+    auto external = std::make_unique<ExternalVideoEncoder>(api_, *codec);
+#if defined(WEBRTC_USE_H264)
+    // A reserva que a placa largar no meio da live segue pelo processador, sem quem
+    // assiste perceber. Nos outros codecs não há quem assuma.
+    if (*codec == kSalinhaH264) {
+      return webrtc::CreateVideoEncoderSoftwareFallbackWrapper(
+          env, webrtc::OpenH264EncoderTemplateAdapter::CreateEncoder(env, format),
+          std::move(external), /*prefer_temporal_support=*/false);
+    }
+#endif
+    if (!(api_->codecs() & (1u << *codec)))
+      return nullptr;
+    return external;
   }
 
  private:

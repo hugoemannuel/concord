@@ -5,7 +5,7 @@ use std::ffi::CStr;
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
-use super::load::{Overload, Stall};
+use super::load::{Overload, Recovery, Stall};
 use super::{Backend, Config, Effort, Engine, Sink, Submit};
 use crate::win::convert::Converter;
 use crate::win::frame::{Crop, Frame, FramePool};
@@ -19,16 +19,59 @@ struct Shrink {
     pool: FramePool,
 }
 
+type Open = Box<dyn Fn(Config) -> Result<Box<dyn Backend>, String> + Send + Sync>;
+
 struct State {
-    /// Vazio só se reabrir no modo rápido falhou.
+    /// Vazio só depois de não reabrir de jeito nenhum.
     backend: Option<Box<dyn Backend>>,
     config: Config,
+    /// O fps do degrau que já foi seguido; o encoder pode não ter aberto nele.
+    step: f64,
     shrink: Option<Shrink>,
     applied: Rates,
     overload: Overload,
+    recovery: Recovery,
+    /// O modo rápido não abre nesta placa: não insiste.
+    no_fast: bool,
     stall: Stall,
     /// Encoder reaberto: o primeiro quadro dele precisa ser quadro-chave.
     needs_key: bool,
+}
+
+impl State {
+    fn new(backend: Box<dyn Backend>, config: Config) -> Self {
+        Self {
+            backend: Some(backend),
+            config,
+            step: config.fps,
+            shrink: None,
+            applied: Rates { bitrate: config.bitrate, fps: config.fps },
+            overload: Overload::default(),
+            recovery: Recovery::new(Instant::now()),
+            no_fast: false,
+            stall: Stall::default(),
+            needs_key: false,
+        }
+    }
+
+    /// O encoder que ficou num fps menor que o do degrau recebe mais quadros do que conta:
+    /// com a banda inteira, gastaria o dobro dela.
+    fn bitrate(&self) -> u64 {
+        (self.applied.bitrate as f64 * (self.config.fps / self.step).min(1.0)) as u64
+    }
+
+    fn send_rates(&mut self) {
+        let (bitrate, fps) = (self.bitrate(), self.applied.fps);
+        if let Some(backend) = &mut self.backend {
+            backend.rates(bitrate, fps);
+        }
+    }
+
+    /// Está no modo rápido por falta de folga, não pelo tamanho do vídeo?
+    fn slowed(&self) -> bool {
+        let Config { width, height, fps, effort, .. } = self.config;
+        effort == Effort::Fast && Effort::for_video(width, height, fps) == Effort::Quality
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -60,7 +103,7 @@ fn retimed(config: Config, fps: f64, retimes: bool) -> (Config, bool) {
 
 pub struct Encoder {
     engine: Arc<Engine>,
-    sink: Sink,
+    open: Open,
     size: (u32, u32),
     /// O maior fps desta camada.
     limit: f64,
@@ -74,33 +117,32 @@ impl Encoder {
     pub fn open(engine: Arc<Engine>, config: Config, sink: Sink) -> Result<Self, String> {
         let limit = config.fps;
         let config = config.at(engine.fps(limit));
-        let backend = engine.open(config, sink.clone())?;
+        let open: Open = {
+            let engine = engine.clone();
+            Box::new(move |config| engine.open(config, sink.clone()))
+        };
+        let backend = open(config)?;
         let name = backend.name();
-        let applied = Rates { bitrate: config.bitrate, fps: config.fps };
         let Config { width, height, fps, effort, .. } = config;
         note!("encoder: {} {width}x{height}@{fps} {effort:?}", name.to_string_lossy());
-        let state = State {
-            backend: Some(backend),
-            config,
-            shrink: None,
-            applied,
-            overload: Overload::default(),
-            stall: Stall::default(),
-            needs_key: false,
-        };
-        Ok(Self { engine, sink, size: (width, height), limit, state: Mutex::new(state), name })
+        Ok(Self { engine, open, size: (width, height), limit, state: Mutex::new(State::new(backend, config)), name })
     }
 
     pub fn encode(&self, frame: &Arc<Frame>, crop: Crop, id: u64, key: bool) -> Result<Submit, String> {
         let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
         let state = &mut *state;
         self.follow_step(state)?;
+        if state.slowed() && state.recovery.ready(key, Instant::now()) {
+            self.go_back(state)?;
+        }
         let submitted = self.submit(state, frame, crop, id, key)?;
         let refused = submitted == Submit::Full;
-        if state.stall.count(refused, Instant::now()) {
+        let now = Instant::now();
+        state.recovery.count(refused, now);
+        if state.stall.count(refused, now) {
             return Err("o encoder não devolve quadros".into());
         }
-        if state.overload.count(refused) && state.config.effort == Effort::Quality {
+        if state.overload.count(refused) && state.config.effort == Effort::Quality && !state.no_fast {
             self.go_fast(state)?;
         }
         Ok(submitted)
@@ -127,39 +169,67 @@ impl Encoder {
     /// subia de 30 para 60 gastava uma vez e meia o combinado.
     fn follow_step(&self, state: &mut State) -> Result<(), String> {
         let fps = self.engine.fps(self.limit);
-        if fps == state.config.fps {
+        if fps == state.step {
             return Ok(());
         }
-        let backend = state.backend.as_mut().ok_or("encoder fechado")?;
+        state.step = fps;
+        let backend = state.backend.as_ref().ok_or("encoder fechado")?;
         let (config, reopen) = retimed(state.config, fps, backend.retimes());
-        state.config = config;
-        state.applied.fps = fps;
-        if reopen {
+        if reopen && fps != state.config.fps {
             note!("encoder: agora a {fps} fps");
-            return self.reopen(state);
+            return self.reopen(state, config).map(|_| ());
         }
-        backend.rates(state.applied.bitrate, fps);
+        state.config.fps = fps;
+        state.applied.fps = fps;
+        state.send_rates();
         Ok(())
     }
 
     /// O encoder não acompanha: passa para o modo rápido.
     fn go_fast(&self, state: &mut State) -> Result<(), String> {
         note!("encoder: a placa não acompanha, passando para o modo rápido");
-        state.config.effort = Effort::Fast;
-        self.reopen(state)
+        state.recovery.slowed(Instant::now());
+        state.no_fast = !self.reopen(state, Config { effort: Effort::Fast, ..state.config })?;
+        Ok(())
     }
 
-    /// Outro encoder, com os ajustes de agora e a mesma banda.
-    fn reopen(&self, state: &mut State) -> Result<(), String> {
+    /// A placa voltou a ter folga: capricha de novo.
+    fn go_back(&self, state: &mut State) -> Result<(), String> {
+        note!("encoder: a placa voltou a ter folga, saindo do modo rápido");
+        state.recovery.leave(Instant::now());
+        if !self.reopen(state, Config { effort: Effort::Quality, ..state.config })? {
+            state.recovery.slowed(Instant::now());
+        }
+        Ok(())
+    }
+
+    /// Outro encoder, com os ajustes de `next` e a mesma banda. `false` = ele não abriu, e a
+    /// live segue com os de antes: perder um ajuste é melhor que perder a live.
+    fn reopen(&self, state: &mut State, next: Config) -> Result<bool, String> {
         // Fecha antes de abrir: algumas placas só aceitam poucas sessões.
         state.backend = None;
-        let config = Config { bitrate: state.applied.bitrate, ..state.config };
-        let mut backend = self.engine.open(config, self.sink.clone())?;
-        // Ele abre contando com o fps cheio, e a fonte pode estar mais lenta.
-        backend.rates(state.applied.bitrate, state.applied.fps);
+        let before = state.config;
+        let bitrate = state.applied.bitrate;
+        let opened = (self.open)(Config { bitrate, ..next });
+        let changed = opened.is_ok();
+        let backend = opened.or_else(|error| {
+            note!("encoder: não abriu ({error}), voltando ao que funcionava");
+            (self.open)(Config { bitrate, ..before })
+        })?;
+        state.config = if changed { next } else { before };
+        if state.config.fps != before.fps {
+            state.applied.fps = state.config.fps;
+        }
         state.backend = Some(backend);
         state.needs_key = true;
-        Ok(())
+        // Ele abre contando com o fps cheio, e a fonte pode estar mais lenta.
+        state.send_rates();
+        Ok(changed)
+    }
+
+    /// Solta o encoder: esta camada não sai mais.
+    pub fn shut(&self) {
+        self.state.lock().unwrap_or_else(|e| e.into_inner()).backend = None;
     }
 
     /// O pedaço do quadro no tamanho desta camada; `None` = todas as texturas ocupadas.
@@ -193,9 +263,7 @@ impl Encoder {
         let rates = Rates::asked(bitrate, fps, &state.config);
         if rates.worth(&state.applied) {
             state.applied = rates;
-            if let Some(backend) = &mut state.backend {
-                backend.rates(rates.bitrate, rates.fps);
-            }
+            state.send_rates();
         }
     }
 
@@ -205,134 +273,4 @@ impl Encoder {
 }
 
 #[cfg(test)]
-mod tests {
-    use std::ffi::c_void;
-    use std::sync::mpsc::{channel, Receiver};
-    use std::time::Duration;
-
-    use super::*;
-    use crate::win::encoder::{bridge, Codec};
-    use crate::win::{frame, freeze, gpu};
-
-    const CONFIG: Config = Config {
-        codec: Codec::H265,
-        width: 3840,
-        height: 2160,
-        fps: 60.0,
-        bitrate: 20_000_000,
-        effort: Effort::Fast,
-    };
-
-    /// Um driver que trava numa das chamadas até o teste soltar.
-    struct Stuck {
-        on: &'static str,
-        released: Receiver<()>,
-    }
-
-    impl Stuck {
-        fn reach(&self, call: &str) {
-            if self.on == call {
-                let _ = self.released.recv();
-            }
-        }
-    }
-
-    impl Backend for Stuck {
-        fn submit(&mut self, _: &Arc<Frame>, _: u64, _: bool) -> Result<Submit, String> {
-            self.reach("encode");
-            Ok(Submit::Queued)
-        }
-
-        fn rates(&mut self, _: u64, _: f64) {
-            self.reach("rates");
-        }
-
-        fn retimes(&self) -> bool {
-            true
-        }
-
-        fn name(&self) -> &'static CStr {
-            c"preso"
-        }
-    }
-
-    impl Drop for Stuck {
-        fn drop(&mut self) {
-            self.reach("close");
-        }
-    }
-
-    /// O vigia percebe o driver preso nesta chamada do WebRTC?
-    fn noticed(on: &'static str) -> bool {
-        let (release, released) = channel();
-        let gpu = Arc::new(gpu::Gpu::new(gpu::basic().expect("desenho pelo processador")).unwrap());
-        let config = Config { width: 640, height: 360, bitrate: 1_000_000, ..CONFIG };
-        let picture = Arc::new(Frame::new(&gpu.device, config.width, config.height).unwrap());
-        let crop = picture.whole();
-        let slot = frame::new_slot(picture);
-        let encoder = Encoder {
-            engine: Arc::new(Engine::new(gpu, Vec::new())),
-            sink: Arc::new(|_| {}),
-            size: (config.width, config.height),
-            limit: config.fps,
-            state: Mutex::new(State {
-                backend: Some(Box::new(Stuck { on, released })),
-                config,
-                shrink: None,
-                applied: Rates { bitrate: config.bitrate, fps: config.fps },
-                overload: Overload::default(),
-                stall: Stall::default(),
-                needs_key: false,
-            }),
-            name: c"preso",
-        };
-        let encoder = Box::into_raw(Box::new(encoder)) as usize;
-        let call = std::thread::spawn(move || unsafe {
-            let encoder = encoder as *mut c_void;
-            if on == "encode" {
-                bridge::encode(encoder, slot, &crop, 1, 0);
-            }
-            bridge::rates(encoder, 5_000_000, 60.0);
-            bridge::close(encoder);
-        });
-        std::thread::sleep(Duration::from_millis(200));
-        let seen = (0..20).any(|_| freeze::look());
-        drop(release);
-        call.join().unwrap();
-        frame::release_slot(slot);
-        seen
-    }
-
-    /// Regressão: só o `encode` era vigiado; preso na banda nova ou ao fechar, o driver
-    /// deixava a live parada para sempre.
-    #[test]
-    fn o_vigia_percebe_o_driver_preso_em_qualquer_chamada() {
-        for call in ["encode", "rates", "close"] {
-            assert!(noticed(call), "{call}");
-        }
-    }
-
-    #[test]
-    fn trocar_de_fps_so_reabre_se_precisar() {
-        let full_hd = Config { width: 1920, height: 1080, effort: Effort::Quality, ..CONFIG };
-        assert_eq!(retimed(full_hd, 30.0, true), (Config { fps: 30.0, ..full_hd }, false));
-        assert!(retimed(full_hd, 30.0, false).1, "o do Windows só lê o fps ao abrir");
-        // 4K a 30 cabe no modo caprichado; a 60, não.
-        assert_eq!(retimed(CONFIG, 30.0, true), (Config { fps: 30.0, effort: Effort::Quality, ..CONFIG }, true));
-    }
-
-    #[test]
-    fn tela_parada_nao_infla_a_fatia_de_cada_quadro() {
-        assert_eq!(Rates::asked(1, 5.0, &CONFIG).fps, 30.0);
-        assert_eq!(Rates::asked(1, 59.7, &CONFIG).fps, 60.0);
-        assert_eq!(Rates::asked(1, 90.0, &CONFIG).fps, 60.0);
-    }
-
-    #[test]
-    fn so_mudanca_que_importa_chega_ao_encoder() {
-        let applied = Rates { bitrate: 10_000_000, fps: 60.0 };
-        assert!(!Rates { bitrate: 10_100_000, fps: 59.0 }.worth(&applied));
-        assert!(Rates { bitrate: 9_000_000, fps: 60.0 }.worth(&applied));
-        assert!(Rates { bitrate: 10_000_000, fps: 30.0 }.worth(&applied));
-    }
-}
+mod tests;
