@@ -97,20 +97,27 @@ describe('live pelo Chromium', () => {
   })
 
   // Regressão: a tela já parada ficava publicada na sala até a pessoa sair da chamada.
-  it('parei enquanto publicava: ela sai da sala assim que chega', async () => {
-    const stream = fakeStream()
-    rtc.getDisplayStream.mockResolvedValueOnce(stream)
-    const { share, media } = setup()
-    let published = (): void => {}
-    media.publishScreen.mockReturnValueOnce(new Promise((resolve) => (published = resolve)))
-    const starting = share.start()
-    await flush()
-    share.stop()
-    media.unpublish.mockClear()
-    published()
-    await starting
-    expect(media.unpublish).toHaveBeenCalledExactlyOnceWith(stream)
-  })
+  it.each(['tudo entrou', 'o som falhou depois do vídeo'])(
+    'parei enquanto publicava (%s): ela sai da sala assim que chega',
+    async (how) => {
+      const stream = fakeStream()
+      rtc.getDisplayStream.mockResolvedValueOnce(stream)
+      const { share, media } = setup()
+      let settle = (): void => {}
+      const publishing = new Promise<void>((resolve, reject) => {
+        settle = () => (how === 'tudo entrou' ? resolve() : reject(new Error('som')))
+      })
+      media.publishScreen.mockReturnValueOnce(publishing)
+      const starting = share.start()
+      await flush()
+      share.stop()
+      media.unpublish.mockClear()
+      settle()
+      await starting
+      expect(media.unpublish).toHaveBeenCalledExactlyOnceWith(stream)
+      expect(showToast.error).not.toHaveBeenCalled()
+    }
+  )
 
   it('explica por que não deu; quem só fechou o seletor não vê aviso', async () => {
     const { share } = setup()

@@ -227,13 +227,16 @@ export function createScreenShare(deps: ScreenShareDeps): ScreenShareSession {
   }
 
   const publish = async (connection: CallMedia, stream: MediaStream): Promise<void> => {
-    try {
-      await connection.publishScreen(stream)
-      // Parei nesse meio tempo: o `unpublish` do `stop` ainda não a encontrava na sala.
-      if (screen !== stream) await connection.unpublish(stream)
-    } catch {
-      // A sala caiu no meio: a próxima conexão publica (`publishPending`).
-      if (media() !== connection || screen !== stream) return
+    const published = await connection.publishScreen(stream).then(
+      () => true,
+      () => false
+    )
+    if (screen !== stream) {
+      // Parei nesse meio tempo: o `unpublish` do `stop` ainda não a encontrava na sala (nem o
+      // vídeo, se foi só o som que falhou).
+      await connection.unpublish(stream).catch(() => {})
+    } else if (!published && media() === connection) {
+      // Se foi a sala que caiu no meio, a próxima conexão publica (`publishPending`).
       showToast.error('Não foi possível transmitir a tela.')
       stop()
     }
