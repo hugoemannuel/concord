@@ -30,6 +30,24 @@ const withFlicker = (deps: AuthDeps, flicker: () => Promise<void>): AuthDeps => 
   }
 })
 
+/**
+ * O caminho de quem ainda não tem conta. `highlight`: o login não bateu; muita gente nova tenta
+ * entrar antes de se cadastrar, então o botão fica cheio.
+ */
+function RegisterInvite({ highlight, onRegister }: { highlight: boolean; onRegister: () => void }) {
+  const line = <View style={[styles.line, highlight && styles.lineStrong]} />
+  return (
+    <>
+      <View style={styles.divider}>
+        {line}
+        <Text style={[styles.dividerText, highlight && styles.dividerStrong]}>Primeira vez aqui?</Text>
+        {line}
+      </View>
+      <NightButton kind={highlight ? 'filled' : 'outline'} title="Criar conta" onPress={onRegister} />
+    </>
+  )
+}
+
 export function LoginForm({ deps = authDeps, onRegister, onForgotPassword }: LoginFormProps) {
   const notice = useAuthStore((s) => s.notice)
   const { flicker, play } = useFlicker()
@@ -86,12 +104,7 @@ export function LoginForm({ deps = authDeps, onRegister, onForgotPassword }: Log
       </View>
       {failure ? <NightBanner tone="error" message={failure} /> : null}
       <NightButton title="Entrar" onPress={submit} loading={loading} />
-      <View style={styles.divider}>
-        <View style={styles.line} />
-        <Text style={styles.dividerText}>Primeira vez aqui?</Text>
-        <View style={styles.line} />
-      </View>
-      <NightButton kind="outline" title="Criar conta" onPress={onRegister} />
+      <RegisterInvite highlight={invalid} onRegister={onRegister} />
     </AuthShell>
   )
 }
@@ -100,5 +113,7 @@ const styles = StyleSheet.create({
   forgot: { alignItems: 'flex-end', marginTop: -12 },
   divider: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   line: { flex: 1, height: 1, backgroundColor: night.lineSoft },
-  dividerText: { color: night.muted, fontSize: 14 }
+  lineStrong: { backgroundColor: night.line },
+  dividerText: { color: night.muted, fontSize: 14 },
+  dividerStrong: { color: night.text, fontSize: 16, fontWeight: '600' }
 })

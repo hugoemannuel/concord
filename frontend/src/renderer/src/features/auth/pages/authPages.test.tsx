@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router-dom'
-import Login, { LoginErrorBanner } from './Login'
+import Login, { LoginErrorBanner, RegisterInvite } from './Login'
 import ForgotPassword, { ForgotPasswordSent } from './ForgotPassword'
 import ResetPassword from './ResetPassword'
 import VerifyEmail, { VerifyResult } from './VerifyEmail'
@@ -42,6 +42,19 @@ describe('Login', () => {
     const html = at({ pathname: '/login', state: { notice: 'Senha trocada!' } }, <Login />)
     expect(html).toContain('Senha trocada!')
     expect(html).toContain('role="status"')
+  })
+})
+
+describe('RegisterInvite', () => {
+  it('discreto ao abrir a tela; cheio quando o login não bate (gente nova tentando entrar)', () => {
+    const calm = at('/', <RegisterInvite to="/register?convite=K7" highlight={false} />)
+    const loud = at('/', <RegisterInvite to="/register?convite=K7" highlight />)
+    for (const html of [calm, loud]) {
+      expect(html).toContain('Primeira vez aqui?')
+      expect(html).toMatch(/href="\/register\?convite=K7"[^>]*>Criar conta</)
+    }
+    expect(calm).not.toContain('bg-brand')
+    expect(loud).toContain('bg-brand')
   })
 })
 

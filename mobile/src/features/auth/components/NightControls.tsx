@@ -74,7 +74,7 @@ function FieldNote({ error, help }: { error?: string | null; help?: string }) {
   return help ? <Text style={styles.help}>{help}</Text> : null
 }
 
-type ButtonKind = 'lamp' | 'outline' | 'quiet'
+type ButtonKind = 'lamp' | 'outline' | 'filled' | 'quiet'
 
 interface NightButtonProps {
   title: string
@@ -84,7 +84,7 @@ interface NightButtonProps {
   disabled?: boolean
 }
 
-/** Botão das telas de conta: "aceso" (o de brinquedo da landing), contorno ou discreto. */
+/** Botão das telas de conta: "aceso" (o de brinquedo da landing), contorno, cheio ou discreto. */
 export function NightButton({ title, onPress, kind = 'lamp', loading = false, disabled = false }: NightButtonProps) {
   const inactive = disabled || loading
   const lamp = kind === 'lamp'
@@ -137,11 +137,13 @@ const styles = StyleSheet.create({
 const BUTTON = StyleSheet.create({
   lamp: { backgroundColor: night.light, borderWidth: 2, borderColor: night.shadow },
   outline: { borderWidth: 2, borderColor: night.line },
+  filled: { borderWidth: 2, borderColor: night.frame, backgroundColor: night.frame },
   quiet: { minHeight: MIN_TOUCH }
 })
 
 const TEXT = StyleSheet.create({
   lamp: { color: night.ink },
   outline: { color: night.text },
+  filled: { color: night.ink },
   quiet: { color: night.light, textDecorationLine: 'underline', fontSize: 14 }
 })
