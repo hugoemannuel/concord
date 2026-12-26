@@ -192,7 +192,9 @@ try {
   check('a live segue andando pelo Chromium', (await fps(b.page, 3)).fps > 10, 'ok')
 
   mexer(janela.hwnd, 'fechar')
-  await waitFor('janela fechada encerra a live', () => a.page.getByRole('button', { name: 'Compartilhar tela' }).count(), (n) => n > 0, 15000)
+  // `exact`: "Parar de compartilhar tela" também contém o nome.
+  const parada = a.page.getByRole('button', { name: 'Compartilhar tela', exact: true })
+  await waitFor('janela fechada encerra a live', () => parada.count(), (n) => n > 0, 15000)
 } catch (error) {
   falhou = true
   console.error(error)
