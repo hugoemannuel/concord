@@ -8,7 +8,7 @@ import ScreenWatchersOverlay from './ScreenWatchersOverlay'
 
 /**
  * Camada por cima do vídeo em tela cheia: barra mínima (nome, volume, sair)
- * que some após ~2,5 s sem mexer o mouse e volta ao mexer.
+ * que some após ~2,5 s sem mexer o mouse e volta ao mexer ou tocar.
  */
 function FullscreenOverlay({
   name,
@@ -33,6 +33,7 @@ function FullscreenOverlay({
   return (
     <div
       onMouseMove={() => autoHide.show()}
+      onPointerDown={() => autoHide.show()}
       className={`absolute inset-0 z-30 ${visible ? '' : 'cursor-none'}`}
     >
       {watchers && watchers.length > 0 && (

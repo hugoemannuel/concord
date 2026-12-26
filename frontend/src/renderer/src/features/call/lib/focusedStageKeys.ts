@@ -1,3 +1,5 @@
+import { fullscreenElement } from './streamFullscreen'
+
 export type FocusedStageKeyAction = { type: 'exit' } | { type: 'focus'; userId: string }
 
 const INPUT_TAGS = new Set(['INPUT', 'TEXTAREA', 'SELECT'])
@@ -52,7 +54,7 @@ export function dispatchFocusedStageKey(
     isStageKeyboardBlocked({
       tagName: active?.tagName,
       isContentEditable: active?.isContentEditable,
-      hasFullscreen: Boolean(document.fullscreenElement),
+      hasFullscreen: fullscreenElement() !== null,
       hasDialog: Boolean(document.querySelector('[role="dialog"]'))
     })
   const action = focusedStageKeyAction({
