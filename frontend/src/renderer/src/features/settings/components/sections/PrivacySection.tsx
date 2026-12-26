@@ -9,6 +9,7 @@ import {
 import { useFriendStore } from '../../../friends/store/friendStore'
 import { Toggle } from '../Toggle'
 import { TelemetryPrivacyNote } from '../../../observability/components/TelemetryPrivacyNote'
+import { UsagePrivacyNote } from '../../../usage/components/UsagePrivacyNote'
 import { useSettingsStore } from '../../store/settingsStore'
 import { useUIStore } from '../../../../shared/store/uiStore'
 import { showToast } from '../../../../shared/store/toastStore'
@@ -149,6 +150,8 @@ export function PrivacySection(): React.JSX.Element {
       <HistorySection title={<SectionTitle>Histórico</SectionTitle>} />
 
       <TelemetryPrivacyNote />
+
+      <UsagePrivacyNote />
 
       <PrivacyPolicyNote />
 

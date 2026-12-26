@@ -1,6 +1,6 @@
 # 0137. Medir o uso do app em casa: o banco, as rotas e um lote pequeno do app, só com totais no painel
 
-- Status: proposto (a contagem só vai ao ar depois de aprovados os textos de privacidade)
+- Status: aceito
 - Data: 2026-12-26
 - Complementa: [0029](0029-observabilidade-das-lives.md), [0067](0067-metricas-da-api-e-da-vps.md) e
   [0070](0070-telemetria-de-calls-e-lives-no-android.md) (mesmo painel, mesmo acesso de dev, mesma família `/api/obs/`)
@@ -77,14 +77,15 @@ a enxerga, e tudo termina na mesma conta por pessoa, dia e função.
   [OBSERVABILIDADE.md](../OBSERVABILIDADE.md#uso-do-app).
 - Base legal: legítimo interesse, com aviso na tela de privacidade e na política.
 
-### Em aberto: uma chave para desligar
+### Sem chave para desligar e sem nota nas Novidades
 
-Recomendação: **ter a chave**, em Privacidade, ligada por padrão. Quem se apoia em legítimo
-interesse precisa dar como a pessoa se opor, e hoje só haveria o e-mail. Desligada, ela
-para a contagem no app e no servidor, tira a pessoa da conta do banco e dos totais novos e
-apaga o que havia. Custo: uma coluna em `users`, uma condição nas consultas e o interruptor
-no desktop e no Android. Os percentuais perdem um pouco de precisão se muita gente
-desligar. Não foi feita aqui porque é decisão do dono.
+Decisão do dono em 26/12/2026: a contagem vale para todas as contas desde a publicação. Ela
+está descrita em Configurações → Privacidade e na política. Quem não quiser ser contado pede
+pelo e-mail da política.
+
+A alternativa era uma chave em Privacidade, ligada por padrão, que ao ser desligada apagasse o
+que havia: uma coluna em `users`, uma condição nas consultas e o interruptor no desktop e no
+Android.
 
 ## Consequências
 
