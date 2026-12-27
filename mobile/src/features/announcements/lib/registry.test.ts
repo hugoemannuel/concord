@@ -1,0 +1,32 @@
+import { nextAnnouncement } from './nextAnnouncement'
+import { ANNOUNCEMENTS } from './registry'
+
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn() }) }))
+
+/** A fila inteira, na ordem em que a pessoa fecha uma e vê a próxima. */
+function queue(accountCreatedAt?: string): string[] {
+  const seen: string[] = []
+  for (;;) {
+    const next = nextAnnouncement(ANNOUNCEMENTS, seen, { retrospectivaOpen: true, accountCreatedAt })
+    if (!next) return seen
+    seen.push(next.id)
+  }
+}
+
+const ALL = ['retrospectiva-2026', 'rank-global-servidores', 'servidores-de-jogos', 'cobbleverse-da-salinha', 'salinhas-em-jogo-v2']
+
+describe('fila de anúncios por idade da conta', () => {
+  it('conta nova vê só os servidores de jogos e o Salinhas em Jogo, nesta ordem', () => {
+    expect(queue('2026-12-27T03:00:00Z')).toEqual(['servidores-de-jogos', 'salinhas-em-jogo-v2'])
+    expect(queue('2027-05-01T12:00:00Z')).toEqual(['servidores-de-jogos', 'salinhas-em-jogo-v2'])
+  })
+
+  it('conta de antes das novidades, ou sem data, vê todos como antes', () => {
+    expect(queue('2026-12-10T02:59:59Z')).toEqual(ALL)
+    expect(queue(undefined)).toEqual(ALL)
+  })
+
+  it('a retrospectiva só some para conta criada a partir de 27/12', () => {
+    expect(queue('2026-12-27T02:59:59Z')).toEqual(['retrospectiva-2026', 'servidores-de-jogos', 'salinhas-em-jogo-v2'])
+  })
+})
