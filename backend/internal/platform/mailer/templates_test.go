@@ -25,6 +25,26 @@ func TestVerifyEmailContainsLinkAndName(t *testing.T) {
 	}
 }
 
+func TestVerifyEmailReminderContainsLinkAndCopy(t *testing.T) {
+	m, err := VerifyEmailReminder("a@b.co", "Ana <b>", "https://app.exemplo.com/", "tok/en+2", 24*time.Hour)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m.Subject != "Falta confirmar seu e-mail na Salinha" {
+		t.Fatalf("assunto inesperado: %q", m.Subject)
+	}
+	wantURL := "https://app.exemplo.com/verify-email?token=tok%2Fen%2B2"
+	if !strings.Contains(m.HTML, wantURL) || !strings.Contains(m.Text, wantURL) {
+		t.Fatalf("link ausente: %s", m.Text)
+	}
+	if strings.Contains(m.HTML, "<b>") {
+		t.Fatal("nome não foi escapado no HTML")
+	}
+	if !strings.Contains(m.Text, "ainda não confirmou seu e-mail") || !strings.Contains(m.Text, "24 horas") {
+		t.Fatalf("conteúdo inesperado: %s", m.Text)
+	}
+}
+
 func TestResetPasswordLifetime(t *testing.T) {
 	m, err := ResetPassword("a@b.co", "Ana", "https://x.io", "t", time.Hour)
 	if err != nil {

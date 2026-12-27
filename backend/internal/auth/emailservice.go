@@ -112,6 +112,8 @@ var (
 	// Cadastro, reenvio e e-mail novo: os links anteriores continuam valendo.
 	// Quem reenvia antes de o primeiro e-mail chegar pode clicar em qualquer um.
 	verifyEmailKind = emailKind{purpose: purposeVerifyEmail, ttl: verifyEmailTTL, build: mailer.VerifyEmail, replace: false}
+	// Lembrete diário: mesmo fluxo de confirmação, mantendo os links anteriores.
+	verifyEmailReminderKind = emailKind{purpose: purposeVerifyEmail, ttl: verifyEmailTTL, build: mailer.VerifyEmailReminder, replace: false}
 	// Reset de senha: só o último link vale.
 	resetPasswordKind = emailKind{purpose: purposeResetPassword, ttl: resetPasswordTTL, build: mailer.ResetPassword, replace: true}
 )
@@ -119,6 +121,12 @@ var (
 // SendVerification envia (em segundo plano) o link de confirmação de e-mail.
 func (s *EmailService) SendVerification(u *user.User) {
 	s.sendLater(u, verifyEmailKind)
+}
+
+// SendVerificationReminder envia o lembrete de confirmação de e-mail de forma
+// síncrona para o job diário controlar o ritmo e o registro de envio.
+func (s *EmailService) SendVerificationReminder(ctx context.Context, userID, email, name string) error {
+	return s.send(ctx, userID, email, name, verifyEmailReminderKind)
 }
 
 // SendNewAddressVerification invalida na hora os links pendentes de qualquer

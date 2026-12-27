@@ -41,6 +41,7 @@ func (a *app) wireRealtime() {
 func (a *app) wireAccount() {
 	appURL := envOr("APP_URL", "http://localhost:5173")
 	emailService := auth.NewEmailService(a.authRepository, a.userService, a.authService, mailer.FromEnv(), appURL)
+	go auth.NewEmailReminderJob(a.authRepository, emailService).Run(a.ctx)
 	authHandler := auth.AuthHandler(a.authService, a.userService).WithEmail(emailService).WithPunishments(a.activePunishment)
 	// Trocar @, e-mail e senha em Minha conta: o @ novo vai para todos pelo hub.
 	accountHandler := auth.NewAccountHandler(authHandler, a.userService, user.NewAccountService(a.userRepository, a.hub)).
