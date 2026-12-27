@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"gin-quickstart/backend/internal/profiletheme"
 	"github.com/gin-gonic/gin"
 )
 
@@ -198,5 +199,12 @@ func TestRankingHandlerSemLoginNegado(t *testing.T) {
 	r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/levels/ranking", nil))
 	if w.Code != http.StatusUnauthorized {
 		t.Errorf("status = %d", w.Code)
+	}
+}
+
+func TestWithRankingThemePreencheExtrasPadrao(t *testing.T) {
+	got := withRankingTheme(RankingEntry{UserID: "u1"}, profiletheme.Theme{Border: "neon", BorderColors: []string{"#ff0000"}, Background: "default", Effect: "rain"})
+	if got.ProfileTheme == nil || got.ProfileTheme.Effect != "rain" || got.ProfileTheme.Extras != profiletheme.DefaultExtras() {
+		t.Fatalf("ProfileTheme = %+v", got.ProfileTheme)
 	}
 }

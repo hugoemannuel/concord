@@ -8,7 +8,7 @@ import RankRow from '../components/RankRow'
 import RankingShell from '../components/RankingShell'
 import RankingTabs, { tabId } from '../components/RankingTabs'
 import { RankingSkeleton } from '../components/RankingSkeleton'
-import { podiumSlots, splitRanking } from '../lib/ranking'
+import { podiumGridClass, podiumSlots, splitRanking } from '../lib/ranking'
 import { rankingTabFromSearch, tabSearch, type RankingTab } from '../lib/serverRanking'
 import { useRankingStore } from '../store/rankingStore'
 import ServerRanking from './ServerRankingView'
@@ -24,18 +24,22 @@ interface ViewProps {
 
 function RankingList({ ranking }: { ranking: RankingData }): React.JSX.Element {
   const { podium, rest } = splitRanking(ranking.entries)
-  const myId = ranking.me?.position
+  const myPosition = ranking.me?.position
   return (
     <>
-      <ol aria-label="Pódio" className="flex items-end gap-2 sm:gap-4">
+      <ol aria-label="Pódio" className={podiumGridClass(podium.length)}>
         {podiumSlots(podium).map((slot) => (
-          <PodiumCard key={slot.entry.position} slot={slot} />
+          <PodiumCard
+            key={slot.entry.position}
+            slot={slot}
+            isMe={slot.entry.position === myPosition}
+          />
         ))}
       </ol>
       {rest.length > 0 && (
-        <ol aria-label="Classificação" className="flex flex-col gap-0.5">
+        <ol aria-label="Classificação" className="mx-auto flex w-full max-w-3xl flex-col gap-1.5">
           {rest.map((entry) => (
-            <RankRow key={entry.position} entry={entry} isMe={entry.position === myId} />
+            <RankRow key={entry.position} entry={entry} isMe={entry.position === myPosition} />
           ))}
         </ol>
       )}
@@ -69,6 +73,7 @@ export function RankingView(props: ViewProps): React.JSX.Element {
   const { ranking, error, onRetry, tabs, panelLabelledBy } = props
   return (
     <RankingShell
+      wide
       tabs={tabs}
       panelLabelledBy={panelLabelledBy}
       staleError={ranking ? error : null}

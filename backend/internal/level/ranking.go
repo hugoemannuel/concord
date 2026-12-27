@@ -7,6 +7,7 @@ import (
 
 	"gin-quickstart/backend/internal/cosmetics"
 	"gin-quickstart/backend/internal/namestyle"
+	"gin-quickstart/backend/internal/profiletheme"
 	"gin-quickstart/backend/internal/relationship"
 )
 
@@ -24,13 +25,18 @@ const (
 // Hidden: a pessoa desligou "aparecer nos ranks" (rankprivacy); a linha sai sem
 // id, nome, @, foto e enfeites, só com posição, nível e XP.
 type RankingEntry struct {
-	Position     int               `json:"position"`
-	UserID       string            `json:"user_id"`
-	Username     string            `json:"username"`
-	Relationship relationship.Kind `json:"relationship"`
-	DisplayName  string            `json:"display_name"`
-	AvatarURL    *string           `json:"avatar_url"`
-	NameStyle    namestyle.Style   `json:"name_style"`
+	Position     int                 `json:"position"`
+	UserID       string              `json:"user_id"`
+	Username     string              `json:"username"`
+	Relationship relationship.Kind   `json:"relationship"`
+	DisplayName  string              `json:"display_name"`
+	AvatarURL    *string             `json:"avatar_url"`
+	BannerURL    *string             `json:"banner_url,omitempty"`
+	BannerColor  *string             `json:"banner_color,omitempty"`
+	Bio          string              `json:"bio,omitempty"`
+	StatusText   string              `json:"status_text,omitempty"`
+	NameStyle    namestyle.Style     `json:"name_style"`
+	ProfileTheme *profiletheme.Theme `json:"profile_theme,omitempty"`
 	cosmetics.Look
 	Level  int   `json:"level"`
 	XP     int64 `json:"xp"`

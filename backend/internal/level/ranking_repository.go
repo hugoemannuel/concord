@@ -7,6 +7,7 @@ import (
 
 	"gin-quickstart/backend/internal/cosmetics"
 	"gin-quickstart/backend/internal/namestyle"
+	"gin-quickstart/backend/internal/profiletheme"
 	"gin-quickstart/backend/internal/rankprivacy"
 
 	"github.com/jackc/pgx/v5"
@@ -17,12 +18,18 @@ import (
 // (updated_at só muda quando entra XP novo); o id deixa a ordem estável.
 const rankingFilter = `u.active AND NOT u.is_bot AND l.xp > 0`
 
+const rankingSelect = `
+	l.user_id, u.username, u.display_name, u.avatar_url,
+	u.banner_url, u.banner_color, u.bio, u.status_text,
+	u.profile_border, u.profile_border_colors, u.profile_background, u.profile_background_colors, u.profile_effect, u.profile_theme_extras
+`
+
 // TopRanking devolve as `limit` pessoas com mais XP.
 func (r *Repository) TopRanking(ctx context.Context, limit int) ([]RankingEntry, error) {
 	rows, err := r.db.Query(
 		ctx,
 		`
-		SELECT l.user_id, u.username, u.display_name, u.avatar_url, `+namestyle.Expr("u")+`, `+cosmetics.Expr("u")+`, l.xp, NOT `+rankprivacy.Column("u")+`
+		SELECT `+rankingSelect+`, `+namestyle.Expr("u")+`, `+cosmetics.Expr("u")+`, l.xp, NOT `+rankprivacy.Column("u")+`
 		FROM user_levels l
 		JOIN users u ON u.id = l.user_id
 		WHERE `+rankingFilter+`
@@ -44,9 +51,21 @@ func (r *Repository) TopRanking(ctx context.Context, limit int) ([]RankingEntry,
 func scanRankingEntry(row pgx.CollectableRow) (RankingEntry, error) {
 	var e RankingEntry
 	var style namestyle.Style
-	err := row.Scan(&e.UserID, &e.Username, &e.DisplayName, &e.AvatarURL, &style, &e.Look, &e.XP, &e.Hidden)
+	var theme profiletheme.Theme
+	err := row.Scan(
+		&e.UserID, &e.Username, &e.DisplayName, &e.AvatarURL,
+		&e.BannerURL, &e.BannerColor, &e.Bio, &e.StatusText,
+		&theme.Border, &theme.BorderColors, &theme.Background, &theme.BackgroundColors, &theme.Effect, &theme.Extras,
+		&style, &e.Look, &e.XP, &e.Hidden,
+	)
 	e.NameStyle = style
-	return e, err
+	return withRankingTheme(e, theme), err
+}
+
+func withRankingTheme(e RankingEntry, theme profiletheme.Theme) RankingEntry {
+	theme.Extras = theme.Extras.Filled()
+	e.ProfileTheme = &theme
+	return e
 }
 
 // RankOf devolve a posição de userID pela mesma ordem de TopRanking.

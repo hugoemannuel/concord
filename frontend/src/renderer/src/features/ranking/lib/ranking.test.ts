@@ -5,8 +5,13 @@ import {
   formatXp,
   isOutsideList,
   myPositionText,
+  podiumFallbackBanner,
+  podiumGridClass,
+  podiumProfileOf,
   podiumSlots,
+  podiumStatusOf,
   positionLabel,
+  rankArtOf,
   splitRanking
 } from './ranking'
 
@@ -87,5 +92,87 @@ describe('cardContact', () => {
       username: 'user1',
       relationship: 'shared_server'
     })
+  })
+})
+
+describe('rankArtOf', () => {
+  it('prefere banner_url do usuário à faixa antiga', () => {
+    expect(
+      rankArtOf({
+        ...entry(4),
+        banner_url: '/api/profile-media/banner-4',
+        nameplate_url: '/api/profile-media/faixa-4'
+      })
+    ).toEqual({ kind: 'image', url: '/api/profile-media/banner-4' })
+  })
+
+  it('usa nameplate_url quando não há banner_url', () => {
+    expect(
+      rankArtOf({ ...entry(4), nameplate_url: '/api/profile-media/faixa-4' })
+    ).toEqual({ kind: 'image', url: '/api/profile-media/faixa-4' })
+  })
+
+  it('usa banner_color quando não há imagem', () => {
+    expect(rankArtOf({ ...entry(4), banner_color: '#783525' })).toEqual({
+      kind: 'color',
+      color: '#783525'
+    })
+  })
+
+  it('devolve null sem arte ou para Pessoa oculta', () => {
+    expect(rankArtOf(entry(4))).toBeNull()
+    expect(
+      rankArtOf({
+        ...entry(4),
+        banner_url: '/api/profile-media/banner-4',
+        banner_color: '#783525',
+        hidden: true
+      })
+    ).toBeNull()
+  })
+})
+
+describe('podium helpers', () => {
+  it('podiumFallbackBanner gera degradê da faixa do nível', () => {
+    expect(podiumFallbackBanner(43)).toContain('linear-gradient(135deg,')
+  })
+
+  it('podiumGridClass adapta colunas à quantidade no pódio', () => {
+    expect(podiumGridClass(1)).toContain('max-w-sm')
+    expect(podiumGridClass(2)).toContain('md:grid-cols-2')
+    expect(podiumGridClass(3)).toContain('md:grid-cols-3')
+  })
+
+  it('podiumProfileOf sobrepõe dados vivos e zera tudo na Pessoa oculta', () => {
+    const base: RankingEntry = {
+      ...entry(1),
+      banner_url: '/api/profile-media/antigo',
+      bio: ' Bio antiga ',
+      status_text: ' Nota antiga '
+    }
+    const merged = podiumProfileOf(base, {
+      display_name: 'Novo Nome',
+      banner_url: null,
+      banner_color: '#112233',
+      bio: ' Nova bio ',
+      status_text: ' Nova nota '
+    })
+    expect(merged.displayName).toBe('Novo Nome')
+    expect(merged.bannerUrl).toBeNull()
+    expect(merged.bannerColor).toBe('#112233')
+    expect(merged.bio).toBe('Nova bio')
+    expect(merged.note).toBe('Nova nota')
+
+    const hiddenData = podiumProfileOf({ ...base, hidden: true }, { bio: 'vazar' })
+    expect(hiddenData.bio).toBe('')
+    expect(hiddenData.username).toBeUndefined()
+  })
+
+  it('podiumStatusOf respeita oculta, próprio status e presença conhecida', () => {
+    expect(podiumStatusOf({ hidden: true, isMe: true })).toBeNull()
+    expect(podiumStatusOf({ isMe: true, meStatus: 'dnd' })).toBe('dnd')
+    expect(podiumStatusOf({ isMe: true })).toBe('online')
+    expect(podiumStatusOf({ isMe: false, knownStatus: 'idle' })).toBe('idle')
+    expect(podiumStatusOf({ isMe: false })).toBeNull()
   })
 })

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"testing"
 
+	"gin-quickstart/backend/internal/profiletheme"
 	"gin-quickstart/backend/internal/relationship"
 )
 
@@ -100,9 +101,23 @@ func TestRankingErroNoVinculoEhErro(t *testing.T) {
 // identifique, para todo mundo (inclusive amigos e a própria pessoa).
 func TestRankingPessoaOcultaSaiSemIdentidade(t *testing.T) {
 	avatar := "https://ex.com/a.png"
+	banner := "/api/profile-media/b1"
+	color := "#783525"
+	theme := profiletheme.Default()
+	theme.Effect = "rain"
 	top := []RankingEntry{
-		{UserID: "ana", Username: "ana_123", DisplayName: "Ana", AvatarURL: &avatar, XP: 900, Hidden: true},
-		{UserID: "bia", Username: "bia_456", DisplayName: "Bia", XP: 800},
+		{
+			UserID: "ana", Username: "ana_123", DisplayName: "Ana",
+			AvatarURL: &avatar, BannerURL: &banner, BannerColor: &color,
+			Bio: "Tensho", StatusText: "Getsuga", ProfileTheme: &theme,
+			XP: 900, Hidden: true,
+		},
+		{
+			UserID: "bia", Username: "bia_456", DisplayName: "Bia",
+			BannerURL: &banner, BannerColor: &color,
+			Bio: "Bio da Bia", StatusText: "Nota da Bia", ProfileTheme: &theme,
+			XP: 800,
+		},
 	}
 	s, _ := newRankingTest(&fakeRankingStore{top: top})
 	s.links = &fakeLinks{kinds: map[string]map[string]relationship.Kind{"ana": {"ana": relationship.Self}, "eu": {"ana": relationship.Friend}}}
@@ -116,11 +131,15 @@ func TestRankingPessoaOcultaSaiSemIdentidade(t *testing.T) {
 		if !oculta.Hidden || oculta.UserID != "" || oculta.Username != "" || oculta.DisplayName != "" || oculta.AvatarURL != nil || oculta.Relationship != relationship.None {
 			t.Errorf("%s viu a oculta: %+v", viewer, oculta)
 		}
+		if oculta.BannerURL != nil || oculta.BannerColor != nil || oculta.Bio != "" || oculta.StatusText != "" || oculta.ProfileTheme != nil {
+			t.Errorf("%s viu perfil/banner da oculta: %+v", viewer, oculta)
+		}
 		if oculta.Position != 1 || oculta.XP != 900 || oculta.Level == 0 {
 			t.Errorf("oculta perdeu posição/nível: %+v", oculta)
 		}
-		if got.Entries[1].Hidden || got.Entries[1].DisplayName != "Bia" {
-			t.Errorf("visível mascarada: %+v", got.Entries[1])
+		visivel := got.Entries[1]
+		if visivel.Hidden || visivel.DisplayName != "Bia" || visivel.BannerURL == nil || *visivel.BannerURL != banner || visivel.Bio != "Bio da Bia" || visivel.StatusText != "Nota da Bia" || visivel.ProfileTheme == nil || visivel.ProfileTheme.Effect != "rain" {
+			t.Errorf("visível perdeu dados do mini-perfil: %+v", visivel)
 		}
 	}
 	got, _ := s.Get(context.Background(), "ana", 100)

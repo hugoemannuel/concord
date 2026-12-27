@@ -1,6 +1,7 @@
-import { vi, describe, expect, it } from 'vitest'
+import { afterEach, vi, describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router-dom'
+import { useBadgeStore } from '../../levels/store/badgeStore'
 import type { Ranking, RankingEntry } from '../api/ranking'
 import RankingPage, { RankingView } from './Ranking'
 
@@ -37,6 +38,11 @@ const hidden = (position: number): RankingEntry => ({
 })
 
 describe('RankingView', () => {
+  afterEach(() => {
+    delete useBadgeStore.getInitialState().byUser.u1
+    useBadgeStore.getState().reset()
+  })
+
   it('Pessoa oculta: no pódio e na lista, sem nome, sem foto e sem abrir perfil', () => {
     const entries = [entry(1), hidden(2), entry(3), hidden(4), entry(5)]
     const html = render({ ranking: { entries, me: null } })
@@ -66,6 +72,85 @@ describe('RankingView', () => {
     expect(html).not.toContain('faixa-5')
     // Sem faixa, a linha continua lisa.
     expect(html.match(/data-rank-art/g)).toHaveLength(4)
+  })
+
+  it('mostra o Top 3 como mini-perfil (banner, nota, bio, tema e @ com vínculo) e banners nas linhas #4+', () => {
+    useBadgeStore.getInitialState().byUser.u1 = {
+      badges: [
+        {
+          category: 'founder',
+          name: 'Fundador',
+          description: 'Esteve no começo',
+          unit: 'founder',
+          tier: 1,
+          rarity: 'mitico',
+          tiers: [{ tier: 1, name: 'Fundador', threshold: 1, rarity: 'mitico' }]
+        }
+      ],
+      hiddenRemaining: 0,
+      loadedAt: Date.now()
+    }
+    const entries: RankingEntry[] = [
+      {
+        ...entry(1),
+        banner_url: '/api/profile-media/banner-top1',
+        status_text: 'rumo ao nv 50',
+        bio: 'Top 1 global',
+        profile_theme: {
+          border: 'neon',
+          border_colors: ['#fbbf24'],
+          background: 'default',
+          background_colors: [],
+          effect: 'none'
+        }
+      },
+      {
+        ...entry(2),
+        username: '',
+        relationship: 'none',
+        banner_color: '#064e3b',
+        status_text: 'farmando call'
+      },
+      {
+        ...entry(3),
+        banner_url: '/api/profile-media/banner-getsuga',
+        status_text: 'Getsuga',
+        bio: 'Tensho'
+      },
+      {
+        ...entry(4),
+        banner_url: '/api/profile-media/banner-linha4'
+      },
+      {
+        ...entry(5),
+        banner_color: '#783525'
+      },
+      {
+        ...hidden(6),
+        banner_url: '/api/profile-media/nao-pode-aparecer',
+        status_text: 'segredo',
+        bio: 'oculta'
+      }
+    ]
+    const html = render({
+      ranking: { entries, me: { position: 3, level: 47, xp: 97000 } }
+    })
+    expect(html).toContain('banner-top1')
+    expect(html).toContain('rumo ao nv 50')
+    expect(html).toContain('Top 1 global')
+    expect(html).toContain('pt-border-neon')
+    expect(html).toContain('aria-label="Badges"')
+    expect(html).toContain('user1')
+    expect(html).not.toContain('user2')
+    expect(html).toContain('Getsuga')
+    expect(html).toContain('Tensho')
+    expect(html).toContain('(você)')
+    expect(html).toContain('banner-linha4')
+    expect(html).toContain('#783525')
+    expect(html).not.toContain('nao-pode-aparecer')
+    expect(html).not.toContain('segredo')
+    // Nenhum <button> aninhado dentro de outro <button>.
+    expect(html).not.toMatch(/<button\b[^>]*>(?:(?!<\/button>).)*<button\b/s)
   })
 
   it('só pódio quando há menos de 4 pessoas (sem lista abaixo)', () => {

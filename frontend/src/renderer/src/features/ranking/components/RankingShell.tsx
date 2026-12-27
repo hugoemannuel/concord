@@ -13,11 +13,13 @@ interface ShellProps {
   footer?: ReactNode
   /** Com abas: o id da aba ativa, para o conteúdo virar o painel dela. */
   panelLabelledBy?: string
+  /** Pódio de mini-perfis precisa de largura maior que a coluna padrão. */
+  wide?: boolean
   children: ReactNode
 }
 
 /** Moldura da tela Rank global: cabeçalho, conteúdo rolável e faixa no pé. */
-function RankingShell({ tabs, staleError, onRetry, footer, panelLabelledBy, children }: ShellProps): React.JSX.Element {
+function RankingShell({ tabs, staleError, onRetry, footer, panelLabelledBy, wide = false, children }: ShellProps): React.JSX.Element {
   return (
     <div className="flex h-full w-full overflow-hidden bg-primary backdrop-blur-2xl text-strong">
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
@@ -30,7 +32,7 @@ function RankingShell({ tabs, staleError, onRetry, footer, panelLabelledBy, chil
           className="flex-1 overflow-y-auto p-4"
           {...(panelLabelledBy ? { id: RANKING_PANEL_ID, role: 'tabpanel', 'aria-labelledby': panelLabelledBy } : {})}
         >
-          <div className="mx-auto flex max-w-2xl flex-col gap-4">
+          <div className={`mx-auto flex flex-col gap-5 ${wide ? 'max-w-4xl' : 'max-w-2xl'}`}>
             {staleError && (
               <p className="flex flex-wrap items-center gap-2 text-ds-sm text-danger">
                 {staleError}
