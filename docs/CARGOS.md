@@ -34,10 +34,10 @@ O cálculo é o mesmo no backend (`backend/internal/permission`) e no app (`fron
 | Geral | Ver canais | Vê o canal (sem isso ele é invisível). |
 | | Gerenciar canais | Criar, editar, reordenar e apagar canais (inclui o modo lento). Isenta do modo lento. |
 | | Gerenciar cargos | Criar/editar cargos abaixo do seu, dar e tirar cargos, editar permissões de canal. |
-| | Gerenciar servidor | Nome, ícone, canal principal e a customização: perfil do servidor (banner, traços, descrição, jogos, perfil privado), tag, faixa e tema de fundo. Ver [ADR 0050](adr/0050-customizacao-do-servidor.md). |
+| | Gerenciar servidor | Nome, ícone, canal principal, customização (perfil, banner, traços, jogos, perfil privado, tag, faixa e tema de fundo), pedidos de entrada, links/reset de convite, boas-vindas, bots, plugins, webhooks e estatísticas. Ver [ADR 0050](adr/0050-customizacao-do-servidor.md). |
 | | Ver registro de auditoria | Ver em Configurações do servidor → Registro de auditoria quem fez cada ação de moderação e administração (últimos 90 dias). **Fora do @everyone**: só o dono, o Administrador e os cargos que ganharem. Ver [ADR 0036](adr/0036-registro-de-auditoria.md). |
-| | Criar convite | Convidar amigos e ver o código do servidor. |
-| | Gerenciar mesa de áudio | Apagar áudios (e figurinhas) de outras pessoas. |
+| | Criar convite | Convidar amigos, ver o código do servidor e listar convites pendentes. |
+| | Gerenciar expressões | Editar e apagar emojis, figurinhas e sons da mesa de áudio de outras pessoas (quem saiu do servidor não edita nem apaga mais o que enviou). |
 | | Adicionar sons | Enviar sons novos para a mesa de áudio do servidor. Vale no servidor todo (não há sobrescrita por canal). |
 | | Adicionar figurinhas | Enviar figurinhas novas para o servidor. Vale no servidor todo. |
 | | Adicionar emojis | Enviar emojis personalizados novos para o servidor (até 50). Vale no servidor todo. |
@@ -48,11 +48,12 @@ O cálculo é o mesmo no backend (`backend/internal/permission`) e no app (`fron
 | | Usar emojis e figurinhas de outros servidores | Usar em mensagens e reações deste servidor os emojis e figurinhas de outros servidores de que a pessoa participa. Vem ligada no @everyone e vale por canal. Em DM e grupo não há servidor de destino: basta ser membro do servidor de origem. Sem ela, os itens de fora aparecem desabilitados no seletor; quem mandar assim mesmo vê o emoji virar `:nome:` no texto e a figurinha e a reação serem recusadas. Somar-se a uma reação que já está na mensagem não pede a permissão. As figurinhas dos pacotes do app (Natal) não são de servidor nenhum e não pedem esta permissão ([ADR 0124](adr/0124-pacote-de-figurinhas-de-natal.md)). Ver [ADR 0054](adr/0054-emojis-de-outros-servidores.md). |
 | | Mencionar @all, @here e cargos | Avisar o canal inteiro (`@everyone` vale como `@all`) e mencionar qualquer cargo. Ver "Menção de cargo" abaixo. |
 | | Enviar mensagens TTS | Usar `/tts`: a mensagem é lida em voz para quem está em call no servidor (até 200 caracteres, uma a cada 10 s). Vem ligada no @everyone (no Discord vem desligada); quem quiser restringir desliga no cargo ou no canal. Ver [ADR 0012](adr/0012-tts-no-cliente.md). |
-| | Gerenciar mensagens | Apagar mensagem de outros e encerrar enquetes. Isenta do modo lento. |
+| | Gerenciar mensagens | Apagar mensagem de outros, fixar mensagens e encerrar enquetes. Isenta do modo lento. |
 | Voz | Conectar, Falar, Transmitir | Entrar, usar o microfone, compartilhar tela/câmera. |
 | | Usar mesa de áudio | Tocar os sons na chamada (os do servidor e os favoritos de outros servidores). Enviar som é *Adicionar sons*. |
 | | Silenciar / Ensurdecer / Mover / Desconectar membros | Moderação na chamada de voz (cargo mais alto igual ou menor, sem imunidade especial do dono). |
 | | Convidar visitantes | Gerar, na call em que está, um link para alguém de fora do servidor entrar só nela, por tempo limitado (ver "Visitantes" abaixo). **Fora do @everyone**: só o dono, o Administrador e os cargos que ganharem. Vale por canal (sobrescrita do canal de voz). |
+| | Trancar sala de voz | Trancar e destrancar a sala de voz e aceitar ou recusar quem pedir para entrar. **Fora do @everyone**: só o dono, o Administrador e os cargos que ganharem. Vale por canal de voz e cai sem *Conectar*. Ver [ADR 0142](adr/0142-permissoes-acima-de-32-bits-e-trancar-sala.md). |
 
 Padrões de um servidor novo: só o **@everyone** (ver, escrever, anexar, reagir, histórico, convidar, conectar, falar, transmitir, mesa de áudio, alterar o próprio apelido, adicionar sons e figurinhas, mensagens TTS, usar emojis e figurinhas de outros servidores) e o cargo fixo **Bots** (dos bots do servidor). Não há mais cargo **Moderador** padrão: quem quiser cria os seus. Nos servidores antigos o Moderador que já existia continua, como um cargo comum (dá para editar, mover e apagar).
 
@@ -99,7 +100,7 @@ A posição do **cargo mais alto** de cada membro define quem manda em quem (mai
 Em **Editar canal**, quem tem *Gerenciar canais* escolhe um intervalo mínimo entre as mensagens de cada membro naquele canal (desligado, 5 s, 10 s, 15 s, 30 s, 1 min, 2 min, 5 min, 10 min, 15 min, 30 min, 1 h, 2 h ou 6 h). Vale no canal de texto e no chat do canal de voz; DM e grupo não têm.
 
 - Conta toda mensagem nova (texto, anexo, áudio, figurinha, GIF e `/tts`); editar, reagir e comandos do Maestro não contam.
-- Quem tem **Gerenciar mensagens** ou **Gerenciar canais** no canal fica isento (o dono e o Administrador também). Não há permissão própria: os bits acabaram (ADR 0054).
+- Quem tem **Gerenciar mensagens** ou **Gerenciar canais** no canal fica isento (o dono e o Administrador também). Não há permissão própria (isenção ligada a essas duas permissões).
 - O servidor recusa com 429 (`code: "slowmode"`, `retry_after` em segundos); o app mostra a faixa "Modo lento" acima do campo, com a contagem. A vez de cada um fica em memória: reiniciar o backend libera uma mensagem a mais.
 
 ## Canal 18+
@@ -166,7 +167,7 @@ Convite de visitante para uma call ([ADR 0017](adr/0017-visitante-na-call.md)).
 
 - Quem tem **Convidar visitantes** no canal de voz e está na call dele gera o link (2 h, 6 h, 12 h ou 1 dia) e escolhe se o visitante pode **Falar** e usar **Câmera e tela** (o mesmo *Transmitir* dos cargos). Ouvir e assistir às transmissões valem sempre.
 - O visitante não vira membro: o servidor só o deixa entrar no canal de voz do convite (ver e conectar ali, com as permissões do convite). Não vê canais, chats (nem o do canal de voz), membros nem outros servidores. Sem conta, ele entra com um nome e um token de visitante que só abre as rotas da call e o WebSocket; com conta, entra com a própria conta (banido do servidor não entra; membro abre o canal normalmente).
-- Visitante não tranca a sala, não aceita pedidos para entrar, não abre atividade nem toca a mesa de áudio.
+- Visitante não abre atividade fora da call dele; na call do convite, usa a mesa de áudio e tranca/destranca a sala seguindo o `@everyone` daquele canal (mesa vem ligada por padrão; trancar sala vem desligada por padrão). Ver [ADR 0017](adr/0017-visitante-na-call.md) e [ADR 0142](adr/0142-permissoes-acima-de-32-bits-e-trancar-sala.md).
 - Moderador pode silenciar, ensurdecer, desconectar e **mover** o visitante (mover troca o canal permitido). Mudar cargos do servidor não tira o visitante da call.
 - O acesso acaba no fim do prazo (o servidor tira da call e encerra a sessão), ao revogar o link (todos que entraram por ele saem) ou ao **expulsar** o visitante. Antes disso, quem sai pode voltar pelo mesmo link.
 - Ver, revogar links e expulsar visitantes: **Convidar visitantes** ou **Desconectar membros** no canal.
@@ -190,6 +191,8 @@ Convite de visitante para uma call ([ADR 0017](adr/0017-visitante-na-call.md)).
 | `PUT /servers/:id/categories/:id` com `private`, `PUT` e `DELETE /categories/:id/overwrites/:type/:targetId`, `POST /categories/channels/:id/sync` | Gerenciar canais + Gerenciar cargos e ver a categoria; só bits que o ator tem |
 | `DELETE /servers/:id/members/:userId`, `POST /servers/:id/leave` | Expulsar / o próprio membro |
 | `GET/POST /servers/:id/bans`, `DELETE …/bans/:userId` | Banir |
+| `GET /servers/:id/invites` | Criar convite |
+| `POST /servers/:id/invite-code/reset` | Gerenciar servidor |
 | `GET /servers/:id/audit-log?actor_id=&action=&before=&limit=` | Ver registro de auditoria |
 | `POST /calls/:id/participants/:userId/server-mute`, `…/server-deafen`, `DELETE …/participants/:userId` | Silenciar / Ensurdecer / Mover |
 | `GET /servers/:id/castigos`, `POST /servers/:id/castigos`, `DELETE …/castigos/:userId` | membro / a moderação de voz de cada efeito (ver "Castigo") |
