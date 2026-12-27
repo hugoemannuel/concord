@@ -52,9 +52,11 @@ type StateResponse struct {
 	ScreenWatchers map[string][]UserInfo `json:"screen_watchers,omitempty"`
 	// Atividade aberta na chamada. Só vai para quem está nela (ver Handler.State).
 	Activity *ActivityEvent `json:"activity,omitempty"`
-	// Pedidos para entrar na sala trancada. Só vai para participantes (rota
-	// de estado da chamada), nunca na lista do servidor.
+	// Pedidos para entrar na sala trancada. Só vai para participantes com
+	// LOCK_VOICE_CHANNEL (rota de estado da chamada), nunca na lista do servidor.
 	JoinRequests []UserInfo `json:"join_requests,omitempty"`
+	// CanLock indica se quem pediu o estado pode trancar/destrancar e responder pedidos.
+	CanLock bool `json:"can_lock,omitempty"`
 }
 
 type participantState struct {
@@ -212,23 +214,6 @@ func (s *Service) publishLive(serverID string, ev LiveEvent) {
 		return
 	}
 	s.broadcastServer(serverID, ev.ChannelID, marshalEvent("call:live", ev))
-}
-
-func (s *Service) EndByUser(ctx context.Context, callID string, userID string) error {
-	s.mu.RLock()
-	_, ok := s.calls[callID]
-	var isParticipant bool
-	if ok {
-		_, isParticipant = s.calls[callID].participants[userID]
-	}
-	s.mu.RUnlock()
-	if !ok {
-		return ErrNotFound
-	}
-	if !isParticipant {
-		return ErrNotAllowed
-	}
-	return s.End(ctx, callID)
 }
 
 // SetVoiceState registra se o participante está mudo/ensurdecido e avisa a

@@ -121,7 +121,7 @@ func (h *Handler) ListServerInvites(c *gin.Context) {
 		return
 	}
 	serverID := c.Param("id")
-	if !h.requireMember(c, serverID, userID) {
+	if !h.requireCreateInvite(c, serverID, userID, http.StatusInternalServerError, "failed to list invites") {
 		return
 	}
 	invites, err := h.invites.ListInvitesByServer(c.Request.Context(), serverID)
