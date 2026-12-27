@@ -14,30 +14,39 @@ type ServerBanner struct {
 	Private bool
 }
 
+// serverBanner é uma linha de Banners: o servidor e o banner dele.
+type serverBanner struct {
+	serverID string
+	banner   ServerBanner
+}
+
 // Banners devolve o banner dos servidores pedidos; quem usa o padrão fica de fora.
 func (r *Repository) Banners(ctx context.Context, serverIDs []string) (map[string]ServerBanner, error) {
-	out := map[string]ServerBanner{}
-	if len(serverIDs) == 0 {
-		return out, nil
-	}
-	rows, err := r.db.Query(ctx, `
+	// O erro da consulta também sai pelo CollectRows.
+	rows, _ := r.db.Query(ctx, `
 		SELECT server_id::text, banner_preset, banner_image, banner_colors, banner_angle, banner_animated, private
 		FROM server_profiles
 		WHERE server_id = ANY($1::uuid[])
 		  AND (banner_preset <> '' OR banner_image <> '' OR cardinality(banner_colors) > 0)`, serverIDs)
+	list, err := pgx.CollectRows(rows, scanBanner)
 	if err != nil {
 		return nil, fmt.Errorf("banners dos servidores: %w", err)
 	}
-	var id string
-	var b ServerBanner
-	_, err = pgx.ForEachRow(rows, []any{&id, &b.Art.Preset, &b.Art.Image, &b.Art.Colors, &b.Art.Angle, &b.Art.Animated, &b.Private}, func() error {
-		b.Art.Colors = colorsFromDB(b.Art.Colors)
-		out[id] = b
-		b = ServerBanner{} // a próxima linha não pode reaproveitar a lista de cores
-		return nil
-	})
-	if err != nil {
-		return nil, fmt.Errorf("banners dos servidores: %w", err)
+	return bannersByServer(list), nil
+}
+
+func scanBanner(row pgx.CollectableRow) (serverBanner, error) {
+	var b serverBanner
+	art := &b.banner.Art
+	err := row.Scan(&b.serverID, &art.Preset, &art.Image, &art.Colors, &art.Angle, &art.Animated, &b.banner.Private)
+	art.Colors = colorsFromDB(art.Colors)
+	return b, err
+}
+
+func bannersByServer(list []serverBanner) map[string]ServerBanner {
+	out := make(map[string]ServerBanner, len(list))
+	for _, b := range list {
+		out[b.serverID] = b.banner
 	}
-	return out, nil
+	return out
 }
