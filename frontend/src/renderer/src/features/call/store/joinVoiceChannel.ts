@@ -17,6 +17,13 @@ const elsewhere = (s: CallState, channelId: string): boolean =>
   s.status === 'idle' || s.channelId !== channelId
 
 /**
+ * Sala trancada: bate na porta. Menos quem acabou de ser aceito: a sala continua
+ * trancada para os outros, e o servidor guardou um passe para esta pessoa.
+ */
+const mustKnock = (s: CallState, channelId: string): boolean =>
+  Boolean(s.serverCalls[channelId]?.call?.locked) && s.admittedChannelId !== channelId
+
+/**
  * Sai da call atual, mas só depois de o servidor dizer que a nova me aceita: um
  * canal cheio ou 18+ deixaria a pessoa sem nenhuma.
  */
@@ -33,7 +40,7 @@ export function createJoinVoiceChannel(deps: JoinVoiceDeps): (channelId: string)
     const s = get()
     // Já conectado: não desconecta (estilo Discord), a UI só exibe a view.
     if (!elsewhere(s, channelId)) return
-    if (s.serverCalls[channelId]?.call?.locked) return s.requestJoin(channelId)
+    if (mustKnock(s, channelId)) return s.requestJoin(channelId)
     if (s.status !== 'idle') await leaveCurrent(deps, channelId)
     try {
       await get().startChannelCall(channelId)
