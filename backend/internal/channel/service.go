@@ -189,7 +189,7 @@ func (s *Service) Delete(ctx context.Context, id string) error {
 	if err != nil {
 		return ErrChannelNotFound
 	}
-	if ch.IsSystem {
+	if !ch.removable() {
 		return ErrSystemChannel
 	}
 

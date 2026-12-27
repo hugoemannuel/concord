@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"log"
 	"os"
 	"path/filepath"
@@ -132,11 +133,15 @@ type systemPoster interface {
 }
 
 // welcomeMember: boas-vindas no canal "avisos" para todo usuário novo no servidor.
+// Sem o canal (dá para apagar, ADR 0141), o servidor fica sem boas-vindas.
 func welcomeMember(ctx context.Context, notices noticesFinder, poster systemPoster, serverID string, member server.ServerMember) {
 	if member.Username == "" {
 		return
 	}
 	ch, err := notices.NoticesChannel(ctx, serverID)
+	if errors.Is(err, channel.ErrChannelNotFound) {
+		return
+	}
 	if err != nil {
 		log.Printf("[server] canal de avisos do servidor %s: %v", serverID, err)
 		return

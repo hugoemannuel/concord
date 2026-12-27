@@ -18,6 +18,7 @@ import {
   UserPlusIcon
 } from '../../../shared/ui/icons'
 import { errorText } from '../lib/channelSidebar'
+import { isDeletableChannel } from '../lib/channelDeletion'
 import { channelMenuItems, type ChannelMenuItem } from '../lib/sidebarMenus'
 import { Perm } from '../lib/permissions'
 import type { ServerAccess } from '../lib/serverAccess'
@@ -163,6 +164,7 @@ export function ChannelMenuHost({
     isText: type === 'text',
     isForum: type === 'forum',
     isSystem: Boolean(channel.is_system),
+    isDeletable: isDeletableChannel(channel),
     isManaged: Boolean(channel.managed),
     isPrimary: channel.id === primaryId,
     index,

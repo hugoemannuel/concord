@@ -15503,7 +15503,7 @@
   },
   "/api/servers/{id}/channels/{channelId}": {
    "delete": {
-    "description": "Pede Gerenciar canais. Não vale para canal de sistema (avisos e musica) nem de evento.",
+    "description": "Pede Gerenciar canais. Vale também para avisos e musica, que não voltam: sem avisos, o servidor fica sem boas-vindas; sem musica, o Maestro responde no canal do pedido. Não vale para canal de evento.",
     "parameters": [
      {
       "in": "path",
