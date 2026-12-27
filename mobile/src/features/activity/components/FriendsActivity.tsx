@@ -14,6 +14,11 @@ interface ActivityFriend extends CosmeticLook {
   avatar_url?: string | null
 }
 
+function cardIcon(row: ActiveRow<ActivityFriend>): 'game-controller' | 'code-slash' | 'musical-notes' {
+  if (row.kind === 'listening') return 'musical-notes'
+  return row.game.kind === 'app' ? 'code-slash' : 'game-controller'
+}
+
 function ActivityCard({ row, now, onPress }: { row: ActiveRow<ActivityFriend>; now: number; onPress: () => void }) {
   const { title, detail, spoken } = activityCardText(row, now)
   const name = row.friend.display_name
@@ -31,7 +36,7 @@ function ActivityCard({ row, now, onPress }: { row: ActiveRow<ActivityFriend>; n
           {detail}
         </Text>
       </View>
-      <Ionicons name={row.kind === 'game' ? 'game-controller' : 'musical-notes'} size={22} color={colors.textBrand} />
+      <Ionicons name={cardIcon(row)} size={22} color={colors.textBrand} />
     </Pressable>
   )
 }

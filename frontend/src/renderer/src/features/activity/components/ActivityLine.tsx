@@ -16,6 +16,7 @@ function ActivityGameIcon({
   return (
     <GameIcon
       name={activity.name}
+      kind={activity.kind}
       appId={activity.app_id}
       iconHash={activity.icon_hash}
       className={className}
@@ -56,12 +57,13 @@ export function CompactActivityLine({
   )
 }
 
-/** Só o ícone do jogo (com o nome na dica), para linhas apertadas como a de quem está em voz. */
+/** Só o ícone do jogo ou app (com o nome na dica), para linhas apertadas como a de quem está em voz. */
 export function GameBadge({ userId }: { userId: string }): React.JSX.Element | null {
   const activity = useActivity(userId)
   if (!activity) return null
+  const verb = activity.kind === 'app' ? 'Usando' : 'Jogando'
   return (
-    <span title={`Jogando ${activity.name}`} className="flex shrink-0 items-center">
+    <span title={`${verb} ${activity.name}`} className="flex shrink-0 items-center">
       <ActivityGameIcon activity={activity} className="h-4 w-4" />
     </span>
   )
@@ -76,7 +78,7 @@ function LineIcon({
   activity: PresenceActivity | null
   listening: ListeningActivity | null
 }): React.JSX.Element | null {
-  if (kind === 'game' && activity) {
+  if ((kind === 'game' || kind === 'app') && activity) {
     return <ActivityGameIcon activity={activity} className="h-3.5 w-3.5 shrink-0" />
   }
   if (kind === 'listening' && listening)

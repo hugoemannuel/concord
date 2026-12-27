@@ -253,27 +253,40 @@ const api = {
   },
   authorizeLinks: authorizeLinksApi,
   games: {
-    /** Liga/desliga a detecção de jogos (Em atividade). Só Windows. */
+    /** Liga/desliga a detecção de jogos e apps desktop (Em atividade). Windows e Linux. */
     watch(enabled: boolean): void {
       ipcRenderer.send('games:watch', enabled)
     },
     current(): Promise<{
       name: string
+      kind?: 'game' | 'app'
       startedAt: number
       appId?: number
       iconHash?: string
     } | null> {
       return ipcRenderer.invoke('games:current')
     },
-    /** O jogo em andamento mudou (null = parou). Retorna unsubscribe. */
+    /** O jogo ou app em andamento mudou (null = parou). Retorna unsubscribe. */
     onChange(
       cb: (
-        game: { name: string; startedAt: number; appId?: number; iconHash?: string } | null
+        game: {
+          name: string
+          kind?: 'game' | 'app'
+          startedAt: number
+          appId?: number
+          iconHash?: string
+        } | null
       ) => void
     ): () => void {
       const listener = (
         _e: unknown,
-        game: { name: string; startedAt: number; appId?: number; iconHash?: string } | null
+        game: {
+          name: string
+          kind?: 'game' | 'app'
+          startedAt: number
+          appId?: number
+          iconHash?: string
+        } | null
       ): void => cb(game)
       ipcRenderer.on('games:current', listener)
       return () => ipcRenderer.removeListener('games:current', listener)

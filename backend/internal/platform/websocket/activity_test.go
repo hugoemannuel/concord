@@ -52,6 +52,10 @@ func setGame(h *Hub, id, name string) {
 	h.HandleActivity(id, "activity:set", json.RawMessage(`{"name":"`+name+`","kind":"game"}`))
 }
 
+func setApp(h *Hub, id, name string) {
+	h.HandleActivity(id, "activity:set", json.RawMessage(`{"name":"`+name+`","kind":"app"}`))
+}
+
 func activityHub() (*Hub, *Client, *Client, *Client) {
 	h := NewHub()
 	h.SetAudience(fakeAudience{"a": {"friend"}, "friend": {"a"}})
@@ -195,5 +199,30 @@ func TestActivitySameGameNotRepublished(t *testing.T) {
 	setGame(h, "a", "PUBG")
 	if evs := drainActivity(t, friend); len(evs) != 1 {
 		t.Fatalf("troca de jogo devia publicar: %+v", evs)
+	}
+}
+
+func TestActivityDesktopAppAcceptedAndDropsSteamIcon(t *testing.T) {
+	h, a, friend, stranger := activityHub()
+	h.HandleActivity("a", "activity:set", json.RawMessage(
+		`{"name":"Visual Studio Code","kind":"app","app_id":730,"icon_hash":"`+testIconHash+`"}`,
+	))
+
+	for name, c := range map[string]*Client{"self": a, "friend": friend} {
+		evs := drainActivity(t, c)
+		if len(evs) != 1 || evs[0].Payload.Activity == nil {
+			t.Fatalf("%s: eventos = %+v", name, evs)
+		}
+		act := evs[0].Payload.Activity
+		if act.Name != "Visual Studio Code" || act.Kind != ActivityKindApp || act.AppID != 0 || act.IconHash != "" {
+			t.Fatalf("%s: atividade inesperada = %+v", name, act)
+		}
+	}
+	if evs := drainActivity(t, stranger); len(evs) != 0 {
+		t.Fatalf("estranho recebeu app: %+v", evs)
+	}
+	got := h.ActivitiesFor(context.Background(), "friend", []string{"a"})
+	if len(got) != 1 || got["a"].Kind != ActivityKindApp || got["a"].Name != "Visual Studio Code" {
+		t.Fatalf("carga inicial de app = %+v", got)
 	}
 }

@@ -1,5 +1,14 @@
 import { describe, expect, it, vi } from 'vitest'
-import { nextGame, parseTasklist, visibleGameExes } from './gameDetector'
+import {
+  currentGame,
+  nextGame,
+  parsePsComm,
+  parseTasklist,
+  startGameDetector,
+  stopGameDetector,
+  supportedPlatform,
+  visibleGameExes
+} from './gameDetector'
 
 describe('parseTasklist', () => {
   it('lê o nome do executável de cada linha csv', () => {
@@ -10,6 +19,16 @@ describe('parseTasklist', () => {
 
   it('ignora linhas que não são csv', () => {
     expect(parseTasklist('INFO: nenhuma tarefa\n\n')).toEqual([])
+  })
+})
+
+describe('parsePsComm', () => {
+  it('lê um nome de processo por linha, ignorando linhas vazias', () => {
+    expect(parsePsComm('systemd\n  code \n\nantigravity-app\n')).toEqual([
+      'systemd',
+      'code',
+      'antigravity-app'
+    ])
   })
 })
 
@@ -66,6 +85,42 @@ describe('nextGame', () => {
   it('some quando o jogo fecha', () => {
     expect(nextGame({ name: 'Counter-Strike 2', startedAt: 100 }, ['chrome.exe'], 900)).toBeNull()
   })
+
+  it('detecta aplicativos desktop com kind app no Windows e no Linux', () => {
+    expect(nextGame(null, ['chrome.exe', 'Code.exe'], 100, null, 'win32')).toEqual({
+      name: 'Visual Studio Code',
+      kind: 'app',
+      startedAt: 100
+    })
+    expect(nextGame(null, ['bash', 'antigravity-app'], 200, null, 'linux')).toEqual({
+      name: 'Antigravity',
+      kind: 'app',
+      startedAt: 200
+    })
+  })
+
+  it('mantém o início do app desktop enquanto continua aberto', () => {
+    const before = { name: 'Claude', kind: 'app' as const, startedAt: 100 }
+    expect(nextGame(before, ['Claude.exe'], 500, null, 'win32')).toBe(before)
+  })
+
+  it('dá prioridade ao jogo (catálogo ou Steam) sobre aplicativo desktop', () => {
+    expect(nextGame(null, ['Code.exe', 'cs2.exe'], 100, null, 'win32')).toEqual({
+      name: 'Counter-Strike 2',
+      startedAt: 100
+    })
+    expect(
+      nextGame(null, ['Code.exe'], 100, { appId: 2661300, name: 'Grounded 2' }, 'win32')
+    ).toEqual({
+      name: 'Grounded 2',
+      startedAt: 100,
+      appId: 2661300
+    })
+    expect(nextGame(null, ['code', 'cs2'], 100, null, 'linux')).toEqual({
+      name: 'Counter-Strike 2',
+      startedAt: 100
+    })
+  })
 })
 
 describe('visibleGameExes', () => {
@@ -86,5 +141,24 @@ describe('visibleGameExes', () => {
     const check = async (): Promise<Set<string>> => new Set(['robloxplayerbeta.exe'])
     const exes = await visibleGameExes(['RobloxPlayerBeta.exe'], check)
     expect(nextGame(null, exes, 100)).toEqual({ name: 'Roblox', startedAt: 100 })
+  })
+})
+
+describe('supportedPlatform e ciclo do detector', () => {
+  it('aceita Windows e Linux e ignora outras plataformas', () => {
+    expect(supportedPlatform('win32')).toBe('win32')
+    expect(supportedPlatform('linux')).toBe('linux')
+    expect(supportedPlatform('darwin')).toBeNull()
+  })
+
+  it('notifica mudanças ao iniciar e limpa ao parar', async () => {
+    const onChange = vi.fn()
+    const sample = vi.fn(async () => ({ name: 'Visual Studio Code', kind: 'app' as const, startedAt: 1 }))
+    startGameDetector(onChange, sample)
+    await vi.waitFor(() => expect(onChange).toHaveBeenCalledTimes(1))
+    expect(currentGame()).toEqual({ name: 'Visual Studio Code', kind: 'app', startedAt: 1 })
+    stopGameDetector(onChange)
+    expect(currentGame()).toBeNull()
+    expect(onChange).toHaveBeenLastCalledWith(null)
   })
 })

@@ -40,6 +40,22 @@ describe('sanitizeActivity', () => {
     }
   })
 
+  it('aceita aplicativo desktop (kind app) e ignora campos da Steam', () => {
+    expect(
+      sanitizeActivity({
+        name: ' Visual Studio Code ',
+        kind: 'app',
+        started_at: 10,
+        app_id: 730,
+        icon_hash: '0e56e01c18bf303a65ba60dddfa842cc85d1da33'
+      })
+    ).toEqual({
+      name: 'Visual Studio Code',
+      kind: 'app',
+      started_at: 10
+    })
+  })
+
   it('recusa o que não for uma atividade válida', () => {
     expect(sanitizeActivity(null)).toBeNull()
     expect(sanitizeActivity({ name: '', kind: 'game', started_at: 1 })).toBeNull()
@@ -65,10 +81,20 @@ describe('activityElapsed', () => {
 describe('activityLine', () => {
   const base = { inVoice: false, note: null, statusLabel: 'Online' }
 
-  it('jogo vence tudo', () => {
+  it('jogo e app vencem tudo', () => {
     expect(activityLine({ ...base, activity: game, inVoice: true, note: 'oi' })).toEqual({
       kind: 'game',
       text: 'VALORANT'
+    })
+    expect(
+      activityLine({
+        ...base,
+        activity: { name: 'Visual Studio Code', kind: 'app', started_at: 0 },
+        inVoice: true
+      })
+    ).toEqual({
+      kind: 'app',
+      text: 'Visual Studio Code'
     })
   })
 

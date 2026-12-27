@@ -66,6 +66,14 @@ describe('ProfileActivities', () => {
     expect(html).not.toContain('progressbar')
     expect(html.indexOf('Jogando agora')).toBeLessThan(html.indexOf('Ouvindo Rádio'))
   })
+
+  it('mostra "Usando agora" para aplicativo desktop', () => {
+    state.activity = { name: 'Visual Studio Code', kind: 'app', started_at: 0 }
+    const html = render()
+    expect(html).toContain('Usando agora')
+    expect(html).toContain('Visual Studio Code')
+    expect(html).not.toContain('Jogando agora')
+  })
 })
 
 describe('ProfileActivities: o que a pessoa escolheu esconder', () => {

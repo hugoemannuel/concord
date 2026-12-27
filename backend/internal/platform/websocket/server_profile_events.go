@@ -29,7 +29,7 @@ func (h *Hub) PlayingGames() []serverprofile.PlayedGame {
 	defer h.mu.RUnlock()
 	plays := make([]serverprofile.PlayedGame, 0, len(h.rich.games.byUser))
 	for userID, game := range h.rich.games.byUser {
-		if h.effectiveStatusLocked(userID) == user.StatusOffline {
+		if game.Kind != ActivityKindGame || h.effectiveStatusLocked(userID) == user.StatusOffline {
 			continue
 		}
 		plays = append(plays, serverprofile.PlayedGame{

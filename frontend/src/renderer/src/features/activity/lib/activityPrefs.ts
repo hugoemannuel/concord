@@ -4,7 +4,7 @@ import { listeningPayload, type DetectedTrack } from './listeningActivity'
 // app a app, como cada site no PreMiD). O filtro roda aqui, antes de enviar:
 // o que está escondido nem sai do computador. Puro.
 
-export type ActivityItemKind = 'jogo' | 'musica'
+export type ActivityItemKind = 'jogo' | 'app' | 'musica'
 
 export interface ActivityItemPrefs {
   kind: ActivityItemKind
@@ -44,9 +44,11 @@ export const DEFAULT_PREFS: ActivityPrefs = {
 export const PAUSE_MS = 3_600_000
 const DAY_MS = 86_400_000
 
-/** O jogo como o main detecta (window.api.games). */
+/** O jogo ou app como o main detecta (window.api.games). */
 export interface DetectedGame {
   name: string
+  /** Ausente = 'game'. */
+  kind?: 'game' | 'app'
   startedAt: number
   /** Só em jogos da Steam fora do catálogo. */
   appId?: number
@@ -94,21 +96,24 @@ export function shownItem(
   return item.on ? item : null
 }
 
-/** activity:set do jogo, já filtrado; null = mandar o limpar. */
+/** activity:set do jogo ou app, já filtrado; null = mandar o limpar. */
 export function gamePayloadFor(
   game: DetectedGame | null,
   prefs: ActivityPrefs,
   now: number
 ): Record<string, unknown> | null {
   if (!game || !isSharing(prefs, now)) return null
-  if (game.appId !== undefined && !prefs.steamOthers) return null
-  const item = shownItem(prefs, 'jogo', game.name)
+  const isApp = game.kind === 'app'
+  if (!isApp && game.appId !== undefined && !prefs.steamOthers) return null
+  const item = shownItem(prefs, isApp ? 'app' : 'jogo', game.name)
   if (!item) return null
   return {
     name: game.name,
-    kind: 'game',
+    kind: isApp ? 'app' : 'game',
     started_at: game.startedAt,
-    ...(game.appId && game.iconHash ? { app_id: game.appId, icon_hash: game.iconHash } : {}),
+    ...(!isApp && game.appId && game.iconHash
+      ? { app_id: game.appId, icon_hash: game.iconHash }
+      : {}),
     ...(item.showTime ? {} : { hide_time: true })
   }
 }

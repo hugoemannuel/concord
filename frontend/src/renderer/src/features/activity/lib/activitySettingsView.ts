@@ -34,11 +34,13 @@ export interface ActivityRow {
 
 const LIVE_STATUS: Record<ActivityItemKind, string> = {
   jogo: 'Jogando agora',
+  app: 'Usando agora',
   musica: 'Tocando agora'
 }
 
 function isLive(item: ActivityItemPrefs, live: LiveActivity): boolean {
-  if (item.kind === 'jogo') return live.game?.name === item.name
+  if (item.kind === 'jogo') return live.game?.name === item.name && (live.game.kind ?? 'game') === 'game'
+  if (item.kind === 'app') return live.game?.name === item.name && live.game.kind === 'app'
   return live.track?.app === item.name
 }
 
@@ -79,6 +81,7 @@ export function filterCounts(prefs: ActivityPrefs): Record<ActivityFilter, numbe
   return {
     todos: items.length,
     jogo: items.filter((i) => i.kind === 'jogo').length,
+    app: items.filter((i) => i.kind === 'app').length,
     musica: items.filter((i) => i.kind === 'musica').length
   }
 }
@@ -109,11 +112,12 @@ export interface QuickItem {
 export function quickItems(prefs: ActivityPrefs, live: LiveActivity, now: number): QuickItem[] {
   const list: QuickItem[] = []
   if (live.game) {
-    const hidden = !shownItem(prefs, 'jogo', live.game.name)
+    const kind: ActivityItemKind = live.game.kind === 'app' ? 'app' : 'jogo'
+    const hidden = !shownItem(prefs, kind, live.game.name)
     const detail = hidden ? 'Escondido' : activityElapsed(live.game.startedAt, now)
     list.push({
-      key: itemKey('jogo', live.game.name),
-      kind: 'jogo',
+      key: itemKey(kind, live.game.name),
+      kind,
       name: live.game.name,
       detail,
       hidden

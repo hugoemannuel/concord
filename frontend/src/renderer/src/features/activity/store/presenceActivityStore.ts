@@ -46,7 +46,10 @@ export const usePresenceActivityStore = create<PresenceActivityState>()((set, ge
   },
   setDetected: (detected) => {
     set({ detected })
-    if (detected) useActivityPrefsStore.getState().noteSeen('jogo', detected.name)
+    if (detected) {
+      const kind = detected.kind === 'app' ? 'app' : 'jogo'
+      useActivityPrefsStore.getState().noteSeen(kind, detected.name)
+    }
     get().publishMine()
   },
   publishMine: () => {

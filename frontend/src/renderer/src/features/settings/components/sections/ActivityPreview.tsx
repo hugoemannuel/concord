@@ -23,8 +23,8 @@ function MemberLine({
   })
   return (
     <span className="flex min-w-0 items-center gap-1 text-ds-xs text-muted">
-      {line.kind === 'game' && game && (
-        <GameIcon name={game.name} className="h-3.5 w-3.5 shrink-0" />
+      {(line.kind === 'game' || line.kind === 'app') && game && (
+        <GameIcon name={game.name} kind={game.kind} className="h-3.5 w-3.5 shrink-0" />
       )}
       {line.kind === 'listening' && listening && (
         <MusicIcon app={listening.app} className="h-3.5 w-3.5" />

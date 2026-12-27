@@ -1,33 +1,40 @@
 import { useState } from 'react'
+import { appAccent } from '../../../../../shared/desktopApps'
 import { gameAccent } from '../../../../../shared/gameCatalog'
 import { gameIconPath } from '../lib/gameIcons'
+import type { PrimaryActivityKind } from '../lib/presenceActivity'
 import { steamIconUrl } from '../lib/steamIcon'
-import { GamepadIcon } from '../../../shared/ui/icons'
+import { CodeIcon, GamepadIcon } from '../../../shared/ui/icons'
 
 /**
- * Logo do jogo na cor dele; jogo da Steam fora do catálogo usa o ícone da
+ * Logo do jogo ou app na cor dele; jogo da Steam fora do catálogo usa o ícone da
  * Steam (appid + hash); sem nenhum dos dois, ou se a imagem não carregar, o
- * controle.
+ * controle (jogo) ou código (app).
  */
 function GameIcon({
   name,
+  kind = 'game',
   appId,
   iconHash,
   className = 'h-4 w-4'
 }: {
   name: string
+  kind?: PrimaryActivityKind
   appId?: number
   iconHash?: string
   className?: string
 }): React.JSX.Element {
   const path = gameIconPath(name)
-  if (!path) return <SteamIcon appId={appId} iconHash={iconHash} className={className} />
+  if (!path) {
+    if (kind === 'app') return <CodeIcon className={`${className} text-muted`} />
+    return <SteamIcon appId={appId} iconHash={iconHash} className={className} />
+  }
   return (
     <svg
       viewBox="0 0 24 24"
       fill="currentColor"
       className={className}
-      style={{ color: gameAccent(name) }}
+      style={{ color: gameAccent(name) ?? appAccent(name) }}
       aria-hidden="true"
     >
       <path d={path} />

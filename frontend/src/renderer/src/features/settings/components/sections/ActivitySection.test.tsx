@@ -70,6 +70,20 @@ describe('ActivitySection', () => {
 
   it('desligado: avisa que ninguém vê', () => {
     useActivityPrefsStore.setState({ sharing: false })
-    expect(render()).toContain('Desligado: ninguém vê o que você está jogando ou ouvindo.')
+    expect(render()).toContain('Desligado: ninguém vê o que você está jogando, usando ou ouvindo.')
+  })
+
+  it('mostra filtro Apps e rótulo de aplicativo desktop em execução', () => {
+    live.game = { name: 'Visual Studio Code', kind: 'app', startedAt: live.now - 60_000 } as {
+      name: string
+      kind: 'app'
+      startedAt: number
+    }
+    const prefs = noteSeen(DEFAULT_PREFS, 'app', 'Visual Studio Code', live.now)
+    useActivityPrefsStore.setState({ ...prefs, sharing: true, pausedUntil: null })
+    const html = render()
+    expect(html).toContain('>Apps<')
+    expect(html).toContain('Visual Studio Code')
+    expect(html).toContain('Usando agora')
   })
 })
