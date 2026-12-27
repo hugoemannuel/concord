@@ -3,6 +3,7 @@ package user
 import (
 	"context"
 	"errors"
+	"strings"
 
 	"gin-quickstart/backend/internal/bot"
 	"gin-quickstart/backend/internal/relationship"
@@ -20,6 +21,7 @@ type profileRepo interface {
 	SetExitSound(ctx context.Context, id string, url *string) (*User, *string, error)
 	SetLiveSound(ctx context.Context, id string, url *string) (*User, *string, error)
 	SetStatus(ctx context.Context, id string, status string) (*User, error)
+	SetStatusText(ctx context.Context, id string, statusText string) (*User, error)
 	ClearTexts(ctx context.Context, id string, bio, status bool) (*User, error)
 	SetNameplate(ctx context.Context, id string, url *string) (*User, *string, error)
 	SetDecorationID(ctx context.Context, id string, presetID *string) (*User, error)
@@ -150,6 +152,20 @@ func (s *ProfileService) SetStatus(ctx context.Context, userID, status string) (
 		return nil, notFound(err)
 	}
 	s.events.SetUserStatus(userID, status)
+	return u, nil
+}
+
+// SetStatusText atualiza apenas a nota do perfil (vazio limpa a nota).
+func (s *ProfileService) SetStatusText(ctx context.Context, userID, statusText string) (*User, error) {
+	clean := strings.TrimSpace(statusText)
+	if err := ValidateTextFields("", "", clean); err != nil {
+		return nil, err
+	}
+	u, err := s.repo.SetStatusText(ctx, userID, clean)
+	if err != nil {
+		return nil, notFound(err)
+	}
+	s.publish(u)
 	return u, nil
 }
 

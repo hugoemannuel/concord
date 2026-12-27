@@ -109,6 +109,26 @@ func (h *ProfileHandler) SetStatus(c *gin.Context) {
 	c.JSON(http.StatusOK, ownAccount(c, u))
 }
 
+func (h *ProfileHandler) SetStatusText(c *gin.Context) {
+	userID, ok := authctx.UserID(c)
+	if !ok {
+		return
+	}
+	var input struct {
+		StatusText *string `json:"status_text"`
+	}
+	if err := c.ShouldBindJSON(&input); err != nil || input.StatusText == nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request"})
+		return
+	}
+	u, err := h.service.SetStatusText(c.Request.Context(), userID, *input.StatusText)
+	if err != nil {
+		respondProfileError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, ownAccount(c, u))
+}
+
 func (h *ProfileHandler) UploadAvatar(c *gin.Context) { h.upload(c, h.service.SetAvatar) }
 func (h *ProfileHandler) UploadBanner(c *gin.Context) { h.upload(c, h.service.SetBanner) }
 func (h *ProfileHandler) DeleteAvatar(c *gin.Context) { h.remove(c, h.service.SetAvatar) }
